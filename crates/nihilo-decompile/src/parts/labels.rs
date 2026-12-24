@@ -237,7 +237,7 @@ fn may_be_called(class: PartClass, name: &str) -> bool {
 
 /// Whether the letters stand for a kind of part, unlike those of `PA2` and `V33`.
 fn is_usual(name: &str) -> bool {
-    own::class(name) != PartClass::Other || matches!(letters(name), "U" | "IC" | "Y" | "F" | "BT")
+    own::class(name) != PartClass::Other || matches!(letters(name), "U" | "IC" | "Y" | "BT")
 }
 
 fn letters(name: &str) -> &str {

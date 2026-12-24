@@ -25,7 +25,7 @@ pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostRepor
     let each = f64::from(order.devices);
     let mut charges = charges(&order);
     charges.extend(plastic(d, plastic_cm3, order.devices));
-    for s in screws(d, order.devices) {
+    for s in screws(d, order.devices, None) {
         let (count, mpn, buy, usd) = (s.count, &s.source.mpn, s.buy, number(s.unit_usd.unwrap_or_default()));
         let basis =
             both(format!("{count} x {mpn} a device, {buy} pieces at {usd}"), format!("每台 {count} 个 {mpn}，共买 {buy} 个，每个 {usd}"));

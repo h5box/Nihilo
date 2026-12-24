@@ -88,7 +88,7 @@ fn drills() -> Vec<(&'static str, String)> {
 }
 
 /// Every file below the directory NIHILO_GERBERS, on a grid of 10 um or as fine as
-/// 25 million pixels allow. Prints what differs; people have to look at that, as the
+/// 30 million pixels allow. Prints what differs; people have to look at that, as the
 /// referees are wrong, too.
 #[test]
 #[ignore = "a campaign over files that are not part of this repository"]
@@ -125,7 +125,7 @@ fn files_of_a_directory() {
         let b = b.grown(1.0);
         let window = [b.min.0, b.min.1, b.max.0, b.max.1];
         // Drawings may be metres large. gerbv wants whole dots per inch.
-        let step = ((b.max.0 - b.min.0) * (b.max.1 - b.min.1) / 3e7).sqrt().max(0.02);
+        let step = ((b.max.0 - b.min.0) * (b.max.1 - b.min.1) / 3e7).sqrt().max(0.01);
         let step = 25.4 / (25.4 / step + 1e-6).floor();
         let picture = dir.join(name.replace(['/', ' '], "_"));
         jobs.push(
@@ -152,6 +152,10 @@ fn compare(name: &str, jobs: Vec<Value>, exceptions: &[(&str, &str, &str)]) {
         let name = r["name"].as_str().unwrap();
         assert!(r["covered_mm2"].as_f64().unwrap() > 0.1, "{name} is empty");
         for referee in ["gerbonara", "gerbv"] {
+            if r[referee].is_null() {
+                println!("{referee} is not installed: {name} is not compared with it");
+                continue;
+            }
             let excused = exceptions.iter().any(|(n, who, _)| (*n, *who) == (name, referee));
             if (r[referee][1] == 0) == excused {
                 wrong.push(format!("{name}: {referee} {}", r[referee]));

@@ -107,7 +107,7 @@ how the factory draws them are in neither; test points are bare copper.
 `purchase.csv` lists everything there is to buy for the quantity of the device: who fits
 it, `assembler` or `you`, how many a device needs, how many have to be bought, the price
 and its day, maker, numbers and data sheet. If both fit the same part, it is there twice,
-because they do not buy together. The screws of the enclosure are in it.
+because they do not buy together. The screws of the enclosure are in it, with their length.
 
 All three are CSV after RFC 4180, in UTF-8 without a mark at the beginning; lines end with
 carriage return and line feed, as those of the tools do that the factory recommends.
@@ -230,12 +230,13 @@ side of the board. What cannot be made is refused with M001, which says what to 
   that does not help one diameter will do. At least two screws are needed (C036), all of one
   thread, and 0.8 mm between the holes for their heads.
 - **Openings** follow the parts, on whichever side these stand: what is on the solder side
-  looks out through the floor. Plugs go through the side wall. Their openings are as large
-  as the package says, which includes the grip of the cable; up to 0.1 mm of the height is
-  given up to keep 0.8 mm of the lid above. Windows and button holes are never cut short, and
-  two windows less than 0.8 mm apart become one. Light holes, air slots (1.2 mm wide, 1.2 mm
-  apart) and sound holes (1.2 mm, 2.2 mm from one to the next) make way for walls, screws and
-  windows down to half of their area. Lights in a row share a slot.
+  looks out through the floor. Plugs go through the side wall. Their openings are as large as
+  the package says, which includes the grip of the cable, so those of two sockets must not
+  overlap; up to 0.1 mm of the height is given up to keep 0.8 mm of the lid above. Windows and
+  button holes are never cut short, and two windows less than 0.8 mm apart become one. Light
+  holes, air slots (1.2 mm wide, 1.2 mm apart) and sound holes (1.2 mm, 2.2 mm from one to the
+  next) make way for walls, screws and windows down to half of their area. Lights in a row share
+  a slot.
 - **Buttons.** Where the actuator is more than 1 mm below the outer face of the lid,
   there is a plunger: a shaft 0.4 mm thinner than the hole, from 0.2 mm above the
   actuator to 1 mm above the lid, with a collar 0.1 mm under the lid that keeps it in. Where

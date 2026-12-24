@@ -1,7 +1,7 @@
 //! `scenario` blocks: stimuli over time and what must hold.
 
 use crate::parser::{Arg, Node as Syntax, StmtKind, Value};
-use crate::read::{Args, closest, each_node, quantity, range, unknown, wrong};
+use crate::read::{Args, closest, each_node, once, quantity, range, unknown, wrong};
 use nihilo_ir::*;
 
 /// Looks a part up by its path, e.g. `usb.host`.
@@ -70,13 +70,14 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
         expects: Vec::new(),
         origin: Some(n.head.span.clone()),
     };
+    once(n.block.as_deref().unwrap_or(&[]), &["ambient", "nodes"], diags);
     const WORDS: &[&str] = &["ambient", "nodes", "at", "set", "pulse", "press", "send", "expect"];
     each_node(n.block.as_deref().unwrap_or(&[]), "a scenario", WORDS, diags, |x, span, _| {
         match x.head.text.as_str() {
             // Sets the starting temperature; later changes use `at`.
             "ambient" => {
                 let mut a = Args::new(x);
-                s.ambient_c = a.quantity(Unit::Celsius)?;
+                s.ambient_c = celsius(&mut a)?;
                 a.done()?;
             }
             // nodes 3 chain term
@@ -191,7 +192,7 @@ fn step(at: f64, n: &Syntax, d: &Design) -> Result<Step, Diag> {
             Action::Send { part, bytes: a.string("the text to send")?.as_bytes().to_vec() }
         }
         "ambient" => {
-            let celsius = a.quantity(Unit::Celsius)?;
+            let celsius = celsius(&mut a)?;
             let over = if a.eat("over") { a.positive(Unit::Second)? } else { 0.0 };
             Action::Ambient { celsius, over }
         }
@@ -199,6 +200,12 @@ fn step(at: f64, n: &Syntax, d: &Design) -> Result<Step, Diag> {
     };
     a.done()?;
     Ok(Step { at, node: None, action })
+}
+
+fn celsius(a: &mut Args) -> Result<f64, Diag> {
+    let arg = a.next(Unit::Celsius.noun())?;
+    let v = quantity(arg, Unit::Celsius)?;
+    if v < -273.15 { Err(Diag::error("E021", "nothing is colder than -273.15C").at(&arg.span)) } else { Ok(v) }
 }
 
 /// A point in time within the scenario.

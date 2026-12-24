@@ -38,7 +38,8 @@ Known are `\n`, `\r`, `\t`, `\0`, `\"` and `\\`.
 ### L003 - Not a number
 
 A number starts with a digit and may end with a prefix and a unit: `10k`, `4.7uF`,
-`-20C`, `115200baud`, `0x44`. Names start with a letter.
+`-20C`, `115200baud`, `0x44`. Names start with a letter; only pins and pads may be called
+`1B` or `3V3`, behind a dot and in the definition of a part.
 
 ### L004 - Unexpected character
 
@@ -82,7 +83,8 @@ pins afresh, so compare the result with a board that already exists.
 ### E010 - Nothing by that name
 
 There is no such package, or it is damaged. `nihilo add` without arguments lists all
-packages. A project's own packages live in `packages/`.
+packages. A project's own packages live in `packages/`: `use sensor/bh1750` finds
+`packages/sensor/bh1750/package.nhl`.
 
 ### E012 - A package changed
 
@@ -98,7 +100,8 @@ Reported with `--locked` only. Run `nihilo check` without it and commit
 ### E020 - This statement does not belong here
 
 The message says what the place accepts. Parts and wires go into `device`, virtual
-parts into `harness` inside it, geometry into `board`.
+parts into `harness` inside it, geometry into `board`. A statement that takes no block, such
+as `size`, must not have one: nobody would read it.
 
 ### E021 - Wrong argument
 
@@ -111,12 +114,12 @@ letter. A net of 0 V is no supply but ground, and says so: `net GND ground`.
 A device without a ground net, or with two that nothing connects; a file without a
 `device`; a model element without a parameter that has no default. In a package also: an
 input without a `supply` or thresholds in volts, plated holes without the length of the
-`leads`, a machine-placed part without `cpl`.
+`leads`, a machine-placed part without `cpl`, an `mcu` without its memory or start-up files.
 
 ### E023 - A package refers to a file that is missing or malformed
 
-Catalogs are CSV with a header line; models and drivers must lie in the package
-directory.
+Catalogs are CSV with a header line; models and drivers lie in the package directory, or in
+that of a package it uses: `use switch/ts1187a` and `driver "switch/ts1187a/button.c"`.
 
 ### E030 - Unknown type
 
@@ -126,7 +129,7 @@ Sht40` finds it, too.
 
 ### E031 - Wrong parameters
 
-The part or module has no such parameter, or needs one that was not given.
+The part or module has no such parameter, or none at all, or needs one that was not given.
 `nihilo explain` lists them with defaults.
 
 ### E032 - Not on stock
@@ -145,7 +148,8 @@ datasheet; `nihilo explain` lists them.
 Names are unique within a device or module, and types within a package. Two packages may
 define the same type as long as no file uses both. A project has one `device`, a part one
 place on the board, and a function label one meaning. `board`, `enclosure` and `limits` say
-everything once: with two sizes the second would replace the first without a word.
+everything once: with two sizes the second would replace the first without a word. The same
+goes for what a part has one of, such as its `class`, `source`, `rating` or `body`.
 
 ### E042 - These ends do not fit together
 
@@ -302,11 +306,12 @@ or a buffer that can be switched off.
 
 A push-pull output is wired straight to a supply or to ground.
 
-### C009 - The high level is too low
+### C009 - A level that the input may not read
 
 The highest voltage this net can reach is below what the input is guaranteed to read
 as high. It may work on the bench and fail in the field. Power both sides from the
-same supply, or let inference add a level shifter by wiring them directly.
+same supply, or let inference add a level shifter by wiring them directly. Or what pulls
+the net low does so through a resistor that is too large next to the pull-up.
 
 ### C010 - Overvoltage at an input
 
@@ -357,12 +362,16 @@ diode.
 
 ### C021 - Too much for a pin
 
-What hangs on this pin needs more current than it may deliver. Switch the load with a
-transistor.
+What hangs on this pin, alone or all of it together, needs more current than it may deliver.
+Switch the load with a transistor.
 
-### C022 - Too much power in a resistor
+### C022 - Too much for a resistor or a fuse
 
-It would run hotter than its rating allows. Take a larger resistance or package.
+It would run hotter than its rating allows: take a larger resistance or package. Or it carries
+more current than it is made for. A fuse belongs in series with what it protects. As a
+warning: a resistor in series with a switch or a transistor gets too hot if that stays on;
+short pulses may be fine. Or the fuse at the entry of the supply is smaller than
+`limits { supply-current .. }`, so it could blow while the device keeps its promise.
 
 ### C023 - Too much voltage for a capacitor
 
@@ -422,10 +431,10 @@ breaks through the edge.
 Above three quarters routing gets hard, above one the parts do not fit. Enlarge
 `size`, or put parts on the solder side with `place .. bottom`.
 
-### C032 - The enclosure exceeds the limit
+### C032 - The device exceeds the limit on its size
 
 `limits { size .. }` is the outer size. Walls and gaps count; so does the tallest
-part.
+part. Without an enclosure it is the size of the board with everything that stands on it.
 
 ### C033 - A connector is not at an edge
 
@@ -456,6 +465,18 @@ A value in `rules` is below what the reference factory promises. Thick copper is
 less finely, and a hole is at least a tenth as wide as the board is thick. The tables are
 in [FAB.md](FAB.md).
 
+### C038 - A text that cannot be printed
+
+The font of the silkscreen has the letters, digits and signs of ASCII, and `µ Ω ° ±`.
+Anything else would be an empty box on every board. Chinese characters are not among
+them: write such a name in Latin letters.
+
+### C039 - A part of unknown height
+
+The enclosure is as high as its tallest part needs. A part whose package has no `body`
+counts as flat, so the lid may not close over it. Take width, depth and height from the
+datasheet: `body 3mm x 3mm x 0.9mm`.
+
 ## Static laws: purchase
 
 ### C040 - Discontinued, or about to be
@@ -481,7 +502,8 @@ usually a different part is needed.
 
 A microcontroller without firmware, firmware without a microcontroller, or more than
 one microcontroller in a device. Split the latter into devices and simulate them
-together with `nodes`.
+together with `nodes`. An empty microcontroller is a warning until `nihilo fab` is to make a
+package of it, which it refuses.
 
 ## Firmware and simulation
 
@@ -501,7 +523,8 @@ command sent too early, a timing that was not kept. The real part may work, now 
 During a run a pin or a part was driven beyond the absolute maximum of its datasheet:
 voltage, current, current through the protection of a pin (5 mA where the datasheet says
 nothing), heat, or the temperature of the chip on the hottest day that `limits { ambient .. }`
-allows. Each is reported once, for the run in which it was worst.
+allows. Heat and average current are those of the worst second, however long the scenario goes
+on. Each is reported once, for the run in which it was worst.
 
 ### S004 - More supply current than allowed
 
@@ -525,6 +548,12 @@ input comes up or goes down.
 Message and place come from clang. Firmware may use the freestanding headers (`stdint.h`,
 `stdbool.h`, `stddef.h`), `hal.h`, `board.h` and the drivers of the packages in use; there
 is no C library. The same code is used for the behavioural model of a package.
+
+Firmware consists of files of the project and its packages. One that lies elsewhere is refused
+however it is included, and so are `.incbin` and `.include` of the assembler: nobody would
+notice when such a file changes.
+
+If clang ends without a result, by a signal for instance, most likely the memory was full.
 
 ### S012 - The firmware does not fit
 
@@ -690,8 +719,14 @@ shared by all pieces, so small quantities are expensive.
 
 ### F040 - The package is not what was verified
 
-`nihilo deploy` found no package, a file that differs from the manifest, or a source that was
-changed after the package was made. Run `nihilo fab` again.
+`nihilo deploy` found no package, a file that differs from the manifest, a source that was
+changed after the package was made, or packages of parts that are not those in `nihilo.lock`
+any more. Run `nihilo fab` again.
+
+It also names files that somebody has added. One of a kind that factories take, in
+`electronics`, `firmware` or `mechanics`, is an error, any other a warning; results of the test
+station in `test` are neither. Move them out of `build/fab`: `nihilo fab`
+does not throw away what it has not made.
 
 `nihilo fab` says it when the source changed under its hands: some stages have seen the old
 one and some the new one. As a note it tells that a run made no package and that `build/fab`
@@ -712,8 +747,10 @@ The message names the place, the help says what to change and by how much. The r
 - Walls, screws and other openings would hide more than half of a light, a vent or a sound hole.
 - A plug sits more than 8 mm deep in the case, comes in at a slant, or would hit the board or
   another part before it reaches its socket.
+- Two sockets stand so close together that their plugs, grips included, do not fit side by side.
 - A button lies so close to a tall part, a screw or a wall that the collar of its plunger has
-  no room, or the hole over it is too narrow for a plunger.
+  no room, or the hole over it is too narrow for a plunger. Or its package puts the button lower
+  than the body around it.
 - A part stands where the case needs a screw post, the ring around a screw head or a wall.
 - What is left of a wall between all this would be thinner than 0.8 mm, hang in the air while it
   is printed, or touch the rest in a line only.
@@ -730,7 +767,7 @@ part named is the one whose pad a contact touches. The reasons:
 - A part or its leads reach so far out of the board that there is no room for the receptacle
   beside them.
 - There are fewer than three places, far enough apart, where nothing stands on either side,
-  and the board would tilt.
+  so that the jig can hold the board from below and above, and the board would tilt.
 - The board would go into the jig turned or upside down as well. Pins go through its screw
   holes, so one hole that is 2 mm off the pattern is enough.
 - Two screw holes are so close to each other that the clamp has no wall between the pins.
@@ -739,18 +776,20 @@ part named is the one whose pad a contact touches. The reasons:
 
 ### P001 - Too hot
 
-A part or the board gets hotter than its limit in the warmest room that `limit ambient`
-allows, with every part turning as much power into heat as in the hottest run. As a warning:
-it would with a rise that is a quarter larger, and the estimate can be that wrong. Parts
-that heat themselves want more copper around their pads, less power, or a larger package.
-Parts that heat nothing are warmed by their neighbours or by the air in the enclosure.
+A part or the board gets hotter than its limit in the warmest room that `ambient` in
+`limits` allows, with every part turning as much power into heat as in the hottest run. As a
+warning: it would with a rise that is a quarter larger, and the estimate can be that wrong.
+Parts that heat themselves want more copper around their pads, less power, or a larger
+package. Parts that heat nothing are warmed by their neighbours or by the air in the
+enclosure.
 
 ### P002 - A supply loses too much voltage
 
 Copper between the source of a supply and a pin takes so much voltage that the pin gets less
-than its `operating` range asks for, or more than a tenth of the supply (a warning: 3 %).
-What ground loses counts too. Tracks need to be wider or shorter, or the net needs an area
-of copper. "No copper connects" means what it says: the layout is unfinished.
+than its `operating` range asks for, or more than a tenth of the supply (a warning: 3 %, or a
+pin that gets too little only when the regulator makes the least that it promises). What
+ground loses counts too. Tracks need to be wider or shorter, or the net needs an area of
+copper. "No copper connects" means what it says: the layout is unfinished.
 
 ### P003 - Copper carries too much current
 
@@ -783,6 +822,17 @@ At the highest `ambient` of `limits` the air inside is as hot as the plastic can
 error), or less than 10 K cooler (a warning). A case in that state sags, and its screws lose
 their hold. Print it from another plastic: PLA gives way at 57 C, PETG at 69, ABS at 87, ASA at
 100. Sun on a dark case makes it hotter than any of this says.
+
+### P007 - A sensor feels its own device
+
+What the device itself gives off makes a sensor for the temperature around it more than 1 K
+warmer than the room, at the `ambient` and the heat of `P001`. It reads as much too high, and one
+for humidity too low: by some 6 % of its value per kelvin. No scenario shows it, for in a run every
+part is as warm as the room. Make less heat: an alarm that sounds in bursts, a dimmer display, a
+processor that sleeps. Keep the sensor far from what gets warm and close to the openings of the
+enclosure, leave no copper below it on either side of the board, and cut slots around it. What is
+left the firmware can take off, by as much as a finished device reads too high beside a good
+thermometer after an hour.
 
 ## Reading boards back
 
@@ -1161,3 +1211,8 @@ ones do not know the smallest RISC-V cores. Install them, or let the environment
 ### T011 - Interrupted
 
 Whoever started the command no longer waits for its result.
+
+### T012 - More errors than anybody reads
+
+After 1000 errors the others are only counted as this one. Repair the first ones: a bracket
+that is missing or a file of another kind makes thousands.

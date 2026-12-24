@@ -99,6 +99,12 @@ pub struct PartStress {
     pub avg_watts: f64,
     /// Over 1 us.
     pub peak_watts: f64,
+    /// Averages over the worst second of a whole scenario: what the part has to bear, however
+    /// quiet the rest was. 0 where nobody looked second by second.
+    #[serde(default)]
+    pub second_amps: f64,
+    #[serde(default)]
+    pub second_watts: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -260,8 +266,13 @@ pub struct RailDrop {
     pub worst_volts: f64,
     /// The pin that sees it.
     pub at: PinRef,
-    /// Highest current per track width, A/mm.
+    /// Of the pins that state a least `operating` voltage the one that keeps least
+    /// above it, and the volts lost on the way there.
+    pub tightest: Option<(PinRef, f64)>,
+    /// Highest current per track width, A/mm, and all current of the net in the
+    /// scenario that brings it about.
     pub amps_per_mm: f64,
+    pub dense_amps: f64,
 }
 
 /// Edge quality of a digital net, measured in simulation, 30 % to 70 %.

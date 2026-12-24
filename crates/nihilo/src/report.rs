@@ -109,6 +109,18 @@ fn scenarios(r: &Results, s: &mut String) {
     if let Some(f) = r.runs.iter().flat_map(|r| &r.nodes).filter_map(|n| n.firmware).max_by_key(|f| f.ram_bytes) {
         let _ = writeln!(s, "Firmware: {} of {} bytes flash, {} of {} bytes RAM.", f.flash_bytes, f.flash_total, f.ram_bytes, f.ram_total);
     }
+    let mut said: Vec<(&LogLine, Vec<&str>)> = Vec::new();
+    for (run, line) in r.runs.iter().flat_map(|run| run.nodes.iter().flat_map(move |n| n.log.iter().map(move |l| (run, l)))) {
+        match said.iter_mut().find(|(l, _)| (&l.part, &l.text) == (&line.part, &line.text)) {
+            Some((_, runs)) if runs.last() == Some(&run.scenario.as_str()) => {}
+            Some((_, runs)) => runs.push(&run.scenario),
+            None => said.push((line, vec![&run.scenario])),
+        }
+    }
+    if !said.is_empty() {
+        s.push_str("\nWhat parts, and the world around the device, remarked, and in which scenarios:\n\n");
+        s.extend(said.iter().map(|(l, runs)| format!("- {}: {} ({})\n", l.part, l.text, runs.join(", "))));
+    }
 }
 
 fn attacks(r: &Results, s: &mut String) {
@@ -252,7 +264,9 @@ mod tests {
         };
         let bar =
             CheckResult { text: "term \"T | RH\"".into(), measured: "after 1.2s".into(), node: 0, passed: true, at: Some(1.2), span: None };
+        let said = |at| LogLine { at, part: "host".into(), text: "VBUS is at 2.0 V before the source switches on".into(), fault: false };
         let node = NodeReport {
+            log: vec![said(0.155), said(1.7)],
             supply: SupplyUse { avg_amps: 0.0213, peak_amps: 0.18, joules: 0.27 },
             firmware: Some(FirmwareUse { flash_bytes: 9123, flash_total: 16384, ram_bytes: 811, ram_total: 2048, ..Default::default() }),
             ..NodeReport::default()
@@ -266,6 +280,7 @@ mod tests {
             checks: vec![check, bar],
             nodes: vec![node],
         };
+        let again = SimReport { scenario: "too-hot".into(), checks: Vec::new(), ..run.clone() };
         let heat = |path: &str, watts, junction_c| PartHeat { part: part(path), watts, board_c: 55.0, junction_c, limit_c: Some(125.0) };
         let sda = d.net_of(part("env"), "SDA").unwrap();
         let attack = AttackResult {
@@ -282,7 +297,7 @@ mod tests {
             layout: Layout::default(),
             enclosure: None,
             firmware: None,
-            runs: vec![run],
+            runs: vec![run, again],
             physics: PhysicsReport {
                 thermal: Some(ThermalReport {
                     ambient_c: 50.0,
@@ -294,7 +309,15 @@ mod tests {
                     parts: vec![heat("mcu", 0.03, 60.1), heat("usb.ldo", 0.043, 68.9)],
                     imbalance: 0.0,
                 }),
-                rails: vec![RailDrop { net: v3, amps: 0.09, worst_volts: 0.0021, at: pin, amps_per_mm: 0.31 }],
+                rails: vec![RailDrop {
+                    net: v3,
+                    amps: 0.09,
+                    worst_volts: 0.0021,
+                    at: pin,
+                    tightest: Some((pin, 0.0021)),
+                    amps_per_mm: 0.31,
+                    dense_amps: 0.09,
+                }],
                 edges: vec![EdgeReport {
                     net: sda,
                     rise_seconds: 210e-9,
@@ -370,6 +393,7 @@ mod tests {
         for line in [
             "| boot | `volts V3V3 3.2V..3.4V from 400ms` | 3.297V..3.303V |",
             "| boot | `term \"T \\| RH\"` | after 1.2s |",
+            "- host: VBUS is at 2.0 V before the source switches on (boot, too-hot)\n",
             "| esd | 1 | recovered | recovered |",
             "Steady state with 50 C around the device: 54 C air inside, 58 C at the hottest spot of the board.",
             "| usb.ldo | 43mW | 55 C | 69 C | 125 C |",

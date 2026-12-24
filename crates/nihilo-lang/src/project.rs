@@ -1,12 +1,12 @@
 //! A project directory: `nihilo.toml`, `nihilo.lock`, hardware and firmware
 //! sources.
 
-use crate::registry::Registry;
+use crate::registry::{Registry, read_file};
 use nihilo_ir::{Diag, Diags};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::io::ErrorKind;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -70,7 +70,7 @@ pub struct Project {
     pub overlay: BTreeMap<String, String>,
 }
 
-const OWN_PACKAGES: &str = "packages";
+pub const OWN_PACKAGES: &str = "packages";
 
 impl Project {
     /// No directory, no device: just the standard packages.
@@ -114,9 +114,14 @@ impl Project {
             Ok(m) => m,
             Err(e) => return fail(Diag::error("E002", format!("{MANIFEST_FILE}: {e}"))),
         };
+        let hardware = &manifest.device.hardware;
+        if !stays_inside(hardware) {
+            let text = format!("`hardware` in {MANIFEST_FILE}: `{hardware}` does not lie in the project");
+            return fail(Diag::error("E002", text).help("copy it into the project"));
+        }
         let damaged =
             |why: String| Diag::error("E003", format!("{LOCK_FILE}: {why}")).help(format!("delete {LOCK_FILE} to let Nihilo decide again"));
-        let lock = match std::fs::read_to_string(root.join(LOCK_FILE)) {
+        let lock = match read_text(&root.join(LOCK_FILE)) {
             Ok(t) => match toml::from_str(&t) {
                 Ok(l) => l,
                 Err(e) => return fail(damaged(e.to_string())),
@@ -142,7 +147,7 @@ impl Project {
         if let Some(text) = self.overlay.get(path) {
             return Ok(text.clone());
         }
-        std::fs::read_to_string(self.root.join(path)).map_err(|e| Diag::error("T001", format!("cannot read {path}: {e}")))
+        read_text(&self.root.join(path)).map_err(|e| Diag::error("T001", format!("cannot read {path}: {e}")))
     }
 
     pub fn save_lock(&self) -> std::io::Result<()> {
@@ -153,6 +158,25 @@ impl Project {
     pub fn build_dir(&self) -> PathBuf {
         self.root.join("build")
     }
+}
+
+fn read_text(path: &Path) -> std::io::Result<String> {
+    let bytes = read_file(path)?;
+    String::from_utf8(bytes).map_err(|_| std::io::Error::new(ErrorKind::InvalidData, "stream did not contain valid UTF-8"))
+}
+
+/// Whether a path below the project never leaves it on its way.
+fn stays_inside(path: &str) -> bool {
+    let mut depth = 0;
+    Path::new(path).components().all(|c| {
+        depth += match c {
+            Component::Normal(_) => 1,
+            Component::CurDir => 0,
+            Component::ParentDir => -1,
+            Component::RootDir | Component::Prefix(_) => return false,
+        };
+        depth >= 0
+    })
 }
 
 /// Writes a file that people keep, completely or not at all: on a full disk what

@@ -1,7 +1,7 @@
 //! Many jobs, few processors.
 
 use nihilo_ir::*;
-use nihilo_native::{Image, RunOptions, Session, SessionOptions};
+use nihilo_native::{Image, RunOptions, Seconds, Session, SessionOptions};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
@@ -106,16 +106,18 @@ pub fn play(
         let sc = scenarios[*i];
         let mut s = Session::start(image, d, &SessionOptions { fidelity, nodes: sc.nodes, chain: sc.chain })?;
         s.begin(d, sc, o)?;
-        let start = s.now();
+        let (start, mut seconds) = (s.now(), Seconds::default());
         let strides = (sc.duration / STRIDE).ceil().max(1.0) as u64;
         for n in 1..=strides {
             if cancel.load(Ordering::Relaxed) {
                 return Err(interrupted());
             }
-            s.run_until(start + if n == strides { sc.duration } else { n as f64 * STRIDE })?;
+            seconds.run_until(&mut s, start, if n == strides { sc.duration } else { n as f64 * STRIDE })?;
             reached[*i].store(((s.now() - start) * 1000.0) as u64, Ordering::Relaxed);
         }
-        s.finish()
+        let mut r = s.finish()?;
+        seconds.note(&mut r);
+        Ok(r)
     };
     let news = |done, r: &Result<SimReport, Diag>| {
         let r = r.as_ref().ok()?;

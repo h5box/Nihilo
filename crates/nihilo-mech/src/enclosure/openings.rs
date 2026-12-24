@@ -60,9 +60,9 @@ impl Case<'_> {
                     continue;
                 }
                 let centre = item.opening_centre(o);
-                let (w, h) = o.size_mm;
+                let (w, h) = o.clear_mm();
                 let outline = |by: f64| match o.kind {
-                    OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound => circle(centre, w.min(h) / 2.0 + by),
+                    OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound => circle(centre, w / 2.0 + by),
                     _ => item.rect((o.at_mm.0, o.at_mm.1), (w + 2.0 * by, h + 2.0 * by)),
                 };
                 holes.push(Hole {
@@ -71,7 +71,7 @@ impl Case<'_> {
                     below: item.is_below(),
                     at: (o.at_mm.0, o.at_mm.1),
                     centre,
-                    size: o.size_mm,
+                    size: (w, h),
                     plunger: Plunger::of(self.d, item.part, o),
                     whole: outline(0.0),
                     around: outline(WALL_MM),
@@ -175,7 +175,7 @@ impl Case<'_> {
                 (if r > 0.0 { vec![circle(h.centre, r)] } else { Vec::new() }, h.whole.size())
             }
             OpeningKind::Sound => {
-                let all = pattern(h.centre, w.min(l) / 2.0 - SOUND_MM.0 / 2.0);
+                let all = pattern(h.centre, w / 2.0 - SOUND_MM.0 / 2.0);
                 let hole = |p: &Point| circle(*p, SOUND_MM.0 / 2.0);
                 let free = all.iter().filter(|p| room(**p) >= SOUND_MM.0 / 2.0).map(hole).collect();
                 (free, all.iter().map(hole).map(|a| a.size()).sum())

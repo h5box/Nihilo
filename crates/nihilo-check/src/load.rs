@@ -3,6 +3,7 @@
 
 use crate::facts::{Facts, Role};
 use nihilo_ir::*;
+use std::collections::BTreeMap;
 
 /// Thermal voltage at 25 °C.
 const VT: f64 = 0.02569;
@@ -12,6 +13,7 @@ const DRIVE_OHMS: f64 = 40.0;
 const SHORT_AMPS: f64 = 1.0;
 
 pub fn check(f: &Facts, out: &mut Diags) {
+    let mut loads = Loads::new();
     for (id, p) in f.d.real_parts() {
         for e in &p.elements {
             let net = |i: usize| match &e.nodes[i] {
@@ -19,7 +21,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
                 Node::Internal(_) => None,
             };
             match (e.kind, net(0), net(1)) {
-                (ElementKind::Diode, Some(a), Some(k)) => diode(f, id, e, a, k, out),
+                (ElementKind::Diode, Some(a), Some(k)) => diode(f, id, e, a, k, &mut loads, out),
                 (ElementKind::Resistor, Some(a), Some(b)) => resistor(f, id, e, a, b, out),
                 (ElementKind::Capacitor, Some(a), Some(b)) => capacitor(f, id, a, b, out),
                 (ElementKind::Ldo, Some(i), Some(o)) => regulator(f, id, e, i, o, out),
@@ -33,7 +35,8 @@ pub fn check(f: &Facts, out: &mut Diags) {
             }
         }
     }
-    pin_loads(f, out);
+    pin_loads(f, &mut loads, out);
+    together(f, loads, out);
 }
 
 fn amps(v: f64) -> String {
@@ -49,6 +52,51 @@ struct Path {
     volts: f64,
     ohms: f64,
     pin: Option<PinRef>,
+}
+
+/// What a pin carries as long as it is high or low: from its own level to a supply or to ground.
+struct Load<'a> {
+    part: PartId,
+    volts: f64,
+    /// Without those of the pin.
+    ohms: f64,
+    diode: Option<&'a Element>,
+}
+
+/// By the pin, and whether it is high.
+type Loads<'a> = BTreeMap<(PinRef, bool), Vec<Load<'a>>>;
+
+impl Load<'_> {
+    /// When so many volts are lost in the pin.
+    fn amps(&self, lost: f64) -> f64 {
+        let volts = (self.volts - lost).max(0.0);
+        self.diode.map_or(volts / self.ohms.max(1e-3), |e| diode_current(e, volts, self.ohms))
+    }
+}
+
+/// Each of several loads may be small enough, and all of them too much.
+fn together(f: &Facts, loads: Loads, out: &mut Diags) {
+    for ((pin, _), all) in loads.iter().filter(|(_, all)| all.len() > 1) {
+        let own = own_ohms(f, *pin);
+        let sum = |i: f64| all.iter().map(|l| l.amps(i * own)).sum::<f64>();
+        let max = f.d.def(pin.part).pins[pin.pin].max_amps;
+        if max.is_none_or(|max| all.iter().any(|l| Load { ohms: l.ohms + own, ..*l }.amps(0.0) > max)) {
+            continue; // It has been told.
+        }
+        // The more flows, the less voltage is left to drive it.
+        let (mut lo, mut hi) = (0.0, sum(0.0));
+        for _ in 0..60 {
+            let i = 0.5 * (lo + hi);
+            if sum(i) > i { lo = i } else { hi = i }
+        }
+        let mut names: Vec<&str> = all.iter().map(|l| f.path(l.part)).collect();
+        names.dedup();
+        pin_limit(f, *pin, lo, &names.join(", "), out);
+    }
+}
+
+fn own_ohms(f: &Facts, pin: PinRef) -> f64 {
+    f.d.def(pin.part).pins[pin.pin].drive_ohms.unwrap_or(DRIVE_OHMS)
 }
 
 /// Everything that can pull this net up (`high`) or down, looking through
@@ -85,7 +133,7 @@ fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -
     out
 }
 
-fn diode(f: &Facts, id: PartId, e: &Element, a: NetId, k: NetId, out: &mut Diags) {
+fn diode<'a>(f: &Facts, id: PartId, e: &'a Element, a: NetId, k: NetId, loads: &mut Loads<'a>, out: &mut Diags) {
     let bv = e.params["bv"];
     if let (true, Some(va), Some(vk)) = (bv > 0.0, f.d.nets[a].volts, f.d.nets[k].volts)
         && vk - va > bv
@@ -129,6 +177,11 @@ fn diode(f: &Facts, id: PartId, e: &Element, a: NetId, k: NetId, out: &mut Diags
             d.help(format!("about {} in series would halve its limit", format_si(wanted, Unit::Ohm)))
         };
         out.push(f.about(d, id));
+    }
+    // Of two pins the firmware may have one switched at a time.
+    if let ((Some(pin), None), high) | ((None, Some(pin)), high) = ((up.pin, down.pin), up.pin.is_some()) {
+        let ohms = up.ohms + down.ohms - own_ohms(f, pin);
+        loads.entry((pin, high)).or_default().push(Load { part: id, volts: up.volts - down.volts, ohms, diode: Some(e) });
     }
     for pin in [up.pin, down.pin].into_iter().flatten() {
         pin_limit(f, pin, i, f.path(id), out);
@@ -249,14 +302,14 @@ fn pin_limit(f: &Facts, pin: PinRef, i: f64, by: &str, out: &mut Diags) {
     }
 }
 
-fn pin_loads(f: &Facts, out: &mut Diags) {
+fn pin_loads(f: &Facts, loads: &mut Loads, out: &mut Diags) {
     for net in 0..f.d.nets.len() {
-        let drivers: Vec<(PinRef, f64)> = f
+        let drivers: Vec<PinRef> = f
             .digital(net)
             .filter(|(_, p, role)| matches!(role, Role::Drives | Role::Sinks) && p.max_amps.is_some())
-            .map(|(r, p, _)| (r, p.drive_ohms.unwrap_or(DRIVE_OHMS)))
+            .map(|(r, _, _)| r)
             .collect();
-        for (pin, own) in drivers {
+        for pin in drivers {
             for (part, ohms, to) in f.resistors(net) {
                 let across = match (f.d.nets[to].kind, f.role(pin)) {
                     (NetKind::Power, _) => f.d.nets[to].volts,
@@ -264,7 +317,9 @@ fn pin_loads(f: &Facts, out: &mut Diags) {
                     _ => None,
                 };
                 if let Some(v) = across {
-                    pin_limit(f, pin, v / (ohms + own), f.path(part), out);
+                    pin_limit(f, pin, v / (ohms + own_ohms(f, pin)), f.path(part), out);
+                    let high = f.d.nets[to].kind == NetKind::Ground;
+                    loads.entry((pin, high)).or_default().push(Load { part, volts: v, ohms, diode: None });
                 }
             }
         }
@@ -292,13 +347,50 @@ fn resistor(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
         let driven = f.digital(n).any(|(_, _, role)| role == Role::Drives);
         swing(f, n).filter(|_| driven || f.d.nets[n].volts.is_some())
     };
-    let (Some(v), Some(max)) = (across(firm(a), firm(b)), f.d.def(id).ratings.watts) else { return };
+    let def = f.d.def(id);
+    if def.class == PartClass::Fuse {
+        fuse(f, id, [a, b], out);
+    }
+    let Some(v) = across(firm(a), firm(b)) else { return switched(f, id, e, a, b, out) };
+    let i = v / e.params["ohms"];
+    if let Some(max) = def.ratings.amps.filter(|max| i > *max) {
+        let text =
+            format!("{} carries {} between {} and {}, its limit is {}", f.path(id), amps(i), f.d.nets[a].name, f.d.nets[b].name, amps(max));
+        out.push(f.about(Diag::error("C022", text).help("it belongs in series with what takes the current"), id));
+        return;
+    }
+    let Some(max) = def.ratings.watts else { return };
     let watts = v * v / e.params["ohms"];
     let text = format!("{} may dissipate {}, its rating is {}", f.path(id), format_si(watts, Unit::Watt), format_si(max, Unit::Watt));
     if watts > max {
         out.push(f.about(Diag::error("C022", text).help("use a larger package or a higher value"), id));
     } else if watts > 0.7 * max {
         out.push(f.about(Diag::warning("C022", text), id));
+    }
+}
+
+/// What a resistor turns into heat as long as whatever is in series with it conducts.
+/// It may do so for moments only, and nobody knows that here.
+fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Diags) {
+    let (Some(max), ohms) = (f.d.def(id).ratings.watts, e.params["ohms"]) else { return };
+    let ends = [a, b].map(|n| [true, false].map(|high| sources(f, n, high, id, 3)));
+    let watts = |up: &Path, down: &Path| ((up.volts - down.volts).max(0.0) / (up.ohms + ohms + down.ohms)).powi(2) * ohms;
+    let between = |up: &[Path], down: &[Path]| up.iter().flat_map(|u| down.iter().map(move |d| watts(u, d))).fold(0.0, f64::max);
+    let most = between(&ends[0][0], &ends[1][1]).max(between(&ends[1][0], &ends[0][1]));
+    if most > max {
+        let (most, max) = (format_si(most, Unit::Watt), format_si(max, Unit::Watt));
+        let text = format!("{} dissipates {most} as long as what is in series with it conducts, its rating is {max}", f.path(id));
+        out.push(f.about(Diag::warning("C022", text), id).help("use a larger package or a higher value, unless it is only for moments"));
+    }
+}
+
+/// Between the outside world and the device it has to carry all that the device may take.
+fn fuse(f: &Facts, id: PartId, ends: [NetId; 2], out: &mut Diags) {
+    let (Some(max), Some(budget)) = (f.d.def(id).ratings.amps, f.d.limits.supply_amps) else { return };
+    let from_outside = |n: NetId| f.d.pins_on(n).any(|(r, p)| f.d.def(r.part).is_virtual() && p.kind == PinKind::PowerOut);
+    if budget > max && ends.into_iter().any(from_outside) {
+        let text = format!("{} is made for {}, and `limits` lets the device take {}", f.path(id), amps(max), amps(budget));
+        out.push(f.about(Diag::warning("C022", text).help("take a larger fuse or lower `supply-current`"), id));
     }
 }
 

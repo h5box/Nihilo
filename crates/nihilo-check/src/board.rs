@@ -1,14 +1,17 @@
 //! Space: does everything fit on the board, and the board into its enclosure?
 
 use crate::facts::Facts;
-use nihilo_geom::place;
+use nihilo_geom::{font, place};
 use nihilo_ir::*;
 
 pub fn check(f: &Facts, out: &mut Diags) {
     rules(&f.d.board, out);
+    texts(&f.d.board, out);
     fill(f, out);
     fixed(f, out);
+    size(f, out);
     enclosure(f, out);
+    heights(f, out);
     for (id, p) in f.d.real_parts() {
         let placed = p.hints.iter().any(|h| matches!(h, PlacementHint::Edge { .. } | PlacementHint::At { .. }));
         if f.d.footprint(id).edge.is_some() && !placed {
@@ -44,6 +47,26 @@ fn rules(b: &BoardSpec, out: &mut Diags) {
             Diag::error("C037", format!("`{word} {ours}mm` is finer than a factory can make it{of}, {limit} mm at best"))
                 .help(format!("write `rules {{ {rule} }}` in `board`")),
         );
+    }
+}
+
+/// Characters that the font of the silkscreen lacks would come back from the factory as
+/// empty boxes.
+fn texts(b: &BoardSpec, out: &mut Diags) {
+    for t in &b.texts {
+        let mut missing: Vec<String> = Vec::new();
+        for c in t.text.chars().filter(|c| !font::has(*c)).map(|c| c.escape_debug().to_string()) {
+            if !missing.contains(&c) {
+                missing.push(c);
+            }
+        }
+        if !missing.is_empty() {
+            let text = t.text.escape_debug();
+            out.push(
+                Diag::error("C038", format!("the text `{text}` cannot be printed: the font lacks {}", missing.join(" ")))
+                    .help("it has the letters, digits and signs of ASCII, and \u{b5} \u{3a9} \u{b0} \u{b1}"),
+            );
+        }
     }
 }
 
@@ -111,22 +134,35 @@ fn board(d: &Design, clash: place::Clash, data: &mut serde_json::Map<String, ser
     format!("each screw a circle of {across} mm, at {} mm", all.join(", "))
 }
 
+/// A part without a `body` counts as flat, and the enclosure is as high as its parts.
+fn heights(f: &Facts, out: &mut Diags) {
+    let unknown = |id: &PartId| f.d.body(*id).size_mm.2 <= 0.0 && f.d.def(*id).class != PartClass::TestPoint;
+    let parts: Vec<PartId> = f.d.real_parts().map(|(id, _)| id).filter(unknown).collect();
+    let (Some(first), true) = (parts.first(), f.d.enclosure.is_some()) else { return };
+    let names: Vec<&str> = parts.iter().map(|id| f.path(*id)).collect();
+    let text = format!("the height of {} is not known, so the enclosure may be too low", names.join(", "));
+    let help = "add `body WIDTH x DEPTH x HEIGHT` to the part in its package, as its datasheet draws it";
+    out.push(f.about(Diag::warning("C039", text).help(help), *first));
+}
+
+fn size(f: &Facts, out: &mut Diags) {
+    let Some(limit) = f.d.limits.size_mm.filter(|_| f.d.is_too_large()) else { return };
+    let (outer, what) = (f.d.size_mm(), if f.d.enclosure.is_some() { "enclosure" } else { "board with its parts" });
+    // Rounded to a tenth, a little too much would look like enough.
+    let show = |(x, y, z): (f64, f64, f64)| [x, y, z].map(|v| format!("{}", (v * 1000.0).round() / 1000.0)).join(" x ");
+    let mut d = Diag::error("C032", format!("the {what} becomes {} mm, the limit is {} mm", show(outer), show(limit)));
+    if let Some(id) = f.d.tallest().filter(|_| outer.2 > limit.2) {
+        d = f.about(d.help(format!("nothing stands higher than {}", f.path(id))), id);
+    }
+    out.push(d);
+}
+
 fn enclosure(f: &Facts, out: &mut Diags) {
     let (d, b) = (f.d, &f.d.board);
-    let (Some(e), Some(outer)) = (&d.enclosure, d.outer_mm()) else { return };
+    let Some(e) = &d.enclosure else { return };
     if b.holes.len() < 2 {
         let n = if b.holes.is_empty() { "no screw holds" } else { "one screw alone does not hold" };
         out.push(Diag::error("C036", format!("{n} board and enclosure together")).help("add `screws \"M2.5\" inset 3.5mm` to `board`"));
-    }
-    if let Some(limit) = d.limits.size_mm
-        && (outer.0 > limit.0 || outer.1 > limit.1 || outer.2 > limit.2)
-    {
-        let show = |(x, y, z): (f64, f64, f64)| format!("{x:.1} x {y:.1} x {z:.1} mm");
-        let mut d = Diag::error("C032", format!("the enclosure becomes {}, the limit is {}", show(outer), show(limit)));
-        if let Some(id) = f.d.tallest().filter(|_| outer.2 > limit.2) {
-            d = f.about(d.help(format!("nothing stands higher than {}", f.path(id))), id);
-        }
-        out.push(d);
     }
     let reach = |id: PartId| if d.is_below(id) { d.body(id).top_mm() } else { d.body(id).leads_mm - b.thickness_mm };
     let deepest = d.real_parts().map(|(id, _)| (id, reach(id))).max_by(|a, b| a.1.total_cmp(&b.1));

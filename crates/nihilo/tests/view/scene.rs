@@ -558,7 +558,8 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
     };
     let pin = |net: NetId| d.nets[net].pins.iter().copied().find(|r| !d.def(r.part).is_virtual());
     let rails = (0..d.nets.len()).filter(|n| d.nets[*n].is_supply()).filter_map(|net| {
-        Some(RailDrop { net, amps: 0.0184, worst_volts: 0.0021 + 0.0004 * net as f64, at: pin(net)?, amps_per_mm: 0.046 })
+        let (at, worst_volts) = (pin(net)?, 0.0021 + 0.0004 * net as f64);
+        Some(RailDrop { net, amps: 0.0184, worst_volts, at, tightest: Some((at, worst_volts)), amps_per_mm: 0.046, dense_amps: 0.0184 })
     });
     let signal = |name: &str| d.net_by_name(name);
     let edge = |net, rise, fall, limit, high, low| EdgeReport {

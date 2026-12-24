@@ -186,7 +186,7 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                             })?;
                             s.material = known.name.into();
                         }
-                        "color" => s.color = a.string("a colour such as \"#202020\"")?.into(),
+                        "color" => s.color = a.colour()?,
                         _ => return Ok(false),
                     }
                     a.done()?;

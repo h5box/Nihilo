@@ -11,15 +11,18 @@
 
 > **In English.** Nihilo is a compiler for hardware, made for AI agents. One text source describes a device: circuit, board, enclosure, firmware and what it has to do. It compiles to a native
 > program that behaves like the device, and to the files a factory needs to build it. There is no editor to draw in. Nothing has been built yet: all results come from simulation and from comparing
-> with other programs. The documentation is in English: [language](docs/LANGUAGE.md), [architecture](docs/ARCHITECTURE.md), [status](docs/STATUS.md).
+> with other programs. Today it knows one microcontroller, the CH32V003, boards with two layers after the rules of JLCPCB, and printed enclosures. The documentation is in English:
+> [language](docs/LANGUAGE.md), [architecture](docs/ARCHITECTURE.md), [status](docs/STATUS.md).
 
 ## 装
 
-需要 Rust 1.89 以上，以及 18 以上的 clang 和 lld（固件和仿真程序都用它们编译）。
+需要 Rust 1.89 以上，以及 18 以上的 clang 和 lld（固件和仿真程序都用它们编译）；在 Ubuntu 24.04 上是 `sudo apt install clang lld`。目前只在 Linux（x86-64）上试过，Windows 上编译不了。
 
 ```bash
 cargo install --path crates/nihilo
 ```
+
+编译要几分钟，之后 `nihilo` 就是一个单独的程序，元件库和文档都在里面。
 
 ## 走一遍
 
@@ -48,28 +51,29 @@ nihilo sim
 ```text
 boot         passed   2.5 s simulated, 16 times real time
   ok    expect volts V3V3 3.2V..3.4V from 400ms  3.301V
-  ok    expect term "sentinel 0.1.0" by 1s       at 169.756ms
-  ok    expect term "T=23.0" by 2s               at 259.798ms
-  ok    expect lit oled 200..                    1084 pixels
+  ok    expect term "monitor 0.1.0" by 1s        at 169.669ms
+  ok    expect term "T=23.0" by 2s               at 258.798ms
+  ok    expect lit oled 200..                    1066 pixels
   ok    expect term never "ERR"                  not received
   ok    expect frequency tone ..1Hz              0Hz
 too-hot      passed   5 s simulated, 1.4 times real time
-  ok    expect term "ALARM" by 2.8s                               at 2.232353s
+  ok    expect term "ALARM" by 2.8s                               at 2.231353s
   ok    expect frequency tone 2.6kHz..2.8kHz from 2.80s to 2.85s  2.7kHz
   ...
 ```
 
-布局布线、外壳、攻击测试、产线测试，全部通过才会写出工厂文件：
+布局布线、外壳、攻击测试、产线测试，全部通过才会写出工厂文件。这一条要几分钟；只想先看看板子，用 `nihilo fab --draft`：
 
 ```bash
 nihilo fab
 ```
 
 ```text
-sentinel 0.1.0: 5 scenarios passed, 16 promises kept
+...
+monitor 0.1.0: 5 scenarios passed, 16 promises kept
 attacks   272 survived
-heat      usb.ldo at 65 C inside, with 50 C around the device
-test      finds 67 % of 203 assembly mistakes
+heat      usb.ldo at 64 C inside, with 50 C around the device
+test      finds 68 % of 206 assembly mistakes
 outside   54.8 x 42.8 x 14.9 mm, no lower because of oled; link stands 0.3 mm out of its window; oled lies 3.2 mm deep in its window
 cost      5.64 USD per device at 100 pieces, shipping and taxes not included
           parts 3.65, bare boards 0.33, set-up and stencil 0.34, feeders 0.29, surface joints 0.48, joints by hand 0.17, printed plastic 0.35, screws 0.03
@@ -116,6 +120,7 @@ nihilo view
 - 电路板两层，外壳用 3D 打印。工厂文件按嘉立创（JLCPCB）的规则做。
 - 元件库还很小：18 个元件包，外加 3 个只在仿真里出现的外部设备（USB 主机、串口终端、台式电源）。缺的可以在项目里自己写，`nihilo explain model` 有说明。
 - 不联网：价格和库存是元件包里写明日期的那一天的，下单也不会自动发生。
+- 项目就是程序：项目里自带的元件模型是 C 代码，仿真时在你的电脑上编译并运行。别人的项目，看过再跑。
 
 更细的清单在 [docs/STATUS.md](docs/STATUS.md)。整个项目要去哪里，写在 [CHARTER.md](CHARTER.md)。
 
@@ -132,4 +137,4 @@ nihilo view
 cargo test --workspace
 ```
 
-ngspice、QEMU、KiCad、gerbv 和 OpenCASCADE 只在测试里当裁判；没有装的话，相应的测试会说明并跳过。
+ngspice、QEMU、KiCad、gerbv 和 OpenCASCADE 只在测试里当裁判；没有装的话，相应的测试会说明并跳过（`cargo test --workspace -- --show-output` 能看到）。

@@ -104,8 +104,28 @@ pub fn reflected(area: &[Polygon], f: impl Fn(Point) -> Point) -> Vec<Polygon> {
 }
 
 /// A closed line as an area. It may run either way and touch itself.
-pub fn filled(ring: Vec<Point>) -> Vec<Polygon> {
-    if ring.len() < 3 { Vec::new() } else { union(&[ring.into()], &[]) }
+pub fn filled(ring: Vec<Point>) -> Result<Vec<Polygon>, String> {
+    // Every crossing becomes a corner: a line drawn at random needs more memory than there is.
+    const MAX_CROSSINGS: usize = 1_000_000;
+    if crossings(&ring).take(MAX_CROSSINGS).count() == MAX_CROSSINGS {
+        return Err(format!("an outline that crosses itself {MAX_CROSSINGS} times"));
+    }
+    Ok(if ring.len() < 3 { Vec::new() } else { union(&[ring.into()], &[]) })
+}
+
+/// Pairs of sides of a closed line that cross.
+fn crossings(ring: &[Point]) -> impl Iterator<Item = ()> {
+    let next = ring.iter().cycle().skip(1);
+    let mut sides: Vec<(Point, Point)> = ring.iter().zip(next).map(|(a, b)| if a.0 <= b.0 { (*a, *b) } else { (*b, *a) }).collect();
+    sides.sort_by(|(a, _), (b, _)| a.0.total_cmp(&b.0));
+    let left = |a: Point, b: Point, p: Point| (b.0 - a.0) * (p.1 - a.1) - (b.1 - a.1) * (p.0 - a.0);
+    let cross =
+        move |(a, b): (Point, Point), (c, d): (Point, Point)| left(a, b, c) * left(a, b, d) < 0.0 && left(c, d, a) * left(c, d, b) < 0.0;
+    (0..sides.len()).flat_map(move |i| {
+        let side = sides[i];
+        let beside = sides[i + 1..].iter().take_while(|o| o.0.0 <= side.1.0);
+        std::iter::repeat_n((), beside.filter(|o| cross(side, **o)).count())
+    })
 }
 
 /// Positive for a ring that runs counter-clockwise.
@@ -159,7 +179,7 @@ mod tests {
 
     #[test]
     fn sweeps() {
-        let square = filled(vec![(0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)]);
+        let square = filled(vec![(0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)]).unwrap();
         assert!((area(&sweep(&square, (0.0, 0.0), (3.0, 0.0))) - 4.0).abs() < 1e-6);
         assert!((area(&sweep(&square, (0.0, 0.0), (1.0, 1.0))) - 3.0).abs() < 1e-6);
         assert!((area(&sweep(&square, (5.0, 5.0), (5.0, 5.0))) - 1.0).abs() < 1e-6);

@@ -47,8 +47,11 @@ behaves like the finished device, and the files a factory needs to build it.
   What a stage does not model is listed in [STATUS.md](STATUS.md).
 - **Third-party EDA tools are referees, not parts.** ngspice, QEMU, KiCad, gerbv
   and OpenCASCADE appear only in tests. A test whose referee is not installed
-  says so and passes; CI installs all of them. At run time Nihilo needs one
-  thing: clang 18 or later with lld (`NIHILO_CLANG` overrides the name).
+  says so and passes (`cargo test -- --show-output` shows it); CI installs all of
+  them. At run time Nihilo needs one thing: clang 18 or later with lld
+  (`NIHILO_CLANG` overrides the name). `NIHILO_CACHE` names another place than
+  `build/cache` for what is compiled, and `NIHILO_REGISTRY` a directory of packages to use
+  instead of those in the binary.
 
 ## The native back end
 
@@ -169,7 +172,8 @@ the same macro are an error (E041). `HAL_PIN` serves both `in` and `out`. Pins c
 the order of the roles: `sda, scl`, `tx, rx`. The last argument of `HAL_PWM` is the
 `complementary` attribute of the pin map, that of `HAL_ADC` its `channel`. Resistances
 are in ohms, those that are not whole numbers in milliohms (`_MILLIOHMS` instead of
-`_OHMS`), capacitances in picofarads (`_PICOFARADS`), rounded.
+`_OHMS`), capacitances in picofarads (`_PICOFARADS`), rounded. Numeric parameters of other
+parts follow as `BOARD_<part>_<parameter>_<unit>`; LANGUAGE.md lists the units.
 
 Start-up code sets `sp` without passing through other addresses of the RAM, with `lui`
 and `addi` for example: whoever watches the stack takes every value of `sp` seriously.
@@ -295,6 +299,7 @@ pub fn drc(d: &Design, l: &Layout) -> Diags;
 /// Board files, their archive, and the lists for assembly and purchase, by path
 /// below `electronics/`.
 pub fn factory_files(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
+pub fn factory_files_with(d: &Design, l: &Layout, beside: &Beside) -> Vec<(String, Vec<u8>)>;
 /// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`.
 pub fn kicad_project(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
 /// `plastic_cm3`: volume of the printed parts of one device.
@@ -362,14 +367,16 @@ Layouts, runs of scenarios, attacks and the verdicts of `evolve` can be repeated
 digit, so `build/cache` keeps each under the hash of all it follows from, this very program
 included (`nihilo_lab::kept`). A change of the board plays no scenario again, a change of
 one scenario only that one, and neither firmware nor scenarios route anything again. All
-kinds have room for 256 MB each; what has not been used for longest goes first.
+kinds have room for 256 MB each; what has not been used for longest goes first. Whatever is
+kept there carries a hash of its own: what a full disk, a crash or a hand has changed is made
+again.
 
 The package is written beside the old one and then takes its place, completely or not at
 all: not while any stage reports an error, a scenario fails or an attack does more than it
 may. Files that somebody added to the old one, such as the results of tested boards, move
 on. `manifest.json` has the hash of every file in it and of every source file it was made
-from. `deploy` checks both, so nobody orders what was not verified, and stops there: money
-is spent by people.
+from. `deploy` checks both, and that nothing was added, so nobody orders what was not
+verified, and stops there: money is spent by people.
 
 ## Everything that needs many runs
 
@@ -507,11 +514,12 @@ plug in the next common voltages (5, 9, 12, 24 V) and exchange neighbouring wire
 ## Production test
 
 The jig holds the board on spring contacts, at test points and round plated holes, below if
-one side reaches all of them. Contacts of one side stand 2.4 mm apart. Where there is no room
-for all, ground comes first, then the supplies, the programming pin and the line on which the
-board sends (`Q008` names the net that goes without). `SerialPort::rx` is empty if no contact
-reaches the line on which the board listens: then the jig hears the firmware and does not talk
-to it.
+one side reaches all of them. Of the leads in such holes it takes the shortest: a long one is
+cut by hand, and what is left of it may not reach the contact. Contacts of one side stand
+2.4 mm apart. Where there is no room for all, ground comes first, then the supplies, the
+programming pin and the line on which the board sends (`Q008` names the net that goes
+without). `SerialPort::rx` is empty if no contact reaches the line on which the board listens:
+then the jig hears the firmware and does not talk to it.
 
 `TestPlan` says what happens, in the order that protects the board: resistances and
 capacitances while it is off, power with a current limit, voltages, supply current, firmware,
@@ -568,6 +576,9 @@ there. For these runs
 - all pins of harness parts are unconnected; numbers of parts stay as they are. When the
   plan has a serial port, a `world/terminal` is added there, `connected` from `Power` on: a
   jig that connects its serial adapter earlier feeds the board through the pull-up in it.
+  Until then `test.py` holds the line on which the board listens low, and so does the
+  simulated jig, with 50 ohm. No meter looks at either serial line of a board at rest: it
+  would read the adapter.
 - `Power` is a `Source` behind 0.1 ohm, or behind as much more as keeps the current at
   `limit_amps` while the voltage rises. It has to arrive within 0.1 s and stays on.
   `SupplyUse` counts it; volts and amperes are averages over 0.5 s. No step may take more
@@ -578,7 +589,9 @@ there. For these runs
   voltage draws an unknown current; limits allow for anything between none and what its model
   says or 10 kohm.
 - `Session::hold_core` keeps the chip blank until `Flash`, which asks whether the chip has
-  its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm.
+  its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm. What is
+  measured under power before that has limits for an empty chip, so `test.py` leaves it out on
+  a board that got its firmware in an earlier test, as its list of results tells.
 - What the board says before a `Send` or an act is no answer to it.
 - `Operator` does what `acts` says and checks what `sees` says, or the same a little earlier:
   people answer as soon as it is so. Every question has one check. It asks for what is not as
@@ -656,7 +669,8 @@ to which resistors give a voltage between the levels becomes an analog input.
 
 ## Numbers to beat
 
-Measured on the example device, one core, release build.
+Goals for the example device, on one core with a release build. `sim` is still far from
+some of them: `boot` runs at about 16 times real time, `too-hot` at 1.4 times.
 
 | | target |
 |---|---|

@@ -5,10 +5,10 @@
 use crate::infer;
 use crate::netlist::group;
 use crate::parser::{Arg, Elem, Instance, Node as Syntax, Path, Seg, Stmt, StmtKind, Value, Word, parse};
-use crate::partdef::{NEAR_MM, Param, ParamValue, PartTemplate, Row, SIDES, part_template};
+use crate::partdef::{NEAR_MM, PackageFiles, Param, ParamValue, PartTemplate, Row, SIDES, no_arguments, part_template};
 use crate::pins::{self, Failure, Request};
-use crate::project::{LockedPackage, Project};
-use crate::read::{Args, closest, interface, quantity, unknown, wrong};
+use crate::project::{LockedPackage, OWN_PACKAGES, Project};
+use crate::read::{Args, closest, interface, no_block, once, quantity, unknown, wrong};
 use nihilo_ir::*;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
@@ -280,7 +280,9 @@ impl<'p> Elab<'p> {
             let hint = closest(path, self.project.registry.paths());
             self.diags.push(match hint {
                 Some(c) => d.help(format!("did you mean `{c}`?")),
-                None => d.help("run `nihilo add` without arguments to list packages"),
+                None => d.help(format!(
+                    "run `nihilo add` without arguments to list packages; one of the project's own would be the file {OWN_PACKAGES}/{path}/package.nhl"
+                )),
             });
             return;
         };
@@ -294,6 +296,7 @@ impl<'p> Elab<'p> {
         self.sources.insert(file.clone(), text);
         self.files.insert(file.clone(), FileScope { package: path.into(), uses: Vec::new() });
         let mut version = "0.0.0".to_string();
+        once(&stmts, &["package", "brief"], &mut self.diags);
         for s in &stmts {
             let StmtKind::Node(n) = &s.kind else {
                 self.diags.push(Diag::error("E020", "a package holds only definitions").at(&s.span));
@@ -301,8 +304,10 @@ impl<'p> Elab<'p> {
             };
             match n.head.text.as_str() {
                 "package" => {
-                    if let Some(v) = n.args.first().and_then(Arg::str) {
-                        version = v.to_string();
+                    let mut a = Args::new(n);
+                    match a.string("a version in quotes, such as \"1.0.0\"").and_then(|v| a.done().map(|()| v)) {
+                        Ok(v) => version = v.to_string(),
+                        Err(d) => self.diags.push(d),
                     }
                 }
                 "use" => self.use_statement(n),
@@ -350,8 +355,10 @@ impl<'p> Elab<'p> {
         let block = n.block.as_deref().unwrap_or(&[]);
         let def = if n.head.text == "part" {
             let empty = crate::registry::Package { path: package.into(), files: BTreeMap::new() };
-            let pkg = self.project.registry.get(package).cloned().unwrap_or(empty);
-            TypeDef::Part(Rc::new(part_template(&name, block, &pkg, version, &mut self.diags)))
+            let own = self.project.registry.get(package).unwrap_or(&empty);
+            let uses = self.files.get(&name.span.file).map_or(&[][..], |f| &f.uses);
+            let files = PackageFiles { own, registry: &self.project.registry, uses };
+            TypeDef::Part(Rc::new(part_template(&name, block, &files, version, &mut self.diags)))
         } else {
             let mut params = Vec::new();
             let mut rest = Vec::new();
@@ -510,6 +517,7 @@ impl<'p> Elab<'p> {
     fn instantiate(&mut self, i: &Instance, scope: &Scope, harness: bool) -> Result<Entity, Diag> {
         let path = format!("{}{}", scope.prefix, i.name.text);
         match self.find_type(&i.ty)? {
+            TypeDef::Part(t) if t.broken => Ok(Entity::Broken),
             TypeDef::Part(t) => {
                 let given = t.bind_args(&i.args, &i.ty.span)?;
                 if harness != t.def.is_virtual() {
@@ -630,6 +638,7 @@ impl<'p> Elab<'p> {
             "brief" => {
                 let mut a = Args::new(n);
                 let text = a.string("a description")?;
+                a.done()?;
                 if device {
                     self.brief = text.into();
                 }
@@ -821,9 +830,15 @@ impl<'p> Elab<'p> {
                 let d = Diag::error("E040", format!("there is no `{}` {what}", name.text)).at(&name.span);
                 return Err(match closest(&name.text, scope.names.keys().map(String::as_str)) {
                     Some(c) => d.help(format!("did you mean `{c}`?")),
+                    None if scope.depth > 0 => {
+                        d.help(format!("it has {}", scope.names.keys().map(String::as_str).collect::<Vec<_>>().join(", ")))
+                    }
                     None => d.help("declare it with `net NAME` or `name: Type`"),
                 });
             };
+            if let (Some(_), true) = (&seg.call, !matches!(entity, Entity::Broken)) {
+                return Err(Diag::error("E040", format!("`{0}` takes no arguments; write `{0}` alone", name.text)).at(&name.span));
+            }
             match entity {
                 Entity::Broken => return Ok((Conn::Broken, Conn::Broken)),
                 Entity::Net(t) => {
@@ -985,6 +1000,7 @@ impl<'p> Elab<'p> {
 
     /// `place usb.j edge left at 17mm`
     fn place(&mut self, n: &Syntax, prefix: &str) -> Result<(), Diag> {
+        no_block(n)?;
         let mut a = Args::new(n);
         let arg = a.next("a part")?;
         let Value::Path(part) = &arg.value else { return Err(wrong(arg, "a part")) };
@@ -1052,7 +1068,12 @@ impl<'p> Elab<'p> {
     pub fn apply_places(&mut self, last: bool) {
         for p in std::mem::take(&mut self.places) {
             let hint = self.find_part(&p.part, &p.prefix).and_then(|(part, pin)| match pin {
-                None => Ok((part, self.hint(&p.hint, &p.prefix)?)),
+                None => match self.hint(&p.hint, &p.prefix)? {
+                    PlacementHint::Near { part: other, .. } | PlacementHint::Away { part: other, .. } if other == part => {
+                        Err(Diag::error("E021", format!("{} cannot be placed by itself", self.parts[part].path)).at(&p.hint.head.span))
+                    }
+                    hint => Ok((part, hint)),
+                },
                 Some(_) => Err(Diag::error("E021", "expected a part, not a pin").at(&p.part.span)),
             });
             match hint {
@@ -1341,9 +1362,13 @@ fn bind_module(m: &ModuleDef, args: &[Arg], at: &Span) -> Result<Row, Diag> {
             None => m.params.get(i),
         }
         .ok_or_else(|| {
+            if m.params.is_empty() {
+                return no_arguments(&format!("module {}", m.name), &m.name).at(&a.span);
+            }
             let names: Vec<&str> = m.params.iter().map(|p| p.name.as_str()).collect();
-            let d = Diag::error("E031", format!("module {} takes no such argument", m.name)).at(&a.span);
-            if names.is_empty() { d } else { d.help(format!("its parameters: {}", names.join(", "))) }
+            Diag::error("E031", format!("module {} takes no such argument", m.name))
+                .at(&a.span)
+                .help(format!("its parameters: {}", names.join(", ")))
         })?;
         let v = match p.unit {
             Some(u) => ParamValue::Num(Quantity::new(quantity(a, u)?, u)),
@@ -1422,7 +1447,7 @@ fn substitute(args: &[Arg], params: &Row) -> Vec<Arg> {
                 (Value::List(items), None) => Value::List(substitute(items, params)),
                 (v, None) => v.clone(),
             };
-            Arg { value, ..a.clone() }
+            Arg { value, digits: None, ..a.clone() }
         })
         .collect()
 }

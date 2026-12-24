@@ -19,8 +19,9 @@ use crate::register::Spot;
 use crate::search::{ALIKE, Field, Fit, SAME, Slack, Where, placed};
 use crate::silk::Writing;
 use crate::tables::{Listed, Lists};
+use crate::values;
 use nihilo_geom::Point;
-use nihilo_ir::{Diag, Diags, PadKind, PinKind};
+use nihilo_ir::{Diag, Diags, PadKind, PartClass, PinKind};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A part whose place, angle and pads are known.
@@ -111,6 +112,22 @@ pub fn find(board: &Board, lists: Lists, writings: &[Writing], library: &mut Lib
     Found { parts: finder.parts, list: finder.list }
 }
 
+/// A resistor, capacitor or inductor with a value that its number does not stand for.
+fn contradiction(library: &Library, l: &Listed, c: &Candidate) -> Option<Diag> {
+    let is_a = |class: &PartClass| l.designator.strip_prefix(class.prefix()).is_some_and(|n| n.starts_with(|c: char| c.is_ascii_digit()));
+    let class = [PartClass::Resistor, PartClass::Capacitor, PartClass::Inductor].into_iter().find(is_a)?;
+    let said = values::of_class(&l.value, class)?.value?;
+    let t = &library.types[c.ty];
+    let is = c.row.map_or("", |r| t.rows[r].get("value"));
+    if t.def.class == class && values::loose(is).is_none_or(|v| values::equal(v, said)) {
+        return None;
+    }
+    let number = if l.lcsc.is_empty() { &l.mpn } else { &l.lcsc };
+    let what = if is.is_empty() { t.def.name.clone() } else { format!("{}({is})", t.def.name) };
+    let text = format!("{}: the list says `{}`, but {number} is a {what}, and the number is taken", l.designator, l.value);
+    Some(Diag::warning("D013", text).about(&l.designator).help("look at the old board which of the two is right"))
+}
+
 /// A type and size that a line of the list may mean, with the rows it may be.
 type Options = BTreeMap<(usize, usize), Vec<usize>>;
 /// A type, one of its footprints, and the ways in which that fits.
@@ -147,6 +164,9 @@ impl Finder<'_> {
         for (i, l) in self.list.iter().enumerate().filter(|(_, l)| !l.absent) {
             let candidates = library.identify(l);
             let certain = candidates.first().is_some_and(|c| c.certain);
+            if let Some(c) = candidates.first().filter(|_| certain) {
+                notes.0.extend(contradiction(library, l, c));
+            }
             let options = options(library, &candidates);
             if !options.is_empty() {
                 wanted.push((i, certain, options));
@@ -219,11 +239,7 @@ impl Finder<'_> {
     /// The same part may be drawn differently; without its number the sizes have to
     /// agree better.
     fn slack(&self, i: usize, certain: bool) -> Slack {
-        if certain || crate::values::size_code(&self.list[i].footprint).is_some() {
-            ALIKE
-        } else {
-            Slack { place: 0.1, shape: 0.2, round: false }
-        }
+        if certain || values::size_code(&self.list[i].footprint).is_some() { ALIKE } else { Slack { place: 0.1, shape: 0.2, round: false } }
     }
 
     /// Distance between a place on the list and the point of the part it may mean.

@@ -7,12 +7,20 @@ use serde_json::json;
 /// How far a rise in temperature may be off. Where that much more would break a
 /// limit, the limit is close.
 const HEAT_ERROR: f64 = 0.25;
+/// Kelvin per watt by which a part heats itself whose package does not say so. Datasheets of
+/// the smallest ones, on a board with little copper, go up to this.
+const ALONE_K_PER_W: f64 = 600.0;
+/// Share of its rise in temperature from which on a part counts as the reason for it.
+const OWN_SHARE: f64 = 0.1;
 /// What laminate of the usual grade stands for good, when the source sets no limit.
 const LAMINATE_C: f64 = 130.0;
 
 /// How far below the temperature at which a loaded bar gives way a case should stay,
 /// kelvin. Screws pull on it for years, and its posts touch the board.
 const SOFT_NEAR_K: f64 = 10.0;
+
+/// Who reads a thermometer notices when it is off by this much, kelvin.
+const SENSED_K: f64 = 1.0;
 
 /// Shares of a supply voltage that copper may lose.
 const LOST_NEAR: f64 = 0.03;
@@ -39,6 +47,7 @@ pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     let mut out = Diags::default();
     if let Some(t) = &r.thermal {
         out.0.extend(t.parts.iter().filter_map(|p| hot_part(d, t, p)));
+        out.0.extend(t.parts.iter().filter_map(|p| warmed_sensor(d, t, p)));
         out.0.extend(hot_board(d, t));
         out.0.extend(soft_case(d, t));
     }
@@ -73,13 +82,29 @@ fn hot_part(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
         true => format!("{path} gets {hot:.0} C hot in a room of {room:.0} C, its limit is {limit:.0} C"),
         false => format!("{path} comes close to its limit: {hot:.0} C of {limit:.0} C in a room of {room:.0} C"),
     })?;
-    let help = if p.watts > 0.0 {
+    let own = p.watts * d.def(p.part).ratings.theta_ja.unwrap_or(ALONE_K_PER_W);
+    let help = if own > OWN_SHARE * (hot - room) {
         "let it turn less power into heat, give its pads more copper, or take a larger package"
     } else {
         "it is heated by its surroundings: move it away from what gets hot, or let the heat out"
     };
     let numbers = json!({ "junction_c": hot, "board_c": p.board_c, "watts": p.watts, "limit_c": limit, "ambient_c": room });
     Some(diag.about(path).help(help).data(numbers))
+}
+
+/// A sensor for the temperature around the device measures the device as well. The runs do
+/// not show it: in them every part is as warm as the room.
+fn warmed_sensor(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
+    let rise = p.junction_c - t.ambient_c;
+    if rise <= SENSED_K || d.def(p.part).stimuli.iter().all(|s| s.default.unit != Unit::Celsius) {
+        return None;
+    }
+    let path = &d.parts[p.part].path;
+    let text = format!("{path} gets {rise:.1} K warmer than the room while the device works hardest, and reads as much too high");
+    let help = "make less heat: sounds in bursts, a dimmer display, a processor that sleeps. Keep the sensor far from what gets warm, \
+                leave no copper below it on either side, cut the board around it. What is left the firmware can take off";
+    let numbers = json!({ "rise_kelvin": rise, "inside_c": t.inside_c, "board_c": p.board_c, "ambient_c": t.ambient_c });
+    Some(Diag::warning("P007", text).about(path).help(help).data(numbers))
 }
 
 fn hot_board(d: &Design, t: &ThermalReport) -> Option<Diag> {
@@ -120,31 +145,55 @@ fn nominal(d: &Design, net: NetId) -> Option<f64> {
     if d.nets[net].kind == NetKind::Ground { (0..d.nets.len()).filter_map(volts).reduce(f64::min) } else { volts(net) }
 }
 
+/// The least voltage, without its sign, with which a supply pin works. Ground has none.
+pub(crate) fn least(d: &Design, pin: PinRef) -> Option<f64> {
+    let net = &d.nets[d.parts[pin.part].pins[pin.pin]?];
+    let range = d.def(pin.part).pins[pin.pin].operating.as_ref().filter(|_| net.kind != NetKind::Ground)?;
+    Some(if net.volts? < 0.0 { -range.max } else { range.min })
+}
+
+/// The least that the source of a net promises to make, without its sign.
+fn lowest(d: &Design, net: NetId) -> Option<f64> {
+    let negative = d.nets[net].volts? < 0.0;
+    let made = d.pins_on(net).filter(|(r, p)| p.kind == PinKind::PowerOut && !d.def(r.part).is_virtual()).filter_map(|(_, p)| p.operating);
+    made.map(|o| if negative { -o.max } else { o.min }).reduce(f64::min)
+}
+
 fn lost_voltage(d: &Design, rails: &[RailDrop], r: &RailDrop) -> Option<Diag> {
     let ground = |x: &&RailDrop| d.nets[x.net].kind == NetKind::Ground;
     let share = |x: &RailDrop| nominal(d, x.net).map_or(0.0, |v| x.worst_volts / v);
-    let (net, pin, supply) = (&d.nets[r.net].name, d.pin_path(r.at), nominal(d, r.net)?);
+    let (net, supply, share_lost) = (&d.nets[r.net].name, nominal(d, r.net)?, share(r));
     // A ground that is not connected is said once, about ground.
     let back = rails.iter().filter(ground).filter(|x| share(x) <= LOST_ALL).map(|x| x.worst_volts).fold(0.0, f64::max);
-    let left = supply - r.worst_volts - back;
-    let least = d.def(r.at.part).pins[r.at.pin].operating.as_ref().map(|o| o.min).filter(|_| !ground(&r));
-    let too_low = least.is_some_and(|min| left < min);
-    let share = share(r);
     let si = |volts: f64| format_si(volts, Unit::Volt);
-    let lost = si(r.worst_volts);
-    let diag = graded("P002", too_low || share > LOST_FAR, share > LOST_NEAR, |_| match least {
-        _ if share > LOST_ALL => format!("no copper connects {pin} with the source of {net}"),
-        Some(min) if too_low => {
+    // The pin that loses most need not be the one that asks for most.
+    let tight =
+        r.tightest.filter(|_| share_lost <= LOST_ALL).and_then(|(pin, lost)| Some((pin, lost, supply - lost - back, least(d, pin)?)));
+    let too_low = tight.filter(|(_, _, left, min)| left < min);
+    // A source that is too low by itself is the business of `check`.
+    let source = lowest(d, r.net).filter(|low| *low < supply);
+    let may_be = tight.zip(source).filter(|((_, _, left, min), low)| low >= min && left - (supply - low) < *min);
+    let shares_worse = share_lost > LOST_FAR;
+    let of_pin = too_low.or(may_be.map(|x| x.0).filter(|_| !shares_worse));
+    let (at, lost) = of_pin.map_or((r.at, r.worst_volts), |x| (x.0, x.1));
+    let pin = d.pin_path(at);
+    let diag = graded("P002", too_low.is_some() || shares_worse, share_lost > LOST_NEAR || may_be.is_some(), |_| match of_pin {
+        _ if share_lost > LOST_ALL => format!("no copper connects {pin} with the source of {net}"),
+        Some((_, _, left, min)) => {
+            let (gets, source) = match (too_low, source) {
+                (None, Some(low)) => (format!("may get {}", si(left - (supply - low))), format!("its source may make only {}, ", si(low))),
+                _ => (format!("gets {}", si(left)), String::new()),
+            };
             format!(
-                "{pin} gets {} of {net} and needs {}: copper loses {lost} on the way there and {} in ground",
-                si(left),
+                "{pin} {gets} of {net} and needs {}: {source}copper loses {} on the way there and {} in ground",
                 si(min),
+                si(lost),
                 si(back)
             )
         }
-        _ => format!("{net} loses {lost} in its copper on the way to {pin}, {:.0} % of the supply", share * 100.0),
+        None => format!("{net} loses {} in its copper on the way to {pin}, {:.0} % of the supply", si(lost), share_lost * 100.0),
     })?;
-    let numbers = json!({ "lost_volts": r.worst_volts, "lost_in_ground_volts": back, "nominal_volts": supply, "amps": r.amps });
+    let numbers = json!({ "lost_volts": lost, "lost_in_ground_volts": back, "nominal_volts": supply, "amps": r.amps });
     Some(diag.about(net).about(pin).help("make its tracks wider or shorter, or give the net an area").data(numbers))
 }
 
@@ -154,18 +203,22 @@ fn track_rise(amps: f64, width_mm: f64, copper_mm: f64) -> f64 {
     (amps / (0.048 * square_mils.powf(0.725))).powf(1.0 / 0.44)
 }
 
-fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
+/// Kelvin by which the densest copper of a net gets warmer than the board, as if all
+/// current of the net went through that place.
+pub(crate) fn warmth(d: &Design, r: &RailDrop) -> f64 {
     if r.amps_per_mm <= 0.0 {
-        return None;
+        return 0.0;
     }
-    // As if all current of the net went through the place where it is densest.
-    let width = r.amps / r.amps_per_mm;
-    let rise = track_rise(r.amps, width, d.board.copper_um * 1e-3);
+    track_rise(r.dense_amps, r.dense_amps / r.amps_per_mm, d.board.copper_um * 1e-3)
+}
+
+fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
+    let rise = warmth(d, r);
     let (net, dense) = (&d.nets[r.net].name, format_si(r.amps_per_mm, Unit::Ampere));
     let diag = graded("P003", rise > HOT_K, rise > WARM_K, |_| {
         format!("copper of {net} carries {dense} per mm of width and gets {rise:.0} K warmer than the board")
     })?;
-    let numbers = json!({ "amps_per_mm": r.amps_per_mm, "amps": r.amps, "rise_kelvin": rise, "copper_um": d.board.copper_um });
+    let numbers = json!({ "amps_per_mm": r.amps_per_mm, "amps": r.dense_amps, "rise_kelvin": rise, "copper_um": d.board.copper_um });
     Some(diag.about(net).help("make the narrowest part of its tracks wider; `nihilo explain physics` has the formula").data(numbers))
 }
 

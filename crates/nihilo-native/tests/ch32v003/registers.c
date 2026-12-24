@@ -138,7 +138,7 @@ TEST(refusals) {
         {AFIO_EXTICR, 1, "port code 01b"},
         {PFIC_ITHRESDR, 0x80, "ITHRESDR"},
         {EXTEN_CTR, 0x10000, "EXTEN_CTR"},
-        {TIM1 + SMCFGR, 0x80, "TIM"},
+        {TIM1 + SMCFGR, 4, "one timer as trigger of the other"},
         {TIM1 + DMAADR, 1, "TIM"},
         {USART_CTLR1, 0x2002, "USART1"},
         {USART_CTLR2, 0x4000, "USART1"},

@@ -404,9 +404,13 @@ static void adc_work(nh_part *p, chip *c, int what, uint32_t clocks) {
     bool early = what == CALIBRATES && c->cycle < c->adc.on_since + 2 * clock;
     if (early)
         nh_fault(p, "the ADC is calibrated less than two of its clocks after ADON (RM 9.2.2)");
+    uint32_t calvol = c->adc.ctlr1 >> 25 & 3; /* RM 9.3.2, CALVOL: only 01b and 10b are valid */
+    bool aimless = what == CALIBRATES && (calvol == 0 || calvol == 3);
+    if (aimless)
+        nh_fault(p, "the ADC is calibrated with an invalid CALVOL in ADC_CTLR1 (RM 9.3.2)");
     if (c->adc.doing != RESTS)
         nh_fault(p, "the ADC is calibrated while it is busy; what comes of that is not documented");
-    if (early || c->adc.doing != RESTS) {
+    if (early || aimless || c->adc.doing != RESTS) {
         c->adc.ctlr2 &= ~(CAL | RSTCAL);
         return;
     }

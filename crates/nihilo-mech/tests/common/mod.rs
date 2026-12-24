@@ -472,12 +472,46 @@ impl Drop for Dir {
 pub fn referee(script: &str, dirs: &[PathBuf]) -> Option<Vec<serde_json::Value>> {
     let python = std::env::var("NIHILO_PYTHON").unwrap_or("python3".into());
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(script);
-    let out = std::process::Command::new(python).arg("-B").arg(script).args(dirs).output().ok()?;
-    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    if text == "missing" {
+    let out = std::process::Command::new(python).arg("-B").arg(script).args(dirs).output().ok();
+    let said = |out: &std::process::Output| String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let Some(out) = out.filter(|out| said(out) != "missing") else {
         eprintln!("skipped: no Python with cadquery-ocp (set NIHILO_PYTHON)");
         return None;
-    }
+    };
+    let text = said(&out);
     let found = serde_json::from_str(&text);
     Some(found.unwrap_or_else(|e| panic!("{e}: {text}\n{}", String::from_utf8_lossy(&out.stderr))))
+}
+
+/// Devices thrown together from packages that no registry has yet: bodies of other
+/// heights, openings that are not square, not in the middle and not at the top.
+/// `NIHILO_ONLY` picks one.
+pub fn odd(count: u64) -> Vec<(String, Design, Layout)> {
+    let one = |k: u64| {
+        let (mut d, r) = (thrown(k)?, &mut Random::new(k + 77_777));
+        for def in d.defs.iter_mut().filter(|d| !d.body.openings.is_empty()) {
+            let body = &mut def.body;
+            let by = r.within(0.6, 1.6);
+            body.size_mm.2 *= by;
+            for o in &mut body.openings {
+                o.at_mm.2 *= by;
+                // A cable or a tone does not fit through less than it does today, and an opening
+                // as wide as the board leaves nothing that guides it.
+                let (least, most) = match o.kind {
+                    OpeningKind::Plug => (1.0, 1.2),
+                    OpeningKind::Sound => (1.0, 1.6),
+                    _ => (0.7, 1.6),
+                };
+                o.size_mm = (o.size_mm.0 * r.within(least, most), o.size_mm.1 * r.within(least, most));
+                if o.kind != OpeningKind::Plug {
+                    o.at_mm = (o.at_mm.0 + r.within(-1.0, 1.0), o.at_mm.1 + r.within(-1.0, 1.0), o.at_mm.2 + r.within(-0.3, 0.6));
+                }
+            }
+        }
+        let e = d.enclosure.as_mut()?;
+        (e.above_mm, e.below_mm) = (r.within(0.8, 8.0), r.within(4.0, 11.0));
+        placed(&format!("odd {k}"), &d, k)
+    };
+    let only = std::env::var("NIHILO_ONLY").unwrap_or_default();
+    (0..count).filter_map(one).filter(|(name, ..)| name.contains(&only)).collect()
 }

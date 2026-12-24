@@ -59,7 +59,7 @@ impl Registry {
     /// earlier one.
     pub fn add_dir(&mut self, dir: &Path) {
         let mut files = Vec::new();
-        walk(dir, &mut files);
+        walk(dir, &mut Vec::new(), &mut files);
         let roots: Vec<PathBuf> = files
             .iter()
             .filter(|f| f.file_name().is_some_and(|n| n == "package.nhl"))
@@ -71,7 +71,7 @@ impl Registry {
             // The nearest package above a file, as in the standard registry.
             let own = |f: &&PathBuf| f.ancestors().skip(1).find(|a| roots.iter().any(|r| r == a)) == Some(root.as_path());
             for f in files.iter().filter(own) {
-                if let (Some(rel), Ok(data)) = (relative(f, root), std::fs::read(f)) {
+                if let (Some(rel), Ok(data)) = (relative(f, root), read_file(f)) {
                     pkg.files.insert(rel, Cow::Owned(data));
                 }
             }
@@ -93,6 +93,13 @@ impl Registry {
 
     pub fn get(&self, path: &str) -> Option<&Package> {
         self.packages.get(path)
+    }
+    /// A file as a package names it: its own, or `switch/ts1187a/button.c` of another one.
+    /// With the package that has it, and its name there.
+    pub fn file<'a, 'n>(&'a self, package: &str, name: &'n str) -> Option<(&'a Package, &'n str)> {
+        let has = |path: &str, name: &'n str| self.get(path).filter(|p| p.files.contains_key(name)).map(|p| (p, name));
+        // The nearest package above a file, as everywhere.
+        has(package, name).or_else(|| name.rmatch_indices('/').find_map(|(i, _)| has(&name[..i], &name[i + 1..])))
     }
     pub fn paths(&self) -> impl Iterator<Item = &str> {
         self.packages.keys().map(String::as_str)
@@ -119,16 +126,35 @@ fn relative(path: &Path, base: &Path) -> Option<String> {
     Some(parts?.join("/"))
 }
 
-fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+/// `above` has the real paths of the directories that lead to this one: a link back to
+/// one of them would go round for ever.
+fn walk(dir: &Path, above: &mut Vec<PathBuf>, out: &mut Vec<PathBuf>) {
+    let Ok(real) = dir.canonicalize() else { return };
+    if above.iter().any(|a| a.starts_with(&real)) {
+        return;
+    }
     let Ok(entries) = std::fs::read_dir(dir) else { return };
     let mut paths: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
     paths.sort();
+    above.push(real);
     for p in paths {
         if p.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.')) {
             continue;
         }
-        if p.is_dir() { walk(&p, out) } else { out.push(p) }
+        if p.is_dir() { walk(&p, above, out) } else { out.push(p) }
     }
+    above.pop();
+}
+
+/// Reads a file, but nothing else that has a path: a pipe or a device may keep everybody
+/// waiting, or never end.
+pub fn read_file(path: &Path) -> std::io::Result<Vec<u8>> {
+    let about = std::fs::metadata(path)?;
+    // What is wrong with a directory the system says itself.
+    if !about.is_file() && !about.is_dir() {
+        return Err(std::io::Error::other("it is not a file"));
+    }
+    std::fs::read(path)
 }
 
 #[cfg(test)]
@@ -148,6 +174,24 @@ mod tests {
         let files = |p: &str| r.get(p).unwrap().files.keys().cloned().collect::<Vec<_>>();
         assert_eq!(r.paths().collect::<Vec<_>>(), ["a", "a/b"]);
         assert_eq!((files("a"), files("a/b")), (vec!["models/x.c".into(), "package.nhl".into()], vec!["package.nhl".into(), "y.c".into()]));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn links_that_go_round() {
+        let dir = std::env::temp_dir().join(format!("nihilo-links-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("packages/a")).unwrap();
+        std::fs::create_dir_all(dir.join("shared")).unwrap();
+        std::fs::write(dir.join("packages/a/package.nhl"), "a").unwrap();
+        std::fs::write(dir.join("shared/package.nhl"), "b").unwrap();
+        for (to, name) in [(".", "x"), (".", "y"), ("..", "a/up"), ("/", "all"), ("../shared", "b")] {
+            std::os::unix::fs::symlink(to, dir.join("packages").join(name)).unwrap();
+        }
+        let mut r = Registry::default();
+        r.add_dir(&dir.join("packages"));
+        assert_eq!(r.paths().collect::<Vec<_>>(), ["a", "b"]);
+        assert!(read_file(Path::new("/dev/zero")).unwrap_err().to_string().contains("not a file"));
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

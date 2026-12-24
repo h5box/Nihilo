@@ -6,6 +6,8 @@ mod packages;
 mod place;
 mod sources;
 
+pub use packages::headers;
+
 use crate::aot;
 use crate::cc::{Built, Cc, Key, parallel};
 use crate::elf::{Elf, Section};
@@ -40,6 +42,11 @@ pub struct Firmware {
 /// The files of the project that its firmware is compiled from, headers included.
 pub fn firmware_files(p: &Project) -> Result<Vec<String>, Diags> {
     Ok(Sources::of(p, &p.manifest.device.firmware, None)?.files.into_keys().collect())
+}
+
+/// The text firmware includes as `board.h`.
+pub fn board_header(d: &Design) -> String {
+    Header::of(d).text(false)
 }
 
 /// None for a device without a microcontroller or without sources.
@@ -177,8 +184,41 @@ impl Job<'_> {
     }
 
     fn compile(&self, units: &[Unit], flags: &[String]) -> Result<Vec<Built>, Diags> {
+        self.nothing_hidden(units, flags)?;
         let units: Vec<(PathBuf, Vec<String>)> = units.iter().map(|u| (u.file.clone(), flags.to_vec())).collect();
         self.cc.objects(&units, Key::Text).map_err(|e| explain::compiling(e, self))
+    }
+
+    /// Files from outside would be in the image without anybody noticing them, nor when
+    /// they change.
+    fn nothing_hidden(&self, units: &[Unit], flags: &[String]) -> Result<(), Diags> {
+        let one = |u: &Unit| -> Result<Vec<Diag>, Diag> {
+            // What does not compile is reported by the compiler.
+            let Ok(text) = self.cc.preprocess(&u.file, flags) else { return Ok(Vec::new()) };
+            let mut wrong: Vec<Diag> = self
+                .cc
+                .foreign(&text)?
+                .iter()
+                .map(|path| {
+                    Diag::error("S010", format!("{} includes `{path}`, which does not lie in the project", u.name))
+                        .help("copy it into the project")
+                })
+                .collect();
+            if text.assembles
+                && let Ok(made) = self.cc.listing(&u.file, flags, Key::Text)
+            {
+                let text = std::fs::read(&made.path).unwrap_or_default();
+                if let Some(directive) = sources::reads_a_file(&String::from_utf8_lossy(&text)) {
+                    wrong.push(sources::not_supported(directive).about(&u.name));
+                }
+            }
+            Ok(wrong)
+        };
+        let mut wrong = Diags::default();
+        for found in parallel(units, one) {
+            found?.into_iter().for_each(|d| wrong.push(d));
+        }
+        if wrong.has_errors() { Err(wrong) } else { Ok(()) }
     }
 
     /// Everything somebody wrote for this firmware, macros of the manifest too.

@@ -271,11 +271,15 @@ impl<'a> Case<'a> {
                 // A plunger is meant to come close to its own button.
                 let air = if part == Some(item.part) { 0.0 } else { 0.75 * AIR_MM };
                 if let Some(at) = item.blocks(air).iter().find_map(|b| meets(solid, b)) {
-                    found.push((
-                        Some(item.part),
-                        format!("{} and the {} need the same place at {}", item.path(), solid.name, show(at)),
-                        format!("move {} away from there", item.path()),
-                    ));
+                    let path = item.path();
+                    let help = if part == Some(item.part) {
+                        format!(
+                            "the button lies inside of {path}: in its package raise the z of `opening button` to the top of what is pressed"
+                        )
+                    } else {
+                        format!("move {path} away from there")
+                    };
+                    found.push((Some(item.part), format!("{path} and the {} need the same place at {}", solid.name, show(at)), help));
                     break;
                 }
             }

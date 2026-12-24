@@ -107,6 +107,17 @@ fn an_operator_at_the_jig() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// What the script does with ports, pieces of lines and lists that no terminal shows.
+#[test]
+fn parts_of_the_script() {
+    let mut python = Command::new("python3");
+    let Ok(out) = python.arg(here("tests/operator/parts.py")).env("PYTHONDONTWRITEBYTECODE", "1").output() else {
+        println!("Python is not installed: nobody looks at the script");
+        return;
+    };
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+}
+
 /// Makes `operator/plan.json`.
 #[test]
 #[ignore = "a tool, not a test"]

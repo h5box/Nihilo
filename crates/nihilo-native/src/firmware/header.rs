@@ -40,8 +40,8 @@ impl Header {
     /// value at all. Saves asking clang.
     pub fn can_matter(&self, contain: impl Fn(&str) -> bool) -> bool {
         // Macros may put a name together, from pieces in several files.
-        let hints = ["_OHMS", "_MILLIOHMS", "_PICOFARADS", "_HERTZ", "##"];
-        !self.values.is_empty() && contain("BOARD_") && hints.into_iter().any(contain)
+        let ends = self.values.keys().filter_map(|name| Some(&name[name.rfind('_')?..]));
+        !self.values.is_empty() && contain("BOARD_") && ends.chain(["##"]).any(contain)
     }
 
     /// The parts behind the macros that are used.
@@ -53,10 +53,8 @@ impl Header {
 
 fn values(d: &Design) -> BTreeMap<String, Vec<PartId>> {
     let mut found = BTreeMap::new();
-    for (id, part) in d.real_parts().filter(|(_, p)| p.value.is_some()) {
-        for unit in ["ohms", "milliohms", "picofarads"] {
-            found.insert(format!("BOARD_{}", macro_name(&format!("{}_{unit}", part.path))), vec![id]);
-        }
+    for (id, _) in d.real_parts() {
+        found.extend(d.value_macros(id).into_iter().map(|name| (format!("BOARD_{name}"), vec![id])));
     }
     // The speed of a bus is what its pull-ups allow.
     for bus in d.buses.iter().filter(|b| b.hertz.is_some()) {

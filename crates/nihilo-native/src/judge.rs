@@ -65,11 +65,13 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
             }
         };
         above("voltage", s.peak_volts, p.params.get("volts").map(|q| q.value).filter(|_| r.volts.is_none()).or(r.volts), Unit::Volt);
-        above("average current", s.avg_amps, r.amps, Unit::Ampere);
+        // A part has got hot within a second.
+        let watts = s.avg_watts.max(s.second_watts);
+        above("average current", s.avg_amps.max(s.second_amps), r.amps, Unit::Ampere);
         above("peak current", s.peak_amps, r.peak_amps, Unit::Ampere);
-        above("heat", s.avg_watts, r.watts, Unit::Watt);
+        above("heat", watts, r.watts, Unit::Watt);
         if let (Some(theta), Some(junction)) = (r.theta_ja, r.junction_c) {
-            let hot = d.limits.ambient_c.max + s.avg_watts * theta;
+            let hot = d.limits.ambient_c.max + watts * theta;
             above("chip temperature on the hottest day", hot, Some(junction.max), Unit::Celsius);
         }
     }
@@ -112,6 +114,14 @@ fn place(r: &SimReport, node: usize) -> String {
     if r.nodes.len() > 1 { format!("`{}`, node {node}", r.scenario) } else { format!("`{}`", r.scenario) }
 }
 
+/// A line may be as long as the run.
+fn ending(line: &str) -> String {
+    match line.char_indices().rev().nth(99) {
+        Some((start, _)) if start > 0 => format!("..{}", line[start..].escape_debug()),
+        _ => line.escape_debug().to_string(),
+    }
+}
+
 fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
     let wanted = c.text.strip_prefix("expect ").unwrap_or(&c.text);
     let text = format!("{}: expected {wanted}; seen: {}", place(r, c.node), c.measured);
@@ -122,7 +132,7 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
             let path = &d.parts[*part].path;
             let said = r.nodes.get(c.node).and_then(|n| n.consoles.get(path)).map_or("", String::as_str);
             match said.lines().rfind(|l| !l.trim().is_empty()) {
-                Some(line) => format!("the last that `{path}` received is `{}`; `{sim}` shows all of it", line.trim().escape_debug()),
+                Some(line) => format!("the last that `{path}` received is `{}`; `{sim}` shows what came before", ending(line.trim())),
                 None => format!("`{path}` received nothing at all"),
             }
         }
@@ -132,6 +142,9 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
             | Expectation::Color { part, .. }
             | Expectation::ColorThroughout { part, .. },
         ) => format!("`{sim} --frames` shows what `{}` looks like whenever it changes", d.parts[*part].path),
+        Some(Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. }) => {
+            format!("`{sim} --wave {}` shows what it does, and when", d.nets[*net].name)
+        }
         _ => format!("`{sim} --wave NET` shows what a net does"),
     };
     Diag::error("S001", text)
@@ -288,9 +301,15 @@ mod tests {
         r.nodes[0].consoles.insert("term".into(), "boot\r\n\tH=4\u{1}\r\n\r\n".into());
         r.fidelity = Fidelity::Exact;
         let helps: Vec<String> = told(&r).into_iter().map(|(_, help): (String, String)| help).collect();
-        let line = "the last that `term` received is `H=4\\u{1}`; `nihilo sim s --exact` shows all of it";
+        let line = "the last that `term` received is `H=4\\u{1}`; `nihilo sim s --exact` shows what came before";
         let light = "`nihilo sim s --exact --frames` shows what `rgb` looks like whenever it changes";
-        assert_eq!(helps, [line, line, light, "`nihilo sim s --exact --wave NET` shows what a net does"]);
+        assert_eq!(helps, [line, line, light, "`nihilo sim s --exact --wave V` shows what it does, and when"]);
+    }
+
+    #[test]
+    fn ends_of_lines() {
+        assert_eq!(ending(&"é".repeat(100)), "é".repeat(100));
+        assert_eq!(ending(&format!("x{}", "é".repeat(100))), format!("..{}", "é".repeat(100)));
     }
 
     #[test]
