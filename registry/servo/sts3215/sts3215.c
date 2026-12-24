@@ -88,7 +88,7 @@ static void tick(nh_part *p, servo *v) {
     sts_kind k = kind_of(p);
     shaft_load l = load_of(p);
     uint8_t before = v->s.reg[STS_STATUS];
-    nh_load(p, PIN_V, sts_tick(&v->s, &k, nh_volts(p, PIN_V), &l, nh_stimulus(p, STIM_TEMPERATURE)));
+    nh_load(p, PIN_VCC, sts_tick(&v->s, &k, nh_volts(p, PIN_VCC), &l, nh_stimulus(p, STIM_TEMPERATURE)));
     uint8_t new = v->s.reg[STS_STATUS] & ~before;
     if (new)
         nh_note(p, "servo %u reports%s%s%s%s", v->s.reg[STS_ID], new &STS_BAD_VOLTS ? " a wrong voltage" : "",
@@ -114,7 +114,7 @@ static void byte_came(nh_part *p, servo *v) {
 }
 
 static void look_at_bit(nh_part *p, servo *v) {
-    bool high = nh_level(p, PIN_DATA);
+    bool high = nh_level(p, PIN_SIGNAL);
     if (v->rx_bit == START_BIT) {
         v->receiving = !high;
         v->rx_byte = 0;
@@ -132,12 +132,12 @@ static void look_at_bit(nh_part *p, servo *v) {
 static void next_bit(nh_part *p, servo *v) {
     if (v->tx_byte == v->answer.length) {
         v->sending = false;
-        nh_drive(p, PIN_DATA, NH_Z);
+        nh_drive(p, PIN_SIGNAL, NH_Z);
         return;
     }
     v->receiving = false; /* does not listen to itself */
     uint32_t frame = (uint32_t)v->answer.bytes[v->tx_byte] << 1 | 1u << STOP_BIT;
-    nh_drive(p, PIN_DATA, frame >> v->tx_bit & 1 ? NH_HIGH : NH_LOW);
+    nh_drive(p, PIN_SIGNAL, frame >> v->tx_bit & 1 ? NH_HIGH : NH_LOW);
     if (++v->tx_bit > STOP_BIT) {
         v->tx_bit = 0;
         v->tx_byte++;
@@ -152,7 +152,7 @@ static void power(nh_part *p, void *state, bool on) {
     v->s.m.angle = nh_param(p, PARAM_ANGLE) * STS_RADIANS * STS_STEPS / 360;
     sts_start(&v->s, &k, nh_stimulus(p, STIM_TEMPERATURE));
     v->s.reg[STS_ID] = (uint8_t)nh_param(p, PARAM_ID);
-    nh_load(p, PIN_V, k.idle_amps);
+    nh_load(p, PIN_VCC, k.idle_amps);
     v->tick = nh_now(p) + NH_MS;
     plan(p, v);
 }
@@ -172,7 +172,7 @@ static void wake(nh_part *p, void *state) {
 static void edge(nh_part *p, void *state, int pin, bool high) {
     servo *v = state;
     bool speaks = v->sending && (v->tx_byte || v->tx_bit);
-    if (pin != PIN_DATA || high || v->receiving || speaks)
+    if (pin != PIN_SIGNAL || high || v->receiving || speaks)
         return;
     v->receiving = true;
     v->rx_bit = START_BIT;

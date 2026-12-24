@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Bus servo with metal gears and a magnetic encoder, one wire at 1 Mbit/s"
+use firmware/sts-servo
 
 // Bought ready made and plugged in. Until a part can say that it is delivered with the device
 // but stands beside the board, it belongs to the outside world.
@@ -28,10 +29,11 @@ part Sts3215C018 {
     param idle current 30mA            // datasheet, at rest
 
     pin 1 GND ground
-    pin 2 V power-in operating 4V..14V
+    pin 2 VCC power-in operating 4V..14V
     // 2 V to 5 V is high, 0 V to 0.45 V low. How strongly it drives is not published: that of a
     // small controller at 3.3 V, estimated.
-    pin 3 DATA bidir vih 2V vil 0.45V drive 50ohm
+    pin 3 SIGNAL bidir vih 2V vil 0.45V drive 50ohm
+    port bus HALF { data SIGNAL }
 
     // What hangs on the shaft: counted at the output, positive the way the steps count.
     stimulus torque 0 -10..10 "torque that the load puts on the shaft, in Nm"
@@ -40,7 +42,8 @@ part Sts3215C018 {
     stimulus high 36000 -36000..36000 "where it runs against the other stop, in degrees"
     stimulus temperature 25C -20C..100C "air around the servo"
 
-    behavior "sts3215.c" { symbol sts3215; supply V on 4V off 3.5V }
+    behavior "sts3215.c" { symbol sts3215; supply VCC on 4V off 3.5V }
+    driver "firmware/sts-servo/sts_servo.c" "firmware/sts-servo/sts_servo.h"
 }
 
 part Sts3215C001 {
@@ -48,7 +51,7 @@ part Sts3215C001 {
     brief "Feetech STS3215-C001: 7.4 V, 1.9 Nm"
     param id number 1                  // what its register 5 holds when it is switched on
     param angle number 0               // degrees from the middle of its encoder at the start
-    param volts_max voltage 8V       // from the factory in its register 14
+    param volts_max voltage 8V        // from the factory in its register 14
     // m5.json of feetech_sts3215_7_4V
     param ohms resistance 2.7458ohm    // winding and bridge
     param kt number 1.2717             // Vs/rad and Nm/A, at the output, before the losses
@@ -61,10 +64,11 @@ part Sts3215C001 {
     param idle current 6mA             // datasheet, at rest
 
     pin 1 GND ground
-    pin 2 V power-in operating 4V..7.4V
+    pin 2 VCC power-in operating 4V..7.4V
     // 2 V to 5 V is high, 0 V to 0.45 V low. How strongly it drives is not published: that of a
     // small controller at 3.3 V, estimated.
-    pin 3 DATA bidir vih 2V vil 0.45V drive 50ohm
+    pin 3 SIGNAL bidir vih 2V vil 0.45V drive 50ohm
+    port bus HALF { data SIGNAL }
 
     // What hangs on the shaft: counted at the output, positive the way the steps count.
     stimulus torque 0 -10..10 "torque that the load puts on the shaft, in Nm"
@@ -73,5 +77,6 @@ part Sts3215C001 {
     stimulus high 36000 -36000..36000 "where it runs against the other stop, in degrees"
     stimulus temperature 25C -20C..100C "air around the servo"
 
-    behavior "sts3215.c" { symbol sts3215; supply V on 4V off 3.5V }
+    behavior "sts3215.c" { symbol sts3215; supply VCC on 4V off 3.5V }
+    driver "firmware/sts-servo/sts_servo.c" "firmware/sts-servo/sts_servo.h"
 }

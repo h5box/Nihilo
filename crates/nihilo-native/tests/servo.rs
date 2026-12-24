@@ -19,7 +19,7 @@ device Two {
     net GND ground
     harness {
         a: Sts3215C018(id: 3)
-        a.V -- V12
+        a.VCC -- V12
         a.GND -- GND
         b: Sts3215C001
         b.GND -- GND
