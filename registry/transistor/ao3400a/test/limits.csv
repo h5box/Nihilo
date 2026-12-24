@@ -1,7 +1,6 @@
 # Alpha & Omega Semiconductor, AO3400A, rev 3.1, July 2023
 part,what,pin,low,high,page
-# Against the source.
-Ao3400a,absolute,G,-12V,12V,1
+# -12 to 12 V at G and 30 V at D hold against the source, which need not be ground: the package has no word for it.
 Ao3400a,absolute,D,-,30V,1
 # TA=25C; 4.7 A at 70C.
 Ao3400a,amps,,,5.7A,1

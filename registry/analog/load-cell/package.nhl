@@ -58,7 +58,7 @@ part Nau7802 {
     // The land of the narrow SO after IPC-7351; the datasheet draws only the case.
     footprint "SOP-16" {
         dual 16 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
-        pin1 -3.6mm 4.9mm
+        pin1 -3.9mm 4.9mm
     }
     body 3.9mm x 9.9mm x 1.75mm color "#202020"
 }
@@ -156,7 +156,7 @@ part Hx711 {
     // The land of the narrow SO after IPC-7351; the datasheet draws only the case.
     footprint "SOP-16" {
         dual 16 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
-        pin1 -3.6mm 4.9mm
+        pin1 -3.9mm 4.9mm
     }
     body 3.9mm x 9.9mm x 1.6mm color "#202020"
 }

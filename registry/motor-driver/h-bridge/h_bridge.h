@@ -125,20 +125,23 @@ static inline nh_time bridge_step(nh_part *p, const kind *k, bridge *b) {
     if (looks) {
         double share = k->share && drives && !b->chopping ? k->share(p) : 0;
         double amps = k->trip > 0 ? bridge_amps(p, k, b) / k->trip : 0;
-        if (share > 0.9995) {
+        /* A short is for the other guard: to chop would hide it before `deglitch` is over. */
+        if (share > 0.9995 && amps < 1) {
             b->chopping = true;
             b->chop_since = now;
             b->chop_ends = k->cycle ? NH_NEVER : k->clock ? (now / k->clock + 1) * k->clock : now + k->off;
         }
         if (amps < 1) {
             b->short_since = 0;
-        } else if (!b->short_since) {
-            b->short_since = now;
-            next = now + k->deglitch;
-        } else if (now >= b->short_since + k->deglitch) {
-            b->shorted = true;
-            b->short_since = 0;
-            b->short_ends = now + k->retry;
+        } else {
+            if (!b->short_since)
+                b->short_since = now;
+            next = b->short_since + k->deglitch;
+            if (now >= next) {
+                b->shorted = true;
+                b->short_since = 0;
+                b->short_ends = now + k->retry;
+            }
         }
         double most = fmax(share, amps), rise = most - b->seen;
         nh_time wait = apart;
