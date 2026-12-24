@@ -8,9 +8,11 @@ mod board;
 mod commerce;
 mod facts;
 mod load;
+mod machine;
 mod power;
 mod signal;
 
+pub use machine::check_machine;
 use nihilo_ir::{Design, Diags};
 
 /// Runs every rule. An empty result means: no reason found why this cannot work.

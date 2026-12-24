@@ -412,6 +412,125 @@ scenario relay for 3s {
 
 A stimulus called `temperature` follows the ambient until it is set.
 
+## Machines
+
+A machine is devices on bodies that joints hold together, with cables between them. Its project
+has `[machine]` in `nihilo.toml` where a device has `[device]`, and each of its devices is a project
+of its own in a directory below: checked, simulated and ordered alone with `nihilo -C hub ..`.
+
+```
+nihilo.toml        [machine], name and version
+hw/main.nhl        the machine
+hub/               a device: nihilo.toml, hw/main.nhl, fw/
+boards/joint/      another one
+```
+
+```
+use hub boards/joint              // devices, by their directory
+
+machine Arm {
+    brief "One joint of an arm"
+
+    link base { box 100mm x 100mm x 60mm; material aluminium }
+    link upper {
+        cylinder 40mm x 200mm             // diameter and height
+        box 60mm x 40mm x 5mm at 0mm 0mm 200mm turn z 45deg
+        mass 640g
+    }
+
+    joint shoulder from base to upper {
+        hinge y
+        at 0mm 0mm 60mm
+        range -90deg..90deg
+        speed 60rpm;  torque 20Nm         // the most it may ever do
+        friction 0.1Nm;  damping 0.02Nms/rad
+        drive drive1/motor.SHAFT ratio 15 efficiency 85% stiffness 500Nm/rad backlash 0.2deg
+        safe brake
+    }
+
+    hub: Hub { on base at 0mm 0mm 10mm }
+    drive1: Joint24(NODE: 1) { on upper at 0mm 0mm 20mm turn x 90deg; mass 180g; without bench }
+
+    cable trunk from hub/j_out to drive1/j_in {
+        length 400mm
+        section 0.5mm2                    // or gauge 20, by AWG
+        over shoulder
+        wire VIN to VIN section 1.5mm2
+        wire GND to GND section 1.5mm2
+        wire CANH to CANH
+        wire CANL to CANL
+    }
+
+    stop estop { press hub/estop; cuts hub/VSERVO 0V..1V; within 50ms }
+
+    limits { cable-drop 3%; ambient 10C..40C; mass 2kg; quantity 1 }
+}
+```
+
+**Units.** `drive1: Joint24(NODE: 1)` is one use of the device whose source begins with
+`device Joint24`; use it as often as needed. Each unit is a circuit of its own. What stands in
+parentheses are macros for its firmware beside the `defines` of its project: numbers, words and
+texts, in the units that the firmware takes them for. `on` says on which link it sits and where,
+`mass` what it weighs there. `without bench` leaves out a part of the `harness` that stood for the
+world while the device was tested alone, and that the machine now has for real.
+
+Everything in a unit has the name of the unit in front, in the source and in every report:
+`drive1/q3`, `hub/V3V3`.
+
+**Links** do not bend. `box` and `cylinder` stand on their place: in the middle of x and y, and from
+there up along z. With a `material` they are full: `aluminium`, `steel`, `PLA`, `PETG`, `ABS`, `ASA`. A
+`mass` counts instead of that of the material and is spread evenly. What somebody has measured or
+taken from a drawing is said without shapes, `mass 640g; centre 0mm 0mm 90mm; inertia 1.2e-3kgm2
+1.2e-3kgm2 2e-4kgm2`: about the centre, xx yy zz and, if they are not 0, xy xz yz.
+
+**Joints** make a tree of the links. The one that no joint goes `to` stands still. `at` and `turn` say
+where the child lies in the parent while the joint is at 0. A joint is `hinge`, `slide` or `fixed`; an
+axis is `x`, `y`, `z` or three numbers, in the frame of the child. Every joint that moves has a
+`range`, or is a hinge that is `endless`. A slide has `force 200N` in place of `torque`, friction in N,
+damping in Ns/m, stiffness in N/m, and `lead 8mm` in place of `ratio`: how far one turn of the shaft
+moves it. A joint with a `drive` says what it does when that gets no orders, has no supply or
+finds a fault: `safe coast` turns freely, `safe damp` is slowed by the shorted motor, `safe hold` keeps
+its place and needs supply, `safe brake` has a brake.
+
+`turn z 90deg` may stand several times: one turn after the other, about axes of what the thing
+stands on.
+
+**Cables** join two connectors. Without any `wire` each contact goes to the one of the same name. A
+contact is named as in the package of the connector.
+
+**Stops** are chains of hardware: what is pressed, which nets that takes the power from, whatever
+the firmware does, and within what time.
+
+Scenarios of a machine know what those of a device do, with the unit in front, and what moves:
+
+```
+scenario reach for 3s {
+    ambient 25C
+    pose shoulder 45deg                   // where it stands at the beginning
+    send hub/term "go 30\n"
+    at 1s { block shoulder for 200ms; cut trunk.CANH for 5ms }
+    at 1.5s load shoulder -2Nm            // from outside, until something else is said
+    at 1.6s push upper 0N 0N -20N at 0mm 0mm 200mm for 300ms
+    at 2s stop estop
+    expect hub/term "ready" by 100ms
+    expect angle shoulder 28deg..32deg by 1s
+    expect speed shoulder -60rpm..60rpm
+    expect torque shoulder ..20Nm from 1s to 2s
+    expect temperature drive1/q3 ..90C
+    expect rest by 2.5s
+}
+```
+
+`set`, `pulse`, `press`, `send` and `ambient` are those of a device. `block` holds a joint where it
+is until `release`, or `for` some time. `push` acts on a point of a link, in directions of the base;
+without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of a slide
+`position`), `speed` and `torque` (of a slide `force`) hold throughout, `from .. to ..` in a window,
+or `by` at some moment until then. `rest` means that from then on no joint, or not the one named, is
+faster than 1 mrad/s or 1 mm/s.
+
+`nihilo check` looks at each device and then at the whole. Machines cannot be simulated yet, and
+their scenarios are read but not played.
+
 ## What the compiler adds
 
 Every addition is reported with its reason, and nothing you wrote yourself is

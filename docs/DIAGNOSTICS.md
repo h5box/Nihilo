@@ -16,6 +16,7 @@ you.
 | `E` | names, types, packages, pin assignment |
 | `I` | what inference added |
 | `C` | static laws, `nihilo check` |
+| `J` | machines: cables, supplies, joints |
 | `S` | firmware build and simulation |
 | `F` | layout: placement, routing, rules, cost |
 | `M` | enclosure and jig |
@@ -535,6 +536,66 @@ microcontroller, and nobody gets firmware from both places.
 
 The simulator runs one controller per device so far. `check` takes a device with more, but
 `sim` and what needs it (`evolve`, `redteam`, `fab`) refuse it with this code. Until then test each half as a device of its own.
+
+## Static laws: machines
+
+### J001 - A cable that does not fit its ends
+
+A cable ends at a part that is no connector, two cables are plugged into the same one, or a wire
+comes to a contact that the board leaves open. Give the board a connector for each cable; what
+passes a supply on needs two.
+
+### J002 - A missing or wrong ground
+
+A wire joins the ground of one board with something else on the other: compare the contacts of
+both connectors, one of them is probably turned round. Or a cable brings a supply and no ground,
+so that the current cannot come back. Two boards that only talk to each other get a warning when
+no cable joins their grounds.
+
+### J003 - Two voltages on one wire
+
+The boards at the ends of a cable state voltages for this net that are more than 10 % apart.
+
+### J004 - Nothing feeds this, or several do
+
+No unit delivers power to nets that cables join, usually because `without` took the bench supply
+away: the machine needs a unit with the battery, or one that keeps its supply. If several units feed
+the same net, most often the bench supply of a device is still there.
+
+### J005 - Nobody says what a unit draws
+
+Without `limits { supply-current .. }` in the device nobody can tell whether the cables bear its
+current. The simulation of the device holds it to that number.
+
+### J006 - A cable or connector for too much current
+
+Added up are the `supply-current` limits of all units behind the cable, as if all took it at once, on
+the shortest way from the source. The voltage lost is that of copper at 20 °C, there and back,
+summed over all cables on the way; tracks and contacts are not in it. `limits { cable-drop .. }`
+says what is allowed, 5 % if nothing is said. A contact may carry what `max` in the package of the
+connector says, and several contacts share their current evenly.
+
+### J007 - The world of a test is still there
+
+A part of the `harness` of a device is on a net where a cable comes to. It stood for what is now at
+the other end: `without term` in the unit takes it away. A bench supply may stay where the machine
+is fed from outside; J004 tells when there are two.
+
+### J010 - A unit without mass
+
+It moves with its link, and nobody says what it weighs. Without `mass` it counts as nothing.
+
+### J011 - A drive without limits
+
+Say with `speed` and `torque` (or `force`) what the joint may never exceed.
+
+### J012 - A cable over a joint that turns without end
+
+It would wind up and tear.
+
+### J013 - The machine is too heavy
+
+All links and the units mounted on them together, against `limits { mass .. }`.
 
 ## Firmware and simulation
 

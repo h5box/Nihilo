@@ -575,3 +575,66 @@ fn a_directory_is_named_as_people_do() {
     assert_eq!(nihilo(&dir.0, &["init", "sub", "--name", "lamp"])["ok"], true);
     assert!(said("./sub/").starts_with("sub already holds a project: "), "{}", said("./sub/"));
 }
+
+fn copy(from: &std::path::Path, to: &std::path::Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap().map(Result::unwrap) {
+        let (path, to) = (e.path(), to.join(e.file_name()));
+        if path.is_dir() {
+            copy(&path, &to);
+        } else {
+            std::fs::copy(&path, &to).unwrap();
+        }
+    }
+}
+
+/// The sample with two boards, a joint and a cable, and what is said of it when it is changed.
+#[test]
+fn a_machine_is_checked_as_a_whole() {
+    let dir = Dir::new("machine");
+    for part in [
+        "nihilo.toml",
+        "hw",
+        "hub/nihilo.toml",
+        "hub/nihilo.lock",
+        "hub/hw",
+        "hub/fw",
+        "tip/nihilo.toml",
+        "tip/nihilo.lock",
+        "tip/hw",
+        "tip/fw",
+    ] {
+        let from = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/lever")).join(part);
+        if from.is_dir() {
+            copy(&from, &dir.0.join(part));
+        } else {
+            std::fs::create_dir_all(dir.0.join(part).parent().unwrap()).unwrap();
+            std::fs::copy(from, dir.0.join(part)).unwrap();
+        }
+    }
+    let v = nihilo(&dir.0, &["check", "--locked"]);
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec![]), "{v:#}");
+    let names: Vec<&str> = v["result"]["units"].as_array().unwrap().iter().map(|u| u["name"].as_str().unwrap()).collect();
+    assert_eq!((names, v["result"]["joints"][0].as_str()), (vec!["hub", "tip"], Some("pivot")));
+    // 80 x 80 x 60 mm of PETG, 20 x 12 x 200 mm of aluminium, and the board of 12 g.
+    let kg = 0.384 * 1.27 + 0.048 * 2.7 + 0.012;
+    assert!((v["result"]["mass_kg"].as_f64().unwrap() - kg).abs() < 1e-9, "{v:#}");
+
+    // Both boards have what a device has, and the whole has not.
+    assert_eq!(nihilo(&dir.0.join("tip"), &["check"])["ok"], true);
+    assert_eq!(codes(&nihilo(&dir.0, &["sim"])), ["E002"]);
+
+    let change = |file: &str, old: &str, new: &str| {
+        let path = dir.0.join(file);
+        let before = std::fs::read_to_string(&path).unwrap();
+        assert!(before.contains(old), "{old}");
+        std::fs::write(&path, before.replacen(old, new, 1)).unwrap();
+        let v = nihilo(&dir.0, &["check"]);
+        std::fs::write(&path, before).unwrap();
+        v
+    };
+    assert_eq!(codes(&change("hw/main.nhl", "        wire P4 to P4\n", "")), ["J002"]);
+    // A place in a device is named from here.
+    let v = change("tip/hw/main.nhl", "touch: Button", "touch: Buton");
+    assert_eq!((codes(&v), v["diagnostics"][0]["span"]["file"].as_str()), (vec!["E030"], Some("tip/hw/main.nhl")), "{v:#}");
+}

@@ -55,6 +55,24 @@ behaves like the finished device, and the files a factory needs to build it.
   `build/cache` for what is compiled, and `NIHILO_REGISTRY` a directory of packages to use
   instead of those in the binary.
 
+## Machines
+
+```rust
+// nihilo-lang
+pub enum Found { Device(Box<Project>), Machine(MachineProject) }
+impl Found { pub fn load(dir: &Path) -> Result<Found, Diags>; }  // the nearest nihilo.toml
+pub fn compile_machine(p: &MachineProject) -> CompiledMachine;    // each device once, as if alone
+// nihilo-check
+pub fn check_machine(m: &Machine) -> Diags;                       // what no device can know of itself
+```
+
+`nihilo_ir::machine` has the types. A `Unit` is one use of `Machine::designs[unit.design]`;
+`Machine::device(unit)` is the design with the macros of this unit and `Unit::replaced` lists the
+parts of its harness that are not there. Angles are radians, a slide has metres and newtons in the
+same fields. `Joint::at` places the frame of the child in that of the parent while the joint is at
+0, and `Joint::axis` is in the frame of the child. `Drive::ratio` is radians of the shaft per radian,
+or per metre, of the joint. `Machine::mass(link)` includes what is mounted on it, as a point.
+
 ## The native back end
 
 `nihilo_native::build(&Project, &Design)` produces one executable. It is linked
