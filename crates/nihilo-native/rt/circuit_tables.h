@@ -50,7 +50,9 @@ typedef struct nh_step {
 /* Newton's rounds, 0 when they did not get anywhere. */
 typedef int nh_solver(const nh_step *s);
 
-#define NH_ROUNDS 20
+/* A junction that starts with too much voltage loses 25.7 mV of it with each: from 0.6 V that takes 23, and more with
+ * the halves of NH_PATIENCE. */
+#define NH_ROUNDS 40
 /* Every so many rounds one goes half its way: two points on both sides of a bend could send it to
  * each other for ever. Few steps take that long. */
 #define NH_PATIENCE 6
