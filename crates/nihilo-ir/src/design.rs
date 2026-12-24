@@ -147,6 +147,11 @@ impl Design {
         let ((x, y, z), limit) = (self.size_mm(), self.limits.size_mm);
         limit.is_some_and(|l| x > l.0 + ROUNDING_MM || y > l.1 + ROUNDING_MM || z > l.2 + ROUNDING_MM)
     }
+    /// Whether it matters which way round the part lies on its pads.
+    pub fn has_direction(&self, part: PartId) -> bool {
+        let same_both_ways = [PartClass::Resistor, PartClass::Capacitor, PartClass::Inductor, PartClass::Fuse];
+        !same_both_ways.contains(&self.def(part).class) || self.footprint(part).pin1_mark.is_some()
+    }
     /// Parts that exist on the board: everything except the simulated harness.
     pub fn real_parts(&self) -> impl Iterator<Item = (PartId, &Part)> {
         self.parts.iter().enumerate().filter(|(id, _)| !self.def(*id).is_virtual())

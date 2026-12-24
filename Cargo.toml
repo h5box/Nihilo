@@ -40,7 +40,7 @@ opt-level = 1
 debug = "line-tables-only"
 
 # `cargo build --profile profiling`, to see in which lines the time goes. They would make the
-# program that people install eight times as large.
+# program that people install seven times as large.
 [profile.profiling]
 inherits = "release"
 debug = 1
