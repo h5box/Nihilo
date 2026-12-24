@@ -2016,6 +2016,45 @@ fn quiet_nets_cost_nothing() {
     }
 }
 
+/// Nets that rest at ground hear nothing from a supply that sags and recovers, and what is measured
+/// about them is the same: how far they stay below it.
+#[test]
+fn nets_at_rest_sleep_while_a_supply_moves() {
+    for fidelity in BOTH {
+        let [small, large] = [2, 60].map(|nets| {
+            let mut b = Bench::new();
+            b.supply("VDD", 3.3);
+            b.source("bench", "VDD", 3.3, 0.5);
+            b.capacitor("bulk", "VDD", "GND", 1e-6);
+            b.resistor("load", "VDD", "LOW", 100.0);
+            b.outside("sw", Switch, &["LOW", "GND"], &[("ron", 0.1), ("closed", 0.0)]);
+            let names: Vec<String> = (0..nets).map(|i| format!("Q{i}")).collect();
+            let mut pins = vec![(pin("VDD", PinKind::PowerIn), Some("VDD")), (pin("VSS", PinKind::Ground), Some("GND"))];
+            pins.extend(names.iter().map(|n| (io(n, PinKind::Input), Some(n.as_str()))));
+            b.chip("u", Some("VDD"), 1.0, 0.9, &pins);
+            for n in &names {
+                b.resistor(&format!("down.{n}"), n, "GND", 10e3);
+            }
+            let d = Device::of(&b);
+            let (switch, mut s) = (d.param("sw.e.closed"), Script::default());
+            for i in 0..40 {
+                s.at(1e-3 + f64::from(i) * 20e-6, at_once(switch, f64::from(i % 2 == 0)));
+            }
+            let work = |seconds: f64| d.run(&format!("{}{} end\n", s.text(), ps(seconds)), &[fidelity, "time"]).time().work;
+            // Without the way up.
+            let text = measured(&s, 2e-3);
+            let (before, after) = text.split_at(text.find(&format!("{} ", ps(1e-3))).unwrap());
+            let run = d.run(&format!("{before}{} reset\n{after}", ps(0.9e-3)), &[fidelity]);
+            assert_eq!(edges(&run), []);
+            // 100 ohm behind 0.5 ohm take 16.3 mV from the supply.
+            near("above the supply", run.pin(d.pin("u.Q1")).over_supply, -3.3 * 100.1 / 100.6, 3e-3);
+            work(2e-3) - work(0.9e-3)
+        });
+        assert!(large < 1.05 * small, "{fidelity}: work {small} with 2 nets, {large} with 60");
+        assert!(small > 1000.0, "{fidelity}: {small}");
+    }
+}
+
 /// While a diode against sparks blocks it is a capacitor, and costs no more than one.
 #[test]
 fn a_diode_that_blocks_is_a_capacitor() {

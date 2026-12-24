@@ -131,6 +131,9 @@ static inline uint64_t nh_access(uint32_t address, int bytes) {
  * + fill  behind a load from flash, for each line that is not there either; on a chip without a
  *         cache such a load costs what one from RAM costs
  *
+ * What a chip has fetched ahead is not counted, which errs on the slow side: docs/STATUS.md,
+ * "Processor", compares with a measurement.
+ *
  * An instruction that calls the SoC model pays them after the call, with the wait
  * states that are in force then. One that raises ECALL, EBREAK, ILLEGAL or a
  * MISALIGNED counts as one without access and jump, a BAD_FETCH as one of 2
@@ -216,7 +219,8 @@ const nh_firmware *nh_firmware_of(const nh_part *p);
 void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes);
 void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes);
 /* The flash is busy until `until`. The core waits as soon as it needs code or data from it: at once, if
- * the store that the SoC is told of stands in flash itself. */
+ * the store that the SoC is told of stands in flash itself. nh_cpu.flash_until is 0 from then on: at
+ * `until` it tells the model of a chip that gets nonsense instead whether that would have happened. */
 void nh_flash_waits(nh_part *p, nh_time until);
 /* For translated code: it needs the flash now. */
 void nh_core_awaits_flash(nh_part *p);
