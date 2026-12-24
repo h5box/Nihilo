@@ -1,0 +1,19 @@
+# HUSB238 (Chinese), Hynetek, Rev. 2.5, 2023
+# VIN: page 1 (operating voltage range) and table 3 say 3 V to 25 V, used here; table 2 on the same page 5 says 3.24 V to 21 V.
+# Theta-JA is measured in still air in a one cubic foot box; the board is not stated.
+part,what,pin,low,high,page
+Husb238,absolute,VIN,-0.3V,30V,7
+Husb238,absolute,GATE,-0.3V,30V,7
+Husb238,absolute,CC1,-0.3V,25V,7
+Husb238,absolute,CC2,-0.3V,25V,7
+Husb238,absolute,D_P,-0.3V,12V,7
+Husb238,absolute,D_N,-0.3V,12V,7
+Husb238,absolute,VSET,-0.3V,6V,7
+Husb238,absolute,ISET,-0.3V,6V,7
+Husb238,absolute,SDA,-0.3V,6V,7
+Husb238,absolute,SCL,-0.3V,6V,7
+Husb238,operating,VIN,3V,25V,5
+Husb238,theta-ja,,,75C/W,7
+Husb238,junction,,-40C,125C,5
+Husb238,ambient,,-40C,85C,5
+Husb238,esd-hbm,,,6kV,7

@@ -5,13 +5,27 @@
 
 use nihilo_ir::{AttackResult, Design, RedteamReport, Severity};
 use nihilo_lab::{RedteamOptions, Watch, redteam};
-use nihilo_lang::{Project, compile};
+use nihilo_lang::{Package, Project, compile};
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 
 pub const HEALTHY: &str = include_str!("healthy.nhl");
 pub const LAMP: &str = include_str!("lamp.nhl");
 const FIRMWARE: &str = include_str!("patient.c");
+
+/// A contact in the world outside: a level switch, a start button on a cable.
+const CONTACT: &str = "package \"1.0.0\"
+brief \"A contact at the end of a cable\"
+part Contact {
+    class harness
+    brief \"Closes when told to\"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    stimulus closed 0 0..1 \"whether it is closed\"
+    model { switch s A B ron 1ohm roff 10M closed closed }
+}
+";
 
 /// `hardware` with every `from` replaced, and the firmware with macros set.
 pub struct Case {
@@ -39,6 +53,8 @@ impl Case {
             p.manifest.device.defines = self.defines.iter().map(|d| (d.to_string(), "1".to_string())).collect();
             p.overlay.insert("fw/main.c".into(), FIRMWARE.into());
         }
+        let files = [("package.nhl".to_string(), CONTACT.as_bytes().into())].into();
+        p.registry.insert(Package { path: "lab/contact".into(), files });
         p.overlay.insert(p.manifest.device.hardware.clone(), text);
         let c = compile(&p);
         let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));

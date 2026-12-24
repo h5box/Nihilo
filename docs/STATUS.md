@@ -23,14 +23,27 @@ way there:
   device. The steps of its production test are there and have not been played. No FPGA, no
   logic of one's own, no radio, no mains voltage.
 - A flat board. No tracks within the enclosure.
-- Four and six layers: tracks run outside only, and every layer inside is ground. No supply
-  areas, no buried vias. Nobody has ordered such a board
+- Four and six layers: no buried vias. Nobody has ordered such a board
   with our files; KiCad and gerbonara read them. The factory publishes its builds for 35 um
   outside only; with 70 um the layers are taken to be as far apart. The prices are estimates,
   see "Cost" in docs/FAB.md.
+- Chips with a fine pitch. Boards of 140 to 400 pads around one such chip, places from our own
+  placer, tracks and gaps of 0.15 mm, four layers: with LQFP-48, LQFP-64 and LQFP-100 all nine
+  came out complete, with QFN-56 (0.4 mm) one of two, with QFN-32 none of three, there 3 to 5
+  connections are missing. On two layers it is worse. `crates/nihilo-fab/tests/dense.rs` makes them.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
-- No field solver: heat, edges and emissions are estimates with their basis, see below.
+- What nets ask of their copper (`amps`, `volts`, `pair`) is calculated and told in `report.md`,
+  and the rule check holds the distances and looks at pairs (F010, F023). The router does not read
+  it yet: it lays every signal `track` wide, every supply `power-track` wide, and no pairs. KiCad's
+  project has the distances by voltage as rules, but not the pairs, whose names KiCad wants to end
+  in P and N. What a machine of several boards costs can be calculated (`machine_cost`), but no
+  command asks for it before there are machines. Pads of one part are
+  taken to be as far apart as their voltage needs.
+- Impedance of pairs is calculated from the field in their cross section, within 1 % of published
+  solutions; the solder mask in it is an estimate, no factory's test strip was measured, and such
+  boards are not ordered with impedance control. No other field is solved: heat, edges and
+  emissions are estimates with their basis, see below.
 - Several devices talk to each other over a serial line and run the same firmware.
 - Stock and prices are those of the day that each package states. Nothing asks a supplier.
 - `deploy` prepares an order and checks that it is what was verified. No factory is told.
@@ -58,14 +71,20 @@ DTR and RTS. One device at a time.
 
 ## Machines
 
-Machines are read and checked, not more. `nihilo check` takes them, and their scenarios are read
-with every name and unit looked up, but nothing plays them: neither bodies nor several devices with
-firmware of their own are in the simulator yet. All other commands work on one of its devices.
+Machines are read, checked and packed. Their scenarios are read with every name and unit looked up,
+but nothing plays them: neither bodies nor several devices with firmware of their own are in the
+simulator yet.
+
+`nihilo motion` writes the bodies for other programs; what a motor can do without getting too hot is
+not in them. `nihilo fab` packs what the devices need and what joins them. It makes no drawings of
+links, does not price links, cables and the plugs at their ends, and firmware with macros of its own
+is compiled, not simulated: `order.md` says so to whoever orders. `sim`, `view`, `redteam` and
+`evolve` work on one of its devices.
 
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; how full a
 bus is, its rate and the length of its line; how warm a wire gets; tracks and contacts on the way of
-a supply; whether bodies hit each other. The mass of a unit is that of a point. Closed chains and a
-base that moves cannot be said.
+a supply, and parts in its ground; whether bodies hit each other. The mass of a unit is that of a
+point. Closed chains and a base that moves cannot be said.
 
 ## What the source cannot say
 
@@ -75,12 +94,15 @@ base that moves cannot be said.
 - A promise looks at a fixed stretch of its story, not at one that begins with an event, and it
   counts pulses, not bursts or pauses. `sim` and `fab` can differ by milliseconds, so leave
   some room at both ends.
-- A board is a rectangle, with round corners if wanted, and screw holes for M2, M2.5 or M3. No
-  other outline, no slots and cut-outs of one's own, and no parts that have pads but are not
-  fitted.
+- A board is a rectangle, a circle or a polygon, with round corners if wanted, and screw holes are
+  for M2, M2.5 or M3. Rectangles with round corners, slots and circles can be cut out of it. No arcs
+  in an outline but those that round off a corner, and no parts that have pads but are not fitted.
+  No part reaches over a cut-out, not even one that is made for it. The enclosure around any board
+  is a box, and so is the bed of the jig. Nothing says whether a narrow neck of a board is strong
+  enough.
 - A warning cannot be accepted with a reason. It comes with every run and is in the report.
-- Nothing complains about ceramic capacitors or crystals so close to the edge of the board that
-  they can crack where boards are separated. Give them a `place`.
+- Nothing complains about crystals, or ceramic capacitors smaller than 1206, so close to the edge of
+  the board that they can crack where boards are separated. Give them a `place`.
 
 ## What the simulation leaves out
 
@@ -92,7 +114,8 @@ base that moves cannot be said.
   amperes for a few microseconds, while the capacitors behind the plug fill; a real cable makes
   the peak lower and longer.
 - Every part has the temperature of the room. Its own heat does not change what it does; `P007`
-  tells by how much a sensor for the room's temperature will be wrong.
+  tells by how much a sensor for the room's temperature will be wrong. Only the temperatures of the
+  board count that a transistor and a coil make more heat as they get warm.
 - A regulator has no thermal shutdown and no undershoot beyond its output resistance.
 - A fuse never blows and never trips: it is a small resistance. Carrying more than its rating is
   reported like for any other part (`S003`).
@@ -281,8 +304,10 @@ What it does not do:
   no attacks yet.
 - One thing at a time, to a device with nominal values. Devices at the edges of their
   tolerance have to work, but nobody strikes them as well.
-- Cables have resistance and no inductance. What rings when a live cable is plugged in has to be
-  taken out by the package of the supply; `power/usb-c-3v3` does, held against ngspice. With 5.5 V
+- Cables have an inductance only while they are plugged in under voltage: 1 uH, as of one to two
+  metres, an estimate. With 1 uH and 10 uF the crest comes out 5 % lower than in ngspice, 12.0 V instead
+  of 12.7 V at 5 V. A computer or charger with USB-C that is connected in `sim` switches on without it, and
+  what rings then has to be taken out by the package of the supply; `power/usb-c-3v3` does, held against ngspice. With 5.5 V
   and capacitors at the unlucky ends of their tolerance its regulator may still see 6.7 V for a
   moment, 0.2 V more than it stands. What pulses its damping resistor stands is not verified.
 - Where no package says how much pieces differ, it takes 20 % for capacitors, 4.75 V to 5.5 V for
@@ -312,6 +337,10 @@ that out: see on the first boards by how much.
   model. The switches inside a converter chip it does not see: say with `place .. near` where its
   capacitor belongs. What has to stay away from noise and heat it guesses from the kinds of pins,
   and it does not know how many watts a part turns into heat.
+- A text on the board is compared with the net beside it only where it stands `near` a pin, and only
+  words for ground, the ends of a supply and voltages are understood.
+- Ceramic capacitors of 1206 and larger keep 5 mm from edge and screws. That number is an estimate,
+  and those that do not lose capacitance under voltage are not recognised as ceramic.
 - Prices come from published lists and from quotes for bare boards. No quote for an assembled
   board of ours exists.
 - Nothing tells the worker what must be kept from a part while others are soldered by hand,
@@ -322,7 +351,8 @@ that out: see on the first boards by how much.
 - A board that is turned by half may go into the bed of the jig if its outline and its screw
   holes look the same then. The clamp does not go down on it: do not force it.
 - Heat, voltage drop, edges and emissions are steady-state estimates. Only copper is followed
-  through the worst second of a scenario (`P003`).
+  through the worst second of a scenario (`P003`), and a board that this second would make too hot
+  until it is (`P001`). Parts, heat sinks and enclosures count as if they stored no heat: they last longer.
   docs/PHYSICS.md says how far each of them can be trusted; where a model is coarse it
   warns too early. Passing P005 is no proof of passing a test laboratory.
 - Heat is judged by the average over a scenario. An alarm that sounds for one second out of
@@ -350,14 +380,27 @@ that out: see on the first boards by how much.
 
 - A `gear` is a cycloidal one; there are no planetary gears and no belts. Its strength is that of the
   discs under rollers and pins, at room temperature and for one load, not for thousands of hours. Not
-  computed: friction and efficiency, wear, the pins themselves, their seats, the bearings, and what
+  computed: wear, the pins themselves, their seats, and what
   the errors of a printer add to the backlash, which is that of the `play` alone.
-- The drive `gear/cycloid-m6c12` is a drawing that fits together. Nobody has built it. How deep the threads in the
+- The efficiency of a `gear` is the mean over a turn at its torque, from the coefficient of friction that the source gives; for the motor that
+  drives, not for a load that turns it back. The friction is not fed back into the forces, that of grease and seals is
+  the one number `drag`, whatever the speed and the cold; the bearings that carry the output are not counted. The life of the bearings is the basic one of
+  ISO 281, without heat, dirt or the weight of the discs. Neither has been held against a measured gear.
+- The drive `gear/cycloid-mj5208` is a drawing that fits together. Nobody has built it. How deep the threads in the
   rotor of its motor are, and the holes for threaded inserts, are assumed.
 - The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against
   the walls, sizes and corners that two makers publish. Not looked at: how thin and long the tool has to be, how the
   block is clamped, threads, tolerances of fits, warping. Nobody quotes a price for it, and what it costs is not in
-  the cost of the device. Whether it holds its load is not examined yet.
+  the cost of the device. 
+- Whether a `solid` holds is computed for loads that rest, in material that springs back, at room temperature. Within 5 %
+  of the formulas for beams, shafts, tubes and a plate with a hole. Screws are reckoned as EN 1993-1-8 does, without its safety factors,
+  each group as if it held the solid alone and the solid were stiff; whether they are tight enough not to slip or to come loose,
+  what a threaded insert holds, and what pushes on a plate from its edge is not computed. Not computed: buckling, fatigue, creep of plastics,
+  impact, what screws and bearings press on their holes (a force spreads evenly over a whole side), the solid's own
+  weight, and prints that are hollow inside. The loads are those that you write; none comes from a scenario yet.
+- Sheet metal: the size of the flat sheet is that of the usual tables for where the neutral layer lies, and the maker corrects it.
+  Whether the tool of the press gets between two flanges, how large a sheet the press takes, and that a bend springs back
+  or hardens the metal is not looked at. Flanges begin at straight edges of a flat box; there are no hems, louvres or welds.
 - What is bought and sits in a solid is not in its mass. Fits are yours: a hole is as wide as you write it.
 - One radius or bevel for all edges of a feature. No threads, no bends of sheet metal.
 - Mass and inertia count the solid as full. Printed parts are mostly hollow inside.
@@ -434,6 +477,32 @@ the package.
 | BMP581 | the voltages at which it starts and stops are estimates; what it draws while it measures is its published peak; `STATUS` never shows the ready core. Left out: SPI, I3C, noise, the FIFO and the memory for users, and who turns one of those two on is told |
 | VEML7700 | the light is that of the white LED with which its maker calibrates; the white channel shows the same as the other one; a change of the configuration starts the measurement anew, and reading the flags clears them: neither is published. The formula of the application note is taken for every gain |
 | LTR-303ALS-01 | the light is that of the cold white LED of its datasheet, with a fixed share of infrared; what is written in the first 100 ms is ignored; the interrupt follows the last measurement. The driver's formula is that of an appendix which the published datasheet names and does not contain |
+| BH1750FVI | the voltage at which it stops, that a new command ends a measurement that runs, and that the coarse mode counts in steps of four are estimates. Left out: noise, the dark counts, the colour of the light, and a second reset by DVI while VCC stays |
+| SHT30-DIS | left out: clock stretching, which is told; the alert with its limits, so ALERT stays low; noise, and how slowly it follows the air |
+| SHTC3 | left out: clock stretching, which is told; noise, the larger errors at the ends of the ranges, and how slowly it follows the air |
+| SGP40 | its raw signal is 30000 at 0.5 ppm of ethanol, follows the air with 5 s and comes near the end of the range below 0.3 ppm: estimates, like the error of its first value. The humidity that firmware sends changes nothing. Left out: noise and the drift of the first hour |
+| SCD40 | how long a peak of its current lasts is an estimate that gives the published mean; temperature and humidity follow at once. Left out: noise, what pressure, altitude and recalibration change, the self-calibration, and that settings outlive the supply |
+| CAN transceivers | where the datasheet has only limits, a delay or a current is their middle. Left out: the current of dominant bits of frames, waking up by the bus, slower edges by a resistor at RS |
+| RS-485 transceivers | the voltages from which on they work are estimates. Left out: the current of the driver while characters pass |
+| 74LVC, 74AHCT, 74HC, TXS, TXB | one output resistance for each family; an input between its levels keeps what it was. Left out: the current of each change, and that the TXS0108E changes its pull-ups |
+| CD4051B, CD4052B, CD74HC4067, 74LVC1G3157 | the resistance goes with the supply and not with the signal. Left out: the charge that a switch injects |
+| ADS1115, MCP3008 | no noise, no error of scale or offset. Left out: the SMBus alert response and the high-speed mode of the ADS1115 |
+| ADS1256 | a result is the voltage at the end of the conversion, without the filter and without noise. RDATAC works with wires that firmware moves, not through an `spi` port. Left out: the current into the inputs without the buffer, 150 kohm by the gain; the reset by a pattern at SCLK; whether a crystal is there |
+| MCP2515 | a frame counts at its end, and arbitration is never lost, since a frame waits until the bus is free. While it only listens it takes every frame into the first buffer, as the document says, whatever RXM says; one with an error leaves nothing. The crystal starts within 2 ms, an estimate; the supply current is the highest that the document names. Left out: SOF at CLKOUT, the filter against short pulses while asleep, the 16 clocks at CLKOUT before sleep |
+| MCP2518FD | the runtime carries whole frames, so what happens inside of one is not seen: one that was destroyed counts as a bit error for its sender and as a stuffing error for the others, a receiver counts one for it, ESI is always 0, times are those of the end of a frame, and a sleeping chip wakes up at the end of the frame that wakes it. A frame that waits for the bus can no longer be taken back. The memory never fails, so ECC finds nothing; the oscillator takes the longest time of the datasheet, 3 ms, and the PLL none. Left out, and the model says so: pulses of SOF, identifiers of 12 bits, TXCAN as open drain |
+| ADS131M04 | the filter is computed over whole periods, without noise and offset; DRDY goes up between two results that wait only for a moment nobody can see. Left out: global chopping, the phases of the channels, the filter against direct voltage and the search for a current without a clock; the model says so when firmware switches one on |
+| ADS1220 | a result is the voltage at the end of the conversion, without the filter and without noise. Reading again after CS was high gives the same result. Through an `spi` port, a result that comes while CS is low is not what the next words bring; it says so. Left out: a negative analog supply, how long references and currents take to start |
+| MCP3421 | a result is the voltage at the end of the conversion, without the filter and without noise. Left out: the high speed mode of the bus |
+| DAC8552 | the output is there at once instead of after 8 us. Left out: errors other than an offset |
+| MCP4725, MCP4728 | the output is there at once instead of after 6 us and has no error |
+| W25Q flash, M24C, AT24C and FM24 memories | the output resistance of the W25Q. Left out: two and four wires, what the protection bits protect, wear. The W25Q holds at most 128 KB that are not empty, and says so |
+| NE555 | its comparators see a pulse at TRIG only if it lasts 2 us. Left out: the current of each change at the output |
+| DS3231 | its oscillator runs at once, and its temperature follows at once. Left out: what the aging register changes, and the spread of the crystal |
+| AM26LV32E | what crosses no level of 1.6 V is seen up to 5 us late; the bias of an open pair is an estimate |
+| AW9523B | the outputs have the larger one of their two resistances. Left out: the other three addresses, and how pins and currents spread |
+| TM1637 | a digit takes 0.5 ms and an eighth of that each line of keys: estimates, its datasheet gives no times. A segment sinks its typical 30 mA from 0.3 V on. Of several keys the first counts |
+| HT16K33A | with 20 pins only. A key that wakes it is noticed within 10 ms, an estimate. Left out: what two keys without diodes do to the display |
+| MAX7219 | the current of the segments is that for LEDs of 2 V, and a word that comes through an `spi` port does not go on to a second chip at DOUT, bits made by firmware do. Left out: noise of the scan, 250 us of waking up |
 | AP2112K | the 60 ohm that discharge its output need 2.5 V at the input, and take up to 10 ms to notice that it has gone |
 | WS2812B | pulses between the limits of the datasheet are decided at 480 ns |
 | TS-1187A | the contact bounces for up to 10 ms, as in a comparable switch of another maker |

@@ -205,6 +205,21 @@ pub fn two_sockets(board: &str) -> Design {
 pub fn power_stage(legs: usize, board: &str) -> Design {
     let mut s = String::from(
         "use passive, connector/header, transistor/ao3400a, mcu/ch32v003, sensor/sht40, power/ap2112k
+        // Of the size that is usual for 3.2 mm x 2.5 mm.
+        part Quartz {
+            class crystal
+            brief \"Crystal\"
+            pin 1 A passive
+            pin 3 B passive
+            pin 2 4 CASE ground
+            footprint \"3225\" {
+                pad 1 rect 1.4mm x 1.2mm at -1.1mm -0.85mm
+                pad 2 rect 1.4mm x 1.2mm at 1.1mm -0.85mm
+                pad 3 rect 1.4mm x 1.2mm at 1.1mm 0.85mm
+                pad 4 rect 1.4mm x 1.2mm at -1.1mm 0.85mm
+            }
+            body 3.2mm x 2.5mm x 0.8mm color \"#c0c0c0\"
+        }
         device Stage {
             net VM 12V
             net GND ground
@@ -227,6 +242,12 @@ pub fn power_stage(legs: usize, board: &str) -> Design {
             mcu: Ch32v003
             mcu.VDD -- V3
             mcu.VSS -- GND
+            clock: Quartz
+            clock.CASE -- GND
+            clock.A -- mcu.PA1
+            clock.B -- mcu.PA2
+            clock.A -- ca: Cap(100pF) -- GND
+            clock.B -- cb: Cap(100pF) -- GND
             air: Sht40
             air.VDD -- V3
             air.VSS -- GND

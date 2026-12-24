@@ -16,7 +16,18 @@ static uint32_t bit(nh_part *p) {
     return (uint32_t)(1e12 / nh_param(p, PARAM_BAUD) + 0.5);
 }
 
+static bool plugged(nh_part *p) {
+#ifdef STIM_CONNECTED
+    return nh_stimulus(p, STIM_CONNECTED) >= 0.5;
+#else
+    (void)p;
+    return true;
+#endif
+}
+
 static void go_on(nh_part *p, node *n) {
+    if (!plugged(p))
+        return;
 #ifdef PORT_WIRES
     nh_pass(p, PORT_INSIDE, PORT_WIRES, 0, n->waiting || n->sending);
     nh_pass(p, PORT_WIRES, PORT_INSIDE, 0, !(n->waiting || n->sending));
@@ -37,7 +48,7 @@ static void power(nh_part *p, void *state, bool on) {
     if (!on)
         return;
 #ifdef PIN_TX
-    nh_drive(p, PIN_TX, NH_HIGH);
+    nh_drive(p, PIN_TX, plugged(p) ? NH_HIGH : NH_Z);
 #endif
     nh_msg as = nh_character(0, bit(p));
     nh_listen(p, PORT_LINE, &as);
@@ -95,6 +106,8 @@ static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) 
 static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
     (void)state, (void)port;
     char text[4];
+    if (!plugged(p))
+        return;
     if (m->flags & NH_BAD)
         snprintf(text, sizeof text, "?");
     else if (nh_param(p, PARAM_HEX) > 0)
@@ -107,11 +120,22 @@ static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
         nh_console(p, (uint8_t)*c);
 }
 
+#ifdef STIM_CONNECTED
+static void stimulus(nh_part *p, void *state, int index, double value) {
+    (void)index, (void)value;
+    nh_drive(p, PIN_TX, plugged(p) ? NH_HIGH : NH_Z);
+    go_on(p, state);
+}
+#endif
+
 const nh_model serial_node = {
     .name = "serial node",
     .state_size = sizeof(node),
     .power = power,
     .console = typed,
+#ifdef STIM_CONNECTED
+    .stimulus = stimulus,
+#endif
     .sent = sent,
     .heard = heard,
 };

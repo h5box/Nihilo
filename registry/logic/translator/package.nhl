@@ -9,15 +9,18 @@ use passive
 // supply. The outputs of LVC have their highest guaranteed VOL divided by its current, 0.55 V at 24 mA.
 // Pads: the drawings DBV0006A, DCU0008A, PW0014A, PW0020A and PW0024A of TI, "example board layout",
 // and Nexperia's SOT163-1 on the common land pattern of SO-20.
+// 74HC245: the thermal resistance is the reciprocal of the derating of 12.3 mW/K, and the junction may have
+// 150 C, where the derating ends. OE of the TXS and TXB parts has no absolute maximum in the documents;
+// theirs for the A port stands here as an estimate.
 
 part Transceiver245 {
     class logic
     brief "74HC245, 8 lines in both directions, one supply of 2 V to 6 V, SO-20"
     param family text hc
     catalog "transceiver-245.csv"
-    cell in { supply VCC; vih 0.675 0.15V; vil 0.325 -0.15V; over-supply 0.5V; clamp-max 20mA; capacitance 3.5pF; leakage 1uA; required }
+    cell in { supply VCC; vih 0.675 0.15V; vil 0.325 -0.15V; over-supply 0.5V; absolute -0.5V..; clamp-max 20mA; capacitance 3.5pF; leakage 1uA; required }
     // 0.15 V at 6 mA is typical.
-    cell port { supply VCC; vih 0.675 0.15V; vil 0.325 -0.15V; over-supply 0.5V; clamp-max 20mA; capacitance 10pF; leakage 5uA; drive 25ohm; max 7.8mA }
+    cell port { supply VCC; vih 0.675 0.15V; vil 0.325 -0.15V; over-supply 0.5V; absolute -0.5V..; clamp-max 20mA; capacitance 10pF; leakage 5uA; drive 25ohm; max 7.8mA }
     pin 1 DIR input cell in
     pin 2 A0 bidir cell port
     pin 3 A1 bidir cell port
@@ -41,7 +44,7 @@ part Transceiver245 {
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 81C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
     behavior "transceiver.c" { symbol transceiver_model; supply VCC on 1.5V off 1.3V }
-    source { cpl 270deg alike }
+    source { cpl 270deg }
     footprint "SOIC-20W" {
         dual 20 pitch 1.27mm span 9.3mm pad 2mm x 0.6mm
         pin1 -5.8mm 6.3mm
@@ -67,7 +70,7 @@ part Translator1T45 {
     need decoupling VCCB 100nF within 5mm
     rating { theta-ja 215.1C/W; junction ..150C; ambient -40C..85C; esd-hbm 2kV }
     behavior "transceiver.c" { symbol transceiver_model; supply VCCA on 1.5V off 1.3V }
-    source { cpl 180deg alike }
+    source { cpl 180deg }
     footprint "SOT-23-6" {
         dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm
         pin1 -2.1mm 1.5mm
@@ -108,7 +111,7 @@ part Translator8T245 {
     need decoupling VCCB 100nF within 5mm
     rating { theta-ja 100.6C/W; junction ..150C; ambient -40C..85C; esd-hbm 4kV }
     behavior "transceiver.c" { symbol transceiver_model; supply VCCA on 1.5V off 1.3V }
-    source { cpl 270deg alike }
+    source { cpl 270deg }
     footprint "TSSOP-24" {
         dual 24 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm
         pin1 -3.2mm 4.2mm
@@ -144,7 +147,7 @@ part Txs0102 {
     }
     rating { theta-ja 239.8C/W; junction ..150C; ambient -40C..85C; esd-hbm 2.5kV }
     behavior "pass_gate.c" { symbol pass_gate; supply VCCA on 1.5V off 1.3V }
-    source { cpl 270deg alike }
+    source { cpl 270deg }
     // Not the wider DGK that is sold as VSSOP-8 as well.
     footprint "VSSOP-8-DCU" {
         dual 8 pitch 0.5mm span 3.1mm pad 0.85mm x 0.3mm
@@ -195,7 +198,7 @@ part Txs0108e {
     }
     rating { theta-ja 88.9C/W; junction ..150C; ambient -40C..85C; esd-hbm 2kV }
     behavior "pass_gate.c" { symbol pass_gate; supply VCCA on 1.3V off 1.1V }
-    source { cpl 270deg alike }
+    source { cpl 270deg }
     footprint "TSSOP-20" {
         dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm
         pin1 -3.2mm 3.55mm
@@ -228,7 +231,7 @@ part Txb0104 {
     need decoupling VCCB 100nF within 5mm
     rating { theta-ja 121C/W; junction ..150C; ambient -40C..85C; esd-hbm 2.5kV }
     behavior "weak_buffer.c" { symbol weak_buffer; supply VCCA on 1.1V off 0.9V }
-    source { cpl 270deg alike }
+    source { cpl 270deg }
     footprint "TSSOP-14" {
         dual 14 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm
         pin1 -3.2mm 2.8mm

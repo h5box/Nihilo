@@ -1,0 +1,17 @@
+# ADS1113/ADS1114/ADS1115, SBAS444E, December 2024
+part,what,pin,low,high,page
+Ads1115,absolute,VDD,-0.3V,7V,4
+Ads1115,absolute,AIN0 AIN1 AIN2 AIN3,-0.3V,,4
+Ads1115,over-supply,AIN0 AIN1 AIN2 AIN3,,0.3V,4
+Ads1115,absolute,SDA,-0.3V,5.5V,4
+Ads1115,absolute,SCL,-0.3V,5.5V,4
+Ads1115,absolute,ADDR,-0.3V,5.5V,4
+Ads1115,absolute,ALERT,-0.3V,5.5V,4
+Ads1115,operating,VDD,2V,5.5V,4
+# no recommended current; test current of VOL, IOL = 3 mA, page 5, VDD = 3.3 V by the head of the table; the absolute maximum names only an input current of 10 mA (page 4)
+Ads1115,max,SDA,,3mA,5
+Ads1115,max,ALERT,,3mA,5
+Ads1115,junction,,,150C,4
+Ads1115,ambient,,-40C,125C,4
+Ads1115,theta-ja,,,182.7C/W,4
+Ads1115,esd-hbm,,,2kV,4

@@ -10,6 +10,9 @@ use passive
 // their middle, marked as an estimate. The switches in `model` are the driver while TXD stays low: twice
 // their resistance and 60 ohm make the typical dominant voltages; the other two make the recessive one. The land pattern is TI's for D0008A;
 // SOT96-1 of NXP is the same case, MS-012.
+//
+// NXP and the document of the TCAN341x give the range of the junction and none of the ambient: -40 C to 125 C
+// is an estimate. That of the Sn65hvd230 names no junction temperature: 150 C is an estimate.
 
 // NXP TJA1051 rev. 8 (2016), tables 3 to 8. The time to leave silent mode is not given: an estimate.
 part Tja1051t3 {
@@ -30,7 +33,7 @@ part Tja1051t3 {
     pin 1 TXD input cell in pull 33kohm capacitance 5pF
     pin 2 GND ground
     pin 3 VCC power-in operating 4.5V..5.5V absolute -0.3V..7V
-    pin 4 RXD output supply VIO drive 100ohm max 5mA absolute -0.3V..7V
+    pin 4 RXD output supply VIO drive 100ohm max 2mA absolute -0.3V..7V
     pin 5 VIO power-in operating 2.8V..5.5V absolute -0.3V..7V
     pin 6 CANL analog absolute -58V..58V capacitance 20pF
     pin 7 CANH analog absolute -58V..58V capacitance 20pF
@@ -50,7 +53,7 @@ part Tja1051t3 {
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.1V off 3.9V }
     rating { theta-ja 155C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
     source {
-        maker "NXP"; mpn "TJA1051T/3/1J"; lcsc "C38695"; cpl 270deg alike
+        maker "NXP"; mpn "TJA1051T/3/1J"; lcsc "C38695"; cpl 270deg
         price 0.5479USD from 1; price 0.4519USD from 10; price 0.3841USD from 30
         price 0.3294USD from 100; price 0.3112USD from 500; price 0.2996USD from 1000
         as-of "2026-12-24"; datasheet "https://media.digikey.com/pdf/Data%20Sheets/NXP%20PDFs/TJA1051.pdf"
@@ -78,7 +81,7 @@ part Tja1042t3 {
     pin 1 TXD input cell in pull 33kohm capacitance 5pF
     pin 2 GND ground
     pin 3 VCC power-in operating 4.5V..5.5V absolute -0.3V..7V
-    pin 4 RXD output supply VIO drive 100ohm max 5mA absolute -0.3V..7V
+    pin 4 RXD output supply VIO drive 100ohm max 2mA absolute -0.3V..7V
     pin 5 VIO power-in operating 2.8V..5.5V absolute -0.3V..7V
     pin 6 CANL analog absolute -58V..58V capacitance 20pF
     pin 7 CANH analog absolute -58V..58V capacitance 20pF
@@ -98,7 +101,7 @@ part Tja1042t3 {
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.1V off 3.9V }
     rating { theta-ja 145C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
     source {
-        maker "NXP"; mpn "TJA1042T/3/1J"; lcsc "C132227"; cpl 270deg alike
+        maker "NXP"; mpn "TJA1042T/3/1J"; lcsc "C132227"; cpl 270deg
         price 0.4615USD from 1; price 0.3515USD from 10; price 0.2989USD from 30
         price 0.2497USD from 100; price 0.2365USD from 500; price 0.2283USD from 1000
         as-of "2026-12-24"; datasheet "https://media.digikey.com/pdf/Data%20Sheets/NXP%20PDFs/TJA1042.pdf"
@@ -124,8 +127,8 @@ part Tja1050 {
     pin 1 TXD input cell in pull 25kohm capacitance 5pF
     pin 2 GND ground
     pin 3 VCC power-in operating 4.75V..5.25V absolute -0.3V..6V
-    pin 4 RXD output supply VCC drive 100ohm max 8mA absolute -0.3V..6V over-supply 0.3V
-    pin 5 Vref analog over-supply 0.3V
+    pin 4 RXD output supply VCC drive 100ohm max 2mA absolute -0.3V..6V over-supply 0.3V
+    pin 5 Vref analog supply VCC over-supply 0.3V absolute -0.3V..
     pin 6 CANL analog absolute -27V..40V capacitance 20pF
     pin 7 CANH analog absolute -27V..40V capacitance 20pF
     pin 8 S input cell in pull 40kohm
@@ -145,7 +148,7 @@ part Tja1050 {
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.5V off 4.3V }
     rating { theta-ja 145C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
     source {
-        maker "NXP"; mpn "TJA1050T/CM,118"; lcsc "C6952"; cpl 270deg alike
+        maker "NXP"; mpn "TJA1050T/CM,118"; lcsc "C6952"; cpl 270deg
         price 0.7773USD from 1; price 0.6425USD from 10; price 0.5456USD from 30
         price 0.4667USD from 100; price 0.4421USD from 500; price 0.4273USD from 1000
         as-of "2026-12-24"; datasheet "https://media.digikey.com/pdf/Data%20Sheets/NXP%20PDFs/TJA1050.pdf"
@@ -173,7 +176,7 @@ part Tcan1042v {
     pin 1 TXD input cell in pull 220kohm capacitance 5pF
     pin 2 GND ground
     pin 3 VCC power-in operating 4.5V..5.5V absolute -0.3V..7V
-    pin 4 RXD output supply VIO drive 100ohm max 8mA absolute -0.3V..7V over-supply 0.3V
+    pin 4 RXD output supply VIO drive 100ohm max 2mA absolute -0.3V..7V over-supply 0.3V
     pin 5 VIO power-in operating 3V..5.5V absolute -0.3V..7V
     pin 6 CANL analog absolute -58V..58V capacitance 20pF
     pin 7 CANH analog absolute -58V..58V capacitance 20pF
@@ -193,7 +196,7 @@ part Tcan1042v {
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.2V off 4V }
     rating { theta-ja 105.8C/W; junction ..150C; ambient -40C..125C; esd-hbm 6kV }
     source {
-        maker "Texas Instruments"; mpn "TCAN1042VDRQ1"; lcsc "C485806"; cpl 270deg alike
+        maker "Texas Instruments"; mpn "TCAN1042VDRQ1"; lcsc "C485806"; cpl 270deg
         price 1.0357USD from 1; price 0.8573USD from 10; price 0.7681USD from 30
         price 0.6789USD from 100; price 0.5864USD from 500; price 0.5583USD from 1000
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tcan1042v-q1.pdf"
@@ -217,11 +220,11 @@ part Tcan1044v {
     param io_on voltage 1.56V
     param io_standby current 8.5uA
     param io_normal current 25uA
-    cell in { supply VIO; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..6V }
+    cell in { supply VIO; vih 0.7; vil 0.3; absolute -0.3V..6V }
     pin 1 TXD input cell in pull 55kohm capacitance 5pF
     pin 2 GND ground
     pin 3 VCC power-in operating 4.5V..5.5V absolute -0.3V..6V
-    pin 4 RXD output supply VIO drive 100ohm max 8mA absolute -0.3V..6V over-supply 0.3V
+    pin 4 RXD output supply VIO drive 100ohm max 2mA absolute -0.3V..6V
     pin 5 VIO power-in operating 1.7V..5.5V absolute -0.3V..6V
     pin 6 CANL analog absolute -58V..58V capacitance 20pF
     pin 7 CANH analog absolute -58V..58V capacitance 20pF
@@ -241,7 +244,7 @@ part Tcan1044v {
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.2V off 4V }
     rating { theta-ja 128.1C/W; junction ..150C; ambient -40C..125C; esd-hbm 3kV }
     source {
-        maker "Texas Instruments"; mpn "TCAN1044VDRQ1"; lcsc "C1852061"; cpl 270deg alike
+        maker "Texas Instruments"; mpn "TCAN1044VDRQ1"; lcsc "C1852061"; cpl 270deg
         price 0.672USD from 1; price 0.5455USD from 10; price 0.4814USD from 30
         price 0.419USD from 100; price 0.3812USD from 500; price 0.3631USD from 1000
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tcan1044-q1.pdf"
@@ -267,7 +270,7 @@ part Tcan3414 {
     pin 1 TXD input cell in pull 33kohm capacitance 4pF
     pin 2 GND ground
     pin 3 VCC power-in operating 3V..3.6V absolute -0.3V..6V
-    pin 4 RXD output supply VCC drive 100ohm max 8mA absolute -0.3V..6V
+    pin 4 RXD output supply VCC drive 100ohm max 2mA absolute -0.3V..6V
     pin 5 SHDN input cell in pull 1Mohm
     pin 6 CANL analog absolute -58V..58V capacitance 20pF
     pin 7 CANH analog absolute -58V..58V capacitance 20pF
@@ -286,7 +289,7 @@ part Tcan3414 {
     behavior "can.c" { symbol can_transceiver; supply VCC on 2.75V off 2.65V }
     rating { theta-ja 114.4C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
     source {
-        maker "Texas Instruments"; mpn "TCAN3414DR"; lcsc "C22396693"; cpl 270deg alike
+        maker "Texas Instruments"; mpn "TCAN3414DR"; lcsc "C22396693"; cpl 270deg
         price 1.9124USD from 1; price 1.6299USD from 10; price 1.4541USD from 30
         price 1.2733USD from 100; price 1.1912USD from 500; price 1.155USD from 1000
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tcan3414.pdf"
@@ -311,7 +314,7 @@ part Tcan332 {
     pin 1 TXD input cell in pull 1Mohm capacitance 5pF
     pin 2 GND ground
     pin 3 VCC power-in operating 3V..3.6V absolute -0.3V..5V
-    pin 4 RXD output supply VCC drive 100ohm max 8mA absolute -0.3V..5V
+    pin 4 RXD output supply VCC drive 100ohm max 2mA absolute -0.3V..5V
     pin 5 8 NC no-connect
     pin 6 CANL analog absolute -14V..14V capacitance 20pF
     pin 7 CANH analog absolute -14V..14V capacitance 20pF
@@ -329,7 +332,7 @@ part Tcan332 {
     behavior "can.c" { symbol can_transceiver; supply VCC on 2.2V off 2V }
     rating { theta-ja 114.4C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
     source {
-        maker "Texas Instruments"; mpn "TCAN332DR"; lcsc "C73651"; cpl 270deg alike
+        maker "Texas Instruments"; mpn "TCAN332DR"; lcsc "C73651"; cpl 270deg
         price 1.8229USD from 1; price 1.5536USD from 10; price 1.3171USD from 30
         price 1.1447USD from 100; price 1.0675USD from 500; price 1.0347USD from 1000
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tcan332.pdf"
@@ -351,14 +354,14 @@ part Sn65hvd230 {
     param amps_standby current 370uA
     param amps_silent current 370uA
     param amps_normal current 10mA
-    cell in { supply VCC; vih 0 2V; vil 0 0.8V; over-supply 0.5V }
+    cell in { supply VCC; vih 0 2V; vil 0 0.8V; over-supply 0.5V; absolute -0.5V.. }
     pin 1 D input cell in pull 100kohm capacitance 5pF
     pin 2 GND ground
     pin 3 VCC power-in operating 3V..3.6V absolute -0.3V..6V
-    pin 4 R output supply VCC drive 50ohm max 11mA over-supply 0.5V
+    pin 4 R output supply VCC drive 50ohm max 8mA over-supply 0.5V absolute -0.5V..
     pin 5 Vref analog
-    pin 6 CANL analog absolute -4V..16V capacitance 20pF
-    pin 7 CANH analog absolute -4V..16V capacitance 20pF
+    pin 6 CANL analog max 48mA absolute -4V..16V capacitance 20pF
+    pin 7 CANH analog max 40mA absolute -4V..16V capacitance 20pF
     pin 8 RS input supply VCC vih 0.75 vil 0.3 required
     need decoupling VCC 100nF within 5mm
     port can can { tx D; rx R }
@@ -376,7 +379,7 @@ part Sn65hvd230 {
     behavior "can.c" { symbol can_transceiver; supply VCC on 2.5V off 2.3V }
     rating { theta-ja 76.8C/W; junction ..150C; ambient -40C..85C; esd-hbm 4kV }
     source {
-        maker "Texas Instruments"; mpn "SN65HVD230DR"; lcsc "C12084"; cpl 270deg alike
+        maker "Texas Instruments"; mpn "SN65HVD230DR"; lcsc "C12084"; cpl 270deg
         price 0.5735USD from 1; price 0.4749USD from 10; price 0.4043USD from 30
         price 0.3468USD from 100; price 0.3287USD from 500; price 0.3172USD from 1000
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/sn65hvd230.pdf"

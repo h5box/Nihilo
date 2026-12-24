@@ -1,0 +1,5 @@
+# JST SH CONNECTOR catalogue sheet, no revision printed
+part,what,pin,low,high,page
+Sh4,amps,,,1A,1
+Sh4,volts,,,50V,1
+Sh4,ambient,,-25C,85C,1

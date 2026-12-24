@@ -6,7 +6,7 @@ sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
-sha256 = "76bc5667464993822802685fec9996132b3afbc15a1a658f84489b17428a77c3"
+sha256 = "066c9652077f66ef5cf0d8cada0712288b3c5004aff1e6114d8a8f876b159b62"
 
 [packages."diode/1n4148w"]
 version = "1.0.0"
@@ -34,7 +34,7 @@ sha256 = "d40fbe5582e3a2cb7fb7ec23b1c0b72633efb417b39fd4a9446596cc74a47b22"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "d59ada8bb67ec3bf00a58a4784c7e7089be0af805534e3d062700a8011a7b1c0"
+sha256 = "4ada5ae091c37d5027c25060f48aff5f8566e7bcd33114a0bbd7871752158670"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
@@ -58,7 +58,7 @@ sha256 = "3ec13c5f003db5358beaed11367d49d1caac7f25c1a9affbe2356266c573eed6"
 
 [packages."transistor/ao3400a"]
 version = "1.0.0"
-sha256 = "f6bf231b5f2db1c7f0da99f73ddeb83cbdd86cc9a083d91fe0ab19ebbc08a065"
+sha256 = "17132e8ead1c460fb72a8878cbbf5b6739311c91022a6dfbac86f85059ad87c1"
 
 [packages."world/terminal"]
 version = "1.0.0"

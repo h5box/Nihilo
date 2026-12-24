@@ -14,6 +14,7 @@ device GateTest {
     net B5
     net NOT_A
     net NOT_SLOW
+    net FIRM
     net BOTH
     net SLOW
     net LIFTED
@@ -32,6 +33,12 @@ device GateTest {
     sch.GND -- GND
     sch.A -- SLOW
     sch.Y -- NOT_SLOW -- t2: TestPoint
+
+    buf: SchmittBuffer
+    buf.VCC -- V3V3
+    buf.GND -- GND
+    buf.A -- SLOW
+    buf.Y -- FIRM -- t7: TestPoint
 
     and: And2
     and.VCC -- V3V3
@@ -169,8 +176,8 @@ scenario all-rows for 8ms {
     expect volts ALL ..0.01V from 6.1ms
 }
 
-// The slow edge takes 1 ms per time constant: upper threshold at most 1.87 V of 3 V, lower one at
-// least 0.84 V, so 0.87 and 1.37 time constants at the most.
+// The slow edge takes 1 ms per time constant: upper threshold at most 1.96 V of 3 V, lower one at
+// least 0.81 V, so 1.08 and 1.37 time constants at the most.
 scenario one-edge-from-a-slow-input for 20ms {
     at 0s { set v3.volts 3V; set a.volts 0V; set b.volts 0V; set a5.volts 0V; set b5.volts 0V; set dir.volts 0V; set tx.volts 0V }
     at 5ms set a.volts 3V
@@ -178,6 +185,9 @@ scenario one-edge-from-a-slow-input for 20ms {
     expect volts NOT_SLOW 2.9V.. from 1ms to 5ms
     expect volts NOT_SLOW ..0.1V from 6.2ms to 12ms
     expect volts NOT_SLOW 2.9V.. from 13.6ms
+    expect volts FIRM ..0.01V from 1ms to 5.8ms
+    expect volts FIRM 2.9V.. from 6.2ms to 12ms
+    expect volts FIRM ..0.1V from 13.6ms
 }
 
 // Up at 3.525 V, down at 0.975 V in the simulation: ln(4.025 / 1.475) + ln(3.525 / 0.975) of 0.1 ms, 4.37 kHz.

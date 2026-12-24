@@ -108,14 +108,19 @@ pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Di
         let text = format!("the device has to work all the time here: `{scenario}` {trouble}{state}");
         out.push(Diag::error("R005", text).help(steadier(a)).data(data));
     }
-    if let (Some((expected, said)), Cause::Knob { name, .. }) = (seen.otherwise.first(), &a.cause) {
+    if let Some((expected, said)) = seen.otherwise.first() {
+        let knob = if let Cause::Knob { name, .. } = &a.cause { Some(name) } else { None };
+        let help = match knob {
+            Some(name) => format!("write a scenario that sets `{name}` so far and promises what the device does then"),
+            None => "if the text is about the supply all is well: write a scenario with another supply, and what it promises then".into(),
+        };
         out.push(
             Diag::note(
                 "R014",
                 format!("`{scenario}` misses {expected}, and the device says `{said}`: nobody has told whether that is right"),
             )
-            .about(name)
-            .help(format!("write a scenario that sets `{name}` so far and promises what the device does then"))
+            .about(knob.unwrap_or(&a.name))
+            .help(help)
             .data(json!({ "scenario": scenario, "missed": seen.otherwise.iter().map(|o| &o.0).collect::<Vec<_>>(), "said": said })),
         );
     }
@@ -313,6 +318,12 @@ fn cure(facts: &Facts, a: &Attack, o: &Overload) -> String {
         (Cause::Supply { feed }, "voltage") => {
             let net = facts.surface.feeds.iter().find(|f| f.name == *feed).map(|f| f.net);
             let clamp = net.map_or("a TVS diode".to_string(), |net| clamp(facts, net));
+            if a.rewires {
+                return format!(
+                    "the cable and the ceramic capacitors swing: put an electrolytic capacitor of several times their capacitance and \
+                     about 0.5 ohm beside them, or clamp the supply behind {feed} with {clamp}"
+                );
+            }
             format!(
                 "clamp the supply behind {feed} with {clamp}, or keep the wrong one away with a P-channel transistor \
                  (`transistor/ao3401a`)"

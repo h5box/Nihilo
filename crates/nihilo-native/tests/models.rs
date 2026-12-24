@@ -272,10 +272,53 @@ fn light_sensors() {
 }
 
 #[test]
+fn bh1750() {
+    check("window", "bh1750.c", include_str!("models/bh1750.c"));
+    check_reading("window", "bh1750");
+    fuzz("window", 1, 10, 1000);
+}
+
+#[test]
 fn reading_drivers() {
     check_reading("board", "tmp112");
     check_reading("sun", "veml7700");
     check_reading("sky", "ltr303");
+}
+
+/// A sensor of Sensirion, its driver, and what no master would send.
+fn check_sensirion(part: &str, sensor: &str) {
+    let header = ("sensirion.h", include_str!("models/sensirion.h"));
+    let define = format!("#define {}\n", sensor.to_uppercase());
+    let model = format!("{define}{}", include_str!("models/sensirion.c"));
+    check_with(part, "sensirion.c", &model, |_, _| owned(&[header]));
+    let driver = format!("{define}{}", include_str!("models/sensirion_drv.c"));
+    let files = [format!("{sensor}_drv.c"), format!("{sensor}_drv.h")];
+    check_with(part, "sensirion_drv.c", &driver, |rig, id| {
+        let mut all = rig.driver(id, &[files[0].as_str(), files[1].as_str()]);
+        all.extend(owned(&[header]));
+        all
+    });
+    fuzz(part, 1, 10, 1000);
+}
+
+#[test]
+fn sht30() {
+    check_sensirion("hall", "sht30");
+}
+
+#[test]
+fn shtc3() {
+    check_sensirion("room", "shtc3");
+}
+
+#[test]
+fn sgp40() {
+    check_sensirion("nose", "sgp40");
+}
+
+#[test]
+fn scd40() {
+    check_sensirion("breath", "scd40");
 }
 
 /// The shared table of registers with what the chips of the registry do not use together.
@@ -388,6 +431,36 @@ const FUZZED: &[Fuzzed] = &[
         times: &[0.105e-3, 2e-3, 2.5e-3, 4e-3, 15e-3],
         volts: &[3.3],
         words: &[1, 0x14, 0x15, 0x3b, 0x3c, 0x1d, 0x27, 0x30, 0x31, 0x36, 0x37, 0x40, 0x70, 0x71, 0x72, 0x73, 0x7e, 0xb6],
+    },
+    Fuzzed {
+        part: "window",
+        times: &[0.1e-3, 16e-3, 120e-3],
+        volts: &[0.0, 3.3],
+        words: &[0, 1, 7, 0x10, 0x11, 0x13, 0x20, 0x21, 0x23, 0x42, 0x48, 0x65, 0x7e, 0x80],
+    },
+    Fuzzed {
+        part: "hall",
+        times: &[0.5e-3, 1e-3, 2.5e-3, 12.5e-3, 0.1, 0.5],
+        volts: &[3.3],
+        words: &[0x24, 0x00, 0x0b, 0x16, 0x2c, 0x06, 0x27, 0x37, 0x22, 0x36, 0xe0, 0x30, 0x93, 0xa2, 0x6d, 0x66, 0xf3, 0x2d, 0x41],
+    },
+    Fuzzed {
+        part: "room",
+        times: &[0.18e-3, 0.7e-3, 10.8e-3],
+        volts: &[3.3],
+        words: &[0x78, 0x66, 0x58, 0xe0, 0x60, 0x9c, 0x40, 0x1a, 0xb0, 0x98, 0x35, 0x17, 0x80, 0x5d, 0xef, 0xc8, 0x06],
+    },
+    Fuzzed {
+        part: "nose",
+        times: &[0.1e-3, 0.4e-3, 5e-3, 25e-3, 0.3],
+        volts: &[1.8, 3.3],
+        words: &[0x26, 0x0f, 0x80, 0x00, 0xa2, 0x66, 0x93, 0x28, 0x0e, 0x36, 0x15, 0x82, 0x06],
+    },
+    Fuzzed {
+        part: "breath",
+        times: &[1e-3, 30e-3, 0.4, 0.5, 5.0],
+        volts: &[3.3, 5.0],
+        words: &[0x21, 0xb1, 0xac, 0xec, 0x05, 0x3f, 0x86, 0xe4, 0xb8, 0xe0, 0x00, 0x24, 0x1d, 0x07, 0xe6, 0x48, 0x36, 0x46, 0x2f, 0x15],
     },
     Fuzzed { part: "slide", times: &[1e-3, 5e-3, 10e-3], volts: &[3.3], words: &[0] },
     Fuzzed { part: "knob", times: &[1e-3, 2.8e-3, 14e-3, 28e-3, 0.3], volts: &[3.3], words: &[0] },

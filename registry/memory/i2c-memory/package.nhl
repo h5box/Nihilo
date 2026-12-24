@@ -17,7 +17,7 @@ part M24c02 {
     pin 2 E1 input cell in
     pin 3 E2 input cell in
     pin 4 VSS ground
-    pin 5 SDA open-drain cell bus drive 190ohm
+    pin 5 SDA open-drain cell bus drive 190ohm max 3mA
     pin 6 SCL input cell bus
     pin 7 WC input cell in
     pin 8 VCC power-in operating 2.5V..5.5V absolute -0.5V..6.5V
@@ -26,7 +26,7 @@ part M24c02 {
     rating { ambient -40C..85C; esd-hbm 3kV }
     behavior "m24c02.c" { symbol m24c02 }
     driver "i2c_memory_drv.c" "i2c_memory_drv.h"
-    source { cpl 270deg alike }
+    source { cpl 270deg }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
         pin1 -3.6mm 2.5mm
@@ -45,7 +45,7 @@ part M24c64 {
     pin 2 E1 input cell in
     pin 3 E2 input cell in
     pin 4 VSS ground
-    pin 5 SDA open-drain cell bus drive 190ohm
+    pin 5 SDA open-drain cell bus drive 190ohm max 3mA
     pin 6 SCL input cell bus
     pin 7 WC input cell in
     pin 8 VCC power-in operating 2.5V..5.5V absolute -0.5V..6.5V
@@ -54,7 +54,7 @@ part M24c64 {
     rating { ambient -40C..85C; esd-hbm 3kV }
     behavior "m24c64.c" { symbol m24c64 }
     driver "i2c_memory_drv.c" "i2c_memory_drv.h"
-    source { cpl 270deg alike }
+    source { cpl 270deg }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
         pin1 -3.6mm 2.5mm
@@ -73,7 +73,7 @@ part At24c256c {
     pin 2 A1 input cell in
     pin 3 A2 input cell in
     pin 4 GND ground
-    pin 5 SDA open-drain cell bus drive 190ohm
+    pin 5 SDA open-drain cell bus drive 190ohm max 2.1mA
     pin 6 SCL input cell bus
     pin 7 WP input cell in
     pin 8 VCC power-in operating 1.7V..5.5V absolute -1V..6.25V
@@ -82,7 +82,7 @@ part At24c256c {
     rating { ambient -40C..85C }
     behavior "at24c256c.c" { symbol at24c256c }
     driver "i2c_memory_drv.c" "i2c_memory_drv.h"
-    source { cpl 270deg alike }
+    source { cpl 270deg }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
         pin1 -3.6mm 2.5mm
@@ -95,13 +95,13 @@ part Fm24cl64b {
     brief "FM24CL64B, FRAM of 8 KB that is written at once, 2.7 V to 3.65 V, SO-8"
     param family text i2c
     catalog "fm24cl64b.csv"
-    cell in { supply VDD; vih 0.7; vil 0.3; absolute -1V..5V; capacitance 6pF; leakage 2uA; required }
+    cell in { supply VDD; vih 0.7; vil 0.3; over-supply 1V; absolute -1V..5V; capacitance 6pF; leakage 2uA; required }
     cell bus { supply VDD; vih 0.7; vil 0.3; absolute -1V..5V; capacitance 8pF; leakage 2uA }
     pin 1 A0 input cell in
     pin 2 A1 input cell in
     pin 3 A2 input cell in
     pin 4 VSS ground
-    pin 5 SDA open-drain cell bus drive 133ohm
+    pin 5 SDA open-drain cell bus drive 133ohm max 3mA
     pin 6 SCL input cell bus
     pin 7 WP input cell in
     pin 8 VDD power-in operating 2.7V..3.65V absolute -1V..5V
@@ -110,7 +110,7 @@ part Fm24cl64b {
     rating { theta-ja 147C/W; ambient -40C..85C; esd-hbm 2kV }
     behavior "fm24cl64b.c" { symbol fm24cl64b }
     driver "i2c_memory_drv.c" "i2c_memory_drv.h"
-    source { cpl 270deg alike }
+    source { cpl 270deg }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
         pin1 -3.6mm 2.5mm

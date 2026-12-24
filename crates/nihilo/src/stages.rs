@@ -225,13 +225,13 @@ pub fn by_name(what: &str, wanted: &[String], there: &[&str]) -> Result<Vec<usiz
 
 /// Commands that replace a directory take turns: the MCP server runs them side by side,
 /// and nothing keeps people from starting two. It ends with the value.
-pub fn turn(p: &Project) -> (MutexGuard<'static, ()>, Option<File>) {
+pub fn turn(build: &Path) -> (MutexGuard<'static, ()>, Option<File>) {
     static TURN: Mutex<()> = Mutex::new(());
     let ours = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     // Where files cannot be locked there is no turn among programs.
     let open = || {
-        std::fs::create_dir_all(p.build_dir()).ok()?;
-        let file = File::create(p.build_dir().join("turn")).ok()?;
+        std::fs::create_dir_all(build).ok()?;
+        let file = File::create(build.join("turn")).ok()?;
         file.lock().ok().map(|()| file)
     };
     (ours, open())
@@ -240,7 +240,7 @@ pub fn turn(p: &Project) -> (MutexGuard<'static, ()>, Option<File>) {
 /// Writes generated files below `dir`, which is emptied first so that nothing
 /// old is taken for new. Returns their paths relative to the project.
 pub fn write_all(project: &Project, dir: &str, files: &[(String, Vec<u8>)]) -> Result<Vec<PathBuf>, Diags> {
-    let _turn = turn(project);
+    let _turn = turn(&project.build_dir());
     let root = project.build_dir().join(dir);
     let failed = |path: &Path, e: std::io::Error| Diags::from(Diag::error("T001", format!("cannot write {}: {e}", path.display())));
     if root.exists() {
@@ -268,7 +268,7 @@ mod tests {
             std::fs::write(root.join(name), text).unwrap();
         }
         let p = Project::load(&root).unwrap();
-        let ours = turn(&p);
+        let ours = turn(&p.build_dir());
         let another = File::open(p.build_dir().join("turn")).unwrap();
         assert!(another.try_lock().is_err());
         drop(ours);

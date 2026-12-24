@@ -122,7 +122,7 @@ fn switches<'a>(d: &'a Design, l: &Layout) -> Vec<Switch<'a>> {
     out
 }
 
-fn net_of(d: &Design, part: PartId, node: &Node) -> Option<NetId> {
+pub(crate) fn net_of(d: &Design, part: PartId, node: &Node) -> Option<NetId> {
     if let Node::Pin(pin) = node { d.parts[part].pins[*pin] } else { None }
 }
 
@@ -160,7 +160,7 @@ fn distance(l: &Layout, a: PartId, b: PartId) -> f64 {
 /// The two nets and the value of a part that is one element of this kind.
 fn single(d: &Design, part: PartId, kind: ElementKind, value: &str) -> Option<([NetId; 2], f64)> {
     let [e] = &d.parts[part].elements[..] else { return None };
-    if e.kind != kind || d.def(part).is_virtual() {
+    if e.kind != kind || !d.def(part).on_board() {
         return None;
     }
     Some(([net_of(d, part, &e.nodes[0])?, net_of(d, part, &e.nodes[1])?], *e.params.get(value)?))

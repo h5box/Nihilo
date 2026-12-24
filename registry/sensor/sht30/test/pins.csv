@@ -1,0 +1,11 @@
+# Sensirion Datasheet SHT3x-DIS, Version 7.1, December 2025, page 8
+pad,name,kind
+1,SDA,open-drain
+2,ADDR,input
+3,ALERT,output
+4,SCL,input
+5,VDD,power-in
+6,nRESET,input
+7,R,ground
+8,VSS,ground
+EP,EP,ground

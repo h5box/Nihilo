@@ -54,8 +54,11 @@ fn run(cc: &Cc, device: &Path, program: &Path) -> Result<(), String> {
     let (package, model) = project.registry.file(&d.def(part).package, &behavior.file).ok_or("its model is missing")?;
 
     let mut files: Vec<(String, String)> = HEADERS.iter().chain(BENCH).map(|(n, t)| (n.to_string(), t.to_string())).collect();
-    let beside = package.files.keys().filter(|n| n.ends_with(".h") && !n.starts_with("test/"));
+    // Its package, and what it includes of others by the names under which it does.
+    let beside = package.files.keys().filter(|n| *n != "package.nhl" && !n.starts_with("test/"));
     files.extend(beside.map(|n| (n.clone(), package.text(n).unwrap().to_string())));
+    let of_others = project.registry.with_includes(package, model).into_iter().filter(|(of, _)| of.path != package.path);
+    files.extend(of_others.map(|(of, n)| (format!("{}/{n}", of.path), of.text(&n).unwrap().to_string())));
     files.push(("model.c".into(), package.text(model).unwrap().to_string()));
     files.push(("names.h".into(), model_header(&d, part) + &defaults(&d, part)));
     files.push(("program.c".into(), std::fs::read_to_string(program).unwrap()));

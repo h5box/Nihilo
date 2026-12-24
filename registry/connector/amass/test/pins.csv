@@ -1,0 +1,27 @@
+# Amass XT30PW20-M/XT30PW30-M product specification, no revision printed, page 3; the sheet marks no polarity
+# Amass XT30PW-F specification, V1.2, page 2; the sheet marks no polarity
+# Amass XT60PW-M30.G.Y.T product specification, Version 2025V0, page 2; the sheet marks no polarity
+# Amass MR30PW20-M/MR30PW30-M product specification (Chinese), no revision printed, page 2; the sheet neither numbers nor names the three contacts
+# Amass XT30PW(2+2)-M product specification, no revision printed, page 3; the sheet marks no polarity and names no signal contact; the land pattern has no peg holes
+part,pad,name,kind
+Xt30Plug,PLUS,PLUS,passive
+Xt30Plug,MINUS,MINUS,passive
+Xt30Plug,M1,PEG1,no-connect
+Xt30Plug,M2,PEG2,no-connect
+Xt30Socket,PLUS,PLUS,passive
+Xt30Socket,MINUS,MINUS,passive
+Xt30Socket,M1,PEG1,no-connect
+Xt30Socket,M2,PEG2,no-connect
+Xt60Plug,PLUS,PLUS,passive
+Xt60Plug,MINUS,MINUS,passive
+Xt60Plug,M1,PEG1,no-connect
+Xt60Plug,M2,PEG2,no-connect
+Mr30Plug,1,P1,passive
+Mr30Plug,2,P2,passive
+Mr30Plug,3,P3,passive
+Mr30Plug,M1,PEG1,no-connect
+Mr30Plug,M2,PEG2,no-connect
+Xt30Signal,PLUS,PLUS,passive
+Xt30Signal,MINUS,MINUS,passive
+Xt30Signal,S1,S1,passive
+Xt30Signal,S2,S2,passive

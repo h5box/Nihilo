@@ -11,7 +11,12 @@ use switch/msk12c02
 use sensor/tmp112
 use sensor/veml7700
 use sensor/ltr303
+use sensor/bh1750
 use sensor/bme280
+use sensor/scd40
+use sensor/sgp40
+use sensor/sht30
+use sensor/shtc3
 use sensor/bmp581
 use switch/ec11e
 use relay/hf2150
@@ -68,6 +73,33 @@ device Parts {
     sky: Ltr303
     sky.VDD -- V3
     sky.GND -- GND
+    window: Bh1750
+    window.VCC -- V3
+    window.DVI -- V3
+    window.GND -- GND
+    window.ADDR -- GND
+    hall: Sht30
+    hall.VDD -- V3
+    hall.VSS -- GND
+    hall.R -- GND
+    hall.EP -- GND
+    hall.ADDR -- GND
+    room: Shtc3
+    room.VDD -- V3
+    room.VSS -- GND
+    room.EP -- GND
+    nose: Sgp40
+    nose.VDD -- V3
+    nose.VDDH -- V3
+    nose.VSS -- GND
+    nose.NC -- GND
+    nose.EP -- GND
+    breath: Scd40
+    breath.VDD -- V3
+    breath.VDDH -- V3
+    breath.GND -- GND
+    breath.GND2 -- GND
+    breath.EP -- GND
     weather: Bme280
     weather.VDD -- V3
     weather.VDDIO -- V3

@@ -29,7 +29,8 @@ pub fn drill_file(d: &Design, l: &Layout, plated: bool) -> String {
             }
             Origin::Via(i) => ("ViaDrill", (l.vias[i].x_mm, l.vias[i].y_mm), round(l.vias[i].drill_mm), 0.0),
             Origin::Screw(i) => ("MechanicalDrill", (d.board.holes[i].x_mm, d.board.holes[i].y_mm), round(d.board.holes[i].drill_mm), 0.0),
-            Origin::Track(_) | Origin::Window(..) => continue,
+            // Cut-outs are milled with the outline.
+            Origin::Track(_) | Origin::Window(..) | Origin::Cutout(_) | Origin::Beyond(_) => continue,
         };
         let width_um = (size.0.min(size.1) * 1e3).round() as u64;
         tools.entry((purpose, width_um)).or_default().push(ends(centre, size, rot_deg));

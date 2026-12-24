@@ -165,20 +165,6 @@ impl PackageFiles<'_> {
         }
     }
 
-    /// A model with what it includes. A package it takes something from has to be used,
-    /// or the lock file would not know it.
-    fn model_text(&self, of: &Package, file: &str, arg: &Arg) -> Result<String, Diag> {
-        let mut text = String::new();
-        for (from, name) in self.registry.with_includes(of, file) {
-            if ![&of.path, &self.own.path].contains(&&from.path) && !self.uses.contains(&from.path) {
-                let d = Diag::error("E010", format!("{file} includes {name} of package {}, which is not used here", from.path));
-                return Err(d.at(&arg.span).help(format!("write `use {}` above the part", from.path)));
-            }
-            text += from.text(&name).unwrap_or_default();
-        }
-        Ok(text)
-    }
-
     /// A footprint that several parts share, of the package itself or of one that it uses.
     fn shared(&self, name: &str, arg: &Arg) -> Result<Footprint, Diag> {
         let mut places: Vec<&str> = vec![&self.own.path];
@@ -201,6 +187,20 @@ impl PackageFiles<'_> {
             Some(c) => format!("did you mean \"{c}\"?"),
             None => "draw it in a block `{ .. }` here, or `use` the package that has it".into(),
         }))
+    }
+
+    /// A model with what it includes. A package it takes something from has to be used,
+    /// or the lock file would not know it.
+    fn model_text(&self, of: &Package, file: &str, arg: &Arg) -> Result<String, Diag> {
+        let mut text = String::new();
+        for (from, name) in self.registry.with_includes(of, file) {
+            if ![&of.path, &self.own.path].contains(&&from.path) && !self.uses.contains(&from.path) {
+                let d = Diag::error("E010", format!("{file} includes {name} of package {}, which is not used here", from.path));
+                return Err(d.at(&arg.span).help(format!("write `use {}` above the part", from.path)));
+            }
+            text += from.text(&name).unwrap_or_default();
+        }
+        Ok(text)
     }
 }
 
