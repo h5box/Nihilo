@@ -143,3 +143,58 @@ fn it_builds_for_chips() {
         }
     }
 }
+
+/// The same bits on a Cortex-M4F as here, over some hundred thousand periods with a calibration, a
+/// move and a cut encoder: so what the other tests show of this machine holds for the chip. The
+/// judge is QEMU, which also counts the instructions.
+#[test]
+fn a_cortex_m4_calculates_the_same() {
+    if Command::new("qemu-system-arm").arg("--version").output().is_err() {
+        println!("no qemu-system-arm here: nothing was compared with a Cortex-M4");
+        return;
+    }
+    let cc = cc();
+    let own = [
+        ("chip.c", include_str!("joint/chip.c")),
+        ("chip.ld", include_str!("joint/chip.ld")),
+        ("builtins.c", include_str!("../fw/builtins.c")),
+    ];
+    let library = FILES.iter().filter(|(name, _)| name.starts_with("firmware/")).copied();
+    let files: Vec<(&str, &str)> = own.into_iter().chain(library).collect();
+    let dir = cc.directory(files.iter().copied()).unwrap();
+    let units = |also: bool| files.iter().filter(move |(f, _)| f.ends_with(".c") && (also || *f != "builtins.c")).map(|(f, _)| dir.join(f));
+    let clang = std::env::var("NIHILO_CLANG").unwrap_or("clang".into());
+    let build = |exe: &Path, flags: &[&str], also: bool| {
+        let mut run = Command::new(&clang);
+        run.args(["-std=c11", "-ffp-contract=off", "-Wall", "-Wextra"])
+            .args(flags)
+            .args(includes(&dir))
+            .args(units(also))
+            .arg("-o")
+            .arg(exe);
+        let out = run.output().unwrap();
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    };
+    let here = dir.with_extension("here");
+    build(&here, &["-O2"], false);
+    let chip = dir.with_extension("elf");
+    let script = format!("-Wl,-T,{}", dir.join("chip.ld").display());
+    let target = ["--target=thumbv7em-none-eabihf", "-mcpu=cortex-m4", "-mfloat-abi=hard", "-mfpu=fpv4-sp-d16"];
+    let bare = ["-Os", "-ffreestanding", "-nostdlib", "-fuse-ld=lld", "-ffunction-sections", "-Wl,--gc-sections", &script];
+    build(&chip, &[&target[..], &bare[..]].concat(), true);
+
+    let said = |run: &mut Command| {
+        let out = run.stdin(std::process::Stdio::null()).output().unwrap();
+        String::from_utf8([out.stdout, out.stderr].concat()).unwrap()
+    };
+    let want = said(&mut Command::new(&here));
+    let machine = ["-M", "mps2-an386", "-nographic", "-semihosting", "-icount", "shift=0", "-kernel"];
+    let got = said(Command::new("timeout").args(["100", "qemu-system-arm"]).args(machine).arg(&chip));
+    println!("{got}");
+    assert!(want.contains("poles 7\n") && want.contains("fault 5\n"), "{want}");
+    let counted = got.strip_prefix(&want).unwrap_or_else(|| panic!("here:\n{want}\nthere:\n{got}"));
+    let most = counted.lines().find_map(|l| l.strip_prefix("at most ")).unwrap();
+    // hal_motor.h leaves half a period, 4250 cycles at 170 MHz, for this and for reading the encoder.
+    let most = u32::from_str_radix(most, 16).unwrap();
+    assert!((500..2200).contains(&most), "{most} instructions in the longest period");
+}

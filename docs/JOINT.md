@@ -129,9 +129,13 @@ there against formulas: step of the current within 1 %, at 500 rad/s within 5 %;
 speed within 5 % of kt times current; stiffness and damping within 3 % of the pendulum of second order. And
 against the state of the simulated motor: what every fault and limit above does.
 
+The same firmware, built for a Cortex-M4F and run by QEMU, comes to the same bits over some hundred
+thousand periods. A period takes 1440 instructions, 1800 at most, of the 4250 cycles that `hal_motor.h` leaves
+at 170 MHz and 20 kHz.
+
 Not shown, not modelled:
 
-- nothing has run on a chip or a real motor yet;
+- nothing has run on a real chip or with a real motor yet;
 - the bench averages the bridge: ripple and what switching does to the samples are not there;
 - a motor with different inductance along and across the magnets is regulated with the one along
   them; saturation, field weakening and compensation of cogging are left out;
