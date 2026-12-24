@@ -470,3 +470,33 @@ fn a_broken_manifest_is_not_ignored() {
     }
     assert_eq!(nihilo(&dir.0, &["explain", "language"])["ok"], true);
 }
+
+#[test]
+fn a_wrong_call_is_answered_as_it_was_asked() {
+    let dir = Dir::new("misread");
+    for args in [&["check", "--fast"][..], &["cheque"], &["sim", "--exact=7"], &[]] {
+        let v = nihilo(&dir.0, args);
+        assert_eq!((codes(&v), v["ok"] == false), (vec!["E004"], true), "{args:?}: {v:#}");
+        let d = &v["diagnostics"][0];
+        assert!(d["help"].is_string() && !d["message"].as_str().unwrap().starts_with("error"), "{d:#}");
+    }
+    let bare = |args: &[&str]| std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).args(args).output().unwrap();
+    let wrong = bare(&["--json", "check", "--fast"]);
+    assert_eq!(wrong.status.code(), Some(2));
+    // Without `--json` a person reads it.
+    let told = bare(&["check", "--fast"]);
+    assert!(told.stdout.is_empty() && String::from_utf8_lossy(&told.stderr).starts_with("error: unexpected argument '--fast'"));
+    assert_eq!(told.status.code(), Some(2));
+    let help = bare(&["--json", "--help"]);
+    assert!(help.status.success() && String::from_utf8_lossy(&help.stdout).contains("Usage: nihilo"));
+}
+
+#[test]
+fn a_directory_is_named_as_people_do() {
+    let dir = Dir::new("twice");
+    assert_eq!(nihilo(&dir.0, &["init", ".", "--name", "lamp"])["ok"], true);
+    let said = |path: &str| nihilo(&dir.0, &["init", path, "--name", "lamp"])["diagnostics"][0]["message"].as_str().unwrap().to_string();
+    assert!(said(".").starts_with("this directory already holds a project: "), "{}", said("."));
+    assert_eq!(nihilo(&dir.0, &["init", "sub", "--name", "lamp"])["ok"], true);
+    assert!(said("./sub/").starts_with("sub already holds a project: "), "{}", said("./sub/"));
+}

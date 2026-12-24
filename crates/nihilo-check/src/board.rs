@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 const EPS_MM: f64 = 0.0005;
 
 pub fn check(f: &Facts, out: &mut Diags) {
-    rules(&f.d.board, out);
+    rules(f.d, out);
     footprints(f, out);
     texts(&f.d.board, out);
     fill(f, out);
@@ -30,7 +30,8 @@ pub fn check(f: &Facts, out: &mut Diags) {
 }
 
 /// Nothing finer than the factory can make, which depends on copper and thickness.
-fn rules(b: &BoardSpec, out: &mut Diags) {
+fn rules(d: &Design, out: &mut Diags) {
+    let b = &d.board;
     const ROUNDING_MM: f64 = 1e-9;
     let rounded_up = |mm: f64| ((mm - ROUNDING_MM) * 1000.0).ceil() / 1000.0;
     let limits = b.finest().named().into_iter().zip(DesignRules::LIMIT.named());
@@ -43,6 +44,9 @@ fn rules(b: &BoardSpec, out: &mut Diags) {
             "via" | "drill" => format!(" in a board of {} mm", b.thickness_mm),
             _ => format!(" in copper of {} um", (b.copper_um * 100.0).round() / 100.0),
         };
+        // A rule that nobody wrote is broken by what makes the board harder to etch or drill.
+        let (rule, cause) = if matches!(word, "via" | "drill") { ("via", "thickness") } else { (word, "copper") };
+        let place = d.said(&[rule, cause, "board"]);
         let limit = rounded_up(limit);
         let rule = if word == "drill" {
             format!("via {}mm drill {limit}mm", rounded_up(b.rules.via_mm.max(limit + 0.1)))
@@ -51,6 +55,7 @@ fn rules(b: &BoardSpec, out: &mut Diags) {
         };
         out.push(
             Diag::error("C037", format!("`{word} {ours}mm` is finer than a factory can make it{of}, {limit} mm at best"))
+                .at_opt(place)
                 .help(format!("write `rules {{ {rule} }}` in `board`")),
         );
     }
@@ -217,9 +222,11 @@ fn fill(f: &Facts, out: &mut Diags) {
         let fill = area / usable;
         let text = format!("the parts on the {side} take {:.0} % of the board", 100.0 * fill);
         if fill > 1.0 {
-            out.push(Diag::error("C031", text).help("enlarge `size` in `board`"));
+            out.push(Diag::error("C031", text).at_opt(f.d.said(&["size", "board"])).help("enlarge `size` in `board`"));
         } else if fill > 0.75 {
-            out.push(Diag::warning("C031", text).help("routing will be hard; consider a larger board"));
+            out.push(
+                Diag::warning("C031", text).at_opt(f.d.said(&["size", "board"])).help("routing will be hard; consider a larger board"),
+            );
         }
     }
 }

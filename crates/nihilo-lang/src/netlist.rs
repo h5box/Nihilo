@@ -367,6 +367,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         functions,
         buses,
         board,
+        stated: e.stated.clone(),
         enclosure: None,
         limits: Limits::default(),
         firmware: FirmwareSpec { sources: m.firmware.clone(), defines: m.defines.clone() },
