@@ -1583,10 +1583,11 @@ other part could be meant. Parts of a type that fits on as many places as there 
 no designator. A designator may stand nearer to a neighbour than to its own part: compare the values
 with the old board before you build. All others are named by D010.
 
-### D023 - A capacitor stands too far from its pin
+### D023 - Parts that stand where nobody wants them
 
-The old board has its capacitor farther from a supply pin than the data sheet of the part wants. The source keeps
-the place, and `nihilo fab` refuses it (F001). Remove its `place` line, and the compiler looks for a better one.
+A data sheet or a package wants a part near another one, such as a capacitor at its supply pin, and the old board has
+it farther away. The source keeps the place, and `nihilo fab` refuses it (F001). Remove the `place` lines of the parts
+that are named, and the compiler looks for better ones.
 
 ## Attacks
 

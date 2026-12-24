@@ -7,9 +7,9 @@ use common::compare::{compiled, difference, keep, keep_files, other_error, other
 use common::devices::{design, sentinel, source};
 use common::factory::{Labels, Lists, PLAIN, Style, files};
 use common::layout::{Wish, lay_out};
-use nihilo_geom::place;
 use nihilo_ir::{Design, Layout};
 use nihilo_lang::Registry;
+use std::collections::BTreeSet;
 
 fn there_and_back(name: &str, old: &Design, layout: &Layout, style: &Style) -> Result<String, String> {
     let files = files(old, layout, style);
@@ -79,22 +79,20 @@ fn an_image_comes_along() {
     assert!(!compiled(&found).diags.has_errors());
 }
 
-/// Places far from the pin that a capacitor serves: said while reading, for the same ones that `fab` refuses then.
+/// Places that miss a wish are named while reading, the same ones that `fab` refuses then.
 #[test]
-fn capacitors_too_far_from_their_pins() {
+fn places_that_are_not_wanted() {
     let mut there = 0;
     for seed in 0..5 {
         let (old, layout) = lay_out(design(&source(seed)), &wish(seed));
         let found = nihilo_decompile::decompile(&files(&old, &layout, &PLAIN), &Registry::standard()).unwrap();
         let new = compiled(&found).design.expect("it compiles");
-        let placed = Layout { placements: new.real_parts().filter_map(|(p, _)| place::fixed(&new, p)).collect(), ..Layout::default() };
-        let refused = place::misses(&new, &placed).into_iter();
-        let mut refused: Vec<&str> = refused.map(|(part, ..)| new.parts[part].path.as_str()).collect();
-        let far = found.notes.0.iter().filter(|d| d.code == "D023");
-        let mut said: Vec<&str> = far.filter_map(|d| d.message.split(' ').next()).collect();
-        refused.sort_unstable();
-        said.sort_unstable();
-        assert_eq!(said, refused, "device {seed}\n{}", rendered(&found.notes));
+        let result = nihilo_fab::layout(&new, &nihilo_fab::LayoutOptions { effort: 1, ..Default::default() });
+        let errors = result.err().map(|e| e.0).unwrap_or_default();
+        let refused = errors.iter().filter(|d| d.message.contains("misses its own wish")).flat_map(|d| d.subject.clone());
+        let refused: BTreeSet<String> = refused.collect();
+        let said: BTreeSet<String> = found.notes.0.iter().filter(|d| d.code == "D023").flat_map(|d| d.subject.clone()).collect();
+        assert_eq!(said, refused, "device {seed}\n{}\n{errors:?}", rendered(&found.notes));
         there += said.len();
     }
     assert!(there > 0);

@@ -80,15 +80,6 @@ impl Sheet<'_> {
         own.map(|(_, q, pin, within)| (q, pin, within)).collect()
     }
 
-    /// Capacitors that stand farther from their pin than its data sheet wants, which `fab` does not make: the names of
-    /// both, the distance in mm and the one that is wanted.
-    pub fn too_far(&self) -> Vec<(&str, String, f64, f64)> {
-        let all = self.decoupling().into_iter().map(|(c, q, pin, most)| (c, q, pin, self.gap(c, q, pin), most));
-        all.filter(|(.., is, most)| *is > most + NEARLY)
-            .map(|(c, q, pin, is, most)| (self.names.parts[c].as_str(), self.pin(q, pin), is, most))
-            .collect()
-    }
-
     /// Between the centres of the closest two pads of one net, as the language counts `near`.
     fn gap(&self, cap: usize, q: usize, pin: usize) -> f64 {
         let net = self.wiring.of[q][pin];

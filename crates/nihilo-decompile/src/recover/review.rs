@@ -2,7 +2,8 @@
 
 use crate::parts::some;
 use crate::source::Sheet;
-use nihilo_ir::{Design, Diag, Diags, Severity};
+use nihilo_geom::place;
+use nihilo_ir::{Design, Diag, Diags, Layout, Severity};
 use nihilo_lang::{Project, compile};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -14,6 +15,8 @@ pub struct Review {
     pub error: Option<String>,
     added: Vec<String>,
     pub difference: Option<String>,
+    /// Parts whose old place misses a wish, and by how many mm.
+    unwanted: Vec<(String, f64)>,
 }
 
 impl Review {
@@ -33,6 +36,14 @@ impl Review {
             }
         }
         review.added = design.parts.iter().filter(|p| p.inferred.is_some()).map(|p| p.path.clone()).collect();
+        let placements = design.real_parts().filter_map(|(p, _)| place::fixed(&design, p)).collect();
+        for (part, _, by) in place::misses(&design, &Layout { placements, ..Layout::default() }) {
+            let path = &design.parts[part].path;
+            match review.unwanted.iter_mut().find(|(p, _)| p == path) {
+                Some((_, most)) => *most = most.max(by),
+                None => review.unwanted.push((path.clone(), by)),
+            }
+        }
         review.difference = difference(&design, sheet);
         review
     }
@@ -48,11 +59,11 @@ impl Review {
                 Diag::warning("D017", text).help("`nihilo check` gives the reason for each; a board like the old one would do without"),
             );
         }
-        for (cap, pin, is, most) in sheet.too_far() {
-            let text = format!("{cap} stands {is:.2} mm from {pin}, whose data sheet wants it within {most} mm");
-            notes.push(
-                Diag::warning("D023", text).help("`nihilo fab` refuses this place: take it out of `board`, and the compiler looks for one"),
-            );
+        if !self.unwanted.is_empty() {
+            let each: Vec<String> = self.unwanted.iter().map(|(path, by)| format!("{path} (by {by:.1} mm)")).collect();
+            let text = format!("these parts miss the place that a data sheet or a package wants for them: {}", some(&each));
+            let help = "`nihilo fab` refuses these places: remove their lines from `board`, and the compiler looks for others";
+            notes.push(self.unwanted.iter().fold(Diag::warning("D023", text).help(help), |d, (path, _)| d.about(path.clone())));
         }
         if let Some(what) = &self.difference {
             notes.push(Diag::warning("D018", format!("the source does not say the same as the board: {what}")));
