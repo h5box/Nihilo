@@ -145,7 +145,7 @@ pub fn cycles(listing: &Listing, trace: &[Ran], wait: u64, caches: Option<&Cache
         total += if *length == 4 { wait } else { 0 } + if taken || jumps { wait } else { 0 };
         if taken || jumps {
             let to = trace.get(i + 1).map_or(0, |next| next.at);
-            let whole = to % 4 == 0 || listing.0.get(&to).is_none_or(|(length, ..)| *length == 2);
+            let whole = to.is_multiple_of(4) || listing.0.get(&to).is_none_or(|(length, ..)| *length == 2);
             total += if whole { 0 } else { takes.across.into() };
         }
         total += u64::from(match name {
