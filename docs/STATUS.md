@@ -236,8 +236,8 @@ instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` r
 
 **STM32.** Pins, supplies and footprints of three chips are there, and two of them, the STM32G431
 and the STM32G474, run firmware: models of clocks, power scales, flash with wait states, pins,
-external interrupts, DMA, all timers but LPTIM1 and HRTIM1, all converters to digital, CORDIC, the
-converters to analog, serial ports, SPI1 to SPI3, I2C, FDCAN, the USB device with its clock recovery and both watchdogs, written from RM0440. A device with the
+external interrupts, DMA, all timers but LPTIM1 and HRTIM1, all converters to digital, CORDIC, FMAC, the
+checksum unit, the converters to analog, serial ports, SPI1 to SPI3, I2C, FDCAN, the USB device with its clock recovery and both watchdogs, written from RM0440. A device with the
 STM32G031 does not simulate its firmware. Most drivers are tested against the models in another way
 still: compiled for the computer that tests them, their accesses to registers reach the model. That
 shows whether they do what `hal.h` promises, not how long they take. In `registry/mcu/stm32/test`
@@ -267,7 +267,7 @@ noise and triangles, sawtooth, sample and hold, calibration by software and doub
 What the models of the G4 lack they refuse with a message, among it: Stop and Standby, MCO, fast
 programming of the flash and its option bytes, two converters that work together, oversampling,
 retriggerable pulses, dithering, the index of an encoder, comparators as inputs of a timer or to clear OCxREF, bursts of a
-timer's DMA. Amplifiers, FMAC and clock calendar are missing
+timer's DMA. Amplifiers, random numbers, UCPD and clock calendar are missing
 altogether, and on the G474 HRTIM1, SPI4, FMC and QUADSPI too; firmware
 that touches them is told so. CORDIC counts step by step as the chip does, but with more digits, so
 the last bits of its results differ, by some 2^-20; and a core that reads one too early waits up to
@@ -290,6 +290,14 @@ bits, SMBus and its timeouts are refused. An address of its own may be set, as S
 model refuses once another controller calls on the bus. Its filter for spikes always takes 70 ns. Of CAN, time
 stamps, the timeout counter, internal loop-back and the restricted mode are refused, and the delay of
 the transceiver is missing from what TDCV shows.
+
+FMAC cuts off what does not fit, product by product: with that it finds every reference value in ST's four
+examples for the STM32G431. `stm32_library.rs` runs two of them, and two for the checksum unit, if
+`tools/st-library.sh` has fetched them; the others were run once by hand. How long a result of FMAC takes is an estimate, a cycle for each tap and four more; its
+flags change at once, not three cycles later. A program that reads a
+checksum early waits up to 8 cycles in the chip, but not here.
+PB4 and PB6 are pulled down by 5.1 kohm while PA9 or PA10 is high until UCPD1_DBDIS is set; that is reported as
+a mistake of the firmware, not computed.
 
 These models have also run a program of others, once and by hand: ST's own library, HAL 1.2.7, with ST's
 start-up code on the STM32G431 at 160 MHz. It sent and got the right data over USART with FIFO, DMA and

@@ -19,6 +19,8 @@
 #include "soc/dac.c"
 #include "soc/comp.c"
 #include "soc/cordic.c"
+#include "soc/crc.c"
+#include "soc/fmac.c"
 #include "soc/talk.c"
 #include "soc/usart.c"
 #include "soc/spi.c"
