@@ -84,12 +84,14 @@ impl Packages {
             script_file: join(&chip.package, &mcu.linker_script),
             core: Core::parse(&mcu.isa),
         };
-        let mut with_drivers: Vec<&PartDef> = d.defs.iter().filter(|def| !def.drivers.is_empty()).collect();
-        with_drivers.sort_by_key(|def| &def.package);
+        let of_parts = d.defs.iter().map(|def| (def.package.as_str(), &def.drivers[..]));
+        let of_packages = d.libraries.iter().map(|l| (l.package.as_str(), &l.drivers[..]));
+        let mut with_drivers: Vec<Named> = of_parts.chain(of_packages).filter(|(_, files)| !files.is_empty()).collect();
+        with_drivers.sort_by_key(|(package, _)| *package);
         // Two switches may bring the same driver.
         let mut known = BTreeSet::new();
-        with_drivers.retain(|def| known.insert(driver(p, def)));
-        let drivers: Vec<(&str, &str)> = with_drivers.iter().flat_map(|def| lies(p, def)).collect();
+        with_drivers.retain(|named| known.insert(driver(p, *named)));
+        let drivers: Vec<(&str, &str)> = with_drivers.iter().flat_map(|named| lies(p, *named)).collect();
         for package in drivers.iter().map(|(package, _)| *package).chain([chip.package.as_str()]) {
             match p.registry.get(package) {
                 Some(_) if found.contain(package) => {}
@@ -245,12 +247,14 @@ fn is_of(package: &str, file: &str) -> bool {
     file.strip_prefix(package).is_some_and(|rest| rest.starts_with('/'))
 }
 
-/// The drivers of a part, with the package each of them lies in.
-fn lies<'a>(p: &'a Project, def: &'a PartDef) -> Vec<(&'a str, &'a str)> {
+/// A package and the files for firmware that it or a part of it names.
+type Named<'a> = (&'a str, &'a [String]);
+
+/// These files, with the package each of them lies in.
+fn lies<'a>(p: &'a Project, (package, files): Named<'a>) -> Vec<(&'a str, &'a str)> {
     // What is nowhere is reported as missing in the package that names it.
-    let place =
-        |file: &'a String| p.registry.file(&def.package, file).map_or((def.package.as_str(), file.as_str()), |(of, name)| (&of.path, name));
-    def.drivers.iter().map(place).collect()
+    let place = |file: &'a String| p.registry.file(package, file).map_or((package, file.as_str()), |(of, name)| (&of.path, name));
+    files.iter().map(place).collect()
 }
 
 /// The files of the driver in this package that has a header of this name: what a part of it names, or in a package without
@@ -279,7 +283,7 @@ pub struct PartHeader {
 
 pub fn headers(p: &Project, def: &PartDef) -> Vec<PartHeader> {
     let header = |name: &str, package: &str, file: &str| PartHeader { name: name.into(), package: package.into(), file: file.into() };
-    let drivers = lies(p, def).into_iter().filter(|(_, file)| file.ends_with(".h"));
+    let drivers = lies(p, (&def.package, &def.drivers)).into_iter().filter(|(_, file)| file.ends_with(".h"));
     let mut all: Vec<PartHeader> = drivers.map(|(package, file)| header(file.rsplit('/').next().unwrap_or(file), package, file)).collect();
     if let Some(BehaviorKind::Mcu(mcu)) = def.behavior.as_ref().map(|b| &b.kind) {
         let files = p.registry.get(&def.package).into_iter().flat_map(|of| of.files.keys()).filter(|f| f.ends_with(".h"));
@@ -292,8 +296,8 @@ pub fn headers(p: &Project, def: &PartDef) -> Vec<PartHeader> {
 }
 
 /// The files that make the driver of a part.
-fn driver<'a>(p: &'a Project, def: &'a PartDef) -> BTreeSet<(&'a str, &'a [u8])> {
-    let named = lies(p, def);
+fn driver<'a>(p: &'a Project, named: Named<'a>) -> BTreeSet<(&'a str, &'a [u8])> {
+    let named = lies(p, named);
     let packages: BTreeSet<&str> = named.iter().map(|(package, _)| *package).collect();
     let files =
         packages.iter().filter_map(|path| p.registry.get(path)).flat_map(|of| of.files.iter().map(move |(name, bytes)| (of, name, bytes)));

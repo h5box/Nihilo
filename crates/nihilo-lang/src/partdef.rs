@@ -388,12 +388,7 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                 def.through = Some((left, right));
             }
             "driver" => {
-                while a.peek().is_some() {
-                    let arg = a.next("a file name")?;
-                    let file = arg.str().ok_or_else(|| wrong(arg, "a file name in quotes"))?;
-                    files.lent(file, arg)?;
-                    def.drivers.push(file.into());
-                }
+                def.drivers.extend(drivers(&mut a, files)?);
             }
             _ => return Ok(false),
         }
@@ -435,6 +430,20 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
     }
     t.broken = wrong(diags);
     t
+}
+
+/// `driver "a.h" "a.c"`, of a part or of a package.
+pub fn drivers(a: &mut Args, files: &PackageFiles) -> Result<Vec<String>, Diag> {
+    let mut named = Vec::new();
+    loop {
+        let arg = a.next("a file name in quotes")?;
+        let file = arg.str().ok_or_else(|| wrong(arg, "a file name in quotes"))?;
+        files.lent(file, arg)?;
+        named.push(file.into());
+        if a.peek().is_none() {
+            return Ok(named);
+        }
+    }
 }
 
 fn missing_file(file: &str, arg: &Arg, pkg: &Package) -> Diag {

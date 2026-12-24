@@ -143,6 +143,18 @@ fn package(text: &str, file: (&str, &str)) -> Vec<Diag> {
 }
 
 #[test]
+fn a_library_that_cannot_be_meant() {
+    let said = |line: &str| {
+        let all = package(&format!("package \"1.0.0\"\n{line}\n"), ("a.c", ""));
+        all.iter().map(|d| format!("{} {}", d.code, d.message)).collect::<Vec<_>>()
+    };
+    assert!(said("driver \"a.c\"").is_empty());
+    assert_eq!(said("driver \"b.c\""), ["E023 package a/b has no file `b.c`"]);
+    assert_eq!(said("driver a.c"), ["E021 expected a file name in quotes, found `a.c`"]);
+    assert_eq!(said("driver"), ["E021 `driver` needs a file name in quotes"]);
+}
+
+#[test]
 fn a_part_that_cannot_be_meant() {
     const PART: &str = "package \"1.0.0\"\npart Eye {\nclass sensor\nparam value resistance\npin 1 VCC power-in operating 2V..5V\n\
          pin 2 GND ground\npin 3 IN input supply VCC vih 0.7 vil 0.3\nstimulus light 1 0..10 \"light on it\"\ncatalog \"eye.csv\"\n\

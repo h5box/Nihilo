@@ -994,19 +994,43 @@ fn a_driver_without_its_part() {
     with(&mut p, "use sensor/thermo\n");
     assert!(built(&p).flash_bytes > 0);
 
-    // A package without any part.
-    let thermo = p.registry.get("sensor/thermo").unwrap();
-    let mut files = thermo.files.clone();
-    files.insert("package.nhl".into(), b"package \"1.0.0\"\nbrief \"only a driver\"\n".to_vec().into());
-    p.registry.insert(nihilo_lang::Package { path: "firmware/thermo".into(), files });
-    let of_a_part = built(&p).image;
-    with(&mut p, "use firmware/thermo\n");
-    assert!(built(&p).image == of_a_part);
-
     write(&p, "fw/main.c", MAIN);
     let plain = built(&p).image;
     with(&mut p, "");
     assert!(built(&p).image == plain);
+}
+
+/// Two packages without parts, of which one needs the other.
+#[test]
+fn a_library_comes_with_its_package() {
+    let main = "#include \"hal.h\"\n#include \"twice.h\"\nint main(void) { return twice(2); }\n";
+    let mut p = project("firmware-library", &[("fw/main.c", main)]);
+    let library = |path: &str, files: &[(&str, &str)]| {
+        let files = files.iter().map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into())).collect();
+        nihilo_lang::Package { path: path.into(), files }
+    };
+    p.registry.insert(library(
+        "firmware/sums",
+        &[
+            ("package.nhl", "package \"1.0.0\"\nbrief \"Sums\"\ndriver \"sums.h\" \"sums.c\"\n"),
+            ("sums.h", "int sum(int a, int b);\n"),
+            ("sums.c", "#include \"sums.h\"\nint sum(int a, int b) { return a + b; }\n"),
+            ("model.c", "#error \"nobody names this file\"\n"),
+        ],
+    ));
+    p.registry.insert(library(
+        "firmware/twice",
+        &[
+            ("package.nhl", "package \"1.0.0\"\nbrief \"Twice\"\nuse firmware/sums\ndriver \"twice.h\" \"twice.c\"\n"),
+            ("twice.h", "#include \"sums.h\"\nint twice(int a);\n"),
+            ("twice.c", "#include \"twice.h\"\nint twice(int a) { return sum(a, a); }\n"),
+        ],
+    ));
+    let without = complaints(&p);
+    assert!(without.len() == 1 && without[0].starts_with("S010 fw/main.c:2:10: 'twice.h' file not found"), "{without:#?}");
+    let head = "use chip/small\nuse sensor/thermo\nuse firmware/twice\n";
+    p.overlay.insert("hw/main.nhl".into(), format!("{head}device Tester {{\n{CHIP}{PARTS}}}\n"));
+    assert!(built(&p).flash_bytes > 0);
 }
 
 #[test]
