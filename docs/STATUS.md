@@ -181,9 +181,15 @@ which firmware is told of when it asks for another mode; the memory protection u
 debugging. An exclusive store fails only if an exception came between, and not because the address is
 another one than that of the load.
 
+Of the Cortex-M33 the secure state is all there is on a chip with the Security Extension. What leads out of it or asks
+for it is left out: `SG`, `BXNS`, `BLXNS`, the `TT` family and the instructions that hide floating-point registers are
+illegal instructions, and firmware that switches on the security attribution unit, gives interrupts to the
+other state or hides registers from it is told. No package has such a core yet.
+
 Cycles of these cores follow the tables of Arm's manuals and, for the M4, what they say of loads and stores
 that overlap; no chip was measured. A division counts the 12 cycles it takes at the most, a jump always 2 for
-filling the pipeline, and an access that is not aligned nothing extra. CoreMark, compiled with GCC 13
+filling the pipeline, and an access that is not aligned nothing extra. Arm publishes no cycles for the M33: it counts
+like the M4 with a division of 11 cycles, an estimate, and leaves out that it takes some pairs of instructions at once. CoreMark, compiled with GCC 13
 at -O3 and without wait states, comes to 2.1 per MHz on the M0+ and 2.6 on the M4. Arm published 1.8 to 2.5 for
 the first and 3.4 for the second, with its own compiler; how much of the gap is the compiler's is not
 known, so take the M4 as up to a quarter slower here than on the table.

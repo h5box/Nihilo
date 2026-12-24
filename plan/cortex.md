@@ -1,6 +1,6 @@
 # Arm core (`cortex`)
 
-Cortex-M0+ and M4F, later M33 or M7 if there is time. Two sessions write models of STM32 meanwhile and
+Cortex-M0+, M4F and M33, later M7 if there is time. Two sessions write models of STM32 meanwhile and
 need to know how a chip talks to its core.
 
 1. **Within the first hour** `rt/nh_cortex.h`: how a chip raises and clears an interrupt line, how the
@@ -24,6 +24,14 @@ need to know how a chip talks to its core.
 First program on an STM32G431 by midnight: blink, serial port, SysTick.
 
 Facts: `plan/facts/chips.md`, sections 5, 7, 8 and 9.
+
+## Cortex-M33
+
+The core of STM32H5, U5, G5 and RP2350. Its instructions are compared with LLVM's disassembler and with
+`qemu-arm -cpu cortex-m33`, its exceptions with the machine `mps2-an505`: 45 programs that let them nest and fail in random
+order, and the limits of the stacks around every instruction that moves the pointer. A core without the Security
+Extension returns from exceptions with other values; no machine of QEMU has one, so that stands on the manual alone. No chip
+package has it yet. Next: RP2350, which needs its second core, PIO, the flash behind QSPI and what its boot ROM offers.
 
 ## The firmware of others, unchanged
 

@@ -187,6 +187,9 @@ impl Lower {
         if matches!(op, Data::Sub | Data::Rsb | Data::Cmp) {
             let (a, b) = if op == Data::Rsb { (b, n) } else { (n, b) };
             let r = (op != Data::Cmp).then(|| if s || d == PC { self.math(Math::Sub, a, b) } else { self.direct(d, a, b) });
+            if let Some(base) = r.filter(|r| d == SP && *r != R(SP)) {
+                self.limited(Address { base, plus: 0 });
+            }
             if s {
                 self.ops.push(Op::Compare { a, b });
             }
@@ -200,7 +203,14 @@ impl Lower {
             arithmetic = Some((c, v));
             r
         };
-        if op == Data::Add && !s && d == SP && n == R(SP) && matches!(b, Const(by) if by % 4 == 0) {
+        if op == Data::Add
+            && !s
+            && d == SP
+            && n == R(SP)
+            && let Const(by) = b
+            && by % 4 == 0
+        {
+            self.limited(Address::of(SP, by as i32));
             self.ops.push(Op::Math { to: SP, math: Math::Add, a: n, b });
             return;
         }
@@ -226,6 +236,9 @@ impl Lower {
             }
             Data::Sub | Data::Rsb | Data::Cmp => unreachable!("done above"),
         };
+        if d == SP {
+            self.limited(Address { base: r, plus: 0 });
+        }
         if s {
             self.negative_and_zero(r);
             match arithmetic {
@@ -246,6 +259,13 @@ impl Lower {
         }
     }
 
+    /// The limits of the stacks came with Armv8-M, for all that moves the pointer but a load of it and MSR.
+    fn limited(&mut self, sp: Address) {
+        if self.core == Core::M33 {
+            self.ops.push(Op::Limit(sp));
+        }
+    }
+
     /// `d = r`, where `d` may be PC, which makes it a jump, or SP, whose lowest two bits are always 0.
     fn result(&mut self, d: Reg, r: Value, kind: JumpKind) {
         match d {
@@ -260,7 +280,12 @@ impl Lower {
 
     /// Of a stack pointer that stays a multiple of 4 it is one operation, as compilers move it.
     fn direct(&mut self, d: Reg, a: Value, b: Value) -> Value {
-        if d == SP && a == R(SP) && matches!(b, Const(by) if by % 4 == 0) {
+        if d == SP
+            && a == R(SP)
+            && let Const(by) = b
+            && by % 4 == 0
+        {
+            self.limited(Address::of(SP, by.wrapping_neg() as i32));
             self.ops.push(Op::Math { to: SP, math: Math::Sub, a, b });
             return R(SP);
         }
@@ -457,6 +482,9 @@ impl Lower {
                 (self.add(R(at.n), m), 0)
             }
         };
+        if at.back && at.n == SP {
+            self.limited(Address { base, plus: by });
+        }
         let back = at.back.then(|| self.add(base, Const(by as u32)));
         (Address { base, plus: if at.before { by } else { 0 } }, back)
     }
@@ -490,6 +518,9 @@ impl Lower {
     fn load_many(&mut self, n: Reg, registers: u16, down: bool, back: bool) {
         let total = 4 * registers.count_ones() as i32;
         let total = if down { -total } else { total };
+        if back && n == SP {
+            self.limited(Address::of(n, total));
+        }
         let mut at = Address::of(n, total.min(0));
         if registers >> n & 1 != 0 {
             let base = self.temp();
@@ -515,6 +546,9 @@ impl Lower {
 
     fn store_many(&mut self, n: Reg, registers: u16, down: bool, back: bool) {
         let total = 4 * registers.count_ones() as i32;
+        if back && n == SP {
+            self.limited(Address::of(n, if down { -total } else { total }));
+        }
         let mut at = Address::of(n, if down { -total } else { 0 });
         for r in (0..PC).filter(|r| registers >> r & 1 != 0) {
             self.store(R(r), 4, at, true);
@@ -1001,6 +1035,9 @@ impl Lower {
                 let load = matches!(insn, Insn::FloatLoadMany { .. });
                 let total = 4 * i32::from(what.count);
                 let total = if down { -total } else { total };
+                if back && n == SP {
+                    self.limited(Address::of(n, total));
+                }
                 self.float_many(what, Address::of(n, total.min(0)), load);
                 if back {
                     self.set_sum(n, total);

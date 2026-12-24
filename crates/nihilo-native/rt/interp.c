@@ -570,6 +570,10 @@ static outcome carry_out(nh_part *p, nh_cpu *c, const nh_entry *e, bool waits_to
             if (a == 0 && c->traps & NH_TRAP_DIVISION)
                 return event(p, c, f, NH_CPU_DIVIDE, 0);
             continue;
+        case NH_STEP_LIMIT:
+            if (c->traps & NH_TRAP_STACK && a + b < c->x[NH_LIMIT_REGISTER])
+                return event(p, c, f, NH_CPU_STACK, a + b);
+            continue;
         case NH_STEP_JUMP:
             next = a;
             jumped = true;

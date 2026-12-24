@@ -29,6 +29,8 @@ use std::collections::BTreeSet;
 /// | [`TEMP`] | temporaries of one instruction |
 pub type Reg = u8;
 
+/// Where cores of Arm have no register: a limit for the stack pointer, set by the model of the chip.
+pub const LIMIT: Reg = 16;
 pub const FLOAT: Reg = 32;
 pub const FLAG: Reg = 64;
 pub const N: Reg = FLAG;
@@ -227,6 +229,9 @@ pub enum Op {
     /// The divisor of a division that follows. If it is 0 and the model has asked for it (`traps` of
     /// `nh_cpu`), an event comes instead of the instruction.
     Divisor(Value),
+    /// What the stack pointer is about to become. If the model watches it (`traps` of `nh_cpu`) and that is
+    /// below the limit, which stands in register [`LIMIT`], an event comes instead of the instruction.
+    Limit(Address),
     /// Everything after it in this instruction happens only if the condition holds. As the first
     /// operation it is the guard of the instruction: a branch is a guarded jump, and a guard that does
     /// not hold saves cycles.
@@ -506,7 +511,9 @@ impl Op {
             Op::Set { to, .. } | Op::Math { to, .. } | Op::Test { to, .. } => Some(to),
             Op::Choose { to, .. } | Op::Pure { to, .. } | Op::Load { to, .. } => Some(to),
             Op::Special { to, .. } => to,
-            Op::Compare { .. } | Op::Store { .. } | Op::Divisor(_) | Op::When(_) | Op::Jump { .. } | Op::Event { .. } => None,
+            Op::Compare { .. } | Op::Store { .. } | Op::Divisor(_) | Op::Limit(_) | Op::When(_) | Op::Jump { .. } | Op::Event { .. } => {
+                None
+            }
         }
     }
     /// The registers it reads, some of them more than once.
@@ -520,6 +527,7 @@ impl Op {
             Op::Store { from, at, .. } => registers([*from, at.base]),
             Op::Special { value, .. } => registers([*value]),
             Op::Divisor(by) => registers([*by]),
+            Op::Limit(at) => registers([at.base]),
             Op::When(c) => c.reads(),
             Op::Jump { to, .. } => registers([*to]),
             Op::Event { arg, .. } => registers([*arg]),
@@ -583,7 +591,7 @@ impl Inst {
             if let Some(r) = op.reads().into_iter().find(|r| *r >= TEMP && !held.contains(r)) {
                 return Err(format!("{op:?} reads temporary {} before it is written", r - TEMP));
             }
-            if (op.may_reach_out() && !out || matches!(op, Op::Divisor(_))) && lasting {
+            if (op.may_reach_out() && !out || matches!(op, Op::Divisor(_) | Op::Limit(_))) && lasting {
                 return Err(format!("{op:?} may be put off after a register was written"));
             }
             out |= op.may_reach_out();

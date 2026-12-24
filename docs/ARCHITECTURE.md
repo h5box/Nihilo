@@ -379,8 +379,8 @@ firmware can include the freestanding headers, and `fw/builtins.c` and
 `fw/softfloat.c` supply multiplication, division, memory functions and floating
 point where the chip has none, `fw/math.c` `sqrtf` and `fmaf`.
 
-For a Cortex-M the target is `thumbv6m-none-eabi`, or `thumbv7em-none-eabihf` with
-`-mcpu=cortex-m4 -mfpu=fpv4-sp-d16`. `fw/arm.c` gives those routines the names and the ways of passing
+For a Cortex-M the target is `thumbv6m-none-eabi`, `thumbv7em-none-eabihf` with
+`-mcpu=cortex-m4 -mfpu=fpv4-sp-d16`, or `thumbv8m.main-none-eabihf` with `-mcpu=cortex-m33 -mfpu=fpv5-sp-d16`. `fw/arm.c` gives those routines the names and the ways of passing
 values that Arm's run-time ABI asks for. What starts such a chip is the same for all of them:
 `fw/cortex.c` from reset to `main()`, `fw/cortex.ld` with the sections, `fw/cortex.h` for the
 vectors, the interrupt controller and code in fast memory. A package adds its memories and
@@ -433,10 +433,19 @@ Every fault is told with what the firmware did, also if the firmware has a handl
 A bus error comes after the instruction that caused it: `BFAR` is right, the saved `pc` may be a few
 instructions late. Entering a handler takes the cycles Arm names for memory without
 wait states: 12 (M4), 15 (M0+), 6 from one handler into the next, 29 when floating-point
-registers are stored at once; the way back takes 8, which is an estimate. The memory protection
+registers are stored at once; the way back takes 8, which is an estimate, and so is everything about the time
+of the M33, for which Arm publishes no cycles: it counts like the M4. The memory protection
 unit, trace and debugging are not modelled, and firmware that switches them on is told.
 
-`src/thumb.rs` decodes Armv6-M and Armv7E-M with single precision floating point, and
+An exception that finds no memory for its frame, or no room above the limit of the stack, has not begun: it and the
+fault compete, and the more important one comes first (`tests/thumb/nowhere.c`, `tests/thumb/limits.c`).
+
+The limits of the two stacks came with Armv8-M. Whatever moves the stack pointer there says so first with an
+`Op::Limit`; the model puts the limit in force into `x[16]` of `nh_cpu` and sets `NH_TRAP_STACK` while there is one.
+A Cortex-M33 with the Security Extension (`secure` in its `nh_cortex_chip`) runs everything in the secure state, in
+which it starts.
+
+`src/thumb.rs` decodes Armv6-M, Armv7E-M with single precision floating point and Armv8-M Mainline with the same, and
 `src/thumb/lower.rs` says what each instruction does in the operations of `src/ops.rs`. What an
 encoding must not be by Arm's manual (UNPREDICTABLE) is no instruction here. An IT hands its
 conditions on as the context of the next instruction. Data that looks like an IT may stand in front of

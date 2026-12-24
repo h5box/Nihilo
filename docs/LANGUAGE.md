@@ -893,7 +893,7 @@ and what its registers mean; the header says how, `sensor/tmp117` is an example.
 linker-script "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}" "programmer"`,
 the last one for whoever tests the finished boards: a command that everybody can get, and
 what one has to buy for it. `isa` is `rv32i` or `rv32e` with extensions, `cortex-m0plus`, or
-`cortex-m4`, with floating point. With those two, start-up code includes
+`cortex-m4` or `cortex-m33`, both with floating point. With these three, start-up code includes
 `cortex.h`, and the linker script ends with `INCLUDE cortex.ld`; both say in their first lines what
 the package has to add.
 Where the processor sees a part of its flash or RAM at a second address, `window 10KiB at 0x10000000

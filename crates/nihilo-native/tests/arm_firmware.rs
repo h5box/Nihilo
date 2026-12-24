@@ -48,9 +48,13 @@ fn on_the_host(who: &str) -> String {
     String::from_utf8(run(exe.to_str().unwrap(), &[]).stdout).unwrap()
 }
 
-/// The registry's two chips, with the machine of QEMU that has the same core and memories: where
+/// The registry's chips, with the machine of QEMU that has the same core and memories: where
 /// its fast memory is, and its stack ends.
-const CHIPS: [(&str, &str, u32, u32); 2] = [("Large", "mps2-an386", 0x2000c, 0x2000_c000), ("Little", "microbit", 0x20000, 0x2000_4000)];
+const CHIPS: [(&str, &str, u32, u32); 3] = [
+    ("Large", "mps2-an386", 0x2000c, 0x2000_c000),
+    ("Later", "mps2-an505", 0x3800c, 0x3800_c000),
+    ("Little", "microbit", 0x20000, 0x2000_4000),
+];
 
 fn starts(who: &str, part: &str) -> Firmware {
     let files = [("starts.c", include_str!("thumb/starts.c")), ("numbers.h", include_str!("thumb/numbers.h"))];
@@ -63,7 +67,7 @@ fn expected(who: &str, near: u32, stack: u32) -> String {
         ("bss", 0),
         ("fast", 6),
         ("quick at", near),
-        ("here", 0x20000),
+        ("here", stack >> 24 << 12),
         ("near", near),
         ("copy", 3),
         ("stack", stack),
@@ -142,16 +146,20 @@ fn more_exceptions_at_random() {
 
 /// The runner of `cpu/` with a chip that has a core by Arm.
 fn simulator(part: &str, f: &Firmware, define: Option<&str>) -> PathBuf {
-    let (kind, ram) = if part == "Large" { ("NH_CORTEX_M4F", 0x1_0000) } else { ("NH_CORTEX_M0PLUS", 0x4000) };
-    let mut mcu = cpu::mcu(if part == "Large" { "cortex-m4" } else { "cortex-m0plus" });
-    (mcu.flash_base, mcu.flash_bytes, mcu.ram_bytes) = (0, 0x4_0000, ram);
+    let (kind, isa, flash, ram, bytes) = match part {
+        "Large" => ("NH_CORTEX_M4F", "cortex-m4", 0, 0x2000_0000, 0x1_0000),
+        "Later" => ("NH_CORTEX_M33", "cortex-m33", 0x1000_0000, 0x3800_0000, 0x1_0000),
+        _ => ("NH_CORTEX_M0PLUS", "cortex-m0plus", 0, 0x2000_0000, 0x4000),
+    };
+    let mut mcu = cpu::mcu(isa);
+    (mcu.flash_base, mcu.flash_bytes, mcu.ram_base, mcu.ram_bytes) = (flash, 0x4_0000, ram, bytes);
     let cc = cpu::cc();
     let headers = [HEADERS, aot::FILES, &[("chip.h", include_str!("thumb/chip.h"))]].concat();
     let mut flags: Vec<String> = HOST_FLAGS.iter().map(|f| f.to_string()).collect();
     flags.extend(["-Werror".into(), format!("-I{}", cc.directory(headers).unwrap().display())]);
     let mut of_chip = flags.clone();
-    of_chip.extend(["-DFLASH_BASE=0u".into(), "-DFLASH_SIZE=0x40000u".into(), "-DRAM_BASE=0x20000000u".into()]);
-    of_chip.extend([format!("-DRAM_SIZE={ram:#x}u"), format!("-DKIND={kind}")]);
+    of_chip.extend([format!("-DFLASH_BASE={flash:#x}u"), "-DFLASH_SIZE=0x40000u".into(), format!("-DRAM_BASE={ram:#x}u")]);
+    of_chip.extend([format!("-DRAM_SIZE={bytes:#x}u"), format!("-DKIND={kind}")]);
     let own = [
         ("chip.c", include_str!("thumb/chip.c")),
         ("runner.c", include_str!("cpu/runner.c")),
@@ -242,6 +250,34 @@ fn traps_for_divisions_and_addresses() {
     }
 }
 
+/// The stack pointer around its limits, by instructions and by exceptions.
+#[test]
+fn limits_of_the_stacks() {
+    let Some(qemu) = referee(&["qemu-system-arm"]) else { return };
+    let f = build("arm-limits", "Later", &[("limits.c", include_str!("thumb/limits.c"))]);
+    let theirs = String::from_utf8(on_qemu(&qemu, "mps2-an505", &f.elf)).unwrap();
+    assert!(theirs.matches(" 00100000 ").count() > 40, "{theirs}");
+    for define in [None, Some(INTERPRETED), Some(MIXED)] {
+        let ours = limited(&mut Command::new(simulator("Later", &f, define)), 60);
+        same(&ours.stdout, &theirs, &format!("limits {define:?}"));
+    }
+}
+
+/// An exception that finds no memory for its frame: which handler comes first, and what it is told.
+#[test]
+fn stacks_that_are_nowhere() {
+    let Some(qemu) = referee(&["qemu-system-arm"]) else { return };
+    for (part, machine, ..) in &CHIPS[..2] {
+        let f = build(&format!("arm-nowhere-{part}"), part, &[("nowhere.c", include_str!("thumb/nowhere.c"))]);
+        let theirs = String::from_utf8(on_qemu(&qemu, machine, &f.elf)).unwrap();
+        assert_eq!(theirs.lines().count(), 6, "{theirs}");
+        for define in [None, Some(INTERPRETED)] {
+            let ours = limited(&mut Command::new(simulator(part, &f, define)), 60);
+            same(&ours.stdout, &theirs, &format!("nowhere {part} {define:?}"));
+        }
+    }
+}
+
 /// The bytes alone, as somebody else hands them over: nobody says where code begins, which of it
 /// runs in RAM, and what is a table.
 #[test]
@@ -266,8 +302,16 @@ fn a_finished_image() {
 fn an_image_by_others() {
     let (Some(gcc), Some(qemu)) = (referee(&["arm-none-eabi-gcc"]), referee(&["qemu-system-arm"])) else { return };
     let one = &|(part, machine, ..): (&str, &str, u32, u32), optimize: &str| {
-        let cpu: &[&str] =
-            if part == "Large" { &["-mcpu=cortex-m4", "-mfpu=fpv4-sp-d16", "-mfloat-abi=hard"] } else { &["-mcpu=cortex-m0plus"] };
+        let cpu: &[&str] = match part {
+            "Large" => &["-mcpu=cortex-m4", "-mfpu=fpv4-sp-d16", "-mfloat-abi=hard"],
+            "Later" => &[
+                "-mcpu=cortex-m33",
+                "-mfpu=fpv5-sp-d16",
+                "-mfloat-abi=hard",
+                "-Wl,--defsym=FLASH_AT=0x10000000,--defsym=RAM_AT=0x38000000",
+            ],
+            _ => &["-mcpu=cortex-m0plus"],
+        };
         let what = format!("arm-others-{part}{optimize}");
         let mut p = project(&what, part, &[]);
         let (elf, image) = (p.root.join("others.elf"), p.root.join("others.bin"));
@@ -312,6 +356,10 @@ fn translated_like(part: &str) {
 #[test]
 fn translated_for_a_large_core() {
     translated_like("Large");
+}
+#[test]
+fn translated_for_a_later_core() {
+    translated_like("Later");
 }
 #[test]
 fn translated_for_a_small_core() {

@@ -53,6 +53,7 @@
 typedef enum {
     NH_CORTEX_M0PLUS, /* Armv6-M */
     NH_CORTEX_M4F,    /* Armv7E-M with single precision floating point */
+    NH_CORTEX_M33,    /* Armv8-M Mainline with the same and DSP */
 } nh_cortex_kind;
 
 /* Why the core asks for a reset of the chip. */
@@ -67,6 +68,13 @@ typedef struct nh_cortex_chip {
     int priority_bits;    /* 2 on a Cortex-M0+, 4 on every STM32 with a Cortex-M4 */
     int systick_divider;  /* SysTick with CLKSOURCE 0 counts HCLK divided by this; 0: it has no such clock */
     uint32_t calibration; /* what SYST_CALIB reads */
+    uint32_t vectors;     /* where the vector table lies after a reset */
+
+    /* Only for a Cortex-M33: what CPUID reads, since makers took different releases of it, and whether it
+     * has the Security Extension. If so everything runs in the secure state, in which it starts;
+     * nothing leads to the other one. */
+    uint32_t cpuid;
+    bool secure;
 
     /* NULL, or for each line its name in the manual, for messages. */
     const char *const *irq_names;
@@ -96,6 +104,7 @@ enum {
     NH_CORTEX_MEMMANAGE = 4,
     NH_CORTEX_BUSFAULT = 5,
     NH_CORTEX_USAGEFAULT = 6,
+    NH_CORTEX_SECUREFAULT = 7, /* of a core with the Security Extension; nothing raises it here */
     NH_CORTEX_SVCALL = 11,
     NH_CORTEX_DEBUGMON = 12,
     NH_CORTEX_PENDSV = 14,
@@ -113,6 +122,7 @@ typedef struct nh_cortex {
     uint32_t banked_sp; /* the stack pointer not in use */
     uint32_t ipsr;      /* exception being handled, 0 in thread mode */
     uint32_t primask, faultmask, basepri, control;
+    uint32_t msplim, psplim; /* 0 for no limit; the one in force is in cpu.x[NH_LIMIT_REGISTER] */
 
     /* Bit n is exception n */
     uint32_t enabled[NH_CORTEX_WORDS], pending[NH_CORTEX_WORDS], active[NH_CORTEX_WORDS], line[NH_CORTEX_WORDS];
@@ -199,6 +209,8 @@ void nh_cortex_event(nh_part *p, const nh_cortex_chip *k, void *state, nh_cpu_ev
 /* What _csr knows, by the number SYSm of MRS and MSR. CPS sets and clears bit 0 of the first two.
  * An interrupt that this lets through comes at the next place where a run may stop; ISB is one. */
 enum {
+    NH_CORTEX_MSPLIM = 10, /* these two with an event, see NH_CORTEX_MRS */
+    NH_CORTEX_PSPLIM = 11,
     NH_CORTEX_PRIMASK = 16,
     NH_CORTEX_BASEPRI = 17,
     NH_CORTEX_BASEPRI_MAX = 18,
