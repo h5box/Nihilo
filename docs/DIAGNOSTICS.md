@@ -350,7 +350,8 @@ series resistor alone limits the current but not the voltage.
 ### C011 - A floating input
 
 No output, no pull resistor and no wire defines its level. It will pick up noise and
-may draw extra current. An input that is not needed goes to a supply or to ground.
+may draw extra current. An input that is not needed goes to a supply or to ground, or to what
+its own chip has for that: an analog pin of the same part counts as a level.
 
 ### C012 - Two targets answer to one I2C address
 
