@@ -228,7 +228,8 @@ void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t byt
 void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes);
 /* The flash is busy until `until`. The core waits as soon as it needs code or data from it: at once, if
  * the store that the SoC is told of stands in flash itself. nh_cpu.flash_until is 0 from then on: at
- * `until` it tells the model of a chip that gets nonsense instead whether that would have happened. */
+ * `until` it tells the model of a chip that gets nonsense instead whether that would have happened.
+ * Nothing that others notice may follow in the same call, such as nh_load(): it would come at `until`. */
 void nh_flash_waits(nh_part *p, nh_time until);
 /* For translated code: it needs the flash now. */
 void nh_core_awaits_flash(nh_part *p);

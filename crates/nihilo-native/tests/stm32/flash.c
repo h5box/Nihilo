@@ -93,6 +93,7 @@ TEST(a_page) {
     erase(21);
     CHECK(get(FLASH_CR) & STRT);
     double busy = bench_load(b, PIN_VDD);
+    CHECK_NEAR(rig_stalled_load(PIN_VDD), busy, 1e-9);
     CHECK_NEAR((double)lasts() / NH_S, 22.02e-3, 1e-6);
     CHECK_NEAR(busy - bench_load(b, PIN_VDD), 3.5e-3, 1e-6);
     CHECK(!(get(FLASH_CR) & STRT));
