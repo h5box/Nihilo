@@ -1,0 +1,60 @@
+"""What the finished program makes of the examples, and whether it is the same on every system.
+
+    platforms.py run DIR        # `nihilo` from PATH, the examples from beside this file
+    platforms.py compare DIR    # results-TARGET/ of each system, against the first
+"""
+
+import json
+import pathlib
+import shutil
+import subprocess
+import sys
+
+EXAMPLES = pathlib.Path(__file__).resolve().parent.parent / "examples"
+COMMANDS = ["check", "sim", "fab"]
+# How long it took is another matter.
+TIMES = {"host_seconds"}
+
+
+def timeless(value):
+    if isinstance(value, dict):
+        return {k: timeless(v) for k, v in value.items() if k not in TIMES}
+    return [timeless(v) for v in value] if isinstance(value, list) else value
+
+
+def run(out):
+    failed = []
+    for example in sorted(p for p in EXAMPLES.iterdir() if (p / "nihilo.toml").is_file()):
+        at = out / example.name
+        shutil.copytree(example, at, ignore=shutil.ignore_patterns("build"))
+        for command in COMMANDS:
+            done = subprocess.run(["nihilo", "--json", command], cwd=at, stdout=subprocess.PIPE, timeout=1500)
+            try:
+                said = timeless(json.loads(done.stdout))
+            except ValueError:
+                said = {"ok": None, "said": done.stdout.decode(errors="replace")}
+            (at / f"{command}.json").write_bytes(json.dumps(said, indent=1).encode())
+            print(f"{example.name}: {command} ends with {done.returncode}", flush=True)
+            if done.returncode:
+                failed.append(f"{example.name}: {command}: {json.dumps(said)[:2000]}")
+        shutil.rmtree(at / "build" / "cache", ignore_errors=True)
+    sys.exit("\n".join(failed))
+
+
+def compare(root):
+    systems = sorted(p for p in root.iterdir() if p.is_dir())
+    files = [{p.relative_to(s).as_posix(): p.read_bytes() for p in s.rglob("*") if p.is_file()} for s in systems]
+    if len(systems) < 2 or not files[0]:
+        sys.exit("nothing to compare")
+    wrong = 0
+    for system, found in zip(systems[1:], files[1:]):
+        for name in sorted(files[0].keys() | found.keys()):
+            if files[0].get(name) != found.get(name):
+                wrong += 1
+                print(f"{system.name}: {name} differs from {systems[0].name}")
+    print(f"{len(files[0])} files, {len(systems)} systems, {wrong} differences")
+    sys.exit(1 if wrong else 0)
+
+
+if __name__ == "__main__":
+    {"run": run, "compare": compare}[sys.argv[1]](pathlib.Path(sys.argv[2]).resolve())

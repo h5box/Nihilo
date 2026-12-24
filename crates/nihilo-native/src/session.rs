@@ -1,5 +1,6 @@
 //! One process that runs an [`Image`](crate::Image).
 
+mod line;
 mod link;
 mod report;
 mod snapshot;

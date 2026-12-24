@@ -2,13 +2,12 @@
 //! the last digit, so nobody has to wait for the same thing twice.
 
 use nihilo_ir::Design;
-use nihilo_lang::Project;
+use nihilo_lang::{Project, touch};
 use nihilo_native::cc::{hash, sealed, unsealed};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::fs;
-use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::SystemTime;
@@ -38,7 +37,7 @@ impl Kept {
         let path = self.dir.as_ref()?.join(name);
         let found = serde_json::from_slice(unsealed(&fs::read(&path).ok()?)?).ok()?;
         // What is of use stays longest.
-        let _ = fs::File::open(&path).and_then(|f| f.set_modified(SystemTime::now()));
+        let _ = touch(&path);
         Some(found)
     }
 
@@ -102,11 +101,23 @@ fn program(root: &Path) -> Option<&'static String> {
     HASH.get_or_init(|| hash_of(&std::env::current_exe().ok()?, root)).as_ref()
 }
 
+#[cfg(unix)]
+fn state(m: &fs::Metadata) -> String {
+    use std::os::unix::fs::MetadataExt;
+    format!("{} {} {} {}.{}", m.dev(), m.ino(), m.len(), m.ctime(), m.ctime_nsec())
+}
+
+/// Windows does not tell when it changed what it knows about a file, but when the file came and when it was written.
+#[cfg(windows)]
+fn state(m: &fs::Metadata) -> String {
+    use std::os::windows::fs::MetadataExt;
+    format!("{} {} {}", m.len(), m.creation_time(), m.last_write_time())
+}
+
 /// Hash of a file, which is read only once as long as nobody touches it: whatever is written
 /// to a file, the system notes the time.
 fn hash_of(file: &Path, root: &Path) -> Option<String> {
-    let m = fs::metadata(file).ok()?;
-    let state = format!("{} {} {} {}.{}", m.dev(), m.ino(), m.len(), m.ctime(), m.ctime_nsec());
+    let state = state(&fs::metadata(file).ok()?);
     let note = root.join(format!("{}.program", name(&[&file.to_string_lossy()])));
     if let Some((hash, of)) = fs::read_to_string(&note).unwrap_or_default().split_once(' ')
         && (hash.len(), of) == (64, &state)

@@ -1,18 +1,16 @@
-//! The process behind a session: questions and answers over the socket that is
-//! its standard input, and what it says on standard error.
+//! The process behind a session: questions and answers over the line of `line.rs`,
+//! and what it says on standard error.
 //!
 //! Once it has died or said something that cannot be understood there is no way
 //! back: every further question gets the same diagnostic.
 
+use super::line::{Line, signal};
 use super::wire::{Reader, Writer};
 use nihilo_ir::Diag;
 use serde_json::json;
-use std::io::{Error, ErrorKind, Read, Write};
-use std::os::fd::OwnedFd;
-use std::os::unix::net::UnixStream;
-use std::os::unix::process::ExitStatusExt;
+use std::io::{Error, ErrorKind};
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command};
 use std::time::{Duration, Instant};
 
 /// Requests of `rt/serve.c`, in its order.
@@ -44,14 +42,14 @@ const UNSOLVED: u8 = 3;
 const STUCK: u8 = 4;
 
 /// Standard error is emptied at least so often.
-const PAUSE: Duration = Duration::from_millis(50);
+pub const PAUSE: Duration = Duration::from_millis(50);
 /// A process whose line is dead has so much time to end by itself.
 const GRACE: Duration = Duration::from_secs(3);
 /// So many bytes of it are kept.
-const WORDS: usize = 4096;
+pub const WORDS: usize = 4096;
 /// Nobody does this to himself.
 const KILL: i32 = 9;
-const CHUNK: usize = 1 << 18;
+pub const CHUNK: usize = 1 << 18;
 
 pub struct Answer {
     /// Picoseconds.
@@ -61,8 +59,7 @@ pub struct Answer {
 
 pub struct Link {
     child: Child,
-    wire: UnixStream,
-    stderr: UnixStream,
+    line: Line,
     words: Vec<u8>,
     /// It is given up after saying nothing for so long.
     silence: Duration,
@@ -75,14 +72,8 @@ impl Link {
     }
 
     fn spawn(exe: &Path, silence: Duration) -> Result<Link, Error> {
-        let (wire, its_wire) = UnixStream::pair()?;
-        let (stderr, its_stderr) = UnixStream::pair()?;
-        wire.set_read_timeout(Some(PAUSE))?;
-        wire.set_write_timeout(Some(PAUSE))?;
-        stderr.set_nonblocking(true)?;
-        let mut command = Command::new(exe);
-        command.stdin(OwnedFd::from(its_wire)).stdout(Stdio::null()).stderr(OwnedFd::from(its_stderr));
-        Ok(Link { child: command.spawn()?, wire, stderr, words: Vec::new(), silence, dead: None })
+        let (child, line) = Line::to(Command::new(exe))?;
+        Ok(Link { child, line, words: Vec::new(), silence, dead: None })
     }
 
     pub fn process(&self) -> u32 {
@@ -128,7 +119,7 @@ impl Link {
     fn send(&mut self, mut bytes: &[u8]) -> Result<(), Diag> {
         let mut since = Instant::now();
         while !bytes.is_empty() {
-            match self.wire.write(bytes) {
+            match self.line.write(bytes) {
                 Ok(count) => {
                     bytes = &bytes[count..];
                     since = Instant::now();
@@ -145,7 +136,7 @@ impl Link {
         while bytes.len() < count {
             let have = bytes.len();
             bytes.resize(count.min(have + CHUNK), 0);
-            let got = self.wire.read(&mut bytes[have..]);
+            let got = self.line.read(&mut bytes[have..]);
             bytes.truncate(have + *got.as_ref().unwrap_or(&0));
             match got {
                 Ok(0) => return Err(self.died()),
@@ -173,7 +164,7 @@ impl Link {
     /// Takes what is there of standard error and keeps the end of it.
     fn listen(&mut self) {
         let mut some = [0; WORDS];
-        while let Ok(count @ 1..) = self.stderr.read(&mut some) {
+        while let Ok(count @ 1..) = self.line.complaints(&mut some) {
             self.words.extend(&some[..count]);
             let surplus = self.words.len().saturating_sub(WORDS);
             self.words.drain(..surplus);
@@ -197,9 +188,11 @@ impl Link {
         let _ = self.child.kill();
         let status = self.child.wait().ok().filter(|_| by_itself);
         self.listen();
-        let how = status.map(|s| match (s.signal(), s.code()) {
+        let how = status.map(|s| match (signal(s), s.code().unwrap_or(0)) {
             (Some(n), _) => format!("signal {n}"),
-            (_, code) => format!("exit code {}", code.unwrap_or(0)),
+            // Windows gives a crash as a number like 0xC0000005.
+            (_, code @ ..0) => format!("exit code {code:#x}"),
+            (_, code) => format!("exit code {code}"),
         });
         let said = String::from_utf8_lossy(&self.words);
         let last = said.lines().rev().map(str::trim).find(|l| !l.is_empty());
@@ -209,7 +202,7 @@ impl Link {
             (None, None) => why.to_string(),
         };
         let mut diag = Diag::error("S021", about).data(json!({ "exit": how, "stderr": said }));
-        if status.and_then(|s| s.signal()) == Some(KILL) && last.is_none() {
+        if status.and_then(signal) == Some(KILL) && last.is_none() {
             diag =
                 diag.help("something outside has killed it, usually the system because memory ran out: let fewer programs run beside it");
         }
