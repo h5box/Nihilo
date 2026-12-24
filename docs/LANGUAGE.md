@@ -510,7 +510,8 @@ where the child lies in the parent while the joint is at 0. A joint is `hinge`, 
 axis is `x`, `y`, `z` or three numbers, in the frame of the child. Every joint that moves has a
 `range`, or is a hinge that is `endless`. A slide has `force 200N` in place of `torque`, friction in N,
 damping in Ns/m, stiffness in N/m, and `lead 8mm` in place of `ratio`: how far one turn of the shaft
-moves it. How heavy the rotor is to turn says the
+moves it. `ratio 15` are 15 turns of the shaft for one of the joint; `ratio -15` the same where the joint
+turns the other way round, as behind a cycloidal gear whose ring stands still. How heavy the rotor is to turn says the
 package of the motor. A joint with a `drive` says what it does when that gets no orders, has no supply or
 finds a fault: `safe coast` turns freely, `safe damp` is slowed by the shorted motor, `safe hold` keeps
 its place and needs supply, `safe brake` has a brake.

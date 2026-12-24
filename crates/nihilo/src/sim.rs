@@ -4,7 +4,7 @@ use crate::check::checked_machine;
 use crate::live::live;
 use crate::stages::{Played, built, by_name, played, sound, write_all};
 use crate::{Context, Done, picture};
-use nihilo_ir::machine::{JointKind, Machine, MachineScenario};
+use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineScenario, MachineStep};
 use nihilo_ir::*;
 use nihilo_lang::{CompiledMachine, Found, MachineProject, Project};
 use nihilo_motion::film::Film;
@@ -365,6 +365,25 @@ fn with_boards(m: &Machine, stand: &Stand, mut film: Film) -> Film {
     film
 }
 
+/// What a scenario cuts until some moment: `cable lead at 100ms`, `the wire of lead from hub/out.P2 to tip/plug.P2 at 100ms`.
+fn cuts(m: &Machine, sc: &MachineScenario, until: f64) -> Vec<String> {
+    let one = |s: &MachineStep| {
+        let MachineAction::Cut { cable, wire, .. } = &s.action else { return None };
+        let c = &m.cables[*cable];
+        let contact =
+            |(unit, part): (usize, PartId), pin: usize| format!("{}.{}", m.part_name(unit, part), m.design(unit).def(part).pins[pin].name);
+        let what = match wire {
+            None => format!("cable {}", c.name),
+            Some(w) => {
+                let w = &c.wires[*w];
+                format!("the wire of {} from {} to {}", c.name, contact(c.from, w.from), contact(c.to, w.to))
+            }
+        };
+        Some(format!("{what} at {}", format_si(rounded(s.at), Unit::Second)))
+    };
+    sc.steps.iter().filter(|s| s.at <= until).filter_map(one).collect()
+}
+
 /// What scenarios of a machine showed.
 pub struct Together {
     /// All units as one device, with the places of the source as they are seen from the machine.
@@ -449,6 +468,11 @@ pub fn together(
             diags.push(Diag::warning("S007", text).at_opt(e.origin.as_ref()).help(help));
             open.push(e.text.clone());
         }
+        if p.motion.unsolved > 0 {
+            let text = format!("{}: in {} steps the motion was not solved to the end", sc.name, p.motion.unsolved);
+            let help = "look at build/sim before you believe it: joints far beyond their range, or links almost without mass";
+            diags.push(Diag::warning("S008", text).at_opt(sc.origin.as_ref()).help(help));
+        }
         let checks: Vec<CheckResult> = p.checks.into_iter().flatten().collect();
         let mut r = SimReport { passed: p.report.passed && checks.iter().all(|c| c.passed), checks, ..p.report };
         r.nodes.iter_mut().for_each(|n| only_changes(&mut n.frames));
@@ -458,7 +482,16 @@ pub fn together(
         films.push(with_boards(m, &stand, stand.film(&p.motion)));
     }
 
-    diags.extend(findings(&d, &runs));
+    let mut found = findings(&d, &runs);
+    for x in found.0.iter_mut().filter(|x| x.code == "S001") {
+        let sc = scenarios.iter().find(|sc| x.data["scenario"] == sc.name.as_str());
+        let cuts = sc.map(|sc| cuts(m, sc, x.data["at"].as_f64().unwrap_or(sc.duration))).unwrap_or_default();
+        if !cuts.is_empty() {
+            let help = x.help.take().map(|h| format!("; {h}")).unwrap_or_default();
+            x.help = Some(format!("before that the scenario cut {}{help}", cuts.join(" and ")));
+        }
+    }
+    diags.extend(found);
     let bodies = &stand.moving.bodies;
     let still = with_boards(m, &stand, Film::new(bodies, 1.0, &[bodies.poses(&bodies.at_start())]));
     Ok(Ok(Together { design: d, runs, more, tables, films, still, diags }))

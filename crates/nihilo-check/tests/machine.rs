@@ -8,18 +8,22 @@ use std::path::PathBuf;
 const PARTS: &str = "package \"1.0.0\"\n\
     part Bench { class harness; pin 1 P power-out; pin 2 N ground; stimulus volts 12V 0V..30V \"supply\"; model { supply s P N volts volts } }\n\
     part Probe { class harness; pin 1 D passive; pin 2 G ground }\n\
+    part Turner { class harness; pin 1 S passive; port shaft SHAFT { shaft S } }\n\
+    part Load { class harness; pin 1 S passive; port shaft SHAFT { shaft S } }\n\
+    part Brake { class harness; pin 1 S passive; port shaft SHAFT { shaft S }; param holds number 0.05 }\n\
+    part Gears { class harness; pin 1 I passive; pin 2 O passive; port in SHAFT { shaft I }; port out SHAFT { shaft O }; param ratio number -15 }\n\
     part Lamp { class other; pin 1 D passive; pin 2 G passive\nfootprint \"L\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
     part Plug { class connector; pin 1 V passive max 3A; pin 2 D passive max 3A; pin 3 G passive max 3A; pin 4 N passive\n\
     footprint \"P\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm } }\n";
 const HUB: &str = "use a/parts\ndevice Hub {\nnet V 12V\nnet GND ground\nnet D\nharness { b: Bench\nb.P -- V\nb.N -- GND }\n\
     a: Plug\na.V -- V\na.D -- D\na.G -- GND\nc: Plug\nc.V -- V\nc.D -- D\nc.G -- GND\nl: Lamp\nl.D -- D\nl.G -- GND\nlimits { supply-current 5A }\n}\n";
-const LEAF: &str = "use a/parts\ndevice Leaf {\nnet V 12V\nnet GND ground\nnet D\nharness { b: Bench\nb.P -- V\nb.N -- GND\np: Probe\np.D -- D\np.G -- GND }\n\
+const LEAF: &str = "use a/parts\ndevice Leaf {\nnet V 12V\nnet GND ground\nnet D\nharness { b: Bench\nb.P -- V\nb.N -- GND\np: Probe\np.D -- D\np.G -- GND\nt: Turner\nt.S -- AXLE }\nnet AXLE\n\
     a: Plug\na.V -- V\na.D -- D\na.G -- GND\nc: Plug\nc.V -- V\nc.D -- D\nc.G -- GND\nl: Lamp\nl.D -- D\nl.G -- GND\nlimits { supply-current 1A }\n}\n";
 
 /// Two leaves one behind the other on a hub: nothing is wrong with it.
 const GOOD: &str = "use hub leaf\nmachine M {\n\
     link base { mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }\nlink arm { mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }\n\
-    joint turn from base to arm { hinge z; range -90deg..90deg; drive x/l.D ratio 10; safe damp; speed 60rpm; torque 1Nm }\n\
+    joint turn from base to arm { hinge z; range -90deg..90deg; drive x/t.S ratio 10; safe damp; speed 60rpm; torque 1Nm }\n\
     hub: Hub { on base }\nx: Leaf { on arm; mass 10g; without b p }\ny: Leaf { on arm; mass 10g; without b p }\n\
     cable one from hub/a to x/a { length 1000mm; section 1mm2; over turn; wire V to V; wire D to D; wire G to G }\n\
     cable two from x/c to y/a { length 1000mm; section 1mm2; wire V to V; wire D to D; wire G to G }\n}\n";
@@ -242,4 +246,56 @@ fn boards_that_feed_each_other_have_no_source() {
     );
     let said = told(found_in("ring", &format!("{PARTS}{MORE}"), &[("relay", relay)], &machine));
     assert_eq!(said, ["J004! what feeds p/V is fed by it in the end", "J004! what feeds p/W is fed by it in the end"]);
+}
+
+/// What `after` tells of a leaf with more on its shaft.
+fn on_the_shaft(name: &str, more: &str, change: &[(&str, &str)]) -> Vec<String> {
+    let leaf = LEAF.replace("t.S -- AXLE }\n", &format!("t.S -- AXLE\n{more} }}\n"));
+    let machine = change.iter().fold(GOOD.to_string(), |text, (old, new)| {
+        assert!(text.contains(old), "{old}");
+        text.replace(old, new)
+    });
+    told(found(name, HUB, &leaf, &machine))
+}
+
+#[test]
+fn a_brake_is_a_part_that_holds() {
+    let brake = ("safe damp", "safe brake");
+    let none = "J016! joint turn is to brake without supply, and nothing on x/t.S does";
+    assert_eq!(on_the_shaft("no-brake", "", &[brake]), [none]);
+    assert_eq!(on_the_shaft("brake", "k: Brake\nk.S -- AXLE", &[brake]), [""; 0]);
+    assert_eq!(
+        on_the_shaft("brake-gone", "k: Brake\nk.S -- AXLE", &[brake, ("mass 10g; without b p }\ny", "mass 10g; without b p k }\ny")]),
+        [none]
+    );
+
+    // 1 kg 100 mm beside the axis are 0.981 Nm; the brake holds 0.05 Nm times the ratio.
+    let heavy = [brake, ("hinge z", "hinge y"), ("link arm { mass 1kg;", "link arm { mass 1kg; centre 100mm 0mm 0mm;")];
+    let weak = on_the_shaft("weak-brake", "k: Brake\nk.S -- AXLE", &heavy);
+    assert_eq!(weak, ["J016! without supply turn has to hold 981mNm against gravity, and its brake holds 500mNm"]);
+    let more = [&heavy[..], &[("ratio 10", "ratio -20"), ("torque 1Nm", "torque 2Nm")]].concat();
+    assert_eq!(on_the_shaft("more-turns", "k: Brake\nk.S -- AXLE", &more), [""; 0]);
+    // Before a gear of 15:1 it holds 0.75 Nm behind it.
+    let geared = "net SLOW\ng: Gears\ng.I -- AXLE\ng.O -- SLOW\nk: Brake\nk.S -- AXLE\ns: Turner\ns.S -- SLOW";
+    let slow = [&heavy[..], &[("x/t.S ratio 10", "x/s.S"), ("torque 1Nm", "torque 2Nm")]].concat();
+    let said = on_the_shaft("behind-a-gear", geared, &slow);
+    assert_eq!(said, ["J016! without supply turn has to hold 981mNm against gravity, and its brake holds 750mNm"]);
+}
+
+#[test]
+fn what_the_bench_left_on_a_shaft() {
+    let load = "l2: Load\nl2.S -- AXLE";
+    assert_eq!(on_the_shaft("load", load, &[]), ["J007 x/l2 is still on x/t.S, which moves joint turn now"]);
+    assert_eq!(on_the_shaft("load-gone", load, &[("mass 10g; without b p }\ny", "mass 10g; without b p l2 }\ny")]), [""; 0]);
+}
+
+#[test]
+fn one_gear_said_twice() {
+    let gears = "net SLOW\ng: Gears\ng.I -- AXLE\ng.O -- SLOW";
+    assert_eq!(
+        on_the_shaft("twice", gears, &[("x/t.S ratio 10", "x/g.O ratio 15")]),
+        ["J017 between the motor and joint turn are two gears: x/g with 15:1 and the `drive` with 15:1, together 225:1"]
+    );
+    assert_eq!(on_the_shaft("once", gears, &[("x/t.S ratio 10", "x/g.O")]), [""; 0]);
+    assert_eq!(on_the_shaft("idle", gears, &[]), ["J007 x/g is still on x/t.S, which moves joint turn now"]);
 }

@@ -661,6 +661,15 @@ fn a_machine_is_played_as_a_whole() {
     assert_eq!(runs[1]["not_judged"], serde_json::json!(["expect temperature tip/mcu 0C..90C from 1s to 2s"]));
     assert!(runs[1]["checks"][0]["text"] == "expect angle pivot 55deg..60deg by 2s" && runs[1]["checks"][0]["passed"] == true);
 
+    // A scenario says itself what it cut.
+    change("    at 200ms press tip/touch for 100ms\n", "    at 100ms cut lead.P2\n    at 200ms press tip/touch for 100ms\n");
+    let v = nihilo(&dir.0, &["sim", "touched"]);
+    let (first, codes_of) = (&v["diagnostics"][0], codes(&v));
+    assert_eq!((v["ok"].as_bool(), codes_of), (Some(false), vec!["S001"]), "{v:#}");
+    let help = first["help"].as_str().unwrap();
+    assert!(help.starts_with("before that the scenario cut the wire of lead from hub/out.P2 to tip/plug.P2 at 100ms; "), "{help}");
+    change("    at 100ms cut lead.P2\n", "");
+
     // A wire that does not reach the hub.
     change("wire P2 to P2", "wire P2 to P3");
     let v = nihilo(&dir.0, &["sim", "touched"]);
