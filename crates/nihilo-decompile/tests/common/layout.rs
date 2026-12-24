@@ -102,13 +102,17 @@ fn place(design: &Design, wish: &Wish, dice: &mut Dice) -> Option<Vec<Placement>
             let (x, y) = (micron(dice.within(1.0, design.board.width_mm - 1.0)), micron(dice.within(1.0, design.board.height_mm - 1.0)));
             let p = Placement { part, x_mm: x, y_mm: y, rot_deg: rot, layer };
             let middle = p.apply(((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0));
-            let own = Shape::rect(middle, (r.x1 - r.x0, r.y1 - r.y0), rot, 0.0);
-            let b = own.bounds();
-            let inside = b.min.0 > 1.0 && b.min.1 > 1.0 && b.max.0 < design.board.width_mm - 1.0 && b.max.1 < design.board.height_mm - 1.0;
-            (inside && taken.iter().all(|t| t.distance(&own) > 0.8)).then_some((p, own))
+            // The screws of a display stand far outside of its courtyard.
+            let mut own: Vec<Shape> = part_holes(design, &p).map(|(a, b, d)| Shape::stroke(a, b, d)).collect();
+            own.push(Shape::rect(middle, (r.x1 - r.x0, r.y1 - r.y0), rot, 0.0));
+            let inside = own
+                .iter()
+                .map(Shape::bounds)
+                .all(|b| b.min.0 > 1.0 && b.min.1 > 1.0 && b.max.0 < design.board.width_mm - 1.0 && b.max.1 < design.board.height_mm - 1.0);
+            (inside && taken.iter().all(|t| own.iter().all(|o| t.distance(o) > 0.8))).then_some((p, own))
         });
         let (p, own) = placed?;
-        taken.push(own);
+        taken.extend(own);
         out.push(p);
     }
     out.sort_by_key(|p| p.part);
@@ -153,12 +157,13 @@ pub fn contacts(design: &Design, layout: &Layout) -> Vec<Contact> {
 /// Holes without plating: those of parts and those for screws.
 pub fn bare_holes(design: &Design, layout: &Layout) -> Vec<(Point, Point, f64)> {
     let mut out: Vec<(Point, Point, f64)> = design.board.holes.iter().map(|h| ((h.x_mm, h.y_mm), (h.x_mm, h.y_mm), h.drill_mm)).collect();
-    for p in &layout.placements {
-        for pad in design.footprint(p.part).pads.iter().filter(|x| x.kind == PadKind::Npth) {
-            out.push(slot(p, (pad.x, pad.y), pad.drill.unwrap_or((pad.w, pad.h))));
-        }
-    }
+    out.extend(layout.placements.iter().flat_map(|p| part_holes(design, p)));
     out
+}
+
+fn part_holes<'a>(design: &'a Design, p: &'a Placement) -> impl Iterator<Item = (Point, Point, f64)> + 'a {
+    let bare = design.footprint(p.part).pads.iter().filter(|x| x.kind == PadKind::Npth);
+    bare.map(|pad| slot(p, (pad.x, pad.y), pad.drill.unwrap_or((pad.w, pad.h))))
 }
 
 /// Ends and width of a hole on the board.

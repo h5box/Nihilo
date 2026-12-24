@@ -21,8 +21,6 @@ pub struct Waves {
     pub volts: Vec<Vec<f64>>,
 }
 
-/// How long a switch takes, s. The circuit itself switches at once.
-const EDGE: f64 = 20e-12;
 /// Makes the thermal voltage 25.69 mV.
 const CELSIUS: f64 = 24.97;
 const VT: f64 = 25.69e-3;
@@ -50,12 +48,12 @@ impl Course {
             }
         }
     }
-    /// From `t` on it goes to `v`, where it arrives at `until`.
-    fn go(&mut self, t: f64, v: f64, until: f64) {
+    /// From `t` on it goes to `v`, where it arrives at `until`, but not in less than `edge`.
+    fn go(&mut self, t: f64, v: f64, until: f64, edge: f64) {
         let now = self.at(t);
         self.0.retain(|p| p.0 < t);
         self.0.push((t, now));
-        self.0.push((until.max(t + EDGE), v));
+        self.0.push((until.max(t + edge), v));
     }
 }
 
@@ -71,6 +69,7 @@ struct Netlist<'d> {
     /// Harness parts on a net are cut off while this is 0.
     present: BTreeMap<usize, Course>,
     style: Style,
+    edge: f64,
     text: String,
     count: usize,
 }
@@ -99,7 +98,7 @@ fn softplus(u: &str, style: Style) -> String {
 }
 
 impl<'d> Netlist<'d> {
-    fn new(design: &'d Design, celsius: f64, course: &[(u64, Change)]) -> Netlist<'d> {
+    fn new(design: &'d Design, celsius: f64, course: &[(u64, Change)], edge: f64) -> Netlist<'d> {
         let mut n = Netlist {
             design,
             numbers: Numbers::of(design),
@@ -109,6 +108,7 @@ impl<'d> Netlist<'d> {
             injections: Vec::new(),
             present: BTreeMap::new(),
             style: Style::Whole,
+            edge,
             text: String::new(),
             count: 0,
         };
@@ -123,20 +123,20 @@ impl<'d> Netlist<'d> {
     }
 
     fn follow(&mut self, at: u64, change: &Change) {
-        let t = at as f64 * 1e-12;
+        let (t, edge) = (at as f64 * 1e-12, self.edge);
         match *change {
             Change::Drive(pin, out) => {
                 let drains = self.definition(pin).kind == PinKind::OpenDrain;
-                self.pin_course(pin, "drive_h").go(t, (out == Out::High && !drains) as u8 as f64, t);
-                self.pin_course(pin, "drive_l").go(t, (out == Out::Low) as u8 as f64, t);
+                self.pin_course(pin, "drive_h").go(t, (out == Out::High && !drains) as u8 as f64, t, edge);
+                self.pin_course(pin, "drive_l").go(t, (out == Out::Low) as u8 as f64, t, edge);
             }
             Change::Pull(pin, out) => {
-                self.pin_course(pin, "pull_h").go(t, (out == Out::High) as u8 as f64, t);
-                self.pin_course(pin, "pull_l").go(t, (out == Out::Low) as u8 as f64, t);
+                self.pin_course(pin, "pull_h").go(t, (out == Out::High) as u8 as f64, t, edge);
+                self.pin_course(pin, "pull_l").go(t, (out == Out::Low) as u8 as f64, t, edge);
             }
-            Change::Load(pin, amps) => self.pin_course(pin, "load").go(t, amps, t),
-            Change::Param { param, value, until, .. } => self.params[param].go(t, value, until),
-            Change::Ambient { celsius, until } => self.ambient.go(t, celsius, until),
+            Change::Load(pin, amps) => self.pin_course(pin, "load").go(t, amps, t, edge),
+            Change::Param { param, value, until, .. } => self.params[param].go(t, value, until, edge),
+            Change::Ambient { celsius, until } => self.ambient.go(t, celsius, until, edge),
             Change::Inject(net, what) => {
                 if let Some(last) = self.injections.iter_mut().rev().find(|i| i.2 == net) {
                     last.1 = last.1.min(at);
@@ -148,8 +148,8 @@ impl<'d> Netlist<'d> {
                 self.injections.push((at, end, net, what));
                 if let Injected::Discharge { .. } = what {
                     let c = self.present.entry(net).or_insert_with(|| Course::constant(1.0));
-                    c.go(t, 0.0, t);
-                    c.go(end as f64 * 1e-12, 1.0, 0.0);
+                    c.go(t, 0.0, t, edge);
+                    c.go(end as f64 * 1e-12, 1.0, 0.0, edge);
                 }
             }
         }
@@ -506,13 +506,13 @@ impl<'d> Netlist<'d> {
     }
 
     fn injection(&mut self, (from, to, net, what): (u64, u64, usize, Injected)) {
-        let at = node(&net.to_string());
+        let (at, edge) = (node(&net.to_string()), self.edge);
         let mut on = Course::constant((from == 0) as u8 as f64);
         if from > 0 {
-            on.go(from as f64 * 1e-12, 1.0, 0.0);
+            on.go(from as f64 * 1e-12, 1.0, 0.0, edge);
         }
         if to < u64::MAX {
-            on.go(to as f64 * 1e-12, 0.0, 0.0);
+            on.go(to as f64 * 1e-12, 0.0, 0.0, edge);
         }
         let on = self.over_time(&on);
         let start = from as f64 * 1e-12;
@@ -557,6 +557,8 @@ pub struct Trial<'d> {
     /// Longest step.
     pub step: f64,
     pub reltol: f64,
+    /// How long a switch takes, s. The circuit itself switches at once.
+    pub edge: f64,
 }
 
 /// Processor time for an answer, s. The clock on the wall says little on a busy machine.
@@ -582,7 +584,7 @@ pub fn judge(trial: &Trial, dir: &Path) -> Result<Waves, String> {
 }
 
 fn netlist(trial: &Trial, shown: &[usize], method: &str, reltol: f64, style: Style) -> String {
-    let mut n = Netlist::new(trial.design, trial.celsius, &trial.course);
+    let mut n = Netlist::new(trial.design, trial.celsius, &trial.course, trial.edge);
     n.style = style;
     n.write();
     let mut text = format!("nihilo\n{}", n.text);
