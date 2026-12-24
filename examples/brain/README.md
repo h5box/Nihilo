@@ -61,7 +61,11 @@ and `spi3` of the harness speak on its wires. The scenarios write into the regis
 what a driver writes. With `nihilo sim --live` they wait for a program on your computer: one line of
 hexadecimal bytes is one transfer, and the answer is another line.
 
-The fine simulation of the converter is slow: `nihilo fab` takes an hour or more on four cores. `nihilo sim` takes seconds.
+The fine simulation of the converter and of the 40 MHz clock is slow: `nihilo fab` took 1 h 50 min on four cores that had
+other work beside it. `nihilo sim` takes seconds.
+
+On 24 December 2026 it wrote the files: 7 scenarios, 311 attacks survived, and KiCad finds no error in the board, no open
+connection and no wrong footprint. The warnings that stand are printed at each run; the ones that matter are below.
 
 ## What nobody has checked
 
@@ -77,7 +81,12 @@ The fine simulation of the converter is slow: `nihilo fab` takes an hour or more
 - How warm the module gets with its cooler is an estimate, since the maker gives no thermal resistance: 82 C of 85 C
   allowed, in a room of 40 C and at 0.9 A. That is a margin of 3 C. When it works harder or the room is
   warmer Linux slows it down; plan for moving air then.
+- The sensor gets 11 K warmer than the room when the device works hardest, by calculation: what it says about temperature
+  is too high by that much.
+- The diode `catch` of the converter gets 108 C of 125 C allowed, in a room of 40 C, by calculation.
+- Copper with 33 V between it lies 0.15 mm apart at six places, where 0.3 mm are advised (P011). The factory can make it, but a
+  hole in the mask and dirt could join it.
 - What a long cable does when it is plugged in under voltage. The fuse, the clamp and the switch behind the plug are there for it.
-- The test of the factory finds 18 % of the mistakes that assembly makes, for no program of ours runs on the board. Put a
+- The test of the factory finds 19 % of the mistakes that assembly makes, for no program of ours runs on the board. Put a
   module on each one and let Linux speak to both buses and the sensor before it goes into a robot.
 - No joint listens to the stop of this board in a simulation: that takes the whole machine.
