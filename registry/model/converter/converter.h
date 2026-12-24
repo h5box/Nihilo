@@ -82,8 +82,11 @@ typedef struct converter_numbers {
     double off;        /* amperes drawn while EN is low */
     double transition; /* s: with VIN and the current of the coil this is lost in every period */
     double charge;     /* coulombs taken from VIN in every period for the gates */
-    double high, low;  /* ohms of the two sides, with CONVERTER_DIODE: see `busy` in converter_run() */
-    double amplifier;  /* volts behind the ohms of CONVERTER_COMP for each volt missing at FB */
+    /* That charge was read from a curve of the efficiency and contains what SW takes, which its capacitors take
+     * themselves where every pulse is simulated. */
+    bool charge_of_node;
+    double high, low; /* ohms of the two sides, with CONVERTER_DIODE: see `busy` in converter_run() */
+    double amplifier; /* volts behind the ohms of CONVERTER_COMP for each volt missing at FB */
     double amplifier_ohms;
     double hurry;     /* volts missing at FB: with more its current stays the same */
     double comp_low;  /* volts at CONVERTER_COMP: it stops there, and pulses are left out */
@@ -369,11 +372,12 @@ static inline double converter_ask(nh_part *p, const converter_numbers *k, conve
 
 /* A real chip compares the current at every moment and need not know the coil. This looks once in a
  * period and has to: the first pulse after a pause tells, for it starts from nothing. */
-static inline void converter_learn(const converter_numbers *k, converter_state *s, double in, double amps,
+static inline void converter_learn(const converter_numbers *k, converter_state *s, double in, double back, double amps,
                                    double step) {
     double across = converter_mean(s->share, in) - s->against;
-    /* With less than this the resistances decide what flows. */
-    if (across > 0.02 * in && amps > 5e-3)
+    /* With less than this the resistances decide what flows. And if the output has fallen within the pulse, as in a
+     * short circuit, more has flowed than its voltage before explains: the coil would seem to be a small one. */
+    if (across > 0.02 * in && amps > 5e-3 && back > s->back - 0.05 * k->volts)
         s->henries = converter_between(across * step / amps, k->henries / 10, k->henries * 10);
     s->first = false;
 }
@@ -430,7 +434,7 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     } else
 #endif
         if (s->share >= 0 && s->first)
-        converter_learn(k, s, in, amps, step);
+        converter_learn(k, s, in, back, amps, step);
     else if (s->share >= 0)
         s->against += 0.7 * (converter_mean(s->share, in) - s->henries * (amps - s->amps) / step - s->against);
     s->against = converter_between(s->against, 0, in);
@@ -524,7 +528,8 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
         heat = (1 - busy) * ripple * ripple / 12 * (s->share * k->high + (1 - s->share) * k->low);
     }
 #endif
-    double drawn = k->quiet + busy * k->hertz * (k->charge + k->transition * carries);
+    double charge = k->charge_of_node && s->switches ? 0 : k->charge;
+    double drawn = k->quiet + busy * k->hertz * (charge + k->transition * carries);
     drawn -= in > 0 ? heat / in : 0;
     converter_draw(p, s, drawn > k->quiet ? drawn : k->quiet);
 }
