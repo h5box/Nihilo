@@ -1,0 +1,27 @@
+# InvenSense PS-MPU-6000A-00 MPU-6000/MPU-6050 Product Specification, revision 3.4, 08/19/2013, page 21 (MPU-6050).
+# The exposed pad is not among them: page 43 forbids to solder it, so it has no land.
+part,pad,name,kind
+Mpu6050,1,CLKIN,input
+Mpu6050,2,NC,no-connect
+Mpu6050,3,NC,no-connect
+Mpu6050,4,NC,no-connect
+Mpu6050,5,NC,no-connect
+Mpu6050,6,AUX_DA,bidir
+Mpu6050,7,AUX_CL,bidir
+Mpu6050,8,VLOGIC,power-in
+Mpu6050,9,AD0,input
+Mpu6050,10,REGOUT,power-out
+Mpu6050,11,FSYNC,input
+Mpu6050,12,INT,output
+Mpu6050,13,VDD,power-in
+Mpu6050,14,NC,no-connect
+Mpu6050,15,NC,no-connect
+Mpu6050,16,NC,no-connect
+Mpu6050,17,NC,no-connect
+Mpu6050,18,GND,ground
+Mpu6050,19,RESV,no-connect
+Mpu6050,20,CPOUT,power-out
+Mpu6050,21,RESV,no-connect
+Mpu6050,22,RESV,no-connect
+Mpu6050,23,SCL,input
+Mpu6050,24,SDA,bidir

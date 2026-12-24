@@ -5,6 +5,7 @@
 # Mt6816: MT6816, version 2.1, 2022.12 (MagnTek)
 # As5600: AS5600, v1-02, 2015-Nov-13 (ams)
 # Mt6835: MT6835, version 1.3, December 2022 (MagnTek)
+# Kth7812: KTH7812 (CONNTEK), no revision or date found in the document
 #
 # What the words in brackets below mean:
 # end: one end alone is a fixed voltage, the other follows another pin or is not given
@@ -85,3 +86,9 @@ Mt6835,max,MISO,,20mA,5
 Mt6835,ambient,,-40C,125C,5
 # Mt6835: the electrical characteristics (page 6) are stated for 4.5 V to 5.5 V although VDD may be 3.0 V to 5.5 V.
 Mt6835,esd-hbm,,,8.0kV,5
+# Kth7812: the document has no absolute maximum ratings at all (no voltage, no junction limit, no theta-ja).
+# not in the package (two): Kth7812,operating,VDD,3.0V,3.6V,12
+# not in the package (two): Kth7812,operating,VDD,4.5V,5.5V,13
+# Kth7812: two operating ranges, one table for 3.3 V supply (page 12) and one for 5 V (page 13); page 12 also says "3.3~5V compatible".
+Kth7812,ambient,,-40C,125C,31
+Kth7812,esd-hbm,,,5kV,12

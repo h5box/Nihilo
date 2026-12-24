@@ -1,5 +1,5 @@
-/* A controller that asks four encoders in turn, one word every 200 us, and prints what they say:
- * the angle in tenths of a degree with `A` to `D` in front, and a letter for a warning. */
+/* A controller that asks five encoders in turn, one word every 200 us, and prints what they say:
+ * the angle in tenths of a degree with `A` to `D` or `K` in front, and a letter for a warning. */
 #include "nh_model.h"
 #include <stdio.h>
 
@@ -11,11 +11,12 @@ typedef struct bus {
     int clock, select, out, in;
     bool rests_high, late; /* late: data is taken at the falling edge */
 } bus;
-static const bus BUS[4] = {
+static const bus BUS[5] = {
     {PIN_CLK_A, PIN_CS_A, PIN_MOSI_A, PIN_MISO_A, false, true},
     {PIN_CLK_B, PIN_CS_B, PIN_CLK_A, PIN_MISO_B, false, true},
     {PIN_CLK_C, PIN_CS_C, PIN_MOSI_C, PIN_MISO_C, true, false},
     {PIN_CLK_D, PIN_CS_D, PIN_MOSI_D, PIN_MISO_D, true, false},
+    {PIN_CLK_K, PIN_CS_K, PIN_MOSI_K, PIN_MISO_K, true, false},
 };
 
 typedef struct reader {
@@ -32,11 +33,13 @@ typedef struct transfer {
 } transfer;
 /* The angle with compensation, twice, since an answer comes with the next word; SSI has no
  * question; registers 3 and 4; gain; the error register after a word with a bad parity; the
- * fourth on and on from register 3; 999 into its registers 7 and 8. */
-static const transfer STORY[] = {{0, 16, 0xffff}, {0, 16, 0xffff},         {1, 24, 0},        {2, 16, 0x8300},
-                                 {2, 16, 0x8400}, {0, 16, 0xfffc},         {0, 16, 0x7fff},   {0, 16, 0x4001},
-                                 {0, 16, 0xc000}, {3, 48, 0xa00300000000}, {3, 24, 0x60070f}, {3, 24, 0x60089c}};
-enum { STORIES = sizeof STORY / sizeof *STORY, SETUP = STORIES - 2 };
+ * fourth on and on from register 3; the fifth, whose first word may answer the command before.
+ * Then 999 into registers 7 and 8 of the fourth, 0 into register 9 of the fifth. */
+static const transfer STORY[] = {{0, 16, 0xffff},   {0, 16, 0xffff},         {1, 24, 0},      {2, 16, 0x8300},
+                                 {2, 16, 0x8400},   {0, 16, 0xfffc},         {0, 16, 0x7fff}, {0, 16, 0x4001},
+                                 {0, 16, 0xc000},   {3, 48, 0xa00300000000}, {4, 16, 0},      {4, 32, 0},
+                                 {3, 24, 0x60070f}, {3, 24, 0x60089c},       {4, 16, 0x8900}};
+enum { STORIES = sizeof STORY / sizeof *STORY, SETUP = STORIES - 3 };
 
 static void say(nh_part *p, char who, unsigned code, const char *more) {
     char text[40];
@@ -91,6 +94,9 @@ static void done(nh_part *p, reader *r) {
         say(p, 'D', got >> 18, rest ? " crc" : got >> 8 & 7 ? " field" : "");
         break;
     }
+    case 11: /* the same twice */
+        say(p, 'K', got >> 18, got >> 16 != (got & 0xffff) ? " parity" : "");
+        break;
     default:
         break;
     }
@@ -117,8 +123,10 @@ static void wake(nh_part *p, void *state) {
         nh_drive(p, b->clock, front != b->rests_high ? NH_HIGH : NH_LOW);
         if (front)
             nh_drive(p, b->out, t->word >> bit & 1 ? NH_HIGH : NH_LOW);
-        else
+        else {
             r->got = r->got << 1 | nh_level(p, b->in);
+            next = r->half == 2 * t->bits ? GAP : HALF;
+        }
     } else {
         nh_drive(p, b->select, NH_HIGH);
         done(p, r);
@@ -136,7 +144,7 @@ static void power(nh_part *p, void *state, bool on) {
     (void)state;
     if (!on)
         return;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 5; i++) {
         nh_drive(p, BUS[i].select, NH_HIGH);
         nh_drive(p, BUS[i].clock, BUS[i].rests_high ? NH_HIGH : NH_LOW);
     }

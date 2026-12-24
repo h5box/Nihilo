@@ -8,7 +8,9 @@
 #include <math.h>
 
 static const int ACCEL[3] = {STIM_ACCEL_X, STIM_ACCEL_Y, STIM_ACCEL_Z};
+#ifdef STIM_GYRO_X
 static const int GYRO[3] = {STIM_GYRO_X, STIM_GYRO_Y, STIM_GYRO_Z};
+#endif
 
 /* A deviate with the spread 1, by adding up twelve even ones. */
 static inline double motion_noise(uint64_t *dice) {
@@ -31,10 +33,12 @@ static inline double motion_accel(nh_part *p, uint64_t *dice, int axis, double o
            nh_stimulus(p, STIM_NOISE) * density * sqrt(hertz) * motion_noise(dice);
 }
 
+#ifdef STIM_GYRO_X /* not every chip has a gyroscope */
 static inline double motion_gyro(nh_part *p, uint64_t *dice, int axis, double offset, double density, double hertz) {
     return nh_stimulus(p, GYRO[axis]) + offset * nh_stimulus(p, STIM_GYRO_BIAS) +
            nh_stimulus(p, STIM_NOISE) * density * sqrt(hertz) * motion_noise(dice);
 }
+#endif
 
 /* A register of 16 bits stops at its ends. */
 static inline int16_t motion_word(double x) {

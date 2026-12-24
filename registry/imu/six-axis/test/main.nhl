@@ -56,6 +56,36 @@ device SixAxis {
     lsm.SDx -- GND
     lsm.SCx -- GND
 
+    qmi8658: Qmi8658a
+    qmi8658.VDD -- VDD
+    qmi8658.VDDIO -- VDD
+    qmi8658.GND -- GND
+    qmi8658."RESV-NC" -- GND
+    qmi8658.CS -- VDD
+    qmi8658."SDO/SA0" -- GND
+    mcu.i2c(bus) -- qmi8658.i2c
+
+    lis2dw12: Lis2dw12
+    lis2dw12.VDD -- VDD
+    lis2dw12.VDD_IO -- VDD
+    lis2dw12.GND -- GND
+    lis2dw12.RES -- GND
+    lis2dw12.CS -- VDD
+    lis2dw12."SDO/SA0" -- GND
+    mcu.i2c(bus) -- lis2dw12.i2c
+
+    qmi: Qmi8658a
+    qmi.VDD -- VDD
+    qmi.VDDIO -- VDD
+    qmi.GND -- GND
+    qmi."RESV-NC" -- GND
+
+    lis: Lis2dw12
+    lis.VDD -- VDD
+    lis.VDD_IO -- VDD
+    lis.GND -- GND
+    lis.RES -- GND
+
     harness {
         supply: BenchSupply
         supply.P -- VDD
@@ -97,11 +127,31 @@ device SixAxis {
         s6d3: Scope
         s6d3.X -- lsm.INT1
         s6d3.Y -- lsm.INT2
+
+        r658: Reader
+        r658.VCC -- VDD
+        r658.GND -- GND
+        r658.SCK -- qmi."SCL"
+        r658.MOSI -- qmi."SDA"
+        r658.MISO_1 -- qmi."SDO/SA0"
+        r658.CS_1 -- qmi.CS
+        s658: Scope
+        s658.X -- qmi.INT2
+
+        r2dw: Reader
+        r2dw.VCC -- VDD
+        r2dw.GND -- GND
+        r2dw.SCK -- lis."SCL/SPC"
+        r2dw.MOSI -- lis."SDA/SDI/SDO"
+        r2dw.MISO_1 -- lis."SDO/SA0"
+        r2dw.CS_1 -- lis.CS
+        s2dw: Scope
+        s2dw.X -- lis.INT1
     }
     board { test-points none }
 }
 
-scenario tells-how-it-moves for 300ms {
+scenario tells-how-it-moves for 420ms {
     set supply.volts 3.3V
     set icm42688.noise 0
     set icm42688.accel_x -0.25
@@ -120,6 +170,21 @@ scenario tells-how-it-moves for 300ms {
     set lsm6ds3.gyro_y -1500
     set lsm6ds3.gyro_z 0
     expect term "LSM6DS3 -250 500 15990 1000 -15000 0 " by 180ms
+    // These two start when the first two have told something.
+    set qmi8658.noise 0
+    set qmi8658.accel_x -0.25
+    set qmi8658.accel_y 0.5
+    set qmi8658.accel_z 20
+    set qmi8658.gyro_x 100
+    set qmi8658.gyro_y -1500
+    set qmi8658.gyro_z 0
+    expect term "QMI8658A -250 500 16000 1000 -15000 0 " by 410ms
+    set lis2dw12.noise 0
+    set lis2dw12.accel_x -0.25
+    set lis2dw12.accel_y 0.5
+    set lis2dw12.accel_z 20
+    // 8191 steps of 1.952 mg.
+    expect term "LIS2DW12 -250 500 15989 " by 410ms
     expect term never "ERR"
 
     set bmi088.noise 0
@@ -157,12 +222,34 @@ scenario tells-how-it-moves for 300ms {
     set lsm.gyro_y -250.5
     set lsm.gyro_z 499
     expect r6d3 "I6a g 1000 -2505 4990 a -250 500 1999 " by 150ms
+    set r658.chip 3
+    set qmi.noise 0
+    set qmi.accel_x -0.25
+    set qmi.accel_y 0.5
+    set qmi.accel_z 4
+    set qmi.gyro_x 100
+    set qmi.gyro_y -250.5
+    set qmi.gyro_z 499
+    expect r658 "R80 I05 " by 60ms
+    expect r658 "g 1000 -2505 4990 a -250 500 2000 " by 260ms
+    // Both run from the gyroscope: 7174.4 Hz / 32.
+    expect frequency qmi.INT2 220Hz..228Hz from 230ms
+
+    set r2dw.chip 4
+    set lis.noise 0
+    set lis.accel_x -0.25
+    set lis.accel_y 0.5
+    set lis.accel_z 4
+    set lis.temperature 35C
+    expect r2dw "I44 T0a a -250 500 1999 " by 100ms
+    expect frequency lis.INT1 98Hz..102Hz from 100ms
+
     // A pulse for each sample: the accelerometer on one pin and the gyroscope on the other.
     expect frequency lsm.INT1 102Hz..106Hz from 100ms
     expect frequency lsm.INT2 204Hz..212Hz from 100ms
 }
 
-scenario another-clock for 150ms {
+scenario another-clock for 300ms {
     set supply.volts 3.3V
     set r088.mode 1
     set bmi088.noise 0
@@ -185,4 +272,18 @@ scenario another-clock for 150ms {
     set lsm.accel_bias 1
     set lsm.gyro_bias -1
     expect r6d3 "I6a g -30 -30 -30 a 40 40 1040 " by 150ms
+
+    set r658.chip 3
+    set r658.mode 1
+    set r658.period 67ns
+    set qmi.noise 0
+    set qmi.accel_bias 1
+    set qmi.gyro_bias -1
+    expect r658 "g -100 -100 -100 a 100 100 1100 " by 260ms
+
+    set r2dw.chip 4
+    set r2dw.mode 1
+    set lis.noise 0
+    set lis.accel_bias 1
+    expect r2dw "I44 T00 a 20 20 1020 " by 100ms
 }
