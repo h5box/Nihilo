@@ -1049,6 +1049,30 @@ fn lines_and_letters() {
     b.is_wrong("F019");
 }
 
+/// Over a slot in the board and beyond a corner that is missing there is nothing to print on: a
+/// word that lies there whole is as lost as one that is cut.
+#[test]
+fn words_over_nothing() {
+    let slot = Cutout { x_mm: 20.0, y_mm: 25.0, w_mm: 12.0, h_mm: 4.0, corner_mm: 0.5, rot_deg: 0.0 };
+    let corner = |x_mm: f64, y_mm: f64| Corner { x_mm, y_mm, r_mm: 0.0 };
+    // 40 x 30 mm, and the upper left corner of 8 x 8 mm is not there.
+    let angle = vec![corner(0.0, 0.0), corner(40.0, 0.0), corner(40.0, 30.0), corner(8.0, 30.0), corner(8.0, 22.0), corner(0.0, 22.0)];
+    for (outline, cutouts, at, right) in [
+        (vec![], vec![slot], (20.0, 25.0), false),
+        (vec![], vec![slot], (13.0, 25.0), false),
+        (vec![], vec![slot], (31.0, 25.0), true),
+        (angle.clone(), vec![], (4.0, 26.0), false),
+        (angle.clone(), vec![], (8.0, 26.0), false),
+        (angle, vec![], (20.0, 26.0), true),
+    ] {
+        let mut b = bench();
+        (b.d.board.outline, b.d.board.cutouts) = (outline, cutouts);
+        b.is_right();
+        b.l.texts.push(SilkText { text: "OK".into(), face: Face::Top, x_mm: at.0, y_mm: at.1, rot_deg: 0.0 });
+        if right { b.is_right() } else { drop(b.is_wrong("F019")) }
+    }
+}
+
 /// Where the ink of a text ends.
 fn ink(b: &Bench, t: &SilkText) -> nihilo_geom::Rect {
     let all = letters(t, &b.d.board.rules);
