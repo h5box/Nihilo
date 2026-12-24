@@ -1,0 +1,354 @@
+// Each bridge drives the winding of a motor that stands still, so that the current is the voltage
+// over the resistances: the winding's, those of the datasheet for the transistors, and the
+// sense resistor.
+use passive
+use motor-driver/h-bridge
+use world/bench-supply
+use rig
+
+device Bridges {
+    net V24 24V
+    net V5 5V
+    net V33 3.3V
+    net GND ground
+
+    l9110s: L9110s
+    l9110s.VCC -- V5
+    l9110s.GND -- GND
+    V5 -- c1: Cap(100nF) -- GND
+
+    drv8837: Drv8837
+    drv8837.VM -- V5
+    drv8837.VCC -- V33
+    drv8837.GND -- GND
+    drv8837.PAD -- GND
+    V5 -- c2: Cap(100nF) -- GND
+    V33 -- c3: Cap(100nF) -- GND
+
+    drv8870: Drv8870
+    drv8870.VM -- V24
+    drv8870.GND -- GND
+    drv8870.PAD -- GND
+    drv8870.VREF -- V33
+    V24 -- c4: Cap(100nF) -- GND
+
+    a4950: A4950
+    a4950.VBB -- V24
+    a4950.GND -- GND
+    a4950.PAD -- GND
+    a4950.VREF -- V5
+    V24 -- c5: Cap(100nF) -- GND
+
+    drv8871: Drv8871
+    drv8871.VM -- V24
+    drv8871.GND -- GND
+    drv8871.PGND -- GND
+    drv8871.PAD -- GND
+    V24 -- c6: Cap(100nF) -- GND
+
+    drv8833: Drv8833
+    drv8833.VM -- V5
+    drv8833.GND -- GND
+    drv8833.PAD -- GND
+    drv8833.BISEN -- GND
+    V33 -- rfault: Res(10k) -- drv8833.nFAULT
+    drv8833.VINT -- cvint: Cap(2.2uF) -- GND
+    drv8833.VCP -- cvcp: Cap(10nF) -- V5
+    V5 -- c7: Cap(10uF) -- GND
+
+    tb6612: Tb6612fng
+    tb6612.VM1 -- V5
+    tb6612.VM2 -- V5
+    tb6612.VM3 -- V5
+    tb6612.Vcc -- V33
+    tb6612.GND -- GND
+    tb6612.PGND1 -- GND
+    tb6612.PGND2 -- GND
+    tb6612.AIN2 -- GND
+    tb6612.BIN1 -- GND
+    V5 -- c8: Cap(100nF) -- GND
+    V5 -- c9: Cap(100nF) -- GND
+    V33 -- c10: Cap(100nF) -- GND
+
+    harness {
+        supply24: BenchSupply
+        supply24.P -- V24
+        supply24.N -- GND
+        supply5: BenchSupply
+        supply5.P -- V5
+        supply5.N -- GND
+        supply33: BenchSupply
+        supply33.P -- V33
+        supply33.N -- GND
+        h91: Hands
+        h91.VCC -- V33
+        h91.GND -- GND
+        h91.IN1 -- l9110s.IA
+        h91.IN2 -- l9110s.IB
+        i91: Coil
+        i91.P -- l9110s.OA
+        i91.N -- l9110s.OB
+        i91.GND -- GND
+        i91_volts: Meter
+        i91_volts.X -- i91.AMPS
+        rs70: Shunt
+        rs70.A -- drv8870.ISEN
+        rs70.B -- GND
+        rs50: Shunt
+        rs50.A -- a4950.LSS
+        rs50.B -- GND
+        rilim: Shunt
+        rilim.A -- drv8871.ILIM
+        rilim.B -- GND
+        rsa: Shunt
+        rsa.A -- drv8833.AISEN
+        rsa.B -- GND
+        h37: Hands
+        h37.VCC -- V33
+        h37.GND -- GND
+        h37.IN1 -- drv8837.IN1
+        h37.IN2 -- drv8837.IN2
+        h37.EN -- drv8837.nSLEEP
+        i37: Coil
+        i37.P -- drv8837.OUT1
+        i37.N -- drv8837.OUT2
+        i37.GND -- GND
+        i37_volts: Meter
+        i37_volts.X -- i37.AMPS
+        h70: Hands
+        h70.VCC -- V33
+        h70.GND -- GND
+        h70.IN1 -- drv8870.IN1
+        h70.IN2 -- drv8870.IN2
+        i70: Coil
+        i70.P -- drv8870.OUT1
+        i70.N -- drv8870.OUT2
+        i70.GND -- GND
+        i70_volts: Meter
+        i70_volts.X -- i70.AMPS
+        h50: Hands
+        h50.VCC -- V33
+        h50.GND -- GND
+        h50.IN1 -- a4950.IN1
+        h50.IN2 -- a4950.IN2
+        i50: Coil
+        i50.P -- a4950.OUT1
+        i50.N -- a4950.OUT2
+        i50.GND -- GND
+        i50_volts: Meter
+        i50_volts.X -- i50.AMPS
+        h71: Hands
+        h71.VCC -- V33
+        h71.GND -- GND
+        h71.IN1 -- drv8871.IN1
+        h71.IN2 -- drv8871.IN2
+        i71: Coil
+        i71.P -- drv8871.OUT1
+        i71.N -- drv8871.OUT2
+        i71.GND -- GND
+        i71_volts: Meter
+        i71_volts.X -- i71.AMPS
+        h33a: Hands
+        h33a.VCC -- V33
+        h33a.GND -- GND
+        h33a.IN1 -- drv8833.AIN1
+        h33a.IN2 -- drv8833.AIN2
+        h33a.EN -- drv8833.nSLEEP
+        h33b: Hands
+        h33b.VCC -- V33
+        h33b.GND -- GND
+        h33b.IN1 -- drv8833.BIN1
+        h33b.IN2 -- drv8833.BIN2
+        i33a: Coil
+        i33a.P -- drv8833.AOUT1
+        i33a.N -- drv8833.AOUT2
+        i33a.GND -- GND
+        i33a_volts: Meter
+        i33a_volts.X -- i33a.AMPS
+        i33b: Coil
+        i33b.P -- drv8833.BOUT1
+        i33b.N -- drv8833.BOUT2
+        i33b.GND -- GND
+        i33b_volts: Meter
+        i33b_volts.X -- i33b.AMPS
+        h12a: Hands
+        h12a.VCC -- V33
+        h12a.GND -- GND
+        h12a.IN1 -- tb6612.AIN1
+        h12a.IN2 -- tb6612.PWMA
+        h12a.EN -- tb6612.STBY
+        h12b: Hands
+        h12b.VCC -- V33
+        h12b.GND -- GND
+        h12b.IN1 -- tb6612.BIN2
+        h12b.IN2 -- tb6612.PWMB
+        i12a: Coil
+        i12a.P -- tb6612.AO1
+        i12a.N -- tb6612.AO2
+        i12a.GND -- GND
+        i12a_volts: Meter
+        i12a_volts.X -- i12a.AMPS
+        i12b: Coil
+        i12b.P -- tb6612.BO1
+        i12b.N -- tb6612.BO2
+        i12b.GND -- GND
+        i12b_volts: Meter
+        i12b_volts.X -- i12b.AMPS
+        edges: Counter
+        edges.X -- drv8837.OUT1
+    }
+    board { test-points none }
+}
+
+// All transistors closed for good: the resistances add up, with the 50 milliohms of the supply
+// that all share.
+scenario forward for 15ms {
+    set supply24.volts 24V
+    set supply5.volts 5V
+    set supply33.volts 3.3V
+    set rs70.ohms 150mohm
+    set rs50.ohms 250mohm
+    set rilim.ohms 33k
+    set rsa.ohms 200mohm
+    set h37.one 100%
+    set i37.ohms 10ohm
+    set h70.one 100%
+    set i70.ohms 24ohm
+    set h71.one 100%
+    set i71.ohms 24ohm
+    set h50.one 100%
+    set i50.ohms 24ohm
+    set h33b.two 100%
+    set i33b.ohms 10ohm
+    set h37.on 1
+    set h33a.on 1
+    set h33a.one 100%
+    set i33a.ohms 10ohm
+    set h12a.on 1
+    set h12a.one 100%
+    set h12a.two 100%
+    set h12b.one 100%
+    set h12b.two 100%
+    set i12a.ohms 10ohm
+    set i12b.ohms 10ohm
+    expect volts i37.AMPS 0.4717V..0.4764V from 12ms
+    expect volts i70.AMPS 0.9604V..0.97V from 12ms
+    expect volts i71.AMPS 0.9662V..0.976V from 12ms
+    expect volts i50.AMPS 0.9552V..0.9648V from 12ms
+    expect volts i33b.AMPS -0.4728V..-0.4681V from 12ms
+    expect volts i33a.AMPS 0.4592V..0.4638V from 12ms
+    expect volts i12a.AMPS 0.4618V..0.4665V from 12ms
+    expect volts i12b.AMPS -0.4665V..-0.4618V from 12ms
+    // 200 mA and 0.75 V between them, by the datasheet.
+    set h91.two 100%
+    set i91.ohms 20.65ohm
+    expect volts i91.AMPS -0.202V..-0.198V from 12ms
+}
+
+// Half of the time one output is high, and both are low for the rest: half the current.
+scenario half-the-pulses for 15ms {
+    set supply24.volts 24V
+    set supply5.volts 5V
+    set supply33.volts 3.3V
+    set rs70.ohms 150mohm
+    set rs50.ohms 250mohm
+    set rilim.ohms 33k
+    set rsa.ohms 200mohm
+    set h37.on 1
+    set h37.one 100%
+    set h37.two 50%
+    set h70.one 100%
+    set h70.two 50%
+    set h71.one 50%
+    set h71.two 100%
+    set h50.one 100%
+    set h50.two 50%
+    set h33a.on 1
+    set h33a.one 50%
+    set h33a.two 100%
+    set h12a.on 1
+    set h12a.one 100%
+    set h12a.two 50%
+    set h91.one 100%
+    set h91.two 100%
+    expect volts i91.AMPS -1mV..1mV
+    set i70.ohms 24ohm
+    set i71.ohms 24ohm
+    set i50.ohms 24ohm
+    expect volts i37.AMPS 0.231V..0.2554V from 12ms
+    expect volts i70.AMPS 0.4634V..0.5122V from 12ms
+    expect volts i71.AMPS -0.5122V..-0.4634V from 12ms
+    expect volts i50.AMPS 0.4606V..0.5091V from 12ms
+    expect volts i33a.AMPS -0.2512V..-0.2273V from 12ms
+    expect volts i12a.AMPS 0.2262V..0.25V from 12ms
+}
+
+// A winding that would take more than what the board sets, and enough of it to keep the current
+// even. The formulas of the datasheets: 3.3 V / (10 x 0.15 ohm), 5 V / (10 x 0.25 ohm),
+// 64 kV / 33 kiloohms, 200 mV / 0.2 ohm.
+scenario held-at-the-limit for 15ms {
+    set supply24.volts 24V
+    set supply5.volts 5V
+    set supply33.volts 3.3V
+    set rs70.ohms 150mohm
+    set rs50.ohms 250mohm
+    set rilim.ohms 33k
+    set rsa.ohms 200mohm
+    set h70.one 100%
+    set i70.ohms 3ohm
+    set i70.henries 10mH
+    set h71.one 100%
+    set i71.ohms 3ohm
+    set i71.henries 10mH
+    set h50.one 100%
+    set i50.ohms 3ohm
+    set i50.henries 10mH
+    set h33a.one 100%
+    set i33a.ohms 3ohm
+    set i33a.henries 10mH
+    set h33a.on 1
+    expect volts i70.AMPS 2.09V..2.222V from 12ms
+    expect volts i71.AMPS 1.842V..1.959V from 12ms
+    expect volts i50.AMPS 1.9V..2.02V from 12ms
+    expect volts i33a.AMPS 0.95V..1.01V from 12ms
+}
+
+// The winding is a short circuit with a little inductance: each rises to the trip level, opens and
+// tries again after the time of the datasheet: 1 ms and 1.35 ms, and for the A4950 never.
+scenario short-circuit for 40ms {
+    set supply24.volts 24V
+    set supply5.volts 5V
+    set supply33.volts 3.3V
+    set rs70.ohms 150mohm
+    set rs50.ohms 250mohm
+    set rilim.ohms 33k
+    set rsa.ohms 200mohm
+    set h37.on 1
+    set h37.one 100%
+    set i37.ohms 10mohm
+    set i37.henries 100uH
+    set h33a.on 1
+    set h33b.one 100%
+    set i33b.ohms 10mohm
+    set i33b.henries 100uH
+    expect pulses drv8837.OUT1 27..38 from 5ms
+    expect pulses drv8833.nFAULT 20..28 from 5ms
+}
+
+// 1 ms with both inputs low, and only microamperes are left.
+scenario asleep for 10ms {
+    set supply24.volts 24V
+    set supply5.volts 5V
+    set supply33.volts 3.3V
+    set rs70.ohms 150mohm
+    set rs50.ohms 250mohm
+    set rilim.ohms 33k
+    set rsa.ohms 200mohm
+    set h70.one 100%
+    at 3ms set h70.one 0%
+    expect current drv8870 ..12uA from 5ms
+    expect current drv8871 ..12uA from 5ms
+    expect current a4950 ..12uA from 5ms
+    expect current drv8833 ..4uA from 5ms
+    expect current tb6612 ..2uA from 5ms
+}

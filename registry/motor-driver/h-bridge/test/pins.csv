@@ -1,0 +1,94 @@
+# Each part: the maker's datasheet that package.nhl names.
+#   Drv8837: Texas Instruments SLVSBA4C DRV8837/DRV8838, revised February 2014, page 3 (DRV8837DSG)
+#   Drv8870: Texas Instruments ZHCSE25 DRV8870, August 2015, page 3
+#   Drv8871: Texas Instruments ZHCSE26B DRV8871, revised July 2016, page 3
+#   A4950: Allegro MicroSystems A4950 data sheet, Rev. 4 or later (2013), page 2
+#   L9110s: L9110S data sheet (Chinese; no maker named), REV 1.0, 2016-08-09, pages 1-2
+#   Drv8833: Texas Instruments SLVSAR1D DRV8833, revised March 2015, pages 3-4 (PWP package)
+#   Tb6612fng: Toshiba TB6612FNG data sheet, 2014-10-01, page 2
+part,pad,name,kind
+Drv8837,1,VM,power-in
+Drv8837,2,OUT1,passive
+Drv8837,3,OUT2,passive
+Drv8837,4,GND,ground
+Drv8837,5,IN2,input
+Drv8837,6,IN1,input
+Drv8837,7,nSLEEP,input
+Drv8837,8,VCC,power-in
+Drv8837,EP,PAD,ground
+Drv8870,1,GND,ground
+Drv8870,2,IN2,input
+Drv8870,3,IN1,input
+Drv8870,4,VREF,analog
+Drv8870,5,VM,power-in
+Drv8870,6,OUT1,passive
+Drv8870,7,ISEN,passive
+Drv8870,8,OUT2,passive
+Drv8870,EP,PAD,ground
+Drv8871,1,GND,ground
+Drv8871,2,IN2,input
+Drv8871,3,IN1,input
+Drv8871,4,ILIM,analog
+Drv8871,5,VM,power-in
+Drv8871,6,OUT1,passive
+Drv8871,7,PGND,ground
+Drv8871,8,OUT2,passive
+Drv8871,EP,PAD,ground
+A4950,1,GND,ground
+A4950,2,IN2,input
+A4950,3,IN1,input
+A4950,4,VREF,analog
+A4950,5,VBB,power-in
+A4950,6,OUT1,passive
+A4950,7,LSS,passive
+A4950,8,OUT2,passive
+A4950,EP,PAD,ground
+L9110s,1,OA,passive
+L9110s,2,VCC,power-in
+L9110s,3,VCC,power-in
+L9110s,4,OB,passive
+L9110s,5,GND,ground
+L9110s,6,IA,input
+L9110s,7,IB,input
+L9110s,8,GND,ground
+Drv8833,1,nSLEEP,input
+Drv8833,2,AOUT1,passive
+Drv8833,3,AISEN,passive
+Drv8833,4,AOUT2,passive
+Drv8833,5,BOUT2,passive
+Drv8833,6,BISEN,passive
+Drv8833,7,BOUT1,passive
+Drv8833,8,nFAULT,open-drain
+Drv8833,9,BIN1,input
+Drv8833,10,BIN2,input
+Drv8833,11,VCP,power-out
+Drv8833,12,VM,power-in
+Drv8833,13,GND,ground
+Drv8833,14,VINT,power-out
+Drv8833,15,AIN2,input
+Drv8833,16,AIN1,input
+Drv8833,EP,PAD,ground
+Tb6612fng,1,AO1,passive
+Tb6612fng,2,AO1,passive
+Tb6612fng,3,PGND1,ground
+Tb6612fng,4,PGND1,ground
+Tb6612fng,5,AO2,passive
+Tb6612fng,6,AO2,passive
+Tb6612fng,7,BO2,passive
+Tb6612fng,8,BO2,passive
+Tb6612fng,9,PGND2,ground
+Tb6612fng,10,PGND2,ground
+Tb6612fng,11,BO1,passive
+Tb6612fng,12,BO1,passive
+Tb6612fng,13,VM2,power-in
+Tb6612fng,14,VM3,power-in
+Tb6612fng,15,PWMB,input
+Tb6612fng,16,BIN2,input
+Tb6612fng,17,BIN1,input
+Tb6612fng,18,GND,ground
+Tb6612fng,19,STBY,input
+Tb6612fng,20,Vcc,power-in
+Tb6612fng,21,AIN1,input
+Tb6612fng,22,AIN2,input
+Tb6612fng,23,PWMA,input
+Tb6612fng,24,VM1,power-in
