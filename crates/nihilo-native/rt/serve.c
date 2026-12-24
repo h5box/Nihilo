@@ -515,6 +515,14 @@ static bool get_step(reader *r, nh_step *s, const uint8_t **text) {
         return in_range("element parameter", s->index, nh_board.params);
     case NH_AMBIENT:
         return true;
+    case NH_HANG:
+        if (!in_range("part", s->index, nh_board.parts)) {
+            return false;
+        }
+        if (nh_parts[s->index].core >= 0) {
+            return true;
+        }
+        return refuse("`%s` has no program that could hang", nh_parts[s->index].path);
     case NH_SEND:
         if (!in_range("part", s->index, nh_board.parts)) {
             return false;

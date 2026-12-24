@@ -12,7 +12,7 @@ use std::path::PathBuf;
 /// Bytes. Nobody writes a longer line; it would be a file that somebody has sent by mistake.
 const LINE: usize = 4096;
 
-const HELP: &str = "set PART.STIMULUS VALUE [over TIME]   as a scenario writes it, and so pulse, press, send and ambient
+const HELP: &str = "set PART.STIMULUS VALUE [over TIME]   as a scenario writes it, and so pulse, press, send, hang and ambient
 list [PART]                           what can be set, what it is now, and from where to where it goes
 time                                  seconds that have passed for the device
 watch PART                            shows here what a part reports; unwatch PART ends that

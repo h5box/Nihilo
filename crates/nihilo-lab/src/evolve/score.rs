@@ -85,7 +85,7 @@ fn shakes_supply(d: &Design, s: &Scenario) -> bool {
             let def = d.def(*part);
             def.is_virtual() && def.pins.iter().any(|p| p.kind == PinKind::PowerOut)
         }
-        Action::Send { .. } | Action::Ambient { .. } => false,
+        Action::Send { .. } | Action::Hang { .. } | Action::Ambient { .. } => false,
     })
 }
 

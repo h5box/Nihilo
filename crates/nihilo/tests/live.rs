@@ -145,6 +145,10 @@ impl Control {
             std::thread::sleep(Duration::from_millis(20));
         }
     }
+    /// The answer can be lost: the terminal goes with the simulation.
+    fn quit(&mut self) {
+        self.says.write_all(b"quit\n").unwrap();
+    }
     /// The answer to a line, the verdict last.
     fn ask(&mut self, line: &str) -> Vec<String> {
         self.says.write_all(format!("{line}\n").as_bytes()).unwrap();
@@ -217,6 +221,7 @@ fn a_hand_at_the_running_device() {
     let refused = |answer: Vec<String>, why: &str| assert!(answer.len() == 1 && answer[0].contains(why), "{answer:?}");
     refused(control.ask("set env.temperature 4000C"), "temperature goes from");
     refused(control.ask("set env.temprature 40C"), "no stimulus `temprature`; it has temperature");
+    refused(control.ask("hang env"), "expected a microcontroller");
     refused(control.ask("watch metre"), "did you mean `meter`?");
     refused(control.ask("expect term \"x\""), "error: ");
     refused(control.ask("set env.temperature ("), "error: ");
@@ -226,7 +231,7 @@ fn a_hand_at_the_running_device() {
     assert_eq!(control.ask("set meter.report 4"), ["ok"]);
     assert_eq!(control.hears.recv_timeout(Duration::from_secs(10)).unwrap().1, "n4");
 
-    assert_eq!(control.ask("quit"), ["ok"]);
+    control.quit();
     let out = child.wait_with_output().unwrap();
     let told = String::from_utf8(out.stderr).unwrap();
     assert!(told.contains("`meter` reports something; `watch meter`") && told.contains("control: press sw for 80ms: ok"), "{told}");
@@ -257,9 +262,13 @@ fn a_hand_at_the_running_machine() {
     control.pass(0.6);
     assert_eq!(control.ask("press tip/touch for 100ms"), ["ok"]);
     wait_for(&heard, "tip 7 touched");
+    assert_eq!(control.ask("hang tip/mcu"), ["ok"]);
+    assert_eq!(control.ask("press tip/touch for 100ms"), ["ok"]);
+    control.pass(0.3);
+    assert!(!heard.try_iter().any(|(_, line)| line.contains("touched")));
     let answer = control.ask("load pivot 1Nm");
     assert!(answer[0].contains("come from its scenario alone"), "{answer:?}");
-    assert_eq!(control.ask("quit"), ["ok"]);
+    control.quit();
     assert!(child.wait_with_output().unwrap().status.success());
 }
 

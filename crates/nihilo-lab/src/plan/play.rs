@@ -406,7 +406,7 @@ fn end_of(acts: &[(f64, Action)]) -> f64 {
     let end = |(at, action): &(f64, Action)| match action {
         Action::Set { over, .. } | Action::Ambient { over, .. } => at + over,
         Action::Pulse { hold, .. } => at + hold,
-        Action::Send { .. } => *at,
+        Action::Send { .. } | Action::Hang { .. } => *at,
     };
     acts.iter().map(end).fold(0.0, f64::max)
 }

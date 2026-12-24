@@ -71,7 +71,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
         origin: Some(n.head.span.clone()),
     };
     once(n.block.as_deref().unwrap_or(&[]), &["ambient", "nodes"], diags);
-    const WORDS: &[&str] = &["ambient", "nodes", "at", "set", "pulse", "press", "send", "expect"];
+    const WORDS: &[&str] = &["ambient", "nodes", "at", "set", "pulse", "press", "send", "hang", "expect"];
     each_node(n.block.as_deref().unwrap_or(&[]), "a scenario", WORDS, diags, |x, span, _| {
         match x.head.text.as_str() {
             // Sets the starting temperature; later changes use `at`.
@@ -122,7 +122,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
                     }
                 }
             }
-            "set" | "pulse" | "press" | "send" => s.steps.push(step(0.0, x, d)?),
+            "set" | "pulse" | "press" | "send" | "hang" => s.steps.push(step(0.0, x, d)?),
             "expect" => {
                 let (node, check) = expect(x, d, duration)?;
                 s.expects.push(Expect { node, check, text: sources(span), origin: Some(span.clone()) });
@@ -226,12 +226,21 @@ fn step(at: f64, n: &Syntax, d: &Design) -> Result<Step, Diag> {
             takes_text(d, part, arg)?;
             Action::Send { part, bytes: a.string("the text to send")?.as_bytes().to_vec() }
         }
+        // hang mcu
+        "hang" => {
+            let arg = a.next("a microcontroller")?;
+            let part = find_part(d, arg)?;
+            if d.def(part).class != PartClass::Mcu || d.def(part).behavior.is_none() {
+                return Err(wrong(arg, "a microcontroller"));
+            }
+            Action::Hang { part }
+        }
         "ambient" => {
             let celsius = celsius(&mut a)?;
             let over = if a.eat("over") { a.positive(Unit::Second)? } else { 0.0 };
             Action::Ambient { celsius, over }
         }
-        _ => return Err(unknown(&n.head, "an action", &["set", "pulse", "press", "send", "ambient", "node"])),
+        _ => return Err(unknown(&n.head, "an action", &["set", "pulse", "press", "send", "hang", "ambient", "node"])),
     };
     a.done()?;
     Ok(Step { at, node: None, action })
