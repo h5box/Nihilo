@@ -46,7 +46,7 @@ struct Lead {
 /// connected crosswise. With `henries` each closed switch bridges a coil.
 fn cut(d: &Design, path: &str, leads: &[Lead], more: &[(usize, usize)], henries: Option<f64>) -> Design {
     let mut design = d.clone();
-    let Some(model) = d.parts.iter().find(|p| d.defs[p.def].is_virtual()).filter(|_| !leads.is_empty()) else { return design };
+    let Some(model) = d.parts.first().filter(|_| !leads.is_empty()) else { return design };
     let (part, def) = (d.parts.len(), d.defs.len());
     let end = |i: usize| PinRef { part, pin: i };
     let mut pins = Vec::new();
@@ -80,7 +80,14 @@ fn cut(d: &Design, path: &str, leads: &[Lead], more: &[(usize, usize)], henries:
     let switches = straight.chain(crossed).map(|(a, b)| switch(between(&leads[a].name, &leads[b].name), 2 * a, 2 * b + 1, a == b));
     let coils = henries.into_iter().flat_map(|h| (0..leads.len()).map(move |i| coil(format!("l{i}"), 2 * i, 2 * i + 1, h)));
     let elements = switches.chain(coils).collect();
-    let mut cable = PartDef { name: "Cable".into(), pins: ends(leads.len()), behavior: None, through: None, ..d.defs[model.def].clone() };
+    let mut cable = PartDef {
+        name: "Cable".into(),
+        class: PartClass::Harness,
+        pins: ends(leads.len()),
+        behavior: None,
+        through: None,
+        ..d.defs[model.def].clone()
+    };
     cable.ports.clear();
     cable.stimuli.clear();
     cable.needs.clear();

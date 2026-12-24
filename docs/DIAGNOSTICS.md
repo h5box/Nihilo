@@ -1467,7 +1467,8 @@ once each way; that alone is not told.
 
 The simulator gave up, for the reason given, or the attack has nothing to take hold of: a
 supply of the harness without a source whose voltage could be changed. The device has not
-survived this attack; nobody knows.
+survived this attack; nobody knows. A frequent reason is a `stimulus` whose range is that of good
+days: cells `3V..4.95V` cannot be taken out. Let it begin at 0 V.
 
 ### R008 - Nobody can say whether the device works
 
@@ -1489,6 +1490,11 @@ them.
 A spark into ground lifts the whole device above its surroundings, which a simulation of the
 device alone cannot show. Contacts on nothing lead nowhere as long as the board isolates
 them. Both are left to a measurement on the finished device.
+
+Only parts of `class connector` are contacts for the attacks. Pads for wires, a holder of cells and a
+board of others that the harness is wired to are named here instead, with their class: nothing was
+tried there, neither a spark nor a wrong wire. Say `class connector` in the package if hands or
+cables reach them. Cells of `class battery` are put in the wrong way round all the same.
 
 ### R010 - A part complains during an attack
 

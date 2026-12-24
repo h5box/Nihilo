@@ -132,8 +132,11 @@ pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w
     }
     crew.blame(&attacks, &mut report.attacks, w)?;
     let surface = &crew.facts.surface;
-    if let Some(first) = report.attacks.iter_mut().find(|a| a.category == "esd") {
-        first.findings.extend(explain::untouched(&surface.grounded, &surface.loose));
+    // Without a contact there is no spark that could say what was not struck.
+    let sparks = o.only.is_empty() || o.only.iter().any(|x| x == FIRST);
+    let teller = report.attacks.iter().position(|a| a.category == "esd").or(sparks.then_some(0));
+    if let Some(a) = teller.and_then(|i| report.attacks.get_mut(i)) {
+        a.findings.extend(explain::untouched(surface));
     }
     report.host_seconds = started.elapsed().as_secs_f64();
     Ok(report)
@@ -250,6 +253,7 @@ impl<'a> Crew<'a> {
         };
         let mut crew = Crew { facts, main, more: Vec::new(), others: Vec::new(), rewired: None, scenario, passed_over, mute };
         crew.choose_more(&ranked);
+        w.say("looking for the moments at which an attack hurts most");
         crew.observe()?;
         Ok(crew)
     }
@@ -336,6 +340,7 @@ impl<'a> Crew<'a> {
         if attacks.iter().any(Attack::is_other_supply) {
             self.main.learn_supply(w)?;
         }
+        w.say("bringing the device to the moments at which the attacks begin");
         let starts: Vec<Start> = attacks.iter().map(|a| a.start).collect();
         self.main.add_moments(&starts)?;
         // A fine run through the whole history costs too much to repeat it for one attack.
@@ -348,14 +353,14 @@ impl<'a> Crew<'a> {
     fn judge(&self, a: &Attack, recorded: bool) -> Result<(AttackResult, f64), Diag> {
         let mut out = Judgement { seed: self.facts.seed, ..Judgement::default() };
         if let Some(why) = &a.impossible {
-            out.unknown(explain::not_simulated(a, &Diag::error("S020", why)));
+            out.unknown(explain::not_simulated(self.facts.d, a, &Diag::error("S020", why)));
             return Ok((out.result(a, Vec::new()), 0.0));
         }
         let main = self.stand_for(a);
         out.close = a.is_spark();
         let mut late = 0.0f64;
         for stand in std::iter::once(main).chain(self.others.iter().filter(|_| a.speaks)) {
-            if let Some(seen) = out.unless(a, stand.function(a, Fidelity::Fast))? {
+            if let Some(seen) = out.unless(self.facts.d, a, stand.function(a, Fidelity::Fast))? {
                 out.seconds += seen.simulated;
                 out.close |= seen.close;
                 late = late.max(seen.late);
@@ -364,7 +369,7 @@ impl<'a> Crew<'a> {
             }
         }
         if out.close
-            && let Some((loads, simulated)) = out.unless(a, main.damage(a, late))?
+            && let Some((loads, simulated)) = out.unless(self.facts.d, a, main.damage(a, late))?
         {
             out.seconds += simulated;
             if !loads.is_empty() && !explain::is_low_swing(&self.facts, a) {
@@ -376,11 +381,14 @@ impl<'a> Crew<'a> {
             out.unknown(why.clone());
         }
         out.findings.extend(explain::broken(main.measure(a)));
-        if let Some(own) = out.unless(a, main.own_loads())? {
+        if let Some(own) = out.unless(self.facts.d, a, main.own_loads())? {
             out.findings.extend(own.iter().map(|o| explain::own_load(&self.facts, o)));
         }
-        let waves =
-            if recorded { out.unless(a, main.record(a, &self.interesting(a, main.measure(a))))?.unwrap_or_default() } else { Vec::new() };
+        let waves = if recorded {
+            out.unless(self.facts.d, a, main.record(a, &self.interesting(a, main.measure(a))))?.unwrap_or_default()
+        } else {
+            Vec::new()
+        };
         let seconds = out.seconds;
         Ok((out.result(a, waves), seconds))
     }
@@ -403,7 +411,7 @@ impl<'a> Crew<'a> {
             return Ok(());
         }
         w.say("looking for the pieces that are to blame");
-        let found = w.each(&jobs, |(i, k)| self.enough(&attacks[*i], &results[*i].findings[*k]), |_, _| None)?;
+        let found = w.each_of_few("the pieces to blame", &jobs, |(i, k)| self.enough(&attacks[*i], &results[*i].findings[*k]))?;
         for ((i, k), moves) in jobs.into_iter().zip(found) {
             match moves {
                 Ok(Some(moves)) => explain::blamed(self.facts.d, &moves, &mut results[i].findings[k]),
@@ -496,12 +504,12 @@ impl Judgement {
     }
 
     /// What could not be simulated has not been survived.
-    fn unless<T>(&mut self, a: &Attack, r: Result<T, Diag>) -> Result<Option<T>, Diag> {
+    fn unless<T>(&mut self, d: &Design, a: &Attack, r: Result<T, Diag>) -> Result<Option<T>, Diag> {
         match r {
             Ok(t) => Ok(Some(t)),
             Err(e) if e.code == INTERRUPTED => Err(e),
             Err(e) => {
-                self.unknown(explain::not_simulated(a, &e));
+                self.unknown(explain::not_simulated(d, a, &e));
                 Ok(None)
             }
         }

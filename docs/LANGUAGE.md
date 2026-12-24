@@ -856,7 +856,10 @@ which case it follows the stimulus while the simulation runs.
 is what the world does to the part, or how one piece differs from the next. Scenarios set it,
 and the red team turns it to both ends of the range. A sensor it turns back after a while. On any
 other part the value stays from the first moment to the last, and the device has to keep all its
-promises with it. One called `connected` on a part of the harness is a plug: that is pulled and
+promises with it. So the range is that of the world, not that of a good day. The voltage of a supply
+belongs down to 0 V, for it sags and is taken away, and a range of `-5V..5V` for a sensor is right
+if somebody can turn it round: what lies beyond is never tried, and an attack that needs it ends as
+`R007`. One called `connected` on a part of the harness is a plug: that is pulled and
 put back in, and nothing is asked of the device in between.
 
 `bench` is what there is where finished boards are tested, for somebody may hold a light sensor

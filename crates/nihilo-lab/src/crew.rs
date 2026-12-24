@@ -2,6 +2,7 @@
 
 use nihilo_ir::*;
 use nihilo_native::{Image, RunOptions, Seconds, Session, SessionOptions};
+use std::cell::Cell;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
@@ -89,6 +90,27 @@ impl Watch<'_> {
         news: impl FnMut(usize, &R) -> Option<String>,
     ) -> Result<Vec<R>, Diags> {
         self.each_meanwhile(jobs, f, news, PATIENCE, || None)
+    }
+
+    /// The same for a few long jobs: tells how far `what` is after each and while nothing is done for long.
+    pub fn each_of_few<J: Sync, R: Send>(&mut self, what: &str, jobs: &[J], f: impl Fn(&J) -> R + Sync) -> Result<Vec<R>, Diags> {
+        self.each_of_few_within(what, jobs, f, NEWS)
+    }
+
+    fn each_of_few_within<J: Sync, R: Send>(
+        &mut self,
+        what: &str,
+        jobs: &[J],
+        f: impl Fn(&J) -> R + Sync,
+        patience: Duration,
+    ) -> Result<Vec<R>, Diags> {
+        let (started, total, ready) = (Instant::now(), jobs.len(), Cell::new(0));
+        let news = |done: usize, _: &R| {
+            ready.set(done);
+            (done < total).then(|| format!("{what}: {done} of {total} runs"))
+        };
+        let meanwhile = || Some(format!("{what}: {} of {total} runs after {:.0} s", ready.get(), started.elapsed().as_secs_f64()));
+        self.each_meanwhile(jobs, f, news, patience, meanwhile)
     }
 
     /// The same; `meanwhile` is asked for a word whenever nothing was done for so long.
@@ -252,6 +274,20 @@ mod tests {
         w.each_meanwhile(&[1], slow, |_, _| Some("done".into()), Duration::from_millis(20), meanwhile).unwrap();
         assert_eq!(said, ["still at it", "done"]);
         assert!(asked >= 3, "{asked}");
+    }
+
+    /// Whoever starts something long hears how far it is, also while the first run goes on.
+    #[test]
+    fn a_word_while_it_lasts() {
+        let mut said = Vec::new();
+        let mut progress = |s: &str| said.push(s.to_string());
+        let mut w = Watch { progress: &mut progress, cancel: &AtomicBool::new(false) };
+        let slow = |ms: &u64| thread::sleep(Duration::from_millis(*ms));
+        w.each_of_few_within("the device alone", &[200, 1500], slow, Duration::from_millis(400)).unwrap();
+        w.each_of_few("one", &[0], slow).unwrap();
+        assert!(said.contains(&"the device alone: 1 of 2 runs".to_string()), "{said:?}");
+        assert!(said.iter().any(|s| s.starts_with("the device alone: 1 of 2 runs after ")), "{said:?}");
+        assert!(!said.iter().any(|s| s.starts_with("one")), "{said:?}");
     }
 
     #[test]

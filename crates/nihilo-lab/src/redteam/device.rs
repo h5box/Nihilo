@@ -40,6 +40,8 @@ pub struct Feed {
     /// The contact through which the current comes; without one the supply is
     /// soldered on as far as the design says, and nobody can plug in another.
     pub contact: Option<String>,
+    /// Cells that a person puts in, one way round or the other.
+    pub cells: bool,
 }
 
 impl Feed {
@@ -108,6 +110,14 @@ pub struct Spread {
     pub value: Range,
 }
 
+/// A part that wires of the harness end on and that is no connector, by its class.
+#[derive(Clone, Debug)]
+pub struct Spared {
+    pub part: String,
+    pub class: PartClass,
+    pub pins: Vec<String>,
+}
+
 /// Everything that can be attacked.
 #[derive(Clone)]
 pub struct Surface {
@@ -115,6 +125,8 @@ pub struct Surface {
     /// Names of contacts that are not struck: on ground, and on nothing.
     pub grounded: Vec<String>,
     pub loose: Vec<String>,
+    /// Contacts that are not struck because the class of their part does not call them contacts.
+    pub spared: Vec<Spared>,
     pub feeds: Vec<Feed>,
     /// Harness parts that feed the device in a way nothing can change.
     pub fixed_feeds: Vec<String>,
@@ -133,6 +145,7 @@ impl Surface {
             contacts,
             grounded,
             loose,
+            spared: spared(d),
             feeds,
             fixed_feeds,
             buses: buses(d),
@@ -177,6 +190,27 @@ fn contacts(d: &Design) -> (Vec<Contact>, Vec<String>, Vec<String>) {
     (struck, grounded, loose)
 }
 
+/// Pads for wires, holders of cells and boards of others that something of the harness is wired to.
+fn spared(d: &Design) -> Vec<Spared> {
+    let outside = |net: NetId| d.pins_on(net).any(|(r, _)| d.def(r.part).is_virtual());
+    let one = |(part, p): (PartId, &Part)| {
+        let def = d.def(part);
+        let class = def.class;
+        if !matches!(class, PartClass::Other | PartClass::Battery | PartClass::Module | PartClass::TestPoint) {
+            return None;
+        }
+        // Where only the net is known, a chip on it need not be what the wire ends on.
+        let bare = p.elements.is_empty() && def.behavior.is_none() && class != PartClass::TestPoint;
+        let wired = |(pin, net): &(usize, &Option<NetId>)| {
+            let here = PinRef { part, pin: *pin };
+            net.is_some_and(|net| net != d.ground && (d.plugs.iter().any(|(_, real)| *real == here) || bare && outside(net)))
+        };
+        let pins: Vec<String> = p.pins.iter().enumerate().filter(wired).map(|(pin, _)| d.pin_path(PinRef { part, pin })).collect();
+        (!pins.is_empty()).then(|| Spared { part: p.path.clone(), class, pins })
+    };
+    d.real_parts().filter_map(one).collect()
+}
+
 /// The nets of two contacts beside each other in one connector, which a slipping wire or a whisker of
 /// solder joins.
 pub fn neighbours(d: &Design) -> Vec<[NetId; 2]> {
@@ -201,11 +235,19 @@ fn harness(d: &Design) -> impl Iterator<Item = (PartId, &Part)> {
     d.parts.iter().enumerate().filter(|(id, _)| d.def(*id).is_virtual())
 }
 
+/// The harness, and cells that belong to the device.
+fn sources(d: &Design) -> impl Iterator<Item = (PartId, &Part)> {
+    d.parts.iter().enumerate().filter(|(id, _)| matches!(d.def(*id).class, PartClass::Harness | PartClass::Battery))
+}
+
 fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
     let (mut out, mut fixed) = (Vec::new(), Vec::new());
-    for (part, p) in harness(d) {
+    for (part, p) in sources(d) {
         let def = d.def(part);
-        let outputs: Vec<usize> = (0..def.pins.len()).filter(|i| def.pins[*i].kind == PinKind::PowerOut).collect();
+        // Cells have two wires like a resistor, and a pin on which a source stands is one that feeds.
+        let plus = |pin: usize| p.elements.iter().any(|e| e.kind == ElementKind::Supply && e.nodes.first() == Some(&Node::Pin(pin)));
+        let feeds = |pin: &usize| def.pins[*pin].kind == PinKind::PowerOut || !def.is_virtual() && plus(*pin);
+        let outputs: Vec<usize> = (0..def.pins.len()).filter(feeds).collect();
         for &pin in &outputs {
             // A value that a part of the bench shows as a voltage feeds nobody.
             let feeds = |net: &NetId| *net != d.ground && d.pins_on(*net).any(|(r, _)| r.part != part);
@@ -224,6 +266,8 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
             let is_contact = |r: &PinRef| d.def(r.part).class == PartClass::Connector;
             let said = d.plugged(pin).find(is_contact);
             let contact = said.or_else(|| d.pins_on(net).map(|(r, _)| r).find(is_contact)).map(|r| d.pin_path(r));
+            let holds_cells = |r: PinRef| d.def(r.part).class == PartClass::Battery;
+            let cells = holds_cells(pin) || d.plugged(pin).any(holds_cells) || d.pins_on(net).any(|(r, _)| holds_cells(r));
             out.push(Feed {
                 name,
                 part,
@@ -236,6 +280,7 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
                 plug: cable::plug(d, pin),
                 usb: is_usb(d, part),
                 contact,
+                cells,
             });
         }
     }
@@ -304,7 +349,7 @@ pub fn feet(d: &Design) -> BTreeSet<NetId> {
         Some(Node::Pin(pin)) if e.kind == ElementKind::Supply => p.pins[*pin].filter(|net| *net != d.ground),
         _ => None,
     };
-    harness(d).flat_map(|(_, p)| p.elements.iter().filter_map(move |e| foot(p, e))).collect()
+    sources(d).flat_map(|(_, p)| p.elements.iter().filter_map(move |e| foot(p, e))).collect()
 }
 
 fn knobs(d: &Design) -> Vec<Knob> {

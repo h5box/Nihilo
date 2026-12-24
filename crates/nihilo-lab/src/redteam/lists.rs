@@ -104,7 +104,7 @@ impl Facts<'_> {
                         .at(self.seconds, f.volts(f.volts, 0.0)),
                 );
             }
-            if f.contact.is_some() && !f.usb {
+            if (f.contact.is_some() || f.cells) && !f.usb {
                 self.wrong_supply(f, out);
             }
             for share in [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1] {
@@ -145,6 +145,9 @@ impl Facts<'_> {
         let short = Injection::Source { volts: -f.volts, ohms: f.ohms };
         let a = new("reversed".into()).first(true).from(Start::Starting(0.0)).at(0.0, f.pull()).at(0.0, Move::Inject(f.net, short));
         out.push(a.at(1.0, Move::Inject(f.net, Injection::None)).at(1.0, f.plug()));
+        if f.contact.is_none() {
+            return;
+        }
         let common = [5.0, 9.0, 12.0, 24.0];
         for v in common.into_iter().filter(|v| *v > 1.2 * f.volts).take(2) {
             out.push(new(format!("at {}", volts(v))).at(0.0, f.volts(v, 0.0)).at(1.0, f.volts(f.volts, 0.0)));

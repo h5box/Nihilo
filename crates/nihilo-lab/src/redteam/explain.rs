@@ -3,6 +3,7 @@
 
 use super::acts::What;
 use super::attack::{Attack, Cause, During, Move, volts};
+use super::device::{Spared, Surface};
 use super::harm::{self, HEAT_SECONDS};
 use super::lists::{Facts, shown};
 use super::proof::Proof;
@@ -58,15 +59,39 @@ pub fn own_load(facts: &Facts, o: &Overload) -> Diag {
         .data(json!({ "what": o.what, "value": o.value, "limit": o.limit }))
 }
 
-pub fn not_simulated(a: &Attack, why: &Diag) -> Diag {
-    let mut d = Diag::error("R007", format!("could not be simulated: {}", why.message));
-    d.subject = why.subject.clone();
-    d.help("take it as not survived until it can be: simplify the circuit at this place, or report the message above")
-        .data(json!({ "reason": why.code, "category": a.category }))
+pub fn not_simulated(d: &Design, a: &Attack, why: &Diag) -> Diag {
+    let mut out = Diag::error("R007", format!("could not be simulated: {}", why.message));
+    out.subject = why.subject.clone();
+    let help = beyond_its_range(d, a).unwrap_or_else(|| {
+        "take it as not survived until it can be: simplify the circuit at this place, or report the message above".to_string()
+    });
+    out.help(help).data(json!({ "reason": why.code, "category": a.category }))
+}
+
+/// A supply of the harness that cannot be what the attack makes of it, because its stimulus ends before.
+fn beyond_its_range(d: &Design, a: &Attack) -> Option<String> {
+    let set = |(_, m): &(f64, Move)| match m {
+        Move::Set { part, stimulus, value, .. } => {
+            let s = d.def(*part).stimuli.iter().find(|s| s.name == *stimulus)?;
+            Some((*part, s, s.range?, *value))
+        }
+        _ => None,
+    };
+    let (part, s, range, _) = a.moves.iter().filter_map(set).find(|(.., range, value)| !range.contains(*value))?;
+    let same = a.moves.iter().filter_map(set).filter(|x| x.0 == part && x.1.name == s.name).map(|x| x.3);
+    let range = same.fold(range, |r, v| Range::new(r.min.min(v), r.max.max(v)));
+    Some(format!(
+        "let the stimulus `{}` of `{}` go from {} at least: its range is what the attacks can make of it, and a supply sags, \
+         fails and rises again",
+        s.name,
+        d.def(part).name,
+        range.show(s.default.unit)
+    ))
 }
 
 /// Contacts that no spark was sent into.
-pub fn untouched(grounded: &[String], loose: &[String]) -> Option<Diag> {
+pub fn untouched(surface: &Surface) -> Option<Diag> {
+    let Surface { grounded, loose, spared, .. } = surface;
     let mut parts = Vec::new();
     if !grounded.is_empty() {
         parts.push(format!("{} (on ground)", grounded.join(", ")));
@@ -74,11 +99,24 @@ pub fn untouched(grounded: &[String], loose: &[String]) -> Option<Diag> {
     if !loose.is_empty() {
         parts.push(format!("{} (not connected)", loose.join(", ")));
     }
+    // As the source writes it.
+    let class = |s: &Spared| json!(s.class).as_str().unwrap_or_default().replace('_', "-");
+    for s in spared {
+        parts.push(format!("{} (wired to the harness, but {} is of class `{}`)", s.pins.join(", "), s.part, class(s)));
+    }
     let text = format!("contacts that were not struck: {}", parts.join("; "));
+    let mut help = Vec::new();
+    if !spared.is_empty() {
+        help.push("no spark and no wrong wire was tried there: if hands or cables reach them, say `class connector` in the package");
+    }
+    if !grounded.is_empty() {
+        help.push("a spark into ground lifts the whole device, which only a measurement on the finished one can judge");
+    }
+    let named = |s: &Spared| json!({ "part": s.part, "class": class(s), "pins": s.pins });
+    let data = json!({ "ground": grounded, "open": loose, "spared": spared.iter().map(named).collect::<Vec<_>>() });
     (!parts.is_empty()).then(|| {
-        Diag::note("R009", text)
-            .help("a spark into ground lifts the whole device, which only a measurement on the finished one can judge")
-            .data(json!({ "ground": grounded, "open": loose }))
+        let note = Diag::note("R009", text).data(data);
+        if help.is_empty() { note } else { note.help(help.join("; ")) }
     })
 }
 

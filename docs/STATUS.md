@@ -281,6 +281,7 @@ What it does not do:
   what rings then has to be taken out by the package of the supply; `power/usb-c-3v3` does, held against ngspice. With 5.5 V
   and capacitors at the unlucky ends of their tolerance its regulator may still see 6.7 V for a
   moment, 0.2 V more than it stands. What pulses its damping resistor stands is not verified.
+- Cells are put in the wrong way round all together, never one of several.
 - The minus of a cell that is not ground meets ground and is exchanged with the plus, but no wire with
   a voltage touches it.
 - What a datasheet says of the output of a regulator is taken to hold for every input and load. So the
