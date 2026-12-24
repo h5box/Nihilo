@@ -5,7 +5,8 @@ use passive
 // Texas Instruments SLVSEZ8 (LM66100), pages 3 to 8. Typical values. It lets current pass both ways
 // as long as CE lies below VIN: on 150 mV below, off 35 mV above. With CE at VOUT it is a diode that
 // loses 79 mohm instead of half a volt; with CE at ground it only guards against reversed supplies.
-// Off, the body diode still leads from VIN to VOUT.
+// Off, the body diode still leads from VIN to VOUT. Two that feed one net get the warning C016,
+// which does not know that nothing flows back through them.
 part Lm66100 {
     class other
     brief "LM66100DCKR, 5.5 V, 1.5 A, 79 mohm, SC-70-6"
@@ -14,8 +15,7 @@ part Lm66100 {
     pin 3 CE input supply VIN vih 1 35mV vil 1 -150mV absolute -0.3V..6V required
     pin 4 NC no-connect
     pin 5 ST open-drain supply VIN drive 100ohm absolute -0.3V..6V
-    // Passive like the cathode of a diode, for several of them may feed one net.
-    pin 6 VOUT passive operating 0V..5.5V absolute -0.3V..6V
+    pin 6 VOUT power-out operating 0V..5.5V absolute -0.3V..6V
     model {
         pmos pass VIN gate VOUT vto 1V kp 10 rds 54mohm body_is 1e-9A body_rs 30mohm
         supply drive VOUT gate volts 0V ohms 100ohm
