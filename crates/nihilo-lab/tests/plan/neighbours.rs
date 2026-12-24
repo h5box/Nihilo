@@ -111,10 +111,9 @@ fn every_part_and_every_joint() {
     }
     // Resistors, ceramic capacitors and the button work either way round, plugs do not fit.
     assert_eq!(turned, ["buzzer.bz", "buzzer.dfly", "buzzer.q", "dled", "drx", "dtx", "env", "mcu", "oled", "usb.ldo", "usb.tvs"]);
-    // Supply 7, chip 3, sensor 2, display 1, button 1, light 2, buzzer 6, divider 3, link 5 and the
-    // resistor that empties the supply.
+    // Supply 8, chip 3, sensor 2, display 1, button 1, light 2, buzzer 6, divider 3, link 5.
     // A test point is bare copper.
     assert_eq!(missing, 31);
     // Wired pins in the same order; the chip uses 12 of its 20.
-    assert_eq!(open, 19 + (12 + 4) + (4 + 2) + 4 + 2 + 4 + 13 + 6 + (4 + 4 + 4) + 2);
+    assert_eq!(open, 21 + (12 + 4) + (4 + 2) + 4 + 2 + 4 + 13 + 6 + (4 + 4 + 4));
 }

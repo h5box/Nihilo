@@ -5,7 +5,7 @@ use super::score::{Verdict, judge, lost};
 use crate::Watch;
 use nihilo_ir::*;
 use nihilo_lang::Project;
-use nihilo_native::{Firmware, Image, RunOptions, Session, SessionOptions, board, build_firmware, build_with};
+use nihilo_native::{Firmware, Image, RunOptions, Seconds, Session, SessionOptions, board, build_firmware, build_with};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
@@ -131,19 +131,19 @@ impl Bench {
         for (i, sc) in scenarios.iter().enumerate() {
             let mut s = Session::start(image, d, &SessionOptions { fidelity: j.fidelity, nodes: sc.nodes, chain: sc.chain })?;
             s.begin(d, sc, &RunOptions::default())?;
-            let mut pace = Pace { step: 1e-3, cancel };
+            let mut pace = Pace { step: 1e-3, start: s.now(), seconds: Seconds::default(), cancel };
             let looks = if j.short { LOOKS } else { 1 };
             for look in 1..=looks {
                 if !pace.go(&mut s, sc.duration * look as f64 / looks as f64)? {
                     return Ok(None);
                 }
                 if look < looks
-                    && let Some(v) = lost(d, &whole, Some(&s.finish()?))
+                    && let Some(v) = lost(d, &whole, Some(&pace.report(&mut s)?))
                 {
                     return Ok(Some(Ran::Lost(v)));
                 }
             }
-            whole.push(s.finish()?);
+            whole.push(pace.report(&mut s)?);
             if j.short
                 && i + 1 < scenarios.len()
                 && let Some(v) = lost(d, &whole, None)
@@ -181,19 +181,30 @@ fn together(d: &Design, ran: Vec<Ran>) -> Verdict {
 struct Pace<'a> {
     /// Simulated seconds.
     step: f64,
+    /// When the scenario began.
+    start: f64,
+    /// The worst second of every part counts, as in every other run.
+    seconds: Seconds,
     cancel: &'a AtomicBool,
 }
 
 impl Pace<'_> {
-    /// False when nobody waits any more.
+    /// What there is to say until now.
+    fn report(&self, s: &mut Session) -> Result<SimReport, Diag> {
+        let mut r = s.finish()?;
+        self.seconds.note(&mut r);
+        Ok(r)
+    }
+
+    /// Goes on until so many seconds after the start. False when nobody waits any more.
     fn go(&mut self, s: &mut Session, until: f64) -> Result<bool, Diag> {
         loop {
             if self.cancel.load(Ordering::Relaxed) {
                 return Ok(false);
             }
-            let next = (s.now() + self.step).min(until);
+            let next = (s.now() - self.start + self.step).min(until);
             let start = Instant::now();
-            s.run_until(next)?;
+            self.seconds.run_until(s, self.start, next)?;
             match start.elapsed().as_millis() {
                 0..50 => self.step *= 2.0,
                 200.. => self.step *= 0.5,

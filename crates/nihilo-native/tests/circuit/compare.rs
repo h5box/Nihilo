@@ -301,15 +301,17 @@ pub fn referee() -> bool {
 /// Tolerances of the referee and his longest step as a share of the usual one. His own
 /// errors add up as well, in a ring of a dozen periods to a third of a nanosecond. And his
 /// switches may close too early, when only a step that he takes back was beyond the level.
-const STRICTER: [(f64, f64); 3] = [(1e-4, 1.0), (1e-5, 0.1), (1e-6, 0.01)];
+/// Last, how long his switches take, s: a load that turns its own part off lasts for two
+/// picoseconds, of which slow ones see little.
+const STRICTER: [(f64, f64, f64); 3] = [(1e-4, 1.0, 20e-12), (1e-5, 0.1, 0.2e-12), (1e-6, 0.01, 0.2e-12)];
 
 /// When the two do not agree the referee is asked again, for a better answer. The error
 /// tells why there is nothing to compare.
 pub fn compare(name: &str, case: &Case, fidelity: Fidelity) -> Result<Comparison, String> {
     let ours = Ours::of(case, fidelity)?;
     let mut last = Err(String::new());
-    for (reltol, share) in STRICTER {
-        match ours.against(name, case, fidelity, reltol, share * case.step) {
+    for (reltol, share, edge) in STRICTER {
+        match ours.against(name, case, fidelity, (reltol, share * case.step, edge)) {
             Ok(c) if c.agrees() => return Ok(c),
             // A referee who gives up when he has to be stricter does not count.
             Err(_) if last.is_ok() => {}
@@ -346,10 +348,17 @@ impl Ours {
         Ok(Ours { device, events, course })
     }
 
-    fn against(&self, name: &str, case: &Case, fidelity: Fidelity, reltol: f64, step: f64) -> Result<Comparison, String> {
+    fn against(&self, name: &str, case: &Case, fidelity: Fidelity, (reltol, step, edge): (f64, f64, f64)) -> Result<Comparison, String> {
         let changes: Vec<u64> = self.course.iter().map(|(t, _)| *t).collect();
-        let mut trial =
-            Trial { design: &case.bench.design, celsius: case.celsius, course: self.course.clone(), seconds: case.seconds, step, reltol };
+        let mut trial = Trial {
+            design: &case.bench.design,
+            celsius: case.celsius,
+            course: self.course.clone(),
+            seconds: case.seconds,
+            step,
+            reltol,
+            edge,
+        };
         let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("spice").join(name);
         let mut waves = judge(&trial, &dir).map_err(|e| format!("the referee gave up: {e}"))?;
         while !saw_everything(&waves, &changes) {

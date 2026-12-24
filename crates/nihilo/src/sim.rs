@@ -5,6 +5,7 @@ use crate::{Context, Done, picture};
 use nihilo_ir::*;
 use nihilo_native::{RunOptions, findings};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 /// Seconds between two looks at the displays with `--frames`.
@@ -129,9 +130,10 @@ impl Sim {
         }
         for (part, text) in &n.consoles {
             let _ = writeln!(out, "  {part} received");
-            let mut lines: Vec<String> = text.lines().map(shortened).collect();
-            if let Some(more) = lines.len().checked_sub(2 * LINES).filter(|n| *n > 0) {
-                lines.splice(LINES..LINES + more, [format!("  .. {more} more lines in {}", console_file(r, node, part))]);
+            let (lines, more) = ends(text);
+            let mut lines: Vec<String> = lines.iter().map(|l| format!("| {}", l.escape_debug())).collect();
+            if more > 0 {
+                lines.insert(LINES, format!("  .. {more} more lines in {}", console_file(r, node, part)));
             }
             lines.iter().for_each(|line| out.extend(["    ", line, "\n"]));
         }
@@ -182,12 +184,31 @@ fn pace(r: &SimReport) -> String {
     if speed < 9.95 { format!("{speed:.1}") } else { format!("{speed:.0}") }
 }
 
-/// A line of a terminal.
+/// The first and the last lines of a terminal, and how many are missing between them.
+fn ends(text: &str) -> (Vec<String>, usize) {
+    let mut lines: Vec<&str> = text.lines().collect();
+    let more = lines.len().saturating_sub(2 * LINES);
+    if more > 0 {
+        lines.drain(LINES..LINES + more);
+    }
+    (lines.into_iter().map(shortened).collect(), more)
+}
 fn shortened(line: &str) -> String {
     match line.char_indices().nth(CHARS) {
-        Some((end, _)) => format!("| {} .. {} more characters", line[..end].escape_debug(), line[end..].chars().count()),
-        None => format!("| {}", line.escape_debug()),
+        Some((end, _)) => format!("{} .. {} more characters", &line[..end], line[end..].chars().count()),
+        None => line.into(),
     }
+}
+/// What a terminal received, for a program: as it was, unless that is more than anybody reads.
+fn excerpt(text: &str, file: &str) -> String {
+    let (mut lines, more) = ends(text);
+    if more == 0 && text.lines().eq(lines.iter().map(String::as_str)) {
+        return text.into();
+    }
+    if more > 0 {
+        lines.insert(LINES, format!(".. {more} more lines in {file}"));
+    }
+    lines.join("\n")
 }
 
 /// The first few, and how many more there are.
@@ -270,12 +291,15 @@ pub fn digest(d: &Design, runs: &[SimReport]) -> Vec<Value> {
         let parts: serde_json::Map<String, Value> = d.parts.iter().zip(&n.parts).map(|(p, s)| (p.path.clone(), json!(s))).collect();
         let nets: serde_json::Map<String, Value> = d.nets.iter().zip(&n.nets).map(|(x, s)| (x.name.clone(), json!(s))).collect();
         let waves: Vec<Value> = n.waves.iter().map(|w| json!({ "net": d.nets[w.net].name, "file": wave_file(d, r, i, w) })).collect();
+        let consoles: BTreeMap<&String, String> =
+            n.consoles.iter().map(|(part, text)| (part, excerpt(text, &console_file(r, i, part)))).collect();
+        let files: BTreeMap<&String, String> = n.consoles.keys().map(|part| (part, console_file(r, i, part))).collect();
         let frame = |f: &Frame| match picture::is_picture(f) {
             true => json!({ "part": d.parts[f.part].path, "at": f.at, "file": frame_file(d, r, i, f) }),
             false => json!({ "part": d.parts[f.part].path, "at": f.at, "colour": picture::colour(f) }),
         };
         json!({
-            "consoles": n.consoles, "log": n.log, "supply": n.supply, "firmware": n.firmware,
+            "consoles": consoles, "console_files": files, "log": n.log, "supply": n.supply, "firmware": n.firmware,
             "parts": parts, "nets": nets, "waves": waves, "frames": n.frames.iter().map(frame).collect::<Vec<_>>(),
         })
     };
@@ -367,6 +391,12 @@ mod tests {
         assert!(term.contains(&first) && term.contains("    | line 99961\n") && term.contains(last), "{term}");
         assert!(text.len() < 10_000);
         let digest = digest(&d, &runs);
+        let node = &digest[0]["nodes"][0];
+        let term = node["consoles"]["term"].as_str().unwrap();
+        assert!(term.contains(&format!("line {}\n.. 99921 more lines in build/sim/boot/term.txt\nline 99961\n", LINES - 1)), "{term}");
+        assert!(term.ends_with(&last[..last.len() - 1]) && term.len() < 2000);
+        assert_eq!(node["console_files"]["term"], "build/sim/boot/term.txt");
+        assert_eq!(excerpt("a\r\n\tb", "x"), "a\r\n\tb");
         assert_eq!(digest[0]["nodes"][0]["frames"].as_array().unwrap().len(), 4);
 
         // On a slow machine, and with a display that is off in the end.

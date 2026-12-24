@@ -241,7 +241,7 @@ pub fn lost(d: &Design, whole: &[SimReport], underway: Option<&SimReport>) -> Op
         let mut r = r.clone();
         r.checks.retain(|c| c.at.is_some());
         for n in &mut r.nodes {
-            // Averages may still go down.
+            // Averages may still go down. The worst second so far stays.
             n.supply.avg_amps = 0.0;
             n.parts.iter_mut().for_each(|p| (p.avg_amps, p.avg_watts) = (0.0, 0.0));
         }

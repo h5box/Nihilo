@@ -1,0 +1,61 @@
+/* Thresholds of the AO3400A, 0.65 V to 1.45 V, and of the AO3401A, 0.5 V to 1.3 V
+ * the other way round, from their datasheets. */
+#include "bench.h"
+
+#include <string.h>
+
+#if HIGH_SIDE
+extern const nh_model ao3401a;
+#define MODEL ao3401a
+#define LEAST 0.5
+#define MOST 1.3
+#else
+extern const nh_model ao3400a;
+#define MODEL ao3400a
+#define LEAST 0.65
+#define MOST 1.45
+#endif
+
+/* So much drive that the transistor would conduct with more. */
+static void drive(bench *b, double volts) {
+    bench_volts(b, PIN_S, HIGH_SIDE ? 5 : 1);
+    bench_volts(b, PIN_G, HIGH_SIDE ? 5 - volts : 1 + volts);
+}
+
+static int faults_at(double volts) {
+    bench *b = bench_new(&MODEL, 3);
+    drive(b, 0);
+    bench_power(b, true);
+    bench_run(b, 95 * NH_MS);
+    drive(b, volts);
+    bench_run(b, 119 * NH_MS);
+    CHECK(bench_faults(b) == 0);
+    bench_run(b, 121 * NH_MS);
+    int faults = bench_faults(b);
+    CHECK(!faults || strstr(bench_log(b), "the gate rests at ") != NULL);
+    bench_free(b);
+    return faults;
+}
+
+/* From off to on in 200 ms. */
+static void an_edge_is_no_rest(void) {
+    bench *b = bench_new(&MODEL, 3);
+    drive(b, 0);
+    bench_power(b, true);
+    for (int ms = 0; ms <= 300; ms++) {
+        drive(b, ms < 200 ? ms * 3.3 / 200 : 3.3);
+        bench_run(b, (nh_time)ms * NH_MS);
+    }
+    CHECK(bench_faults(b) == 0);
+    bench_free(b);
+}
+
+int main(void) {
+    CHECK(faults_at(LEAST - 0.01) == 0);
+    CHECK(faults_at(LEAST + 0.01) > 0);
+    CHECK(faults_at(MOST - 0.01) > 0);
+    CHECK(faults_at(MOST + 0.01) == 0);
+    CHECK(faults_at(0) == 0 && faults_at(3.3) == 0);
+    an_edge_is_no_rest();
+    return 0;
+}

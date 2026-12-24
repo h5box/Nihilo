@@ -13,6 +13,7 @@ part Ao3400a {
     model {
         nmos m D G S vto 1.45V kp 140 lambda 0.073 rds 17mohm cgs 816pF cgd 120pF cds 25pF body_is 1.76e-10A body_n 1.204 body_rs 12.5mohm
     }
+    behavior "gate.c" { symbol ao3400a }
     rating { amps 5.7A; peak-amps 30A; volts 30V; watts 1.4W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AO3400A"; lcsc "C20917"

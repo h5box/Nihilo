@@ -143,8 +143,9 @@ fn is_same(a: &Overload, b: &Overload) -> bool {
     (&a.subject, a.what, is_above(a)) == (&b.subject, b.what, is_above(b))
 }
 
+/// Beyond a limit of 0 everything is infinitely much, so there the values are compared.
 fn excess(o: &Overload) -> f64 {
-    (o.value / o.limit).abs()
+    if o.limit == 0.0 { o.value.abs() } else { (o.value / o.limit).abs() }
 }
 
 /// Whether the attack is to blame: the device does not do this to itself, or a good
@@ -264,6 +265,13 @@ mod tests {
     }
 
     /// What is 10 mV within its limits with coarse tolerances is worth a second look.
+    #[test]
+    fn worse_beyond_a_limit_of_zero() {
+        let over = |value: f64| Overload { part: 0, subject: "r".into(), what: "voltage", value, limit: 0.0, unit: Unit::Volt };
+        assert!(is_news(&over(-5.0), &[over(-0.5)]) && !is_news(&over(-0.52), &[over(-0.5)]));
+        assert_eq!(worst([over(-0.5), over(-5.0), over(-1.0)]).iter().map(|o| o.value).collect::<Vec<_>>(), [-5.0]);
+    }
+
     #[test]
     fn close_to_either_limit() {
         let d = healthy(&[]);

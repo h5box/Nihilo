@@ -9,6 +9,8 @@ use nihilo_native::{Firmware, Image, Injection, RunOptions, Session, SessionOpti
 
 /// Seconds between two looks at what the terminal has received.
 const POLL: f64 = 0.02;
+/// So long the script waits for the rest of a line, which may tell of a problem.
+const REST: f64 = 0.3;
 /// A programming tool answers bits of 1 us and more, so its pin has to follow
 /// this fast, s.
 const EDGE: f64 = 2e-6;
@@ -389,6 +391,8 @@ impl<'a> Bench<'a> {
 
     fn expect(&mut self, wanted: &str, within: f64, never: &[String]) -> Result<Reading, Diag> {
         let start = self.s.now();
+        // When the text was there for the first time.
+        let mut came = None;
         loop {
             let all = self.listen()?;
             if let Some(bad) = never.iter().find(|n| all.contains(n.as_str())) {
@@ -396,8 +400,13 @@ impl<'a> Bench<'a> {
             }
             let fresh = all.get(self.read..).unwrap_or("");
             if let Some(found) = text::find(wanted, fresh) {
-                self.read += found.end;
-                return Ok(Reading::Text { numbers: found.numbers, line: found.line, after: self.s.now() - start });
+                let came = *came.get_or_insert(self.s.now());
+                if never.is_empty() || fresh[found.end..].contains('\n') || self.s.now() - came >= REST {
+                    self.read += found.end;
+                    return Ok(Reading::Text { numbers: found.numbers, line: found.line, after: came - start });
+                }
+                self.go(POLL)?;
+                continue;
             }
             if self.s.now() - start >= within {
                 let said = fresh.trim().lines().last().unwrap_or("");

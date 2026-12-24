@@ -116,3 +116,31 @@ fn a_short_behind_the_button_is_an_overload() {
     let r = act(&damaged(&d, Fault::Bridge { a: pin(0), b: pin(1) }));
     assert!(matches!(r, Reading::Overload(amps) if amps > 0.05), "{r:?}");
 }
+
+/// The board says what it should and ends the line with a problem, which leaves it a while
+/// later: the script reads to the end of the line, and so does the simulated jig.
+#[test]
+fn a_problem_at_the_end_of_the_line() {
+    let (mut p, _) = device("node");
+    let speak = |rest: &str| {
+        format!(
+            "#include \"board.h\"\n#include \"hal.h\"\nint main(void) {{\n    hal_uart_init(BOARD_SERIAL, 115200);\n    \
+             hal_uart_puts(BOARD_SERIAL, \"T=22\");\n    hal_sleep_ms(60);\n    hal_uart_puts(BOARD_SERIAL, \"{rest}\\n\");\n    \
+             for (;;)\n        hal_idle();\n}}\n"
+        )
+    };
+    let mut says = |rest: &str| {
+        p.overlay.insert("fw/main.c".into(), speak(rest));
+        let d = nihilo_lang::compile(&p).design.unwrap();
+        let f = nihilo_native::build_firmware(&p, &d).unwrap();
+        let net = |name| d.net_by_name(name).unwrap();
+        let serial = SerialPort { tx: net("SERIAL_TX"), rx: Some(net("SERIAL_RX")), baud: 115200 };
+        let stand = Stand::new(&p, &d, Some(serial), f.as_ref()).unwrap();
+        let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
+        b.step(&TestAction::Power { net: net("V3V3"), volts: 3.3, limit_amps: 0.2 });
+        b.step(&TestAction::Flash { net: net("mcu.PD1"), image: String::new(), sha256: String::new() });
+        b.step(&TestAction::Expect { text: "T=22".into(), within_seconds: 0.5, numbers: vec![], never: vec!["ERR".into()] })
+    };
+    assert!(matches!(says(" ERR 7"), Reading::Wrong(why) if why.contains("ERR 7")));
+    assert!(matches!(says(" fine"), Reading::Text { line, .. } if line == "T=22 fine"));
+}
