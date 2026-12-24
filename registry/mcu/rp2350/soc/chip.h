@@ -105,7 +105,8 @@ enum { BLOCK_LIST(BLOCK_NUMBER) BLOCKS };
 
 /* Those of the first list are due in a cycle of clk_sys and stay right when the clock changes, those of
  * the second at a moment. */
-/* clang-format off: it finds another layout for such a list each time. */
+/* clang-format would find another layout for such a list each time. */
+/* clang-format off */
 #define CLOCKED_LIST(W)                                                                                                \
     W(PWM0, pwm_due, 0)                                                                                                \
     W(PWM1, pwm_due, 1)                                                                                                \

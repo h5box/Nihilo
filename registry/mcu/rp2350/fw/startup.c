@@ -4,7 +4,8 @@
 #include "hal.h"
 
 /* DS table 95 */
-/* clang-format off: it finds another layout for such a list each time. */
+/* clang-format would find another layout for such a list each time. */
+/* clang-format off */
 #define INTERRUPTS(V)                                                                                                  \
     V(0, TIMER0_IRQ_0)                                                                                                 \
     V(1, TIMER0_IRQ_1)                                                                                                 \

@@ -6,7 +6,8 @@
 #include <string.h>
 
 /* DS table 95 */
-/* clang-format off: it finds another layout for such a list each time. */
+/* clang-format would find another layout for such a list each time. */
+/* clang-format off */
 #define IRQ_LIST(I)                                                                                                    \
     I(TIMER0_0, 0)                                                                                                     \
     I(TIMER0_1, 1)                                                                                                     \
