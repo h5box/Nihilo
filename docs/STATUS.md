@@ -148,11 +148,24 @@ instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` r
 
 ## Bodies and joints
 
-There is an engine for links and joints and a reader for robot descriptions in MJCF, but no command, no
-source and no scenario uses them yet.
+There is an engine for links and joints, and robot descriptions in MJCF and URDF can be read and written,
+but no command, no source and no scenario uses them yet.
 
-- Nothing touches anything: links pass through each other, the table and the floor. A joint only knows its own
-  stops.
+- Reduced joints have been fitted to servos computed in tests, not yet to a board with its firmware. They know no
+  dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond
+  that shows as the distance that is reported with it.
+- A film of the poses over time plays in a page of its own, with simple solids instead of the real shapes and without the
+  torques; `nihilo view` does not show it yet.
+- Links pass through each other, the table and the floor, except where pads and blocks were given: balls and corners
+  against boxes and the ground, at most 32 contacts at a time. Edges do not meet edges, two round things do not meet, and a
+  corner beside a block does not see it. No robot description brings pads along, and none is written out with them.
+  The force of a blow depends on the step, and friction begins one step after the first touch.
+- A pad takes the way out through the nearest side of a block. One that presses at its very edge can slip off to the other side.
+- Which links would touch in a pose can be asked, but only of the simple solids of the description, not of its
+  meshes, and neighbours on one joint are left out. How far a joint can turn is looked at every degree or
+  millimetre: something thinner can be missed.
+- The hardest pose to hold, the reach and the angles for a place are searched from 65 starts. A better one that none
+  of them leads to stays unknown. The hardest pose and the reach do not care whether links touch there.
 - Trees only. No closed chains, no ball joints, no cables that pull, no soft bodies, no resistance of
   the air. At most 64 links.
 - A stop is as good as rigid and does not bounce, so the force of a blow is not the real one.

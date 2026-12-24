@@ -2,14 +2,24 @@
 //! here are the machine as data, descriptions of robots in and out, and the geometry of motion.
 //! See docs/ARCHITECTURE.md.
 
+pub mod film;
 pub mod mjcf;
 pub mod model;
+pub mod reach;
 mod read;
+pub mod reduced;
 pub mod space;
+pub mod touch;
+pub mod urdf;
+mod write;
 pub mod xml;
 
+pub use film::Film;
 pub use model::*;
+pub use reach::{Found, Goal, Hold, Reach, Way};
+pub use reduced::Reduced;
 pub use space::{Mass, Pose, Turn};
+pub use touch::{Clash, Touch};
 
 /// The arm SO-101 of The Robot Studio, see `models/README.md`.
 pub const SO101: &str = include_str!("../models/so101.xml");

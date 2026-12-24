@@ -32,8 +32,17 @@ def answer(m, d, q):
         return {"at": d.xpos[1:].tolist(), "turn": d.xquat[1:].tolist(), "sites": d.site_xpos.tolist()}
     if what == "held":
         # Torque that holds everything still, without friction and stops.
-        mujoco.mj_inverse(m, d)
-        return d.qfrc_bias.tolist()
+        mujoco.mj_forward(m, d)
+        return (d.qfrc_bias - d.qfrc_passive).tolist()
+    if what == "distances":
+        # From the first solid to every other one.
+        m.opt.ccd_tolerance, m.opt.ccd_iterations = 1e-12, 500
+        mujoco.mj_kinematics(m, d)
+        return [mujoco.mj_geomDistance(m, d, 0, i, 100.0, None) for i in range(1, m.ngeom)]
+    if what == "touching":
+        mujoco.mj_fwdPosition(m, d)
+        of = [[int(m.geom_bodyid[g]) for g in c.geom] + [int(g) for g in c.geom] for c in d.contact if c.dist < 0]
+        return sorted({(m.body(a).name, m.body(b).name) for a, b, _, _ in of})
     if what == "inertia":
         mujoco.mj_forward(m, d)
         full = np.zeros((m.nv, m.nv))
