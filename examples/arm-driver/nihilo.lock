@@ -106,7 +106,7 @@ sha256 = "e93348de0260ce0243ef839fcae2dd187760f88e019d078398df487e81f99475"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "98b54a51db7a8660d77611cc77a62dd87eea22def801deb660e7b37b59d919d5"
+sha256 = "a23be359e8afa7965c811ca79643ef1c3f7c1286b4efad2a52ae56d08460a5a5"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
