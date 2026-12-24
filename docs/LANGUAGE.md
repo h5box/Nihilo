@@ -795,6 +795,7 @@ the part gets if the scenario goes on for good. `nihilo view` shows every scenar
 moves and presses each stop, always while a joint is at its fastest. No joint may be faster than its `speed` or get more than its
 `torque` from its drive (R015), no part may be overloaded (R003), a stop has to stop (R016), and after a loose plug the
 machine has to keep the promises of the scenario again (R017). So give every joint its limits.
+Then it presses each stop while firmware gone mad moves all pins of all controllers, and says what the nets of `cuts` still get (J023).
 
 ## What the compiler adds
 

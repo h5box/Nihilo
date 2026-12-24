@@ -1,11 +1,12 @@
 //! Attacks on a whole machine: cables that break or come loose, joints that something holds, and stops in the
-//! middle of a motion. What a single device has to bear is [`redteam`](crate::redteam())'s.
+//! middle of a motion, and while all firmware has gone mad. What a single device has to bear is [`redteam`](crate::redteam())'s.
 
 use crate::Watch;
 use crate::crew::{Clock, interrupted};
+use crate::mad;
 use crate::redteam::RedteamOptions;
 use nihilo_ir::machine::{
-    CableId, JointId, JointKind, Machine, MachineAction, MachineExpect, MachineExpectation, MachineScenario, MachineStep, StopId,
+    CableId, JointId, JointKind, Machine, MachineAction, MachineExpect, MachineExpectation, MachineScenario, MachineStep, Stop, StopId,
 };
 use nihilo_ir::{AttackResult, CheckResult, Diag, Diags, Expectation, Fidelity, RedteamReport, SimReport, Unit, Verdict, format_si};
 use nihilo_lang::closest;
@@ -33,7 +34,7 @@ const WORSE: f64 = 1.1;
 /// Of what a drive may give, it may do so much work after a stop, as an angle: 1 degree.
 const LEFT: f64 = 0.0175;
 
-const CATEGORIES: [&str; 5] = ["cable", "wire", "loose", "block", "stop"];
+const CATEGORIES: [&str; 6] = ["cable", "wire", "loose", "block", "stop", "mad"];
 
 #[derive(Clone, Copy)]
 enum What {
@@ -41,6 +42,8 @@ enum What {
     Loose(CableId),
     Block(JointId),
     Stop(StopId),
+    /// The same while every controller does the worst it can with its pins. No scenario matters.
+    Mad(StopId),
 }
 
 struct Attack {
@@ -55,14 +58,23 @@ struct Attack {
 pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
     let started = Instant::now();
     let m = &stand.whole.machine;
-    w.say(format!("watching the undisturbed machine in {} scenarios", m.scenarios.len()));
+    // Firmware that has gone mad has nothing to do with a scenario.
+    let mad_alone = !o.only.is_empty() && o.only.iter().all(|name| name == "mad" || m.stops.iter().any(|s| mad::name(s) == *name));
+    let scenarios = if mad_alone { &[] } else { &m.scenarios[..] };
+    if !scenarios.is_empty() {
+        w.say(format!("watching the undisturbed machine in {} scenarios", scenarios.len()));
+    }
     let cancel = w.cancel;
-    let calm = w.each(&m.scenarios, |sc| play(stand, sc, cancel), |_, _| None)?.into_iter().collect::<Result<Vec<_>, _>>()?;
-    let broken: Vec<Diag> = m.scenarios.iter().zip(&calm).filter_map(|(sc, p)| unfit(sc, p)).collect();
+    let calm = w.each(scenarios, |sc| play(stand, sc, cancel), |_, _| None)?.into_iter().collect::<Result<Vec<_>, _>>()?;
+    let broken: Vec<Diag> = scenarios.iter().zip(&calm).filter_map(|(sc, p)| unfit(sc, p)).collect();
     if !broken.is_empty() {
         return Err(Diags(broken));
     }
     let attacks = select(list(stand, &calm), &o.only)?;
+    let mad = attacks.iter().any(|a| matches!(a.what, What::Mad(_))).then(|| {
+        w.say("building firmware that has gone mad for every controller");
+        stand.mad()
+    });
     let total = attacks.len();
     w.say(format!("{total} attacks"));
     let mut clock = Clock::new(total);
@@ -71,7 +83,11 @@ pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<Redte
         let bad = r.verdict > r.tolerated;
         (clock.strikes(done, 10) || bad).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done), r.name))
     };
-    let results = w.each(&attacks, |a| judge(stand, &calm[a.scenario], a, cancel), news)?;
+    let one = |a: &Attack| match (a.what, &mad) {
+        (What::Mad(stop), Some(mad)) => mad::press(stand, mad, stop, cancel),
+        _ => judge(stand, &calm[a.scenario], a, cancel),
+    };
+    let results = w.each(&attacks, one, news)?;
     let undisturbed = calm.iter().map(|p| p.report.seconds).sum();
     let mut report = RedteamReport {
         attacks: Vec::new(),
@@ -162,6 +178,8 @@ fn list(stand: &Stand, calm: &[Played]) -> Vec<Attack> {
             add("stop", What::Stop(s), stop.name.clone(), worst);
         }
     }
+    let mad = |(s, stop): (StopId, &Stop)| Attack { name: mad::name(stop), category: "mad", scenario: 0, at: 0.0, what: What::Mad(s) };
+    out.extend(m.stops.iter().enumerate().map(mad));
     out
 }
 
@@ -186,7 +204,7 @@ fn attacked(m: &Machine, a: &Attack) -> MachineScenario {
         What::Cable(cable, wire) => MachineAction::Cut { cable, wire, hold: None },
         What::Loose(cable) => MachineAction::Cut { cable, wire: None, hold: Some(LOOSE) },
         What::Block(joint) => MachineAction::Block { joint, hold: None },
-        What::Stop(stop) => MachineAction::Stop { stop },
+        What::Stop(stop) | What::Mad(stop) => MachineAction::Stop { stop },
     };
     // Whatever else the scenario does at that moment comes first.
     let place = sc.steps.partition_point(|s| s.at <= a.at);

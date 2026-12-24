@@ -4,11 +4,13 @@ use crate::check::checked_machine;
 use crate::sim::{stand, told_from_here};
 use crate::stages::{attacked, built, sound, write_all};
 use crate::{Context, Done, Outcome, picture};
+use nihilo_ir::machine::Machine;
 use nihilo_ir::*;
 use nihilo_lab::{RedteamOptions, assault};
-use nihilo_lang::{Found, MachineProject};
+use nihilo_lang::{CompiledMachine, Found, MachineProject};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
+use std::path::Path;
 
 /// Attacks named one by one where many went wrong; the rest is counted.
 const NAMED: usize = 6;
@@ -65,13 +67,15 @@ impl Redteam {
         let (c, mut diags) = checked_machine(project, false)?;
         diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
         let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
-        let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {
+        // A stop that is not proved to cut is no reason not to press it.
+        let unsound = out.diags.0.iter().any(|x| x.is_error() && x.code != "J020");
+        let Some(m) = c.machine.as_ref().filter(|_| !unsound) else {
             out.text = "nothing is built from a machine with errors\n".into();
             return Ok(out);
         };
-        if m.scenarios.is_empty() {
+        if m.scenarios.is_empty() && m.stops.is_empty() {
             let help = "write a `scenario` in which it moves; `nihilo explain language`, Machines, shows how";
-            return Err(Diag::error("E040", "the machine has no scenario, so there is nothing to attack").help(help).into());
+            return Err(Diag::error("E040", "the machine has no scenario and no stop, so there is nothing to attack").help(help).into());
         }
         let options = RedteamOptions { seed: self.seed, only: self.attacks.clone() };
         let stand = match stand(&project.root, &c, m, ctx) {
@@ -99,6 +103,18 @@ impl Redteam {
         }
         Ok(out)
     }
+}
+
+/// Presses every stop of a machine while the firmware of all controllers has gone mad, and what each net of a stop had then.
+pub fn stops(root: &Path, c: &CompiledMachine, m: &Machine, ctx: &mut Context) -> Result<(Vec<String>, Diags), Diags> {
+    let stand = stand(root, c, m, ctx)?;
+    let options = RedteamOptions { only: vec!["mad".into()], ..RedteamOptions::default() };
+    let report = assault(&stand, &options, &mut ctx.watch())?;
+    let told = report.attacks.iter().flat_map(|a| a.findings.iter().map(|f| f.message.clone())).collect();
+    let mut found = findings(&report);
+    found.0.retain(|x| x.severity > Severity::Note);
+    found.0.iter_mut().for_each(|x| told_from_here(c, m, &stand.whole.design, x));
+    Ok((told, found))
 }
 
 /// What the attacks found, every cause once. Whatever is worse than its kind

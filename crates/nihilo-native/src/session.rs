@@ -119,7 +119,7 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 7;
+const PROTOCOL: u32 = 8;
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
@@ -494,6 +494,27 @@ impl Session {
         w.index(self.known.node(node)?);
         w.u8(hold as u8);
         self.tell(Request::Hold, &w)
+    }
+
+    /// Bytes in the RAM of a controller, read as a debugger does while the program runs.
+    pub fn peek(&mut self, node: usize, chip: PartId, address: u32, bytes: usize) -> Result<Vec<u8>, Diag> {
+        let there = self.memory(Some(node), chip, address, bytes, &[])?;
+        if there.len() == bytes { Ok(there) } else { Err(self.link.distrust()) }
+    }
+
+    /// Writes there, between two instructions of the program.
+    pub fn poke(&mut self, node: Option<usize>, chip: PartId, address: u32, bytes: &[u8]) -> Result<(), Diag> {
+        self.memory(node, chip, address, 0, bytes).map(|_| ())
+    }
+
+    fn memory(&mut self, node: Option<usize>, chip: PartId, address: u32, told: usize, bytes: &[u8]) -> Result<Vec<u8>, Diag> {
+        let mut w = Writer::default();
+        w.index(self.known.node(node)?);
+        w.u32(self.known.part(chip)?);
+        w.u32(address as usize);
+        w.u32(told);
+        w.text(bytes);
+        self.ask(Request::Memory, &w)
     }
 
     /// From now on something is wrong with a part, or nothing any more. Refused if that cannot happen to it.

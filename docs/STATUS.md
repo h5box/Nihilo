@@ -138,12 +138,20 @@ a part off the boards by what its model tells within the scenario, so a winding 
 `nihilo motion` writes the bodies for other programs; what a motor can do without getting too hot is
 not in them. `nihilo fab` packs what the devices need and what joins them. It makes no drawings of
 links and does not price links, cables and the plugs at their ends. It plays the scenarios of the
-machine before it packs, but attacks each device alone: `order.md` says so to whoever orders.
+machine before it packs and presses each stop under firmware gone mad (J023), but makes all other attacks on each
+device alone: `order.md` says so to whoever orders.
 
 `redteam` plays each scenario of a machine again with every cable and every wire cut for good, every cable loose for 10 ms, every
 joint that moves held for good and every stop pressed, each at the moment at which a joint is fastest, one thing at a time. Limits
 of joints, ratings of parts and what the stops promise decide. Shorts between wires, a joint that somebody throws, values at the ends of their
 tolerance and other moments are not tried; what connectors and supplies of a device have to bear is tried on the device alone.
+Firmware gone mad (J023) reaches the pins that `hal.h` has. It leaves alone reset and debugger pins and on some chips one that
+chooses how the chip starts (PB8 of the STM32G4, PB2 of the STM32F405, IO9 of the ESP32-C3), and names those that are wired only in
+the data of J023. Pins are open, high, low, pulled up or toggle at 25 kHz: no analog output, no other frequency and no bus. A chip
+without a model does nothing, parts have the values of their models and not the worst of their datasheets, no part breaks from what
+the pins do to it, and all boards have one ground. Of 26 machines made to fool the proof 16 are alive after the
+stop, and this finds 11. It misses a chip without a model, two transistors at the lowest threshold of their datasheets, a diode in a
+regulator that its package does not know, and boards whose grounds no wire joins.
 A machine that stands still after a cut cable counts as well behaved, even if it needs a person to go on. The runs are those of
 plain `sim`: an overload of less than about 5 % may be missed.
 
