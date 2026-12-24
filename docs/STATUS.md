@@ -20,7 +20,7 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- Five types of microcontroller, the CH32V003, the ESP32-C3, the STM32G431, the STM32G474 and the STM32F405. A device may have
+- Seven types of microcontroller, the CH32V003, the ESP32-C3, the STM32G031, the STM32G431, the STM32G474, the STM32F405 and the beginnings of an RP2354A. A device may have
   several, each with firmware of its own, which the simulator runs side by side. Two that both work all the time and never wait take
   turns every few instructions, which costs more than the instructions: two at 48 MHz that ask
   each other through a serial line without a pause ran 1.6 times as fast as real time on one core
@@ -321,9 +321,15 @@ which firmware is told of when it asks for another mode; the memory protection u
 debugging. An exclusive store fails only if an exception came between, and not because the address is
 another one than that of the load.
 
+Of the Cortex-M33 the secure state is all there is on a chip with the Security Extension. What leads out of it or asks
+for it is left out: `SG`, `BXNS`, `BLXNS`, the `TT` family and the instructions that hide floating-point registers are
+illegal instructions, and firmware that switches on the security attribution unit, gives interrupts to the
+other state or hides registers from it is told. The RP2354A has such a core.
+
 Cycles of these cores follow the tables of Arm's manuals and, for the M4, what they say of loads and stores
 that overlap; no chip was measured. A division counts the 12 cycles it takes at the most, a jump always 2 for
-filling the pipeline, and an access that is not aligned nothing extra. CoreMark, compiled with GCC 13
+filling the pipeline, and an access that is not aligned nothing extra. Arm publishes no cycles for the M33: it counts
+like the M4 with a division of 11 cycles, an estimate, and leaves out that it takes some pairs of instructions at once. CoreMark, compiled with GCC 13
 at -O3 and without wait states, comes to 2.1 per MHz on the M0+ and 2.6 on the M4. Arm published 1.8 to 2.5 for
 the first and 3.4 for the second, with its own compiler; how much of the gap is the compiler's is not
 known, so take the M4 as up to a quarter slower here than on the table.
@@ -339,23 +345,63 @@ SoftUART does just that, so here it sends only its first byte; whether the chip 
 
 **STM32F405.** Written from the manual and the datasheet and never compared with a chip. One finished image
 that asks registers, both memories, floating point and nested interrupts says the same here and on the two
-boards with this chip that QEMU plays; QEMU knows neither clocks nor pins. The model has the supply and its reset,
+boards with this chip that QEMU plays; QEMU knows neither clocks nor pins. ST's own library, HAL 1.8.6, runs on the model
+in a test: SPI, I2C as controller and as target, both also by DMA, CAN, converters both ways, timers, the flash and both watchdogs. The model has the supply and its reset,
 NRST, BOOT0, the clock tree with its limits and wait states, pins with their interrupts, bit banding, CCM RAM,
 the six serial ports, all fourteen timers, both DMA controllers, the three converters with regular and injected
-groups, SPI as a controller and both CAN controllers with their filters. Everything else is refused with a message:
-I2C, USB, the DAC, the watchdogs, writing flash and the loader of the maker. SPI has two data lines and no CRC, and
+groups, the two to analog, SPI as a controller, the three I2C units as controller and as target, both CAN controllers with their filters, OTG_FS as a device,
+both watchdogs, erasing and programming the flash, the Stop mode, and of RTC
+the calendar, the wake-up timer and the backup registers. Everything else is refused with a message:
+OTG_HS, OTG_FS as a host, Standby, option bytes, the loader of the maker, and noise and triangles of the DAC. Its output wakes up after the typical
+6.5 us and then follows at once, without its settling time of 3 us, and the 50 ohm behind its buffer are an estimate. Of I2C the SMBus mode is left out; how long the chip
+holds SDA behind the edge of SCL no document says, the model takes some 300 ns. The flash takes the typical times of the datasheet; what
+a loss of the supply leaves half erased or half programmed is made up. SPI has two data lines and no CRC, and
 its frame arrives with the last edge of the clock. Of CAN it leaves out the time triggered mode with its time stamps
 and a lost arbitration (ALST); a node that sleeps is woken by the end of a frame, not by its first bit, and since
 nobody tells what was wrong with a frame, the code of the last error is the likeliest one. Where CAN2 begins to count
-its filters the manual does not say; the model says at its own first bank. Of the serial ports it leaves out LIN, IrDA, smart
+its filters the manual does not say; the model says at its own first bank. USB has
+met no host but our own `world/computer`, which stands for Linux with a serial port. With
+TinyUSB, a driver of others (commit 2d09fd9b, its example `cdc_msc` with start-up code of ours), it is found as a serial
+port, echoes text and is found again after the plug has been out: tests/tinyusb.rs of nihilo-native, which needs a
+checkout named by `NIHILO_TINYUSB` and tries nothing without one. Where the manual is silent
+or stricter than that driver, the model follows the driver; soc/usb.c says where. OTG_FS leaves out the host,
+isochronous endpoints, the change of roles, waking the computer, the way out of stop mode by EXTI, and the current of
+its transceiver; VBUS counts from the level that a digital input takes for high. Its driver needs a crystal and stays
+silent without one, and its numbers 1209:0001 are for trials only. Of the serial ports it leaves out LIN, IrDA, smart
 cards, the synchronous mode and mute mode; of the timers DMA bursts, clearing an output by ETR, TIMx_OR and the
 trigger TRC; of DMA the flow control by a peripheral; of the converters those that work together (MULTI) and with it
 their common data register. A transfer of DMA takes five cycles, which is an estimate, and does not slow the core down. A
 converter is exact: its errors, noise and the resistance of the source are left out. The manual does not say
 whether channel 4 of TIM8 starts converters while the outputs are off; the model says no, and hal_motor.h therefore
-takes TIM1 only. There are no drivers for I2C and the watchdogs. The frequency of a crystal is a number in the source, `hse 8MHz`: whether the
-crystal starts with its capacitors is not computed. The current of the chip is interpolated between typical
+takes TIM1 only. Settings (`hal_store.h`) take the last 256 KiB of the flash, because its sectors there are that large. The frequency of a crystal is a number in the source, `hse: 8MHz`: whether the
+chip is strong enough to start it is not computed. A crystal can break as that of a G4, `hse-lasts`, with the same limits
+(see there; the clock security system of RM0090 7.2.7): the program starts anew, which lets go of a motor. The current of the chip is interpolated between typical
 values with all peripherals off. How strongly it pulls NRST low is an estimate.
+
+**RP2354A.** Written from the datasheet of 19 November 2026 and, for what the ROM leaves behind, from its published source;
+never compared with a chip. The model has one of the two Cortex-M33, the RAM, the flash inside with its cache, the
+regulator for the core voltage with its coil and capacitors, brown-out, RUN, the ring oscillator, the crystal, both PLLs,
+the clocks with their limits and the frequency counter, the ticks, both timers, the watchdog, pins with their latches,
+overrides and interrupts, SIO without its interpolators, both UARTs, all slices of PWM and the converter. Everything
+else is refused with a message: the second core, PIO, DMA, USB (whose transceiver may be switched off), SPI, I2C, HSTX,
+writing the flash, OTP, the random numbers, SHA-256, the coprocessor for redundancy, the RISC-V cores, the states of low
+power, and an image that the ROM would have to copy or that is not for the Arm cores. The ROM itself does not run: the model looks for the
+block that it looks for, says so when there is none, and starts the program after 3 ms. That time, the lock time
+of the PLLs, the current of a core that sleeps and how the regulator regulates are estimates; its ripple is left
+out. Every line that the cache fetches costs a whole command to the flash, 108 cycles of clk_sys as the ROM sets the interface up; lines in a row come
+sooner on the chip. A change of a clock's source takes no time. The pads have one resistance for all four
+strengths. The converter is exact: its errors, its noise and its input resistance, 100 kohm at least, are left out. A character
+reaches a UART half a bit late, when its stop bit is over.
+Of the functions that the ROM offers two work, `bootrom_state_reset` and of `get_sys_info` the core and the way of the last
+start; the others are found and refused when they are called, those for the flash among them. What a call takes is an
+estimate.
+The coprocessors for GPIO and doubles are there. The datasheet says what each instruction of the second one is for, not how
+its numbers lie; that follows from the sequences of the maker's SDK. Its two tables of first guesses are not
+published and are our own, so the last bits of the SDK's `_fast` functions may differ from the chip, and those of
+the exact ones do not. A NaN becomes 0 as an integer, and the version that RXVD tells is 0; no document says either.
+`cargo test --test pico` builds programs with that SDK (2.3.1), as it is, when `NIHILO_PICO_SDK` names a checkout: its start,
+clocks, timers, interrupts, PWM, converter and watchdog run, about a million results of double precision are bit for
+bit those of the computer that runs the test, and its own two tests of its library for doubles pass.
 
 **ESP32-C3.** It has been compared with Espressif's emulator, with the manual, and in instructions, memory, SPI, one serial
 port, USB and the watchdog with a real chip (`examples/truth/records`). The
@@ -364,7 +410,7 @@ new designs; its successor N4X has a later revision of the chip, and has not bee
 watchdogs, pins, the PWM, single conversions of ADC1, SPI2 as a controller that exchanges whole bytes,
 CAN, pulses for lamps from the RMT, erasing and programming the flash, the USB serial port and resets; every other unit and register it
 refuses with a message: 160 MHz, the I2C unit, the select lines, commands and wide modes of SPI, DMA,
-JTAG and downloads over USB, the greeting of the ROM there, sleep modes, the timers of the timer groups,
+JTAG and downloads over USB, the greeting of the ROM there, sleep modes (so `hal_sleep.h` is not there for this chip), the timers of the timer groups,
 user mode, drive strengths of the outputs, a reset of the core alone; of
 the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of the ADC its second
 converter, series of conversions, thresholds and attenuations other than 12 dB; of CAN the modes to
@@ -429,24 +475,32 @@ and DMA. That interrupts of up to 52 us do not spoil a frame rests on the assume
 instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` returns
 `HAL_ELATE`. No lamp has been driven by a real chip.
 
-**STM32.** Pins, supplies and footprints of three chips are there, and two of them, the STM32G431
-and the STM32G474, run firmware: models of clocks, power scales, flash with wait states, pins,
+**STM32.** Three chips are there and run firmware, the STM32G431, the STM32G474 and the STM32G031. The two G4
+have models of clocks, power scales, flash with wait states, pins,
 external interrupts, DMA, all timers but LPTIM1 and HRTIM1, all converters to digital, CORDIC, FMAC, the
-checksum unit, the converters to analog, serial ports, SPI1 to SPI3, I2C, FDCAN, the USB device with its clock recovery and both watchdogs, written from RM0440. A device with the
-STM32G031 does not simulate its firmware. Most drivers are tested against the models in another way
-still: compiled for the computer that tests them, their accesses to registers reach the model. That
-shows whether they do what `hal.h` promises, not how long they take. In `registry/mcu/stm32/test`
-the real instructions convert, put out pulses, keep time, talk and drive a bridge, and in
-`crates/nihilo-native/tests/drivers` they keep settings in flash over a loss of the supply. Both caches
-of the flash are computed: what is missing comes with one read of 64 bits and costs the wait states, as RM0440 5.3.4
+checksum unit, the converters to analog, serial ports, SPI1 to SPI3, I2C, FDCAN, the USB device with its clock recovery and both
+watchdogs, written from RM0440; the STM32G031 has the same without the blocks it lacks, written from RM0444.
+Most drivers are tested against the models in another way still: compiled for the computer that tests them,
+their accesses to registers reach the model. That shows whether they do what `hal.h` promises, not how long
+they take. In `registry/mcu/stm32/test` the real instructions convert, put out pulses, keep time, talk and
+drive a bridge, and in `crates/nihilo-native/tests/drivers` they keep settings in flash over a loss of the
+supply. Of the flash the program may rewrite the last two pages, which `hal_store.h` uses; an attempt at more
+of it stops with a message, and so does one at the program itself. Both caches of the flash of the STM32G4 are
+computed: what is missing comes with one read of 64 bits and costs the wait states, as RM0440 5.3.4
 tells. The chip gives up 32 bytes in a row at once, which are 8 bytes here. The prefetch is not computed.
 
-The converters to digital err as table 62 of DS12589 allows after a calibration: noise always, offset and
+The converters to digital of the STM32G4 err as table 62 of DS12589 allows after a calibration: noise always, offset and
 error at full scale as far as a scenario or the red team sets them, for neighbouring converters to opposite
 sides, since nobody publishes how well two of them agree. Left out are errors of linearity, the
 smaller errors of differential inputs and the drift with temperature and supply. `hal_supply_mv()` measures
 VREF+, against which `hal_adc_read()` converts too; on a board where that is not the supply, it is not the
 supply.
+
+In the Stop modes the chip draws the typical current of its datasheet at 25 °C and 3 V, with RTC half a microampere
+more; what a converter, a comparator or a DAC adds that was left on is left out, and so is what an input without a
+level draws. EXTI and RTC wake it, serial ports and I2C do not. Of RTC there are the calendar and the wake-up timer;
+alarms, timestamps, the correction of its rate, tamper pins and backup registers are refused. LSI has exactly its
+typical rate.
 
 The operational amplifiers are there as followers and with their own gain, in front of a converter:
 `hal_motor.h` measures currents through them, and `shunts.rs` finds within 2 % and 10 mA what flows in three
@@ -474,24 +528,35 @@ says that nothing watches the crystal and goes on with the oscillator inside, wh
 it on, so the bridge of a motor goes off and the program starts anew. That `hal_store.h` tells a broken word in its
 own pages from one in the program follows the manual and has not run: the models have no ECC.
 
-What the models of the G4 lack they refuse with a message, among it: Stop and Standby, MCO, fast
-programming of the flash and its option bytes, two converters that take turns
+What the models lack they refuse with a message, among it: Standby and Shutdown, MCO, fast
+programming of the flash and writing its option bytes (as they leave the factory, PB8 decides whether the G4 starts
+its boot loader, and the package asks for a resistor there), two converters that take turns
 (interleaved, alternate trigger; at one moment they can),
 retriggerable pulses, dithering, the index of an encoder, MCO or the calendar as input of a
 timer, comparators as its ETR or to clear OCxREF, bursts of a
-timer's DMA. Random numbers, UCPD and clock calendar are missing
+timer's DMA. Random numbers and UCPD are missing
 altogether, and on the G474 HRTIM1, SPI4, FMC and QUADSPI too; firmware
 that touches them is told so. CORDIC counts step by step as the chip does, but with more digits, so
 the last bits of its results differ, by some 2^-20; and a core that reads one too early waits up to
 15 cycles in the chip, but not here. The STM32G474RB has 128 KiB of flash in two banks that lie
 apart; model and linker script know the first one, and its last 4 KiB are for settings, which leaves
-60 KiB for a program. The crystal is the parameter `hse`: whether there is one at PF0 and PF1, and
-with the right capacitors, nobody checks; a program that puts something out there while the crystal
-runs is told so. A source too weak for the sampling time of the converter goes unnoticed. A break
+60 KiB for a program. The crystal is the parameter `hse`: that there is one of this frequency at PF0 and PF1, with
+the right capacitors, is checked (C065, C061); whether the chip is strong enough to start it is not. A program that puts
+something out there while the crystal runs is told so. A source too weak for the sampling time of the converter goes unnoticed. A break
 takes effect after the time of its filter; what its path through the chip takes beside that is left
 out.
 
-Its serial ports, SPI and CAN send and hear whole characters, words and frames, never edges. So a
+On the STM32G031 a jump that is taken waits as long as the flash does, and code in a row does not: that is what
+prefetch and cache are for, but a real cache holds only 16 bytes, so loops that jump about take
+longer than here, and firmware that switches either off runs here as if it had not. LPTIM1, LPTIM2 and CRC
+are missing; the converter's wait mode and oversampling, PA9 and PA10 at the pins of PA11 and
+PA12, and SYSCFG_ITLINEx are refused. `hal_motor.h` is not there for it, although its TIM1
+could drive a bridge. A new chip starts in its boot loader, also after a reset, until its supply has been off once after the first
+programming or somebody clears EMPTY in FLASH_ACR (RM0444 2.5.4). The command of the package does that; other
+programmers may not. In a scenario the flash is never empty, and while the factory test still has it so, the chip leaves all its
+pins alone, where the real boot loader sets up some for its serial ports. No real chip has been programmed with the command.
+
+Their serial ports, SPI and CAN send and hear whole characters, words and frames, never edges. So a
 serial port has a character when its stop bit is over, half a bit later than the chip; the flags for
 an idle line and for the timeout of the receiver come later by a character; the flags for noise and
 for a character under way are never set; and lines that rest at low are refused. MOSI is at rest at
@@ -503,6 +568,13 @@ model refuses once another controller calls on the bus. Its filter for spikes al
 stamps, the timeout counter, internal loop-back and the restricted mode are refused, and the delay of
 the transceiver is missing from what TDCV shows.
 
+A program of others runs on these models too: ST's own library with ST's start-up code, HAL 1.2.7 on the STM32G431 at
+160 MHz and HAL 1.4.7 on the STM32G031 at 64 MHz (`tests/stm32_library.rs`, where `tools/st-library.sh` has been run; the
+tests on GitHub do without it). It sends and gets the right data over USART with FIFO, DMA and interrupts, one wire at
+1 Mbit/s, SPI with 8 and 16 bits and I2C, on the G4 over LPUART with parity and CAN FD with a faster data phase, and both
+watchdogs bite. On the G0 it also converts a pin and the reference one after the other by DMA, makes a pulse output, and
+erases and programs a page that is still so after a reset.
+
 FMAC cuts off what does not fit, product by product: with that it finds every reference value in ST's four
 examples for the STM32G431. `stm32_library.rs` runs two of them, and two for the checksum unit, if
 `tools/st-library.sh` has fetched them; the others were run once by hand. How long a result of FMAC takes is an estimate, a cycle for each tap and four more; its
@@ -511,10 +583,6 @@ checksum early waits up to 8 cycles in the chip, but not here.
 PB4 and PB6 are pulled down by 5.1 kohm while PA9 or PA10 is high until UCPD1_DBDIS is set; that is reported as
 a mistake of the firmware, not computed.
 
-These models have also run a program of others, once and by hand: ST's own library, HAL 1.2.7, with ST's
-start-up code on the STM32G431 at 160 MHz. It sent and got the right data over USART with FIFO, DMA and
-interrupts, one wire at 1 Mbit/s, LPUART with parity, SPI with 8 and 16 bits, I2C at 400 kHz, and CAN FD with
-a faster data phase, and both watchdogs bit. No test repeats this.
 
 USB sends and hears whole packets. The serial port over it has been tried with `world/computer` alone,
 which is written after the standard but is ours too. Once, by hand, a program of others ran on the
@@ -527,7 +595,7 @@ computer are refused. The manual contradicts itself on a request that comes to a
 ready for it: the model takes it, for TinyUSB counts on that. The manual does not say how long the transceiver
 takes to start; the driver gives it 1 us. A step of the oscillator's trim is the typical one, 0.11 %.
 
-`hal_motor.h`, `hal_encoder.h`, `hal_timer.h` and `hal_store.h` are there for the G4, and all of
+`hal_motor.h` is there for the G4, `hal_encoder.h`, `hal_timer.h`, `hal_store.h` and `hal_sleep.h` for all three STM32, and all of
 `hal.h`, and with them `hal_spi.h`, `hal_half.h`, `hal_can.h` and `hal_usb.h`.
 CAN needs a crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE
 without one. Of the driver for motors this is measured on the model: pulses with one middle for 1.4
@@ -875,7 +943,7 @@ the package.
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
 | ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, numbers burnt into the eFuses for the ADC (within what the fields can hold), spread of the slow oscillator (30 %), current at 20 MHz, output resistance, bytes sampled in the middle of a bit |
 | ESP32-C3 with ESP-AT | all its times, see "Wireless network"; the rate of 1 Mbit/s at which it sends; how long it listens around a beacon |
-| STM32G4 | time from the end of a reset to the first instruction, time for VOSF beside the boost and for a change of the system clock, factors that the ADC's calibration finds and its error without them, output resistance of the DAC; an edge at a pin reaches the converter's trigger only if its line of EXTI lets it through |
+| STM32G4, STM32G031 | time from the end of a reset to the first instruction, time for VOSF beside the boost and for a change of the system clock, factors that the ADC's calibration finds and its error without them, on the STM32G4 the output resistance of the DAC, on the STM32G031 the clocks from a new choice of channels to CCRDY; an edge at a pin reaches the converter's trigger only if its line of EXTI lets it through |
 | MLT-8530 | inductance 500 uH |
 | LoudPiezo | the pump and drivers of its MAX3232: 5.5 V behind 30 ohm, switches of 120 ohm, and the voltages from which on it works. RS-232 does not pass through it. The piezo is a capacitor with 50 ohm; how loud it is nobody computes |
 | Lamps of 5 mm | 10 ohm in the curve of either; how much they bear the wrong way round is not in their sheets |

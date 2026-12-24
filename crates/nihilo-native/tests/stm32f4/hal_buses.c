@@ -2,10 +2,70 @@
 #include "program.h"
 
 #include "hal_can.h"
+#include "hal_half.h"
 #include "hal_spi.h"
 
 #include <math.h>
 #include <string.h>
+
+/* ------------------------------------------------------ one line for both */
+
+static void peer_says(int pin, const char *text, double bit) {
+    for (; *text; text++)
+        for (int i = 0; i < 10; i++) {
+            bench_wire(b, pin, ((uint32_t)(uint8_t)*text << 1 | 1 << 9) >> i & 1 ? NH_HIGH : NH_LOW);
+            program_runs((nh_time)bit);
+        }
+}
+
+/* The chip does not hear itself, lets go at once, and hears the answer that follows at once. */
+static void half_wire(void) {
+    static const hal_half wires[] = {HAL_HALF(PA9, USART1), HAL_HALF(PB10, USART3)};
+    static const int pins[] = {PIN_PA9, PIN_PB10};
+    for (int k = 0; k < 2; k++) {
+        program_start();
+        bench_pull_up(b, pins[k]);
+        CHECK(hal_half_init(wires[k], 1000000, HAL_NO_PIN) == HAL_OK);
+        program_runs(20 * NH_US);
+        CHECK(bench_drives(b, pins[k]) == NH_Z);
+        for (int again = 0; again < 2; again++) {
+            nh_time from = bench_now(b);
+            hal_half_write(wires[k], "ping", 4);
+            CHECK_NEAR((double)(bench_now(b) - from), 40e6, 1.5e6);
+            CHECK(bench_drives(b, pins[k]) == NH_Z);
+            peer_says(pins[k], "pong", 1e6);
+            bench_wire(b, pins[k], NH_Z);
+            for (int i = 0; i < 4; i++)
+                CHECK(hal_half_get(wires[k]) == "pong"[i]);
+            CHECK(hal_half_get(wires[k]) == -1);
+        }
+        CHECK(hal_half_init(wires[k], 12000000, HAL_NO_PIN) == HAL_ERANGE);
+        /* 42 MHz / 17 and 84 MHz / 33 are 1.2 % and 1.8 % off. */
+        CHECK(hal_half_init(wires[k], 2500000, HAL_NO_PIN) == HAL_ERANGE);
+    }
+}
+
+/* A transceiver with a direction pin */
+static void half_direction(void) {
+    program_start();
+    static const hal_half bus = HAL_HALF_OF(HAL_UART(PA2, PA3, USART2));
+    bench_wire(b, PIN_PA3, NH_HIGH);
+    CHECK(hal_half_init(bus, 500000, HAL_PIN(PA1)) == HAL_OK);
+    program_runs(50 * NH_US);
+    CHECK(bench_drives(b, PIN_PA1) == NH_LOW);
+    nh_time from = bench_now(b);
+    hal_half_write(bus, "abc", 3);
+    const bench_edge *list;
+    int n = bench_edges(b, &list);
+    double up = 0, down = 0;
+    for (int i = 0; i < n; i++)
+        if (list[i].pin == PIN_PA1 && list[i].at >= from)
+            *(list[i].high ? &up : &down) = (double)list[i].at;
+    CHECK(up && down - up > 60e6 && down - up < 62e6);
+    CHECK(bench_drives(b, PIN_PA1) == NH_LOW);
+    peer_says(PIN_PA3, "x", 2e6);
+    CHECK(hal_half_get(bus) == 'x' && hal_half_get(bus) == -1);
+}
 
 /* --------------------------------------------------------------------- SPI */
 
@@ -226,6 +286,8 @@ static void can_trouble(void) {
 }
 
 int main(void) {
+    RUN(half_wire);
+    RUN(half_direction);
     RUN(spi_exchanges);
     RUN(can_rates);
     RUN(can_sends);

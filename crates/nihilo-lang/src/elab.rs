@@ -1515,7 +1515,20 @@ impl<'p> Elab<'p> {
                     }
                 })
                 .collect();
-            let taken: Vec<usize> = wired.keys().copied().collect();
+            let mut away: BTreeMap<usize, String> = wired.iter().map(|(p, at)| (*p, format!("is wired in line {}", at.line))).collect();
+            // A crystal keeps its pins, also where the source has forgotten it: the check says so then.
+            for need in &def.needs {
+                let Need::Crystal { pins: (a, b), param } = *need else { continue };
+                let param = &template.params[param];
+                if let Some(ParamValue::Num(hertz)) = self.parts[part].given.get(&param.name).or(param.default.as_ref())
+                    && hertz.value > 0.0
+                {
+                    for pin in [a, b] {
+                        away.entry(pin).or_insert_with(|| format!("is for the crystal of `{}`", param.name));
+                    }
+                }
+            }
+            let taken: Vec<usize> = away.keys().copied().collect();
             let show = |i: usize| format!("{}({})", requests[i].interface.name(), requests[i].label);
             match pins::assign(def, &requests, &taken) {
                 Ok(a) => {
@@ -1554,12 +1567,12 @@ impl<'p> Elab<'p> {
                         }
                     }
                 }
-                Err(f) => self.diags.push(self.pin_failure(def, &requests, &ids, &wired, f)),
+                Err(f) => self.diags.push(self.pin_failure(def, &requests, &ids, &away, f)),
             }
         }
     }
 
-    fn pin_failure(&self, def: &PartDef, requests: &[Request], ids: &[usize], wired: &BTreeMap<usize, &Span>, f: Failure) -> Diag {
+    fn pin_failure(&self, def: &PartDef, requests: &[Request], ids: &[usize], away: &BTreeMap<usize, String>, f: Failure) -> Diag {
         let show = |i: usize| format!("{}({})", requests[i].interface.name(), requests[i].label);
         let at = |i: usize| &self.requests[ids[i]].span;
         match f {
@@ -1571,12 +1584,12 @@ impl<'p> Elab<'p> {
                 let f = pins::function(def, r.interface).unwrap();
                 let names = |m: &FunctionMap| m.show_pins(def, "+");
                 let mut ways: Vec<String> = Vec::new();
-                let mut blocked: BTreeMap<usize, &Span> = BTreeMap::new();
+                let mut blocked: BTreeMap<usize, &str> = BTreeMap::new();
                 for m in f.maps.iter().filter(|m| pins::obeys(f, m, &r.fixed)) {
                     if !ways.contains(&names(m)) {
                         ways.push(names(m));
                     }
-                    blocked.extend(m.pins.iter().flatten().filter_map(|p| Some((*p, *wired.get(p)?))));
+                    blocked.extend(m.pins.iter().flatten().filter_map(|p| Some((*p, away.get(p)?.as_str()))));
                 }
                 if ways.is_empty() {
                     let mut all: Vec<String> = f.maps.iter().map(names).collect();
@@ -1587,8 +1600,7 @@ impl<'p> Elab<'p> {
                         all.join(", ")
                     ));
                 }
-                let in_the_way: Vec<String> =
-                    blocked.iter().map(|(p, s)| format!("{} is wired in line {}", def.pins[*p].name, s.line)).collect();
+                let in_the_way: Vec<String> = blocked.iter().map(|(p, why)| format!("{} {why}", def.pins[*p].name)).collect();
                 Diag::error("E060", format!("{} needs {}, but {}", show(request), ways.join(" or "), in_the_way.join(" and ")))
                     .at(at(request))
                     .help("free one of these pins, or ask for all functions by name and let the compiler choose")

@@ -56,6 +56,8 @@ struct bench {
     double ambient;
     bool settling;
     int moves;  /* of the state, one for each call of the model */
+    int stays;  /* so many calls yet before it moves */
+    int seldom; /* calls from one move to the next, 0 for a move with each */
     bool fixed; /* it stays where it is: translated code is under way */
     int edges, room, faults;
     bench_edge *edge;
@@ -87,11 +89,16 @@ void bench_free(bench *b) {
     free(b);
 }
 
+void bench_moves_every(bench *b, int calls) {
+    b->seldom = calls - 1;
+}
+
 /* The state at a new address, the old one spoiled. */
 static void *moved(bench *b) {
     b->moves++;
-    if (b->fixed)
+    if (b->fixed || b->stays-- > 0)
         return b->state;
+    b->stays = b->seldom;
     void *next = malloc(b->m->state_size + 1);
     memcpy(next, b->state, b->m->state_size);
     memset(b->state, 0xa5, b->m->state_size);

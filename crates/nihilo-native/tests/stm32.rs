@@ -16,22 +16,25 @@ struct Lab {
     /// All sources, under the names used here.
     dir: PathBuf,
     flags: Vec<String>,
+    /// Drivers of the package that are for other chips.
+    lacks: &'static [&'static str],
     /// The chip and its surroundings, for every test program.
     objects: Vec<PathBuf>,
     /// The drivers, and what runs them here.
     drivers: OnceLock<Vec<PathBuf>>,
 }
 
-static G431: LazyLock<Lab> = LazyLock::new(|| Lab::new("g431", &[]));
+static G431: LazyLock<Lab> = LazyLock::new(|| Lab::new("g431", &[], &["_g0.c"]));
 /// `BIG` tells the tests that its pads are those of another package, and that there is more.
-static G474: LazyLock<Lab> = LazyLock::new(|| Lab::new("g474", &["-DBIG"]));
+static G474: LazyLock<Lab> = LazyLock::new(|| Lab::new("g474", &["-DBIG"], &["_g0.c"]));
+static G031: LazyLock<Lab> = LazyLock::new(|| Lab::new("g031", &[], &["hal_adc.c", "hal_can.c", "hal_motor.c", "hal_usb.c"]));
 
 fn drivers(lab: &Lab) -> Vec<PathBuf> {
     let mut list = Vec::new();
     files(&Path::new(ROOT).join("registry/mcu/stm32/fw"), "chip/fw/", &mut list);
     let mut sources: Vec<&str> = list.iter().map(|(name, _)| name.as_str()).filter(|n| n.ends_with(".c")).collect();
     // The vectors and the way to main() are for the chip only.
-    sources.retain(|n| *n != "chip/fw/startup.c");
+    sources.retain(|n| *n != "chip/fw/startup.c" && !lab.lacks.iter().any(|l| n.ends_with(l)));
     sources.push("tests/program.c");
     lab.compile(&sources)
 }
@@ -51,7 +54,7 @@ fn files(dir: &Path, prefix: &str, list: &mut Vec<(String, Vec<u8>)>) {
 }
 
 impl Lab {
-    fn new(chip: &str, more: &[&str]) -> Lab {
+    fn new(chip: &str, more: &[&str], lacks: &'static [&'static str]) -> Lab {
         let mut list: Vec<(String, Vec<u8>)> = HEADERS.iter().map(|(n, text)| (n.to_string(), text.as_bytes().to_vec())).collect();
         let sources = [
             ("registry/mcu/stm32", "chip/"),
@@ -74,7 +77,7 @@ impl Lab {
         flags.extend(more.iter().map(|s| s.to_string()));
         // In tests/host lies the file that takes the place of the one of the same name in chip/fw.
         flags.extend(["", "bench", "tests/host", "chip/fw", "fw"].map(|sub| format!("-I{}", dir.join(sub).display())));
-        let mut lab = Lab { cc, dir, flags, objects: Vec::new(), drivers: OnceLock::new() };
+        let mut lab = Lab { cc, dir, flags, lacks, objects: Vec::new(), drivers: OnceLock::new() };
         lab.objects = lab.compile(&[&format!("chip/{chip}.c"), "rt/nh_cortex.c", "tests/rig.c"]);
         lab
     }
@@ -106,5 +109,6 @@ macro_rules! model {
         }
     };
 }
-model!(stm32g431 G431: adc can clock comp cordic crc dac dma flash fmac hal hal_buses hal_i2c hal_motor hal_pulses hal_store hal_usb i2c opamp pins spi timer usart usb watchdog);
-model!(stm32g474 G474: adc can clock comp cordic crc dac dma flash fmac g474 hal hal_buses hal_i2c hal_motor hal_pulses hal_store hal_usb i2c opamp pins spi timer usart usb watchdog);
+model!(stm32g431 G431: adc can clock comp cordic crc dac dma flash fmac hal hal_buses hal_i2c hal_motor hal_pulses hal_store hal_usb i2c opamp pins rtc spi timer usart usb watchdog);
+model!(stm32g474 G474: adc can clock comp cordic crc dac dma flash fmac g474 hal hal_buses hal_i2c hal_motor hal_pulses hal_store hal_usb i2c opamp pins rtc spi timer usart usb watchdog);
+model!(stm32g031 G031: flash g031 hal hal_buses hal_i2c hal_pulses hal_store i2c rtc spi usart watchdog);

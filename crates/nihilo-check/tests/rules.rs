@@ -226,6 +226,26 @@ fn a_crystal_gets_the_load_it_is_made_for() {
     assert_eq!(quartz("XI -- ca: Small(8.2pF) -- XO"), [""; 0]);
 }
 
+/// RM0440, 7.2.1: software that has set HSEON waits for HSERDY, and without a crystal that never comes.
+#[test]
+fn a_chip_and_its_crystal_know_each_other() {
+    let on = |chip: &str, wires: &str| {
+        let found = with(&format!("m: Clocked{chip}\nm.VCC -- V3\nm.GND -- GND\nnet XI\nnet XO\nm.XI -- XI\n{wires}"));
+        found.into_iter().filter(|c| c == "C065").collect::<Vec<_>>()
+    };
+    let loads = "XI -- ca: Small(15pF) -- GND\nXO -- cb: Small(15pF) -- GND";
+    let straight = format!("m.XO -- XO\nXI -- y: Quartz -- XO\n{loads}");
+    let spared = format!("m.XO -- rx: Res(1k) -- XO\nXI -- y: Quartz -- XO\n{loads}");
+    assert_eq!(on("(hse: 8MHz)", &straight), [""; 0]);
+    assert_eq!(on("(hse: 8MHz)", &spared), [""; 0]);
+    assert_eq!(on("", &format!("m.XO -- XO\n{loads}")), [""; 0]);
+    // Not told, told of another one, not there, and with only one end at the chip
+    assert_eq!(on("", &straight), ["C065"]);
+    assert_eq!(on("(hse: 16MHz)", &straight), ["C065"]);
+    assert_eq!(on("(hse: 8MHz)", &format!("m.XO -- XO\n{loads}")), ["C065"]);
+    assert_eq!(on("(hse: 8MHz)", &format!("XI -- y: Quartz -- XO\n{loads}")), ["C065"]);
+}
+
 #[test]
 fn signals() {
     assert_eq!(with("g2: Gate\ng2.VCC -- V3\ng2.GND -- GND\ng2.EN -- V3\ng2.A -- V3\ng.Y -- g2.Y"), ["C007"]);
@@ -733,6 +753,20 @@ fn chips_that_nobody_listens_to() {
     assert_eq!(half("connector", "h.DP -- r: Res(1k) -- GND"), [""; 0]);
     assert_eq!(half("module", "h.DP -- r: Res(1k) -- GND"), [""; 0]);
     assert_eq!(half("logic", "h.DP -- r: Res(1k) -- GND"), [nothing]);
+}
+
+/// The bare chips can stand on a board with the rules that a source has if it says nothing.
+#[test]
+fn footprints_of_the_microcontrollers_keep_the_rules() {
+    let chips = [("ch32v003", "Ch32v003"), ("stm32", "Stm32g031g8"), ("stm32", "Stm32g431cb"), ("stm32", "Stm32g474rb")];
+    for (package, chip) in chips {
+        let mut project = Project::detached();
+        project.overlay.insert("hw/main.nhl".into(), format!("use mcu/{package}\ndevice T {{\nnet GND ground\nmcu: {chip}\n}}\n"));
+        let c = compile(&project);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let wrong: Vec<_> = nihilo_check::check(&d).0.into_iter().filter(|d| d.code == "C037").collect();
+        assert!(wrong.is_empty(), "{chip}: {wrong:?}");
+    }
 }
 
 /// The same as the rule check of the finished board says, only earlier.
