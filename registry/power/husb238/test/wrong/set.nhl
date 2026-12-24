@@ -1,0 +1,80 @@
+// C004 C006 C020
+// VSET tied to 12 V to ask for the most: it bears 6 V.
+use passive
+use mcu/ch32v003
+use power/husb238
+use transistor/ao3401a
+use bench
+use world/bench-load
+use world/bench-supply
+use world/pd-charger
+use world/terminal
+
+device Wrong {
+    net VBUS 20V
+    net V12 12V
+    net OUT 20V
+    net V3 3.3V
+    net CC1
+    net CC2
+    net ISET
+    net GATE
+    net TERM
+    net GND ground
+
+    u: Husb238
+    u.GND -- GND
+    u.VIN -- VBUS
+    u.CC1 -- CC1
+    u.CC2 -- CC2
+    u.VSET -- V12
+    u.ISET -- ISET
+    VBUS -- c1: Cap(1uF, volts: 50V) -- GND
+
+    // Half of VBUS for the gate: it bears 12 V.
+    q: Ao3401a
+    q.S -- VBUS
+    q.D -- OUT
+    q.G -- GATE
+    VBUS -- up: Res(10k) -- GATE
+    GATE -- down: Res(10k) -- u.GATE
+    OUT -- c2: Cap(4.7uF, volts: 50V) -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- c3: Cap(100nF) -- GND
+    mcu.i2c(bus) -- u.i2c
+    mcu.uart(serial).tx -- rtx: Res(1k) -- TERM
+
+    harness {
+        host: PdCharger(65W)
+        host.VBUS -- VBUS
+        host.GND -- GND
+        host.CC1 -- CC1
+        host.CC2 -- CC2
+        small: PdCharger(20W)
+        small.VBUS -- VBUS
+        small.GND -- GND
+        small.CC1 -- CC1
+        small.CC2 -- CC2
+        logic: BenchSupply
+        logic.P -- V3
+        logic.N -- GND
+        set: BenchSetting
+        set.A -- V12
+        set.B -- GND
+        amps: BenchSetting
+        amps.A -- ISET
+        amps.B -- GND
+        surge: BenchSurge
+        surge.P -- VBUS
+        surge.N -- GND
+        load: BenchLoad
+        load.P -- OUT
+        load.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- TERM
+    }
+}

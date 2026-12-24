@@ -1,0 +1,13 @@
+# Hynetek HUSB238 Rev. 2.5, page 4
+pad,name,kind
+1,VIN,power-in
+2,D_P,bidir
+3,D_N,bidir
+4,CC1,bidir
+5,CC2,bidir
+6,SDA,bidir
+7,SCL,bidir
+8,VSET,analog
+9,ISET,analog
+10,GATE,open-drain
+11,GND,ground

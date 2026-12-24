@@ -25,8 +25,7 @@ pub struct Charge {
 pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostReport {
     let order = Order::new(d, l, devices);
     let each = f64::from(order.devices);
-    let mut charges = charges(&order);
-    charges.extend(plastic(d, plastic_cm3, order.devices));
+    let mut charges = work(&order, plastic_cm3);
     for s in screws(d, order.devices, None) {
         let (count, mpn, buy, usd) = (s.count, &s.source.mpn, s.buy, number(s.unit_usd.unwrap_or_default()));
         let basis =
@@ -51,6 +50,13 @@ pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostRepor
     let dates = lines.iter().filter(|b| b.usd.is_some()).filter_map(|b| b.source.as_of.clone());
     let as_of = dates.chain([oldest]).min();
     CostReport { quantity: order.devices, lines, parts_usd, extras, total_usd, as_of }
+}
+
+/// Everything but parts and screws: what the factory asks, and the printed plastic.
+pub fn work(o: &Order, plastic_cm3: f64) -> Vec<Charge> {
+    let mut out = charges(o);
+    out.extend(plastic(o.d, plastic_cm3, o.devices));
+    out
 }
 
 /// What the factory asks for boards and work. The parts it fits come on top.

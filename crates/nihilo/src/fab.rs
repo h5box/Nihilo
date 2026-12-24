@@ -3,10 +3,11 @@
 use crate::known::{Known, printed, take};
 use crate::package::{DIR, Package, Source, changed, source_state};
 use crate::stages::{Sound, attacked, sound};
-use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, solids, view};
+use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, solids, view, whole};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
 use nihilo_lab::{RedteamOptions, Watch, coverage, sheet, test_plan};
+use nihilo_lang::Found;
 use nihilo_mech::{Enclosure, Solid, jig};
 use nihilo_native::Firmware;
 use serde_json::{Value, json};
@@ -21,7 +22,7 @@ pub struct Fab {
     /// Only lay out the board, check it and show it: quick, and nothing is written for the factory
     #[arg(long)]
     #[serde(default)]
-    draft: bool,
+    pub draft: bool,
     /// How many complete attempts at the layout to choose from
     #[arg(long, default_value_t = LayoutOptions::default().effort)]
     #[serde(default = "effort")]
@@ -78,7 +79,15 @@ impl Results {
 }
 
 impl Fab {
+    /// Whether nobody asked for another layout than the usual one.
+    pub fn usual(&self) -> bool {
+        (self.effort, self.seed) == (effort(), seed())
+    }
+
     pub fn run(&self, ctx: &mut Context) -> Done {
+        if let Found::Machine(m) = Found::load(&ctx.dir)? {
+            return whole::fab(self, &m, ctx);
+        }
         let mut s = match sound(ctx)? {
             Ok(s) => s,
             Err(outcome) => return Ok(outcome),

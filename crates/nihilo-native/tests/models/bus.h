@@ -22,6 +22,7 @@ typedef struct bus {
     jmp_buf reset;         /* and goes on here */
     const uint8_t *answer; /* bytes for the next read, instead of those of the part */
     double hurry;          /* seconds by which hal_sleep_ms() is too short */
+    double fast;           /* by which part its clock is too fast, 0.02 for 2 % */
 
     long bytes; /* on the bus so far, addresses included */
     int transfers, longest;

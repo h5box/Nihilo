@@ -1,0 +1,19 @@
+package "1.0.0"
+brief "The two transistors between a battery and its terminal"
+
+part BenchSwitches {
+    class harness
+    brief "N-channel, drains together, 2 mohm and 10 nF at the gate behind 100 ohm"
+    pin 1 B passive
+    pin 2 P passive
+    pin 3 CHG passive
+    pin 4 DSG passive
+    model {
+        resistor rc CHG gc ohms 100ohm
+        resistor rd DSG gd ohms 100ohm
+        capacitor cc gc B farads 10nF
+        capacitor cd gd P farads 10nF
+        nmos qc middle gc B vto 2.5V kp 80 rds 0.002ohm
+        nmos qd middle gd P vto 2.5V kp 80 rds 0.002ohm
+    }
+}

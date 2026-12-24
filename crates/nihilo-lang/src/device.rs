@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 
 const BOARD_WORDS: &[&str] = &[
     "size",
+    "circle",
     "corner",
     "thickness",
     "layers",
@@ -18,8 +19,10 @@ const BOARD_WORDS: &[&str] = &[
     "color",
     "finish",
     "screws",
+    "outline",
     "hole",
     "heatsink",
+    "cutout",
     "rules",
     "place",
     "text",
@@ -54,13 +57,93 @@ fn screw(a: &mut Args) -> Result<BoardHole, Diag> {
     Ok(BoardHole { x_mm: 0.0, y_mm: 0.0, thread_mm, drill_mm, keepout_mm })
 }
 
+/// `at 60mm 0mm corner 3mm` for every corner. Whether it can be drawn and milled is judged where
+/// there is geometry.
+fn outline(n: &Syntax, b: &mut BoardSpec, stated: &mut Stated, diags: &mut Diags) {
+    let before = diags.0.len();
+    let mut corners: Vec<Corner> = Vec::new();
+    each_node(n.block.as_deref().unwrap_or(&[]), "`outline`", &["at"], diags, |c, at, _| {
+        if c.head.text != "at" {
+            return Ok(false);
+        }
+        if corners.len() == MOST_CORNERS {
+            let text = format!("an outline has {MOST_CORNERS} corners at most");
+            return Err(Diag::error("E021", text).at(at).help("an arc needs no corners of its own: `corner` rounds one off"));
+        }
+        let mut a = Args::new(c);
+        let (x_mm, y_mm) = (a.mm()?, a.mm()?);
+        let r_mm = if a.eat("corner") { a.gap()? } else { 0.0 };
+        corners.push(Corner { x_mm, y_mm, r_mm });
+        a.done()?;
+        Ok(true)
+    });
+    if diags.0.len() > before {
+        return;
+    }
+    let least = |f: fn(&Corner) -> f64| corners.iter().map(f).fold(f64::INFINITY, f64::min);
+    let (left, low) = (least(|c| c.x_mm), least(|c| c.y_mm));
+    if corners.len() < 3 {
+        let help = "write `at 0mm 0mm`, `at 60mm 0mm corner 3mm` and so on, once around the board";
+        diags.push(Diag::error("E021", "an outline has three corners at least").at(&n.head.span).help(help));
+        return;
+    }
+    if left != 0.0 || low != 0.0 {
+        let text = format!("the outline begins at {left} mm from the left and {low} mm from below");
+        let help = "coordinates count from the lower left corner of the rectangle around the board, so the smallest are 0mm";
+        diags.push(Diag::error("E021", text).at(&n.head.span).help(help));
+        return;
+    }
+    // Twice the area, positive if they run counter-clockwise.
+    let twice = |(p, q): (&Corner, &Corner)| p.x_mm * q.y_mm - q.x_mm * p.y_mm;
+    let area: f64 = corners.iter().zip(corners.iter().cycle().skip(1)).map(twice).sum();
+    if area < 0.0 {
+        corners.reverse();
+    }
+    let most = |f: fn(&Corner) -> f64| corners.iter().map(f).fold(0.0, f64::max);
+    (b.width_mm, b.height_mm, b.corner_mm) = (most(|c| c.x_mm), most(|c| c.y_mm), 0.0);
+    stated.insert("size".into(), n.head.span.clone());
+    b.outline = corners;
+}
+
 pub fn board_statement(n: &Syntax, at: &Span, b: &mut BoardSpec, stated: &mut Stated, diags: &mut Diags) -> Result<(), Diag> {
     let mut a = Args::new(n);
     let holes = b.holes.len();
     stated.insert(n.head.text.clone(), at.clone());
     match n.head.text.as_str() {
+        "size" | "circle" | "outline" if ["size", "circle", "outline"].iter().filter(|w| stated.contains_key(**w)).count() > 1 => {
+            let text = "a board has a `size`, or it is a `circle`, or it has an `outline`";
+            return Err(Diag::error("E021", text).at(at).help("leave all but one of them out"));
+        }
+        "outline" => {
+            outline(n, b, stated, diags);
+            return a.done();
+        }
         "size" => (b.width_mm, b.height_mm) = a.size2()?,
+        "circle" => {
+            let across = a.size()?;
+            (b.width_mm, b.height_mm, b.corner_mm) = (across, across, across / 2.0);
+        }
+        "corner" if stated.contains_key("outline") => {
+            let help = "write it behind the corner it is for: `at 60mm 0mm corner 3mm`";
+            return Err(Diag::error("E021", "a board with an `outline` has a radius for each corner").at(at).help(help));
+        }
+        "corner" if stated.contains_key("circle") => {
+            return Err(Diag::error("E021", "a board that is a `circle` has no corners").at(at).help("leave `corner` out"));
+        }
         "corner" => b.corner_mm = a.gap()?,
+        "cutout" => {
+            let round = a.eat("circle");
+            let (w_mm, h_mm) = if round { a.size().map(|across| (across, across))? } else { a.size2()? };
+            let (x_mm, y_mm) = if a.eat("at") { (a.mm()?, a.mm()?) } else { (b.width_mm / 2.0, b.height_mm / 2.0) };
+            let corner_mm = match round {
+                true => w_mm / 2.0,
+                false if a.eat("corner") => a.size()?,
+                false => Cutout::CUTTER_MM / 2.0,
+            };
+            let rot_deg = if !round && a.eat("rot") { a.quantity(Unit::Degree)? } else { 0.0 };
+            stated.insert(format!("cutout {}", b.cutouts.len()), at.clone());
+            b.cutouts.push(Cutout { x_mm, y_mm, w_mm, h_mm, corner_mm, rot_deg });
+        }
         "thickness" => b.thickness_mm = sold(n, a.size()?, BOARD_THICKNESSES_MM, "mm")?,
         "layers" => {
             let arg = a.next("a layer count")?;
@@ -84,6 +167,22 @@ pub fn board_statement(n: &Syntax, at: &Span, b: &mut BoardSpec, stated: &mut St
         // screws "M2.5" inset 3.5mm: one in every corner
         "screws" => {
             let hole = screw(&mut a)?;
+            if a.eat("circle") {
+                let across = a.size()?;
+                a.eat("count");
+                let count = a.some("a number of screws")?;
+                let from = if a.eat("from") { a.quantity(Unit::Degree)? } else { 0.0 };
+                for i in 0..count.min(MOST_SCREWS) {
+                    let (s, c) = sin_cos_deg(from + 360.0 * f64::from(i) / f64::from(count));
+                    // A thousandth is less than any drill keeps, and reads better.
+                    let at = |middle: f64, way: f64| ((middle + across / 2.0 * way) * 1e3).round() / 1e3;
+                    b.holes.push(BoardHole { x_mm: at(b.width_mm / 2.0, c), y_mm: at(b.height_mm / 2.0, s), ..hole });
+                }
+                for i in holes..b.holes.len() {
+                    stated.insert(hole_name(i), n.head.span.clone());
+                }
+                return a.done();
+            }
             a.eat("inset");
             let d = a.size()?;
             // `size` may come later, so remember the inset as negative corners.
@@ -164,6 +263,11 @@ pub fn board_statement(n: &Syntax, at: &Span, b: &mut BoardSpec, stated: &mut St
     }
     a.done()
 }
+
+/// More than any board has, and few enough to compare every side with every other.
+const MOST_CORNERS: usize = 200;
+/// More would not fit on any board.
+const MOST_SCREWS: u32 = 100;
 
 type Stated = BTreeMap<String, Span>;
 

@@ -1,0 +1,88 @@
+// Two digits and a key at each of two chips, one for common anodes and one for common cathodes.
+use passive
+use diode/1n4148w
+use led/indicator
+use switch/ts1187a
+use mcu/ch32v003
+use logic/segments
+use world/bench-supply
+use world/terminal
+
+device SegmentsTest {
+    net V5 5V
+    net GND ground
+    net CLK
+    net DIO
+    net GR1
+    net GR2
+    net SEG1
+    net SEG2
+    net COM0
+    net COM1
+    net ROW0
+    net ROW1
+    net CALL
+    net KEY
+    mcu: Ch32v003
+    mcu.VDD -- V5
+    mcu.VSS -- GND
+    t: Tm1637
+    t.VDD -- V5
+    t.GND -- GND
+    mcu.in(clk) -- CLK -- t.CLK
+    mcu.in(dio) -- DIO -- t.DIO
+    CLK -- rc: Res(10k) -- V5
+    DIO -- rd: Res(10k) -- V5
+    t.GRID1 -- GR1
+    t.GRID2 -- GR2
+    t.SEG1 -- SEG1
+    t.SEG2 -- SEG2
+    GR1 -- a1: Led -- SEG1
+    GR1 -- b1: Led -- SEG2
+    GR2 -- a2: Led -- SEG1
+    GR2 -- b2: Led -- SEG2
+
+    h: Ht16k33a
+    h.VDD -- V5
+    h.VSS -- GND
+    mcu.i2c(bus) -- h.i2c
+    h.SDA -- r1: Res(4.7k) -- V5
+    h.SCL -- r2: Res(4.7k) -- V5
+    h.COM0 -- COM0
+    h.COM1 -- COM1
+    h.ROW0 -- ROW0
+    h.ROW1 -- ROW1
+    ROW0 -- c1: Led -- COM0
+    ROW1 -- d1: Led -- COM0
+    ROW0 -- c2: Led -- COM1
+    ROW1 -- d2: Led -- COM1
+    h.ROW7 -- CALL
+    mcu.in(call) -- CALL
+    // S9 of the one, and a key between COM2 and ROW1 of the other, with a diode as its document wants it.
+    t.K1 -- V5
+    SEG1 -- first: Button -- t.K2
+    h.COM2 -- da: Diode4148 -- KEY -- second: Button -- ROW1
+
+    // Counts for the scenario; the resistors are the level while nobody drives.
+    mcu.in(grid) -- GR1 -- r3: Res(10k) -- GND
+    mcu.in(common) -- COM0 -- r4: Res(10k) -- V5
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+// A frame of the one is an estimate, six digits and the keys of 0.5 ms each: 3.5 ms. The other has 9.504 ms.
+scenario digits for 200ms {
+    at 0s set supply.volts 5V
+    expect term "ready" by 40ms
+    expect pulses COM0 10..11 from 50ms to 150ms
+    expect pulses GR1 28..29 from 50ms to 150ms
+    at 151ms set first.pressed 1
+    at 151ms set second.pressed 1
+    expect term "key 8 9" from 151ms to 200ms
+}

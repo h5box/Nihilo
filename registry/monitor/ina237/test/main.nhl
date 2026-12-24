@@ -1,0 +1,100 @@
+// A supply of 24 V feeds a load through 0.56 ohm; a small processor says what flows.
+use mcu/ch32v003
+use monitor/ina237
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use bench/supply
+use world/bench-load
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    net VIN 24V
+    net VOUT
+    net OVER
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    d: Ina237
+    d.VS -- V3
+    d.GND -- GND
+    d.A0 -- GND
+    d.A1 -- GND
+    d.VBUS -- VOUT
+    d.IN_P -- VIN
+    d.IN_N -- VOUT
+    VIN -- shunt: PowerRes(0.56) -- VOUT
+    OVER -- up: Res(10k) -- V3
+    d.ALERT -- OVER
+    mcu.i2c(bus) -- d.i2c
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+        bench: TurnedSupply
+        bench.P -- VIN
+        bench.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+    board {
+        size 50mm x 35mm
+        place usb.j edge bottom
+        place j edge right
+        place dtx near j.P2 within 6mm
+    }
+}
+
+// The bench has 50 mohm. The chip takes 24 uA at VBUS, which flow through the shunt: 200.024 mA are
+// 112.013 mV or 22403 steps of 5 uV; one step is 9 uA. The bus is what is left of 24 V: 23.878 V in steps of 3.125 mV.
+// The quick solver is right to 4 uV of 24 V, some 7 uA here, so the last digits are left open.
+scenario measures for 1.6s {
+    at 0ms set bench.volts 24V
+    set load.amps 200mA
+    expect term "mV=23878 uA=2000" by 0.6s
+    at 0.8s set load.amps 50mA
+    expect term "mV=23968 uA=500" by 1.5s
+    expect term never "ERR"
+    expect term never "ALERT"
+    expect volts OVER 3.2V..3.4V from 0.25s
+}
+
+// 0.3 % and 50 uV more: 112.399 mV.
+scenario one-piece for 0.7s {
+    at 0ms set bench.volts 24V
+    set load.amps 200mA
+    set d.deviation 1
+    expect term "uA=2007" by 0.6s
+}
+
+// 250 mA are more than the 232 mA of the limit: ALERT falls within one round, 3.2 ms.
+scenario overload for 1.3s {
+    at 0ms set bench.volts 24V
+    at 0.6s set load.amps 250mA
+    at 0.604s set load.amps 10mA
+    expect volts OVER 3.2V..3.4V from 0.25s to 0.6s
+    expect volts OVER -10mV..0.4V from 0.6045s to 0.61s
+    expect term "ALERT" by 1.2s
+    expect term never "ERR"
+}

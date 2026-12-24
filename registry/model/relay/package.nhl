@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "Model of a relay with one coil and one contact, for the packages of relays"

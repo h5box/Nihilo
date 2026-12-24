@@ -1,0 +1,12 @@
+# TPS382x-xx, SLVS165J, April 2013
+# No theta-JA, only dissipation ratings (437 mW, 3.5 mW/C for DBV); no junction or HBM figures.
+# Limits that hang on another pin, or that the package has no word for:
+# Tps3823_33 absolute RESET: -0.3V to VDD+0.3V, page 4
+# Tps3823_33 absolute MR: -0.3V to VDD+0.3V, page 4
+# Tps3823_33 absolute WDI: -0.3V to VDD+0.3V, page 4
+# Tps3823_33 operating MR: 0V to VDD+0.3V, page 4
+# Tps3823_33 operating WDI: 0V to VDD+0.3V, page 4
+part,what,pin,low,high,page
+Tps3823_33,absolute,VDD,,6V,4
+Tps3823_33,operating,VDD,1.1V,5.5V,4
+Tps3823_33,ambient,,-40C,85C,4

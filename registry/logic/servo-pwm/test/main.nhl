@@ -1,0 +1,74 @@
+// Three pulses for servos, one lamp that is always on, one output that never comes on, at 50 Hz. The mean
+// voltage behind an RC filter says how long a pulse is.
+use passive
+use mcu/ch32v003
+use logic/servo-pwm
+use world/bench-supply
+use world/terminal
+
+device ServoPwmTest {
+    net V3V3 3.3V
+    net GND ground
+    net SHORT
+    net MIDDLE
+    net LONG
+    net MEAN
+    net ALWAYS
+    net NEVER
+    net OE
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    u: Pca9685
+    u.VDD -- V3V3
+    u.VSS -- GND
+    u.A0 -- GND
+    u.A1 -- GND
+    u.A2 -- GND
+    u.A3 -- GND
+    u.A4 -- GND
+    u.A5 -- GND
+    u.EXTCLK -- GND
+    // Without a controller all outputs are low.
+    mcu.in(short) -- SHORT
+    mcu.in(middle) -- MIDDLE
+    mcu.in(long) -- LONG
+    u.OE -- OE -- roe: Res(10k) -- V3V3
+    mcu.out(enable) -- OE
+    mcu.i2c(bus) -- u.i2c
+    u.SDA -- rd: Res(4.7k) -- V3V3
+    u.SCL -- rc: Res(4.7k) -- V3V3
+    u.LED0 -- SHORT -- r0: Res(10k) -- GND
+    u.LED7 -- MIDDLE -- r7: Res(10k) -- GND
+    u.LED15 -- LONG -- r15: Res(10k) -- GND
+    LONG -- rm: Res(100k) -- MEAN -- cm: Cap(1uF) -- GND
+    u.LED8 -- ALWAYS -- r8: Res(10k) -- GND
+    u.LED9 -- NEVER -- r9: Res(10k) -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario servos for 700ms {
+    at 0s set supply.volts 3.3V
+    // The controller takes 17 ms to start, and lets the outputs go 10 ms after they have been set.
+    expect term "pulses run" by 40ms
+    expect volts ALWAYS 0V..0.1V from 1ms to 25ms
+    // 50.03 Hz.
+    expect pulses SHORT 25 from 100ms to 600ms
+    expect pulses MIDDLE 25 from 100ms to 600ms
+    expect pulses LONG 25 from 100ms to 600ms
+    expect volts ALWAYS 3.2V..3.4V from 50ms to 600ms
+    expect volts NEVER 0V..0.1V from 1ms to 600ms
+    // 2.5 ms of 20 ms are an eighth of 3.3 V, 0.41 V, with a ripple of 0.07 V.
+    expect volts MEAN 0.36V..0.46V from 550ms to 600ms
+    expect term "stopped" by 640ms
+    expect pulses LONG 0 from 645ms to 700ms
+    expect volts ALWAYS 0V..0.1V from 645ms to 700ms
+}

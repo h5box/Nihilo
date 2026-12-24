@@ -1,0 +1,68 @@
+# CD4051B/CD4052B/CD4053B, SCHS047H, April 2015. VEE has no rating of its own ("V+ to V-, voltages referenced to VSS"), switch current neither (only DC input current, any one input, +-10 mA).
+part,what,pin,low,high,page
+Mux4051,absolute,VDD,-0.5V,20V,5
+# "DC input voltage"; the document does not say whether the channels belong to it
+Mux4051,absolute,INH,-0.5V,,5
+Mux4051,over-supply,INH,,0.5V,5
+Mux4051,absolute,A,-0.5V,,5
+Mux4051,over-supply,A,,0.5V,5
+Mux4051,absolute,B,-0.5V,,5
+Mux4051,over-supply,B,,0.5V,5
+Mux4051,absolute,C,-0.5V,,5
+Mux4051,over-supply,C,,0.5V,5
+# from the features, VDD - VSS (and VDD - VEE) of 3 V to 20 V; the operating conditions name only the temperature
+Mux4051,operating,VDD,3V,20V,1
+Mux4051,junction,,,150C,5
+Mux4051,ambient,,-55C,125C,5
+Mux4051,theta-ja,,,73C/W,5
+Mux4051,esd-hbm,,,3kV,5
+# CD4051B/CD4052B/CD4053B, SCHS047G, October 2003 (the document beside the order number); SCHS047H of April 2015 has the same values. HBM: H names only CD4051B and CD4053B, G nobody.
+Mux4052,absolute,VDD,-0.5V,20V,5
+Mux4052,absolute,INH,-0.5V,,5
+Mux4052,over-supply,INH,,0.5V,5
+Mux4052,absolute,A,-0.5V,,5
+Mux4052,over-supply,A,,0.5V,5
+Mux4052,absolute,B,-0.5V,,5
+Mux4052,over-supply,B,,0.5V,5
+# from the features, VDD - VSS of 3 V to 20 V
+Mux4052,operating,VDD,3V,20V,1
+Mux4052,junction,,,150C,5
+Mux4052,ambient,,-55C,125C,5
+Mux4052,theta-ja,,,73C/W,5
+# CD74HC4067/CD74HCT4067, SCHS209C, July 2003. No ESD value. Input and switch voltages are rated only through the clamp current (+-20 mA below -0.5 V or above VCC + 0.5 V); recommended 0 V to VCC.
+Mux4067,absolute,VCC,-0.5V,7V,3
+Mux4067,operating,VCC,2V,6V,3
+# ABSOLUTE maximum, "DC drain current" and "DC output source or sink current per output pin", page 3: a switch has no VOL and there is no recommended current; its on-resistance is tested at 1 mA
+Mux4067,max,COM,,25mA,3
+Mux4067,max,I0 I7 I6 I5 I4 I3 I2 I1 I15 I14 I13 I12 I11 I10 I9 I8,,25mA,3
+Mux4067,junction,,,150C,3
+Mux4067,ambient,,-55C,125C,3
+# SM (SSOP) package; "typical"
+Mux4067,theta-ja,,,63C/W,3
+# SN74LVC1G3157, SCES424H, May 2012. No junction temperature.
+Switch3157,absolute,VCC,-0.5V,6.5V,3
+Switch3157,absolute,S,-0.5V,6.5V,3
+# "this value is limited to 5.5 V maximum"
+Switch3157,absolute,A,-0.5V,,3
+Switch3157,over-supply,A,,0.5V,3
+Switch3157,absolute,B1,-0.5V,,3
+Switch3157,over-supply,B1,,0.5V,3
+Switch3157,absolute,B2,-0.5V,,3
+Switch3157,over-supply,B2,,0.5V,3
+Switch3157,operating,VCC,1.65V,5.5V,4
+# ABSOLUTE maximum, "on-state switch current", page 3: a switch has no VOL and there is no recommended current; its on-resistance is guaranteed at 30 mA with VCC = 4.5 V, 24 mA at 3 V (page 4); VCC and GND carry only 100 mA
+Switch3157,max,A,,128mA,3
+Switch3157,max,B1,,128mA,3
+Switch3157,max,B2,,128mA,3
+Switch3157,ambient,,-40C,85C,4
+Switch3157,theta-ja,,,259C/W,3
+Switch3157,esd-hbm,,,2kV,1
+# rated through the clamp current, see above: -0.5 V to VCC + 0.5 V
+Mux4067,absolute,COM I7 I6 I5 I4 I3 I2 I1 I0 S0 S1 S3 S2 E I15 I14 I13 I12 I11 I10 I9 I8,-0.5V,,3
+Mux4067,over-supply,COM I7 I6 I5 I4 I3 I2 I1 I0 S0 S1 S3 S2 E I15 I14 I13 I12 I11 I10 I9 I8,,0.5V,3
+# what the document does not say
+Switch3157,junction,,,,-
+Mux4051,absolute,VEE CH* COM,,,-
+Mux4052,absolute,VEE XCH* YCH* XCOM YCOM,,,-
+Mux4051,operating,VEE,,,-
+Mux4052,operating,VEE,,,-

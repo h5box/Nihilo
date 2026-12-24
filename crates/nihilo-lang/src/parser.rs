@@ -374,6 +374,7 @@ const WITH_BLOCK: &[&str] = &[
     "limits",
     "evolve",
     "layout",
+    "outline",
     "rules",
     "source",
     "function",

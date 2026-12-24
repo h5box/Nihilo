@@ -1,0 +1,58 @@
+package "1.0.0"
+brief "Asks a USB-C charger for 9 to 20 V, set by a resistor, by levels or over I2C"
+use passive
+use model/regmap
+use model/usbpd
+
+// WCH CH224 datasheet, version 2.0, pages 3 to 9, 14, 15 and 17. Typical values. The maker gives no
+// thermal resistance and no ESD rating. 28 V needs a charger with the extended range.
+part Ch224a {
+    class other
+    brief "CH224A, ESSOP-10"
+    pin 0 GND ground
+    pin 1 VHV power-in operating 3.3V..30V absolute -0.5V..32V
+    pin 2 CFG2_SCL input vih 1.5V vil 0.8V pull 10kohm absolute -0.5V..6.5V
+    pin 3 CFG3_SDA bidir vih 1.5V vil 0.8V pull 10kohm drive 100ohm absolute -0.5V..6.5V
+    pin 4 DP bidir vih 2V vil 0.8V absolute -0.5V..3.8V
+    pin 5 DM bidir vih 2V vil 0.8V absolute -0.5V..3.8V
+    pin 6 CC2 bidir vih 0.65V vil 0.45V absolute -0.5V..32V required
+    pin 7 CC1 bidir vih 0.65V vil 0.45V absolute -0.5V..32V required
+    // Watches the voltage; the maker wants it tied to VHV.
+    pin 8 VBUS analog absolute -0.5V..32V required
+    pin 9 CFG1 analog absolute -0.5V..3.8V required
+    pin 10 PG open-drain vih 2V vil 0.8V drive 100ohm absolute -0.5V..32V
+    port i2c I2C { sda CFG3_SDA; scl CFG2_SCL; address 0x22; max 400kHz }
+    need decoupling VHV 1uF within 5mm
+    model {
+        // Rd of the USB Type-C specification, there without supply as well.
+        resistor rd1 CC1 GND ohms 5.1kohm
+        resistor rd2 CC2 GND ohms 5.1kohm
+        supply tx1 CC1 GND volts 0V ohms 1Gohm
+        supply tx2 CC2 GND volts 0V ohms 1Gohm
+        capacitor c1 CC1 GND farads 200pF
+        capacitor c2 CC2 GND farads 200pF
+        supply pull2 CFG2_SCL GND volts 0V ohms 10kohm
+        supply pull3 CFG3_SDA GND volts 0V ohms 10kohm
+        // An estimate. 100 kohm from here to VHV are allowed, so something has to hold it below 3.8 V.
+        supply probe CFG1 GND volts 0V ohms 100kohm
+        diode clamp GND CFG1 is 1e-14A bv 3.4V rbv 100ohm
+    }
+    behavior "ch224a.c" { symbol ch224a; supply VHV on 2.4V off 2.3V }
+    driver "ch224a_drv.c" "ch224a_drv.h"
+    rating { ambient -40C..105C }
+    source {
+        maker "WCH"; mpn "CH224A"; lcsc "C42459160"
+        cpl 270deg
+        price 0.4436USD; price 0.3483USD from 10; price 0.3073USD from 30
+        price 0.2563USD from 100; price 0.2333USD from 500; price 0.2202USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.wch-ic.com/downloads/CH224DS1_PDF.html"
+    }
+    // Ten leads 1 mm apart, 6 mm from tip to tip, with feet of 0.5 mm; IPC-7351, nominal. The drawing has
+    // no measures for the metal below: these are taken off it by its scale.
+    footprint "ESSOP-10" {
+        dual 10 pitch 1mm span 5.6mm pad 1.35mm x 0.6mm rect
+        pad 0 rect 2mm x 3.1mm at 0mm 0mm
+        pin1 -2.6mm 2.8mm
+    }
+    body 3.9mm x 5mm x 1.6mm color "#202020"
+}

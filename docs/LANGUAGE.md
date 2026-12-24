@@ -6,7 +6,7 @@ A project is a directory:
 nihilo.toml        name, version, which files belong to it
 hw/main.nhl        the hardware, as text
 fw/*.c             the firmware
-packages/          the project's own packages (optional), such as packages/sensor/bh1750/package.nhl
+packages/          the project's own packages (optional), such as packages/sensor/my-light/package.nhl
 nihilo.lock        package hashes and pin assignments; commit it
 build/             everything generated; do not commit it
 ```
@@ -133,6 +133,19 @@ included, has its own list. A `part` or `module` that only this device needs may
 `net NAME 3.3V` declares a supply. Wiring two different supplies together is an
 error, always. Every device needs exactly one `ground` net.
 
+A net may say what its copper has to stand, and two of them that they belong together:
+
+```
+net MOTOR 24V amps 10A               // carries 10 A for good
+net PHASE_A amps 20A volts 30V       // a signal that reaches 30 V
+pair USB_DP USB_DM 90ohm             // laid side by side, 90 ohm between them
+```
+
+`amps` comes before `volts`. What follows for width, vias and distance is told in
+`report.md`, and docs/FAB.md has the formulas. The rule check holds the distances and says
+whether a pair is one; whether the copper is wide enough for its current is judged by the
+physics from the current of the scenarios.
+
 **What can end a wire:** a net; `part.PIN`; `part.port` or `part.port.role`; a
 part with an obvious way through it (resistor, capacitor, diode, LED, switch), in
 the direction the package defines (anode to cathode); a part with a single pin, as in
@@ -189,13 +202,46 @@ that of the pad between the two: thickness / (conductivity x area). `with 8W` ad
 it with, such as a motor in the same housing. Nothing may stand in this area on that side (P010).
 It counts for the heat only: order it and fix it yourself, with a pad that insulates.
 
+Round boards and pieces that are cut out:
+
+```
+board {
+    circle 80mm                          // instead of `size` and `corner`
+    screws "M3" circle 70mm count 4 from 45deg    // on a circle around the middle
+    cutout circle 20mm                   // in the middle, or `at 20mm 30mm`
+    cutout 12mm x 3mm at 40mm 60mm corner 1.5mm rot 30deg     // a slot; corners of 0.5 mm if nothing is said
+}
+```
+
+Any other outline is a polygon, corner by corner, once around the board; `corner` rounds one off:
+
+```
+board {
+    outline {                            // instead of `size` and `corner`
+        at 0mm 0mm corner 4mm
+        at 64mm 0mm
+        at 64mm 26mm corner 6mm
+        at 36mm 26mm corner 3mm          // points inwards: 0.5 mm at least, for the cutter
+        at 28mm 56mm
+        at 0mm 56mm
+    }
+}
+```
+
+The smallest coordinates are 0. `edge left` and its like mean the sides of the rectangle around it.
+
+Copper stays as far from a cut-out as from the edge, and no part reaches over it. A circle has its
+lower left corner where the square around it has one, and `edge bottom` is the lower side of that
+square: on a round board only a narrow part fits there, others get `at`.
+
 Coordinates are millimetres from the lower left corner, y up. Each `place` gives one hint,
 and several for one part add up. Everything not placed is placed by the compiler, a display
 upright if it can be (F022). The same words work in a block behind a part:
 `c1: Cap(100nF) { near mcu.VDD within 2mm }`. Where `board` says nothing it is 50 x 40 mm with
 corners of 2 mm, has two layers of 35 um, is 1.6 mm thick and green, `hasl`.
 
-`layers 4` and `layers 6` put ground on every layer inside. `copper` is then that of the two
+`layers 4` puts ground on the second layer and areas for the supplies on the third, `layers 6` has
+two of ground and one for supplies, see "Layers" in docs/FAB.md. `copper` is then that of the two
 layers outside, 35 or 70 um; those inside have 15.2. Six layers need `finish enig`. How far the
 layers are apart is the build of the factory: without a word its usual one, else
 `stackup "JLC04161H-3313"`, for example, which brings the ground closer to the tracks and leaves
@@ -598,9 +644,19 @@ where the child lies in the parent while the joint is at 0. A joint is `hinge`, 
 axis is `x`, `y`, `z` or three numbers, in the frame of the child. Every joint that moves has a
 `range`, or is a hinge that is `endless`. A slide has `force 200N` in place of `torque`, friction in N,
 damping in Ns/m, stiffness in N/m, and `lead 8mm` in place of `ratio`: how far one turn of the shaft
-moves it. A joint with a `drive` says what it does when that gets no orders, has no supply or
+moves it. How heavy the rotor is to turn says the
+package of the motor. A joint with a `drive` says what it does when that gets no orders, has no supply or
 finds a fault: `safe coast` turns freely, `safe damp` is slowed by the shorted motor, `safe hold` keeps
 its place and needs supply, `safe brake` has a brake.
+
+`check` holds the `torque` or `force` of each drive against the weight that hangs on its joint, in the
+pose in which that is hardest. `nihilo motion` tells these numbers and writes the machine to
+`build/motion` as MJCF and URDF, for MuJoCo and other programs that train and plan.
+
+`nihilo fab` makes the package of every device, unless the one it has still belongs to its source, and
+puts all of them into `build/fab` with what makes a machine of them: the firmware of each unit with
+its macros, `units.csv`, `cables.csv` with every wire to cut, `purchase.csv` for the `quantity` of
+machines, and `order.md`. `nihilo deploy` makes sure that nothing has changed since.
 
 `turn z 90deg` may stand several times: one turn after the other, about axes of what the thing
 stands on.
@@ -668,9 +724,9 @@ plus the files they refer to. Its name is the path of that directory. A project 
 own packages below `packages/`:
 
 ```
-packages/sensor/bh1750/package.nhl     its parts, as in the example below
-packages/sensor/bh1750/bh1750.c        the files it names, beside it
-hw/main.nhl                            says: use sensor/bh1750
+packages/sensor/my-light/package.nhl     its parts, as in the example below
+packages/sensor/my-light/my-light.c        the files it names, beside it
+hw/main.nhl                            says: use sensor/my-light
 ```
 
 A package of the project replaces one of the registry that has the same name. What stands in its
@@ -873,7 +929,10 @@ needs lie beside it unnamed. Both may name a file of a package that this one use
 another button works like the one there is: `use switch/ts1187a` at the top, and in the part
 `behavior "switch/ts1187a/contact.c" { symbol button }` and
 `driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"`. Such a model expects the names
-of pins, elements and stimuli that its own part has. **`mcu { .. }`** makes the part a processor:
+of pins, elements and stimuli that its own part has. A model may also include a header of a
+package that its own one uses, by the full name: with `use model/regmap` at the top a chip that
+is a table of registers needs that table as `registers.csv`, `#include "model/regmap/regmap.h"`
+and what its registers mean; the header says how, `sensor/tmp117` is an example. **`mcu { .. }`** makes the part a processor:
 `isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup "a.c" "b.c";
 linker-script "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}" "programmer"`,
 the last one for whoever tests the finished boards: a command that everybody can get, and

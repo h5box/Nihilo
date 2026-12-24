@@ -91,8 +91,8 @@ is 2, not 1 as for a device with errors.
 ### E010 - Nothing by that name
 
 There is no such package, or it is damaged. `nihilo add` without arguments lists all
-packages. A project's own packages live in `packages/`: `use sensor/bh1750` finds
-`packages/sensor/bh1750/package.nhl`. A `package.nhl` right in `packages/` has no name to
+packages. A project's own packages live in `packages/`: `use sensor/my-light` finds
+`packages/sensor/my-light/package.nhl`. A `package.nhl` right in `packages/` has no name to
 be used by.
 
 ### E012 - A package changed
@@ -189,6 +189,11 @@ other get there fast: every level that uses the one below twice doubles their nu
 
 The wires connect two nets that were declared with different voltages, or a supply
 with ground. The place shown is the wire that brought them together.
+
+### E051 - No two signals to lay side by side
+
+`pair` takes two signals that swing against each other, such as the two data wires of USB. A net
+is no pair with itself or with a supply, and it can be in one pair only.
 
 ### E060 - The microcontroller cannot do this
 
@@ -367,6 +372,14 @@ Two regulators, or two USB sockets, deliver into one net. The stronger one drive
 current into the other: two computers feed each other through their cables. Join them
 through diodes or a switch, or use only one.
 
+### C017 - A text names another net
+
+`text "GND" near j.P1` stands beside a contact that carries 5 V, or a text says `5V` and the
+contact is ground or on 12 V. Whoever wires by the text destroys the device. Compared are words
+for ground (`GND`, `VSS`, `0V`), for the two ends of a supply (`+`, `-`, `V+`, `BAT-`, `VIN`,
+`VCC`, `VDD`, `VBUS` and the like) and voltages (`5V`, `3V3`, `-12V`), these within a fifth.
+Other names are not looked at, and neither is a text placed with `at`, nor one near a whole part.
+
 ## Static laws: load
 
 ### C020 - Too much for a diode or LED
@@ -444,6 +457,14 @@ Too small, larger than 470 x 500 mm, corners rounder than the board; a hole that
 through the edge or leaves less beside it than `edge` in `rules`, or than 0.3 mm; two holes
 that run into each other or leave less between them than `hole-to-hole`; heat sinks whose area goes
 beyond the board or overlaps another one.
+
+An `outline` names its corners in the order in which one passes them, crosses itself nowhere, and
+has round corners only where they fit between their neighbours. The factory mills around it with a
+cutter of 1 mm: corners that point inwards need a radius of 0.5 mm, and a notch that width.
+
+A cut-out is milled with a cutter of 1 mm: it is as wide at least, and its corners have a radius of
+0.5 mm or more. Beside it, to the edge, to a hole and to the next cut-out, as much of the board has
+to stay as beside a hole.
 
 ### C031 - The board is too full
 
@@ -569,7 +590,11 @@ The boards at the ends of a cable state voltages for this net that are more than
 
 No unit delivers power to nets that cables join, usually because `without` took the bench supply
 away: the machine needs a unit with the battery, or one that keeps its supply. If several units feed
-the same net, most often the bench supply of a device is still there.
+the same net, most often the bench supply of a device is still there; currents and losses are then
+worked out as if the first of them were alone.
+
+A board may pass on what it gets by cable, through a switch, a fuse, a shunt or a regulator. If such
+boards feed each other in a ring, there is no source at all.
 
 ### J005 - Nobody says what a unit draws
 
@@ -590,6 +615,14 @@ A part of the `harness` of a device is on a net where a cable comes to. It stood
 the other end: `without term` in the unit takes it away. A bench supply may stay where the machine
 is fed from outside; J004 tells when there are two.
 
+### J008 - A source, fuse or switch for too much current
+
+All units that hang on a board may draw the `supply-current` of their devices at once, for instance when
+several joints are blocked. That current flows through every part between the source, or the plug that it
+comes in by, and the plugs that it goes out by, and one of them bears less by the `rating { amps .. }` or
+the `max` of the pin in its package. Parts side by side share evenly. A regulator that changes the
+voltage takes the same power and a quarter more. What the board itself draws is not in it.
+
 ### J010 - A unit without mass
 
 It moves with its link, and nobody says what it weighs. Without `mass` it counts as nothing.
@@ -605,6 +638,13 @@ It would wind up and tear.
 ### J013 - The machine is too heavy
 
 All links and the units mounted on them together, against `limits { mass .. }`.
+
+### J014 - A drive that cannot hold the arm
+
+What hangs on the joint pulls harder than the `torque` or `force` of the joint in at least one pose
+within all ranges; the hint names one. Counted are the links and the units with their mass, without
+the help of friction and without anything that the machine carries: a load comes on top. Poses in
+which links would touch count too.
 
 ### J020 - A stop that is not proved to cut
 
@@ -793,6 +833,11 @@ too close to one part, it is the part that has to move. When everything keeps `c
 that is not enough, `help` says what to write in `rules`: thicker copper needs wider gaps. The
 same goes for the other rules.
 
+Above 30 V the voltage between the two decides: 0.3 mm under the solder mask up to 100 V, 0.64 mm
+between bare pads of two parts, 0.1 mm inside, more above, by table 6-1 of IPC-2221. The voltage is
+that of the supply or what `volts` says in `net`; one of the two may be off, and a signal without
+`volts` counts as ground.
+
 ### F011 - Copper too close to a hole
 
 A drill wanders by up to 0.1 mm and must not cut foreign copper: `hole-clearance` around pegs,
@@ -885,6 +930,21 @@ of the board towards you. This one found room only when it was turned, or `edge`
 longer side goes along the edge. Nothing is wrong if the device is held that way. State the
 angle, and nothing more is said: `place .. at .. rot ..`. For an upright picture make the board
 larger, or give the display its place with `rot 0deg` and let the other parts make room.
+
+### F023 - Two signals are no pair
+
+`pair A B 90ohm` asks for two tracks side by side whose width and gap follow from the stack-up;
+docs/FAB.md says how. Either no width and gap within `rules` gives so many ohms, or more than
+5 mm of the way are laid otherwise. It is a warning: with edges that take longer than the way there
+and back, as those of USB at 12 Mbit/s over a few centimetres, nothing comes of it.
+
+### F024 - Ceramic where the board bends
+
+A ceramic capacitor of the size 1206 or larger is less than 5 mm from the edge of the board or
+from the head of a screw. Boards bend there, when they are broken out of the panel or screwed
+down. The capacitor cracks, nobody sees it, and later it is a short circuit. The compiler keeps
+away where it can. The distance is an estimate, and only capacitors whose model says that they
+lose capacitance under voltage are known to be ceramic.
 
 ### F030 - Dearer than the limit
 
@@ -1059,7 +1119,8 @@ At the end of an `assembly` a part can leave the way it came: no screw goes thro
 A part or the board gets hotter than its limit in the warmest room that `ambient` in
 `limits` allows, with every part turning as much power into heat as in the hottest run, on
 average. As a warning: it would with a rise that is a quarter larger, and the estimate can be
-that wrong; or it would if the worst second of a scenario lasted. If it can last, like an alarm
+that wrong; or it would if the worst second of a scenario lasted, and then it says after how many
+seconds that is too hot. If it can last, like an alarm
 that sounds until somebody comes, write a scenario in which it does.
 Parts that heat themselves want more copper around their pads, less power, or a larger
 package. Parts that heat nothing are warmed by their neighbours or by the air in the
@@ -1171,6 +1232,16 @@ a boot supply that rides on its switch looks like more volts than it has.
 Move the parts or tracks apart, or raise `clearance` in `rules` for the whole board. Pads of the same
 part are as its maker made them and do not count. This is no judgement on mains voltage or on
 insulation that protects people: other standards ask for ten times as much there.
+
+### P012 - A contact carries more than it is made for
+
+What the runs send through a pin of a connector, against its `max`. An error if it is more over a
+whole scenario, or in one second more than the `peak-amps` of the part; a warning if a second had
+more than `max`, for nobody can tell whether it lasts. A contact that gets hot loses its spring, gets
+worse contact and hotter still. Take a larger connector, or share the current among several contacts.
+
+Where the source does not say which connector a cable of the `harness` is plugged into, its current
+is taken to divide equally, and the finding is a warning: write `lamp.PLUS -- out.P1`, not the net.
 
 ## Reading boards back
 
@@ -1444,6 +1515,11 @@ A sensor was moved to the end of its range, and a text did not come that the sce
 the device said something else instead. A thermostat that says `ALARM` at 125 C and no longer
 `OK` is right, one that says `sensor broken` is not, and no scenario tells which it is. A note:
 no harm is counted. Write a scenario for this end of the range if it matters.
+
+The same is said when the supply is another one than in the scenario and a number changed with it:
+a device that measures its battery is right to say `4.2 V` when that is what it gets. One whose
+converter takes the supply for its reference is not, and may say the wrong pressure for the same
+reason. Look which of the two it is.
 
 ## Production test
 

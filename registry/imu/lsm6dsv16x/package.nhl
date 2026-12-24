@@ -1,0 +1,75 @@
+package "1.0.0"
+brief "LSM6DSV16X: acceleration along three axes and rotation about them with little noise"
+use imu/six-axis
+
+// After ST's datasheet DS13510, revision 4 of May 2023.
+part Lsm6dsv16x {
+    class sensor
+    brief "ST LSM6DSV16X, 16 g and 4000 degrees/s with little noise, SPI or I2C, LGA-14"
+
+    cell io { supply Vdd_IO; vih 0.7; vil 0.3; drive 50ohm; max 4mA; over-supply 0.3V }
+    // With I2C it chooses the lowest bit of the address: on ground for the one below.
+    pin 1 "SDO/SA0" bidir cell io
+    // For a second sensor or electrodes, which the model does not know: on ground or Vdd_IO.
+    pin 2 "SDx/AH1/Qvar1" bidir cell io required
+    pin 3 "SCx/AH2/Qvar2" bidir cell io required
+    pin 4 INT1 output cell io
+    pin 5 Vdd_IO power-in operating 1.08V..3.6V absolute -0.3V..4.8V
+    pin 6 7 GND ground
+    pin 8 Vdd power-in operating 1.71V..3.6V absolute -0.3V..4.8V
+    pin 9 INT2 bidir cell io
+    // The camera's port, which the model does not know: open or on Vdd_IO. The size of the three
+    // pull-ups is an estimate.
+    pin 10 OCS_Aux input cell io pull 50k
+    pin 11 SDO_Aux output cell io
+    // On Vdd_IO for I2C.
+    pin 12 CS input cell io pull 50k
+    pin 13 SCL input cell io required
+    pin 14 SDA bidir cell io required
+    port i2c I2C { sda SDA; scl SCL; address 0x6a; max 1MHz }
+    port spi SPI { sck SCL; mosi SDA; miso "SDO/SA0"; cs CS; max 10MHz }
+    need decoupling Vdd 100nF within 3mm
+    need decoupling Vdd_IO 100nF within 3mm
+
+    stimulus accel_x 0 -50..50 bench -0.2..0.2 "acceleration along x in g; 1 when x points up at rest"
+    stimulus accel_y 0 -50..50 bench -0.2..0.2 "acceleration along y in g; 1 when y points up at rest"
+    stimulus accel_z 1 -50..50 bench 0.95..1.05 "acceleration along z in g; 1 when the chip lies on its pads"
+    stimulus gyro_x 0 -5000..5000 bench 0..0 "rotation about x in degrees a second"
+    stimulus gyro_y 0 -5000..5000 bench 0..0 "rotation about y in degrees a second"
+    stimulus gyro_z 0 -5000..5000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
+    stimulus temperature 25C -40C..85C "of the chip"
+    // What one piece differs from another in.
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 12 mg of the datasheet"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the degree a second of the datasheet"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
+    // Its headers are those of the other sensors of motion.
+    behavior "imu/six-axis/lsm6dsv.c" { symbol lsm6dsv_model; supply Vdd on 1.6V off 1.5V }
+    driver "lsm6dsv_drv.c" "lsm6dsv_drv.h" "imu/six-axis/imu_sample.h"
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "STMicroelectronics"; mpn "LSM6DSV16XTR"; lcsc "C5267406"
+        cpl 0deg
+        price 2.8707USD; price 2.4911USD from 10; price 2.2989USD from 30
+        price 2.0392USD from 100; price 1.9472USD from 500; price 1.9078USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/7d66556bb254f99e058243c7371e051d.pdf"
+    }
+    // Figure 33 draws the case and no land pattern: the lands are as large as its pads.
+    footprint "LGA-14 3x2.5" {
+        pad 1 rect 0.475mm x 0.25mm at -1.1625mm 0.75mm
+        pad 2 rect 0.475mm x 0.25mm at -1.1625mm 0.25mm
+        pad 3 rect 0.475mm x 0.25mm at -1.1625mm -0.25mm
+        pad 4 rect 0.475mm x 0.25mm at -1.1625mm -0.75mm
+        pad 5 rect 0.25mm x 0.475mm at -0.5mm -0.9125mm
+        pad 6 rect 0.25mm x 0.475mm at 0mm -0.9125mm
+        pad 7 rect 0.25mm x 0.475mm at 0.5mm -0.9125mm
+        pad 8 rect 0.475mm x 0.25mm at 1.1625mm -0.75mm
+        pad 9 rect 0.475mm x 0.25mm at 1.1625mm -0.25mm
+        pad 10 rect 0.475mm x 0.25mm at 1.1625mm 0.25mm
+        pad 11 rect 0.475mm x 0.25mm at 1.1625mm 0.75mm
+        pad 12 rect 0.25mm x 0.475mm at 0.5mm 0.9125mm
+        pad 13 rect 0.25mm x 0.475mm at 0mm 0.9125mm
+        pad 14 rect 0.25mm x 0.475mm at -0.5mm 0.9125mm
+        pin1 -1.75mm 0.75mm
+    }
+    body 3mm x 2.5mm x 0.86mm color "#202020"
+}

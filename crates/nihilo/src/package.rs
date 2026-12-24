@@ -43,11 +43,16 @@ pub struct Package {
 
 impl Package {
     pub fn new(d: &Design, source: &Source) -> Package {
+        Package::named(&d.name, &d.version, d.limits.quantity, source)
+    }
+
+    /// Of a device or of a machine.
+    pub fn named(name: &str, version: &str, quantity: u32, source: &Source) -> Package {
         let manifest = Manifest {
-            device: d.name.clone(),
-            version: d.version.clone(),
+            device: name.into(),
+            version: version.into(),
             nihilo: env!("CARGO_PKG_VERSION").into(),
-            quantity: d.limits.quantity,
+            quantity,
             source: source.clone(),
             files: Vec::new(),
             seal: String::new(),
@@ -69,9 +74,13 @@ impl Package {
 
     /// Writes everything beside the old package and then takes its place. A file that
     /// somebody put into the old one, such as the results of a production test, moves on.
-    pub fn write(mut self, p: &Project) -> Result<Vec<Artifact>, Diags> {
-        let _turn = turn(p);
-        let [dir, fresh, old] = [DIR, "fab.new", "fab.old"].map(|name| p.build_dir().join(name));
+    pub fn write(self, p: &Project) -> Result<Vec<Artifact>, Diags> {
+        self.write_to(&p.build_dir())
+    }
+
+    pub fn write_to(mut self, build: &Path) -> Result<Vec<Artifact>, Diags> {
+        let _turn = turn(build);
+        let [dir, fresh, old] = [DIR, "fab.new", "fab.old"].map(|name| build.join(name));
         let clear = |path: &Path| if path.exists() { std::fs::remove_dir_all(path) } else { Ok(()) };
         // Interrupted between the last two steps, the time before.
         if old.exists() && !dir.exists() {
@@ -174,7 +183,7 @@ fn by_ending(path: &str) -> &'static str {
         "csv" if path.ends_with("-cpl.csv") => "places of the parts, to upload",
         "csv" => "everything there is to buy",
         "drl" => "holes",
-        "kicad_pcb" | "kicad_pro" => "the board for KiCad",
+        "kicad_pcb" | "kicad_pro" | "kicad_dru" => "the board for KiCad",
         ending if ending.starts_with('g') => "one layer of the board",
         _ => "",
     }

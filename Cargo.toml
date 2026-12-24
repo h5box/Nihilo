@@ -13,6 +13,7 @@ nihilo-ir = { path = "crates/nihilo-ir" }
 nihilo-geom = { path = "crates/nihilo-geom" }
 nihilo-fab = { path = "crates/nihilo-fab" }
 nihilo-mech = { path = "crates/nihilo-mech" }
+nihilo-motion = { path = "crates/nihilo-motion" }
 nihilo-physics = { path = "crates/nihilo-physics" }
 nihilo-solid = { path = "crates/nihilo-solid" }
 nihilo-lab = { path = "crates/nihilo-lab" }
@@ -20,7 +21,6 @@ nihilo-decompile = { path = "crates/nihilo-decompile" }
 nihilo-lang = { path = "crates/nihilo-lang" }
 nihilo-check = { path = "crates/nihilo-check" }
 nihilo-native = { path = "crates/nihilo-native" }
-nihilo-motion = { path = "crates/nihilo-motion" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 sha2 = "0.10"

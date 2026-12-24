@@ -1,0 +1,56 @@
+// Two digits of three LEDs each: segments A and B and the point.
+use passive
+use led/indicator
+use mcu/ch32v003
+use logic/led-matrix
+use world/bench-supply
+
+device LedMatrixTest {
+    net V5 5V
+    net GND ground
+    net D0
+    net D1
+    net A
+    net B
+    net DP
+    mcu: Ch32v003
+    mcu.VDD -- V5
+    mcu.VSS -- GND
+    u: Max7219
+    u.VCC -- V5
+    u.GND -- GND
+    V5 -- rset: Res(47k) -- u.ISET
+    mcu.out(din) -- u.DIN
+    mcu.out(clk) -- u.CLK
+    mcu.out(load) -- u.LOAD
+    u.DIG0 -- D0
+    u.DIG1 -- D1
+    u.SEG_A -- A
+    u.SEG_B -- B
+    u.SEG_DP -- DP
+    A -- a0: Led -- D0
+    B -- b0: Led -- D0
+    DP -- p0: Led -- D0
+    A -- a1: Led -- D1
+    B -- b1: Led -- D1
+    DP -- p1: Led -- D1
+    // Counts for the scenario.
+    mcu.in(first) -- D0
+    mcu.in(second) -- D1
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+    }
+}
+
+// 6400 digits a second: each of two has 3200, 320 in a tenth of a second.
+scenario digits for 160ms {
+    at 0s set supply.volts 5V
+    expect volts D0 4.9V..5.1V from 1ms to 10ms
+    expect pulses D0 319..321 from 40ms to 140ms
+    expect pulses D1 319..321 from 40ms to 140ms
+    // Neither digit has the segment B.
+    expect volts B -0.1V..0.1V from 40ms to 140ms
+}
