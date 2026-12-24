@@ -1,0 +1,54 @@
+// Two nodes on a bus with a resistor at each end, and one that nobody hears.
+use passive
+use world/can-node
+use world/bench-supply
+
+device CanNodeTest {
+    net VCC 3.3V
+    net GND ground
+    net CANH
+    net CANL
+    CANH -- near: Res(120) -- CANL
+    CANH -- far: Res(120) -- CANL
+    net LONEH
+    net LONEL
+    LONEH -- lone: Res(120) -- LONEL
+    VCC -- hold: Cap(100nF) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VCC
+        s.N -- GND
+        a: CanNode(500kHz, fast: 2MHz)
+        a.H -- CANH
+        a.L -- CANL
+        a.GND -- GND
+        b: CanNode(500kHz, fast: 2MHz, stamp: 1)
+        b.H -- CANH
+        b.L -- CANL
+        b.GND -- GND
+        c: CanNode(500kHz)
+        c.H -- LONEH
+        c.L -- LONEL
+        c.GND -- GND
+    }
+}
+
+scenario frames for 12ms {
+    at 0s set s.volts 3.3V
+    at 1ms send a "555#55\n"
+    at 2ms send a "12345678#\n"
+    at 3ms send b "123#R2\n"
+    at 4ms send b "7FF##100112233445566778899AABB\n"
+    at 5ms send c "001#\n"
+    at 6ms send b "7ff##0deadbeef\n"
+    // ISO 11898-1: 555#55 is 42 bits up to the end of the checksum, 2 stuffed ones and 10 bits of
+    // delimiters, acknowledgement and end: 54 bits of 2 us. 12345678# has 54, 2 and 10.
+    expect b "555#55 @108000\n" by 1.2ms
+    expect b "12345678# @132000\n" by 2.2ms
+    expect a "123#R2\n" by 3.2ms
+    expect a "7FF##100112233445566778899AABB\n" by 5ms
+    expect a "7FF##0DEADBEEF\n" by 7ms
+    expect c "alone\n" by 6ms
+    expect a never "error"
+    expect b never "error"
+}

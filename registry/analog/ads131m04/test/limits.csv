@@ -1,0 +1,16 @@
+# TI SBAS890D, May 2021. AGND may lie 0.3 V beside DGND at most (page 5); here they are one
+part,what,pin,low,high,page
+Ads131m04,absolute,AVDD,-0.3V,3.9V,5
+Ads131m04,absolute,DVDD,-0.3V,3.9V,5
+Ads131m04,absolute,CAP,-0.3V,2.2V,5
+Ads131m04,absolute,AIN0P AIN0N AIN1P AIN1N AIN2P AIN2N AIN3P AIN3N,-1.6V,,5
+Ads131m04,over-supply,AIN0P AIN0N AIN1P AIN1N AIN2P AIN2N AIN3P AIN3N,,0.3V,5
+Ads131m04,absolute,CS CLKIN DIN SCLK SYNC,-0.3V,,5
+Ads131m04,over-supply,CS CLKIN DIN SCLK SYNC,,0.3V,5
+Ads131m04,operating,AVDD,2.7V,3.6V,6
+Ads131m04,operating,DVDD,2.7V,3.6V,6
+Ads131m04,max,DOUT DRDY,,1mA,8
+Ads131m04,junction,,,150C,5
+Ads131m04,ambient,,-40C,125C,6
+Ads131m04,theta-ja,,,94.9C/W,6
+Ads131m04,esd-hbm,,,2kV,5

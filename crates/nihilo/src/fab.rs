@@ -219,7 +219,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     );
     text.push_str(&report::size_and_cost(&s.design, cost, k.enclosure.is_some()));
     let images = pictures(&s.design, l, true);
-    if let Some(paths) = take(crate::stages::write_all(&s.project, "draft", &images), &mut k.found) {
+    if let Some(paths) = take(crate::stages::write_all(&s.project.build_dir(), "draft", &images), &mut k.found) {
         let paths: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
         let _ = writeln!(text, "{}", paths.join("  "));
     }
@@ -243,12 +243,14 @@ fn board(d: &Design, l: &Layout) -> Value {
 }
 
 /// Both sides as pictures: as they come from the factory, or with the outlines of the
-/// parts that will stand there.
+/// parts that will stand there. Between them the copper inside, seen from the top.
 fn pictures(d: &Design, l: &Layout, parts: bool) -> Vec<(String, Vec<u8>)> {
     let scale = board_picture::scale_for(d, PICTURE_PIXELS);
-    [("board-top.png", Face::Top), ("board-bottom.png", Face::Bottom)]
-        .map(|(name, side)| (name.to_string(), board_picture::board(d, l, side, scale, parts)))
-        .to_vec()
+    let one = |layer| match d.board.face(layer) {
+        Some(side) => board_picture::board(d, l, side, scale, parts),
+        None => board_picture::inside(d, l, layer, scale),
+    };
+    d.board.coppers().map(|layer| (format!("board-{}.png", String::from(d.board.copper_name(layer))), one(layer))).collect()
 }
 
 /// What the files of a firmware are called: like the device, and with several like the chip too.

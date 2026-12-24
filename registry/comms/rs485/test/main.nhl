@@ -1,0 +1,214 @@
+// Five transceivers and a node of the bench on one pair of wires. Resistors hold it at rest while nobody
+// talks; who raises DE has the word.
+use passive
+use comms/rs485
+use world/bench-supply
+use world/serial-node
+
+device Rs485Test {
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    net A
+    net B
+    A -- end1: Res(120) -- B
+    A -- end2: Res(120) -- B
+    V5 -- up: Res(470) -- A
+    B -- down: Res(470) -- GND
+
+    a: Thvd1450
+    a.VCC -- V5
+    a.GND -- GND
+    a.A -- A
+    a.B -- B
+    a.RE -- GND
+    net DEA
+    net TXA
+    net RXA
+    a.DE -- DEA
+    a.D -- TXA
+    a.R -- RXA
+
+    b: Sn65hvd75
+    b.VCC -- V3V3
+    b.GND -- GND
+    b.A -- A
+    b.B -- B
+    b.RE -- GND
+    net DEB
+    net TXB
+    net RXB
+    b.DE -- DEB
+    b.D -- TXB
+    b.R -- RXB
+
+    c: Sp3485
+    c.VCC -- V3V3
+    c.GND -- GND
+    c.A -- A
+    c.B -- B
+    c.RE -- GND
+    net DEC
+    net TXC
+    net RXC
+    c.DE -- DEC
+    c.DI -- TXC
+    c.RO -- RXC
+
+    d: Max3485
+    d.VCC -- V3V3
+    d.GND -- GND
+    d.A -- A
+    d.B -- B
+    d.RE -- GND
+    net DED
+    net TXD
+    net RXD
+    d.DE -- DED
+    d.DI -- TXD
+    d.RO -- RXD
+
+    e: Sp485e
+    e.VCC -- V5
+    e.GND -- GND
+    e.A -- A
+    e.B -- B
+    e.RE -- GND
+    net DEE
+    net TXE
+    net RXE
+    e.DE -- DEE
+    e.DI -- TXE
+    e.RO -- RXE
+
+    // Nothing holds this pair: a receiver that is sure of an idle bus sees a line at rest.
+    net FREEA
+    net FREEB
+    net OFF
+    net FREER
+    FREEA -- end3: Res(120) -- FREEB
+    f: Sn65hvd75
+    f.VCC -- V3V3
+    f.GND -- GND
+    f.A -- FREEA
+    f.B -- FREEB
+    f.RE -- OFF
+    f.DE -- GND
+    f.D -- GND
+    f.R -- FREER -- weak: Res(100k) -- GND
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s3: BenchSupply
+        s3.P -- V3V3
+        s3.N -- GND
+        off: BenchSupply
+        off.P -- OFF
+        off.N -- GND
+        pc: PairNode(1000000baud)
+        pc.A -- A
+        pc.B -- B
+        pc.GND -- GND
+        dea: BenchSupply
+        dea.P -- DEA
+        dea.N -- GND
+        na: SerialNode(1000000baud, volts: 5V)
+        na.GND -- GND
+        na.TX -- TXA
+        na.RX -- RXA
+        deb: BenchSupply
+        deb.P -- DEB
+        deb.N -- GND
+        nb: SerialNode(1000000baud)
+        nb.GND -- GND
+        nb.TX -- TXB
+        nb.RX -- RXB
+        dec: BenchSupply
+        dec.P -- DEC
+        dec.N -- GND
+        nc: SerialNode(1000000baud)
+        nc.GND -- GND
+        nc.TX -- TXC
+        nc.RX -- RXC
+        ded: BenchSupply
+        ded.P -- DED
+        ded.N -- GND
+        nd: SerialNode(1000000baud)
+        nd.GND -- GND
+        nd.TX -- TXD
+        nd.RX -- RXD
+        dee: BenchSupply
+        dee.P -- DEE
+        dee.N -- GND
+        ne: SerialNode(1000000baud, volts: 5V)
+        ne.GND -- GND
+        ne.TX -- TXE
+        ne.RX -- RXE
+    }
+}
+
+scenario everybody-hears for 14ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set off.volts 0V }
+    at 0s { set dea.volts 0V; set deb.volts 0V; set dec.volts 0V; set ded.volts 0V; set dee.volts 0V }
+    at 1ms send pc "all"
+    expect na "all" by 1.1ms
+    expect nb "all" by 1.1ms
+    expect nc "all" by 1.1ms
+    expect nd "all" by 1.1ms
+    expect ne "all" by 1.1ms
+    at 3ms set dea.volts 3.3V
+    at 3.5ms send na "aA"
+    at 4ms set dea.volts 0V
+    expect pc "aA" by 3.6ms
+    expect nb "aA" by 3.6ms
+    at 5ms set deb.volts 3.3V
+    at 5.5ms send nb "bB"
+    at 6ms set deb.volts 0V
+    expect pc "bB" by 5.6ms
+    expect nc "bB" by 5.6ms
+    at 7ms set dec.volts 3.3V
+    at 7.5ms send nc "cC"
+    at 8ms set dec.volts 0V
+    expect pc "cC" by 7.6ms
+    expect nd "cC" by 7.6ms
+    at 9ms set ded.volts 3.3V
+    at 9.5ms send nd "dD"
+    at 10ms set ded.volts 0V
+    expect pc "dD" by 9.6ms
+    expect ne "dD" by 9.6ms
+    at 11ms set dee.volts 3.3V
+    at 11.5ms send ne "eE"
+    at 12ms set dee.volts 0V
+    expect pc "eE" by 11.6ms
+    expect na "eE" by 11.6ms
+    expect pc never "?"
+}
+
+// Without DE nothing leaves the controller.
+scenario mute for 4ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set off.volts 0V }
+    at 0s { set dea.volts 0V; set deb.volts 0V; set dec.volts 0V; set ded.volts 0V; set dee.volts 0V }
+    at 1ms send nc "never"
+    expect pc never "e"
+    expect na never "e"
+}
+
+// SLLSE11H, table 7.5: at least 1.5 V and typically 2 V at 54 ohm. Here two resistors of 120 ohm and
+// five inputs hang on the driver.
+scenario levels for 8ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set off.volts 0V }
+    at 0s { set dea.volts 0V; set deb.volts 0V; set dec.volts 0V; set ded.volts 0V; set dee.volts 0V }
+    at 2ms set deb.volts 3.3V
+    at 4ms set deb.volts 0V
+    at 5ms set off.volts 3.3V
+    // 5 V over 470 ohm twice and 60 ohm: 0.3 V, enough for thresholds of 0.2 V. The input resistors, 315 uS on
+    // each wire with those of the node, pull the middle from 2.5 V to 5 V * 2.128 mS / 4.885 mS = 2.18 V.
+    expect volts A 2.3V..2.35V from 0.5ms to 2ms
+    expect volts B 2V..2.05V from 0.5ms to 2ms
+    expect volts A 2.6V..2.8V from 2.2ms to 4ms
+    expect volts B 0.5V..0.7V from 2.2ms to 4ms
+    expect volts FREER 3.2V.. from 0.5ms to 5ms
+    expect volts FREER ..0.1V from 5.1ms
+}

@@ -164,7 +164,8 @@ board {
     corner 2mm
     screws "M2.5" inset 3.5mm            // one hole in every corner; or "M2", "M3"
     hole "M2.5" at 25mm 3.5mm            // a single one
-    layers 2;  thickness 1.6mm           // 0.4, 0.6, 0.8, 1, 1.2, 1.6 or 2mm
+    layers 2;  thickness 1.6mm           // 0.4, 0.6, 0.8, 1, 1.2, 1.6 or 2mm; 4 and 6 layers: 1.6mm
+    heatsink bottom 30mm x 30mm at 25mm 20mm 4C/W through 0.5C/W   // see below
     copper 35um                          // 35 (1 oz), 70, 87.5, 122.5 or 157.5um
     color green;  finish hasl            // or leaded-hasl, enig
     test-points auto                     // or none
@@ -181,11 +182,24 @@ board {
 }
 ```
 
+**`heatsink`** is anything that takes heat out of a side of the board: fins, the housing, the
+structure of a machine. It states the area that touches the board and its middle, its resistance
+to the air around the device (also where the board sits in an `enclosure`), and behind `through`
+that of the pad between the two: thickness / (conductivity x area). `with 8W` adds what others heat
+it with, such as a motor in the same housing. Nothing may stand in this area on that side (P010).
+It counts for the heat only: order it and fix it yourself, with a pad that insulates.
+
 Coordinates are millimetres from the lower left corner, y up. Each `place` gives one hint,
 and several for one part add up. Everything not placed is placed by the compiler, a display
 upright if it can be (F022). The same words work in a block behind a part:
 `c1: Cap(100nF) { near mcu.VDD within 2mm }`. Where `board` says nothing it is 50 x 40 mm with
 corners of 2 mm, has two layers of 35 um, is 1.6 mm thick and green, `hasl`.
+
+`layers 4` and `layers 6` put ground on every layer inside. `copper` is then that of the two
+layers outside, 35 or 70 um; those inside have 15.2. Six layers need `finish enig`. How far the
+layers are apart is the build of the factory: without a word its usual one, else
+`stackup "JLC04161H-3313"`, for example, which brings the ground closer to the tracks and leaves
+the cheaper assembly service. docs/FAB.md has the list, C060 says what does not go together.
 
 A part whose footprint has an `edge`, such as a socket, reaches through the edge it is
 placed at. Any other stands just inside, its longer side along the edge. `near` a pin is
@@ -298,6 +312,9 @@ behind. `head 10mm depth 4mm` sinks the head of a screw, `cone 6mm` one with a c
 1mm bore.side boss.top`. `side` means all the sides around, so `foot.side foot.side` are the upright
 edges of the foot. Features are made in the order in which they stand; round first and drill
 afterwards.
+
+**From a package.** A package may hold solids and gears of its own, and `use` adds them to those of the
+device: `use gear/cycloid-m6c12` brings a whole drive with its housing.
 
 **What is bought** and sits in a solid, such as a motor or a bearing, brings its holes along if its package
 has a `mount`: `motor: Motor { in wall.left at 20mm 36mm turn 45deg }`. Its features are called
@@ -474,8 +491,8 @@ machine Arm {
 **Units.** `drive1: Joint24(NODE: 1)` is one use of the device whose source begins with
 `device Joint24`; use it as often as needed. Each unit is a circuit of its own. What stands in
 parentheses are macros for its firmware beside the `defines` of its project: numbers, words and
-texts, in the units that the firmware takes them for. `on` says on which link it sits and where,
-`mass` what it weighs there. `without bench` leaves out a part of the `harness` that stood for the
+texts, in the units that the firmware takes them for. `on` says on which link it sits and where the
+middle of the underside of its board is, `mass` what it weighs there. `without bench` leaves out a part of the `harness` that stood for the
 world while the device was tested alone, and that the machine now has for real.
 
 Everything in a unit has the name of the unit in front, in the source and in every report:
@@ -493,7 +510,8 @@ where the child lies in the parent while the joint is at 0. A joint is `hinge`, 
 axis is `x`, `y`, `z` or three numbers, in the frame of the child. Every joint that moves has a
 `range`, or is a hinge that is `endless`. A slide has `force 200N` in place of `torque`, friction in N,
 damping in Ns/m, stiffness in N/m, and `lead 8mm` in place of `ratio`: how far one turn of the shaft
-moves it. How heavy the rotor is to turn says the
+moves it. `ratio 15` are 15 turns of the shaft for one of the joint; `ratio -15` the same where the joint
+turns the other way round, as behind a cycloidal gear whose ring stands still. How heavy the rotor is to turn says the
 package of the motor. A joint with a `drive` says what it does when that gets no orders, has no supply or
 finds a fault: `safe coast` turns freely, `safe damp` is slowed by the shorted motor, `safe hold` keeps
 its place and needs supply, `safe brake` has a brake.
@@ -502,7 +520,7 @@ its place and needs supply, `safe brake` has a brake.
 pose in which that is hardest. `nihilo motion` tells these numbers and writes the machine to
 `build/motion` as MJCF and URDF, for MuJoCo and other programs that train and plan.
 
-`nihilo fab` makes the package of every device, unless the one it has still belongs to its source, and
+`nihilo fab` plays the scenarios of the machine and makes the package of every device, unless the one it has still belongs to its source, and
 puts all of them into `build/fab` with what makes a machine of them: the firmware of each unit with
 its macros, `units.csv`, `cables.csv` with every wire to cut, `purchase.csv` for the `quantity` of
 machines, and `order.md`. `nihilo deploy` makes sure that nothing has changed since.
@@ -545,8 +563,11 @@ without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of
 or `by` at some moment until then. `rest` means that from then on no joint, or not the one named, is
 faster than 1 mrad/s or 1 mm/s.
 
-`nihilo check` looks at each device and then at the whole. Machines cannot be simulated yet, and
-their scenarios are read but not played.
+`nihilo check` looks at each device and then at the whole. `nihilo sim` plays the scenarios with the
+firmware of all units, their cables and what the motors move; nets and terminals have the name of
+their unit in front, as in `--wave tip/V5`. It writes what the joints did to
+`build/sim/SCENARIO/motion.csv`, with angles in radians, and an expectation that nothing can judge yet
+makes a scenario `NOT JUDGED`. `nihilo view` shows every scenario as a film in `build/view.html`.
 
 ## What the compiler adds
 
@@ -875,7 +896,8 @@ inverted output of a timer.
 within 3mm`, `pull-up PIN 10k`, `pull-down PIN 10k`, `access PIN`.
 
 **`rating`** holds what the part survives: `watts volts amps peak-amps`, `theta-ja 180C/W`,
-`junction -40C..125C`, `ambient -40C..85C`, `esd-hbm 2kV` (a charged person touches a pin of
+`theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or
+theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `esd-hbm 2kV` (a charged person touches a pin of
 the bare part) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2).
 
 **`source`** says where to buy it. `lifecycle` is `active`, `not-recommended` or `obsolete`.
@@ -903,7 +925,7 @@ footprint "USB-C" {
     pad S1 tht oval 1mm x 2.1mm at -4.32mm 3.1mm drill 0.6mm x 1.7mm
     hole 0.65mm at -2.89mm 2.6mm           // unplated
     edge bottom 3.65mm                     // the board ends here, on this side
-    keepout 6mm x 2mm at 0mm 0mm vias      // no vias here; without the word, no copper at all
+    keepout 6mm x 2mm at 0mm 0mm vias      // no vias here; without the word, no copper at all, inside neither
     courtyard 11mm x 8mm at 0mm 1.5mm      // room it needs on the board
     silk -4mm -2mm to 4mm -2mm
     pin1 -3mm 5mm                          // a dot beside pin 1 or the cathode

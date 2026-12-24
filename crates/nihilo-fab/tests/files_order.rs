@@ -316,6 +316,24 @@ fn every_field() {
     assert!(s.flat("When the boards arrive").contains("There is lead in the solder."));
 }
 
+/// What is different for boards with layers inside.
+#[test]
+fn fields_of_four_layers() {
+    let (mut d, l) = pressed(&sentinel_board().0, &sentinel_board().1, 4);
+    let s = Read::new(order_sheet(&d, &l, 5));
+    assert!(s.flat("Upload the board").contains("must come to **4 layers** and"));
+    assert_eq!(s.choice("Upload the board", "order of the copper"), "`.GTL`, `.G1`, `.G2`, `.GBL`, from the top down");
+    assert_eq!(s.choice("Choose the board", "Layers"), "4");
+    assert_eq!(s.choice("Choose the board", "Inner Copper Weight"), "0.5 oz");
+    let asked = |s: &Read| s.choice("Choose the board", "Stack-up, or impedance control").to_string();
+    assert!(asked(&s).starts_with("no requirement. That is JLC04161H-7628"), "{}", asked(&s));
+    assert!(s.flat("What nobody has verified").contains("the bill above is an estimate"));
+    d.board.stackup = Some("JLC04161H-3313".into());
+    let s = Read::new(order_sheet(&d, &l, 5));
+    assert!(asked(&s).starts_with("**JLC04161H-3313**"));
+    assert_eq!(s.choice("Switch on the assembly", "type of assembly"), "**Standard**");
+}
+
 /// The dearer service, with its rails and its remarks.
 #[test]
 fn hundred_of_the_example() {

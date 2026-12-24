@@ -170,7 +170,9 @@ impl<'m, 'd> Search<'m, 'd> {
     /// Puts another array in the place of one if that costs at most `limit` more.
     fn rearrange(&mut self, k: usize, new: Array, strict: f64, limit: f64) -> bool {
         let limit = limit + self.arrays[k].cost() - new.cost();
-        let good = self.step(new.poses().collect(), strict, limit);
+        // Most changes concern a few items only.
+        let moves: Moves = new.poses().filter(|(i, p)| self.now.poses[*i] != *p).collect();
+        let good = if moves.is_empty() { limit >= 0.0 } else { self.step(moves, strict, limit) };
         if good {
             self.arrays[k] = new;
         }
@@ -501,6 +503,10 @@ fn followers(m: &Model) -> Vec<Vec<usize>> {
     for t in &m.ties {
         if matches!(t.kind, TieKind::Reach { .. } | TieKind::Close { .. }) {
             follow(t.b, t.a);
+        }
+        if matches!(t.kind, TieKind::Ring { .. }) {
+            follow(t.b, t.a);
+            t.others.iter().for_each(|f| follow(t.b, *f));
         }
     }
     for n in m.nets.iter().filter(|n| n.ends.len() <= 4) {

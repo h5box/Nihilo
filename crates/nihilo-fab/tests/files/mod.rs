@@ -232,7 +232,7 @@ impl<'a> Maze<'a> {
             }
         }
         for layer in Face::ALL {
-            for p in pieces(d, l, Copper(layer as u8)) {
+            for p in pieces(d, l, d.board.copper(layer)) {
                 m.add(&p.shape, p.net, layer);
                 m.mark(2, &p.shape, r.clearance_mm + r.via_mm / 2.0, None);
             }
@@ -343,7 +343,7 @@ pub fn route(d: &Design, placements: Vec<Placement>) -> Layout {
     let bare = Layout { placements, ..Layout::default() };
     let pads: Vec<(NetId, usize, Face, Shape)> = Face::ALL
         .into_iter()
-        .flat_map(|layer| pieces(d, &bare, Copper(layer as u8)).into_iter().map(move |p| (p, layer)))
+        .flat_map(|layer| pieces(d, &bare, d.board.copper(layer)).into_iter().map(move |p| (p, layer)))
         .filter_map(|(p, layer)| match p.origin {
             Origin::Pad(part, i) => Some((p.net?, part * 1000 + i, layer, p.shape)),
             _ => None,
@@ -409,7 +409,7 @@ fn connect(d: &Design, l: &mut Layout, maze: &mut Maze, net: NetId, pads: &[(Net
             let bends = way.get(i + 1).is_none_or(|next| *next as isize - way[i] as isize != way[i] as isize - way[i - 1] as isize);
             if bends {
                 let (from, to) = (maze.point(way[start] % n), maze.point(way[i] % n));
-                l.tracks.push(Track { net, layer: Copper(layer as u8), width_mm: r.track_mm, from, to });
+                l.tracks.push(Track { net, layer: d.board.copper(layer), width_mm: r.track_mm, from, to });
                 maze.add(&Shape::stroke(from, to, r.track_mm), Some(net), layer);
                 start = i;
             }
@@ -420,19 +420,18 @@ fn connect(d: &Design, l: &mut Layout, maze: &mut Maze, net: NetId, pads: &[(Net
 /// Fills both layers with ground, as wide as the rules want it.
 pub fn pour(d: &Design, l: &mut Layout) {
     let r = d.board.rules;
-    for layer in Face::ALL {
+    for layer in d.board.coppers() {
         let board = outline(&d.board, r.edge_mm).polygon(TOLERANCE_MM).into();
-        let foreign =
-            pieces(d, l, Copper(layer as u8)).into_iter().filter(|p| p.net != Some(d.ground)).map(|p| p.shape.grown(r.clearance_mm));
+        let foreign = pieces(d, l, layer).into_iter().filter(|p| p.net != Some(d.ground)).map(|p| p.shape.grown(r.clearance_mm));
         let bare = holes(d, l).into_iter().filter(|h| !h.plated).map(|h| h.shape.grown(r.hole_clearance_mm));
         let screws = d.board.holes.iter().map(|h| Shape::disc((h.x_mm, h.y_mm), h.keepout_mm));
         let taken: Vec<Polygon> = foreign.chain(bare).chain(screws).map(|s| s.polygon(TOLERANCE_MM).into()).collect();
         let free = subtract(&[board], &taken);
         let wide = grow(&grow(&free, -r.track_mm / 2.0), r.track_mm / 2.0);
         let mut polygons = intersect(&wide, &free);
-        let own: Vec<Shape> = pieces(d, l, Copper(layer as u8)).into_iter().filter(|p| p.net == Some(d.ground)).map(|p| p.shape).collect();
+        let own: Vec<Shape> = pieces(d, l, layer).into_iter().filter(|p| p.net == Some(d.ground)).map(|p| p.shape).collect();
         polygons.retain(|p| own.iter().any(|s| distance(std::slice::from_ref(p), s) == 0.0));
-        l.pours.push(Pour { net: d.ground, layer: Copper(layer as u8), polygons });
+        l.pours.push(Pour { net: d.ground, layer, polygons });
     }
 }
 
@@ -443,6 +442,19 @@ pub fn letter(d: &Design, l: &mut Layout) {
         let (x_mm, y_mm) = p.apply(((c.x0 + c.x1) / 2.0, c.y1 + 0.7));
         l.texts.push(SilkText { text: d.parts[p.part].refdes.clone(), face: p.face, x_mm, y_mm, rot_deg: p.rot_deg });
     }
+}
+
+/// The same with ground on `layers - 2` layers inside.
+pub fn pressed(d: &Design, l: &Layout, layers: u8) -> (Design, Layout) {
+    let (mut d, mut l) = (d.clone(), l.clone());
+    (d.board.layers, d.board.thickness_mm) = (layers, 1.6);
+    if layers >= 6 {
+        d.board.finish = Finish::Enig;
+    }
+    l.tracks.iter_mut().filter(|t| t.layer == Copper(1)).for_each(|t| t.layer = Copper(layers - 1));
+    l.pours.clear();
+    pour(&d, &mut l);
+    (d, l)
 }
 
 /// Everything at once.
@@ -488,6 +500,15 @@ pub fn cooled_board() -> &'static (Design, Layout) {
 
 /// What the files of a board must show, as polygons 0.05 um from the true shape: the
 /// geometry crate is the author, the files are what is examined.
+/// What the file of a layer of copper ends with.
+pub fn copper_kind(d: &Design, layer: Copper) -> String {
+    match layer.0 {
+        0 => "GTL".into(),
+        n if n + 1 == d.board.layers => "GBL".into(),
+        n => format!("G{n}"),
+    }
+}
+
 pub fn expected(d: &Design, l: &Layout) -> Value {
     fn ring(points: &[Point]) -> Vec<[f64; 2]> {
         points.iter().map(|p| [p.0, p.1]).collect()
@@ -495,11 +516,13 @@ pub fn expected(d: &Design, l: &Layout) -> Value {
     let one = |s: Shape| vec![ring(&s.polygon(5e-5))];
     let name = nihilo_fab::file_name(d);
     let mut files = serde_json::Map::new();
-    for (layer, letter) in [(Face::Top, 'T'), (Face::Bottom, 'B')] {
-        let poured = l.pours.iter().filter(|p| p.layer == Copper(layer as u8)).flat_map(|p| &p.polygons);
+    for layer in d.board.coppers() {
+        let poured = l.pours.iter().filter(|p| p.layer == layer).flat_map(|p| &p.polygons);
         let poured = poured.map(|p| [&p.outer].into_iter().chain(&p.holes).map(|r| ring(r)).collect::<Vec<_>>());
-        let copper: Vec<_> = poured.chain(pieces(d, l, Copper(layer as u8)).into_iter().map(|p| one(p.shape))).collect();
-        files.insert(format!("{name}.G{letter}L"), json!(copper));
+        let copper: Vec<_> = poured.chain(pieces(d, l, layer).into_iter().map(|p| one(p.shape))).collect();
+        files.insert(format!("{name}.{}", copper_kind(d, layer)), json!(copper));
+    }
+    for (layer, letter) in [(Face::Top, 'T'), (Face::Bottom, 'B')] {
         let shown = |openings: Vec<surface::Opening>| openings.into_iter().map(|o| one(o.shape)).collect::<Vec<_>>();
         files.insert(format!("{name}.G{letter}S"), json!(shown(surface::openings(d, l, layer))));
         files.insert(format!("{name}.G{letter}P"), json!(shown(surface::paste(d, l, layer))));

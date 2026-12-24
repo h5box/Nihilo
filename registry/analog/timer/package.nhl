@@ -1,0 +1,51 @@
+package "1.0.0"
+brief "The timer 555: a pulse of a chosen length, or an oscillator from two resistors and a capacitor"
+use passive
+
+// TI SLFS022K (March 2026), sections 5.1 to 5.7, typical values at 25 C.
+//
+// A pulse lasts 1.1 R C from the moment TRIG falls below a third of the supply; TRIG must be high again by
+// then. As an oscillator with Ra from the supply to DISCH, Rb from there to TRIG and THRES and C to ground
+// it is high for 0.693 (Ra + Rb) C and low for 0.693 Rb C. The error of one timer to the next is 1 %
+// typical and 3 % at most for a pulse, and 2.25 % typical for the oscillator.
+// Its high output is 1.3 V to 1.6 V below the supply. Each change draws current from the supply for a
+// moment, so give it a capacitor right at the pins, and 10 nF from CONT to ground.
+part Ne555 {
+    class other
+    brief "NE555, timer, 4.5 V to 16 V, output of 200 mA, SO-8"
+    cell in { supply VCC; over-supply 0V }
+    pin 1 GND ground
+    pin 2 TRIG analog cell in leakage 0.5uA required
+    pin 3 OUT output supply VCC drive 10ohm max 200mA
+    // Between 0.3 V and 1 V it may count as either.
+    pin 4 RESET input cell in vih 1V vil 0.3V leakage 0.4mA required
+    pin 5 CONT analog cell in
+    pin 6 THRES analog cell in leakage 30nA required
+    // An open collector; it empties the capacitor, for whose current the document has no limit. Typical
+    // 0.15 V at 8 mA.
+    pin 7 DISCH passive
+    pin 8 VCC power-in operating 4.5V..16V absolute ..18V
+    need decoupling VCC 100nF within 5mm
+    // The follower of the high output is a diode through three points of figure 5-4: 1.3 V at 1 mA, 1.4 V
+    // at 10 mA, 1.6 V at 100 mA; its temperature from the same figure.
+    model {
+        resistor upper VCC CONT ohms 5kohm
+        resistor lower CONT GND ohms 10kohm
+        diode follower VCC high is 2.74e-18 n 1.5 rs 1.2 tc_v -4mV
+        switch lift high OUT ron 0.1
+        // Holds the node when the output is low. An estimate.
+        resistor idle high GND ohms 1Mohm
+        switch empty DISCH GND ron 18.8 roff 250Mohm
+    }
+    rating { theta-ja 125.4C/W; junction ..150C; ambient 0C..70C; esd-hbm 500V }
+    behavior "ne555.c" { symbol ne555; supply VCC on 4V off 3.5V }
+    source {
+        maker "Texas Instruments"; mpn "NE555DR"; lcsc "C7593"; cpl 270deg
+        price 0.106USD from 5; price 0.0835USD from 50; price 0.072USD from 150
+        price 0.0625USD from 500; price 0.0591USD from 2500; price 0.0569USD from 5000
+        datasheet "https://www.ti.com/lit/ds/symlink/ne555.pdf"
+        as-of "2026-12-24"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

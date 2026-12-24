@@ -24,7 +24,12 @@ way there:
   of a server. What happens to the firmware as a whole, such as holding the controllers in reset,
   happens to all of them at once. The steps of the production test of such a device are there and
   have not been played. No FPGA, no logic of one's own, no radio, no mains voltage.
-- Two copper layers on a flat board. No tracks within the enclosure.
+- A flat board. No tracks within the enclosure.
+- Four and six layers: tracks run outside only, and every layer inside is ground. No supply
+  areas, no buried vias. Nobody has ordered such a board
+  with our files; KiCad and gerbonara read them. The factory publishes its builds for 35 um
+  outside only; with 70 um the layers are taken to be as far apart. The prices are estimates,
+  see "Cost" in docs/FAB.md.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
 - No field solver: heat, edges and emissions are estimates with their basis, see below.
@@ -55,15 +60,15 @@ DTR and RTS. One device at a time.
 
 ## Machines
 
-Machines are read, checked and packed, and their scenarios are read with every name and unit looked up. The simulator
-runs the devices of a machine with their firmware, the cables between them and the bodies that their motors move, so
-far only for programs (`nihilo_native::Stand`) and not for `nihilo sim`.
+Machines are read, checked, simulated and packed. `nihilo sim` runs the devices of a machine with their
+firmware, the cables between them and the bodies that their motors move. `--live` works on one of its
+devices, as do `redteam` and `evolve`. `nihilo view` shows links as boxes and cylinders and units as bare
+boards: no cables, parts or enclosures. `expect temperature` in a machine is not judged (S007).
 
 `nihilo motion` writes the bodies for other programs; what a motor can do without getting too hot is
 not in them. `nihilo fab` packs what the devices need and what joins them. It makes no drawings of
-links, does not price links, cables and the plugs at their ends, and firmware with macros of its own
-is compiled, not simulated: `order.md` says so to whoever orders. `sim`, `view`, `redteam` and
-`evolve` work on one of its devices.
+links and does not price links, cables and the plugs at their ends. It plays the scenarios of the
+machine before it packs, but attacks each device alone: `order.md` says so to whoever orders.
 
 Two and six boards with an STM32G431 each, firmware of their own and one pair of RS-485 have been tried, with a motor and a
 joint behind each but the first, and two on CAN, whose counters of errors follow ISO 11898-1 when a wire is cut or
@@ -396,6 +401,10 @@ that out: see on the first boards by how much.
 - The assembler places its own drawing of a part. Whether that lies right at our angle is
   known for the parts that somebody has seen in its preview, and calculated for the others.
   `order.md` lists them, those that nobody has seen first. Look at them before you pay.
+- The placer keeps loops of power stages small if their switches are transistors or diodes with a
+  model. The switches inside a converter chip it does not see: say with `place .. near` where its
+  capacitor belongs. What has to stay away from noise and heat it guesses from the kinds of pins,
+  and it does not know how many watts a part turns into heat.
 - Prices come from published lists and from quotes for bare boards. No quote for an assembled
   board of ours exists.
 - Nothing tells the worker what must be kept from a part while others are soldered by hand,
@@ -414,8 +423,16 @@ that out: see on the first boards by how much.
   if its worst second lasted. Write a scenario in which it sounds from start to end; then it
   is an error. Lost volts (`P002`) count in every second. Seconds are counted from the start
   of the scenario, so a load that is on for less than two may be seen in part only.
+- Distances by voltage are judged (`P011`), not made: the router keeps the one `clearance` of the board
+  and does not know which nets carry 48 V.
+- A `heatsink` counts for the heat only. It is in no drawing, list of parts or enclosure, nothing
+  keeps parts away from it (`P010` finds them), and whether its pad insulates is up to you. Heat that
+  goes through the upper side of a package into a heat sink on top of it is not known.
 - Shunts are judged (`P008`) by the average of their current. One in the phase of a motor has none
   and is passed over.
+- The overshoot of a power stage (`P009`) takes the largest current of the runs over 1 us, and knows
+  how fast a transistor turns off only from a resistor at its gate or a driver whose pin states its
+  resistance. Drivers with a set current state none.
 - What a switching power stage loses at its edges is known as a formula for whoever calls
   `nihilo_physics::losses`; no command prints it. It knows neither the inductance of the
   board nor how a real driver sags. Recovery of the body diode counts only if somebody states
@@ -428,6 +445,8 @@ that out: see on the first boards by how much.
   discs under rollers and pins, at room temperature and for one load, not for thousands of hours. Not
   computed: friction and efficiency, wear, the pins themselves, their seats, the bearings, and what
   the errors of a printer add to the backlash, which is that of the `play` alone.
+- The drive `gear/cycloid-m6c12` is a drawing that fits together. Nobody has built it. How deep the threads in the
+  rotor of its motor are, and the holes for threaded inserts, are assumed.
 - The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against
   the walls, sizes and corners that two makers publish. Not looked at: how thin and long the tool has to be, how the
   block is clamped, threads, tolerances of fits, warping. Nobody quotes a price for it, and what it costs is not in
@@ -465,6 +484,15 @@ that out: see on the first boards by how much.
 in tests around a motor that is calculated, with an average bridge. What that leaves out stands at the
 end of the document about the joint in the repository of Nihilo.
 
+`firmware/motion` plans in joints, not in space: a tool that has to follow a straight line needs points on
+that line first, and between points a joint comes to rest. It knows limits of speed, acceleration and jerk, no
+limits of place and no torque. A goal that comes while a joint moves is reached by a way that in one case of fifty is
+noticeably slower than the fastest, by 28 % at most in the tests. Nobody has timed it on a chip.
+
+`firmware/joint-group` has commanded six joints in tests on the host only, each with the calculated motor above, whose load
+is an inertia: no weight, no link that shakes another, a bus that loses frames or not but never delays them. After
+a fault each joint brakes for itself, so an arm leaves its way a little.
+
 ## The page for people
 
 - It is in English and Chinese, and so is `test.py`, which leads through the test of finished
@@ -494,6 +522,26 @@ the package.
 | BMP581 | the voltages at which it starts and stops are estimates; what it draws while it measures is its published peak; `STATUS` never shows the ready core. Left out: SPI, I3C, noise, the FIFO and the memory for users, and who turns one of those two on is told |
 | VEML7700 | the light is that of the white LED with which its maker calibrates; the white channel shows the same as the other one; a change of the configuration starts the measurement anew, and reading the flags clears them: neither is published. The formula of the application note is taken for every gain |
 | LTR-303ALS-01 | the light is that of the cold white LED of its datasheet, with a fixed share of infrared; what is written in the first 100 ms is ignored; the interrupt follows the last measurement. The driver's formula is that of an appendix which the published datasheet names and does not contain |
+| CAN transceivers | where the datasheet has only limits, a delay or a current is their middle. Left out: the current of dominant bits of frames, waking up by the bus, slower edges by a resistor at RS |
+| RS-485 transceivers | the voltages from which on they work are estimates. Left out: the current of the driver while characters pass |
+| 74LVC, 74AHCT, 74HC, TXS, TXB | one output resistance for each family; an input between its levels keeps what it was. Left out: the current of each change, and that the TXS0108E changes its pull-ups |
+| CD4051B, CD4052B, CD74HC4067, 74LVC1G3157 | the resistance goes with the supply and not with the signal. Left out: the charge that a switch injects |
+| ADS1115, MCP3008 | no noise, no error of scale or offset. Left out: the SMBus alert response and the high-speed mode of the ADS1115 |
+| ADS1256 | a result is the voltage at the end of the conversion, without the filter and without noise. RDATAC works with wires that firmware moves, not through an `spi` port. Left out: the current into the inputs without the buffer, 150 kohm by the gain; the reset by a pattern at SCLK; whether a crystal is there |
+| MCP2518FD | the runtime carries whole frames, so what happens inside of one is not seen: one that was destroyed counts as a bit error for its sender and as a stuffing error for the others, a receiver counts one for it, ESI is always 0, times are those of the end of a frame, and a sleeping chip wakes up at the end of the frame that wakes it. A frame that waits for the bus can no longer be taken back. The memory never fails, so ECC finds nothing; the oscillator takes the longest time of the datasheet, 3 ms, and the PLL none. Left out, and the model says so: pulses of SOF, identifiers of 12 bits, TXCAN as open drain |
+| ADS131M04 | the filter is computed over whole periods, without noise and offset; DRDY goes up between two results that wait only for a moment nobody can see. Left out: global chopping, the phases of the channels, the filter against direct voltage and the search for a current without a clock; the model says so when firmware switches one on |
+| ADS1220 | a result is the voltage at the end of the conversion, without the filter and without noise. Reading again after CS was high gives the same result. Through an `spi` port, a result that comes while CS is low is not what the next words bring; it says so. Left out: a negative analog supply, how long references and currents take to start |
+| MCP3421 | a result is the voltage at the end of the conversion, without the filter and without noise. Left out: the high speed mode of the bus |
+| DAC8552 | the output is there at once instead of after 8 us. Left out: errors other than an offset |
+| MCP4725, MCP4728 | the output is there at once instead of after 6 us and has no error |
+| W25Q flash, M24C, AT24C and FM24 memories | the output resistance of the W25Q. Left out: two and four wires, what the protection bits protect, wear. The W25Q holds at most 128 KB that are not empty, and says so |
+| NE555 | its comparators see a pulse at TRIG only if it lasts 2 us. Left out: the current of each change at the output |
+| DS3231 | its oscillator runs at once, and its temperature follows at once. Left out: what the aging register changes, and the spread of the crystal |
+| AM26LV32E | what crosses no level of 1.6 V is seen up to 5 us late; the bias of an open pair is an estimate |
+| AW9523B | the outputs have the larger one of their two resistances. Left out: the other three addresses, and how pins and currents spread |
+| TM1637 | a digit takes 0.5 ms and an eighth of that each line of keys: estimates, its datasheet gives no times. A segment sinks its typical 30 mA from 0.3 V on. Of several keys the first counts |
+| HT16K33A | with 20 pins only. A key that wakes it is noticed within 10 ms, an estimate. Left out: what two keys without diodes do to the display |
+| MAX7219 | the current of the segments is that for LEDs of 2 V, and a word that comes through an `spi` port does not go on to a second chip at DOUT, bits made by firmware do. Left out: noise of the scan, 250 us of waking up |
 | AP2112K | the 60 ohm that discharge its output need 2.5 V at the input, and take up to 10 ms to notice that it has gone |
 | WS2812B | pulses between the limits of the datasheet are decided at 480 ns |
 | TS-1187A | the contact bounces for up to 10 ms, as in a comparable switch of another maker |

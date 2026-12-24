@@ -1,0 +1,61 @@
+// A flash memory tells its number to a controller in mode 0 and to one in mode 3.
+use passive
+use memory/spi-flash
+use world/spi-node
+use world/bench-supply
+
+device SpiNodeTest {
+    net VCC 3.3V
+    net GND ground
+    net KA
+    net OA
+    net IA
+    net SA
+    net KB
+    net OB
+    net IB
+    net SB
+    a: W25q16
+    a.VCC -- VCC
+    a.GND -- GND
+    a.CLK -- KA
+    a.DI -- OA
+    a.DO -- IA
+    a.CS -- SA
+    b: W25q16
+    b.VCC -- VCC
+    b.GND -- GND
+    b.CLK -- KB
+    b.DI -- OB
+    b.DO -- IB
+    b.CS -- SB
+    harness {
+        s: BenchSupply
+        s.P -- VCC
+        s.N -- GND
+        zero: SpiNode(hertz: 10MHz)
+        zero.SCK -- KA
+        zero.MOSI -- OA
+        zero.MISO -- IA
+        zero.CS -- SA
+        zero.GND -- GND
+        three: SpiNode(hertz: 100kHz, mode: 3)
+        three.SCK -- KB
+        three.MOSI -- OB
+        three.MISO -- IB
+        three.CS -- SB
+        three.GND -- GND
+    }
+}
+
+scenario numbers for 4ms {
+    at 0s set s.volts 3.3V
+    at 1ms send zero "9f 00 00 00\n9F 00\n"
+    at 1ms send three "9F 00 00 00\n"
+    // The answer to the command itself is nothing; the lines follow each other.
+    expect zero "00 EF 40 15 \n00 EF \n" by 1.01ms
+    // 32 bits at 100 kHz.
+    expect three "EF 40 15 \n" by 1.4ms
+    expect three never "15" to 1.31ms
+    expect volts SA 3.2V.. from 1.01ms
+}

@@ -24,7 +24,7 @@
 #define HOT static inline __attribute__((always_inline))
 
 /* What one pin is told by its part; the circuit forgets it with the supply. */
-enum { OUT = 3, PULL = 3 << 2, LOADED = 1 << 4 };
+enum { OUT = 3, PULL = 3 << 2, LOADED = 1 << 4, HELD = 1 << 5 };
 
 /* A wake-up of a part, or the hold time of SDA at one of its ports. */
 typedef struct alarm_info {
@@ -311,7 +311,9 @@ static nh_due earliest(nh_device *d) {
 /* What a part has told its pins is gone with its supply. */
 static void forget_part(nh_device *d, int part) {
     const nh_part_info *info = &nh_parts[part];
-    memset(outs_of(d) + info->first_pin, 0, (size_t)info->pins);
+    for (int i = info->first_pin; i < info->first_pin + info->pins; i++) {
+        outs_of(d)[i] &= HELD;
+    }
     for (int i = info->first_port; i < info->first_port + info->ports; i++) {
         memset(nh_bus_at(d, i), 0, sizeof(nh_bus));
         nh_bus_alarm(d, i, NH_NEVER);
@@ -1049,11 +1051,15 @@ void nh_wake_at(nh_part *p, nh_time t) {
     }
 }
 
-/* Remembers what a pin was told; false when it is told the same again. */
+/* Remembers what a pin was told, and that it has held its net; false when it is told the same again. */
 static bool tell(nh_device *d, int pin, int mask, int bits) {
     uint8_t *told = &outs_of(d)[pin], was = *told;
-    *told = (uint8_t)((was & ~mask) | bits);
-    return *told != was;
+    *told = (uint8_t)((was & ~mask) | bits | ((bits & (OUT | PULL)) != 0 ? HELD : 0));
+    return ((*told ^ was) & mask) != 0;
+}
+
+bool nh_has_held(nh_device *d, int pin) {
+    return (outs_of(d)[pin] & HELD) != 0;
 }
 
 HOT void put(nh_device *d, int pin, nh_out out) {

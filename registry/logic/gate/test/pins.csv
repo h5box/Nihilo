@@ -83,3 +83,9 @@ QuadAnd2,11,4Y,output
 QuadAnd2,12,4A,input
 QuadAnd2,13,4B,input
 QuadAnd2,14,VCC,power-in
+# SN74LVC1G17, SCES351Y, October 2025, page 3, DBV
+SchmittBuffer,1,NC,no-connect
+SchmittBuffer,2,A,input
+SchmittBuffer,3,GND,ground
+SchmittBuffer,4,Y,output
+SchmittBuffer,5,VCC,power-in

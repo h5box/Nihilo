@@ -6,6 +6,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// What a pin's protection may carry for good where the datasheet is silent.
 const CLAMP_AMPS: f64 = 5e-3;
+/// A signal feeds a part from there on: small controllers run at 1 MHz with this current.
+const FEEDS_AMPS: f64 = 1e-4;
+/// That current for 0.1 s. What a capacitor at a button holds is less, and gone at once.
+const FEEDS_COULOMBS: f64 = 1e-5;
+/// By so much a signal is above the supply when the upper protection conducts, and not the lower one.
+const CONDUCTS_VOLTS: f64 = 0.2;
 /// Solvers and models are not exact to the last digit; ratings are not either.
 const SLACK: f64 = 1.001;
 
@@ -114,6 +120,8 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     budget(d, runs, &mut out);
     memory(runs, &mut out);
     doubts(d, runs, &mut out);
+    fed_through_signals(d, runs, &mut out);
+    floating(d, runs, &mut out);
     out
 }
 
@@ -226,6 +234,113 @@ fn memory(runs: &[SimReport], out: &mut Diags) {
     );
 }
 
+/// Parts that get current from a signal that is above their supply. A part that seems to be off may live on that.
+fn fed_through_signals(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    let mut worst: BTreeMap<PinRef, (f64, &SimReport)> = BTreeMap::new();
+    for (s, r) in runs.iter().flat_map(|r| r.nodes.iter().flat_map(move |n| n.pins.iter().map(move |s| (s, r)))) {
+        let amps = s.clamp_sustained_amps;
+        let feeds = s.over_supply_volts > CONDUCTS_VOLTS && amps > FEEDS_AMPS && s.clamp_coulombs > FEEDS_COULOMBS;
+        if feeds && worst.get(&s.pin).is_none_or(|w| amps > w.0) {
+            worst.insert(s.pin, (amps, r));
+        }
+    }
+    for (pin, (amps, r)) in worst {
+        let (path, part) = (d.pin_path(pin), &d.parts[pin.part]);
+        let text = format!(
+            "{} flow into `{}` through the protection of {path} in `{}`: the signal is above the supply of the part",
+            format_si(amps, Unit::Ampere),
+            part.path,
+            r.scenario
+        );
+        out.push(
+            Diag::warning("S016", text)
+                .at_opt(part.origin.as_ref())
+                .about(path)
+                .help("without its supply the part may live on that, half awake: switch the signal off with the supply, or put a resistor in series")
+                .data(serde_json::json!({ "scenario": r.scenario, "amps": amps })),
+        );
+    }
+}
+
+/// Pins of controllers whose net nothing has held in any run: no resistor, no output, and no pull-up or
+/// pull-down that the firmware switched on. What does so without it is the business of `check`.
+fn floating(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    let pins = || runs.iter().flat_map(|r| &r.nodes).flat_map(|n| &n.pins);
+    let held: BTreeSet<PinRef> = pins().filter(|s| s.held).map(|s| s.pin).collect();
+    let seen: BTreeSet<PinRef> = pins().map(|s| s.pin).collect();
+    let ways = steady_ways(d);
+    let holds = |net: NetId| {
+        d.nets[net].kind != NetKind::Signal
+            || d.pins_on(net).any(|(r, p)| {
+                let def = d.def(r.part);
+                // What the ends of a circuit do is known; other pins without a direction may hold the net.
+                let unknown = matches!(p.kind, PinKind::Passive | PinKind::Analog) && d.parts[r.part].elements.is_empty();
+                held.contains(&r)
+                    || matches!(p.kind, PinKind::Output | PinKind::PowerOut)
+                    || (unknown && def.class != PartClass::Mcu)
+                    || def.class == PartClass::Connector
+                    || !def.on_board()
+            })
+    };
+    for &pin in &seen {
+        let def = d.def(pin.part);
+        let Some(net) = d.parts[pin.part].pins[pin.pin] else { continue };
+        if def.class != PartClass::Mcu || !def.pins[pin.pin].kind.has_input() {
+            continue;
+        }
+        let (mut reached, mut todo) = (BTreeSet::from([net]), vec![net]);
+        while let Some(n) = todo.pop() {
+            if holds(n) {
+                reached.clear();
+                break;
+            }
+            todo.extend(ways.get(&n).into_iter().flatten().filter(|n| reached.insert(**n)));
+        }
+        if reached.is_empty() {
+            continue;
+        }
+        let path = d.pin_path(pin);
+        let text = format!("nothing has held the level of {} at {path} in any scenario", d.nets[net].name);
+        out.push(
+            Diag::warning("S017", text)
+                .at_opt(d.parts[pin.part].origin.as_ref())
+                .about(path)
+                .help("add a pull-up or pull-down resistor, or let the firmware switch on its own: hal_pin_mode(.., HAL_IN_PULLUP)"),
+        );
+    }
+}
+
+/// Nets that a steady current can join, whatever switches and transistors do. Nodes inside parts are left
+/// out, and what leads there counts as leading from pin to pin.
+fn steady_ways(d: &Design) -> BTreeMap<NetId, BTreeSet<NetId>> {
+    let mut ways: BTreeMap<NetId, BTreeSet<NetId>> = BTreeMap::new();
+    for p in &d.parts {
+        let mut groups: Vec<Vec<&Node>> = Vec::new();
+        for e in &p.elements {
+            use ElementKind::*;
+            if matches!(e.kind, Capacitor | Switch | Nmos | Pmos | Npn | Pnp) {
+                continue;
+            }
+            let mut joined: Vec<&Node> = e.nodes.iter().collect();
+            groups.retain(|g| {
+                let apart = !g.iter().any(|n| joined.contains(n));
+                if !apart {
+                    joined.extend(g);
+                }
+                apart
+            });
+            groups.push(joined);
+        }
+        for g in groups {
+            let nets: BTreeSet<NetId> = g.iter().filter_map(|n| if let Node::Pin(i) = n { p.pins[*i] } else { None }).collect();
+            for &a in &nets {
+                ways.entry(a).or_default().extend(nets.iter().filter(|b| **b != a));
+            }
+        }
+    }
+    ways
+}
+
 /// Inputs whose level nothing guarantees.
 fn doubts(d: &Design, runs: &[SimReport], out: &mut Diags) {
     let mut worst: BTreeMap<PinRef, (u64, &SimReport)> = BTreeMap::new();
@@ -272,6 +387,7 @@ mod tests {
                 clamp_coulombs: 0.0,
                 clamp_sustained_amps: 0.0,
                 doubtful: 0,
+                held: false,
             })
             .collect();
         let node = NodeReport { pins, parts: vec![PartStress::default(); d.parts.len()], ..NodeReport::default() };
@@ -394,6 +510,16 @@ mod tests {
         assert_eq!(try_pin("env.SDA", &|s| s.min_volts = -1.0), [""; 0]);
         assert_eq!(try_pin("env.SDA", &|s| s.clamp_sustained_amps = 0.0049), [""; 0]);
         assert_eq!(try_pin("env.SDA", &|s| s.clamp_sustained_amps = 0.2), ["S003 env.SDA"]);
+
+        // From above the supply it feeds the part.
+        let above = |amps: f64, seconds: f64| {
+            move |s: &mut PinStress| {
+                (s.clamp_sustained_amps, s.clamp_coulombs, s.over_supply_volts) = (amps, amps * seconds, 0.5);
+            }
+        };
+        assert_eq!(try_pin("env.SDA", &above(9e-5, 1.0)), [""; 0]);
+        assert_eq!(try_pin("env.SDA", &above(2e-4, 0.01)), [""; 0]);
+        assert_eq!(try_pin("env.SDA", &above(2e-4, 0.1)), ["S016 env.SDA"]);
 
         let try_part = |path: &str, change: &dyn Fn(&mut PartStress)| {
             let mut r = quiet(&d, "boot", 1);

@@ -117,3 +117,101 @@ fn a_gate_between_on_and_off() {
     let found = findings_of(HALF_ON);
     assert!(found.len() == 1 && found[0].starts_with("S002") && found[0].contains("the gate rests at 1.03 V"), "{found:?}");
 }
+
+const GATED: &str = r#"
+use sensor/sht40, passive, world/bench-supply
+device Gated {
+    net V 3.3V
+    net VS 3.3V
+    net SDA
+    net SCL
+    net GND ground
+    V -- a: Res(4.7k) -- SDA
+    V -- b: Res(4.7k) -- SCL
+    env: Sht40
+    env.VDD -- VS
+    env.VSS -- GND
+    env.SDA -- SDA
+    env.SCL -- SCL
+    VS -- c: Cap(100nF, 16V) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+        sensor: BenchSupply
+        sensor.P -- VS
+        sensor.N -- GND
+    }
+}
+scenario off for 300ms {
+    at 0ms set s.volts 3.3V
+    at 0ms set sensor.volts VOLTS
+}
+"#;
+
+/// The supply of a sensor is switched off, that of the pull-ups on its bus is not: (3.3 V - 0.6 V) / 4.7 kohm.
+#[test]
+fn a_sensor_fed_by_its_bus() {
+    let found = findings_of(&GATED.replace("VOLTS", "0V"));
+    assert!(found.len() == 2 && found.iter().all(|f| f.starts_with("S016")), "{found:?}");
+    let amps: f64 = found[0].split("uA").next().unwrap().rsplit(' ').next().unwrap().parse().unwrap();
+    assert!((500.0..650.0).contains(&amps), "{found:?}");
+    assert_eq!(findings_of(&GATED.replace("VOLTS", "3.3V")), [""; 0]);
+}
+
+const PRESSED: &str = r#"
+use mcu/ch32v003, passive, switch/ts1187a, world/bench-supply
+device Pressed {
+    net V 3.3V
+    net BTN
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V
+    mcu.VSS -- GND
+    mcu.in(button) -- BTN
+    sw: Button
+    sw.A -- BTN
+    sw.B -- GND
+    // more
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }
+}
+scenario runs for 50ms {
+    at 0ms set s.volts 3.3V
+    at 20ms press sw for 10ms
+}
+"#;
+const READS: &str = r#"
+#include "board.h"
+#include "hal.h"
+int main(void) {
+    hal_init();
+    hal_pin_mode(BOARD_BUTTON, MODE);
+    for (;;)
+        hal_pin_read(BOARD_BUTTON);
+}
+"#;
+
+/// A button to ground needs something that holds its net while nobody presses it.
+#[test]
+fn a_button_that_floats() {
+    let found = |more: &str, mode: &str| {
+        let mut p = fake::project(&PRESSED.replace("// more", more));
+        p.manifest.device.firmware = vec!["main.c".into()];
+        p.overlay.insert("main.c".into(), READS.replace("MODE", mode));
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &[r]).0.into_iter().map(|x| format!("{}: {}", x.code, x.message)).collect::<Vec<_>>()
+    };
+    let bare = found("", "HAL_IN");
+    assert!(bare.len() == 1 && bare[0].starts_with("S017: nothing has held the level of BTN at mcu."), "{bare:?}");
+    assert_eq!(found("", "HAL_IN_PULLUP"), [""; 0]);
+    assert_eq!(found("V -- up: Res(10k) -- BTN", "HAL_IN"), [""; 0]);
+    // A resistor that leads to nothing holds nothing.
+    assert_eq!(found("net FAR\n    FAR -- up: Res(10k) -- BTN", "HAL_IN").len(), 1);
+}
