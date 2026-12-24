@@ -28,6 +28,7 @@ enum { ON, SLOW1, BACK, SLOW2 };
 typedef struct coil {
     uint8_t phase, is[2], shorts;
     bool shorted, checked, driven;
+    bool to_supply; /* the short that was seen last */
     int8_t sign;
     nh_time begun, since, ends, turns; /* of the cycle, of the phase, end of either, end of the time on */
     nh_time seen_at;
@@ -38,6 +39,8 @@ typedef struct chopper {
     leg legs[2];
     int supply, sense;
     double high_ohms, low_ohms;
+    double most_amps; /* in a transistor; 0: the chip compares volts, see coil_short() */
+    nh_time looks_at; /* so long after a transistor went on */
 } chopper;
 
 typedef struct spread {
@@ -67,14 +70,18 @@ static inline double coil_amps(nh_part *p, const chopper *k, const coil *c) {
     return (nh_volts(p, k->legs[low].out) - nh_volts(p, k->sense)) / k->low_ohms;
 }
 
-/* Too many volts on a closed transistor: a short to ground or to the supply. */
-static inline bool coil_short(nh_part *p, const chopper *k, const coil *c) {
+/* Too much on a closed transistor: a short to ground or to the supply. */
+static inline bool coil_short(nh_part *p, const chopper *k, coil *c) {
+    double high = k->most_amps > 0 ? k->most_amps * k->high_ohms : 2.5;
+    double low = k->most_amps > 0 ? k->most_amps * k->low_ohms : 2;
     for (int i = 0; i < 2; i++) {
         double out = nh_volts(p, k->legs[i].out);
-        if (c->is[i] == HIGH && nh_volts(p, k->supply) - out > 2.5)
+        bool ground = c->is[i] == HIGH && nh_volts(p, k->supply) - out > high;
+        bool supply = c->is[i] == LOW && out - nh_volts(p, k->sense) > low;
+        if (ground || supply) {
+            c->to_supply = supply;
             return true;
-        if (c->is[i] == LOW && out - nh_volts(p, k->sense) > 2)
-            return true;
+        }
     }
     return false;
 }
@@ -84,20 +91,24 @@ static inline bool coil_short(nh_part *p, const chopper *k, const coil *c) {
 /* Looks once in each time on; the third short in a row ends it. True if this time on is over. */
 static inline bool coil_guard(nh_part *p, const chopper *k, coil *c, nh_time *next) {
     nh_time now = nh_now(p);
-    if (c->checked)
-        return false;
-    if (now < c->since + SHORT_TIME) {
-        *next = earlier(*next, c->since + SHORT_TIME);
+    if (now < c->since + k->looks_at) {
+        *next = earlier(*next, c->since + k->looks_at);
         return false;
     }
+    bool first = !c->checked;
     c->checked = true;
     if (!coil_short(p, k, c)) {
-        c->shorts = 0;
+        /* A short may come later, while the transistors are on. */
+        *next = earlier(*next, now + k->looks_at);
+        if (first)
+            c->shorts = 0;
         return false;
     }
     if (++c->shorts >= 3) {
+        bool to_supply = c->to_supply;
         coil_off(p, k, c);
         c->shorted = true;
+        c->to_supply = to_supply;
     }
     return true;
 }
@@ -162,7 +173,7 @@ static inline nh_time coil_spread(nh_part *p, const chopper *k, coil *c, double 
     }
     if (c->phase == ON && c->since == now) {
         c->sign = target < 0 ? -1 : 1;
-        next = earlier(now + SHORT_TIME, now + s->blank);
+        next = earlier(now + k->looks_at, now + s->blank);
     }
     if (c->phase == SLOW1 || c->phase == SLOW2)
         next = c->since + s->off;
@@ -206,7 +217,7 @@ static inline nh_time coil_stealth(nh_part *p, const chopper *k, coil *c, double
         else
             coil_set(p, k, c, LOW, LOW);
         if (c->phase == ON)
-            next = c->since + SHORT_TIME;
+            next = c->since + k->looks_at;
     }
     return earlier(next, c->phase == ON ? c->turns : c->ends);
 }

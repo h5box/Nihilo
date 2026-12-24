@@ -44,12 +44,16 @@ static const chopper CHOPPERS[2] = {
      PIN_VS,
      PIN_BRA,
      RON,
-     RON},
+     RON,
+     0,
+     SHORT_TIME},
     {{{ELEM_HB1_CLOSED, ELEM_LB1_CLOSED, PIN_OB1}, {ELEM_HB2_CLOSED, ELEM_LB2_CLOSED, PIN_OB2}},
      PIN_VS,
      PIN_BRB,
      RON,
-     RON},
+     RON,
+     0,
+     SHORT_TIME},
 };
 
 typedef struct chip {

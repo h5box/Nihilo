@@ -1,0 +1,48 @@
+// S003
+// A motor that brakes and nothing that burns what it gives back: 45 V at VS, which bears 41. OV has let go, but nobody listens.
+use passive
+use motor-driver/tmc2240
+use world/bench-supply
+use rig
+
+device Wrong {
+    net VMOTOR 24V
+    net V33 3.3V
+    net GND ground
+    ic: Tmc2240
+    ic.VS -- VMOTOR
+    ic.VCC_IO -- V33
+    ic.EP -- GND
+    ic.AGND -- GND
+    ic.SLEEPN -- V33
+    ic.VCP -- c2: Cap(1uF, volts: 50V) -- VMOTOR
+    ic.CPO -- c1: Cap(22nF, volts: 50V) -- ic.CPI
+    ic.VDD1V8 -- c3: Cap(2.2uF, volts: 10V) { near ic.VDD1V8 within 4mm } -- GND
+    ic.IREF -- r: Res(12k) -- GND
+    ic.CLK -- GND
+    ic.STEP -- GND
+    ic.DIR -- GND
+    ic.ENCA -- GND
+    ic.ENCB -- GND
+    ic.ENCN -- GND
+    ic.UART_EN -- V33
+    ic.SDI_AD0 -- GND
+    ic.SCK_AD1 -- GND
+    ic.CSN_AD2 -- GND
+    ic.SDO_NAO -- rnext: Res(10k) -- GND
+    ic.DIAG1_SW -- rwire: Res(10k) -- V33
+    harness {
+        s0: HighSupply
+        s0.P -- VMOTOR
+        s0.N -- GND
+        s1: BenchSupply
+        s1.P -- V33
+        s1.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 10ms {
+    set s1.volts 3.3V
+    set s0.volts 45V over 2ms
+}
