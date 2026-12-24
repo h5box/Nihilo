@@ -1,0 +1,448 @@
+// Brain: carries a Raspberry Pi Compute Module 5 for a robot. Two CAN FD buses to the joints, an inertial
+// sensor, the line of the emergency stop, a console and USB. There is no controller of ours on it, and so no
+// firmware: Linux has drivers for everything here, and README.md says how to turn them on.
+
+use passive
+use connector/raspberry-cm5
+use connector/usb-c
+use connector/jst-gh
+use connector/jst-xh
+use connector/header
+use comms/can
+use comms/can-controller
+use crystal/yxc-3225
+use diode/bus-clamp
+use diode/usblc6-2sc6
+use diode/esd5z5v0
+use diode/schottky
+use diode/smbj
+use power/tps26600
+use inductor/fxl0630
+use power/lmr16030
+use connector/amass
+use imu/lsm6dsv16x
+use led/indicator
+use switch/ts1187a
+use transistor/ao3400a
+use world/bench-load
+use world/bench-supply
+use world/can-node
+use world/spi-node
+
+// One bus: the controller on SPI, its transceiver, and a cable like those between the joints.
+module Bus {
+    net V3V3
+    net GND
+    net STOP
+    net CANH
+    net CANL
+
+    ctl: Mcp2518fd(crystal: 40MHz)
+    ctl.VDD -- V3V3
+    ctl.VSS -- GND
+    y: Crystal3225(40MHz)
+    y.X1 -- ctl.OSC1
+    y.X2 -- ctl.OSC2
+    y.GND -- GND
+    y.X1 -- rfeed: Res(1M) -- y.X2
+    // Twice the load of the crystal, less some 5 pF of copper and pins on each side, which is an estimate.
+    y.X1 -- cy1: Cap(22pF) -- GND
+    y.X2 -- cy2: Cap(22pF) -- GND
+    ctl.INT -- rint: Res(100k) -- V3V3
+
+    can: Tcan3414
+    can.VCC -- V3V3
+    can.GND -- GND
+    can.STB -- GND
+    can.SHDN -- GND
+    can.TXD -- ctl.TXCAN
+    can.RXD -- ctl.RXCAN
+    can.CANH -- CANH
+    can.CANL -- CANL
+    // The brain is always at the end of its bus. The other end is at the last joint.
+    CANH -- rend: Res(120) -- CANL
+    clamp: BusClamp("PESD2CAN")
+    clamp.L1 -- CANH
+    clamp.L2 -- CANL
+    clamp.COM -- GND
+
+    // As on the joints: a straight cable.
+    plug: Gh4
+    plug.P1 -- CANH
+    plug.P2 -- CANL
+    plug.P3 -- STOP
+    plug.P4 -- GND
+}
+
+device Brain {
+    brief "Carrier for a Raspberry Pi CM5 with two CAN FD buses"
+
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    net STOP
+
+    // --------------------------------------------------------------- supply
+
+    // 24 V of the robot, as the joints have them. The switch bears a supply that is connected the wrong way
+    // round, fills the capacitors slowly, and lets through 1.8 A at most and only between 15 and 33 V.
+    input: Xt30Plug
+    net VIN24 24V
+    net V24 24V
+    // Ground of what lies around the switch. It is not GND: between the two sits what holds off a reversed supply.
+    net RTN
+    net SLOPE
+    net LIMIT
+    input.PLUS -- VIN24
+    input.MINUS -- GND
+    gate: Tps26600
+    gate.IN -- VIN24
+    gate.OUT -- V24
+    gate.GND -- GND
+    gate.RTN -- RTN
+    gate.POWERPAD -- RTN
+    gate.MODE -- RTN
+    // So it takes the thresholds for 24 V that are built in.
+    gate.UVLO -- RTN
+    gate.OVP -- RTN
+    gate.ILIM -- LIMIT -- rlimit: Res(6.8k) -- RTN
+    // 24 V in some 5 ms.
+    gate.DVDT -- SLOPE -- cslope: Cap(22nF) -- RTN
+    VIN24 -- cgate1: Cap(100nF, volts: 50V) -- GND
+    // Both ways, or a reversed supply would be shorted by it.
+    VIN24 -- tvs: Smbj24ca -- GND
+
+    // Figure 22 of the datasheet of the converter, with 5.01 V: the module wants 4.75 V to 5.25 V,
+    // also behind the copper and with the worst resistors.
+    net SW
+    net BOOT
+    net FB
+    net RT
+    buck: Lmr16030
+    buck.VIN -- V24
+    buck.EN -- V24
+    buck.GND -- GND
+    buck.EP -- GND
+    buck.SW -- SW
+    buck.BOOT -- BOOT
+    BOOT -- cboot: Cap(100nF, volts: 25V) -- SW
+    buck.RT_SYNC -- RT -- rrt: Res(47k) -- GND
+    buck.FB -- FB
+    net FBMID
+    V5 -- rfb1: Res(22k) -- FBMID
+    FBMID -- rfb2: Res(4.7k) -- FB
+    FB -- rfb3: Res(4.7k) -- GND
+    V24 -- cin1: Cap(10uF, volts: 50V) -- GND
+    V24 -- cin2: Cap(10uF, volts: 50V) -- GND
+    V24 -- cin3: Cap(100nF, volts: 50V) -- GND
+    // It blocks 33 V at most: above that the switch is open.
+    GND -- catch: Schottky(3A, volts: 40V) -- SW
+    SW -- coil: PowerInductor(10uH, amps: 3A) -- V5
+    V5 -- cout1: Cap(22uF, volts: 25V) -- GND
+    V5 -- cout2: Cap(22uF, volts: 25V) -- GND
+    V5 -- cout3: Cap(22uF, volts: 25V) -- GND
+
+    // ----------------------------------------------------------------- module
+
+    low: Cm5Low
+    high: Cm5High
+    low.VIN -- V5
+    low.GND -- GND
+    high.GND -- GND
+    // 600 mA for others, made on the module.
+    low.CM5_3V3 -- V3V3
+    low.GPIO_VREF -- V3V3
+    V5 -- c5a: Cap(22uF) -- GND
+    V5 -- c5b: Cap(22uF) -- GND
+    V3V3 -- c3: Cap(10uF) -- GND
+    // Held while power comes: the module waits to be written through USB.
+    boot: Button
+    boot.A -- low.nRPIBOOT
+    boot.B -- GND
+    V3V3 -- ract: Res(1k) -- lact: Led(green) -- low.LED_nACT
+
+    // ------------------------------------------------------------------- USB
+
+    // For writing the module, and as a device of a computer beside it. It takes nothing from there.
+    usb: UsbC
+    net USB_P
+    net USB_N
+    net USB_5V
+    usb.VBUS -- USB_5V
+    usb.GND -- GND
+    usb.SHELL -- GND
+    usb.CC1 -- rcc1: Res(5.1k) -- GND
+    usb.CC2 -- rcc2: Res(5.1k) -- GND
+    USB_5V -- cusb: Cap(1uF) -- GND
+    USB_P -- usb.DP1
+    USB_P -- usb.DP2
+    USB_N -- usb.DN1
+    USB_N -- usb.DN2
+    guard: Usblc6
+    guard.IO1 -- USB_P
+    guard.IO2 -- USB_N
+    guard.VBUS -- USB_5V
+    guard.GND -- GND
+    high.USB_P -- USB_P
+    high.USB_N -- USB_N
+    pair USB_P USB_N 90ohm
+
+    // ----------------------------------------------------------------- buses
+
+    // SPI0, so that the two do not wait for each other.
+    net SCK0
+    net MOSI0
+    net MISO0
+    net CS0
+    left: Bus
+    left.V3V3 -- V3V3
+    left.GND -- GND
+    left.STOP -- STOP
+    left.ctl.SCK -- SCK0 -- low.GPIO11
+    left.ctl.SDI -- MOSI0 -- low.GPIO10
+    left.ctl.SDO -- MISO0 -- low.GPIO9
+    left.ctl.CS -- CS0 -- low.GPIO8
+    left.ctl.INT -- low.GPIO25
+
+    // SPI1.
+    net SCK1
+    net MOSI1
+    net MISO1
+    net CS1
+    right: Bus
+    right.V3V3 -- V3V3
+    right.GND -- GND
+    right.STOP -- STOP
+    right.ctl.SCK -- SCK1 -- low.GPIO21
+    right.ctl.SDI -- MOSI1 -- low.GPIO20
+    right.ctl.SDO -- MISO1 -- low.GPIO19
+    right.ctl.CS -- CS1 -- low.GPIO18
+    right.ctl.INT -- low.GPIO24
+    // Nobody is selected before Linux runs.
+    CS0 -- rcs0: Res(10k) -- V3V3
+    CS1 -- rcs1: Res(10k) -- V3V3
+
+    // ------------------------------------------------------------- the stop
+
+    // 3.3 V go through the contacts of the button, which open when it is pressed, and to every joint. A joint
+    // without them lets go of its motor: a cut cable stops like the button.
+    halt: Xh2
+    net LOOP
+    V3V3 -- rloop: Res(470) -- LOOP -- halt.P1
+    halt.P2 -- STOP
+    STOP -- rstop: Res(10k) -- GND
+    dloop: Esd5z5v0
+    dloop.K -- LOOP
+    dloop.A -- GND
+    dstop: Esd5z5v0
+    dstop.K -- STOP
+    dstop.A -- GND
+    STOP -- rsense: Res(10k) -- low.GPIO23
+    // The module can stop them too, and cannot keep them from being stopped.
+    pull: Ao3400a
+    pull.D -- STOP
+    pull.S -- GND
+    low.GPIO27 -- rgate: Res(1k) -- pull.G
+    pull.G -- roff: Res(100k) -- GND
+    // A spark on the cable reaches the gate through the transistor.
+    pull.G -- cgate: Cap(10nF) -- GND
+
+    // --------------------------------------------------------------- senses
+
+    // SPI3.
+    net SCK3
+    net MOSI3
+    net MISO3
+    net CS3
+    imu: Lsm6dsv16x
+    imu.Vdd -- V3V3
+    imu.Vdd_IO -- V3V3
+    imu.GND -- GND
+    imu."SDx/AH1/Qvar1" -- GND
+    imu."SCx/AH2/Qvar2" -- GND
+    imu.SCL -- SCK3 -- low.GPIO7
+    imu.SDA -- MOSI3 -- low.GPIO6
+    imu."SDO/SA0" -- MISO3 -- low.GPIO5
+    imu.CS -- CS3 -- low.GPIO4
+    imu.INT1 -- low.GPIO22
+
+    // -------------------------------------------------------------- console
+
+    // 115200 baud, 3.3 V: ground, what the module says, what it hears, ground.
+    talk: Header4
+    talk.P1 -- GND
+    talk.P2 -- rtx: Res(1k) -- low.GPIO14
+    talk.P3 -- rrx: Res(1k) -- low.GPIO15
+    talk.P4 -- GND
+    dtx: Esd5z5v0
+    dtx.K -- talk.P2
+    dtx.A -- GND
+    drx: Esd5z5v0
+    drx.K -- talk.P3
+    drx.A -- GND
+
+    board {
+        size 100mm x 80mm
+        corner 3mm
+        layers 4
+        finish enig
+        screws "M3" inset 4mm
+        place low at 34mm 70mm
+        place high at 0mm -34mm from low
+        place usb edge bottom at 34mm
+        // Turned so that the pair goes straight through.
+        place guard at 34mm 14mm rot 90deg
+        place left.plug edge right
+        place right.plug edge right
+        place halt edge right
+        place talk edge bottom
+        // The supply has the corner for itself, away from the sensor.
+        place input edge left at 14mm
+        place buck at 14mm 28mm
+        place coil near buck.SW within 8mm
+        place catch near buck.SW within 6mm
+        place cboot near buck.BOOT within 5mm
+        place cin3 near buck.VIN within 4mm
+        place cin1 near buck.VIN within 6mm
+        place rfb3 near buck.FB within 6mm
+        place tvs near input.PLUS within 12mm
+        // Clamps stand where a spark comes in.
+        place dloop near halt.P1 within 6mm
+        place dstop near halt.P2 within 6mm
+        place dtx near talk.P2 within 6mm
+        place drx near talk.P3 within 6mm
+        // Far from what is warm. Its axes are those of the board: x to the right, y up.
+        place imu at 76mm 10mm
+        rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm }
+    }
+
+    harness {
+        bench: BenchSupply
+        bench.P -- input.PLUS
+        bench.N -- input.MINUS
+        // The button of the stop, not pressed.
+        button: BenchLoad
+        button.P -- halt.P1
+        button.N -- halt.P2
+        // What the module takes at most, beside what the simulated one does. It stands apart, for the heat
+        // of the module is no longer what its current says: it slows down before it gets to 85 C.
+        busy: BenchLoad
+        busy.P -- V5
+        busy.N -- GND
+        // In place of Linux.
+        spi0: SpiNode(8MHz)
+        spi0.SCK -- SCK0
+        spi0.MOSI -- MOSI0
+        spi0.MISO -- MISO0
+        spi0.CS -- CS0
+        spi0.GND -- GND
+        spi1: SpiNode(8MHz)
+        spi1.SCK -- SCK1
+        spi1.MOSI -- MOSI1
+        spi1.MISO -- MISO1
+        spi1.CS -- CS1
+        spi1.GND -- GND
+        spi3: SpiNode(8MHz)
+        spi3.SCK -- SCK3
+        spi3.MOSI -- MOSI3
+        spi3.MISO -- MISO3
+        spi3.CS -- CS3
+        spi3.GND -- GND
+        // The other end of each bus, with its resistor.
+        legs: CanNode(1MHz, fast: 5MHz)
+        legs.H -- left.plug.P1
+        legs.L -- left.plug.P2
+        legs.GND -- left.plug.P4
+        arms: CanNode(1MHz, fast: 5MHz)
+        arms.H -- right.plug.P1
+        arms.L -- right.plug.P2
+        arms.GND -- right.plug.P4
+    }
+}
+
+// 24 V become 5 V, of these the module makes 3.3 V, and the closed button lets the joints work.
+scenario wakes for 40ms {
+    set bench.volts 24V
+    set button.shorted 1
+    expect volts V5 4.85V..5.2V from 22ms
+    expect volts V3V3 3.1V..3.5V from 22ms
+    expect volts STOP 2.8V..3.5V from 22ms
+    expect volts low.GPIO23 2.8V..3.5V from 22ms
+}
+
+// 1.8 A, what the contacts of the module bear for good, and for a moment 2.5 A, the most that it takes. The
+// converter keeps the voltage.
+scenario works for 60ms {
+    set bench.volts 24V
+    set button.shorted 1
+    at 25ms set busy.amps 0.85A over 1ms
+    at 40ms set busy.amps 1.55A over 100us
+    at 45ms set busy.amps 0.85A over 100us
+    expect volts V5 4.85V..5.2V from 22ms
+    expect volts V3V3 3.1V..3.5V from 22ms
+}
+
+// What Linux writes into the controllers: 1 Mbit/s and 5 Mbit/s, one queue each way with 64 bytes to a frame.
+scenario buses for 30ms {
+    set bench.volts 24V
+    set button.shorted 1
+    at 25ms send spi0 "20 04 07 07 1E 00\n"
+    at 25.05ms send spi0 "20 08 01 01 04 00\n"
+    at 25.1ms send spi0 "20 0C 00 05 02 00\n"
+    at 25.15ms send spi0 "20 00 60 07 10 04\n"
+    at 25.2ms send spi0 "20 50 00 00 60 E0\n"
+    at 25.25ms send spi0 "20 5C 01 00 60 E3\n"
+    at 25.3ms send spi0 "21 F0 00 00 00 00\n"
+    at 25.35ms send spi0 "21 F4 00 00 00 00\n"
+    at 25.4ms send spi0 "21 D0 81\n"
+    at 25.45ms send spi0 "20 1C 00 00 02 00\n"
+    at 25.5ms send spi0 "20 03 00\n"
+    at 25ms send spi1 "20 04 07 07 1E 00\n"
+    at 25.05ms send spi1 "20 08 01 01 04 00\n"
+    at 25.1ms send spi1 "20 0C 00 05 02 00\n"
+    at 25.15ms send spi1 "20 00 60 07 10 04\n"
+    at 25.2ms send spi1 "20 50 00 00 60 E0\n"
+    at 25.25ms send spi1 "20 5C 01 00 60 E3\n"
+    at 25.3ms send spi1 "21 F0 00 00 00 00\n"
+    at 25.35ms send spi1 "21 F4 00 00 00 00\n"
+    at 25.4ms send spi1 "21 D0 81\n"
+    at 25.45ms send spi1 "20 1C 00 00 02 00\n"
+    at 25.5ms send spi1 "20 03 00\n"
+    // Identifier 101, CAN FD, eight bytes at the second rate; to both at once.
+    at 26ms send spi0 "24 00 01 01 00 00 C8 00 00 00 11 22 33 44 55 66 77 88\n"
+    at 26ms send spi1 "24 00 02 01 00 00 C8 00 00 00 AA BB CC DD EE FF 00 11\n"
+    at 26.1ms send spi0 "20 51 03\n"
+    at 26.1ms send spi1 "20 51 03\n"
+    expect legs "101##11122334455667788" by 26.5ms
+    expect arms "102##1AABBCCDDEEFF0011" by 26.5ms
+    // And back. The line of the interrupt falls.
+    expect volts low.GPIO25 3V..3.5V from 26.5ms to 26.6ms
+    at 27ms send legs "181##1A1A2A3A4A5A6A7A8\n"
+    at 27ms send arms "182##1B1B2B3B4\n"
+    expect volts low.GPIO25 -0.1V..0.7V from 27.5ms
+    expect volts low.GPIO24 -0.1V..0.7V from 27.5ms
+    at 28ms send spi0 "34 48 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n"
+    at 28ms send spi1 "34 48 00 00 00 00 00 00 00 00 00 00 00 00\n"
+    expect spi0 "00 00 81 01 00 00 C8 00 00 00 A1 A2 A3 A4 A5 A6 A7 A8" by 28.1ms
+    expect spi1 "00 00 82 01 00 00 C4 00 00 00 B1 B2 B3 B4" by 28.1ms
+    expect legs never "error"
+    expect arms never "error"
+}
+
+// It says who it is: 0x70 from the register 0x0F.
+scenario feels for 40ms {
+    set bench.volts 24V
+    set button.shorted 1
+    at 35ms send spi3 "8F 00\n"
+    expect spi3 "FF 70" by 35.1ms
+}
+
+// The button opens the loop, and within a millisecond no joint has its permission.
+scenario stops for 30ms {
+    set bench.volts 24V
+    set button.shorted 1
+    expect volts STOP 2.8V..3.5V from 22ms to 25ms
+    at 25ms set button.shorted 0
+    expect volts STOP -0.1V..0.3V from 26ms
+    expect volts low.GPIO23 -0.1V..0.3V from 26ms
+}
