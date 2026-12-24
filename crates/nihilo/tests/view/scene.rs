@@ -31,6 +31,7 @@ impl Show {
             design: &self.design,
             layout: self.layout.as_ref(),
             enclosure: self.enclosure.as_ref(),
+            around: &[],
             runs: &self.runs,
             physics: self.physics.as_ref(),
             cost: self.cost.as_ref(),

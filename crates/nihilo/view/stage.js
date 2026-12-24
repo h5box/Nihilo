@@ -11,9 +11,9 @@ const LIGHTS = 16;
 const ROUNDS = 24;
 const PATIENCE_MS = 1500;
 /** What slides together: the board with its parts, the lid with its buttons, the
- *  base, the screws. */
-const GROUP = { board: 0, part: 0, lid: 1, plunger: 1, base: 2, screw: 3 };
-const PRINTED = new Set(["lid", "plunger", "base"]);
+ *  base, the screws, what stands around the device. */
+const GROUP = { board: 0, part: 0, lid: 1, plunger: 1, base: 2, screw: 3, solid: 4 };
+const PRINTED = new Set(["lid", "plunger", "base", "solid"]);
 /** Between lid and base one sees a line even when they touch, millimetres. */
 const SEAM = 0.15;
 const MOVE_MS = 550;
@@ -106,7 +106,7 @@ function build(model) {
   const floats = new Float32Array((total * BYTES) / 4);
   const bytes = new Uint8Array(floats.buffer);
   const box = (first) => ({ first, count: 0, low: [1e9, 1e9, 1e9], high: [-1e9, -1e9, -1e9] });
-  const groups = [0, 1, 2, 3].map(() => box(0));
+  const groups = [0, 1, 2, 3, 4].map(() => box(0));
   const bodies = [];
   let v = 0;
   for (const item of items) {
@@ -456,7 +456,7 @@ class Stage {
     this.tell = tell;
     this.shape = build(model);
     this.items = new Map(model.items.filter((i) => i.part !== undefined).map((i) => [i.part, i]));
-    this.closable = model.items.some((i) => i.kind === "lid" || i.kind === "base");
+    this.closable = model.items.some((i) => ["lid", "base", "solid"].includes(i.kind));
     this.mode = this.closable ? "closed" : "board";
     this.heat = 0;
     this.chosen = null;
@@ -595,10 +595,10 @@ class Stage {
     const [board, lid, base] = this.shape.groups;
     const height = (g) => (g.count ? g.high[2] - g.low[2] : 0);
     const wide = Math.max(board.high[0] - board.low[0], board.high[1] - board.low[1]);
-    if (mode === "closed") return { lift: [0, SEAM, 0, 0], here: [1, 1, 1, 1] };
+    if (mode === "closed") return { lift: [0, SEAM, 0, 0, 0], here: [1, 1, 1, 1, 1] };
     const up = 0.42 * wide + 0.6 * height(lid);
     const down = -0.3 * wide - 0.4 * height(base);
-    return { lift: [0, up, down, down - 0.24 * wide], here: mode === "opened" ? [1, 1, 1, 1] : [1, 0, 0, 0] };
+    return { lift: [0, up, down, down - 0.24 * wide, 0], here: mode === "opened" ? [1, 1, 1, 1, 0] : [1, 0, 0, 0, 0] };
   }
 
   /** The box around everything that is there. */

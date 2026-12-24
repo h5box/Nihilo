@@ -745,7 +745,7 @@ pub fn data<'a>(s: &Scene<'a>) -> Data<'a> {
         found,
         parts: parts(s),
         nets: d.nets.iter().map(|n| NetText { name: &n.name, kind: n.kind, volts: n.volts }).collect(),
-        model: s.layout.map(|l| model(d, l, s.enclosure, &pixels)),
+        model: s.layout.map(|l| model(d, l, s.enclosure, s.around, &pixels)),
         runs: runs(s),
         unplayed: unplayed(s),
         signals: signals(s),

@@ -276,7 +276,7 @@ device ArmDriver {
         place mcu edge left at 42mm
     }
 
-    enclosure { material "PETG" }
+    enclosure { material "PETG"; stands-out mcu } // its antenna
 }
 
 // Between the housing and the back of the arm's base. The holes are those that the base of the SO-101 has

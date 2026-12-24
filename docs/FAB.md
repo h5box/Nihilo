@@ -499,7 +499,9 @@ with the price of 2024 is as old as that. Gold on four layers and a build that i
 one are named as unknown.
 
 **Plastic** is counted as if it were printed solid, material only: PLA 1.24 g/cm3 at
-19.99 a kilogram, PETG 1.27 at 20.99, ABS 1.04 at 19.99, ASA 1.07 at 29.99. **Screws**
+19.99 a kilogram, PETG 1.27 at 20.99, ABS 1.04 at 19.99, ASA 1.07 at 29.99. Every `solid` of the source
+counts the same if it is printed in one of these, as often as the assemblies have it; for the others no price is known, and the
+report names them. **Screws**
 cost 0.0069 from 50, the smallest order, 0.0064 from 500, 0.0054 from 10,000.
 
 **A machine of several boards** is an order for each kind of board, with as many pieces as the

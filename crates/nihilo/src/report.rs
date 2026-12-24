@@ -73,10 +73,20 @@ pub fn size_and_cost(d: &Design, c: &CostReport, housed: bool) -> String {
 
 /// What is not in the size of the enclosure.
 fn standing_out(d: &Design) -> String {
-    match d.stands_out_mm() {
+    let mut out = match d.stands_out_mm() {
         0.0 => String::new(),
         mm => format!(", and {mm:.1} mm stand out of the lid"),
+    };
+    let through = d.out_of_walls_mm();
+    for (part, side, mm) in &through {
+        let side = format!("{side:?}").to_lowercase();
+        let _ = write!(out, ", {} stands {mm:.1} mm out of the {side} wall", d.parts[*part].path);
     }
+    if !through.is_empty() {
+        let (x, y, z) = d.size_mm();
+        let _ = write!(out, ": {x:.1} x {y:.1} x {z:.1} mm with all of it");
+    }
+    out
 }
 
 /// Who looks from the side at a light at the bottom of a hole does not see it. About the
@@ -481,6 +491,7 @@ mod tests {
         Results {
             layout: Layout::default(),
             enclosure: None,
+            assembled: Vec::new(),
             firmware: Vec::new(),
             runs: vec![run, again],
             physics: PhysicsReport {

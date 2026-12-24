@@ -407,6 +407,41 @@ fn the_size_is_that_of_the_closed_case() {
     assert_eq!(size.2 - lid.2, 1.0, "a plunger stands out");
 }
 
+/// A real module whose antenna hangs 5.4 mm over the edge: inside if the case has room, outside if somebody wants it, and in
+/// any case the size is what a caliper finds.
+#[test]
+fn an_antenna_out_of_the_wall_is_told() {
+    let device = |case: &str| {
+        let mut project = nihilo_lang::Project::detached();
+        let parts = "radio: EspAtC3Mini1(1)\nradio.3V3 -- V3V3\nradio.GND -- GND\nV3V3 -- a: Res(10k) -- radio.EN\nV3V3 -- b: Res(10k) -- radio.IO8";
+        let board = "size 60mm x 40mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place radio edge right at 20mm";
+        let source = format!(
+            "use passive\nuse radio/esp-at\ndevice T {{\nnet V3V3 3.3V\nnet GND ground\n{parts}\nboard {{ {board} }}\nenclosure {{ {case} }}\n}}\n"
+        );
+        project.overlay.insert("hw/main.nhl".into(), source);
+        common::compile(&project)
+    };
+    let refused = device("wall 1.6mm");
+    let found = enclosure(&refused, &scatter(&refused, 1).unwrap()).unwrap_err();
+    let [d] = &found.0[..] else { panic!("{found:?}") };
+    // Figure 11-3 of the datasheet: 11.0 mm from the middle of the pads to the end, the edge of the board 5.6 mm from it.
+    assert!(d.code == "M001" && d.subject == ["radio"] && d.message.contains("3.4 mm out of the right wall"), "{d:?}");
+    assert!(d.help.as_ref().unwrap().contains("gap 5.6mm"), "{d:?}");
+    for (case, out) in [("wall 1.6mm; stands-out radio", 3.4), ("wall 1.6mm; gap 5.6mm", 0.0)] {
+        let mut d = device(case);
+        let l = scatter(&d, 1).unwrap();
+        let e = enclosure(&d, &l).unwrap().unwrap();
+        let radio = l.placements.iter().find(|p| d.parts[p.part].path == "radio").unwrap();
+        let end = radio.apply((0.0, 11.0)).0;
+        let (low, high) = e.lid.bounds().unwrap();
+        let (across, housed) = (end.max(high[0]) - low[0], high[0] - low[0]);
+        assert!((d.size_mm().0 - across).abs() < 1e-6 && (across - housed - out).abs() < 1e-6, "{case}: {across} {housed}");
+        let (_, y, z) = d.size_mm();
+        d.limits.size_mm = Some((housed, y, z));
+        assert_eq!(d.is_too_large(), out > 0.0);
+    }
+}
+
 #[test]
 fn the_same_input_gives_the_same_bytes() {
     let d = sentinel();

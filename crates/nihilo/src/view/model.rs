@@ -7,7 +7,7 @@ use crate::board_picture;
 use nihilo_geom::exact::{Area, circle, polygon, rounded_rect};
 use nihilo_geom::{contains, copper};
 use nihilo_ir::*;
-use nihilo_mech::{Enclosure, Solid};
+use nihilo_mech::{Enclosure, Mesh, Solid};
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -66,6 +66,15 @@ pub enum Kind {
     Base,
     Plunger,
     Screw,
+    /// A `solid` that an assembly puts beside the device, or a screw in it.
+    Solid,
+}
+
+/// Something beside the device, in the axes of its board.
+#[derive(Clone, Debug)]
+pub struct Around {
+    pub mesh: Mesh,
+    pub metal: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -112,7 +121,7 @@ impl From<Glass> for GlassText {
     }
 }
 
-pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, pixels: &BTreeMap<PartId, (u32, u32)>) -> Model {
+pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around], pixels: &BTreeMap<PartId, (u32, u32)>) -> Model {
     let mut stuffs = Palette::default();
     let mut meshes = Vec::new();
     let mut items = Vec::new();
@@ -169,6 +178,16 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, pixels: &BTreeMap<Pa
         items.extend(screws);
     }
 
+    for a in around {
+        let stuff = stuffs.add(match a.metal {
+            true => Stuff { rgb: [168, 171, 176], metal: 1.0, rough: 0.45, glows: false },
+            false => Stuff { rgb: [122, 132, 146], metal: 0.0, rough: 0.6, glows: false },
+        });
+        let mut s = Shape::default();
+        s.mesh(&a.mesh, stuff);
+        items.push(still(Kind::Solid, add(&s)));
+    }
+
     let scale = board_picture::scale_for(d, PICTURE_PIXELS);
     let picture = |side| format!("data:image/png;base64,{}", base64::encode(&board_picture::board(d, l, side, scale, false)));
     let board = Board {
@@ -214,7 +233,7 @@ fn light(d: &Design, part: PartId) -> Light {
 }
 
 /// The plate with all holes one can see through.
-fn board(d: &Design, l: &Layout) -> Solid {
+pub fn board(d: &Design, l: &Layout) -> Solid {
     let b = &d.board;
     let mut s = Solid::new("board", "");
     let whole = match b.outline.is_empty() {

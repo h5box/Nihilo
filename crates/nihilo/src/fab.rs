@@ -10,6 +10,7 @@ use nihilo_lab::{RedteamOptions, Watch, coverage, sheet, test_plan};
 use nihilo_lang::Found;
 use nihilo_mech::{Enclosure, Solid, jig};
 use nihilo_native::Firmware;
+use nihilo_solid::Assembled;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -44,6 +45,7 @@ fn seed() -> u64 {
 pub struct Results {
     pub layout: Layout,
     pub enclosure: Option<Enclosure>,
+    pub assembled: Vec<Assembled>,
     pub firmware: Vec<Firmware>,
     pub runs: Vec<SimReport>,
     pub physics: PhysicsReport,
@@ -61,6 +63,7 @@ impl Results {
         let mut r = Results {
             layout: k.layout?,
             enclosure: k.enclosure,
+            assembled: k.assembled,
             firmware: k.firmware,
             runs: k.runs,
             physics: k.physics?,
@@ -237,8 +240,10 @@ fn board(d: &Design, l: &Layout) -> Value {
     let outer = d.outer_mm().map(|(x, y, z)| [x, y, z].map(um));
     let window = |(p, deep): (PartId, f64)| (d.parts[p].path.clone(), json!(um(deep)));
     let light = |(p, deep, hole): (PartId, f64, f64)| (d.parts[p].path.clone(), json!({ "deep": um(deep), "hole": hole }));
+    let size: [f64; 3] = d.size_mm().into();
+    let size = size.map(um);
     json!({
-        "width_mm": d.board.width_mm, "height_mm": d.board.height_mm, "outer_mm": outer, "vias": l.vias.len(),
+        "width_mm": d.board.width_mm, "height_mm": d.board.height_mm, "outer_mm": outer, "size_mm": size, "vias": l.vias.len(),
         "tallest": d.tallest().map(|p| &d.parts[p].path),
         "windows_mm": d.windows_mm().into_iter().map(window).collect::<serde_json::Map<_, _>>(),
         "lights_mm": d.lights_mm().into_iter().map(light).collect::<serde_json::Map<_, _>>(),
@@ -278,7 +283,11 @@ fn timeless(mut report: Value) -> Value {
 fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -> Result<Package, Diags> {
     let (d, l) = (&s.design, &r.layout);
     let mut p = Package::new(d, source);
-    let beside = nihilo_fab::Beside { screw_mm: r.enclosure.as_ref().map(|e| e.screws.length_mm), jig: !r.jig.is_empty() };
+    let beside = nihilo_fab::Beside {
+        screw_mm: r.enclosure.as_ref().map(|e| e.screws.length_mm),
+        jig: !r.jig.is_empty(),
+        solids: solids::bodies(&s.solids, &r.assembled),
+    };
     for (name, bytes) in nihilo_fab::factory_files_with(d, l, &beside).into_iter().chain(nihilo_fab::kicad_project(d, l)) {
         p.add(&format!("electronics/{name}"), "", bytes);
     }
@@ -291,7 +300,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
             p.add(&format!("mechanics/solids/{name}"), &what, bytes);
         }
     }
-    for a in &s.assembled {
+    for a in &r.assembled {
         p.add(&format!("mechanics/solids/{}.md", a.name), "how it is put together, and of what", solids::sheet(a).into_bytes());
     }
     for f in &r.firmware {

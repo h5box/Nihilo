@@ -3,6 +3,7 @@
 
 mod boundary;
 mod device;
+pub use device::placed;
 mod enclosure;
 mod half;
 mod jig;

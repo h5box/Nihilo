@@ -4,12 +4,13 @@
 mod files;
 
 use files::*;
+use nihilo_fab::{Bodies, OwnSolid};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
 /// What a whole order costs, by position; without the parts.
 fn order(d: &Design, l: &Layout, devices: u32) -> BTreeMap<String, f64> {
-    let c = nihilo_fab::cost(d, l, 0.0, devices);
+    let c = nihilo_fab::cost(d, l, &Bodies::default(), devices);
     assert_eq!(c.quantity, devices);
     let sum: f64 = c.extras.iter().map(|x| x.usd).sum();
     assert!((c.total_usd - c.parts_usd - sum).abs() < 1e-9);
@@ -65,7 +66,7 @@ fn resistors(count: usize, numbers: usize, basic: bool) -> (Design, Layout) {
 }
 
 fn service(d: &Design, l: &Layout, devices: u32) -> String {
-    let c = nihilo_fab::cost(d, l, 0.0, devices);
+    let c = nihilo_fab::cost(d, l, &Bodies::default(), devices);
     let basis = &c.extras.iter().find(|x| x.what == "set-up and stencil").expect("something is assembled").basis;
     basis.split(' ').next().unwrap().into()
 }
@@ -229,7 +230,7 @@ fn large_boards_and_numbers() {
 fn boards_of_more_than_two_layers() {
     let (mut d, l) = resistors(4, 0, true);
     let bare = |d: &Design, devices: u32| {
-        let c = nihilo_fab::cost(d, &l, 0.0, devices);
+        let c = nihilo_fab::cost(d, &l, &Bodies::default(), devices);
         let x = c.extras.iter().find(|x| x.what == "bare boards").unwrap().clone();
         (order(d, &l, devices)["bare boards"], x.basis.contains("an estimate") && x.basis_zh.contains("估计值"), c.as_of.unwrap())
     };
@@ -325,7 +326,7 @@ fn a_few_more_are_cheaper() {
     d.board.color = "blue".into();
     d.parts[0].source.price_usd = vec![(1, 1.0)];
     (d.parts[0].source.mpn, d.parts[0].source.lcsc) = ("dear".into(), Some("C1".into()));
-    let c = nihilo_fab::cost(&d, &l, 0.0, 3);
+    let c = nihilo_fab::cost(&d, &l, &Bodies::default(), 3);
     assert_eq!(service(&d, &l, 3), "Economic");
     let dear = c.lines.iter().find(|b| b.source.mpn == "dear").unwrap();
     assert_eq!((dear.buy, dear.usd), (5, Some(5.0)));
@@ -333,17 +334,50 @@ fn a_few_more_are_cheaper() {
     for (color, by) in [("green", "Economic"), ("yellow", "Standard")] {
         d.board.color = color.into();
         assert_eq!(service(&d, &l, 1), by);
-        let c = nihilo_fab::cost(&d, &l, 0.0, 1);
+        let c = nihilo_fab::cost(&d, &l, &Bodies::default(), 1);
         let dear = c.lines.iter().find(|b| b.source.mpn == "dear").unwrap();
         assert_eq!((dear.buy, c.quantity), (2, 1));
     }
+}
+
+fn case(case_cm3: f64) -> Bodies {
+    Bodies { case_cm3, solids: Vec::new() }
+}
+
+/// What is printed beside the board is paid as the enclosure is; what nobody quotes a price for is named.
+#[test]
+fn solids_cost_their_plastic() {
+    let (d, l) = sentinel_board();
+    let solid = |name: &str, count, cm3, material: &str, printed| OwnSolid {
+        name: name.into(),
+        how: format!("made of {material}"),
+        count,
+        cm3,
+        material: material.into(),
+        printed,
+        bought: false,
+    };
+    let with = |solids: Vec<OwnSolid>| nihilo_fab::cost(d, l, &Bodies { case_cm3: 0.0, solids }, 100);
+    let bare = with(Vec::new()).total_usd;
+    // 484 g of PLA at 19.99 a kilogram, and twice 10 cm3 of 1.07 g at 29.99.
+    let all = with(vec![
+        solid("Block", 1, 484.0 / 1.24, "PLA", true),
+        solid("Foot", 2, 10.0, "asa", true),
+        solid("Arm", 1, 100.0, "6061", false),
+        solid("Cog", 1, 5.0, "PA12", true),
+    ]);
+    assert_usd(all.total_usd - bare, 0.484 * 19.99 + 20.0 * 1.07 * 0.02999);
+    let said = |what: &str| all.extras.iter().filter(|x| x.what == what).map(|x| x.basis.as_str()).collect::<Vec<_>>().join("\n");
+    assert!(said("printed solids").contains("2 x Foot") && said("printed solids").contains("484 g"), "{}", said("printed solids"));
+    let without = said("solids without a price");
+    assert!(without.contains("Arm (made of 6061), Cog"), "{without}");
 }
 
 #[test]
 fn plastic_and_days() {
     let (d, l) = sentinel_board();
     let plastic = |d: &Design| {
-        let c = nihilo_fab::cost(d, l, 24.0, 100);
+        let c = nihilo_fab::cost(d, l, &case(24.0), 100);
         c.extras.into_iter().find(|x| x.what == "printed plastic").expect("there is an enclosure")
     };
     // 24 cm3 of 1.27 g at 20.99 a kilogram.
@@ -358,10 +392,10 @@ fn plastic_and_days() {
     assert!(plastic(&other).basis.contains("no price is known for oak"));
 
     // The report is as old as its oldest price.
-    assert_eq!(nihilo_fab::cost(d, l, 0.0, 5).as_of.as_deref(), Some("2026-12-23"));
+    assert_eq!(nihilo_fab::cost(d, l, &Bodies::default(), 5).as_of.as_deref(), Some("2026-12-23"));
     let mut old = d.clone();
     old.parts.iter_mut().find(|p| p.refdes == "U2").unwrap().source.as_of = Some("2026-10-01".into());
-    assert_eq!(nihilo_fab::cost(&old, l, 0.0, 5).as_of.as_deref(), Some("2026-10-01"));
+    assert_eq!(nihilo_fab::cost(&old, l, &Bodies::default(), 5).as_of.as_deref(), Some("2026-10-01"));
 }
 
 /// A part without a price is named, not taken for nothing.
@@ -370,7 +404,7 @@ fn unknown_prices_are_named() {
     let (d, l) = sentinel_board();
     let mut d = d.clone();
     d.parts.iter_mut().find(|p| p.refdes == "U2").unwrap().source.price_usd.clear();
-    let c = nihilo_fab::cost(&d, l, 0.0, 5);
+    let c = nihilo_fab::cost(&d, l, &Bodies::default(), 5);
     let named = c.extras.iter().find(|x| x.what == "parts without a price").expect("somebody has to say it");
     assert!(named.basis.contains("U2"), "{named:?}");
 }
@@ -402,9 +436,9 @@ fn boards_of_a_machine() {
     };
     let (sentinel, one, other) = (sentinel_board(), by_hand(20), by_hand(30));
     let jobs = [
-        Job { name: "hub", d: &sentinel.0, l: &sentinel.1, plastic_cm3: 10.0, each: 1 },
-        Job { name: "one", d: &one.0, l: &one.1, plastic_cm3: 0.0, each: 6 },
-        Job { name: "other", d: &other.0, l: &other.1, plastic_cm3: 0.0, each: 2 },
+        Job { name: "hub", d: &sentinel.0, l: &sentinel.1, bodies: case(10.0), each: 1 },
+        Job { name: "one", d: &one.0, l: &one.1, bodies: case(0.0), each: 6 },
+        Job { name: "other", d: &other.0, l: &other.1, bodies: case(0.0), each: 2 },
     ];
     let all = machine_cost(&jobs, 4);
     let orders: Vec<_> = all.orders.iter().map(|o| (o.name.as_str(), o.needed, o.boards, o.assembled, o.service)).collect();
@@ -416,7 +450,7 @@ fn boards_of_a_machine() {
     assert_eq!((wire.on.clone(), wire.count, wire.buy), (vec![("one".into(), 2), ("other".into(), 2)], 16, 64));
     assert!(!wire.by_assembler);
     assert_usd(wire.usd.unwrap(), 16.0);
-    let alone = |j: &Job| nihilo_fab::cost(j.d, j.l, j.plastic_cm3, 4 * j.each).total_usd * f64::from(4 * j.each);
+    let alone = |j: &Job| nihilo_fab::cost(j.d, j.l, &j.bodies, 4 * j.each).total_usd * f64::from(4 * j.each);
     let apart: f64 = jobs.iter().map(alone).sum();
     assert_usd(all.usd, apart - 48.0 * 0.5 - 16.0 * 0.5 + 16.0);
     assert_eq!(all.as_of, "2026-12-01");
@@ -431,5 +465,5 @@ fn boards_of_a_machine() {
 
     // One machine of one board costs what the board costs.
     let single = machine_cost(&jobs[..1], 5);
-    assert_usd(single.usd, nihilo_fab::cost(jobs[0].d, jobs[0].l, 10.0, 5).total_usd * 5.0);
+    assert_usd(single.usd, nihilo_fab::cost(jobs[0].d, jobs[0].l, &case(10.0), 5).total_usd * 5.0);
 }

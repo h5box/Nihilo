@@ -1,7 +1,9 @@
 //! `nihilo solids`: the parts of the source that carry load.
 
 use crate::check::checked;
-use crate::{Context, Done, Outcome};
+use crate::stages::laid_out;
+use crate::{Context, Done, Outcome, pieces};
+use nihilo_fab::{LayoutOptions, OwnSolid};
 use nihilo_ir::assembly::{AssemblySpec, Step};
 use nihilo_ir::gear::{Cycloid, GearPart};
 use nihilo_ir::solid::{Load, Made as Way, Material, Push, SolidSpec};
@@ -84,20 +86,6 @@ pub fn made(specs: &[SolidSpec], project: &Project) -> (Vec<Made>, Diags) {
     (out, diags)
 }
 
-/// The assemblies of the source, step by step, and what is wrong with them.
-pub fn assembled(specs: &[AssemblySpec], all: &[Made]) -> (Vec<Assembled>, Diags) {
-    // One whose solids could not be made cannot be looked at, nor what it is put into.
-    let mut can: Vec<AssemblySpec> = Vec::new();
-    for a in specs {
-        let there = |what: &str| all.iter().any(|m| m.spec.name == what) || can.iter().any(|a| a.name == what);
-        if a.steps.iter().all(|s| if let Step::Put(p) = s { there(&p.what) } else { true }) {
-            can.push(a.clone());
-        }
-    }
-    let parts: Vec<(&SolidSpec, &Solid)> = all.iter().map(|m| (&m.spec, &m.solid)).collect();
-    nihilo_solid::assemble(&can, &parts)
-}
-
 fn grams(a: &Assembled) -> String {
     a.mass.as_ref().map_or("of unknown mass".into(), |m| format!("{:.1} g", m.kg * 1000.0))
 }
@@ -156,6 +144,29 @@ pub fn files(m: &Made) -> Result<Vec<(String, Vec<u8>)>, Diags> {
     Ok(vec![(format!("{name}.step"), step), (format!("{name}.stl"), stl)])
 }
 
+/// For the bill: how many of each there are in what is put together, and one of each that nobody puts anywhere.
+pub fn bodies(all: &[Made], together: &[Assembled]) -> Vec<OwnSolid> {
+    let whole = together.iter().filter(|a| !together.iter().any(|b| b.within.contains(&a.name)));
+    let lists: Vec<&Assembled> = whole.collect();
+    let one = |m: &Made| {
+        let (list, name): (fn(&Assembled) -> &nihilo_solid::List, &str) = match &m.spec.stock {
+            Some(stock) => (|a| &a.bought, &stock.what),
+            None => (|a| &a.made, &m.spec.name),
+        };
+        let count: usize = lists.iter().flat_map(|a| list(a)).filter(|x| x.0 == name).map(|x| x.1).sum();
+        OwnSolid {
+            name: m.spec.name.clone(),
+            how: how(m),
+            count: count.max(1) as u32,
+            cm3: m.solid.volume() / 1000.0,
+            material: m.spec.material.clone(),
+            printed: m.spec.made == Way::Printed && m.spec.stock.is_none(),
+            bought: m.spec.stock.is_some(),
+        }
+    };
+    all.iter().map(one).collect()
+}
+
 /// `printed, PLA`
 pub fn how(m: &Made) -> String {
     if let Some(stock) = &m.spec.stock {
@@ -199,9 +210,28 @@ fn size_of(v: [f64; 3]) -> f64 {
     (long * 1000.0).round() / 1000.0
 }
 
-/// A solid has no place in the device yet, so nobody could look.
-const NOT_LOOKED_AT: &str =
-    "  not looked at: whether a solid goes through a board, the case or another solid; `assembly` looks at solids among themselves\n";
+/// Which solids nobody has put anywhere, so that nobody could look, and which assemblies wait for the board.
+pub fn not_looked_at(all: &[Made], specs: &[AssemblySpec], together: &[Assembled]) -> String {
+    let put = |name: &str| specs.iter().flat_map(|a| &a.steps).any(|s| matches!(s, Step::Put(p) if p.what == name));
+    let alone: Vec<&str> = all.iter().map(|m| m.spec.name.as_str()).filter(|n| !put(n)).collect();
+    let mut out = String::new();
+    if !alone.is_empty() {
+        let _ = writeln!(
+            out,
+            "  not looked at: whether {} goes through a board, the case or another solid; `put` it into an `assembly`, beside the device",
+            alone.join(", ")
+        );
+    }
+    let waiting: Vec<&str> = pieces::waiting(specs).into_iter().filter(|n| !together.iter().any(|a| a.name == *n)).collect();
+    if !waiting.is_empty() {
+        let _ = writeln!(
+            out,
+            "  {}: with the device in it, so only `solids` and `fab` go through it, once every part has its place",
+            waiting.join(", ")
+        );
+    }
+    out
+}
 
 /// A line for each: `Bracket  60 x 40 x 60 mm, 34.10 cm3, 92.1 g, milled, 6061`
 pub fn list(all: &[Made]) -> String {
@@ -230,9 +260,6 @@ pub fn list(all: &[Made]) -> String {
                 );
             }
         }
-    }
-    if !all.is_empty() {
-        out.push_str(NOT_LOOKED_AT);
     }
     out
 }
@@ -359,14 +386,32 @@ impl Solids {
         }
         let (gears, gear_numbers, weak) = gears(&compiled.gears, &compiled.solids);
         diags.extend(weak);
-        let (together, wrong) = assembled(&compiled.assemblies, &all);
+        let (mut together, wrong) = pieces::assembled(&compiled.assemblies, &all, compiled.design.as_ref(), None);
         diags.extend(wrong);
+        let mut reach = Vec::new();
+        if let Some(d) = compiled.design.as_ref().filter(|_| pieces::has_device(&compiled.assemblies) && !diags.has_errors()) {
+            // As `fab` lays it out unless it is told otherwise.
+            match laid_out(&project, d, &LayoutOptions::default(), &mut ctx.watch()) {
+                Ok(layout) => {
+                    let enclosure = pieces::enclosure(d, &layout, &mut diags);
+                    let there = pieces::Placed { design: d, layout: &layout, enclosure: enclosure.as_ref() };
+                    reach = there.reach();
+                    let said = Diags(diags.0.clone());
+                    together = pieces::finished(&compiled.assemblies, &all, there, &said, &mut diags);
+                }
+                Err(e) => diags.extend(e),
+            }
+        }
         for a in &together {
             let name = format!("{}.md", a.name);
             std::fs::write(dir.join(&name), sheet(a)).map_err(failed)?;
             written.push(format!("build/solids/{name}"));
         }
-        let mut text = list(&all) + &gears + &steps(&together);
+        let mut text = list(&all) + &not_looked_at(&all, &compiled.assemblies, &together) + &gears + &steps(&together);
+        for (piece, [x, y, z]) in &reach {
+            let to = |r: &[f64; 2]| format!("{} to {}", r[0], r[1]);
+            let _ = writeln!(text, "  the {piece} of the device reaches from x {}, y {}, z {} mm", to(x), to(y), to(z));
+        }
         if compiled.solids.is_empty() && !diags.has_errors() {
             text = "the source has no `solid`; `nihilo explain language` says how to write one\n".into();
         }
@@ -377,7 +422,8 @@ impl Solids {
             diags,
             sources: compiled.sources,
             text,
-            result: json!({ "solids": numbers(&all), "gears": gear_numbers, "assemblies": assembled_numbers(&together), "files": written }),
+            result: json!({ "solids": numbers(&all), "gears": gear_numbers, "assemblies": assembled_numbers(&together), "files": written,
+                "device_mm": reach.iter().map(|(p, r)| (p.to_string(), json!(r))).collect::<serde_json::Map<_, _>>() }),
             ..Outcome::default()
         })
     }

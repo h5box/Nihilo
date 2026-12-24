@@ -454,12 +454,13 @@ impl<'p> Elab<'p> {
     /// How the solids go together.
     pub fn assemblies(&mut self, solids: &[nihilo_ir::solid::SolidSpec]) -> Vec<nihilo_ir::assembly::AssemblySpec> {
         let mut out = Vec::new();
+        let device = self.device_name.as_ref().map(|w| w.text.clone());
         for n in std::mem::take(&mut self.assemblies) {
             // What a solid that cannot be read would leave unknown is no mistake of its own.
             if self.diags.has_errors() {
                 break;
             }
-            out.extend(crate::assembly::assembly(&n, solids, &out, &mut self.diags));
+            out.extend(crate::assembly::assembly(&n, solids, &out, device.as_deref(), &mut self.diags));
         }
         out
     }

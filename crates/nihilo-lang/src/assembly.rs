@@ -3,7 +3,7 @@
 use crate::parser::{Arg, Node, StmtKind, Word};
 use crate::read::{Args, quantity, unknown, wrong};
 use crate::solid::{CLASSES, axis, path, point};
-use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, Put, Screws, Step};
+use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, PIECES, Put, Screws, Step};
 use nihilo_ir::solid::{Form, Pose, SolidSpec, THREADS, Work};
 use nihilo_ir::{Diag, Diags, Span, Unit};
 
@@ -12,6 +12,7 @@ type Read<T> = Result<T, Diag>;
 struct Reader<'a> {
     solids: &'a [SolidSpec],
     before: &'a [AssemblySpec],
+    device: Option<&'a str>,
     out: AssemblySpec,
 }
 
@@ -19,9 +20,17 @@ struct Reader<'a> {
 enum Found<'a> {
     Solid(&'a SolidSpec),
     Assembly(&'a AssemblySpec),
+    /// The device or a piece of it.
+    Device,
 }
 
-pub(crate) fn assembly(n: &Node, solids: &[SolidSpec], before: &[AssemblySpec], diags: &mut Diags) -> Option<AssemblySpec> {
+pub(crate) fn assembly(
+    n: &Node,
+    solids: &[SolidSpec],
+    before: &[AssemblySpec],
+    device: Option<&str>,
+    diags: &mut Diags,
+) -> Option<AssemblySpec> {
     let mut a = Args::new(n);
     let name = match a.word("a name").and_then(|name| a.done().map(|()| name)) {
         Ok(name) => name,
@@ -34,7 +43,8 @@ pub(crate) fn assembly(n: &Node, solids: &[SolidSpec], before: &[AssemblySpec], 
         diags.push(Diag::error("E041", format!("there is a solid or an assembly {name} already")).at(&n.head.span));
         return None;
     }
-    let mut r = Reader { solids, before, out: AssemblySpec { name: name.into(), steps: Vec::new(), span: Some(n.head.span.clone()) } };
+    let mut r =
+        Reader { solids, before, device, out: AssemblySpec { name: name.into(), steps: Vec::new(), span: Some(n.head.span.clone()) } };
     let errors = diags.0.len();
     for s in n.block.as_deref().unwrap_or(&[]) {
         let step = match &s.kind {
@@ -68,7 +78,11 @@ fn put_of<'a>(steps: &'a [Step], name: &str) -> Option<&'a Put> {
 impl<'a> Reader<'a> {
     fn named(&self, what: &str) -> Option<Found<'a>> {
         let solid = self.solids.iter().find(|s| s.name == what).map(Found::Solid);
-        solid.or_else(|| self.before.iter().find(|s| s.name == what).map(Found::Assembly))
+        let assembly = || self.before.iter().find(|s| s.name == what).map(Found::Assembly);
+        solid.or_else(assembly).or_else(|| {
+            let (device, piece) = what.split_once('.').map_or((what, None), |(d, p)| (d, Some(p)));
+            (self.device == Some(device) && piece.is_none_or(|p| PIECES.contains(&p))).then_some(Found::Device)
+        })
     }
 
     /// Follows `base.Cover.rim` through assemblies to a solid or the last assembly, and gives what is left of the path.
@@ -79,7 +93,7 @@ impl<'a> Reader<'a> {
             let steps = match &found {
                 None => &self.out.steps,
                 Some(Found::Assembly(a)) => &a.steps,
-                Some(Found::Solid(_)) => break,
+                Some(Found::Solid(_) | Found::Device) => break,
             };
             let Some(word) = words.pop() else { break };
             let next = put_of(steps, word).and_then(|p| Some((p, self.named(&p.what)?)));
@@ -114,15 +128,25 @@ impl<'a> Reader<'a> {
     fn put(&self, n: &Node, span: &Span) -> Read<Put> {
         let mut a = Args::new(n);
         let at = a.next("a solid or an assembly")?;
-        let what = at.word().ok_or_else(|| wrong(at, "a solid or an assembly"))?;
-        if self.named(what).is_none() {
-            let names: Vec<&str> = self.solids.iter().map(|s| s.name.as_str()).chain(self.before.iter().map(|s| s.name.as_str())).collect();
+        let what = &*path(at).ok_or_else(|| wrong(at, "a solid or an assembly"))?;
+        let named = self.named(what);
+        if named.is_none() {
+            let own = self.device.into_iter().flat_map(|d| [d.to_string()].into_iter().chain(PIECES.map(|p| format!("{d}.{p}"))));
+            let names: Vec<String> =
+                self.solids.iter().map(|s| s.name.clone()).chain(self.before.iter().map(|s| s.name.clone())).chain(own).collect();
             return Err(Diag::error("E030", format!("no solid and no assembly before this one is called {what}"))
                 .at(&at.span)
                 .help(format!("there are {}", names.join(", "))));
         }
-        let mut put =
-            Put { name: what.into(), what: what.into(), places: Vec::new(), from: (2, true), fast: Fast::Loose, span: Some(span.clone()) };
+        let mut put = Put {
+            name: what.rsplit('.').next().unwrap_or(what).into(),
+            what: what.into(),
+            device: matches!(named, Some(Found::Device)),
+            places: Vec::new(),
+            from: (2, true),
+            fast: Fast::Loose,
+            span: Some(span.clone()),
+        };
         let mut pattern = vec![[0.0, 0.0]];
         let (mut middles, mut turn, mut outer) = (Vec::new(), Pose::default(), Pose::default());
         while let Some(at) = a.peek() {
@@ -252,6 +276,11 @@ impl<'a> Reader<'a> {
         self.free(name, &n.head)?;
         let (_, found, rest) = self.follow(at, &full)?;
         let hole = rest.join(".");
+        if matches!(found, Found::Device) {
+            return Err(Diag::error("E021", format!("{full} is the device, and no hole of a solid"))
+                .at(&at.span)
+                .help("begin at the solid that is screwed to it: `in Bracket.screws`, with the thread in the board, the case or a nut"));
+        }
         let Found::Solid(solid) = found else {
             return Err(Diag::error("E021", format!("{full} is an assembly, and no hole")).at(&at.span).help("go on to a solid in it"));
         };

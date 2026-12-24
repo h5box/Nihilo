@@ -408,7 +408,7 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
         match n.head.text.as_str() {
             "enclosure" => {
                 let mut s = d.enclosure.take().unwrap_or_default();
-                const WORDS: &[&str] = &["wall", "gap", "below", "above", "corner", "material", "color", "ears"];
+                const WORDS: &[&str] = &["wall", "gap", "below", "above", "corner", "material", "color", "ears", "stands-out"];
                 each_node(&block, "`enclosure`", WORDS, &mut diags, |n, _, _| {
                     let mut a = Args::new(n);
                     match n.head.text.as_str() {
@@ -439,6 +439,12 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                                 sides = vec![Side::Left, Side::Right];
                             }
                             s.ears = Some(Ears { hole_mm, sides });
+                        }
+                        "stands-out" => {
+                            s.stands_out.push(find_part(d, a.next("a part")?)?);
+                            while a.peek().is_some() {
+                                s.stands_out.push(find_part(d, a.next("a part")?)?);
+                            }
                         }
                         _ => return Ok(false),
                     }

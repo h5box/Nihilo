@@ -4,6 +4,7 @@
 //! 2026-12-23; docs/FAB.md has the sources.
 
 use crate::assembly::{Placed, comment, designators, kinds};
+use crate::bodies::{Bodies, OwnSolid};
 use crate::cost::{AS_OF, charges, holder_usd, unlike_quoted, x_ray_usd};
 use crate::gerber::number;
 use crate::markdown::Page;
@@ -16,12 +17,14 @@ use nihilo_ir::*;
 use std::collections::BTreeMap;
 
 /// What else is in the package.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Beside {
     /// Length of the screws that close the enclosure.
     pub screw_mm: Option<f64>,
     /// `test/jig.md` tells about the jig.
     pub jig: bool,
+    /// They lie in `mechanics/solids/`.
+    pub solids: Vec<OwnSolid>,
 }
 
 /// `order.md`: what to upload, what to choose, what to look at before paying.
@@ -46,7 +49,7 @@ struct Sheet<'a> {
 
 /// The same with what is known only where the whole package is made.
 pub fn order_sheet_with(d: &Design, l: &Layout, devices: u32, beside: &Beside) -> String {
-    let s = Sheet { d, l, o: Order::new(d, l, devices), file: crate::file_name(d), beside: *beside };
+    let s = Sheet { d, l, o: Order::new(d, l, devices), file: crate::file_name(d), beside: beside.clone() };
     let mut p = Page::default();
     s.head(&mut p);
     let mut count = 0;
@@ -86,6 +89,7 @@ pub fn order_sheet_with(d: &Design, l: &Layout, devices: u32, beside: &Beside) -
     step("When the boards arrive", &mut p);
     s.arrival(&mut p);
     s.by_hand(&mut p);
+    s.solids(&mut p);
     s.unverified(&mut p);
     p.text()
 }
@@ -105,10 +109,11 @@ impl<'a> Sheet<'a> {
              of {AS_OF}. The page may call a field a little differently; go by the meaning then."
         ));
         if o.devices > 5 {
-            let few = crate::cost::cost(d, self.l, 0.0, 5);
+            let few = crate::cost::cost(d, self.l, &Bodies::default(), 5);
             let left_out = [
                 (few.lines.iter().any(|b| b.usd.is_none()), "parts whose price nobody knows, "),
                 (d.enclosure.is_some(), "the printed enclosure, "),
+                (!self.beside.solids.is_empty(), "the solids, "),
             ];
             let left_out: String = left_out.iter().filter(|x| x.0).map(|x| x.1).collect();
             p.say(format!(
@@ -681,6 +686,25 @@ impl<'a> Sheet<'a> {
         };
         p.table(["part", "what", "from", "pieces", "USD"], lines.iter().map(row).collect::<Vec<_>>());
         p.say(format!("That is for {}. None of it is soldered to the board.", many(self.o.devices, "device")));
+    }
+
+    /// Brackets and the like, which no factory of boards makes.
+    fn solids(&self, p: &mut Page) {
+        let all = &self.beside.solids;
+        if all.is_empty() {
+            return;
+        }
+        p.title(2, "What else belongs to it");
+        let row = |b: &OwnSolid| {
+            let files = if b.bought { "none: it is bought".into() } else { format!("`mechanics/solids/{0}.stl`, `.step`", b.name) };
+            [b.name.clone(), b.how.clone(), (b.count * self.o.devices).to_string(), files]
+        };
+        p.table(["solid", "how", "pieces", "files"], all.iter().map(row).collect::<Vec<_>>());
+        p.say(format!(
+            "That is for {}. An STL file is for a printer and lies as it is printed; a workshop takes the STEP file. Nobody has made \
+             them yet: try one before you make them all.",
+            many(self.o.devices, "device")
+        ));
     }
 
     fn solder(&self, id: PartId) -> String {

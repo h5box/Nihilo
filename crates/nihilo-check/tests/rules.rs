@@ -748,11 +748,12 @@ fn enclosure() {
     let screws = "test-points none; screws \"M2.5\" inset 3.5mm;";
     assert_eq!(shell(screws, "enclosure { }"), [""; 0]);
     assert_eq!(shell(screws, "enclosure { }\nlimits { size 41mm x 60mm x 60mm }"), ["C032"]);
-    // Without an enclosure the board has to keep to it.
+    // Without an enclosure the board has to keep to it, with the jack, which reaches 2 mm over an edge.
     let bare = |size: &str| codes(&changed("limits {", &format!("limits {{ size {size};")));
-    assert_eq!(bare("40mm x 40mm x 60mm"), [""; 0]);
+    assert_eq!(bare("42mm x 42mm x 60mm"), [""; 0]);
+    assert_eq!(bare("41.9mm x 41.9mm x 60mm"), ["C032"]);
     assert_eq!(bare("39.99mm x 40mm x 60mm"), ["C032"]);
-    assert_eq!(bare("40mm x 40mm x 1.6mm"), ["C032"]);
+    assert_eq!(bare("42mm x 42mm x 1.6mm"), ["C032"]);
     // Exactly as high as allowed, however the sum is rounded.
     let source = |wall: u32, limit: &str| {
         let device = changed("test-points none;", screws);

@@ -51,6 +51,8 @@ pub enum Reason {
     Below,
     /// Too few screws.
     Screws,
+    /// A part reaches through a wall.
+    StandsOut(PartId),
     Other,
 }
 
@@ -123,6 +125,12 @@ fn wrong_sizes(d: &Design, s: &EnclosureSpec) -> Vec<Trouble> {
     let widest = widest_corner(d, s);
     let round = format!("with corners of {} mm the wall gets too thin around those of the board", s.corner_mm);
     need(s.corner_mm.min(half_width(d, s)) <= widest + 1e-9, other, round, "corner", (widest * 10.0).floor() / 10.0);
+    for (part, side, by) in d.out_of_walls_mm() {
+        if !d.looks_out(part) && !s.stands_out.contains(&part) {
+            let (message, help) = stands_out(d, s, part, &format!("{side:?}").to_lowercase(), by);
+            out.push(Trouble { reason: Reason::StandsOut(part), message, help });
+        }
+    }
     if b.holes.len() < 2 {
         out.push(Trouble {
             reason: Reason::Screws,
@@ -144,6 +152,15 @@ fn wrong_sizes(d: &Design, s: &EnclosureSpec) -> Vec<Trouble> {
         out.push(Trouble { reason: other, message: format!("the screws {message}, their heads need {apart:.1} mm"), help });
     }
     out
+}
+
+fn stands_out(d: &Design, s: &EnclosureSpec, part: PartId, side: &str, by: f64) -> (String, String) {
+    let name = &d.parts[part].path;
+    let gap = tenth(s.gap_mm + s.wall_mm + by + AIR_MM);
+    (
+        format!("{name} stands {by:.1} mm out of the {side} wall of the case, and nobody asked for that"),
+        format!("write `gap {gap}mm` in `enclosure` to have it inside, or `stands-out {name}` if it may, such as an antenna"),
+    )
 }
 
 fn half_width(d: &Design, s: &EnclosureSpec) -> f64 {
@@ -202,7 +219,10 @@ impl<'a> Case<'a> {
         };
         let wrong = wrong_sizes(d, spec);
         if !wrong.is_empty() {
-            wrong.into_iter().for_each(|x| case.refuse(None, x.message, x.help));
+            for x in wrong {
+                let part = if let Reason::StandsOut(part) = x.reason { Some(part) } else { None };
+                case.refuse(part, x.message, x.help);
+            }
             return Err(case.found);
         }
         case.shells();
@@ -296,6 +316,20 @@ impl<'a> Case<'a> {
     /// Looks for everything that the steps before could not foresee.
     fn inspect(&mut self, plungers: &[Plunger]) {
         let mut found = self.beside_screws();
+        // What the source places was looked at before; the rest may have come to lie anywhere.
+        let (d, s) = (self.d, self.spec);
+        let outside = |i: &&Item| !d.looks_out(i.part) && !s.stands_out.contains(&i.part);
+        for item in self.items.iter().filter(outside) {
+            let far = item.blocks(0.0).iter().flat_map(|b| &b.plan).map(Area::bounds).fold(0.0, |far: f64, r| {
+                let over = [-r.min.0, -r.min.1, r.max.0 - d.board.width_mm, r.max.1 - d.board.height_mm];
+                over.into_iter().fold(far, f64::max)
+            });
+            let by = far - s.gap_mm - s.wall_mm;
+            if by > 1e-6 {
+                let (what, help) = stands_out(d, s, item.part, "outer", by);
+                found.push((Some(item.part), what, help));
+            }
+        }
         if !found.is_empty() {
             found.into_iter().for_each(|(part, what, help)| self.refuse(part, what, help));
             return;

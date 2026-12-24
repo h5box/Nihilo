@@ -467,10 +467,12 @@ fn heights(f: &Facts, out: &mut Diags) {
 
 fn size(f: &Facts, out: &mut Diags) {
     let Some(limit) = f.d.limits.size_mm.filter(|_| f.d.is_too_large()) else { return };
+    let through: Vec<&str> = f.d.out_of_walls_mm().iter().map(|o| f.path(o.0)).collect();
     let what = match f.d.enclosure {
-        Some(_) if f.d.stands_out_mm() > 0.0 => "enclosure with what stands out of its lid",
-        Some(_) => "enclosure",
-        None => "board with its parts",
+        Some(_) if !through.is_empty() => format!("enclosure with {}, which stands out of its walls,", through.join(" and ")),
+        Some(_) if f.d.stands_out_mm() > 0.0 => "enclosure with what stands out of its lid".into(),
+        Some(_) => "enclosure".into(),
+        None => "board with its parts".to_string(),
     };
     let outer = f.d.size_mm();
     // Rounded to a tenth, a little too much would look like enough.
@@ -504,6 +506,7 @@ fn enclosure(f: &Facts, out: &mut Diags) {
                 let help = format!("write `below {:.1}mm` in `enclosure`", (10.0 * mm).ceil() / 10.0 + 0.5);
                 f.about(Diag::error("C034", text).help(help), id)
             }
+            (Reason::StandsOut(id), _) => f.about(Diag::error("M001", t.message).help(t.help), id),
             _ => Diag::error("M001", t.message).help(t.help),
         };
         out.push(diag);

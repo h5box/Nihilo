@@ -1,12 +1,14 @@
 //! What `fab` and `view` find out about a device, stage by stage.
 
+use crate::pieces::{self, Placed};
 use crate::stages::{Played, Sound, built, laid_out, played};
-use crate::view;
-use nihilo_fab::LayoutOptions;
+use crate::{solids, view};
+use nihilo_fab::{Bodies, LayoutOptions};
 use nihilo_ir::*;
 use nihilo_lab::Watch;
 use nihilo_mech::{Enclosure, Solid, enclosure};
 use nihilo_native::{Firmware, Image};
+use nihilo_solid::Assembled;
 use serde_json::json;
 
 /// Long enough for the copper of a board to get warm, and as long as devices are tried under load.
@@ -24,6 +26,10 @@ pub struct Known {
     pub runs: Vec<SimReport>,
     pub layout: Option<Layout>,
     pub enclosure: Option<Enclosure>,
+    /// All assemblies, also those with the device in them.
+    pub assembled: Vec<Assembled>,
+    /// What the last of them puts beside the device.
+    pub around: Vec<view::Around>,
     pub physics: Option<PhysicsReport>,
     pub cost: Option<CostReport>,
     pub attacks: Option<RedteamReport>,
@@ -78,7 +84,10 @@ impl Known {
             self.found.extend(nihilo_fab::remarks(d, l));
             self.enclosure = take(enclosure(d, l), &mut self.found).flatten();
             self.found.extend(self.enclosure.as_ref().map(|e| e.notes.clone()).unwrap_or_default());
-            let cost = nihilo_fab::cost(d, l, plastic_cm3(self.enclosure.as_ref()), d.limits.quantity);
+            let there = Placed { design: d, layout: l, enclosure: self.enclosure.as_ref() };
+            self.assembled = pieces::finished(&s.assemblies, &s.solids, there, &s.diags, &mut self.found);
+            self.around = pieces::around(&self.assembled, &s.solids);
+            let cost = nihilo_fab::cost(d, l, &bodies(self.enclosure.as_ref(), &s.solids, &self.assembled), d.limits.quantity);
             self.found.extend(too_dear(d, &cost).map(Diags::from).unwrap_or_default());
             self.cost = Some(cost);
         }
@@ -121,6 +130,7 @@ impl Known {
             design: d,
             layout: self.layout.as_ref(),
             enclosure: self.enclosure.as_ref(),
+            around: &self.around,
             runs: &self.runs,
             physics: self.physics.as_ref(),
             cost: self.cost.as_ref(),
@@ -137,8 +147,10 @@ pub fn take<T>(r: Result<T, Diags>, found: &mut Diags) -> Option<T> {
     r.map_err(|diags| found.extend(diags)).ok()
 }
 
-pub fn plastic_cm3(e: Option<&Enclosure>) -> f64 {
-    e.into_iter().flat_map(printed).map(Solid::volume).sum::<f64>() / MM3_PER_CM3
+/// What one device has besides its boards and parts.
+pub fn bodies(e: Option<&Enclosure>, solids: &[solids::Made], together: &[Assembled]) -> Bodies {
+    let case_cm3 = e.into_iter().flat_map(printed).map(Solid::volume).sum::<f64>() / MM3_PER_CM3;
+    Bodies { case_cm3, solids: solids::bodies(solids, together) }
 }
 
 pub fn printed(e: &Enclosure) -> impl Iterator<Item = &Solid> {

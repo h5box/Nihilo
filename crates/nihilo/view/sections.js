@@ -269,9 +269,10 @@ function putStage(view) {
 }
 
 function stateSwitch(view) {
-  if (stage === false || !DATA.model.items.some((i) => i.kind === "lid")) return null;
+  const has = (kind) => DATA.model.items.some((i) => i.kind === kind);
+  if (stage === false || !(has("lid") || has("solid"))) return null;
   const mode = stage?.mode ?? "closed";
-  return choice("state", [["closed", "closed"], ["opened", "opened"], ["board", "board_only"]], mode, (m) => stage?.show(m));
+  return choice("state", [["closed", "closed"], ...(has("lid") ? [["opened", "opened"]] : []), ["board", "board_only"]], mode, (m) => stage?.show(m));
 }
 
 /** A row of buttons of which one is down. */

@@ -38,7 +38,8 @@ def run(out):
     for example in sorted(p for p in EXAMPLES.iterdir() if (p / "nihilo.toml").is_file()):
         at = out / example.name
         shutil.copytree(example, at, ignore=shutil.ignore_patterns("build"))
-        for command in COMMANDS:
+        # A machine has no solids of its own, those of its devices are in what `fab` writes.
+        for command in [c for c in COMMANDS if c != "solids" or "[machine]" not in (at / "nihilo.toml").read_text()]:
             done = subprocess.run([nihilo, "--json", command], cwd=at, stdout=subprocess.PIPE, timeout=1500)
             try:
                 said = timeless(json.loads(done.stdout))

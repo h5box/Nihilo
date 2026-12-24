@@ -507,8 +507,8 @@ Above three quarters routing gets hard, above one the parts do not fit. Enlarge
 ### C032 - The device exceeds the limit on its size
 
 `limits { size .. }` is the outer size. Walls and gaps count; so do the tallest part and
-what stands out of the lid, such as the plunger of a button. Without an enclosure it is the
-size of the board with everything that stands on it.
+what stands out of the lid, such as the plunger of a button, and out of a wall, such as an antenna. Without an enclosure it is the
+size of the board with everything that stands on it or reaches over its edges.
 
 ### C033 - A connector is not at an edge
 
@@ -1159,6 +1159,8 @@ The message names the place, the help says what to change and by how much. The r
   plug: `above` raises it. Or the floor is too thin for the heads of the screws.
 - The holes of the board are for two kinds of screw, or so close to each other that the heads
   do not fit side by side.
+- A part that nobody plugs into or presses reaches through a wall, such as the antenna of a module: `gap` makes room inside,
+  `stands-out` allows it.
 - An opening would cut through a screw post, break the edge or a corner of the case, or leave
   less than 0.8 mm to the next one.
 - Walls, screws and other openings would hide more than half of a light, a vent or a sound hole.
@@ -1277,7 +1279,7 @@ their middle; the feature is no round hole, or the screw does not go through it.
 In a step of an `assembly` a part would stand in another one, or something is in its way there. The message says which two, and how deep they
 are in one another along the way it comes. Up to 0.03 mm count as touching. Put it `at` another place, make room, change the order of
 the steps, or say from which side it comes: `from x`, `from back z`. A part that is meant to be larger than its seat is
-`pressed 0.02mm`.
+`pressed 0.02mm`. Pieces of the device are not held against one another: `solids` says from where to where each of them reaches.
 
 Lines about half a millimetre apart look for that, and closer ones for small parts: a corner that is thinner may slip through. Only straight ways
 are known. What has to be turned or tilted in cannot be said.

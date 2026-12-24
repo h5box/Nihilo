@@ -296,6 +296,9 @@ limited. The values of `enclosure` above are the defaults; without the block the
 `ears 4.5mm [left right top bottom]` puts ears on the floor with holes of that size, to screw the case onto
 something: on the left and the right unless sides are named, two on each side or, where that is short, one.
 
+What reaches over the edge of the board farther than the wall is refused, unless it is a socket or a button: `gap 6mm` makes room
+inside, `stands-out mcu` allows it for an antenna that shall look into the air. `limits size` counts it.
+
 An enclosure needs at least two screws in the board. `gap` is the air between the board's
 edge and the wall, `below` the room under the board, `above` the air over the tallest
 part.
@@ -472,6 +475,21 @@ a solid that was bought.
 that are too long or too short, that hit nothing with a thread, or that no key can reach are `M010`; what nothing holds is `M011`. You
 get the steps in words, with what each part comes to rest on and how deep every screw goes, the mass and inertia of all, and the lists of what to make and what
 to buy: `solids` and `fab` write them as a text with the name of the assembly.
+
+The device itself is there to be put, too, by its name: `put Lamp` is all of it, closed, and `put Lamp.board`, `Lamp.base`, `Lamp.lid` and
+`Lamp.buttons` are its pieces, called `board`, `base`, `lid` and `buttons` unless you say `as`. Each stands in the axes of the board: x and y begin at
+its lower left corner, z at its upper face, so that pieces put without `at` stand as they do in the device.
+
+```
+assembly Desk {
+    put Foot at 20mm 15mm -11.6mm
+    put Lamp glued
+}
+```
+
+Where the parts and the walls are is known once the board is laid out, so `solids` and `fab` go through such an assembly, and `check` only says
+that it waits. `solids` also says from where to where each piece reaches. Its parts are boxes there, its screws and cables are not looked
+at, and it has no mass. `view.html` shows the solids around the device.
 
 ### Gears
 
