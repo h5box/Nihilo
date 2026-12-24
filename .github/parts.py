@@ -25,6 +25,8 @@ PARTS = {
 # Test programs of the program: `chain` plays whole devices from source to factory.
 CHAIN = ["chain", "operator"]
 PACKAGES = "packages"
+# Machines that share the devices of the registry, the longest of all.
+SHARES = 3
 
 TEST = "cargo test --locked --no-fail-fast"
 # What a test that passes has said: ci.yml looks whether it had what it compares with.
@@ -60,8 +62,22 @@ def everything():
     include.append({"part": "whole chain", "run": of_program(chain)})
     include.append({"part": "program", "run": both([of_program(rest, " --lib --bins"), f"{TEST} -p nihilo --doc{SAY}"])})
     if PACKAGES in programs():
-        include.append({"part": "packages", "run": of_program([PACKAGES])})
+        for i, some in enumerate(shares(), 1):
+            include.append({"part": f"packages {i}", "run": f"NIHILO_PACKAGES={','.join(some)} {of_program([PACKAGES])}"})
     return include
+
+
+def shares():
+    """Every directory of the registry in one of the shares, with about as many devices in each."""
+    out = [[0, []] for _ in range(SHARES)]
+    dirs = [d for d in pathlib.Path("registry").iterdir() if d.is_dir()]
+    devices = {d.name: 1 + sum(1 for _ in d.rglob("nihilo.toml")) + sum(1 for _ in d.rglob("wrong/*.nhl")) for d in dirs}
+    for name in sorted(devices, key=lambda n: (-devices[n], n)):
+        least = min(out, key=lambda o: o[0])
+        least[0] += devices[name]
+        # A package may be the directory itself.
+        least[1] += [f"{name}/"] + ([name] if pathlib.Path("registry", name, "package.nhl").is_file() else [])
+    return [names for _, names in out]
 
 
 def both(commands):
