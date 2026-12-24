@@ -122,6 +122,15 @@ pub fn pin1_dot(d: &Design, part: PartId) -> Option<Point> {
     Some(at)
 }
 
+/// The side where a text of the source is printed: beside a part on that of the part,
+/// anywhere else on the component side.
+pub fn text_layer(d: &Design, l: &Layout, t: &BoardText) -> Layer {
+    match t.place {
+        TextPlace::Near { part, .. } => l.placement(part).map_or_else(|| place::layer(d, part), |p| p.layer),
+        TextPlace::At { .. } => Layer::Top,
+    }
+}
+
 /// The strokes of a text on the board, seen from the component side.
 pub fn letters(t: &SilkText, rules: &DesignRules) -> Vec<(Point, Point)> {
     // A text is laid on the board the way a part is.

@@ -916,6 +916,36 @@ fn texts_of_the_source() {
     }
 }
 
+/// A text beside a part is on the side of the part, and what is missing says what helps.
+#[test]
+fn texts_beside_parts_are_on_their_side() {
+    let mut b = bench();
+    b.d.board.texts.push(BoardText { text: "HI".into(), place: TextPlace::Near { part: 0, pin: Some(2) } });
+    let missing = b.is_wrong("F021");
+    assert!(missing.message.contains("on the component side") && missing.help.unwrap().contains("text .. near"));
+    b.l.texts = vec![SilkText { text: "HI".into(), layer: Layer::Bottom, x_mm: 8.0, y_mm: S - 1.5, rot_deg: 0.0 }];
+    b.is_wrong("F021");
+    b.l.placements[0].layer = Layer::Bottom;
+    let said = |b: &Bench| nihilo_fab::drc(&b.d, &b.l).0.iter().any(|x| x.message.contains("\"HI\""));
+    assert!(!said(&b));
+    b.l.texts[0].layer = Layer::Top;
+    assert!(said(&b));
+}
+
+/// Whoever solders a part by hand finds its place by what is printed there.
+#[test]
+fn parts_soldered_by_hand_are_named() {
+    let mut b = bench();
+    b.d.parts[0].source.by_hand = true;
+    let name = b.d.parts[0].refdes.clone();
+    assert!(b.is_wrong("F021").message.contains(&name));
+    let text = |layer| SilkText { text: name.clone(), layer, x_mm: 8.0, y_mm: S - 1.5, rot_deg: 0.0 };
+    b.l.texts = vec![text(Layer::Top)];
+    b.is_right();
+    b.l.texts = vec![text(Layer::Bottom)];
+    b.is_wrong("F021");
+}
+
 #[test]
 fn a_wrong_claim_is_told_as_such() {
     let mut b = bench();

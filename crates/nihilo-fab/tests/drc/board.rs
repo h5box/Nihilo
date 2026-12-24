@@ -768,7 +768,7 @@ pub fn lettered(d: &Design, l: &Layout) -> Option<Vec<SilkText>> {
                     let pads = all.iter().map(|(x, _, _)| place::pad(p, x));
                     pads.flat_map(|pad| ink.iter().map(move |s| pad.distance(s))).fold(f64::INFINITY, f64::min)
                 };
-                beside(d, &l, &t.text, Layer::Top, at, &|ink| far(&pads, ink) + 0.05 < far(&others, ink))
+                beside(d, &l, &t.text, p.layer, at, &|ink| far(&pads, ink) + 0.05 < far(&others, ink))
             }
         };
         l.texts.push(place?);

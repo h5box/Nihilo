@@ -743,7 +743,14 @@ other's way when their plugs, grips included, do not fit side by side.
 The source says where a part or a text goes, and the layout does not do it; `misses_by_mm`
 tells by how much. A part on the solder side that nobody sent there counts as well: it costs a
 second pass at the factory. So does a socket that does not reach through the edge of the
-board, because no plug goes in. Relax the wish, or make room for it.
+board, because no plug goes in. And so does a part soldered by hand without its designator on its
+side: whoever solders it finds its place by that. Relax the wish, or make room for it.
+
+The name of a pin finds no place where the pins are closer together than letters are high: no
+place is closer to it than to its neighbours. Name the part (`text .. near`), or say where the
+text goes (`text .. at`).
+
+A wish that cannot be kept even with nothing else on the board is F001.
 
 ### F022 - A display does not stand upright
 

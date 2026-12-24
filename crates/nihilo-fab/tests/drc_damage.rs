@@ -14,7 +14,6 @@ use nihilo_fab::{drc, kicad_project};
 use nihilo_geom::{Shape, subtract};
 use nihilo_ir::*;
 use referee::{Scratch, installed, script};
-use std::time::Instant;
 
 /// The bench with two vias, an area with a hole, a text and a missing connection: a
 /// thing of every kind.
@@ -252,10 +251,19 @@ fn whatever_comes_is_judged_and_twice_the_same() {
 /// How much slower the tests are than a release.
 const SLOWER: f64 = if cfg!(debug_assertions) { 4.0 } else { 1.0 };
 
+/// Seconds that this thread has spent on a processor: other programs on the machine do not
+/// count, nor do the tests beside this one. The rule check stays on one thread.
+fn cpu() -> f64 {
+    let stat = std::fs::read_to_string("/proc/thread-self/stat").expect("Linux counts the time of threads");
+    let ticks: Vec<f64> = stat.rsplit(')').next().unwrap_or("").split_whitespace().filter_map(|x| x.parse().ok()).collect();
+    // Fields 14 and 15, counted behind the name; a hundredth of a second each.
+    (ticks[10] + ticks[11]) / 100.0
+}
+
 fn seconds(d: &Design, l: &Layout) -> f64 {
-    let start = Instant::now();
+    let start = cpu();
     let found = drc(d, l);
-    let time = start.elapsed().as_secs_f64();
+    let time = cpu() - start;
     println!("{} parts, {} tracks, {} vias: {time:.2} s", l.placements.len(), l.tracks.len(), l.vias.len());
     assert!(found.0.is_empty(), "{}", found.render(&Default::default()));
     time

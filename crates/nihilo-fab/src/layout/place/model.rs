@@ -617,7 +617,7 @@ fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) 
                 let Some(i) = index(part) else { continue };
                 let pads = pin.map_or(Vec::new(), |pin| pads_of(d, part, pin));
                 if pads.is_empty() {
-                    add(Freedom::Beside(i), Layer::Top, nowhere, name(&parts[i], size(&t.text), Layer::Top), true);
+                    add(Freedom::Beside(i), parts[i].layer, nowhere, name(&parts[i], size(&t.text), parts[i].layer), true);
                 } else {
                     pins.entry(i).or_default().push(PinName { text: &t.text, pads, size: size(&t.text) });
                 }
@@ -625,7 +625,7 @@ fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) 
         }
     }
     for (i, texts) in pins {
-        add(Freedom::Beside(i), Layer::Top, nowhere, names_of_pins(d, &parts[i], &texts), true);
+        add(Freedom::Beside(i), parts[i].layer, nowhere, names_of_pins(d, &parts[i], &texts), true);
     }
     for (i, item) in parts.iter().enumerate() {
         let part = &d.parts[item.part.expect("only parts so far")];
@@ -696,7 +696,7 @@ fn names_of_pins(d: &Design, item: &Item, texts: &[PinName]) -> Vec<Stance> {
             Block { round: pin.max(0.0) + ALOOF_MM, ..*b }
         };
         let rooms = blocks.iter().zip(texts).map(aloof).collect();
-        Stance::of_letters(blocks, rooms, Layer::Top, cost)
+        Stance::of_letters(blocks, rooms, item.layer, cost)
     };
     (0..4 * ways[0][0].0.len()).map(stance).collect()
 }

@@ -105,8 +105,8 @@ fn is_lost(d: &Design, t: &BoardText, sides: &[Side; 2]) -> bool {
 /// Texts of the source.
 fn texts(d: &Design, l: &Layout, sides: &[Side; 2]) -> Vec<Label> {
     let one = |t: &BoardText| {
-        let mut label =
-            Label { text: t.text.clone(), layer: Layer::Top, worth: WORTH[0], choices: Vec::new(), home: (0.0, 0.0), row: Vec::new() };
+        let layer = surface::text_layer(d, l, t);
+        let mut label = Label { text: t.text.clone(), layer, worth: WORTH[0], choices: Vec::new(), home: (0.0, 0.0), row: Vec::new() };
         match t.place {
             TextPlace::At { x_mm, y_mm, rot_deg } => {
                 let bounds = there(d, &t.text, (x_mm, y_mm), rot_deg).bounds;
@@ -123,7 +123,7 @@ fn texts(d: &Design, l: &Layout, sides: &[Side; 2]) -> Vec<Label> {
                     }
                     _ => pads.iter().flat_map(|i| field(middle(d, at, *i), size, REACH_MM)).collect(),
                 };
-                label.choices = choices(d, &sides[0], &Print { text: &t.text, layer: Layer::Top, names, under: false }, spots);
+                label.choices = choices(d, &sides[layer.index()], &Print { text: &t.text, layer, names, under: false }, spots);
             }
         }
         label
@@ -172,8 +172,8 @@ fn line_up(d: &Design, at: &Placement, sides: &[Side; 2], labels: &mut [Label]) 
             let s = beside(middle(d, at, pads[0]), (plan.min, plan.max), size, GAP_MM + more)[way];
             vec![Spot { cost: s.cost + more, ..s }]
         };
-        let print = Print { text: &labels[*i].text, layer: Layer::Top, names: Names::Pads(at.part, pads), under: false };
-        choices(d, &sides[0], &print, spot).pop()
+        let print = Print { text: &labels[*i].text, layer: at.layer, names: Names::Pads(at.part, pads), under: false };
+        choices(d, &sides[at.layer.index()], &print, spot).pop()
     };
     let lines = (0..WAYS).flat_map(|way| (0..=STEPS).map(move |k| (way, k as f64 * STEP)));
     let whole = lines.filter_map(|(way, more)| own.iter().map(|o| one(o, way, more)).collect::<Option<Vec<Choice>>>());
@@ -239,8 +239,8 @@ fn rows(d: &Design, all: &[Placement]) -> Vec<Vec<usize>> {
 /// Where nobody would take the name of a pin for that of another pin of its part:
 /// for every one of the spots, which are given for the width and height of the text.
 pub fn names_pin(d: &Design, at: &Placement, pads: &[usize], text: &str, spots: impl Fn((f64, f64)) -> Vec<Spot>) -> Vec<bool> {
-    let side = Side::of_pads(d, at, Layer::Top);
-    let print = Print { text, layer: Layer::Top, names: Names::Pads(at.part, pads), under: false };
+    let side = Side::of_pads(d, at, at.layer);
+    let print = Print { text, layer: at.layer, names: Names::Pads(at.part, pads), under: false };
     let count = spots(size(text, &d.board.rules).0).len();
     (0..count).map(|k| !choices(d, &side, &print, |size| vec![spots(size)[k]]).is_empty()).collect()
 }
