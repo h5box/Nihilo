@@ -92,6 +92,8 @@ static void digital_reset(nh_part *p, chip *c) {
     c->bus_error = c->latched = c->lines = 0;
     c->sources = 0;
     units_reset(p, c);
+    if (c->period)
+        nh_core_cache(p, &c->cache, sizeof c->cache, line_cycles(c)); /* SPI0 is slow again */
     pads_init(c);
     c->gpio_was = pads_seen(c);
     pads_changed(p, c);

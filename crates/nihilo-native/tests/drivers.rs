@@ -230,6 +230,7 @@ fn every_function_has_a_case() {
         "hal_usb_get",
         "hal_usb_init",
         "hal_usb_puts",
+        "hal_usb_replug",
         "hal_usb_write",
     ];
     let named: BTreeSet<String> =

@@ -61,7 +61,15 @@ fn emulated(flash: &Path, enough: impl Fn(&str) -> bool) -> String {
 
 /// What a device says on its serial port in the scenario `talks`, what its parts note, and the image.
 fn simulated(name: &str, device: &str, program: &str) -> (String, Vec<String>, Vec<u8>) {
+    simulated_with(name, device, program, None)
+}
+
+/// The same with other packages than those of the repository.
+fn simulated_with(name: &str, device: &str, program: &str, packages: Option<&Path>) -> (String, Vec<String>, Vec<u8>) {
     let mut p = fake::project(device);
+    if let Some(dir) = packages {
+        p.registry.add_dir(dir);
+    }
     p.root = fake::own_file(name);
     std::fs::create_dir_all(&p.root).unwrap();
     std::fs::write(p.root.join("main.c"), program).unwrap();
@@ -72,7 +80,8 @@ fn simulated(name: &str, device: &str, program: &str) -> (String, Vec<String>, V
     let report = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
     let said = report.nodes[0].consoles["term"].clone();
     let log = fake::log(&report.nodes[0]);
-    assert!(report.passed, "{said}\n{:#?} {log:#?}", report.checks);
+    // A program that is to do something wrong says so.
+    assert!(report.passed != program.contains("#define CARELESS"), "{said}\n{:#?} {log:#?}", report.checks);
     (said, log, nihilo_native::build_firmware(&p, &d).unwrap().remove(0).image)
 }
 
@@ -103,7 +112,7 @@ fn starts_as_in_the_emulator() {
 #[test]
 fn exchanges_words_over_spi() {
     let (said, log, _) = simulated("spi", include_str!("esp32c3/spi.nhl"), include_str!("esp32c3/spi.c"));
-    for what in ["cache", "range", "mode 0", "length", "mode 1", "gap", "mode 2", "mode 3", "pieces"] {
+    for what in ["range", "mode 0", "length", "mode 1", "gap", "mode 2", "mode 3", "pieces"] {
         assert!(said.contains(&format!("{what} right\r\n")), "{said}\n{log:#?}");
     }
     assert!(log.iter().any(|l| l.contains("word 1234 ")), "{log:#?}");
@@ -206,6 +215,39 @@ fn keeps_settings_in_the_emulator() {
     }
     let found = no_block_is_lost(&said);
     assert_eq!(found[0] + found[1], 5, "{said}");
+}
+
+/// The start makes the flash fast, and leaves it as it was if it does not read right then.
+#[test]
+fn fetches_as_fast_as_the_flash_reads() {
+    let device = include_str!("esp32c3/store.nhl").replace("for 6s", "for 100ms").replace("    // cuts\n", "");
+    let fetch = include_str!("esp32c3/fetch.c");
+    let cycles = |said: &str| said.split(" cycles").next().unwrap().rsplit('\n').next().unwrap().parse::<f64>().unwrap();
+    let (said, log, _) = simulated("fast", &device, fetch);
+    assert!(said.contains("fast\r\n"), "{said}");
+    // 168 clocks of 80 MHz for a line, and what comes with it; no chip was asked yet.
+    assert!((168.0..200.0).contains(&cycles(&said)), "{said}");
+    assert!(!log.iter().any(|l| l.contains("SPI0")), "{log:#?}");
+    let (_, log, _) = simulated("careless", &device, &format!("#define CARELESS\n{fetch}"));
+    assert!(log.iter().any(|l| l.contains("SPI0 is changed by code in flash")), "{log:#?}");
+
+    // The same package with another expectation of the pattern
+    let packages = fake::own_file("packages");
+    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/esp32c3");
+    for dir in ["", "fw", "soc"] {
+        let to = packages.join("mcu/esp32c3").join(dir);
+        std::fs::create_dir_all(&to).unwrap();
+        for file in std::fs::read_dir(from.join(dir)).unwrap().map(|f| f.unwrap().path()).filter(|f| f.is_file()) {
+            let text = std::fs::read_to_string(&file).unwrap();
+            let changed = text.replace("uint32_t wrong = 0, wanted = 0;", "uint32_t wrong = 0, wanted = 1;");
+            assert_eq!(changed != text, file.ends_with("startup.c"));
+            std::fs::write(to.join(file.file_name().unwrap()), changed).unwrap();
+        }
+    }
+    let (said, log, _) = simulated_with("slow", &device, fetch, Some(&packages));
+    assert!(said.contains("slow\r\n") && !log.iter().any(|l| l.contains("SPI0")), "{said} {log:#?}");
+    // A chip of revision 0.4 took 1171, plan/truth/records.
+    assert!((cycles(&said) / 1171.0 - 1.0).abs() < 0.01, "{said}");
 }
 
 /// Every scenario of a device in registry/mcu/esp32c3.

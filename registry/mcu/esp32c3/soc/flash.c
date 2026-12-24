@@ -23,6 +23,11 @@ enum {
 };
 #define MEM_FLASH_PE BIT(17)
 #define MEM_USR BIT(18)
+#define MEM_FASTRD BIT(13)
+#define MEM_DUAL BIT(14)
+#define MEM_WP BIT(21)
+#define MEM_SYSCLK BIT(31)
+#define MEM_USR_DUMMY BIT(29)
 #define MEM_REST (BIT(21) | BIT(19) | BIT(18)) /* MEM_CTRL: levels of the lines while they rest */
 #define MEM_USR_MOSI BIT(27)
 #define MEM_USR_MISO BIT(28)
@@ -41,6 +46,15 @@ static const reg flash_regs[] = {
     {MEM_MOSI, 1, PLAIN, 0, 0x3ff, "SPI_MEM_MOSI_DLEN_REG"},
     {MEM_MISO, 1, PLAIN, 0, 0x3ff, "SPI_MEM_MISO_DLEN_REG"},
     {MEM_W, FLASH_BUFFER / 4, PLAIN, 0, ~0u, "SPI_MEM_Wn_REG"},
+};
+
+/* SPI0, which fills the cache. The values are those that the ROM leaves, read on a chip of revision 0.4. */
+static const reg fill_regs[] = {
+    {MEM_CTRL, 1, PLAIN, MEM_WP, MEM_FASTRD | MEM_DUAL, "SPI_MEM_CTRL_REG"},
+    {MEM_CLOCK, 1, PLAIN, 0x30103, 0x80ffffff, "SPI_MEM_CLOCK_REG"},
+    {MEM_USER, 1, PLAIN, 0xc0, MEM_USR_DUMMY, "SPI_MEM_USER_REG"},
+    {MEM_USER1, 1, PLAIN, 23u << 26 | 7, 63u << 26 | 63, "SPI_MEM_USER1_REG"},
+    {MEM_USER2, 1, PLAIN, 7u << 28 | 0x03, 15u << 28 | 0xffff, "SPI_MEM_USER2_REG"},
 };
 
 /* DS table 5-10, typical */
@@ -77,6 +91,9 @@ static void flash_due(nh_part *p, chip *c) {
             "the core reads the flash while that erases or programs; such code has to run in RAM, without interrupts");
     flash_changes(p, c, true);
     c->flash.bytes = 0;
+    if (c->flash.awaited)
+        c->spi1[MEM_CMD] = 0;
+    c->flash.awaited = false;
 }
 
 static void flash_begins(nh_part *p, chip *c, uint32_t at, uint32_t bytes, bool erases) {
@@ -126,6 +143,11 @@ static void flash_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
         nh_fault(p, "SPI1 is started while it is busy (SPI_MEM_USR)");
         return;
     }
+    if (c->flash.awaited) {
+        r[MEM_CMD] = MEM_FLASH_PE;
+        nh_fault(p, "SPI1 forgets a command that comes while it waits for the flash itself (SPI_MEM_FLASH_PE)");
+        return;
+    }
     uint32_t said = user & MEM_USR_MOSI ? r[MEM_MOSI] + 1 : 0, got = user & MEM_USR_MISO ? r[MEM_MISO] + 1 : 0;
     uint32_t clock = r[MEM_CLOCK], n = clock >> 16;
     bool address = user & MEM_USR_ADDR;
@@ -152,7 +174,7 @@ static void flash_reset(nh_part *p, chip *c) {
         flash_changes(p, c, true);
     }
     c->flash.bytes = 0;
-    c->flash.enabled = false;
+    c->flash.enabled = c->flash.awaited = false;
 }
 
 /* The last bit has gone over the wire. */
@@ -160,7 +182,54 @@ static void spi1_due(nh_part *p, chip *c) {
     const uint32_t *r = c->spi1;
     uint32_t user = r[MEM_USER];
     c->flash.until = 0;
+    bool waits = r[MEM_CMD] & MEM_FLASH_PE;
     c->spi1[MEM_CMD] = 0;
     flash_command(p, c, r[MEM_USER2] & 0xff, user & MEM_USR_ADDR, user & MEM_USR_MOSI ? (r[MEM_MOSI] + 1) / 8 : 0,
                   user & MEM_USR_MISO ? (r[MEM_MISO] + 1) / 8 : 0);
+    /* A chip of revision 0.4 does so: SPI_MEM_USR goes away with the last clock, and this bit when the flash is
+     * ready again. */
+    c->flash.awaited = waits && c->flash.bytes;
+    if (c->flash.awaited)
+        c->spi1[MEM_CMD] = MEM_FLASH_PE;
+}
+
+/* Clocks of SPI0 for 32 bytes, or 0 if its registers ask for something that is not modelled. Before the PLL is on
+ * they come from the crystal. */
+static uint32_t line_clocks(const chip *c) {
+    const uint32_t *r = c->spi0;
+    uint32_t how = r[MEM_CTRL] & (MEM_FASTRD | MEM_DUAL), clock = r[MEM_CLOCK],
+             n = clock & MEM_SYSCLK ? 0 : clock & 0xff;
+    bool dummy = r[MEM_USER] & MEM_USR_DUMMY;
+    if (r[MEM_USER1] >> 26 != 23 || r[MEM_USER2] >> 28 != 7 || (n && clock != (n << 16 | ((n + 1) / 2 - 1) << 8 | n)) ||
+        (!n && clock != MEM_SYSCLK))
+        return 0;
+    uint32_t wants = r[MEM_USER2] & 0xffff, bits = 0;
+    if (wants == 0x03 && !how && !dummy)
+        bits = 8 + 24 + 8 * 32;
+    else if (wants == 0x3b && how == (MEM_FASTRD | MEM_DUAL) && dummy && (r[MEM_USER1] & 63) == 7)
+        bits = 8 + 24 + 8 + 4 * 32;
+    return bits * (n + 1);
+}
+
+/* How long the core waits for 32 bytes that the cache does not hold. On a chip of revision 0.4 it was 1171 cycles as
+ * the ROM leaves it, which are 17 more than the clocks alone take. */
+static uint32_t line_cycles(const chip *c) {
+    nh_time clock = from_pll(c) ? 12500 : XTAL_PS;
+    uint32_t cycles = (uint32_t)(line_clocks(c) * clock / c->period) + 17;
+    return cycles > 17 && cycles < NH_FILL_MAX ? cycles : NH_FILL_MAX;
+}
+
+static void spi0_wrote(nh_part *p, chip *c) {
+    /* The core has done with a write when the next instruction is on its way. */
+    if (c->cpu.pc - FLASH_CODE < FLASH_BYTES) {
+        nh_fault(p, "SPI0 is changed by code in flash, for which it is needed: such code has to run in RAM");
+        return;
+    }
+    nh_core_cache(p, &c->cache, sizeof c->cache, line_cycles(c));
+    /* The registers change one after the other. */
+    wait_for(c, WAIT_SPI0, c->now + 10 * NH_US);
+}
+static void spi0_due(nh_part *p, const chip *c) {
+    if (!line_clocks(c))
+        refuse(p, "SPI0 with anything but the commands 0x03 and 0x3b as the ROM and ESP-IDF set them");
 }

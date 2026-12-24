@@ -21,7 +21,7 @@ SECTIONS {
         KEEP(*(.magic))
         KEEP(*(.init))
         *(.text .text.*)
-        . = ALIGN(16);
+        . = ALIGN(32); /* as much as the constants may ask for */
     } > FLASH :code
 
     .rodata ADDR(.text) + SIZEOF(.text) - 0x42000000 + 0x3c000000 : AT(LOADADDR(.text) + SIZEOF(.text)) {
@@ -33,6 +33,9 @@ SECTIONS {
      * alignment that mtvec needs */
     .ramcode 0x40380000 : AT(LOADADDR(.rodata) + SIZEOF(.rodata)) {
         KEEP(*(.vectors))
+        *(.flashmode)
+        . = ALIGN(4);
+        _eflashmode = .;
         *(.ramcode)
         *(.text.memcpy .text.memmove .text.memset .text.memcmp .text.__*)
         . = ALIGN(16);
@@ -40,6 +43,7 @@ SECTIONS {
     _siramcode = LOADADDR(.ramcode) - 0x42000000 + 0x3c000000;
     _sramcode = ORIGIN(RAM);
     _eramcode = ORIGIN(RAM) + SIZEOF(.ramcode);
+    _sfirst = ORIGIN(RAM) + _eflashmode - ADDR(.ramcode); /* what follows is copied faster */
 
     .data _eramcode : AT(LOADADDR(.ramcode) + SIZEOF(.ramcode)) {
         _sdata = .;

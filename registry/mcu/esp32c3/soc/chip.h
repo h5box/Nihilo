@@ -84,6 +84,7 @@ enum {
     WAIT_TWAI,
     WAIT_RMT,
     WAIT_SPI1,
+    WAIT_SPI0,  /* the registers of the cache have settled */
     WAIT_FLASH, /* the end of erasing or programming */
     WAIT_START, /* the program in the ROM goes on */
     WAIT_CORE,  /* a reset, a trap or an interrupt has to be looked at */
@@ -134,7 +135,7 @@ enum { SYSTIMER_WORDS = 0x74 / 4, TIMG_WORDS = 0x100 / 4, USB_WORDS = 0x4c / 4 }
 enum { LEDC_WORDS = 0xd4 / 4, LEDC_TIMERS = 4, LEDC_CHANNELS = 6 };
 enum { ADC_WORDS = 0x58 / 4, ANALOG_WORDS = 0x4c / 4, EFUSE_WORDS = 0x7c / 4 };
 enum { SPI_WORDS = 0xec / 4 };
-enum { FLASH_BUFFER = 64, SPI1_WORDS = 0x58 / 4 + FLASH_BUFFER / 4 };
+enum { FLASH_BUFFER = 64, SPI1_WORDS = 0x58 / 4 + FLASH_BUFFER / 4, SPI0_WORDS = 9 };
 enum { FIFO_BYTES = 128 };
 
 /* Ports of the runtime */
@@ -304,9 +305,10 @@ typedef struct chip {
     } spi;
     twai twai;
     rmt rmt;
-    uint32_t spi1[SPI1_WORDS];
+    uint32_t spi1[SPI1_WORDS], spi0[SPI0_WORDS];
     struct {
         nh_time until;              /* the end of the command on the wire, 0 if there is none */
+        bool awaited;               /* the controller waits for the flash and hears nothing */
         bool enabled;               /* write enable latch */
         uint32_t at, bytes;         /* of the operation under way, 0 bytes: none */
         bool erases;                /* it does not program */
@@ -329,6 +331,7 @@ static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes);
 
 /* power.c */
 static void ask_reset(chip *c, uint32_t cause);
+static uint32_t line_cycles(const chip *c);
 static void chip_reset(nh_part *p, chip *c, uint32_t cause);
 static void supply_current(nh_part *p, const chip *c);
 static nh_time apb_period(const chip *c);
