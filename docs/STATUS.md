@@ -644,6 +644,8 @@ that out: see on the first boards by how much.
   warning says where that is so.
 - Damage that nothing else in the files contradicts goes unnoticed: a wrong digit in the
   place of a screw hole, for example.
+- Modules of the registry that consist of parts alone are recognised. Of one with another module
+  in it, such as `CanFdEnd`, the inner one comes back with the parts around it.
 - Firmware comes back as an image, which runs as it is. There is no way back to its source.
 - It was tried with boards of this compiler and with the eleven sample boards of KiCad that
   have two layers and parts on them: every net came back. Of fifty other collections of files
