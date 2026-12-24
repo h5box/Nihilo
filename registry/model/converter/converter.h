@@ -75,6 +75,7 @@ typedef struct converter_numbers {
     double off;        /* amperes drawn while EN is low */
     double transition; /* s: with VIN and the current of the coil this is lost in every period */
     double charge;     /* coulombs taken from VIN in every period for the gates */
+    double high, low;  /* ohms of the two sides, with CONVERTER_DIODE: see `busy` in converter_run() */
     double amplifier;  /* volts behind the ohms of CONVERTER_COMP for each volt missing at FB */
     double amplifier_ohms;
     double hurry;     /* volts missing at FB: with more its current stays the same */
@@ -417,7 +418,13 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     double ripple = in > 0 ? (in - s->against) * converter_duty(s->against, in) / (s->henries * k->hertz) : 0;
     s->ripple = ripple;
 #ifdef CONVERTER_DIODE
-    double least = s->least = k->least - ripple / 2;
+    /* An average has no pulses to leave out: it goes on with the little that is asked for, and what the pauses
+     * save is taken off below. To open and close the switches in each period would be the slowest way to the
+     * same mean. */
+    double fewest = k->least - ripple / 2 > k->least * k->least / (2 * ripple) || ripple <= 0
+                        ? k->least - ripple / 2
+                        : k->least * k->least / (2 * ripple);
+    double least = s->least = s->switches ? k->least - ripple / 2 : -ripple / 2;
 #else
     double least = s->least = k->least > 0 ? k->least : ripple / 2;
 #endif
@@ -450,7 +457,7 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     }
 #ifdef CONVERTER_DIODE
     /* A peak below the ripple: the coil empties itself in every period, and each pulse begins with nothing. */
-    double peak = converter_between(asked + ripple / 2, k->least, k->most);
+    double peak = converter_between(asked + ripple / 2, s->switches ? k->least : 0, k->most);
     /* On the average it has the same mean without. */
     if (peak < ripple && !s->switches)
         peak = ripple / 2 + peak * peak / (2 * ripple);
@@ -480,8 +487,20 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     }
 #endif
     converter_share(p, k, s, converter_between(share, 0, k->widest));
-    converter_draw(p, s,
-                   k->quiet + (s->share > 0 ? k->hertz * (k->charge + k->transition * (amps > 0 ? amps : 0)) : 0));
+    double busy = s->share > 0 ? 1 : 0, heat = 0, carries = amps > 0 ? amps : 0;
+#ifdef CONVERTER_DIODE
+    /* The part of the time in which there are pulses. For the rest the average counts the heat of a ripple that
+     * is not there. What is asked for is steadier than what flows. */
+    double mean = peak - ripple / 2;
+    if (!s->switches && mean < fewest) {
+        carries = mean;
+        busy *= mean / fewest;
+        heat = (1 - busy) * ripple * ripple / 12 * (s->share * k->high + (1 - s->share) * k->low);
+    }
+#endif
+    double drawn = k->quiet + busy * k->hertz * (k->charge + k->transition * carries);
+    drawn -= in > 0 ? heat / in : 0;
+    converter_draw(p, s, drawn > k->quiet ? drawn : k->quiet);
 }
 
 static inline void converter_wake(nh_part *p, const converter_numbers *k, converter_state *s) {
