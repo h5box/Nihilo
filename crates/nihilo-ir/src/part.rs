@@ -648,13 +648,16 @@ pub const THERMAL_DRILL_MM: f64 = 0.3;
 
 impl Footprint {
     /// Whether a pad lies below the chip to lead its heat away: on the surface, more than
-    /// twice as large as every other one, with pins on two opposite sides of it.
+    /// twice as large as every other one, with pins on two opposite sides of it. A window for
+    /// its paste counts as the whole.
     pub fn is_thermal(&self, pad: &Pad) -> bool {
+        let area = |p: &Pad| p.w * p.h;
+        let whole = self.pads.iter().filter(|p| p.kind == PadKind::Smd && p.num == pad.num).map(area).fold(0.0, f64::max);
         let others = || self.pads.iter().filter(|p| p.kind == PadKind::Smd && p.num != pad.num);
         let beyond = |side: f64, at: fn(&Pad) -> f64, half: f64| others().any(|p| side * (at(p) - at(pad)) > half);
         let between = |at: fn(&Pad) -> f64, half: f64| beyond(1.0, at, half) && beyond(-1.0, at, half);
         pad.kind == PadKind::Smd
-            && others().all(|p| 2.0 * p.w * p.h < pad.w * pad.h)
+            && others().all(|p| 2.0 * area(p) < whole)
             && (between(|p| p.x, pad.w / 2.0) || between(|p| p.y, pad.h / 2.0))
     }
 }
@@ -994,6 +997,9 @@ mod tests {
         let so = [row(-2.7, 1, 4), row(2.7, 5, 4)].concat();
         let below = [pad("9", (0.0, 0.0), (2.4, 3.1)), pad("9", (0.0, 0.0), (1.8, 1.8))];
         assert_eq!(which([so.clone(), below.to_vec()].concat()), ["9", "9"]);
+        // A large one takes its paste through several windows, each hardly larger than a pin.
+        let windows = [-0.8, 0.8].map(|y| pad("9", (0.0, y), (1.4, 0.7)));
+        assert_eq!(which([so.clone(), below[..1].to_vec(), windows.to_vec()].concat()), ["9", "9", "9"]);
         assert_eq!(which(so), [""; 0]);
         // The middle pin of three is between others, but no larger; the tab of a transistor
         // has pins on one side only.
