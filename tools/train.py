@@ -12,6 +12,7 @@ Nothing here decides: what stands out is for a person or an agent to read.
 """
 import collections
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -207,7 +208,10 @@ def board(names):
         if state in ("WIP", "red", "nothing new"):
             print(f"{name}: {state}, not taken")
             continue
-        merge = ["git", "merge", "--no-ff", "-m", f"Merge {name}: {git('log', '-1', '--no-merges', '--format=%s', tip)}", tip]
+        subject = f"Merge {name}: {git('log', '-1', '--no-merges', '--format=%s', tip)}"
+        # What the hand that drives the train has to sign with.
+        signed = [x for x in (subject, os.environ.get("TRAIN_TRAILER")) if x]
+        merge = ["git", "merge", "--no-ff", "-m", "\n\n".join(signed), tip]
         if subprocess.run(merge, capture_output=True).returncode == 0:
             print(f"{name}: {tip[:7]} taken")
             continue
@@ -239,7 +243,7 @@ def check():
         if r.returncode:
             bad += 1
             print("\n".join((r.stdout + r.stderr).split("\n")[-40:]))
-    codes = re.findall(r"^### ([A-Z]\d{3})", pathlib.Path("docs/DIAGNOSTICS.md").read_text(), re.M)
+    codes = re.findall(r"^### ([A-Z]\d{3})\b", pathlib.Path("docs/DIAGNOSTICS.md").read_text(), re.M)
     for code, n in collections.Counter(codes).items():
         if n > 1:
             bad += 1

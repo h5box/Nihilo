@@ -253,7 +253,7 @@ fn scattered(d: &Design) -> Layout {
         x_mm: 12.0 + 17.0 * (i % 6) as f64,
         y_mm: 12.0 + 17.0 * (i / 6) as f64,
         rot_deg: ANGLES[i % ANGLES.len()],
-        layer: if i % 3 == 0 { Layer::Bottom } else { Layer::Top },
+        face: if i % 3 == 0 { Face::Bottom } else { Face::Top },
     };
     Layout { placements: d.real_parts().enumerate().map(at).collect(), ..Layout::default() }
 }
@@ -277,7 +277,7 @@ fn a_board_is_read_as_it_was_written() {
         let refdes = &d.parts[p.part].refdes;
         let (part, _) = f.design.real_parts().find(|(_, x)| x.refdes == *refdes).unwrap_or_else(|| panic!("{refdes} is missing"));
         let read = f.placements.iter().find(|q| q.part == part).unwrap();
-        assert_eq!(read.layer, p.layer, "{refdes}");
+        assert_eq!(read.face, p.face, "{refdes}");
         let theirs: Vec<_> = read.pads(f.design.footprint(part)).collect();
         for (pad, at, _) in p.pads(d.footprint(p.part)) {
             let same =
@@ -308,7 +308,7 @@ fn an_answer_is_drawn_and_judged() {
     let r = Recipe { supply: Supply::Bench, ..Recipe::default() };
     let d = devices::design_of(&r.source((110.0, 90.0)));
     let mut l = scattered(&d);
-    l.placements.iter_mut().for_each(|p| p.layer = Layer::Top);
+    l.placements.iter_mut().for_each(|p| p.face = Face::Top);
     // A resistor and its lamp stand side by side, with the pads of their net next to each other.
     let [lamp, resistor] = ["dl0", "rl0"].map(|p| d.part_by_path(p).unwrap());
     let net = (0..d.nets.len()).find(|n| [lamp, resistor].iter().all(|p| d.parts[*p].pins.contains(&Some(*n)))).unwrap();
@@ -361,7 +361,7 @@ fn described(v: &Value) -> Option<String> {
     if !(30..=450).contains(&parts) || covered > 85.0 || clashes * 15 > parts || f.drawn.0 == 0.0 {
         return None;
     }
-    let below = f.placements.iter().filter(|p| p.layer == Layer::Bottom).count();
+    let below = f.placements.iter().filter(|p| p.face == Face::Bottom).count();
     let pads = d.real_parts().map(|(p, _)| d.footprint(p).pads.len()).sum::<usize>();
     let fixed = (0..d.parts.len()).filter(|p| place::fixed(d, *p).is_some()).count();
     let (b, (track_mm, vias)) = (&d.board, f.drawn);
