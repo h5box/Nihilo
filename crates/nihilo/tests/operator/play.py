@@ -364,6 +364,7 @@ def every_board(folder, boards):
     end = station.read()
     good = sum(1 for b in boards if b["step"] is None)
     check("%d good, %d bad" % (good, len(boards) - good) in end, "the sum is wrong", end)
+    check("Plug a real cable into each of them on every finished device" in end, "nobody hears of the cable", end)
     check(station.process.returncode == 0, "it ends with %s" % station.process.returncode)
     check(len(station.rows()) == len(boards) + 1, "not one line for each board")
     station.close()

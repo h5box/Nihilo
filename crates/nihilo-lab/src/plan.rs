@@ -31,7 +31,7 @@ use nihilo_native::Firmware;
 
 pub use around::agrees;
 pub use limits::passes;
-pub use sheet::{serial_volts, sheet, to_people, tool};
+pub use sheet::{Unfelt, serial_volts, sheet, to_people, tool, unfelt};
 
 /// Works out the test of a finished board.
 pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &mut Watch) -> Result<TestPlan, Diags> {

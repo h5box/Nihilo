@@ -2,11 +2,12 @@
 
 use nihilo_fab::markdown::Page;
 use nihilo_ir::*;
-use nihilo_lab::plan::{serial_volts, to_people, tool};
+use nihilo_lab::plan::{serial_volts, to_people, tool, unfelt};
 use nihilo_mech::{Solid, how_to_print};
 
-/// For the printed parts `jig`, which hold a board on the contacts of `plan`.
-pub fn sheet(d: &Design, plan: &TestPlan, jig: &[Solid]) -> String {
+/// For the printed parts `jig`, which hold a board on the contacts of `plan`. `c` tells what
+/// the plan finds.
+pub fn sheet(d: &Design, plan: &TestPlan, c: &Coverage, jig: &[Solid]) -> String {
     let mut p = Page::default();
     p.title(1, &format!("The test jig for {} {}", d.name, d.version));
     p.say(
@@ -84,6 +85,21 @@ pub fn sheet(d: &Design, plan: &TestPlan, jig: &[Solid]) -> String {
         ))
         .map(String::from),
     );
+
+    let unfelt = unfelt(d, c);
+    if !unfelt.is_empty() {
+        p.title(2, "Then plug in a real cable");
+        p.say("The jig touches the board and not what is plugged into it. A board passes although one of these contacts is not soldered:");
+        p.list(unfelt.iter().map(|u| format!("{}: {}", u.plug, u.contacts.join(", "))));
+        let turns: Vec<&str> = unfelt.iter().filter(|u| u.turns).map(|u| u.plug.as_str()).collect();
+        let both = match &turns[..] {
+            [] => String::new(),
+            plugs => format!(" Into {} both ways round: each way has contacts of its own.", plugs.join(" and ")),
+        };
+        p.say(format!(
+            "So plug a real cable into every one of them on every finished device, and see that the device works with it.{both}"
+        ));
+    }
     p.text()
 }
 
@@ -176,11 +192,13 @@ mod tests {
             ],
             ..TestPlan::default()
         };
-        assert!(!sheet(&d, &plan, &[]).contains("beside the jig"), "nothing depends on that");
+        let c = Coverage::default();
+        assert!(!sheet(&d, &plan, &c, &[]).contains("beside the jig"), "nothing depends on that");
         let ask = Ask { what: "warmth beside the jig".into(), what_zh: String::new(), within: 0.08 };
         let around = Around { name: "warmth".into(), unit: Unit::Percent, usual: 0.45, range: Range::new(0.1, 0.9), ask };
         let plan = TestPlan { around: vec![around], ..plan };
-        let text = sheet(&d, &plan, &[]);
+        let text = sheet(&d, &plan, &c, &[]);
+        assert!(!text.contains("real cable"), "every contact is felt");
         assert!(text.contains("It first asks what there is beside the jig"), "{text}");
         for line in [
             "| P1 | GND | 5.0 mm, 8.2 mm, from below | minus of the supply, and the ground of everything else |",
@@ -210,8 +228,34 @@ mod tests {
         // resistances needs a meter for that and nothing else.
         let ohms = step(TestAction::MeasureOhms { from: nets[1], to: nets[0], min: 1e3, max: 1e6 });
         let above = TestPlan { probes: plan.probes[3..4].to_vec(), steps: vec![ohms], serial: None, ..plan };
-        let text = sheet(&d, &above, &[]);
+        let text = sheet(&d, &above, &c, &[]);
         assert!(text.contains("Lay the bed into the foot."));
         assert!(text.contains("resistances with less than") && !text.contains("power supply") && !text.contains("programmer"), "{text}");
+    }
+
+    /// What the jig cannot feel somebody has to try by hand, and the sheet says so.
+    #[test]
+    fn contacts_that_only_a_cable_reaches() {
+        let sample = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel");
+        let d = compile(&Project::load(sample.as_ref()).unwrap()).design.unwrap();
+        let open = |part: &str, pin: &str| {
+            let part = d.part_by_path(part).unwrap();
+            Fault::Open { pin: PinRef { part, pin: d.def(part).pins.iter().position(|p| p.name == pin).unwrap() } }
+        };
+        let faults = vec![
+            (open("link", "P1"), Some(3)),
+            (open("link", "P2"), None),
+            (open("usb.j", "CC1"), None),
+            (open("usb.j", "VBUS"), None),
+            (open("usb.j", "SBU1"), None),
+            (open("mcu", "PD1"), None),
+        ];
+        let c = Coverage { reasons: vec![String::new(); faults.len()], faults, harmless: vec![4] };
+        let text = sheet(&d, &TestPlan::default(), &c, &[]);
+        let end = text.split("## Then plug in a real cable").nth(1).unwrap().split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(end.contains("(link): P2 ") && end.contains("(usb.j): CC1, VBUS "), "{end}");
+        assert!(end.contains("into every one of them on every finished device") && end.contains("(usb.j) both ways round"), "{end}");
+        let only_link = Coverage { harmless: vec![2, 3, 4], ..c };
+        assert!(!sheet(&d, &TestPlan::default(), &only_link, &[]).contains("both ways"));
     }
 }

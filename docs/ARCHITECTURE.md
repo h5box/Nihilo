@@ -572,6 +572,10 @@ of simulations:
    and a cracked glass is none of the faults that are tried. What needs a person is only tried on
    boards that the plan so far lets through, in rounds, for such a step may push another one out.
    55 s is all a board may take (`Q006` if that costs anything).
+   A step that was fine among all candidates may fail among the chosen ones. Good boards at
+   their extremes and one with nominal values go through the finished plan; what one of them
+   fails goes, with what depends on it, and they start again (`Q005`). Only `Power` and `Flash`
+   may not fail (`Q007`).
 
 The current limit is twice the most that a good board takes during this plan or while it waits
 for the operator (an alarm sounds until somebody stops it), averaged over half a second and
@@ -589,7 +593,8 @@ not where it belongs stays off: what would come in through its signals is not wo
 are none: solder between two free pins of chips, or at a pin that ends inside its package. An
 open or bridged contact of a connector is never harmless. The jig cannot see it, for it touches
 the board and not the plug, but the next device may live on the ground and the 3.3 V it finds
-there. For these runs
+there. `unfelt` lists these contacts; `jig.md` and `test.py` end with them, and ask for a real
+cable in every finished device. For these runs
 
 - all pins of harness parts are unconnected; numbers of parts stay as they are. When the
   plan has a serial port, a `world/terminal` is added there, `connected` from `Power` on: a

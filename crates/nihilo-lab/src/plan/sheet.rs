@@ -2,6 +2,7 @@
 //! places of the contacts, and what is probably wrong with a board that fails.
 
 use nihilo_ir::*;
+use serde::Serialize;
 use serde_json::{Value, json};
 
 /// Version of the format. The script refuses any other.
@@ -30,6 +31,7 @@ pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage) -> Value {
         "tool": tool(d),
         "serial_volts": serial_volts(d),
         "faults": faults(d, c),
+        "unfelt": unfelt(d, c),
     });
     if let (Value::Object(sheet), Value::Object(plan)) = (&mut sheet, json!(plan)) {
         sheet.extend(plan);
@@ -41,6 +43,32 @@ pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage) -> Value {
         shown["scale"] = json!(scale);
     }
     sheet
+}
+
+/// A connector with contacts that may be loose on a board that passes.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Unfelt {
+    pub plug: String,
+    pub contacts: Vec<String>,
+    /// The plug goes in both ways round, and each way has contacts of its own.
+    pub turns: bool,
+}
+
+/// The jig touches the board and not what is plugged into it, so only a cable tells
+/// whether these are soldered.
+pub fn unfelt(d: &Design, c: &Coverage) -> Vec<Unfelt> {
+    let loose = |part: PartId| {
+        let open = c.faults.iter().enumerate().filter(|(i, f)| f.1.is_none() && !c.harmless.contains(i));
+        let pins = open.filter_map(move |(_, (f, _))| if let Fault::Open { pin } = f { Some(*pin) } else { None });
+        pins.filter(move |pin| pin.part == part).map(|pin| d.def(part).pins[pin.pin].name.clone()).collect::<Vec<_>>()
+    };
+    let one = |(id, p): (PartId, &Part)| {
+        let def = d.def(id);
+        let contacts = loose(id);
+        let turns = ["CC1", "CC2"].iter().all(|cc| def.pins.iter().any(|p| p.name == *cc));
+        (!contacts.is_empty()).then(|| Unfelt { plug: format!("{} ({})", p.refdes, p.path), contacts, turns })
+    };
+    d.real_parts().filter(|(id, _)| d.def(*id).class == PartClass::Connector).filter_map(one).collect()
 }
 
 /// Parts by which a person sees which way round the board lies.

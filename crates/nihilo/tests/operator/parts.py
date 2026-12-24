@@ -313,6 +313,20 @@ class Parts(unittest.TestCase):
             (value,), _, _ = script.search("V={}", 1, bench.heard())
             self.assertTrue(low <= value <= high, "%s in %s..%s" % (value, low, high))
 
+    def test_what_the_jig_cannot_feel(self):
+        def reminded(unfelt):
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said):
+                script.remind(mock.Mock(data={"unfelt": unfelt}))
+            return said.getvalue()
+
+        link = {"plug": "J2 (link)", "contacts": ["P1", "P4"], "turns": False}
+        usb = {"plug": "J1 (usb.j)", "contacts": ["VBUS", "CC1"], "turns": True}
+        self.assertEqual(reminded([]), "")
+        self.assertIn("  - J2 (link): P1, P4\n", reminded([link]))
+        self.assertNotIn("both ways", reminded([link]))
+        self.assertIn("Into J1 (usb.j) both ways round", reminded([link, usb]))
+
 
 if __name__ == "__main__":
     unittest.main()
