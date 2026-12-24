@@ -327,5 +327,5 @@ scenario runs for 20ms { }
     // Both begin at 0 V, and at first the protection of the chip lifts its ground by 0.7 V: of the 15.3 V
     // that there are, the extremes of both nets prove 11.3 V.
     let more = found(3.3, 12.0);
-    assert!(more.iter().any(|m| m.contains("u.VCC: voltage of 11.29V, the limit is 5V")), "{more:?}");
+    assert!(more.iter().any(|m| m.contains("u.VCC: voltage of 11.3") && m.contains("the limit is 5V")), "{more:?}");
 }

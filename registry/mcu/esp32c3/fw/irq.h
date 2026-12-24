@@ -6,7 +6,7 @@
 #include "hal_mcu.h"
 
 /* The drivers run in RAM: how long they take does not depend then on what the cache of the flash holds, where
- * every 32 bytes that are missing cost 14 us. */
+ * every 32 bytes that are missing cost 2 us, or 14 if startup.c could not make it faster. */
 #pragma clang section text = ".ramcode" rodata = ".ramdata"
 
 enum { IRQ_ALARM = 1, IRQ_UART0, IRQ_UART1, IRQ_GPIO, IRQ_USB, IRQ_TICK, IRQ_CAN, IRQ_COUNT };

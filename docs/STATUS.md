@@ -276,9 +276,13 @@ the chip, and 5 V at a data line feed the board through it. `protection/tpd2s701
 device beside the package, at 1.10 USD; whether the signal is still good behind it nobody has computed or measured. A
 program has to call `hal_usb_replug()` when no computer is there for some seconds. That `hal_half_write()` lets go of the wire within 2 us
 holds as long as no interrupt comes in between. The times are more approximate than those of other chips:
-Espressif publishes no table of instructions. Every 32 bytes of the program that the cache does not hold cost 288
-clocks of the flash at 20 MHz, 14.4 us: so the ROM leaves it, seen in Espressif's emulator, and nothing makes it
-faster. The drivers run in RAM for that reason. That clock is taken to be a quarter of the 80 MHz of the PLL. The device starts by direct boot, which
+Espressif publishes no table of instructions, and what a real chip of revision 0.4 said (`plan/truth`) is not all in the
+model yet: it needs 32 cycles for a division and 4 or 5 for a register of a unit. The ROM leaves the flash at 20 MHz with one data
+line, 14.6 us for every 32 bytes that the cache does not hold, as that chip took. The start-up code sets 80 MHz and two lines,
+2.1 us, reads a pattern to see whether that is right, and goes back if not. The chip has read like this without a fault, but
+has not run this start-up code yet. Four lines would take 1.25 us and are not used: not every flash is ready for them. The drivers run
+in RAM. `hal_store_write()` lost data on that chip because the controller of the flash forgets commands while it
+waits for an erasure; the model does so now, and the driver waits. The device starts by direct boot, which
 the manual describes, without a loader: no update over the air, no encrypted flash. The brown-out
 detector is not set up; below 2.7 V the model is off, the true chip may do anything between 3.0 V and
 there. That the housing leaves the antenna 15 mm of air on all sides, as Espressif recommends, is not checked.

@@ -36,8 +36,8 @@ int main(void) {
     say("init\n");
     uint32_t start = hal_millis();
     int first = hal_usb_puts(BOARD_HOST, "nobody hears this"), second = hal_usb_puts(BOARD_HOST, "nor this");
-    say("time-out");
-    say_number(first);
+    /* The first one may lie in a buffer of the chip, where nobody will fetch it. */
+    say(first == HAL_OK || first == HAL_ETIMEOUT ? "time-out" : "wrong");
     say_number(second);
     uint32_t took = hal_millis() - start;
     say(" in");
@@ -58,6 +58,8 @@ int main(void) {
                 hal_usb_puts(BOARD_HOST, "[0123456789012345678901234567890123456789012345678901234567890]\n");
             } else if (byte == '*') {
                 much();
+            } else if (byte == '%') {
+                hal_usb_replug(BOARD_HOST);
             } else if (byte == '!') {
                 sleeps();
             } else {

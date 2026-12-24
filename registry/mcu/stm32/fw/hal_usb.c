@@ -374,6 +374,13 @@ void hal_usb_init(hal_usb port) {
     io_put(BCDR, BIT(15)); /* the pull-up that tells the computer of the device */
 }
 
+void hal_usb_replug(hal_usb port) {
+    (void)port;
+    io_put(BCDR, 0);
+    hal_delay_us(10000);
+    io_put(BCDR, BIT(15));
+}
+
 static bool room(void) {
     uint32_t since = hal_micros();
     while (!configured || unfetched) {

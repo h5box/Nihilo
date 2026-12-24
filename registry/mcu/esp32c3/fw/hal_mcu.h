@@ -63,6 +63,7 @@
 #ifndef HAL_MCU_H
 #define HAL_MCU_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #define HAL_IN_RAM __attribute__((section(".ramcode"), noinline))
@@ -137,6 +138,9 @@ void hal_pin_watch(hal_pin pin, hal_edge edge, void (*handler)(void));
 
 /* Millivolts, or HAL_ERANGE. Takes some 20 us, in which interrupts have to wait. */
 int hal_adc_mv(hal_adc in);
+/* startup.c has made the flash fast, and read it right after that. If not, the program runs as slowly as the ROM left
+ * it. */
+bool hal_flash_is_fast(void);
 
 #define HAL_PIN(pin) ((hal_pin)HAL_##pin)
 #define HAL_I2C(sda, scl, unit) ((hal_i2c){HAL_##sda, HAL_##scl})

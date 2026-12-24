@@ -113,8 +113,9 @@ part Esp32c3Mini1 {
         linker-script "fw/link.ld"
         include "fw"
         cflags "-Os"
-        // IO9 low while EN rises, then through UART0 or USB: https://github.com/espressif/esptool
-        program "esptool --chip esp32c3 write_flash 0x0 {image}" "a USB cable, or an adapter from USB to 3.3 V UART"
+        // IO9 low while EN rises, then through UART0 or USB: https://github.com/espressif/esptool, version 5. Only a
+        // reset by the watchdog reads IO9 again; without it a chip whose flash was blank stays with the loader.
+        program "esptool --chip esp32c3 --after watchdog-reset write-flash 0x0 {image}" "a USB cable, or an adapter from USB to 3.3 V UART"
     }
     source {
         // Page 3 of the datasheet: not recommended for new designs. Its successor ESP32-C3-MINI-1-N4X has the same

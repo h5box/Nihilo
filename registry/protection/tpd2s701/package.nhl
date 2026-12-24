@@ -12,6 +12,7 @@ part Tpd2s701 {
     // Up to 3.6 V as a signal, 7.7 V for long.
     pin 1 VDM input supply VREF vih 1.25 vil 1.242 absolute -0.3V..7.7V capacitance 4pF leakage 4uA
     pin 2 VDP input supply VREF vih 1.25 vil 1.242 absolute -0.3V..7.7V capacitance 4pF leakage 4uA
+    // The datasheet names no net for the pad 11. Ground is an assumption.
     pin 3 11 GND ground
     pin 4 FLT open-drain vih 2V vil 0.8V drive 130ohm max 3mA absolute -0.3V..7.7V
     pin 5 EN input vih 1.2V vil 0.8V absolute -0.3V..7.7V leakage 1uA required
