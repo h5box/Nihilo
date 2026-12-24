@@ -1,7 +1,7 @@
 //! What the attacks measure, against ngspice and against calculations by hand.
 
 use crate::devices::{Case, HEALTHY, LAMP, attack, bad, tell};
-use nihilo_ir::{AttackResult, Design};
+use nihilo_ir::{AttackResult, Design, Severity, Verdict};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::process::Command;
@@ -53,6 +53,26 @@ fn extremes(d: &Design, a: &AttackResult, net: &str, when: std::ops::Range<f64>)
     let w = a.waves.iter().find(|w| w.net == id).unwrap_or_else(|| panic!("no wave of {net}"));
     let then = w.points.iter().filter(|p| when.contains(&p.0)).map(|p| p.1);
     then.fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), v| (low.min(v), high.max(v)))
+}
+
+/// From 12 V the same swing goes beyond what a capacitor for 16 V bears by several volts.
+#[test]
+fn a_plug_under_more_voltage() {
+    const HIGH: Case = Case {
+        hardware: LAMP,
+        changes: &[
+            (
+                "    harness {",
+                "    net VMOT 12V\n    plug.P4 -- VMOT\n    VMOT -- cmot: Cap(10uF, volts: 16V) -- GND\n    VMOT -- rmot: Res(1k) -- GND\n    harness {",
+            ),
+            ("power.N -- GND", "power.N -- GND\n        motor: BenchSupply\n        motor.P -- plug.P4\n        motor.N -- GND"),
+            ("shine for 200ms {", "shine for 200ms {\n    set motor.volts 12V"),
+        ],
+        defines: &[],
+    };
+    let (_, a) = single(&HIGH, "supply motor plugged in under voltage");
+    assert_eq!(a.verdict, Verdict::Damaged, "{}", tell(&[&a]));
+    assert!(value(&a, "cmot", "voltage") > 18.0, "{}", tell(&[&a]));
 }
 
 /// 150 pF at `volts` behind 330 ohm into a contact; 470 ohm to a pin with 2 ohm to
@@ -272,6 +292,9 @@ fn a_plug_under_voltage() {
     };
     let (d, a) = single(&BARE, "supply power plugged in under voltage");
     let volts = value(&a, "ldo.VIN", "voltage");
+    // No datasheet says what some microseconds do, and boards for 5 V are built like this.
+    assert!(a.verdict <= Verdict::Recovered, "{}", tell(&[&a]));
+    assert!(a.findings.iter().all(|f| f.severity <= Severity::Warning), "{}", tell(&[&a]));
     let (_, high) = extremes(&d, &a, "VIN", 0.99..1.1);
     assert_near("as the finding says, V", high, volts, 0.05);
     // The regulator fills 1 uF to 3.3 V within its soft start of 20 us, from 1 V on.

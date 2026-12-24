@@ -799,16 +799,18 @@ because of that are tried with all cables out, and so is a plug that bounces. Th
 design has a switch behind the pin of every supply of the harness, and in the wires at each of two
 contacts that are exchanged, so that a plug is pulled without touching the source behind it. A wire
 belongs to a contact: a load on the net of a supply stays with the device when the supply is
-pulled, and `Design::plugs` tells what is plugged into which connector. Two more things
-are in a second design that only the attacks get which need them: the wires that change places, and
-1 uH in each supply cable for the moment at which it is plugged in under voltage. Contacts on ground
-are not struck and are listed as not tested. What could not be simulated is `Unknown`.
+pulled, and `Design::plugs` tells what is plugged into which connector. Two more things are in a
+second design that only the attacks get which need them: the wires that change places, and 1 uH in
+each supply cable for the moment at which it is plugged in under voltage. In a USB socket no
+contact meets more volts than the plug brings. Contacts on ground are not struck and are listed
+as not tested. What could not be simulated is `Unknown`.
 
 *Whether the device works* is judged by its own scenarios, begun again on the living device.
 Before any attack one of them is tried on an undisturbed one, at four moments that have nothing
 to do with its main loop, twice in a row and after the other scenarios; what holds every time is
 what the device owes, and a promise that is broken already right after power-up is reported
-(R012). Of a text that comes with other numbers each time, because the device counts, only the
+(R012). Where no scenario holds twice, what people do in one is done once more behind it, at the
+same pace: a button that switches on may switch off as well. Of a text that comes with other numbers each time, because the device counts, only the
 words are owed. The one that says most, and of those the shortest, follows every attack, the
 others only a few of each kind. A scenario begins with the stimuli as it sets them itself, or as
 nobody has touched them, and leaves no trace for the next one. Its steps on the supply are left

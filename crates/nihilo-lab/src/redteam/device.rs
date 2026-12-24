@@ -199,7 +199,9 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
         let def = d.def(part);
         let outputs: Vec<usize> = (0..def.pins.len()).filter(|i| def.pins[*i].kind == PinKind::PowerOut).collect();
         for &pin in &outputs {
-            let Some(net) = p.pins[pin].filter(|net| *net != d.ground) else { continue };
+            // A value that a part of the bench shows as a voltage feeds nobody.
+            let feeds = |net: &NetId| *net != d.ground && d.pins_on(*net).any(|(r, _)| r.part != part);
+            let Some(net) = p.pins[pin].filter(feeds) else { continue };
             let name = if outputs.len() == 1 { p.path.clone() } else { format!("{}.{}", p.path, def.pins[pin].name) };
             let sources = || p.elements.iter().filter(|e| e.kind == ElementKind::Supply);
             let direct = |e: &&Element| e.nodes.first() == Some(&Node::Pin(pin));
@@ -362,5 +364,11 @@ mod tests {
         let seen: Vec<(&str, Option<&str>, f64)> = feeds.iter().map(|f| (f.name.as_str(), f.knob.as_deref(), f.volts)).collect();
         assert_eq!(seen, [("t.A", Some("high"), 5.0), ("t.B", Some("low"), 3.3)]);
         assert!(fixed.is_empty(), "{fixed:?}");
+        // What it shows to a meter on the bench feeds nothing.
+        let shown = device.replace("harness {", "harness { net SHOWN;").replace("t.B -- LOW", "t.B -- SHOWN");
+        p.overlay.insert(p.manifest.device.hardware.clone(), shown);
+        let c = nihilo_lang::compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        assert_eq!(super::feeds(&d).0.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), ["t.A"]);
     }
 }

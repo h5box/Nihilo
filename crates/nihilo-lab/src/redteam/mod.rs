@@ -21,6 +21,7 @@ mod stop;
 
 use crate::Watch;
 use crate::crew::Clock;
+use acts::there_and_back;
 use attack::{Attack, Cause, Move, Start};
 use bench::{Bench, INTERRUPTED};
 use cable::{rewired, with_plugs};
@@ -168,6 +169,17 @@ impl<'a> Crew<'a> {
             }
             useless.push(sc.name.as_str());
         }
+        // Some devices only work again as the scenario expects once somebody did the same again.
+        for sc in ranked.iter().filter_map(|sc| there_and_back(d, sc)) {
+            if main.is_some() {
+                break;
+            }
+            w.say(format!("watching whether scenario `{}` undoes itself", sc.name));
+            let stand = first_look(d, &surface, bench, &sc, w)?;
+            if stand.proof.tells(&stand.proof.again) && (firmware.is_empty() || stand.notices_firmware()?) {
+                main = Some(stand);
+            }
+        }
         if main.is_none() {
             mute = Some(explain::mute(d));
             let silent = silent(d);
@@ -305,7 +317,7 @@ impl<'a> Crew<'a> {
             && let Some((loads, simulated)) = out.unless(a, main.damage(a, late))?
         {
             out.seconds += simulated;
-            if !loads.is_empty() {
+            if !loads.is_empty() && !explain::is_low_swing(&self.facts, a) {
                 out.verdict = Some(Verdict::Damaged);
             }
             out.findings.extend(loads.iter().map(|o| explain::damage(&self.facts, a, o)));
