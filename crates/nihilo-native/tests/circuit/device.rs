@@ -237,19 +237,20 @@ impl Run {
     }
     pub fn time(&self) -> Time {
         let l = self.starting("time").last().unwrap();
-        let [seconds, rounds, events, solves] = [1, 2, 3, 4].map(|i| l[i].parse().unwrap());
-        Time { seconds, rounds, events, solves }
+        let [seconds, rounds, events, solves, work] = [1, 2, 3, 4, 5].map(|i| l[i].parse().unwrap());
+        Time { seconds, rounds, events, solves, work }
     }
 }
 
 /// What a run took: seconds of one core, rounds of the loop of the scheduler, events
-/// it was told, calls of a solver.
+/// it was told, calls of a solver, and work as the circuit counts it.
 #[derive(Clone, Copy, Debug)]
 pub struct Time {
     pub seconds: f64,
     pub rounds: f64,
     pub events: f64,
     pub solves: f64,
+    pub work: f64,
 }
 
 #[derive(Clone, Copy, Debug)]

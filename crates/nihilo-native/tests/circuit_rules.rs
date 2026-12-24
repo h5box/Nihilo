@@ -682,8 +682,56 @@ fn a_supply_rests_while_its_load_changes() {
     }
 }
 
-/// A supply comes up slowly. What hangs on it hears of that in stairs of two bands, which are
-/// as long too low as too high, and in stairs of one band while a level is near.
+/// A supply on which a load comes and goes from the start never stands still. If that moves it
+/// by less than the band it rests nevertheless, and what the load does costs next to nothing.
+#[test]
+fn a_supply_that_never_stands_still() {
+    let (volts, ohms, farads, every) = (3.3, 0.1, 10e-6, 2e-6);
+    // On the way up the steps of the supply have an error of their own: compare from `up` on.
+    let (up, count) = (20, 3000);
+    let mut b = Bench::new();
+    b.supply("V3V3", volts);
+    b.source("host", "V3V3", volts, ohms);
+    b.capacitor("bulk", "V3V3", "GND", farads);
+    let pins = [(pin("VDD", PinKind::PowerIn), Some("V3V3")), (pin("VSS", PinKind::Ground), Some("GND"))];
+    b.chip("u", Some("VDD"), 2.5, 2.4, &pins);
+    let d = Device::of(&b);
+    for (fidelity, band) in [("fast", 1e-3), ("exact", 0.1e-3)] {
+        let amps = |i: usize| if i.is_multiple_of(2) { 0.8 * band / ohms } else { 0.0 };
+        // The first change comes long before the supply is up.
+        let at = |i: usize| 2e-6 + i as f64 * every;
+        let mut s = Script::default();
+        for i in 0..count {
+            s.at(at(i), Change::Load(d.pin("u.VDD"), amps(i)));
+        }
+        let mut text = s.text();
+        for i in (up..count).step_by(7) {
+            text += &format!("{} volts {}\n", ps(at(i) + 0.3 * every), d.net("V3V3"));
+        }
+        let run = d.run(&format!("{text}{0} reset\n{1} stats\n{1} end\n", ps(at(up)), ps(at(count))), &[fidelity, "time"]);
+        // From one change to the next the voltage goes to where that load would leave it.
+        let left = |seconds: f64| (-seconds / (ohms * farads)).exp();
+        let after = |v: f64, i: usize, seconds: f64| {
+            let goal = volts - amps(i) * ohms;
+            goal + (v - goal) * left(seconds)
+        };
+        let mut course = vec![volts * (1.0 - left(at(0)))];
+        for i in 0..count {
+            course.push(after(course[i], i, every));
+        }
+        for (i, (t, v)) in (up..count).step_by(7).zip(run.volts()) {
+            near(&format!("{fidelity} at {t}"), v[0], after(course[i], i, 0.3 * every), band);
+        }
+        let taken = (up..count).map(|i| amps(i) * every).sum::<f64>();
+        let all = taken + farads * (course[count] - course[up]);
+        near(&format!("{fidelity} charge of the source"), run.supply()[0], all, farads * band / 2.0);
+        let work = run.time().work / count as f64;
+        assert!(work < 30.0, "{fidelity}: {work} for each change");
+    }
+}
+
+/// A supply comes up slowly. What hangs on it hears of that in stairs, which are as long too low
+/// as too high.
 #[test]
 fn a_supply_that_comes_up_slowly() {
     const EVERY: f64 = 100e-6;
@@ -713,7 +761,7 @@ fn a_supply_that_comes_up_slowly() {
             let run = d.run(&format!("{}{course}{end}", s.text()), &[fidelity]);
             let (mut charge, mut amps) = (0.0, -behind(0.0) / 10e3);
             for (t, v) in run.volts() {
-                near(&what(&format!("net at {t}")), v[1], behind(v[0]), 2.0 * band);
+                near(&what(&format!("net at {t}")), v[1], behind(v[0]), band);
                 let next = (v[0] - behind(v[0])) / 10e3;
                 charge += (amps + next) / 2.0 * EVERY;
                 amps = next;
@@ -1645,6 +1693,29 @@ fn text_without_values() {
         }
     }
     assert_eq!(text(&sentinel()), text(&again));
+}
+
+/// What an event costs depends on what it touches, not on the size of the device.
+#[test]
+fn quiet_nets_cost_nothing() {
+    let boards = [30, 300].map(|nets| {
+        let c = cases::bus_among(nets);
+        (Device::of(&c.bench), c.script)
+    });
+    for fidelity in BOTH {
+        let [small, large] = [&boards[0], &boards[1]].map(|(d, script)| {
+            // Whatever has to charge first has done so by then.
+            let [start, end] = [2e-3, 5e-3].map(|t| {
+                let text = format!("{}{} end\n", script.text(), ps(t));
+                d.run(&text, &[fidelity, "time"]).time()
+            });
+            [end.work - start.work, end.solves - start.solves, end.rounds - start.rounds]
+        });
+        for (what, (small, large)) in ["work", "solves", "rounds"].iter().zip(small.into_iter().zip(large)) {
+            assert!(large <= 1.02 * small + 10.0, "{fidelity}: {what} {small} on the small board, {large} on the large one");
+        }
+        assert!(small[0] > 1000.0, "{fidelity}: {small:?}");
+    }
 }
 
 /// Functions of nh_math.c against those of the C library, see math.c.

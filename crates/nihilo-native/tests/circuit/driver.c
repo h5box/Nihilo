@@ -16,8 +16,8 @@
  *   slice=<seed>  advances in pieces of random length
  *   move=<seed>   goes on at another address now and then, the old block erased
  *   ask=<seed>    asks questions now and then that nobody wants to know
- *   time          tells how many seconds it takes, rounds of the loop, events and
- *                 calls of a solver
+ *   time          tells how many seconds it takes, rounds of the loop, events,
+ *                 calls of a solver and work
  */
 #define _POSIX_C_SOURCE 200809L
 #include "circuit_tables.h"
@@ -327,8 +327,9 @@ int main(int argc, char **argv) {
     clock_gettime(CLOCK_THREAD_CPUTIME_ID, &to);
     printf("bytes %016llx\n", (unsigned long long)fingerprint());
     if (timed)
-        printf("time %.9g %llu %llu %llu\n",
+        printf("time %.9g %llu %llu %llu %llu\n",
                (double)(to.tv_sec - from.tv_sec) + (double)(to.tv_nsec - from.tv_nsec) * 1e-9,
-               (unsigned long long)rounds, (unsigned long long)events, (unsigned long long)nh_circuit_solves(circuit));
+               (unsigned long long)rounds, (unsigned long long)events, (unsigned long long)nh_circuit_solves(circuit),
+               (unsigned long long)nh_circuit_work(circuit));
     return 0;
 }

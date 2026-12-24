@@ -310,6 +310,40 @@ pub fn bus() -> Case {
     x.case(200e-6)
 }
 
+/// The bus among so many other nets, on which nothing happens: inputs with a pull-up, some
+/// with a capacitor, outputs, lights and transistors that stay off.
+pub fn bus_among(nets: usize) -> Case {
+    let mut x = Board::new(&[(io("SCL", PinKind::OpenDrain), Some("SCL"))]);
+    x.b.resistor("r1", "SCL", "V3V3", 4.7e3);
+    let supply = vec![(pin("VDD", PinKind::PowerIn), Some("V3V3")), (pin("VSS", PinKind::Ground), Some("GND"))];
+    let mut pins = supply.clone();
+    pins.push((io("SCL", PinKind::OpenDrain), Some("SCL")));
+    x.b.chip("u2", Some("VDD"), 1.0, 0.9, &pins);
+    let names: Vec<String> = (0..nets).map(|i| format!("Q{i}")).collect();
+    for (chip, names) in names.chunks(10).enumerate() {
+        let mut pins = supply.clone();
+        pins.extend(names.iter().map(|n| (io(n, PinKind::Bidir), Some(n.as_str()))));
+        x.b.chip(&format!("quiet{chip}"), Some("VDD"), 1.0, 0.9, &pins);
+        for (i, n) in names.iter().enumerate() {
+            match i % 5 {
+                0 => x.b.resistor(&format!("up.{n}"), n, "V3V3", 10e3),
+                1 => {
+                    x.b.resistor(&format!("up.{n}"), n, "V3V3", 100e3);
+                    x.b.element(&format!("c.{n}"), Capacitor, &[n, "GND"], &[("farads", 1e-9), ("esr", 0.1)])
+                }
+                2 => x.b.resistor(&format!("down.{n}"), n, "GND", 10e3),
+                3 => x.b.element(&format!("d.{n}"), Diode, &[n, "GND"], GREEN),
+                _ => {
+                    x.b.resistor(&format!("down.{n}"), n, "GND", 100e3);
+                    x.b.element(&format!("m.{n}"), Nmos, &["V3V3", n, "GND"], AO3400A)
+                }
+            };
+        }
+    }
+    x.s.square(x.first, 100e-6, 10e-3, 280e3, 0.5);
+    x.case(10e-3)
+}
+
 /// A supply net that is held by next to nothing: the outputs of the chip and its own
 /// current pull at it.
 pub fn little_capacitance(farads: f64) -> Case {

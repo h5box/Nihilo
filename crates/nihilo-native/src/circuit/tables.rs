@@ -21,6 +21,7 @@ pub fn source(plan: &Plan) -> String {
     let mut out = String::from("/* Tables and solvers of one circuit, made by Nihilo. */\n#include \"circuit_tables.h\"\n\n");
     let _ = writeln!(out, "_Static_assert(NH_STATES == {STATES}, \"circuit.c counts on other tables\");\n");
     let solvers = solvers(plan, &mut out);
+    let strides = strides(plan, &solvers, &mut out);
     let mut t = Tables { plan, out, first: First::of(plan) };
     t.elements();
     t.meters();
@@ -33,7 +34,7 @@ pub fn source(plan: &Plan) -> String {
     t.parts();
     t.taps();
     t.positions();
-    t.clusters(&solvers);
+    t.clusters(&solvers, &strides);
     t.design();
     t.out
 }
@@ -62,6 +63,33 @@ fn solvers(plan: &Plan, out: &mut String) -> Vec<String> {
             format!("solve_{k}")
         });
         names.push(name.clone());
+    }
+    names
+}
+
+/// Writes the function that makes a step for each cluster that is solved in steps on its own, once
+/// for those that are alike. Returns its names, see `nh_strider`.
+fn strides(plan: &Plan, solvers: &[String], out: &mut String) -> Vec<String> {
+    let mut known: BTreeMap<String, String> = BTreeMap::new();
+    let mut names = Vec::new();
+    for (k, c) in plan.clusters.iter().enumerate() {
+        // A single net takes steps only if a capacitor loses capacitance with its voltage.
+        let stores = plan.elements[c.elements.clone()].iter().any(|e| e.kind == ElementKind::Capacitor);
+        if c.nodes.is_empty() || (c.simple && !stores) {
+            names.push("0".into());
+            continue;
+        }
+        let (nodes, coils, rails) = (c.nodes.len(), c.coils.len(), c.rails.len());
+        let body = format!(
+            "double past[{}], siemens[{nodes}], amps[{nodes}];\n    return nh_go_on(r, {}, past, siemens, amps, {nodes}, {coils}, {rails});",
+            nodes + coils + rails,
+            solvers[k]
+        );
+        let write = |body: &String| {
+            let _ = writeln!(out, "static double stride_{k}(nh_stride *r)\n{{\n    {body}\n}}\n");
+            format!("stride_{k}")
+        };
+        names.push(known.entry(body).or_insert_with_key(write).clone());
     }
     names
 }
@@ -434,7 +462,7 @@ impl Tables<'_, '_> {
         self.table("char *const", "nodes", &rows);
     }
 
-    fn clusters(&mut self, solvers: &[String]) {
+    fn clusters(&mut self, solvers: &[String], strides: &[String]) {
         let p = self.plan;
         let (mut rows, mut pins, mut shared) = (Vec::new(), Vec::new(), Vec::new());
         let (mut modal, mut terms) = (0, 0);
@@ -444,8 +472,9 @@ impl Tables<'_, '_> {
             shared.extend(c.meters.clone().filter(|m| self.is_shared(p.meters[*m].kind)).map(|m| m as i64));
             let count = |fits: fn(MeterKind) -> bool| p.meters[c.meters.clone()].iter().filter(|m| fits(m.kind)).count();
             rows.push(format!(
-                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}}}",
+                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}}}",
                 solvers[k],
+                strides[k],
                 c.at,
                 c.nodes.len(),
                 c.coils.len(),

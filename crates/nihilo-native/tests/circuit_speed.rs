@@ -92,6 +92,16 @@ fn speed() {
     time("sentinel", &board.bench, &board.script, 0.0, board.seconds);
 }
 
+/// A bus on boards of all sizes, on which nothing else happens.
+#[test]
+#[ignore = "measures time"]
+fn among_quiet_nets() {
+    for nets in [0, 30, 100, 300, 1000] {
+        let c = cases::bus_among(nets);
+        time(&format!("{nets} nets"), &c.bench, &c.script, 100e-6, 10e-3);
+    }
+}
+
 /// 60 chips with 20 pins each on 400 nets and 3 supplies, with resistors in series and
 /// to a supply, capacitors and transistors. One pin on every other net drives it.
 #[test]
