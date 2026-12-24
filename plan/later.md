@@ -153,3 +153,8 @@ for ground and contact already, MuJoCo, and nothing that knows what is inside a 
   far does each joint lag, what the bus, the battery and the heat of the servos have to do with it. Which one
   number of the electronics has to change so that it walks again.
 - Fast enough to be used: say how many times real time with 10, 12 and 14 joints, whatever it is.
+
+## 12. A rod to the elbow
+
+With the elbow's drive at the shoulder and a parallelogram to the forearm, an arm of the same drives lifts about three times as
+much. The description of a machine knows only trees of joints: it needs closed loops, in `dynamics` as well.
