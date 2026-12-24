@@ -1,5 +1,5 @@
 package "1.0.0"
-brief "Resettable fuse, 0.5 A, 13.2 V, 1210"
+brief "Resettable fuses of 0.5 A, for 13.2 V and for 30 V, 1210"
 
 // RUILON, SMD1210 series, pages 1, 2, 4 and 6: SMD1210P050TF, the one without a voltage in its number.
 part Ptc1210 {
@@ -26,4 +26,30 @@ part Ptc1210 {
         pad 2 rect 1mm x 2.5mm at 1.5mm 0mm
     }
     body 3.5mm x 2.8mm x 1.1mm color "#2f5d3a"
+}
+
+// PTTC, SMD1210 HF series, revision L, pages 2, 4, 7 and 8. Shut off it bears all of a rail of 24 V.
+part Ptc1210v30 {
+    class fuse
+    brief "SMD1210P050TF/30, holds 0.5 A, trips at 1 A, bears 30 V"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    // As above: at most, an hour after soldering, 0.22 ohm at least before that. A real one lets 8 A pass for 0.15 s.
+    model { resistor r A B ohms 0.9ohm }
+    // At 23 C. It holds 0.28 A at 85 C and 0.76 A at -40 C.
+    rating { amps 0.5A; peak-amps 40A; volts 30V; ambient -40C..85C }
+    source {
+        maker "PTTC"; mpn "SMD1210P050TF/30"; lcsc "C466600"
+        cpl 0deg
+        price 0.1619USD from 5; price 0.1272USD from 50; price 0.1123USD from 150
+        price 0.0937USD from 500; price 0.0798USD from 3000; price 0.0748USD from 6000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/1c7122b83598052ccba6352a07199df8.pdf"
+    }
+    // Page 8, "Recommended Pad Layout".
+    footprint "1210" {
+        pad 1 rect 1mm x 2.5mm at -1.5mm 0mm
+        pad 2 rect 1mm x 2.5mm at 1.5mm 0mm
+    }
+    body 3.43mm x 2.8mm x 1.25mm color "#2f5d3a"
 }
