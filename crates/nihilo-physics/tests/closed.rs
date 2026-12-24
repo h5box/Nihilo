@@ -2,7 +2,7 @@
 
 mod support;
 
-use nihilo_geom::{Shape, intersect, subtract};
+use nihilo_geom::{Shape, intersect, point_segment, subtract};
 use nihilo_ir::*;
 use nihilo_physics::rail_drop_at;
 use std::f64::consts::PI;
@@ -51,6 +51,8 @@ fn strip() {
             let r = through(&d, &l, cell);
             close(r.worst_volts, 2.0 * SQUARE * 25.0 / width, 0.005);
             close(r.amps_per_mm, 2.0 / width, 0.005);
+            let (layer, x, y) = r.dense_at.unwrap();
+            assert!(layer == Layer::Top && point_segment((x, y), ends[0], ends[1]) < width / 2.0 + cell, "({x}, {y})");
         }
     }
 }

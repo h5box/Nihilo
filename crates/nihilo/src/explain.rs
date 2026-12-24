@@ -208,6 +208,13 @@ fn readable(text: &str) -> String {
             text = text.replace(&named, &command);
         }
     }
+    // Of a link into the source only the words lead anywhere.
+    while let Some(at) = text.find("](../") {
+        let end = text[at..].find(')').map_or(text.len(), |n| at + n + 1);
+        text.replace_range(at..end, "");
+        let from = text[..at].rfind('[').unwrap_or(at);
+        text.replace_range(from..(from + 1).min(at), "");
+    }
     text
 }
 

@@ -1,6 +1,6 @@
 //! What `fab` and `view` find out about a device, stage by stage.
 
-use crate::stages::{Sound, built, laid_out, played};
+use crate::stages::{Played, Sound, built, laid_out, played};
 use crate::view;
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
@@ -54,7 +54,11 @@ impl Known {
         let Some((firmware, image)) = take(made, &mut self.found) else { return };
         self.firmware = firmware;
         let all: Vec<&Scenario> = d.scenarios.iter().collect();
-        self.runs = played(s, &image, &all, fidelity, &view::recording(d), &mut self.found, w).runs;
+        let Played { runs, kept } = played(s, &image, &all, fidelity, &view::recording(d), &mut self.found, w);
+        if !kept.is_empty() {
+            w.say(format!("nothing has changed for {} since an earlier run, so it was not repeated", kept.join(", ")));
+        }
+        self.runs = runs;
         self.found.extend(nihilo_native::findings(d, &self.runs));
         self.image = Some(image);
     }

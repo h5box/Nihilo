@@ -257,17 +257,24 @@ fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
     let (usual, brief) = (warmth(d, r), brief_warmth(d, r));
     // A track in laminate needs far more than a second to get as warm as it ever does.
     let lasting = usual <= HOT_K && brief > HOT_K;
-    let (rise, amps, per_mm) = if lasting { (brief, r.second_amps, r.second_per_mm) } else { (usual, r.dense_amps, r.amps_per_mm) };
+    let (rise, amps, per_mm, at) = match lasting {
+        true => (brief, r.second_amps, r.second_per_mm, r.second_at),
+        false => (usual, r.dense_amps, r.amps_per_mm, r.dense_at),
+    };
     let (net, dense) = (&d.nets[r.net].name, format_si(per_mm, Unit::Ampere));
+    let place = at.map_or(String::new(), |(layer, x, y)| {
+        let side = if layer == Layer::Top { "component" } else { "solder" };
+        format!(" at ({x:.1}, {y:.1}) on the {side} side")
+    });
     let diag = graded("P003", rise > HOT_K && !lasting && r.paths != Paths::Assumed, rise > WARM_K, |_| match lasting {
         true => {
             format!(
-                "in its worst second copper of {net} carries {dense} per mm of width; if that lasted, it would get {rise:.0} K warmer than the board"
+                "in its worst second copper of {net} carries {dense} per mm of width{place}; if that lasted, it would get {rise:.0} K warmer than the board"
             )
         }
-        false => format!("copper of {net} carries {dense} per mm of width and gets {rise:.0} K warmer than the board"),
+        false => format!("copper of {net} carries {dense} per mm of width{place} and gets {rise:.0} K warmer than the board"),
     })?;
-    let numbers = json!({ "amps_per_mm": per_mm, "amps": amps, "rise_kelvin": rise, "copper_um": d.board.copper_um });
+    let numbers = json!({ "amps_per_mm": per_mm, "amps": amps, "at": at, "rise_kelvin": rise, "copper_um": d.board.copper_um });
     let mut help = String::from("make the narrowest part of its tracks wider; `nihilo explain physics` has the formula");
     if d.nets[r.net].kind == NetKind::Signal {
         help += &format!(

@@ -395,14 +395,16 @@ capacitance; above the rating they fail short. Ask for more: `Cap(10uF, volts: 2
 
 Its input is too low for the output, or its output does not match the declared net. A
 warning means that it could not carry all of `limits { supply-current .. }`; whether all of
-it goes this way, only `nihilo sim` can tell.
+it goes this way, only `nihilo sim` can tell. Once every scenario has passed there, the
+warning is gone.
 
 ### C025 - The regulator may get too hot
 
 The heat is (input - output) x current, here with all of `limits { supply-current .. }`.
 Lower one of them, or take a package with a better path into the board. The estimate uses
 the thermal resistance of the datasheet; `nihilo sim` knows the real current and `nihilo
-fab` the real board.
+fab` the real board. `view` and `fab` tell with P001 where the chip really gets too warm, and
+leave out this estimate.
 
 ### C026 - A light that never lights
 

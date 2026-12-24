@@ -377,8 +377,10 @@ mod tests {
                     tightest: Some((pin, 0.0021)),
                     amps_per_mm: 0.31,
                     dense_amps: 0.09,
+                    dense_at: None,
                     second_per_mm: 0.0,
                     second_amps: 0.0,
+                    second_at: None,
                     paths: Paths::Fed,
                 }],
                 edges: vec![EdgeReport {

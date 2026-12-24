@@ -316,7 +316,8 @@ written, without a jig.
 
 `cost` adds what one device takes at the quantity asked for: parts, smallest orders
 included; bare boards; assembly; printed plastic; screws. Not included are shipping,
-customs, taxes, spare parts for the feeders and the work of whoever puts it together.
+customs, taxes, spare parts for the feeders, the test jig and the work of whoever puts it
+together.
 
 **Assembly.** For the whole order:
 
