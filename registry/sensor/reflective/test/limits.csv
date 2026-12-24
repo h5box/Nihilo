@@ -1,0 +1,21 @@
+# Read from the datasheets by a second reader who did not see the package.
+#
+# Tcrt5000l: TCRT5000L, Vishay document 83760, Rev. 1.7, 17-Aug-09
+#
+# What the words in brackets below mean:
+# pair: between the two pins of the emitter or of the transistor: the model watches it
+part,what,pin,low,high,page
+# not in the package (pair): Tcrt5000l,max,A,,60mA,1
+# Tcrt5000l: LED forward surge current 3 A for tp <= 10 us, page 1 (peak of pin A, not of the whole part)
+# not in the package (pair): Tcrt5000l,absolute,A,-5V,,1
+# Tcrt5000l: LED reverse voltage 5 V, i.e. anode against cathode; no upper value, the forward voltage is 1.25 V typical, 1.5 V maximum at 60 mA, page 2
+# not in the package (pair): Tcrt5000l,absolute,C,-5V,70V,2
+# Tcrt5000l: collector against emitter: VCEO 70 V, VECO 5 V
+# not in the package (pair): Tcrt5000l,max,C,,100mA,2
+Tcrt5000l,watts,,,200mW,2
+# Tcrt5000l: 200 mW total at ambient <= 25 C; LED 100 mW at <= 25 C (page 1), transistor 100 mW at <= 55 C (page 2)
+Tcrt5000l,junction,,,100C,2
+Tcrt5000l,ambient,,-25C,85C,2
+# Tcrt5000l: no thermal resistance and no ESD rating in the document; ratings hold at 25 C ambient
+# Tcrt5000l: emitter collector voltage: absolute maximum 5 V, but the characteristics promise at least 7 V at 100 uA, page 2
+# Tcrt5000l: emitter wavelength 950 nm on page 1, 940 nm on page 2

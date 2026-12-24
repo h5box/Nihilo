@@ -1,6 +1,6 @@
 # Read from the datasheets by a second reader who did not see the package.
 #
-# Drv5055a3: DRV5055, SBAS640, January 2018; DBZ package
+# Drv5055a3: DRV5055, SBAS640C, June 2026; DBZ package
 # Drv5032fa: DRV5032, ZHCSGW2F, revised February 2022; DBZ package
 #
 # What the words in brackets below mean:
@@ -14,7 +14,7 @@ Drv5055a3,absolute,OUT,-0.3V,,3
 # Drv5055a3: two isolated operating ranges of VCC; between them the part is not specified.
 Drv5055a3,max,OUT,,1mA,4
 Drv5055a3,theta-ja,,,170C/W,4
-Drv5055a3,junction,,-40C,150C,3
+Drv5055a3,junction,,-40C,170C,4
 Drv5055a3,ambient,,-40C,125C,4
 Drv5055a3,esd-hbm,,,2500V,4
 Drv5032fa,absolute,VCC,-0.3V,5.5V,5

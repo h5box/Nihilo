@@ -85,6 +85,12 @@ device Magnetic {
     pulses.GND -- GND
     VDD -- cp: Cap(100nF) -- GND
 
+    halls: Mt6701qt
+    halls.VDD -- VDD
+    halls.MODE -- GND
+    halls.GND -- GND
+    VDD -- ch: Cap(100nF) -- GND
+
     harness {
         main: BenchSupply
         main.P -- V5
@@ -143,6 +149,14 @@ device Magnetic {
         s1.X -- a.A
         s1.Y -- a.B
         s1.Z -- a.I
+        s8: Scope
+        s8.X -- halls.U
+        s8.Y -- halls.V
+        s8.Z -- halls.W
+        s9: Scope
+        s9.X -- halls.A
+        s9.Y -- halls.B
+        s9.Z -- halls.Z
         s2: Scope
         s2.X -- pulses.A
         s2.Y -- pulses.B
@@ -245,12 +259,32 @@ scenario turns for 260ms {
     expect pulses pulses.A 990..1010 from 60ms to 160ms
     expect pulses pulses.Z 1 from 60ms to 159.5ms
     expect pulses pulses.B 0 from 1ms to 49ms            // nothing in the first 50 ms
+    set halls.speed 10Hz
+    expect pulses halls.U 1 from 60ms to 159.5ms
+    expect pulses halls.V 1 from 60ms to 159.5ms
+    expect pulses halls.W 1 from 60ms to 159.5ms
+    expect pulses halls.A 1 from 60ms to 159.5ms
+    expect pulses halls.Z 1 from 60ms to 159.5ms
     // It comes with 1 pulse for a turn and is told to give 1000.
     expect pulses d.A 990..1010 from 80ms to 180ms
     expect pulses d.Z 1 from 80ms to 179.5ms
     expect pulses d.B 0 from 3ms to 63ms
     expect pulses d.U 1 from 80ms to 179.5ms
     expect frequency d.OUT 990Hz..1000Hz from 80ms       // 994 Hz
+}
+
+// Figure 13 of the MT6701: U is high for the first half of the turn, V from 120 to 300 degrees, W from 240 to 60.
+scenario halls for 70ms {
+    set main.volts 5V
+    set logic.volts 3.3V
+    set halls.angle 90deg
+    expect volts halls.U 3V..3.4V from 51ms to 59ms
+    expect volts halls.V 0V..0.3V from 51ms to 59ms
+    expect volts halls.W 0V..0.3V from 51ms to 59ms
+    at 60ms set halls.angle 270deg
+    expect volts halls.U 0V..0.3V from 61ms
+    expect volts halls.V 3V..3.4V from 61ms
+    expect volts halls.W 3V..3.4V from 61ms
 }
 
 // A magnet that is too far away, and a word with a wrong parity.

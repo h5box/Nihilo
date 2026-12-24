@@ -1,0 +1,43 @@
+# Read from the datasheets by a second reader who did not see the package.
+#
+# L298p: L298, no document number, January 2000 (STMicroelectronics); PowerSO20
+#
+# What the words in brackets below mean:
+# end: one end alone is a fixed voltage, the other follows another pin or is not given
+# sum: the simulation adds the currents of all transistors of a chip, so its rating cannot be compared
+part,what,pin,low,high,page
+L298p,absolute,VS,,50V,2
+L298p,absolute,VSS,,7V,2
+L298p,absolute,Input_1,-0.3V,7V,2
+L298p,absolute,Input_2,-0.3V,7V,2
+L298p,absolute,Input_3,-0.3V,7V,2
+L298p,absolute,Input_4,-0.3V,7V,2
+L298p,absolute,Enable_A,-0.3V,7V,2
+L298p,absolute,Enable_B,-0.3V,7V,2
+L298p,absolute,Sense_A,-1V,2.3V,2
+L298p,absolute,Sense_B,-1V,2.3V,2
+L298p,operating,VS,,46V,3
+# L298p: operating VS: from VIH+2.5V, page 3 (VIH at least 2.3 V)
+L298p,operating,VSS,4.5V,7V,3
+# L298p: the upper end of the operating range of VSS equals its absolute maximum, pages 2 and 3
+# not in the package (end): L298p,operating,Input_1,-0.3V,,3
+# not in the package (end): L298p,operating,Input_2,-0.3V,,3
+# not in the package (end): L298p,operating,Input_3,-0.3V,,3
+# not in the package (end): L298p,operating,Input_4,-0.3V,,3
+# not in the package (end): L298p,operating,Enable_A,-0.3V,,3
+# not in the package (end): L298p,operating,Enable_B,-0.3V,,3
+# L298p: operating Input 1-4, Enable A, Enable B: up to VSS, page 3
+L298p,operating,Sense_A,-0.5V,2V,3
+L298p,operating,Sense_B,-0.5V,2V,3
+# L298p: Sense A, Sense B: -1 V only for t <= 50 us, steady state not below -0.5 V (footnote 1, page 4)
+# not in the package (sum): L298p,amps,,,2A,2
+# L298p: 2 A is DC operation of each channel, absolute maximum; page 1: total DC current up to 4 A
+# not in the package (sum): L298p,peak-amps,,,3A,2
+# L298p: 3 A not repetitive, 100 us; 2.5 A repetitive (80 % on, 20 % off, ton = 10 ms)
+L298p,watts,,,25W,2
+# L298p: 25 W at a case temperature of 75 C
+L298p,theta-ja,,,13C/W,2
+# L298p: 13 C/W is the maximum "mounted on aluminum substrate"; no value for a plain board, and none junction to case for PowerSO20
+L298p,junction,,-25C,130C,2
+# L298p: -25 to 130 C is the operating junction temperature; storage and junction -40 to 150 C. No ambient range and no ESD rating in the document
+# L298p: the pin numbers in the characteristics (page 3) are those of Multiwatt15

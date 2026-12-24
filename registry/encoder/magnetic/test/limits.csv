@@ -1,5 +1,6 @@
 # Read from the datasheets by a second reader who did not see the package.
 #
+# Mt6701qt: MT6701, version 1.9, 2024.05 (MagnTek, Chinese); QFN-16
 # As5047p: AS5047P, v2-00, 2021-Jul-22 (ams)
 # Mt6701: MT6701, version 1.6, 2022.05 (MagnTek); SOP-8 names
 # Mt6816: MT6816, version 2.1, 2022.12 (MagnTek)
@@ -92,3 +93,12 @@ Mt6835,esd-hbm,,,8.0kV,5
 # Kth7812: two operating ranges, one table for 3.3 V supply (page 12) and one for 5 V (page 13); page 12 also says "3.3~5V compatible".
 Kth7812,ambient,,-40C,125C,31
 Kth7812,esd-hbm,,,5kV,12
+Mt6701qt,absolute,VDD,-0.5V,7V,6
+# Mt6701qt: no absolute maximum for any other pin, no current limits
+Mt6701qt,operating,VDD,3V,5.5V,7
+# Mt6701qt: pages 1 and 4 call the supply 3.3 to 5.0 V; page 7 gives 3.0 to 5.5 V. Writing the EEPROM needs more than 4.5 V
+# Mt6701qt: test currents only, not limits: digital outputs 2 mA (page 8), OUT 1 mA (page 7); load of OUT at least 10 kOhm and at most 1 nF, page 7
+Mt6701qt,ambient,,-40C,125C,6
+# Mt6701qt: "working temperature" of the table of limits
+Mt6701qt,esd-hbm,,,6000V,6
+# Mt6701qt: no thermal resistance and no junction limit in the document
