@@ -32,12 +32,14 @@ part Tps3839g33 {
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps3839.pdf"
     }
     // The maker's land pattern has a square standing on its corner in the middle and cuts a corner
-    // off each lead. Here they are a circle within that square, and rectangles of the same area.
+    // off each lead. Here they are a circle within that square, and rectangles in place of the leads.
+    // Of the same area those would be 0.21 mm high, and the factory makes none below 0.25 mm: they
+    // reach 0.04 mm further out, which leaves the 0.157 mm to the pad in the middle.
     footprint "X2SON-4" {
-        pad 1 rect 0.28mm x 0.21mm at -0.47mm 0.325mm
-        pad 2 rect 0.28mm x 0.21mm at -0.47mm -0.325mm
-        pad 3 rect 0.28mm x 0.21mm at 0.47mm -0.325mm
-        pad 4 rect 0.28mm x 0.21mm at 0.47mm 0.325mm
+        pad 1 rect 0.28mm x 0.25mm at -0.47mm 0.345mm
+        pad 2 rect 0.28mm x 0.25mm at -0.47mm -0.345mm
+        pad 3 rect 0.28mm x 0.25mm at 0.47mm -0.345mm
+        pad 4 rect 0.28mm x 0.25mm at 0.47mm 0.345mm
         pad 5 circle 0.48mm x 0.48mm at 0mm 0mm
         pin1 -0.8mm 0.6mm
     }
