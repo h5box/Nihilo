@@ -5,6 +5,7 @@ the arm on the simulated board `examples/arm-driver`, through its USB port.
     arm_lerobot.py readme <nihilo> <directory of the device>     the steps of README.md there
 """
 import ast
+import collections
 import json
 import math
 import os
@@ -41,10 +42,12 @@ class Board:
     def __init__(self, port, sim):
         self.port, self.process, self.begun, self.behind = port, sim, time.monotonic(), 0
         self.pace = "a pace that it has not told yet"
+        self.last = collections.deque(maxlen=20)
         threading.Thread(target=self.listen, args=(sim.stdout,), daemon=True).start()
 
     def listen(self, lines):
         for line in lines:
+            self.last.append(line)
             if pace := re.search(r"runs at ([\d.]+) times the pace", line):
                 self.pace = f"{pace[1]} times the pace of the clock"
                 self.behind += 5 * (1 - float(pace[1]))  # it says so every 5 s
@@ -80,7 +83,9 @@ def live(nihilo, device, scenario):
             yield board
         except Exception as e:
             # LeRobot waits by the clock: a slow computer looks like a silent servo.
-            raise RuntimeError(f"while the simulation ran at {board.pace}") from e
+            state = "still runs" if sim.poll() is None else f"ended with {sim.returncode}"
+            said = "".join(board.last)
+            raise RuntimeError(f"the simulation ran at {board.pace}, {state} and said last:\n{said}") from e
     finally:
         sim.terminate()
         sim.wait()
@@ -134,7 +139,7 @@ def calibrates(board, environment):
                 if not more:
                     break
                 said += more.decode()
-            assert board.process.poll() is None, "the board is gone: " + said[-2000:]
+            assert board.process.poll() is None, "the board is gone: " + said
             middle = "press ENTER...." in said and board.seconds() > 5
             ends = "Press ENTER to stop" in said and board.seconds() > HELD + 30
             if answered < (2 if ends else 1 if middle else 0):
@@ -142,7 +147,7 @@ def calibrates(board, environment):
                 tool.stdin.write(b"\n")
                 tool.stdin.flush()
                 answered += 1
-        assert tool.wait() == 0 and answered == 2, said[-2000:]
+        assert tool.wait() == 0 and answered == 2, said
     finally:
         tool.kill()
 
