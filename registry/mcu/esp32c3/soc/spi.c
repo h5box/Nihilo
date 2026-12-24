@@ -123,7 +123,10 @@ static void spi_sent(nh_part *p, chip *c) {
 
 static void spi_heard(chip *c, const nh_msg *m) {
     uint32_t value = nh_value(m), bytes = m->bits / 8u;
-    for (uint32_t i = 0; i < bytes; i++) {
+    /* From a pin that is both, the chip hears what it says, and that is what the buffer holds. */
+    bool itself = c->spi.pins[1] != NH_NOWHERE && c->spi.pins[1] == c->spi.pins[2];
+    c->spi.got += itself ? bytes : 0;
+    for (uint32_t i = 0; i < bytes && !itself; i++) {
         uint32_t at = c->spi.got++, *word = &c->spi.r[SPI_W + at / 4];
         uint32_t byte = value >> 8 * (m->flags & NH_LSB ? i : bytes - 1 - i) & 0xff;
         *word = (*word & ~(0xffu << spi_shift(at))) | byte << spi_shift(at);

@@ -96,9 +96,6 @@ static void flash_due(nh_part *p, chip *c) {
             "the core reads the flash while that erases or programs; such code has to run in RAM, without interrupts");
     flash_changes(p, c, true);
     c->flash.bytes = 0;
-    if (c->flash.awaited)
-        c->spi1[MEM_CMD] = 0;
-    c->flash.awaited = false;
 }
 
 static void flash_begins(nh_part *p, chip *c, uint32_t at, uint32_t bytes, bool erases) {
@@ -119,16 +116,14 @@ static void flash_begins(nh_part *p, chip *c, uint32_t at, uint32_t bytes, bool 
 static void flash_command(nh_part *p, chip *c, uint32_t command, bool address, uint32_t said, uint32_t got) {
     uint32_t at = c->spi1[MEM_ADDR] & (FLASH_BYTES - 1);
     bool wants_address = command == 0x03 || command == 0x02 || command == 0x20;
-    if (c->flash.bytes && command != 0x05) {
-        nh_fault(p, "the flash gets the command 0x%02x while it is busy", (unsigned)command);
-    } else if (address != wants_address || (said != 0) != (command == 0x02) ||
-               (got != 0) != (command == 0x03 || command == 0x05)) {
+    if (address != wants_address || (said != 0) != (command == 0x02) ||
+        (got != 0) != (command == 0x03 || command == 0x05)) {
         nh_fault(p, "the command 0x%02x for the flash with %s, %u bytes there and %u back is not modelled",
                  (unsigned)command, address ? "an address" : "no address", (unsigned)said, (unsigned)got);
     } else if (command == 0x06 || command == 0x04) {
         c->flash.enabled = command == 0x06;
     } else if (command == 0x05) {
-        memset(flash_buffer(c, 0), (c->flash.bytes ? 1 : 0) | (c->flash.enabled || c->flash.bytes ? 2 : 0), got);
+        memset(flash_buffer(c, 0), c->flash.enabled ? 2 : 0, got);
     } else if (command == 0x03) {
         nh_flash_load(p, FLASH_CODE + at, flash_buffer(c, 0), got);
     } else if (command == 0x20) {
@@ -148,11 +143,6 @@ static void flash_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
         nh_fault(p, "SPI1 is started while it is busy (SPI_MEM_USR)");
         return;
     }
-    if (c->flash.awaited) {
-        r[MEM_CMD] = MEM_FLASH_PE;
-        nh_fault(p, "SPI1 forgets a command that comes while it waits for the flash itself (SPI_MEM_FLASH_PE)");
-        return;
-    }
     uint32_t said = user & MEM_USR_MOSI ? r[MEM_MOSI] + 1 : 0, got = user & MEM_USR_MISO ? r[MEM_MISO] + 1 : 0;
     uint32_t clock = r[MEM_CLOCK], n = clock >> 16;
     bool address = user & MEM_USR_ADDR;
@@ -164,6 +154,18 @@ static void flash_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
     if (!n || (clock & 0xff) != n || (clock >> 8 & 0xff) != (n + 1) / 2 - 1) {
         nh_fault(p, "SPI_MEM_CLOCK_REG: of a period of %u the lower half has to be %u and the upper one %u",
                  (unsigned)n + 1, (unsigned)n, (unsigned)(n + 1) / 2 - 1);
+        return;
+    }
+    /* What comes while the flash erases or programs a chip of revision 0.4 drops: the bits of the command go away at
+     * once, nothing goes to the flash, and the buffer stays as it is
+     * (plan/truth/records/store-revision-0.4.txt). Whoever waits for the flash does so on purpose. */
+    c->flash.dropped = c->flash.bytes;
+    if (c->flash.dropped) {
+        if ((r[MEM_USER2] & 0xff) != 0x05)
+            nh_fault(p, "SPI1 drops the command 0x%02x: the flash still erases or programs",
+                     (unsigned)(r[MEM_USER2] & 0xff));
+        c->flash.until = c->now + 8 * c->period;
+        wait_for(c, WAIT_SPI1, c->flash.until);
         return;
     }
     /* The bits of the command go away when the last clock is over. */
@@ -179,7 +181,7 @@ static void flash_reset(nh_part *p, chip *c) {
         flash_changes(p, c, true);
     }
     c->flash.bytes = 0;
-    c->flash.enabled = c->flash.awaited = false;
+    c->flash.enabled = c->flash.dropped = false;
 }
 
 /* The last bit has gone over the wire. */
@@ -187,15 +189,13 @@ static void spi1_due(nh_part *p, chip *c) {
     const uint32_t *r = c->spi1;
     uint32_t user = r[MEM_USER];
     c->flash.until = 0;
-    bool waits = r[MEM_CMD] & MEM_FLASH_PE;
     c->spi1[MEM_CMD] = 0;
+    if (c->flash.dropped) {
+        c->flash.dropped = false;
+        return;
+    }
     flash_command(p, c, r[MEM_USER2] & 0xff, user & MEM_USR_ADDR, user & MEM_USR_MOSI ? (r[MEM_MOSI] + 1) / 8 : 0,
                   user & MEM_USR_MISO ? (r[MEM_MISO] + 1) / 8 : 0);
-    /* A chip of revision 0.4 does so: SPI_MEM_USR goes away with the last clock, and this bit when the flash is
-     * ready again. */
-    c->flash.awaited = waits && c->flash.bytes;
-    if (c->flash.awaited)
-        c->spi1[MEM_CMD] = MEM_FLASH_PE;
 }
 
 /* How long the core waits for 32 bytes that the cache does not hold, or 0 if the registers of SPI0 ask for something
