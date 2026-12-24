@@ -428,7 +428,10 @@ static void sts_answer_with(const sts *s, sts_answer *a, int first, int bytes) {
 /* When this one answers a question to several: each in its own place, as if all that are asked
  * before it were there. The manual only says that they answer in turn. */
 static uint64_t sts_place(const sts *s, int place, int bytes) {
-    uint64_t frame = 10 * 1000000000000ull / sts_baud(s), pause = s->reg[STS_RETURN_DELAY] * 2000000ull;
+    /* 0 is no delay that is asked for; that it takes the controller of the servo 2 µs nevertheless to
+     * turn the wire round is an estimate. */
+    int delay = s->reg[STS_RETURN_DELAY];
+    uint64_t frame = 10 * 1000000000000ull / sts_baud(s), pause = (uint64_t)(delay ? delay : 1) * 2000000ull;
     return pause + (uint64_t)place * (pause + (uint64_t)(bytes + 6) * frame);
 }
 
