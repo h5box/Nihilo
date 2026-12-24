@@ -398,6 +398,23 @@ fn two_plugs_do_not_get_in_each_others_way() {
     }
 }
 
+/// Lights in a row share a slot, which keeps a wall to the wide opening beside it.
+#[test]
+fn a_slot_for_lights_leaves_a_wall_to_a_button() {
+    for x in [22.3, 22.4, 22.5, 24.0] {
+        let board = format!(
+            "size 44mm x 32mm; corner 3mm; screws \"M2.5\" inset 3.5mm; place b at 14.75mm 7.25mm; \
+             place l0 at {x}mm 8mm; place l1 at {x}mm 6.5mm; place l2 at {x}mm 5mm"
+        );
+        let mut d = common::device("b: Button; l0: Led(red); l1: Led(red); l2: Led(red)", &board, "");
+        let def = d.parts[d.part_by_path("b").unwrap()].def;
+        d.defs[def].body.openings[0].size_mm = (12.0, 12.0);
+        let l = Layout { placements: d.real_parts().map(|p| nihilo_geom::place::fixed(&d, p.0).unwrap()).collect(), ..Layout::default() };
+        let refused = enclosure(&d, &l).err().map(|e| e.render(&Default::default()));
+        assert_eq!(refused, None, "{x}");
+    }
+}
+
 /// Nothing says that packages look like those of the registry.
 #[test]
 #[ignore = "takes minutes"]

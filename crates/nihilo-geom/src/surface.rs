@@ -84,7 +84,7 @@ pub fn ink(d: &Design, l: &Layout, layer: Layer) -> Vec<Ink> {
         for (i, s) in fp.silk.iter().enumerate() {
             out.push(Ink { from: p.apply(s.from), to: p.apply(s.to), width_mm: s.width_mm, mark: Mark::Line(p.part, i) });
         }
-        if let Some(dot) = fp.pin1_mark.map(|m| p.apply(m)) {
+        if let Some(dot) = pin1_dot(d, p.part).map(|m| p.apply(m)) {
             out.push(Ink { from: dot, to: dot, width_mm: PIN1_DOT_MM, mark: Mark::Pin1(p.part) });
         }
     }
@@ -97,6 +97,29 @@ pub fn ink(d: &Design, l: &Layout, layer: Layer) -> Vec<Ink> {
         }));
     }
     out
+}
+
+/// The middle of the dot beside pin 1, in the frame of the footprint. Packages put it as
+/// close to the pads as it can be without a `mask-margin`; with one it moves away as far
+/// as the openings grow.
+pub fn pin1_dot(d: &Design, part: PartId) -> Option<Point> {
+    /// So many openings may push it one after the other.
+    const TURNS: usize = 8;
+    let mut at = d.footprint(part).pin1_mark?;
+    if d.board.rules.mask_margin_mm <= 0.0 {
+        return Some(at);
+    }
+    let alone = Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, layer: Layer::Top };
+    let openings = openings(d, &Layout { placements: vec![alone], ..Layout::default() }, Layer::Top);
+    let gap = INK_GAP_MM + PIN1_DOT_MM / 2.0;
+    for _ in 0..TURNS {
+        let own = openings.iter().filter(|o| matches!(o.origin, Origin::Pad(..)));
+        let near = own.filter_map(|o| Some((o.shape.closest(&Shape::disc(at, 0.0))?.0, o.shape.distance_to(at))));
+        let Some((from, is)) = near.min_by(|a, b| a.1.total_cmp(&b.1)).filter(|n| n.1 < gap - 1e-6) else { break };
+        let more = (gap - is) / is;
+        at = (at.0 + (at.0 - from.0) * more, at.1 + (at.1 - from.1) * more);
+    }
+    Some(at)
 }
 
 /// The strokes of a text on the board, seen from the component side.

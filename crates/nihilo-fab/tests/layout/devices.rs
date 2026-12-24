@@ -169,6 +169,36 @@ pub fn design_of(source: &str) -> Design {
     c.design.unwrap_or_else(|| panic!("{}\n{source}", c.diags.render(&c.sources)))
 }
 
+/// Two sockets in a case, a header and a button beside them, with these lines in its board
+/// block.
+pub fn two_sockets(board: &str) -> Design {
+    design_of(&format!(
+        "use connector/usb-c, connector/header, switch/ts1187a, sensor/sht40, led/indicator
+        device Two {{
+            net VBUS 5V
+            net V3 3.3V
+            net GND ground
+            a: UsbC
+            b: UsbC
+            a.VBUS -- VBUS
+            b.VBUS -- VBUS
+            a.GND -- GND
+            b.GND -- GND
+            link: Header4
+            link.P1 -- GND
+            link.P2 -- V3
+            t: Sht40
+            t.VDD -- V3
+            t.VSS -- GND
+            V3 -- ra: Res(10k) -- t.SDA -- link.P3
+            V3 -- rb: Res(10k) -- t.SCL -- link.P4
+            V3 -- r: Res(1k) -- l: Led(green) -- sw: Button -- GND
+            board {{ corner 2mm; screws \"M2.5\" inset 3.5mm; {board} }}
+            enclosure {{ color \"#f0f0f0\" }}
+        }}"
+    ))
+}
+
 /// The device put together from the examples of the guide.
 pub fn guide() -> Design {
     const GUIDE: &str = include_str!("../../../../docs/LANGUAGE.md");

@@ -186,13 +186,14 @@ Beyond the tables:
   the pad, and the factory does not answer for it.
 - Parts stand where [`nihilo_geom::place`](../crates/nihilo-geom/src/place.rs) lets
   them, and every placement wish of the source is kept. Without `bottom` a part stands
-  on the component side.
+  on the component side. Bodies keep 0.3 mm of air, above and beside each other: that much
+  larger than drawn some are made.
 - A part whose footprint has an `edge` reaches through an edge of the board, wished or not:
   it faces the edge and ends at most 0.2 mm inside it, as exactly as outlines are milled.
 - Texts of the source are printed where it puts them. One that is `near` a pin is closer
   to a pad of this pin than to any other pad of the part.
 - The dot beside pin 1 and letters are never cut, and letters lie over nothing else that
-  is printed. Lines of a footprint may be cut.
+  is printed. With a `mask-margin` the dot makes way for the larger openings of its part. Lines of a footprint may be cut.
 - `power-track` is what supply tracks get from 1 mm beyond a pad on. Whether that
   suffices is decided by the computed voltage drop and current density.
 
@@ -241,7 +242,9 @@ side of the board. What cannot be made is refused with M001, which says what to 
   there is a plunger: a shaft 0.4 mm thinner than the hole, from 0.2 mm above the
   actuator to 1 mm above the lid, with a collar 0.1 mm under the lid that keeps it in. Where
   there is little height the collar sits in a pocket of the lid. In the floor a plunger ends
-  flush, so that the device does not stand on it.
+  flush, so that the device does not stand on it. `nihilo_geom::plunger` has the sizes: the
+  placer leaves the collar its room beside parts, walls, posts and other plungers, wherever
+  the source leaves it the choice.
 - **Printing.** Nothing is thinner than 0.8 mm, nothing overhangs by more than 45 degrees
   except bridges of up to 10 mm. Over the head of a screw the hole narrows in steps: strands
   beside a slot, others across it, then the corners.

@@ -176,13 +176,13 @@ pub fn finished_at(d: &Design, seed: u64, angles: &[f64]) -> Layout {
     all.find_map(finish).expect("room for all parts and texts, and copper as wide as it has to be")
 }
 
-/// Whether an area meets a track of its net in less than the width of a track. The crude
-/// pour does not look at tracks.
+/// Whether an area meets a track of its net in less than the width of a track, or its own
+/// rim at a hair's breadth. The crude pour looks at neither.
 fn hangs_by_a_thread(d: &Design, l: &Layout) -> bool {
     let shape = |all: &[Polygon]| (all.len(), all.iter().map(|p| p.holes.len()).sum::<usize>());
     l.pours.iter().any(|p| {
         let all = union(&p.polygons, &copper::of_net(d, l, p.layer, p.net));
-        shape(&all) != shape(&grow(&all, 0.003 - d.board.rules.track_mm / 2.0))
+        [0.003 - d.board.rules.track_mm / 2.0, 0.015].iter().any(|by| shape(&all) != shape(&grow(&all, *by)))
     })
 }
 

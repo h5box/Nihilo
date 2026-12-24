@@ -350,7 +350,8 @@ is `rot_deg` on F.Cu and `rot_deg + 180` on B.Cu.
 `nihilo_geom::place` says where a part may stand and how far a layout is from what the
 source wishes. The placer minimises that, `drc` and `check` report it.
 `nihilo_geom::copper` says what a finished layout is in copper and in holes,
-`nihilo_geom::surface` what lies on top: openings in the mask, paste, ink.
+`nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
+`nihilo_geom::plunger` how much room a plunger over a button needs in the case.
 
 `drc` measures the finished geometry exactly and shares no code with the router beyond
 the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again

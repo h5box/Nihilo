@@ -241,7 +241,7 @@ impl<'a> Filler<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::route::trial::{Random, device, scattered, spread};
+    use super::super::route::trial::{Random, device, lawful, scattered, spread};
     use super::*;
     use nihilo_ir::Via;
 
@@ -323,8 +323,9 @@ mod tests {
         let d = device();
         let mut rng = Random(4);
         let mut holes = 0;
-        for _ in 0..12 {
-            let mut l = Layout { placements: spread(&d, &mut rng), ..Layout::default() };
+        for round in 0..36 {
+            let placements = if round < 12 { spread(&d, &mut rng) } else { lawful(&d, &mut rng) };
+            let mut l = Layout { placements, ..Layout::default() };
             let scene = Scene::new(&d, &l.placements);
             let net = scene.poured.expect("the device has a ground");
             let r = &d.board.rules;

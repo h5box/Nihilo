@@ -2,13 +2,15 @@
 //! contacts, wishes.
 
 use super::alike::{Alike, alike};
-use super::cost::{Cost, DEEP, HIDDEN, INSIDE, LOST, OVERHANG, TOUCH_MM, unreadable};
+use super::cost::{CRAMPED, Cost, DEEP, HIDDEN, INSIDE, LOST, OVERHANG, SIDEWAYS, TOUCH_MM, unreadable};
 use super::room::{Block, blocks};
 use super::support::{Shade, Supports};
 use crate::layout::letters::names_pin;
 use crate::layout::letters::spots::{self, Area, Spot};
-use nihilo_geom::place::{self, Claim, EXCESS_MM};
-use nihilo_geom::surface::INK_GAP_MM;
+use nihilo_geom::place::{self, Claim};
+use nihilo_geom::plug::{self, Way};
+use nihilo_geom::plunger::Plunger;
+use nihilo_geom::surface::{self, INK_GAP_MM};
 use nihilo_geom::{Point, font};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
@@ -54,6 +56,12 @@ pub struct Stance {
     pub open: Vec<(Block, f64)>,
     /// The same as holes in a case; none without one.
     pub holes: Vec<(Block, OpeningKind)>,
+    /// The middle of every button that is pressed through a plunger.
+    pub plungers: Vec<(Point, Plunger)>,
+    /// Of the plugs that come over the edge.
+    pub ways: Vec<Way>,
+    /// The edge that it reaches over.
+    pub faces: Option<Side>,
     pub yard: Vec<Block>,
     /// Where letters cannot be read, per layer. For letters: the room they need for it.
     pub dark: [Vec<Block>; 2],
@@ -105,6 +113,8 @@ pub struct Item {
     pub home: Pose,
     /// Lower and upper face of the body.
     pub body: (f64, f64),
+    /// How far its leads stand out on the other side of the board.
+    pub leads: f64,
     /// It reaches over the edge of the board on purpose.
     pub reaches_out: bool,
     /// Cables come to it, so it had better stand along an edge.
@@ -125,11 +135,21 @@ pub struct Pair {
     pub reach: f64,
     /// Both need the surface of this layer.
     pub floor: [bool; 2],
-    pub bodies: bool,
+    /// So far apart have the bodies to stand, if they can meet at all.
+    pub bodies: Option<f64>,
     /// The first may hide an opening of the second, and the other way round.
     pub covers: [bool; 2],
     /// Both need holes in the same half of the case, and not just one for their lights.
     pub holes: bool,
+    /// The first may stand beside a plunger of the second, and the other way round.
+    pub crowds: [bool; 2],
+    /// Both have plungers in the same half of the case.
+    pub plungers: bool,
+    /// Both have plugs. Whether it is wrong or only unwise if these do not fit side by side.
+    pub plugs: Option<bool>,
+    /// The way of a plug to the first may come close to an opening of the second, and the
+    /// other way round.
+    pub mouths: [bool; 2],
     /// Layer of the dot beside pin 1 of the first, and of the second.
     pub dots: [Option<usize>; 2],
     /// Letters, and something that would make them unreadable on this layer.
@@ -185,8 +205,11 @@ pub struct Board {
     pub supports: Supports,
     pub width: f64,
     pub height: f64,
+    thickness: f64,
     corner: f64,
     edge: f64,
+    /// What parts leave free along the edge.
+    rim: f64,
     screws: Vec<(Point, f64)>,
     /// Nothing may stick out of it, not even above the board.
     case: Option<Case>,
@@ -275,6 +298,16 @@ impl<'a> Model<'a> {
         m
     }
 
+    /// As if it did not matter which way displays stand; `None` if it does not anyway.
+    pub fn with_any_picture(&self) -> Option<Model<'a>> {
+        let mut m = Model::new(self.d);
+        let turnable = |i: &Item| i.part.is_some_and(|p| self.d.def(p).class == PartClass::Display) && matches!(i.freedom, Freedom::Free);
+        let mut displays = m.items.iter_mut().filter(|i| turnable(i)).peekable();
+        displays.peek()?;
+        displays.flat_map(|i| &mut i.stances).for_each(|s| s.cost = 0.0);
+        Some(m)
+    }
+
     pub fn pair(&self, a: usize, b: usize) -> &Pair {
         &self.pairs[a * self.items.len() + b]
     }
@@ -298,7 +331,7 @@ impl<'a> Model<'a> {
         let hides = |over: &Item, under: &Item| {
             same_side && !over.stances[0].body.is_empty() && under.stances[0].open.iter().any(|(_, z)| over.body.1 > *z)
         };
-        let air = (j.body.0 - i.body.1).max(i.body.0 - j.body.1);
+        let air = Some(place::air_beside(i.body, j.body)).filter(|a| *a >= 0.0 && same_side && !s.body.is_empty() && !t.body.is_empty());
         let tied = self.ties_of[a].iter().any(|t| {
             let t = &self.ties[*t];
             (t.a == b || t.b == b) && matches!(t.kind, TieKind::Reach { .. })
@@ -308,12 +341,34 @@ impl<'a> Model<'a> {
         let row = same_side && i.small && j.small && !tied;
         let lamps = |s: &Stance| s.holes.iter().all(|(_, kind)| *kind == OpeningKind::Light);
         let holes = same_side && !s.holes.is_empty() && !t.holes.is_empty() && !(lamps(s) && lamps(t));
+        let crowds = |over: &Item, under: &Item| {
+            let beside = !over.beside(under.layer, 0).is_empty();
+            beside && under.stances[0].plungers.iter().any(|(_, p)| over.height(under.layer) > p.clear_below())
+        };
+        let plungers = same_side && !s.plungers.is_empty() && !t.plungers.is_empty();
+        // The hulls hold the room of each, but the smaller one gets as much as the larger.
+        let rooms = s.plungers.iter().flat_map(|a| t.plungers.iter().map(move |b| (a.1.room() - b.1.room()).abs())).fold(0.0, f64::max);
+        // Plugs are wider than their sockets.
+        let plugs = (!s.ways.is_empty() && !t.ways.is_empty()).then_some(self.d.enclosure.is_some());
+        let mouths = [(s, t), (t, s)].map(|(s, t)| self.d.enclosure.is_some() && !s.ways.is_empty() && !t.holes.is_empty());
+        let beside = air.unwrap_or(0.0);
+        let reaches = [
+            (row, ROW_REACH_MM),
+            (holes, place::WALL_MM),
+            (plungers, rooms),
+            (true, beside),
+            (plugs.is_some() || mouths != [false; 2], f64::INFINITY),
+        ];
         Pair {
-            reach: [(row, ROW_REACH_MM), (holes, place::WALL_MM)].iter().filter(|r| r.0).fold(apart, |most, r| most.max(r.1)),
+            reach: reaches.iter().filter(|r| r.0).fold(apart, |most, r| most.max(r.1)),
             floor: [near(0), near(1)],
-            bodies: same_side && !s.body.is_empty() && !t.body.is_empty() && air < place::AIR_MM - 0.0005,
+            bodies: air,
             covers: [hides(i, j), hides(j, i)],
             holes,
+            crowds: [crowds(i, j), crowds(j, i)],
+            plungers,
+            plugs,
+            mouths,
             dots: [dot(i, s), dot(j, t)],
             letters: None,
             given: false,
@@ -343,7 +398,8 @@ impl Item {
         let home = fixed.map_or(Pose { x: 0.0, y: 0.0, turn: 0 }, |p| Pose { x: p.x_mm, y: p.y_mm, turn: 0 });
         let stance = |turn: usize| {
             let at = at_origin(d, part, turn);
-            Stance { shade: Shade::of(d, &at), ..Stance::of_part(d, &at, &needs) }
+            let cost = if d.def(part).class == PartClass::Display && at.rot_deg != 0.0 { SIDEWAYS } else { 0.0 };
+            Stance { shade: Shade::of(d, &at), cost, ..Stance::of_part(d, &at, &needs) }
         };
         let c = &fp.courtyard;
         let pads = fp.pads.len();
@@ -363,12 +419,25 @@ impl Item {
             stances: [0, 1, 2, 3].map(stance).to_vec(),
             home,
             body: needs.body.map_or((0.0, 0.0), |(_, low, top)| (low, top)),
+            leads: d.body(part).leads_mm - d.board.thickness_mm,
             reaches_out: fp.edge.is_some(),
             small,
             asked: false,
             is_test_point: d.def(part).class == PartClass::TestPoint,
             apron,
         }
+    }
+
+    /// What stands off the board on this side: the body, or the leads with the room
+    /// around their pads.
+    pub fn beside(&self, layer: Layer, turn: usize) -> &[Block] {
+        let s = &self.stances[turn];
+        if layer == self.layer { &s.body } else { &s.floor[layer.index()] }
+    }
+
+    /// How high that is.
+    pub fn height(&self, layer: Layer) -> f64 {
+        if layer == self.layer { self.body.1 } else { self.leads }
     }
 
     pub fn is_fixed(&self) -> bool {
@@ -458,7 +527,9 @@ impl Stance {
         };
         let through = d.body(at.part).openings.iter().filter(|o| o.kind != OpeningKind::Plug && d.enclosure.is_some());
         let holes = through.flat_map(hole).collect();
-        let dot = fp.pin1_mark.map(|m| at.apply(m)).map(|p| Block::new(p, p, PIN1_DOT_MM / 2.0 + INK_GAP_MM));
+        let buttons = d.body(at.part).openings.iter();
+        let plungers = buttons.filter_map(|o| Some((at.apply((o.at_mm.0, o.at_mm.1)), Plunger::of(d, at.part, o)?))).collect();
+        let dot = surface::pin1_dot(d, at.part).map(|m| at.apply(m)).map(|p| Block::new(p, p, PIN1_DOT_MM / 2.0 + INK_GAP_MM));
         let turned = |v: Point| {
             let (o, p) = (at.apply((0.0, 0.0)), at.apply(v));
             (p.0 - o.0, p.1 - o.1)
@@ -469,7 +540,21 @@ impl Stance {
         let mut dark = floor.clone();
         dark[at.layer.index()].extend(&body);
         dark[at.layer.index()].extend(&dot);
-        let mut s = Stance { floor, body, open, holes, yard: sharp(&fp.courtyard), dark, openings, dot, contacts, ..Stance::default() };
+        let mut s = Stance {
+            floor,
+            body,
+            open,
+            holes,
+            plungers,
+            ways: plug::ways(d, at).collect(),
+            faces: plug::faces(d, at),
+            yard: sharp(&fp.courtyard),
+            dark,
+            openings,
+            dot,
+            contacts,
+            ..Stance::default()
+        };
         s.hull = s.around();
         s
     }
@@ -484,7 +569,8 @@ impl Stance {
 
     fn around(&self) -> Block {
         let all = self.dark.iter().flatten().chain(&self.body).chain(self.open.iter().map(|(b, _)| b)).chain(&self.dot);
-        all.copied().reduce(Block::around).expect("an item takes up room")
+        let rooms = self.plungers.iter().map(|(at, p)| Block::new(*at, *at, p.room()));
+        all.copied().chain(rooms).reduce(Block::around).expect("an item takes up room")
     }
 }
 
@@ -500,6 +586,7 @@ fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) 
             stances,
             home,
             body: (0.0, 0.0),
+            leads: 0.0,
             reaches_out: false,
             plugged: false,
             small: false,
@@ -721,8 +808,10 @@ impl Board {
             supports: Supports::new(d),
             width: b.width_mm,
             height: b.height_mm,
+            thickness: b.thickness_mm,
             corner: b.corner_mm,
             edge: b.rules.edge_mm,
+            rim: place::rim(d),
             screws: b.holes.iter().map(|h| ((h.x_mm, h.y_mm), h.keepout_mm / 2.0)).collect(),
             case: d.enclosure.as_ref().map(|e| Case { gap: e.gap_mm, rim: e.gap_mm + e.wall_mm - place::WALL_MM }),
         }
@@ -733,7 +822,7 @@ impl Board {
         const STEP: f64 = 0.2;
         let rows = |length: f64| (0..(length / STEP) as usize).map(|k| (k as f64 + 0.5) * STEP);
         let free = |p: Point| {
-            self.beyond(&Block::new(p, p, 0.0), EXCESS_MM) <= 0.0 && self.screws.iter().all(|(c, r)| Block::new(p, p, 0.0).gap_to(*c) > *r)
+            self.beyond(&Block::new(p, p, 0.0), self.rim) <= 0.0 && self.screws.iter().all(|(c, r)| Block::new(p, p, 0.0).gap_to(*c) > *r)
         };
         let count = rows(self.height).map(|y| rows(self.width).filter(|x| free((*x, y))).count()).sum::<usize>();
         count as f64 * STEP * STEP
@@ -749,6 +838,18 @@ impl Board {
         let y = (b.y1 - cy).max(cy - b.y0) - (cy - inset - corner);
         let out = if x > 0.0 && y > 0.0 { (x * x + y * y).sqrt() } else { x.max(y) };
         out - corner
+    }
+
+    /// The same with no end on the side that a part reaches over.
+    fn beyond_others(&self, b: &Block, open: Side, inset: f64) -> f64 {
+        let (cx, cy) = (self.width / 2.0, self.height / 2.0);
+        let b = match open {
+            Side::Left => Block { x0: b.x0.max(cx), x1: b.x1.max(cx), ..*b },
+            Side::Right => Block { x0: b.x0.min(cx), x1: b.x1.min(cx), ..*b },
+            Side::Bottom => Block { y0: b.y0.max(cy), y1: b.y1.max(cy), ..*b },
+            Side::Top => Block { y0: b.y0.min(cy), y1: b.y1.min(cy), ..*b },
+        };
+        self.beyond(&b, inset)
     }
 
     /// What it costs a connector to stand away from the edge, or not along it.
@@ -775,6 +876,35 @@ impl Board {
         s.holes.iter().map(hidden).fold(0.0, f64::max)
     }
 
+    /// By how much the web is too thin between the openings of an item on `layer` and the one
+    /// that a plug has in the wall. That one may reach into floor and lid.
+    pub fn beside_mouth(&self, w: &Way, layer: Layer, s: &Stance, p: &Pose) -> f64 {
+        const FAR: f64 = 1000.0;
+        let reaches = if layer == Layer::Bottom { w.z.0 < -self.thickness } else { w.z.1 > 0.0 };
+        if !reaches {
+            return 0.0;
+        }
+        let ((from, to), (width, height)) = (w.along, (self.width, self.height));
+        let mouth = match w.side {
+            Side::Left => Block::new((-FAR, from), (0.0, to), 0.0),
+            Side::Right => Block::new((width, from), (width + FAR, to), 0.0),
+            Side::Bottom => Block::new((from, -FAR), (to, 0.0), 0.0),
+            Side::Top => Block::new((from, height), (to, height + FAR), 0.0),
+        };
+        s.holes.iter().map(|(b, _)| place::WALL_MM - b.shifted(p.x, p.y).gap(&mouth)).fold(0.0, f64::max)
+    }
+
+    /// What walls and screw posts take from the room beside its plungers, in millimetres.
+    fn cramped(&self, s: &Stance, p: &Pose) -> f64 {
+        let Some(case) = &self.case else { return 0.0 };
+        let cramped = |(at, plunger): &(Point, Plunger)| {
+            let room = Block::new(*at, *at, plunger.room()).shifted(p.x, p.y);
+            let posts = self.screws.iter().map(|(centre, radius)| (radius - room.gap_to(*centre)).max(0.0));
+            self.beyond(&room, -case.gap).max(0.0) + posts.sum::<f64>()
+        };
+        s.plungers.iter().map(cramped).sum()
+    }
+
     /// What it costs that an item stands in screws, beyond the edge, or in the
     /// middle of the board although cables come to it.
     pub fn cost(&self, item: &Item, s: &Stance, p: &Pose) -> Cost {
@@ -793,15 +923,23 @@ impl Board {
         }
         if item.reaches_out {
             sum += deepest(&mut s.openings.iter().flatten(), &|b| self.beyond(b, self.edge));
-        } else if self.beyond(&hull, EXCESS_MM) > 0.0 {
-            sum += deepest(&mut floor.iter().flatten(), &|b| self.beyond(b, EXCESS_MM));
+            if let Some(side) = s.faces {
+                sum += deepest(&mut floor.iter().flatten(), &|b| self.beyond_others(b, side, self.rim));
+                let out = deepest(&mut s.body.iter(), &|b| self.beyond_others(b, side, 0.0));
+                if self.case.is_some() { sum += out } else { overhang = out }
+            }
+        } else if self.beyond(&hull, self.rim) > 0.0 {
+            sum += deepest(&mut floor.iter().flatten(), &|b| self.beyond(b, self.rim));
             let out = deepest(&mut s.body.iter(), &|b| self.beyond(b, 0.0));
             if self.case.is_some() { sum += out } else { overhang = out }
         }
         sum += deepest(&mut s.dot.iter(), &|b| self.beyond(b, 0.0));
         let cables = if item.plugged { self.reach(s, p) } else { 0.0 };
         match item.part {
-            Some(_) => Cost { hard: sum, soft: s.cost + OVERHANG * overhang + cables + HIDDEN * self.hidden(s, p) },
+            Some(_) => {
+                let case = HIDDEN * self.hidden(s, p) + CRAMPED * self.cramped(s, p);
+                Cost { hard: sum, soft: s.cost + OVERHANG * overhang + cables + case }
+            }
             None if sum > 0.0 => Cost { hard: 0.0, soft: s.cost + LOST + unreadable(item.asked) * sum },
             None => Cost { hard: 0.0, soft: s.cost },
         }
