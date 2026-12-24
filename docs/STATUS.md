@@ -47,7 +47,8 @@ way there:
 - A cable has resistance but no inductance. The moment of plugging in shows as more than ten
   amperes for a few microseconds, while the capacitors behind the plug fill; a real cable makes
   the peak lower and longer.
-- Every part has the temperature of the room. Its own heat does not change what it does.
+- Every part has the temperature of the room. Its own heat does not change what it does; `P007`
+  tells by how much a sensor for the room's temperature will be wrong.
 - A regulator has no thermal shutdown and no undershoot beyond its output resistance.
 - Capacitors do not age. How a ceramic one shrinks under voltage comes from typical curves.
 - `sim` uses nominal values. Tolerances are varied by `evolve` and `redteam`.

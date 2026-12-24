@@ -774,6 +774,17 @@ error), or less than 10 K cooler (a warning). A case in that state sags, and its
 their hold. Print it from another plastic: PLA gives way at 57 C, PETG at 69, ABS at 87, ASA at
 100. Sun on a dark case makes it hotter than any of this says.
 
+### P007 - A sensor feels its own device
+
+What the device itself gives off makes a sensor for the temperature around it more than 1 K
+warmer than the room, at the `ambient` and the heat of `P001`. It reads as much too high, and one
+for humidity too low: by some 6 % of its value per kelvin. No scenario shows it, for in a run every
+part is as warm as the room. Make less heat: an alarm that sounds in bursts, a dimmer display, a
+processor that sleeps. Keep the sensor far from what gets warm and close to the openings of the
+enclosure, leave no copper below it on either side of the board, and cut slots around it. What is
+left the firmware can take off, by as much as a finished device reads too high beside a good
+thermometer after an hour.
+
 ## Reading boards back
 
 `nihilo decompile` tells with these what it could not read, what it assumed and what is left to

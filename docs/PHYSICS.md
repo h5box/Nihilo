@@ -402,6 +402,7 @@ An error means that a limit is broken, a warning that it is close.
 | P004 | an edge takes longer than its standard allows (I2C may fall in 300 ns at most), or a level misses a threshold | more than 80 % of the time, or less than 10 % of the supply between level and threshold |
 | P005 | the estimate is more than 20 dB above the limit | it is above the limit |
 | P006 | the air in the enclosure is as hot as the plastic can stand: PLA 57, PETG 69, ABS 87, ASA 100 C | less than 10 K are left |
+| P007 | | a part with a stimulus in degrees gets more than 1 K warmer than the room |
 
 - P002 for ground counts in shares of the lowest supply.
 - P003: `rise = (I / (0.048 a^0.725))^(1/0.44)`, `a` being the cross-section in square mils of a
@@ -413,6 +414,9 @@ An error means that a limit is broken, a warning that it is close.
 - P006: the temperatures are those at which a bar bends under 0.45 MPa, from the filament guide
   of Bambu Lab; other makers differ by several degrees. The 10 K are for that, for screws that
   pull for years, and for the posts, which touch the board.
+- P007: a sensor for the temperature of the room, and not a limit of it. The runs keep every part
+  as warm as the room, so none of them shows it. 1 K is what one notices beside another
+  thermometer; the best sensors state 0.1 to 0.2 K.
 
 ## What the referees found
 
