@@ -42,16 +42,15 @@ part SchmittInverter {
     brief "One inverter with a Schmitt input, 1.65 V to 5.5 V, SOT-23-5"
     param family text lvc
     catalog "schmitt-inverter.csv"
-    // UMW states no thermal resistance and no resistance to sparks.
-    cell in { supply VCC; vih 0.56 0.28V; vil 0.37 -0.28V; absolute -0.5V..6.5V; clamp-max 5mA; capacitance 3.5pF; leakage 5uA; required }
-    cell out { supply VCC; drive 25ohm; max 16mA; clamp-max 5mA }
+    cell in { supply VCC; vih 0.56 0.28V; vil 0.37 -0.28V; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 3.5pF; leakage 5uA; required }
+    cell out { supply VCC; drive 23ohm; max 24mA; clamp-max 50mA }
     pin 1 NC no-connect
     pin 2 A input cell in
     pin 3 GND ground
     pin 4 Y output cell out
     pin 5 VCC power-in operating 1.65V..5.5V absolute -0.5V..6.5V
     need decoupling VCC 100nF within 5mm
-    rating { ambient -40C..125C }
+    rating { theta-ja 357.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     behavior "gate.c" { symbol gate; supply VCC on 1.4V off 1.2V }
     source { cpl 180deg alike }
     footprint "SOT-23-5" {
