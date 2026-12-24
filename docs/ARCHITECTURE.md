@@ -19,7 +19,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs | ir |
 | `nihilo-lang` | project directory → `Design`: parser, packages, inference, pin assignment | ir |
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
-| `nihilo-motion` | links and joints: robot descriptions in, kinematics, tables for the engine `rt/nh_bodies.c` | ir |
+| `nihilo-motion` | links and joints: robot descriptions in and out, kinematics, tables for the engine `rt/nh_bodies.c` | ir |
 | `nihilo-check` | static laws, milliseconds | ir, geom, mech |
 | `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
@@ -201,9 +201,59 @@ not bounce. A gear loses a share of what it passes on, `1 - efficiency` when the
 `1 - efficiency_back` when the load does, as dry friction that follows the torque of the step
 before. With `Gear` the rotor moves by itself behind a spring with play.
 
+What shall touch gets pads: balls or corners on a link (`Bodies::pad` puts them on its solids), each a spring with damping and
+friction, against blocks: boxes or the ground, on a link or in the world. They are solved together with all the rest, so a stiff
+pad needs no small step. Friction acts against the way of the slide, up to `friction` times the force across of the step
+before; what it holds creeps by 1e-6 m/s. Pads and ground cost little; a pad on one link that touches another makes the matrix a
+full one.
+
+A circuit takes many steps within one of the bodies. `nh_bodies_feel` tells it what the shaft of each motor
+feels meanwhile, an inertia and an acceleration, with everything that hangs on it, rubs or stands at a
+stop; the mean of the torques then goes to `nh_bodies_motor`, and after the step the shaft has the speed
+that the circuit expects.
+
+`nihilo_motion::mjcf` and `urdf` read robots and write them. MJCF takes everything but the losses of
+gears: a gear that gives way becomes a rotor of its own and a tendon with a dead band. URDF has no word
+for rotors, springs, gears and servos. Whatever does not fit is said (`B004`), never dropped.
+
+The geometry of motion is in `reach.rs` and `touch.rs`. `Bodies::poses` goes forward. `Bodies::bring` goes back:
+a place, and if wanted a direction or a whole orientation, become angles within the ranges at which nothing touches,
+from where the machine stands and then from 65 other poses; without a solution it returns the nearest place it found.
+`Bodies::holding` is the torque that keeps every joint still, `Bodies::hardest` the most that each has to hold and
+in which pose, with what that asks of the shaft of its motor as a share of `Motor::lasting`, and `Bodies::reach` the box and the
+greatest distance that a tool gets to. These need no grid: along a single joint every such value is
+a + b cos q + c sin q, so each joint has its best angle in closed form, and going round them climbs to a
+maximum. `Touch` finds links that stand in each other, by the distance between simple convex solids, and how far a
+joint can turn before something touches.
+
+A joint whose circuit and firmware are not computed is an `nh_reduced` (`rt/nh_reduced.h`): stiffness, damping, delay,
+a target of limited rate and acceleration, a lag, the limit of the board, the line from the torque at rest to the speed without load, one
+heat store. `Reduced::fit` finds the values from runs of the whole joint, first at 1500 places all over what is possible, then
+downhill from the best four, and leaves out every limit that the runs do not need. `Reduced::apart` lets it move by itself
+under everything that acted in a run and says how far the angles are apart; that number belongs beside every result
+that used it. The Rust that is fitted and the C that runs give the same bits.
+
+`Film` is what a page needs to show a machine at any moment: the links with their solids once, and per joint only the
+moments between which its value does not change evenly, as differences of whole numbers. Ten seconds of an SO-101 that never
+rests are 13 kB of JSON and put no link off by more than 0.2 mm. A page multiplies the poses along the tree as `Film::poses` does.
+`Film::page` is a file that plays it (`crates/nihilo-motion/page/film.js`, WebGL, nothing loaded); `film::PLAYER` and `film::STYLE`
+put the same player into another page. `Film::curve` adds what a joint went through (torque, force, current, voltage, temperature, with
+its limit): one chart for each quantity, a pointer in it moves the machine to that moment, and a table says every value at it.
+`Film::dress` gives a link its real shape as triangles in millimetres, such as `nihilo-solid` makes them, instead of simple solids. In Chromium its poses agree with those of `Film::poses` to 1e-12, and every link drawn alone
+fills the box that its solids should fill to a pixel.
+
 The judge is MuJoCo 4.2.0 (`crates/nihilo-motion/tests`). Accelerations of 300 random states of the SO-101
 agree to 8e-16 of the largest, of 24 random trees with several joints per body, slides and free bodies to 3e-13. Seven
-seconds of the SO-101 with friction, servos and stops stay within 0.09 degrees. A step of the SO-101 takes
+seconds of the SO-101 with friction, servos and stops stay within 0.09 degrees. Robots that
+we write accelerate in MuJoCo like the originals (5e-11 as MJCF, 6e-9 as URDF), and an arm with play in its elbow
+stays within 0.05 degrees of the engine for a second. A bus servo whose winding, bridge and loop are computed step by step
+gives its values back within 1 % of the formulas (2 % if its target also has a limited acceleration), and the reduced one stays within 0.04 degrees of it at steps of 0.5 ms, within
+0.1 degrees at 1 ms with an encoder of 4096 steps. Distances between 795 pairs of
+solids agree to 2e-10 m, the links that touch in 400 poses of the SO-101 are the same, holding torques agree to
+1e-14 N m, and 20 000 random poses never ask for more than the hardest one. A brick of 1 kg stays on a slope up to the angle
+of its friction and slides down a steeper one with the acceleration of the formula within 1 %, a ball comes back from the floor as
+fast as a damped spring throws it within 0.2 %, and two jaws hold a box from the force on that friction needs. The SO-101 finds its
+angles, takes a cube from the table, carries it aside and puts it down within half a millimetre. A step of the SO-101 takes
 2 us, so with 1 ms steps the arm runs some 500 times faster than the clock.
 
 ### Firmware
