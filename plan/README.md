@@ -83,7 +83,7 @@ Each of these states can be used and is described: whoever comes later can go on
 |---|---|---|
 | parts platform | `parts-base` | `ir/part.rs`, `lang/partdef.rs`, `check`, tests and lint of packages, `registry/{passive,diode,led,crystal,fuse}` |
 | machine language | `machine` | `ir/{machine,scenario,units,board_h}.rs`, the rest of `ir/design.rs` and of `lang`, `check/{machine,stop}.rs`, the section `stop` of `examples/arm6` |
-| layers | `layers` | `ir/layout.rs`, `BoardSpec` and what belongs to it, `lang/device.rs`, `geom` without `place.rs`, `fab` without `layout` |
+| layers | `layers` | `ir/layout.rs`, `BoardSpec` and what belongs to it, `lang/device.rs`, `geom` without `place.rs`, `fab` without `layout`; from 24 December, 22:35 UTC on the test of finished boards, `lab/src/plan*` |
 | runtime | `runtime` | `native/rt/{core,bus,serve,story,tape}.*`, `nh_model.h`, `native/src` except what stands in the next lines |
 | translator | `cpu` | `native/src/{aot*,ops,rv32,elf}.rs`, `rt/{nh_cpu.h,cpu.c,interp.*}` |
 | Arm core | `cortex` | `native/src/thumb*`, `native/src/firmware*`, `rt/nh_cortex.*`, `fw/` without the headers of drivers |
@@ -92,7 +92,7 @@ Each of these states can be used and is described: whoever comes later can go on
 | ESP32-C3 | `esp32` | `registry/mcu/esp32c3`; then network |
 | router | `router` | `fab/layout*` without the next line |
 | placer | `placer` | `fab/layout/place/`, `letters.rs`, `geom/place.rs`; outside judges of whole boards |
-| current and heat | `power-physics` | `physics`, `lab` |
+| current and heat | `power-physics` | `physics`, `lab` without `plan*` |
 | parts: power | `parts-power` | `registry/{power,battery,monitor}`, `registry/world/bench-supply` |
 | parts: motion | `parts-motion` | `registry/{transistor,gate-driver,motor-driver,encoder,imu,load-cell}` |
 | parts: signals | `parts-signal` | `registry/{comms,analog,logic,memory,clock}` |
