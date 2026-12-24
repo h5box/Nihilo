@@ -5,15 +5,15 @@ brief "Full bridges for motors with brushes"
 
 // The currents in the briefs are the peaks of the data sheets. What a bridge bears for good is a matter of its heat: the square
 // of the current by the resistance of two transistors, which at 125 C is half as much again as at 25 C, by the way of the heat
-// into the board. `nihilo fab` reckons with that (P001). A DRV8871 of the worst kind on 60 x 40 mm of two layers bears
-// 0.8 A in a room of 60 C.
+// into the board. `nihilo fab` reckons with that (P001). On 60 x 40 mm of two layers in a room of 60 C a DRV8871 of
+// the worst kind bears 0.8 A; with 1.2 A it comes near the 150 C at which it switches itself off.
 
 // `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
 // Silent about it: A4950, Tb6612fng, L9110s.
 
 part Drv8837 {
     class other
-    brief "TI DRV8837, full bridge for 1.8 A at 11 V, WSON-8"
+    brief "TI DRV8837, full bridge for peaks of 1.8 A at 11 V, WSON-8"
     cell logic { supply VCC; vih 0.5; vil 0.25; absolute -0.5V..7V }
     pin 1 VM power-in operating 0V..11V absolute -0.3V..12V
     pin 2 OUT1 passive
@@ -62,7 +62,7 @@ part Drv8837 {
 // After TI's datasheet SLVSCY8 of August 2015.
 part Drv8870 {
     class other
-    brief "TI DRV8870, full bridge for 3.6 A at 45 V with a current limit, HSOP-8"
+    brief "TI DRV8870, full bridge for peaks of 3.6 A and 0.8 A for good at 45 V, with a current limit, HSOP-8"
     cell logic { vih 1.5V; vil 0.5V; absolute -0.3V..7V }
     pin 1 GND ground
     pin 2 IN2 input cell logic pull 100k operating 0V..5.5V
@@ -108,7 +108,7 @@ part Drv8870 {
 // After TI's datasheet SLVSCY9B, revised in July 2016.
 part Drv8871 {
     class other
-    brief "TI DRV8871, full bridge for 3.6 A at 45 V with a current limit, HSOP-8"
+    brief "TI DRV8871, full bridge for peaks of 3.6 A and 0.8 A for good at 45 V, with a current limit, HSOP-8"
     cell logic { vih 1.5V; vil 0.5V; absolute -0.3V..7V }
     pin 1 GND ground
     pin 2 IN2 input cell logic pull 100k operating 0V..5.5V
@@ -156,7 +156,7 @@ part Drv8871 {
 // After Allegro's datasheet A4950, revision 4 of August 2012.
 part A4950 {
     class other
-    brief "Allegro A4950, full bridge for 3.5 A at 40 V with a current limit, SOIC-8"
+    brief "Allegro A4950, full bridge for peaks of 3.5 A at 40 V with a current limit, SOIC-8"
     cell logic { vih 2V; vil 0.8V; absolute -0.3V..6V }
     pin 1 GND ground
     pin 2 IN2 input cell logic pull 50k
@@ -390,7 +390,7 @@ part L9110s {
 // After TI's datasheet SLVSDS7B, revised in November 2019.
 part Drv8876 {
     class other
-    brief "TI DRV8876, full bridge for 3.5 A at 37 V that tells its current, HTSSOP-16"
+    brief "TI DRV8876, full bridge for peaks of 3.5 A at 37 V that tells its current, HTSSOP-16"
     cell logic { vih 1.5V; vil 0.7V; absolute -0.3V..5.75V }
     pin 1 "EN/IN1" input cell logic pull 100k operating 0V..5.5V
     pin 2 "PH/IN2" input cell logic pull 100k operating 0V..5.5V
@@ -457,7 +457,7 @@ part Drv8876 {
 // After Infineon's datasheet BTN8982TA, revision 1.0 of 17 May 2013.
 part Btn8982ta {
     class other
-    brief "Infineon BTN8982TA, half bridge for 50 A at 40 V that tells its current, TO-263-7"
+    brief "Infineon BTN8982TA, half bridge for peaks of 50 A at 40 V that tells its current, TO-263-7"
     cell logic { vih 2.15V; vil 1.1V; absolute -0.3V..5.3V }
     pin 1 GND ground
     pin 2 IN input cell logic pull 177k

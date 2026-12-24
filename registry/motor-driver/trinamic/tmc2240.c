@@ -9,7 +9,6 @@
 #include "tmc_wire.h"
 
 #define HERTZ 12.5e6
-#define HIGH_OHMS 0.12
 #define PUMP_VOLTS 2.7
 #define IO_FALLING 1.5
 #define IO_RISING 1.6
@@ -32,7 +31,9 @@ enum {
 };
 enum { WAS_RESET = 1, DRIVER_ERROR = 2, REGISTERS_RESET = 8 }; /* GSTAT */
 
-static const double LOW_OHMS[4] = {0.28, 0.15, 0.11, 0.11};
+/* Of a lower transistor by the range of the current: typical, and the most. */
+static const double TYPICAL_OHMS[4] = {0.28, 0.15, 0.11, 0.11};
+static const double MOST_OHMS[4] = {0.54, 0.28, 0.2, 0.2};
 static const double AMPS_KOHMS[4] = {11.75, 24, 36, 36};
 static const double MOST_AMPS[4] = {1.67, 3.33, 5, 5};
 
@@ -54,19 +55,24 @@ static double reference_kohms(nh_part *p) {
     return nh_volts(p, PIN_IREF) / fmax(-nh_amps(p, ELEMENT_IREF), 1e-9) / 1000;
 }
 
+/* A piece that is so far from typical in one range is as far from it in the others. */
+static double low_ohms(nh_part *p, int range) {
+    double far = (nh_param(p, PARAM_LOW_OHMS) - TYPICAL_OHMS[0]) / (MOST_OHMS[0] - TYPICAL_OHMS[0]);
+    return fmax(TYPICAL_OHMS[range] + far * (MOST_OHMS[range] - TYPICAL_OHMS[range]), 0.01);
+}
+
 static double full_amps(nh_part *p, const chip *s) {
     return AMPS_KOHMS[s->drv_conf & 3] / fmax(reference_kohms(p), 0.1) * (s->scaler ? s->scaler : 256) / 256;
 }
 
-static void choppers(const chip *s, chopper out[2]) {
+static void choppers(nh_part *p, const chip *s, chopper out[2]) {
     int range = (int)(s->drv_conf & 3);
     uint32_t conf = s->e.chopconf;
     chopper a = {.legs = {{ELEM_HA1_CLOSED, ELEM_LA1_CLOSED, PIN_OUT1A}, {ELEM_HA2_CLOSED, ELEM_LA2_CLOSED, PIN_OUT2A}},
                  .supply = PIN_VS,
                  .sense = PIN_EP,
-                 .low_ohms = LOW_OHMS[range],
-                 .high_volts = conf >> 30 & 1 ? 1e3 : MOST_AMPS[range] * HIGH_OHMS,
-                 .low_volts = conf >> 31 ? 1e3 : MOST_AMPS[range] * LOW_OHMS[range],
+                 .high_volts = conf >> 30 & 1 ? 1e3 : MOST_AMPS[range] * nh_param(p, PARAM_HIGH_OHMS),
+                 .low_volts = conf >> 31 ? 1e3 : MOST_AMPS[range] * low_ohms(p, range),
                  .looks_at = BLANKING};
     chopper b = a;
     b.legs[0] = (leg){ELEM_HB1_CLOSED, ELEM_LB1_CLOSED, PIN_OUT1B};
@@ -78,9 +84,9 @@ static void choppers(const chip *s, chopper out[2]) {
 static double measure(nh_part *p, const void *state, int which) {
     const chip *s = state;
     chopper k[2];
-    choppers(s, k);
+    choppers(p, s, k);
     const coil *c = &s->e.c[which];
-    return (c->is[0] == HIGH ? 1 : -1) * coil_amps(p, &k[which], c) / full_amps(p, s);
+    return (c->is[0] == HIGH ? 1 : -1) * coil_amps(p, &k[which], c, low_ohms(p, s->drv_conf & 3)) / full_amps(p, s);
 }
 
 /* ------------------------------------------------------------- what it tells */
@@ -188,7 +194,7 @@ static void write_register(nh_part *p, chip *s, uint8_t reg, uint32_t value) {
         static const int RON[4] = {ELEM_LA1_RON, ELEM_LA2_RON, ELEM_LB1_RON, ELEM_LB2_RON};
         s->drv_conf = value & 0x33;
         for (int i = 0; i < 4; i++)
-            nh_tune(p, RON[i], LOW_OHMS[value & 3]);
+            nh_tune(p, RON[i], low_ohms(p, value & 3));
         break;
     }
     case GLOBAL_SCALER:
@@ -259,12 +265,12 @@ static void reset(nh_part *p, chip *s) {
     s->chain.period = 100 * NH_NS;
     s->encoder.factor = 0x10000;
     s->encoder.ab = (uint8_t)(nh_level(p, PIN_ENCB) << 1 | nh_level(p, PIN_ENCA));
-    choppers(s, k);
+    choppers(p, s, k);
     release(p, &s->e, k);
-    nh_tune(p, ELEM_LA1_RON, LOW_OHMS[0]);
-    nh_tune(p, ELEM_LA2_RON, LOW_OHMS[0]);
-    nh_tune(p, ELEM_LB1_RON, LOW_OHMS[0]);
-    nh_tune(p, ELEM_LB2_RON, LOW_OHMS[0]);
+    nh_tune(p, ELEM_LA1_RON, low_ohms(p, 0));
+    nh_tune(p, ELEM_LA2_RON, low_ohms(p, 0));
+    nh_tune(p, ELEM_LB1_RON, low_ohms(p, 0));
+    nh_tune(p, ELEM_LB2_RON, low_ohms(p, 0));
     nh_load(p, PIN_VS, 2.3e-3);
     nh_load(p, PIN_VCC_IO, 35e-6);
     nh_tune(p, ELEM_ON_VOLTS, 1);
@@ -277,7 +283,7 @@ static void reset(nh_part *p, chip *s) {
 /* Asleep, or without VCC_IO: the transistors are open and nothing is kept. */
 static void lie_down(nh_part *p, chip *s) {
     chopper k[2];
-    choppers(s, k);
+    choppers(p, s, k);
     release(p, &s->e, k);
     s->live = s->wide_awake = false;
     nh_load(p, PIN_VS, 4e-6);
@@ -324,7 +330,7 @@ static void go_on(nh_part *p, chip *s) {
         check_reference(p);
     }
     chopper k[2];
-    choppers(s, k);
+    choppers(p, s, k);
     next = earlier(next, wire_step(p, &s->w, PIN_DIAG1_SW, PORT_WIRE, s));
     next = earlier(next, chop(p, &s->e, k, s, !nh_level(p, PIN_DRV_ENN)));
     if (s->e.c[0].shorted || s->e.c[1].shorted)

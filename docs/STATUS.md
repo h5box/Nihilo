@@ -176,6 +176,9 @@ point. Closed chains and a base that moves cannot be said.
   time and the same currents at every temperature.
 - No resistance is below 10 µΩ, and none before the base of a transistor below 0.1 Ω: smaller values
   count as these.
+- In the circuit every transistor inside a chip has its resistance of 25 °C, however hot the chip gets: a motor bridge gives a
+  little more voltage than a warm one. Its heat is reckoned with the hot one (docs/PHYSICS.md, "Heat that grows"), and the
+  motor drivers have the most resistance that their data sheets allow, not the typical one.
 - A `bridge` has no switching losses: none from its edges, from the charge of its transistors or
   from the recovery of its diodes. Without `--exact` a bridge with a coil or a motor behind it does
   not switch at all but has the mean voltage and heat of a period; then the coil and the motor
