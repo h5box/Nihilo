@@ -194,22 +194,16 @@ Not everybody knows messages. If somebody on the way reads edges, and always in 
 character is made of edges as well, and a port that hears messages samples characters that others
 make bit by bit.
 
-A pulse train (`nh_pwm`) is told to those who hear it if all of them take it as a message, and
-otherwise makes edges on the wire.
+A pulse train (`nh_pwm`, and `nh_pwm_around` with the pulse at both ends of the period) is told to those who hear it
+if all of them take it as a message; otherwise it makes edges on the wire. A part that is told may answer that it wants the
+edges, and may ask to be asked again (`nh_pulses_again`), always at the start of a period. In `exact` there are always edges.
 
 ### Shafts
 
 What turns together is a net of `shaft` ports. `rt/shaft.c` adds up torques, moments of inertia,
 friction and stops, and has the angle and the speed between two changes in closed form, so a shaft
-costs nothing while nobody asks for it.
-
-A `pmsm` or `dcmotor` among the elements of a part turns the `shaft` port of that part. Every 50 us, 20 us in `exact`,
-motor and shaft tell each other how it went (`nh_shaft_due`): the circuit gets angle, speed and acceleration of the shaft,
-the shaft gets the torque. Until the next time it is the present torque, and what that misses is made good then with
-the integral that the circuit has kept, so no momentum is lost, whatever switches do in between. A motor with
-brushes and one with magnets that start, idle and are loaded stay within 0.04 % of the solution of their equations in
-`fast` and 0.02 % in `exact` (`tests/runtime_motors.rs`). In a machine the shaft is lent by the bodies for a step
-(`nh_shaft_lend`): its inertia, friction and stops are theirs then.
+costs nothing while nobody asks for it. `nh_on_shaft` tells a part what the others have said, for a
+gear or a servo whose losses depend on it.
 
 [analog.md](../crates/nihilo-native/rt/analog.md) has the equations, how the
 circuit is cut into clusters, and what is measured. A signal net with linear
@@ -230,7 +224,7 @@ those of one board do. Each unit's firmware is built in its own project, from th
     let stand = Stand::build(&machine, root, &projects)?;     // projects: of machine.designs
     let mut s = stand.start(Fidelity::Fast)?;                 // a Session of stand.whole.design
     let played = stand.play(&mut s, &machine.scenarios[0], &RunOptions::default())?;
-    played.checks[i]                                          // of expects[i]; None: about joints or heat
+    played.checks[i]                                          // of expects[i]; None: about heat
     played.motion.links[stand.moving.joints[j]].angle         // of joint j at the times motion.at
 
 `Whole::part` and `Whole::net` lead from a unit to that design; `Whole::scenario` is the scenario without what is about
@@ -292,6 +286,9 @@ A circuit takes many steps within one of the bodies. `nh_bodies_lend` gives it t
 an angle, a speed, an inertia and a constant torque with everything in them that hangs on it, rubs or stands at a
 stop. `nh_bodies_take` turns the speed that the circuit ends with into the mean torque of the motor, and after the step the
 shaft has that speed.
+
+The arm of `registry/world/so101` does the same in a device: its six joints are shafts, on which servos hang, and the
+engine is asked every millisecond.
 
 `nihilo_motion::mjcf` and `urdf` read robots and write them. MJCF takes everything but the losses of
 gears: a gear that gives way becomes a rotor of its own and a tendon with a dead band. URDF has no word
@@ -415,7 +412,15 @@ E) `-Os -ffreestanding -fno-builtin -nostdlib -ffunction-sections -fdata-section
 -fuse-ld=lld -Wl,--gc-sections` and the package's own flags. There is no C library:
 firmware can include the freestanding headers, and `fw/builtins.c` and
 `fw/softfloat.c` supply multiplication, division, memory functions and floating
-point where the chip has none.
+point where the chip has none, `fw/math.c` `sqrtf` and `fmaf`.
+
+For a Cortex-M the target is `thumbv6m-none-eabi`, or `thumbv7em-none-eabihf` with
+`-mcpu=cortex-m4 -mfpu=fpv4-sp-d16`. `fw/arm.c` gives those routines the names and the ways of passing
+values that Arm's run-time ABI asks for. What starts such a chip is the same for all of them:
+`fw/cortex.c` from reset to `main()`, `fw/cortex.ld` with the sections, `fw/cortex.h` for the
+vectors, the interrupt controller and code in fast memory. A package adds its memories and
+its interrupts. `tests/arm_firmware.rs` starts such firmware on machines that QEMU plays, and compares the simulator with them. `tests/thumb/storm.c` is firmware
+that lets exceptions nest, wait, chain and fail in random order; the core has to do what QEMU's does.
 
 The same bytes are flashed in the factory and translated for the simulator:
 `aot.rs` finds the code and emits C that counts cycles by the
@@ -448,6 +453,14 @@ that only wait are left out only while all their lines are there. The cycles are
 of our own over QEMU's list of executed instructions (`tests/aot_qemu.rs`, `tests/cpu/count.rs`).
 Compiler and library decide where a loop crosses a line, so times change with every build as they do in
 the chip.
+
+A program may write the flash behind itself, `McuInfo.rewritable` bytes of it. The image is the same for
+all devices and constants of it are part of the translated code, so what would change the image is a
+fault. The pages that differ lie in the state of the device, beside the models (`nh_flash.h`): they stay
+when the supply goes, and a snapshot has them. The model of the chip decides what erasing and
+programming do and calls `nh_flash_store()`. With `nh_flash_waits()` the core stands still from the first
+moment on in which it needs something from flash: at once if the store stands in flash, later if it
+stands in RAM and goes on there.
 
 ### Cores by Arm
 
@@ -496,6 +509,13 @@ cycle by cycle, and are compared at random with a second, slow description that 
 The drivers in `fw/` reach registers through `stm32_io.h` only. The tests of `nihilo-native` put
 another file of that name in front of it and so run the same drivers on this computer against the
 model, with nested interrupts as the core takes them (`tests/stm32/program.h`).
+
+`crates/nihilo-native/tests/drivers` is one suite for the drivers of every chip. Each `NAME.nhl` is a
+device with a gap for the chip and scenarios that say what has to happen on its wires, and `NAME.c` its
+program, which knows `hal.h` and no chip. A new chip is one entry in `CHIPS` of `drivers.rs`: its package
+and how it gets its supplies. What a chip lacks its `hal_mcu.h` does not define as `HAL_HAS_..`; the
+suite then leaves the case out and says so. A second test compares the headers with the cases, so that no
+function is without one unnoticed. `NIHILO_DRIVERS=uart,stm32g431` runs only what is named.
 
 ### Rust interface
 
@@ -646,12 +666,21 @@ impl Solid {
 pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64>;
 /// Steady state; `watts` per part.
 pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalReport;
+/// The same with the heat that currents make in copper, from `copper_heat`.
+pub fn heat_with(d: &Design, l: &Layout, watts: &[f64], copper: &[CopperHeat], ambient_c: f64) -> ThermalReport;
+pub fn copper_heat(d: &Design, l: &Layout, runs: &[SimReport], lasting: bool) -> Vec<CopperHeat>;
 /// Every supply net and ground, each in the scenario in which its copper loses most.
 pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop>;
 /// What copper adds to the voltage of every resistor through which a current is measured.
 pub fn shunts(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<ShuntReport>;
+/// The loop of every power stage in which current stops at once, and the volts that this makes.
+pub fn hot_loops(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<HotLoop>;
+/// Nets with more than 30 V between them that come close to each other.
+pub fn spacings(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<Spacing>;
 /// Heat of switching transistors, coils and cables by formulas: `Leg`, `Fet`, `copper_watts`.
 pub mod losses;
+/// Winding and housing of a motor, at rest and after seconds: `Motor`, `Load`, `Warm`.
+pub mod motor;
 /// Copper under a current that does not last: `Strip`.
 pub mod pulse;
 pub fn edges(d: &Design, runs: &[SimReport]) -> Vec<EdgeReport>;
@@ -667,14 +696,24 @@ assembler (`cpl`). KiCad turns a part on the solder side the other way round: it
 is `rot_deg` on F.Cu and `rot_deg + 180` on B.Cu.
 
 `nihilo_geom::place` says where a part may stand and how far a layout is from what the
-source wishes. The placer minimises that, `drc` and `check` report it.
+source wishes. The placer minimises that, `drc` and `check` report it. Beside the wishes and
+the length of all tracks it knows the loops of power stages, `layout/place/rings.rs`: from a
+supply through two switches in series, one of them a transistor, a shunt, ground and a
+capacitor. Which these are follows from the models of the parts. Each loop gets a capacitor
+of its own if there are enough that the source puts nowhere else.
+`manners.rs` keeps the transistors of such a loop 5 mm away from what is connected to an analog
+net, and regulators and transistors 10 mm away from a part with a stimulus `temperature`, where
+there is room; analog nets count more than others, those of a shunt most. These distances are
+taste, no rule: nothing reports when they are not kept.
 
 A side of the board and a layer of copper are two things. `Face`, top or bottom, is where a part
 stands, a letter is printed, the mask opens; `Copper(n)` is a layer of copper, 0 on the component
 side and counted downwards. Only the board knows which one is the last: `BoardSpec::coppers()` goes
 through all, `copper(face)` is the one on a side, `face(copper)` the side or none for a layer inside.
 `Placement::pad_faces` says from where a pad can be reached, `has_copper` in which layers it has some.
-Reports name a layer with `CopperName`: `top`, `in1`, `in2`, `bottom`.
+Reports name a layer with `CopperName`: `top`, `in1`, `in2`, `bottom`. What a board of more than two
+layers is pressed from is a `Stackup` of `nihilo_ir::stackup`; `BoardSpec::{copper_um_of, dielectrics,
+copper_depth_mm}` answer for every board how thick a layer is, what insulates it and how deep it lies.
 
 `nihilo_geom::copper` says what a finished layout is in copper and in holes,
 `nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,

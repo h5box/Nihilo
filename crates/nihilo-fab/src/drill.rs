@@ -20,19 +20,24 @@ pub fn drill_file(d: &Design, l: &Layout, plated: bool) -> String {
         let (purpose, centre, size, rot_deg) = match hole.origin {
             Origin::Pad(part, i) => {
                 let (Some(p), pad) = (l.placement(part), &d.footprint(part).pads[i]) else { continue };
-                let purpose = if plated { "ComponentDrill" } else { "MechanicalDrill" };
+                let purpose = match pad.kind {
+                    PadKind::Via => "ViaDrill",
+                    PadKind::Tht => "ComponentDrill",
+                    PadKind::Smd | PadKind::Npth => "MechanicalDrill",
+                };
                 (purpose, p.apply((pad.x, pad.y)), pad.drill.unwrap_or_default(), p.rot_deg)
             }
             Origin::Via(i) => ("ViaDrill", (l.vias[i].x_mm, l.vias[i].y_mm), round(l.vias[i].drill_mm), 0.0),
             Origin::Screw(i) => ("MechanicalDrill", (d.board.holes[i].x_mm, d.board.holes[i].y_mm), round(d.board.holes[i].drill_mm), 0.0),
-            Origin::Track(_) => continue,
+            Origin::Track(_) | Origin::Window(..) => continue,
         };
         let width_um = (size.0.min(size.1) * 1e3).round() as u64;
         tools.entry((purpose, width_um)).or_default().push(ends(centre, size, rot_deg));
     }
 
     let mut out = String::from("M48\n");
-    let kind = if plated { "Plated,1,2,PTH" } else { "NonPlated,1,2,NPTH" };
+    let kind = if plated { ("Plated", "PTH") } else { ("NonPlated", "NPTH") };
+    let kind = format!("{},1,{},{}", kind.0, d.board.layers, kind.1);
     let _ = writeln!(out, "; {} {}", text(&d.name), text(&d.version));
     let _ = writeln!(out, "; #@! TF.GenerationSoftware,Nihilo,nihilo-fab,{}", env!("CARGO_PKG_VERSION"));
     let _ = writeln!(out, "; #@! TF.SameCoordinates\n; #@! TF.FileFunction,{kind}\nMETRIC");

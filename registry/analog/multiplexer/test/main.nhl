@@ -1,0 +1,174 @@
+// Voltages through each multiplexer into 10 kohm: what arrives is the divider with the typical
+// resistance of the datasheets, 470 ohm of the CD4000 parts at 5 V, 90 ohm of the 74HC4067 and
+// 7 ohm of the SN74LVC1G3157 at 4.5 V, less at 5 V.
+use passive
+use analog/multiplexer
+use world/bench-supply
+
+device MultiplexerTest {
+    net V5 5V
+    net MINUS -5V
+    net GND ground
+    net S0
+    net S1
+    net S2
+    net S3
+    net OFF
+
+    harness {
+        main: BenchSupply
+        main.P -- V5
+        main.N -- GND
+        minus: NegativeSupply
+        minus.P -- GND
+        minus.N -- MINUS
+        s0: BenchSupply
+        s0.P -- S0
+        s0.N -- GND
+        s1: BenchSupply
+        s1.P -- S1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- S2
+        s2.N -- GND
+        s3: BenchSupply
+        s3.P -- S3
+        s3.N -- GND
+        off: BenchSupply
+        off.P -- OFF
+        off.N -- GND
+        one: BenchSupply
+        one.P -- ONE
+        one.N -- GND
+        two: BenchSupply
+        two.P -- TWO
+        two.N -- GND
+    }
+    net ONE
+    net TWO
+
+    // CH5 and CH2 of 8; the other channels lie on ground.
+    m8: Mux4051
+    m8.VDD -- V5
+    m8.VEE -- MINUS
+    m8.VSS -- GND
+    m8.INH -- OFF
+    m8.A -- S0
+    m8.B -- S1
+    m8.C -- S2
+    m8.CH5 -- ONE
+    m8.CH2 -- TWO
+    m8.CH0 -- GND
+    m8.CH1 -- GND
+    m8.CH3 -- GND
+    m8.CH4 -- GND
+    m8.CH6 -- rn: Res(10k) -- MINUS
+    m8.CH7 -- GND
+    net OUT8
+    m8.COM -- OUT8 -- r8: Res(10k) -- GND
+
+    // Both halves turn with the same address.
+    m4: Mux4052
+    m4.VDD -- V5
+    m4.VEE -- GND
+    m4.VSS -- GND
+    m4.INH -- OFF
+    m4.A -- S0
+    m4.B -- S1
+    m4.XCH1 -- ONE
+    m4.YCH1 -- TWO
+    m4.XCH2 -- TWO
+    m4.YCH2 -- ONE
+    m4.XCH0 -- GND
+    m4.YCH0 -- GND
+    m4.XCH3 -- GND
+    m4.YCH3 -- GND
+    net OUTX
+    net OUTY
+    m4.XCOM -- OUTX -- rx: Res(10k) -- GND
+    m4.YCOM -- OUTY -- ry: Res(10k) -- GND
+
+    m16: Mux4067
+    m16.VCC -- V5
+    m16.GND -- GND
+    m16.E -- OFF
+    m16.S0 -- S0
+    m16.S1 -- S1
+    m16.S2 -- S2
+    m16.S3 -- S3
+    m16.I13 -- ONE
+    m16.I10 -- TWO
+    m16.I0 -- GND
+    m16.I1 -- GND
+    m16.I2 -- GND
+    m16.I3 -- GND
+    m16.I4 -- GND
+    m16.I5 -- GND
+    m16.I6 -- GND
+    m16.I7 -- GND
+    m16.I8 -- GND
+    m16.I9 -- GND
+    m16.I11 -- GND
+    m16.I12 -- GND
+    m16.I14 -- GND
+    m16.I15 -- GND
+    net OUT16
+    m16.COM -- OUT16 -- r16: Res(10k) -- GND
+
+    m2: Switch3157
+    m2.VCC -- V5
+    m2.GND -- GND
+    m2.S -- S0
+    m2.B1 -- ONE
+    m2.B2 -- TWO
+    net OUT2
+    m2.A -- OUT2 -- r2: Res(1k) -- GND
+}
+
+// Address 5, then 2 (of 16: 13, then 10), then off.
+scenario channels for 40ms {
+    at 0s set main.volts 5V
+    at 0s set minus.volts 0V
+    at 0s set one.volts 2V
+    at 0s set two.volts 4V
+    at 0s set s0.volts 5V
+    at 0s set s2.volts 5V
+    at 0s set s1.volts 0V
+    at 0s set s3.volts 5V
+    at 0s set off.volts 0V
+    // 2 V through 470 ohm into 10 kohm: 1.910 V, 4 V: 3.820 V.
+    expect volts OUT8 1.905V..1.915V from 8ms to 10ms
+    expect volts OUTX 1.905V..1.915V from 8ms to 10ms
+    expect volts OUTY 3.81V..3.83V from 8ms to 10ms
+    expect volts OUT16 1.98V..1.985V from 8ms to 10ms
+    expect volts OUT2 3.97V..3.98V from 8ms to 10ms
+    at 11ms set s0.volts 0V
+    at 11ms set s1.volts 5V
+    at 11ms set s2.volts 0V
+    expect volts OUT8 3.81V..3.83V from 18ms to 20ms
+    expect volts OUTX 3.81V..3.83V from 18ms to 20ms
+    expect volts OUTY 1.905V..1.915V from 18ms to 20ms
+    expect volts OUT16 3.96V..3.97V from 18ms to 20ms
+    expect volts OUT2 1.985V..1.99V from 18ms to 20ms
+    at 21ms set off.volts 5V
+    expect volts OUT8 -5mV..5mV from 28ms
+    expect volts OUTX -5mV..5mV from 28ms
+    expect volts OUT16 -15mV..15mV from 28ms
+    expect volts OUT2 1.985V..1.99V from 28ms
+}
+
+// With VEE at -5 V a signal below ground passes as well. 180 ohm are between VDD and VEE of 10 V.
+scenario below-ground for 20ms {
+    at 0s set main.volts 5V
+    at 0s set minus.volts -5V
+    at 0s set two.volts 4V
+    at 0s set s0.volts 0V
+    at 0s set s1.volts 5V
+    at 0s set s2.volts 0V
+    at 0s set off.volts 0V
+    // CH2: 4 V * 10 / 10.18
+    expect volts OUT8 3.925V..3.935V from 7ms to 9ms
+    at 10ms set s2.volts 5V
+    // CH6: -5 V * 10 / 20.18
+    expect volts OUT8 -2.483V..-2.473V from 17ms
+}

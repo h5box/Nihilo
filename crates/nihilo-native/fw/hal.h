@@ -92,7 +92,7 @@ void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t duty_permille);
  * inactive level.
  *
  * A chip whose hardware cannot do this has neither of these functions, and firmware that
- * calls one does not build for it. */
+ * calls one does not build for it. Where they are, hal_mcu.h defines HAL_HAS_PULSES. */
 int hal_pulses(hal_pwm out, const uint8_t *data, size_t n, uint32_t zero_ns, uint32_t one_ns, uint32_t period_ns);
 /* The same for bytes that need not lie in memory: next(state) returns one after the other,
  * always some ahead of the pulses, and must on average be faster than those of a byte. */

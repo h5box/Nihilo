@@ -4,9 +4,11 @@ use crate::judge;
 use crate::load::{Flow, Over, currents};
 use crate::network::Network;
 use crate::sheet::{Groups, Lattice, Sheet};
+use crate::stack::{Foil, foils};
 use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, copper, intersect, place, point_segment};
 use nihilo_ir::{
-    CopperName, Design, Face, Layout, NetId, NetKind, PartClass, PartId, Paths, PinKind, PinRef, Placement, RailDrop, RectMm, SimReport,
+    BoardSpec, Copper, CopperName, Design, Layout, NetId, NetKind, PartClass, PartId, Paths, PinKind, PinRef, Placement, Polygon, RailDrop,
+    RectMm, SimReport, ViaLoad,
 };
 
 /// Annealed copper at 20 C, ohm metres, and what a kelvin adds to it.
@@ -48,6 +50,8 @@ pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop> {
                     second_per_mm: r.amps_per_mm,
                     second_amps: r.dense_amps,
                     second_at: r.dense_at,
+                    second_via: r.via,
+                    via: None,
                     amps_per_mm: 0.0,
                     dense_amps: 0.0,
                     dense_at: None,
@@ -63,12 +67,71 @@ pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop> {
             worst.paths = dense.paths;
             let dense = if judge::brief_warmth(d, &b) > judge::brief_warmth(d, &a) { b } else { a };
             (worst.second_per_mm, worst.second_amps, worst.second_at) = (dense.second_per_mm, dense.second_amps, dense.second_at);
+            let hotter = |a: Option<ViaLoad>, b: Option<ViaLoad>| {
+                [a, b].into_iter().flatten().max_by(|a, b| judge::via_warmth(a).total_cmp(&judge::via_warmth(b)))
+            };
+            (worst.via, worst.second_via) = (hotter(a.via, b.via), hotter(a.second_via, b.second_via));
             worst
         })?;
         let more = judge::brief_warmth(d, &all) > judge::warmth(d, &all);
-        Some(if more { all } else { RailDrop { second_per_mm: 0.0, second_amps: 0.0, second_at: None, ..all } })
+        let all = if more { all } else { RailDrop { second_per_mm: 0.0, second_amps: 0.0, second_at: None, ..all } };
+        let heat = |v: Option<ViaLoad>| v.map_or(0.0, |v| judge::via_warmth(&v));
+        Some(if heat(all.second_via) > heat(all.via) { all } else { RailDrop { second_via: None, ..all } })
     };
     currents(d, runs).into_iter().filter_map(worst).collect()
+}
+
+/// Heat that a current makes in the copper around one place.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CopperHeat {
+    pub layer: Copper,
+    pub at: Point,
+    /// With copper as warm as the warmest room.
+    pub watts: f64,
+}
+
+/// The heat of the copper of every net in the scenario in which it carries most, or, with
+/// `lasting`, in its worst second as if that went on for good. A net whose currents would warm
+/// the thinnest track by less than 10 K is left out.
+pub fn copper_heat(d: &Design, l: &Layout, runs: &[SimReport], lasting: bool) -> Vec<CopperHeat> {
+    let through = |f: &Flow| f.pins.values().filter(|a| **a > 0.0).sum::<f64>();
+    let one = |(net, flows): (NetId, Vec<Flow>)| {
+        let all = flows.iter().filter(|f| lasting || f.over == Over::Scenario);
+        let most = all.max_by(|a, b| through(a).total_cmp(&through(b)))?;
+        if judge::warmth_in(d, through(most), thinnest(d, l, net)) <= judge::WARM_K {
+            return None;
+        }
+        Some(copper_heat_at(d, l, net, &most.pins.iter().map(|(p, a)| (*p, *a)).collect::<Vec<_>>()))
+    };
+    currents(d, runs).into_iter().filter_map(one).flatten().collect()
+}
+
+/// The same for one net and stated currents, as in [`rail_drop`].
+pub fn copper_heat_at(d: &Design, l: &Layout, net: NetId, amps: &[(PinRef, f64)]) -> Vec<CopperHeat> {
+    let Some(rail) = Rail::new(d, l, net, amps) else { return Vec::new() };
+    let mesh = Mesh::new(&rail, CELL_MM);
+    let volts = mesh.solve(&rail).0;
+    let made = |a: usize, b: usize, g: f64| volts[a].zip(volts[b]).map_or(0.0, |(a, b)| g * (a - b) * (a - b));
+    let mut watts: Vec<Vec<f64>> = mesh.sheets.iter().map(|s| vec![0.0; s.pieces.len()]).collect();
+    for (layer, joint, links) in mesh.ways() {
+        let half = links.iter().map(|(a, b, g)| made(*a, *b, *g)).sum::<f64>() / 2.0;
+        let j = &mesh.sheets[layer].joints[joint];
+        [j.from, j.to].into_iter().for_each(|p| watts[layer][p] += half);
+    }
+    let mut out = Vec::new();
+    for (layer, (sheet, watts)) in mesh.sheets.iter().zip(watts).enumerate() {
+        let warm = sheet.pieces.iter().zip(watts).filter(|(_, w)| *w > 0.0);
+        out.extend(warm.map(|(p, watts)| CopperHeat { layer: Copper(layer as u8), at: mesh.lattice.centre(p.cell), watts }));
+    }
+    // A barrel gives half of its heat to each of the layers that it joins.
+    for b in &mesh.barrels {
+        let [a, c] = b.nodes.map(|n| mesh.merged[n]);
+        let watts = made(a, c, b.siemens) / 2.0;
+        if watts > 0.0 {
+            out.extend([b.above, b.above + 1].map(|layer| CopperHeat { layer: Copper(layer as u8), at: b.at, watts }));
+        }
+    }
+    out
 }
 
 /// Width of the thinnest copper that the net may have.
@@ -102,8 +165,8 @@ pub(crate) fn warmer(celsius: f64) -> f64 {
 
 /// Siemens of a square of copper. The board is taken to be as warm as the warmest
 /// room that the device is made for.
-fn sheet_siemens(d: &Design) -> f64 {
-    d.board.copper_um * 1e-6 / (RESISTIVITY * warmer(d.limits.ambient_c.max))
+fn sheet_siemens(d: &Design, foil: &Foil) -> f64 {
+    foil.um * 1e-6 / (RESISTIVITY * warmer(d.limits.ambient_c.max))
 }
 
 /// A supply net and what flows through it.
@@ -179,7 +242,7 @@ impl<'a> Rail<'a> {
         let tightest = used.clone().map(|(r, _)| (*r, drop(*r))).filter(|x| spare(self.d, self.net, x).is_finite());
         let tightest = tightest.min_by(|a, b| spare(self.d, self.net, a).total_cmp(&spare(self.d, self.net, b)));
         let amps = used.map(|(_, a)| a).sum();
-        let (amps_per_mm, dense_at) = mesh.densest(&flows);
+        let (amps_per_mm, dense_at) = mesh.densest(&self.d.board, &flows);
         RailDrop {
             net: self.net,
             amps,
@@ -192,6 +255,8 @@ impl<'a> Rail<'a> {
             second_per_mm: 0.0,
             second_amps: 0.0,
             second_at: None,
+            via: mesh.busiest_via(self.l, &volts),
+            second_via: None,
             paths: Paths::Fed,
         }
     }
@@ -210,7 +275,7 @@ impl<'a> Rail<'a> {
 /// else the contacts through which the outside does.
 fn sources(d: &Design, net: NetId) -> Vec<PinRef> {
     let has = |part: PartId, kind: PinKind| d.def(part).pins.iter().any(|p| p.kind == kind);
-    let on_board = |r: &PinRef| !d.def(r.part).is_virtual();
+    let on_board = |r: &PinRef| d.def(r.part).on_board();
     let contact = |r: &PinRef| d.def(r.part).class == PartClass::Connector;
     // Nets that something outside of the board feeds.
     let fed = |n: NetId| d.pins_on(n).any(|(r, p)| p.kind == PinKind::PowerOut && !on_board(&r));
@@ -246,17 +311,29 @@ struct Cut {
     node: usize,
 }
 
-/// The copper of a net as a network. Nodes are its pieces on both layers, then
-/// one per pin with a current, then two per plated hole.
+struct Barrel {
+    at: Point,
+    /// The upper one of the two layers that it joins.
+    above: usize,
+    nodes: [usize; 2],
+    siemens: f64,
+    /// Which via it belongs to. A lead with its solder fills the hole of a pad.
+    via: Option<usize>,
+}
+
+/// The copper of a net as a network. Nodes are its pieces layer by layer, then
+/// one per pin with a current, then one per plated hole and layer.
 struct Mesh {
     lattice: Lattice,
-    sheets: [Sheet; 2],
-    /// Siemens per square.
-    square: f64,
+    /// By [`nihilo_ir::Copper::index`].
+    sheets: Vec<Sheet>,
+    foils: Vec<Foil>,
+    /// Siemens per square and layer.
+    square: Vec<f64>,
     pins: Vec<PinRef>,
     contacts: Vec<Contact>,
-    /// Barrels of plated holes: their two nodes and siemens.
-    barrels: Vec<(usize, usize, f64)>,
+    /// Walls of plated holes from one layer to the next.
+    barrels: Vec<Barrel>,
     /// Ordered by layer, joint and place.
     cuts: Vec<Cut>,
     /// Nodes that are one by touching each other, numbered anew.
@@ -267,19 +344,20 @@ struct Mesh {
 impl Mesh {
     fn new(rail: &Rail, cell: f64) -> Mesh {
         let (d, l) = (rail.d, rail.l);
-        let areas = Face::ALL.map(|layer| copper::of_net(d, l, d.board.copper(layer), rail.net));
+        let areas: Vec<Vec<Polygon>> = d.board.coppers().map(|layer| copper::of_net(d, l, layer, rail.net)).collect();
         let bounds: Vec<Rect> = areas.iter().filter_map(|a| nihilo_geom::bounds(a)).collect();
         let bounds = Rect::around(bounds.iter().flat_map(|b| [b.min, b.max])).expect("placed pins have pads");
         let size = (bounds.max.0 - bounds.min.0) * (bounds.max.1 - bounds.min.1);
         let lattice = Lattice::over(bounds, cell.max((size / MOST_CELLS).sqrt()));
-        let sheets = areas.map(|a| Sheet::cut(&a, &lattice));
+        let sheets: Vec<Sheet> = areas.iter().map(|a| Sheet::cut(a, &lattice)).collect();
         let mut pins: Vec<PinRef> = rail.loads.iter().map(|(r, _)| *r).chain(rail.feeds.iter().chain(&rail.probes).copied()).collect();
         pins.sort();
         pins.dedup();
-        let count = sheets[0].pieces.len() + sheets[1].pieces.len() + pins.len();
-        let square = sheet_siemens(d);
+        let count = sheets.iter().map(|s| s.pieces.len()).sum::<usize>() + pins.len();
+        let foils = foils(&d.board);
+        let square = foils.iter().map(|f| sheet_siemens(d, f)).collect();
         let (contacts, barrels) = (Vec::new(), Vec::new());
-        let mut mesh = Mesh { lattice, sheets, square, pins, contacts, barrels, cuts: Vec::new(), merged: Vec::new(), count };
+        let mut mesh = Mesh { lattice, sheets, foils, square, pins, contacts, barrels, cuts: Vec::new(), merged: Vec::new(), count };
         mesh.add_pads(d, l, &rail.exact);
         mesh.add_holes(rail);
         mesh.touch();
@@ -287,11 +365,11 @@ impl Mesh {
     }
 
     fn first(&self, layer: usize) -> usize {
-        layer * self.sheets[0].pieces.len()
+        self.sheets[..layer].iter().map(|s| s.pieces.len()).sum()
     }
 
     fn pin_node(&self, r: PinRef) -> usize {
-        self.first(1) + self.sheets[1].pieces.len() + self.pins.binary_search(&r).expect("every pin with a current has a node")
+        self.first(self.sheets.len()) + self.pins.binary_search(&r).expect("every pin with a current has a node")
     }
 
     fn node(&self, r: PinRef) -> usize {
@@ -310,7 +388,7 @@ impl Mesh {
                 {
                     rim = covered;
                 }
-                for layer in at.pad_faces(pad) {
+                for layer in d.board.coppers().filter(|layer| at.has_copper(pad, &d.board, *layer)) {
                     let contact = Contact { layer: layer.index(), node: self.pin_node(r), rim: rim.clone(), near: NEAR_PAD_MM };
                     self.contacts.push(contact);
                 }
@@ -320,16 +398,22 @@ impl Mesh {
 
     fn add_holes(&mut self, rail: &Rail) {
         for hole in copper::holes(rail.d, rail.l).iter().filter(|h| h.net == Some(rail.net) && h.plated) {
-            let nodes = [self.count, self.count + 1];
-            self.count += 2;
+            let first = self.count;
+            self.count += self.sheets.len();
             let rim = hole.shape.grown(PLATING_MM).polygon(TOLERANCE_MM);
-            for (layer, node) in nodes.into_iter().enumerate() {
-                self.contacts.push(Contact { layer, node, rim: rim.clone(), near: NEAR_HOLE_MM });
+            for layer in 0..self.sheets.len() {
+                self.contacts.push(Contact { layer, node: first + layer, rim: rim.clone(), near: NEAR_HOLE_MM });
             }
-            // Millimetres of wall that conduct, side by side, over the thickness.
-            let squares = perimeter(&hole.shape.grown(PLATING_MM / 2.0)) / rail.d.board.thickness_mm;
-            let siemens = self.square * squares * PLATING_MM / (rail.d.board.copper_um * 1e-3);
-            self.barrels.push((nodes[0], nodes[1], siemens));
+            // Millimetres of wall that conduct, side by side, over the way from layer to layer.
+            let wall = perimeter(&hole.shape.grown(PLATING_MM / 2.0));
+            let via = if let copper::Origin::Via(i) = hole.origin { Some(i) } else { None };
+            let b = hole.shape.bounds();
+            let at = ((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0);
+            for layer in 1..self.sheets.len() {
+                let squares = wall / (self.foils[layer].depth_mm - self.foils[layer - 1].depth_mm);
+                let siemens = self.square[0] * squares * PLATING_MM / self.foils[0].mm();
+                self.barrels.push(Barrel { at, above: layer - 1, nodes: [first + layer - 1, first + layer], siemens, via });
+            }
         }
     }
 
@@ -382,13 +466,13 @@ impl Mesh {
     /// contacts it crosses in between. Yields layer, joint, and the links.
     fn ways(&self) -> impl Iterator<Item = (usize, usize, Vec<(usize, usize, f64)>)> + '_ {
         let mut cuts = self.cuts.iter().peekable();
-        let joints = (0..2).flat_map(|layer| (0..self.sheets[layer].joints.len()).map(move |j| (layer, j)));
+        let joints = (0..self.sheets.len()).flat_map(|layer| (0..self.sheets[layer].joints.len()).map(move |j| (layer, j)));
         joints.map(move |(layer, joint)| {
             let j = &self.sheets[layer].joints[joint];
             let ends = [j.from, j.to].map(|p| self.merged[self.first(layer) + p]);
             let (mut links, mut node, mut at) = (Vec::with_capacity(1), ends[0], 0.0);
             // Contacts that end a hair before a centre must not spoil the numbers.
-            let siemens = |share: f64| self.square * j.open / self.lattice.cell / share.max(0.02);
+            let siemens = |share: f64| self.square[layer] * j.open / self.lattice.cell / share.max(0.02);
             while let Some(cut) = cuts.next_if(|c| (c.layer, c.joint) == (layer, joint)) {
                 if cut.from > at {
                     links.push((node, self.merged[cut.node], siemens(cut.from - at)));
@@ -404,20 +488,20 @@ impl Mesh {
 
     /// Volts per node, none where no copper leads to a source, and the current
     /// through every joint.
-    fn solve(&self, rail: &Rail) -> (Vec<Option<f64>>, [Vec<f64>; 2]) {
+    fn solve(&self, rail: &Rail) -> (Vec<Option<f64>>, Vec<Vec<f64>>) {
         let mut net = Network::new(self.count);
         let mut connected = Groups::new(self.count);
         let mut link = |a: usize, b: usize, g: f64| {
             net.link(a, b, g);
             connected.join(a, b);
         };
-        self.barrels.iter().for_each(|(a, b, g)| link(self.merged[*a], self.merged[*b], *g));
+        self.barrels.iter().for_each(|b| link(self.merged[b.nodes[0]], self.merged[b.nodes[1]], b.siemens));
         self.ways().for_each(|(_, _, links)| links.into_iter().for_each(|(a, b, g)| link(a, b, g)));
         let feeds: Vec<usize> = rail.feeds.iter().map(|r| self.node(*r)).collect();
         let roots: Vec<usize> = feeds.iter().map(|n| connected.root(*n)).collect();
         let reached: Vec<bool> = (0..self.count).map(|n| roots.contains(&connected.root(n))).collect();
         // Far better than any copper: a source keeps its voltage.
-        feeds.iter().for_each(|n| net.hold(*n, 1e4 * self.square, 0.0));
+        feeds.iter().for_each(|n| net.hold(*n, 1e4 * self.square[0], 0.0));
         let mut total = 0.0;
         for (r, amps) in rail.loads.iter().filter(|(r, a)| *a > 0.0 && reached[self.node(*r)]) {
             net.feed(self.node(*r), -amps);
@@ -425,7 +509,7 @@ impl Mesh {
         }
         let mut volts = vec![0.0; self.count];
         net.solve(&mut volts, 1e-7 * total);
-        let mut flows = [0, 1].map(|layer| vec![0.0; self.sheets[layer].joints.len()]);
+        let mut flows: Vec<Vec<f64>> = self.sheets.iter().map(|s| vec![0.0; s.joints.len()]).collect();
         for (layer, joint, links) in self.ways() {
             let sum: f64 = links.iter().map(|(a, b, g)| g * (volts[*a] - volts[*b])).sum();
             flows[layer][joint] = sum / links.len().max(1) as f64;
@@ -433,11 +517,22 @@ impl Mesh {
         (volts.into_iter().zip(reached).map(|(v, reached)| reached.then_some(v)).collect(), flows)
     }
 
-    /// Largest current per width of copper, amperes per millimetre, where the
-    /// current has spread out, and the place. On a net that has no such place, the
+    /// The via that carries most, by the piece of it between two layers that carries most.
+    fn busiest_via(&self, l: &Layout, volts: &[Option<f64>]) -> Option<ViaLoad> {
+        let through = |b: &Barrel| {
+            let [from, to] = b.nodes.map(|n| volts[self.merged[n]]);
+            let via = &l.vias[b.via?];
+            Some(ViaLoad { at: (via.x_mm, via.y_mm), drill_mm: via.drill_mm, amps: (b.siemens * (from? - to?)).abs() })
+        };
+        let all = self.barrels.iter().filter_map(through).filter(|v| v.amps > 0.0);
+        all.reduce(|a, b| if judge::via_warmth(&b) > judge::via_warmth(&a) { b } else { a })
+    }
+
+    /// Largest current per width of copper, amperes per millimetre, for the thickness of its
+    /// foil, where the current has spread out, and the place. On a net that has no such place, the
     /// largest beside its contacts.
-    fn densest(&self, flows: &[Vec<f64>; 2]) -> (f64, Option<(CopperName, f64, f64)>) {
-        let mut largest = [(0.0f64, None); 2];
+    fn densest(&self, b: &BoardSpec, flows: &[Vec<f64>]) -> (f64, Option<(CopperName, f64, f64)>) {
+        let mut largest = [(0.0f64, 0.0f64, None); 2];
         for (layer, sheet) in self.sheets.iter().enumerate() {
             let carried = carried(sheet, &flows[layer]);
             let close = self.surroundings(layer);
@@ -445,16 +540,18 @@ impl Mesh {
                 let sum = |f: &dyn Fn(usize) -> f64| block.iter().map(|p| f(*p)).sum::<f64>();
                 let (x, y) = (sum(&|p| carried[p].0), sum(&|p| carried[p].1));
                 let density = x.hypot(y) / sum(&|p| sheet.pieces[p].area);
+                let strain = density / self.foils[layer].um;
                 let closest = block.iter().map(|p| close[*p]).max().unwrap_or(0) as usize;
-                if closest < 2 && density > largest[closest].0 {
+                if closest < 2 && strain > largest[closest].0 {
                     let centres = || block.iter().map(|p| self.lattice.centre(sheet.pieces[*p].cell));
                     let mean = |sum: f64| sum / block.len() as f64;
                     let (x, y) = (mean(centres().map(|c| c.0).sum()), mean(centres().map(|c| c.1).sum()));
-                    largest[closest] = (density, Some((Face::ALL[layer].into(), x, y)));
+                    largest[closest] = (strain, density, Some((b.copper_name(Copper(layer as u8)), x, y)));
                 }
             }
         }
-        if largest[0].0 > 0.0 { largest[0] } else { largest[1] }
+        let (_, density, at) = if largest[0].0 > 0.0 { largest[0] } else { largest[1] };
+        (density, at)
     }
 
     /// Per piece of a layer: 2 within a contact, 1 close to one, 0 elsewhere.

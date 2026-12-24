@@ -47,9 +47,18 @@ fn agrees(difference: &Value) -> bool {
 /// Function and polarity of every layer as docs/FAB.md wants them.
 fn assert_attributes(d: &Design, seen: &Value) {
     let name = nihilo_fab::file_name(d);
-    for (kind, function, polarity) in [
-        ("GTL", json!(["Copper", "L1", "Top"]), Some("Positive")),
-        ("GBL", json!(["Copper", "L2", "Bot"]), Some("Positive")),
+    let copper = d.board.coppers().map(|c| {
+        let (kind, last) = (copper_kind(d, c), d.board.layers - 1);
+        let place = if c.0 == 0 {
+            "Top"
+        } else if c.0 == last {
+            "Bot"
+        } else {
+            "Inr"
+        };
+        (kind, json!(["Copper", format!("L{}", c.0 + 1), place]), Some("Positive"))
+    });
+    let others = [
         ("GTS", json!(["Soldermask", "Top"]), Some("Negative")),
         ("GBS", json!(["Soldermask", "Bot"]), Some("Negative")),
         ("GTO", json!(["Legend", "Top"]), Some("Positive")),
@@ -57,14 +66,16 @@ fn assert_attributes(d: &Design, seen: &Value) {
         ("GTP", json!(["Paste", "Top"]), Some("Positive")),
         ("GBP", json!(["Paste", "Bot"]), Some("Positive")),
         ("GKO", json!(["Profile", "NP"]), None),
-    ] {
+    ];
+    for (kind, function, polarity) in copper.chain(others.map(|(kind, function, polarity)| (kind.into(), function, polarity))) {
         let said = &seen[format!("{name}.{kind}")]["attributes"];
         assert_eq!(said[".FileFunction"], function, "{kind}");
         assert_eq!(said.get(".FilePolarity"), polarity.map(|p| json!([p])).as_ref(), "{kind}");
         assert_eq!(said[".SameCoordinates"], json!([]), "{kind}");
         assert_eq!(said[".Part"], json!(["Single"]), "{kind}");
     }
-    for (kind, function) in [("PTH", "Plated,1,2,PTH"), ("NPTH", "NonPlated,1,2,NPTH")] {
+    let last = d.board.layers;
+    for (kind, function) in [("PTH", format!("Plated,1,{last},PTH")), ("NPTH", format!("NonPlated,1,{last},NPTH"))] {
         let said = seen[format!("{name}-{kind}.drl")]["attributes"].as_array().unwrap();
         assert!(said.contains(&json!(format!("TF.FileFunction,{function}"))), "{kind}: {said:?}");
         assert!(said.contains(&json!("TF.SameCoordinates")), "{kind}: {said:?}");
@@ -74,20 +85,21 @@ fn assert_attributes(d: &Design, seen: &Value) {
 /// What the copper says about pins and nets, piece by piece.
 fn assert_pins(d: &Design, l: &Layout, seen: &Value) {
     let name = nihilo_fab::file_name(d);
-    for (layer, kind) in [(Face::Top, "GTL"), (Face::Bottom, "GBL")] {
+    for (layer, kind) in d.board.coppers().map(|c| (c, copper_kind(d, c))) {
         let mut want: Vec<(String, (f64, f64))> = Vec::new();
-        for p in pieces(d, l, Copper(layer as u8)) {
+        for p in pieces(d, l, layer) {
             let net = p.net.map(|n| d.nets[n].name.clone());
             let (what, function, pin, net, at) = match p.origin {
                 Origin::Track(i) => ("Line", json!(["Conductor"]), json!(["-"]), net, l.tracks[i].to),
                 Origin::Via(i) => ("Flash", json!(["ViaPad"]), json!(["-"]), net, (l.vias[i].x_mm, l.vias[i].y_mm)),
-                Origin::Screw(_) => unreachable!("screws have no copper"),
+                Origin::Screw(_) | Origin::Window(..) => unreachable!("neither screws nor paste are copper"),
                 Origin::Pad(part, i) => {
                     let pad = &d.footprint(part).pads[i];
                     let pin = d.pad_pin(part, pad).map(|r| d.def(part).pins[r.pin].name.clone());
                     let function = match pad.kind {
                         _ if d.def(part).class == PartClass::TestPoint => json!(["TestPad"]),
                         PadKind::Smd => json!(["SMDPad", "CuDef"]),
+                        PadKind::Via => json!(["HeatsinkPad"]),
                         _ => json!(["ComponentPad"]),
                     };
                     let net = net.or_else(|| Some(if pin.is_some() { "N/C" } else { "" }.into()));
@@ -113,7 +125,7 @@ fn assert_pins(d: &Design, l: &Layout, seen: &Value) {
         }
         assert!(want.is_empty(), "{kind}: missing {want:?}");
         for region in seen[format!("{name}.{kind}")]["regions"].as_array().unwrap() {
-            let nets: Vec<&str> = l.pours.iter().filter(|p| p.layer == Copper(layer as u8)).map(|p| d.nets[p.net].name.as_str()).collect();
+            let nets: Vec<&str> = l.pours.iter().filter(|p| p.layer == layer).map(|p| d.nets[p.net].name.as_str()).collect();
             match region[0].as_bool().unwrap() {
                 true => assert!(region[1] == "Conductor" && nets.contains(&region[2].as_str().unwrap()), "{region}"),
                 false => assert_eq!(region[2], "-", "a hole in the copper belongs to no net"),
@@ -131,7 +143,7 @@ fn assert_holes(d: &Design, l: &Layout, seen: &Value) {
             let Some((w, h)) = pad.drill else { continue };
             let (x, y) = ((w - h).max(0.0) / 2.0, (h - w).max(0.0) / 2.0);
             let (a, b) = (p.apply((pad.x - x, pad.y - y)), p.apply((pad.x + x, pad.y + y)));
-            want.push((pad.kind == PadKind::Tht, [a.0, a.1, b.0, b.1, w.min(h)]));
+            want.push((pad.kind != PadKind::Npth, [a.0, a.1, b.0, b.1, w.min(h)]));
         }
     }
     want.extend(l.vias.iter().map(|v| (true, [v.x_mm, v.y_mm, v.x_mm, v.y_mm, v.drill_mm])));
@@ -173,6 +185,25 @@ fn a_real_board() {
 fn turned_parts_on_both_sides() {
     let (d, l) = lantern_board();
     assert_board("lantern", d, l, STEP_MM);
+}
+
+#[test]
+fn pads_below_the_case() {
+    let (d, l) = cooled_board();
+    assert_board("cooled", d, l, STEP_MM);
+}
+
+/// Ground inside, and every hole goes through it.
+#[test]
+fn four_and_six_layers() {
+    for layers in [4, 6] {
+        let (d, l) = pressed(&sentinel_board().0, &sentinel_board().1, layers);
+        assert_eq!(l.pours.len(), usize::from(layers));
+        assert_board(&format!("sentinel-{layers}"), &d, &l, STEP_MM);
+        let (d, l) = pressed(&lantern_board().0, &lantern_board().1, layers);
+        assert_board(&format!("lantern-{layers}"), &d, &l, STEP_MM);
+        assert_eq!(read_back(&format!("circuit-{layers}"), &d, &l).unwrap_or_else(|| circuit(&d)), circuit(&d));
+    }
 }
 
 /// Boards that somebody will want one day, and that make programs stumble.

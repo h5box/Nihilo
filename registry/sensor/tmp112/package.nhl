@@ -1,0 +1,94 @@
+package "1.0.0"
+brief "Small temperature sensors, 0.5 C and 2 C"
+use passive
+use model/regmap
+
+part Tmp112 {
+    class sensor
+    brief "TI TMP112A, 0.5 C from 0 C to 65 C, I2C"
+    pin 1 SCL input supply VDD vih 0.7 vil 0.3
+    pin 2 GND ground
+    pin 3 ALERT open-drain supply VDD drive 133ohm max 3mA
+    // Tied to ground: with another level it has another address than the one below.
+    pin 4 ADD0 input supply VDD vih 0.7 vil 0.3
+    pin 5 VDD power-in operating 1.4V..3.6V absolute -0.3V..4V
+    pin 6 SDA open-drain supply VDD vih 0.7 vil 0.3 drive 133ohm max 3mA
+    port i2c I2C { sda SDA; scl SCL; address 0x48; max 400kHz }
+    need decoupling VDD 10nF within 5mm
+
+    rating { theta-ja 240.2C/W; junction -55C..150C; ambient -40C..125C; esd-hbm 2kV }
+    // Error between the two temperatures, elsewhere, and for each volt that the supply is off
+    // 3.3 V; then how long a conversion takes.
+    param best number 0.5
+    param best-from number 0
+    param best-to number 65
+    param worst number 1
+    param per-volt number 0.25
+    param typical time 10.25ms
+    param longest time 11.25ms
+    stimulus temperature 25C -40C..125C "temperature of the board at the sensor" ask "temperature of the air beside the jig" "治具旁的气温" within 2C
+    // What one sensor differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: reads high by all the datasheet allows"
+    stimulus slowness 0 0..1 bench 0..1 "0: takes the typical times, 1: the longest ones"
+    // The sheet does not say from which voltage on it works; these are estimates.
+    behavior "tmp112.c" { symbol tmp112; supply VDD on 1.3V off 1V }
+    driver "tmp112_drv.c" "tmp112_drv.h"
+    source {
+        maker "Texas Instruments"; mpn "TMP112AIDRLR"; lcsc "C28927"
+        cpl 0deg; look-for "the dot at pin 1"
+        price 0.6861USD; price 0.586USD from 10; price 0.5154USD from 30
+        price 0.458USD from 100; price 0.4399USD from 500; price 0.4284USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tmp112.pdf"
+    }
+    // DRL0006A.
+    footprint "SOT-563" {
+        dual 6 pitch 0.5mm span 1.48mm pad 0.67mm x 0.3mm
+        pin1 -1.2mm 0.95mm
+    }
+    body 1.2mm x 1.6mm x 0.6mm color "#202020"
+}
+
+part Tmp102 {
+    class sensor
+    brief "TI TMP102, 2 C from -25 C to 85 C, I2C"
+    pin 1 SCL input supply VDD vih 0.7 vil 0.3
+    pin 2 GND ground
+    pin 3 ALERT open-drain supply VDD drive 133ohm max 3mA
+    // Tied to ground: with another level it has another address than the one below.
+    pin 4 ADD0 input supply VDD vih 0.7 vil 0.3
+    pin 5 VDD power-in operating 1.4V..3.6V absolute -0.3V..4V
+    pin 6 SDA open-drain supply VDD vih 0.7 vil 0.3 drive 133ohm max 3mA
+    port i2c I2C { sda SDA; scl SCL; address 0x48; max 400kHz }
+    need decoupling VDD 10nF within 5mm
+
+    rating { theta-ja 240.2C/W; junction -55C..150C; ambient -40C..125C; esd-hbm 2kV }
+    // Error between the two temperatures, elsewhere, and for each volt that the supply is off
+    // 3.3 V; then how long a conversion takes.
+    param best number 2
+    param best-from number -25
+    param best-to number 85
+    param worst number 3
+    param per-volt number 0.5
+    param typical time 10ms
+    param longest time 15ms
+    stimulus temperature 25C -40C..125C "temperature of the board at the sensor" ask "temperature of the air beside the jig" "治具旁的气温" within 2C
+    // What one sensor differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: reads high by all the datasheet allows"
+    stimulus slowness 0 0..1 bench 0..1 "0: takes the typical times, 1: the longest ones"
+    // The sheet does not say from which voltage on it works; these are estimates.
+    behavior "tmp112.c" { symbol tmp112; supply VDD on 1.3V off 1V }
+    driver "tmp112_drv.c" "tmp112_drv.h"
+    source {
+        maker "Texas Instruments"; mpn "TMP102AIDRLR"; lcsc "C99269"
+        cpl 0deg; look-for "the dot at pin 1"
+        price 0.5882USD; price 0.4847USD from 10; price 0.4124USD from 30
+        price 0.3516USD from 100; price 0.3319USD from 500; price 0.3204USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tmp102.pdf"
+    }
+    // DRL0006A.
+    footprint "SOT-563" {
+        dual 6 pitch 0.5mm span 1.48mm pad 0.67mm x 0.3mm
+        pin1 -1.2mm 0.95mm
+    }
+    body 1.2mm x 1.6mm x 0.6mm color "#202020"
+}

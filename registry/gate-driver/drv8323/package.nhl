@@ -1,0 +1,153 @@
+package "1.0.0"
+brief "Three-phase gate drivers for 6 V to 60 V with current sense amplifiers"
+
+// After the datasheet SLVSDJ3D, February 2017, revised March 2022.
+part Drv8323h {
+    class other
+    brief "TI DRV8323H, set by resistors, three shunt amplifiers, WQFN-40"
+
+    // 100 kohm to ground inside: 7.5.
+    cell logic { vih 1.5V; vil 0.8V; absolute -0.3V..5.75V }
+    pin 1 CPL passive
+    pin 2 CPH passive
+    pin 3 VCP power-out operating 4V..80V
+    pin 4 VM power-in operating 6V..60V absolute -0.3V..65V
+    pin 5 VDRAIN analog absolute -0.3V..65V required
+    pin 6 GHA passive absolute -5V..80V
+    pin 7 SHA analog absolute -5V..70V
+    pin 8 GLA passive
+    pin 9 SPA analog absolute -1V..1V required
+    pin 10 SNA analog absolute -1V..1V required
+    pin 11 SNB analog absolute -1V..1V required
+    pin 12 SPB analog absolute -1V..1V required
+    pin 13 GLB passive
+    pin 14 SHB analog absolute -5V..70V
+    pin 15 GHB passive absolute -5V..80V
+    pin 16 GHC passive absolute -5V..80V
+    pin 17 SHC analog absolute -5V..70V
+    pin 18 GLC passive
+    pin 19 SPC analog absolute -1V..1V required
+    pin 20 SNC analog absolute -1V..1V required
+    pin 21 SOC analog max 5mA
+    pin 22 SOB analog max 5mA
+    pin 23 SOA analog max 5mA
+    pin 24 VREF power-in operating 3V..5.5V absolute -0.3V..5.75V
+    pin 25 nFAULT open-drain supply DVDD drive 20ohm absolute -0.3V..5.75V
+    pin 26 MODE analog absolute -0.3V..5.75V
+    pin 27 IDRIVE analog absolute -0.3V..5.75V
+    pin 28 VDS analog absolute -0.3V..5.75V
+    pin 29 GAIN analog absolute -0.3V..5.75V
+    pin 30 ENABLE input cell logic required
+    pin 31 CAL input cell logic
+    pin 32 AGND ground
+    pin 33 DVDD power-out operating 3V..3.6V max 30mA
+    pin 34 INHA input cell logic
+    pin 35 INLA input cell logic
+    pin 36 INHB input cell logic
+    pin 37 INLB input cell logic
+    pin 38 INHC input cell logic
+    pin 39 INLC input cell logic
+    pin 40 PGND ground
+    pin PAD EP ground
+    need decoupling DVDD 1uF within 4mm
+    need decoupling VM 100nF within 4mm
+    need decoupling VREF 100nF within 4mm
+    need pull-up nFAULT 10k
+
+    // Loads are the current sources of the gate drivers: `drv8323.c` sets them. The
+    // resistances of the charge pump and of the amplifiers' outputs are estimates.
+    // The energy of the charge pump does not show in the current of VM.
+    model {
+        supply on enabled AGND volts 0V ohms 1k
+        ldo logic_rail VM DVDD AGND enabled volts 3.3V dropout_ohms 20ohm limit 60mA en_volts 2V out_ohms 0.5ohm soft_start 100us
+        ldo low_rail VM vgls PGND enabled volts 11V dropout_ohms 0.5ohm limit 3A dropout_volts 1V en_volts 2V soft_start 100us
+        supply pump VCP VM volts 0V ohms 100ohm
+        load ha_up VCP GHA amps 0
+        load ha_down GHA SHA amps 0 volts_min 0.1V
+        load la_up vgls GLA amps 0
+        load la_down GLA PGND amps 0 volts_min 0.1V
+        resistor ha_off GHA SHA ohms 480k
+        resistor la_off GLA PGND ohms 150k
+        diode ha_clamp SHA GHA is 1e-14A rs 0.5ohm bv 16.5V
+        supply so_a SOA AGND volts 0V ohms 10ohm
+        load hb_up VCP GHB amps 0
+        load hb_down GHB SHB amps 0 volts_min 0.1V
+        load lb_up vgls GLB amps 0
+        load lb_down GLB PGND amps 0 volts_min 0.1V
+        resistor hb_off GHB SHB ohms 480k
+        resistor lb_off GLB PGND ohms 150k
+        diode hb_clamp SHB GHB is 1e-14A rs 0.5ohm bv 16.5V
+        supply so_b SOB AGND volts 0V ohms 10ohm
+        load hc_up VCP GHC amps 0
+        load hc_down GHC SHC amps 0 volts_min 0.1V
+        load lc_up vgls GLC amps 0
+        load lc_down GLC PGND amps 0 volts_min 0.1V
+        resistor hc_off GHC SHC ohms 480k
+        resistor lc_off GLC PGND ohms 150k
+        diode hc_clamp SHC GHC is 1e-14A rs 0.5ohm bv 16.5V
+        supply so_c SOC AGND volts 0V ohms 10ohm
+        resistor mode_up DVDD MODE ohms 50k
+        resistor mode_down MODE AGND ohms 84k
+        resistor gain_up DVDD GAIN ohms 50k
+        resistor gain_down GAIN AGND ohms 84k
+        resistor idrive_up DVDD IDRIVE ohms 73k
+        resistor idrive_down IDRIVE AGND ohms 73k
+        resistor vds_up DVDD VDS ohms 73k
+        resistor vds_down VDS AGND ohms 73k
+    }
+    behavior "drv8323.c" { symbol drv8323; supply VM on 4V off 3.5V }
+    rating { theta-ja 32.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 3kV }
+    source {
+        maker "Texas Instruments"; mpn "DRV8323HRTAR"; lcsc "C701783"
+        cpl 270deg
+        price 1.6232USD; price 1.3541USD from 10; price 1.2064USD from 30
+        price 0.9126USD from 100; price 0.8387USD from 500; price 0.8043USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8323.pdf"
+    }
+    // The land pattern RTA0040B of the datasheet.
+    footprint "WQFN-40 6x6" {
+        pad 1 roundrect 0.6mm x 0.22mm at -2.9mm 2.25mm
+        pad 2 roundrect 0.6mm x 0.22mm at -2.9mm 1.75mm
+        pad 3 roundrect 0.6mm x 0.22mm at -2.9mm 1.25mm
+        pad 4 roundrect 0.6mm x 0.22mm at -2.9mm 0.75mm
+        pad 5 roundrect 0.6mm x 0.22mm at -2.9mm 0.25mm
+        pad 6 roundrect 0.6mm x 0.22mm at -2.9mm -0.25mm
+        pad 7 roundrect 0.6mm x 0.22mm at -2.9mm -0.75mm
+        pad 8 roundrect 0.6mm x 0.22mm at -2.9mm -1.25mm
+        pad 9 roundrect 0.6mm x 0.22mm at -2.9mm -1.75mm
+        pad 10 roundrect 0.6mm x 0.22mm at -2.9mm -2.25mm
+        pad 11 roundrect 0.22mm x 0.6mm at -2.25mm -2.9mm
+        pad 12 roundrect 0.22mm x 0.6mm at -1.75mm -2.9mm
+        pad 13 roundrect 0.22mm x 0.6mm at -1.25mm -2.9mm
+        pad 14 roundrect 0.22mm x 0.6mm at -0.75mm -2.9mm
+        pad 15 roundrect 0.22mm x 0.6mm at -0.25mm -2.9mm
+        pad 16 roundrect 0.22mm x 0.6mm at 0.25mm -2.9mm
+        pad 17 roundrect 0.22mm x 0.6mm at 0.75mm -2.9mm
+        pad 18 roundrect 0.22mm x 0.6mm at 1.25mm -2.9mm
+        pad 19 roundrect 0.22mm x 0.6mm at 1.75mm -2.9mm
+        pad 20 roundrect 0.22mm x 0.6mm at 2.25mm -2.9mm
+        pad 21 roundrect 0.6mm x 0.22mm at 2.9mm -2.25mm
+        pad 22 roundrect 0.6mm x 0.22mm at 2.9mm -1.75mm
+        pad 23 roundrect 0.6mm x 0.22mm at 2.9mm -1.25mm
+        pad 24 roundrect 0.6mm x 0.22mm at 2.9mm -0.75mm
+        pad 25 roundrect 0.6mm x 0.22mm at 2.9mm -0.25mm
+        pad 26 roundrect 0.6mm x 0.22mm at 2.9mm 0.25mm
+        pad 27 roundrect 0.6mm x 0.22mm at 2.9mm 0.75mm
+        pad 28 roundrect 0.6mm x 0.22mm at 2.9mm 1.25mm
+        pad 29 roundrect 0.6mm x 0.22mm at 2.9mm 1.75mm
+        pad 30 roundrect 0.6mm x 0.22mm at 2.9mm 2.25mm
+        pad 31 roundrect 0.22mm x 0.6mm at 2.25mm 2.9mm
+        pad 32 roundrect 0.22mm x 0.6mm at 1.75mm 2.9mm
+        pad 33 roundrect 0.22mm x 0.6mm at 1.25mm 2.9mm
+        pad 34 roundrect 0.22mm x 0.6mm at 0.75mm 2.9mm
+        pad 35 roundrect 0.22mm x 0.6mm at 0.25mm 2.9mm
+        pad 36 roundrect 0.22mm x 0.6mm at -0.25mm 2.9mm
+        pad 37 roundrect 0.22mm x 0.6mm at -0.75mm 2.9mm
+        pad 38 roundrect 0.22mm x 0.6mm at -1.25mm 2.9mm
+        pad 39 roundrect 0.22mm x 0.6mm at -1.75mm 2.9mm
+        pad 40 roundrect 0.22mm x 0.6mm at -2.25mm 2.9mm
+        pad PAD rect 4.15mm x 4.15mm at 0mm 0mm
+        pin1 -3.5mm 2.9mm
+    }
+    body 6mm x 6mm x 0.8mm color "#202020"
+}

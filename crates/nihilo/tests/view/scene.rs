@@ -382,6 +382,7 @@ fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
         firmware: d
             .mcus()
             .map(|chip| FirmwareUse {
+                watched: true,
                 chip,
                 busy: 0.183,
                 instructions: 21_000_000,
@@ -553,6 +554,8 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
     let thermal = ThermalReport {
         ambient_c: d.limits.ambient_c.max,
         inside_c: inside,
+        copper_watts: 0.0,
+        sinks: Vec::new(),
         cell_mm,
         columns,
         rows,
@@ -575,6 +578,8 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
             second_per_mm: 0.0,
             second_amps: 0.0,
             second_at: None,
+            via: None,
+            second_via: None,
             paths: Paths::Fed,
         })
     });
@@ -616,6 +621,8 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         lasting: None,
         rails: rails.collect(),
         shunts: Vec::new(),
+        hot_loops: Vec::new(),
+        spacings: Vec::new(),
         edges: edges.into_iter().flatten().collect(),
         emissions: emissions.into_iter().flatten().collect(),
     }

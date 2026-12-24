@@ -66,6 +66,9 @@ pub struct NodeReport {
     pub busy: Vec<Vec<f64>>,
     /// Every digital, analog and supply pin of real parts that is on a net.
     pub pins: Vec<PinStress>,
+    /// Pins of controllers which the firmware has driven high and to which nothing is connected.
+    #[serde(default)]
+    pub nowhere: Vec<PinRef>,
     /// Per net, parallel to `Design::nets`.
     pub nets: Vec<NetStress>,
     pub frames: Vec<Frame>,
@@ -137,6 +140,9 @@ pub struct PinStress {
     /// input read high or above `vil` while it read low, and came back without the
     /// input switching.
     pub doubtful: u64,
+    /// Whether the part ever drove its net here or pulled it to a side.
+    #[serde(default)]
+    pub held: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -193,6 +199,9 @@ pub struct FirmwareUse {
     pub ram_bytes: u32,
     pub ram_total: u32,
     pub stack_bytes: u32,
+    /// Whether it ever started a watchdog of the chip.
+    #[serde(default)]
+    pub watched: bool,
 }
 
 /// Voltage over time, thinned out so that connecting the points stays within a
@@ -251,15 +260,30 @@ pub struct ThermalReport {
     pub ambient_c: f64,
     /// Air inside the enclosure.
     pub inside_c: f64,
+    /// What currents turn into heat in the copper itself; not counted before there was this field.
+    #[serde(default)]
+    pub copper_watts: f64,
     pub cell_mm: f64,
     pub columns: usize,
     pub rows: usize,
     /// Board temperature per cell, row 0 at the bottom edge.
     pub board_c: Vec<f32>,
     pub parts: Vec<PartHeat>,
+    /// One for each heat sink of the board.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sinks: Vec<SinkHeat>,
     /// Relative mismatch between heat produced and heat given off; tells how
     /// far the solver converged.
     pub imbalance: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SinkHeat {
+    pub sink_c: f64,
+    /// What comes out of the board into it.
+    pub watts: f64,
+    /// Parts whose bodies or leads keep it off the board.
+    pub in_the_way: Vec<PartId>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -270,6 +294,22 @@ pub struct PartHeat {
     pub board_c: f64,
     pub junction_c: f64,
     pub limit_c: Option<f64>,
+}
+
+/// Two nets where they are closest for the voltage between them.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Spacing {
+    pub nets: (NetId, NetId),
+    pub layer: CopperName,
+    /// Millimetres.
+    pub at: (f64, f64),
+    /// Between two pads, which no mask covers.
+    pub bare: bool,
+    pub gap_mm: f64,
+    /// The largest voltage between them lies between these two: the runs tell the extremes of each
+    /// net, not whether they came at the same time.
+    pub least_volts: f64,
+    pub most_volts: f64,
 }
 
 /// Voltage lost in the copper of a supply net, or what flows in a signal net that carries much.
@@ -297,8 +337,22 @@ pub struct RailDrop {
     pub second_amps: f64,
     #[serde(default)]
     pub second_at: Option<(CopperName, f64, f64)>,
+    /// The via that carries most for its size, and the same in the worst second where that is more.
+    #[serde(default)]
+    pub via: Option<ViaLoad>,
+    #[serde(default)]
+    pub second_via: Option<ViaLoad>,
     #[serde(default)]
     pub paths: Paths,
+}
+
+/// What a via carries.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ViaLoad {
+    /// Its middle on the board, millimetres.
+    pub at: (f64, f64),
+    pub drill_mm: f64,
+    pub amps: f64,
 }
 
 /// What an amplifier gets to see of a resistor through which a current is measured.
@@ -320,6 +374,34 @@ impl ShuntReport {
     pub fn error(&self) -> f64 {
         self.extra_volts / (self.amps * self.ohms)
     }
+}
+
+/// The loop of a power stage in which current stops within nanoseconds: two switches in series
+/// between a supply and ground and the capacitors beside them.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct HotLoop {
+    pub high: PartId,
+    pub low: PartId,
+    pub capacitors: Vec<PartId>,
+    pub supply_volts: f64,
+    /// None where no copper closes the loop.
+    pub henries: Option<f64>,
+    /// The largest current of the two in any run, over 1 us.
+    pub amps: f64,
+    /// None where nothing is known of the current or of what drives the gates.
+    pub peak: Option<PeakVolts>,
+    /// The peak if all parts were as flat as copper, where `peak` is above the limit.
+    pub least_volts: Option<f64>,
+}
+
+/// The highest voltage across a transistor after it turned off.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PeakVolts {
+    pub part: PartId,
+    /// In which its current falls to nothing.
+    pub seconds: f64,
+    pub volts: f64,
+    pub limit_volts: f64,
 }
 
 /// How the current of a net got to its pins.
@@ -370,6 +452,11 @@ pub struct PhysicsReport {
     pub rails: Vec<RailDrop>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shunts: Vec<ShuntReport>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hot_loops: Vec<HotLoop>,
+    /// Nets with many volts between them that come close to each other.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spacings: Vec<Spacing>,
     pub edges: Vec<EdgeReport>,
     pub emissions: Vec<EmissionReport>,
 }

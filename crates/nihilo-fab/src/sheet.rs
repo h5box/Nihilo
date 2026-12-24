@@ -142,12 +142,21 @@ impl<'a> Sheet<'a> {
         let b = &self.d.board;
         p.say(format!(
             "Open <https://cart.jlcpcb.com/quote>, sign in, and add the file `electronics/{}-gerber.zip` as it is. The page reads \
-             layers and size from it and must come to **2 layers** and **{} x {} mm**. Then open the viewer on the page and compare:",
+             layers and size from it and must come to **{} layers** and **{} x {} mm**. Then open the viewer on the page and compare:",
             self.file,
+            b.layers,
             number(b.width_mm),
             number(b.height_mm)
         ));
         let mut rows: Vec<[String; 2]> = Vec::new();
+        if b.layers > 2 {
+            let order = b.coppers().map(|c| match b.face(c) {
+                Some(Face::Top) => "`.GTL`".to_string(),
+                Some(Face::Bottom) => "`.GBL`".into(),
+                None => format!("`.G{}`", c.index()),
+            });
+            rows.push(["order of the copper".into(), format!("{}, from the top down", order.collect::<Vec<_>>().join(", "))]);
+        }
         let mut words: Vec<String> = Vec::new();
         for text in &b.texts {
             let word = format!("\"{}\"", text.text);
@@ -207,7 +216,7 @@ impl<'a> Sheet<'a> {
             false => format!("the one for holes of {} mm in {} mm; it costs extra", number(hole), number(pad)),
         };
         p.say("Choose this, and leave every field that is not in the table as it is.");
-        let rows = [
+        let mut rows = vec![
             ("Base Material", "FR-4".into()),
             ("Layers", b.layers.to_string()),
             ("Dimensions", format!("{} x {} mm", number(b.width_mm), number(b.height_mm))),
@@ -225,7 +234,16 @@ impl<'a> Sheet<'a> {
             ("Mark on PCB", "Remove Mark".into()),
             ("Electrical Test", "Flying Probe Fully Test".into()),
         ];
-        p.table(["field", "choose"], rows.map(|(field, value)| [field.into(), value]));
+        if let Some(build) = b.pressed() {
+            let at = rows.iter().position(|r| r.0 == "Outer Copper Weight").map_or(rows.len(), |i| i + 1);
+            let named = match b.is_usual_build() {
+                true => format!("no requirement. That is {}, which this board is made for", build.name),
+                false => format!("**{}**. The distances between the layers were chosen for a reason", build.name),
+            };
+            rows.splice(at..at, [("Inner Copper Weight", "0.5 oz".into()), ("Stack-up, or impedance control", named)]);
+        }
+        let rows: Vec<[String; 2]> = rows.into_iter().map(|(field, value)| [field.into(), value]).collect();
+        p.table(["field", "choose"], rows);
         match self.narrowest_web() {
             Some((mm, whose)) => {
                 p.say(format!(
@@ -580,12 +598,20 @@ impl<'a> Sheet<'a> {
     fn by_hand(&self, p: &mut Page) {
         let screws = screws(self.d, self.o.devices, self.beside.screw_mm);
         let own = self.own_parts();
+        let beside: Vec<&str> =
+            self.d.parts.iter().enumerate().filter(|(id, _)| self.d.def(*id).off_board).map(|(_, p)| p.refdes.as_str()).collect();
+        let (wired, bought): (Vec<_>, Vec<_>) = parts(&self.o)
+            .into_iter()
+            .filter(|p| !p.by_assembler)
+            .map(|p| p.line)
+            .partition(|b| b.refdes.iter().all(|r| beside.contains(&owner(r))));
+        self.off_board(p, &wired);
         if own.is_empty() && screws.is_empty() {
             return;
         }
         p.title(2, "What you buy and solder yourself");
         let mut rows: Vec<[String; 5]> = Vec::new();
-        for b in parts(&self.o).into_iter().filter(|p| !p.by_assembler).map(|p| p.line) {
+        for b in bought {
             let mut wanted: Vec<&str> = b.refdes.iter().map(|r| owner(r)).collect();
             wanted.dedup();
             let name = [b.source.maker.as_str(), &b.source.mpn].join(" ");
@@ -631,6 +657,21 @@ impl<'a> Sheet<'a> {
         }
     }
 
+    /// Motors, batteries and cables.
+    fn off_board(&self, p: &mut Page, lines: &[BomLine]) {
+        if lines.is_empty() {
+            return;
+        }
+        p.title(2, "What you buy and connect to the board");
+        let row = |b: &BomLine| {
+            let name = [b.source.maker.as_str(), &b.source.mpn].join(" ");
+            let from = b.source.supplier.clone().unwrap_or_default();
+            [b.refdes.join(", "), format!("{}, {}", b.description, name.trim()), from, b.buy.to_string(), price(b)]
+        };
+        p.table(["part", "what", "from", "pieces", "USD"], lines.iter().map(row).collect::<Vec<_>>());
+        p.say(format!("That is for {}. None of it is soldered to the board.", many(self.o.devices, "device")));
+    }
+
     fn solder(&self, id: PartId) -> String {
         let (d, f, body) = (self.d, self.d.footprint(id), self.d.body(id));
         let side = self.l.placement(id).map_or(place::face(d, id), |p| p.face);
@@ -670,7 +711,7 @@ impl<'a> Sheet<'a> {
         open.push(format!(
             "The prices. They were read from public lists on {AS_OF} and added up; the factory has not been asked about this board."
         ));
-        if ![5, 10, 30, 100].contains(&o.boards) || b.width_mm.max(b.height_mm) > 100.0 {
+        if b.layers == 2 && (![5, 10, 30, 100].contains(&o.boards) || b.width_mm.max(b.height_mm) > 100.0) {
             open.push(
                 "The price of the bare boards. It lies between or beyond those that were read: 5, 10, 30 and 100 boards of 100 x 100 mm."
                     .into(),
@@ -702,6 +743,13 @@ impl<'a> Sheet<'a> {
             let round = |part: PartId, i: usize| d.footprint(part).pads[i].drill.is_none_or(|(w, h)| w == h);
             !h.plated && matches!(h.origin, Origin::Pad(part, i) if !round(part, i))
         };
+        if d.board.layers > 2 {
+            open.push(
+                "How the page calls the fields for the layers inside, and what boards with more than two layers cost. Nobody has ordered \
+                 one with this sheet yet, and the bill above is an estimate."
+                    .into(),
+            );
+        }
         if holes(d, self.l).iter().any(bare_slot) {
             open.push("The slots without copper. They are in the drill file, but the factory asks for them in the outline. Look for them in its viewer.".into());
         }

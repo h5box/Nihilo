@@ -70,7 +70,7 @@ impl<'a> Scene<'a> {
                     Origin::Pad(part, i) => What::Pad(part, i),
                     Origin::Track(i) => What::Track(i),
                     Origin::Via(i) => What::Via(i),
-                    Origin::Screw(_) => unreachable!("a screw is not copper"),
+                    Origin::Screw(_) | Origin::Window(..) => unreachable!("neither a screw nor paste is copper"),
                 };
                 Copper { net: p.net, what, bounds: p.shape.bounds(), form: Form::Solid(p.shape) }
             });

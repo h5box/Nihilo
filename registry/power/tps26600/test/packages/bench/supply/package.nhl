@@ -1,0 +1,11 @@
+package "1.0.0"
+brief "A supply that can also be connected the wrong way round"
+
+part TurnedSupply {
+    class harness
+    brief "Adjustable from -60 to 60 V"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 12V -60V..60V "voltage at the terminals"
+    model { supply s P N volts volts ohms 0.05ohm }
+}

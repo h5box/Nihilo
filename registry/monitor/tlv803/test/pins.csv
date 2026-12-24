@@ -1,0 +1,5 @@
+# TI ZHCS187C (SBVS157), page 3
+pad,name,kind
+1,GND,ground
+2,RESET,open-drain
+3,VDD,power-in

@@ -39,6 +39,9 @@ pub struct Terminal {
     pub corner: f64,
     pub on: [bool; 2],
     pub through: bool,
+    /// The areas of its net keep a gap around it and reach it by spokes, so that it can
+    /// be soldered. Without a wire in the hole there is nothing to solder.
+    pub relief: bool,
     /// Belongs to a part that is made to give off heat.
     pub hot: bool,
 }
@@ -66,6 +69,11 @@ pub struct Closed {
 }
 
 impl Terminal {
+    /// Whether it has copper on this side, or, for none, inside of the board.
+    pub fn is_on(&self, face: Option<Face>) -> bool {
+        face.map_or(self.through, |f| self.on[f.index()])
+    }
+
     /// The pad without a rim: where the middle of a track may end so that the
     /// track joins the pad in its full width.
     pub fn core(&self, rim: f64) -> Shape {
@@ -153,7 +161,8 @@ impl<'a> Scene<'a> {
                         PadShape::Oval | PadShape::Circle => 0.5 * short,
                     },
                     on: Face::ALL.map(|l| layers.contains(&l)),
-                    through: pad.kind == PadKind::Tht,
+                    through: pad.kind.is_plated(),
+                    relief: pad.kind == PadKind::Tht,
                     hot: d.def(p.part).ratings.watts.is_some_and(|w| w >= HOT_WATTS),
                 });
             }
@@ -161,7 +170,7 @@ impl<'a> Scene<'a> {
                 let r = &self.board.rules;
                 let ring = place::pad(p, pad).grown(r.clearance_mm);
                 let wide = shape.grown(r.hole_clearance_mm).polygon(1e-4).iter().all(|q| ring.distance_to(*q) < 1e-4);
-                let plated = pad.kind == PadKind::Tht;
+                let plated = pad.kind.is_plated();
                 let net = d.pad_net(p.part, pad).filter(|_| plated);
                 self.holes.push(Drill { shape, plated, net, keep: (!plated || !wide).then_some(r.hole_clearance_mm) });
             }

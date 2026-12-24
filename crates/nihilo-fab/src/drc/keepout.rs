@@ -53,7 +53,11 @@ fn footprint(s: &Scene, p: &Placement, k: &Keepout, out: &mut Faults) {
     let (path, a) = (&s.d.parts[p.part].path, &k.area);
     let whole = place::rect(p, &RectMm { x0: a.x0 + EPS_MM, y0: a.y0 + EPS_MM, x1: a.x1 - EPS_MM, y1: a.y1 - EPS_MM });
     let ways = ways_out(s.d, p, k);
-    for c in &s.copper[s.d.board.copper(p.face).index()] {
+    let own = s.d.board.copper(p.face);
+    let layers = s.d.board.coppers().filter(|c| *c == own || (k.goes_inside() && s.d.board.face(*c).is_none()));
+    // A via is on every layer and is told once.
+    let copper = layers.flat_map(|layer| s.copper[layer.index()].iter().map(move |c| (layer, c)));
+    for (layer, c) in copper.filter(|(layer, c)| *layer == own || !matches!(c.what, What::Via(_))) {
         let kept_out = match c.what {
             What::Pad(..) => false,
             What::Track(_) => k.tracks,
@@ -84,7 +88,7 @@ fn footprint(s: &Scene, p: &Placement, k: &Keepout, out: &mut Faults) {
             owners: vec![s.owner(c), Owner::Part(p.part)],
             text: format!("{} runs into the keep-out of {path}", s.name(c)),
             at,
-            layer: Some(p.face.into()),
+            layer: Some(s.d.board.copper_name(layer)),
             mm: None,
             help: match k.tracks {
                 true => format!("go around; only a track that ends on a pad of {path} may lie beside this pad"),

@@ -1,0 +1,7 @@
+# Texas Instruments SNVS798Q, page 3
+pad,name,kind
+1,IN,power-in
+2,GND,ground
+3,EN,input
+4,N/C,no-connect
+5,OUT,power-out

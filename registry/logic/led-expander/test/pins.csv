@@ -1,0 +1,27 @@
+part,pad,name,kind
+# Aw9523b: Awinic AW9523B, V1.1.1 (May 2016), pages 1 (drawing) and 9 (table), TQFN4x4-24L (pad 25 = exposed pad, GND)
+Aw9523b,1,P1_0,bidir
+Aw9523b,2,P1_1,bidir
+Aw9523b,3,P1_2,bidir
+Aw9523b,4,P1_3,bidir
+Aw9523b,5,P0_0,bidir
+Aw9523b,6,P0_1,bidir
+Aw9523b,7,P0_2,bidir
+Aw9523b,8,P0_3,bidir
+Aw9523b,9,GND,ground
+Aw9523b,10,P0_4,bidir
+Aw9523b,11,P0_5,bidir
+Aw9523b,12,P0_6,bidir
+Aw9523b,13,P0_7,bidir
+Aw9523b,14,P1_4,bidir
+Aw9523b,15,P1_5,bidir
+Aw9523b,16,P1_6,bidir
+Aw9523b,17,P1_7,bidir
+Aw9523b,18,AD0,input
+Aw9523b,19,SCL,input
+Aw9523b,20,SDA,open-drain
+Aw9523b,21,VCC,power-in
+Aw9523b,22,INTN,open-drain
+Aw9523b,23,RSTN,input
+Aw9523b,24,AD1,input
+Aw9523b,25,GND,ground

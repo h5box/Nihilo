@@ -1,0 +1,13 @@
+# NE555, TI, SLFS022K (Rev. K), March 2026. No low bounds. The voltages of OUT and DISCH are not rated.
+part,what,pin,low,high,page
+Ne555,absolute,VCC,,18V,4
+Ne555,over-supply,CONT RESET THRES TRIG,,0V,4
+Ne555,operating,VCC,4.5V,16V,4
+# recommended output current; absolute maximum 225 mA; VOH at 200 mA is only typical (page 6)
+Ne555,max,OUT,,200mA,4
+# DISCH has no limit of its current in the document; its on-state voltage is measured at 8 mA
+Ne555,junction,,,150C,4
+Ne555,ambient,,0C,70C,4
+# D-8
+Ne555,theta-ja,,,125.4C/W,5
+Ne555,esd-hbm,,,0.5kV,4

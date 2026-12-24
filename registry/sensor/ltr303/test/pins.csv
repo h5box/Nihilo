@@ -1,0 +1,8 @@
+# Lite-On LTR-303ALS-01, DS86-2013-0004, Revision A, 07/09/2014, PDF page 5
+pad,name,kind
+1,VDD,power-in
+2,NC,no-connect
+3,GND,ground
+4,SCL,input
+5,INT,open-drain
+6,SDA,open-drain

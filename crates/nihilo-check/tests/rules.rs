@@ -110,6 +110,9 @@ fn power() {
     assert_eq!(with("g2: Gate\ng2.VCC -- net_x\nnet net_x 2.5V\ng2.GND -- GND\ng2.EN -- net_x\ng2.A -- net_x"), ["C006"]);
     // Even without a supply pin: somebody forgot to wire this net.
     assert_eq!(with("net V2 2.5V\nV2 -- r: Res(10k) -- GND"), ["C006"]);
+    // The lower supply of an amplifier or a multiplexer is at home on ground.
+    assert_eq!(with("s: Split\ns.VEE -- GND\ns.VDD -- V3\ns.VSS -- GND"), [""; 0]);
+    assert_eq!(with("net low -5V\ns: Split\ns.VEE -- low\ns.VDD -- V3\ns.VSS -- GND"), ["C006"]);
     assert_eq!(with("m: Gate\nm.VCC -- VIN\nm.GND -- GND\nm.EN -- VIN\nm.A -- GND"), ["C004"]);
     assert_eq!(
         with(
@@ -294,6 +297,10 @@ fn parts_the_wrong_way_round() {
     assert_eq!(found("g.Y -- r: Watt(1k) -- d: Glow -- V3"), ["C026?"]);
     assert_eq!(found("VIN -- z: Clamp -- GND"), [""; 0]);
     assert_eq!(found("GND -- z: Clamp -- VIN"), ["C020"]);
+    // A Zener conducts for a living, 5 mA here, but not 136 mA. A rectifier does not.
+    assert_eq!(found("V3 -- z: Zener -- GND"), [""; 0]);
+    assert_eq!(found("VIN -- z: Zener -- GND"), ["C020"]);
+    assert!(found("V3 -- z: Blocks -- GND").contains(&"C020".to_string()));
 }
 
 #[test]

@@ -5,7 +5,7 @@
 //! is interpreted. Code that the program copies to RAM is found where it runs. It
 //! may change, so each of its blocks looks whether it is still there.
 
-use crate::ops::{Costs, Event, Inst, InstructionSet, Math, Op, Reg, Roles, Table, Value};
+use crate::ops::{Class, Costs, Event, Inst, InstructionSet, Math, Op, Reg, Roles, Table, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Instructions that are always carried out one after the other, up to the
@@ -79,8 +79,10 @@ const WAITS: u32 = 4;
 /// Entries of a table of jumps that are looked at.
 const ENTRIES: u32 = 1024;
 
+/// Behind a barrier, too: what was written before it, such as a mask of interrupts, has to have its
+/// effect there, and a run can end only between two blocks.
 fn ends_block(inst: &Inst) -> bool {
-    inst.jump().is_some() || inst.event().is_some()
+    inst.jump().is_some() || inst.event().is_some() || inst.class == Class::Barrier
 }
 
 pub struct Finder<'a> {

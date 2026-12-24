@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "What stands around the board of an arm, able to go wrong"
+use world/computer
+
+part Contact {
+    class harness
+    brief "Contact or piece of wire that can open"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 1 0..1 "1 while it conducts"
+    model { switch s A B ron 50mohm roff 100Mohm closed closed }
+}
+
+part Mains {
+    class harness
+    brief "Power supply of the arm, 12 V 5 A in the usual kits; can be connected the wrong way round"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 0V -30V..30V "voltage at the terminals"
+    model { supply s P N volts volts ohms 0.05ohm }
+}
+
+part Leader {
+    class harness
+    brief "Computer on the USB cable that leads the arm as LeRobot does and says in words what it sees"
+    // As `Computer` of world/computer, whose port it is.
+    param volts voltage 3.3V
+    pin 1 DP bidir vih 2V vil 0.8V drive 36ohm
+    pin 2 DM bidir vih 2V vil 0.8V drive 36ohm
+    pin 3 GND ground
+    port usb usbfs { dp DP; dm DM }
+    stimulus connected 1 0..1 "cable plugged in"
+    stimulus open 1 0..1 "a program has opened the serial port and reads it"
+    stimulus restart 0 0..1 "RTS without DTR, with which programs that load firmware reset the device"
+    stimulus program 1 0..1 "0: the serial port is for whoever sits at the terminal"
+    stimulus go 0 0..1 "1 while it moves the arm: from where it is up and back again in 2 s"
+    stimulus tell 0 0..1 "1 while it says every goal, in steps from 0 to 4095"
+    stimulus clear 0 0..1 "tells the board to go on after a stop"
+    model {
+        resistor rdp DP GND ohms 15k
+        resistor rdm DM GND ohms 15k
+    }
+    behavior "leader.c" { symbol leader_model }
+}

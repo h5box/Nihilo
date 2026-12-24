@@ -1,0 +1,23 @@
+# TCA9548A, SCPS207H, September 2024
+part,what,pin,low,high,page
+Tca9548a,absolute,VCC,-0.5V,7V,4
+# "input voltage" VI, no pin excepted
+Tca9548a,absolute,A0 A1 A2,-0.5V,7V,4
+Tca9548a,absolute,RESET,-0.5V,7V,4
+Tca9548a,absolute,SCL,-0.5V,7V,4
+Tca9548a,absolute,SDA,-0.5V,7V,4
+Tca9548a,absolute,SC0 SC1 SC2 SC3 SC4 SC5 SC6 SC7,-0.5V,7V,4
+Tca9548a,absolute,SD0 SD1 SD2 SD3 SD4 SD5 SD6 SD7,-0.5V,7V,4
+# whole range only for TA <= 85 C; above that VCC <= 3.6 V
+Tca9548a,operating,VCC,1.65V,5.5V,4
+# no recommended current; IOL at VOL = 0.6 V, guaranteed 6 mA (3 mA at 0.4 V), VCC 1.65 V to 5.5 V, page 6; absolute maximum 25 mA (page 4)
+Tca9548a,max,SDA,,6mA,6
+# ABSOLUTE maximum, IO -25 mA, page 4: a switch has no VOL and there is no recommended current; its on-resistance is tested at 15 mA and 10 mA (page 7)
+Tca9548a,max,SD0 SD1 SD2 SD3 SD4 SD5 SD6 SD7,,25mA,4
+Tca9548a,max,SC0 SC1 SC2 SC3 SC4 SC5 SC6 SC7,,25mA,4
+# 90 C is for VCC <= 5.5 V; for VCC <= 3.6 V it is 130 C
+Tca9548a,junction,,,90C,4
+# 85 C is for VCC above 3.6 V; for VCC <= 3.6 V it is 125 C
+Tca9548a,ambient,,-40C,85C,4
+Tca9548a,theta-ja,,,108.8C/W,5
+Tca9548a,esd-hbm,,,2kV,4

@@ -1,0 +1,22 @@
+// 470 uF behind 1 kohm are at 63 % after 0.47 s.
+use passive
+use passive/electrolytic
+use world/bench-supply
+
+device ElectrolyticTest {
+    net SOURCE
+    net STORE
+    net GND ground
+    SOURCE -- r: Res(1k) -- STORE
+    STORE -- bulk: Bulk470u25 -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- SOURCE
+        bench.N -- GND
+    }
+}
+
+scenario fills for 1s {
+    at 0s set bench.volts 5V
+    expect volts STORE 3.15V..3.18V from 469.5ms to 470.5ms
+}

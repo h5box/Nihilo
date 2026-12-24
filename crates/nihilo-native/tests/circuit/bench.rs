@@ -80,6 +80,8 @@ impl Bench {
             through: None,
             drivers: Vec::new(),
             accessories: Vec::new(),
+            off_board: false,
+            mass_g: None,
             span: None,
         });
         self.design.parts.push(Part {

@@ -52,6 +52,9 @@ impl Memory {
                 return Err(refused(format!("no cache has {bytes} bytes in lines of {line} and {ways} places for each")));
             }
         }
+        if mcu.rewritable > mcu.flash_bytes {
+            return Err(refused(format!("{} bytes of {} in the flash are rewritable", mcu.rewritable, mcu.flash_bytes)));
+        }
         for w in &mcu.windows {
             let Some(of) = memory.place(w.of, w.bytes) else {
                 let what = format!("the window at {:#x} shows {} bytes from {:#x} on, which are neither all flash", w.base, w.bytes, w.of);

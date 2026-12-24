@@ -53,7 +53,7 @@ pub fn wires(d: &Design, l: &Layout, f: &[Firmware], notes: &mut Vec<Diag>) -> W
 /// of that is missing. One that stays without would leave all behind it untested.
 pub fn feed(d: &Design, good: &Stand, wires: &mut Wires, notes: &mut Vec<Diag>) -> Result<(), Diag> {
     let source = |net: NetId, from_outside: bool| {
-        d.pins_on(net).any(|(r, pin)| pin.kind == PinKind::PowerOut && d.def(r.part).is_virtual() == from_outside)
+        d.pins_on(net).any(|(r, pin)| pin.kind == PinKind::PowerOut && d.def(r.part).on_board() != from_outside)
     };
     let mut told = Vec::new();
     let sources: Vec<NetId> = (0..d.nets.len()).filter(|n| *n != d.ground && source(*n, true) && !source(*n, false)).collect();

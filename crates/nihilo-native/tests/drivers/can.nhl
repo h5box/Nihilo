@@ -1,0 +1,41 @@
+//! hal_can_init, hal_can_accept, hal_can_send, hal_can_get, hal_can_status
+//! needs HAL_HAS_CAN
+//! hears friend: heard 41 from 456
+//! hears friend: heard 42 from 12345678
+//! hears friend: heard 43 from 7
+use test/talk
+device Can {
+    @chip
+    net HIGH
+    net LOW
+    own: CanDriver
+    far: CanDriver
+    own.VCC -- V3V3
+    own.GND -- GND
+    own.S -- on1: Res(1k) -- GND
+    far.VCC -- V3V3
+    far.GND -- GND
+    far.S -- on2: Res(1k) -- GND
+    mcu.can(net) -- own.can
+    own.bus -- far.bus
+    own.H -- HIGH
+    own.L -- LOW
+    HIGH -- end1: Res(100ohm) -- LOW
+    HIGH -- end2: Res(100ohm) -- LOW
+    harness {
+        friend: CanNode(0x123, length: 2)
+        friend.GND -- GND
+        friend.can -- far.can
+    }
+}
+scenario it for 120ms {
+    @on
+    expect term "init 0 0\n" by 30ms
+    at 40ms send friend "ab"
+    expect term " 123 2 61\n 123 2 62\n" by 60ms
+    expect term "sent 0 0 0\n" by 100ms
+    expect term "impossible -5 -5\n"
+    // Nobody disturbs anybody.
+    expect term "health 0 0 0 0\n"
+    expect term "done"
+}

@@ -68,8 +68,8 @@ scenario loaded for 1ms {
 }
 ";
 
-/// Volts at the load against its own ground, at these times.
-fn referee(ohms: f64, henries: f64, damping: f64, times: &[f64], stop: f64) -> Option<Vec<f64>> {
+/// Volts at the load against its own ground, at these times, and the most that its ground wire loses in its resistance, over 1 us.
+fn referee(ohms: f64, henries: f64, damping: f64, times: &[f64], stop: f64) -> Option<(Vec<f64>, f64)> {
     let mut text = String::from("* cable\nVs s 0 PWL(0 0 1n 12)\nRs s a 0.05\n");
     for (name, from, to) in [("p", "a", "b"), ("n", "g", "0")] {
         text +=
@@ -78,19 +78,19 @@ fn referee(ohms: f64, henries: f64, damping: f64, times: &[f64], stop: f64) -> O
     text += "Rc b k 0.02\nC k g 10u IC=0\n";
     text += "Iload b g PWL(0 0 400u 0 400.01u 2 700u 2 700.01u 0)\n.options reltol=1e-5\n";
     text += &format!(
-        ".tran 100n {stop} 0 100n UIC\n.control\nrun\nset wr_singlescale\nset numdgt=9\nwrdata out.txt v(b,g)\nquit\n.endc\n.end\n"
+        ".tran 100n {stop} 0 100n UIC\n.control\nrun\nset wr_singlescale\nset numdgt=9\nwrdata out.txt v(b,g) v(g,mn)\nquit\n.endc\n.end\n"
     );
     let dir = written("referee-cable", &[("cable.cir", &text)]);
     let out = Command::new("ngspice").current_dir(&dir).args(["-b", "cable.cir"]).output().ok()?;
     let said = String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
     let table = std::fs::read_to_string(dir.join("out.txt")).unwrap_or_else(|_| panic!("{said}"));
-    let points: Vec<(f64, f64)> = (table.lines())
-        .filter_map(|l| {
-            let mut n = l.split_whitespace().map(|x| x.parse::<f64>());
-            Some((n.next()?.ok()?, n.next()?.ok()?))
-        })
-        .collect();
-    Some(times.iter().map(|t| at(&points, *t)).collect())
+    let rows: Vec<Vec<f64>> = table.lines().map(|l| l.split_whitespace().filter_map(|x| x.parse().ok()).collect()).collect();
+    let points: Vec<(f64, f64)> = rows.iter().filter(|r| r.len() == 3).map(|r| (r[0], r[1])).collect();
+    // A peak in our reports is a mean over 1 us.
+    let lost: Vec<(f64, f64)> = rows.iter().filter(|r| r.len() == 3).map(|r| (r[0], r[2])).collect();
+    let mean = |i: usize| (0..20).map(|k| at(&lost, (i as f64 + k as f64 / 2.0) * 1e-7)).sum::<f64>() / 20.0;
+    let shift = (0..(stop * 1e7) as usize - 10).map(|i| mean(i).abs()).fold(0.0, f64::max);
+    Some((times.iter().map(|t| at(&points, *t)).collect(), shift))
 }
 
 fn at(points: &[(f64, f64)], t: f64) -> f64 {
@@ -127,7 +127,7 @@ fn the_drop_in_a_cable() {
     let (henries, damping) = (element("l0", "henries"), element("z0", "ohms"));
     // Two wires side by side have 0.5 to 1 uH a metre.
     assert!((1e-6..2e-6).contains(&henries), "{henries} H");
-    let Some(right) = referee(ohms, henries, damping, &times, sc.duration) else { return println!("no ngspice") };
+    let Some((right, shift)) = referee(ohms, henries, damping, &times, sc.duration) else { return println!("no ngspice") };
     for f in [Fidelity::Fast, Fidelity::Exact] {
         let p = m.play(&sc, f, &["drain/V12"]);
         let wave = &p.report.nodes[0].waves[0].points;
@@ -140,10 +140,101 @@ fn the_drop_in_a_cable() {
         println!("{f:?}: {worst:?}, peaks {ours} {theirs}, {} s, {} points", p.report.host_seconds, wave.len());
         assert!(worst.0 < 0.05, "{f:?}: {worst:?}");
         assert!((ours / theirs - 1.0).abs() < 0.02, "{ours} V, {theirs} V");
+        let above = m.stand.whole.shifts(&p.report);
+        println!("{f:?}: {above:?} V between the grounds, {shift} V");
+        assert!(above.len() == 1 && (above[0] / shift - 1.0).abs() < 0.05, "{above:?} V, {shift} V");
     }
     // Interrupted under load: no spark of kilovolts, and the load is dead.
     let sc = m.with("loaded", &[(400e-6, amps(2.0)), (600e-6, cut(0, Some(1), None))]);
     let p = m.play(&sc, Fidelity::Fast, &["drain/V12"]);
     assert!(at(&p.report.nodes[0].waves[0].points, 990e-6) < 1.0);
     assert!(p.report.nodes[0].nets.iter().all(|n| n.max_volts < 25.0 && n.min_volts > -13.0));
+}
+
+const HUB: &str = "use connector/header, world/bench-supply, mcu/ch32v003
+device Hub {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    out: Header4
+    out.P1 -- V3V3
+    out.P2 -- mcu.in(told)
+    out.P4 -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- V3V3
+        bench.N -- GND
+    }
+    limits { supply-current 5A }
+}
+";
+const TIP: &str = "use connector/header, world/bench-supply, world/bench-load, mcu/ch32v003
+device Tip {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    in: Header4
+    in.P1 -- V3V3
+    in.P2 -- mcu.out(say)
+    in.P4 -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- V3V3
+        bench.N -- GND
+        load: BenchLoad
+        load.P -- V3V3
+        load.N -- GND
+    }
+    limits { supply-current 3A }
+}
+";
+const TOLD: &str = "use hub, tip
+machine Told {
+    hub: Hub
+    tip: Tip { without bench }
+    cable lead from hub/out to tip/in {
+        length 1500mm
+        gauge 24
+        wire P1 to P1
+        wire P2 to P2
+        wire P4 to P4
+    }
+    limits { cable-drop 50% }
+}
+scenario loaded for 2ms {
+    at 0ms set hub/bench.volts 3.3V
+    at 1ms set tip/load.amps AMPS over 100us
+}
+";
+
+/// 1.5 m of 0.2047 mm2 have 126 mohm: 3 A put the ground of the tip 0.38 V above that of the hub.
+#[test]
+fn a_low_that_is_none_on_the_other_ground() {
+    let told = |name: &str, amps: &str| {
+        let root = written(
+            name,
+            &[
+                ("nihilo.toml", "[machine]\nname = \"told\"\n"),
+                ("hw/main.nhl", &TOLD.replace("AMPS", amps)),
+                ("hub/nihilo.toml", "[device]\nname = \"hub\"\n"),
+                ("hub/hw/main.nhl", HUB),
+                ("tip/nihilo.toml", "[device]\nname = \"tip\"\n"),
+                ("tip/hw/main.nhl", TIP),
+            ],
+        );
+        let m = made(&root);
+        let p = m.play(&m.with("loaded", &[]), Fidelity::Fast, &[]);
+        (m.stand.whole.shifts(&p.report)[0], m.stand.whole.apart(&[p.report]).0)
+    };
+    // The supply of 3.3 V makes 0.19 * 3.3 V + 0.137 V the highest low, and the output may have 0.4 V: 0.364 V are left.
+    let (volts, found) = told("machine-told", "3A");
+    assert!((0.378..0.382).contains(&volts), "{volts} V");
+    let said: Vec<_> = found.iter().map(|d| (d.code.as_str(), d.subject.join(" "))).collect();
+    assert_eq!(said, [("S019", "hub/mcu.PC0".to_string())], "{found:#?}");
+    let (volts, found) = told("machine-told-less", "2A");
+    assert!((0.252..0.256).contains(&volts) && found.is_empty(), "{volts} V, {found:#?}");
 }

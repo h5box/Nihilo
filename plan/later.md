@@ -1,7 +1,8 @@
 # Jobs without an owner yet
 
-Whoever has finished the own page writes to the coordinator, who hands out the next one from here,
-the uppermost first. Do not begin one without that letter: two would do it at once.
+Whoever has finished the own page writes to the coordinator, who hands out the next one from here, in
+this order: 9, 3, 1, 4. Do not begin one without that letter: two would do it at once. Taken already: 2 by
+`dynamics`, 5 by `cortex`, 7 by `layers`, 8 by `cpu`, 11 by `parts-signal`; 6 is for `esp32`, 10 for `dynamics`.
 
 ## 1. Other computers (`platforms`)
 
@@ -91,3 +92,89 @@ inertial sensor, the stop.
   links. A field solver of others is the judge of the impedance.
 - Proof: `examples/brain` with CM5, two CAN FD buses, USB, an inertial sensor and the supply from 24 V, routed by the
   program, every pair within 10 % of its impedance, KiCad without an error.
+
+## 8. Boards from the shelf (`bench`)
+
+Nobody who tries Nihilo has a board of ours on the table. They have a development board from a shop and two or
+three modules on wires. Let that be the first step: the same source, the same firmware, the same simulation, real
+hardware within the hour, the board of one's own afterwards. It is also the only way to learn how far the
+simulated chips are from real ones, which nobody has measured yet.
+
+- Facts, pins and the order of what to measure: `plan/facts/bench.md`. Two comparisons need no purchase, begin with
+  them: recordings of a real STS3215 and timings of a real CH32V003, both published (its section 7).
+- `registry/board/*`: NUCLEO-G431RB, a compact ESP32-C3 whose socket leads to the chip's own USB (Waveshare ESP32-C3-Zero;
+  that of the DevKitM-1 does not), the CH32V003F4P6 evaluation board of WCH. A board that is
+  bought is a part with a chip in it, its clock, lamp, button, the serial line to the computer and its headers, each
+  pin from the maker's own schematic. A device made of one is checked, simulated and flashed like any other;
+  `fab` does not make a board for it but a wiring list and a shopping list.
+- `nihilo flash` through what is on the board: ST-LINK, the USB of the C3, WCH-LinkE. It names the program that has
+  to be installed and what to do when the board does not answer.
+- `examples/truth`: one firmware for all chips that measures itself and prints lines: cycles of loops of different
+  kinds, wait states, the way into an interrupt and out of it, wake-up, the converter's time and scatter, edges
+  of I2C, SPI, serial and PWM. `nihilo sim` prints the same lines; `nihilo compare <record>` lays the two side by
+  side and says what differs by more than it may.
+- `docs/TRUTH.md`: for somebody who has never soldered. What to buy, with numbers and prices, what to plug where,
+  which command, what to expect, which file to send back.
+- Proof without hardware: the record of a simulated chip whose tables were bent on purpose; the comparison finds
+  every bend and names it.
+
+## 9. What breaks (`faults`)
+
+Whoever builds something that heats or moves has to answer one question: what happens when one part of it fails?
+In the industry people fill tables with that for weeks, by hand and from memory. Nihilo can play every row.
+
+- Every single fault of the finished device, derived from its netlist: a part open, two neighbouring pins shorted, a
+  transistor that stays on, a pin of the controller stuck high or low, a controller that freezes at the worst
+  moment, a clock that stops, a wire of a cable cut or touching the next one, a sensor that says something plausible and
+  wrong. `lab/src/plan/faults.rs` knows about half of these for the factory test; the rest is new.
+- The source says what must hold in spite of any one of them, and only that is judged: `safety { mat ..55C;
+  angle elbow -100deg..100deg; stop within 300ms }`. Everything else may fail then. The words are agreed with `machine`.
+- The verdict of each fault: harmless; noticed, and safe; safe, but nobody was told (the second fault comes later);
+  dangerous, with the moment, the quantity and the part. A machine of several boards counts as one device.
+- Thousands of runs: from snapshots, faults with the same effect together, the most dangerous first. The report says how
+  many were played, how long it took, and what was left out.
+- `build/fab/report/faults.md` and `.json`, a table in the words of the trade. It claims no norm: it is not a
+  certificate, and says so.
+- Proof by devices whose answer everybody knows: a heater with one switch (a shorted transistor is dangerous), the
+  same one with a thermal fuse (it is not), an emergency stop with one channel and with two, a gate without
+  a resistor that holds it down, a watchdog that hangs with its program. Then the machines A, B and C.
+
+## 10. A machine that walks (`walk`)
+
+The bodies of `nihilo-motion` hang on joints and touch nothing. People who train walking machines have a simulator
+for ground and contact already, MuJoCo, and nothing that knows what is inside a joint. Put the two together.
+
+- MuJoCo moves the bodies and `nihilo step` moves everything else: at each millisecond angles and speeds go in, torques
+  come out, of real drivers with real firmware on a real bus and a battery that sags. A small Python package, the
+  policy or controller stays as it was.
+- The robot: a published small biped or quadruped with bus servos (the STS3215 of machine A is common there), if its licence
+  allows; else one of our own with ten joints and a plain gait. No files without a licence.
+- The report: the same gait with the ideal joints of the simulator and with ours, side by side: does it still walk, how
+  far does each joint lag, what the bus, the battery and the heat of the servos have to do with it. Which one
+  number of the electronics has to change so that it walks again.
+- Fast enough to be used: say how many times real time with 10, 12 and 14 joints, whatever it is.
+
+## 11. Circuits that are right (`blocks`)
+
+There are more than 300 parts now, and only two modules made of them. Whoever designs a device today reads four datasheets
+for a supply of 5 V, and the reviews of our own boards show what is forgotten then: the clamp, the capacitor of the charge
+pump, the resistor at the gate, the diode for the reversed plug. A module that has been through a review says all that in
+one line: `buck: Buck24to5(amps: 2A)`.
+
+- `registry/block/<name>/`: a `module` with ports, a brief that says what it bears, parameters where a design has a choice
+  (voltage, current, address, termination), its `layout` rules, the price at 100 pieces. Whatever a parameter changes (inductor,
+  resistor, copper) follows from a formula that the package names, not from a table of guesses.
+- The first twenty, in this order. *Supply:* an input of 9 to 28 V with fuse, reversed plug, surge and inrush; 24 V to 5 V and to
+  12 V, 3 A each; 5 V to 3.3 V; two supplies of which the higher one feeds; one lithium cell with charger, protection and gauge; 5 V from
+  USB-C with data and their protection; what motors feed back into a supply that cannot take it. *Stop:* a stop with two
+  channels and a way to ask whether both work; a watchdog that cuts a supply; a limit of temperature that needs no
+  program. *Bus:* CAN FD, RS-485, servos on one wire with 12 V beside it, each with protection and termination. *Drive:* a half
+  bridge with its driver, three of them with shunts, a brushed motor of 5 A, a valve or relay with its diode. *Sense:* a
+  thermistor whose broken wire is told, a load cell, a shunt that measures both ways, an encoder on a shaft.
+- Take from `examples/arm-driver` and `examples/joint24` what their reviews have made right (plan/reviews), and let those
+  boards use the blocks then: a block that no device uses is a guess.
+- Proof for each: a device beside it that does what the brief says at both ends of every limit; the attacks survived
+  (reversed, 1.5 times the voltage of the plug beside it, hot plug, short at the output, unplugged under load); `fab --draft` without a finding;
+  each part taken away in turn, and a test must fail. Compare the quiet numbers (ripple, efficiency, temperature) with the
+  datasheet's example circuit and name the page.
+- `nihilo explain` lists the blocks before the parts, and the template's AGENTS.md says to look there first.

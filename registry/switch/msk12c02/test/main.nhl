@@ -1,0 +1,41 @@
+// The slide switch behind a USB supply.
+use switch/msk12c02
+use power/usb-c-3v3
+use world/usb-host
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+    slide: SlideSwitch
+    slide.THREE -- GND
+    slide.ONE -- V3
+    slide.COM -- r: Res(10k) -- x: TestPoint
+    slide.COM -- load: Res(1k) -- GND
+    slide.FRAME -- GND
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+    }
+    board {
+        size 40mm x 30mm
+        place usb.j edge bottom
+        place slide edge right
+    }
+}
+
+// COM is at ground, then at the supply, and in between at neither. The windows leave out 0.1 s
+// after each change, as long as the worst operator makes it bounce.
+scenario slides for 900ms {
+    expect volts slide.COM 0V..10mV from 100ms to 200ms
+    at 200ms set slide.position 1
+    expect volts slide.COM 3.1V..3.5V from 320ms to 500ms
+    at 500ms set slide.position 0
+    expect volts slide.COM 0V..10mV from 620ms
+}

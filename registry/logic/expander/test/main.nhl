@@ -1,0 +1,121 @@
+// Four expanders with one address on four branches. On each a pin that is an output is wired to
+// one that is an input, over 1 kohm, and a key of the harness pulls another one down.
+use passive
+use mcu/ch32v003
+use logic/expander
+use logic/i2c-switch
+use world/bench-supply
+use world/terminal
+
+device ExpanderTest {
+    net V3V3 3.3V
+    net GND ground
+    net KEY
+    net IRQ
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    sw: Tca9548a
+    sw.VCC -- V3V3
+    sw.GND -- GND
+    sw.A0 -- GND
+    sw.A1 -- GND
+    sw.A2 -- GND
+    sw.RESET -- V3V3
+    mcu.i2c(bus) -- sw.i2c
+    mcu.in(irq) -- IRQ
+    IRQ -- ri: Res(10k) -- V3V3
+    p: Pcf8574
+    p.VCC -- V3V3
+    p.GND -- GND
+    p.A0 -- GND
+    p.A1 -- GND
+    p.A2 -- GND
+    sw.b0 -- p.i2c
+    p.SDA -- rpd: Res(4.7k) -- V3V3
+    p.SCL -- rpc: Res(4.7k) -- V3V3
+    p.INT -- IRQ
+    p.P0 -- rpl: Res(1k) -- p.P1
+    p.P7 -- KEY
+    q: Tca9535
+    q.VCC -- V3V3
+    q.GND -- GND
+    q.A0 -- GND
+    q.A1 -- GND
+    q.A2 -- GND
+    sw.b1 -- q.i2c
+    q.SDA -- rqd: Res(4.7k) -- V3V3
+    q.SCL -- rqc: Res(4.7k) -- V3V3
+    q.INT -- IRQ
+    q.P00 -- rql: Res(1k) -- q.P10
+    q.P17 -- KEY
+    r: Tca9555
+    r.VCC -- V3V3
+    r.GND -- GND
+    r.A0 -- GND
+    r.A1 -- GND
+    r.A2 -- GND
+    sw.b2 -- r.i2c
+    r.SDA -- rrd: Res(4.7k) -- V3V3
+    r.SCL -- rrc: Res(4.7k) -- V3V3
+    r.INT -- IRQ
+    r.P00 -- rrl: Res(1k) -- r.P10
+    r.P17 -- KEY
+    m: Mcp23017
+    m.VDD -- V3V3
+    m.VSS -- GND
+    m.A0 -- GND
+    m.A1 -- GND
+    m.A2 -- GND
+    m.RESET -- V3V3
+    sw.b3 -- m.i2c
+    m.SDA -- rmd: Res(4.7k) -- V3V3
+    m.SCL -- rmc: Res(4.7k) -- V3V3
+    m.INTA -- rmi: Res(10k) -- V3V3
+    mcu.in(irq_mcp) -- m.INTA
+    m.GPA0 -- rml: Res(1k) -- m.GPB0
+    m.GPB7 -- KEY
+    // The inputs of the TCA9535 have no pull-ups of their own.
+    q.P01 -- GND
+    q.P02 -- GND
+    q.P03 -- GND
+    q.P04 -- GND
+    q.P05 -- GND
+    q.P06 -- GND
+    q.P07 -- GND
+    q.P11 -- GND
+    q.P12 -- GND
+    q.P13 -- GND
+    q.P14 -- GND
+    q.P15 -- GND
+    q.P16 -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        key: BenchSupply
+        key.P -- KEY
+        key.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario pins for 200ms {
+    at 0s set supply.volts 3.3V
+    at 0s set key.volts 3.3V
+    expect term "pcf8574 ok" by 60ms
+    expect term "tca9535 ok" by 60ms
+    expect term "tca9555 ok" by 60ms
+    expect term "mcp23017 ok" by 60ms
+    expect term "quiet" by 60ms
+    expect term never "irq too early"
+    // The three with an open drain pull one line until all have been read.
+    at 100ms set key.volts 0V
+    expect volts IRQ ..0.4V from 100.1ms to 100.5ms
+    expect term "pressed ok quiet" by 130ms
+    at 150ms set key.volts 3.3V
+    expect term "released ok quiet" by 180ms
+}

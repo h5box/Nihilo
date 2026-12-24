@@ -1,0 +1,90 @@
+use passive
+use power/sy6280
+use world/bench-supply
+use world/bench-load
+
+device Sy6280Test {
+    net VIN 5V
+    net VOUT
+    net SET
+    net EN
+    net GND ground
+
+    // 6800 V / 6.8 kohm: 1 A.
+    sw: Sy6280
+    sw.IN -- VIN
+    sw.GND -- GND
+    sw.EN -- EN
+    sw.ISET -- SET
+    sw.OUT -- VOUT
+    VIN -- input: Cap(10uF, volts: 16V) -- GND
+    SET -- limit: Res(6.8k) -- GND
+    VOUT -- held: Cap(10uF, volts: 16V) -- GND
+
+    harness {
+        bench: BenchSupply
+        bench.P -- VIN
+        bench.N -- GND
+        enable: BenchSupply
+        enable.P -- EN
+        enable.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+}
+
+// 80 mohm below the limit, and 50 of the bench.
+scenario loaded for 10ms {
+    set bench.volts 5V
+    set enable.volts 3.3V
+    at 5ms set load.amps 0.5A
+    expect volts VOUT 4.93V..4.94V from 6ms
+}
+
+// Into 0.1 ohm flows half of the limit, and all is well after it.
+scenario shorted for 30ms {
+    set bench.volts 5V
+    set enable.volts 3.3V
+    at 5ms set load.shorted 1
+    at 10ms set load.shorted 0
+    expect volts VOUT 48mV..55mV from 7ms to 10ms
+    expect volts VOUT 4.95V..5.001V from 15ms
+}
+
+// More than 1 A: the output breaks down, before the chip has become hot.
+scenario overload for 9ms {
+    set bench.volts 5V
+    set enable.volts 3.3V
+    at 5ms set load.amps 0.9A
+    at 8ms set load.amps 1.1A
+    expect volts VOUT 4.88V..4.888V from 6ms to 8ms
+    expect volts VOUT 0V..1V from 8.5ms
+}
+
+// 150 ohm take the charge out of 10 uF in a few milliseconds.
+scenario switched-off for 25ms {
+    set bench.volts 5V
+    set enable.volts 3.3V
+    at 5ms set enable.volts 0V
+    expect volts VOUT 4.95V..5.001V from 2ms to 5ms
+    expect volts VOUT 0V..100mV from 15ms
+}
+
+// Below 2.3 V it is off, whatever EN says.
+scenario sag for 30ms {
+    set bench.volts 5V
+    set enable.volts 3.3V
+    set load.amps 0.1A
+    at 5ms pulse bench.volts 2V for 5ms
+    expect volts VOUT -1mV..0.6V from 7ms to 10ms
+    expect volts VOUT 4.95V..5.001V from 15ms
+}
+
+scenario slow-rise for 30ms {
+    set bench.volts 0V
+    set enable.volts 0V
+    at 1ms set bench.volts 5V over 10ms
+    at 1ms set enable.volts 3.3V over 10ms
+    expect volts VOUT 4.95V..5.001V from 15ms
+}

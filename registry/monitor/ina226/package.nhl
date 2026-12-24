@@ -1,0 +1,49 @@
+package "1.0.0"
+brief "Current, voltage and power up to 36 V, I2C, 2.5 uV and 1.25 mV steps"
+use passive
+use model/regmap
+
+// Texas Instruments SBOS547A (INA226), pages 3 to 6 and 10 to 27. Current is the voltage across a
+// shunt outside, 81.92 mV at most.
+part Ina226 {
+    class sensor
+    brief "INA226AIDGSR, 16 bits, VSSOP-10"
+    // Both tied to ground: with other levels it has another address than the one below.
+    pin 1 A1 input supply VS vih 0.7 vil 0.3
+    pin 2 A0 input supply VS vih 0.7 vil 0.3
+    // 0.4 V at 3 mA at most.
+    pin 3 ALERT open-drain supply VS drive 133ohm max 3mA absolute -0.3V..6V
+    pin 4 SDA bidir supply VS vih 0.7 vil 0.3 drive 133ohm max 3mA absolute -0.3V..6V
+    pin 5 SCL input supply VS vih 0.7 vil 0.3
+    pin 6 VS power-in operating 2.7V..5.5V absolute -0.3V..6V
+    pin 7 GND ground
+    pin 8 VBUS analog absolute -0.3V..40V
+    pin 9 IN_N analog absolute -0.3V..40V required
+    pin 10 IN_P analog absolute -0.3V..40V required
+    port i2c I2C { sda SDA; scl SCL; address 0x40; max 400kHz }
+    need decoupling VS 100nF within 5mm
+    // What one piece differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: reads high by all the datasheet allows, 10 uV and 0.1 %"
+    stimulus slowness 0 0..1 bench 0..1 "0: takes the typical times, 1: the longest ones"
+    model {
+        load bias_p IN_P GND amps 10uA volts_min 0.5V
+        load bias_n IN_N GND amps 10uA volts_min 0.5V
+        resistor divider VBUS GND ohms 830kohm
+    }
+    behavior "ina226.c" { symbol ina226; supply VS on 2V off 1.9V }
+    driver "ina226_drv.c" "ina226_drv.h"
+    rating { theta-ja 171.4C/W; junction -65C..150C; ambient -40C..125C; esd-hbm 2.5kV }
+    source {
+        maker "Texas Instruments"; mpn "INA226AIDGSR"; lcsc "C49851"
+        cpl 270deg
+        price 0.6675USD; price 0.5541USD from 10; price 0.4752USD from 30
+        price 0.4094USD from 100; price 0.3897USD from 500; price 0.3765USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/ina226.pdf"
+    }
+    // The maker's land pattern: 0.5 mm apart, rows 4.4 mm.
+    footprint "VSSOP-10" {
+        dual 10 pitch 0.5mm span 4.4mm pad 1.45mm x 0.3mm rect
+        pin1 -2.5mm 1.7mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

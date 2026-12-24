@@ -128,9 +128,6 @@ void board_servo_supply(bool on) {
         switch_on();
     powered = on;
 }
-void board_remember(guard_why why, uint8_t servo) {
-    fprintf(stderr, "stopped: why %d, servo %d\n", why, servo);
-}
 /* No question of the computer comes faster than this. */
 #define PAUSE 50000000ull
 #else
@@ -185,7 +182,7 @@ int main(int count, char **args) {
     switch_on();
 #ifdef GUARDED
     powered = false;
-    guard_start(&g, WHY_NOTHING, 0, micros());
+    guard_start(&g, micros());
 #endif
     printf("%s\n", ptsname(port));
     for (uint64_t t; (t = now()) < (uint64_t)(seconds * 1e12);) {

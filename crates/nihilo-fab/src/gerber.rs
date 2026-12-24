@@ -13,12 +13,20 @@ use std::collections::BTreeMap;
 use std::f64::consts::SQRT_2;
 use std::fmt::Write;
 
-/// The nine files that describe a board, by extension.
-pub fn gerber_files(d: &Design, l: &Layout) -> Vec<(&'static str, String)> {
+/// The files that describe a board, by extension: one for each layer of copper, and seven
+/// more. Layers inside are called as the factory calls them, the first one `G1`,
+/// <https://jlcpcb.com/help/article/Suggested-Naming-Patterns>.
+pub fn gerber_files(d: &Design, l: &Layout) -> Vec<(String, String)> {
     let [top, bottom] = Face::ALL;
-    vec![
-        ("GTL", copper(d, l, d.board.copper(top))),
-        ("GBL", copper(d, l, d.board.copper(bottom))),
+    let layers = d.board.coppers().map(|layer| {
+        let kind = match d.board.face(layer) {
+            Some(Face::Top) => "GTL".into(),
+            Some(Face::Bottom) => "GBL".into(),
+            None => format!("G{}", layer.index()),
+        };
+        (kind, copper(d, l, layer))
+    });
+    let others = [
         ("GTS", mask(d, l, top)),
         ("GBS", mask(d, l, bottom)),
         ("GTO", legend(d, l, top)),
@@ -26,7 +34,8 @@ pub fn gerber_files(d: &Design, l: &Layout) -> Vec<(&'static str, String)> {
         ("GTP", stencil(d, l, top)),
         ("GBP", stencil(d, l, bottom)),
         ("GKO", profile(d)),
-    ]
+    ];
+    layers.chain(others.map(|(kind, file)| (kind.into(), file))).collect()
 }
 
 fn side(layer: Face) -> &'static str {
@@ -62,6 +71,7 @@ fn copper(d: &Design, l: &Layout, layer: Copper) -> String {
         let function = match pad.kind {
             _ if def.class == PartClass::TestPoint => "TestPad",
             PadKind::Smd => "SMDPad,CuDef",
+            PadKind::Via => "HeatsinkPad",
             PadKind::Tht | PadKind::Npth => "ComponentPad",
         };
         image.flash(&Blank::of(d, l, piece.origin, &piece.shape, |p, pad| p.has_copper(pad, &d.board, layer)), function);
@@ -215,6 +225,11 @@ impl Blank {
     /// the pad itself is there, or only its hole.
     fn of(d: &Design, l: &Layout, origin: Origin, shape: &Shape, lands: impl Fn(&Placement, &Pad) -> bool) -> Blank {
         let upright = Blank::upright(shape);
+        if let Origin::Window(part, i) = origin {
+            let area = &d.footprint(part).windows[i].area;
+            let rot_deg = l.placement(part).map_or(0.0, |p| p.rot_deg);
+            return Blank { size: (area.width(), area.height()), rot_deg, ..upright };
+        }
         let Origin::Pad(part, i) = origin else { return upright };
         let (Some(p), pad) = (l.placement(part), &d.footprint(part).pads[i]) else { return upright };
         let own = match place::hole(p, pad) {

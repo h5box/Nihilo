@@ -25,10 +25,8 @@ const PAPERS: &[(&str, f64, f64)] =
     &[("A4", 297.0, 210.0), ("A3", 420.0, 297.0), ("A2", 594.0, 420.0), ("A1", 841.0, 594.0), ("A0", 1189.0, 841.0)];
 const FRAME_MM: f64 = 80.0;
 
-const LAYERS: &str = r#"  (layers
-    (0 "F.Cu" signal)
-    (31 "B.Cu" signal)
-    (32 "B.Adhes" user "B.Adhesive")
+/// All layers that are not copper.
+const LAYERS: &str = r#"    (32 "B.Adhes" user "B.Adhesive")
     (33 "F.Adhes" user "F.Adhesive")
     (34 "B.Paste" user)
     (35 "F.Paste" user)
@@ -101,8 +99,6 @@ struct Board<'a> {
 impl Board<'_> {
     fn head(&mut self) {
         let (d, b, r) = (self.d, &self.d.board, &self.d.board.rules);
-        let copper = b.copper_um / 1000.0;
-        let core = (b.thickness_mm - 2.0 * copper - 2.0 * MASK_MM).max(0.0);
         let color = quoted(&capital(&b.color));
         let finish = match b.finish {
             Finish::Hasl => "HAL lead-free",
@@ -121,15 +117,13 @@ impl Board<'_> {
     (rev {})
     (comment 1 {})
   )
-{LAYERS}  (setup
+  (layers
+{}{LAYERS}  (setup
     (stackup
       (layer "F.SilkS" (type "Top Silk Screen"))
       (layer "F.Paste" (type "Top Solder Paste"))
       (layer "F.Mask" (type "Top Solder Mask") (color {color}) (thickness {MASK_MM}))
-      (layer "F.Cu" (type "copper") (thickness {copper}))
-      (layer "dielectric 1" (type "core") (thickness {}) (material "FR4") (epsilon_r 4.5) (loss_tangent 0.02))
-      (layer "B.Cu" (type "copper") (thickness {copper}))
-      (layer "B.Mask" (type "Bottom Solder Mask") (color {color}) (thickness {MASK_MM}))
+{}      (layer "B.Mask" (type "Bottom Solder Mask") (color {color}) (thickness {MASK_MM}))
       (layer "B.Paste" (type "Bottom Solder Paste"))
       (layer "B.SilkS" (type "Bottom Silk Screen"))
       (copper_finish "{finish}")
@@ -162,7 +156,8 @@ impl Board<'_> {
             quoted(&d.name),
             quoted(&d.version),
             quoted(&d.brief),
-            mm(core),
+            self.copper_layers(),
+            self.pressed(),
             mm(r.mask_margin_mm),
             mm(factory::web_mm(b)),
             self.sheet.xy((0.0, 0.0)),
@@ -171,6 +166,41 @@ impl Board<'_> {
         for (i, n) in d.nets.iter().enumerate() {
             let _ = writeln!(self.out, "  (net {} {})", i + 1, quoted(&n.name));
         }
+    }
+
+    /// KiCad 7 numbers the copper from 0, and that of the solder side is always 31.
+    fn copper_layers(&self) -> String {
+        let b = &self.d.board;
+        let number = |c: Copper| if b.face(c) == Some(Face::Bottom) { 31 } else { c.index() };
+        b.coppers().map(|c| format!("    ({} \"{}\" signal)\n", number(c), self.copper_name(c))).collect()
+    }
+
+    /// Copper and what lies between, from the component side downwards.
+    fn pressed(&self) -> String {
+        let b = &self.d.board;
+        let mut out = String::new();
+        let mut between = b.dielectrics().into_iter().enumerate();
+        for c in b.coppers() {
+            let _ =
+                writeln!(out, "      (layer \"{}\" (type \"copper\") (thickness {}))", self.copper_name(c), mm(b.copper_um_of(c) / 1e3));
+            let Some((i, x)) = between.next() else { continue };
+            let (kind, material) = if x.material == "core" { ("core", "FR4") } else { ("prepreg", x.material) };
+            // The solder mask of a board with two layers is part of its thickness.
+            let thick = if b.pressed().is_some() { x.mm } else { (x.mm - 2.0 * MASK_MM).max(0.0) };
+            let _ = writeln!(
+                out,
+                "      (layer \"dielectric {}\" (type \"{kind}\") (thickness {}) (material \"{material}\") (epsilon_r {}) (loss_tangent 0.02))",
+                i + 1,
+                mm(thick),
+                x.er
+            );
+        }
+        out
+    }
+
+    /// Every layer of copper, for things that go through the board.
+    fn through(&self) -> &'static str {
+        if self.d.board.layers > 2 { "*.Cu" } else { "F&B.Cu" }
     }
 
     /// `(net 3 "GND")`, or nothing.
@@ -207,6 +237,18 @@ impl Board<'_> {
         }
         for (i, x) in fp.pads.iter().enumerate() {
             self.pad(p, x, d.pad_pin(p.part, x), &format!("{name}/pad/{i}"));
+        }
+        for (i, w) in fp.windows.iter().enumerate() {
+            let (a, own) = (&w.area, side(p.face));
+            let _ = writeln!(
+                self.out,
+                "    (pad \"\" smd rect (at {} {}) (size {} {}) (layers \"{own}.Paste\") (tstamp {}))",
+                pair(local_of(p.face, ((a.x0 + a.x1) / 2.0, (a.y0 + a.y1) / 2.0))),
+                mm(angle(p)),
+                mm(a.width()),
+                mm(a.height()),
+                id(&format!("{name}/paste/{i}"))
+            );
         }
         self.keepouts(p, &name);
         self.out.push_str("  )\n");
@@ -274,7 +316,8 @@ impl Board<'_> {
         let (kind, mut layers) = match x.kind {
             PadKind::Smd => ("smd", format!("\"{own}.Cu\" \"{own}.Mask\"")),
             PadKind::Tht => ("thru_hole", "\"*.Cu\" \"*.Mask\"".to_string()),
-            PadKind::Npth => ("np_thru_hole", "\"F&B.Cu\" \"*.Mask\"".to_string()),
+            PadKind::Via => ("thru_hole", "\"*.Cu\"".to_string()),
+            PadKind::Npth => ("np_thru_hole", format!("\"{}\" \"*.Mask\"", self.through())),
         };
         if x.paste && x.kind != PadKind::Npth {
             let _ = write!(layers, " \"{own}.Paste\"");
@@ -291,7 +334,11 @@ impl Board<'_> {
             true => format!(" (drill {})", mm(w)),
             false => format!(" (drill oval {} {})", mm(w), mm(h)),
         });
-        let probe = if self.d.def(p.part).class == PartClass::TestPoint { " (property pad_prop_testpoint)" } else { "" };
+        let probe = match x.kind {
+            _ if self.d.def(p.part).class == PartClass::TestPoint => " (property pad_prop_testpoint)",
+            PadKind::Via => " (property pad_prop_heatsink)",
+            _ => "",
+        };
         let _ = write!(
             self.out,
             "    (pad {} {kind} {shape} (at {} {}) (size {} {}){at}{probe} (layers {layers})",
@@ -315,6 +362,9 @@ impl Board<'_> {
         }
         if let (PadKind::Tht, Some(net)) = (x.kind, net) {
             let _ = write!(self.out, " (thermal_bridge_angle {})", self.spokes(p, x, net));
+        }
+        if x.kind == PadKind::Via {
+            self.out.push_str(" (zone_connect 2)");
         }
         let _ = writeln!(self.out, " (tstamp {}))", id(name));
     }
@@ -343,23 +393,26 @@ impl Board<'_> {
     fn keepouts(&mut self, p: &Placement, name: &str) {
         for (i, k) in self.d.footprint(p.part).keepouts.iter().enumerate() {
             let all = [Polygon::from(place::rect(p, &k.area).polygon(ROUND_MM))];
+            let b = &self.d.board;
+            let on: Vec<Copper> = b.coppers().filter(|c| b.face(*c) == Some(p.face) || (k.goes_inside() && b.face(*c).is_none())).collect();
             if k.vias || k.pour {
-                self.rule_area(&all, &[p.face], [false, k.vias, false, k.pour], &format!("{name}/keepout/{i}"));
+                self.rule_area(&all, &on, [false, k.vias, false, k.pour], &format!("{name}/keepout/{i}"));
             }
             if k.tracks {
                 let ways: Vec<Polygon> = keepout::ways_out(self.d, p, k).iter().map(|(_, w)| w.polygon(ROUND_MM).into()).collect();
-                self.rule_area(&subtract(&all, &ways), &[p.face], [true, false, false, false], &format!("{name}/keepout/{i}/tracks"));
+                self.rule_area(&subtract(&all, &ways), &on, [true, false, false, false], &format!("{name}/keepout/{i}/tracks"));
             }
         }
     }
 
     /// `not`: whether tracks, vias, pads and areas are kept out.
-    fn rule_area(&mut self, area: &[Polygon], layers: &[Face], not: [bool; 4], name: &str) {
+    fn rule_area(&mut self, area: &[Polygon], layers: &[Copper], not: [bool; 4], name: &str) {
         let [tracks, vias, pads, pour] = not.map(|n| if n { "not_allowed" } else { "allowed" });
         for (i, x) in area.iter().enumerate() {
             let on = match layers {
-                [one] => format!("(layer \"{}.Cu\")", side(*one)),
-                _ => "(layers \"F&B.Cu\")".to_string(),
+                [one] => format!("(layer \"{}\")", self.copper_name(*one)),
+                some if some.len() == self.d.board.coppers().len() => format!("(layers \"{}\")", self.through()),
+                some => format!("(layers {})", some.iter().map(|c| format!("\"{}\"", self.copper_name(*c))).collect::<Vec<_>>().join(" ")),
             };
             let _ = writeln!(
                 self.out,
@@ -396,10 +449,16 @@ impl Board<'_> {
         let hole = mm(h.drill_mm);
         let _ = writeln!(
             self.out,
-            "    (pad \"\" np_thru_hole circle (at 0 0) (size {hole} {hole}) (drill {hole}) (layers \"F&B.Cu\" \"*.Mask\") (solder_mask_margin {HOLE_MARGIN_MM}) (tstamp {}))",
+            "    (pad \"\" np_thru_hole circle (at 0 0) (size {hole} {hole}) (drill {hole}) (layers \"{}\" \"*.Mask\") (solder_mask_margin {HOLE_MARGIN_MM}) (tstamp {}))",
+            self.through(),
             id(&format!("{name}/pad"))
         );
-        self.rule_area(&[room.polygon(ROUND_MM).into()], &Face::ALL, [true, true, false, true], &format!("{name}/keepout"));
+        self.rule_area(
+            &[room.polygon(ROUND_MM).into()],
+            &self.d.board.coppers().collect::<Vec<_>>(),
+            [true, true, false, true],
+            &format!("{name}/keepout"),
+        );
         self.out.push_str("  )\n");
     }
 
@@ -535,7 +594,7 @@ fn rooms(d: &Design, p: &Placement) -> [Vec<Polygon>; 2] {
     let inner = RectMm { x0: c.x0 + SEAM_MM, y0: c.y0 + SEAM_MM, x1: c.x1 - SEAM_MM, y1: c.y1 - SEAM_MM };
     let yard = Polygon::from(place::rect(p, &inner).polygon(ROUND_MM));
     let own = union(&fp.pads.iter().map(room).collect::<Vec<_>>(), &[yard]);
-    let other = union(&fp.pads.iter().filter(|x| x.kind != PadKind::Smd).map(room).collect::<Vec<_>>(), &[]);
+    let other = union(&fp.pads.iter().filter(|x| matches!(x.kind, PadKind::Tht | PadKind::Npth)).map(room).collect::<Vec<_>>(), &[]);
     if p.face == Face::Top { [own, other] } else { [other, own] }
 }
 

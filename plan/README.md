@@ -21,7 +21,7 @@ Three machines drive the work. Nothing is built for one of them in a way that on
 |---|---|---|
 | **A** `examples/arm-driver` | ESP32-C3-MINI-1, six STS3215 bus servos on one half-duplex wire at 1 Mbit/s, 12 V in, switched and measured servo supply, emergency stop that needs no firmware, USB to the computer | the unmodified LeRobot driver moves a simulated SO-101 arm through a pseudo terminal; the path agrees with MuJoCo within 1 degree; no runaway with a cut wire, a blocked joint, a sagging supply, a stop |
 | **B** `examples/joint24` | STM32G431, gate driver, six transistors, three shunts, magnetic encoder, CAN FD; 24 V, 10 A for good and 20 A for seconds; four layers, round; printed cycloidal gear 15:1 | real firmware closes the current loop; torque within 5 % of the formula; the published firmware of an open joint (KRC, MIT) turns our simulated motor |
-| **C** `examples/arm6` | six joints B, a hub (STM32G474), a power board with a battery monitor, links | all boards, all firmware and the bodies in one simulation; MJCF and URDF, printed parts, cables, one parts list, assembly guide |
+| **C** `examples/arm6` | base, shoulder and elbow are joints B on CAN FD, the wrist is three STS3215 for 12 V; a hub (STM32G474) with both buses, the stop and 24 V to 12 V; links of 120 mm. Six joints B in a row cannot lift themselves: the shoulder would need 17 to 23 Nm of its 8 | all boards, all firmware and the bodies in one simulation; MJCF and URDF, printed parts, cables, one parts list, assembly guide |
 
 Goals beside these three: about 300 orderable parts beyond the values of resistors and capacitors,
 each admitted by the same automatic test; CH32V003, STM32G431, ESP32-C3, STM32G474 and STM32G031
@@ -39,6 +39,8 @@ written down, whatever it is.
 | 25 Dec 11:00 | no new features |
 | 25 Dec 14:00 | accepted, documented |
 
+What accepted means, command by command, stands in `acceptance.md`: read the lines that name you.
+
 Each of these states can be used and is described: whoever comes later can go on from any of them.
 
 ## Working together
@@ -55,8 +57,9 @@ Each of these states can be used and is described: whoever comes later can go on
   what you touched, push. The merge train takes every tip that merges and compiles, without waiting for
   the tests of the branch: it tests everything together and hands the result to the main line. What makes
   it red is taken out again and its owner told. No letter is needed for that; the commit messages say what
-  came. You need something that is pushed but not in the main line yet? Merge that branch into yours and go
-  on; the train takes both. A tip whose message begins with `WIP` is neither tested nor taken; push
+  came. You need something that is pushed but not in the main line yet? If your next step cannot do without it,
+  merge the one commit of which its owner says that it is tested, not whatever is newest there: a bad commit that
+  four branches have merged holds up five. Everything else waits for the main line. A tip whose message begins with `WIP` is neither tested nor taken; push
   such ones at least once an hour, since a container can vanish. Resolve conflicts in your own
   branch; never rewrite pushed history.
 - Whoever changes a type that others use tells in the commit message how to follow, in two lines.
@@ -89,11 +92,11 @@ Each of these states can be used and is described: whoever comes later can go on
 | ESP32-C3 | `esp32` | `registry/mcu/esp32c3`; then network |
 | router | `router` | `fab/layout*` without the next line |
 | placer | `placer` | `fab/layout/place/`, `letters.rs`, `geom/place.rs`; outside judges of whole boards |
-| current and heat | `power-physics` | `physics` |
-| parts: power | `parts-power` | `registry/{power,battery,monitor}` |
+| current and heat | `power-physics` | `physics`, `lab` |
+| parts: power | `parts-power` | `registry/{power,battery,monitor}`, `registry/world/bench-supply` |
 | parts: motion | `parts-motion` | `registry/{transistor,gate-driver,motor-driver,encoder,imu,load-cell}` |
 | parts: signals | `parts-signal` | `registry/{comms,analog,logic,memory,clock}` |
-| parts: outside world | `parts-io` | `registry/{sensor,connector,switch,relay,display,sounder,audio,radio}` |
+| parts: outside world | `parts-io` | `registry/{sensor,connector,switch,relay,display,sounder,audio,radio}`, `registry/world/{usb-host,terminal}` |
 | dynamics | `dynamics` | new crate `nihilo-motion`, `rt/nh_bodies.*`: bodies, joints, MJCF, URDF |
 | structure | `solids` | new crate `nihilo-solid`, then `mech` |
 | joint | `joint` | `examples/joint24`, `registry/{motor,gear,firmware}`: field-oriented control, joint protocol |
@@ -101,7 +104,7 @@ Each of these states can be used and is described: whoever comes later can go on
 | solver | `reader-sim` | `rt/circuit*`, `nh_circuit.h`, `nh_math.*`, `native/src/circuit*`, `ElementKind` |
 | merge train | `campaigns` | `.github`, `tools/`, speed of the tests |
 
-`lab`, `decompile` and `crates/nihilo` have no owner yet: whoever needs a change there makes it,
+`decompile` and `crates/nihilo` have no owner yet: whoever needs a change there makes it,
 small, and keeps the rest right.
 
 ## Contracts

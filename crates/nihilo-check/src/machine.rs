@@ -3,11 +3,13 @@
 //! Its devices are checked one by one with [`check`](crate::check). Here is only what no
 //! device can know of itself.
 
-use crate::facts::Facts;
+use crate::facts::{Facts, Way};
 use nihilo_ir::machine::*;
 use nihilo_ir::*;
 // The physical one, not a device of a machine.
 use nihilo_ir::Unit;
+use nihilo_motion::machine::{Moving, rotor};
+use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 /// Voltages of two boards that are meant to be the same differ by no more than this.
@@ -25,6 +27,8 @@ pub fn check_machine(m: &Machine) -> Diags {
     supplies(m, &w, &mut out);
     benches(m, &mut out);
     bodies(m, &mut out);
+    shafts(m, &mut out);
+    held(m, &mut out);
     crate::bus::buses(m, &w, &mut out);
     crate::stop::stops(m, &mut out);
     out.0.sort_by_key(|d| std::cmp::Reverse(d.severity));
@@ -160,28 +164,122 @@ fn levels(m: &Machine, w: &Wiring, out: &mut Diags) {
     }
 }
 
-/// Nets that something in the unit delivers power to. Whatever comes by cable is not in it.
-fn fed_within(m: &Machine, unit: UnitId) -> BTreeSet<NetId> {
-    let d = m.design(unit);
-    let f = Facts::new(d);
-    let there = |r: &PinRef| !m.units[unit].replaced.contains(&r.part);
-    let source = |r: &PinRef| there(r) && d.def(r.part).pins[r.pin].kind == PinKind::PowerOut;
-    let mut fed: BTreeSet<NetId> =
-        (0..d.nets.len()).filter(|n| d.nets[*n].kind != NetKind::Ground && d.nets[*n].pins.iter().any(source)).collect();
-    let mut queue: VecDeque<NetId> = fed.iter().copied().collect();
+/// Parts that can stand in the way of a supply without ending it, and where they lead.
+fn onward<'a>(m: &Machine, unit: UnitId, f: &Facts<'a>, net: NetId) -> Vec<Way<'a>> {
+    let mut ways = f.ways(net);
+    ways.retain(|w| {
+        let passes = match w.element.kind {
+            ElementKind::Diode => w.forward,
+            ElementKind::Resistor => w.element.params["ohms"] <= 100.0,
+            _ => true,
+        };
+        passes && f.d.nets[w.to].kind != NetKind::Ground && !m.units[unit].replaced.contains(&w.part)
+    });
+    ways
+}
+
+/// Nets of a unit that a supply gets to from these, each with the net it comes from.
+fn reached(m: &Machine, unit: UnitId, from: impl IntoIterator<Item = NetId>) -> BTreeMap<NetId, Option<NetId>> {
+    let f = Facts::new(m.design(unit));
+    let mut seen: BTreeMap<NetId, Option<NetId>> = from.into_iter().map(|n| (n, None)).collect();
+    let mut queue: VecDeque<NetId> = seen.keys().copied().collect();
     while let Some(net) = queue.pop_front() {
-        for w in f.ways(net) {
-            let passes = match w.element.kind {
-                ElementKind::Diode => w.forward,
-                ElementKind::Resistor => w.element.params["ohms"] <= 100.0,
-                _ => true,
-            };
-            if passes && d.nets[w.to].kind != NetKind::Ground && fed.insert(w.to) {
+        for w in onward(m, unit, &f, net) {
+            if let Entry::Vacant(e) = seen.entry(w.to) {
+                e.insert(Some(net));
                 queue.push_back(w.to);
             }
         }
     }
-    fed
+    seen
+}
+
+/// The way that [`reached`] took to a net, from there to its beginning.
+fn back(inside: &BTreeMap<NetId, Option<NetId>>, mut net: NetId) -> Vec<(NetId, Option<NetId>)> {
+    let mut out = Vec::new();
+    while let Some(before) = inside.get(&net) {
+        out.push((net, *before));
+        let Some(next) = before else { break };
+        net = *next;
+    }
+    out
+}
+
+/// Pins of a unit that deliver power, and their nets. Whatever comes by cable is not in it.
+fn springs(m: &Machine, unit: UnitId) -> Vec<(PinRef, NetId)> {
+    let d = m.design(unit);
+    let all = (0..d.nets.len()).filter(|n| d.nets[*n].kind != NetKind::Ground).flat_map(|n| d.nets[n].pins.iter().map(move |p| (*p, n)));
+    all.filter(|(r, _)| !m.units[unit].replaced.contains(&r.part) && d.def(r.part).pins[r.pin].kind == PinKind::PowerOut).collect()
+}
+
+/// What feeds the first unit of a tree by cable.
+struct Above {
+    tree: usize,
+    /// Amperes that it has to give for one of this tree.
+    share: f64,
+    /// If a regulator, or a switch that is a chip, stands in between: the ways on the board to its
+    /// input, and that. What is lost before it is not lost behind it.
+    chip: Option<(BTreeMap<NetId, Option<NetId>>, NetId)>,
+}
+
+/// How a supply gets from its source to the units that cables join.
+struct Tree {
+    /// Index into [`Wiring::groups`].
+    group: usize,
+    above: Option<Above>,
+    /// Ways on the board of the first unit, from the source or from the tree above.
+    inside: BTreeMap<NetId, Option<NetId>>,
+    /// Each unit once, with the cable that it hangs on; the first one feeds the others.
+    order: Vec<(UnitId, Option<CableId>)>,
+    /// What flows into each of them.
+    amps: Vec<f64>,
+    /// What is lost up to each of them.
+    lost: Vec<f64>,
+}
+
+impl Tree {
+    /// Along the shortest way from the source; a second way would only help.
+    fn new(m: &Machine, w: &Wiring, group: usize, above: Option<Above>, source: UnitId, inside: BTreeMap<NetId, Option<NetId>>) -> Tree {
+        let g = &w.groups[group];
+        let mut order = vec![(source, None)];
+        let mut at = 0;
+        while at < order.len() {
+            let (here, _) = order[at];
+            for (id, c) in m.cables.iter().enumerate() {
+                let joins = c.wires.iter().any(|x| matches!(ends_of(m, c, x), [Some(a), Some(b)] if g.contains(&a) && g.contains(&b)));
+                let to = match here {
+                    x if x == c.from.0 => c.to.0,
+                    x if x == c.to.0 => c.from.0,
+                    _ => continue,
+                };
+                if joins && order.iter().all(|(u, _)| *u != to) {
+                    order.push((to, Some(id)));
+                }
+            }
+            at += 1;
+        }
+        let draw = |u: UnitId| m.design(u).limits.supply_amps.unwrap_or(0.0);
+        let amps = order.iter().enumerate().map(|(i, (u, _))| if i == 0 { 0.0 } else { draw(*u) }).collect();
+        Tree { group, above, inside, lost: vec![0.0; order.len()], order, amps }
+    }
+
+    /// The nets on the board of the first unit from where its cables take the supply back to where it
+    /// comes from, each with the one before it.
+    fn way_out(&self, w: &Wiring) -> Vec<(NetId, Option<NetId>)> {
+        let unit = self.order[0].0;
+        let ends = w.groups[self.group].iter().filter(|p| p.0 == unit && self.inside.contains_key(&p.1));
+        ends.map(|p| back(&self.inside, p.1)).min_by_key(Vec::len).unwrap_or_default()
+    }
+
+    fn place(&self, unit: UnitId) -> Option<usize> {
+        self.order.iter().position(|(u, _)| *u == unit)
+    }
+
+    fn parent(&self, m: &Machine, i: usize) -> Option<usize> {
+        let (unit, cable) = self.order[i];
+        let c = &m.cables[cable?];
+        self.place(if c.from.0 == unit { c.to.0 } else { c.from.0 })
+    }
 }
 
 /// One wire more or less in parallel does not matter: what a cable has for a group of nets.
@@ -205,116 +303,252 @@ fn lane(m: &Machine, c: &Cable, fits: impl Fn([Place; 2]) -> bool) -> Option<Lan
 
 /// Who feeds whom, with what current, and what the copper on the way costs.
 fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) {
-    let fed: Vec<BTreeSet<NetId>> = (0..m.units.len()).map(|u| fed_within(m, u)).collect();
-    for g in &w.groups {
-        let volts = g.iter().find_map(|p| m.design(p.0).nets[p.1].volts);
-        if g.iter().all(|p| kind(m, *p) != NetKind::Power) {
-            continue;
-        }
-        let sources: BTreeSet<UnitId> = g.iter().filter(|p| fed[p.0].contains(&p.1)).map(|p| p.0).collect();
+    let supply = |g: &BTreeSet<Place>| g.iter().any(|p| kind(m, *p) == NetKind::Power);
+    let wanted: Vec<usize> = (0..w.groups.len()).filter(|g| supply(&w.groups[*g])).collect();
+    let mut trees: Vec<Tree> = Vec::new();
+    let mut open = Vec::new();
+    let springs: Vec<_> = (0..m.units.len()).map(|u| springs(m, u)).collect();
+    for group in wanted {
+        let g = &w.groups[group];
         let units: BTreeSet<UnitId> = g.iter().map(|p| p.0).collect();
-        let name = |u: &UnitId| m.units[*u].name.clone();
-        let first = g.iter().next().map(|p| m.net_name(p.0, p.1)).unwrap_or_default();
-        let nets = |d: Diag| units.iter().fold(d, |d, u| d.about(name(u)));
-        let mut from = sources.iter();
-        let (Some(source), None) = (from.next(), from.next()) else {
-            if sources.is_empty() {
-                let text = format!("nothing in the machine feeds {first} and what is joined to it");
-                out.push(
-                    nets(Diag::error("J004", text))
-                        .help("a battery or supply is a unit too, and `without` takes away the one a device brings for its own tests"),
-                );
-            } else {
-                let all: Vec<String> = sources.iter().map(name).collect();
-                let text = format!("{} all feed {first}", all.join(" and "));
-                out.push(
-                    nets(Diag::warning("J004", text))
-                        .help("the stronger one feeds the others: take the bench supply out with `without`, or join them through diodes"),
-                );
+        let mut sources = Vec::new();
+        for u in units {
+            let ways = reached(m, u, springs[u].iter().map(|s| s.1));
+            if g.iter().any(|p| p.0 == u && ways.contains_key(&p.1)) {
+                sources.push((u, ways));
             }
-            continue;
-        };
-        let demand = |u: UnitId| m.design(u).limits.supply_amps;
-        let silent: Vec<String> = units.iter().filter(|u| *u != source && demand(**u).is_none()).map(name).collect();
+        }
+        match sources.len() {
+            0 => open.push(group),
+            1 => {}
+            _ => {
+                let all: Vec<&str> = sources.iter().map(|(u, _)| m.units[*u].name.as_str()).collect();
+                let text = format!("{} all feed {}", all.join(" and "), first(m, g));
+                let help =
+                    "the stronger one feeds the others: take the bench supply out with `without`, or join them through diodes".to_string();
+                out.push(all_of(m, g, Diag::warning("J004", text)).help(help));
+            }
+        }
+        // If there are several, as if the first were alone.
+        if let Some((u, ways)) = sources.into_iter().next() {
+            trees.push(Tree::new(m, w, group, None, u, ways));
+        }
+    }
+    // A unit in between may pass on what it gets, through a switch or a fuse.
+    let mut at = 0;
+    while at < trees.len() {
+        for i in 1..trees[at].order.len() {
+            let unit = trees[at].order[i].0;
+            let from = w.groups[trees[at].group].iter().filter(|p| p.0 == unit).map(|p| p.1);
+            let ways = reached(m, unit, from);
+            open.retain(|&group| {
+                let passes = w.groups[group].iter().any(|p| p.0 == unit && ways.contains_key(&p.1));
+                if passes {
+                    let above = Above { tree: at, share: 1.0, chip: None };
+                    trees.push(Tree::new(m, w, group, Some(above), unit, ways.clone()));
+                }
+                !passes
+            });
+        }
+        at += 1;
+    }
+    for g in open.into_iter().map(|g| &w.groups[g]) {
+        let text = format!("nothing in the machine feeds {} and what is joined to it", first(m, g));
+        let help = "a battery or supply is a unit too, and `without` takes away the one a device brings for its own tests";
+        out.push(all_of(m, g, Diag::error("J004", text)).help(help));
+    }
+    for t in &trees {
+        let silent: Vec<&(UnitId, _)> = t.order[1..].iter().filter(|(u, _)| m.design(*u).limits.supply_amps.is_none()).collect();
         if !silent.is_empty() {
-            let text = format!("nobody says what {} may draw from {first}, so its cables are not judged", silent.join(", "));
-            out.push(
-                nets(Diag::warning("J005", text))
-                    .help("give each device `limits { supply-current 2A }`; its own simulation holds it to that"),
-            );
+            let g = &w.groups[t.group];
+            let names: Vec<&str> = silent.iter().map(|(u, _)| m.units[*u].name.as_str()).collect();
+            let text = format!("nobody says what {} may draw from {}, so its cables are not judged", names.join(", "), first(m, g));
+            let help = "give each device `limits { supply-current 2A }`; its own simulation holds it to that";
+            out.push(all_of(m, g, Diag::warning("J005", text)).help(help));
         }
-        // Along the shortest way from the source; a second way would only help.
-        let mut order = vec![(*source, None::<CableId>)];
-        let mut at = 0;
-        while at < order.len() {
-            let (here, _) = order[at];
-            for (id, c) in m.cables.iter().enumerate() {
-                let joins = c.wires.iter().any(|x| matches!(ends_of(m, c, x), [Some(a), Some(b)] if g.contains(&a) && g.contains(&b)));
-                let to = if c.from.0 == here {
-                    c.to.0
-                } else if c.to.0 == here {
-                    c.from.0
-                } else {
+    }
+
+    for t in 0..trees.len() {
+        if trees[t].above.is_none() {
+            trees[t].above = behind_a_chip(m, w, &trees, t, &springs);
+        }
+    }
+    // From a source to what it feeds. Those that feed each other in a ring have no source at all.
+    let depth = |mut t: usize| {
+        let mut n = 0;
+        while let Some(a) = trees[t].above.as_ref().filter(|_| n <= trees.len()) {
+            (t, n) = (a.tree, n + 1);
+        }
+        n
+    };
+    let mut order: Vec<(usize, usize)> = (0..trees.len()).map(|t| (depth(t), t)).collect();
+    order.sort();
+    for (_, t) in order.iter().filter(|(depth, _)| *depth > trees.len()) {
+        let text = format!("what feeds {} is fed by it in the end", first(m, &w.groups[trees[*t].group]));
+        let help = "a battery or a supply has to stand at the beginning";
+        out.push(all_of(m, &w.groups[trees[*t].group], Diag::error("J004", text)).help(help));
+    }
+    order.retain(|(depth, _)| *depth <= trees.len());
+
+    // Currents add up towards the source, losses away from it.
+    for &(_, t) in order.iter().rev() {
+        for i in (1..trees[t].order.len()).rev() {
+            if let Some(p) = trees[t].parent(m, i) {
+                trees[t].amps[p] += trees[t].amps[i];
+            }
+        }
+        let (unit, amps) = (trees[t].order[0].0, trees[t].amps[0]);
+        if let Some((tree, share)) = trees[t].above.as_ref().map(|a| (a.tree, a.share))
+            && let Some(i) = trees[tree].place(unit)
+        {
+            trees[tree].amps[i] += amps * share;
+        }
+    }
+    for &(_, t) in &order {
+        if let Some(above) = trees[t].above.as_ref().filter(|a| a.chip.is_none()).map(|a| &trees[a.tree])
+            && let Some(i) = above.place(trees[t].order[0].0)
+        {
+            trees[t].lost[0] = above.lost[i];
+        }
+        cables(m, w, &mut trees[t], out);
+    }
+    boards(m, w, &trees, &springs, out);
+}
+
+/// A converter that changes the voltage gives at least this share of the power on. A choice of ours:
+/// what is worth buying does better at the currents for which cables matter.
+const CONVERTED: f64 = 0.8;
+
+/// The tree that feeds the chip at the root of another one, if a cable brings the supply of that chip.
+fn behind_a_chip(m: &Machine, w: &Wiring, trees: &[Tree], t: usize, springs: &[Vec<(PinRef, NetId)>]) -> Option<Above> {
+    let unit = trees[t].order[0].0;
+    let d = m.design(unit);
+    let net = trees[t].way_out(w).last()?.0;
+    for part in springs[unit].iter().filter(|s| s.1 == net).map(|(pin, _)| pin.part) {
+        let inputs = (d.def(part).pins.iter().zip(&d.parts[part].pins)).filter(|(def, _)| def.kind == PinKind::PowerIn);
+        for input in inputs.filter_map(|(_, net)| *net) {
+            for (tree, above) in trees.iter().enumerate().filter(|(i, x)| *i != t && x.place(unit).is_some_and(|p| p > 0)) {
+                let ways = reached(m, unit, w.groups[above.group].iter().filter(|p| p.0 == unit).map(|p| p.1));
+                if !ways.contains_key(&input) {
                     continue;
+                }
+                let linear = d.parts[part].elements.iter().any(|e| e.kind == ElementKind::Ldo);
+                let share = match (d.nets[net].volts, d.nets[input].volts) {
+                    (Some(to), Some(from)) if !linear && (to - from).abs() > ALIKE * from.abs() => (to / from).abs() / CONVERTED,
+                    _ => 1.0,
                 };
-                if joins && order.iter().all(|(u, _)| *u != to) {
-                    order.push((to, Some(id)));
-                }
-            }
-            at += 1;
-        }
-        let parent = |i: usize| {
-            let (unit, cable) = order[i];
-            let c = &m.cables[cable?];
-            let from = if c.from.0 == unit { c.to.0 } else { c.from.0 };
-            order.iter().position(|(u, _)| *u == from)
-        };
-        let mut amps: Vec<f64> = order.iter().skip(1).map(|(u, _)| demand(*u).unwrap_or(0.0)).collect();
-        amps.insert(0, 0.0);
-        for i in (1..order.len()).rev() {
-            if let Some(p) = parent(i) {
-                amps[p] += amps[i];
+                return Some(Above { tree, share, chip: Some((ways, input)) });
             }
         }
-        let mut lost = vec![0.0; order.len()];
-        for i in 1..order.len() {
-            let (unit, Some(cable)) = order[i] else { continue };
-            let c = &m.cables[cable];
-            let forth = lane(m, c, |ends| ends.iter().all(|p| g.contains(p)));
-            let back = lane(m, c, |ends| ends.iter().all(|p| kind(m, *p) == NetKind::Ground));
-            let lanes: Vec<Lane> = forth.into_iter().chain(back).collect();
-            lost[i] = parent(i).map_or(0.0, |p| lost[p]) + amps[i] * lanes.iter().map(|l| l.ohms).sum::<f64>();
-            for l in lanes {
-                let each = amps[i] / l.contacts as f64;
-                if let Some((most, at)) = l.rated.filter(|(most, _)| each > *most) {
-                    let text = format!(
-                        "{} may have to carry {} for the units behind cable {}, and bears {}",
-                        at,
-                        format_si(each, Unit::Ampere),
-                        c.name,
-                        format_si(most, Unit::Ampere)
-                    );
-                    out.push(
-                        about(m, Diag::error("J006", text), c).help("use more contacts, a larger connector, or feed the units one by one"),
-                    );
-                }
-            }
-            if let Some(v) = volts.filter(|v| lost[i] > m.limits.cable_drop * v.abs()) {
+    }
+    None
+}
+
+fn first(m: &Machine, g: &BTreeSet<Place>) -> String {
+    g.iter().next().map(|p| m.net_name(p.0, p.1)).unwrap_or_default()
+}
+
+fn all_of(m: &Machine, g: &BTreeSet<Place>, d: Diag) -> Diag {
+    let units: BTreeSet<UnitId> = g.iter().map(|p| p.0).collect();
+    units.into_iter().fold(d, |d, u| d.about(&m.units[u].name))
+}
+
+/// What the contacts of the cables of one supply have to bear, and what is lost in their copper.
+fn cables(m: &Machine, w: &Wiring, t: &mut Tree, out: &mut Diags) {
+    let g = &w.groups[t.group];
+    let volts = g.iter().find_map(|p| m.design(p.0).nets[p.1].volts);
+    for i in 1..t.order.len() {
+        let (unit, Some(cable)) = t.order[i] else { continue };
+        let (c, amps) = (&m.cables[cable], t.amps[i]);
+        let forth = lane(m, c, |ends| ends.iter().all(|p| g.contains(p)));
+        let back = lane(m, c, |ends| ends.iter().all(|p| kind(m, *p) == NetKind::Ground));
+        let lanes: Vec<Lane> = forth.into_iter().chain(back).collect();
+        t.lost[i] = t.parent(m, i).map_or(0.0, |p| t.lost[p]) + amps * lanes.iter().map(|l| l.ohms).sum::<f64>();
+        for l in lanes {
+            let each = amps / l.contacts as f64;
+            if let Some((most, at)) = l.rated.filter(|(most, _)| each > *most) {
                 let text = format!(
-                    "{} gets {} less than the {} of {}: {} on the way there and back at {}",
-                    m.units[unit].name,
-                    format_si(lost[i], Unit::Volt),
-                    format_si(v, Unit::Volt),
-                    m.units[*source].name,
-                    format_si(lost[i] / v.abs(), Unit::Percent),
-                    format_si(amps[i], Unit::Ampere),
+                    "{at} may have to carry {} for the units behind cable {}, and bears {}",
+                    format_si(each, Unit::Ampere),
+                    c.name,
+                    format_si(most, Unit::Ampere)
                 );
-                let help = format!(
-                    "`limits {{ cable-drop {} }}` allows less; thicker or shorter wires, or more of them",
-                    format_si(m.limits.cable_drop, Unit::Percent)
-                );
+                let help = "use more contacts, a larger connector, or feed the units one by one";
                 out.push(about(m, Diag::error("J006", text), c).help(help));
             }
+        }
+        if let Some(v) = volts.filter(|v| t.lost[i] > m.limits.cable_drop * v.abs()) {
+            let text = format!(
+                "{} gets {} less than the {} of {}: {} on the way there and back at {}",
+                m.units[unit].name,
+                format_si(t.lost[i], Unit::Volt),
+                format_si(v, Unit::Volt),
+                m.units[t.order[0].0].name,
+                format_si(t.lost[i] / v.abs(), Unit::Percent),
+                format_si(amps, Unit::Ampere),
+            );
+            let help = format!(
+                "`limits {{ cable-drop {} }}` allows less; thicker or shorter wires, or more of them",
+                format_si(m.limits.cable_drop, Unit::Percent)
+            );
+            out.push(about(m, Diag::error("J006", text), c).help(help));
+        }
+    }
+}
+
+/// Whether the sources, fuses, switches and shunts on the feeding boards bear what flows out by all
+/// their cables together.
+fn boards(m: &Machine, w: &Wiring, trees: &[Tree], springs: &[Vec<(PinRef, NetId)>], out: &mut Diags) {
+    // The current through a part, and the least of its ratings.
+    let mut loads: BTreeMap<Place, (f64, Option<f64>)> = BTreeMap::new();
+    let least = |unit: UnitId, part: PartId, pins: &[usize]| {
+        let def = m.design(unit).def(part);
+        pins.iter().filter_map(|p| def.pins[*p].max_amps).chain(def.ratings.amps).min_by(f64::total_cmp)
+    };
+    for t in trees {
+        let (unit, amps) = (t.order[0].0, t.amps[0]);
+        let d = m.design(unit);
+        let f = Facts::new(d);
+        let mut add = |amps: f64, parts: BTreeMap<PartId, Vec<usize>>| {
+            // Several side by side share it.
+            let each = amps / parts.len() as f64;
+            for (part, pins) in parts {
+                let load = loads.entry((unit, part)).or_insert((0.0, least(unit, part, &pins)));
+                load.0 += each;
+            }
+        };
+        let between = |a: NetId, b: NetId| {
+            let there = onward(m, unit, &f, a).into_iter().filter(|x| x.to == b);
+            let pins =
+                |part: PartId| d.parts[part].pins.iter().enumerate().filter(|(_, n)| **n == Some(a) || **n == Some(b)).map(|(i, _)| i);
+            there.map(|x| (x.part, pins(x.part).collect())).collect()
+        };
+        let way = t.way_out(w);
+        for (net, before) in &way {
+            if let Some(before) = before {
+                add(amps, between(*before, *net));
+            }
+        }
+        let chip = t.above.as_ref().map(|a| &a.chip);
+        if let (None | Some(Some(_)), Some((net, _))) = (chip, way.last()) {
+            let mut parts: BTreeMap<PartId, Vec<usize>> = BTreeMap::new();
+            springs[unit].iter().filter(|s| s.1 == *net).for_each(|(p, _)| parts.entry(p.part).or_default().push(p.pin));
+            add(amps, parts);
+        }
+        if let Some(Above { share, chip: Some((ways, input)), .. }) = &t.above {
+            for (net, before) in back(ways, *input) {
+                if let Some(before) = before {
+                    add(amps * share, between(before, net));
+                }
+            }
+        }
+    }
+    for ((unit, part), (amps, most)) in loads {
+        if let Some(most) = most.filter(|most| amps > *most) {
+            let (amps, most) = (format_si(amps, Unit::Ampere), format_si(most, Unit::Ampere));
+            let text = format!("{} may have to carry {amps} for the other units of the machine, and bears {most}", m.part_name(unit, part));
+            let help = "if all of them take what their `supply-current` allows at once: a stronger part, more of them side by side, or lower limits";
+            out.push(Diag::error("J008", text).at_opt(m.units[unit].origin.as_ref()).about(&m.units[unit].name).help(help));
         }
     }
 }
@@ -398,5 +632,135 @@ fn bodies(m: &Machine, out: &mut Diags) {
             format_si(most * 1e3, Unit::Gram)
         );
         out.push(Diag::error("J013", text).help("`limits { mass .. }`"));
+    }
+}
+
+/// A part on the shaft of a drive, or behind a gear on it.
+struct Turning {
+    part: PartId,
+    /// Turns of it for one of the shaft that the machine drives by, without the sign.
+    turns: f64,
+}
+
+/// All that turns with the shaft of a drive, and what the machine has instead of it left out.
+fn turning(m: &Machine, drive: &Drive) -> Vec<Turning> {
+    let d = m.design(drive.unit);
+    let gone = &m.units[drive.unit].replaced;
+    let mut found: Vec<Turning> = Vec::new();
+    let mut open: Vec<(Option<NetId>, f64)> = vec![(d.parts[drive.part].pins[drive.pin], 1.0)];
+    while let Some((net, turns)) = open.pop() {
+        for pin in net.map_or(&[][..], |n| &d.nets[n].pins) {
+            if gone.contains(&pin.part) || found.iter().any(|t| t.part == pin.part) {
+                continue;
+            }
+            found.push(Turning { part: pin.part, turns });
+            if let Some((ratio, outside, other)) = gear(d, pin.part, pin.pin) {
+                open.push((d.parts[pin.part].pins[other], if outside { turns * ratio } else { turns / ratio }));
+            }
+        }
+    }
+    if found.is_empty() {
+        found.push(Turning { part: drive.part, turns: 1.0 });
+    }
+    found
+}
+
+/// Of a gear between two shafts: its ratio without the sign, whether this pin is the slow side, and the
+/// pin of the other side.
+fn gear(d: &Design, part: PartId, pin: usize) -> Option<(f64, bool, usize)> {
+    let ratio = d.parts[part].params.get("ratio")?.value.abs();
+    let side =
+        |name: &str| d.def(part).ports.iter().find(|p| p.interface == Interface::Shaft && p.name == name)?.roles.first().map(|r| r.1);
+    let (fast, slow) = (side("in")?, side("out")?);
+    (ratio > 0.0 && (pin == fast || pin == slow)).then_some((ratio, pin == slow, if pin == slow { fast } else { slow }))
+}
+
+/// N m that the brakes on a drive hold at its joint without any supply; `None` if there is no brake.
+fn brakes(m: &Machine, drive: &Drive) -> Option<f64> {
+    let d = m.design(drive.unit);
+    let each = turning(m, drive).into_iter().filter_map(|t| Some(d.parts[t.part].params.get("holds")?.value * t.turns));
+    each.reduce(|a, b| a + b).map(|all| all * drive.ratio.abs())
+}
+
+/// Brakes that are not there, gears that count twice, and what the bench has left on a shaft.
+fn shafts(m: &Machine, out: &mut Diags) {
+    for j in &m.joints {
+        let Some(drive) = &j.drive else { continue };
+        let (d, unit) = (m.design(drive.unit), &m.units[drive.unit]);
+        let shaft = format!("{}.{}", m.part_name(drive.unit, drive.part), d.def(drive.part).pins[drive.pin].name);
+        if j.safe == Safe::Brake && brakes(m, drive).is_none() {
+            let text = format!("joint {} is to brake without supply, and nothing on {shaft} does", j.name);
+            let help = "a motor whose wires are shorted only slows down: that is `safe damp`. Put a brake that closes by a spring on the shaft; \
+                        its package says with `param holds number 2` how many Nm it holds";
+            out.push(Diag::error("J016", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));
+        }
+        let net = d.parts[drive.part].pins[drive.pin];
+        for pin in net.map_or(&[][..], |n| &d.nets[n].pins) {
+            let (path, param) = (&d.parts[pin.part].path, |name: &str| d.parts[pin.part].params.contains_key(name));
+            if unit.replaced.contains(&pin.part) {
+                continue;
+            }
+            let geared = gear(d, pin.part, pin.pin);
+            if let Some((ratio, true, _)) = geared {
+                if (drive.ratio.abs() - 1.0).abs() > 1e-9 {
+                    let text = format!(
+                        "between the motor and joint {} are two gears: {} with {ratio}:1 and the `drive` with {}:1, together {}:1",
+                        j.name,
+                        m.part_name(drive.unit, pin.part),
+                        drive.ratio.abs(),
+                        ratio * drive.ratio.abs()
+                    );
+                    let help = format!(
+                        "if there is only one, take the shaft before {path} for the drive and leave {path} out with `without`, or drop `ratio`"
+                    );
+                    out.push(Diag::warning("J017", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));
+                }
+                continue;
+            }
+            if pin.part != drive.part && d.def(pin.part).is_virtual() && !param("holds") {
+                let text = format!("{} is still on {shaft}, which moves joint {} now", m.part_name(drive.unit, pin.part), j.name);
+                let help = format!("it stands for the world in the tests of this device alone: `{}: .. {{ without {path} }}`", unit.name);
+                out.push(Diag::warning("J007", text).at_opt(unit.origin.as_ref()).about(&unit.name).help(help));
+            }
+        }
+    }
+}
+
+/// Whether each drive can hold what hangs on its joint, in the pose in which that is hardest.
+fn held(m: &Machine, out: &mut Diags) {
+    let (Moving { bodies, .. }, _) = Moving::new(m, |d| rotor(m, d));
+    for h in bodies.hardest() {
+        let Some(j) = bodies.links[h.joint].joint.axis().and_then(|a| m.joints.iter().find(|j| j.name == a.name)) else { continue };
+        let Some(drive) = &j.drive else { continue };
+        if j.safe == Safe::Brake
+            && j.kind != JointKind::Slide
+            && let Some(brake) = brakes(m, drive).filter(|b| h.torque > *b)
+        {
+            let nm = |v| format_si(v, Unit::NewtonMetre);
+            let text = format!("without supply {} has to hold {} against gravity, and its brake holds {}", j.name, nm(h.torque), nm(brake));
+            let help = "a stronger brake, or one before a gear with more turns";
+            out.push(Diag::error("J016", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));
+        }
+        let Some(most) = j.max_torque else { continue };
+        if h.torque > most {
+            let (unit, word) = if j.kind == JointKind::Slide { (Unit::Newton, "force") } else { (Unit::NewtonMetre, "torque") };
+            let text = format!(
+                "{} has to hold {} against gravity, and its {word} ends at {}",
+                j.name,
+                format_si(h.torque, unit),
+                format_si(most, unit)
+            );
+            let moving = m.joints.iter().filter(|x| x.kind != JointKind::Fixed);
+            let pose = moving.filter_map(|x| {
+                let at = h.angles[bodies.joint(&x.name)?];
+                let (value, unit) = if x.kind == JointKind::Slide { (at, Unit::Metre) } else { (at.to_degrees(), Unit::Degree) };
+                Some(format!("{} {}", x.name, format_si((value * 1e3).round() / 1e3 + 0.0, unit)))
+            });
+            let help = format!(
+                "that is at {}: less weight, a shorter arm, more torque, or a range that leaves this pose out",
+                pose.collect::<Vec<_>>().join(", ")
+            );
+            out.push(Diag::error("J014", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));
+        }
     }
 }
