@@ -39,10 +39,14 @@ static void join(nh_part *p, transceiver *t) {
     nh_pass(p, PORT_BUS, PORT_TELLS, back, t->mode == NORMAL);
 }
 
+static void tell(nh_part *p, const transceiver *t) {
+    nh_drive(p, PIN_RXD, t->showing || (t->mode == NORMAL && !nh_level(p, PIN_LIN)) ? NH_LOW : NH_Z);
+}
+
 static void show(nh_part *p, transceiver *t) {
     bool low = t->mode == NORMAL && !t->silent && !nh_level(p, PIN_TXD);
     nh_drive(p, PIN_LIN, low ? NH_LOW : NH_Z);
-    nh_drive(p, PIN_RXD, t->showing || (t->mode == NORMAL && !nh_level(p, PIN_LIN)) ? NH_LOW : NH_Z);
+    tell(p, t);
     nh_drive(p, PIN_INH, t->mode == SLEEPS ? NH_Z : NH_HIGH);
     nh_tune(p, ELEM_SLAVE_OHMS, t->mode == SLEEPS ? 160e3 : 30e3);
     nh_tune(p, ELEM_LOCAL_CLOSED, t->mode == STANDBY && t->local);
@@ -102,7 +106,8 @@ static void wake(nh_part *p, void *state) {
     }
     if (t->hears <= now) {
         t->hears = NH_NEVER;
-        show(p, t);
+        /* Not LIN: a character on its way through may be there, of which TXD shows nothing. */
+        tell(p, t);
     }
     if (t->tired <= now) {
         t->tired = NH_NEVER;

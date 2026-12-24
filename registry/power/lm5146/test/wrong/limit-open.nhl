@@ -12,7 +12,7 @@ device Wrong {
     // The catalog has no 100 nF for twice 48 V, which the scenarios apply.
     net MAIN 24V
     net VOUT 12V
-    net SW
+    net SW amps 8A
     net BST
     net HO
     net LO

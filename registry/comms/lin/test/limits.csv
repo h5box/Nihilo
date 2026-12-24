@@ -11,9 +11,9 @@ Tja1021t,absolute,INH,-0.3V,,10
 Tja1021t,over-supply,INH,,0.3V,10
 # condition of the static characteristics; the dynamic characteristics hold from 5.5 V to 18 V (page 13)
 Tja1021t,operating,VBAT,5.5V,27V,11
-# lowest VIL and highest VIH; 7 V only from what gives less than 500 uA (page 10), so the package keeps to 6 V
-# not in the package: Tja1021t,operating,TXD,-0.3V,7V,11
-# not in the package: Tja1021t,operating,SLP_N,-0.3V,7V,12
+# lowest VIL and highest VIH, which is 7 V: it counts up to the 6 V that they bear without limit of current (page 10)
+Tja1021t,operating,TXD,-0.3V,6V,11
+Tja1021t,operating,SLP_N,-0.3V,6V,12
 # guaranteed minimum IOL at 0.4 V
 Tja1021t,max,RXD,,1.5mA,12
 # least current limitation of the driver (40 mA to 100 mA) at VBAT = VLIN = 18 V, not at a guaranteed level; the level is 2.0 V at VBAT = 18 V with 500 Ohm to VBAT (page 13), which is 32 mA

@@ -17,10 +17,11 @@ part Tja1021t {
     param receive time 4us
     // 1.5 mA at 0.4 V.
     pin 1 RXD open-drain absolute -0.3V..6V vih 2V vil 0.8V drive 267ohm max 1.5mA leakage 5uA
-    pin 2 SLP_N input vih 2V vil 0.8V absolute -0.3V..6V pull 500kohm
+    // Their highest VIH is 7 V, but they bear more than 6 V only below 500 uA: the lower counts, for TXD too.
+    pin 2 SLP_N input vih 2V vil 0.8V operating -0.3V..6V absolute -0.3V..6V pull 500kohm
     // 12 uA to VBAT at 0 V.
     pin 3 WAKE_N input required supply VBAT vih 1 -1V vil 1 -3.3V absolute -0.3V..40V pull 1Mohm
-    pin 4 TXD input required vih 2V vil 0.8V absolute -0.3V..6V pull 500kohm
+    pin 4 TXD input required vih 2V vil 0.8V operating -0.3V..6V absolute -0.3V..6V pull 500kohm
     pin 5 GND ground
     // 50 ohm keeps the highest levels, 1.4 V at 7 V and 2 V at 18 V with 500 ohm to VBAT: an estimate.
     pin 6 LIN open-drain supply VBAT vih 0.6 vil 0.4 absolute -40V..40V capacitance 30pF drive 50ohm max 40mA

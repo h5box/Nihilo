@@ -7,11 +7,12 @@ use world/bench-supply
 device WrongFs8205a {
     net CELL 4V
     net GND ground
+    net MIDDLE amps 1mA // what the resistor behind it lets through
     k: Fs8205a
     k.S1 -- GND
     k.G1 -- r1: Res(1k) -- CELL
     k.S2 -- r2: Res(10k) -- CELL
-    k.D1_D2 -- r3: Res(100k) -- GND
+    k.D1_D2 -- MIDDLE -- r3: Res(100k) -- GND
     harness {
         power: BenchSupply
         power.P -- CELL
