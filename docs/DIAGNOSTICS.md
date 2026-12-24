@@ -834,6 +834,31 @@ part named is the one whose pad a contact touches. The reasons:
 - A plug comes in at a slant, or so close to a corner that a part of the jig is in its way.
 - Beside a contact a wall would get too thin to be printed.
 
+### M003 - A solid cannot be made as described
+
+The message names the solid and the feature, `bracket/holes`. The reasons:
+
+- A feature changes nothing. A cut lies outside of the material: its place is wrong, or its axis
+  points away from it. Or a form that is added lies inside of what is there.
+- A length is not above zero, an outline crosses itself or does not close, a feature has no place,
+  or two have the same name.
+- The edges to round or bevel are not found. They are named by the two sides that meet there:
+  `plate.top` and `plate.side`. The help lists the sides that a feature has.
+- A radius or a bevel is larger than what lies between the edge and the next one, or edges meet in
+  a corner that has no shape yet: round them all in one feature.
+- The solid falls into pieces, or two forms only touch. Let them reach into each other.
+- The geometry program has no answer for exactly these surfaces, mostly where two nearly touch.
+  Another tenth of a millimetre helps.
+
+### M004 - A gear cannot turn
+
+With these numbers a cycloidal gear cannot be put together, or not turned. The help gives the
+nearest number that works. What usually
+works: offset times number of rollers is 0.5 to 0.8 of the radius of their circle, rollers are four
+times as thick as the offset or more, and the circle of the output pins lies halfway between
+bearing and lobes. With two discs an odd number of lobes and an even number of output pins make both the
+same part.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in

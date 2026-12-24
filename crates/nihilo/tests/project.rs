@@ -22,6 +22,41 @@ fn templates_start_clean() {
     }
 }
 
+#[test]
+fn solids_are_written() {
+    let dir = Dir::new("solids");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let made = |text: &str| {
+        std::fs::write(&main, format!("{device}\n{text}")).unwrap();
+        nihilo(&dir.0, &["solids"])
+    };
+    let files = || {
+        let of = |e: std::io::Result<std::fs::DirEntry>| e.unwrap().file_name().into_string().unwrap();
+        let mut all: Vec<String> = std::fs::read_dir(dir.0.join("build/solids")).unwrap().map(of).collect();
+        all.sort();
+        all
+    };
+    let block = |name: &str| format!("solid {name} {{ material \"6061\"\nmade milled\nbox b 100mm x 50mm x 20mm }}\n");
+
+    let two = made(&(block("Foot") + &block("Arm")));
+    assert_eq!(two["ok"], true, "{two:#}");
+    assert_eq!(files(), ["Arm.step", "Arm.stl", "Foot.step", "Foot.stl"]);
+    // 100 cm3 of 6061 at 2.70 g/cm3.
+    assert!((two["result"]["solids"][0]["kg"].as_f64().unwrap() - 0.27).abs() < 1e-9, "{two:#}");
+    let check = nihilo(&dir.0, &["check"]);
+    assert_eq!(check["result"]["solids"], two["result"]["solids"]);
+
+    // What is no longer in the source is no longer there.
+    made(&block("Foot"));
+    assert_eq!(files(), ["Foot.step", "Foot.stl"]);
+    let wrong = made("solid Foot { box b 100mm x 50mm x 20mm\ncut box all 100mm x 50mm x 20mm }\n");
+    assert_eq!((wrong["ok"].as_bool(), codes(&wrong)), (Some(false), vec!["M003"]), "{wrong:#}");
+    assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["M003"]);
+    assert!(files().is_empty());
+}
+
 /// The sample is a start for one's own device, which goes by its own name.
 #[test]
 fn the_sample_takes_another_name() {
