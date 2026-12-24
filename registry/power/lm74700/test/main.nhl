@@ -1,0 +1,65 @@
+use passive
+use power/lm74700
+use bench/fet
+use bench/supply
+use world/bench-load
+
+device Lm74700Test {
+    net GND ground
+
+    // A supply that may go away, and a load with a capacitor.
+    net VIN 12V
+    net VOUT
+    net PUMP
+    net GATE
+    d: Lm74700
+    d.ANODE -- VIN
+    d.EN -- VIN
+    d.GND -- GND
+    d.CATHODE -- VOUT
+    d.VCAP -- PUMP
+    d.GATE -- GATE
+    PUMP -- pumped: Cap(100nF) -- VIN
+    VOUT -- held: Cap(10uF, volts: 25V) -- GND
+
+    harness {
+        bench: TurnedSupply
+        bench.P -- VIN
+        bench.N -- GND
+        fet: BenchFet
+        fet.G -- GATE
+        fet.S -- VIN
+        fet.D -- VOUT
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+}
+
+// 10 A pass 5 mohm instead of a body diode, behind 50 mohm of the bench.
+scenario loaded for 20ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 12V over 2ms
+    set load.amps 0.1A
+    at 10ms set load.amps 10A
+    expect volts VOUT 11.94V..12V from 8ms to 10ms
+    expect volts VOUT 11.44V..11.455V from 14ms
+}
+
+// The supply falls to half within 0.1 ms and comes back: meanwhile the capacitor keeps what it has.
+scenario sag for 30ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 12V over 2ms
+    at 10ms set bench.volts 6V over 100us
+    at 15ms set bench.volts 12V over 100us
+    expect volts VOUT 11.9V..12V from 9ms
+    expect volts VIN 5.99V..6.01V from 11ms to 14ms
+}
+
+// Reversed: nothing reaches the load.
+scenario reversed for 20ms {
+    set bench.volts 0V
+    at 1ms set bench.volts -24V over 1ms
+    expect volts VIN -24.1V..-23.9V from 3ms
+    expect volts VOUT -10mV..10mV
+}
