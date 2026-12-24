@@ -2,7 +2,7 @@
 //! contacts, wishes.
 
 use super::alike::{Alike, alike};
-use super::cost::{Cost, DEEP, HIDDEN, INSIDE, LOST, OVERHANG, TOUCH_MM, unreadable};
+use super::cost::{Cost, DEEP, HIDDEN, INSIDE, LOST, OVERHANG, SIDEWAYS, TOUCH_MM, unreadable};
 use super::room::{Block, blocks};
 use super::support::{Shade, Supports};
 use crate::layout::letters::names_pin;
@@ -275,6 +275,16 @@ impl<'a> Model<'a> {
         m
     }
 
+    /// As if it did not matter which way displays stand; `None` if it does not anyway.
+    pub fn with_any_picture(&self) -> Option<Model<'a>> {
+        let mut m = Model::new(self.d);
+        let turnable = |i: &Item| i.part.is_some_and(|p| self.d.def(p).class == PartClass::Display) && matches!(i.freedom, Freedom::Free);
+        let mut displays = m.items.iter_mut().filter(|i| turnable(i)).peekable();
+        displays.peek()?;
+        displays.flat_map(|i| &mut i.stances).for_each(|s| s.cost = 0.0);
+        Some(m)
+    }
+
     pub fn pair(&self, a: usize, b: usize) -> &Pair {
         &self.pairs[a * self.items.len() + b]
     }
@@ -343,7 +353,8 @@ impl Item {
         let home = fixed.map_or(Pose { x: 0.0, y: 0.0, turn: 0 }, |p| Pose { x: p.x_mm, y: p.y_mm, turn: 0 });
         let stance = |turn: usize| {
             let at = at_origin(d, part, turn);
-            Stance { shade: Shade::of(d, &at), ..Stance::of_part(d, &at, &needs) }
+            let cost = if d.def(part).class == PartClass::Display && at.rot_deg != 0.0 { SIDEWAYS } else { 0.0 };
+            Stance { shade: Shade::of(d, &at), cost, ..Stance::of_part(d, &at, &needs) }
         };
         let c = &fp.courtyard;
         let pads = fp.pads.len();

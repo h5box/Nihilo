@@ -1,7 +1,7 @@
 //! The whole of `layout()` on devices of all kinds, judged by the rules that the
 //! rest of the crate judges it by.
 
-use nihilo_fab::{LayoutOptions, layout};
+use nihilo_fab::{LayoutOptions, layout, remarks};
 use nihilo_geom::place;
 use nihilo_ir::*;
 use std::collections::BTreeSet;
@@ -161,6 +161,46 @@ fn the_names_of_a_header_keep_their_room() {
 /// A device with this board, `more` being lines of its board block.
 fn on_board(r: Recipe, size: (f64, f64), more: &'static str) -> Design {
     design_of(&Recipe { board: more, ..r }.source(size))
+}
+
+fn angle(d: &Design, l: &Layout, part: &str) -> f64 {
+    l.placement(d.part_by_path(part).unwrap()).unwrap().rot_deg
+}
+
+/// People look at it from where they read the names of the pins, unless the source says
+/// otherwise.
+#[test]
+fn a_display_stands_upright() {
+    for name in ["clock", "clock-case", "sensor-pair"] {
+        let d = device(name);
+        for seed in 1..=4 {
+            let l = layout(&d, &LayoutOptions { effort: 1, seed }).unwrap_or_else(|e| panic!("{}", said(&e)));
+            assert_eq!(angle(&d, &l, "oled"), 0.0, "{name}, seed {seed}");
+            assert!(remarks(&d, &l).0.is_empty(), "{name}, seed {seed}");
+        }
+    }
+}
+
+/// The module is 27.3 mm wide and 27.8 mm high, and nothing may reach out of a case.
+#[test]
+fn a_display_that_fits_on_its_side_only_is_turned_and_named() {
+    let r = Recipe { display: true, screws: true, enclosed: true, ..Recipe::default() };
+    // Upright it is too high by a tenth only, which must not look like a good bargain.
+    laid_out("nearly", &on_board(r.clone(), (60.0, 27.7), ""), 2);
+    let d = on_board(r.clone(), (60.0, 27.5), "");
+    let l = laid_out("low", &d, 2);
+    let turned = angle(&d, &l, "oled");
+    assert!([90.0, 270.0].contains(&turned), "{turned}");
+    let said = remarks(&d, &l).0;
+    let [note] = &said[..] else { panic!("{said:?}") };
+    assert!(note.code == "F022" && note.severity == Severity::Note && note.subject == ["oled"], "{note:?}");
+    // What it proposes to keep the display as it is does that, and silences the note.
+    let help = note.help.as_deref().unwrap();
+    let place = help.split('`').find(|s| s.starts_with("place oled at") && !s.ends_with("rot 0deg")).unwrap();
+    let kept = on_board(r, (60.0, 27.5), place.to_string().leak());
+    let l = laid_out("kept", &kept, 2);
+    assert_eq!(angle(&kept, &l, "oled"), turned);
+    assert!(remarks(&kept, &l).0.is_empty());
 }
 
 /// What the compiler says about something that cannot fit.

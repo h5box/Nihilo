@@ -4,8 +4,10 @@
 mod letters;
 mod place;
 mod pour;
+mod remarks;
 mod route;
 
+pub use remarks::remarks;
 pub use route::route;
 
 use crate::drc::drc;
@@ -35,10 +37,20 @@ pub fn layout(d: &Design, o: &LayoutOptions) -> Result<Layout, Diags> {
 
 /// The number of threads changes the time it takes and nothing else.
 fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Diags> {
-    let placer = Placer::new(d)?;
+    let mut placer = Placer::new(d)?;
     let effort = o.effort.max(1) as usize;
     let seed = |k: usize| Random::new(Random::new(o.seed).next() ^ k as u64).next();
-    let first = fresh(threads, effort, |k| placer.search(seed(k)));
+    let mut first = fresh(threads, effort, |k| placer.search(seed(k)));
+    // On a tight board the wish for an upright picture must not cost the board.
+    if !first.iter().any(Found::is_right)
+        && let Some(lenient) = placer.with_any_picture()
+    {
+        let turned = fresh(threads, effort, |k| lenient.search(seed(k)));
+        let least = |found: &[Found]| found.iter().map(|f| (f.clashes, f.missed)).min();
+        if least(&turned) < least(&first) {
+            (placer, first) = (lenient, turned);
+        }
+    }
     if !first.iter().any(Found::is_right) {
         // The one that comes closest says what is wrong.
         let best = first.iter().min_by(|a, b| (a.clashes, a.missed).cmp(&(b.clashes, b.missed)).then(a.cost.total_cmp(&b.cost)));

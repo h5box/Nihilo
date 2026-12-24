@@ -158,8 +158,8 @@ board {
 ```
 
 Coordinates are millimetres from the lower left corner, y up. Several hints for one
-part add up. Everything not placed is placed by the compiler. The same words work in
-a block behind a part: `c1: Cap(100nF) { near mcu.VDD within 2mm }`.
+part add up. Everything not placed is placed by the compiler, a display upright if it can be
+(F022). The same words work in a block behind a part: `c1: Cap(100nF) { near mcu.VDD within 2mm }`.
 
 A part whose footprint has an `edge`, such as a socket, reaches through the edge it is
 placed at. Any other stands just inside, its longer side along the edge. `near` a pin is

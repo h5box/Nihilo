@@ -58,6 +58,11 @@ impl<'d> Placer<'d> {
         Ok(Placer { m })
     }
 
+    /// The same for displays that may stand any way; `None` if there are none.
+    pub fn with_any_picture(&self) -> Option<Placer<'d>> {
+        self.m.with_any_picture().map(|m| Placer { m })
+    }
+
     pub fn search(&self, seed: u64) -> Found {
         self.follow(&PLAN, Search::new(&self.m, Random::new(seed)), seed)
     }

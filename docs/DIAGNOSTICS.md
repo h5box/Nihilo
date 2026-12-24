@@ -674,6 +674,14 @@ tells by how much. A part on the solder side that nobody sent there counts as we
 second pass at the factory. So does a socket that does not reach through the edge of the
 board, because no plug goes in. Relax the wish, or make room for it.
 
+### F022 - A display does not stand upright
+
+A display without a stated place is laid out with its picture upright, seen with the lower edge
+of the board towards you. This one found room only when it was turned, or `edge` turned it: its
+longer side goes along the edge. Nothing is wrong if the device is held that way. State the
+angle, and nothing more is said: `place .. at .. rot ..`. For an upright picture make the board
+larger, or give the display its place with `rot 0deg` and let the other parts make room.
+
 ### F030 - Dearer than the limit
 
 One device at the quantity in `limits` costs more than `limits { cost .. }` allows: parts, bare

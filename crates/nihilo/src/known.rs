@@ -68,6 +68,7 @@ impl Known {
         if let Some(l) = layout {
             w.say("checking the board");
             self.found.extend(nihilo_fab::drc(d, l));
+            self.found.extend(nihilo_fab::remarks(d, l));
             self.enclosure = take(enclosure(d, l), &mut self.found).flatten();
             let plastic = self.enclosure.iter().flat_map(printed).map(Solid::volume).sum::<f64>() / MM3_PER_CM3;
             let cost = nihilo_fab::cost(d, l, plastic, d.limits.quantity);

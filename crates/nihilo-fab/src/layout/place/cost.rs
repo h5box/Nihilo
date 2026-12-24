@@ -39,6 +39,8 @@ pub const OVERHANG: f64 = 5.0;
 /// reaches deeper into the board than if it stood along the edge.
 pub const INSIDE: f64 = 4.0;
 pub const DEEP: f64 = 1.0;
+/// A display whose picture is not upright: worse than any detour, better than no board.
+pub const SIDEWAYS: f64 = 100.0;
 
 pub fn unreadable(asked: bool) -> f64 {
     UNREADABLE[usize::from(asked)]
