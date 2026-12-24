@@ -464,6 +464,9 @@ SO-101 make of a controller that was tuned on ideal joints is in [CONTROLLER.md]
 - `nihilo step` moves a device or a machine on for a program outside, and `python/nihilo_gym` makes environments of
   Gymnasium of it. It plays bytes, stimuli, voltages and the joints of a machine, and has no camera; wires
   of cables cannot be cut there. Each environment is a process of its own, and none runs on a graphics card.
+- `python/nihilo_gym/limbs.py` puts bodies of MuJoCo on the servos of a device, up to fourteen joints of a tree, with
+  contacts. It has been compared with our own engine on an arm that touches nothing, and tried on a biped of our own
+  ([examples/walker](../examples/walker/README.md)), which nobody has built. Ten joints with their bus run at a third of real time.
 - `nihilo fit` finds the joints of a robot from a record of commands and angles. It has only been tried on records of simulated
   machines, one of them with its board, its firmware and models of real servos. It believes the masses of the description, and its
   uncertainty is that of the scatter: what the model leaves out comes on top. That arm's servos set their voltage once in a

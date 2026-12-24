@@ -1051,6 +1051,12 @@ What cannot be done is answered with `error`, a list of diagnostics, and the nex
 is on the wire and what is seen of the answer, the rest, with values drawn from the seed of `reset`, is there. The
 checker of Gymnasium judges it in `crates/nihilo/tests/step.rs`.
 
+Bodies can also be those of another simulator. The part `Limbs` of `world/limbs` has up to fourteen shafts for servos or gears in a
+device. 10 us before each full millisecond it writes angle, speed and the mean torque that each shaft got from its motor; whoever is outside
+moves its bodies with these torques and sends back, for each shaft, the inertia that the bodies put on it and the torque
+with which they turn it. `Limbs` in `python/nihilo_gym/limbs.py` does that with MuJoCo, contacts included: the bodies there have the last word about
+where a joint is, and the shafts are led after them within 0.01 degrees. The joints feel each other a millisecond late. `examples/walker` walks this way.
+
 ## Production test
 
 The jig holds the board on spring contacts, at test points and round plated holes, below if
