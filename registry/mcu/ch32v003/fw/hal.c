@@ -140,9 +140,13 @@ typedef struct {
 
 static uint32_t milliseconds;
 
+/* Without the fence.i an interrupt may still be taken behind the mask, RM 6.5.2. */
 static uint32_t irq_off(void) {
     uint32_t old;
-    __asm__ volatile("csrrci %0, mstatus, 8" : "=r"(old) : : "memory");
+    __asm__ volatile(".option push\n.option arch, +zifencei\ncsrrci %0, mstatus, 8\nfence.i\n.option pop"
+                     : "=r"(old)
+                     :
+                     : "memory");
     return old & 8;
 }
 
