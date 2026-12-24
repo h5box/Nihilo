@@ -261,7 +261,8 @@ the cheaper assembly service. docs/FAB.md has the list, C060 says what does not 
 A part whose footprint has an `edge`, such as a socket, reaches through the edge it is
 placed at. Any other stands just inside, its longer side along the edge. `near` a pin is
 measured between the centres of the pads, `near` a part and `away` between the areas the
-parts need.
+parts need. `place ntc feels q` is no wish for a place: it says that this thermometer is there for the heat of `q`, not for
+that of the room, so nobody warns that it gets warm (P007).
 
 `color` is the solder mask: `green red yellow blue purple black white`. Green, with
 `finish hasl`, is the cheapest and allows the finest webs between pads. Further `rules`,
@@ -589,7 +590,10 @@ scenario relay for 3s {
 ```
 
 The word `judge` in a scenario makes it the one by which `redteam` tells whether an attack did harm (`nihilo explain R008`
-says which one it is without that). Take one in which the device does what can become dangerous.
+says which one it is without that). Take one in which the device does what can become dangerous, and keep it short: every
+attack plays it from its beginning, and simulates between 1.3 and 2.5 times its seconds. Hundreds of attacks on a story of 1 s
+are through in a minute or a few; a story of 84 s that others judge just as well makes them wait for nothing. While
+`redteam` runs it tells what is left.
 
 A stimulus called `temperature` follows the ambient until it is set.
 

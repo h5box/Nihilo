@@ -199,7 +199,8 @@ point. Closed chains and a base that moves cannot be said.
   amperes for a few microseconds, while the capacitors behind the plug fill; a real cable makes
   the peak lower and longer.
 - Every part has the temperature of the room. Its own heat does not change what it does; `P007`
-  tells by how much a sensor for the room's temperature will be wrong. Only the temperatures of the
+  tells by how much a sensor for the room's temperature will be wrong. What a heater off the board warms, with the
+  thermistor in it, is `world/heated-body`. Only the temperatures of the
   board count that a transistor and a coil make more heat as they get warm.
 - A regulator has no thermal shutdown and no undershoot beyond its output resistance.
 - A fuse never blows and never trips: it is a small resistance. Carrying more than its rating is
@@ -769,6 +770,7 @@ the package.
 | `world/touch-panel` | two foils of 300 and 600 ohm, estimates, that are even all over; one finger; no capacitance and no bounce |
 | PAM8302A | its outputs are the mean of their pulses, each 16 us. The current at which it protects itself, 3 A, the 10 ms until it tries again, and 6 % for switching are estimates. Left out: the pulses with their disturbance, noise, distortion below the limit of the supply, less gain at 20 kHz, the time to wake, and that heat turns it off |
 | LM386 | its resistors are those of the sheet's equivalent circuit; the 1.3 V of its input transistors are an estimate, and with them the output rests 0.65 V above half the supply. Left out: more than 5 kHz of bandwidth, noise, distortion below the limits, the current of its inputs |
+| `world/heated-body` | one temperature for all of the body, a loss in proportion to its excess over the air, a wire of constant resistance. Its default numbers are estimates: two measurements on the real thing give them. Its heat reaches no board |
 | `world/speaker` | a resistor: no inductance, no resonance. It hears tones up to 5 kHz, and of a mixture only how often it goes through zero |
 | MLX90614 | it forgets its EEPROM without a supply, which the real one does not. What it answers before its first result, and that a cell of its EEPROM that was not erased keeps its value, are estimates. Left out: noise, the outputs of pulses and of a switch, other filters, the field of view, a case that is not equally warm everywhere, and the error that talking to it without a pause brings |
 | MAX31855K | the voltage at T-, what tells a short from an open wire, and zeros before the first result and after its 32 bits are estimates. Left out: noise, and that no thermocouple is a straight line, which neither chip nor model corrects |

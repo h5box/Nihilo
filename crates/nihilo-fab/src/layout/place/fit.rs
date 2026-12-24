@@ -386,6 +386,7 @@ fn wish(d: &Design, part: PartId, hint: usize) -> String {
         }
         PlacementHint::Near { part, pin, within_mm } => format!("place {own} near {} within {}mm", name(part, pin), short(within_mm)),
         PlacementHint::Away { part, at_least_mm } => format!("place {own} away {} {}mm", name(part, None), short(at_least_mm)),
+        PlacementHint::Feels { part } => format!("place {own} feels {}", name(part, None)),
         PlacementHint::Bottom => format!("place {own} bottom"),
     }
 }

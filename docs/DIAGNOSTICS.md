@@ -1378,6 +1378,9 @@ enclosure, leave no copper below it on either side of the board, and cut slots a
 left the firmware can take off, by as much as a finished device reads too high beside a good
 thermometer after an hour.
 
+A thermometer that is there for the heat of a part, such as the one of a heated bed or of a transistor, is told by
+`place SENSOR feels PART`. Then nothing is said, as long as that part gives off heat in some scenario.
+
 ### P008 - Copper falsifies a measured current
 
 An amplifier takes the voltage of a shunt at a place that the measured current has yet to pass,

@@ -291,10 +291,16 @@ fn warmed_sensor(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
     if rise <= SENSED_K || d.def(p.part).stimuli.iter().all(|s| s.default.unit != Unit::Celsius) {
         return None;
     }
+    // What it is there for has to make heat, else the word excuses the heat of others.
+    let heats = |part: PartId| t.parts.iter().any(|q| q.part == part && q.watts > 0.0);
+    if d.parts[p.part].hints.iter().any(|h| matches!(h, PlacementHint::Feels { part } if heats(*part))) {
+        return None;
+    }
     let path = &d.parts[p.part].path;
     let text = format!("{path} gets {rise:.1} K warmer than the room while the device works hardest, and reads as much too high");
     let help = "make less heat: sounds in bursts, a dimmer display, a processor that sleeps. Keep the sensor far from what gets warm, \
-                leave no copper below it on either side, cut the board around it. What is left the firmware can take off";
+                leave no copper below it on either side, cut the board around it. What is left the firmware can take off. \
+                A thermometer that is there for the heat of a part says so: `place SENSOR feels PART`";
     let numbers = json!({ "rise_kelvin": rise, "inside_c": t.inside_c, "board_c": p.board_c, "ambient_c": t.ambient_c });
     Some(Diag::warning("P007", text).about(path).help(help).data(numbers))
 }
