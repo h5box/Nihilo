@@ -180,9 +180,9 @@ fn boards_that_are_no_rectangle() {
         let Some(l) = laid_out(&old) else { return };
         let new = back(&format!("shape-{i}"), &old, &l, &factory_files(&old, &l)).unwrap_or_else(|e| panic!("{e}"));
         once_more(&format!("shape-{i}"), &new).unwrap_or_else(|e| panic!("{e}"));
-        for setting in 0..SETTINGS.len() {
+        for (setting, (name, ..)) in SETTINGS.iter().enumerate() {
             if let Some(r) = through_kicad(&format!("shape-{i}"), &old, &l, setting) {
-                r.unwrap_or_else(|e| panic!("{}: {e}", SETTINGS[setting].0));
+                r.unwrap_or_else(|e| panic!("{name}: {e}"));
             }
         }
     }

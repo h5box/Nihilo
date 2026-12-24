@@ -309,13 +309,15 @@ reads old values out of the cache behind what it has written is not noticed. The
 eFuses, analog registers and the curve are those of Espressif's ESP-IDF, and model and driver share them,
 so a misreading of that source would not show. A source too weak for the sampling time is not noticed,
 and a pin that nobody holds keeps its voltage where a real chip read 48 to 68 mV after 0 V.
-Serial lines that rest at low are refused, a time-out of a receiver comes later than it should by one character, and nothing shows
-that one is on its way. How long the ROM takes is an estimate; the chip is faster than the model, below 10 ms against 15 ms.
+Serial lines that rest at low are refused, and nothing shows that a character is on its way in. How long the ROM takes until it
+speaks is an estimate; `main` begins about 8 ms after a reset, and below 10 ms on that chip. An erasure takes the 70 ms that the
+datasheet calls typical, and half of that on that chip. `hal_i2c_*` tells of a clock held low 10 % sooner than there.
 The chip cannot measure its supply, so `hal_supply_mv()` is missing and `hal_adc_read()` takes it for 3.3
 V. The USB port has been tried with `world/computer` alone, which is written after the standard but is
 ours too; what the chip says about itself is compared with a listing from a real one. The computer knows
 no hubs and no suspend, and leaves a device alone after three attempts, until it is plugged in again. That it fetches two packets a
-millisecond and loses a device that was reset for half a second was measured with one computer; others may differ. A
+millisecond and loses a device that was reset for half a second was measured with one computer; others may differ. That one
+sometimes noticed a watchdog's reset only 1 to 3 s later, and what the chip said meanwhile was lost; `world/computer` always notices at once. A
 board that leads the wires straight to a socket does not pass `fab`: what a spark clamp leaves is still too much for
 the chip, and 5 V at a data line feed the board through it. `protection/tpd2s701` holds off both, as in the
 device beside the package, at 1.10 USD; whether the signal is still good behind it nobody has computed or measured. A

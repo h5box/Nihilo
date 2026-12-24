@@ -228,10 +228,11 @@ static void send_due(nh_part *p, chip *c, int n) {
 
 /* -------------------------------------------------------------- receiving */
 
-/* From the end of a character on. A real chip of revision 0.4 told of a single one 29.5 bits after its beginning, at
- * every rate, with a threshold of 20 (plan/truth/records/fourth-revision-0.4.txt). */
+/* From the end of a character on. A real chip of revision 0.4 told of a single one half a bit earlier than
+ * its threshold says, at every rate (plan/truth/records/fourth-revision-0.4.txt). */
 static nh_time silence(const uart *u) {
-    return bits_time(u, 2 * (u->r[UART_MEM] >> 16 & 0x3ff));
+    nh_time wanted = bits_time(u, 2 * (u->r[UART_MEM] >> 16 & 0x3ff)), early = bits_time(u, 1);
+    return wanted > early ? wanted - early : 0;
 }
 static nh_time frame_time(const uart *u) {
     return bits_time(u, 2 * (1 + word_bits(u)) + (half_stops(u) & ~1u));

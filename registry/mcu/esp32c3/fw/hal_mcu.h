@@ -52,10 +52,14 @@
  * some microseconds late, but the next one is on time again. hal_cycles() stands still in hal_idle().
  *
  * hal_store.h: in the last 8 KiB of the flash, which stay as they are when esptool writes a new program. 100 000
- * erasures of each half. Usually a write takes 0.1 s; interrupts wait 70 ms of it in one piece.
+ * erasures of each half. After the datasheet a write usually takes 0.1 s, and interrupts wait 70 ms of it in one
+ * piece; on a real chip the longest of a dozen took 40 to 58 ms.
  *
  * hal_usb.h: the serial port that the chip has by itself; it stays there while the program is reset by the
- * computer. hal_usb_connected() may take 1.1 ms, for it waits for the next frame.
+ * computer, or because of an error of the core. hal_usb_connected() may take 1.1 ms, for it waits for the next frame.
+ * After a reset by the watchdog the port is away for a moment, and the computer decides when it takes notice: the one
+ * with a real chip mostly did at once, but sometimes only 1 to 3 s later, and what the program says meanwhile is lost.
+ * Let a program wait until the computer has said something, and not for a time.
  *
  * Variables in the section `.noinit` keep what they hold over a reset, but not over a loss of the supply. The
  * linker keeps them below 0x3fcde400: on a real chip of revision 0.4 the program in the ROM used what is above. A

@@ -249,6 +249,70 @@ fn fetches_as_fast_as_the_flash_reads() {
     assert!((cycles(&said) / 1175.0 - 1.0).abs() < 0.01, "{said}");
 }
 
+/// A program that measures its own chip, and what a real one of revision 0.4 said.
+#[test]
+fn measures_what_a_real_chip_measured() {
+    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plan/truth");
+    let real = std::fs::read_to_string(from.join("records/fourth-revision-0.4.txt")).unwrap().replace('\r', "");
+    let mut p = fake::project(&std::fs::read_to_string(from.join("fourth/main.nhl")).unwrap());
+    p.root = fake::own_file("fourth");
+    std::fs::create_dir_all(&p.root).unwrap();
+    std::fs::copy(from.join("fourth/main.c"), p.root.join("main.c")).unwrap();
+    p.manifest.device.firmware = vec!["main.c".into()];
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+    // The chip was asked in this order; the first line of each answer, and of the next.
+    let mut compared = 0;
+    for (scenario, first) in [("levels", "adc_pin 0"), ("serial", "greeting_bytes"), ("words", "spi_mode 0"), ("wires", "i2c_nobody")] {
+        let sc = fake::scenario(&d, scenario);
+        let report = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        let ours = report.nodes[0].consoles["pc"].replace('\r', "");
+        let of = |text: &str| -> Vec<(String, i64)> {
+            let text = &text[text.find(first).unwrap_or_else(|| panic!("no {first} in {text}"))..];
+            let pairs = text.lines().take_while(|l| *l != "done").flat_map(|l| {
+                let words: Vec<&str> = l.split_whitespace().collect();
+                words.chunks(2).map(|w| (w[0].to_string(), w[1].parse().unwrap())).collect::<Vec<_>>()
+            });
+            pairs.collect()
+        };
+        let (ours, real) = (of(&ours), of(&real));
+        assert_eq!(ours.len(), real.len(), "{scenario}");
+        let (mut topic, mut rate) = (String::new(), 0);
+        for ((name, is), (its, was)) in ours.iter().zip(&real) {
+            assert_eq!(name, its);
+            match name.as_str() {
+                "adc_pin" | "uart" | "spi_mode" => topic = format!("{name} {is}"),
+                "i2c_nobody" | "i2c_sda_low" | "i2c_scl_low" => topic.clone_from(name),
+                "baud" | "hertz" => rate = *is,
+                _ => {}
+            }
+            let left_out = match name.as_str() {
+                // Its errors, and what leaks into a pin that nobody holds; IO2 has a resistor to 3.3 V on that board.
+                "open" | "open_mv" | "pulled_down" | "driven_low" => true,
+                // So fast that the program counts, and which of its lines the cache holds.
+                "cycles_for_one" => rate == 5_000_000,
+                // The first word waited for the flash there.
+                "cycles_for_word" => topic == "spi_mode 0" && rate == 1_000_000,
+                // So does what an error leads to.
+                "cycles" => topic == "i2c_scl_low",
+                _ => false,
+            };
+            if left_out {
+                continue;
+            }
+            let (part, more) = match name.as_str() {
+                "cycles" | "cycles_until_last" => (0.04, 0.0),
+                _ if name.starts_with("cycles") => (0.01, 100.0),
+                _ => (0.0, 0.0),
+            };
+            let off = (is - was).abs() as f64;
+            assert!(off <= part * *was as f64 + more, "{scenario}, {topic} at {rate}: {name} {is}, and {was} on the chip");
+            compared += 1;
+        }
+    }
+    assert!(compared > 120, "{compared}");
+}
+
 /// Every scenario of a device in registry/mcu/esp32c3.
 fn keeps_its_promises(device: &str) {
     let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/esp32c3").join(device);

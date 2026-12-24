@@ -253,10 +253,10 @@ fn narrowed(c: &mut [Corner]) {
 pub fn milled(b: &mut BoardSpec) -> bool {
     let before = b.outline.clone();
     let n = b.outline.len();
-    for i in 0..n {
+    for (i, corner) in b.outline.iter_mut().enumerate() {
         let [a, p, q] = [i + n - 1, i, i + 1].map(|k| (before[k % n].x_mm, before[k % n].y_mm));
         if cross(minus(p, a), minus(q, p)) < 0.0 {
-            b.outline[i].r_mm = b.outline[i].r_mm.max(Cutout::CUTTER_MM / 2.0);
+            corner.r_mm = corner.r_mm.max(Cutout::CUTTER_MM / 2.0);
         }
     }
     if edge::fault(&b.outline).is_some() {

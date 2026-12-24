@@ -33,8 +33,8 @@ const CHIPS: &[Chip] = &[
         wiring: "mcu: Esp32c3Mini1\nmcu.3V3 -- V3V3\nmcu.GND -- GND
                  V3V3 -- ren: Res(10k) -- mcu.EN\nV3V3 -- r8: Res(10k) -- mcu.IO8\n",
         trip: "",
-        // Its ROM tells about itself at 115200 baud.
-        boots: 27,
+        // Its ROM tells about itself at 115200 baud, and hal_uart_init() waits for the end of that.
+        boots: 25,
     },
     Chip {
         name: "stm32g431",
