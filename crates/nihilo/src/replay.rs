@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 
 /// Records of a project that are played whenever none is named.
 const KEPT: &str = "records";
+/// The first line of a kept record, if it was played like a scenario.
+const LIKE: &str = "like ";
 /// The largest box has some 65000 changes of 30 bytes.
 const LARGEST: u64 = 16 << 20;
 /// Milliseconds within which a control loop and the simulated one see the same thing.
@@ -25,6 +27,10 @@ pub struct Replay {
     #[arg(long, requires = "record")]
     #[serde(default)]
     keep: bool,
+    /// The surroundings of the device are those at the beginning of this scenario: supplies that are on, plugs that
+    /// are in. The record only knows what the firmware noted
+    #[arg(long, value_name = "SCENARIO")]
+    like: Option<String>,
     /// Take moments for the same that are so many milliseconds apart
     #[arg(long, value_name = "MS", default_value_t = SLACK_MS)]
     #[serde(default = "slack")]
@@ -63,11 +69,12 @@ impl Replay {
             Some(file) => vec![ctx.dir.join(file)],
             None => kept(&home)?,
         };
-        let options = ReplayOptions { slack: self.slack / 1000.0 };
         let (mut text, mut results, mut found, mut scenarios) = (String::new(), Vec::new(), Diags::default(), Vec::new());
         for file in &files {
             let name = file.file_stem().map_or("record".into(), |n| n.to_string_lossy().into_owned());
             let record = read(file)?;
+            let kept_like = record.lines().next().and_then(|l| l.strip_prefix(LIKE)).map(|l| l.trim().to_string());
+            let options = ReplayOptions { slack: self.slack / 1000.0, like: self.like.clone().or(kept_like) };
             let r = match nihilo_lab::replay(&s.project, &s.design, &record, &options, &mut ctx.watch()) {
                 Ok(r) => r,
                 Err(diags) => return Ok(Outcome { refused: true, ..s.outcome(diags) }),
@@ -87,7 +94,8 @@ impl Replay {
                         .into());
                 }
                 std::fs::create_dir_all(&home).map_err(|e| failed("make", &home, &e))?;
-                std::fs::write(&to, record).map_err(|e| failed("write", &to, &e))?;
+                let first = self.like.as_ref().map_or(String::new(), |l| format!("{LIKE}{l}\n"));
+                std::fs::write(&to, first + &record).map_err(|e| failed("write", &to, &e))?;
                 let _ = writeln!(text, "kept as {KEPT}/{name}.box; `nihilo replay` plays it from now on");
             }
         }

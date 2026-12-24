@@ -20,8 +20,16 @@ pub struct Suspect {
 
 #[derive(Clone, Debug)]
 enum Turn {
-    Param { part: PartId, element: String, param: String },
-    Knob { part: PartId, stimulus: String },
+    /// The same number of several elements: the windings of a motor are one thing.
+    Param {
+        part: PartId,
+        elements: Vec<String>,
+        param: String,
+    },
+    Knob {
+        part: PartId,
+        stimulus: String,
+    },
     Volts(Box<Feed>),
     Cable(Box<Feed>),
     Ambient,
@@ -41,7 +49,10 @@ const KNOB: [f64; 7] = [0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0];
 impl Suspect {
     pub fn moves(&self, value: f64) -> Vec<Move> {
         let set = match &self.turn {
-            Turn::Param { part, element, param } => Move::Param { part: *part, element: element.clone(), param: param.clone(), value },
+            Turn::Param { part, elements, param } => {
+                let one = |e: &String| Move::Param { part: *part, element: e.clone(), param: param.clone(), value };
+                return elements.iter().map(one).collect();
+            }
             Turn::Knob { part, stimulus } => Move::Set { part: *part, stimulus: stimulus.clone(), value, over: 0.0 },
             Turn::Volts(feed) => feed.volts(value, 0.0),
             Turn::Cable(feed) => feed.cable(value),
@@ -67,8 +78,9 @@ impl Suspect {
 }
 
 /// Everything that may be different, `played` excepted: what the record itself says about the
-/// world. The number of a part and the name of its stimulus, or no part for the ambient.
-pub fn all(d: &Design, surface: &Surface, played: &[(Option<PartId>, String)]) -> Vec<Suspect> {
+/// world. The number of a part and the name of its stimulus, or no part for the ambient, which is `air` in C
+/// otherwise.
+pub fn all(d: &Design, surface: &Surface, played: &[(Option<PartId>, String)], air: f64) -> Vec<Suspect> {
     let is_played = |part: PartId, name: &str| played.iter().any(|(p, n)| *p == Some(part) && n == name);
     let mut out = Vec::new();
     for f in &surface.feeds {
@@ -86,15 +98,21 @@ pub fn all(d: &Design, surface: &Surface, played: &[(Option<PartId>, String)]) -
                 if e.bind.contains_key(*param) {
                     continue;
                 }
-                let more =
-                    if p.elements.iter().filter(|x| x.kind == e.kind).count() > 1 { format!(" ({})", e.name) } else { String::new() };
+                // Those that are alike count once, with the first of them.
+                let alike = |x: &&Element| x.kind == e.kind && x.params.get(*param) == Some(&nominal) && !x.bind.contains_key(*param);
+                let elements: Vec<String> = p.elements.iter().filter(alike).map(|x| x.name.clone()).collect();
+                if elements.first() != Some(&e.name) {
+                    continue;
+                }
+                let others = p.elements.iter().filter(|x| x.kind == e.kind).count() > elements.len();
+                let more = if others { format!(" ({})", e.name) } else { String::new() };
                 out.push(Suspect {
                     name: format!("{what} of `{}`{more}", p.path),
                     part: Some(part),
                     nominal,
                     unit: e.kind.param_unit(param),
                     tries: SHARES.iter().map(|s| s * nominal).collect(),
-                    turn: Turn::Param { part, element: e.name.clone(), param: param.to_string() },
+                    turn: Turn::Param { part, elements, param: param.to_string() },
                 });
             }
         }
@@ -117,9 +135,9 @@ pub fn all(d: &Design, surface: &Surface, played: &[(Option<PartId>, String)]) -
         out.push(Suspect {
             name: "temperature of the air".into(),
             part: None,
-            nominal: 25.0,
+            nominal: air,
             unit: Unit::Celsius,
-            tries: AIR.to_vec(),
+            tries: AIR.iter().copied().filter(|c| *c != air).collect(),
             turn: Turn::Ambient,
         });
     }
@@ -134,7 +152,10 @@ fn worn(class: PartClass, kind: ElementKind) -> &'static [(&'static str, &'stati
         (PartClass::Capacitor, Capacitor) => &[("farads", "capacitance")],
         (PartClass::Inductor, Inductor) => &[("henries", "inductance")],
         (PartClass::Regulator, Ldo) => &[("volts", "output voltage")],
-        (PartClass::Motor, Pmsm | Dcmotor) => &[("ohms", "resistance"), ("kt", "torque constant")],
+        (PartClass::Motor, Pmsm | Dcmotor) => &[("ohms", "resistance of the winding"), ("kt", "torque constant")],
+        // A winding with the voltage that turning induces in it.
+        (PartClass::Motor, Supply) => &[("ohms", "resistance of the winding")],
+        (PartClass::Motor, Inductor) => &[("henries", "inductance of the winding")],
         (PartClass::Battery, Battery) => &[("ohms", "resistance"), ("coulombs", "charge")],
         _ => &[],
     }

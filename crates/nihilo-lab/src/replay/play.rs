@@ -58,12 +58,13 @@ pub struct Script {
 }
 
 impl Script {
-    pub fn new(d: &Design, surface: &Surface, r: &Record, terminals: &[PartId]) -> Result<Script, Diag> {
+    /// `around` is how the world stands before anything of the record happens.
+    pub fn new(d: &Design, surface: &Surface, r: &Record, terminals: &[PartId], around: &[Move]) -> Result<Script, Diag> {
         let boot = r.boots.iter().rposition(|b| FROM_OUTSIDE.contains(&b.cause)).unwrap_or(0);
         let zero = r.boots[boot].from.map_or(0.0, |from| (from - LEAD).max(0.0));
         let course = Course::new(r, boot, zero);
         let starts = course.starts.iter().map(|(at, _)| (*at, *at)).collect();
-        let mut s = Script { boot, zero, end: course.end, starts, played: Vec::new(), start: Vec::new(), cues: Vec::new(), ask: None };
+        let mut s = Script { boot, zero, end: course.end, starts, played: Vec::new(), start: around.to_vec(), cues: Vec::new(), ask: None };
         let mut last_word: Option<(f64, Vec<u8>)> = None;
         let mut mouth = None;
         for (channel, c) in r.channels.iter().enumerate() {
@@ -190,8 +191,8 @@ impl Script {
             }
         }
         self.sort();
-        // A cable takes its time until it carries a question, so an input tells better when the start was.
-        for i in 1..self.starts.len() {
+        // A supply and a cable take their time, so an input tells better when the start was.
+        for i in 0..self.starts.len() {
             let (from, to) = (self.starts[i].0, self.starts.get(i + 1).map_or(f64::INFINITY, |s| s.0));
             if let Some(cue) = self.cues.iter().find(|c| c.noticed >= from && c.noticed < to) {
                 self.starts[i].1 = cue.at - (cue.noticed - from);
@@ -283,7 +284,7 @@ impl<'a> Stage<'a> {
         if let (Some(pace), false) = (self.pace.get(), changes.is_empty()) {
             mistrust(&mut s, *pace, false)?;
         }
-        for m in changes.iter().chain(&script.start) {
+        for m in script.start.iter().chain(changes) {
             act(&mut s, m)?;
         }
         let whole = until >= script.end;
@@ -325,8 +326,7 @@ impl<'a> Stage<'a> {
             }
             for (_, text) in &texts {
                 let text = String::from_utf8_lossy(text);
-                let whole = text.rfind("\n@end ").is_some_and(|at| text[at + 1..].contains('\n'));
-                if whole {
+                if Record::is_whole(&text) {
                     if changes.is_empty() {
                         let pace = s.pace()?;
                         self.pace.get_or_init(|| pace);

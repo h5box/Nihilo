@@ -2,6 +2,8 @@
 
 use nihilo_ir::{Diag, Unit};
 use serde::Serialize;
+use std::borrow::Cow;
+use std::collections::BTreeMap;
 
 /// Beyond this a line is not from a black box.
 const LONGEST_LINE: usize = 400;
@@ -102,9 +104,49 @@ fn crc(line: &str, mut crc: u32) -> u32 {
     crc
 }
 
+/// A frame of CAN as `candump` writes it into a file, `182#112233` or `182##1112233`, whatever stands before
+/// it on the line: its identifier and its bytes.
+fn frame(line: &str) -> Option<(u32, Vec<u8>)> {
+    let (id, rest) = line.split_whitespace().next_back()?.split_once('#')?;
+    let data = match rest.strip_prefix('#') {
+        // One digit has the flags of CAN FD.
+        Some(fast) => fast.get(1..)?,
+        None => rest,
+    };
+    let hex = |s: &str| s.bytes().all(|b| b.is_ascii_hexdigit());
+    if !matches!(id.len(), 3 | 8) || !hex(id) || !hex(data) || data.len() % 2 != 0 {
+        return None;
+    }
+    let bytes = (0..data.len()).step_by(2).map(|i| u8::from_str_radix(&data[i..i + 2], 16).ok());
+    Some((u32::from_str_radix(id, 16).ok()?, bytes.collect::<Option<_>>()?))
+}
+
+/// The box may have come over CAN, some characters in each frame of one identifier. Then this is what
+/// they say together; any other text stays as it is.
+fn unpacked(text: &str) -> Cow<'_, str> {
+    if text.contains("@box ") {
+        return Cow::Borrowed(text);
+    }
+    let mut by_id: BTreeMap<u32, Vec<u8>> = BTreeMap::new();
+    for (id, bytes) in text.lines().filter_map(frame) {
+        by_id.entry(id).or_default().extend(bytes);
+    }
+    let has_box = |b: &&Vec<u8>| b.windows(5).any(|w| w == b"@box ");
+    let found = by_id.values().find(has_box).map(|b| String::from_utf8_lossy(b).into_owned());
+    found.map_or(Cow::Borrowed(text), Cow::Owned)
+}
+
 impl Record {
+    /// Whether the last box in this text is there to its end.
+    pub fn is_whole(text: &str) -> bool {
+        let text = unpacked(text);
+        let last = text.rfind("\n@box ").map_or(&*text, |at| &text[at..]);
+        last.rfind("\n@end ").is_some_and(|at| last[at + 1..].contains('\n'))
+    }
+
     /// The last whole box in what a terminal has shown; whatever else is in there is passed over.
     pub fn read(text: &str) -> Result<Record, Diag> {
+        let text = unpacked(text);
         let lines: Vec<&str> = text.split('\n').map(|l| l.trim_end_matches('\r')).collect();
         let first = lines.iter().rposition(|l| l.starts_with("@box "));
         let Some(first) = first else {
@@ -298,6 +340,19 @@ mod tests {
         assert!((texts[0].0 - 1.51e-3).abs() < 1e-9 && texts[0].1 == b"box\n" && texts[1].1 == b"hi", "{texts:?}");
         assert!((b.end - 2e-3).abs() < 1e-9);
         assert_eq!(r.channels[1].show(4980), "4.98V");
+    }
+
+    #[test]
+    fn frames_of_can_say_the_same() {
+        let text = with(&["@ 1000 1 4980", "@now 400"]);
+        let mut dump = String::from("181##11309\n");
+        for (i, piece) in text.as_bytes().chunks(8).enumerate() {
+            let hex: String = piece.iter().map(|b| format!("{b:02X}")).collect();
+            // As the tool writes them into a file and as a node of the simulation prints them, among others.
+            dump += &if i % 2 == 0 { format!("(1436509052.249713) can0 702#{hex}\n") } else { format!("702##1{hex}\n182#00\n") };
+        }
+        assert!(Record::is_whole(&dump) && !Record::is_whole(&dump[..dump.len() / 2]));
+        assert_eq!(Record::read(&dump).unwrap(), Record::read(&text).unwrap());
     }
 
     #[test]

@@ -9,6 +9,7 @@ mod record;
 mod suspect;
 
 use crate::Watch;
+use crate::redteam::attack::Move;
 use crate::redteam::cable::with_plugs;
 use crate::redteam::device::Surface;
 pub use compare::{Apart, Parting};
@@ -22,16 +23,19 @@ pub use record::{Channel, Kind, Record};
 use serde::Serialize;
 use suspect::Suspect;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct ReplayOptions {
     /// Seconds by which something may come earlier or later.
     pub slack: f64,
+    /// The scenario that begins as it was around the device. What it sets at its beginning holds, unless the
+    /// record knows better.
+    pub like: Option<String>,
 }
 
 impl Default for ReplayOptions {
     fn default() -> Self {
         // The clocks of small chips are off by up to 2 %, and a loop looks every few milliseconds.
-        ReplayOptions { slack: 0.025 }
+        ReplayOptions { slack: 0.025, like: None }
     }
 }
 
@@ -77,6 +81,8 @@ const LEAST: f64 = 0.3;
 /// Rounds in which the values of the best are narrowed down, and how many are.
 const ROUNDS: usize = 5;
 const FINALISTS: usize = 8;
+/// Of the air, C, if nobody says anything else.
+const AIR: f64 = 25.0;
 /// Seconds after the parting that are looked at to find its cause.
 const AFTER: f64 = 2.0;
 
@@ -84,12 +90,13 @@ pub fn replay(p: &Project, d: &Design, text: &str, o: &ReplayOptions, w: &mut Wa
     let record = Record::read(text)?;
     w.say("building the device");
     let firmware = build_firmware(p, d)?;
-    let surface = Surface::of(d);
+    let mut surface = Surface::of(d);
+    let (around, air) = around(d, &mut surface, o.like.as_deref())?;
     let wired = with_plugs(d, surface.feeds.iter().map(|f| f.pin));
     let image = build_with(p, &wired, &firmware)?;
     let options = SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None };
     let terminals = Session::start(&image, &wired, &options)?.terminals();
-    let script = Script::new(&wired, &surface, &record, &terminals)?;
+    let script = Script::new(&wired, &surface, &record, &terminals, &around)?;
     let stage = Stage::new(&wired, &image, &record, w.cancel);
     let device = Course::new(&record, script.boot, script.zero);
     let rules = Rules { record: &record, slack: o.slack };
@@ -124,7 +131,7 @@ pub fn replay(p: &Project, d: &Design, text: &str, o: &ReplayOptions, w: &mut Wa
     if !report.tolerated {
         let until = end.min(parting.at + AFTER);
         pieces.look(&rules, &simulated, until);
-        let suspects = suspect::all(d, &surface, &script.played);
+        let suspects = suspect::all(d, &surface, &script.played, air);
         let blame = Blame { stage: &stage, script: &script, rules: &rules, device: &device, pieces: &pieces, until, end };
         let before = blame.left(&simulated).1;
         (report.explanations, report.tried) = blame.find(&suspects, before, w)?;
@@ -219,6 +226,27 @@ impl Blame<'_> {
         }
         Ok((out, runs))
     }
+}
+
+/// What a scenario sets at its beginning. The knobs and supplies then have these values and not their own.
+fn around(d: &Design, surface: &mut Surface, like: Option<&str>) -> Result<(Vec<Move>, f64), Diag> {
+    let Some(name) = like else { return Ok((Vec::new(), AIR)) };
+    let Some(scenario) = d.scenarios.iter().find(|s| s.name == name) else {
+        let all: Vec<&str> = d.scenarios.iter().map(|s| s.name.as_str()).collect();
+        let help = match closest(name, all.iter().copied()) {
+            Some(c) => format!("did you mean `{c}`?"),
+            None => format!("there are {}", all.join(", ")),
+        };
+        return Err(Diag::error("E040", format!("there is no scenario `{name}`")).help(help));
+    };
+    let mut out = vec![Move::Ambient { celsius: scenario.ambient_c, over: 0.0 }];
+    for step in scenario.steps.iter().filter(|s| s.at == 0.0) {
+        let Action::Set { part, stimulus, value, over } = &step.action else { continue };
+        out.push(Move::Set { part: *part, stimulus: stimulus.clone(), value: *value, over: *over });
+        surface.knobs.iter_mut().filter(|k| k.part == *part && k.stimulus == *stimulus).for_each(|k| k.default = *value);
+        surface.feeds.iter_mut().filter(|f| f.part == *part && f.knob.as_ref() == Some(stimulus)).for_each(|f| f.volts = *value);
+    }
+    Ok((out, scenario.ambient_c))
 }
 
 /// The part and the stimulus of a name such as `sw.pressed`, or the air around the device.
