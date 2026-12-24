@@ -649,9 +649,12 @@ static void stop_outputs(nh_part *p, chip *c) {
     timer_pads(p, c, 0, 15);
 }
 
+static bool timer_may_break(const chip *c) {
+    return c->tim[0].bdtr & BKE;
+}
 static void timer_break(nh_part *p, chip *c, bool high) {
     timer *t = &c->tim[0];
-    bool active = (t->bdtr & BKE) && high == ((t->bdtr & BKP) != 0);
+    bool active = timer_may_break(c) && high == ((t->bdtr & BKP) != 0);
     if (active == t->breaking || !timer_clocked(c, 0))
         return;
     timer_sync(p, c, 0);

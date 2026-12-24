@@ -149,11 +149,12 @@ void trace_registers(nh_part *p, const nh_cpu *c) {
         trace(p, "registers", sum, 0, 0);
 }
 void noticed(nh_part *p) {
-    if (!NH_ASK && nh_now(p) < p->calm) {
+    if (!NH_ASK && p->calm && nh_now(p) < p->calm) {
         fprintf(stderr, "the core does something before %" PRIu64 " ps and was to be calm until %" PRIu64 "\n",
                 nh_now(p), p->calm);
         exit(1);
     }
+    p->calm = 0;
 }
 void disturb(nh_part *p) {
     p->other = p->due = nh_now(p);

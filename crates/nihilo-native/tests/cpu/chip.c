@@ -120,17 +120,22 @@ static uint32_t read_level(nh_part *p, const chip *s) {
     return s->level;
 }
 
-static uint32_t get(nh_part *p, chip *s, uint32_t address) {
+/* It is 0 again as soon as it has been taken. */
+static uint32_t take_flag(nh_part *p, chip *s) {
     bool flag = nh_now(p) >= s->flag;
+    s->flag = flag ? NH_NEVER : s->flag;
+    return flag;
+}
+
+static uint32_t get(nh_part *p, chip *s, uint32_t address) {
     switch (address) {
     case REG_COUNT:
         return read_count(p, s);
     case REG_FLAG:
         nh_core_steady(p, NH_NEVER);
-        return flag;
+        return nh_now(p) >= s->flag;
     case REG_TAKE:
-        s->flag = flag ? NH_NEVER : s->flag;
-        return flag;
+        return take_flag(p, s);
     case REG_LEVEL:
         return read_level(p, s);
     case REG_NOW:

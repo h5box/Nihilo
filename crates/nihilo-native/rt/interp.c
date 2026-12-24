@@ -127,7 +127,7 @@ static uint32_t get(const uint8_t *from, int bytes) {
     return value;
 }
 static uint32_t low(uint32_t value, int bytes) {
-    return bytes == 4 ? value : value & ((1u << 8 * bytes) - 1);
+    return value & UINT32_MAX >> (32 - 8 * bytes);
 }
 
 static bool aligned(uint32_t address, int bytes) {
@@ -139,21 +139,24 @@ static uint64_t present(const nh_cpu *c) {
     return (uint64_t)(c->target - c->budget);
 }
 
-/* Whether the model has said what a read in this cycle gives. */
-static inline bool foreseen(const nh_cpu *c, uint64_t cycle, uint32_t address, int bytes, uint32_t *value) {
+/* Whether the model has said what a read gives in this cycle, except that it shows bytes of the state. */
+static inline bool known_in(const nh_cpu *c, uint64_t cycle, uint32_t address, int bytes, uint32_t *value) {
     if (address == c->counter && bytes == 4) {
         *value = c->counted + (uint32_t)cycle;
-        return true;
-    }
-    const struct nh_shown *shown = nh_shown(c, nh_access(address, bytes));
-    if (shown) {
-        *value = nh_show(c, shown);
         return true;
     }
     const struct nh_known *known = nh_known(c, nh_access(address, bytes));
     if (!known || cycle >= known->until)
         return false;
     *value = known->value;
+    return true;
+}
+/* Whether it has said so in any way. */
+static inline bool foreseen(const nh_cpu *c, uint64_t cycle, uint32_t address, int bytes, uint32_t *value) {
+    const struct nh_shown *shown = nh_shown(c, nh_access(address, bytes));
+    if (!shown)
+        return known_in(c, cycle, address, bytes, value);
+    *value = nh_show(c, shown);
     return true;
 }
 
@@ -176,8 +179,6 @@ static void remember(nh_cpu *c, uint32_t address, int bytes, uint32_t value) {
         c->shows = (c->shows + 1) % NH_KNOWN;
     } else if (c->stays) {
         keep_steady(c, nh_access(address, bytes), value);
-    } else if (!c->counts) {
-        c->steady = 0;
     }
 }
 
@@ -198,16 +199,25 @@ NH_RARE nh_sight nh_image_look(const nh_cpu *c, uint32_t address, int bytes, uin
 }
 
 /* The model is asked at c->budget. */
+static uint32_t answer(nh_part *p, nh_cpu *c, uint32_t address, int bytes) {
+    c->stays = c->counts = c->showing.width = 0;
+    return low(NH_CALL(read)(p, c, address, bytes), bytes);
+}
+/* The same if it has not said before what it will be. */
+static inline uint32_t ask_anew(nh_part *p, nh_cpu *c, uint32_t address, int bytes) {
+    uint32_t value = answer(p, c, address, bytes);
+    if (c->stays || c->counts || c->showing.width)
+        remember(c, address, bytes, value);
+    else
+        c->steady = 0; /* the read may have had an effect */
+    return value;
+}
 static uint32_t ask(nh_part *p, nh_cpu *c, uint32_t address, int bytes) {
     uint32_t expected;
-    bool sure = foreseen(c, present(c), address, bytes, &expected);
-    if (sure && !NH_ASK)
-        return expected;
-    c->stays = c->counts = c->showing.width = 0;
-    uint32_t value = low(NH_CALL(read)(p, c, address, bytes), bytes);
-    if (!sure)
-        remember(c, address, bytes, value);
-    else if (value != expected)
+    if (!foreseen(c, present(c), address, bytes, &expected))
+        return ask_anew(p, c, address, bytes);
+    uint32_t value = NH_ASK ? answer(p, c, address, bytes) : expected;
+    if (value != expected)
         nh_fault(p, "0x%08x reads 0x%x, not 0x%x as the model has said", address, value, expected);
     return value;
 }
@@ -280,11 +290,14 @@ static nh_got done(nh_cpu *c, uint64_t value) {
  * so that few registers have to be kept. */
 static NH_RARE nh_got load_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes) {
     uint32_t value;
-    if (!NH_ASK && NH_LEFT(left) && foreseen(c, nh_cycle(c, left), address, bytes, &value))
+    bool now = !NH_ASK && NH_LEFT(left);
+    if (now && known_in(c, nh_cycle(c, left), address, bytes, &value))
         return (nh_got){left, value};
     if (!begin(p, c, left, place, aligned(address, bytes)))
         return done(c, NH_REFUSED);
-    return done(c, load(p, c, address, bytes));
+    /* What lies in RAM or flash does not get here, and nobody had a turn since the model was found to
+     * have said nothing. */
+    return done(c, now ? ask_anew(p, c, address, bytes) : ask(p, c, address, bytes));
 }
 
 NH_RARE nh_got nh_image_load(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes) {
