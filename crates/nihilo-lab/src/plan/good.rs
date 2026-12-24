@@ -85,13 +85,22 @@ pub fn ranges(
             continue;
         }
         let action = &c.step.action;
-        let readings: Vec<&Reading> = readings.iter().filter_map(|r| r.get(i)).collect();
+        let (tried, readings): (Vec<usize>, Vec<&Reading>) =
+            readings.iter().enumerate().filter_map(|(run, r)| Some((run, r.get(i)?))).unzip();
         let mut leave_out =
             |why: String| notes.push(Diag::note("Q005", format!("good boards differ too much for `{}`: {why}", c.step.name)));
+        let blamed = |fails: &dyn Fn(usize) -> bool| {
+            let boards: Vec<(usize, bool)> = tried.iter().enumerate().map(|(k, run)| (*run, fails(k))).collect();
+            spread::culprit(&good.design, factors, &boards)
+        };
         let numbers = match numbers(action, &readings) {
             Ok(numbers) => numbers,
             Err(r) => {
-                leave_out(format!("one reads {}", r.show(action)));
+                let who = blamed(&|k| !passes(action, readings[k]));
+                leave_out(match who {
+                    Some(who) => format!("those with {who} read {}", r.show(action)),
+                    None => format!("one reads {}", r.show(action)),
+                });
                 continue;
             }
         };
@@ -116,7 +125,11 @@ pub fn ranges(
         };
         let spreads: Vec<Spread> = (0..count).map(one).collect();
         if c.signs.iter().zip(&spreads).any(|((_, sign), s)| !sign.holds(s.low, s.high)) {
-            leave_out("not all of them look like that".into());
+            let who = blamed(&|k| c.signs.iter().zip(&numbers[k]).any(|((_, sign), v)| !sign.holds(*v, *v)));
+            leave_out(match who {
+                Some(who) => format!("those with {who} do not look like that"),
+                None => "not all of them look like that".into(),
+            });
             continue;
         }
         ranges.push(spreads);

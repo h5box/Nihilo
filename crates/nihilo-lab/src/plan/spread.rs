@@ -57,6 +57,31 @@ impl Factor {
     fn new(knob: Knob, low: f64, high: f64) -> Factor {
         Factor { knob, low, high, asleep: None }
     }
+    /// `eye.lux at 100`
+    fn at(&self, d: &Design, high: bool) -> String {
+        let value = if high { self.high } else { self.low };
+        match &self.knob {
+            Knob::Param { part, element, param } => {
+                let p = &d.parts[*part];
+                let unit = p.elements[*element].kind.param_unit(param);
+                format!("{param} of `{}` at {}", p.path, format_si(value, unit))
+            }
+            Knob::Stimulus { part, stimulus } => {
+                let s = &d.def(*part).stimuli[*stimulus];
+                format!("`{}.{}` at {}", d.parts[*part].path, s.name, format_si(value, s.default.unit))
+            }
+            Knob::Celsius => format!("the room at {}", format_si(value, Unit::Celsius)),
+            Knob::Supply => format!("the supply at {} of its voltage", format_si(value, Unit::Percent)),
+        }
+    }
+}
+
+/// What tells the boards that fail from the others if one thing alone does: a factor
+/// that is at one edge on all that do and at the other on all that do not.
+pub fn culprit(d: &Design, factors: &[Factor], fails: &[(usize, bool)]) -> Option<String> {
+    let splits = |f: usize, high: bool| fails.iter().all(|(run, fails)| at_high_edge(*run, f) == (*fails == high));
+    let mut edges = (0..factors.len()).flat_map(|f| [(f, false), (f, true)]);
+    edges.find(|(f, high)| splits(*f, *high)).map(|(f, high)| factors[f].at(d, high))
 }
 
 /// Everything that differs between good boards on a good jig.
@@ -232,29 +257,35 @@ pub fn worst(readings: &[f64], factors: usize) -> Spread {
 mod tests {
     use super::*;
 
+    /// A sensor of air, and what happens to it.
+    fn device(story: &str) -> Design {
+        let mut p = nihilo_lang::Project::detached();
+        let source = "use sensor/sht40\ndevice X {\n net V 3.3V\n net GND ground\n net SDA\n net SCL\n env: Sht40\n \
+             env.VDD -- V\n env.VSS -- GND\n env.SDA -- SDA\n env.SCL -- SCL\n}\n";
+        p.overlay.insert(p.manifest.device.hardware.clone(), format!("{source}scenario s for 1s {{\n{story}}}\n"));
+        let compiled = nihilo_lang::compile(&p);
+        compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags))
+    }
+
     /// Limits allow for what there is on a test bench. Where no package says what that
     /// is and a scenario changes it, the plan says what it takes for granted.
     #[test]
     fn what_there_is_on_a_test_bench() {
-        let device = |story: &str| {
-            let mut p = nihilo_lang::Project::detached();
-            let source = "use sensor/sht40\ndevice X {\n net V 3.3V\n net GND ground\n net SDA\n net SCL\n env: Sht40\n \
-                 env.VDD -- V\n env.VSS -- GND\n env.SDA -- SDA\n env.SCL -- SCL\n}\n";
-            p.overlay.insert(p.manifest.device.hardware.clone(), format!("{source}scenario s for 1s {{\n{story}}}\n"));
-            let compiled = nihilo_lang::compile(&p);
-            compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags))
-        };
         let range = |d: &Design, name: &str| {
             let named = |f: &&Factor| matches!(&f.knob, Knob::Stimulus { part, stimulus } if d.def(*part).stimuli[*stimulus].name == name);
             factors(d).iter().find(named).map(|f| (f.low, f.high))
         };
         let calm = device("");
-        assert_eq!((range(&calm, "humidity"), range(&calm, "noise")), (Some((0.1, 0.95)), Some((0.0, 3.0))));
-        assert_eq!(taken_for_granted(&calm), None);
-        let story = device("at 0s set env.humidity 90%\n at 0s set env.noise 2\n at 0s set env.temperature 30C\n");
-        assert_eq!((range(&story, "humidity"), range(&story, "noise")), (Some((0.1, 0.95)), None));
-        let note = taken_for_granted(&story).expect("nobody says how much noise there is");
-        assert_eq!((&note.code[..], &note.message[..]), ("Q010", "the limits of the test hold only where `env.noise` is 1"));
+        let mut d = device("at 0s set env.humidity 90%\n at 0s set env.noise 2\n at 0s set env.temperature 30C\n");
+        for d in [&calm, &d] {
+            assert_eq!((range(d, "humidity"), range(d, "noise")), (Some((0.1, 0.95)), Some((0.0, 1.0))));
+            assert_eq!(taken_for_granted(d), None);
+        }
+        d.defs.iter_mut().flat_map(|def| &mut def.stimuli).for_each(|s| s.bench = None);
+        assert_eq!((range(&d, "humidity"), range(&d, "deviation")), (None, Some((-1.0, 1.0))));
+        let note = taken_for_granted(&d).expect("nobody says anything about the bench");
+        assert_eq!(note.code, "Q010");
+        assert_eq!(note.message, "the limits of the test hold only where `env.humidity` is 45% and `env.noise` is 1");
     }
 
     #[test]
@@ -266,6 +297,25 @@ mod tests {
             for b in 0..a {
                 assert_eq!((0..n).filter(|run| at_high_edge(*run, a) == at_high_edge(*run, b)).count(), n / 2);
             }
+        }
+    }
+
+    /// All boards name it, and so do the few on which a person tries everything.
+    #[test]
+    fn what_is_to_blame() {
+        let d = device("");
+        let factors: Vec<Factor> = (0..40).map(|f| Factor::new(Knob::Celsius, f as f64, 100.0 + f as f64)).collect();
+        let n = runs(factors.len());
+        for few in [false, true] {
+            let boards: Vec<usize> = (0..n).filter(|run| !few || one_of_few(*run, n)).collect();
+            let blamed =
+                |fails: &dyn Fn(usize) -> bool| culprit(&d, &factors, &boards.iter().map(|run| (*run, fails(*run))).collect::<Vec<_>>());
+            for f in 0..factors.len() {
+                assert_eq!(blamed(&|run| at_high_edge(run, f)), Some(format!("the room at {}C", 100 + f)));
+                assert_eq!(blamed(&|run| !at_high_edge(run, f)), Some(format!("the room at {f}C")));
+            }
+            assert_eq!(blamed(&|_| true), None);
+            assert_eq!(blamed(&|run| at_high_edge(run, 3) && at_high_edge(run, 7)), None);
         }
     }
 

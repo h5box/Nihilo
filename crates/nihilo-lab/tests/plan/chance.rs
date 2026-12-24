@@ -92,7 +92,7 @@ fn share(stimulus: &str) -> Option<(f64, f64)> {
         "humidity" => (0.2, 0.8),
         // Of the sensor.
         "deviation" | "slowness" => (0.0, 1.0),
-        "noise" => (0.0, 0.5),
+        "noise" => (0.0, 1.0 / 3.0),
         // Of the display.
         "ssd1306" => (0.0, 1.0),
         // Of the chip: -1.2 to 1.6 % between 0 and 70 °C, of a range of 2.2 % either way.

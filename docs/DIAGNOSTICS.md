@@ -1083,7 +1083,9 @@ A scenario says that the device does something, but in the jig, which has no cab
 other device at its connectors, a simulated good board does not do it, or good boards at
 the edges of their tolerances do it so differently that no limit would fit all of them, or it
 does not happen any more if somebody takes his time between the steps. The
-message says what one of them did. The step is not part of the test; what only it would
+message says what one of them did, and names the property of a part, of the room or of the
+supply that alone makes the difference, if there is one. Where that is up to the test bench,
+`bench` in the package narrows it. The step is not part of the test; what only it would
 find is in the coverage as not found.
 
 ### Q006 - A step was left out for want of time

@@ -11,7 +11,7 @@ part Button {
     stimulus pressed 0 0..1 "a finger on the button"
     // XKB gives no time. This is the limit of Panasonic's EVQ5PN05K, a switch with
     // the same ratings.
-    stimulus bounce 10ms 0ms..20ms "longest time the contact bounces"
+    stimulus bounce 10ms 0ms..20ms bench 0ms..20ms "longest time the contact bounces"
     model { switch contact A B ron 0.1ohm roff 50Mohm }
     behavior "contact.c" { symbol button }
     driver "button.c" "button.h"

@@ -397,8 +397,9 @@ part, or how one piece differs from the next. Scenarios set it, and the red team
 ends of the range. `bench` is what there is where finished boards are tested, for somebody may
 hold a light sensor into the dark at home, but in a factory it lies under a lamp:
 `stimulus lux 0 0..65535 bench 100..1000 "light on it"`. Good boards pass the production test
-anywhere within it. Without it that goes for the whole range, or, if a scenario changes the
-stimulus, only for its start value (`Q010`).
+anywhere within it. For what one piece differs from the next in that is all that its maker still
+calls good. Without `bench` it is the whole range, or, if a scenario changes the stimulus, only its
+start value (`Q010`).
 
 **`behavior "file.c"`** adds what circuit elements cannot express, written in C
 against `nh_model.h`. **`driver`** lists the C files compiled into every firmware that has
