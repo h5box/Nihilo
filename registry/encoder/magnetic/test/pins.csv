@@ -68,7 +68,7 @@ Kth7812,6,B,output
 Kth7812,7,MISO,output
 Kth7812,8,GND,ground
 Kth7812,9,W,output
-Kth7812,10,TEST,analog
+Kth7812,10,TEST,input
 Kth7812,11,MGL,output
 Kth7812,12,SCLK,input
 Kth7812,13,VDD,power-in
