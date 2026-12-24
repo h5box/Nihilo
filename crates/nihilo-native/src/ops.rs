@@ -366,6 +366,11 @@ pub trait InstructionSet: Send + Sync {
     fn headers(&self) -> &'static [&'static str] {
         &[]
     }
+    /// Instructions of two bytes that programs are known to put together in RAM at run time. They are
+    /// understood there also when they stand nowhere in the image, unlike all others.
+    fn composed(&self) -> Vec<u16> {
+        Vec::new()
+    }
 }
 
 impl Address {

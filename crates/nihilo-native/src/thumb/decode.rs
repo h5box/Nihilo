@@ -259,6 +259,9 @@ pub fn is_long(h: u16) -> bool {
 /// An instruction of four bytes at `at`, the first two of them in the upper half.
 pub fn long(w: u32, at: u32, place: Place) -> Option<Insn> {
     let pc = at.wrapping_add(4);
+    if w >> 26 & 3 == 3 && four(w, 8) < 8 {
+        return coprocessor(w);
+    }
     match w >> 25 {
         0b1110100 if bit(w, 22) => dual(w, pc, place),
         0b1110100 => many(w, place),
@@ -273,6 +276,19 @@ pub fn long(w: u32, at: u32, place: Place) -> Option<Insn> {
         0b1111101 => other(w),
         _ => None,
     }
+}
+
+/// C2.4.40 of the Armv8-M manual and those around it. LDC and STC, with which a coprocessor would speak to the
+/// memory, are missing: no chip here has one for them.
+fn coprocessor(w: u32) -> Option<Insn> {
+    let (t, t2, load) = (four(w, 12), four(w, 16), bit(w, 20));
+    let fine = match w >> 24 & 3 {
+        2 if !bit(w, 4) => true,
+        2 => t != SP && (load || t != PC),
+        0 if w >> 21 & 7 == 2 => !bad(t) && !bad(t2) && !(load && t == t2),
+        _ => false,
+    };
+    only(fine, Insn::Coprocessor(w))
 }
 
 /// A5.3.5
@@ -309,6 +325,9 @@ fn dual(w: u32, pc: u32, place: Place) -> Option<Insn> {
     if !up {
         return match load {
             true => only(!bad(t) && n != PC && t2 == 15, Insn::LoadExclusive { size: Size::Word, t, n, plus: by, ordered: false }),
+            false if t == PC && w & 0x3f == 0 => {
+                only(n != PC && !bad(t2), Insn::TestTarget { d: t2, n, user: bit(w, 6), other: bit(w, 7) })
+            }
             false => {
                 let fine = !bad(t) && !bad(t2) && n != PC && t2 != n && t2 != t;
                 only(fine, Insn::StoreExclusive { size: Size::Word, d: t2, t, n, plus: by, ordered: false })
@@ -626,11 +645,13 @@ fn multiply(w: u32) -> Option<Insn> {
     only(a != PC && a != d, Insn::Long { what, lo: a, hi: d, n, m })
 }
 
-/// Whether it came with Armv8-M: the ordered accesses, the limits of the two stacks (10 and 11), and what
-/// FPv5 adds to FPv4.
+/// Whether it came with Armv8-M: the ordered accesses, the limits of the two stacks (10 and 11), TT, what
+/// FPv5 adds to FPv4, and the coprocessors of the maker of a chip.
 pub fn is_later(insn: &Insn) -> bool {
     match insn {
-        Insn::LoadOrdered { .. } | Insn::StoreOrdered { .. } | Insn::FloatChoose { .. } => true,
+        Insn::LoadOrdered { .. } | Insn::StoreOrdered { .. } | Insn::FloatChoose { .. } | Insn::TestTarget { .. } => true,
+        // The other cores have nothing that would answer.
+        Insn::Coprocessor(_) => true,
         Insn::LoadExclusive { ordered, .. } | Insn::StoreExclusive { ordered, .. } => *ordered,
         Insn::Mrs { from: special, .. } | Insn::Msr { to: special, .. } => matches!(special, 10 | 11),
         Insn::Float3 { op, .. } => matches!(op, Float3::Maxnm | Float3::Minnm),

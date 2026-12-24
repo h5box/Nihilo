@@ -29,7 +29,7 @@ enum { OVER_NOTHING, OVER_INVERT, OVER_LOW, OVER_HIGH };
 
 enum { F_UART = 2, F_PWM = 4, F_SIO = 5, F_UART_DATA = 11 };
 
-/* DS table 678 as a rule, compared with that of the SDK in a test. */
+/* DS table 678 as a rule; a test compares it with the lists of the SDK. */
 static int function_signal(int pad, uint32_t function) {
     int uart = (pad + 4) / 8 % 2 * 4;
     switch (function) {

@@ -275,6 +275,8 @@ static void watchdog_bites(nh_part *p, chip *c, uint32_t reason) {
 
 enum { BLOCK_START = 0xffffded3, BLOCK_END = 0xab123579, ITEM_IMAGE = 0x42, ITEM_VECTORS = 0x03, ITEM_ENTRY = 0x44 };
 enum { ITEM_LOAD_MAP = 0x06, ITEM_WINDOW = 0x05, ITEM_LAST = 0x7f, SCANNED = 0x1000 };
+/* DS 5.9.1 */
+enum { BLOCK_MOST = 640 };
 
 static uint32_t flash_word(const nh_firmware *f, uint32_t at) {
     uint32_t word = ~0u;
@@ -303,7 +305,7 @@ static bool block_read(nh_part *p, const nh_firmware *f, uint32_t at, uint32_t *
     bool runs = false, other = false;
     for (uint32_t head = first; (head & 0x7f) != ITEM_LAST; head = flash_word(f, item)) {
         uint32_t type = head & 0x7f, words = head & 0x80 ? head >> 8 & 0xffff : head >> 8 & 0xff;
-        if (!words || item + 4 * words >= SCANNED + 0x1000)
+        if (!words || item + 4 * words > at + BLOCK_MOST)
             return false;
         if (type == ITEM_IMAGE) { /* an executable for the Arm cores of an RP2350, not one for the state NS */
             uint32_t flags = head >> 16;

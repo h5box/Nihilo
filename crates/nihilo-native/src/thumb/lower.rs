@@ -16,6 +16,8 @@ pub const CORE_SEV: u32 = 1;
 pub const CORE_MRS: u32 = 2;
 pub const CORE_MSR: u32 = 3;
 pub const CORE_FLOAT_MODE: u32 = 4;
+pub const CORE_TEST_TARGET: u32 = 5;
+pub const CORE_COPROCESSOR: u32 = 0x80;
 
 /// Rounding, subnormals and NaNs in FPSCR, all of which have to stay 0.
 const MODES: u32 = 0x07c0_0000;
@@ -887,6 +889,15 @@ impl Lower {
                 for number in [(i, 16), (f, 19)].into_iter().filter(|x| x.0).map(|x| x.1) {
                     self.special(None, number, access, Const(1), true);
                 }
+            }
+            Insn::Coprocessor(w) => {
+                class = Class::Event;
+                self.event(Event::Core, CORE_COPROCESSOR | w >> 28 & 1 | !w >> 24 & 2 | w << 8);
+            }
+            Insn::TestTarget { d, n, user, other } => {
+                class = Class::Event;
+                let form = u32::from(user) | u32::from(other) << 1;
+                self.event(Event::Core, CORE_TEST_TARGET | form << 8 | u32::from(d) << 16 | u32::from(n) << 20);
             }
             Insn::Mrs { d, from } => {
                 class = Class::Special;

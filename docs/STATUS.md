@@ -236,15 +236,25 @@ never compared with a chip. The model has one of the two Cortex-M33, the RAM, th
 regulator for the core voltage with its coil and capacitors, brown-out, RUN, the ring oscillator, the crystal, both PLLs,
 the clocks with their limits and the frequency counter, the ticks, both timers, the watchdog, pins with their latches,
 overrides and interrupts, SIO without its interpolators, both UARTs, all slices of PWM and the converter. Everything
-else is refused with a message: the second core, PIO, DMA, USB, SPI, I2C, HSTX, the functions of the ROM, writing the
-flash, OTP, the random numbers, SHA-256, the coprocessors for GPIO and doubles, the RISC-V cores, the states of low power,
-and an image that the ROM would have to copy or that is not for the Arm cores. The ROM itself does not run: the model looks for the
+else is refused with a message: the second core, PIO, DMA, USB (whose transceiver may be switched off), SPI, I2C, HSTX,
+writing the flash, OTP, the random numbers, SHA-256, the coprocessor for redundancy, the RISC-V cores, the states of low
+power, and an image that the ROM would have to copy or that is not for the Arm cores. The ROM itself does not run: the model looks for the
 block that it looks for, says so when there is none, and starts the program after 3 ms. That time, the lock time
 of the PLLs, the current of a core that sleeps and how the regulator regulates are estimates; its ripple is left
 out. Every line that the cache fetches costs a whole command to the flash, 108 cycles of clk_sys as the ROM sets the interface up; lines in a row come
 sooner on the chip. A change of a clock's source takes no time. The pads have one resistance for all four
 strengths. The converter is exact: its errors, its noise and its input resistance, 100 kohm at least, are left out. A character
 reaches a UART half a bit late, when its stop bit is over.
+Of the functions that the ROM offers two work, `bootrom_state_reset` and of `get_sys_info` the core and the way of the last
+start; the others are found and refused when they are called, those for the flash among them. What a call takes is an
+estimate.
+The coprocessors for GPIO and doubles are there. The datasheet says what each instruction of the second one is for, not how
+its numbers lie; that follows from the sequences of the maker's SDK. Its two tables of first guesses are not
+published and are our own, so the last bits of the SDK's `_fast` functions may differ from the chip, and those of
+the exact ones do not. A NaN becomes 0 as an integer, and the version that RXVD tells is 0; no document says either.
+`cargo test --test pico` builds programs with that SDK (2.3.1), as it is, when `NIHILO_PICO_SDK` names a checkout: its start,
+clocks, timers, interrupts, PWM, converter and watchdog run, about a million results of double precision are bit for
+bit those of the computer that runs the test, and its own two tests of its library for doubles pass.
 
 **ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a
 chip. The radio is not there. The model has the core at 80 MHz or less, interrupts, both UARTs, the

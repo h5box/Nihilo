@@ -67,6 +67,8 @@ scenario talks for 300ms {
     expect term "ready after power\r\n" by 40ms
     // The program writes and reads nearly all of the RAM.
     expect term "memory good\r\n" by 60ms
+    // Instructions that it puts together in RAM
+    expect term "chain good\r\n" by 60ms
     at 100ms send term "abc\r"
     expect term "heard abc" from 100ms to 110ms
     at 130ms set hand.volts 3.3V

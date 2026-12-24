@@ -211,6 +211,7 @@ impl Writer<'_> {
             // These choose the way, stand in ways.s, or belong to the model of the core.
             Insn::Branch { .. } | Insn::Call { .. } | Insn::Bx { .. } | Insn::Blx { .. } | Insn::Table { .. } | Insn::Cbz { .. } => None,
             Insn::It { .. } | Insn::Svc(_) | Insn::Bkpt(_) | Insn::Udf(_) | Insn::Cps { .. } | Insn::Mrs { .. } | Insn::Msr { .. } => None,
+            Insn::Coprocessor(_) | Insn::TestTarget { .. } => None,
             Insn::LoadExclusive { .. } | Insn::StoreExclusive { .. } | Insn::ClearExclusive => None,
             Insn::LoadOrdered { size, n, .. } | Insn::StoreOrdered { size, n, .. } => {
                 let at = self.address(size.bytes());

@@ -285,6 +285,15 @@ impl Table {
         entries
     }
 
+    /// What a program may put together at run time besides what it has: see [`InstructionSet::composed`].
+    pub fn expect(&mut self, isa: &dyn InstructionSet) {
+        for code in isa.composed() {
+            for at in [0x1000, 0x1002] {
+                self.one(&code.to_le_bytes(), at, at, 0, isa);
+            }
+        }
+    }
+
     /// The entry of the instruction at `at`.
     fn one(&mut self, image: &[u8], base: u32, at: u32, context: u8, isa: &dyn InstructionSet) -> Option<(u32, Inst)> {
         let inst = decode(image, base, at, context, isa)?;

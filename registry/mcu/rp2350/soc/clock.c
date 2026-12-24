@@ -562,7 +562,7 @@ static void counter_start(nh_part *p, chip *c) {
 
 static void counter_due(nh_part *p, chip *c, int n) {
     (void)p, (void)n;
-    double edges = (double)(uint64_t)(hertz_of(counted_clock(c)) * counter_interval(c));
+    double edges = floor(hertz_of(counted_clock(c)) * counter_interval(c) + 0.01);
     double khz = edges / (0.98e-3 * (double)(1u << c->clk.interval));
     c->clk.result = (uint32_t)(khz * 32);
     uint32_t whole = c->clk.result >> 5;

@@ -28,6 +28,29 @@ static void put_number(const char *before, uint32_t n) {
     hal_uart_puts(BOARD_SERIAL, text + at);
 }
 
+/* The maker's SDK writes such jumps into RAM, with which it chains the handlers of an interrupt. Nothing like them
+ * stands in this program: B over a halfword, LDR R0 with the word behind, BLX R0, POP {R0, PC}. */
+static volatile uint32_t arrived;
+static void target(void) {
+    arrived++;
+}
+__attribute__((naked)) static void enter(uint32_t code) {
+    __asm__("mov r1, r0\npush {r0, lr}\nbx r1");
+}
+static bool chain_is_good(void) {
+    static struct {
+        uint16_t code[6];
+        void (*target)(void);
+    } chain;
+    static const uint16_t code[] = {0xe000, 0xdead, 0x4801, 0x4780, 0xbd01, 0};
+    for (int i = 0; i < 6; i++)
+        chain.code[i] = code[i];
+    chain.target = target;
+    __asm__ volatile("dsb\nisb" ::: "memory");
+    enter((uint32_t)&chain | 1);
+    return arrived == 1;
+}
+
 /* A thousand times a second */
 static volatile uint32_t beats;
 static void beat(void *context) {
@@ -65,6 +88,7 @@ int main(void) {
     hal_uart_puts(BOARD_SERIAL, reasons[hal_reset_reason()]);
     hal_uart_puts(BOARD_SERIAL, "\r\n");
     hal_uart_puts(BOARD_SERIAL, memory_is_good() ? "memory good\r\n" : "memory bad\r\n");
+    hal_uart_puts(BOARD_SERIAL, chain_is_good() ? "chain good\r\n" : "chain bad\r\n");
     hal_pwm_set(BOARD_TONE, 1000, 250);
     if (hal_every(1000, beat, NULL) != HAL_OK)
         hal_uart_puts(BOARD_SERIAL, "no beat\r\n");

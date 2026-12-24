@@ -110,16 +110,22 @@ enum { BLOCK_LIST(BLOCK_NUMBER) BLOCKS };
     W(PWM0, pwm_due, 0)                                                                                                \
     W(PWM1, pwm_due, 1)                                                                                                \
     W(PWM2, pwm_due, 2)                                                                                                \
-    W(PWM3, pwm_due, 3) W(PWM4, pwm_due, 4) W(PWM5, pwm_due, 5) W(PWM6, pwm_due, 6) W(PWM7, pwm_due, 7)                \
-        W(PWM8, pwm_due, 8) W(PWM9, pwm_due, 9) W(PWM10, pwm_due, 10) W(PWM11, pwm_due, 11)
+    W(PWM3, pwm_due, 3)                                                                                                \
+    W(PWM4, pwm_due, 4)                                                                                                \
+    W(PWM5, pwm_due, 5)                                                                                                \
+    W(PWM6, pwm_due, 6) W(PWM7, pwm_due, 7) W(PWM8, pwm_due, 8) W(PWM9, pwm_due, 9) W(PWM10, pwm_due, 10)              \
+        W(PWM11, pwm_due, 11)
 #define TIMED_LIST(W)                                                                                                  \
     W(START, start_due, 0)                                                                                             \
     W(REGULATOR, regulator_due, 0)                                                                                     \
     W(RESET, reset_due, 0)                                                                                             \
-    W(XOSC, xosc_due, 0) W(PLL_SYS, pll_due, 0) W(PLL_USB, pll_due, 1) W(COUNTER, counter_due, 0)                      \
-        W(TIMER0, timer_due, 0) W(TIMER1, timer_due, 1) W(MTIME, mtime_due, 0) W(WATCHDOG, watchdog_due, 0)            \
-            W(UART0_TX, uart_send_due, 0) W(UART1_TX, uart_send_due, 1) W(UART0_RX, uart_quiet_due, 0)                 \
-                W(UART1_RX, uart_quiet_due, 1) W(ADC, adc_due, 0) W(ADC_PACE, adc_pace_due, 0)
+    W(XOSC, xosc_due, 0)                                                                                               \
+    W(PLL_SYS, pll_due, 0)                                                                                             \
+    W(PLL_USB, pll_due, 1)                                                                                             \
+    W(COUNTER, counter_due, 0) W(TIMER0, timer_due, 0) W(TIMER1, timer_due, 1) W(MTIME, mtime_due, 0)                  \
+        W(WATCHDOG, watchdog_due, 0) W(UART0_TX, uart_send_due, 0) W(UART1_TX, uart_send_due, 1)                       \
+            W(UART0_RX, uart_quiet_due, 0) W(UART1_RX, uart_quiet_due, 1) W(ADC, adc_due, 0)                           \
+                W(ADC_PACE, adc_pace_due, 0)
 /* clang-format on */
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum { CLOCKED_LIST(WAIT_NUMBER) CLOCKED, BEFORE_TIMED = CLOCKED - 1, TIMED_LIST(WAIT_NUMBER) WAITS };
@@ -198,6 +204,18 @@ typedef struct adc {
     uint16_t result_next;           /* what the conversion under way will give */
     uint32_t part;                  /* of the pacing timer, 1/256 */
 } adc;
+
+/* The coprocessor for doubles, see coprocessor.c */
+typedef struct unpacked {
+    uint64_t mantissa; /* Q62 */
+    int32_t exponent;  /* with the bias of double precision */
+    uint32_t flags;
+} unpacked;
+typedef struct doubler {
+    unpacked x, y;
+    uint8_t shift, order;
+    bool engaged;
+} doubler;
 
 /* Numbers of the ports for messages, see talk.c */
 enum { TALKS = UARTS };
@@ -301,6 +319,8 @@ struct chip {
         uint32_t raw, inte[2], intf[2];
     } pwm;
     adc adc;
+    uint32_t usb_sie; /* SIE_CTRL of USB, whose other registers are missing */
+    doubler doubler[2];
 };
 
 /* soc.c */

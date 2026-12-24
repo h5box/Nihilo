@@ -128,4 +128,12 @@ impl InstructionSet for Core {
     fn headers(&self) -> &'static [&'static str] {
         &["nh_thumb.h"]
     }
+    /// The SDK of the RP2350 chains the handlers of an interrupt with jumps that it writes into RAM
+    /// (hardware_irq/irq.c): ADR R1, B, LDR R0 with a constant, BLX R0 and POP {R0, PC}.
+    fn composed(&self) -> Vec<u16> {
+        match self {
+            Core::M33 => [0xa100, 0x4801, 0x4780, 0xbd01].into_iter().chain(0xe000..=0xe7ff).collect(),
+            _ => Vec::new(),
+        }
+    }
 }
