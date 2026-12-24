@@ -10,7 +10,7 @@ use crate::build::{Image, build_driven};
 use crate::firmware::{Firmware, build_firmware};
 use crate::joints;
 use crate::number::Numbers;
-use crate::run::run_moving;
+use crate::run::{At, run_while};
 use crate::session::{RunOptions, Session, SessionOptions};
 use nihilo_ir::machine::{Cable, CableId, Machine, MachineAction, MachineExpectation, MachineScenario, UnitId, Wire};
 use nihilo_ir::{
@@ -519,7 +519,12 @@ impl Stand {
 
     /// Plays a scenario to its end.
     pub fn play(&self, s: &mut Session, sc: &MachineScenario, o: &RunOptions) -> Result<Played, Diag> {
-        let report = run_moving(s, &self.whole.design, &self.whole.scenario(sc)?, o, &self.moves(sc))?;
+        self.play_while(s, sc, o, &|_| Ok(()))
+    }
+
+    /// The same, with somebody who hears how far it is and may end it; see [`run_while`].
+    pub fn play_while(&self, s: &mut Session, sc: &MachineScenario, o: &RunOptions, at: At) -> Result<Played, Diag> {
+        let report = run_while(s, &self.whole.design, &self.whole.scenario(sc)?, o, &self.moves(sc), at)?;
         let motion = self.motion(s)?;
         let mut told = report.checks.iter().cloned();
         let of_unit = |e: &nihilo_ir::machine::MachineExpect| matches!(e.check, MachineExpectation::Unit { .. });

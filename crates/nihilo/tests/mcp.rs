@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 use std::io::{BufRead, BufReader, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 struct Client {
@@ -102,6 +102,42 @@ fn no_call_lands_in_another_project() {
     for dir in [json!("one/../two"), json!("one/typo"), json!(["one"]), json!(2)] {
         let answer = c.call(3, "check", json!({ "dir": dir }));
         assert_eq!(answer["isError"], true, "{dir}: {answer}");
+    }
+}
+
+/// A machine is checked, played and given up like a device.
+#[test]
+fn a_machine_of_two_devices() {
+    let mut c = Client::new("machine");
+    let lever = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever");
+    for file in
+        ["nihilo.toml", "hub/nihilo.toml", "hub/hw/main.nhl", "hub/fw/main.c", "tip/nihilo.toml", "tip/hw/main.nhl", "tip/fw/main.c"]
+    {
+        std::fs::create_dir_all(c.dir.join(file).parent().unwrap()).unwrap();
+        std::fs::copy(lever.join(file), c.dir.join(file)).unwrap();
+    }
+    let source = std::fs::read_to_string(lever.join("hw/main.nhl")).unwrap();
+    std::fs::create_dir_all(c.dir.join("hw")).unwrap();
+    std::fs::write(c.dir.join("hw/main.nhl"), source + "\nscenario patient for 3600s { expect rest by 3500s }\n").unwrap();
+    let checked = c.call(1, "check", json!({ "json": true }));
+    assert_eq!(checked["structuredContent"]["ok"], true, "{checked}");
+    let played = c.call(2, "sim", json!({ "scenarios": ["falls"], "json": true }));
+    let run = &played["structuredContent"]["result"]["runs"][0];
+    assert_eq!((&run["passed"], &run["joints"][0]["joint"]), (&json!(true), &json!("pivot")), "{played}");
+
+    // An hour that nobody waits for: it tells how far it is, and ends soon after it is given up.
+    let mut params = modern(json!({ "name": "sim", "arguments": { "scenarios": ["patient"] } }));
+    params["_meta"]["progressToken"] = json!("p");
+    c.send(&json!({ "jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": params }).to_string());
+    let told =
+        std::iter::repeat_with(|| c.receive()).find(|m| m["params"]["message"].as_str().is_none_or(|m| m.starts_with("patient "))).unwrap();
+    assert!(told["params"]["message"].as_str().is_some_and(|m| m.ends_with(" of 3600.0 s")), "{told}");
+    c.send(&json!({ "jsonrpc": "2.0", "method": "notifications/cancelled", "params": { "requestId": 3 } }).to_string());
+    let since = std::time::Instant::now();
+    // Its number is free as soon as nothing runs any more.
+    while c.ask(3, "tools/call", modern(json!({ "name": "explain", "arguments": { "what": "J020" } })))["error"]["code"] == -32600 {
+        assert!(since.elapsed().as_secs() < 30, "it goes on");
+        std::thread::sleep(std::time::Duration::from_millis(100));
     }
 }
 

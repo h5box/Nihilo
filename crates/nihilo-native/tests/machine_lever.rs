@@ -174,3 +174,30 @@ fn a_device_without_neighbours() {
         }
     }
 }
+
+/// Whoever listens hears where a run is, may end it, and changes nothing by listening.
+#[test]
+fn a_run_that_somebody_watches() {
+    let sc = LEVER.with("falls", &[]);
+    let heard = std::cell::RefCell::new(Vec::new());
+    let play = |most: f64| {
+        heard.borrow_mut().clear();
+        let mut s = LEVER.stand.start(Fidelity::Fast).unwrap();
+        LEVER.stand.play_while(&mut s, &sc, &RunOptions::default(), &|at| {
+            heard.borrow_mut().push(at);
+            if at > most { Err(nihilo_ir::Diag::error("T011", "enough")) } else { Ok(()) }
+        })
+    };
+    assert_eq!(play(1.0).unwrap_err().message, "enough");
+    assert!(heard.borrow().last().is_some_and(|at| (1.0..1.2).contains(at)), "{heard:?}");
+    let watched = play(f64::INFINITY).unwrap();
+    assert!(heard.borrow().len() > 20 && heard.borrow().is_sorted());
+    // In one go, as a session is run by hand.
+    let mut s = LEVER.stand.start(Fidelity::Fast).unwrap();
+    s.begin_moving(&LEVER.stand.whole.design, &LEVER.stand.whole.scenario(&sc).unwrap(), &RunOptions::default(), &LEVER.stand.moves(&sc))
+        .unwrap();
+    s.run_until(sc.duration).unwrap();
+    let nodes = s.finish().unwrap().nodes;
+    assert_eq!((&nodes[0].nets, &nodes[0].consoles), (&watched.report.nodes[0].nets, &watched.report.nodes[0].consoles));
+    assert_eq!(LEVER.stand.motion(&mut s).unwrap().links[1].angle, watched.motion.links[1].angle);
+}

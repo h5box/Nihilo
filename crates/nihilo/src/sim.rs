@@ -6,11 +6,12 @@ use crate::stages::{Played, built, by_name, played, sound, write_all};
 use crate::{Context, Done, picture};
 use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineScenario, MachineStep};
 use nihilo_ir::*;
+use nihilo_lab::side_by_side;
 use nihilo_lang::{CompiledMachine, Found, MachineProject, Project};
 use nihilo_motion::film::Film;
 use nihilo_motion::space::Pose;
 use nihilo_motion::{Shape, Solid};
-use nihilo_native::{Motion, RunOptions, Stand, findings};
+use nihilo_native::{At, Motion, RunOptions, Stand, findings};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -443,14 +444,14 @@ pub fn together(
     let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
     let waves = by_name("net", &wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
     let options = RunOptions { waves, frames_every: frames.then_some(LOOK_EVERY) };
-    let all = ctx.watch().each(
-        scenarios,
-        |sc| stand.start(fidelity).and_then(|mut s| stand.play(&mut s, sc, &options)),
-        |done, p| {
-            let r = &p.as_ref().ok()?.report;
-            Some(format!("{done}/{}: {} played", scenarios.len(), r.scenario))
-        },
-    )?;
+    let long: Vec<_> = scenarios.iter().map(|sc| (sc.name.as_str(), sc.duration)).collect();
+    let verdict = |p: &nihilo_native::Played| match p.report.passed {
+        false => "failed",
+        true if p.checks.iter().any(Option::is_none) => "not judged",
+        true => "passed",
+    };
+    let run = |i: usize, at: At| stand.play_while(&mut stand.start(fidelity)?, scenarios[i], &options, at);
+    let all = side_by_side(&long, run, verdict, &mut ctx.watch())?;
     let (mut runs, mut more, mut tables, mut films) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for (sc, p) in scenarios.iter().zip(all) {
         let p = match p {
