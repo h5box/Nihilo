@@ -17,14 +17,13 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- One type of microcontroller, the CH32V003. A device may have several, each with firmware of its
+- Two types of microcontroller, the CH32V003 and the ESP32-C3. A device may have several, each with firmware of its
   own, which the simulator runs side by side. Two that both work all the time and never wait take
   turns every few instructions, which costs more than the instructions: two at 48 MHz that ask
   each other through a serial line without a pause ran 1.6 times as fast as real time on one core
   of a server. What happens to the firmware as a whole, such as holding the controllers in reset,
   happens to all of them at once. The steps of the production test of such a device are there and
-  have not been played. No FPGA, no
-  logic of one's own, no radio, no mains voltage.
+  have not been played. No FPGA, no logic of one's own, no radio, no mains voltage.
 - Two copper layers on a flat board. No tracks within the enclosure.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
@@ -131,8 +130,31 @@ does not change its edges. Address and count of a DMA channel that is written wh
 is enabled are a fault and stay as they were, as the manual has it (RM 8.3.4). WCH's own example
 SoftUART does just that, so here it sends only its first byte; whether the chip takes it is open.
 
-**HAL.** I2C is made in software and runs at 271 to 289 kHz where 400 are asked for, and at 80 to
-87 kHz for 100. The times of the bus are kept. Pulses for addressable lamps are timed by timer
+**ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a
+chip. The radio is not there. The model has the core at 80 MHz or less, interrupts, both UARTs, the
+system timer, watchdogs, pins, the PWM, single conversions of ADC1, the USB serial port and resets; every
+other unit and register it refuses with a message: 160 MHz, the I2C unit, SPI, DMA, RMT, CAN, JTAG and
+downloads over USB, the greeting of the ROM there, sleep modes, the
+timers of the timer groups, code in the RAM, writing flash, user mode, drive strengths of the outputs, a
+reset of the core alone; of the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of
+the ADC its second converter, series of conversions, thresholds and attenuations other than 12 dB. The
+calibration of the ADC is not in the manual: places in the eFuses, analog registers and the curve are
+those of Espressif's ESP-IDF, and model and driver share them, so a misreading of that source would not
+show. A source too weak for the sampling time is not noticed. The chip cannot measure its supply, so
+`hal_supply_mv()` is missing and `hal_adc_read()` takes it for 3.3 V. The USB port has been tried with
+`world/computer` alone, which is written after the standard but is ours too; what the chip says about itself is
+compared with a listing from a real one. The computer knows no hubs and no suspend, and leaves a device alone
+after three attempts, until it is plugged in again. A board that leads the wires straight to a socket does not
+pass `fab`: they need a spark clamp of low capacitance, and there is no package of one yet. That
+`hal_half_write()` lets go of the wire within 2 us holds as long as no interrupt comes in between. The
+times are more approximate than those of other chips: Espressif publishes no table of instructions,
+and what it costs to fill the cache from the flash is left out, so the program is slower at its first
+pass on the real chip. The device starts by direct boot, which the manual describes, without a loader:
+no update over the air, no encrypted flash. The brown-out detector is not set up; below 2.7 V the model
+is off, the true chip may do anything between 3.0 V and there.
+
+**HAL.** I2C is made in software. On the CH32V003 it runs at 271 to 289 kHz where 400 are asked for, and at
+80 to 87 kHz for 100; on the ESP32-C3 at some 345 kHz for 400. The times of the bus are kept. Pulses for addressable lamps are timed by timer
 and DMA. That interrupts of up to 52 us do not spoil a frame rests on the assumed cost of
 instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` returns
 `HAL_ELATE`. No lamp has been driven by a real chip.
@@ -237,6 +259,7 @@ the package.
 | part | assumed |
 |---|---|
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
+| ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, numbers burnt into the eFuses for the ADC (within what the fields can hold), spread of the slow oscillator (30 %), current at 20 MHz, output resistance, bytes sampled in the middle of a bit |
 | MLT-8530 | inductance 500 uH |
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
 | SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms; a supply that changes faster than 20 V/ms is noted when it comes up, not later |

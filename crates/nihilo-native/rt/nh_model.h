@@ -54,11 +54,11 @@ typedef struct nh_frame {
 } nh_frame;
 #define NH_FRAME_BYTES (320 * 240 * 3)
 
-/* A transfer: one character of a serial line, one word over SPI, one frame of CAN. It is one
+/* A transfer: one character of a serial line, one word over SPI, one frame of CAN, one packet of USB. It is one
  * event with the time that it takes on the wire, not its edges. The wires count all the same,
  * see "transfers" below. */
 typedef struct nh_msg {
-    uint32_t id;      /* CAN identifier */
+    uint32_t id;      /* CAN identifier; USB: see NH_USB_OUT */
     uint32_t bit_ps;  /* length of a bit; of CAN FD in the slow phase */
     uint32_t fast_ps; /* in the fast one, or 0 */
     uint8_t flags;
@@ -87,6 +87,22 @@ typedef struct nh_msg {
 #define NH_CPHA 0x02
 #define NH_CPOL 0x04
 #define NH_LSB 0x08
+
+/* USB. `id` is the identifier of a packet as it goes over the wire, one of these, and from bit 8 on the
+ * 11 bits of a token: address and endpoint << 7, or the number of the frame. Data has 0 to 64 bytes.
+ * Checksums and stuffing are the runtime's, and so is the pause before a packet. */
+enum {
+    NH_USB_OUT = 0xe1,
+    NH_USB_IN = 0x69,
+    NH_USB_SOF = 0xa5,
+    NH_USB_SETUP = 0x2d,
+    NH_USB_DATA0 = 0xc3,
+    NH_USB_DATA1 = 0x4b,
+    NH_USB_ACK = 0xd2,
+    NH_USB_NAK = 0x5a,
+    NH_USB_STALL = 0x1e,
+};
+#define NH_USB_BIT_PS 83333u /* 12 Mbit/s */
 
 typedef struct nh_model {
     const char *name;
@@ -201,7 +217,11 @@ void nh_load(nh_part *p, int pin, double amps);
  *   rs485      a b            both                  both
  *   can        tx rx          tx; a transceiver rx  rx; a transceiver tx
  *   canbus     h l            both                  both
+ *   usbfs      dp dm          both                  both
  *   spi        sck mosi miso cs
+ *
+ * Resistors that pull at DP or DM, a reset, which is both of them low, and what a hub or a
+ * suspended device does are not messages: nh_drive(), nh_tune() and nh_level() are for that.
  *
  * `uart` and `half` understand each other. A pin declared as input never sends and one declared
  * as output never hears, whatever its role is called.
@@ -233,7 +253,7 @@ void nh_pass(nh_part *p, int from, int to, nh_time delay, bool on);
  * the order of the roles above, NH_NOWHERE for one that is not connected; a controller of SPI
  * leaves out cs, which is an ordinary output. NH_NO_PORT takes a port away, with what it
  * was sending. */
-typedef enum { NH_NO_PORT, NH_UART, NH_HALF, NH_RS485, NH_CAN, NH_CANBUS, NH_SPI } nh_wire;
+typedef enum { NH_NO_PORT, NH_UART, NH_HALF, NH_RS485, NH_CAN, NH_CANBUS, NH_SPI, NH_USBFS } nh_wire;
 #define NH_CHIP_PORT 64
 #define NH_CHIP_PORTS 32
 #define NH_NOWHERE (-1)
