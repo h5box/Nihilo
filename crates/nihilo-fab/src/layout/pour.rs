@@ -202,7 +202,11 @@ impl<'a> Filler<'a> {
         let r = &self.d.board.rules;
         let pieces = copper::pieces(self.d, self.l, self.layer);
         let mut out: Vec<Shape> = pieces.iter().filter(|p| p.net != Some(self.net)).map(|p| p.shape.grown(r.clearance_mm)).collect();
-        out.extend(self.scene.holes.iter().filter(|h| !h.plated).map(|h| h.shape.grown(r.hole_clearance_mm)));
+        let holes = self.scene.holes.iter().filter(|h| !h.plated || h.net != Some(self.net));
+        out.extend(holes.filter_map(|h| Some(h.shape.grown(h.keep?))));
+        let vias =
+            self.l.vias.iter().filter(|v| v.net != self.net && r.hole_clearance_mm > r.clearance_mm + (v.diameter_mm - v.drill_mm) / 2.0);
+        out.extend(vias.map(|v| Shape::disc((v.x_mm, v.y_mm), v.drill_mm).grown(r.hole_clearance_mm)));
         let closed = self.scene.closed.iter().filter(|k| k.pour && k.on[self.layer.index()]);
         out.extend(closed.map(|k| k.area.grown(CLEAR_OF_KEEPOUT)));
         out
