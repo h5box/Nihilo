@@ -261,11 +261,30 @@ impl Found {
     }
 }
 
+/// The path without links and detours. On Windows without the `\\?\` that the system puts in front,
+/// which other programs do not understand, clang among them.
+pub fn real_path(path: &Path) -> std::io::Result<PathBuf> {
+    let real = std::fs::canonicalize(path)?;
+    if !cfg!(windows) {
+        return Ok(real);
+    }
+    Ok(real.to_str().and_then(without_prefix).map_or(real.clone(), PathBuf::from))
+}
+
+/// `\\?\C:\x` is `C:\x`, and `\\?\UNC\server\x` is `\\server\x`.
+fn without_prefix(path: &str) -> Option<String> {
+    let rest = path.strip_prefix(r"\\?\")?;
+    match rest.strip_prefix(r"UNC\") {
+        Some(share) => Some(format!(r"\\{share}")),
+        None => rest.get(1..3).filter(|r| *r == r":\").map(|_| rest.to_string()),
+    }
+}
+
 /// The directory of the nearest manifest, from `dir` upwards, and its text.
 fn manifest_of(dir: &Path) -> Result<(PathBuf, String), Diags> {
     let fail = |d: Diag| Err(Diags(vec![d]));
     // Above a directory that does not exist lies a project nobody meant.
-    let start = match std::fs::canonicalize(dir) {
+    let start = match real_path(dir) {
         Ok(d) => d,
         Err(e) => return fail(Diag::error("T001", format!("cannot open {}: {e}", dir.display()))),
     };
@@ -305,7 +324,7 @@ pub fn stays_inside(path: &str) -> bool {
 pub fn replace_file(path: &Path, text: &str) -> std::io::Result<()> {
     static NUMBER: AtomicU32 = AtomicU32::new(0);
     // A link stays a link.
-    let path = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    let path = real_path(path).unwrap_or_else(|_| path.to_path_buf());
     // A name of its own, because another command may be writing the same file, and a hidden
     // one, because whatever else lies there belongs to the device.
     let name = path.file_name().unwrap_or_default().to_string_lossy();
@@ -317,6 +336,19 @@ pub fn replace_file(path: &Path, text: &str) -> std::io::Result<()> {
         let _ = std::fs::remove_file(&beside);
     }
     written
+}
+
+/// Notes that a file or directory has been of use just now.
+pub fn touch(path: &Path) -> std::io::Result<()> {
+    #[cfg(windows)]
+    let file = {
+        use std::os::windows::fs::OpenOptionsExt;
+        // FILE_WRITE_ATTRIBUTES, and FILE_FLAG_BACKUP_SEMANTICS, without which there are no directories.
+        std::fs::OpenOptions::new().access_mode(0x0100).custom_flags(0x0200_0000).open(path)?
+    };
+    #[cfg(not(windows))]
+    let file = std::fs::File::open(path)?;
+    file.set_modified(std::time::SystemTime::now())
 }
 
 /// Lets a new file belong to whoever had the old one, with the same rights.
@@ -364,6 +396,17 @@ mod tests {
         assert_eq!(load("hw"), Ok("x".into()));
         assert_eq!([load("wh"), load("../nowhere")], [Err("T001".into()), Err("T001".into())]);
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn paths_that_other_programs_understand() {
+        let plain = |path: &str| without_prefix(path).unwrap_or(path.into());
+        assert_eq!(plain(r"\\?\C:\a b\main.nhl"), r"C:\a b\main.nhl");
+        assert_eq!(plain(r"\\?\UNC\server\share\x"), r"\\server\share\x");
+        // There is no other name for these.
+        for path in [r"\\?\Volume{4c1b02c1}\x", r"\\?\C", r"C:\x", "/home/x"] {
+            assert_eq!(plain(path), path);
+        }
     }
 
     #[test]

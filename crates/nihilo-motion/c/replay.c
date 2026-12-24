@@ -14,13 +14,24 @@
 
 extern const nh_machine machine;
 
+#ifdef _WIN32
+/* The numbers as they are: see crates/nihilo-native/rt/windows/stdio.h. */
+#define QUESTION nh_binary(0)
+#define ANSWER nh_binary(1)
+#else
+#define QUESTION stdin
+#define ANSWER stdout
+#endif
+
 /* kp, all damping, dry friction, rotor, delay, 1 / rate, 1 / change, 1 / most torque of the loop,
  * share that the gear loses */
 enum { VALUES = 9 };
 
+static FILE *question, *answer;
+
 static double *read_some(size_t count) {
     double *out = malloc((count ? count : 1) * sizeof *out);
-    if (!out || fread(out, sizeof *out, count, stdin) != count) {
+    if (!out || fread(out, sizeof *out, count, question) != count) {
         fprintf(stderr, "the question is not complete\n");
         exit(1);
     }
@@ -32,6 +43,8 @@ static double inverse(double x) {
 }
 
 int main(void) {
+    question = QUESTION;
+    answer = ANSWER;
     const char *wrong = nh_bodies_check(&machine);
     if (wrong) {
         fprintf(stderr, "%s\n", wrong);
@@ -72,7 +85,7 @@ int main(void) {
         nh_bodies_start(&m, b);
         for (int j = 0; j < joints; j++)
             nh_bodies_place(&m, b, (int)link[j], start[j], 0);
-        fwrite(start, sizeof *start, joints, stdout);
+        fwrite(start, sizeof *start, joints, answer);
         /* All steps have the same length; what lies between two of them is a line. */
         double h = head[3], now = time[0];
         long steps = 0;
@@ -94,10 +107,10 @@ int main(void) {
             double back = (now - time[k]) / h;
             for (int j = 0; j < joints; j++) {
                 double after = b->link[(int)link[j]].angle, angle = after + back * (seen[j] - after);
-                fwrite(&angle, sizeof angle, 1, stdout);
+                fwrite(&angle, sizeof angle, 1, answer);
             }
         }
         free(v);
     }
-    return fflush(stdout) ? 1 : 0;
+    return fflush(answer) ? 1 : 0;
 }

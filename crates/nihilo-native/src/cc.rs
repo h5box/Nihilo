@@ -2,6 +2,7 @@
 //! directory under the hash of everything that went into it.
 
 use nihilo_ir::{Diag, Diags, Severity, Span};
+use nihilo_lang::{real_path, touch};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -11,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 use std::{env, fs, io, path, thread};
 
 /// For everything that runs on this machine. The same on every processor of an
@@ -72,6 +73,30 @@ const DAY: Duration = Duration::from_secs(24 * 3600);
 /// What nobody has used for so long is thrown away. What was never finished stays for a day.
 const KEPT: Duration = Duration::from_secs(30 * 24 * 3600);
 
+/// For whoever has no clang, or an old one.
+const HOW_TO_INSTALL: &str = if cfg!(windows) {
+    "install LLVM, version 18 or later: `winget install LLVM.LLVM`, or the file LLVM-...-win64.exe from \
+     github.com/llvm/llvm-project/releases; nothing else is needed. NIHILO_CLANG names clang.exe if it lies elsewhere"
+} else if cfg!(target_os = "macos") {
+    "that of Xcode cannot compile for microcontrollers: `brew install llvm lld`, version 18 or later; \
+     NIHILO_CLANG names clang if it lies elsewhere"
+} else {
+    "install clang and lld, version 18 or later; NIHILO_CLANG names it if it is called differently"
+};
+
+/// Where the installers of HOW_TO_INSTALL put it, without telling the shell, or wherever the shell finds it.
+fn usual_clang() -> String {
+    let places: Vec<PathBuf> = if cfg!(windows) {
+        env::var_os("ProgramFiles").iter().map(|dir| Path::new(dir).join("LLVM").join("bin").join("clang.exe")).collect()
+    } else if cfg!(target_os = "macos") {
+        ["/opt/homebrew/opt/llvm/bin/clang", "/usr/local/opt/llvm/bin/clang"].map(PathBuf::from).into()
+    } else {
+        Vec::new()
+    };
+    let found = places.iter().find(|p| p.is_file()).and_then(|p| p.to_str());
+    found.unwrap_or("clang").to_string()
+}
+
 /// `Ubuntu clang version 18.1.3 (1ubuntu1)` -> 18
 fn major(version: &str) -> Option<u32> {
     let number = version.lines().next()?.split_once("clang version ")?.1;
@@ -81,10 +106,10 @@ fn major(version: &str) -> Option<u32> {
 impl Cc {
     /// Takes `NIHILO_CLANG` or `clang`, and keeps results in `cache`.
     pub fn new(cache: &Path) -> Result<Cc, Diag> {
-        let mut clang = env::var("NIHILO_CLANG").unwrap_or("clang".into());
+        let mut clang = env::var("NIHILO_CLANG").unwrap_or_else(|_| usual_clang());
         fs::create_dir_all(cache).map_err(|e| failed(cache, e))?;
         // Relative paths would stop working when somebody moves on.
-        let cache = cache.canonicalize().map_err(|e| failed(cache, e))?;
+        let cache = real_path(cache).map_err(|e| failed(cache, e))?;
         if Path::new(&clang).components().count() > 1 {
             clang = path::absolute(&clang).map_err(|e| failed(Path::new(&clang), e))?.to_string_lossy().into_owned();
         }
@@ -108,7 +133,7 @@ impl Cc {
 
     fn ask_version(&self) -> Result<String, Diag> {
         let clang = &self.clang;
-        let help = "install clang and lld, version 18 or later; NIHILO_CLANG names it if it is called differently";
+        let help = HOW_TO_INSTALL;
         let out = Command::new(clang).arg("--version").output();
         let out = out.map_err(|e| Diag::error("T010", format!("cannot run `{clang}`: {e}")).help(help))?;
         let version = String::from_utf8_lossy(&out.stdout).into_owned();
@@ -197,7 +222,7 @@ impl Cc {
             out.stderr = said.into_bytes();
             return Err(self.failure(&out, file));
         }
-        let real = |path: &String| Path::new(path).canonicalize().unwrap_or(path.into());
+        let real = |path: &String| real_path(Path::new(path)).unwrap_or(path.into());
         let outside: BTreeSet<String> =
             opened.into_iter().filter_map(included).filter(|path| !real(path).starts_with(&self.cache)).collect();
         let outside = outside.into_iter().collect();
@@ -215,7 +240,7 @@ impl Cc {
             return Ok(Vec::new());
         }
         let own = self.resources()?;
-        let real = |path: &String| Path::new(path).canonicalize().unwrap_or(path.into());
+        let real = |path: &String| real_path(Path::new(path)).unwrap_or(path.into());
         Ok(text.outside.iter().filter(|path| !real(path).starts_with(own)).cloned().collect())
     }
 
@@ -228,7 +253,7 @@ impl Cc {
                 None => {
                     let out = self.run(&["-print-resource-dir".as_ref()])?;
                     let dir = PathBuf::from(String::from_utf8_lossy(&out.stdout).trim());
-                    let dir = dir.canonicalize().map_err(|e| failed(&dir, e))?;
+                    let dir = real_path(&dir).map_err(|e| failed(&dir, e))?;
                     note.map_or(Ok(()), |note| self.note(&note, &dir))?;
                     dir
                 }
@@ -271,6 +296,24 @@ impl Cc {
         self.make(&goal, Path::new("linker"), with(flags, &objects))
     }
 
+    /// What a program for Windows is linked with to find the functions of a DLL, from the list
+    /// of their names.
+    pub fn imports(&self, names: &Path) -> Result<Built, Diags> {
+        let linker = self.linker_of_windows()?;
+        let goal = self.cache.join(format!("{}.lib", hash([self.version.as_bytes(), bytes(&names)])));
+        let names = format!("/def:{}", names.display());
+        self.make_with(&goal, Path::new("linker"), |new| {
+            let mut command = Command::new(&linker);
+            command.args(["/lib", "/machine:x64", "/nologo", &names]).arg(format!("/out:{}", new.to_string_lossy()));
+            command
+        })
+    }
+
+    fn linker_of_windows(&self) -> Result<PathBuf, Diag> {
+        let out = self.run(&["-print-prog-name=lld-link".as_ref()])?;
+        Ok(PathBuf::from(String::from_utf8_lossy(&out.stdout).trim()))
+    }
+
     /// Throws away what nobody has used for a month and what somebody was killed over, and
     /// looks for it once a day.
     pub fn tidy(&self) {
@@ -287,6 +330,10 @@ impl Cc {
 
     /// Runs clang with an output file, unless that is there already.
     fn make(&self, goal: &Path, about: &Path, args: Vec<&OsStr>) -> Result<Built, Diags> {
+        self.make_with(goal, about, |new| self.command(&with(&args, &["-o".as_ref(), new])))
+    }
+
+    fn make_with(&self, goal: &Path, about: &Path, program: impl Fn(&OsStr) -> Command) -> Result<Built, Diags> {
         let log = goal.with_extension("log");
         if let Some(warnings) = whole(goal, &log) {
             used(goal);
@@ -294,7 +341,7 @@ impl Cc {
             return Ok(Built { path: goal.to_path_buf(), warnings });
         }
         let new = self.scratch(&goal.file_name().unwrap_or_default().to_string_lossy());
-        let out = self.run(&with(&args, &["-o".as_ref(), new.file_name().unwrap_or_default()]))?;
+        let out = self.output(program(new.file_name().unwrap_or_default()))?;
         if !out.status.success() {
             let _ = fs::remove_file(&new);
             return Err(self.failure(&out, about));
@@ -322,12 +369,21 @@ impl Cc {
         said
     }
 
+    fn run(&self, args: &[&OsStr]) -> Result<Output, Diag> {
+        self.output(self.command(args))
+    }
+
+    fn command(&self, args: &[&OsStr]) -> Command {
+        let mut command = Command::new(&self.clang);
+        command.args(["-fno-color-diagnostics", "-fno-caret-diagnostics"]).args(args);
+        command
+    }
+
     /// In the cache, because lld puts other letters in place of every % in the path of
     /// what it writes, directories included.
-    fn run(&self, args: &[&OsStr]) -> Result<Output, Diag> {
-        let plain = ["-fno-color-diagnostics", "-fno-caret-diagnostics"];
-        let out = Command::new(&self.clang).current_dir(&self.cache).args(plain).args(args).output();
-        out.map_err(|e| Diag::error("T010", format!("cannot run `{}`: {e}", self.clang)))
+    fn output(&self, mut command: Command) -> Result<Output, Diag> {
+        let out = command.current_dir(&self.cache).output();
+        out.map_err(|e| Diag::error("T010", format!("cannot run `{}`: {e}", command.get_program().to_string_lossy())))
     }
 
     /// Turns what clang or the linker said into diagnostics. Files in a
@@ -335,13 +391,14 @@ impl Cc {
     fn complaints(&self, said: &[u8], about: &Path) -> Diags {
         let mut diags = Diags::default();
         let text = String::from_utf8_lossy(said);
-        // `clang-18: error: linker command failed with exit code 1`
-        let program = Path::new(&self.clang).file_stem().unwrap_or_default().to_string_lossy();
+        // `clang-18: error: linker command failed with exit code 1`, on Windows without `.exe`
+        let program = Path::new(&self.clang).file_name().unwrap_or_default().to_string_lossy();
+        let program = program.strip_suffix(".exe").unwrap_or(&program);
         for line in text.lines() {
             if let (Some(user), Some(last)) = (line.strip_prefix(">>> referenced by "), diags.0.last_mut()) {
                 last.help.get_or_insert_with(|| format!("used in {user}"));
             }
-            let own = line.strip_prefix(&*program).and_then(|l| l.strip_prefix(": error: "));
+            let own = line.strip_prefix(program).and_then(|l| l.strip_prefix(": error: "));
             if own.is_some_and(|l| l.contains(" command failed ")) && !diags.0.is_empty() {
                 continue;
             }
@@ -415,7 +472,10 @@ fn bytes<S: AsRef<OsStr>>(s: &S) -> &[u8] {
 fn identity(program: &str) -> Option<String> {
     let named = Path::new(program);
     let places: Vec<PathBuf> = match named.components().count() {
-        1 => env::split_paths(&env::var_os("PATH")?).map(|dir| dir.join(named)).collect(),
+        1 => {
+            let whole = format!("{}{}", program.trim_end_matches(env::consts::EXE_SUFFIX), env::consts::EXE_SUFFIX);
+            env::split_paths(&env::var_os("PATH")?).map(|dir| dir.join(&whole)).collect()
+        }
         _ => vec![named.to_path_buf()],
     };
     let path = places.iter().find(|p| p.is_file())?.canonicalize().ok()?;
@@ -431,7 +491,7 @@ fn age(path: &Path) -> Option<Duration> {
 /// Notes the day of the last use.
 fn used(path: &Path) {
     if age(path).is_some_and(|a| a > DAY) {
-        let _ = fs::File::open(path).and_then(|f| f.set_modified(SystemTime::now()));
+        let _ = touch(path);
     }
 }
 
