@@ -2,7 +2,7 @@
 //! `board.h`. The front end uses the list to find names that collide, the native
 //! back end to write the file.
 
-use crate::{Design, Interface, NetKind, PartClass, PartId, Quantity, Span, Unit};
+use crate::{Design, Interface, NetKind, PartClass, PartId, PinRef, Quantity, Span, Unit};
 use std::fmt::Write;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -36,7 +36,10 @@ impl Design {
         let mut remaps = std::collections::BTreeMap::new();
         for f in self.functions.iter().filter(|f| f.part == chip) {
             let part = &self.parts[f.part];
-            let pins: Vec<&str> = f.pins.iter().map(|(_, p)| self.def(f.part).pins[*p].name.as_str()).collect();
+            let pin = |p: usize| self.def(f.part).pins[p].name.as_str();
+            // The select line of a bus is a pin of its own: others have further ones.
+            let select = f.pins.iter().find(|(role, _)| f.interface == Interface::Spi && role == "cs").map(|(_, p)| *p);
+            let pins: Vec<&str> = f.pins.iter().filter(|(_, p)| Some(*p) != select).map(|(_, p)| pin(*p)).collect();
             let (pins, peripheral) = (pins.join(", "), &f.peripheral);
             let attr = |k: &str| f.attrs.get(k).copied().unwrap_or(0);
             let value = match f.interface {
@@ -53,6 +56,9 @@ impl Design {
             };
             let about = format!("{}.{}({})", part.path, f.interface.name(), f.label);
             add(&f.label, value, &about, f.origin.as_ref());
+            if let Some(select) = select.filter(|p| self.is_wired(f.part, *p)) {
+                add(&format!("{}_cs", f.label), format!("HAL_PIN({})", pin(select)), &format!("{about}.cs"), f.origin.as_ref());
+            }
             remaps.extend(f.remap.iter().map(|(k, v)| (k.clone(), *v)));
         }
         for (field, value) in remaps {
@@ -84,6 +90,11 @@ impl Design {
             }
         }
         out
+    }
+
+    /// Whether anything else hangs on this pin.
+    fn is_wired(&self, part: PartId, pin: usize) -> bool {
+        self.parts[part].pins[pin].is_some_and(|net| self.nets[net].pins.iter().any(|at| *at != PinRef { part, pin }))
     }
 
     /// The numbers of a part that firmware is told, with the names of their parameters.

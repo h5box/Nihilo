@@ -1,7 +1,7 @@
 /* hal_mcu.h - the handles of hal.h for the STM32, and what is special here.
  *
  * Clock: a G4 runs at 170 MHz. A crystal between PF0 and PF1 is told to the part in the source,
- * `hse 8MHz`, and then everything counts by it. Without one it is the internal oscillator, which
+ * `hse: 8MHz`, and then everything counts by it. Without one it is the internal oscillator, which
  * is up to 1 % off from 0 to 85 C and up to 2 % beyond (DS12589 table 42): hal_millis() and all
  * delays, baud rates and frequencies are as good as that, and it is too coarse for CAN.
  *
@@ -20,7 +20,11 @@
  * second rates 170 MHz make 1, 2, 2.5 and 5 Mbit/s, but not 3, 4 and 8. Three frames wait to be sent
  * and HAL_CAN_BUFFER received ones to be fetched. 28 filters for short identifiers, 8 for long ones.
  *
+ * I2C: 21 to 400 kHz, up to 10 % slower than asked for. A transfer without a byte for 5 ms is given up.
+ *
  * SPI: 664 kHz to 42.5 MHz, each step twice the one before.
+ *
+ * Watchdog: 30 s at the most, and up to 16 % later than asked for. It counts on while hal_idle() sleeps.
  *
  * PWM: changes take effect when the running period ends, without a broken pulse in between. The
  * inactive level is low, also for complementary outputs. From 1 Hz to 85 MHz.
@@ -94,7 +98,7 @@ enum {
 enum { HAL_USART1, HAL_USART2, HAL_USART3, HAL_UART4, HAL_UART5, HAL_LPUART1, HAL_SERIAL_PORTS };
 enum { HAL_SPI1, HAL_SPI2, HAL_SPI3, HAL_SPI_BUSES };
 enum { HAL_FDCAN1, HAL_CAN_BUSES };
-enum { HAL_I2C1, HAL_I2C2, HAL_I2C3, HAL_I2C4 };
+enum { HAL_I2C1, HAL_I2C2, HAL_I2C3, HAL_I2C4, HAL_I2C_BUSES };
 enum {
     HAL_TIM1,
     HAL_TIM2,

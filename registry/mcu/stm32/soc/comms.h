@@ -71,10 +71,46 @@ typedef struct fdcan {
     bool got_fd, got_fast; /* REDL and RBRS in PSR */
 } fdcan;
 
+enum { I2CS = 3 };
+
+typedef struct i2c {
+    uint32_t cr1, cr2, timingr;
+    uint32_t flags; /* those of ISR that something sets */
+    uint8_t phase, clock, kind;
+    uint8_t shift, txdr, rxdr;
+    uint8_t left, asked;         /* bytes that are still to come, and the last NBYTES */
+    bool tx_full, reads, nack;   /* `nack` is what SDA said when somebody else had it */
+    bool refused;                /* the target has not acknowledged: STOP is next */
+    bool scl_low, sda_low, busy; /* what it drives; between a START and a STOP of anybody */
+    bool calls[2];               /* its interrupts, for events and for errors */
+    nh_time fell, free;          /* its last falling edge of SCL; from when on a START may come */
+} i2c;
+
+typedef struct iwdg {
+    struct {
+        uint32_t pr, rlr, winr;
+    } now, next;      /* `next` is what the program has written, while `updating` */
+    uint8_t updating; /* bits of IWDG_SR */
+    bool on, open;
+    uint32_t count; /* the counter at the time `from` */
+    nh_time from;
+    uint64_t step; /* fs, 0 while it stands still */
+} iwdg;
+
+typedef struct wwdg {
+    uint32_t cfr;
+    uint8_t count; /* in the cycle `from` */
+    bool on, warned, calls;
+    uint64_t from, step;
+} wwdg;
+
 typedef struct comms {
     usart usart[USARTS];
     spi spi[SPIS];
     fdcan can;
+    i2c i2c[I2CS];
+    iwdg iwdg;
+    wwdg wwdg;
 } comms;
 
 #define COMMS_BLOCKS(B)                                                                                                \
@@ -84,9 +120,9 @@ typedef struct comms {
     B(UART4, 0x40004c00, 0x400, APB1, 19, usart_kind, 3)                                                               \
     B(LPUART1, 0x40008000, 0x400, APB1_2, 0, usart_kind, 4)                                                            \
     COMMS_BIG(B(UART5, 0x40005000, 0x400, APB1, 20, usart_kind, 5))                                                    \
-    B(I2C1, 0x40005400, 0x400, APB1, 21, absent, 0)                                                                    \
-    B(I2C2, 0x40005800, 0x400, APB1, 22, absent, 1)                                                                    \
-    B(I2C3, 0x40007800, 0x400, APB1, 30, absent, 2)                                                                    \
+    B(I2C1, 0x40005400, 0x400, APB1, 21, i2c_kind, 0)                                                                  \
+    B(I2C2, 0x40005800, 0x400, APB1, 22, i2c_kind, 1)                                                                  \
+    B(I2C3, 0x40007800, 0x400, APB1, 30, i2c_kind, 2)                                                                  \
     B(SPI1, 0x40013000, 0x400, APB2, 12, spi_kind, 0)                                                                  \
     B(SPI2, 0x40003800, 0x400, APB1, 14, spi_kind, 1)                                                                  \
     B(SPI3, 0x40003c00, 0x400, APB1, 15, spi_kind, 2)                                                                  \
@@ -94,10 +130,11 @@ typedef struct comms {
     B(CANRAM, 0x4000a400, 0x400, APB1, 25, canram_kind, 0)                                                             \
     B(USB, 0x40005c00, 0x400, APB1, 23, absent, 0)                                                                     \
     B(USBRAM, 0x40006000, 0x400, APB1, 23, absent, 0)                                                                  \
-    B(IWDG, 0x40003000, 0x400, FREE, 0, absent, 0)                                                                     \
-    B(WWDG, 0x40002c00, 0x400, APB1, 11, absent, 0)
+    B(IWDG, 0x40003000, 0x400, FREE, 0, iwdg_kind, 0)                                                                  \
+    B(WWDG, 0x40002c00, 0x400, APB1, 11, wwdg_kind, 0)
 
-#define COMMS_CLOCKED(W) W(SPI1_END, spi_unheard, 0) W(SPI2_END, spi_unheard, 1) W(SPI3_END, spi_unheard, 2)
+#define COMMS_CLOCKED(W)                                                                                               \
+    W(SPI1_END, spi_unheard, 0) W(SPI2_END, spi_unheard, 1) W(SPI3_END, spi_unheard, 2) W(WWDG, wwdg_due, 0)
 #define COMMS_TIMED(W)                                                                                                 \
     W(USART1_TX, usart_send_due, 0)                                                                                    \
     W(USART2_TX, usart_send_due, 1)                                                                                    \
@@ -109,6 +146,9 @@ typedef struct comms {
     W(USART2_RX, usart_receive_due, 1)                                                                                 \
     W(USART3_RX, usart_receive_due, 2)                                                                                 \
     W(UART4_RX, usart_receive_due, 3)                                                                                  \
-    W(LPUART1_RX, usart_receive_due, 4) COMMS_BIG(W(UART5_RX, usart_receive_due, 5)) W(CAN1, can_due, 0)
+    W(LPUART1_RX, usart_receive_due, 4)                                                                                \
+    COMMS_BIG(W(UART5_RX, usart_receive_due, 5))                                                                       \
+    W(CAN1, can_due, 0)                                                                                                \
+    W(I2C1, i2c_due, 0) W(I2C2, i2c_due, 1) W(I2C3, i2c_due, 2) W(IWDG, iwdg_due, 0) W(IWDG_UPDATE, iwdg_updated, 0)
 
 #endif

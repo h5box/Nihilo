@@ -155,27 +155,28 @@ instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` r
 **STM32.** Pins, supplies and footprints of three chips are there, and two of them, the STM32G431
 and the STM32G474, run firmware: models of clocks, power scales, flash with wait states, pins,
 external interrupts, DMA, all timers but LPTIM1 and HRTIM1, all converters to digital, CORDIC, the
-serial ports, SPI1 to SPI3 and FDCAN1, written from RM0440. A device with the STM32G031 does not
-simulate its firmware. Most drivers are tested against the models in another way still: compiled for
-the computer that tests them, their accesses to registers reach the model. That shows whether they
-do what `hal.h` promises, not how long they take. In `registry/mcu/stm32/test` the real instructions
-convert, put out pulses, keep time, talk and drive a bridge. Firmware that erases or programs its
-flash, as `hal_store.h` does, stops with a message: the translated program cannot change its image
-yet.
+serial ports, SPI1 to SPI3, I2C, FDCAN1 and both watchdogs, written from RM0440. A device with the
+STM32G031 does not simulate its firmware. Most drivers are tested against the models in another way
+still: compiled for the computer that tests them, their accesses to registers reach the model. That
+shows whether they do what `hal.h` promises, not how long they take. In `registry/mcu/stm32/test`
+the real instructions convert, put out pulses, keep time, talk and drive a bridge. Firmware that
+erases or programs its flash, as `hal_store.h` does, stops with a message: the translated program
+cannot change its image yet.
 
 What the models of the G4 lack they refuse with a message, among it: Stop and Standby, MCO, fast
 programming of the flash and its option bytes, two converters that work together, oversampling,
 retriggerable pulses, dithering, the index of an encoder, comparators as break inputs, bursts of a
-timer's DMA. Amplifiers, comparators, converters to analog, FMAC, I2C, USB, watchdogs and clock
-calendar are missing altogether, and on the G474 HRTIM1, FDCAN2 and FDCAN3, SPI4, FMC and QUADSPI
-too; firmware that touches them is told so. CORDIC counts step by step as the chip does, but with
-more digits, so the last bits of its results differ, by some 2^-20; and a core that reads one too
-early waits up to 15 cycles in the chip, but not here. The STM32G474RB has 128 KiB of flash in two
-banks that lie apart; model and linker script know the first one, and its last 4 KiB are for
-settings, which leaves 60 KiB for a program. The crystal is the parameter `hse`: whether there is
-one at PF0 and PF1, and with the right capacitors, nobody checks. A source too weak for the sampling
-time of the converter goes unnoticed. A break takes effect after the time of its filter; what its
-path through the chip takes beside that is left out.
+timer's DMA. Amplifiers, comparators, converters to analog, FMAC, USB and clock calendar are missing
+altogether, and on the G474 HRTIM1, FDCAN2 and FDCAN3, I2C4, SPI4, FMC and QUADSPI too; firmware
+that touches them is told so. CORDIC counts step by step as the chip does, but with more digits, so
+the last bits of its results differ, by some 2^-20; and a core that reads one too early waits up to
+15 cycles in the chip, but not here. The STM32G474RB has 128 KiB of flash in two banks that lie
+apart; model and linker script know the first one, and its last 4 KiB are for settings, which leaves
+60 KiB for a program. The crystal is the parameter `hse`: whether there is one at PF0 and PF1, and
+with the right capacitors, nobody checks; a program that puts something out there while the crystal
+runs is told so. A source too weak for the sampling time of the converter goes unnoticed. A break
+takes effect after the time of its filter; what its path through the chip takes beside that is left
+out.
 
 Its serial ports, SPI and CAN send and hear whole characters, words and frames, never edges. So a
 serial port has a character when its stop bit is over, half a bit later than the chip; the flags for
@@ -183,16 +184,18 @@ an idle line and for the timeout of the receiver come later by a character; the 
 for a character under way are never set; and lines that rest at low are refused. MOSI is at rest at
 the last bit of the word before. On CAN, a frame that has been handed over cannot be called back or
 overtaken any more, and which kind of error the chip reports is a guess: that something was wrong is
-all the wire tells. Time stamps, the timeout counter, internal loop-back and the restricted mode are
-refused, and the delay of the transceiver is missing from what TDCV shows.
+all the wire tells. I2C has its edges and is a controller only: being a target, addresses of 10
+bits, SMBus and its timeouts are refused, and its filter for spikes always takes 70 ns. Of CAN, time
+stamps, the timeout counter, internal loop-back and the restricted mode are refused, and the delay
+of the transceiver is missing from what TDCV shows.
 
 `hal_motor.h`, `hal_encoder.h`, `hal_timer.h` and `hal_store.h` are there for the G4, and `hal.h`
-without I2C, pulses for lamps and watchdog, and with them `hal_spi.h`, `hal_half.h` and `hal_can.h`.
-CAN needs a crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE
-without one. Of the driver for motors this is measured on the model: pulses with one middle for 1.4
-to 100 kHz and dead times up to 5.9 us, two currents sampled at once 0.33 us behind the middle of
-the period, duties that take effect all together at the next one, and all six outputs low 1 us after
-a trip without help of the core. Settings have been written while the supply failed at 197 moments,
+without pulses for lamps, and with them `hal_spi.h`, `hal_half.h` and `hal_can.h`. CAN needs a
+crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE without
+one. Of the driver for motors this is measured on the model: pulses with one middle for 1.4 to 100
+kHz and dead times up to 5.9 us, two currents sampled at once 0.33 us behind the middle of the
+period, duties that take effect all together at the next one, and all six outputs low 1 us after a
+trip without help of the core. Settings have been written while the supply failed at 197 moments,
 and the next start found the old block or the new one each time. Double words that such a failure
 leaves behind read as bits that are neither old nor new; the error that the ECC of a real flash
 raises then, for which the driver has a handler, is not modelled.

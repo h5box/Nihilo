@@ -573,7 +573,7 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     case RCC_CSR:
         if (value & RMVF)
             c->reset_flags = 0;
-        oscillator_switch(p, c, O_LSI, value & 1);
+        oscillator_switch(p, c, O_LSI, (value & 1) || c->comms.iwdg.on);
         clocks_update(p, c);
         break;
     case RCC_CRRCR:

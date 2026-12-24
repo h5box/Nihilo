@@ -158,6 +158,10 @@ def package_text(chip, pins, functions):
             assert (n, signal) in functions, (chip.part, n, signal)
         return sorted(found, key=lambda n: (worth(n), port_order(n)))
 
+    def on_analog(signal):
+        """The same for signals that have no number of an alternate function."""
+        return sorted((n for n, s in free.items() if signal in s), key=port_order)
+
     def worth(n):
         kinds = r"(ADC\d_IN|DAC\d_OUT|OPAMP\d_V|USB_D|FDCAN\d|SPI\d|I2C\d|(LP)?US?ART\d_[RT]X|TIM\d+_CH)"
         return sum(1 for s in free[n] if re.match(kinds, s))
@@ -171,9 +175,9 @@ def package_text(chip, pins, functions):
         lines.extend("    " + m for m in maps)
         lines.append("}")
 
-    def together(kind, pattern, roles, fixed="", first=()):
+    def together(kind, pattern, roles, fixed="", among=lambda names: names):
         maps = []
-        for unit in sorted(units(pattern), key=lambda u: u not in first):
+        for unit in among(units(pattern)):
             ways = {role: on(f"{unit}_{signal}") for role, signal in roles.items()}
             if all(ways.values()):
                 inside = "; ".join(f"{role} {' '.join(p)}" for role, p in ways.items())
@@ -183,16 +187,13 @@ def package_text(chip, pins, functions):
 
     together("i2c", r"(I2C\d)_", {"sda": "SDA", "scl": "SCL"})
     together("uart", r"((?:LP)?US?ART\d)_", {"tx": "TX", "rx": "RX"})
-    # The wire is that of the transmitter, which also listens.
     together("half", r"((?:LP)?US?ART\d)_", {"data": "TX"})
-    # A select line is an ordinary output.
-    together("spi", r"(SPI\d)_", {"sck": "SCK", "mosi": "MOSI", "miso": "MISO"})
+    # The program moves the select line itself, so it may be any pin.
+    together("spi", r"(SPI\d)_", {"sck": "SCK", "mosi": "MOSI", "miso": "MISO"}, "; cs any")
     together("can", r"(FDCAN\d)_", {"tx": "TX", "rx": "RX"})
-    # Timers with three complementary outputs, a dead time and a break.
-    phases = {f"{phase}{side}": f"CH{i}{n}" for i, phase in enumerate("uvw", 1) for side, n in (("h", ""), ("l", "N"))}
-    together("bridge", r"(TIM[18])_CH", phases)
-    # TIM2 and TIM5 first: they count to 2^32, the others to 65536.
-    together("encoder", r"(TIM[123458])_CH", {"a": "CH1", "b": "CH2"}, first=["TIM2", "TIM5"])
+    pair = [n for signal in ("USB_DP", "USB_DM") for n in on_analog(signal)]
+    if pair:
+        block("usbfs", ["dp", "dm"], [f"map {' '.join(pair)} USB"])
 
     maps = []
     for unit in units(r"(TIM\d+)_CH"):
@@ -203,6 +204,18 @@ def package_text(chip, pins, functions):
                     maps.append(f"map {unit} channel {channel} {{ out {' '.join(ways)}{attr} }}")
     block("pwm", ["out"], maps)
 
+    switches = {f"{phase}{side}": f"CH{k}{n}" for k, phase in enumerate("uvw", 1) for side, n in (("h", ""), ("l", "N"))}
+    together("bridge", r"(TIM\d+)_CH", switches)
+    # Timers that cannot serve a motor come first.
+    advanced = {u for u in units(r"(TIM\d+)_CH") if on(f"{u}_CH3N")}
+    counting = {"TIM1", "TIM2", "TIM3", "TIM4", "TIM5", "TIM8"}  # RM0440 table 278, RM0444 table 86
+    together(
+        "encoder",
+        r"(TIM\d+)_CH",
+        {"a": "CH1", "b": "CH2"},
+        among=lambda names: sorted((n for n in names if n in counting), key=lambda n: n in advanced),
+    )
+
     maps = []
     for n in sorted(free, key=port_order):
         # A pin that two converters reach is given to the first; its channel may differ there.
@@ -210,6 +223,12 @@ def package_text(chip, pins, functions):
         if inputs:
             maps.append(f"map {n} {inputs[0][0]} channel {inputs[0][1]}")
     block("adc", ["in"], maps)
+    maps = []
+    for unit in units(r"(DAC\d)_OUT"):
+        for channel in (1, 2):
+            maps.extend(f"map {n} {unit} channel {channel}" for n in on_analog(f"{unit}_OUT{channel}"))
+    if maps:
+        block("dac", ["out"], maps)
 
     order = sorted(free, key=lambda n: (worth(n), port_order(n)))
     slow = [n for n in order if chip.cells[n] == "slow"]

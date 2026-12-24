@@ -76,6 +76,16 @@ TEST(outputs) {
 }
 
 /* RM 9.4.8 */
+/* RM 9.3.13: an oscillator that runs has its pins, whatever the port says. */
+TEST(pins_of_the_crystal) {
+    rig_start();
+    set(RCC_AHB2ENR, 0x7f);
+    set(MODER(F), (get(MODER(F)) & ~0xfu) | 0x4); /* PF1 puts out its bit */
+    no_fault();
+    set_bits(RCC_CR, BIT(16));
+    expect_fault("PF1 belongs to an oscillator");
+}
+
 TEST(locked_pins) {
     rig_start();
     rig_fast();
@@ -193,6 +203,7 @@ int main(void) {
     RUN(blocks_that_do_not_answer);
     RUN(memory);
     RUN(outputs);
+    RUN(pins_of_the_crystal);
     RUN(locked_pins);
     RUN(alternate_functions);
     RUN(interrupts_of_pins);

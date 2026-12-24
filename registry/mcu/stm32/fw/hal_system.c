@@ -158,7 +158,8 @@ static hal_reset_cause find_cause(void) {
         return HAL_RESET_WATCHDOG;
     if (flags & BIT(28))
         return HAL_RESET_SOFTWARE;
-    return HAL_RESET_PIN;
+    /* None at all: a program that calls hal_init() once more has not started again. */
+    return flags & BIT(26) ? HAL_RESET_PIN : reset_cause;
 }
 
 hal_reset_cause hal_reset_reason(void) {

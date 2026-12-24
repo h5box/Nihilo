@@ -19,6 +19,7 @@ typedef struct talker {
     nh_wire kind; /* NH_NO_PORT: no pins are known */
     int pins[4];
     bool listens;
+    bool heard; /* what nh_hearing() says */
     nh_msg as;
     nh_msg queue[NH_QUEUE];
     int queued;
@@ -532,6 +533,12 @@ void nh_listen(nh_part *p, int port, const nh_msg *as) {
 }
 bool nh_can_send(nh_part *p, int port) {
     return p->b->talker[port].queued < NH_QUEUE;
+}
+bool nh_hearing(nh_part *p, int port) {
+    return p->b->talker[port].heard;
+}
+void bench_hearing(bench *b, int port, bool someone) {
+    b->talker[port].heard = someone;
 }
 void nh_send(nh_part *p, int port, const nh_msg *m) {
     talker *t = &p->b->talker[port];

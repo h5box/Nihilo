@@ -8,7 +8,7 @@ use nihilo_native::{Image, RunOptions, Session, SessionOptions, run_scenario};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-const HEAD: &str = "use test/talk, passive, diode/1n4148w, transistor/ao3400a, world/bench-supply, world/terminal\n";
+const HEAD: &str = "use test/talk, passive, diode/1n4148w, switch/ts1187a, transistor/ao3400a, world/bench-supply, world/terminal\n";
 
 /// Builds a device of these statements in the harness and on the board, and one scenario.
 fn build(board: &str, harness: &str, story: &str) -> (Design, Image) {
@@ -543,11 +543,11 @@ fn with_terminal(board: &str, harness: &str, story: &str) -> (String, BTreeMap<S
     (r.nodes[0].consoles["x"].clone(), notes(&r))
 }
 
-/// `world/terminal` reads and makes every bit. It understands parts that send whole characters, and
+/// `BitTerminal` reads and makes every bit. It understands parts that send whole characters, and
 /// they understand it.
 #[test]
 fn edges_and_messages_understand_each_other() {
-    let wires = "x: Terminal(1000000baud)\nx.GND -- GND\na: Serial(1000000baud, own: 1000000baud)\na.GND -- GND\n\
+    let wires = "x: BitTerminal(1000000baud)\nx.GND -- GND\na: Serial(1000000baud, own: 1000000baud)\na.GND -- GND\n\
                  a.TX -- x.RX\nx.TX -- a.RX\nb: Serial(1000000baud)\nb.GND -- GND\nb.RX -- a.TX";
     let story = "at 1ms send a \"Hello\"\nat 1.02ms send x \"?U\"";
     let (shown, heard) = with_terminal("", wires, story);
@@ -569,6 +569,24 @@ fn edges_and_messages_understand_each_other() {
     assert!(heard["a"][0].starts_with("FAULT a character comes bit by bit"), "{heard:?}");
 }
 
+/// The stop bit is looked at 9.5 bit times after the start. A sender that is slower than 9.5/9 has not
+/// begun it by then, one faster than 9.5/10 is through with it. 0x35 begins and ends with a low bit.
+#[test]
+fn a_clock_may_be_wrong_by_5_percent() {
+    for (slow, good) in [(1.050, true), (1.060, false), (0.955, true), (0.945, false)] {
+        let harness = format!("x: Terminal\nx.GND -- GND\nb: BitTerminal({}baud)\nb.GND -- GND\nb.TX -- x.RX\n", (115200.0 / slow) as u32);
+        let (shown, heard) = with_terminal("", &harness, "at 1ms send b \"55\"");
+        assert_eq!(shown == "55", good, "{slow}: {shown:?}");
+        assert_eq!(!heard.contains_key("x"), good, "{slow}: {heard:?}");
+        assert!(good || heard["x"][0].starts_with("framing error 1: no stop bit after"), "{heard:?}");
+    }
+    // A device without power holds the line low for long.
+    let board = "net LINE\nVDD -- up: Res(10k) -- LINE\nLINE -- s: Button -- GND\n";
+    let (shown, heard) = with_terminal(board, "x: Terminal\nx.GND -- GND\nx.RX -- LINE\n", "at 1ms press s for 100ms");
+    assert_eq!(shown, "");
+    assert!(heard["x"][0].contains("the line stays low"), "{heard:?}");
+}
+
 /// Behind transceivers the last of them makes the edges.
 #[test]
 fn a_terminal_hears_through_transceivers() {
@@ -577,13 +595,19 @@ fn a_terminal_hears_through_transceivers() {
     for (n, level) in [("a", "VDD"), ("b", "GND")] {
         board += &format!("t{n}: PairDriver\nt{n}.VCC -- VDD\nt{n}.GND -- GND\nt{n}.NRE -- GND\nt{n}.DE -- {level}\n");
     }
-    let harness = "a: Serial(1000000baud)\na.GND -- GND\na.TX -- ta.D\nx: Terminal(1000000baud)\nx.GND -- GND\nx.RX -- tb.R\n";
+    let harness = "a: Serial(1000000baud)\na.GND -- GND\na.TX -- ta.D\nx: BitTerminal(1000000baud)\nx.GND -- GND\nx.RX -- tb.R\n";
     let (shown, _) = with_terminal(&board, harness, "at 1ms send a \"over the pair\"");
     assert_eq!(shown, "over the pair");
     // Edges do not go through, and that is said.
     let turned = harness.replace("a.TX -- ta.D", "x.TX -- ta.D");
     let (_, heard) = with_terminal(&board, &turned, "at 1ms send x \"U\"");
     assert!(heard["ta"][0].starts_with("FAULT edges come here"), "{heard:?}");
+    // `world/terminal` says whole characters to whom they reach.
+    let end = "b: Serial(1000000baud)\nb.GND -- GND\nb.RX -- tb.R\n";
+    let whole = turned.replace("BitTerminal", "Terminal").replace("x.RX -- tb.R\n", "") + end;
+    let (_, heard) = with_terminal(&board, &whole, "at 1ms send x \"U\"");
+    assert_eq!(of(&heard, "b"), ["heard 55"]);
+    assert!(!heard.contains_key("ta"), "{heard:?}");
     // Turned over.
     let swapped = board.replace("ta.A -- tb.A", "ta.A -- tb.B").replace("ta.B -- tb.B", "ta.B -- tb.A");
     let (shown, _) = with_terminal(&swapped, harness, "at 1ms send a \"over the pair\"");
