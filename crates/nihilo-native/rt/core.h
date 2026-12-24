@@ -511,6 +511,7 @@ void nh_check_next(nh_device *d);
 void nh_check_close(nh_device *d);
 void nh_check_open(nh_device *d);
 void nh_check_text(nh_device *d, int part);
+void nh_forget_words(nh_device *d);
 /* Statistics begin anew. */
 void nh_forget(nh_device *d);
 /* A new scenario: clears the tapes, takes what is put on them, begins. */
