@@ -346,6 +346,21 @@ fn level_shifter_appears_between_domains() {
     assert!(d.part_by_path("s.shift_in").is_none());
 }
 
+/// An output sags by what the net takes: 3.3 V is enough for an input that asks for 3 V, unless
+/// something else on the wire takes a current that nobody knows, or one of many milliamperes.
+#[test]
+fn an_output_that_carries_nothing_reaches_its_supply() {
+    let shifted = |more: &str| {
+        let d = design(&device(&format!("{MCU} s: Easy\nV5 -- s.VDD\nGND -- s.VSS\nmcu.out(data) -- s.IN\n{more}")));
+        d.part_by_path("s.shift_in").is_some()
+    };
+    assert!(!shifted(""));
+    assert!(!shifted("mcu.out(data) -- r: Res(10k) -- GND"));
+    // 13 mA out of 40 ohm.
+    let four: Vec<String> = (0..4).map(|i| format!("mcu.out(data) -- r{i}: Res(1k) -- GND")).collect();
+    assert!(shifted(&four.join("\n")));
+}
+
 #[test]
 fn a_capacitor_with_the_rating_of_the_datasheet() {
     let d = design(&device("net V24 24V\np: Pump\nV24 -- p.VM\nGND -- p.VSS"));

@@ -1,4 +1,4 @@
-mpn,lcsc,zener,bv,rbv,cj,amps,usd,datasheet,basic
+mpn,lcsc,clamps,bv,rbv,cj,amps,usd,datasheet,basic
 BZT52C3V3,C19077396,3.3V,3.235V,13ohm,120pF,106mA,50:0.0193 500:0.0155 3000:0.0118 6000:0.0106 24000:0.0094 51000:0.0089,https://datasheet.lcsc.com/datasheet/pdf/02a7f2c734d5d8407bcaa05ee2a504ab.pdf,1
 BZT52C5V1,C19077401,5.1V,5.088V,2.3ohm,65pF,69mA,50:0.0164 500:0.013 3000:0.0107 6000:0.0096 24000:0.0086 51000:0.008,https://datasheet.lcsc.com/datasheet/pdf/02a7f2c734d5d8407bcaa05ee2a504ab.pdf,1
 BZT52C12,C19077410,12V,11.95V,11ohm,18pF,29mA,5:0.017 50:0.0133 150:0.0113 500:0.0101 3000:0.0084 6000:0.0079,https://datasheet.lcsc.com/datasheet/pdf/02a7f2c734d5d8407bcaa05ee2a504ab.pdf,1

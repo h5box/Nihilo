@@ -347,6 +347,9 @@ as high. It may work on the bench and fail in the field. Power both sides from t
 same supply, or let inference add a level shifter by wiring them directly. Or what pulls
 the net low does so through a resistor that is too large next to the pull-up.
 
+An output is taken to stay 0.1 V below its supply while everything on the wire says that it takes
+next to nothing, by its resistance where a current is known, and 0.4 V below where nobody knows it.
+
 ### C010 - Overvoltage at an input
 
 The net can rise above what the pin survives. A divider or a level shifter helps; a

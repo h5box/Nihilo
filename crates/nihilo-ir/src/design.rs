@@ -1240,6 +1240,25 @@ impl Net {
 }
 
 impl PinDef {
+    /// How far below its supply this output stays while it is high, V, when it gives so many amperes. CMOS that
+    /// gives next to nothing comes within 0.1 V, as the makers state it; under a load of milliamperes, or one that
+    /// nobody knows, 0.4 V is the usual figure.
+    pub fn sag(&self, amps: Option<f64>) -> f64 {
+        const IDLE: f64 = 0.1;
+        const LOADED: f64 = 0.4;
+        const NOTHING_AMPS: f64 = 100e-6;
+        match (amps, self.drive_ohms) {
+            (Some(i), Some(ohms)) => (i * ohms).clamp(IDLE, LOADED),
+            (Some(i), None) if i <= NOTHING_AMPS => IDLE,
+            _ => LOADED,
+        }
+    }
+
+    /// The most that this pin takes from a wire at such a voltage, amperes, if it is one of logic.
+    pub fn takes(&self, volts: f64) -> Option<f64> {
+        self.kind.is_digital().then(|| self.pull_ohms.map_or(0.0, |ohms| volts / ohms) + self.leakage_amps.unwrap_or(0.0))
+    }
+
     /// A pin with only a name, a pad and a kind.
     pub fn new(name: &str, pad: &str, kind: PinKind) -> PinDef {
         PinDef {

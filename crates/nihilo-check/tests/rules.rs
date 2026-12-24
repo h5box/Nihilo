@@ -1177,6 +1177,28 @@ fn a_resistor_on_a_net_for_many_amperes() {
     assert_eq!(found("VBUS -- a: Watt(100mohm) -- OUT"), ["C022?"]);
 }
 
+/// 3.3 V into the input of a gate driver on 12 V: one maker calls that enough, the other asks for 9 V.
+/// No shifter for 5 V may be put between them; the message says what to do instead.
+#[test]
+fn three_volts_into_a_driver_on_twelve() {
+    let found = |ty: &str, more: &str| {
+        let d = design(&format!(
+            "use checked\ndevice T {{ {BASE}\nnet V12 12V\nh: Jack\nh.P -- V12\nh.N -- GND\nc: {ty}\nc.VCC -- V12\nc.GND -- GND\ng.Y -- c.IN\n{more}\n}}"
+        ));
+        assert!(d.parts.iter().all(|p| p.inferred.as_deref() != Some("I004")));
+        nihilo_check::check(&d).0.into_iter().filter(|x| ["C004", "C009", "C010"].contains(&x.code.as_str())).collect::<Vec<_>>()
+    };
+    assert!(found("Compatible", "").is_empty());
+    // 33 mA out of 40 ohm.
+    assert_eq!(found("Compatible", "c.IN -- r: Watt(100ohm) -- GND")[0].code, "C009");
+    let told = found("Demanding", "");
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert!(
+        told[0].message.contains("needs 9V") && told[0].help.as_deref().is_some_and(|h| h.contains("a driver that reads 3.3V")),
+        "{told:?}"
+    );
+}
+
 #[test]
 fn a_diode_across_the_supply() {
     let d = check(&format!("use checked\ndevice T {{ {BASE}\nVIN -- d: Rectifier -- GND\n}}"));

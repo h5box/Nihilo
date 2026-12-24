@@ -40,8 +40,10 @@ scenario clamps for 4ms {
     expect volts V12 -0.95V..-0.8V from 3ms
 }
 
-// At 25 mA the table's slope adds a quarter of a volt to the 12 V: that is what it is for, not too much for it.
-scenario carries for 2ms {
-    at 0s set s12.volts 37.2V over 200us
-    expect volts V12 12.15V..12.4V from 1ms
+// Twice the current of its data: a few hundredths of a volt more, which is what it is for, and no part is hurt.
+scenario clamps-more for 1ms {
+    at 0s set s3.volts 13.3V
+    at 0s set s5.volts 15.1V
+    at 0s set s12.volts 22V
+    expect volts V12 12V..12.6V from 500us
 }

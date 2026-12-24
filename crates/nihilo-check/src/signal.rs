@@ -7,8 +7,8 @@ use nihilo_ir::*;
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Sag of a loaded CMOS output below its supply.
-const DRIVER_SAG: f64 = 0.4;
+/// The highest supply on which logic of 5 V works.
+const SHIFTED_VOLTS: f64 = 5.5;
 
 pub fn check(f: &Facts, out: &mut Diags) {
     for net in 0..f.d.nets.len() {
@@ -115,8 +115,7 @@ fn levels(f: &Facts, net: NetId, out: &mut Diags) {
             (None, Some(v)) => 0.7 * v,
             _ => continue,
         };
-        // A pull-up reaches the rail; a loaded output does not quite.
-        let reached = if f.digital(net).any(|(_, _, role)| role == Role::Drives) { high - DRIVER_SAG } else { high };
+        let reached = high - sag(f, net, high);
         if reached < vih && !(is_comparator(pin) && surely_low(f, net, pin, high)) {
             out.push(
                 f.about(
@@ -128,10 +127,29 @@ fn levels(f: &Facts, net: NetId, out: &mut Diags) {
                 )
                 .about(name)
                 .about(driver.clone())
-                .help("power both sides from the same supply or use a level shifter"),
+                .help(match supply.filter(|v| *v > SHIFTED_VOLTS) {
+                    None => "power both sides from the same supply or use a level shifter".to_string(),
+                    Some(v) => format!(
+                        "take a driver that reads {} as high (one with a fixed `vih`), or one that is fed with less than {}, which no shifter for logic bears",
+                        show(high),
+                        show(v)
+                    ),
+                }),
             );
         }
     }
+}
+
+/// How far below its supply the output of a net stays. A pull-up reaches the rail; a loaded output does not quite.
+fn sag(f: &Facts, net: NetId, high: f64) -> f64 {
+    let Some((out, driver, _)) = f.digital(net).find(|(_, _, role)| *role == Role::Drives) else { return 0.0 };
+    let others = f.d.pins_on(net).filter(|(r, _)| *r != out).map(|(r, p)| match f.d.def(r.part).class {
+        PartClass::Resistor | PartClass::Capacitor | PartClass::TestPoint => Some(0.0),
+        _ if f.d.def(r.part).is_virtual() => None,
+        _ => p.takes(high),
+    });
+    let through: f64 = f.resistors(net).map(|(_, ohms, _)| high / ohms).sum();
+    driver.sag(others.sum::<Option<f64>>().map(|i| i + through))
 }
 
 /// What pulls a wire low through a resistor shares its voltage with what pulls it up.
