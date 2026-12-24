@@ -17,34 +17,63 @@ device Bridges {
     l9110s.GND -- GND
     V5 -- c1: Cap(100nF) -- GND
 
+    // Phase and enable, the current held cycle by cycle at 2.5 V / 1.5k.
+    drv8876: Drv8876
+    drv8876.VM -- V24
+    drv8876.GND -- GND
+    drv8876.PGND -- GND
+    drv8876.PAD -- GND
+    drv8876.PMODE -- GND
+    drv8876.IMODE -- rimode: Res(22k) -- GND
+    drv8876.CPH -- cfly: Cap(100nF) -- drv8876.CPL
+    drv8876.VCP -- cpump: Cap(100nF) -- V24
+    V33 -- rpull: Res(10k) -- drv8876.nFAULT
+    // The other way: two half bridges, and nothing that limits.
+    halves: Drv8876
+    halves.VM -- V24
+    halves.GND -- GND
+    halves.PGND -- GND
+    halves.PAD -- GND
+    halves.CPH -- cfly2: Cap(100nF) -- halves.CPL
+    halves.VCP -- cpump2: Cap(100nF) -- V24
+    V33 -- rpull2: Res(10k) -- halves.nFAULT
+
+    btn8982: Btn8982ta
+    btn8982.VS -- V24
+    btn8982.GND -- GND
+    btn8982.IS -- ris: Res(1k) -- GND
+    V24 -- c2: Cap(100nF) -- GND
+    V24 -- c3: Cap(100nF) -- GND
+    V24 -- c4: Cap(100nF) -- GND
+
     drv8837: Drv8837
     drv8837.VM -- V5
     drv8837.VCC -- V33
     drv8837.GND -- GND
     drv8837.PAD -- GND
-    V5 -- c2: Cap(100nF) -- GND
-    V33 -- c3: Cap(100nF) -- GND
+    V5 -- c5: Cap(100nF) -- GND
+    V33 -- c6: Cap(100nF) -- GND
 
     drv8870: Drv8870
     drv8870.VM -- V24
     drv8870.GND -- GND
     drv8870.PAD -- GND
     drv8870.VREF -- V33
-    V24 -- c4: Cap(100nF) -- GND
+    V24 -- c7: Cap(100nF) -- GND
 
     a4950: A4950
     a4950.VBB -- V24
     a4950.GND -- GND
     a4950.PAD -- GND
     a4950.VREF -- V5
-    V24 -- c5: Cap(100nF) -- GND
+    V24 -- c8: Cap(100nF) -- GND
 
     drv8871: Drv8871
     drv8871.VM -- V24
     drv8871.GND -- GND
     drv8871.PGND -- GND
     drv8871.PAD -- GND
-    V24 -- c6: Cap(100nF) -- GND
+    V24 -- c9: Cap(100nF) -- GND
 
     drv8833: Drv8833
     drv8833.VM -- V5
@@ -54,7 +83,7 @@ device Bridges {
     V33 -- rfault: Res(10k) -- drv8833.nFAULT
     drv8833.VINT -- cvint: Cap(2.2uF) -- GND
     drv8833.VCP -- cvcp: Cap(10nF) -- V5
-    V5 -- c7: Cap(10uF) -- GND
+    V5 -- c10: Cap(10uF) -- GND
 
     tb6612: Tb6612fng
     tb6612.VM1 -- V5
@@ -66,9 +95,9 @@ device Bridges {
     tb6612.PGND2 -- GND
     tb6612.AIN2 -- GND
     tb6612.BIN1 -- GND
-    V5 -- c8: Cap(100nF) -- GND
-    V5 -- c9: Cap(100nF) -- GND
-    V33 -- c10: Cap(100nF) -- GND
+    V5 -- c11: Cap(100nF) -- GND
+    V5 -- c12: Cap(100nF) -- GND
+    V33 -- c13: Cap(100nF) -- GND
 
     harness {
         supply24: BenchSupply
@@ -91,6 +120,58 @@ device Bridges {
         i91.GND -- GND
         i91_volts: Meter
         i91_volts.X -- i91.AMPS
+        h76: Hands
+        h76.VCC -- V33
+        h76.GND -- GND
+        h76.IN1 -- drv8876."EN/IN1"
+        h76.IN2 -- drv8876."PH/IN2"
+        h76.EN -- drv8876.nSLEEP
+        i76: Coil
+        i76.P -- drv8876.OUT1
+        i76.N -- drv8876.OUT2
+        i76.GND -- GND
+        i76_volts: Meter
+        i76_volts.X -- i76.AMPS
+        h76b: Hands
+        h76b.VCC -- V33
+        h76b.GND -- GND
+        h76b.IN1 -- halves."EN/IN1"
+        h76b.IN2 -- halves."PH/IN2"
+        h76b.EN -- halves.nSLEEP
+        h82: Hands
+        h82.VCC -- V33
+        h82.GND -- GND
+        h82.IN1 -- btn8982.IN
+        h82.IN2 -- btn8982.INH
+        limit76: BenchSupply
+        limit76.P -- drv8876.VREF
+        limit76.N -- GND
+        halves.VREF -- limit76.P
+        i82: Coil
+        i82.P -- btn8982.OUT
+        i82.N -- GND
+        i82.GND -- GND
+        i82_volts: Meter
+        i82_volts.X -- i82.AMPS
+        i76b: Coil
+        i76b.P -- halves.OUT1
+        i76b.N -- GND
+        i76b.GND -- GND
+        i76b_volts: Meter
+        i76b_volts.X -- i76b.AMPS
+        i76c: Coil
+        i76c.P -- V24
+        i76c.N -- halves.OUT2
+        i76c.GND -- GND
+        r76: Shunt
+        r76.A -- drv8876.IPROPI
+        r76.B -- GND
+        r76b: Shunt
+        r76b.A -- halves.IPROPI
+        r76b.B -- GND
+        rsr: Shunt
+        rsr.A -- btn8982.SR
+        rsr.B -- GND
         rs70: Shunt
         rs70.A -- drv8870.ISEN
         rs70.B -- GND
@@ -210,6 +291,10 @@ scenario forward for 15ms {
     set rs50.ohms 250mohm
     set rilim.ohms 33k
     set rsa.ohms 200mohm
+    set limit76.volts 2.5V
+    set r76.ohms 1.5k
+    set r76b.ohms 1.5k
+    set rsr.ohms 1ohm
     set h37.one 100%
     set i37.ohms 10ohm
     set h70.one 100%
@@ -254,6 +339,10 @@ scenario half-the-pulses for 15ms {
     set rs50.ohms 250mohm
     set rilim.ohms 33k
     set rsa.ohms 200mohm
+    set limit76.volts 2.5V
+    set r76.ohms 1.5k
+    set r76b.ohms 1.5k
+    set rsr.ohms 1ohm
     set h37.on 1
     set h37.one 100%
     set h37.two 50%
@@ -294,6 +383,10 @@ scenario held-at-the-limit for 15ms {
     set rs50.ohms 250mohm
     set rilim.ohms 33k
     set rsa.ohms 200mohm
+    set limit76.volts 2.5V
+    set r76.ohms 1.5k
+    set r76b.ohms 1.5k
+    set rsr.ohms 1ohm
     set h70.one 100%
     set i70.ohms 3ohm
     set i70.henries 10mH
@@ -323,6 +416,10 @@ scenario short-circuit for 40ms {
     set rs50.ohms 250mohm
     set rilim.ohms 33k
     set rsa.ohms 200mohm
+    set limit76.volts 2.5V
+    set r76.ohms 1.5k
+    set r76b.ohms 1.5k
+    set rsr.ohms 1ohm
     set h37.on 1
     set h37.one 100%
     set i37.ohms 10mohm
@@ -344,6 +441,10 @@ scenario asleep for 10ms {
     set rs50.ohms 250mohm
     set rilim.ohms 33k
     set rsa.ohms 200mohm
+    set limit76.volts 2.5V
+    set r76.ohms 1.5k
+    set r76b.ohms 1.5k
+    set rsr.ohms 1ohm
     set h70.one 100%
     at 3ms set h70.one 0%
     expect current drv8870 ..12uA from 5ms
@@ -351,4 +452,61 @@ scenario asleep for 10ms {
     expect current a4950 ..12uA from 5ms
     expect current drv8833 ..4uA from 5ms
     expect current tb6612 ..2uA from 5ms
+}
+
+// The other three. The first sinks 0.97 A over OUT2, so that 1.5k show 1.46 V; one half bridge of
+// the second drives its winding against ground; 4 ohms at the third are 5.9 A, and IS is 170 uA and
+// a 19500th of the current, over 1k: 473 mV, and 20 mV for what the solver tolerates.
+scenario what-the-current-pins-tell for 15ms {
+    set supply24.volts 24V
+    set supply5.volts 5V
+    set supply33.volts 3.3V
+    set rs70.ohms 150mohm
+    set rs50.ohms 250mohm
+    set rilim.ohms 33k
+    set rsa.ohms 200mohm
+    set limit76.volts 2.5V
+    set r76.ohms 1.5k
+    set r76b.ohms 1.5k
+    set rsr.ohms 1ohm
+    set h76.on 1
+    set h76.one 100%
+    set h76.two 100%
+    set i76.ohms 24ohm
+    set h76b.on 1
+    set h76b.one 50%
+    set i76b.ohms 24ohm
+    set h82.one 100%
+    set h82.two 100%
+    set i82.ohms 4ohm
+    expect volts i76.AMPS 0.95V..0.975V from 12ms
+    expect volts drv8876.IPROPI 1.42V..1.47V from 12ms
+    expect volts i76b.AMPS 0.46V..0.5V from 12ms
+    // The other half bridge lets the current of its winding to ground: 0.985 A.
+    set i76c.ohms 24ohm
+    expect volts halves.IPROPI 1.45V..1.49V from 12ms
+    expect volts i82.AMPS 5.8V..6V from 12ms
+    expect volts btn8982.IS 0.452V..0.493V from 12ms
+}
+
+// 2.5 V / 1.5k = 1.67 A, and nFAULT tells of each cycle that was cut short: 20 a millisecond.
+scenario cut-short-cycle-by-cycle for 15ms {
+    set supply24.volts 24V
+    set supply5.volts 5V
+    set supply33.volts 3.3V
+    set rs70.ohms 150mohm
+    set rs50.ohms 250mohm
+    set rilim.ohms 33k
+    set rsa.ohms 200mohm
+    set limit76.volts 2.5V
+    set r76.ohms 1.5k
+    set r76b.ohms 1.5k
+    set rsr.ohms 1ohm
+    set h76.on 1
+    set h76.one 90%
+    set h76.two 100%
+    set i76.ohms 3ohm
+    set i76.henries 1mH
+    expect volts i76.AMPS 1.5V..1.68V from 5ms
+    expect pulses drv8876.nFAULT 198..202 from 5ms
 }

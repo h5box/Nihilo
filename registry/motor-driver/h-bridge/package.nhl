@@ -353,3 +353,125 @@ part L9110s {
     }
     body 3.9mm x 4.9mm x 1.77mm color "#202020"
 }
+
+// After TI's datasheet SLVSDS7B, revised in November 2019.
+part Drv8876 {
+    class other
+    brief "TI DRV8876, full bridge for 3.5 A at 37 V that tells its current, HTSSOP-16"
+    cell logic { vih 1.5V; vil 0.7V; absolute -0.3V..5.75V }
+    pin 1 "EN/IN1" input cell logic pull 100k
+    pin 2 "PH/IN2" input cell logic pull 100k
+    pin 3 nSLEEP input cell logic pull 100k
+    pin 4 nFAULT open-drain vih 1.5V vil 0.7V drive 60ohm max 5mA absolute -0.3V..5.75V
+    pin 5 VREF analog operating 0V..3.6V absolute -0.3V..5.75V required
+    // A milliampere for each ampere through a transistor to ground. With VREF over its resistor the
+    // current is limited.
+    pin 6 IPROPI analog absolute -0.3V..5.75V required
+    // To ground, over 20k or 62k to ground, or open: how the current is limited, and whether the chip
+    // tries again after a short.
+    pin 7 IMODE analog absolute -0.3V..5.75V
+    pin 8 OUT1 passive
+    pin 9 PGND ground
+    pin 10 OUT2 passive
+    pin 11 VM power-in operating 4.5V..37V absolute -0.3V..40V
+    pin 12 VCP power-out
+    pin 13 CPH passive
+    pin 14 CPL passive
+    pin 15 GND ground
+    // Low: phase and enable. High: two inputs. Open: two half bridges.
+    pin 16 PMODE analog absolute -0.3V..5.75V
+    pin EP PAD ground
+    need decoupling VM 100nF within 5mm
+    // Three and four levels are read behind the dividers of figures 16 and 17. The voltage at which
+    // IPROPI is held is an estimate: a diode above VREF.
+    model {
+        switch h1 VM OUT1 ron 350mohm roff 1e8ohm
+        switch l1 OUT1 PGND ron 350mohm roff 1e8ohm
+        diode dh1 OUT1 VM is 1e-12A rs 186mohm
+        diode dl1 PGND OUT1 is 1e-12A rs 186mohm
+        switch h2 VM OUT2 ron 350mohm roff 1e8ohm
+        switch l2 OUT2 PGND ron 350mohm roff 1e8ohm
+        diode dh2 OUT2 VM is 1e-12A rs 186mohm
+        diode dl2 PGND OUT2 is 1e-12A rs 186mohm
+        supply pump VCP VM volts 0V ohms 1k
+        supply three PMODE GND volts 0V ohms 34.3k
+        supply four IMODE GND volts 0V ohms 45.3k
+        load mirror VM IPROPI amps 0
+        supply top held GND volts 0V ohms 100ohm
+        diode clamp IPROPI held is 1e-12A
+    }
+    behavior "drv8876.c" { symbol drv8876_model; supply VM on 4.45V off 4.35V }
+    rating { theta-ja 44.3C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "DRV8876PWPR"; lcsc "C575551"
+        cpl 0deg
+        price 0.7361USD; price 0.6241USD from 10; price 0.5434USD from 30
+        price 0.4792USD from 100; price 0.4578USD from 500; price 0.4446USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/cc923761a1d1e3b2cbea2f1052b1776c.pdf"
+    }
+    // Land pattern PWP0016C (4224559/B). The copper beside the opening of the thermal pad is left out.
+    footprint "HTSSOP-16" {
+        dual 16 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm
+        pad EP rect 2.46mm x 2.31mm at 0mm 0mm
+        pin1 -3.05mm 3mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}
+
+// After Infineon's datasheet BTN8982TA, revision 1.0 of 17 May 2013.
+part Btn8982ta {
+    class other
+    brief "Infineon BTN8982TA, half bridge for 50 A at 40 V that tells its current, TO-263-7"
+    cell logic { vih 2.15V; vil 1.1V; absolute -0.3V..5.3V }
+    pin 1 GND ground
+    pin 2 IN input cell logic pull 177k
+    pin 3 INH input cell logic pull 177k
+    pin 4 8 OUT passive
+    // 0 to 51 kiloohms to ground: how fast it switches.
+    pin 5 SR analog absolute -0.3V..1V required
+    pin 6 IS analog absolute -20V..40V
+    pin 7 VS power-in operating 5.5V..40V absolute -0.3V..40V
+    need decoupling VS 100nF within 10mm
+    model {
+        switch high VS OUT ron 5.3mohm roff 1e8ohm
+        switch low OUT GND ron 4.7mohm roff 1e8ohm
+        // 0.8 V at 9 A.
+        diode dhigh OUT VS is 1e-12A rs 3mohm
+        diode dlow GND OUT is 1e-12A rs 3mohm
+        load sense VS IS amps 0
+        supply slew SR GND volts 0.5V ohms 10k
+    }
+    // It is on at 5.5 V at the latest and off between 4.5 V and 3 V: the middle is an estimate.
+    behavior "btn8982.c" { symbol btn8982_model; supply VS on 3.95V off 3.75V }
+    // On a board with four layers.
+    rating { theta-ja 19C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Infineon"; mpn "BTN8982TA"; lcsc "C74175"
+        cpl 0deg
+        price 4.8468USD; price 4.1957USD from 10; price 3.326USD from 30
+        price 2.9364USD from 100; price 2.7555USD from 500; price 2.675USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4c465c778c069febd566287b019132f6.pdf"
+    }
+    // "Footprint" in figure 18. The windows in the paste are ours: 60 %.
+    footprint "PG-TO263-7-1" {
+        pad 1 rect 0.8mm x 4.6mm at -3.81mm -5.775mm
+        pad 2 rect 0.8mm x 4.6mm at -2.54mm -5.775mm
+        pad 3 rect 0.8mm x 4.6mm at -1.27mm -5.775mm
+        pad 4 rect 0.8mm x 4.6mm at 0mm -5.775mm
+        pad 5 rect 0.8mm x 4.6mm at 1.27mm -5.775mm
+        pad 6 rect 0.8mm x 4.6mm at 2.54mm -5.775mm
+        pad 7 rect 0.8mm x 4.6mm at 3.81mm -5.775mm
+        pad 8 rect 10.8mm x 9.4mm at 0mm 3.375mm no-paste
+        pad 8 rect 2.8mm x 2.4mm at -3.6mm 6.475mm
+        pad 8 rect 2.8mm x 2.4mm at 0mm 6.475mm
+        pad 8 rect 2.8mm x 2.4mm at 3.6mm 6.475mm
+        pad 8 rect 2.8mm x 2.4mm at -3.6mm 3.375mm
+        pad 8 rect 2.8mm x 2.4mm at 0mm 3.375mm
+        pad 8 rect 2.8mm x 2.4mm at 3.6mm 3.375mm
+        pad 8 rect 2.8mm x 2.4mm at -3.6mm 0.275mm
+        pad 8 rect 2.8mm x 2.4mm at 0mm 0.275mm
+        pad 8 rect 2.8mm x 2.4mm at 3.6mm 0.275mm
+        pin1 -4.9mm -5.775mm
+    }
+    body 10mm x 15mm x 4.4mm color "#202020"
+}

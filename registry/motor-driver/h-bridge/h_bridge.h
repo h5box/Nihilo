@@ -16,6 +16,8 @@ enum { OFF, LOW, HIGH };
 #define BOTH LOW /* what the outputs do when both inputs are high */
 #endif
 
+enum { NONE = -1 };
+
 typedef struct leg {
     int high_closed, low_closed; /* parameters of the switches */
     int out, top, bottom;        /* pins */
@@ -23,12 +25,17 @@ typedef struct leg {
 } leg;
 
 typedef struct kind {
-    leg legs[2];
+    leg legs[2];                 /* the second may be missing: its `out` is NONE */
     nh_time delay;               /* from an input to the switches */
     nh_time dead;                /* one of a half bridge open, before the other closes */
     nh_time blank;               /* no current is looked at so soon after a change */
     nh_time off;                 /* the current limit: how long the current runs down */
     nh_time clock;               /* or, if not 0: until the next beat of this */
+    bool cycle;                  /* or until an input changes */
+    bool flips;                  /* one half bridge: the other switch closes meanwhile */
+    nh_time later;               /* `delay` is this much longer towards ground */
+    nh_time longer;              /* `dead` is this much longer towards the supply */
+    nh_time look;                /* instead of LOOK, if not 0 */
     bool mixed;                  /* the first half of `off` against the supply */
     double trip;                 /* amperes of the protection against shorts; 0: none */
     nh_time deglitch, retry;     /* retry 0: for good, until the chip has slept */
@@ -51,6 +58,8 @@ typedef struct bridge {
 } bridge;
 
 static inline void leg_set(nh_part *p, const leg *l, uint8_t state) {
+    if (l->out == NONE)
+        return;
     nh_tune(p, l->high_closed, state == HIGH);
     nh_tune(p, l->low_closed, state == LOW);
 }
@@ -72,7 +81,7 @@ static inline void bridge_ask(nh_part *p, const kind *k, bridge *b, uint8_t one,
         return;
     if (b->queued == QUEUE)
         b->queued--;
-    b->queue[b->queued].at = nh_now(p) + k->delay;
+    b->queue[b->queued].at = nh_now(p) + k->delay + (one == LOW ? k->later : 0);
     b->queue[b->queued].legs[0] = one;
     b->queue[b->queued++].legs[1] = two;
 }
@@ -82,6 +91,8 @@ static inline double bridge_amps(nh_part *p, const kind *k, const bridge *b) {
     double most = 0;
     for (int i = 0; i < 2; i++) {
         const leg *l = &k->legs[i];
+        if (l->out == NONE)
+            continue;
         double out = nh_volts(p, l->out);
         if (b->is[i] == HIGH)
             most = fmax(most, (nh_volts(p, l->top) - out) / l->high_ohms);
@@ -97,7 +108,7 @@ static inline nh_time bridge_step(nh_part *p, const kind *k, bridge *b) {
     while (b->queued && b->queue[0].at <= now) {
         b->shown[0] = b->queue[0].legs[0];
         b->shown[1] = b->queue[0].legs[1];
-        b->chopping = false;
+        b->chopping = b->chopping && k->flips && b->shown[0];
         b->queued--;
         for (int i = 0; i < b->queued; i++)
             b->queue[i] = b->queue[i + 1];
@@ -107,7 +118,8 @@ static inline nh_time bridge_step(nh_part *p, const kind *k, bridge *b) {
     if (b->shorted && k->retry && now >= b->short_ends)
         b->shorted = false;
 
-    bool drives = b->shown[0] != b->shown[1] && b->shown[0] && b->shown[1];
+    bool drives = k->flips ? b->shown[0] != OFF : b->shown[0] != b->shown[1] && b->shown[0] && b->shown[1];
+    nh_time apart = k->look ? k->look : LOOK;
     bool guarded = (k->trip > 0 || k->share) && !b->shorted;
     bool looks = guarded && (b->is[0] || b->is[1]) && now >= b->seen_since + k->blank;
     if (looks) {
@@ -116,7 +128,7 @@ static inline nh_time bridge_step(nh_part *p, const kind *k, bridge *b) {
         if (share > 0.9995) {
             b->chopping = true;
             b->chop_since = now;
-            b->chop_ends = k->clock ? (now / k->clock + 1) * k->clock : now + k->off;
+            b->chop_ends = k->cycle ? NH_NEVER : k->clock ? (now / k->clock + 1) * k->clock : now + k->off;
         }
         if (amps < 1) {
             b->short_since = 0;
@@ -129,10 +141,10 @@ static inline nh_time bridge_step(nh_part *p, const kind *k, bridge *b) {
             b->short_ends = now + k->retry;
         }
         double most = fmax(share, amps), rise = most - b->seen;
-        nh_time wait = LOOK;
+        nh_time wait = apart;
         if (b->seen_at && now > b->seen_at && rise > 0) {
             double until = (1 - share) / rise * (double)(now - b->seen_at);
-            wait = until < (double)LOOK ? (nh_time)until + 50 * NH_NS : LOOK;
+            wait = until < (double)apart ? (nh_time)until + 50 * NH_NS : apart;
         }
         if (!b->seen_at)
             wait = NH_US;
@@ -150,6 +162,8 @@ static inline nh_time bridge_step(nh_part *p, const kind *k, bridge *b) {
         if (k->mixed && now < turn) {
             want[0] = b->shown[1], want[1] = b->shown[0];
             next = earlier(next, turn);
+        } else if (k->flips) {
+            want[0] = b->shown[0] == HIGH ? LOW : HIGH;
         } else {
             want[0] = want[1] = LOW;
         }
@@ -158,7 +172,7 @@ static inline nh_time bridge_step(nh_part *p, const kind *k, bridge *b) {
     for (int i = 0; i < 2; i++) {
         if (b->is[i] != want[i]) {
             if (b->is[i])
-                b->closes[i] = now + k->dead;
+                b->closes[i] = now + k->dead + (want[i] == HIGH ? k->longer : 0);
             b->is[i] = want[i] && now >= b->closes[i] ? want[i] : OFF;
             leg_set(p, &k->legs[i], b->is[i]);
             b->seen_since = now;
@@ -171,7 +185,7 @@ static inline nh_time bridge_step(nh_part *p, const kind *k, bridge *b) {
     if (guarded && !b->shorted && (b->is[0] || b->is[1]) && now < b->seen_since + k->blank)
         next = earlier(next, b->seen_since + k->blank);
     else if (guarded && !b->shorted && (b->is[0] || b->is[1]))
-        next = earlier(next, now + LOOK);
+        next = earlier(next, now + apart);
     if (b->queued)
         next = earlier(next, b->queue[0].at);
     return next;
