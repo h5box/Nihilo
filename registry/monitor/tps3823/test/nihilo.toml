@@ -1,0 +1,4 @@
+[device]
+name = "tps3823-test"
+version = "0.1.0"
+hardware = "main.nhl"

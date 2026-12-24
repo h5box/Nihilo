@@ -5,7 +5,7 @@
 mod cpu;
 
 use cpu::{ASKED, INTERPRETED, MIXED, directory, firmware, firmware_for, mcu, noise, random, simulator_for, waits};
-use nihilo_ir::McuInfo;
+use nihilo_ir::{McuInfo, MemoryCache};
 use nihilo_native::Firmware;
 use nihilo_native::elf::Elf;
 use std::collections::BTreeSet;
@@ -104,6 +104,18 @@ fn loops_that_wait() {
     let dir = directory("cutting-waits");
     for (seed, isa, loops) in [(1, "rv32ec", 24), (2, "rv32im", 24), (3, "rv32imc", 12)] {
         let seen = cut(&mcu(isa), &waiting_firmware(seed, isa, loops, 60), &dir, &format!("{isa}-{seed}"));
+        println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
+    }
+}
+
+/// The same through a cache: rounds are left out only when what they fetch is in there, and an
+/// interrupt puts others into it.
+#[test]
+fn loops_that_wait_through_a_cache() {
+    let dir = directory("cutting-cache");
+    for (seed, isa, bytes, line, ways) in [(1, "rv32ec", 96, 8, 3), (2, "rv32im", 256, 32, 8)] {
+        let mcu = McuInfo { cache: Some(MemoryCache { bytes, line, ways }), ..mcu(isa) };
+        let seen = cut(&mcu, &waiting_firmware(seed, isa, 16, 40), &dir, &format!("{isa}-{seed}, {bytes} bytes"));
         println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
     }
 }

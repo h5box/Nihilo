@@ -99,7 +99,9 @@ jobs:
           sudo apt-get update
           # llvm-18 has the disassembler: without it nothing is compared with QEMU either.
           sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 \
-            ngspice qemu-user qemu-system-misc qemu-system-arm kicad kicad-demos gerbv poppler-utils
+            ngspice qemu-user qemu-system-misc qemu-system-arm kicad kicad-demos gerbv poppler-utils \
+            libsdl2-2.0-0 libslirp0 libpixman-1-0
+          sudo tools/qemu-esp.sh
           python3 -m venv .venv
           .venv/bin/pip install -r tools/python.txt
           sudo npm install --global playwright@1.63.0
@@ -107,10 +109,14 @@ jobs:
           echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
           # For whoever puts them away.
           sudo chown -R "$USER" ~/packages
-      # Large, and only one test asks it.
-      - name: LeRobot, the referee of the bus servo
-        if: ${{ contains(matrix.run, 'nihilo-native') }}
+      # Large, and only the tests of the simulator ask them. Branches go without: there it is
+      # one part that has another name.
+      - name: LeRobot for the bus servo, and GCC for images by others
+        if: ${{ matrix.part == 'simulator' }}
         run: |
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi
+          sudo chown -R "$USER" ~/packages
+          arm-none-eabi-gcc --version
           python3 -m venv .venv-lerobot
           .venv-lerobot/bin/pip install --no-cache-dir -r tools/lerobot.txt
           .venv-lerobot/bin/python -c 'import bam.actuators, lerobot.motors.feetech'
@@ -122,6 +128,7 @@ jobs:
             qemu-system-riscv32 qemu-arm qemu-system-arm kicad-cli gerbv sha256sum unzip taskset node; do
             command -v "$program"
           done
+          /opt/nihilo-qemu-esp/bin/qemu-system-riscv32 --version
           ls -d /usr/share/kicad/demos
           /usr/bin/python3 -c 'import pcbnew'
           .venv/bin/python -c 'import gerbonara, mujoco, networkx, numpy, OCP, PIL, scipy, skfem, trimesh'

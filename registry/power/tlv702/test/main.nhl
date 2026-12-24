@@ -1,0 +1,71 @@
+use passive
+use power/tlv702
+use world/bench-supply
+use world/bench-load
+
+device TTlv702Test {
+    net GND ground
+
+    net IN_A 4V
+    net OUT_A 3.3V
+    a: Tlv70233
+    a.IN -- IN_A
+    a.EN -- IN_A
+    a.GND -- GND
+    a.OUT -- OUT_A
+
+    net IN_B 4V
+    net OUT_B 3.3V
+    b: Tlv70033
+    b.IN -- IN_B
+    b.EN -- IN_B
+    b.GND -- GND
+    b.OUT -- OUT_B
+
+    harness {
+        bench_a: BenchSupply
+        bench_a.P -- IN_A
+        bench_a.N -- GND
+        load_a: BenchLoad
+        load_a.P -- OUT_A
+        load_a.N -- GND
+        bench_b: BenchSupply
+        bench_b.P -- IN_B
+        bench_b.N -- GND
+        load_b: BenchLoad
+        load_b.P -- OUT_B
+        load_b.N -- GND
+    }
+}
+
+// Full load: the output stays within what the maker allows.
+scenario loaded for 30ms {
+    set bench_a.volts 4V
+    set bench_b.volts 4V
+    at 15ms set load_a.amps 0.3A
+    at 15ms set load_b.amps 0.2A
+    expect volts OUT_A 3.234V..3.366V from 14ms
+    expect volts OUT_B 3.234V..3.366V from 14ms
+}
+
+// Too little at the input: the output follows it, less the dropout.
+scenario dropout for 30ms {
+    set bench_a.volts 3.4V
+    set bench_b.volts 3.4V
+    at 5ms set load_a.amps 0.3A
+    at 5ms set load_b.amps 0.2A
+    expect volts OUT_A 3.1V..3.18V from 20ms
+    expect volts OUT_B 3.2V..3.26V from 20ms
+}
+
+// Into 0.1 ohm: the current limit, and back to work after it.
+scenario shorted for 60ms {
+    set bench_a.volts 4V
+    set bench_b.volts 4V
+    at 15ms pulse load_a.shorted 1 for 5ms
+    at 15ms pulse load_b.shorted 1 for 5ms
+    expect volts OUT_A 48mV..52mV from 18ms to 19ms
+    expect volts OUT_A 3.234V..3.366V from 50ms
+    expect volts OUT_B 50mV..56mV from 18ms to 19ms
+    expect volts OUT_B 3.234V..3.366V from 50ms
+}

@@ -144,6 +144,23 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
     Some(s)
 }
 
+/// What can happen to a device, for one of a machine.
+pub fn device_step(at: f64, n: &Syntax, d: &Design) -> Result<Action, Diag> {
+    let s = step(at, n, d)?;
+    if s.node.is_some() { Err(no_node(n)) } else { Ok(s.action) }
+}
+
+pub fn device_expects(n: &Syntax, d: &Design, duration: f64) -> Result<Expectation, Diag> {
+    let (node, check) = expect(n, d, duration)?;
+    if node.is_some() { Err(no_node(n)) } else { Ok(check) }
+}
+
+fn no_node(n: &Syntax) -> Diag {
+    Diag::error("E020", "the units of a machine have names instead of numbers")
+        .at(&n.head.span)
+        .help("write `send hub/term ..` without `node`")
+}
+
 /// `node 2` prefix shared by actions and expectations.
 fn node_prefix(a: &mut Args) -> Result<Option<usize>, Diag> {
     if a.eat("node") { Ok(Some(a.count("a node number")? as usize)) } else { Ok(None) }
@@ -209,7 +226,7 @@ fn celsius(a: &mut Args) -> Result<f64, Diag> {
 }
 
 /// A point in time within the scenario.
-fn moment(a: &mut Args, duration: f64) -> Result<f64, Diag> {
+pub fn moment(a: &mut Args, duration: f64) -> Result<f64, Diag> {
     let arg = a.next("a time")?;
     let t = quantity(arg, Unit::Second)?;
     if t < 0.0 || t > duration {

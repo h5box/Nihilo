@@ -1,0 +1,148 @@
+use passive
+use power/tps26600
+use bench/supply
+use world/bench-load
+
+// Limit 1.2 A, slope 24 V in 21 ms from 100 nF, on from 13.1 V to 37.3 V. One
+// keeps the limit, the other breaks the circuit.
+device Tps26600Test {
+    net GND ground
+    // No nominal voltage: the rule C010 does not see the lower half of a divider that ends at RTN.
+    net VIN
+    net V_HOLD
+    net V_BREAK
+    net RTN_HOLD
+    net RTN_BREAK
+    net SET_HOLD
+    net UV_HOLD
+    net OV_HOLD
+    net SET_BREAK
+    net UV_BREAK
+    net OV_BREAK
+    net SLOPE
+    net AMPS
+    net GOOD_HOLD
+    hold: Tps26600
+    hold.IN -- VIN
+    hold.OUT -- V_HOLD
+    hold.GND -- GND
+    hold.RTN -- RTN_HOLD
+    hold.POWERPAD -- RTN_HOLD
+    hold.UVLO -- UV_HOLD
+    hold.OVP -- OV_HOLD
+    VIN -- hold_1: Res(100k) -- UV_HOLD -- hold_2: Res(10k) -- RTN_HOLD
+    VIN -- hold_3: Res(100k) -- OV_HOLD -- hold_4: Res(3.3k) -- RTN_HOLD
+    hold.MODE -- RTN_HOLD
+    hold.ILIM -- SET_HOLD
+    hold.DVDT -- SLOPE
+    hold.IMON -- AMPS
+    hold.FLT -- GOOD_HOLD
+    SET_HOLD -- r_hold: Res(10k) -- RTN_HOLD
+    SLOPE -- c_slope: Cap(100nF) -- RTN_HOLD
+    AMPS -- r_amps: Res(10k) -- RTN_HOLD
+    GOOD_HOLD -- r_good: Res(100k) -- V_HOLD
+    VIN -- c_hold: Cap(100nF, volts: 50V) -- GND
+    V_HOLD -- o_hold: Cap(10uF, volts: 50V) -- GND
+
+    break: Tps26600
+    break.IN -- VIN
+    break.OUT -- V_BREAK
+    break.GND -- GND
+    break.RTN -- RTN_BREAK
+    break.POWERPAD -- RTN_BREAK
+    break.UVLO -- UV_BREAK
+    break.OVP -- OV_BREAK
+    VIN -- break_1: Res(100k) -- UV_BREAK -- break_2: Res(10k) -- RTN_BREAK
+    VIN -- break_3: Res(100k) -- OV_BREAK -- break_4: Res(3.3k) -- RTN_BREAK
+    break.ILIM -- SET_BREAK
+    SET_BREAK -- r_break: Res(10k) -- RTN_BREAK
+    VIN -- c_break: Cap(100nF, volts: 50V) -- GND
+    V_BREAK -- o_break: Cap(10uF, volts: 50V) -- GND
+
+    harness {
+        bench: TurnedSupply
+        bench.P -- VIN
+        bench.N -- GND
+        load: BenchLoad
+        load.P -- V_HOLD
+        load.N -- GND
+        other: BenchLoad
+        other.P -- V_BREAK
+        other.N -- GND
+    }
+}
+
+// 1 A through 150 mohm; IMON brings 78.28 uA and 2 more over 10 kohm. The two loads take 2 A from
+// 50 mohm.
+scenario loaded for 60ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 24V over 1ms
+    at 40ms set load.amps 1A
+    at 40ms set other.amps 1A
+    expect volts V_BREAK 23.9V..24.01V from 5ms to 40ms
+    expect volts V_HOLD 9V..13V from 12ms to 12.5ms
+    expect volts V_HOLD 23.9V..24.01V from 28ms to 40ms
+    expect volts V_HOLD 23.7V..23.78V from 41ms
+    expect volts AMPS 0.78V..0.82V from 41ms
+    expect volts GOOD_HOLD -10mV..0.5V to 25ms
+    expect volts GOOD_HOLD 23.6V..24V from 41ms
+}
+
+// 0.1 ohm across each output: 1.2 A stay, or none after 4 ms. The first gets hot, 28 W, and so has
+// 2 ms only.
+scenario shorted for 60ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 24V over 1ms
+    at 40ms set load.shorted 1
+    at 42ms set load.shorted 0
+    at 40ms set other.shorted 1
+    expect volts V_HOLD 0.119V..0.121V from 41ms to 42ms
+    expect volts GOOD_HOLD -10mV..0.2V from 41ms to 42ms
+    expect volts V_BREAK 0.119V..0.121V from 41ms to 43ms
+    expect volts V_BREAK -1mV..1mV from 45ms
+    expect volts V_HOLD 23.9V..24.01V from 50ms
+}
+
+// 1.5 A are more than 1.2 A and less than 2.26 A: they pass for 4 ms.
+scenario overload for 40ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 24V over 1ms
+    at 20ms set other.amps 1.5A
+    expect volts V_BREAK 23.6V..23.75V from 21ms to 23.5ms
+    expect volts V_BREAK -1mV..0.1V from 26ms
+}
+
+scenario slow-rise for 60ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 24V over 40ms
+    expect volts V_BREAK -10mV..0.1V to 21.5ms
+    expect volts V_BREAK 23.9V..24.01V from 45ms
+}
+
+scenario sag for 90ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 24V over 1ms
+    set load.amps 0.1A
+    at 40ms set bench.volts 12V over 100us
+    at 45ms set bench.volts 24V over 100us
+    expect volts V_HOLD -10mV..0.1V from 43ms to 45ms
+    expect volts V_HOLD 23.9V..24.01V from 80ms
+}
+
+scenario too-much for 60ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 24V over 1ms
+    set load.amps 0.1A
+    at 40ms set bench.volts 40V over 1ms
+    expect volts V_HOLD -10mV..38V
+    expect volts V_HOLD -10mV..0.1V from 44ms
+}
+
+// Nothing reaches the output, and RTN goes along.
+scenario reversed for 10ms {
+    set bench.volts 0V
+    at 1ms set bench.volts -24V over 1ms
+    expect volts VIN -24.1V..-23.9V from 3ms
+    expect volts V_HOLD -20mV..20mV
+    expect volts V_BREAK -20mV..20mV
+}
