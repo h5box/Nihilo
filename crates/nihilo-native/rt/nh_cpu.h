@@ -105,6 +105,11 @@ typedef struct nh_cpu {
 
     uint32_t cache; /* where in the state, see nh_core_cache(); 0 for nowhere */
     uint32_t fill;  /* cycles for a line that is not in there */
+
+    /* See nh_flash_store() and nh_flash_waits(). */
+    int64_t own;         /* from here to the pages of the flash that the program has changed; 0 if there are none */
+    nh_time flash_until; /* the core has not waited for the flash yet, which is busy until then; else 0 */
+    uint32_t in_ram;     /* whether the store that the model is told of stands in RAM */
 } nh_cpu;
 
 /* `access` of these: so many bytes at an address. */
@@ -163,8 +168,7 @@ typedef enum {
  * behind the instruction, for all other events at it. ram points at the RAM
  * bytes inside the state; the translated code accesses them directly.
  *
- * The image never changes. A SoC whose firmware starts to program or erase the
- * flash says nh_fault(p, "writing flash is not modelled").
+ * The image never changes. What a program writes behind it goes through nh_flash_store().
  */
 #define NH_SOC_DECLARE(soc)                                                                                            \
     uint32_t soc##_read(nh_part *p, void *state, uint32_t addr, int bytes);                                            \
@@ -184,9 +188,12 @@ typedef struct nh_firmware {
                              reaches static data" */
     /* Executes until the budget is used up or the core sleeps. */
     void (*run)(nh_part *p, void *state);
-    uint32_t stack; /* the number of the stack pointer in x[] */
-    size_t cache;   /* the size of its NH_CACHE, 0 if the chip has none */
+    uint32_t stack;      /* the number of the stack pointer in x[] */
+    size_t cache;        /* the size of its NH_CACHE, 0 if the chip has none */
+    uint32_t image_size; /* so many bytes of the flash are the image, and never change */
+    uint32_t pages;      /* and so many NH_PAGE_BYTES of the others can */
 } nh_firmware;
+#define NH_PAGE_BYTES 1024
 extern const nh_firmware nh_image;
 
 /* For the SoC model, in any callback and in the five functions. They take
@@ -194,6 +201,19 @@ extern const nh_firmware nh_image;
  *
  * nh_firmware_of() is NULL for a chip nobody has programmed. */
 const nh_firmware *nh_firmware_of(const nh_part *p);
+
+/* A program writes the flash of its own chip. The bytes from `address` on are replaced at once, for this
+ * device alone, and stay after a loss of the supply; what erasing and programming make of them is up to
+ * the SoC. nh_firmware.flash shows what the chip was flashed with, nh_flash_load() what is there now.
+ * It is a fault, and changes nothing, if the image itself would change or more pages than the package
+ * allows (`rewritable`). */
+void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes);
+void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes);
+/* The flash is busy until `until`. The core waits as soon as it needs code or data from it: at once, if
+ * the store that the SoC is told of stands in flash itself. */
+void nh_flash_waits(nh_part *p, nh_time until);
+/* For translated code: it needs the flash now. */
+void nh_core_awaits_flash(nh_part *p);
 
 /* The only way to change the clock or the number of wait states, which is at
  * most NH_WAIT_MAX. nh_now() does not move. Has to be called once in power(). */

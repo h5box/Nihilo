@@ -34,6 +34,7 @@ fn what_is_refused() {
         ("no cache has 100 bytes in lines of 8 and 1 places for each", cached(100, 8, 1)),
         ("no cache has 96 bytes in lines of 8 and 5 places for each", cached(96, 8, 5)),
         ("no cache has 96 bytes in lines of 8 and 0 places for each", cached(96, 8, 0)),
+        ("65537 bytes of 65536 in the flash are rewritable", McuInfo { rewritable: 65537, ..good.clone() }),
         ("a window has 6 bytes at 0x0, which are not whole words", seen(0, 6, 0x2000_0000)),
         ("a window has 8 bytes at 0xfffffffc, which is beyond 32 bits", seen(0xffff_fffc, 8, 0x2000_0000)),
         ("the window at 0x0 shows 8 bytes from 0x20007ffc on, which are neither all flash nor all RAM", seen(0, 8, 0x2000_7ffc)),

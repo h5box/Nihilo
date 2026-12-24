@@ -22,6 +22,7 @@
 #include "board.h"
 #include "nh_acts.h"
 #include "nh_circuit.h"
+#include "nh_flash.h"
 
 /* What can be due. Of things due at the same time the first in this list comes
  * first. */
@@ -30,6 +31,7 @@ typedef enum { NH_CLOSE, NH_STORY, NH_CIRCUIT, NH_SPIN, NH_TALK, NH_WAKE, NH_BOD
 /* A processor core. `awake`: it has something to execute and executes it. */
 typedef struct nh_core {
     bool awake, held, stack_told;
+    bool wrote; /* its flash differs from the image */
     uint32_t sp_min;
     nh_time reach; /* it has come so far */
     nh_time awake_since, awake_for;
@@ -238,6 +240,7 @@ typedef struct nh_layout {
     size_t cores;
     size_t *states; /* by part; that of a chip begins with an nh_cpu */
     size_t *cpus;   /* the same by core */
+    size_t *pages;  /* of the flash, by core; see nh_flash.h */
     int *alarm_of;  /* wake-up of a part */
     int alarm_count;
 } nh_layout;
