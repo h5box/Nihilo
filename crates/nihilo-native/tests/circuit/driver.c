@@ -92,7 +92,8 @@ static void print_stats(nh_time t) {
     for (int i = 0; i < driver_parts; i++)
         printf("part %d %.12g %.12g %.12g %.12g %.12g\n", i, parts[i].coulombs, parts[i].peak_amps, parts[i].peak_volts,
                parts[i].joules, parts[i].peak_watts);
-    printf("supply %.12g %.12g %.12g\n", supply.coulombs, supply.peak_amps, supply.joules);
+    printf("supply %.12g %.12g %.12g %.12g\n", supply.coulombs, supply.peak_amps, supply.joules,
+           1e-12 * (double)supply.peak_at);
     free(nets);
     free(pins);
     free(parts);

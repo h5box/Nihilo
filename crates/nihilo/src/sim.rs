@@ -116,7 +116,13 @@ impl Sim {
 
     fn node(&self, d: &Design, r: &SimReport, node: usize, n: &NodeReport, out: &mut String) {
         let amps = |a: f64| format_si(rounded(a), Unit::Ampere);
-        let _ = writeln!(out, "  supply    {} on average, {} at most", amps(n.supply.avg_amps), amps(n.supply.peak_amps));
+        let _ = writeln!(
+            out,
+            "  supply    {} on average, {} at most, at {}",
+            amps(n.supply.avg_amps),
+            amps(n.supply.peak_amps),
+            format_si(rounded(n.supply.peak_at), Unit::Second)
+        );
         if let Some(f) = &n.firmware {
             let _ = writeln!(
                 out,
@@ -340,7 +346,7 @@ mod tests {
         });
         let node = NodeReport {
             consoles: [("term".to_string(), "sentinel\nT=23.0\n".to_string())].into(),
-            supply: SupplyUse { avg_amps: 0.0123456, peak_amps: 0.05, joules: 0.1, ..SupplyUse::default() },
+            supply: SupplyUse { avg_amps: 0.0123456, peak_amps: 0.05, peak_at: 0.155, joules: 0.1, ..SupplyUse::default() },
             waves: vec![Wave::new(rail, vec![(0.0, 0.0), (0.1, 3.3), (1.0, 3.3)])],
             frames,
             ..NodeReport::default()

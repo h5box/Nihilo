@@ -57,7 +57,7 @@ body diode runs from drain to source.
 ```
 target = ramp · (volts + line (vin - volts))
 io     = max(0, min((target - vout)/out_ohms, (vin - dropout_volts - vout)/dropout_ohms, most))
-iin    = io + iq · clamp(vin / 0.5 V, 0, 1)
+iin    = io + iq · clamp(2 vin / 1 V - 1, 0, 1)
 most   = limit                                                  short = 0
        = short + (limit - short) · clamp(vout / volts, 0, 1)    otherwise
 ```
@@ -65,7 +65,8 @@ most   = limit                                                  short = 0
 `short` is the current into a shorted output of a regulator that folds back.
 
 `ramp` rises linearly from 0 to 1 in `soft_start` seconds while enabled and is 0
-otherwise. Enabled means `en_volts = 0` or `ven > en_volts`, with 10 % hysteresis.
+otherwise. Enabled means `ven > en_volts` or, where that is 0, `vin > 1 V`, with 10 %
+hysteresis. Up to 0.5 V no chip conducts, so the 0.2 V of a meter see none.
 Corners are rounded by at most 1 mA; `io` is below 1 µA at `vout ≥ target`. The
 loop itself is ideal: no load-step undershoot beyond `out_ohms`, no thermal
 shutdown.
@@ -74,7 +75,7 @@ shutdown.
 
 **supply** `i = (volts - (vp - vm)) / ohms`, sourcing or sinking.
 
-**load** `i = amps · clamp((vp - vm) / volts_min, 0, 1)`.
+**load** `i = amps · clamp(2 (vp - vm) / volts_min - 1, 0, 1)`: nothing up to half of `volts_min`.
 
 ## Pins
 
@@ -85,7 +86,7 @@ shutdown.
 - Every digital pin has a conductance `leakage_amps / Vn` to ground, `Vn` being the
   nominal voltage of its supply net, 3.3 V without one. A constant current would pull
   a floating net to kilovolts.
-- `nh_load` is a `load` with `volts_min` 0.5 V between the supply pin and the
+- `nh_load` is a `load` with `volts_min` 1 V between the supply pin and the
   part's ground pin.
 - Protection, of every digital and analog pin of a real part. Pins whose `absolute`
   minimum is below -1 V, such as the gate of a transistor, have none. From below: 2 Ω
@@ -191,7 +192,7 @@ cause an exchange.
 
 Second-order backward differences with variable step (BDF2). The first step after
 a discontinuity - an output switched, a parameter changed at once - is 1 ps of
-backward Euler and accepted without the error test. Ramps and sines are evaluated
+backward Euler and accepted without the error test, the second at most 10 ps. Ramps and sines are evaluated
 at the end of each step; only where they start and end are discontinuities.
 
 The step follows the error that the formula makes in it. The formula takes the course for
@@ -234,7 +235,8 @@ within 1 %; a test checks that.
 sees them, i.e. the first pin for which `PinKind::has_input()` holds. `rise` and `fall`:
 the slowest complete transition between 30 and 70 % of `Vn` of that pin. `lowest_high`
 and `highest_low`: extremes of the voltage at the moment a level ends, i.e. just before
-the net starts to leave it. These four count only while the supply of that pin has at
+the net starts to leave it. A net that turns back before it has gone a quarter of the way
+between `vil` and `vih` has not come to another level. These four count only while the supply of that pin has at
 least 90 % of its nominal voltage: on its way up or down a supply takes its signals along.
 For supply nets `settled_*`: extremes since the net first stayed within 5 % of its nominal
 voltage for 1 ms.
@@ -258,9 +260,28 @@ what flows, may be missing or be too much. Power is heat: what elements, output 
 pulls, protection and loads of the part dissipate, not what they store or pass on.
 
 **Supply.** Sum over all `supply` elements of harness parts and every injected `Source`,
-counted positive when they deliver.
+counted positive when they deliver. `peak_at` is the end of the step in which the last peak
+showed that was more than 0.1 % higher than the one before.
 
 Peak currents and powers, `clamp_amps` excepted, are taken after a first-order
 low-pass of 1 µs: no rating is about the picosecond in which a contact discharges a
 few picofarads. A peak may be told up to 0.2 % too low: what cannot exceed the last one by
 more than that is not looked at.
+
+## Known limits
+
+All of these were seen in circuits put together at random, whose values no device has.
+`NIHILO_SEEDS=a..b` runs them in `tests/circuit_rules.rs` and `tests/circuit_referee.rs`.
+
+- After a jump a voltage whose time constant is 1 ps or less may go about 2 % too far: 5 V
+  through 1 mΩ into 200 pF shows 5.13 V. Nothing in the circuit is that fast, only its first
+  step (seed 3066).
+- When a supply net falls by volts within 1 ps, a signal is compared with a supply that has
+  already gone. The voltage above the supply and the current through the protection come out
+  too high (seeds 5306 and 5309).
+- `Fast` may be off by a tenth and more in the charge through an inductor where that is only
+  nanocoulombs (seeds 77 and 5695).
+- A load of 95 A on a supply that cannot deliver it may end the run with the diagnostic that
+  there is no solution (seed 8268).
+- Seed 5627 takes minutes in `Exact`, and in `Fast` its supply settles elsewhere than that of
+  the referee.

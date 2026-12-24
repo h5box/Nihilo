@@ -221,6 +221,9 @@ impl Groups {
     }
 }
 
+/// A node with more neighbours is not eliminated ahead of its turn.
+const CROWD: usize = 4;
+
 impl<'d> Plan<'d> {
     pub fn of(design: &'d Design) -> Plan<'d> {
         let numbers = Numbers::of(design);
@@ -572,12 +575,24 @@ impl<'d> Plan<'d> {
     }
 
     /// Smallest degree first, the nodes with straight characteristics before the
-    /// others: they are eliminated once per step and not in every round.
+    /// others: they are eliminated once per step and not in every round. One that many
+    /// others meet in waits for those, for behind it they would all meet each other.
     fn order_nodes(&mut self) {
         for k in 0..self.clusters.len() {
             let (mut near, bent) = self.neighbours(k);
             let mut order = Vec::new();
-            while let Some(n) = near.iter().min_by_key(|(n, s)| (bent.contains(n), s.len(), **n)).map(|(n, _)| *n) {
+            let mut linear = None;
+            loop {
+                let least = |all: &mut dyn Iterator<Item = (&NodeId, &BTreeSet<NodeId>)>| all.map(|(n, s)| (s.len(), *n)).min();
+                let straight = least(&mut near.iter().filter(|(n, _)| !bent.contains(n)));
+                let n = match straight.filter(|(met, _)| linear.is_none() && (*met <= CROWD || bent.is_empty())) {
+                    Some((_, n)) => n,
+                    None => {
+                        linear.get_or_insert(order.len());
+                        let Some((_, n)) = least(&mut near.iter()) else { break };
+                        n
+                    }
+                };
                 order.push(n);
                 let around = near.remove(&n).unwrap();
                 for a in &around {
@@ -589,7 +604,7 @@ impl<'d> Plan<'d> {
             for (i, n) in order.iter().enumerate() {
                 self.home[*n] = Some((k, i));
             }
-            self.clusters[k].linear = order.len() - bent.len();
+            self.clusters[k].linear = linear.unwrap_or(order.len());
             self.clusters[k].nodes = order;
         }
     }
@@ -609,7 +624,9 @@ impl<'d> Plan<'d> {
             }
         }
         for (i, e) in self.elements.iter().enumerate().filter(|(_, e)| e.kind == ElementKind::Ldo) {
-            let (gnd, en) = (e.nodes[2], e.nodes[3]);
+            // Without a level of its own it is enabled by its input.
+            let own = self.design.parts[e.part].elements[e.index].params.get("en_volts").is_some_and(|v| *v > 0.0);
+            let (gnd, en) = (e.nodes[2], e.nodes[if own { 3 } else { 0 }]);
             self.watches.push(Watch { kind: WatchKind::Enable(i), cluster: None, at: en, ground: gnd, supply: gnd });
         }
         let clusters: Vec<Option<usize>> = self.watches.iter().map(|w| self.cluster_of([w.at, w.ground, w.supply].into_iter())).collect();

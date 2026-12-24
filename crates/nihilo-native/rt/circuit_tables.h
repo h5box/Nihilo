@@ -153,7 +153,8 @@ typedef struct nh_sink {
 #define NH_VT 25.69e-3
 #define NH_BREAKDOWN 50e-3
 #define NH_CHANNEL 39e-3
-#define NH_IQ_VOLTS 0.5
+/* From here on a regulator works and draws its own current. */
+#define NH_IQ_VOLTS 1.0
 
 /* i = is (exp((v - rs i) / (n Vt)) - 1) */
 static inline nh_line nh_forward(const nh_junction *d, double v) {
@@ -282,10 +283,16 @@ static inline nh_plane nh_regulate(const nh_ldo *l, double vin, double vout, nh_
     }
 }
 
-/* amps clamp(v per_volt, 0, 1) */
+/* Share of its current that a load draws at v: all of it from 1 / per_volt on, nothing up to
+ * half of that. No chip conducts at the 0.2 V of a meter. */
+static inline double nh_awake(double per_volt, double v) {
+    return 2 * v * per_volt - 1;
+}
+
+/* amps clamp(nh_awake(per_volt, v), 0, 1) */
 enum { NH_SINK_NONE, NH_SINK_SLOPE, NH_SINK_FULL };
 static inline int nh_sink_zone(double per_volt, double v) {
-    double share = v * per_volt;
+    double share = nh_awake(per_volt, v);
     return share <= 0 ? NH_SINK_NONE : share < 1 ? NH_SINK_SLOPE : NH_SINK_FULL;
 }
 static inline nh_line nh_fade(double amps, double per_volt, double v, int *zone) {
@@ -293,7 +300,7 @@ static inline nh_line nh_fade(double amps, double per_volt, double v, int *zone)
     if (*zone >= 0 && z + *zone == NH_SINK_FULL && z != *zone)
         z = NH_SINK_SLOPE;
     *zone = z;
-    return z == NH_SINK_SLOPE ? (nh_line){amps * per_volt, 0} : (nh_line){0, z == NH_SINK_FULL ? amps : 0};
+    return z == NH_SINK_SLOPE ? (nh_line){2 * amps * per_volt, -amps} : (nh_line){0, z == NH_SINK_FULL ? amps : 0};
 }
 
 /* Charge that flows into a capacitor while the voltage inside it goes from `from`

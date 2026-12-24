@@ -308,7 +308,8 @@ pub enum ElementKind {
     Switch,
     /// `plus minus`: a voltage source behind a resistance.
     Supply,
-    /// `plus minus`: draws `amps`, fading out linearly below `volts_min`.
+    /// `plus minus`: draws `amps`, fading out linearly below `volts_min`, to nothing at
+    /// half of it.
     Load,
 }
 
@@ -387,7 +388,7 @@ impl ElementKind {
             ],
             // Regulates `out` to `volts` while in-out exceeds
             // `dropout_ohms * I + dropout_volts`, draws `iq` from `in`. Off below
-            // `en_volts` on enable. The current limit falls from `limit` at full
+            // `en_volts` on enable or, if that is 0, below 1 V on `in`. The current limit falls from `limit` at full
             // output to `short` at 0 V; `short` 0 means no foldback. `line` is
             // the share of input ripple that gets through.
             Self::Ldo => &[
@@ -404,7 +405,7 @@ impl ElementKind {
             ],
             Self::Switch => &[("ron", Some(0.05)), ("roff", Some(1e9)), ("closed", Some(0.0))],
             Self::Supply => &[("volts", None), ("ohms", Some(0.1))],
-            Self::Load => &[("amps", None), ("volts_min", Some(0.5))],
+            Self::Load => &[("amps", None), ("volts_min", Some(1.0))],
         }
     }
     /// What a parameter has to be where `value` describes nothing that exists.

@@ -256,7 +256,7 @@ static void put_stats(nh_device *d) {
     nh_net_stats *n = calloc(nets + 1, sizeof *n);
     nh_pin_stats *p = calloc(pins + 1, sizeof *p);
     nh_part_stats *q = calloc(parts + 1, sizeof *q);
-    nh_supply_stats s = {0, 0, 0};
+    nh_supply_stats s = {0, 0, 0, 0};
     if (!n || !p || !q) {
         nh_die("out of memory");
     }

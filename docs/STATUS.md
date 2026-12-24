@@ -105,7 +105,8 @@ What it does not do:
   no attacks yet.
 - One thing at a time, to a device with nominal values. Devices at the edges of their
   tolerance have to work, but nobody strikes them as well.
-- Cables have resistance and no inductance. What rings when a live cable is plugged in has to be
+- Cables have resistance and no inductance. The peak of the supply current, when a cable is
+  plugged in, is higher than in life. What rings when a live cable is plugged in has to be
   taken out by the package of the supply; `power/usb-c-3v3` does, held against ngspice.
 - Where no package says how much pieces differ, it takes 20 % for capacitors, 4.75 V to 5.5 V for
   USB and 5 % for other supplies.
@@ -178,7 +179,7 @@ that out: see on the first boards by how much.
 - It has been opened in Chromium only, in windows as small as a phone's too. No one has tried
   Firefox, Safari or a real phone.
 - The light of a lamp is estimated from its voltage at that moment. The current out of the supply
-  is told as an average and a peak, not over time.
+  is told as an average and a peak with its time, not over time.
 
 ## Numbers nobody has published
 

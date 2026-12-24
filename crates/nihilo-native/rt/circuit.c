@@ -31,7 +31,9 @@
 #define LEAST_OHMS 1e-3
 #define GUARD_VOLTS 0.65
 #define GUARD_SIEMENS 0.5
-#define LOAD_VOLTS 0.5
+#define LOAD_VOLTS 1.0
+/* A net that turns twice within this share of the way between the levels of an input goes on. */
+#define SMALL_SWING 0.25
 /* Time constants of the low-passes before peaks are taken, s. */
 #define LAG 1e-6
 #define SLOW_LAG 1e-3
@@ -438,8 +440,9 @@ typedef struct net_state {
     nh_time inside; /* since when a supply net is close to its nominal voltage */
     nh_time settled_at;
     double settled_min, settled_max;
-    double level; /* voltage at which it left the last level, NAN: it says nothing */
-    int8_t way;   /* it falls, rises, or 0 */
+    double level;                               /* voltage at which it left the last level, NAN: it says nothing */
+    int8_t way;                                 /* it falls, rises, or 0 */
+    double turned, level_before, turned_before; /* V where it last turned; what held until then */
     double lowest_high, highest_low;
     int8_t edge; /* between 30 and 70 %: 1 from below, -1 from above */
     nh_time edge_at;
@@ -602,10 +605,12 @@ struct nh_circuit {
     nh_time clock;
     uint64_t era;
     double fade, per_fade;
-    int crests;      /* gauges that will be looked at when they turn */
-    uint64_t stamps; /* given out */
-    uint64_t solves; /* calls of a solver */
-    uint64_t work;   /* see nh_circuit_work() */
+    double drawn;     /* highest current out of all supplies, A, */
+    nh_time drawn_at; /* and when it was noticed */
+    int crests;       /* gauges that will be looked at when they turn */
+    uint64_t stamps;  /* given out */
+    uint64_t solves;  /* calls of a solver */
+    uint64_t work;    /* see nh_circuit_work() */
     bool failed;
     bool silent; /* a copy that is only measured: no curves */
     char error[400];
@@ -1145,7 +1150,11 @@ static double value_at(const nh_circuit *c, int k, int p, nh_time t) {
     if (t >= s->end)
         return y;
     double h = seconds(s->at, s->end), dt = seconds(s->at, t);
-    return x + dt * ((y - x) / h + (dt - h) * bow(c, s, p, h));
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    /* The copy of a supply was moved to where that is known to be by now, so its last point is
+     * no part of a curve. */
+    bool given = p >= d->at + d->nodes + d->coils;
+    return x + dt * ((y - x) / h + (given ? 0 : (dt - h) * bow(c, s, p, h)));
 }
 
 /* Where f0 + .. of the given curvature, which is f1 after h, passes 0. */
@@ -1652,6 +1661,23 @@ static bool may_peak(const nh_circuit *c, int m, double own) {
     return own + q->tops - top_of(c)[m] + q->bound > q->peak * NOTABLE;
 }
 
+static double gauge_peak(const nh_circuit *c, int gauge) {
+    const nh_gauge_def *d = &nh_design.gauge[gauge];
+    int m = d->meter_count == 1 ? nh_design.gauge_meters[d->meters] : -1;
+    double peak = gauge_of(c)[gauge].peak;
+    return m < 0 || is_shared(m) ? peak : larger(peak, peak_of(c)[m]);
+}
+
+/* Remembers when most was drawn from the supplies, if that is known up to t. */
+static inline void note_draw(nh_circuit *c, nh_time t) {
+    double peak = gauge_peak(c, supply_gauge());
+    /* The same peak once more is no other one. */
+    if (peak > c->drawn * 1.001) {
+        c->drawn = peak;
+        c->drawn_at = t;
+    }
+}
+
 /* A meter that is solved in steps stood at `own` at time t, which may make a new peak. What
  * several show together is the same for each of them, and is looked at once. */
 static void notice(nh_circuit *c, int m, double own, nh_time t) {
@@ -1788,6 +1814,8 @@ static inline void catch_crest(nh_circuit *c, int g, nh_time to) {
     while (q->crest <= to) {
         nh_time t = q->crest;
         q->peak = larger(q->peak, fabs(shown_at(c, g, t)));
+        if (g == supply_gauge())
+            note_draw(c, t);
         if (q->again)
             find_crest(c, g, t);
         else
@@ -1920,6 +1948,8 @@ static void look_ahead(nh_circuit *c, int g, const form_state *f, gain_state *ow
     if (fabs(low) + q->tops > q->peak) {
         q->peak = larger(q->peak, q->tops > 0 ? fabs(low + stepped_at(c, g, -1, c->clock)) : fabs(low));
         enough = q->peak * NOTABLE - q->tops;
+        if (g == supply_gauge())
+            note_draw(c, c->clock);
     }
     q->rises = fabs(q->steady) > enough;
     if (!(rise > 0 && high + rise > enough) && !(drop > 0 && drop - deep > enough))
@@ -2283,7 +2313,8 @@ static void follow_net(nh_circuit *c, int k, int p, int net, nh_time from, nh_ti
 
 /* The net starts to move. Remembers where, for the worst levels between edges. A level also
  * ends when something is changed at once and the net goes on the way it went, even if that
- * hardly shows at first. */
+ * hardly shows at first. If nothing was changed and it turns back soon, as a gate does while
+ * the drain moves, it never came to a new level. */
 static void leave_level(nh_circuit *c, int p, double v, int way, bool jumped) {
     int net = nh_design.net_of[p], cell = net < 0 ? -1 : nh_design.net[net].cell;
     if (cell < 0)
@@ -2294,7 +2325,16 @@ static void leave_level(nh_circuit *c, int p, double v, int way, bool jumped) {
         n->way = 0;
     if (way == 0 || way == n->way)
         return;
-    n->level = is_steady(c, cell) ? v : NAN;
+    if (n->way != 0 && fabs(v - n->turned) < SMALL_SWING * (w->up - w->down)) {
+        n->level = n->level_before;
+        n->turned = n->turned_before;
+    } else {
+        double level = is_steady(c, cell) ? v : NAN;
+        n->level_before = n->way == 0 ? level : n->level;
+        n->turned_before = n->way == 0 ? v : n->turned;
+        n->level = level;
+        n->turned = v;
+    }
     n->way = (int8_t)way;
 }
 
@@ -2614,8 +2654,9 @@ static void levels(const nh_circuit *c, int w, const double *v, nh_time t, doubl
     double low = v[d->ground], supply = v[d->supply] - low;
     if (d->kind == NH_ENABLE) {
         double volts = param_at(c, nh_design.element[d->index].param + 6, t);
-        *up = volts > 0 ? low + volts : -ALWAYS;
-        *down = volts > 0 ? low + 0.9 * volts : -ALWAYS;
+        volts = volts > 0 ? volts : NH_IQ_VOLTS;
+        *up = low + volts;
+        *down = low + 0.9 * volts;
         return;
     }
     if (d->up_ratio != 0 && supply < DEAD_VOLTS) {
@@ -4964,6 +5005,7 @@ static void count_steps(nh_circuit *c, int k, nh_time to) {
     for (int i = d->watches; i < d->watches + d->watch_count; i++)
         doubt(c, i, b[nh_design.watch[i].at - d->at]);
     s->counted = to;
+    note_draw(c, to);
 }
 
 /* What the meters show at the end of the step is what they show now. */
@@ -5382,7 +5424,7 @@ static void set_load_meter(nh_circuit *c, int m, double now, nh_time t) {
 static void set_load(nh_circuit *c, int i, nh_time t) {
     const nh_load_def *d = &nh_design.load[i];
     load_state *q = &load_of(c)[i];
-    double volts = tap_of(c)[d->tap].seen, share = volts * (1 / LOAD_VOLTS), amps;
+    double volts = tap_of(c)[d->tap].seen, share = nh_awake(1 / LOAD_VOLTS, volts), amps;
     amps = q->asked * (share > 1 ? 1 : share < 0 ? 0 : share);
     if (amps != q->amps) {
         draw(c, d->tap, t, amps - q->amps, 0, 0);
@@ -6639,13 +6681,6 @@ void nh_circuit_start(nh_circuit *c, nh_fidelity f, const double *param, double 
         due_of(c)[i] = NH_NEVER;
     for (int i = 0; i < nh_design.params; i++)
         param_of(c)[i].given.from = param_of(c)[i].given.to = param[i];
-    for (int i = 0; i < nh_design.watches; i++) {
-        const nh_watch_def *d = &nh_design.watch[i];
-        if (d->kind != NH_ENABLE || param_at(c, nh_design.element[d->index].param + 6, 0) > 0)
-            continue;
-        watch_of(c)[i].high = true;
-        regulator_of(c)[nh_design.element[d->index].slot].on = true;
-    }
     c->fade = c->per_fade = 1;
     c->rests = 1;
     c->enough = WATCHED;
@@ -6912,6 +6947,7 @@ static void count_all(nh_circuit *c, nh_time t) {
         if (q->rises || q->crest != NH_NEVER)
             q->peak = larger(q->peak, fabs(shown_at(c, g, t)));
     }
+    note_draw(c, t);
 }
 
 static void start_measuring(nh_circuit *c, nh_time t) {
@@ -6931,6 +6967,8 @@ static void start_measuring(nh_circuit *c, nh_time t) {
         gauge_of(c)[g].peak = fabs(shown_at(c, g, t));
         close_gauge(c, g);
     }
+    c->drawn = gauge_peak(c, supply_gauge());
+    c->drawn_at = t;
     for (int i = 0; i < FORMS * nh_design.clusters; i++) {
         form_of(c)[i].sweep = NOT_SEEN;
         form_of(c)[i].plain = false;
@@ -6992,13 +7030,6 @@ static void net_stats(const nh_circuit *c, nh_time t, int i, nh_net_stats *out) 
                           .falls = n->falls};
 }
 
-static double gauge_peak(const nh_circuit *c, int gauge) {
-    const nh_gauge_def *d = &nh_design.gauge[gauge];
-    int m = d->meter_count == 1 ? nh_design.gauge_meters[d->meters] : -1;
-    double peak = gauge_of(c)[gauge].peak;
-    return m < 0 || is_shared(m) ? peak : larger(peak, peak_of(c)[m]);
-}
-
 static void pin_stats(const nh_circuit *c, int i, nh_pin_stats *out) {
     const nh_pin_def *d = &nh_design.pin[i];
     const pin_state *p = &pin_of(c)[i];
@@ -7039,8 +7070,9 @@ void nh_circuit_stats(const nh_circuit *live, nh_time t, nh_net_stats *nets, nh_
                                    .joules = total(c, 2 * i + 1, false),
                                    .peak_watts = gauge_peak(c, 2 * i + 1)};
     if (supply) {
-        *supply =
-            (nh_supply_stats){.coulombs = total(c, supply_gauge(), false), .peak_amps = gauge_peak(c, supply_gauge())};
+        *supply = (nh_supply_stats){.coulombs = total(c, supply_gauge(), false),
+                                    .peak_amps = gauge_peak(c, supply_gauge()),
+                                    .peak_at = c->drawn_at};
         for (int m = 0; m < nh_design.meters; m++)
             supply->joules += nh_design.meter[m].kind == NH_POWER ? ever_of(c)[m] - before_of(c)[m] : 0;
         for (int m = nh_design.meters; m < c->meters; m += 2) {
