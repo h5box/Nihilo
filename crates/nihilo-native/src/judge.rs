@@ -142,6 +142,9 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
             | Expectation::Color { part, .. }
             | Expectation::ColorThroughout { part, .. },
         ) => format!("`{sim} --frames` shows what `{}` looks like whenever it changes", d.parts[*part].path),
+        Some(Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. }) => {
+            format!("`{sim} --wave {}` shows what it does, and when", d.nets[*net].name)
+        }
         _ => format!("`{sim} --wave NET` shows what a net does"),
     };
     Diag::error("S001", text)
@@ -300,7 +303,7 @@ mod tests {
         let helps: Vec<String> = told(&r).into_iter().map(|(_, help): (String, String)| help).collect();
         let line = "the last that `term` received is `H=4\\u{1}`; `nihilo sim s --exact` shows what came before";
         let light = "`nihilo sim s --exact --frames` shows what `rgb` looks like whenever it changes";
-        assert_eq!(helps, [line, line, light, "`nihilo sim s --exact --wave NET` shows what a net does"]);
+        assert_eq!(helps, [line, line, light, "`nihilo sim s --exact --wave V` shows what it does, and when"]);
     }
 
     #[test]
