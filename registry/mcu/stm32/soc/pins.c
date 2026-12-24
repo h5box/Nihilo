@@ -107,12 +107,37 @@ static nh_out alternate(nh_part *p, chip *c, int pad) {
     return result;
 }
 
+/* DS12589 table 12, note 6: the chip pulls PB6 down while PA9 is high, and PB4 while PA10 is, as a USB-C
+ * socket without a supply wants it, until UCPD1_DBDIS is set (RM 6.4.3). Not as a pull but as an error, for
+ * nobody who uses the pin wants that. The pins as a reset leaves them are used by nobody. */
+#define DBDIS BIT(14)
+static void check_dead_battery(nh_part *p, const chip *c, int pad) {
+    int by = pad == PB6 ? PA9 : PA10;
+    uint32_t mode = pad_mode(c, pad);
+    bool used = mode == MODE_IN || mode == MODE_OUT || (mode == MODE_ALTERNATE && pad_function(c, pad));
+    bool high = c->raw[0] >> (by & 15) & 1 || c->drive[by] == NH_HIGH || c->drive[by] == PULSES;
+    if (used && high && !(c->pwr.cr3 & DBDIS))
+        nh_fault(p,
+                 PAD_FORMAT " is pulled down with 5.1 kohm while " PAD_FORMAT " is high: UCPD1_DBDIS in PWR_CR3 is "
+                            "not set (RM 6.4.3)",
+                 PAD_NAME(pad), PAD_NAME(by));
+}
+
+static void dead_battery(nh_part *p, const chip *c) {
+    if (c->held)
+        return;
+    check_dead_battery(p, c, PB4);
+    check_dead_battery(p, c, PB6);
+}
+
 static void pad_drives(nh_part *p, chip *c, int pad, nh_out drive) {
     if (c->drive[pad] == drive)
         return;
     c->drive[pad] = (uint8_t)drive;
     if (drive != PULSES) /* which timer.c starts */
         nh_drive(p, c->pin_of[pad], drive);
+    if (pad == PA9 || pad == PA10)
+        dead_battery(p, c);
 }
 
 static nh_out pad_wants(nh_part *p, chip *c, int pad) {
@@ -264,6 +289,8 @@ static void pad_refresh(nh_part *p, chip *c, int pad) {
     bool seen = pad_mode(c, pad) != MODE_ANALOG && (c->raw[pad >> 4] >> (pad & 15) & 1);
     if (seen != sees(c, pad))
         pad_changes(p, c, pad, seen);
+    if (pad == PB4 || pad == PB6)
+        dead_battery(p, c);
 }
 
 static void port_refresh(nh_part *p, chip *c, int n) {
@@ -286,6 +313,8 @@ static void pad_level(nh_part *p, chip *c, int pad, bool high) {
         nrst_edge(p, c, high);
     if (usb_has(c, pad))
         usb_line(p, c);
+    if (high && (pad == PA9 || pad == PA10))
+        dead_battery(p, c);
     if (pad_mode(c, pad) != MODE_ANALOG && high != sees(c, pad))
         pad_changes(p, c, pad, high);
 }
