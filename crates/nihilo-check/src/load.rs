@@ -2,8 +2,8 @@
 //! follow from the netlist alone.
 
 use crate::facts::{Facts, Role};
-use nihilo_ir::math::Exact as _;
 use crate::power::SUPPLY_OHMS;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};
 

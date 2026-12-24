@@ -387,7 +387,6 @@ fn total(c: &MachineCost) -> String {
     format!("The devices of {what} cost {:.2} USD, by prices of which the oldest is of {}", c.usd, c.as_of)
 }
 
-/// `order.md`
 /// The name of a scenario, what nobody judged in it, and what its stops left of the nets that they cut.
 type Simulated = (String, Vec<String>, Vec<String>);
 
@@ -396,7 +395,7 @@ pub fn doubts(diags: &Diags) -> Vec<String> {
     diags.0.iter().filter(|d| ["J022", "J024"].contains(&d.code.as_str())).map(|d| d.message.clone()).collect()
 }
 
-/// `stops`: what firmware gone mad could not do.
+/// `order.md`. `stops`: what firmware gone mad could not do.
 fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[Simulated], doubts: &[String], stops: &[String]) -> String {
     let n = m.limits.quantity;
     let mut s = format!("# {} {}\n\n", m.name, m.version);
