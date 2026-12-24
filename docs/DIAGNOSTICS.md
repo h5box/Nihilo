@@ -526,6 +526,12 @@ Message and place come from clang. Firmware may use the freestanding headers (`s
 `stdbool.h`, `stddef.h`), `hal.h`, `board.h` and the drivers of the packages in use; there
 is no C library. The same code is used for the behavioural model of a package.
 
+Firmware consists of files of the project and its packages. One that lies elsewhere is refused
+however it is included, and so are `.incbin` and `.include` of the assembler: nobody would
+notice when such a file changes.
+
+If clang ends without a result, by a signal for instance, most likely the memory was full.
+
 ### S012 - The firmware does not fit
 
 `data` holds the memory, what the firmware needs of it and what is available: all that the
@@ -682,8 +688,14 @@ shared by all pieces, so small quantities are expensive.
 
 ### F040 - The package is not what was verified
 
-`nihilo deploy` found no package, a file that differs from the manifest, or a source that was
-changed after the package was made. Run `nihilo fab` again.
+`nihilo deploy` found no package, a file that differs from the manifest, a source that was
+changed after the package was made, or packages of parts that are not those in `nihilo.lock`
+any more. Run `nihilo fab` again.
+
+It also names files that somebody has added. One of a kind that factories take, in
+`electronics`, `firmware` or `mechanics`, is an error, any other a warning; results of the test
+station in `test` are neither. Move them out of `build/fab`: `nihilo fab`
+does not throw away what it has not made.
 
 `nihilo fab` says it when the source changed under its hands: some stages have seen the old
 one and some the new one. As a note it tells that a run made no package and that `build/fab`

@@ -1,7 +1,7 @@
 //! `nihilo deploy`: makes sure that what is about to be ordered is what was
 //! verified, and tells a person what is left to do. It orders nothing.
 
-use crate::package::{DIR, MANIFEST, Manifest, changed, sha256, source_state};
+use crate::package::{DIR, MANIFEST, Manifest, changed, foreign, of_station, sha256, source_state};
 use crate::{Context, Done, Outcome};
 use nihilo_ir::*;
 use serde_json::json;
@@ -24,6 +24,10 @@ impl Deploy {
         let changed = changed(&m.source, &now);
         if !changed.is_empty() {
             let text = format!("the source changed after the package was made: {}", changed.join(", "));
+            diags.push(Diag::error("F040", text).help("run `nihilo fab` again, so that what is ordered is what was verified"));
+        }
+        if nihilo_lang::compile(&project).lock != project.lock {
+            let text = "the packages of parts are not those in nihilo.lock, from which the package was made";
             diags.push(Diag::error("F040", text).help("run `nihilo fab` again, so that what is ordered is what was verified"));
         }
         if diags.has_errors() {
@@ -56,9 +60,23 @@ impl Deploy {
     }
 }
 
-/// Files that are gone or not what the manifest says.
-fn damaged(dir: &Path, m: &Manifest) -> Diags {
+/// Files that are gone, not what the manifest says, or unknown to it.
+pub fn damaged(dir: &Path, m: &Manifest) -> Diags {
     let mut out = Diags::default();
+    if m.seal != m.sum() {
+        let text = format!("{MANIFEST} was changed after it was made, or comes from an earlier Nihilo");
+        out.push(Diag::error("F040", text).help("run `nihilo fab` again"));
+    }
+    for name in foreign(dir).iter().filter(|name| !of_station(name)) {
+        // Whoever uploads files by hand takes what lies there, but not what KiCad keeps
+        // beside a board it has open.
+        let ending = name.rsplit('.').next().unwrap_or_default().to_lowercase();
+        let of_factory = ending.starts_with('g') || ["zip", "csv", "drl", "bin", "elf", "hex", "step", "stl"].contains(&&*ending);
+        let goes_out = of_factory && ["electronics/", "firmware/", "mechanics/"].iter().any(|dir| name.starts_with(dir));
+        let severity = if goes_out { Severity::Error } else { Severity::Warning };
+        let text = format!("{name} does not come from Nihilo: nobody has verified it");
+        out.push(Diag::new("F040", severity, text).help("move it out of build/fab"));
+    }
     for f in &m.files {
         let problem = match std::fs::read(dir.join(&f.path)) {
             Ok(bytes) if sha256(&bytes) == f.sha256 => continue,

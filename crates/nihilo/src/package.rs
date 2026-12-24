@@ -25,6 +25,15 @@ pub struct Manifest {
     pub quantity: u32,
     pub source: Source,
     pub files: Vec<Artifact>,
+    /// Hash of all of the above, so that a line that is missing does not go unnoticed.
+    #[serde(default)]
+    pub seal: String,
+}
+
+impl Manifest {
+    pub fn sum(&self) -> String {
+        sha256(&serde_json::to_vec(&Manifest { seal: String::new(), ..self.clone() }).unwrap_or_default())
+    }
 }
 
 pub struct Package {
@@ -41,6 +50,7 @@ impl Package {
             quantity: d.limits.quantity,
             source: source.clone(),
             files: Vec::new(),
+            seal: String::new(),
         };
         Package { manifest, contents: Vec::new() }
     }
@@ -69,6 +79,7 @@ impl Package {
             std::fs::rename(&old, &dir).map_err(|e| failed(&dir, e))?;
         }
         clear(&fresh).and_then(|()| clear(&old)).map_err(|e| failed(&fresh, e))?;
+        self.manifest.seal = self.manifest.sum();
         let manifest = serde_json::to_vec_pretty(&self.manifest).unwrap_or_default();
         let files = std::mem::take(&mut self.manifest.files);
         let named = files.iter().map(|f| f.path.as_str()).zip(&self.contents).chain([(MANIFEST, &manifest)]);
@@ -92,13 +103,17 @@ impl Package {
     }
 }
 
+/// What the test station keeps beside its program.
+pub fn of_station(name: &str) -> bool {
+    name.starts_with("test/") && (name.ends_with(".csv") || name.ends_with(".json"))
+}
+
 /// Files in a package that its manifest does not know. If nobody can read the manifest,
 /// what the test station keeps: board files of an earlier name must not get into a new
 /// package.
-fn foreign(dir: &Path) -> Vec<String> {
+pub fn foreign(dir: &Path) -> Vec<String> {
     let manifest = std::fs::read(dir.join(MANIFEST)).ok().and_then(|text| serde_json::from_slice::<Manifest>(&text).ok());
     let own: Option<BTreeSet<String>> = manifest.map(|m| m.files.into_iter().map(|f| f.path).collect());
-    let of_station = |name: &str| name.starts_with("test/") && (name.ends_with(".csv") || name.ends_with(".json"));
     let is_foreign = |name: &String| name != MANIFEST && own.as_ref().map_or_else(|| of_station(name), |own| !own.contains(name));
     files_below(dir, vec![String::new()]).into_iter().filter(is_foreign).collect()
 }

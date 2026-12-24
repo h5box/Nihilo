@@ -361,13 +361,15 @@ Layouts, runs of scenarios, attacks and the verdicts of `evolve` can be repeated
 digit, so `build/cache` keeps each under the hash of all it follows from, this very program
 included (`nihilo_lab::kept`). A change of the board plays no scenario again, a change of
 one scenario only that one, and neither firmware nor scenarios route anything again. All
-kinds have room for 256 MB each; what has not been used for longest goes first.
+kinds have room for 256 MB each; what has not been used for longest goes first. Whatever is
+kept there carries a hash of its own: what a full disk, a crash or a hand has changed is made
+again.
 
 The package is written beside the old one and then takes its place, completely or not at
 all: not while any stage reports an error, a scenario fails or an attack does more than it
 may. Files that somebody added to the old one, such as the results of tested boards, move
 on. `manifest.json` has the hash of every file in it and of every source file it was made
-from. `deploy` checks both, so nobody orders what was not verified, and stops there: money
+from. `deploy` checks both, and that nothing was added, so nobody orders what was not verified, and stops there: money
 is spent by people.
 
 ## Everything that needs many runs
