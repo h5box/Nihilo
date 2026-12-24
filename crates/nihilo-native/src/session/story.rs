@@ -337,9 +337,7 @@ mod tests {
                 origin: None,
             };
             move |a, b| {
-                Outcome { source: 0, state: State::Decided, held: false, from: 0, at: 1_000_000, a, b }
-                    .verdict(&e, 0, 0, 1_000_000)
-                    .passed
+                Outcome { source: 0, state: State::Decided, held: false, from: 0, at: 1_000_000, a, b }.verdict(&e, 0, 0, 1_000_000).passed
             }
         };
         let (low, high) = (e(0.0, 1.0), e(-1.0, 0.0));
