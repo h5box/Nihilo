@@ -9,7 +9,7 @@ use connector/usb-c
 use connector/amass
 use connector/spox
 use connector/jst-xh
-use diode/1n4148w
+use diode/m7
 use diode/b5819w
 use diode/esd5z12
 use diode/series-pair
@@ -121,13 +121,13 @@ device ArmDriver {
     // The emergency stop is a contact that opens. Without it, or with its cable off, the switch stays
     // open whatever the firmware says; the firmware reads the same line.
     stop: Xh2
-    // 1.4 mA, so that the contact of a usual button stays clean. The diode: a cable that touches 12 V must not
+    // 1 mA, so that the contact of a usual button stays clean. The diode: a cable that touches 12 V must not
     // feed the board backwards.
     V3V3 -- dfeed: B5819w -- rstop: Res(220ohm) -- stop.P1
     net CLOSED
     stop.P2 -- CLOSED
     // Two, for the heat at 12 V.
-    CLOSED -- rclosed1: Res(1k) -- rclosed2: Res(1k) -- GND
+    CLOSED -- rclosed1: Res(1.5k) -- rclosed2: Res(1.5k) -- GND
     // Sparks into the cable end here. 12 V it lets stand: of them 0.4 mA go through the resistor into the 3.3 V.
     CLOSED -- dstop: Esd5z12 -- GND
     net HELD
@@ -136,8 +136,15 @@ device ArmDriver {
     held.AK -- HELD
     held.K -- V3V3
     held.A -- GND
-    HELD -- mcu.in(chain)
-    HELD -- both.A
+    // 20 us, for sparks and what the servos' cables send across. The gate wants edges faster than 10 ns/V: the Schmitt
+    // input makes them.
+    HELD -- cheld: Cap(1nF, volts: 50V) -- GND
+    clean: SchmittBuffer
+    clean.VCC -- V3V3
+    clean.GND -- GND
+    clean.A -- HELD
+    clean.Y -- mcu.in(chain)
+    clean.Y -- both.A
     net ALLOWED
     mcu.out(supply) -- rsupply: Res(1k) -- ALLOWED
     ALLOWED -- roff: Res(10k) -- GND
@@ -152,13 +159,13 @@ device ArmDriver {
     // ------------------------------------------------------------ the board's own supply
 
     // From the computer or from the supply of the servos, whichever is there. A linear regulator does:
-    // 30 mA at 12 V are a third of a watt. The radio stays off: it takes 350 mA, which din does not bear.
+    // 30 mA at 12 V are a third of a watt. The radio stays off: 350 mA would make 2.5 W of it.
     ldo5: L78m05
     net VLOGIC 12V
     // The supply as the monitor sees it: never the wrong way round, and one diode lower.
     net LOGIC 12V
-    VIN -- din: Diode4148 -- LOGIC
-    // Plugged into a live supply, the capacitor would draw 3.6 A through the diode.
+    VIN -- din: M7 -- LOGIC
+    // Plugged into a live supply through a cable that swings, the capacitor still draws 1.2 A through the diode.
     LOGIC -- rdamp: Res(22ohm) -- VLOGIC
     ldo5.INPUT -- VLOGIC
     ldo5.GND -- GND
@@ -210,6 +217,7 @@ device ArmDriver {
     mcu.3V3 -- V3V3
     mcu.GND -- GND
     mcu.IO9 -- tboot: TestPoint
+    GND -- tgnd: TestPoint
     // Read at the start; its datasheet wants it up.
     V3V3 -- rio2: Res(10k) -- mcu.IO2
 
@@ -221,12 +229,12 @@ device ArmDriver {
     mcu.out(sends) -- buffer.2OE
     mcu.out(sends) -- rsends: Res(10k) -- GND
     mcu.uart(bus).tx -- buffer.2A
-    // 12 V lie beside the data in every plug, and cables of an arm bend all day. What of them comes through the resistors,
-    // three for the heat, ends in the diode: 13 mA, and 21 mA while the buffer holds its side low, which may take 24. The wire is low at
-    // 0.3 V when the board says so, and a servo takes up to 0.45 V for low.
+    // 12 V lie beside the data in every plug, and cables of an arm bend all day. What of them comes through the resistors, two
+    // for the heat, ends in the diode: 13 mA, and 22 mA while the buffer holds its side low, which may take 24. The wire is
+    // low at 0.3 V when the board says so, and a servo takes up to 0.45 V for low.
     net LINE
     buffer.2Y -- LINE
-    LINE -- rbus1: Res(220ohm) -- rbus2: Res(120ohm) -- rbus3: Res(220ohm) -- SERVO
+    LINE -- rbus1: PowerRes(270ohm) -- rbus2: PowerRes(270ohm) -- SERVO
     LINE -- dline: Zener(5.1V) -- GND
     LINE -- buffer.1A
     buffer.1Y -- mcu.uart(bus).rx
@@ -352,7 +360,7 @@ scenario starts for 3500ms {
     at 1s set pc.go 1
     expect volts V3V3 3.2V..3.4V from 300ms
     expect volts VSERVO 0V..0.1V to 200ms
-    expect volts VSERVO 11.5V..12V from 700ms
+    expect volts VSERVO 11V..12.7V from 700ms // of a supply that gives 5 % more or less
     expect pc "board running" by 1s
     expect pc "round followed" by 3100ms
     expect pc never "silent"
@@ -537,13 +545,31 @@ scenario gives-up for 3s {
     expect pc "board off: the supply broke down" by 1800ms
 }
 
-// Somebody pulls the plug of the supply and puts it back; USB keeps the board awake.
-scenario plug-out for 3s {
+// Somebody pulls the plug of the supply while the arm moves and puts it back; USB keeps the board awake. The servos hold
+// again, and nothing moves by itself.
+scenario plug-out for 5s {
     at 0s set supply.volts 12V
+    at 1s set pc.go 1
     at 1500ms set supply.volts 0V
     at 2s set supply.volts 12V
+    at 4s press sw for 100ms
     expect pc never "supply broke down"
-    expect volts VSERVO 11.5V..12V from 2500ms
+    expect pc "board holding: supply too low" from 2s to 2500ms
+    expect volts VSERVO 11.5V..12.2V from 2500ms
+    expect pc never "board running" from 1600ms to 4s
+    expect pc "board running" from 4s
+}
+
+// The jaws close on something 30 degrees before their goal, and stay there. crates/nihilo-native/tests/servo/guard.c has a
+// minute of it.
+scenario grips for 8s {
+    at 0s set gripper.high 5
+    at 0s set supply.volts 12V
+    at 1s set pc.go 1
+    at 2100ms set pc.go 0
+    at 6s set pc.go 1
+    expect pc never "board holding"
+    expect current gripper 0.4A..0.7A from 4s to 6s // out of the supply; 1.1 A in its motor
 }
 
 // 0.1 ohm between the contacts of a socket.

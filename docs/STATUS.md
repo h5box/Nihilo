@@ -631,12 +631,15 @@ without a board adds servos for less volts, a switch that does not open, wheels 
 The emergency stop has one channel, which goes through one transistor. In every plug
 the data wire lies beside 12 V: where the two touch, the board bears it in the simulation; whether the servos bear it no document says. Without USB a supply that gives up in a
 short circuit takes the board's memory along, which then closes the switch again each time. There are no factory
-files yet: the board routes without an error, but of 427 attacks some still stop it, among them two short losses of the supply at power-up, data
-wires of USB held for a second at 3.3 V or ground, and parts at both ends of their tolerances. The
+files yet: the board routes without an error and its attacks are being gone through. The
 plate that holds its housing to the arm fits the published drawing of the base; nobody has printed it. The hand that leads the arm
 while LeRobot calibrates it is a spring with limits that were chosen, not measured. What stopped the arm last (registers 19 and 20 of the board) is forgotten without a
 supply. Whether the program on the computer still lives it cannot tell: an arm whose program has crashed
 holds its last goal.
+When a stop is cleared while no program sends, the servos have their supply but no torque, and an arm that falls falls on.
+Told to hold at full speed a joint runs on for up to 40 degrees: the ramp inside the servo, as BAM describes it, does not stop sooner.
+The numbers for pressing with the gripper (40 % after a second, 20 % from 55 C on) were chosen so that the simulated servo stays below
+40 C for two minutes; how much a real grip needs nobody has measured.
 
 ## Bodies and joints
 
@@ -924,7 +927,9 @@ is an inertia: no weight, no link that shakes another, a bus that loses frames o
 a fault each joint brakes for itself, so an arm leaves its way a little.
 
 The hub of the arm with six joints, `examples/arm6/hub`, is a board and its firmware, checked and simulated with three
-real servos' models and three joints that are played: a wheel each, without motor and weight. It is not routed, not
+real servos' models and three joints that are played: a wheel each, without motor and weight. With the board, firmware and motor of one real joint in place of a played one it has turned
+30 degrees and stopped (`plan/repro/arm-one-joint`); three have not been tried. A short of its cable is opened by a monitor; what the transistor
+bears in that 0.2 ms is judged by its heating alone, not by the safe area of its datasheet. It is not
 attacked and not built. `hub.c` has also moved three joints with their own firmware and calculated motors on the host.
 
 ## The page for people

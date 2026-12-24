@@ -53,7 +53,7 @@ part Sts3215C018 {
     source {
         maker "Feetech"; mpn "STS3215-C018"; supplier "OpenELAB"
         price 29.1USD // 27.25 EUR, at 1.0678 USD of the European Central Bank on 23 December
-        as-of "2026-12-24"; datasheet "https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf"
+        as-of "2026-12-24"; datasheet "https://docs.waveshare.com/ST3215_Servo"
     }
     body 45.2mm x 24.7mm x 35mm color "#202020"
     // Motor and gears are there without a supply, too: the model itself knows when the electronics run.
