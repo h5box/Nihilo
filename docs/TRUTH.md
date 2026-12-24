@@ -123,7 +123,7 @@ So code and constants of a control loop belong into the RAM: `HAL_IN_RAM`, and n
 
 ## What was not asked
 
-Lamps, I2C and CAN with a partner, the converter against a known voltage, the radio, currents, heat. All of it needs a wire
+Lamps, I2C and CAN with a partner, the converter against a known voltage, the radio, heat, currents in sleep or with something at the pins. All of it needs a wire
 or an instrument.
 
 ## How to start a board after flashing

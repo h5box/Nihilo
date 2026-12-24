@@ -38,6 +38,9 @@ unplug it and plug it in again.
 | `store-many` | whether 80 blocks written one after the other are all kept | `store-*` |
 | `speed` | every way to read the flash, and how fast it is. **The simulation refuses most of them**: it knows those that our own start-up code uses | `flash-reading-*` |
 | `soak` | hours of work: clock, beat, flash, settings, port; `PYTHONPATH=.. python soak.py LOG HOURS` listens | - |
+| `loader` | not a device: `watch.py` shows how long a chip stays in its loader over USB, `calm.py` stops its watchdogs in time (`PYTHONPATH=..`) | - |
+| `stairs` | what the chip draws in ten kinds of work, three seconds each, with a meter in the cable; `steps.py` averages the meter's file | `current-*` |
+| `arm-bare` | the firmware of `examples/arm-driver` on a chip with nothing at its pins; its own README says how | `arm-bare-*` |
 
 A record whose name says `simulated` is what the simulation of that commit answered. `fourth-revision-0.4.txt` holds two runs one after the
 other, so in a comparison everything of the second is "not said".
