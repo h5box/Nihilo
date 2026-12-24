@@ -480,21 +480,24 @@ impl Tables<'_, '_> {
     fn taps(&mut self) {
         let p = self.plan;
         let (mut rows, mut copies, mut stores, mut loads) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        let mut sag = 0;
         for t in &p.taps {
+            let k = p.home(*t).expect("a tap is no ground").0;
             let (first, first_store, first_load) = (copies.len(), stores.len(), loads.len());
-            copies.extend((1..p.clusters.len()).filter(|k| p.clusters[*k].rails.contains(t)).map(|k| p.position(k, *t) as i64));
+            copies.extend((0..p.clusters.len()).filter(|k| p.clusters[*k].rails.contains(t)).map(|k| p.position(k, *t) as i64));
             // One that leads to a signal holds nothing: that net goes along.
-            let on = |e: &super::plan::PlacedElement| e.kind == ElementKind::Capacitor && e.cluster == Some(0) && e.nodes.contains(t);
+            let on = |e: &super::plan::PlacedElement| e.kind == ElementKind::Capacitor && e.cluster == Some(k) && e.nodes.contains(t);
             stores.extend((0..p.elements.len()).filter(|i| on(&p.elements[*i])).map(|i| i as i64));
             let here = |l: &Load| p.draws_from_supply(l) && l.from == *t;
             loads.extend((0..p.loads.len()).filter(|i| here(&p.loads[*i])).map(|i| i as i64));
             rows.push(format!(
-                "{{{}, {first}, {}, {first_store}, {}, {first_load}, {}}}",
-                p.position(0, *t),
+                "{{{}, {k}, {first}, {}, {first_store}, {}, {first_load}, {}, {sag}}}",
+                p.position(k, *t),
                 copies.len() - first,
                 stores.len() - first_store,
                 loads.len() - first_load
             ));
+            sag += p.clusters[k].nodes.len();
         }
         self.table("nh_tap_def", "taps", &rows);
         self.numbers("tap_copies", &copies);
@@ -540,7 +543,8 @@ impl Tables<'_, '_> {
     fn clusters(&mut self, solvers: &[String], strides: &[String]) {
         let p = self.plan;
         let (mut rows, mut pins, mut shared) = (Vec::new(), Vec::new(), Vec::new());
-        let (mut modal, mut terms) = (0, 0);
+        let (mut modal, mut terms, mut members) = (0, 0, 0);
+        let of = |t: &usize| p.home(*t).map(|(k, _)| k);
         for (k, c) in p.clusters.iter().enumerate() {
             let (first, first_shared) = (pins.len(), shared.len());
             pins.extend(c.pins.iter().map(|i| *i as i64));
@@ -549,7 +553,7 @@ impl Tables<'_, '_> {
             let gates = super::plan::range_of(&p.gates, |g| p.elements[g.element].cluster == Some(k));
             let count = |fits: fn(MeterKind) -> bool| p.meters[c.meters.clone()].iter().filter(|m| fits(m.kind)).count();
             rows.push(format!(
-                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}, {:?}, {}, {}, {}, {}}}",
+                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}, {}, {}, {}, {members}, {:?}, {}, {}, {}, {}}}",
                 solvers[k],
                 strides[k],
                 c.at,
@@ -576,12 +580,16 @@ impl Tables<'_, '_> {
                 c.pins.iter().filter(|i| p.pins[**i].guard != Guard::None).count(),
                 c.simple,
                 c.states,
+                number(p.home_of(k)),
+                p.taps.iter().position(|t| of(t) == Some(k)).unwrap_or(0),
+                p.taps.iter().filter(|t| of(t) == Some(k)).count(),
                 c.still,
                 stacks.start,
                 stacks.len(),
                 gates.start,
                 gates.len()
             ));
+            members += (p.supplies..p.clusters.len()).filter(|other| k < p.supplies && p.home_of(*other) == Some(k)).count();
             modal += (c.states > 0) as usize;
             terms += c.terms();
         }
@@ -597,6 +605,7 @@ impl Tables<'_, '_> {
         let counts = [
             ("positions", positions),
             ("clusters", p.clusters.len()),
+            ("supplies", p.supplies),
             ("elements", p.elements.len()),
             ("cards", cards),
             ("stores", self.first.store[p.clusters.len()]),

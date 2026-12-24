@@ -89,6 +89,41 @@ fn a_converter_against_switches() {
     }
 }
 
+/// The controller of a converter thinks anew every few periods. What stands for the mean of the periods goes to where
+/// the new share puts it and does not follow an edge that is not there, picosecond by picosecond.
+#[test]
+fn a_share_that_changes_all_the_time() {
+    let leg = Leg { name: "x", high: "vin", mid: "sw", duty: &[0.3], hertz: 500e3, ohms: [0.03, 0.02], vf: 0.8, dead: 20e-9 };
+    let mut b = buck(&leg, 1.0);
+    // The capacitor for its upper gate, and what the gate takes.
+    b.element("boot", Capacitor, &["BOOT", "SW"], &[("farads", 100e-9), ("esr", 0.01)]);
+    b.resistor("gate", "BOOT", "SW", 1e4);
+    let d = Device::of(&b);
+    let (duty, out) = (d.param("leg.e.duty"), d.net("OUT"));
+    let (steps, each) = (300, 6e-6);
+    let mut text = String::new();
+    for n in 0..steps {
+        let t = f64::from(n) * each;
+        let share = 0.3 + 0.02 * (2.0 * PI * 2e3 * t).sin();
+        text += &format!("{} param {duty} {share:?} 0 1\n{} volts {out}\n", ps(t), ps(t + 0.99 * each));
+    }
+    text += &format!("{} end\n", ps(f64::from(steps) * each));
+    let (exact, fast) = (d.run(&text, &["exact"]), d.run(&text, &["fast", "time"]));
+    assert_eq!((exact.error(), fast.error()), (None, None));
+    // Not while the output comes up from nothing.
+    let course = |r: &Run| r.volts().iter().skip(100).map(|v| v.1[0]).collect::<Vec<_>>();
+    let (want, got) = (course(&exact), course(&fast));
+    let (low, high) = want.iter().fold((f64::MAX, f64::MIN), |(a, b), v| (a.min(*v), b.max(*v)));
+    assert!(high - low > 0.3, "{low} V to {high} V");
+    // The mean goes without the ripple of 10 mV, half of which may be there at any moment.
+    for (n, (got, want)) in got.iter().zip(&want).enumerate() {
+        close(&format!("V after step {n}"), *got, *want, 0.02);
+    }
+    let solves = fast.time().solves / f64::from(steps);
+    println!("{solves:.1} calls of a solver for each");
+    assert!(solves < 20.0, "{solves} calls of a solver for each");
+}
+
 /// A chip that holds its high side closed loses its supply: the switches open with it, and nothing goes through any
 /// more. Closed for good there is no edge to come at which that could be noticed.
 #[test]

@@ -86,6 +86,9 @@ typedef struct nh_msg {
 #define NH_EVEN 0x04
 #define NH_ODD 0x08
 #define NH_STOP2 0x10
+/* Serial, for nh_listen() only. A line that is low when the receiver comes on is a start bit that begins now.
+ * Without it one waits until the line falls. */
+#define NH_FROM_LOW 0x20
 /* CAN. EXTENDED: 29 bits of identifier; FD: up to 64 bytes, in the fast phase with fast_ps. */
 #define NH_EXTENDED 0x02
 #define NH_FD 0x04
@@ -279,7 +282,8 @@ bool nh_passed_on(nh_part *p, int port);
 /* What the receiver of a port is set to: bit_ps, fast_ps, bits and flags. NULL: it is off.
  * Until this is called it takes what comes, whatever its rate. On CAN one that is set to another
  * rate, or without NH_FD when a frame has it, destroys the frame for all, as it does in
- * reality, unless it is NH_SILENT or NH_PASSIVE. On an SPI target `bits` is the length of its
+ * reality, unless it is NH_SILENT or NH_PASSIVE. A serial receiver that comes on in the middle of a character
+ * makes of the rest of it what a real one does, see NH_FROM_LOW. On an SPI target `bits` is the length of its
  * words and `flags` its mode; it says a fault if the controller uses another. */
 void nh_listen(nh_part *p, int port, const nh_msg *as);
 

@@ -12,7 +12,7 @@ use crate::body::{Motion, Moves};
 use crate::build::Image;
 use crate::number::{Numbers, all_values};
 use link::{Link, Request};
-use nihilo_ir::{Action, Design, Diag, Fidelity, LogLine, NetId, NodeReport, PartId, Scenario, SimReport, Unit, format_si};
+use nihilo_ir::{Action, Design, Diag, Fidelity, LogLine, NetId, NodeReport, PartId, Scenario, SimReport, StimulusDef, Unit, format_si};
 use report::Layout;
 pub use report::Seen;
 pub use snapshot::Snapshot;
@@ -119,7 +119,7 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 7;
+const PROTOCOL: u32 = 9;
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
@@ -436,7 +436,8 @@ impl Session {
         self.step(node, &Step { act: PARAM, index, value, span: 0, bytes: &[] })
     }
 
-    fn act(&mut self, node: Option<usize>, action: &Action) -> Result<(), Diag> {
+    /// What a scenario can do, now.
+    pub fn act(&mut self, node: Option<usize>, action: &Action) -> Result<(), Diag> {
         let step = self.known.step(action)?;
         self.step(node, &step)
     }
@@ -485,6 +486,18 @@ impl Session {
         let answer = self.ask(Request::Volts, &w)?;
         let volts = <[u8; 8]>::try_from(answer).map_err(|_| self.link.distrust())?;
         Ok(f64::from_ne_bytes(volts))
+    }
+
+    /// Every stimulus with what it is now, in the order of the parts.
+    pub fn stimuli(&mut self, node: usize) -> Result<Vec<(PartId, StimulusDef, f64)>, Diag> {
+        let mut w = Writer::default();
+        w.index(self.known.node(Some(node))?);
+        let answer = self.ask(Request::Knobs, &w)?;
+        let d = &self.known.design;
+        let all = (0..d.parts.len()).flat_map(|p| d.def(p).stimuli.iter().map(move |s| (p, s.clone())));
+        let (values, rest) = answer.as_chunks::<8>();
+        let all: Vec<_> = all.zip(values).map(|((p, s), v)| (p, s, f64::from_ne_bytes(*v))).collect();
+        if rest.is_empty() && all.len() == values.len() { Ok(all) } else { Err(self.link.distrust()) }
     }
 
     /// Keeps the core from starting, as on a chip nobody has programmed yet. When

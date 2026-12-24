@@ -111,11 +111,72 @@ fn a_regulator_switched_off() {
     assert_eq!(findings_of(SWITCHED_OFF), [""; 0]);
 }
 
+/// A supply that is lower for 100 ns was lower: only what lasts less than 10 ps is the charge of a track.
+/// Behind 50 mohm the regulator has its 1 uF, 0.86 uF of it left at 5 V: 3 V + 2 V exp(-100 ns / 43 ns) = 3.195 V.
+#[test]
+fn a_supply_that_sags_for_a_moment() {
+    let from = SWITCHED_OFF.find("scenario off").unwrap();
+    let source = format!(
+        "{}scenario sags for 20ms {{ at 0ms set en.volts 5V\n at 10ms pulse s.volts 3V for 100ns\n expect volts VIN 4V.. from 5ms }}",
+        &SWITCHED_OFF[..from]
+    );
+    let p = fake::project(&source);
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let r = fake::run(&image, &d, "sags");
+    assert!(!r.checks[0].passed && r.checks[0].measured.starts_with("3.19"), "{:?}", r.checks);
+}
+
 /// 1.03 V at the gate: off with the threshold of the model, on with a lower one.
 #[test]
 fn a_gate_between_on_and_off() {
     let found = findings_of(HALF_ON);
     assert!(found.len() == 1 && found[0].starts_with("S002") && found[0].contains("the gate rests at 1.03 V"), "{found:?}");
+}
+
+/// Whoever opens a contact in a scenario wants to see what follows: that is a warning, and no reason to fail. The same gate
+/// behind a contact that nobody has touched is an error.
+#[test]
+fn a_wire_that_the_scenario_opens() {
+    let found = |volts: &str, story: &str| {
+        let device = HALF_ON.replace("world/bench-supply", "world/bench-supply, world/bench-touch");
+        let device = device.replace("harness {", "harness { w: Source\n w.P -- G\n w.N -- GND\n");
+        let p = fake::project(
+            &device
+                .replace("at 0ms", &format!("at 0ms set w.volts {volts}\n {story}\n at 0ms"))
+                .replace("expect volts D 3V.. from 50ms", ""),
+        );
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let run = |sc| run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &d.scenarios.iter().map(run).collect::<Vec<_>>()).0
+    };
+    assert_eq!(found("0V", "").len(), 0);
+    let cut = found("0V", "at 40ms set w.plugged 0");
+    assert!(cut.len() == 1 && cut[0].code == "S002" && !cut[0].is_error(), "{cut:?}");
+    assert!(cut[0].message.ends_with("; the scenario has opened `w.plugged` in front of it before"), "{cut:?}");
+    // It opens too late to be the reason, or is closed again.
+    for story in ["at 90ms set w.plugged 0", "at 1ms set w.plugged 0\n at 2ms set w.plugged 1"] {
+        let whole = found("1.03V", story);
+        assert!(whole.len() == 1 && whole[0].is_error(), "{story}: {whole:?}");
+    }
+}
+
+/// A computer finds a voltage on its cable that the device has from a signal, not from a supply.
+#[test]
+fn what_feeds_the_cable() {
+    let device = GATED.replace("world/bench-supply", "world/bench-supply, world/usb-host").replace("at 0ms set sensor.volts VOLTS", "");
+    let device = device.replace("sensor: BenchSupply\n        sensor.P -- VS\n        sensor.N -- GND", "");
+    let device = device.replace("harness {", "harness { pc: UsbHost\n pc.VBUS -- VS\n pc.GND -- GND");
+    let p = fake::project(&device);
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let run = |sc| run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+    let found = findings(&d, &d.scenarios.iter().map(run).collect::<Vec<_>>()).0;
+    let fed = found.iter().find(|x| x.code == "S002").unwrap();
+    assert!(fed.message.contains("feeds VBUS from behind"), "{fed:?}");
+    let help = fed.help.as_deref().unwrap();
+    assert!(help.contains("uA from SDA through the protection of env.SDA"), "{help}");
 }
 
 const GATED: &str = r#"
@@ -160,7 +221,7 @@ fn a_sensor_fed_by_its_bus() {
 }
 
 const PRESSED: &str = r#"
-use mcu/ch32v003, passive, switch/ts1187a, world/bench-supply
+use mcu/ch32v003, passive, switch/ts1187a, crystal/smd3225, world/bench-supply
 device Pressed {
     net V 3.3V
     net BTN
@@ -214,6 +275,8 @@ fn a_button_that_floats() {
     assert_eq!(found("V -- up: Res(10k) -- BTN", "HAL_IN"), [""; 0]);
     // A resistor that leads to nothing holds nothing.
     assert_eq!(found("net FAR\n    FAR -- up: Res(10k) -- BTN", "HAL_IN").len(), 1);
+    // The oscillator of the chip holds both ends of its crystal.
+    assert_eq!(found("net FAR\n    y: Crystal8M\n    y.X1 -- BTN\n    y.X2 -- FAR\n    y.CASE -- GND", "HAL_IN"), [""; 0]);
 }
 
 /// The first promise that breaks says that the firmware drives a pin without a wire; a pin that is kept low because nobody
