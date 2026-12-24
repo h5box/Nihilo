@@ -56,6 +56,17 @@ shows text is a pseudo terminal, `build/live/NAME`; it runs at the rate that the
 and a program that sets another is told of, but not obeyed. A pseudo terminal has no lines like
 DTR and RTS. One device at a time.
 
+## Machines
+
+Machines are read and checked, not more. `nihilo check` takes them, and their scenarios are read
+with every name and unit looked up, but nothing plays them: neither bodies nor several devices with
+firmware of their own are in the simulator yet. All other commands work on one of its devices.
+
+What `check` does not see: how long a stop takes, and what motors feed back meanwhile; how full a
+bus is, its rate and the length of its line; how warm a wire gets; tracks and contacts on the way of
+a supply; whether bodies hit each other. The mass of a unit is that of a point. Closed chains and a
+base that moves cannot be said.
+
 ## What the source cannot say
 
 - An enclosure is a box of two halves with openings. It has no clear pane over a display or a
@@ -176,8 +187,14 @@ but no command, no source and no scenario uses them yet.
 - Reduced joints have been fitted to servos computed in tests, not yet to a board with its firmware. They know no
   dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond
   that shows as the distance that is reported with it.
-- A film of the poses over time plays in a page of its own, with simple solids instead of the real shapes and without the
-  torques; `nihilo view` does not show it yet.
+- The bodies of a machine take a gear that gives way as damped by a twentieth of the critical value, which is an estimate. What is lost
+  in a gear is taken as dry friction, so one with less than half its power left locks itself. Links of a machine pass
+  through each other.
+- Joints can be found from a record of angles by the library, not yet by a command. It has only been tried on records of simulated
+  machines. It believes the masses of the description, sees neither currents nor limits of the torque, and its
+  uncertainty is that of the scatter: what the model leaves out comes on top.
+- A film of the poses, torques, currents and temperatures over time plays in a page of its own. Who makes the film has to
+  hand over all of it: no simulation writes one yet, and `nihilo view` does not show it yet.
 - Links pass through each other, the table and the floor, except where pads and blocks were given: balls and corners
   against boxes and the ground, at most 32 contacts at a time. Edges do not meet edges, two round things do not meet, and a
   corner beside a block does not see it. No robot description brings pads along, and none is written out with them.

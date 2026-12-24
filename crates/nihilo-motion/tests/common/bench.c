@@ -1,11 +1,13 @@
 /* Moves the bodies of `machine` as the lines on standard input say, for the tests. */
-#include "nh_bodies.h"
+#include "nh_acts.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 extern const nh_machine machine;
+extern const nh_act acts[];
+extern const int acts_count;
 
 /* A loop that holds an angle, as MuJoCo's <position>. */
 static struct {
@@ -98,6 +100,20 @@ int main(void) {
         } else if (!strcmp(what, "step")) {
             numbers(x, 2);
             steps((long)x[0], x[1]);
+        } else if (!strcmp(what, "play")) {
+            /* From second x[0], so many steps of so many microseconds. */
+            numbers(x, 3);
+            uint64_t us = (uint64_t)x[2], now = (uint64_t)(x[0] * 1e6 + 0.5);
+            for (long i = 0; i < (long)x[1]; i++, now += us) {
+                nh_acts_tell(acts, acts_count, now * 1000000, b);
+                nh_bodies_step(&machine, b, (double)us * 1e-6);
+            }
+        } else if (!strcmp(what, "turns")) {
+            numbers(x, 2);
+            nh_bodies_rotor(b, (int)x[0], x[1]);
+        } else if (!strcmp(what, "twist")) {
+            numbers(x, 2);
+            nh_bodies_twist(b, (int)x[0], x[1]);
         } else if (!strcmp(what, "keep")) {
             memcpy(kept, b, size);
         } else if (!strcmp(what, "back")) {
@@ -129,15 +145,14 @@ int main(void) {
             numbers(x, 5);
             double volts = x[0], ohms = x[1], kt = x[2], h = x[4] / (long)(x[4] / x[3] + 0.5), angle, speed;
             for (long i = (long)number(); i > 0; i--) {
-                double inertia[NH_LINKS], acceleration[NH_LINKS], sum = 0;
-                nh_bodies_shaft(&machine, b, k, &angle, &speed);
-                nh_bodies_feel(&machine, b, x[4], inertia, acceleration);
+                nh_lent lent[NH_LINKS];
+                nh_bodies_lend(&machine, b, x[4], lent);
+                angle = lent[k].angle, speed = lent[k].speed;
                 for (double t = 0; t < x[4] - 0.5 * h; t += h) {
-                    double torque = kt * (volts - kt * speed) / ohms;
-                    speed += h * (acceleration[k] + torque / inertia[k]);
-                    sum += torque * h;
+                    speed += h * (lent[k].torque + kt * (volts - kt * speed) / ohms) / lent[k].inertia;
+                    angle += h * speed;
                 }
-                nh_bodies_motor(b, k, sum / x[4]);
+                nh_bodies_take(b, x[4], k, &lent[k], speed);
                 nh_bodies_step(&machine, b, x[4]);
                 double after;
                 nh_bodies_shaft(&machine, b, k, &angle, &after);

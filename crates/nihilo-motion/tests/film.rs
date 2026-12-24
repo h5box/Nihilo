@@ -83,3 +83,21 @@ fn an_empty_film() {
     let film = Film::new(&b, 0.01, &[]);
     assert_eq!(film.poses(1.0).len(), b.links.len());
 }
+
+/// Curves of any size stay within 0.15 % of their span and need few bytes.
+#[test]
+fn curves_are_small_and_true() {
+    let b = read(SO101);
+    let mut film = Film::new(&b, 0.01, &vec![b.poses(&vec![0.0; b.links.len()]); 1001]);
+    for (size, middle) in [(3.0, 0.0), (4e-5, 0.0), (7e4, 1e5), (40.0, 60.0), (0.0, 12.0), (0.0, 0.0)] {
+        let values: Vec<f64> =
+            (0..=1000).map(|i| f64::from(i) * 0.01).map(|t| middle + size * (3.0 * t).sin() * (-0.2 * t).exp()).collect();
+        film.curve(1, Quantity::Torque, &values, None);
+        let curve = film.curves.last().unwrap();
+        let worst = values.iter().enumerate().map(|(i, v)| (curve.at(i as f64) - v).abs()).fold(0.0, f64::max);
+        let span = if size > 0.0 { 2.0 * size } else { middle.max(1e-3) };
+        let bytes = serde_json::to_string(curve).unwrap().len();
+        println!("{size} around {middle}: off by {worst:.1e}, {bytes} bytes");
+        assert!(worst <= 1.5e-3 * span && bytes < 1500);
+    }
+}

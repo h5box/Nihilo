@@ -89,14 +89,14 @@ impl Writer<'_> {
         if self.merged.contains(&i) {
             for c in children() {
                 let back = self.b.links[c].pose.back();
-                let mut all: Vec<(usize, Pose)> = before.iter().map(|&(j, p)| (j, back.then(p))).collect();
+                let mut all: Vec<(usize, Pose)> = before.iter().map(|&(j, p)| (j, back.carry(p))).collect();
                 all.push((i, back));
                 self.link(c, depth, all);
             }
             return;
         }
         // Where the body stands when all its joints are at zero.
-        let first = before.first().map_or(l.pose, |&(j, p)| self.b.links[j].pose.then(p.back()));
+        let first = before.first().map_or(l.pose, |&(j, p)| self.b.links[j].pose.carry(p.back()));
         if let Some(a) = l.joint.axis().filter(|a| !rigid(a)) {
             self.rotor(a, &l.joint, first, depth);
         }
