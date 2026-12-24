@@ -393,6 +393,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
         screw_mm: r.enclosure.as_ref().map(|e| e.screws.length_mm),
         jig: r.test.as_ref().is_some_and(|t| !t.jig.is_empty()),
         untested: r.test.is_none(),
+        unfound: r.test.as_ref().map(|t| report::unfound(d, &t.coverage)).unwrap_or_default(),
     };
     for (name, bytes) in nihilo_fab::factory_files_with(d, l, &beside).into_iter().chain(nihilo_fab::kicad_project(&r.laid, l)) {
         p.add(&format!("electronics/{name}"), "", bytes);

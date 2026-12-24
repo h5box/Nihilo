@@ -3,6 +3,7 @@
 use crate::fab::Results;
 use crate::redteam::{judged, word};
 use nihilo_ir::*;
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 /// Lines of the tables of heat, edges and emissions.
@@ -42,6 +43,57 @@ fn unnoticed(d: &Design, c: &Coverage) -> Option<String> {
     let more = names.len().saturating_sub(NAMED);
     let rest = if more > 0 { format!(" and {more} more") } else { String::new() };
     (!names.is_empty()).then(|| format!("a board passes even without {}{rest}", names[..names.len() - more].join(", ")))
+}
+
+/// The mistakes that the test does not find, by what a person looks at to find them: the three largest groups,
+/// each with the parts that have most of them.
+pub fn unfound(d: &Design, c: &Coverage) -> Vec<String> {
+    const GROUPS: usize = 3;
+    const NAMED: usize = 8;
+    let looks = [
+        ("Contacts of plugs that are loose or soldered together", "Plug a real cable into"),
+        ("Capacitors that are missing or not soldered, which others beside them hide", "Look at"),
+        ("Parts against surges that are missing, turned around or not soldered", "Look at"),
+        ("Solder between two leads", "Look at"),
+        ("Leads that are not soldered", "Look at"),
+        ("Other parts that are missing or turned around", "Look at"),
+    ];
+    type Group = ((&'static str, &'static str), BTreeMap<PartId, usize>);
+    let mut groups: Vec<Group> = looks.into_iter().map(|look| (look, BTreeMap::new())).collect();
+    for (i, (fault, step)) in c.faults.iter().enumerate() {
+        if step.is_some() || c.harmless.contains(&i) {
+            continue;
+        }
+        let class = |part: PartId| d.def(part).class;
+        let is_plug = |part: PartId| class(part) == PartClass::Connector;
+        let (group, part) = match *fault {
+            Fault::Open { pin } if is_plug(pin.part) => (0, pin.part),
+            Fault::Bridge { a, b } if is_plug(a.part) || is_plug(b.part) => (0, if is_plug(a.part) { a.part } else { b.part }),
+            Fault::Bridge { a, .. } => (3, a.part),
+            Fault::Missing { part } | Fault::Reversed { part } | Fault::Open { pin: PinRef { part, .. } } => {
+                let guard = class(part) == PartClass::Diode && d.def(part).ratings.esd_contact_volts.is_some();
+                let group = match (class(part), fault) {
+                    (PartClass::Capacitor, _) => 1,
+                    _ if guard => 2,
+                    (_, Fault::Open { .. }) => 4,
+                    _ => 5,
+                };
+                (group, part)
+            }
+        };
+        *groups[group].1.entry(part).or_default() += 1;
+    }
+    let all = |parts: &BTreeMap<PartId, usize>| parts.values().sum::<usize>();
+    groups.retain(|g| !g.1.is_empty());
+    groups.sort_by_key(|g| std::cmp::Reverse(all(&g.1)));
+    let told = |((what, look), parts): &Group| {
+        let mut most: Vec<(PartId, usize)> = parts.iter().map(|(part, n)| (*part, *n)).collect();
+        most.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+        let names: Vec<&str> = most.iter().take(NAMED).map(|(part, _)| d.parts[*part].refdes.as_str()).collect();
+        let rest = if most.len() > NAMED { format!(" and {} more", most.len() - NAMED) } else { String::new() };
+        format!("{what}: {} possible mistakes. {look} {}{rest}.", all(parts), names.join(", "))
+    };
+    groups.iter().take(GROUPS).map(told).collect()
 }
 
 /// What the test of finished boards is worth.
@@ -463,6 +515,46 @@ mod tests {
         let many = d.real_parts().map(|(part, _)| (Fault::Missing { part }, None)).collect();
         let many = unnoticed(&d, &Coverage { faults: many, ..Coverage::default() }).unwrap();
         assert!(many.split(", ").count() == 6 && many.ends_with(" more"), "{many}");
+    }
+
+    /// Whoever holds a board that passed looks where most mistakes are left.
+    #[test]
+    fn what_the_test_does_not_find_has_places() {
+        let sample = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel");
+        let d = compile(&Project::load(sample.as_ref()).unwrap()).design.unwrap();
+        let of = |class: PartClass| d.real_parts().map(|(id, _)| id).find(|id| d.def(*id).class == class).unwrap();
+        let (plug, cap, chip) = (of(PartClass::Connector), of(PartClass::Capacitor), d.mcus().next().unwrap());
+        let open = |part, pin| Fault::Open { pin: PinRef { part, pin } };
+        let bridge = |pin| Fault::Bridge { a: PinRef { part: chip, pin }, b: PinRef { part: chip, pin: pin + 1 } };
+        let faults = vec![
+            (Fault::Missing { part: cap }, None),
+            (open(plug, 0), None),
+            (open(plug, 1), None),
+            (open(chip, 3), None),
+            (open(chip, 4), Some(2)),
+            (bridge(1), None),
+            (bridge(2), None),
+            (bridge(3), None),
+            (bridge(4), None),
+            (open(cap, 0), None),
+            (open(cap, 1), None),
+        ];
+        let c = Coverage { reasons: vec![String::new(); faults.len()], faults, harmless: vec![8] };
+        let told = unfound(&d, &c);
+        let name = |part: PartId| d.parts[part].refdes.as_str();
+        assert_eq!(told.len(), 3, "{told:?}");
+        assert!(
+            told[0].starts_with("Capacitors that are missing or not soldered, which others beside them hide: 3 ")
+                && told[0].ends_with(&format!("{}.", name(cap))),
+            "{told:?}"
+        );
+        assert!(told[1].starts_with("Solder between two leads: 3 ") && told[1].ends_with(&format!("{}.", name(chip))), "{told:?}");
+        assert!(
+            told[2].starts_with("Contacts of plugs that are loose or soldered together: 2 ")
+                && told[2].ends_with(&format!("{}.", name(plug))),
+            "{told:?}"
+        );
+        assert!(unfound(&d, &Coverage::default()).is_empty());
     }
 
     fn results(d: &Design) -> Results {

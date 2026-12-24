@@ -226,12 +226,15 @@ fn five_of_the_example() {
     assert!(own.contains("No more than 2.5 mm may stand out there"), "{own}");
     // The module rests on its pin header, whose plastic is higher than that.
     assert!(!own.contains("stands 1.5 mm"), "{own}");
-    let with = Read::new(order_sheet_with(d, l, 5, &Beside { screw_mm: Some(10.0), jig: true, untested: false }));
+    let with = Read::new(order_sheet_with(d, l, 5, &Beside { screw_mm: Some(10.0), jig: true, ..Beside::default() }));
     assert!(with.flat("What you buy and solder yourself").contains("M2.5 x 10 mm"));
     assert!(!with.flat("What nobody has verified").contains("length of the screws"));
     assert!(with.text.contains("`test/jig.md`") && !s.text.contains("jig.md"));
     let early = order_sheet_with(d, l, 5, &Beside { untested: true, ..Beside::default() });
     assert!(s.text.contains("test/test.py") && !early.contains("test/test.py") && early.contains("not worked out yet"), "{early}");
+    let unfound = vec!["Leads that are not soldered: 12 possible mistakes. Look at U1.".into()];
+    let told = Read::new(order_sheet_with(d, l, 5, &Beside { unfound, ..Beside::default() }));
+    assert!(told.flat("When the boards arrive").contains("12 possible mistakes") && !s.text.contains("can still have a mistake"));
     assert!(own.contains("the lid turned over, what presses a button"), "{own}");
     assert_eq!(order_sheet(d, l, 5), s.text, "two runs differ");
 }

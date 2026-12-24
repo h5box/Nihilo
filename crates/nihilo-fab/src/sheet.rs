@@ -16,7 +16,7 @@ use nihilo_ir::*;
 use std::collections::BTreeMap;
 
 /// What else is in the package.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Beside {
     /// Length of the screws that close the enclosure.
     pub screw_mm: Option<f64>,
@@ -24,6 +24,8 @@ pub struct Beside {
     pub jig: bool,
     /// The test of finished boards is still worked out, and `test/` is not there.
     pub untested: bool,
+    /// What the test does not find, the most of it first, and what a person can do about it.
+    pub unfound: Vec<String>,
 }
 
 /// `order.md`: what to upload, what to choose, what to look at before paying.
@@ -48,7 +50,7 @@ struct Sheet<'a> {
 
 /// The same with what is known only where the whole package is made.
 pub fn order_sheet_with(d: &Design, l: &Layout, devices: u32, beside: &Beside) -> String {
-    let s = Sheet { d, l, o: Order::new(d, l, devices), file: crate::file_name(d), beside: *beside };
+    let s = Sheet { d, l, o: Order::new(d, l, devices), file: crate::file_name(d), beside: beside.clone() };
     let mut p = Page::default();
     s.head(&mut p);
     let mut count = 0;
@@ -599,6 +601,10 @@ impl<'a> Sheet<'a> {
             ),
         });
         p.list(todo);
+        if !self.beside.unfound.is_empty() {
+            p.say("**A board that passes the test can still have a mistake.** Of those that the test does not find these are the most. Look for them with a magnifier:");
+            p.list(self.beside.unfound.iter().cloned());
+        }
     }
 
     /// Real parts that the assembler does not fit, and why.

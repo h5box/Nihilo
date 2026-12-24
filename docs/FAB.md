@@ -30,6 +30,8 @@ An error at any stage, a scenario that fails, an attack that is not tolerated: n
 It is written as soon as the board has passed all of this. What is in `test/` and the share of mistakes that
 the test finds take longest, and the board does not depend on them: they are added when they are done, and
 until then the report, the page, `manifest.json` and `nihilo deploy` say what is lacking.
+With the test comes, at the end of `order.md`, what it does not find: the three largest groups of possible
+mistakes and the parts to look at.
 
 ## Board files
 
