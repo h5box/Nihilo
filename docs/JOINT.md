@@ -6,6 +6,7 @@ on the computer that tests it.
 | package | what it holds |
 |---|---|
 | `firmware/foc` | `foc.h`: transforms, modulation, current loop, filter of the encoder. `joint.h`: the joint around it, with limits, faults, reactions and calibration |
+| `firmware/joint-can` | `joint_can.h`: the frames, for both ends of the bus. `joint_node.h`: the joint as a node, with its parameters and what it keeps in flash |
 
 The firmware of a board calls it in two places. The interrupt that comes when the three currents
 have been converted fills a `joint_sense`, calls `joint_step()` and writes duties and enable of the
@@ -50,6 +51,73 @@ doubt, all transistors stay off.
 **Calibration** needs a rotor that can turn freely by a little more than two turns and takes five
 seconds. It finds resistance, inductance, pole pairs, direction and angle of the encoder, and the
 error of a magnet that sits beside the axis.
+
+## On the bus
+
+CAN FD with standard identifiers, made for 1 Mbit/s and 5 Mbit/s in the fast part. Numbers are
+little-endian, units SI, positions in rad at the joint. The identifier is a kind plus the number of the
+node, 1 to 127; of two frames the one with the lower identifier goes first.
+
+| identifier | from | bytes | |
+|---|---|---|---|
+| `0x000`, or plus node | anybody | 0 | stop: all nodes, or this one, react as to silence, fault `STOPPED`. No answer |
+| `0x100` + node | hub | 16 | command |
+| `0x180` + node | node | 16 | answer to each command; also once unasked when a fault comes |
+| `0x200` + node | hub | 8 | request |
+| `0x280` + node | node | 8 or 48 | reply |
+
+**Command**
+
+| byte | type | |
+|---|---|---|
+| 0 | 4 + 4 bits | low: 0 off, 1 move; high: counter. A command with the counter of the one before is answered but counts as silence: so a computer that hangs while its controller repeats itself stops the joint |
+| 1 | u8 | version of the protocol, 1 |
+| 2 | i32 | position, urad |
+| 6 | i16 | speed, 0.01 rad/s |
+| 8 | i16 | torque, 0.01 Nm |
+| 10 | u16 | limit of the torque, 0.01 Nm |
+| 12 | u16 | kp, 0.1 Nm/rad |
+| 14 | u16 | kd, 0.01 Nm s/rad |
+
+**Answer**
+
+| byte | type | |
+|---|---|---|
+| 0 | 4 + 4 bits | low: 0 off, 1 running, 2 calibrating, 3 fault; high: counter of the command |
+| 1 | u8 | fault, see below |
+| 2 | i32 | position, urad |
+| 6 | i16 | speed, 0.01 rad/s |
+| 8 | i16 | torque of the magnets times the ratio, 0.01 Nm |
+| 10 | u16 | supply, 0.01 V |
+| 12 | i8 | winding, calculated, C |
+| 13 | i8 | board, C |
+| 14 | bits | 0 referenced, 1 calibrated, 2 gives less than full current because of heat, 3 last command refused |
+| 15 | u8 | version, 1 |
+
+**Request**: operation (u8), a tag that comes back (u8), index (u16), value (32 bits). The reply begins with
+the same four bytes, with `0x80` added to the operation where it was refused; the value then says why: 1 unknown, 2 read
+only, 3 out of range or not fitting to the other parameters, 4 not now.
+
+| operation | |
+|---|---|
+| 1 read, 2 write | a parameter by its index; the reply has its value. Written only while the joint is off |
+| 3 describe | reply of 48 bytes: from byte 4 type (0 `f32`, 1 `u32`), writable, two of 0, lowest and highest value (`f32`), unit (8 letters), name (24 letters), filled up with 0. A program that asks for the indices 1 to 99 learns all there is |
+| 4 do | index 1 clear a fault, 2 calibrate, 3 reference: the joint is at about `value`, 4 the joint is at 0 now, 5 save |
+
+Written parameters are lost with the supply unless they are saved. A calibration and a new zero save themselves.
+With `wakes_at_rest` the joint takes the position `rest` as its reference when it gets its supply: only for a
+machine that cannot move without it by more than half a turn of a rotor.
+
+| fault | | fault | |
+|---|---|---|---|
+| 1 | too much current, or the gate driver | 9 | silence |
+| 2 | shunts do not add up | 10 | stopped |
+| 3 | supply too high | 11 | calibration: current without voltage |
+| 4 | supply too low | 12 | calibration: a phase is open |
+| 5 | encoder | 13 | calibration: the rotor does not follow |
+| 6 | angle does not fit to the induced voltage | 14 | calibration: other pole pairs |
+| 7 | too hot | | |
+| 8 | thermometer | | |
 
 ## What is shown, and how
 

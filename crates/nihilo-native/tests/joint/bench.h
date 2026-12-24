@@ -74,10 +74,17 @@ double bench_position(const bench *b);
 double bench_random(bench *b); /* normal, variance 1 */
 
 extern int failures;
-void expect(bool good, const char *what, double got, double low, double high);
-#define BETWEEN(what, got, low, high) expect((got) >= (low) && (got) <= (high), what, got, low, high)
-#define NEAR(what, got, want, share)                                                                                   \
-    BETWEEN(what, got, (want) - fabs((want) * (share)), (want) + fabs((want) * (share)))
-#define IS(what, got, want) expect((got) == (want), what, (double)(got), (double)(want), (double)(want))
+/* What is not a number is between nothing. */
+void expect(const char *what, double got, double low, double high);
+#define BETWEEN(what, got, low, high) expect(what, got, low, high)
+#define NEAR(what, got, want, share) near(what, got, want, share)
+#define IS(what, got, want) near(what, (double)(got), (double)(want), 0)
+void near(const char *what, double got, double want, double share);
+
+/* In wire.c. */
+void test_wire(void);
+void test_node(void);
+void test_flash(void);
+void test_any_frame(void);
 
 #endif

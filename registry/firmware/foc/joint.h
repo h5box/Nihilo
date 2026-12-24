@@ -41,6 +41,7 @@ typedef enum {
     JOINT_TOO_HOT,        /* a sensor or the calculated winding is above its limit */
     JOINT_NO_THERMOMETER, /* a sensor says what cannot be */
     JOINT_SILENCE,        /* no command for `patience_s` */
+    JOINT_STOPPED,        /* joint_stop() */
     JOINT_OFFSETS,        /* calibration: current without voltage */
     JOINT_NO_MOTOR,       /* calibration: a phase is open, or the resistance cannot be */
     JOINT_NO_TURN,        /* calibration: the rotor did not follow the field */
@@ -159,7 +160,8 @@ typedef struct {
     foc_dq stray; /* induced voltage that the encoder does not explain */
 
     foc_tracker rotor;
-    bool seen; /* the encoder has said something */
+    uint32_t reading; /* the last one that was in order, as it came */
+    bool seen;        /* the encoder has said something */
     uint16_t blind;
     int64_t home; /* rotor where the joint is at 0 */
 
@@ -176,7 +178,9 @@ typedef struct {
     uint32_t bent_by[JOINT_BINS];
 } joint;
 
-/* `motor` from an earlier calibration, or 0. */
+/* Whether the numbers can be meant: ranges the right way round, nothing divided by 0. */
+bool joint_sane(const joint_config *c);
+/* `motor` from an earlier calibration, or 0. The configuration has to be sane. */
 void joint_init(joint *j, const joint_config *config, const joint_calibration *motor);
 void joint_step(joint *j, const joint_sense *in, joint_drive *out);
 /* Refused in a fault, during calibration, without calibration, and with a position (kp above
@@ -190,6 +194,11 @@ void joint_temperatures(joint *j, float board, float motor);
 bool joint_reference(joint *j, float position, uint32_t zero_turn);
 /* Only while off. */
 bool joint_calibrate(joint *j);
+/* Other numbers. Only while off, and only sane ones. The reference is lost where the gear, the
+ * motor or the filter of the encoder has become another. */
+bool joint_configure(joint *j, const joint_config *config);
+/* At once, whatever it does: the reaction to silence. */
+void joint_stop(joint *j);
 /* The way back to JOINT_OFF once the cause is gone. */
 void joint_clear(joint *j);
 

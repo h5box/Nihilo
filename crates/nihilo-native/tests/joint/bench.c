@@ -2,9 +2,14 @@
 
 int failures;
 
-void expect(bool good, const char *what, double got, double low, double high) {
+void expect(const char *what, double got, double low, double high) {
+    bool good = got >= low && got <= high;
     printf("%s %-52s %.6g (%.6g .. %.6g)\n", good ? "ok  " : "FAIL", what, got, low, high);
     failures += !good;
+}
+
+void near(const char *what, double got, double want, double share) {
+    expect(what, got, want - fabs(want * share), want + fabs(want * share));
 }
 
 double bench_random(bench *b) {

@@ -766,6 +766,10 @@ int main(int count, char **names) {
         {"shorts", test_shorts},
         {"reference", test_reference},
         {"anything", test_anything},
+        {"wire", test_wire},
+        {"node", test_node},
+        {"flash", test_flash},
+        {"any-frame", test_any_frame},
     };
     int run = 0;
     for (size_t i = 0; i < sizeof all / sizeof *all; i++) {

@@ -7,20 +7,27 @@ use std::process::Command;
 use std::sync::OnceLock;
 
 const FILES: &[(&str, &str)] = &[
-    ("foc.h", include_str!("../../../registry/firmware/foc/foc.h")),
-    ("foc.c", include_str!("../../../registry/firmware/foc/foc.c")),
-    ("joint.h", include_str!("../../../registry/firmware/foc/joint.h")),
-    ("joint.c", include_str!("../../../registry/firmware/foc/joint.c")),
+    ("firmware/foc/foc.h", include_str!("../../../registry/firmware/foc/foc.h")),
+    ("firmware/foc/foc.c", include_str!("../../../registry/firmware/foc/foc.c")),
+    ("firmware/foc/joint.h", include_str!("../../../registry/firmware/foc/joint.h")),
+    ("firmware/foc/joint.c", include_str!("../../../registry/firmware/foc/joint.c")),
+    ("firmware/joint-can/joint_can.h", include_str!("../../../registry/firmware/joint-can/joint_can.h")),
+    ("firmware/joint-can/joint_can.c", include_str!("../../../registry/firmware/joint-can/joint_can.c")),
+    ("firmware/joint-can/joint_node.h", include_str!("../../../registry/firmware/joint-can/joint_node.h")),
+    ("firmware/joint-can/joint_node.c", include_str!("../../../registry/firmware/joint-can/joint_node.c")),
     ("bench.h", include_str!("joint/bench.h")),
     ("bench.c", include_str!("joint/bench.c")),
+    ("wire.c", include_str!("joint/wire.c")),
     ("tests.c", include_str!("joint/tests.c")),
 ];
 
-/// What runs on the chip.
-const FIRMWARE: &[&str] = &["foc.c", "joint.c"];
-
 fn cc() -> Cc {
     Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("joint")).unwrap()
+}
+
+/// Where the files find each other's headers.
+fn includes(dir: &Path) -> [String; 3] {
+    ["", "firmware/foc", "firmware/joint-can"].map(|d| format!("-I{}", dir.join(d).display()))
 }
 
 fn sources(dir: &Path) -> impl Iterator<Item = PathBuf> {
@@ -32,7 +39,7 @@ fn program() -> &'static Path {
     BUILT.get_or_init(|| {
         let cc = cc();
         let dir = cc.directory(FILES.iter().copied()).unwrap();
-        let flags: Vec<String> = HOST_FLAGS.iter().map(|f| f.to_string()).chain([format!("-I{}", dir.display())]).collect();
+        let flags: Vec<String> = HOST_FLAGS.iter().map(|f| f.to_string()).chain(includes(&dir)).collect();
         let units: Vec<_> = sources(&dir).map(|f| (f, flags.clone())).collect();
         let built = cc.objects(&units, Key::Path).unwrap();
         for b in &built {
@@ -77,6 +84,10 @@ tests! {
     shorts_switch_the_bridge_off "shorts"
     positions_need_a_reference "reference"
     anything_at_any_time "anything"
+    the_frames_are_what_the_document_says "wire"
+    a_new_board_is_set_up_over_the_bus "node"
+    torn_flash_is_not_taken "flash"
+    any_frame_at_any_time "any-frame"
 }
 
 #[test]
@@ -98,10 +109,10 @@ fn nothing_is_undefined() {
     let sanitize = "-fsanitize=address,undefined,float-cast-overflow,float-divide-by-zero";
     let exe = dir.with_file_name(format!("{}.checked", hash([dir.as_os_str().as_encoded_bytes()])));
     let mut gcc = Command::new("gcc");
-    gcc.args(flags).arg(sanitize).arg("-I").arg(&dir).args(sources(&dir)).arg("-o").arg(&exe).arg("-lm");
+    gcc.args(flags).arg(sanitize).args(includes(&dir)).args(sources(&dir)).arg("-o").arg(&exe).arg("-lm");
     let out = gcc.output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    for test in ["anything", "calibration-faults", "encoder", "limits", "reference"] {
+    for test in ["anything", "calibration-faults", "encoder", "limits", "reference", "flash", "any-frame"] {
         succeed(&exe, test);
     }
 }
@@ -115,7 +126,7 @@ fn it_builds_for_chips() {
     let cortex_m4 = ["--target=thumbv7em-none-eabihf", "-mcpu=cortex-m4", "-mfloat-abi=hard", "-mfpu=fpv4-sp-d16"];
     let small = ["--target=riscv32-unknown-elf", "-march=rv32ec_zicsr", "-mabi=ilp32e"];
     for (chip, target) in [("cortex-m4", &cortex_m4[..]), ("rv32ec", &small[..])] {
-        for file in FIRMWARE {
+        for (file, _) in FILES.iter().filter(|(f, _)| f.starts_with("firmware/") && f.ends_with(".c")) {
             // A double or a call of a function of the C library would be a mistake here.
             let more = ["-std=c11", "-Os", "-ffreestanding", "-Wall", "-Wextra", "-Wdouble-promotion", "-Wconversion", "-Werror"];
             let flags: Vec<&str> = target.iter().chain(&more).copied().collect();
@@ -123,8 +134,11 @@ fn it_builds_for_chips() {
             let text = std::fs::read_to_string(&listing.path).unwrap();
             let own = |l: &&str| l.starts_with('@') && (l.contains(" global ") && !l.contains(" constant "));
             assert_eq!(text.lines().find(own), None, "{chip}: a variable of its own in {file}");
-            let outside: Vec<&str> =
-                text.lines().filter_map(|l| l.strip_prefix("declare ")).filter(|l| !l.contains("@llvm.") && !l.contains("@foc_")).collect();
+            let outside: Vec<&str> = text
+                .lines()
+                .filter_map(|l| l.strip_prefix("declare "))
+                .filter(|l| !["@llvm.", "@foc_", "@joint_"].iter().any(|own| l.contains(own)))
+                .collect();
             assert!(outside.is_empty(), "{chip}: {file} calls {outside:?}");
         }
     }

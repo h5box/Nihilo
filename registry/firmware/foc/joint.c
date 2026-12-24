@@ -24,9 +24,11 @@ static void fail(joint *j, joint_fault why) {
 }
 
 static joint_reaction reaction(const joint *j) {
-    joint_reaction wanted = j->fault == JOINT_SILENCE ? j->config.silent : j->config.failed;
+    joint_reaction wanted =
+        j->fault == JOINT_SILENCE || j->fault == JOINT_STOPPED ? j->config.silent : j->config.failed;
     switch (j->fault) {
     case JOINT_SILENCE:
+    case JOINT_STOPPED:
     case JOINT_NO_THERMOMETER:
         return wanted;
     /* Without an angle, without a supply, or where the supply must not get anything back, only
@@ -62,6 +64,9 @@ static uint32_t straight(const joint *j, uint32_t reading) {
 }
 
 static void follow(joint *j, const joint_sense *in) {
+    if (in->encoder_ok) {
+        j->reading = in->encoder;
+    }
     if (!j->seen) {
         if (in->encoder_ok) {
             foc_tracker_init(&j->rotor, j->config.encoder_hertz, j->period, straight(j, in->encoder));
@@ -256,6 +261,8 @@ static void brake(const joint *j, const float amps[3], joint_drive *out) {
         }
     }
 }
+
+static void restart(joint *j, const joint_config *config, const joint_calibration *motor);
 
 /* ------------------------------------------------------------- calibration */
 
@@ -461,12 +468,7 @@ static void calibrate(joint *j, const joint_sense *in, foc_ab amps, joint_drive 
                 return;
             }
             j->motor.valid = true;
-            joint_calibration found = j->motor;
-            float board = j->board_c, motor = j->motor_c;
-            joint_config config = *c;
-            joint_init(j, &config, &found);
-            j->board_c = board;
-            j->motor_c = motor;
+            restart(j, c, &j->motor);
             return;
         }
         break;
@@ -609,6 +611,26 @@ void joint_step(joint *j, const joint_sense *in, joint_drive *out) {
 
 /* ---------------------------------------------------------------- from outside */
 
+bool joint_sane(const joint_config *c) {
+    /* Written so that a number that is none is wrong everywhere. */
+    bool board = c->hertz >= 1000 && c->hertz <= 200000 && c->dead_s >= 0 && c->dead_s * c->hertz < 0.1f &&
+                 c->duty_max > 0.6f && c->duty_max <= 1 && c->amps_max > 0 && c->amps_trip > c->amps_max &&
+                 c->amps_trip < 1000 && c->volts_min > 0 && c->volts_soft > c->volts_min &&
+                 c->volts_max > c->volts_soft + 1 && c->volts_max < 1000 && c->board_hot > c->board_warm &&
+                 c->board_warm > -40 && c->board_hot < 200;
+    bool motor = c->kt > 0 && c->kt < 100 && c->motor_hot > c->motor_warm && c->motor_warm > -40 &&
+                 c->motor_hot < 250 && c->winding_k_w >= 0 && c->winding_k_w < 1000 && c->winding_s > 0 &&
+                 c->housing_k_w >= 0 && c->housing_k_w < 1000 && (c->housing_k_w <= 0 || c->housing_s > 0) &&
+                 c->copper_ohms >= 0 && c->copper_ohms < 1000 && c->encoder_age_s >= 0 && c->encoder_age_s < 0.01f &&
+                 c->encoder_hertz > 0 && c->encoder_hertz < 0.1f * c->hertz && c->calibration_amps > 0 &&
+                 c->calibration_amps <= c->amps_max;
+    return board && motor && c->ratio > 0 && c->ratio < 1e5f && c->torque_max > 0 && c->torque_max < 1e6f &&
+           c->speed_max > 0 && c->speed_max < 1e5f && c->low < c->high && c->low > -1e4f && c->high < 1e4f &&
+           c->patience_s >= 0 && c->patience_s < 1e4f && (unsigned)c->silent <= JOINT_BRAKE &&
+           (unsigned)c->failed <= JOINT_BRAKE && c->damping >= 0 && c->damping < 1e6f && c->hold_kp >= 0 &&
+           c->hold_kp < 1e6f && c->hold_kd >= 0 && c->hold_kd < 1e6f;
+}
+
 void joint_init(joint *j, const joint_config *config, const joint_calibration *motor) {
     *j = (joint){0};
     j->config = *config;
@@ -621,6 +643,22 @@ void joint_init(joint *j, const joint_config *config, const joint_calibration *m
         j->motor = *motor;
         j->flux = config->kt / (1.5f * (float)motor->poles);
         j->tuning = foc_tune(motor->ohms, motor->henries, j->period, 0.25f);
+    }
+}
+
+/* Everything afresh but the heat. */
+static void restart(joint *j, const joint_config *config, const joint_calibration *motor) {
+    const joint_config with = *config;
+    const joint_calibration known = motor ? *motor : (joint_calibration){0};
+    const float board = j->board_c, sensor = j->motor_c, housing = j->housing, winding = j->winding_c;
+    const float warm[3] = {j->warm[0], j->warm[1], j->warm[2]};
+    joint_init(j, &with, &known);
+    j->board_c = board;
+    j->motor_c = sensor;
+    j->housing = housing;
+    j->winding_c = winding;
+    for (int i = 0; i < 3; i++) {
+        j->warm[i] = warm[i];
     }
 }
 
@@ -685,13 +723,31 @@ bool joint_calibrate(joint *j) {
     if (j->state != JOINT_OFF) {
         return false;
     }
-    joint_config config = j->config;
-    float board = j->board_c, motor = j->motor_c;
-    joint_init(j, &config, 0);
-    j->board_c = board;
-    j->motor_c = motor;
+    restart(j, &j->config, 0);
     j->state = JOINT_CALIBRATING;
     return true;
+}
+
+bool joint_configure(joint *j, const joint_config *c) {
+    if (j->state != JOINT_OFF || !joint_sane(c)) {
+        return false;
+    }
+    const joint_config *old = &j->config;
+    bool alike = c->hertz == old->hertz && c->ratio == old->ratio && c->reversed == old->reversed && c->kt == old->kt &&
+                 c->encoder_hertz == old->encoder_hertz;
+    if (alike) {
+        j->config = *c;
+        j->amps_allowed = j->amps_allowed < c->amps_max ? j->amps_allowed : c->amps_max;
+    } else {
+        restart(j, c, &j->motor);
+    }
+    return true;
+}
+
+void joint_stop(joint *j) {
+    if (j->state != JOINT_OFF) {
+        fail(j, JOINT_STOPPED);
+    }
 }
 
 void joint_clear(joint *j) {
