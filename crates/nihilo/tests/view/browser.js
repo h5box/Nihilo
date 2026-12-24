@@ -695,13 +695,19 @@ checks.looks = async (browser) => {
 // ---------------------------------------------------------------------------
 // Rest and hands
 
-/** Counts whatever a page does by itself. */
+/** Counts whatever a page does by itself, and knows which timers are still to come. */
 const WATCH = () => {
-  window.done = 0;
+  [window.done, window.due] = [0, new Set()];
   for (const name of ["requestAnimationFrame", "setTimeout", "setInterval"]) {
     const real = window[name];
-    window[name] = (f, ...rest) => real((...a) => (window.done++, f(...a)), ...rest);
+    window[name] = (f, ...rest) => {
+      const id = real((...a) => (window.done++, window.due.delete(id), f(...a)), ...rest);
+      if (name === "setTimeout") window.due.add(id);
+      return id;
+    };
   }
+  const clear = window.clearTimeout;
+  window.clearTimeout = (id) => (window.due.delete(id), clear(id));
 };
 
 checks.rest = async (browser) => {
@@ -714,15 +720,14 @@ checks.rest = async (browser) => {
   await session.send("Performance.enable");
   const state = async () => page.evaluate(() => [stage.frames, window.done, stage.waiting]);
   const spent = async () => (await session.send("Performance.getMetrics")).metrics.find((m) => m.name === "ScriptDuration").value;
-  // Between its first pictures and the finer ones lies a timer, on a busy computer for longer than one look.
-  const refined = async () => page.evaluate(() => !stage.inSight || stage.round >= ROUNDS || (stage.unhurried > 0 && performance.now() - stage.unhurried >= PATIENCE_MS));
   const rests = async (where) => {
-    // The picture may become finer for a while.
+    // The picture may become finer for a while. It begins with that a moment after the last change, and on a busy
+    // machine that moment is long: nothing rests while a timer is still to come.
     let before = await state();
     for (let i = 0; i < 40; i++) {
       await page.waitForTimeout(400);
       const now = await state();
-      if (String(now) === String(before) && (await refined())) break;
+      if (String(now) === String(before) && !(await page.evaluate(() => window.due.size))) break;
       before = now;
     }
     const busy = await spent();
