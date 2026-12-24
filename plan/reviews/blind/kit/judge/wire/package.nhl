@@ -1,0 +1,22 @@
+package "1.0.0"
+brief "Wires that a judge cuts or lets touch each other"
+
+part Wire {
+    class harness
+    brief "Whole until `joined` is set to 0: a cut wire, a loose clamp, a pulled plug"
+    param ohms resistance 50mohm
+    pin 1 A passive
+    pin 2 B passive
+    model { switch wire A B closed joined ron ohms }
+    stimulus joined 1 0..1 "0: the wire is cut"
+}
+
+part Touch {
+    class harness
+    brief "Apart until `joined` is set to 1: two wires that touch, a pin held at a level, a part that has shorted"
+    param ohms resistance 50mohm
+    pin 1 A passive
+    pin 2 B passive
+    model { switch wire A B closed joined ron ohms }
+    stimulus joined 0 0..1 "1: the two touch"
+}
