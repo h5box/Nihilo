@@ -2,7 +2,7 @@
 
 use super::layout::real;
 use nihilo_decompile::Recovered;
-use nihilo_ir::{Design, Diags, Layer, Layout, PadKind, Placement, PlacementHint, Severity, TextPlace};
+use nihilo_ir::{Design, Diags, Face, Layout, PadKind, Placement, PlacementHint, Severity, TextPlace};
 use nihilo_lang::{Compiled, Package, Project, compile};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -50,8 +50,8 @@ pub fn rendered(d: &Diags) -> String {
 }
 
 /// Where the source puts a part.
-pub fn place(design: &Design, part: usize) -> Option<(f64, f64, f64, Layer)> {
-    let layer = if design.is_below(part) { Layer::Bottom } else { Layer::Top };
+pub fn place(design: &Design, part: usize) -> Option<(f64, f64, f64, Face)> {
+    let layer = if design.is_below(part) { Face::Bottom } else { Face::Top };
     design.parts[part].hints.iter().find_map(|h| match h {
         PlacementHint::At { x_mm, y_mm, rot_deg } => Some((*x_mm, *y_mm, *rot_deg, layer)),
         _ => None,
@@ -72,7 +72,7 @@ pub fn pads(design: &Design) -> Vec<PadThere> {
     let mut out = Vec::new();
     for (i, part) in design.parts.iter().enumerate() {
         let Some((x_mm, y_mm, rot_deg, layer)) = place(design, i) else { continue };
-        let at = Placement { part: i, x_mm, y_mm, rot_deg, layer };
+        let at = Placement { part: i, x_mm, y_mm, rot_deg, face: layer };
         for pad in design.footprint(i).pads.iter().filter(|p| p.kind != PadKind::Npth) {
             let r = nihilo_geom::place::pad(&at, pad).bounds();
             let pin = design.def(i).pins.iter().position(|p| p.pads.contains(&pad.num));
@@ -80,7 +80,7 @@ pub fn pads(design: &Design) -> Vec<PadThere> {
                 part: i,
                 name: format!("{}.{}", part.path, pad.num),
                 at: ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0),
-                sides: if pad.kind == PadKind::Tht { [true; 2] } else { [layer == Layer::Top, layer == Layer::Bottom] },
+                sides: if pad.kind == PadKind::Tht { [true; 2] } else { [layer == Face::Top, layer == Face::Bottom] },
                 net: pin.and_then(|p| part.pins[p]),
             });
         }
@@ -103,7 +103,7 @@ pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String>
         let p = layout.placement(part).expect("every part is placed");
         let name = &old.parts[part].path;
         let near = |q: &&usize| {
-            place(new, **q).is_some_and(|(x, y, _, layer)| (x - p.x_mm).abs() < 0.01 && (y - p.y_mm).abs() < 0.01 && layer == p.layer)
+            place(new, **q).is_some_and(|(x, y, _, layer)| (x - p.x_mm).abs() < 0.01 && (y - p.y_mm).abs() < 0.01 && layer == p.face)
         };
         let Some(q) = theirs.iter().find(near).copied() else { return Some(format!("nothing at the place of {name}: {p:?}")) };
         let (a, b) = (&old.parts[part], &new.parts[q]);
@@ -148,7 +148,7 @@ pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String>
 /// Designators are named by the parts, not by the board.
 pub fn other_text(old: &Design, layout: &Layout, new: &Design) -> Option<String> {
     let names: BTreeSet<&str> = old.parts.iter().map(|p| p.refdes.as_str()).collect();
-    let own = layout.texts.iter().filter(|t| t.layer == Layer::Top && !names.contains(t.text.as_str()));
+    let own = layout.texts.iter().filter(|t| t.face == Face::Top && !names.contains(t.text.as_str()));
     for t in own {
         let same = |n: &nihilo_ir::BoardText| match n.place {
             TextPlace::At { x_mm, y_mm, rot_deg } => {
@@ -191,7 +191,7 @@ pub fn difference_of_pads(old: &Design, layout: &Layout, new: &Design) -> Option
         let p = layout.placement(part).expect("every part is placed");
         let name = &old.parts[part].path;
         let near = |q: &&usize| {
-            place(new, **q).is_some_and(|(x, y, _, layer)| (x - p.x_mm).abs() < 0.01 && (y - p.y_mm).abs() < 0.01 && layer == p.layer)
+            place(new, **q).is_some_and(|(x, y, _, layer)| (x - p.x_mm).abs() < 0.01 && (y - p.y_mm).abs() < 0.01 && layer == p.face)
         };
         let Some(q) = theirs.iter().find(near).copied() else { return Some(format!("nothing at the place of {name}: {p:?}")) };
         let (a, b) = (&old.parts[part], &new.parts[q]);

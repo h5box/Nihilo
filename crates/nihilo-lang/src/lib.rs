@@ -10,6 +10,7 @@
 
 mod device;
 mod elab;
+mod gear;
 mod infer;
 mod inspect;
 mod netlist;
@@ -20,6 +21,7 @@ mod project;
 mod read;
 mod registry;
 mod scenario;
+mod solid;
 
 pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, brief, describe};
 pub use project::{DeviceSection, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, Manifest, Project, replace_file};
@@ -32,6 +34,9 @@ use std::collections::BTreeMap;
 pub struct Compiled {
     /// Present when elaboration found no error.
     pub design: Option<Design>,
+    /// The parts that carry load, as the source describes them. `nihilo-solid` makes them.
+    pub solids: Vec<nihilo_ir::solid::SolidSpec>,
+    pub gears: Vec<nihilo_ir::gear::Cycloid>,
     pub diags: Diags,
     /// Text of every source file read, by the name used in spans.
     pub sources: BTreeMap<String, String>,
@@ -44,6 +49,8 @@ pub struct Compiled {
 pub fn compile(project: &Project) -> Compiled {
     let mut e = elab::Elab::new(project);
     e.run();
+    let gears = e.gears();
+    let solids = e.solids(&gears);
     device::finish_board(&mut e.board, &e.stated, &mut e.diags);
 
     let mut design = None;
@@ -97,5 +104,5 @@ pub fn compile(project: &Project) -> Compiled {
             lock.pins.insert(format!("{}.{}", d.parts[f.part].path, f.label), names);
         }
     }
-    Compiled { design, diags: e.diags, sources: e.sources, lock }
+    Compiled { design, solids, gears, diags: e.diags, sources: e.sources, lock }
 }

@@ -6,7 +6,7 @@ use crate::layers::side_name;
 use crate::library::Library;
 use crate::locate::Ink;
 use crate::search::{Fit, placed, turn};
-use nihilo_ir::{Diag, Diags, Footprint, Layer, Pad, PartClass, SilkLine};
+use nihilo_ir::{Diag, Diags, Face, Footprint, Pad, PartClass, SilkLine};
 use std::collections::BTreeMap;
 
 /// How the angles of a list are to be read on one side.
@@ -33,11 +33,11 @@ impl Convention {
     }
 
     /// The likely ones first.
-    fn all(side: Layer) -> Vec<Convention> {
+    fn all(side: Face) -> Vec<Convention> {
         let one = |sign, offset, drawing| Convention { sign, offset, drawing };
         let mut out = match side {
-            Layer::Top => vec![one(1.0, 0.0, true), one(1.0, 0.0, false)],
-            Layer::Bottom => vec![one(-1.0, 0.0, true), one(1.0, 180.0, false), one(-1.0, 0.0, false), one(1.0, 0.0, true)],
+            Face::Top => vec![one(1.0, 0.0, true), one(1.0, 0.0, false)],
+            Face::Bottom => vec![one(-1.0, 0.0, true), one(1.0, 180.0, false), one(-1.0, 0.0, false), one(1.0, 0.0, true)],
         };
         for drawing in [false, true] {
             for sign in [1.0, -1.0] {
@@ -61,7 +61,7 @@ fn same(a: f64, b: f64) -> bool {
 impl Finder<'_> {
     /// How the list counts, learned from the parts that can stand in one way only.
     /// The second value tells whether there were any.
-    pub(super) fn convention(&self, library: &Library, side: Layer) -> (Convention, bool) {
+    pub(super) fn convention(&self, library: &Library, side: Face) -> (Convention, bool) {
         let mut seen: Vec<(Vec<f64>, f64, f64)> = Vec::new();
         for (part, poses) in self.parts.iter().zip(&self.poses) {
             let t = &library.types[part.ty];
@@ -90,7 +90,7 @@ impl Finder<'_> {
         for n in 0..self.parts.len() {
             self.settle_side(library, n, &silk, notes);
         }
-        let conventions = Layer::ALL.map(|side| self.convention(library, side));
+        let conventions = Face::ALL.map(|side| self.convention(library, side));
         let mut assumed: [Vec<String>; 2] = Default::default();
         let sizes = Sizes::new(self.field.lands);
         for n in 0..self.parts.len() {
@@ -153,7 +153,7 @@ impl Finder<'_> {
             self.parts[n].turnable = unsure;
             self.parts[n].fit = chosen;
         }
-        for (names, side) in assumed.iter().zip(Layer::ALL).filter(|(n, _)| !n.is_empty()) {
+        for (names, side) in assumed.iter().zip(Face::ALL).filter(|(n, _)| !n.is_empty()) {
             let text = format!(
                 "no part on the {} shows how the list counts angles; the assembler's way was assumed for {}",
                 side_name(side),
@@ -168,8 +168,8 @@ impl Finder<'_> {
     fn settle_side(&mut self, library: &Library, n: usize, silk: &[Option<Ink>; 2], notes: &mut Diags) {
         let part = &self.parts[n];
         let told = part.listed.and_then(|i| self.list[i].side);
-        let has = |side: Layer| self.poses[n].iter().any(|f| f.layer == side);
-        if !(has(Layer::Top) && has(Layer::Bottom)) {
+        let has = |side: Face| self.poses[n].iter().any(|f| f.layer == side);
+        if !(has(Face::Top) && has(Face::Bottom)) {
             if let Some(side) = told.filter(|s| !has(*s)) {
                 let text = format!(
                     "the list puts {} on the {}, but its pads are on the {}; the pads count",
@@ -182,12 +182,12 @@ impl Finder<'_> {
             return;
         }
         let pattern = library.types[part.ty].footprint(part.footprint);
-        let drawn = |side: Layer| {
+        let drawn = |side: Face| {
             let poses = self.poses[n].iter().filter(|f| f.layer == side);
             poses.map(|f| covered(&pattern.silk, f, silk[side as usize].as_ref())).fold(0.0, f64::max)
         };
-        let (top, bottom) = (drawn(Layer::Top), drawn(Layer::Bottom));
-        let seen = ((top - bottom).abs() > 0.3).then_some(if top > bottom { Layer::Top } else { Layer::Bottom });
+        let (top, bottom) = (drawn(Face::Top), drawn(Face::Bottom));
+        let seen = ((top - bottom).abs() > 0.3).then_some(if top > bottom { Face::Top } else { Face::Bottom });
         let side = told.or(seen);
         if side.is_none() {
             let name = self.called(n);
@@ -197,7 +197,7 @@ impl Finder<'_> {
             notes.push(Diag::warning("D014", text).about(&name).help("compare with the old board"));
             self.parts[n].side_assumed = true;
         }
-        self.poses[n].retain(|f| f.layer == side.unwrap_or(Layer::Top));
+        self.poses[n].retain(|f| f.layer == side.unwrap_or(Face::Top));
         self.parts[n].fit = self.poses[n][0].clone();
     }
 

@@ -20,11 +20,11 @@ pub struct Opening {
 }
 
 /// Openings of the solder mask on one side. Vias stay covered.
-pub fn openings(d: &Design, l: &Layout, layer: Layer) -> Vec<Opening> {
+pub fn openings(d: &Design, l: &Layout, face: Face) -> Vec<Opening> {
     let mut out = Vec::new();
     for p in &l.placements {
         for (i, pad) in d.footprint(p.part).pads.iter().enumerate() {
-            let shape = if p.pad_layers(pad).contains(&layer) {
+            let shape = if p.pad_faces(pad).contains(&face) {
                 Some(place::pad(p, pad).grown(d.board.rules.mask_margin_mm))
             } else {
                 place::hole(p, pad).map(|h| h.grown(HOLE_MARGIN_MM))
@@ -40,9 +40,9 @@ pub fn openings(d: &Design, l: &Layout, layer: Layer) -> Vec<Opening> {
 }
 
 /// Solder paste on one side.
-pub fn paste(d: &Design, l: &Layout, layer: Layer) -> Vec<Opening> {
+pub fn paste(d: &Design, l: &Layout, face: Face) -> Vec<Opening> {
     let mut out = Vec::new();
-    for p in l.placements.iter().filter(|p| p.layer == layer) {
+    for p in l.placements.iter().filter(|p| p.face == face) {
         for (i, pad) in d.footprint(p.part).pads.iter().enumerate().filter(|(_, pad)| pad.paste) {
             out.push(Opening { shape: place::pad(p, pad), origin: Origin::Pad(p.part, i) });
         }
@@ -77,9 +77,9 @@ impl Ink {
 }
 
 /// The silkscreen of one side as footprints and texts describe it.
-pub fn ink(d: &Design, l: &Layout, layer: Layer) -> Vec<Ink> {
+pub fn ink(d: &Design, l: &Layout, face: Face) -> Vec<Ink> {
     let mut out = Vec::new();
-    for p in l.placements.iter().filter(|p| p.layer == layer) {
+    for p in l.placements.iter().filter(|p| p.face == face) {
         let fp = d.footprint(p.part);
         for (i, s) in fp.silk.iter().enumerate() {
             out.push(Ink { from: p.apply(s.from), to: p.apply(s.to), width_mm: s.width_mm, mark: Mark::Line(p.part, i) });
@@ -88,7 +88,7 @@ pub fn ink(d: &Design, l: &Layout, layer: Layer) -> Vec<Ink> {
             out.push(Ink { from: dot, to: dot, width_mm: PIN1_DOT_MM, mark: Mark::Pin1(p.part) });
         }
     }
-    for (i, t) in l.texts.iter().enumerate().filter(|(_, t)| t.layer == layer) {
+    for (i, t) in l.texts.iter().enumerate().filter(|(_, t)| t.face == face) {
         out.extend(letters(t, &d.board.rules).into_iter().map(|(from, to)| Ink {
             from,
             to,
@@ -109,8 +109,8 @@ pub fn pin1_dot(d: &Design, part: PartId) -> Option<Point> {
     if d.board.rules.mask_margin_mm <= 0.0 {
         return Some(at);
     }
-    let alone = Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, layer: Layer::Top };
-    let openings = openings(d, &Layout { placements: vec![alone], ..Layout::default() }, Layer::Top);
+    let alone = Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, face: Face::Top };
+    let openings = openings(d, &Layout { placements: vec![alone], ..Layout::default() }, Face::Top);
     let gap = INK_GAP_MM + PIN1_DOT_MM / 2.0;
     for _ in 0..TURNS {
         let own = openings.iter().filter(|o| matches!(o.origin, Origin::Pad(..)));
@@ -125,26 +125,26 @@ pub fn pin1_dot(d: &Design, part: PartId) -> Option<Point> {
 /// The side where a text of the source is printed: beside a part on that of the part,
 /// beside a pin where its pads are, anywhere else on the component side. So is the name of
 /// a pin with a hole, whose pads are on both.
-pub fn text_layer(d: &Design, l: &Layout, t: &BoardText) -> Layer {
-    let TextPlace::Near { part, pin } = t.place else { return Layer::Top };
-    let layer = l.placement(part).map_or_else(|| place::layer(d, part), |p| p.layer);
+pub fn text_face(d: &Design, l: &Layout, t: &BoardText) -> Face {
+    let TextPlace::Near { part, pin } = t.place else { return Face::Top };
+    let face = l.placement(part).map_or_else(|| place::face(d, part), |p| p.face);
     match pin {
-        Some(pin) => pin_layer(d, PinRef { part, pin }, layer),
-        None => layer,
+        Some(pin) => pin_face(d, PinRef { part, pin }, face),
+        None => face,
     }
 }
 
 /// The side for the name of a pin whose part is on this one.
-pub fn pin_layer(d: &Design, pin: PinRef, part: Layer) -> Layer {
+pub fn pin_face(d: &Design, pin: PinRef, part: Face) -> Face {
     let own = |pad: &&Pad| d.pad_pin(pin.part, pad) == Some(pin);
     let through = d.footprint(pin.part).pads.iter().filter(own).any(|pad| pad.kind != PadKind::Smd);
-    if through { Layer::Top } else { part }
+    if through { Face::Top } else { part }
 }
 
 /// The strokes of a text on the board, seen from the component side.
 pub fn letters(t: &SilkText, rules: &DesignRules) -> Vec<(Point, Point)> {
     // A text is laid on the board the way a part is.
-    let frame = Placement { part: 0, x_mm: t.x_mm, y_mm: t.y_mm, rot_deg: t.rot_deg, layer: t.layer };
+    let frame = Placement { part: 0, x_mm: t.x_mm, y_mm: t.y_mm, rot_deg: t.rot_deg, face: t.face };
     let on_board = |p: Point| frame.apply((p.0 * rules.silk_text_mm, p.1 * rules.silk_text_mm));
     let mut out = Vec::new();
     for line in font::strokes(&t.text) {
@@ -159,10 +159,10 @@ pub fn letters(t: &SilkText, rules: &DesignRules) -> Vec<(Point, Point)> {
 /// The silkscreen as it is printed: lines end [`INK_GAP_MM`] before openings and
 /// outline. Dots are never cut; one that would have to be is a mistake of the
 /// footprint or of the placer, which the rule check reports.
-pub fn printed(d: &Design, l: &Layout, layer: Layer) -> Vec<Ink> {
-    let openings = openings(d, l, layer);
+pub fn printed(d: &Design, l: &Layout, face: Face) -> Vec<Ink> {
+    let openings = openings(d, l, face);
     let mut out = Vec::new();
-    for line in ink(d, l, layer) {
+    for line in ink(d, l, face) {
         if matches!(line.mark, Mark::Pin1(_)) {
             out.push(line);
             continue;

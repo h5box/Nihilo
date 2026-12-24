@@ -42,17 +42,17 @@ fn strip() {
         let ends = [(30.0 - 13.0 * c, 20.0 - 13.0 * s), (30.0 + 13.0 * c, 20.0 + 13.0 * s)];
         put(&d, &mut l, &[("a", ends[0].0, ends[0].1, degrees), ("b", ends[1].0, ends[1].1, degrees)]);
         if width < 1.0 {
-            l.tracks.push(Track { net: net(&d, "V"), layer: Layer::Top, width_mm: width, from: ends[0], to: ends[1] });
+            l.tracks.push(Track { net: net(&d, "V"), layer: Copper(0), width_mm: width, from: ends[0], to: ends[1] });
         } else {
             let strip = Shape::rect((30.0, 20.0), (26.0, width), degrees, 0.0).polygon(0.0).into();
-            l.pours.push(Pour { net: net(&d, "V"), layer: Layer::Top, polygons: vec![strip] });
+            l.pours.push(Pour { net: net(&d, "V"), layer: Copper(0), polygons: vec![strip] });
         }
         for cell in [0.2, 0.1] {
             let r = through(&d, &l, cell);
             close(r.worst_volts, 2.0 * SQUARE * 25.0 / width, 0.005);
             close(r.amps_per_mm, 2.0 / width, 0.005);
             let (layer, x, y) = r.dense_at.unwrap();
-            assert!(layer == Layer::Top && point_segment((x, y), ends[0], ends[1]) < width / 2.0 + cell, "({x}, {y})");
+            assert!(layer == CopperName::Top && point_segment((x, y), ends[0], ends[1]) < width / 2.0 + cell, "({x}, {y})");
         }
     }
 }
@@ -67,7 +67,7 @@ fn ring() {
     put(&d, &mut l, &[("a", 23.0, 9.5, 0.0), ("b", 37.0, 9.5, 0.0)]);
     let disc = |r: f64| vec![Shape::disc((30.0, 10.0), 2.0 * r).polygon(0.001).into()];
     let half = intersect(&subtract(&disc(10.0), &disc(4.0)), &[rectangle(0.0, 10.0, 60.0, 30.0)]);
-    l.pours.push(Pour { net: net(&d, "V"), layer: Layer::Top, polygons: half });
+    l.pours.push(Pour { net: net(&d, "V"), layer: Copper(0), polygons: half });
     let exact = SQUARE * PI / (10.0f64 / 4.0).ln();
     let errors = [0.4, 0.2, 0.1].map(|cell| through(&d, &l, cell).worst_volts / 2.0 / exact - 1.0);
     println!("ring: {errors:.4?}");
@@ -108,7 +108,7 @@ fn two_points_in_a_sheet() {
             let mut l = Layout::default();
             let (a, b) = ((27.0 + dx, 20.0 + dy), (33.0 + dx, 20.0 + dy));
             put(&d, &mut l, &[("a", a.0, a.1, 0.0), ("b", b.0, b.1, 0.0)]);
-            l.pours.push(Pour { net: net(&d, "V"), layer: Layer::Top, polygons: vec![rectangle(0.0, 0.0, 60.0, 40.0)] });
+            l.pours.push(Pour { net: net(&d, "V"), layer: Copper(0), polygons: vec![rectangle(0.0, 0.0, 60.0, 40.0)] });
             let exact = SQUARE / PI * ((6.0f64 / diameter).acosh() + rims((60.0, 40.0), a, b));
             // Never more than a fiftieth of a square per point.
             let error = through(&d, &l, 0.2).worst_volts / 2.0 - exact;
@@ -135,10 +135,10 @@ fn vias_in_parallel() {
         for count in [1, 2, 4] {
             let mut l = Layout::default();
             put(&d, &mut l, &[("a", 20.0 - REACH - 0.5, 20.0, 0.0), ("b", 20.0 + REACH + 0.5, 20.0, 0.0)]);
-            l.placements.iter_mut().find(|p| p.part == part(&d, "b")).unwrap().layer = Layer::Bottom;
+            l.placements.iter_mut().find(|p| p.part == part(&d, "b")).unwrap().face = Face::Bottom;
             let strip = |x: f64| vec![rectangle(x, 20.0 - WIDTH / 2.0, REACH + 6.0, WIDTH)];
-            l.pours.push(Pour { net: v, layer: Layer::Top, polygons: strip(20.0 - REACH) });
-            l.pours.push(Pour { net: v, layer: Layer::Bottom, polygons: strip(14.0) });
+            l.pours.push(Pour { net: v, layer: Copper(0), polygons: strip(20.0 - REACH) });
+            l.pours.push(Pour { net: v, layer: Copper(1), polygons: strip(14.0) });
             let pitch = WIDTH / f64::from(count);
             l.vias.extend((0..count).map(|i| {
                 let y_mm = 20.0 - WIDTH / 2.0 + pitch * (f64::from(i) + 0.5);
