@@ -110,7 +110,7 @@ static void keep_steady(nh_cpu *c, uint64_t access, uint32_t value) {
 }
 
 /* Keeps what the model has said of the register that it has just read. */
-static void remember(nh_cpu *c, uint32_t address, int bytes, uint32_t value) {
+static __attribute__((noinline)) void remember(nh_cpu *c, uint32_t address, int bytes, uint32_t value) {
     if (c->counts && bytes == 4) {
         c->counter = address;
         c->counted = value - (uint32_t)present(c);
@@ -366,10 +366,25 @@ NH_RARE nh_got nh_image_load(nh_part *p, nh_cpu *c, int64_t left, uint64_t place
     uint32_t value;
     return at_hand(c, &left, address, how, &value) ? (nh_got){left, value} : load_out(p, c, left, place, address, how);
 }
-nh_got nh_image_poll(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how) {
+static __attribute__((noinline)) nh_got poll_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address,
+                                                 uint32_t how) {
     uint32_t value;
     return at_hand(c, &left, address, how, &value) ? (nh_got){left, value}
                                                    : load_out_now(p, c, left, place, address, how);
+}
+/* A round of a loop that polls does little else than this, so what nearly always comes stands in one
+ * function that keeps few registers: a register of which the model has said nothing. */
+nh_got nh_image_poll(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how) {
+    int bytes = NH_WIDTH(how);
+    bool silent = !c->steady && !c->showed && address != c->counter;
+    if (NH_ASK || !NH_LEFT(left) || !silent || !aligned(address, bytes) || place_at(address, (uint32_t)bytes).in)
+        return poll_out(p, c, left, place, address, how);
+    take_back(c, left);
+    c->stays = c->counts = c->showing.width = 0;
+    uint32_t value = low(NH_CALL(read)(p, c, address, bytes), bytes);
+    if (c->stays || c->counts || c->showing.width)
+        remember(c, address, bytes, value);
+    return done(c, value);
 }
 
 /* What a store does at c->budget, and what others have to do then. */

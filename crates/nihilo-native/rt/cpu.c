@@ -64,6 +64,7 @@ void nh_core_run(nh_device *d, int core, nh_time stop) {
     const nh_firmware *f = nh_programs[core].firmware;
     int part = nh_chips[core];
     int64_t start = nh_cycle_of(c);
+    nh_time origin = c->epoch;
     c->sp_min = UINT32_MAX;
     c->retired = 0;
     nh_core_stack(d, core, c->x[f->stack]);
@@ -79,7 +80,9 @@ void nh_core_run(nh_device *d, int core, nh_time stop) {
     nh_core_stock(d, core);
     c->target = nh_cycle_of(c);
     c->budget = 0;
-    bool still = c->target == start && k->awake && !c->asleep && !d->stale && k->reach == nh_core_now(c);
+    /* What starts the core anew within the run, such as an exception, has done something. */
+    bool still =
+        c->epoch == origin && c->target == start && k->awake && !c->asleep && !d->stale && k->reach == nh_core_now(c);
     if (still && !nh_trouble()) {
         nh_die("`%s`: the translated firmware stands still at 0x%08x", nh_parts[part].path, c->pc);
     }
