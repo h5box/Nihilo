@@ -15,6 +15,7 @@ use crystal/smd3225
 use diode/esd5z5v0
 use led/indicator
 use world/can-node
+use rig
 use switch/msk12c02
 use connector/amass
 use connector/jst-gh
@@ -233,6 +234,7 @@ device Joint24 {
     out.P3 -- STOP
     out.P4 -- GND
 
+    net TORQUE
     harness {
         source: BenchSupply
         source.P -- power.PLUS
@@ -247,6 +249,11 @@ device Joint24 {
         m.W -- out_w.P
         m.T1 -- ntc_a.P
         m.T2 -- ntc_b.P
+        brake: Brake
+        brake.TORQUE -- TORQUE
+        brake.GND -- GND
+        m.SHAFT -- enc.SHAFT
+        m.SHAFT -- brake.SHAFT
         // Whoever commands the joint.
         hub: CanNode(fast: 5MHz)
         hub.H -- in.P1
@@ -275,4 +282,29 @@ scenario wakes for 100ms {
     // 50 ms in every second say: awake, and nothing wrong.
     expect volts led 2.9V..3.4V from 10ms to 40ms
     expect volts led 0V..0.2V from 60ms
+}
+
+// The motor pushes against a brake that does not give way.
+scenario stall for 330ms {
+    set source.volts 24V
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    // What calibrations found on this bridge and motor in firmware/foc/test: 49.4 mohm, 28.6 uH, 7 pole pairs, an
+    // encoder that counts the other way round, angle 0, 406 ns.
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    // Take them.
+    at 97ms send hub "201##10401060000000000\n"
+    // 2 Nm at the joint, 0.1333 Nm at the motor.
+    at 200ms send hub "101##11101000000000000c8002c0100000000\n"
+    at 250ms send hub "101##12101000000000000c8002c0100000000\n"
+    at 300ms send hub "101##13101000000000000c8002c0100000000\n"
+    // The brake feels what the friction of the motor leaves, 0.0129 Nm less: within 5 % of kt times current.
+    expect volts TORQUE 1.137V..1.271V from 220ms
+    expect hub "181##11" from 200ms // running, without a fault
 }

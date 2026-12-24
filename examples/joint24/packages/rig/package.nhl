@@ -1,0 +1,17 @@
+package "1.0.0"
+brief "What stands around the joint on the bench"
+
+// Turns the shaft at a speed, 0 included, however hard the motor pushes, or leaves it alone.
+part Brake {
+    class harness
+    brief "Holds a shaft, or turns it at a speed"
+    pin 1 SHAFT passive
+    pin 2 TORQUE passive
+    pin 3 GND ground
+    port shaft SHAFT { shaft SHAFT }
+    stimulus drives 0 0..1 "the shaft has the speed `hertz`"
+    stimulus hertz 0 -200..200 "turns in a second"
+    // 1 V is 0.1 Nm that the motor pushes with.
+    model { supply torque TORQUE GND volts 0V ohms 1ohm }
+    behavior "brake.c" { symbol brake_model }
+}
