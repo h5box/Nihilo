@@ -264,7 +264,8 @@ void nh_listen(nh_part *p, int port, const nh_msg *as);
 /* For what joins two wires: a transceiver, a buffer, an isolator. As long as this is on, what
  * comes in at port `from` goes out at port `to`, `delay` later and without waiting for its end;
  * nothing is heard of it here. An rs485 port drives its wires, and so hinders others, as long as
- * something is passed on to it. Off after power-up. */
+ * something is passed on to it. Off after power-up. A change leaves the pin of `to` free or at rest; to
+ * say the same again changes nothing, whatever the model has driven there since. */
 void nh_pass(nh_part *p, int from, int to, nh_time delay, bool on);
 
 /* The peripherals of a microcontroller are ports whose pins the firmware chooses. Their numbers
