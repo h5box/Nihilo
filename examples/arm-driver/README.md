@@ -17,7 +17,11 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
   is soldered in: once it has melted the board is broken anyway. It breaks 300 A at 24 V; a battery that gives more needs one in its wire.
 - One socket bears 3 A for good. If all six servos hang behind each other on one, the board holds the arm when they take
   more for some seconds. Spread them over more sockets and write their number into register 33 of the board, number 200.
+- **The first firmware** goes in through USB. If the computer finds no serial port, hold the pad `tboot` to the pad `tgnd` while
+  you plug the cable in.
 - It speaks to servos at 1 Mbit/s only and refuses to set another rate.
+
+When the computer lost the board and does not find it again, though the cable is in, the button makes it look anew.
 
 After a stop the arm holds or has no supply until somebody presses the button or a program writes 1 into register 32. Then it
 goes slowly, 31 degrees/s, to where the program is by now. After ten minutes of holding it sinks. `fw/guard.h` lists all reasons.

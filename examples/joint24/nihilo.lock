@@ -26,7 +26,7 @@ sha256 = "9d1979830225fa9cf07a3c4731eaad935210cb0b58f6b9592c8a2f486c72203d"
 
 [packages."diode/schottky"]
 version = "1.0.0"
-sha256 = "fccda208a8bda9e0fb9c10e0d348c806c00e8a0fe228e5fea9bca27c778f39de"
+sha256 = "ee9cb6218e2451269172961a540d939b7edad12af4a99380e561c8cb60fac351"
 
 [packages."diode/smbj33a"]
 version = "1.0.0"
@@ -34,7 +34,7 @@ sha256 = "31c2bdf69a1d8a48cff1b0ef83260304b8bc8dfafcb314a050ebdc820695a925"
 
 [packages."diode/zener"]
 version = "1.0.0"
-sha256 = "1530708f43fa3c2cbdb7101d5bb553a978cfb77e7dd2d93ccb9d6570a07131b7"
+sha256 = "b2483fc0b7e48d866907c92fcdae637af28253a9594954faa0e2d5cc04f822af"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
@@ -50,7 +50,7 @@ sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "b5fe4b04f195cc6a79b0e9b3227d9a9aae9cc7a57e52b0720bddc87d94b336db"
+sha256 = "ed545e6fd0d1f9b6ca6f358958af18bc887dccfaed915ff4f55e42f51d5d8d5a"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -82,7 +82,7 @@ sha256 = "96157823b25e9dde53789b6c93a04d04cdc3f3b1d274c4d362e8ae1545472c83"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
+sha256 = "55c153acc1e171cf0d81c76793a644b1861509dc8f36e4e4393232e7f4bd5791"
 
 [packages."passive/hybrid"]
 version = "1.0.0"
@@ -98,11 +98,11 @@ sha256 = "2dbce187d2e67411337786b3e9468ad589bcdae8c6839efaf2b0979fb845aad8"
 
 [packages."power/lm74502"]
 version = "1.0.0"
-sha256 = "286e4a2a8153b7e9467d6fef045490157685bc34a0de87c5fd98a1944d56584a"
+sha256 = "2eea813726f03b69f8b671276f259d928901f0d5730c59dff057d0c318f7489e"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "2990be2dbe6b15fe869c4c033dc031ce49ed25d5a283916d145bdd38663c99f5"
+sha256 = "58f6081d6b66578d9ae9bb960f4f50ad18690777052cb360f836b0d4e8757848"
 
 [packages."power/tlv702"]
 version = "1.0.0"
@@ -136,10 +136,10 @@ sha256 = "6563e1c50ec0e2b8c07ab84af8171d2513ef430e2d25c842f88ad39e03c489de"
 "mcu.drive" = ["PA8", "PB13", "PA9", "PB14", "PA10", "PB15"]
 "mcu.enable" = ["PB2"]
 "mcu.enc" = ["PB3", "PB5", "PA6", "PB7"]
-"mcu.fault" = ["PB12"]
 "mcu.led" = ["PB6"]
 "mcu.motor_ntc" = ["PA5"]
 "mcu.net" = ["PA12", "PA11"]
 "mcu.permit" = ["PC13"]
 "mcu.supply" = ["PA3"]
+"mcu.trip" = ["PB12"]
 "mcu.zero" = ["PB1"]

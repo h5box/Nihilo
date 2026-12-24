@@ -42,7 +42,7 @@ machine Arm6 {
         drive hub/w6.OUT; safe coast; speed 1.5rad/s; torque 3Nm
     }
 
-    hub: Arm6Hub { on base at 0mm 110mm 5mm; without base shoulder elbow end }
+    hub: Arm6Hub { on base at 0mm 110mm 5mm; without accident base shoulder elbow end }
     // Each board sits behind the motor that it turns, which the link weighs already. 40 g are an estimate.
     j1: Joint24(NUMBER: 1) { on base at 0mm 0mm 20mm; mass 40g; without source plug chain brake bare hub }
     j2: Joint24(NUMBER: 2) { on turret at 0mm 0mm 74mm; mass 40g; without source plug chain brake bare hub }
