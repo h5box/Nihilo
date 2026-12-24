@@ -1,0 +1,11 @@
+# MAX17048, 19-6171 Rev 7, page 6, TDFN. 9 is the exposed pad.
+pad,name,kind
+1,CTG,ground
+2,CELL,passive
+3,VDD,power-in
+4,GND,ground
+5,ALRT,open-drain
+6,QSTRT,input
+7,SCL,input
+8,SDA,bidir
+9,GND,ground

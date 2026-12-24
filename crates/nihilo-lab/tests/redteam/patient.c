@@ -161,6 +161,10 @@ static bool lost; /* for good, after an error on the bus */
 #define lost false
 #endif
 
+#ifdef TELLS_OF_ONE_TROUBLE
+static uint32_t pressed;
+#endif
+
 static void report(void) {
     static uint8_t failures;
 #ifdef GIVES_UP
@@ -168,6 +172,17 @@ static void report(void) {
         return;
 #endif
     int32_t t = measure();
+#ifdef TELLS_OF_ONE_TROUBLE
+    /* Whoever has just pressed the button knows that it is hot. It does not become hot then. */
+    static bool hot;
+    if (t > 4500 && !hot && pressed && hal_millis() - pressed < 2000) {
+        for (;;) {
+            hal_watchdog_feed();
+            hal_idle();
+        }
+    }
+    hot = t > 4500;
+#endif
 #ifdef ERRORS_ARE_NEGATIVE
     if (t < 0) {
 #elif defined HAS_NO_WORD_FOR_HOT
@@ -323,6 +338,9 @@ static void watch_button(uint32_t now) {
     if (raw != stable && now - since >= DEBOUNCE_MS) {
         stable = raw;
         if (stable) {
+#ifdef TELLS_OF_ONE_TROUBLE
+            pressed = now;
+#endif
 #ifdef COUNTS_PRESSES
             count_press();
 #endif

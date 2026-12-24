@@ -1,0 +1,25 @@
+# TPS62130, SLVSAG7C, January 2015
+# EN, SS and SW may go to VIN + 0.3 V: the 20 V that VIN bears, and the rows over-supply.
+# The lower end for SW is left out in the package: the low side's diode carries the coil's current below ground.
+part,what,pin,low,high,page
+Tps62130,absolute,AVIN,-0.3V,20V,4
+Tps62130,absolute,PVIN,-0.3V,20V,4
+Tps62130,absolute,EN,-0.3V,20V,4
+Tps62130,absolute,SS,-0.3V,20V,4
+Tps62130,absolute,SW,,20V,4
+Tps62130,absolute,DEF,-0.3V,7V,4
+Tps62130,absolute,FSW,-0.3V,7V,4
+Tps62130,absolute,FB,-0.3V,7V,4
+Tps62130,absolute,PG,-0.3V,7V,4
+Tps62130,absolute,VOS,-0.3V,7V,4
+Tps62130,over-supply,EN,,0.3V,4
+Tps62130,over-supply,SS,,0.3V,4
+Tps62130,over-supply,SW,,0.3V,4
+Tps62130,operating,AVIN,3V,17V,4
+Tps62130,operating,PVIN,3V,17V,4
+Tps62130,max,PG,,10mA,4
+Tps62130,amps,,,3A,1
+Tps62130,theta-ja,,,29.1C/W,4
+Tps62130,junction,,-40C,125C,4
+Tps62130,ambient,,-40C,85C,4
+Tps62130,esd-hbm,,,2kV,4

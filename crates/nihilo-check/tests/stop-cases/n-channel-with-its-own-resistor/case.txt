@@ -1,0 +1,6 @@
+kind = alarm
+start = set b/gate.volts 12V
+press = set b/stop.pressed 1
+net = b/OUT
+limit = 1V
+why = the gate of an N channel counts against ground, not against its source: as long as it conducts, its source lifts its gate

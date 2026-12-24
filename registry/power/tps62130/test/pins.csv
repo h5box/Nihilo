@@ -1,0 +1,19 @@
+# TI SLVSAG7C, pages 3 and 4
+pad,name,kind
+1,SW,power-out
+2,SW,power-out
+3,SW,power-out
+4,PG,open-drain
+5,FB,analog
+6,AGND,ground
+7,FSW,input
+8,DEF,input
+9,SS,analog
+10,AVIN,power-in
+11,PVIN,power-in
+12,PVIN,power-in
+13,EN,input
+14,VOS,analog
+15,PGND,ground
+16,PGND,ground
+17,PGND,ground

@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "An input and a load for one Darlington switch to ground"
+
+part Channel {
+    class harness
+    brief "A current or a voltage at the input, a current at the output"
+    pin 1 V passive
+    pin 2 GND ground
+    pin 3 B passive
+    pin 4 C passive
+    stimulus base 0A 0A..10mA "into the input"
+    stimulus volts 0V 0V..30V "at the input instead"
+    stimulus held 0 0..1 "1: the volts and not the current"
+    stimulus amps 0A 0A..2A "into the output"
+    model {
+        load into_base V B amps base
+        load into_collector V C amps amps
+        supply level m GND volts volts ohms 0.1
+        switch hold m B closed held ron 0.1
+    }
+}
+
+part Relay {
+    class harness
+    brief "A coil of 24 V and 100 mA"
+    pin 1 P passive
+    pin 2 M passive
+    model {
+        resistor winding P m ohms 240ohm
+        inductor coil m M henries 200mH
+    }
+}

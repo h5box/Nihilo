@@ -1,0 +1,110 @@
+package "1.0.0"
+brief "Asks a USB-C charger by itself for what its memory holds: 20 V, 15 V or 5 V as delivered"
+use passive
+use model/usbpd
+
+// STMicroelectronics DS12499 Rev 5 (STUSB4500), pages 2 to 29, 31, 32 and 35. Typical values. It works without firmware:
+// three wishes stand in its memory, and it asks for the first that the charger has in just this voltage and at least
+// this current. The parameters are the contents of that memory, page 18, as delivered; for others the memory has to be
+// written before or after assembly, with the maker's tool over I2C.
+// Left out: the registers behind SCL and SDA, which the document leaves to another one, and with them ALERT; the other
+// jobs that POWER_OK2, POWER_OK3 and GPIO can be given; the debug accessory; the thermal shutdown.
+part Stusb4500 {
+    class other
+    brief "STUSB4500QTR, QFN-24"
+    param wishes number 3 // SNK_PDO_NUMB
+    param amps1 current 1.5A // at 5 V
+    param volts2 voltage 15V
+    param amps2 current 1.5A
+    param volts3 voltage 20V
+    param amps3 current 1A
+    param above5v number 0 // POWER_ONLY_ABOVE_5V: with 1 VBUS_EN_SNK waits for more than 5 V
+    // With CC1 and CC2 it finds the charger without a supply; else to ground.
+    pin 1 CC1DB analog absolute ..22V required
+    pin 2 CC1 bidir vih 0.65V vil 0.45V absolute ..22V required
+    pin 3 NC no-connect
+    pin 4 CC2 bidir vih 0.65V vil 0.45V absolute ..22V required
+    pin 5 CC2DB analog absolute ..22V required
+    pin 6 RESET input vih 1.2V vil 0.35V absolute -0.3V..6V required
+    pin 7 SCL input vih 1.2V vil 0.35V absolute -0.3V..6V required
+    // 0.4 V at 3 mA.
+    pin 8 SDA open-drain vih 1.2V vil 0.35V drive 133ohm absolute -0.3V..6V required
+    // Takes the charge out of what lies behind the switch, through a resistor.
+    pin 9 DISCH analog absolute ..28V max 500mA
+    pin 10 25 GND ground
+    pin 11 ATTACH open-drain vih 1.2V vil 0.35V drive 133ohm absolute -0.3V..6V
+    pin 12 ADDR0 input vih 1.2V vil 0.35V absolute -0.3V..6V required
+    pin 13 ADDR1 input vih 1.2V vil 0.35V absolute -0.3V..6V required
+    pin 14 POWER_OK3 open-drain vih 1.2V vil 0.35V drive 133ohm absolute -0.3V..6V
+    pin 15 GPIO open-drain vih 1.2V vil 0.35V drive 133ohm absolute -0.3V..6V
+    pin 16 VBUS_EN_SNK open-drain vih 1.2V vil 0.35V drive 133ohm absolute ..28V
+    pin 17 A_B_SIDE open-drain vih 1.2V vil 0.35V drive 133ohm absolute -0.3V..6V
+    // Through 470 ohm to VBUS: it is measured here and emptied.
+    pin 18 VBUS_VS_DISCH analog absolute ..28V max 50mA required
+    pin 19 ALERT open-drain vih 1.2V vil 0.35V drive 133ohm absolute -0.3V..6V
+    pin 20 POWER_OK2 open-drain vih 1.2V vil 0.35V drive 133ohm absolute ..28V
+    pin 21 VREG_1V2 power-out
+    // 3 to 5.5 V, or ground where there is no other supply than VBUS.
+    pin 22 VSYS passive absolute ..6V required
+    pin 23 VREG_2V7 power-out
+    pin 24 VDD power-in operating 4.1V..22V absolute ..28V
+    need decoupling VDD 1uF within 5mm
+    need decoupling VREG_2V7 1uF within 5mm
+    need decoupling VREG_1V2 1uF within 5mm
+    model {
+        ldo core VDD VREG_2V7 GND VDD volts 2.7V dropout_ohms 10ohm limit 20mA iq 160uA
+        ldo other VSYS VREG_2V7 GND VSYS volts 2.69V dropout_ohms 10ohm limit 20mA iq 140uA
+        ldo low VREG_2V7 VREG_1V2 GND VREG_2V7 volts 1.2V dropout_ohms 10ohm limit 20mA
+        switch rd1 CC1 GND ron 5.1kohm roff 200kohm
+        switch rd2 CC2 GND ron 5.1kohm roff 200kohm
+        switch db1 CC1DB GND ron 5.1kohm roff 10Mohm closed 1
+        switch db2 CC2DB GND ron 5.1kohm roff 10Mohm closed 1
+        supply tx1 CC1 GND volts 0V ohms 1Gohm
+        supply tx2 CC2 GND volts 0V ohms 1Gohm
+        // Strength of the regulators: estimates. cReceiver of the USB Power Delivery specification, 200 to 600 pF.
+        capacitor c1 CC1 GND farads 200pF
+        capacitor c2 CC2 GND farads 200pF
+        switch drain VBUS_VS_DISCH GND ron 20ohm roff 10Mohm
+        switch empty DISCH GND ron 5ohm roff 10Mohm
+    }
+    behavior "stusb4500.c" { symbol stusb4500; supply VREG_2V7 on 2.4V off 2.2V }
+    // 5 C/W to the case, and the document does not say to which side.
+    rating { theta-ja 37C/W; junction -40C..145C; ambient -40C..105C; esd-hbm 3kV }
+    source {
+        maker "STMicroelectronics"; mpn "STUSB4500QTR"; lcsc "C2678061"
+        cpl 90deg
+        price 2.8898USD; price 2.4567USD from 10; price 2.185USD from 30
+        price 1.9068USD from 100; price 1.7816USD from 500; price 1.7273USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/stusb4500.pdf"
+    }
+    // The maker's land pattern, page 32.
+    footprint "QFN-24 4x4" {
+        pad 1 rect 0.6mm x 0.25mm at -1.9mm 1.25mm
+        pad 2 rect 0.6mm x 0.25mm at -1.9mm 0.75mm
+        pad 3 rect 0.6mm x 0.25mm at -1.9mm 0.25mm
+        pad 4 rect 0.6mm x 0.25mm at -1.9mm -0.25mm
+        pad 5 rect 0.6mm x 0.25mm at -1.9mm -0.75mm
+        pad 6 rect 0.6mm x 0.25mm at -1.9mm -1.25mm
+        pad 7 rect 0.25mm x 0.6mm at -1.25mm -1.9mm
+        pad 8 rect 0.25mm x 0.6mm at -0.75mm -1.9mm
+        pad 9 rect 0.25mm x 0.6mm at -0.25mm -1.9mm
+        pad 10 rect 0.25mm x 0.6mm at 0.25mm -1.9mm
+        pad 11 rect 0.25mm x 0.6mm at 0.75mm -1.9mm
+        pad 12 rect 0.25mm x 0.6mm at 1.25mm -1.9mm
+        pad 13 rect 0.6mm x 0.25mm at 1.9mm -1.25mm
+        pad 14 rect 0.6mm x 0.25mm at 1.9mm -0.75mm
+        pad 15 rect 0.6mm x 0.25mm at 1.9mm -0.25mm
+        pad 16 rect 0.6mm x 0.25mm at 1.9mm 0.25mm
+        pad 17 rect 0.6mm x 0.25mm at 1.9mm 0.75mm
+        pad 18 rect 0.6mm x 0.25mm at 1.9mm 1.25mm
+        pad 19 rect 0.25mm x 0.6mm at 1.25mm 1.9mm
+        pad 20 rect 0.25mm x 0.6mm at 0.75mm 1.9mm
+        pad 21 rect 0.25mm x 0.6mm at 0.25mm 1.9mm
+        pad 22 rect 0.25mm x 0.6mm at -0.25mm 1.9mm
+        pad 23 rect 0.25mm x 0.6mm at -0.75mm 1.9mm
+        pad 24 rect 0.25mm x 0.6mm at -1.25mm 1.9mm
+        pad 25 rect 2.7mm x 2.7mm at 0mm 0mm
+        pin1 -2.5mm 1.9mm
+    }
+    body 4mm x 4mm x 0.9mm color "#202020"
+}

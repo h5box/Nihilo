@@ -6,7 +6,7 @@ sha256 = "0782f78c39625066ceb871085ab6c2ed1c8f7d06219ceed88168ccc43749eda2"
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "d71d9befc358ce514009b07ab911ea120dc54ec0aae6417cc65ee373b660af7c"
+sha256 = "47de4bf9f7e7567345ff99c42120d3807eb8962d46b93f33a27cfcd2ef611f7b"
 
 [packages."comms/can-controller"]
 version = "1.0.0"
@@ -82,7 +82,7 @@ sha256 = "6369849ea766e18559fab999054aea1238be20df72ab6abbd5b62bda28612b0c"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "f0cbc978f2b2d74a82ed8c520a2e7cc02c7073027c6569cab2da3a6eeb6c0d17"
+sha256 = "29003cd48ebe0014db9ca011ef094b931134390218a1065a5d2c91312e6e7974"
 
 [packages.module-pulls]
 version = "1.0.0"
@@ -90,7 +90,7 @@ sha256 = "7cd5d64dd09163d7b3a913df6b45a93a560e444c7efae490bd2f3cf81ede64ca"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "ccd6dc816fceb01be4c86a76d923dcfb5770e996fa9fb72b534f50833f88fd75"
+sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
 
 [packages."power/lmr16030"]
 version = "1.0.0"

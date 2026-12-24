@@ -1,0 +1,5 @@
+kind = list
+net = b/OUT
+limit = 1V
+why = rests_on() breaks one wire at a time; a plug that is pulled breaks all of them, and nothing in the list tells that the cable has to be there
+names = line

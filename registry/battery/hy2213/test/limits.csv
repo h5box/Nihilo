@@ -1,0 +1,9 @@
+# HY2213, HYCON, V05
+# No thermal resistance, junction or ESD rating.
+# Hy2213 absolute OUT: VSS-0.3V to VDD+0.3V, page 7: over-supply.
+part,what,pin,low,high,page
+Hy2213,absolute,VDD,-0.3V,10V,7
+Hy2213,over-supply,OUT,,0.3V,7
+Hy2213,operating,VDD,1.5V,8V,7
+Hy2213,watts,,,0.25W,7
+Hy2213,ambient,,-40C,85C,7

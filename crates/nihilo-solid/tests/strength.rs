@@ -29,13 +29,16 @@ fn a_bracket_bends() {
     let [tip, pull, bend] = &holds[..] else { panic!("{holds:?}") };
     let i = 12.0 * 1000.0 / 12.0;
     let g = 68900.0 / 2.66;
-    near(tip.moves_mm, 200.0 * 80f64.powi(3) / (3.0 * 68900.0 * i) + 200.0 * 80.0 / (5.0 / 6.0 * g * 120.0), 0.02);
+    near(tip.moves_mm(), 200.0 * 80f64.powi(3) / (3.0 * 68900.0 * i) + 200.0 * 80.0 / (5.0 / 6.0 * g * 120.0), 0.02);
     let most = 200.0 * 80.0 * 5.0 / i;
     assert!(tip.stress_mpa < 1.03 * most && tip.stress_mpa > 0.88 * most, "{} {most}", tip.stress_mpa);
+    // Down at its free end, which is how somebody sees that a load has the right sign.
+    assert!(tip.gives_at_mm[0] > 79.0 && tip.gives_mm[2] < -0.99 * tip.moves_mm(), "{tip:?}");
+    assert!(pull.gives_mm[0] > 0.99 * pull.moves_mm(), "{pull:?}");
     near(bend.stress_mpa, 1e4 * 5.0 / i, 0.05);
-    near(bend.moves_mm, 1e4 * 80f64.powi(2) / (2.0 * 68900.0 * i), 0.03);
+    near(bend.moves_mm(), 1e4 * 80f64.powi(2) / (2.0 * 68900.0 * i), 0.03);
     near(tip.safety, 276.0 / tip.stress_mpa, 1e-9);
-    near(pull.moves_mm, 3000.0 * 80.0 / (68900.0 * 120.0), 0.02);
+    near(pull.moves_mm(), 3000.0 * 80.0 / (68900.0 * 120.0), 0.02);
     // Beside the held end it cannot become thinner, which adds a little.
     assert!((0.97..1.25).contains(&(pull.stress_mpa / 25.0)), "{}", pull.stress_mpa);
 }
@@ -49,7 +52,7 @@ fn a_shaft_twists() {
     assert!(diags.is_empty(), "{diags:?}");
     let j = std::f64::consts::PI * 12f64.powi(4) / 32.0;
     near(holds[0].stress_mpa, 3f64.sqrt() * 1e4 * 6.0 / j, 0.05);
-    near(holds[0].moves_mm, 1e4 * 60.0 / (68900.0 / 2.66 * j) * 6.0, 0.03);
+    near(holds[0].moves_mm(), 1e4 * 60.0 / (68900.0 / 2.66 * j) * 6.0, 0.03);
 }
 
 /// Peterson, by the formula of Heywood: a plate 40 wide with a hole of 10 has 2.42 times the

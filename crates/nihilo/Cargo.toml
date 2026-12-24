@@ -28,4 +28,6 @@ serde.workspace = true
 serde_json.workspace = true
 png.workspace = true
 sha2.workspace = true
+[target.'cfg(unix)'.dependencies]
 rustix = { version = "1", features = ["pty", "termios", "fs"] }
+

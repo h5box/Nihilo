@@ -2,6 +2,7 @@
 //! little more every round, until nobody shares one. What stays in conflict in
 //! the end gives way.
 
+use super::Spot;
 use super::ground;
 use super::net::Net;
 use super::raster::Raster;
@@ -9,10 +10,17 @@ use super::rooms::TOLL;
 use super::scene::{Kind, Scene};
 use super::search::{End, Errand, Field, HARD, Path, Prices, Search};
 use super::zone::{Stamps, crossed};
+use nihilo_geom::Shape;
+use std::cmp::Reverse;
 
 /// Rounds of negotiation, and of improvement afterwards.
 const ROUNDS: usize = 40;
 const PASSES: usize = 6;
+/// A way that took so many steps to look for, because it has to cross the room of a large current
+/// or most of the board, is not looked for again until it is laid anew: what others change in the
+/// meantime gains it fractions of a millimetre.
+const COSTLY: u64 = 100_000;
+const NEVER: usize = usize::MAX;
 /// How often missing connections and the areas of ground are looked at after an
 /// improvement, and the pressure under which the others then make room.
 const GROUND_ROUNDS: usize = 3;
@@ -22,10 +30,14 @@ pub const PUSH: u32 = 200;
 const SLOT: u16 = 8;
 /// Price of a via from a ground pad to the other side; it is wanted anyway.
 const GROUND_VIA: u32 = 20;
+/// Others keep so far away from a place that got hot, or pay so much for every step.
+const SPOT_MM: f64 = 2.0;
+const SPOT_TOLL: u16 = 1500;
+
 /// States that searches may look at before nobody is asked to move any more: so
-/// many, and so many for each node. Most boards need a tenth of it.
-const EFFORT: u64 = 12_000_000;
-const EFFORT_PER_NODE: u64 = 8;
+/// many, and so many for each node. Most boards need a small part of it.
+const EFFORT: u64 = 36_000_000;
+const EFFORT_PER_NODE: u64 = 24;
 
 pub struct Router<'a> {
     pub scene: &'a Scene<'a>,
@@ -42,16 +54,29 @@ pub struct Router<'a> {
     pub calm: Vec<u16>,
     pub search: Search,
     /// Nodes by net where others would cut into the room for its area. They pay for these.
-    tolls: Vec<Vec<u32>>,
+    tolls: Vec<Vec<(u32, u16)>>,
     /// The effort up to which others are moved and ways improved.
     pub patience: u64,
+    /// What the pressure is divided by for the price of a place that was fought over.
+    pub slowness: u32,
     stamps: Stamps,
     /// Where copper has come or gone, one after the other.
     changes: Vec<Field>,
 }
 
+/// Nodes around a hot place, in all layers if it is a via, with what they cost others.
+fn around(r: &Raster, spot: &Spot) -> Vec<(u32, u16)> {
+    let near = |k: &usize| {
+        let p = r.point(*k);
+        (p.0 - spot.at.0).powi(2) + (p.1 - spot.at.1).powi(2) <= SPOT_MM * SPOT_MM
+    };
+    let there: Vec<usize> = r.around(&Shape::disc(spot.at, 0.0), SPOT_MM).filter(near).collect();
+    let layers = (0..r.layers).filter(|layer| spot.layer.is_none_or(|l| l.index() == *layer));
+    layers.flat_map(|layer| there.iter().map(move |k| ((layer * r.side() + k) as u32, SPOT_TOLL))).collect()
+}
+
 impl<'a> Router<'a> {
-    pub fn new(scene: &'a Scene<'a>, prices: Prices) -> Router<'a> {
+    pub fn new(scene: &'a Scene<'a>, prices: Prices, hot: &[Spot]) -> Router<'a> {
         let raster = Raster::new(scene);
         let n = raster.nodes();
         let mut nets = Vec::new();
@@ -63,10 +88,19 @@ impl<'a> Router<'a> {
         }
         let patience = EFFORT + EFFORT_PER_NODE * n as u64;
         let cut = scene.board.rules.clearance_mm + scene.board.rules.track_mm / 2.0;
-        let room = |net: &Net| scene.rooms.iter().find(|room| room.net == net.id).map_or_else(Vec::new, |room| room.nodes(&raster, cut));
-        let tolls: Vec<Vec<u32>> = nets.iter().map(room).collect();
+        let room = |net: &Net| {
+            let room = scene.rooms.iter().find(|room| room.net == net.id);
+            let whole = room.map_or_else(Vec::new, |room| room.guarded(scene, &raster, cut)).into_iter().map(|k| (k, TOLL));
+            let spots = hot.iter().filter(|spot| spot.net == net.id).flat_map(|spot| around(&raster, spot));
+            // Each place once, for the highest price.
+            let mut all: Vec<(u32, u16)> = whole.chain(spots).collect();
+            all.sort_unstable_by_key(|(k, price)| (*k, Reverse(*price)));
+            all.dedup_by_key(|(k, _)| *k);
+            all
+        };
+        let tolls: Vec<Vec<(u32, u16)>> = nets.iter().map(room).collect();
         let mut toll = vec![0; n];
-        tolls.iter().flatten().for_each(|k| toll[*k as usize] += TOLL);
+        tolls.iter().flatten().for_each(|(k, price)| toll[*k as usize] += price);
         Router {
             scene,
             prices,
@@ -79,6 +113,7 @@ impl<'a> Router<'a> {
             tolls,
             // Whatever is missing after this much more stays so.
             search: Search::new(&raster, 2 * patience),
+            slowness: super::QUICK_TO_LEARN,
             stamps: Stamps::new(scene, &raster),
             changes: Vec::new(),
             raster,
@@ -205,7 +240,7 @@ impl<'a> Router<'a> {
 
     fn learn(&mut self, fought: &[(usize, Vec<usize>)], pressure: u32) {
         for node in fought.iter().flat_map(|(_, nodes)| nodes) {
-            self.marks[*node] = (self.marks[*node] + 3 + (pressure / 8) as u16).min(20_000);
+            self.marks[*node] = (self.marks[*node] + 3 + (pressure / self.slowness) as u16).min(20_000);
         }
     }
 
@@ -231,9 +266,9 @@ impl<'a> Router<'a> {
     pub fn lift(&mut self, n: usize) {
         let zone = std::mem::take(&mut self.nets[n].zone);
         zone.take(&mut self.raster);
-        for k in &self.tolls[n] {
-            self.marks[*k as usize] -= TOLL;
-            self.calm[*k as usize] -= TOLL;
+        for (k, price) in &self.tolls[n] {
+            self.marks[*k as usize] -= price;
+            self.calm[*k as usize] -= price;
         }
         if !self.nets[n].plane {
             zone.across(&self.raster).for_each(|node| self.calm[node] -= SLOT);
@@ -244,9 +279,9 @@ impl<'a> Router<'a> {
     pub fn lay(&mut self, n: usize) {
         let zone = self.stamps.zone(&self.raster, self.nets[n].paths());
         zone.put(&mut self.raster);
-        for k in &self.tolls[n] {
-            self.marks[*k as usize] += TOLL;
-            self.calm[*k as usize] += TOLL;
+        for (k, price) in &self.tolls[n] {
+            self.marks[*k as usize] += price;
+            self.calm[*k as usize] += price;
         }
         if !self.nets[n].plane {
             zone.across(&self.raster).for_each(|node| self.calm[node] += SLOT);
@@ -300,7 +335,7 @@ impl<'a> Router<'a> {
         let mut best: Option<(f64, usize, usize)> = None;
         for (i, (a, p)) in points.iter().enumerate() {
             for (b, q) in &points[i + 1..] {
-                let gap = (p.0 - q.0).hypot(p.1 - q.1);
+                let gap = nihilo_geom::length((p.0 - q.0, p.1 - q.1));
                 if same[*a] != same[*b] && best.is_none_or(|(least, ..)| gap < least) {
                     best = Some((gap, *a, *b));
                 }
@@ -374,7 +409,7 @@ impl<'a> Router<'a> {
         // Wide tracks and vias of others reach this far.
         let reach = (1.5 / self.raster.pitch) as i32;
         let Some((_, seen, since)) = self.nets[n].settled.iter().find(|s| s.0 == chain.nodes) else { return false };
-        !self.changes[*since..].iter().any(|c| c.near(seen, reach))
+        *since == NEVER || !self.changes[*since..].iter().any(|c| c.near(seen, reach))
     }
 
     fn improve_chain(&mut self, n: usize, chain: &Path) -> bool {
@@ -394,7 +429,9 @@ impl<'a> Router<'a> {
         let vias = net.vias(&self.raster);
         let limit = old.as_ref().map_or(u32::MAX, |(_, price)| *price);
         let e = Errand { from: &from, to: &to, aim: to.len(), vias: &vias, limit, ..net.errand(HARD) };
+        let before = self.search.effort;
         let found = self.search.exact(&self.raster, &self.calm, &self.prices, &e);
+        let costly = self.search.effort - before > COSTLY;
         let better = found.is_some();
         let path = found.or(old).map_or_else(|| chain.clone(), |(path, _)| path);
         if better {
@@ -403,7 +440,7 @@ impl<'a> Router<'a> {
         }
         let net = &mut self.nets[n];
         net.settled.retain(|s| s.0 != chain.nodes);
-        net.settled.push((path.nodes.clone(), self.search.seen, self.changes.len()));
+        net.settled.push((path.nodes.clone(), self.search.seen, if costly { NEVER } else { self.changes.len() }));
         net.add(path, &self.raster);
         better
     }
@@ -411,6 +448,7 @@ impl<'a> Router<'a> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::Care;
     use super::super::scene::{Closed, Sheets};
     use super::super::trial::{device, pad};
     use super::*;
@@ -423,7 +461,7 @@ mod tests {
     fn links_make_room() {
         let d = device();
         let signal = d.nets.iter().position(|n| n.kind == nihilo_ir::NetKind::Signal).expect("a signal");
-        let mut scene = Scene::new(&d, &[]);
+        let mut scene = Scene::new(&d, &[], &Care::default());
         scene.poured = Some(d.ground);
         let small = |net, at| pad(net, at, (0.3, 0.6));
         scene.pads =
@@ -435,7 +473,7 @@ mod tests {
         };
         scene.closed.extend([wall((12.6, 10.0), (0.2, 1.6)), wall((13.4, 10.0), (0.2, 1.6)), wall((13.0, 9.1), (1.0, 0.2))]);
 
-        let mut router = Router::new(&scene, super::super::prices(1, &scene.roles));
+        let mut router = Router::new(&scene, super::super::prices(1, &scene.roles), &[]);
         let order: Vec<usize> = (0..router.nets.len()).collect();
         let ground = router.ground.expect("a ground");
         let from = router.raster.nearest((9.0, 11.3)).expect("a place on the board") as u32;
@@ -444,5 +482,24 @@ mod tests {
         router.lay(ground);
         router.settle(&order, PUSH);
         assert!(router.nets.iter().all(|n| n.missing.is_empty() && !n.chains.is_empty()));
+    }
+
+    /// A via of a net goes through the layer of the ground, too, but no track begins there.
+    #[test]
+    fn nothing_begins_inside_the_ground() {
+        let mut d = device();
+        d.board.layers = 4;
+        let signal = d.nets.iter().position(|n| n.kind == nihilo_ir::NetKind::Signal).expect("a signal");
+        let mut scene = Scene::new(&d, &[], &Care::default());
+        let small = |at| pad(signal, at, (0.3, 0.6));
+        scene.pads = vec![small((13.0, 10.0)), small((13.0, 15.0))];
+        let mut router = Router::new(&scene, super::super::prices(4, &scene.roles), &[]);
+        let r = &router.raster;
+        assert!(r.shut.iter().any(|shut| *shut));
+        let via = r.nearest((9.0, 11.3)).expect("a place on the board");
+        let net = &mut router.nets[0];
+        net.chains = vec![Path { nodes: r.column(via).map(|k| k as u32).collect(), wide: vec![false; 3] }];
+        let ends = net.ends(r, &[0, 1, 2], |group| group == 2);
+        assert_eq!(ends.iter().map(|e| e.node as usize / r.side()).collect::<Vec<_>>(), [0, 2, 3]);
     }
 }

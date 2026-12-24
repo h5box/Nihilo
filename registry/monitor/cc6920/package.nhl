@@ -1,0 +1,53 @@
+package "1.0.0"
+brief "Hall sensor for currents of 5 A either way on 3.3 V, isolated from what it measures, SOIC-8"
+use passive
+
+// CrossChip DS-CC6920B-EN rev 2.2, pages 3 to 5 and 20. Typical values. 264 mV for each ampere from IP_P to IP_N, above
+// half of VCC, which stands at VZCR as well. The conductor bears 40 A, only the output ends at 6 A.
+// `offset` is what the output is off without a current, `gain` what 1 V along the conductor of 0.9 mohm makes: 293 are
+// 264 mV/A, 258 to 270 are allowed.
+// Not in the document and an estimate: that the output comes within 50 mV of its ends, and 23 C/W, those of the ACS712,
+// the same case on 1500 mm2 of copper on either side.
+// Left out: noise, 30 mV; that the conductor has a third more at 125 C; the 10 us after the supply comes.
+part Cc6920x5 {
+    class sensor
+    brief "CC6920BSO-5A, 5 A, 264 mV/A, SOIC-8"
+    pin 1 2 IP_P passive
+    pin 3 4 IP_N passive
+    pin 5 GND ground
+    // It gives 0.4 mA and takes 3 mA.
+    pin 6 VZCR analog supply VCC over-supply 0.3V
+    // It bears 1.5 kohm and 1 nF.
+    pin 7 OUT analog supply VCC over-supply 0.3V
+    pin 8 VCC power-in operating 3V..3.6V absolute ..7V
+    through IP_P IP_N
+    need decoupling VCC 100nF within 5mm
+    stimulus offset 0V -30mV..30mV "output without a current, off the middle"
+    stimulus gain 293.33 286..300 "output over the voltage along the conductor"
+    model {
+        resistor bar IP_P IP_N ohms 0.9mohm
+        // Across the isolation, so that a circuit without any other tie has a voltage.
+        resistor barrier IP_N GND ohms 1e12
+        resistor half1 VCC MIDDLE ohms 100kohm
+        resistor half2 MIDDLE GND ohms 100kohm
+        opamp reference MIDDLE VZCR VZCR VCC GND gbw 1MHz amps 0.4mA iq 0A
+        opamp buffer MIDDLE STILL STILL VCC GND gbw 1MHz amps 1mA iq 0A
+        supply shift ZERO STILL volts offset ohms 1ohm
+        // 250 kHz.
+        sense hall IP_P IP_N OUT ZERO VCC GND gain gain gbw 73MHz low 50mV high 50mV amps 6mA iq 20mA
+    }
+    rating { amps 40A; peak-amps 100A; theta-ja 23C/W; junction ..165C; ambient -40C..125C; esd-hbm 4kV }
+    source {
+        maker "CrossChip"; mpn "CC6920BSO-5A"; lcsc "C2880430"
+        cpl 270deg
+        price 1.7155USD; price 1.4429USD from 10; price 1.2925USD from 30
+        price 1.1222USD from 100; price 0.9636USD from 500; price 0.9289USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C2880430.pdf"
+    }
+    // Eight leads 1.27 mm apart, 5.8 to 6.2 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm rect
+        pin1 -2.5mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

@@ -1,5 +1,6 @@
 //! The board as the router sees it: pads, holes, places without copper.
 
+use super::Care;
 use super::lines::Lines;
 use super::rooms::{Room, rooms};
 use crate::layout::pairs::Laid;
@@ -122,6 +123,11 @@ pub struct Terminal {
     pub arm: Option<Point>,
 }
 
+/// Whether the package itself puts holes into a pad.
+fn has_holes(fp: &Footprint, pad: &Pad) -> bool {
+    fp.pads.iter().any(|p| p.kind == PadKind::Via && p.num == pad.num)
+}
+
 /// Parts rated for more than this want copper to spread their heat.
 const HOT_WATTS: f64 = 0.5;
 
@@ -194,7 +200,8 @@ impl Terminal {
 }
 
 impl<'a> Scene<'a> {
-    pub fn new(d: &'a Design, placements: &[Placement]) -> Scene<'a> {
+    /// `care` says for what room is planned.
+    pub fn new(d: &'a Design, placements: &[Placement], care: &Care) -> Scene<'a> {
         let mut s = Scene {
             board: &d.board,
             roles: Role::of_board(&d.board),
@@ -235,7 +242,7 @@ impl<'a> Scene<'a> {
             s.supplies = (0..s.kinds.len()).filter(|n| s.kinds[*n] == NetKind::Power && count[*n] > 1).collect();
             s.supplies.sort_by_key(|n| (count[*n], *n));
         }
-        s.rooms = rooms(d, &s);
+        s.rooms = rooms(d, &s, care);
         s.lines = Lines::new(&s);
         s
     }
@@ -323,7 +330,10 @@ impl<'a> Scene<'a> {
                         PadKind::Smd | PadKind::Npth => Kind::Surface,
                     },
                     hot: d.def(p.part).ratings.watts.is_some_and(|w| w >= HOT_WATTS),
-                    open: self.board.rules.via_drill_mm <= THERMAL_DRILL_MM && classes::takes_vias(d, p.part, pad) && !fp.is_thermal(pad),
+                    open: self.board.rules.via_drill_mm <= THERMAL_DRILL_MM
+                        && classes::takes_vias(d, p.part, pad)
+                        && !fp.is_thermal(pad)
+                        && !has_holes(fp, pad),
                     arm: None,
                 });
             }
@@ -356,9 +366,7 @@ impl<'a> Scene<'a> {
         if r.via_drill_mm > THERMAL_DRILL_MM {
             return;
         }
-        // A footprint with holes of its own says how many its maker wants.
-        let bare = |pad: &Pad| !fp.pads.iter().any(|v| v.kind == PadKind::Via && v.num == pad.num);
-        for (pad, at, rot_deg) in p.pads(fp).filter(|(pad, ..)| fp.is_thermal(pad) && bare(pad)) {
+        for (pad, at, rot_deg) in p.pads(fp).filter(|(pad, ..)| fp.is_thermal(pad) && fp.is_whole(pad) && !has_holes(fp, pad)) {
             let Some(net) = d.pad_net(p.part, pad).filter(|n| self.kinds[*n] != NetKind::Signal) else { continue };
             let own = place::pad(p, pad);
             let (s, c) = sin_cos_deg(rot_deg);
@@ -408,7 +416,8 @@ impl<'a> Scene<'a> {
     /// Gaps that no track of another net fits through.
     fn find_gaps(&mut self, first: usize, layer: Copper) {
         let r = &self.board.rules;
-        let widest = r.track_mm + 2.0 * r.clearance_mm;
+        // Where a track just fits it is not for the last digit of a coordinate to shut it out.
+        let widest = r.track_mm + 2.0 * r.clearance_mm - 1e-6;
         for i in first..self.pads.len() {
             for j in i + 1..self.pads.len() {
                 let (a, b) = (&self.pads[i], &self.pads[j]);
@@ -480,6 +489,30 @@ impl<'a> Scene<'a> {
         let corner = corner.min(half.0).min(half.1);
         let dx = ((p.0 - b.width_mm / 2.0).abs() - (half.0 - corner)).max(0.0);
         let dy = ((p.1 - b.height_mm / 2.0).abs() - (half.1 - corner)).max(0.0);
-        dx.hypot(dy) <= corner + 1e-7
+        nihilo_geom::length((dx, dy)) <= corner + 1e-7
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::trial::{device, pad};
+    use super::*;
+
+    /// Between the first and the third of three pins there is room for just the one track that leaves
+    /// the second, wherever on the board they stand.
+    #[test]
+    fn no_gap_lies_across_the_pin_between() {
+        let d = device();
+        let r = d.board.rules;
+        let (wide, pitch) = (0.2, r.track_mm / 2.0 + r.clearance_mm + 0.1);
+        for i in 0..200 {
+            let mut s = Scene::new(&d, &[], &Care::default());
+            let x = 5.0 + 0.1 * f64::from(i);
+            s.pads = (0..3).map(|k| pad(k, (x + pitch * k as f64, 5.0), (wide, 0.8))).collect();
+            s.gaps.clear();
+            s.find_gaps(0, Copper::TOP);
+            assert!(s.gaps.iter().all(|(_, gap)| gap.distance_to(s.pads[1].at) > 0.0), "at {x}");
+            assert_eq!(s.gaps.len(), 2, "at {x}");
+        }
     }
 }

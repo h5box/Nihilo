@@ -1,0 +1,71 @@
+// A device with a black box: it warms something at the press of a button, watches its supply and the
+// air, and tells what it saw when somebody asks for the `box`.
+use mcu/ch32v003
+use connector/jst-xh
+use firmware/black-box
+use led/indicator
+use power/ap2112k
+use sensor/sht40
+use switch/ts1187a
+use transistor/ao3400a
+use world/bench-supply
+use world/terminal
+
+device Recorded {
+    net VIN 5V
+    net V3V3 3.3V
+    net GND ground
+
+    feed: Xh2
+    feed.P1 -- VIN
+    feed.P2 -- GND
+    VIN -- cin: Cap(10uF, 25V) -- GND
+    ldo: Ap2112k33
+    ldo.VIN -- VIN
+    ldo.EN -- VIN
+    ldo.GND -- GND
+    ldo.VOUT -- V3V3
+    V3V3 -- cout: Cap(10uF) -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    mcu.in(button) -- sw: Button -- GND
+    VIN -- rtop: Res(100k) -- mcu.adc(vsense) -- rbot: Res(47k) -- GND
+    mcu.adc(vsense) -- cs: Cap(100nF) -- GND
+
+    env: Sht40
+    env.VDD -- V3V3
+    env.VSS -- GND
+    mcu.i2c(bus) -- env.i2c
+
+    // Four in a row share the heat.
+    warm: Ao3400a
+    mcu.out(warmer) -- warm.G
+    warm.G -- rg: Res(10k) -- GND
+    warm.S -- GND
+    VIN -- r1: Res(22ohm) -- r2: Res(22ohm) -- r3: Res(22ohm) -- r4: Res(22ohm) -- warm.D
+    V3V3 -- rled: Res(1k) -- dled: Led(green) -- mcu.out(lamp)
+
+    harness {
+        main: BenchSupply
+        main.P -- feed.P1
+        main.N -- feed.P2
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- mcu.uart(serial).tx
+        term.TX -- mcu.uart(serial).rx
+    }
+    board { test-points none }
+}
+
+scenario tells-what-was for 3s {
+    at 600ms press sw for 100ms
+    at 1500ms press sw for 100ms
+    at 2s send term "box\n"
+    expect volts VIN 4.9V..5.1V from 1ms
+    expect term "@box 1 recorded box" by 2.1s
+    expect term "@channel 0 input sw.pressed 1 0 " by 2.1s
+    expect term "@start 0 0" by 2.3s
+    expect term "@end" by 2.6s
+}

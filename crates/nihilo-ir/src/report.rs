@@ -204,6 +204,9 @@ impl Frame {
     }
 }
 
+/// So many moments a report names at which a watchdog has reset a chip.
+pub const BITES_TOLD: usize = 4;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FirmwareUse {
     /// The controller it runs on.
@@ -220,6 +223,12 @@ pub struct FirmwareUse {
     /// Whether it ever started a watchdog of the chip.
     #[serde(default)]
     pub watched: bool,
+    /// How often one has reset the chip because the program did not feed it.
+    #[serde(default)]
+    pub bites: u32,
+    /// When: the first ones, and in the last place the last one.
+    #[serde(default)]
+    pub bitten: [f64; BITES_TOLD],
 }
 
 /// Voltage over time, thinned out so that connecting the points stays within a
@@ -517,6 +526,9 @@ pub struct PhysicsReport {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ten_minutes: Option<ThermalReport>,
     pub rails: Vec<RailDrop>,
+    /// What flowed at most in each net for which the source states a current.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stated: Vec<StatedCurrent>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shunts: Vec<ShuntReport>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -529,6 +541,16 @@ pub struct PhysicsReport {
     pub contacts: Vec<ContactLoad>,
     pub edges: Vec<EdgeReport>,
     pub emissions: Vec<EmissionReport>,
+}
+
+/// A net that is made for a current, and the runs.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct StatedCurrent {
+    pub net: NetId,
+    pub amps: f64,
+    /// The most in any scenario, or in one second of it, and in which. None where no run tells what
+    /// flows in the net.
+    pub seen: Option<(f64, String)>,
 }
 
 // ---------------------------------------------------------------------------

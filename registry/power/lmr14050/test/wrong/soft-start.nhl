@@ -1,0 +1,62 @@
+// C004
+use passive
+use power/lmr14050
+use bench
+use world/bench-supply
+use world/bench-load
+
+// The capacitor of the soft start hangs at the bus: 24 V at a pin that bears 5 V.
+device Wrong {
+    net MAIN 24V
+    net VOUT 5V
+    net SW
+    net BOOT
+    net FB
+    net RT
+    net GND ground
+
+    u: Lmr14050
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.EP -- GND
+    u.SW -- SW
+    u.BOOT -- BOOT
+    BOOT -- cboot: Cap(100nF) -- SW
+    u.FB -- FB
+    u.EN -- MAIN
+    u.RT_SYNC -- RT
+    u.SS -- MAIN
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(6.5uH, ohms: 20mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(100k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(17.8k)
+        lower.A -- FB
+        lower.B -- GND
+        rt: BenchOhms(84.5k)
+        rt.A -- RT
+        rt.B -- GND
+        d: BenchSchottky
+        d.K -- SW
+        d.A -- GND
+        more: BenchFarads(138uF)
+        more.A -- VOUT
+        more.B -- GND
+        main: BenchBus
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+

@@ -125,7 +125,7 @@ impl Raster {
     /// Whether the holes of two vias would leave too little board between them.
     pub fn too_close(&self, a: usize, b: usize) -> bool {
         let (p, q) = (self.place(a), self.place(b));
-        f64::from(p.0 - q.0).hypot(f64::from(p.1 - q.1)) * self.pitch < self.via_apart - ROUNDING
+        nihilo_geom::length((f64::from(p.0 - q.0), f64::from(p.1 - q.1))) * self.pitch < self.via_apart - ROUNDING
     }
 
     /// Column and row of a node.

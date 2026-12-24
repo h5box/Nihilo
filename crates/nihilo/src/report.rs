@@ -22,10 +22,7 @@ pub fn short(d: &Design, r: &Results) -> String {
         let _ = writeln!(s, "          {l}");
     });
     s.push_str(&warmest(d, &r.physics));
-    let _ = writeln!(s, "test      finds {:.0} % of {} assembly mistakes", 100.0 * r.coverage.share(), r.coverage.faults.len());
-    if let Some(line) = unnoticed(d, &r.coverage) {
-        let _ = writeln!(s, "          {line}");
-    }
+    s += &found_by_test(d, &r.coverage);
     s + &size_and_cost(d, &r.cost, r.enclosure.is_some())
 }
 
@@ -42,6 +39,15 @@ fn unnoticed(d: &Design, c: &Coverage) -> Option<String> {
     let more = names.len().saturating_sub(NAMED);
     let rest = if more > 0 { format!(" and {more} more") } else { String::new() };
     (!names.is_empty()).then(|| format!("a board passes even without {}{rest}", names[..names.len() - more].join(", ")))
+}
+
+/// What the test of finished boards is worth.
+pub fn found_by_test(d: &Design, c: &Coverage) -> String {
+    let mut s = format!("test      finds {:.0} % of {} assembly mistakes\n", 100.0 * c.share(), c.faults.len());
+    if let Some(line) = unnoticed(d, c) {
+        let _ = writeln!(s, "          {line}");
+    }
+    s
 }
 
 /// Outer size, where there is an enclosure, and price. `housed`: the enclosure could be
@@ -491,6 +497,7 @@ mod tests {
         };
         let pin = PinRef { part: part("mcu"), pin: 0 };
         Results {
+            laid: d.clone(),
             layout: Layout::default(),
             enclosure: None,
             firmware: Vec::new(),
@@ -530,6 +537,7 @@ mod tests {
                     paths: Paths::Fed,
                 }],
                 shunts: Vec::new(),
+                stated: Vec::new(),
                 hot_loops: Vec::new(),
                 spacings: Vec::new(),
                 contacts: Vec::new(),

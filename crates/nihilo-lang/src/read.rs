@@ -256,6 +256,9 @@ pub fn once(block: &[Stmt], words: &[&str], diags: &mut Diags) {
 
 pub fn unknown(head: &Word, place: &str, known: &[&str]) -> Diag {
     let d = Diag::error("E020", format!("`{}` means nothing in {place}", head.text)).at(&head.span);
+    if head.text == "scenario" {
+        return d.help("a `scenario` stands on its own, beside the `device` or the `machine`, not in its braces");
+    }
     match closest(&head.text, known.iter().copied()) {
         Some(k) => d.help(format!("did you mean `{k}`?")),
         None => d.help(format!("known here: {}", known.join(", "))),

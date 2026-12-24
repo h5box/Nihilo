@@ -26,6 +26,8 @@ part Tja1051t3 {
     param amps_standby current 1mA
     param amps_silent current 1mA
     param amps_normal current 5mA
+    // Absolute maximum between CANH and CANL, table 5.
+    param apart voltage 27V
     param io_on voltage 2V
     param io_standby current 0uA
     param io_normal current 80uA
