@@ -199,6 +199,10 @@ struct Model<'a> {
 
 impl<'a> Model<'a> {
     fn new(d: &'a Design, l: &'a Layout, watts: &[f64], room: f64, cell: f64) -> Model<'a> {
+        Model::over(d, l, watts, room, cell, foils(&d.board))
+    }
+
+    fn over(d: &'a Design, l: &'a Layout, watts: &[f64], room: f64, cell: f64, foils: Vec<Foil>) -> Model<'a> {
         let polygon = |s: &Shape| Polygon::from(s.polygon(TOLERANCE_MM));
         let holes: Vec<Polygon> = copper::holes(d, l).iter().filter(|h| !h.plated).map(|h| polygon(&h.shape)).collect();
         let board = subtract(&[polygon(&place::outline(&d.board, 0.0))], &holes);
@@ -209,7 +213,6 @@ impl<'a> Model<'a> {
             Sheet::cut(&intersect(&union(&own, &poured), &board), &lattice)
         };
         let copper: Vec<Sheet> = d.board.coppers().map(cut).collect();
-        let foils = foils(&d.board);
         // From the solder side up, as the planes are counted.
         let (mut slices, mut planes) = (Vec::new(), vec![0]);
         for two in foils.windows(2).rev() {
@@ -430,7 +433,7 @@ impl<'a> Model<'a> {
         for at in &self.l.placements {
             let (def, body, node) = (self.d.def(at.part), self.d.body(at.part), self.nodes);
             self.nodes += 1;
-            let lands = self.lands(at);
+            let lands = self.lands(at, def.ratings.theta_jb.is_some());
             let leads: f64 =
                 self.d.footprint(at.part).pads.iter().filter(|p| p.kind == PadKind::Tht).filter_map(|p| p.drill).map(|(w, h)| w * h).sum();
             let (w, h, tall) = body.size_mm;
@@ -505,10 +508,13 @@ impl<'a> Model<'a> {
         all
     }
 
-    /// Copper under the pads of a part.
-    fn lands(&self, at: &Placement) -> Vec<(usize, f64)> {
+    /// Copper under the pads of a part. A `stated` resistance ends at the die pad: the leads hang on
+    /// thin wires and take no part, unless all pads are of about the same size.
+    fn lands(&self, at: &Placement, stated: bool) -> Vec<(usize, f64)> {
         let mut lands: Vec<(usize, f64)> = Vec::new();
-        for pad in &self.d.footprint(at.part).pads {
+        let pads = &self.d.footprint(at.part).pads;
+        let largest = pads.iter().map(|p| p.w * p.h).fold(0.0, f64::max);
+        for pad in pads.iter().filter(|p| !stated || p.w * p.h >= largest / 2.0) {
             let ring = place::pad(at, pad).polygon(TOLERANCE_MM);
             for side in at.pad_faces(pad) {
                 for (_, (area, middle)) in self.lattice.overlaps(&ring) {
@@ -695,7 +701,7 @@ fn middle(s: &Shape) -> Point {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::support::{design, lug, part, put, rectangle};
+    use crate::support::{design, lug, net, part, put, rectangle};
 
     /// What a square of a board conducts that is copper on both sides.
     const SHEETS: f64 = 2.0 * COPPER * 35e-6 + LAMINATE_ALONG * 1.6e-3;
@@ -878,5 +884,126 @@ mod tests {
         let lost = |rise: f64| area * rise * (body.coefficient(293.15 + rise, 293.15) + air::glow(EMISSIVITY, 293.15 + rise, 293.15));
         println!("{rise:.2} +- {spread:.2} K, {:.4} W, {:e}", lost(rise), r.imbalance);
         assert!((lost(rise) - 1.0).abs() < 0.003 && spread < 0.02 * rise && r.imbalance < 1e-3);
+    }
+
+    /// Texas Instruments: four chips with a die pad on the board of JESD51-7 with the vias of JESD51-5,
+    /// 114.3 x 76.2 x 1.6 mm, 70 um outside, two planes of 35 um inside, 0.3 mm vias 1.2 mm apart in the
+    /// pad, tracks 0.25 mm wide that go 25 mm outwards. The datasheets state junction to the bottom of
+    /// the case and junction to air. No
+    /// factory we know sells it: ours have 15.2 um inside.
+    #[test]
+    fn die_pads_over_planes() {
+        struct Chip {
+            name: &'static str,
+            pad: (f64, f64),
+            case: f64,
+            air: f64,
+            /// Leads on each side that has some, their pitch, how far out the middle of their pads lies.
+            leads: (usize, f64, f64),
+            lead: (f64, f64),
+            sides: usize,
+            vias: (usize, usize),
+        }
+        for c in [
+            Chip {
+                name: "DRV8323H, WQFN-40",
+                pad: (4.15, 4.15),
+                case: 2.1,
+                air: 32.1,
+                leads: (10, 0.5, 2.9),
+                lead: (0.6, 0.24),
+                sides: 4,
+                vias: (3, 3),
+            },
+            Chip {
+                name: "DRV8313, VQFN-36",
+                pad: (4.1, 4.1),
+                case: 1.3,
+                air: 31.1,
+                leads: (9, 0.5, 2.9),
+                lead: (0.6, 0.24),
+                sides: 4,
+                vias: (3, 3),
+            },
+            Chip {
+                name: "TPS62130, VQFN-16",
+                pad: (1.68, 1.68),
+                case: 4.5,
+                air: 45.0,
+                leads: (4, 0.5, 1.4),
+                lead: (0.6, 0.24),
+                sides: 4,
+                vias: (2, 2),
+            },
+            Chip {
+                name: "LMR16030, HSOIC-8",
+                pad: (2.71, 3.4),
+                case: 3.8,
+                air: 42.5,
+                leads: (4, 1.27, 2.7),
+                lead: (1.55, 0.6),
+                sides: 2,
+                vias: (2, 3),
+            },
+        ] {
+            let mut pads = format!("pad 1 rect {}mm x {}mm at 0mm 0mm;", c.pad.0, c.pad.1);
+            let mut pins = String::from("pin 1 GND ground;");
+            let mut tracks = Vec::new();
+            let (count, pitch, out) = c.leads;
+            for side in 0..c.sides {
+                let (sin, cos) = [(0.0, 1.0), (0.0, -1.0), (1.0, 0.0), (-1.0, 0.0)][side];
+                for i in 0..count {
+                    let along = (i as f64 - (count - 1) as f64 / 2.0) * pitch;
+                    let at = |far: f64| (cos * far - sin * along, sin * far + cos * along);
+                    let ((x, y), number) = (at(out), side * count + i + 2);
+                    let (w, h) = if side < 2 { c.lead } else { (c.lead.1, c.lead.0) };
+                    pads += &format!("pad {number} rect {w}mm x {h}mm at {x}mm {y}mm;");
+                    pins += &format!("pin {number} L{number} passive;");
+                    tracks.push((number, at(out), at(out + 25.0)));
+                }
+            }
+            let source = format!(
+                "part Chip {{ class other; {pins} rating {{ theta-jb {}C/W }}; footprint \"F\" {{ {pads} }}; body 3mm x 3mm x 1mm }}
+                 device T {{ net GND ground; net V 3.3V; u: Chip; u.GND -- GND; a: Lug; a.P -- V; b: Lug; b.P -- V; {}
+                 board {{ layers 4 }} }}\n{}",
+                c.case,
+                tracks.iter().map(|t| format!("net N{0}; u.L{0} -- N{0};", t.0)).collect::<String>(),
+                lug("Lug", 0.5, 0.5)
+            );
+            let mut d = design(&source);
+            (d.board.width_mm, d.board.height_mm, d.board.corner_mm, d.board.copper_um) = (114.3, 76.2, 0.0, 70.0);
+            let (x, y) = (57.15, 38.1);
+            let mut l = Layout::default();
+            put(&d, &mut l, &[("u", x, y, 0.0), ("a", 3.0, 3.0, 0.0), ("b", 6.0, 3.0, 0.0)]);
+            let plane = |net, layer| Pour { net, layer: Copper(layer), polygons: vec![rectangle(1.0, 1.0, 112.3, 74.2)] };
+            l.pours = vec![plane(net(&d, "GND"), 1), plane(net(&d, "V"), 2)];
+            for (number, from, to) in &tracks {
+                let at = |p: &(f64, f64)| (x + p.0, y + p.1);
+                l.tracks.push(Track { net: net(&d, &format!("N{number}")), layer: Copper(0), width_mm: 0.25, from: at(from), to: at(to) });
+            }
+            for i in 0..c.vias.0 {
+                for j in 0..c.vias.1 {
+                    let off = |i: usize, n: usize| (i as f64 - (n - 1) as f64 / 2.0) * 1.2;
+                    l.vias.push(Via {
+                        net: net(&d, "GND"),
+                        x_mm: x + off(i, c.vias.0),
+                        y_mm: y + off(j, c.vias.1),
+                        drill_mm: 0.3,
+                        diameter_mm: 0.6,
+                    });
+                }
+            }
+            let mut watts = vec![0.0; d.parts.len()];
+            watts[part(&d, "u")] = 1.0;
+            let mut planes = foils(&d.board);
+            planes[1].um = 35.0;
+            planes[2].um = 35.0;
+            let mut m = Model::over(&d, &l, &watts, 25.0 + KELVIN, 0.5, planes);
+            assert!(m.settle() < 1e-3);
+            let r = m.report(25.0, 1.0, 0.0);
+            let found = r.parts.iter().find(|p| p.part == part(&d, "u")).unwrap().junction_c - 25.0;
+            println!("{}: {found:.1} K/W, {} in its datasheet", c.name, c.air);
+            assert!((found / c.air - 1.0).abs() < 0.15);
+        }
     }
 }

@@ -57,7 +57,8 @@ layer to layer through laminate and plated holes, and leaves through the surface
 ### From junction to board
 
 A package may state `theta-jb`, from the chip to the copper below its pads: that is `R`. Every part
-with a die pad should.
+with a die pad should. All of its heat then goes through the pads at least half as large as the
+largest one: the number is measured at the die pad, and the leads hang on wires.
 
 Datasheets of small packages state `theta-ja`, junction to air, measured on some board, and it
 contains that board. Where both numbers are published, the part between the chip and the pads or
@@ -775,7 +776,8 @@ where no cable is long enough for the resonance that it assumed.
 | its solder joint at 0.2 W | 40 K | 33 |
 | chip resistor 1206 | 157 K/W | 182 |
 | AO3400A on a square inch of 2 oz copper [3] | 100, at most 125 K/W | 118 |
-| BSC014N06NS, 5 x 6 mm with a die pad of 0.8 K/W, on 6 cm2 of 70 um copper [32] | at most 50 K/W | 50.5 |
+| BSC014N06NS, 5 x 6 mm with a die pad of 0.8 K/W, on 6 cm2 of 70 um copper [32] | at most 50 K/W | 51.0 |
+| four chips with a die pad on the board of JESD51-7, vias to a plane: DRV8323H, DRV8313, TPS62130, LMR16030 [35] | 32.1, 31.1, 45, 42.5 K/W | 29.7, 29.0, 44.4, 37.2 |
 | AP2112K without a heatsink [4]; ours on the board of the sample | 184 K/W | 217 |
 | tracks of 0.25, 0.5, 1 and 2 mm with the current of IPC-2152 [21] for 20 K | 20 K | 17.4, 17.3, 16.7, 16.1 |
 | the same with the current of IPC-2221 [17] | 20 K | 15.1, 18.5, 22.1, 26.3 |
@@ -860,3 +862,5 @@ limit, no finding.
     help of PollEx, "IPC Material".
 34. maxon, catalogue page of the EC 45 flat, 50 W, articles 339285, 251601, 339286 and 339287, lines 1
     to 22.
+35. Texas Instruments, datasheets SLVSDJ3 (DRV8323), SLVSBA5 (DRV8313), SLVSAG7 (TPS62130) and
+    SNVSAH9 (LMR16030), tables of thermal information; the board after SPRA953D, table 3-1.
