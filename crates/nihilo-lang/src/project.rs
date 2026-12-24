@@ -13,6 +13,33 @@ use std::sync::atomic::{AtomicU32, Ordering};
 #[serde(deny_unknown_fields)]
 pub struct Manifest {
     pub device: DeviceSection,
+    /// `[firmware.radio]`: of the controller with this path, where there are several.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub firmware: BTreeMap<String, FirmwareSection>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FirmwareSection {
+    /// C files, or one finished image.
+    #[serde(default)]
+    pub sources: Vec<String>,
+    /// Macros beside those of the device, which they replace where the names are the same.
+    #[serde(default)]
+    pub defines: BTreeMap<String, String>,
+}
+
+impl Manifest {
+    /// Every file that firmware is made of, each once, in the order of the manifest.
+    pub fn firmware_files(&self) -> Vec<&str> {
+        let mut all: Vec<&str> = Vec::new();
+        for file in self.device.firmware.iter().chain(self.firmware.values().flat_map(|f| &f.sources)) {
+            if !all.contains(&file.as_str()) {
+                all.push(file);
+            }
+        }
+        all
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -24,10 +51,10 @@ pub struct DeviceSection {
     /// Main hardware source file.
     #[serde(default = "default_hardware")]
     pub hardware: String,
-    /// Firmware C sources.
+    /// Firmware C sources, with one controller.
     #[serde(default)]
     pub firmware: Vec<String>,
-    /// Extra `-D` macros for the firmware.
+    /// Extra `-D` macros for the firmware of every controller.
     #[serde(default)]
     pub defines: BTreeMap<String, String>,
 }
@@ -85,6 +112,7 @@ impl Project {
                     firmware: Vec::new(),
                     defines: BTreeMap::new(),
                 },
+                firmware: BTreeMap::new(),
             },
             lock: Lock::default(),
             registry: Registry::standard(),

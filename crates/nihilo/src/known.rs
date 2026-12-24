@@ -15,7 +15,7 @@ pub const MM3_PER_CM3: f64 = 1000.0;
 /// What is known so far. A stage that fails leaves a gap.
 #[derive(Default)]
 pub struct Known {
-    pub firmware: Option<Firmware>,
+    pub firmware: Vec<Firmware>,
     /// The simulator.
     pub image: Option<Image>,
     pub runs: Vec<SimReport>,

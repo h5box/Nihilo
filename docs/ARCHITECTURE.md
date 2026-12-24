@@ -187,7 +187,8 @@ searching, `Exact` for attacks and the final word. Both are checked against ngsp
 ### Firmware
 
 `fw/hal.h` is what portable firmware sees; every microcontroller package
-implements it. `board.h` is generated from the `Design`:
+implements it. `board.h` is generated from the `Design` for each controller (`Design::mcus`),
+with its own functions and all parts:
 
 ```c
 #define BOARD_NAME "sentinel"
@@ -233,16 +234,18 @@ compared with what stands in RAM before it runs, and what has changed is interpr
 ### Rust interface
 
 ```rust
-pub fn build_firmware(p: &Project, d: &Design) -> Result<Option<Firmware>, Diags>;
+/// One for each entry of `Design::firmware`, in the order of the parts.
+pub fn build_firmware(p: &Project, d: &Design) -> Result<Vec<Firmware>, Diags>;
 /// `d` may be a damaged copy of the design the firmware was built for: a pin
 /// without a net is an open joint, a part without any a missing part, an added
 /// harness resistor of 50 mΩ a solder bridge. `Part::pins` and `Net::pins` are
 /// changed together. Dangling nets and unpowered parts are fine here, and only the
 /// board object is new.
-pub fn build_with(p: &Project, d: &Design, f: Option<&Firmware>) -> Result<Image, Diags>;
+pub fn build_with(p: &Project, d: &Design, f: &[Firmware]) -> Result<Image, Diags>;
 pub fn build(p: &Project, d: &Design) -> Result<Image, Diags>;       // both in one
 
 pub struct Firmware {
+    pub chip: PartId,                    // the controller that runs it
     pub image: Vec<u8>,                  // what is flashed, from `base` on
     pub base: u32,
     pub elf: PathBuf,
@@ -433,8 +436,8 @@ pub fn evolve(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Resu
 /// `evolve`, with an account of what was left out.
 pub fn explore(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Result<Evolution, Diags>;
 pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags>;
-pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &mut Watch) -> Result<TestPlan, Diags>;
-pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<&Firmware>, w: &mut Watch) -> Result<Coverage, Diags>;
+pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<TestPlan, Diags>;
+pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: &[Firmware], w: &mut Watch) -> Result<Coverage, Diags>;
 ```
 
 What a run says about the device is decided in one place for all of them,
@@ -567,7 +570,9 @@ cut by hand, and what is left of it may not reach the contact. Contacts of one s
 2.4 mm apart. Where there is no room for all, ground comes first, then the supplies, the
 programming pin and the line on which the board sends (`Q008` names the net that goes
 without). `SerialPort::rx` is empty if no contact reaches the line on which the board listens:
-then the jig hears the firmware and does not talk to it.
+then the jig hears the firmware and does not talk to it. With several controllers each needs the
+programming tool on a contact of its own; the jig writes one after the other, and the board runs
+only when the last has its firmware. The line it listens to is the one that leads to a terminal.
 
 `TestPlan` says what happens, in the order that protects the board: resistances and
 capacitances while it is off, power with a current limit, voltages, supply current, firmware,

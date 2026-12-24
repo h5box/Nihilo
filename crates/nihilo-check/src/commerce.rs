@@ -60,19 +60,12 @@ pub fn check(f: &Facts, out: &mut Diags) {
             );
         }
     }
-    match (f.d.mcu(), f.d.firmware.sources.is_empty()) {
-        (Some(id), true) => out.push(
-            f.about(Diag::warning("C050", format!("{} has no firmware", f.path(id))), id)
-                .help("list its C files under `firmware` in nihilo.toml"),
-        ),
-        (None, false) => out.push(Diag::error("C050", "there is firmware but no microcontroller to run it")),
-        _ => {}
-    }
-    let mcus: Vec<PartId> = f.d.real_parts().map(|(id, _)| id).filter(|&id| f.d.def(id).class == PartClass::Mcu).collect();
-    if let [_, second, ..] = mcus[..] {
-        out.push(
-            f.about(Diag::error("C050", "only one microcontroller per device is supported"), second)
-                .help("split the design into several devices and simulate them with `nodes`"),
-        );
+    for id in f.d.mcus().filter(|id| f.d.firmware_of(*id).is_none()) {
+        let help = if f.d.mcus().count() == 1 {
+            "list its C files under `firmware` in nihilo.toml".to_string()
+        } else {
+            format!("list its C files in nihilo.toml: `[firmware.{}]` with `sources = [..]`", f.path(id))
+        };
+        out.push(f.about(Diag::warning("C050", format!("{} has no firmware", f.path(id))), id).help(help));
     }
 }
