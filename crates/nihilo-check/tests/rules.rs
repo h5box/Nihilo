@@ -613,7 +613,11 @@ fn a_supply_has_one_source() {
     assert_eq!((d.0[0].code.as_str(), d.0[0].is_error(), d.0[0].message.as_str()), ("C016", false, "r2 and reg both feed V3"));
     // One socket feeds the device, two of them each other.
     let sockets = |names: &[&str]| {
-        let one = |n: &&str| format!("{n}: Socket\n{n}.VBUS -- VIN\n{n}.GND -- GND\nboard {{ place {n} edge top }}\n");
+        let one = |n: &&str| {
+            format!(
+                "{n}: Socket\n{n}.VBUS -- VIN\n{n}.GND -- GND\n{n}.CC1 -- {n}_1: Watt(5.1k) -- GND\n{n}.CC2 -- {n}_2: Watt(5.1k) -- GND\nboard {{ place {n} edge top }}\n"
+            )
+        };
         let lines: String = names.iter().map(one).collect();
         with(&format!("{HELD}\n{lines}"))
     };
@@ -1096,6 +1100,29 @@ fn what_is_behind_a_regulator() {
     // 20 mA of a resistor and those of a part behind a small resistor count, too.
     let sum = device(&format!("{}\nnet VX 3.3V\nV3 -- s: Watt(10ohm) -- VX\ny: Hungry\ny.VCC -- VX\ny.GND -- GND", taker("Hungry")));
     assert!(sum.iter().any(|d| d.code == "C024" && d.message.contains("800mA")), "{sum:?}");
+}
+
+/// The first Raspberry Pi 4 had one resistor for both contacts, and no power from a cable with a chip in it.
+#[test]
+fn a_usb_inlet() {
+    let base = BASE.replace("j: Jack\n", "").lines().filter(|l| !l.trim_start().starts_with("j.")).collect::<Vec<_>>().join("\n");
+    let base = base.replace("place j edge left", "place s edge top");
+    let found = |wires: &str| {
+        let source = format!("use checked\ndevice T {{ {base}\ns: Socket\ns.VBUS -- VIN\ns.GND -- GND\n{wires}\n}}");
+        check(&source).0.into_iter().filter(|d| d.code == "C065").map(|d| d.message).collect::<Vec<_>>()
+    };
+    let cc = "s.CC1 -- r1: Watt(5.1k) -- GND\ns.CC2 -- r2: Watt(5.1k) -- GND";
+    assert_eq!(found(cc), [""; 0]);
+    assert!(found("s.CC1 -- r1: Watt(5.1k) -- GND\ns.CC2 -- s.CC1")[0].starts_with("s.CC1 and s.CC2 share one net"));
+    assert!(found("s.CC1 -- r1: Watt(5.1k) -- GND")[0].starts_with("s.CC2 has no resistor to ground"));
+    assert!(found("")[0].starts_with("s.CC1 and s.CC2 have no resistor"));
+    assert!(found(&cc.replace("r2: Watt(5.1k)", "r2: Watt(10k)"))[0].starts_with("s.CC2 has 10kΩ to ground"));
+    // 10 uF are what a device may have, on both sides of what lets the current through.
+    assert_eq!(found(&format!("{cc}\nVIN -- c: Bulk(10uF) -- GND")), [""; 0]);
+    let behind = found(&format!("{cc}\nnet VX 5V\nVIN -- c: Bulk(4.7uF) -- GND\nVIN -- d: Rectifier -- VX\nVX -- e: Bulk(22uF) -- GND"));
+    assert!(behind[0].starts_with("c, e take the charge of 26.7uF when s is plugged in"), "{behind:?}");
+    // The regulator starts slowly.
+    assert_eq!(found(&format!("{cc}\nV3 -- c: Bulk(100uF) -- GND")), [""; 0]);
 }
 
 /// It has no footprint that could lie turned round.

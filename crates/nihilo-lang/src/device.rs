@@ -545,7 +545,13 @@ fn vary(n: &Syntax, span: &Span, d: &Design, builds: &[PartBuild]) -> Result<Sea
     let (Some(unit), false) = (unit, t.catalog.rows.is_empty()) else {
         return Err(Diag::error("E080", format!("{} has no catalog of values to choose from", t.def.name)).at(&arg.span));
     };
-    if !t.variants.is_empty() {
+    // At which temperature the device is used decides the check of the source that comes out of the search, and no run.
+    let judged = |def: &PartDef| {
+        let mut def = def.clone();
+        def.ratings.ambient_c = None;
+        def
+    };
+    if t.variants.windows(2).any(|pair| judged(&pair[0]) != judged(&pair[1])) {
         let text = format!("the limits of {} differ from value to value, and `vary` cannot follow that", t.def.name);
         return Err(Diag::error("E080", text).at(&arg.span).help("build the device once with each of them"));
     }

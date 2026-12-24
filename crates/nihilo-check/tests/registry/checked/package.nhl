@@ -309,6 +309,7 @@ part Bulk {
     param value capacitance
     pin 1 PLUS passive
     pin 2 MINUS passive
+    through PLUS MINUS
     model { capacitor c PLUS MINUS farads value }
     need polarity PLUS MINUS 1V
     source { mpn "BULK"; price 0.1USD }

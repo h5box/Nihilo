@@ -628,6 +628,16 @@ some boards are glued or clamped.
 
 ## Static laws: purchase
 
+### C065 - A USB inlet that some sources do not feed
+
+A device with a USB-C socket is found by 5.1 kohm from each of the two contacts CC1 and CC2 to ground, two resistors.
+Without them a source that has a USB-C socket itself gives nothing, and only an old charger with the flat socket works.
+With one resistor for both, a cable with a chip in it adds its own, and the source sees no device: so it was with
+the first Raspberry Pi 4. A chip on these contacts, one that asks for 9 V for example, brings its own.
+And who is plugged in may take the charge of 10 uF at 5 V: a computer switches a socket off that is shorted for longer.
+The capacitors on the inlet and behind fuses, inductors, diodes and resistors up to 1 ohm are added up, ceramic ones with what they have left
+at 5 V. Put more behind a load switch or a regulator that starts slowly.
+
 ### C040 - Discontinued, or about to be
 
 The maker no longer recommends or makes the part. Do not start a design with it.
