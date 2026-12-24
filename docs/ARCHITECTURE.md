@@ -967,7 +967,11 @@ first one, with their own values from `Session::start`. Runs at the ends of a to
 always keep the image, because that is what will be flashed. Verdicts without findings
 are kept.
 
-**redteam** derives its attacks from the device: every connector is touched, reversed and
+**redteam** makes first what is cheap and often deadly (`Attack::first`: a spark into each contact, a
+wire that slips to the contact beside, a supply the wrong way round) and `fab` makes these even for a board
+with errors of its own. A second blow (`twice.rs`) falls while the device deals with the first, and no
+scenario plays meanwhile, for it might take the device out of the state in which the blow has to find it.
+It derives its attacks from the device: every connector is touched, reversed and
 hit by sparks, every supply sags, every bus is disturbed, power fails at every moment of
 the start. An undisturbed run tells which moments hurt: the bits of a transfer, the voltages
 at which parts wake up, how long a supply takes to fall to each of them, and when to cut it so

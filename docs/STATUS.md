@@ -118,7 +118,9 @@ that is off keeps its elements in the circuit, such as the regulator of a module
 Machines are read, checked, simulated and packed. `nihilo sim` runs the devices of a machine with their
 firmware, the cables between them and the bodies that their motors move. `evolve` works on one of its
 devices. `nihilo view` shows links as boxes and cylinders and units as bare
-boards: no cables, parts or enclosures. `expect temperature` in a machine is not judged (S007).
+boards: no cables, parts or enclosures. `expect temperature` in a machine is judged for parts on boards as
+if the scenario went on like this for good, whatever its window says: heat that comes and goes counts by its average, and
+a part off the boards by what its model tells within the scenario, so a winding that takes minutes to get hot passes.
 
 `nihilo motion` writes the bodies for other programs; what a motor can do without getting too hot is
 not in them. `nihilo fab` packs what the devices need and what joins them. It makes no drawings of
@@ -601,7 +603,10 @@ What it does not do:
   Latch-up is not modelled, nor what the field of a spark does to a chip nearby.
 - Water, dust, falls, vibration, radio, lightning, ageing and parts that fail by themselves are
   no attacks yet.
-- One thing at a time, to a device with nominal values. Devices at the edges of their
+- One thing at a time, or two of these four after each other and at once: heat, a supply away and back,
+  one with a USB plug away and back, a button (the one a scenario presses, else the first). The second
+  comes half a second after the first. That a motor turns faster afterwards than it ever did is not
+  noticed yet. The device has nominal values. Devices at the edges of their
   tolerance have to work, but nobody strikes them as well.
 - Cables have an inductance only while they are plugged in under voltage: 1 uH, as of one to two
   metres, an estimate. With 1 uH and 10 uF the crest comes out 5 % lower than in ngspice, 12.0 V instead
@@ -609,6 +614,7 @@ What it does not do:
   what rings then has to be taken out by the package of the supply; `power/usb-c-3v3` does, held against ngspice. With 5.5 V
   and capacitors at the unlucky ends of their tolerance its regulator may still see 6.7 V for a
   moment, 0.2 V more than it stands. What pulses its damping resistor stands is not verified.
+- Cells are put in the wrong way round all together, never one of several.
 - The minus of a cell that is not ground meets ground and is exchanged with the plus, but no wire with
   a voltage touches it.
 - What a datasheet says of the output of a regulator is taken to hold for every input and load. So the

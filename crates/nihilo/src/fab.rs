@@ -6,7 +6,7 @@ use crate::stages::{Sound, attacked, covered, planned, sound};
 use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, solids, view, whole};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
-use nihilo_lab::{RedteamOptions, Watch, sheet};
+use nihilo_lab::{FIRST, RedteamOptions, Watch, sheet};
 use nihilo_lang::Found;
 use nihilo_mech::{Enclosure, Solid, jig};
 use nihilo_native::Firmware;
@@ -128,12 +128,24 @@ impl Fab {
         }
         let mut text = "no package: a factory gets nothing that is known to fail\n".to_string();
         text += &k.attacks.as_ref().map(redteam::judged).unwrap_or_default();
+        if let Some(r) = &k.first {
+            let bad = r.attacks.iter().filter(|a| a.verdict > a.tolerated).count();
+            let _ = writeln!(
+                text,
+                "attacked so far only with the {} that are cheapest, {bad} of them do harm: all others wait for a board without errors",
+                r.attacks.len()
+            );
+        }
         let mut result = Value::Null;
         // What ran is worth a look, unless the source is another one by now.
         if touched.is_empty() && !k.runs.is_empty() && !ctx.cancelled() {
             let (words, page) = view::drawn(&s.project, &k.scene(&s.design, &s.remarks(&k.found), false))?;
             text.push_str(&words);
             result = page;
+            if let Some(r) = &k.first {
+                let bad = r.attacks.iter().filter(|a| a.verdict > a.tolerated).count();
+                result["attacked_first"] = json!({ "attacks": r.attacks.len(), "harmful": bad });
+            }
         }
         Ok(Outcome { text, result, ..s.outcome(k.found) })
     }
@@ -150,8 +162,16 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     if k.runs.is_empty() {
         return None;
     }
+    let works = !k.found.has_errors();
     k.lay_out(s, o, w);
     if k.found.has_errors() {
+        // Whoever has to change the board hears at once what destroys the circuit on it.
+        if works && k.layout.is_some() {
+            let only = vec![FIRST.to_string()];
+            let attacks = take(attacked(s, k.image.as_ref()?, &RedteamOptions { only, ..RedteamOptions::default() }, w), &mut k.found)?;
+            k.found.extend(redteam::findings(&attacks));
+            k.first = Some(attacks);
+        }
         return None;
     }
 
@@ -223,6 +243,9 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
         l.unrouted.len()
     );
     text.push_str(&report::size_and_cost(&s.design, cost, k.enclosure.is_some()));
+    text.push_str(
+        "a draft: nothing was simulated, attacked or packed, and heat, voltage drop and radiation of the copper are not looked at\n",
+    );
     let images = pictures(&s.design, l, true);
     if let Some(paths) = take(crate::stages::write_all(&s.project.build_dir(), "draft", &images), &mut k.found) {
         let paths: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();

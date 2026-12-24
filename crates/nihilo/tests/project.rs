@@ -731,9 +731,20 @@ fn a_machine_is_played_as_a_whole() {
     let table = std::fs::read_to_string(dir.0.join("build/sim/falls/motion.csv")).unwrap();
     assert!(table.starts_with("time,pivot.angle,pivot.speed,pivot.torque\n0.000000,0.174533,"), "{}", &table[..200]);
 
-    // What nobody has looked at is not said to be good.
+    // The controller turns some milliwatts into heat on its small board, in a room of 25 C.
+    let warm = &runs[1]["checks"][1];
+    let celsius: f64 = warm["measured"].as_str().unwrap().split('C').next().unwrap().parse().unwrap();
+    assert!(warm["passed"] == true && (25.1..45.0).contains(&celsius), "{warm:#}");
+    assert!(codes(&v).is_empty() && runs[1]["not_judged"].as_array().unwrap().is_empty(), "{v:#}");
+    change("tip/mcu 0C..90C from 1s to 2s", "tip/mcu ..25C");
+    let v = nihilo(&dir.0, &["sim", "falls"]);
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(false), vec!["S001"]), "{v:#}");
+    // What nobody can look at is not said to be good: this terminal is not on the board.
+    change("tip/mcu ..25C", "hub/term 0C..90C");
+    let v = nihilo(&dir.0, &["sim", "falls"]);
     assert_eq!(codes(&v), ["S007"], "{v:#}");
-    assert_eq!(runs[1]["not_judged"], serde_json::json!(["expect temperature tip/mcu 0C..90C from 1s to 2s"]));
+    assert_eq!(v["result"]["runs"][0]["not_judged"], serde_json::json!(["expect temperature hub/term 0C..90C"]));
+    change("hub/term 0C..90C", "tip/mcu 0C..90C");
     assert!(runs[1]["checks"][0]["text"] == "expect angle pivot 55deg..60deg by 2s" && runs[1]["checks"][0]["passed"] == true);
 
     // A scenario says itself what it cut.
@@ -829,4 +840,24 @@ fn a_machine_is_checked_as_a_whole() {
     // A place in a device is named from here.
     let v = change("tip/hw/main.nhl", "touch: Button", "touch: Buton");
     assert_eq!((codes(&v), v["diagnostics"][0]["span"]["file"].as_str()), (vec!["E030"], Some("tip/hw/main.nhl")), "{v:#}");
+}
+
+/// Whoever has to change the board anyway hears at once what destroys the circuit on it.
+#[test]
+fn a_board_that_cannot_be_made_is_attacked_a_little() {
+    let dir = Dir::new("dear");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    let dear = text.replace("        quantity 10\n", "        quantity 10\n        cost 3USD\n");
+    assert_ne!(dear, text);
+    std::fs::write(&main, &dear).unwrap();
+    let said = nihilo(&dir.0, &["fab"]);
+    // Too dear, and what no spark went into.
+    assert_eq!(codes(&said), ["F030", "R009"], "{said:#}");
+    let first = &said["result"]["attacked_first"];
+    assert!(first["attacks"].as_u64().unwrap() >= 3 && first["harmful"] == 0, "{said:#}");
+    // Nobody may take a few attacks for all of them.
+    let missing: Vec<&str> = said["result"]["missing"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    assert_eq!(missing, ["attacks", "plan", "coverage"]);
 }

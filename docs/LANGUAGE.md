@@ -776,8 +776,9 @@ faster than 1 mrad/s or 1 mm/s.
 `nihilo check` looks at each device and then at the whole. `nihilo sim` plays the scenarios with the
 firmware of all units, their cables and what the motors move; nets and terminals have the name of
 their unit in front, as in `--wave tip/V5`. It writes what the joints did to
-`build/sim/SCENARIO/motion.csv`, with angles in radians, and an expectation that nothing can judge yet
-makes a scenario `NOT JUDGED`. `nihilo view` shows every scenario as a film in `build/view.html`.
+`build/sim/SCENARIO/motion.csv`, with angles in radians, and an expectation that nothing can judge
+makes a scenario `NOT JUDGED`. `expect temperature` lays out the board of the part, and tells how hot
+the part gets if the scenario goes on for good. `nihilo view` shows every scenario as a film in `build/view.html`.
 
 `nihilo redteam` plays every scenario again and cuts each cable and each wire, opens each cable for 10 ms, holds each joint that
 moves and presses each stop, always while a joint is at its fastest. No joint may be faster than its `speed` or get more than its
@@ -1056,7 +1057,10 @@ which case it follows the stimulus while the simulation runs.
 is what the world does to the part, or how one piece differs from the next. Scenarios set it,
 and the red team turns it to both ends of the range. A sensor it turns back after a while. On any
 other part the value stays from the first moment to the last, and the device has to keep all its
-promises with it. One called `connected` on a part of the harness is a plug: that is pulled and
+promises with it. So the range is that of the world, not that of a good day. The voltage of a supply
+belongs down to 0 V, for it sags and is taken away, and a range of `-5V..5V` for a sensor is right
+if somebody can turn it round: what lies beyond is never tried, and an attack that needs it ends as
+`R007`. One called `connected` on a part of the harness is a plug: that is pulled and
 put back in, and nothing is asked of the device in between. So is every other one of the harness that is
 `passing`, which means that somebody does it now and then and undoes it: closes the program at the other
 end of a cable, or holds a button there. Afterwards the device has to work again.

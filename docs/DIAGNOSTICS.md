@@ -866,9 +866,9 @@ more times that); so is the time in which the supply of the input comes up or go
 
 ### S007 - An expectation that nothing judges yet
 
-The scenario of a machine says something that the simulation does not look at, today the
-temperature of a part. Nobody knows whether it came true, and the scenario is `NOT JUDGED` even if
-all else held. How warm a part gets is computed for its device alone: `nihilo fab` there does it.
+The scenario of a machine expects a temperature that nobody can tell: the part is not on a board and
+its model does not say how warm it is, or the board cannot be laid out. Nobody knows whether it came
+true, and the scenario is `NOT JUDGED` even if all else held.
 
 ### S008 - A motion that was not solved to the end
 
@@ -1343,6 +1343,9 @@ Parts that heat themselves want more copper around their pads, less power, or a 
 package. Parts that heat nothing are warmed by their neighbours or by the air in the
 enclosure.
 
+More than three parts that something else heats are told as one finding: whom it hurts most, and where
+the heat comes from. All of them stand in `parts` of the JSON.
+
 ### P002 - A supply loses too much voltage
 
 Copper between the source of a supply and a pin takes so much voltage that the pin gets less
@@ -1464,6 +1467,14 @@ worse contact and hotter still. Take a larger connector, or share the current am
 
 Where the source does not say which connector a cable of the `harness` is plugged into, its current
 is taken to divide equally, and the finding is a warning: write `lamp.PLUS -- out.P1`, not the net.
+
+### P013 - The current a net is made for never flowed
+
+The source states a current for the net (`net MOTOR 24V amps 10A`), and no scenario brings half of it.
+What `fab` says of heat, lost volts and copper follows from the currents of the runs, so it holds for the
+small load only: ten amperes heat copper four times as much as five. Write a scenario in which
+the load is as large as it may get, two seconds long or more. The width of copper is laid out for the
+stated current either way.
 
 ## Reading boards back
 
@@ -1623,6 +1634,12 @@ The device did not survive as well as it has to: most attacks may disturb it for
 it has to recover by itself, and nothing may be damaged. `nihilo redteam NAME` repeats a single
 attack and shows its waves.
 
+What is cheap, common and often deadly is made before everything else: a spark of 8 kV into each
+contact, wires that slip to the contact beside, a supply the wrong way round. `nihilo redteam first`
+makes only these. `nihilo fab` makes them even when the board has errors of its own, such as copper that
+gets too hot, so that whoever changes the board hears of all that has to change; the other attacks
+wait until the board has none.
+
 ### R002 - A spark destroys something
 
 A contact discharge of 4 or 8 kV into a contact of a connector (IEC 61000-4-2: 150 pF behind
@@ -1691,7 +1708,8 @@ once each way; that alone is not told.
 
 The simulator gave up, for the reason given, or the attack has nothing to take hold of: a
 supply of the harness without a source whose voltage could be changed. The device has not
-survived this attack; nobody knows.
+survived this attack; nobody knows. A frequent reason is a `stimulus` whose range is that of good
+days: cells `3V..4.95V` cannot be taken out. Let it begin at 0 V.
 
 ### R008 - Nobody can say whether the device works
 
@@ -1713,6 +1731,11 @@ them.
 A spark into ground lifts the whole device above its surroundings, which a simulation of the
 device alone cannot show. Contacts on nothing lead nowhere as long as the board isolates
 them. Both are left to a measurement on the finished device.
+
+Only parts of `class connector` are contacts for the attacks. Pads for wires, a holder of cells and a
+board of others that the harness is wired to are named here instead, with their class: nothing was
+tried there, neither a spark nor a wrong wire. Say `class connector` in the package if hands or
+cables reach them. Cells of `class battery` are put in the wrong way round all the same.
 
 ### R010 - A part complains during an attack
 

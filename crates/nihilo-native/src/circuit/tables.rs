@@ -413,7 +413,7 @@ impl Tables<'_, '_> {
     fn nets(&mut self) {
         let p = self.plan;
         let mut on: Vec<Vec<usize>> = vec![Vec::new(); p.numbers.net_count()];
-        // In the order of the design, which decides who is the first input.
+        // In the order of the design, which decides who is the first input with a supply.
         let listed = p.design.nets.iter().flat_map(|n| n.pins.iter().map(|r| p.numbers.pin(*r)));
         let loose = (0..p.pins.len()).filter(|i| p.pins[*i].net >= p.design.nets.len());
         for i in listed.chain(loose) {
@@ -421,7 +421,9 @@ impl Tables<'_, '_> {
         }
         let mut rows = Vec::new();
         for (n, pins) in on.iter().enumerate() {
-            let cell = pins.iter().find(|i| p.pin_def(p.pins[**i].r).kind.has_input());
+            let mut inputs = pins.iter().filter(|i| p.pin_def(p.pins[**i].r).kind.has_input());
+            // An instrument of the bench without a supply knows nothing of the levels here, nor when they count.
+            let cell = inputs.clone().find(|i| p.pins[**i].high.is_some()).or_else(|| inputs.next());
             let nominal = p.design.nets.get(n).filter(|n| n.kind == NetKind::Power).and_then(|n| n.volts).unwrap_or(0.0);
             rows.push(format!(
                 "{{{}, {}, {}, {nominal:?}, {}, {:?}}}",

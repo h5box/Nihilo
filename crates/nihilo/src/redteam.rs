@@ -17,6 +17,8 @@ const NAMED: usize = 6;
 #[serde(deny_unknown_fields)]
 pub struct Redteam {
     /// Attacks or kinds of attacks to run, by the names an earlier run printed; everything when nothing is named.
+    /// `first` stands for those that are cheap and often deadly and are always made first: a spark into each
+    /// contact, wires that slip to the contact beside, a supply the wrong way round.
     /// Up to three attacks show waves, which are in build/redteam as tables
     #[serde(default)]
     attacks: Vec<String>,

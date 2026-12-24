@@ -75,6 +75,24 @@ fn a_plug_under_more_voltage() {
     assert!(value(&a, "cmot", "voltage") > 18.0, "{}", tell(&[&a]));
 }
 
+/// The same board without a resistor across the capacitor keeps its charge for minutes. Whoever plugs
+/// it in the next morning finds an empty one all the same.
+#[test]
+fn a_plug_on_the_next_morning() {
+    const HIGH: Case = Case {
+        hardware: LAMP,
+        changes: &[
+            ("    harness {", "    net VMOT 12V\n    plug.P4 -- VMOT\n    VMOT -- cmot: Cap(10uF, volts: 16V) -- GND\n    harness {"),
+            ("power.N -- GND", "power.N -- GND\n        motor: BenchSupply\n        motor.P -- plug.P4\n        motor.N -- GND"),
+            ("shine for 200ms {", "shine for 200ms {\n    set motor.volts 12V"),
+        ],
+        defines: &[],
+    };
+    let (_, a) = single(&HIGH, "supply motor plugged in under voltage");
+    assert_eq!(a.verdict, Verdict::Damaged, "{}", tell(&[&a]));
+    assert!(value(&a, "cmot", "voltage") > 18.0, "{}", tell(&[&a]));
+}
+
 /// 150 pF at `volts` behind 330 ohm into a contact; 470 ohm to a pin with 2 ohm to
 /// the supply from 0.65 V above it, and to ground from 0.65 V below it. Every end of a
 /// track has 2 pF, the pin 5 pF.
@@ -306,11 +324,9 @@ fn a_plug_under_voltage() {
     assert!(a.findings.iter().all(|f| f.severity <= Severity::Warning), "{}", tell(&[&a]));
     let (_, high) = extremes(&d, &a, "VIN", 0.99..1.1);
     assert_near("as the finding says, V", high, volts, 0.05);
-    // What draws from it sleeps below half a volt, so the capacitors keep that while the cable is out.
-    // It makes the crest more than a volt lower.
-    let (rest, _) = extremes(&d, &a, "VIN", 0.99..1.0);
-    assert!((0.4..0.51).contains(&rest), "{rest}");
-    let near = d.parts.iter().find(|p| p.path != "cbulk" && on_supply(&d, p)).expect("the regulator needs a capacitor");
+    // What draws from it sleeps below half a volt, and yet by the next morning the capacitors are empty.
+    let (rest, _) = extremes(&d, &a, "VIN", 0.995..1.0);
+    assert!(rest.abs() < 1e-3, "{rest}");
     // The regulator fills 1 uF to 3.3 V within its soft start of 20 us, from 1 V on.
     let netlist = format!(
         "* cable, capacitor and nothing that damps\n\
