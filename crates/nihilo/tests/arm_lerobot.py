@@ -10,6 +10,7 @@ import math
 import os
 import pathlib
 import re
+import select
 import subprocess
 import sys
 import threading
@@ -26,7 +27,7 @@ class Board:
     """The simulated board: its port, and the time that has passed for it. It falls behind the clock on a slow computer."""
 
     def __init__(self, port, sim):
-        self.port, self.begun, self.behind = port, time.monotonic(), 0
+        self.port, self.process, self.begun, self.behind = port, sim, time.monotonic(), 0
         threading.Thread(target=self.listen, args=(sim.stdout,), daemon=True).start()
 
     def listen(self, lines):
@@ -105,17 +106,26 @@ def calibrates(board, environment):
     command = [pathlib.Path(sys.executable).with_name("lerobot-calibrate"), "--robot.type=so101_follower"]
     command += [f"--robot.port={board.port}", "--robot.id=simulated"]
     tool = subprocess.Popen(command, stdin=pipe, stdout=pipe, stderr=subprocess.STDOUT, env=environment)
-    said, answered = "", 0
-    while more := os.read(tool.stdout.fileno(), 65536):
-        said += more.decode()
-        middle = "press ENTER...." in said and board.seconds() > 5
-        ends = "Press ENTER to stop" in said and board.seconds() > HELD + 30
-        if answered < (2 if ends else 1 if middle else 0):
-            assert answered == 1 or board.seconds() < HELD - 2, "LeRobot took too long to start"
-            tool.stdin.write(b"\n")
-            tool.stdin.flush()
-            answered += 1
-    assert tool.wait() == 0 and answered == 2, said[-2000:]
+    try:
+        said, answered = "", 0
+        while True:
+            # LeRobot asks once and then waits; the moment for the answer comes later.
+            if select.select([tool.stdout], [], [], 0.2)[0]:
+                more = os.read(tool.stdout.fileno(), 65536)
+                if not more:
+                    break
+                said += more.decode()
+            assert board.process.poll() is None, "the board is gone: " + said[-2000:]
+            middle = "press ENTER...." in said and board.seconds() > 5
+            ends = "Press ENTER to stop" in said and board.seconds() > HELD + 30
+            if answered < (2 if ends else 1 if middle else 0):
+                assert answered == 1 or board.seconds() < HELD - 2, "LeRobot took too long to start"
+                tool.stdin.write(b"\n")
+                tool.stdin.flush()
+                answered += 1
+        assert tool.wait() == 0 and answered == 2, said[-2000:]
+    finally:
+        tool.kill()
 
 
 def readme(nihilo, device):

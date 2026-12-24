@@ -2,7 +2,7 @@
 
 [packages.arm-bench]
 version = "1.0.0"
-sha256 = "e69023627302a34ece6a683be83abf16f19130febca648350cfa5e4714b2de68"
+sha256 = "e8d387f1afbad66794c06b8393ed4d25c15890e671a4fbe9d3e0b26dd85b948d"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -94,7 +94,7 @@ sha256 = "3dcc32b1900d5d2da76f37790659e0f636d434d2c945ea54b80f53a0d1d0a052"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "9ea37ef9dc74fdd0cef3f992c3902634d0885756c680a28842aa02af52485114"
+sha256 = "3ddcf509a6f4a69c4f2b5172079a99efd6aeb3139631f963f557db3753b0078f"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
@@ -114,7 +114,7 @@ sha256 = "88e4b82563ce9d6548c11aa34da581b1b1bdf7c1dbf765778efde3544681670f"
 
 [packages."world/so101"]
 version = "1.0.0"
-sha256 = "a024f5aba5210be83bc3be827f286a107aeb74d2b1d1e428465e2625b2dd06e4"
+sha256 = "61b77cb18c9e6c3da6988727159e01e558b231ec09c1999af25515a539221a3d"
 
 [packages."world/usb-host"]
 version = "1.0.0"
