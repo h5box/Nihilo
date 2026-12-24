@@ -12,9 +12,10 @@ const QUIET_MM: f64 = 5.0;
 /// Between what gets hot and what feels heat, millimetres. An estimate, see docs/PHYSICS.md:
 /// copper spreads the heat of a small part over about as much.
 const COOL_MM: f64 = 10.0;
-/// Around the pins of a chip that leave it only outwards: a track with a via at its end, between
-/// the courtyards. Without it, up to 8 connections of a QFN-32 stayed open.
-const ESCAPE_MM: f64 = 0.6;
+/// Between the courtyards around a chip whose pins leave it only outwards, for tracks, vias and
+/// the ways between them. Of nine boards with a QFN-32 or QFN-56 three were left with open
+/// connections without it, none with it, and two of four with 0.6 mm.
+const ESCAPE_MM: f64 = 1.4;
 /// What a millimetre counts of a net that hears everything around it, and of one that
 /// carries the voltage of a shunt, which is a few millivolts.
 const FAINT: f64 = 1.5;
