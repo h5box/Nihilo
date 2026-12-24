@@ -253,9 +253,12 @@ void nh_load(nh_part *p, int pin, double amps);
 void nh_send(nh_part *p, int port, const nh_msg *m);
 /* Whether another nh_send() would find room. */
 bool nh_can_send(nh_part *p, int port);
-/* Whether what is sent here would come to a port that takes messages, switched off or not. For what
+/* Whether what is sent here would come to a port that takes messages or passes them on, switched off or not. For what
  * may stand opposite a model that knows edges only, and then has to make them. */
 bool nh_hearing(nh_part *p, int port);
+/* Whether a transceiver or the like would pass on what is sent here: those take messages only. For a
+ * model that makes its edges itself wherever it can. */
+bool nh_passed_on(nh_part *p, int port);
 
 /* What the receiver of a port is set to: bit_ps, fast_ps, bits and flags. NULL: it is off.
  * Until this is called it takes what comes, whatever its rate. On CAN one that is set to another

@@ -2,7 +2,10 @@
  *
  * The transmitter has an alarm for each change of its level and for the end of a
  * frame. The receiver puts a frame together from the times at which the line has
- * changed and has one alarm, in the middle of the stop bit. */
+ * changed and has one alarm, in the middle of the stop bit.
+ *
+ * Transceivers pass on whole characters, see "transfers" in nh_model.h. To one of those a character
+ * goes as a message, and it makes the edges at its other end for whoever wants them. */
 
 enum {
     USART_STATR = 0x00,
@@ -108,6 +111,38 @@ static void send_frame(nh_part *p, chip *c, uint32_t levels, uint32_t halves) {
     send_due(p, c);
 }
 
+#define USART_PORT NH_CHIP_PORT
+
+static void usart_unwire(nh_part *p, chip *c) {
+    static const int none[4] = {NH_NOWHERE, NH_NOWHERE, NH_NOWHERE, NH_NOWHERE};
+    if (c->usart.port)
+        nh_attach(p, USART_PORT, NH_NO_PORT, none);
+    c->usart.port = 0;
+}
+
+/* Sends a character or a break as a message, if a transceiver takes it. Not over a single wire or
+ * from an open drain, nor with half a stop bit or below 233 baud, which no message can have. The length of a
+ * bit is rounded down, so that a message is never longer than its frame here. */
+static bool says(nh_part *p, chip *c, uint32_t word, uint32_t bits, uint32_t halves, uint8_t flags) {
+    int pad = usart_map(c)[UART_TX];
+    uint64_t bit_ps = c->usart.brr * c->period_fs / 1000;
+    bool pushes = (pad_mode(c, pad) & 3) && (pad_mode(c, pad) & 12) == 8 && !pad_taken(c, pad);
+    if (!pushes || (c->usart.ctlr3 & HDSEL) || (halves != 2 && halves != 4) || bit_ps > UINT32_MAX) {
+        usart_unwire(p, c);
+        return false;
+    }
+    int pin = pin_of_pad[pad];
+    if (c->usart.port != pin + 1) {
+        c->usart.port = pin + 1;
+        nh_attach(p, USART_PORT, NH_UART, (const int[4]){pin, NH_NOWHERE, NH_NOWHERE, NH_NOWHERE});
+    }
+    if (!nh_passed_on(p, USART_PORT) || !nh_can_send(p, USART_PORT))
+        return false;
+    nh_msg m = nh_spi_word(word, (int)bits, (uint32_t)bit_ps, flags | (halves == 4 ? NH_STOP2 : 0));
+    nh_send(p, USART_PORT, &m);
+    return true;
+}
+
 /* Something to send may have come, and the last frame may be over. */
 static void send_next(nh_part *p, chip *c) {
     if (c->usart.sending || !transmits(c))
@@ -119,10 +154,14 @@ static void send_next(nh_part *p, chip *c) {
     } else if (!(c->usart.statr & TXE)) {
         c->usart.statr |= TXE;
         uint32_t word = with_parity(c, c->usart.tdr & (BIT(bits) - 1));
-        send_frame(p, c, word << 1 | ~0u << (bits + 1), 2 * (bits + 1) + stop_halves(c));
+        uint32_t stop = stop_halves(c);
+        bool said = says(p, c, word, bits, stop, 0);
+        send_frame(p, c, said ? ~0u : word << 1 | ~0u << (bits + 1), 2 * (bits + 1) + stop);
     } else if (c->usart.ctlr1 & SBK) {
         c->usart.ctlr1 &= ~SBK;
-        send_frame(p, c, ~0u << (bits + 2), 2 * (bits + 3));
+        /* A message has nine bits and one for parity at most. */
+        bool said = says(p, c, 0, bits < 9 ? bits + 1 : 9, 2, NH_BREAK | (bits < 9 ? 0 : NH_EVEN));
+        send_frame(p, c, said ? ~0u : ~0u << (bits + 2), 2 * (bits + 3));
     }
 }
 
@@ -254,6 +293,7 @@ static void receive_due(nh_part *p, chip *c) {
 /* -------------------------------------------------------------- registers */
 
 static void usart_reset(nh_part *p, chip *c) {
+    usart_unwire(p, c);
     memset(&c->usart, 0, sizeof c->usart);
     usart_init(c);
     wait_for(c, WAIT_SEND, NEVER);
@@ -265,6 +305,7 @@ static void usart_reset(nh_part *p, chip *c) {
 static void usart_stops(nh_part *p, chip *c) {
     if (c->usart.sending || !(c->usart.statr & TXE))
         nh_fault(p, "the clock of USART1 is switched off while it is sending");
+    usart_unwire(p, c);
     c->usart.sending = c->usart.receiving = false;
     wait_for(c, WAIT_SEND, NEVER);
     wait_for(c, WAIT_RECEIVE, NEVER);
@@ -317,6 +358,7 @@ static void write_uart_ctlr1(nh_part *p, chip *c, uint32_t value) {
     if (!transmits(c)) {
         c->usart.sending = c->usart.preamble = false;
         c->usart.high = true;
+        usart_unwire(p, c);
         wait_for(c, WAIT_SEND, NEVER);
     }
     if (!receives(c))

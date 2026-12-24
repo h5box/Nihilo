@@ -2107,19 +2107,29 @@ bool nh_can_send(nh_part *p, int port) {
     return port_of(d, p, "nh_can_send", port, &i)->queued < NH_QUEUE;
 }
 
-bool nh_hearing(nh_part *p, int port) {
+/* Whether a message from here reaches a port that hears it (`heard`) or passes it on (`passed`). */
+static bool reaches(nh_part *p, const char *service, int port, bool heard, bool passed) {
     int i;
-    nh_device *d = nh_acting(p, "nh_hearing");
-    if (!port_of(d, p, "nh_hearing", port, &i)->kind || !p->on) {
+    nh_device *d = nh_acting(p, service);
+    if (!port_of(d, p, service, port, &i)->kind || !p->on) {
         return false;
     }
     know_ways(d, i);
     for (int k = 0; k < nh_board.talkers; k++) {
-        if (k != i && way_at(d, i, k)->how != NOTHING) {
+        const nh_way *way = way_at(d, i, k);
+        if (k != i && ((heard && way->how != NOTHING) || (passed && way->through))) {
             return true;
         }
     }
     return false;
+}
+
+bool nh_hearing(nh_part *p, int port) {
+    return reaches(p, "nh_hearing", port, true, true);
+}
+
+bool nh_passed_on(nh_part *p, int port) {
+    return reaches(p, "nh_passed_on", port, false, true);
 }
 
 void nh_listen(nh_part *p, int port, const nh_msg *as) {
