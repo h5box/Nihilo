@@ -101,6 +101,19 @@ module Stage {
     u.CAL -- gnd
     vbus -- cbus: Cap(10uF, volts: 50V) -- gnd
 
+    // What the scenarios let flow on average.
+    net PHASE_A amps 5A
+    net SHUNT_A amps 5A
+    u.SHA -- PHASE_A
+    u.SPA -- SHUNT_A
+    net PHASE_B amps 5A
+    net SHUNT_B amps 5A
+    u.SHB -- PHASE_B
+    u.SPB -- SHUNT_B
+    net PHASE_C amps 5A
+    net SHUNT_C amps 5A
+    u.SHC -- PHASE_C
+    u.SPC -- SHUNT_C
     qah: Bsc014n06ns
     qal: Bsc014n06ns
     qah.D -- vbus
@@ -236,6 +249,19 @@ module Stage100 {
     v3v3 -- rfault: Res(10k) -- fault -- u.nFAULT
     vbus -- cbus: BusCap(10uF) -- gnd
 
+    // What the scenarios let flow on average.
+    net PHASE_A amps 5A
+    net SHUNT_A amps 5A
+    u.SHA -- PHASE_A
+    u.SPA -- SHUNT_A
+    net PHASE_B amps 5A
+    net SHUNT_B amps 5A
+    u.SHB -- PHASE_B
+    u.SPB -- SHUNT_B
+    net PHASE_C amps 5A
+    net SHUNT_C amps 5A
+    u.SHC -- PHASE_C
+    u.SPC -- SHUNT_C
     qah: Csd19532q5b
     qal: Csd19532q5b
     qah.D -- vbus
