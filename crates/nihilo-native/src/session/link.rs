@@ -37,6 +37,7 @@ pub enum Request {
     Hear,
     Motion,
     Move,
+    EveryPulse,
 }
 
 /// First byte of an answer.

@@ -1,6 +1,6 @@
 //! What `fab` and `view` find out about a device, stage by stage.
 
-use crate::stages::{Played, Sound, built, laid_out, played};
+use crate::stages::{Played, Sound, built, laid_out, means, played};
 use crate::view;
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
@@ -63,6 +63,9 @@ impl Known {
         }
         self.runs = runs;
         self.found.extend(nihilo_native::findings(d, &self.runs));
+        if fidelity == Fidelity::Fine {
+            self.found.extend(means(s, &image, &self.runs, w).unwrap_or_else(|why| why));
+        }
         self.image = Some(image);
     }
 

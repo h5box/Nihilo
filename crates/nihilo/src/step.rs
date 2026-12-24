@@ -19,9 +19,12 @@ use std::io::{BufRead, Write};
 
 #[derive(Clone, Debug, clap::Args)]
 pub struct Step {
-    /// Use the finer tolerances `fab` and `redteam` insist on
+    /// Use finer tolerances, and compute every pulse of a converter or a motor's bridge
     #[arg(long)]
     exact: bool,
+    /// Use the tolerances of `exact`, but the mean of such pulses: what `fab` and `redteam` do where there are any
+    #[arg(long, conflicts_with = "exact")]
+    fine: bool,
 }
 
 /// Version of the protocol.
@@ -99,7 +102,11 @@ fn unhex(text: &str) -> Option<Vec<u8>> {
 impl Step {
     /// `false` if nothing could be built.
     pub fn serve(&self, ctx: &mut Context, input: impl BufRead, mut output: impl Write) -> bool {
-        let fidelity = if self.exact { Fidelity::Exact } else { Fidelity::Fast };
+        let fidelity = match (self.exact, self.fine) {
+            (true, _) => Fidelity::Exact,
+            (_, true) => Fidelity::Fine,
+            _ => Fidelity::Fast,
+        };
         let mut server = match Server::start(ctx, fidelity) {
             Ok(s) => s,
             Err(diags) => {

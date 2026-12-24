@@ -961,6 +961,18 @@ same. The message names the first moments and the last one. A scenario that trie
 `expect` of a text that arrives after the last reset, such as what the program prints when it starts; then there is no
 warning. A supervisor beside the controller that pulls its reset pin is not counted.
 
+### S025 - The mean of a bridge and its pulses
+
+`fab`, `redteam` and `evolve` take the mean of a period where a converter or the bridge of a motor drives a coil: a second
+of a converter is half a million pulses, and to compute each would take a quarter of an hour. Whether the mean is good
+enough for this circuit is looked at in two short stretches of the scenario that takes most from the supply: the one in which the last supply
+comes up, and the one with the heaviest load. Both are computed from the same state once by the mean and once pulse by
+pulse, 3000 pulses of the fastest bridge long, with the pulses of the slower ones as many as fall into that time.
+
+It is a note if the mean voltages of all supplies differ by at most 10 % of what they are declared as, and a warning if one
+differs by more. Then the coil may be too small, so that the current reaches a limit within a pulse, or the control
+swings. `nihilo sim <scenario> --exact` computes every pulse of the whole scenario, and `--wave` shows them.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board

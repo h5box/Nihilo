@@ -7386,7 +7386,7 @@ void nh_circuit_start(nh_circuit *c, nh_fidelity f, const double *param, double 
     for (int i = 0; i < nh_design.pins; i++)
         rewire(c, i);
     weigh_nets(c);
-    c->averaged = f == NH_FAST;
+    c->averaged = f != NH_EXACT;
     for (int i = 0; i < nh_design.elements; i++) {
         const nh_element_def *e = &nh_design.element[i];
         if (e->cluster >= 0 && is_switching(c, e))
@@ -7569,8 +7569,15 @@ bool nh_circuit_half(nh_circuit *c, nh_time t, int high, int low, const nh_half 
         fail(c, "%s is told to switch with values that make no sense", nh_design.pin[high].name);
         return false;
     }
-    if (!c->averaged || pair < 0 || nh_design.pair[pair].pin[1] != low)
+    if (pair < 0 || nh_design.pair[pair].pin[1] != low)
         return false;
+    if (!c->averaged) {
+        /* See nh_circuit_every_pulse(). The part hears of it with this answer, and takes over its gates. */
+        catch_up(c, t);
+        if (!c->failed)
+            set_pair(c, pair, &(nh_half){0}, t);
+        return false;
+    }
     int element = nh_design.pair[pair].bridge;
     const nh_element_def *e = &nh_design.element[element];
     double both = how->on[0] + how->on[1];
@@ -7591,6 +7598,23 @@ bool nh_circuit_half(nh_circuit *c, nh_time t, int high, int low, const nh_half 
         return false;
     set_pair(c, pair, off ? &(nh_half){0} : how, t);
     return true;
+}
+
+void nh_circuit_every_pulse(nh_circuit *c, nh_time t) {
+    catch_up(c, t);
+    if (c->failed || !c->averaged)
+        return;
+    for (int i = 0; i < nh_design.elements; i++)
+        if (nh_design.element[i].kind == NH_BRIDGE && nh_design.element[i].cluster >= 0)
+            disturb(c, nh_design.element[i].cluster, t);
+    c->averaged = false;
+    for (int i = 0; i < nh_design.elements; i++) {
+        const nh_element_def *e = &nh_design.element[i];
+        if (e->cluster < 0 || !is_switching(c, e))
+            continue;
+        turn_leg(c, i, t);
+        change_element(c, i, t);
+    }
 }
 
 static const nh_element_def *motor_named(nh_circuit *c, int param) {

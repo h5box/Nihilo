@@ -179,8 +179,8 @@ typedef struct nh_model {
     /* An input is given a pulse train by nh_pwm(), at the start of the first period that is as `pulses`
      * says. All that change at one moment are told one after the other before any wake() of that
      * moment. hertz 0: it has ended. False: this part wants to see the edges, now and until it calls
-     * nh_pulses_again(). They are on the wire anyway in `exact`, and if one of those who hear it has no
-     * such function. */
+     * nh_pulses_again(). They are on the wire anyway where every pulse counts, in `exact`, and if one of those who hear
+     * it has no such function. */
     bool (*pwm)(nh_part *p, void *state, int pin, const nh_pulses *pulses);
 
     /* The outside world types into a terminal. All bytes of a text come at the

@@ -42,10 +42,14 @@ pub struct Sim {
     #[arg(long)]
     #[serde(default)]
     frames: bool,
-    /// Use the finer tolerances `fab` and `redteam` insist on
+    /// Use finer tolerances, and compute every pulse of a converter or a motor's bridge
     #[arg(long)]
     #[serde(default)]
     exact: bool,
+    /// Use the tolerances of `exact`, but the mean of such pulses: what `fab` and `redteam` do where there are any
+    #[arg(long, conflicts_with = "exact")]
+    #[serde(default)]
+    fine: bool,
     /// Keep pace with the clock on the wall until it is interrupted, or for so many seconds, and
     /// open a pseudo terminal for each serial cable to a computer. With a scenario its steps
     /// happen, without one nothing does
@@ -64,7 +68,11 @@ fn told(lived: &Lived) -> (String, Value) {
 
 impl Sim {
     fn fidelity(&self) -> Fidelity {
-        if self.exact { Fidelity::Exact } else { Fidelity::Fast }
+        match (self.exact, self.fine) {
+            (true, _) => Fidelity::Exact,
+            (_, true) => Fidelity::Fine,
+            _ => Fidelity::Fast,
+        }
     }
 
     /// The scenario that runs live; `None` when none was named.
@@ -362,7 +370,7 @@ impl Sim {
         }
         let scenarios: Vec<&MachineScenario> = chosen.iter().map(|&i| &m.scenarios[i]).collect();
         let fidelity = self.fidelity();
-        let played = together(&project.root, &c, m, &scenarios, &self.wave, self.frames, fidelity, ctx)?;
+        let played = together(&project.root, &c, m, &scenarios, &self.wave, self.frames, Some(fidelity), ctx)?;
         let Together { design: d, runs, more, mut tables, diags, .. } = match played {
             Ok(played) => played,
             Err(diags) => {
@@ -460,7 +468,7 @@ fn standing(root: &Path, c: &CompiledMachine, m: &Machine) -> Result<(Stand, Dia
     Ok((stand, notes))
 }
 
-/// Plays scenarios of a machine side by side. The inner `Err` is what is wrong with its firmware.
+/// Plays scenarios of a machine side by side, without a fidelity with that of the final word. The inner `Err` is what is wrong with its firmware.
 #[allow(clippy::too_many_arguments)]
 pub fn together(
     root: &Path,
@@ -469,7 +477,7 @@ pub fn together(
     scenarios: &[&MachineScenario],
     wave: &[String],
     frames: bool,
-    fidelity: Fidelity,
+    fidelity: Option<Fidelity>,
     ctx: &mut Context,
 ) -> Result<Result<Together, Diags>, Diags> {
     ctx.watch().say("building the simulator");
@@ -492,6 +500,7 @@ pub fn together(
         true if p.checks.iter().any(Option::is_none) => "not judged",
         true => "passed",
     };
+    let fidelity = fidelity.unwrap_or_else(|| nihilo_native::final_word(&d));
     let run = |i: usize, at: At| stand.play_while(&mut stand.start(fidelity)?, scenarios[i], &options, at);
     let all = side_by_side(&long, run, verdict, &mut ctx.watch())?;
     let (mut runs, mut more, mut tables, mut films) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
@@ -729,7 +738,7 @@ mod tests {
         let runs = [run];
         let mute = SimReport { scenario: "mute".into(), passed: true, checks: Vec::new(), nodes: Vec::new(), ..runs[0].clone() };
 
-        let sim = Sim { scenarios: Vec::new(), wave: Vec::new(), frames: true, exact: false, live: None };
+        let sim = Sim { scenarios: Vec::new(), wave: Vec::new(), frames: true, exact: false, fine: false, live: None };
         // Nobody should take it for a proof.
         assert!(sim.text(&d, &[mute], &[], false).starts_with("mute         expects nothing   2.5 s simulated"));
         let text = sim.text(&d, &runs, &[], true);

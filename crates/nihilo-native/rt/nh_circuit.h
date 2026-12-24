@@ -36,7 +36,8 @@
 typedef struct nh_circuit nh_circuit;
 size_t nh_circuit_size(void);
 
-typedef enum { NH_FAST, NH_EXACT } nh_fidelity;
+/* NH_FINE: the tolerances of NH_EXACT and the mean bridges of NH_FAST. */
+typedef enum { NH_FAST, NH_EXACT, NH_FINE } nh_fidelity;
 
 /* Time 0: everything discharged, every part off. `param` holds the values of
  * all element parameters. Parts without a supply come on as events at time 0. */
@@ -107,6 +108,8 @@ double nh_circuit_impulse(nh_circuit *c, nh_time t, int param);
 /* See nh_half_bridge(). `high` and `low` are pins of the design. The answer to the second is
  * false when that pair is switched by its gates. */
 bool nh_circuit_half(nh_circuit *c, nh_time t, int high, int low, const nh_half *how);
+/* From now on no bridge goes by its mean, as with NH_EXACT: to see what the mean leaves out. */
+void nh_circuit_every_pulse(nh_circuit *c, nh_time t);
 bool nh_circuit_half_now(const nh_circuit *c, nh_time t, int high, nh_half_now *now);
 
 /* -------------------------------------------------------- measurements */

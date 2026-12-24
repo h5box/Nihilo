@@ -54,6 +54,7 @@ typedef struct nh_device {
     int32_t node;
     bool stale;    /* due[NH_CIRCUIT] has to be asked for again */
     bool exact;    /* the fidelity: messages are made of edges too */
+    bool pulses;   /* so are trains of pulses */
     bool running;  /* inside translated code, whose clock counts then: */
     int32_t core;  /* that of this core */
     nh_time stop;  /* and it runs until then */

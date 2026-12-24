@@ -242,6 +242,11 @@ impl Shop<'_, '_, '_> {
         self.w.each(picks, |pick| space.design(pick), |_, _| None)?.into_iter().collect()
     }
 
+    /// The fidelity of the final word. Other values and parts leave the bridges and their coils where they are.
+    fn fine(&self) -> Fidelity {
+        nihilo_native::final_word(self.space.d)
+    }
+
     fn run(&mut self, designs: &[Design], fidelity: Fidelity, short: bool) -> Result<Vec<Verdict>, Diags> {
         self.bench.prepare(&designs.iter().collect::<Vec<_>>(), self.w)?;
         let jobs: Vec<Job> = designs.iter().map(|design| Job { design, fidelity, short }).collect();
@@ -255,7 +260,7 @@ impl Shop<'_, '_, '_> {
         let (goals, pledges) = (&self.space.d.search.goals, score::pledges(self.space.d));
         let close: Vec<usize> = (0..designs.len()).filter(|&k| verdicts[k].holds() && near(goals, &pledges, &verdicts[k])).collect();
         let again: Vec<Design> = close.iter().map(|&k| designs[k].clone()).collect();
-        for (k, v) in close.into_iter().zip(self.run(&again, Fidelity::Exact, false)?) {
+        for (k, v) in close.into_iter().zip(self.run(&again, self.fine(), false)?) {
             verdicts[k] = v;
         }
         Ok(verdicts)
@@ -327,10 +332,10 @@ impl Shop<'_, '_, '_> {
         if best.is_empty() {
             return Ok(Some(Vec::new()));
         }
-        self.w.say(format!("running the best {} with `Exact`", best.len()));
+        self.w.say(format!("running the best {} with `{:?}`", best.len(), self.fine()));
         let picks: Vec<Pick> = best.iter().map(|&i| t.rows[i].pick.clone()).collect();
         let designs = self.designs(&picks)?;
-        let verdicts = self.run(&designs, Fidelity::Exact, false)?;
+        let verdicts = self.run(&designs, self.fine(), false)?;
         for (&i, v) in best.iter().zip(&verdicts).filter(|(_, v)| !v.holds()) {
             t.rows[i].refute(v);
         }
@@ -357,9 +362,9 @@ impl Shop<'_, '_, '_> {
     /// What the source says now, with `Exact` like all that is reported, and what is
     /// wrong with it.
     fn baseline(&mut self, t: &Table, now: Verdict) -> Result<(Candidate, Vec<String>), Diags> {
-        self.w.say("running the device as it is with `Exact`");
+        self.w.say(format!("running the device as it is with `{:?}`", self.fine()));
         let d = self.space.d.clone();
-        let exact = self.run(std::slice::from_ref(&d), Fidelity::Exact, false)?.remove(0);
+        let exact = self.run(std::slice::from_ref(&d), self.fine(), false)?.remove(0);
         let laws = nihilo_check::check(&d).0.into_iter().filter(Diag::is_error);
         let mut faults: Vec<String> = laws.map(|f| format!("{}: {}", f.code, f.message)).collect();
         faults.extend(wrong(&d, if exact.holds() { &now } else { &exact }));

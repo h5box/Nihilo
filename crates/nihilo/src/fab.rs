@@ -145,7 +145,7 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     let d = &s.design;
     // Without a promise there is nothing to keep, and without firmware nothing that runs.
     if !k.found.has_errors() {
-        k.simulate(s, Fidelity::Exact, w);
+        k.simulate(s, nihilo_native::final_word(d), w);
     }
     if k.runs.is_empty() {
         return None;

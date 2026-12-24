@@ -12,8 +12,11 @@ pub enum Fidelity {
     /// For everyday runs and for searching: millivolts.
     #[default]
     Fast,
-    /// The same equations with tighter tolerances. For attacks and the final word.
+    /// The same equations with tighter tolerances, and every pulse. For attacks and the final word.
     Exact,
+    /// The tolerances of `Exact`, but a bridge with a coil or a motor behind it goes by the mean of its
+    /// period, as in `Fast`. For the final word on circuits with such a bridge, whose pulses are too many.
+    Fine,
 }
 
 // ---------------------------------------------------------------------------
