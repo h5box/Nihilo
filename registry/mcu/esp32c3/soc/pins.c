@@ -90,6 +90,7 @@ typedef struct output {
 static output uart_output(const chip *c, int n);
 static output ledc_output(const chip *c, int n);
 static output spi_output(const chip *c, uint32_t signal);
+static output rmt_output(const chip *c);
 
 static output signal_output(const chip *c, uint32_t signal, int pad) {
     if (signal == SIGNAL_GPIO)
@@ -100,6 +101,8 @@ static output signal_output(const chip *c, uint32_t signal, int pad) {
         return ledc_output(c, (int)(signal - SIGNAL_LEDC));
     if (signal == SIGNAL_SPI_CLK || signal == SIGNAL_SPI_D)
         return spi_output(c, signal);
+    if (signal == SIGNAL_RMT)
+        return rmt_output(c);
     if (signal == SIGNAL_TWAI) /* recessive as long as nothing is sent */
         return (output){true, true, true};
     return (output){0};

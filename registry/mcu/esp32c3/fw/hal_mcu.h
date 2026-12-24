@@ -22,6 +22,11 @@
  * I2C: any two pins, driven by software, never faster than asked for: some 345 kHz for 400. The last
  * hal_i2c_init() sets the clock for every bus.
  *
+ * Pulses: on every output that can do PWM, one train at a time, with periods from 800 ns to 100 ms. Pulses and
+ * the pauses behind them last 150 ns at least, or nothing. Times are right to 7 ns, or to 1/32000 of the period
+ * if that is more. An interrupt may take 170 periods, which is 220 us with WS2812B lamps. Other outputs notice
+ * nothing. Must not be called by interrupt handlers.
+ *
  * hal_can.h: classic frames only, so a second rate is HAL_ERANGE; frames of CAN FD on the bus are errors for
  * this chip, and it disturbs them. 196 bit/s to 1 Mbit/s, 16 filters, 8 frames wait to be sent and one more is
  * being sent.

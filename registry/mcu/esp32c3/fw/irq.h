@@ -3,6 +3,7 @@
 #define IRQ_H
 
 #include "esp32c3.h"
+#include "hal_mcu.h"
 
 enum { IRQ_ALARM = 1, IRQ_UART0, IRQ_UART1, IRQ_GPIO, IRQ_USB, IRQ_TICK, IRQ_CAN, IRQ_COUNT };
 
@@ -28,6 +29,9 @@ void hal_unit_on(uint32_t bits);
 void hal_pin_output(int pin, int signal);
 /* The input `signal` listens to this pin. */
 void hal_pin_input(int pin, int signal);
+
+/* An output that nobody has used yet gets its inactive level. */
+void pwm_begin(hal_pwm out);
 
 /* Cycles of the core, 80 to the microsecond; the performance counter, TRM 1.4 */
 static inline uint32_t cycles_now(void) {

@@ -298,4 +298,21 @@ enum {
 #define TWAI_CLOCK_DIVIDER REG(0x6002b07c)
 #define TWAI_CLOCK_OFF BIT(8)
 
+/* RMT, chapter 33 */
+#define RMT_CH0CONF0 REG(0x60016010)
+#define TX_START BIT(0)
+#define MEM_RD_RST BIT(1)
+#define MEM_TX_WRAP_EN BIT(4)
+#define IDLE_OUT_EN BIT(6)
+#define TX_STOP BIT(7)
+#define CONF_UPDATE BIT(24)
+#define RMT_INT_RAW REG(0x60016038)
+#define CH0_TX_END BIT(0)
+#define RMT_SYS_CONF REG(0x60016068)
+#define APB_FIFO_MASK BIT(0)
+#define SCLK_SEL_APB (1u << 24)
+#define SCLK_ACTIVE BIT(26)
+#define RMT_RAM(n) REG(0x60016400 + 4 * (n))
+#define RMT_HIGH 0x8000u /* the level of a code, above its length */
+
 #endif

@@ -102,6 +102,22 @@ fn exchanges_words_over_spi() {
 }
 
 #[test]
+fn makes_pulses_for_lamps() {
+    let (said, log, _) = simulated("lamps", include_str!("esp32c3/lamps.nhl"), include_str!("esp32c3/lamps.c"));
+    for what in ["range", "shapes", "lengths", "patient", "late", "lamps"] {
+        assert!(said.contains(&format!("{what} right\r\n")), "{said}\n{log:#?}");
+    }
+    // 0xa1 as for lamps, then 0x40 with pulses of nothing and of a whole period, then 0x40 slowly.
+    let bits = |byte: u8, zero: u32, one: u32| (0..8).map(move |k| if byte << k & 128 > 0 { one } else { zero });
+    let seen: Vec<u32> = log.iter().filter_map(|l| l.strip_prefix("s: ")?.split(' ').nth(1)?.parse().ok()).collect();
+    let (lows, highs): (Vec<_>, Vec<_>) = seen.chunks(2).map(|c| (c[0], c[1])).unzip();
+    let wanted: Vec<u32> = bits(0xa1, 350, 650).chain([800]).chain(bits(0x40, 1_000_000, 2_000_000)).collect();
+    assert_eq!(highs, wanted);
+    let pauses = |from: usize, period: u32| (from..from + 7).all(|i| highs[i] + lows[i + 1] == period);
+    assert!(pauses(0, 1300) && pauses(9, 5_000_000), "{seen:?}");
+}
+
+#[test]
 fn talks_on_a_can_bus() {
     let (said, log, _) = simulated("can", include_str!("esp32c3/can.nhl"), include_str!("esp32c3/can.c"));
     for what in ["range", "queue", "filter", "extended", "buffer", "overrun", "off", "back", "filter of the chip"] {

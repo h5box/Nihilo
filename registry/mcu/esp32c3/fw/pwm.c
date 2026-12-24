@@ -65,3 +65,8 @@ void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t duty_permille) {
         hal_pin_output(out.pin, SIGNAL_LEDC + n);
     channels[n].used = true;
 }
+
+void pwm_begin(hal_pwm out) {
+    if (out.channel < CHANNELS && !channels[out.channel].used)
+        hal_pwm_set(out, 0, 0);
+}

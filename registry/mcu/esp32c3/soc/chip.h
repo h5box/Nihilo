@@ -61,6 +61,7 @@ enum {
     SIGNAL_SPI_CLK = 63,
     SIGNAL_SPI_Q = 64,
     SIGNAL_SPI_D = 65,
+    SIGNAL_RMT = 51,
     SIGNAL_TWAI = 74, /* in and out */
     SIGNAL_GPIO = 128,
     INPUTS = 128,
@@ -81,6 +82,7 @@ enum {
     WAIT_ADC = WAIT_LEDC_CHANNEL + 6,
     WAIT_USB,
     WAIT_TWAI,
+    WAIT_RMT,
     WAIT_START, /* the program in the ROM goes on */
     WAIT_CORE,  /* a reset, a trap or an interrupt has to be looked at */
     WAITS,
@@ -212,6 +214,18 @@ typedef struct twai {
     uint32_t used; /* bytes of the FIFO */
 } twai;
 
+enum { RMT_BLOCK = 48 /* words */, RMT_WORDS = 0x100 + 4 * RMT_BLOCK };
+
+typedef struct rmt {
+    uint32_t r[RMT_WORDS];
+    uint32_t conf; /* what RMT_CONF_UPDATE_CH0 has brought into force */
+    bool sending, high;
+    uint16_t next; /* code, fetched already */
+    uint32_t at;   /* the one to be fetched after it */
+    nh_time tick;  /* of the clock in front of the divider of the channel */
+    nh_time until; /* the end of the code that is sent */
+} rmt;
+
 typedef struct watchdog {
     nh_time since; /* start of the stage */
     uint8_t stage;
@@ -285,6 +299,7 @@ typedef struct chip {
         uint32_t bytes, said, got; /* all, given to the wire, and answered */
     } spi;
     twai twai;
+    rmt rmt;
     uint32_t adc[ADC_WORDS], analog[ANALOG_WORDS], efuse[EFUSE_WORDS];
     uint8_t sar[8];    /* analog registers of the converter */
     uint32_t adc_code; /* of the conversion under way */
