@@ -45,7 +45,10 @@ wants it. The simulated one did not hear its own pin and left the bus. Repaired.
 `hal_uart_init()` waits for them now; before, it cut them short.
 
 **RAM after a reset.** The ROM leaves 0x3fc80000 to 0x3fcde3ff as it was, and uses what is above. The linker script keeps the
-section `.noinit` below that.
+section `.noinit` below 0x3fccae00, where the ROM begins when it loads over a cable.
+
+**The black box outlives a crash.** `box-flash` writes the box of `firmware/black-box` into the flash, hangs on purpose, is reset by its
+watchdog, and reads the box back whole. That write took 44 ms, 77 in the simulation, for the reason below: how long an erasure takes.
 
 **Turning a wire round.** `hal_half_write()` of 8 bytes at 1 MBd took 6534 or 6535 cycles in 1998 of 2000 runs, 6400 of them the
 bits, also while the computer flooded the USB port. It lets go of the wire 6 or 7 cycles after the end was seen, and an answer that
@@ -107,8 +110,11 @@ So code and constants of a control loop belong into the RAM: `HAL_IN_RAM`, and n
 - **A receiver that comes late.** Whoever switches the input of a UART to its pin within the first half of a start bit still gets the
   character right on the chip. The model loses it, and wants an answer 16 cycles later than the chip does.
 - **I2C with its clock held low** is told of 4 % sooner in the model.
-- **USB.** This computer fetched 4096 bytes in 32.5 ms. After a reset by the watchdog it noticed the port missing mostly at
-  once, but sometimes 1 to 3.4 s later, and what the chip said meanwhile was lost. `world/computer` always notices at once.
+- **USB.** This computer, with Windows 11, fetched 4096 bytes in 32.5 ms. After a reset by the watchdog it noticed the port missing mostly
+  at once, but sometimes 1 to 3.4 s later, and what the chip said meanwhile was lost. `world/computer` always notices at once.
+  It resets the bus twice when it finds the device: frames 72 ms after the first reset, gone after 61 ms with the second, back after 72 more.
+  The simulated one resets once and sends frames after 50 ms. It asks for data only while a program has the port open, the
+  simulated one always. So `hal_usb_given_up()` learns there from the 6 s behind the last reset that all is well.
 
 ## What was not asked
 

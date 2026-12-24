@@ -30,8 +30,9 @@ unplug it and plug it in again.
 | `boot` | what a reset leaves of the RAM and the RTC, what the ROM has not yet sent when `main` begins, how late the system timer is | `boot-*` |
 | `cost`, `cost-more` | what short sequences of instructions take | `cost-*` |
 | `fifth` | when a UART begins to listen: a start bit that is already there, an answer that follows at once | `fifth-*` |
-| `asleep` | what the computer does with the port while it has the device disabled or sleeps, and whether the driver takes that for giving up | - |
+| `asleep` | what the computer does with the port while it has the device disabled or sleeps, and whether the driver takes that for giving up; the record is of a port that is opened and closed, no computer has slept yet | `asleep-port-*` |
 | `box` | the black box of `firmware/black-box`: pressed twice, hung until the watchdog bites, read out. `nihilo replay FILE` in its directory plays what stands from `@box` to `@end` | `box-*` |
+| `box-flash` | the same box, written into the flash and read back after the watchdog has bitten | `box-flash-*` |
 | `store` | what the controller of the flash does while a sector is erased or a page written | `store-*` |
 | `store-many` | whether 80 blocks written one after the other are all kept | `store-*` |
 | `speed` | every way to read the flash, and how fast it is. **The simulation refuses most of them**: it knows those that our own start-up code uses | `flash-reading-*` |
