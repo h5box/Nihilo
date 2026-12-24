@@ -10,7 +10,7 @@ use crate::layout::letters::letters;
 use crate::layout::{devices, legible, side_by_side};
 use nihilo_geom::Shape;
 use nihilo_geom::copper::Origin;
-use nihilo_geom::place::{Clash, Footing, clashes, fixed, misses, outline, rect};
+use nihilo_geom::place::{Clash, Footing, axis, clashes, fixed, misses, outline, rect};
 use nihilo_geom::surface::{INK_GAP_MM, Mark, ink, openings};
 use nihilo_ir::{Design, Face, Layout, PinRef, Placement, RectMm, SilkText};
 
@@ -399,4 +399,38 @@ fn pins_without_leads_have_room_for_vias() {
     }
     mm.sort_by(f64::total_cmp);
     assert!(mm[0] >= 0.75, "{:?}", &mm[..12]);
+}
+
+/// The magnet turns on the axis of the motor, which is the middle of its round board.
+#[test]
+fn an_encoder_stands_on_the_axis() {
+    let device = |board: &str, more: &str| {
+        devices::design_of(&format!(
+            "use encoder/magnetic, connector/header, passive
+            device Joint {{
+                net V3 3.3V; net GND ground
+                pw: Header4; pw.P1 -- V3; pw.P2 -- GND
+                enc: Mt6701(1000); enc.VDD -- V3; enc.GND -- GND
+                {more}
+                V3 -- c0: Cap(100nF) -- GND
+                V3 -- r0: Res(1k) -- r1: Res(1k) -- GND
+                board {{ {board}; test-points none }}
+            }}"
+        ))
+    };
+    let stands = |d: &Design| {
+        let found = Placer::new(d).unwrap_or_else(|e| panic!("{}", e.0[0].message)).search(1);
+        assert_eq!((found.clashes, found.missed), (0, 0));
+        let p = found.placements[d.part_by_path("enc").unwrap()];
+        assert_eq!(p.part, d.part_by_path("enc").unwrap());
+        (p.x_mm, p.y_mm, p.face)
+    };
+    assert_eq!(stands(&device("circle 33.3mm", "")), (16.65, 16.65, Face::Top));
+    assert_eq!(stands(&device("circle 33.3mm; place enc bottom", "")), (16.65, 16.65, Face::Bottom));
+    // The source knows better, the shaft goes through the board, or nobody knows which is meant.
+    let second = "two: Mt6701(1000); two.VDD -- V3; two.GND -- GND";
+    assert_eq!(stands(&device("circle 33.3mm; place enc at 10mm 12mm", "")), (10.0, 12.0, Face::Top));
+    for (board, more) in [("circle 40mm; cutout circle 12mm", ""), ("circle 33.3mm", second), ("size 33.3mm x 33.3mm", "")] {
+        assert_eq!(axis(&device(board, more)), None, "{board} {more}");
+    }
 }

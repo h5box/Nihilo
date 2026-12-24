@@ -89,6 +89,8 @@ pub enum Freedom {
     /// It slides along one of these edges.
     Edge(Vec<Rail>),
     Free,
+    /// On the axis of a round board; it may turn there.
+    Axis(f64, f64),
     /// Letters beside this item.
     Beside(usize),
 }
@@ -561,7 +563,10 @@ impl Freedom {
             None if d.footprint(part).edge.is_some() => {
                 Freedom::Edge([Side::Bottom, Side::Right, Side::Top, Side::Left].map(rail).to_vec())
             }
-            None => Freedom::Free,
+            None => match place::axis(d).filter(|(p, _)| *p == part) {
+                Some((_, (x, y))) => Freedom::Axis(x, y),
+                None => Freedom::Free,
+            },
         }
     }
 }
