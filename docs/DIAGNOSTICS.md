@@ -1775,6 +1775,26 @@ reason. Look which of the two it is.
 
 ### R015 - An attack makes a joint go beyond its limits
 
+A cable of a machine broke, a joint was held or a stop was pressed, and for 10 ms or longer a joint was more
+than 2 % faster than its `speed`, or its gear gave more than its `torque`. It is an error if the drive did work on the joint
+meanwhile: nobody commands it any more, and it goes on, or it runs away. A joint that only falls gets
+a warning; a brake, a drive that damps, or a counterweight keeps it slower. What the same scenario shows without any
+attack is told once, as R013. A joint without `speed` and `torque` cannot exceed them.
+
+### R016 - A stop does not take the force from a drive
+
+After the time that `within` allows a net of the stop is outside its range, or a drive that the stop cuts goes on working:
+it gave the joint more than its rotor held at that moment and more than its torque does over one degree. A drive that only
+damps takes work and is no finding. J020 and J021 prove the same from the circuit; this one looks at the motion.
+
+### R017 - A machine does not go on after a loose plug
+
+All wires of a cable were open for 10 ms, as a plug is that somebody hits, and what the scenario promises for the time
+from 100 ms later on does not come true. A device that lost its supply has to start again by itself, one that lost its
+partner has to listen again, and whoever commands them has to notice that they begin anew.
+
+## Records of real devices
+
 `nihilo replay FILE` plays what the black box of a device has written (`firmware/black-box`) to the
 simulated one.
 
@@ -1847,10 +1867,6 @@ not succeed within 25 ms. Note an input where the firmware reads it, each time i
 A state of the program is another one than in the simulated device from the first moment that the box still knows.
 What brought the device there, a command or a count, came before and is overwritten, so nobody can tell a defect
 from a past that is not known. Give the box more room, or stop it earlier, and record it once more.
-
-All wires of a cable were open for 10 ms, as a plug is that somebody hits, and what the scenario promises for the time
-from 100 ms later on does not come true. A device that lost its supply has to start again by itself, one that lost its
-partner has to listen again, and whoever commands them has to notice that they begin anew.
 
 ## Hazards: one part breaks
 
