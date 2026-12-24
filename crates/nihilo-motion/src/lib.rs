@@ -7,6 +7,7 @@ pub mod mjcf;
 pub mod model;
 pub mod reach;
 mod read;
+pub mod reduced;
 pub mod space;
 pub mod touch;
 pub mod urdf;
@@ -16,6 +17,7 @@ pub mod xml;
 pub use film::Film;
 pub use model::*;
 pub use reach::{Found, Goal, Hold, Reach, Way};
+pub use reduced::Reduced;
 pub use space::{Mass, Pose, Turn};
 pub use touch::{Clash, Touch};
 

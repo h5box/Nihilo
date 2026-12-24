@@ -1337,6 +1337,13 @@ nothing that weighs, an axis without direction, a range whose lower end is above
 gear with ratio 0, a free link that hangs on another, two links of one name, or more than 64 links.
 Give the values in kg, m and kg m2 about the centre of mass.
 
+### B006 - A reduced joint does not show everything
+
+A joint without its circuit and firmware is fitted to runs of the whole thing, and can only know what these
+show. As a warning: the runs never asked the joint for more than it can do, so the reduced one has no
+limits; add a step so large that the motor gives all it can. As an error: a run is empty, its curves differ
+in length, or the motor did nothing in it.
+
 ## Files and tools
 
 ### T001 - A file could not be read or written

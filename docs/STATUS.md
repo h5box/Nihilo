@@ -100,6 +100,9 @@ instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` r
 There is an engine for links and joints, and robot descriptions in MJCF and URDF can be read and written,
 but no command, no source and no scenario uses them yet.
 
+- Reduced joints have been fitted to servos computed in tests, not yet to a board with its firmware. They know no
+  dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond
+  that shows as the distance that is reported with it.
 - A film of the poses over time can be made, but no page shows it yet.
 - In motion nothing touches anything: links pass through each other, the table and the floor. A joint only knows its own
   stops.

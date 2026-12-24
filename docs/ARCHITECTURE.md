@@ -201,6 +201,13 @@ a + b cos q + c sin q, so each joint has its best angle in closed form, and goin
 maximum. `Touch` finds links that stand in each other, by the distance between simple convex solids, and how far a
 joint can turn before something touches.
 
+A joint whose circuit and firmware are not computed is an `nh_reduced` (`rt/nh_reduced.h`): stiffness, damping, delay,
+a target of limited rate, a lag, the limit of the board, the line from the torque at rest to the speed without load, one
+heat store. `Reduced::fit` finds the values from runs of the whole joint, first at 1500 places all over what is possible, then
+downhill from the best four, and leaves out every limit that the runs do not need. `Reduced::apart` lets it move by itself
+under everything that acted in a run and says how far the angles are apart; that number belongs beside every result
+that used it. The Rust that is fitted and the C that runs give the same bits.
+
 `Film` is what a page needs to show a machine at any moment: the links with their solids once, and per joint only the
 moments between which its value does not change evenly, as differences of whole numbers. Ten seconds of an SO-101 that never
 rests are 13 kB of JSON and put no link off by more than 0.2 mm. A page multiplies the poses along the tree as `Film::poses` does.
@@ -209,7 +216,9 @@ The judge is MuJoCo 4.2.0 (`crates/nihilo-motion/tests`). Accelerations of 300 r
 agree to 8e-16 of the largest, of 24 random trees with several joints per body, slides and free bodies to 3e-13. Seven
 seconds of the SO-101 with friction, servos and stops stay within 0.09 degrees. Robots that
 we write accelerate in MuJoCo like the originals (5e-11 as MJCF, 6e-9 as URDF), and an arm with play in its elbow
-stays within 0.05 degrees of the engine for a second. Distances between 795 pairs of
+stays within 0.05 degrees of the engine for a second. A bus servo whose winding, bridge and loop are computed step by step
+gives its values back within 1 % of the formulas, and the reduced one stays within 0.04 degrees of it at steps of 0.5 ms, within
+0.1 degrees at 1 ms with an encoder of 4096 steps. Distances between 795 pairs of
 solids agree to 2e-10 m, the links that touch in 400 poses of the SO-101 are the same, holding torques agree to
 1e-14 N m, and 20 000 random poses never ask for more than the hardest one. A step of the SO-101 takes
 2 us, so with 1 ms steps the arm runs some 500 times faster than the clock.
