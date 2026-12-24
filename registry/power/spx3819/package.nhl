@@ -3,7 +3,9 @@ brief "500 mA regulator for up to 16 V, 3.3 V, SOT-23-5"
 use passive
 
 // Exar (now MaxLinear) SPX3819, Rev. 2.0.2, pages 2 and 3. Typical values; the dropout of 125, 180
-// and 340 mV at 50, 150 and 500 mA is fitted by a straight line. 1 uF at BYP lowers the noise.
+// and 340 mV at 50, 150 and 500 mA is fitted by a straight line. 10 nF at BYP lower the
+// noise. Page 7 asks for 1 uF of tantalum at the output or 2.2 uF of an electrolytic capacitor and says nothing of
+// ceramics, whose resistance is far lower: ask the maker before you rely on one.
 // Left out: that the ground current rises to 6.5 mA at full load.
 
 part Spx381933 {

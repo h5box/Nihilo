@@ -28,6 +28,8 @@ part Tp4056 {
         supply run enable GND volts 0V ohms 1kohm
         ldo pass VCC BAT GND enable volts 4.2V dropout_ohms 650mohm limit 0.1A iq 0A en_volts 1V out_ohms 24mohm line 0
         supply prog PROG GND volts 0V ohms 1kohm
+        // At rest, and as much below the lockout (page 4, "Shutdown Mode"). Charging takes more.
+        load rest VCC GND amps 55uA volts_min 0.5V
         load leak BAT GND amps 2.5uA volts_min 0.5V
     }
     behavior "tp4056.c" { symbol tp4056; supply VCC on 3.7V off 3.5V }

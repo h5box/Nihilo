@@ -114,6 +114,8 @@ first one names the document, its revision and the page.
 | package | what it is |
 |---|---|
 | `world/bench-supply` | a source with the knob `volts`, 0 V to 30 V |
+| `world/adapter` | a power brick: gives up above its current, takes nothing back, and has a cable with inductance |
+| `world/battery-pack` | a lithium battery of any size with leads; takes back what a motor returns |
 | `world/bench-load` | draws `amps` from one end to the other |
 | `world/terminal` | shows what firmware prints, sends text to it |
 | `world/usb-host` | a USB-C port of a computer or a charger |

@@ -26,7 +26,7 @@ part Lm317 {
         price 0.1303USD from 500; price 0.1164USD from 2500; price 0.1102USD from 5000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/403eebc816c5445dbecaf518385ec6c4.pdf"
     }
-    // The maker's land pattern: tab 6.7 x 6.7 mm, leads 1.6 x 3 mm, 1.8 mm between them.
+    // The maker draws the case only; IPC-7351, nominal: tab 6.7 x 6.7 mm, leads 1.6 x 3 mm, 1.8 mm between them.
     footprint "TO-252" {
         pad 1 rect 3mm x 1.6mm at -4.25mm 2.3mm
         pad 2 rect 6.7mm x 6.7mm at 2.4mm 0mm
