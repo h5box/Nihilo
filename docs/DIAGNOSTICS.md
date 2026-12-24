@@ -835,6 +835,14 @@ the wire is missing, or the program uses another pin than the device.
 The model of a part saw something its datasheet forbids: a bus clocked too fast, a
 command sent too early, a timing that was not kept. The real part may work, now and then.
 
+It is a warning, and the scenario goes on to be judged by its promises, if the scenario itself has opened
+a contact of a part around the device before, and nothing but signals lies between that contact and the part
+that complains: a wire that is cut on purpose leaves an input at a voltage that its datasheet forbids. What
+a part does not survive is S003 all the same.
+
+Where current went through the protection of pins into supplies of the device, the help names the nets it
+came from. That is what to look for if somebody finds a voltage on a supply that is off.
+
 ### S003 - Beyond a rating
 
 During a run a pin or a part was driven beyond the absolute maximum of its datasheet:

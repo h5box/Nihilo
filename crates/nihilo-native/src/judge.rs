@@ -14,6 +14,8 @@ const FEEDS_AMPS: f64 = 1e-3;
 const FEEDS_SECONDS: f64 = 0.1;
 /// By so much a signal is above the supply when the upper protection conducts, and not the lower one.
 const CONDUCTS_VOLTS: f64 = 0.2;
+/// Whoever complains about a voltage where none should be is told of such ways from there on.
+const LEAKS_AMPS: f64 = 1e-4;
 /// Solvers and models are not exact to the last digit; ratings are not either.
 const SLACK: f64 = 1.001;
 
@@ -252,8 +254,72 @@ fn faults(d: &Design, r: &SimReport, node: usize, n: &NodeReport, out: &mut Diag
         let again = if count > 1 { format!(" ({count} times)") } else { String::new() };
         let origin = d.part_by_path(&l.part).and_then(|p| d.parts[p].origin.as_ref());
         let text = format!("{}: {} at {}: {}{again}", place(r, node), l.part, format_si(l.at, Unit::Second), l.text);
-        out.push(Diag::error("S002", text).at_opt(origin).about(&l.part).data(serde_json::json!({ "scenario": r.scenario, "at": l.at })));
+        let opened = d.part_by_path(&l.part).and_then(|p| opened_before(d, r, node, p, l.at));
+        let mut diag = match &opened {
+            Some(wire) => Diag::warning("S002", format!("{text}; the scenario has opened `{wire}` in front of it before")),
+            None => Diag::error("S002", text),
+        };
+        if let Some(help) = fed_by_signals(d, n) {
+            diag = diag.help(help);
+        }
+        out.push(diag.at_opt(origin).about(&l.part).data(serde_json::json!({ "scenario": r.scenario, "at": l.at })));
     }
+}
+
+/// The contact of a part around the device that the scenario has opened by this moment, if one of its ends leads to this part
+/// through nothing but signals: what the part then complains about is what the scenario wants to see.
+fn opened_before(d: &Design, r: &SimReport, node: usize, part: PartId, at: f64) -> Option<String> {
+    let scenario = d.scenarios.iter().find(|s| s.name == r.scenario)?;
+    let signal = |net: &NetId| d.nets[*net].kind == NetKind::Signal;
+    let own: BTreeSet<NetId> = d.parts[part].pins.iter().flatten().copied().collect();
+    let ways = steady_ways(d);
+    for (id, p) in d.parts.iter().enumerate().filter(|(id, _)| !d.def(*id).on_board()) {
+        for e in p.elements.iter().filter(|e| e.kind == ElementKind::Switch && e.params["closed"] >= 0.5) {
+            let Some(stimulus) = e.bind.get("closed") else { continue };
+            let mut closed = true;
+            for s in scenario.steps.iter().filter(|s| s.at <= at && s.node.is_none_or(|n| n == node)) {
+                match &s.action {
+                    Action::Set { part, stimulus: which, value, .. } if *part == id && which == stimulus => closed = *value >= 0.5,
+                    Action::Pulse { part, stimulus: which, value, hold } if *part == id && which == stimulus && at < s.at + hold => {
+                        closed = *value >= 0.5;
+                    }
+                    _ => {}
+                }
+            }
+            if closed {
+                continue;
+            }
+            let ends = e.nodes.iter().filter_map(|n| if let Node::Pin(i) = n { p.pins[*i] } else { None });
+            let mut todo: Vec<NetId> = ends.filter(signal).collect();
+            let mut reached: BTreeSet<NetId> = todo.iter().copied().collect();
+            while let Some(net) = todo.pop() {
+                let next = ways.get(&net).into_iter().flatten().filter(|n| signal(n));
+                todo.extend(next.filter(|n| reached.insert(**n)));
+            }
+            if !reached.is_disjoint(&own) {
+                return Some(format!("{}.{stimulus}", p.path));
+            }
+        }
+    }
+    None
+}
+
+/// Where current came from that nobody has planned: the way through the protection of a pin leads into its supply, and from
+/// there to whoever complains.
+fn fed_by_signals(d: &Design, n: &NodeReport) -> Option<String> {
+    const MOST: usize = 3;
+    let through = |s: &&PinStress| s.over_supply_volts > CONDUCTS_VOLTS && s.clamp_sustained_amps > LEAKS_AMPS;
+    let mut pins: Vec<&PinStress> = n.pins.iter().filter(through).collect();
+    pins.sort_by(|a, b| b.clamp_sustained_amps.total_cmp(&a.clamp_sustained_amps));
+    let said: Vec<String> = pins
+        .iter()
+        .take(MOST)
+        .map(|s| {
+            let net = d.parts[s.pin.part].pins[s.pin.pin].map_or("", |n| d.nets[n].name.as_str());
+            format!("{} from {net} through the protection of {}", format_si(s.clamp_sustained_amps, Unit::Ampere), d.pin_path(s.pin))
+        })
+        .collect();
+    (!said.is_empty()).then(|| format!("in this scenario signals fed supplies of the device: {}", said.join(", ")))
 }
 
 /// The supply current the source allows.
@@ -334,6 +400,8 @@ fn floating(d: &Design, runs: &[SimReport], out: &mut Diags) {
                     || matches!(p.kind, PinKind::Output | PinKind::PowerOut)
                     || (unknown && def.class != PartClass::Mcu)
                     || def.class == PartClass::Connector
+                    // The oscillator of the chip holds both of its ends.
+                    || def.class == PartClass::Crystal
                     || !def.on_board()
             })
     };
