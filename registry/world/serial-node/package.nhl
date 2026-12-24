@@ -55,5 +55,6 @@ part SerialNode {
     pin 3 GND ground
     // Seen from the device: what it sends arrives at RX.
     port line uart { tx TX; rx RX }
+    stimulus connected 1 0..1 "plugged in; without it TX does not feed a device that is off"
     behavior "serial_node.c" { symbol serial_node }
 }

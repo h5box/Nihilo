@@ -12,7 +12,7 @@ part W25q16 {
     brief "W25Q16JV, 2 MB, 2.7 V to 3.6 V, SOIC-8 of 208 mil"
     param family text nor
     catalog "w25q16.csv"
-    cell io { supply VCC; vih 0.7; vil 0.3; over-supply 0.4V; capacitance 8pF; leakage 2uA; drive 50ohm }
+    cell io { supply VCC; vih 0.7; vil 0.3; over-supply 0.4V; absolute -0.6V..; capacitance 8pF; leakage 2uA; drive 50ohm }
     pin 1 CS input cell io required
     pin 2 DO bidir cell io
     pin 3 WP bidir cell io
@@ -26,7 +26,7 @@ part W25q16 {
     rating { ambient -40C..85C; esd-hbm 2kV }
     stimulus slowness 0 0..1 bench 0..1 "0: writes and erases in the typical times, 1: in the longest ones"
     behavior "w25q16.c" { symbol w25q16 }
-    source { cpl 270deg alike }
+    source { cpl 270deg }
     footprint "SOIC-8-208mil" {
         dual 8 pitch 1.27mm span 7.2mm pad 1.7mm x 0.6mm
         pin1 -4.6mm 2.6mm
@@ -39,7 +39,7 @@ part W25q32 {
     brief "W25Q32JV, 4 MB, 2.7 V to 3.6 V, SOIC-8 of 208 mil"
     param family text nor
     catalog "w25q32.csv"
-    cell io { supply VCC; vih 0.7; vil 0.3; over-supply 0.4V; capacitance 8pF; leakage 2uA; drive 50ohm }
+    cell io { supply VCC; vih 0.7; vil 0.3; over-supply 0.4V; absolute -0.6V..; capacitance 8pF; leakage 2uA; drive 50ohm }
     pin 1 CS input cell io required
     pin 2 DO bidir cell io
     pin 3 WP bidir cell io
@@ -53,7 +53,7 @@ part W25q32 {
     rating { ambient -40C..85C; esd-hbm 2kV }
     stimulus slowness 0 0..1 bench 0..1 "0: writes and erases in the typical times, 1: in the longest ones"
     behavior "w25q32.c" { symbol w25q32 }
-    source { cpl 270deg alike }
+    source { cpl 270deg }
     footprint "SOIC-8-208mil" {
         dual 8 pitch 1.27mm span 7.2mm pad 1.7mm x 0.6mm
         pin1 -4.6mm 2.6mm
@@ -66,7 +66,7 @@ part W25q64 {
     brief "W25Q64JV, 8 MB, 2.7 V to 3.6 V, SOIC-8 of 208 mil"
     param family text nor
     catalog "w25q64.csv"
-    cell io { supply VCC; vih 0.7; vil 0.3; over-supply 0.4V; capacitance 8pF; leakage 2uA; drive 50ohm }
+    cell io { supply VCC; vih 0.7; vil 0.3; over-supply 0.4V; absolute -0.6V..; capacitance 8pF; leakage 2uA; drive 50ohm }
     pin 1 CS input cell io required
     pin 2 DO bidir cell io
     pin 3 WP bidir cell io
@@ -80,7 +80,7 @@ part W25q64 {
     rating { ambient -40C..85C; esd-hbm 2kV }
     stimulus slowness 0 0..1 bench 0..1 "0: writes and erases in the typical times, 1: in the longest ones"
     behavior "w25q64.c" { symbol w25q64 }
-    source { cpl 270deg alike }
+    source { cpl 270deg }
     footprint "SOIC-8-208mil" {
         dual 8 pitch 1.27mm span 7.2mm pad 1.7mm x 0.6mm
         pin1 -4.6mm 2.6mm
@@ -93,7 +93,7 @@ part W25q128 {
     brief "W25Q128JV, 16 MB, 2.7 V to 3.6 V, SOIC-8 of 208 mil"
     param family text nor
     catalog "w25q128.csv"
-    cell io { supply VCC; vih 0.7; vil 0.3; over-supply 0.4V; capacitance 8pF; leakage 2uA; drive 50ohm }
+    cell io { supply VCC; vih 0.7; vil 0.3; over-supply 0.4V; absolute -0.6V..; capacitance 8pF; leakage 2uA; drive 50ohm }
     pin 1 CS input cell io required
     pin 2 DO bidir cell io
     pin 3 WP bidir cell io
@@ -107,7 +107,7 @@ part W25q128 {
     rating { ambient -40C..85C; esd-hbm 2kV }
     stimulus slowness 0 0..1 bench 0..1 "0: writes and erases in the typical times, 1: in the longest ones"
     behavior "w25q128.c" { symbol w25q128 }
-    source { cpl 270deg alike }
+    source { cpl 270deg }
     footprint "SOIC-8-208mil" {
         dual 8 pitch 1.27mm span 7.2mm pad 1.7mm x 0.6mm
         pin1 -4.6mm 2.6mm

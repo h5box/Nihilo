@@ -1,0 +1,26 @@
+# MCP3004/3008, DS21295D, 2008. No junction temperature.
+part,what,pin,low,high,page
+Mcp3008,absolute,VDD,,7V,3
+Mcp3008,absolute,VREF,-0.6V,,3
+Mcp3008,over-supply,VREF,,0.6V,3
+Mcp3008,absolute,CH0 CH1 CH2 CH3 CH4 CH5 CH6 CH7,-0.6V,,3
+Mcp3008,over-supply,CH0 CH1 CH2 CH3 CH4 CH5 CH6 CH7,,0.6V,3
+Mcp3008,absolute,CS,-0.6V,,3
+Mcp3008,over-supply,CS,,0.6V,3
+Mcp3008,absolute,DIN,-0.6V,,3
+Mcp3008,over-supply,DIN,,0.6V,3
+Mcp3008,absolute,CLK,-0.6V,,3
+Mcp3008,over-supply,CLK,,0.6V,3
+Mcp3008,absolute,DOUT,-0.6V,,3
+Mcp3008,over-supply,DOUT,,0.6V,3
+Mcp3008,operating,VDD,2.7V,5.5V,5
+# "0.25 V to VDD"; VDD is 5.5 V at most
+Mcp3008,operating,VREF,0.25V,5.5V,3
+# no recommended current; test current of VOL and VOH, 1 mA, VDD = 4.5 V, page 4
+Mcp3008,max,DOUT,,1mA,4
+# operating temperature range; the absolute maximum ratings allow -65 C to 150 C "with power applied" (page 3)
+Mcp3008,ambient,,-40C,85C,5
+Mcp3008,theta-ja,,,90C/W,5
+Mcp3008,esd-hbm,,,4kV,3
+# what the document does not say
+Mcp3008,junction,,,,-

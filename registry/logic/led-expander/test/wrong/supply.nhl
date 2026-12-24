@@ -1,0 +1,32 @@
+// C004
+// A pin at the 5 V that feed the LEDs, and the chip from 3.3 V: the pins bear no more than VCC.
+use passive
+use logic/led-expander
+use world/bench-supply
+
+device Wrong {
+    net V3V3 3.3V
+    net V5 5V
+    net GND ground
+    u: Aw9523b
+    u.VCC -- V3V3
+    u.GND -- GND
+    u.AD0 -- V3V3
+    u.AD1 -- V3V3
+    u.RSTN -- V3V3
+    u.SDA -- r1: Res(4.7k) -- V3V3
+    u.SCL -- r2: Res(4.7k) -- V3V3
+    u.P1_0 -- V5
+    harness {
+        s: BenchSupply
+        s.P -- V3V3
+        s.N -- GND
+        t: BenchSupply
+        t.P -- V5
+        t.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s { set s.volts 3.3V; set t.volts 5V }
+}

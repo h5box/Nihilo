@@ -1,0 +1,85 @@
+package "1.0.0"
+brief "One I2C bus, eight branches: TCA9548A, with a driver"
+use passive
+
+// The port has the address that belongs to three low address pins. The model refuses any other.
+// Every branch in use needs its own pull-ups, to a supply between 1.65 V and 5.5 V.
+// The transistors carry levels up to 1.9 V at 3.3 V and 3.6 V at 5 V; in the model it is the usual thresholds.
+// Pads: TI's drawing PW0024A, "land pattern example".
+
+part Tca9548a {
+    class logic
+    brief "TI TCA9548A, I2C switch with 8 channels, 1.65 V to 5.5 V, TSSOP-24"
+    cell in { supply VCC; vih 0.7; vil 0.3; absolute -0.5V..7V; clamp-max 20mA; capacitance 4pF; leakage 1uA }
+    cell wire { supply VCC; vih 0.7; vil 0.3; absolute -0.5V..7V; clamp-max 20mA; capacitance 20pF; leakage 1uA }
+    cell bus { supply VCC; vih 0.7; vil 0.3; absolute -0.5V..7V; clamp-max 20mA; capacitance 5.5pF; leakage 1uA; max 25mA }
+    pin 1 A0 input cell in required
+    pin 2 A1 input cell in required
+    pin 3 RESET input cell in required
+    pin 4 SD0 bidir cell bus
+    pin 5 SC0 bidir cell bus
+    pin 6 SD1 bidir cell bus
+    pin 7 SC1 bidir cell bus
+    pin 8 SD2 bidir cell bus
+    pin 9 SC2 bidir cell bus
+    pin 10 SD3 bidir cell bus
+    pin 11 SC3 bidir cell bus
+    pin 12 GND ground
+    pin 13 SD4 bidir cell bus
+    pin 14 SC4 bidir cell bus
+    pin 15 SD5 bidir cell bus
+    pin 16 SC5 bidir cell bus
+    pin 17 SD6 bidir cell bus
+    pin 18 SC6 bidir cell bus
+    pin 19 SD7 bidir cell bus
+    pin 20 SC7 bidir cell bus
+    pin 21 A2 input cell in required
+    pin 22 SCL bidir cell wire
+    pin 23 SDA bidir cell wire drive 133ohm max 6mA
+    pin 24 VCC power-in operating 1.65V..5.5V absolute -0.5V..7V
+    port i2c I2C { sda SDA; scl SCL; address 0x70; max 400kHz }
+    port b0 I2C { sda SD0; scl SC0; max 400kHz }
+    port b1 I2C { sda SD1; scl SC1; max 400kHz }
+    port b2 I2C { sda SD2; scl SC2; max 400kHz }
+    port b3 I2C { sda SD3; scl SC3; max 400kHz }
+    port b4 I2C { sda SD4; scl SC4; max 400kHz }
+    port b5 I2C { sda SD5; scl SC5; max 400kHz }
+    port b6 I2C { sda SD6; scl SC6; max 400kHz }
+    port b7 I2C { sda SD7; scl SC7; max 400kHz }
+    need decoupling VCC 100nF within 5mm
+    // Typical at 3.3 V; at 5 V 10 ohm, at 1.8 V 25 ohm.
+    model {
+        switch sd0 SDA SD0 ron 12ohm roff 100Mohm
+        switch sc0 SCL SC0 ron 12ohm roff 100Mohm
+        switch sd1 SDA SD1 ron 12ohm roff 100Mohm
+        switch sc1 SCL SC1 ron 12ohm roff 100Mohm
+        switch sd2 SDA SD2 ron 12ohm roff 100Mohm
+        switch sc2 SCL SC2 ron 12ohm roff 100Mohm
+        switch sd3 SDA SD3 ron 12ohm roff 100Mohm
+        switch sc3 SCL SC3 ron 12ohm roff 100Mohm
+        switch sd4 SDA SD4 ron 12ohm roff 100Mohm
+        switch sc4 SCL SC4 ron 12ohm roff 100Mohm
+        switch sd5 SDA SD5 ron 12ohm roff 100Mohm
+        switch sc5 SCL SC5 ron 12ohm roff 100Mohm
+        switch sd6 SDA SD6 ron 12ohm roff 100Mohm
+        switch sc6 SCL SC6 ron 12ohm roff 100Mohm
+        switch sd7 SDA SD7 ron 12ohm roff 100Mohm
+        switch sc7 SCL SC7 ron 12ohm roff 100Mohm
+    }
+    // Above 3.6 V; below, 130 C and 125 C are allowed.
+    rating { theta-ja 108.8C/W; junction ..90C; ambient -40C..85C; esd-hbm 2kV }
+    behavior "tca9548a.c" { symbol tca9548a; supply VCC on 1.5V off 0.8V }
+    driver "tca9548a_drv.c" "tca9548a_drv.h"
+    source {
+        maker "Texas Instruments"; mpn "TCA9548APWR"; lcsc "C130026"
+        cpl 270deg
+        price 0.8559USD; price 0.7212USD from 10; price 0.626USD from 30
+        price 0.5471USD from 100; price 0.465USD from 500; price 0.4502USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tca9548a.pdf"
+    }
+    footprint "TSSOP-24" {
+        dual 24 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm
+        pin1 -3.2mm 4.2mm
+    }
+    body 4.4mm x 7.8mm x 1.2mm color "#202020"
+}

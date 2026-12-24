@@ -1,0 +1,77 @@
+# W25Q16JV, Revision H, 8 April 2019. No junction temperature or thermal resistance.
+part,what,pin,low,high,page
+W25q16,absolute,VCC,-0.6V,4.6V,58
+W25q16,absolute,DO /WP /HOLD,-0.6V,,58
+W25q16,over-supply,DO /WP /HOLD,,0.4V,58
+W25q16,absolute,DI,-0.6V,,58
+W25q16,over-supply,DI,,0.4V,58
+W25q16,absolute,CLK /CS,-0.6V,,58
+W25q16,over-supply,CLK /CS,,0.4V,58
+W25q16,absolute,CS,-0.6V,,58
+W25q16,over-supply,CS,,0.4V,58
+W25q16,absolute,WP,-0.6V,,58
+W25q16,over-supply,WP,,0.4V,58
+W25q16,absolute,HOLD,-0.6V,,58
+W25q16,over-supply,HOLD,,0.4V,58
+# below 3.0 V only up to 104 MHz
+W25q16,operating,VCC,2.7V,3.6V,58
+# industrial grade; "Industrial Plus" goes to 105 C
+W25q16,ambient,,-40C,85C,58
+W25q16,esd-hbm,,,2kV,58
+# W25Q32JV, Revision G, 27 March 2018. No junction temperature or thermal resistance.
+W25q32,absolute,VCC,-0.6V,4.6V,60
+W25q32,absolute,DO /WP /HOLD,-0.6V,,60
+W25q32,over-supply,DO /WP /HOLD,,0.4V,60
+W25q32,absolute,DI,-0.6V,,60
+W25q32,over-supply,DI,,0.4V,60
+W25q32,absolute,CLK /CS,-0.6V,,60
+W25q32,over-supply,CLK /CS,,0.4V,60
+W25q32,absolute,CS,-0.6V,,60
+W25q32,over-supply,CS,,0.4V,60
+W25q32,absolute,WP,-0.6V,,60
+W25q32,over-supply,WP,,0.4V,60
+W25q32,absolute,HOLD,-0.6V,,60
+W25q32,over-supply,HOLD,,0.4V,60
+# below 3.0 V only up to 104 MHz
+W25q32,operating,VCC,2.7V,3.6V,60
+# industrial grade; "Industrial Plus" goes to 105 C
+W25q32,ambient,,-40C,85C,60
+W25q32,esd-hbm,,,2kV,60
+# W25Q64JV, Revision J, 27 March 2018. No junction temperature or thermal resistance.
+W25q64,absolute,VCC,-0.6V,4.6V,60
+W25q64,absolute,DO /WP /HOLD,-0.6V,,60
+W25q64,over-supply,DO /WP /HOLD,,0.4V,60
+W25q64,absolute,DI,-0.6V,,60
+W25q64,over-supply,DI,,0.4V,60
+W25q64,absolute,CLK /CS,-0.6V,,60
+W25q64,over-supply,CLK /CS,,0.4V,60
+W25q64,absolute,CS,-0.6V,,60
+W25q64,over-supply,CS,,0.4V,60
+W25q64,absolute,WP,-0.6V,,60
+W25q64,over-supply,WP,,0.4V,60
+W25q64,absolute,HOLD,-0.6V,,60
+W25q64,over-supply,HOLD,,0.4V,60
+# below 3.0 V only up to 104 MHz
+W25q64,operating,VCC,2.7V,3.6V,60
+# industrial grade; "Industrial Plus" goes to 105 C
+W25q64,ambient,,-40C,85C,60
+W25q64,esd-hbm,,,2kV,60
+# W25Q128JV, Revision J, 25 April 2024. No junction temperature or thermal resistance.
+W25q128,absolute,VCC,-0.6V,4.6V,61
+W25q128,absolute,DO /WP /HOLD,-0.6V,,61
+W25q128,over-supply,DO /WP /HOLD,,0.4V,61
+W25q128,absolute,DI,-0.6V,,61
+W25q128,over-supply,DI,,0.4V,61
+W25q128,absolute,CLK /CS,-0.6V,,61
+W25q128,over-supply,CLK /CS,,0.4V,61
+W25q128,absolute,CS,-0.6V,,61
+W25q128,over-supply,CS,,0.4V,61
+W25q128,absolute,WP,-0.6V,,61
+W25q128,over-supply,WP,,0.4V,61
+W25q128,absolute,HOLD,-0.6V,,61
+W25q128,over-supply,HOLD,,0.4V,61
+# below 3.0 V only up to 104 MHz
+W25q128,operating,VCC,2.7V,3.6V,61
+# industrial grade; "Industrial Plus" goes to 105 C
+W25q128,ambient,,-40C,85C,61
+W25q128,esd-hbm,,,2kV,61

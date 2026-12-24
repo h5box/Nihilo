@@ -7,13 +7,16 @@ use passive
 // the CD74HC4067 has its value over the whole range, the others that of the table.
 // Pads: SO-16 and SSOP-24 (JEDEC MS-012 and MO-150) as common land patterns; SC-70-6 from the
 // drawing DCK, leads 1.8 mm to 2.4 mm over all with feet of 0.26 mm to 0.46 mm.
+// CD4051B and CD4052B: the document gives no limit for VEE alone, only for VDD - VEE and VDD - VSS, and does not
+// say whether the channels belong to its "inputs". What stands here follows from the 20 V in between.
+// The junction temperature of the 1G3157 is an estimate, 150 C.
 
 part Mux4051 {
     class logic
     brief "CD4051B, 1 of 8, VDD - VEE of 3 V to 18 V, SO-16"
     param family text cd4000
     catalog "mux-4051.csv"
-    cell in { supply VDD; vih 0.7; vil 0.3; over-supply 0.5V; clamp-max 10mA; capacitance 5pF; leakage 0.1uA; required }
+    cell in { supply VDD; vih 0.7; vil 0.3; over-supply 0.5V; absolute -0.5V..; clamp-max 10mA; capacitance 5pF; leakage 0.1uA; required }
     // The true limits are 0.5 V beyond VDD and VEE: the model watches them.
     cell way { absolute -20V..20V; capacitance 5pF; leakage 0.1uA }
     cell com { absolute -20V..20V; capacitance 30pF; leakage 0.1uA }
@@ -32,7 +35,7 @@ part Mux4051 {
     pin 13 CH0 analog cell way
     pin 14 CH1 analog cell way
     pin 15 CH2 analog cell way
-    pin 16 VDD power-in operating 3V..18V absolute -0.5V..20V
+    pin 16 VDD power-in operating 3V..20V absolute -0.5V..20V
     need decoupling VDD 100nF within 5mm
     model {
         switch x0 CH0 COM ron 470ohm roff 1Gohm
@@ -46,7 +49,7 @@ part Mux4051 {
     }
     rating { theta-ja 73C/W; junction ..150C; ambient -55C..125C; esd-hbm 3kV }
     behavior "multiplexer.c" { symbol multiplexer_model; supply VDD on 1.5V off 1.3V }
-    source { cpl 270deg alike }
+    source { cpl 270deg }
     footprint "SOIC-16" {
         dual 16 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
         pin1 -3.6mm 5mm
@@ -59,7 +62,7 @@ part Mux4052 {
     brief "CD4052B, 2 times 1 of 4, VDD - VEE of 3 V to 18 V, SO-16"
     param family text cd4000
     catalog "mux-4052.csv"
-    cell in { supply VDD; vih 0.7; vil 0.3; over-supply 0.5V; clamp-max 10mA; capacitance 5pF; leakage 0.1uA; required }
+    cell in { supply VDD; vih 0.7; vil 0.3; over-supply 0.5V; absolute -0.5V..; clamp-max 10mA; capacitance 5pF; leakage 0.1uA; required }
     // The true limits are 0.5 V beyond VDD and VEE: the model watches them.
     cell way { absolute -20V..20V; capacitance 5pF; leakage 0.1uA }
     cell com { absolute -20V..20V; capacitance 18pF; leakage 0.1uA }
@@ -78,7 +81,7 @@ part Mux4052 {
     pin 13 XCOM analog cell com
     pin 14 XCH1 analog cell way
     pin 15 XCH2 analog cell way
-    pin 16 VDD power-in operating 3V..18V absolute -0.5V..20V
+    pin 16 VDD power-in operating 3V..20V absolute -0.5V..20V
     need decoupling VDD 100nF within 5mm
     model {
         switch x0 XCH0 XCOM ron 470ohm roff 1Gohm
@@ -92,7 +95,7 @@ part Mux4052 {
     }
     rating { theta-ja 73C/W; junction ..150C; ambient -55C..125C }
     behavior "multiplexer.c" { symbol multiplexer_model; supply VDD on 1.5V off 1.3V }
-    source { cpl 270deg alike }
+    source { cpl 270deg }
     footprint "SOIC-16" {
         dual 16 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
         pin1 -3.6mm 5mm
@@ -105,9 +108,9 @@ part Mux4067 {
     brief "CD74HC4067, 1 of 16, 2 V to 6 V, SSOP-24"
     param family text hc
     catalog "mux-4067.csv"
-    cell in { supply VCC; vih 0.675 0.15V; vil 0.325 -0.15V; over-supply 0.5V; clamp-max 20mA; capacitance 10pF; leakage 0.1uA; required }
-    cell way { supply VCC; over-supply 0.5V; clamp-max 20mA; capacitance 5pF; leakage 0.8uA }
-    cell com { supply VCC; over-supply 0.5V; clamp-max 20mA; capacitance 50pF; leakage 0.8uA }
+    cell in { supply VCC; vih 0.675 0.15V; vil 0.325 -0.15V; over-supply 0.5V; absolute -0.5V..; clamp-max 20mA; capacitance 10pF; leakage 0.1uA; required }
+    cell way { supply VCC; over-supply 0.5V; absolute -0.5V..; clamp-max 20mA; capacitance 5pF; leakage 0.8uA; max 25mA }
+    cell com { supply VCC; over-supply 0.5V; absolute -0.5V..; clamp-max 20mA; capacitance 50pF; leakage 0.8uA; max 25mA }
     pin 1 COM analog cell com
     pin 2 I7 analog cell way
     pin 3 I6 analog cell way
@@ -153,7 +156,7 @@ part Mux4067 {
     }
     rating { theta-ja 63C/W; junction ..150C; ambient -55C..125C }
     behavior "multiplexer.c" { symbol multiplexer_model; supply VCC on 1.5V off 1.3V }
-    source { cpl 270deg alike }
+    source { cpl 270deg }
     footprint "SSOP-24" {
         dual 24 pitch 0.65mm span 7.2mm pad 1.75mm x 0.45mm
         pin1 -4.5mm 4.3mm
@@ -167,7 +170,7 @@ part Switch3157 {
     param family text lvc
     catalog "switch-3157.csv"
     cell in { supply VCC; vih 0.75; vil 0.25; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 2.7pF; leakage 1uA; required }
-    cell way { supply VCC; over-supply 0.5V; clamp-max 50mA; capacitance 5.2pF; leakage 1uA }
+    cell way { supply VCC; over-supply 0.5V; absolute -0.5V..; clamp-max 50mA; capacitance 5.2pF; leakage 1uA; max 128mA }
     pin 1 B2 analog cell way
     pin 2 GND ground
     pin 3 B1 analog cell way
@@ -181,7 +184,7 @@ part Switch3157 {
     }
     rating { theta-ja 259C/W; junction ..150C; ambient -40C..85C; esd-hbm 2kV }
     behavior "multiplexer.c" { symbol multiplexer_model; supply VCC on 1.5V off 1.3V }
-    source { cpl 180deg alike }
+    source { cpl 180deg }
     footprint "SC-70-6" {
         dual 6 pitch 0.65mm span 2.1mm pad 0.85mm x 0.4mm
         pin1 -1.75mm 1.1mm

@@ -1,0 +1,48 @@
+# LM393, onsemi LM393/D, Rev. 25, April 2014 (the maker of LM393DR2G). No recommended conditions. Thermal resistance only as derating of 5.7 mW/K (175 K/W by division, package not named).
+part,what,pin,low,high,page
+Lm393,absolute,VCC,,36V,2
+# note 1: never more than VCC
+Lm393,over-supply,INAN INAP INBN INBP,,0V,2
+Lm393,absolute,INAP INBN INBP,-0.3V,36V,2
+Lm393,absolute,INAN,-0.3V,36V,2
+Lm393,absolute,OUTA OUTB,,36V,2
+# "wide single-supply range", from the list of features
+Lm393,operating,VCC,2.0V,36V,1
+# no recommended current; test current of the saturation voltage (400 mV at 25 C, 700 mV over temperature), 4.0 mA at VCC = 5 V; sinks 6 mA minimum at 1.5 V; absolute maximum 20 mA (page 2)
+Lm393,max,OUTA OUTB,,4mA,3
+Lm393,junction,,,150C,2
+Lm393,ambient,,0C,70C,2
+Lm393,esd-hbm,,,1.5kV,2
+# LM339, onsemi LM339/D, Rev. 23, October 2016 (the maker of LM339DR2G). The output voltage is not rated. No recommended conditions. Thermal resistance only as derating of 8.0 mW/K (125 K/W by division, package not named).
+Lm339,absolute,VCC,,36V,2
+Lm339,absolute,IN1P IN2N IN2P IN3N IN3P IN4N IN4P,-0.3V,,2
+Lm339,over-supply,IN1P IN2N IN2P IN3N IN3P IN4N IN4P,,0V,2
+Lm339,absolute,IN1N,-0.3V,,2
+Lm339,over-supply,IN1N,,0V,2
+# "single supply operation", from the list of features
+Lm339,operating,VCC,3.0V,36V,1
+# no recommended current; test current of the saturation voltage (400 mV), 4.0 mA at VCC = 5 V, 25 C; sinks 6 mA minimum at 1.5 V; absolute maximum 20 mA (page 2)
+Lm339,max,OUT1 OUT2 OUT4 OUT3,,4mA,3
+Lm339,junction,,,150C,2
+Lm339,ambient,,0C,70C,2
+# LM339DG and LM339DR2G; the other devices of the sheet 1.5 kV
+Lm339,esd-hbm,,,0.25kV,2
+# LMV331, TI, SLCS136V (Rev. V), May 2025. No low bound of VCC+. The output voltage has no absolute rating.
+Lmv331,absolute,VCC,,5.5V,4
+Lmv331,absolute,IN1P,0V,,4
+Lmv331,over-supply,IN1P,,0V,4
+Lmv331,absolute,IN1N,0V,,4
+Lmv331,over-supply,IN1N,,0V,4
+Lmv331,operating,VCC,2.7V,5.5V,4
+# recommended output voltage; there is no absolute rating
+Lmv331,over-supply,OUT1,,0.3V,4
+# no recommended current; test current of the saturation voltage (400 mV at 25 C, 700 mV over temperature), 4 mA at VCC+ = 5 V; 1.5 mA at 2.7 V (page 5); sinks 10 mA minimum at 1.5 V
+Lmv331,max,OUT1,,4mA,6
+Lmv331,junction,,,150C,4
+Lmv331,ambient,,-40C,125C,4
+# DBV
+Lmv331,theta-ja,,,224C/W,4
+Lmv331,esd-hbm,,,2kV,4
+# what the documents do not say: derived from the deratings above
+Lm393,theta-ja,,,,-
+Lm339,theta-ja,,,,-
