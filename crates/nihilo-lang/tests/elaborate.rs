@@ -239,6 +239,19 @@ fn mistakes_are_named() {
     assert_eq!(codes(&device("e: Endless\ne.gnd -- GND")), ["E041"]);
 }
 
+/// What stands in the source is shown the way it stands there, so that it can be found.
+#[test]
+fn a_wrong_value_is_shown_as_it_was_written() {
+    let said = |body: &str| error(&device(body), "E021").split("; ").next().unwrap().to_string();
+    assert_eq!(said("board { size \"50mm\" x 40mm }"), "expected a length, found the text \"50mm\"");
+    assert_eq!(said("limits { cost 0.1 }"), "expected a price, found the bare number 0.1");
+    assert_eq!(said("limits { cost 100000 }"), "expected a price, found the bare number 100000");
+    assert_eq!(said("limits { cost 5V }"), "expected a price, found 5V, a voltage");
+    // Of the right kind, so there is no need to say which kind it is.
+    assert_eq!(said("board { size 50mm x -2mm }"), "expected a length greater than zero, found -2mm");
+    assert_eq!(said("enclosure { gap -1mm }"), "expected a length that is not negative, found -1mm");
+}
+
 #[test]
 fn one_mistake_gives_one_message() {
     // Whatever hangs on a part that could not be built stays silent.
