@@ -137,3 +137,49 @@ fn two_ch32v003_on_a_pair() {
         }
     }
 }
+
+/// A logic analyser on a line, listed first, has no supply. How long the line takes is asked of the chip
+/// on it, for which the line does not count before its supply is up.
+#[test]
+fn the_supply_that_comes_up_is_no_edge() {
+    const LINE: &str = "use world/bench-supply
+part Chip { class logic; pin 1 VDD power-in; pin 2 IN input supply VDD vih 0.7 vil 0.3; pin 3 GND ground
+    footprint \"C\" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+    body 1mm x 1mm x 1mm }
+part Analyser { class harness; pin 1 IN bidir vih 2.3V vil 1V; pin 2 GND ground }
+part Hand { class harness; pin 1 A passive; pin 2 B passive; stimulus closed 0 0..1 \"pulls the line down\"
+    model { switch s A B ron 1ohm roff 100M closed closed } }
+device Line {
+    net V3V3 3.3V
+    net GND ground
+    net SCL
+    harness { bench: BenchSupply; bench.P -- V3V3; bench.N -- GND
+        far: Analyser; far.IN -- SCL; far.GND -- GND
+        hand: Hand; hand.A -- SCL; hand.B -- GND }
+    V3V3 -- up: Res(1k) -- SCL
+    SCL -- c: Cap(100pF) -- GND
+    u: Chip
+    u.VDD -- V3V3; u.IN -- SCL; u.GND -- GND
+}
+scenario up for 5ms {
+    set bench.volts 0V
+    at 1ms set bench.volts 3.3V over 1ms
+    at 3ms set hand.closed 1
+    at 4ms set hand.closed 0
+}
+";
+    let mut p = Project::detached();
+    p.overlay.insert(p.manifest.device.hardware.clone(), LINE.into());
+    let c = compile(&p);
+    let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+    let image = build(&p, &d).unwrap();
+    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+        let o = SessionOptions { fidelity, nodes: 1, chain: None };
+        let mut s = Session::start(&image, &d, &o).unwrap();
+        let r = run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap();
+        let line = r.nodes[0].nets[d.net_by_name("SCL").unwrap()];
+        // A capacitor behind a resistor takes ln(7/3) of their product from 30 to 70 %.
+        let exact = (7.0f64 / 3.0).ln() * 1e3 * 100e-12;
+        assert!((1.0..1.2).contains(&(line.rise_seconds / exact)), "{fidelity:?}: {} s, {exact} s", line.rise_seconds);
+    }
+}

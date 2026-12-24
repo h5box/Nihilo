@@ -1,0 +1,124 @@
+//! Gate drivers that tell the circuit of the mean over a period: what the mean says against the same
+//! device switched edge by edge.
+
+mod fake;
+
+use nihilo_ir::{Design, Fidelity, NodeReport, SimReport};
+use nihilo_native::{Image, RunOptions, Session, SessionOptions, run_scenario};
+use std::path::PathBuf;
+
+const PERIOD: f64 = 50e-6;
+
+/// The first stage of `gate-driver/drv8323/test`, with nobody who counts edges.
+fn stage(story: &str) -> (Design, Image) {
+    let mut p = fake::project(&format!(
+        "use passive, rig
+device Bench {{
+    net VBUS 24V
+    net V3V3 3.3V
+    net GND ground
+    net FAULT
+    stage: Stage
+    stage.vbus -- VBUS
+    stage.v3v3 -- V3V3
+    stage.gnd -- GND
+    stage.fault -- FAULT
+    stage.idrive -- r1: Res(47k) -- r2: Res(22k) -- r3: Res(5.1k) -- GND
+}}
+scenario it for 6ms {{
+    set stage.bench.volts 24V
+    set stage.logic.volts 3.3V
+    set stage.cmd.enable 1
+    set stage.cmd.duty-a 55%
+    set stage.cmd.duty-b 44%
+    set stage.cmd.duty-c 50%
+    at 1.5ms set stage.cmd.run 1
+{story}
+}}
+"
+    ));
+    p.registry.add_dir(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../registry/gate-driver/drv8323/test/packages"));
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+    (d, image)
+}
+
+fn net(d: &Design, name: &str) -> usize {
+    d.nets.iter().position(|n| n.name == name).unwrap_or_else(|| panic!("no net {name}: {:?}", names(d)))
+}
+
+fn names(d: &Design) -> Vec<&str> {
+    d.nets.iter().map(|n| n.name.as_str()).collect()
+}
+
+const SEEN: [&str; 4] = ["stage.u.SOA", "stage.u.SOB", "stage.SHA", "FAULT"];
+
+fn run(d: &Design, image: &Image, fidelity: Fidelity) -> SimReport {
+    let waves = SEEN.iter().map(|n| net(d, n)).collect();
+    let mut s = Session::start(image, d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
+    let r = run_scenario(&mut s, d, &d.scenarios[0], &RunOptions { waves, ..Default::default() }).unwrap();
+    println!("{fidelity:?}: {:.3} s", r.host_seconds);
+    r
+}
+
+fn volts(d: &Design, r: &NodeReport, name: &str, at: f64) -> f64 {
+    let points = &r.waves.iter().find(|w| w.net == net(d, name)).unwrap().points;
+    points[..points.partition_point(|p| p.0 <= at)].last().unwrap().1
+}
+
+/// How often the voltage goes up through 12 V.
+fn edges(d: &Design, r: &NodeReport, from: f64, to: f64) -> usize {
+    let points = &r.waves.iter().find(|w| w.net == net(d, "stage.SHA")).unwrap().points;
+    points.windows(2).filter(|w| w[1].0 >= from && w[1].0 < to && w[0].1 < 12.0 && w[1].1 >= 12.0).count()
+}
+
+fn close(what: &str, got: f64, want: f64, within: f64) {
+    println!("{what}: {got:.6} for {want:.6}");
+    assert!((got - want).abs() <= within, "{what}: {got} for {want}, {within} at most");
+}
+
+#[test]
+fn the_mean_of_a_drv8323_is_that_of_its_edges() {
+    let (d, image) = stage("    at 3.51ms set stage.cmd.duty-a 58%\n    at 3.51ms set stage.cmd.duty-b 40%");
+    let [exact, fast] = [Fidelity::Exact, Fidelity::Fast].map(|f| run(&d, &image, f));
+    let [exact, fast] = [&exact, &fast].map(|r| &r.nodes[0]);
+    // Else nothing of this would be about the mean.
+    assert_eq!(edges(&d, exact, 2e-3, 6e-3), 80);
+    assert_eq!(edges(&d, fast, 2e-3, 6e-3), 0);
+    // What firmware measures in the middle of the low side: 0.1 V are an ampere.
+    for period in 50..119 {
+        let at = f64::from(period) * PERIOD;
+        for name in ["stage.u.SOA", "stage.u.SOB"] {
+            let [want, got] = [exact, fast].map(|r| volts(&d, r, name, at));
+            close(&format!("{name} after {period} periods"), got, want, 0.01);
+        }
+    }
+    for (i, part) in d.parts.iter().enumerate() {
+        let [want, got] = [exact, fast].map(|r| &r.parts[i]);
+        let is = |names: &[&str]| names.iter().any(|n| part.path.starts_with(n));
+        let chip = part.path == "stage.u";
+        if chip || is(&["stage.q", "stage.motor", "stage.bench", "stage.rs"]) {
+            close(&format!("A of {}", part.path), got.avg_amps, want.avg_amps, 0.04 * want.avg_amps + 0.015);
+        }
+        // It contains the ripple, which three coils in a star share.
+        if is(&["stage.q"]) {
+            close(&format!("A at most in {}", part.path), got.peak_amps, want.peak_amps, 0.08 * want.peak_amps + 0.15);
+        }
+        // The heat of the ripple in copper and in the supply is missing, as docs/STATUS.md says.
+        if chip || is(&["stage.q", "stage.rs"]) {
+            close(&format!("W of {}", part.path), got.avg_watts, want.avg_watts, 0.06 * want.avg_watts + 2e-3);
+        }
+    }
+}
+
+#[test]
+fn a_wire_that_touches_ends_the_mean() {
+    let (d, image) = stage("    at 3.512ms set stage.short.closed 1");
+    for fidelity in [Fidelity::Exact, Fidelity::Fast] {
+        let r = run(&d, &image, fidelity);
+        let fault = &r.nodes[0].waves.iter().find(|w| w.net == net(&d, "FAULT")).unwrap().points;
+        let at = fault.iter().find(|p| p.0 > 2e-3 && p.1 < 1.0).map(|p| p.0);
+        println!("{fidelity:?}: {at:?}");
+        assert!(at.is_some_and(|t| t > 3.512e-3 && t < 3.512e-3 + 1.2 * PERIOD), "{at:?}");
+    }
+}

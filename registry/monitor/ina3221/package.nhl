@@ -1,0 +1,78 @@
+package "1.0.0"
+brief "Current and voltage of three rails up to 26 V, I2C, 40 uV and 8 mV steps"
+use passive
+use model/regmap
+
+// Texas Instruments SBOS576B (INA3221), pages 4 to 6 and 11 to 38. Each current is the voltage across a shunt outside,
+// 163.8 mV at most; the voltage is that at its side of the load. A rail that is not used: IN- to one that is, or the
+// power-valid pin never goes high, and IN+ open (page 13).
+// Where a short circuit of a load draws a large current, its edge can destroy the inputs: 10 ohm in series with each
+// protect them (page 19).
+part Ina3221 {
+    class sensor
+    brief "INA3221AIRGVR, three channels, VQFN-16"
+    pin 1 IN3_N analog absolute -0.3V..26V required
+    pin 2 IN3_P analog absolute -0.3V..26V
+    pin 3 GND ground
+    pin 4 VS power-in operating 2.7V..5.5V absolute ..6V
+    // Tied to ground: with another level it has another address than the one below.
+    pin 5 A0 input supply VS vih 0.7 vil 0.3
+    pin 6 SCL input supply VS vih 0.7 vil 0.3 over-supply 0.3V
+    // 0.4 V at 3 mA at most, TC at 1.2 mA.
+    pin 7 SDA bidir supply VS vih 0.7 vil 0.3 drive 133ohm max 10mA absolute -0.3V..6V
+    pin 8 WARNING open-drain supply VS drive 133ohm max 10mA absolute ..6V
+    pin 9 CRITICAL open-drain supply VS drive 133ohm max 10mA absolute ..6V
+    // Its pull-up is inside, to VPU. The document gives it no size; 100 kohm are an estimate.
+    pin 10 PV open-drain supply VS drive 133ohm max 10mA absolute ..6V
+    pin 11 IN1_N analog absolute -0.3V..26V required
+    pin 12 IN1_P analog absolute -0.3V..26V
+    pin 13 TC open-drain supply VS drive 333ohm max 10mA absolute ..26V
+    pin 14 IN2_N analog absolute -0.3V..26V required
+    pin 15 IN2_P analog absolute -0.3V..26V
+    pin 16 VPU analog absolute ..26V
+    pin 17 EP ground
+    port i2c I2C { sda SDA; scl SCL; address 0x40; max 400kHz }
+    need decoupling VS 100nF within 5mm
+    // What one piece differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: reads high by all the datasheet allows, 80 uV, 16 mV and 0.25 %"
+    stimulus slowness 0 0..1 bench 0..1 "0: takes the typical times, 1: the longest ones"
+    model {
+        resistor pull VPU PV ohms 100kohm
+        // 670 kohm at IN-, while it measures. The 10 uA into each input are left out: they stop in power-down.
+        switch leak_1 IN1_N GND ron 670kohm roff 100Mohm
+        switch leak_2 IN2_N GND ron 670kohm roff 100Mohm
+        switch leak_3 IN3_N GND ron 670kohm roff 100Mohm
+    }
+    behavior "ina3221.c" { symbol ina3221; supply VS on 2V off 1.9V }
+    driver "ina3221_drv.c" "ina3221_drv.h"
+    rating { theta-ja 36.5C/W; theta-jb 3.3C/W; junction -65C..150C; ambient -40C..125C; esd-hbm 2.5kV }
+    source {
+        maker "Texas Instruments"; mpn "INA3221AIRGVR"; lcsc "C181255"
+        cpl 90deg
+        price 1.8104USD; price 1.5318USD from 10; price 1.3587USD from 30
+        price 1.1806USD from 100; price 1.0124USD from 500; price 0.9778USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/ina3221.pdf"
+    }
+    // The document has no land pattern: its leads of 0.55 x 0.3 mm, longer by 0.3 mm outwards, and its thermal pad.
+    footprint "VQFN-16 4x4" {
+        pad 1 rect 0.85mm x 0.3mm at -1.875mm 0.975mm
+        pad 2 rect 0.85mm x 0.3mm at -1.875mm 0.325mm
+        pad 3 rect 0.85mm x 0.3mm at -1.875mm -0.325mm
+        pad 4 rect 0.85mm x 0.3mm at -1.875mm -0.975mm
+        pad 5 rect 0.3mm x 0.85mm at -0.975mm -1.875mm
+        pad 6 rect 0.3mm x 0.85mm at -0.325mm -1.875mm
+        pad 7 rect 0.3mm x 0.85mm at 0.325mm -1.875mm
+        pad 8 rect 0.3mm x 0.85mm at 0.975mm -1.875mm
+        pad 9 rect 0.85mm x 0.3mm at 1.875mm -0.975mm
+        pad 10 rect 0.85mm x 0.3mm at 1.875mm -0.325mm
+        pad 11 rect 0.85mm x 0.3mm at 1.875mm 0.325mm
+        pad 12 rect 0.85mm x 0.3mm at 1.875mm 0.975mm
+        pad 13 rect 0.3mm x 0.85mm at 0.975mm 1.875mm
+        pad 14 rect 0.3mm x 0.85mm at 0.325mm 1.875mm
+        pad 15 rect 0.3mm x 0.85mm at -0.325mm 1.875mm
+        pad 16 rect 0.3mm x 0.85mm at -0.975mm 1.875mm
+        pad 17 rect 2.1mm x 2.1mm at 0mm 0mm
+        pin1 -2.6mm 1.6mm
+    }
+    body 4mm x 4mm x 1mm color "#202020"
+}

@@ -1,0 +1,224 @@
+package "1.0.0"
+brief "Bipolar transistors, each with its curves and with the gain that a single piece may have"
+
+// Each is fitted to the typical curves of its datasheet at 25 degrees: gain over the collector current, base-emitter
+// voltage and both saturation voltages. The element `npn` has the same gain at every current, a real one loses it: the
+// diode `crowd` takes more and more of the base current, as is measured.
+// `breaks` is what holds a coil that is switched off without a diode: the collector gives way at the highest voltage to
+// the base, or in most pieces a little later. By then the rating has long been left.
+//
+// The transistor itself is the first element: the ratings are judged by its current and voltage.
+//
+// `gain` runs over the range of the order number. `droop` does to the diode `crowd` what brings the least gain down to
+// what the table of the datasheet promises at a high current, such as 40 at 800 mA for SS8050; for BC847C it promises
+// nothing.
+//
+// Datasheets: MMBT3904 and SS8050 of Changjing, revision 2.1; MMBT3906 and BC846 to BC848 of Hongjiacheng, revision
+// 2.0; SS8550 of Changjiang, April 2011; MMBT5551 of Changjiang, March 2013. None states what a pulse may be or
+// which ambient it bears: only what lasts is here.
+
+part Mmbt3904 {
+    class transistor
+    brief "MMBT3904, NPN, 40 V, 0.2 A, hFE 100 to 300, SOT-23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    stimulus gain 234 100..300 bench 100..300 "collector over base current of this piece, below the currents at which it drops"
+    stimulus droop 1 1..1.29 bench 1..1.29 "how much more base current than usual this piece takes at high currents"
+    model {
+        npn q c b e is 9.78e-15A bf gain br 1.47 vaf 110V cbe 7.3pF cbc 2pF
+        resistor rb B b ohms 3.05ohm
+        resistor rc C c ohms 684mohm
+        resistor re e E ohms 705mohm
+        diode crowd b e is 9.22e-38A n 0.38
+        diode breaks b c is 1e-20A bv 60V
+    }
+    behavior "mmbt3904.c" { symbol base_model }
+    rating { amps 0.2A; volts 40V; watts 0.2W; theta-ja 625C/W; junction -55C..150C }
+    source {
+        maker "Changjing Electronics (JSCJ)"; mpn "MMBT3904(RANGE:100-300)"; lcsc "C20526"
+        cpl 180deg
+        price 0.0104USD from 50; price 0.008USD from 500; price 0.0069USD from 3000
+        price 0.0061USD from 6000; price 0.0058USD from 24000; price 0.0056USD from 51000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/9335632bcfa83df8351353eab379720e.pdf"
+    }
+    footprint "SOT-23" {
+        pad 1 rect 0.8mm x 0.8mm at -1.2mm 0.95mm
+        pad 2 rect 0.8mm x 0.8mm at -1.2mm -0.95mm
+        pad 3 rect 0.8mm x 0.8mm at 1.2mm 0mm
+        pin1 -1.9mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.15mm color "#202020"
+}
+
+part Mmbt3906 {
+    class transistor
+    brief "MMBT3906, PNP, 40 V, 0.2 A, hFE 100 to 300, SOT-23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    stimulus gain 176 100..300 bench 100..300 "collector over base current of this piece, below the currents at which it drops"
+    stimulus droop 1 1..4.4 bench 1..4.4 "how much more base current than usual this piece takes at high currents"
+    model {
+        pnp q c b e is 4.26e-14A bf gain br 4.11 vaf 90V cbe 7pF cbc 3.2pF
+        resistor rb B b ohms 11.6ohm
+        resistor rc C c ohms 2.16ohm
+        resistor re e E ohms 310mohm
+        diode crowd e b is 3.01e-45A n 0.3
+        diode breaks c b is 1e-20A bv 40V
+    }
+    behavior "mmbt3906.c" { symbol base_model }
+    rating { amps 0.2A; volts 40V; watts 0.2W; theta-ja 625C/W; junction -55C..150C }
+    source {
+        maker "HJC (Zhuhai Hongjiacheng)"; mpn "MMBT3906"; lcsc "C7420354"
+        cpl 180deg
+        price 0.0118USD from 50; price 0.0099USD from 500; price 0.0072USD from 3000
+        price 0.0065USD from 6000; price 0.006USD from 24000; price 0.0057USD from 51000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/660fe8d678de859b4adc55e0fcda7a21.pdf"
+    }
+    footprint "SOT-23" {
+        pad 1 rect 0.8mm x 0.8mm at -1.2mm 0.95mm
+        pad 2 rect 0.8mm x 0.8mm at -1.2mm -0.95mm
+        pad 3 rect 0.8mm x 0.8mm at 1.2mm 0mm
+        pin1 -1.9mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.15mm color "#202020"
+}
+
+part Ss8050 {
+    class transistor
+    brief "SS8050, NPN, 25 V, 1.5 A, hFE 200 to 350, SOT-23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    stimulus gain 245 200..350 bench 200..350 "collector over base current of this piece, below the currents at which it drops"
+    stimulus droop 1 1..5.7 bench 1..5.7 "how much more base current than usual this piece takes at high currents"
+    model {
+        npn q c b e is 1.07e-13A bf gain br 19.5 vaf 30V cbe 78pF cbc 10.5pF
+        resistor rb B b ohms 440mohm
+        resistor rc C c ohms 120mohm
+        resistor re e E ohms 101mohm
+        diode crowd b e is 3.41e-38A n 0.369
+        diode breaks b c is 1e-20A bv 40V
+    }
+    behavior "ss8050.c" { symbol base_model }
+    rating { amps 1.5A; volts 25V; watts 0.3W; theta-ja 417C/W; junction -55C..150C }
+    source {
+        maker "Changjing Electronics (JSCJ)"; mpn "SS8050(RANGE:200-350)"; lcsc "C2150"
+        cpl 180deg
+        price 0.0149USD from 50; price 0.0116USD from 500; price 0.0101USD from 3000
+        price 0.009USD from 6000; price 0.0085USD from 24000; price 0.0082USD from 51000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4ff606b799fb417839f247d7874b1994.pdf"
+    }
+    footprint "SOT-23" {
+        pad 1 rect 0.8mm x 0.8mm at -1.2mm 0.95mm
+        pad 2 rect 0.8mm x 0.8mm at -1.2mm -0.95mm
+        pad 3 rect 0.8mm x 0.8mm at 1.2mm 0mm
+        pin1 -1.9mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.15mm color "#202020"
+}
+
+part Ss8550 {
+    class transistor
+    brief "SS8550, PNP, 25 V, 1.5 A, hFE 200 to 350, SOT-23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    // The figure has 158 at 100 mA, which this order number excludes: the same curve, raised to the middle of 200 to 350.
+    stimulus gain 294 200..350 bench 200..350 "collector over base current of this piece, below the currents at which it drops"
+    stimulus droop 1 1..4.4 bench 1..4.4 "how much more base current than usual this piece takes at high currents"
+    model {
+        pnp q c b e is 1e-13A bf gain br 20.3 vaf 30V cbe 66pF cbc 21pF
+        resistor rb B b ohms 635mohm
+        resistor rc C c ohms 178mohm
+        resistor re e E ohms 110mohm
+        diode crowd e b is 1.03e-32A n 0.437
+        diode breaks c b is 1e-20A bv 40V
+    }
+    behavior "ss8550.c" { symbol base_model }
+    rating { amps 1.5A; volts 25V; watts 0.3W; theta-ja 417C/W; junction -55C..150C }
+    source {
+        maker "Changjing Electronics (JSCJ)"; mpn "SS8550 Y2(RANGE:200-350)"; lcsc "C8542"
+        cpl 180deg
+        price 0.015USD from 50; price 0.0116USD from 500; price 0.0101USD from 3000
+        price 0.009USD from 6000; price 0.0086USD from 24000; price 0.0082USD from 51000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/cb6ce14f0ca24dea88b16feea188c1f4.pdf"
+    }
+    footprint "SOT-23" {
+        pad 1 rect 0.8mm x 0.8mm at -1.2mm 0.95mm
+        pad 2 rect 0.8mm x 0.8mm at -1.2mm -0.95mm
+        pad 3 rect 0.8mm x 0.8mm at 1.2mm 0mm
+        pin1 -1.9mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.15mm color "#202020"
+}
+
+part Bc847c {
+    class transistor
+    brief "BC847C, NPN, 45 V, 0.1 A, hFE 420 to 800, SOT-23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    // The figure has 370 at 2 mA, less than the C allows: the same curve, raised to the middle of 420 to 800.
+    stimulus gain 557 420..800 bench 420..800 "collector over base current of this piece, below the currents at which it drops"
+    model {
+        npn q c b e is 4.64e-14A bf gain br 5.69 vaf 90V cbe 11.5pF cbc 2.3pF
+        resistor rb B b ohms 21ohm
+        resistor rc C c ohms 781mohm
+        resistor re e E ohms 362mohm
+        diode crowd b e is 1.03e-33A n 0.428
+        diode breaks b c is 1e-20A bv 50V
+    }
+    behavior "bc847c.c" { symbol base_model }
+    rating { amps 0.1A; volts 45V; watts 0.2W; theta-ja 625C/W; junction -55C..150C }
+    source {
+        maker "HJC (Zhuhai Hongjiacheng)"; mpn "BC847C"; lcsc "C7420337"
+        cpl 180deg
+        price 0.0127USD from 50; price 0.0106USD from 500; price 0.0082USD from 3000
+        price 0.0075USD from 6000; price 0.0069USD from 24000; price 0.0065USD from 51000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/dfa3ce0c72ea7ca041deccbacb11485d.pdf"
+    }
+    footprint "SOT-23" {
+        pad 1 rect 0.8mm x 0.8mm at -1.2mm 0.95mm
+        pad 2 rect 0.8mm x 0.8mm at -1.2mm -0.95mm
+        pad 3 rect 0.8mm x 0.8mm at 1.2mm 0mm
+        pin1 -1.9mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.15mm color "#202020"
+}
+
+part Mmbt5551 {
+    class transistor
+    brief "MMBT5551, NPN, 160 V, 0.6 A, hFE 200 to 300, SOT-23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    // The figure has 178 at 10 mA, which this order number excludes: the same curve, raised to the middle of 200 to 300.
+    stimulus gain 235 200..300 bench 200..300 "collector over base current of this piece, below the currents at which it drops"
+    stimulus droop 1 1..19 bench 1..19 "how much more base current than usual this piece takes at high currents"
+    model {
+        npn q c b e is 4.41e-14A bf gain br 2.16 vaf 150V cbe 38pF cbc 2pF
+        resistor rb B b ohms 4.67ohm
+        resistor rc C c ohms 229mohm
+        resistor re e E ohms 242mohm
+        diode crowd b e is 2.69e-45A n 0.3
+        diode breaks b c is 1e-20A bv 180V
+    }
+    behavior "mmbt5551.c" { symbol base_model }
+    rating { amps 0.6A; volts 160V; watts 0.3W; theta-ja 416C/W; junction -55C..150C }
+    source {
+        maker "Changjing Electronics (JSCJ)"; mpn "MMBT5551(RANGE:200-300)"; lcsc "C2145"
+        cpl 180deg
+        price 0.0144USD from 50; price 0.0111USD from 500; price 0.0096USD from 3000
+        price 0.0085USD from 6000; price 0.008USD from 24000; price 0.0077USD from 51000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/fbe794687e874b67878cb4333bd9a287.pdf"
+    }
+    footprint "SOT-23" {
+        pad 1 rect 0.8mm x 0.8mm at -1.2mm 0.95mm
+        pad 2 rect 0.8mm x 0.8mm at -1.2mm -0.95mm
+        pad 3 rect 0.8mm x 0.8mm at 1.2mm 0mm
+        pin1 -1.9mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.15mm color "#202020"
+}

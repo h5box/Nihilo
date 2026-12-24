@@ -201,6 +201,7 @@ impl Net {
                 }
             }
         }
+        ends.retain(|e| !r.shut[e.node as usize / r.side()]);
         ends.sort_unstable_by_key(|e| e.node);
         ends.dedup_by(|b, a| {
             let same = a.node == b.node;
@@ -230,7 +231,7 @@ fn away_from(at: Point, arm: Point) -> u8 {
     let (dx, dy) = (arm.0 - at.0, arm.1 - at.1);
     let along = |d: usize| {
         let (s, c) = nihilo_ir::sin_cos_deg(45.0 * d as f64);
-        (dx * c + dy * s) / dx.hypot(dy)
+        (dx * c + dy * s) / nihilo_geom::length((dx, dy))
     };
     (0..DIRECTIONS).filter(|d| along(*d) < 1e-6).fold(0, |ways, d| ways | 1 << d)
 }
@@ -320,6 +321,9 @@ pub struct Sets(Vec<usize>);
 impl Sets {
     pub fn new(n: usize) -> Sets {
         Sets((0..n).collect())
+    }
+    pub fn len(&self) -> usize {
+        self.0.len()
     }
     pub fn root(&mut self, mut i: usize) -> usize {
         while self.0[i] != i {

@@ -7,7 +7,7 @@
 
 没有画图界面。智能体改文本、看诊断、再编译；人只看结果，决定要不要花钱下单。
 
-**还没有一块板子真的进过工厂。** 固件在一块买来的 ESP32-C3 开发板上跑过，和仿真差在哪里都量了出来，记在 [plan/truth](plan/truth/README.md)；其余结论来自仿真，以及和第三方软件、和别人公布的测量的比对。哪些没有建模、哪些数字是假设的，都写在 [docs/STATUS.md](docs/STATUS.md)，下单前请先读它。
+**还没有一块板子真的进过工厂。** 固件在一块买来的 ESP32-C3 开发板上跑过，和仿真差在哪里都量了出来，记在 [examples/truth](examples/truth/README.md)；其余结论来自仿真，以及和第三方软件、和别人公布的测量的比对。哪些没有建模、哪些数字是假设的，都写在 [docs/STATUS.md](docs/STATUS.md)，下单前请先读它。
 
 > **In English.** Nihilo is a compiler for hardware, made for AI agents. One text source describes a device: circuit, board, enclosure, firmware and what it has to do. It compiles to a native
 > program that behaves like the device, and to the files a factory needs to build it. There is no editor to draw in. No board of ours has been
@@ -73,7 +73,7 @@ too-hot      passed   5 s simulated, 3.6 times real time
   ...
 ```
 
-布局布线、外壳、攻击测试、产线测试，全部通过才会写出工厂文件。这一条要几分钟；只想先看看板子，用 `nihilo fab --draft`：
+布局布线、外壳、攻击测试、产线测试，全部通过才会写出工厂文件。这一条要几分钟；只想先看看板子，用 `nihilo fab --draft`，它也说产线测试能查出百分之几的装配错误：
 
 ```bash
 nihilo fab
@@ -88,7 +88,7 @@ heat      usb.ldo at 61 C inside, with 50 C around the device
 test      finds 67 % of 225 assembly mistakes
           a board passes even without buzzer.dfly, drx, dtx, sw, usb.tvs
 outside   54.8 x 42.8 x 14.9 mm, and 1.0 mm stand out of the lid, no lower because of oled; link stands 0.3 mm out of its window; oled lies 3.2 mm deep in its window; dled lies 7.6 mm deep in a hole of 2 mm: out of sight from 7 degrees aside
-cost      5.73 USD per device at 100 pieces, shipping and taxes not included
+cost      5.73 USD per device at 100 pieces, the work of printing, shipping and taxes not included
           parts 3.70, bare boards 0.33, set-up and stencil 0.34, feeders 0.34, surface joints 0.48, joints by hand 0.17, printed plastic 0.35, screws 0.03
 
 build/fab: 48 files; order.md says how to order, `nihilo deploy` prepares it
@@ -109,9 +109,12 @@ nihilo view
 | `check` | 静态检查：电压、电流、总线、引脚、尺寸 |
 | `sim` | 真实固件跑在仿真电路上，逐条核对要求 |
 | `evolve` | 在允许的范围里换元件、换数值，列出没有被别的方案全面胜过的那些 |
-| `redteam` | 攻击仿真设备：电源波动、静电、冷热、断电、总线干扰、接错线 |
+| `redteam` | 攻击仿真设备：电源波动、静电、冷热、断电、总线干扰、接错线；对整机则是断线、松脱、卡住关节、按急停 |
+| `replay` | 把真机黑匣子的记录放给仿真设备重演，指出从哪一刻、哪个量开始不一样，以及设计里哪个数字最能解释 |
 | `faults` | 列出每个零件各自能怎样坏；逐个仿真还没做完 |
 | `fab` | 从布局到治具全部做完、全部检查，然后写出工厂文件 |
+| `firmware` | 只编译固件，写出镜像和烧录命令：给手上已经有的板子用 |
+| `compare` | 把真机串口打印的记录和仿真逐项对比，列出不一致的 |
 | `deploy` | 核对工厂文件确实是检查过的那一份，并准备下单说明；下单由人来做 |
 | `decompile` | 把一块现有电路板的工厂文件还原成项目 |
 | `view` | 给人看的网页 |
@@ -149,10 +152,13 @@ nihilo view
 | `crates/` | 编译器本身，分工见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | `registry/` | 元件包：电气类型、封装、价格、仿真模型、固件驱动 |
 | `examples/sentinel/` | 样例设备 |
+| `examples/truth/` | 在真芯片上自己测自己的程序、真芯片的回答，以及买哪块板子、怎么测 |
 | `examples/wifi-lamp/` | 样例联网设备：服务器通过无线网络开关一盏灯（没有实物验证过） |
 | `examples/room-climate/` | 样例联网设备：把室温和湿度用 MQTT 报给服务器（没有实物验证过） |
+| `examples/brain/` | 样例主控板：四层，载一块树莓派 CM5，两路 CAN FD、USB、惯性传感器、急停，24 V 供电（没有实物验证过） |
 | `examples/lever/` | 样例整机：两块板、一根线、一个关节 |
-| `docs/` | 语言、架构、工厂规则、物理模型、诊断代码、现状 |
+| `examples/walker/` | 十个总线舵机的双足：MuJoCo 管身体和地面，舵机、总线、板子和固件在这里跑（没有实物验证过） |
+| `docs/` | 语言、架构、工厂规则、物理模型、诊断代码、现状，以及[一个控制器在整条手臂上的表现](docs/CONTROLLER.md) |
 
 ```bash
 cargo test --workspace

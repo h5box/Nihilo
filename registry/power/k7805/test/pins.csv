@@ -1,0 +1,5 @@
+# YLPTEC K78xx-1000R3, V1.00, page 3, column of the positive outputs
+pad,name,kind
+1,VIN,power-in
+2,GND,ground
+3,VOUT,power-out

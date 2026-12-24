@@ -15,7 +15,7 @@ const TOLERANCES: &str = "tolerances.txt";
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Compare {
-    /// What the real device wrote to its terminal, in a file. Lines `name value` count, and lines like that indented below one belong to it
+    /// What the real device wrote to its terminal, in a file. Lines with a name and numbers count, the first `cycles` for the first that the simulated device says, the second for the second
     record: PathBuf,
     /// Scenarios in which the simulated device says the same; all of them when none is named
     #[serde(default)]
@@ -30,7 +30,7 @@ pub struct Compare {
     all: bool,
 }
 
-/// Lines `name value` of a terminal, in their order.
+/// Lines of a terminal with a name and numbers, in their order.
 #[derive(Debug, Default, PartialEq)]
 struct Said {
     values: Vec<(String, f64)>,
@@ -41,36 +41,17 @@ struct Said {
 impl Said {
     fn read(text: &str) -> Said {
         let mut said = Said::default();
-        let lines: Vec<&str> = text.lines().map(str::trim_end).filter(|l| !l.is_empty()).collect();
-        let indented = |l: &str| l.starts_with([' ', '\t']);
-        let mut group = String::new();
-        for (i, line) in lines.iter().enumerate() {
+        for line in text.lines().filter(|l| !l.trim().is_empty()) {
             let words: Vec<&str> = line.split_whitespace().collect();
-            let number = |w: &str| w.parse::<f64>().ok().filter(|v| v.is_finite());
-            let (name, word, value) = match words[..] {
-                [name, word] if name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') && !name.ends_with(':') => {
-                    match number(word) {
-                        Some(value) => (name, word, value),
-                        None => {
-                            said.others += 1;
-                            continue;
-                        }
-                    }
-                }
-                _ => {
-                    said.others += 1;
-                    continue;
-                }
+            let starts = |name: &str| name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_');
+            let number = |w: &&str| w.parse().ok().filter(|v: &f64| v.is_finite());
+            let values: Option<Vec<f64>> = match &words[..] {
+                [name, values @ ..] if starts(name) && !name.ends_with(':') => values.iter().map(number).collect(),
+                _ => None,
             };
-            if indented(line) {
-                said.values.push((format!("{group}{name}"), value));
-                continue;
-            }
-            // The value of a line with others below it says what they are about.
-            let heads = lines.get(i + 1).is_some_and(|next| indented(next));
-            group = if heads { format!("{name}={word}/") } else { String::new() };
-            if !heads {
-                said.values.push((name.to_string(), value));
+            match values {
+                Some(values) if words.len() > 1 => said.values.extend(values.into_iter().map(|v| (words[0].to_string(), v))),
+                _ => said.others += 1,
             }
         }
         said
@@ -289,7 +270,7 @@ impl Compare {
         let (theirs, ours) = (record.by_name(), simulated.by_name());
         let more: Vec<&str> = ours.iter().filter(|(n, v)| theirs.get(*n).map_or(0, Vec::len) < v.len()).map(|(n, _)| *n).collect();
         if !more.is_empty() {
-            let _ = writeln!(text, "said more often by the simulation: {}", more.join(", "));
+            let _ = writeln!(text, "the simulated device says more often: {}", more.join(", "));
         }
         if record.others > 0 {
             let _ = writeln!(text, "{} other lines of the record were not read", record.others);
@@ -312,11 +293,9 @@ mod tests {
 
     #[test]
     fn lines_with_a_name_and_a_number() {
-        let text = "boot: 3\r\n\r\nedge 157\r\nedge 160\r\nbaud 9600\r\n right 40\r\n\tcycles -3.5\r\nrate 5\nthree words 5\nname x\nrst:0x15 (POWERON)\n";
-        let said = Said::read(text);
-        let wanted = [("edge", 157.0), ("edge", 160.0), ("baud=9600/right", 40.0), ("baud=9600/cycles", -3.5), ("rate", 5.0)];
-        assert_eq!(said, Said { values: wanted.map(|(n, v)| (n.to_string(), v)).into(), others: 4 });
-        assert_eq!(Said::read("  first 1\nnan nan\n"), Said { values: vec![("first".into(), 1.0)], others: 1 });
+        let text = "boot: 3\r\n\r\nedge 157\r\nedge 160\r\n right 40\r\n\tcycles -3.5\r\nthree words 5\nboth 5 6\nalone\nname x\nnan nan\nrst:0x15 (POWERON)\n7 8\n";
+        let wanted = [("edge", 157.0), ("edge", 160.0), ("right", 40.0), ("cycles", -3.5), ("both", 5.0), ("both", 6.0)];
+        assert_eq!(Said::read(text), Said { values: wanted.map(|(n, v)| (n.to_string(), v)).into(), others: 7 });
     }
 
     #[test]

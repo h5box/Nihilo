@@ -2,7 +2,7 @@
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "d71d9befc358ce514009b07ab911ea120dc54ec0aae6417cc65ee373b660af7c"
+sha256 = "47de4bf9f7e7567345ff99c42120d3807eb8962d46b93f33a27cfcd2ef611f7b"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -50,7 +50,7 @@ sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "251d34e270c3164ffccc55b3bdc458b943444f1315bde34ddbf711a5f66ed8d8"
+sha256 = "ed545e6fd0d1f9b6ca6f358958af18bc887dccfaed915ff4f55e42f51d5d8d5a"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -66,7 +66,7 @@ sha256 = "233fba182aed1b17f508f10f2f574e4aa8ae5d384954391a5fe18fbea991a02a"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "615dc05d5ca7bf1ffee07305d644c4c5282309292dbd4a0f019063d4542c0779"
+sha256 = "3782d41a968eb1360b5fa9390847caf71e0c3e930fc6338dd832e72d80eed383"
 
 [packages."model/contact"]
 version = "1.0.0"
@@ -74,7 +74,7 @@ sha256 = "fd6ae9f3b0e67f3fa12c7e9da64c198decd0fc9120a8bcd72a00b5ce6c7df452"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "f0cbc978f2b2d74a82ed8c520a2e7cc02c7073027c6569cab2da3a6eeb6c0d17"
+sha256 = "29003cd48ebe0014db9ca011ef094b931134390218a1065a5d2c91312e6e7974"
 
 [packages."motor/brushless"]
 version = "1.0.0"
@@ -82,7 +82,7 @@ sha256 = "96157823b25e9dde53789b6c93a04d04cdc3f3b1d274c4d362e8ae1545472c83"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "d7de67184db0ade8eb99ce15920bd1a7de845ef1a1d8acf05d9be69add4aa5c2"
+sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
 
 [packages."passive/hybrid"]
 version = "1.0.0"
@@ -98,7 +98,7 @@ sha256 = "2dbce187d2e67411337786b3e9468ad589bcdae8c6839efaf2b0979fb845aad8"
 
 [packages."power/lm74502"]
 version = "1.0.0"
-sha256 = "4353081a92072fa5cd946b9f7f8590fa3e693eee33a4de86f6181dd363bca69a"
+sha256 = "2eea813726f03b69f8b671276f259d928901f0d5730c59dff057d0c318f7489e"
 
 [packages."power/lmr16030"]
 version = "1.0.0"

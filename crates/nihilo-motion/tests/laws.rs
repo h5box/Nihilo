@@ -90,7 +90,7 @@ fn a_rigid_gear_carries_its_rotor() {
 #[test]
 fn an_elastic_gear_swings() {
     let mut b = wheel();
-    let gear = Gear { stiffness: 100.0, damping: 0.0, backlash: 0.0, friction: 0.0, rotor_damping: 0.0 };
+    let gear = Gear { stiffness: 100.0, damping: 0.0, backlash: 0.0 };
     axis(&mut b, 0).motor = Some(Motor { ratio: 10.0, rotor: 5e-5, gear: Some(gear), ..Default::default() });
     let (joint, rotor) = (0.01f64, 0.005f64);
     let rate = (100.0 * (1.0 / joint + 1.0 / rotor)).sqrt();
@@ -108,7 +108,7 @@ fn an_elastic_gear_swings() {
 #[test]
 fn backlash() {
     let mut b = wheel();
-    let gear = Gear { stiffness: 1000.0, damping: 1.0, backlash: 0.02, friction: 0.0, rotor_damping: 0.0 };
+    let gear = Gear { stiffness: 1000.0, damping: 1.0, backlash: 0.02 };
     axis(&mut b, 0).friction = 0.1;
     axis(&mut b, 0).motor = Some(Motor { ratio: 10.0, rotor: 1e-6, gear: Some(gear), ..Default::default() });
     // 0.05 N m at the joint: less than its friction. The rotor of 1e-4 kg m2 falls through 0.01 rad in 6.3 ms.
@@ -128,7 +128,7 @@ fn efficiency_counts_in_both_directions() {
     let load = 4.905; // N m, the pendulum at 90 degrees
     for elastic in [false, true] {
         let mut b = pendulum();
-        let gear = Gear { stiffness: 5000.0, damping: 5.0, backlash: 0.001, friction: 0.0, rotor_damping: 0.0 };
+        let gear = Gear { stiffness: 5000.0, damping: 5.0, backlash: 0.001 };
         let motor =
             Motor { ratio: 10.0, rotor: 1e-5, efficiency: 0.8, efficiency_back: 0.6, gear: elastic.then_some(gear), ..Default::default() };
         axis(&mut b, 0).motor = Some(motor);
@@ -145,6 +145,31 @@ fn efficiency_counts_in_both_directions() {
         assert!(moved(load / 0.8 / 10.0 * 0.97).abs() < 2e-3, "{elastic} {}", moved(load / 0.8 / 10.0 * 0.97));
         assert!(moved(load * 0.6 / 10.0 * 1.03).abs() < 2e-3, "{elastic} {}", moved(load * 0.6 / 10.0 * 1.03));
         assert!(moved(load * 0.6 / 10.0 * 0.97) < -0.004, "{elastic} {}", moved(load * 0.6 / 10.0 * 0.97));
+    }
+}
+
+/// What the motor loses before the gear does not go through it: at a steady speed its torque is damping and friction and only
+/// then the load with what the gear takes of it.
+#[test]
+fn the_gear_loses_nothing_of_what_the_motor_loses_itself() {
+    let (load, share, friction, damping, torque) = (1.0, 0.5, 0.2, 1.5, 4.0);
+    for elastic in [false, true] {
+        let mut b = wheel();
+        axis(&mut b, 0).motor = Some(Motor {
+            rotor: 0.02,
+            friction,
+            damping,
+            efficiency: share,
+            efficiency_back: share,
+            gear: elastic.then_some(Gear { stiffness: 500.0, damping: 1.0, backlash: 0.0 }),
+            ..Default::default()
+        });
+        let e = Engine::new(&b);
+        let steady =
+            |motor: f64, load: f64| e.play(&format!("motor 0 {motor}\npush 0 0 0 0 0 0 0 {load} 0 0\nstep 20000 1e-4\nlink 0\n"))[0][1];
+        let (against, along) = (steady(torque, -load), steady(0.0, load));
+        assert!((against - (torque - friction - load / share) / damping).abs() < 1e-3, "{elastic} {against}");
+        assert!((along - (load * share - friction) / damping).abs() < 1e-3, "{elastic} {along}");
     }
 }
 
@@ -241,7 +266,8 @@ fn nothing_blows_up() {
         let m = a.motor.as_mut().unwrap();
         (m.efficiency, m.efficiency_back) = (0.7, 0.3);
         if n % 2 == 0 {
-            m.gear = Some(Gear { stiffness: 2000.0, damping: 0.5, backlash: 0.0175, friction: 0.02, rotor_damping: 0.1 });
+            m.gear = Some(Gear { stiffness: 2000.0, damping: 0.5, backlash: 0.0175 });
+            (m.friction, m.damping) = (0.02, 0.1);
         }
     }
     let e = Engine::new(&b);

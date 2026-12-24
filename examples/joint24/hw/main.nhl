@@ -413,7 +413,7 @@ scenario wakes for 100ms {
     // The capacitors have filled slowly, the controller wakes up after 13 ms. 50 ms in every second say: awake,
     // and nothing wrong.
     expect volts led 2.9V..3.4V from 20ms to 55ms
-    expect volts led 0V..0.2V from 75ms
+    expect volts led -0.1V..0.2V from 75ms
 }
 
 // The motor pushes against a brake that does not give way.

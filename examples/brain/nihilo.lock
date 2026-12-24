@@ -1,0 +1,115 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."comms/can"]
+version = "1.0.0"
+sha256 = "47de4bf9f7e7567345ff99c42120d3807eb8962d46b93f33a27cfcd2ef611f7b"
+
+[packages."comms/can-controller"]
+version = "1.0.0"
+sha256 = "a1faa5c218d81f3af87649fc5bb9f2084c29090ae3001feabe4ac33b0ee76e71"
+
+[packages."connector/amass"]
+version = "1.0.0"
+sha256 = "688182fc6d7927aeaefa2bc2c5fa94de77001f3189db6da416d4ef1fe3d7af7b"
+
+[packages."connector/header"]
+version = "1.0.0"
+sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
+
+[packages."connector/jst-gh"]
+version = "1.0.0"
+sha256 = "03d6f9c9bd210e8470e344d349056a4c96e0820e732786498d86687144134949"
+
+[packages."connector/jst-xh"]
+version = "1.0.0"
+sha256 = "c9e5d816056f9d739283a3af892423046caaa5090fdcd1b166569b154dfcd03d"
+
+[packages."connector/raspberry-cm5"]
+version = "1.0.0"
+sha256 = "6c027edf0934d5707e0ccf0346abcdf8216da80624377f6b81824d8d6d88204d"
+
+[packages."connector/usb-c"]
+version = "1.0.0"
+sha256 = "8a0958fda1ee8dbf781b96e4b392b2f0caf1af66cc3f22c9395165c7e6a9d9f7"
+
+[packages."crystal/yxc-3225"]
+version = "1.0.0"
+sha256 = "d8dbc3770dcd52ebf7e674bdee1bbca99d1e13ffc1468c3a5a8c5ad6dc57acd4"
+
+[packages."diode/b5819w"]
+version = "1.0.0"
+sha256 = "4eda251c7cea6e5d71d81aa395cdc3a94f9cae6a195f9174af97474f1097ad61"
+
+[packages."diode/bus-clamp"]
+version = "1.0.0"
+sha256 = "cc8fb6ed851e9697f814f5be2d9061dea11e65e643ccac23223e5ca9a61a8063"
+
+[packages."diode/schottky"]
+version = "1.0.0"
+sha256 = "fccda208a8bda9e0fb9c10e0d348c806c00e8a0fe228e5fea9bca27c778f39de"
+
+[packages."diode/smbj"]
+version = "1.0.0"
+sha256 = "4580b39d9fa4054b0b27ea8f2188c4c46b2dc22965e4019c94ce9d73a8cf7d51"
+
+[packages."diode/usblc6-2sc6"]
+version = "1.0.0"
+sha256 = "bd437091bf91a6150cd69cb996104168c1b45c692155e39824d13da63ae8c5e0"
+
+[packages."imu/lsm6dsv16x"]
+version = "1.0.0"
+sha256 = "6a012afcc9d5dd9d77c6dc9fd86c7b684fec4556d139a38af41657123298cf1d"
+
+[packages."imu/six-axis"]
+version = "1.0.0"
+sha256 = "39ad98a0ce118420fe85df1a1cf4747ee7c8e013af5569ee73ebfb15157902a2"
+
+[packages."inductor/fxl0630"]
+version = "1.0.0"
+sha256 = "88687daaafd34089917a77e7a613519d0e26380415db84650863856e460d2e51"
+
+[packages."led/indicator"]
+version = "1.0.0"
+sha256 = "6369849ea766e18559fab999054aea1238be20df72ab6abbd5b62bda28612b0c"
+
+[packages."model/converter"]
+version = "1.0.0"
+sha256 = "29003cd48ebe0014db9ca011ef094b931134390218a1065a5d2c91312e6e7974"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
+
+[packages."power/lmr16030"]
+version = "1.0.0"
+sha256 = "58f6081d6b66578d9ae9bb960f4f50ad18690777052cb360f836b0d4e8757848"
+
+[packages."power/tps26600"]
+version = "1.0.0"
+sha256 = "b1aa1be599224fa572e89027c80ae258e02118d4b7893d5f5c3585503848fa03"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "3ec13c5f003db5358beaed11367d49d1caac7f25c1a9affbe2356266c573eed6"
+
+[packages."transistor/ao3400a"]
+version = "1.0.0"
+sha256 = "8d09d75234e16fca7dd688fe50225d0c424cd99c307111efca601fa3a5abaceb"
+
+[packages."world/bench-load"]
+version = "1.0.0"
+sha256 = "7cf0316727006b465211fbb9c696c097a69cffd1b4d2eb8df64a7ff88763e8ce"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[packages."world/can-node"]
+version = "1.0.0"
+sha256 = "6563e1c50ec0e2b8c07ab84af8171d2513ef430e2d25c842f88ad39e03c489de"
+
+[packages."world/spi-node"]
+version = "1.0.0"
+sha256 = "47a9aeaf9965f56b6b480917ed57218dcdc7fdb053c00facfb65a95b3650524c"
+
+[pins]

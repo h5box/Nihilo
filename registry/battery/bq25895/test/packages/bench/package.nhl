@@ -1,0 +1,73 @@
+package "1.0.0"
+brief "What the charger is tried with"
+
+part BenchCoil {
+    class harness
+    brief "Coil"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param henries inductance
+    param ohms resistance 10mohm
+    model { inductor l A B henries henries dcr ohms }
+}
+
+part BenchCell {
+    class harness
+    brief "Its voltage behind 50 mohm"
+    pin 1 P passive
+    pin 2 N passive
+    stimulus volts 3.7V 0V..4.5V "voltage without a current"
+    stimulus there 1 0..1 "whether it is in its holder"
+    model {
+        supply s inner N volts volts ohms 0.04ohm
+        switch k inner P ron 0.01ohm roff 1e9ohm closed there
+    }
+}
+
+part BenchPort {
+    class harness
+    brief "What stands at the other end of a USB cable, with its two data lines"
+    pin 1 VBUS power-out
+    pin 2 GND ground
+    pin 3 DP passive
+    pin 4 DM passive
+    stimulus volts 5V 0V..20V "of the source"
+    stimulus ohms 0.05 0.01..10 "of the cable"
+    stimulus connected 1 0..1 "plugged in"
+    // A charger joins the two lines, a computer has 15 kohm to ground at each, an old charger dividers.
+    stimulus joined 0 0..1 "D+ and D- are one"
+    stimulus hosts 0 0..1 "15 kohm to ground"
+    stimulus divides 0 0..1 "2.7 V at D+ and 2 V at D-"
+    model {
+        supply s FAR GND volts volts ohms ohms
+        switch plug FAR VBUS ron 1mohm closed connected
+        switch join DP DM ron 50ohm closed joined
+        resistor low1 L1 GND ohms 15kohm
+        resistor low2 L2 GND ohms 15kohm
+        switch host1 DP L1 ron 1ohm closed hosts
+        switch host2 DM L2 ron 1ohm closed hosts
+        supply v1 D1 GND volts 2.7V ohms 10kohm
+        supply v2 D2 GND volts 2V ohms 10kohm
+        switch old1 DP D1 ron 1ohm closed divides
+        switch old2 DM D2 ron 1ohm closed divides
+    }
+}
+
+part BenchResistor {
+    class harness
+    brief "A resistor that can be turned; 10 kohm stand for the thermistor in the pack"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus ohms 10000 100..100000 "between the ends"
+    model { supply s A B volts 0V ohms ohms }
+}
+
+part BenchKey {
+    class harness
+    brief "Key to ground"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus pressed 0 0..1 "held down"
+    model { switch k A B ron 1ohm closed pressed }
+}

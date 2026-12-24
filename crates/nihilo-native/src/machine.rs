@@ -17,8 +17,8 @@ use crate::session::{RunOptions, Session, SessionOptions};
 use nihilo_ir::machine::{Cable, CableId, Machine, MachineAction, MachineExpectation, MachineScenario, StopId, UnitId, Wire};
 use nihilo_ir::{
     Action, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, Expect, Expectation, Fidelity, FirmwareSpec, Limits, Net,
-    NetId, NetKind, Node, Part, PartClass, PartDef, PartId, PinDef, PinFunction, PinKind, PinRef, Quantity, Range, Ratings, Scenario,
-    SimReport, Sourcing, Step, StimulusDef, Unit, format_si,
+    NetId, NetKind, Node, NodeReport, Part, PartClass, PartDef, PartId, PartStress, PinDef, PinFunction, PinKind, PinRef, PinStress,
+    Quantity, Range, Ratings, Scenario, SimReport, Sourcing, Step, StimulusDef, Unit, Warmth, format_si,
 };
 use nihilo_lang::Project;
 use nihilo_motion::film::Film;
@@ -245,6 +245,7 @@ impl Builder<'_> {
                 passing: false,
                 brief: format!("whether wire {} of the cable is whole", i + 1),
                 ask: None,
+                hand: None,
             });
             let ends = [Node::Pin(first), Node::Pin(first + 1)];
             let inside = Node::Internal(format!("n{i}"));
@@ -349,6 +350,25 @@ impl Whole {
     }
     pub fn net(&self, unit: UnitId, net: NetId) -> NetId {
         self.nets[unit][net]
+    }
+
+    /// What a run of the machine did to one of its devices, told as if that had run alone. Nothing is known of
+    /// the parts of its `harness`, whose place the machine takes. Checks, waves and terminals are not in it.
+    pub fn of_unit(&self, unit: UnitId, r: &SimReport) -> SimReport {
+        let (parts, nets) = (&self.parts[unit], &self.nets[unit]);
+        let mut own = vec![None; self.design.parts.len()];
+        parts.iter().enumerate().filter_map(|(i, there)| Some((i, (*there)?))).for_each(|(i, there)| own[there] = Some(i));
+        let one = |n: &NodeReport| NodeReport {
+            log: Vec::new(),
+            supply: n.supply,
+            parts: parts.iter().map(|p| p.map_or(PartStress::default(), |p| n.parts[p])).collect(),
+            busy: n.busy.iter().map(|amps| parts.iter().map(|p| p.map_or(0.0, |p| amps[p])).collect()).collect(),
+            pins: n.pins.iter().filter_map(|s| Some(PinStress { pin: PinRef { part: own[s.pin.part]?, ..s.pin }, ..*s })).collect(),
+            nets: nets.iter().map(|net| n.nets[*net]).collect(),
+            warmth: n.warmth.iter().filter_map(|w| Some(Warmth { part: own[w.part]?, ..*w })).collect(),
+            ..NodeReport::default()
+        };
+        SimReport { checks: Vec::new(), nodes: r.nodes.iter().map(one).collect(), ..r.clone() }
     }
 
     /// How far the ground at the end of each cable was above that at its beginning at most, in volts, by the

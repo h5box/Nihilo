@@ -264,16 +264,16 @@ impl Blank {
     /// the pad itself is there, or only its hole.
     fn of(d: &Design, l: &Layout, origin: Origin, shape: &Shape, lands: impl Fn(&Placement, &Pad) -> bool) -> Blank {
         let upright = Blank::upright(shape);
-        if let Origin::Window(part, i) = origin {
-            let area = &d.footprint(part).windows[i].area;
-            let rot_deg = l.placement(part).map_or(0.0, |p| p.rot_deg);
-            return Blank { size: (area.width(), area.height()), rot_deg, ..upright };
-        }
         if let Origin::Cutout(i) = origin {
             let c = &d.board.cutouts[i];
             let margin = place::cutout(c).bounds().min.0 - shape.bounds().min.0;
             let size = (c.w_mm + 2.0 * margin, c.h_mm + 2.0 * margin);
             return Blank { size, rot_deg: c.rot_deg, ..upright }.rounded_like(shape);
+        }
+        if let Origin::Window(part, i) = origin {
+            let area = &d.footprint(part).windows[i].area;
+            let rot_deg = l.placement(part).map_or(0.0, |p| p.rot_deg);
+            return Blank { size: (area.width(), area.height()), rot_deg, ..upright };
         }
         let Origin::Pad(part, i) = origin else { return upright };
         let (Some(p), pad) = (l.placement(part), &d.footprint(part).pads[i]) else { return upright };

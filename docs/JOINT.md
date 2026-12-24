@@ -189,7 +189,7 @@ than the magnets give:
 | | expected | at the brake |
 |---|---|---|
 | 10 A at stall, 4.1 Nm at the joint | 0.260 Nm | 0.260 to 0.261 Nm |
-| 20 A at stall, 8 Nm at the joint | 0.520 Nm | 0.519 to 0.520 Nm |
+| 20 A at stall, 8 Nm at the joint | 0.520 Nm | 0.520 to 0.521 Nm |
 | plug pulled at 240 rad/s of the motor, then a stop | supply below 34 V | 30.6 V |
 
 The same control, built for a Cortex-M4F and run by QEMU, comes to the same bits over some hundred

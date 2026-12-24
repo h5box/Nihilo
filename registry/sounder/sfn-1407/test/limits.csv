@@ -1,0 +1,29 @@
+# Sfn1407: Kunshan Haixu, SFN-1407PA7.6. "MAX Operating Voltage (Vp_p) 30" (page 2): volts = 15V is half of it. No separate absolute maximum
+#   "Current Consumption at most 5mA" is what it draws in the test (5Vp-p, 4kHz square; condition INFERRED from the line above), no limit, so no row. Storage -40..105C
+# Max3232: UMW MAX3232ESE, absolute maxima page 4, recommended conditions page 4, characteristics page 5
+#   V+ minus V- at most 13V (page 4). Storage -40..105C
+#   VCC: recommended 3.0 to 3.6V and 4.5 to 5.5V in two rows (page 4); 3.0 to 5.5V as one range on pages 1, 2 and in the last row of table 1 (page 6), with other capacitors
+#   DIN: recommended at most 5.5V, no minimum. RIN +-25V is both absolute and recommended
+#   ESD "exceeds +-8KV (HBM) for RS-232 I/O pins" (page 1): NOT for the whole part, so no row
+#   max of ROUT: loads at which VOH and VOL are given (page 5), not absolute limits. DOUT short circuit +-35mA typ, +-60mA max, one at a time (page 5): what it delivers, no row
+# Written VP and VN here: V+ and V- of the sheet
+part,what,pin,low,high,page
+Sfn1407,volts,,,15V,2
+Sfn1407,ambient,,-40C,105C,2
+Max3232,absolute,VCC,-0.3V,6.0V,4
+Max3232,absolute,VP,-0.3V,7.0V,4
+Max3232,absolute,VN,-7.0V,0.3V,4
+Max3232,absolute,DIN1,-0.3V,6.0V,4
+Max3232,absolute,DIN2,-0.3V,6.0V,4
+Max3232,absolute,RIN1,-25V,25V,4
+Max3232,absolute,RIN2,-25V,25V,4
+Max3232,absolute,DOUT1,-13.2V,13.2V,4
+Max3232,absolute,DOUT2,-13.2V,13.2V,4
+Max3232,absolute,ROUT1,-0.3V,,4
+Max3232,over-supply,ROUT1,,0.3V,4
+Max3232,absolute,ROUT2,-0.3V,,4
+Max3232,over-supply,ROUT2,,0.3V,4
+Max3232,operating,VCC,3.0V,5.5V,4
+Max3232,ambient,,-40C,105C,4
+Max3232,junction,,,150C,4
+Max3232,theta-ja,,,105C/W,4

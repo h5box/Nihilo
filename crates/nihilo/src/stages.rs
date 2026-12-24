@@ -1,10 +1,10 @@
 //! What many commands begin with: a device without errors.
 
 use crate::check::{checked, save_lock};
-use crate::package::{Source, sha256};
+use crate::package::{Source, sha256, source_state};
 use crate::solids::{self, Made};
 use crate::{Context, Outcome};
-use nihilo_fab::LayoutOptions;
+use nihilo_fab::{LayoutOptions, Shown};
 use nihilo_ir::*;
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lab::{RedteamOptions, Watch, coverage, play, redteam_kept, test_plan};
@@ -197,8 +197,25 @@ pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> 
     Ok(r)
 }
 
-/// The layout of the device, unless it was made before.
-pub fn laid_out(p: &Project, design: &Design, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, Diags> {
+/// Currents by the state of the whole source: what flows is up to the firmware as well.
+fn of_source(p: &Project) -> Option<String> {
+    let source = source_state(p).ok()?;
+    Some(kept::name(&source.iter().flat_map(|(file, hash)| [&file[..], &hash[..]]).collect::<Vec<_>>()))
+}
+
+/// For whoever lays out the same source without playing its scenarios.
+pub fn keep_currents(p: &Project, shown: &Shown) {
+    if let Some(name) = of_source(p) {
+        Kept::new(p, "currents").put(&name, shown);
+    }
+}
+
+pub fn currents_of(p: &Project) -> Option<Shown> {
+    Kept::new(p, "currents").get(&of_source(p)?)
+}
+
+/// The layout of the device with room for what the runs have shown, unless it was made before.
+pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, Diags> {
     let store = Kept::new(p, "layout");
     let d = Design {
         scenarios: Vec::new(),
@@ -209,12 +226,12 @@ pub fn laid_out(p: &Project, design: &Design, o: &LayoutOptions, w: &mut Watch) 
         limits: Limits::default(),
         ..design.clone()
     };
-    let name = kept::name(&[&kept::device(&d), &format!("{o:?}")]);
+    let name = kept::name(&[&kept::device(&d), &format!("{o:?} {shown:?}")]);
     if let Some(l) = store.get(&name) {
         return Ok(l);
     }
     w.say("placing and routing the board");
-    let l = nihilo_fab::layout(design, o)?;
+    let l = nihilo_fab::layout_for(design, shown, o, &mut |what| w.say(what))?;
     store.put(&name, &l);
     Ok(l)
 }

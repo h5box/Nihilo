@@ -1,0 +1,14 @@
+# FUSB302B, Rev. 1.4, August 2016
+# INT_N, SCL, SDA and VCONN have no absolute rating, and there is no thermal resistance. The junction row is that of the
+# electrical table for the MLP; the absolute maximum is 150 C. The current is that of VCONN.
+part,what,pin,low,high,page
+Fusb302b,absolute,VDD,-0.5V,6V,13
+Fusb302b,absolute,CC1,-0.5V,6V,13
+Fusb302b,absolute,CC2,-0.5V,6V,13
+Fusb302b,absolute,VBUS,-0.5V,28V,13
+Fusb302b,max,SDA,,20mA,17
+Fusb302b,operating,VDD,2.7V,5.5V,13
+Fusb302b,amps,,,560mA,13
+Fusb302b,junction,,-40C,125C,14
+Fusb302b,ambient,,-40C,85C,13
+Fusb302b,esd-hbm,,,4kV,13

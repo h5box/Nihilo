@@ -5,7 +5,7 @@ use super::factory;
 use super::fault::{Fault, Faults, Owner, short};
 use super::scene::{Copper, EPS_MM, Scene, What, depth, grid, pad_name, pad_path, shape_gap};
 use nihilo_geom::copper::Origin;
-use nihilo_geom::surface::{INK_GAP_MM, Ink, Mark, Opening, ink, openings, printed};
+use nihilo_geom::surface::{INK_GAP_MM, Ink, Mark, Opening, ink, openings, printed, unprintable};
 use nihilo_geom::{Grid, Point, Shape, classes};
 use nihilo_ir::*;
 
@@ -163,7 +163,7 @@ pub fn silk(s: &Scene, out: &mut Faults) {
     for layer in Face::ALL {
         let all = ink(s.d, s.l, layer);
         let left = printed(s.d, s.l, layer);
-        let openings = openings(s.d, s.l, layer);
+        let openings = unprintable(s.d, s.l, layer);
         dots(s, layer, &all, &openings, out);
         cut(s, layer, &all, &left, &openings, out);
         crossed(s, &all, out);

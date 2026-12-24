@@ -56,7 +56,7 @@ typedef int nh_solver(const nh_step *s);
 /* Every so many rounds one goes half its way: two points on both sides of a bend could send it to
  * each other for ever. Few steps take that long. */
 #define NH_PATIENCE 6
-/* Solved when no node moves by more than this. */
+/* Solved when no node moves by more than this, V. */
 #define NH_STILL 10e-6
 /* The curvature of a junction is 1/(2 n Vt), so after a move below 400 uV the next
  * one stays below NH_STILL and need not be computed. */
@@ -508,6 +508,7 @@ typedef struct nh_mean {
     /* The most that flows in each, from drain to source, and the most volts across it beyond the
      * mean voltage. */
     double high_amps, low_amps, high_volts, low_volts;
+    double high_idle, low_idle; /* A less on the average than the most */
 } nh_mean;
 static inline nh_mean nh_weigh(const nh_duo *l, double high, double amps) {
     double half = high > 0 ? high * l->swing : 0, square = amps * amps + half * half / 3;
@@ -538,12 +539,16 @@ static inline nh_mean nh_weigh(const nh_duo *l, double high, double amps) {
     m.shunt = between * amps * amps + (1 - m.share) * l->shunt * half * half / 3;
     m.lost = m.high + m.low + m.shunt - ohms * amps * amps + volts * amps;
     double most = amps < 0 ? amps - half : amps + half;
+    /* The magnitude of a triangle, which may have parts on both sides of zero. */
+    double flows = fabs(amps) >= half ? fabs(amps) : (amps * amps + half * half) / (2 * half);
     if (m.share > 0) {
         m.high_amps = most;
+        m.high_idle = fabs(most) - m.share * flows;
         m.low_volts = high - m.middle;
     }
     if (m.share < 1) {
         m.low_amps = -most;
+        m.low_idle = fabs(most) - (1 - m.share) * flows;
         m.high_volts = m.middle;
     }
     return m;
@@ -786,7 +791,10 @@ typedef struct nh_element_def {
     int coil;    /* position of its first current, or -1 */
     int choke;   /* of a bridge: element that keeps its current flowing, of that: one of its
                   * bridges, or -1 */
-    int mate;    /* of a bridge: the next one with the same choke, round in a ring */
+    int near;    /* terminal of the choke on the side of the bridge */
+    int arms;    /* of a bridge whose coil meets others in a star: how many they are, or 0 */
+    int behind;  /* of a supply: the coil between it and everything else, or -1 */
+    int mate;    /* of a bridge: the next one with the same choke or star, round in a ring */
     int pair;    /* of a bridge that is in no design: the transistors it stands for; of these too; or -1 */
     /* For clusters in closed form: meters for its current, the voltage across it
      * and its heat, or -1. */
@@ -800,10 +808,12 @@ typedef struct nh_pair_def {
     int pin[2];         /* of the driver */
     int resistor[2];    /* element between that and the gate, or -1 */
     int shunt;          /* element between the lower one and ground, or -1 */
+    int contact[2];     /* switches that lead to further coils, or -1 */
+    int idle[2];        /* the meters NH_IDLE of the two, or -1 */
 } nh_pair_def;
 
 /* What is measured in a cluster. The meters of a cluster stand in this order; the
- * first seven kinds are added up over time. */
+ * first eight kinds are added up over time. */
 typedef enum {
     NH_THROUGH, /* A, magnitude of the current through the first element of the part */
     NH_AMPS,    /* A, all that enters the supply pin of the part */
@@ -811,6 +821,7 @@ typedef enum {
     NH_SOURCE,  /* A, delivered by supplies */
     NH_POWER,   /* W, delivered by supplies: such a current times their voltage */
     NH_HEAT,    /* W, in the part */
+    NH_IDLE,    /* A, that NH_STEEP shows of a transistor in a mean and that flows in its pulse only */
     NH_STEEP,   /* A, magnitude of the current through a diode or a transistor */
     NH_VOLTS,   /* V, across the first element of the part, or its supply */
     NH_DRAW     /* A, leaves a supply node into this cluster; one for each of its rails */
@@ -853,6 +864,7 @@ typedef struct nh_cluster_def {
     int states;          /* several voltages that have one together, at most so many, or 0 */
     int modal;           /* its number among those of this kind */
     int terms;           /* and the first entry for its meters, see terms_of() */
+    double still;        /* V, NH_STILL or less where a pin tells smaller voltages apart */
 } nh_cluster_def;
 
 /* Something that switches when a voltage crosses a level: an input cell, the

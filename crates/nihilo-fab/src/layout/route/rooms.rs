@@ -2,8 +2,10 @@
 //! anything is routed, along the ways between the pads that carry the current that get least
 //! warm. Others may pass through it, for a price.
 
+use super::Care;
 use super::raster::Raster;
-use super::scene::{CLEAR_OF_KEEPOUT, Kind, Scene, Sheets};
+use super::scene::{CLEAR_OF_KEEPOUT, Kind, Role, Scene, Sheets};
+use crate::layout::demands::takes;
 use nihilo_geom::{Point, Rect, Shape, classes, contains, grow, union};
 use nihilo_ir::{Copper, Design, NetId, PartId, Polygon};
 use std::cmp::Reverse;
@@ -27,7 +29,7 @@ const ENOUGH: f64 = 0.9;
 /// Curves are drawn as closely as this.
 const ERROR_MM: f64 = 0.01;
 /// What a step of others through a room costs beyond its length.
-pub const TOLL: u16 = 60;
+pub const TOLL: u16 = 400;
 
 /// The room of one net.
 pub struct Room {
@@ -55,10 +57,26 @@ impl Room {
         nodes.dedup();
         nodes
     }
+
+    /// Where others would rather not lay tracks: in the room, and above and below it in the
+    /// layers where the net has an area as a supply. That one takes its share of the current, and
+    /// a slot across it lets that crowd at its ends.
+    pub fn guarded(&self, s: &Scene, r: &Raster, by: f64) -> Vec<u32> {
+        let mut nodes = self.nodes(r, by);
+        if s.supplies.contains(&self.net) {
+            let side = r.side() as u32;
+            for layer in (0..s.roles.len() as u32).filter(|layer| s.roles[*layer as usize] == Role::Supplies) {
+                nodes.extend(nodes.clone().iter().map(|k| layer * side + k % side));
+            }
+            nodes.sort_unstable();
+            nodes.dedup();
+        }
+        nodes
+    }
 }
 
-/// Rooms for all nets that need them, those with the fewest contacts first.
-pub fn rooms(d: &Design, s: &Scene) -> Vec<Room> {
+/// Rooms for all nets that need them: those of `care.first`, then those with the fewest contacts.
+pub fn rooms(d: &Design, s: &Scene, care: &Care) -> Vec<Room> {
     let mut heavy: Vec<(NetId, f64, f64, Vec<Vec<usize>>)> = Vec::new();
     for (net, n) in d.nets.iter().enumerate().filter(|(net, _)| s.poured != Some(*net)) {
         let Some(amps) = n.class.amps else { continue };
@@ -68,12 +86,15 @@ pub fn rooms(d: &Design, s: &Scene) -> Vec<Room> {
             heavy.push((net, amps, width, contacts));
         }
     }
-    heavy.sort_by_key(|(net, _, _, contacts)| (contacts.len(), *net));
+    heavy.sort_by_key(|(net, _, _, contacts)| (!care.first.contains(net), contacts.len(), *net));
     let mut out: Vec<Room> = Vec::new();
     for (net, amps, width, contacts) in heavy {
         let vias = classes::vias_for(&d.board, amps);
         let map = Map::new(s, net, (SPARE * width).min(WIDEST_MM), vias, &out);
-        let (areas, changes) = map.join(s, &contacts);
+        let takes: Vec<f64> = contacts.iter().map(|pads| takes(d, &care.most, net, s.pads[pads[0]].part)).collect();
+        let wide = |most: f64| classes::width_for_mm(&d.board, Copper::TOP, amps.min(most)).max(d.board.rules.power_track_mm);
+        let half = |most: f64| (SPARE * wide(most)).min(WIDEST_MM) / 2.0;
+        let (areas, changes) = map.join(s, &contacts, &takes, half);
         if !areas.is_empty() {
             out.push(Room { net, vias, areas, changes });
         }
@@ -92,6 +113,33 @@ fn contacts(s: &Scene, net: NetId) -> Vec<Vec<usize>> {
     }
     let copper = |pads: &[usize]| pads.iter().map(|i| s.pads[*i].size.0 * s.pads[*i].size.1).sum::<f64>();
     by_part.into_iter().map(|(_, pads)| pads).filter(|pads| copper(pads) >= CONTACT_MM2).collect()
+}
+
+/// The most that can go through each way, one after the other as they were joined: what the
+/// contacts beyond it take, or all the others give, whichever is less. A way begins at a contact
+/// that it reaches and ends at an earlier way, at a contact reached before, or at the first one.
+fn loads(ways: &[Vec<usize>], at: &[usize], takes: &[f64]) -> Vec<f64> {
+    let before = |i: usize| {
+        let end = ways[i][ways[i].len() - 1];
+        let through = |way: &Vec<usize>| way.contains(&end) || at[end] > 0 && at[way[0]] == at[end];
+        ways[..i].iter().position(through)
+    };
+    let mut beyond: Vec<f64> = ways.iter().map(|way| takes[at[way[0]] - 1]).collect();
+    for i in (0..ways.len()).rev() {
+        if let Some(earlier) = before(i) {
+            beyond[earlier] += beyond[i];
+        }
+    }
+    // Contacts on the near side of each way.
+    let inside = |i: usize| {
+        let mut far = vec![false; ways.len()];
+        far[i] = true;
+        (i + 1..ways.len()).for_each(|k| far[k] = before(k).is_some_and(|b| far[b]));
+        far
+    };
+    let near =
+        |i: usize| takes[0] + inside(i).iter().zip(ways).filter(|(far, _)| !**far).map(|(_, way)| takes[at[way[0]] - 1]).sum::<f64>();
+    (0..ways.len()).map(|i| beyond[i].min(near(i))).collect()
 }
 
 /// How wide the way of one net can be everywhere on both sides of the board.
@@ -180,8 +228,9 @@ impl Map {
         }
     }
 
-    /// Ways from contact to contact, as the areas that they cover.
-    fn join(&self, s: &Scene, contacts: &[Vec<usize>]) -> (Vec<(Copper, Shape)>, Vec<Shape>) {
+    /// Ways from contact to contact, as the areas that they cover. `takes` says what goes through
+    /// each contact at most, `half_for` half the width for so many amperes.
+    fn join(&self, s: &Scene, contacts: &[Vec<usize>], takes: &[f64], half_for: impl Fn(f64) -> f64) -> (Vec<(Copper, Shape)>, Vec<Shape>) {
         let side = self.side();
         let least = s.board.rules.power_track_mm.max(s.board.rules.track_mm) / 2.0;
         // The contact at a place, plus one.
@@ -194,17 +243,26 @@ impl Map {
                 }
             }
         }
-        let (mut areas, mut changes) = (Vec::new(), Vec::new());
-        // Contacts from which some of the current has to go to the other side.
-        let mut torn = vec![false; contacts.len()];
         let mut joined = vec![false; contacts.len() + 1];
         joined[1] = true;
         let mut tree: Vec<usize> = (0..2 * side).filter(|k| at[*k] == 1).collect();
+        let mut ways: Vec<Vec<usize>> = Vec::new();
         while let Some(way) = self.next(&tree, &at, &joined, least) {
             let reached = at[way[0]];
             joined[reached] = true;
-            let wide = |k: usize| self.half[k].min(self.most);
-            let narrow = way.iter().filter(|k| at[**k] == 0).any(|k| wide(*k) < ENOUGH * self.most);
+            tree.extend(&way);
+            tree.extend((0..2 * side).filter(|k| at[*k] == reached));
+            ways.push(way);
+        }
+        let loads = loads(&ways, &at, takes);
+
+        let (mut areas, mut changes) = (Vec::new(), Vec::new());
+        // Contacts from which some of the current has to go to the other side.
+        let mut torn = vec![false; contacts.len()];
+        for (way, load) in ways.iter().zip(loads) {
+            let (reached, most) = (at[way[0]], half_for(load));
+            let wide = |k: usize| self.half[k].min(most);
+            let narrow = way.iter().filter(|k| at[**k] == 0).any(|k| wide(*k) < ENOUGH * most);
             let other = |k: usize| (k + side) % (2 * side);
             for w in way.windows(2) {
                 if w[1] == other(w[0]) {
@@ -215,17 +273,17 @@ impl Map {
                     areas.extend(both);
                     continue;
                 }
-                let mut stroke = |a: usize, b: usize, most: f64| {
-                    let half = wide(a).min(wide(b)).min(most);
+                let mut stroke = |a: usize, b: usize, by: f64| {
+                    let half = wide(a).min(wide(b)).min(by);
                     if half >= least {
                         areas.push((self.layers[a / side], Shape::stroke(self.point(a), self.point(b), 2.0 * half)));
                     }
                 };
-                stroke(w[0], w[1], self.most);
+                stroke(w[0], w[1], most);
                 if narrow {
                     // What is missing, and nowhere so little that few vias fit.
-                    let left = self.most - wide(w[0]).min(wide(w[1]));
-                    stroke(other(w[0]), other(w[1]), left.max(self.most / 2.0));
+                    let left = most - wide(w[0]).min(wide(w[1]));
+                    stroke(other(w[0]), other(w[1]), left.max(most / 2.0));
                 }
             }
             if narrow {
@@ -241,8 +299,6 @@ impl Map {
                 }
                 (torn[reached - 1], torn[at[way[way.len() - 1]].max(1) - 1]) = (true, true);
             }
-            tree.extend(&way);
-            tree.extend((0..2 * side).filter(|k| at[*k] == reached));
         }
         // A hole with a wall joins both sides by itself. The pads of a contact are one place.
         for pads in contacts.iter().zip(torn).filter(|(_, torn)| *torn).map(|(pads, _)| pads) {
@@ -285,8 +341,17 @@ impl Map {
             let polygons: Vec<Polygon> = there.iter().map(|a| Polygon { outer: a.polygon(ERROR_MM), holes: Vec::new() }).collect();
             let round = grow(&grow(&union(&polygons, &[]), by), -by);
             let inside = |p: Point| contains(&round, p);
-            let new = (0..side).filter(|k| self.half[l * side + k] >= self.step && inside(self.point(*k)));
-            let new = new.filter(|k| there.iter().all(|a| a.distance_to(self.point(*k)) > 0.0));
+            // Nothing round is farther from the areas than what they grew by.
+            let mut near = vec![false; side];
+            let mut taken = vec![false; side];
+            for a in &there {
+                for k in self.around(a, by) {
+                    let gap = a.distance_to(self.point(k));
+                    near[k] |= gap <= by;
+                    taken[k] |= gap <= 0.0;
+                }
+            }
+            let new = (0..side).filter(|k| near[*k] && !taken[*k] && self.half[l * side + k] >= self.step && inside(self.point(*k)));
             out.extend(new.map(|k| (layer, Shape::disc(self.point(k), 2.0 * self.step))));
         }
         out
@@ -294,7 +359,7 @@ impl Map {
 
     /// Half the width that a straight way can have on one side of the board.
     fn room(&self, l: usize, a: Point, b: Point) -> f64 {
-        let count = ((b.0 - a.0).hypot(b.1 - a.1) / self.step).ceil().max(1.0);
+        let count = (nihilo_geom::length((b.0 - a.0, b.1 - a.1)) / self.step).ceil().max(1.0);
         let at = |i: f64| (a.0 + (b.0 - a.0) * i / count, a.1 + (b.1 - a.1) * i / count);
         (0..=count as usize).map(|i| self.half[l * self.side() + self.nearest(at(i as f64))]).fold(self.most, f64::min)
     }
@@ -346,5 +411,21 @@ impl Map {
             offer(q, THROUGH_MM / self.most.powi(2) * crowd.powi(4));
         }
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A supply feeds two plugs one behind the other and a motor from the middle of the first way.
+    #[test]
+    fn ways_carry_what_is_beyond() {
+        let mut at = vec![0; 40];
+        (at[0], at[9], at[19], at[35]) = (1, 2, 3, 4);
+        let ways = vec![(0..=9).rev().collect::<Vec<_>>(), (9..=19).rev().collect(), vec![35, 25, 15, 5]];
+        assert_eq!(loads(&ways, &at, &[20.0, 3.0, 2.0, 8.0]), [13.0, 2.0, 8.0]);
+        // No more than the supply gives, and what does not say takes everything.
+        assert_eq!(loads(&ways, &at, &[6.0, f64::INFINITY, 2.0, 8.0]), [6.0, 2.0, 8.0]);
     }
 }

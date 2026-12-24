@@ -53,6 +53,18 @@ static bool silent(const guard_servo *s) {
     return s->missed + s->damaged >= BROKEN;
 }
 
+/* An answer that is not the one to the question on the bus. */
+static void unasked(guard *g, uint8_t id, uint32_t now) {
+    guard_servo *s = find(g, id);
+    if (!s)
+        return;
+    if (now - s->unasked_at > UNASKED_MS * 1000u)
+        s->unasked = 0;
+    s->unasked_at = now;
+    if (s->unasked < BROKEN)
+        s->unasked++;
+}
+
 static uint16_t as_word(int32_t steps) {
     return (uint16_t)(steps < 0 ? 0x8000 | -steps : steps);
 }
@@ -181,6 +193,8 @@ static void about_servo(guard *g, const guard_servo *s, uint32_t now) {
         return;
     else if (silent(s))
         hold(g, s->damaged > s->missed ? WHY_GARBLED : WHY_LOST, s->id, now);
+    else if (s->unasked >= BROKEN)
+        hold(g, WHY_GARBLED, s->id, now);
     else if (s->temperature >= SERVO_HOT)
         hold(g, WHY_HOT, s->id, now);
     else if (past(s->strong_since, SERVO_MS, now))
@@ -211,7 +225,7 @@ static void clear(guard *g, uint32_t now) {
             forget(g, s->id);
             continue;
         }
-        s->missed = s->damaged = 0;
+        s->missed = s->damaged = s->unasked = 0;
         s->temperature = s->faults = 0;
         s->strong_since = 0;
         s->to_hold = s->wanted = false;
@@ -495,8 +509,6 @@ static void rest(const guard_servo *s) {
 }
 
 static void learn(guard *g, const uint8_t *packet, uint32_t now) {
-    if (servo_id(packet) != g->asked_id)
-        return;
     see(g, g->asked_id);
     guard_servo *s = find(g, g->asked_id);
     if (!s)
@@ -568,12 +580,19 @@ void guard_from_computer(guard *g, uint8_t byte, uint32_t now) {
 void guard_from_bus(guard *g, uint8_t byte, uint32_t now) {
     if (g->asked != OURSELVES)
         board_to_computer(&byte, 1);
-    if (g->asked == NOBODY)
+    if (g->asked == NOBODY) {
+        if (servo_feed(&g->reader, byte))
+            unasked(g, servo_id(g->reader.bytes), now);
         return;
+    }
     g->asked_at = now;
     g->heard = true;
     if (!servo_feed(&g->reader, byte))
         return;
+    if (g->asked == OURSELVES && servo_id(g->reader.bytes) != g->asked_id) {
+        unasked(g, servo_id(g->reader.bytes), now); /* and the right one may still come */
+        return;
+    }
     if (g->asked == OURSELVES)
         learn(g, g->reader.bytes, now);
     else if (!g->renames)

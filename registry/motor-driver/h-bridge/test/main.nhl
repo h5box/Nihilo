@@ -75,6 +75,16 @@ device Bridges {
     drv8871.PAD -- GND
     V24 -- c9: Cap(100nF) -- GND
 
+    // Nobody holds its inputs, and one of them has a little dirt towards the supply.
+    loose: Drv8871
+    loose.VM -- V24
+    loose.GND -- GND
+    loose.PGND -- GND
+    loose.PAD -- GND
+    V33 -- rdirt: Res(1M) -- loose.IN1
+    loose.ILIM -- rloose: Res(47k) -- GND
+    V24 -- c14: Cap(100nF) -- GND
+
     drv8833: Drv8833
     drv8833.VM -- V5
     drv8833.GND -- GND
@@ -277,6 +287,8 @@ device Bridges {
         i12b_volts.X -- i12b.AMPS
         edges: Counter
         edges.X -- drv8837.OUT1
+        edges71: Counter
+        edges71.X -- drv8871.OUT1
     }
     board { test-points none }
 }
@@ -430,6 +442,42 @@ scenario short-circuit for 40ms {
     set i33b.henries 100uH
     expect pulses drv8837.OUT1 27..38 from 5ms
     expect pulses drv8833.nFAULT 20..28 from 5ms
+}
+
+// Next to no inductance: the current is far above the limit before anybody looks at it, and that is a short.
+// Each time for the 1.5 us after the blanking, then 3 ms of rest. What it heats is judged by its rating.
+scenario outputs-joined for 40ms {
+    set supply24.volts 24V
+    set supply5.volts 5V
+    set supply33.volts 3.3V
+    set rs70.ohms 150mohm
+    set rs50.ohms 250mohm
+    set rilim.ohms 33k
+    set rsa.ohms 200mohm
+    set limit76.volts 2.5V
+    set r76.ohms 1.5k
+    set r76b.ohms 1.5k
+    set rsr.ohms 1ohm
+    set h71.one 100%
+    set i71.ohms 100mohm
+    set i71.henries 1uH
+    expect pulses drv8871.OUT1 11..13 from 2ms
+}
+
+// The resistors in the chip hold its inputs: it sleeps as if somebody held them low.
+scenario nobody-at-the-inputs for 10ms {
+    set supply24.volts 24V
+    set supply5.volts 5V
+    set supply33.volts 3.3V
+    set rs70.ohms 150mohm
+    set rs50.ohms 250mohm
+    set rilim.ohms 33k
+    set rsa.ohms 200mohm
+    set limit76.volts 2.5V
+    set r76.ohms 1.5k
+    set r76b.ohms 1.5k
+    set rsr.ohms 1ohm
+    expect current loose ..12uA from 5ms
 }
 
 // 1 ms with both inputs low, and only microamperes are left.

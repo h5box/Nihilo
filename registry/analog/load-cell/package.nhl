@@ -10,10 +10,10 @@ part Nau7802 {
 
     cell in { supply "AVDD/LDO"; over-supply 0.3V; leakage 20pA }
     pin 1 REFP analog cell in required
-    pin 2 VIN1N analog cell in capacitance 14pF
-    pin 3 VIN1P analog cell in capacitance 14pF
-    pin 4 VIN2N analog cell in capacitance 5pF
-    pin 5 VIN2P analog cell in capacitance 5pF
+    pin 2 VIN1N analog cell in capacitance 14pF resolution 40nV
+    pin 3 VIN1P analog cell in capacitance 14pF resolution 40nV
+    pin 4 VIN2N analog cell in capacitance 5pF resolution 40nV
+    pin 5 VIN2P analog cell in capacitance 5pF resolution 40nV
     // The bandgap wants 0.1 uF to ground.
     pin 6 VBG analog required
     pin 7 REFN analog cell in required
@@ -58,7 +58,7 @@ part Nau7802 {
     // The land of the narrow SO after IPC-7351; the datasheet draws only the case.
     footprint "SOP-16" {
         dual 16 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
-        pin1 -3.6mm 4.9mm
+        pin1 -3.9mm 4.9mm
     }
     body 3.9mm x 9.9mm x 1.75mm color "#202020"
 }
@@ -72,8 +72,8 @@ part Cs1237 {
     // The range of the reference; on REFOUT if the bridge is there, too.
     pin 1 REFIN analog supply VDD required
     pin 2 GND ground
-    pin 3 AINN analog supply VDD required
-    pin 4 AINP analog supply VDD required
+    pin 3 AINN analog supply VDD resolution 27nV required
+    pin 4 AINP analog supply VDD resolution 27nV required
     pin 5 SCLK input cell digital required
     // 0.4 V lost at 1 mA.
     pin 6 "DRDY/DOUT" bidir cell digital drive 400ohm
@@ -126,10 +126,10 @@ part Hx711 {
     pin 5 AGND ground
     // 100 nF to ground if the regulator is used.
     pin 6 VBG analog
-    pin 7 INNA analog required
-    pin 8 INPA analog required
-    pin 9 INNB analog
-    pin 10 INPB analog
+    pin 7 INNA analog resolution 50nV required
+    pin 8 INPA analog resolution 50nV required
+    pin 9 INNB analog resolution 50nV
+    pin 10 INPB analog resolution 50nV
     pin 11 PD_SCK input cell digital required
     // How strong it is nobody says: an estimate.
     pin 12 DOUT output cell digital drive 100ohm
@@ -156,7 +156,7 @@ part Hx711 {
     // The land of the narrow SO after IPC-7351; the datasheet draws only the case.
     footprint "SOP-16" {
         dual 16 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
-        pin1 -3.6mm 4.9mm
+        pin1 -3.9mm 4.9mm
     }
     body 3.9mm x 9.9mm x 1.6mm color "#202020"
 }

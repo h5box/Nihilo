@@ -2,7 +2,7 @@
 
 [packages.arm-bench]
 version = "1.0.0"
-sha256 = "60fac160e6674b5e8141c2e77770f7ecf15370ea8ebde32949a3d0c7dd15a6ff"
+sha256 = "920edcd669b828db16365dc2bccb9faa53b0850bfe08caa3d21f7c6dcd9b2658"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -58,11 +58,11 @@ sha256 = "6369849ea766e18559fab999054aea1238be20df72ab6abbd5b62bda28612b0c"
 
 [packages."logic/gate"]
 version = "1.0.0"
-sha256 = "50120d4f410eb3ff38023e78bc40deb182da8fdf6a1a82711219e73de7a6aea7"
+sha256 = "233fba182aed1b17f508f10f2f574e4aa8ae5d384954391a5fe18fbea991a02a"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "2f26a37714e6ef4341a4dce1b9da6689de3523944959e09c930a56776c2ea16f"
+sha256 = "ccd62c5215f2e903d8cec7af761692788d8ae75c2733f255e9fb63d431154441"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -70,11 +70,11 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina226"]
 version = "1.0.0"
-sha256 = "8e14c4d25258ae5442ceaf42d987c602a92dcfc657b4c6f74710264d16af508c"
+sha256 = "be817fae179f500214026d33ceff0c820e2aa67d0e6d1d6a8403900aca0eb00d"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "ccd6dc816fceb01be4c86a76d923dcfb5770e996fa9fb72b534f50833f88fd75"
+sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
 
 [packages."passive/electrolytic"]
 version = "1.0.0"
@@ -94,11 +94,11 @@ sha256 = "b993d61e20f36624f896fded1ecaa65c2f5070683f1130ddf209d54bec637436"
 
 [packages."power/lm74502"]
 version = "1.0.0"
-sha256 = "286e4a2a8153b7e9467d6fef045490157685bc34a0de87c5fd98a1944d56584a"
+sha256 = "2eea813726f03b69f8b671276f259d928901f0d5730c59dff057d0c318f7489e"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "4b809c6c658e140f2a1929f7b84fd7af29a67e73e2d1900652b7340c7548ffdc"
+sha256 = "0f6d3edc773a6473f6311c7200ef0b2c66243ce4b63b33e48b02af4279580e78"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
@@ -114,7 +114,7 @@ sha256 = "7cf0316727006b465211fbb9c696c097a69cffd1b4d2eb8df64a7ff88763e8ce"
 
 [packages."world/computer"]
 version = "1.0.0"
-sha256 = "ff35b858ffcf18cd6324462378bee272957595d07b058cc4b2924302d7506f97"
+sha256 = "c566bd5da7fbe7053ce72b4eb46c00cc5520ef0199d2b80099b7261c2d28ea16"
 
 [packages."world/so101"]
 version = "1.0.0"

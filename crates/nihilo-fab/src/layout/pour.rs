@@ -71,6 +71,14 @@ pub fn fill(d: &Design, scene: &Scene, l: &Layout) -> Vec<Fill> {
     out
 }
 
+/// What a polygon of an area is connected with. Parts of it that only a thread joins are listed
+/// apart.
+pub fn held_by(d: &Design, scene: &Scene, l: &Layout, net: NetId, layer: Copper, polygon: &Polygon) -> Vec<Vec<Anchor>> {
+    let f = Filler { d, l, scene, net, layer, taken: Vec::new() };
+    let anchors = f.anchors(&[]);
+    grow(std::slice::from_ref(polygon), -f.thin()).iter().map(|piece| f.held(piece, &anchors)).collect()
+}
+
 /// Whether two pieces of copper that overlap are connected as well as by a track
 /// of twice this width.
 pub fn are_one(a: &[Polygon], b: &[Polygon], half: f64) -> bool {
@@ -210,7 +218,7 @@ impl<'a> Filler<'a> {
         let across = |a: &Shape, b: &Shape| {
             let (p, q) = a.closest(b)?;
             // Where a track or a via of the net itself lies there is no gap.
-            let open = (q.0 - p.0).hypot(q.1 - p.1) < too_narrow && own.iter().all(|s| s.distance_to_segment(p, q) > 0.0);
+            let open = nihilo_geom::length((q.0 - p.0, q.1 - p.1)) < too_narrow && own.iter().all(|s| s.distance_to_segment(p, q) > 0.0);
             open.then(|| Shape::stroke(p, q, r.clearance_mm))
         };
         // A rim is many short sides. A passage along it has one bar where it is narrowest.
@@ -321,7 +329,11 @@ impl<'a> Filler<'a> {
             let from = bar(*to).from;
             let bar = Shape::stroke(from, *to, width);
             let inside = |q: Point| self.scene.inside(q, width / 2.0);
-            contains(core, *to) && inside(from) && inside(*to) && foreign.iter().all(|f| f.distance(&bar) > 0.0)
+            contains(core, *to)
+                && inside(from)
+                && inside(*to)
+                && foreign.iter().all(|f| f.distance(&bar) > 0.0)
+                && distance(&self.taken, &bar) > 0.0
         };
         // A track that leads from the pad into the area is as good as a spoke, and beside
         // it only a hair of the gap would be left.
@@ -352,8 +364,9 @@ impl<'a> Filler<'a> {
 #[cfg(test)]
 mod tests {
     use super::super::route::scene::Kind;
-    use super::super::route::trial::{Random, device, lawful, scattered, spread};
+    use super::super::route::trial::{Random, device, lawful, pad, scattered, spread};
     use super::*;
+    use crate::layout::route::Care;
     use nihilo_ir::Via;
 
     /// What leads into an area is connected with it, also a track that is no wider
@@ -362,7 +375,7 @@ mod tests {
     fn areas_hold_the_thinnest_tracks() {
         let d = device();
         let mut l = Layout { placements: scattered(&d, &mut Random(1)), ..Layout::default() };
-        let scene = Scene::new(&d, &l.placements);
+        let scene = Scene::new(&d, &l.placements, &Care::default());
         let net = scene.poured.expect("the device has a ground");
         for before in fill(&d, &scene, &l) {
             for polygon in &before.polygons {
@@ -385,7 +398,7 @@ mod tests {
     fn areas_hold_tracks_on_their_rim() {
         let mut d = device();
         d.board.holes.clear();
-        let mut scene = Scene::new(&d, &[]);
+        let mut scene = Scene::new(&d, &[], &Care::default());
         scene.poured = Some(d.ground);
         let r = &d.board.rules;
         let other = (0..d.nets.len()).find(|n| *n != d.ground).expect("more than one net");
@@ -404,6 +417,29 @@ mod tests {
         }
     }
 
+    /// Spokes cross the gap around a pad, but not into what belongs to the area of another net.
+    #[test]
+    fn spokes_keep_out_of_the_areas_of_others() {
+        let mut d = device();
+        d.board.holes.clear();
+        let mut scene = Scene::new(&d, &[], &Care::default());
+        let at = (13.0, 10.5);
+        let mut pad = pad(d.ground, at, (1.7, 1.7));
+        (pad.kind, pad.on) = (Kind::Hole, crate::layout::route::scene::Sheets::ALL);
+        scene.pads = vec![pad];
+        let l = Layout::default();
+        for i in 0..40 {
+            // Its rim comes closer and closer to where the spoke to the right ends.
+            let left = at.0 + 0.85 + 0.02 * f64::from(i);
+            let taken = vec![square(Rect { min: (left, 4.0), max: (left + 4.0, 17.0) })];
+            let f = Filler { d: &d, l: &l, scene: &scene, net: d.ground, layer: Copper::TOP, taken: taken.clone() };
+            let area = f.fill();
+            assert!(!area.polygons.is_empty());
+            let both = nihilo_geom::area(&intersect(&area.polygons, &taken));
+            assert!(both < 1e-6, "{both} mm2 at {left}");
+        }
+    }
+
     /// On an empty board the area follows the outline, also around the corners.
     #[test]
     fn follows_the_outline() {
@@ -411,7 +447,7 @@ mod tests {
         d.board.holes.clear();
         for corner in [0.0, 0.7, 1.0, 1.5, 2.0, 5.0] {
             d.board.corner_mm = corner;
-            let mut scene = Scene::new(&d, &[]);
+            let mut scene = Scene::new(&d, &[], &Care::default());
             scene.poured = Some(d.ground);
             let r = &d.board.rules;
             let centre = Via { net: d.ground, x_mm: 9.0, y_mm: 9.0, drill_mm: r.via_drill_mm, diameter_mm: r.via_mm };
@@ -437,7 +473,7 @@ mod tests {
         for round in 0..36 {
             let placements = if round < 12 { spread(&d, &mut rng) } else { lawful(&d, &mut rng) };
             let mut l = Layout { placements, ..Layout::default() };
-            let scene = Scene::new(&d, &l.placements);
+            let scene = Scene::new(&d, &l.placements, &Care::default());
             let net = scene.poured.expect("the device has a ground");
             let r = &d.board.rules;
             let mut lay = |tracks: Vec<Track>| {

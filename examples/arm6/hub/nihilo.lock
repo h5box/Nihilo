@@ -2,7 +2,7 @@
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "d71d9befc358ce514009b07ab911ea120dc54ec0aae6417cc65ee373b660af7c"
+sha256 = "47de4bf9f7e7567345ff99c42120d3807eb8962d46b93f33a27cfcd2ef611f7b"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -26,7 +26,7 @@ sha256 = "8a0958fda1ee8dbf781b96e4b392b2f0caf1af66cc3f22c9395165c7e6a9d9f7"
 
 [packages."crystal/yxc-3225"]
 version = "1.0.0"
-sha256 = "f7f12b1d643472165c8e6b7fd923b3ecc276c153c0859834554d6abbac4d34fb"
+sha256 = "d8dbc3770dcd52ebf7e674bdee1bbca99d1e13ffc1468c3a5a8c5ad6dc57acd4"
 
 [packages."diode/1n4148w"]
 version = "1.0.0"
@@ -54,7 +54,7 @@ sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
 
 [packages."diode/tvs"]
 version = "1.0.0"
-sha256 = "3c5792d90318f651c363b698c7ef0a5cfdfa0a04cda72df9715cb4e42ad210e8"
+sha256 = "49413d18a5aa9b87c3340af6124b90eb4870244bae6bcaa0778673df37ca86a7"
 
 [packages."firmware/foc"]
 version = "1.0.0"
@@ -98,15 +98,15 @@ sha256 = "233fba182aed1b17f508f10f2f574e4aa8ae5d384954391a5fe18fbea991a02a"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "615dc05d5ca7bf1ffee07305d644c4c5282309292dbd4a0f019063d4542c0779"
+sha256 = "3782d41a968eb1360b5fa9390847caf71e0c3e930fc6338dd832e72d80eed383"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "f0cbc978f2b2d74a82ed8c520a2e7cc02c7073027c6569cab2da3a6eeb6c0d17"
+sha256 = "29003cd48ebe0014db9ca011ef094b931134390218a1065a5d2c91312e6e7974"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "d7de67184db0ade8eb99ce15920bd1a7de845ef1a1d8acf05d9be69add4aa5c2"
+sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
 
 [packages."passive/electrolytic"]
 version = "1.0.0"
@@ -118,7 +118,7 @@ sha256 = "f8a11f02bace4b3cb4fd82068b95695dda0eb2d64b4c06bc1eac985ece20a2bf"
 
 [packages."power/lm74502"]
 version = "1.0.0"
-sha256 = "4353081a92072fa5cd946b9f7f8590fa3e693eee33a4de86f6181dd363bca69a"
+sha256 = "2eea813726f03b69f8b671276f259d928901f0d5730c59dff057d0c318f7489e"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
@@ -130,7 +130,7 @@ sha256 = "e93348de0260ce0243ef839fcae2dd187760f88e019d078398df487e81f99475"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "3838584d99ad626c4667453f4cb31218d6ed9506caa292d6ccef24bb657c5e72"
+sha256 = "0f6d3edc773a6473f6311c7200ef0b2c66243ce4b63b33e48b02af4279580e78"
 
 [packages.stop-button]
 version = "1.0.0"

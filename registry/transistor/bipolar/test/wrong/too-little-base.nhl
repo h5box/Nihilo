@@ -1,0 +1,31 @@
+// S003
+// 0.55 mA into the base are not enough for 100 mA: the transistor is half open and gets hot.
+use passive
+use transistor/bipolar
+use world/bench-supply
+use rig
+
+device Signal {
+    net V12 12V
+    net V3V3 3.3V
+    net GND ground
+    q: Mmbt3904
+    q.E -- GND
+    V3V3 -- r1: Res(4.7k) -- q.B
+    harness {
+        supply: BenchSupply
+        supply.P -- V12
+        supply.N -- GND
+        lamp: Lamp
+        lamp.P -- V12
+        lamp.M -- q.C
+        logic: BenchSupply
+        logic.P -- V3V3
+        logic.N -- GND
+    }
+}
+
+scenario it-shows for 20ms {
+    set supply.volts 12V
+    set logic.volts 3.3V
+}

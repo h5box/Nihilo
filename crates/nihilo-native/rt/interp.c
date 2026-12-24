@@ -147,7 +147,7 @@ NH_RARE nh_sight nh_image_look(const nh_cpu *c, uint32_t address, int bytes, uin
 /* Uses line n of a cache, or if it has to come first and may not, does nothing. */
 typedef enum { THERE, BROUGHT, AWAY } found;
 static found use_line(uint32_t *holds, uint64_t *used, uint16_t *likely, uint64_t *turn, uint32_t lines, uint32_t ways,
-                      uint32_t n, bool may_come) {
+                      uint32_t n, bool oldest_first, bool may_come) {
     uint32_t first = n % (lines / ways) * ways, oldest = first, at = first;
     for (; at < first + ways && holds[at] != n + 1; at++)
         oldest = used[at] < used[oldest] ? at : oldest;
@@ -156,12 +156,14 @@ static found use_line(uint32_t *holds, uint64_t *used, uint16_t *likely, uint64_
         return AWAY;
     at = there ? at : oldest;
     holds[at] = n + 1;
-    used[at] = ++*turn;
+    if (!there || !oldest_first)
+        used[at] = ++*turn;
     likely[n % (4 * lines)] = (uint16_t)at;
     return there ? THERE : BROUGHT;
 }
 uint32_t nh_image_fill(const nh_cpu *c, nh_lines *all, uint32_t n, bool left) {
-    found f = use_line(all->holds, all->used, all->likely, &all->turn, NH_CACHE_LINES, NH_CACHE_WAYS, n, left);
+    found f = use_line(all->holds, all->used, all->likely, &all->turn, NH_CACHE_LINES, NH_CACHE_WAYS, n,
+                       NH_CACHE_OLDEST, left);
     return f == AWAY ? NH_NOT_YET : f == BROUGHT ? c->fill : 0;
 }
 
@@ -172,7 +174,8 @@ static uint32_t bare_wait(const nh_cpu *c) {
 }
 static uint32_t line_for_data(nh_cpu *c, uint32_t n) {
     nh_data *all = nh_data_of(c);
-    found f = use_line(all->holds, all->used, all->likely, &all->turn, NH_DATA_LINES, NH_DATA_WAYS, n, true);
+    found f =
+        use_line(all->holds, all->used, all->likely, &all->turn, NH_DATA_LINES, NH_DATA_WAYS, n, NH_DATA_OLDEST, true);
     return f == BROUGHT ? c->data_fill : 0;
 }
 #else
@@ -198,9 +201,13 @@ static uint32_t nh_image_read(nh_cpu *c, uint32_t from, uint32_t bytes) {
     return (void)c, (void)from, (void)bytes, 0;
 }
 #endif
-/* What a load from there costs beyond one from RAM. */
+/* What an access to memory costs beyond the first word that it reaches. */
+static inline uint32_t crossing(spot m, int bytes) {
+    return m.from % 4 + (uint32_t)bytes > 4 ? NH_TAKES_UNALIGNED : 0;
+}
+/* What a load from there costs beyond one of a word from RAM. */
 static inline uint32_t reading(nh_cpu *c, spot m, int bytes) {
-    return NH_CACHE_LINES && m.in == IN_FLASH ? nh_image_read(c, m.from, (uint32_t)bytes) : 0;
+    return crossing(m, bytes) + (NH_CACHE_LINES && m.in == IN_FLASH ? nh_image_read(c, m.from, (uint32_t)bytes) : 0);
 }
 /* Fetches an instruction so far from the start of the flash. False if it has to come later. */
 static bool through_cache(nh_cpu *c, uint32_t at, uint32_t length) {
@@ -265,6 +272,7 @@ static uint32_t load(nh_part *p, nh_cpu *c, spot m, uint32_t address, int bytes)
 static void store(nh_part *p, nh_cpu *c, spot m, uint32_t address, int bytes, uint32_t value) {
     if (m.in == IN_RAM) {
         memcpy(ram_at(c, m), &value, (size_t)bytes);
+        c->budget -= crossing(m, bytes);
     } else {
         c->steady = 0;
         tell_store(p, c, c->pc, address, low(value, bytes), bytes);
@@ -429,7 +437,7 @@ NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t plac
     spot m = place_at(address, (uint32_t)NH_WIDTH(how));
     if (m.in == IN_RAM && (aligned(address, NH_WIDTH(how)) || anywhere(c, how))) {
         memcpy(ram_at(c, m), &value, NH_WIDTH(how));
-        return (nh_got){left, 0};
+        return (nh_got){left - crossing(m, NH_WIDTH(how)) * NH_CYCLE, 0};
     }
     if (!NH_LEFT(left) || !aligned(address, NH_WIDTH(how)))
         return store_out(p, c, left, place, address, how, value);
@@ -476,6 +484,11 @@ static uint32_t waits(const nh_cpu *c, fetched f, bool jump) {
     return f.waits ? c->wait * ((f.length == 4) + (uint32_t)jump) : 0;
 }
 
+NH_RARE uint32_t nh_image_across(const nh_cpu *c, uint32_t pc) {
+    spot m = place_at(pc, 2);
+    return m.in && (stands(c, m, 1) & 3) == 3 ? NH_TAKES_ACROSS : 0;
+}
+
 /* The one that an instruction is there for. */
 static outcome raise(nh_part *p, nh_cpu *c, const nh_entry *f, bool waits_too, nh_cpu_event e, uint32_t arg) {
     if (c->budget <= 0)
@@ -487,6 +500,7 @@ static outcome raise(nh_part *p, nh_cpu *c, const nh_entry *f, bool waits_too, n
     c->steady = 0;
     NH_CALL(event)(p, c, e, arg);
     c->budget -= f->cycles_does + (waits_too ? f->waits_does * c->wait : 0);
+    c->budget -= e == NH_CPU_MRET ? nh_across(c, c->pc) : 0;
     c->retired += behind || e == NH_CPU_MRET;
     return JUMPED;
 }
@@ -499,6 +513,7 @@ static outcome event(nh_part *p, nh_cpu *c, fetched f, nh_cpu_event e, uint32_t 
     c->steady = 0;
     NH_CALL(event)(p, c, e, arg);
     c->budget -= (e == NH_CPU_MRET ? NH_TAKES_JUMP : 1) + waits(c, f, e == NH_CPU_MRET);
+    c->budget -= e == NH_CPU_MRET ? nh_across(c, c->pc) : 0;
     c->retired += completes;
     return JUMPED;
 }
@@ -682,6 +697,9 @@ static outcome carry_out(nh_part *p, nh_cpu *c, const nh_entry *e, bool waits_to
             if (a == 0 && c->traps & NH_TRAP_DIVISION)
                 return event(p, c, f, NH_CPU_DIVIDE, 0);
             continue;
+        case NH_STEP_ZEROS:
+            cycles += nh_zeros(a, s->sub) * b;
+            continue;
         case NH_STEP_JUMP:
             next = a;
             jumped = true;
@@ -697,7 +715,7 @@ static outcome carry_out(nh_part *p, nh_cpu *c, const nh_entry *e, bool waits_to
             c->sp_min = result;
     }
 done:
-    c->budget -= cycles + (waits_too ? waited * c->wait : 0);
+    c->budget -= cycles + (waits_too ? waited * c->wait : 0) + (jumped ? nh_across(c, next) : 0);
     c->retired++;
     c->pc = next;
     c->within = jumped ? 0 : e->after;
