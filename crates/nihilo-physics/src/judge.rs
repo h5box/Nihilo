@@ -19,6 +19,9 @@ const LAMINATE_C: f64 = 130.0;
 /// kelvin. Screws pull on it for years, and its posts touch the board.
 const SOFT_NEAR_K: f64 = 10.0;
 
+/// Who reads a thermometer notices when it is off by this much, kelvin.
+const SENSED_K: f64 = 1.0;
+
 /// Shares of a supply voltage that copper may lose.
 const LOST_NEAR: f64 = 0.03;
 const LOST_FAR: f64 = 0.1;
@@ -60,6 +63,8 @@ fn warm(d: &Design, usual: Option<&ThermalReport>, lasting: Option<&ThermalRepor
         t.parts.iter().filter_map(|p| hot_part(d, t, p)).chain(hot_board(d, t)).chain(soft_case(d, t)).collect()
     };
     let mut out = usual.map(all).unwrap_or_default();
+    // What a sensor reads for a second too much is of no interest.
+    out.extend(usual.iter().flat_map(|t| t.parts.iter().filter_map(|p| warmed_sensor(d, t, p))));
     for mut late in lasting.map(all).unwrap_or_default().into_iter().filter(|x| x.severity == Severity::Error) {
         let same = |x: &Diag| x.code == late.code && x.subject == late.subject;
         if out.iter().any(|x| same(x) && x.severity == Severity::Error) {
@@ -103,6 +108,21 @@ fn hot_part(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
     };
     let numbers = json!({ "junction_c": hot, "board_c": p.board_c, "watts": p.watts, "limit_c": limit, "ambient_c": room });
     Some(diag.about(path).help(help).data(numbers))
+}
+
+/// A sensor for the temperature around the device measures the device as well. The runs do
+/// not show it: in them every part is as warm as the room.
+fn warmed_sensor(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
+    let rise = p.junction_c - t.ambient_c;
+    if rise <= SENSED_K || d.def(p.part).stimuli.iter().all(|s| s.default.unit != Unit::Celsius) {
+        return None;
+    }
+    let path = &d.parts[p.part].path;
+    let text = format!("{path} gets {rise:.1} K warmer than the room while the device works hardest, and reads as much too high");
+    let help = "make less heat: sounds in bursts, a dimmer display, a processor that sleeps. Keep the sensor far from what gets warm, \
+                leave no copper below it on either side, cut the board around it. What is left the firmware can take off";
+    let numbers = json!({ "rise_kelvin": rise, "inside_c": t.inside_c, "board_c": p.board_c, "ambient_c": t.ambient_c });
+    Some(Diag::warning("P007", text).about(path).help(help).data(numbers))
 }
 
 fn hot_board(d: &Design, t: &ThermalReport) -> Option<Diag> {

@@ -472,12 +472,13 @@ impl Drop for Dir {
 pub fn referee(script: &str, dirs: &[PathBuf]) -> Option<Vec<serde_json::Value>> {
     let python = std::env::var("NIHILO_PYTHON").unwrap_or("python3".into());
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(script);
-    let out = std::process::Command::new(python).arg("-B").arg(script).args(dirs).output().ok()?;
-    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    if text == "missing" {
+    let out = std::process::Command::new(python).arg("-B").arg(script).args(dirs).output().ok();
+    let said = |out: &std::process::Output| String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let Some(out) = out.filter(|out| said(out) != "missing") else {
         eprintln!("skipped: no Python with cadquery-ocp (set NIHILO_PYTHON)");
         return None;
-    }
+    };
+    let text = said(&out);
     let found = serde_json::from_str(&text);
     Some(found.unwrap_or_else(|e| panic!("{e}: {text}\n{}", String::from_utf8_lossy(&out.stderr))))
 }

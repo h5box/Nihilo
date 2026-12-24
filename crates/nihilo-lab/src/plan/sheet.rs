@@ -43,7 +43,7 @@ fn marks(d: &Design, l: &Layout) -> Vec<Value> {
 }
 
 /// Command that writes a file into the chip. The operator may set another one.
-fn tool(d: &Design) -> Option<&str> {
+pub fn tool(d: &Design) -> Option<&str> {
     match &d.def(d.mcu()?).behavior.as_ref()?.kind {
         BehaviorKind::Mcu(m) => m.program.as_deref(),
         BehaviorKind::Device => None,
@@ -51,7 +51,7 @@ fn tool(d: &Design) -> Option<&str> {
 }
 
 /// Level of the serial lines: the supply of the chip that they lead to.
-fn serial_volts(d: &Design) -> Option<f64> {
+pub fn serial_volts(d: &Design) -> Option<f64> {
     let mcu = d.mcu()?;
     let supply = d.def(mcu).pins.iter().position(|p| p.kind == PinKind::PowerIn)?;
     d.nets[d.parts[mcu].pins[supply]?].volts
