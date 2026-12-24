@@ -191,7 +191,7 @@ pub enum Op {
         yes: Value,
         no: Value,
     },
-    /// `to = nh_<name>(a, b, c)`, a function in the header of the instruction set, with nothing but its
+    /// `to = name(a, b, c)`, a function in the header of the instruction set, with nothing but its
     /// arguments to go by: `static inline uint32_t nh_ssat(uint32_t a, uint32_t b, uint32_t c)`. Two
     /// results are two functions.
     Pure {

@@ -10,7 +10,7 @@ mod table;
 use crate::elf::{ARM, Elf, Segment};
 use crate::firmware::Firmware;
 use crate::ops::{Costs, InstructionSet, Roles};
-use crate::rv32;
+use crate::{rv32, thumb};
 use blocks::{Block, Code, Finder, Insts};
 use code::{Chunk, Source};
 use nihilo_ir::{Diag, Diags, McuInfo};
@@ -25,6 +25,7 @@ pub const FILES: &[(&str, &str)] = &[
     ("interp.h", include_str!("../rt/interp.h")),
     ("interp.c", include_str!("../rt/interp.c")),
     ("interp_rv32.h", include_str!("../rt/interp_rv32.h")),
+    ("nh_thumb.h", include_str!("../rt/nh_thumb.h")),
 ];
 
 /// Instructions in one C function, where clang is fastest: it has to follow the
@@ -47,11 +48,17 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
     }
     let mut found = finder(f, mcu, isa, &elf);
     let functions = functions(&mut found, &elf);
-    let in_ram = copied(mcu, isa, &elf);
-    let copied: Vec<Block> =
-        in_ram.iter().flat_map(|(_, finder)| finder.copied()).map(|b| (b.start, b)).collect::<BTreeMap<_, _>>().into_values().collect();
-    let all = functions.iter().flatten().chain(&copied);
-    let insts: Insts = all.flat_map(|b| b.each().map(|(at, i)| (at, Code { inst: i.clone(), copied: b.copied }))).collect();
+    let mut in_ram = copied(mcu, isa, &elf);
+    let copied: BTreeMap<u32, Block> = in_ram.iter_mut().flat_map(|(_, finder)| finder.blocks(true)).map(|b| (b.start, b)).collect();
+    let copied: Vec<Block> = copied.into_values().collect();
+    let mut insts = Insts::new();
+    for b in functions.iter().flatten().chain(&copied) {
+        let mut context = 0;
+        for (i, (at, inst)) in b.each().enumerate() {
+            insts.insert(at, Code { inst: inst.clone(), context, copied: b.copied.as_ref().map(|bits| bits[i]) });
+            context = inst.context;
+        }
+    }
     let about = About { mcu, roles: isa.roles(), costs: isa.costs(), alignment: isa.alignment() };
     let loops = Loops::find(&insts, about);
     let from = Source { about, image: &f.image, insts: &insts, loops: &loops };
@@ -62,7 +69,7 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
         return Err(refused(format!("{} KiB are too much code", f.image.len() / 1024)).into());
     }
 
-    let tables = Tables::of(f, &about, isa, &found, &in_ram)?;
+    let tables = Tables::of(&about, &found, &in_ram)?;
     let head = head(f, about, isa, soc);
     let mut files = vec![("interpreter.c".to_string(), format!("{head}#include \"interp.c\"\n"))];
     let mut text = String::new();
@@ -96,8 +103,11 @@ fn refused(why: String) -> Diag {
 /// Refuses chips whose instructions nobody here understands.
 pub fn instruction_set(mcu: &McuInfo) -> Result<Box<dyn InstructionSet>, Diag> {
     let unknown = || refused(format!("the instruction set `{}` is not known", mcu.isa));
-    let isa = rv32::Isa::parse(&mcu.isa).map(|isa| Box::new(isa) as Box<dyn InstructionSet>);
-    isa.ok_or_else(|| unknown().help("known are rv32i and rv32e with the extensions m, c, zicsr and zifencei"))
+    let risc_v = || rv32::Isa::parse(&mcu.isa).map(|isa| Box::new(isa) as Box<dyn InstructionSet>);
+    let arm = || thumb::Core::parse(&mcu.isa).map(|core| Box::new(core) as Box<dyn InstructionSet>);
+    risc_v().or_else(arm).ok_or_else(|| {
+        unknown().help("known are rv32i and rv32e with the extensions m, c, zicsr and zifencei, and the cores cortex-m0plus and cortex-m4")
+    })
 }
 
 /// What the translation takes for granted.
@@ -149,7 +159,7 @@ fn finder<'a>(f: &'a Firmware, mcu: &McuInfo, isa: &'a dyn InstructionSet, elf: 
 
 /// The same in blocks, by functions of the firmware and by address.
 fn functions(finder: &mut Finder, elf: &Elf) -> Vec<Vec<Block>> {
-    let mut blocks = finder.blocks();
+    let mut blocks = finder.blocks(false);
     let borders: BTreeSet<u32> = elf.symbols.iter().filter(|s| s.function).map(|s| s.address).collect();
     let same = |a: &Block, b: &Block| borders.range((Excluded(a.start), Included(b.start))).next().is_none();
     let roles = finder.isa.roles();
@@ -290,15 +300,13 @@ struct Tables {
 }
 
 impl Tables {
-    fn of(f: &Firmware, about: &About, isa: &dyn InstructionSet, found: &Finder, in_ram: &[(&Segment, Finder)]) -> Result<Tables, Diag> {
+    fn of(about: &About, found: &Finder, in_ram: &[(&Segment, Finder)]) -> Result<Tables, Diag> {
         let mut table = Table::new(about, !decodes(about.mcu));
-        let flash = table.read(&f.image, f.base, isa, found.instructions());
+        let flash = table.read(found, true);
         let mut each: BTreeMap<u32, u32> = BTreeMap::new();
         for (segment, finder) in in_ram {
-            for (at, inst) in finder.instructions() {
-                let from = (at - segment.address) as usize;
-                each.insert(*at, table.add(*at, &segment.bytes[from..from + inst.length as usize], inst, None));
-            }
+            let entries = table.read(finder, false);
+            each.extend((segment.address..).step_by(2).zip(entries).filter(|(_, entry)| *entry != 0));
         }
         table.check().map_err(|n| refused(format!("its instructions need {n} functions")))?;
         let copied_base = each.keys().next().copied().unwrap_or(0);

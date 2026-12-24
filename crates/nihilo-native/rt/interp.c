@@ -137,7 +137,7 @@ static uint32_t control(nh_part *p, nh_cpu *c, int csr, nh_csr_op op, uint32_t v
 /* ------------------------------------------------- on behalf of translated code */
 
 /* The bytes of `how`. */
-#define NH_BYTES(how) ((int)((how) & 7))
+#define NH_WIDTH(how) ((int)((how) & 7))
 
 /* From c->budget to what a translated function counts with, and back. */
 static int64_t hand_out(nh_cpu *c) {
@@ -156,8 +156,11 @@ static uint32_t instructions(uint64_t place) {
     return place >> 32 & 0xff;
 }
 
+static uint32_t said_before(uint32_t pc);
+
 NH_RARE int64_t nh_image_undo(nh_cpu *c, int64_t left, uint64_t place) {
     c->pc = (uint32_t)place;
+    c->within = said_before(c->pc);
     /* Not from `left`: after a call of the SoC model it may count fewer, and
      * would borrow a cycle. */
     c->retired -= instructions(place);
@@ -173,6 +176,7 @@ static bool begin(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, bool poss
     if (possible && (c->budget > 0 || follows))
         return true;
     c->pc = (uint32_t)place;
+    c->within = said_before(c->pc);
     c->retired -= instructions(place);
     return false;
 }
@@ -184,7 +188,7 @@ static nh_got done(nh_cpu *c, uint64_t value) {
  * so that few registers have to be kept. */
 static inline nh_got load_out_now(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how) {
     uint32_t value;
-    int bytes = NH_BYTES(how);
+    int bytes = NH_WIDTH(how);
     bool now = !NH_ASK && NH_LEFT(left);
     if (now && known_in(c, nh_cycle(c, left), address, bytes, &value))
         return (nh_got){left, value};
@@ -201,7 +205,7 @@ static NH_RARE nh_got load_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t pla
 
 /* What can be answered without a call of the model. */
 static inline bool at_hand(const nh_cpu *c, int64_t left, uint32_t address, uint32_t how, uint32_t *value) {
-    int bytes = NH_BYTES(how);
+    int bytes = NH_WIDTH(how);
     if (in_flash(address) &&
         (aligned(address, bytes) || (how & NH_ANYWHERE && in_flash(address + (uint32_t)bytes - 1)))) {
         *value = nh_peek(nh_image_flash + (address - NH_FLASH_BASE), (uint32_t)bytes);
@@ -227,7 +231,7 @@ nh_got nh_image_poll(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32
 /* What a store does at c->budget, and what others have to do then. */
 static inline void put_out(nh_part *p, nh_cpu *c, uint32_t address, uint32_t how, uint32_t value) {
     c->steady = 0;
-    NH_CALL(write)(p, c, address, value, NH_BYTES(how));
+    NH_CALL(write)(p, c, address, value, NH_WIDTH(how));
     if (c->budget > 0 || how >> 8 == 0)
         return;
     uint64_t calm = (how >> 8 & 0xff) + (uint64_t)(how >> 16) * c->wait;
@@ -238,7 +242,7 @@ static inline void put_out(nh_part *p, nh_cpu *c, uint32_t address, uint32_t how
 }
 static NH_RARE nh_got store_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how,
                                 uint32_t value) {
-    bool possible = begin(p, c, left, place, aligned(address, NH_BYTES(how)), how & NH_FOLLOWS);
+    bool possible = begin(p, c, left, place, aligned(address, NH_WIDTH(how)), how & NH_FOLLOWS);
     if (possible)
         put_out(p, c, address, how, value);
     return done(c, possible ? 0 : NH_REFUSED);
@@ -246,7 +250,7 @@ static NH_RARE nh_got store_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t pl
 
 NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how,
                               uint32_t value) {
-    if (!NH_LEFT(left) || !aligned(address, NH_BYTES(how)))
+    if (!NH_LEFT(left) || !aligned(address, NH_WIDTH(how)))
         return store_out(p, c, left, place, address, how, value);
     take_back(c, left);
     put_out(p, c, address, how, value);
@@ -296,6 +300,8 @@ static outcome raise(nh_part *p, nh_cpu *c, const nh_entry *f, bool waits_too, n
         return STAY;
     bool behind = e == NH_CPU_WFI || e == NH_CPU_WFE || e == NH_CPU_CORE;
     c->pc += behind ? f->length : 0;
+    /* A call goes on behind itself, too. */
+    c->within = behind || e == NH_CPU_ECALL ? f->after : c->within;
     c->steady = 0;
     NH_CALL(event)(p, c, e, arg);
     c->budget -= f->cycles_does + (waits_too ? f->waits_does * c->wait : 0);
@@ -312,6 +318,19 @@ static outcome event(nh_part *p, nh_cpu *c, fetched f, nh_cpu_event e, uint32_t 
     NH_CALL(event)(p, c, e, arg);
     c->budget -= 1 + (e == NH_CPU_MRET ? 2 : 0) + waits(c, f, e == NH_CPU_MRET);
     c->retired += completes;
+    return JUMPED;
+}
+
+/* The instruction at c->pc wants the floating-point unit, which the model has to make ready. Then it
+ * begins again. */
+static outcome prepare_unit(nh_part *p, nh_cpu *c) {
+    if (c->budget <= 0)
+        return STAY;
+    uint32_t pc = c->pc;
+    c->steady = 0;
+    NH_CALL(event)(p, c, NH_CPU_FLOAT, 0);
+    /* A model that does nothing about it must not hold up everybody else. */
+    c->budget -= c->no_float && c->pc == pc;
     return JUMPED;
 }
 
@@ -473,6 +492,10 @@ static outcome carry_out(nh_part *p, nh_cpu *c, const nh_entry *e, bool waits_to
             if (a % 4 != 0)
                 return event(p, c, f, NH_CPU_BAD_FETCH, a);
             continue;
+        case NH_STEP_UNIT:
+            if (c->no_float)
+                return prepare_unit(p, c);
+            continue;
         case NH_STEP_JUMP:
             next = a;
             jumped = true;
@@ -491,6 +514,7 @@ done:
     c->budget -= cycles + (waits_too ? waited * c->wait : 0);
     c->retired++;
     c->pc = next;
+    c->within = jumped ? 0 : e->after;
     return jumped ? JUMPED : GO_ON;
 }
 
@@ -498,28 +522,55 @@ static const nh_entry *entry_at(uint32_t place) {
     return place ? (const nh_entry *)(nh_image_words + place) : NULL;
 }
 
+/* The entry for two numbers in a table in their order; NULL if there is none. */
+static const nh_entry *look_up(const uint32_t *table, uint32_t count, uint32_t first, uint32_t second) {
+    uint64_t key = (uint64_t)first << 32 | second;
+    for (uint32_t from = 0, to = count; from < to;) {
+        uint32_t middle = from + (to - from) / 2;
+        const uint32_t *line = table + (size_t)3 * middle;
+        uint64_t is = (uint64_t)line[0] << 32 | line[1];
+        if (is == key)
+            return entry_at(line[2]);
+        if (is < key)
+            from = middle + 1;
+        else
+            to = middle;
+    }
+    return NULL;
+}
+
+/* What stood at an address ahead of time, for what the instruction before it says. */
+static const nh_entry *entry_for(uint32_t pc, uint32_t within) {
+    uint32_t at = pc - NH_FLASH_BASE, copied = pc - nh_image_copied_base;
+    const nh_entry *e = at < nh_image_size              ? entry_at(nh_image_entries[at / 2])
+                        : copied < nh_image_copied_size ? entry_at(nh_image_copied_entries[copied / 2])
+                                                        : NULL;
+    if (e && e->within == within)
+        return e;
+    return look_up(nh_image_others, nh_image_others_count, pc, within);
+}
+/* What is said of an instruction in the middle of a block. */
+static uint32_t said_before(uint32_t pc) {
+    uint32_t at = pc - NH_FLASH_BASE, copied = pc - nh_image_copied_base;
+    const nh_entry *e = at < nh_image_size              ? entry_at(nh_image_entries[at / 2])
+                        : copied < nh_image_copied_size ? entry_at(nh_image_copied_entries[copied / 2])
+                                                        : NULL;
+    return e ? e->within : 0;
+}
+
 /* What stands in RAM at c->pc, if it is the same as it was ahead of time or stands anywhere in the
  * image. */
 static const nh_entry *in_ram_now(nh_cpu *c) {
-    uint32_t at = c->pc - NH_RAM_BASE, room = NH_RAM_SIZE - at, copied = c->pc - nh_image_copied_base;
+    uint32_t at = c->pc - NH_RAM_BASE, room = NH_RAM_SIZE - at;
     const uint8_t *from = NH_CALL(ram)(c) + at;
-    const nh_entry *e = copied < nh_image_copied_size ? entry_at(nh_image_copied_entries[copied / 2]) : NULL;
+    const nh_entry *e = entry_for(c->pc, c->within);
     if (e && e->length <= room && get(from, e->length) == e->raw)
         return e;
     for (uint32_t length = 2; length <= 4 && length <= room; length += 2) {
-        uint32_t raw = get(from, (int)length), low_ = 0, high = nh_image_movable_count;
-        uint64_t key = (uint64_t)raw << 1 | (c->pc % 4 == 0);
-        while (low_ < high) {
-            uint32_t middle = (low_ + high) / 2;
-            const uint32_t *m = nh_image_movable + (size_t)3 * middle;
-            uint64_t is = (uint64_t)m[0] << 1 | m[1];
-            if (is == key && (e = entry_at(m[2]))->length == length)
-                return e;
-            if (is < key)
-                low_ = middle + 1;
-            else
-                high = middle;
-        }
+        e = look_up(nh_image_movable, nh_image_movable_count, get(from, (int)length),
+                    c->within << 1 | (c->pc % 4 == 0));
+        if (e && e->length == length)
+            return e;
     }
     return NULL;
 }
@@ -552,7 +603,7 @@ static outcome step(nh_part *p, nh_cpu *c) {
     uint32_t at = c->pc - NH_FLASH_BASE;
     const nh_entry *e = NULL;
     if (c->pc % 2 == 0)
-        e = at < nh_image_size ? entry_at(nh_image_entries[at / 2]) : in_ram(c->pc) ? in_ram_now(c) : NULL;
+        e = at < nh_image_size ? entry_for(c->pc, c->within) : in_ram(c->pc) ? in_ram_now(c) : NULL;
     if (e)
         return carry_out(p, c, e, at < NH_FLASH_SIZE);
 #if NH_RV32
@@ -574,7 +625,7 @@ static void interpret(nh_part *p, nh_cpu *c) {
         uint32_t there = nh_at(c->pc);
         if (o == GO_ON && there == NH_INSIDE)
             continue;
-        if (there > NH_INSIDE || c->budget <= 0 || c->asleep)
+        if ((there > NH_INSIDE && !c->within) || c->budget <= 0 || c->asleep)
             return;
     }
 }
@@ -583,7 +634,7 @@ void nh_image_run(nh_part *p, void *state) {
     nh_cpu *c = state;
     while (c->budget > 0 && !c->asleep) {
         uint32_t where = nh_at(c->pc);
-        if (where <= NH_INSIDE) {
+        if (where <= NH_INSIDE || c->within) {
             interpret(p, c);
             continue;
         }
@@ -591,7 +642,7 @@ void nh_image_run(nh_part *p, void *state) {
         do {
             now = nh_image_code[nh_function_of(where) - 1](p, c, now.left, where);
             where = nh_at(c->pc);
-        } while (!now.interpret && NH_LEFT(now.left) && where > NH_INSIDE);
+        } while (!now.interpret && NH_LEFT(now.left) && where > NH_INSIDE && !c->within);
         take_back(c, now.left);
         if (now.interpret)
             interpret(p, c);

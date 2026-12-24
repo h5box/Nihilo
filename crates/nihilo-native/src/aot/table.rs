@@ -3,7 +3,7 @@
 //! in `rt/interp.h`.
 
 use super::About;
-use super::blocks::Cost;
+use super::blocks::{Cost, Finder};
 use crate::ops::{
     Access, C, Condition, Costs, Event, FLAG, Flags, Inst, InstructionSet, JumpKind, N, Op, REGISTERS, Reg, Test, V, Value, Z,
 };
@@ -33,6 +33,7 @@ enum Kind {
     Special,
     When,
     Whole,
+    Unit,
     Jump,
     Event,
 }
@@ -53,9 +54,11 @@ pub struct Table {
     places: HashMap<Vec<u32>, u32>,
     /// Functions behind [`Op::Pure`] by their numbers.
     pure: BTreeMap<&'static str, usize>,
-    /// Entries that code may have that is put together at run time, by the bits and by whether they
-    /// stand at a multiple of 4.
-    movable: BTreeMap<(u32, bool), u32>,
+    /// Entries for another context than the one at the same place, by address and context.
+    others: BTreeMap<(u32, u8), u32>,
+    /// Entries that code may have that is put together at run time, by the bits, the context, and
+    /// whether they stand at a multiple of 4.
+    movable: BTreeMap<(u32, u8, bool), u32>,
     /// Whether anybody looks for them.
     moves: bool,
 }
@@ -133,6 +136,7 @@ impl Table {
             places: HashMap::new(),
             pure: BTreeMap::new(),
             moves,
+            others: BTreeMap::new(),
             movable: BTreeMap::new(),
         }
     }
@@ -140,7 +144,11 @@ impl Table {
     fn steps(&mut self, inst: &Inst) -> Vec<Step> {
         let mut steps = Vec::new();
         let checks = whole(inst, self.alignment);
+        let unit = unit(inst);
         for (i, op) in inst.ops.iter().enumerate() {
+            if unit == Some(i) {
+                steps.push(step(Kind::Unit, NONE, 0, [NOTHING; 3]));
+            }
             if checks == Some(i)
                 && let Some((to, _)) = inst.jump()
             {
@@ -196,9 +204,9 @@ impl Table {
 
     /// The number of the entry for an instruction that consists of `code`. `elsewhere` is the same
     /// instruction, decoded [`APART`] bytes further on.
-    pub fn add(&mut self, at: u32, code: &[u8], inst: &Inst, elsewhere: Option<&Inst>) -> u32 {
+    fn add(&mut self, at: u32, code: &[u8], context: u8, inst: &Inst, elsewhere: Option<&Inst>) -> u32 {
         let mut steps = self.steps(inst);
-        let mut movable = self.moves && inst.context == 0;
+        let mut movable = self.moves;
         let raw = code.iter().rev().fold(0, |v, b| v << 8 | u32::from(*b));
         match elsewhere.map(|i| self.steps(i)).filter(|other| other.len() == steps.len()) {
             Some(other) => {
@@ -219,7 +227,8 @@ impl Table {
         }
         let cost = |does| Cost::of(inst, &self.costs, does, false);
         let costs = [cost(false), cost(true)].map(|c| c.cycles | c.waits << 8);
-        let mut entry = vec![inst.length | (steps.len() as u32) << 8, costs[0] | costs[1] << 16, raw];
+        let says = u32::from(context) << 16 | u32::from(inst.context) << 24;
+        let mut entry = vec![inst.length | (steps.len() as u32) << 8 | says, costs[0] | costs[1] << 16, raw];
         entry.extend(steps.into_iter().flatten());
         let next = self.words.len() as u32;
         let words = &mut self.words;
@@ -228,28 +237,58 @@ impl Table {
             next
         });
         if movable {
-            self.movable.insert((raw, at.is_multiple_of(4)), place);
+            self.movable.insert((raw, context, at.is_multiple_of(4)), place);
         }
         place
     }
 
     /// All instructions of a piece of memory, whether anybody was found to come there or not: per
-    /// place where one can stand its entry, or 0. `found`: those that were, which may know more about
-    /// what stands before them.
-    pub fn read(&mut self, image: &[u8], base: u32, isa: &dyn InstructionSet, found: &BTreeMap<u32, Inst>) -> Vec<u32> {
-        let one = |offset: usize| {
+    /// place where one can stand its entry, or 0. The others that may stand there are kept. `all`: also
+    /// where nobody was found to come.
+    pub fn read(&mut self, found: &Finder, all: bool) -> Vec<u32> {
+        let (image, base, isa) = (found.image, found.base, found.isa);
+        let first = |offset: usize| {
             let at = base + offset as u32;
-            let code = &image[offset..];
-            // What looks different at another address there gets an entry of its own.
-            let decoded = || isa.decode(code, at, 0);
-            let Some(inst) = found.get(&at).cloned().or_else(decoded).filter(|_| at.is_multiple_of(isa.alignment())) else {
+            let known = found.instructions().contains_key(&at);
+            if !known && !all {
                 return 0;
-            };
-            let alone = isa.decode(code, at, 0).as_ref() == Some(&inst);
-            let elsewhere = at.checked_add(APART).filter(|_| alone).and_then(|there| isa.decode(code, there, 0));
-            self.add(at, &code[..inst.length as usize], &inst, elsewhere.as_ref())
+            }
+            let context = if known { found.context(at) } else { 0 };
+            self.one(image, base, at, context, isa).map_or(0, |(place, _)| place)
         };
-        (0..image.len()).step_by(2).map(one).collect()
+        let entries: Vec<u32> = (0..image.len()).step_by(2).map(first).collect();
+        for offset in (0..image.len()).step_by(2) {
+            let start = base + offset as u32;
+            if !all && !found.instructions().contains_key(&start) {
+                continue;
+            }
+            if found.context(start) != 0
+                && let Some((place, _)) = self.one(image, base, start, 0, isa)
+            {
+                self.others.insert((start, 0), place);
+            }
+            // What follows one that says something, up to the end of what it says.
+            let Some(inst) = decode(image, base, start, 0, isa) else { continue };
+            let (mut at, mut context) = (start.wrapping_add(inst.length), inst.context);
+            while context != 0 {
+                let Some((place, inst)) = self.one(image, base, at, context, isa) else { break };
+                if found.context(at) != context {
+                    self.others.insert((at, context), place);
+                }
+                (at, context) = (at.wrapping_add(inst.length), inst.context);
+            }
+        }
+        entries
+    }
+
+    /// The entry of the instruction at `at`.
+    fn one(&mut self, image: &[u8], base: u32, at: u32, context: u8, isa: &dyn InstructionSet) -> Option<(u32, Inst)> {
+        let inst = decode(image, base, at, context, isa)?;
+        // What looks different at another address there gets an entry of its own.
+        let from = (at - base) as usize;
+        let elsewhere = at.checked_add(APART).and_then(|there| isa.decode(&image[from..], there, context));
+        let place = self.add(at, &image[from..from + inst.length as usize], context, &inst, elsewhere.as_ref());
+        Some((place, inst))
     }
 
     /// Functions that the entries call, `Err` with their number if there are too many.
@@ -274,13 +313,20 @@ impl Table {
         list("const uint32_t nh_image_entries[]", &mut flash.iter().copied());
         list("const uint32_t nh_image_copied_entries[]", &mut copied.iter().copied());
         // Sorted, since they are looked for.
+        let others = self.others.iter();
+        list("const uint32_t nh_image_others[]", &mut others.flat_map(|((at, context), place)| [*at, u32::from(*context), *place]));
         let movable = self.movable.iter();
-        list("const uint32_t nh_image_movable[]", &mut movable.flat_map(|((raw, whole), place)| [*raw, u32::from(*whole), *place]));
+        let second = |context: u8, whole: bool| u32::from(context) << 1 | u32::from(whole);
+        list(
+            "const uint32_t nh_image_movable[]",
+            &mut movable.flat_map(|((raw, context, whole), place)| [*raw, second(*context, *whole), *place]),
+        );
+        let _ = writeln!(out, "const uint32_t nh_image_others_count = {};", self.others.len());
         let _ = writeln!(out, "const uint32_t nh_image_movable_count = {}, nh_image_size = {};\n", self.movable.len(), 2 * flash.len());
         let mut names: Vec<(&usize, &&str)> = self.pure.iter().map(|(name, i)| (i, name)).collect();
         names.sort_unstable();
         for (i, name) in &names {
-            let _ = writeln!(out, "static uint32_t pure_{i}(uint32_t a, uint32_t b, uint32_t c) {{\n    return nh_{name}(a, b, c);\n}}");
+            let _ = writeln!(out, "static uint32_t pure_{i}(uint32_t a, uint32_t b, uint32_t c) {{\n    return {name}(a, b, c);\n}}");
         }
         out.push_str("nh_pure *const nh_image_pure[] = {");
         names.iter().for_each(|(i, _)| {
@@ -288,6 +334,17 @@ impl Table {
         });
         out.push_str("NULL};\n\n");
     }
+}
+
+fn decode(image: &[u8], base: u32, at: u32, context: u8, isa: &dyn InstructionSet) -> Option<Inst> {
+    let code = image.get(at.checked_sub(base)? as usize..)?;
+    if at.is_multiple_of(isa.alignment()) { isa.decode(code, at, context) } else { None }
+}
+
+/// The operation before which the floating-point unit has to be ready. An instruction whose guard
+/// does not hold needs none.
+pub fn unit(inst: &Inst) -> Option<usize> {
+    inst.ops.iter().position(|op| !matches!(op, Op::When(_))).filter(|_| inst.floats())
 }
 
 /// The operation before which the target of a jump has to be looked at, on a chip where not

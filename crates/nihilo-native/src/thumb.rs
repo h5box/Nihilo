@@ -17,6 +17,17 @@ pub enum Core {
     M4F,
 }
 
+impl Core {
+    /// By the name that clang takes for `-mcpu`.
+    pub fn parse(name: &str) -> Option<Core> {
+        match name {
+            "cortex-m0plus" => Some(Core::M0Plus),
+            "cortex-m4" => Some(Core::M4F),
+            _ => None,
+        }
+    }
+}
+
 /// The conditions that an IT hands out, B1.4.2: the condition of the next instruction in the upper four
 /// bits, and what is left of the mask below. 0 when nobody waits for one.
 pub fn advanced(state: u8) -> u8 {

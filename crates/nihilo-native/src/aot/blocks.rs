@@ -3,7 +3,7 @@
 //! What is found decides about speed only. Whatever stands at an address, a
 //! block that starts there does what the chip would do, and what no block covers
 //! is interpreted. Code that the program copies to RAM is found where it runs. It
-//! may change, so each instruction is a block that looks whether it is still there.
+//! may change, so each of its blocks looks whether it is still there.
 
 use crate::ops::{Costs, Event, Inst, InstructionSet, Math, Op, Reg, Roles, Table, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -16,8 +16,8 @@ pub struct Block {
     pub insts: Vec<Inst>,
     /// The frame register points into the stack here.
     pub framed: bool,
-    /// In RAM: the bits of its only instruction.
-    pub copied: Option<u32>,
+    /// In RAM: the bits of its instructions.
+    pub copied: Option<Vec<u32>>,
 }
 
 impl Block {
@@ -41,6 +41,8 @@ impl Block {
 /// An instruction that is translated.
 pub struct Code {
     pub inst: Inst,
+    /// [`Inst::context`] of the one before, for which it was decoded.
+    pub context: u8,
     /// Its bits if it stands in RAM.
     pub copied: Option<u32>,
 }
@@ -86,6 +88,8 @@ pub struct Finder<'a> {
     pub base: u32,
     pub isa: &'a dyn InstructionSet,
     insts: BTreeMap<u32, Inst>,
+    /// What the instruction before says of those of which it says anything.
+    contexts: BTreeMap<u32, u8>,
     starts: BTreeSet<u32>,
     /// Tables of jumps within the code: from where to where.
     tables: BTreeMap<u32, u32>,
@@ -93,7 +97,7 @@ pub struct Finder<'a> {
 
 impl<'a> Finder<'a> {
     pub fn new(image: &'a [u8], base: u32, isa: &'a dyn InstructionSet) -> Self {
-        Finder { image, base, isa, insts: BTreeMap::new(), starts: BTreeSet::new(), tables: BTreeMap::new() }
+        Finder { image, base, isa, insts: BTreeMap::new(), contexts: BTreeMap::new(), starts: BTreeSet::new(), tables: BTreeMap::new() }
     }
 
     /// Whether an instruction can stand there.
@@ -123,6 +127,9 @@ impl<'a> Finder<'a> {
                 roots.extend(inst.table.iter().flat_map(|t| self.entries(t)).map(|to| (to, 0)));
                 let after = at.wrapping_add(inst.length);
                 let (goes_on, ends) = (inst.goes_on(), ends_block(&inst));
+                if context != 0 {
+                    self.contexts.insert(at, context);
+                }
                 context = inst.context;
                 self.insts.insert(at, inst);
                 if !goes_on {
@@ -185,17 +192,26 @@ impl<'a> Finder<'a> {
     }
 
     /// The code in blocks, by address. No instruction inside of a block is the
-    /// start of another one.
-    pub fn blocks(&mut self) -> Vec<Block> {
+    /// start of another one. `copied`: it runs in RAM.
+    pub fn blocks(&mut self, copied: bool) -> Vec<Block> {
         self.mark_addresses_in_data();
+        // Whoever comes to an instruction by a jump does not come from the one before it, so no block
+        // starts where that one has a say. The next one starts behind.
+        for start in std::mem::take(&mut self.starts) {
+            let mut at = start;
+            while let Some(inst) = self.insts.get(&at).filter(|_| self.context(at) != 0) {
+                at = at.wrapping_add(inst.length);
+            }
+            self.starts.insert(at);
+        }
         let mut left = self.starts.clone();
         while let Some(start) = left.pop_first() {
-            if let Some(cut) = self.block(start).1 {
+            if let Some(cut) = self.block(start, copied).1 {
                 self.starts.insert(cut);
                 left.insert(cut);
             }
         }
-        self.starts.iter().map(|s| self.block(*s).0).filter(|b| !b.insts.is_empty()).collect()
+        self.starts.iter().map(|s| self.block(*s, copied).0).filter(|b| !b.insts.is_empty()).collect()
     }
 
     /// Every instruction that was found, by address.
@@ -203,33 +219,49 @@ impl<'a> Finder<'a> {
         &self.insts
     }
 
-    /// The code where the program copies it to, by address.
-    pub fn copied(&self) -> Vec<Block> {
-        let bits = |at: u32, inst: &Inst| {
-            let from = (at - self.base) as usize;
-            self.image[from..from + inst.length as usize].iter().rev().fold(0, |v, b| v << 8 | u32::from(*b))
-        };
-        let insts = self.insts.iter().filter(|(_, i)| i.event().is_none() && self.hits(i));
-        insts.map(|(at, i)| Block { start: *at, insts: vec![i.clone()], framed: false, copied: Some(bits(*at, i)) }).collect()
+    /// What the one before it says of the instruction at `at`, see [`Inst::context`].
+    pub fn context(&self, at: u32) -> u8 {
+        self.contexts.get(&at).copied().unwrap_or(0)
+    }
+
+    fn bits(&self, at: u32, inst: &Inst) -> u32 {
+        let from = (at - self.base) as usize;
+        self.image[from..from + inst.length as usize].iter().rev().fold(0, |v, b| v << 8 | u32::from(*b))
     }
 
     /// The block at `start`, and the address at which it has to be cut because it
     /// would take too long.
-    fn block(&self, start: u32) -> (Block, Option<u32>) {
-        let mut block = Block { start, insts: Vec::new(), framed: false, copied: None };
-        let (mut cost, costs) = (Cost::default(), self.isa.costs());
-        let mut at = start;
+    fn block(&self, start: u32, copied: bool) -> (Block, Option<u32>) {
+        let mut block = Block { start, insts: Vec::new(), framed: false, copied: copied.then(Vec::new) };
+        let (mut cost, costs, stack) = (Cost::default(), self.isa.costs(), self.isa.roles().stack);
+        let (mut at, mut context) = (start, 0);
+        // Where it can be cut: not between an instruction and one of which that has said something.
+        let mut whole = (start, 0);
         // An event is always for the interpreter.
         while let Some(inst) = self.insts.get(&at).filter(|i| i.event().is_none() && self.hits(i)) {
-            if at != start && self.starts.contains(&at) {
+            // Data may look like an instruction that says something of the one behind it.
+            if (at != start && self.starts.contains(&at)) || self.context(at) != context {
                 break;
             }
-            cost = cost.plus(Cost::of(inst, &costs, true, false));
-            if cost.cycles + cost.waits * WAITS > AHEAD && !block.insts.is_empty() {
-                return (block, Some(at));
+            if context == 0 {
+                whole = (at, block.insts.len());
+            }
+            cost = cost.plus(Cost::of(inst, &costs, true, copied));
+            if cost.cycles + cost.waits * WAITS > AHEAD && whole.1 > 0 {
+                block.insts.truncate(whole.1);
+                block.copied.iter_mut().for_each(|bits| bits.truncate(whole.1));
+                return (block, Some(whole.0));
             }
             block.insts.push(inst.clone());
+            let bits = self.bits(at, inst);
+            block.copied.iter_mut().for_each(|all| all.push(bits));
             at = at.wrapping_add(inst.length);
+            context = inst.context;
+            // Behind a store that may have changed the code itself another block looks again.
+            let elsewhere = |op: &Op| matches!(op, Op::Store { at, .. } if at.base != Value::Reg(stack));
+            if copied && context == 0 && inst.ops.iter().any(elsewhere) && self.insts.contains_key(&at) {
+                return (block, (!self.starts.contains(&at) && !ends_block(inst)).then_some(at));
+            }
             if ends_block(inst) {
                 break;
             }
@@ -279,7 +311,7 @@ mod tests {
         for size in [4, 5, u32::MAX] {
             finder.function(base, size);
         }
-        let blocks = finder.blocks();
+        let blocks = finder.blocks(false);
         assert!(blocks.len() == 1 && blocks[0].start == base && blocks[0].insts.len() == 2 && blocks[0].end() == 0, "{blocks:?}");
     }
 }

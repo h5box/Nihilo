@@ -28,8 +28,7 @@
  *  - in front of an instruction that calls the SoC model,
  *  - at the target of a jump that was taken,
  *  - at the start of a translated block,
- *  - in front of every instruction that belongs to no translated block of the
- *    flash.
+ *  - in front of every instruction that belongs to no translated block.
  */
 #ifndef INTERP_H
 #define INTERP_H
@@ -82,7 +81,8 @@ extern const uint32_t nh_image_copied_map[], nh_image_copied_base, nh_image_copi
 typedef struct nh_entry {
     uint8_t length; /* in bytes */
     uint8_t steps;
-    uint16_t none;
+    uint8_t within;                  /* for which `within` of nh_cpu it is, */
+    uint8_t after;                   /* and what that is behind it */
     uint8_t cycles, waits;           /* if its guard does not hold */
     uint8_t cycles_does, waits_does; /* and if it does, or if there is none */
     uint32_t raw;                    /* the instruction itself */
@@ -111,6 +111,7 @@ typedef enum {
     NH_STEP_SPECIAL, /* value: value, number; sub: nh_csr_op, and 4 if it writes */
     NH_STEP_WHEN,    /* value: a condition for all that follows */
     NH_STEP_WHOLE,   /* value: an address that has to be a multiple of 4 */
+    NH_STEP_UNIT,    /* the floating-point unit has to be there, see no_float */
     NH_STEP_JUMP,
     NH_STEP_EVENT, /* sub: nh_cpu_event */
 } nh_step_kind;
@@ -118,8 +119,10 @@ extern const uint32_t nh_image_words[];   /* all entries, one after the other */
 extern const uint32_t nh_image_entries[]; /* by halfwords of the image, where in there; 0 for none */
 extern const uint32_t nh_image_size;      /* bytes of the image */
 extern const uint32_t nh_image_copied_entries[];
+/* What else an instruction may be, by what the one before it says: address, `within`, entry. In order. */
+extern const uint32_t nh_image_others[], nh_image_others_count;
 /* The entries of instructions that do the same wherever they stand, for code that comes to RAM in
- * another way: bits, 1 if at a multiple of 4, entry. In order. */
+ * another way: bits, 1 if at a multiple of 4 and twice `within`, entry. In order. */
 extern const uint32_t nh_image_movable[], nh_image_movable_count;
 typedef uint32_t nh_pure(uint32_t a, uint32_t b, uint32_t c);
 extern nh_pure *const nh_image_pure[];
@@ -221,6 +224,9 @@ typedef struct __attribute__((packed, may_alias)) nh_half {
 typedef struct __attribute__((packed, may_alias)) nh_word {
     uint32_t v;
 } nh_word;
+typedef struct __attribute__((packed, may_alias)) nh_words {
+    uint64_t v;
+} nh_words;
 #define NH_RAM1(at) (*(uint8_t *)(at))
 #define NH_RAM2(at) (((nh_half *)(at))->v)
 #define NH_RAM4(at) (((nh_word *)(at))->v)
@@ -307,6 +313,13 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
 #define NH_REST(place) ((int64_t)((place) >> 40 & 0xff) * NH_CYCLE + (int64_t)((place) >> 48 & 0xff) * c->charge)
 #define NH_THERE(place) (left + NH_REST(place))
 
+/* In front of an instruction of which the one before says something, for which nothing is translated. */
+#define NH_LEAVE_WITHIN(at, says)                                                                                      \
+    {                                                                                                                  \
+        c->within = says;                                                                                              \
+        interpret = nh_at(at) == NH_INSIDE;                                                                            \
+        NH_LEAVE(at)                                                                                                   \
+    }
 #define NH_LEAVE(at)                                                                                                   \
     {                                                                                                                  \
         pc = at;                                                                                                       \
@@ -334,20 +347,37 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
         goto strange;                                                                                                  \
     }
 
+/* A floating-point instruction while the unit is off or has registers to save. */
+#define NH_UNIT(at)                                                                                                    \
+    if (__builtin_expect(c->no_float != 0, 0)) {                                                                       \
+        place = at;                                                                                                    \
+        goto strange;                                                                                                  \
+    }
+
 #define NH_BLOCK(at, n, cycles, waits)                                                                                 \
     if (__builtin_expect(!NH_LEFT(left), 0))                                                                           \
         NH_GO(at)                                                                                                      \
     left -= NH_COST(n, cycles, waits);
 
-/* One instruction in RAM. If something else stands there by now, it is for the interpreter. */
-#define NH_COPIED(at, bytes, was, cycles)                                                                              \
+/* A block in RAM. If it is not `still` what it was, it is for the interpreter. */
+#define NH_COPIED(at, still)                                                                                           \
     if (__builtin_expect(!NH_LEFT(left), 0))                                                                           \
         NH_GO(at)                                                                                                      \
-    if (__builtin_expect(NH_COPY##bytes(at) != (was), 0)) {                                                            \
+    if (__builtin_expect(!(still), 0)) {                                                                               \
         interpret = true;                                                                                              \
         NH_LEAVE(at)                                                                                                   \
-    }                                                                                                                  \
-    left -= NH_COST(1, cycles, 0);
+    }
+#define NH_COPY8(at) (((nh_words *)(ram + ((at) - NH_RAM_BASE)))->v)
+/* One of its instructions that may change those behind it: also for the interpreter. */
+#define NH_ALONE(at)                                                                                                   \
+    {                                                                                                                  \
+        place = at;                                                                                                    \
+        goto strange;                                                                                                  \
+    }
+/* The same if so many bytes from an address on belong to the block. */
+#define NH_APART(address, span, start, end, at)                                                                        \
+    if (__builtin_expect((address) - (start) + (span) - 1 < (end) - (start) + (span) - 1, 0))                          \
+    NH_ALONE(at)
 #define NH_COPY2(at) (uint32_t) NH_RAM2(ram + ((at) - NH_RAM_BASE))
 #define NH_COPY4(at) NH_RAM4(ram + ((at) - NH_RAM_BASE))
 
