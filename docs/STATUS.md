@@ -486,7 +486,8 @@ calibrates an arm; no document of the arm says it. The arm touches nothing: not 
 
 There is an engine for links and joints, and robot descriptions in MJCF and URDF can be read and written,
 and the motors of a machine move them, see "Machines". What the servos and the electronics of an
-SO-101 make of a controller that was tuned on ideal joints is in [CONTROLLER.md](CONTROLLER.md).
+SO-101 make of a controller that was tuned on ideal joints has been
+[compared with MuJoCo](../docs/CONTROLLER.md).
 
 - Reduced joints have been fitted to servos computed in tests, not to a board with its firmware; `nihilo fit` has, see there. They know no
   dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond
