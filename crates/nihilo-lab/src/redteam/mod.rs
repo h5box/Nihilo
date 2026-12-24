@@ -627,3 +627,74 @@ fn commands(d: &Design, all: &[Firmware]) -> Vec<Vec<u8>> {
     out.truncate(MOST);
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::AtomicBool;
+
+    const PACKAGE: &str = r#"package "1.0.0"
+brief "Of a drive"
+part Chopper {
+    class harness
+    brief "Switches 100000 times a second while it runs"
+    pin 1 OUT output drive 100ohm
+    pin 2 GND ground
+    pin 3 VCC power-in
+    stimulus runs 0 0..1 "somebody has pressed start"
+    behavior "chopper.c" { symbol chopper }
+}
+"#;
+    const MODEL: &str = r#"#include "nh_model.h"
+
+typedef struct {
+    bool high;
+} state;
+
+static void wake(nh_part *p, void *at) {
+    state *s = at;
+    s->high = !s->high && nh_stimulus(p, STIM_RUNS) >= 0.5;
+    nh_drive(p, PIN_OUT, s->high ? NH_HIGH : NH_LOW);
+    if (nh_stimulus(p, STIM_RUNS) >= 0.5)
+        nh_wake_at(p, nh_now(p) + 5 * NH_US);
+}
+
+static void power(nh_part *p, void *at, bool on) {
+    if (on)
+        wake(p, at);
+}
+
+static void stimulus(nh_part *p, void *at, int index, double value) {
+    (void)index, (void)value;
+    wake(p, at);
+}
+
+const nh_model chopper = {.name = "chopper", .state_size = sizeof(state), .power = power, .wake = wake, .stimulus = stimulus};
+"#;
+    const DEVICE: &str = "use passive\nuse world/bench-supply\nuse connector/header\nuse lab/drive\ndevice X {\n net VIN 5V\n net GND ground\n \
+         net OUT\n net SOFT\n j: Header4\n j.P1 -- VIN\n j.P2 -- GND\n j.P3 -- OUT\n OUT -- r: Res(1k) -- SOFT\n SOFT -- c: Cap(100nF) -- GND\n \
+         harness { b: BenchSupply; b.P -- VIN; b.N -- GND\n m: Chopper; m.VCC -- VIN; m.GND -- GND; m.OUT -- j.P3 }\n}\n\
+         scenario runs for 30ms {\n expect volts SOFT ..0.1V to 5ms\n at 5ms set m.runs 1\n expect volts SOFT 2V..3V from 20ms\n}\n";
+
+    /// A motor stands still until somebody presses a button. How long an attack may take is measured
+    /// by the device at work, and not by the second in which nothing moves.
+    #[test]
+    fn as_busy_as_at_work() {
+        let mut p = Project::detached();
+        let files = [("package.nhl".to_string(), PACKAGE.as_bytes().into()), ("chopper.c".to_string(), MODEL.as_bytes().into())].into();
+        p.registry.insert(nihilo_lang::Package { path: "lab/drive".into(), files });
+        p.overlay.insert(p.manifest.device.hardware.clone(), DEVICE.into());
+        let c = nihilo_lang::compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let image = build_with(&p, &d, &[]).unwrap();
+        let cancel = AtomicBool::new(false);
+        let bench = |nodes, chain| Bench::new(d.clone(), image.clone(), nodes, chain, &cancel);
+        let mut w = Watch { progress: &mut |_| {}, cancel: &cancel };
+        let surface = Surface::of(&d);
+        let feeds = surface.found_by(&d, &d.scenarios[0]).feeds;
+        let quiet = Stand::new(bench(1, None), feeds.clone(), Proof::new(&d, &d.scenarios[0], &feeds), Vec::new(), &[]).unwrap();
+        let busy = first_look(&d, &surface, &bench, &d.scenarios[0], &mut w).unwrap();
+        let (quiet, busy) = (quiet.bench.pace().unwrap(), busy.bench.pace().unwrap());
+        assert!(busy > 20.0 * quiet, "{busy:.3e} at work, {quiet:.3e} before");
+    }
+}
