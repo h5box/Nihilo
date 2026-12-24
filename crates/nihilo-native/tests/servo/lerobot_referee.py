@@ -121,7 +121,7 @@ def lets_go(server, robot):
 
 
 def tool(folder, name, port):
-    done = subprocess.run([sys.executable, folder / name, port], capture_output=True, text=True, timeout=30)
+    done = subprocess.run([sys.executable, "-B", folder / name, port], capture_output=True, text=True, timeout=30)
     assert done.returncode == 0, done.stderr
     return done.stdout
 
