@@ -19,7 +19,7 @@ typedef struct letter {
 /* Letters of one size side by side. */
 typedef struct row {
     int first, count, x, y, size;
-    long ink; /* pixels that they have written */
+    int ink; /* pixels that they have written */
 } row;
 
 /* Nothing in here outlives a call but `seen`, which only saves work: the same pixels are the same words. */
@@ -263,7 +263,7 @@ static int place(int w, int h, int turns, int x, int y) {
 }
 
 /* What stands there when the display is held like this, and how many pixels that explains. */
-static long read_turned(const nh_font *font, int width, int height, int turns, char *text) {
+static int read_turned(const nh_font *font, int width, int height, int turns, char *text) {
     static row lines[LETTERS];
     int w = turns % 2 ? height : width, h = turns % 2 ? width : height, largest = (w < h ? w : h) / 8;
     /* Of the last letter in a line the edge may cut off some of the empty column. The pixels at the edge go on
@@ -286,7 +286,7 @@ static long read_turned(const nh_font *font, int width, int height, int turns, c
     int left = settle(f, lines);
     qsort(lines, (size_t)left, sizeof *lines, top_first);
     size_t length = 0;
-    long ink = 0;
+    int ink = 0;
     for (int i = 0; i < left && length + 2 < NH_READ_BYTES; i++) {
         if (length) {
             text[length++] = '\n';
@@ -316,9 +316,9 @@ const char *nh_read_picture(const nh_frame *f, const nh_font *font) {
     memcpy(seen.picture, E.picture, bytes);
     /* A display may lie on its side in its device, or stand on its head. If it is as good either way it stands
      * as its datasheet has it. */
-    long best = -1;
+    int best = -1;
     for (int turns = 0; turns < 4; turns++) {
-        long ink = read_turned(font, f->width, f->height, turns, text);
+        int ink = read_turned(font, f->width, f->height, turns, text);
         if (ink > best) {
             best = ink;
             memcpy(seen.text, text, sizeof text);
