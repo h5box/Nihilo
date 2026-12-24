@@ -70,6 +70,9 @@ static void start(nh_part *p, chip *s) {
 #ifdef CACHE_LINES
     nh_core_cache(p, &s->cache, sizeof s->cache, chip_fill);
 #endif
+#ifdef DATA_LINES
+    nh_core_data_cache(p, &s->data_cache, sizeof s->data_cache, chip_fill, chip_wait);
+#endif
     nh_core_resume(p, 0);
     trace(p, "start", starts, 0, 0);
 }

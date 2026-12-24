@@ -434,8 +434,11 @@ With `McuInfo.cache` each line of flash from which code is fetched goes through 
 line used least recently, translated and interpreted alike: `NH_LINE` stands in a block where a line
 begins, `through_cache()` in front of an interpreted instruction. A line that is not there costs what
 the model has said; a run may end there, or the core would get further ahead than 64 cycles. Loops
-that only wait are left out only while all their lines are there. The cycles are compared with a count
-of our own over QEMU's list of executed instructions (`tests/aot_qemu.rs`, `tests/cpu/count.rs`).
+that only wait are left out only while all their lines are there. What is read from flash as data is paid
+for behind the load, `NH_READ` where the translator knows the address and has put the value in its place,
+`nh_image_read()` elsewhere, through the same lines or those of `McuInfo.data_cache`. The cycles are
+compared with a count of our own over QEMU's list of executed instructions and their registers
+(`tests/aot_qemu.rs`, `tests/cpu/count.rs`).
 Compiler and library decide where a loop crosses a line, so times change with every build as they do in
 the chip.
 

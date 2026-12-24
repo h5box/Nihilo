@@ -3689,6 +3689,58 @@ static void count_closed(nh_circuit *c, int k, nh_time to) {
     s->left = w.to;
 }
 
+/* A supply goes to v V, where position p stands for it. True if this net rests and will go on in the same
+ * way: no current flows between the two, no input that this supply is the measure for sees another level,
+ * and no protection starts. So only what depends on the supply itself is brought up to date, and what the
+ * net does is worked out again when something else happens to it. */
+static bool sleeps_on(nh_circuit *c, int k, int p, double v, nh_time t) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    cluster_state *s = &cluster_of(c)[k];
+    if (s->several || s->stale || !s->cells || s->paths < 0 || !s->shown || s->arrives > t ||
+        (s->doubtful | s->clamped) || s->guards || due_at(c, cluster_leaf(k)) != NH_NEVER)
+        return false;
+    form_state *f = form_now(c, k);
+    rail_state *rail = rail_of(c) + s->form * nh_design.positions + p;
+    if (rail->at_once != 0 || rail->swing != 0)
+        return false;
+    double *x = x_of(c), was = x[p], here = s->goal;
+    level_state *l = &level_of(c)[s->form * nh_design.watches + d->watches];
+    const part_state *part = part_of(c);
+    x[p] = v;
+    for (int i = d->watches; i < d->watches + d->watch_count; i++, l++) {
+        watch_state *q = &watch_of(c)[i];
+        double up, down;
+        levels(c, i, x, t, &up, &down);
+        bool on = part[nh_design.pin[nh_design.watch[i].index].part].on;
+        if (on && !(q->high ? l->way > 0 && here >= up : l->way < 0 && here <= down && here < up)) {
+            x[p] = was;
+            return false;
+        }
+        l->up = up;
+        l->down = down;
+        if (on) {
+            q->up = up;
+            q->down = down;
+        }
+    }
+    find_calm(c, k);
+    if (here < s->lowest || here > s->highest) {
+        x[p] = was;
+        s->fenced = false;
+        return false;
+    }
+    /* How far the net was above the supply so far. */
+    if (s->left != 0 || f->most > 0) {
+        count_closed(c, k, t);
+        settle_form(c, k, s->form);
+    }
+    over_of(c)[p] = larger(over_of(c)[p], here - rail->volts);
+    rail->volts = v;
+    for (int form = 0; form < s->forms; form++)
+        form_of(c)[FORMS * k + form].fresh = false;
+    return true;
+}
+
 /* -------------------------------------------- closed form with several modes */
 
 /* The number of the net at position p within its cluster, or -1 for a fixed voltage. */
@@ -5731,6 +5783,8 @@ static void publish(nh_circuit *c, int i, double v, nh_time t) {
     for (int j = d->copies; j < d->copies + d->copy_count; j++) {
         int p = nh_design.tap_copies[j], k = nh_design.cluster_of[p];
         if (!cluster_of(c)[k].closed)
+            continue;
+        if (sleeps_on(c, k, p, v, t))
             continue;
         if (!cluster_of(c)[k].stale)
             bring(c, k, t);

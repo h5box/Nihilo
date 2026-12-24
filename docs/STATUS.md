@@ -185,14 +185,18 @@ rest and in motion.
 
 **Processor.** WCH does not publish how long an instruction takes. The simulator counts one
 cycle, one more for an access to memory, two more for a jump, and the wait states of the
-flash. A delay made of counted instructions will differ on the real chip, so let a timer
+flash. Somebody has timed a CH32V003 at 48 MHz (github.com/CaiB/CH32V003-Architecture-Exploration):
+instructions of 2 bytes in a row take one cycle each, as here; of 4 bytes 5 take 8 cycles and 9 take
+16, where the simulator counts 10 and 18. So both rows are 2 cycles shorter than simulated, probably
+by what the chip had fetched ahead. Loads, stores and jumps were not timed. A delay made of counted instructions will differ on the real chip, so let a timer
 decide wherever time matters. Firmware can write
 the flash behind itself, as for settings, if the model of the chip and its package provide for it; firmware
 that replaces a part of itself, as an update does, is not supported.
-A cache for instructions is computed line by line if the package of the chip names one. A line that is
-missing costs the time for all of it, although a core goes on with the first word it gets, and
-prefetching counts for nothing: both make the simulated chip slower than the real one. Constants
-that are read from flash cost no wait states, which makes it faster.
+Caches of the flash, for instructions and for constants, are computed line by line if the package of the
+chip names them. A line that is missing costs the time for all of it, although a core goes on with the
+first word it gets, and prefetching counts for nothing: both make the simulated chip slower than the real
+one. The address of a handler that a Cortex-M reads from its vector table when an interrupt comes costs no
+wait states, which makes it faster. On a chip whose package names no cache, neither do constants.
 
 **Cores by Arm.** The decoder, what each instruction does, and the model of the core exist and are
 tested by themselves, and so is firmware for made-up chips with them; no package of a chip uses them yet. Left out:

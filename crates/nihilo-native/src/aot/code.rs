@@ -485,6 +485,14 @@ impl<'a> Chunk<'a> {
         }
     }
 
+    /// What it costs to read these bytes of the image, as C.
+    fn reads(&self, at: &Address, bytes: u32, known: &Known) -> String {
+        let memory = &self.from.about.memory;
+        let Some((address, from)) = self.address(at, known).and_then(|a| Some((a, memory.flash(a, bytes)?))) else { return String::new() };
+        // Whole words do not reach into a second line.
+        memory.data_lines(address, bytes).map(|n| format!("NH_READ({n}u, {from}u, {bytes}) ")).collect()
+    }
+
     fn address(&self, at: &Address, known: &Known) -> Option<u32> {
         known.of(at.base).map(|a| a.wrapping_add_signed(at.plus))
     }
@@ -567,7 +575,8 @@ impl<'a> Chunk<'a> {
         // Half an address does not count as a stack pointer.
         let depth = !matches!(op, Op::Set { from: Value::Const(_), .. });
         if let (Some(v), Some(to)) = (self.result(op, known), op.result()) {
-            return self.set(to, &format!("{v:#x}u"), depth);
+            let set = self.set(to, &format!("{v:#x}u"), depth);
+            return if let Op::Load { at, bytes, .. } = op { self.reads(at, *bytes, known) + &set } else { set };
         }
         if let Op::Load { at, bytes, .. } | Op::Store { at, bytes, .. } = op
             && let Some(a) = self.address(at, known).filter(|a| self.in_ram(*a, *bytes))

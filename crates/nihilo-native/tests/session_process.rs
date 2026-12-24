@@ -369,8 +369,8 @@ fn programs_that_are_no_image() {
         format!("printf '{octal}' >&0; exec sleep 100")
     };
     is(start(&impostor("short", &greeting(1, 40))), "S021", "nonsense");
-    is(start(&impostor("later", &greeting(9, 47))), "S022", "the image speaks protocol 9, not 3: build it again");
-    is(start(&impostor("empty", &greeting(3, 47))), "S022", "the image was built from another design");
+    is(start(&impostor("later", &greeting(9, 47))), "S022", "the image speaks protocol 9, not 4: build it again");
+    is(start(&impostor("empty", &greeting(4, 47))), "S022", "the image was built from another design");
 }
 
 #[test]

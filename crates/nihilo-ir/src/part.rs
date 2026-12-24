@@ -553,7 +553,7 @@ pub enum BehaviorKind {
     Mcu(Box<McuInfo>),
 }
 
-/// A cache for instructions that replaces the line used least recently.
+/// A cache of the flash that replaces the line used least recently.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MemoryCache {
     pub bytes: u32,
@@ -590,9 +590,12 @@ pub struct McuInfo {
     /// So many bytes of the flash behind the program can be changed by the program itself.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub rewritable: u32,
-    /// Between the flash and the core, for instructions.
+    /// Between the flash and the core, for instructions, and for data too unless there is another one for that.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cache: Option<MemoryCache>,
+    /// Only beside `cache`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_cache: Option<MemoryCache>,
     /// Files compiled into every firmware for this chip.
     pub startup: Vec<String>,
     pub linker_script: String,
