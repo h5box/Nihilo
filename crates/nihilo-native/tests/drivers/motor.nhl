@@ -1,0 +1,41 @@
+//! hal_motor_init, hal_motor_duty, hal_motor_on, hal_motor_tripped, hal_motor_clear
+//! needs HAL_HAS_MOTOR
+device Motor {
+    @chip
+    // Three half bridges without transistors; the means of u and v come back as their currents.
+    net U
+    net V
+    net W
+    net WL
+    mcu.bridge(drive).uh -- ru: Res(1k) -- U -- cu: Cap(1uF) -- GND
+    mcu.bridge(drive).vh -- rv: Res(1k) -- V -- cv: Cap(1uF) -- GND
+    mcu.bridge(drive).wh -- rw: Res(1k) -- W -- cw: Cap(1uF) -- GND
+    mcu.bridge(drive).wl -- rwl: Res(1k) -- WL -- cwl: Cap(1uF) -- GND
+    mcu.bridge(drive).ul -- tul: TestPoint
+    mcu.bridge(drive).vl -- tvl: TestPoint
+    U -- mcu.adc(amps_u)
+    V -- mcu.adc(amps_v)
+    // The program trips the bridge itself.
+    mcu.out(stop) -- rs: Res(100ohm) -- @trip
+}
+scenario it for 120ms {
+    @on
+    expect term "init 0\n"
+    expect term "off ok\n"
+    expect term "beats ok\n"
+    // The dead time of 500 ns takes 1 % from each output, and the filter leaves 1.3 % of the pulses.
+    expect term "u ok\n"
+    expect term "v ok\n"
+    expect volts W 2.41V..2.48V from 35ms to 40ms
+    expect volts WL 0.76V..0.82V from 35ms to 40ms
+    expect frequency drive.uh 19.6kHz..20.4kHz from 20ms to 40ms
+    expect term "tripped 1\n"
+    expect term "held 1\n"
+    expect term "refused 1\n"
+    expect volts W -0.1V..0.1V from 55ms to 60ms
+    expect volts WL -0.1V..0.1V from 55ms to 60ms
+    expect term "cleared 0\n"
+    expect volts W 2.41V..2.48V from 85ms to 90ms
+    expect volts W -0.1V..0.1V from 115ms
+    expect term "missed 0\n"
+}

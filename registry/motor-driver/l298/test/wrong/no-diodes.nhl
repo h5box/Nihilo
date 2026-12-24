@@ -1,0 +1,55 @@
+// S002
+// A winding without the diodes that the data sheet asks for: its last ampere tears the outputs apart.
+use passive
+use motor-driver/l298
+use world/bench-supply
+use rig
+
+device NoDiodes {
+    net VM 24V
+    net V5 5V
+    net GND ground
+    ic: L298p
+    ic.VS -- VM
+    ic.VSS -- V5
+    ic.GND -- GND
+    ic.slug -- GND
+    ic.Sense_B -- GND
+    VM -- c1: Cap(100nF, volts: 50V) -- GND
+    V5 -- c2: Cap(100nF) -- GND
+
+    harness {
+        motor: BenchSupply
+        motor.P -- VM
+        motor.N -- GND
+        logic: BenchSupply
+        logic.P -- V5
+        logic.N -- GND
+        shunt: Shunt
+        shunt.A -- ic.Sense_A
+        shunt.B -- GND
+        hands: Hands
+        hands.VCC -- V5
+        hands.GND -- GND
+        hands.IN1 -- ic.Input_1
+        hands.IN2 -- ic.Input_2
+        hands.EN -- ic.Enable_A
+        coil: Coil
+        coil.P -- ic.Out_1
+        coil.N -- ic.Out_2
+        coil.GND -- GND
+        meter: Meter
+        meter.X -- coil.AMPS
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 3ms {
+    set motor.volts 24V
+    set logic.volts 5V
+    set shunt.ohms 0.5ohm
+    set coil.ohms 20.95ohm
+    set hands.one 100%
+    set hands.on 1
+    at 2ms set hands.on 0
+}

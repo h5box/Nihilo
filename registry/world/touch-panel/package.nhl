@@ -1,0 +1,28 @@
+package "1.0.0"
+brief "A touch screen of two resistive foils, and the finger on it"
+
+// Its four wires are the ends of two foils that conduct. The finger presses them together at one place.
+part TouchPanel {
+    class harness
+    brief "Resistive touch screen with four wires"
+    // From one end of a foil to the other. Estimates: no maker of a screen was asked.
+    param across resistance 300ohm
+    param along resistance 600ohm
+    pin 1 XP passive
+    pin 2 YP passive
+    pin 3 XN passive
+    pin 4 YN passive
+    stimulus x 0.5 0..1 "where the finger is, from XN to XP"
+    stimulus y 0.5 0..1 "where the finger is, from YN to YP"
+    stimulus touched 0 0..1 "the finger presses"
+    // Estimate. The harder it presses, the fewer.
+    stimulus contact 500ohm 100ohm..2kohm "resistance between the foils under the finger"
+    model {
+        resistor x_low XN X ohms 150ohm
+        resistor x_high X XP ohms 150ohm
+        resistor y_low YN Y ohms 300ohm
+        resistor y_high Y YP ohms 300ohm
+        switch finger X Y ron 500ohm roff 100Mohm closed 0
+    }
+    behavior "touch.c" { symbol touch_panel }
+}

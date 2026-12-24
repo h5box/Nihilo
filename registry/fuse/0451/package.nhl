@@ -1,0 +1,55 @@
+package "1.0.0"
+brief "Very fast fuses, 5 A and 15 A, 2410"
+
+// Littelfuse 451/453 series, 13 July 2010, pages 57 to 60.
+part Fuse0451 {
+    class fuse
+    brief "0451005.MRL, 5 A, 125 V, very fast"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    // Cold. The simulated one does not blow: whatever is more than its rating is told. A real one carries 5 A for
+    // 4 hours at least and 10 A for 5 seconds at most; 5.6 A2s melt it.
+    // For long the maker wants no more than 3.75 A through it, less when it is hot. It breaks 50 A at 125 V and
+    // 300 A at 32 V: a source that gives more needs another.
+    model { resistor wire A B ohms 12.5mohm }
+    rating { amps 5A; volts 125V; ambient -55C..125C }
+    source {
+        maker "Littelfuse"; mpn "0451005.MRL"; lcsc "C48467"
+        cpl 0deg
+        price 0.2098USD from 5; price 0.1614USD from 50; price 0.1377USD from 150
+        price 0.1118USD from 1000; price 0.106USD from 2000; price 0.1025USD from 5000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/64ff7c9a3f50498894e4bc5a89970379.pdf"
+    }
+    // Page 60, "Recommended pad layout".
+    footprint "2410" {
+        pad 1 rect 1.96mm x 3.15mm at -2.455mm 0mm
+        pad 2 rect 1.96mm x 3.15mm at 2.455mm 0mm
+    }
+    body 6.1mm x 2.69mm x 2.69mm color "#e8e4d8"
+}
+
+part Fuse0451015 {
+    class fuse
+    brief "0451015.MRL, 15 A, 65 V, very fast"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    // Cold. As above: 15 A for 4 hours at least, 30 A for 20 seconds at most; 98 A2s melt it. For long no more than
+    // 11 A. It breaks 50 A at 65 V and 300 A at 24 V.
+    model { resistor wire A B ohms 3.7mohm }
+    rating { amps 15A; volts 65V; ambient -55C..125C }
+    source {
+        maker "Littelfuse"; mpn "0451015.MRL"; lcsc "C44480"
+        cpl 0deg
+        price 0.2272USD from 5; price 0.1696USD from 50; price 0.1415USD from 150
+        price 0.1118USD from 1000; price 0.1049USD from 2000; price 0.1008USD from 5000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/64ff7c9a3f50498894e4bc5a89970379.pdf"
+    }
+    // Page 60, "Recommended pad layout".
+    footprint "2410" {
+        pad 1 rect 1.96mm x 3.15mm at -2.455mm 0mm
+        pad 2 rect 1.96mm x 3.15mm at 2.455mm 0mm
+    }
+    body 6.1mm x 2.69mm x 2.69mm color "#e8e4d8"
+}

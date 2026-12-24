@@ -156,8 +156,8 @@ fn pairs_side_by_side() {
     let laid = |more: f64, ohms: f64| {
         let mut b = bench();
         let nets = [b.net(S), b.net(T)];
-        b.d.pairs.push(NetPair { nets, ohms, origin: None });
-        let form = nihilo_geom::classes::pair_form(&b.d.board, ohms);
+        b.d.pairs.push(NetPair { nets, ohms, skew_mm: NetPair::SKEW_MM, origin: None });
+        let form = nihilo_geom::classes::pair_form(&b.d.board, Copper::TOP, ohms);
         b.l.tracks.retain(|t| !nets.contains(&t.net));
         let y = [S + 2.0 - (form.width_mm + form.gap_mm + more) / 2.0, S + 2.0 + (form.width_mm + form.gap_mm + more) / 2.0];
         for ((net, end), y) in [(S, S), (T, T)].into_iter().zip(y) {
@@ -172,9 +172,127 @@ fn pairs_side_by_side() {
     b.is_right();
     let (found, _) = laid(0.1, 90.0);
     let found = found.expect("0.1 mm more between them is another impedance");
-    assert_eq!((found.severity, found.data["paired_mm"].as_f64()), (Severity::Warning, Some(0.0)), "{found:?}");
+    assert_eq!((found.severity, found.data["paired_mm"].as_f64()), (Severity::Error, Some(0.0)), "{found:?}");
     // No track that fits between plugs has so few.
     assert!(laid(0.0, 20.0).0.unwrap().message.contains("cannot get 20 ohm"));
+}
+
+/// S and T as a pair of 90 ohm on a board with four layers, ground below them.
+fn paired() -> (Bench, [f64; 2], f64) {
+    let mut b = bench();
+    b.d.board.layers = 4;
+    let nets = [b.net(S), b.net(T)];
+    b.d.pairs.push(NetPair { nets, ohms: 90.0, skew_mm: 0.2, origin: None });
+    let form = nihilo_geom::classes::pair_form(&b.d.board, Copper::TOP, 90.0);
+    let half = (form.width_mm + form.gap_mm) / 2.0;
+    b.l.tracks.clear();
+    for y in [V, G] {
+        b.lay(y, Face::Top, &[(10.0, y), (30.0, y)]);
+    }
+    b.l.vias.push(Via { net: b.net(G), x_mm: 20.0, y_mm: G, drill_mm: 0.3, diameter_mm: 0.6 });
+    b.l.pours.push(Pour { net: b.net(G), layer: Copper(1), polygons: vec![rect(1.0, 1.0, 39.0, 29.0)] });
+    (b, [S + 2.0 - half, S + 2.0 + half], form.width_mm)
+}
+
+fn run(b: &mut Bench, net: f64, layer: u8, width_mm: f64, points: &[(f64, f64)]) {
+    let net = b.net(net);
+    b.l.tracks.extend(points.windows(2).map(|w| Track { net, layer: Copper(layer), width_mm, from: w[0], to: w[1] }));
+}
+
+/// What is found besides the way from the pads of the bench, which are farther apart than
+/// those of any plug.
+fn besides(b: &Bench) -> Diags {
+    let mut found = b.found();
+    found.0.retain(|x| x.code != "F023");
+    found
+}
+
+/// One of a pair may be longer than the other by what `within` says, and no more.
+#[test]
+fn pairs_equally_long() {
+    // Two bends more in one of them, between two pieces that belong together.
+    for (more, right) in [(0.19, true), (0.21, false)] {
+        let (mut b, [low, high], w) = paired();
+        run(&mut b, S, 0, w, &[(10.0, S), (11.5, low), (28.5, low), (30.0, S)]);
+        // Out by h and back at 45 degrees is 2 h (sqrt(2) - 1) longer.
+        let h = more / (2.0 * (2f64.sqrt() - 1.0));
+        run(
+            &mut b,
+            T,
+            0,
+            w,
+            &[(10.0, T), (11.5, high), (20.0, high), (20.0 + h, high + h), (20.0 + 2.0 * h, high), (28.5, high), (30.0, T)],
+        );
+        if right {
+            assert_eq!(besides(&b).0, []);
+        } else {
+            let found = besides(&b).0.remove(0);
+            assert_eq!(found.code, "F025");
+            assert!((found.data["differ_mm"].as_f64().unwrap() - more).abs() < 1e-6, "{found:?}");
+        }
+    }
+}
+
+/// Both change the layer side by side, with ground beside them.
+#[test]
+fn pairs_through_the_board() {
+    let told = |b: &Bench, what: &str| {
+        let found = besides(b);
+        assert!(found.0.len() == 1 && found.0[0].code == "F026", "{found:?}");
+        found.0[0].message.contains(what)
+    };
+    let through = |shift: f64, ground: Option<f64>| {
+        let (mut b, [low, high], w) = paired();
+        // Room for two vias next to each other.
+        let (down, up) = (S + 2.0 - 0.45, S + 2.0 + 0.45);
+        for (net, y, far, x) in [(S, low, down, 20.0), (T, high, up, 20.0 + shift)] {
+            let out = (y - far).abs();
+            run(&mut b, net, 0, w, &[(10.0, net), (11.5, y), (x - out, y), (x, far)]);
+            run(&mut b, net, 3, w, &[(x, far), (x + out, y), (28.5, y), (28.5, far)]);
+            run(&mut b, net, 0, w, &[(28.5, far), (30.0, net)]);
+            b.via(net, x, far);
+            b.via(net, 28.5, far);
+        }
+        // Ground stays away from the holes of the pair.
+        let hole = |x0: f64, x1: f64| {
+            let r = rect(x0 - 0.6, down - 0.6, x1 + 0.6, up + 0.6).outer;
+            r.into_iter().rev().collect::<Vec<_>>()
+        };
+        let sheet = Polygon { outer: rect(1.0, 1.0, 39.0, 29.0).outer, holes: vec![hole(20.0, 20.0 + shift), hole(28.5, 28.5)] };
+        b.l.pours = [1, 2].map(|layer| Pour { net: b.net(G), layer: Copper(layer), polygons: vec![sheet.clone()] }).into();
+        for x in ground.into_iter().chain([28.5]) {
+            b.via(G, x, S + 2.0 + 1.5);
+        }
+        b
+    };
+    assert_eq!(besides(&through(0.0, Some(20.0))).0, []);
+    // The other via is 0.9 mm across and 1.7 or 1.9 mm along.
+    assert_eq!(besides(&through(1.7, Some(20.0))).0, []);
+    assert!(told(&through(1.9, Some(20.0)), "alone"));
+    assert!(told(&through(0.0, Some(14.0)), "without a way for the current"));
+}
+
+/// The plane below a pair has no gap.
+#[test]
+fn pairs_over_a_plane() {
+    let over = |gap: f64| {
+        let (mut b, [low, high], w) = paired();
+        run(&mut b, S, 0, w, &[(10.0, S), (11.5, low), (28.5, low), (30.0, S)]);
+        run(&mut b, T, 0, w, &[(10.0, T), (11.5, high), (28.5, high), (30.0, T)]);
+        // Joined below, away from the pair.
+        let outer =
+            vec![(1.0, 1.0), (39.0, 1.0), (39.0, 29.0), (20.0 + gap, 29.0), (20.0 + gap, 15.0), (20.0, 15.0), (20.0, 29.0), (1.0, 29.0)];
+        b.l.pours[0].polygons = vec![outer.into()];
+        b
+    };
+    let found = over(0.3).is_wrong("F027");
+    assert!((found.data["open_mm"].as_f64().unwrap() - 0.6).abs() < 0.21, "{found:?}");
+    let (mut b, [low, high], w) = paired();
+    run(&mut b, S, 0, w, &[(10.0, S), (11.5, low), (28.5, low), (30.0, S)]);
+    run(&mut b, T, 0, w, &[(10.0, T), (11.5, high), (28.5, high), (30.0, T)]);
+    b.is_right();
+    b.l.pours.clear();
+    b.is_wrong("F027");
 }
 
 #[test]
@@ -438,7 +556,10 @@ fn what_the_factory_cannot_make_of_a_package() {
     limit("F014", 1.2, |b, long| b.extra(PadKind::Tht, place, (1.4, 2.4), Some((0.6, long))));
     limit("F014", 0.5, |b, hole| b.extra(PadKind::Npth, place, (hole, hole), Some((hole, hole))));
     limit("F014", 1.0, |b, slot| b.extra(PadKind::Npth, place, (2.4, slot), Some((2.4, slot))));
-    limit("F014", 0.25, |b, width| b.extra(PadKind::Smd, place, (width, 1.0), None));
+    limit("F014", 0.2, |b, width| b.extra(PadKind::Smd, place, (width, 1.0), None));
+    // As much copper as a square of 0.25 mm has.
+    limit("F014", 0.3125, |b, long| b.extra(PadKind::Smd, place, (0.2, long), None));
+    border("F014", |b, less| b.extra(PadKind::Smd, place, (0.25 - less, 0.25 - less), None));
     limit("F014", 0.5, |b, hole| {
         b.screw(20.0, 5.0);
         b.d.board.holes[0].drill_mm = hole;

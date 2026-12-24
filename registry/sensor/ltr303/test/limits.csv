@@ -6,3 +6,4 @@ Ltr303,absolute,SDA,-0.5V,3.8V,6
 Ltr303,absolute,INT,-0.5V,3.8V,6
 Ltr303,operating,VDD,2.4V,3.6V,6
 Ltr303,ambient,,-30C,70C,6
+Ltr303,max,SDA INT,,20mA,6

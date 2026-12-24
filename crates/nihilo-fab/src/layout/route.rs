@@ -15,6 +15,7 @@ mod taps;
 pub(crate) mod trial;
 mod zone;
 
+use super::pairs;
 use super::pour::fill;
 use missing::missing;
 use negotiate::Router;
@@ -31,12 +32,15 @@ pub fn route(d: &Design, placements: Vec<Placement>, seed: u64) -> Layout {
     let split = Split::new(d);
     let d = &split.design;
     let mut scene = Scene::new(d, &l.placements);
+    let laid = pairs::lay(d, &scene, &l.placements);
+    scene.take(&laid);
     let stubs = split.open(&mut scene, &l.placements);
     let mut router = Router::new(&scene, prices(seed, &scene.roles));
     let mut order: Vec<usize> = (0..router.nets.len()).collect();
     order.sort_by_key(|n| lot(seed, *n as u64));
     router.run(&order);
     draw::draw(&router, &mut l);
+    l.tracks.extend(laid.tracks);
     l.tracks.extend(stubs);
     let fills = fill(d, &scene, &l);
     l.unrouted = missing(&scene, &l, &fills);

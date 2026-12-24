@@ -97,8 +97,21 @@ module Stage {
     port gnd ground
     port fault
     port warn
+    // The motor of the tests takes 2.4 A at the most.
+    net SH_A amps 3A
+    net SH_B amps 3A
+    net SH_C amps 3A
+    net SL_A amps 3A
+    net SL_B amps 3A
+    net SL_C amps 3A
 
     u: Drv8301
+    SH_A -- u.SH_A
+    SH_B -- u.SH_B
+    SH_C -- u.SH_C
+    SL_A -- u.SL_A
+    SL_B -- u.SL_B
+    SL_C -- u.SL_C
     u.PVDD1 -- vbus
     u.PVDD2 -- vbus
     u.EN_BUCK -- gnd
@@ -106,7 +119,7 @@ module Stage {
     u.GND -- gnd
     u.REF -- v3v3
     u.DTC -- rdtc: Res(1k) -- gnd
-    u.CP1 -- ccp: Cap(22nF, volts: 50V) -- u.CP2
+    u.CP1 -- ccp: Cap(22nF, volts: 50V) { near u.CP1 within 5mm } -- u.CP2
     u.GVDD -- cgvdd: Cap(2.2uF, volts: 25V) { near u.GVDD within 5mm } -- gnd
     u.DVDD -- cdvdd: Cap(1uF, volts: 10V) { near u.DVDD within 4mm } -- gnd
     u.AVDD -- cavdd: Cap(1uF, volts: 16V) { near u.AVDD within 4mm } -- gnd
@@ -207,7 +220,7 @@ module StageByPins {
     u.GND -- gnd
     u.REF -- v3v3
     u.DTC -- rdtc: Res(1k) -- gnd
-    u.CP1 -- ccp: Cap(22nF, volts: 50V) -- u.CP2
+    u.CP1 -- ccp: Cap(22nF, volts: 50V) { near u.CP1 within 5mm } -- u.CP2
     u.GVDD -- cgvdd: Cap(2.2uF, volts: 25V) { near u.GVDD within 5mm } -- gnd
     u.DVDD -- cdvdd: Cap(1uF, volts: 10V) { near u.DVDD within 4mm } -- gnd
     u.AVDD -- cavdd: Cap(1uF, volts: 16V) { near u.AVDD within 4mm } -- gnd
@@ -330,7 +343,7 @@ module Alone {
     u.BIAS -- rbias: Res(1M) -- gnd
     u.REF -- v3v3
     u.DTC -- rdtc: Res(1k) -- gnd
-    u.CP1 -- ccp: Cap(22nF, volts: 50V) -- u.CP2
+    u.CP1 -- ccp: Cap(22nF, volts: 50V) { near u.CP1 within 5mm } -- u.CP2
     u.GVDD -- cgvdd: Cap(2.2uF, volts: 25V) { near u.GVDD within 5mm } -- gnd
     u.DVDD -- cdvdd: Cap(1uF, volts: 10V) { near u.DVDD within 4mm } -- gnd
     u.AVDD -- cavdd: Cap(1uF, volts: 16V) { near u.AVDD within 4mm } -- gnd

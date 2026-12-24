@@ -12,7 +12,7 @@ use crate::search::{Fit, REDRAWN, SAME, Where, middle, placed, turn};
 use crate::silk::Writing;
 use crate::tables::Listed;
 use nihilo_geom::{Point, Rect};
-use nihilo_ir::{Diag, Diags, Face, Footprint, PadKind, PartClass};
+use nihilo_ir::{Diag, Diags, Face, Footprint, PartClass};
 use std::collections::BTreeMap;
 
 /// Unplated holes this close to the pads of a part guide it.
@@ -96,7 +96,7 @@ impl Finder<'_> {
 
     /// Whether pads without anything written about them are for [`Finder::patterns`].
     fn pattern_waits(&self, library: &Library, lands: &[usize]) -> bool {
-        let of_size = |f: &&Footprint| f.pads.iter().filter(|p| p.kind != PadKind::Npth).count() == lands.len();
+        let of_size = |f: &&Footprint| f.pads.iter().filter(|p| p.kind.is_land()).count() == lands.len();
         library
             .types
             .iter()
@@ -197,7 +197,7 @@ impl Finder<'_> {
             let k = (0..left.len()).min_by(|a, b| far(&left[*a]).total_cmp(&far(&left[*b])))?;
             Some(left.swap_remove(k))
         };
-        let lands = f.pads.iter().map(|p| if p.kind == PadKind::Npth { None } else { nearest(p, &mut left) }).collect();
+        let lands = f.pads.iter().map(|p| if p.kind.is_land() { nearest(p, &mut left) } else { None }).collect();
         Fit { at: frame.at, rot: frame.rot, layer: frame.layer, lands, holes: pegs, off: 0.0 }
     }
 

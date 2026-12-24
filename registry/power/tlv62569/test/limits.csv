@@ -1,0 +1,15 @@
+# TLV62569, SLVSDG1C, October 2017
+# SW may go from -3.0 V to 9 V for less than 10 ns while switching. PG belongs to the P versions; the DBV part has no such pin.
+# Limits that hang on another pin, or that the package has no word for:
+# Tlv62569 absolute SW: -0.3V to VIN+0.3V, page 3
+part,what,pin,low,high,page
+Tlv62569,absolute,VIN,-0.3V,6V,3
+Tlv62569,absolute,EN,-0.3V,6V,3
+Tlv62569,absolute,FB,-0.3V,5.5V,3
+Tlv62569,operating,VIN,2.5V,5.5V,4
+Tlv62569,amps,,,2A,4
+Tlv62569,theta-ja,,,188.2C/W,4
+Tlv62569,junction,,-40C,125C,4
+Tlv62569,esd-hbm,,,2kV,4
+# SW for less than 10 ns; otherwise -0.3 V to VIN + 0.3 V.
+Tlv62569,absolute,SW,-3V,9V,3

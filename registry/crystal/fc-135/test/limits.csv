@@ -1,0 +1,8 @@
+# Seiko Epson, FC-135
+part,what,pin,low,high,page
+Fc135,amps,,,,-
+Fc135,peak-amps,,,,-
+Fc135,volts,,,,-
+Fc135,theta-ja,,,,-
+Fc135,ambient,,-40C,85C,1
+Fc135,esd-hbm,,,,-

@@ -1,0 +1,14 @@
+package "1.0.0"
+brief "Source with a resistance: surges, chargers, wrong polarity"
+
+// Behind `ohms` it gives any voltage, either way round. `BenchSource(10ohm)` at 100 V sends 1 A into
+// a clamp at 90 V.
+part BenchSource {
+    class harness
+    brief "Voltage behind a resistance"
+    param ohms resistance 1ohm
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 0V -1000V..1000V "voltage without load"
+    model { supply s P N volts volts ohms ohms }
+}

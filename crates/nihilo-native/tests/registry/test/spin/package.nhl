@@ -1,0 +1,68 @@
+package "1.0.0"
+brief "Motors made of circuit elements"
+
+part Brushed {
+    class harness
+    brief "A motor with brushes that weighs something and rubs"
+    param inertia number 1e-5
+    param dry number 0
+    param viscous number 0
+    stimulus load 0 -10..10 "N m that somebody applies to it"
+    stimulus look 0 0..1000 "says how it turns"
+    pin 1 A passive
+    pin 2 B passive
+    pin 3 SHAFT analog
+    pin 4 GND ground
+    port out shaft { shaft SHAFT }
+    model { dcmotor m A B ohms 2ohm henries 1mH kt 0.02 }
+    behavior "spin.c" { symbol brushed }
+}
+
+part Switched {
+    class harness
+    brief "The same behind one switching leg"
+    param inertia number 1e-6
+    param dry number 0.002
+    param viscous number 2e-6
+    param hertz frequency 20kHz
+    stimulus load 0 -10..10 "N m that somebody applies to it"
+    stimulus look 0 0..1000 "says how it turns"
+    pin 1 A passive
+    pin 2 SHAFT analog
+    pin 3 GND ground
+    port out shaft { shaft SHAFT }
+    model {
+        bridge h A M GND duty 0.6 hertz hertz ron_high 50mohm ron_low 50mohm
+        dcmotor m M GND ohms 2ohm henries 0.1mH kt 0.02
+    }
+    behavior "spin.c" { symbol switched }
+}
+
+part Phased {
+    class harness
+    brief "A motor with magnets and a perfect drive that turns `volts` with them"
+    param inertia number 1e-4
+    param dry number 0
+    param viscous number 0
+    stimulus volts 0 -100..100 "amplitude across the magnets"
+    stimulus load 0 -10..10 "N m that somebody applies to it"
+    stimulus look 0 0..1000 "says how it turns"
+    pin 1 SHAFT analog
+    pin 2 GND ground
+    port out shaft { shaft SHAFT }
+    model {
+        supply u U GND volts 0V ohms 1mohm
+        supply v V GND volts 0V ohms 1mohm
+        supply w W GND volts 0V ohms 1mohm
+        pmsm m U V W ohms 0.1ohm henries 50uH kt 0.05 poles 14
+    }
+    behavior "spin.c" { symbol phased }
+}
+
+part Bare {
+    class harness
+    brief "A motor of which nobody says what it turns"
+    pin 1 A passive
+    pin 2 B passive
+    model { dcmotor m A B ohms 2ohm henries 1mH kt 0.02 }
+}

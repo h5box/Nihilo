@@ -18,6 +18,20 @@ Thvd1450,ambient,,-40C,125C,9
 Thvd1450,theta-ja,,,114.3C/W,9
 # all other pins; bus pins and GND 30 kV
 Thvd1450,esd-hbm,,,8kV,8
+Thvd2450,absolute,VCC,-0.5V,7V,4
+Thvd2450,absolute,A,-70V,70V,4
+Thvd2450,absolute,B,-70V,70V,4
+Thvd2450,absolute,D,-0.3V,5.7V,4
+Thvd2450,absolute,DE,-0.3V,5.7V,4
+Thvd2450,absolute,RE,-0.3V,5.7V,4
+Thvd2450,operating,VCC,3V,5.5V,5
+Thvd2450,max,R,,8mA,5
+Thvd2450,max,A,,60mA,5
+Thvd2450,max,B,,60mA,5
+Thvd2450,junction,,,150C,5
+Thvd2450,ambient,,-40C,125C,5
+Thvd2450,theta-ja,,,115.9C/W,5
+Thvd2450,esd-hbm,,,8kV,4
 # SN65HVD72/75/78, SLLSE11H, March 2019 (its VCC maximum is 5 V; the older Chinese ZHCS823F of December 2016 has 5.5 V). The receiver output has no voltage rating.
 Sn65hvd75,absolute,VCC,-0.5V,5V,5
 Sn65hvd75,absolute,A,-13V,16.5V,5

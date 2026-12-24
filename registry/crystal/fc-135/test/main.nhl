@@ -1,0 +1,26 @@
+// The load that the datasheet asks for, made of two capacitors. Direct current does not pass: of 3 V only what 1 pF and 18 pF divide gets through.
+use passive
+use crystal/fc-135
+use world/bench-supply
+
+device Clocked {
+    net XIN
+    net XOUT
+    net GND ground
+    y: Fc135
+    y.X1 -- XIN
+    y.X2 -- XOUT
+    XIN -- c1: Cap(18pF) -- GND
+    XOUT -- c2: Cap(18pF) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- XIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario blocks for 10ms {
+    at 1ms set supply.volts 3V over 1us
+    expect volts XOUT 90mV..170mV from 1.1ms to 1.2ms
+}

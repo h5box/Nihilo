@@ -16,7 +16,7 @@ use nihilo_ir::*;
 use std::f64::consts::PI;
 
 /// Watts per metre and kelvin.
-const COPPER: f64 = 385.0;
+pub(crate) const COPPER: f64 = 385.0;
 /// Laminate along its glass fibres and across them: Azar and Graebner,
 /// "Experimental determination of thermal conductivity of printed wiring boards",
 /// SEMI-THERM 1996.
@@ -59,6 +59,19 @@ pub struct Heats<'a> {
 /// The same with all that is known about the heat.
 pub fn heat_with(d: &Design, l: &Layout, heats: &Heats, ambient_c: f64) -> ThermalReport {
     solved(d, l, heats, ambient_c, cell(d))
+}
+
+/// Kelvin above the room of the warmest place at which each of these makes heat, when nothing else
+/// on the board does.
+pub(crate) fn by_currents(d: &Design, l: &Layout, copper: &[Vec<CopperHeat>]) -> Vec<f64> {
+    let mut model = Model::new(d, l, &[], d.limits.ambient_c.max + KELVIN, cell(d) / 2.0);
+    model.load(&Heats { copper: &copper.concat(), ..Heats::default() });
+    model.settle();
+    let warmest = |all: &Vec<CopperHeat>| {
+        let nodes = all.iter().filter_map(|h| model.copper_at(h));
+        nodes.map(|n| model.rise[n]).fold(0.0, f64::max)
+    };
+    copper.iter().map(warmest).collect()
 }
 
 /// Millimetres of a cell of the report.
@@ -272,15 +285,21 @@ impl<'a> Model<'a> {
     fn add_currents(&mut self, all: &[CopperHeat]) {
         let mut sums = vec![0.0; self.nodes];
         for h in all {
-            let (layer, Some(cell)) = (h.layer.index(), self.lattice.cell_at(h.at)) else { continue };
-            let sheet = &self.copper[layer];
-            if let Some(piece) = sheet.piece_at(h.at).or_else(|| sheet.pieces_of(cell).next()) {
-                sums[self.copper_node(layer, piece)] += h.watts;
-            } else {
-                self.shares(cell).for_each(|(p, share)| sums[self.laminate_node(self.planes[layer], p)] += share * h.watts);
+            if let Some(node) = self.copper_at(h) {
+                sums[node] += h.watts;
+            } else if let Some(cell) = self.lattice.cell_at(h.at) {
+                let plane = self.planes[h.layer.index()];
+                self.shares(cell).for_each(|(p, share)| sums[self.laminate_node(plane, p)] += share * h.watts);
             }
         }
         self.currents = sums.into_iter().enumerate().filter(|(_, w)| *w > 0.0).collect();
+    }
+
+    fn copper_at(&self, h: &CopperHeat) -> Option<usize> {
+        let (layer, cell) = (h.layer.index(), self.lattice.cell_at(h.at)?);
+        let sheet = &self.copper[layer];
+        let piece = sheet.piece_at(h.at).or_else(|| sheet.pieces_of(cell).next())?;
+        Some(self.copper_node(layer, piece))
     }
 
     /// Watts per node that currents make at the present temperatures. Copper that melts gets no
@@ -403,7 +422,8 @@ impl<'a> Model<'a> {
             let ends = self.copper.iter().enumerate().filter_map(|(layer, s)| Some((layer, self.copper_node(layer, s.piece_at(middle)?))));
             let area = |s: &Shape| nihilo_geom::area(&[s.polygon(TOLERANCE_MM / 10.0).into()]);
             let (hollow, whole) = (area(&hole.shape), area(&hole.shape.grown(PLATING_MM)));
-            let filling = if matches!(hole.origin, copper::Origin::Pad(..)) { SOLDER * hollow } else { 0.0 };
+            let soldered = matches!(hole.origin, copper::Origin::Pad(part, i) if self.d.footprint(part).pads[i].kind == PadKind::Tht);
+            let filling = if soldered { SOLDER * hollow } else { 0.0 };
             for two in ends.collect::<Vec<_>>().windows(2) {
                 let [(upper, from), (lower, to)] = [two[0], two[1]];
                 let long = (self.foils[lower].depth_mm - self.foils[upper].depth_mm) * 1e-3;
@@ -454,8 +474,8 @@ impl<'a> Model<'a> {
                 self.d.footprint(at.part).pads.iter().filter(|p| p.kind == PadKind::Tht).filter_map(|p| p.drill).map(|(w, h)| w * h).sum();
             let (w, h, tall) = body.size_mm;
             let gap = body.offset_mm.2;
-            let raised = gap >= RAISED_MM && leads > 0.0;
-            let total = if raised {
+            let raised = gap >= RAISED_MM && !lands.is_empty();
+            let total = if raised && leads > 0.0 {
                 // Leads take up about half of their holes.
                 BRASS * 0.5 * leads * 1e-3 / gap
             } else {
@@ -528,9 +548,9 @@ impl<'a> Model<'a> {
     /// thin wires and take no part, unless all pads are of about the same size.
     fn lands(&self, at: &Placement, stated: bool) -> Vec<(usize, f64)> {
         let mut lands: Vec<(usize, f64)> = Vec::new();
-        let pads = &self.d.footprint(at.part).pads;
+        let pads: Vec<&Pad> = self.d.footprint(at.part).pads.iter().filter(|p| p.kind.is_land()).collect();
         let largest = pads.iter().map(|p| p.w * p.h).fold(0.0, f64::max);
-        for pad in pads.iter().filter(|p| !stated || p.w * p.h >= largest / 2.0) {
+        for pad in pads.into_iter().filter(|p| !stated || p.w * p.h >= largest / 2.0) {
             let ring = place::pad(at, pad).polygon(TOLERANCE_MM);
             for side in at.pad_faces(pad) {
                 for (_, (area, middle)) in self.lattice.overlaps(&ring) {

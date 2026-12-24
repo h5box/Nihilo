@@ -1,0 +1,11 @@
+# Maxim Integrated, MAX31855, 19-5793, Rev 5, 1/15, SO-8 (S8+4), pin configuration (top view) and pin description PDF page 7 (they agree)
+# PLUS and MINUS of a name are P and M here.
+pad,name,kind
+1,GND,ground
+2,TM,analog
+3,TP,analog
+4,VCC,power-in
+5,SCK,input
+6,CS,input
+7,SO,output
+8,DNC,no-connect

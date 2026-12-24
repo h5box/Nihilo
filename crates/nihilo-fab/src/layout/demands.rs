@@ -1,10 +1,10 @@
 //! Currents that a run has shown, for nets of which the source says none.
 
-use nihilo_geom::classes;
 use nihilo_ir::*;
+use serde::{Deserialize, Serialize};
 
 /// The most that one part puts into a net or takes from it.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Most {
     pub net: NetId,
     pub part: PartId,
@@ -13,21 +13,29 @@ pub struct Most {
 
 /// What runs have shown. Two digits of every number, rounded up, so that a run which differs a
 /// little gives the same board.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Shown {
     pub nets: Vec<(NetId, f64)>,
     pub most: Vec<Most>,
 }
 
 impl Shown {
-    /// From `nihilo_physics::demands`. What the source states counts instead of a run: somebody
-    /// has thought about more than was simulated. Ground is an area anyway.
+    /// From `nihilo_physics::demands`. The larger of a run and of what the source states counts, and
+    /// where it states something, any part may take all of it: somebody has thought about more than
+    /// was simulated. Ground is an area anyway.
     pub fn by(d: &Design, demands: &[Demand]) -> Shown {
         let mut s = Shown::default();
-        for x in demands.iter().filter(|x| x.net != d.ground && d.nets[x.net].class.amps.is_none()) {
-            s.nets.push((x.net, amps(&d.board, x.width_mm)));
+        for x in demands.iter().filter(|x| x.net != d.ground) {
+            let (amps_shown, said) = (amps(d, x.width_mm), d.nets[x.net].class.amps);
+            if said.is_some_and(|said| said >= amps_shown) {
+                continue;
+            }
+            s.nets.push((x.net, amps_shown));
+            if said.is_some() {
+                continue;
+            }
             for (pin, width) in &x.pins {
-                let amps = amps(&d.board, *width);
+                let amps = amps(d, *width);
                 match s.most.iter_mut().find(|m| (m.net, m.part) == (x.net, pin.part)) {
                     Some(m) => m.amps += amps,
                     None => s.most.push(Most { net: x.net, part: pin.part, amps }),
@@ -47,10 +55,11 @@ impl Shown {
 
 /// What a track of this width carries for good. A current of a second counts as the smaller one that
 /// asks for as much copper.
-fn amps(board: &BoardSpec, width_mm: f64) -> f64 {
-    let exact = classes::amps_for(board, Copper::TOP, width_mm);
+fn amps(d: &Design, width_mm: f64) -> f64 {
+    let exact = nihilo_physics::lasting_amps(d, width_mm);
     let digit = 10f64.powi(exact.log10().floor() as i32 - 1);
-    // Whole numbers over whole numbers print as what they are.
-    let steps = (exact / digit - 1e-9).ceil();
+    // What a run measures is off by some millionths. Whole numbers over whole numbers print as what
+    // they are.
+    let steps = (exact / digit - 1e-3).ceil();
     if digit < 1.0 { steps / (1.0 / digit).round() } else { steps * digit }
 }

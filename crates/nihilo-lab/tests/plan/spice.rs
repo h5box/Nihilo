@@ -73,11 +73,12 @@ fn elements(d: &Design, id: PartId, s: &mut String) {
                 let (a, k) = if e.kind == ElementKind::Nmos { (source, drain) } else { (drain, source) };
                 diode(s, &name, a, k, (v("body_is"), v("body_n"), v("body_rs"), 0.0));
             }
-            // Below 0.5 V its own consumption follows the voltage, and it gives nothing.
-            ElementKind::Ldo => resistor(&at[0], &at[2], 0.5 / v("iq")),
-            ElementKind::Load => resistor(&at[0], &at[1], v("volts_min") / v("amps")),
+            // Nothing of that conducts at the volts of a meter.
+            ElementKind::Ldo => {}
+            ElementKind::Load => assert!(v("volts_min") > 0.4),
             ElementKind::Switch => resistor(&at[0], &at[1], if v("closed") >= 0.5 { v("ron") } else { v("roff") }),
             ElementKind::Supply => panic!("a real part with a source in it"),
+            kind => unimplemented!("{}", kind.name()),
         }
     }
 }

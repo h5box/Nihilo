@@ -1,0 +1,5 @@
+kind = alarm
+press = set b/stop.pressed 1
+net = b/OUT
+limit = 1V
+why = a bipolar transistor conducts from everywhere to everywhere, whatever its base has

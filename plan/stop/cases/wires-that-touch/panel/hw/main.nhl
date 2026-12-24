@@ -1,0 +1,8 @@
+use case/parts
+use connector/jst-xh
+
+device Panel {
+    net GND ground
+    j: Xh3; j.P3 -- GND
+    stop: Mushroom; stop.A -- j.P1; stop.B -- j.P2
+}

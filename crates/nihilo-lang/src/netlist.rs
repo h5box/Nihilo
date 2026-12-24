@@ -245,7 +245,10 @@ pub fn resolve_parts(e: &mut Elab, g: &Groups) -> Vec<Option<Resolved>> {
         e.parts[i].minimums = minimums;
         let p = &e.parts[i];
         match resolved {
-            Ok(r) => out.push(Some(r)),
+            Ok(r) => {
+                e.parts[i].template = e.parts[i].template.as_row(r.row);
+                out.push(Some(r));
+            }
             Err(d) => {
                 let d = d.about(p.path.clone());
                 e.diags.push(d);
@@ -276,7 +279,8 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
     for &old in &order {
         let p = &e.parts[old];
         let def = &p.template.def;
-        let d = defs.iter().position(|x| x.name == def.name && x.package == def.package).unwrap_or_else(|| {
+        let one = |x: &PartDef| x.name == def.name && x.package == def.package && (p.template.variants.is_empty() || x == def);
+        let d = defs.iter().position(one).unwrap_or_else(|| {
             defs.push(def.clone());
             defs.len() - 1
         });
@@ -326,15 +330,15 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
     let mut functions = Vec::new();
     let mut buses = Vec::new();
     for r in &e.requests {
-        let Some(choice) = r.choice else { continue };
+        let Some((choice, pins)) = &r.choice else { continue };
         let def = &e.parts[r.part].template.def;
         let f = def.functions.iter().find(|f| f.interface == r.interface)?;
-        let m = &f.maps[choice];
+        let m = &f.maps[*choice];
         functions.push(PinFunction {
             part: new_id[r.part],
             label: r.label.clone(),
             interface: r.interface,
-            pins: f.roles.iter().cloned().zip(m.pins.iter().copied()).collect(),
+            pins: f.roles.iter().cloned().zip(pins.iter().copied()).collect(),
             peripheral: m.peripheral.clone(),
             channel: m.channel,
             remap: m.remap.clone(),
@@ -406,6 +410,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         limits: Limits::default(),
         // Comes last, see `firmware`.
         firmware: Vec::new(),
+        libraries: e.libraries.iter().map(|(package, drivers)| Library { package: package.clone(), drivers: drivers.clone() }).collect(),
         scenarios: Vec::new(),
         search: SearchSpace::default(),
         notes: Vec::new(),
@@ -502,7 +507,7 @@ pub fn firmware(m: &Manifest, d: &Design, diags: &mut Diags) -> Vec<FirmwareSpec
 /// The nets that are laid side by side. A net can have only one other beside it.
 fn pairs(e: &mut Elab, g: &Groups) -> Vec<NetPair> {
     let mut out: Vec<NetPair> = Vec::new();
-    for (ends, ohms, at) in std::mem::take(&mut e.pairs) {
+    for (ends, [ohms, skew_mm], at) in std::mem::take(&mut e.pairs) {
         let ends = ends.map(|t| g.of[t]);
         let [Some(a), Some(b)] = ends else { continue };
         let name = |n: usize| &g.nets[n].name;
@@ -518,7 +523,7 @@ fn pairs(e: &mut Elab, g: &Groups) -> Vec<NetPair> {
             Some(what) => {
                 e.diags.push(Diag::error("E051", what).at(&at).help("write it as `pair USB_DP USB_DM 90ohm`, once for two signals"))
             }
-            None => out.push(NetPair { nets: [a, b], ohms, origin: Some(at) }),
+            None => out.push(NetPair { nets: [a, b], ohms, skew_mm, origin: Some(at) }),
         }
     }
     out

@@ -1,7 +1,8 @@
 package "1.0.0"
-brief "JST PH: headers for cables, 2.0 mm, 2 A on each contact"
+brief "JST PH and one that fits its plug: headers for cables, 2.0 mm, 2 A on each contact"
 // JST's sheet "PH CONNECTOR", pages 1 and 3. The board layout is seen from the side of the header:
-// pin 1 is on the left while the opening is below.
+// pin 1 is on the left while the opening is below. JST's edition of January 2026 says -40 to 105 C;
+// the older ones, and with them the parts on the shelves, -25 to 85 C.
 // The plug goes in one way only, and that protects from nothing: batteries with this plug are sold
 // with plus on contact 1 as well as on contact 2. Look at the battery, and let the circuit behind
 // the header survive both.
@@ -11,7 +12,7 @@ part PhSide2 {
     brief "JST PH header, 2 pins, 2.0 mm, lying, 2 A; takes the housing PHR-2 with contacts SPH-002T-P0.5S"
     pin 1 P1 passive max 2A
     pin 2 P2 passive max 2A
-    rating { amps 2A; volts 100V; ambient -40C..105C }
+    rating { amps 2A; volts 100V; ambient -25C..85C }
     source {
         maker "JST"; mpn "S2B-PH-K-S(LF)(SN)"; lcsc "C173752"
         cpl 180deg
@@ -27,4 +28,36 @@ part PhSide2 {
     }
     body 5.9mm x 7.6mm x 4.8mm at 0mm -2.45mm 0mm leads 3.4mm color "#e8e4d4"
     opening plug 7mm x 6mm at 0mm -6.25mm 2.4mm
+}
+
+part PhSmd2 {
+    class connector
+    brief "XYECONN XY-S2B-PH-SM4-TB, header for the plug of JST PH, 2 pins, 2.0 mm, lying, soldered on the surface, 2 A"
+    // Its drawing numbers no contact. As in the header above 1 is on the left while the opening is
+    // below: that is where the notch of the housing is.
+    pin 1 P1 passive max 2A
+    pin 2 P2 passive max 2A
+    // Solder tabs that take the pull of the cable.
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    rating { amps 2A; volts 250V; ambient -25C..85C }
+    source {
+        maker "XYECONN"; mpn "XY-S2B-PH-SM4-TB"; lcsc "C54582899"
+        cpl 0deg
+        price 0.0472USD from 10; price 0.0375USD from 100; price 0.0327USD from 300
+        price 0.0291USD from 1000; price 0.0262USD from 5000; price 0.0248USD from 10000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/989811e30ec9c4bae1f0bfff00a41c98.pdf"
+    }
+    footprint "PH-SM4-2" {
+        pad 1 rect 1mm x 3.5mm at -1mm 2.85mm
+        pad 2 rect 1mm x 3.5mm at 1mm 2.85mm
+        pad M1 rect 1.5mm x 3.5mm at -3.35mm -2.85mm
+        pad M2 rect 1.5mm x 3.5mm at 3.35mm -2.85mm
+        // The drawing shows no edge of a board; the housing ends 0.2 mm before the tabs do.
+        edge bottom 5.1mm
+        pin1 -2.2mm 3.8mm
+    }
+    body 8mm x 7.6mm x 5.6mm at 0mm -0.6mm 0mm color "#e8e4d4"
+    // The plug passes above the board, whose edge is 0.7 mm farther out; 5 mm for its height is an estimate.
+    opening plug 7mm x 5mm at 0mm -4.4mm 2.9mm
 }

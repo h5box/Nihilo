@@ -1,0 +1,15 @@
+# ON Semiconductor, ESD5Z2.5T1/D, rev 13, December 2014
+part,what,pin,low,high,page
+Esd5z5v0,amps,,,,-
+# IPP, 8/20 us.
+Esd5z5v0,peak-amps,,,9.4A,3
+# Working peak reverse voltage; breakdown 6.2 V min. 5.0 V on page 3: no limit.
+Esd5z5v0,volts,,,,-
+# Steady, FR-4 with 1 cm2 pad; pulsed 174 W (p3).
+Esd5z5v0,watts,,,500mW,2
+Esd5z5v0,theta-ja,,,,-
+Esd5z5v0,junction,,-55C,150C,2
+Esd5z5v0,ambient,,,,-
+# p1 says "> 16 kV".
+Esd5z5v0,esd-hbm,,,16kV,2
+Esd5z5v0,esd-contact,,,30kV,2

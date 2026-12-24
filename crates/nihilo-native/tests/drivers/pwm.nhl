@@ -1,0 +1,19 @@
+//! hal_pwm_set
+device Pwm {
+    @chip
+    net mean
+    mcu.pwm(wave) -- smooth: Res(10k) -- mean -- hold: Cap(100nF) -- GND
+}
+scenario it for 260ms {
+    @on
+    // 10 kHz, 30 %
+    expect frequency wave 9.6kHz..10.4kHz from 30ms to 55ms
+    expect volts mean 0.90V..1.08V from 30ms to 55ms
+    // 2 kHz, 80 %
+    expect frequency wave 1.92kHz..2.08kHz from 80ms to 105ms
+    expect volts mean 2.3V..2.95V from 80ms to 105ms
+    // All of the period, then a duty of 0, then a frequency of 0
+    expect volts wave 3.2V..3.4V from 130ms to 155ms
+    expect volts wave -0.1V..0.1V from 180ms to 205ms
+    expect volts wave -0.1V..0.1V from 230ms to 255ms
+}

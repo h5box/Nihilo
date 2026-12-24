@@ -213,14 +213,11 @@ impl Library {
             let size = values::size_code(&l.footprint);
             let fits_size = |r: &Row| size.is_none() || values::size_code(r.get("footprint")).is_none_or(|s| Some(s) == size);
             for (i, r) in t.rows.iter().enumerate().filter(|(_, r)| fits_size(r)) {
-                let fits = |column: &str, want: Option<f64>, enough: fn(f64, f64) -> bool| match (want, cell(r, column)) {
-                    (Some(want), Some(have)) => enough(have, want),
-                    _ => true,
-                };
                 let value = values::loose(r.get("value")).zip(wanted.value).is_some_and(|(a, b)| values::equal(a, b));
                 if value
-                    && fits("volts", wanted.volts, |have, want| have >= want)
-                    && fits("tolerance", wanted.tolerance, |have, want| have <= want)
+                    // Where all pieces bear the same, the part says it and not each line.
+                    && wanted.volts.zip(cell(r, "volts").or(t.def.ratings.volts)).is_none_or(|(want, have)| have >= want)
+                    && wanted.tolerance.zip(cell(r, "tolerance")).is_none_or(|(want, have)| have <= want)
                 {
                     out.push(Candidate { ty, row: Some(i), certain: false });
                 }
@@ -296,8 +293,8 @@ mod tests {
         assert_eq!(names(&l, listed("Q1", "AO3400A", "", "")), of("Ao3400a", ""));
         assert_eq!(names(&l, listed("D1", "", "C12624", "")), of("Led", "C12624"));
         let caps = names(&l, listed("C1", "0.1uF 50V", "", ""));
-        assert!(!caps.is_empty() && caps.iter().all(|(ty, _, certain)| ty == "Cap" && !certain), "{caps:?}");
-        assert!(names(&l, listed("C1", "100nF 900V", "", "")).is_empty());
+        assert!(!caps.is_empty() && caps.iter().all(|(ty, _, certain)| ["Cap", "Cap100v"].contains(&&ty[..]) && !certain), "{caps:?}");
+        assert_eq!(names(&l, listed("C1", "100nF 900V", "", "")), []);
         // A number of another part is not replaced by one with the same value.
         assert!(names(&l, listed("R1", "100R", "C999999", "")).is_empty());
         assert!(names(&l, listed("R1", "NE555", "", "")).is_empty());
@@ -313,10 +310,10 @@ mod tests {
             let sizes = found.iter().map(|c| l.types[c.ty].rows[c.row.expect("a row")].get("footprint"));
             sizes.collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>().join(" ")
         };
-        assert_eq!(
-            (of(""), of("Odd"), of("C_0603_1608Metric"), of("1608_C")),
-            ("0603 0805".into(), "0603 0805".into(), "0603".into(), "0603".into())
-        );
-        assert_eq!((of("C_0402_1005Metric"), of("C1206")), (String::new(), String::new()));
+        // Whatever sizes there are, a name that says nothing leaves them all.
+        let all = of("");
+        assert!(all.contains("0603") && all.contains("0805") && of("Odd") == all, "{all}");
+        assert_eq!((of("C_0603_1608Metric"), of("1608_C")), ("0603".into(), "0603".into()));
+        assert_eq!((of("C_0402_1005Metric"), of("C1812")), (String::new(), String::new()));
     }
 }

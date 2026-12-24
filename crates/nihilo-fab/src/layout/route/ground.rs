@@ -360,7 +360,7 @@ impl<'a> Stitcher<'a> {
         let vias = net.vias(r);
         let mut starts: Vec<usize> = vias.iter().flat_map(|k| r.column(*k as usize)).collect();
         starts.extend(net.pads.iter().flat_map(|pad| router.spoke_ends(net, *pad)));
-        let thermal = net.pads.iter().zip(&net.inner).filter(|(pad, _)| router.scene.pads[**pad].kind == Kind::Via);
+        let thermal = net.pads.iter().zip(&net.inner).filter(|(pad, _)| matches!(router.scene.pads[**pad].kind, Kind::Via | Kind::Barrel));
         starts.extend(thermal.flat_map(|(_, inner)| inner.iter().map(|k| *k as usize)));
         s.reach(&starts);
         vias.into_iter().for_each(|k| s.take(k as usize));

@@ -1,0 +1,23 @@
+# CH32V003F4P6, WCH, column TSSOP20 (the SECOND number column) of table 2-1; agrees with the drawing of CH32V003F4P6 on p12 in all 20 pins. From above: 1..10 down the left, 11..20 up the right.
+pad,name,kind
+# PD7 is NRST (default alternate function), PD1 is SWIO, PA1/PA2 are OSCI/OSCO. 5 V tolerant (FT): PC1 PC2 PC5 PC6 only.
+1,PD4,bidir
+2,PD5,bidir
+3,PD6,bidir
+4,PD7,bidir
+5,PA1,bidir
+6,PA2,bidir
+7,VSS,ground
+8,PD0,bidir
+9,VDD,power-in
+10,PC0,bidir
+11,PC1,bidir
+12,PC2,bidir
+13,PC3,bidir
+14,PC4,bidir
+15,PC5,bidir
+16,PC6,bidir
+17,PC7,bidir
+18,PD1,bidir
+19,PD2,bidir
+20,PD3,bidir

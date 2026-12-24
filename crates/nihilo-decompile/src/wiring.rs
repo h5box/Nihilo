@@ -3,7 +3,7 @@
 use crate::board::Board;
 use crate::library::Library;
 use crate::parts::{Found, own::pin_name};
-use nihilo_ir::{Diag, Diags, Interface, PadKind, PartClass, PinKind};
+use nihilo_ir::{Diag, Diags, Interface, PartClass, PinKind};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -58,7 +58,7 @@ pub fn wire(board: &Board, found: &Found, library: &Library, notes: &mut Diags) 
         let t = &library.types[part.ty];
         let f = t.footprint(part.footprint);
         let on_pin = |pads: &[String]| {
-            let own = f.pads.iter().zip(&part.fit.lands).filter(|(p, _)| p.kind != PadKind::Npth && pads.contains(&p.num));
+            let own = f.pads.iter().zip(&part.fit.lands).filter(|(p, _)| p.kind.is_land() && pads.contains(&p.num));
             let mut nets: Vec<usize> = own.filter_map(|(_, l)| board.lands.pads[(*l)?].net).collect();
             nets.sort_unstable();
             nets.dedup();

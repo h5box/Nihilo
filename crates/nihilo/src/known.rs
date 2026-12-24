@@ -1,6 +1,6 @@
 //! What `fab` and `view` find out about a device, stage by stage.
 
-use crate::stages::{Played, Sound, built, laid_out, played};
+use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_out, played};
 use crate::view;
 use nihilo_fab::{LayoutOptions, Shown};
 use nihilo_ir::*;
@@ -8,6 +8,9 @@ use nihilo_lab::Watch;
 use nihilo_mech::{Enclosure, Solid, enclosure};
 use nihilo_native::{Firmware, Image};
 use serde_json::json;
+
+/// Long enough for the copper of a board to get warm, and as long as devices are tried under load.
+const TEN_MINUTES: f64 = 600.0;
 
 /// Plastic is modelled in cubic millimetres and paid by weight.
 pub const MM3_PER_CM3: f64 = 1000.0;
@@ -19,6 +22,9 @@ pub struct Known {
     /// The simulator.
     pub image: Option<Image>,
     pub runs: Vec<SimReport>,
+    /// Large currents that the runs have shown. The rules, KiCad and the report judge what was laid
+    /// for them; whatever is kept under the name of the device goes by the source alone.
+    pub shown: Shown,
     pub layout: Option<Layout>,
     pub enclosure: Option<Enclosure>,
     pub physics: Option<PhysicsReport>,
@@ -59,27 +65,32 @@ impl Known {
             w.say(format!("nothing has changed for {} since an earlier run, so it was not repeated", kept.join(", ")));
         }
         self.runs = runs;
+        // Those of a package, to the last digit.
+        if fidelity == Fidelity::Exact && !self.runs.is_empty() {
+            keep_currents(&s.project, &shown_by(d, &self.runs));
+        }
         self.found.extend(nihilo_native::findings(d, &self.runs));
         self.image = Some(image);
     }
 
     /// The board, what is made of plastic, what one device costs, and what the runs mean
-    /// for this board. From then on the design states the currents that the runs have shown where
-    /// the source says none: the rules, KiCad and the report judge what was laid for them.
-    pub fn lay_out(&mut self, s: &mut Sound, o: &LayoutOptions, w: &mut Watch) {
-        let shown = Shown::by(&s.design, &nihilo_physics::demands(&s.design, &self.runs));
-        self.layout = take(laid_out(s, &shown, o, w), &mut self.found);
-        // What the source says itself. The rest is judged by the runs, below.
-        self.found.extend(self.layout.as_ref().map(|l| nihilo_fab::remarks(&s.design, l)).unwrap_or_default());
-        s.design = shown.stated(&s.design);
+    /// for this board.
+    pub fn lay_out(&mut self, s: &Sound, o: &LayoutOptions, w: &mut Watch) {
+        self.shown = match self.runs.is_empty() {
+            true => currents_of(&s.project).unwrap_or_default(),
+            false => shown_by(&s.design, &self.runs),
+        };
+        self.found.extend(unsaid(&s.design, &self.shown).map(Diags::from).unwrap_or_default());
         let d = &s.design;
+        self.layout = take(laid_out(&s.project, d, &self.shown, o, w), &mut self.found);
         let layout = self.layout.as_ref();
         if let Some(l) = layout {
             w.say("checking the board");
-            self.found.extend(nihilo_fab::drc(d, l));
+            self.found.extend(nihilo_fab::drc(&self.shown.stated(d), l));
+            // What the source says itself. The rest is judged by the runs, below.
+            self.found.extend(nihilo_fab::remarks(d, l));
             self.enclosure = take(enclosure(d, l), &mut self.found).flatten();
-            let plastic = self.enclosure.iter().flat_map(printed).map(Solid::volume).sum::<f64>() / MM3_PER_CM3;
-            let cost = nihilo_fab::cost(d, l, plastic, d.limits.quantity);
+            let cost = nihilo_fab::cost(d, l, plastic_cm3(self.enclosure.as_ref()), d.limits.quantity);
             self.found.extend(too_dear(d, &cost).map(Diags::from).unwrap_or_default());
             self.cost = Some(cost);
         }
@@ -101,8 +112,10 @@ impl Known {
         let physics = PhysicsReport {
             thermal: layout.map(|l| heat(l, &before)),
             endurance: layout.and_then(|l| Some(nihilo_physics::endurance(d, l, &before, then.as_ref()?, lasting.as_ref()?))),
+            ten_minutes: layout
+                .and_then(|l| Some(nihilo_physics::heat_after(d, l, &before, then.as_ref()?, d.limits.ambient_c.max, TEN_MINUTES))),
             lasting,
-            rails: layout.map(|l| nihilo_physics::rails(d, l, runs)).unwrap_or_default(),
+            rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
             shunts: layout.map(|l| nihilo_physics::shunts(d, l, runs)).unwrap_or_default(),
             hot_loops: layout.map(|l| nihilo_physics::hot_loops(d, l, runs)).unwrap_or_default(),
             spacings: layout.map(|l| nihilo_physics::spacings(d, l, runs)).unwrap_or_default(),
@@ -132,8 +145,43 @@ impl Known {
     }
 }
 
+/// Currents that runs have shown, by the rules of the physics.
+pub fn shown_by(d: &Design, runs: &[SimReport]) -> Shown {
+    Shown::by(d, &nihilo_physics::demands(d, runs))
+}
+
+/// What the runs know better than the source, with the line that says it.
+fn unsaid(d: &Design, shown: &Shown) -> Option<Diag> {
+    let say = |&(net, amps): &(NetId, f64)| {
+        let n = &d.nets[net];
+        let volts = match (n.kind, n.volts) {
+            (NetKind::Power, Some(v)) => format!(" {}", format_si(v, Unit::Volt)),
+            _ => String::new(),
+        };
+        format!("`net {}{volts} amps {}`", n.name, format_si(amps, Unit::Ampere))
+    };
+    let lines: Vec<String> = shown.nets.iter().map(say).collect();
+    let first = shown.nets.first()?;
+    let text = match lines.len() {
+        1 => format!(
+            "{} needs copper for {} by the scenarios, and the source does not say so",
+            d.nets[first.0].name,
+            format_si(first.1, Unit::Ampere)
+        ),
+        n => format!("{n} nets need more copper by the scenarios than the source says"),
+    };
+    let help = format!("the board has room for it. Whoever knows of more writes it down: {}", lines.join(", "));
+    let nets: Vec<_> = shown.nets.iter().map(|(n, amps)| json!({ "net": d.nets[*n].name, "amps": amps })).collect();
+    let about = shown.nets.iter().fold(Diag::note("F031", text), |x, (n, _)| x.about(d.nets[*n].name.clone()));
+    Some(about.help(help).data(json!(nets)))
+}
+
 pub fn take<T>(r: Result<T, Diags>, found: &mut Diags) -> Option<T> {
     r.map_err(|diags| found.extend(diags)).ok()
+}
+
+pub fn plastic_cm3(e: Option<&Enclosure>) -> f64 {
+    e.into_iter().flat_map(printed).map(Solid::volume).sum::<f64>() / MM3_PER_CM3
 }
 
 pub fn printed(e: &Enclosure) -> impl Iterator<Item = &Solid> {

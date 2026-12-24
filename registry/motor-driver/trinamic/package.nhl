@@ -2,6 +2,9 @@ package "1.0.0"
 brief "Silent drivers for stepping motors that take steps or a speed on one wire: TMC2208, TMC2209"
 
 // After Trinamic's datasheet TMC220X/TMC222X, revision 1.02 of 16 May 2017.
+
+// `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
+
 part Tmc2208 {
     class other
     brief "Trinamic TMC2208, silent driver for a stepping motor, 1.2 A rms at 36 V, one-wire port, QFN-28"
@@ -68,7 +71,7 @@ part Tmc2208 {
     }
     // The supply at which it stops again is an estimate.
     behavior "tmc2208.c" { symbol tmc220x_model; supply VS on 4.2V off 4V }
-    rating { theta-ja 30C/W; junction -50C..150C; ambient -40C..125C; esd-hbm 1kV }
+    rating { theta-ja 30C/W; theta-jb 6C/W; junction -50C..150C; ambient -40C..125C; esd-hbm 1kV }
     source {
         maker "Trinamic"; mpn "TMC2208-LA-T"; lcsc "C115944"
         cpl 0deg
@@ -188,7 +191,7 @@ part Tmc2209 {
     }
     // The supply at which it stops again is an estimate.
     behavior "tmc2209.c" { symbol tmc220x_model; supply VS on 4.2V off 4V }
-    rating { theta-ja 30C/W; junction -50C..150C; ambient -40C..125C; esd-hbm 1kV }
+    rating { theta-ja 30C/W; theta-jb 6C/W; junction -50C..150C; ambient -40C..125C; esd-hbm 1kV }
     source {
         maker "Trinamic"; mpn "TMC2209-LA-T"; lcsc "C2150710"
         cpl 0deg

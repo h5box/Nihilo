@@ -192,6 +192,11 @@ uint32_t chip_read(nh_part *p, void *state, uint32_t addr, int bytes) {
         return s->received;
     case IO_BUS:
         return s->bus;
+    case IO_KEEP: {
+        uint32_t kept;
+        nh_flash_load(p, CHIP_FLASH - sizeof kept, &kept, sizeof kept);
+        return kept;
+    }
     case IO_MEASURE:
         nh_note(p, "%.9f V, %.9f C", nh_volts(p, PIN_VDD), nh_ambient(p));
         return 0;
@@ -247,6 +252,11 @@ void chip_write(nh_part *p, void *state, uint32_t addr, uint32_t value, int byte
         break;
     case IO_BUS:
         command_bus(p, s, value);
+        break;
+    case IO_KEEP:
+        nh_note(p, "keeps %u", (unsigned)value);
+        nh_flash_store(p, CHIP_FLASH - sizeof value, &value, sizeof value);
+        nh_flash_waits(p, nh_now(p) + 100 * NH_US);
         break;
     case IO_PRINT:
         nh_console(p, (uint8_t)value);

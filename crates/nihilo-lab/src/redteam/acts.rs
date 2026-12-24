@@ -68,15 +68,47 @@ fn turn(d: &Design, part: PartId, stimulus: &str, (value, over): (f64, f64), hol
         what: What::Turns(part, stimulus.to_string()),
         moves: vec![(0.0, set(value, over)), (hold, set(untouched(d, part, stimulus), 0.0))],
         seconds: hold + REST,
-        by_hand: match d.def(part).class {
-            PartClass::Switch => true,
-            // A button at the end of a cable, but not the cable.
-            PartClass::Harness => {
-                stimulus != CONNECTED && d.def(part).stimuli.iter().any(|s| s.name == stimulus && s.default.unit == Unit::One)
-            }
-            _ => false,
-        },
+        by_hand: is_by_hand(d, part, stimulus),
     }
+}
+
+fn is_by_hand(d: &Design, part: PartId, stimulus: &str) -> bool {
+    match d.def(part).class {
+        PartClass::Switch => true,
+        // A button at the end of a cable, but not the cable.
+        PartClass::Harness => {
+            stimulus != CONNECTED && d.def(part).stimuli.iter().any(|s| s.name == stimulus && s.default.unit == Unit::One)
+        }
+        _ => false,
+    }
+}
+
+/// The scenario, and what somebody does in it once more behind it, at the same pace: what a
+/// button has switched on it may switch off again. None if nobody does anything. The promises
+/// end where they did.
+pub fn there_and_back(d: &Design, sc: &Scenario) -> Option<Scenario> {
+    // Between two looks at a display.
+    const LOOK: f64 = 0.02;
+    let by_hand = |s: &&Step| match &s.action {
+        Action::Send { .. } => true,
+        Action::Set { part, stimulus, .. } | Action::Pulse { part, stimulus, .. } => is_by_hand(d, *part, stimulus),
+        Action::Ambient { .. } => false,
+    };
+    let hands: Vec<&Step> = sc.steps.iter().filter(by_hand).collect();
+    let first = hands.iter().map(|s| s.at).reduce(f64::min)?;
+    let end = sc.duration;
+    let mut out = sc.clone();
+    out.duration = end + REST + (end - first);
+    out.steps.extend(hands.into_iter().map(|s| Step { at: s.at - first + end + REST, ..s.clone() }));
+    for e in &mut out.expects {
+        let from = (end - LOOK).max(0.0);
+        e.check = match e.check.clone() {
+            Expectation::Lit { part, range, by: None } => Expectation::LitThroughout { part, range, from, to: end },
+            Expectation::Color { part, range, by: None } => Expectation::ColorThroughout { part, range, from, to: end },
+            other => other,
+        };
+    }
+    Some(out)
 }
 
 /// How far scenarios turn each knob of a part: to the lowest and to the highest value.

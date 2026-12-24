@@ -57,6 +57,10 @@ const WAYS: [[f64; 3]; 6] = [[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0],
 
 /// What a maker would send back, as `M006`.
 pub fn judge(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
+    // What is bought was made already.
+    if spec.stock.is_some() {
+        return Ok(Diags::default());
+    }
     if spec.made == Made::Sheet {
         return Ok(crate::sheet::judge(spec));
     }

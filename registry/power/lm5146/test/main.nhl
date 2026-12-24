@@ -1,0 +1,192 @@
+use passive
+use power/lm5146
+use transistor/mosfet
+use bench
+use world/bench-load
+
+// The maker's second circuit, page 41: 48 V make 12 V at 8 A with 400 kHz. The transistors are others, with 4 mohm:
+// 249 ohm at ILIM allow 12.5 A in the valley.
+device Lm5146Test {
+    // The boards of the maker lie on a table.
+    limits { ambient 10C..25C }
+    // The catalog has no 100 nF for twice 48 V, which the scenarios apply.
+    net MAIN 24V
+    net VOUT 12V
+    net SW
+    net BST
+    net HO
+    net LO
+    net VCC 7.5V
+    net EN
+    net RT
+    net SS
+    net COMP
+    net FB
+    net ILIM
+    net GOOD
+    net GND ground
+
+    u: Lm5146
+    u.VIN -- MAIN
+    u.AGND -- GND
+    u.PGND -- GND
+    u.EP -- GND
+    u.EN_UVLO -- EN
+    u.RT -- RT
+    u.SS_TRK -- SS
+    u.COMP -- COMP
+    u.FB -- FB
+    u.SYNCIN -- GND
+    u.PGOOD -- GOOD
+    u.ILIM -- ILIM
+    u.VCC -- VCC
+    u.BST -- BST
+    u.HO -- HO
+    u.SW -- SW
+    u.LO -- LO
+    q1: Csd19532q5b
+    q1.D -- MAIN
+    q1.G -- HO
+    q1.S -- SW
+    q2: Csd19532q5b
+    q2.D -- SW
+    q2.G -- LO
+    q2.S -- GND
+    BST -- cboot: Cap(100nF, volts: 25V) -- SW
+    VCC -- cvcc: Cap(2.2uF, volts: 25V) -- GND
+    VCC -- rgood: Res(22k) -- GOOD
+    SS -- css: Cap(47nF) -- GND
+
+    harness {
+        cvin: BenchFarads(100nF)
+        cvin.A -- MAIN
+        cvin.B -- GND
+        cin: BenchFarads(8uF)
+        cin.A -- MAIN
+        cin.B -- GND
+        coil: BenchCoil(6.8uH, ohms: 12mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        out: BenchCan(70uF, 1mohm)
+        out.A -- VOUT
+        out.B -- GND
+        ruv1: BenchOhms(100k)
+        ruv1.A -- MAIN
+        ruv1.B -- EN
+        ruv2: BenchOhms(9.31k)
+        ruv2.A -- EN
+        ruv2.B -- GND
+        rt: BenchOhms(24.9k)
+        rt.A -- RT
+        rt.B -- GND
+        rfb1: BenchOhms(21k)
+        rfb1.A -- VOUT
+        rfb1.B -- FB
+        rfb2: BenchOhms(1.5k)
+        rfb2.A -- FB
+        rfb2.B -- GND
+        rc1: BenchOhms(8.06k)
+        rc1.A -- FB
+        cc1: BenchFarads(4.7nF)
+        rc1.B -- cc1.A
+        cc1.B -- COMP
+        cc2: BenchFarads(100pF)
+        cc2.A -- FB
+        cc2.B -- COMP
+        cc3: BenchFarads(1nF)
+        cc3.A -- VOUT
+        rc2: BenchOhms(100ohm)
+        rc2.A -- cc3.B
+        rc2.B -- FB
+        rilim: BenchOhms(249ohm)
+        rilim.A -- ILIM
+        rilim.B -- SW
+        cilim: BenchFarads(10pF)
+        cilim.A -- ILIM
+        cilim.B -- GND
+        main: BenchSource
+        main.P -- meter: BenchOhms(1mohm) -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+
+// Figure 9-19: the supply steps to 48 V, and 4 ms later there are 12 V. Figure 9-25: from 4 A to 8 A it dips
+// by 0.16 V, and it climbs by as much on the way back.
+scenario start for 9ms {
+    set main.volts 0V
+    set load.amps 4A
+    at 0ms set main.volts 48V over 200us
+    expect volts VOUT ..12.2V from 0ms
+    expect volts VOUT ..11.5V to 3.5ms
+    expect volts VOUT 11.88V..12.12V from 5ms to 5.9ms
+    expect volts VOUT 11.8V..12.2V from 5.9ms
+    expect volts VCC 7.3V..7.7V from 1ms
+    expect volts GOOD ..0.5V to 3.5ms
+    expect volts GOOD 7V.. from 5ms
+    at 6ms set load.amps 8A over 10us
+    at 6.4ms set load.amps 4A over 10us
+}
+
+// Page 43, figure 9-17, by eye: 96 % at 48 V, 97 % at 24 V, with other transistors.
+scenario efficient for 9ms {
+    set main.volts 0V
+    set load.amps 8A
+    at 0ms set main.volts 48V over 200us
+    at 6.5ms set main.volts 24V over 300us
+    expect current meter 2.04A..2.13A from 5.5ms to 6.4ms
+    expect current meter 4.05A..4.21A from 8ms
+}
+
+// 100 kohm and 9.31 kohm at EN: it starts at 14 V and stops at 13 V.
+scenario slow-rise for 34ms {
+    set main.volts 0V
+    set load.amps 2A
+    at 0ms set main.volts 13.6V over 2ms
+    expect volts VOUT ..0.1V to 10ms
+    at 10ms set main.volts 14.5V over 1ms
+    expect volts VOUT 11.8V..12.2V from 18ms to 20ms
+    at 20ms set main.volts 13.3V over 1ms
+    expect volts VOUT 11.7V..12.2V from 20ms to 24ms
+    at 24ms set main.volts 12.5V over 1ms
+    expect volts VOUT ..0.2V from 27ms
+}
+
+// To half and back within 0.2 ms: the ramp follows the input, so the output hardly moves.
+scenario sag for 9ms {
+    set main.volts 0V
+    set load.amps 4A
+    at 0ms set main.volts 48V over 200us
+    at 6ms set main.volts 24V over 100us
+    at 7ms set main.volts 48V over 100us
+    expect volts VOUT 11.88V..12.12V from 5ms
+}
+
+// 12.5 A in the valley; after 128 periods at the limit 8192 without a pulse, 20.5 ms, and a new soft start.
+scenario shorted for 60ms {
+    set main.volts 0V
+    at 0ms set main.volts 48V over 200us
+    at 6ms set load.shorted 1
+    expect volts VOUT 1.2V..1.8V from 6.2ms to 6.3ms
+    expect volts VOUT ..0.1V from 7ms to 26ms
+    at 30ms set load.shorted 0
+    expect volts GOOD ..0.5V from 7ms to 40ms
+    expect volts VOUT 11.88V..12.2V from 56ms
+}
+
+// Current comes back into the output. SYNCIN is low, so it does not take it: the output climbs until the push ends.
+scenario pushed for 9ms {
+    set main.volts 0V
+    set load.amps 0.5A
+    at 0ms set main.volts 48V over 200us
+    at 6ms pulse motor.amps 2A for 100us
+    expect volts VOUT 13.5V..14.5V from 6.09ms to 6.1ms
+    expect volts MAIN 47.9V..48.1V from 5ms
+    expect volts GOOD ..0.5V from 6.13ms to 6.3ms
+    expect volts VOUT 11.8V..12.2V from 8.5ms
+}

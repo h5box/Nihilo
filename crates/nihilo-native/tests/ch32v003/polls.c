@@ -166,6 +166,9 @@ const nh_firmware *nh_firmware_of(const nh_part *p) {
     return &nh_image;
 }
 
+void nh_core_reset(nh_part *p) {
+    (void)p; /* nothing hangs here */
+}
 void nh_core_lags(nh_part *p) {
     (void)p;
     core()->lags = true;

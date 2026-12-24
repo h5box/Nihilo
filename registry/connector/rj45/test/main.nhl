@@ -1,0 +1,38 @@
+// The lamps at a milliampere, and the windings, which are wires for direct current.
+use connector/rj45
+use world/bench-supply
+
+device Test {
+    net V3 3.3V
+    net GND ground
+    j: Rj45
+    j.SHELL -- GND
+    j.CHASSIS -- GND
+    V3 -- g: Res(1k) -- j.GREEN_A
+    j.GREEN_K -- GND
+    V3 -- y: Res(1k) -- j.YELLOW_A
+    j.YELLOW_K -- GND
+    j.TCT -- V3
+    j.TDP -- t1: TestPoint
+    j.TDN -- t2: TestPoint
+    j.RCT -- V3
+    j.RDP -- t3: TestPoint
+    j.RDN -- t4: TestPoint
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+    }
+    board {
+        size 50mm x 45mm
+        place j edge bottom
+    }
+}
+
+scenario shines for 50ms {
+    at 0s set s.volts 3.3V
+    expect volts j.GREEN_A 1.7V..2.8V from 10ms
+    expect volts j.YELLOW_A 1.7V..2.8V from 10ms
+    expect volts j.TDN 2.9V..3.7V from 10ms
+    expect volts j.RDP 2.9V..3.7V from 10ms
+}

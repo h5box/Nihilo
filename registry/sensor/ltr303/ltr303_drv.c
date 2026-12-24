@@ -64,9 +64,18 @@ int ltr303_read(hal_i2c bus, uint8_t address, uint32_t *milli_lux) {
         return e;
     if (id >> 4 != 0x0a)
         return HAL_EDATA;
-    /* It may just have got its supply, and needs 100 ms before it listens. */
-    hal_sleep_ms(110);
-    e = put(bus, address, RATE, EVERY_100_MS);
+    /* It may just have got its supply. Until it listens go 100 ms, and with an LTR-329 up to 1 s. */
+    uint8_t rate = 0;
+    for (int tries = 0; tries < 60; tries++) {
+        e = put(bus, address, RATE, EVERY_100_MS);
+        if (!e)
+            e = get(bus, address, RATE, &rate, 1);
+        if (e || rate == EVERY_100_MS)
+            break;
+        hal_sleep_ms(20);
+    }
+    if (!e && rate != EVERY_100_MS)
+        e = HAL_EDATA;
     if (!e)
         e = measure(bus, address, GAIN_1, channel);
     if (!e) {

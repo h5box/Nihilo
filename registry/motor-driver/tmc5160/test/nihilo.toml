@@ -1,0 +1,4 @@
+[device]
+name = "tmc5160"
+version = "1.0.0"
+hardware = "main.nhl"
