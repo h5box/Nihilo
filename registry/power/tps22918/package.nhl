@@ -28,7 +28,7 @@ part Tps22918 {
         load self VIN GND amps 8.7uA volts_min 0.9V
     }
     behavior "loadswitch.c" { symbol loadswitch; supply VIN on 0.95V off 0.9V }
-    rating { amps 2A; peak-amps 2.5A; theta-ja 183C/W; junction -40C..150C; ambient -40C..105C; esd-hbm 2kV }
+    rating { amps 2A; peak-amps 2.5A; theta-ja 183.2C/W; junction -40C..150C; ambient -40C..105C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TPS22918TDBVRQ1"; lcsc "C2653760"
         cpl 180deg

@@ -1,0 +1,22 @@
+# TPS25947, ZHCSL91B, March 2022
+# In the low column | means the greater of the two (the table prints max(-15, VOUT-21)). For TJ from -10 to 125 C 22 V stands in place of 21 V.
+# theta-JA: 74.5 C/W is the JEDEC 4-layer board without thermal vias; the first value of the table, 41.7 C/W, is a custom 4-layer board with 8 vias.
+# The absolute maximum junction temperature is "internally limited"; the row is the recommended range.
+# Limits that hang on another pin, or that the package has no word for:
+# Tps259474 operating EN_UVLO:  to 5V, page 7
+# Tps259474 operating PGTH:  to 5V, page 7
+# Tps259474 operating PG:  to 5V, page 7
+# Tps259474 operating OVLO: 0.5V to 1.5V, page 7
+part,what,pin,low,high,page
+Tps259474,absolute,IN,-15V,28V,6
+Tps259474,absolute,OUT,-0.3V,28V,6
+Tps259474,absolute,EN_UVLO,-0.3V,6.5V,6
+Tps259474,absolute,OVLO,-0.3V,6.5V,6
+Tps259474,absolute,PGTH,-0.3V,6.5V,6
+Tps259474,absolute,PG,-0.3V,6.5V,6
+Tps259474,operating,IN,2.7V,23V,7
+Tps259474,operating,OUT,,23V,7
+Tps259474,amps,,,5.5A,7
+Tps259474,theta-ja,,,74.5C/W,7
+Tps259474,junction,,-40C,125C,7
+Tps259474,esd-hbm,,,2kV,6

@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "Clock that is right within two minutes a year, with its crystal inside"
+use passive
+
+// Maxim 19-5170 rev. 7 (2010): pages 2 to 4 (limits), 9 (pins), 18 (thermal resistance).
+//
+// VBAT is a lithium cell of 3 V, which it cannot charge, or ground. SCL and SDA may be pulled up to VCC, so
+// that they do not feed the part while it runs from the cell. RST has a pull-up of its own
+// and wants none beside it; a button to ground there gives a clean reset of 250 ms.
+part Ds3231 {
+    class other
+    brief "DS3231SN, clock and calendar on I2C, 2 ppm, 2.3 V to 5.5 V and a cell, SO-16 wide"
+    // The pull-up may lead to 5.5 V at any VCC.
+    cell bus { supply VCC; vih 0.7; vil 0.3; absolute -0.3V..6V; capacitance 10pF; leakage 1uA }
+    // 0.4 V at 3 mA.
+    cell low { supply VCC; vih 0.7; vil 0.3; absolute -0.3V..6V; leakage 1uA; drive 133ohm; max 3mA }
+    pin 1 CLK32 open-drain cell low
+    pin 2 VCC power-in operating 2.3V..5.5V absolute -0.3V..6V
+    pin 3 INT open-drain cell low
+    pin 4 RST open-drain cell bus drive 400ohm max 1mA
+    // Pads 5 to 12 have no connection inside and must be connected to ground.
+    pin 13 5 6 7 8 9 10 11 12 GND ground
+    pin 14 VBAT power-in operating 2.3V..5.5V absolute -0.3V..6V
+    pin 15 SDA open-drain cell bus drive 133ohm max 3mA
+    pin 16 SCL input cell bus
+    port i2c I2C { sda SDA; scl SCL; address 0x68; max 400kHz }
+    need decoupling VCC 100nF within 5mm
+    need decoupling VBAT 100nF within 10mm
+    model { resistor reset VCC RST ohms 50kohm }
+    rating { theta-ja 73C/W; junction ..125C; ambient -40C..85C }
+    stimulus temperature 25C -40C..85C "temperature of the clock"
+    stimulus drift 0 -3.5..3.5 "how much faster it runs, in ppm"
+    behavior "ds3231.c" { symbol ds3231 }
+    driver "ds3231_drv.c" "ds3231_drv.h"
+    source {
+        maker "Analog Devices"; mpn "DS3231SN#T&R"; lcsc "C9866"; cpl 270deg
+        price 6.9688USD from 1; price 6.1752USD from 10; price 5.6674USD from 30; price 5.1761USD from 100
+        datasheet "https://www.analog.com/media/en/technical-documentation/data-sheets/DS3231.pdf"
+        as-of "2026-12-24"
+    }
+    // SO-16 of 7.5 mm.
+    footprint "SOIC-16W" { dual 16 pitch 1.27mm span 9.3mm pad 2.05mm x 0.6mm; pin1 -5.8mm 5mm }
+    body 7.5mm x 10.3mm x 2.65mm color "#202020"
+}

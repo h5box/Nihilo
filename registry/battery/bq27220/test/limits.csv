@@ -1,0 +1,16 @@
+# bq27220, SLUSCB7A, April 2016
+# SRP and SRN: difference at most 2 V. GPOUT has no absolute rating; as an open-drain pin its pull-up voltage is 1.62 V to 3.6 V (page 5), the same for SDA and SCL.
+# The BAT range is the regulator input row, page 6. The ambient range stands in the absolute maximum table; no junction temperature is given.
+# Limits that hang on another pin, or that the package has no word for:
+# Bq27220 absolute SRP: -0.3V to BAT+0.3V, page 4
+# Bq27220 absolute SRN: -0.3V to BAT+0.3V, page 4
+# Bq27220 absolute BIN: -0.3V to VDD+0.3V, page 4
+part,what,pin,low,high,page
+Bq27220,absolute,BAT,-0.3V,6V,4
+Bq27220,absolute,VDD,-0.3V,2V,4
+Bq27220,absolute,SDA,-0.3V,6V,4
+Bq27220,absolute,SCL,-0.3V,6V,4
+Bq27220,operating,BAT,2.45V,4.5V,6
+Bq27220,theta-ja,,,64.1C/W,5
+Bq27220,ambient,,-40C,85C,4
+Bq27220,esd-hbm,,,1.5kV,4

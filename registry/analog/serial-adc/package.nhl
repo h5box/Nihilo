@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "Converters read bit by bit: MCP3008, and models for relatives"
+use passive
+
+// The model bridge_adc.c is for load cell converters of the kind of the HX711; their parts live in
+// packages of their own and say `behavior "analog/serial-adc/bridge_adc.c" { symbol bridge_adc }`.
+
+// Microchip DS21295D (2008): pins from table 3-1, levels, limits and currents from pages 3 to 5.
+// The document names no junction temperature: 150 C is an estimate.
+part Mcp3008 {
+    class other
+    brief "MCP3008, 8 channels, 10 bits, SPI, SOIC-16"
+    param channels number 8
+    catalog "mcp3008.csv"
+    cell in { supply VDD; vih 0.7; vil 0.3; over-supply 0.6V; absolute -0.6V..; leakage 10uA; capacitance 10pF }
+    pin 1 CH0 analog supply VDD over-supply 0.6V absolute -0.6V.. leakage 1uA capacitance 10pF
+    pin 2 CH1 analog supply VDD over-supply 0.6V absolute -0.6V.. leakage 1uA capacitance 10pF
+    pin 3 CH2 analog supply VDD over-supply 0.6V absolute -0.6V.. leakage 1uA capacitance 10pF
+    pin 4 CH3 analog supply VDD over-supply 0.6V absolute -0.6V.. leakage 1uA capacitance 10pF
+    pin 5 CH4 analog supply VDD over-supply 0.6V absolute -0.6V.. leakage 1uA capacitance 10pF
+    pin 6 CH5 analog supply VDD over-supply 0.6V absolute -0.6V.. leakage 1uA capacitance 10pF
+    pin 7 CH6 analog supply VDD over-supply 0.6V absolute -0.6V.. leakage 1uA capacitance 10pF
+    pin 8 CH7 analog supply VDD over-supply 0.6V absolute -0.6V.. leakage 1uA capacitance 10pF
+    pin 9 DGND ground
+    pin 10 CS input cell in required
+    pin 11 DIN input cell in required
+    // 0.4 V at 1 mA is the worst that is guaranteed.
+    pin 12 DOUT output supply VDD drive 400ohm max 1mA over-supply 0.6V absolute -0.6V.. capacitance 10pF
+    pin 13 CLK input cell in required
+    pin 14 AGND ground
+    pin 15 VREF power-in operating 0.25V..5.5V over-supply 0.6V absolute -0.6V..
+    pin 16 VDD power-in operating 2.7V..5.5V absolute ..7V
+    need decoupling VDD 1uF within 5mm
+    stimulus offset 0 -1.5..1.5 "error of this piece at zero, in steps of the result"
+    stimulus gain 0 -1..1 "error of this piece at full scale, in steps of the result"
+    behavior "serial_adc.c" { symbol serial_adc; supply VDD on 2.5V off 2.3V }
+    driver "mcp3008.c" "mcp3008.h"
+    rating { theta-ja 90C/W; junction ..150C; ambient -40C..85C; esd-hbm 4kV }
+    source { cpl 270deg }
+    footprint "SOIC-16" {
+        dual 16 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
+        pin1 -3.6mm 5mm
+    }
+    body 3.9mm x 9.9mm x 1.75mm color "#202020"
+}

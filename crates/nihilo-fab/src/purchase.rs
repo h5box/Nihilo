@@ -51,7 +51,7 @@ pub fn owner(refdes: &str) -> &str {
 }
 
 /// Fills in how many pieces have to be bought for `boards` boards and what they cost.
-fn priced(line: BomLine, boards: u32) -> BomLine {
+pub fn priced(line: BomLine, boards: u32) -> BomLine {
     let buy = line.source.buy(line.count.saturating_mul(boards));
     let unit_usd = line.source.unit_price(buy);
     BomLine { buy, unit_usd, usd: unit_usd.map(|u| u * f64::from(buy)), ..line }

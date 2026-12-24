@@ -1,0 +1,101 @@
+// Each converter with a bridge of four resistors of 1 kilohm, one of which has 1 megohm beside
+// it: that is out of balance by 249.875 ppm of what feeds it. With a gain of 128 that is 0.0319840
+// of the range from end to end, 536603 of 8388608 steps.
+use passive
+use mcu/ch32v003
+use analog/load-cell
+use world/bench-supply
+use world/terminal
+
+device LoadCell {
+    net VDD 5V
+    net GND ground
+    net BRIDGE
+    net EXCITE
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    VDD -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+
+    nau7802: Nau7802
+    nau7802.DVDD -- VDD
+    nau7802.DVSS -- GND
+    nau7802.AVSS -- GND
+    nau7802."AVDD/LDO" -- BRIDGE
+    nau7802.REFP -- BRIDGE
+    nau7802.REFN -- GND
+    nau7802.VBG -- c1: Cap(100nF) -- GND
+    mcu.i2c(bus) -- nau7802.i2c
+    mcu.in(nau_ready) -- nau7802.DRDY
+    BRIDGE -- r3: Res(1k) -- nau7802.VIN1P -- r4: Res(1k) -- GND
+    BRIDGE -- r5: Res(1k) -- nau7802.VIN1N -- r6: Res(1k) -- GND
+    nau7802.VIN1N -- r7: Res(1M) -- GND
+    nau7802.VIN2P -- nau7802.VIN1N
+    nau7802.VIN2N -- nau7802.VIN1P
+
+    cs1237: Cs1237
+    cs1237.VDD -- VDD
+    cs1237.GND -- GND
+    cs1237.REFOUT -- EXCITE
+    cs1237.REFIN -- EXCITE
+    mcu.out(cs_sclk) -- cs1237.SCLK
+    mcu.in(cs_dout) -- cs1237."DRDY/DOUT"
+    EXCITE -- r8: Res(1k) -- cs1237.AINP -- r9: Res(1k) -- GND
+    EXCITE -- r10: Res(1k) -- cs1237.AINN -- r11: Res(1k) -- GND
+    cs1237.AINN -- r12: Res(1M) -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- VDD
+        supply.N -- GND
+        term: Terminal(115200baud, volts: 5V)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}
+
+scenario weighs for 1200ms {
+    set supply.volts 5V
+    set nau7802.noise 0
+    set nau7802.temperature 45C
+    set cs1237.noise 0
+    set cs1237.temperature 45C
+    expect term "NAU7802 5366" by 400ms
+    expect term "CS1237 5366" by 800ms
+    // The second input is wired the other way round.
+    expect term "other way -5366" by 800ms
+    // 109 mV and 360 uV for each degree above 25, of 2.25 V.
+    expect term "warm 433 " by 800ms
+    // 64 instead of 128, 40 instead of 10 a second; the third result after the change.
+    expect term "half 2683" by 1s
+    // The bridge gets nothing while the chip sleeps, and does again afterwards.
+    expect volts EXCITE 4.9V..5V from 100ms to 500ms
+    expect volts BRIDGE 4.4V..4.5V from 200ms
+    expect term "awake 2683"
+    expect term never "ERR"
+}
+
+// 1.4 uV and half a per cent. The other chip has taken the offset of its first input away and not
+// that of the second: 20 uV with a gain of 128 are 9500 steps.
+scenario another-piece for 500ms {
+    set supply.volts 5V
+    set nau7802.noise 0
+    set nau7802.offset 20
+    set cs1237.noise 0
+    set cs1237.offset 1
+    set cs1237.gain_error 1
+    expect term "NAU7802 5366"
+    expect term "other way -5270"
+    expect term "CS1237 5398"
+    expect term never "ERR"
+}
+
+// Forty values of each spread by what the datasheets call typical.
+scenario as-quiet-as-promised for 1500ms {
+    set supply.volts 5V
+    expect term "NAU7802 spreads as promised"
+    expect term "CS1237 spreads as promised"
+    expect term never "ERR"
+}

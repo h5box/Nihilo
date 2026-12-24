@@ -1,0 +1,4 @@
+[device]
+name = "dw01a-test"
+version = "0.1.0"
+hardware = "main.nhl"

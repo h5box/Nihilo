@@ -122,7 +122,7 @@ fn switches<'a>(d: &'a Design, l: &Layout) -> Vec<Switch<'a>> {
     out
 }
 
-fn net_of(d: &Design, part: PartId, node: &Node) -> Option<NetId> {
+pub(crate) fn net_of(d: &Design, part: PartId, node: &Node) -> Option<NetId> {
     if let Node::Pin(pin) = node { d.parts[part].pins[*pin] } else { None }
 }
 

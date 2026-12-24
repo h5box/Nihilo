@@ -184,7 +184,7 @@ fn the_packages_compile() {
 #[test]
 fn a_package_of_the_project_lies_where_the_guide_says() {
     const AGENTS: &str = include_str!("../../nihilo/templates/blank/AGENTS.md");
-    let (file, wanted) = ("packages/my/level/package.nhl", "use my/level");
+    let (file, wanted) = ("packages/sensor/my-light/package.nhl", "use sensor/my-light");
     for text in [GUIDE, AGENTS] {
         assert!(text.contains(file) && text.contains(wanted));
     }
@@ -194,13 +194,13 @@ fn a_package_of_the_project_lies_where_the_guide_says() {
         std::fs::write(root.join(name), text).unwrap();
     };
     write("nihilo.toml", "[device]\nname = \"x\"\nversion = \"0.1.0\"\n");
-    write("hw/main.nhl", &format!("{wanted}\ndevice T {{\nnet GND ground\nnet V 3.3V\nV -- s: Level -- GND\n}}"));
+    write("hw/main.nhl", &format!("{wanted}\ndevice T {{\nnet GND ground\nnet V 3.3V\nV -- s: MyLight -- GND\n}}"));
     let load = || compile(&Project::load(&root).unwrap());
 
     let missing = load().diags.0;
     let help = missing.iter().find(|d| d.code == "E010").and_then(|d| d.help.clone()).unwrap();
     assert!(help.contains(file), "{help}");
-    write(file, "package \"1.0.0\"\nmodule Level {\nport a\n}\n");
+    write(file, "package \"1.0.0\"\nmodule MyLight {\nport a\n}\n");
     let found = load().diags.0;
     assert!(found.iter().all(|d| d.code != "E010"), "{found:?}");
     std::fs::remove_dir_all(root).unwrap();

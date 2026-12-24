@@ -81,6 +81,13 @@ impl Canvas {
         }
     }
 
+    fn bare(&mut self, view: &View, b: &BoardSpec, colour: Rgb) {
+        match b.outline.is_empty() {
+            true => self.shapes(view, [place::outline(b, 0.0)], colour),
+            false => self.fill(view, &[nihilo_geom::edge::polygon(b)], colour, 1.0),
+        }
+    }
+
     fn shapes(&mut self, view: &View, shapes: impl IntoIterator<Item = Shape>, colour: Rgb) {
         for s in shapes {
             self.fill(view, &[s.polygon(0.2 / view.scale).into()], colour, 1.0);
@@ -130,7 +137,7 @@ pub fn board(d: &Design, l: &Layout, side: Face, scale: f64, parts: bool) -> Vec
     let (view, mut c) = canvas(d, side, scale);
     let (bare, over_copper, ink) = colours(&d.board.color);
 
-    c.shapes(&view, [place::outline(&d.board, 0.0)], bare);
+    c.bare(&view, &d.board, bare);
     let layer = d.board.copper(side);
     let pieces = copper::pieces(d, l, layer);
     c.shapes(&view, pieces.iter().map(|p| p.shape.clone()), over_copper);
@@ -145,12 +152,16 @@ pub fn board(d: &Design, l: &Layout, side: Face, scale: f64, parts: bool) -> Vec
         nihilo_geom::union(&copper, &l.pours.iter().filter(|p| p.layer == layer).flat_map(|p| p.polygons.clone()).collect::<Vec<_>>());
     c.fill(&view, &nihilo_geom::intersect(&copper, &open), metal(&d.board), 1.0);
     c.shapes(&view, printed(d, l, side).iter().map(|i| i.shape()), ink);
-    c.shapes(&view, copper::holes(d, l).into_iter().map(|h| h.shape), [0.15; 3]);
+    c.shapes(&view, holes(d, l), [0.15; 3]);
     if parts {
         c.shapes(&view, bodies(d, l, side), PART);
     }
 
     c.png()
+}
+
+fn holes(d: &Design, l: &Layout) -> impl Iterator<Item = Shape> {
+    copper::holes(d, l).into_iter().filter(|h| !matches!(h.origin, copper::Origin::Beyond(_))).map(|h| h.shape)
 }
 
 /// Bare laminate, and copper before anything covers it.
@@ -160,12 +171,12 @@ const COPPER: Rgb = [0.72, 0.45, 0.2];
 /// A layer of copper inside of the board, seen from the component side.
 pub fn inside(d: &Design, l: &Layout, layer: Copper, scale: f64) -> Vec<u8> {
     let (view, mut c) = canvas(d, Face::Top, scale);
-    c.shapes(&view, [place::outline(&d.board, 0.0)], LAMINATE);
+    c.bare(&view, &d.board, LAMINATE);
     c.shapes(&view, copper::pieces(d, l, layer).into_iter().map(|p| p.shape), COPPER);
     for p in l.pours.iter().filter(|p| p.layer == layer) {
         c.fill(&view, &p.polygons, COPPER, 1.0);
     }
-    c.shapes(&view, copper::holes(d, l).into_iter().map(|h| h.shape), [0.15; 3]);
+    c.shapes(&view, holes(d, l), [0.15; 3]);
     c.png()
 }
 

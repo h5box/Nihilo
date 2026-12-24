@@ -1,0 +1,104 @@
+package "1.0.0"
+brief "Converters from I2C to volts, 12 bits, with an EEPROM for the start"
+use passive
+
+// The outputs go from ground to the supply, or to 2.048 V and 4.096 V of the reference inside.
+// Drives: the highest guaranteed voltage of SDA over its current.
+
+part Mcp4725 {
+    class other
+    brief "MCP4725, one output, reference is the supply, 2.7 V to 5.5 V, SOT-23-6"
+    param write_time time 25ms
+    param awake current 210uA
+    param asleep current 60nA
+    cell bus { supply VDD; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..; clamp-max 2mA; capacitance 3pF; leakage 1uA }
+    pin 1 VOUT analog supply VDD over-supply 0.3V absolute -0.3V.. max 25mA
+    pin 2 VSS ground
+    pin 3 VDD power-in operating 2.7V..5.5V absolute -0.3V..6.5V
+    pin 4 SDA open-drain cell bus drive 133ohm max 3mA
+    pin 5 SCL input cell bus
+    // To ground: with another level it has another address than the one below. The marking tells
+    // whose first letters are A0.
+    pin 6 A0 input cell bus vih 0.8 vil 0.2 required
+    port i2c I2C { sda SDA; scl SCL; address 0x60; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+    model {
+        ldo amplifier VDD VOUT VSS VDD volts 0V dropout_ohms 1ohm limit 24mA out_ohms 1ohm line 0
+        supply floor low VSS volts 0V ohms 1Gohm
+        diode sink VOUT low is 100uA n 0.02 tc_v 0
+        resistor ground VOUT VSS ohms 1Gohm
+    }
+    rating { theta-ja 190.5C/W; junction ..150C; ambient -40C..125C; esd-hbm 6kV }
+    behavior "mcp4725.c" { symbol mcp4725 }
+    driver "dac_drv.c" "dac_drv.h"
+    source {
+        maker "Microchip"; mpn "MCP4725A0T-E/CH"; lcsc "C144198"
+        cpl 180deg
+        price 0.9735USD; price 0.8561USD from 10; price 0.7438USD from 30
+        price 0.6611USD from 100; price 0.6264USD from 500; price 0.6099USD from 1000
+        as-of "2026-12-24"; datasheet "https://ww1.microchip.com/downloads/en/DeviceDoc/22039d.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm
+        pin1 -2.1mm 1.5mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}
+
+part Mcp4728 {
+    class other
+    brief "MCP4728, four outputs, reference 2.048 V or the supply, 2.7 V to 5.5 V, MSOP-10"
+    param write_time time 25ms
+    // Of each output that is on.
+    param awake current 200uA
+    param asleep current 40nA
+    param reference current 45uA
+    cell bus { supply VDD; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..; clamp-max 2mA; capacitance 3pF; leakage 1uA }
+    cell out { supply VDD; over-supply 0.3V; absolute -0.3V..; max 25mA }
+    pin 1 VDD power-in operating 2.7V..5.5V absolute -0.3V..6.5V
+    pin 2 SCL input cell bus
+    pin 3 SDA open-drain cell bus drive 133ohm max 3mA
+    // Low: what is written shows at once.
+    pin 4 LDAC input cell bus required
+    pin 5 RDY open-drain cell bus drive 133ohm max 3mA
+    pin 6 VOUTA analog cell out
+    pin 7 VOUTB analog cell out
+    pin 8 VOUTC analog cell out
+    pin 9 VOUTD analog cell out
+    pin 10 VSS ground
+    port i2c I2C { sda SDA; scl SCL; address 0x60; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+    model {
+        ldo amplifiera VDD VOUTA VSS VDD volts 0V dropout_ohms 1ohm limit 24mA out_ohms 1ohm line 0
+        supply floora lowa VSS volts 0V ohms 1Gohm
+        diode sinka VOUTA lowa is 100uA n 0.02 tc_v 0
+        resistor grounda VOUTA VSS ohms 1Gohm
+        ldo amplifierb VDD VOUTB VSS VDD volts 0V dropout_ohms 1ohm limit 24mA out_ohms 1ohm line 0
+        supply floorb lowb VSS volts 0V ohms 1Gohm
+        diode sinkb VOUTB lowb is 100uA n 0.02 tc_v 0
+        resistor groundb VOUTB VSS ohms 1Gohm
+        ldo amplifierc VDD VOUTC VSS VDD volts 0V dropout_ohms 1ohm limit 24mA out_ohms 1ohm line 0
+        supply floorc lowc VSS volts 0V ohms 1Gohm
+        diode sinkc VOUTC lowc is 100uA n 0.02 tc_v 0
+        resistor groundc VOUTC VSS ohms 1Gohm
+        ldo amplifierd VDD VOUTD VSS VDD volts 0V dropout_ohms 1ohm limit 24mA out_ohms 1ohm line 0
+        supply floord lowd VSS volts 0V ohms 1Gohm
+        diode sinkd VOUTD lowd is 100uA n 0.02 tc_v 0
+        resistor groundd VOUTD VSS ohms 1Gohm
+    }
+    rating { theta-ja 202C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
+    behavior "mcp4728.c" { symbol mcp4728 }
+    driver "dac_drv.c" "dac_drv.h"
+    source {
+        maker "Microchip"; mpn "MCP4728T-E/UN"; lcsc "C478093"
+        cpl 270deg
+        price 2.7092USD; price 2.3206USD from 10; price 2.0774USD from 30
+        price 1.6838USD from 100; price 1.5713USD from 500; price 1.5233USD from 1000
+        as-of "2026-12-24"; datasheet "https://ww1.microchip.com/downloads/en/DeviceDoc/22187E.pdf"
+    }
+    footprint "MSOP-10" {
+        dual 10 pitch 0.5mm span 4.4mm pad 1.4mm x 0.3mm
+        pin1 -2.7mm 1.6mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

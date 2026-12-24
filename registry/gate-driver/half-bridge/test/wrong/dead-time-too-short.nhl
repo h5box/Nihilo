@@ -1,0 +1,49 @@
+// S002
+// DT knows 40 to 400 kiloohms.
+use passive
+use gate-driver/half-bridge
+use world/bench-supply
+use rig
+
+device Wrong {
+    net V24 24V
+    net V12 12V
+    net V33 3.3V
+    net GND ground
+    ic: Drv8300d
+    ic.GVDD -- V12
+    ic.GND -- GND
+    ic.PAD -- GND
+    ic.DT -- rdt: Res(10k) -- GND
+    ic.SHA -- GND
+    ic.SHB -- GND
+    ic.SHC -- GND
+    ic.BSTA -- V12
+    ic.BSTB -- V12
+    ic.BSTC -- V12
+    V12 -- c1: Cap(10uF) -- GND
+    harness {
+        supply24: BenchSupply
+        supply24.P -- V24
+        supply24.N -- GND
+        supply12: BenchSupply
+        supply12.P -- V12
+        supply12.N -- GND
+        supply33: BenchSupply
+        supply33.P -- V33
+        supply33.N -- GND
+        pulses: Pulses
+        pulses.VCC -- V33
+        pulses.GND -- GND
+        pulses.HI -- ic.INHA
+        pulses.LI -- ic.INLA
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 8ms {
+    set supply24.volts 24V
+    set supply12.volts 12V
+    set supply33.volts 3.3V
+    set pulses.duty 60%
+}

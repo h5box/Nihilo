@@ -1,0 +1,10 @@
+package "1.0.0"
+brief "A shunt of the bench"
+
+part BenchShunt {
+    class harness
+    brief "1 mohm"
+    pin 1 A passive
+    pin 2 B passive
+    model { resistor r A B ohms 1mohm }
+}

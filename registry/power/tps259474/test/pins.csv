@@ -1,0 +1,12 @@
+# TI ZHCSL91B (SLVSFC9), page 4
+pad,name,kind
+1,EN_UVLO,input
+2,OVLO,input
+3,PG,open-drain
+4,PGTH,input
+5,IN,power-in
+6,OUT,power-out
+7,DVDT,analog
+8,GND,ground
+9,ILM,analog
+10,ITIMER,analog

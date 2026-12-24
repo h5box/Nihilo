@@ -16,6 +16,7 @@ mod jig_sheet;
 mod known;
 mod live;
 pub mod mcp;
+mod motion;
 mod package;
 mod picture;
 mod redteam;
@@ -24,6 +25,7 @@ mod sim;
 mod solids;
 mod stages;
 pub mod view;
+mod whole;
 
 use nihilo_ir::{Diag, Diags, Summary};
 use nihilo_lab::Watch;
@@ -95,6 +97,8 @@ commands! {
     view: View, Effect::Build;
     /// Make the brackets, links and housings of the source and write them to build/solids as STEP and STL
     solids: Solids, Effect::Build;
+    /// Tell what the joints of a machine have to hold and write its bodies to build/motion as MJCF and URDF
+    motion: Motion, Effect::Build;
     /// Turn the factory files of an existing board into a project
     decompile: Decompile, Effect::Source;
     /// Find what the joints of a robot are like, stiffness, friction, rotor, delay, from a record of its commands and angles

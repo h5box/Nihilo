@@ -76,12 +76,13 @@ scenario shorted for 160ms {
 
 // A fifth more current than is allowed: 55 mV stay at the resistor while the output
 // falls, and 5 mV at the 50 mohm of the bench.
+// The load takes no more once it has less than its 0.1 V.
 scenario overload for 115ms {
     set bench.volts 0V
     at 0ms set bench.volts 24V over 2ms
     at 100ms set load.amps 120mA
     expect volts DRAIN 23.938V..23.942V from 100.1ms to 100.4ms
-    expect volts VOUT -10mV..20mV from 110ms
+    expect volts VOUT -10mV..0.1V from 110ms
 }
 
 scenario slow-rise for 160ms {

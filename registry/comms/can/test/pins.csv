@@ -1,0 +1,73 @@
+part,pad,name,kind
+# Tja1051t3: NXP TJA1051, Rev. 8 (12 July 2016), page 4, SO8
+Tja1051t3,1,TXD,input
+Tja1051t3,2,GND,ground
+Tja1051t3,3,VCC,power-in
+Tja1051t3,4,RXD,output
+Tja1051t3,5,VIO,power-in
+Tja1051t3,6,CANL,analog
+Tja1051t3,7,CANH,analog
+Tja1051t3,8,S,input
+# Tja1042t3: NXP TJA1042, Rev. 10 (24 November 2017), page 4, SO8
+Tja1042t3,1,TXD,input
+Tja1042t3,2,GND,ground
+Tja1042t3,3,VCC,power-in
+Tja1042t3,4,RXD,output
+Tja1042t3,5,VIO,power-in
+Tja1042t3,6,CANL,analog
+Tja1042t3,7,CANH,analog
+Tja1042t3,8,STB,input
+# Tja1050: Philips TJA1050, 2003 Oct 22, page 3, SO8
+Tja1050,1,TXD,input
+Tja1050,2,GND,ground
+Tja1050,3,VCC,power-in
+Tja1050,4,RXD,output
+Tja1050,5,Vref,analog
+Tja1050,6,CANL,analog
+Tja1050,7,CANH,analog
+Tja1050,8,S,input
+# Tcan1042v: TI SLLSES9C (Rev. C, March 2019), page 4, D SOIC-8
+Tcan1042v,1,TXD,input
+Tcan1042v,2,GND,ground
+Tcan1042v,3,VCC,power-in
+Tcan1042v,4,RXD,output
+Tcan1042v,5,VIO,power-in
+Tcan1042v,6,CANL,analog
+Tcan1042v,7,CANH,analog
+Tcan1042v,8,STB,input
+# Tcan1044v: TI ZHCSIP6B (Rev. B, October 2021), page 3, D SOIC-8
+Tcan1044v,1,TXD,input
+Tcan1044v,2,GND,ground
+Tcan1044v,3,VCC,power-in
+Tcan1044v,4,RXD,output
+Tcan1044v,5,VIO,power-in
+Tcan1044v,6,CANL,analog
+Tcan1044v,7,CANH,analog
+Tcan1044v,8,STB,input
+# Tcan3414: TI SLLSFS8A (Rev. A, November 2023), page 3, D SOIC-8
+Tcan3414,1,TXD,input
+Tcan3414,2,GND,ground
+Tcan3414,3,VCC,power-in
+Tcan3414,4,RXD,output
+Tcan3414,5,SHDN,input
+Tcan3414,6,CANL,analog
+Tcan3414,7,CANH,analog
+Tcan3414,8,STB,input
+# Tcan332: TI SLLSEQ7F (Rev. F, May 2025), page 4, D SOIC-8
+Tcan332,1,TXD,input
+Tcan332,2,GND,ground
+Tcan332,3,VCC,power-in
+Tcan332,4,RXD,output
+Tcan332,5,NC,no-connect
+Tcan332,6,CANL,analog
+Tcan332,7,CANH,analog
+Tcan332,8,NC,no-connect
+# Sn65hvd230: TI SLOS346O (Rev. O, April 2018), page 5, D SOIC-8
+Sn65hvd230,1,D,input
+Sn65hvd230,2,GND,ground
+Sn65hvd230,3,VCC,power-in
+Sn65hvd230,4,R,output
+Sn65hvd230,5,Vref,analog
+Sn65hvd230,6,CANL,analog
+Sn65hvd230,7,CANH,analog
+Sn65hvd230,8,RS,input

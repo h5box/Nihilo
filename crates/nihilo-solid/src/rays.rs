@@ -108,6 +108,49 @@ impl Rays {
         best
     }
 
+    /// Where the line along an axis through a point runs inside, from one coordinate to another.
+    pub fn inside(&self, mut from: V, axis: usize) -> Vec<[f64; 2]> {
+        // It begins below everything, or it would not see where it comes in.
+        from[axis] = self.nodes.first().map_or(0.0, |all| all.low[axis] - 1.0);
+        let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
+        let mut way = [0.0; 3];
+        way[axis] = 1.0;
+        let mut hits: Vec<(f64, bool)> = Vec::new();
+        let mut todo = vec![0];
+        while let Some(n) = todo.pop() {
+            let node = &self.nodes[n];
+            if [u, v].iter().any(|a| from[*a] < node.low[*a] || from[*a] > node.high[*a]) {
+                continue;
+            }
+            match &node.next {
+                Ok(halves) => todo.extend(halves),
+                Err(range) => {
+                    for t in &self.order[range.clone()] {
+                        if let Some(d) = hit(&self.triangles[*t], from, way) {
+                            hits.push((from[axis] + d, self.normal(*t)[axis] < 0.0));
+                        }
+                    }
+                }
+            }
+        }
+        hits.sort_by(|a, b| a.0.total_cmp(&b.0));
+        // Through an edge a line meets two triangles, and enters or leaves only once.
+        hits.dedup_by(|b, a| b.1 == a.1 && b.0 - a.0 < 1e-6);
+        let mut out = Vec::new();
+        let mut since = None;
+        for (at, enters) in hits {
+            match (enters, since) {
+                (true, None) => since = Some(at),
+                (false, Some(low)) => {
+                    out.push([low, at]);
+                    since = None;
+                }
+                _ => {}
+            }
+        }
+        out
+    }
+
     /// Of a triangle, outwards.
     pub fn normal(&self, triangle: usize) -> V {
         let [a, b, c] = self.triangles[triangle];

@@ -1,0 +1,31 @@
+// C001
+use passive
+use mcu/ch32v003
+use logic/translator
+use world/bench-supply
+
+// OE of the TXS0102 is left open: the lines are connected or not, as the weather has it.
+device OpenOe {
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V5
+    mcu.VSS -- GND
+    iic: Txs0102
+    iic.VCCA -- V3V3
+    iic.VCCB -- V5
+    iic.GND -- GND
+    mcu.out(cs) -- iic.B1
+    mcu.out(sck) -- iic.B2
+    iic.A1 -- one: TestPoint
+    iic.A2 -- two: TestPoint
+    harness {
+        high: BenchSupply
+        high.P -- V5
+        high.N -- GND
+        low: BenchSupply
+        low.P -- V3V3
+        low.N -- GND
+    }
+}

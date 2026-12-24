@@ -1,0 +1,64 @@
+package "1.0.0"
+brief "Four converters of 24 bits that measure at the same moment, up to 32000 times a second, on SPI"
+use passive
+
+// TI SBAS890D (May 2021): pages 4 (pins), 5 to 10 (limits, levels, currents, times), 18 to 45.
+// AGND and DGND are one ground here. The inputs may go to 1.3 V below it.
+//
+// SPI mode 1. It measures while a clock comes in at CLKIN: 8.192 MHz as made for, 0.3 MHz to 8.4 MHz.
+part Ads131m04 {
+    class other
+    brief "ADS131M04, 4 inputs of +-1.2 V, gain 1 to 128, own reference, 2.7 V to 3.6 V, TSSOP-20"
+    cell in { supply DVDD; vih 0.8; vil 0.2; over-supply 0.3V; absolute -0.3V..; leakage 1uA }
+    // 0.2 of the supply at 1 mA is the worst that is guaranteed.
+    cell out { supply DVDD; drive 540ohm; max 1mA }
+    cell ana { supply AVDD; over-supply 0.3V; absolute -1.6V.. }
+    pin 1 AVDD power-in operating 2.7V..3.6V absolute -0.3V..3.9V
+    pin 2 19 GND ground
+    pin 3 AIN0P analog cell ana
+    pin 4 AIN0N analog cell ana
+    pin 5 AIN1N analog cell ana
+    pin 6 AIN1P analog cell ana
+    pin 7 AIN2P analog cell ana
+    pin 8 AIN2N analog cell ana
+    pin 9 AIN3N analog cell ana
+    pin 10 AIN3P analog cell ana
+    pin 11 SYNC input cell in required
+    pin 12 CS input cell in required
+    pin 13 DRDY output cell out
+    pin 14 SCLK input cell in required
+    pin 15 DOUT output cell out
+    pin 16 DIN input cell in required
+    pin 17 CLKIN input cell in required
+    pin 18 CAP power-out absolute -0.3V..2.2V
+    pin 20 DVDD power-in operating 2.7V..3.6V absolute -0.3V..3.9V
+    port spi SPI { sck SCLK; mosi DIN; miso DOUT; cs CS }
+    need decoupling AVDD 1uF within 5mm
+    need decoupling DVDD 1uF within 5mm
+    // 220 nF, which the catalogue does not have.
+    need decoupling CAP 100nF within 5mm
+    need decoupling CAP 100nF within 5mm
+    model {
+        // For the chip alone: the document says 1.8 V and no more; the rest is an estimate.
+        ldo core DVDD CAP GND DVDD volts 1.8V dropout_ohms 100ohm limit 5mA out_ohms 1ohm line 0
+        resistor in0 AIN0P AIN0N ohms 330kohm
+        resistor in1 AIN1P AIN1N ohms 330kohm
+        resistor in2 AIN2P AIN2N ohms 330kohm
+        resistor in3 AIN3P AIN3N ohms 330kohm
+    }
+    rating { junction ..150C; ambient -40C..125C; theta-ja 94.9C/W; esd-hbm 2kV }
+    behavior "ads131m04.c" { symbol ads131m04; supply DVDD on 1.6V off 1.4V }
+    driver "ads131m04_drv.c" "ads131m04_drv.h"
+    source {
+        maker "Texas Instruments"; mpn "ADS131M04IPWR"; lcsc "C2862562"; cpl 270deg
+        price 4.7498USD; price 4.0839USD from 10; price 3.6877USD from 30
+        price 3.2866USD from 100; price 3.1024USD from 500; price 3.0186USD from 1000
+        datasheet "https://www.ti.com/lit/ds/symlink/ads131m04.pdf"
+        as-of "2026-12-24"
+    }
+    footprint "TSSOP-20" {
+        dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm
+        pin1 -3.2mm 3.6mm
+    }
+    body 4.4mm x 6.5mm x 1.2mm color "#202020"
+}

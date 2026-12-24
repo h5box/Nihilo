@@ -1,0 +1,15 @@
+# 74HC138; 74HCT138, Nexperia, Rev. 10, 26 February 2024. No junction temperature or thermal resistance (derating 12.4 mW/K above 110 C). Input and output voltages are rated only through the clamp current (+-20 mA below -0.5 V or above VCC + 0.5 V); recommended 0 V to VCC.
+part,what,pin,low,high,page
+Decoder138,absolute,VCC,-0.5V,7V,4
+Decoder138,operating,VCC,2V,6V,5
+# no recommended current; test current of VOL and VOH, 5.2 mA at VCC = 6.0 V, page 5 (4 mA at 4.5 V); absolute maximum 25 mA (page 4)
+Decoder138,max,Y0 Y7 Y6 Y5 Y4 Y3 Y2 Y1,,5.2mA,5
+Decoder138,ambient,,-40C,125C,5
+# "exceeds 2000 V"
+Decoder138,esd-hbm,,,2kV,1
+# rated through the clamp current, see above: -0.5 V to VCC + 0.5 V
+Decoder138,absolute,A0 A1 A2 E1 E2 E3 Y7 Y6 Y5 Y4 Y3 Y2 Y1 Y0,-0.5V,,4
+Decoder138,over-supply,A0 A1 A2 E1 E2 E3 Y7 Y6 Y5 Y4 Y3 Y2 Y1 Y0,,0.5V,4
+# what the document does not say
+Decoder138,junction,,,,-
+Decoder138,theta-ja,,,,-

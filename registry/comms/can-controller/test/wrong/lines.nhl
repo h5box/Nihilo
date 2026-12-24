@@ -1,0 +1,33 @@
+// C007 C011
+// SO and SI of the older chip exchanged: two outputs on one wire, and nobody on the other.
+use passive
+use comms/can-controller
+use mcu/ch32v003
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V5
+    mcu.VSS -- GND
+    u: Mcp2515
+    u.VDD -- V5
+    u.VSS -- GND
+    u.RESET -- V5
+    u.OSC1 -- GND
+    u.TXCAN -- u.RXCAN
+    mcu.out(cs) -- u.CS
+    mcu.out(sck) -- u.SCK
+    mcu.out(si) -- u.SO
+    mcu.in(so) -- u.SI
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s set s.volts 5V
+}

@@ -1,0 +1,209 @@
+package "1.0.0"
+brief "More pins on I2C: PCF8574, TCA9535, TCA9555, MCP23017, with drivers"
+use passive
+
+// Each port has the address that belongs to three low address pins. The models refuse any other.
+// Drives are the highest guaranteed voltage over its current, of the lower half where the halves differ.
+
+part Pcf8574 {
+    class logic
+    brief "PCF8574, 8 pins with weak pull-ups on I2C, 2.5 V to 6 V, SO-16 wide"
+    param family text i2c
+    catalog "pcf8574.csv"
+    cell in { supply VCC; vih 0.7; vil 0.3; over-supply 0.5V; absolute -0.5V..; clamp-max 20mA; leakage 0.25uA }
+    cell bus { supply VCC; vih 0.7; vil 0.3; over-supply 0.5V; absolute -0.5V..; clamp-max 20mA; capacitance 7pF; leakage 1uA }
+    // Low: typically 25 mA at 1 V. High: a source of 100 uA, here the resistor that gives as much from 3.3 V.
+    cell io { supply VCC; vih 0.7; vil 0.3; over-supply 0.5V; absolute -0.5V..; clamp-max 20mA; capacitance 10pF; leakage 1uA; drive 40ohm; pull 33k; max 10mA }
+    pin 1 A0 input cell in required
+    pin 2 A1 input cell in required
+    pin 3 A2 input cell in required
+    pin 4 P0 bidir cell io
+    pin 5 P1 bidir cell io
+    pin 6 P2 bidir cell io
+    pin 7 P3 bidir cell io
+    pin 8 GND ground
+    pin 9 P4 bidir cell io
+    pin 10 P5 bidir cell io
+    pin 11 P6 bidir cell io
+    pin 12 P7 bidir cell io
+    pin 13 INT open-drain cell bus drive 250ohm max 1.6mA
+    pin 14 SCL input cell bus
+    pin 15 SDA open-drain cell bus drive 133ohm max 3mA
+    pin 16 VCC power-in operating 2.5V..6V absolute -0.5V..7V
+    port i2c I2C { sda SDA; scl SCL; address 0x20; max 100kHz }
+    need decoupling VCC 100nF within 5mm
+    rating { theta-ja 115C/W; junction ..125C; ambient -40C..85C; esd-hbm 2kV }
+    behavior "pcf8574.c" { symbol pcf8574; supply VCC on 2.4V off 1.3V }
+    driver "expander_drv.c" "expander_drv.h"
+    source { cpl 270deg }
+    // NXP's SOT162-1, "footprint information for reflow soldering".
+    footprint "SOIC-16-7.5" {
+        dual 16 pitch 1.27mm span 8.8mm pad 2.4mm x 0.7mm
+        pin1 -5.2mm 5.5mm
+    }
+    body 7.5mm x 10.3mm x 2.65mm color "#202020"
+}
+
+part Tca9535 {
+    class logic
+    brief "TCA9535, 16 pins on I2C, without pull-ups, 1.65 V to 5.5 V, TSSOP-24"
+    param family text i2c
+    catalog "tca9535.csv"
+    cell in { supply VCC; vih 0.7; vil 0.3; absolute -0.5V..6V; leakage 1uA }
+    cell bus { supply VCC; vih 0.7; vil 0.3; absolute -0.5V..6V; capacitance 9.5pF; leakage 1uA }
+    // The current that is recommended at 65 C.
+    cell io { supply VCC; vih 0.7; vil 0.3; absolute -0.5V..6V; capacitance 9.5pF; leakage 1uA; drive 62ohm; max 25mA }
+    pin 1 INT open-drain cell bus drive 133ohm max 6mA
+    pin 2 A1 input cell in required
+    pin 3 A2 input cell in required
+    pin 4 P00 bidir cell io
+    pin 5 P01 bidir cell io
+    pin 6 P02 bidir cell io
+    pin 7 P03 bidir cell io
+    pin 8 P04 bidir cell io
+    pin 9 P05 bidir cell io
+    pin 10 P06 bidir cell io
+    pin 11 P07 bidir cell io
+    pin 12 GND ground
+    pin 13 P10 bidir cell io
+    pin 14 P11 bidir cell io
+    pin 15 P12 bidir cell io
+    pin 16 P13 bidir cell io
+    pin 17 P14 bidir cell io
+    pin 18 P15 bidir cell io
+    pin 19 P16 bidir cell io
+    pin 20 P17 bidir cell io
+    pin 21 A0 input cell in required
+    pin 22 SCL input cell bus
+    pin 23 SDA open-drain cell bus drive 133ohm max 6mA
+    pin 24 VCC power-in operating 1.65V..5.5V absolute -0.5V..6V
+    port i2c I2C { sda SDA; scl SCL; address 0x20; max 400kHz }
+    need decoupling VCC 100nF within 5mm
+    rating { theta-ja 108.8C/W; junction ..130C; ambient -40C..125C; esd-hbm 2kV }
+    behavior "tca9555.c" { symbol tca9555; supply VCC on 1.5V off 0.75V }
+    driver "expander_drv.c" "expander_drv.h"
+    source { cpl 270deg }
+    // TI's drawing PW0024A, "land pattern example".
+    footprint "TSSOP-24" {
+        dual 24 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm
+        pin1 -3.2mm 4.2mm
+    }
+    body 4.4mm x 7.8mm x 1.2mm color "#202020"
+}
+
+part Tca9555 {
+    class logic
+    brief "TCA9555, 16 pins on I2C, with pull-ups of 100 kohm, 1.65 V to 5.5 V, TSSOP-24"
+    param family text i2c
+    catalog "tca9555.csv"
+    cell in { supply VCC; vih 0.7; vil 0.3; absolute -0.5V..6V; leakage 1uA }
+    cell bus { supply VCC; vih 0.7; vil 0.3; absolute -0.5V..6V; capacitance 9.5pF; leakage 1uA }
+    // The current that is recommended at 65 C.
+    cell io { supply VCC; vih 0.7; vil 0.3; absolute -0.5V..6V; capacitance 9.5pF; leakage 1uA; drive 62ohm; max 25mA }
+    pin 1 INT open-drain cell bus drive 133ohm max 6mA
+    pin 2 A1 input cell in required
+    pin 3 A2 input cell in required
+    pin 4 P00 bidir cell io
+    pin 5 P01 bidir cell io
+    pin 6 P02 bidir cell io
+    pin 7 P03 bidir cell io
+    pin 8 P04 bidir cell io
+    pin 9 P05 bidir cell io
+    pin 10 P06 bidir cell io
+    pin 11 P07 bidir cell io
+    pin 12 GND ground
+    pin 13 P10 bidir cell io
+    pin 14 P11 bidir cell io
+    pin 15 P12 bidir cell io
+    pin 16 P13 bidir cell io
+    pin 17 P14 bidir cell io
+    pin 18 P15 bidir cell io
+    pin 19 P16 bidir cell io
+    pin 20 P17 bidir cell io
+    pin 21 A0 input cell in required
+    pin 22 SCL input cell bus
+    pin 23 SDA open-drain cell bus drive 133ohm max 6mA
+    pin 24 VCC power-in operating 1.65V..5.5V absolute -0.5V..6V
+    port i2c I2C { sda SDA; scl SCL; address 0x20; max 400kHz }
+    need decoupling VCC 100nF within 5mm
+    model {
+        resistor up00 VCC P00 ohms 100kohm
+        resistor up01 VCC P01 ohms 100kohm
+        resistor up02 VCC P02 ohms 100kohm
+        resistor up03 VCC P03 ohms 100kohm
+        resistor up04 VCC P04 ohms 100kohm
+        resistor up05 VCC P05 ohms 100kohm
+        resistor up06 VCC P06 ohms 100kohm
+        resistor up07 VCC P07 ohms 100kohm
+        resistor up10 VCC P10 ohms 100kohm
+        resistor up11 VCC P11 ohms 100kohm
+        resistor up12 VCC P12 ohms 100kohm
+        resistor up13 VCC P13 ohms 100kohm
+        resistor up14 VCC P14 ohms 100kohm
+        resistor up15 VCC P15 ohms 100kohm
+        resistor up16 VCC P16 ohms 100kohm
+        resistor up17 VCC P17 ohms 100kohm
+    }
+    rating { theta-ja 108.8C/W; junction ..100C; ambient -40C..85C; esd-hbm 2kV }
+    behavior "tca9555.c" { symbol tca9555; supply VCC on 1.5V off 0.75V }
+    driver "expander_drv.c" "expander_drv.h"
+    source { cpl 270deg }
+    // TI's drawing PW0024A, "land pattern example".
+    footprint "TSSOP-24" {
+        dual 24 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm
+        pin1 -3.2mm 4.2mm
+    }
+    body 4.4mm x 7.8mm x 1.2mm color "#202020"
+}
+
+part Mcp23017 {
+    class logic
+    brief "MCP23017, 16 pins on I2C with pull-ups to choose and two interrupts, 1.8 V to 5.5 V, SO-28 wide"
+    param family text i2c
+    catalog "mcp23017.csv"
+    cell in { supply VDD; vih 0.8; vil 0.15; over-supply 0.6V; absolute -0.6V..; clamp-max 20mA; leakage 1uA }
+    cell bus { supply VDD; vih 0.8; vil 0.2; over-supply 0.6V; absolute -0.6V..; clamp-max 20mA; leakage 1uA }
+    // Low: 0.6 V at 8 mA. High is weaker, 0.7 V at 3 mA, and the model does not tell them apart. The
+    // pull-up gives 75 uA at 5 V.
+    cell io { supply VDD; vih 0.8; vil 0.2; over-supply 0.6V; absolute -0.6V..; clamp-max 20mA; capacitance 50pF; leakage 1uA; drive 75ohm; pull 67k; max 8mA }
+    pin 1 GPB0 bidir cell io
+    pin 2 GPB1 bidir cell io
+    pin 3 GPB2 bidir cell io
+    pin 4 GPB3 bidir cell io
+    pin 5 GPB4 bidir cell io
+    pin 6 GPB5 bidir cell io
+    pin 7 GPB6 bidir cell io
+    pin 8 GPB7 bidir cell io
+    pin 9 VDD power-in operating 1.8V..5.5V absolute -0.3V..5.5V
+    pin 10 VSS ground
+    pin 11 NC1 no-connect
+    pin 12 SCL input cell bus
+    pin 13 SDA open-drain cell bus drive 200ohm max 3mA
+    pin 14 NC2 no-connect
+    pin 15 A0 input cell in required
+    pin 16 A1 input cell in required
+    pin 17 A2 input cell in required
+    pin 18 RESET input cell bus required
+    pin 19 INTB output cell bus drive 375ohm max 3mA
+    pin 20 INTA output cell bus drive 375ohm max 3mA
+    pin 21 GPA0 bidir cell io
+    pin 22 GPA1 bidir cell io
+    pin 23 GPA2 bidir cell io
+    pin 24 GPA3 bidir cell io
+    pin 25 GPA4 bidir cell io
+    pin 26 GPA5 bidir cell io
+    pin 27 GPA6 bidir cell io
+    pin 28 GPA7 bidir cell io
+    port i2c I2C { sda SDA; scl SCL; address 0x20; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+    rating { ambient -40C..125C; esd-hbm 4kV }
+    behavior "mcp23017.c" { symbol mcp23017; supply VDD on 1.5V off 0.75V }
+    driver "expander_drv.c" "expander_drv.h"
+    source { cpl 270deg }
+    // The common land pattern of SO-28 in the wide body (JEDEC MS-013).
+    footprint "SOIC-28-7.5" {
+        dual 28 pitch 1.27mm span 9.3mm pad 2.05mm x 0.6mm
+        pin1 -5.3mm 9.3mm
+    }
+    body 7.5mm x 17.9mm x 2.65mm color "#202020"
+}
