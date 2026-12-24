@@ -1288,7 +1288,9 @@ impl Circuit {
         }
         let rounds: BTreeMap<usize, BTreeSet<usize>> = gates.into_iter().map(|gate| (gate, reached(gate, &next))).collect();
         for (gate, round) in &rounds {
-            let stores = self.stores.iter().filter(|(ends, _)| self.floats(ends) && round.contains(&ends[0])).count();
+            // Those side by side are one.
+            let stores = self.stores.iter().map(|(ends, _)| ends).filter(|ends| self.floats(ends) && round.contains(&ends[0]));
+            let stores = stores.map(|[a, b]| [a.min(b), a.max(b)]).collect::<BTreeSet<_>>().len();
             let coil = self.ways[0].iter().any(|w| w.add >= ANY_VOLTS && (round.contains(&w.from) || round.contains(&w.to)));
             let second = rounds.iter().any(|(other, back)| other != gate && round.contains(other) && back.contains(gate));
             if stores > 1 || stores > 0 && (coil || second) {
@@ -2105,6 +2107,9 @@ impl Circuit {
                 next.push(w.from);
                 told.extend(w.valves.iter().map(|v| self.valves[*v].gate));
             }
+            // A shunt, a fuse, a bead or a coil in the line is a piece of it.
+            let pieces = self.resistors.iter().filter(|r| r.holds && r.low.is_none() && r.ohms <= IN_LINE_OHMS && r.ends.contains(&n));
+            next.extend(pieces.map(|r| r.ends[usize::from(r.ends[0] == n)]).filter(|k| *k != GROUND && gets_to(*k, n)));
             if next.is_empty() {
                 return true;
             }

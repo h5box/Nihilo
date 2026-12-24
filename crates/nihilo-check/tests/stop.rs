@@ -817,17 +817,18 @@ fn a_supply_the_other_way_round() {
 /// here what the switch does with its gate, but it does one thing for good, unless firmware tells it something.
 #[test]
 fn a_supply_that_goes_with_the_stop() {
-    let uses = "use power/lm74502\nuse power/tlv702\nuse transistor/mosfet";
-    let board = |name: &str, more: &str| {
+    let uses = "use power/lm74502\nuse power/tlv702\nuse transistor/mosfet\nuse fuse/0451";
+    let board_with = |name: &str, switched: &str, more: &str| {
         let circuit = format!(
             "net LINE\nnet V5 5V\nnet LET 5V\nnet V4 3.3V\nstop: Nc\nstop.A -- V3\nstop.B -- LINE\nLINE -- r: Res(10k) -- GND\n\
-             harness {{ k: Bench(5V)\nk.P -- V5\nk.N -- GND }}\nq: Bsc014n06ns\nq.D -- V5\nq.S -- LET\n\
-             h: Lm74502\nh.VS -- V5\nh.GND -- GND\nh.OV -- GND\nh.SRC -- LET\nh.GATE -- q.G\nh.VCAP -- c: Cap(100nF, volts: 50V) -- V5\n\
+             harness {{ k: Bench(5V)\nk.P -- V5\nk.N -- GND }}\nq: Bsc014n06ns\nq.D -- V5\nq.S -- {switched}\n\
+             h: Lm74502\nh.VS -- V5\nh.GND -- GND\nh.OV -- GND\nh.SRC -- {switched}\nh.GATE -- q.G\nh.VCAP -- c: Cap(100nF, volts: 50V) -- V5\n\
              reg: Tlv70233\nreg.GND -- GND\nreg.IN -- LET\nreg.EN -- LET\nreg.OUT -- V4\n\
              u: And\nu.VCC -- V4\nu.G -- GND\nmcu.out(on) -- u.A\nu.B -- LINE\nu.Y -- OUT\nV4 -- p: Res(10k) -- OUT\n{more}"
         );
         said_with(name, uses, &circuit, "b/stop", "", "1V")
     };
+    let board = |name: &str, more: &str| board_with(name, "LET", more);
     let good = board("rail-line", "LINE -- h.EN_UVLO");
     assert!(good.starts_with("J021") && good.contains("b/u and its supply"), "{good}");
     assert!(good.contains("b/V4 is either high enough for the chips on it or gone, whatever leaks into it"), "{good}");
@@ -839,6 +840,37 @@ fn a_supply_that_goes_with_the_stop() {
     ] {
         let said = board(&format!("rail-{name}"), more);
         assert!(said.starts_with("J020"), "{name}: {said}");
+    }
+    // A shunt, a fuse, a bead or a coil behind the switch is a piece of the same supply, and firmware that has the switch has it.
+    let within = |name: &str, part: &str, more: &str| {
+        let circuit = format!("LINE -- h.EN_UVLO\nnet SWITCHED 5V\n{part}\nw.A -- SWITCHED\nw.B -- LET\n{more}");
+        board_with(&format!("rail-{name}"), "SWITCHED", &circuit)
+    };
+    for (name, part) in [("shunt", "w: Thin"), ("fuse", "w: Fuse0451"), ("bead", "w: Thin(ohms: 300mohm)")] {
+        let good = within(name, part, "");
+        assert!(good.starts_with("J021") && good.contains("b/V4 is either high enough"), "{name}: {good}");
+        let driven = within(&format!("{name}-pin"), part, "mcu.out(power) -- x: Res(1k) -- q.G");
+        assert!(driven.starts_with("J020"), "{name}: {driven}");
+    }
+    // A coil may kick when what is behind it switches, so it is no proof, and no error either.
+    let coil = within("coil", "w: Coil", "");
+    assert!(coil.starts_with("J024"), "{coil}");
+}
+
+/// Two capacitors side by side are one with more farads. They are no charge pump, which takes two in different places.
+#[test]
+fn capacitors_side_by_side() {
+    let bridge = |name: &str, more: &str| {
+        let circuit = format!(
+            "net VCC 12V\nnet VB\nV -- stop: Nc -- VCC\nu: Ir2104s\nu.VCC -- VCC\nu.COM -- GND\nu.VS -- OUT\nu.VB -- VB\nu.IN -- VCC\nu.SD -- VCC\n\
+             VCC -- d: Diode4148 -- VB\nVB -- c: Cap(1uF) -- OUT\n{more}q: Aod4184a\nq.D -- V\nq.S -- OUT\nq.G -- u.HO\nq.G -- rh: Res(10k) -- OUT\n\
+             low: Aod4184a\nlow.D -- OUT\nlow.S -- GND\nlow.G -- u.LO\nlow.G -- rl: Res(10k) -- GND\nOUT -- load: Res(2.2k) -- GND\n"
+        );
+        said_with(name, "use gate-driver/half-bridge\nuse transistor/mosfet\nuse diode/1n4148w", &circuit, "b/stop", "", "1V")
+    };
+    for (name, more) in [("two-beside", "VB -- c2: Cap(100nF) -- OUT\n"), ("two-turned", "OUT -- c2: Cap(100nF) -- VB\n")] {
+        let said = bridge(name, more);
+        assert!(said.starts_with("J021"), "{name}: {said}");
     }
 }
 
