@@ -1,0 +1,238 @@
+//! What happened to a real device happens to the simulated one. The firmware of both has the same
+//! black box, `registry/firmware/black-box`: the record of the one is played to the other, whose own
+//! record is then held against it.
+
+mod compare;
+mod piece;
+mod play;
+mod record;
+mod suspect;
+
+use crate::Watch;
+use crate::redteam::cable::with_plugs;
+use crate::redteam::device::Surface;
+pub use compare::{Apart, Parting};
+use compare::{Course, Rules};
+use nihilo_ir::*;
+use nihilo_lang::{Project, closest};
+use nihilo_native::{Session, SessionOptions, build_firmware, build_with};
+use piece::{Pieces, Shares};
+use play::{Script, Stage};
+pub use record::{Channel, Kind, Record};
+use serde::Serialize;
+use suspect::Suspect;
+
+#[derive(Clone, Copy, Debug)]
+pub struct ReplayOptions {
+    /// Seconds by which something may come earlier or later.
+    pub slack: f64,
+}
+
+impl Default for ReplayOptions {
+    fn default() -> Self {
+        // The clocks of small chips are off by up to 2 %, and a loop looks every few milliseconds.
+        ReplayOptions { slack: 0.025 }
+    }
+}
+
+/// Something in the design that would make the simulated device do what the real one did.
+#[derive(Clone, Debug, Serialize)]
+pub struct Explanation {
+    pub name: String,
+    #[serde(skip)]
+    pub part: Option<PartId>,
+    pub nominal: String,
+    pub value: String,
+    /// The share of the difference that is left with it.
+    pub left: f64,
+    /// With it the two agree until the end of the record.
+    pub whole: bool,
+}
+
+pub struct ReplayReport {
+    pub record: Record,
+    /// The boot with which the replay begins, and the moment in it.
+    pub from_boot: usize,
+    pub zero: f64,
+    /// Simulated seconds of the replay itself.
+    pub seconds: f64,
+    /// How far the inputs of the replay are off at worst, seconds.
+    pub off: f64,
+    pub scenario: Vec<Step>,
+    pub parting: Option<Parting>,
+    /// A device within the tolerances of its parts does that as well.
+    pub tolerated: bool,
+    /// Those that explain it about equally well, the best first.
+    pub explanations: Vec<Explanation>,
+    pub tried: usize,
+    /// What the parts of the simulated device complained of.
+    pub faults: Vec<LogLine>,
+}
+
+/// Two explanations are equally good if one leaves less than so many times the difference that the
+/// other leaves.
+const AS_GOOD: f64 = 2.0;
+/// One that leaves more than this share of the difference explains nothing.
+const LEAST: f64 = 0.3;
+/// Rounds in which the values of the best are narrowed down, and how many are.
+const ROUNDS: usize = 5;
+const FINALISTS: usize = 8;
+/// Seconds after the parting that are looked at to find its cause.
+const AFTER: f64 = 2.0;
+
+pub fn replay(p: &Project, d: &Design, text: &str, o: &ReplayOptions, w: &mut Watch) -> Result<ReplayReport, Diags> {
+    let record = Record::read(text)?;
+    w.say("building the device");
+    let firmware = build_firmware(p, d)?;
+    let surface = Surface::of(d);
+    let wired = with_plugs(d, surface.feeds.iter().map(|f| f.pin));
+    let image = build_with(p, &wired, &firmware)?;
+    let options = SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None };
+    let terminals = Session::start(&image, &wired, &options)?.terminals();
+    let script = Script::new(&wired, &surface, &record, &terminals)?;
+    let stage = Stage::new(&wired, &image, &record, w.cancel);
+    let device = Course::new(&record, script.boot, script.zero);
+    let rules = Rules { record: &record, slack: o.slack };
+
+    w.say(format!("playing {:.1} s of `{}` to the simulated device", script.end, record.device));
+    let (script, found, off) = stage.rehearse(script)?;
+    let end = script.end;
+    let simulated = found.course();
+    let mut report = ReplayReport {
+        from_boot: script.boot,
+        zero: script.zero,
+        seconds: script.simulated(end),
+        off,
+        scenario: script.steps(),
+        parting: rules.part(&device, &simulated, end),
+        tolerated: false,
+        explanations: Vec::new(),
+        tried: 0,
+        faults: found.faults,
+        record: record.clone(),
+    };
+    let Some(parting) = report.parting.clone() else { return Ok(report) };
+
+    w.say(format!("they part at {:.3} s; asking whether another piece of the same design does that", parting.at));
+    let mut pieces = Pieces::new(d, &surface, &script);
+    pieces.learn(&stage, &script, &rules, &simulated, w)?;
+    let (shares, _) = pieces.fit(&rules.left(&device, &simulated, end));
+    // One that does not run says nothing about the device.
+    if let Ok(piece) = stage.play(&script, &pieces.moves(&shares), end) {
+        report.tolerated = rules.part(&device, &piece.course(), end).is_none();
+    }
+    if !report.tolerated {
+        let until = end.min(parting.at + AFTER);
+        pieces.look(&rules, &simulated, until);
+        let suspects = suspect::all(d, &surface, &script.played);
+        let blame = Blame { stage: &stage, script: &script, rules: &rules, device: &device, pieces: &pieces, until, end };
+        let before = blame.left(&simulated).1;
+        (report.explanations, report.tried) = blame.find(&suspects, before, w)?;
+    }
+    Ok(report)
+}
+
+struct Blame<'a> {
+    stage: &'a Stage<'a>,
+    script: &'a Script,
+    rules: &'a Rules<'a>,
+    device: &'a Course,
+    pieces: &'a Pieces<'a>,
+    until: f64,
+    end: f64,
+}
+
+/// What was tried for a number, how the piece differs besides, and what is left then.
+#[derive(Clone)]
+struct Try {
+    value: f64,
+    shares: Shares,
+    left: f64,
+}
+
+impl Blame<'_> {
+    fn left(&self, simulated: &Course) -> (Shares, f64) {
+        let (shares, left) = self.pieces.fit(&self.rules.left(self.device, simulated, self.until));
+        (shares, left + self.rules.otherwise(self.device, simulated, self.until))
+    }
+
+    /// What a device with this one difference leaves unexplained.
+    fn attempt(&self, s: &Suspect, value: f64) -> Try {
+        match self.stage.play(self.script, &s.moves(value), self.until) {
+            Ok(f) => {
+                let (shares, left) = self.left(&f.course());
+                Try { value, shares, left }
+            }
+            // Such a device would not have written the record.
+            Err(_) => Try { value, shares: Vec::new(), left: f64::INFINITY },
+        }
+    }
+
+    fn find(&self, suspects: &[Suspect], before: f64, w: &mut Watch) -> Result<(Vec<Explanation>, usize), Diags> {
+        let jobs: Vec<(usize, f64)> = suspects.iter().enumerate().flat_map(|(i, s)| s.tries.iter().map(move |v| (i, *v))).collect();
+        let total = jobs.len();
+        w.say(format!("looking for what explains it: {} numbers of the design, {total} devices", suspects.len()));
+        let found = w.each(
+            &jobs,
+            |(i, v)| self.attempt(&suspects[*i], *v),
+            |done, _| done.is_multiple_of(50).then(|| format!("{done}/{total} devices")),
+        )?;
+        let mut tried: Vec<Vec<Try>> = vec![Vec::new(); suspects.len()];
+        for ((i, _), t) in jobs.iter().zip(found) {
+            tried[*i].push(t);
+        }
+        let nothing = Try { value: 0.0, shares: Vec::new(), left: f64::INFINITY };
+        let best = |t: &[Try]| t.iter().min_by(|a, b| a.left.total_cmp(&b.left)).unwrap_or(&nothing).clone();
+        let mut order: Vec<usize> = (0..suspects.len()).collect();
+        order.sort_by(|a, b| best(&tried[*a]).left.total_cmp(&best(&tried[*b]).left));
+        order.truncate(FINALISTS);
+        let mut runs = total;
+        for _ in 0..ROUNDS {
+            let more = |&i: &usize| {
+                let values: Vec<f64> = tried[i].iter().map(|t| t.value).collect();
+                suspects[i].between(best(&tried[i]).value, &values).into_iter().map(move |v| (i, v))
+            };
+            let next: Vec<(usize, f64)> = order.iter().flat_map(more).collect();
+            runs += next.len();
+            let found = w.each(&next, |(i, v)| self.attempt(&suspects[*i], *v), |_, _| None)?;
+            for ((i, _), t) in next.iter().zip(found) {
+                tried[*i].push(t);
+            }
+        }
+        order.sort_by(|a, b| best(&tried[*a]).left.total_cmp(&best(&tried[*b]).left));
+        let least = order.first().map_or(f64::INFINITY, |i| best(&tried[*i]).left);
+        // A difference that the record cannot tell from none is as good as none.
+        let limit = (AS_GOOD * least + 0.01).min(LEAST * before);
+        let mut out = Vec::new();
+        for (s, t) in order.iter().map(|i| (&suspects[*i], best(&tried[*i]))).filter(|(_, t)| t.left <= limit) {
+            let changes = [self.pieces.moves(&t.shares), s.moves(t.value)].concat();
+            let whole = self
+                .stage
+                .play(self.script, &changes, self.end)
+                .is_ok_and(|f| self.rules.part(self.device, &f.course(), self.end).is_none());
+            let (nominal, value, left) = (s.show(s.nominal), s.show(t.value), t.left / before);
+            out.push(Explanation { name: s.name.clone(), part: s.part, nominal, value, left, whole });
+        }
+        // One that explains all of it is better than any that does not.
+        if out.iter().any(|e| e.whole) {
+            out.retain(|e| e.whole);
+        }
+        Ok((out, runs))
+    }
+}
+
+/// The part and the stimulus of a name such as `sw.pressed`, or the air around the device.
+fn knob(d: &Design, surface: &Surface, name: &str) -> Result<(Option<PartId>, String), Diag> {
+    if name == "ambient" {
+        return Ok((None, name.into()));
+    }
+    let found = surface.knobs.iter().find(|k| k.name == name);
+    found.map(|k| (Some(k.part), k.stimulus.clone())).ok_or_else(|| {
+        let names = surface.knobs.iter().map(|k| k.name.as_str()).chain(["ambient"]);
+        let help = closest(name, names).map_or_else(
+            || "name an input of the black box like the knob of the part that it comes from, `sw.pressed`, or `ambient`".to_string(),
+            |c| format!("did you mean `{c}`? An input of the black box is called like the knob of the part that it comes from"),
+        );
+        Diag::error("H022", format!("`{}` has nothing called `{name}`, which the record has as an input", d.name)).about(name).help(help)
+    })
+}

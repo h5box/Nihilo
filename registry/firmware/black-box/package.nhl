@@ -1,0 +1,4 @@
+package "1.0.0"
+brief "Black box: the last seconds of inputs, readings, commands and states, kept over a reset, for `nihilo replay`"
+// 8 bytes of RAM for each change that is kept, 60 bytes and 8 for each channel beside them.
+driver "black_box.h" "black_box.c"

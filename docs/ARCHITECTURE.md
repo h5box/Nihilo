@@ -25,7 +25,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
 | `nihilo-solid` | parts that carry load: exact solids from named features, mass, STEP and STL | ir |
 | `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir, geom |
-| `nihilo-lab` | whatever needs many simulations: evolve, redteam, test plan and its coverage | ir, geom, lang, native, check, mech |
+| `nihilo-lab` | whatever needs many simulations: evolve, redteam, replay, test plan and its coverage | ir, geom, lang, native, check, mech |
 | `nihilo-decompile` | factory files → source | ir, geom, lang |
 | `nihilo` | the CLI, the MCP server, the viewer, order packages, `init` | all |
 
@@ -866,6 +866,7 @@ pub fn evolve(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Resu
 /// `evolve`, with an account of what was left out.
 pub fn explore(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Result<Evolution, Diags>;
 pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags>;
+pub fn replay(p: &Project, d: &Design, record: &str, o: &ReplayOptions, w: &mut Watch) -> Result<ReplayReport, Diags>;
 pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<TestPlan, Diags>;
 pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: &[Firmware], w: &mut Watch) -> Result<Coverage, Diags>;
 ```
@@ -932,6 +933,23 @@ pulled, and `Design::plugs` tells what is plugged into which connector. Two more
 are in a second design that only the attacks get which need them: the wires that change places, and
 1 uH in each supply cable for the moment at which it is plugged in under voltage. Contacts on ground
 are not struck and are listed as not tested. What could not be simulated is `Unknown`.
+
+**replay** holds a record of a real device against the simulated one. Both run the same firmware with the same black box, so
+the two records are made by the same lines of C: what is noted, when, and what is left out as too small. Inputs
+and commands of the record become stimuli. The firmware notices them a little after they happen, and how
+much later depends on where its loop is; so the script is played up to six times, each input moved by what the last
+run was late. Contacts do not bounce by themselves, as every bounce that was seen is in the record.
+Measured values are equal if they are within two steps of what the other had within the slack around that moment,
+states if the other had the same one, events if they come in order. Then:
+
+1. Another piece of the same design? Each value with a tolerance, and each supply, is moved alone and the record of
+   that kept. Least squares within the tolerances give the one set of deviations that comes closest
+   for the whole record, and a device with it is simulated. If it agrees, that is all (H026). The corners of the
+   tolerances would not do: between them lies much that no single piece does.
+2. One number that is wrong? Every candidate is tried at values far from its own, over the record up to two seconds
+   after the parting, and judged by what the least squares of step 1 leave of the difference. The best eight are narrowed down
+   in five rounds. Named are those that leave at most twice as much as the best, and none that leaves 30 % of the
+   difference. If some agree until the end of the record, only those are named.
 
 *Whether the device works* is judged by its own scenarios, begun again on the living device.
 Before any attack one of them is tried on an undisturbed one, at four moments that have nothing

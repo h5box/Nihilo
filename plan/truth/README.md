@@ -125,6 +125,13 @@ How even a beat of 20 kHz is, in cycles between two calls of `hal_every()`; 4000
 `soak/` works for hours: a megabyte of flash read every ten seconds, settings written every five minutes, a beat of 1 kHz counted
 against the clock, a kilobyte echoed after each line. What it finds is written here when it ends.
 
+## Asked, no answer yet
+
+`box/`: a program with the black box of `registry/firmware/black-box`. `steps.json` moves a pin twice, stops the program until its
+watchdog bites, and asks for the box. What the port says from `@box` to `@end` goes into a file, and in `plan/truth/box`
+`nihilo replay FILE` plays it to the simulated chip. It should say that both do the same; `work`, 20000 rounds of
+multiply and add, tells whether they are equally fast, to 80 us, and `starts` whether RAM outlives the watchdog.
+
 ## Not asked yet
 
 Lamps at IO8 or IO10, I2C and CAN with a partner, the converter against a known voltage, the radio, currents, heat.

@@ -3,10 +3,10 @@
 //! the datasheets of its parts.
 
 mod acts;
-mod attack;
+pub(crate) mod attack;
 mod bench;
-mod cable;
-mod device;
+pub(crate) mod cable;
+pub(crate) mod device;
 mod explain;
 mod harm;
 mod lists;

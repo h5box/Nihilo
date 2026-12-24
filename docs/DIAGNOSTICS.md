@@ -1626,6 +1626,64 @@ a device that measures its battery is right to say `4.2 V` when that is what it 
 converter takes the supply for its reference is not, and may say the wrong pressure for the same
 reason. Look which of the two it is.
 
+## Records of real devices
+
+`nihilo replay FILE` plays what the black box of a device has written (`firmware/black-box`) to the
+simulated one.
+
+### H021 - A record that cannot be read
+
+The file has no complete box: lines are missing or changed, or it is from a newer version. The number after
+`@end` tells whether each character has arrived. Ask the device for its box once more and save everything
+from `@box` to `@end`. The lines before and after do no harm; of several boxes the last one counts. Without
+a file, `nihilo replay` looks for `*.box` in `records` of the project.
+
+### H022 - The record names something that the design does not have
+
+An input of the box is called like the knob of the part it comes from, `sw.pressed` or `env.temperature`,
+or `ambient`; a command like the terminal in the harness from which it came. Only then does the replay know
+whom to give it to. The same code stands for a value outside the range of the knob: note it in the unit of
+the knob, and tell with `per_unit` how many of the noted numbers one unit is.
+
+### H023 - The record is from another firmware
+
+The channels of the box in the record are not those of the box in this project. Check out the state
+of the project that is in the device and replay the record there. Two programs with the same channels
+cannot be told apart by their boxes.
+
+### H024 - The simulated device does not give out its box
+
+It was sent the line that the record names as the one which asks for the box, at the terminal from which the
+record has commands, or the first in the harness, and did not print a complete one within 20 seconds.
+
+### H025 - The device does something else than the simulation
+
+The message has the first moment at which the two part, counted from the start of the program, the channel, and
+both values. Everything before that was the same. Then the replay asks what in the design would have to be
+different for the simulated device to do what the real one did: a supply, its cable, a resistor, a capacitor, a coil, a
+motor, a knob that the box does not note, the air. It tries one at a time, with all other parts
+anywhere within their tolerances, and names those that explain it, the best first. Several can explain it equally well,
+the two halves of a divider for example. Measure them at the device.
+
+When none explains it, it may be two things at once, a solder joint, or something that the simulation leaves out.
+
+### H026 - A difference that tolerances explain
+
+The device is not like the simulated one with its nominal values, but like one whose parts deviate as much as they are
+allowed to. It is one of the pieces that this design makes. If it should not do that, ask for closer parts.
+
+### H027 - The box has forgotten the beginning
+
+Its ring was full, and the oldest changes were overwritten. The simulated device starts a second before the
+oldest change that is left, with the inputs of that moment. What the program had
+already counted or stored then is not in the simulated one. Give the box more room, or let it leave out smaller changes with a
+larger `step`.
+
+### H028 - Inputs that come at another time
+
+The replay moves each input until the simulated firmware notes it at the moment the real one did. Here that did
+not succeed within 25 ms. Note an input where the firmware reads it, each time it reads it.
+
 ## Production test
 
 `nihilo fab` works the test out and tries it on simulated boards: good ones that differ as

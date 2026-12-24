@@ -7,8 +7,10 @@ mod evolve;
 pub mod kept;
 pub mod plan;
 mod redteam;
+mod replay;
 
 pub use crew::{Watch, play};
 pub use evolve::{Evolution, EvolveOptions, evolve, explore, metric_unit};
 pub use plan::{coverage, sheet, test_plan};
 pub use redteam::{RedteamOptions, redteam};
+pub use replay::{Apart, Channel, Explanation, Kind, Parting, Record, ReplayOptions, ReplayReport, replay};

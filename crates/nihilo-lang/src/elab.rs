@@ -349,7 +349,10 @@ impl<'p> Elab<'p> {
                 "gear" => self.gears.push(n.clone()),
                 "driver" => {
                     let uses = self.files.get(&file).map_or(&[][..], |f| &f.uses);
-                    match drivers(&mut Args::new(n), &PackageFiles { own: &pkg, registry: &self.project.registry, uses }) {
+                    match drivers(
+                        &mut Args::new(n),
+                        &PackageFiles { own: &pkg, registry: &self.project.registry, uses, footprints: &self.footprints },
+                    ) {
                         Ok(files) => self.libraries.entry(path.into()).or_default().extend(files),
                         Err(d) => self.diags.push(d),
                     }

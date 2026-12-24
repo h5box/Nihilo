@@ -322,6 +322,7 @@ impl Whole {
             name: m.name.clone(),
             version: m.version.clone(),
             brief: m.brief.clone(),
+            libraries: Vec::new(),
             defs: Vec::new(),
             parts: Vec::new(),
             nets: vec![ground],

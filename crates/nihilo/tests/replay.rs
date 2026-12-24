@@ -1,0 +1,196 @@
+//! `nihilo replay` against devices of which it does not know what is wrong with them. Each one is
+//! built from another source, runs the same firmware and tells its story only by its black box.
+
+mod cli;
+
+use cli::Dir;
+use serde_json::Value;
+use std::path::Path;
+use std::process::Command;
+
+const DEVICE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../registry/firmware/black-box/test");
+
+/// The lower half of the divider with half its resistance. The firmware takes `rbot` from the design,
+/// so a second one beside it is the only way to hide that from it.
+const HALF: (&str, &str) = ("mcu.adc(vsense) -- cs", "mcu.adc(vsense) -- rx: Res(47k) -- GND\n    mcu.adc(vsense) -- cs");
+
+/// What happens to every device: three presses, and the air gets warmer.
+const DAY: &str = r#"
+scenario day for 5s {
+    ambient 31C
+    at 700ms press sw for 130ms
+    at 1300ms set env.temperature 33C
+    at 2100ms press sw for 90ms
+    at 2700ms press sw for 200ms
+    at 4s send term "box\n"
+    expect term "@end" by 5s
+}
+"#;
+
+fn run(dir: &Path, args: &[&str]) -> Value {
+    let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(dir).arg("--json").args(args).output().unwrap();
+    serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{args:?}: {e}: {}", String::from_utf8_lossy(&out.stderr)))
+}
+
+/// What the terminal of a device showed in a scenario.
+fn shown(dir: &Path, scenario: &str) -> String {
+    let v = run(dir, &["sim", scenario]);
+    std::fs::read_to_string(dir.join("build/sim").join(scenario).join("term.txt")).unwrap_or_else(|e| panic!("{e}: {v:#}"))
+}
+
+fn device(name: &str, changes: &[(&str, &str)]) -> Dir {
+    let dir = Dir::new(name);
+    for file in ["nihilo.toml", "main.c", "main.nhl"] {
+        std::fs::copy(Path::new(DEVICE).join(file), dir.0.join(file)).unwrap();
+    }
+    let source = std::fs::read_to_string(dir.0.join("main.nhl")).unwrap();
+    let mut source = source[..source.find("scenario").unwrap()].to_string() + DAY;
+    for (old, new) in changes {
+        assert_eq!(source.matches(old).count(), 1, "{old}");
+        source = source.replace(old, new);
+    }
+    std::fs::write(dir.0.join("main.nhl"), source).unwrap();
+    dir
+}
+
+/// What a device with these differences writes, played to one without.
+fn replayed(name: &str, changes: &[(&str, &str)]) -> Value {
+    let real = device(&format!("replay-real-{name}"), changes);
+    let record = shown(&real.0, "day");
+    let good = device(&format!("replay-good-{name}"), &[]);
+    std::fs::write(good.0.join("it.box"), record).unwrap();
+    run(&good.0, &["replay", "it.box"])
+}
+
+fn codes(v: &Value) -> Vec<&str> {
+    v["diagnostics"].as_array().unwrap().iter().filter_map(|d| d["code"].as_str()).collect()
+}
+
+/// Names and values of what explains the difference.
+fn explained(v: &Value) -> Vec<(String, String)> {
+    let all = v["result"]["records"][0]["explanations"].as_array().unwrap_or_else(|| panic!("{v:#}"));
+    all.iter().map(|e| (e["name"].as_str().unwrap().into(), e["value"].as_str().unwrap().into())).collect()
+}
+
+fn has(v: &Value, name: &str, from: f64, to: f64) -> bool {
+    explained(v).iter().any(|(n, value)| n == name && (from..=to).contains(&nihilo_ir::Quantity::parse(value).unwrap().value))
+}
+
+#[test]
+fn a_sound_device_does_the_same() {
+    let v = replayed("sound", &[]);
+    assert_eq!((v["ok"].as_bool(), codes(&v).len()), (Some(true), 0), "{v:#}");
+    assert_eq!(v["result"]["records"][0]["difference"], Value::Null);
+}
+
+#[test]
+fn a_thin_cable() {
+    let two = "feed.P1 -- wa: Res(4.7ohm) -- VIN\n    feed.P1 -- wb: Res(4.7ohm) -- VIN";
+    let v = replayed("cable", &[("feed.P1 -- VIN", two)]);
+    assert_eq!(codes(&v), ["H025"], "{v:#}");
+    // It shows when the heater is switched on, by the first press.
+    let at = v["result"]["records"][0]["difference"]["at"].as_f64().unwrap();
+    assert!((0.7..0.75).contains(&at), "{at}");
+    assert!(has(&v, "resistance of the cable from `main`", 2.0, 2.7), "{v:#}");
+    assert_eq!(explained(&v).len(), 1, "{v:#}");
+}
+
+#[test]
+fn a_resistor_from_the_wrong_reel() {
+    let v = replayed("reel", &[HALF]);
+    assert_eq!(codes(&v), ["H025"], "{v:#}");
+    // Only the ratio of the divider can be seen.
+    assert!(has(&v, "resistance of `rbot`", 23e3, 25e3), "{v:#}");
+    assert!(has(&v, "resistance of `rtop`", 188e3, 212e3), "{v:#}");
+}
+
+#[test]
+fn a_weak_supply() {
+    let v = replayed("weak", &[("ambient 31C", "ambient 31C\n    set main.volts 4.3V")]);
+    assert_eq!(codes(&v), ["H025"], "{v:#}");
+    assert!(has(&v, "voltage of the supply `main`", 4.2, 4.4), "{v:#}");
+}
+
+#[test]
+fn a_capacitor_that_is_too_large() {
+    let v = replayed("slow", &[("cs: Cap(100nF)", "cs: Cap(10uF)")]);
+    // Its long rise fills the box, so that the beginning is lost.
+    assert_eq!(codes(&v), ["H027", "H025"], "{v:#}");
+    assert!(has(&v, "capacitance of `cs`", 7e-6, 13e-6), "{v:#}");
+    assert_eq!(explained(&v).len(), 1, "{v:#}");
+}
+
+#[test]
+fn another_piece_of_the_same_design_is_no_fault() {
+    let v = replayed("piece", &[("ambient 31C", "ambient 31C\n    set main.volts 4.9V")]);
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec!["H026"]), "{v:#}");
+}
+
+#[test]
+fn what_cannot_be_played_is_refused() {
+    let good = device("replay-refused", &[]);
+    let v = run(&good.0, &["replay"]);
+    assert_eq!(codes(&v), ["H021"], "{v:#}");
+    std::fs::write(good.0.join("it.box"), "hello\n").unwrap();
+    assert_eq!(codes(&run(&good.0, &["replay", "it.box"])), ["H021"]);
+    // The box of another firmware, whose first input nobody has here.
+    let record = shown(&good.0, "day");
+    let sealed = |text: String| {
+        let body = &text[..text.rfind("@end").unwrap() + 4];
+        let crc = body
+            .bytes()
+            .filter(|b| !matches!(b, b'\r' | b'\n'))
+            .fold(!0u32, |c, b| (0..8).fold(c ^ u32::from(b), |c, _| if c & 1 == 1 { c >> 1 ^ 0xedb8_8320 } else { c >> 1 }));
+        format!("{body} {}\n", !crc)
+    };
+    std::fs::write(good.0.join("it.box"), sealed(record.clone())).unwrap();
+    assert_eq!(codes(&run(&good.0, &["replay", "it.box"])), [""; 0]);
+    for (old, new, code) in [("sw.pressed", "sw.presed", "H022"), (" term ", " trem ", "H022"), (" supply ", " volts ", "H023")] {
+        std::fs::write(good.0.join("it.box"), sealed(record.replacen(old, new, 1))).unwrap();
+        assert_eq!(codes(&run(&good.0, &["replay", "it.box"])), [code], "{new}");
+    }
+    std::fs::write(good.0.join("it.box"), record.replacen("@start 0 0", "@start 0 1", 1)).unwrap();
+    assert_eq!(codes(&run(&good.0, &["replay", "it.box"])), ["H021"]);
+}
+
+#[test]
+fn a_record_stays_as_a_test() {
+    let dir = device("replay-kept", &[]);
+    std::fs::write(dir.0.join("day-1.txt"), shown(&dir.0, "day")).unwrap();
+    assert_eq!(run(&dir.0, &["replay", "day-1.txt", "--keep"])["ok"], true);
+    assert_eq!(run(&dir.0, &["replay"])["ok"], true);
+    // Somebody changes the board.
+    let source = std::fs::read_to_string(dir.0.join("main.nhl")).unwrap();
+    std::fs::write(dir.0.join("main.nhl"), source.replace(HALF.0, HALF.1)).unwrap();
+    assert_eq!(codes(&run(&dir.0, &["replay"])), ["H025"]);
+    // The scenario can be played like any other.
+    let steps = std::fs::read_to_string(dir.0.join("build/replay/day-1.nhl")).unwrap();
+    std::fs::write(dir.0.join("main.nhl"), source + &steps).unwrap();
+    assert!(shown(&dir.0, "field-day-1").contains("\n@end "));
+}
+
+const CHIP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../plan/truth/box");
+
+#[test]
+fn a_watchdog_is_in_the_record() {
+    let dir = Dir::new("replay-chip");
+    for file in ["nihilo.toml", "main.c", "main.nhl"] {
+        std::fs::copy(Path::new(CHIP).join(file), dir.0.join(file)).unwrap();
+    }
+    let v = run(&dir.0, &["sim", "day"]);
+    let record = std::fs::read_to_string(dir.0.join("build/sim/day/pc.txt")).unwrap_or_else(|e| panic!("{e}: {v:#}"));
+    std::fs::write(dir.0.join("it.box"), record).unwrap();
+    let v = run(&dir.0, &["replay", "it.box"]);
+    let r = &v["result"]["records"][0];
+    assert_eq!((v["ok"].as_bool(), &r["difference"]), (Some(true), &Value::Null), "{v:#}");
+    // The watchdog takes a second, of which the box knows nothing.
+    assert!((6.9..7.1).contains(&r["seconds"].as_f64().unwrap()), "{r:#}");
+    // Were the program a better one, it would not have hung.
+    let source = std::fs::read_to_string(dir.0.join("main.c")).unwrap();
+    std::fs::write(dir.0.join("main.c"), source.replace("for (;;)\n                __asm__ volatile(\"\");", "hal_delay_us(500000);"))
+        .unwrap();
+    let v = run(&dir.0, &["replay", "it.box"]);
+    assert_eq!(codes(&v), ["H025"], "{v:#}");
+    let what = v["result"]["records"][0]["difference"]["what"].as_str().unwrap();
+    assert!(what.contains("the device started again, because its watchdog bit"), "{what}");
+}

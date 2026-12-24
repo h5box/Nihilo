@@ -356,7 +356,7 @@ double nh_stimulus(nh_part *p, int index);
 double nh_param(nh_part *p, int index);
 double nh_ambient(nh_part *p);
 /* What a part knows of itself and no circuit shows: how warm the mat of a heater is, C. It holds until
- * the next one. Reports have the last, the lowest and the highest, and `nihilo faults` compares them
+ * the next one. Reports have the last, the lowest and the highest, and plan/faults.md compares them
  * with what the source promises. */
 typedef enum { NH_TEMPERATURE } nh_quantity;
 void nh_tell(nh_part *p, nh_quantity what, double value);

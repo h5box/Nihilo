@@ -262,7 +262,7 @@ void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill);
 void nh_core_data_cache(nh_part *p, void *cache, size_t size, uint32_t fill, uint32_t wait);
 
 /* The chip resets itself or is reset by a pin or a watchdog: to be called whenever that happens, as a
- * program that hung (`nihilo faults`) runs again after it. */
+ * program that hung (plan/faults.md) runs again after it. */
 void nh_core_reset(nh_part *p);
 
 /* Ends sleep. The core goes on at cpu->pc, `delay` after now or after the point
