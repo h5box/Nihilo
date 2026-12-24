@@ -90,6 +90,20 @@ part PairDriver {
     body 3mm x 3mm x 1mm
 }
 
+part UsbEnd {
+    class harness
+    brief "Says packets of USB; each character fills one"
+    param pid number 0xc3
+    param token number 0
+    param length number 1
+    param volts voltage 3.3V
+    pin 1 DP bidir vih 2V vil 0.8V drive 36ohm
+    pin 2 DM bidir vih 2V vil 0.8V drive 36ohm
+    pin 3 GND ground
+    port usb usbfs { dp DP; dm DM }
+    behavior "talk.c" { symbol usbend }
+}
+
 // Selects with CS, sends what is typed as one word after the other, and lets go.
 part SpiHost {
     class harness

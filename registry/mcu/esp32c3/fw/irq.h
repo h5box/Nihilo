@@ -26,4 +26,11 @@ void hal_pin_output(int pin, int signal);
 /* The input `signal` listens to this pin. */
 void hal_pin_input(int pin, int signal);
 
+/* Cycles of the core, 80 to the microsecond; the performance counter, TRM 1.4 */
+static inline uint32_t hal_cycles(void) {
+    uint32_t count;
+    __asm__ volatile("csrr %0, 0x7e2" : "=r"(count));
+    return count;
+}
+
 #endif

@@ -152,7 +152,9 @@ void hal_pin_mode(hal_pin pin, hal_mode mode) {
         USB_CONF0 = (USB_CONF0 | PAD_PULL_OVERRIDE) & ~(DP_PULLUP | USB_PAD_ENABLE);
     if (!out)
         GPIO_ENABLE_W1TC = BIT(pin);
-    GPIO_PIN(pin) = mode == HAL_OUT_OPEN_DRAIN ? PAD_DRIVER_OPEN : 0;
+    /* An interrupt stays with its pin. */
+    uint32_t rest = GPIO_PIN(pin) & (INT_TYPE_MASK | INT_ENA);
+    GPIO_PIN(pin) = rest | (mode == HAL_OUT_OPEN_DRAIN ? PAD_DRIVER_OPEN : 0);
     GPIO_FUNC_OUT_SEL(pin) = SIGNAL_GPIO_OUT | OEN_SEL;
     IO_MUX_GPIO(pin) = mux;
     if (out)
@@ -168,6 +170,30 @@ void hal_pin_write(hal_pin pin, bool high) {
 
 bool hal_pin_read(hal_pin pin) {
     return GPIO_IN >> pin & 1;
+}
+
+static void (*watchers[PINS])(void);
+
+/* Cleared first: a change during a handler calls it once more. */
+static void on_gpio(void) {
+    uint32_t changed = GPIO_STATUS;
+    GPIO_STATUS_W1TC = changed;
+    for (int pin = 0; pin < PINS; pin++)
+        if (changed >> pin & 1 && watchers[pin])
+            watchers[pin]();
+}
+
+void hal_pin_watch(hal_pin pin, hal_edge edge, void (*handler)(void)) {
+    if (pin >= PINS)
+        return;
+    uint32_t conf = GPIO_PIN(pin) & ~(INT_TYPE_MASK | INT_ENA);
+    GPIO_PIN(pin) = conf;
+    GPIO_STATUS_W1TC = BIT(pin);
+    watchers[pin] = handler;
+    if (!handler || edge == HAL_EDGE_NONE)
+        return;
+    hal_irq(IRQ_GPIO, SOURCE_GPIO, on_gpio);
+    GPIO_PIN(pin) = conf | (uint32_t)edge << INT_TYPE_SHIFT | INT_ENA;
 }
 
 void hal_pin_output(int pin, int signal) {
@@ -202,6 +228,8 @@ void hal_init(void) {
     /* TRM table 6.2-2: 480 MHz / 6. The PLL runs already, the ROM needs it for the USB port. */
     SYSTEM_CPU_PER_CONF = (SYSTEM_CPU_PER_CONF & ~3u) | PLL_FREQ_SEL_480M;
     SYSTEM_SYSCLK_CONF = SOC_CLK_SEL_PLL;
+    /* mpcer, mpcmr: count cycles, always */
+    __asm__ volatile("csrwi 0x7e0, 1\n csrwi 0x7e1, 1");
     CPU_INT_ENABLE = 0;
     CPU_INT_THRESH = 0;
     hal_unit_on(PERIP_SYSTIMER);

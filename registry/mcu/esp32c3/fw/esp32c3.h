@@ -115,6 +115,9 @@ enum {
 #define GPIO_STATUS_W1TC REG(0x6000404c)
 #define GPIO_PIN(n) REG(0x60004074 + 4 * (n))
 #define PAD_DRIVER_OPEN BIT(2)
+#define INT_TYPE_SHIFT 7 /* 1: rising, 2: falling, 3: any edge */
+#define INT_TYPE_MASK (7u << 7)
+#define INT_ENA BIT(13)
 #define GPIO_FUNC_IN_SEL(signal) REG(0x60004154 + 4 * (signal))
 #define SIG_IN_SEL BIT(6)
 #define IN_SEL_HIGH 0x1eu /* a constant 1 instead of a pin */
@@ -145,7 +148,65 @@ enum {
     SIGNAL_GPIO_OUT = 128,
 };
 
+#define RTC_ANA_CONF REG(0x60008034)
+#define SAR_I2C_PU BIT(22)
+
+/* eFuses, chapter 4: what the factory has written into the first part of the system data */
+#define EFUSE_SYS_PART1(n) REG(0x6000885c + 4 * (n))
+
+/* The bus to the analog registers. It is not in the manual; adc.c says where this comes from. */
+#define ANA_BUS REG(0x6000e000)
+#define ANA_WRITE BIT(24)
+#define ANA_BUSY BIT(25)
+#define ANA_GO BIT(26)
+#define ANA_CONFIG REG(0x6000e044)
+#define ANA_CONFIG2 REG(0x6000e048)
+#define ANA_CONFIG2_HOST 0xb0u /* the ROM clears these whenever it uses the bus */
+#define ANA_SAR_FORCE_PU BIT(16)
+#define ANA_SAR_FORCE_PD BIT(18)
+
+/* Analog inputs, chapter 34 */
+#define SARADC_CTRL REG(0x60040000)
+#define SARADC_CLK_GATED BIT(6)
+#define SARADC_DIV_MASK (0xffu << 7)
+#define SARADC_ONETIME REG(0x60040020)
+#define SARADC_ATTEN_12DB (3u << 23)
+#define SARADC_ONETIME_START BIT(29)
+#define SARADC1_ONETIME BIT(31)
+#define SARADC1_DATA REG(0x6004002c)
+#define SARADC_INT_RAW REG(0x60040044)
+#define SARADC_INT_CLR REG(0x6004004c)
+#define SARADC1_DONE BIT(31)
+#define SARADC_CLKM_CONF REG(0x60040054)
+#define SARADC_CLK_EN BIT(20)
+#define SARADC_CLK_SEL_APB (2u << 21)
+
+/* LED PWM controller, chapter 32 */
+#define LEDC_CH(n) (0x60019000 + 0x14 * (uint32_t)(n))
+#define LEDC_CONF0(n) REG(LEDC_CH(n))
+#define SIG_OUT_EN BIT(2)
+#define PARA_UP BIT(4)
+#define LEDC_HPOINT(n) REG(LEDC_CH(n) + 0x04)
+#define LEDC_DUTY(n) REG(LEDC_CH(n) + 0x08)
+#define LEDC_CONF1(n) REG(LEDC_CH(n) + 0x0c)
+#define DUTY_CYCLE_1 BIT(10)
+#define DUTY_NUM_1 BIT(20)
+#define DUTY_INC BIT(30)
+#define DUTY_START BIT(31)
+#define LEDC_TIMER_CONF(n) REG(0x600190a0 + 8 * (n))
+#define TIMER_PARA_UP BIT(25)
+#define LEDC_CONF REG(0x600190d0)
+#define APB_CLK_SEL 1u
+
 /* USB serial port, chapter 30 */
+#define USB_EP1 REG(0x60043000)
+#define USB_EP1_CONF REG(0x60043004)
+#define USB_WR_DONE BIT(0)
+#define USB_IN_FREE BIT(1)
+#define USB_OUT_AVAIL BIT(2)
+#define USB_INT_RAW REG(0x60043008)
+#define USB_INT_CLR REG(0x60043014)
+#define USB_SOF BIT(1)
 #define USB_CONF0 REG(0x60043018)
 #define PAD_PULL_OVERRIDE BIT(8)
 #define DP_PULLUP BIT(9)
