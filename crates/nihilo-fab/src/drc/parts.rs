@@ -30,6 +30,7 @@ pub fn clashes(d: &Design, l: &Layout, out: &mut Diags) {
         let help = match clash {
             Clash::Floor | Clash::Body | Clash::Covered => "move one of the two",
             Clash::Plugs | Clash::Barred => "move one of the two along the edge, or to another one",
+            Clash::Cutout => "move the part away from the cut-out, or the cut-out with `cutout .. at`",
             Clash::Screw => "move the part away from the screw, or the screws with `screws .. inset`",
             Clash::Outline => "move the part inwards, or make the board larger",
         };

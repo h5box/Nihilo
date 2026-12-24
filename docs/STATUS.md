@@ -31,7 +31,15 @@ way there:
   connections are missing. On two layers it is worse. `crates/nihilo-fab/tests/dense.rs` makes them.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
-- No field solver: heat, edges and emissions are estimates with their basis, see below.
+- What nets ask of their copper (`amps`, `volts`, `pair`) is calculated and told in `report.md`,
+  and the rule check holds the distances and looks at pairs (F010, F023). The router does not read
+  it yet: it lays every signal `track` wide, every supply `power-track` wide, and no pairs. KiCad's
+  project knows the rules of the whole board only, not those by voltage. Pads of one part are
+  taken to be as far apart as their voltage needs.
+- Impedance of pairs is calculated from the field in their cross section, within 1 % of published
+  solutions; the solder mask in it is an estimate, no factory's test strip was measured, and such
+  boards are not ordered with impedance control. No other field is solved: heat, edges and
+  emissions are estimates with their basis, see below.
 - Several devices talk to each other over a serial line and run the same firmware.
 - Stock and prices are those of the day that each package states. Nothing asks a supplier.
 - `deploy` prepares an order and checks that it is what was verified. No factory is told.
@@ -55,9 +63,10 @@ before you run it, like any other program. `check` runs nothing of it.
 - A promise looks at a fixed stretch of its story, not at one that begins with an event, and it
   counts pulses, not bursts or pauses. `sim` and `fab` can differ by milliseconds, so leave
   some room at both ends.
-- A board is a rectangle, with round corners if wanted, and screw holes for M2, M2.5 or M3. No
-  other outline, no slots and cut-outs of one's own, and no parts that have pads but are not
-  fitted.
+- A board is a rectangle, with round corners if wanted, or a circle, and screw holes are for M2,
+  M2.5 or M3. Rectangles with round corners, slots and circles can be cut out of it. No other
+  outline, and no parts that have pads but are not fitted. No part reaches over a cut-out, not
+  even one that is made for it, and the enclosure around a round board is still a box.
 - A warning cannot be accepted with a reason. It comes with every run and is in the report.
 - Nothing complains about ceramic capacitors or crystals so close to the edge of the board that
   they can crack where boards are separated. Give them a `place`.

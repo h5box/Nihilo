@@ -18,6 +18,8 @@ pub struct Design {
     /// Ordered by path, so output is stable under unrelated edits.
     pub parts: Vec<Part>,
     pub nets: Vec<Net>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pairs: Vec<NetPair>,
     /// Index of the ground net.
     pub ground: NetId,
     pub functions: Vec<PinFunction>,
@@ -256,7 +258,36 @@ pub struct Net {
     pub kind: NetKind,
     /// Declared nominal voltage of a supply net.
     pub volts: Option<f64>,
+    /// What the source says about it for the copper.
+    #[serde(default, skip_serializing_if = "NetClass::is_plain")]
+    pub class: NetClass,
     pub pins: Vec<PinRef>,
+    pub origin: Option<Span>,
+}
+
+/// What a net asks of its copper. The numbers that follow are in `nihilo_geom::classes`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct NetClass {
+    /// Current that it carries for good.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amps: Option<f64>,
+    /// The highest voltage against ground that it reaches, where that is not its nominal one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub peak_volts: Option<f64>,
+}
+
+impl NetClass {
+    pub fn is_plain(&self) -> bool {
+        *self == NetClass::default()
+    }
+}
+
+/// Two nets that swing against each other and are laid side by side.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct NetPair {
+    pub nets: [NetId; 2],
+    /// Impedance between the two.
+    pub ohms: f64,
     pub origin: Option<Span>,
 }
 
@@ -506,6 +537,8 @@ pub struct BoardSpec {
     /// build has, see [`BoardSpec::copper_um_of`].
     pub copper_um: f64,
     pub holes: Vec<BoardHole>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cutouts: Vec<Cutout>,
     pub texts: Vec<BoardText>,
     /// Solder mask, one of [`MASK_COLORS`].
     pub color: String,
@@ -549,6 +582,7 @@ impl Default for BoardSpec {
             stackup: None,
             copper_um: 35.0,
             holes: Vec::new(),
+            cutouts: Vec::new(),
             texts: Vec::new(),
             color: "green".into(),
             finish: Finish::default(),
@@ -605,6 +639,28 @@ pub enum TextPlace {
     At { x_mm: f64, y_mm: f64, rot_deg: f64 },
     /// As close to the part, or to a pad of it, as the silkscreen leaves room.
     Near { part: PartId, pin: Option<usize> },
+}
+
+/// A piece milled out of the board: a rectangle with round corners, turned about its middle.
+/// With corners of half its width it is a slot or a circle.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Cutout {
+    pub x_mm: f64,
+    pub y_mm: f64,
+    pub w_mm: f64,
+    pub h_mm: f64,
+    pub corner_mm: f64,
+    pub rot_deg: f64,
+}
+
+impl Cutout {
+    /// The cutter has a diameter, and so has every inner corner and every slot: the factory
+    /// takes slots without copper from this width on, <https://jlcpcb.com/capabilities/pcb-capabilities>.
+    pub const CUTTER_MM: f64 = 1.0;
+
+    pub fn is_round(&self) -> bool {
+        self.w_mm == self.h_mm && self.corner_mm >= self.w_mm / 2.0
+    }
 }
 
 /// Unplated mounting hole.
@@ -846,6 +902,10 @@ pub fn other_pin(pin: usize) -> usize {
 impl Net {
     pub fn is_supply(&self) -> bool {
         self.kind != NetKind::Signal
+    }
+    /// The highest voltage against ground that the source tells of.
+    pub fn reaches_volts(&self) -> Option<f64> {
+        self.class.peak_volts.or(self.volts)
     }
 }
 

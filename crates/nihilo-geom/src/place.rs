@@ -49,6 +49,11 @@ pub fn outline(b: &BoardSpec, inset: f64) -> Shape {
     Shape::rect((b.width_mm / 2.0, b.height_mm / 2.0), size, 0.0, b.corner_mm - inset)
 }
 
+/// What a cut-out takes from the board.
+pub fn cutout(c: &Cutout) -> Shape {
+    Shape::rect((c.x_mm, c.y_mm), (c.w_mm, c.h_mm), c.rot_deg, c.corner_mm)
+}
+
 /// The same without an end on one side.
 fn outline_open_at(b: &BoardSpec, inset: f64, open: Option<Side>) -> Shape {
     /// Beyond every part.
@@ -162,6 +167,8 @@ pub enum Clash {
     Screw,
     /// A part is too close to the edge of the board, or beyond it.
     Outline,
+    /// A part reaches over a cut-out, or its pads are too close to one.
+    Cutout,
 }
 
 impl fmt::Display for Clash {
@@ -174,6 +181,7 @@ impl fmt::Display for Clash {
             Clash::Barred => "stand so close at the edge that one is in the way of the other's plug",
             Clash::Screw => "is in the way of a screw",
             Clash::Outline => "does not fit inside the edge of the board",
+            Clash::Cutout => "is where a piece is cut out of the board",
         })
     }
 }
@@ -314,6 +322,12 @@ impl Footing {
             let screw = Shape::disc((h.x_mm, h.y_mm), h.keepout_mm);
             if self.floor.iter().flatten().chain(body.clone()).any(|s| meet(s, &screw)) {
                 return Some(Clash::Screw);
+            }
+        }
+        for hole in b.cutouts.iter().map(cutout) {
+            let wide = hole.grown(rim(d));
+            if self.floor.iter().flatten().any(|s| meet(s, &wide)) || body.clone().any(|s| meet(s, &hole)) {
+                return Some(Clash::Cutout);
             }
         }
         // The outline is convex: what has all its corners inside is inside.

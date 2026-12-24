@@ -187,8 +187,16 @@ impl<'a> Sheet<'a> {
         if !slots.is_empty() {
             rows.push(["slots".into(), slots.iter().map(|(refdes, n)| format!("{n} at {refdes}")).collect::<Vec<_>>().join(", ")]);
         }
-        let corners = if b.corner_mm > 0.0 { format!("corners rounded with {} mm", number(b.corner_mm)) } else { "square corners".into() };
-        rows.push(["outline".into(), format!("one closed line, {corners}")]);
+        let corners = match b.corner_mm {
+            r if b.width_mm == b.height_mm && 2.0 * r >= b.width_mm => format!("a circle of {} mm", number(b.width_mm)),
+            r if r > 0.0 => format!("corners rounded with {} mm", number(r)),
+            _ => "square corners".into(),
+        };
+        let line = match b.cutouts.len() {
+            0 => format!("one closed line, {corners}"),
+            n => format!("one closed line around the board, {corners}, and {n} inside, where pieces are cut out"),
+        };
+        rows.push(["outline".into(), line]);
         p.table(["where", "what to see"], rows);
     }
 
@@ -275,6 +283,7 @@ impl<'a> Sheet<'a> {
         let (web, origins) = found?;
         let [a, b] = origins.map(|o| match o {
             Origin::Pad(part, _) => self.d.parts[part].refdes.clone(),
+            Origin::Cutout(_) => "a cut-out".into(),
             _ => "a screw hole".into(),
         });
         Some((web, if a == b { a } else { format!("{a} and {b}") }))

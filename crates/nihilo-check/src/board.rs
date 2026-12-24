@@ -11,6 +11,7 @@ const EPS_MM: f64 = 0.0005;
 
 pub fn check(f: &Facts, out: &mut Diags) {
     rules(f.d, out);
+    cutouts(f.d, out);
     footprints(f, out);
     texts(&f.d.board, out);
     fill(f, out);
@@ -25,6 +26,43 @@ pub fn check(f: &Facts, out: &mut Diags) {
                 f.about(Diag::warning("C033", format!("{} has to reach through a board edge, but none is chosen", p.path)), id)
                     .help(format!("add `place {} edge bottom` to `board`", p.path)),
             );
+        }
+    }
+}
+
+/// Pieces that no cutter mills, or that leave the board in two or hanging by a thread.
+fn cutouts(d: &Design, out: &mut Diags) {
+    let b = &d.board;
+    // Of board, beside a cut-out: as much as beside a hole.
+    let wall = b.rules.edge_mm.max(BoardSpec::HOLE_TO_EDGE_MM);
+    let short = |mm: f64| (mm * 100.0).round() / 100.0;
+    let screws = b.holes.iter().map(|h| (format!("the hole at {}, {} mm", h.x_mm, h.y_mm), Shape::disc((h.x_mm, h.y_mm), h.drill_mm)));
+    let screws: Vec<(String, Shape)> = screws.collect();
+    let name = |c: &Cutout| format!("the cut-out at {}, {} mm", c.x_mm, c.y_mm);
+    for (i, c) in b.cutouts.iter().enumerate() {
+        let mut wrong = |what: String, help: String| {
+            let word = format!("cutout {i}");
+            out.push(Diag::error("C030", format!("{} {what}", name(c))).at_opt(d.said(&[&word, "board"])).help(help));
+        };
+        let (narrow, cutter) = (c.w_mm.min(c.h_mm), Cutout::CUTTER_MM);
+        if narrow < cutter - EPS_MM {
+            wrong(format!("is {narrow} mm wide"), format!("the factory mills it with a cutter of {cutter} mm: make it as wide"));
+            continue;
+        }
+        if c.corner_mm < cutter / 2.0 - EPS_MM {
+            let least = cutter / 2.0;
+            wrong(format!("has corners of {} mm", c.corner_mm), format!("a cutter of {cutter} mm leaves `corner {least}mm` at least"));
+        }
+        let shape = place::cutout(c);
+        let deep = shape.polygon(EPS_MM).into_iter().map(|p| b.depth_mm(p.0, p.1)).fold(f64::INFINITY, f64::min);
+        if deep < wall - 2.0 * EPS_MM {
+            let what =
+                if deep <= 0.0 { "breaks through the edge of the board".into() } else { format!("is {} mm from the edge", short(deep)) };
+            wrong(what, format!("{wall} mm of the board have to stay beside it: move it inwards or make it smaller"));
+        }
+        let before = b.cutouts[..i].iter().map(|o| (name(o), place::cutout(o)));
+        for (other, _) in screws.iter().cloned().chain(before).filter(|(_, o)| shape.distance(o) < wall - EPS_MM) {
+            wrong(format!("is too close to {other}"), format!("{wall} mm of the board have to stay between them"));
         }
     }
 }
@@ -217,7 +255,8 @@ fn fill(f: &Facts, out: &mut Diags) {
         needed[own.other().index()] += through.map(room).sum::<f64>();
     }
     let holes: f64 = b.holes.iter().map(|h| h.keepout_mm.powi(2) * std::f64::consts::FRAC_PI_4).sum();
-    let usable = b.width_mm * b.height_mm - holes;
+    let cut: f64 = b.cutouts.iter().map(|c| nihilo_geom::area(&[place::cutout(c).polygon(0.01).into()])).sum();
+    let usable = b.width_mm * b.height_mm - holes - cut;
     for (side, area) in [("top", needed[0]), ("bottom", needed[1])] {
         let fill = area / usable;
         let text = format!("the parts on the {side} take {:.0} % of the board", 100.0 * fill);
@@ -268,6 +307,10 @@ fn fixed(f: &Facts, out: &mut Diags) {
 /// What of the board is in the way of parts, and where.
 fn board(d: &Design, clash: place::Clash, data: &mut serde_json::Map<String, serde_json::Value>) -> String {
     let b = &d.board;
+    if clash == place::Clash::Cutout {
+        let all: Vec<String> = b.cutouts.iter().map(|c| format!("{} x {} mm at {}, {} mm", c.w_mm, c.h_mm, c.x_mm, c.y_mm)).collect();
+        return format!("what is cut out has {}", all.join(", "));
+    }
     if clash != place::Clash::Screw {
         return format!("the board has {} x {} mm", b.width_mm, b.height_mm);
     }

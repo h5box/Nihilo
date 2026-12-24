@@ -450,6 +450,26 @@ fn complaints_about_the_whole_have_a_place() {
 }
 
 #[test]
+fn pieces_that_cannot_be_cut_out() {
+    let base = BASE.replace("size 40mm x 40mm; ", "");
+    let said = |lines: &str| {
+        let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {base}\nboard {{ circle 60mm; {lines} }} }}"));
+        found.0.into_iter().filter(|d| d.code == "C030").map(|d| d.message).collect::<Vec<_>>()
+    };
+    assert_eq!(said("cutout circle 20mm; cutout 10mm x 1mm at 30mm 10mm rot 20deg; screws \"M3\" circle 50mm count 3"), [""; 0]);
+    for (lines, message) in [
+        ("cutout 10mm x 0.8mm", "the cut-out at 30, 30 mm is 0.8 mm wide"),
+        ("cutout 10mm x 5mm corner 0.2mm", "the cut-out at 30, 30 mm has corners of 0.2 mm"),
+        ("cutout circle 59.5mm", "the cut-out at 30, 30 mm is 0.25 mm from the edge"),
+        ("cutout circle 10mm at 3mm 30mm", "the cut-out at 3, 30 mm breaks through the edge of the board"),
+        ("cutout circle 10mm; cutout circle 10mm at 40.4mm 30mm", "the cut-out at 40.4, 30 mm is too close to the cut-out at 30, 30 mm"),
+        ("cutout circle 47mm; screws \"M3\" circle 50mm count 1", "the cut-out at 30, 30 mm is too close to the hole at 55, 30 mm"),
+    ] {
+        assert_eq!(said(lines), [message], "{lines}");
+    }
+}
+
+#[test]
 fn chips_that_nobody_listens_to() {
     let said = |wires: &str| {
         let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nm: Meter\nm.VCC -- V3\nm.GND -- GND\n{wires}\n}}"));

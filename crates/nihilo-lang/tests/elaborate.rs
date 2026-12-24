@@ -898,6 +898,63 @@ fn boards_are_cut_from_what_is_sold() {
     );
 }
 
+#[test]
+fn round_boards_with_holes() {
+    let board = |lines: &str| run(&device(&format!("board {{ {lines} }}")));
+    // The size counts wherever it stands.
+    let c = board(
+        "screws \"M3\" circle 70mm count 4 from 45deg; cutout circle 20mm; cutout 12mm x 3mm at 40mm 60mm corner 1.5mm rot 30deg; circle 80mm",
+    );
+    let b = c.design.unwrap_or_else(|| panic!("{:?}", c.diags)).board;
+    assert_eq!((b.width_mm, b.height_mm, b.corner_mm), (80.0, 80.0, 40.0));
+    let at: Vec<(f64, f64)> = b.holes.iter().map(|h| (h.x_mm, h.y_mm)).collect();
+    // 40 + 35 / sqrt(2) = 64.749
+    assert_eq!(at, [(64.749, 64.749), (15.251, 64.749), (15.251, 15.251), (64.749, 15.251)]);
+    assert!(b.cutouts[0].is_round() && (b.cutouts[0].x_mm, b.cutouts[0].w_mm) == (40.0, 20.0));
+    assert_eq!((b.cutouts[1].corner_mm, b.cutouts[1].rot_deg, b.cutouts[1].y_mm), (1.5, 30.0, 60.0));
+    for (line, code) in [
+        ("circle 80mm; size 80mm x 80mm", "E021"),
+        ("circle 80mm; corner 2mm", "E021"),
+        ("circle 80mm; screws \"M3\" circle 79mm count 4", "C030"),
+        ("circle 80mm; screws \"M3\" circle 60mm count 0", "E021"),
+        ("circle 80mm; screws \"M3\" circle 60mm count 4000", "C030"),
+        ("cutout 10mm", "E021"),
+        ("circle 80mm; circle 70mm", "E041"),
+    ] {
+        let c = board(line);
+        assert!(c.diags.0.iter().any(|d| d.code == code), "{line}: {:?}", c.diags);
+    }
+}
+
+/// Current, voltage and pairs reach the design; what makes no sense is refused.
+#[test]
+fn classes_of_nets() {
+    let of = |lines: &str| run(&device(lines));
+    let c = of(
+        "net MOTOR 24V amps 10A; net PHASE amps 20A volts 30V; net A; net B; r: Res(1k); MOTOR -- r -- PHASE; s: Res(1k); A -- s -- B; pair A B 90ohm",
+    );
+    let d = c.design.unwrap_or_else(|| panic!("{:?}", c.diags));
+    let net = |n: &str| &d.nets[d.net_by_name(n).unwrap()];
+    assert_eq!((net("MOTOR").class.amps, net("MOTOR").reaches_volts()), (Some(10.0), Some(24.0)));
+    assert_eq!((net("PHASE").class.amps, net("PHASE").reaches_volts(), net("PHASE").kind), (Some(20.0), Some(30.0), NetKind::Signal));
+    assert_eq!((d.pairs.len(), d.pairs[0].ohms), (1, 90.0));
+    assert_eq!(d.pairs[0].nets.map(|n| d.nets[n].name.as_str()), ["A", "B"]);
+    for (line, code) in [
+        ("net A 24V volts 12V", "E021"),
+        ("net A 24V volts -30V", "E021"),
+        ("net A volts 0V", "E021"),
+        ("net A amps 0A", "E021"),
+        ("net A; r: Res(1k); A -- r -- GND; pair A A 90ohm", "E051"),
+        ("net A; r: Res(1k); A -- r -- GND; pair A GND 90ohm", "E051"),
+        ("net A; net B; r: Res(1k); A -- r -- B; pair A B 90ohm; pair B A 90ohm", "E051"),
+        ("net A; pair A B 90ohm", "E040"),
+        ("net A; net B; pair A B", "E021"),
+    ] {
+        let c = of(line);
+        assert!(c.diags.0.iter().any(|d| d.code == code), "{line}: {:?}", c.diags);
+    }
+}
+
 /// Layers, thickness, copper and finish are read in any order and judged together.
 #[test]
 fn builds_are_what_is_pressed() {

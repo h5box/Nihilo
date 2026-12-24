@@ -8,6 +8,7 @@ mod fault;
 mod gaps;
 pub(crate) mod keepout;
 mod nets;
+mod pairs;
 mod parts;
 mod scene;
 pub(crate) mod sound;
@@ -32,6 +33,7 @@ pub fn drc(d: &Design, l: &Layout) -> Diags {
         s = Scene::new(d, l);
         out.extend(found.clone());
     }
+    pairs::check(d, &l, &mut out);
     let mut faults = Faults::default();
     gaps::copper(&s, &mut faults);
     nets::check(&s, &mut faults, &mut out);

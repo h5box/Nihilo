@@ -197,7 +197,27 @@ fn profile(d: &Design) -> String {
     image.arc((0, h - r), (0, -r));
     image.line((0, r));
     image.arc((r, 0), (r, 0));
+    for c in &b.cutouts {
+        image.cutout(c);
+    }
     image.file(d, "Profile,NP", None)
+}
+
+impl Image {
+    /// The line around a piece that is cut out.
+    fn cutout(&mut self, c: &Cutout) {
+        let ring = place::cutout(c).ring();
+        self.go(round(ring[0].from), "D02");
+        for bow in &ring {
+            match bow.centre {
+                None => self.line(round(bow.to)),
+                Some(m) => {
+                    let ((x, y), (mx, my)) = (round(bow.from), round(m));
+                    self.arc(round(bow.to), (mx - x, my - y));
+                }
+            }
+        }
+    }
 }
 
 /// A rectangle with rounded corners, turned about its centre: what every pad and
@@ -224,6 +244,12 @@ impl Blank {
     /// the pad itself is there, or only its hole.
     fn of(d: &Design, l: &Layout, origin: Origin, shape: &Shape, lands: impl Fn(&Placement, &Pad) -> bool) -> Blank {
         let upright = Blank::upright(shape);
+        if let Origin::Cutout(i) = origin {
+            let c = &d.board.cutouts[i];
+            let margin = place::cutout(c).bounds().min.0 - shape.bounds().min.0;
+            let size = (c.w_mm + 2.0 * margin, c.h_mm + 2.0 * margin);
+            return Blank { size, rot_deg: c.rot_deg, ..upright }.rounded_like(shape);
+        }
         let Origin::Pad(part, i) = origin else { return upright };
         let (Some(p), pad) = (l.placement(part), &d.footprint(part).pads[i]) else { return upright };
         let own = match place::hole(p, pad) {
@@ -416,6 +442,10 @@ fn grid(p: Point) -> Spot {
 
 fn steps(mm: f64) -> i64 {
     (mm * 1e6).round() as i64
+}
+
+fn round((x, y): Point) -> Spot {
+    (steps(x), steps(y))
 }
 
 /// Corners and sides of a contour that do not coincide have to be 1 um apart: programs
