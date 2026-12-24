@@ -1,0 +1,136 @@
+// One sensor behind two transistors on the bus of a controller of 3.3 V, with the driver of its package, and one on SPI
+// whose master fetches the field.
+use passive
+use transistor/mosfet
+use mcu/ch32v003
+use imu/icm20948
+use world/bench-supply
+use world/terminal
+use rig
+
+device Icm {
+    net VDD 3.3V
+    net V18 1.8V
+    net GND ground
+    net SDA
+    net SCL
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- c0: Cap(100nF) -- GND
+    VDD -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    VDD -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+    q1: Bss138
+    q1.G -- V18
+    q1.S -- SDA
+    q1.D -- mcu.i2c(bus).sda
+    q2: Bss138
+    q2.G -- V18
+    q2.S -- SCL
+    q2.D -- mcu.i2c(bus).scl
+    V18 -- r3: Res(4.7k) -- SDA
+    V18 -- r4: Res(4.7k) -- SCL
+
+    imu: Icm20948
+    imu.VDD -- V18
+    imu.VDDIO -- V18
+    imu.GND -- GND
+    imu.RESV20 -- GND
+    imu.FSYNC -- GND
+    imu."AD0/SDO" -- GND
+    imu.nCS -- V18
+    imu."SDA/SDI" -- SDA
+    imu."SCL/SCLK" -- SCL
+    imu.REGOUT -- c1: Cap(100nF) -- GND
+    V18 -- c2: Cap(100nF) -- GND
+
+    // Another one, on SPI.
+    two: Icm20948
+    two.VDD -- VDD
+    two.VDDIO -- V18
+    two.GND -- GND
+    two.RESV20 -- GND
+    two.FSYNC -- GND
+    two.REGOUT -- c3: Cap(100nF) -- GND
+
+    harness {
+        reader: Reader
+        reader.VCC -- V18
+        reader.GND -- GND
+        reader.SCK -- two."SCL/SCLK"
+        reader.MOSI -- two."SDA/SDI"
+        reader.MISO -- two."AD0/SDO"
+        reader.CS -- two.nCS
+        pulses: Scope
+        pulses.X -- two.INT1
+        fast: Scope
+        fast.X -- imu.INT1
+        supply: BenchSupply
+        supply.P -- VDD
+        supply.N -- GND
+        low: BenchSupply
+        low.P -- V18
+        low.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}
+
+scenario tells-how-it-moves for 420ms {
+    set supply.volts 3.3V
+    set low.volts 1.8V
+    set imu.noise 0
+    set imu.accel_x -0.25
+    set imu.accel_y 0.5
+    set imu.accel_z 20
+    set imu.gyro_x 100
+    set imu.gyro_y -1500
+    set imu.gyro_z 0
+    set imu.field_x 21
+    set imu.field_y 3
+    set imu.field_z -42
+    set imu.temperature 40C
+    // 20 g is more than it can: 32767 of 2048 to the g.
+    expect term "ICM -250 500 16000 1000 -15000 0 210 30 -420 " by 380ms
+    expect frequency fast.X 220Hz..230Hz from 300ms
+    expect term never "ERR"
+
+    set two.noise 0
+    set two.accel_x -0.25
+    set two.accel_y 0.5
+    set two.accel_z 1.9
+    set two.gyro_x 100
+    set two.gyro_y -250.5
+    set two.gyro_z 499
+    set two.field_x -21
+    set two.field_y 3
+    set two.field_z 4800
+    // The magnetometer has its y and z the other way round.
+    expect reader "I" by 110ms
+    expect reader "Iea M40 a -250 500 1900 g 1000 -2505 4990 f -210 -30 -48000 " by 220ms
+    // 102.3 Hz, counted for 0.24 s.
+    expect frequency pulses.X 98Hz..106Hz from 180ms
+}
+
+// The clock rests high, and each piece is as far off as the datasheet allows.
+scenario the-worst-at-rest for 230ms {
+    set supply.volts 3.3V
+    set low.volts 1.8V
+    set reader.mode 1
+    set two.noise 0
+    set two.accel_bias 1
+    set two.gyro_bias -1
+    set two.field_bias 1
+    expect reader "a 50 50 1050 g -50 -50 -50 f 3000 3000 3000 " by 220ms
+}
+
+// The runtime carries the bytes, as it does for the SPI of a controller.
+scenario whole-bytes for 230ms {
+    set supply.volts 3.3V
+    set low.volts 1.8V
+    set reader.words 1
+    set two.noise 0
+    expect reader "Iea M40 a 0 0 1000 g 0 0 0 f 0 0 0 " by 220ms
+}
