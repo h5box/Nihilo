@@ -1,0 +1,20 @@
+# LMR33630, ZHCSHQ3F (English SNVSAN3), November 2020
+# Footnote 2: EN and PG must not exceed VIN by more than 0.3 V, written into the PG rows as the lesser of the two.
+# SW may go from -3.5 V to 38 V for less than 100 ns. VCC may rise beyond 5.5 V in some operating conditions (footnote 4).
+# Theta-JA is that of the DDA package. The junction row is the operating range named on page 1 and in 7.5; the absolute maximum is -40 to 150 C.
+# Limits that hang on another pin, or that the package has no word for:
+# Lmr33630 absolute EN: -0.3V to VIN+0.3V, page 5
+# Lmr33630 absolute SW: -0.3V to VIN+0.3V, page 5
+# Lmr33630 absolute BOOT: SW-0.3V to SW+5.5V, page 5
+# Lmr33630 operating EN: 0V to VIN, page 5
+# Lmr33630 operating PG: 0V to 18V|VIN+0.3V, page 5
+part,what,pin,low,high,page
+Lmr33630,absolute,VIN,-0.3V,38V,5
+Lmr33630,absolute,FB,-0.3V,5.5V,5
+Lmr33630,absolute,PG,0V,22V,5
+Lmr33630,absolute,VCC,-0.3V,5.5V,5
+Lmr33630,operating,VIN,3.8V,36V,5
+Lmr33630,amps,,,3A,5
+Lmr33630,theta-ja,,,42.9C/W,6
+Lmr33630,junction,,-40C,125C,6
+Lmr33630,esd-hbm,,,2.5kV,5

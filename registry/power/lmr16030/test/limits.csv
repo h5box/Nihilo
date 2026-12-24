@@ -1,0 +1,22 @@
+# LMR16030, ZHCSF41A (English SNVSAH9), May 2016
+# The P version has PGOOD on pin 6; the SS rows of the S version (-0.3 V to 5 V) are left out. BOOT is also limited to 6.5 V above SW.
+# Limits that hang on another pin, or that the package has no word for:
+# Lmr16030 operating BOOT:  to 66V, page 4
+# Lmr16030 operating SW: -1V to 60V, page 4
+# Lmr16030 operating EN: 0V to 60V, page 4
+# Lmr16030 operating FB: 0V to 5V, page 4
+# Lmr16030 operating PGOOD: 0V to 5V, page 4
+# Lmr16030 operating RT_SYNC: 0V to 3.3V, page 4
+part,what,pin,low,high,page
+Lmr16030,absolute,VIN,-0.3V,65V,4
+Lmr16030,absolute,EN,-0.3V,65V,4
+Lmr16030,absolute,BOOT,-0.3V,71V,4
+Lmr16030,absolute,FB,-0.3V,7V,4
+Lmr16030,absolute,PGOOD,-0.3V,7V,4
+Lmr16030,absolute,RT_SYNC,-0.3V,3.6V,4
+Lmr16030,absolute,SW,-3V,65V,4
+Lmr16030,operating,VIN,4.3V,60V,4
+Lmr16030,amps,,,3A,1
+Lmr16030,theta-ja,,,42.5C/W,5
+Lmr16030,junction,,-40C,125C,4
+Lmr16030,esd-hbm,,,2kV,4

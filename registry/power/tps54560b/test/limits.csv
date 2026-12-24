@@ -1,0 +1,16 @@
+# TPS54560B, ZHCSJB3 (English SLVSF00), January 2019
+# BOOT is printed without a low limit and is also limited to 8 V above SW. SW may go to -2 V for 10 ns.
+# The VIN range is that of the pin table; the recommended conditions (page 4) print VO+VDO to 60 V, that is, the low end depends on the output voltage.
+part,what,pin,low,high,page
+Tps54560b,absolute,VIN,-0.3V,65V,4
+Tps54560b,absolute,EN,-0.3V,8.4V,4
+Tps54560b,absolute,BOOT,,73V,4
+Tps54560b,absolute,FB,-0.3V,3V,4
+Tps54560b,absolute,COMP,-0.3V,3V,4
+Tps54560b,absolute,RT_CLK,-0.3V,3.6V,4
+Tps54560b,absolute,SW,-0.6V,65V,4
+Tps54560b,operating,VIN,4.5V,60V,3
+Tps54560b,amps,,,5A,4
+Tps54560b,theta-ja,,,42C/W,4
+Tps54560b,junction,,-40C,150C,4
+Tps54560b,esd-hbm,,,2kV,4

@@ -1,0 +1,78 @@
+// C004
+use passive
+use power/tps54560b
+use bench
+use world/bench-supply
+use world/bench-load
+
+// EN at the bus: 24 V at a pin that bears 8.4 V.
+device Wrong {
+    net MAIN 24V
+    net VOUT 5V
+    net SW
+    net BOOT
+    net FB
+    net RT
+    net COMP
+    net ZERO
+    net GND ground
+
+    u: Tps54560b
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.EP -- GND
+    u.SW -- SW
+    u.BOOT -- BOOT
+    BOOT -- cboot: Cap(100nF) -- SW
+    u.FB -- FB
+    u.EN -- MAIN
+    u.RT_CLK -- RT
+    u.COMP -- COMP
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(7.2uH, ohms: 20mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(53.6k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(10.2k)
+        lower.A -- FB
+        lower.B -- GND
+        rt: BenchOhms(243k)
+        rt.A -- RT
+        rt.B -- GND
+        r1: BenchOhms(442k)
+        r1.A -- MAIN
+        r1.B -- GND
+        r2: BenchOhms(90.9k)
+        r2.A -- GND
+        r2.B -- GND
+        rz: BenchOhms(16.9k)
+        rz.A -- COMP
+        rz.B -- ZERO
+        cz: BenchFarads(4.7nF)
+        cz.A -- ZERO
+        cz.B -- GND
+        cp: BenchFarads(47pF)
+        cp.A -- COMP
+        cp.B -- GND
+        d: BenchSchottky
+        d.K -- SW
+        d.A -- GND
+        more: BenchFarads(75uF)
+        more.A -- VOUT
+        more.B -- GND
+        main: BenchBus
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}

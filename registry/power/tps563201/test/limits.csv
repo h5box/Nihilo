@@ -1,0 +1,18 @@
+# TPS563201, ZHCSEL2 (English SLVSD90), December 2015
+# 10 ns transients: VBST 27 V (operating 26 V), SW -3.5 V to 21 V (operating -3.5 V to 20 V). VBST is also limited to -0.3 V to 6.5 V above SW (operating -0.1 V to 6.0 V).
+# Limits that hang on another pin, or that the package has no word for:
+# Tps563201 operating VBST: -0.1V to 23V, page 4
+# Tps563201 operating EN: -0.1V to 17V, page 4
+# Tps563201 operating VFB: -0.1V to 5.5V, page 4
+# Tps563201 operating SW: -1.8V to 17V, page 4
+part,what,pin,low,high,page
+Tps563201,absolute,VIN,-0.3V,19V,3
+Tps563201,absolute,EN,-0.3V,19V,3
+Tps563201,absolute,VBST,-0.3V,25V,3
+Tps563201,absolute,VFB,-0.3V,6.5V,3
+Tps563201,absolute,SW,-2V,19V,3
+Tps563201,operating,VIN,4.5V,17V,4
+Tps563201,amps,,,3A,1
+Tps563201,theta-ja,,,92.6C/W,4
+Tps563201,junction,,-40C,125C,4
+Tps563201,esd-hbm,,,3kV,3

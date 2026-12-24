@@ -1,0 +1,14 @@
+# MT3608L, Aerosemi, v1.3.1 (no date printed)
+# This is the sheet of the MT3608L, not of the plain MT3608.
+# OC has no rating. No output current is specified, only the 2.5 A switch current limit, so no amps row.
+# The junction value is the absolute maximum; the ambient range is the "Operating Temperature Range" of the same table.
+part,what,pin,low,high,page
+Mt3608l,absolute,VIN,-0.3V,18V,2
+Mt3608l,absolute,EN,-0.3V,18V,2
+Mt3608l,absolute,FB,-0.3V,6V,2
+Mt3608l,absolute,SW,-0.3V,22V,2
+Mt3608l,operating,VIN,2.2V,16V,3
+Mt3608l,theta-ja,,,250C/W,2
+Mt3608l,junction,,,160C,2
+Mt3608l,ambient,,-40C,85C,2
+Mt3608l,esd-hbm,,,2kV,2

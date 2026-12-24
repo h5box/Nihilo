@@ -1,0 +1,8 @@
+# TI SLVSD26A, page 3
+pad,name,kind
+1,GND,ground
+2,SW,power-out
+3,VIN,power-in
+4,FB,analog
+5,EN,input
+6,BOOT,analog

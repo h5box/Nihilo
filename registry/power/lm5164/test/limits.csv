@@ -1,0 +1,20 @@
+# LM5164, SNVSAU4A, January 2019
+# BST is also limited to -0.3 V to 5.5 V above SW. SW may go to -3 V for 20 ns. The operating EN/UVLO and SW rows are printed without a low limit.
+# Load current: 1 A nominal (also in the title), 1.25 A maximum in the recommended operating conditions.
+# The junction range is that named over the recommended operating conditions.
+# Limits that hang on another pin, or that the package has no word for:
+# Lm5164 operating SW:  to 100V, page 4
+# Lm5164 operating EN:  to 100V, page 4
+part,what,pin,low,high,page
+Lm5164,absolute,VIN,-0.3V,100V,4
+Lm5164,absolute,EN,-0.3V,100V,4
+Lm5164,absolute,FB,-0.3V,5.5V,4
+Lm5164,absolute,RON,-0.3V,5.5V,4
+Lm5164,absolute,BST,-0.3V,105.5V,4
+Lm5164,absolute,SW,-1.5V,100V,4
+Lm5164,absolute,PGOOD,-0.3V,14V,4
+Lm5164,operating,VIN,6V,100V,4
+Lm5164,amps,,,1.25A,4
+Lm5164,theta-ja,,,41.1C/W,5
+Lm5164,junction,,-40C,150C,4
+Lm5164,esd-hbm,,,2kV,4

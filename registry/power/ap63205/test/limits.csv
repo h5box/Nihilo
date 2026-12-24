@@ -1,0 +1,15 @@
+# AP63200/AP63201/AP63203/AP63205, DS41326 Rev. 3 - 2, November 2024
+# VIN may reach 40 V for 400 ms. Theta-JA is on a single-layer FR-4 board with minimum pads. No operating junction range is given; the row is the absolute maximum.
+# Limits that hang on another pin, or that the package has no word for:
+# Ap63205 absolute SW: -1.0V to VIN+0.3V, page 4
+# Ap63205 absolute BST: SW-0.3V to SW+6.0V, page 4
+part,what,pin,low,high,page
+Ap63205,absolute,VIN,-0.3V,35.0V,4
+Ap63205,absolute,FB,-0.3V,6.0V,4
+Ap63205,absolute,EN,-0.3V,35.0V,4
+Ap63205,operating,VIN,3.8V,32V,4
+Ap63205,amps,,,2A,1
+Ap63205,theta-ja,,,89C/W,4
+Ap63205,junction,,,160C,4
+Ap63205,ambient,,-40C,85C,4
+Ap63205,esd-hbm,,,2kV,4
