@@ -254,7 +254,7 @@ impl<'a> Chunk<'a> {
         let _ = writeln!(out, "    goto enter;\ngo:\n    NH_FIND({number})\nenter:\n    switch (where & 0xffff) {{");
         out.push_str(&body);
         out.push_str("    default:\n        goto leave;\n    }\n");
-        let undoes = uses(&["NH_FRAME(", "NH_WHOLE(", "NH_UNIT(", "NH_ALONE(", "NH_APART("]);
+        let undoes = uses(&["NH_FRAME(", "NH_WHOLE(", "NH_UNIT(", "NH_DIVISOR(", "NH_ALONE(", "NH_APART("]);
         let misses = uses(&["NH_LINE("]);
         let calls = uses(&["NH_LOAD(", "NH_POLL(", "NH_STORE(", "NH_CSR(", "NH_OUT_"]);
         if undoes {
@@ -485,6 +485,14 @@ impl<'a> Chunk<'a> {
         }
     }
 
+    /// What it costs to read these bytes of the image, as C.
+    fn reads(&self, at: &Address, bytes: u32, known: &Known) -> String {
+        let memory = &self.from.about.memory;
+        let Some((address, from)) = self.address(at, known).and_then(|a| Some((a, memory.flash(a, bytes)?))) else { return String::new() };
+        // Whole words do not reach into a second line.
+        memory.data_lines(address, bytes).map(|n| format!("NH_READ({n}u, {from}u, {bytes}) ")).collect()
+    }
+
     fn address(&self, at: &Address, known: &Known) -> Option<u32> {
         known.of(at.base).map(|a| a.wrapping_add_signed(at.plus))
     }
@@ -567,13 +575,8 @@ impl<'a> Chunk<'a> {
         // Half an address does not count as a stack pointer.
         let depth = !matches!(op, Op::Set { from: Value::Const(_), .. });
         if let (Some(v), Some(to)) = (self.result(op, known), op.result()) {
-            return self.set(to, &format!("{v:#x}u"), depth);
-        }
-        if let Op::Load { at, bytes, .. } | Op::Store { at, bytes, .. } = op
-            && let Some(a) = self.address(at, known).filter(|a| self.in_ram(*a, *bytes))
-        {
-            let offset = self.from.about.memory.ram(a, *bytes).unwrap_or(0);
-            return self.plain(op, &format!("ram + {offset}"), known);
+            let set = self.set(to, &format!("{v:#x}u"), depth);
+            return if let Op::Load { at, bytes, .. } = op { self.reads(at, *bytes, known) + &set } else { set };
         }
         match *op {
             Op::Set { to, from } => self.set(to, &value(from), depth),
@@ -631,6 +634,10 @@ impl<'a> Chunk<'a> {
                 let stack = to.map_or_else(String::new, |to| self.stack(to));
                 format!("NH_CSR({into}, {number:#x}, {name_of}, {}, {write}, {place}){stack}", value(from))
             }
+            Op::Divisor(by) => match known.of(by) {
+                Some(1..) => String::new(),
+                _ => format!("NH_DIVISOR({}, {place})", value(by)),
+            },
             Op::When(_) | Op::Event { .. } => unreachable!("guards stand elsewhere, and events belong to no block"),
         }
     }

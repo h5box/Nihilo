@@ -23,9 +23,9 @@ use crate::Watch;
 use crate::crew::Clock;
 use attack::{Attack, Cause, Move, Start};
 use bench::{Bench, INTERRUPTED};
-use cable::{with_crossing, with_plugs};
+use cable::{rewired, with_plugs};
 use device::Surface;
-use lists::{CATEGORIES, Facts};
+use lists::{CATEGORIES, Clamp, Facts};
 use nihilo_ir::*;
 use nihilo_lang::{Project, closest, describe};
 use nihilo_native::{Firmware, build_firmware, build_with};
@@ -55,17 +55,17 @@ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Re
     w.say("building the device");
     let firmware = build_firmware(p, d)?;
     let surface = Surface::of(d);
-    let wired = with_plugs(d, surface.feeds.iter().map(|f| f.net));
+    let wired = with_plugs(d, surface.feeds.iter().map(|f| f.pin));
     let image = build_with(p, &wired, &firmware)?;
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
     let crew = Crew::gather(p, &wired, surface, &bench, &firmware, o.seed, w)?;
     let attacks = select(crew.facts.attacks(), &o.only)?;
     let mut crew = crew.ready(&bench, &attacks, w)?;
-    if attacks.iter().any(|a| a.crossed) {
-        let wired = with_crossing(&wired);
+    if attacks.iter().any(|a| a.rewires) {
+        let wired = rewired(&wired, crew.facts.surface.feeds.iter().map(|f| f.pin));
         let image = build_with(p, &wired, &firmware)?;
         let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
-        crew.crossed = Some(first_look(&wired, &crew.facts.surface, &bench, &crew.scenario, w)?);
+        crew.rewired = Some(first_look(&wired, &crew.facts.surface, &bench, &crew.scenario, w)?);
     }
 
     let total = attacks.len();
@@ -137,8 +137,8 @@ struct Crew<'a> {
     more: Vec<&'a Scenario>,
     /// Those of them with other numbers of devices.
     others: Vec<Stand<'a>>,
-    /// With switches in the cable.
-    crossed: Option<Stand<'a>>,
+    /// With more in its cables.
+    rewired: Option<Stand<'a>>,
     /// The one that most attacks are judged by.
     scenario: Scenario,
     /// Those that say more and are not that one.
@@ -192,7 +192,7 @@ impl<'a> Crew<'a> {
             surface: surface.found_by(d, &scenario),
             seed,
         };
-        let mut crew = Crew { facts, main, more: Vec::new(), others: Vec::new(), crossed: None, scenario, passed_over, mute };
+        let mut crew = Crew { facts, main, more: Vec::new(), others: Vec::new(), rewired: None, scenario, passed_over, mute };
         crew.choose_more(&ranked);
         crew.observe()?;
         Ok(crew)
@@ -271,6 +271,9 @@ impl<'a> Crew<'a> {
             self.learn_more(bench, w)?;
         }
         self.main.learn_calm(attacks.iter().filter_map(Attack::turns).collect(), w)?;
+        if attacks.iter().any(Attack::is_other_supply) {
+            self.main.learn_supply(w)?;
+        }
         let starts: Vec<Start> = attacks.iter().map(|a| a.start).collect();
         self.main.add_moments(&starts)?;
         // A fine run through the whole history costs too much to repeat it for one attack.
@@ -365,8 +368,8 @@ impl<'a> Crew<'a> {
     }
 
     fn stand_for(&self, a: &Attack) -> &Stand<'a> {
-        if a.crossed {
-            return self.crossed.as_ref().unwrap_or(&self.main);
+        if a.rewires {
+            return self.rewired.as_ref().unwrap_or(&self.main);
         }
         let shows = |s: &&Stand| a.measure.as_ref().is_some_and(|name| s.proof.scenario.name == *name);
         self.others.iter().find(shows).unwrap_or(&self.main)
@@ -564,18 +567,25 @@ fn resistors(p: &Project, d: &Design) -> Vec<f64> {
     out
 }
 
-/// Packages of diodes made to take the hardest spark. The one for the least current comes
-/// first: little silicon has little capacitance.
-fn clamps(p: &Project) -> Vec<String> {
-    let mut out: Vec<(f64, &str)> = Vec::new();
+/// Diodes made to take the hardest spark. The one for the least current comes first: little
+/// silicon has little capacitance.
+fn clamps(p: &Project) -> Vec<Clamp> {
+    let mut out = Vec::new();
     for path in p.registry.paths().filter(|path| path.starts_with("diode/")) {
         let Ok(info) = describe(p, path) else { continue };
-        let ratings = info.parts.iter().map(|x| &x.def.ratings);
-        let clamps = ratings.filter(|r| r.esd_contact_volts.is_some_and(|v| v >= lists::HARDEST_SPARK));
-        out.extend(clamps.filter_map(|r| r.peak_amps).min_by(f64::total_cmp).map(|amps| (amps, path)));
+        for part in &info.parts {
+            let product = |(i, circuit): (usize, &Vec<Element>)| {
+                let r = &part.variants.get(i).unwrap_or(&part.def).ratings;
+                r.esd_contact_volts.filter(|v| *v >= lists::HARDEST_SPARK)?;
+                let bv = circuit.iter().find(|e| e.kind == ElementKind::Diode)?.params["bv"];
+                let mpn = part.rows.get(i).map(|(_, s)| s.mpn.clone());
+                Some(Clamp { package: path.to_string(), mpn, volts: bv, amps: r.peak_amps? })
+            };
+            out.extend(part.elements.iter().enumerate().filter_map(product));
+        }
     }
-    out.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(b.1)));
-    out.into_iter().map(|(_, path)| path.to_string()).collect()
+    out.sort_by(|a, b| a.amps.total_cmp(&b.amps).then_with(|| (&a.package, &a.mpn).cmp(&(&b.package, &b.mpn))));
+    out
 }
 
 /// Words the firmware may listen to: what scenarios send, and what looks like a

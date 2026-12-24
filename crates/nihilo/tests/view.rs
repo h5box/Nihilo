@@ -178,6 +178,7 @@ fn sentences_fit_a_small_device() {
         default: Quantity::new(0.0, Unit::One),
         range: None,
         bench: None,
+        passing: false,
         brief: "light on it, in lux".into(),
         ask: None,
     };

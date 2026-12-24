@@ -1,0 +1,7 @@
+# Sensirion Datasheet SHTC3, Version 4, December 2022
+part,what,pin,low,high,page
+Shtc3,absolute,VDD,-0.3V,4V,4
+Shtc3,operating,VDD,1.62V,3.6V,3
+Shtc3,max,SDA,,3mA,3
+Shtc3,ambient,,-40C,125C,4
+Shtc3,esd-hbm,,,2kV,4

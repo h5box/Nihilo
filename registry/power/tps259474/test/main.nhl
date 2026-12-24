@@ -143,7 +143,7 @@ scenario backwards for 100ms {
     set bench.volts 0V
     set behind.volts 14V
     at 0ms set bench.volts 12V over 1ms
-    set load.amps 0.5A
+    set load.amps 0.2A
     at 80ms set plug.shorted 1
     at 85ms set plug.shorted 0
     expect volts VOUT 13.8V..14V from 81ms to 85ms

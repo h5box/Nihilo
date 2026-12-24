@@ -68,6 +68,11 @@ impl<'d> Placer<'d> {
         self.m.with_any_picture().map(|m| Placer { m })
     }
 
+    /// With so many times the room for tracks between parts, where the board has it.
+    pub fn with_room(&self, times: f64) -> Placer<'d> {
+        Placer { m: self.m.with_room(times) }
+    }
+
     pub fn search(&self, seed: u64) -> Found {
         self.follow(&PLAN, Search::new(&self.m, Random::new(seed)), seed)
     }

@@ -97,6 +97,47 @@ pub fn both_sides() -> Design {
     device("mcu/ch32v003\nuse sensor/sht40\nuse led/indicator\nuse switch/ts1187a\nuse connector/header\nuse transistor/ao3400a", &body)
 }
 
+/// The same circuit on a round board of four layers with a hole in the middle and a slot at
+/// an odd angle, placed and routed by the product.
+pub fn ring() -> (Design, Layout) {
+    let board = r#"circle 62mm
+        screws "M2" circle 55mm count 3 from 90deg
+        cutout circle 16mm
+        cutout 11mm x 2mm at 31mm 11mm corner 1mm rot 12deg
+        layers 4
+        rules { edge 0.4mm }"#;
+    laid_on("ring", board)
+}
+
+/// The same on an L with a slanted side, round corners inside and outside, and a slot.
+pub fn angle() -> (Design, Layout) {
+    let board = r#"outline {
+            at 0mm 0mm corner 4mm
+            at 64mm 0mm
+            at 64mm 26mm corner 6mm
+            at 36mm 26mm corner 3mm
+            at 28mm 56mm corner 1mm
+            at 0mm 56mm
+        }
+        hole "M2" at 60mm 4mm
+        cutout 9mm x 2mm at 45mm 13mm corner 1mm rot 30deg"#;
+    laid_on("angle", board)
+}
+
+fn laid_on(name: &str, board: &str) -> (Design, Layout) {
+    let mut d = both_sides();
+    let source = format!("net GND ground\n a: Res(1k)\n GND -- a -- GND\n board {{ {board} }}");
+    d.board = BoardSpec { texts: Vec::new(), color: "white".into(), ..device("passive", &source).board };
+    d.parts.iter_mut().for_each(|p| p.hints.retain(|h| matches!(h, PlacementHint::Bottom)));
+    d.name = name.into();
+    let l = nihilo_fab::layout(&d, &nihilo_fab::LayoutOptions { effort: 2, ..Default::default() });
+    let l = l.unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+    assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
+    let wrong: Vec<_> = nihilo_fab::drc(&d, &l).0.into_iter().filter(|x| x.severity == Severity::Error).collect();
+    assert!(wrong.is_empty(), "{wrong:?}");
+    (d, l)
+}
+
 /// The same small circuit many times over: 15 parts on each of `columns * rows` fields.
 pub fn fields(columns: usize, rows: usize) -> Design {
     const WIDE: usize = 30;

@@ -113,9 +113,10 @@ fn loops_that_wait() {
 #[test]
 fn loops_that_wait_through_a_cache() {
     let dir = directory("cutting-cache");
-    for (seed, isa, bytes, line, ways) in [(1, "rv32ec", 96, 8, 3), (2, "rv32im", 256, 32, 8)] {
-        let mcu = McuInfo { cache: Some(MemoryCache { bytes, line, ways }), ..mcu(isa) };
-        let seen = cut(&mcu, &waiting_firmware(seed, isa, 16, 40), &dir, &format!("{isa}-{seed}, {bytes} bytes"));
+    let cache = |bytes, line, ways| Some(MemoryCache { bytes, line, ways });
+    for (seed, isa, all, data_cache) in [(1, "rv32ec", cache(96, 8, 3), None), (2, "rv32im", cache(256, 32, 8), cache(32, 8, 2))] {
+        let mcu = McuInfo { cache: all, data_cache, ..mcu(isa) };
+        let seen = cut(&mcu, &waiting_firmware(seed, isa, 16, 40), &dir, &format!("{isa}-{seed} through a cache"));
         println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
     }
 }
@@ -127,6 +128,10 @@ fn flash_that_is_written() {
     let dir = directory("cutting-flash");
     for (isa, windows) in [("rv32ec", false), ("rv32imc", true), ("cortex-m4", false), ("cortex-m0plus", true)] {
         let mut mcu = McuInfo { rewritable: 4096, ..mcu(isa) };
+        if isa == "cortex-m4" {
+            let cache = |bytes, ways| Some(MemoryCache { bytes, line: 32, ways });
+            (mcu.cache, mcu.data_cache) = (cache(1024, 32), cache(256, 8));
+        }
         if windows {
             // Of no use for this program; what is no memory at first sight goes another way with it.
             mcu.windows = vec![MemoryWindow { base: 0x6000_0000, bytes: 0x100, of: mcu.ram_base }];

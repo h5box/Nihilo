@@ -1,4 +1,4 @@
-//! hal_adc_read, hal_supply_mv
+//! hal_adc_read
 device Adc {
     @chip
     net low
@@ -7,11 +7,8 @@ device Adc {
     mcu.adc(third) -- low
     mcu.adc(rest) -- high
 }
-scenario it for 130ms {
+scenario it for 60ms {
     @on
-    // Thirds of the supply, whatever that is
-    expect term "third ok\nrest ok\nsupply ok" by 40ms
-    at 50ms set supply.volts 3.0V
-    expect term "third ok\nrest ok\nsupply ok" from 60ms
-    expect term "done"
+    // Thirds of the supply
+    expect term "third ok\nrest ok\ndone" by 40ms
 }

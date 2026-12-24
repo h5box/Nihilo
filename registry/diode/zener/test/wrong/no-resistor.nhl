@@ -1,0 +1,16 @@
+// C020
+// Nothing limits the current out of the supply.
+use diode/zener
+use world/bench-supply
+
+device NoResistor {
+    net VIN 5V
+    net GND ground
+    VIN -- z: Zener(3.3V) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

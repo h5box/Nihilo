@@ -1,0 +1,8 @@
+# Alps EC11 11mm Size Metal Shaft Type, catalogue pages 276-288, no revision printed
+part,what,pin,low,high,page
+Knob,max,A,,10mA,1
+Knob,max,B,,10mA,1
+Knob,max,D,,0.1A,10
+Knob,max,E,,0.1A,10
+Knob,volts,,,5V,1
+Knob,ambient,,-40C,85C,1

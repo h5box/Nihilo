@@ -183,7 +183,7 @@ fn by_ending(path: &str) -> &'static str {
         "csv" if path.ends_with("-cpl.csv") => "places of the parts, to upload",
         "csv" => "everything there is to buy",
         "drl" => "holes",
-        "kicad_pcb" | "kicad_pro" => "the board for KiCad",
+        "kicad_pcb" | "kicad_pro" | "kicad_dru" => "the board for KiCad",
         ending if ending.starts_with('g') => "one layer of the board",
         _ => "",
     }

@@ -1,0 +1,42 @@
+package "1.0.0"
+brief "Ten lithium cells in series"
+
+part BenchStack {
+    class harness
+    brief "Cells of 20 mohm, one of which can be told apart, with 20 ohm in every lead between them"
+    pin 1 C0 passive
+    pin 2 C1 passive
+    pin 3 C2 passive
+    pin 4 C3 passive
+    pin 5 C4 passive
+    pin 6 C5 passive
+    pin 7 C6 passive
+    pin 8 C7 passive
+    pin 9 C8 passive
+    pin 10 C9 passive
+    pin 11 C10 power-out
+    stimulus cell 3.7V 0V..5V "voltage of a cell without load"
+    stimulus third 0V -3V..1V "how much the third cell has more"
+    model {
+        supply more n3 between volts third ohms 0.01ohm
+        supply u3 between n2 volts cell ohms 0.01ohm
+        supply u1 n1 C0 volts cell ohms 0.02ohm
+        supply u2 n2 n1 volts cell ohms 0.02ohm
+        supply u4 n4 n3 volts cell ohms 0.02ohm
+        supply u5 n5 n4 volts cell ohms 0.02ohm
+        supply u6 n6 n5 volts cell ohms 0.02ohm
+        supply u7 n7 n6 volts cell ohms 0.02ohm
+        supply u8 n8 n7 volts cell ohms 0.02ohm
+        supply u9 n9 n8 volts cell ohms 0.02ohm
+        supply u10 C10 n9 volts cell ohms 0.02ohm
+        resistor r1 n1 C1 ohms 20ohm
+        resistor r2 n2 C2 ohms 20ohm
+        resistor r3 n3 C3 ohms 20ohm
+        resistor r4 n4 C4 ohms 20ohm
+        resistor r5 n5 C5 ohms 20ohm
+        resistor r6 n6 C6 ohms 20ohm
+        resistor r7 n7 C7 ohms 20ohm
+        resistor r8 n8 C8 ohms 20ohm
+        resistor r9 n9 C9 ohms 20ohm
+    }
+}

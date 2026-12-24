@@ -8,12 +8,12 @@ part Bme280 {
     brief "Bosch BME280, 1 hPa, 3 % humidity, 0.5 C, I2C"
     pin 1 GND ground
     // High from the beginning, or it speaks SPI until its supply is gone.
-    pin 2 CSB input supply VDDIO vih 0.8 vil 0.2
+    pin 2 CSB input supply VDDIO vih 0.8 vil 0.2 over-supply 0.3V
     // 0.2 VDDIO with 3 mA at 1.62 V.
     pin 3 SDI open-drain supply VDDIO vih 0.8 vil 0.2 drive 108ohm max 3mA over-supply 0.3V
     pin 4 SCK input supply VDDIO vih 0.8 vil 0.2 over-supply 0.3V
     // Tied to ground: with another level it has another address than the one below.
-    pin 5 SDO input supply VDDIO vih 0.8 vil 0.2
+    pin 5 SDO input supply VDDIO vih 0.8 vil 0.2 over-supply 0.3V
     pin 6 VDDIO power-in operating 1.2V..3.6V absolute -0.3V..4.25V
     pin 7 GND2 ground
     pin 8 VDD power-in operating 1.71V..3.6V absolute -0.3V..4.25V

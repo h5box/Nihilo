@@ -1,0 +1,361 @@
+package "1.0.0"
+brief "Three half bridges in one chip for a brushless motor: DRV8313, DRV8316C, DRV8317H"
+
+// After the datasheet ZHCSAD6A, revised November 2012. Its table of pins calls pin 12 a ground;
+// drawing, table of the comparator and typical wiring make it COMPP, and 14, 20 and 28 the grounds.
+part Drv8313 {
+    class other
+    brief "TI DRV8313, three half bridges of 2.5 A at 60 V and a comparator, HTSSOP-28"
+    cell logic { vih 2.2V; vil 0.6V; absolute -0.5V..7V }
+    cell flag { supply V3P3OUT; drive 100ohm; absolute -0.5V..7V; max 5mA }
+    // 10 nF for 100 V between them.
+    pin 1 CP1 passive required
+    pin 2 CP2 passive required
+    // 100 nF for 16 V to VM.
+    pin 3 VCP power-out required
+    pin 4 11 VM power-in operating 8V..60V absolute -0.3V..65V
+    pin 5 OUT1 passive max 2.5A
+    // To ground, or over a resistor that measures the current.
+    pin 6 PGND1 passive operating -0.5V..0.5V absolute -0.6V..0.6V required
+    pin 7 PGND2 passive operating -0.5V..0.5V absolute -0.6V..0.6V required
+    pin 8 OUT2 passive max 2.5A
+    pin 9 OUT3 passive max 2.5A
+    pin 10 PGND3 passive operating -0.5V..0.5V absolute -0.6V..0.6V required
+    pin 12 COMPP analog operating 0V..5V absolute -0.5V..7V
+    pin 13 COMPN analog operating 0V..5V absolute -0.5V..7V
+    pin 14 20 28 GND ground
+    // It works in sleep too, and wants at least 470 nF.
+    pin 15 V3P3OUT power-out operating 3.1V..3.52V max 10mA required
+    // Low: the outputs are open, and faults forgotten.
+    pin 16 nRESET input cell logic pull 100k operating 0V..5.25V
+    pin 17 nSLEEP input cell logic pull 100k operating 0V..5.25V
+    pin 18 nFAULT open-drain cell flag
+    pin 19 nCOMPO open-drain cell flag
+    pin 21 NC no-connect
+    pin 22 EN3 input cell logic pull 100k operating 0V..5.25V
+    pin 23 IN3 input cell logic pull 100k operating 0V..5.25V
+    pin 24 EN2 input cell logic pull 100k operating 0V..5.25V
+    pin 25 IN2 input cell logic pull 100k operating 0V..5.25V
+    pin 26 EN1 input cell logic pull 100k operating 0V..5.25V
+    pin 27 IN1 input cell logic pull 100k operating 0V..5.25V
+    pin EP PAD ground
+    port motor phases { u OUT1; v OUT2; w OUT3 }
+    need decoupling VM 10uF within 10mm
+    need decoupling V3P3OUT 1uF within 5mm
+    // Estimates: the resistances of the body diodes, of the regulator and of the charge pump, and
+    // the pump's 10 V.
+    model {
+        switch h1 VM OUT1 ron 240mohm roff 1e8ohm
+        switch l1 OUT1 PGND1 ron 240mohm roff 1e8ohm
+        diode dh1 OUT1 VM is 1e-12A rs 100mohm
+        diode dl1 PGND1 OUT1 is 1e-12A rs 100mohm
+        switch h2 VM OUT2 ron 240mohm roff 1e8ohm
+        switch l2 OUT2 PGND2 ron 240mohm roff 1e8ohm
+        diode dh2 OUT2 VM is 1e-12A rs 100mohm
+        diode dl2 PGND2 OUT2 is 1e-12A rs 100mohm
+        switch h3 VM OUT3 ron 240mohm roff 1e8ohm
+        switch l3 OUT3 PGND3 ron 240mohm roff 1e8ohm
+        diode dh3 OUT3 VM is 1e-12A rs 100mohm
+        diode dl3 PGND3 OUT3 is 1e-12A rs 100mohm
+        supply pump VCP VM volts 0V ohms 1k
+        ldo three VM V3P3OUT GND VM volts 3.3V dropout_ohms 20ohm limit 30mA en_volts 3V out_ohms 1ohm
+    }
+    // The supply at which it stops again is an estimate.
+    behavior "drv8313.c" { symbol drv8313_model; supply VM on 6.3V off 6V }
+    rating { theta-ja 31.6C/W; junction -40C..150C }
+    source {
+        maker "Texas Instruments"; mpn "DRV8313PWPR"; lcsc "C92482"
+        cpl 0deg
+        price 5.1349USD; price 4.3851USD from 10; price 3.9395USD from 30
+        price 3.4907USD from 100; price 3.2819USD from 500; price 3.1881USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/96f783672a1a4f37a514710c6bbe7fbf.pdf"
+    }
+    footprint "HTSSOP-28" {
+        dual 28 pitch 0.65mm span 5.6mm pad 1.6mm x 0.3mm
+        pad EP rect 3.1mm x 5.18mm at 0mm 0mm
+        pin1 -3.05mm 4.75mm
+    }
+    body 4.4mm x 9.7mm x 1.2mm color "#202020"
+}
+
+// After the datasheet SLVSH07, December 2022.
+part Drv8316c {
+    class other
+    brief "TI DRV8316C, three half bridges of 8 A at 35 V set over SPI, current amplifiers, buck regulator, VQFN-40"
+    cell logic { vih 1.5V; vil 0.6V; absolute -0.3V..5.75V }
+    cell flag { supply AVDD; drive 80ohm; absolute -0.3V..5.75V; max 5mA }
+    pin 1 24 NC no-connect
+    pin 2 26 AGND ground
+    // The regulator cannot be left out: 47 uH, 22 uH or 22 ohm from SW_BK to FB_BK and 22 uF from there
+    // to GND_BK have to be there even if nothing uses it.
+    pin 3 FB_BK analog absolute -0.3V..5.75V required
+    pin 4 GND_BK ground
+    pin 5 SW_BK power-out required
+    // 47 nF between them, for twice the supply.
+    pin 6 CPL passive required
+    pin 7 CPH passive required
+    // 1 uF for 16 V to VM.
+    pin 8 CP power-out required
+    pin 9 10 11 VM power-in operating 4.5V..35V absolute -0.3V..40V
+    pin 12 15 18 PGND ground
+    pin 13 14 OUTA passive max 8A
+    pin 16 17 OUTB passive max 8A
+    pin 19 20 OUTC passive max 8A
+    // High: all six transistors off.
+    pin 21 DRVOFF input cell logic pull 100k operating -0.1V..5.5V
+    // It needs its pull-up even if nobody reads it: below 2.2 V at power up the chip enters a test mode.
+    pin 22 nFAULT open-drain cell flag operating -0.1V..5.5V required
+    pin 23 nSLEEP input cell logic pull 200k operating -0.1V..5.5V
+    pin 25 AVDD power-out operating 3.1V..3.465V absolute -0.3V..4V max 30mA required
+    pin 27 INHA input cell logic pull 100k operating -0.1V..5.5V
+    pin 28 INLA input cell logic pull 100k operating -0.1V..5.5V
+    pin 29 INHB input cell logic pull 100k operating -0.1V..5.5V
+    pin 30 INLB input cell logic pull 100k operating -0.1V..5.5V
+    pin 31 INHC input cell logic pull 100k operating -0.1V..5.5V
+    pin 32 INLC input cell logic pull 100k operating -0.1V..5.5V
+    pin 33 SDO open-drain cell flag operating -0.1V..5.5V
+    pin 34 SDI input cell logic pull 100k operating -0.1V..5.5V
+    pin 35 SCLK input cell logic pull 100k operating -0.1V..5.5V
+    pin 36 nSCS input cell logic operating -0.1V..5.5V
+    // The amplifiers' supply and reference, 2.8 V up to AVDD; with a current limit the level that sets it.
+    pin 37 "VREF/ILIM" analog operating 0V..3.465V required
+    pin 38 SOC analog
+    pin 39 SOB analog
+    pin 40 SOA analog
+    pin EP PAD ground
+    port gates bridge { uh INHA; ul INLA; vh INHB; vl INLB; wh INHC; wl INLC }
+    port motor phases { u OUTA; v OUTB; w OUTC }
+    port spi spi { sck SCLK; mosi SDI; miso SDO; cs nSCS; max 10MHz }
+    need decoupling VM 100nF within 4mm
+    need decoupling AVDD 1uF within 4mm
+    need decoupling "VREF/ILIM" 100nF within 4mm
+    need decoupling FB_BK 22uF within 10mm
+    need pull-up nFAULT 5.1k
+    need pull-up SDO 5.1k
+    // Estimates: the resistances of the body diodes, of the charge pump and of the amplifiers' outputs.
+    model {
+        supply on enabled AGND volts 0V ohms 1k
+        switch ha VM OUTA ron 47.5mohm roff 1e8ohm
+        switch la OUTA PGND ron 47.5mohm roff 1e8ohm
+        diode dha OUTA VM is 1e-12A rs 25mohm
+        diode dla PGND OUTA is 1e-12A rs 25mohm
+        switch hb VM OUTB ron 47.5mohm roff 1e8ohm
+        switch lb OUTB PGND ron 47.5mohm roff 1e8ohm
+        diode dhb OUTB VM is 1e-12A rs 25mohm
+        diode dlb PGND OUTB is 1e-12A rs 25mohm
+        switch hc VM OUTC ron 47.5mohm roff 1e8ohm
+        switch lc OUTC PGND ron 47.5mohm roff 1e8ohm
+        diode dhc OUTC VM is 1e-12A rs 25mohm
+        diode dlc PGND OUTC is 1e-12A rs 25mohm
+        supply pump CP VM volts 0V ohms 100ohm
+        ldo rail VM AVDD AGND enabled volts 3.3V dropout_ohms 20ohm limit 60mA en_volts 2V out_ohms 0.5ohm soft_start 100us
+        supply buck SW_BK GND_BK volts 0V ohms 1e6ohm
+        load buck_in VM GND_BK amps 0
+        resistor idle nSCS AVDD ohms 100k
+        load reference "VREF/ILIM" AGND amps 50uA
+        supply so_a SOA AGND volts 0V ohms 100ohm
+        supply so_b SOB AGND volts 0V ohms 100ohm
+        supply so_c SOC AGND volts 0V ohms 100ohm
+    }
+    behavior "drv831x.c" { symbol drv831x_model; supply VM on 4.4V off 4.2V }
+    rating { theta-ja 25.7C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "DRV8316CRRGFR"; lcsc "C5447274"
+        cpl 0deg
+        price 5.7317USD; price 4.9678USD from 10; price 4.5124USD from 30
+        price 4.0538USD from 100; price 3.8409USD from 500; price 3.7453USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/97523688a92f00ccc71f2deb32ca6c4a.pdf"
+    }
+    // The land pattern and the windows of the stencil are those of RGF0040E in the datasheet.
+    footprint "VQFN-40 5x7" {
+        pad 1 roundrect 0.6mm x 0.25mm at -2.4mm 2.75mm
+        pad 2 roundrect 0.6mm x 0.25mm at -2.4mm 2.25mm
+        pad 3 roundrect 0.6mm x 0.25mm at -2.4mm 1.75mm
+        pad 4 roundrect 0.6mm x 0.25mm at -2.4mm 1.25mm
+        pad 5 roundrect 0.6mm x 0.25mm at -2.4mm 0.75mm
+        pad 6 roundrect 0.6mm x 0.25mm at -2.4mm 0.25mm
+        pad 7 roundrect 0.6mm x 0.25mm at -2.4mm -0.25mm
+        pad 8 roundrect 0.6mm x 0.25mm at -2.4mm -0.75mm
+        pad 9 roundrect 0.6mm x 0.25mm at -2.4mm -1.25mm
+        pad 10 roundrect 0.6mm x 0.25mm at -2.4mm -1.75mm
+        pad 11 roundrect 0.6mm x 0.25mm at -2.4mm -2.25mm
+        pad 12 roundrect 0.6mm x 0.25mm at -2.4mm -2.75mm
+        pad 13 roundrect 0.25mm x 0.6mm at -1.75mm -3.4mm
+        pad 14 roundrect 0.25mm x 0.6mm at -1.25mm -3.4mm
+        pad 15 roundrect 0.25mm x 0.6mm at -0.75mm -3.4mm
+        pad 16 roundrect 0.25mm x 0.6mm at -0.25mm -3.4mm
+        pad 17 roundrect 0.25mm x 0.6mm at 0.25mm -3.4mm
+        pad 18 roundrect 0.25mm x 0.6mm at 0.75mm -3.4mm
+        pad 19 roundrect 0.25mm x 0.6mm at 1.25mm -3.4mm
+        pad 20 roundrect 0.25mm x 0.6mm at 1.75mm -3.4mm
+        pad 21 roundrect 0.6mm x 0.25mm at 2.4mm -2.75mm
+        pad 22 roundrect 0.6mm x 0.25mm at 2.4mm -2.25mm
+        pad 23 roundrect 0.6mm x 0.25mm at 2.4mm -1.75mm
+        pad 24 roundrect 0.6mm x 0.25mm at 2.4mm -1.25mm
+        pad 25 roundrect 0.6mm x 0.25mm at 2.4mm -0.75mm
+        pad 26 roundrect 0.6mm x 0.25mm at 2.4mm -0.25mm
+        pad 27 roundrect 0.6mm x 0.25mm at 2.4mm 0.25mm
+        pad 28 roundrect 0.6mm x 0.25mm at 2.4mm 0.75mm
+        pad 29 roundrect 0.6mm x 0.25mm at 2.4mm 1.25mm
+        pad 30 roundrect 0.6mm x 0.25mm at 2.4mm 1.75mm
+        pad 31 roundrect 0.6mm x 0.25mm at 2.4mm 2.25mm
+        pad 32 roundrect 0.6mm x 0.25mm at 2.4mm 2.75mm
+        pad 33 roundrect 0.25mm x 0.6mm at 1.75mm 3.4mm
+        pad 34 roundrect 0.25mm x 0.6mm at 1.25mm 3.4mm
+        pad 35 roundrect 0.25mm x 0.6mm at 0.75mm 3.4mm
+        pad 36 roundrect 0.25mm x 0.6mm at 0.25mm 3.4mm
+        pad 37 roundrect 0.25mm x 0.6mm at -0.25mm 3.4mm
+        pad 38 roundrect 0.25mm x 0.6mm at -0.75mm 3.4mm
+        pad 39 roundrect 0.25mm x 0.6mm at -1.25mm 3.4mm
+        pad 40 roundrect 0.25mm x 0.6mm at -1.75mm 3.4mm
+        pad EP rect 3.7mm x 5.7mm at 0mm 0mm no-paste
+        pad EP rect 1.05mm x 1.15mm at -1.25mm -2.025mm
+        pad EP rect 1.05mm x 1.15mm at -1.25mm -0.675mm
+        pad EP rect 1.05mm x 1.15mm at -1.25mm 0.675mm
+        pad EP rect 1.05mm x 1.15mm at -1.25mm 2.025mm
+        pad EP rect 1.05mm x 1.15mm at 0mm -2.025mm
+        pad EP rect 1.05mm x 1.15mm at 0mm -0.675mm
+        pad EP rect 1.05mm x 1.15mm at 0mm 0.675mm
+        pad EP rect 1.05mm x 1.15mm at 0mm 2.025mm
+        pad EP rect 1.05mm x 1.15mm at 1.25mm -2.025mm
+        pad EP rect 1.05mm x 1.15mm at 1.25mm -0.675mm
+        pad EP rect 1.05mm x 1.15mm at 1.25mm 0.675mm
+        pad EP rect 1.05mm x 1.15mm at 1.25mm 2.025mm
+        pin1 -2.95mm 3.6mm
+    }
+    body 5mm x 7mm x 1mm color "#202020"
+}
+
+// After the datasheet SLVSGT3, December 2022.
+part Drv8317h {
+    class other
+    brief "TI DRV8317H, three half bridges of 5 A at 20 V set by its pins, current amplifiers, WQFN-36"
+    // It bears 6 V but promises to work up to 3.6 V.
+    cell logic { vih 1.5V; vil 0.65V; absolute -0.3V..6V }
+    pin 1 nSLEEP input vih 1.7V vil 0.7V pull 200k operating 0V..5.5V absolute -0.3V..6V
+    pin 2 nFAULT open-drain supply AVDD drive 80ohm operating -0.3V..5.5V absolute -0.3V..6V max 5mA
+    pin 3 32 NC no-connect
+    // 100 nF between them, for twice the supply.
+    pin 4 CPL passive required
+    pin 5 CPH passive required
+    // 1 uF for 16 V to VM.
+    pin 6 CP power-out required
+    pin 7 VIN_AVDD power-in operating 4.5V..20V absolute -0.3V..24V
+    pin 8 9 20 VM power-in operating 4.5V..20V absolute -0.3V..24V
+    pin 10 13 16 19 PGND ground
+    pin 11 12 OUTA passive absolute -1V..24V max 5A
+    pin 14 15 OUTB passive absolute -1V..24V max 5A
+    pin 17 18 OUTC passive absolute -1V..24V max 5A
+    pin 21 AGND ground
+    pin 22 AVDD power-out operating 3.15V..3.45V absolute -0.3V..4V max 80mA required
+    pin 23 INHA input cell logic pull 200k operating 0V..3.6V
+    pin 24 INLA input cell logic pull 200k operating 0V..3.6V
+    pin 25 INHB input cell logic pull 200k operating 0V..3.6V
+    pin 26 INLB input cell logic pull 200k operating 0V..3.6V
+    pin 27 INHC input cell logic pull 200k operating 0V..3.6V
+    pin 28 INLC input cell logic pull 200k operating 0V..3.6V
+    // Four levels each, read when the chip wakes: to AGND, over 47k to AGND, open, to AVDD. GAIN: 0.25,
+    // 0.5, 1 and 2 V/A. SLEW: 25, 50, 125 and 200 V/us. MODE: the first two take an input for each
+    // transistor, the others one for each phase and one that opens it.
+    pin 29 GAIN analog absolute -0.3V..6V
+    pin 30 SLEW analog absolute -0.3V..6V
+    pin 31 MODE analog absolute -0.3V..6V
+    // Half of it stands at SOA, SOB and SOC when no current flows.
+    pin 33 CSAREF power-in absolute -0.3V..4V
+    pin 34 SOC analog absolute -0.3V..4V
+    pin 35 SOB analog absolute -0.3V..4V
+    pin 36 SOA analog absolute -0.3V..4V
+    pin EP PAD ground
+    port gates bridge { uh INHA; ul INLA; vh INHB; vl INLB; wh INHC; wl INLC }
+    port motor phases { u OUTA; v OUTB; w OUTC }
+    need decoupling VM 100nF within 4mm
+    need decoupling VIN_AVDD 100nF within 4mm
+    need decoupling AVDD 2.2uF within 4mm
+    need decoupling CSAREF 100nF within 4mm
+    need pull-up nFAULT 5.1k
+    // Estimates: the resistances of the body diodes, of the charge pump and of the amplifiers' outputs.
+    model {
+        supply on enabled AGND volts 0V ohms 1k
+        switch ha VM OUTA ron 65mohm roff 1e8ohm
+        switch la OUTA PGND ron 65mohm roff 1e8ohm
+        diode dha OUTA VM is 1e-12A rs 35mohm
+        diode dla PGND OUTA is 1e-12A rs 35mohm
+        switch hb VM OUTB ron 65mohm roff 1e8ohm
+        switch lb OUTB PGND ron 65mohm roff 1e8ohm
+        diode dhb OUTB VM is 1e-12A rs 35mohm
+        diode dlb PGND OUTB is 1e-12A rs 35mohm
+        switch hc VM OUTC ron 65mohm roff 1e8ohm
+        switch lc OUTC PGND ron 65mohm roff 1e8ohm
+        diode dhc OUTC VM is 1e-12A rs 35mohm
+        diode dlc PGND OUTC is 1e-12A rs 35mohm
+        supply pump CP VM volts 0V ohms 100ohm
+        ldo rail VIN_AVDD AVDD AGND enabled volts 3.3V dropout_ohms 5ohm limit 125mA en_volts 2V out_ohms 0.5ohm soft_start 100us
+        load reference CSAREF AGND amps 12uA
+        resistor gain_up AVDD GAIN ohms 48k
+        resistor gain_down GAIN AGND ohms 160k
+        resistor slew_up AVDD SLEW ohms 48k
+        resistor slew_down SLEW AGND ohms 160k
+        resistor mode_up AVDD MODE ohms 48k
+        resistor mode_down MODE AGND ohms 160k
+        supply so_a SOA AGND volts 0V ohms 100ohm
+        supply so_b SOB AGND volts 0V ohms 100ohm
+        supply so_c SOC AGND volts 0V ohms 100ohm
+    }
+    behavior "drv831x.c" { symbol drv831x_model; supply VM on 4.4V off 4.2V }
+    rating { theta-ja 36.4C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2.5kV }
+    source {
+        maker "Texas Instruments"; mpn "DRV8317HREER"; lcsc "C6022114"
+        cpl 0deg
+        price 2.7583USD; price 2.4841USD from 10; price 2.2909USD from 30
+        price 2.1158USD from 100; price 2.0332USD from 500; price 2.0002USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b4991965dde90d8325a0b5178cf107a5.pdf"
+    }
+    // The land pattern and the windows of the stencil are those of REE0036A in the datasheet.
+    footprint "WQFN-36 4x5" {
+        pad 1 roundrect 0.6mm x 0.2mm at -1.9mm 1.8mm
+        pad 2 roundrect 0.6mm x 0.2mm at -1.9mm 1.4mm
+        pad 3 roundrect 0.6mm x 0.2mm at -1.9mm 1mm
+        pad 4 roundrect 0.6mm x 0.2mm at -1.9mm 0.6mm
+        pad 5 roundrect 0.6mm x 0.2mm at -1.9mm 0.2mm
+        pad 6 roundrect 0.6mm x 0.2mm at -1.9mm -0.2mm
+        pad 7 roundrect 0.6mm x 0.2mm at -1.9mm -0.6mm
+        pad 8 roundrect 0.6mm x 0.2mm at -1.9mm -1mm
+        pad 9 roundrect 0.6mm x 0.2mm at -1.9mm -1.4mm
+        pad 10 roundrect 0.6mm x 0.2mm at -1.9mm -1.8mm
+        pad 11 roundrect 0.2mm x 0.6mm at -1.4mm -2.4mm
+        pad 12 roundrect 0.2mm x 0.6mm at -1mm -2.4mm
+        pad 13 roundrect 0.2mm x 0.6mm at -0.6mm -2.4mm
+        pad 14 roundrect 0.2mm x 0.6mm at -0.2mm -2.4mm
+        pad 15 roundrect 0.2mm x 0.6mm at 0.2mm -2.4mm
+        pad 16 roundrect 0.2mm x 0.6mm at 0.6mm -2.4mm
+        pad 17 roundrect 0.2mm x 0.6mm at 1mm -2.4mm
+        pad 18 roundrect 0.2mm x 0.6mm at 1.4mm -2.4mm
+        pad 19 roundrect 0.6mm x 0.2mm at 1.9mm -1.8mm
+        pad 20 roundrect 0.6mm x 0.2mm at 1.9mm -1.4mm
+        pad 21 roundrect 0.6mm x 0.2mm at 1.9mm -1mm
+        pad 22 roundrect 0.6mm x 0.2mm at 1.9mm -0.6mm
+        pad 23 roundrect 0.6mm x 0.2mm at 1.9mm -0.2mm
+        pad 24 roundrect 0.6mm x 0.2mm at 1.9mm 0.2mm
+        pad 25 roundrect 0.6mm x 0.2mm at 1.9mm 0.6mm
+        pad 26 roundrect 0.6mm x 0.2mm at 1.9mm 1mm
+        pad 27 roundrect 0.6mm x 0.2mm at 1.9mm 1.4mm
+        pad 28 roundrect 0.6mm x 0.2mm at 1.9mm 1.8mm
+        pad 29 roundrect 0.2mm x 0.6mm at 1.4mm 2.4mm
+        pad 30 roundrect 0.2mm x 0.6mm at 1mm 2.4mm
+        pad 31 roundrect 0.2mm x 0.6mm at 0.6mm 2.4mm
+        pad 32 roundrect 0.2mm x 0.6mm at 0.2mm 2.4mm
+        pad 33 roundrect 0.2mm x 0.6mm at -0.2mm 2.4mm
+        pad 34 roundrect 0.2mm x 0.6mm at -0.6mm 2.4mm
+        pad 35 roundrect 0.2mm x 0.6mm at -1mm 2.4mm
+        pad 36 roundrect 0.2mm x 0.6mm at -1.4mm 2.4mm
+        pad EP rect 2.7mm x 3.7mm at 0mm 0mm no-paste
+        pad EP rect 1.19mm x 1.05mm at -0.7mm -1.25mm
+        pad EP rect 1.19mm x 1.05mm at -0.7mm 0mm
+        pad EP rect 1.19mm x 1.05mm at -0.7mm 1.25mm
+        pad EP rect 1.19mm x 1.05mm at 0.7mm -1.25mm
+        pad EP rect 1.19mm x 1.05mm at 0.7mm 0mm
+        pad EP rect 1.19mm x 1.05mm at 0.7mm 1.25mm
+        pin1 -2.45mm 2.6mm
+    }
+    body 4mm x 5mm x 0.8mm color "#202020"
+}

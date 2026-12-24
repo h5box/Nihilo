@@ -7,7 +7,9 @@
 mod board;
 mod bus;
 mod commerce;
+mod currents;
 mod facts;
+mod labels;
 mod load;
 mod machine;
 mod power;
@@ -24,7 +26,9 @@ pub fn check(d: &Design) -> Diags {
     power::check(&f, &mut out);
     signal::check(&f, &mut out);
     load::check(&f, &mut out);
+    currents::check(&f, &mut out);
     board::check(&f, &mut out);
+    labels::check(&f, &mut out);
     commerce::check(&f, &mut out);
     out.0.sort_by_key(|d| std::cmp::Reverse(d.severity));
     out

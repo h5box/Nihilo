@@ -101,7 +101,8 @@ int hal_pulses_from(hal_pwm out, uint8_t (*next)(void *state), void *state, size
 
 /* One conversion against the supply, scaled to 0..65535. */
 uint16_t hal_adc_read(hal_adc in);
-/* The supply itself, measured through the internal reference, millivolts. */
+/* The supply itself, measured through the internal reference, millivolts. A chip that cannot do it
+ * lacks the function and takes the supply for 3300; the others define HAL_HAS_SUPPLY. */
 uint32_t hal_supply_mv(void);
 
 /* Why the chip last started. */

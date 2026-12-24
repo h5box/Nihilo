@@ -91,9 +91,10 @@ is 2, not 1 as for a device with errors.
 ### E010 - Nothing by that name
 
 There is no such package, or it is damaged. `nihilo add` without arguments lists all
-packages. A project's own packages live in `packages/`: `use sensor/bh1750` finds
-`packages/sensor/bh1750/package.nhl`. A `package.nhl` right in `packages/` has no name to
-be used by.
+packages. A project's own packages live in `packages/`: `use sensor/my-light` finds
+`packages/sensor/my-light/package.nhl`. A `package.nhl` right in `packages/` has no name to
+be used by. For `nihilo parts`: no part of the registry has a number by that name; the
+message lists those that there are.
 
 ### E012 - A package changed
 
@@ -117,7 +118,8 @@ as `size`, must not have one: nobody would read it.
 A value of another kind was expected, such as a voltage instead of a time, or an
 argument is missing or one too many. Types of parts and modules start with a capital
 letter. A net of 0 V is no supply but ground, and says so: `net GND ground`. In a package
-also: a pin whose `vih` is below its `vil`, a circle that is wider than high.
+also: a pin whose `vih` is below its `vil`, a circle that is wider than high. `nihilo parts`
+wants a condition whole and with its unit: `volts>=60V`.
 
 ### E022 - Something required is missing
 
@@ -190,6 +192,11 @@ other get there fast: every level that uses the one below twice doubles their nu
 
 The wires connect two nets that were declared with different voltages, or a supply
 with ground. The place shown is the wire that brought them together.
+
+### E051 - No two signals to lay side by side
+
+`pair` takes two signals that swing against each other, such as the two data wires of USB. A net
+is no pair with itself or with a supply, and it can be in one pair only.
 
 ### E060 - The microcontroller cannot do this
 
@@ -298,7 +305,8 @@ behind it is allowed to make.
 ### C004 - Beyond the absolute maximum
 
 The part is destroyed or its life is cut short. Nothing in simulation will be
-kinder.
+kinder. For a connector or a switch it is the voltage between its contacts, as far
+as their nets have one.
 
 ### C005 - Unknown supply voltage
 
@@ -350,23 +358,54 @@ too small ones overload the pins. `data` holds the permitted window. Modules oft
 bring their own pull-ups; several in parallel may be too strong. Fitting ones are added
 to a bus, `mcu.i2c(bus) -- env.i2c`, but not where pins are wired one by one.
 
+The same code warns of two other wires that nobody holds. On a `half`, where both sides send in
+turns, the wire floats between two messages, and what it catches is read as characters. And chips
+that share an `spi` answer both at once while the firmware does not hold their select lines, which is
+at power-up, in reset and in sleep. A resistor of 10 kohm to the supply answers both. One chip alone on
+its `spi` needs none.
+
 ### C014 - The two wires of an I2C bus are swapped
 
 One wire connects the data line of one part with the clock of another. Neither hears the
 other. Whole interfaces cannot be mixed up: `mcu.i2c(bus) -- env.i2c`.
 
-### C015 - A capacitor is smaller than the datasheet asks for
+### C015 - Not the capacitor that the datasheet asks for
 
 The capacitor at a supply pin holds the voltage while the chip draws its current in
 bursts, and keeps a regulator from swinging. Another `value`, or a search, gave it less
 than half of what the datasheet of the chip names. The simulated chip may run all the same,
 the real one resets now and then.
 
+The datasheet may also name a largest value, which holds for everything between the two pins
+together, and a range for the series resistance. Outside of them a regulator swings, or a charge
+pump does not get to its voltage in time.
+
 ### C016 - Two sources feed one supply
 
 Two regulators, or two USB sockets, deliver into one net. The stronger one drives its
 current into the other: two computers feed each other through their cables. Join them
 through diodes or a switch, or use only one.
+
+### C017 - A text names another net
+
+`text "GND" near j.P1` stands beside a contact that carries 5 V, or a text says `5V` and the
+contact is ground or on 12 V. Whoever wires by the text destroys the device. Compared are words
+for ground (`GND`, `VSS`, `0V`), for the two ends of a supply (`+`, `-`, `V+`, `BAT-`, `VIN`,
+`VCC`, `VDD`, `VBUS` and the like) and voltages (`5V`, `3V3`, `-12V`), these within a fifth.
+Other names are not looked at, and neither is a text placed with `at`, nor one near a whole part.
+
+### C018 - The wrong way round
+
+An electrolytic capacitor or a cell lies the wrong way round between two nets whose voltages are
+known. Turned round it heats up, and may burst. The package says so with `need polarity PLUS MINUS`,
+and how much it bears: `need polarity PLUS MINUS 1V`. Nets without a voltage of their own, such as the middle of
+a divider, are not judged.
+
+### C019 - A pin on another net than its maker wants
+
+Pins for the maker's tests and pins that have to lie on ground, whatever the device is for:
+`need tie TEST GND` in the package. Straight or through a resistor to that net is right, anywhere
+else, and open, is not.
 
 ## Static laws: load
 
@@ -447,6 +486,14 @@ through the edge or leaves less beside it than `edge` in `rules`, or than 0.3 mm
 that run into each other or leave less between them than `hole-to-hole`; heat sinks whose area goes
 beyond the board or overlaps another one.
 
+An `outline` names its corners in the order in which one passes them, crosses itself nowhere, and
+has round corners only where they fit between their neighbours. The factory mills around it with a
+cutter of 1 mm: corners that point inwards need a radius of 0.5 mm, and a notch that width.
+
+A cut-out is milled with a cutter of 1 mm: it is as wide at least, and its corners have a radius of
+0.5 mm or more. Beside it, to the edge, to a hole and to the next cut-out, as much of the board has
+to stay as beside a hole.
+
 ### C031 - The board is too full
 
 Above three quarters routing gets hard, above one the parts do not fit. Enlarge
@@ -514,6 +561,35 @@ Boards of four and six layers are made of sheets that the factory has, and `thic
 `copper`, `finish` and `stackup` have to fit to `layers`. They are 1.6 mm thick here, because
 only of those it is published how far the layers are apart; `copper` is 35 or 70 um; six
 layers get `finish enig` and no tin; the name of a `stackup` says for how many layers it is.
+
+### C061 - A crystal with the wrong load
+
+A crystal swings at the frequency on its case only with the capacitance that its datasheet names between
+its ends. The capacitors from each end to ground are in series for it: two of 20 pF are 10 pF, not
+20. Tracks and pins add 2 pF to 7 pF, an estimate. With too little it runs fast, with too much slow, and with far too
+much it does not start. Two of `2 x (load - 4.5 pF)` are right. A chip that brings these capacitors
+itself is not known to the check.
+
+### C062 - A large current without a name
+
+Two transistors for 5 A or more, a shunt of 10 mohm or less, or a contact for 10 A or more lie on one net, and
+the source names neither a current nor a voltage for it. So it is laid as thin as any signal. Say what it
+carries: `net SOURCES amps 20A`, or `net SOURCES 12V` where the voltage is always the same. A net
+with one such end only is not judged, and neither are bridges inside of a chip.
+
+### C063 - Nothing melts
+
+A plug with contacts for 5 A or more is fed from the `harness`, or a battery is on the board, and a transistor, a
+regulator or an electrolytic capacitor hangs right on it. When that fails, it fails shorted,
+and gets all that the supply has. Put a fuse behind the plug. Where the supply itself gives less than 5 A, say
+so with `rating { amps 3A }` of its part. USB is not judged: its sources limit themselves.
+What is not seen: a fuse in the cable, and a short behind an inductor or a resistor.
+
+### C064 - Nothing holds the board
+
+Two or more connectors for cables sit at the edge of a board without a hole and without an enclosure.
+Whoever pulls at one cable pulls at the other. Write `screws "M3" inset 4mm` in `board`. A note, since
+some boards are glued or clamped.
 
 ## Static laws: purchase
 
@@ -715,6 +791,9 @@ nothing), heat, or the temperature of the chip on the hottest day that `limits {
 allows. Heat and average current are those of the worst second, however long the scenario goes
 on. Each is reported once, for the run in which it was worst.
 
+Volts count from the ground pin of the part, as in its datasheet, also where that is not the
+ground of the device: a chip that guards a cell stands on the cell's minus.
+
 ### S004 - More supply current than allowed
 
 The average over a scenario, or over its worst second, exceeds `limits { supply-current .. }`.
@@ -772,11 +851,6 @@ RV32E with the extensions M, C, Zicsr and Zifencei, flash and RAM as two memorie
 not overlap, and an image that starts where the flash does. The package of the
 microcontroller asks for something else, or the image holds more code than any
 microcontroller of this kind: millions of instructions.
-
-### S014 - The simulation does not know this circuit element yet
-
-A package uses an element that has its names and parameters in the language but no equations in
-the solver. docs/STATUS.md lists them. Everything that needs no simulation works with it.
 
 ### S015 - A motor without the one shaft that it turns
 
@@ -888,6 +962,11 @@ too close to one part, it is the part that has to move. When everything keeps `c
 that is not enough, `help` says what to write in `rules`: thicker copper needs wider gaps. The
 same goes for the other rules.
 
+Above 30 V the voltage between the two decides: 0.3 mm under the solder mask up to 100 V, 0.64 mm
+between bare pads of two parts, 0.1 mm inside, more above, by table 6-1 of IPC-2221. The voltage is
+that of the supply or what `volts` says in `net`; one of the two may be off, and a signal without
+`volts` counts as ground.
+
 ### F011 - Copper too close to a hole
 
 A drill wanders by up to 0.1 mm and must not cut foreign copper: `hole-clearance` around pegs,
@@ -981,6 +1060,21 @@ longer side goes along the edge. Nothing is wrong if the device is held that way
 angle, and nothing more is said: `place .. at .. rot ..`. For an upright picture make the board
 larger, or give the display its place with `rot 0deg` and let the other parts make room.
 
+### F023 - Two signals are no pair
+
+`pair A B 90ohm` asks for two tracks side by side whose width and gap follow from the stack-up;
+docs/FAB.md says how. Either no width and gap within `rules` gives so many ohms, or more than
+5 mm of the way are laid otherwise. It is a warning: with edges that take longer than the way there
+and back, as those of USB at 12 Mbit/s over a few centimetres, nothing comes of it.
+
+### F024 - Ceramic where the board bends
+
+A ceramic capacitor of the size 1206 or larger is less than 5 mm from the edge of the board or
+from the head of a screw. Boards bend there, when they are broken out of the panel or screwed
+down. The capacitor cracks, nobody sees it, and later it is a short circuit. The compiler keeps
+away where it can. The distance is an estimate, and only capacitors whose model says that they
+lose capacitance under voltage are known to be ceramic.
+
 ### F030 - Dearer than the limit
 
 One device at the quantity in `limits` costs more than `limits { cost .. }` allows: parts, bare
@@ -1022,6 +1116,8 @@ The message names the place, the help says what to change and by how much. The r
   no room, or the hole over it is too narrow for a plunger. Or its package puts the button lower
   than the body around it.
 - A part stands where the case needs a screw post, the ring around a screw head or a wall.
+- `ears` have a hole that no usual screw fits, find no room between the corners, or lie where a plug goes in:
+  lower the floor with `below`, or name other sides.
 - What is left of a wall between all this would be thinner than 0.8 mm, hang in the air while it
   is printed, or touch the rest in a line only.
 
@@ -1080,7 +1176,8 @@ rollers that are reached first carry.
 ### M006 - A maker would send the solid back
 
 Measured on the finished solid and held against what makers publish: JLC3DP for what is
-`printed` (PA12 in powder, the others from filament), JLCCNC for what is `milled`.
+`printed` (PA12 in powder, the others from filament), JLCCNC for what is `milled`
+or made from a `sheet`.
 
 - It is larger than the machine.
 - A wall is thinner than a part of this size needs: for prints 1 to 2.5 mm, for metal 0.8 mm (an
@@ -1090,14 +1187,45 @@ Measured on the finished solid and held against what makers publish: JLC3DP for 
 - Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be
   meant.
 
+- From a sheet, which is as thick as t: it is thinner than 0.5 mm or thicker than 6; a bend is tighter than t, or than 3 t for 6061,
+  which cracks; a flange is shorter than 3 t; a hole is narrower than t, nearer than 1.5 t to an edge or than 2 t to a bend; a cut
+  goes only half through, along the sheet or shapes its edge. As errors: a form is no part of
+  the sheet, or two flanges need the same place, bent or while the sheet is flat.
+
 The place is given in the axes of the solid.
+
+### M007 - A solid does not hold its load
+
+Computed with finite elements at every `load` of the solid, and in finer cells around the three places where the
+material is used most.
+
+- It holds less than twice a load, as a warning, or less than the load itself, as an error. The stress is that of von
+  Mises, or what pulls the layers of a print apart; the message says which, and where.
+- A note says that the stress is not certain, if finer cells still change it by more than a fifth and it
+  holds less than six times the load. In a sharp inner corner
+  that is always so: round it.
+- There is a `load` and no `hold`, no material, or the side that is meant was cut away.
+
+Nearer to a held side than one cell (about a fourteenth of the edge of a cube with the same volume) nobody looks:
+a real screw or clamp gives way a little there, `hold` does not.
+
+### M008 - Screws do not hold a load
+
+A solid is held `with` screws, and they hold less than twice one of its loads, as a warning, or less than the load, as
+an error. A force is shared evenly by all of a group, and a moment by how far each is from their middle. The message says what gives way:
+the screw, the thread that it is turned into, or the wall of its hole. What presses on a screw counts as if it pulled, because nobody has
+said on which side the other part lies.
+
+As a warning also when nothing can be said: one screw alone lets the solid turn and a single row lets it tip, unless the load goes through
+their middle; the feature is no round hole, or the screw does not go through it.
 
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in
 `limits` allows, with every part turning as much power into heat as in the hottest run, on
 average. As a warning: it would with a rise that is a quarter larger, and the estimate can be
-that wrong; or it would if the worst second of a scenario lasted. If it can last, like an alarm
+that wrong; or it would if the worst second of a scenario lasted, and then it says after how many
+seconds that is too hot. If it can last, like an alarm
 that sounds until somebody comes, write a scenario in which it does.
 Parts that heat themselves want more copper around their pads, less power, or a larger
 package. Parts that heat nothing are warmed by their neighbours or by the air in the
@@ -1209,6 +1337,16 @@ a boot supply that rides on its switch looks like more volts than it has.
 Move the parts or tracks apart, or raise `clearance` in `rules` for the whole board. Pads of the same
 part are as its maker made them and do not count. This is no judgement on mains voltage or on
 insulation that protects people: other standards ask for ten times as much there.
+
+### P012 - A contact carries more than it is made for
+
+What the runs send through a pin of a connector, against its `max`. An error if it is more over a
+whole scenario, or in one second more than the `peak-amps` of the part; a warning if a second had
+more than `max`, for nobody can tell whether it lasts. A contact that gets hot loses its spring, gets
+worse contact and hotter still. Take a larger connector, or share the current among several contacts.
+
+Where the source does not say which connector a cable of the `harness` is plugged into, its current
+is taken to divide equally, and the finding is a warning: write `lamp.PLUS -- out.P1`, not the net.
 
 ## Reading boards back
 
@@ -1376,7 +1514,7 @@ rated for: `esd-hbm` volts across 1500 ohm, and the charge of 100 pF at that vol
 where the datasheet says nothing. Or it exceeds the `absolute` voltage of a pin without
 protection, or the `esd-contact` rating of a part that is there to take it. A TVS diode from
 the contact to ground, right at the connector, takes the spark: `diode/esd5z5v0` for signals,
-`diode/smf5v0a` for supplies, whose capacitance would be too much for a signal. A series
+`diode/smf5v0a` or one of `diode/tvs` for supplies, whose capacitance would be too much for a signal. A series
 resistor behind it keeps the rest away from the chip. `data.value` and `data.limit` are the
 two numbers.
 
@@ -1483,6 +1621,11 @@ the device said something else instead. A thermostat that says `ALARM` at 125 C 
 `OK` is right, one that says `sensor broken` is not, and no scenario tells which it is. A note:
 no harm is counted. Write a scenario for this end of the range if it matters.
 
+The same is said when the supply is another one than in the scenario and a number changed with it:
+a device that measures its battery is right to say `4.2 V` when that is what it gets. One whose
+converter takes the supply for its reference is not, and may say the wrong pressure for the same
+reason. Look which of the two it is.
+
 ## Production test
 
 `nihilo fab` works the test out and tries it on simulated boards: good ones that differ as
@@ -1525,7 +1668,7 @@ hears the firmware and cannot talk to it, so nothing that needs an answer is tes
 
 ### Q004 - The jig cannot write the firmware
 
-No contact reaches the programming pin. Nothing that needs a running firmware is tested.
+No contact reaches the programming pin, or only one of the two of a chip that has SWDIO and SWCLK. Nothing that needs a running firmware is tested.
 Add a test point, or buy chips that come with the firmware in them and test the boards by
 hand.
 

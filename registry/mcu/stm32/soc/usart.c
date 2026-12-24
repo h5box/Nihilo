@@ -1,4 +1,4 @@
-/* usart.c - serial ports: USART1 to USART3 and UART4 (RM chapter 40), LPUART1 (RM chapter 41).
+/* usart.c - serial ports: USART1 to USART3, UART4 and UART5 (RM chapter 40), LPUART1 (RM chapter 41).
  *
  * Asynchronous, on two wires or one, with FIFOs, flow control and driver enable. They run by time and
  * not by cycles of HCLK, because their clock may be another one. A character is a message, so the
@@ -95,11 +95,12 @@ enum {
 #define TXFT BIT(27)
 
 enum { LPUART = 4 }; /* its number among the serial ports */
-static const uint8_t usart_blocks[USARTS] = {B_USART1, B_USART2, B_USART3, B_UART4, B_LPUART1};
-static const uint8_t usart_irqs[USARTS] = {IRQ_USART1, IRQ_USART2, IRQ_USART3, IRQ_UART4, IRQ_LPUART1};
+static const uint8_t usart_blocks[USARTS] = {B_USART1, B_USART2, B_USART3, B_UART4, B_LPUART1, COMMS_BIG(B_UART5)};
+static const uint8_t usart_irqs[USARTS] = {IRQ_USART1, IRQ_USART2,  IRQ_USART3,
+                                           IRQ_UART4,  IRQ_LPUART1, COMMS_BIG(IRQ_UART5)};
 /* Requests to the DMA for receiving; those for sending follow them (RM table 93). */
-static const uint8_t usart_requests[USARTS] = {DMA_USART1_RX, DMA_USART2_RX, DMA_USART3_RX, DMA_UART4_RX,
-                                               DMA_LPUART1_RX};
+static const uint8_t usart_requests[USARTS] = {DMA_USART1_RX, DMA_USART2_RX,  DMA_USART3_RX,
+                                               DMA_UART4_RX,  DMA_LPUART1_RX, COMMS_BIG(DMA_UART5_RX)};
 #define USART_NAME blocks[usart_blocks[n]].name
 
 /* --------------------------------------------------------------- settings */

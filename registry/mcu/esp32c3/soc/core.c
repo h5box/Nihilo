@@ -151,9 +151,9 @@ static void set_clock(nh_part *p, chip *c, nh_time period) {
     c->mpccr = c->period ? cycles(c) : 0;
     c->counted_at = c->now;
     c->period = period;
-    /* No wait states: from the SRAM there are none (TRM 3.3.2), and none from the cache. What it
-     * costs to fill that is not counted. */
+    /* No wait states: from the SRAM there are none (TRM 3.3.2), and none from the cache. */
     nh_core_clock(p, period * 1000, 0);
+    nh_core_cache(p, &c->cache, sizeof c->cache, line_cycles(c));
     supply_current(p, c);
 }
 

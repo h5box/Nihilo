@@ -217,8 +217,15 @@ fn light(d: &Design, part: PartId) -> Light {
 fn board(d: &Design, l: &Layout) -> Solid {
     let b = &d.board;
     let mut s = Solid::new("board", "");
-    s.add(-b.thickness_mm, 0.0, &[rounded_rect((0.0, 0.0), (b.width_mm, b.height_mm), b.corner_mm)]);
+    let whole = match b.outline.is_empty() {
+        true => rounded_rect((0.0, 0.0), (b.width_mm, b.height_mm), b.corner_mm),
+        false => Area { outer: nihilo_geom::edge::ring(b), holes: Vec::new() },
+    };
+    s.add(-b.thickness_mm, 0.0, &[whole]);
     let large = |h: &copper::Hole| {
+        if matches!(h.origin, copper::Origin::Beyond(_)) {
+            return false;
+        }
         let r = h.shape.bounds();
         (r.max.0 - r.min.0).min(r.max.1 - r.min.1) >= SMALLEST_HOLE_MM
     };

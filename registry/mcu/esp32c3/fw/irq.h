@@ -1,10 +1,18 @@
-/* irq.h - which interrupt of the core belongs to which driver. */
+/* irq.h - what the drivers share: which interrupt of the core belongs to which, and where they lie. */
 #ifndef IRQ_H
 #define IRQ_H
 
 #include "esp32c3.h"
+#include "hal_mcu.h"
+
+/* The drivers run in RAM: how long they take does not depend then on what the cache of the flash holds, where
+ * every 32 bytes that are missing cost 2 us, or 14 if startup.c could not make it faster. */
+#pragma clang section text = ".ramcode" rodata = ".ramdata"
 
 enum { IRQ_ALARM = 1, IRQ_UART0, IRQ_UART1, IRQ_GPIO, IRQ_USB, IRQ_TICK, IRQ_CAN, IRQ_COUNT };
+
+/* Of the core. All handlers but that of IRQ_TICK run to their end; that one gives way to the others. */
+enum { TICK_PRIORITY = 1, PRIORITY };
 
 /* Has `handler` called while the source, one of SOURCE_*, asks for it. A handler that is given to
  * nobody is not part of the program. */
@@ -26,8 +34,11 @@ void hal_pin_output(int pin, int signal);
 /* The input `signal` listens to this pin. */
 void hal_pin_input(int pin, int signal);
 
+/* An output that nobody has used yet gets its inactive level. */
+void pwm_begin(hal_pwm out);
+
 /* Cycles of the core, 80 to the microsecond; the performance counter, TRM 1.4 */
-static inline uint32_t hal_cycles(void) {
+static inline uint32_t cycles_now(void) {
     uint32_t count;
     __asm__ volatile("csrr %0, 0x7e2" : "=r"(count));
     return count;

@@ -1,0 +1,4 @@
+[device]
+name = "drv8701"
+version = "1.0.0"
+hardware = "main.nhl"

@@ -1,10 +1,10 @@
-//! Keeps the ground in one piece: finds out what the areas on both sides will
-//! connect, joins what they leave apart, and stitches the two sides together.
+//! Keeps the ground in one piece: finds out what the areas of all layers will
+//! connect, joins what they leave apart, and stitches the layers together.
 
 use super::negotiate::{PUSH, Router};
 use super::net::{Net, Sets};
 use super::raster::{FREE, Raster, owner};
-use super::scene::{CLEAR_OF_KEEPOUT, Scene};
+use super::scene::{CLEAR_OF_KEEPOUT, Kind, Scene, Sheets};
 use super::search::{End, Errand, HARD, Path};
 use nihilo_geom::{Point, Shape};
 use std::cmp::Reverse;
@@ -32,17 +32,17 @@ const JOINS: usize = 8;
 
 /// Nodes where no area may be although a track may: `true` for each.
 pub fn bare(s: &Scene, r: &Raster) -> Vec<bool> {
-    let mut bare = vec![false; 2 * r.side()];
+    let mut bare: Vec<bool> = (0..r.nodes()).map(|k| !s.is_poured(k / r.side())).collect();
     let rules = &s.board.rules;
-    let mut close = |shape: &Shape, on: [bool; 2], by: f64| {
+    let mut close = |shape: &Shape, on: Sheets, by: f64| {
         for k in r.around(shape, by).filter(|k| shape.distance_to(r.point(*k)) < by) {
-            (0..2).filter(|side| on[*side]).for_each(|side| bare[side * r.side() + k] = true);
+            (0..r.layers).filter(|layer| on.has(*layer)).for_each(|layer| bare[layer * r.side() + k] = true);
         }
     };
     for k in s.closed.iter().filter(|k| k.pour) {
         close(&k.area, k.on, CLEAR_OF_KEEPOUT + rules.track_mm / 2.0);
     }
-    for p in s.pads.iter().filter(|p| p.relief && p.net == s.poured) {
+    for p in s.pads.iter().filter(|p| p.kind == Kind::Hole && p.net == s.poured) {
         close(&p.shape, p.on, rules.clearance_mm + rules.track_mm / 2.0);
     }
     bare
@@ -63,7 +63,7 @@ impl Areas {
         let nx = r.nx;
         let inner = |k: usize| k % r.side() % nx + 1 < nx && k % r.side() / nx + 1 < r.ny;
         let filled = |k: usize| inner(k) && open[k] && open[k + 1] && open[k + nx] && open[k + nx + 1];
-        let mut a = Areas { piece: (0..2 * r.side()).map(|k| if filled(k) { FRESH } else { BARE }).collect(), size: Vec::new() };
+        let mut a = Areas { piece: (0..r.nodes()).map(|k| if filled(k) { FRESH } else { BARE }).collect(), size: Vec::new() };
         let mut left = Vec::new();
         for start in 0..a.piece.len() {
             if a.piece[start] != FRESH {
@@ -193,12 +193,14 @@ impl Router<'_> {
         let mut nodes: Vec<(u32, usize)> = net.at.iter().map(|(node, pad)| (*node, pieces + *pad as usize)).collect();
         for (i, p) in net.paths().enumerate() {
             nodes.extend(p.nodes.iter().map(|node| (*node, pieces + pads + i)));
+            let holes = p.nodes.windows(2).filter(|w| r.direction(w[0] as usize, w[1] as usize).is_none());
+            nodes.extend(holes.flat_map(|w| r.column(w[0] as usize)).map(|node| (node as u32, pieces + pads + i)));
         }
         nodes.sort_unstable();
         nodes.windows(2).filter(|w| w[0].0 == w[1].0).for_each(|w| sets.join(w[0].1, w[1].1));
         for (node, item) in nodes {
             // A pad with a hole keeps a gap all around.
-            let through = item < pieces + pads && self.scene.pads[net.pads[item - pieces]].relief;
+            let through = item < pieces + pads && self.scene.pads[net.pads[item - pieces]].kind == Kind::Hole;
             if !through {
                 areas.at(r, node as usize).for_each(|p| sets.join(p, item));
             }
@@ -220,7 +222,7 @@ impl Router<'_> {
     /// Nodes at the outer ends of the spokes that there is room for.
     fn spoke_ends(&self, net: &Net, pad: usize) -> Vec<usize> {
         let (r, rules, p) = (&self.raster, &self.scene.board.rules, &self.scene.pads[pad]);
-        if !p.relief {
+        if p.kind != Kind::Hole {
             return Vec::new();
         }
         let who = owner(Some(net.id));
@@ -229,7 +231,7 @@ impl Router<'_> {
             s.is_some_and(|s| s.busy == 0 && (s.owner == FREE || s.owner == who))
         };
         let mut ends = Vec::new();
-        for side in 0..2 {
+        for side in (0..r.layers).filter(|layer| self.scene.is_poured(*layer)) {
             let clear = |to: &Point| (0..=20).all(|i| free(side, along(p.at, *to, f64::from(i) / 20.0)));
             let star = |ends: [Point; 4]| ends.into_iter().filter(clear).collect::<Vec<_>>();
             let [straight, diagonal] = p.spokes(rules.clearance_mm, rules.track_mm).map(star);
@@ -251,6 +253,7 @@ impl Router<'_> {
         }
         nodes.sort_unstable();
         nodes.dedup();
+        nodes.retain(|node| !r.shut[*node as usize / r.side()]);
         nodes.into_iter().map(|node| End { node, ways: 0xff }).collect()
     }
 
@@ -261,14 +264,15 @@ impl Router<'_> {
         let Some(n) = self.ground else { return };
         self.lift(n);
         let mut s = Stitcher::new(self, n);
-        for pad in self.nets[n].pads.iter().map(|p| &self.scene.pads[*p]).filter(|p| p.hot && !p.through) {
+        for pad in self.nets[n].pads.iter().map(|p| &self.scene.pads[*p]).filter(|p| p.hot && p.kind == Kind::Surface) {
             s.spread_heat(&pad.shape);
         }
         s.fill(TIDY_MM, 0.0);
         s.fill(0.0, 1.5 * STITCH_MM);
         let new = s.new;
-        let side = self.raster.side() as u32;
-        self.nets[n].links.extend(new.into_iter().map(|k| Path { nodes: vec![k as u32, k as u32 + side], wide: vec![false] }));
+        let column = |k: usize| self.raster.column(k).map(|k| k as u32).collect::<Vec<u32>>();
+        let hole = |k: usize| Path { nodes: column(k), wide: vec![false; self.raster.layers - 1] };
+        self.nets[n].links.extend(new.into_iter().map(hole));
         self.lay(n);
     }
 }
@@ -279,6 +283,8 @@ fn along(a: Point, b: Point, t: f64) -> Point {
 
 struct Stitcher<'a> {
     r: &'a Raster,
+    /// The first node of every layer that has areas.
+    layers: Vec<usize>,
     who: u16,
     areas: Areas,
     /// Pieces that are connected with the pads of the net.
@@ -297,6 +303,7 @@ impl<'a> Stitcher<'a> {
         let groups = router.ground_groups(net, &areas);
         let mut s = Stitcher {
             r,
+            layers: (0..r.layers).filter(|layer| router.scene.is_poured(*layer)).map(|layer| layer * r.side()).collect(),
             who: owner(Some(net.id)),
             live: groups.of_pieces.iter().map(|g| *g == groups.main).collect(),
             far: vec![u32::MAX; areas.piece.len()],
@@ -305,8 +312,10 @@ impl<'a> Stitcher<'a> {
             new: Vec::new(),
         };
         let vias = net.vias(r);
-        let mut starts: Vec<usize> = vias.iter().flat_map(|k| [*k as usize, *k as usize + r.side()]).collect();
+        let mut starts: Vec<usize> = vias.iter().flat_map(|k| r.column(*k as usize)).collect();
         starts.extend(net.pads.iter().flat_map(|pad| router.spoke_ends(net, *pad)));
+        let thermal = net.pads.iter().zip(&net.inner).filter(|(pad, _)| matches!(router.scene.pads[**pad].kind, Kind::Via | Kind::Barrel));
+        starts.extend(thermal.flat_map(|(_, inner)| inner.iter().map(|k| *k as usize)));
         s.reach(&starts);
         vias.into_iter().for_each(|k| s.take(k as usize));
         s
@@ -340,26 +349,26 @@ impl<'a> Stitcher<'a> {
 
     /// Whether a via here is connected with the pads, by one side at least.
     fn lives(&self, k: usize) -> bool {
-        [k, k + self.r.side()].iter().any(|node| self.live[self.areas.piece[*node] as usize])
+        self.layers.iter().any(|layer| self.live[self.areas.piece[layer + k] as usize])
     }
 
-    /// Whether a via fits here with copper around it on both sides.
+    /// Whether a via fits here with copper around it in every layer that has areas.
     fn fits(&self, k: usize) -> bool {
         let r = self.r;
         let v = r.vias[k];
         let around = |k: usize| [k, k - 1, k - r.nx, k - r.nx - 1].iter().all(|c| self.areas.piece[*c] != BARE);
-        v.busy == 0 && (v.owner == FREE || v.owner == self.who) && around(k) && around(k + r.side()) && !self.taken[k]
+        v.busy == 0 && (v.owner == FREE || v.owner == self.who) && self.layers.iter().all(|layer| around(layer + k)) && !self.taken[k]
     }
 
     /// Puts a via here; tells whether that connected a further piece.
     fn add(&mut self, k: usize) -> bool {
         let mut woke = false;
-        for node in [k, k + self.r.side()] {
-            woke |= !std::mem::replace(&mut self.live[self.areas.piece[node] as usize], true);
+        for layer in &self.layers {
+            woke |= !std::mem::replace(&mut self.live[self.areas.piece[layer + k] as usize], true);
         }
         self.take(k);
         self.new.push(k);
-        self.reach(&[k, k + self.r.side()]);
+        self.reach(&self.layers.iter().map(|layer| layer + k).collect::<Vec<usize>>());
         woke
     }
 
@@ -388,14 +397,14 @@ impl<'a> Stitcher<'a> {
         }
     }
 
-    /// The longer way of both sides from a node to the next connection.
+    /// The longest way in any layer from a node to the next connection.
     fn score(&self, k: usize) -> u32 {
         let worth = (WORTH_MM2 / self.r.pitch.powi(2)) as usize;
         let side = |k: usize| match self.far[k] {
             u32::MAX if self.areas.size[self.areas.piece[k] as usize] < worth => 0,
             far => far,
         };
-        side(k).max(side(k + self.r.side()))
+        self.layers.iter().map(|layer| side(layer + k)).max().unwrap_or(0)
     }
 
     /// Puts vias right beside a pad.

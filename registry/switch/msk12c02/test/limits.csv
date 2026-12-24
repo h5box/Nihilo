@@ -1,0 +1,5 @@
+# Shouhan MSK12C02 specification, Version A/0, 2024.12.14
+part,what,pin,low,high,page
+SlideSwitch,amps,,,50mA,4
+SlideSwitch,volts,,,12V,4
+SlideSwitch,ambient,,-20C,70C,3

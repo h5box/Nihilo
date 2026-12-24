@@ -2,7 +2,7 @@
 
 #include "hal_half.h"
 
-int main(void) {
+HAL_IN_RAM int main(void) {
     say_begin();
     hal_sleep_ms(5); /* those on the wire are awake */
     int e = hal_half_init(BOARD_BUS, 1000000, BOARD_SENDS);

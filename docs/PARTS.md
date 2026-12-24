@@ -16,6 +16,8 @@ that can be trusted.
             limits.csv    the limits, read by the same person
             wrong/*.nhl   devices with a mistake; the first line names the codes that find it
 
+`nihilo parts "transistor volts>=60V amps>=20A"` tells whether the registry has one already.
+
 ## Step by step
 
 1. **Get the maker's datasheet** and keep it outside of the repository. No datasheet, no part.
@@ -52,8 +54,11 @@ separated by commas; without it every package has its turn. The test
   It has to be free of errors, and at least one scenario has to expect something;
 - compiles every device in `test/wrong/`, and if nothing speaks against it plays it, too. Exactly
   the errors and warnings named in the first line have to be found, no more and no less;
-- compares `pins.csv` with the package: pads, names and kinds. A part with more than two pads needs one;
+- compares `pins.csv` with the package: pads, names and kinds. A part needs one if it has
+  more than two pads, or two that are not alike, as a diode has;
 - compares `limits.csv` with the package, number by number, if there is one;
+- refuses pads that run clockwise seen from above, a mark of pin 1 that lies beside another pad, and
+  limits that contradict each other, such as a dissipation that the thermal resistance does not allow;
 - refuses a part without maker, number, price, day or datasheet, numbers that nobody can order, and
   files with the mark of a library that may not be passed on.
 
@@ -92,6 +97,44 @@ scenario regulates for 100ms {
 
 Its mistake, `test/wrong/no-enable.nhl`, begins with `// C001`: the enable input is left open.
 
+## A family: diodes
+
+`registry/diode/schottky` is one package with one row per order number. A word in the place of a
+number is a column of the table, so each product has its own limits and its own model:
+
+```
+catalog "schottky.csv"
+model { diode d A K is is n n rs rs cj cj bv bv }
+rating { volts volts; amps amps; watts watts; junction junction }
+```
+
+A device takes `Schottky("SS34")`. Mind with diodes, and with other parts of several elements:
+
+- `bv` lies above the voltage that the part may bear, by a fifth if the datasheet does not say how far,
+  and is marked as an estimate. A model that breaks down right at its limit holds the voltage there, and nobody
+  sees that it was exceeded.
+- Two points of the forward curve, both the highest that the document allows, give `is` and `n`.
+- `volts` and `amps` are judged at the first element of the `model`. Heat is judged for all of them together.
+- Heat is an average over a second: a scenario with a pulse lasts one second, too.
+
+## Footprints
+
+Cases with rows of pads are written in one line, whose numbers are those of the land pattern:
+
+```
+footprint "LQFP-48" {
+    quad 48 pitch 0.5mm span 8.5mm pad 1.2mm x 0.3mm
+}
+footprint "QFN-32" {
+    quad 32 pitch 0.5mm span 4.9mm pad 0.75mm x 0.3mm
+    thermal 33 3.45mm x 3.45mm vias
+}
+```
+
+Pads that belong together, as those of a drain, are still told one by one. What hangs on a wire, a motor or a
+battery, says `off-board`: it is ordered and simulated, but has no place on the board. The words are in
+docs/LANGUAGE.md, "Packages".
+
 ## A sensor: a model in C and a driver
 
 `registry/sensor/sht40` has a model that speaks its protocol bit by bit, and a driver in C that
@@ -128,12 +171,22 @@ Lp590733,watts,,,,-
 A limit ten times too large passes every test of a device that is right. So the numbers are read
 twice, too, and compared. `what` is the word of the package. Of a pin: `absolute`, `over-supply`,
 `operating`, `max`. Of the whole part, with `pin` left empty: `amps peak-amps volts watts theta-ja
-junction ambient esd-hbm esd-contact`. An end that is empty has no limit. A line may name several
+junction ambient esd-hbm esd-contact`. An end that is empty has no limit; one with `-`
+is an end that the document does not state although the package does. A line may name several
 pins, `PA0 PA1`, or all that begin alike, `PA*`.
 
 Each limit that the package states for the part needs its line. What the reader does not find in the
 document stands there with both ends empty: that is no mistake, for the package may have derived the
 number, but it has been looked for.
+
+What all this finds has been tried: in a copy of every package two pins were exchanged, the footprint
+mirrored and each limit multiplied by ten. It does not find a connector drawn from the wrong side, whose
+contacts do not run around a case, nor an estimate that is wrong and marked as one. Look at a connector
+in the preview, beside the real one. The two ends of a resistor may be exchanged without harm.
+
+Of a thermal resistance the package takes the typical value where the document has two, and names the
+other in a comment: the way of the heat is computed from it, and a part that cools worse than it does would be
+a mistake of the calculation.
 
 `part` is the name of the part, or a number of its catalog. Limits that are columns of a catalog are told by
 number, of five products at least, or of all if there are fewer: the first, the last and some in between.
@@ -143,6 +196,7 @@ number, of five products at least, or of all if there are fewer: the first, the 
 | package | what it is |
 |---|---|
 | `world/bench-supply` | a source with the knob `volts`, 0 V to 30 V |
+| `world/bench-source` | the same for signals, both ways, behind a resistance of its own |
 | `world/bench-load` | draws `amps` from one end to the other |
 | `world/terminal` | shows what firmware prints, sends text to it |
 | `world/usb-host` | a USB-C port of a computer or a charger |

@@ -25,6 +25,7 @@ pub enum Request {
     Act,
     Inject,
     Hold,
+    Break,
     Volts,
     Snapshot,
     Restore,

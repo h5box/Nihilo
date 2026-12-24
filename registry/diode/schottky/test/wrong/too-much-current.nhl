@@ -1,0 +1,23 @@
+// S003
+// 3.3 A through one that carries 3 A.
+use diode/schottky
+use world/bench-supply
+use world/bench-load
+
+device TooMuch {
+    net VIN 5V
+    net OUT 4.5V
+    net GND ground
+    VIN -- d: Schottky(3A, mpn: "SS34") -- OUT
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        OUT -- load: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+scenario on for 100ms {
+    at 1ms set load.amps 3.3A over 1ms
+}

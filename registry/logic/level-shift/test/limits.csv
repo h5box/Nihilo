@@ -1,0 +1,20 @@
+# Texas Instruments, SN74LV1T34, SCLS743E, revised February 2024; case drawing DBV0005A 4214839/K 08/2024
+part,what,pin,low,high,page
+LevelShift,absolute,VCC,-0.5V,7.0V,5
+LevelShift,operating,VCC,1.6V,5.5V,5
+LevelShift,absolute,A,-0.5V,7.0V,5
+# A works from 0 to 5.5 V.
+# Output: -0.5V to VCC+0.5V.
+LevelShift,over-supply,Y,,0.5V,5
+# Recommended at 5 V; 3 / 5 / 7 mA at 1.8 / 2.5 / 3.3 V, and 25 mA destroy it.
+LevelShift,max,Y,,8mA,5
+LevelShift,max,VCC GND,,50mA,5
+LevelShift,peak-amps,,,,-
+LevelShift,volts,,,,-
+LevelShift,watts,,,,-
+# Column DBV.
+LevelShift,theta-ja,,,278C/W,6
+LevelShift,junction,,-,150C,5
+LevelShift,ambient,,-40C,125C,5
+LevelShift,esd-hbm,,,2kV,5
+LevelShift,esd-contact,,,,-

@@ -1,0 +1,61 @@
+// C004
+// Two cells in series: 7.4 V at a gauge for one, which bears 6 V.
+use passive
+use mcu/ch32v003
+use battery/bq27220
+use bench
+use world/bench-load
+use world/bench-supply
+use world/terminal
+
+device Wrong {
+    net PACK 7.4V
+    net SYSTEM
+    net V3 3.3V
+    net VDD
+    net BIN
+    net GPOUT
+    net TERM
+    net GND ground
+
+    u: Bq27220
+    u.BAT -- PACK
+    u.SRP -- PACK
+    u.SRN -- SYSTEM
+    u.VSS -- GND
+    u.VDD -- VDD
+    u.BIN -- BIN
+    u.GPOUT -- GPOUT
+    PACK -- c1: Cap(1uF) -- GND
+    VDD -- c2: Cap(2.2uF) -- GND
+    V3 -- up: Res(10k) -- GPOUT
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- c3: Cap(100nF) -- GND
+    mcu.i2c(bus) -- u.i2c
+    mcu.uart(serial).tx -- rtx: Res(1k) -- TERM
+
+    harness {
+        cell: BenchPack
+        cell.P -- PACK
+        cell.N -- GND
+        cell.T -- BIN
+        shunt: BenchShunt
+        shunt.A -- PACK
+        shunt.B -- SYSTEM
+        load: BenchLoad
+        load.P -- SYSTEM
+        load.N -- GND
+        charger: BenchCharger
+        charger.P -- SYSTEM
+        charger.N -- GND
+        logic: BenchSupply
+        logic.P -- V3
+        logic.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- TERM
+    }
+}

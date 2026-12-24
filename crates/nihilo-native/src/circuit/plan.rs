@@ -441,7 +441,7 @@ impl<'d> Plan<'d> {
         let mut touches: Vec<(NodeId, NodeId)> = Vec::new();
         let mut found = Vec::new();
         for e in &self.elements {
-            if !matches!(e.kind, Nmos | Pmos | Diode | Inductor | Switch | Bridge | Pmsm | Dcmotor) {
+            if !matches!(e.kind, Nmos | Pmos | Npn | Pnp | Diode | Inductor | Switch | Bridge | Pmsm | Dcmotor | Battery) {
                 continue;
             }
             for (a, b) in e.kind.ways().iter().map(|(a, b)| (e.nodes[*a], e.nodes[*b])) {
@@ -852,19 +852,24 @@ impl PlacedElement {
     /// loses capacitance under bias is a matter of values, so any may bend.
     pub fn bends(&self) -> bool {
         use ElementKind::*;
-        matches!(self.kind, Capacitor | Diode | Nmos | Pmos | Ldo | Load | Bridge)
+        matches!(self.kind, Capacitor | Diode | Nmos | Pmos | Npn | Pnp | Ldo | Load | Bridge | Opamp | Sense | Battery)
     }
     /// The current grows exponentially with a voltage, somewhere.
     pub fn is_steep(&self) -> bool {
-        matches!(self.kind, ElementKind::Diode | ElementKind::Nmos | ElementKind::Pmos)
+        use ElementKind::*;
+        matches!(self.kind, Diode | Nmos | Pmos | Npn | Pnp)
     }
 }
 
-/// Currents that go on by themselves in an element of this kind.
+/// Currents and other quantities that go on by themselves in an element of this kind.
 pub fn currents(kind: ElementKind) -> usize {
     match kind {
         ElementKind::Inductor | ElementKind::Dcmotor => 1,
         ElementKind::Pmsm => 3,
+        // The voltage of its slow part, and the charge that it has given.
+        ElementKind::Battery => 2,
+        // What it wants to put out.
+        ElementKind::Opamp | ElementKind::Sense => 1,
         _ => 0,
     }
 }

@@ -1,0 +1,60 @@
+// Both transistors in a row, as below a lithium cell, with a known current through them.
+use passive
+use battery/fs8205a
+use world/bench-supply
+use world/bench-load
+
+device TestFs8205a {
+    net GATE1
+    net GATE2
+    net POWER
+    net LOW
+    net GND ground
+    k: Fs8205a
+    k.S1 -- GND
+    k.G1 -- GATE1 -- r1: Res(100k) -- GND
+    k.G2 -- GATE2 -- r2: Res(100k) -- GND
+    k.S2 -- LOW
+    harness {
+        one: BenchSupply
+        one.P -- GATE1
+        one.N -- GND
+        two: BenchSupply
+        two.P -- GATE2
+        two.N -- GND
+        power: BenchSupply
+        power.P -- POWER
+        power.N -- GND
+        load: BenchLoad
+        load.P -- POWER
+        load.N -- LOW
+    }
+}
+
+// Twice 19.5 mohm at 4.5 V and 3 A, twice 25 mohm at 2.5 V. The second source lies as high as the first
+// transistor's drain, twice, so its gate gets that much less, which shows in the last digit.
+scenario closed for 60ms {
+    set power.volts 5V
+    set load.amps 3A
+    set one.volts 4.5V
+    set two.volts 4.5V
+    expect volts LOW 114mV..120mV from 5ms to 19ms
+    at 20ms set one.volts 2.5V
+    at 20ms set two.volts 2.5V
+    expect volts LOW 148mV..158mV from 25ms to 39ms
+}
+
+// With one of them open nothing flows in its direction; in the other its body diode does, below 1.2 V.
+scenario open for 60ms {
+    set power.volts 5V
+    set load.amps 3A
+    set one.volts 0V
+    set two.volts 4.5V
+    expect volts LOW 4.8V.. from 5ms to 19ms
+    at 20ms set one.volts 4.5V
+    at 20ms set two.volts 0V
+    at 20ms set load.amps 0.5A
+    at 40ms set load.amps 6A
+    at 41ms set load.amps 0.5A
+    expect volts LOW 0.4V..1.2V from 25ms
+}

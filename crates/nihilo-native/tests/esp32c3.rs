@@ -14,12 +14,16 @@ use std::time::{Duration, Instant};
 const EMULATOR: &str = "/opt/nihilo-qemu-esp/bin/qemu-system-riscv32";
 const TYPED: &str = "The quick brown fox\n";
 
-/// What the serial port says until `done`, to somebody who answers `type` with TYPED.
-fn emulated(image: &[u8]) -> String {
-    let flash = fake::own_file("flash.bin");
+/// A whole flash with this image.
+fn flash_of(image: &[u8]) -> Vec<u8> {
     let mut bytes = image.to_vec();
     bytes.resize(4 << 20, 0xff);
-    std::fs::write(&flash, bytes).unwrap();
+    bytes
+}
+
+/// What the serial port says to somebody who answers `type` with TYPED, until `enough` or for a minute. The
+/// file `flash` keeps what the program writes; at the end the emulator is stopped wherever it is, as by a loss of the supply.
+fn emulated(flash: &Path, enough: impl Fn(&str) -> bool) -> String {
     let mut command = Command::new(EMULATOR);
     // 8 ns for an instruction. While the core sleeps time leaps, so nothing depends on the host.
     command.args(["-M", "esp32c3", "-icount", "shift=3,sleep=off", "-display", "none", "-monitor", "none", "-serial", "stdio", "-drive"]);
@@ -34,7 +38,7 @@ fn emulated(image: &[u8]) -> String {
         }
     });
     let (mut said, mut typed, start) = (Vec::new(), false, Instant::now());
-    let text = loop {
+    loop {
         if let Ok(more) = bytes.recv_timeout(Duration::from_millis(100)) {
             said.extend(more);
         }
@@ -43,33 +47,42 @@ fn emulated(image: &[u8]) -> String {
             input.write_all(TYPED.as_bytes()).unwrap();
             typed = true;
         }
-        if text.contains("done\r\n") || start.elapsed() > Duration::from_secs(60) {
-            break text;
+        if enough(&text) || start.elapsed() > Duration::from_secs(60) {
+            break;
         }
-    };
-    let _ = child.kill();
+    }
+    // Not child.kill(): it would lose what the flash has done but the emulator not yet written to the file.
+    assert!(Command::new("kill").arg(child.id().to_string()).status().unwrap().success());
     let _ = child.wait();
     reader.join().unwrap();
-    text
+    said.extend(bytes.try_iter().flatten()); // what it said before it was killed
+    String::from_utf8_lossy(&said).into_owned()
 }
 
-/// The board of the package's own test with another program and one scenario.
-fn simulated(program: &str) -> (String, Vec<u8>) {
-    let board = include_str!("../../../registry/mcu/esp32c3/test/main.nhl");
-    let device = &board[..board.find("\nscenario ").unwrap()];
-    let scenario = format!("\nscenario talks for 2s {{\n    at 1s send term {TYPED:?}\n    expect term \"done\" by 2s\n}}\n");
-    let mut p = fake::project(&format!("{device}{scenario}"));
-    p.root = fake::own_file("esp32c3");
+/// What a device says on its serial port in the scenario `talks`, what its parts note, and the image.
+fn simulated(name: &str, device: &str, program: &str) -> (String, Vec<String>, Vec<u8>) {
+    simulated_with(name, device, program, None)
+}
+
+/// The same with other packages than those of the repository.
+fn simulated_with(name: &str, device: &str, program: &str, packages: Option<&Path>) -> (String, Vec<String>, Vec<u8>) {
+    let mut p = fake::project(device);
+    if let Some(dir) = packages {
+        p.registry.add_dir(dir);
+    }
+    p.root = fake::own_file(name);
     std::fs::create_dir_all(&p.root).unwrap();
-    std::fs::write(p.root.join("start.c"), program).unwrap();
-    p.manifest.device.firmware = vec!["start.c".into()];
+    std::fs::write(p.root.join("main.c"), program).unwrap();
+    p.manifest.device.firmware = vec!["main.c".into()];
     let d = fake::compile(&p);
     let image = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
     let sc = fake::scenario(&d, "talks");
     let report = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
     let said = report.nodes[0].consoles["term"].clone();
-    assert!(report.passed, "{said}\n{:#?} {:#?}", report.checks, fake::log(&report.nodes[0]));
-    (said, nihilo_native::build_firmware(&p, &d).unwrap().remove(0).image)
+    let log = fake::log(&report.nodes[0]);
+    // A program that is to do something wrong says so.
+    assert!(report.passed != program.contains("#define CARELESS"), "{said}\n{:#?} {log:#?}", report.checks);
+    (said, log, nihilo_native::build_firmware(&p, &d).unwrap().remove(0).image)
 }
 
 /// The mode of the start is another: nothing in the emulator pulls IO8 up.
@@ -79,7 +92,11 @@ fn comparable(said: &str) -> String {
 
 #[test]
 fn starts_as_in_the_emulator() {
-    let (ours, image) = simulated(include_str!("esp32c3/start.c"));
+    // The board of the package's own test
+    let board = include_str!("../../../registry/mcu/esp32c3/test/main.nhl");
+    let device = &board[..board.find("\nscenario ").unwrap()];
+    let scenario = format!("\nscenario talks for 2s {{\n    at 1s send term {TYPED:?}\n    expect term \"done\" by 2s\n}}\n");
+    let (ours, _, image) = simulated("start", &format!("{device}{scenario}"), include_str!("esp32c3/start.c"));
     for what in ["memory", "delay", "sleep", "idle", "clocks"] {
         assert!(ours.contains(&format!("{what} right\r\n")), "{ours}");
     }
@@ -87,7 +104,149 @@ fn starts_as_in_the_emulator() {
         eprintln!("skipped: {EMULATOR} is not installed");
         return;
     }
-    assert_eq!(comparable(&ours), emulated(&image));
+    let flash = fake::own_file("flash.bin");
+    std::fs::write(&flash, flash_of(&image)).unwrap();
+    assert_eq!(comparable(&ours), emulated(&flash, |said| said.contains("done\r\n")));
+}
+
+#[test]
+fn exchanges_words_over_spi() {
+    let (said, log, _) = simulated("spi", include_str!("esp32c3/spi.nhl"), include_str!("esp32c3/spi.c"));
+    for what in ["range", "mode 0", "length", "mode 1", "gap", "mode 2", "mode 3", "pieces"] {
+        assert!(said.contains(&format!("{what} right\r\n")), "{said}\n{log:#?}");
+    }
+    assert!(log.iter().any(|l| l.contains("word 1234 ")), "{log:#?}");
+}
+
+#[test]
+fn makes_pulses_for_lamps() {
+    let (said, log, _) = simulated("lamps", include_str!("esp32c3/lamps.nhl"), include_str!("esp32c3/lamps.c"));
+    for what in ["range", "shapes", "lengths", "patient", "late", "lamps"] {
+        assert!(said.contains(&format!("{what} right\r\n")), "{said}\n{log:#?}");
+    }
+    // 0xa1 as for lamps, then 0x40 with pulses of nothing and of a whole period, then 0x40 slowly.
+    let bits = |byte: u8, zero: u32, one: u32| (0..8).map(move |k| if byte << k & 128 > 0 { one } else { zero });
+    let seen: Vec<u32> = log.iter().filter_map(|l| l.strip_prefix("s: ")?.split(' ').nth(1)?.parse().ok()).collect();
+    let (lows, highs): (Vec<_>, Vec<_>) = seen.chunks(2).map(|c| (c[0], c[1])).unzip();
+    let wanted: Vec<u32> = bits(0xa1, 350, 650).chain([800]).chain(bits(0x40, 1_000_000, 2_000_000)).collect();
+    assert_eq!(highs, wanted);
+    let pauses = |from: usize, period: u32| (from..from + 7).all(|i| highs[i] + lows[i + 1] == period);
+    assert!(pauses(0, 1300) && pauses(9, 5_000_000), "{seen:?}");
+}
+
+#[test]
+fn talks_on_a_can_bus() {
+    let (said, log, _) = simulated("can", include_str!("esp32c3/can.nhl"), include_str!("esp32c3/can.c"));
+    for what in ["range", "queue", "filter", "extended", "buffer", "overrun", "off", "back", "filter of the chip"] {
+        assert!(said.contains(&format!("{what} right\r\n")), "{said}\n{log:#?}");
+    }
+    // What c, which only listens, hears of the chip. The last one from before the trouble does not come after it.
+    let heard: Vec<_> = log.iter().filter_map(|l| l.strip_prefix("c: heard ")?.split(" at ").next()).collect();
+    let chip: Vec<_> = heard.into_iter().filter(|l| !l.ends_with("205") && !l.ends_with("bad")).collect();
+    let small = (0..6).map(|i| format!("0{i} from {}", 10 + i));
+    let first = ["45 from 1abcdef", "68 from 123", "00 from 1"].map(String::from);
+    let all: Vec<_> = first.into_iter().chain(small).chain(["62 from 77".into()]).collect();
+    assert_eq!(chip, all, "{log:#?}");
+}
+
+/// What tests/esp32c3/store.c says before anybody takes its supply away
+fn settings_are_kept(said: &str) {
+    let calls = ["empty", "too long", "five", "other length", "nothing", "lengths", "after a reset", "first", "time"];
+    for what in calls {
+        assert!(said.contains(&format!("{what} right\r\n")), "{what}: {said}");
+    }
+}
+
+/// After each loss of the supply there is the block of the last write or the one before. Gives how often it was
+/// the one and the other.
+fn no_block_is_lost(said: &str) -> [u32; 2] {
+    assert!(!said.contains("mixture") && !said.contains("not taken") && !said.contains("wrong"), "{said}");
+    let (mut last, mut found) = (None, [0; 2]);
+    for line in said.split("\r\n") {
+        let number = |letter: char| line.strip_prefix(letter).filter(|n| n.len() == 3)?.parse::<u32>().ok();
+        match (number('w'), number('f'), last) {
+            (Some(n), _, _) => last = Some(n),
+            (_, Some(n), Some(last)) => found[((256 + last - n) % 256) as usize] += 1,
+            _ => {}
+        }
+    }
+    found
+}
+
+/// Cut while it erases, which takes 70 ms, and all through the 10 ms with the five steps of programming and the rest
+/// behind them, of the first and of the second write after a start. How long a start takes varies by some ms.
+#[test]
+fn keeps_settings_when_the_supply_fails() {
+    let (mut cuts, mut now) = (String::new(), 1000.0);
+    let ends = |from: f64| (0..12).map(move |i| from + 0.9 * f64::from(i));
+    let times: Vec<f64> = [40.0, 90.0].into_iter().chain(ends(104.0)).chain([146.0]).chain(ends(185.0)).collect();
+    for lasts in &times {
+        now += lasts;
+        cuts += &format!("    at {now:.1}ms pulse source.volts 0V for 10ms\n");
+        now += 10.0;
+    }
+    let device = include_str!("esp32c3/store.nhl").replace("    // cuts\n", &cuts);
+    let (said, log, _) = simulated("store", &device, include_str!("esp32c3/store.c"));
+    settings_are_kept(&said);
+    let found = no_block_is_lost(&said);
+    assert_eq!((found[0] + found[1]) as usize, times.len(), "{said}\n{log:#?}");
+    assert!(found[0] > 5 && found[1] > 5, "{found:?} {said}");
+}
+
+#[test]
+fn keeps_settings_in_the_emulator() {
+    let mut p = fake::project(include_str!("esp32c3/store.nhl"));
+    p.root = fake::own_file("store-emulated");
+    std::fs::create_dir_all(&p.root).unwrap();
+    std::fs::write(p.root.join("main.c"), include_str!("esp32c3/store.c")).unwrap();
+    p.manifest.device.firmware = vec!["main.c".into()];
+    let image = nihilo_native::build_firmware(&p, &fake::compile(&p)).unwrap().remove(0).image;
+    if !Path::new(EMULATOR).exists() {
+        eprintln!("skipped: {EMULATOR} is not installed");
+        return;
+    }
+    let flash = fake::own_file("settings.bin");
+    std::fs::write(&flash, flash_of(&image)).unwrap();
+    let mut said = emulated(&flash, |said| said.contains("w003\r\n"));
+    settings_are_kept(&said);
+    for _ in 0..5 {
+        said += "\r\n";
+        said += &emulated(&flash, |said| said.matches("\r\nw").count() > 3);
+    }
+    let found = no_block_is_lost(&said);
+    assert_eq!(found[0] + found[1], 5, "{said}");
+}
+
+/// The start makes the flash fast, and leaves it as it was if it does not read right then.
+#[test]
+fn fetches_as_fast_as_the_flash_reads() {
+    let device = include_str!("esp32c3/store.nhl").replace("for 6s", "for 100ms").replace("    // cuts\n", "");
+    let fetch = include_str!("esp32c3/fetch.c");
+    let cycles = |said: &str| said.split(" cycles").next().unwrap().rsplit('\n').next().unwrap().parse::<f64>().unwrap();
+    let (said, log, _) = simulated("fast", &device, fetch);
+    assert!(said.contains("fast\r\n"), "{said}");
+    // What a chip of revision 0.4 took for a line, plan/truth/records/flash-reading-revision-0.4.txt
+    assert!((cycles(&said) / 168.0 - 1.0).abs() < 0.03, "{said}");
+    assert!(!log.iter().any(|l| l.contains("SPI0")), "{log:#?}");
+    let (_, log, _) = simulated("careless", &device, &format!("#define CARELESS\n{fetch}"));
+    assert!(log.iter().any(|l| l.contains("SPI0 is changed by code in flash")), "{log:#?}");
+
+    // The same package with another expectation of the pattern
+    let packages = fake::own_file("packages");
+    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/esp32c3");
+    for dir in ["", "fw", "soc"] {
+        let to = packages.join("mcu/esp32c3").join(dir);
+        std::fs::create_dir_all(&to).unwrap();
+        for file in std::fs::read_dir(from.join(dir)).unwrap().map(|f| f.unwrap().path()).filter(|f| f.is_file()) {
+            let text = std::fs::read_to_string(&file).unwrap();
+            let changed = text.replace("uint32_t wrong = 0, wanted = 0;", "uint32_t wrong = 0, wanted = 1;");
+            assert_eq!(changed != text, file.ends_with("startup.c"));
+            std::fs::write(to.join(file.file_name().unwrap()), changed).unwrap();
+        }
+    }
+    let (said, log, _) = simulated_with("slow", &device, fetch, Some(&packages));
+    assert!(said.contains("slow\r\n") && !log.iter().any(|l| l.contains("SPI0")), "{said} {log:#?}");
+    assert!((cycles(&said) / 1175.0 - 1.0).abs() < 0.01, "{said}");
 }
 
 /// Every scenario of a device in registry/mcu/esp32c3.
@@ -114,5 +273,5 @@ fn the_test_device_keeps_its_promises() {
 
 #[test]
 fn the_serial_port_over_usb_keeps_its_promises() {
-    keeps_its_promises("test-usb");
+    keeps_its_promises("test/usb");
 }

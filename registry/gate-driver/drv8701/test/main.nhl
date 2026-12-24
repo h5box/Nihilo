@@ -1,0 +1,108 @@
+// The DRV8701E with four transistors and a motor that is held fast: datasheet TI SLVSCX5B, 8.2.1.
+use passive
+use rig
+
+device Drv8701Stage {
+    net VM 18V
+    net VREF 3V
+    net GND ground
+    stage: Stage
+    stage.vm -- VM
+    stage.vref -- VREF
+    stage.gnd -- GND
+    // 33 kohm, 5 % more or less: 12.5 mA up and 25 mA down
+    stage.idrive -- r1: Res(22k) -- r2: Res(10k) -- GND
+    board { size 60mm x 40mm; test-points none }
+}
+
+// 2.05 V at VREF and 50 milliohms: 2 A, equation 9. The current rises in 1 ohm, two transistors of
+// 0.1 ohm, the shunt and 500 uH by (18 - 2.5) V / 500 uH = 31 A/ms and falls for 25 us by 2.4 V /
+// 500 uH = 4.8 A/ms, which is 0.12 A. A round takes 25 us, 4 us to get them back and what the gates need.
+scenario chops-at-2-amperes for 5ms {
+    set stage.bench.volts 18V
+    set stage.logic.volts 3.3V
+    set stage.reference.volts 2.05V
+    set stage.cmd.awake 1
+    set stage.cmd.duty 100%
+    expect volts stage.u.AVDD 4.4V..5.2V from 900us
+    expect volts stage.u.DVDD 3V..3.5V from 900us
+    expect volts stage.u.VCP 27V..28.5V from 900us            // VM and 9 V to 10.5 V
+    expect current stage.motor -1mA..1mA from 0us to 1ms      // awake after 1 ms
+    expect current stage.motor 1.85A..2.1A from 1.5ms to 3ms
+    expect frequency stage.u.SNSOUT 30kHz..35kHz from 1.5ms to 3ms
+    at 3ms set stage.cmd.phase 0
+    expect current stage.motor 1.85A..2.1A from 3.6ms         // the other way: SH1 stays low
+    expect volts stage.u.SH1 -0.4V..0.4V from 3.6ms
+    expect volts stage.u.nFAULT 3V..3.5V from 1.2ms
+}
+
+// 30 % of 12 V over 1.25 ohm are 2.9 A, and half of the ripple, 0.13 A, comes on top.
+scenario pulses for 6ms {
+    set stage.bench.volts 18V
+    set stage.logic.volts 3.3V
+    set stage.reference.volts 2.05V
+    set stage.cmd.awake 1
+    set stage.bench.volts 12V
+    set stage.reference.volts 4.8V
+    set stage.cmd.duty 30%
+    expect current stage.motor 2.9A..3.15A from 5ms
+    expect volts stage.u.SNSOUT 3V..3.5V from 1.2ms
+    expect volts stage.u.nFAULT 3V..3.5V from 1.2ms
+    expect volts stage.u.VCP 20.5V..22.5V from 900us
+}
+
+// Both ends of the motor on ground: SO is at its offset. Then 30 us asleep, which is too short to
+// lose the regulators, and then asleep for good.
+scenario sleeps for 6ms {
+    set stage.bench.volts 18V
+    set stage.logic.volts 3.3V
+    set stage.reference.volts 2.05V
+    set stage.cmd.awake 1
+    expect volts stage.u.SO 45mV..55mV from 1.2ms to 3ms
+    expect volts stage.u.GL1 8.5V..10.5V from 1.2ms to 3ms
+    expect volts stage.u.GL2 8.5V..10.5V from 1.2ms to 3ms
+    expect volts stage.u.GH1 -0.1V..0.1V from 1.2ms to 3ms
+    expect current stage.u 5mA..9.5mA from 1.5ms to 3ms
+    at 3ms set stage.cmd.awake 0
+    at 3.03ms set stage.cmd.awake 1
+    expect volts stage.u.GL1 -0.1V..0.1V from 3.02ms to 3.03ms
+    expect volts stage.u.GL1 8.5V..10.5V from 3.1ms to 4ms
+    expect volts stage.u.DVDD 3V..3.5V from 3ms to 4ms
+    at 4ms set stage.cmd.awake 0
+    expect current stage.u ..15uA from 5ms
+    expect volts stage.u.GL1 -0.1V..0.1V from 4.1ms
+}
+
+// SH1 touches ground. The gates have 4 V and the high transistor its 0.1 ohm, so that 10 A make the
+// volt at which all go off, 4.5 us later. It is tried again every 3 ms.
+scenario short-to-ground for 12ms {
+    set stage.bench.volts 6V
+    set stage.logic.volts 3.3V
+    set stage.reference.volts 2.05V
+    set stage.cmd.awake 1
+    set stage.cmd.duty 100%
+    at 2ms set stage.short.closed 1
+    at 6ms set stage.short.closed 0
+    expect volts stage.u.nFAULT 0V..0.1V from 2.2ms to 4.8ms
+    expect volts stage.u.GH1 -1V..1V from 3ms to 4ms
+    expect volts stage.u.nFAULT 3V..3.5V from 9ms
+    expect current stage.motor 1.85A..2.1A from 10ms
+}
+
+// Off between 5.4 V and 5.8 V, on again between 5.6 V and 5.9 V. DVDD goes on.
+scenario supply-fails for 6ms {
+    set stage.bench.volts 18V
+    set stage.logic.volts 3.3V
+    set stage.reference.volts 2.05V
+    set stage.cmd.awake 1
+    at 2ms set stage.bench.volts 6V over 100us
+    at 3ms set stage.bench.volts 5.3V over 100us
+    at 4ms set stage.bench.volts 6V over 100us
+    expect volts stage.u.nFAULT 3V..3.5V from 1.2ms to 3ms
+    expect volts stage.u.nFAULT 0V..0.1V from 3.2ms to 4ms
+    expect volts stage.u.GL1 -0.1V..0.1V from 3.2ms to 4ms
+    expect volts stage.u.DVDD 3V..3.5V from 3ms
+    expect volts stage.u.nFAULT 3V..3.5V from 5ms
+    expect volts stage.u.GL1 3.9V..4.9V from 5ms
+    expect volts stage.u.VCP 9.4V..10.4V from 5ms
+}

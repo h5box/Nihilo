@@ -1,0 +1,69 @@
+use mcu/esp32c3
+use test/talk
+use world/bench-supply
+use world/terminal
+
+device Can {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+
+    // The chip, two nodes, and one of another rate that takes part while the program lets it.
+    tm: CanDriver
+    tb: CanDriver
+    tc: CanDriver
+    td: CanDriver
+    tm.VCC -- tb.VCC -- tc.VCC -- td.VCC -- V3V3
+    tm.GND -- tb.GND -- tc.GND -- td.GND -- GND
+    tm.S -- sm: Res(1k) -- GND
+    tb.S -- sb: Res(1k) -- GND
+    tc.S -- sc: Res(1k) -- GND
+    mcu.out(keepaway) -- td.S
+    mcu.can(bus).tx -- tm.D
+    mcu.can(bus).rx -- tm.R
+    tm.H -- tb.H -- tc.H -- td.H
+    tm.L -- tb.L -- tc.L -- td.L
+    tm.H -- r1: Res(100ohm) -- tm.L
+    tc.H -- r2: Res(100ohm) -- tc.L
+
+    harness {
+        source: BenchSupply
+        source.P -- V3V3
+        source.N -- GND
+        term: Terminal(baud: 115200baud)
+        mcu.uart(serial).tx -- term.RX
+        mcu.uart(serial).rx -- term.TX
+        b: CanNode(id: 0x205, length: 2)
+        c: CanNode(id: 0x1234567, mode: 2)
+        d: CanNode(id: 0x7ff, rate: 500kHz)
+        b.TX -- tb.D
+        b.RX -- tb.R
+        c.TX -- tc.D
+        c.RX -- tc.R
+        d.TX -- td.D
+        d.RX -- td.R
+        b.GND -- GND
+        c.GND -- GND
+        d.GND -- GND
+    }
+}
+
+scenario talks for 1s {
+    set source.volts 3.3V
+    at 100ms send b "ab"
+    at 101ms send c "x"
+    at 150ms send c "y"
+    at 200ms send b "0123456789abcdefghijklmnopqrstuvwxyz"
+    at 300ms send b "0123456789abcd"
+    at 400ms send b "z"
+    at 450ms send c "n"
+    at 500ms send b "e"
+    at 501ms send c "e"
+    at 600ms send b "pqr"
+    at 601ms send c "q"
+    expect term "done" by 1s
+}
