@@ -283,6 +283,11 @@ void ch32v003_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg) {
     begin(p, c);
     if (event == NH_CPU_WFI) {
         fall_asleep(p, c);
+        if (c->cpu.asleep && c->cpu.pc < RAM_BASE)
+            nh_fault(p,
+                     "the core sleeps at 0x%04x in the flash, which needs time after waking up; WCH's library "
+                     "sleeps in RAM and waits there, see __WFE() in core_riscv.h",
+                     (unsigned)c->cpu.pc - 4);
     } else if (event == NH_CPU_MRET) {
         leave(p, c);
         if (!c->level && (c->sctlr & SLEEPONEXIT) && !irq_ready(c))
