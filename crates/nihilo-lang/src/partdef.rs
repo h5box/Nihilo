@@ -732,25 +732,55 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
             b.openings = openings.clone();
         }
         if fp.courtyard == RectMm::default() {
-            fp.courtyard = default_courtyard(fp, fp.body.as_ref().unwrap_or(&def.body));
+            fp.courtyard = around(fp, fp.body.as_ref().unwrap_or(&def.body), DesignRules::PART_GAP_MM / 2.0);
         }
-        // Nothing may hide the mark.
-        if let Some((x, y)) = fp.pin1_mark {
-            let (c, r) = (&mut fp.courtyard, PIN1_DOT_MM / 2.0);
-            *c = RectMm { x0: c.x0.min(x - r), y0: c.y0.min(y - r), x1: c.x1.max(x + r), y1: c.y1.max(y + r) };
-        }
+        show_mark(fp);
+    }
+}
+
+/// Nothing may hide the mark.
+fn show_mark(fp: &mut Footprint) {
+    if let Some((x, y)) = fp.pin1_mark {
+        let (c, r) = (&mut fp.courtyard, PIN1_DOT_MM / 2.0);
+        *c = RectMm { x0: c.x0.min(x - r), y0: c.y0.min(y - r), x1: c.x1.max(x + r), y1: c.y1.max(y + r) };
+    }
+}
+
+/// Courtyards for a board whose rules ask for another `part-gap` than the usual one. Where a
+/// package wants more than the usual room, for a nut or a finger, it keeps that.
+pub fn keep_apart(def: &mut PartDef, gap_mm: f64) {
+    const ROUNDING_MM: f64 = 1e-9;
+    let (usual, asked) = (DesignRules::PART_GAP_MM / 2.0, gap_mm / 2.0);
+    for fp in &mut def.footprints {
+        let edge = around(fp, fp.body.as_ref().unwrap_or(&def.body), 0.0);
+        let room = |is: f64| {
+            if asked > usual {
+                is.max(asked)
+            } else if is <= usual + ROUNDING_MM {
+                is.min(asked)
+            } else {
+                is
+            }
+        };
+        let c = fp.courtyard;
+        fp.courtyard = RectMm {
+            x0: edge.x0 - room(edge.x0 - c.x0),
+            y0: edge.y0 - room(edge.y0 - c.y0),
+            x1: edge.x1 + room(c.x1 - edge.x1),
+            y1: edge.y1 + room(c.y1 - edge.y1),
+        };
+        show_mark(fp);
     }
 }
 
 /// Pads and body with a margin. A body that stands on legs leaves room below.
-fn default_courtyard(fp: &Footprint, body: &Body) -> RectMm {
-    const EXCESS: f64 = 0.25;
+fn around(fp: &Footprint, body: &Body, margin_mm: f64) -> RectMm {
     let mut r = RectMm { x0: f64::MAX, y0: f64::MAX, x1: f64::MIN, y1: f64::MIN };
     let mut cover = |x: f64, y: f64, w: f64, h: f64| {
-        r.x0 = r.x0.min(x - w / 2.0 - EXCESS);
-        r.y0 = r.y0.min(y - h / 2.0 - EXCESS);
-        r.x1 = r.x1.max(x + w / 2.0 + EXCESS);
-        r.y1 = r.y1.max(y + h / 2.0 + EXCESS);
+        r.x0 = r.x0.min(x - w / 2.0 - margin_mm);
+        r.y0 = r.y0.min(y - h / 2.0 - margin_mm);
+        r.x1 = r.x1.max(x + w / 2.0 + margin_mm);
+        r.y1 = r.y1.max(y + h / 2.0 + margin_mm);
     };
     if body.offset_mm.2 < STANDS_ON_LEGS_MM || fp.pads.is_empty() {
         cover(body.offset_mm.0, body.offset_mm.1, body.size_mm.0, body.size_mm.1);

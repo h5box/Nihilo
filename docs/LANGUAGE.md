@@ -271,7 +271,7 @@ parts need.
 `color` is the solder mask: `green red yellow blue purple black white`. Green, with
 `finish hasl`, is the cheapest and allows the finest webs between pads. Further `rules`,
 with their defaults: `hole-to-hole 0.5mm`, `hole-clearance 0.2mm`, `mask-margin 0mm`,
-`silk-width 0.15mm`, `silk-text 1mm`, the height of all letters. A `text` may have the
+`part-gap 0.5mm` between the pads and bodies of two parts, `silk-width 0.15mm`, `silk-text 1mm`, the height of all letters. A `text` may have the
 letters, digits and signs of ASCII, and `µ Ω ° ±`.
 
 ### Enclosure, limits, search
@@ -1254,7 +1254,7 @@ The holes belong to the pad and are covered by the mask on the other side.
 A `footprint` beside the parts, not in one, can be shared: `footprint "SOIC-8"` without a block
 takes the one of this name from the same package or from one that is used.
 
-Without `courtyard` it is the pads and the body with 0.25 mm around them; a
+Without `courtyard` it is the pads and the body with half of the board's `part-gap` around them; a
 body that stands 0.5 mm or more above the board leaves room for flat parts below it.
 
 **`mount { .. }`** says what a solid must look like where the part sits: holes and forms as in

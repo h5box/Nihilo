@@ -266,6 +266,8 @@ pub struct Model<'a> {
     pub lanes: Lanes,
     /// What a millimetre counts that is missing of the wished gap between two parts.
     pub tight: f64,
+    /// Room around the pads of every part.
+    pub excess: f64,
     pairs: Vec<Pair>,
     /// Of every pair, for a quick look.
     reaches: Vec<f64>,
@@ -322,6 +324,7 @@ impl<'a> Model<'a> {
             alike: alike(d, &items),
             lanes: Lanes::new(d, &items),
             tight: TIGHT,
+            excess: place::excess_mm(&d.board),
             pairs: Vec::new(),
             reaches: Vec::new(),
             everywhere: Vec::new(),

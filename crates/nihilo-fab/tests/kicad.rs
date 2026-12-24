@@ -116,7 +116,7 @@ fn compare(d: &Design, l: &Layout, read: &Value) {
     let side = |s: &Value, layer: Copper| s == called(b, layer).as_str();
     let size = |v: &Value, mm: f64| (v.as_f64().unwrap() - mm).abs() < 6e-7;
     let web = if b.color == "white" { 0.13 } else { 0.1 };
-    for (rule, mm) in b.rules.named().into_iter().chain([("mask-web", web)]).filter(|x| x.0 != "power-track") {
+    for (rule, mm) in b.rules.named().into_iter().chain([("mask-web", web)]).filter(|x| !["power-track", "part-gap"].contains(&x.0)) {
         assert!(size(&read["rules"][rule], mm), "{rule} is {}, not {mm}", read["rules"][rule]);
     }
     same_things(&l.tracks, read["tracks"].as_array().unwrap(), |t, x| {
@@ -218,7 +218,7 @@ fn compare_part(d: &Design, p: &Placement, x: &Value) {
     }
     // On its own side the courtyard and room around all pads, on the other side where
     // holes come out.
-    let room = |x: &Pad| Polygon::from(place::pad(p, x).grown(place::EXCESS_MM).polygon(1e-5));
+    let room = |x: &Pad| Polygon::from(place::pad(p, x).grown(place::excess_mm(&d.board)).polygon(1e-5));
     let yard = Polygon::from(place::rect(p, &fp.courtyard).polygon(1e-5));
     let own = union(&fp.pads.iter().map(room).collect::<Vec<_>>(), &[yard]);
     let other = union(&fp.pads.iter().filter(|x| matches!(x.kind, PadKind::Tht | PadKind::Npth)).map(room).collect::<Vec<_>>(), &[]);

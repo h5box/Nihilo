@@ -967,6 +967,9 @@ pub struct DesignRules {
     pub hole_to_hole_mm: f64,
     /// Copper to unplated hole.
     pub hole_clearance_mm: f64,
+    /// Between the pads and bodies of two parts, for the nozzle that sets them and the iron
+    /// that repairs them.
+    pub part_gap_mm: f64,
     /// How much larger than the pad the opening in the solder mask is.
     pub mask_margin_mm: f64,
     pub silk_width_mm: f64,
@@ -985,6 +988,7 @@ impl Default for DesignRules {
             hole_to_hole_mm: 0.5,
             // The land patterns of USB sockets leave no more than the factory's limit.
             hole_clearance_mm: 0.2,
+            part_gap_mm: Self::PART_GAP_MM,
             mask_margin_mm: 0.0,
             silk_width_mm: 0.15,
             silk_text_mm: 1.0,
@@ -1004,6 +1008,8 @@ impl DesignRules {
         edge_mm: 0.2,
         hole_to_hole_mm: 0.45,
         hole_clearance_mm: 0.2,
+        // Between chips up to 0402. Its table asks more beside larger parts, 1 mm beside a QFN.
+        part_gap_mm: 0.15,
         mask_margin_mm: 0.0,
         silk_width_mm: 0.15,
         silk_text_mm: 1.0,
@@ -1013,8 +1019,10 @@ impl DesignRules {
     pub const INNER_TO_PAD_HOLE_MM: f64 = 0.3;
     /// Between surface pads the factory wants more than between tracks.
     pub const PAD_TO_PAD_MM: f64 = 0.15;
+    /// Without a word in the source.
+    pub const PART_GAP_MM: f64 = 0.5;
     /// All rules with their words in the source.
-    pub fn named(&self) -> [(&'static str, f64); 11] {
+    pub fn named(&self) -> [(&'static str, f64); 12] {
         [
             ("track", self.track_mm),
             ("power-track", self.power_track_mm),
@@ -1024,6 +1032,7 @@ impl DesignRules {
             ("edge", self.edge_mm),
             ("hole-to-hole", self.hole_to_hole_mm),
             ("hole-clearance", self.hole_clearance_mm),
+            ("part-gap", self.part_gap_mm),
             ("mask-margin", self.mask_margin_mm),
             ("silk-width", self.silk_width_mm),
             ("silk-text", self.silk_text_mm),

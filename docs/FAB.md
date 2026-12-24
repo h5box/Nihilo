@@ -210,6 +210,11 @@ Beyond the tables:
   them, and every placement wish of the source is kept. Without `bottom` a part stands
   on the component side. Bodies keep 0.3 mm of air, above and beside each other: that much
   larger than drawn some are made.
+- Pads and bodies of two parts are `part-gap` of `rules` apart, 0.5 mm without a word. The least
+  that a board may ask for is 0.15 mm, what the factory recommends between chips up to 0402. Its
+  table wants more beside larger parts: 0.18 mm for 0603, 0.2 mm beside a SOT, 0.4 mm beside an SO,
+  0.5 mm beside a QFP, 1 mm beside a QFN or BGA. That is not checked: many boards that were made
+  have less.
 - A part whose footprint has an `edge` reaches through an edge of the board, wished or not:
   it faces the edge and ends at most 0.2 mm inside it, as exactly as outlines are milled.
 - A wish that the board cannot keep even for the parts alone that it is about is F001: there is
@@ -580,6 +585,7 @@ JLCPCB: [capabilities](https://jlcpcb.com/capabilities/pcb-capabilities),
 [preparing Gerber files](https://jlcpcb.com/help/article/gerber-files-preparation),
 [Gerber and drill files from KiCad](https://jlcpcb.com/help/article/how-to-generate-gerber-and-drill-files-in-kicad-9),
 [BOM and CPL](https://jlcpcb.com/help/article/advice-for-bom-and-cpl-files-preparation),
+[room between parts](https://jlcpcb.com/help/article/minimum-spacing-for-smd-components),
 [terms of assembly](https://jlcpcb.com/help/article/terms-and-conditions-of-jlcpcb-assembly-service),
 [quote page](https://cart.jlcpcb.com/quote).
 Ucamco: [Gerber format 2026.05](https://www.ucamco.com/files/downloads/file_en/554/gerber-layer-format-specification-revision-2026-05_en.pdf),

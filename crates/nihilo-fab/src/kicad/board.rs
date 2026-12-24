@@ -618,7 +618,7 @@ impl Board<'_> {
 /// holes on both.
 fn rooms(d: &Design, p: &Placement) -> [Vec<Polygon>; 2] {
     let fp = d.footprint(p.part);
-    let room = |x: &Pad| Polygon::from(place::pad(p, x).grown(place::EXCESS_MM - SEAM_MM).polygon(ROUND_MM));
+    let room = |x: &Pad| Polygon::from(place::pad(p, x).grown(place::excess_mm(&d.board) - SEAM_MM).polygon(ROUND_MM));
     let c = &fp.courtyard;
     let inner = RectMm { x0: c.x0 + SEAM_MM, y0: c.y0 + SEAM_MM, x1: c.x1 - SEAM_MM, y1: c.y1 - SEAM_MM };
     let yard = Polygon::from(place::rect(p, &inner).polygon(ROUND_MM));

@@ -1027,6 +1027,8 @@ a wish that takes room. Some wishes come from the compiler, such as a capacitor 
 pin; the message says so and names the rule behind it. `data` holds the places of the best
 arrangement, `at_mm`.
 
+Parts whose places are given and that stand closer than 0.5 mm need another `part-gap` in `rules`.
+
 A socket that reaches over the edge has its pads close to it. Where `edge` in `rules` wants more
 than that, the socket fits nowhere, and the message says how much it can keep.
 

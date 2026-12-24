@@ -381,7 +381,8 @@ fn fill(f: &Facts, out: &mut Diags) {
         needed[own.index()] += fp.courtyard.width() * fp.courtyard.height();
         // Holes need their room on the other side, too.
         let through = fp.pads.iter().filter(|p| p.kind != PadKind::Smd);
-        let room = |p: &Pad| (p.w + 2.0 * place::EXCESS_MM) * (p.h + 2.0 * place::EXCESS_MM);
+        let around = 2.0 * place::excess_mm(b);
+        let room = |p: &Pad| (p.w + around) * (p.h + around);
         needed[own.other().index()] += through.map(room).sum::<f64>();
     }
     let holes: f64 = b.holes.iter().map(|h| h.keepout_mm.powi(2) * std::f64::consts::FRAC_PI_4).sum();

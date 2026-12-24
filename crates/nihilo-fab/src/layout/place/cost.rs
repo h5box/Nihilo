@@ -8,7 +8,7 @@ use super::room::Block;
 use super::support::Taken;
 use super::wires::{Wiring, run};
 use nihilo_geom::Point;
-use nihilo_geom::place::{EXCESS_MM, WALL_MM};
+use nihilo_geom::place::WALL_MM;
 use nihilo_geom::plunger;
 
 /// Things that only just clash are as wrong as others.
@@ -451,10 +451,10 @@ impl<'m, 'd> Arrangement<'m, 'd> {
             c.hard += t.ways.iter().map(|w| depth(-self.m.board.in_the_way(&w.shifted(q.x, q.y), s, p))).sum::<f64>();
         }
         if pair.crowds[0] {
-            c.soft += CRAMPED * crowded((a, p.turn), (b, t), (dx, dy));
+            c.soft += CRAMPED * crowded((a, p.turn), (b, t), (dx, dy), self.m.excess);
         }
         if pair.crowds[1] {
-            c.soft += CRAMPED * crowded((b, q.turn), (a, s), (-dx, -dy));
+            c.soft += CRAMPED * crowded((b, q.turn), (a, s), (-dx, -dy), self.m.excess);
         }
         if pair.plungers {
             for ((x, y), one) in &s.plungers {
@@ -536,10 +536,10 @@ impl<'m, 'd> Arrangement<'m, 'd> {
 }
 
 /// How much an item takes from the room beside the plungers of another one, which is
-/// shifted.
-fn crowded((item, turn): (&Item, usize), (under, s): (&Item, &Stance), shift: Point) -> f64 {
+/// shifted. On the other side stand its pins, with `excess` around them.
+fn crowded((item, turn): (&Item, usize), (under, s): (&Item, &Stance), shift: Point, excess: f64) -> f64 {
     let (layer, height) = (under.layer, item.height(under.layer));
-    let more = if layer == item.layer { 0.0 } else { EXCESS_MM };
+    let more = if layer == item.layer { 0.0 } else { excess };
     let taken = |((x, y), p): &(Point, plunger::Plunger)| {
         let middle = (x + shift.0, y + shift.1);
         let gap = item.beside(layer, turn).iter().map(|b| b.gap_to(middle)).fold(f64::INFINITY, f64::min);
