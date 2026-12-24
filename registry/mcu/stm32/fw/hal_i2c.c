@@ -60,8 +60,7 @@ void hal_i2c_init(hal_i2c bus, uint32_t hertz) {
     uint32_t port = units[bus.unit].base;
     hertz = hertz > 400000 ? 400000 : hertz < 21000 ? 21000 : hertz;
     halves[bus.unit] = 500000 / hertz + 1;
-    io_set(units[bus.unit].enable, BIT(units[bus.unit].bit));
-    io_get(units[bus.unit].enable);
+    clocks_on(units[bus.unit].enable, BIT(units[bus.unit].bit));
     io_put(CR1(port), 0);
     io_put(TIMINGR(port), timing(hertz));
     io_get(CR1(port)); /* PE stays 0 for three cycles, RM 39.9.1 */

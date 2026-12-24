@@ -194,6 +194,9 @@ static void start_clock(void) {
     io_set(RCC_CR, BIT(16)); /* a crystal takes some ms */
     if (!turns(RCC_CR, BIT(17), BIT(17), 100000))
         io_give_up(); /* CAN would not work, and nobody would know why */
+    /* RM 7.2.9: if it stops, the timers of motors get a break and the core an NMI, which starts the program anew.
+     * Else the trip input of hal_motor.h, whose filter needs a clock, would stop with it (RM 28.3.18). */
+    io_set(RCC_CR, BIT(19));
 #endif
     io_put(RCC_PLLCFGR, PLL_SOURCE | (PLL_IN / PLL_STEP - 1) << 4 | (2 * HERTZ / PLL_STEP) << 8 | BIT(24));
     io_set(RCC_CR, BIT(24));
