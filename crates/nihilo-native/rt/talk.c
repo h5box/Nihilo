@@ -626,7 +626,7 @@ static uint32_t in_ps(double seconds) {
 
 static nh_way seen(const view *v) {
     double mark = v->volts[0], space = v->volts[1];
-    nh_way w = {NOTHING, 0, 0, 0};
+    nh_way w = {.how = NOTHING};
     /* Between the levels it stays as it was. */
     bool high = mark >= v->up || space >= v->up, low = mark <= v->down || space <= v->down;
     if (!low) {
@@ -728,9 +728,9 @@ static void find_ways(nh_device *d, int from) {
     } todo[2 * HOPS];
     int count = 1, done = 0;
     todo[0].talker = from;
-    todo[0].way = (nh_way){CLEAN, 0, 0, 0};
+    todo[0].way = (nh_way){.how = CLEAN};
     for (int i = 0; i < nh_board.talkers; i++) {
-        *way_at(d, from, i) = (nh_way){NOTHING, 0, 0, 0};
+        *way_at(d, from, i) = (nh_way){.how = NOTHING};
     }
     for (; done < count; done++) {
         int out = todo[done].talker;
@@ -762,9 +762,10 @@ static void find_ways(nh_device *d, int from) {
                 }
                 if (!known && count < 2 * HOPS) {
                     todo[count].talker = t->to[k];
-                    todo[count++].way = behind(w, (nh_way){CLEAN, 0, 0, 0}, t->later[k]);
+                    todo[count++].way = behind(w, (nh_way){.how = CLEAN}, t->later[k]);
                 }
             }
+            way_at(d, from, i)->through = passes_on && w.how != NOTHING;
             if (!passes_on && w.how != NOTHING) {
                 if (!nh_parts[nh_talkers[i].part].model->heard) {
                     if (!serial) {
@@ -784,7 +785,7 @@ static nh_way straight(nh_device *d, int from, int to) {
     source s = {-1, {from, -1}, false};
     int in[2] = {to, -1};
     if (from < 0 || to < 0 || !look_around(d, s) || !view_of(d, NH_UART, in, &v)) {
-        return (nh_way){NOTHING, 0, 0, 0};
+        return (nh_way){.how = NOTHING};
     }
     return seen(&v);
 }
@@ -799,7 +800,7 @@ static void find_targets(nh_device *d, int from) {
     const nh_talker *c = talker_at(d, from);
     for (int i = 0; i < nh_board.talkers; i++) {
         const nh_talker *t = talker_at(d, i);
-        nh_way none = {NOTHING, 0, 0, 0}, *to = way_at(d, from, i), *back = way_at(d, i, from);
+        nh_way none = {.how = NOTHING}, *to = way_at(d, from, i), *back = way_at(d, i, from);
         *to = *back = none;
         if (i == from || !is_target(t) || !is_on(d, i)) {
             continue;
@@ -1206,11 +1207,12 @@ static void say_bit(nh_device *d, int i) {
     t->says_next = t->says_from + (nh_time)t->said * t->says_ps;
 }
 
-/* Whether what comes to this port now is told as a message. */
+/* Whether what comes to this port now is told as a message, to its model or to whom it passes it on. */
 static bool is_told(const nh_device *d, int to) {
     for (int i = 0; i < nh_board.talkers; i++) {
         const nh_talker *t = talker_at(d, i);
-        if (t->sending && is_serial(t->kind) && ((i == to && t->kind == NH_HALF) || way_at(d, i, to)->how)) {
+        if (t->sending && is_serial(t->kind) &&
+            ((i == to && t->kind == NH_HALF) || way_at(d, i, to)->how || way_at(d, i, to)->through)) {
             return true;
         }
     }

@@ -604,6 +604,26 @@ fn a_terminal_hears_through_transceivers() {
     assert_ne!(shown, "over the pair");
 }
 
+/// In `exact` the pair and the pins of its transceivers have the bits too, and nobody takes them for edges of others.
+#[test]
+fn the_bits_of_a_pair() {
+    let mut board = String::from("ta.A -- tb.A\nta.B -- tb.B\nta.A -- r1: Res(100ohm) -- ta.B\ntb.A -- r2: Res(100ohm) -- tb.B\n");
+    let mut harness = String::new();
+    for (n, level) in [("a", "VDD"), ("b", "GND")] {
+        board += &format!("net TO{n}\nnet FROM{n}\nt{n}: PairDriver\nt{n}.VCC -- VDD\nt{n}.GND -- GND\nt{n}.NRE -- GND\n");
+        board += &format!("t{n}.DE -- {level}\nt{n}.D -- TO{n}\nt{n}.R -- FROM{n}\n");
+        harness += &format!("{n}: Serial(1000000baud)\n{n}.GND -- GND\n{n}.TX -- TO{n}\n{n}.RX -- FROM{n}\n");
+    }
+    let (d, image) = build(&board, &harness, "at 1ms send a \"over\"");
+    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+        let options = SessionOptions { fidelity, nodes: 1, chain: None };
+        let mut s = Session::start(&image, &d, &options).unwrap();
+        let heard = notes(&run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap());
+        assert_eq!(of(&heard, "b"), ["heard 6f", "heard 76", "heard 65", "heard 72"], "{fidelity:?} {heard:?}");
+        assert!(!heard.values().flatten().any(|l| l.starts_with("FAULT")), "{fidelity:?} {heard:?}");
+    }
+}
+
 /// In `exact` the bits are on the wire: who listens notices nothing, and an oscilloscope sees them.
 #[test]
 fn exact_puts_the_bits_on_the_wire() {

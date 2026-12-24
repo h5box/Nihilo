@@ -109,6 +109,7 @@ typedef struct nh_way {
     uint32_t how, mark, space;
     /* The second port has to say it with edges, see "edges" in talk.c: as CLEAN or FLIPPED. */
     uint32_t aloud;
+    bool through; /* what the second port hears goes on from there, see nh_pass() */
 } nh_way;
 
 /* A port that carries messages. */
