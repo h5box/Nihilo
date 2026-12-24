@@ -773,7 +773,11 @@ fn shafts(m: &Machine, out: &mut Diags) {
 fn held(m: &Machine, out: &mut Diags) -> Vec<Hold> {
     let mut all = Vec::new();
     let (Moving { bodies, .. }, _) = Moving::new(m, |d| rotor(m, d));
-    for h in bodies.hardest() {
+    for mut h in bodies.hardest() {
+        // What sines and cosines leave of nothing.
+        if h.torque < 1e-9 {
+            h.torque = 0.0;
+        }
         let Some(j) = bodies.links[h.joint].joint.axis().and_then(|a| m.joints.iter().find(|j| j.name == a.name)) else { continue };
         let Some(drive) = &j.drive else { continue };
         let unit = if j.kind == JointKind::Slide { Unit::Newton } else { Unit::NewtonMetre };

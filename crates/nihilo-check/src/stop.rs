@@ -4,7 +4,7 @@
 //! everything at its worst: a pin of a controller or of any other chip has the voltage that
 //! hurts most, other contacts are open or closed, and a transistor conducts until its gate is
 //! proved to be too low, and stays proved for all the others. Resistors are the only thing that
-//! divides a voltage. So a net that is found dead is dead, while one that is found alive may
+//! divides a voltage, and what comes through a diode is shared like that too. So a net that is found dead is dead, while one that is found alive may
 //! need several things to come together.
 //!
 //! Voltages are those that stay: what capacitors still hold and how long that takes, and what a
@@ -31,6 +31,13 @@ const LOW_WHILE_LOW: &str = "low-while-low";
 /// Volts that count as the same.
 const SAME: f64 = 1e-6;
 
+/// Volts by which a node has to fall before all that hangs on it is looked at again.
+const WORTH: f64 = 0.01;
+/// Siemens of a diode that conducts: far more than any resistor beside it has.
+const CONDUCTS: f64 = 1e3;
+/// So often it is tried to find out which diodes conduct.
+const ROUNDS: usize = 400;
+
 const GROUND: usize = 0;
 
 /// A node that is no net.
@@ -47,6 +54,8 @@ struct Way {
     to: usize,
     add: f64,
     part: (UnitId, PartId),
+    /// Nothing but a diode: it gives no more than comes to it.
+    diode: bool,
     /// Conducts only if this valve does.
     valve: Option<usize>,
     /// Conducts only if one of these has a voltage.
@@ -62,6 +71,12 @@ struct Source {
     fed: Vec<usize>,
     /// It is low, whatever else goes on in the chip, while one of these is shut.
     low: Vec<usize>,
+}
+
+/// What gives a node its voltage and takes nothing back: a node before it, or something firm of so many volts.
+struct Give {
+    from: Result<usize, f64>,
+    to: usize,
 }
 
 /// What a voltage opens and closes.
@@ -355,7 +370,7 @@ impl Circuit {
             ElementKind::Resistor => self.resistor(ends, value("ohms"), id),
             ElementKind::Inductor => self.resistor(ends, value("dcr"), id),
             ElementKind::Diode => {
-                self.way(ends[0], ends[1], 0.0, id, None);
+                self.diode(ends[0], ends[1], id);
                 if value("bv") > 0.0 {
                     self.way(ends[1], ends[0], -value("bv"), id, None);
                 }
@@ -366,7 +381,7 @@ impl Circuit {
                 self.valves.push(Valve { part: id, kind: Some(e.kind), gate, source, threshold: SURELY_OFF * value("vto") });
                 self.both(drain, source, id, Some(valve));
                 let body = if e.kind == ElementKind::Nmos { (source, drain) } else { (drain, source) };
-                self.way(body.0, body.1, 0.0, id, None);
+                self.diode(body.0, body.1, id);
             }
             ElementKind::Ldo => {
                 let valve = self.valves.len();
@@ -390,7 +405,7 @@ impl Circuit {
             },
             ElementKind::Supply | ElementKind::Battery => {
                 for (from, to, add) in [(ends[1], ends[0], value("volts")), (ends[0], ends[1], -value("volts"))] {
-                    self.ways.push(Way { from, to, add, part: id, valve: None, fed: fed.to_vec() });
+                    self.ways.push(Way { from, to, add, part: id, diode: false, valve: None, fed: fed.to_vec() });
                 }
             }
             ElementKind::Load => self.way(ends[0], ends[1], 0.0, id, None),
@@ -411,7 +426,13 @@ impl Circuit {
 
     fn way(&mut self, from: usize, to: usize, add: f64, part: (UnitId, PartId), valve: Option<usize>) {
         if from != to {
-            self.ways.push(Way { from, to, add, part, valve, fed: Vec::new() });
+            self.ways.push(Way { from, to, add, part, diode: false, valve, fed: Vec::new() });
+        }
+    }
+
+    fn diode(&mut self, from: usize, to: usize, part: (UnitId, PartId)) {
+        if from != to {
+            self.ways.push(Way { from, to, add: 0.0, part, diode: true, valve: None, fed: Vec::new() });
         }
     }
 
@@ -475,15 +496,32 @@ impl Circuit {
         w.valve.is_none_or(|v| open[v]) && awake(&w.fed, volts)
     }
 
+    /// The most that a pin puts on its net.
+    fn given_by(&self, s: &Source, volts: &[f64]) -> f64 {
+        let rail = |n: &usize| self.rails.get(n).map_or(volts[*n], |r| volts[*n].min(r * RAIL));
+        s.fed.iter().map(rail).fold(s.volts, f64::max)
+    }
+
     /// The highest voltage of every node.
     fn highest(&self, open: &[bool]) -> Levels {
-        self.solve(open, BTreeMap::from([(GROUND, 0.0)]), |volts| {
+        let mut most = vec![self.most; self.names.len()];
+        loop {
+            let mut levels = self.with_most(open, &most);
+            if !self.share(open, &mut levels) {
+                return levels;
+            }
+            // What hangs on those that fell falls as well.
+            most.iter_mut().zip(&levels.volts).for_each(|(most, volts)| *most = most.min(*volts));
+        }
+    }
+
+    /// The same, where nobody looks at how much a diode can give.
+    fn with_most(&self, open: &[bool], most: &[f64]) -> Levels {
+        self.solve(open, most, BTreeMap::from([(GROUND, 0.0)]), |volts| {
             let ways = self.ways.iter().enumerate().filter(|(_, w)| self.conducts(w, open, volts));
             let mut floors: Vec<(usize, f64, Cause)> = ways.map(|(i, w)| (w.to, volts[w.from] + w.add, Cause::Way(i))).collect();
             for (i, s) in self.sources.iter().enumerate().filter(|(_, s)| s.low.iter().all(|v| open[*v]) && awake(&s.fed, volts)) {
-                let rail = |n: &usize| self.rails.get(n).map_or(volts[*n], |r| volts[*n].min(r * RAIL));
-                let supply = s.fed.iter().map(rail).fold(0.0, f64::max);
-                floors.push((s.at, supply.max(s.volts), Cause::Source(i)));
+                floors.push((s.at, self.given_by(s, volts), Cause::Source(i)));
             }
             floors
         })
@@ -493,7 +531,7 @@ impl Circuit {
     /// ground, for nobody knows how high a supply is at that moment.
     fn below(&self, v: &Valve, levels: &Levels, open: &[bool]) -> Levels {
         let most = levels.volts[v.source];
-        self.solve(open, BTreeMap::from([(v.source, 0.0)]), |sag| {
+        self.solve(open, &vec![self.most; self.names.len()], BTreeMap::from([(v.source, 0.0)]), |sag| {
             let mut floors = vec![(GROUND, most, Cause::Nothing)];
             for (i, w) in self.ways.iter().enumerate().filter(|(_, w)| self.conducts(w, open, &levels.volts)) {
                 floors.push((w.from, if w.add > 0.0 { most } else { sag[w.to] + w.add }, Cause::Way(i)));
@@ -508,7 +546,14 @@ impl Circuit {
 
     /// The lowest voltages that are not below any floor and that resistors agree with. Floors
     /// follow the voltages, and both only rise.
-    fn solve(&self, open: &[bool], fixed: BTreeMap<usize, f64>, floors: impl Fn(&[f64]) -> Vec<(usize, f64, Cause)>) -> Levels {
+    /// No node has more than its `most`.
+    fn solve(
+        &self,
+        open: &[bool],
+        most: &[f64],
+        fixed: BTreeMap<usize, f64>,
+        floors: impl Fn(&[f64]) -> Vec<(usize, f64, Cause)>,
+    ) -> Levels {
         let n = self.names.len();
         let mut volts = vec![0.0; n];
         let mut causes = vec![Cause::Nothing; n];
@@ -523,7 +568,7 @@ impl Circuit {
         loop {
             let mut rose = false;
             for (node, wanted, cause) in floors(&volts) {
-                let v = wanted.min(self.most);
+                let v = wanted.min(most[node]);
                 endless[node] |= wanted > self.most + SAME;
                 if !fixed.contains_key(&node) && v > floor[node] + SAME {
                     floor[node] = v;
@@ -535,6 +580,7 @@ impl Circuit {
                 break;
             }
             self.divide(&fixed, &floor, &joined, &mut volts);
+            volts.iter_mut().zip(most).for_each(|(v, most)| *v = v.min(*most));
         }
         for node in (0..n).filter(|k| volts[*k] > floor[*k] + SAME) {
             let higher = joined[node].iter().max_by(|a, b| volts[a.0].total_cmp(&volts[b.0]));
@@ -543,6 +589,71 @@ impl Circuit {
         // Whoever has as much got it from there.
         let endless = volts.iter().map(|v| endless.contains(&true) && *v > self.most - SAME).collect();
         Levels { volts, causes, endless }
+    }
+
+    /// Lowers what gets its voltage through diodes only. Each was taken to give all that is before it, however
+    /// little comes there; here the current through it loads that side as well. Around these nodes everything keeps the
+    /// highest voltage that it can have, and in a net of resistors and diodes no voltage rises when another
+    /// one falls, so what is found is still the highest. Says whether anything fell.
+    fn share(&self, open: &[bool], levels: &mut Levels) -> bool {
+        let n = self.names.len();
+        let volts = &levels.volts;
+        let (diodes, others): (Vec<&Way>, Vec<&Way>) = self.ways.iter().filter(|w| self.conducts(w, open, volts)).partition(|w| w.diode);
+        let of_ways = others.iter().map(|w| (w.to, volts[w.from] + w.add));
+        let active = self.sources.iter().filter(|s| s.low.iter().all(|v| open[*v]) && awake(&s.fed, volts));
+        // Who has its voltage from something firm keeps it. Something firm of less volts is like a diode before it.
+        let mut given = vec![false; n];
+        given[GROUND] = true;
+        let mut gives: Vec<Give> = diodes.iter().map(|w| Give { from: Ok(w.from), to: w.to }).collect();
+        for (to, most) in of_ways.chain(active.map(|s| (s.at, self.given_by(s, volts)))).filter(|(_, most)| *most > SAME) {
+            match most < volts[to] - WORTH {
+                true => gives.push(Give { from: Err(most), to }),
+                false => given[to] = true,
+            }
+        }
+
+        // A diode that conducts is a small resistor.
+        let mut joined: Vec<Vec<(usize, f64)>> = vec![Vec::new(); n];
+        for r in self.resistors.iter().filter(|r| r.there(open)) {
+            joined[r.ends[0]].push((r.ends[1], 1.0 / r.ohms));
+            joined[r.ends[1]].push((r.ends[0], 1.0 / r.ohms));
+        }
+        let mut near: Vec<Vec<usize>> = joined.iter().map(|j| j.iter().map(|(k, _)| *k).collect()).collect();
+        for w in &diodes {
+            near[w.from].push(w.to);
+            near[w.to].push(w.from);
+        }
+        let mut fell = false;
+        let mut seen = given.clone();
+        for start in 0..n {
+            if std::mem::replace(&mut seen[start], true) {
+                continue;
+            }
+            let mut group = vec![start];
+            let mut next = 0;
+            while next < group.len() {
+                for other in &near[group[next]] {
+                    if !std::mem::replace(&mut seen[*other], true) {
+                        group.push(*other);
+                    }
+                }
+                next += 1;
+            }
+            let of_group: Vec<&Give> =
+                gives.iter().filter(|g| group.contains(&g.to) || g.from.is_ok_and(|from| group.contains(&from))).collect();
+            if of_group.iter().all(|g| given[g.to]) {
+                continue;
+            }
+            let Some(found) = shared(&group, &joined, &of_group, &levels.volts) else { continue };
+            for (k, v) in group.iter().zip(found) {
+                if v < levels.volts[*k] - WORTH {
+                    levels.volts[*k] = v;
+                    levels.endless[*k] = false;
+                    fell = true;
+                }
+            }
+        }
+        fell
     }
 
     /// Voltages of the resistors between nodes that have a floor.
@@ -595,7 +706,7 @@ impl Circuit {
         })
     }
 
-    /// Gauss's elimination; the matrix is dominated by its diagonal and needs no pivots.
+    /// Voltages of a group in which nobody has a floor but those that are held at it.
     fn linear(&self, group: &[usize], held: &[bool], floor: &[f64], joined: &[Vec<(usize, usize)>], volts: &[f64]) -> Vec<f64> {
         let place: BTreeMap<usize, usize> = group.iter().enumerate().map(|(i, k)| (*k, i)).collect();
         let n = group.len();
@@ -618,19 +729,7 @@ impl Circuit {
                 }
             }
         }
-        for i in 0..n {
-            let (above, rest) = rows.split_at_mut(i + 1);
-            let pivot = &above[i];
-            for row in rest.iter_mut().filter(|r| r[i] != 0.0) {
-                let f = row[i] / pivot[i];
-                (i..=n).for_each(|j| row[j] -= f * pivot[j]);
-            }
-        }
-        let mut x = vec![0.0; n];
-        for i in (0..n).rev() {
-            x[i] = (rows[i][n] - (i + 1..n).map(|j| rows[i][j] * x[j]).sum::<f64>()) / rows[i][i];
-        }
-        x
+        eliminated(rows)
     }
 
     /// The parts on the way to a node, from where the voltage comes, and that source if it is
@@ -748,4 +847,62 @@ impl Circuit {
 /// Whether a part has a supply, or needs none.
 fn awake(fed: &[usize], volts: &[f64]) -> bool {
     fed.is_empty() || fed.iter().any(|n| volts[*n] > ASLEEP)
+}
+
+/// Voltages of a group of nodes between others that keep theirs. None if it is not found out which diodes conduct.
+fn shared(group: &[usize], joined: &[Vec<(usize, f64)>], diodes: &[&Give], volts: &[f64]) -> Option<Vec<f64>> {
+    let place: BTreeMap<usize, usize> = group.iter().enumerate().map(|(i, k)| (*k, i)).collect();
+    let mut on = vec![false; diodes.len()];
+    for round in 0..ROUNDS {
+        let n = group.len();
+        let mut rows = vec![vec![0.0; n + 1]; n];
+        // What hangs on nothing is at 0 V.
+        rows.iter_mut().enumerate().for_each(|(i, row)| row[i] = 1e-15);
+        let of_resistors = group.iter().flat_map(|a| joined[*a].iter().map(move |(b, g)| (*a, Ok(*b), *g)));
+        let conducting = diodes.iter().zip(&on).filter(|(_, on)| **on);
+        let of_diodes = conducting.flat_map(|(d, _)| {
+            let back = d.from.ok().map(|from| (from, Ok(d.to), CONDUCTS));
+            [Some((d.to, d.from, CONDUCTS)), back].into_iter().flatten()
+        });
+        for (a, b, siemens) in of_resistors.chain(of_diodes) {
+            let Some(i) = place.get(&a) else { continue };
+            rows[*i][*i] += siemens;
+            match b.map(|b| place.get(&b).ok_or(volts[b])).and_then(|b| b) {
+                Ok(j) => rows[*i][*j] -= siemens,
+                Err(volts) => rows[*i][n] += siemens * volts,
+            }
+        }
+        let found = eliminated(rows);
+        let at = |k: usize| place.get(&k).map_or(volts[k], |i| found[*i]);
+        let wrong = |i: &usize| {
+            let (from, to) = (diodes[*i].from.map_or_else(|volts| volts, at), at(diodes[*i].to));
+            if on[*i] { from < to - 1e-12 } else { from > to + SAME }
+        };
+        let turn: Vec<usize> = (0..diodes.len()).filter(wrong).collect();
+        if turn.is_empty() {
+            return Some(found);
+        }
+        // All at once is fast; one after the other, the first one first, cannot go in circles.
+        let few = if round < ROUNDS / 4 { turn.len() } else { 1 };
+        turn[..few].iter().for_each(|i| on[*i] = !on[*i]);
+    }
+    None
+}
+
+/// Gauss's elimination; the matrix is dominated by its diagonal and needs no pivots.
+fn eliminated(mut rows: Vec<Vec<f64>>) -> Vec<f64> {
+    let n = rows.len();
+    for i in 0..n {
+        let (above, rest) = rows.split_at_mut(i + 1);
+        let pivot = &above[i];
+        for row in rest.iter_mut().filter(|r| r[i] != 0.0) {
+            let f = row[i] / pivot[i];
+            (i..=n).for_each(|j| row[j] -= f * pivot[j]);
+        }
+    }
+    let mut x = vec![0.0; n];
+    for i in (0..n).rev() {
+        x[i] = (rows[i][n] - (i + 1..n).map(|j| rows[i][j] * x[j]).sum::<f64>()) / rows[i][i];
+    }
+    x
 }

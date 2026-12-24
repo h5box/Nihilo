@@ -314,3 +314,20 @@ fn a_pin_beside_a_charge_pump() {
     let free = alone("pump-free", &format!("{pump}V -- p: Res(1k) -- OUT"));
     assert!(free.starts_with("J020 nothing limits how high b/OUT is after halt, from b/u"), "{free}");
 }
+
+/// What comes through resistors and diodes is shared with what hangs behind them.
+#[test]
+fn a_diode_that_has_little_to_give() {
+    let button = "stop: Nc\nstop.A -- V3\nstop.B -- key: Res(10k) -- GND\n";
+    let ways = "d1: Rect\nV -- r1: Res(10k) -- d1.A\nd1.B -- OUT\nd2: Rect\nV3 -- r2: Res(1k) -- d2.A\nd2.B -- OUT\n";
+    // (12 V / 10k + 3.3 V / 1k) / (1/10k + 1/1k + 1/100) are 0.405 V.
+    let good = alone("shared", &format!("{button}{ways}OUT -- r3: Res(100) -- GND"));
+    assert!(good.starts_with("J021"), "{good}");
+    // With 1k instead of 100 ohm it is 2.143 V.
+    let much = alone("shared-less", &format!("{button}{ways}OUT -- r3: Res(1k) -- GND"));
+    assert!(much.starts_with("J020 b/OUT can still have 2.143V after halt"), "{much}");
+    // With 10k both give: 3.3 V through 1k and 12 V through 10k, 3.75 V, more than the second has. It is blocked then:
+    // 12 V are halved to 6 V.
+    let one = alone("shared-one", &format!("{button}{ways}OUT -- r3: Res(10k) -- GND"));
+    assert!(one.starts_with("J020 b/OUT can still have 6V after halt"), "{one}");
+}
