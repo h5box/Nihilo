@@ -1,6 +1,7 @@
 // C004
 // A pack of four nickel cells, 6.6 V fresh from the charger, where one lithium cell belongs: VBAT bears 6 V.
 use passive
+use mcu/ch32v003
 use clock/ds3231
 use world/bench-supply
 
@@ -8,6 +9,9 @@ device Wrong {
     net VPACK 6.6V
     net V3V3 3.3V
     net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
     u: Ds3231
     u.VCC -- V3V3
     u.GND -- GND

@@ -12,7 +12,8 @@ int aw9523b_inputs(hal_i2c bus, uint8_t address, uint16_t which);
 int aw9523b_write(hal_i2c bus, uint8_t address, uint16_t pins);
 /* Ends an interrupt, too. */
 int aw9523b_read(hal_i2c bus, uint8_t address, uint16_t *pins);
-/* `which` drive LEDs, dark until aw9523b_led(). */
+/* `which` drive LEDs, dark until aw9523b_led(). Before aw9523b_write(): a pin that is still an output and
+ * goes low sinks all that its LED lets through. */
 int aw9523b_leds(hal_i2c bus, uint8_t address, uint16_t which);
 /* 0 to 255, in steps of 37 mA / 255. */
 int aw9523b_led(hal_i2c bus, uint8_t address, int pin, uint8_t level);

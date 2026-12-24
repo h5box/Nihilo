@@ -14,10 +14,11 @@ int main(void) {
     e = aw9523b_start(BOARD_BUS, ADDRESS);
     if (!e)
         e = aw9523b_inputs(BOARD_BUS, ADDRESS, 1u << KEY);
-    if (!e)
-        e = aw9523b_write(BOARD_BUS, ADDRESS, 1u << OUT);
+    /* Before the outputs: a pin that goes low as an output sinks all that the LED lets through. */
     if (!e)
         e = aw9523b_leds(BOARD_BUS, ADDRESS, 1u << FULL | 1u << HALF);
+    if (!e)
+        e = aw9523b_write(BOARD_BUS, ADDRESS, 1u << OUT);
     if (!e)
         e = aw9523b_led(BOARD_BUS, ADDRESS, FULL, 255);
     if (!e)
