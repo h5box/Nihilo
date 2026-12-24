@@ -184,7 +184,7 @@ fn a_watchdog_is_in_the_record() {
     let r = &v["result"]["records"][0];
     assert_eq!((v["ok"].as_bool(), &r["difference"]), (Some(true), &Value::Null), "{v:#}");
     // The watchdog takes a second, of which the box knows nothing.
-    assert!((6.9..7.1).contains(&r["seconds"].as_f64().unwrap()), "{r:#}");
+    assert!((8.9..9.1).contains(&r["seconds"].as_f64().unwrap()), "{r:#}");
     // Were the program a better one, it would not have hung.
     let source = std::fs::read_to_string(dir.0.join("main.c")).unwrap();
     std::fs::write(dir.0.join("main.c"), source.replace("for (;;)\n                __asm__ volatile(\"\");", "hal_delay_us(500000);"))
@@ -193,4 +193,80 @@ fn a_watchdog_is_in_the_record() {
     assert_eq!(codes(&v), ["H025"], "{v:#}");
     let what = v["result"]["records"][0]["difference"]["what"].as_str().unwrap();
     assert!(what.contains("the device started again, because its watchdog bit"), "{what}");
+}
+
+/// The device with the words of `CHIP`, a box in the flash with room for so many changes, and what it told after the
+/// supply had been away.
+fn kept_in_flash(name: &str, changes: usize) -> (Dir, String) {
+    let dir = Dir::new(name);
+    let read = |file: &str| std::fs::read_to_string(Path::new(CHIP).join(file)).unwrap();
+    let words = r#"        } else if (is(word, "save")) {
+            black_box copy;
+            if (box_copy(&box, &copy, kept, sizeof kept))
+                hal_store_write(kept, sizeof kept);
+        } else if (is(word, "old")) {
+            black_box old;
+            if (hal_store_read(kept, sizeof kept) == HAL_OK && box_open(&old, kept, sizeof kept, SEEN, 7))
+                box_print(&old, BOARD_NAME, "old", put, 0);
+        } else if (is(word, "box")) {"#;
+    let room = format!("static black_box box;\nstatic uint32_t kept[BOX_WORDS(7, {changes})];\n");
+    let mut program = read("main.c");
+    for (old, new) in [
+        ("#include \"hal_usb.h\"\n", "#include \"hal_store.h\"\n#include \"hal_usb.h\"\n"),
+        ("static black_box box;\n", &room),
+        ("        } else if (is(word, \"box\")) {", words),
+    ] {
+        assert_eq!(program.matches(old).count(), 1, "{old}");
+        program = program.replace(old, new);
+    }
+    let day = r#"scenario day for 7s {
+    at 600ms send pc "pull\n"
+    at 1200ms send pc "pull\n"
+    at 1800ms send pc "pull\n"
+    at 2500ms send pc "save\n"
+    at 3s set source.volts 0V
+    at 4s set source.volts 5V
+    at 5500ms send pc "old\n"
+}
+"#;
+    let source = read("main.nhl");
+    std::fs::write(dir.0.join("nihilo.toml"), read("nihilo.toml")).unwrap();
+    std::fs::write(dir.0.join("main.c"), program).unwrap();
+    std::fs::write(dir.0.join("main.nhl"), source[..source.find("scenario").unwrap()].to_string() + day).unwrap();
+    let v = run(&dir.0, &["sim", "day"]);
+    let record = std::fs::read_to_string(dir.0.join("build/sim/day/pc.txt")).unwrap_or_else(|e| panic!("{e}: {v:#}"));
+    std::fs::write(dir.0.join("it.box"), &record).unwrap();
+    (dir, record)
+}
+
+#[test]
+fn a_box_in_the_flash_outlasts_the_supply() {
+    let (dir, record) = kept_in_flash("replay-flash", 40);
+    assert!(record.contains("\n@start 0 0") && record.contains("\n@stopped "), "{record}");
+    let v = run(&dir.0, &["replay", "it.box"]);
+    let r = &v["result"]["records"][0];
+    assert_eq!((v["ok"].as_bool(), &r["difference"]), (Some(true), &Value::Null), "{v:#}");
+}
+
+#[test]
+fn what_was_forgotten_is_no_defect() {
+    // `pull` has been said once, and the box does not know it any more.
+    let (dir, record) = kept_in_flash("replay-forgotten", 12);
+    assert!(record.contains("\n@from ") && !record.contains("\n@start "), "{record}");
+    assert_eq!(codes(&run(&dir.0, &["replay", "it.box"])), ["H027", "H029"]);
+}
+
+#[test]
+fn surroundings_come_from_a_scenario() {
+    let weak = "ambient 31C\n    set main.volts 4.3V";
+    let real = device("replay-like-real", &[("ambient 31C", weak)]);
+    let record = shown(&real.0, "day");
+    let bench = "scenario bench for 1s {\n    set main.volts 4.3V\n    ambient 31C\n}\n\nscenario day";
+    let good = device("replay-like-good", &[("scenario day", bench)]);
+    std::fs::write(good.0.join("it.box"), record).unwrap();
+    assert_eq!(codes(&run(&good.0, &["replay", "it.box"])), ["H025"]);
+    assert_eq!(codes(&run(&good.0, &["replay", "it.box", "--like", "bnech"])), ["E040"]);
+    assert_eq!(run(&good.0, &["replay", "it.box", "--like", "bench", "--keep"])["ok"], true);
+    // The kept record knows it.
+    assert_eq!(run(&good.0, &["replay"])["ok"], true);
 }

@@ -125,12 +125,20 @@ How even a beat of 20 kHz is, in cycles between two calls of `hal_every()`; 4000
 `soak/` works for hours: a megabyte of flash read every ten seconds, settings written every five minutes, a beat of 1 kHz counted
 against the clock, a kilobyte echoed after each line. What it finds is written here when it ends.
 
-## Asked, no answer yet
+## The black box
 
 `box/`: a program with the black box of `registry/firmware/black-box`. `steps.json` moves a pin twice, stops the program until its
 watchdog bites, and asks for the box. What the port says from `@box` to `@end` goes into a file, and in `plan/truth/box`
-`nihilo replay FILE` plays it to the simulated chip. It should say that both do the same; `work`, 20000 rounds of
-multiply and add, tells whether they are equally fast, to 80 us, and `starts` whether RAM outlives the watchdog.
+`nihilo replay FILE` plays it to the simulated chip.
+
+`records/box-revision-0.4.txt` is what a chip of revision 0.4 answered to the first version of that program (without `look`
+and `keep`, and with `starts` as a state). The box outlived a reset over USB and one by the watchdog, with all three starts
+in it. Played to the simulated chip it differs in one thing: `work`, 20000 rounds of multiply and add, took 1752 us each
+time and 1502 us in the simulation. The loop jumps to an instruction of 4 bytes that does not lie at a multiple of 4, for
+which the chip needs one cycle more each round.
+
+Asked, no answer yet: the program as it is now, which also tells what a thousand calls of `box_note()` take, with a value that
+stays (`look`) and with one that changes each time (`keep`). The simulation says 1.54 ms and 3.41 ms.
 
 ## Not asked yet
 

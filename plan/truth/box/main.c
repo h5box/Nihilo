@@ -5,13 +5,17 @@
 #include "hal.h"
 #include "hal_usb.h"
 
-enum { LEVEL, WORK, PULLED, STARTS, PC };
+enum { LEVEL, WORK, PULLED, STARTS, LOOK, KEEP, PC };
 static const box_channel SEEN[] = {
-    [LEVEL] = {"level", "", BOX_STATE, 1, 0},   [WORK] = {"work", "s", BOX_MEASURED, 1000000, 40},
-    [PULLED] = {"pulled", "", BOX_STATE, 1, 0}, [STARTS] = {"starts", "", BOX_STATE, 1, 0},
+    [LEVEL] = {"level", "", BOX_STATE, 1, 0},
+    [WORK] = {"work", "s", BOX_MEASURED, 1000000, 40},
+    [PULLED] = {"pulled", "", BOX_STATE, 1, 0},
+    [STARTS] = {"starts", "", BOX_COUNT, 1, 0},
+    [LOOK] = {"look", "s", BOX_MEASURED, 1000000, 40},
+    [KEEP] = {"keep", "s", BOX_MEASURED, 1000000, 40},
     [PC] = {"pc", "", BOX_COMMAND, 1, 0},
 };
-BOX_ROOM(room, BOX_WORDS(5, 500));
+BOX_ROOM(room, BOX_WORDS(7, 500));
 static black_box box;
 
 /* Told apart from chance by its complement. */
@@ -37,13 +41,27 @@ static int32_t work_us(void) {
     return (int32_t)(hal_micros() - from);
 }
 
+/* What a thousand calls of box_note() take, with the same value or with another one each time. Into a box of its own,
+ * so that this one keeps what happened. */
+static int32_t notes_us(int32_t step) {
+    static uint32_t other[BOX_WORDS(1, 16)];
+    static black_box spare;
+    box_begin(&spare, other, sizeof other, SEEN, 1, 0);
+    uint32_t from = hal_micros();
+    for (int32_t i = 0; i < 1000; i++)
+        box_note(&spare, LEVEL, i * step);
+    return (int32_t)(hal_micros() - from);
+}
+
 int main(void) {
     hal_usb_init(BOARD_HOST);
     hal_pin_mode(BOARD_PROBE, HAL_IN_PULLDOWN);
-    box_begin(&box, room, sizeof room, SEEN, 5, hal_reset_reason());
+    box_begin(&box, room, sizeof room, SEEN, 7, hal_reset_reason());
     starts[0] = starts[0] == ~starts[1] ? starts[0] + 1 : 1;
     starts[1] = ~starts[0];
     box_note(&box, STARTS, (int32_t)starts[0]);
+    box_note(&box, LOOK, notes_us(0));
+    box_note(&box, KEEP, notes_us(1));
     hal_watchdog_start(1000);
 
     bool pulled = false;

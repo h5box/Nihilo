@@ -120,7 +120,7 @@ impl Script {
                         }
                     }
                 }
-                Kind::Measured | Kind::State | Kind::Event => {}
+                Kind::Measured | Kind::State | Kind::Count | Kind::Event => {}
             }
         }
         let ends_with_ask = last_word.is_some_and(|(at, text)| text == r.ask.as_bytes() && at + LOOK >= s.end);

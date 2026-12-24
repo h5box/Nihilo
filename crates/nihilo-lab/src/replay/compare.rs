@@ -47,6 +47,11 @@ impl Course {
             c.end = origin + b.end;
             origin = c.end + TICK;
         }
+        // Of a count only how far it has gone since then.
+        for (track, _) in c.tracks.iter_mut().zip(&r.channels).filter(|(_, x)| x.kind == Kind::Count) {
+            let first = track.values.first().map_or(0, |v| v.1);
+            track.values.iter_mut().for_each(|v| v.1 -= first);
+        }
         c
     }
 }
@@ -109,7 +114,7 @@ impl Rules<'_> {
 
     /// The first moment at which the device does what the simulated one does not.
     pub fn part(&self, device: &Course, simulated: &Course, end: f64) -> Option<Parting> {
-        let values = self.compared(&[Kind::Measured, Kind::State]).filter_map(|c| self.value(c, device, simulated, end));
+        let values = self.compared(&[Kind::Measured, Kind::State, Kind::Count]).filter_map(|c| self.value(c, device, simulated, end));
         let texts = self.compared(&[Kind::Event]).filter_map(|c| self.text(c, device, simulated, end));
         let restart = self.restart(device, simulated, end);
         values.chain(texts).chain(restart).min_by(|a, b| a.at.total_cmp(&b.at))
@@ -117,7 +122,7 @@ impl Rules<'_> {
 
     fn value(&self, channel: usize, device: &Course, simulated: &Course, end: f64) -> Option<Parting> {
         let (a, b, s) = (&device.tracks[channel], &simulated.tracks[channel], self.slack);
-        let exact = self.record.channels[channel].kind == Kind::State;
+        let exact = self.record.channels[channel].kind.is_exact();
         // Before that, somebody has not looked yet.
         let begin = a.values.first()?.0.max(b.values.first().map_or(0.0, |v| v.0));
         let changes = a.values.iter().chain(&b.values).map(|(at, _)| *at);
@@ -165,9 +170,9 @@ impl Rules<'_> {
     pub fn left(&self, device: &Course, simulated: &Course, end: f64) -> Vec<f64> {
         let s = self.slack;
         let mut out = Vec::new();
-        for channel in self.compared(&[Kind::Measured, Kind::State]) {
+        for channel in self.compared(&[Kind::Measured, Kind::State, Kind::Count]) {
             let (a, b) = (&device.tracks[channel], &simulated.tracks[channel]);
-            let exact = self.record.channels[channel].kind == Kind::State;
+            let exact = self.record.channels[channel].kind.is_exact();
             out.extend(Rules::looks(end).map(|at| {
                 let Some(is) = a.at(at) else { return 0.0 };
                 match b.within(at - s, at + s) {
@@ -183,8 +188,8 @@ impl Rules<'_> {
     /// The values themselves at the same looks and in the same units.
     pub fn values(&self, c: &Course, end: f64) -> Vec<f64> {
         let mut out = Vec::new();
-        for channel in self.compared(&[Kind::Measured, Kind::State]) {
-            let exact = self.record.channels[channel].kind == Kind::State;
+        for channel in self.compared(&[Kind::Measured, Kind::State, Kind::Count]) {
+            let exact = self.record.channels[channel].kind.is_exact();
             let one = |at| c.tracks[channel].at(at).map_or(0.0, |v| v as f64 / self.reach(channel) as f64);
             out.extend(Rules::looks(end).map(|at| if exact { 0.0 } else { one(at) }));
         }
@@ -240,6 +245,21 @@ mod tests {
         assert_eq!(part.what, Apart::Value { channel: 0, device: 30, simulated: Some(50) });
         let most = |c: &Course| rules.left(c, &sound, 10.0).into_iter().map(f64::abs).fold(0.0, f64::max);
         assert_eq!((most(&near), most(&low)), (0.9, MOST));
+    }
+
+    #[test]
+    fn a_count_begins_anywhere() {
+        let said = |values: &[i64]| {
+            let change = |v: &i64| super::super::record::Change { at: 0.1, channel: 0, what: What::Value(*v) };
+            let boot = |v| super::super::record::Boot { changes: vec![change(v)], end: 1.0, ..Default::default() };
+            let channels = vec![Channel { kind: Kind::Count, ..record().channels[1].clone() }];
+            Record { channels, boots: values.iter().map(boot).collect(), ..record() }
+        };
+        let (device, simulated, slow) = (said(&[7, 8]), said(&[1, 2]), said(&[1, 1]));
+        let rules = Rules { record: &device, slack: 0.02 };
+        let part = |r: &Record| rules.part(&Course::new(&device, 0, 0.0), &Course::new(r, 0, 0.0), 2.0);
+        assert_eq!(part(&simulated), None);
+        assert_eq!(part(&slow).unwrap().what, Apart::Value { channel: 0, device: 1, simulated: Some(0) });
     }
 
     #[test]

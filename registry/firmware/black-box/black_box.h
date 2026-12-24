@@ -33,6 +33,9 @@ typedef enum {
     BOX_MEASURED,
     /* A number of which every value is something of its own: compared exactly. */
     BOX_STATE,
+    /* A number that goes on over a reset, such as how often the program has started: only its changes are
+     * compared, for a replay begins with a device that has just got its supply. */
+    BOX_COUNT,
     /* Text that a person or a program sends: replayed. The name is that of the terminal. */
     BOX_COMMAND,
     /* Text about what happened: compared exactly. */
@@ -76,6 +79,13 @@ void box_go_on(black_box *b);
 bool box_stopped(const black_box *b);
 /* Forgets everything. */
 void box_empty(black_box *b);
+
+/* RAM forgets when the supply goes. When something has gone wrong, box_copy() puts the latest changes that fit
+ * into `room`, which may be smaller, as a stopped box; hal_store_write() keeps that. After hal_store_read(),
+ * box_open() makes it a box again that box_print() takes; it changes nothing in it. Both are false if there
+ * is no box, or no room for 8 changes. */
+bool box_copy(const black_box *b, black_box *copy, uint32_t *room, size_t bytes);
+bool box_open(black_box *b, uint32_t *room, size_t bytes, const box_channel *channels, uint8_t count);
 
 /* Writes the box as text, up to 30 bytes for a change, with `put`, which may wait. `device` is a
  * name without blanks, `ask` the line that makes this firmware print its box, without its end:

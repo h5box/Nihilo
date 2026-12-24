@@ -940,7 +940,8 @@ and commands of the record become stimuli. The firmware notices them a little af
 much later depends on where its loop is; so the script is played up to six times, each input moved by what the last
 run was late. Contacts do not bounce by themselves, as every bounce that was seen is in the record.
 Measured values are equal if they are within two steps of what the other had within the slack around that moment,
-states if the other had the same one, events if they come in order. Then:
+states if the other had the same one, events if they come in order; of a count, which goes on over a reset, only
+how far it has gone since the record began. Then:
 
 1. Another piece of the same design? Each value with a tolerance, and each supply, is moved alone and the record of
    that kept. Least squares within the tolerances give the one set of deviations that comes closest

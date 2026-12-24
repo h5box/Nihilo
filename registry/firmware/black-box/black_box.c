@@ -66,6 +66,13 @@ static uint32_t check(const uint32_t *room) {
     return ~(room[NEXT] << 16 ^ room[USED]);
 }
 
+/* Whether this firmware has left a box in the room, and it is whole. */
+static bool is_ours(const black_box *b) {
+    const uint32_t *room = b->room;
+    return room[MAGIC] == IS_BOX && room[LAYOUT] == layout(b) && room[CHECK] == check(room) &&
+           room[NEXT] < b->entries && room[USED] <= b->entries;
+}
+
 static bool is_text(const black_box *b, uint32_t id) {
     return id < b->count && (b->channels[id].kind == BOX_COMMAND || b->channels[id].kind == BOX_EVENT);
 }
@@ -136,9 +143,7 @@ bool box_begin(black_box *b, uint32_t *room, size_t bytes, const box_channel *ch
     b->entries = (uint32_t)(words - head) / 2;
     if (b->entries > UINT16_MAX)
         b->entries = UINT16_MAX;
-    bool ours = room[MAGIC] == IS_BOX && room[LAYOUT] == layout(b) && room[CHECK] == check(room) &&
-                room[NEXT] < b->entries && room[USED] <= b->entries;
-    if (!ours)
+    if (!is_ours(b))
         box_empty(b);
     if (room[STOPPED])
         return true;
@@ -191,6 +196,41 @@ void box_go_on(black_box *b) {
     b->room[CAUSE] = cause;
 }
 
+bool box_copy(const black_box *b, black_box *copy, uint32_t *room, size_t bytes) {
+    size_t words = bytes / 4, head = FIRST_VALUES + 2u * b->count;
+    *copy = (black_box){.room = room, .channels = b->channels, .count = b->count};
+    if (!b->entries || words < head + 16)
+        return false;
+    copy->entries = (uint32_t)(words - head) / 2 < b->entries ? (uint32_t)(words - head) / 2 : b->entries;
+    for (uint32_t i = 0; i < words; i++)
+        room[i] = i < head ? b->room[i] : 0;
+    room[LAYOUT] = layout(copy);
+    room[NEXT] = room[USED] = 0;
+    uint32_t at = b->room[USED] < b->entries ? 0 : b->room[NEXT];
+    for (uint32_t n = b->room[USED]; n; n--) {
+        const uint32_t *e = entry(b, at);
+        keep(copy, e[0] >> SHIFT, e[0] & LONGEST, e[1]);
+        at = at + 1 == b->entries ? 0 : at + 1;
+    }
+    room[CHECK] = check(room);
+    box_stop(copy);
+    return true;
+}
+
+bool box_open(black_box *b, uint32_t *room, size_t bytes, const box_channel *channels, uint8_t count) {
+    size_t words = bytes / 4, head = FIRST_VALUES + 2u * count;
+    *b = (black_box){.room = room, .channels = channels, .count = count};
+    if (count > BOX_CHANNELS || words < head + 16)
+        return false;
+    b->entries = (uint32_t)(words - head) / 2;
+    /* The original may have had less room than this. */
+    while (b->entries >= 8 && !is_ours(b))
+        b->entries--;
+    if (b->entries < 8)
+        b->entries = 0;
+    return b->entries;
+}
+
 bool box_stopped(const black_box *b) {
     return b->entries && b->room[STOPPED];
 }
@@ -231,7 +271,7 @@ static void print_signed(printer *p, int32_t value) {
 
 void box_print(const black_box *b, const char *device, const char *ask,
                void (*put)(void *to, const char *text, size_t n), void *to) {
-    static const char *const KINDS[] = {" input ", " measured ", " state ", " command ", " event "};
+    static const char *const KINDS[] = {" input ", " measured ", " state ", " count ", " command ", " event "};
     printer p = {put, to, ~0u};
     if (!b->entries)
         return;

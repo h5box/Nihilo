@@ -765,7 +765,7 @@ static void clock(nh_part *p, driver *d, bool high) {
             nh_fault(p, "SCLK period of %.0f ns, at least 100 ns are needed",
                      (double)(nh_now(p) - d->clock_at) / NH_NS);
         d->clock_at = nh_now(p);
-        nh_drive(p, PIN_SDO, !give(d) ? NH_LOW : HUNDRED ? NH_Z : NH_HIGH); /* the DRV8353 only pulls down */
+        nh_drive(p, PIN_SDO, give(d) ? NH_Z : NH_LOW); /* it only pulls down */
         return;
     }
     take(d, nh_level(p, PIN_SDI));

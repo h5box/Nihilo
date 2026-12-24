@@ -142,6 +142,10 @@ fn parted(r: &ReplayReport, p: &Parting) -> String {
     let at = moment(p.at + r.zero);
     let channel = |c: usize| &r.record.channels[c];
     match &p.what {
+        Apart::Value { channel: c, device, simulated } if channel(*c).kind == Kind::Count => {
+            let simulated = simulated.unwrap_or(0);
+            format!("until {at} `{}` has gone on by {device} in the device and by {simulated} in the simulation", channel(*c).name)
+        }
         Apart::Value { channel: c, device, simulated } => {
             let c = channel(*c);
             let simulated = simulated.map_or("no value".into(), |v| c.show(v));
@@ -208,6 +212,12 @@ fn findings(s: &Sound, r: &ReplayReport) -> Diags {
         Apart::Value { channel, .. } | Apart::Text { channel, .. } => r.record.channels[*channel].name.clone(),
         _ => "reset".into(),
     };
+    if r.forgotten {
+        let text = format!("{}, and the box has forgotten what made it so: nothing can be said about what follows", parted(r, p));
+        let help = "give the box more room, so that it goes back to the start of the program, and record it again";
+        all.push(Diag::error("H029", text).about(about).help(help).data(data));
+        return all;
+    }
     if r.tolerated {
         let text = format!("{}, which is within the tolerances of its parts", parted(r, p));
         let help =
@@ -215,7 +225,16 @@ fn findings(s: &Sound, r: &ReplayReport) -> Diags {
         all.push(Diag::warning("H026", text).about(about).help(help).data(data));
         return all;
     }
+    // Before the program has noted anything else.
+    let at_start = p.at <= r.scenario.first().map_or(f64::INFINITY, |s| s.at);
+    let kept = at_start
+        && r.record.boots[r.from_boot].cause != 0
+        && matches!(&p.what, Apart::Value { channel, .. }
+        if r.record.channels[*channel].kind == Kind::State);
     let help = match &r.explanations[..] {
+        [] if kept => "the record begins with a restart: if the firmware keeps this number over one, note it as BOX_COUNT, whose \
+                       beginning is not compared"
+            .into(),
         [] => {
             "no single number of the design explains it: look at what the simulation leaves out, docs/STATUS.md, and at the solder joints"
                 .into()
@@ -245,7 +264,8 @@ fn scenario(d: &Design, name: &str, r: &ReplayReport) -> String {
     let word: String = name.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' }).collect();
     let mut out = format!("// What `{}` recorded, as `nihilo replay` played it.\n", r.record.device.escape_default());
     let kinds = |kind| r.record.channels.iter().filter(move |c| c.kind == kind).map(|c| c.name.escape_default().to_string());
-    let measured: Vec<String> = kinds(Kind::Measured).chain(kinds(Kind::State)).chain(kinds(Kind::Event)).collect();
+    let measured: Vec<String> =
+        kinds(Kind::Measured).chain(kinds(Kind::State)).chain(kinds(Kind::Count)).chain(kinds(Kind::Event)).collect();
     if !measured.is_empty() {
         let _ = writeln!(out, "// The record also has {}: say in `expect` what they should have been.", measured.join(", "));
     }

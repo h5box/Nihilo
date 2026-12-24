@@ -485,8 +485,10 @@ and the motors of a machine move them, see "Machines".
 
 ## Records of real devices
 
-`nihilo replay` has only been tried on records that simulated devices with a hidden defect have written; no
-record of a real one has been played yet.
+`nihilo replay` has been tried on records that simulated devices with a hidden defect have written, and on one of a real
+ESP32-C3 with nothing around it (`plan/truth/records/box-revision-0.4.txt`): there it named the one thing in which chip and
+simulation differed, 20000 rounds of a loop that take 1.752 ms and not 1.502 ms. No record of a real device with sensors
+or a motor has been played yet.
 
 - It explains a difference by one number of the design. Two defects at once, a broken solder joint, a missing part and a
   chip that is damaged inside are not among the candidates, and neither are diodes and transistors.

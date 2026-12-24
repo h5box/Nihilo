@@ -1638,6 +1638,11 @@ The file has no complete box: lines are missing or changed, or it is from a newe
 from `@box` to `@end`. The lines before and after do no harm; of several boxes the last one counts. Without
 a file, `nihilo replay` looks for `*.box` in `records` of the project.
 
+The box knows what the firmware noted, not that a supply was at 24 V or a plug was in. If the harness does not start that
+way by itself, `--like SCENARIO` begins as that scenario does at 0 s; a record that is kept remembers it. A box that
+came over CAN is a list of frames as `candump` writes them, `702#1122` or `702##11122` at the end of a line: the
+characters in the frames of one identifier are put together.
+
 ### H022 - The record names something that the design does not have
 
 An input of the box is called like the knob of the part it comes from, `sw.pressed` or `env.temperature`,
@@ -1683,6 +1688,12 @@ larger `step`.
 
 The replay moves each input until the simulated firmware notes it at the moment the real one did. Here that did
 not succeed within 25 ms. Note an input where the firmware reads it, each time it reads it.
+
+### H029 - The record begins too late to be judged
+
+A state of the program is another one than in the simulated device from the first moment that the box still knows.
+What brought the device there, a command or a count, came before and is overwritten, so nobody can tell a defect
+from a past that is not known. Give the box more room, or stop it earlier, and record it once more.
 
 ## Production test
 

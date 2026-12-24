@@ -64,6 +64,8 @@ pub struct ReplayReport {
     pub off: f64,
     pub scenario: Vec<Step>,
     pub parting: Option<Parting>,
+    /// It is there from the first moment, in a state of the program of whose making the box knows nothing any more.
+    pub forgotten: bool,
     /// A device within the tolerances of its parts does that as well.
     pub tolerated: bool,
     /// Those that explain it about equally well, the best first.
@@ -112,6 +114,7 @@ pub fn replay(p: &Project, d: &Design, text: &str, o: &ReplayOptions, w: &mut Wa
         off,
         scenario: script.steps(),
         parting: rules.part(&device, &simulated, end),
+        forgotten: false,
         tolerated: false,
         explanations: Vec::new(),
         tried: 0,
@@ -119,6 +122,12 @@ pub fn replay(p: &Project, d: &Design, text: &str, o: &ReplayOptions, w: &mut Wa
         record: record.clone(),
     };
     let Some(parting) = report.parting.clone() else { return Ok(report) };
+    if let (Some(from), Apart::Value { channel, .. }) = (record.boots[script.boot].from, &parting.what) {
+        report.forgotten = record.channels[*channel].kind == Kind::State && parting.at + script.zero <= from + o.slack;
+        if report.forgotten {
+            return Ok(report);
+        }
+    }
 
     w.say(format!("they part at {:.3} s; asking whether another piece of the same design does that", parting.at));
     let mut pieces = Pieces::new(d, &surface, &script);

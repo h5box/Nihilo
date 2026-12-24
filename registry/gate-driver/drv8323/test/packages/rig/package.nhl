@@ -339,3 +339,112 @@ module Stage100 {
         spi.SDO -- u.SDO
     }
 }
+
+// The first stage with the version that takes its settings over SPI.
+module StageBySpi {
+    port vbus 24V
+    port v3v3 3.3V
+    port gnd ground
+    port fault
+
+    u: Drv8323s
+    u.VM -- vbus
+    u.VDRAIN -- vbus
+    u.PGND -- gnd
+    u.AGND -- gnd
+    u.EP -- gnd
+    u.VREF -- v3v3
+    u.CPL -- cfly: Cap(100nF, volts: 50V) { near u.CPH within 5mm } -- u.CPH
+    u.VCP -- cvcp: Cap(1uF, volts: 25V) { near u.VCP within 5mm } -- vbus
+    u.DVDD -- cdvdd: Cap(1uF, volts: 10V) { near u.DVDD within 4mm } -- gnd
+    vbus -- cvm: Cap(100nF, volts: 50V) -- gnd
+    v3v3 -- cref: Cap(100nF) -- gnd
+    v3v3 -- rfault: Res(10k) -- fault -- u.nFAULT
+    v3v3 -- rsdo: Res(1k) -- u.SDO
+    u.CAL -- gnd
+    vbus -- cbus: Cap(10uF, volts: 50V) -- gnd
+
+    // What the scenarios let flow on average.
+    net PHASE_A amps 5A
+    net SHUNT_A amps 5A
+    u.SHA -- PHASE_A
+    u.SPA -- SHUNT_A
+    net PHASE_B amps 5A
+    net SHUNT_B amps 5A
+    u.SHB -- PHASE_B
+    u.SPB -- SHUNT_B
+    net PHASE_C amps 5A
+    net SHUNT_C amps 5A
+    u.SHC -- PHASE_C
+    u.SPC -- SHUNT_C
+    qah: Bsc014n06ns
+    qal: Bsc014n06ns
+    qah.D -- vbus
+    qah.G -- u.GHA
+    qah.S -- u.SHA
+    qal.D -- u.SHA
+    qal.G -- u.GLA
+    qal.S -- u.SPA
+    u.SPA -- rsa: Shunt -- gnd
+    u.SNA -- gnd
+
+    qbh: Bsc014n06ns
+    qbl: Bsc014n06ns
+    qbh.D -- vbus
+    qbh.G -- u.GHB
+    qbh.S -- u.SHB
+    qbl.D -- u.SHB
+    qbl.G -- u.GLB
+    qbl.S -- u.SPB
+    u.SPB -- rsb: Shunt -- gnd
+    u.SNB -- gnd
+
+    qch: Bsc014n06ns
+    qcl: Bsc014n06ns
+    qch.D -- vbus
+    qch.G -- u.GHC
+    qch.S -- u.SHC
+    qcl.D -- u.SHC
+    qcl.G -- u.GLC
+    qcl.S -- u.SPC
+    u.SPC -- rsc: Shunt -- gnd
+    u.SNC -- gnd
+
+
+    harness {
+        bench: BenchSupply
+        bench.P -- vbus
+        bench.N -- gnd
+        cmd: Commander
+        cmd.VCC -- v3v3
+        cmd.GND -- gnd
+        motor: Coils
+        scope: Scope
+        scope.X -- u.SHA
+        scope.Y -- u.SOA
+        scope.Z -- u.SOB
+        short: Fault
+        short.A -- u.SHA
+        short.B -- gnd
+        source: Fault
+        source.A -- u.SHA
+        source.B -- vbus
+        motor.U -- u.SHA
+        motor.V -- u.SHB
+        motor.W -- u.SHC
+        cmd.INHA -- u.INHA
+        cmd.INLA -- u.INLA
+        cmd.INHB -- u.INHB
+        cmd.INLB -- u.INLB
+        cmd.INHC -- u.INHC
+        cmd.INLC -- u.INLC
+        cmd.ENABLE -- u.ENABLE
+        spi: Master
+        spi.VCC -- v3v3
+        spi.GND -- gnd
+        spi.SCLK -- u.SCLK
+        spi.SDI -- u.SDI
+        spi.nSCS -- u.nSCS
+        spi.SDO -- u.SDO
+    }
+}

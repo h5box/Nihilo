@@ -16,11 +16,18 @@ pub enum Kind {
     Input,
     Measured,
     State,
+    /// Goes on over a reset, so it may begin anywhere.
+    Count,
     Command,
     Event,
 }
 
 impl Kind {
+    /// Every value is something of its own.
+    pub fn is_exact(self) -> bool {
+        matches!(self, Kind::State | Kind::Count)
+    }
+
     pub fn is_text(self) -> bool {
         matches!(self, Kind::Command | Kind::Event)
     }
@@ -224,6 +231,7 @@ impl Reader {
                     Some("input") => Kind::Input,
                     Some("measured") => Kind::Measured,
                     Some("state") => Kind::State,
+                    Some("count") => Kind::Count,
                     Some("command") => Kind::Command,
                     Some("event") => Kind::Event,
                     _ => return Err("a channel of an unknown kind".into()),

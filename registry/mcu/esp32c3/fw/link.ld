@@ -67,6 +67,9 @@ SECTIONS {
         . = ALIGN(4);
         _enoinit = .;
     } > RAM :data
+    /* From here on the ROM uses the RAM in every start: buffers of the download mode, its stack, its variables
+     * (bootloader.ld of ESP-IDF 5.3) */
+    ASSERT(SIZEOF(.noinit) == 0 || _enoinit <= 0x3fccae00, "what a reset shall leave as it is lies where the ROM writes")
 
     _estack = ORIGIN(RAM) + LENGTH(RAM);
     ASSERT(_estack - _enoinit >= 4096, "static data leaves less than 4 KiB of RAM for the stack")
