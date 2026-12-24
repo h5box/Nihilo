@@ -184,11 +184,11 @@ static void act(twins *t) {
     event e;
     if (what < 30 && MODEL.i2c_start && t->on)
         e = some_transfer();
-    else if (what < 50)
+    else if (what < 50 && PINS > 0)
         return wiggle(t);
     else if (what < 60 && STIMULI > 0)
         e = some_setting();
-    else if (what < 65)
+    else if (what < 65 && PINS > 0)
         e = some_voltage();
     else if (what < 68)
         e = (event){.what = SUPPLY, .yes = t->on = below(4) != 0};

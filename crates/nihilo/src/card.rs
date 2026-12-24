@@ -220,6 +220,9 @@ fn pin(x: &PinDef) -> String {
     if x.required {
         add("must be wired".into());
     }
+    if x.inside {
+        add("out of reach of a plug".into());
+    }
     s
 }
 

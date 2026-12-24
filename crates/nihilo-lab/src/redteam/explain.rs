@@ -3,7 +3,7 @@
 
 use super::acts::What;
 use super::attack::{Attack, Cause, During, Move, volts};
-use super::device::{Spared, Surface};
+use super::device::{Spared, Surface, Wired};
 use super::harm::{self, HEAT_SECONDS, Harm};
 use super::lists::{Clamp, Facts, shown};
 use super::proof::Proof;
@@ -90,8 +90,8 @@ fn beyond_its_range(d: &Design, a: &Attack) -> Option<String> {
 }
 
 /// Contacts that no spark was sent into.
-pub fn untouched(surface: &Surface) -> Option<Diag> {
-    let Surface { grounded, loose, spared, .. } = surface;
+pub fn untouched(spared: &Spared) -> Option<Diag> {
+    let Spared { grounded, loose, inside, wired } = spared;
     let mut parts = Vec::new();
     if !grounded.is_empty() {
         parts.push(format!("{} (on ground)", grounded.join(", ")));
@@ -99,21 +99,24 @@ pub fn untouched(surface: &Surface) -> Option<Diag> {
     if !loose.is_empty() {
         parts.push(format!("{} (not connected)", loose.join(", ")));
     }
+    if !inside.is_empty() {
+        parts.push(format!("{} (in the housing of the connector)", inside.join(", ")));
+    }
     // As the source writes it.
-    let class = |s: &Spared| json!(s.class).as_str().unwrap_or_default().replace('_', "-");
-    for s in spared {
+    let class = |s: &Wired| json!(s.class).as_str().unwrap_or_default().replace('_', "-");
+    for s in wired {
         parts.push(format!("{} (wired to the harness, but {} is of class `{}`)", s.pins.join(", "), s.part, class(s)));
     }
     let text = format!("contacts that were not struck: {}", parts.join("; "));
     let mut help = Vec::new();
-    if !spared.is_empty() {
+    if !wired.is_empty() {
         help.push("no spark and no wrong wire was tried there: if hands or cables reach them, say `class connector` in the package");
     }
     if !grounded.is_empty() {
         help.push("a spark into ground lifts the whole device, which only a measurement on the finished one can judge");
     }
-    let named = |s: &Spared| json!({ "part": s.part, "class": class(s), "pins": s.pins });
-    let data = json!({ "ground": grounded, "open": loose, "spared": spared.iter().map(named).collect::<Vec<_>>() });
+    let named = |s: &Wired| json!({ "part": s.part, "class": class(s), "pins": s.pins });
+    let data = json!({ "ground": grounded, "open": loose, "inside": inside, "spared": wired.iter().map(named).collect::<Vec<_>>() });
     (!parts.is_empty()).then(|| {
         let note = Diag::note("R009", text).data(data);
         if help.is_empty() { note } else { note.help(help.join("; ")) }

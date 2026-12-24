@@ -380,6 +380,7 @@ fn pin(name: String, pad: String) -> PinDef {
         farads: None,
         resolution: None,
         required: false,
+        inside: false,
     }
 }
 

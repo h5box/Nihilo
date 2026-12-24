@@ -917,6 +917,7 @@ for good in `rating { amps 500mA }`.
 | `clamp-max 4mA` | what its clamp diodes bear for good; 5 mA where nothing is said |
 | `resolution 7.8uV` | the smallest difference of voltage that the part tells here: the simulator solves the net that finely |
 | `required` | must be wired even though nothing drives it |
+| `inside` | of a connector: ends in its housing, behind a transformer or at a lamp, where no plug reaches it. `fab` sends no spark there and mixes up no wires |
 
 A converter or an amplifier that tells less than 100 µV apart says so with **`resolution`** on each input
 that its model reads finely, or `nihilo sim` rounds away what it measures: elsewhere a net counts as

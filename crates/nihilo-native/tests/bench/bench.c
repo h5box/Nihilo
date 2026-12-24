@@ -65,6 +65,8 @@ struct bench {
     talker talker[MAX_PORTS];
     nh_out sends[MAX_PINS]; /* a message under way, which goes before `drive` */
     char said[MAX_TEXT], log[MAX_TEXT];
+    uint8_t aired[NH_RADIO_BYTES];
+    size_t air; /* bytes of the last packet */
 };
 
 bench *bench_new(const nh_model *m, int pins) {
@@ -384,6 +386,13 @@ void bench_tell(bench *b, int port, const nh_msg *m) {
     told(b, port, m);
     settle(b);
 }
+
+uint32_t bench_spi(bench *b, int port, uint32_t in, int bits) {
+    bench_check(b->on && b->m->spi, "the model answers on SPI", __FILE__, __LINE__);
+    uint32_t out = b->m->spi(&b->part, moved(b), port, in, bits);
+    settle(b);
+    return out;
+}
 const nh_msg *bench_listens(const bench *b, int port) {
     return b->talker[port].listens ? &b->talker[port].as : NULL;
 }
@@ -671,6 +680,20 @@ void nh_console(nh_part *p, uint8_t byte) {
     size_t n = strlen(p->b->said);
     if (n + 1 < MAX_TEXT)
         p->b->said[n] = (char)byte;
+}
+
+void nh_radio(nh_part *p, const void *bytes, size_t length) {
+    p->b->air = length < NH_RADIO_BYTES ? length : NH_RADIO_BYTES;
+    memcpy(p->b->aired, bytes, p->b->air);
+}
+const void *bench_aired(const bench *b, size_t *length) {
+    *length = b->air;
+    return b->aired;
+}
+void bench_radio(bench *b, const void *bytes, size_t length) {
+    if (b->on && b->m->radio)
+        b->m->radio(&b->part, moved(b), bytes, length);
+    settle(b);
 }
 
 static void add_line(bench *b, const char *mark, const char *format, va_list args) {

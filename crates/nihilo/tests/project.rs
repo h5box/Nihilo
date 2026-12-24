@@ -814,8 +814,8 @@ fn headers_are_explained_by_name() {
             assert!(text.contains(holds) && text.contains(&format!("package {package}")), "{what}: {text}");
         }
     }
-    // Drivers keep this one to themselves.
-    assert_eq!(codes(&nihilo(&dir.0, &["explain", "font8x8.h"])), ["E010"]);
+    // Models of displays keep this one to themselves.
+    assert_eq!(codes(&nihilo(&dir.0, &["explain", "st77xx.h"])), ["E010"]);
 
     let v = nihilo(&dir.0, &["explain", "board.h"]);
     assert_eq!(codes(&v), ["E001"]);

@@ -384,7 +384,7 @@ fn what_is_there_already() {
         assert_eq!(bought(&all, r), [("you, who have it".into(), 0)]);
         assert!(!all.cpl.iter().any(|row| row[0] == *r), "{r}");
     }
-    let [with, without] = [plain, &d].map(|d| nihilo_fab::cost(d, l, 0.0, 5));
+    let [with, without] = [plain, &d].map(|d| nihilo_fab::cost(d, l, &nihilo_fab::Bodies::default(), 5));
     // Five pieces are the smallest order, 15 are needed.
     let lamp = 0.0862 * 3.0;
     assert!((with.parts_usd - without.parts_usd - lamp).abs() < 1e-9, "{} {}", with.parts_usd, without.parts_usd);

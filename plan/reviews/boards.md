@@ -22,7 +22,7 @@ Whoever repairs a line writes a promise, a scenario or a check that fails withou
 | `arm` | A1, A2, B1, H2, H4, A3 | H1, H3, H6, H7, B4 with `machine`, B5, B6, A4 |
 | `joint` | J1, B1 (comments), B2, J2 | B3, B5, J4 |
 | `layers` | R1, R2, R3 | R4, R5, R6, B5, B6 |
-| `parts-io` | | the comment "as in Molex's series" in `connector/spox` (H5) |
+| ~~`parts-io`~~ | | ~~the comment "as in Molex's series" in `connector/spox` (H5)~~ |
 
 H1 is the most serious one: the board whose only task is to cut the 24 V can lose that ability without anybody noticing. Until it is repaired, the README of the
 hub says so in its first lines, with "never on a battery without a fuse of its own".
