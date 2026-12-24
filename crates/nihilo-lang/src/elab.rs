@@ -330,8 +330,10 @@ impl<'p> Elab<'p> {
                 }
                 "use" => self.use_statement(n),
                 "part" | "module" => self.define(n, path, &version),
+                "solid" => self.solids.push(n.clone()),
+                "gear" => self.gears.push(n.clone()),
                 "brief" => {}
-                _ => self.diags.push(unknown(&n.head, &file, &["package", "brief", "use", "part", "module"])),
+                _ => self.diags.push(unknown(&n.head, &file, &["package", "brief", "use", "part", "module", "solid", "gear"])),
             }
         }
         self.loading.pop();

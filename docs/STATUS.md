@@ -160,6 +160,8 @@ that out: see on the first boards by how much.
   discs under rollers and pins, at room temperature and for one load, not for thousands of hours. Not
   computed: friction and efficiency, wear, the pins themselves, their seats, the bearings, and what
   the errors of a printer add to the backlash, which is that of the `play` alone.
+- The drive `gear/cycloid-m6c12` is a drawing that fits together. Nobody has built it. How deep the threads in the
+  rotor of its motor are, and the holes for threaded inserts, are assumed.
 - The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against
   the walls, sizes and corners that two makers publish. Not looked at: how thin and long the tool has to be, how the
   block is clamped, threads, tolerances of fits, warping. Nobody quotes a price for it, and what it costs is not in
