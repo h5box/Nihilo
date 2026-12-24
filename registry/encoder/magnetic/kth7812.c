@@ -219,6 +219,7 @@ static void power(nh_part *p, void *state, bool on) {
         fresh.own[i] = m->delivered ? m->own[i] : MAKERS[i];
     *m = fresh;
     magnet_start(p, &m->magnet);
+    grounded(p, PIN_TEST, "TEST");
     nh_pull(p, PIN_MOSI, NH_HIGH);
     nh_pull(p, PIN_CS, NH_HIGH);
     nh_pull(p, PIN_SCLK, NH_HIGH);

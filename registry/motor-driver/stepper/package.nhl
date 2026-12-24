@@ -14,8 +14,7 @@ part A4988 {
     pin 5 CP2 passive required
     pin 6 VCP power-out required
     pin 7 20 25 NC no-connect
-    // It needs 0.22 uF to ground, which the catalog of capacitors does not have yet. 7 V; how far it
-    // may be off is an estimate.
+    // 7 V; how far it may be off is an estimate.
     pin 8 VREG power-out operating 6.3V..7.7V
     pin 9 MS1 input cell logic pull 100k
     pin 10 MS2 input cell logic pull 50k
@@ -41,6 +40,7 @@ part A4988 {
     need decoupling VDD 100nF within 5mm
     need decoupling VBB1 100nF within 5mm
     need decoupling VBB2 100nF within 5mm
+    need decoupling VREG 220nF within 5mm
     // A diode of a transistor drops 1.2 V at 1.5 A. The voltage of the pump is an estimate.
     model {
         switch h1a VBB1 OUT1A ron 320mohm roff 1e8ohm
@@ -133,7 +133,6 @@ part Drv8825 {
     pin 12 AVREF analog operating 1V..3.5V absolute -0.3V..4V required
     pin 13 BVREF analog operating 1V..3.5V absolute -0.3V..4V required
     pin 14 28 GND ground
-    // It needs 0.47 uF to ground, which the catalog of capacitors does not have yet.
     pin 15 V3P3OUT power-out operating 3.2V..3.4V max 1mA
     pin 16 nRESET input cell logic pull 100k
     pin 17 nSLEEP input cell logic pull 1M
@@ -151,6 +150,7 @@ part Drv8825 {
     pin EP PAD ground
     need decoupling VMA 100nF within 5mm
     need decoupling VMB 100nF within 5mm
+    need decoupling V3P3OUT 470nF within 5mm
     // Estimates: the diodes of the transistors and the voltage of the pump.
     model {
         switch ha1 VMA AOUT1 ron 200mohm roff 1e8ohm

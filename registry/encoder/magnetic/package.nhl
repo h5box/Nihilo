@@ -253,6 +253,7 @@ part Kth7812 {
     pin 10 TEST input supply VDD vih 0.8 vil 0.2 required
     pin 11 MGL output cell out
     pin 12 SCLK input cell in
+    // Two ranges in the document: 3 V to 3.6 V and 4.5 V to 5.5 V, with nothing said about what lies between.
     pin 13 VDD power-in operating 3V..5.5V
     pin 14 NC no-connect
     pin 15 U output cell out

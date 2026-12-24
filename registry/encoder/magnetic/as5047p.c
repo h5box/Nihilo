@@ -306,6 +306,7 @@ static void power(nh_part *p, void *state, bool on) {
     if (!on)
         return;
     magnet_start(p, &a->magnet);
+    grounded(p, PIN_TEST, "Test");
     a->own[SETTINGS1 - ZPOSM] = 1;
     a->target = NO_WRITE;
     a->ready_at = nh_now(p) + START;

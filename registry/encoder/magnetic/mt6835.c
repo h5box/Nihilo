@@ -267,6 +267,8 @@ static void power(nh_part *p, void *state, bool on) {
         return;
     *m = (mt6835){.ready_at = nh_now(p) + START, .pulses_at = nh_now(p) + PULSES_START};
     magnet_start(p, &m->magnet);
+    grounded(p, PIN_TEST, "TEST");
+    grounded(p, PIN_TEST_EN, "TEST_EN");
     /* As the maker leaves them, but for the bits that he keeps to himself: they read 0 here. */
     m->own[TURNING] = 7;
     m->own[TURNING + 1] = 3 << 4;

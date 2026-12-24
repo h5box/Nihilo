@@ -24,6 +24,12 @@ static inline double magnet_turns(const magnet *m, nh_time t) {
     return m->turns + m->hertz * seconds;
 }
 
+/* A pin for the maker's tests, to be tied to ground. */
+static inline void grounded(nh_part *p, int pin, const char *name) {
+    if (nh_volts(p, pin) > 0.5)
+        nh_fault(p, "%.1f V at %s: the maker tests with it, a circuit ties it to ground", nh_volts(p, pin), name);
+}
+
 static inline void magnet_start(nh_part *p, magnet *m) {
     *m = (magnet){nh_stimulus(p, STIM_ANGLE) / 360, nh_stimulus(p, STIM_SPEED), nh_now(p), 0x9e3779b97f4a7c15u};
 }
