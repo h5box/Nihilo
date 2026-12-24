@@ -196,7 +196,8 @@ make bit by bit.
 
 A pulse train (`nh_pwm`, and `nh_pwm_around` with the pulse at both ends of the period) is told to those who hear it
 if all of them take it as a message; otherwise it makes edges on the wire. A part that is told may answer that it wants the
-edges, and may ask to be asked again (`nh_pulses_again`), always at the start of a period. In `exact` there are always edges.
+edges, and may ask to be asked again (`nh_pulses_again`), always at the start of a period. A part that would
+rather make its edges itself, as a timer whose pulses change, asks before whether anybody is told (`nh_pulses_heard`). In `exact` there are always edges.
 
 ### Shafts
 

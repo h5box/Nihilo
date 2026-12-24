@@ -110,6 +110,9 @@
 #define STIM_CLOCK_ERROR 0
 #define STIM_SLOW_CLOCK 1
 #define STIM_REFERENCE 2
+#define STIM_ADC_OFFSET 3
+#define STIM_ADC_GAIN 4
+#define STIM_ADC_NOISE 5
 #define PARAM_HSE 0
 #define PARAM_LSE 1
 #define ELEM_DAC1_VOLTS 0

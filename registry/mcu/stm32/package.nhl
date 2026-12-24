@@ -219,6 +219,11 @@ part Stm32g431cb {
     stimulus clock-error 0% -2.9%..2.1% bench -2.9%..2.1% "deviation of the internal oscillators"
     stimulus slow-clock 32kHz 29.5kHz..34kHz bench 29.5kHz..34kHz "low-speed oscillator, which clocks the watchdog"
     stimulus reference 1.212V 1.182V..1.232V bench 1.182V..1.232V "internal voltage reference"
+    // Table 62 after calibration, in steps of 12 bits: the largest offset and gain error, and as noise
+    // the SNR of 66.9 dB, at worst 65 dB, less the 0.29 steps of rounding.
+    stimulus adc-offset 0 -4..4 bench -4..4 "offset of the converters to digital, in steps"
+    stimulus adc-gain 0 -6.6..6.6 bench -6.6..6.6 "error of the converters to digital at full scale, in steps"
+    stimulus adc-noise 0.59 0..0.76 bench 0.59..0.76 "scatter of the converters to digital, in steps rms"
 
     port swd SWD { swdio PA13; swclk PA14 }
 
@@ -572,6 +577,11 @@ part Stm32g474rb {
     stimulus clock-error 0% -2.9%..2.1% bench -2.9%..2.1% "deviation of the internal oscillators"
     stimulus slow-clock 32kHz 29.5kHz..34kHz bench 29.5kHz..34kHz "low-speed oscillator, which clocks the watchdog"
     stimulus reference 1.212V 1.182V..1.232V bench 1.182V..1.232V "internal voltage reference"
+    // Table 62 after calibration, in steps of 12 bits: the largest offset and gain error, and as noise
+    // the SNR of 66.9 dB, at worst 65 dB, less the 0.29 steps of rounding.
+    stimulus adc-offset 0 -4..4 bench -4..4 "offset of the converters to digital, in steps"
+    stimulus adc-gain 0 -6.6..6.6 bench -6.6..6.6 "error of the converters to digital at full scale, in steps"
+    stimulus adc-noise 0.59 0..0.76 bench 0.59..0.76 "scatter of the converters to digital, in steps rms"
     // The outputs of DAC1 and DAC2, which soc/dac.c sets and switches on
     model {
         supply dac1 DAC1 VSSA volts 0V ohms 50ohm

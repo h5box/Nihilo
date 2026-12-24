@@ -103,6 +103,7 @@ uint16_t hal_adc_read(hal_adc in) {
 /* The maker measured the reference at 3.0 V, DS table 24. */
 #define VREFINT_CAL 0x1fff75aau
 
+/* The voltage of VREF+, against which hal_adc_read() measures; it is the supply where the two are joined. */
 uint32_t hal_supply_mv(void) {
     adc_on();
     uint32_t sum = 0;

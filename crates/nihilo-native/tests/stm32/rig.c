@@ -393,6 +393,8 @@ void rig_new(void) {
     bench_stimulus(b, STIM_CLOCK_ERROR, 0);
     bench_stimulus(b, STIM_SLOW_CLOCK, 32e3);
     bench_stimulus(b, STIM_REFERENCE, 1.212);
+    for (int i = STIM_ADC_OFFSET; i <= STIM_ADC_NOISE; i++) /* codes can be foretold; adc.c tries the errors */
+        bench_stimulus(b, i, 0);
     memset(r.flash, 0xff, sizeof r.flash);
     vector(0, 0x20005800);
     vector(1, START | 1);

@@ -18,7 +18,8 @@ enum {
 #define RESET_PULSE (20 * NH_US)     /* RM 7.1.2 */
 /* From the end of a reset to the first instruction. DS table 28 has no number; an estimate. */
 #define RESET_DELAY (10 * NH_US)
-/* RM 6.1.5 asks for a wait for VOSF and has no number for it, nor has DS; an estimate. */
+/* DS table 36: typically, and 40 us at the most, waking on HSI16 with AHB / 8. The changes to and from the
+ * boost of range 1 have no number; taken for the same, an estimate. */
 #define VOLTAGE_DELAY (20 * NH_US)
 
 /* ----------------------------------------------------------------- resets */

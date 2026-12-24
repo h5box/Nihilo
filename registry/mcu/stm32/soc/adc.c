@@ -314,11 +314,27 @@ static double adc_ratio(nh_part *p, chip *c, int n, int channel) {
     return volts / reference;
 }
 
+/* About a normal distribution, with a deviation of 1: the same moment always has the same noise. */
+static double adc_noise(nh_time now, int n) {
+    uint64_t x = (uint64_t)now * ADCS + (uint64_t)n + 0x9e3779b97f4a7c15u; /* splitmix64 */
+    x = (x ^ x >> 30) * 0xbf58476d1ce4e5b9u;
+    x = (x ^ x >> 27) * 0x94d049bb133111ebu;
+    x ^= x >> 31;
+    double sum = 0;
+    for (int i = 0; i < 4; i++)
+        sum += ((double)(x >> 16 * i & 0xffff) + 0.5) / 65536 - 0.5;
+    return sum * 1.7320508075688772; /* four of a variance of 1/12 each */
+}
+
 /* The input is taken now. */
 static void take_sample(nh_part *p, chip *c, int n, int channel) {
     adc *a = &c->adc[n];
     int factor = (int)(a->difsel >> channel & 1 ? a->calfact >> 16 : a->calfact) & 0x7f;
-    double code = adc_ratio(p, c, n, channel) * 4096 + 0.5 + FACTOR - (a->calibrated ? factor : 0);
+    double ratio = adc_ratio(p, c, n, channel);
+    /* How far two converters of a piece agree is not published: neighbours err to opposite sides. */
+    double off = nh_stimulus(p, STIM_ADC_OFFSET) + nh_stimulus(p, STIM_ADC_GAIN) * ratio;
+    double code = ratio * 4096 + 0.5 + FACTOR - (a->calibrated ? factor : 0) + (n & 1 ? -off : off) +
+                  nh_stimulus(p, STIM_ADC_NOISE) * adc_noise(c->now, n);
     /* 21.4.22: fewer bits are the upper ones. */
     uint32_t mask = 0xfff & ~(BIT(2 * (a->cfgr >> 3 & 3)) - 1);
     a->code = (code <= 0 || !(code == code) ? 0 : code >= 4095 ? 4095 : (uint32_t)code) & mask;

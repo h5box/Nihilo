@@ -29,8 +29,10 @@
  * PWM: changes take effect when the running period ends, without a broken pulse in between. The
  * inactive level is low, also for complementary outputs. From 1 Hz to 85 MHz.
  *
- * ADC: 12 bits. The pin is connected for 1.1 us, for which it needs a source below some 10 kOhm, or
- * a capacitor beside it. hal_adc_read() is for main(), not for callbacks.
+ * ADC: 12 bits. The pin is connected for 1.1 us, for which it needs a source of 2.5 kOhm at the most
+ * (DS12589 table 61), or a capacitor beside it. Readings are parts of VREF+, and hal_supply_mv() is the
+ * voltage there, so the two together give a voltage. Where VREF+ has a source of its own that is not the
+ * supply of the chip, which cannot be measured. hal_adc_read() is for main(), not for callbacks.
  *
  * DAC (hal_dac.h): 12 bits, a part of VREF+, through the buffer of the chip: from 0.2 V to 0.2 V below the
  * supply, with 5 kOhm and more behind it and no more than 50 pF (DS12589 table 68). hal_dac_write() waits
