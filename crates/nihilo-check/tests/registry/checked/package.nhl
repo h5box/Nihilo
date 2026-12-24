@@ -90,6 +90,38 @@ part Picky {
     footprint "picky" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm }
 }
 
+part Talker {
+    class mcu
+    cell io { supply VDD; vih 0.7; vil 0.3; drive 40ohm; over-supply 0.3V; capacitance 5pF }
+    pin 1 VDD power-in operating 2.7V..5.5V
+    pin 2 VSS ground
+    pin 3 P0 bidir cell io
+    pin 4 P1 bidir cell io
+    pin 5 P2 bidir cell io
+    pin 6 P3 bidir cell io
+    pin 7 P4 bidir cell io
+    pin 8 P5 bidir cell io
+    function half data { map P0 UART1 }
+    function spi sck mosi miso { map P1 P2 P3 SPI1 }
+    function out pin { map P4; map P5 }
+    source { mpn "TALKER"; price 0.2USD }
+    footprint "so8" { dual 8 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm }
+}
+
+// Drives its data out while it is selected.
+part Memory {
+    class logic
+    pin 1 CS input supply VCC vih 0.7 vil 0.3 over-supply 0.3V
+    pin 2 CK input supply VCC vih 0.7 vil 0.3 over-supply 0.3V
+    pin 3 DI input supply VCC vih 0.7 vil 0.3 over-supply 0.3V
+    pin 4 DO bidir supply VCC vih 0.7 vil 0.3 drive 40ohm
+    pin 5 VCC power-in operating 2.7V..3.6V absolute -0.3V..4V
+    pin 6 GND ground
+    port spi spi { sck CK; mosi DI; miso DO; cs CS }
+    source { mpn "MEMORY"; price 0.2USD }
+    footprint "so6" { dual 6 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm }
+}
+
 // Of any size.
 part Small {
     class capacitor

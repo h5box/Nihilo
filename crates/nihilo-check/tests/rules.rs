@@ -271,6 +271,33 @@ fn i2c() {
     assert_eq!(quiet(with(&format!("{bus}{five}"))), ["C010"]);
 }
 
+/// Codes about wires, not about what this device has no price or firmware for.
+fn wires(parts: &str) -> Vec<String> {
+    let all = severity(&format!("use checked\ndevice T {{ {BASE}\nmcu: Talker\nmcu.VDD -- V3\nmcu.VSS -- GND\n{parts}\n}}"));
+    all.into_iter().filter(|c| !c.starts_with("C041") && !c.starts_with("C050")).collect()
+}
+
+#[test]
+fn one_wire_for_both_sides_rests_high() {
+    let bus = "net D\nmcu.half(bus).data -- D\nD -- r: Small(100pF) -- GND\n";
+    assert_eq!(wires(bus), ["C013?"]);
+    assert_eq!(wires(&format!("{bus}V3 -- up: Res(10k) -- D")), [""; 0]);
+    // A resistor to ground holds it at the wrong level.
+    assert_eq!(wires(&format!("{bus}GND -- down: Res(10k) -- D")), ["C013?"]);
+}
+
+#[test]
+fn a_shared_bus_and_nobody_selected() {
+    let memory =
+        |n: usize| format!("m{n}: Memory\nm{n}.VCC -- V3\nm{n}.GND -- GND\nmcu.spi(bus) -- m{n}.spi\nmcu.out(select{n}) -- m{n}.CS\n");
+    let (one, two) = (memory(1), memory(1) + &memory(2));
+    // One alone may believe what it likes: nobody else talks.
+    assert_eq!(wires(&one), [""; 0]);
+    assert_eq!(wires(&two), ["C013?", "C013?"]);
+    assert_eq!(wires(&format!("{two}V3 -- a: Res(10k) -- m1.CS")), ["C013?"]);
+    assert_eq!(wires(&format!("{two}V3 -- a: Res(10k) -- m1.CS\nV3 -- b: Res(10k) -- m2.CS")), [""; 0]);
+}
+
 #[test]
 fn i2c_wire_by_wire() {
     let parts = "mcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- GND\nm: Meter\nm.VCC -- V3\nm.GND -- GND\n";

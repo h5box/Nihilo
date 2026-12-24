@@ -21,6 +21,8 @@ pub fn check(f: &Facts, out: &mut Diags) {
             unpulled(f, net, out);
         }
     }
+    half_duplex(f, out);
+    selects(f, out);
     addresses(f, out);
     for b in &f.d.buses {
         if let (Interface::I2c, Some(hertz)) = (b.interface, b.hertz) {
@@ -218,6 +220,62 @@ fn unpulled(f: &Facts, net: NetId, out: &mut Diags) {
             .about(&f.d.nets[net].name)
             .help(format!("write `{}.i2c(bus) -- {}.{port}`, and fitting ones are added", f.path(mcu), f.path(target.part))),
     );
+}
+
+/// Where both sides send on one wire there are moments when neither does.
+fn half_duplex(f: &Facts, out: &mut Diags) {
+    let mut told = BTreeSet::new();
+    for x in f.d.functions.iter().filter(|x| x.interface == Interface::Half) {
+        let Some(net) = x.pins.first().and_then(|(_, pin)| f.d.parts[x.part].pins[*pin]) else { continue };
+        if pull_ups(f, net).0 > 0.0 || !told.insert(net) {
+            continue;
+        }
+        let name = &f.d.nets[net].name;
+        let text = format!("{name} floats while nobody sends: what it catches then is read as characters");
+        let help =
+            format!("a pull-up lets it rest high, as a serial wire has to: `{} -- r_rest: Res(10k) -- {}`", x_pin(f, x), supply(f, x));
+        out.push(f.about(Diag::warning("C013", text), x.part).about(name).help(help));
+    }
+}
+
+/// The net that a pull-up of this function leads to.
+fn supply<'a>(f: &Facts<'a>, x: &PinFunction) -> &'a str {
+    let pin = x.pins.first().map(|(_, pin)| PinRef { part: x.part, pin: *pin });
+    pin.and_then(|r| f.d.supply_net(r)).map_or("its supply", |n| &f.d.nets[n].name)
+}
+
+/// The pin of a function as the source writes it.
+fn x_pin(f: &Facts, x: &PinFunction) -> String {
+    let role = x.pins.first().map_or("", |(role, _)| role.as_str());
+    format!("{}.{}({}).{role}", f.path(x.part), x.interface.name(), x.label)
+}
+
+/// Chips that share the wires of an SPI answer both at once if both believe to be selected.
+/// Until the firmware runs, and while the microcontroller sleeps, only a resistor says no.
+fn selects(f: &Facts, out: &mut Diags) {
+    let mut by_answer: BTreeMap<NetId, Vec<(PinRef, NetId)>> = BTreeMap::new();
+    for (part, p) in f.d.real_parts().filter(|(id, _)| !f.d.is_mcu(*id)) {
+        for port in f.d.def(part).ports.iter().filter(|p| p.interface == Interface::Spi) {
+            let pin = |role: &str| port.roles.iter().find(|(r, _)| r == role).map(|(_, pin)| *pin);
+            let net = |role: &str| p.pins[pin(role)?];
+            if let (Some(answer), Some(cs), Some(select)) = (net("miso"), pin("cs"), net("cs")) {
+                by_answer.entry(answer).or_default().push((PinRef { part, pin: cs }, select));
+            }
+        }
+    }
+    for all in by_answer.into_values().filter(|all| all.len() > 1) {
+        for (r, net) in all {
+            let lets_go = f.d.nets[net].kind == NetKind::Signal && f.d.pins_on(net).any(|(x, _)| f.d.is_mcu(x.part));
+            if lets_go && pull_ups(f, net).0 == 0.0 {
+                let name = f.d.pin_path(r);
+                let text = format!("{name} floats until the firmware runs, and others answer on the same wire");
+                let high = f.d.supply_net(r).map_or("its supply", |n| &f.d.nets[n].name);
+                let to = f.path(r.part).replace('.', "_");
+                let help = format!("a pull-up keeps it off the bus: `{name} -- r_{to}: Res(10k) -- {high}`");
+                out.push(f.about(Diag::warning("C013", text), r.part).about(name).help(help));
+            }
+        }
+    }
 }
 
 /// What pulls a wire up to a supply, in siemens, and the highest voltage it pulls to.

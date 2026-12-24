@@ -352,6 +352,12 @@ too small ones overload the pins. `data` holds the permitted window. Modules oft
 bring their own pull-ups; several in parallel may be too strong. Fitting ones are added
 to a bus, `mcu.i2c(bus) -- env.i2c`, but not where pins are wired one by one.
 
+The same code warns of two other wires that nobody holds. On a `half`, where both sides send in
+turns, the wire floats between two messages, and what it catches is read as characters. And chips
+that share an `spi` answer both at once while the firmware does not hold their select lines, which is
+at power-up, in reset and in sleep. A resistor of 10 kohm to the supply answers both. One chip alone on
+its `spi` needs none.
+
 ### C014 - The two wires of an I2C bus are swapped
 
 One wire connects the data line of one part with the clock of another. Neither hears the

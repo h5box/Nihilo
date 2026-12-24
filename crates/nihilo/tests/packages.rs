@@ -247,20 +247,42 @@ const NOT_AROUND: &[(&str, &str)] = &[];
 /// Twice the area around which the pads 1, 2, 3 .. run, square millimetres: positive if they go
 /// counter-clockwise. `None` for less than three, and for those that lie in one row.
 fn turning(fp: &Footprint) -> Option<f64> {
-    let mut at: BTreeMap<u32, (f64, f64)> = BTreeMap::new();
+    // Several pads of one number: the largest tells where it lies.
+    let mut largest: BTreeMap<u32, &Pad> = BTreeMap::new();
+    let size = |p: &Pad| p.w * p.h;
     for p in fp.pads.iter().filter(|p| p.kind != PadKind::Via) {
-        // Several pads of one number lie together.
-        at.entry(p.num.parse().ok()?).or_insert((p.x, p.y));
+        let known = largest.entry(p.num.parse().ok()?).or_insert(p);
+        if size(p) > size(known) {
+            *known = p;
+        }
     }
-    let mut at: Vec<(f64, f64)> = at.into_values().collect();
-    // The one in the middle below the case comes last and is no part of the row.
-    let middle = |(x, y): (f64, f64)| x.abs() < 0.3 && y.abs() < 0.3;
-    if at.len() > 4 && middle(at[at.len() - 1]) {
-        at.pop();
+    let mut pads: Vec<&Pad> = largest.into_values().collect();
+    // The one in the middle below the case is no part of the row.
+    if pads.len() > 4 && pads.last().is_some_and(|p| p.x.abs() < 0.3 && p.y.abs() < 0.3) {
+        pads.pop();
     }
-    let next = at.iter().cycle().skip(1);
-    let area: f64 = at.iter().zip(next).map(|(a, b)| a.0 * b.1 - b.0 * a.1).sum();
-    (at.len() > 2 && area.abs() > 0.1).then_some(area)
+    // A tab lies across from the legs and has the number of the one in their middle: it comes last.
+    let tab = (0..pads.len()).max_by(|a, b| size(pads[*a]).total_cmp(&size(pads[*b])))?;
+    if pads.iter().enumerate().all(|(i, p)| i == tab || size(p) * 2.0 < size(pads[tab])) {
+        let tab = pads.remove(tab);
+        pads.push(tab);
+    }
+    let next = pads.iter().cycle().skip(1);
+    let area: f64 = pads.iter().zip(next).map(|(a, b)| a.x * b.y - b.x * a.y).sum();
+    (pads.len() > 2 && area.abs() > 0.1).then_some(area)
+}
+
+/// Three legs with and without a tab, as makers draw them from above.
+#[test]
+fn which_way_round_pads_run() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    // Pin 2 is the leg in the middle and the tab; pin 3 stands alone across from two; around an IC.
+    for path in ["power/78l05", "transistor/ao3400a", "power/ap2112k"] {
+        let mut fp = describe(&project, path).unwrap().parts[0].def.footprints[0].clone();
+        assert!(turning(&fp).unwrap() > 0.0, "{path}");
+        fp.pads.iter_mut().for_each(|p| p.x = -p.x);
+        assert!(turning(&fp).unwrap() < 0.0, "{path} mirrored");
+    }
 }
 
 /// The dot that whoever solders goes by lies beside pad 1, or beside the cathode.
