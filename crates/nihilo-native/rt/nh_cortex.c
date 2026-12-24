@@ -9,8 +9,6 @@
 #define NEVER UINT64_MAX
 
 /* xPSR */
-#define APSR_BITS 0xf80f0000u
-#define APSR_GE 0x000f0000u
 #define EPSR_T BIT(24)
 #define ALIGNED BIT(9) /* of the stacked one: the frame was moved down by 4 */
 
@@ -26,6 +24,8 @@
 #define NONBASETHRDENA BIT(0)
 #define USERSETMPEND BIT(1)
 #define STKALIGN BIT(9)
+#define UNALIGN_TRP BIT(3)
+#define DIV_0_TRP BIT(4)
 
 /* CFSR, HFSR */
 #define IACCVIOL BIT(0)
@@ -40,7 +40,6 @@
 #define INVPC BIT(18)
 #define NOCP BIT(19)
 #define UNALIGNED BIT(24)
-#define DIVBYZERO BIT(25)
 #define NO_VECTOR BIT(31) /* only in `refused`: a HardFault whatever else is enabled */
 #define VECTTBL BIT(1)
 #define FORCED BIT(30)
@@ -343,13 +342,32 @@ static void cyccnt_set(nh_part *p, nh_cortex *c, uint32_t value) {
 
 static void float_ready(const nh_cortex_chip *k, nh_cortex *c) {
     bool on = !small(k) && (c->cpacr >> 20 & 0xf) >= (c->control & NPRIV && !c->ipsr ? 0xfu : 5u);
-    c->fp_ready = on && !(c->fpccr & LSPACT) && (c->control & FPCA || !(c->fpccr & ASPEN));
+    c->cpu.no_float = !small(k) && (!on || c->fpccr & LSPACT || (!(c->control & FPCA) && c->fpccr & ASPEN));
 }
 
 static void float_store(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t at) {
     for (uint32_t i = 0; i < 16; i++)
-        k->write(p, c, at + 4 * i, c->s[i], 4);
-    k->write(p, c, at + 64, c->fpscr, 4);
+        k->write(p, c, at + 4 * i, c->cpu.s[i], 4);
+    k->write(p, c, at + 64, c->cpu.flags[NH_FPSCR], 4);
+}
+
+/* -------------------------------------------------------------- the flags */
+
+/* APSR: N Z C V Q in bits 31 to 27, GE in 19 to 16, all others 0. */
+static uint32_t apsr(const nh_cortex *c) {
+    const uint32_t *f = c->cpu.flags;
+    return f[NH_FLAG_N] << 31 | f[NH_FLAG_Z] << 30 | f[NH_FLAG_C] << 29 | f[NH_FLAG_V] << 28 | f[NH_FLAG_Q] << 27 |
+           f[NH_FLAG_GE] << 16;
+}
+
+static void set_apsr(const nh_cortex_chip *k, nh_cortex *c, uint32_t value) {
+    uint32_t *f = c->cpu.flags;
+    f[NH_FLAG_N] = value >> 31;
+    f[NH_FLAG_Z] = value >> 30 & 1;
+    f[NH_FLAG_C] = value >> 29 & 1;
+    f[NH_FLAG_V] = value >> 28 & 1;
+    f[NH_FLAG_Q] = small(k) ? 0 : value >> 27 & 1;
+    f[NH_FLAG_GE] = small(k) ? 0 : value >> 16 & 0xf;
 }
 
 /* -------------------------------------------------------------- the stack */
@@ -375,7 +393,7 @@ static uint32_t push(nh_part *p, const nh_cortex_chip *k, nh_cortex *c) {
     for (uint32_t i = 0; i < 6; i++)
         k->write(p, c, at + 4 * i, x[framed[i]], 4);
     k->write(p, c, at + 24, c->cpu.pc, 4);
-    k->write(p, c, at + 28, c->apsr | EPSR_T | c->ipsr | (moved ? ALIGNED : 0), 4);
+    k->write(p, c, at + 28, apsr(c) | EPSR_T | c->ipsr | (moved ? ALIGNED : 0), 4);
     if (wide && c->fpccr & LSPEN) {
         c->fpcar = at + 0x20;
         c->fpccr |= LSPACT;
@@ -412,8 +430,8 @@ static void pop(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t kind
             c->fpccr &= ~LSPACT;
         } else {
             for (uint32_t i = 0; i < 16; i++)
-                c->s[i] = k->read(p, c, at + 0x20 + 4 * i, 4);
-            c->fpscr = k->read(p, c, at + 0x60, 4);
+                c->cpu.s[i] = k->read(p, c, at + 0x20 + 4 * i, 4);
+            c->cpu.flags[NH_FPSCR] = k->read(p, c, at + 0x60, 4);
         }
     }
     if (c->refused) {
@@ -421,7 +439,8 @@ static void pop(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t kind
         nh_fault(p, "the stack pointer 0x%08x is no memory from which an exception could return", (unsigned)at);
     }
     x[13] = at + (wide ? 0x68 : 0x20) + (*psr & ALIGNED && (wide || c->ccr & STKALIGN) ? 4 : 0);
-    c->apsr = *psr & (small(k) ? 0xf0000000u : APSR_BITS);
+    set_apsr(k, c, *psr);
+    c->cpu.flags[NH_MONITOR] = 0;
 }
 
 /* ------------------------------------------------------------- exceptions */
@@ -452,6 +471,7 @@ static void lock_up(nh_part *p, nh_cortex *c, const char *why) {
 static void begin(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, int n, uint32_t lr, uint32_t cycles,
                   nh_time late) {
     c->cpu.x[14] = lr;
+    c->cpu.flags[NH_MONITOR] = 0;
     c->ipsr = (uint32_t)n;
     c->control &= ~(SPSEL | FPCA);
     put(c->active, n, true);
@@ -658,7 +678,7 @@ void nh_cortex_refuses(nh_part *p, void *state, uint32_t addr, bool write) {
 static uint32_t mrs(nh_part *p, const nh_cortex_chip *k, const nh_cortex *c, uint32_t from) {
     bool user = c->control & NPRIV && !c->ipsr;
     if (from < 8 && from != 4)
-        return (from & 1 ? c->ipsr : 0) | (from & 4 ? 0 : c->apsr);
+        return (from & 1 ? c->ipsr : 0) | (from & 4 ? 0 : apsr(c));
     if (from == 8 || from == 9)
         return user ? 0 : (from == 9) == on_psp(c) ? c->cpu.x[13] : c->banked_sp;
     if (from == 20)
@@ -673,12 +693,7 @@ static uint32_t mrs(nh_part *p, const nh_cortex_chip *k, const nh_cortex *c, uin
     return 0;
 }
 
-static void msr(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t to, uint32_t mask, uint32_t value) {
-    if (to < 4) {
-        uint32_t can = small(k) ? 0xf0000000u : (mask & 2 ? APSR_BITS & ~APSR_GE : 0) | (mask & 1 ? APSR_GE : 0);
-        c->apsr = (c->apsr & ~can) | (value & can);
-        return;
-    }
+static void msr(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t to, uint32_t value) {
     if (c->control & NPRIV && !c->ipsr)
         return;
     if (to == 8 || to == 9) {
@@ -720,8 +735,14 @@ uint32_t nh_cortex_csr(nh_part *p, const nh_cortex_chip *k, void *state, int csr
 }
 
 static void bad_fetch(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t to) {
-    if (c->ipsr && to >> 28 == 0xf) {
+    if (c->ipsr && to >> 28 == 0xf && !(to & 1)) {
         leave(p, k, c, to | 1);
+        return;
+    }
+    if (to & 1) {
+        nh_fault(p, "jump to 0x%08x without bit 0: this core knows Thumb instructions only", (unsigned)(to & ~1u));
+        c->cpu.pc = to & ~1u;
+        raise(p, k, c, NH_CORTEX_USAGEFAULT, INVSTATE);
         return;
     }
     nh_fault(p, "the program ran to 0x%08x, where there is no code", (unsigned)to);
@@ -744,60 +765,64 @@ static void float_starts(nh_part *p, const nh_cortex_chip *k, nh_cortex *c) {
         nh_core_resume(p, nh_cortex_time(c, cycle + ENTRY_FLOAT) - nh_cortex_time(c, cycle));
     }
     if (c->fpccr & ASPEN && !(c->control & FPCA)) {
-        c->fpscr = c->fpdscr;
+        c->cpu.flags[NH_FPSCR] = c->fpdscr;
         c->control |= FPCA;
     }
     float_ready(k, c);
 }
 
+/* What the instructions agree on with this model. pc is behind the instruction. */
+static void core(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t arg) {
+    uint32_t number = arg >> 8 & 0xff, reg = arg >> 16 & 0xf;
+    switch (arg & 0xff) {
+    case NH_CORTEX_SEV:
+        c->event = 1;
+        break;
+    case NH_CORTEX_MRS:
+        c->cpu.x[reg] = mrs(p, k, c, number);
+        break;
+    case NH_CORTEX_MSR:
+        msr(p, k, c, number, c->cpu.x[reg]);
+        break;
+    case NH_CORTEX_FLOAT_MODE:
+        nh_fault(p, "FPSCR asks for a way to calculate that is not modelled: only rounding to the nearest, with "
+                    "subnormal numbers");
+    }
+}
+
 void nh_cortex_event(nh_part *p, const nh_cortex_chip *k, void *state, nh_cpu_event event, uint32_t arg) {
     nh_cortex *c = state;
     unsigned pc = c->cpu.pc;
-    uint32_t reg = arg >> 8 & 0xf;
     tick_follow(k, c, nh_cortex_cycle(p, c));
     c->entering = 0;
-    switch ((int)event) {
+    switch (event) {
     case NH_CPU_WFI:
         fall_asleep(p, k, c, IN_WFI);
         break;
-    case NH_CORTEX_WFE:
+    case NH_CPU_WFE:
         fall_asleep(p, k, c, IN_WFE);
         break;
-    case NH_CORTEX_SEV:
-        c->event = 1;
+    case NH_CPU_CORE:
+        core(p, k, c, arg);
         break;
     case NH_CPU_BAD_FETCH:
         bad_fetch(p, k, c, arg);
         break;
-    case NH_CORTEX_SVC:
+    case NH_CPU_ECALL:
+        c->cpu.pc += 2;
         raise(p, k, c, NH_CORTEX_SVCALL, 0);
         break;
-    case NH_CORTEX_MRS:
-        c->cpu.x[reg] = mrs(p, k, c, arg & 0xff);
-        break;
-    case NH_CORTEX_MSR:
-        msr(p, k, c, arg & 0xff, arg >> 16 & 3, c->cpu.x[reg]);
-        break;
-    case NH_CORTEX_FLOAT:
+    case NH_CPU_FLOAT:
         float_starts(p, k, c);
         break;
     case NH_CPU_EBREAK:
         nh_fault(p, "BKPT at 0x%08x, and no debugger is there", pc);
         raise(p, k, c, NH_CORTEX_DEBUGMON, 0);
         break;
-    case NH_CORTEX_UNALIGNED:
     case NH_CPU_LOAD_MISALIGNED:
     case NH_CPU_STORE_MISALIGNED:
         nh_fault(p, "access to 0x%08x, which is not aligned, at 0x%08x", (unsigned)arg, pc);
         raise(p, k, c, NH_CORTEX_USAGEFAULT, UNALIGNED);
-        break;
-    case NH_CORTEX_DIVIDE:
-        nh_fault(p, "division by zero at 0x%08x", pc);
-        raise(p, k, c, NH_CORTEX_USAGEFAULT, DIVBYZERO);
-        break;
-    case NH_CORTEX_ARM_STATE:
-        nh_fault(p, "jump to 0x%08x without bit 0: this core knows Thumb instructions only", (unsigned)arg);
-        raise(p, k, c, NH_CORTEX_USAGEFAULT, INVSTATE);
         break;
     case NH_CPU_ILLEGAL:
     default:
@@ -1006,8 +1031,11 @@ static void scs_write(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_
         c->scr = value & (SLEEPONEXIT | SLEEPDEEP | SEVONPEND);
         return;
     case 0xd14:
+        if (large && value & (UNALIGN_TRP | DIV_0_TRP))
+            nh_fault(p, "traps for %s (CCR) are not modelled",
+                     value & DIV_0_TRP ? "divisions by zero" : "accesses that are not aligned");
         if (large)
-            c->ccr = value & 0x31b;
+            c->ccr = value & 0x303;
         return;
     case 0xd94:
         if (value & 1)

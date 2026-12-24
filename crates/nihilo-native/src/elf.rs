@@ -1,10 +1,12 @@
-//! Reads the ELF files that lld writes for RV32. No number in them is trusted:
+//! Reads the ELF files that lld writes for microcontrollers. No number in them is trusted:
 //! a broken file gives an error that says what is wrong with it.
 
-use crate::rv32::Isa;
+use crate::ops::InstructionSet;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Elf {
+    /// [`RISC_V`] or [`ARM`].
+    pub machine: u32,
     pub entry: u32,
     pub segments: Vec<Segment>,
     pub sections: Vec<Section>,
@@ -90,13 +92,14 @@ const FLAG_EXECUTABLE: u32 = 4;
 const SYMBOL_FUNCTION: u8 = 2;
 const PROGRAM: u32 = 2;
 const OBJECT: u32 = 1;
-/// RISC-V.
-const MACHINE: u32 = 243;
+pub const RISC_V: u32 = 243;
+/// Bit 0 of the address of a function says that it is Thumb. It is cleared here.
+pub const ARM: u32 = 40;
 
 impl Elf {
     /// The bytes of a flash as a program. One function stands for all of it, because
     /// nobody knows more.
-    pub fn wrap(image: &[u8], base: u32, isa: Isa) -> Vec<u8> {
+    pub fn wrap(image: &[u8], base: u32, isa: &dyn InstructionSet) -> Vec<u8> {
         const HEAD: u32 = 52;
         const SEGMENT: u32 = 32;
         const NAMES: &[u8] = b"\0image\0.text\0.symtab\0.strtab\0";
@@ -107,12 +110,11 @@ impl Elf {
         let symbols = (text + size).next_multiple_of(4);
         let names = symbols + 32;
         let sections = (names + NAMES.len() as u32).next_multiple_of(4);
-        // Instructions of two bytes, sixteen registers.
-        let flags = u32::from(isa.compressed) | u32::from(isa.embedded) << 3;
+        let (machine, flags) = isa.elf();
 
         let mut out = b"\x7fELF\x01\x01\x01".to_vec();
         out.resize(16, 0);
-        out.extend(words(&[halves(PROGRAM, MACHINE), 1, base, HEAD, sections, flags, halves(HEAD, SEGMENT), halves(1, 40), halves(4, 3)]));
+        out.extend(words(&[halves(PROGRAM, machine), 1, base, HEAD, sections, flags, halves(HEAD, SEGMENT), halves(1, 40), halves(4, 3)]));
         out.extend(words(&[PROGRAM_LOAD, text, base, base, size, size, 5, 4]));
         out.extend(image);
         out.resize(symbols as usize, 0);
@@ -144,9 +146,10 @@ impl Elf {
         if head.bytes[..4] != *b"\x7fELF" {
             return Err("this is no ELF file".into());
         }
-        // 32 bits, least significant byte first; RISC-V.
-        if head.bytes[4..6] != [1, 1] || (head.half(16), head.half(18)) != (kind, MACHINE) {
-            return Err(format!("this is no {} for RV32", if kind == PROGRAM { "program" } else { "object" }));
+        // 32 bits, least significant byte first.
+        let machine = head.half(18);
+        if head.bytes[4..6] != [1, 1] || head.half(16) != kind || ![RISC_V, ARM].contains(&machine) {
+            return Err(format!("this is no {} for RV32 or Arm", if kind == PROGRAM { "program" } else { "object" }));
         }
         let mut segments = Vec::new();
         for p in file.records(head.word(28), head.half(44), head.half(42), 32, "the table of segments")? {
@@ -181,16 +184,17 @@ impl Elf {
             let size = s.word(36);
             let count = s.word(20).checked_div(size).ok_or("the table of symbols has records of 0 bytes")?;
             for y in file.records(s.word(16), count, size, 16, "the table of symbols")? {
+                let function = y.bytes[12] & 15 == SYMBOL_FUNCTION;
                 symbols.push(Symbol {
                     name: names.text(y.word(0))?,
-                    address: y.word(4),
+                    address: y.word(4) & !u32::from(function && machine == ARM),
                     size: y.word(8),
-                    function: y.bytes[12] & 15 == SYMBOL_FUNCTION,
+                    function,
                     global: y.bytes[12] >> 4 != 0,
                     defined: y.half(14) != 0,
                 });
             }
         }
-        Ok(Elf { entry: head.word(24), segments, sections, symbols })
+        Ok(Elf { machine, entry: head.word(24) & !u32::from(machine == ARM), segments, sections, symbols })
     }
 }

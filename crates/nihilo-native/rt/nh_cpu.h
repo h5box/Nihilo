@@ -48,10 +48,23 @@
  * state; a loop that waits looks at one or two. */
 #define NH_KNOWN 4
 
+/* The numbers of `flags`, as in src/ops.rs. The first five are 0 or 1. NH_FLAG_C is set if a
+ * subtraction did not borrow. NH_MONITOR is not 0 between an exclusive load and its store;
+ * whoever enters or leaves an exception clears it. */
+enum { NH_FLAG_N, NH_FLAG_Z, NH_FLAG_C, NH_FLAG_V, NH_FLAG_Q, NH_FLAG_GE, NH_FPSCR, NH_MONITOR, NH_FLAGS };
+
 typedef struct nh_cpu {
-    uint32_t x[32]; /* x[0] is always 0; RV32E uses the first sixteen */
+    uint32_t x[32]; /* RISC-V: x[0] is always 0, RV32E uses the first sixteen.
+                       Arm: r0 to r12, sp, lr; the others stay 0 */
     uint32_t pc;
     uint32_t asleep; /* set by the SoC on WFI; cleared by nh_core_resume() */
+    uint32_t s[32];  /* of a floating-point unit, by their bits */
+    uint32_t flags[NH_FLAGS];
+    uint32_t within;   /* what an instruction has said of those behind it, 0 for nothing: on Arm the state of
+                          an IT block, bits as in EPSR.IT. A SoC keeps it over an interrupt and clears it for the
+                          handler, and in a reset */
+    uint32_t no_float; /* while it is not 0, the first floating-point instruction of a block raises
+                          NH_CPU_FLOAT instead; set by a SoC whose unit is off or has registers to save */
 
     /* The rest belongs to the runtime; a SoC that resets itself leaves it
      * alone. now = epoch + (target - budget) * period_fs / 1000, computed in 128
@@ -65,10 +78,10 @@ typedef struct nh_cpu {
 
     /* Within one run(). The runtime sets them to UINT32_MAX and 0 before and
      * collects them afterwards, so they outlive a loss of supply. */
-    uint32_t sp_min;  /* lowest value written to x[2], except by lui and auipc,
-                         which make half an address */
+    uint32_t sp_min;  /* lowest value written to the stack pointer, except by
+                         instructions that make half an address */
     uint32_t retired; /* instructions, without those that raised an event other
-                         than WFI and MRET */
+                         than WFI, WFE, CORE and MRET */
 
     uint32_t lags;  /* see nh_core_lags() */
     int64_t charge; /* what translated code takes for a wait state */
@@ -83,7 +96,8 @@ typedef struct nh_cpu {
     struct nh_known {
         uint64_t access, until, value; /* until: the cycle in which it ends */
     } known[NH_KNOWN];
-    uint32_t shows; /* which of these is replaced next, see nh_core_shows() */
+    uint32_t shows;  /* which of these is replaced next, see nh_core_shows() */
+    uint32_t showed; /* 0 if they are all empty */
     struct nh_shown {
         uint64_t access;        /* 0 if it holds nothing */
         uint32_t from, width;   /* from: where in the state */
@@ -124,6 +138,10 @@ typedef enum {
      * to an address that is no multiple of 4, on a chip without compressed
      * instructions, stands itself at pc and has written no register. */
     NH_CPU_BAD_FETCH,
+    /* Of cores by Arm; rt/nh_cortex.c answers them. */
+    NH_CPU_WFE,   /* pc points behind it, as for WFI */
+    NH_CPU_CORE,  /* Event::Core of src/ops.rs; pc points behind it */
+    NH_CPU_FLOAT, /* a floating-point instruction, see no_float; it is looked at again if pc stays */
 } nh_cpu_event;
 
 /* Implemented by the SoC model, called by translated code:
@@ -136,7 +154,7 @@ typedef enum {
  *
  * read/write see every access that is neither plain RAM nor a read of the
  * firmware image at the address it was linked for. csr returns the old value;
- * `write` is false when the instruction only reads. For WFI, pc already points
+ * `write` is false when the instruction only reads. For WFI, WFE and CORE, pc already points
  * behind the instruction, for all other events at it. ram points at the RAM
  * bytes inside the state; the translated code accesses them directly.
  *
@@ -156,11 +174,12 @@ typedef struct nh_firmware {
     uint32_t flash_base, flash_size;
     uint32_t ram_base, ram_size;
     uint32_t stack_limit; /* end of .data and .bss, whichever is higher. When
-                             x[2] goes below it, in the RAM or less than 64 KiB
+                             the stack goes below it, in the RAM or less than 64 KiB
                              below, the runtime reports the fault "the stack
                              reaches static data" */
     /* Executes until the budget is used up or the core sleeps. */
     void (*run)(nh_part *p, void *state);
+    uint32_t stack; /* the number of the stack pointer in x[] */
 } nh_firmware;
 extern const nh_firmware nh_image;
 
