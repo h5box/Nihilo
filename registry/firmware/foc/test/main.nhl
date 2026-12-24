@@ -1,0 +1,164 @@
+// Three half-bridges of a real gate driver and real transistors, a motor, and the firmware in the place of
+// a chip: what the bench of the joint, which knows averages only, does not show.
+use passive
+use gate-driver/drv8323
+use transistor/mosfet
+use motor/brushless
+use world/bench-supply
+use rig
+
+device Foc {
+    net VBUS 24V
+    net V3V3 3.3V
+    net GND ground
+    net FAULT
+    net Q
+    net D
+    net OHMS
+    net HENRIES
+    net OFFSET
+    net STATE
+    net TORQUE
+
+    u: Drv8323h
+    u.VM -- VBUS
+    u.VDRAIN -- VBUS
+    u.PGND -- GND
+    u.AGND -- GND
+    u.EP -- GND
+    u.VREF -- V3V3
+    u.CPL -- cfly: Cap(100nF, volts: 50V) -- u.CPH
+    u.VCP -- cvcp: Cap(1uF, volts: 25V) -- VBUS
+    u.DVDD -- cdvdd: Cap(1uF) -- GND
+    VBUS -- cvm: Cap(100nF, volts: 50V) -- GND
+    V3V3 -- cref: Cap(100nF) -- GND
+    V3V3 -- rfault: Res(10k) -- FAULT -- u.nFAULT
+    // 6x PWM, 40 V/V, a trip at 0.13 V, 260 mA up and 520 mA down.
+    u.MODE -- GND
+    u.GAIN -- u.DVDD
+    // 18 kohm
+    u.VDS -- rvds: Res(22k) -- GND
+    u.VDS -- rvds2: Res(100k) -- GND
+    u.CAL -- GND
+    VBUS -- cbus: Cap(10uF, volts: 50V) -- GND
+
+    hu: Bsc014n06ns
+    lu: Bsc014n06ns
+    hu.D -- VBUS
+    hu.G -- u.GHA
+    hu.S -- u.SHA
+    lu.D -- u.SHA
+    lu.G -- u.GLA
+    lu.S -- u.SPA
+    u.SPA -- su: Shunt -- GND
+    u.SNA -- GND
+
+    hv: Bsc014n06ns
+    lv: Bsc014n06ns
+    hv.D -- VBUS
+    hv.G -- u.GHB
+    hv.S -- u.SHB
+    lv.D -- u.SHB
+    lv.G -- u.GLB
+    lv.S -- u.SPB
+    u.SPB -- sv: Shunt -- GND
+    u.SNB -- GND
+
+    hw: Bsc014n06ns
+    lw: Bsc014n06ns
+    hw.D -- VBUS
+    hw.G -- u.GHC
+    hw.S -- u.SHC
+    lw.D -- u.SHC
+    lw.G -- u.GLC
+    lw.S -- u.SPC
+    u.SPC -- sw: Shunt -- GND
+    u.SNC -- GND
+
+    harness {
+        bench: BenchSupply
+        bench.P -- VBUS
+        bench.N -- GND
+        logic: BenchSupply
+        logic.P -- V3V3
+        logic.N -- GND
+        c: Controller
+        c.VREF -- V3V3
+        c.GND -- GND
+        c.UH -- u.INHA
+        c.UL -- u.INLA
+        c.SOU -- u.SOA
+        c.VH -- u.INHB
+        c.VL -- u.INLB
+        c.SOV -- u.SOB
+        c.WH -- u.INHC
+        c.WL -- u.INLC
+        c.SOW -- u.SOC
+        c.ENABLE -- u.ENABLE
+        c.FAULT -- FAULT
+        c.BUS -- VBUS
+        c.Q -- Q
+        c.D -- D
+        c.OHMS -- OHMS
+        c.HENRIES -- HENRIES
+        c.OFFSET -- OFFSET
+        c.STATE -- STATE
+        ground: Short
+        ground.A -- u.SHB
+        ground.B -- GND
+        m: Mj5208
+        m.U -- u.SHA
+        m.V -- u.SHB
+        m.W -- u.SHC
+        m.SHAFT -- c.SHAFT
+        b: Brake
+        b.SHAFT -- m.SHAFT
+        b.GND -- GND
+        b.TORQUE -- TORQUE
+    }
+    board { size 100mm x 80mm; test-points none }
+}
+
+// The rotor stands. 10 A x 0.0273 Nm/A are 0.273 Nm, of which friction takes 0.013. The formula in foc.h
+// says that five periods after the first voltage 5 % are left; the first sample with a command and the
+// one that shows its effect make six and a half.
+scenario stall for 68ms {
+    set bench.volts 24V
+    set logic.volts 3.3V
+    set b.drives 1
+    set c.amps 10A
+    at 60ms set c.run 1
+    expect volts Q -0.02V..0.02V from 55ms to 60ms
+    expect volts Q 0.95V..1.02V from 60.35ms
+    expect volts D -0.03V..0.03V from 61ms
+    expect volts TORQUE 2.55V..2.65V from 67ms
+    expect volts STATE 0V..0.01V from 1ms
+}
+
+// 40 turns in a second, 280 of the field: every shunt sees all duties, and dead times change sides.
+scenario turns for 95ms {
+    set bench.volts 24V
+    set logic.volts 3.3V
+    set b.drives 1
+    set b.hertz 40
+    set c.amps 15A
+    at 60ms set c.run 1
+    expect volts Q 1.4V..1.6V from 62ms
+    expect volts D -0.1V..0.1V from 62ms
+    // 15 A x 0.0273 Nm/A - 0.013 Nm - 0.006 Nm of the speed
+    expect volts TORQUE 3.8V..4V from 80ms
+    expect volts STATE 0V..0.01V from 1ms
+}
+
+// Phase v touches ground while its upper transistor conducts: the gate driver sees it, the shunts do not.
+scenario phase-to-ground for 75ms {
+    set bench.volts 24V
+    set logic.volts 3.3V
+    set b.drives 1
+    set c.amps 10A
+    at 60ms set c.run 1
+    at 65ms set ground.closed 1
+    expect volts STATE 0V..0.01V from 1ms to 65ms
+    expect volts STATE 0.99V..1.01V from 65.2ms
+    expect volts u.GHB -1V..0.5V from 65.2ms
+}

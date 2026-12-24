@@ -7,6 +7,7 @@ on the computer that tests it.
 |---|---|
 | `firmware/foc` | `foc.h`: transforms, modulation, current loop, filter of the encoder. `joint.h`: the joint around it, with limits, faults, reactions and calibration |
 | `firmware/joint-can` | `joint_can.h`: the frames, for both ends of the bus. `joint_node.h`: the joint as a node, with its parameters and what it keeps in flash |
+| `motor/brushless` | motors for the harness of a device: the mjbots mj5208, with friction, cogging, saturation, heat and the thermistor beside it |
 
 The firmware of a board calls it in two places. The interrupt that comes when the three currents
 have been converted fills a `joint_sense`, calls `joint_step()` and writes duties and enable of the
@@ -54,7 +55,8 @@ doubt, all transistors stay off.
 
 **Calibration** needs a rotor that can turn freely by a little more than two turns and takes five
 seconds. It finds resistance, inductance, pole pairs, direction and angle of the encoder, and the
-error of a magnet that sits beside the axis.
+error of a magnet that sits beside the axis. It also finds what each leg loses of its pulse: that is the dead
+time and what gate driver and transistors take to switch, which no setting of the timer tells.
 
 ## On the bus
 
@@ -136,6 +138,13 @@ against the state of the simulated motor: what every fault and limit above does.
 (`crates/nihilo-native/tests/joint/host`): set-up of a new board, torque, the line of the emergency stop, a broken
 wire of the encoder, faults of the gate driver, a hub that falls silent, thermometers.
 
+`registry/firmware/foc/test` has the bridge itself: a DRV8323H, six BSC014N06NS, shunts of 1 mohm and the
+motor as models that switch, and the same `joint.c` in the place of a chip. There the current is within 5 % after 0.35 ms,
+the held shaft feels kt times current less friction, at 40 turns in a second the current stays on its axis, and a phase that touches
+ground is switched off by the gate driver and becomes a fault. `registry/motor/brushless/test` holds the motor
+against its maker's numbers: torque, saturation, voltage without a load, friction, and heat over ten minutes, which are
+calculated in six seconds with a hundredth of the heat capacity.
+
 The same control, built for a Cortex-M4F and run by QEMU, comes to the same bits over some hundred
 thousand periods. A period takes 1440 instructions, 1800 at most, of the 4250 cycles that `hal_motor.h` leaves
 at 170 MHz and 20 kHz.
@@ -143,7 +152,7 @@ at 170 MHz and 20 kHz.
 Not shown, not modelled:
 
 - nothing has run on a real chip or with a real motor yet;
-- the bench averages the bridge: ripple and what switching does to the samples are not there;
+- the bench that calibrates averages the bridge; with one that switches only the scenarios above are shown;
 - a motor with different inductance along and across the magnets is regulated with the one along
   them; saturation, field weakening and compensation of cogging are left out;
 - an encoder that keeps saying the same valid angle looks like a blocked rotor: the torque stays

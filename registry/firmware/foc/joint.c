@@ -195,7 +195,7 @@ static void apply(const joint *j, foc_dq volts, foc_dq amps, foc_angle at, joint
     foc_modulate(foc_unpark(volts, at), j->bus, out->duty);
     float phase[3];
     foc_unclarke(foc_unpark(amps, at), phase);
-    float lost = j->config.dead_s * j->config.hertz, soft = 0.01f * j->config.amps_max;
+    float lost = j->motor.dead_s * j->config.hertz, soft = 0.01f * j->config.amps_max;
     for (int i = 0; i < 3; i++) {
         out->duty[i] += lost * foc_clamp(phase[i] / soft, -1.0f, 1.0f);
         out->duty[i] = foc_clamp(out->duty[i], 0.0f, j->config.duty_max);
@@ -332,7 +332,7 @@ static void calibrate(joint *j, const joint_sense *in, foc_ab amps, joint_drive 
         j->blind = 0;
     }
 
-    /* Resistance: the slope between two currents, so that what the dead time takes falls out. */
+    /* Resistance: the slope between two currents, and what the dead time takes. */
     if (j->stage <= RIPPLE) {
         float aim = j->stage <= MEAN_1 ? 0.5f * c->calibration_amps : c->calibration_amps;
         float volts = j->push;
@@ -364,6 +364,10 @@ static void calibrate(joint *j, const joint_sense *in, foc_ab amps, joint_drive 
                     stage(j, RAMP_2);
                 } else {
                     j->motor.ohms = (j->push - j->first_volts) / (d - j->first_amps);
+                    /* What is left without a current: u loses one way, v and w the other, which
+                     * makes 4/3 of what one leg loses. */
+                    float lost = j->push - j->motor.ohms * d;
+                    j->motor.dead_s = foc_clamp(0.75f * lost / j->bus, 0.0f, 0.05f) * j->period;
                     if (!(j->motor.ohms > 0.001f)) {
                         fail(j, JOINT_NO_MOTOR);
                         return;
@@ -630,11 +634,10 @@ void joint_step(joint *j, const joint_sense *in, joint_drive *out) {
 
 bool joint_sane(const joint_config *c) {
     /* Written so that a number that is none is wrong everywhere. */
-    bool board = c->hertz >= 1000 && c->hertz <= 200000 && c->delay > 0 && c->delay <= 1 && c->dead_s >= 0 &&
-                 c->dead_s * c->hertz < 0.1f && c->duty_max > 0.6f && c->duty_max <= 1 && c->amps_max > 0 &&
-                 c->amps_trip > c->amps_max && c->amps_trip < 1000 && c->volts_min > 0 &&
-                 c->volts_soft > c->volts_min && c->volts_max > c->volts_soft + 1 && c->volts_max < 1000 &&
-                 c->board_hot > c->board_warm && c->board_warm > -40 && c->board_hot < 200;
+    bool board = c->hertz >= 1000 && c->hertz <= 200000 && c->delay > 0 && c->delay <= 1 && c->duty_max > 0.6f &&
+                 c->duty_max <= 1 && c->amps_max > 0 && c->amps_trip > c->amps_max && c->amps_trip < 1000 &&
+                 c->volts_min > 0 && c->volts_soft > c->volts_min && c->volts_max > c->volts_soft + 1 &&
+                 c->volts_max < 1000 && c->board_hot > c->board_warm && c->board_warm > -40 && c->board_hot < 200;
     bool motor = c->kt > 0 && c->kt < 100 && c->motor_hot > c->motor_warm && c->motor_warm > -40 &&
                  c->motor_hot < 250 && c->winding_k_w >= 0 && c->winding_k_w < 1000 && c->winding_s > 0 &&
                  c->housing_k_w >= 0 && c->housing_k_w < 1000 && (c->housing_k_w <= 0 || c->housing_s > 0) &&

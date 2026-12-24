@@ -295,6 +295,7 @@ static void calibration(bool back, double bent, double delay) {
     IS("direction", J.motor.direction, want.direction);
     NEAR("resistance, ohm", J.motor.ohms, want.ohms, 0.05);
     NEAR("inductance, H", J.motor.henries, want.henries, 0.05);
+    NEAR("dead time, s", J.motor.dead_s, want.dead_s, 0.15);
     /* The electrical angle over a whole turn of the rotor. */
     bench_run(&B, &J, 0.06);
     double worst = 0, angle = B.angle;

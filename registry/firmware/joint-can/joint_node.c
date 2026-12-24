@@ -1,6 +1,6 @@
 #include "joint_node.h"
 
-#define MARK 0x314e4a4eu /* "NJN1": another layout gets another one */
+#define MARK 0x324e4a4eu /* "NJN2": another layout gets another one */
 
 /* ------------------------------------------------------------- parameters */
 
@@ -55,6 +55,7 @@ static const parameter ALL[] = {
     {66, SHORT, FOUND(poles), 0, 0, "", "pole_pairs"},
     {67, SIGN, FOUND(direction), 0, 0, "", "encoder_direction"},
     {68, ANGLE, FOUND(offset), 0, 0, "", "encoder_offset"},
+    {69, LIVE, FOUND(dead_s), 0, 0, "s", "dead_time"},
     /* What the joint measures. */
     {80, LIVE, NOW(amps.q), 0, 0, "A", "amps"},
     {81, LIVE, NOW(amps.d), 0, 0, "A", "amps_along"},
@@ -360,6 +361,7 @@ void joint_node_store(const joint_node *n, joint_stored *out) {
     const joint_calibration *m = &n->joint->motor;
     out->motor.ohms = m->ohms;
     out->motor.henries = m->henries;
+    out->motor.dead_s = m->dead_s;
     out->motor.offset = m->offset;
     out->motor.poles = m->poles;
     out->motor.direction = m->direction;

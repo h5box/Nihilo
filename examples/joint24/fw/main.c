@@ -33,7 +33,6 @@
 static const joint_config CONFIG = {
     .hertz = PWM_HERTZ,
     .delay = 0.5f, /* hal_motor.h */
-    .dead_s = DEAD_NS * 1e-9f,
     /* The low sides are on for 2.5 us at least: what the amplifiers take to settle. */
     .duty_max = 0.95f,
     .amps_max = 20,
@@ -43,7 +42,7 @@ static const joint_config CONFIG = {
     .volts_max = 32,
     .board_warm = 85,
     .board_hot = 105,
-    /* mjbots mj5208: registry/motor/mj5208 says where each number comes from. */
+    /* mjbots mj5208: registry/motor/brushless says where each number comes from. */
     .poles = 7,
     .kt = 0.0273f,
     .motor_warm = 65,

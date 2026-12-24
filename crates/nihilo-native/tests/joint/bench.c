@@ -24,7 +24,7 @@ double bench_random(bench *b) {
 
 void bench_init(bench *b, bool ideal) {
     *b = (bench){
-        /* mj5208, as registry/motor/mj5208 says it, with where each number comes from. */
+        /* mj5208, as registry/motor/brushless says it, with where each number comes from. */
         .ohms = 0.047,         .henries = 28.6e-6,  .kt = 0.0273,           .poles = 7,       .inertia = 5.6e-5,
         .winding_k_w = 0.5,    .winding_s = 20,     .housing_k_w = 4.55,    .housing_s = 749, .air = 25,
         .hertz = 20000,        .delay = 0.5,        .limit_amps = 80,       .counts = 4250,   .encoder_bits = 14,
@@ -57,7 +57,6 @@ joint_config bench_config(const bench *b) {
     return (joint_config){
         .hertz = (float)b->hertz,
         .delay = (float)b->delay,
-        .dead_s = (float)b->dead_s,
         .duty_max = 0.95f,
         .amps_max = 20,
         .amps_trip = 40,
@@ -98,6 +97,7 @@ joint_calibration bench_truth(const bench *b) {
     return (joint_calibration){
         .ohms = (float)(b->ohms + b->on_ohms),
         .henries = (float)b->henries,
+        .dead_s = (float)b->dead_s,
         .offset = (uint32_t)(int64_t)(turn * 4294967296.0),
         .poles = (uint16_t)b->poles,
         .direction = b->encoder_back ? -1 : 1,

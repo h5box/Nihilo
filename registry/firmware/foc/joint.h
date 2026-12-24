@@ -58,6 +58,8 @@ typedef enum {
 /* What a calibration finds. Store it; without it a joint does not run. */
 typedef struct {
     float ohms, henries; /* of one phase, with transistor and shunt */
+    float dead_s;        /* what a leg loses of each pulse: the dead time, and what its transistors take to
+                          * switch, which is often more */
     uint32_t offset;     /* electrical angle when the encoder says 0 */
     uint16_t poles;      /* pairs */
     int8_t direction;    /* -1: the encoder counts down when the field turns forward */
@@ -69,7 +71,6 @@ typedef struct {
     /* Board */
     float hertz;     /* PWM; one joint_step() per period */
     float delay;     /* periods from the sample until the duties take effect, up to 1 */
-    float dead_s;    /* dead time */
     float duty_max;  /* so that the low sides are on long enough to measure */
     float amps_max;  /* limit of the current, amplitude */
     float amps_trip; /* fault */
