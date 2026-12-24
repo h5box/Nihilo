@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = every `switch` in the part that is pressed counts as changed over, also one that something else moves
