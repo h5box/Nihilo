@@ -75,7 +75,7 @@ The letters that the eye in `world/honey-bench` reads by, `face.h`, are drawn fr
 | 56 | **B** | ~~The order sheet advises 5 pieces first, and with `quantity 5` the program refuses: F030, 23.22 USD at 5 pieces against 9 USD that are meant for 40.~~ | 101260c4: `cost 9USD from 40` holds at 40; the report shows both, the sheet writes the line out. | `layers` |
 | 57 | **B** | `fab --draft` is silent for more than two minutes. | A sign of life, as the red team has it. | `placer` |
 | 58 | **B** | `parts "load-switch"`, `"ldo"` and `"capacitor 22uF"` find nothing, though the registry has all three. | Found by class, by word of the `brief`, by value. | `parts-base` |
-| 59 | **C** | ~~"We have a box of them" cannot be said: 2.75 of 8.93 USD are for modules that lie there.~~ | 412d5e11: `servo: Mg90s { owned }`; its worth stands beside the sum, `limits cost` holds without it.
+| 59 | **C** | ~~"We have a box of them" cannot be said: 2.75 of 8.93 USD are for modules that lie there.~~ | 412d5e11: `servo: Mg90s { owned }`; its worth stands beside the sum, `limits cost` holds without it. | `layers` |
 | 60 | **C** | An antenna in air, but inside the housing, cannot be drawn: neither a recess in the edge below a part nor a cut-out. | | `solids` |
 | 61 | **C** | "Stands on the monitor" has no words: no foot, no clip, no thin wall in front of a light. | | `solids` |
 | 62 | **A** | `--wave` without `--exact` draws an edge of 1 us as a slope of 1.2 s: a picture that is not so. | `nihilo sim held-at-start --wave mcu.IO9` on a key that is let go; `--exact` shows it. A change that the circuit makes at once belongs into the record as such, with the value before it. | `runtime` |
