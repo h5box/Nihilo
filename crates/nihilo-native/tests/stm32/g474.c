@@ -77,8 +77,23 @@ TEST(converters) {
     uint32_t reference = convert(ADC3, 18);
     CHECK_NEAR(reference, code_of(1.212), 1);
     CHECK(convert(ADC4, 18) == reference && convert(ADC5, 18) == reference);
-    convert(ADC4, 17);
-    expect_fault("operational amplifier");
+    /* RM table 204: the amplifiers that the STM32G431 does not have, and where the third meets ADC3 */
+    static const struct {
+        int amplifier, pin;
+        uint32_t select, adc, channel;
+    } ways[] = {{3, PIN_PB0, 0, ADC3, 13}, {4, PIN_PB13, 0, ADC5, 5}, {4, PIN_PB11, 2, ADC5, 5},
+                {5, PIN_PB14, 0, ADC5, 3}, {5, PIN_PC3, 2, ADC5, 3},  {6, PIN_PB12, 0, ADC4, 17},
+                {6, PIN_PB13, 2, ADC4, 17}};
+    set_bits(RCC_AHB2ENR, 7);
+    set_bits(RCC_APB2ENR, 1);
+    for (int i = 0; i < 7; i++) {
+        uint32_t at = OPAMP(ways[i].amplifier);
+        set(at, 0);
+        set(at, 1 | ways[i].select << 2 | 2 << 5 | 1 << 8 | 1 << 14); /* four times as much */
+        bench_volts(b, ways[i].pin, 0.4 + 0.05 * i);
+        run_for(7 * NH_US);
+        CHECK(convert(ways[i].adc, ways[i].channel) == code_of(1.6 + 0.2 * i));
+    }
 }
 
 /* RM 7.4.26 and table 100: their own clock, their own interrupts */

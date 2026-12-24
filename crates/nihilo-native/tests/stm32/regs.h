@@ -55,6 +55,7 @@ enum { A, B, C, D, E, F, G };
 #define TIM8 0x40013400u
 #define TIM15 0x40014000u
 #define TIM16 0x40014400u
+#define TIM17 0x40014800u
 #define CR1(tim) ((tim) + 0x00)
 #define CR2(tim) ((tim) + 0x04)
 #define SMCR(tim) ((tim) + 0x08)
@@ -113,6 +114,7 @@ enum { DMA2_MUX = 6 };
 #define ADC_CALFACT(adc) ((adc) + 0xb4)
 #define ADC_GCOMP(adc) ((adc) + 0xc0)
 #define ADC12_CCR 0x50000308u
+#define OPAMP(i) (0x40010300u + 4 * ((i) - 1))
 
 /* Mode of one pin, and its alternate function */
 static inline void pin_mode(int port, int pin, uint32_t mode) {

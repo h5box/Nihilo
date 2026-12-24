@@ -225,6 +225,42 @@ static void each_from_its_pin(void) {
     }
 }
 
+/* The amplifiers of the chip, RM table 204, at every pin that they and no output of the bridge can have */
+static void amplified(void) {
+    static const struct {
+        int n;
+        hal_adc from[3];
+        int pin[3];
+    } wirings[] = {
+        {3, {HAL_ADC(PA1, 2), HAL_ADC(PA7, 4), HAL_ADC(PB0, 15)}, {PIN_PA1, PIN_PA7, PIN_PB0}},
+        {3, {HAL_ADC(PB0, 15), HAL_ADC(PA3, 4), HAL_ADC(PA7, 4)}, {PIN_PB0, PIN_PA3, PIN_PA7}}, /* the third is given */
+        {3, {HAL_ADC(PA7, 4), HAL_ADC(PB0, 15), HAL_ADC(PA1, 2)}, {PIN_PA7, PIN_PB0, PIN_PA1}},
+        {2, {HAL_ADC(PA1, 2), HAL_ADC(PA7, 4)}, {PIN_PA1, PIN_PA7}},
+        {2, {HAL_ADC(PA7, 4), HAL_ADC(PA1, 2)}, {PIN_PA7, PIN_PA1}},
+        {2, {HAL_ADC(PB0, 15), HAL_ADC(PA3, 4)}, {PIN_PB0, PIN_PA3}},
+    };
+    for (int i = 0; i < 6; i++)
+        for (uint8_t gain = 2; gain <= 64; gain *= 2) {
+            hal_motor_setup setup = usual;
+            setup.gain = gain;
+            setup.currents = (uint8_t)wirings[i].n;
+            memcpy(setup.current, wirings[i].from, sizeof setup.current);
+            setup.input[1] = (hal_adc)HAL_ADC(PA2, 3);
+            motor_starts(&setup);
+            for (int k = 0; k < wirings[i].n; k++)
+                bench_volts(b, wirings[i].pin[k], (0.5 + 0.8 * k) / gain);
+            bench_volts(b, PIN_PA4, 1);
+            bench_volts(b, PIN_PA2, 2);
+            program_runs(60 * NH_US);
+            const hal_motor_sample *s = &seen.sample[seen.count - 1];
+            for (int k = 0; k < 3; k++)
+                CHECK_NEAR(s->current[k], k < wirings[i].n ? 65535 * (0.5 + 0.8 * k) / 3.3 : 0, 24);
+            CHECK_NEAR(s->input[0], 65535 / 3.3, 20);
+            CHECK_NEAR(s->input[1], 65535 * 2 / 3.3, 20);
+            rig_end();
+        }
+}
+
 /* Once per period, with the bridge off as well, and first after half a period. */
 static void once_per_period(void) {
     motor_starts(&usual);
@@ -539,6 +575,12 @@ static void impossible(void) {
     WRONG(s.current[1] = (hal_adc)HAL_ADC(PA3, 4), s.current[0] = (hal_adc)HAL_ADC(PA2, 3)); /* both only on ADC1 */
     WRONG(s.current[1] = (hal_adc){HAL_PIN(PB13), 5});                                       /* no input */
     WRONG(s.trip = HAL_PIN(PA3));
+    WRONG(s.gain = 2); /* no amplifier hears PA0 */
+    WRONG(s.gain = 3, s.current[0] = (hal_adc)HAL_ADC(PA3, 4), s.current[2] = (hal_adc)HAL_ADC(PA7, 4));
+    WRONG(s.gain = 128, s.current[0] = (hal_adc)HAL_ADC(PA3, 4), s.current[2] = (hal_adc)HAL_ADC(PA7, 4));
+    /* Two that only have amplifiers at the same converter */
+    WRONG(s.gain = 2, s.currents = 2, s.current[0] = (hal_adc)HAL_ADC(PB0, 15),
+          s.current[1] = (hal_adc)HAL_ADC(PB14, 5));
     CHECK(bench_drives(b, PIN_PA8) == NH_Z);
     CHECK(with(&usual) == HAL_OK);
     hal_motor_setup other = usual; /* and once more with something else */
@@ -546,6 +588,14 @@ static void impossible(void) {
     other.trip = HAL_NO_PIN;
     program_runs(110 * NH_US);
     CHECK(with(&other) == HAL_OK);
+    memset(&seen, 0, sizeof seen);
+    program_runs(1000 * NH_US);
+    CHECK(seen.count == 20);
+    /* What is refused leaves alone what runs. */
+    other.current[0] = (hal_adc)HAL_ADC(PA4, 17); /* the other converter would be the last */
+    other.current[2] = (hal_adc)HAL_ADC(PA6, 3);
+    other.trip = HAL_PIN(PA3);
+    CHECK(with(&other) == HAL_ERANGE);
     memset(&seen, 0, sizeof seen);
     program_runs(1000 * NH_US);
     CHECK(seen.count == 20);
@@ -559,6 +609,7 @@ int main(void) {
     RUN(never_and_always);
     RUN(samples_in_the_middle);
     RUN(each_from_its_pin);
+    RUN(amplified);
     RUN(once_per_period);
     RUN(main_converts_too);
     RUN(duties_count_from_the_next_period);

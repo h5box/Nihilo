@@ -17,6 +17,7 @@
 #include "soc/timer.c"
 #include "soc/adc.c"
 #include "soc/dac.c"
+#include "soc/opamp.c"
 #include "soc/comp.c"
 #include "soc/cordic.c"
 #include "soc/crc.c"
