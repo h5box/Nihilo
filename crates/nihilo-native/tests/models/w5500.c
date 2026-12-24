@@ -220,6 +220,22 @@ static void still_there(void) {
     bench_free(b);
 }
 
+/* A dip of the supply is a reset for the chip alone: the next call still comes from the right address. */
+static void forgets_who_it_is(void) {
+    w5500_chip d = chip();
+    bench *b = linked(&d);
+    bench_power(b, false);
+    pass(b, 10e-3);
+    bench_power(b, true);
+    pass(b, 10e-3);
+    CHECK(rd(0, 0x0f, 4) == 0 && w5500_state(&d, 0) == W5500_CLOSED);
+    CHECK(w5500_listen(&d, 1, 80) == HAL_OK && rd(0, 0x0f, 4) == 0xc0a80332u && rd(0, 0x01, 4) == 0xc0a80301u);
+    wired(b, 2.2);
+    call(b, &d);
+    CHECK(bench_faults(b) == 0 && bench_log(b)[0] == 0);
+    bench_free(b);
+}
+
 /* 2048 bytes are two packets, of 1460 and 588, and the pointers run through 65536 on the way. */
 static void many_bytes(void) {
     static uint8_t out[2048], in[2048];
@@ -433,6 +449,7 @@ int main(void) {
     link_and_what_it_draws();
     to_and_fro();
     still_there();
+    forgets_who_it_is();
     many_bytes();
     nobody_answers();
     pulled_and_plugged_in_again();

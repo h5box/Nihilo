@@ -63,10 +63,24 @@ bool w5500_link(w5500_chip *d) {
     return get(d, OF_ALL, PHYCFGR) & 1;
 }
 
+static bool holds(w5500_chip *d, uint16_t at, const uint8_t *want, size_t n) {
+    uint8_t is[6];
+    move(d, OF_ALL, at, NULL, is, n);
+    while (n && is[n - 1] == want[n - 1])
+        n--;
+    return n == 0;
+}
+
 static int open(w5500_chip *d, int socket, uint16_t port) {
     int mine = 4 * socket + REGISTERS;
     if (socket < 0 || socket > 7)
         return HAL_ERANGE;
+    /* A dip of its supply makes the chip forget who it is, and it would call without an address of its own. */
+    if (!holds(d, SHAR, d->mac, 6) || !holds(d, SIPR, d->ip, 4)) {
+        int e = w5500_start(d);
+        if (e != HAL_OK)
+            return e;
+    }
     command(d, socket, CLOSE);
     put(d, mine, S_IR, 0xff);
     put(d, mine, S_MR, 1);

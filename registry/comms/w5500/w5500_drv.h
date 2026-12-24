@@ -25,6 +25,8 @@ int w5500_start(w5500_chip *d);
 bool w5500_link(w5500_chip *d);
 
 /* Sockets are 0 to 7. Each has 2 KiB for what goes out and 2 KiB for what comes in. */
+/* Both ways of opening one start the chip again first if it has forgotten its addresses, which a dip of its supply
+ * does: 3 ms, and what other sockets had is gone in it anyway. */
 /* Waits for one caller at `port`; for the next one, after the end, it takes this again. */
 int w5500_listen(w5500_chip *d, int socket, uint16_t port);
 /* Calls. w5500_state() tells how it went; if nobody has the address, 1.8 s later. */
