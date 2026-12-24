@@ -3,9 +3,12 @@
 
 const FILM_STEP = 1e-4;
 
+/** Unit and digits of what is measured, in the order in which it is shown. */
+const FILM_QUANTITIES = { Torque: ["N\u00a0m", 2], Force: ["N", 1], Current: ["A", 2], Voltage: ["V", 2], Temperature: ["\u00b0C", 1] };
+
 const FILM_TEXTS = {
-  en: { play: "Play", pause: "Pause", time: "Time", hint: (grid) => `Drag to turn, scroll or use + and \u2212 to come closer. One square is ${grid}.`, blind: "This browser cannot draw in three dimensions. The joints below still follow the time." },
-  zh: { play: "\u64ad\u653e", pause: "\u6682\u505c", time: "\u65f6\u95f4", hint: (grid) => `\u62d6\u52a8\u53ef\u65cb\u8f6c\uff0c\u6eda\u8f6e\u6216\u6309 + \u548c \u2212 \u53ef\u7f29\u653e\u3002\u6bcf\u4e2a\u65b9\u683c\u4e3a ${grid}\u3002`, blind: "\u6b64\u6d4f\u89c8\u5668\u65e0\u6cd5\u7ed8\u5236\u4e09\u7ef4\u56fe\u5f62\u3002\u4e0b\u65b9\u7684\u5173\u8282\u6570\u503c\u4ecd\u4f1a\u968f\u65f6\u95f4\u53d8\u5316\u3002" },
+  en: { play: "Play", pause: "Pause", time: "Time", hint: (grid) => `Drag to turn, scroll or use + and \u2212 to come closer. One square is ${grid}.`, choose: "Choose a joint to see it alone, with its limit.", joint: "Joint", position: "Position", limit: "limit", Torque: "Torque", Force: "Force", Current: "Current", Voltage: "Voltage", Temperature: "Temperature", blind: "This browser cannot draw in three dimensions. The joints below still follow the time." },
+  zh: { play: "\u64ad\u653e", pause: "\u6682\u505c", time: "\u65f6\u95f4", hint: (grid) => `\u62d6\u52a8\u53ef\u65cb\u8f6c\uff0c\u6eda\u8f6e\u6216\u6309 + \u548c \u2212 \u53ef\u7f29\u653e\u3002\u6bcf\u4e2a\u65b9\u683c\u4e3a ${grid}\u3002`, choose: "\u9009\u62e9\u4e00\u4e2a\u5173\u8282\uff0c\u53ef\u5355\u72ec\u67e5\u770b\u5b83\u53ca\u5176\u9650\u503c\u3002", joint: "\u5173\u8282", position: "\u4f4d\u7f6e", limit: "\u9650\u503c", Torque: "\u529b\u77e9", Force: "\u529b", Current: "\u7535\u6d41", Voltage: "\u7535\u538b", Temperature: "\u6e29\u5ea6", blind: "\u6b64\u6d4f\u89c8\u5668\u65e0\u6cd5\u7ed8\u5236\u4e09\u7ef4\u56fe\u5f62\u3002\u4e0b\u65b9\u7684\u5173\u8282\u6570\u503c\u4ecd\u4f1a\u968f\u65f6\u95f4\u53d8\u5316\u3002" },
 };
 
 // ---------------------------------------------------------------------------
@@ -25,27 +28,29 @@ const filmMath = {
 };
 
 /** The moments of a track as they are, not as differences. */
-function filmTrack({ link, value, after, by }) {
+function filmTrack({ after, by, step = FILM_STEP, ...rest }) {
   let [t, v] = [0, 0];
-  return { link, value, when: after.map((d) => (t += d)), what: by.map((d) => (v += d)) };
+  return { ...rest, when: after.map((d) => (t += d)), what: by.map((d) => (v += d) * step) };
 }
 
 function filmValue({ when, what }, picture) {
   if (!when.length) return 0;
   let [low, high] = [0, when.length - 1];
-  if (picture >= when[high]) return what[high] * FILM_STEP;
+  if (picture >= when[high]) return what[high];
   while (high - low > 1) {
     const middle = (low + high) >> 1;
     if (when[middle] <= picture) low = middle;
     else high = middle;
   }
   const share = (picture - when[low]) / (when[high] - when[low]);
-  return (what[low] + share * (what[high] - what[low])) * FILM_STEP;
+  return what[low] + share * (what[high] - what[low]);
 }
+
+const filmPicture = (film, seconds) => Math.min(Math.max(seconds / film.every, 0), Math.max(film.pictures - 1, 0));
 
 /** Seven values of every link; those of a joint that has one stand first. */
 function filmValues(film, tracks, seconds) {
-  const picture = Math.min(Math.max(seconds / film.every, 0), Math.max(film.pictures - 1, 0));
+  const picture = filmPicture(film, seconds);
   const values = film.links.map(() => [0, 0, 0, 0, 0, 0, 0]);
   for (const t of tracks) values[t.link][t.value] = filmValue(t, picture);
   return values;
@@ -122,11 +127,43 @@ function filmSolid(shape) {
   }
 }
 
+/** Two faces that meet more sharply than this have an edge between them. */
+const FILM_CREASE = Math.cos((35 * Math.PI) / 180);
+
+function filmSkin({ corners, triangles }) {
+  const last = [0, 0, 0];
+  const points = [];
+  corners.forEach((d, i) => ((last[i % 3] += d), i % 3 === 2 && points.push(last.map((x) => x * 1e-5))));
+  let k = 0;
+  const index = triangles.map((d) => (k += d));
+  // Corners in the same place are one, however often they are listed.
+  const place = points.map((p) => p.join());
+  const around = new Map(place.map((key) => [key, []]));
+  const faces = [];
+  for (let f = 0; 3 * f < index.length; f++) {
+    const [a, b, c] = [0, 1, 2].map((j) => points[index[3 * f + j]]);
+    const [u, v] = [b, c].map((q) => q.map((x, i) => x - a[i]));
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    faces.push({ n, size: Math.hypot(...n) });
+    for (let j = 0; j < 3; j++) around.get(place[index[3 * f + j]]).push(f);
+  }
+  return index.flatMap((i, j) => {
+    const own = faces[Math.floor(j / 3)];
+    const n = [0, 0, 0];
+    for (const f of around.get(place[i])) {
+      const other = faces[f];
+      if (filmMath.dot(own.n, other.n) >= FILM_CREASE * own.size * other.size) other.n.forEach((x, a) => (n[a] += x));
+    }
+    const long = Math.hypot(...n) || 1;
+    return [...points[i], ...n.map((x) => x / long)];
+  });
+}
+
 // ---------------------------------------------------------------------------
 // The picture
 
-const FILM_COLOURS = [[0.36, 0.55, 0.8], [0.88, 0.6, 0.3], [0.42, 0.68, 0.55], [0.72, 0.5, 0.72], [0.78, 0.73, 0.4], [0.5, 0.68, 0.76]];
-const FILM_AROUND = [0.62, 0.62, 0.64];
+const FILM_AROUND = "#9e9ea3";
+const filmChannels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 /** Half the angle of view, as a tangent. */
 const FILM_LENS = Math.tan((16 * Math.PI) / 180);
 const FILM_GRID = 10;
@@ -161,15 +198,16 @@ function filmStage(canvas, film) {
   const place = Object.fromEntries(["view", "pose", "colour", "lit"].map((n) => [n, gl.getUniformLocation(program, n)]));
 
   const floats = [];
-  const body = (link, solid, colour) => {
-    const corners = filmSolid(solid.shape);
-    const one = { link, pose: solid.pose, colour, first: floats.length / 6, count: corners.length / 6 };
+  const body = (link, pose, corners, colour) => {
+    const one = { link, pose, colour, first: floats.length / 6, count: corners.length / 6 };
     for (const x of corners) floats.push(x);
     return one;
   };
   const bodies = [
-    ...film.around.map((s) => body(-1, s, FILM_AROUND)),
-    ...film.links.flatMap((l, i) => l.solids.map((s) => body(i, s, FILM_COLOURS[i % FILM_COLOURS.length]))),
+    ...film.around.map((s) => body(-1, s.pose, filmSolid(s.shape), FILM_AROUND)),
+    ...film.links.flatMap((l, i) => l.skins.length
+      ? l.skins.map((s) => body(i, { at: [0, 0, 0], turn: [1, 0, 0, 0] }, filmSkin(s), s.colour))
+      : l.solids.map((s) => body(i, s.pose, filmSolid(s.shape)))),
   ];
   const lines = { first: floats.length / 6, count: 8 * FILM_GRID + 4 };
   for (let i = -FILM_GRID; i <= FILM_GRID; i++) {
@@ -190,8 +228,8 @@ function filmStage(canvas, film) {
   };
   return {
     gl,
-    /** `only`: a single link, for a test. */
-    draw(poses, view, square, dark, only = null) {
+    /** `colours` of the links that have none of their own; `only`: a single link, for a test. */
+    draw(poses, view, square, dark, colours, only = null) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -200,7 +238,7 @@ function filmStage(canvas, film) {
       for (const b of bodies) {
         if (only !== null && b.link !== only) continue;
         put(b.link < 0 ? b.pose : filmMath.then(poses[b.link], b.pose));
-        gl.uniform3fv(place.colour, b.colour);
+        gl.uniform3fv(place.colour, filmChannels(b.colour ?? colours[b.link]));
         gl.drawArrays(gl.TRIANGLES, b.first, b.count);
       }
       if (only !== null) return;
@@ -221,12 +259,144 @@ function filmReach(shape) {
   return radius + (half ?? 0);
 }
 
+/** Middle and radius of a ball that holds a skin. */
+function filmSkinBall({ corners }) {
+  const [last, low, high] = [[0, 0, 0], [Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
+  corners.forEach((d, i) => {
+    const a = i % 3;
+    last[a] += d;
+    [low[a], high[a]] = [Math.min(low[a], last[a]), Math.max(high[a], last[a])];
+  });
+  if (!corners.length) return [[0, 0, 0], 0];
+  return [low.map((x, a) => ((x + high[a]) / 2) * 1e-5), (Math.hypot(...low.map((x, a) => high[a] - x)) / 2) * 1e-5];
+}
+
+// ---------------------------------------------------------------------------
+// Curves
+
+const filmSvg = (tag, props, ...children) => {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(props)) node.setAttribute(k, v);
+  node.append(...children);
+  return node;
+};
+
+/** Round numbers from `low` to `high`: as few as there can be, but at least `least`. */
+function filmTicks(low, high, least) {
+  const ten = 10 ** Math.ceil(Math.log10(high - low));
+  const within = (step) => [Math.ceil(low / step - 1e-9), Math.floor(high / step + 1e-9)];
+  const step = [1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01].map((x) => x * ten).find((x) => within(x)[1] - within(x)[0] + 1 >= least);
+  const [first, last] = within(step);
+  return { ticks: Array.from({ length: last - first + 1 }, (_, i) => (first + i) * step), digits: Math.max(0, -Math.floor(Math.log10(step) + 1e-9)) };
+}
+
+const FILM_CHART = { height: 150, left: 52, right: 14, top: 10, bottom: 24 };
+
+/** One quantity of all joints over the time. `to(seconds)` is called where somebody points while pressing. */
+function filmChart({ title, unit, digits, curves, end, every, names, texts, number, to }) {
+  const svg = filmSvg("svg", { height: FILM_CHART.height, role: "img", "aria-label": title });
+  const tip = document.createElement("div");
+  tip.className = "tip";
+  tip.hidden = true;
+  const node = document.createElement("figure");
+  const caption = document.createElement("figcaption");
+  caption.textContent = `${title} (${unit})`;
+  node.append(caption, svg, tip);
+  let [x, y, now, dots, hover] = [null, null, null, [], null];
+
+  function paint(chosen, colour, seconds) {
+    const wide = Math.max(svg.clientWidth, 160);
+    const { height, left, right, top, bottom } = FILM_CHART;
+    svg.setAttribute("viewBox", `0 0 ${wide} ${height}`);
+    const limits = curves.filter((c) => c.link === chosen && c.limit != null).map((c) => c.limit);
+    const all = curves.flatMap((c) => c.what);
+    // Heat and voltage mean something far from 0; of the others 0 is the middle.
+    if (unit !== "\u00b0C" && unit !== "V") all.push(0);
+    let [low, high] = [Infinity, -Infinity];
+    for (const v of all) [low, high] = [Math.min(low, v), Math.max(high, v)];
+    for (const l of limits) [low, high] = [low < 0 ? Math.min(low, -l) : low, Math.max(high, l)];
+    if (!(high > low)) [low, high] = [low - 1, low + 1];
+    const { ticks, digits: places } = filmTicks(low, high, 3);
+    const spare = (high - low) * 0.05;
+    [low, high] = [low - spare, high + spare];
+    x = (t) => left + (end > 0 ? t / end : 0) * (wide - left - right);
+    y = (v) => top + ((high - v) / (high - low)) * (height - top - bottom);
+    const line = (x1, y1, x2, y2, name) => filmSvg("line", { x1, y1, x2, y2, class: name });
+    const text = (tx, ty, anchor, words, props = {}) => filmSvg("text", { x: tx, y: ty, "text-anchor": anchor, ...props }, words);
+    const parts = ticks.flatMap((v) => [line(left, y(v), wide - right, y(v), "grid"), text(left - 8, y(v) + 4, "end", number(v, places), { "data-value": v })]);
+    if (end > 0) {
+      const times = filmTicks(0, end, wide > 300 ? 3 : 2);
+      parts.push(...times.ticks.map((t) => text(x(t), height - 6, t > end * 0.97 ? "end" : "middle", `${number(t, times.digits)} s`)));
+    }
+    for (const limit of new Set(limits)) {
+      for (const v of [limit, -limit].filter((v) => v >= low && v <= high)) parts.push(line(left, y(v), wide - right, y(v), "limit"));
+      parts.push(text(wide - right, y(limit) - 4 < 14 ? y(limit) + 14 : y(limit) - 4, "end", `${texts.limit} ${number(limit, digits)} ${unit}`));
+    }
+    // The chosen one lies above the others.
+    for (const c of [...curves].sort((a, b) => (a.link === chosen) - (b.link === chosen))) {
+      const points = c.when.map((t, i) => `${x(t * every).toFixed(2)},${y(c.what[i]).toFixed(2)}`).join(" ");
+      parts.push(filmSvg("polyline", { points, stroke: colour(c.link), class: chosen === null || c.link === chosen ? "" : "back" }));
+    }
+    now = line(0, top, 0, height - bottom, "now");
+    hover = line(0, top, 0, height - bottom, "hover");
+    hover.style.display = "none";
+    dots = curves.map((c) => [c, filmSvg("circle", { r: 4, fill: colour(c.link), "data-link": c.link, class: chosen === null || c.link === chosen ? "" : "back" })]);
+    svg.replaceChildren(...parts, hover, now, ...dots.map((d) => d[1]));
+    move(seconds);
+  }
+
+  function move(seconds) {
+    if (!now) return;
+    now.setAttribute("x1", x(seconds));
+    now.setAttribute("x2", x(seconds));
+    for (const [c, dot] of dots) {
+      dot.setAttribute("cx", x(seconds));
+      dot.setAttribute("cy", y(filmValue(c, every > 0 ? seconds / every : 0)));
+    }
+  }
+
+  const time = (e) => {
+    const { left, right } = FILM_CHART;
+    const box = svg.getBoundingClientRect();
+    return Math.min(Math.max((e.clientX - box.left - left) / (box.width - left - right), 0), 1) * end;
+  };
+  const leave = () => {
+    tip.hidden = true;
+    if (hover) hover.style.display = "none";
+  };
+  svg.addEventListener("pointerdown", (e) => (svg.setPointerCapture(e.pointerId), to(time(e))));
+  svg.addEventListener("pointermove", (e) => {
+    const t = time(e);
+    if (svg.hasPointerCapture(e.pointerId)) to(t);
+    if (!hover) return;
+    hover.style.display = "";
+    hover.setAttribute("x1", x(t));
+    hover.setAttribute("x2", x(t));
+    const rows = curves.map((c) => {
+      const [row, key, value] = [document.createElement("div"), document.createElement("i"), document.createElement("b")];
+      key.style.background = dots.find((d) => d[0] === c)[1].getAttribute("fill");
+      value.textContent = `${number(filmValue(c, every > 0 ? t / every : 0), digits)} ${unit}`;
+      row.append(key, value, ` ${names[c.link]}`);
+      return row;
+    });
+    const head = document.createElement("div");
+    head.textContent = `${t.toFixed(2)} s`;
+    tip.replaceChildren(head, ...rows);
+    tip.hidden = false;
+    const side = x(t) > svg.clientWidth / 2;
+    tip.style.left = side ? "" : `${x(t) + 12}px`;
+    tip.style.right = side ? `${svg.clientWidth - x(t) + 12}px` : "";
+  });
+  svg.addEventListener("pointerleave", leave);
+  return { node, svg, paint, move };
+}
+
 // ---------------------------------------------------------------------------
 
-function filmPlayer(film) {
-  const lang = (navigator.languages ?? [navigator.language]).map((l) => l.slice(0, 2)).find((l) => l in FILM_TEXTS) ?? "en";
+const filmLanguage = () => (navigator.languages ?? [navigator.language]).map((l) => l.slice(0, 2)).find((l) => l in FILM_TEXTS) ?? "en";
+
+function filmPlayer(film, lang = filmLanguage()) {
   const texts = FILM_TEXTS[lang];
-  document.documentElement.lang = { en: "en-US", zh: "zh-CN" }[lang];
   const el = (tag, props = {}, ...children) => {
     const node = Object.assign(document.createElement(tag), props);
     node.append(...children);
@@ -243,14 +413,17 @@ function filmPlayer(film) {
   let values = filmValues(film, tracks, 0);
   let poses = filmPoses(film, values);
 
+  /** Balls that hold what is seen of each link. */
+  const balls = film.links.map((l) => (l.skins.length ? l.skins.map(filmSkinBall) : l.solids.map((s) => [s.pose.at, filmReach(s.shape)])));
+
   // The camera stands still for the whole film, so it has to see every moment of it.
   const low = [Infinity, Infinity, Infinity];
   const high = low.map((x) => -x);
   const moments = Math.min(film.pictures, 60) || 1;
   for (let i = 0; i < moments; i++) {
     const there = filmPoses(film, filmValues(film, tracks, moments > 1 ? (end * i) / (moments - 1) : 0));
-    film.links.forEach((l, k) => l.solids.forEach((s) => {
-      const [p, r] = [filmMath.apply(there[k], s.pose.at), filmReach(s.shape)];
+    balls.forEach((of, k) => of.forEach(([at, r]) => {
+      const p = filmMath.apply(there[k], at);
       p.forEach((x, a) => ([low[a], high[a]] = [Math.min(low[a], x - r), Math.max(high[a], x + r)]));
     }));
   }
@@ -300,7 +473,7 @@ function filmPlayer(film) {
     const scale = Math.min(devicePixelRatio || 1, 2);
     const [w, h] = [canvas.clientWidth, canvas.clientHeight].map((x) => Math.max(1, Math.round(x * scale)));
     if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
-    stage.draw(poses, view(), square, dark.matches, only);
+    stage.draw(poses, view(), square, dark.matches, colours(), only);
   }
   const redraw = () => {
     if (!asked) requestAnimationFrame(draw);
@@ -311,8 +484,51 @@ function filmPlayer(film) {
   const slider = el("input", { type: "range", min: 0, max: Math.max(film.pictures - 1, 0), step: 1, value: 0, disabled: end === 0 });
   slider.setAttribute("aria-label", texts.time);
   const clock = el("output");
-  const joints = film.links.flatMap((l, i) => (l.moves === "Not" ? [] : [{ l, i, cell: el("td") }]));
-  const table = el("table", {}, el("tbody", {}, ...joints.map(({ l, cell }) => el("tr", {}, el("th", { scope: "row", textContent: l.name }), cell))));
+  const curves = (film.curves ?? []).map(filmTrack);
+  const kinds = Object.keys(FILM_QUANTITIES).filter((q) => curves.some((c) => c.quantity === q));
+  const joints = film.links.flatMap((l, i) => (l.moves === "Not" && !curves.some((c) => c.link === i) ? [] : [i]));
+
+  // A colour belongs to a joint wherever it appears. More than eight cannot be told apart: then only the
+  // chosen one has a colour. What sits on a joint without moving by itself looks like the joint.
+  let chosen = null;
+  const node = el("div", { className: "film" });
+  const styles = getComputedStyle(node);
+  // Outside of a page nothing has a colour yet; it is painted again when it gets there.
+  const ink = (name) => styles.getPropertyValue(name).trim() || "#9e9ea3";
+  const few = joints.length <= 8;
+  const colour = (link) => {
+    const slot = joints.indexOf(link);
+    if (few && slot >= 0) return ink(`--film-${slot + 1}`);
+    return slot >= 0 && link === chosen ? ink("--film-1") : ink("--film-other");
+  };
+  const owner = [];
+  film.links.forEach((l, i) => owner.push(joints.includes(i) ? i : l.parent == null ? null : owner[l.parent]));
+  const colours = () => owner.map((i) => (i === null ? ink("--film-other") : colour(i)));
+
+  const charts = kinds.map((q) => filmChart({
+    title: texts[q], unit: FILM_QUANTITIES[q][0], digits: FILM_QUANTITIES[q][1], curves: curves.filter((c) => c.quantity === q),
+    end, every: film.every, names: film.links.map((l) => l.name), texts, number, to: (t) => (pause(), show(t)),
+  }));
+  const rows = joints.map((i) => {
+    const key = el("i");
+    const name = el("button", { type: "button", className: "name" }, key, film.links[i].name);
+    name.addEventListener("click", () => ((chosen = chosen === i ? null : i), paint()));
+    const cells = ["position", ...kinds].map(() => el("td"));
+    return { i, key, name, cells, row: el("tr", {}, el("th", { scope: "row" }, name), ...cells) };
+  });
+  const heads = [texts.joint, texts.position, ...kinds.map((q) => `${texts[q]} (${FILM_QUANTITIES[q][0]})`)];
+  const table = el("div", { className: "wide" }, el("table", {},
+    el("thead", {}, el("tr", {}, ...heads.map((h) => el("th", { scope: "col", textContent: h })))), el("tbody", {}, ...rows.map((r) => r.row))));
+
+  /** After a choice, another size or other colours. */
+  function paint() {
+    for (const r of rows) {
+      r.key.style.background = colour(r.i);
+      r.name.setAttribute("aria-pressed", chosen === r.i);
+    }
+    for (const c of charts) c.paint(chosen, colour, seconds);
+    redraw();
+  }
 
   function show(t) {
     seconds = Math.min(Math.max(t, 0), end);
@@ -321,12 +537,18 @@ function filmPlayer(film) {
     slider.value = film.every > 0 ? Math.round(seconds / film.every) : 0;
     clock.textContent = `${seconds.toFixed(2)} / ${end.toFixed(2)} s`;
     slider.setAttribute("aria-valuetext", `${seconds.toFixed(2)} s`);
-    for (const { l, i, cell } of joints) {
-      const v = values[i];
-      if (l.moves.About) cell.textContent = `${number((v[0] * 180) / Math.PI, 1)}\u00b0`;
-      else if (l.moves.Along) cell.textContent = `${number(v[0] * 1000, 1)} mm`;
-      else cell.textContent = `${v.slice(0, 3).map((x) => number(x, 3)).join(", ")} m`;
+    for (const { i, cells } of rows) {
+      const [v, { moves }] = [values[i], film.links[i]];
+      if (moves === "Not") cells[0].textContent = "\u2013";
+      else if (moves.About) cells[0].textContent = `${number((v[0] * 180) / Math.PI, 1)}\u00b0`;
+      else if (moves.Along) cells[0].textContent = `${number(v[0] * 1000, 1)} mm`;
+      else cells[0].textContent = `${v.slice(0, 3).map((x) => number(x, 3)).join(", ")} m`;
+      kinds.forEach((q, k) => {
+        const curve = curves.find((c) => c.link === i && c.quantity === q);
+        cells[k + 1].textContent = curve ? number(filmValue(curve, filmPicture(film, seconds)), FILM_QUANTITIES[q][1]) : "\u2013";
+      });
     }
+    for (const c of charts) c.move(seconds);
     redraw();
   }
 
@@ -369,12 +591,14 @@ function filmPlayer(film) {
     const act = { ArrowLeft: () => turn(-0.1, 0), ArrowRight: () => turn(0.1, 0), ArrowUp: () => turn(0, -0.1), ArrowDown: () => turn(0, 0.1), "+": () => closer(0.9), "-": () => closer(1.1) }[e.key];
     if (act) e.preventDefault(), act();
   });
-  dark.addEventListener("change", redraw);
-  new ResizeObserver(redraw).observe(canvas);
+  dark.addEventListener("change", paint);
+  const sizes = new ResizeObserver(paint);
 
   const grid = square >= 1 ? `${square} m` : `${Number((square * 1000).toPrecision(1))} mm`;
-  const node = el("div", { className: "film" }, stage ? canvas : "", el("div", { className: "bar" }, button, slider, clock),
-    el("p", { textContent: stage ? texts.hint(grid) : texts.blind }), table);
+  node.append(stage ? canvas : "", el("div", { className: "bar" }, button, slider, clock),
+    el("p", { textContent: stage ? texts.hint(grid) : texts.blind }), el("div", { className: "charts" }, ...charts.map((c) => c.node)), charts.length ? el("p", { textContent: texts.choose }) : "", table);
+  sizes.observe(node);
   show(0);
-  return { node, canvas, stage, camera, show, play, pause, project, draw, now: () => ({ seconds, poses, playing: playing !== null }), alone: (link) => ((only = link), draw()) };
+  paint();
+  return { node, canvas, stage, camera, charts, value: (k) => filmValue(curves[k], filmPicture(film, seconds)), show, play, pause, project, draw, now: () => ({ seconds, poses, playing: playing !== null }), alone: (link) => ((only = link), draw()) };
 }

@@ -25,7 +25,11 @@ pub struct Engine(PathBuf);
 
 impl Engine {
     pub fn new(b: &Bodies) -> Engine {
-        let (cc, sources, flags) = Engine::files(b);
+        Engine::with(b, &[])
+    }
+    /// With acts of a scenario, that `play` in the script plays.
+    pub fn with(b: &Bodies, acts: &[machine::Act]) -> Engine {
+        let (cc, sources, flags) = Engine::files(b, acts);
         let units: Vec<_> = sources.into_iter().map(|f| (f, flags.clone())).collect();
         let built = cc.objects(&units, Key::Path).unwrap_or_else(|d| panic!("{d:#?}"));
         let warnings: Vec<_> = built.iter().flat_map(|b| &b.warnings.0).collect();
@@ -35,7 +39,7 @@ impl Engine {
     }
     /// Under gcc's sanitizers; `None` if there are none.
     pub fn sanitized(b: &Bodies) -> Option<Engine> {
-        let (_, sources, flags) = Engine::files(b);
+        let (_, sources, flags) = Engine::files(b, &[]);
         let exe = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("sanitized-{}", std::process::id()));
         let sanitize = ["-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-g", "-O1"];
         let out = Command::new("gcc").args(flags).args(sanitize).args(sources).args(["-lm", "-o"]).arg(&exe).output().ok()?;
@@ -46,19 +50,20 @@ impl Engine {
         assert!(out.status.success() && said.is_empty(), "{said}");
         Some(Engine(exe))
     }
-    fn files(b: &Bodies) -> (Cc, [PathBuf; 4], Vec<String>) {
+    fn files(b: &Bodies, acts: &[machine::Act]) -> (Cc, [PathBuf; 6], Vec<String>) {
         let said = b.check();
         assert!(said.0.is_empty(), "{said:?}");
         let cache = std::env::var_os("NIHILO_CACHE").map_or(Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache"), PathBuf::from);
         let cc = Cc::new(&cache).unwrap();
-        let mut files: Vec<(&str, String)> = ENGINE.iter().map(|(n, t)| (*n, t.to_string())).collect();
+        let mut files: Vec<(&str, String)> = ENGINE.iter().chain(machine::ACTS).map(|(n, t)| (*n, t.to_string())).collect();
         files.push(("nh_math.h", include_str!("../../../nihilo-native/rt/nh_math.h").into()));
         files.push(("nh_math.c", include_str!("../../../nihilo-native/rt/nh_math.c").into()));
         files.push(("bench.c", include_str!("bench.c").into()));
         let common = cc.directory(files).unwrap();
-        let own = cc.directory([("machine.c", b.table("machine"))]).unwrap();
+        let own = cc.directory([("machine.c", b.table("machine")), ("acts.c", machine::acts_table(acts, "acts"))]).unwrap();
         let flags = HOST_FLAGS.iter().map(|f| f.to_string()).chain([format!("-I{}", common.display())]).collect();
-        let sources = [common.join("nh_bodies.c"), common.join("nh_math.c"), common.join("bench.c"), own.join("machine.c")];
+        let [bodies, math, acts, bench] = ["nh_bodies.c", "nh_math.c", "nh_acts.c", "bench.c"].map(|f| common.join(f));
+        let sources = [bodies, math, acts, bench, own.join("machine.c"), own.join("acts.c")];
         (cc, sources, flags)
     }
     /// One list of numbers per question in the script.

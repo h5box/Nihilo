@@ -49,6 +49,19 @@ fn odd() -> Bodies {
     )
 }
 
+/// More joints than there are colours.
+fn many() -> Bodies {
+    let open: String = (0..10)
+        .map(|i| {
+            format!(
+                r#"<body name="j{i}" pos="0 0 0.1"><joint type="hinge" axis="{} 1 0"/><geom type="box" size="0.02 0.03 0.05" mass="1"/>"#,
+                i % 2
+            )
+        })
+        .collect();
+    read(&format!(r#"<mujoco model="many"><worldbody>{open}{}</worldbody></mujoco>"#, "</body>".repeat(10)))
+}
+
 #[test]
 fn a_page_shows_the_film() {
     if !has_browser() {
@@ -56,14 +69,14 @@ fn a_page_shows_the_film() {
         return;
     }
     let arm = read(SO101);
-    let odd = odd();
+    let (odd, many) = (odd(), many());
     let axis = [2.0 / 3.0, -1.0 / 3.0, 2.0 / 3.0];
     let free = |t: f64, at: V3| {
         let Turn([w, x, y, z]) = Turn::about(axis, 1.7 * t);
         [at[0] + 0.1 * t, at[1], at[2] - 0.1 * t * t, w, x, y, z]
     };
     let mut jobs = Vec::new();
-    for (b, name) in [(&arm, "so101"), (&odd, "odd")] {
+    for (b, name) in [(&arm, "so101"), (&odd, "odd"), (&many, "many")] {
         let at = |t: f64| -> Vec<Pose> {
             let q = |i: usize| (0.4 + 0.1 * i as f64) * (1.3 * t + i as f64).sin();
             let mut out: Vec<Pose> = Vec::new();
@@ -78,12 +91,25 @@ fn a_page_shows_the_film() {
                         continue;
                     }
                 };
-                let inside = l.pose.then(moved);
-                out.push(l.parent.map_or(inside, |p| out[p].then(inside)));
+                let inside = l.pose.carry(moved);
+                out.push(l.parent.map_or(inside, |p| out[p].carry(inside)));
             }
             out
         };
-        let film = Film::new(b, 0.02, &(0..=100).map(|i| at(f64::from(i) * 0.02)).collect::<Vec<_>>());
+        let mut film = Film::new(b, 0.02, &(0..=100).map(|i| at(f64::from(i) * 0.02)).collect::<Vec<_>>());
+        // Heat of all joints, and torque of those that turn; the fixed ones have none.
+        for (i, l) in b.links.iter().enumerate().filter(|(_, l)| l.joint.axis().is_some()) {
+            let k = i as f64;
+            let over = |f: &dyn Fn(f64) -> f64| (0..=100).map(|p| f(f64::from(p) * 0.02)).collect::<Vec<_>>();
+            let load = if matches!(l.joint, Joint::Slide(_)) { Quantity::Force } else { Quantity::Torque };
+            film.curve(i, load, &over(&|t| 2.0 * (2.0 * t + k).sin() - 0.3 * k), Some(2.5));
+            film.curve(i, Quantity::Temperature, &over(&|t| 25.0 + 4.0 * k * (1.0 - (-t).exp())), None);
+        }
+        if name == "odd" {
+            // A wedge in the place of the egg.
+            let corners = [[0.0, 0.0, 0.0], [60.0, 0.0, 0.0], [0.0, 40.0, 0.0], [0.0, 0.0, 90.0]];
+            film.dress(b.link("egg").unwrap(), "#c04020", &corners, &[[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]]);
+        }
         let times: Vec<f64> = (0..=20).map(|i| -0.05 + 0.1053 * f64::from(i)).collect();
         let poses: Vec<Vec<Pose>> = times.iter().map(|&t| film.poses(t)).collect();
         // Boxes around the solids of each link, in the world.
@@ -91,7 +117,10 @@ fn a_page_shows_the_film() {
             .iter()
             .map(|p| {
                 let of = |(l, p): (&Link, &Pose)| -> Vec<V3> {
-                    l.solids.iter().flat_map(|s| corners(s.shape).into_iter().map(move |c| p.then(s.pose).apply(c))).collect()
+                    if name == "odd" && l.name == "egg" {
+                        return [[0.0; 3], [0.06, 0.0, 0.0], [0.0, 0.04, 0.0], [0.0, 0.0, 0.09]].map(|c| p.apply(c)).into();
+                    }
+                    l.solids.iter().flat_map(|s| corners(s.shape).into_iter().map(move |c| p.carry(s.pose).apply(c))).collect()
                 };
                 b.links.iter().zip(p).map(of).collect()
             })
@@ -99,13 +128,15 @@ fn a_page_shows_the_film() {
         jobs.push(serde_json::json!({
             "name": name, "title": b.name, "page": film.page(&b.name), "times": times, "poses": poses, "boxes": boxes,
             "links": b.links.iter().map(|l| &l.name).collect::<Vec<_>>(),
+            "curves": film.curves.iter().map(|c| serde_json::json!({ "link": c.link, "quantity": c.quantity, "limit": c.limit,
+                "values": times.iter().map(|t| c.at((t / film.every).clamp(0.0, 100.0))).collect::<Vec<_>>() })).collect::<Vec<_>>(),
             // A box touches the box around it everywhere, the others only here and there.
-            "exact": b.links.iter().map(|l| l.solids.len() == 1 && matches!(l.solids[0].shape, Shape::Box { .. })).collect::<Vec<_>>(),
+            "exact": b.links.iter().map(|l| l.solids.len() == 1 && (matches!(l.solids[0].shape, Shape::Box { .. }) || l.name == "egg")).collect::<Vec<_>>(),
         }));
     }
     let empty = Film::new(&arm, 0.01, &[]);
     jobs.push(serde_json::json!({ "name": "empty", "title": "", "page": empty.page(""), "times": [0.0], "poses": [empty.poses(0.0)],
-        "boxes": [], "links": arm.links.iter().map(|l| &l.name).collect::<Vec<_>>(), "exact": [] }));
+        "boxes": [], "curves": [], "links": arm.links.iter().map(|l| &l.name).collect::<Vec<_>>(), "exact": [] }));
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("film-page");
     std::fs::create_dir_all(&dir).unwrap();
     let job = dir.join("job.json");

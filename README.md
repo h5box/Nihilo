@@ -104,6 +104,7 @@ nihilo view
 | `decompile` | 把一块现有电路板的工厂文件还原成项目 |
 | `view` | 给人看的网页 |
 | `solids` | 把源文件里的支架、连杆、外壳做成 STEP 和 STL |
+| `fit` | 从机器人的运行记录（指令和角度）反推关节的刚度、摩擦、惯量、延时，并给出不确定度 |
 | `explain` | 查诊断代码、元件和文档 |
 | `mcp` | 供智能体调用的 MCP 服务 |
 
@@ -134,6 +135,7 @@ nihilo view
 | `crates/` | 编译器本身，分工见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | `registry/` | 元件包：电气类型、封装、价格、仿真模型、固件驱动 |
 | `examples/sentinel/` | 样例设备 |
+| `examples/lever/` | 样例整机：两块板、一根线、一个关节 |
 | `docs/` | 语言、架构、工厂规则、物理模型、诊断代码、现状 |
 
 ```bash

@@ -220,6 +220,18 @@ fn a_circuit_between_two_steps() {
     assert!((out[2][0] - 0.02 / 100.0).abs() < 1e-15 && (out[3][0] + 0.05 / 2e-4).abs() < 1e-9, "{out:?}");
 }
 
+/// A moment of inertia said while it runs counts as the one in the table.
+#[test]
+fn a_rotor_that_is_known_late() {
+    let with = |rotor: f64, script: &str| {
+        let mut b = wheel();
+        axis(&mut b, 0).motor = Some(Motor { ratio: 10.0, rotor, ..Default::default() });
+        Engine::new(&b).play(&format!("{script}motor 0 0.05\nstep 200 1e-3\nlink 0\n"))
+    };
+    let (table, late) = (with(1e-3, ""), with(1e-5, "turns 0 1e-3\n"));
+    assert!(table == late && table != with(1e-5, ""), "{table:?} {late:?}");
+}
+
 /// Any state at any step: solved to the end, finite, and within the stops.
 #[test]
 fn nothing_blows_up() {
