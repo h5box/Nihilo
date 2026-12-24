@@ -13,6 +13,7 @@ mod fab;
 mod init;
 mod jig_sheet;
 mod known;
+mod live;
 pub mod mcp;
 mod package;
 mod picture;

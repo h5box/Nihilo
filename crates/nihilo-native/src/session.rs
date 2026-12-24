@@ -10,7 +10,7 @@ use crate::board;
 use crate::build::Image;
 use crate::number::{Numbers, all_values};
 use link::{Link, Request};
-use nihilo_ir::{Action, Design, Diag, Fidelity, NetId, NodeReport, PartId, Scenario, SimReport, Unit, format_si};
+use nihilo_ir::{Action, Design, Diag, Fidelity, LogLine, NetId, NodeReport, PartId, Scenario, SimReport, Unit, format_si};
 use report::Layout;
 pub use report::Seen;
 pub use snapshot::Snapshot;
@@ -59,6 +59,15 @@ pub enum Injection {
         farads: f64,
         ohms: f64,
     },
+}
+
+/// What one device has said since the last [`Session::hear`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct Heard {
+    /// Times count from the start of the session.
+    pub log: Vec<LogLine>,
+    /// Bytes that terminals have received, those that have any.
+    pub text: Vec<(PartId, Vec<u8>)>,
 }
 
 /// What only tests change.
@@ -507,6 +516,24 @@ impl Session {
     fn whole_report(&mut self) -> Result<Vec<(NodeReport, Vec<Seen>)>, Diag> {
         let answer = self.ask(Request::Report, &Writer::default())?;
         self.read_nodes(Reader(&answer)).ok_or_else(|| self.link.distrust())
+    }
+
+    /// Notes and texts since the last time, by device, and forgets them. For a run without an end,
+    /// which would otherwise keep all of it. A window that waits for a text sees only what has come
+    /// since.
+    pub fn hear(&mut self) -> Result<Vec<Heard>, Diag> {
+        let answer = self.ask(Request::Hear, &Writer::default())?;
+        let mut r = Reader(&answer);
+        let Known { design, numbers, nodes, consoles, .. } = &self.known;
+        let layout = Layout { d: design, numbers, consoles, now: self.now };
+        let all: Option<Vec<_>> = (0..*nodes).map(|_| layout.heard(&mut r)).collect();
+        all.filter(|_| r.0.is_empty()).ok_or_else(|| self.link.distrust())
+    }
+
+    /// Parts at which a person or a program outside can type and read: the far ends of serial
+    /// cables.
+    pub fn terminals(&self) -> Vec<PartId> {
+        (0..self.known.design.parts.len()).filter(|&p| self.known.consoles[p] && self.known.readers[p]).collect()
     }
 
     pub fn reset_stats(&mut self) -> Result<(), Diag> {
