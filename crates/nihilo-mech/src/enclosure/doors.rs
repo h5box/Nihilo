@@ -60,7 +60,7 @@ fn hold(d: &Design, s: &EnclosureSpec) -> Option<Hold> {
     let room = s.doors.iter().map(|x| deep(d, s, x.face)).reduce(f64::min)?;
     let all = || LENGTHS_MM.map(|l| Hold::new(thread, l)).into_iter().filter(|h| h.grip() >= GRIP.1);
     let fits = || all().filter(|h| h.top <= room + 1e-9);
-    fits().find(|h| h.grip() >= GRIP.0).or(fits().last()).or(all().next())
+    fits().find(|h| h.grip() >= GRIP.0).or(fits().next_back()).or(all().next())
 }
 
 fn called(x: &Door) -> String {
