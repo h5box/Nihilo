@@ -1,7 +1,7 @@
 //! What the jig can be connected to on this board.
 
 use super::bench::{Bench, Reading, Room, Stand};
-use super::draft::Wires;
+use super::draft::{ToolLines, Wires};
 use super::probes;
 use nihilo_ir::*;
 use nihilo_lang::Project;
@@ -106,8 +106,8 @@ fn lives(d: &Design, good: &Stand, wires: &Wires, net: NetId) -> Result<bool, Di
     if enough(&mut b)? {
         return Ok(true);
     }
-    let flash = |net| TestAction::Flash { net, image: String::new(), sha256: String::new() };
-    let written = !wires.program.is_empty() && wires.program.iter().all(|(_, pin)| b.step(&flash(*pin)) == Reading::Done);
+    let mut write = |(_, lines): &(PartId, ToolLines)| b.step(&lines.write(String::new(), String::new())) == Reading::Done;
+    let written = !wires.program.is_empty() && wires.program.iter().all(&mut write);
     if written { enough(&mut b) } else { Ok(false) }
 }
 
@@ -191,33 +191,41 @@ fn serial(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<SerialPor
     Some(SerialPort { tx: *tx, rx: rx.filter(reached), baud })
 }
 
-/// The net through which a chip gets its firmware.
-pub fn program_net(d: &Design, chip: PartId) -> Option<NetId> {
+/// The nets through which a chip gets its firmware: SWDIO and SWCLK, or the only one.
+pub fn tool_pins(d: &Design, chip: PartId) -> (Option<NetId>, Option<Option<NetId>>) {
     let def = d.def(chip);
-    let port = def.ports.iter().find(|p| p.interface == Interface::Swio).and_then(|p| p.roles.first()).map(|r| r.1);
+    let net = |pin: usize| d.parts[chip].pins[pin];
+    let of = |interface| def.ports.iter().find(|p| p.interface == interface);
+    let role = |port: &PortDef, name: &str| port.roles.iter().find(|r| r.0 == name).and_then(|r| net(r.1));
+    if let Some(swd) = of(Interface::Swd) {
+        return (role(swd, "swdio"), Some(role(swd, "swclk")));
+    }
+    let port = of(Interface::Swio).and_then(|p| p.roles.first()).map(|r| r.1);
     let access = def.needs.iter().find_map(|n| if let Need::Access { pin } = n { Some(*pin) } else { None });
-    port.or(access).and_then(|pin| d.parts[chip].pins[pin])
+    (port.or(access).and_then(net), None)
 }
 
 /// Those of all chips that get any.
 fn programs(d: &Design, all: &[Firmware]) -> impl Iterator<Item = NetId> {
-    all.iter().filter_map(|f| program_net(d, f.chip))
+    all.iter().map(|f| tool_pins(d, f.chip)).flat_map(|(data, clock)| data.into_iter().chain(clock.flatten()))
 }
 
-/// The same for each firmware as far as a contact reaches it.
-fn program(d: &Design, all: &[Firmware], nets: &[NetId], notes: &mut Vec<Diag>) -> Vec<(PartId, NetId)> {
+/// The same for each firmware as far as contacts reach them.
+fn program(d: &Design, all: &[Firmware], nets: &[NetId], notes: &mut Vec<Diag>) -> Vec<(PartId, ToolLines)> {
     let mut found = Vec::new();
+    let reached = |net: Option<NetId>| net.filter(|n| nets.contains(n));
     for f in all {
-        match program_net(d, f.chip).filter(|n| nets.contains(n)) {
-            Some(net) => found.push((f.chip, net)),
-            None => {
-                let whose = if all.len() > 1 { format!(" of {}", d.parts[f.chip].path) } else { String::new() };
-                let text = format!(
-                    "no contact reaches the programming pin{whose}: the jig cannot write the firmware, and nothing that needs it is tested"
-                );
-                notes.push(Diag::warning("Q004", text).help("add a test point to it, or order chips that are programmed already"));
-            }
+        let (data, clock) = tool_pins(d, f.chip);
+        let two = clock.is_some();
+        if let (Some(data), Some(clock)) = (reached(data), clock.map_or(Some(None), |c| reached(c).map(Some))) {
+            found.push((f.chip, ToolLines { data, clock }));
+            continue;
         }
+        let whose = if all.len() > 1 { format!(" of {}", d.parts[f.chip].path) } else { String::new() };
+        let what = if two { "both programming pins, SWDIO and SWCLK" } else { "the programming pin" };
+        let text = format!("no contact reaches {what}{whose}: the jig cannot write the firmware, and nothing that needs it is tested");
+        let help = format!("add a test point to {}, or order chips that are programmed already", if two { "each" } else { "it" });
+        notes.push(Diag::warning("Q004", text).help(help));
     }
     found
 }

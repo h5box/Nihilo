@@ -79,9 +79,9 @@ static uint32_t pad_function(const chip *c, int pad) {
     return c->port[pad >> 4].afr[pad >> 3 & 1] >> 4 * (pad & 7) & 15;
 }
 
-/* The reset pin as shipped (RM 9.3.16), and those of an oscillator that runs (RM 9.3.13). */
+/* The reset pin as shipped (RM 9.3.16), those of an oscillator that runs (RM 9.3.13), and those of USB. */
 static bool pad_taken(const chip *c, int pad) {
-    if (pad == NRST)
+    if (pad == NRST || usb_has(c, pad))
         return true;
     if (pad == PF0 || pad == PF1)
         return oscillator_wanted(c, O_HSE) && (pad == PF0 || !(c->rcc.cr & HSEBYP));
@@ -122,7 +122,7 @@ static nh_out pad_wants(nh_part *p, chip *c, int pad) {
         return c->due[WAIT_RELEASE] != NEVER ? NH_LOW : NH_Z;
     if (pad_taken(c, pad)) {
         if (mode == MODE_OUT || mode == MODE_ALTERNATE)
-            nh_fault(p, PAD_FORMAT " belongs to an oscillator that runs and puts nothing out (RM 9.3.13)",
+            nh_fault(p, PAD_FORMAT " belongs to an oscillator (RM 9.3.13) or to USB, which runs, and puts nothing out",
                      PAD_NAME(pad));
         return NH_Z;
     }
@@ -231,7 +231,7 @@ static void port_sort(chip *c, int n) {
         if (mode == MODE_OUT && !pad_taken(c, pad))
             port->plain |= BIT(bit);
         bool wakes = exti_ports(c, bit) == (uint32_t)n && ((c->exti.rtsr[0] | c->exti.ftsr[0]) & BIT(bit));
-        if (mode == MODE_ALTERNATE || wakes || pad == NRST)
+        if (mode == MODE_ALTERNATE || wakes || pad == NRST || usb_has(c, pad))
             port->heard |= BIT(bit);
     }
 }
@@ -284,6 +284,8 @@ static void pad_level(nh_part *p, chip *c, int pad, bool high) {
     *raw = (uint16_t)(high ? *raw | bit : *raw & ~bit);
     if (pad == NRST)
         nrst_edge(p, c, high);
+    if (usb_has(c, pad))
+        usb_line(p, c);
     if (pad_mode(c, pad) != MODE_ANALOG && high != sees(c, pad))
         pad_changes(p, c, pad, high);
 }

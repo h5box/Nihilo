@@ -1062,7 +1062,9 @@ cable in every finished device. For these runs
   voltage draws an unknown current; limits allow for anything between none and what its model
   says or 10 kohm.
 - `Session::hold_core` keeps the chip blank until `Flash`, which asks whether the chip has
-  its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm. What is
+  its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm. A chip with
+  SWDIO and SWCLK gets a contact on each, and either has to follow while the other one is held
+  the other way. What is
   measured under power before that has limits for an empty chip, so `test.py` leaves it out on
   a board that got its firmware in an earlier test, as its list of results tells.
 - What the board says before a `Send` or an act is no answer to it.

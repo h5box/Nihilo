@@ -255,7 +255,7 @@ impl Judge<'_> {
                 let amps = self.watch(0.5).supply.avg_amps;
                 amps <= self.limit && within(amps, *min, *max)
             }
-            TestAction::Flash { net, .. } => self.flash(self.net(*net)),
+            TestAction::Flash { net, clock, .. } => self.flash(self.net(*net), clock.map(|c| self.net(c))),
             TestAction::Expect { text, within_seconds, numbers, never } => {
                 let end = self.s.now() + within_seconds;
                 loop {
@@ -296,25 +296,38 @@ impl Judge<'_> {
         }
     }
 
-    /// The chip has its supply, and the tool can pull its line down and let it up.
-    fn flash(&mut self, net: NetId) -> bool {
+    /// The chip has its supply, and the tool can pull each line down and let it up while it holds the
+    /// other one the other way.
+    fn flash(&mut self, net: NetId, clock: Option<NetId>) -> bool {
         self.wait(1e-3);
         let Some(mcu) = self.d.mcus().next() else { return false };
         let pin = |name: &str| self.d.net_of(mcu, name);
-        let (Some(vdd), Some(vss), Some(line)) = (pin("VDD"), pin("VSS"), pin("PD1")) else { return false };
+        // As the packages of the two chips have them.
+        let (names, limit): ([&str; 4], f64) =
+            if clock.is_some() { (["VDD_24", "VSS_23", "PA13", "PA14"], 1.71) } else { (["VDD", "VSS", "PD1", "PD1"], 2.7) };
+        let [Some(vdd), Some(vss), Some(data), Some(beat)] = names.map(pin) else { return false };
         let vdd = self.s.volts(0, vdd).unwrap();
-        if vss != self.d.ground || line != net || vdd < 2.7 {
+        if vss != self.d.ground || data != net || beat != clock.unwrap_or(net) || vdd < limit {
             return false;
         }
-        self.feed(net, 0.0, 50.0);
-        self.wait(3e-6);
-        let low = self.s.volts(0, net).unwrap();
-        self.feed(net, vdd, 1000.0);
-        self.wait(3e-6);
-        let high = self.s.volts(0, net).unwrap();
-        self.s.inject(None, net, Injection::None).unwrap();
+        let mut good = true;
+        for (line, other) in [(net, clock), (beat, clock.map(|_| net))] {
+            let mut read = |volts: f64, ohms: f64| {
+                if let Some(other) = other {
+                    self.feed(other, vdd - volts, 50.0);
+                }
+                self.feed(line, volts, ohms);
+                self.wait(3e-6);
+                self.s.volts(0, line).unwrap()
+            };
+            let (low, high) = (read(0.0, 50.0), read(vdd, 1000.0));
+            good &= low < 0.3 * vdd && high > 0.7 * vdd;
+            for net in std::iter::once(line).chain(other) {
+                self.s.inject(None, net, Injection::None).unwrap();
+            }
+        }
         self.s.hold_core(None, false).unwrap();
-        low < 0.3 * vdd && high > 0.7 * vdd
+        good
     }
 
     /// Does all acts at once: in the plan they start together.

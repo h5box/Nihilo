@@ -280,9 +280,9 @@ TEST(not_modelled) {
     set(FLASH_CR, 1u << 30 | 1 << 11 | 2);
     expect_fault("second bank of the flash");
     CHECK(get16(0x1fff75e0) == 128); /* KiB, RM 48.2 */
-    set_bits(RCC_APB1ENR, BIT(25));
-    get(0x40006800);
-    expect_fault("FDCAN2 is not modelled");
+    set_bits(RCC_APB2ENR, BIT(15));
+    get(0x40013c00);
+    expect_fault("SPI4 is not modelled");
     set_bits(RCC_APB2ENR, BIT(26));
     get(0x40016800);
     expect_fault("HRTIM1 is not modelled");

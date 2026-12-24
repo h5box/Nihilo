@@ -13,6 +13,8 @@ typedef void handler(void);
     H(USB_LP_IRQHandler, 20)                                                                                           \
     H(FDCAN1_IT0_IRQHandler, 21)                                                                                       \
     H(FDCAN1_IT1_IRQHandler, 22)                                                                                       \
+    H(FDCAN2_IT0_IRQHandler, 86)                                                                                       \
+    H(FDCAN3_IT0_IRQHandler, 88)                                                                                       \
     H(I2C1_EV_IRQHandler, 31)                                                                                          \
     H(I2C1_ER_IRQHandler, 32)                                                                                          \
     H(I2C2_EV_IRQHandler, 33)                                                                                          \
@@ -23,6 +25,8 @@ typedef void handler(void);
     H(USART2_IRQHandler, 38)                                                                                           \
     H(USART3_IRQHandler, 39)                                                                                           \
     H(SPI3_IRQHandler, 51)                                                                                             \
+    H(DMA2_Channel6_IRQHandler, 97)                                                                                    \
+    H(UART5_IRQHandler, 53)                                                                                            \
     H(UART4_IRQHandler, 52)                                                                                            \
     H(TIM7_IRQHandler, 55)                                                                                             \
     H(LPUART1_IRQHandler, 91)                                                                                          \
@@ -135,10 +139,15 @@ void *program_ram(uint32_t bytes) {
     CHECK(ram.used <= 0x2000);
     return at;
 }
+/* A driver that fills a variable of its own by io_put16() alone finds it behind that; there is one such. */
 uint32_t io_address(const volatile void *variable) {
+    static const volatile void *driver;
     ptrdiff_t at = (const volatile uint8_t *)variable - ram.begin;
-    CHECK(at >= 0 && at < 0x2000);
-    return RAM + (uint32_t)at;
+    if (ram.begin && at >= 0 && at < 0x2000)
+        return RAM + (uint32_t)at;
+    CHECK(!driver || driver == variable);
+    driver = variable;
+    return RAM + 0x2000;
 }
 
 uint32_t io_irq_off(void) {

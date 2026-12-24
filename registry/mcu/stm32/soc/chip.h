@@ -244,7 +244,7 @@ struct chip {
     uint64_t due[WAITS];
 
     struct {
-        uint32_t cr, icscr, cfgr, pllcfgr, cier, cifr, ccipr, bdcr, csr, crrcr;
+        uint32_t cr, icscr, cfgr, pllcfgr, cier, cifr, ccipr, ccipr2, bdcr, csr, crrcr;
         uint32_t reset[BUSES], on[BUSES], in_sleep[BUSES];
         uint64_t sysclk, hclk, pclk[2]; /* periods in femtoseconds, 0 while they stand still */
         uint64_t period[6];             /* of the oscillators and of the VCO, see clock.c */
@@ -368,6 +368,12 @@ static void comp_moved(nh_part *p, chip *c);
 static uint32_t comp_blanks(const chip *c, int n);
 static void comp_tells(nh_part *p, chip *c);
 static void adc_moved(nh_part *p, chip *c, int request);
+
+/* usb.c and crs.c: whether USB has this pad, a new level at one of its pads, and the part by which HSI48 is
+ * trimmed */
+static bool usb_has(const chip *c, int pad);
+static void usb_line(nh_part *p, chip *c);
+static double crs_trim(const chip *c);
 
 /* power.c */
 static void ask_reset(nh_part *p, chip *c, uint32_t cause);

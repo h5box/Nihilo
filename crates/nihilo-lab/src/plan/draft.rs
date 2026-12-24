@@ -47,11 +47,26 @@ pub struct Wires {
     /// A supply may give this much, in amperes.
     pub limit: f64,
     pub serial: Option<SerialPort>,
-    /// Chips that get firmware, and through which contact.
-    pub program: Vec<(PartId, NetId)>,
+    /// Chips that get firmware, and through which contacts.
+    pub program: Vec<(PartId, ToolLines)>,
     /// Nets that get a contact before others where there is no room for all, the most
     /// important one first.
     pub first: Vec<NetId>,
+}
+
+/// The nets over which a programming tool talks to the chip.
+#[derive(Clone, Copy, Debug)]
+pub struct ToolLines {
+    /// SWIO, or SWDIO.
+    pub data: NetId,
+    /// SWCLK, if the chip has one.
+    pub clock: Option<NetId>,
+}
+
+impl ToolLines {
+    pub fn write(self, image: String, sha256: String) -> TestAction {
+        TestAction::Flash { net: self.data, clock: self.clock, image, sha256 }
+    }
 }
 
 /// Limit of the supply over what a nominal board takes when it takes most. Chips and
@@ -115,8 +130,8 @@ fn powered(
     // With one chip still empty the device does nothing that a scenario tells of.
     let written = match f {
         [_, ..] if wires.program.len() == f.len() => {
-            for (f, (chip, net)) in f.iter().zip(&wires.program) {
-                let flash = TestAction::Flash { net: *net, image: format!("firmware/{}.bin", d.name), sha256: f.sha256.clone() };
+            for (f, (chip, lines)) in f.iter().zip(&wires.program) {
+                let flash = lines.write(format!("firmware/{}.bin", d.name), f.sha256.clone());
                 let r = b.step(&flash);
                 if r != Reading::Done {
                     let text = format!("the jig cannot write the firmware of a good board: {}", r.show(&flash));

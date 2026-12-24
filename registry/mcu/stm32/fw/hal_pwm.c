@@ -33,7 +33,10 @@ uint32_t timer_fresh(uint8_t timer) {
     return timer_on(timer);
 }
 
-#define PWM1_PRELOADED 0x68u
+void timer_drives(uint8_t timer) {
+    if (timers[timer].fast_bus)
+        io_set(TIM_BDTR(timers[timer].base), TIM_MOE);
+}
 
 void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t permille) {
     uint32_t tim = timer_on(out.timer), n = out.channel;
@@ -51,7 +54,7 @@ void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t permille) {
         io_put(TIM_PSC(tim), divider);
         io_put(TIM_ARR(tim), period - 1);
     }
-    io_change(TIM_CCMR(tim, n), 0x100ffu << shift, PWM1_PRELOADED << shift);
+    io_change(TIM_CCMR(tim, n), 0x100ffu << shift, TIM_PWM1_PRELOADED << shift);
     if (!(io_get(TIM_CCER(tim)) & enable)) { /* low at first, as nothing has been compared with yet */
         io_set(TIM_CCER(tim), enable);
         pin_signal(out.out, PUSH_PULL, NO_PULL);
@@ -59,8 +62,7 @@ void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t permille) {
     if (!runs) { /* A first period without a pulse; then the first one is whole. */
         io_clear(TIM_CR1(tim), TIM_UDIS);
         io_put(TIM_EGR(tim), TIM_UG);
-        if (timers[out.timer].fast_bus)
-            io_set(TIM_BDTR(tim), TIM_MOE);
+        timer_drives(out.timer);
     }
     io_put(TIM_CCR(tim, n), steps);
     io_change(TIM_CR1(tim), TIM_UDIS, TIM_CEN);

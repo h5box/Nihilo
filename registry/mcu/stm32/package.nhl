@@ -9,8 +9,8 @@ use passive
 part Stm32g431cb {
     class mcu
     brief "STM32G431CBT6: Cortex-M4F, 170 MHz, 128 KiB flash, 32 KiB RAM, for a motor and CAN FD, LQFP-48"
-    // The crystal at PF0 and PF1, which the source connects itself with its two capacitors. Without one
-    // the clock comes from the oscillator inside, and CAN is too inexact.
+    // The crystal at PF0 and PF1, which the source connects itself with its two capacitors, 0Hz without
+    // one: `mcu: Stm32g431cb(hse: 8MHz)`. The program runs from it then, and CAN needs it.
     param hse frequency 0Hz
 
     // DS12589 Rev 6, "I/O port characteristics" and "Voltage characteristics". 5 V are only allowed while the
@@ -233,8 +233,10 @@ part Stm32g431cb {
         switch dac1-on DAC1 PA4 ron 1ohm closed 0
         supply dac2 DAC2 VSSA volts 0V ohms 50ohm
         switch dac2-on DAC2 PA5 ron 1ohm closed 0
+        // DS12589 Rev 6, table 86: the pull-up at D+, 900 ohm to 1.5 kohm while the bus rests; USB switches it on.
+        switch usb-pull VDD_24 PA12 ron 1.25kohm roff 10M
     }
-    // Brown-out level 0, table 19
+    // The thresholds of the reset with BOR level 0, as ST delivers the chip (DS12589 table 19)
     behavior "g431.c" { symbol stm32g431; supply VDD_24 on 1.66V off 1.64V }
     mcu {
         isa cortex-m4
@@ -247,12 +249,12 @@ part Stm32g431cb {
         // RM0440 tables 3 and 4: the CCM SRAM on the buses for code, and the flash from which it starts
         window 10KiB at 0x10000000 of 0x20005800
         window 128KiB at 0x0 of 0x08000000
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_watchdog.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
         linker-script "fw/g431xb.ld"
         include "fw"
         cflags "-Os" "-DSTM32G431"
-        // Its pins are SWDIO, SWCLK, GND and NRST: https://openocd.org
-        program "openocd -f interface/stlink.cfg -f target/stm32g4x.cfg -c 'program {image} verify reset exit'" "ST-LINK/V3"
+        // Through SWDIO and SWCLK: https://github.com/stlink-org/stlink
+        program "st-flash --reset write {image} 0x08000000" "STLINK-V3MINIE"
     }
 
     source {
@@ -577,6 +579,8 @@ part Stm32g474rb {
     stimulus clock-error 0% -2.9%..2.1% bench -2.9%..2.1% "deviation of the internal oscillators"
     stimulus slow-clock 32kHz 29.5kHz..34kHz bench 29.5kHz..34kHz "low-speed oscillator, which clocks the watchdog"
     stimulus reference 1.212V 1.182V..1.232V bench 1.182V..1.232V "internal voltage reference"
+    port swd SWD { swdio PA13; swclk PA14 }
+
     // Table 62 after calibration, in steps of 12 bits: the largest offset and gain error, and as noise
     // the SNR of 66.9 dB, at worst 65 dB, less the 0.29 steps of rounding.
     stimulus adc-offset 0 -4..4 bench -4..4 "offset of the converters to digital, in steps"
@@ -590,6 +594,8 @@ part Stm32g474rb {
         switch dac2-on DAC2 PA5 ron 1ohm closed 0
         supply dac3 DAC3 VSSA volts 0V ohms 50ohm
         switch dac3-on DAC3 PA6 ron 1ohm closed 0
+        // DS12288 Rev 6, table 92: the pull-up at D+, 900 ohm to 1.5 kohm while the bus rests; USB switches it on.
+        switch usb-pull VDD_16 PA12 ron 1.25kohm roff 10M
     }
     // The thresholds of the reset with BOR level 0, as ST delivers the chip (DS12288 table 19)
     behavior "g474.c" { symbol stm32g474; supply VDD_16 on 1.66V off 1.64V }
@@ -606,12 +612,12 @@ part Stm32g474rb {
         // RM0440 tables 3 and 4: the CCM SRAM on the buses for code, and the flash from which it starts
         window 32KiB at 0x10000000 of 0x20018000
         window 64KiB at 0x0 of 0x08000000
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_watchdog.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
         linker-script "fw/g474xb.ld"
         include "fw"
         cflags "-Os" "-DSTM32G474"
-        // Its pins are SWDIO, SWCLK, GND and NRST: https://openocd.org
-        program "openocd -f interface/stlink.cfg -f target/stm32g4x.cfg -c 'program {image} verify reset exit'" "ST-LINK/V3"
+        // Through SWDIO and SWCLK: https://github.com/stlink-org/stlink
+        program "st-flash --reset write {image} 0x08000000" "STLINK-V3MINIE"
     }
 
     source {

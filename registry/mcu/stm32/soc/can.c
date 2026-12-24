@@ -1,4 +1,4 @@
-/* can.c - FDCAN1 with its message RAM (RM chapter 44, an M_CAN): filters, two FIFOs for receiving, a
+/* can.c - FDCAN with its message RAM (RM chapter 44, an M_CAN): filters, two FIFOs for receiving, a
  * FIFO or a queue for sending, events, error counters, bus-off, loop-back over the wire.
  *
  * Frames are messages: the runtime settles who goes first and what a frame meets. So the model does
@@ -91,20 +91,30 @@ enum { RAM_STANDARD = 0, RAM_EXTENDED = 28, RAM_RX = 44, RAM_EVENTS = 152, RAM_T
  * node that was off may talk again; RM 44.4.13 says 129. */
 enum { CAN_IDLE_BITS = 11, CAN_RECOVERY = 129 };
 
-static uint64_t can_quantum(const chip *c) {
-    uint32_t div = c->comms.can.ckdiv;
-    return kernel_fs(c, B_FDCAN1) * (div ? 2 * div : 1);
+/* Where they stand among the blocks, the interrupts and the alarms: one behind the other */
+static int can_irq(int n) {
+#ifdef CHIP_IS_BIG
+    if (n)
+        return IRQ_FDCAN2_IT0 + 2 * (n - 1);
+#endif
+    return IRQ_FDCAN1_IT0 + 2 * n;
+}
+static const char *const can_name[] = {"FDCAN1", "FDCAN2", "FDCAN3"};
+
+static uint64_t can_quantum(const chip *c, int n) {
+    uint32_t div = c->comms.can[0].ckdiv; /* RM 44.4.37: one for all */
+    return kernel_fs(c, B_FDCAN1 + n) * (div ? 2 * div : 1);
 }
 static uint32_t can_bit_ps(uint64_t quantum, uint32_t prescaler, uint32_t quanta) {
     return (uint32_t)((quantum * prescaler * quanta + 500) / 1000);
 }
-static uint32_t can_slow(const chip *c) {
-    uint32_t r = c->comms.can.nbtp;
-    return can_bit_ps(can_quantum(c), (r >> 16 & 0x1ff) + 1, (r >> 8 & 0xff) + (r & 0x7f) + 3);
+static uint32_t can_slow(const chip *c, int n) {
+    uint32_t r = c->comms.can[n].nbtp;
+    return can_bit_ps(can_quantum(c, n), (r >> 16 & 0x1ff) + 1, (r >> 8 & 0xff) + (r & 0x7f) + 3);
 }
-static uint32_t can_fast(const chip *c) {
-    uint32_t r = c->comms.can.dbtp;
-    return can_bit_ps(can_quantum(c), (r >> 16 & 31) + 1, (r >> 8 & 31) + (r >> 4 & 15) + 3);
+static uint32_t can_fast(const chip *c, int n) {
+    uint32_t r = c->comms.can[n].dbtp;
+    return can_bit_ps(can_quantum(c, n), (r >> 16 & 31) + 1, (r >> 8 & 31) + (r >> 4 & 15) + 3);
 }
 
 static bool can_passive(const fdcan *f) {
@@ -117,9 +127,9 @@ static bool can_loops(const fdcan *f) {
     return f->test & CAN_LBCK;
 }
 
-static void can_tell(nh_part *p, chip *c) {
+static void can_tell(nh_part *p, chip *c, int n) {
     static const uint32_t groups[] = {0x7, 0x38, 0x1c0, 0x1e00, 0xe000, 0x30000, 0xfc0000}; /* RM 44.4.17 */
-    fdcan *f = &c->comms.can;
+    fdcan *f = &c->comms.can[n];
     uint32_t calls = 0;
     for (uint32_t i = 0; i < sizeof groups / sizeof *groups; i++)
         if (f->ir & f->ie & groups[i])
@@ -128,13 +138,13 @@ static void can_tell(nh_part *p, chip *c) {
     uint32_t changed = calls ^ f->calls;
     f->calls = (uint8_t)calls;
     if (changed & 1)
-        irq_line(p, c, IRQ_FDCAN1_IT0, calls & 1);
+        irq_line(p, c, can_irq(n), calls & 1);
     if (changed & 2)
-        irq_line(p, c, IRQ_FDCAN1_IT1, calls & 2);
+        irq_line(p, c, can_irq(n) + 1, calls & 2);
 }
 
-static void can_wire(nh_part *p, chip *c);
-static void can_leave(nh_part *p, chip *c);
+static void can_wire(nh_part *p, chip *c, int n);
+static void can_leave(nh_part *p, chip *c, int n);
 
 /* ------------------------------------------------------------ the counters */
 
@@ -256,8 +266,8 @@ static void can_accept(fdcan *f, const nh_msg *m) {
         can_store(f, (int)others, m, -1);
 }
 
-static void can_heard(nh_part *p, chip *c, const nh_msg *m) {
-    fdcan *f = &c->comms.can;
+static void can_heard(nh_part *p, chip *c, int n, const nh_msg *m) {
+    fdcan *f = &c->comms.can[n];
     if (!f->joined || can_loops(f))
         return;
     if (m->flags & NH_BAD) {
@@ -271,8 +281,8 @@ static void can_heard(nh_part *p, chip *c, const nh_msg *m) {
         }
         can_accept(f, m);
     }
-    can_wire(p, c);
-    can_tell(p, c);
+    can_wire(p, c, n);
+    can_tell(p, c, n);
 }
 
 /* ----------------------------------------------------------------- sending */
@@ -297,8 +307,8 @@ static int can_next(const fdcan *f) {
 }
 
 /* The next frame goes to the runtime, which waits until the bus is free. */
-static void can_send(nh_part *p, chip *c) {
-    fdcan *f = &c->comms.can;
+static void can_send(nh_part *p, chip *c, int n) {
+    fdcan *f = &c->comms.can[n];
     if (f->on_wire || !f->joined || (f->cccr & CAN_MON))
         return;
     int next = can_next(f);
@@ -306,25 +316,25 @@ static void can_send(nh_part *p, chip *c) {
         return;
     const uint32_t *e = &f->ram[RAM_TX + next * CAN_ELEMENT];
     bool fd = (f->cccr & CAN_FDOE) && (e[1] & CAN_FDF) && !(e[0] & CAN_RTR);
-    nh_msg m = {.bit_ps = can_slow(c)};
+    nh_msg m = {.bit_ps = can_slow(c, n)};
     m.id = e[0] & CAN_XTD ? e[0] & 0x1fffffff : e[0] >> 18 & 0x7ff;
     m.length = can_lengths[e[1] >> 16 & 15];
     if (!fd && m.length > 8)
         m.length = 8;
     if (fd && (f->cccr & CAN_BRSE) && (e[1] & CAN_BRS))
-        m.fast_ps = can_fast(c);
+        m.fast_ps = can_fast(c, n);
     m.flags = (uint8_t)((e[0] & CAN_XTD ? NH_EXTENDED : 0) | (e[0] & CAN_RTR ? NH_REMOTE : 0) | (fd ? NH_FD : 0));
     if (!(e[0] & CAN_RTR))
         for (uint32_t i = 0; i < m.length; i++)
             m.data[i] = (uint8_t)(e[2 + i / 4] >> 8 * (i & 3));
     f->on_wire = (uint8_t)(next + 1);
-    if (talk_attached(c, TALK_CAN)) {
-        nh_send(p, NH_CHIP_PORT + TALK_CAN, &m);
+    if (talk_attached(c, TALK_CAN + n)) {
+        nh_send(p, NH_CHIP_PORT + TALK_CAN + n, &m);
         return;
     }
     /* Without the pins it hears nothing of its first bit, and gives up after six of the error flag
      * and eight of the delimiter. */
-    wait_time(c, WAIT_CAN1, c->now + 26 * (nh_time)m.bit_ps);
+    wait_time(c, WAIT_CAN1 + n, c->now + 26 * (nh_time)m.bit_ps);
 }
 
 /* The put index of a queue goes on to a buffer that is free, if there is one. */
@@ -377,8 +387,8 @@ static void can_event(fdcan *f, const nh_msg *m, uint32_t i, bool cancelled) {
     f->ir |= q->fill == CAN_DEEP ? IR_TEFN | IR_TEFF : IR_TEFN;
 }
 
-static void can_sent(nh_part *p, chip *c, const nh_msg *m, bool good) {
-    fdcan *f = &c->comms.can;
+static void can_sent(nh_part *p, chip *c, int n, const nh_msg *m, bool good) {
+    fdcan *f = &c->comms.can[n];
     if (!f->on_wire)
         return;
     uint32_t i = f->on_wire - 1u;
@@ -398,45 +408,45 @@ static void can_sent(nh_part *p, chip *c, const nh_msg *m, bool good) {
     } else {
         /* What it sends does not come back: it reads recessive in its first bit. Else others have
          * raised an error flag. */
-        bool returns = m && pad_connected(c, B_FDCAN1, SIG_RX) && pad_connected(c, B_FDCAN1, SIG_TX);
+        bool returns = m && pad_connected(c, B_FDCAN1 + n, SIG_RX) && pad_connected(c, B_FDCAN1 + n, SIG_TX);
         can_error(f, !broken ? LEC_ACK : returns ? LEC_BIT1 : LEC_BIT0, true);
         if (dismissed) {
             can_cancelled(f, i);
             can_release(f, i);
         }
         if (f->off)
-            can_leave(p, c);
+            can_leave(p, c, n);
     }
-    can_wire(p, c);
-    can_send(p, c);
-    can_tell(p, c);
+    can_wire(p, c, n);
+    can_send(p, c, n);
+    can_tell(p, c, n);
 }
 
 /* ------------------------------------------------------------------ the bus */
 
 /* What it sends breaks off, and it hears nothing any more. */
-static void can_leave(nh_part *p, chip *c) {
-    fdcan *f = &c->comms.can;
+static void can_leave(nh_part *p, chip *c, int n) {
+    fdcan *f = &c->comms.can[n];
     if (f->on_wire)
-        talk_cut(p, c, TALK_CAN);
+        talk_cut(p, c, TALK_CAN + n);
     f->on_wire = 0;
     f->joined = false;
-    wait_time(c, WAIT_CAN1, NH_NEVER);
+    wait_time(c, WAIT_CAN1 + n, NH_NEVER);
 }
 
-static bool can_runs(const chip *c) {
-    return !(c->comms.can.cccr & CAN_INIT) && block_on(c, B_FDCAN1) && can_quantum(c);
+static bool can_runs(const chip *c, int n) {
+    return !(c->comms.can[n].cccr & CAN_INIT) && block_on(c, B_FDCAN1 + n) && can_quantum(c, n);
 }
 
 /* What the runtime has to know: pins, rates, whether it takes part */
-static void can_wire(nh_part *p, chip *c) {
-    fdcan *f = &c->comms.can;
-    int tx = pin_with(c, B_FDCAN1, SIG_TX), rx = pin_with(c, B_FDCAN1, SIG_RX);
+static void can_wire(nh_part *p, chip *c, int n) {
+    fdcan *f = &c->comms.can[n];
+    int tx = pin_with(c, B_FDCAN1 + n, SIG_TX), rx = pin_with(c, B_FDCAN1 + n, SIG_RX);
     bool pins = tx != NH_NOWHERE && rx != NH_NOWHERE;
-    if (talk_attach(p, c, TALK_CAN, pins ? NH_CAN : NH_NO_PORT, tx, rx, NH_NOWHERE)) {
+    if (talk_attach(p, c, TALK_CAN + n, pins ? NH_CAN : NH_NO_PORT, tx, rx, NH_NOWHERE)) {
         f->told = 0;
         if (f->on_wire)
-            wait_time(c, WAIT_CAN1, c->now + 26 * (nh_time)can_slow(c));
+            wait_time(c, WAIT_CAN1 + n, c->now + 26 * (nh_time)can_slow(c, n));
     }
     if (!pins)
         return;
@@ -445,38 +455,37 @@ static void can_wire(nh_part *p, chip *c) {
     if (now == f->told)
         return;
     f->told = now;
-    nh_msg as = {.bit_ps = can_slow(c)};
+    nh_msg as = {.bit_ps = can_slow(c, n)};
     if (f->cccr & CAN_FDOE) {
-        as.fast_ps = can_fast(c);
+        as.fast_ps = can_fast(c, n);
         as.flags = NH_FD;
     }
     as.flags |= (uint8_t)((f->cccr & CAN_MON ? NH_SILENT : 0) | (can_passive(f) ? NH_PASSIVE : 0));
-    nh_listen(p, NH_CHIP_PORT + TALK_CAN, hears ? &as : NULL);
+    nh_listen(p, NH_CHIP_PORT + TALK_CAN + n, hears ? &as : NULL);
 }
 
 /* INIT = 0: it waits for a quiet bus. That the bus is quiet is taken for granted. */
-static void can_join(nh_part *p, chip *c) {
-    fdcan *f = &c->comms.can;
-    if (!can_runs(c))
+static void can_join(nh_part *p, chip *c, int n) {
+    fdcan *f = &c->comms.can[n];
+    if (!can_runs(c, n))
         return;
-    uint32_t slow = can_slow(c), fast = can_fast(c), top = bus_cycles(c, B_FDCAN1);
-    if (can_quantum(c) + 1 < c->rcc.hclk * top)
-        nh_fault(p, "the time quantum clock of FDCAN1 is faster than PCLK1 (RM 44.3.3)");
+    uint32_t slow = can_slow(c, n), fast = can_fast(c, n), top = bus_cycles(c, B_FDCAN1 + n);
+    if (can_quantum(c, n) + 1 < c->rcc.hclk * top)
+        nh_fault(p, "the time quantum clock of %s is faster than PCLK1 (RM 44.3.3)", can_name[n]);
     if ((f->nbtp >> 8 & 0xff) + (f->nbtp & 0x7f) + 3 < 4)
-        nh_fault(p, "a bit of FDCAN1 has fewer than 4 time quanta (RM 44.4.7)");
+        nh_fault(p, "a bit of %s has fewer than 4 time quanta (RM 44.4.7)", can_name[n]);
     if ((f->cccr & CAN_FDOE) && (f->cccr & CAN_BRSE) && fast > slow)
-        nh_fault(p, "the data phase of FDCAN1 is slower than the arbitration (RM 44.4.3)");
+        nh_fault(p, "the data phase of %s is slower than the arbitration (RM 44.4.3)", can_name[n]);
     f->told = 0;
     f->since = c->now;
-    wait_time(c, WAIT_CAN1, c->now + (f->off ? CAN_RECOVERY : 1) * CAN_IDLE_BITS * (nh_time)slow);
-    can_wire(p, c);
+    wait_time(c, WAIT_CAN1 + n, c->now + (f->off ? CAN_RECOVERY : 1) * CAN_IDLE_BITS * (nh_time)slow);
+    can_wire(p, c, n);
 }
 
 static void can_due(nh_part *p, chip *c, int n) {
-    (void)n;
-    fdcan *f = &c->comms.can;
+    fdcan *f = &c->comms.can[n];
     if (f->joined) {
-        can_sent(p, c, NULL, false);
+        can_sent(p, c, n, NULL, false);
         return;
     }
     f->joined = true;
@@ -486,55 +495,51 @@ static void can_due(nh_part *p, chip *c, int n) {
         f->tec = f->rec = 0;
         can_counted(f, before);
     }
-    can_wire(p, c);
-    can_send(p, c);
-    can_tell(p, c);
+    can_wire(p, c, n);
+    can_send(p, c, n);
+    can_tell(p, c, n);
 }
 
 static nh_out can_out(chip *c, int n, int signal) {
-    (void)n;
-    uint32_t forced = c->comms.can.test >> 5 & 3;
+    uint32_t forced = c->comms.can[n].test >> 5 & 3;
     return signal != SIG_TX ? NH_Z : forced == 2 ? NH_LOW : NH_HIGH;
 }
 
 static void can_in(nh_part *p, chip *c, int n, int signal, bool high) {
-    (void)n;
     (void)signal;
     (void)high;
-    can_wire(p, c);
+    can_wire(p, c, n);
 }
 
 static void can_clock(nh_part *p, chip *c, int n) {
-    (void)n;
-    fdcan *f = &c->comms.can;
-    uint64_t quantum = block_on(c, B_FDCAN1) ? can_quantum(c) : 0;
+    fdcan *f = &c->comms.can[n];
+    uint64_t quantum = block_on(c, B_FDCAN1 + n) ? can_quantum(c, n) : 0;
     if (quantum == f->quantum)
         return;
     f->quantum = quantum;
     if (f->cccr & CAN_INIT)
         return;
-    nh_fault(p, "the clock of FDCAN1 changes while it takes part in the bus");
-    can_leave(p, c);
-    can_join(p, c);
+    nh_fault(p, "the clock of %s changes while it takes part in the bus", can_name[n]);
+    can_leave(p, c, n);
+    can_join(p, c, n);
 }
 
 /* --------------------------------------------------------------- registers */
 
 static void can_reset(nh_part *p, chip *c, int n) {
-    (void)n;
-    fdcan *f = &c->comms.can;
-    can_leave(p, c);
+    fdcan *f = &c->comms.can[n];
+    can_leave(p, c, n);
     uint8_t calls = f->calls;
     *f = (fdcan){.calls = calls, .cccr = CAN_INIT, .nbtp = 0x06000a03, .dbtp = 0xa33, .xidam = 0x1fffffff};
     f->lec = f->dlec = LEC_SAME;
-    f->quantum = block_on(c, B_FDCAN1) ? can_quantum(c) : 0;
+    f->quantum = block_on(c, B_FDCAN1 + n) ? can_quantum(c, n) : 0;
     /* No reset clears the message RAM, and after power-up it holds anything: filters that nobody has
      * written let in what they like. */
     for (uint32_t i = 0; i < CAN_RAM_WORDS; i++)
         f->ram[i] = 0x9e3779b9u * (i + 1);
-    can_wire(p, c);
-    can_tell(p, c);
-    pad_out(p, c, B_FDCAN1, SIG_TX);
+    can_wire(p, c, n);
+    can_tell(p, c, n);
+    pad_out(p, c, B_FDCAN1 + n, SIG_TX);
 }
 
 /* RM 44.3.4: what CCE = 1 resets */
@@ -559,25 +564,25 @@ static uint32_t can_queue_status(const fdcan *f) {
     return (queue ? 0 : free | (uint32_t)f->tx_get << 8) | (uint32_t)f->tx_put << 16 | (full ? BIT(21) : 0);
 }
 
-static uint32_t can_psr(chip *c) {
-    fdcan *f = &c->comms.can;
+static uint32_t can_psr(chip *c, int n) {
+    fdcan *f = &c->comms.can[n];
     uint32_t v =
         f->lec | can_state(f) | (uint32_t)f->dlec << 8 | (f->got_fast ? BIT(12) : 0) | (f->got_fd ? BIT(13) : 0);
     v |= (f->on_wire ? 3u : f->joined ? 1u : 0u) << 3;
     if ((f->dbtp & BIT(23)) && f->joined)
         v |= (f->tdcr >> 8 & 0x7f) << 16;
     if (f->off && !(f->cccr & CAN_INIT)) /* RM: each eleven bits that pass */
-        v = (v & ~7u) | (c->now - f->since >= CAN_IDLE_BITS * (nh_time)can_slow(c) ? LEC_BIT0 : f->lec);
+        v = (v & ~7u) | (c->now - f->since >= CAN_IDLE_BITS * (nh_time)can_slow(c, n) ? LEC_BIT0 : f->lec);
     f->lec = f->dlec = LEC_SAME;
     f->got_fast = f->got_fd = false;
     return v;
 }
 
-static uint32_t can_ecr(chip *c) {
-    fdcan *f = &c->comms.can;
+static uint32_t can_ecr(chip *c, int n) {
+    fdcan *f = &c->comms.can[n];
     uint32_t rec = f->rec, tec = f->tec > 255 ? 255 : f->tec, cel = f->cel;
     if (f->off && !(f->cccr & CAN_INIT)) {
-        nh_time runs = (c->now - f->since) / (CAN_IDLE_BITS * (nh_time)can_slow(c));
+        nh_time runs = (c->now - f->since) / (CAN_IDLE_BITS * (nh_time)can_slow(c, n));
         rec = runs > 127 ? 127 : (uint32_t)runs;
     }
     f->cel = 0;
@@ -585,16 +590,15 @@ static uint32_t can_ecr(chip *c) {
 }
 
 static uint32_t can_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
-    (void)n;
-    fdcan *f = &c->comms.can;
+    fdcan *f = &c->comms.can[n];
     uint32_t v = 0;
     if (bytes != 4)
-        refuse(p, "reading a register of FDCAN1 in parts");
+        refuse(p, "reading a register of FDCAN in parts");
     switch (reg & ~3u) {
     case CAN_PSR:
-        return can_psr(c);
+        return can_psr(c, n);
     case CAN_ECR:
-        return can_ecr(c);
+        return can_ecr(c, n);
     case CAN_CREL:
         v = 0x32141218;
         break;
@@ -605,7 +609,7 @@ static uint32_t can_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
         v = f->dbtp;
         break;
     case CAN_TEST:
-        return f->test | (pad_seen(c, B_FDCAN1, SIG_RX) ? BIT(7) : 0);
+        return f->test | (pad_seen(c, B_FDCAN1 + n, SIG_RX) ? BIT(7) : 0);
     case CAN_RWD:
         v = f->rwd;
         break;
@@ -693,19 +697,22 @@ static uint32_t can_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
         v = f->events.acked;
         break;
     case CAN_CKDIV:
-        v = f->ckdiv;
-        break;
+        if (!n) {
+            v = f->ckdiv;
+            break;
+        }
+        /* fall through */
     default:
-        no_register(p, "FDCAN1", reg);
+        no_register(p, can_name[n], reg);
         return 0;
     }
     stays(p, c, NEVER);
     return v;
 }
 
-static void can_write_cccr(nh_part *p, chip *c, uint32_t value) {
+static void can_write_cccr(nh_part *p, chip *c, int n, uint32_t value) {
     static const char *const only = "can only be set in FDCAN_CCCR while INIT = CCE = 1 (RM 44.3.4)";
-    fdcan *f = &c->comms.can;
+    fdcan *f = &c->comms.can[n];
     uint32_t old = f->cccr;
     if (value & CAN_CCCR_REFUSED)
         refuse(p, "restricted operation, clock stop, transmit pause or the format before ISO (FDCAN_CCCR)");
@@ -731,9 +738,9 @@ static void can_write_cccr(nh_part *p, chip *c, uint32_t value) {
     if (value & CAN_MON)
         f->pending = f->cancels = 0;
     if (value & ~old & CAN_INIT)
-        can_leave(p, c);
+        can_leave(p, c, n);
     else if (old & ~value & CAN_INIT)
-        can_join(p, c);
+        can_join(p, c, n);
 }
 
 static void can_add(nh_part *p, fdcan *f, uint32_t bits) {
@@ -794,11 +801,11 @@ static void can_take(nh_part *p, can_fifo *q, const char *name, uint32_t index) 
     q->fill -= (uint8_t)gone;
 }
 
-static void can_write_free(nh_part *p, chip *c, uint32_t reg, uint32_t value) {
-    fdcan *f = &c->comms.can;
+static void can_write_free(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value) {
+    fdcan *f = &c->comms.can[n];
     switch (reg) {
     case CAN_CCCR:
-        can_write_cccr(p, c, value);
+        can_write_cccr(p, c, n, value);
         break;
     case CAN_TEST:
         if (!(f->cccr & CAN_TESTS)) {
@@ -860,7 +867,7 @@ static void can_write_free(nh_part *p, chip *c, uint32_t reg, uint32_t value) {
     case CAN_TXEFS:
         break;
     default:
-        no_register(p, "FDCAN1", reg);
+        no_register(p, can_name[n], reg);
     }
 }
 
@@ -896,30 +903,35 @@ static uint32_t *can_config(fdcan *f, uint32_t reg, uint32_t *bits) {
 }
 
 static void can_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
-    (void)n;
-    fdcan *f = &c->comms.can;
+    fdcan *f = &c->comms.can[n];
     uint32_t bits = 0, *config = can_config(f, reg, &bits);
     bool counters = reg == CAN_TSCC || reg == CAN_TOCC;
     if (bytes != 4) {
-        refuse(p, "writing a register of FDCAN1 in parts");
+        refuse(p, "writing a register of FDCAN in parts");
+        return;
+    }
+    if (n && reg == CAN_CKDIV) {
+        nh_fault(p, "%s has no FDCAN_CKDIV: that of FDCAN1 divides for all (RM 44.4.37)", can_name[n]);
         return;
     }
     if ((config || counters) && !can_changeable(f)) {
-        nh_fault(p, "the register 0x%02x of FDCAN1 can only be written while INIT = CCE = 1 (RM 44.3.4)",
-                 (unsigned)reg);
+        nh_fault(p, "the register 0x%02x of %s can only be written while INIT = CCE = 1 (RM 44.3.4)", (unsigned)reg,
+                 can_name[n]);
         return;
     }
     if (config)
         *config = value & bits;
     else if (!counters)
-        can_write_free(p, c, reg, value);
+        can_write_free(p, c, n, reg, value);
     else if (reg == CAN_TSCC ? value & 3 : value & 1)
-        refuse(p, "the time stamp or timeout counter of FDCAN1 (FDCAN_TSCC, FDCAN_TOCC)");
-    f->quantum = can_quantum(c);
-    can_wire(p, c);
-    can_send(p, c);
-    can_tell(p, c);
-    pad_out(p, c, B_FDCAN1, SIG_TX);
+        refuse(p, "the time stamp or timeout counter of FDCAN (FDCAN_TSCC, FDCAN_TOCC)");
+    f->quantum = can_quantum(c, n);
+    for (int other = 1; reg == CAN_CKDIV && other < CANS; other++)
+        can_clock(p, c, other);
+    can_wire(p, c, n);
+    can_send(p, c, n);
+    can_tell(p, c, n);
+    pad_out(p, c, B_FDCAN1 + n, SIG_TX);
 }
 
 static const block_kind can_kind = {
@@ -934,29 +946,33 @@ static const block_kind can_kind = {
 
 /* ------------------------------------------------------------- message RAM */
 
+/* All of them share one memory, an instance behind the other: RM 44.3.6. Table 3 looks as if each had a
+ * KiB of its own. */
 static uint32_t canram_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
     (void)n;
-    if (reg / 4 >= CAN_RAM_WORDS) {
+    uint32_t at = reg / 4 % CAN_RAM_WORDS, k = reg / 4 / CAN_RAM_WORDS;
+    if (k >= CANS) {
         no_register(p, "the message RAM", reg);
         return 0;
     }
-    return c->comms.can.ram[reg / 4] >> 8 * (reg & 3) & lanes(bytes);
+    return c->comms.can[k].ram[at] >> 8 * (reg & 3) & lanes(bytes);
 }
 
 static void canram_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
     (void)n;
-    fdcan *f = &c->comms.can;
-    uint32_t at = reg / 4;
-    if (at >= CAN_RAM_WORDS) {
+    uint32_t at = reg / 4 % CAN_RAM_WORDS, k = reg / 4 / CAN_RAM_WORDS;
+    if (k >= CANS) {
         no_register(p, "the message RAM", reg);
         return;
     }
+    fdcan *f = &c->comms.can[k];
     if (bytes != 4) {
-        refuse(p, "writing the message RAM of FDCAN1 other than by words (RM 44.3.6)");
+        refuse(p, "writing the message RAM of FDCAN other than by words (RM 44.3.6)");
         return;
     }
     if (at >= RAM_TX && (f->pending >> (at - RAM_TX) / CAN_ELEMENT & 1))
-        nh_fault(p, "transmit buffer %u is written while it waits to be sent", (unsigned)(at - RAM_TX) / CAN_ELEMENT);
+        nh_fault(p, "transmit buffer %u of %s is written while it waits to be sent",
+                 (unsigned)(at - RAM_TX) / CAN_ELEMENT, can_name[k]);
     f->ram[at] = value;
 }
 

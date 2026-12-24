@@ -79,10 +79,6 @@ enum { IRQS = 102 };
     B(DAC4, 0x50001400, 0x400, AHB2, 19, dac_kind, 3)                                                                  \
     B(HRTIM1, 0x40016800, 0x1000, APB2, 26, absent, 0)                                                                 \
     B(SPI4, 0x40013c00, 0x400, APB2, 15, absent, 0)                                                                    \
-    B(I2C4, 0x40008400, 0x400, APB1_2, 1, absent, 0)                                                                   \
-    B(FDCAN2, 0x40006800, 0x400, APB1, 25, absent, 0)                                                                  \
-    B(FDCAN3, 0x40006c00, 0x400, APB1, 25, absent, 0)                                                                  \
-    B(FDCANRAM2, 0x4000a800, 0x800, APB1, 25, absent, 0)                                                               \
     B(COMP, 0x40010200, 0x100, APB2, 0, comp_kind, 0)                                                                  \
     B(OPAMP, 0x40010300, 0x100, APB2, 0, absent, 0)                                                                    \
     B(CORDIC, 0x40020c00, 0x400, AHB1, 3, cordic_kind, 0)                                                              \
@@ -92,7 +88,7 @@ enum { IRQS = 102 };
     B(LPTIM1, 0x40007c00, 0x400, APB1, 31, absent, 0)                                                                  \
     B(SAI1, 0x40015400, 0x400, APB2, 21, absent, 0)                                                                    \
     B(UCPD1, 0x4000a000, 0x400, APB1_2, 8, absent, 0)                                                                  \
-    B(CRS, 0x40002000, 0x400, APB1, 8, absent, 0)                                                                      \
+    B(CRS, 0x40002000, 0x400, APB1, 8, crs_kind, 0)                                                                    \
     B(TAMP, 0x40002400, 0x400, APB1, 10, absent, 0)                                                                    \
     B(RTC, 0x40002800, 0x400, APB1, 10, absent, 0)
 

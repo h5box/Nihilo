@@ -10,6 +10,9 @@ static const struct {
     {HAL_I2C(PB7, PB8, I2C1), PIN_PB7, PIN_PB8},
     {HAL_I2C(PA8, PA9, I2C2), PIN_PA8, PIN_PA9},
     {HAL_I2C(PB5, PA8, I2C3), PIN_PB5, PIN_PA8},
+#ifdef BIG
+    {HAL_I2C(PC7, PC6, I2C4), PIN_PC7, PIN_PC6},
+#endif
 };
 static const hal_i2c bus = HAL_I2C(PB7, PB8, I2C1);
 

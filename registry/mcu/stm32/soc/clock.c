@@ -174,11 +174,18 @@ static uint64_t kernel_fs(const chip *c, int block) {
         break;
     }
     uint32_t r = c->rcc.ccipr;
+#ifdef CHIP_IS_BIG
+    if (block == B_I2C4) { /* RM 7.4.30 */
+        r = c->rcc.ccipr2;
+        field = 0;
+        what = TWO_WIRE;
+    }
+#endif
     if (field >= 0) {
         uint32_t code = r >> field & 3;
         return code == 0 ? bus : code == 1 ? c->rcc.sysclk : code == 2 ? hsi : what == SERIAL ? lse : 0;
     }
-    if (block == B_FDCAN1 || block == B_CANRAM) {
+    if ((block >= B_FDCAN1 && block < B_FDCAN1 + CANS) || block == B_CANRAM) {
         uint32_t code = r >> 24 & 3;
         uint64_t hse = oscillator_ready(c, O_HSE) ? c->rcc.period[O_HSE] : 0;
         return code == 0 ? hse : code == 1 ? pll_output(c, 'Q') : code == 2 ? bus : 0;
@@ -221,7 +228,7 @@ static const char *range_name(const chip *c) {
 static void clocks_update(nh_part *p, chip *c) {
     double error = 1 + nh_stimulus(p, STIM_CLOCK_ERROR);
     c->rcc.period[O_HSI] = period_of(16e6 * error);
-    c->rcc.period[O_HSI48] = period_of(48e6 * error);
+    c->rcc.period[O_HSI48] = period_of(48e6 * error * (1 + crs_trim(c)));
     c->rcc.period[O_HSE] = period_of(crystal(p, O_HSE));
     c->rcc.period[O_LSI] = period_of(nh_stimulus(p, STIM_SLOW_CLOCK));
     c->rcc.period[O_LSE] = period_of(crystal(p, O_LSE));
@@ -414,8 +421,9 @@ static uint32_t rcc_word(nh_part *p, chip *c, uint32_t reg) {
     case RCC_CIFR:
         return c->rcc.cifr;
     case RCC_CICR:
-    case RCC_CCIPR2:
         return 0;
+    case RCC_CCIPR2:
+        return c->rcc.ccipr2;
     case RCC_CCIPR:
         return c->rcc.ccipr;
     case RCC_BDCR:
@@ -561,6 +569,12 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         break;
     case RCC_CCIPR:
         c->rcc.ccipr = value;
+        clocks_update(p, c);
+        break;
+    case RCC_CCIPR2:
+        if (value & ~(CANS > 1 ? 3u : 0u))
+            refuse(p, "what is set in RCC_CCIPR2, but for I2C4SEL,");
+        c->rcc.ccipr2 = value & (CANS > 1 ? 3 : 0);
         clocks_update(p, c);
         break;
     case RCC_BDCR:

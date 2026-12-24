@@ -17,8 +17,8 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- Three types of microcontroller, the CH32V003, the ESP32-C3 and the STM32G431. A device may have several, each with firmware of its
-  own, which the simulator runs side by side. Two that both work all the time and never wait take
+- Four types of microcontroller, the CH32V003, the ESP32-C3, the STM32G431 and the STM32G474. A device may have
+  several, each with firmware of its own, which the simulator runs side by side. Two that both work all the time and never wait take
   turns every few instructions, which costs more than the instructions: two at 48 MHz that ask
   each other through a serial line without a pause ran 1.6 times as fast as real time on one core
   of a server. What happens to the firmware as a whole, such as holding the controllers in reset,
@@ -234,7 +234,7 @@ instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` r
 **STM32.** Pins, supplies and footprints of three chips are there, and two of them, the STM32G431
 and the STM32G474, run firmware: models of clocks, power scales, flash with wait states, pins,
 external interrupts, DMA, all timers but LPTIM1 and HRTIM1, all converters to digital, CORDIC, the
-converters to analog, serial ports, SPI1 to SPI3, I2C, FDCAN1 and both watchdogs, written from RM0440. A device with the
+converters to analog, serial ports, SPI1 to SPI3, I2C, FDCAN, the USB device with its clock recovery and both watchdogs, written from RM0440. A device with the
 STM32G031 does not simulate its firmware. Most drivers are tested against the models in another way
 still: compiled for the computer that tests them, their accesses to registers reach the model. That
 shows whether they do what `hal.h` promises, not how long they take. In `registry/mcu/stm32/test`
@@ -264,8 +264,8 @@ noise and triangles, sawtooth, sample and hold, calibration by software and doub
 What the models of the G4 lack they refuse with a message, among it: Stop and Standby, MCO, fast
 programming of the flash and its option bytes, two converters that work together, oversampling,
 retriggerable pulses, dithering, the index of an encoder, comparators as inputs of a timer or to clear OCxREF, bursts of a
-timer's DMA. Amplifiers, FMAC, USB and clock calendar are missing
-altogether, and on the G474 HRTIM1, FDCAN2 and FDCAN3, I2C4, SPI4, FMC and QUADSPI too; firmware
+timer's DMA. Amplifiers, FMAC and clock calendar are missing
+altogether, and on the G474 HRTIM1, SPI4, FMC and QUADSPI too; firmware
 that touches them is told so. CORDIC counts step by step as the chip does, but with more digits, so
 the last bits of its results differ, by some 2^-20; and a core that reads one too early waits up to
 15 cycles in the chip, but not here. The STM32G474RB has 128 KiB of flash in two banks that lie
@@ -281,19 +281,36 @@ serial port has a character when its stop bit is over, half a bit later than the
 an idle line and for the timeout of the receiver come later by a character; the flags for noise and
 for a character under way are never set; and lines that rest at low are refused. MOSI is at rest at
 the last bit of the word before. On CAN, a frame that has been handed over cannot be called back or
-overtaken any more, and which kind of error the chip reports is a guess: that something was wrong is
-all the wire tells. I2C has its edges and is a controller only: being a target, addresses of 10
-bits, SMBus and its timeouts are refused, and its filter for spikes always takes 70 ns. Of CAN, time
-stamps, the timeout counter, internal loop-back and the restricted mode are refused, and the delay
-of the transceiver is missing from what TDCV shows.
+overtaken any more, and which kind of error the chip reports is a guess: that something was wrong
+is all the wire tells. I2C has its edges and is a controller only: being a target, addresses of 10
+bits, SMBus and its timeouts are refused. An address of its own may be set, as ST's library always does; the
+model refuses once another controller calls on the bus. Its filter for spikes always takes 70 ns. Of CAN, time
+stamps, the timeout counter, internal loop-back and the restricted mode are refused, and the delay of
+the transceiver is missing from what TDCV shows.
 
-`hal_motor.h`, `hal_encoder.h`, `hal_timer.h` and `hal_store.h` are there for the G4, and `hal.h`
-without pulses for lamps, and with them `hal_spi.h`, `hal_half.h` and `hal_can.h`. CAN needs a
-crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE without
-one. Of the driver for motors this is measured on the model: pulses with one middle for 1.4 to 100
-kHz and dead times up to 5.9 us, two currents sampled at once 0.33 us behind the middle of the
-period, duties that take effect all together at the next one, and all six outputs low 1 us after a
-trip without help of the core. Settings have been written while the supply failed at 197 moments,
+These models have also run a program of others, once and by hand: ST's own library, HAL 1.2.7, with ST's
+start-up code on the STM32G431 at 160 MHz. It sent and got the right data over USART with FIFO, DMA and
+interrupts, one wire at 1 Mbit/s, LPUART with parity, SPI with 8 and 16 bits, I2C at 400 kHz, and CAN FD with
+a faster data phase, and both watchdogs bit. No test repeats this.
+
+USB sends and hears whole packets. The serial port over it has been tried with `world/computer` alone,
+which is written after the standard but is ours too. Once, by hand, a program of others ran on the
+STM32G431: TinyUSB (commit 2d09fd9b, its example `cdc_dual_ports` at 170 MHz) was found as a serial port,
+echoed text and was found again after the plug had been out. With the core at 16 MHz it lost a request,
+because `world/computer` asks the next one some 13 µs after the last; with 1 ms between them it did not.
+No test repeats this.
+Isochronous and double-buffered endpoints, link power management, charger detection and waking up the
+computer are refused. The manual contradicts itself on a request that comes to an endpoint which is not
+ready for it: the model takes it, for TinyUSB counts on that. The manual does not say how long the transceiver
+takes to start; the driver gives it 1 us. A step of the oscillator's trim is the typical one, 0.11 %.
+
+`hal_motor.h`, `hal_encoder.h`, `hal_timer.h` and `hal_store.h` are there for the G4, and all of
+`hal.h`, and with them `hal_spi.h`, `hal_half.h`, `hal_can.h` and `hal_usb.h`.
+CAN needs a crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE
+without one. Of the driver for motors this is measured on the model: pulses with one middle for 1.4
+to 100 kHz and dead times up to 5.9 us, two currents sampled at once 0.33 us behind the middle of
+the period, duties that take effect all together at the next one, and all six outputs low 1 us after
+a trip without help of the core. Settings have been written while the supply failed at 197 moments,
 and the next start found the old block or the new one each time. Double words that such a failure
 leaves behind read as bits that are neither old nor new; the error that the ECC of a real flash
 raises then, for which the driver has a handler, is not modelled.

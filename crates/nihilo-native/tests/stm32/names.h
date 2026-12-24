@@ -107,6 +107,7 @@
 #define PIN_PB9 43
 #define PINS 44
 #endif
+#define ELEM_USB_PULL_CLOSED 0
 #define STIM_CLOCK_ERROR 0
 #define STIM_SLOW_CLOCK 1
 #define STIM_REFERENCE 2

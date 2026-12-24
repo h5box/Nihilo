@@ -6,8 +6,7 @@
 ST's data are under the BSD 3-clause licence, whose text and notice go to registry/mcu/stm32/NOTICE.
 What comes out: the lines between `// pins of NAME` and `// end of pins` in package.nhl, and the
 headers fw/af_*.h with the numbers of the alternate functions, for the drivers, and soc/pads_*.h, for the
-models. What ST's data do not say, which kind
-of input and output a pin has, stands below and comes from the datasheets.
+models. What ST's data do not say, which kind of input and output a pin has, stands below and comes from the datasheets.
 """
 
 import pathlib
@@ -187,6 +186,7 @@ def package_text(chip, pins, functions):
 
     together("i2c", r"(I2C\d)_", {"sda": "SDA", "scl": "SCL"})
     together("uart", r"((?:LP)?US?ART\d)_", {"tx": "TX", "rx": "RX"})
+    # The wire is that of the transmitter, which also listens.
     together("half", r"((?:LP)?US?ART\d)_", {"data": "TX"})
     # The program moves the select line itself, so it may be any pin.
     together("spi", r"(SPI\d)_", {"sck": "SCK", "mosi": "MOSI", "miso": "MISO"}, "; cs any")

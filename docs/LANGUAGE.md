@@ -740,8 +740,7 @@ one that nothing uses is a mistake. Lines
 that begin with `#` are comments. Prices are `0.0012` or `100:0.0012 1000:0.0009`. To insist
 on a product or a size, name the column: `Cap(1uF, footprint: "0805")` or
 `Res(1k, mpn: "0603WAF1001T5E")`. No row, no part: Nihilo does not invent components. The
-first `param` is the value of the part: it stands in the parts list and on the drawing, except
-for a microcontroller.
+first `param` is the value of the part: it stands in the parts list and on the drawing.
 Firmware is told the numbers of the parts on the board, so that nothing has to be written
 twice: `param window ratio 50%` of a part named `light` is `BOARD_LIGHT_WINDOW_PPM 500000` in
 `board.h`. The name is made of part, parameter and unit, the value is an integer, rounded where
@@ -757,11 +756,9 @@ the unit is too coarse for it:
 | ratio | `PPM`: 1% is 10000 |
 | number | none, or `MILLI` for its thousandths if it is not whole |
 
-The parameters of the microcontroller are there a second time as those of `CHIP`, such as
-`BOARD_CHIP_HSE_HERTZ`, for its drivers do not know what the source calls it.
-
 Resistors and capacitors tell their value alone, without the name of a parameter:
-`BOARD_USB_RCC1_OHMS`. What only the simulated part can be, such as an older revision or a
+`BOARD_USB_RCC1_OHMS`. A microcontroller finds its own under `BOARD_CHIP_..` as well, whatever the
+source calls it: `mcu: Stm32g431cb(hse: 8MHz)` is `BOARD_CHIP_HSE_HERTZ 8000000`. What only the simulated part can be, such as an older revision or a
 clock that is off, is a `stimulus`.
 
 Where a number stands in `pin`, `cell`, `rating`, `need`, `body` and `mass`, the name of a column may stand

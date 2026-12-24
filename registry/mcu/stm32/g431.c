@@ -6,7 +6,8 @@
 #define SOC_DECLARE() NH_SOC_DECLARE(stm32g431)
 #define CHIP_NAME "STM32G431"
 #define PADS_FILE "pads_g431.h"
-#define PIN_VDD PIN_VDD_24 /* of three, joined on the board */
+/* One of three, joined on the board */
+#define PIN_VDD PIN_VDD_24
 
 enum { SRAM1_BYTES = 0x4000, SRAM2_BYTES = 0x1800, CCM_BYTES = 0x2800, FLASH_BYTES = 0x20000, FLASH_PAGE = 2048 };
 enum { FLASH_BANKS = 1, FLASH_KIB = 128 };
@@ -72,7 +73,7 @@ enum { IRQS = 102 };
     B(LPTIM1, 0x40007c00, 0x400, APB1, 31, absent, 0)                                                                  \
     B(SAI1, 0x40015400, 0x400, APB2, 21, absent, 0)                                                                    \
     B(UCPD1, 0x4000a000, 0x400, APB1_2, 8, absent, 0)                                                                  \
-    B(CRS, 0x40002000, 0x400, APB1, 8, absent, 0)                                                                      \
+    B(CRS, 0x40002000, 0x400, APB1, 8, crs_kind, 0)                                                                    \
     B(TAMP, 0x40002400, 0x400, APB1, 10, absent, 0)                                                                    \
     B(RTC, 0x40002800, 0x400, APB1, 10, absent, 0)
 
