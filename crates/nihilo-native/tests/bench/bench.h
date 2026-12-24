@@ -36,6 +36,7 @@ nh_time bench_now(const bench *b);
 /* What the model does. */
 nh_out bench_drives(const bench *b, int pin);
 nh_out bench_pulls(const bench *b, int pin);
+double bench_hertz(const bench *b, int pin, double *duty); /* of nh_pwm(), or 0; `duty` may be NULL */
 bool bench_level(const bench *b, int pin);
 double bench_load(const bench *b, int pin);
 double bench_tuned(const bench *b, int element_param); /* NAN: untouched */

@@ -1,0 +1,67 @@
+// Two memories with one address, on branches of 3.3 V and of 5 V, keep different bytes.
+use passive
+use mcu/ch32v003
+use logic/i2c-switch
+use memory/i2c-memory
+use world/bench-supply
+use world/terminal
+
+device I2cSwitchTest {
+    net V3V3 3.3V
+    net V5 5V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    sw: Tca9548a
+    sw.VCC -- V3V3
+    sw.GND -- GND
+    sw.A0 -- GND
+    sw.A1 -- GND
+    sw.A2 -- GND
+    net RESET
+    sw.RESET -- RESET -- rr: Res(10k) -- V3V3
+    mcu.i2c(bus) -- sw.i2c
+    a: M24c02
+    a.VCC -- V3V3
+    a.VSS -- GND
+    a.E0 -- GND
+    a.E1 -- GND
+    a.E2 -- GND
+    a.WC -- GND
+    sw.b0 -- a.i2c
+    a.SDA -- rad: Res(4.7k) -- V3V3
+    a.SCL -- rac: Res(4.7k) -- V3V3
+    b: M24c02
+    b.VCC -- V5
+    b.VSS -- GND
+    b.E0 -- GND
+    b.E1 -- GND
+    b.E2 -- GND
+    b.WC -- GND
+    sw.b7 -- b.i2c
+    b.SDA -- rbd: Res(4.7k) -- V5
+    b.SCL -- rbc: Res(4.7k) -- V5
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario branches for 100ms {
+    at 0s set supply.volts 3.3V
+    at 0s set five.volts 5V
+    // With no branch nobody answers at 0x50.
+    expect term "none nobody 0 A 7 B" by 60ms
+    // The branch rises to its own supply and does not lift the other side.
+    expect volts b.SDA 4.9V..5.1V from 80ms to 90ms
+    expect volts sw.SDA 3.2V..3.4V from 80ms to 90ms
+}

@@ -1,0 +1,68 @@
+// A bridge that the switch at AIN3 feeds, a resistor with one of the currents, and the thermometer.
+use passive
+use mcu/ch32v003
+use analog/ads1220
+use world/bench-supply
+use world/terminal
+
+device Ads1220Test {
+    net V3V3 3.3V
+    net GND ground
+    net P
+    net N
+    net LOW
+    net RTD
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    u: Ads1220
+    u.AVDD -- V3V3
+    u.DVDD -- V3V3
+    u.GND -- GND
+    u.CLK -- GND
+    mcu.out(cs) -- u.CS
+    mcu.out(sclk) -- u.SCLK
+    mcu.out(din) -- u.DIN
+    mcu.in(dout) -- u.DOUT
+    mcu.in(drdy) -- u.DRDY
+    // One of four has 100 kohm beside it.
+    V3V3 -- r1: Res(1k) -- P -- r2: Res(1k) -- LOW
+    V3V3 -- r3: Res(1k) -- N -- r4: Res(1k) -- LOW
+    P -- r5: Res(100k) -- LOW
+    u.AIN0 -- P
+    u.AIN1 -- N
+    u.AIN3 -- LOW
+    // 100 ohm with 1 mA.
+    u.AIN2 -- RTD -- rtd: Res(100) -- GND
+    u.REFP0 -- V3V3
+    u.REFN0 -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+// The bridge: 1 k and 100 k side by side are 990.10 ohm. With 3.5 ohm of the switch and 995.0 ohm of both
+// halves in parallel it has 3.2884 V, of which P has 0.49751 and N 0.5: -8.180 mV, 64 times -0.52356 V, by
+// 3.3 V of the supply as reference -0.158653. In thousands of 8388608 steps: -1331.
+// The resistor: 0.1 V by 2.048 V is 0.048828, 409.6 thousand.
+scenario values for 200ms {
+    at 0s set supply.volts 3.3V
+    expect term "bridge -1331" by 60ms
+    expect term "resistor 410" by 90ms
+    expect volts RTD 0.0995V..0.1005V from 70ms to 200ms
+    // The quarter of the supply.
+    expect term "supply 3300" by 100ms
+    expect term "degrees 2500" by 120ms
+}
+
+// The largest errors of a piece: 0.1 % of the bridge and 30 uV.
+scenario another-piece for 100ms {
+    at 0s { set supply.volts 3.3V; set u.gain 0.001; set u.offset 30uV }
+    expect term "bridge -1327" by 60ms
+}

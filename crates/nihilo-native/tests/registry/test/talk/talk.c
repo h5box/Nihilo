@@ -160,6 +160,13 @@ const nh_model candriver = {.name = "can driver", .power = power, .edge = edge};
 static void follow(nh_part *p) {
     nh_pass(p, PORT_UART, PORT_BUS, 20 * NH_NS, nh_level(p, PIN_DE));
     nh_pass(p, PORT_BUS, PORT_UART, 30 * NH_NS, !nh_level(p, PIN_NRE));
+#ifdef ELEM_HIGH_A_CLOSED
+    bool on = nh_level(p, PIN_DE), high = nh_level(p, PIN_D);
+    nh_tune(p, ELEM_HIGH_A_CLOSED, on && high);
+    nh_tune(p, ELEM_LOW_B_CLOSED, on && high);
+    nh_tune(p, ELEM_LOW_A_CLOSED, on && !high);
+    nh_tune(p, ELEM_HIGH_B_CLOSED, on && !high);
+#endif
 }
 static void power(nh_part *p, void *state, bool on) {
     (void)state;
@@ -169,7 +176,7 @@ static void power(nh_part *p, void *state, bool on) {
 }
 static void edge(nh_part *p, void *state, int pin, bool high) {
     (void)state, (void)high;
-    if (pin == PIN_DE || pin == PIN_NRE) {
+    if (pin == PIN_D || pin == PIN_DE || pin == PIN_NRE) {
         follow(p);
     }
 }
