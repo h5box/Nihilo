@@ -112,7 +112,7 @@ fn starts_as_in_the_emulator() {
 #[test]
 fn exchanges_words_over_spi() {
     let (said, log, _) = simulated("spi", include_str!("esp32c3/spi.nhl"), include_str!("esp32c3/spi.c"));
-    for what in ["range", "mode 0", "length", "mode 1", "gap", "mode 2", "mode 3", "pieces"] {
+    for what in ["range", "mode 0", "length", "mode 1", "gap", "mode 2", "mode 3", "pieces", "back"] {
         assert!(said.contains(&format!("{what} right\r\n")), "{said}\n{log:#?}");
     }
     assert!(log.iter().any(|l| l.contains("word 1234 ")), "{log:#?}");

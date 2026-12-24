@@ -316,13 +316,14 @@ harness {
 ```
 
 What a device has around it in the air touches no wire. A `Wlan` is an access point with an address for
-everybody who knows the password, and a `WlanServer` a computer in its network; they are there because they
-stand in the `harness`:
+everybody who knows the password, a `WlanServer` a computer in its network, and an `MqttBroker` one that passes
+messages on; they are there because they stand in the `harness`:
 
 ```
 harness {
     air: Wlan
     server: WlanServer          // `expect server "hello"`, `send server "1"`
+    broker: MqttBroker          // instead of it: `expect broker "room/climate 21.5"`, `send broker "topic text\n"`
 }
 ```
 

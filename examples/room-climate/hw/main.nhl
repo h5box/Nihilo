@@ -1,0 +1,93 @@
+// Tells a broker of MQTT every ten seconds how warm and how humid the room is. Whoever is subscribed hears it, and
+// hears "offline" when the device is no longer there.
+//
+// While the module sends, the sensor gets some 2 K warmer than the room, says `nihilo fab` (P007), and the numbers are not
+// corrected: do it when a finished device has been compared with a good thermometer.
+//
+// Nobody has built it. The network in the simulation is our own, see docs/STATUS.md; the module comes without
+// its firmware, which goes in through the pads `ttx`, `trx` and `tboot` before the board can do anything.
+use mcu/ch32v003
+use power/usb-c-3v3
+use radio/esp-at
+use sensor/sht40
+use world/usb-host
+use world/wlan
+
+device RoomClimate {
+    brief "Temperature and humidity over MQTT"
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    env: Sht40
+    env.VDD -- V3V3
+    env.VSS -- GND
+    mcu.i2c(bus) -- env.i2c
+    radio: EspAtC3Mini1
+    radio.3V3 -- V3V3
+    radio.GND -- GND
+    V3V3 -- ren: Res(10k) -- radio.EN
+    V3V3 -- r8: Res(10k) -- radio.IO8
+    radio.IO9 -- tboot: TestPoint
+    radio.IO20 -- trx: TestPoint
+    radio.IO21 -- ttx: TestPoint
+    mcu.uart(radio) -- radio.at
+    board {
+        size 60mm x 50mm
+        rules { edge 0.3mm }
+        // The sensor on a tongue of its own, for the module and the regulator make half a watt.
+        cutout 1.5mm x 13mm at 47mm 25mm
+        place env at 55mm 25mm
+        place radio edge top at 20mm
+        place usb.j edge bottom at 20mm
+        place tboot bottom
+        place trx bottom
+        place ttx bottom
+    }
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        air: Wlan
+        broker: MqttBroker
+    }
+}
+
+scenario reports for 25s {
+    at 0s set env.noise 0
+    at 0s set env.temperature 21.5C
+    at 0s set env.humidity 40%
+    expect broker "room/climate 21.50 C 40.00 %" by 6s
+    at 8s set env.temperature -5.25C
+    expect broker "room/climate -5.25 C 40.00 %" from 8s to 18s
+    expect broker never "offline"
+}
+
+// Nobody is there at first, then the network goes, then the broker: the device finds back by itself.
+scenario gone-and-back for 80s {
+    at 0s set env.noise 0
+    at 0s set env.temperature 21.5C
+    at 0s set air.connected 0
+    at 8s set air.connected 1
+    expect broker "room/climate 21.50" from 8s to 25s
+    at 25s set air.connected 0
+    at 26s set env.temperature 22.5C
+    at 27s set air.connected 1
+    expect broker "room/climate 22.50" from 27s to 50s
+    at 50s set broker.connected 0
+    at 51s set env.temperature 23.5C
+    at 52s set broker.connected 1
+    expect broker "room/climate 23.50" from 52s to 75s
+}
+
+// Nobody says goodbye; the broker notices it one and a half times 20 s after the last word.
+scenario unplugged for 40s {
+    expect broker "room/climate" by 6s
+    at 8s set host.connected 0
+    expect broker "room/climate offline" from 8s to 40s
+}

@@ -2,11 +2,11 @@
 
 use crate::known::{Known, printed, take};
 use crate::package::{DIR, Package, Source, changed, source_state};
-use crate::stages::{Sound, attacked, sound};
+use crate::stages::{Sound, attacked, covered, planned, sound};
 use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, solids, view, whole};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
-use nihilo_lab::{RedteamOptions, Watch, coverage, sheet, test_plan};
+use nihilo_lab::{RedteamOptions, Watch, sheet};
 use nihilo_lang::Found;
 use nihilo_mech::{Enclosure, Solid, jig};
 use nihilo_native::Firmware;
@@ -165,7 +165,8 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
         return None;
     }
     let firmware = &k.firmware[..];
-    let mut plan = take(test_plan(&s.project, d, layout, firmware, w), &mut k.found)?;
+    let image = k.image.as_ref()?;
+    let mut plan = take(planned(s, image, layout, firmware, w), &mut k.found)?;
     plan.notes.iter().for_each(|n| k.found.push(n.clone()));
     for step in &mut plan.steps {
         if let TestAction::Flash { image, sha256, .. } = &mut step.action
@@ -180,7 +181,7 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
         why.0.into_iter().for_each(|x| k.found.push(Diag { severity: Severity::Warning, ..x }));
         Vec::new()
     });
-    k.coverage = Some(take(coverage(&s.project, d, layout, plan, firmware, w), &mut k.found)?);
+    k.coverage = Some(take(covered(s, image, layout, plan, firmware, w), &mut k.found)?);
     Some(())
 }
 

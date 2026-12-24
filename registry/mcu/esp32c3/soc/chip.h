@@ -139,7 +139,7 @@ enum { FLASH_BUFFER = 64, SPI1_WORDS = 0x58 / 4 + FLASH_BUFFER / 4, SPI0_WORDS =
 enum { FIFO_BYTES = 128 };
 
 /* Ports of the runtime */
-enum { USB_PORT = NH_CHIP_PORT, SPI_PORT, CAN_PORT };
+enum { USB_PORT = NH_CHIP_PORT, SPI_PORT, CAN_PORT, UART_PORT /* and the next */ };
 
 typedef struct uart {
     uint32_t r[UART_WORDS];
@@ -147,17 +147,16 @@ typedef struct uart {
     uint8_t tx[FIFO_BYTES], rx[FIFO_BYTES];
     uint8_t tx_first, tx_count, rx_first, rx_count;
     uint64_t bit_fs;    /* length of a bit in femtoseconds, 0 while there is none */
-    uint32_t frame;     /* levels being sent, the lowest bit first */
-    uint32_t halves;    /* length of that in half bits */
-    nh_time sent_from;  /* start of that frame */
+    nh_time ends;       /* of the frame being sent */
     nh_time sent_until; /* end of the last one with the gap after it */
-    bool sending, high; /* the level that is sent */
-    bool line;          /* at the input of the receiver */
-    bool receiving;
-    uint32_t got, taken; /* bits received, and their number */
-    nh_time start;       /* of the frame being received */
-    nh_time quiet;       /* last change of the line, or end of the last frame */
-    bool may_tell;       /* a byte has come since the last time-out */
+    bool sending;
+    bool on_wire; /* the runtime says when that is over, not an alarm */
+    bool line;    /* at the input of the receiver */
+    nh_wire kind; /* of the port, and its pads */
+    uint8_t pads[2];
+    nh_msg listens; /* what nh_listen() was told, bit_ps 0 for nothing */
+    nh_time quiet;  /* end of the last frame received */
+    bool may_tell;  /* a byte has come since the last time-out */
 } uart;
 
 /* What the USB port and the computer at its other end have agreed on */
@@ -171,8 +170,8 @@ typedef struct usb_port {
     bool toggle_in, toggle_out, toggle_control;
     enum { CONTROL_IDLE, CONTROL_SENDS, CONTROL_TAKES, CONTROL_AGREES, CONTROL_STALLS } control;
     uint8_t reply[128], reply_count, reply_at, sent;
-    uint32_t slow;       /* frames in a row for which the clock was too slow */
-    bool download, held; /* what the lines RTS and DTR of the serial port have asked for */
+    uint32_t slow;           /* frames in a row for which the clock was too slow */
+    bool download, restarts; /* what the lines RTS and DTR of the serial port have asked for */
 } usb_port;
 
 typedef struct ledc_timer {
@@ -308,7 +307,7 @@ typedef struct chip {
     uint32_t spi1[SPI1_WORDS], spi0[SPI0_WORDS];
     struct {
         nh_time until;              /* the end of the command on the wire, 0 if there is none */
-        bool awaited;               /* the controller waits for the flash and hears nothing */
+        bool dropped;               /* the command under way never reaches the flash */
         bool enabled;               /* write enable latch */
         uint32_t at, bytes;         /* of the operation under way, 0 bytes: none */
         bool erases;                /* it does not program */
