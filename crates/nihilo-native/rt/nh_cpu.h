@@ -73,8 +73,8 @@ typedef struct nh_cpu {
 
     /* Within one run(). The runtime sets them to UINT32_MAX and 0 before and
      * collects them afterwards, so they outlive a loss of supply. */
-    uint32_t sp_min;  /* lowest value written to x[2], except by lui and auipc,
-                         which make half an address */
+    uint32_t sp_min;  /* lowest value written to the stack pointer, except by
+                         instructions that make half an address */
     uint32_t retired; /* instructions, without those that raised an event other
                          than WFI and MRET */
 
@@ -164,11 +164,12 @@ typedef struct nh_firmware {
     uint32_t flash_base, flash_size;
     uint32_t ram_base, ram_size;
     uint32_t stack_limit; /* end of .data and .bss, whichever is higher. When
-                             x[2] goes below it, in the RAM or less than 64 KiB
+                             the stack goes below it, in the RAM or less than 64 KiB
                              below, the runtime reports the fault "the stack
                              reaches static data" */
     /* Executes until the budget is used up or the core sleeps. */
     void (*run)(nh_part *p, void *state);
+    uint32_t stack; /* the number of the stack pointer in x[] */
 } nh_firmware;
 extern const nh_firmware nh_image;
 
