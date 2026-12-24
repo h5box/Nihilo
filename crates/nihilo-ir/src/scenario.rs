@@ -47,6 +47,9 @@ pub enum Action {
     /// Air around the device. A stimulus called `temperature` follows it until
     /// the first `Set`.
     Ambient { celsius: f64, over: f64 },
+    /// The program of a controller stands and no interrupt gets through. Its timers and its watchdogs go on, and any
+    /// reset ends it.
+    Hang { part: PartId },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

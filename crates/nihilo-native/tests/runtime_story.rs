@@ -880,6 +880,7 @@ fn steps_and_requests() {
                 Action::Pulse { part, stimulus, value, hold } => s.pulse(None, *part, stimulus, *value, *hold),
                 Action::Ambient { celsius, over } => s.ambient(None, *celsius, *over),
                 Action::Send { part, bytes } => s.send(None, *part, bytes),
+                Action::Hang { part } => s.break_part(None, *part, nihilo_native::Broken::Hangs),
             }
             .unwrap();
         }

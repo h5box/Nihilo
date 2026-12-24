@@ -535,7 +535,7 @@ pub fn span(acts: &[(f64, Action)], sees: &[Expectation]) -> f64 {
         let lasts = match action {
             Action::Set { over, .. } | Action::Ambient { over, .. } => *over,
             Action::Pulse { hold, .. } => *hold,
-            Action::Send { .. } => 0.0,
+            Action::Send { .. } | Action::Hang { .. } => 0.0,
         };
         at + lasts + REACTION
     });

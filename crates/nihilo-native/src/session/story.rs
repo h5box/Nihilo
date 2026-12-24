@@ -14,6 +14,7 @@ const PULSE: u8 = 1;
 const AMBIENT: u8 = 2;
 const SEND: u8 = 3;
 pub const PARAM: u8 = 4;
+const HANG: u8 = 5;
 
 /// Kinds of expectations there.
 const RECEIVED: u8 = 0;
@@ -55,6 +56,7 @@ impl Known {
             Action::Set { part, stimulus, value, over } => step(SET, self.stimulus(*part, stimulus, *value)?, *value, *over),
             Action::Pulse { part, stimulus, value, hold } => step(PULSE, self.stimulus(*part, stimulus, *value)?, *value, *hold),
             Action::Ambient { celsius, over } => step(AMBIENT, 0, self.celsius(*celsius)?, *over),
+            Action::Hang { part } => step(HANG, self.part(*part)?, 0.0, 0.0),
             Action::Send { part, bytes } => Ok(Step { act: SEND, index: self.reader(*part)?, value: 0.0, span: 0, bytes }),
         }
     }

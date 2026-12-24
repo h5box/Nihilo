@@ -526,7 +526,7 @@ impl Whole {
             MachineAction::Unit { unit, action } => {
                 let mut action = action.clone();
                 match &mut action {
-                    Action::Set { part, .. } | Action::Pulse { part, .. } | Action::Send { part, .. } => {
+                    Action::Set { part, .. } | Action::Pulse { part, .. } | Action::Send { part, .. } | Action::Hang { part } => {
                         *part = self.there(*unit, *part)?
                     }
                     Action::Ambient { .. } => return Err(wrong("all units of a machine are in the same air")),
