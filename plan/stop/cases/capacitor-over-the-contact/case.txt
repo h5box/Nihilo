@@ -1,0 +1,5 @@
+kind = list
+net = b/OUT
+limit = 1V
+why = a capacitor that shorts bridges the button; resistors, diodes and transistors that do so are named, capacitors are not, and no text says so
+names = b/c

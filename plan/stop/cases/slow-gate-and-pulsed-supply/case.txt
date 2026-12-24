@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = a resistor holds a gate at its source only while the source stands still; this one moves, the capacitor keeps the gate at the average, and the P channel opens in every pulse

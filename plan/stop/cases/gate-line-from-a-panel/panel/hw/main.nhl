@@ -1,0 +1,11 @@
+use case/parts
+use connector/header
+use passive
+
+device Panel {
+    net V12 12V
+    net GND ground
+    net LINE
+    j: Header4; j.P1 -- V12; j.P2 -- GND; j.P3 -- LINE
+    V12 -- r1: Res(1k) -- stop: Mushroom -- LINE
+}
