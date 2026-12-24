@@ -112,7 +112,7 @@ fn starts_as_in_the_emulator() {
 #[test]
 fn exchanges_words_over_spi() {
     let (said, log, _) = simulated("spi", include_str!("esp32c3/spi.nhl"), include_str!("esp32c3/spi.c"));
-    for what in ["range", "mode 0", "length", "mode 1", "gap", "mode 2", "mode 3", "pieces"] {
+    for what in ["range", "mode 0", "length", "mode 1", "gap", "mode 2", "mode 3", "pieces", "back"] {
         assert!(said.contains(&format!("{what} right\r\n")), "{said}\n{log:#?}");
     }
     assert!(log.iter().any(|l| l.contains("word 1234 ")), "{log:#?}");
@@ -147,6 +147,20 @@ fn talks_on_a_can_bus() {
     let first = ["45 from 1abcdef", "68 from 123", "00 from 1"].map(String::from);
     let all: Vec<_> = first.into_iter().chain(small).chain(["62 from 77".into()]).collect();
     assert_eq!(chip, all, "{log:#?}");
+}
+
+/// As plan/truth/records/third-revision-0.4.txt has it from a chip: 8 more for every attempt, which takes some 120 bits,
+/// until 128, and there it stays, "error passive", and goes on trying.
+#[test]
+fn nobody_acknowledges_a_controller_that_is_alone() {
+    let (said, log, _) = simulated("alone", include_str!("esp32c3/alone.nhl"), include_str!("esp32c3/alone.c"));
+    let errors = said.split("errors ").nth(1).unwrap().split("\r\n").next().unwrap();
+    let ours: Vec<i32> = errors.split(' ').map(|n| n.parse().unwrap()).collect();
+    let chip = (0..64).map(|i| if i == 0 { 0 } else { 128.min(8 * ((i + 2) / 3)) });
+    for (i, (ours, chip)) in ours.iter().zip(chip).enumerate() {
+        assert!((ours - chip).abs() <= 16, "after {} bits: {ours}, a chip {chip}: {said} {log:#?}", 40 * i);
+    }
+    assert!(said.contains("later 1 128 0\r\n"), "{said}");
 }
 
 /// What tests/esp32c3/store.c says before anybody takes its supply away

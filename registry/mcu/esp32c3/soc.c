@@ -216,7 +216,7 @@ static void unit_reset(nh_part *p, chip *c, int n) {
         n -= U_UART0;
         if (c->uarts[n].sending || c->uarts[n].tx_count)
             nh_fault(p, "UART%d is reset while it is sending", n);
-        c->uarts[n].sending = c->uarts[n].receiving = c->uarts[n].may_tell = false;
+        uart_quiet(p, c, n);
         c->uarts[n].rx_count = c->uarts[n].tx_count = 0;
         uart_init(c, n);
         uart_start(p, c, n);
@@ -261,6 +261,8 @@ static void unit_reset(nh_part *p, chip *c, int n) {
  * leaves the USB port as it is, or the computer would lose it. */
 static void units_reset(nh_part *p, chip *c) {
     uint32_t stays = BIT(U_RTC) | BIT(U_SYSTEM) | (c->cause == RESET_USB_UART ? BIT(U_USB) : 0);
+    for (int n = 0; n < 2; n++)
+        uart_cut(p, c, n);
     memset(c->uarts, 0, sizeof c->uarts);
     unit_values(c, U_SYSTEM);
     for (int n = 0; n < UNITS; n++)
@@ -583,6 +585,8 @@ static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
         usb_heard(p, c, m);
     else if (port == CAN_PORT)
         twai_heard(p, c, m);
+    else if (port >= UART_PORT)
+        uart_heard(c, port - UART_PORT, m);
     else
         spi_heard(c, m);
     settle(p, c);
@@ -595,6 +599,8 @@ static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) 
     begin(p, c);
     if (port == CAN_PORT)
         twai_sent(p, c, m, good);
+    else if (port >= UART_PORT)
+        uart_sent(p, c, port - UART_PORT, m);
     else
         spi_sent(p, c);
     settle(p, c);

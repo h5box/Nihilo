@@ -1,0 +1,60 @@
+package "1.0.0"
+brief "Holder for three AAA cells in series, and three cells for the simulator"
+
+// MYOUNG BH-AAA-A1AJ024, drawing of the maker: 52 +-1 x 37 +-1 x 12.8 +-0.5 mm, PP, -10..100 C.
+// Two wires of 12.7 +-1 mm come out below one end, 11.6 +-1 mm apart. That the wire of the middle
+// row is minus and the one of the outer row is plus follows from the signs that the drawing shows
+// in the compartments; that they stand 2.1 mm from the end was measured in the drawing, which gives
+// no number for it. The holes are wide enough for that and for 0.4 mm more to every side.
+part AaaHolder3 {
+    class battery
+    brief "MYOUNG BH-AAA-A1AJ024, three AAA cells in series, 4.5 V, wires for the board"
+
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+
+    rating { ambient -10C..100C }
+
+    source { maker "MYOUNG"; mpn "BH-AAA-A1AJ024"; lcsc "C5290193"; cpl 0deg
+             look-for "both wires lie at the end beside the sounder, the plus wire in the row at the long edge of the board, the minus wire in the middle row"
+             price 0.2752USD
+             as-of "2026-12-24"
+             datasheet "https://datasheet.lcsc.com/datasheet/pdf/bd007cc5368d8963174984e527d96dd0.pdf" }
+    // The two wires alone do not hold 35 g of cells when the device falls, and the assembler puts
+    // nothing under the holder. The price is an estimate, nobody has quoted it.
+    accessory 1 "bead of hot-melt glue, 30 mm long, between the long side of the holder and the board, after soldering" {
+        maker "any"; mpn "hot-melt glue 1 g"; price 0.01USD; as-of "2026-12-24"
+    }
+
+    // Seen from above with the wires at the right end.
+    footprint "BH-AAA-3" {
+        pad 1 tht circle 2.8mm x 2.8mm at 23.9mm -11.6mm drill 1.5mm
+        pad 2 tht circle 2.8mm x 2.8mm at 23.9mm 0mm drill 1.5mm
+        // The wire that joins two of the cells runs bare below the holder, from the lower left to
+        // the upper right, 3 V away from ground: no copper there, so that nothing depends on the mask.
+        keepout 44mm x 34mm at -3.5mm 0mm
+        keepout 7mm x 12mm at 22mm 11mm
+        // Around the wires the contacts of the holder lie bare in its slots.
+        keepout 7mm x 23mm at 22mm -6.5mm vias
+        courtyard 52mm x 37mm
+        silk -25.8mm -18.3mm to 25.8mm -18.3mm
+        silk 25.8mm -18.3mm to 25.8mm 18.3mm
+        silk 25.8mm 18.3mm to -25.8mm 18.3mm
+        silk -25.8mm 18.3mm to -25.8mm -18.3mm
+        pin1 21.6mm -11.6mm
+    }
+    // The highest that the drawing allows; the wires as they are after cutting.
+    body 52mm x 37mm x 13.3mm leads 3.4mm color "#101010"
+}
+
+// Three cells in series, for the simulator only. A fresh alkaline cell has 1.6 V and little
+// resistance; Energizer names 150 to 300 mohm for its EN92, and more as it empties.
+// https://data.energizer.com/pdfs/EN92EU0126.pdf
+part AaaCells {
+    class harness
+    brief "Three AAA cells in series"
+    pin 1 PLUS power-out
+    pin 2 MINUS ground
+    stimulus volts 4.5V -4.95V..4.95V "voltage of the three cells together, below zero when they are the wrong way round"
+    model { supply cells PLUS MINUS volts volts ohms 900mohm }
+}

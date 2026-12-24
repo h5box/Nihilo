@@ -21,6 +21,18 @@ from lerobot.motors import Motor, MotorNormMode, SerialMotorsBus
 
 NAMES = [f"m{i}" for i in range(1, 7)]
 WAY = [500, 800, -700, -400, 500, 500]
+# LeRobot waits 50 ms for an answer, by the clock on the wall, for which a simulation on a busy computer is late now and
+# then. An answer that is lost never comes and is missed here, too. The scenarios of the board ask within 20 ms of its
+# own time.
+PATIENCE = 10000  # ms
+SerialMotorsBus.default_timeout = PATIENCE
+
+
+def patient(script, *arguments):
+    """A program of LeRobot, untouched but for that."""
+    run = "import runpy, sys; from lerobot.motors import SerialMotorsBus as b; b.default_timeout = int(sys.argv[1]); "
+    run += "sys.argv = sys.argv[2:]; runpy.run_path(sys.argv[0], run_name='__main__')"
+    return [sys.executable, "-c", run, str(PATIENCE), str(script), *arguments]
 
 
 class Board:
@@ -28,11 +40,13 @@ class Board:
 
     def __init__(self, port, sim):
         self.port, self.process, self.begun, self.behind = port, sim, time.monotonic(), 0
+        self.pace = "a pace that it has not told yet"
         threading.Thread(target=self.listen, args=(sim.stdout,), daemon=True).start()
 
     def listen(self, lines):
         for line in lines:
             if pace := re.search(r"runs at ([\d.]+) times the pace", line):
+                self.pace = f"{pace[1]} times the pace of the clock"
                 self.behind += 5 * (1 - float(pace[1]))  # it says so every 5 s
 
     def seconds(self):
@@ -41,6 +55,7 @@ class Board:
     def ready(self):
         """All servos have their supply and answer."""
         bus = SerialMotorsBus(self.port, {n: Motor(i + 1, "sts3215", MotorNormMode.DEGREES) for i, n in enumerate(NAMES)})
+        bus.default_timeout = 200  # who has no supply yet never answers
         bus.connect(handshake=False)
         until = time.monotonic() + 30
         while any(bus.ping(n) is None for n in NAMES):
@@ -60,8 +75,12 @@ def live(nihilo, device, scenario):
             said.append(sim.stdout.readline())
             assert said[-1], "".join(said)
         board = Board(port[0], sim)
-        board.ready()
-        yield board
+        try:
+            board.ready()
+            yield board
+        except Exception as e:
+            # LeRobot waits by the clock: a slow computer looks like a silent servo.
+            raise RuntimeError(f"while the simulation ran at {board.pace}") from e
     finally:
         sim.terminate()
         sim.wait()
@@ -103,8 +122,8 @@ WAVE = {"shoulder_pan": 40, "shoulder_lift": 20, "elbow_flex": -25, "wrist_flex"
 
 def calibrates(board, environment):
     pipe = subprocess.PIPE
-    command = [pathlib.Path(sys.executable).with_name("lerobot-calibrate"), "--robot.type=so101_follower"]
-    command += [f"--robot.port={board.port}", "--robot.id=simulated"]
+    tool = pathlib.Path(sys.executable).with_name("lerobot-calibrate")
+    command = patient(tool, "--robot.type=so101_follower", f"--robot.port={board.port}", "--robot.id=simulated")
     tool = subprocess.Popen(command, stdin=pipe, stdout=pipe, stderr=subprocess.STDOUT, env=environment)
     try:
         said, answered = "", 0
@@ -144,7 +163,7 @@ def readme(nihilo, device):
         # The hand stays 1.7 degrees off each stop, friction holds against it, and it swings over by as much.
         assert degrees - 8 < travel < degrees + 1
     with live(nihilo, device, "lerobot") as board:
-        wave = [sys.executable, pathlib.Path(device, "computer/wave.py"), board.port]
+        wave = patient(pathlib.Path(device, "computer/wave.py"), board.port)
         out = subprocess.run(wave, input="\n", text=True, capture_output=True, env=environment, timeout=150)
     print(out.stdout)
     assert out.returncode == 0, out.stderr

@@ -377,6 +377,13 @@ fn a_track_is_not_alone_on_its_board() {
     over.pours.push(Pour { net: net(&d, "GND"), layer: Copper(1), polygons: vec![rectangle(1.0, 1.0, 98.0, 38.0)] });
     assert_eq!(of_board(&over), (vec![Severity::Error], vec![Severity::Warning]));
 
+    // Whoever knows the currents himself is told the same.
+    let mut supply = d.clone();
+    supply.nets[net(&d, "SW")].kind = NetKind::Power;
+    let given = rail_drop(&supply, &over, &[(pin(&d, "j.P2"), -3.0), (pin(&d, "q.D"), 3.0)]);
+    let given = given.iter().find(|r| r.net == net(&d, "SW")).unwrap().solved_kelvin.unwrap();
+    assert!((22.0..29.0).contains(&given), "{given}");
+
     let mut neck = bare.clone();
     joined(&d, &mut neck, 4.0, &["q.D", "j.P2"]);
     let all = neck.tracks.pop().unwrap();

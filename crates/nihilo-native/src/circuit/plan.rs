@@ -1150,7 +1150,8 @@ fn ground_net(d: &Design, numbers: &Numbers, part: PartId) -> NodeId {
 }
 
 /// Pins that see levels in between without anybody's fault: the acknowledge on a bus
-/// makes some, and whoever measures a voltage expects any.
+/// makes some, and whoever measures a voltage expects any. So does a comparator: no output on its
+/// supply gives the level of an input that is still low at that supply.
 fn lenient_pins(d: &Design) -> BTreeSet<PinRef> {
     let of_ports = (0..d.parts.len()).flat_map(|part| {
         let ports = d.def(part).ports.iter().filter(|p| p.interface == Interface::I2c);
@@ -1158,7 +1159,12 @@ fn lenient_pins(d: &Design) -> BTreeSet<PinRef> {
     });
     let functions = d.functions.iter().filter(|f| matches!(f.interface, Interface::I2c | Interface::Adc));
     let of_functions = functions.flat_map(|f| f.pins.iter().map(|(_, pin)| PinRef { part: f.part, pin: *pin }));
-    of_ports.chain(of_functions).collect()
+    let compares = |pin: &PinDef| pin.vil.is_some_and(|low| low.ratio >= 1.0);
+    let of_comparators = (0..d.parts.len()).flat_map(|part| {
+        let pins = d.def(part).pins.iter().enumerate().filter(|(_, pin)| compares(pin));
+        pins.map(move |(pin, _)| PinRef { part, pin })
+    });
+    of_ports.chain(of_functions).chain(of_comparators).collect()
 }
 
 fn net_names(d: &Design, numbers: &Numbers) -> Vec<String> {

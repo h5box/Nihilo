@@ -1,4 +1,4 @@
-// S002
+// S002 S017
 // The program asks for samples at INT2 and leaves the pin to the second interface, as a reset does.
 use passive
 use mcu/ch32v003

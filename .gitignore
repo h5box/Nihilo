@@ -4,6 +4,6 @@
 *.swp
 .DS_Store
 # A device beside a package shows what the package of today does.
-/registry/**/test/nihilo.lock
+/registry/**/test/**/nihilo.lock
 /examples/lever/**/nihilo.lock
 /examples/truth/**/nihilo.lock
