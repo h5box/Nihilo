@@ -117,6 +117,19 @@ fn a_case_has_room_for_wide_buttons() {
     }
 }
 
+/// Two cables are plugged in at the same time, and the case is cut open for both. Nobody
+/// says where the sockets go, or only at which edge.
+#[test]
+fn two_sockets_leave_each_other_room() {
+    for (size, wishes) in [("34mm x 34mm", ""), ("36mm x 40mm", "place a edge left; place b edge left"), ("42mm x 24mm", "")] {
+        let d = devices::two_sockets(&format!("size {size}; {wishes}"));
+        for seed in 1..=6 {
+            let l = layout(&d, &LayoutOptions { effort: 1, seed }).unwrap_or_else(|e| panic!("{size}: {}", said(&e)));
+            assert_eq!(faults(&d, &l), Vec::<String>::new(), "{size}, seed {seed}");
+        }
+    }
+}
+
 #[test]
 fn lights_of_a_chain_stand_in_a_row() {
     let d = device("strip-8");

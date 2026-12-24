@@ -1,13 +1,15 @@
 //! Where a part may stand and how well a layout follows the source. The placer,
 //! the design rule check and `nihilo check` all ask here, so they agree.
 
-use crate::{Point, Rect, Shape};
+use crate::plug::{self, Way};
+use crate::{Point, Rect, Shape, surface};
 use nihilo_ir::*;
 use std::fmt;
 
 /// Room between pads or body and the courtyard around them.
 pub const EXCESS_MM: f64 = 0.25;
-/// Air between a raised body and what stands below it.
+/// Air between a raised body and what stands below it, and beside each other between
+/// bodies of the same height: parts are up to this much larger than their drawing says.
 pub const AIR_MM: f64 = 0.3;
 /// Thinnest wall of a printed case, also between two openings of its lid.
 pub const WALL_MM: f64 = 0.8;
@@ -45,6 +47,16 @@ pub fn rect(p: &Placement, r: &RectMm) -> Shape {
 pub fn outline(b: &BoardSpec, inset: f64) -> Shape {
     let size = (b.width_mm - 2.0 * inset, b.height_mm - 2.0 * inset);
     Shape::rect((b.width_mm / 2.0, b.height_mm / 2.0), size, 0.0, b.corner_mm - inset)
+}
+
+/// The same without an end on one side.
+fn outline_open_at(b: &BoardSpec, inset: f64, open: Option<Side>) -> Shape {
+    /// Beyond every part.
+    const FAR: f64 = 1000.0;
+    let more = |side: Side| if open == Some(side) { FAR } else { 0.0 };
+    let (x0, x1) = (inset - more(Side::Left), b.width_mm - inset + more(Side::Right));
+    let (y0, y1) = (inset - more(Side::Bottom), b.height_mm - inset + more(Side::Top));
+    Shape::rect(((x0 + x1) / 2.0, (y0 + y1) / 2.0), (x1 - x0, y1 - y0), 0.0, b.corner_mm - inset)
 }
 
 pub fn layer(d: &Design, part: PartId) -> Layer {
@@ -118,6 +130,18 @@ fn direction(s: Side) -> f64 {
     }
 }
 
+/// How far inside the edge the pads of a socket end that reaches over it, if that is less
+/// than `edge`: then it can stand nowhere.
+pub fn short_of_edge(d: &Design, part: PartId) -> Option<f64> {
+    let fp = d.footprint(part);
+    fp.edge?;
+    let at = at_edge(d, part, Side::Bottom, d.board.width_mm / 2.0);
+    let inside = fp.pads.iter().map(|p| pad(&at, p).bounds().min.1).fold(f64::INFINITY, f64::min);
+    // What can be written, a hundredth at a time.
+    let inside = (inside * 100.0 + 1e-6).floor() / 100.0;
+    (inside < d.board.rules.edge_mm - SLACK_MM && inside > 0.0).then_some(inside)
+}
+
 /// Why something cannot stand where it stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Clash {
@@ -127,6 +151,8 @@ pub enum Clash {
     Body,
     /// One part hides what must be seen, pressed or reached on the other.
     Covered,
+    /// Two cables cannot be plugged in at the same time.
+    Plugs,
     /// A part is where a screw presses on the board.
     Screw,
     /// A part is too close to the edge of the board, or beyond it.
@@ -139,6 +165,7 @@ impl fmt::Display for Clash {
             Clash::Floor => "need the same place on the board",
             Clash::Body => "run into each other above the board",
             Clash::Covered => "stand one above the other, and the lower one needs an opening in the lid",
+            Clash::Plugs => "stand so close at the edge that their plugs do not fit side by side",
             Clash::Screw => "is in the way of a screw",
             Clash::Outline => "does not fit inside the edge of the board",
         })
@@ -178,6 +205,15 @@ pub fn needs(d: &Design, part: PartId) -> Needs {
         n.own.extend((!inside).then_some(room));
         n.other.extend((x.kind != PadKind::Smd).then_some(room));
     }
+    // Nothing may hide the mark, wherever it went.
+    if let Some(dot) = surface::pin1_dot(d, part) {
+        let area = around(dot, (PIN1_DOT_MM, PIN1_DOT_MM));
+        let inside = area.x0 >= c.x0 - ROUNDING_MM
+            && area.x1 <= c.x1 + ROUNDING_MM
+            && area.y0 >= c.y0 - ROUNDING_MM
+            && area.y1 <= c.y1 + ROUNDING_MM;
+        n.own.extend((d.board.rules.mask_margin_mm > 0.0 && !inside).then_some(Claim { area, corner_mm: PIN1_DOT_MM / 2.0 }));
+    }
     let ((bx, by, low), (w, h, height)) = (body.offset_mm, body.size_mm);
     n.body = (height > 0.0).then(|| (around((bx, by), (w, h)), low, low + height));
     let upwards = body.openings.iter().filter(|o| o.kind != OpeningKind::Plug);
@@ -192,6 +228,8 @@ pub struct Footing {
     floor: [Vec<Shape>; 2],
     body: Option<(Shape, f64, f64)>,
     open: Vec<(Shape, f64)>,
+    /// Of plugs, only with an enclosure: that is open as wide as the package says.
+    ways: Vec<Way>,
     bounds: Rect,
 }
 
@@ -212,7 +250,8 @@ impl Footing {
         let shapes = floor.iter().flatten().chain(body.iter().map(|b| &b.0)).chain(open.iter().map(|o| &o.0));
         let corners = shapes.map(Shape::bounds).flat_map(|b| [b.min, b.max]);
         let bounds = Rect::around(corners).expect("every part has a courtyard");
-        Footing { at: *at, floor, body, open, bounds }
+        let ways = plug::ways(d, at).filter(|_| d.enclosure.is_some()).collect();
+        Footing { at: *at, floor, body, open, ways, bounds }
     }
 
     /// The smallest rectangle around everything the part takes up.
@@ -222,7 +261,12 @@ impl Footing {
 
     /// How two parts get in each other's way, if they do.
     pub fn clash(&self, other: &Footing) -> Option<Clash> {
-        if !self.bounds.touches(&other.bounds) {
+        let plugs = self.ways.iter().any(|a| other.ways.iter().any(|b| a.shared(b) > 2.0 * SLACK_MM));
+        self.clash_of_bodies(other).or(plugs.then_some(Clash::Plugs))
+    }
+
+    fn clash_of_bodies(&self, other: &Footing) -> Option<Clash> {
+        if !self.bounds.grown(AIR_MM).touches(&other.bounds) {
             return None;
         }
         if self.floor.iter().zip(&other.floor).any(|(a, b)| a.iter().any(|a| b.iter().any(|b| meet(a, b)))) {
@@ -232,8 +276,7 @@ impl Footing {
             return None;
         }
         if let (Some((a, a0, a1)), Some((b, b0, b1))) = (&self.body, &other.body)
-            && (b0 - a1).max(a0 - b1) < AIR_MM - SLACK_MM
-            && meet(a, b)
+            && a.distance(b) < air_beside((*a0, *a1), (*b0, *b1)) + ROUNDING_MM
         {
             return Some(Clash::Body);
         }
@@ -260,14 +303,36 @@ impl Footing {
             s.polygon(SLACK_MM).into_iter().all(|p| area.distance_to(p) <= 2.0 * SLACK_MM)
         };
         let fp = d.footprint(self.at.part);
-        let fits = if fp.edge.is_some() {
-            // It reaches out on purpose, but copper has to stay on the board.
-            fp.pads.iter().all(|x| within(&pad(&self.at, x), b.rules.edge_mm))
-        } else {
-            // In an enclosure nothing else may stick out, not even above the board.
+        let room = |out: Option<Side>| {
+            let within = |s: &Shape, inset: f64| {
+                let area = outline_open_at(b, inset, out);
+                s.polygon(SLACK_MM).into_iter().all(|p| area.distance_to(p) <= 2.0 * SLACK_MM)
+            };
+            // In an enclosure nothing may stick out, not even above the board.
             self.floor.iter().flatten().all(|s| within(s, rim(d))) && (d.enclosure.is_none() || body.clone().all(|s| within(s, 0.0)))
         };
+        let fits = if fp.edge.is_some() {
+            // It reaches out over one edge on purpose, but copper has to stay on the board.
+            // At a slant it faces none, which is a missed wish.
+            fp.pads.iter().all(|x| within(&pad(&self.at, x), b.rules.edge_mm))
+                && plug::faces(d, &self.at).is_none_or(|side| room(Some(side)))
+        } else {
+            room(None)
+        };
         (!fits).then_some(Clash::Outline)
+    }
+}
+
+/// How far apart two bodies have to stand that reach from and to these heights: not at all
+/// where one is above the other. Less than zero if they never meet.
+pub fn air_beside(a: (f64, f64), b: (f64, f64)) -> f64 {
+    let above = (b.0 - a.1).max(a.0 - b.1);
+    if above >= AIR_MM - SLACK_MM {
+        f64::NEG_INFINITY
+    } else if above >= 0.0 {
+        0.0
+    } else {
+        AIR_MM
     }
 }
 

@@ -4,6 +4,8 @@
 use crate::Solid;
 use crate::print::{self, WALL_MM};
 use nihilo_geom::exact::{self, Area, polygon, rounded_rect};
+use nihilo_geom::plug;
+pub use nihilo_geom::plug::{Way, local};
 use nihilo_geom::{Point, Rect, TOLERANCE_MM, contains, edges, grow};
 use nihilo_ir::{BoardHole, Body, Design, Diag, Diags, Layer, Layout, Opening, OpeningKind, PartId, Placement, Polygon, Side};
 
@@ -25,29 +27,6 @@ pub fn between(a: Point, b: Point) -> f64 {
     (a.0 - b.0).hypot(a.1 - b.1)
 }
 
-/// Distance along an edge of the board, and how far outside of it a point is.
-pub fn local(d: &Design, side: Side, p: Point) -> (f64, f64) {
-    let b = &d.board;
-    match side {
-        Side::Left => (p.1, -p.0),
-        Side::Right => (p.1, p.0 - b.width_mm),
-        Side::Bottom => (p.0, -p.1),
-        Side::Top => (p.0, p.1 - b.height_mm),
-    }
-}
-
-/// How a plug gets to its socket.
-#[derive(Clone, Copy, Debug)]
-pub struct Way {
-    pub part: PartId,
-    pub side: Side,
-    /// From and to along the edge, in board coordinates.
-    pub along: (f64, f64),
-    /// How far the mouth of the socket is outside the edge of the board.
-    pub mouth: f64,
-    pub z: (f64, f64),
-}
-
 /// What has to be left alone inside of an outline.
 pub struct Taken {
     pub inside: Polygon,
@@ -63,6 +42,15 @@ impl Taken {
             return 0.0;
         }
         edges(whole).chain(edges(&self.things)).map(|(a, b)| between(p, foot(p, a, b))).fold(f64::INFINITY, f64::min)
+    }
+
+    /// The same for a straight line, less by a hundredth at most.
+    pub fn room_along(&self, a: Point, b: Point) -> f64 {
+        const STEP_MM: f64 = 0.02;
+        let n = (between(a, b) / STEP_MM).ceil().max(1.0);
+        let at = |k: f64| (a.0 + (b.0 - a.0) * k / n, a.1 + (b.1 - a.1) * k / n);
+        let least = (0..=n as usize).map(|k| self.room(at(k as f64))).fold(f64::INFINITY, f64::min);
+        (least - STEP_MM / 2.0).max(0.0)
     }
 }
 
@@ -345,19 +333,9 @@ impl Item<'_> {
         self.at.apply((o.at_mm.0, o.at_mm.1))
     }
 
-    /// Where a plug comes from: the way the part faces or, if its footprint does
-    /// not say, the way from its middle to the opening. A unit vector.
+    /// Where a plug comes from, if not from above.
     pub fn plug_direction(&self, o: &Opening) -> Option<Point> {
-        let (x, y) = match self.design.footprint(self.part).edge.map(|e| e.faces) {
-            Some(Side::Left) => (-1.0, 0.0),
-            Some(Side::Right) => (1.0, 0.0),
-            Some(Side::Top) => (0.0, 1.0),
-            Some(Side::Bottom) => (0.0, -1.0),
-            None => (o.at_mm.0 - self.body.offset_mm.0, o.at_mm.1 - self.body.offset_mm.1),
-        };
-        let (from, to) = (self.at.apply((0.0, 0.0)), self.at.apply((x, y)));
-        let l = x.hypot(y);
-        (l > 0.1).then(|| ((to.0 - from.0) / l, (to.1 - from.1) / l))
+        plug::direction(self.design, &self.at, o)
     }
 
     /// The ways of all plugs that come along the board and at right angles to an edge.
@@ -367,17 +345,7 @@ impl Item<'_> {
 
     /// The way of a plug, unless it comes from above or at a slant.
     pub fn way(&self, o: &Opening) -> Option<Way> {
-        let side = match self.plug_direction(o)? {
-            (x, _) if x > 0.999 => Side::Right,
-            (x, _) if x < -0.999 => Side::Left,
-            (_, y) if y > 0.999 => Side::Top,
-            (_, y) if y < -0.999 => Side::Bottom,
-            _ => return None,
-        };
-        let (middle, mouth) = local(self.design, side, self.opening_centre(o));
-        let (a, b) = (self.z(o.at_mm.2 - o.size_mm.1 / 2.0), self.z(o.at_mm.2 + o.size_mm.1 / 2.0));
-        let half = o.size_mm.0 / 2.0;
-        Some(Way { part: self.part, side, along: (middle - half, middle + half), mouth, z: (a.min(b), a.max(b)) })
+        plug::way(self.design, &self.at, o)
     }
 }
 

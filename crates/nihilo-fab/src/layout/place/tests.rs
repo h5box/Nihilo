@@ -23,7 +23,8 @@ fn device(name: &str) -> Design {
 }
 
 fn some() -> Vec<Design> {
-    ["below", "fixed-mixture", "clock-case", "strip-8"].map(device).into_iter().chain([devices::sentinel()]).collect()
+    let sockets = devices::two_sockets("size 42mm x 34mm; rules { mask-margin 0.05mm; edge 0.8mm }");
+    ["below", "fixed-mixture", "clock-case", "strip-8"].map(device).into_iter().chain([devices::sentinel(), sockets]).collect()
 }
 
 #[test]

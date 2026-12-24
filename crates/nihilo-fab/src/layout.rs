@@ -60,19 +60,21 @@ fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Di
     }
     let best = race(d, threads, None, &first).expect("one of them has no clashes");
     // The others start from what came out best.
-    let again = side_by_side(threads, effort - first.len(), |k| placer.improve(&best.found, seed(first.len() + k)));
+    let again = side_by_side(threads, effort.saturating_sub(first.len()), |k| placer.improve(&best.found, seed(first.len() + k)));
     Ok(race(d, threads, Some(best), &again).expect("there is one already").layout)
 }
 
-/// Searches from scratch: half of all attempts, or all of them if none of those
-/// is right but one almost is.
+/// Searches from scratch: half of all attempts, or all of them and some more if none of
+/// those is as it should be but one almost is.
 fn fresh(threads: usize, effort: usize, search: impl Fn(usize) -> Found + Sync) -> Vec<Found> {
     /// Clashes that are left.
     const ALMOST: usize = 2;
+    /// Where a board is tight the least effort is not enough.
+    const TRIES: usize = 4;
     let mut found = side_by_side(threads, effort.div_ceil(2), &search);
     let begun = found.len();
-    if !found.iter().any(Found::is_right) && found.iter().any(|f| f.clashes <= ALMOST) {
-        found.extend(side_by_side(threads, effort - begun, |k| search(begun + k)));
+    if !found.iter().any(|f| f.is_right() && f.turned == 0) && found.iter().any(|f| f.clashes <= ALMOST) {
+        found.extend(side_by_side(threads, effort.max(TRIES) - begun, |k| search(begun + k)));
     }
     found
 }

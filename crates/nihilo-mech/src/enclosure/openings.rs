@@ -163,7 +163,7 @@ impl Case<'_> {
             if h.kind != OpeningKind::Light || o.kind != OpeningKind::Light {
                 taken.push(Polygon::from(&o.around));
             } else if gap(&h.whole, &o.whole) < WALL_MM {
-                bars.push(bar(h.centre, o.centre, h.size.0.min(o.size.0)));
+                bars.push((o.centre, h.size.0.min(o.size.0)));
             }
         }
         let taken = Taken { inside: Polygon::from(&self.cavity()), things: taken };
@@ -194,7 +194,8 @@ impl Case<'_> {
         };
         h.open = open;
         let left: f64 = h.open.iter().map(Area::size).sum();
-        h.open.extend(bars);
+        // A slot is no wider than what stands beside it allows, all the way from light to light.
+        h.open.extend(bars.into_iter().map(|(to, width)| bar(h.centre, to, width.min(2.0 * taken.room_along(h.centre, to)))));
         if left < LOSS * wanted {
             let (part, name) = (h.part, self.d.parts[h.part].path.clone());
             let what = match h.kind {

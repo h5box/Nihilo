@@ -110,6 +110,14 @@ fn fixed(f: &Facts, out: &mut Diags) {
         format!("{} takes x {}..{} mm, y {}..{} mm", f.path(id), r["x0"], r["x1"], r["y0"], r["y1"])
     };
     for (a, b, clash) in place::clashes(f.d, &placed) {
+        if let (None, place::Clash::Outline, Some(inside)) = (b, clash, place::short_of_edge(f.d, a)) {
+            let (name, wanted) = (f.path(a), f.d.board.rules.edge_mm);
+            let text =
+                format!("the pads of {name} end {inside} mm inside the edge it reaches over, and `edge` in `rules` wants {wanted} mm");
+            let help = format!("write `edge {inside}mm` or less in `rules`, or take a socket whose pads lie deeper");
+            out.push(f.about(Diag::error("C035", text), a).help(help).data(serde_json::json!({ "inside_mm": inside, "edge_mm": wanted })));
+            continue;
+        }
         let mut data = serde_json::Map::from_iter([(f.path(a).to_string(), room(a))]);
         let (d, there) = match b {
             Some(b) => {

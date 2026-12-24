@@ -37,6 +37,9 @@ pub const HIDDEN: f64 = 6.0;
 /// Per millimetre that something takes from the room beside a plunger. Its collar does
 /// with less, but not on all sides.
 pub const CRAMPED: f64 = 12.0;
+/// Per millimetre by which two plugs are too close at the edge of a board without a case.
+/// They may be slimmer than their package allows.
+const UNPLUGGED: f64 = 20.0;
 /// Per millimetre by which a body reaches over the edge of the board.
 pub const OVERHANG: f64 = 5.0;
 /// Per millimetre by which a connector stands away from the edge, and by which it
@@ -305,8 +308,13 @@ impl<'m, 'd> Arrangement<'m, 'd> {
                 c.hard += depth(gap(&s.floor[layer], &t.floor[layer]));
             }
         }
-        if pair.bodies {
-            c.hard += depth(gap(&s.body, &t.body));
+        if let Some(air) = pair.bodies {
+            c.hard += depth(gap(&s.body, &t.body) - air);
+        }
+        if let Some(wrong) = pair.plugs {
+            let ways = s.ways.iter().map(|w| w.shifted(p.x, p.y));
+            let shared = ways.flat_map(|w| t.ways.iter().map(move |v| w.shared(&v.shifted(q.x, q.y)))).fold(0.0, f64::max);
+            if wrong { c.hard += depth(-shared) } else { c.soft += UNPLUGGED * shared }
         }
         // The openings that a body with this upper face would hide.
         let under = |open: &'m [(Block, f64)], top: f64| open.iter().filter(move |(_, z)| top > *z).map(|(b, _)| b);
@@ -321,6 +329,12 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         if pair.holes {
             let web = least_gap(s.holes.iter().map(|h| &h.0), t.holes.iter().map(|h| &h.0), (dx, dy));
             c.soft += HIDDEN * (WALL_MM - web).max(0.0);
+        }
+        if pair.mouths[0] {
+            c.soft += s.ways.iter().map(|w| HIDDEN * self.m.board.beside_mouth(&w.shifted(p.x, p.y), b.layer, t, q)).sum::<f64>();
+        }
+        if pair.mouths[1] {
+            c.soft += t.ways.iter().map(|w| HIDDEN * self.m.board.beside_mouth(&w.shifted(q.x, q.y), a.layer, s, p)).sum::<f64>();
         }
         if pair.crowds[0] {
             c.soft += CRAMPED * crowded((a, p.turn), (b, t), (dx, dy));
