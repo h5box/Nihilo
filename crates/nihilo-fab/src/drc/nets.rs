@@ -160,8 +160,14 @@ fn unrouted(net: &Net, pieces: &[Piece], id: NetId) -> Missing {
         i
     };
     let mut open: Vec<(&Unrouted, String, String)> = Vec::new();
+    // Copper alone has no ends either.
+    let bare = net.pads.is_empty();
     let mut idle = 0;
     for u in l.unrouted.iter().filter(|u| u.net == id) {
+        if bare {
+            idle += 1;
+            continue;
+        }
         let ((a, from), (b, to)) = (closest_pad(net, pieces, u.from), closest_pad(net, pieces, u.to));
         let (ra, rb) = (find(&root, a), find(&root, b));
         if a == b {
@@ -186,7 +192,8 @@ fn unrouted(net: &Net, pieces: &[Piece], id: NetId) -> Missing {
         out.found.push(Diag::error("F002", text).about(name.clone()).help(help).data(json!({ "missing": ways, "length_mm": length })));
     }
     if idle > 0 {
-        let text = format!("the layout is damaged: {name} is listed as not connected where it is connected");
+        let why = if bare { "but has no pad on the board" } else { "where it is connected" };
+        let text = format!("the layout is damaged: {name} is listed as not connected {why}");
         out.found.push(Diag::error("F003", text).about(name.clone()).help("make the layout again").data(json!({ "count": idle })));
     }
     out
