@@ -1,7 +1,7 @@
 # What blind designers stumbled over, and what their judges found
 
 A calling freezer door on three AAA cells and a kitchen scale for jars of honey (both with the third train), and a bar of twelve lamps
-for the top of a monitor with an ESP32-C3-MINI-1 (rows 40 to 61, fourth train), each made by somebody who had one wish of a few
+for the top of a monitor with an ESP32-C3-MINI-1 (rows 40 to 66, fourth train), each made by somebody who had one wish of a few
 sentences and the program, and nothing else. Below is what got in their way, sorted by whose it is.
 
 - **A**: the program says something that is not so, or is content with something wrong. By the sixth train.
@@ -77,6 +77,15 @@ The letters that the eye in `world/honey-bench` reads by, `face.h`, are drawn fr
 | 59 | **C** | "We have a box of them" cannot be said: 2.75 of 8.93 USD are for modules that lie there. | | |
 | 60 | **C** | An antenna in air, but inside the housing, cannot be drawn: neither a recess in the edge below a part nor a cut-out. | | `solids` |
 | 61 | **C** | "Stands on the monitor" has no words: no foot, no clip, no thin wall in front of a light. | | `solids` |
+| 62 | **A** | `--wave` without `--exact` draws an edge of 1 us as a slope of 1.2 s: a picture that is not so. | `nihilo sim held-at-start --wave mcu.IO9` on a key that is let go; `--exact` shows it. A change that the circuit makes at once belongs into the record as such, with the value before it. | `runtime` |
+| 63 | **B** | "Recovered" after a bad contact in the data wires of USB is true only as long as the program still tries: 30 s after plug-in. At 35 s the bar stays mute until somebody pulls the plug. Every attack comes early in a run, and nobody says when. | The time of each attack in the report ("at 1.2 s"); one contact per connector attacked again at the end of the longest scenario. | `power-physics` |
+| 64 | **B** | 8 kV into CC1 are "unharmed", though the table beside it shows 7.27 kV on a resistor that its own package rates 75 V. | A part whose limit is exceeded in the table is named in the verdict; what resistors bear for nanoseconds comes from a maker's paper or is called unknown. | `power-physics` |
+| 65 | **C** | The heat of "next year's radio" is missing from the housing, because the designer could make it only as a load of the harness: 59 C inside instead of about 70, where PETG gives way at 69. | A load that stands for something on the board says where its heat goes. | |
+| 66 | **C** | A terminal that echoes sends the answers of the device back as lines, and the bar stays lit: no line of `hal_usb.h`, no template says "open the port raw". | One sentence in the header and in the page of the computer. | `parts-io` |
+
+The light bar was judged by somebody who had written none of it: fit, all nine lines that must hold do, no false green on it. Rows 40 and 41
+become one on a copy that is changed a little: with `size 114mm` the bar of 117.0 mm (119.8 with its cap) passes, and without the capacitors
+at the lamps "3.3V..5.3V" is kept where ngspice has 2.4 to 2.8 V. The judge met rows 40, 44, 45 and 56 again without having read them.
 
 What both praise: `check` in milliseconds and `fab --draft` in a minute, "what was seen" at every broken promise, models that name the
 paragraph of the manual that a program breaks, attacks at the ends of what datasheets allow, and an order sheet that says what nobody
