@@ -209,7 +209,8 @@ arm through the board's USB port, and the way of every joint agrees with MuJoCo 
 and tests hold for one and six blocked servos, a cut bus wire, two servos with one number, a supply that sags, is reversed or too high, a short
 circuit, a hot servo, the emergency stop and a pulled USB cable. There are no factory
 files yet: with the tracks of today's layout 17 A would heat the copper by 84 K; they need areas. The
-plate that holds its housing to the arm fits the published drawing of the base; nobody has printed it. What stopped the arm last (registers 19 and 20 of the board) is forgotten without a
+plate that holds its housing to the arm fits the published drawing of the base; nobody has printed it. The hand that leads the arm
+while LeRobot calibrates it is a spring with limits that were chosen, not measured. What stopped the arm last (registers 19 and 20 of the board) is forgotten without a
 supply. Whether the program on the computer still lives it cannot tell: an arm whose program has crashed
 holds its last goal.
 

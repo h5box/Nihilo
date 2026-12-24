@@ -110,7 +110,7 @@ sha256 = "88e4b82563ce9d6548c11aa34da581b1b1bdf7c1dbf765778efde3544681670f"
 
 [packages."world/so101"]
 version = "1.0.0"
-sha256 = "d8977457bd4860d4172238c48a167c60a93cf6b125b6d4450ec668757f08cd1b"
+sha256 = "a024f5aba5210be83bc3be827f286a107aeb74d2b1d1e428465e2625b2dd06e4"
 
 [packages."world/usb-host"]
 version = "1.0.0"

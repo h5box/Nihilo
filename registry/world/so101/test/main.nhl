@@ -71,3 +71,13 @@ scenario falls for 2s {
     at 0s set raised.report 100
     expect raised " 0.000 100.000 " by 2s
 }
+
+// The joints reach 110, 100, 96.8, 95, 162.8 and 100 degrees; a hand stays 1.7 off that, and what rubs holds against it.
+scenario led for 8s {
+    at 0s set motors.volts 0V
+    at 0s set raised.hand 2
+    at 0s set raised.report 100
+    expect raised "1.801 0.000 0." by 1900ms
+    expect raised " 109." by 4s
+    expect raised " -107." by 8s
+}

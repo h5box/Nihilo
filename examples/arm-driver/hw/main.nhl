@@ -304,6 +304,14 @@ scenario lerobot for 2s {
     expect volts VSERVO 11.5V..12V from 1s
 }
 
+// The same for `lerobot-calibrate`, which wants the arm led by a hand: README.md.
+scenario calibrate for 2s {
+    at 0s set pc.program 0
+    at 0s set supply.volts 12V
+    at 0s set arm.hand 40
+    expect volts VSERVO 11.5V..12V from 1s
+}
+
 // The emergency stop is pressed in motion. What the falling arm feeds back does no harm.
 scenario stops for 2500ms {
     at 0s set supply.volts 12V
