@@ -17,8 +17,8 @@ device Wrong {
     ic.PGND -- GND
     ic.GND_BK -- GND
     ic.PAD -- GND
-    ic.CPL -- c1: Cap(100nF, volts: 50V) -- ic.CPH
-    ic.CP -- c2: Cap(1uF) -- VM
+    ic.CPL -- c1: Cap(100nF, volts: 50V) { near ic.CPH within 5mm } -- ic.CPH
+    ic.CP -- c2: Cap(1uF) { near ic.CP within 5mm } -- VM
     VM -- c3: Cap(100nF, volts: 50V) -- GND
     ic.AVDD -- c4: Cap(1uF) -- GND
     ic."VREF/ILIM" -- V33

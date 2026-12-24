@@ -1524,6 +1524,22 @@ static int bits_so_far(const nh_device *d, const nh_talker *c) {
     return bits < (nh_time)bits_of(&c->queue[0]) ? (int)bits : bits_of(&c->queue[0]);
 }
 
+/* Who is selected after the word has begun, as by a cs that falls together with it, answers from the next bit on.
+ * Until then the controller has read the wire as it is. */
+static void answers_from(nh_device *d, int from, int bit) {
+    nh_talker *c = talker_at(d, from);
+    for (int i = 0; i < nh_board.talkers; i++) {
+        if (way_at(d, from, i)->how != NOTHING && is_selected(d, i)) {
+            return;
+        }
+    }
+    int bits = bits_of(&c->queue[0]);
+    uint32_t before = c->wire ? c->samples : c->answer;
+    uint32_t first = (uint32_t)((1ull << bit) - 1), rest = (uint32_t)((1ull << (bits - bit)) - 1);
+    c->answer = before | (c->queue[0].flags & NH_LSB ? ~first : rest);
+    c->wire = false;
+}
+
 static void select_target(nh_device *d, int to, bool on) {
     nh_talker *t = talker_at(d, to);
     for (int i = 0; i < nh_board.talkers; i++) {
@@ -1533,6 +1549,9 @@ static void select_target(nh_device *d, int to, bool on) {
         }
         if (on) {
             t->fed = bits_so_far(d, c);
+            if (!t->selected && is_on(d, to) && nh_parts[nh_talkers[to].part].model->spi) {
+                answers_from(d, i, t->fed);
+            }
         } else if (t->selected) {
             clock_through(d, i, to, bits_so_far(d, c));
         }

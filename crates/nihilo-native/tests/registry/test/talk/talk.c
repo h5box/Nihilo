@@ -260,11 +260,16 @@ static void power(nh_part *p, void *state, bool on) {
 }
 static void typed(nh_part *p, void *state, uint8_t byte) {
     queue *q = state;
-    if (!q->count) {
-        nh_drive(p, PIN_CS, NH_LOW);
-        nh_wake_at(p, nh_now(p) + NH_US);
-    }
+    bool first = !q->count, lead = nh_param(p, PARAM_LEAD) > 0;
     put(p, q, byte);
+    if (first) {
+        nh_drive(p, PIN_CS, NH_LOW);
+    }
+    if (first && lead) {
+        nh_wake_at(p, nh_now(p) + NH_US);
+    } else if (!lead && nh_can_send(p, PORT_SPI)) {
+        say(p, q);
+    }
 }
 static void wake(nh_part *p, void *state) {
     say(p, state);
