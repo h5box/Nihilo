@@ -37,7 +37,7 @@ way there:
   placer, four layers, three boards each. With tracks and gaps of 0.15 mm and vias of 0.45 mm all came
   out complete with QFN-32, QFN-56 (0.4 mm) and LQFP-100. With the rules that the hint of F002 names,
   which cost no more, all came out complete with QFN-56, LQFP-64 and LQFP-100, and the rule check
-  found nothing on the last eight that were tried. With the usual rules LQFP-100 was complete, and
+  found nothing on any of the nine. With the usual rules LQFP-100 was complete, and
   QFN-56 lacked 2 to 10 connections: a track there just fits between two pins. On two layers it is worse.
   `crates/nihilo-fab/tests/dense.rs` makes them.
 
