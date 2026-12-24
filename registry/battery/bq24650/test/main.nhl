@@ -1,0 +1,206 @@
+use passive
+use battery/bq24650
+use diode/1n4148w
+use transistor/mosfet
+use bench
+
+// Figure 15 of the datasheet with the values of table 3: 2 A, the panel held at 17.83 V, and with these resistors
+// 12.59 V for three cells.
+device Bq24650Test {
+    net SUN 21V
+    net VIN 21V
+    net VCC 21V
+    net MPP
+    net REF
+    net REGN
+    net BOOT
+    net GH
+    net GL
+    net PH
+    net SRP
+    net BAT 12.6V
+    net FB
+    net TS
+    net TERM
+    net STAT1
+    net STAT2
+    net GND ground
+
+    u: Bq24650
+    VCC -- u.VCC
+    VCC -- c2: Cap(1uF, volts: 50V) -- GND
+    u.GND -- GND
+    u.MPPSET -- MPP
+    u.VREF -- REF -- c3: Cap(1uF) -- GND
+    u.TERM_EN -- TERM
+    u.REGN -- REGN -- c4: Cap(1uF, volts: 25V) -- GND
+    d2: Diode4148
+    REGN -- d2.A
+    d2.K -- BOOT -- u.BTST
+    BOOT -- c5: Cap(100nF, volts: 50V) -- PH
+    u.PH -- PH
+    u.HIDRV -- GH
+    u.LODRV -- GL
+    q1: Aon7544
+    q1.D -- VIN
+    q1.G -- GH
+    q1.S -- PH
+    q2: Aon7544
+    q2.D -- PH
+    q2.G -- GL
+    q2.S -- GND
+    u.SRP -- SRP -- c7: Cap(100nF, volts: 50V) -- BAT -- u.SRN
+    u.VFB -- FB -- r1: Res(100k) -- GND
+    u.TS -- TS
+    REF -- r7: Res(10k) -- STAT1 -- u.STAT1
+    REF -- r8: Res(10k) -- STAT2 -- u.STAT2
+
+    harness {
+        panel: BenchPanel
+        panel.P -- SUN
+        panel.N -- GND
+        d1: BenchRectifier
+        d1.A -- SUN
+        d1.K -- VIN
+        c1: BenchCan(2.2uF, 2ohm)
+        c1.A -- SUN
+        c1.B -- GND
+        c6: BenchCan(10uF, 5mohm)
+        c6.A -- VIN
+        c6.B -- GND
+        r6: BenchOhms(10)
+        r6.A -- VIN
+        r6.B -- VCC
+        r3: BenchOhms(499k)
+        r3.A -- SUN
+        r3.B -- MPP
+        r4: BenchOhms(36k)
+        r4.A -- MPP
+        r4.B -- GND
+        coil: BenchCoil(10uH)
+        coil.A -- PH
+        coil.B -- SRP
+        rsr: BenchOhms(20mohm)
+        rsr.A -- SRP
+        rsr.B -- BAT
+        c8: BenchCan(14.7uF, 5mohm)
+        c8.A -- BAT
+        c8.B -- GND
+        r2: BenchOhms(499k)
+        r2.A -- BAT
+        r2.B -- FB
+        c10: BenchCan(22pF, 1ohm)
+        c10.A -- BAT
+        c10.B -- FB
+        r9: BenchOhms(5.23k)
+        r9.A -- REF
+        r9.B -- TS
+        r10: BenchOhms(30.1k)
+        r10.A -- TS
+        r10.B -- GND
+        warm: BenchThermistor
+        warm.A -- TS
+        warm.B -- GND
+        ends: BenchLevel
+        ends.P -- TERM
+        ends.N -- GND
+        pack: BenchPack
+        pack.P -- BAT
+        pack.N -- GND
+        motor: BenchMotor
+        motor.P -- BAT
+        motor.N -- GND
+    }
+}
+
+// 1.5 s after power it looks for a battery, and 1 s later it begins: 2 A if the sun gives as much, and else what the
+// panel has at 17.83 V.
+scenario charges for 2.572s {
+    set panel.sun 3A
+    expect volts STAT1 3V.. from 0.1s to 2.5s
+    expect volts STAT1 ..0.4V from 2.54s
+    expect volts STAT2 3V.. from 0.1s
+    expect current rsr 1.94A..2.06A from 2.55s to 2.56s
+    expect volts BAT 11.08V..11.12V from 2.55s to 2.56s
+    at 2.56s set panel.sun 1A
+    expect volts SUN 17.7V..17.95V from 2.566s
+    expect current rsr 1.38A..1.5A from 2.566s
+}
+// The battery falls below three quarters of its voltage: 25 ms later it gets a tenth of the current, and 25 ms after it
+// has come back the full one again, in eight steps of 1.6 ms.
+scenario low for 2.605s {
+    set panel.sun 3A
+    set pack.volts 10.5V
+    expect volts STAT1 ..0.4V from 2.54s
+    at 2.535s set pack.volts 8V
+    expect current rsr 0.15A..0.25A from 2.569s to 2.574s
+    at 2.574s set pack.volts 10.5V
+    expect current rsr 0.15A..0.25A from 2.578s to 2.593s
+    expect current rsr 0.35A..1.1A from 2.601s to 2.604s
+}
+scenario full for 3.75s {
+    set panel.sun 3A
+    set pack.volts 12.62V
+    expect volts STAT1 ..0.4V from 2.54s to 2.62s
+    expect volts STAT1 3V.. from 2.67s to 3.7s
+    expect volts STAT2 ..0.4V from 2.67s to 2.7s
+    // Below 12.3 V it begins again.
+    at 2.7s set pack.volts 12V
+    expect volts STAT2 3V.. from 2.72s
+    expect volts STAT1 ..0.4V from 3.73s
+    expect current rsr 1.9A..2.1A from 3.74s
+}
+// Without a battery the voltage goes up and down between what is empty and what is full, figure 13.
+scenario absent for 2.7s {
+    set panel.sun 3A
+    set pack.there 0
+    expect volts BAT 9V..12.8V from 1.58s to 1.64s
+    expect volts STAT1 3V.. from 0.1s to 2.55s
+    expect volts STAT2 3V.. from 0.1s
+    at 1.64s set pack.there 1
+    expect volts BAT 10.99V..11.01V from 1.65s to 2.55s
+    expect volts STAT1 ..0.4V from 2.67s
+    expect current rsr 1.9A..2.1A from 2.695s
+}
+// Too cold to begin, then too warm to go on. With TERM_EN low it does not end.
+scenario warm for 3.5s {
+    set panel.sun 3A
+    set ends.volts 0V
+    set warm.ohms 50000
+    set pack.volts 12.62V
+    expect volts STAT1 3V.. from 0.1s to 2.6s
+    at 2.6s set warm.ohms 10000
+    expect volts STAT1 ..0.4V from 2.63s to 3.2s
+    at 2.9s set warm.ohms 3000
+    expect volts STAT1 3V.. from 3.31s to 3.4s
+    expect volts STAT2 3V.. from 0.1s
+    at 3.4s set warm.ohms 10000
+    expect volts STAT1 ..0.4V from 3.43s
+}
+scenario supply for 2.82s {
+    set panel.sun 0A
+    at 1ms set panel.sun 3A over 100ms
+    expect current rsr 1.94A..2.06A from 2.57s to 2.58s
+    // Half the light, for a moment.
+    at 2.58s set panel.sun 1.5A
+    at 2.582s set panel.sun 3A
+    expect current rsr 1.94A..2.06A from 2.585s to 2.587s
+    // A motor gives 20 A back into a battery that is nearly full.
+    at 2.587s set pack.volts 12.4V
+    at 2.587s set motor.amps 20A
+    expect current rsr ..0.1A from 2.588s to 2.589s
+    at 2.589s set motor.amps 0A
+    at 2.589s set pack.volts 11V
+    // The battery falls out, and somebody makes a short circuit.
+    at 2.593s set pack.there 0
+    expect volts BAT 10V..13.4V from 2.593s to 2.597s
+    at 2.597s set pack.volts 0V
+    at 2.598s set pack.there 1
+    expect current rsr 0A..2.2A from 2.5985s to 2.602s
+    // Night: it takes next to nothing from the battery.
+    at 2.602s set pack.volts 11V
+    at 2.604s set panel.sun 0A
+    expect volts STAT1 3V.. from 2.65s to 2.69s
+    expect volts REF ..0.1V from 2.81s
+    expect current rsr ..0.1mA from 2.77s
+}

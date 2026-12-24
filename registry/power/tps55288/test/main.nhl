@@ -1,0 +1,194 @@
+use passive
+use mcu/ch32v003
+use power/tps55288
+use transistor/mosfet
+use bench
+use world/bench-load
+use world/bench-supply
+use world/terminal
+
+// Figure 8-1 of the datasheet: 400 kHz, 4.7 uH, 5 A at most.
+device Tps55288Test {
+    limits { ambient 10C..25C }
+    net VIN 12V
+    net VOUT 20V
+    net LOAD 20V
+    net VCC 5.2V
+    net SW1
+    net SW2
+    net BOOT1
+    net BOOT2
+    net GH
+    net GL
+    net COMP
+    net COMPC
+    net FSW
+    net ILIM
+    net MODE
+    net CDC
+    net INT
+    net EN
+    net TERM
+    net FROM
+    net V3 3.3V
+    net GND ground
+
+    u: Tps55288
+    u.VIN -- VIN
+    u.PGND -- GND
+    u.AGND -- GND
+    u.VOUT -- VOUT
+    u.ISP -- VOUT
+    u.ISN -- LOAD
+    u.VCC -- VCC
+    u.SW1 -- SW1
+    u.SW2 -- SW2
+    u.BOOT1 -- BOOT1 -- c4: Cap(100nF, volts: 50V) -- SW1
+    u.BOOT2 -- BOOT2 -- c5: Cap(100nF, volts: 50V) -- SW2
+    u.DR1H -- GH
+    u.DR1L -- GL
+    q1: Aon7544
+    q1.D -- VIN
+    q1.G -- GH
+    q1.S -- SW1
+    q2: Aon7544
+    q2.D -- SW1
+    q2.G -- GL
+    q2.S -- GND
+    u.DITH_SYNC -- GND
+    u.FSW -- FSW
+    u.ILIM -- ILIM
+    u.MODE -- MODE
+    u.CDC -- CDC -- r6: Res(22k) -- GND
+    u.COMP -- COMP -- r3: Res(22k) -- COMPC -- c6: Cap(10nF) -- GND
+    COMP -- c7: Cap(100pF) -- GND
+    u.FB_INT -- INT -- r7: Res(100k) -- V3
+    u.EN_UVLO -- EN
+    V3 -- r8: Res(2.2k) -- u.SDA
+    V3 -- r9: Res(2.2k) -- u.SCL
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- c8: Cap(100nF) -- GND
+    mcu.i2c(bus) -- u.i2c
+    mcu.uart(serial).tx -- r1: Res(1k) -- TERM
+    FROM -- r2: Res(1k) -- mcu.uart(serial).rx
+
+    harness {
+        source: BenchSource
+        source.P -- VIN
+        source.N -- GND
+        coil: BenchCoil(4.7uH, ohms: 9mohm)
+        coil.A -- SW1
+        coil.B -- SW2
+        cin: BenchCan(40uF, 2mohm)
+        cin.A -- VIN
+        cin.B -- GND
+        cout: BenchCan(88uF, 2mohm)
+        cout.A -- VOUT
+        cout.B -- GND
+        rs: BenchOhms(10mohm)
+        rs.A -- VOUT
+        rs.B -- LOAD
+        r4: BenchOhms(49.9k)
+        r4.A -- FSW
+        r4.B -- GND
+        r5: BenchOhms(20k)
+        r5.A -- ILIM
+        r5.B -- GND
+        r10: BenchOhms(6.19k)
+        r10.A -- MODE
+        r10.B -- GND
+        enable: BenchLevel
+        enable.P -- EN
+        enable.N -- GND
+        load: BenchLoad
+        load.P -- LOAD
+        load.N -- GND
+        wire: BenchLoadOhms
+        wire.A -- LOAD
+        wire.B -- GND
+        motor: BenchMotor
+        motor.P -- LOAD
+        motor.N -- GND
+        logic: BenchSupply
+        logic.P -- V3
+        logic.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- TERM
+        term.TX -- FROM
+    }
+}
+
+// Firmware is awake after 16 ms, and the voltage comes in 4 ms. 12 V make 5, 9, 12 and 20 V of it.
+scenario steps for 50ms {
+    set logic.volts 3.3V
+    expect volts VOUT 4.95V..5.1V from 21ms to 22ms
+    at 22ms set load.amps 4A
+    expect volts VOUT 4.95V..5.05V from 25ms to 26ms
+    at 26ms send term "9"
+    expect volts VOUT 8.9V..9.1V from 32ms to 33ms
+    at 33ms send term "t"
+    expect volts VOUT 11.8V..12.2V from 38ms to 39ms
+    at 39ms send term "2"
+    expect volts VOUT 19.7V..20.3V from 48ms
+}
+// Figure 8-12: 3 A at most into 1.2 ohm.
+scenario limit for 33ms {
+    set logic.volts 3.3V
+    at 21ms send term "f"
+    at 23ms send term "3"
+    at 26ms set wire.ohms 1.2
+    expect volts VOUT 4V..5.1V from 26ms to 26.1ms
+    expect volts VOUT 2.5V..5.1V from 26.1ms
+    expect volts VOUT 3.5V..3.7V from 28ms
+    expect volts INT ..0.2V from 27ms to 28.5ms
+    at 28.5ms send term "s"
+    expect term "faults 64 bucks" by 33ms
+}
+// Figure 8-11: pulses at every load.
+scenario load for 26ms {
+    set logic.volts 3.3V
+    at 21ms send term "f"
+    at 23ms set load.amps 2A
+    expect volts VOUT 4.97V..5.03V from 23.9ms to 24ms
+    at 24ms set load.amps 4.5A over 20us
+    expect volts VOUT 4.3V..5.05V from 24ms to 25ms
+    expect volts VOUT 4.95V..5.05V from 24.9ms to 25ms
+    at 25ms set load.amps 2A over 20us
+    expect volts VOUT 4.95V..5.7V from 25ms
+}
+// A short circuit: 76 ms of rest, and again.
+scenario short for 112ms {
+    set logic.volts 3.3V
+    at 22ms set wire.ohms 0.02
+    expect current rs ..13A from 22.01ms to 22.1ms
+    expect volts INT ..0.2V from 23ms to 25ms
+    expect current rs ..1mA from 27ms to 95ms
+    at 100ms set wire.ohms 1000000
+    at 105ms send term "s"
+    expect term "faults 128 bucks" by 109ms
+    expect volts VOUT 4.95V..5.1V from 110ms
+}
+scenario supply for 60ms {
+    set logic.volts 3.3V
+    set source.volts 0V
+    at 5ms set source.volts 12V over 20ms
+    expect volts VOUT ..5.3V to 37ms
+    expect volts VOUT 4.95V..5.1V from 26ms to 28ms
+    at 28ms set load.amps 3A
+    // Half of the input, and all of it again.
+    at 32ms set source.volts 6V over 0.5ms
+    expect volts VOUT 4.8V..5.2V from 32ms to 37ms
+    at 35ms set source.volts 12V over 0.5ms
+    at 37ms set load.amps 0A
+    // A motor gives something back: the output rises, and nothing takes it.
+    at 40ms set motor.amps 0.3A
+    at 42ms set motor.amps 0A
+    expect volts VOUT 9V..14V from 42ms to 43ms
+    // Switched off, it empties itself with 100 mA.
+    at 43ms send term "0"
+    expect volts VOUT 0.7V..0.95V from 55ms
+}

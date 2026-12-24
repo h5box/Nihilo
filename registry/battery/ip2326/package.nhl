@@ -1,0 +1,114 @@
+package "1.0.0"
+brief "Charges two or three lithium cells in series from 5 V, 500 kHz step-up with both switches, balances two cells"
+use passive
+
+// Injoinic IP2326 V1.11, pages 1 to 16. Typical values. It steps 5 V up into the battery: 50 mA below 3.6 V, 100 mA
+// below 3 V a cell, then the current set at ISET, then the voltage set at VSET. It takes less when VIN sinks to the
+// voltage set at VIN_UVSET. 30 s after the current has fallen below 200 mA it ends. The resistances are chosen so that
+// the efficiency is that of the curves on page 7.
+//
+// The sheet leaves much open. Estimates: that the way between VSYS and VOUT is a transistor that lets through the
+// trickle and cuts the battery off, that an input above the battery charges with the trickle only, the loops, 5 A as
+// the limit in the coil, that it stops with 6 % too much at VSYS, the hysteresis of all thresholds, how high LED and
+// BAT_STAT go, that the LED blinks once in a second, and that a battery counts as full from 0.1 V below its voltage.
+// Left out: it does not ask at DP and DM for more than 5 V, but takes what there is at VIN.
+// The end after hours is not among the tests.
+part Ip2326 {
+    class other
+    brief "IP2326, 1.5 A, QFN-24"
+    pin 1 DM analog absolute -0.3V..20V
+    pin 2 DP analog absolute -0.3V..20V
+    // Open: 8.4 or 12.6 V. 120, 68 and 1 kohm to ground: 0.1, 0.2 and 0.3 V less.
+    pin 3 VSET analog
+    // 20 uA flow out. 51 kohm to ground without a thermistor.
+    pin 4 NTC analog required
+    // Low while it trickles.
+    pin 5 BAT_STAT output supply VIN drive 1kohm
+    // For an LED of 5 mA to ground: lit while it charges, dark when full, blinks when something is wrong.
+    pin 6 LED output supply VIN drive 600ohm
+    // Open, 120, 68 and 1 kohm: 24, 12 and 4 hours, no end.
+    pin 7 TIME_SET analog
+    // Open, 120, 68 and 1 kohm: 4.65, 4.45, 4.35 and 4.25 V.
+    pin 8 VIN_UVSET analog
+    // Open, 120, 68 and 1 kohm: 8.75, 8.4 and 8 V, or 11.25, 10.8 and 10.3 V, or no limit.
+    pin 9 VIN_OVSET analog
+    // Open: two cells. 1 kohm to ground: three.
+    pin 10 CON_SEL analog
+    // The current is 90 kV over the resistance to ground.
+    pin 11 ISET analog required
+    pin 12 EN input supply VIN vih 1.4V vil 1.2V required
+    // 0.5 ohm and 10 uF from the input, against noise.
+    pin 13 VIN power-in operating 4.5V..9.5V absolute -0.3V..25V
+    // 100 nF to LX.
+    pin 14 BST passive absolute -0.3V..20V required
+    pin 15 16 17 LX power-out absolute -0.3V..20V required
+    pin 18 PGND ground
+    pin 19 20 VSYS power-out absolute -0.3V..20V required
+    pin 21 22 VOUT power-out absolute -0.3V..20V required
+    // Between the two cells, behind at least 100 ohm.
+    pin 23 VBATM analog absolute -0.3V..20V
+    pin 24 VBAT_GND analog
+    pin 25 GND ground
+    need decoupling VIN 10uF within 3mm
+    need decoupling VSYS 22uF within 3mm
+    need decoupling VOUT 10uF within 3mm
+    model {
+        bridge stage VSYS HALF PGND hertz 500kHz ron_high 59mohm ron_low 59mohm vf 0.7V on 0
+        // Part of both switches: what flows through it is the current of the coil.
+        resistor sense LX HALF ohms 1mohm
+        resistor pass VSYS VOUT ohms 1000Mohm
+        // Of the switches, an estimate.
+        capacitor node LX PGND farads 200pF esr 50ohm
+        load self VIN GND amps 1mA volts_min 1V
+        load probe VIN NTC amps 20uA volts_min 0.2V
+        // What the chip measures the resistors at these pins with.
+        supply vset VSET GND volts 1V ohms 100kohm
+        supply time TIME_SET GND volts 1V ohms 100kohm
+        supply low VIN_UVSET GND volts 1V ohms 100kohm
+        supply high VIN_OVSET GND volts 1V ohms 100kohm
+        supply cells CON_SEL GND volts 1V ohms 100kohm
+        supply iset ISET GND volts 1V ohms 10kohm
+        switch upper VOUT VBATM ron 2ohm roff 1e9ohm
+        switch lower VBATM VBAT_GND ron 2ohm roff 1e9ohm
+    }
+    behavior "ip2326.c" { symbol ip2326; supply VIN on 4V off 3.7V }
+    rating { amps 1.5A; theta-ja 60C/W; junction -40C..150C; esd-hbm 4kV }
+    source {
+        maker "Injoinic"; mpn "IP2326"; lcsc "C2832094"
+        cpl 90deg
+        price 0.6188USD; price 0.5105USD from 10; price 0.4629USD from 30
+        price 0.4054USD from 100; price 0.3004USD from 500; price 0.2856USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C2832094.pdf"
+    }
+    // No land pattern in the sheet: pads for its leads (0.4 mm long, 0.25 mm wide, 4 mm over all), after IPC-7351, and the
+    // size of its metal, 2.5 mm square, below.
+    footprint "QFN-24-4x4" {
+        pad 1 rect 0.8mm x 0.28mm at -1.95mm 1.25mm
+        pad 2 rect 0.8mm x 0.28mm at -1.95mm 0.75mm
+        pad 3 rect 0.8mm x 0.28mm at -1.95mm 0.25mm
+        pad 4 rect 0.8mm x 0.28mm at -1.95mm -0.25mm
+        pad 5 rect 0.8mm x 0.28mm at -1.95mm -0.75mm
+        pad 6 rect 0.8mm x 0.28mm at -1.95mm -1.25mm
+        pad 7 rect 0.28mm x 0.8mm at -1.25mm -1.95mm
+        pad 8 rect 0.28mm x 0.8mm at -0.75mm -1.95mm
+        pad 9 rect 0.28mm x 0.8mm at -0.25mm -1.95mm
+        pad 10 rect 0.28mm x 0.8mm at 0.25mm -1.95mm
+        pad 11 rect 0.28mm x 0.8mm at 0.75mm -1.95mm
+        pad 12 rect 0.28mm x 0.8mm at 1.25mm -1.95mm
+        pad 13 rect 0.8mm x 0.28mm at 1.95mm -1.25mm
+        pad 14 rect 0.8mm x 0.28mm at 1.95mm -0.75mm
+        pad 15 rect 0.8mm x 0.28mm at 1.95mm -0.25mm
+        pad 16 rect 0.8mm x 0.28mm at 1.95mm 0.25mm
+        pad 17 rect 0.8mm x 0.28mm at 1.95mm 0.75mm
+        pad 18 rect 0.8mm x 0.28mm at 1.95mm 1.25mm
+        pad 19 rect 0.28mm x 0.8mm at 1.25mm 1.95mm
+        pad 20 rect 0.28mm x 0.8mm at 0.75mm 1.95mm
+        pad 21 rect 0.28mm x 0.8mm at 0.25mm 1.95mm
+        pad 22 rect 0.28mm x 0.8mm at -0.25mm 1.95mm
+        pad 23 rect 0.28mm x 0.8mm at -0.75mm 1.95mm
+        pad 24 rect 0.28mm x 0.8mm at -1.25mm 1.95mm
+        pad 25 rect 2.5mm x 2.5mm at 0mm 0mm
+        pin1 -2.6mm 1.25mm
+    }
+    body 4mm x 4mm x 0.75mm color "#202020"
+}

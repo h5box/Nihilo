@@ -1,0 +1,123 @@
+// C001
+use passive
+use mcu/ch32v003
+use power/tps55288
+use transistor/mosfet
+use bench
+use world/bench-load
+use world/bench-supply
+use world/terminal
+
+// Nothing says how much the coil bears: ILIM is open.
+device Wrong {
+    limits { ambient 10C..25C }
+    net VIN 12V
+    net VOUT 20V
+    net LOAD 20V
+    net VCC 5.2V
+    net SW1
+    net SW2
+    net BOOT1
+    net BOOT2
+    net GH
+    net GL
+    net COMP
+    net COMPC
+    net FSW
+    net ILIM
+    net MODE
+    net CDC
+    net INT
+    net EN
+    net TERM
+    net FROM
+    net V3 3.3V
+    net GND ground
+
+    u: Tps55288
+    u.VIN -- VIN
+    u.PGND -- GND
+    u.AGND -- GND
+    u.VOUT -- VOUT
+    u.ISP -- VOUT
+    u.ISN -- LOAD
+    u.VCC -- VCC
+    u.SW1 -- SW1
+    u.SW2 -- SW2
+    u.BOOT1 -- BOOT1 -- c4: Cap(100nF, volts: 50V) -- SW1
+    u.BOOT2 -- BOOT2 -- c5: Cap(100nF, volts: 50V) -- SW2
+    u.DR1H -- GH
+    u.DR1L -- GL
+    q1: Aon7544
+    q1.D -- VIN
+    q1.G -- GH
+    q1.S -- SW1
+    q2: Aon7544
+    q2.D -- SW1
+    q2.G -- GL
+    q2.S -- GND
+    u.DITH_SYNC -- GND
+    u.FSW -- FSW
+    u.MODE -- MODE
+    u.CDC -- CDC -- r6: Res(22k) -- GND
+    u.COMP -- COMP -- r3: Res(22k) -- COMPC -- c6: Cap(10nF) -- GND
+    COMP -- c7: Cap(100pF) -- GND
+    u.FB_INT -- INT -- r7: Res(100k) -- V3
+    u.EN_UVLO -- EN
+    V3 -- r8: Res(2.2k) -- u.SDA
+    V3 -- r9: Res(2.2k) -- u.SCL
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- c8: Cap(100nF) -- GND
+    mcu.i2c(bus) -- u.i2c
+    mcu.uart(serial).tx -- r1: Res(1k) -- TERM
+    FROM -- r2: Res(1k) -- mcu.uart(serial).rx
+
+    harness {
+        source: BenchSource
+        source.P -- VIN
+        source.N -- GND
+        coil: BenchCoil(4.7uH, ohms: 9mohm)
+        coil.A -- SW1
+        coil.B -- SW2
+        cin: BenchCan(40uF, 2mohm)
+        cin.A -- VIN
+        cin.B -- GND
+        cout: BenchCan(88uF, 2mohm)
+        cout.A -- VOUT
+        cout.B -- GND
+        rs: BenchOhms(10mohm)
+        rs.A -- VOUT
+        rs.B -- LOAD
+        r4: BenchOhms(49.9k)
+        r4.A -- FSW
+        r4.B -- GND
+        r5: BenchOhms(20k)
+        r5.A -- ILIM
+        r5.B -- GND
+        r10: BenchOhms(6.19k)
+        r10.A -- MODE
+        r10.B -- GND
+        enable: BenchLevel
+        enable.P -- EN
+        enable.N -- GND
+        load: BenchLoad
+        load.P -- LOAD
+        load.N -- GND
+        wire: BenchLoadOhms
+        wire.A -- LOAD
+        wire.B -- GND
+        motor: BenchMotor
+        motor.P -- LOAD
+        motor.N -- GND
+        logic: BenchSupply
+        logic.P -- V3
+        logic.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- TERM
+        term.TX -- FROM
+    }
+}
