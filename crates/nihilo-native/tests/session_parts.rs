@@ -126,8 +126,8 @@ device Gated {
     net SDA
     net SCL
     net GND ground
-    V -- a: Res(4.7k) -- SDA
-    V -- b: Res(4.7k) -- SCL
+    V -- a: Res(1k) -- SDA
+    V -- b: Res(1k) -- SCL
     env: Sht40
     env.VDD -- VS
     env.VSS -- GND
@@ -149,13 +149,13 @@ scenario off for 300ms {
 }
 "#;
 
-/// The supply of a sensor is switched off, that of the pull-ups on its bus is not: (3.3 V - 0.6 V) / 4.7 kohm.
+/// The supply of a sensor is switched off, that of the pull-ups on its bus is not: (3.3 V - 0.6 V) / 1 kohm.
 #[test]
 fn a_sensor_fed_by_its_bus() {
     let found = findings_of(&GATED.replace("VOLTS", "0V"));
     assert!(found.len() == 2 && found.iter().all(|f| f.starts_with("S016")), "{found:?}");
-    let amps: f64 = found[0].split("uA").next().unwrap().rsplit(' ').next().unwrap().parse().unwrap();
-    assert!((500.0..650.0).contains(&amps), "{found:?}");
+    let amps: f64 = found[0].split("mA").next().unwrap().rsplit(' ').next().unwrap().parse().unwrap();
+    assert!((2.5..3.0).contains(&amps), "{found:?}");
     assert_eq!(findings_of(&GATED.replace("VOLTS", "3.3V")), [""; 0]);
 }
 

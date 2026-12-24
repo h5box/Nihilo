@@ -785,11 +785,11 @@ An element `pmsm` or `dcmotor` turns the shaft of its part, so the part has exac
 
 ### S016 - A signal feeds a part
 
-More than 0.1 mA went into a part through the protection of a signal pin, and in all at least as much as that current
-brings in 0.1 s, because the signal was above the supply of the part. Typically the part is switched off, or its supply comes later, while others
+More than 1 mA went into a part through the protection of a signal pin, for more than 0.1 s, because the signal was above the supply of the part. Typically the part is switched off, or its supply comes later, while others
 go on talking to it. The current then raises its supply: it may stay half awake, not reset when its
 supply returns, and draw from a battery that should rest. Switch the signals off together with the supply, use a part whose
-data sheet allows inputs without a supply, or limit the current with resistors in series.
+data sheet allows inputs without a supply, or limit the current with resistors in series. Less than 1 mA is not reported, though a controller that sleeps
+can live on that.
 
 ### S017 - A pin of a controller floats
 

@@ -6,10 +6,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// What a pin's protection may carry for good where the datasheet is silent.
 const CLAMP_AMPS: f64 = 5e-3;
-/// A signal feeds a part from there on: small controllers run at 1 MHz with this current.
-const FEEDS_AMPS: f64 = 1e-4;
-/// That current for 0.1 s. What a capacitor at a button holds is less, and gone at once.
-const FEEDS_COULOMBS: f64 = 1e-5;
+/// A signal feeds a part from there on. Less is what a few kiloohms in series let through, which somebody has
+/// put there for that.
+const FEEDS_AMPS: f64 = 1e-3;
+/// And that long. A supply that comes a little later than the signals of others is no news, nor is what a
+/// capacitor at a button holds.
+const FEEDS_SECONDS: f64 = 0.1;
 /// By so much a signal is above the supply when the upper protection conducts, and not the lower one.
 const CONDUCTS_VOLTS: f64 = 0.2;
 /// Solvers and models are not exact to the last digit; ratings are not either.
@@ -254,7 +256,7 @@ fn fed_through_signals(d: &Design, runs: &[SimReport], out: &mut Diags) {
     let mut worst: BTreeMap<PinRef, (f64, &SimReport)> = BTreeMap::new();
     for (s, r) in runs.iter().flat_map(|r| r.nodes.iter().flat_map(move |n| n.pins.iter().map(move |s| (s, r)))) {
         let amps = s.clamp_sustained_amps;
-        let feeds = s.over_supply_volts > CONDUCTS_VOLTS && amps > FEEDS_AMPS && s.clamp_coulombs > FEEDS_COULOMBS;
+        let feeds = s.over_supply_volts > CONDUCTS_VOLTS && amps > FEEDS_AMPS && s.clamp_coulombs > amps * FEEDS_SECONDS;
         if feeds && worst.get(&s.pin).is_none_or(|w| amps > w.0) {
             worst.insert(s.pin, (amps, r));
         }
@@ -465,7 +467,7 @@ mod tests {
                 clamp_coulombs: 0.0,
                 clamp_sustained_amps: 0.0,
                 doubtful: 0,
-                held: false,
+                held: true,
             })
             .collect();
         let node = NodeReport { pins, parts: vec![PartStress::default(); d.parts.len()], ..NodeReport::default() };
@@ -595,9 +597,10 @@ mod tests {
                 (s.clamp_sustained_amps, s.clamp_coulombs, s.over_supply_volts) = (amps, amps * seconds, 0.5);
             }
         };
-        assert_eq!(try_pin("env.SDA", &above(9e-5, 1.0)), [""; 0]);
-        assert_eq!(try_pin("env.SDA", &above(2e-4, 0.01)), [""; 0]);
-        assert_eq!(try_pin("env.SDA", &above(2e-4, 0.1)), ["S016 env.SDA"]);
+        assert_eq!(try_pin("env.SDA", &above(9e-4, 1.0)), [""; 0]);
+        assert_eq!(try_pin("env.SDA", &above(2e-3, 0.01)), [""; 0]);
+        assert_eq!(try_pin("env.SDA", &above(4e-3, 0.09)), [""; 0]);
+        assert_eq!(try_pin("env.SDA", &above(2e-3, 0.11)), ["S016 env.SDA"]);
 
         let try_part = |path: &str, change: &dyn Fn(&mut PartStress)| {
             let mut r = quiet(&d, "boot", 1);
