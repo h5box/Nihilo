@@ -306,7 +306,7 @@ impl<'d> Plan<'d> {
                     })
                     .collect();
                 let measured = index == 0 && self.fed_at(part).is_none();
-                let harness = self.design.def(part).is_virtual();
+                let harness = !self.design.def(part).on_board();
                 self.elements.push(PlacedElement { part, index, kind: e.kind, harness, nodes, cluster: None, measured });
             }
         }

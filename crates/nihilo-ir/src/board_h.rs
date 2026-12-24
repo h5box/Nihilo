@@ -67,7 +67,7 @@ impl Design {
                 }
             }
         }
-        for (id, p) in self.real_parts() {
+        for (id, p) in self.delivered_parts() {
             for (param, q) in self.told(id) {
                 let Some((unit, value)) = whole(q) else { continue };
                 let about = joined([&p.path, param, &q.to_string()], " ");

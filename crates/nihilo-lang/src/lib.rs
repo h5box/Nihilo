@@ -10,8 +10,10 @@
 
 mod device;
 mod elab;
+mod family;
 mod infer;
 mod inspect;
+mod lands;
 mod netlist;
 pub mod parser;
 mod partdef;

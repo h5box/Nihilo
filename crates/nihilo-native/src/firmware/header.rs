@@ -53,7 +53,7 @@ impl Header {
 
 fn values(d: &Design) -> BTreeMap<String, Vec<PartId>> {
     let mut found = BTreeMap::new();
-    for (id, _) in d.real_parts() {
+    for (id, _) in d.delivered_parts() {
         found.extend(d.value_macros(id).into_iter().map(|name| (format!("BOARD_{name}"), vec![id])));
     }
     // The speed of a bus is what its pull-ups allow.

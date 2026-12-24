@@ -294,6 +294,10 @@ fn parts_the_wrong_way_round() {
     assert_eq!(found("g.Y -- r: Watt(1k) -- d: Glow -- V3"), ["C026?"]);
     assert_eq!(found("VIN -- z: Clamp -- GND"), [""; 0]);
     assert_eq!(found("GND -- z: Clamp -- VIN"), ["C020"]);
+    // A Zener conducts for a living, 5 mA here, but not 136 mA. A rectifier does not.
+    assert_eq!(found("V3 -- z: Zener -- GND"), [""; 0]);
+    assert_eq!(found("VIN -- z: Zener -- GND"), ["C020"]);
+    assert!(found("V3 -- z: Blocks -- GND").contains(&"C020".to_string()));
 }
 
 #[test]

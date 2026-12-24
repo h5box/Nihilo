@@ -127,7 +127,7 @@ fn standing(d: &Design, part: PartId, layer: Layer) -> Vec<Claim> {
     let disc = |at: Point, r: f64| Claim { area: around(at, (2.0 * r, 2.0 * r)), corner_mm: r };
     let (body, middle) = (place::needs(d, part).body, d.body(part).offset_mm);
     let plan = body.map(|(plan, ..)| Claim { area: plan, corner_mm: 0.0 });
-    let pads = d.footprint(part).pads.iter().filter(|x| x.kind != PadKind::Smd);
+    let pads = d.footprint(part).pads.iter().filter(|x| matches!(x.kind, PadKind::Tht | PadKind::Npth));
     let leads = pads.map(|x| Claim { area: around((x.x, x.y), (x.w, x.h)), corner_mm: place::corner(x) });
     let tip = (d.def(part).class == PartClass::TestPoint).then(|| disc((0.0, 0.0), TIP_MM));
     let view = |o: &Opening| {

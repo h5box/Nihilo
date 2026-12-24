@@ -29,7 +29,7 @@ pub fn wrong(arg: &Arg, wanted: &str) -> Diag {
 }
 
 /// For a quantity of the right kind that is too small.
-fn too_small(arg: &Arg, wanted: &str, value: f64, unit: Unit) -> Diag {
+pub fn too_small(arg: &Arg, wanted: &str, value: f64, unit: Unit) -> Diag {
     Diag::error("E021", format!("expected {wanted}, found {}", Quantity::new(value, unit))).at(&arg.span)
 }
 
@@ -101,6 +101,10 @@ impl<'a> Args<'a> {
     }
     pub fn peek(&self) -> Option<&'a Arg> {
         self.rest.as_slice().first()
+    }
+    /// The next argument, which stays where it is.
+    pub fn first(&self, what: &str) -> Result<&'a Arg, Diag> {
+        self.peek().ok_or_else(|| Diag::error("E021", format!("`{}` needs {what}", self.node.head.text)).at(&self.node.head.span))
     }
     pub fn quantity(&mut self, unit: Unit) -> Result<f64, Diag> {
         quantity(self.next(unit.noun())?, unit)
