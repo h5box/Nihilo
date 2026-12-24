@@ -862,6 +862,21 @@ gives way at the torque itself. The pressure is that of a line contact after Her
 surface at 1.67 times the strength of the material. Play counts: with 0.1 mm of it only the few
 rollers that are reached first carry.
 
+### M006 - A maker would send the solid back
+
+Measured on the finished solid and held against what makers publish: JLC3DP for what is
+`printed` (PA12 in powder, the others from filament), JLCCNC for what is `milled`.
+
+- It is larger than the machine.
+- A wall is thinner than a part of this size needs: for prints 1 to 2.5 mm, for metal 0.8 mm (an
+  error below 0.5), for milled plastic 1.5 mm (below 1).
+- Milled: no tool reaches a face along x, y or z, from either end. Or two walls meet in a sharp inner corner,
+  and an end mill is round: a corner so deep needs a tenth of its depth plus 0.5 mm as radius.
+- Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be
+  meant.
+
+The place is given in the axes of the solid.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in

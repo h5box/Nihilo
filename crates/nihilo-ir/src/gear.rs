@@ -312,8 +312,9 @@ impl Cycloid {
                 all
             }
             GearPart::Cap => {
-                // The first half of the gap leans on the bearing below, the rest carries the one above.
-                let low = gap / 2.0;
+                // The foot leans on the bearing below, clear of its outer ring; the shoulder above it
+                // carries the other one, and takes half the gap where the disc has no lip for it.
+                let low = if lip > 0.0 { gap } else { gap / 2.0 };
                 let high = gap + lip;
                 let mut all = vec![
                     ("foot", add(cylinder(shoulder, low), at(e, 0.0))),

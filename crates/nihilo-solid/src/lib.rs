@@ -5,6 +5,9 @@
 mod build;
 pub mod gear;
 mod kernel;
+mod making;
 mod names;
+mod rays;
 
 pub use build::{Mass, Mesh, Solid, build};
+pub use making::judge;

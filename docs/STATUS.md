@@ -160,8 +160,10 @@ that out: see on the first boards by how much.
   discs under rollers and pins, at room temperature and for one load, not for thousands of hours. Not
   computed: friction and efficiency, wear, the pins themselves, their seats, the bearings, and what
   the errors of a printer add to the backlash, which is that of the `play` alone.
-- The volume, mass and inertia of a `solid` are exact. That somebody can make it, and that it
-  holds, is not examined yet.
+- The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against
+  the walls, sizes and corners that two makers publish. Not looked at: how thin and long the tool has to be, how the
+  block is clamped, threads, tolerances of fits, warping. Nobody quotes a price for it, and what it costs is not in
+  the cost of the device. Whether it holds its load is not examined yet.
 - What is bought and sits in a solid is not in its mass. Fits are yours: a hole is as wide as you write it.
 - One radius or bevel for all edges of a feature. No threads, no bends of sheet metal.
 - Mass and inertia count the solid as full. Printed parts are mostly hollow inside.

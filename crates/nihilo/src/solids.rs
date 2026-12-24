@@ -21,13 +21,25 @@ pub struct Made {
 /// How far the triangles for a printer lie from the solid: a tenth of what the finest one resolves.
 const ERROR_MM: f64 = 0.01;
 
-/// All solids that can be made, and what is wrong with the others.
+/// All solids that there can be, and what is wrong with the others or keeps somebody from making them.
 pub fn made(specs: &[SolidSpec]) -> (Vec<Made>, Diags) {
+    let one = |spec: &SolidSpec| {
+        let solid = nihilo_solid::build(spec)?;
+        let found = nihilo_solid::judge(spec, &solid)?;
+        Ok::<_, Diag>((Made { spec: spec.clone(), solid }, found))
+    };
+    let all: Vec<_> = std::thread::scope(|s| {
+        let running: Vec<_> = specs.iter().map(|spec| s.spawn(|| one(spec))).collect();
+        running.into_iter().map(|r| r.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+    });
     let mut diags = Diags::default();
     let mut out = Vec::new();
-    for spec in specs {
-        match nihilo_solid::build(spec) {
-            Ok(solid) => out.push(Made { spec: spec.clone(), solid }),
+    for one in all {
+        match one {
+            Ok((made, found)) => {
+                out.push(made);
+                diags.extend(found);
+            }
             Err(d) => diags.push(d),
         }
     }
@@ -132,6 +144,7 @@ impl Solids {
         let project = ctx.project()?;
         let (compiled, _) = checked(&project);
         let mut diags = compiled.diags;
+        // What is wrong with the device is for `check` to say.
         diags.0.retain(Diag::is_error);
         let (all, unmade) = made(&compiled.solids);
         diags.extend(unmade);

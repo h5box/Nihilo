@@ -303,7 +303,7 @@ gear Reducer {
 solid Disc { material "PA12"; gear cam disc of Reducer }
 solid Crank {
     material "6061"; made milled
-    cylinder flange 30mm x 5mm
+    cylinder flange 34mm x 5mm
     gear drive crank of Reducer in flange.top
 }
 solid CrankCap { material "6061"; made milled; gear drive cap of Reducer }
@@ -311,7 +311,7 @@ solid Housing {
     material "PA12"
     cylinder body 100mm x 32mm
     gear reducer ring of Reducer in body.top
-    hole motor 32mm in body.bottom depth 20mm
+    hole motor 36mm in body.bottom depth 20mm
 }
 solid Output {
     material "6061"; made milled
