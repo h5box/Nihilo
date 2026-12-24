@@ -14,7 +14,8 @@
  * UART: HAL_UART_BUFFER - 1 received bytes wait for hal_uart_get(); those that come when there is no room
  * are lost, and so are bytes with a broken frame. The hardware keeps one byte, so the interrupt has to
  * come within the length of one. USART1 and USART6 make 1282 Bd to 5.25 MBd, the others 641 Bd to
- * 2.6 MBd.
+ * 2.6 MBd. hal_half.h, on one wire or with a direction pin, has the same ports and refuses what is more than 1 % off:
+ * 1 MBd is exact, 2.5 MBd is not to be had.
  *
  * PWM: changes take effect when the running period ends, without a broken pulse in between. The inactive
  * level is low, also for complementary outputs. From 1 Hz to 84 MHz with TIM1 and TIM8 to TIM11, to 42 MHz
@@ -65,6 +66,8 @@
 #define HAL_HAS_ENCODER
 #define HAL_HAS_TIMER
 #define HAL_HAS_SPI
+#define HAL_HAS_HALF
+#define HAL_HAS_SUPPLY
 #define HAL_HAS_STORE
 #define HAL_STORE_BYTES 2040
 #define HAL_STORE_MS 2100 /* DS8626 table 40: 2000 for the sector, 512 * 0.1, and for the checksums */
@@ -111,11 +114,17 @@ typedef struct {
 } hal_signal;
 #define HAL_SIGNAL(pin, signal)                                                                                        \
     { HAL_##pin, HAL_AF_##signal##_##pin }
+#define HAL_NO_SIGNAL                                                                                                  \
+    { HAL_NO_PIN, 0 }
 
 typedef struct {
     hal_signal tx, rx;
     uint8_t unit;
 } hal_uart;
+/* With one wire only: rx.pin is HAL_NO_PIN. */
+typedef struct {
+    hal_uart port;
+} hal_half;
 /* hal.h names this one. */
 typedef struct {
     hal_signal sda, scl;
@@ -169,6 +178,8 @@ typedef struct {
                  HAL_##timer})
 #define HAL_ENCODER(a, b, timer)                                                                                       \
     ((hal_encoder){{HAL_##a, HAL_AF_##timer##_CH1_##a}, {HAL_##b, HAL_AF_##timer##_CH2_##b}, HAL_##timer})
+#define HAL_HALF(data, unit) ((hal_half){{HAL_SIGNAL(data, unit##_TX), HAL_NO_SIGNAL, HAL_##unit}})
+#define HAL_HALF_OF(uart) ((hal_half){uart})
 #define HAL_I2C(sda, scl, unit) ((hal_i2c){HAL_SIGNAL(sda, unit##_SDA), HAL_SIGNAL(scl, unit##_SCL), HAL_##unit})
 #define HAL_SPI(sck, mosi, miso, unit)                                                                                 \
     ((hal_spi){HAL_SIGNAL(sck, unit##_SCK), HAL_SIGNAL(mosi, unit##_MOSI), HAL_SIGNAL(miso, unit##_MISO), HAL_##unit})

@@ -119,6 +119,9 @@ def package_text(pins, functions):
     lines.append("function uart tx rx {")
     for unit in ("USART1", "USART2", "USART3", "UART4", "UART5", "USART6"):
         lines.append(f"    map {unit} {{ tx {' '.join(on(unit + '_TX'))}; rx {' '.join(on(unit + '_RX'))} }}")
+    lines += ["}", "function half data {"]
+    for unit in ("USART1", "USART2", "USART3", "UART4", "UART5", "USART6"):
+        lines.append(f"    map {unit} {{ data {' '.join(on(unit + '_TX'))} }}")
     lines += ["}", "function spi sck mosi miso cs {"]
     for unit in ("SPI1", "SPI2", "SPI3"):
         ways = "; ".join(f"{role} {' '.join(on(f'{unit}_{role.upper()}'))}" for role in ("sck", "mosi", "miso"))

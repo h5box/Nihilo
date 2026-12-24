@@ -117,6 +117,14 @@ part Stm32f405rg {
         map UART5 { tx PC12; rx PD2 }
         map USART6 { tx PC6; rx PC7 }
     }
+    function half data {
+        map USART1 { data PA9 PB6 }
+        map USART2 { data PA2 }
+        map USART3 { data PC10 PB10 }
+        map UART4 { data PC10 PA0 }
+        map UART5 { data PC12 }
+        map USART6 { data PC6 }
+    }
     function spi sck mosi miso cs {
         map SPI1 { sck PB3 PA5; mosi PB5 PA7; miso PB4 PA6; cs any }
         map SPI2 { sck PB13 PB10; mosi PB15 PC3; miso PB14 PC2; cs any }
