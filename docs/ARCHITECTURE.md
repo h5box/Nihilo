@@ -408,7 +408,15 @@ E) `-Os -ffreestanding -fno-builtin -nostdlib -ffunction-sections -fdata-section
 -fuse-ld=lld -Wl,--gc-sections` and the package's own flags. There is no C library:
 firmware can include the freestanding headers, and `fw/builtins.c` and
 `fw/softfloat.c` supply multiplication, division, memory functions and floating
-point where the chip has none.
+point where the chip has none, `fw/math.c` `sqrtf` and `fmaf`.
+
+For a Cortex-M the target is `thumbv6m-none-eabi`, or `thumbv7em-none-eabihf` with
+`-mcpu=cortex-m4 -mfpu=fpv4-sp-d16`. `fw/arm.c` gives those routines the names and the ways of passing
+values that Arm's run-time ABI asks for. What starts such a chip is the same for all of them:
+`fw/cortex.c` from reset to `main()`, `fw/cortex.ld` with the sections, `fw/cortex.h` for the
+vectors, the interrupt controller and code in fast memory. A package adds its memories and
+its interrupts. `tests/arm_firmware.rs` starts such firmware on machines that QEMU plays, and compares the simulator with them. `tests/thumb/storm.c` is firmware
+that lets exceptions nest, wait, chain and fail in random order; the core has to do what QEMU's does.
 
 The same bytes are flashed in the factory and translated for the simulator:
 `aot.rs` finds the code and emits C that counts cycles by the
@@ -623,12 +631,21 @@ impl Solid {
 pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64>;
 /// Steady state; `watts` per part.
 pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalReport;
+/// The same with the heat that currents make in copper, from `copper_heat`.
+pub fn heat_with(d: &Design, l: &Layout, watts: &[f64], copper: &[CopperHeat], ambient_c: f64) -> ThermalReport;
+pub fn copper_heat(d: &Design, l: &Layout, runs: &[SimReport], lasting: bool) -> Vec<CopperHeat>;
 /// Every supply net and ground, each in the scenario in which its copper loses most.
 pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop>;
 /// What copper adds to the voltage of every resistor through which a current is measured.
 pub fn shunts(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<ShuntReport>;
+/// The loop of every power stage in which current stops at once, and the volts that this makes.
+pub fn hot_loops(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<HotLoop>;
+/// Nets with more than 30 V between them that come close to each other.
+pub fn spacings(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<Spacing>;
 /// Heat of switching transistors, coils and cables by formulas: `Leg`, `Fet`, `copper_watts`.
 pub mod losses;
+/// Winding and housing of a motor, at rest and after seconds: `Motor`, `Load`, `Warm`.
+pub mod motor;
 /// Copper under a current that does not last: `Strip`.
 pub mod pulse;
 pub fn edges(d: &Design, runs: &[SimReport]) -> Vec<EdgeReport>;
@@ -644,14 +661,24 @@ assembler (`cpl`). KiCad turns a part on the solder side the other way round: it
 is `rot_deg` on F.Cu and `rot_deg + 180` on B.Cu.
 
 `nihilo_geom::place` says where a part may stand and how far a layout is from what the
-source wishes. The placer minimises that, `drc` and `check` report it.
+source wishes. The placer minimises that, `drc` and `check` report it. Beside the wishes and
+the length of all tracks it knows the loops of power stages, `layout/place/rings.rs`: from a
+supply through two switches in series, one of them a transistor, a shunt, ground and a
+capacitor. Which these are follows from the models of the parts. Each loop gets a capacitor
+of its own if there are enough that the source puts nowhere else.
+`manners.rs` keeps the transistors of such a loop 5 mm away from what is connected to an analog
+net, and regulators and transistors 10 mm away from a part with a stimulus `temperature`, where
+there is room; analog nets count more than others, those of a shunt most. These distances are
+taste, no rule: nothing reports when they are not kept.
 
 A side of the board and a layer of copper are two things. `Face`, top or bottom, is where a part
 stands, a letter is printed, the mask opens; `Copper(n)` is a layer of copper, 0 on the component
 side and counted downwards. Only the board knows which one is the last: `BoardSpec::coppers()` goes
 through all, `copper(face)` is the one on a side, `face(copper)` the side or none for a layer inside.
 `Placement::pad_faces` says from where a pad can be reached, `has_copper` in which layers it has some.
-Reports name a layer with `CopperName`: `top`, `in1`, `in2`, `bottom`.
+Reports name a layer with `CopperName`: `top`, `in1`, `in2`, `bottom`. What a board of more than two
+layers is pressed from is a `Stackup` of `nihilo_ir::stackup`; `BoardSpec::{copper_um_of, dielectrics,
+copper_depth_mm}` answer for every board how thick a layer is, what insulates it and how deep it lies.
 
 `nihilo_geom::copper` says what a finished layout is in copper and in holes,
 `nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,

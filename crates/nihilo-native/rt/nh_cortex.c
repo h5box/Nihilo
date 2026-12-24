@@ -10,6 +10,10 @@
 
 /* xPSR */
 #define EPSR_T BIT(24)
+/* ICI/IT, of which only the state of an IT block is used: a load of many registers is not left halfway,
+ * it begins anew. */
+#define EPSR_IT(state) (((state) & 3) << 25 | ((state) & 0xfc) << 8)
+#define IT_OF(psr) (((psr) >> 25 & 3) | ((psr) >> 8 & 0xfc))
 #define ALIGNED BIT(9) /* of the stacked one: the frame was moved down by 4 */
 
 /* CONTROL */
@@ -393,7 +397,7 @@ static uint32_t push(nh_part *p, const nh_cortex_chip *k, nh_cortex *c) {
     for (uint32_t i = 0; i < 6; i++)
         k->write(p, c, at + 4 * i, x[framed[i]], 4);
     k->write(p, c, at + 24, c->cpu.pc, 4);
-    k->write(p, c, at + 28, apsr(c) | EPSR_T | c->ipsr | (moved ? ALIGNED : 0), 4);
+    k->write(p, c, at + 28, apsr(c) | EPSR_T | EPSR_IT(c->cpu.within) | c->ipsr | (moved ? ALIGNED : 0), 4);
     if (wide && c->fpccr & LSPEN) {
         c->fpcar = at + 0x20;
         c->fpccr |= LSPACT;
@@ -440,6 +444,7 @@ static void pop(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t kind
     }
     x[13] = at + (wide ? 0x68 : 0x20) + (*psr & ALIGNED && (wide || c->ccr & STKALIGN) ? 4 : 0);
     set_apsr(k, c, *psr);
+    c->cpu.within = small(k) ? 0 : IT_OF(*psr);
     c->cpu.flags[NH_MONITOR] = 0;
 }
 
@@ -497,6 +502,7 @@ static void begin(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, int n, uint
     c->refused = broken;
     c->looks |= broken != 0;
     c->cpu.pc = handler & ~1u;
+    c->cpu.within = 0;
 
     uint64_t cycle = nh_cortex_cycle(p, c);
     c->entering = (uint32_t)n;
@@ -1211,6 +1217,7 @@ void nh_cortex_reset(nh_part *p, const nh_cortex_chip *k, void *state, nh_time d
     c->cpu.x[13] = k->read(p, c, 0, 4) & ~3u;
     uint32_t start = k->read(p, c, 4, 4);
     c->cpu.pc = start & ~1u;
+    c->cpu.within = 0;
     if (nh_firmware_of(p)) {
         if (c->refused || !(start & 1)) {
             nh_fault(p, "the vector table starts the core at 0x%08x, which is no address of Thumb code",

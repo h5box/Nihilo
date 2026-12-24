@@ -442,7 +442,8 @@ stay on. A resistor to the source decides: `q.G -- r: Res(100k) -- GND`.
 
 Too small, larger than 470 x 500 mm, corners rounder than the board; a hole that breaks
 through the edge or leaves less beside it than `edge` in `rules`, or than 0.3 mm; two holes
-that run into each other or leave less between them than `hole-to-hole`.
+that run into each other or leave less between them than `hole-to-hole`; heat sinks whose area goes
+beyond the board or overlaps another one.
 
 ### C031 - The board is too full
 
@@ -504,6 +505,13 @@ among them: write such a name in Latin letters.
 The enclosure is as high as its tallest part needs. A part whose package has no `body`
 counts as flat, so the lid may not close over it. Take width, depth and height from the
 datasheet: `body 3mm x 3mm x 0.9mm`.
+
+### C060 - Nobody presses such a board
+
+Boards of four and six layers are made of sheets that the factory has, and `thickness`,
+`copper`, `finish` and `stackup` have to fit to `layers`. They are 1.6 mm thick here, because
+only of those it is published how far the layers are apart; `copper` is 35 or 70 um; six
+layers get `finish enig` and no tin; the name of a `stackup` says for how many layers it is.
 
 ## Static laws: purchase
 
@@ -1047,7 +1055,11 @@ The current per width of copper is so large that by IPC-2221 a track gets more t
 warmer than the board around it (a warning: 10 K, or 30 K if the worst second of a scenario
 lasted). It is an error, too, if the worst second alone warms it by 30 K, as when a blocked motor
 draws its current through a thin track. Make the narrowest part of the net's
-tracks wider, use more than one via, or order thicker copper (`copper 70um`).
+tracks wider or order thicker copper (`copper 70um`).
+
+It may also be one via, named with its place: the wall of its hole is copper 18 um thick, and that
+of a hole of 0.3 mm is worth a track of half a millimetre. Put several beside each other where the
+current meets them at once; behind each other the first one takes most of it.
 
 This holds for signals, too: what a transistor switches is laid as thin as any signal. With its
 voltage in the source, for example `net SW 5V`, it is laid as wide as `power-track` in `rules`
@@ -1099,6 +1111,41 @@ More than 1 % of the current is a warning, more than 10 % an error. Take the vol
 edges of the two pads, between them, with a thin track for each side that carries nothing else,
 and lay both tracks beside each other to the amplifier. Where one side is ground, its tap must not
 simply go into the ground area: give the amplifier's negative input its own track to the pad.
+
+### P009 - A transistor gets too many volts when it turns off
+
+The current of a power stage jumps from one switch to the other within nanoseconds. The loop from
+the capacitors through both switches and back has an inductance, some 1 to 10 nanohenries, and
+answers with volts that come on top of the supply: 20 A that stop within 5 ns in 5 nH make 20 V. It
+is an error if the loop alone is too long, a warning if it is too much together with our estimate of
+where the current runs inside the parts.
+
+Put ceramic capacitors right beside the two switches, on the same side, and lay ground without a gap
+into the layer right below, with several vias at both ends: on four layers a loop has a third of the
+inductance that it has on two. A larger resistor at the gate turns the transistor off more slowly
+and warms it more. A transistor for more volts is the last resort.
+
+The warning that no capacitor lies beside a stage means that none is connected between its supply
+and its ground at all, or that no copper leads there.
+
+### P010 - A heat sink does not lie flat
+
+Parts, or the leads of parts on the other side, stand in the area that `heatsink` claims for itself.
+It touches them and not the board, and the temperatures of this report are then far too low. Place
+them on the other side or beside it, or state the smaller area that really touches.
+
+### P011 - Copper too close for the voltage
+
+Between two nets with more than 30 V between them copper has to keep more distance than a factory
+asks for, or dirt and moisture make a path for a current. An error lies below
+IPC-2221B for a voltage that surely occurred in a scenario: from 31 to 100 V 0.13 mm under the solder
+mask, 0.1 mm inside the board, 0.4 or 0.5 mm between pads of two parts. A warning lies below 0.3 mm
+under the mask and 0.65 mm between pads, or takes the voltage that the extremes of both nets allow:
+a boot supply that rides on its switch looks like more volts than it has.
+
+Move the parts or tracks apart, or raise `clearance` in `rules` for the whole board. Pads of the same
+part are as its maker made them and do not count. This is no judgement on mains voltage or on
+insulation that protects people: other standards ask for ten times as much there.
 
 ## Reading boards back
 
