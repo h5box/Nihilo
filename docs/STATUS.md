@@ -56,13 +56,15 @@ device at a moment that depends on them and on this computer, so no two live run
 and nothing is expected of one. Every part of the harness that a person can type into and that
 shows text is a pseudo terminal, `build/live/NAME`; it runs at the rate that the source gives it,
 and a program that sets another is told of, but not obeyed. A pseudo terminal has no lines like
-DTR and RTS. One device at a time.
+DTR and RTS. A machine runs live with all its units; the terminal `term` of the unit `hub` is
+`build/live/hub/term`. Six units with motors are slower than the clock, and then it says so. One
+scenario, and one machine or device, at a time.
 
 ## Machines
 
 Machines are read, checked, simulated and packed. `nihilo sim` runs the devices of a machine with their
-firmware, the cables between them and the bodies that their motors move. `--live` works on one of its
-devices, as do `redteam` and `evolve`. `nihilo view` shows links as boxes and cylinders and units as bare
+firmware, the cables between them and the bodies that their motors move. `redteam` and `evolve` work on
+one of its devices. `nihilo view` shows links as boxes and cylinders and units as bare
 boards: no cables, parts or enclosures. `expect temperature` in a machine is not judged (S007).
 
 `nihilo motion` writes the bodies for other programs; what a motor can do without getting too hot is

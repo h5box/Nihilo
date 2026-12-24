@@ -1686,7 +1686,7 @@ The message carries the reason given by the operating system.
 ### T002 - The device cannot run live
 
 `nihilo sim --live` opens a pseudo terminal for every serial cable that ends at a computer, and
-runs one device at a time. The message says what is in the way: this computer has no pseudo
+runs one device or one machine at a time. The message says what is in the way: this computer has no pseudo
 terminals, or the scenario has several devices.
 
 ### T010 - clang is missing
