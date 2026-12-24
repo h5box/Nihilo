@@ -62,6 +62,9 @@ separated by commas; without it every package has its turn. The test
   list, and whoever fills the gaps of a package takes it out;
 - refuses pads that run clockwise seen from above, a mark of pin 1 that lies beside another pad, and
   limits that contradict each other, such as a dissipation that the thermal resistance does not allow;
+- refuses a part with a large land below its body that names `theta-ja` without `theta-jb`: how well the
+  land hands the heat to the board decides how large the copper has to be. The packages in
+  `crates/nihilo/tests/packages/tabs.txt` are older than that; that list, too, only gets shorter;
 - refuses a part without maker, number, price, day or datasheet, numbers that nobody can order, and
   files with the mark of a library that may not be passed on.
 

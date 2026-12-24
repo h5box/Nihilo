@@ -255,8 +255,8 @@ fn advice_that_helps() {
     };
     let help = of("470").expect("470 ohm are too little");
     // 4.35 V minus what is left on the supply, over 80 % of 4 mA.
-    assert_eq!(help, "raise rrx from 470Ω to 1.5kΩ or more: it limits what link.P3 drives into mcu.PD6");
-    assert_eq!(of("1.5k"), None);
+    assert_eq!(help, "raise rrx from 470Ω to 1.2kΩ or more: it limits what link.P3 drives into mcu.PD6");
+    assert_eq!(of("1.2k"), None);
 }
 
 /// A cable has 1 uH. The ceramic capacitor behind it, 10 uF, is so large that the regulator takes

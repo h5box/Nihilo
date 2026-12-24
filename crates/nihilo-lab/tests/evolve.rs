@@ -23,8 +23,33 @@ fn project(name: &str, hardware: &str) -> Project {
     let mut p = Project::detached();
     p.root = concat!(env!("CARGO_TARGET_TMPDIR"), "/evolve").into();
     p.manifest.device.name = name.into();
-    p.overlay.insert("hw/main.nhl".into(), hardware.into());
+    p.overlay.insert("hw/main.nhl".into(), of_our_own(hardware));
     p
+}
+
+/// Two resistors out of everything that the registry has are thousands of variants, and more with
+/// every row: spaces of more than one are made of `RESISTORS`. The lamp has the catalog.
+fn of_our_own(hardware: &str) -> String {
+    let ohms = |low: f64, high: f64| {
+        let all: Vec<String> = RESISTORS.iter().filter(|r| (low..=high).contains(*r)).map(|r| format!("{r}ohm")).collect();
+        format!("in [{}]", all.join(", "))
+    };
+    [("in 100ohm..1M", 100.0, 1e6), ("in 1k..47k", 1e3, 47e3), ("in 330ohm..5.1k", 330.0, 5.1e3)]
+        .iter()
+        .fold(hardware.to_string(), |text, (range, low, high)| text.replace(range, &ohms(*low, *high)))
+}
+
+/// Every resistor of the registry.
+fn stocked() -> Vec<f64> {
+    let table = include_str!("../../../registry/passive/resistors.csv");
+    let ohms = |text: &str| {
+        let (number, factor) = match text.strip_suffix('k') {
+            Some(n) => (n, 1e3),
+            None => text.strip_suffix('M').map_or((text, 1.0), |n| (n, 1e6)),
+        };
+        number.parse::<f64>().unwrap() * factor
+    };
+    table.lines().skip(1).map(|l| ohms(l.split(',').next().unwrap())).collect()
 }
 
 fn design(p: &Project) -> Design {
@@ -104,7 +129,7 @@ fn a_lamp_as_dim_as_allowed() {
     for least in [0.1e-3, 0.3e-3, 0.5e-3, 1e-3, 2e-3, 4e-3, 6e-3] {
         // A resistor may have one percent more, and lamps differ.
         let enough = |r: &&f64| lamp_amps(**r * 1.01, LAZY) >= least && lamp_amps(**r * 0.99, EAGER) <= 20e-3;
-        let paper = *RESISTORS.iter().filter(enough).max_by(|a, b| a.total_cmp(b)).unwrap();
+        let paper = *stocked().iter().filter(|r| **r >= 22.0).filter(enough).max_by(|a, b| a.total_cmp(b)).unwrap();
         let text = LED.replace("1mA..20mA", &format!("{least:e}A..20mA"));
         let e = found(&project("led", &text), 1, 100);
         let [best] = &e.report.front[..] else { panic!("{least}: {:?}", e.report.front) };

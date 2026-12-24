@@ -17,7 +17,7 @@ part Led {
     footprint "LED-0603" {
         pad 1 rect 0.7mm x 0.7mm at -0.7mm 0mm
         pad 2 rect 0.7mm x 0.7mm at 0.7mm 0mm
-        pin1 -1.35mm 0mm
+        pin1 -1.45mm 0mm
     }
     body 1.6mm x 0.8mm x 0.6mm color "#e8f4d8"
     opening light 2mm x 2mm at 0mm 0mm 0.6mm
