@@ -37,6 +37,7 @@ part Sts3215C018 {
     pin 3 SIGNAL bidir vih 2V vil 0.45V drive 50ohm pull 45kohm
     port bus HALF { data SIGNAL }
     pin 4 OUT passive // the shaft; one turn of the arm is one turn of it
+    // `nh_angle()` of a part on it begins at 0, wherever `angle` has the servo start.
     port out SHAFT { shaft OUT }
 
     // On a bench, beside what is on `out`: counted at the output, positive the way the steps count.
@@ -87,6 +88,7 @@ part Sts3215C001 {
     pin 3 SIGNAL bidir vih 2V vil 0.45V drive 50ohm pull 45kohm
     port bus HALF { data SIGNAL }
     pin 4 OUT passive // the shaft; one turn of the arm is one turn of it
+    // `nh_angle()` of a part on it begins at 0, wherever `angle` has the servo start.
     port out SHAFT { shaft OUT }
 
     // On a bench, beside what is on `out`: counted at the output, positive the way the steps count.
