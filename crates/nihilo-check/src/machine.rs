@@ -51,6 +51,12 @@ pub fn numbers(m: &Machine) -> Numbers {
 }
 
 pub fn check_machine(m: &Machine) -> Diags {
+    check_machine_with(m, &mut crate::stop::proof)
+}
+
+/// `proof` judges a machine that has one stop, and nothing in it but what a proof reads. With [`proof`](crate::proof) it takes
+/// minutes for a large one, so whoever has judged the same before may answer from memory.
+pub fn check_machine_with(m: &Machine, proof: &mut dyn FnMut(&Machine) -> Diags) -> Diags {
     let mut out = Diags::default();
     let w = Wiring::new(m, None);
     ends(m, &mut out);
@@ -63,7 +69,11 @@ pub fn check_machine(m: &Machine) -> Diags {
     held(m, &mut out);
     crate::bus::buses(m, &w, &mut out);
     busy(m, &w, &mut out);
-    crate::stop::stops(m, &mut out);
+    for stop in &m.stops {
+        let mut found = proof(&crate::stop::read_by_a_proof(m, stop));
+        found.0.iter_mut().for_each(|d| d.span = stop.origin.clone());
+        out.extend(found);
+    }
     out.0.sort_by_key(|d| std::cmp::Reverse(d.severity));
     out
 }

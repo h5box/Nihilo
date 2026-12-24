@@ -928,6 +928,25 @@ fn a_stop_is_seen_to_stop() {
     let v = nihilo(&dir.0, &["sim"]);
     assert_eq!((v["ok"].as_bool(), &v["result"]["runs"][0]["cut"][0]["passed"]), (Some(true), &serde_json::json!(true)), "{v:#}");
 
+    // The proof takes minutes for a large machine. Nobody waits for it again when a scenario or the place of a part is another.
+    let cache = dir.0.join("cache");
+    let check = || nihilo_with(&dir.0, &["check"], &[("NIHILO_CACHE", cache.to_str().unwrap())]);
+    let kept = || std::fs::read_dir(std::fs::read_dir(cache.join("stops")).unwrap().next().unwrap().unwrap().path()).unwrap().count();
+    let first = check();
+    assert_eq!(kept(), 1);
+    write("hw/main.nhl", &format!("\n{machine}{}", pressed.replace("200ms", "300ms")));
+    let second = check();
+    let line = |v: &Value| {
+        let all = v["diagnostics"].as_array().unwrap();
+        let d = all.iter().find(|d| d["code"] == "J021").unwrap();
+        (d["help"].clone(), d["span"]["line"].as_u64().unwrap())
+    };
+    assert_eq!((kept(), line(&second)), (1, (line(&first).0, line(&first).1 + 1)));
+    write("hw/main.nhl", &format!("{}{pressed}", machine.replace("..1V", "..2V")));
+    check();
+    assert_eq!(kept(), 2);
+    write("hw/main.nhl", &format!("{machine}{pressed}"));
+
     // With 10 kohm and 10 uF 12 V fall to 7.3 V in 50 ms, and with what this capacitor loses at 12 V to less, but not to 1 V.
     board("10uF");
     let v = nihilo(&dir.0, &["sim"]);

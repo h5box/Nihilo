@@ -22,7 +22,7 @@ use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
-    let (c, mut diags) = checked_machine(project, false)?;
+    let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
     diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
     let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
     let doubts = doubts(&out.diags);
