@@ -459,6 +459,10 @@ fn a_blank_chip_waits_for_its_program() {
     assert_eq!(edges(&mut s), 4 * 9 + 4 + 4);
 }
 
+/// The cycle in which `keep.c` writes the flash: before it come four instructions of one cycle, and two stores and a load
+/// of two.
+const TOLD: u64 = 10;
+
 /// What a program writes behind itself is there after a loss of the supply, in this device alone,
 /// and a snapshot has it. The core stands still for as long as it takes.
 #[test]
@@ -478,10 +482,9 @@ fn flash_that_is_written() {
     };
     let says = |n: &[u32]| n.iter().map(|n| format!("chip: keeps {n}")).collect::<Vec<_>>();
     s.run_until(1e-3).unwrap();
-    // One cycle for each of three instructions before the load, two for it, one more, and two for the
-    // store, which is told of before they are over.
+    // It is told of the store before the two cycles of that are over.
     let epoch = CORE_STARTS;
-    let told = cycle(epoch, CLOCKS[0], 7);
+    let told = cycle(epoch, CLOCKS[0], TOLD);
     assert_eq!(changes(&d, &s.seen().unwrap()[0]), [(cycle(told + 100_000_000, CLOCKS[0], 2) + DELAY, true)]);
     off(&mut s, 3e-3);
     let snapshot = s.snapshot().unwrap();
@@ -496,6 +499,28 @@ fn flash_that_is_written() {
     let r = fake::run(&image, &d, "watch");
     let wrong = "chip: 4 bytes of the flash at 0x00003ffc are written: firmware that replaces a part of itself is not modelled";
     assert_eq!(fake::faults(&r.nodes[0]), [wrong]);
+}
+
+/// While the flash is busy the core stands, and nothing else: what the model does in the same callback happens then, and
+/// its alarms come in time.
+#[test]
+fn time_stands_in_the_callback_that_writes_the_flash() {
+    let (d, image) = fake::bench(WATCHED, Some(fake::program("keep", &[("ALARM", 80)])));
+    let r = fake::run(&image, &d, "watch");
+    let told = cycle(CORE_STARTS, CLOCKS[0], TOLD);
+    let alarm = cycle(CORE_STARTS, CLOCKS[0], 5 + 80);
+    let said: Vec<String> = fake::log(&r.nodes[0]).into_iter().filter(|l| l.contains("waits") || l.contains("alarm")).collect();
+    assert_eq!(said, [format!("chip: waits from {told}"), format!("chip: alarm at {alarm}")]);
+}
+
+/// A model that lets its core leap while that runs would act in the future from then on, and take the circuit along.
+#[test]
+fn a_core_does_not_leap_within_a_run() {
+    let (d, image) = fake::bench(WATCHED, Some(fake::program("leap", &[])));
+    let mut s = fake::witnessed(&image, &d, fake::scenario(&d, "watch"));
+    let e = s.run_until(1e-3).unwrap_err();
+    let said = "`chip`: nh_core_resume() 200 us ahead while its program runs; ask for nh_wake_at() and do it there";
+    assert!(e.message.contains(said), "{e:?}");
 }
 
 /// What the chip did to its pins ends when it is held, and it begins like after
