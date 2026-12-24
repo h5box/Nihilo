@@ -409,6 +409,41 @@ scenario rest for 100ms {
     }
 }
 
+/// The clamps of a load on the bench touch. No device works then, and with them apart it has to again.
+#[test]
+fn a_load_whose_clamps_touch() {
+    const HARDWARE: &str = "use passive\nuse power/ap2112k\nuse world/bench-supply\nuse world/bench-load\n
+device Small {
+    net VIN 5V
+    net V3 3.3V
+    net GND ground
+    reg: Ap2112k33
+    reg.VIN -- VIN
+    reg.EN -- VIN
+    reg.GND -- GND
+    reg.VOUT -- V3
+    VIN -- c1: Cap(1uF) -- GND
+    V3 -- c2: Cap(1uF) -- GND
+    harness {
+        power: BenchSupply
+        power.P -- VIN
+        power.N -- GND
+        load: BenchLoad
+        load.P -- V3
+        load.N -- GND
+    }
+}
+
+scenario works for 100ms {
+    set load.amps 50mA
+    expect volts V3 3.23V..3.37V from 20ms
+}
+";
+    let r = Case { hardware: HARDWARE, changes: &[], defines: &[] }.attacked(&["stimulus load.shorted at 1"]);
+    assert_eq!(r.attacks.len(), 1);
+    assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
+}
+
 /// The scenario begins without cells and shows how they are put in. After an attack they are in, and nobody has taken
 /// them out for good.
 #[test]
