@@ -23,6 +23,64 @@ brief "Links of an arm: three drives gear/cycloid-mj5208 and a wrist of three se
 // Stretched out level the arm asks 2.8 Nm of the shoulder; the 3.7 Nm that the motor can give for long leave 0.24 kg
 // at the flange, 0.5 kg ask 4.6 Nm and are for a short while.
 
+// The foot stands on a table and holds the drive of the base upright by its back; the stand turns on that drive and holds
+// the one of the shoulder, whose axis is 74 mm above the lower end of its boss;
+// six M4 x 20 hold it. Both take the eight screws of the back plate:
+// M3 x 16 in the foot, M3 x 20 in the stand, whose heads are reached before the boards go in. Their loads are those of the
+// arm above, twice for getting under way.
+
+solid Foot {
+    material "PA12"
+    cylinder flange 156mm x 6mm
+    cylinder wall 120mm x 34mm
+    cut cylinder room 106mm x 28mm at 0mm 0mm 0mm   // for the board, its plugs and the heads of the screws
+    cut cylinder eye 88mm x 6mm at 0mm 0mm 28mm
+    cut plate cables 70mm at 0mm 40mm 15mm along y { circle 12mm at -8mm 3mm; circle 12mm at 8mm 3mm }
+    hole table 6.5mm in flange.top through ring 4 across 138mm start 45deg
+    hole rim 3.4mm in wall.top through ring 8 across 99mm
+    round root 3mm wall.side flange.top
+    hold table
+    load turn 8Nm along z on rim
+    load tip 10Nm along x on rim
+    load tip-over 10Nm along y on rim
+}
+
+solid Stand {
+    material "PA12"
+    cylinder boss 64mm x 4mm
+    box base from -54mm -62mm 4mm to 40mm 62mm 16mm
+    plate back 10mm at -54mm 0mm 0mm along x {
+        point -62mm 4mm
+        point 62mm 4mm
+        point 62mm 104mm round 4mm
+        point 30mm 130mm round 20mm
+        point -30mm 130mm round 20mm
+        point -62mm 104mm round 4mm
+    }
+    plate left 6.5mm at 0mm -62mm 0mm along y {
+        point 45mm 8mm
+        point 45mm 98mm
+        point 34mm 98mm round 4mm
+        point -39mm 24mm round 4mm
+        point -39mm 8mm
+    }
+    plate right 6.5mm at 0mm 55.5mm 0mm along y {
+        point 45mm 8mm
+        point 45mm 98mm
+        point 34mm 98mm round 4mm
+        point -39mm 24mm round 4mm
+        point -39mm 8mm
+    }
+    cut cylinder eye 88mm x 10mm at -54mm 0mm 74mm along x
+    hole output 4.5mm in base.top through head 8mm depth 4.4mm ring 6 across 40mm at 0mm 0mm
+    hole through 4.5mm in boss.bottom through ring 6 across 40mm
+    hole rim 3.4mm in back.top through ring 8 across 99mm at 0mm 74mm
+    hold output with "M4" "8.8" into "6061" 8mm
+    load reach 90N along back z on rim
+    load reach 8Nm along x on rim
+    load aside 5Nm along y on rim
+}
+
 solid UpperArm {
     material "6061"; made milled
     cylinder boss 64mm x 4mm                     // reaches 3 mm into the cover

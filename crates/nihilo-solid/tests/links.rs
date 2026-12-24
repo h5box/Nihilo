@@ -58,11 +58,12 @@ fn an_arm_moves_without_touching_itself() {
             let bodies = &bodies;
             scope.spawn(move || {
                 let solid = build(spec).unwrap_or_else(|e| panic!("{e:#?}"));
-                if spec.name.starts_with("Wrist") || ["UpperArm", "Forearm"].contains(&spec.name.as_str()) {
+                if spec.name.starts_with("Wrist") || ["Foot", "Stand", "UpperArm", "Forearm"].contains(&spec.name.as_str()) {
                     let found = judge(spec, &solid).unwrap();
                     assert!(found.0.is_empty(), "{found:#?}");
                     let (holds, weak) = strength(spec, &solid).unwrap();
-                    assert!(holds.len() == spec.loads.len() && weak.0.is_empty(), "{weak:#?}");
+                    let names: std::collections::BTreeSet<_> = spec.loads.iter().map(|l| &l.name).collect();
+                    assert!(holds.len() == names.len() && weak.0.is_empty(), "{weak:#?}");
                 }
                 bodies.put(&solid);
             });
@@ -92,20 +93,28 @@ fn an_arm_moves_without_touching_itself() {
     let upper = about_z(holes).then(&Pose::at(0.0, 0.0, ring));
     let elbow = Pose::at(UPPER_MM, 0.0, ring + 4.0 - face).then(&about_z(holes));
     let half = std::f64::consts::FRAC_1_SQRT_2;
+    // The drive of the base, seen from that of the shoulder: the stand has its axis on x, 74 mm up, and holds the back plate
+    // 44 mm behind its own axis. The screws of the stand sit in the neck of the drive below.
+    let (_, housing_at) = geared(&c, GearPart::Ring, &Pose::default());
+    let behind = housing_at.at_mm[2] - 5.0;
     let between = f64::midpoint(DISCS_MM[0], DISCS_MM[1]);
     let mut pairs = Vec::new();
-    // The elbow, and how far the wrist nods and turns aside: its ends, alone and together.
-    let poses: [[f64; 3]; 8] = [
-        [0.0, 0.0, 0.0],
-        [150.0, 0.0, 0.0],
-        [-150.0, 90.0, 80.0],
-        [100.0, 90.0, -80.0],
-        [100.0, 90.0, 80.0],
-        [-100.0, -90.0, 80.0],
-        [30.0, -90.0, -80.0],
-        [0.0, 60.0, 40.0],
+    // How far the arm leans from upright, the elbow, and how far the wrist nods and turns aside: its ends, alone and together.
+    let poses: [[f64; 4]; 8] = [
+        [0.0, 0.0, 0.0, 0.0],
+        [100.0, 0.0, 0.0, 0.0],
+        [-100.0, -90.0, 90.0, 80.0],
+        [-90.0, 150.0, 0.0, 0.0],
+        [30.0, -150.0, 90.0, 80.0],
+        [-45.0, 100.0, 90.0, -80.0],
+        [0.0, 100.0, 90.0, 80.0],
+        [60.0, -100.0, -90.0, 80.0],
     ];
-    for [bend, nod, aside] in poses {
+    for [lean, bend, nod, aside] in poses {
+        // The base as the upper arm sees it.
+        let leans = about_z(holes + PI - lean.to_radians());
+        let from_stand = |p: Pose| p.then(&Pose { at_mm: [74.0, 0.0, behind + 44.0], quat: [half, 0.0, -half, 0.0] }).then(&leans);
+        let below = |p: Pose| from_stand(p.then(&Pose::at(0.0, 0.0, -ring)).then(&about_z(-holes)));
         // The crank of the elbow, and everything on its output, in the axes of the shoulder.
         let crank = -bend.to_radians() * f64::from(g.lobes);
         let turned = |p: Pose| p.then(&elbow);
@@ -113,8 +122,8 @@ fn an_arm_moves_without_touching_itself() {
         let (housing, base) = geared(&c, GearPart::Ring, &Pose::default());
         let cover = Pose::at(0.0, 0.0, rim);
         let mut all = vec![
-            bodies.at(&housing, &base),
-            bodies.at("Cover", &cover),
+            bodies.at(&housing, &base.then(&leans)),
+            bodies.at("Cover", &cover.then(&leans)),
             bodies.at("Output", &still),
             bodies.at("UpperArm", &upper),
             bodies.at(&housing, &turned(base)),
@@ -122,6 +131,16 @@ fn an_arm_moves_without_touching_itself() {
             bodies.at("Output", &turned(geared(&c, GearPart::Output, &output(g, crank).then(&up)).1)),
             bodies.at("Forearm", &turned(fore)),
         ];
+        all.extend([
+            bodies.at("Stand", &from_stand(Pose::default())),
+            bodies.at(&housing, &below(base)),
+            bodies.at("Cover", &below(cover)),
+            bodies.at("Output", &below(still)),
+            bodies.at("BackPlate", &below(Pose::at(0.0, 0.0, behind))),
+            bodies.at("BackPlate", &Pose::at(0.0, 0.0, behind).then(&leans)),
+            bodies.at("Foot", &below(Pose::at(0.0, 0.0, behind - 34.0))),
+        ]);
+        all.extend((0..6).map(|i| bodies.at("m4x20", &from_stand(on_ring(6, 40.0, i, 0.0, 16.0 - 4.4)))));
         let sunk = |thick: f64| ring + thick - 4.4;
         for i in 0..6 {
             all.push(bodies.at("m4x12", &on_ring(6, 40.0, i, holes, sunk(10.0))));
@@ -148,15 +167,19 @@ fn an_arm_moves_without_touching_itself() {
             }
         }
         for (i, a) in all.iter().enumerate() {
-            pairs.extend(all[..i].iter().map(|b| json!([a, b, [bend, nod, aside]])));
+            pairs.extend(all[..i].iter().map(|b| json!([a, b, [lean, bend, nod, aside]])));
         }
     }
     // A forearm 1.1 mm lower would rub on the upper arm.
     let low = Pose::at(0.0, 0.0, ring - 1.1).then(&elbow);
     pairs.push(json!([bodies.at("UpperArm", &upper), bodies.at("Forearm", &low)]));
+    // And a back plate a tenth of a millimetre further back would be in the stand, which holds it upright.
+    let leans = about_z(holes + PI);
+    let stand = Pose { at_mm: [74.0, 0.0, behind + 44.0], quat: [half, 0.0, -half, 0.0] }.then(&leans);
+    pairs.push(json!([bodies.at("Stand", &stand), bodies.at("BackPlate", &Pose::at(0.0, 0.0, behind - 0.1))]));
     let plain: Vec<_> = pairs.iter().map(|p| json!([p[0], p[1]])).collect();
     let Some(mut found) = shared(&plain) else { return };
-    assert!(found.pop().unwrap() > 1.0);
+    assert!(found.pop().unwrap() > 100.0 && found.pop().unwrap() > 1.0);
     let name = |v: &serde_json::Value| v[0].as_str().unwrap().rsplit('/').next().unwrap().to_string();
     let wrong: Vec<_> = pairs
         .iter()
