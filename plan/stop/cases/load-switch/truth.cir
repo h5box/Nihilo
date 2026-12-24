@@ -1,0 +1,12 @@
+load-switch: after the press
+* ON is low: the switch is open, and QOD empties the output.
+v5 v5 0 5
+rsw v5 out 1g
+rq out 0 24
+rl out 0 1k
+.control
+op
+print v(out)
+quit
+.endc
+.end

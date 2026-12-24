@@ -1,0 +1,23 @@
+use power/husb238
+use transistor/ao3401a
+use world/pd-charger
+use passive
+use switch/ts1187a
+
+device Board {
+    net VBUS 12V
+    net OUT 12V
+    net CC1
+    net CC2
+    net GND ground
+    harness { host: PdCharger(65W); host.VBUS -- VBUS; host.GND -- GND; host.CC1 -- CC1; host.CC2 -- CC2 }
+    // The circuit of the maker, for 12 V and 2 A: the chip opens the way with a P channel.
+    u: Husb238; u.VIN -- VBUS; u.GND -- GND; u.CC1 -- CC1; u.CC2 -- CC2
+    u.VSET -- rv: Res(10k) -- GND; u.ISET -- ri: Res(10k) -- GND
+    VBUS -- c1: Cap(1uF, volts: 50V) -- GND
+    q1: Ao3401a; q1.S -- VBUS; q1.D -- OUT
+    VBUS -- r1: Res(10k) -- q1.G; q1.G -- r2: Res(10k) -- u.GATE
+    // A button that nobody asks.
+    VBUS -- rs: Res(10k) -- stop: Button -- GND
+    OUT -- load: Res(2.2k) -- GND
+}

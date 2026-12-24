@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "RS-232 driver whose charge pump makes +-5.4 V from 3 to 5.5 V"
+
+// UMW MAX3232ESE. Here its two drivers swing a piezo disc by 20 V and more from three small cells.
+part Max3232 {
+    class logic
+    brief "UMW MAX3232ESE, two RS-232 drivers and receivers with charge pump, 3.0 V to 5.5 V, SOP-16"
+
+    pin 1 "C1+" passive
+    pin 2 "V+" passive
+    pin 3 "C1-" passive
+    pin 4 "C2+" passive
+    pin 5 "C2-" passive
+    pin 6 "V-" passive
+    pin 7 DOUT2 passive
+    pin 8 RIN2 passive
+    pin 9 ROUT2 passive
+    pin 10 DIN2 input vih 2.4V vil 0.8V absolute -0.3V..6V leakage 1uA
+    pin 11 DIN1 input vih 2.4V vil 0.8V absolute -0.3V..6V leakage 1uA
+    pin 12 ROUT1 output supply VCC drive 100ohm
+    pin 13 RIN1 input vih 2.4V vil 0.6V absolute -25V..25V
+    pin 14 DOUT1 passive
+    pin 15 GND ground
+    pin 16 VCC power-in operating 3V..5.5V absolute -0.3V..6V
+
+    rating { ambient -40C..105C; esd-hbm 8kV; theta-ja 105C/W; junction ..150C }
+
+    // The pump: 5.5 V behind 100 ohm gives the 5.4 V that the datasheet calls typical at 1 mA, and
+    // 5.0 V at the 3 kohm on both drivers for which it promises at least 5.0 V. A driver is a
+    // switch of 150 ohm: 36 mA into a short, where the datasheet says 35 mA.
+    model {
+        supply up "V+" GND volts 0V ohms 100ohm
+        supply down GND "V-" volts 0V ohms 100ohm
+        switch high1 "V+" DOUT1 ron 150ohm roff 10Mohm
+        switch low1 DOUT1 "V-" ron 150ohm roff 10Mohm
+        switch high2 "V+" DOUT2 ron 150ohm roff 10Mohm
+        switch low2 DOUT2 "V-" ron 150ohm roff 10Mohm
+        resistor in1 RIN1 GND ohms 5kohm
+        resistor in2 RIN2 GND ohms 5kohm
+        resistor bleed VCC GND ohms 1Mohm
+    }
+    stimulus load 12nF 0nF..15.6nF bench 0nF..15.6nF "between the two outputs, for the current that the pump takes"
+    behavior "max3232.c" { symbol max3232; supply VCC on 2.7V off 2.5V }
+
+    source { maker "UMW"; mpn "MAX3232ESE"; lcsc "C2904738"; cpl 270deg
+             price 0.3258USD; price 0.2448USD from 50; price 0.2053USD from 150; price 0.17USD from 500
+             as-of "2026-12-24"
+             datasheet "https://datasheet.lcsc.com/datasheet/pdf/69791818d1d89621c631877f78eac9b5.pdf" }
+
+    // Land pattern after IPC for this outline: rows 5.4 mm apart, pads 1.55 x 0.6 mm.
+    footprint "SOP-16" {
+        dual 16 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
+        pin1 -2.7mm 5.4mm
+    }
+    body 3.9mm x 9.9mm x 1.8mm color "#202020"
+}

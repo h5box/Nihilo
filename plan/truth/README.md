@@ -38,13 +38,26 @@ a program and a list of steps, and gets the record back within minutes.
 | `hal_sleep_ms(100)` | 100.003 ms | 100.010 ms | |
 | 4096 bytes to the computer | 8.4 ms | 32.5 ms | that computer fetches two packets a millisecond |
 
-## A fault that no simulation had shown
+## A fault that no simulation had shown, and a repair that was none
 
-`hal_store_write()` failed on the chip whenever one of the pieces of 64 bytes that it writes began with an even byte:
-after an erase or a program operation the controller SPI1 itself waits for the flash. `SPI1_USR` is gone by then, `SPI1_FLASH_PE` still
-stands, and a command that comes meanwhile is forgotten. The driver looked at the first bit only, took the bytes that it
-had just written for the status of the flash, and went on. Waiting for `SPI1_CMD` to be 0 repairs it: 8 of 8 failed
-before, 8 of 8 right after. The model has to keep the second bit as long as the chip does.
+`hal_store_write()` loses what it should keep. While the flash is busy with an erase or a program operation, the
+controller SPI1 drops every command: `SPI1_USR` is clear again after 46 to 55 cycles in place of 127, nothing has gone to
+the flash, and **the buffer stands as it was**. The driver takes its first bit for the status of the flash. Where it is 1
+by chance the driver asks again until the flash answers, and all goes well. Where it is 0 the driver goes on: the program
+operation is dropped, and so may be the reading back, which then compares the buffer with itself.
+
+What stood here before, that `SPI1_FLASH_PE` stands until the flash is ready, is wrong. `store/` has measured it: that bit goes
+together with `SPI1_USR` when the last bit is out, 211 cycles after the start of an erase and 2251 after that of 64 bytes.
+Waiting for it has repaired nothing, and that 8 of 8 blocks were right afterwards was luck. The run of hours has shown it: six blocks
+kept, then eleven refused in a row, for the old block stays, and with it its bit.
+
+| 80 blocks of 8, 200 and 2040 bytes, `store-many/` | kept | refused | said to be kept, but lost |
+|---|---|---|---|
+| driver of 2bfabb04 | 0 | 51 | **29** |
+| the same with the buffer set to "busy" before every question, `../patches/store-busy.patch` | 80 | 0 | 0 |
+
+An erase of a blank sector took 33.5 ms, of a used one 34.6 and 36.0; 64 bytes took 168 us. All questions are dropped until the
+flash is ready: no answer ever said "busy". `records/store-revision-0.4.txt` holds every number.
 
 ## The flash can be read seven to twelve times faster
 
@@ -88,7 +101,7 @@ What to write, from code in RAM, without interrupts, SPI0 at 0x60003000; names f
 
 Run at 15:05 UTC with the drivers of 4b36c31f; `more/` is the program, `records/more-*` what came out.
 
-- **Settings are kept.** `hal_store_write()` gives 0 and all 200 bytes come back, in 40 ms.
+- Settings: `hal_store_write()` gave 0 and all 200 bytes came back, in 40 ms. That was luck, see above.
 - **The flash is read with 80 MHz over two lines from the first line of `main()` on:** 168 to 172 cycles for a line instead of 1171.
   Forced to find its pattern wrong, the start-up code leaves everything as the ROM had it, and the program runs as slowly as before.
 - **The cache throws out what came first, not what was used least:** with nine lines for eight places the first one is gone,
@@ -123,7 +136,53 @@ How even a beat of 20 kHz is, in cycles between two calls of `hal_every()`; 4000
   600 of 900 are what was asked for, each of them, to one look of 25 ns. 480 pulses take 1 % longer than in the simulation.
 
 `soak/` works for hours: a megabyte of flash read every ten seconds, settings written every five minutes, a beat of 1 kHz counted
-against the clock, a kilobyte echoed after each line. What it finds is written here when it ends.
+against the clock, a kilobyte echoed after each line. After 81 minutes: 483 echoes without a wrong byte, 4.87 million beats, every sum
+of the flash right, and 11 of 17 stores refused, see above. It runs again with the repaired driver.
+
+## Fifth round: when a UART begins to listen
+
+`fifth/`, `records/fifth-revision-0.4.txt`. UART0 listens to a pin that UART1 drives; its input is switched from a constant 1 to the pin
+at a chosen time after the falling edge of the start bit.
+
+- **A receiver that comes late still gets the character right, as long as it comes in the first half of the start bit.** At 115200 Bd: 40 of 40
+  up to 322 cycles behind the edge, none from 357 on (half a bit is 347). At 1 MBd: 40 of 40 up to 17 cycles, some up to 27, none from 32 on
+  (half a bit is 40; about 18 cycles go by before the unit has seen the edge).
+- Coming later it takes the next falling edge for a start bit: 0x01 becomes 0xC0, 0x00 becomes 0x80, and 0xFF is lost. No error of the frame.
+- The simulation loses the character as soon as the receiver comes after the edge at all. That is on the strict side.
+- `hal_half_write()` of 8 bytes at 1 MBd takes 6534 or 6535 cycles in 1000 of 1000 runs (simulation 6487), also while the computer floods the
+  chip's USB unit; 6400 of them are the bits. The pin is given back 6 or 7 cycles after the end was seen.
+- An answer that begins with the very end of the stop bit is received whole (the simulation wants 16 cycles more); one that begins 8 cycles
+  before it is not.
+
+## What instructions cost
+
+`cost/` and `cost-more/`, `records/cost-*`; each sequence a thousand times, in flash that the cache holds. Cycles on the chip, and in the
+simulation of 955b8c72 where that differs:
+
+| | chip | simulation |
+|---|---|---|
+| load or store, RAM, any width | 1 | 2 |
+| the next instruction needs what was loaded | 1 more | the same |
+| load of a constant from flash, by code in flash | 2 (both want the cache) | 2 |
+| the same, by code in RAM | 1 | 2 |
+| `j`, `jal`, `c.j` | 2 | 3 |
+| `jr`, also as a return | 2, or 3 if the instruction before wrote its register | 3 |
+| branch taken | 3 | 3 |
+| branch or jump to the word behind the next (8 bytes on) | 1 more | the same as others |
+| branch or jump to an instruction of 4 bytes that crosses a word | 1 more | 0 |
+| `csrr`/`csrrci mstatus`, `fence` | 4 | 1 |
+| the count of cycles (0x7e2), `mscratch` | 1 | 1 |
+| load from GPIO, UART, SYSTIMER | 4 | 2 |
+| store to GPIO, SYSTIMER | 5, nothing goes on meanwhile | 2 |
+| load from SYSTEM or the map of interrupts | 2 | 2 |
+| load from the RTC's registers | 24 | 2 |
+| `mulh` | 5 | 1 |
+| `divu`, `remu` | 3 and the zeros in front of the divisor | 1 |
+| code in RAM: `lw` or `sw` among instructions of 4 bytes | up to 1 more | 0 |
+| `hal_micros()` | 51 | 27 |
+
+Two things stay open: a call to the word behind the next whose return goes to the word before (8.75 cycles for call, return and jump where the
+table says 8), and exactly when code in RAM waits for data in RAM.
 
 ## Not asked yet
 
