@@ -58,6 +58,7 @@ pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     out.0.extend(r.rails.iter().filter_map(|x| dense_current(d, x)));
     out.0.extend(r.rails.iter().filter_map(|x| busy_via(d, x)));
     out.0.extend(r.shunts.iter().filter_map(|x| wrong_current(d, x)));
+    out.0.extend(r.hot_loops.iter().filter_map(|x| overshoot(d, x)));
     for e in &r.edges {
         out.0.extend(slow_edge(d, e));
         out.0.extend(weak_levels(d, e));
@@ -420,6 +421,37 @@ fn wrong_current(d: &Design, s: &ShuntReport) -> Option<Diag> {
     let help = "take the voltage at the inner edges of its two pads, with a thin track of its own for each side that carries nothing else";
     let numbers = json!({ "error": error, "amps": s.amps, "ohms": s.ohms, "extra_volts": s.extra_volts });
     Some(diag.about(path).about(&taps[0]).about(&taps[1]).help(help).data(numbers))
+}
+
+fn overshoot(d: &Design, x: &HotLoop) -> Option<Diag> {
+    let name = |p: PartId| d.parts[p].path.as_str();
+    let (high, low) = (name(x.high), name(x.low));
+    let (Some(henries), false) = (x.henries, x.capacitors.is_empty()) else {
+        let text = match x.capacitors.is_empty() {
+            true => format!("nothing beside {high} and {low} holds their supply: no capacitor lies between it and ground"),
+            false => format!("no copper closes the way from the capacitors through {high} and {low} and back"),
+        };
+        let help = "put a ceramic capacitor right beside the two, from the supply of the upper one to the ground of the lower one";
+        return Some(Diag::warning("P009", text).about(high).about(low).help(help));
+    };
+    let p = x.peak?;
+    let path = name(p.part);
+    let (peak, limit, supply) = (p.volts, p.limit_volts, x.supply_volts);
+    // Where the current runs inside the parts is an estimate; what is too much without them is not.
+    let diag = graded("P009", x.least_volts.is_some_and(|v| v > p.limit_volts), p.volts > p.limit_volts, |broken| {
+        let (nano, amps) = (henries * 1e9, format_si(x.amps, Unit::Ampere));
+        let verb = if broken { "gets" } else { "may get" };
+        format!(
+            "{path} {verb} {peak:.1} V when it turns off {amps}, its limit is {limit:.0} V: {nano:.1} nH between it and its capacitors come on top of {supply:.0} V"
+        )
+    })?;
+    let help = "bring the capacitors closer, with ground in the layer right below all of it; or turn off more slowly with a larger \
+                resistor at the gate, or take a transistor for more volts";
+    let numbers = json!({
+        "volts": p.volts, "limit_volts": p.limit_volts, "supply_volts": x.supply_volts,
+        "henries": henries, "amps": x.amps, "seconds": p.seconds, "least_volts": x.least_volts,
+    });
+    Some(diag.about(path).help(help).data(numbers))
 }
 
 fn radiation(d: &Design, e: &EmissionReport) -> Option<Diag> {

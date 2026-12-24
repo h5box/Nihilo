@@ -329,6 +329,34 @@ impl ShuntReport {
     }
 }
 
+/// The loop of a power stage in which current stops within nanoseconds: two switches in series
+/// between a supply and ground and the capacitors beside them.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct HotLoop {
+    pub high: PartId,
+    pub low: PartId,
+    pub capacitors: Vec<PartId>,
+    pub supply_volts: f64,
+    /// None where no copper closes the loop.
+    pub henries: Option<f64>,
+    /// The largest current of the two in any run, over 1 us.
+    pub amps: f64,
+    /// None where nothing is known of the current or of what drives the gates.
+    pub peak: Option<PeakVolts>,
+    /// The peak if all parts were as flat as copper, where `peak` is above the limit.
+    pub least_volts: Option<f64>,
+}
+
+/// The highest voltage across a transistor after it turned off.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PeakVolts {
+    pub part: PartId,
+    /// In which its current falls to nothing.
+    pub seconds: f64,
+    pub volts: f64,
+    pub limit_volts: f64,
+}
+
 /// How the current of a net got to its pins.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -377,6 +405,8 @@ pub struct PhysicsReport {
     pub rails: Vec<RailDrop>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shunts: Vec<ShuntReport>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hot_loops: Vec<HotLoop>,
     pub edges: Vec<EdgeReport>,
     pub emissions: Vec<EmissionReport>,
 }

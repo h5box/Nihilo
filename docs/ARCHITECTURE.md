@@ -339,6 +339,8 @@ pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalRep
 pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop>;
 /// What copper adds to the voltage of every resistor through which a current is measured.
 pub fn shunts(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<ShuntReport>;
+/// The loop of every power stage in which current stops at once, and the volts that this makes.
+pub fn hot_loops(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<HotLoop>;
 /// Heat of switching transistors, coils and cables by formulas: `Leg`, `Fet`, `copper_watts`.
 pub mod losses;
 /// Copper under a current that does not last: `Strip`.

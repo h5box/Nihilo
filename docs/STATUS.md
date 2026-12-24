@@ -153,11 +153,14 @@ that out: see on the first boards by how much.
   if its worst second lasted. Write a scenario in which it sounds from start to end; then it
   is an error. Lost volts (`P002`) count in every second. Seconds are counted from the start
   of the scenario, so a load that is on for less than two may be seen in part only.
-- With four and six layers copper loses volts in all of them, but heat (`P001`) and emissions still
-  know the two outer ones only: heat comes out too high, since planes inside would spread it. The
+- With four and six layers heat and lost volts count all of them; emissions still know the two
+  outer ones only and see no ground plane inside. The
   build of the board is that of the reference factory's standard one, whatever the order says.
 - Shunts are judged (`P008`) by the average of their current. One in the phase of a motor has none
   and is passed over.
+- The overshoot of a power stage (`P009`) takes the largest current of the runs over 1 us, and knows
+  how fast a transistor turns off only from a resistor at its gate or a driver whose pin states its
+  resistance. Drivers with a set current state none.
 - What a switching power stage loses at its edges is known as a formula for whoever calls
   `nihilo_physics::losses`; no command prints it. It knows neither the inductance of the
   board nor how a real driver sags. Recovery of the body diode counts only if somebody states

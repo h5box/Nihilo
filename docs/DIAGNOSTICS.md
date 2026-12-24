@@ -912,6 +912,22 @@ edges of the two pads, between them, with a thin track for each side that carrie
 and lay both tracks beside each other to the amplifier. Where one side is ground, its tap must not
 simply go into the ground area: give the amplifier's negative input its own track to the pad.
 
+### P009 - A transistor gets too many volts when it turns off
+
+The current of a power stage jumps from one switch to the other within nanoseconds. The loop from
+the capacitors through both switches and back has an inductance, some 1 to 10 nanohenries, and
+answers with volts that come on top of the supply: 20 A that stop within 5 ns in 5 nH make 20 V. It
+is an error if the loop alone is too long, a warning if it is too much together with our estimate of
+where the current runs inside the parts.
+
+Put ceramic capacitors right beside the two switches, on the same side, and lay ground without a gap
+into the layer right below, with several vias at both ends: on four layers a loop has a third of the
+inductance that it has on two. A larger resistor at the gate turns the transistor off more slowly
+and warms it more. A transistor for more volts is the last resort.
+
+The warning that no capacitor lies beside a stage means that none is connected between its supply
+and its ground at all, or that no copper leads there.
+
 ## Reading boards back
 
 `nihilo decompile` tells with these what it could not read, what it assumed and what is left to
