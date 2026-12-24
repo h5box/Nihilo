@@ -310,29 +310,28 @@ impl<'a> Bench<'a> {
         Ok(from)
     }
 
-    /// What a meter shows in the end that nobody takes off, and before that at each of these moments.
-    /// [`OPEN_OHMS`] if there is no end in sight.
-    pub fn lasting(&mut self, from: NetId, to: NetId, moments: &[f64]) -> Result<(Vec<f64>, f64), Diag> {
+    /// What a meter shows that nobody takes off: at each of [`station::WAITS`] and later, and in the
+    /// end, which comes at infinity. [`OPEN_OHMS`] or nothing if there is no end in sight.
+    pub fn lasting(&mut self, from: NetId, to: NetId) -> Result<Vec<(f64, f64)>, Diag> {
         let from = self.touch(from, to)?;
         let start = self.s.now();
-        let at = |b: &mut Self, t: f64| {
-            b.s.run_until(start + t)?;
-            b.s.volts(0, from)
-        };
-        let before = moments.iter().map(|t| at(self, *t).map(shown)).collect::<Result<Vec<f64>, Diag>>()?;
-        let [one, two, three] = [1.0, 2.0, 3.0].map(|n| at(self, n * station::CLIMB));
-        let (one, two, three) = (one?, two?, three?);
+        let mut volts = Vec::new();
+        for t in station::WAITS.into_iter().chain([0.5, 1.0, 2.0, 3.0].map(|n| n * station::CLIMB)) {
+            self.s.run_until(start + t)?;
+            volts.push((t, self.s.volts(0, from)?));
+        }
+        let [.., (_, one), (_, two), (_, three)] = volts[..] else { unreachable!("three looks") };
         // What fills up comes nearer to its end by the same share in the same time.
         let (first, second) = (two - one, three - two);
-        let still = second.abs() < 1e-6 * station::OHMS_VOLTS;
         let share = second / first;
         let end = match share {
-            _ if still => three,
+            _ if second.abs() < 1e-6 * station::OHMS_VOLTS => three,
             0.0..0.9 => three + second * share / (1.0 - share),
             _ if second > 0.0 => station::OHMS_VOLTS,
             _ => 0.0,
         };
-        Ok((before, shown(end)))
+        volts.push((f64::INFINITY, end));
+        Ok(volts.into_iter().map(|(t, v)| (t, shown(v))).collect())
     }
 
     /// Charges a net of the board at rest from the source for resistances. A meter is read as soon as

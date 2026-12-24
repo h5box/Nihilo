@@ -180,17 +180,21 @@ pub fn ranges(
             limits::at_any_moment(action, now, &column(k, &later), digit(k))
         };
         let mut spreads: Vec<Spread> = (0..count).map(one).collect();
-        if let (true, TestAction::MeasureOhms { from, to, .. }) = (climbs.contains(&i), action) {
+        if let (true, TestAction::MeasureOhms { from, to, after_seconds, .. }) = (climbs.contains(&i), action) {
             let jobs: Vec<usize> = (0..runs).collect();
-            let end = |run: &usize| {
+            let later = |run: &usize| {
                 let edge = |f: usize| if spread::at_high_edge(*run, f) { 1.0 } else { 0.0 };
                 let (board, room) = spread::board(&good.design, factors_of_all, true, edge);
-                Ok::<_, Diag>(Bench::new(good, &board, room)?.lasting(*from, *to, &[])?.1)
+                let all = Bench::new(good, &board, room)?.lasting(*from, *to)?;
+                let all = all.into_iter().filter(|(t, _)| t >= after_seconds).map(|(_, ohms)| ohms);
+                // It may fall before it climbs.
+                Ok::<_, Diag>(all.fold((f64::INFINITY, 0.0), |(low, high), v| (v.min(low), v.max(high))))
             };
-            let ends = w.each(&jobs, end, |_, _| None)?.into_iter().collect::<Result<Vec<f64>, Diag>>()?;
-            let s = limits::spread(action, &ends, factors);
-            spreads[0].low = spreads[0].low.min(s.low);
-            spreads[0].high = if s.high >= station::LEAKY { OPEN_OHMS } else { spreads[0].high.max(s.high) };
+            let (lows, highs): (Vec<f64>, Vec<f64>) =
+                w.each(&jobs, later, |_, _| None)?.into_iter().collect::<Result<Vec<_>, Diag>>()?.into_iter().unzip();
+            let (low, high) = (limits::spread(action, &lows, factors).low, limits::spread(action, &highs, factors).high);
+            spreads[0].low = spreads[0].low.min(low);
+            spreads[0].high = if high >= station::LEAKY { OPEN_OHMS } else { spreads[0].high.max(high) };
         }
         if c.signs.iter().zip(&spreads).any(|((_, sign), s)| !sign.holds(s.low, s.high)) {
             let who = blamed(&|k| c.signs.iter().zip(&numbers[k]).any(|((_, sign), v)| !sign.holds(*v, *v)));
@@ -240,12 +244,13 @@ fn climbing(good: &Stand, all: &mut [Candidate]) -> Result<Vec<usize>, Diag> {
         let TestAction::MeasureOhms { from, to, .. } = c.step.action else { continue };
         let mut b = Bench::new(good, &good.design, Room::USUAL)?;
         let Reading::Number(soon) = b.step(&c.step.action) else { continue };
-        let (after, end) = b.lasting(from, to, &station::WAITS)?;
-        if soon >= OPEN_OHMS || (end - soon).abs() <= station::ohms_error(soon) {
+        let later = b.lasting(from, to)?;
+        if soon >= OPEN_OHMS || later.iter().all(|(_, v)| (v - soon).abs() <= station::ohms_error(soon)) {
             continue;
         }
-        let near = after.iter().position(|v| *v < OPEN_OHMS && *v >= station::NEAR * end);
-        let wait = station::WAITS[near.unwrap_or(0)];
+        let end = later.last().map_or(OPEN_OHMS, |x| x.1);
+        let near = |v: f64| v >= station::NEAR * end && v <= end / station::NEAR;
+        let wait = station::WAITS.into_iter().zip(&later).find(|(_, (_, v))| near(*v)).map_or(station::WAITS[0], |(t, _)| t);
         if let TestAction::MeasureOhms { after_seconds, .. } = &mut c.step.action {
             *after_seconds = wait;
         }

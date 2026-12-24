@@ -463,7 +463,8 @@ fn taking_turns(d: &Design, net: NetId) -> Vec<PinRef> {
 /// it is no less than what is said here. How it divides among several is a guess. Of a bridge, see
 /// [`taking_turns`].
 fn switched(d: &Design, net: NetId, amps: &[f64]) -> Option<(Currents, Paths)> {
-    let real = |r: &PinRef| d.def(r.part).on_board() && d.def(r.part).class != PartClass::TestPoint;
+    let wired = |r: &PinRef| d.def(r.part).class != PartClass::TestPoint || d.plugs.iter().any(|(_, real)| real == r);
+    let real = |r: &PinRef| d.def(r.part).on_board() && wired(r);
     let mut pins: Vec<(PinRef, Known)> = d.pins_on(net).map(|(r, _)| r).filter(real).map(|r| (r, known(d, r, amps))).collect();
     let size = |k: &Known| if let Known::Amps(a) = k { *a } else { 0.0 };
     let turns = taking_turns(d, net);
@@ -745,16 +746,21 @@ mod tests {
     /// transistors take turns, so all of both goes out there.
     #[test]
     fn a_motor_on_a_bridge() {
-        let look = |upper: &str, low: &str| {
+        let look = |upper: &str, low: &str, end: &str| {
             let mut p = Project::detached();
+            // A hole for a wire is no contact, but what is soldered to it takes the current.
+            let free = if end == "one.P1" { "one.P1 -- X; " } else { "" };
             let source = format!(
                 "use transistor/ao3400a, transistor/ao3401a, connector/header, passive
+                part Pad {{ class test-point; pin 1 P passive; footprint \"X\" {{ pad 1 tht circle 4mm x 4mm at 0mm 0mm drill 2mm }}; body 2mm x 2mm x 5mm leads 3mm }}
+                part Winding {{ class harness; pin 1 A passive; pin 2 B passive; pin 3 C passive; model {{ inductor l A s henries 1mH; inductor k s B henries 1mH; inductor j s C henries 1mH }} }}
                 device T {{
                     net VBUS 5V; net GND ground; net G; net K; net X; net LOW
                     {upper}
                     lower: Ao3400a; lower.D -- X; lower.S -- {low}; lower.G -- K
                     LOW -- shunt: Res(100) -- GND
-                    one: Header4; one.P1 -- X; one.P2 -- VBUS; one.P3 -- G; one.P4 -- GND
+                    pad: Pad; pad.P -- X; bed: Pad; bed.P -- X; harness {{ m: Winding; m.A -- {end}; m.B -- one.P4; m.C -- one.P2 }}
+                    one: Header4; {free}one.P2 -- VBUS; one.P3 -- G; one.P4 -- GND
                     board {{ size 50mm x 38mm }}
                 }}"
             );
@@ -764,12 +770,14 @@ mod tests {
             let amps = averages(&one(&d, &[("upper", 3.0), ("lower", 1.5)]));
             let (pins, paths) = switched(&d, d.net_by_name("X").unwrap(), &amps).unwrap();
             assert!(pins.values().sum::<f64>().abs() < 1e-12 && paths == Paths::Through, "{pins:?}");
-            pins.iter().find(|(p, _)| d.pin_path(**p) == "one.P1").map_or(0.0, |x| x.1.abs())
+            pins.iter().find(|(p, _)| d.pin_path(**p) == end).map_or(0.0, |x| x.1.abs())
         };
         let nmos = "upper: Ao3400a; upper.D -- VBUS; upper.S -- X; upper.G -- G";
         let pmos = "upper: Ao3401a; upper.S -- VBUS; upper.D -- X; upper.G -- G";
         for upper in [nmos, pmos] {
-            assert_eq!([look(upper, "GND"), look(upper, "LOW")], [4.5, 4.5], "{upper}");
+            for end in ["one.P1", "pad.P"] {
+                assert_eq!([look(upper, "GND", end), look(upper, "LOW", end)], [4.5, 4.5], "{upper} {end}");
+            }
         }
     }
 
