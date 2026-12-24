@@ -15,9 +15,11 @@ mod machine;
 mod power;
 mod signal;
 mod stop;
+mod traffic;
 
-pub use machine::check_machine;
+pub use machine::{Feed, Hold, Numbers, check_machine, numbers};
 use nihilo_ir::{Design, Diags};
+pub use traffic::Busy;
 
 /// Runs every rule. An empty result means: no reason found why this cannot work.
 pub fn check(d: &Design) -> Diags {

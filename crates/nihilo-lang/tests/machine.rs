@@ -11,7 +11,7 @@ const DRIVE: &str = "use a/parts\ndevice Drive {\nnet V 12V\nnet GND ground\nhar
                      in.G -- GND\nin.D -- r: Res(1k) -- GND\nmotor: Motor\nmotor.A -- V\nmotor.B -- GND\n}\n";
 const PARTS: &str = "package \"1.0.0\"\n\
     part Bench { class harness; pin 1 P power-out; pin 2 N ground; stimulus volts 12V 0V..30V \"supply\"; model { supply s P N volts volts } }\n\
-    part Plug { class connector; pin 1 V passive max 3A; pin 2 D passive max 3A; pin 3 G passive max 3A\nfootprint \"P\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n\
+    part Plug { class connector; pin 1 V passive max 3A; pin 2 D passive max 3A; pin 3 G passive max 3A; pin M1 TAB no-connect\nfootprint \"P\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad M1 circle 1mm x 1mm at 6mm 0mm } }\n\
     part Key { class switch; pin 1 A passive; pin 2 B passive; stimulus pressed 0 0..1 \"a finger\"; model { switch s A B }\nfootprint \"K\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
     part Motor { class other; pin 1 A passive; pin 2 B passive; pin 3 SHAFT passive\nport shaft SHAFT { shaft SHAFT }\nfootprint \"M\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n";
 
@@ -171,7 +171,7 @@ fn what_people_get_wrong() {
         ("safe brake", "safe break", "found `break`; one of coast, damp, hold, brake"),
         ("m/motor.SHAFT", "motor.SHAFT", "E021 expected a unit, found `motor.SHAFT`"),
         ("m/motor.SHAFT", "m/motor.A", "J015 m/motor.A is no shaft; in m there turn motor.SHAFT"),
-        ("m/motor.SHAFT", "m/motor.AXLE", "E040 motor has no pin `AXLE`; it has A, B, SHAFT"),
+        ("m/motor.SHAFT", "m/motor.AXLE", "E040 motor has no pin `AXLE`; in m there turn motor.SHAFT"),
         ("efficiency 90%", "efficiency 110%", "a percentage above 0% and up to 100%"),
         ("torque 20Nm", "force 20N", "E020 a hinge has a torque; `torque 20Nm`"),
         ("material steel", "material wood", "one of aluminium, steel, PLA"),
@@ -245,8 +245,10 @@ fn devices_keep_their_own_mistakes() {
 #[test]
 fn a_machine_is_no_device() {
     let dir = project("no-device");
+    std::fs::write(dir.0.join("hw/main.nhl"), whole("", "")).unwrap();
     let e = nihilo_lang::Project::load(&dir.0).unwrap_err();
     assert!(e.0[0].code == "E002" && e.0[0].message.contains("describes a machine"), "{e:?}");
+    assert!(e.0[0].help.as_ref().unwrap().contains("`nihilo -C hub ..`, `nihilo -C drives/one ..`"), "{e:?}");
     assert!(matches!(Found::load(&dir.0.join("hub")), Ok(Found::Device(_))));
 }
 

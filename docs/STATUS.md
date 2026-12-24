@@ -48,8 +48,7 @@ way there:
   more than 30 K warmer than the board in 2 of 12 for 3 and 4 A and in 7 of 12 for 8 and 10 A, where parts
   stood too close; `crates/nihilo-fab/tests/power.rs` makes such boards. KiCad's
   project has the distances by voltage as rules, but not the pairs, whose names KiCad wants to end
-  in P and N. What a machine of several boards costs can be calculated (`machine_cost`), but no
-  command asks for it before there are machines. Pads of one part are
+  in P and N. Pads of one part are
   taken to be as far apart as their voltage needs.
 - Pairs are laid on their own layer, and through the board where there is a second layer next to
   ground: with two layers and with six, not with four, where the solder side has supplies above it.
@@ -131,8 +130,8 @@ joint does within a step is not recorded. The shaft of a motor turns with the ci
 hangs on it pulls evenly for that time. Bodies pass through each other. The angles before 0 s are those of `pose`, whatever
 the parts on a shaft say about where they are.
 
-What `check` does not see: how long a stop takes, and what motors feed back meanwhile; how full a
-bus is, its rate and the length of its line; how warm a wire gets; tracks and contacts on the way of
+What `check` does not see: how long a stop takes, and what motors feed back meanwhile; whether the
+frames that `bus` lists are those the firmware sends, and whether the line is short enough for its rate; how warm a wire gets; tracks and contacts on the way of
 a supply, and parts in its ground; whether bodies hit each other. The mass of a unit is that of a
 point. Closed chains and a base that moves cannot be said.
 

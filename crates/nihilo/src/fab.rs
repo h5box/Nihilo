@@ -84,6 +84,10 @@ impl Fab {
         (self.effort, self.seed) == (effort(), seed())
     }
 
+    pub fn layout(&self) -> LayoutOptions {
+        LayoutOptions { seed: self.seed, effort: self.effort }
+    }
+
     pub fn run(&self, ctx: &mut Context) -> Done {
         if let Found::Machine(m) = Found::load(&ctx.dir)? {
             return whole::fab(self, &m, ctx);
@@ -92,7 +96,7 @@ impl Fab {
             Ok(s) => s,
             Err(outcome) => return Ok(outcome),
         };
-        let options = LayoutOptions { seed: self.seed, effort: self.effort };
+        let options = self.layout();
         if self.draft {
             return Ok(draft(s, &options, &mut ctx.watch()));
         }
