@@ -412,8 +412,9 @@ are those it had while it lay flat: `wall.back` is the free end, and `wall.top` 
 or z of the solid; a torque turns about an axis through the middle of these sides. Loads with the same name act
 together, others one at a time. `hold` names the sides that do not move. The computed stress is held against the strength of
 the material, and for prints also against that between the layers, which lie flat in x and y:
-`solids` and `check` say how many times the load the solid holds, and warn below twice (`M007`). That takes
-some seconds for each load. A side is called as at an edge; `foot` alone means all its sides.
+`solids` and `check` say how many times the load the solid holds, and warn below twice (`M007`). Look at the line below it, too: where the
+solid gives way most, how far and in which direction, for a load that points the wrong way passes as easily. That takes
+some seconds for each load, once. A side is called as at an edge; `foot` alone means all its sides.
 
 `hold screws with "M4" "8.8" into "6061" 8mm` says that screws of this size and class sit in the holes `screws`, 8 mm deep in a
 thread in that material; without `into` they have nuts. Then you also hear how many times the load they hold (`M008`). The
@@ -1078,7 +1079,8 @@ All parts of a device that ask for the same name share one answer, and all that 
 share the warmth of the room.
 
 **`behavior "file.c"`** adds what circuit elements cannot express, written in C
-against `nh_model.h`. **`driver`** lists the C files compiled into every firmware that has
+against `nh_model.h`. `long` has 32 bits on Windows and 64 elsewhere: `int64_t` is the same
+everywhere. **`driver`** lists the C files compiled into every firmware that has
 this part, and the headers firmware includes to use them; headers that only the driver itself
 needs lie beside it unnamed. A device that needs only the driver, because the button is on another board of the
 machine, says `use switch/ts1187a` and includes the header. Both may name a file of a package that this one uses, so that

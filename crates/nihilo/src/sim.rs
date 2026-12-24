@@ -47,8 +47,8 @@ pub struct Sim {
     #[serde(default)]
     exact: bool,
     /// Keep pace with the clock on the wall until it is interrupted, or for so many seconds, and
-    /// open a pseudo terminal for each serial cable to a computer. With a scenario its steps
-    /// happen, without one nothing does
+    /// open a pseudo terminal, on Windows a TCP port, for each serial cable to a computer. With a
+    /// scenario its steps happen, without one nothing does
     #[arg(long, value_name = "SECONDS", num_args = 0..=1, require_equals = true, conflicts_with_all = ["wave", "frames"])]
     #[serde(skip)]
     live: Option<Option<f64>>,
