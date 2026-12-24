@@ -190,10 +190,24 @@ pub fn word(v: Verdict) -> &'static str {
     }
 }
 
+/// Which scenario tells whether the device survived, and why not another one: a line each.
+pub fn judged(r: &RedteamReport) -> String {
+    let Some(by) = &r.judged_by else { return String::new() };
+    let mut out = format!("judged by scenario `{by}`, unless a finding names another\n");
+    for p in &r.passed_over {
+        let _ = if p.kept_by_the_dead.is_empty() {
+            writeln!(out, "  not by `{}`: a dead device, or one whose firmware stands still, passes it as well", p.scenario)
+        } else {
+            writeln!(out, "  not by `{}`, which promises more: a dead device keeps {} as well", p.scenario, listed(&p.kept_by_the_dead, 3))
+        };
+    }
+    out
+}
+
 /// One line per kind of attack; one per attack where something is wrong, or when
 /// single ones were asked for.
 pub fn text(r: &RedteamReport, all: bool) -> String {
-    let mut out = String::new();
+    let mut out = judged(r);
     let mut kinds: Vec<&str> = Vec::new();
     for a in &r.attacks {
         if !kinds.contains(&a.category.as_str()) {
@@ -272,7 +286,7 @@ fn digest(d: &Design, r: &RedteamReport) -> Value {
             "findings": a.findings, "reproduce": a.reproduce, "waves": waves,
         })
     };
-    json!({ "attacks": r.attacks.iter().map(attack).collect::<Vec<_>>(), "seconds": r.seconds, "host_seconds": r.host_seconds })
+    json!({ "attacks": r.attacks.iter().map(attack).collect::<Vec<_>>(), "seconds": r.seconds, "host_seconds": r.host_seconds, "judged_by": r.judged_by, "passed_over": r.passed_over })
 }
 
 #[cfg(test)]
@@ -292,7 +306,27 @@ mod tests {
     }
 
     fn report(attacks: Vec<AttackResult>) -> RedteamReport {
-        RedteamReport { attacks, seconds: 9.0, host_seconds: 2.0 }
+        RedteamReport { attacks, seconds: 9.0, host_seconds: 2.0, judged_by: Some("boot".into()), passed_over: Vec::new() }
+    }
+
+    #[test]
+    fn who_judges_comes_first() {
+        let over = |scenario: &str, dead: &[&str]| PassedOver {
+            scenario: scenario.into(),
+            kept_by_the_dead: dead.iter().map(|s| s.to_string()).collect(),
+        };
+        let r = RedteamReport { passed_over: vec![over("night", &["volts q.G ..1V"]), over("idle", &[])], ..report(vec![]) };
+        let text = text(&r, false);
+        let lines: Vec<&str> = text.lines().take(3).collect();
+        assert_eq!(
+            lines,
+            [
+                "judged by scenario `boot`, unless a finding names another",
+                "  not by `night`, which promises more: a dead device keeps `volts q.G ..1V` as well",
+                "  not by `idle`: a dead device, or one whose firmware stands still, passes it as well",
+            ]
+        );
+        assert_eq!(judged(&RedteamReport { judged_by: None, ..r }), "");
     }
 
     fn load(contact: &str, pin: &str, value: f64) -> Diag {

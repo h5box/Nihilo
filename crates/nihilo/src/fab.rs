@@ -113,6 +113,7 @@ impl Fab {
             k.found.push(Diag::note("F040", "build/fab still holds an earlier package").help(help));
         }
         let mut text = "no package: a factory gets nothing that is known to fail\n".to_string();
+        text += &k.attacks.as_ref().map(redteam::judged).unwrap_or_default();
         let mut result = Value::Null;
         // What ran is worth a look, unless the source is another one by now.
         if touched.is_empty() && !k.runs.is_empty() && !ctx.cancelled() {

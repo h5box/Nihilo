@@ -188,7 +188,12 @@ const FOLLOWS_AMBIENT: &str = "temperature";
 
 /// What a promise is about; the more different ones, the more a scenario says.
 pub fn subject(e: &Expectation) -> Option<String> {
-    let about = match e {
+    about(e).filter(|_| !e.suits_the_dead())
+}
+
+/// The same, even if a dead device would do.
+pub fn about(e: &Expectation) -> Option<String> {
+    Some(match e {
         Expectation::Received { part, .. } => format!("text {part}"),
         Expectation::NotReceived { .. } => return None,
         Expectation::Volts { net, .. } => format!("volts {net}"),
@@ -198,8 +203,7 @@ pub fn subject(e: &Expectation) -> Option<String> {
         | Expectation::LitThroughout { part, .. }
         | Expectation::Color { part, .. }
         | Expectation::ColorThroughout { part, .. } => format!("light {part}"),
-    };
-    (!e.suits_the_dead()).then_some(about)
+    })
 }
 
 /// The net whose edges a promise counts.

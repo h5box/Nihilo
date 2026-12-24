@@ -1062,7 +1062,10 @@ the CH32V003 up to 1.3 s in a minute: let the scenario look that much earlier an
 
 What a device does on purpose when its sensor reads far more than usual is no failure. Write a
 scenario that sets the sensor so far and tells what comes of it: promises that break there do
-not count in the attacks on this sensor.
+not count in the attacks on this sensor. One kind counts all the same: the voltage of a net that
+the source declares as a supply (`net VOUT 5V`) has to hold whatever a sensor reads. If the
+device may switch that output off, promise something else about it, such as the voltage at the
+gate of the transistor that switches it.
 
 ### R006 - An attack brings an input to a level nobody guarantees
 
@@ -1083,6 +1086,11 @@ scenario promises anything that a dead device, or one whose firmware stands stil
 to do when it begins while the device is at work: there is none, or it only holds right after
 power-up. Write one about what the device does all the time: what it says, shows, switches.
 Until then the attacks tell what is damaged and nothing else, and none counts as survived.
+
+`redteam` and `fab` say which scenario they judge by: the one that promises most, of those the
+shortest. A promise that a dead device keeps as well (`volts q.G ..1V`, `current d1 ..1uA`) counts
+for nothing there. A scenario that would come first with these promises is named together with
+them.
 
 ### R009 - Contacts that were not struck
 
