@@ -563,7 +563,8 @@ first, then those stocked on the assembly line (`basic` is 1), then the cheapest
 one that nothing uses is a mistake. Lines
 that begin with `#` are comments. Prices are `0.0012` or `100:0.0012 1000:0.0009`. To insist
 on a product or a size, name the column: `Cap(1uF, footprint: "0805")` or
-`Res(1k, mpn: "0603WAF1001T5E")`. No row, no part: Nihilo does not invent components. The
+`Res(1k, mpn: "0603WAF1001T5E")`. The order number alone is enough, `Schottky(mpn: "SS34")`: the
+row has the numbers. No row, no part: Nihilo does not invent components. The
 first `param` is the value of the part: it stands in the parts list and on the drawing.
 Firmware is told the numbers of the parts on the board, so that nothing has to be written
 twice: `param window ratio 50%` of a part named `light` is `BOARD_LIGHT_WINDOW_PPM 500000` in

@@ -11,8 +11,8 @@ device Slow {
     y: Fc135
     y.X1 -- XIN
     y.X2 -- XOUT
-    XIN -- c1: Cap(39pF) -- GND
-    XOUT -- c2: Cap(39pF) -- GND
+    XIN -- c1: Cap(47pF) -- GND
+    XOUT -- c2: Cap(47pF) -- GND
     harness {
         supply: BenchSupply
         supply.P -- XIN

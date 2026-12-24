@@ -192,8 +192,12 @@ fn capacitors_are_of_the_kind_that_the_datasheet_names() {
 /// AN2867 of STMicroelectronics: C1 = C2 = 2 (CL - Cs), and two alike are half of one.
 #[test]
 fn a_crystal_gets_the_load_it_is_made_for() {
-    let quartz = |caps: &str| with(&format!("net XI\nnet XO\nXI -- y: Quartz -- XO\nri: Res(1M)\nri.A -- XI\nri.B -- XO\n{caps}"));
-    let two = |c: &str| quartz(&format!("XI -- ca: Cap({c}) -- GND\nXO -- cb: Cap({c}) -- GND"));
+    // Ends without a capacitor lead nowhere, which is another rule's.
+    let quartz = |caps: &str| {
+        let found = with(&format!("net XI\nnet XO\nXI -- y: Quartz -- XO\n{caps}"));
+        found.into_iter().filter(|c| c != "C002").collect::<Vec<_>>()
+    };
+    let two = |c: &str| quartz(&format!("XI -- ca: Small({c}) -- GND\nXO -- cb: Small({c}) -- GND"));
     assert_eq!(two("15pF"), [""; 0]);
     assert_eq!(two("18pF"), [""; 0]);
     // Whoever takes the number of the datasheet for that of each capacitor is still near enough; three times it is not.
@@ -201,8 +205,8 @@ fn a_crystal_gets_the_load_it_is_made_for() {
     assert_eq!(two("4.7pF"), ["C017"]);
     assert_eq!(quartz(""), ["C017"]);
     // One alone leads nowhere for the current of the crystal, one from end to end does.
-    assert_eq!(quartz("XI -- ca: Cap(15pF) -- GND"), ["C017"]);
-    assert_eq!(quartz("XI -- ca: Cap(8.2pF) -- XO"), [""; 0]);
+    assert_eq!(quartz("XI -- ca: Small(15pF) -- GND"), ["C017"]);
+    assert_eq!(quartz("XI -- ca: Small(8.2pF) -- XO"), [""; 0]);
 }
 
 #[test]

@@ -1,6 +1,7 @@
-// C020
+// S003
 // Ground and supply are exchanged: both diodes conduct from one to the other.
 use diode/series-pair
+use passive
 use world/bench-supply
 
 device Turned {
@@ -11,10 +12,15 @@ device Turned {
     clamp.A -- V3V3
     clamp.K -- GND
     clamp.AK -- FAST
+    FAST -- r: Res(10k) -- GND
     harness {
         supply: BenchSupply
         supply.P -- V3V3
         supply.N -- GND
     }
     board { test-points none }
+}
+
+scenario on for 100ms {
+    at 0s set supply.volts 3.3V
 }

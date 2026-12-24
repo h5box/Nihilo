@@ -1637,7 +1637,8 @@ impl PartTemplate {
                 return Err(Diag::error("E031", format!("`{name}` is given twice")).at(&arg.span));
             }
         }
-        if let Some(p) = self.params.iter().find(|p| p.default.is_none() && !given.contains_key(&p.name)) {
+        let answered = |p: &Param| self.by_number(&given) && self.catalog.columns.contains(&p.name);
+        if let Some(p) = self.params.iter().find(|p| p.default.is_none() && !given.contains_key(&p.name) && !answered(p)) {
             return Err(Diag::error("E031", format!("{} needs `{}`", self.def.name, p.name)).at(at));
         }
         if self.params.is_empty() && self.catalog.rows.len() > 1 && !given.contains_key("mpn") && !given.contains_key("lcsc") {
@@ -1649,6 +1650,11 @@ impl PartTemplate {
             return Err(Diag::error("E031", format!("{} is a family: which one?", self.def.name)).at(at).help(help));
         }
         Ok(given)
+    }
+
+    /// Whether these arguments name one product, so that its row has all the numbers.
+    fn by_number(&self, given: &Row) -> bool {
+        ["mpn", "lcsc"].iter().any(|c| given.contains_key(*c) && self.catalog.columns.iter().any(|x| x == c))
     }
 
     /// The parameter that comes first, set to what `arg` says.
@@ -1664,7 +1670,10 @@ impl PartTemplate {
         let mut env = Row::new();
         for p in &self.params {
             let mut v = given.get(&p.name).or(p.default.as_ref()).cloned();
-            if let (Some(ParamValue::Num(q)), Some(min)) = (&mut v, minimums.get(&p.name))
+            if self.by_number(&given) && self.catalog.columns.contains(&p.name) && !given.contains_key(&p.name) {
+                // The row says it. What the device demands of it still has to be met.
+                v = minimums.get(&p.name).zip(p.unit).map(|(min, unit)| ParamValue::Num(Quantity::new(*min, unit)));
+            } else if let (Some(ParamValue::Num(q)), Some(min)) = (&mut v, minimums.get(&p.name))
                 && !given.contains_key(&p.name)
             {
                 q.value = q.value.max(*min);

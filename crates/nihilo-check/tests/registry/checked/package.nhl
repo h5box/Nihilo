@@ -90,6 +90,18 @@ part Picky {
     footprint "picky" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm }
 }
 
+// Of any size.
+part Small {
+    class capacitor
+    param value capacitance
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { capacitor c A B farads value }
+    source { mpn "SMALL"; price 0.01USD }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
 part Quartz {
     class crystal
     pin 1 X1 passive

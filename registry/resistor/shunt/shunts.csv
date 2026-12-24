@@ -1,5 +1,5 @@
-mpn,lcsc,value,ambient,usd,datasheet,basic
-HoJLR2512-3W-1mR-1%,C2903470,1mohm,-55C..170C,10:0.0832 100:0.0696 300:0.0626 1000:0.0569 4000:0.0471 8000:0.0458,https://datasheet.lcsc.com/datasheet/pdf/749b40b0a6de242e019389d2ec03c097.pdf,0
-HoLLR2512-3W-2mR-1%,C2994640,2mohm,-55C..170C,5:0.0693 50:0.0584 150:0.0528 500:0.0482 2500:0.0374 4000:0.0363,https://datasheet.lcsc.com/datasheet/pdf/a6c04b348627a06d1c2e9d73fb46c6ff.pdf,0
-HoJLR2512-3W-5mR-1%,C2903482,5mohm,-50C..170C,5:0.0964 50:0.0818 150:0.0744 500:0.0682 2500:0.0458 4000:0.0444,https://datasheet.lcsc.com/datasheet/pdf/bf6eace094b76bcd756cc1a79c576936.pdf,0
-HoYLR2512-3W-10mR-1%,C5375464,10mohm,-55C..170C,10:0.0523 100:0.0436 300:0.0392 1000:0.0355 4000:0.0274 8000:0.0265,https://datasheet.lcsc.com/datasheet/pdf/7943f454388b1f3038193f102b02535d.pdf,0
+mpn,lcsc,value,amps,peak,ambient,usd,datasheet,basic
+HoJLR2512-3W-1mR-1%,C2903470,1mohm,54.77A,122.47A,-55C..170C,10:0.0832 100:0.0696 300:0.0626 1000:0.0569 4000:0.0471 8000:0.0458,https://datasheet.lcsc.com/datasheet/pdf/749b40b0a6de242e019389d2ec03c097.pdf,0
+HoLLR2512-3W-2mR-1%,C2994640,2mohm,38.73A,,-55C..170C,5:0.0693 50:0.0584 150:0.0528 500:0.0482 2500:0.0374 4000:0.0363,https://datasheet.lcsc.com/datasheet/pdf/a6c04b348627a06d1c2e9d73fb46c6ff.pdf,0
+HoJLR2512-3W-5mR-1%,C2903482,5mohm,24.49A,,-50C..170C,5:0.0964 50:0.0818 150:0.0744 500:0.0682 2500:0.0458 4000:0.0444,https://datasheet.lcsc.com/datasheet/pdf/bf6eace094b76bcd756cc1a79c576936.pdf,0
+HoYLR2512-3W-10mR-1%,C5375464,10mohm,17.32A,,-55C..170C,10:0.0523 100:0.0436 300:0.0392 1000:0.0355 4000:0.0274 8000:0.0265,https://datasheet.lcsc.com/datasheet/pdf/7943f454388b1f3038193f102b02535d.pdf,0

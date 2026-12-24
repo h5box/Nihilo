@@ -14,8 +14,9 @@ part Shunt {
     through A B
     // Its value moves by 50 ppm per degree at most, that of 1 mohm by 250 ppm: left out, for nobody says which way.
     model { resistor r A B ohms value }
-    // Up to 70 C, falling to nothing at 170 C.
-    rating { watts 3W; ambient ambient }
+    // Up to 70 C, falling to nothing at 170 C. The current is the one that makes 3 W, as the documents have it; how
+    // much more it bears for 5 seconds stands there for 1 mohm.
+    rating { watts 3W; amps amps; peak-amps peak; ambient ambient }
     // Without a direction, so it lies right either way.
     source { maker "Milliohm"; cpl 0deg; as-of "2026-12-24" }
     // The wires that measure leave the pads on their inner sides, between them: at 1 mohm the solder

@@ -4,7 +4,7 @@
 //!
 //! `NIHILO_PACKAGES=sensor/,power/ap2112k` takes only packages whose path begins so.
 
-use nihilo_ir::{Diag, Fidelity, PartDef, PinKind, Severity, Sourcing};
+use nihilo_ir::{Diag, Fidelity, Footprint, PadKind, PartDef, PinKind, Severity, Sourcing};
 use nihilo_lang::{PackageInfo, Project, Registry, TESTS, compile, describe};
 use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
 use std::collections::{BTreeMap, BTreeSet};
@@ -15,8 +15,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 #[path = "packages/limits.rs"]
 mod limits;
 
+/// `NIHILO_PACKAGES_ROOT` names another directory, such as one with a mistake in it.
 fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry").canonicalize().unwrap()
+    let own = || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry");
+    std::env::var_os("NIHILO_PACKAGES_ROOT").map_or_else(own, PathBuf::from).canonicalize().unwrap()
 }
 
 /// The packages as they are on the disk, not as they were when this was compiled.
@@ -247,6 +249,49 @@ fn two_readers_agree_about_the_pins() {
             }
         };
         wrong.extend(found.into_iter().map(|f| format!("{path}: {f}")));
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Footprints that do not count around the case, and why.
+const NOT_AROUND: &[(&str, &str)] = &[];
+
+/// Twice the area around which the pads 1, 2, 3 .. run, square millimetres: positive if they go
+/// counter-clockwise. `None` for less than three, and for those that lie in one row.
+fn turning(fp: &Footprint) -> Option<f64> {
+    let mut at: BTreeMap<u32, (f64, f64)> = BTreeMap::new();
+    for p in fp.pads.iter().filter(|p| p.kind != PadKind::Via) {
+        // Several pads of one number lie together.
+        at.entry(p.num.parse().ok()?).or_insert((p.x, p.y));
+    }
+    let mut at: Vec<(f64, f64)> = at.into_values().collect();
+    // The one in the middle below the case comes last and is no part of the row.
+    let middle = |(x, y): (f64, f64)| x.abs() < 0.3 && y.abs() < 0.3;
+    if at.len() > 4 && middle(at[at.len() - 1]) {
+        at.pop();
+    }
+    let next = at.iter().cycle().skip(1);
+    let area: f64 = at.iter().zip(next).map(|(a, b)| a.0 * b.1 - b.0 * a.1).sum();
+    (at.len() > 2 && area.abs() > 0.1).then_some(area)
+}
+
+/// A case is counted counter-clockwise when it is seen from above. A footprint that was drawn
+/// from the view below runs the other way, and every pad but two carries the wrong net.
+#[test]
+fn pads_run_counter_clockwise() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    for path in chosen(&project.registry) {
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        for fp in info.parts.iter().flat_map(|p| &p.def.footprints) {
+            let excused = NOT_AROUND.iter().any(|(name, _)| *name == path);
+            match turning(fp) {
+                Some(area) if area < 0.0 && !excused => {
+                    wrong.push(format!("{path}: the pads of {} run clockwise: seen from below?", fp.name))
+                }
+                _ => {}
+            }
+        }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
