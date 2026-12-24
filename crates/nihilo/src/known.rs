@@ -96,6 +96,7 @@ impl Known {
             rails: layout.map(|l| nihilo_physics::rails(d, l, runs)).unwrap_or_default(),
             shunts: layout.map(|l| nihilo_physics::shunts(d, l, runs)).unwrap_or_default(),
             hot_loops: layout.map(|l| nihilo_physics::hot_loops(d, l, runs)).unwrap_or_default(),
+            spacings: layout.map(|l| nihilo_physics::spacings(d, l, runs)).unwrap_or_default(),
             edges: nihilo_physics::edges(d, runs),
             emissions: layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default(),
         };

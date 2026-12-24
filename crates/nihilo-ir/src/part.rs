@@ -427,6 +427,14 @@ pub struct Keepout {
     pub pour: bool,
 }
 
+impl Keepout {
+    /// Whether it means the layers inside of the board, too: no copper at all may be there,
+    /// so what the part minds is copper, and not what touches its underside.
+    pub fn goes_inside(&self) -> bool {
+        self.tracks && self.vias && self.pour
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RectMm {
     pub x0: f64,

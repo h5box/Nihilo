@@ -66,14 +66,14 @@ fn every_layer_has_its_own_foil() {
     }
 }
 
-/// The deeper the layer, the longer the barrels: 0.2104 mm to the first one inside, 1.3896 to the
-/// second. Only their length differs between these two layouts.
+/// The deeper the layer, the longer the barrels: 0.2104 mm to the first one inside, 1.065 more
+/// to the second. Only their length differs between these two layouts.
 #[test]
 fn barrels_by_their_length() {
     let d = four_layers();
     let [near, deep] = [Copper(1), Copper(2)].map(|layer| drop(&d, &detour(&d, layer, 20.0, 1)).worst_volts);
     let wall = std::f64::consts::PI * (0.3 + 0.018) * 0.018;
-    let exact = 2.0 * AMPS * 1.724e-8 * (1.0 + 3.93e-3 * 20.0) * (1.3896 - 0.2104) / wall * 1e3;
+    let exact = 2.0 * AMPS * 1.724e-8 * (1.0 + 3.93e-3 * 20.0) * 1.065 / wall * 1e3;
     println!("{:.5} V instead of {exact:.5}", deep - near);
     assert!(((deep - near) / exact - 1.0).abs() < 0.01);
 }

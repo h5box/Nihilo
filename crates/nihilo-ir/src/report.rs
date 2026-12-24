@@ -280,6 +280,22 @@ pub struct PartHeat {
     pub limit_c: Option<f64>,
 }
 
+/// Two nets where they are closest for the voltage between them.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Spacing {
+    pub nets: (NetId, NetId),
+    pub layer: CopperName,
+    /// Millimetres.
+    pub at: (f64, f64),
+    /// Between two pads, which no mask covers.
+    pub bare: bool,
+    pub gap_mm: f64,
+    /// The largest voltage between them lies between these two: the runs tell the extremes of each
+    /// net, not whether they came at the same time.
+    pub least_volts: f64,
+    pub most_volts: f64,
+}
+
 /// Voltage lost in the copper of a supply net, or what flows in a signal net that carries much.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RailDrop {
@@ -422,6 +438,9 @@ pub struct PhysicsReport {
     pub shunts: Vec<ShuntReport>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hot_loops: Vec<HotLoop>,
+    /// Nets with many volts between them that come close to each other.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spacings: Vec<Spacing>,
     pub edges: Vec<EdgeReport>,
     pub emissions: Vec<EmissionReport>,
 }

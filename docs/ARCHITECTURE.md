@@ -344,8 +344,12 @@ pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop>;
 pub fn shunts(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<ShuntReport>;
 /// The loop of every power stage in which current stops at once, and the volts that this makes.
 pub fn hot_loops(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<HotLoop>;
+/// Nets with more than 30 V between them that come close to each other.
+pub fn spacings(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<Spacing>;
 /// Heat of switching transistors, coils and cables by formulas: `Leg`, `Fet`, `copper_watts`.
 pub mod losses;
+/// Winding and housing of a motor, at rest and after seconds: `Motor`, `Load`, `Warm`.
+pub mod motor;
 /// Copper under a current that does not last: `Strip`.
 pub mod pulse;
 pub fn edges(d: &Design, runs: &[SimReport]) -> Vec<EdgeReport>;
@@ -368,7 +372,9 @@ stands, a letter is printed, the mask opens; `Copper(n)` is a layer of copper, 0
 side and counted downwards. Only the board knows which one is the last: `BoardSpec::coppers()` goes
 through all, `copper(face)` is the one on a side, `face(copper)` the side or none for a layer inside.
 `Placement::pad_faces` says from where a pad can be reached, `has_copper` in which layers it has some.
-Reports name a layer with `CopperName`: `top`, `in1`, `in2`, `bottom`.
+Reports name a layer with `CopperName`: `top`, `in1`, `in2`, `bottom`. What a board of more than two
+layers is pressed from is a `Stackup` of `nihilo_ir::stackup`; `BoardSpec::{copper_um_of, dielectrics,
+copper_depth_mm}` answer for every board how thick a layer is, what insulates it and how deep it lies.
 
 `nihilo_geom::copper` says what a finished layout is in copper and in holes,
 `nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,

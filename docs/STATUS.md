@@ -19,7 +19,12 @@ way there:
 
 - One microcontroller per device, and one type of it: the CH32V003. No FPGA, no logic of one's
   own, no radio, no mains voltage.
-- Two copper layers on a flat board. No tracks within the enclosure.
+- A flat board. No tracks within the enclosure.
+- Four and six layers: tracks run outside only, and every layer inside is ground. No supply
+  areas, no buried vias. Nobody has ordered such a board
+  with our files; KiCad and gerbonara read them. The factory publishes its builds for 35 um
+  outside only; with 70 um the layers are taken to be as far apart. The prices are estimates,
+  see "Cost" in docs/FAB.md.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
 - No field solver: heat, edges and emissions are estimates with their basis, see below.
@@ -153,9 +158,8 @@ that out: see on the first boards by how much.
   if its worst second lasted. Write a scenario in which it sounds from start to end; then it
   is an error. Lost volts (`P002`) count in every second. Seconds are counted from the start
   of the scenario, so a load that is on for less than two may be seen in part only.
-- With four and six layers heat and lost volts count all of them; emissions still know the two
-  outer ones only and see no ground plane inside. The
-  build of the board is that of the reference factory's standard one, whatever the order says.
+- Distances by voltage are judged (`P011`), not made: the router keeps the one `clearance` of the board
+  and does not know which nets carry 48 V.
 - A `heatsink` counts for the heat only. It is in no drawing, list of parts or enclosure, nothing
   keeps parts away from it (`P010` finds them), and whether its pad insulates is up to you. Heat that
   goes through the upper side of a package into a heat sink on top of it is not known.

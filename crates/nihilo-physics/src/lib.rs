@@ -12,12 +12,14 @@ mod inductance;
 mod judge;
 mod load;
 pub mod losses;
+pub mod motor;
 mod network;
 pub mod pulse;
 mod returns;
 mod sheet;
 mod shunt;
 mod signal;
+pub mod spacing;
 mod stack;
 
 #[cfg(test)]
@@ -34,3 +36,4 @@ pub use judge::findings;
 pub use load::{lasting_watts, watts};
 pub use shunt::shunts;
 pub use signal::edges;
+pub use spacing::spacings;

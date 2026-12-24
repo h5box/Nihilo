@@ -501,7 +501,11 @@ pub struct BoardSpec {
     pub corner_mm: f64,
     pub thickness_mm: f64,
     pub layers: u8,
-    /// Copper thickness per layer, micrometres (35 = 1 oz).
+    /// Name of a [`Stackup`](crate::Stackup). None: the usual one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stackup: Option<String>,
+    /// Copper of the two layers outside, micrometres (35 = 1 oz). Those inside have what the
+    /// build has, see [`BoardSpec::copper_um_of`].
     pub copper_um: f64,
     pub holes: Vec<BoardHole>,
     pub texts: Vec<BoardText>,
@@ -546,6 +550,7 @@ impl Default for BoardSpec {
             corner_mm: 2.0,
             thickness_mm: 1.6,
             layers: 2,
+            stackup: None,
             copper_um: 35.0,
             holes: Vec::new(),
             texts: Vec::new(),
@@ -704,6 +709,9 @@ impl DesignRules {
         silk_width_mm: 0.15,
         silk_text_mm: 1.0,
     };
+    /// Copper inside of a board to the plated hole of a pad: nobody sees how far the drill
+    /// went astray there. For the hole of a via it is as outside.
+    pub const INNER_TO_PAD_HOLE_MM: f64 = 0.3;
     /// Between surface pads the factory wants more than between tracks.
     pub const PAD_TO_PAD_MM: f64 = 0.15;
     /// All rules with their words in the source.

@@ -504,6 +504,13 @@ The enclosure is as high as its tallest part needs. A part whose package has no 
 counts as flat, so the lid may not close over it. Take width, depth and height from the
 datasheet: `body 3mm x 3mm x 0.9mm`.
 
+### C060 - Nobody presses such a board
+
+Boards of four and six layers are made of sheets that the factory has, and `thickness`,
+`copper`, `finish` and `stackup` have to fit to `layers`. They are 1.6 mm thick here, because
+only of those it is published how far the layers are apart; `copper` is 35 or 70 um; six
+layers get `finish enig` and no tin; the name of a `stackup` says for how many layers it is.
+
 ## Static laws: purchase
 
 ### C040 - Discontinued, or about to be
@@ -934,6 +941,19 @@ and its ground at all, or that no copper leads there.
 Parts, or the leads of parts on the other side, stand in the area that `heatsink` claims for itself.
 It touches them and not the board, and the temperatures of this report are then far too low. Place
 them on the other side or beside it, or state the smaller area that really touches.
+
+### P011 - Copper too close for the voltage
+
+Between two nets with more than 30 V between them copper has to keep more distance than a factory
+asks for, or dirt and moisture make a path for a current. An error lies below
+IPC-2221B for a voltage that surely occurred in a scenario: from 31 to 100 V 0.13 mm under the solder
+mask, 0.1 mm inside the board, 0.4 or 0.5 mm between pads of two parts. A warning lies below 0.3 mm
+under the mask and 0.65 mm between pads, or takes the voltage that the extremes of both nets allow:
+a boot supply that rides on its switch looks like more volts than it has.
+
+Move the parts or tracks apart, or raise `clearance` in `rules` for the whole board. Pads of the same
+part are as its maker made them and do not count. This is no judgement on mains voltage or on
+insulation that protects people: other standards ask for ten times as much there.
 
 ## Reading boards back
 

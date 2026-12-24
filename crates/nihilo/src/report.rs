@@ -175,15 +175,21 @@ fn board(d: &Design, r: &Results, s: &mut String) {
     let (b, l) = (&d.board, &r.layout);
     let _ = writeln!(
         s,
-        "\n## Board\n\n{} x {} x {} mm, {} layers of {} um copper, {} parts, {} vias. All rules in the package's KiCad project hold.",
+        "\n## Board\n\n{} x {} x {} mm, {} layers of {}, {} parts, {} vias. All rules in the package's KiCad project hold.",
         b.width_mm,
         b.height_mm,
         b.thickness_mm,
         b.layers,
-        b.copper_um,
+        match b.pressed() {
+            None => format!("{} um copper", b.copper_um),
+            Some(s) => format!("copper, {} um outside and {} um inside, built as {}", b.copper_um, s.inner_um, s.name),
+        },
         l.placements.len(),
         l.vias.len()
     );
+    if b.layers > 2 {
+        s.push_str("\nHeat, voltage drop, return paths and emissions below are calculated without the copper inside.\n");
+    }
     if let Some((x, y, z)) = d.outer_mm() {
         let _ = writeln!(s, "\nEnclosure: {x:.1} x {y:.1} x {z:.1} mm outside{}.", standing_out(d));
     }
@@ -420,6 +426,7 @@ mod tests {
                 }],
                 shunts: Vec::new(),
                 hot_loops: Vec::new(),
+                spacings: Vec::new(),
                 edges: vec![EdgeReport {
                     net: sda,
                     rise_seconds: 210e-9,

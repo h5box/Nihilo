@@ -617,6 +617,7 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         rails: rails.collect(),
         shunts: Vec::new(),
         hot_loops: Vec::new(),
+        spacings: Vec::new(),
         edges: edges.into_iter().flatten().collect(),
         emissions: emissions.into_iter().flatten().collect(),
     }
