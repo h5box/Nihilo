@@ -1,0 +1,53 @@
+// A valve of 12 V in a car or a garden: the brief of block/valve says 7 to 28 V.
+use block/valve
+use connector/screw-terminal
+use connector/jst-xh
+use capacitor/rvt
+use fuse/0451
+use world/bench-load
+use world/bench-touch
+
+device Garden {
+    net IN 12V amps 1.5A
+    net V12 12V amps 1.5A
+    net GND ground
+    net ON
+    net PLUS amps 1.5A
+    net MINUS amps 1.5A
+    feed: Screw2
+    feed.P1 -- IN
+    feed.P2 -- GND
+    IN -- melts: Fuse0451 -- V12
+    V12 -- bulk: Electrolytic(100uF, volts: 50V) -- GND
+    v: Valve
+    v.vin -- V12
+    v.gnd -- GND
+    v.on -- ON
+    v.plus -- PLUS
+    v.minus -- MINUS
+    coil: Screw2
+    coil.P1 -- PLUS
+    coil.P2 -- MINUS
+    button: Xh2
+    button.P1 -- ON
+    button.P2 -- GND
+    harness {
+        s: Source(50mohm)
+        s.P -- feed.P1
+        s.N -- feed.P2
+        pin: Touch(50ohm)
+        pin.P -- button.P1
+        pin.N -- button.P2
+        load: BenchLoad
+        load.P -- coil.P1
+        load.N -- coil.P2
+    }
+    board { size 60mm x 40mm; place feed edge left; place coil edge right; place button edge top }
+}
+
+scenario opens for 100ms {
+    at 0s { set s.volts 12V; set pin.volts 3.3V; set load.amps 500mA }
+    expect volts PLUS -1V..0.5V to 20ms
+    at 20ms set pin.touching 1
+    expect volts PLUS 11V..12.5V from 30ms
+}

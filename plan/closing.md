@@ -28,6 +28,9 @@ commit that also deletes it here; what nobody has moved is lost. A sentence that
 | `reviews/parts.md`, `exam.md`, `reviews/rules.md`, `reviews/speed.md`, `later.md` | docs/STATUS.md: results of audits and exams, and "Next", one page | integrator |
 | `faults.md`, `faults/` | docs/ARCHITECTURE.md; the devices become tests | reader-sim |
 | `stop/` | tests of `nihilo-check`; docs/ARCHITECTURE.md says on what the proof rests | machine |
+| `reviews/boards.md` | every finding is repaired, or answered where its board is described; the rules for a 24 V rail go to docs/JOINT.md, "first switch-on" to each board's README.md | joint, arm, layers, machine |
+| `reviews/blocks/` | the devices in `run/` that show a fault become tests of `registry/block/`; the rest is gone | parts-signal |
+| `reviews/blind/` | the devices that a judge found fit go to `examples/blind/`, with the wish, the hand-over and the verdict; what is left of the table goes to docs/STATUS.md, "Next" | integrator |
 | `patches/`, `repro/` | used and gone | cpu, runtime, reader-sim, esp32 |
 | one page of tasks per session | gone; what was not done stands in docs/STATUS.md | everybody |
 | `acceptance.md` | its result in docs/STATUS.md | integrator |
