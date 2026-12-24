@@ -91,7 +91,7 @@ fn the_guide_has_every_word_that_the_compiler_offers() {
     let mut missing = Vec::new();
     for source in sources {
         let mut project = Project::detached();
-        project.overlay.insert("hw/main.nhl".into(), source.clone().into());
+        project.overlay.insert("hw/main.nhl".into(), source.clone());
         let found = compile(&project).diags;
         let lists = found.0.iter().filter_map(|d| d.help.as_deref());
         let offered: Vec<&str> =
