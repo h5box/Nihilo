@@ -179,6 +179,10 @@ fn a_watchdog_is_in_the_record() {
     for file in ["nihilo.toml", "main.c", "main.nhl"] {
         std::fs::copy(Path::new(CHIP).join(file), dir.0.join(file)).unwrap();
     }
+    // Where a loop lies in the memory decides how long it takes, as on the real chip: in both programs in the same place.
+    let source = std::fs::read_to_string(dir.0.join("main.c")).unwrap();
+    let source = source.replace("static int32_t work_us", "__attribute__((noinline, aligned(4))) static int32_t work_us");
+    std::fs::write(dir.0.join("main.c"), &source).unwrap();
     let v = run(&dir.0, &["sim", "day"]);
     let record = std::fs::read_to_string(dir.0.join("build/sim/day/pc.txt")).unwrap_or_else(|e| panic!("{e}: {v:#}"));
     std::fs::write(dir.0.join("it.box"), record).unwrap();
@@ -188,7 +192,6 @@ fn a_watchdog_is_in_the_record() {
     // The watchdog takes a second, of which the box knows nothing.
     assert!((8.9..9.1).contains(&r["seconds"].as_f64().unwrap()), "{r:#}");
     // Were the program a better one, it would not have hung.
-    let source = std::fs::read_to_string(dir.0.join("main.c")).unwrap();
     std::fs::write(dir.0.join("main.c"), source.replace("for (;;)\n                __asm__ volatile(\"\");", "hal_delay_us(500000);"))
         .unwrap();
     let v = run(&dir.0, &["replay", "it.box"]);
