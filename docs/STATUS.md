@@ -45,7 +45,9 @@ before you run it, like any other program. `check` runs nothing of it.
 
 Machines are read and checked, not more. `nihilo check` takes them, and their scenarios are read
 with every name and unit looked up, but nothing plays them: neither bodies nor several devices with
-firmware of their own are in the simulator yet. All other commands work on one of its devices.
+firmware of their own are in the simulator yet. `nihilo motion` writes the bodies for other programs;
+what a gear damps and what a motor can do without getting too hot is not in them. All other commands
+work on one of its devices.
 
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; how full a
 bus is, its rate and the length of its line; how warm a wire gets; tracks and contacts on the way of

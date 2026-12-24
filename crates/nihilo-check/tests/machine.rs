@@ -146,3 +146,18 @@ fn bodies_and_joints() {
     let heavy = after("heavy", "machine M {\n", "machine M {\nlimits { mass 2.01kg }\n");
     assert!(matches!(&heavy[..], [one] if one.starts_with("J013! ")), "{heavy:?}");
 }
+
+/// 1 kg level at the end of 100 mm pulls with 0.98 N m, whatever the units on the arm add.
+#[test]
+fn a_drive_holds_what_hangs_on_it() {
+    let arm = "link arm { mass 1kg; inertia";
+    let far = "link arm { mass 1kg; centre 100mm 0mm 0mm; inertia";
+    let level = |torque: &str| {
+        let machine = GOOD.replace(arm, far).replace("hinge z", "hinge y").replace("torque 1Nm", torque);
+        told(found("held", HUB, LEAF, &machine))
+    };
+    assert_eq!(level("torque 0.99Nm"), [""; 0]);
+    assert_eq!(level("torque 0.97Nm"), ["J014! turn has to hold 980.7mNm against gravity, and its torque ends at 970mNm"]);
+    // An axis that stands upright holds nothing.
+    assert_eq!(told(found("upright", HUB, LEAF, &GOOD.replace(arm, far).replace("torque 1Nm", "torque 1mNm"))), [""; 0]);
+}

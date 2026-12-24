@@ -145,6 +145,9 @@ pub struct Drive {
     pub stiffness: Option<f64>,
     /// rad or m at the joint.
     pub backlash: f64,
+    /// Moment of inertia of all that turns with the shaft, at the shaft, kg m2; `None` where nobody
+    /// has said it.
+    pub rotor: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

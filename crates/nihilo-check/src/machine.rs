@@ -25,6 +25,7 @@ pub fn check_machine(m: &Machine) -> Diags {
     supplies(m, &w, &mut out);
     benches(m, &mut out);
     bodies(m, &mut out);
+    held(m, &mut out);
     crate::bus::buses(m, &w, &mut out);
     crate::stop::stops(m, &mut out);
     out.0.sort_by_key(|d| std::cmp::Reverse(d.severity));
@@ -398,5 +399,34 @@ fn bodies(m: &Machine, out: &mut Diags) {
             format_si(most * 1e3, Unit::Gram)
         );
         out.push(Diag::error("J013", text).help("`limits { mass .. }`"));
+    }
+}
+
+/// Whether each drive can hold what hangs on its joint, in the pose in which that is hardest.
+fn held(m: &Machine, out: &mut Diags) {
+    let (bodies, _) = nihilo_motion::machine::bodies(m);
+    for h in bodies.hardest() {
+        let Some(j) = bodies.links[h.joint].joint.axis().and_then(|a| m.joints.iter().find(|j| j.name == a.name)) else { continue };
+        let (Some(_), Some(most)) = (&j.drive, j.max_torque) else { continue };
+        if h.torque > most {
+            let (unit, word) = if j.kind == JointKind::Slide { (Unit::Newton, "force") } else { (Unit::NewtonMetre, "torque") };
+            let text = format!(
+                "{} has to hold {} against gravity, and its {word} ends at {}",
+                j.name,
+                format_si(h.torque, unit),
+                format_si(most, unit)
+            );
+            let moving = m.joints.iter().filter(|x| x.kind != JointKind::Fixed);
+            let pose = moving.filter_map(|x| {
+                let at = h.angles[bodies.joint(&x.name)?];
+                let (value, unit) = if x.kind == JointKind::Slide { (at, Unit::Metre) } else { (at.to_degrees(), Unit::Degree) };
+                Some(format!("{} {}", x.name, format_si((value * 1e3).round() / 1e3 + 0.0, unit)))
+            });
+            let help = format!(
+                "that is at {}: less weight, a shorter arm, more torque, or a range that leaves this pose out",
+                pose.collect::<Vec<_>>().join(", ")
+            );
+            out.push(Diag::error("J014", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));
+        }
     }
 }

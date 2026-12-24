@@ -14,6 +14,7 @@ mod init;
 mod jig_sheet;
 mod known;
 pub mod mcp;
+mod motion;
 mod package;
 mod picture;
 mod redteam;
@@ -93,6 +94,8 @@ commands! {
     view: View, Effect::Build;
     /// Make the brackets, links and housings of the source and write them to build/solids as STEP and STL
     solids: Solids, Effect::Build;
+    /// Tell what the joints of a machine have to hold and write its bodies to build/motion as MJCF and URDF
+    motion: Motion, Effect::Build;
     /// Turn the factory files of an existing board into a project
     decompile: Decompile, Effect::Source;
     /// Look up a diagnostic code, a package, or a topic such as `language`

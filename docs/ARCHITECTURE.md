@@ -67,6 +67,9 @@ pub fn compile_machine(p: &MachineProject) -> CompiledMachine;    // each device
 pub fn check_machine(m: &Machine) -> Diags;                       // what no device can know of itself
 ```
 
+`nihilo_motion::machine::bodies(&Machine)` makes the links and joints that move: metres in place of
+millimetres, what is mounted on a link as part of its mass, each unit as a frame by its name.
+
 `nihilo_ir::machine` has the types. A `Unit` is one use of `Machine::designs[unit.design]`;
 `Machine::device(unit)` is the design with the macros of this unit and `Unit::replaced` lists the
 parts of its harness that are not there. Angles are radians, a slide has metres and newtons in the

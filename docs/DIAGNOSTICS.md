@@ -598,6 +598,13 @@ It would wind up and tear.
 
 All links and the units mounted on them together, against `limits { mass .. }`.
 
+### J014 - A drive that cannot hold the arm
+
+What hangs on the joint pulls harder than the `torque` or `force` of the joint in at least one pose
+within all ranges; the hint names one. Counted are the links and the units with their mass, without
+the help of friction and without anything that the machine carries: a load comes on top. Poses in
+which links would touch count too.
+
 ### J020 - A stop that is not proved to cut
 
 Something can still feed a net that the stop has to cut. Assumed is the worst: every pin of a
@@ -1514,6 +1521,13 @@ A joint without its circuit and firmware is fitted to runs of the whole thing, a
 show. As a warning: the runs never asked the joint for more than it can do, so the reduced one has no
 limits; add a step so large that the motor gives all it can. As an error: a run is empty, its curves differ
 in length, or the motor did nothing in it.
+
+### B007 - A rotor of unknown weight
+
+A drive of a machine does not say the inertia of its rotor. Seen from the joint that counts times
+the ratio squared: with a ratio of 15 a rotor of 560 gcm2 is 0.0126 kg m2, as much as 315 g at the
+end of an arm of 20 cm. Without it the bodies move more easily than the machine will, and the gear
+between the two can neither give way nor have play.
 
 ## Files and tools
 

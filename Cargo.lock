@@ -521,6 +521,7 @@ dependencies = [
  "nihilo-lab",
  "nihilo-lang",
  "nihilo-mech",
+ "nihilo-motion",
  "nihilo-native",
  "nihilo-physics",
  "nihilo-solid",
@@ -539,6 +540,7 @@ dependencies = [
  "nihilo-ir",
  "nihilo-lang",
  "nihilo-mech",
+ "nihilo-motion",
  "serde_json",
 ]
 
