@@ -141,8 +141,9 @@ impl Cc {
                 let made = path.parent().map_or(Ok(()), fs::create_dir_all).and_then(|()| fs::write(&path, bytes.as_ref()));
                 made.map_err(|e| given_up(&new, &path, e))?;
             }
-            if dir.is_dir() {
-                // Somebody has put something else there.
+            // Somebody has put something else there. What another thread or program has made
+            // in the meantime stays: it may be in use already.
+            if dir.is_dir() && strays(&dir, Path::new(""), &files) {
                 let old = self.scratch(&key);
                 let _ = fs::rename(&dir, &old).and_then(|()| fs::remove_dir_all(&old));
             }
