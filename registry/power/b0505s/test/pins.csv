@@ -1,0 +1,6 @@
+# EVISUN B_S-1WR3, V1.0, page 4: -Vin, +Vin, -Vout, +Vout
+pad,name,kind
+1,GND,ground
+2,VIN,power-in
+3,GND_OUT,ground
+4,VOUT,power-out

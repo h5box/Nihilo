@@ -68,6 +68,9 @@ typedef struct converter_numbers {
     double lost;       /* share of `volts`: with more at FB the limit does not count; 0: it always does */
     double grace;      /* s after a start in which it does not give up */
     double rest;       /* s before it tries again */
+    double swift;      /* share of what the current lacks that one decision makes up for; 0: 0.6. With it the
+                        * voltage at CONVERTER_COMP is taken as it will be a period later: for a chip whose
+                        * network may be quicker than a tenth of `hertz` */
     double shortest;   /* s: the high side cannot be closed for less */
     double widest;     /* share of the period */
 
@@ -112,6 +115,7 @@ typedef struct converter_state {
     double drawn;
     double ripple; /* amperes from the lowest to the highest in a period, where the coil never empties itself */
     double pushed; /* volts behind CONVERTER_COMP */
+    double comp;   /* volts at it at the last decision; 0: it asked for nothing */
     int held;      /* 1 and -1: at its highest and at its lowest voltage */
     bool switches; /* seen at SW: this is no average */
     bool half;     /* the next look is into the middle of a pulse */
@@ -294,14 +298,16 @@ static inline double converter_seconds(nh_time from, nh_time to) {
 #define CONVERTER_CLAMP_OHMS 100.0
 #define CONVERTER_CLAMPED 5e-3
 
-/* The mean of the current whose peak the voltage at the pin asks for. Every change behind the pin is a new solution
- * of the circuit, so small ones wait. The highest voltage is the one that asks for `most`. */
-static inline double converter_ask(nh_part *p, const converter_numbers *k, converter_state *s, double missing,
-                                   double most) {
-    (void)most;
-    double comp = nh_volts(p, CONVERTER_COMP), top = k->comp_none + k->most / k->comp_amps;
+/* The volts at CONVERTER_COMP that ask for `most`: the highest there. */
+static inline double converter_top(const converter_numbers *k) {
+    return k->comp_none + k->most / k->comp_amps;
+}
+
+/* Every change behind the pin is a new solution of the circuit, so small ones wait. */
+static inline void converter_amplify(nh_part *p, const converter_numbers *k, converter_state *s, double missing) {
+    double comp = nh_volts(p, CONVERTER_COMP), top = converter_top(k);
     double push = k->amplifier * converter_between(missing, -k->hurry, k->hurry), change;
-    double flows = s->held ? nh_amps(p, ELEMENT_AMPLIFIER) : 0, wanted = (push - comp) / k->amplifier_ohms;
+    double flows = s->held ? -nh_amps(p, ELEMENT_AMPLIFIER) : 0, wanted = (push - comp) / k->amplifier_ohms;
     /* The clamp takes what the amplifier has too much, until it has less than the network takes. */
     int held = (s->held >= 0 && comp >= top - CONVERTER_CLAMPED && wanted > flows)           ? 1
                : (s->held <= 0 && comp <= k->comp_low + CONVERTER_CLAMPED && wanted < flows) ? -1
@@ -320,7 +326,22 @@ static inline double converter_ask(nh_part *p, const converter_numbers *k, conve
         s->pushed = push;
         nh_tune(p, ELEM_AMPLIFIER_VOLTS, push);
     }
-    return comp <= k->comp_low + 1e-4 ? CONVERTER_NOTHING : k->comp_amps * (comp - k->comp_none) - s->ripple / 2;
+}
+
+/* The mean of the current whose peak the voltage at the pin asks for. */
+static inline double converter_ask(nh_part *p, const converter_numbers *k, converter_state *s, double missing,
+                                   double most) {
+    (void)most;
+    double comp = nh_volts(p, CONVERTER_COMP);
+    converter_amplify(p, k, s, missing);
+    if (comp <= k->comp_low + 1e-4) {
+        s->comp = 0;
+        return CONVERTER_NOTHING;
+    }
+    /* The chip compares until the pulse ends, this looks before it begins: where will the voltage be? */
+    double ahead = k->swift > 0 && s->comp > 0 ? 2 * comp - s->comp : comp;
+    s->comp = comp;
+    return k->comp_amps * (converter_between(ahead, k->comp_low, converter_top(k)) - k->comp_none) - s->ripple / 2;
 }
 #else
 /* The current asked for by what FB lacks; its integral waits while more than `most` or less than
@@ -372,6 +393,7 @@ static inline double converter_seen(const converter_numbers *k, converter_state 
 static inline void converter_run(nh_part *p, const converter_numbers *k, converter_state *s, double missing, double in,
                                  double back) {
     double step = k->every / k->hertz, amps = nh_amps(p, ELEMENT_SENSE);
+    double swift = k->swift > 0 ? k->swift : 0.6;
 #ifdef CONVERTER_DIODE
     /* With a share of 1 the high side is still closed. */
     bool closed = s->switches && amps > 5e-3 && nh_volts(p, PIN_SW) > in / 2;
@@ -463,10 +485,10 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
         peak = ripple / 2 + peak * peak / (2 * ripple);
     double share = peak < ripple && s->switches
                        ? converter_duty(s->against, in) * peak / ripple
-                       : converter_duty(s->against + 0.6 * s->henries * (peak - ripple / 2 - amps) / step, in);
+                       : converter_duty(s->against + swift * s->henries * (peak - ripple / 2 - amps) / step, in);
 #else
     asked = converter_between(asked, least, most);
-    double share = converter_duty(s->against + 0.6 * s->henries * (asked - amps) / step, in);
+    double share = converter_duty(s->against + swift * s->henries * (asked - amps) / step, in);
 #endif
     if (share < k->shortest * k->hertz)
         share = share < k->shortest * k->hertz / 2 ? 0 : k->shortest * k->hertz;
@@ -507,6 +529,15 @@ static inline void converter_wake(nh_part *p, const converter_numbers *k, conver
     nh_time now = nh_now(p);
     if (s->half) {
         s->half = false;
+#ifdef CONVERTER_COMP
+        /* What the network makes of it is then there when the period begins. */
+        if (k->swift > 0)
+            converter_amplify(p, k, s, converter_aim(p, k, s) - nh_volts(p, CONVERTER_FB));
+#endif
+        if (!s->switches || s->phase != CONVERTER_RUNS) {
+            converter_next(p, k);
+            return;
+        }
         s->seen = nh_amps(p, ELEMENT_SENSE);
         double rest = s->share / k->hertz / 2, across = nh_volts(p, PIN_VIN) - s->ratio * nh_volts(p, CONVERTER_FB);
         s->peak = s->seen + (across > 0 ? across * rest / s->henries : 0);
@@ -536,11 +567,17 @@ static inline void converter_wake(nh_part *p, const converter_numbers *k, conver
     if (s->phase == CONVERTER_RUNS)
         s->back = back;
     converter_tell(p, k, s, back);
-    if (s->phase == CONVERTER_RUNS && s->switches && s->share > 0) {
+    bool pulse = s->phase == CONVERTER_RUNS && s->switches && s->share > 0;
+#ifdef CONVERTER_COMP
+    if (pulse || (k->swift > 0 && s->phase != CONVERTER_RESTS)) {
+#else
+    if (pulse) {
+#endif
         nh_time period = converter_period(k);
         s->half = true;
         /* The gaps push the pulse out of the middle of the period. */
-        nh_wake_at(p, (now + period / 256) / period * period + (nh_time)((0.75 - 0.25 * s->share) * (double)period));
+        nh_wake_at(p, (now + period / 256) / period * period +
+                          (nh_time)((0.75 - (pulse ? 0.25 * s->share : 0)) * (double)period));
     } else if (s->phase != CONVERTER_RESTS)
         converter_next(p, k);
     else
