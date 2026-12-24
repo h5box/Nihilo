@@ -420,7 +420,12 @@ pub fn survives(e: &Elab, g: &Groups, part: usize, pin: usize) -> f64 {
 
 /// Whether a microcontroller listens on this role of a function.
 pub fn reads(i: Interface, role: &str) -> bool {
-    i == Interface::Input || (i == Interface::Uart && role == "rx")
+    i.flow(role) == Some(Flow::Reads)
+}
+
+/// Whether what others put on the wire reaches a pin with this role.
+pub fn feels(i: Interface, role: &str) -> bool {
+    i != Interface::I2c && i.flow(role).is_some_and(|f| f != Flow::Drives)
 }
 
 /// Whether the source uses a microcontroller pin for such a role.
@@ -436,11 +441,7 @@ fn used_as(e: &Elab, part: usize, pin: usize, what: impl Fn(Interface, &str) -> 
 fn drives(e: &Elab, part: usize, pin: usize) -> bool {
     match e.parts[part].template.def.pins[pin].kind {
         PinKind::Output => true,
-        PinKind::Bidir => used_as(e, part, pin, |i, role| match i {
-            Interface::Output | Interface::Pwm => true,
-            Interface::Uart => role == "tx",
-            _ => false,
-        }),
+        PinKind::Bidir => used_as(e, part, pin, |i, role| matches!(i.flow(role), Some(Flow::Drives | Flow::Both))),
         _ => false,
     }
 }
