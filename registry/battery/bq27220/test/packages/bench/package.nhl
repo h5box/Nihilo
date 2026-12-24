@@ -1,0 +1,38 @@
+package "1.0.0"
+brief "What the test of the gauge hangs on"
+
+part BenchShunt {
+    class harness
+    brief "10 mohm"
+    pin 1 A passive
+    pin 2 B passive
+    model { resistor r A B ohms 10mohm }
+}
+
+part BenchPack {
+    class harness
+    brief "A cell that can be pulled, and turned as if it became empty, with 10 kohm for its thermistor"
+    pin 1 P power-out
+    pin 2 N ground
+    pin 3 T passive
+    stimulus volts 3.8V 2V..4.5V "of the cell"
+    stimulus there 1 0..1 "in its place"
+    model {
+        supply s CELL N volts volts ohms 0.001ohm
+        switch contact CELL P ron 0.001ohm roff 1e9ohm closed there
+        resistor thermistor T FOOT ohms 10kohm
+        switch foot FOOT N ron 0.1ohm roff 1e9ohm closed there
+    }
+}
+
+part BenchCharger {
+    class harness
+    brief "Pushes a current from a supply of its own"
+    pin 1 P passive
+    pin 2 N ground
+    stimulus amps 0A 0A..5A "into P"
+    model {
+        supply s FROM N volts 12V ohms 0.01ohm
+        load l FROM P amps amps volts_min 0.1V
+    }
+}

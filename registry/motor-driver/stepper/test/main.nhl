@@ -1,0 +1,258 @@
+// The windings of motors that stand still. At place n of 128 in the electrical turn their currents are
+// the cosine and the sine of it, times what the reference and the sense resistor allow; the chopper
+// lets the current fall below that by its ripple, 24 V on 10 mH for no longer than 15 us.
+use passive
+use motor-driver/stepper
+use world/bench-supply
+use rig
+
+device Steppers {
+    net V24 24V
+    net V33 3.3V
+    net GND ground
+
+    a4988: A4988
+    a4988.VDD -- V33
+    a4988.VBB1 -- V24
+    a4988.VBB2 -- V24
+    a4988.GND -- GND
+    a4988.PAD -- GND
+    a4988.CP1 -- a4988_c1: Cap(100nF) -- a4988.CP2
+    a4988.VCP -- a4988_c2: Cap(100nF) -- V24
+    V33 -- a4988_c4: Cap(100nF) -- GND
+    V24 -- a4988_c5: Cap(100nF) -- GND
+    V24 -- a4988_c6: Cap(100nF) -- GND
+    a4988.SLEEP -- V33
+    a4988.RESET -- V33
+    a4988.ENABLE -- GND
+    a4988.MS1 -- V33
+    a4988.MS2 -- V33
+    a4988.MS3 -- V33
+    a4988.ROSC -- GND
+
+    fourths: A4988
+    fourths.VDD -- V33
+    fourths.VBB1 -- V24
+    fourths.VBB2 -- V24
+    fourths.GND -- GND
+    fourths.PAD -- GND
+    fourths.CP1 -- fourths_c1: Cap(100nF) -- fourths.CP2
+    fourths.VCP -- fourths_c2: Cap(100nF) -- V24
+    V33 -- fourths_c4: Cap(100nF) -- GND
+    V24 -- fourths_c5: Cap(100nF) -- GND
+    V24 -- fourths_c6: Cap(100nF) -- GND
+    fourths.SLEEP -- V33
+    fourths.RESET -- V33
+    fourths.ENABLE -- GND
+    fourths.MS1 -- GND
+    fourths.MS2 -- V33
+    fourths.MS3 -- GND
+
+    drv8825: Drv8825
+    drv8825.VMA -- V24
+    drv8825.VMB -- V24
+    drv8825.GND -- GND
+    drv8825.PAD -- GND
+    drv8825.CP1 -- drv8825_c1: Cap(10nF, volts: 50V) -- drv8825.CP2
+    drv8825.VCP -- drv8825_c2: Cap(100nF) -- V24
+    drv8825.VCP -- drv8825_r1: Res(1M) -- V24
+    V24 -- drv8825_c4: Cap(100nF) -- GND
+    V24 -- drv8825_c5: Cap(100nF) -- GND
+    drv8825.nSLEEP -- V33
+    drv8825.nRESET -- V33
+    drv8825.nENBL -- GND
+    V33 -- drv8825_r2: Res(10k) -- drv8825.nHOME
+    V33 -- drv8825_r3: Res(10k) -- drv8825.nFAULT
+    drv8825.MODE0 -- GND
+    drv8825.MODE1 -- GND
+    drv8825.MODE2 -- V33
+
+    full: Drv8825
+    full.VMA -- V24
+    full.VMB -- V24
+    full.GND -- GND
+    full.PAD -- GND
+    full.CP1 -- full_c1: Cap(10nF, volts: 50V) -- full.CP2
+    full.VCP -- full_c2: Cap(100nF) -- V24
+    full.VCP -- full_r1: Res(1M) -- V24
+    V24 -- full_c4: Cap(100nF) -- GND
+    V24 -- full_c5: Cap(100nF) -- GND
+    full.nSLEEP -- V33
+    full.nRESET -- V33
+    full.nENBL -- GND
+    V33 -- full_r2: Res(10k) -- full.nHOME
+    V33 -- full_r3: Res(10k) -- full.nFAULT
+    full.MODE0 -- GND
+    full.MODE1 -- GND
+    full.MODE2 -- GND
+    full.DECAY -- GND
+
+    harness {
+        supply24: BenchSupply
+        supply24.P -- V24
+        supply24.N -- GND
+        supply33: BenchSupply
+        supply33.P -- V33
+        supply33.N -- GND
+        steps: Steps
+        steps.VCC -- V33
+        steps.GND -- GND
+        knob: Knob
+        knob.GND -- GND
+        rosc: Shunt
+        rosc.B -- GND
+        steps.STEP -- a4988.STEP
+        steps.DIR -- a4988.DIR
+        knob.P -- a4988.REF
+        a4988_1: Coil
+        a4988_1.P -- a4988.OUT1A
+        a4988_1.N -- a4988.OUT1B
+        a4988_1.GND -- GND
+        ma4988_1: Meter
+        ma4988_1.X -- a4988_1.AMPS
+        ra4988_1: Shunt
+        ra4988_1.A -- a4988.SENSE1
+        ra4988_1.B -- GND
+        a4988_2: Coil
+        a4988_2.P -- a4988.OUT2A
+        a4988_2.N -- a4988.OUT2B
+        a4988_2.GND -- GND
+        ma4988_2: Meter
+        ma4988_2.X -- a4988_2.AMPS
+        ra4988_2: Shunt
+        ra4988_2.A -- a4988.SENSE2
+        ra4988_2.B -- GND
+        fourths.ROSC -- rosc.A
+        steps.STEP -- fourths.STEP
+        steps.DIR -- fourths.DIR
+        knob.P -- fourths.REF
+        fourths_1: Coil
+        fourths_1.P -- fourths.OUT1A
+        fourths_1.N -- fourths.OUT1B
+        fourths_1.GND -- GND
+        mfourths_1: Meter
+        mfourths_1.X -- fourths_1.AMPS
+        rfourths_1: Shunt
+        rfourths_1.A -- fourths.SENSE1
+        rfourths_1.B -- GND
+        fourths_2: Coil
+        fourths_2.P -- fourths.OUT2A
+        fourths_2.N -- fourths.OUT2B
+        fourths_2.GND -- GND
+        mfourths_2: Meter
+        mfourths_2.X -- fourths_2.AMPS
+        rfourths_2: Shunt
+        rfourths_2.A -- fourths.SENSE2
+        rfourths_2.B -- GND
+        steps.STEP -- drv8825.STEP
+        steps.DIR -- drv8825.DIR
+        knob.P -- drv8825.AVREF
+        knob.P -- drv8825.BVREF
+        drv8825_1: Coil
+        drv8825_1.P -- drv8825.AOUT1
+        drv8825_1.N -- drv8825.AOUT2
+        drv8825_1.GND -- GND
+        mdrv8825_1: Meter
+        mdrv8825_1.X -- drv8825_1.AMPS
+        rdrv8825_1: Shunt
+        rdrv8825_1.A -- drv8825.ISENA
+        rdrv8825_1.B -- GND
+        drv8825_2: Coil
+        drv8825_2.P -- drv8825.BOUT1
+        drv8825_2.N -- drv8825.BOUT2
+        drv8825_2.GND -- GND
+        mdrv8825_2: Meter
+        mdrv8825_2.X -- drv8825_2.AMPS
+        rdrv8825_2: Shunt
+        rdrv8825_2.A -- drv8825.ISENB
+        rdrv8825_2.B -- GND
+        steps.STEP -- full.STEP
+        steps.DIR -- full.DIR
+        knob.P -- full.AVREF
+        knob.P -- full.BVREF
+        full_1: Coil
+        full_1.P -- full.AOUT1
+        full_1.N -- full.AOUT2
+        full_1.GND -- GND
+        mfull_1: Meter
+        mfull_1.X -- full_1.AMPS
+        rfull_1: Shunt
+        rfull_1.A -- full.ISENA
+        rfull_1.B -- GND
+        full_2: Coil
+        full_2.P -- full.BOUT1
+        full_2.N -- full.BOUT2
+        full_2.GND -- GND
+        mfull_2: Meter
+        mfull_2.X -- full_2.AMPS
+        rfull_2: Shunt
+        rfull_2.A -- full.ISENB
+        rfull_2.B -- GND
+    }
+    board { test-points none }
+}
+
+scenario places for 30ms {
+    set supply24.volts 24V
+    set supply33.volts 3.3V
+    set knob.volts 1V
+    set rosc.ohms 33k
+    set ra4988_1.ohms 100mohm
+    set ra4988_2.ohms 100mohm
+    set rfourths_1.ohms 100mohm
+    set rfourths_2.ohms 100mohm
+    set rdrv8825_1.ohms 200mohm
+    set rdrv8825_2.ohms 200mohm
+    set rfull_1.ohms 200mohm
+    set rfull_2.ohms 200mohm
+    at 10ms set steps.to 3
+    at 20ms set steps.to -2
+    expect volts ma4988_1.X 0.8479V..0.8879V from 7ms to 10ms
+    expect volts ma4988_2.X 0.8479V..0.8879V from 7ms to 10ms
+    expect volts mfourths_1.X 0.8479V..0.8879V from 7ms to 10ms
+    expect volts mfourths_2.X 0.8479V..0.8879V from 7ms to 10ms
+    expect volts mdrv8825_1.X 0.674V..0.714V from 7ms to 10ms
+    expect volts mdrv8825_2.X 0.674V..0.714V from 7ms to 10ms
+    expect volts mfull_1.X 0.674V..0.714V from 7ms to 10ms
+    expect volts mfull_2.X 0.674V..0.714V from 7ms to 10ms
+    expect volts ma4988_1.X 0.5533V..0.5933V from 17ms to 20ms
+    expect volts ma4988_2.X 1.066V..1.106V from 17ms to 20ms
+    expect volts mfourths_1.X -0.4824V..-0.4424V from 17ms to 20ms
+    expect volts mfourths_2.X 1.119V..1.159V from 17ms to 20ms
+    expect volts mdrv8825_1.X 0.434V..0.474V from 17ms to 20ms
+    expect volts mdrv8825_2.X 0.844V..0.884V from 17ms to 20ms
+    expect volts mfull_1.X 0.674V..0.714V from 17ms to 20ms
+    expect volts mfull_2.X -0.714V..-0.674V from 17ms to 20ms
+    expect volts ma4988_1.X 1.003V..1.043V from 27ms to 30ms
+    expect volts ma4988_2.X 0.6585V..0.6985V from 27ms to 30ms
+    expect volts mfourths_1.X 1.214V..1.254V from 27ms to 30ms
+    expect volts mfourths_2.X -0.01V..0.01V from 27ms to 30ms
+    expect volts mdrv8825_1.X 0.794V..0.834V from 27ms to 30ms
+    expect volts mdrv8825_2.X 0.524V..0.564V from 27ms to 30ms
+    expect volts mfull_1.X -0.714V..-0.674V from 27ms to 30ms
+    expect volts mfull_2.X -0.714V..-0.674V from 27ms to 30ms
+    expect volts drv8825.nHOME ..0.4V from 3ms to 10ms
+    expect volts drv8825.nHOME 3V.. from 17ms to 20ms
+    expect volts drv8825.nFAULT 3V.. from 3ms
+}
+
+// A winding that is no more than a wire: the bridge stays open and tells.
+scenario short for 10ms {
+    set supply24.volts 24V
+    set supply33.volts 3.3V
+    set knob.volts 1V
+    set rosc.ohms 33k
+    set ra4988_1.ohms 100mohm
+    set ra4988_2.ohms 100mohm
+    set rfourths_1.ohms 100mohm
+    set rfourths_2.ohms 100mohm
+    set rdrv8825_1.ohms 200mohm
+    set rdrv8825_2.ohms 200mohm
+    set rfull_1.ohms 200mohm
+    set rfull_2.ohms 200mohm
+    at 5ms set drv8825_1.ohms 1mohm
+    at 5ms set drv8825_1.henries 1uH
+    expect volts drv8825.nFAULT 3V.. from 3ms to 5ms
+    expect volts drv8825.nFAULT ..0.4V from 6ms
+    expect volts mdrv8825_1.X -0.01V..0.01V from 9ms
+}

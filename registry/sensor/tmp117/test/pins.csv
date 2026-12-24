@@ -1,0 +1,9 @@
+# The package leaves the centre pad without solder, as the sheet recommends.
+# Texas Instruments TMP117, SNOSD82D, June 2018, revised September 2022, page 4, DRV package (WSON-6); the sheet calls VDD "V+"
+pad,name,kind
+1,SCL,input
+2,GND,ground
+3,ALERT,open-drain
+4,ADD0,input
+5,VDD,power-in
+6,SDA,open-drain

@@ -91,8 +91,8 @@ is 2, not 1 as for a device with errors.
 ### E010 - Nothing by that name
 
 There is no such package, or it is damaged. `nihilo add` without arguments lists all
-packages. A project's own packages live in `packages/`: `use sensor/bh1750` finds
-`packages/sensor/bh1750/package.nhl`. A `package.nhl` right in `packages/` has no name to
+packages. A project's own packages live in `packages/`: `use sensor/my-light` finds
+`packages/sensor/my-light/package.nhl`. A `package.nhl` right in `packages/` has no name to
 be used by.
 
 ### E012 - A package changed
@@ -599,7 +599,11 @@ The boards at the ends of a cable state voltages for this net that are more than
 
 No unit delivers power to nets that cables join, usually because `without` took the bench supply
 away: the machine needs a unit with the battery, or one that keeps its supply. If several units feed
-the same net, most often the bench supply of a device is still there.
+the same net, most often the bench supply of a device is still there; currents and losses are then
+worked out as if the first of them were alone.
+
+A board may pass on what it gets by cable, through a switch, a fuse, a shunt or a regulator. If such
+boards feed each other in a ring, there is no source at all.
 
 ### J005 - Nobody says what a unit draws
 
@@ -620,6 +624,14 @@ A part of the `harness` of a device is on a net where a cable comes to. It stood
 the other end: `without term` in the unit takes it away. A bench supply may stay where the machine
 is fed from outside; J004 tells when there are two.
 
+### J008 - A source, fuse or switch for too much current
+
+All units that hang on a board may draw the `supply-current` of their devices at once, for instance when
+several joints are blocked. That current flows through every part between the source, or the plug that it
+comes in by, and the plugs that it goes out by, and one of them bears less by the `rating { amps .. }` or
+the `max` of the pin in its package. Parts side by side share evenly. A regulator that changes the
+voltage takes the same power and a quarter more. What the board itself draws is not in it.
+
 ### J010 - A unit without mass
 
 It moves with its link, and nobody says what it weighs. Without `mass` it counts as nothing.
@@ -635,6 +647,13 @@ It would wind up and tear.
 ### J013 - The machine is too heavy
 
 All links and the units mounted on them together, against `limits { mass .. }`.
+
+### J014 - A drive that cannot hold the arm
+
+What hangs on the joint pulls harder than the `torque` or `force` of the joint in at least one pose
+within all ranges; the hint names one. Counted are the links and the units with their mass, without
+the help of friction and without anything that the machine carries: a load comes on top. Poses in
+which links would touch count too.
 
 ### J020 - A stop that is not proved to cut
 
@@ -984,6 +1003,8 @@ The message names the place, the help says what to change and by how much. The r
   no room, or the hole over it is too narrow for a plunger. Or its package puts the button lower
   than the body around it.
 - A part stands where the case needs a screw post, the ring around a screw head or a wall.
+- `ears` have a hole that no usual screw fits, find no room between the corners, or lie where a plug goes in:
+  lower the floor with `below`, or name other sides.
 - What is left of a wall between all this would be thinner than 0.8 mm, hang in the air while it
   is printed, or touch the rest in a line only.
 
@@ -1042,7 +1063,8 @@ rollers that are reached first carry.
 ### M006 - A maker would send the solid back
 
 Measured on the finished solid and held against what makers publish: JLC3DP for what is
-`printed` (PA12 in powder, the others from filament), JLCCNC for what is `milled`.
+`printed` (PA12 in powder, the others from filament), JLCCNC for what is `milled`
+or made from a `sheet`.
 
 - It is larger than the machine.
 - A wall is thinner than a part of this size needs: for prints 1 to 2.5 mm, for metal 0.8 mm (an
@@ -1052,14 +1074,45 @@ Measured on the finished solid and held against what makers publish: JLC3DP for 
 - Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be
   meant.
 
+- From a sheet, which is as thick as t: it is thinner than 0.5 mm or thicker than 6; a bend is tighter than t, or than 3 t for 6061,
+  which cracks; a flange is shorter than 3 t; a hole is narrower than t, nearer than 1.5 t to an edge or than 2 t to a bend; a cut
+  goes only half through, along the sheet or shapes its edge. As errors: a form is no part of
+  the sheet, or two flanges need the same place, bent or while the sheet is flat.
+
 The place is given in the axes of the solid.
+
+### M007 - A solid does not hold its load
+
+Computed with finite elements at every `load` of the solid, and in finer cells around the three places where the
+material is used most.
+
+- It holds less than twice a load, as a warning, or less than the load itself, as an error. The stress is that of von
+  Mises, or what pulls the layers of a print apart; the message says which, and where.
+- A note says that the stress is not certain, if finer cells still change it by more than a fifth and it
+  holds less than six times the load. In a sharp inner corner
+  that is always so: round it.
+- There is a `load` and no `hold`, no material, or the side that is meant was cut away.
+
+Nearer to a held side than one cell (about a fourteenth of the edge of a cube with the same volume) nobody looks:
+a real screw or clamp gives way a little there, `hold` does not.
+
+### M008 - Screws do not hold a load
+
+A solid is held `with` screws, and they hold less than twice one of its loads, as a warning, or less than the load, as
+an error. A force is shared evenly by all of a group, and a moment by how far each is from their middle. The message says what gives way:
+the screw, the thread that it is turned into, or the wall of its hole. What presses on a screw counts as if it pulled, because nobody has
+said on which side the other part lies.
+
+As a warning also when nothing can be said: one screw alone lets the solid turn and a single row lets it tip, unless the load goes through
+their middle; the feature is no round hole, or the screw does not go through it.
 
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in
 `limits` allows, with every part turning as much power into heat as in the hottest run, on
 average. As a warning: it would with a rise that is a quarter larger, and the estimate can be
-that wrong; or it would if the worst second of a scenario lasted. If it can last, like an alarm
+that wrong; or it would if the worst second of a scenario lasted, and then it says after how many
+seconds that is too hot. If it can last, like an alarm
 that sounds until somebody comes, write a scenario in which it does.
 Parts that heat themselves want more copper around their pads, less power, or a larger
 package. Parts that heat nothing are warmed by their neighbours or by the air in the
@@ -1171,6 +1224,16 @@ a boot supply that rides on its switch looks like more volts than it has.
 Move the parts or tracks apart, or raise `clearance` in `rules` for the whole board. Pads of the same
 part are as its maker made them and do not count. This is no judgement on mains voltage or on
 insulation that protects people: other standards ask for ten times as much there.
+
+### P012 - A contact carries more than it is made for
+
+What the runs send through a pin of a connector, against its `max`. An error if it is more over a
+whole scenario, or in one second more than the `peak-amps` of the part; a warning if a second had
+more than `max`, for nobody can tell whether it lasts. A contact that gets hot loses its spring, gets
+worse contact and hotter still. Take a larger connector, or share the current among several contacts.
+
+Where the source does not say which connector a cable of the `harness` is plugged into, its current
+is taken to divide equally, and the finding is a warning: write `lamp.PLUS -- out.P1`, not the net.
 
 ## Reading boards back
 
@@ -1444,6 +1507,11 @@ A sensor was moved to the end of its range, and a text did not come that the sce
 the device said something else instead. A thermostat that says `ALARM` at 125 C and no longer
 `OK` is right, one that says `sensor broken` is not, and no scenario tells which it is. A note:
 no harm is counted. Write a scenario for this end of the range if it matters.
+
+The same is said when the supply is another one than in the scenario and a number changed with it:
+a device that measures its battery is right to say `4.2 V` when that is what it gets. One whose
+converter takes the supply for its reference is not, and may say the wrong pressure for the same
+reason. Look which of the two it is.
 
 ## Production test
 

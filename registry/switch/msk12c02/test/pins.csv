@@ -1,0 +1,9 @@
+# Shouhan MSK12C02 specification, Version A/0, 2024.12.14, PDF page 1 (the sheet numbers all four frame pads 4)
+pad,name,kind
+1,ONE,passive
+2,COM,passive
+3,THREE,passive
+4,FRAME,passive
+5,FRAME,passive
+6,FRAME,passive
+7,FRAME,passive

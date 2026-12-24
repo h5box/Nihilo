@@ -306,11 +306,11 @@ fn frames_have_the_lengths_of_the_standard() {
 }
 
 /// Masters `a` and `b`, listener `c` on a pair of RS-485; `de` says whose driver is on.
-fn pair(de: [bool; 3], bus: &str, story: &str) -> BTreeMap<String, Vec<String>> {
+fn pair(kind: &str, de: [bool; 3], bus: &str, story: &str) -> BTreeMap<String, Vec<String>> {
     let (mut board, mut harness) = (String::new(), String::new());
     for (n, on) in ["a", "b", "c"].iter().zip(de) {
         let level = if on { "VDD" } else { "GND" };
-        board += &format!("t{n}: PairDriver\nt{n}.VCC -- VDD\nt{n}.GND -- GND\nt{n}.NRE -- GND\nt{n}.DE -- {level}\n");
+        board += &format!("t{n}: {kind}\nt{n}.VCC -- VDD\nt{n}.GND -- GND\nt{n}.NRE -- GND\nt{n}.DE -- {level}\n");
         harness += &format!("{n}: Serial(1000000baud)\n{n}.GND -- GND\n{n}.TX -- t{n}.D\n{n}.RX -- t{n}.R\n");
     }
     play(&format!("{board}\n{bus}"), &harness, story)
@@ -320,22 +320,36 @@ fn pair(de: [bool; 3], bus: &str, story: &str) -> BTreeMap<String, Vec<String>> 
 fn a_pair_carries_characters() {
     let line = "ta.A -- tb.A -- tc.A\nta.B -- tb.B -- tc.B\nta.A -- r1: Res(100ohm) -- ta.B\ntc.A -- r2: Res(100ohm) -- tc.B\n";
     let story = "at 1ms send a \"A\"";
-    let heard = pair([true, false, false], line, story);
+    let heard = pair("PairDriver", [true, false, false], line, story);
     for n in ["a", "b", "c"] {
         // The sender hears itself, because its receiver is on.
         assert_eq!(of(&heard, n), ["heard 41"], "{n}");
     }
     // The driver is off.
-    let quiet = pair([false, false, false], line, story);
+    let quiet = pair("PairDriver", [false, false, false], line, story);
     assert!(quiet.is_empty(), "{quiet:?}");
     // Two drivers are on: the one at rest holds the line against the other.
-    let fight = pair([true, true, false], line, story);
+    let fight = pair("PairDriver", [true, true, false], line, story);
     assert_ne!(of(&fight, "c"), ["heard 41"], "{fight:?}");
     // Swapped wires turn every bit over.
     let swapped = line.replace("-- tb.A --", "-- tb.B --").replace("ta.B -- tb.B", "ta.B -- tb.A");
-    let heard = pair([true, false, false], &swapped, story);
+    let heard = pair("PairDriver", [true, false, false], &swapped, story);
     assert_eq!(of(&heard, "c"), ["heard 41"]);
     assert_ne!(of(&heard, "b"), ["heard 41"], "{heard:?}");
+}
+
+/// A driver whose output stage is in the circuit does not hold the line at rest against its own message;
+/// another that is on does.
+#[test]
+fn a_driver_does_not_fight_itself() {
+    let line = "ta.A -- tb.A -- tc.A\nta.B -- tb.B -- tc.B\nta.A -- r1: Res(100ohm) -- ta.B\ntc.A -- r2: Res(100ohm) -- tc.B\n";
+    let story = "at 1ms send a \"A\"";
+    let heard = pair("PairStages", [true, false, false], line, story);
+    for n in ["a", "b", "c"] {
+        assert_eq!(of(&heard, n), ["heard 41"], "{n}");
+    }
+    let fight = pair("PairStages", [true, true, false], line, story);
+    assert_ne!(of(&fight, "c"), ["heard 41"], "{fight:?}");
 }
 
 fn spi(host: &str, part: &str, wires: &str, text: &str) -> BTreeMap<String, Vec<String>> {

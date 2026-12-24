@@ -155,6 +155,14 @@ fn a_refusal_says_what_to_do() {
         ("u: UsbC", "place u edge bottom at 20mm", "wall 8.3mm; corner 6mm", middle, "8.2 mm deep"),
         ("u: UsbC", "place u edge bottom at 20mm", "above 0.4mm", middle, "plug of u reaches 0.4 mm too far"),
         ("u: UsbC", "place u edge bottom at 20mm; place u bottom", "below 3.5mm", middle, "plug of u reaches"),
+        (
+            "u: UsbC",
+            "place u edge bottom at 20mm; place u bottom",
+            "below 4.5mm; ears 24mm bottom",
+            middle,
+            "a hole of 24 mm in the ears is too large",
+        ),
+        ("u: UsbC", "place u edge bottom at 6.7mm; place u bottom", "below 4.5mm; ears 3.4mm bottom", middle, "would hit an ear"),
         ("u: UsbC", "place u at 20mm 12mm", "", (20.0, 40.0), "would hit the board"),
         ("u: UsbC", "place u edge bottom at 4.5mm", "", (-1000.0, 3.0), "plug of u would break the corner of the case"),
         (
@@ -340,6 +348,31 @@ fn speed() {
     let solids = start.elapsed();
     let bytes: usize = [&e.base, &e.lid].into_iter().chain(&e.plungers).map(|s| s.step().len() + s.stl().len()).sum();
     println!("solids after {solids:.0?}, files after {:.0?}, {} kB in all", start.elapsed(), bytes / 1000);
+}
+
+/// With one ear on a short side and two on a long one, beside plugs, on sharp corners and all around.
+#[test]
+fn ears_hold_the_case() {
+    let screws = "corner 2mm; screws \"M2.5\" inset 3.5mm";
+    let some = [
+        ("short", "sw: Button", "size 24mm x 20mm", "ears 4.5mm"),
+        ("long", "u: UsbC; e: Sht40", "size 56mm x 24mm; place u edge bottom at 28mm", "ears 3.4mm top bottom; corner 5mm"),
+        ("around", "u: UsbC", "size 40mm x 34mm; place u edge left at 17mm", "ears 5.5mm left right top bottom; wall 4mm; corner 0mm"),
+        ("below", "u: UsbC", "size 36mm x 34mm; place u edge right at 17mm; place u bottom", "ears 3.4mm; below 5.5mm; above 2mm"),
+    ];
+    let devices: Vec<_> = (some.iter())
+        .map(|(name, parts, board, case)| {
+            let d = common::device(parts, &format!("{screws}; {board}"), case);
+            // The size that `check` tells is that of the case with its ears.
+            let l = scatter(&d, 0).expect("there is room");
+            let e = enclosure(&d, &l).unwrap_or_else(|e| panic!("{name}: {e:?}")).unwrap();
+            let (low, high) = e.base.bounds().unwrap();
+            let size = d.size_mm();
+            assert!((high[0] - low[0] - size.0).abs() < 1e-6 && (high[1] - low[1] - size.1).abs() < 1e-6, "{name}: {size:?}");
+            (name.to_string(), d, l)
+        })
+        .collect();
+    assert!(try_out("ears", &devices, &[""]).is_empty());
 }
 
 /// The limit for the size is held against what a caliper finds, button and all.

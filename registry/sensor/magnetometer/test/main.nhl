@@ -1,0 +1,129 @@
+// Three magnetometers on the I2C bus of a real controller, read by the drivers of their package.
+use passive
+use mcu/ch32v003
+use sensor/magnetometer
+use world/bench-supply
+use world/terminal
+use rig
+
+device Magnetometer {
+    net VDD 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    VDD -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+
+    lis2mdl: Lis2mdl
+    lis2mdl.Vdd -- VDD
+    lis2mdl.Vdd_IO -- VDD
+    lis2mdl.GND -- GND
+    lis2mdl.CS -- VDD
+    // The catalog has no 220 nF. A model looks at the pulse as little as at this capacitor.
+    lis2mdl.C1 -- c1: Cap(100nF) -- GND
+    lis2mdl.C1 -- c2: Cap(100nF) -- GND
+    mcu.i2c(bus) -- lis2mdl.i2c
+
+    mmc5603: Mmc5603nj
+    mmc5603.VDD -- VDD
+    mmc5603.VSA -- GND
+    mcu.i2c(bus) -- mmc5603.i2c
+
+    tmag5273: Tmag5273a1
+    tmag5273.VCC -- VDD
+    tmag5273.GND -- GND
+    tmag5273.TEST -- GND
+    VDD -- r3: Res(10k) -- tmag5273.INT
+    mcu.i2c(bus) -- tmag5273.i2c
+
+    harness {
+        supply: BenchSupply
+        supply.P -- VDD
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+        ready: Counter
+        ready.X -- lis2mdl."INT/DRDY/SDO"
+        done: Counter
+        done.X -- tmag5273.INT
+    }
+    // The balls of the MMC5603NJ leave no more room.
+    board { test-points none; rules { clearance 0.17mm } }
+}
+
+scenario tells-the-field for 400ms {
+    set supply.volts 3.3V
+    set lis2mdl.noise 0
+    set lis2mdl.field_x 30
+    set lis2mdl.field_y -45
+    set lis2mdl.field_z 60
+    set lis2mdl.temperature 41C
+    set mmc5603.noise 0
+    set mmc5603.field_x 30
+    set mmc5603.field_y -45
+    set mmc5603.field_z 60
+    set mmc5603.temperature 41C
+    set tmag5273.noise 0
+    set tmag5273.field_x 20
+    set tmag5273.field_y -35.5
+    set tmag5273.field_z 79
+    set tmag5273.temperature 41C
+    // Nanotesla, rounded to what one count is: 150, 6 and 2439.
+    expect term "LIS2MDL 30000 -45000 60000 " by 150ms
+    expect term "MMC5603 29998 -45001 59997 " by 150ms
+    expect term "TMAG5273 19999800 -35499645 78999210 " by 150ms
+    // 8 for each degree above 25; 0.8 C each from -75 C; 17508 and 58 for each degree above 25.
+    expect term "warm 128 145 18436 "
+    // atan2(-35.5, 20) is -60.60 degrees, sixteen counts each; 256 counts of the field are one.
+    expect term "angle 4790 65 "
+    // Reset by a pulse, the films lie the other way: what they show then has the other sign.
+    expect term "turned -29998 45001 -59997 "
+    // 100 new values a second, and one each 25 us for the start and 32 rounds of three axes.
+    expect frequency lis2mdl."INT/DRDY/SDO" 96Hz..102Hz from 200ms to 300ms
+    expect frequency tmag5273.INT 410Hz..415Hz from 200ms
+    expect term never "ERR"
+}
+
+scenario one-that-is-wrong for 200ms {
+    set supply.volts 3.3V
+    set lis2mdl.noise 0
+    set lis2mdl.bias 1
+    set mmc5603.noise 0
+    set mmc5603.bias 1
+    set tmag5273.noise 0
+    set tmag5273.bias -1
+    // 60 mG after the offset is cancelled; none is left where it is set both ways; 1 mT.
+    expect term "LIS2MDL 6000 6000 6000 " by 150ms
+    expect term "MMC5603 0 0 0 " by 150ms
+    expect term "TMAG5273 -999990 -999990 -999990 " by 150ms
+    expect term "turned 100000 100000 100000 "
+    expect term never "ERR"
+}
+
+scenario more-than-they-can for 200ms {
+    set supply.volts 3.3V
+    set lis2mdl.noise 0
+    set lis2mdl.field_x 5000
+    set lis2mdl.field_y -5000
+    set mmc5603.noise 0
+    set mmc5603.field_x 3500
+    set mmc5603.field_y -3500
+    set tmag5273.noise 0
+    set tmag5273.field_x 90
+    set tmag5273.field_y -90
+    expect term "LIS2MDL 4915050 -4915200 0 " by 150ms
+    expect term "MMC5603 3199993 -3200000 0 " by 150ms
+    expect term "TMAG5273 79918713 -79921152 0 " by 150ms
+    expect term never "ERR"
+}
+
+// Forty values of each spread by what the datasheets call typical.
+scenario as-quiet-as-promised for 1500ms {
+    set supply.volts 3.3V
+    expect term "LIS2MDL spreads as promised"
+    expect term "MMC5603 spreads as promised"
+    expect term "TMAG5273 spreads as promised"
+    expect term never "ERR"
+}

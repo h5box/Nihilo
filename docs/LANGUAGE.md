@@ -6,7 +6,7 @@ A project is a directory:
 nihilo.toml        name, version, which files belong to it
 hw/main.nhl        the hardware, as text
 fw/*.c             the firmware
-packages/          the project's own packages (optional), such as packages/sensor/bh1750/package.nhl
+packages/          the project's own packages (optional), such as packages/sensor/my-light/package.nhl
 nihilo.lock        package hashes and pin assignments; commit it
 build/             everything generated; do not commit it
 ```
@@ -288,6 +288,9 @@ PART`, `rise-time NET`, `ripple NET`. `maximize` asks for as much as possible of
 Without `limits` a device is made 5 times and used at 0 to 40 C, and nothing else is
 limited. The values of `enclosure` above are the defaults; without the block there is none.
 
+`ears 4.5mm [left right top bottom]` puts ears on the floor with holes of that size, to screw the case onto
+something: on the left and the right unless sides are named, two on each side or, where that is short, one.
+
 An enclosure needs at least two screws in the board. `gap` is the air between the board's
 edge and the wall, `below` the room under the board, `above` the air over the tallest
 part.
@@ -319,8 +322,8 @@ mass, and `fab` puts them into the package.
 
 ```
 solid Shoulder {
-    material "6061"                  // PLA, PETG, ABS, ASA, PA12, 6061 or 7075
-    made milled                      // or printed, which it is without a word
+    material "6061"                  // PLA, PETG, ABS, ASA, PA12, 6061, 7075, 5052, 304 or DC01
+    made milled                      // or sheet, or printed, which it is without a word
     color "#a0a0a0"
 
     box foot from 0mm 0mm 0mm to 60mm 40mm 8mm         // two corners
@@ -339,6 +342,10 @@ solid Shoulder {
 
     bevel lead-in 1mm bore.side boss.top
     round corners 4mm foot.right foot.front, foot.right foot.back
+
+    hold foot.bottom                                   // what does not move
+    load arm 300N along back z on bore.side            // each name is a load of its own
+    load twist 5Nm along x on bore.side
 }
 ```
 
@@ -365,8 +372,38 @@ behind. `head 10mm depth 4mm` sinks the head of a screw, `cone 6mm` one with a c
 edges of the foot. Features are made in the order in which they stand; round first and drill
 afterwards.
 
+**Sheet metal** is a flat `box` with flanges, which a maker cuts out with a laser and bends:
+
+```
+solid Clip {
+    material "5052"; made sheet
+    box base from 0mm 0mm 0mm to 60mm 40mm 2mm
+    flange wall 30mm on base.right up
+    flange tab 20mm on base.back down radius 3mm turn 45deg wide 20mm at 15mm
+    hole screws 4mm in wall.top through at 10mm 18mm, 30mm 18mm
+}
+```
+
+A flange begins to bend at the side it is `on`, `up` towards the top of the sheet or `down` towards the bottom, by 90
+degrees or what `turn` says. Its length counts from where the outer faces of both would meet, `radius` is that inside of the
+bend, as large as the sheet is thick unless you say so. It is as wide as the side, or `wide 20mm` in the
+middle of it, or with `at` in the place along x, y or z; slots beside a narrower one keep the sheet from tearing. Its sides
+are those it had while it lay flat: `wall.back` is the free end, and `wall.top` goes on from
+`base.top`. So another flange can begin there. `solids` tells how large a sheet it takes.
+
+**Loads.** `load NAME` puts a force in `N` or a torque in `Nm` on one side or more, `along [back] x`, y
+or z of the solid; a torque turns about an axis through the middle of these sides. Loads with the same name act
+together, others one at a time. `hold` names the sides that do not move. The computed stress is held against the strength of
+the material, and for prints also against that between the layers, which lie flat in x and y:
+`solids` and `check` say how many times the load the solid holds, and warn below twice (`M007`). That takes
+some seconds for each load. A side is called as at an edge; `foot` alone means all its sides.
+
+`hold screws with "M4" "8.8" into "6061" 8mm` says that screws of this size and class sit in the holes `screws`, 8 mm deep in a
+thread in that material; without `into` they have nuts. Then you also hear how many times the load they hold (`M008`). The
+classes are 8.8, 10.9, 12.9 and A2-70, the sizes "M2" to "M12".
+
 **From a package.** A package may hold solids and gears of its own, and `use` adds them to those of the
-device: `use gear/cycloid-m6c12` brings a whole drive with its housing.
+device: `use gear/cycloid-mj5208` brings a whole drive with its housing.
 
 **What is bought** and sits in a solid, such as a motor or a bearing, brings its holes along if its package
 has a `mount`: `motor: Motor { in wall.left at 20mm 36mm turn 45deg }`. Its features are called
@@ -382,11 +419,12 @@ gear Reducer {
     rollers 8mm x 28mm across 80mm    // steel pins, one more than lobes, on a circle
     offset 1.5mm                      // from the axis to the middle of a disc
     discs 2 x 10mm gap 1mm            // gap below, between and above them
-    bearing 25mm x 37mm x 7mm         // in each disc, on the crank: 61805
+    bearing 25mm x 37mm x 7mm rated 4300N // in each disc, on the crank: 61805 with its load rating
     outputs 8 x 6mm x 30mm across 54mm // steel pins that take the slow turning out
     screws 4 x 3.4mm across 16mm      // hold the crank together
     play 0.05mm                       // by which a disc is smaller all around
     torque 10Nm                       // that the output has to hold
+    friction 0.1 drag 0.02Nm          // of the discs on rollers and output pins
 }
 solid Disc { material "PA12"; gear cam disc of Reducer }
 solid Crank {
@@ -415,7 +453,10 @@ ring is where the crank begins, and the output lies on the rim. `at` and `turn` 
 they do a bought one. Numbers with which the gear cannot turn are refused as
 M004. `check` tells the backlash, and with `torque` how far the output gives way and
 how many times that torque the discs hold; below twice it warns. `play` decides both: a smaller one brings more
-rollers to bear, and how small a printer can keep it only a test print tells.
+rollers to bear, and how small a printer can keep it only a test print tells. With `friction` it says how much of the
+work at the crank comes out at this torque, a half, a quarter and an eighth of it; `drag` behind it is what turns the crank without a load, for seals and
+grease, and with the bearing's basic dynamic load rating, `rated 4300N`, how many turns of the output nine of ten
+bearings outlive at that torque.
 
 ## Scenarios
 
@@ -562,9 +603,19 @@ where the child lies in the parent while the joint is at 0. A joint is `hinge`, 
 axis is `x`, `y`, `z` or three numbers, in the frame of the child. Every joint that moves has a
 `range`, or is a hinge that is `endless`. A slide has `force 200N` in place of `torque`, friction in N,
 damping in Ns/m, stiffness in N/m, and `lead 8mm` in place of `ratio`: how far one turn of the shaft
-moves it. A joint with a `drive` says what it does when that gets no orders, has no supply or
+moves it. How heavy the rotor is to turn says the
+package of the motor. A joint with a `drive` says what it does when that gets no orders, has no supply or
 finds a fault: `safe coast` turns freely, `safe damp` is slowed by the shorted motor, `safe hold` keeps
 its place and needs supply, `safe brake` has a brake.
+
+`check` holds the `torque` or `force` of each drive against the weight that hangs on its joint, in the
+pose in which that is hardest. `nihilo motion` tells these numbers and writes the machine to
+`build/motion` as MJCF and URDF, for MuJoCo and other programs that train and plan.
+
+`nihilo fab` makes the package of every device, unless the one it has still belongs to its source, and
+puts all of them into `build/fab` with what makes a machine of them: the firmware of each unit with
+its macros, `units.csv`, `cables.csv` with every wire to cut, `purchase.csv` for the `quantity` of
+machines, and `order.md`. `nihilo deploy` makes sure that nothing has changed since.
 
 `turn z 90deg` may stand several times: one turn after the other, about axes of what the thing
 stands on.
@@ -632,9 +683,9 @@ plus the files they refer to. Its name is the path of that directory. A project 
 own packages below `packages/`:
 
 ```
-packages/sensor/bh1750/package.nhl     its parts, as in the example below
-packages/sensor/bh1750/bh1750.c        the files it names, beside it
-hw/main.nhl                            says: use sensor/bh1750
+packages/sensor/my-light/package.nhl     its parts, as in the example below
+packages/sensor/my-light/my-light.c        the files it names, beside it
+hw/main.nhl                            says: use sensor/my-light
 ```
 
 A package of the project replaces one of the registry that has the same name. What stands in its
@@ -837,7 +888,10 @@ needs lie beside it unnamed. Both may name a file of a package that this one use
 another button works like the one there is: `use switch/ts1187a` at the top, and in the part
 `behavior "switch/ts1187a/contact.c" { symbol button }` and
 `driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"`. Such a model expects the names
-of pins, elements and stimuli that its own part has. **`mcu { .. }`** makes the part a processor:
+of pins, elements and stimuli that its own part has. A model may also include a header of a
+package that its own one uses, by the full name: with `use model/regmap` at the top a chip that
+is a table of registers needs that table as `registers.csv`, `#include "model/regmap/regmap.h"`
+and what its registers mean; the header says how, `sensor/tmp117` is an example. **`mcu { .. }`** makes the part a processor:
 `isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup "a.c" "b.c";
 linker-script "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}" "programmer"`,
 the last one for whoever tests the finished boards: a command that everybody can get, and

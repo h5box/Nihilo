@@ -1,0 +1,22 @@
+// C004
+// The supply bears 6.5 V at most, and this one gives 7.15 V.
+use logic/gate
+use world/bench-supply
+
+device Wrong {
+    net VIN 7.15V
+    net GND ground
+    u: SchmittInverter
+    u.A -- GND
+    u.GND -- GND
+    u.VCC -- VIN
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s set s.volts 7.15V
+}

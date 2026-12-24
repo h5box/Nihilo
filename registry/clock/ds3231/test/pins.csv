@@ -1,0 +1,18 @@
+part,pad,name,kind
+# Maxim 19-5170, Rev 7 (3/10), pages 9 and 18. 32kHz is CLK32 here and INT/SQW is INT; the pads N.C. go to ground, as page 9 asks; SDA is an open drain
+Ds3231,1,CLK32,open-drain
+Ds3231,2,VCC,power-in
+Ds3231,3,INT,open-drain
+Ds3231,4,RST,open-drain
+Ds3231,5,GND,ground
+Ds3231,6,GND,ground
+Ds3231,7,GND,ground
+Ds3231,8,GND,ground
+Ds3231,9,GND,ground
+Ds3231,10,GND,ground
+Ds3231,11,GND,ground
+Ds3231,12,GND,ground
+Ds3231,13,GND,ground
+Ds3231,14,VBAT,power-in
+Ds3231,15,SDA,open-drain
+Ds3231,16,SCL,input

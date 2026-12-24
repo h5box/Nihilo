@@ -1,9 +1,10 @@
 //! `nihilo deploy`: makes sure that what is about to be ordered is what was
 //! verified, and tells a person what is left to do. It orders nothing.
 
-use crate::package::{DIR, MANIFEST, Manifest, changed, foreign, of_station, sha256, source_state};
+use crate::package::{DIR, MANIFEST, Manifest, Source, changed, foreign, of_station, sha256, source_state};
 use crate::{Context, Done, Outcome};
 use nihilo_ir::*;
+use nihilo_lang::{Found, Project};
 use serde_json::json;
 use std::fmt::Write as _;
 use std::path::Path;
@@ -14,22 +15,12 @@ pub struct Deploy {}
 
 impl Deploy {
     pub fn run(&self, ctx: &mut Context) -> Done {
-        let project = ctx.project()?;
-        let dir = project.build_dir().join(DIR);
-        let Some(m) = std::fs::read(dir.join(MANIFEST)).ok().and_then(|b| serde_json::from_slice::<Manifest>(&b).ok()) else {
-            return Err(Diag::error("F040", "there is no package in build/fab").help("run `nihilo fab`").into());
+        let project = match Found::load(&ctx.dir)? {
+            Found::Machine(m) => return crate::whole::deploy(&m),
+            Found::Device(p) => *p,
         };
-        let mut diags = damaged(&dir, &m);
-        let now = source_state(&project)?;
-        let changed = changed(&m.source, &now);
-        if !changed.is_empty() {
-            let text = format!("the source changed after the package was made: {}", changed.join(", "));
-            diags.push(Diag::error("F040", text).help("run `nihilo fab` again, so that what is ordered is what was verified"));
-        }
-        if nihilo_lang::compile(&project).lock != project.lock {
-            let text = "the packages of parts are not those in nihilo.lock, from which the package was made";
-            diags.push(Diag::error("F040", text).help("run `nihilo fab` again, so that what is ordered is what was verified"));
-        }
+        let dir = project.build_dir().join(DIR);
+        let (m, diags) = verified(&project)?;
         if diags.has_errors() {
             return Ok(Outcome { diags, text: "not ready to be ordered\n".into(), ..Outcome::default() });
         }
@@ -58,6 +49,32 @@ impl Deploy {
         });
         Ok(Outcome { diags, text, result, ..Outcome::default() })
     }
+}
+
+/// The package of a device, and what speaks against ordering it.
+pub fn verified(project: &Project) -> Result<(Manifest, Diags), Diags> {
+    let (m, mut diags) = compared(&project.build_dir(), || source_state(project))?;
+    if nihilo_lang::compile(project).lock != project.lock {
+        let text = "the packages of parts are not those in nihilo.lock, from which the package was made";
+        diags.push(Diag::error("F040", text).help("run `nihilo fab` again, so that what is ordered is what was verified"));
+    }
+    Ok((m, diags))
+}
+
+/// The package below `build`, and whether it is whole and was made from this source.
+pub fn compared(build: &Path, now: impl FnOnce() -> Result<Source, Diags>) -> Result<(Manifest, Diags), Diags> {
+    let dir = build.join(DIR);
+    let Some(m) = std::fs::read(dir.join(MANIFEST)).ok().and_then(|b| serde_json::from_slice::<Manifest>(&b).ok()) else {
+        return Err(Diag::error("F040", "there is no package in build/fab").help("run `nihilo fab`").into());
+    };
+    let mut diags = damaged(&dir, &m);
+    let now = now()?;
+    let changed = changed(&m.source, &now);
+    if !changed.is_empty() {
+        let text = format!("the source changed after the package was made: {}", changed.join(", "));
+        diags.push(Diag::error("F040", text).help("run `nihilo fab` again, so that what is ordered is what was verified"));
+    }
+    Ok((m, diags))
 }
 
 /// Files that are gone, not what the manifest says, or unknown to it.

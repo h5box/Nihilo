@@ -1,0 +1,13 @@
+# MCP3421, Microchip, DS22003B (Rev. B), 2006. No low bound of VDD and no thermal resistance.
+part,what,pin,low,high,page
+Mcp3421,absolute,VDD,,7.0V,2
+Mcp3421,absolute,VINP VINN SCL SDA,-0.3V,,2
+Mcp3421,over-supply,VINP VINN SCL SDA,,0.3V,2
+Mcp3421,operating,VDD,2.7V,5.5V,3
+# no recommended current; test condition of VOL (0.4 V), 3 mA at VDD = 5.0 V; absolute maximum 10 mA (page 2)
+Mcp3421,max,SDA,,3mA,3
+Mcp3421,junction,,,150C,2
+# "specified temperature range"; "operating temperature range" -40 C to 125 C (page 3); absolute, with power applied, -55 C to 125 C (page 2)
+Mcp3421,ambient,,-40C,85C,3
+Mcp3421,theta-ja,,,,-
+Mcp3421,esd-hbm,,,6kV,2

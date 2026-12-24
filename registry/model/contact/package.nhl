@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "Model of contacts that bounce, for switches with more than one"

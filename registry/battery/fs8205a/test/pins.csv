@@ -1,0 +1,8 @@
+# TECH PUBLIC FS8205A (no number or revision), page 1
+pad,name,kind
+1,S1,passive
+2,D1/D2,passive
+3,S2,passive
+4,G2,passive
+5,D1/D2,passive
+6,G1,passive

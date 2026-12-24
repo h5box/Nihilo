@@ -1,0 +1,17 @@
+# Bosch Sensortec BST-BMP581-DS004-13, Revision 1.13
+part,what,pin,low,high,page
+Bmp581,absolute,VDD,-0.3V,4.3V,13
+Bmp581,absolute,VDDIO,-0.3V,4.3V,13
+Bmp581,absolute,SCK,-0.3V,,13
+Bmp581,over-supply,SCK,,0.3V,13
+Bmp581,absolute,SDI,-0.3V,,13
+Bmp581,over-supply,SDI,,0.3V,13
+Bmp581,absolute,SDO,-0.3V,,13
+Bmp581,over-supply,SDO,,0.3V,13
+Bmp581,absolute,CSB,-0.3V,,13
+Bmp581,over-supply,CSB,,0.3V,13
+Bmp581,absolute,INT,-0.3V,,13
+Bmp581,over-supply,INT,,0.3V,13
+Bmp581,operating,VDD,1.71V,3.6V,10
+Bmp581,operating,VDDIO,1.08V,3.6V,10
+Bmp581,ambient,,-40C,85C,10

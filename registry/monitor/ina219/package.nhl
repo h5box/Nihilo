@@ -1,0 +1,47 @@
+package "1.0.0"
+brief "Current and voltage up to 26 V, I2C, 10 uV and 4 mV steps"
+use passive
+use model/regmap
+
+// Texas Instruments SBOS448G (INA219), pages 3 to 6 and 9 to 24. Current is the voltage across a
+// shunt outside, 40 to 320 mV at most. The bus voltage is that at IN_N.
+part Ina219 {
+    class sensor
+    brief "INA219AIDCNR, 12 bits, SOT-23-8"
+    pin 1 IN_P analog absolute -0.3V..26V required
+    pin 2 IN_N analog absolute -0.3V..26V required
+    pin 3 GND ground
+    pin 4 VS power-in operating 3V..5.5V absolute -0.3V..6V
+    pin 5 SCL input supply VS vih 0.7 vil 0.3
+    // 0.15 V at 3 mA, 0.4 V at most.
+    pin 6 SDA bidir supply VS vih 0.7 vil 0.3 drive 50ohm max 3mA absolute -0.3V..6V
+    // Both tied to ground: with other levels it has another address than the one below.
+    pin 7 A0 input supply VS vih 0.7 vil 0.3
+    pin 8 A1 input supply VS vih 0.7 vil 0.3
+    port i2c I2C { sda SDA; scl SCL; address 0x40; max 400kHz }
+    need decoupling VS 100nF within 5mm
+    // What one piece differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: reads high by all the datasheet allows at 25 C, 0.5 % and an offset of 100 to 200 uV"
+    stimulus slowness 0 0..1 bench 0..1 "0: takes the typical times, 1: the longest ones"
+    model {
+        load bias_p IN_P GND amps 20uA volts_min 0.5V
+        load bias_n IN_N GND amps 20uA volts_min 0.5V
+        resistor divider IN_N GND ohms 320kohm
+    }
+    behavior "ina219.c" { symbol ina219; supply VS on 2V off 1.9V }
+    driver "ina219_drv.c" "ina219_drv.h"
+    rating { theta-ja 135.4C/W; junction -40C..150C; ambient -25C..85C; esd-hbm 4kV }
+    source {
+        maker "Texas Instruments"; mpn "INA219AIDCNR"; lcsc "C87469"
+        cpl 180deg
+        price 1.3746USD; price 1.2493USD from 10; price 1.1307USD from 30
+        price 1.0433USD from 100; price 1.007USD from 500; price 0.9889USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/ina219.pdf"
+    }
+    // The maker's land pattern: 0.65 mm apart, rows 2.6 mm.
+    footprint "SOT-23-8" {
+        dual 8 pitch 0.65mm span 2.6mm pad 1.1mm x 0.45mm rect
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

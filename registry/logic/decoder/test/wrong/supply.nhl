@@ -1,0 +1,27 @@
+// C004
+// The supply bears 7 V at most, and this one gives 7.7 V.
+use logic/decoder
+use world/bench-supply
+
+device Wrong {
+    net VIN 7.7V
+    net GND ground
+    u: Decoder138
+    u.A0 -- GND
+    u.A1 -- GND
+    u.A2 -- GND
+    u.E1 -- GND
+    u.E2 -- GND
+    u.E3 -- GND
+    u.GND -- GND
+    u.VCC -- VIN
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s set s.volts 7.7V
+}
