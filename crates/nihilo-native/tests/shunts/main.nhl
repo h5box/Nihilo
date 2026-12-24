@@ -1,0 +1,121 @@
+// Three phase currents through shunts of 10 mohm, measured by the amplifiers inside the STM32G431: main.c says what it
+// measures, `expect` measures the same currents in the coils.
+use mcu/stm32
+use passive
+use diode/b5819w
+use gate-driver/half-bridge
+use transistor/mosfet
+use world/bench-supply
+use world/terminal
+use phase
+
+device Shunts {
+    net V3V3 3.3V
+    net V12 12V
+    net VBUS 24V
+    net GND ground
+    net STAR
+    mcu: Stm32g431cb(hse: 8MHz)
+    mcu.PF0 -- crystal: Res(100k) -- mcu.PF1
+    mcu.VBAT -- V3V3
+    mcu.VDD_24 -- V3V3
+    mcu.VDD_36 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VREF -- V3V3
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSSA -- GND
+    gate: Eg2134
+    gate.VCC -- V12
+    gate.GND -- GND
+    V12 -- c1: Cap(1uF, volts: 25V) -- GND
+    VBUS -- c2: Cap(10uF, volts: 50V) -- GND
+
+    net U
+    mcu.bridge(drive).uh -- gate.HIN1
+    mcu.bridge(drive).ul -- gate.LIN1
+    V12 -- du: B5819w -- gate.VB1
+    gate.VB1 -- cbu: Cap(100nF, volts: 25V) -- gate.VS1
+    gate.VS1 -- U
+    quh: Bsc014n06ns
+    quh.D -- VBUS
+    quh.G -- rhu: Res(22ohm) -- gate.HO1
+    quh.S -- U
+    qul: Bsc014n06ns
+    qul.D -- U
+    qul.G -- rlu: Res(22ohm) -- gate.LO1
+    // Without a current the amplifier hears 3.3 V * 1 k / 48 k, and gives a third of its range.
+    qul.S -- rau: Res(1k) -- mcu.adc(amps_u, in: PA1)
+    rau.B -- rbu: Res(47k) -- V3V3
+
+    net V
+    mcu.bridge(drive).vh -- gate.HIN2
+    mcu.bridge(drive).vl -- gate.LIN2
+    V12 -- dv: B5819w -- gate.VB2
+    gate.VB2 -- cbv: Cap(100nF, volts: 25V) -- gate.VS2
+    gate.VS2 -- V
+    qvh: Bsc014n06ns
+    qvh.D -- VBUS
+    qvh.G -- rhv: Res(22ohm) -- gate.HO2
+    qvh.S -- V
+    qvl: Bsc014n06ns
+    qvl.D -- V
+    qvl.G -- rlv: Res(22ohm) -- gate.LO2
+    // Without a current the amplifier hears 3.3 V * 1 k / 48 k, and gives a third of its range.
+    qvl.S -- rav: Res(1k) -- mcu.adc(amps_v, in: PA7)
+    rav.B -- rbv: Res(47k) -- V3V3
+
+    net W
+    mcu.bridge(drive).wh -- gate.HIN3
+    mcu.bridge(drive).wl -- gate.LIN3
+    V12 -- dw: B5819w -- gate.VB3
+    gate.VB3 -- cbw: Cap(100nF, volts: 25V) -- gate.VS3
+    gate.VS3 -- W
+    qwh: Bsc014n06ns
+    qwh.D -- VBUS
+    qwh.G -- rhw: Res(22ohm) -- gate.HO3
+    qwh.S -- W
+    qwl: Bsc014n06ns
+    qwl.D -- W
+    qwl.G -- rlw: Res(22ohm) -- gate.LO3
+    // Without a current the amplifier hears 3.3 V * 1 k / 48 k, and gives a third of its range.
+    qwl.S -- raw: Res(1k) -- mcu.adc(amps_w, in: PB0)
+    raw.B -- rbw: Res(47k) -- V3V3
+    harness {
+        qul.S -- su: Shunt -- GND
+        U -- lu: Phase -- STAR
+        qvl.S -- sv: Shunt -- GND
+        V -- lv: Phase -- STAR
+        qwl.S -- sw: Shunt -- GND
+        W -- lw: Phase -- STAR
+        logic: BenchSupply
+        logic.P -- V3V3
+        logic.N -- GND
+        gates: BenchSupply
+        gates.P -- V12
+        gates.N -- GND
+        source: BenchSupply
+        source.P -- VBUS
+        source.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario it for 34ms {
+    at 0s set logic.volts 3.3V
+    at 0s set gates.volts 12V
+    at 0s set source.volts 24V
+    expect current lu 0A..20A from 13ms to 15ms
+    expect current lv 0A..20A from 13ms to 15ms
+    expect current lw 0A..20A from 13ms to 15ms
+    expect current lu 0A..20A from 19ms to 21ms
+    expect current lv 0A..20A from 19ms to 21ms
+    expect current lw 0A..20A from 19ms to 21ms
+    expect current lu 0A..20A from 25ms to 27ms
+    expect current lv 0A..20A from 25ms to 27ms
+    expect current lw 0A..20A from 25ms to 27ms
+}

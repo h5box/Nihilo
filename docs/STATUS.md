@@ -382,7 +382,8 @@ VREF+, against which `hal_adc_read()` converts too; on a board where that is not
 supply.
 
 The operational amplifiers are there as followers and with their own gain, in front of a converter:
-`hal_motor.h` measures currents through them. What a converter gets is the voltage of the moment times the gain,
+`hal_motor.h` measures currents through them, and `shunts.rs` finds within 2 % and 10 mA what flows in three
+windings, from 0.05 to 1.9 A through shunts of 10 mohm. What a converter gets is the voltage of the moment times the gain,
 with the offset and the error of the gain that a scenario or the red team sets for the converters. That an
 amplifier follows a step only with 13 MHz divided by its gain, 0.2 us at a gain of 16, is not computed, nor is what
 it draws from the supply. Amplifiers that drive a pin, get their gain from parts outside, are calibrated by the
