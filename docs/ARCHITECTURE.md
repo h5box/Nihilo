@@ -359,6 +359,10 @@ of its own if there are enough that the source puts nowhere else.
 net, and regulators and transistors 10 mm away from a part with a stimulus `temperature`, where
 there is room; analog nets count more than others, those of a shunt most. These distances are
 taste, no rule: nothing reports when they are not kept.
+
+If the best attempt leaves a few connections open, `layout` searches again with two, three and
+four and a half times the room between parts until none is open. Such a board takes several times
+as long. Where more than one of fifteen pads is without its connection it does not try.
 `nihilo_geom::copper` says what a finished layout is in copper and in holes,
 `nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
 `nihilo_geom::plunger` how much room a plunger over a button needs in the case.
