@@ -39,6 +39,8 @@ written down, whatever it is.
 | 25 Dec 11:00 | no new features |
 | 25 Dec 14:00 | accepted, documented |
 
+What accepted means, command by command, stands in `acceptance.md`: read the lines that name you.
+
 Each of these states can be used and is described: whoever comes later can go on from any of them.
 
 ## Working together
