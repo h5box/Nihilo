@@ -13,6 +13,8 @@ static void show(const char *name, int error, const uint8_t *data, int n) {
 
 int main(void) {
     say_begin();
+    hal_pin_write(BOARD_HOLD, true);
+    hal_pin_mode(BOARD_HOLD, HAL_OUT_OPEN_DRAIN);
     hal_i2c_init(BOARD_BUS, 100000);
     uint8_t got[4] = {0};
     int e = hal_i2c_write_read(BOARD_BUS, MEMORY, (const uint8_t[]){0x10}, 1, got, 3);
@@ -34,6 +36,19 @@ int main(void) {
     show("refused", hal_i2c_write(BOARD_BUS, MEMORY, (const uint8_t[]){0x90, 1, 2}, 3), got, 0);
     e = hal_i2c_write_read(BOARD_BUS, MEMORY, (const uint8_t[]){0x10}, 1, got, 1);
     show("after", e, got, 1);
+
+    hal_pin_write(BOARD_HOLD, false);
+    uint32_t start = hal_micros();
+    int written = hal_i2c_write(BOARD_BUS, MEMORY, (const uint8_t[]){0x10}, 1);
+    int read = hal_i2c_read(BOARD_BUS, MEMORY, got, 1);
+    uint32_t took = hal_micros() - start;
+    hal_pin_write(BOARD_HOLD, true);
+    say("held");
+    say_number(written);
+    say_number(read);
+    say_within("", took, 0, 60000);
+    e = hal_i2c_write_read(BOARD_BUS, MEMORY, (const uint8_t[]){0x10}, 1, got, 1);
+    show("free", e, got, 1);
     say("done\n");
     rest();
 }

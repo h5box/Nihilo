@@ -117,6 +117,8 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     c->cpu.asleep = 1;
     c->sleep = HALTED;
     c->cause = cause;
+    c->cpu.bitten = cause == RESET_MWDT0 || cause == RESET_MWDT1 || cause == RESET_RWDT_CORE || cause == RESET_RWDT ||
+                    cause == RESET_SWD;
     if (cause == RESET_CHIP || cause == RESET_RWDT || cause == RESET_SWD)
         rtc_reset(c);
     if (cause == RESET_SWD)
@@ -206,8 +208,6 @@ static void enter_flash(nh_part *p, chip *c) {
 }
 
 static void start_due(nh_part *p, chip *c) {
-    if (c->port.held)
-        return; /* when the computer lets go there is another reset */
     if (c->boot == ROM_BEGINS) {
         /* TRM 7.1: only a chip reset reads the strapping pins. DS table 3-2 wants them to hold
          * their level for 3 ms after EN has risen, so they are read at the end of that. */

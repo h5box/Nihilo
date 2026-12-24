@@ -65,6 +65,14 @@ HAL_IN_RAM int main(void) {
     hal_spi_exchange(BOARD_BUS, HAL_NO_PIN, NULL, in, 3);
     hal_pin_write(BOARD_CSA, true);
     tell("pieces", in[0] == out[1] && !in[1] && !in[2]);
+
+    /* One pin that sends and hears leads back to its own unit, as a real chip showed. */
+    static const hal_spi turned = {BOARD_BUS.sck, BOARD_BUS.mosi, BOARD_BUS.mosi};
+    good = !hal_spi_init(turned, 1000000, 0);
+    hal_spi_exchange(turned, HAL_NO_PIN, out, in, 65);
+    for (int i = 0; i < 65; i++)
+        good = good && in[i] == out[i];
+    tell("back", good);
     hal_uart_puts(BOARD_SERIAL, "done\r\n");
     for (;;)
         hal_idle();

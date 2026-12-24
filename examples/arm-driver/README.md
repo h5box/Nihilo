@@ -13,8 +13,8 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
   above 14 V and a reset of the board. Keep hands from below it.
 - It has one channel and belongs to no safety category. If the switching transistor dies with a short, or the two wires of
   the stop's cable touch, it stops nothing. The board notices the first and says so (reason 16), not the second. Press it before each use.
-- The supply needs a limit of its own, 9 V to 12.6 V, 5 A or more. There is no fuse on the board: for a battery put one
-  of 15 A into the plus wire.
+- The supply needs a limit of its own, 9 V to 12.6 V, 5 A or more. The fuse on the board, 15 A,
+  is soldered in: once it has melted the board is broken anyway. It breaks 300 A at 24 V; a battery that gives more needs one in its wire.
 - One socket bears 3 A for good. If all six servos hang behind each other on one, the board holds the arm when they take
   more for some seconds. Spread them over more sockets and write their number into register 33 of the board, number 200.
 - It speaks to servos at 1 Mbit/s only and refuses to set another rate.

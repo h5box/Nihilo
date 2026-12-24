@@ -2,8 +2,9 @@ package "1.0.0"
 // The module of mcu/esp32c3 with firmware that Espressif has written and gives away, so that any
 // controller with a serial port gets into a wireless network. Pins, ratings and land pattern: ESP32-C3-MINI-1
 // datasheet V2.3. Which pins the firmware uses, its commands and answers: ESP-AT user guide, "Hardware
-// Connection", "ESP32-C3 Series", and "AT Command Set". The model is a station with one TCP connection; no
-// access point, no UDP, TLS, MQTT, HTTP and Bluetooth, no passthrough, none of the commands that put it to sleep.
+// Connection", "ESP32-C3 Series", and "AT Command Set". The model is a station with one TCP connection or
+// one to a broker of MQTT, in the clear; no access point, no UDP, TLS, HTTP and Bluetooth, no passthrough, none of the
+// commands that put it to sleep.
 // Nothing of this has been compared with a module on a table.
 //
 // The firmware is not on a module that comes from the shop. Version 5.1.0.0 for the "ESP32-C3-MINI-1 Series" is had

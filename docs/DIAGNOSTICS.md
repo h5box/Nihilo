@@ -835,8 +835,8 @@ In this run they met. What happens then depends on what was overwritten.
 The voltage of an input went back between `vih` and `vil` and returned without the input
 switching. The simulated chip took it well; the datasheet does not promise that another
 piece does. Typical causes are slow edges, noise coupled into a long wire, a weak driver.
-Inputs that measure a voltage are left out, and so is the time in which the supply of the
-input comes up or goes down.
+Inputs that measure a voltage are left out, and those that compare it with their supply (a `vil` of 1 or
+more times that); so is the time in which the supply of the input comes up or goes down.
 
 ### S007 - An expectation that nothing judges yet
 
@@ -953,6 +953,14 @@ itself in the scenario that keeps it busiest. How much there is to do is counted
 point. Whether the device works is not known then, and it counts as one that does not.
 
 The session can go back to a snapshot.
+
+### S024 - A watchdog reset the controller
+
+The program did not feed the watchdog in time: it hung, or it slept for longer than the watchdog waits. The chip then
+starts again from the beginning, perhaps again and again, and a scenario that only looks at voltages may pass all the
+same. The message names the first moments and the last one. A scenario that tries the watchdog on purpose says so with an
+`expect` of a text that arrives after the last reset, such as what the program prints when it starts; then there is no
+warning. A supervisor beside the controller that pulls its reset pin is not counted.
 
 ## Layout, enclosure, physics
 
@@ -1975,8 +1983,9 @@ names.
 ### T014 - A record or its tolerances cannot be read
 
 `nihilo compare` reads what a real device has written to its terminal, and `tolerances.txt`, which says
-what may differ. Of a record count the lines that are a name and a number, `loop_cycles 1042`; there has to be one.
-Lines like that which are indented belong to the one above them. A line of the tolerances is a name, in which `*`
+what may differ. Of a record count the lines that are a name and one or more numbers, `loop_cycles 1042`; there has to be one.
+The first `cycles` of the record is held against the first that the simulated device says, the second against the
+second, so the scenarios have to ask for things in the order of the record. A line of the tolerances is a name, in which `*`
 stands for anything, and `1%` of what the real device says, `10` for so much more or less, or `ignore`;
 what stands behind `#` is the reason. Later lines count more than earlier ones. It is a warning if a line is for a
 name that nobody says.

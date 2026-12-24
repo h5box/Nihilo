@@ -88,6 +88,7 @@ typedef struct output {
 } output;
 
 static output uart_output(const chip *c, int n);
+static void uarts_wire(nh_part *p, chip *c);
 static output ledc_output(const chip *c, int n);
 static output spi_output(const chip *c, uint32_t signal);
 static output rmt_output(const chip *c);
@@ -267,6 +268,7 @@ static void pads_changed(nh_part *p, chip *c) {
     c->heard = pads_heard(c);
     c->seen = pads_seen(c);
     seen_changed(p, c);
+    uarts_wire(p, c);
 }
 
 /* A peripheral puts out something else. */
@@ -288,6 +290,9 @@ static void pads_put(nh_part *p, chip *c, uint32_t at, uint32_t value) {
     c->gpio[at] = value;
     for (; pads; pads &= pads - 1)
         pad_refresh(p, c, __builtin_ctz(pads));
+    /* A line is turned round like this. */
+    if (at == GPIO_ENABLE)
+        uarts_wire(p, c);
 }
 
 /* `old`: what the register held before; of those that act it is 0 */
@@ -314,6 +319,10 @@ static void gpio_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint32_t 
         r[GPIO_STATUS] &= ~value;
         break;
     default:
+        if ((at - GPIO_OUT_SEL < 26 && value & OUT_INV &&
+             ((value & 0xff) == SIGNAL_U0TXD || (value & 0xff) == SIGNAL_U1TXD)) ||
+            ((at == GPIO_IN_SEL + SIGNAL_U0RXD || at == GPIO_IN_SEL + SIGNAL_U1RXD) && value & IN_INV))
+            refuse(p, "a serial line that rests at low, turned over by the GPIO matrix");
         pads_changed(p, c);
     }
     if (at >= GPIO_STATUS)

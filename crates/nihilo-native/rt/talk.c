@@ -723,15 +723,20 @@ static void says_edges(nh_device *d, int from, int to) {
     }
 }
 
-/* Whether the port of this pin takes messages, or passes them on. */
+/* Whether the port of this pin takes messages, or passes them on. A transceiver that sleeps passes nothing on at any
+ * of its ports, and is woken by edges. */
 static bool takes_messages(const nh_device *d, int pin) {
     const nh_part_info *info = &nh_parts[nh_pins[pin].part];
+    bool passes = false;
+    for (int i = info->first_talker; i < info->first_talker + info->talkers; i++) {
+        passes |= talker_at(d, i)->to[0] >= 0 || talker_at(d, i)->to[1] >= 0;
+    }
     for (int i = info->first_talker; i < info->first_talker + info->talkers; i++) {
         const nh_talker *t = talker_at(d, i);
         int in[2];
         ends_of(t, false, in);
         bool knows = t->kind == NH_SPI ? info->model->spi != NULL : info->model->heard != NULL;
-        if (t->kind && in[0] == pin && (t->relays || knows)) {
+        if (t->kind && in[0] == pin && ((t->relays && passes) || knows)) {
             return true;
         }
     }
@@ -789,7 +794,8 @@ static void find_ways(nh_device *d, int from) {
             }
             ends_of(t, false, in);
             ends_of(t, true, own);
-            if ((i == out && in[0] == own[0] && !passes_on) || !view_of(d, t->kind, in, &v)) {
+            /* Half duplex does not hear itself; a controller of CAN reads back what it sends, also on the same pin. */
+            if ((i == out && in[0] == own[0] && !passes_on && !is_can(t)) || !view_of(d, t->kind, in, &v)) {
                 continue;
             }
             nh_way w = behind(todo[done].way, seen(&v), 0);

@@ -1,7 +1,7 @@
 //! Results of earlier runs. Whatever is simulated or laid out here can be repeated to
 //! the last digit, so nobody has to wait for the same thing twice.
 
-use nihilo_ir::Design;
+use nihilo_ir::{BoardSpec, Design, Diag, PartId, SearchSpace, SimReport};
 use nihilo_lang::Project;
 use nihilo_native::cc::{hash, sealed, unsealed};
 use serde::Serialize;
@@ -13,8 +13,12 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::SystemTime;
 
-/// All results of one kind take no more room than this.
-const MOST_BYTES: u64 = 256 << 20;
+/// All results of one kind take no more room than this. The runs of a large device come to most
+/// of it with their waves, and those of one command must not throw each other out.
+const MOST_BYTES: u64 = 1 << 30;
+/// For smaller ones room is made when the next command begins: of these there are thousands, and
+/// each would have to look at all others.
+const LARGE_BYTES: usize = 1 << 20;
 
 /// Results of one kind, each under a name from [`name`].
 pub struct Kept {
@@ -31,12 +35,40 @@ impl Kept {
         for old in fs::read_dir(&all).into_iter().flatten().flatten().filter(|e| e.file_name() != **program) {
             let _ = fs::remove_dir_all(old.path()).or_else(|_| fs::remove_file(old.path()));
         }
-        Kept { dir: Some(all.join(program)) }
+        let dir = all.join(program);
+        make_room(&dir, MOST_BYTES);
+        Kept { dir: Some(dir) }
+    }
+
+    /// Keeps nothing.
+    pub fn nowhere() -> Kept {
+        Kept { dir: None }
     }
 
     pub fn get<T: DeserializeOwned>(&self, name: &str) -> Option<T> {
+        self.read(name, |bytes| serde_json::from_slice(bytes).ok())
+    }
+
+    /// The other half of [`Kept::put_run`].
+    pub fn get_run(&self, name: &str) -> Option<SimReport> {
+        self.read(name, |bytes| {
+            let (text, points) = bytes.split_at_checked(bytes.iter().position(|b| *b == b'\n')?)?;
+            let mut r: SimReport = serde_json::from_slice(text).ok()?;
+            let mut points = points[1..].as_chunks::<16>().0.iter().map(|p| (number(&p[..8]), number(&p[8..])));
+            for w in r.nodes.iter_mut().flat_map(|n| &mut n.waves) {
+                let count = w.points.first()?.0 as usize;
+                w.points = points.by_ref().take(count).collect();
+                if w.points.len() < count {
+                    return None;
+                }
+            }
+            Some(r)
+        })
+    }
+
+    fn read<T>(&self, name: &str, from: impl FnOnce(&[u8]) -> Option<T>) -> Option<T> {
         let path = self.dir.as_ref()?.join(name);
-        let found = serde_json::from_slice(unsealed(&fs::read(&path).ok()?)?).ok()?;
+        let found = from(unsealed(&fs::read(&path).ok()?)?)?;
         // What is of use stays longest.
         let _ = fs::File::open(&path).and_then(|f| f.set_modified(SystemTime::now()));
         Some(found)
@@ -44,18 +76,49 @@ impl Kept {
 
     /// A result that cannot be kept is found again, so nobody hears of it.
     pub fn put<T: Serialize>(&self, name: &str, result: &T) {
+        if self.dir.is_some()
+            && let Ok(text) = serde_json::to_vec(result)
+        {
+            self.write(name, text);
+        }
+    }
+
+    /// A run with its waves. As the numbers lie in memory they take less than half the room of
+    /// their digits, and no time to read. In the text stands only how many there are.
+    pub fn put_run(&self, name: &str, r: &SimReport) {
+        if self.dir.is_none() {
+            return;
+        }
+        let (mut r, mut points) = (r.clone(), Vec::new());
+        for w in r.nodes.iter_mut().flat_map(|n| &mut n.waves) {
+            points.extend(w.points.iter().flat_map(|(t, v)| [t.to_le_bytes(), v.to_le_bytes()]).flatten());
+            w.points = vec![(w.points.len() as f64, 0.0)];
+        }
+        if let Ok(text) = serde_json::to_vec(&r) {
+            self.write(name, [text, b"\n".to_vec(), points].concat());
+        }
+    }
+
+    fn write(&self, name: &str, bytes: Vec<u8>) {
         let Some(dir) = self.dir.as_ref().filter(|dir| fs::create_dir_all(dir).is_ok()) else { return };
-        let Ok(text) = serde_json::to_vec(result) else { return };
         // Whole files only, whoever else is writing.
         let beside = dir.join(format!("{name}.{}", std::process::id()));
-        if fs::write(&beside, sealed(text)).and_then(|()| fs::rename(&beside, dir.join(name))).is_err() {
+        let large = bytes.len() >= LARGE_BYTES;
+        if fs::write(&beside, sealed(bytes)).and_then(|()| fs::rename(&beside, dir.join(name))).is_err() {
             let _ = fs::remove_file(&beside);
         }
-        make_room(dir, MOST_BYTES);
+        if large {
+            make_room(dir, MOST_BYTES);
+        }
     }
 }
 
-/// Throws away what has not been used for longest, until the rest fits.
+fn number(bytes: &[u8]) -> f64 {
+    f64::from_le_bytes(bytes.try_into().expect("eight bytes"))
+}
+
+/// Throws away what has not been used for longest, until the rest fits. What is too large alone
+/// takes nothing else with it.
 fn make_room(dir: &Path, most: u64) {
     let all = fs::read_dir(dir).into_iter().flatten().flatten();
     let mut all: Vec<(SystemTime, u64, PathBuf)> =
@@ -63,9 +126,10 @@ fn make_room(dir: &Path, most: u64) {
     all.sort_by(|a, b| b.cmp(a));
     let mut sum = 0;
     for (_, bytes, path) in all {
-        sum += bytes;
-        if sum > most {
+        if sum + bytes > most {
             let _ = fs::remove_file(path);
+        } else {
+            sum += bytes;
         }
     }
 }
@@ -73,6 +137,34 @@ fn make_room(dir: &Path, most: u64) {
 /// Names a result by everything it follows from.
 pub fn name(from: &[&str]) -> String {
     hash(from.iter().map(|x| x.as_bytes()))
+}
+
+/// All that an attack reads of a design: nothing of the board, the case and the wishes where
+/// parts stand.
+pub fn circuit(d: &Design) -> Design {
+    let (board, enclosure, search, notes) = (BoardSpec::default(), None, SearchSpace::default(), Vec::new());
+    let mut d = Design { board, enclosure, search, notes, ..d.clone() };
+    d.parts.iter_mut().for_each(|p| p.hints.clear());
+    d
+}
+
+/// The parts at whose places in the source these findings point. A place is nothing about the
+/// device, so what is kept of a finding is whose place it is; see [`put_back`].
+pub fn whose(d: &Design, found: &[Diag]) -> Vec<Option<PartId>> {
+    let one = |f: &Diag| {
+        let there = |i: &PartId| f.span.is_some() && d.parts[*i].origin == f.span;
+        let named = |i: &PartId| f.subject.iter().any(|s| *s == d.parts[*i].path || s.starts_with(&format!("{}.", d.parts[*i].path)));
+        let all = || (0..d.parts.len()).filter(there);
+        all().find(named).or_else(|| all().next())
+    };
+    found.iter().map(one).collect()
+}
+
+/// Lets findings point to where these parts stand now.
+pub fn put_back(d: &Design, found: &mut [Diag], whose: &[Option<PartId>]) {
+    for (f, part) in found.iter_mut().zip(whose) {
+        f.span = part.and_then(|p| d.parts.get(p)).and_then(|p| p.origin.clone());
+    }
 }
 
 /// The device without the places in the source: a line more or less changes nothing
@@ -202,6 +294,38 @@ mod tests {
         assert!(k.get::<String>("a").is_some());
         make_room(&dir, 250);
         assert_eq!(["a", "b", "c", "d"].map(|name| dir.join(name).exists()), [true, false, false, true]);
+        // One that does not fit at all.
+        k.put("e", &"x".repeat(333));
+        make_room(&dir, 250);
+        assert_eq!(["a", "d", "e"].map(|name| dir.join(name).exists()), [true, true, false]);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Every number comes back as it was, and half of them are none.
+    #[test]
+    fn a_run_with_waves() {
+        let dir = std::env::temp_dir().join(format!("nihilo-waves-{}", std::process::id()));
+        let k = Kept { dir: Some(dir.clone()) };
+        let wave = |net, points: &[(f64, f64)]| nihilo_ir::Wave { net, points: points.to_vec(), pulses: None };
+        let odd = [(0.0, -0.0), (1.0 / 3.0, 0.1 + 0.2), (27.099999999999998, f64::MIN_POSITIVE)];
+        let waves = vec![wave(3, &odd), wave(5, &[]), wave(7, &odd[1..])];
+        let node = nihilo_ir::NodeReport { waves, ..Default::default() };
+        let r = SimReport {
+            scenario: "a\nb".into(),
+            fidelity: nihilo_ir::Fidelity::Exact,
+            passed: true,
+            seconds: 1.5,
+            host_seconds: 0.1,
+            checks: Vec::new(),
+            nodes: vec![node.clone(), node],
+        };
+        k.put_run("a", &r);
+        let back = k.get_run("a").unwrap();
+        assert_eq!(back, r);
+        assert!(back.nodes[0].waves[0].points[0].1.is_sign_negative());
+        let bytes = fs::read(dir.join("a")).unwrap();
+        fs::write(dir.join("a"), sealed(unsealed(&bytes).unwrap()[..bytes.len() - 65 - 16].to_vec())).unwrap();
+        assert_eq!(k.get_run("a"), None);
         fs::remove_dir_all(&dir).unwrap();
     }
 }

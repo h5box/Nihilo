@@ -1,0 +1,7 @@
+package "1.0.0"
+part Cells {
+    class harness
+    pin 1 P power-out
+    pin 2 N ground
+    model { battery c P N v0 9V v20 10.5V v40 11.1V v60 11.4V v80 12V v100 12.6V ohms 20mohm coulombs 7920 }
+}
