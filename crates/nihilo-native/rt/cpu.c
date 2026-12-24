@@ -24,7 +24,7 @@ void nh_core_stack(nh_device *d, uint32_t sp) {
     if (sp < f->stack_limit && !d->stack_told) {
         static const char text[] = "the stack reaches static data";
         d->stack_told = true;
-        nh_log(d, d->acted, nh_board.mcu, true, text, sizeof text - 1);
+        nh_write_line(d, d->acted, nh_board.mcu, true, text, sizeof text - 1);
     }
 }
 

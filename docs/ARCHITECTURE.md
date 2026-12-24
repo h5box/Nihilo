@@ -99,8 +99,9 @@ At equal times:
    stimulus, then steps of the scenario in the order of the source, then letters from
    the neighbour,
 3. the circuit: supplies going off, supplies coming on, inputs, each by part and pin,
-4. wake-ups, by part,
-5. windows that open.
+4. messages that begin and end, and the edges of pulse trains, by port and pin,
+5. wake-ups, by part,
+6. windows that open.
 
 The core may be ahead by less than one basic block (at most 64 cycles), and only with
 work nobody else can notice: registers, RAM, reads of the image. What is due and concerns
@@ -144,6 +145,33 @@ they are conductances into the same node.
   10 us later at the earliest. After less than 1 ms of life the pause is twice as long
   as the last one, up to 1 ms.
 - At time 0 everything is discharged.
+
+### Messages
+
+A character of a serial line, a word over SPI and a frame of CAN are one event each, `nh_msg`,
+with the time that they take on the wire. `rt/talk.c` carries them. The wires count all the same:
+when a port sends, the runtime solves the small network around its output twice, once with the
+line at rest and once with it active, with every resistor, coil, switch, transistor, pull and
+other output that hangs there, and compares what each input sees with its thresholds. An input
+may see no difference, the right one, the reverse, or one that comes too late, which follows from
+the capacitances (Elmore's sum). So a cut, a swap, a short, a second driver and a missing
+resistor at the end of a bus do what they do in reality, without a rule for any of them. A
+transceiver is a part that passes on from one port to another (`nh_pass`).
+
+What a receiver makes of it is worked out bit by bit: a character is sampled where a receiver at
+its own rate samples it, a frame of CAN has its stuffing and its checksum, loses arbitration to a
+lower identifier, and fails if nobody acknowledges it, if its sender does not see its own bits or
+if a node that is set to another rate disturbs it. The answer is `sent(.., good)`; counting errors
+as the standard says is up to the model of the controller.
+
+A pulse train (`nh_pwm`) is told to those who hear it if all of them take it as a message, and
+otherwise makes edges on the wire.
+
+### Shafts
+
+What turns together is a net of `shaft` ports. `rt/shaft.c` adds up torques, moments of inertia,
+friction and stops, and has the angle and the speed between two changes in closed form, so a shaft
+costs nothing while nobody asks for it.
 
 [analog.md](../crates/nihilo-native/rt/analog.md) has the equations, how the
 circuit is cut into clusters, and what is measured. A signal net with linear

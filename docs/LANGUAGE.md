@@ -353,7 +353,8 @@ M004.
 
 ## Scenarios
 
-A scenario is a story and what must hold. `sim` runs them all, `evolve` uses them
+A scenario is a story and what must hold. `sim` runs them all (`sim NAME --live` plays one by the clock on the wall, with
+its serial cables as ports of this computer), `evolve` uses them
 to judge variants, `redteam` to judge damage.
 
 ```
