@@ -934,3 +934,14 @@ fn a_board_that_nothing_holds() {
     assert!(board(two, "screws \"M3\" inset 4mm").is_empty());
     assert!(board("a: Jack\na.P -- V\na.N -- GND", "").is_empty());
 }
+
+/// What moves something and says nothing about the day on which a part of it breaks.
+#[test]
+fn nobody_said_what_must_hold() {
+    let motor = "use checked\nuse chip/tiny\ndevice T { BASE\n m: Spins\n m.P -- V3\n m.N -- GND\n SAFETY }".replace("BASE", BASE);
+    let found = check(&motor.replace("SAFETY", ""));
+    let note = found.0.iter().find(|d| d.code == "H013").unwrap();
+    assert_eq!((note.severity, &note.subject[..]), (nihilo_ir::Severity::Note, &["m".to_string()][..]));
+    assert!(!codes(&motor.replace("SAFETY", "safety { volts V3 ..4V }")).contains(&"H013".into()));
+    assert!(!with("").contains(&"H013".into()));
+}

@@ -232,6 +232,14 @@ point. Closed chains and a base that moves cannot be said.
   the model comes at the end of the last bit, without the delay.
 - What connects two ports is looked at again when a pin, a switch or a supply near it changes, and
   after a millisecond at the latest.
+- `nh_half_bridge` takes the mean of two transistors over a period: currents within 2 % and their
+  heat within 5 % or 3 mW, against the same two switched edge by edge (24 V, 20 kHz, up to 20 A)
+  and against ngspice. The diodes have no charge to recover, the driver's inductances and the
+  ringing of the middle are missing, and so is the ripple in what feeds the bridge: a capacitor
+  there has no heat from it. `volts` of the middle, of the shunt and of the gates show means. Only
+  what a rating needs, the highest current and voltage of a transistor, contains the ripple, and
+  comes out up to 1 A too high where switching takes time. Three coils that meet in a star count
+  as one coil to ground each, which gives the wrong ripple; a motor is a `pmsm`.
 - `nh_pwm` tells the duty only through resistors. Towards the gate of a transistor there are edges.
 
 **Shafts.** Stiff, without play. What runs into a stop stays there. Dry friction is the same at
@@ -545,6 +553,14 @@ SO-101 make of a controller that was tuned on ideal joints is in [CONTROLLER.md]
 - Something that tumbles freely loses energy with the step: 0.4 % in half a second at 8 rad/s and
   0.1 ms.
 - The numbers of the SO-101 are those of its published description. Nobody here has weighed one.
+
+## When a part breaks
+
+`nihilo faults` names every single fault of a device and which of them make the same circuit. It does not
+play them yet, and nothing judges the promises of a `safety` block: they are read, checked and kept. In the list are no shorts between
+tracks of different parts, which only a layout knows, no two faults at once, and of a chip or a module only
+what happens at its pins. That a resistor halves or doubles and that a regulator is off by a tenth are
+assumptions. A machine cannot say `safety` yet.
 
 ## Attacks and production test
 

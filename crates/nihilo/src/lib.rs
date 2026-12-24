@@ -11,6 +11,7 @@ mod deploy;
 mod evolve;
 mod explain;
 mod fab;
+mod faults;
 mod fit;
 mod init;
 mod jig_sheet;
@@ -92,6 +93,8 @@ commands! {
     evolve: Evolve, Effect::Build;
     /// Attack the simulated device: supply, sparks, heat, cut power, disturbed buses
     redteam: Redteam, Effect::Build;
+    /// Name what can break in the device, every part by itself, in the words that `exclude` takes
+    faults: Faults, Effect::None;
     /// Lay out the board, build enclosure and test jig, verify everything and write the package for the factory to build/fab
     fab: Fab, Effect::Build;
     /// Make sure the package is what was verified and prepare the order; ordering itself is left to a person

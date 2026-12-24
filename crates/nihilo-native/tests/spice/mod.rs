@@ -297,7 +297,7 @@ impl<'d> Netlist<'d> {
                 );
             }
             ElementKind::Capacitor => {
-                let (farads, esr, half) = (first("farads"), first("esr"), first("v_half"));
+                let (farads, esr, half, floor) = (first("farads"), first("esr"), first("v_half"), first("floor"));
                 let mut from = at[0].clone();
                 if let Some(g) = &presence {
                     from = self.contact(&at[0], esr.max(1e-5), g);
@@ -309,7 +309,7 @@ impl<'d> Netlist<'d> {
                     self.capacitor(&from, &at[1], farads);
                 } else {
                     let name = self.name("C");
-                    self.line(&format!("{name} {from} {b} Q = '{farads:e} * {half:e} * atan(V({from}, {b}) / {half:e})'", b = at[1]));
+                    self.line(&format!("{name} {from} {b} Q = '{farads:e} * ({floor:e} * V({from}, {b}) + (1 - {floor:e}) * {half:e} * atan(V({from}, {b}) / {half:e}))'", b = at[1]));
                 }
             }
             ElementKind::Inductor if presence.is_some() => {

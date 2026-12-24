@@ -1,0 +1,370 @@
+//! Two transistors whose driver says how they switch, against the same two switched edge by edge.
+
+#[path = "circuit/bench.rs"]
+#[allow(dead_code)]
+mod bench;
+#[path = "circuit/device.rs"]
+#[allow(dead_code)]
+mod device;
+#[path = "circuit/script.rs"]
+#[allow(dead_code)]
+mod script;
+#[path = "circuit/switching.rs"]
+#[allow(dead_code)]
+mod switching;
+
+use bench::*;
+use device::*;
+use nihilo_ir::ElementKind::*;
+use nihilo_ir::{PartClass, PinKind};
+use script::*;
+use std::fmt::Write;
+use switching::Deck;
+
+/// A transistor for 60 V and 1.4 mOhm.
+const FET: [(&str, f64); 10] = [
+    ("vto", 3.6),
+    ("kp", 400.0),
+    ("lambda", 0.02),
+    ("rds", 1.0e-3),
+    ("cgs", 6.3e-9),
+    ("cgd", 60e-12),
+    ("cds", 1.4e-9),
+    ("body_is", 1e-10),
+    ("body_n", 1.1),
+    ("body_rs", 1.5e-3),
+];
+const VOLTS: f64 = 11.0;
+const HERTZ: f64 = 20e3;
+
+#[derive(Clone, Copy, Debug)]
+struct Case {
+    on: [f64; 2],
+    /// Behind the coil and 0.1 Ohm.
+    against: f64,
+    up: f64,
+    down: f64,
+    gate_ohms: f64,
+}
+
+fn half(c: &Case) -> Bench {
+    let mut b = Bench::new();
+    b.supply("VM", 24.0).source("source", "VM", 24.0, 5e-3);
+    b.capacitor("bulk", "VM", "GND", 470e-6);
+    let pins: Vec<_> = ["VM", "GND", "SH", "GH", "GL", "VCP", "VGL"].map(|n| (pin(n, PinKind::Passive), Some(n))).into();
+    let driver = b.modelled("drv", PartClass::Other, Some("VM"), 4.0, 3.0, &pins);
+    let load = [("amps", 0.0), ("volts_min", 0.5)];
+    b.inside(driver, "hd", Load, &["GH", "SH"], &load);
+    b.inside(driver, "ld", Load, &["GL", "GND"], &load);
+    b.inside(driver, "hu", Load, &["VCP", "GH"], &load);
+    b.inside(driver, "lu", Load, &["VGL", "GL"], &load);
+    b.supply("VCP", 35.0);
+    b.outside("cp", Supply, &["VCP", "VM"], &[("volts", VOLTS), ("ohms", 0.1)]);
+    b.supply("VGL", VOLTS).source("gl", "VGL", VOLTS, 0.1);
+    for (name, at) in [("high", ["VM", "G1", "SH"]), ("low", ["SH", "G2", "S"])] {
+        b.element(name, Nmos, &at, &FET);
+    }
+    b.resistor("rh", "GH", "G1", c.gate_ohms);
+    b.resistor("rl", "GL", "G2", c.gate_ohms);
+    b.resistor("shunt", "S", "GND", 1e-3);
+    b.element("coil", Inductor, &["SH", "X"], &[("henries", 50e-6)]);
+    b.outside("back", Supply, &["X", "GND"], &[("volts", c.against), ("ohms", 0.1)]);
+    b
+}
+
+/// One transistor on or off at each edge, as a driver does it.
+fn edges(d: &Device, c: &Case, until: f64) -> Script {
+    let mut s = Script::default();
+    edges_of(&mut s, d, c, until, "", |_| c.on);
+    s
+}
+
+/// `on` says how long each one conducts in which period.
+fn edges_of(s: &mut Script, d: &Device, c: &Case, until: f64, arm: &str, on: impl Fn(usize) -> [f64; 2]) {
+    let mut go = |at: f64, side: usize, on: bool| {
+        let [up, down] = [["drv.hu", "drv.hd"], ["drv.lu", "drv.ld"]][side];
+        for (name, amps) in [(up, if on { c.up } else { 0.0 }), (down, if on { 0.0 } else { c.down })] {
+            s.at(at, Change::Param { param: d.param(&format!("{name}{arm}.amps")), value: amps, until: 0.0, tuned: false });
+        }
+    };
+    go(0.0, 0, false);
+    go(0.0, 1, c.on[0] == 0.0);
+    for n in 1..(until * HERTZ) as usize {
+        let (start, period) = (n as f64 / HERTZ, 1.0 / HERTZ);
+        let [high, low] = on(n);
+        let (first, last) = ((1.0 - high) / 2.0 * period, low / 2.0 * period);
+        if high > 0.0 {
+            go(start + last, 1, false);
+            go(start + first, 0, true);
+            go(start + period - first, 0, false);
+            go(start + period - last, 1, true);
+        }
+    }
+}
+
+#[track_caller]
+fn close(what: &str, got: f64, want: f64, off: f64) {
+    assert!((got - want).abs() <= off, "{what}: {got:.6} instead of {want:.6}");
+}
+
+fn told(c: &Case, high: usize, low: usize) -> String {
+    format!("half {high} {low} {HERTZ} {} {} {VOLTS} {} {} 0\n", c.on[0], c.on[1], c.up, c.down)
+}
+
+/// What the driver does once: it holds both gates low.
+fn held(d: &Device, c: &Case) -> String {
+    let hold = |name: &str| format!("0 param {} {:?} 0 0\n", d.param(&format!("{name}.amps")), c.down);
+    ["drv.hd", "drv.ld"].map(hold).concat()
+}
+
+const DEAD: f64 = 200e-9 * HERTZ;
+const BASE: Case = Case { on: [0.5 - DEAD, 0.5 - DEAD], against: 11.0, up: 0.26, down: 0.52, gate_ohms: 0.001 };
+
+/// Currents within 2 %, heat within 5 %, and what lies below 50 mA and 2.5 mW is not looked at.
+#[test]
+fn as_if_switched() {
+    let cases = [
+        BASE,
+        Case { against: 10.0, ..BASE },
+        Case { against: 14.0, ..BASE },
+        // Without a mean current, and where one of the edges finds hardly any.
+        Case { against: 12.0, ..BASE },
+        Case { against: 11.8, ..BASE },
+        Case { against: 12.4, ..BASE },
+        Case { on: [0.2, 0.8 - 2.0 * DEAD], against: 3.0, ..BASE },
+        Case { on: [0.9, 0.1 - 2.0 * DEAD], against: 20.0, ..BASE },
+        Case { up: 1.0, down: 2.0, gate_ohms: 4.7, ..BASE },
+        Case { on: [0.0, 1.0], against: 1.0, ..BASE },
+    ];
+    for c in cases {
+        let d = Device::of(&half(&c));
+        let (from, to) = (10e-3, 12e-3);
+        let [high, low] = ["drv.GH", "drv.GL"].map(|p| d.pin(p));
+        let (back, shunt) = (d.net("X"), d.net("S"));
+        let ends = |script: &Script| {
+            let asks = format!("{} reset\n{t} now {high}\n{t} volts {shunt}\n{t} stats\n{} end\n", ps(from), ps(to) + 1, t = ps(to));
+            script.text() + &asks
+        };
+        let exact = d.run(&ends(&edges(&d, &c, to)), &["exact"]);
+        assert_eq!(exact.error(), None);
+        let text = ends(&Script::default()) + &held(&d, &c) + &format!("{} {}", ps(50e-6), told(&c, high, low));
+        let fast = d.run(&text, &["fast"]);
+        assert_eq!(fast.error(), None);
+        assert_eq!(fast.answers("half", high)[0].1, [1.0], "it is accepted");
+        assert_eq!(d.run(&text, &["fast", "slice=5", "move=7", "ask=3"]).lines, fast.lines);
+
+        let mean = |r: &Run| (r.net(back).volt_seconds / (to - from) - c.against) / 0.1;
+        let (want, got) = (mean(&exact), mean(&fast));
+        close(&format!("{c:?}: A"), got, want, 0.02 * want.abs() + 0.05);
+        let watts = |r: &Run, name| r.part(d.part(name)).joules / (to - from);
+        for name in ["high", "low", "shunt"] {
+            let (want, got) = (watts(&exact, name), watts(&fast, name));
+            close(&format!("{c:?}: W in {name}"), got, want, 0.05 * want + 2.5e-3);
+        }
+        // A rating is held against the highest current. With the ripple it is a little more here.
+        for name in ["high", "low"] {
+            let [want, got] = [&exact, &fast].map(|r| r.part(d.part(name)));
+            assert!(got.peak_amps >= want.peak_amps - 0.02 && got.peak_amps < 1.1 * want.peak_amps + 1.2, "{c:?}: {got:?} {want:?}");
+            close(&format!("{c:?}: V across {name}"), got.peak_volts, want.peak_volts, 0.9);
+        }
+        // In the middle of the lower one's pulse, where firmware measures.
+        let now = &fast.answers("now", high)[0].1;
+        close(&format!("{c:?}: V at the shunt"), now[4], exact.volts()[0].1[0], 0.02 * want.abs() * 1e-3 + 50e-6);
+        assert!((now[1] * 1e-3 + now[4]).abs() < 1e-9, "{now:?}");
+    }
+}
+
+/// The same against ngspice, with gates that are driven through 4.7 Ohm.
+#[test]
+fn as_the_referee_switches() {
+    let c = Case { up: 0.0, down: 0.0, gate_ohms: 4.7, ..BASE };
+    let (from, to) = (1e-3, 1.5e-3);
+    let of = |name: &str| FET.iter().find(|(n, _)| *n == name).unwrap().1;
+    let mut deck = Deck::new();
+    deck.line(".options method=gear abstol=1e-9 vntol=1e-5\nVs s 0 24\nRs s vm 5m\nCb vm 0 470u ic=24\nLc sh x 50u ic=8.6\nRb x b 0.1\nVb b 0 11\nRshunt lo 0 1m");
+    let (period, off, on) = (1.0 / HERTZ, (1.0 - c.on[0]) / 2.0, c.on[1] / 2.0);
+    for (name, drain, source, edges) in
+        [("h", "vm", "sh", [(off, VOLTS), (1.0 - off, 0.0)]), ("l", "sh", "lo", [(on, 0.0), (1.0 - on, VOLTS)])]
+    {
+        let first = VOLTS - edges[0].1;
+        let mut wave = format!("0 {first}");
+        for n in 0..(to * HERTZ).round() as usize {
+            for (i, (at, volts)) in edges.iter().enumerate() {
+                let t = (n as f64 + at) * period;
+                let _ = write!(wave, "{}{t:.12e} {} {:.12e} {volts}", if i == 0 { "\n+ " } else { " " }, VOLTS - volts, t + 1e-10);
+            }
+        }
+        deck.line(&format!("V{name} d{name} {source} PWL({wave})\nRg{name} d{name} g{name} {}", c.gate_ohms));
+        deck.line(&format!("Vd{name} {drain} e{name} 0\nM{name} e{name} g{name} {source} {source} fet w=1 l=1"));
+        deck.line(&format!(
+            "D{name} {source} e{name} body\nCs{name} g{name} {source} {:e}\nCd{name} g{name} e{name} {:e}\nCo{name} e{name} {source} {:e}",
+            of("cgs"),
+            of("cgd"),
+            of("cds")
+        ));
+    }
+    deck.line(&format!(".model fet nmos(level=1 vto={} kp={} lambda={} rd={} is=1e-30)", of("vto"), of("kp"), of("lambda"), of("rds")));
+    deck.line(&format!(".model body d(is={} n={} rs={})", of("body_is"), of("body_n"), of("body_rs")));
+    deck.mean("i(Lc)", from, to).mean("v(vm,sh)*i(Vdh)", from, to).mean("v(sh,lo)*i(Vdl)", from, to);
+    let Some(want) = deck.run("half", 2e-9, to) else { return };
+
+    let d = Device::of(&half(&c));
+    let [high, low] = ["drv.GH", "drv.GL"].map(|p| d.pin(p));
+    let mut text = held(&d, &Case { down: 0.5, ..c }) + &format!("{} {}", ps(50e-6), told(&c, high, low));
+    let _ = write!(text, "{} reset\n{t} now {high}\n{t} stats\n{} end\n", ps(10e-3), ps(12e-3) + 1, t = ps(12e-3));
+    let r = d.run(&text, &["fast"]);
+    assert_eq!(r.error(), None);
+    close("A", r.answers("now", high)[0].1[1], want[0], 0.02 * want[0]);
+    for (name, want) in ["high", "low"].into_iter().zip(&want[1..]) {
+        close(&format!("W in {name}"), r.part(d.part(name)).joules / 2e-3, *want, 0.05 * want);
+    }
+}
+
+const ARMS: [&str; 3] = ["u", "v", "w"];
+
+/// Three such pairs with a motor between them.
+fn three(c: &Case) -> Bench {
+    let mut b = Bench::new();
+    b.supply("VM", 24.0).source("source", "VM", 24.0, 5e-3);
+    b.capacitor("bulk", "VM", "GND", 470e-6);
+    b.supply("VCP", 35.0);
+    b.outside("cp", Supply, &["VCP", "VM"], &[("volts", VOLTS), ("ohms", 0.1)]);
+    b.supply("VGL", VOLTS).source("gl", "VGL", VOLTS, 0.1);
+    let nets: Vec<String> = ARMS.iter().flat_map(|x| ["SH", "GH", "GL"].map(|n| format!("{n}{x}"))).collect();
+    let all = ["VM", "GND", "VCP", "VGL"].into_iter().chain(nets.iter().map(String::as_str));
+    let pins: Vec<_> = all.map(|n| (pin(n, PinKind::Passive), Some(n))).collect();
+    let driver = b.modelled("drv", PartClass::Other, Some("VM"), 4.0, 3.0, &pins);
+    let load = [("amps", 0.0), ("volts_min", 0.5)];
+    for x in ARMS {
+        let [sh, gh, gl, high, low, source] = ["SH", "GH", "GL", "HG", "LG", "S"].map(|n| format!("{n}{x}"));
+        b.inside(driver, &format!("hd{x}"), Load, &[&gh, &sh], &load);
+        b.inside(driver, &format!("ld{x}"), Load, &[&gl, "GND"], &load);
+        b.inside(driver, &format!("hu{x}"), Load, &["VCP", &gh], &load);
+        b.inside(driver, &format!("lu{x}"), Load, &["VGL", &gl], &load);
+        b.element(&format!("high{x}"), Nmos, &["VM", &high, &sh], &FET);
+        b.element(&format!("low{x}"), Nmos, &[&sh, &low, &source], &FET);
+        b.resistor(&format!("rh{x}"), &gh, &high, c.gate_ohms);
+        b.resistor(&format!("rl{x}"), &gl, &low, c.gate_ohms);
+        b.resistor(&format!("shunt{x}"), &source, "GND", 1e-3);
+    }
+    let motor = [("ohms", 0.1), ("henries", 50e-6), ("kt", 0.05), ("poles", 14.0)];
+    b.element("motor", Pmsm, &["SHu", "SHv", "SHw"], &motor);
+    b
+}
+
+/// The ripple of each phase depends on what the other two do. The heat of the ripple in copper is
+/// what docs/STATUS.md says is missing, so the motor's is not compared.
+#[test]
+fn three_pairs_and_a_motor() {
+    let on = [0.06, 0.01, -0.07].map(|more| [0.5 - DEAD + more, 0.5 - DEAD - more]);
+    let c = BASE;
+    let d = Device::of(&three(&c));
+    let (from, to) = (6e-3, 8e-3);
+    let mut script = Script::default();
+    let mut text = String::new();
+    for (x, on) in ARMS.iter().zip(on) {
+        edges_of(&mut script, &d, &c, to, x, |_| on);
+        for name in ["hd", "ld"] {
+            text += &format!("0 param {} {:?} 0 0\n", d.param(&format!("drv.{name}{x}.amps")), c.down);
+        }
+    }
+    let pins = ARMS.map(|x| ["GH", "GL"].map(|n| d.pin(&format!("drv.{n}{x}"))));
+    for (on, [high, low]) in on.into_iter().zip(pins) {
+        text += &format!("{} {}", ps(50e-6), told(&Case { on, ..c }, high, low));
+    }
+    let mut asks = format!("{} reset\n", ps(from));
+    for [high, _] in pins {
+        asks += &format!("{} now {high}\n", ps(to));
+    }
+    for x in ARMS {
+        asks += &format!("{} volts {}\n", ps(to), d.net(&format!("S{x}")));
+    }
+    asks += &format!("{} stats\n{} end\n", ps(to), ps(to) + 1);
+    let exact = d.run(&(script.text() + &asks), &["exact"]);
+    let fast = d.run(&(text.clone() + &asks), &["fast"]);
+    assert_eq!((exact.error(), fast.error()), (None, None));
+    assert_eq!(d.run(&(text + &asks), &["fast", "slice=5", "move=7", "ask=3"]).lines, fast.lines);
+    for (n, x) in ARMS.iter().enumerate() {
+        // In the middle of the lower one's pulse, as firmware measures it.
+        let (want, got) = (-exact.volts()[n].1[0] / 1e-3, fast.answers("now", pins[n][0])[0].1[1]);
+        close(&format!("A in {x}"), got, want, 0.02 * want.abs() + 0.05);
+        for name in ["high", "low", "shunt"] {
+            let [want, got] = [&exact, &fast].map(|r| r.part(d.part(&format!("{name}{x}"))).joules / (to - from));
+            close(&format!("W in {name}{x}"), got, want, 0.05 * want + 2.5e-3);
+        }
+    }
+}
+
+/// Firmware that regulates a current gives other shares in every period, and measures in the middle
+/// of the lower one's pulse.
+#[test]
+fn other_shares_in_every_period() {
+    let c = BASE;
+    let d = Device::of(&half(&c));
+    let [high, low] = ["drv.GH", "drv.GL"].map(|p| d.pin(p));
+    let shunt = d.net("S");
+    let on = |n: usize| {
+        let more = 0.05 * (2.0 * std::f64::consts::PI * n as f64 / 80.0).sin();
+        [0.5 - DEAD + more, 0.5 - DEAD - more]
+    };
+    let last = 320;
+    let mut switched = Script::default();
+    edges_of(&mut switched, &d, &c, (last + 1) as f64 / HERTZ, "", on);
+    let mut exact = switched.text();
+    let mut even = held(&d, &c);
+    for n in 1..last {
+        let t = ps(n as f64 / HERTZ);
+        exact += &format!("{t} volts {shunt}\n");
+        even += &format!("{t} now {high}\n{t} {}", told(&Case { on: on(n), ..c }, high, low));
+    }
+    let end = format!("{t} stats\n{t} end\n", t = ps(last as f64 / HERTZ));
+    let (exact, fast) = (d.run(&(exact + &end), &["exact"]), d.run(&(even + &end), &["fast", "time"]));
+    assert_eq!((exact.error(), fast.error()), (None, None));
+    let (want, got) = (exact.volts(), fast.answers("now", high));
+    let mut most = 0f64;
+    for n in 160..last - 1 {
+        let amps = -want[n].1[0] / 1e-3;
+        most = most.max(amps.abs());
+        close(&format!("A in period {n}"), got[n].1[1], amps, 0.02 * amps.abs() + 0.1);
+    }
+    assert!(most > 15.0, "{most} A at most");
+    let solves = fast.time().solves / last as f64;
+    assert!(solves < 20.0, "{solves} steps in a period");
+}
+
+/// Whoever cannot be told the mean is told so, and nothing has changed then.
+#[test]
+fn what_has_to_be_switched() {
+    let c = BASE;
+    let answer = |b: &Bench, c: &Case, way: &str| {
+        let d = Device::of(b);
+        let [high, low] = ["drv.GH", "drv.GL"].map(|p| d.pin(p));
+        let r =
+            d.run(&(held(&d, c) + &format!("{} {}{} now {high}\n{} end\n", ps(1e-3), told(c, high, low), ps(1.1e-3), ps(1.2e-3))), &[way]);
+        assert_eq!(r.error(), None);
+        let (said, even) = (r.answers("half", high)[0].1[0], r.answers("now", high)[0].1[0]);
+        assert_eq!(said, even);
+        said == 1.0
+    };
+    assert!(answer(&half(&c), &c, "fast"));
+    assert!(!answer(&half(&c), &c, "exact"));
+    // Both would conduct for a while: 95 ns to close and to open, and 40 ns between.
+    let slow = Case { up: 5.0, down: 0.2, on: [0.5 - 0.2 * DEAD, 0.5 - 0.2 * DEAD], ..c };
+    assert!(!answer(&half(&slow), &slow, "fast"));
+    let alone = Case { on: [0.0, 0.5], ..c };
+    assert!(!answer(&half(&alone), &alone, "fast"));
+    let with = |change: fn(&mut Bench)| {
+        let mut b = half(&c);
+        change(&mut b);
+        answer(&b, &c, "fast")
+    };
+    assert!(with(|b| _ = b.resistor("bleeder", "G2", "GND", 10e3)));
+    assert!(!with(|b| _ = b.element("faster", Diode, &["G1", "GH"], &[("is", 1e-9)])));
+    assert!(!with(|b| _ = b.capacitor("slower", "G1", "SH", 1e-9)));
+    assert!(!with(|b| _ = b.capacitor("bootstrap", "SH", "VCP", 100e-9)));
+    assert!(!with(|b| _ = b.element("second", Nmos, &["VM", "G1", "SH"], &FET)));
+    assert!(!with(|b| {
+        b.resistor("snubs", "SH", "Y", 2.2);
+        b.capacitor("snubber", "Y", "GND", 1e-9);
+    }));
+}
