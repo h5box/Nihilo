@@ -299,9 +299,21 @@ fn without_origin(dir: &Path) -> Result<String, Diag> {
 }
 
 fn target(mcu: &McuInfo) -> Vec<String> {
+    if is_arm(mcu) {
+        let of_core: &[&str] = match mcu.isa.as_str() {
+            // `eabihf`: arguments of functions travel in the registers of the floating-point unit.
+            "cortex-m4" => &["--target=thumbv7em-none-eabihf", "-mfpu=fpv4-sp-d16"],
+            _ => &["--target=thumbv6m-none-eabi", "-mfloat-abi=soft"],
+        };
+        return of_core.iter().map(|f| f.to_string()).chain([format!("-mcpu={}", mcu.isa)]).collect();
+    }
     let isa = if mcu.isa.contains("zicsr") { mcu.isa.clone() } else { format!("{}_zicsr", mcu.isa) };
     let abi = if mcu.isa.starts_with("rv32e") { "ilp32e" } else { "ilp32" };
     vec!["--target=riscv32-unknown-none-elf".into(), format!("-march={isa}"), format!("-mabi={abi}")]
+}
+
+fn is_arm(mcu: &McuInfo) -> bool {
+    mcu.isa.starts_with("cortex-")
 }
 
 /// The marked macros of `board.h` that a file expands. clang reports them as

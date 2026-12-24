@@ -60,6 +60,9 @@ Each of these states can be used and is described: whoever comes later can go on
   such ones at least once an hour, since a container can vanish. Resolve conflicts in your own
   branch; never rewrite pushed history.
 - Whoever changes a type that others use tells in the commit message how to follow, in two lines.
+- On the web a refusal is an answer: a 403, a robots.txt or terms that forbid programs end the matter.
+  Never give a program another name to be let in, and look for no way around; `facts/library.md` says
+  which sources of parts are open to us.
 - Documents: the owner of a thing writes its section in docs/LANGUAGE.md, docs/ARCHITECTURE.md and
   docs/STATUS.md in the same commit. What is not there does not exist for whoever uses Nihilo.
 - **Red** through somebody else's work: tell the owner, go on with your own.

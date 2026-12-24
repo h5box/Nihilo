@@ -121,6 +121,7 @@ typedef struct nh_talker {
     bool relays;   /* nh_pass() has been told of it, even if it is off now */
     bool cut;      /* its supply has gone on the way */
     bool selected; /* target of SPI */
+    int32_t edges; /* 1 + a port that this one reaches and whose model reads edges only, or 0 */
     int32_t pins[4];
     nh_msg as;
     nh_msg queue[NH_QUEUE];   /* the first is on the wire if it is sending */
