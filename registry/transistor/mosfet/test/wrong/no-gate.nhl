@@ -1,0 +1,19 @@
+// C001
+// Nothing holds the gate: charge from anywhere opens the transistor halfway, and it burns.
+use passive
+use transistor/mosfet
+use world/bench-supply
+
+device NoGate {
+    net VDD 12V
+    net GND ground
+    q: Aod4184a
+    q.S -- GND
+    VDD -- load: Res(10k) -- q.D
+    harness {
+        main: BenchSupply
+        main.P -- VDD
+        main.N -- GND
+    }
+    board { test-points none }
+}

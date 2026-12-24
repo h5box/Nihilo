@@ -1,0 +1,51 @@
+// A socket as the specification wants it: every cable, both ways round.
+use connector/usb-c
+use world/usb-host
+
+device Test {
+    net VBUS 5V
+    net GND ground
+    j: UsbC
+    j.VBUS -- VBUS
+    j.GND -- GND
+    j.SHELL -- GND
+    j.CC1 -- r1: Res(5.1k) -- GND
+    j.CC2 -- r2: Res(5.1k) -- GND
+    // What the device takes: 5 mA.
+    VBUS -- load: Res(1k) -- GND
+    harness {
+        host: UsbHost
+        host.cable.vbus -- VBUS
+        host.cable.gnd -- GND
+        host.cable.cc1 -- j.CC1
+        host.cable.cc2 -- j.CC2
+    }
+    board {
+        size 40mm x 30mm
+        place j edge bottom
+    }
+}
+
+scenario plain-cable for 600ms {
+    at 0s set host.marked 0
+    at 0s set host.flipped 0
+    expect volts VBUS 4.4V..5.6V from 250ms
+}
+
+scenario plain-cable-turned-round for 600ms {
+    at 0s set host.marked 0
+    at 0s set host.flipped 1
+    expect volts VBUS 4.4V..5.6V from 250ms
+}
+
+scenario marked-cable for 600ms {
+    at 0s set host.marked 1
+    at 0s set host.flipped 0
+    expect volts VBUS 4.4V..5.6V from 250ms
+}
+
+scenario marked-cable-turned-round for 600ms {
+    at 0s set host.marked 1
+    at 0s set host.flipped 1
+    expect volts VBUS 4.4V..5.6V from 250ms
+}

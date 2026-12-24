@@ -1,0 +1,5 @@
+# Read a second time in the maker's drawing (page 2): minus is the terminal at the straight side of
+# the base, below the dark part of the top; the footprint has plus as pad 1.
+pad,name,kind
+1,PLUS,passive
+2,MINUS,passive

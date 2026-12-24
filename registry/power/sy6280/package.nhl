@@ -26,7 +26,7 @@ part Sy6280 {
     rating { amps 2A; watts 0.6W; theta-ja 200C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "Silergy"; mpn "SY6280AAC"; lcsc "C55136"
-        cpl 180deg
+        cpl 270deg
         price 0.0868USD from 5; price 0.0684USD from 50; price 0.0589USD from 150
         price 0.0511USD from 500; price 0.0484USD from 3000; price 0.0465USD from 6000
         as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C55136.pdf"

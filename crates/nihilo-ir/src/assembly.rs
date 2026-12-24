@@ -1,0 +1,80 @@
+//! How solids and what is bought for them are put together, step by step.
+
+use crate::Span;
+use crate::solid::Pose;
+use serde::{Deserialize, Serialize};
+
+/// Something that comes finished, such as a bearing.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Stock {
+    /// What to order.
+    pub what: String,
+    pub kg: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AssemblySpec {
+    pub name: String,
+    pub steps: Vec<Step>,
+    pub span: Option<Span>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum Step {
+    Put(Put),
+    Screws(Screws),
+}
+
+/// Moves something along a straight line to where it belongs.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Put {
+    pub name: String,
+    /// A solid, or an assembly before this one.
+    pub what: String,
+    /// In the axes of the assembly.
+    pub places: Vec<Pose>,
+    /// The axis it comes along, and whether from its positive end.
+    pub from: (usize, bool),
+    pub fast: Fast,
+    pub span: Option<Span>,
+}
+
+/// What holds a part besides screws and its neighbours.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub enum Fast {
+    #[default]
+    Loose,
+    Glued,
+    /// Its surfaces reach so far into those around it.
+    Pressed {
+        over_mm: f64,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum Kind {
+    /// Head with a socket, and the class that stands on it.
+    Socket(String),
+    /// Low and round.
+    Button(String),
+    /// Forms its own thread in plastic.
+    Tapping,
+}
+
+/// One screw in every place of a hole.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Screws {
+    pub name: String,
+    /// 4 for M4.
+    pub wide_mm: f64,
+    pub long_mm: f64,
+    pub kind: Kind,
+    /// What was put, `base.Cover` for the cover in an assembly.
+    pub part: String,
+    /// The feature that makes the holes.
+    pub hole: String,
+    /// They come from the end where the hole stops.
+    #[serde(default)]
+    pub back: bool,
+    pub span: Option<Span>,
+}

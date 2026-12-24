@@ -1,0 +1,49 @@
+# Read from the datasheets by a second reader who did not see the package.
+#
+# Tmc5160a: Trinamic TMC5160/TMC5160A datasheet, Rev. 1.13, 2019-NOV-19; TMC5160A-TA, TQFP48-EP
+#
+# What the words in brackets below mean:
+# gates: when it is fed from outside; the package has it as an output
+part,what,pin,low,high,page
+Tmc5160a,absolute,VS,-0.5V,60V,120
+Tmc5160a,absolute,VSA,-0.5V,60V,120
+# Tmc5160a: 60 V is the rating operating with an inductive load; short time peak of supply and bridge voltage 64 V (VVSMAX, no minimum given).
+Tmc5160a,absolute,12VOUT,-0.5V,14V,120
+Tmc5160a,absolute,VCC_IO,-0.5V,5.5V,120
+Tmc5160a,absolute,VCC,-0.5V,5.5V,120
+# Tmc5160a: 76 V is a peak voltage, no minimum given; CA1, CA2, CB1, CB2 relative to their BM pin (BMA1, BMA2, BMB1, BMB2) -0.5 V to 16 V.
+Tmc5160a,absolute,BMA1,-6V,-,120
+Tmc5160a,absolute,BMA2,-6V,-,120
+Tmc5160a,absolute,BMB1,-6V,-,120
+Tmc5160a,absolute,BMB2,-6V,-,120
+# Tmc5160a: BM pins high end VVS + 6 V; both ends are peak voltages due to stray inductivity.
+# Tmc5160a: digital pins high end VVIO + 0.5 V (VCC_IO). The row is called logic input voltage; it is applied here to all pins of type DI and DIO (pages 12 and 13), outputs included.
+# Tmc5160a: digital pins and analog low voltage I/Os +/-500 mA, short time peak only; no continuous current is given for them.
+# Tmc5160a: no voltage rating is given for 5VOUT, SRAL, SRAH, SRBL, SRBH, CPI, CPO, HA1, HA2, HB1, HB2, LA1, LA2, LB1, LB2, GNDA, GNDD; no rows for them.
+Tmc5160a,operating,VS,10V,55V,120
+Tmc5160a,operating,VSA,10V,50V,120
+Tmc5160a,operating,VCC_IO,3V,5.25V,120
+# Tmc5160a: VS down to 8 V with reduced specification: short to GND protection not functional, limit depends on the MOSFETs and the load current.
+# not in the package (gates): Tmc5160a,operating,12VOUT,10V,13V,120
+# Tmc5160a: 12VOUT 10 V to 13 V only when it is supplied from outside together with VSA (internal gate voltage regulator bridged); VSA then has the same range 10 V to 13 V.
+# Tmc5160a: no operating range is given for VCC, normally supplied by 5VOUT.
+Tmc5160a,max,5VOUT,,30mA,120
+Tmc5160a,max,12VOUT,,20mA,120
+# Tmc5160a: regulator currents are absolute maximum ratings, internal plus external load; the text does not say continuous. Continuous dissipation is limited besides: (VVSA - 5 V) * I5VOUT to 1 W, (VVM - 12 V) * I12VOUT to 0.5 W. The chip itself draws 10 mA at VCC at 12 MHz, 12.5 mA at 16 MHz (typical, page 121).
+Tmc5160a,theta-ja,,,21C/W,124
+# Tmc5160a: typical value, TQFP48-EP, 2s2p board of JESD51-5 and JESD51-7, 70 mm x 133 mm; junction to board 8 K/W, junction to case 3 K/W.
+Tmc5160a,junction,,-50C,150C,120
+# Tmc5160a: absolute maximum -50 C to 150 C; operational range -40 C to 125 C (page 120); storage -55 C to 150 C.
+# Tmc5160a: no ambient row: page 131 (package codes) gives a "temperature range" of -40 C to 125 C without saying junction or ambient; page 120 gives the same figures for the junction, so it is not taken as ambient.
+Tmc5160a,esd-hbm,,,1kV,120
+# Tmc5160a: 1 kV is for handling; interface pins 4 kV HBM, the document does not list which pins these are.
+# Read later, by another reader who did not see the package either.
+# Tmc5160a: only VCC "normally supplied by 5VOUT" is rated -0.5 to 5.5 V (p120)
+# Tmc5160a: peak voltage on Cxx bootstrap pins and VCP; Cxx relative to BM: -0.5 to 16 V
+# Tmc5160a: ordering table "temperature range"; the operational range p120 calls -40 to 125 C junction temperature
+# Tmc5160a: "logic input voltage"; relative to VCC_IO; pins not named
+Tmc5160a,absolute,5VOUT,,,-
+Tmc5160a,absolute,SRAH SRAL SRBH SRBL,,,-
+Tmc5160a,absolute,VCP CA1 CA2 CB1 CB2,-,76V,120
+Tmc5160a,ambient,,-40C,125C,131
+Tmc5160a,over-supply,CLK CSN_CFG3 DIAG0_SWN DIAG1_SWP DRV_ENN ENCA_DCIN_CFG5 ENCB_DCEN_CFG4 ENCN_DCO_CFG6 REFL_STEP REFR_DIR SCK_CFG2 SDI_CFG1 SDO_CFG0 SD_MODE SPI_MODE TST_MODE,,0.5V,120

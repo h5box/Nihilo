@@ -1,0 +1,57 @@
+package "1.0.0"
+brief "Step-down converter 3.5 to 28 V, 3 A, 570 kHz, diode outside, SOIC-8"
+use passive
+use model/converter
+
+// Texas Instruments SLVS839B (TPS54331), pages 2, 3 and 7 to 20. Typical values. The amplifier leaves its current to
+// the network at COMP and the capacitor at SS sets the start, as in the chip: 92 uA/V, 8.7 Mohm and 12 A/V. In `fast`
+// the current of the diode on the board flows in the part, through a Schottky diode of 0.38 V and 50 mohm, an
+// estimate; its own ratings and heat are checked in `exact` alone, where it carries the current itself. The edges
+// cost 15 ns times input voltage and current and 6 nC in each period, from figure 15.
+// Left out: the thermal shutdown, the lockout of BOOT, the ramp against subharmonic oscillation and with it that the
+// limit falls as the share of the high side grows.
+part Tps54331 {
+    class regulator
+    brief "TPS54331DR, 3 A, SOIC-8"
+    pin 1 BOOT analog absolute -0.3V..38V required
+    pin 2 VIN power-in operating 3.5V..28V absolute -0.3V..30V
+    pin 3 EN input vih 1.25V vil 1.25V pull 1Mohm absolute -0.3V..5V
+    pin 4 SS analog absolute -0.3V..3V required
+    pin 5 VSENSE analog absolute -0.3V..3V required
+    pin 6 COMP analog absolute -0.3V..3V required
+    pin 7 GND ground
+    // It needs the cathode of a Schottky diode from ground.
+    pin 8 PH power-out absolute -0.6V..30V required
+    need decoupling VIN 10uF within 5mm
+    model {
+        bridge stage VIN HALF FOOT hertz 570kHz ron_high 75mohm ron_low 50mohm vf 3V on 0
+        // The diode on the board, for `fast`: 0.38 V and the 50 mohm of the low side.
+        supply catch GND FOOT volts 0.38V ohms 1mohm
+        // Part of the switch: what flows through it is the current of the coil.
+        resistor sense HALF PH ohms 5mohm
+        // Of the switch, an estimate.
+        capacitor node PH GND farads 100pF esr 300ohm
+        load self VIN GND amps 1uA volts_min 1V
+        // 1 uA out of EN, 4 uA once it is on.
+        supply enable_pull EN GND volts 0V ohms 2.75Mohm
+        load slow VIN SS amps 0A volts_min 1V
+        resistor slow_drain SS GND ohms 2kohm
+        supply amplifier COMP GND volts 0V ohms 8.7Mohm
+        resistor boot BOOT PH ohms 1Mohm
+    }
+    behavior "buck.c" { symbol buck; supply VIN on 3.5V off 3.4V }
+    rating { amps 3A; theta-ja 100C/W; junction -40C..150C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS54331DR"; lcsc "C9865"
+        cpl 270deg
+        price 0.2843USD from 5; price 0.2173USD from 50; price 0.1846USD from 150
+        price 0.1554USD from 500; price 0.1474USD from 2500; price 0.1426USD from 5000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps54331.pdf"
+    }
+    // Eight leads 1.27 mm apart, 5.8 to 6.2 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm rect
+        pin1 -2.5mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

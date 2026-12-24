@@ -43,7 +43,6 @@ motor-driver/stepper
 motor-driver/three-phase
 motor-driver/trinamic
 power/78l05
-power/ams1117
 power/ch221k
 power/ht75xx
 power/husb238

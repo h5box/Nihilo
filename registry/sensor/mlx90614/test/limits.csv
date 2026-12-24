@@ -1,0 +1,9 @@
+# Melexis MLX90614ESF-Bxx (3 V), 3901090614, Revision 13, September 2019
+# It names no limit for the voltage of SCL and SDA, only for the current through their diodes.
+part,what,pin,low,high,page
+Mlx90614,absolute,VDD,-0.4V,5V,7
+Mlx90614,operating,VDD,2.6V,3.6V,11
+Mlx90614,max,SDA,-25mA,25mA,7
+Mlx90614,max,SCL,,25mA,7
+Mlx90614,ambient,,-40C,85C,7
+Mlx90614,esd-hbm,,,2kV,7

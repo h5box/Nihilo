@@ -1,0 +1,57 @@
+package "1.0.0"
+brief "Touch key for one finger behind glass or plastic"
+use passive
+
+part TouchKey {
+    class sensor
+    brief "TDSEMIC TTP223-BA6-TD, one touch key, its output like a button or like a switch"
+    // 10 mA down with 0.6 V and 6 mA up with 0.6 V, typical at 3 V.
+    pin 1 OUT output supply VDD drive 100ohm max 6mA
+    pin 2 GND ground
+    // To the electrode, through 100 ohm to 1 kohm against disturbances. Up to 50 pF from there to
+    // ground make it less sensitive, for a thin cover.
+    pin 3 SO analog supply VDD over-supply 0.3V
+    // Neither may be left open. SLH high: OUT is low while a finger is there.
+    pin 4 SLH input supply VDD vih 0.8 vil 0.2 over-supply 0.3V
+    pin 5 VDD power-in operating 2V..5.5V absolute -0.3V..5.5V
+    // High: every touch turns OUT over. Low: OUT follows the finger, for 6 s at most.
+    pin 6 STG input supply VDD vih 0.8 vil 0.2 over-supply 0.3V
+    need decoupling VDD 100nF within 5mm
+    need decoupling VDD 10uF within 20mm
+
+    // The sheet promises more than 4 kV against discharges, but not how that was tested.
+    rating { ambient -20C..70C }
+    stimulus pressed 0 0..1 "a finger on the cover above the electrode"
+    stimulus response 60ms 0ms..60ms bench 0ms..60ms "time until the output follows"
+    // From which voltage on it works, and what it draws below 2 V, are estimates.
+    behavior "ttp223.c" { symbol ttp223; supply VDD on 1.9V off 1.6V }
+    source {
+        maker "TDSEMIC"; mpn "TTP223-BA6-TD"; lcsc "C42422127"
+        cpl 0deg; look-for "the dot at pin 1"
+        price 0.1698USD from 5; price 0.1299USD from 50; price 0.1104USD from 150
+        price 0.093USD from 500; price 0.0883USD from 2500; price 0.0854USD from 5000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/add435ec1a0ed16562d3024215a96a36.pdf"
+    }
+    // The sheet has no pads: these are for its leads, 2.85 mm over all, 0.45 mm flat and 0.4 mm wide.
+    footprint "SOT-23-6-TTP223" {
+        pad 1 rect 1.05mm x 0.6mm at -1.25mm 0.95mm
+        pad 2 rect 1.05mm x 0.6mm at -1.25mm 0mm
+        pad 3 rect 1.05mm x 0.6mm at -1.25mm -0.95mm
+        pad 4 rect 1.05mm x 0.6mm at 1.25mm -0.95mm
+        pad 5 rect 1.05mm x 0.6mm at 1.25mm 0mm
+        pad 6 rect 1.05mm x 0.6mm at 1.25mm 0.95mm
+        pin1 -1.25mm 1.65mm
+    }
+    body 1.7mm x 2.9mm x 1.26mm color "#202020"
+}
+
+// The copper that the finger comes near to. Larger ones feel through thicker covers; there is no
+// solder on it, and no copper of a ground should lie close behind it.
+part TouchPad {
+    class test-point
+    brief "Electrode of a touch key, a copper disc of 12 mm"
+    pin 1 P passive
+    footprint "TOUCH-12MM" {
+        pad 1 circle 12mm x 12mm at 0mm 0mm no-paste
+    }
+}

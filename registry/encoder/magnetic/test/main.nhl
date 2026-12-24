@@ -85,6 +85,12 @@ device Magnetic {
     pulses.GND -- GND
     VDD -- cp: Cap(100nF) -- GND
 
+    halls: Mt6701qt
+    halls.VDD -- VDD
+    halls.MODE -- GND
+    halls.GND -- GND
+    VDD -- ch: Cap(100nF) -- GND
+
     harness {
         main: BenchSupply
         main.P -- V5
@@ -137,12 +143,31 @@ device Magnetic {
         s4.X -- d.U
         s4.Y -- d.V
         s4.Z -- d.OUT
+        // One shaft through all of them.
+        wheel: Flywheel
+        wheel.SHAFT -- a.SHAFT
+        wheel.SHAFT -- b.SHAFT
+        wheel.SHAFT -- c.SHAFT
+        wheel.SHAFT -- d.SHAFT
+        wheel.SHAFT -- e.SHAFT
+        wheel.SHAFT -- k.SHAFT
+        wheel.SHAFT -- level.SHAFT
+        wheel.SHAFT -- pulses.SHAFT
+        wheel.SHAFT -- halls.SHAFT
         look: Eye
         look.X -- level.OUT
         s1: Scope
         s1.X -- a.A
         s1.Y -- a.B
         s1.Z -- a.I
+        s8: Scope
+        s8.X -- halls.U
+        s8.Y -- halls.V
+        s8.Z -- halls.W
+        s9: Scope
+        s9.X -- halls.A
+        s9.Y -- halls.B
+        s9.Z -- halls.Z
         s2: Scope
         s2.X -- pulses.A
         s2.Y -- pulses.B
@@ -245,12 +270,32 @@ scenario turns for 260ms {
     expect pulses pulses.A 990..1010 from 60ms to 160ms
     expect pulses pulses.Z 1 from 60ms to 159.5ms
     expect pulses pulses.B 0 from 1ms to 49ms            // nothing in the first 50 ms
+    set halls.speed 10Hz
+    expect pulses halls.U 1 from 60ms to 159.5ms
+    expect pulses halls.V 1 from 60ms to 159.5ms
+    expect pulses halls.W 1 from 60ms to 159.5ms
+    expect pulses halls.A 1 from 60ms to 159.5ms
+    expect pulses halls.Z 1 from 60ms to 159.5ms
     // It comes with 1 pulse for a turn and is told to give 1000.
     expect pulses d.A 990..1010 from 80ms to 180ms
     expect pulses d.Z 1 from 80ms to 179.5ms
     expect pulses d.B 0 from 3ms to 63ms
     expect pulses d.U 1 from 80ms to 179.5ms
     expect frequency d.OUT 990Hz..1000Hz from 80ms       // 994 Hz
+}
+
+// Figure 13 of the MT6701: U is high for the first half of the turn, V from 120 to 300 degrees, W from 240 to 60.
+scenario halls for 70ms {
+    set main.volts 5V
+    set logic.volts 3.3V
+    set halls.angle 90deg
+    expect volts halls.U 3V..3.4V from 51ms to 59ms
+    expect volts halls.V 0V..0.3V from 51ms to 59ms
+    expect volts halls.W 0V..0.3V from 51ms to 59ms
+    at 60ms set halls.angle 270deg
+    expect volts halls.U 0V..0.3V from 61ms
+    expect volts halls.V 3V..3.4V from 61ms
+    expect volts halls.W 3V..3.4V from 61ms
 }
 
 // A magnet that is too far away, and a word with a wrong parity.
@@ -285,4 +330,32 @@ scenario warns for 60ms {
     expect r "D=0 field" from 32ms
     expect term "magnet 0" by 34ms
     expect term "magnet 3" by 60ms                      // none
+}
+
+// 0.1 Nm on 0.00001 kg m2 for 10 ms: 100 rad/s after 0.5 rad. As much against it after 20 ms more ends at 3 rad, which
+// are 171.89 degrees, or 188.11 for those that count clockwise: 2140.3 of 4096 steps. `level` counts the other way: 0.4775 of 5 V.
+scenario a-shaft-turns-them for 200ms {
+    set main.volts 5V
+    set logic.volts 3.3V
+    set a.linearity 0
+    set b.linearity 0
+    set c.linearity 0
+    set d.linearity 0
+    set e.linearity 0
+    set k.linearity 0
+    set level.linearity 0
+    at 70ms set wheel.torque 0.1
+    at 80ms set wheel.torque 0
+    at 100ms set wheel.torque -0.1
+    at 110ms set wheel.torque 0
+    expect frequency a.A 15.6kHz..16.2kHz from 81ms to 99ms      // 1000 pulses for each of 15.92 turns
+    expect pulses pulses.A 1..1000 from 70ms to 110ms
+    expect r "A=188" from 115ms
+    expect r "B=171" from 150ms
+    expect r "C=171" from 115ms
+    expect r "D=171" from 115ms
+    expect r "K=188" from 115ms
+    expect volts level.OUT 2.37V..2.4V from 115ms
+    expect volts halls.U 3V..3.4V from 115ms
+    expect volts halls.V 3V..3.4V from 115ms
 }

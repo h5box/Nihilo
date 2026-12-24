@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Crystals of 3.2 mm x 2.5 mm"
+
+// YXC, specification of the X32258MOB4SI, page 3.
+part Crystal8M {
+    class crystal
+    brief "X32258MOB4SI, 8 MHz, 10 ppm, 20 ppm over temperature, for a load of 12 pF, 150 ohm at most"
+    pin 1 X1 passive
+    pin 2 4 CASE passive
+    pin 3 X2 passive
+    through X1 X2
+    // Its shunt capacitance alone: the simulation of a chip takes the frequency from the source, not from here.
+    model { capacitor c0 X1 X2 farads 3pF }
+    rating { ambient -40C..85C }
+    source {
+        maker "YXC"; mpn "X32258MOB4SI"; lcsc "C2682775"
+        cpl 0deg alike
+        price 0.1985USD from 5; price 0.1537USD from 50; price 0.1319USD from 150
+        price 0.1124USD from 500; price 0.0933USD from 3000; price 0.0901USD from 6000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/55cc440413c171e448b6351b146536e5.pdf"
+    }
+    // The maker's suggested layout, seen from above.
+    footprint "SMD3225-4P" {
+        pad 1 rect 1.4mm x 1.2mm at -1.1mm -0.85mm
+        pad 2 rect 1.4mm x 1.2mm at 1.1mm -0.85mm
+        pad 3 rect 1.4mm x 1.2mm at 1.1mm 0.85mm
+        pad 4 rect 1.4mm x 1.2mm at -1.1mm 0.85mm
+        pin1 -2.2mm -1.6mm
+    }
+    body 3.2mm x 2.5mm x 0.7mm color "#c8ccd0"
+}

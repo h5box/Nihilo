@@ -1,15 +1,25 @@
 # JST GH CONNECTOR catalogue sheet, no revision printed
 # XunPu WAFER-GH1.25-NPWB drawing, REV A
+# The current of a contact is the one that the sheets give for the connector.
+# SHOU HAN SH-SM08B-GHS-TB(LF)(SN), revision 1.00, 22 March 2020
 part,what,pin,low,high,page
 Gh3,amps,,,1A,1
+Gh3,max,P1 P2 P3,,1A,1
 Gh3,volts,,,50V,1
 Gh3,ambient,,-40C,105C,1
 Gh4,amps,,,1A,1
+Gh4,max,P1 P2 P3 P4,,1A,1
 Gh4,volts,,,50V,1
 Gh4,ambient,,-40C,105C,1
 Gh6,amps,,,1A,1
+Gh6,max,P1 P2 P3 P4 P5 P6,,1A,1
 Gh6,volts,,,50V,1
 Gh6,ambient,,-40C,105C,1
 GhXunpu4,amps,,,1A,1
+GhXunpu4,max,P1 P2 P3 P4,,1A,1
 GhXunpu4,volts,,,125V,1
 GhXunpu4,ambient,,-25C,85C,1
+Gh8,amps,,,1A,1
+Gh8,max,P1 P2 P3 P4 P5 P6 P7 P8,,1A,1
+Gh8,volts,,,125V,1
+Gh8,ambient,,-25C,85C,1

@@ -549,6 +549,9 @@ pub struct SolidSpec {
     pub geared: Vec<Geared>,
     /// `#rrggbb`
     pub color: String,
+    /// Bought as it is, and not made.
+    #[serde(default)]
+    pub stock: Option<crate::assembly::Stock>,
     /// In the order in which they are made.
     pub features: Vec<Feature>,
     /// Those of the features that a sheet was bent to.

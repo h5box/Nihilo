@@ -1,0 +1,701 @@
+--- a/crates/nihilo/src/fab.rs
++++ b/crates/nihilo/src/fab.rs
+@@ -2,11 +2,11 @@
+ 
+ use crate::known::{Known, printed, take};
+ use crate::package::{DIR, Package, Source, changed, source_state};
+-use crate::stages::{Sound, attacked, sound};
++use crate::stages::{Sound, attacked, covered, planned, sound};
+ use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, solids, view};
+ use nihilo_fab::LayoutOptions;
+ use nihilo_ir::*;
+-use nihilo_lab::{RedteamOptions, Watch, coverage, sheet, test_plan};
++use nihilo_lab::{RedteamOptions, Watch, sheet};
+ use nihilo_mech::{Enclosure, Solid, jig};
+ use nihilo_native::Firmware;
+ use serde_json::{Value, json};
+@@ -152,7 +152,8 @@
+         return None;
+     }
+     let firmware = &k.firmware[..];
+-    let mut plan = take(test_plan(&s.project, d, layout, firmware, w), &mut k.found)?;
++    let image = k.image.as_ref()?;
++    let mut plan = take(planned(s, image, layout, firmware, w), &mut k.found)?;
+     plan.notes.iter().for_each(|n| k.found.push(n.clone()));
+     for step in &mut plan.steps {
+         if let TestAction::Flash { image, sha256, .. } = &mut step.action
+@@ -167,7 +168,7 @@
+         why.0.into_iter().for_each(|x| k.found.push(Diag { severity: Severity::Warning, ..x }));
+         Vec::new()
+     });
+-    k.coverage = Some(take(coverage(&s.project, d, layout, plan, firmware, w), &mut k.found)?);
++    k.coverage = Some(take(covered(s, image, layout, plan, firmware, w), &mut k.found)?);
+     Some(())
+ }
+ 
+--- a/crates/nihilo/src/stages.rs
++++ b/crates/nihilo/src/stages.rs
+@@ -7,7 +7,7 @@
+ use nihilo_fab::LayoutOptions;
+ use nihilo_ir::*;
+ use nihilo_lab::kept::{self, Kept};
+-use nihilo_lab::{RedteamOptions, Watch, play};
++use nihilo_lab::{RedteamOptions, Watch, coverage, play, redteam_kept, test_plan};
+ use nihilo_lang::{Project, closest};
+ use nihilo_native::{Firmware, Image, RunOptions, build_firmware, build_with};
+ use std::collections::BTreeMap;
+@@ -120,7 +120,7 @@
+     let store = Kept::new(&s.project, "runs");
+     let name = |sc: &&Scenario| kept::name(&[&image.hash, &kept::device(&circuit(&s.design, sc)), &format!("{fidelity:?} {o:?}")]);
+     let names: Vec<String> = scenarios.iter().map(name).collect();
+-    let mut all: Vec<Option<SimReport>> = names.iter().map(|n| store.get(n)).collect();
++    let mut all: Vec<Option<SimReport>> = names.iter().map(|n| store.get_run(n)).collect();
+     let mut kept = Vec::new();
+     for (sc, r) in scenarios.iter().zip(&mut all).filter_map(|(sc, r)| Some((sc, r.as_mut()?))) {
+         kept.push(sc.name.clone());
+@@ -144,7 +144,7 @@
+     for (i, r) in new.into_iter().zip(fresh) {
+         match r {
+             Ok(r) => {
+-                store.put(&names[i], &r);
++                store.put_run(&names[i], &r);
+                 all[i] = Some(r);
+             }
+             Err(e) => found.push(Diag { message: format!("scenario `{}`: {}", scenarios[i].name, e.message), ..e }),
+@@ -164,15 +164,15 @@
+ 
+ /// What the attacks did, unless they were made before.
+ pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
+-    let store = Kept::new(&s.project, "redteam");
+-    // With the places in the source, because findings point to them.
+-    let design = serde_json::to_string(&s.design).expect("a design is plain data");
+-    let name = kept::name(&[&image.hash, &design, &format!("{o:?}")]);
+-    if let Some(r) = store.get(&name) {
++    let (store, d) = (Kept::new(&s.project, "redteam"), &s.design);
++    let name = kept::name(&[&image.hash, &kept::device(&kept::circuit(d)), &format!("{o:?}")]);
++    if let Some((mut r, whose)) = store.get::<(RedteamReport, Vec<Vec<Option<PartId>>>)>(&name) {
++        r.attacks.iter_mut().zip(whose).for_each(|(a, whose)| kept::put_back(d, &mut a.findings, &whose));
+         return Ok(r);
+     }
+-    let r = nihilo_lab::redteam(&s.project, &s.design, o, w)?;
+-    store.put(&name, &r);
++    let r = redteam_kept(&s.project, d, o, &Kept::new(&s.project, "attacks"), w)?;
++    let whose: Vec<_> = r.attacks.iter().map(|a| kept::whose(d, &a.findings)).collect();
++    store.put(&name, &(&r, whose));
+     Ok(r)
+ }
+ 
+@@ -197,6 +197,39 @@
+     Ok(l)
+ }
+ 
++/// The test of finished boards, unless it was planned before for this circuit on this board.
++pub fn planned(s: &Sound, image: &Image, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<TestPlan, Diags> {
++    let (store, d) = (Kept::new(&s.project, "plan"), &s.design);
++    let name = tested(s, image, l, f, &TestPlan::default());
++    if let Some((mut plan, whose)) = store.get::<(TestPlan, Vec<Option<PartId>>)>(&name) {
++        kept::put_back(d, &mut plan.notes, &whose);
++        return Ok(plan);
++    }
++    let plan = test_plan(&s.project, d, l, f, w)?;
++    store.put(&name, &(&plan, kept::whose(d, &plan.notes)));
++    Ok(plan)
++}
++
++/// What a test finds of all that can be wrong with a board, unless that is known.
++pub fn covered(s: &Sound, image: &Image, l: &Layout, plan: &TestPlan, f: &[Firmware], w: &mut Watch) -> Result<Coverage, Diags> {
++    let store = Kept::new(&s.project, "coverage");
++    let name = tested(s, image, l, f, plan);
++    if let Some(c) = store.get(&name) {
++        return Ok(c);
++    }
++    let c = coverage(&s.project, &s.design, l, plan, f, w)?;
++    store.put(&name, &c);
++    Ok(c)
++}
++
++/// All that a test of boards follows from.
++fn tested(s: &Sound, image: &Image, l: &Layout, f: &[Firmware], plan: &TestPlan) -> String {
++    let text = |x: serde_json::Result<String>| x.expect("plain data");
++    let plan = text(serde_json::to_string(&TestPlan { notes: Vec::new(), ..plan.clone() }));
++    let firmware: Vec<&str> = f.iter().map(|f| &f.sha256[..]).collect();
++    kept::name(&[&image.hash, &kept::device(&s.design), &text(serde_json::to_string(l)), &firmware.join(" "), &plan])
++}
++
+ pub fn hex(bytes: &[u8]) -> String {
+     bytes.iter().map(|b| format!("{b:02x}")).collect()
+ }
+--- a/crates/nihilo/tests/chain.rs
++++ b/crates/nihilo/tests/chain.rs
+@@ -3,7 +3,7 @@
+ 
+ mod cli;
+ 
+-use cli::{Dir, codes, nihilo};
++use cli::{Dir, codes, nihilo, nihilo_with};
+ use serde_json::Value;
+ use std::path::Path;
+ 
+@@ -35,7 +35,28 @@
+ 
+     // What was not verified is not ordered.
+     assert_eq!(codes(&nihilo(&project, &["deploy"])), ["F040"]);
+-    fine(nihilo(&project, &["fab"]));
++    let cache = dir.0.join("cache");
++    let fab = || fine(nihilo_with(&project, &["fab"], &[("NIHILO_CACHE", cache.to_str().unwrap())]));
++    fab();
++
++    // A comment moves every place in the source and is nothing about the device: what took
++    // minutes is known, and the factory gets the same.
++    let kept = ["runs", "layout", "redteam", "attacks", "plan", "coverage"];
++    let kept = || {
++        kept.map(|kind| {
++            let program = std::fs::read_dir(cache.join(kind)).unwrap().next().unwrap().unwrap();
++            std::fs::read_dir(program.path()).unwrap().count()
++        })
++    };
++    let made = ["test/plan.json", "test/jig.md", "report/coverage.json", "electronics/sentinel-gerber.zip", "firmware/sentinel.bin"];
++    let made = || made.map(|file| std::fs::read(project.join("build/fab").join(file)).unwrap());
++    let first = (kept(), made());
++    let main = project.join("hw/main.nhl");
++    std::fs::write(&main, format!("// A line more.\n{}", std::fs::read_to_string(&main).unwrap())).unwrap();
++    fab();
++    assert_eq!(kept(), first.0);
++    assert!(made() == first.1);
++
+     let ready = fine(nihilo(&project, &["deploy"]));
+     assert_eq!(ready["result"]["state"], "waiting for a person");
+     let fab = project.join("build/fab");
+@@ -81,7 +102,7 @@
+     copy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry"), &registry);
+     let package = registry.join("sensor/sht40/package.nhl");
+     std::fs::write(&package, std::fs::read_to_string(&package).unwrap() + "\n// Another one.\n").unwrap();
+-    let updated = cli::nihilo_with(&project, &["deploy"], &[("NIHILO_REGISTRY", registry.to_str().unwrap())]);
++    let updated = nihilo_with(&project, &["deploy"], &[("NIHILO_REGISTRY", registry.to_str().unwrap())]);
+     assert_eq!(updated["ok"], false, "{updated:#}");
+     assert_eq!(std::fs::read_to_string(project.join("nihilo.lock")).unwrap(), lock);
+     fine(deploy());
+--- a/crates/nihilo-lab/src/kept.rs
++++ b/crates/nihilo-lab/src/kept.rs
+@@ -1,7 +1,7 @@
+ //! Results of earlier runs. Whatever is simulated or laid out here can be repeated to
+ //! the last digit, so nobody has to wait for the same thing twice.
+ 
+-use nihilo_ir::Design;
++use nihilo_ir::{BoardSpec, Design, Diag, PartId, SearchSpace, SimReport};
+ use nihilo_lang::Project;
+ use nihilo_native::cc::{hash, sealed, unsealed};
+ use serde::Serialize;
+@@ -13,8 +13,12 @@
+ use std::sync::OnceLock;
+ use std::time::SystemTime;
+ 
+-/// All results of one kind take no more room than this.
+-const MOST_BYTES: u64 = 256 << 20;
++/// All results of one kind take no more room than this. The runs of a large device come to most
++/// of it with their waves, and those of one command must not throw each other out.
++const MOST_BYTES: u64 = 1 << 30;
++/// For smaller ones room is made when the next command begins: of these there are thousands, and
++/// each would have to look at all others.
++const LARGE_BYTES: usize = 1 << 20;
+ 
+ /// Results of one kind, each under a name from [`name`].
+ pub struct Kept {
+@@ -31,12 +35,40 @@
+         for old in fs::read_dir(&all).into_iter().flatten().flatten().filter(|e| e.file_name() != **program) {
+             let _ = fs::remove_dir_all(old.path()).or_else(|_| fs::remove_file(old.path()));
+         }
+-        Kept { dir: Some(all.join(program)) }
++        let dir = all.join(program);
++        make_room(&dir, MOST_BYTES);
++        Kept { dir: Some(dir) }
++    }
++
++    /// Keeps nothing.
++    pub fn nowhere() -> Kept {
++        Kept { dir: None }
+     }
+ 
+     pub fn get<T: DeserializeOwned>(&self, name: &str) -> Option<T> {
++        self.read(name, |bytes| serde_json::from_slice(bytes).ok())
++    }
++
++    /// The other half of [`Kept::put_run`].
++    pub fn get_run(&self, name: &str) -> Option<SimReport> {
++        self.read(name, |bytes| {
++            let (text, points) = bytes.split_at_checked(bytes.iter().position(|b| *b == b'\n')?)?;
++            let mut r: SimReport = serde_json::from_slice(text).ok()?;
++            let mut points = points[1..].as_chunks::<16>().0.iter().map(|p| (number(&p[..8]), number(&p[8..])));
++            for w in r.nodes.iter_mut().flat_map(|n| &mut n.waves) {
++                let count = w.points.first()?.0 as usize;
++                w.points = points.by_ref().take(count).collect();
++                if w.points.len() < count {
++                    return None;
++                }
++            }
++            Some(r)
++        })
++    }
++
++    fn read<T>(&self, name: &str, from: impl FnOnce(&[u8]) -> Option<T>) -> Option<T> {
+         let path = self.dir.as_ref()?.join(name);
+-        let found = serde_json::from_slice(unsealed(&fs::read(&path).ok()?)?).ok()?;
++        let found = from(unsealed(&fs::read(&path).ok()?)?)?;
+         // What is of use stays longest.
+         let _ = fs::File::open(&path).and_then(|f| f.set_modified(SystemTime::now()));
+         Some(found)
+@@ -44,18 +76,49 @@
+ 
+     /// A result that cannot be kept is found again, so nobody hears of it.
+     pub fn put<T: Serialize>(&self, name: &str, result: &T) {
++        if self.dir.is_some()
++            && let Ok(text) = serde_json::to_vec(result)
++        {
++            self.write(name, text);
++        }
++    }
++
++    /// A run with its waves. As the numbers lie in memory they take less than half the room of
++    /// their digits, and no time to read. In the text stands only how many there are.
++    pub fn put_run(&self, name: &str, r: &SimReport) {
++        if self.dir.is_none() {
++            return;
++        }
++        let (mut r, mut points) = (r.clone(), Vec::new());
++        for w in r.nodes.iter_mut().flat_map(|n| &mut n.waves) {
++            points.extend(w.points.iter().flat_map(|(t, v)| [t.to_le_bytes(), v.to_le_bytes()]).flatten());
++            w.points = vec![(w.points.len() as f64, 0.0)];
++        }
++        if let Ok(text) = serde_json::to_vec(&r) {
++            self.write(name, [text, b"\n".to_vec(), points].concat());
++        }
++    }
++
++    fn write(&self, name: &str, bytes: Vec<u8>) {
+         let Some(dir) = self.dir.as_ref().filter(|dir| fs::create_dir_all(dir).is_ok()) else { return };
+-        let Ok(text) = serde_json::to_vec(result) else { return };
+         // Whole files only, whoever else is writing.
+         let beside = dir.join(format!("{name}.{}", std::process::id()));
+-        if fs::write(&beside, sealed(text)).and_then(|()| fs::rename(&beside, dir.join(name))).is_err() {
++        let large = bytes.len() >= LARGE_BYTES;
++        if fs::write(&beside, sealed(bytes)).and_then(|()| fs::rename(&beside, dir.join(name))).is_err() {
+             let _ = fs::remove_file(&beside);
+         }
+-        make_room(dir, MOST_BYTES);
++        if large {
++            make_room(dir, MOST_BYTES);
++        }
+     }
+ }
+ 
+-/// Throws away what has not been used for longest, until the rest fits.
++fn number(bytes: &[u8]) -> f64 {
++    f64::from_le_bytes(bytes.try_into().expect("eight bytes"))
++}
++
++/// Throws away what has not been used for longest, until the rest fits. What is too large alone
++/// takes nothing else with it.
+ fn make_room(dir: &Path, most: u64) {
+     let all = fs::read_dir(dir).into_iter().flatten().flatten();
+     let mut all: Vec<(SystemTime, u64, PathBuf)> =
+@@ -63,9 +126,10 @@
+     all.sort_by(|a, b| b.cmp(a));
+     let mut sum = 0;
+     for (_, bytes, path) in all {
+-        sum += bytes;
+-        if sum > most {
++        if sum + bytes > most {
+             let _ = fs::remove_file(path);
++        } else {
++            sum += bytes;
+         }
+     }
+ }
+@@ -75,6 +139,34 @@
+     hash(from.iter().map(|x| x.as_bytes()))
+ }
+ 
++/// All that an attack reads of a design: nothing of the board, the case and the wishes where
++/// parts stand.
++pub fn circuit(d: &Design) -> Design {
++    let (board, enclosure, search, notes) = (BoardSpec::default(), None, SearchSpace::default(), Vec::new());
++    let mut d = Design { board, enclosure, search, notes, ..d.clone() };
++    d.parts.iter_mut().for_each(|p| p.hints.clear());
++    d
++}
++
++/// The parts at whose places in the source these findings point. A place is nothing about the
++/// device, so what is kept of a finding is whose place it is; see [`put_back`].
++pub fn whose(d: &Design, found: &[Diag]) -> Vec<Option<PartId>> {
++    let one = |f: &Diag| {
++        let there = |i: &PartId| f.span.is_some() && d.parts[*i].origin == f.span;
++        let named = |i: &PartId| f.subject.iter().any(|s| *s == d.parts[*i].path || s.starts_with(&format!("{}.", d.parts[*i].path)));
++        let all = || (0..d.parts.len()).filter(there);
++        all().find(named).or_else(|| all().next())
++    };
++    found.iter().map(one).collect()
++}
++
++/// Lets findings point to where these parts stand now.
++pub fn put_back(d: &Design, found: &mut [Diag], whose: &[Option<PartId>]) {
++    for (f, part) in found.iter_mut().zip(whose) {
++        f.span = part.and_then(|p| d.parts.get(p)).and_then(|p| p.origin.clone());
++    }
++}
++
+ /// The device without the places in the source: a line more or less changes nothing
+ /// about it.
+ pub fn device(d: &Design) -> String {
+@@ -202,6 +294,38 @@
+         assert!(k.get::<String>("a").is_some());
+         make_room(&dir, 250);
+         assert_eq!(["a", "b", "c", "d"].map(|name| dir.join(name).exists()), [true, false, false, true]);
++        // One that does not fit at all.
++        k.put("e", &"x".repeat(333));
++        make_room(&dir, 250);
++        assert_eq!(["a", "d", "e"].map(|name| dir.join(name).exists()), [true, true, false]);
++        fs::remove_dir_all(&dir).unwrap();
++    }
++
++    /// Every number comes back as it was, and half of them are none.
++    #[test]
++    fn a_run_with_waves() {
++        let dir = std::env::temp_dir().join(format!("nihilo-waves-{}", std::process::id()));
++        let k = Kept { dir: Some(dir.clone()) };
++        let wave = |net, points: &[(f64, f64)]| nihilo_ir::Wave { net, points: points.to_vec(), pulses: None };
++        let odd = [(0.0, -0.0), (1.0 / 3.0, 0.1 + 0.2), (27.099999999999998, f64::MIN_POSITIVE)];
++        let waves = vec![wave(3, &odd), wave(5, &[]), wave(7, &odd[1..])];
++        let node = nihilo_ir::NodeReport { waves, ..Default::default() };
++        let r = SimReport {
++            scenario: "a\nb".into(),
++            fidelity: nihilo_ir::Fidelity::Exact,
++            passed: true,
++            seconds: 1.5,
++            host_seconds: 0.1,
++            checks: Vec::new(),
++            nodes: vec![node.clone(), node],
++        };
++        k.put_run("a", &r);
++        let back = k.get_run("a").unwrap();
++        assert_eq!(back, r);
++        assert!(back.nodes[0].waves[0].points[0].1.is_sign_negative());
++        let bytes = fs::read(dir.join("a")).unwrap();
++        fs::write(dir.join("a"), sealed(unsealed(&bytes).unwrap()[..bytes.len() - 65 - 16].to_vec())).unwrap();
++        assert_eq!(k.get_run("a"), None);
+         fs::remove_dir_all(&dir).unwrap();
+     }
+ }
+--- a/crates/nihilo-lab/src/lib.rs
++++ b/crates/nihilo-lab/src/lib.rs
+@@ -11,4 +11,4 @@
+ pub use crew::{Watch, play};
+ pub use evolve::{Evolution, EvolveOptions, evolve, explore, metric_unit};
+ pub use plan::{coverage, sheet, test_plan};
+-pub use redteam::{RedteamOptions, redteam};
++pub use redteam::{RedteamOptions, redteam, redteam_kept};
+--- a/crates/nihilo-lab/src/redteam/attack.rs
++++ b/crates/nihilo-lab/src/redteam/attack.rs
+@@ -127,6 +127,11 @@
+ }
+ 
+ impl Attack {
++    /// Everything about it but its name.
++    pub fn deed(&self) -> String {
++        format!("{:?}", Attack { name: String::new(), ..self.clone() })
++    }
++
+     /// One that finds the device at work and leaves everything as it was.
+     pub fn new(category: &'static str, what: impl AsRef<str>, cause: Cause) -> Attack {
+         Attack {
+--- a/crates/nihilo-lab/src/redteam/mod.rs
++++ b/crates/nihilo-lab/src/redteam/mod.rs
+@@ -21,6 +21,7 @@
+ 
+ use crate::Watch;
+ use crate::crew::Clock;
++use crate::kept::{self, Kept};
+ use attack::{Attack, Cause, Move, Start};
+ use bench::{Bench, INTERRUPTED};
+ use cable::{with_crossing, with_plugs};
+@@ -32,7 +33,8 @@
+ use proof::{OFFSETS, Proof, about, edges, subject};
+ use serde_json::Value;
+ use stand::{BRIEF, Stand};
+-use std::collections::BTreeSet;
++use std::collections::{BTreeMap, BTreeSet};
++use std::thread;
+ use std::time::Instant;
+ use stop::Cut;
+ 
+@@ -50,6 +52,11 @@
+ }
+ 
+ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
++    redteam_kept(p, d, o, &Kept::nowhere(), w)
++}
++
++/// The same, but what single attacks showed goes into `store` at once and is taken from there.
++pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watch) -> Result<RedteamReport, Diags> {
+     let started = Instant::now();
+     let cancel = w.cancel;
+     w.say("building the device");
+@@ -60,20 +67,31 @@
+     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
+     let crew = Crew::gather(p, &wired, surface, &bench, &firmware, o.seed, w)?;
+     let attacks = select(crew.facts.attacks(), &o.only)?;
+-    let mut crew = crew.ready(&bench, &attacks, w)?;
+-    if attacks.iter().any(|a| a.crossed) {
+-        let wired = with_crossing(&wired);
+-        let image = build_with(p, &wired, &firmware)?;
+-        let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
+-        crew.crossed = Some(first_look(&wired, &crew.facts.surface, &bench, &crew.scenario, w)?);
+-    }
++    let crossed = attacks.iter().any(|a| a.crossed).then(|| (crew.facts.surface.clone(), crew.scenario.clone()));
++    let mut crew = thread::scope(|s| {
++        // That is another device, and neither has to wait for the other.
++        let crossed = crossed.map(|(surface, scenario)| {
++            let (firmware, wired) = (&firmware, with_crossing(&wired));
++            s.spawn(move || {
++                let image = build_with(p, &wired, firmware)?;
++                let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
++                first_look(&wired, &surface, &bench, &scenario, &mut Watch { progress: &mut |_| {}, cancel })
++            })
++        });
++        let crew = crew.ready(&bench, &attacks, w);
++        let crossed = crossed.map(|c| c.join().expect("a run does not panic")).transpose();
++        let crew = crew?;
++        Ok::<_, Diags>(Crew { crossed: crossed?, ..crew })
++    })?;
+ 
+-    let total = attacks.len();
++    let (different, same) = kinds(&attacks);
++    let total = different.len();
+     let sc = &crew.scenario;
++    let twins = if total < attacks.len() { format!(", {total} of them different") } else { String::new() };
+     w.say(match &crew.mute {
+-        None => format!("{total} attacks; scenario `{}`, {} s long, is the judge of most", sc.name, sc.duration),
++        None => format!("{} attacks{twins}; scenario `{}`, {} s long, is the judge of most", attacks.len(), sc.name, sc.duration),
+         // Whoever has to repair this first need not wait for the end.
+-        Some(why) => format!("{total} attacks, but {}", why.message),
++        Some(why) => format!("{} attacks, but {}", attacks.len(), why.message),
+     });
+     let mut clock = Clock::new(total);
+     let news = |done: usize, r: &Result<(AttackResult, f64), Diag>| {
+@@ -82,7 +100,20 @@
+         (clock.strikes(done, 20) || bad).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done), r.name))
+     };
+     let recorded = attacks.len() <= RECORDED;
+-    let results = w.each(&attacks, |a| crew.judge(a, recorded), news)?;
++    // Whoever was interrupted goes on where he was, and one attack is one attack in every list.
++    let device = kept::device(&kept::circuit(d));
++    let judged = |i: &usize| {
++        let a = &attacks[*i];
++        let name = kept::name(&[&image.hash, &device, &format!("{} {recorded} {}", o.seed, a.deed())]);
++        if let Some((mut r, seconds, whose)) = store.get::<(AttackResult, f64, Vec<Option<PartId>>)>(&name) {
++            kept::put_back(d, &mut r.findings, &whose);
++            return Ok((r, seconds));
++        }
++        let (r, seconds) = crew.judge(a, recorded)?;
++        store.put(&name, &(&r, seconds, kept::whose(d, &r.findings)));
++        Ok((r, seconds))
++    };
++    let results = w.each(&different, judged, news)?;
+     let mut report = RedteamReport {
+         attacks: Vec::new(),
+         seconds: 0.0,
+@@ -91,11 +122,15 @@
+         judged_seconds: if crew.mute.is_none() { crew.scenario.duration } else { 0.0 },
+         passed_over: std::mem::take(&mut crew.passed_over),
+     };
++    let mut judged = Vec::new();
+     for r in results {
+         let (result, seconds) = r?;
+-        report.attacks.push(result);
++        judged.push(result);
+         report.seconds += seconds;
+     }
++    let every = attacks.iter().zip(&same);
++    report.attacks =
++        every.map(|(a, k)| AttackResult { name: a.name.clone(), reproduce: reproduce(a, o.seed), ..judged[*k].clone() }).collect();
+     crew.blame(&attacks, &mut report.attacks, w)?;
+     let surface = &crew.facts.surface;
+     if let Some(first) = report.attacks.iter_mut().find(|a| a.category == "esd") {
+@@ -108,6 +143,26 @@
+ /// So many attacks come with waves.
+ const RECORDED: usize = 3;
+ 
++/// The attacks that differ in more than their name, and which of these each one is. A wire
++/// brings a voltage to a contact, and nothing else tells from which of the nets that have it.
++fn kinds(attacks: &[Attack]) -> (Vec<usize>, Vec<usize>) {
++    let (mut different, mut known) = (Vec::new(), BTreeMap::new());
++    let same = attacks.iter().enumerate().map(|(i, a)| {
++        *known.entry(a.deed()).or_insert_with(|| {
++            different.push(i);
++            different.len() - 1
++        })
++    });
++    let same = same.collect();
++    (different, same)
++}
++
++/// The command that repeats exactly this attack.
++fn reproduce(a: &Attack, seed: u64) -> String {
++    let seed = if seed == RedteamOptions::default().seed { String::new() } else { format!(" --seed {seed}") };
++    format!("nihilo redteam '{}'{seed}", a.name)
++}
++
+ /// Those that are asked for, in the order of the list.
+ fn select(mut all: Vec<Attack>, only: &[String]) -> Result<Vec<Attack>, Diags> {
+     let mut diags = Diags::default();
+@@ -239,25 +294,31 @@
+         Ok(())
+     }
+ 
+-    /// Finds the moments that hurt.
++    /// Finds the moments that hurt. Runs that do not follow from each other are made side by side.
+     fn observe(&mut self) -> Result<(), Diags> {
+-        let (d, facts) = (self.facts.d, &mut self.facts);
+-        let mut nets: Vec<NetId> = facts.surface.buses.iter().flat_map(|b| [b.sda, b.scl]).collect();
++        let (d, main, facts) = (self.facts.d, &self.main, &mut self.facts);
++        let nets: Vec<NetId> = facts.surface.buses.iter().flat_map(|b| [b.sda, b.scl]).collect();
+         let rails: Vec<NetId> = device::rails(d).map(|(net, ..)| net).collect();
+-        let traffic = self.main.watch(Start::Working(0.0), facts.seconds, &nets, &[])?;
++        let (seconds, every) = (facts.seconds, [&nets[..], &rails[..]].concat());
++        let (traffic, start) = thread::scope(|s| {
++            let start = s.spawn(|| main.watch(Start::Starting(0.0), seconds, &every, &[]));
++            (main.watch(Start::Working(0.0), seconds, &nets, &[]), start.join().expect("a run does not panic"))
++        });
++        let (traffic, start) = (traffic?, start?);
+         facts.idle = moments::quiet(&facts.surface.buses, &traffic, facts.seconds);
+         facts.moments = facts.surface.buses.iter().map(|b| moments::hurts(b, &traffic)).collect();
+         // Best while a part talks: it may be left holding the line.
+         let data = || facts.moments.iter().flatten().filter(|m| m.phase == "data");
+         facts.busy = data().find(|m| m.what.ends_with("read")).or_else(|| data().next()).map(|m| m.at);
+ 
+-        nets.extend(&rails);
+-        let start = self.main.watch(Start::Starting(0.0), facts.seconds, &nets, &[])?;
+         facts.events = moments::events(d, &start, &rails);
+         facts.events.extend(facts.surface.buses.iter().filter_map(|b| Some(moments::hurts(b, &start).first()?.at)));
+         let start = Start::Working(facts.busy.unwrap_or(facts.idle));
+-        let cut = |out: Vec<Move>, known: &[Cut]| Cut::of(&self.main, &facts.surface, out, start, &traffic, known);
+-        let cuts = facts.surface.feeds.iter().map(|f| cut(vec![f.pull()], &[])).collect::<Result<Vec<_>, _>>()?;
++        let cut = |out: Vec<Move>, known: &[Cut]| Cut::of(main, &facts.surface, out, start, &traffic, known);
++        let cuts = thread::scope(|s| {
++            let runs: Vec<_> = facts.surface.feeds.iter().map(|f| s.spawn(|| cut(vec![f.pull()], &[]))).collect();
++            runs.into_iter().map(|r| r.join().expect("a run does not panic")).collect::<Result<Vec<_>, _>>()
++        })?;
+         let all = facts.surface.unplug(d, true);
+         // One cable is dealt with already.
+         let blackout = if cuts.is_empty() || all.len() == 1 { Cut::default() } else { cut(all, &cuts)? };
+@@ -443,15 +504,13 @@
+     }
+ 
+     fn result(self, a: &Attack, waves: Vec<Wave>) -> AttackResult {
+-        let usual = self.seed == RedteamOptions::default().seed;
+-        let seed = if usual { String::new() } else { format!(" --seed {}", self.seed) };
+         AttackResult {
+             name: a.name.clone(),
+             category: a.category.into(),
+             verdict: self.verdict.unwrap_or(Verdict::Unknown),
+             tolerated: a.tolerated(),
+             findings: self.findings,
+-            reproduce: format!("nihilo redteam '{}'{seed}", a.name),
++            reproduce: reproduce(a, self.seed),
+             waves,
+         }
+     }
+--- a/crates/nihilo-lab/tests/redteam/same.rs
++++ b/crates/nihilo-lab/tests/redteam/same.rs
+@@ -2,7 +2,8 @@
+ 
+ use crate::devices::{Case, HEALTHY, attack, tell};
+ use nihilo_ir::{RedteamReport, Verdict};
+-use nihilo_lab::{RedteamOptions, Watch, redteam};
++use nihilo_lab::kept::Kept;
++use nihilo_lab::{RedteamOptions, Watch, redteam, redteam_kept};
+ use std::process::Command;
+ use std::sync::atomic::{AtomicBool, Ordering};
+ use std::time::{Duration, Instant};
+@@ -71,6 +72,57 @@
+     }
+ }
+ 
++/// From which net the wire comes stands in the name and nowhere else.
++#[test]
++fn one_circuit_is_attacked_once() {
++    // Too little resistance in front of an input: there is something to report.
++    const POOR: Case = Case {
++        changes: &[("link.P3 -- trx: Smf5v0a -- GND", ""), ("rrx: Res(4.7k)", "rrx: Res(470)"), ("rbleed: Res(3.3k)", "rbleed: Res(330)")],
++        ..WEAK
++    };
++    let (p, d) = POOR.compile();
++    let names = ["miswire link.P3 to VBUS (5V) without supply", "miswire link.P3 to usb.damp (5V) without supply"];
++    let both = attack(&p, &d, &names);
++    let each = names.map(|n| attack(&p, &d, &[n]));
++    assert_eq!(both.attacks, each.iter().flat_map(|r| r.attacks.clone()).collect::<Vec<_>>());
++    assert_eq!([both.seconds; 2], [each[0].seconds, each[1].seconds]);
++    assert!(both.attacks.iter().all(|a| !a.findings.is_empty()));
++    // Another voltage is another circuit.
++    let other = attack(&p, &d, &[names[0], "miswire link.P3 to V3V3 (3.3V) without supply"]);
++    assert!(other.seconds > 1.5 * both.seconds, "{} s, {} s", other.seconds, both.seconds);
++}
++
++/// After an interruption and with a line more in the source nothing is done again, and the
++/// findings point to where the parts stand now.
++#[test]
++fn nobody_waits_for_an_attack_twice() {
++    const MOVED: Case =
++        Case { changes: &[("link.P3 -- trx: Smf5v0a -- GND", ""), ("device Healthy {", "// A line more.\n\ndevice Healthy {")], ..WEAK };
++    let kind = format!("attacks-{}", std::process::id());
++    let mut stored = Vec::new();
++    let mut on = |case: &Case, only: &[&str]| {
++        let (p, d) = case.compile();
++        let options = RedteamOptions { seed: 1, only: only.iter().map(|s| s.to_string()).collect() };
++        let mut w = Watch { progress: &mut |_| {}, cancel: &AtomicBool::new(false) };
++        let r = redteam_kept(&p, &d, &options, &Kept::new(&p, &kind), &mut w).unwrap();
++        let cache = std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), Into::into).join(&kind);
++        let program = std::fs::read_dir(&cache).unwrap().next().unwrap().unwrap().path();
++        stored.push(std::fs::read_dir(program).unwrap().count());
++        (r, cache)
++    };
++    let (first, _) = on(&WEAK, &SOME[4..]);
++    let (moved, cache) = on(&MOVED, &SOME);
++    std::fs::remove_dir_all(cache).unwrap();
++    assert_eq!(stored, [SOME.len() - 4, SOME.len()]);
++    let places = |r: &RedteamReport| {
++        let findings = r.attacks.iter().filter(|a| first.attacks.iter().any(|f| f.name == a.name)).flat_map(|a| a.findings.clone());
++        findings.filter_map(|f| f.span).map(|s| s.line).collect::<Vec<_>>()
++    };
++    assert!(!places(&first).is_empty());
++    assert_eq!(places(&moved), places(&first).iter().map(|line| line + 2).collect::<Vec<_>>());
++    assert_eq!(text(moved), text(MOVED.attacked(&SOME)));
++}
++
+ /// Another seed means other random moments, and the same names.
+ #[test]
+ fn seeds() {
+--- a/docs/ARCHITECTURE.md
++++ b/docs/ARCHITECTURE.md
+@@ -705,13 +705,15 @@
+ test is worth. Whatever the stages found out is on the page `build/view.html`, with or
+ without a package.
+ 
+-Layouts, runs of scenarios, attacks and the verdicts of `evolve` can be repeated to the last
+-digit, so `build/cache` keeps each under the hash of all it follows from, this very program
+-included (`nihilo_lab::kept`). A change of the board plays no scenario again, a change of
+-one scenario only that one, and neither firmware nor scenarios route anything again. All
+-kinds have room for 256 MB each; what has not been used for longest goes first. Whatever is
+-kept there carries a hash of its own: what a full disk, a crash or a hand has changed is made
+-again.
++Layouts, runs of scenarios, attacks, the test of finished boards with what it finds and the
++verdicts of `evolve` can be repeated to the last digit, so `build/cache` keeps each under
++the hash of all it follows from, this very program included (`nihilo_lab::kept`). A change
++of the board plays no scenario again, a change of one scenario only that one, and neither
++firmware nor scenarios route anything again. Of the attacks each is kept as soon as it is
++over, so that whoever was interrupted goes on where he was; the places in the source at
++which findings point are not kept but found again. All kinds have room for 1 GB each; what
++has not been used for longest goes first. Whatever is kept there carries a hash of its own:
++what a full disk, a crash or a hand has changed is made again.
+ 
+ The package is written beside the old one and then takes its place, completely or not at
+ all: not while any stage reports an error, a scenario fails or an attack does more than it

@@ -15,11 +15,15 @@ static bool sound(const joint_group_config *c) {
         return false;
     for (int i = 0; i < c->joints; i++) {
         const joint_group_member *m = &c->member[i];
-        if (m->node < 1 || m->node > JOINT_CAN_NODES || !(m->low < m->high))
+        if (m->node > JOINT_CAN_NODES || !(m->low < m->high))
             return false;
         if (!above_0(m->limits.velocity) || !above_0(m->limits.acceleration) || !above_0(m->limits.jerk))
             return false;
-        if (!above_0(m->kp) || !above_0(m->kd) || !above_0(m->torque) || !above_0(m->astray) || !(m->inertia >= 0))
+        if (!above_0(m->astray))
+            return false;
+        if (m->node == 0)
+            continue;
+        if (!above_0(m->kp) || !above_0(m->kd) || !above_0(m->torque) || !(m->inertia >= 0))
             return false;
         for (int k = 0; k < i; k++)
             if (c->member[k].node == m->node)
@@ -149,7 +153,8 @@ static void watch(joint_group *g) {
         stop(g, JOINT_GROUP_SILENCE, 0);
 }
 
-void joint_group_tick(joint_group *g, joint_can_frame *out) {
+int joint_group_tick(joint_group *g, joint_can_frame *out) {
+    int frames = 0;
     if (g->state == JOINT_GROUP_ON) {
         g->silent++;
         watch(g);
@@ -164,7 +169,10 @@ void joint_group_tick(joint_group *g, joint_can_frame *out) {
             g->now[i] = motion_at(&g->way[i], (float)g->ticks * g->config.period_s);
             if (g->idle[i] < UINT16_MAX)
                 g->idle[i]++;
-            const bool lets_go = g->idle[i] > (g->state == JOINT_GROUP_ON ? g->config.missing : 1);
+            /* At rest its last word counts, which another bus brings less often than every tick. */
+            const bool lets_go = g->state == JOINT_GROUP_ON ? g->idle[i] > g->config.missing
+                                 : m->node == 0             ? g->answer[i].state != JOINT_RUNNING
+                                                            : g->idle[i] > 1;
             if (lets_go || !heard(g, i))
                 g->out[i] = true;
         }
@@ -181,32 +189,40 @@ void joint_group_tick(joint_group *g, joint_can_frame *out) {
                 .kd = m->kd,
             };
         }
+        g->order[i] = c;
         if (g->unheard[i] < UINT16_MAX)
             g->unheard[i]++;
         const bool fault = g->answer[i].state == JOINT_FAULT;
         if (g->clearing[i] && g->unheard[i] == 1) {
             g->clearing[i] = false;
-            if (fault) {
-                joint_can_put_request(&out[i], m->node, JOINT_CAN_DO, TAG, JOINT_CAN_CLEAR, 0);
+            if (fault && m->node != 0) {
+                joint_can_put_request(&out[frames++], m->node, JOINT_CAN_DO, TAG, JOINT_CAN_CLEAR, 0);
                 continue;
             }
         }
+        if (m->node == 0)
+            continue;
         /* One that says nothing may be holding its load: off would drop that. */
         if (g->held && g->out[i] && (!heard(g, i) || g->answer[i].state == JOINT_RUNNING))
-            out[i] = (joint_can_frame){.id = (uint16_t)(JOINT_CAN_STOP + m->node)};
+            out[frames++] = (joint_can_frame){.id = (uint16_t)(JOINT_CAN_STOP + m->node)};
         else
-            joint_can_put_command(&out[i], m->node, &c);
+            joint_can_put_command(&out[frames++], m->node, &c);
     }
+    return frames;
+}
+
+void joint_group_heard(joint_group *g, int joint, const joint_can_answer *a) {
+    g->answer[joint] = *a;
+    g->unheard[joint] = 0;
+    if (a->state == JOINT_RUNNING)
+        g->idle[joint] = 0;
 }
 
 void joint_group_hear(joint_group *g, const joint_can_frame *in) {
     for (int i = 0; i < g->joints; i++) {
         joint_can_answer a;
-        if (in->id != JOINT_CAN_ANSWER + g->config.member[i].node || !joint_can_get_answer(in, &a))
-            continue;
-        g->answer[i] = a;
-        g->unheard[i] = 0;
-        if (a.state == JOINT_RUNNING)
-            g->idle[i] = 0;
+        const uint8_t node = g->config.member[i].node;
+        if (node != 0 && in->id == JOINT_CAN_ANSWER + node && joint_can_get_answer(in, &a))
+            joint_group_heard(g, i, &a);
     }
 }

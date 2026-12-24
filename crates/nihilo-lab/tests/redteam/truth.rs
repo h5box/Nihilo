@@ -1,7 +1,7 @@
 //! What the attacks measure, against ngspice and against calculations by hand.
 
 use crate::devices::{Case, HEALTHY, LAMP, attack, bad, tell};
-use nihilo_ir::{AttackResult, Design};
+use nihilo_ir::{AttackResult, Design, Severity, Verdict};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::process::Command;
@@ -53,6 +53,26 @@ fn extremes(d: &Design, a: &AttackResult, net: &str, when: std::ops::Range<f64>)
     let w = a.waves.iter().find(|w| w.net == id).unwrap_or_else(|| panic!("no wave of {net}"));
     let then = w.points.iter().filter(|p| when.contains(&p.0)).map(|p| p.1);
     then.fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), v| (low.min(v), high.max(v)))
+}
+
+/// From 12 V the same swing goes beyond what a capacitor for 16 V bears by several volts.
+#[test]
+fn a_plug_under_more_voltage() {
+    const HIGH: Case = Case {
+        hardware: LAMP,
+        changes: &[
+            (
+                "    harness {",
+                "    net VMOT 12V\n    plug.P4 -- VMOT\n    VMOT -- cmot: Cap(10uF, volts: 16V) -- GND\n    VMOT -- rmot: Res(1k) -- GND\n    harness {",
+            ),
+            ("power.N -- GND", "power.N -- GND\n        motor: BenchSupply\n        motor.P -- plug.P4\n        motor.N -- GND"),
+            ("shine for 200ms {", "shine for 200ms {\n    set motor.volts 12V"),
+        ],
+        defines: &[],
+    };
+    let (_, a) = single(&HIGH, "supply motor plugged in under voltage");
+    assert_eq!(a.verdict, Verdict::Damaged, "{}", tell(&[&a]));
+    assert!(value(&a, "cmot", "voltage") > 18.0, "{}", tell(&[&a]));
 }
 
 /// 150 pF at `volts` behind 330 ohm into a contact; 470 ohm to a pin with 2 ohm to
@@ -259,19 +279,13 @@ fn advice_that_helps() {
     assert_eq!(of("1.5k"), None);
 }
 
-/// Charge of a ceramic capacitor between `net` and `inner` above that at `before`, for a netlist in
-/// which every voltage is counted from there, with its series resistance.
-fn ceramic(d: &Design, part: &str, net: &str, before: f64) -> String {
+/// A ceramic capacitor of the design for a netlist, with its charge and its series resistance.
+fn ceramic(d: &Design, part: &str, net: &str) -> String {
     let p = d.part_by_path(part).unwrap_or_else(|| panic!("{part}"));
-    let of = |name: &str| d.parts[p].elements.iter().find_map(|e| e.params.get(name).copied());
-    let (farads, esr, half) = (of("farads").unwrap(), of("esr").unwrap(), of("v_half").unwrap());
-    let floor = of("floor").unwrap_or(0.0);
-    let charge = |v: &str| format!("{farads:e}*({floor}*({v})+{}*atan(({v})/{half}))", (1.0 - floor) * half);
-    format!(
-        "C{part} {net} {part} Q='{}-({})'\nR{part} {part} 0 {esr}\n",
-        charge(&format!("v({net})-v({part})+{before}")),
-        charge(&before.to_string())
-    )
+    let of = |name: &str| d.parts[p].elements.iter().find_map(|e| e.params.get(name).copied()).unwrap();
+    let (farads, esr, half, floor) = (of("farads"), of("esr"), of("v_half"), of("floor"));
+    let (v, bent) = (format!("(v({net})-v({part}))"), (1.0 - floor) * half);
+    format!("C{part} {net} {part} Q='{farads:e}*({floor}*{v}+{bent}*atan({v}/{half}))'\nR{part} {part} 0 {esr}\n")
 }
 
 /// A cable has 1 uH. The ceramic capacitor behind it, 10 uF, is so large that the regulator takes
@@ -287,31 +301,34 @@ fn a_plug_under_voltage() {
     };
     let (d, a) = single(&BARE, "supply power plugged in under voltage");
     let volts = value(&a, "ldo.VIN", "voltage");
+    // No datasheet says what some microseconds do, and boards for 5 V are built like this.
+    assert!(a.verdict <= Verdict::Recovered, "{}", tell(&[&a]));
+    assert!(a.findings.iter().all(|f| f.severity <= Severity::Warning), "{}", tell(&[&a]));
     let (_, high) = extremes(&d, &a, "VIN", 0.99..1.1);
     assert_near("as the finding says, V", high, volts, 0.05);
-    // A second without a supply does not empty the capacitors: the regulator sleeps below 0.5 V.
-    // What is left makes the crest more than a volt lower.
-    let (_, left) = extremes(&d, &a, "VIN", 0.99..0.9999);
+    // What draws from it sleeps below half a volt, so the capacitors keep that while the cable is out.
+    // It makes the crest more than a volt lower.
+    let (rest, _) = extremes(&d, &a, "VIN", 0.99..1.0);
+    assert!((0.4..0.51).contains(&rest), "{rest}");
     let near = d.parts.iter().find(|p| p.path != "cbulk" && on_supply(&d, p)).expect("the regulator needs a capacitor");
     // The regulator fills 1 uF to 3.3 V within its soft start of 20 us, from 1 V on.
     let netlist = format!(
         "* cable, capacitor and nothing that damps\n\
-         Vsupply in 0 {}\n\
+         Vsupply in 0 PWL(0 {rest} 1n {rest} 1.01n 5)\n\
          Rsupply in a 0.06\n\
          Lcable a vin 1u\n\
          {}{}\
          Ildo vin 0 PWL(0 0 2.1u 0 2.2u 0.165)\n\
-         .tran 5n 15u 0 5n uic\n\
+         .tran 5n 15u 0 5n\n\
          .control\nrun\n\
          meas tran high max v(vin)\n\
          .endc\n.end\n",
-        5.0 - left,
-        ceramic(&d, "cbulk", "vin", left),
-        ceramic(&d, &near.path, "vin", left),
+        ceramic(&d, "cbulk", "vin"),
+        ceramic(&d, &near.path, "vin"),
     );
     let Some(there) = spice("hot-plug", &netlist) else { return };
     // The solver damps the swing a little: with a hundredth of its tolerance they agree within 5 %.
-    assert_near("crest, V", volts, there["high"] + left, 0.06);
+    assert_near("crest, V", volts, there["high"], 0.06);
 }
 
 /// Whether a part is a capacitor from `VIN` to ground.

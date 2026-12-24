@@ -115,16 +115,28 @@ impl Seconds {
     }
 }
 
+/// Who hears how far a run is, and may end it.
+pub type At<'a> = &'a dyn Fn(f64) -> Result<(), Diag>;
+
 /// `begin`, `run_until` its end, `finish`.
 pub fn run_scenario(s: &mut Session, d: &Design, sc: &Scenario, o: &RunOptions) -> Result<SimReport, Diag> {
-    run_moving(s, d, sc, o, &Moves::default())
+    run_while(s, d, sc, o, &Moves::default(), &|_| Ok(()))
 }
 
-pub(crate) fn run_moving(s: &mut Session, d: &Design, sc: &Scenario, o: &RunOptions, moves: &Moves) -> Result<SimReport, Diag> {
+/// Simulated seconds after which a run says where it is.
+const STRIDE: f64 = 0.05;
+
+/// The same with bodies that move. `at` hears now and then how many seconds of the scenario are over;
+/// its error ends the run.
+pub fn run_while(s: &mut Session, d: &Design, sc: &Scenario, o: &RunOptions, moves: &Moves, at: At) -> Result<SimReport, Diag> {
     s.begin_moving(d, sc, o, moves)?;
     let mut seconds = Seconds::default();
     let start = s.now();
-    seconds.run_until(s, start, sc.duration)?;
+    let strides = (sc.duration / STRIDE).ceil().max(1.0) as u64;
+    for n in 1..=strides {
+        at(s.now() - start)?;
+        seconds.run_until(s, start, if n == strides { sc.duration } else { n as f64 * STRIDE })?;
+    }
     let mut r = s.finish()?;
     seconds.note(&mut r);
     Ok(r)

@@ -37,7 +37,7 @@ part Tpd2s701 {
         diode lp GND DP is 1e-12A n 1 rs 0.25ohm
     }
     behavior "guard.c" { symbol guard_switch; supply VPWR on 3.95V off 3.65V }
-    rating { theta-ja 61.5C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV; esd-contact 8kV }
+    rating { theta-ja 61.5C/W; ambient -40C..125C; esd-hbm 2kV; esd-contact 8kV }
     source {
         maker "Texas Instruments"; mpn "TPD2S701QDSKRQ1"; lcsc "C2865204"
         cpl 0deg

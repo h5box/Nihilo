@@ -7060,6 +7060,16 @@ static void set_pair(nh_circuit *c, int pair, const nh_half *how, nh_time t) {
     change_element(c, element, t);
 }
 
+/* A bridge that switches takes most new values when its next period begins. */
+static void tell_leg(nh_circuit *c, int element, nh_time t) {
+    const nh_element_def *e = &nh_design.element[element];
+    leg_state *q = &leg_of(c)[e->slot];
+    if (q->next == NH_NEVER || t % q->period == 0 || param_at(c, e->param + LEG_ON, t) < 0.5)
+        turn_leg(c, element, t);
+    else
+        q->next = earlier(q->next, t - t % q->period + q->period);
+}
+
 static void switch_off(nh_circuit *c, int part, nh_time t) {
     const nh_part_def *d = &nh_design.part[part];
     part_state *p = &part_of(c)[part];
@@ -7079,9 +7089,12 @@ static void switch_off(nh_circuit *c, int part, nh_time t) {
         if (!param_of(c)[i].covered)
             continue;
         int element = nh_design.param_element[i];
-        if (nh_design.element[element].cluster >= 0)
-            disturb(c, nh_design.element[element].cluster, t);
+        const nh_element_def *e = &nh_design.element[element];
+        if (e->cluster >= 0)
+            disturb(c, e->cluster, t);
         param_of(c)[i].covered = false;
+        if (is_switching(c, e) && e->cluster >= 0)
+            tell_leg(c, element, t);
         change_element(c, element, t);
     }
     for (int i = 0; i < nh_design.pairs; i++) {
@@ -7442,16 +7455,6 @@ void nh_circuit_load(nh_circuit *c, nh_time t, int pin, double amps) {
     catch_up(c, t);
     if (!c->failed)
         set_part_load(c, d->load, t, amps);
-}
-
-/* A bridge that switches takes most new values when its next period begins. */
-static void tell_leg(nh_circuit *c, int element, nh_time t) {
-    const nh_element_def *e = &nh_design.element[element];
-    leg_state *q = &leg_of(c)[e->slot];
-    if (q->next == NH_NEVER || t % q->period == 0 || param_at(c, e->param + LEG_ON, t) < 0.5)
-        turn_leg(c, element, t);
-    else
-        q->next = earlier(q->next, t - t % q->period + q->period);
 }
 
 void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time end, bool tuned) {

@@ -1,0 +1,40 @@
+// S002
+// The contact carries 22 A, a tenth more than it may.
+use relay/hf2150
+use world/bench-supply
+
+device Wrong {
+    net V24 24V
+    net V12 12V
+    net OUT 12V
+    net GND ground
+    k: Hf2150
+    k.COIL1 -- V24
+    k.COIL2 -- GND
+    k.COM -- V12
+    k.NO -- OUT
+    harness {
+        s: BenchSupply
+        s.P -- V24
+        s.N -- GND
+        t: BenchSupply
+        t.P -- V12
+        t.N -- GND
+        l: Drain
+        l.P -- OUT
+        l.N -- GND
+    }
+    board { size 60mm x 50mm }
+}
+
+part Drain {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 22 }
+}
+
+scenario carries for 2s {
+    at 0s set s.volts 24V
+    at 0s set t.volts 12V
+}

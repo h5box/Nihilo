@@ -1,0 +1,52 @@
+package "1.0.0"
+brief "CAN FD up to 5 Mbit/s for a 3.3 V controller: a node, and one with the resistor for the end of the bus"
+use passive
+use comms/can
+
+// NXP TJA1051 rev. 8, tables 3 to 8: its wires bear 58 V either way for good, and sparks of 8 kV after IEC 61000-4-2
+// without a clamp. So a wire that touches a supply of 24 V or 48 V does no harm, which any clamp of 24 V would end.
+module CanFd {
+    brief "One node; both wires bear 58 V either way and 8 kV of sparks"
+    port v5 5V
+    port v3v3 3.3V
+    port gnd ground
+    port can can { tx phy.TXD; rx phy.RXD }
+    port bus canbus { h phy.CANH; l phy.CANL }
+    // High: listens only. Left alone it talks.
+    port silent
+
+    // The compiler puts 100 nF at both of its supplies.
+    phy: Tja1051t3
+    phy.VCC -- v5
+    phy.VIO -- v3v3
+    phy.GND -- gnd
+    phy.S -- silent
+    silent -- r_talk: Res(10k) -- gnd
+
+    layout {
+        place r_talk near phy.S within 10mm
+    }
+}
+
+// The two ends of the bus need 120 ohm between the wires, and nobody else. At 60 ohm in all the largest level of a
+// driver, 3 V, makes 75 mW in it.
+module CanFdEnd {
+    brief "The node at the end of the bus, with its 120 ohm"
+    port v5 5V
+    port v3v3 3.3V
+    port gnd ground
+    port can can { tx node.phy.TXD; rx node.phy.RXD }
+    port bus canbus { h node.phy.CANH; l node.phy.CANL }
+    port silent
+
+    node: CanFd
+    node.v5 -- v5
+    node.v3v3 -- v3v3
+    node.gnd -- gnd
+    node.silent -- silent
+    node.phy.CANH -- r_end: Res(120) -- node.phy.CANL
+
+    layout {
+        place r_end near node.phy within 10mm
+    }
+}

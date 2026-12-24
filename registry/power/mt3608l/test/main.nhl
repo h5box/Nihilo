@@ -1,0 +1,134 @@
+use passive
+use power/mt3608l
+use bench
+use world/bench-load
+
+// Figure 1 of the maker with 191 kohm above 10 kohm: 5 V make 12 V, with 24 kohm for a limit of 2 A.
+device Mt3608lTest {
+    net MAIN 5V
+    net VOUT 12V
+    net SW
+    net FB
+    net EN 5V
+    net OC
+    net GND ground
+
+    u: Mt3608l
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.SW -- SW
+    u.FB -- FB
+    u.EN -- EN
+    u.OC -- OC
+    MAIN -- cin: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c2: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(4.7uH, ohms: 30mohm)
+        coil.A -- MAIN
+        coil.B -- SW
+        d: BenchSchottky
+        d.A -- SW
+        d.K -- VOUT
+        upper: BenchOhms(191k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(10k)
+        lower.A -- FB
+        lower.B -- GND
+        main: BenchSource
+        main.P -- meter: BenchOhms(1mohm) -- MAIN
+        main.N -- GND
+        enable: BenchSource
+        enable.P -- EN
+        enable.N -- GND
+        limit: BenchOhms(24k)
+        limit.A -- OC
+        limit.B -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+
+// While it is off the output is a diode below the input: it cannot cut it off.
+scenario start for 5ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 200us
+    set enable.volts 0V
+    at 1ms set enable.volts 5V
+    at 3ms set load.amps 0.2A
+    expect volts VOUT 4.6V..5V from 0.5ms to 1ms
+    expect volts VOUT ..12.4V from 0ms
+    expect volts VOUT 11.9V..12.2V from 3.5ms
+}
+
+scenario stepped for 7ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 200us
+    at 2.5ms set load.amps 0.2A
+    at 3.5ms set load.amps 0.6A over 20us
+    at 5ms set load.amps 0.2A over 20us
+    expect volts VOUT 11.9V..12.15V from 3ms to 3.5ms
+    expect volts VOUT 11.3V..12.2V from 3.5ms to 5ms
+    expect volts VOUT 11.9V..12.15V from 4.5ms to 5ms
+    expect volts VOUT 11.9V..12.8V from 5ms
+    expect volts VOUT 11.9V..12.15V from 6ms
+}
+
+// The maker names 93 % at best and shows no curve: some 90 % is what the estimates of the losses give.
+scenario efficient for 7ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 200us
+    at 2.5ms set load.amps 0.2A
+    at 4.5ms set load.amps 0.5A
+    expect current meter 510mA..560mA from 3.5ms to 4.5ms
+    expect current meter 1.3A..1.4A from 6ms to 7ms
+}
+
+// Pulses are left out: 0.1 mA for the part and 60 uA for the divider, and for 10 mA some 88 %.
+scenario little for 12ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 200us
+    at 7ms set load.amps 10mA
+    expect volts VOUT 11.85V..12.3V from 2.5ms
+    expect current meter 100uA..1.2mA from 3ms to 7ms
+    expect current meter 24mA..31mA from 8ms
+}
+
+// 2 A in the peak are 1.7 A on the average: some 7.7 W for the output, which falls.
+scenario heavy for 9ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 200us
+    at 2.5ms set load.amps 1A
+    at 5.5ms set load.amps 0.2A
+    expect volts VOUT 5V..11V from 4ms to 5.5ms
+    expect current meter 1.6A..1.9A from 4.5ms to 5.5ms
+    expect volts VOUT 11.9V..12.15V from 8ms
+}
+
+// 5 V fall to 2.6 V while 0.2 A flow, and come back.
+scenario sag for 7ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 200us
+    at 2.5ms set load.amps 0.2A
+    at 3.5ms set main.volts 2.6V over 20us
+    at 5ms set main.volts 5V over 20us
+    expect volts VOUT 11V..13V from 3ms
+    expect volts VOUT 11.9V..12.15V from 6ms
+}
+
+// Energy that comes back lifts the output; the part stops, and nothing takes it.
+scenario fed-back for 9ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 200us
+    at 2.5ms set motor.amps 8mA
+    at 3.5ms set motor.amps 0A
+    at 4.5ms set load.amps 0.1A
+    expect volts VOUT 11.6V..17V from 2.5ms
+    expect volts VOUT 11.9V..12.2V from 8ms
+}
