@@ -79,12 +79,12 @@ device Sdk {
     }
 }
 
-scenario runs for 400ms {
+scenario runs for 450ms {
     at 0s set supply.volts 3.3V
     at 0s set hand.volts 0V
     at 0s set source.volts 1.5V
     at 0s set probe.temperature -12.5625C
-    expect term "first start, clk_sys 150000 kHz" by 60ms
+    expect term "first start, clk_sys 150000 kHz\r\nkept -1" by 60ms
     at 120ms set hand.volts 3.3V
     at 140ms set hand.volts 0V
     at 160ms set hand.volts 3.3V
@@ -92,6 +92,10 @@ scenario runs for 400ms {
     expect term "2 presses, 1.500 V, -12.5625 C, memory ef4015, crc cbf43926, nobody, 0." from 200ms to 212ms
     expect frequency LAMP 99.9Hz..100.1Hz from 100ms to 230ms
     expect frequency TONE 999Hz..1001Hz from 100ms to 230ms
-    at 240ms send term "!"
-    expect term "watchdog start, clk_sys 150000 kHz" from 250ms to 330ms
+    // 45 ms for the sector and 0.4 ms for the page, by the datasheet of the memory inside the chip, and for both
+    // 0.07 ms until the ROM has the flash listening and 0.05 ms for the cache: 45.6 ms
+    at 240ms send term "#"
+    expect term "written in 46 ms, kept 1234" from 285ms to 295ms
+    at 300ms send term "!"
+    expect term "watchdog start, clk_sys 150000 kHz\r\nkept 1234" from 310ms to 390ms
 }

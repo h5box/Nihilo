@@ -15,7 +15,7 @@ function(program name)
 endfunction()
 
 program(sdk main.c)
-target_link_libraries(sdk hardware_adc hardware_pwm hardware_watchdog hardware_clocks hardware_i2c hardware_spi hardware_dma)
+target_link_libraries(sdk hardware_adc hardware_pwm hardware_watchdog hardware_clocks hardware_i2c hardware_spi hardware_dma hardware_flash)
 program(numbers numbers.c)
 target_compile_definitions(numbers PRIVATE NUMBERS=${NUMBERS})
 target_link_libraries(numbers m)

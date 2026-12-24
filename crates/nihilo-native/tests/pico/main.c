@@ -2,9 +2,11 @@
 #include "hardware/adc.h"
 #include "hardware/clocks.h"
 #include "hardware/dma.h"
+#include "hardware/flash.h"
 #include "hardware/i2c.h"
 #include "hardware/pwm.h"
 #include "hardware/spi.h"
+#include "hardware/sync.h"
 #include "hardware/watchdog.h"
 #include "pico/stdlib.h"
 
@@ -92,10 +94,25 @@ static unsigned checksum(const char *text, uint length) {
     return dma_sniffer_get_data_accumulator();
 }
 
+/* A number that outlasts a reset, in the last sector */
+#define KEPT_AT (PICO_FLASH_SIZE_BYTES - FLASH_SECTOR_SIZE)
+static int kept(void) {
+    return *(const volatile int *)(XIP_NOCACHE_NOALLOC_BASE + KEPT_AT);
+}
+static void keep(int number) {
+    static uint8_t page[FLASH_PAGE_SIZE];
+    *(int *)page = number;
+    uint32_t before = save_and_disable_interrupts();
+    flash_range_erase(KEPT_AT, FLASH_SECTOR_SIZE);
+    flash_range_program(KEPT_AT, page, sizeof page);
+    restore_interrupts(before);
+}
+
 int main(void) {
     stdio_init_all();
     printf("%s start, clk_sys %u kHz\n", watchdog_caused_reboot() ? "watchdog" : "first",
            (unsigned)frequency_count_khz(CLOCKS_FC0_SRC_VALUE_CLK_SYS));
+    printf("kept %d\n", kept());
     gpio_init(LED);
     gpio_set_dir(LED, GPIO_OUT);
     gpio_init(KEY);
@@ -128,7 +145,11 @@ int main(void) {
             printf("%d presses, %.3f V, %.4f C, memory %06x, crc %08x, %s, %.6f s\n", presses,
                    adc_read() * (3.3 / 4096), temperature(), memory(), checksum("123456789", 9),
                    nobody ? "nobody" : "somebody", time_us_64() / 1e6);
-        else if (got == '!')
+        else if (got == '#') {
+            uint32_t from = time_us_32();
+            keep(1234);
+            printf("written in %u ms, kept %d\n", (unsigned)(time_us_32() - from + 500) / 1000, kept());
+        } else if (got == '!')
             watchdog_reboot(0, 0, 10);
         sleep_ms(1);
     }

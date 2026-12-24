@@ -801,7 +801,8 @@ static outcome step_unknown(nh_part *p, nh_cpu *c) {
     f.raw = stands(c, m, 2);
     if (f.waits && !through_cache(c, m.from, 2))
         return STAY;
-    if (m.in == IN_RAM || (m.from >= nh_image_size && f.raw != 0xffff))
+    /* But UDF is illegal by its definition, wherever it stands. */
+    if (f.raw >> 8 != 0xde && (m.in == IN_RAM || (m.from >= nh_image_size && f.raw != 0xffff)))
         nh_fault(
             p, "0x%08x: 0x%04x stands in %s but nowhere in the firmware; code that is made at run time is not modelled",
             c->pc, f.raw, f.waits ? "flash" : "RAM");

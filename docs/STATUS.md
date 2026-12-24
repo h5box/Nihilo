@@ -333,7 +333,7 @@ the clocks with their limits and the frequency counter, the ticks, both timers, 
 overrides and interrupts, SIO without its interpolators, both UARTs, both units of SPI and of I2C as
 controllers, all slices of PWM, the converter and DMA. Everything
 else is refused with a message: the second core, PIO, USB (whose transceiver may be switched off), HSTX,
-writing the flash, OTP, the random numbers, SHA-256, the coprocessor for redundancy, the RISC-V cores, the states of low
+the direct mode and the address translation of the flash interface, OTP, the random numbers, SHA-256, the coprocessor for redundancy, the RISC-V cores, the states of low
 power, and an image that the ROM would have to copy or that is not for the Arm cores. The ROM itself does not run: the model looks for the
 block that it looks for, says so when there is none, and starts the program after 3 ms. That time, the lock time
 of the PLLs, the current of a core that sleeps and how the regulator regulates are estimates; its ripple is left
@@ -349,15 +349,18 @@ target holds. A program with the SDK of the maker reads a thermometer and the id
 DMA has its sixteen channels with chains, rings, pacing timers and the sniffer, whose checksums are compared with published ones. It moves an item in
 each cycle and does not slow the core down; that the first one takes four cycles is an estimate, and those that wait for nothing
 arrive up to 32 at a time. Its memory protection unit and channels that are not secure are refused.
-Of the functions that the ROM offers two work, `bootrom_state_reset` and of `get_sys_info` the core and the way of the last
-start; the others are found and refused when they are called, those for the flash among them. What a call takes is an
-estimate.
+Of the functions that the ROM offers `bootrom_state_reset` works, of `get_sys_info` the core and the way of the last
+start, and those for the flash; the others are found and refused when they are called. What a call takes is an estimate. The
+flash erases and programs in the typical times of its datasheet, and what loses its supply meanwhile holds nonsense. An
+interrupt whose handler stands in the flash, or a DMA channel that reads there, is a fault while it does so; that after an erase the
+cache may still hold what was there is not noticed. A program can change 32 KiB of the flash behind its image, not
+the image itself. The code that the ROM leaves in its RAM to make the flash fast again does what it is for and cannot be read.
 The coprocessors for GPIO and doubles are there. The datasheet says what each instruction of the second one is for, not how
 its numbers lie; that follows from the sequences of the maker's SDK. Its two tables of first guesses are not
 published and are our own, so the last bits of the SDK's `_fast` functions may differ from the chip, and those of
 the exact ones do not. A NaN becomes 0 as an integer, and the version that RXVD tells is 0; no document says either.
 `cargo test --test pico` builds programs with that SDK (2.3.1), as it is, when `NIHILO_PICO_SDK` names a checkout: its start,
-clocks, timers, interrupts, PWM, converter and watchdog run, about a million results of double precision are bit for
+clocks, timers, interrupts, PWM, converter, watchdog and its library for the flash run, about a million results of double precision are bit for
 bit those of the computer that runs the test, and its own two tests of its library for doubles pass.
 
 **ESP32-C3.** It has been compared with Espressif's emulator, with the manual, and in instructions, memory, SPI, one serial

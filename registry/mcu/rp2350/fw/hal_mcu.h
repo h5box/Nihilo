@@ -30,6 +30,9 @@
  *
  * I2C: driven by software, never faster than asked for; the units are left alone.
  *
+ * Settings (hal_store.h): the last two sectors of the flash, 8 KiB, which the program leaves free. No interrupt is
+ * served while they are written: 50 ms typically. 100 000 writes to each.
+ *
  * Without drivers so far: USB, PIO, DMA, hal_pulses(). A program that calls their functions is not
  * linked.
  */
@@ -42,6 +45,9 @@
 
 #define HAL_HAS_TIMER
 #define HAL_HAS_SPI
+#define HAL_HAS_STORE
+#define HAL_STORE_BYTES 2040
+#define HAL_STORE_MS 430 /* W25Q16JV 9.6, the longest: 400 for a sector and 3 for each of 8 pages; and checksums */
 
 /* The number of the GPIO */
 typedef uint8_t hal_pin;

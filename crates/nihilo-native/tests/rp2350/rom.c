@@ -1,7 +1,7 @@
 /* rom.c - functions of the ROM as a program finds and calls them. DS 5.4. */
 #include "rig.h"
 
-enum { CODE = 0x10000400, FOR_ARM_SECURE = 4, RAM = 0x20000000 };
+enum { BOOTRAM = 0x400e0000, CODE = 0x10000400, FOR_ARM_SECURE = 4, RAM = 0x20000000 };
 
 /* As by BLX: the program is back when its next instruction would come. */
 static uint32_t call(uint32_t at, uint32_t a, uint32_t with, uint32_t third) {
@@ -55,9 +55,20 @@ TEST(tells) {
     expect_fault("what get_sys_info() of the ROM tells");
 }
 
+/* DS 5.4.8.2: afterwards no lock is needed for anything, so nobody has one. */
+TEST(gives_locks_back) {
+    rig_start();
+    CHECK(get(BOOTRAM + 0x80c + 4 * 3) == 8);
+    CHECK(get(BOOTRAM + 0x80c + 4 * 3) == 0);
+    CHECK(get(BOOTRAM + 0x808) == 0xf7);
+    call(look_up("SR"), 4, 0, 0);
+    CHECK(get(BOOTRAM + 0x808) == 0xff);
+}
+
 int main(void) {
     RUN(magic);
     RUN(finds);
     RUN(tells);
+    RUN(gives_locks_back);
     return verdict();
 }

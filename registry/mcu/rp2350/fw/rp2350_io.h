@@ -32,6 +32,19 @@ static inline void io_sleep(void) {
 static inline void io_barrier(void) {
     __asm__ volatile("dsb" : : : "memory");
 }
+/* Where the ROM finds 256 bytes that are in RAM */
+static inline uint32_t io_address(const uint8_t *page) {
+    return (uint32_t)page;
+}
+/* Calls a function of the ROM by its two letters, DS 5.4.1. */
+static inline uint32_t io_rom(const char *code, uint32_t a, uint32_t b, uint32_t c, uint32_t d) {
+    enum { FOR_ARM_SECURE = 4 };
+    typedef uint32_t look_up(uint32_t code, uint32_t whose);
+    typedef uint32_t function(uint32_t a, uint32_t b, uint32_t c, uint32_t d);
+    look_up *find = (look_up *)(uint32_t) * (volatile uint16_t *)0x16;
+    function *f = (function *)find((uint32_t)code[0] | (uint32_t)code[1] << 8, FOR_ARM_SECURE);
+    return f(a, b, c, d);
+}
 /* Does not return. */
 static inline void io_give_up(void) {
     __builtin_trap();

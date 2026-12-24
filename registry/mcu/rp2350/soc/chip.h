@@ -128,7 +128,7 @@ enum { BLOCK_LIST(BLOCK_NUMBER) BLOCKS };
     W(COUNTER, counter_due, 0) W(TIMER0, timer_due, 0) W(TIMER1, timer_due, 1) W(MTIME, mtime_due, 0)                  \
         W(WATCHDOG, watchdog_due, 0) W(UART0_TX, uart_send_due, 0) W(UART1_TX, uart_send_due, 1)                       \
             W(SPI0, spi_due, 0) W(SPI1, spi_due, 1) W(SPI0_QUIET, spi_quiet_due, 0) W(SPI1_QUIET, spi_quiet_due, 1) W(UART0_RX, uart_quiet_due, 0) W(UART1_RX, uart_quiet_due, 1) W(ADC, adc_due, 0)                           \
-                W(ADC_PACE, adc_pace_due, 0)
+                W(ADC_PACE, adc_pace_due, 0) W(FLASH, flash_due, 0)
 /* clang-format on */
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum { CLOCKED_LIST(WAIT_NUMBER) CLOCKED, BEFORE_TIMED = CLOCKED - 1, TIMED_LIST(WAIT_NUMBER) WAITS };
@@ -343,6 +343,20 @@ struct chip {
         uint8_t ram[1024];
         uint32_t once[2], locks;
     } boot;
+    uint32_t qmi[21];               /* its registers, by their offset */
+    uint8_t read_mode, command_div; /* how the flash is read, and the clock of its commands */
+    struct {
+        uint32_t at, from, left; /* what is still to do; from: in the RAM */
+        uint32_t now;            /* so many bytes of it are under way; 0: nothing is */
+        nh_time until;           /* when all is done */
+        bool erases, blocks;     /* blocks: 64 KB at once where that fits */
+        bool watched;            /* the core is not in the ROM, see flash_watches() */
+        uint8_t data[256];
+    } flash;
+    struct {
+        uint32_t at, back; /* the function that takes longer, and where to it returns; 0: none */
+        bool inside;       /* the core is there and not at an interrupt */
+    } rom;
 
     struct {
         uint32_t ctrl[DIE_PADS], pad[DIE_PADS];
@@ -434,6 +448,16 @@ static wire i2c_out(const chip *c, int n, int signal);
 static void i2c_in(nh_part *p, chip *c, int n);
 static wire pwm_out(const chip *c, int signal);
 static void pwm_in(nh_part *p, chip *c, int slice);
+
+/* flash.c */
+static void flash_boots(nh_part *p, chip *c);
+static void flash_breaks(nh_part *p, chip *c, bool supply);
+static void flash_maintains(nh_part *p, chip *c, uint32_t addr); /* a write to that space of XIP */
+
+/* rom.c */
+/* ESTIMATE: what a call takes, for a walk through a table and for little else */
+enum { LOOKUP_CYCLES = 200, CALL_CYCLES = 50 };
+static void rom_done(nh_part *p, chip *c); /* the function that takes longer is ready */
 
 /* rp2350.c: the bus, and which block lies at an address, or -1 */
 static uint32_t bus_read(nh_part *p, void *state, uint32_t addr, int bytes);

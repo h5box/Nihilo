@@ -154,6 +154,7 @@ static void rom_leaves(nh_part *p, chip *c) {
     }
     blocks_hold(p, c, c->held_blocks & ~ROM_FREES);
     clocks_update(p, c);
+    flash_boots(p, c);
 }
 
 /* The causes that restart the whole chip, not only what follows the machine PSM: DS table 560 */
@@ -169,6 +170,7 @@ static void powman_reset(chip *c) {
 
 static void chip_reset(nh_part *p, chip *c) {
     nh_core_reset(p);
+    flash_breaks(p, c, c->cause & (HAD_POR | HAD_BOR));
     uint32_t cause = c->cause, spares = cause & SWCORE_CAUSES ? 0 : ~c->psm_wdsel;
     uint32_t scratch[sizeof c->powman.scratch / 4], reason = c->kept.reason;
     memcpy(scratch, c->powman.scratch, sizeof scratch);

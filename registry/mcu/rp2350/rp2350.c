@@ -35,7 +35,7 @@ enum { IRQS = 52 };
     B(IO_BANK0, 0x40028000, R_IO_BANK0, io_kind, 0)                                                                    \
     B(IO_QSPI, 0x40030000, R_IO_QSPI, absent, 0)                                                                       \
     B(PADS_BANK0, 0x40038000, R_PADS_BANK0, pads_kind, 0)                                                              \
-    B(PADS_QSPI, 0x40040000, R_PADS_QSPI, absent, 0)                                                                   \
+    B(PADS_QSPI, 0x40040000, R_PADS_QSPI, qspi_pads_kind, 0)                                                           \
     B(XOSC, 0x40048000, FREE, xosc_kind, 0)                                                                            \
     B(PLL_SYS, 0x40050000, R_PLL_SYS, pll_kind, 0)                                                                     \
     B(PLL_USB, 0x40058000, R_PLL_USB, pll_kind, 1)                                                                     \
@@ -53,7 +53,7 @@ enum { IRQS = 52 };
     B(TIMER1, 0x400b8000, R_TIMER1, timer_kind, 1)                                                                     \
     B(HSTX_CTRL, 0x400c0000, R_HSTX, absent, 0)                                                                        \
     B(XIP_CTRL, 0x400c8000, FREE, absent, 0)                                                                           \
-    B(XIP_QMI, 0x400d0000, FREE, absent, 0)                                                                            \
+    B(XIP_QMI, 0x400d0000, FREE, qmi_kind, 0)                                                                          \
     B(WATCHDOG, 0x400d8000, FREE, dog_kind, 0)                                                                         \
     B(BOOTRAM, 0x400e0000, FREE, bootram_kind, 0)                                                                      \
     B(ROSC, 0x400e8000, FREE, rosc_kind, 0)                                                                            \
@@ -97,6 +97,7 @@ enum { IRQS = 52 };
 #include "soc/adc.c"
 #include "soc/dma.c"
 #include "soc/power.c"
+#include "soc/flash.c"
 #include "soc/coprocessor.c"
 #include "soc/usb.c"
 /* clang-format on */
@@ -252,8 +253,15 @@ static uint32_t bus_read(nh_part *p, void *state, uint32_t addr, int bytes) {
     if (addr - RAM_BASE <= (uint32_t)(RAM_BYTES - bytes))
         return assemble(c->ram + (addr - RAM_BASE), bytes);
     if (addr - FLASH_BASE <= (uint32_t)(FLASH_BYTES - bytes)) {
-        const nh_firmware *f = nh_firmware_of(p);
-        return f ? assemble(f->flash + (addr - FLASH_BASE), bytes) : lanes(bytes);
+        uint32_t word = ~0u;
+        if (c->flash.now)
+            nh_fault(p,
+                     "the flash is read at 0x%08x, not by an instruction, while it erases or programs: a bus error "
+                     "on the chip",
+                     (unsigned)addr);
+        if (nh_firmware_of(p))
+            nh_flash_load(p, addr, &word, (uint32_t)bytes);
+        return word & lanes(bytes);
     }
     if (addr < 0x8000)
         return rom_read(p, c, addr, bytes);
@@ -268,6 +276,10 @@ static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, in
     chip *c = state;
     if (addr - RAM_BASE <= (uint32_t)(RAM_BYTES - bytes)) {
         memcpy(c->ram + (addr - RAM_BASE), &value, (size_t)bytes);
+        return;
+    }
+    if (addr >> 26 == 6) {
+        flash_maintains(p, c, addr);
         return;
     }
     if (addr - FLASH_BASE < FLASH_BYTES) {
@@ -296,6 +308,8 @@ static void core_resets(nh_part *p, void *state, nh_cortex_reason why) {
     (void)why;
     chip *c = state;
     nh_core_reset(p);
+    flash_breaks(p, c, false);
+    memset(&c->rom, 0, sizeof c->rom);
     c->kept.reason = 0; /* DS 12.9.7 */
     core_waits(p, c);
 }
@@ -367,7 +381,8 @@ uint32_t rp2350_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t val
 
 void rp2350_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg) {
     begin(p, state);
-    if (event != NH_CPU_BAD_FETCH || arg >= 0x8000 || !rom_called(p, state, arg))
+    if (!(event == NH_CPU_BAD_FETCH && arg < 0x8000 && rom_called(p, state, arg)) &&
+        !(event == NH_CPU_ILLEGAL && flash_setup_called(p, state)))
         nh_cortex_event(p, &rp2350_arm, state, event, arg);
     plan(p, state);
 }
@@ -382,6 +397,7 @@ static void settle(nh_part *p, chip *c) {
         chip_reset(p, c);
     if (!c->held)
         nh_cortex_look(p, &rp2350_arm, c);
+    rom_left(p, c);
     plan(p, c);
 }
 
