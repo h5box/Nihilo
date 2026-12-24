@@ -1601,7 +1601,7 @@ attack and shows its waves.
 
 What is cheap, common and often deadly is made before everything else: a spark of 8 kV into each
 contact, wires that slip to the contact beside, a supply the wrong way round. `nihilo redteam first`
-makes only these. `nihilo fab` makes them even when the board has errors of its own, such as copper that
+makes only these, and `nihilo redteam --list` names all that can be asked for. `nihilo fab` makes them even when the board has errors of its own, such as copper that
 gets too hot, so that whoever changes the board hears of all that has to change; the other attacks
 wait until the board has none.
 
@@ -1737,6 +1737,13 @@ The same is said when the supply is another one than in the scenario and a numbe
 a device that measures its battery is right to say `4.2 V` when that is what it gets. One whose
 converter takes the supply for its reference is not, and may say the wrong pressure for the same
 reason. Look which of the two it is.
+
+### R015 - What no scenario asks for
+
+An instrument of the harness, such as `BenchLoad`, can do more than anybody wants of the device: draw
+100 A, short its output. The attacks turn a stimulus that its package calls `instrument` only as far as
+the scenarios of the source do, and one that no scenario sets not at all. It is named here. If the
+device has to live with it, a short circuit of its output for instance, say so in a scenario.
 
 ## Production test
 

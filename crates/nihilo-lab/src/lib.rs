@@ -11,4 +11,4 @@ mod redteam;
 pub use crew::{Watch, play, side_by_side};
 pub use evolve::{Evolution, EvolveOptions, evolve, explore, metric_unit};
 pub use plan::{coverage, sheet, test_plan};
-pub use redteam::{FIRST, RedteamOptions, redteam, redteam_kept};
+pub use redteam::{FIRST, Listed, RedteamOptions, attacks, redteam, redteam_kept};

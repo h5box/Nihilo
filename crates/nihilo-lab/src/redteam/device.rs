@@ -134,6 +134,8 @@ pub struct Surface {
     pub serials: Vec<Serial>,
     pub buttons: Vec<Button>,
     pub knobs: Vec<Knob>,
+    /// What instruments of the harness could do and no scenario asks for.
+    pub unasked: Vec<String>,
     pub spreads: Vec<Spread>,
 }
 
@@ -141,6 +143,7 @@ impl Surface {
     pub fn of(d: &Design) -> Surface {
         let (contacts, grounded, loose) = contacts(d);
         let (feeds, fixed_feeds) = feeds(d);
+        let (knobs, unasked) = knobs(d);
         Surface {
             contacts,
             grounded,
@@ -151,7 +154,8 @@ impl Surface {
             buses: buses(d),
             serials: serials(d),
             buttons: buttons(d),
-            knobs: knobs(d),
+            knobs,
+            unasked,
             spreads: spreads(d),
         }
     }
@@ -353,22 +357,44 @@ pub fn feet(d: &Design) -> BTreeSet<NetId> {
     sources(d).flat_map(|(_, p)| p.elements.iter().filter_map(move |e| foot(p, e))).collect()
 }
 
-fn knobs(d: &Design) -> Vec<Knob> {
-    let mut out = Vec::new();
+/// What scenarios make of a stimulus, from the smallest to the largest value, and its start value.
+fn asked(d: &Design, part: PartId, stimulus: &str) -> Option<Range> {
+    let set = |action: &Action| match action {
+        Action::Set { part: p, stimulus: s, value, .. } | Action::Pulse { part: p, stimulus: s, value, .. } => {
+            (*p == part && s == stimulus).then_some(*value)
+        }
+        _ => None,
+    };
+    let start = untouched(d, part, stimulus);
+    let all = d.scenarios.iter().flat_map(|sc| &sc.steps).filter_map(|s| set(&s.action)).filter(|v| *v != start);
+    all.fold(None, |r: Option<Range>, v| {
+        let r = r.unwrap_or(Range::new(start, start));
+        Some(Range::new(r.min.min(v), r.max.max(v)))
+    })
+}
+
+fn knobs(d: &Design) -> (Vec<Knob>, Vec<String>) {
+    let (mut out, mut unasked) = (Vec::new(), Vec::new());
     for (part, p) in d.parts.iter().enumerate() {
         for s in &d.def(part).stimuli {
             let default = s.default.value;
+            let name = format!("{}.{}", p.path, s.name);
+            let asked = asked(d, part, &s.name);
+            if s.instrument && asked.is_none() {
+                unasked.push(name);
+                continue;
+            }
             out.push(Knob {
-                name: format!("{}.{}", p.path, s.name),
+                name,
                 part,
                 stimulus: s.name.clone(),
                 default,
                 unit: s.default.unit,
-                range: s.range.unwrap_or(Range::new(default, default)),
+                range: asked.filter(|_| s.instrument).or(s.range).unwrap_or(Range::new(default, default)),
             });
         }
     }
-    out
+    (out, unasked)
 }
 
 /// Ceramic capacitors of class 2 come with 10 or 20 %.

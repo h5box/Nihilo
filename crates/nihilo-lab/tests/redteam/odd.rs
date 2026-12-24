@@ -1,7 +1,9 @@
 //! Devices that lack something, or have more of it than usual.
 
 use crate::devices::{Case, HEALTHY, LAMP, alarms, attack, bad, tell};
-use nihilo_ir::{PassedOver, RedteamReport, Verdict};
+use nihilo_ir::{Diag, PassedOver, RedteamReport, Verdict};
+use nihilo_lab::{RedteamOptions, Watch};
+use std::sync::atomic::AtomicBool;
 
 const fn lamp(changes: &'static [(&'static str, &'static str)]) -> Case {
     Case { hardware: LAMP, changes, defines: &[] }
@@ -818,4 +820,36 @@ fn with_its_own_battery() {
     assert!(has("supply pack") && has("miswire plug.P3 and plug.P4 exchanged"), "{:?}", kinds(&r));
     // 4.8 V over 10 ohms, without the transistor in the way.
     assert_eq!(verdict(&r, "miswire plug.P4 to VBAT (5V) for 1s"), Verdict::Damaged);
+}
+
+/// An electronic load can be a short circuit. That the source takes one along does not say that its
+/// device has to bear that, only what its scenarios make of the load does.
+#[test]
+fn what_an_instrument_is_never_told() {
+    const LOADED: &[(&str, &str)] = &[
+        ("use world/terminal", "use world/terminal\nuse world/bench-load"),
+        (
+            "        term: Terminal(115200baud)",
+            "        load: BenchLoad\n        load.P -- V3V3\n        load.N -- GND\n        term: Terminal(115200baud)",
+        ),
+        ("    ambient 23C\n", "    ambient 23C\n    at 50ms set load.amps 5mA\n    at 100ms set load.amps 2mA\n"),
+    ];
+    let case = Case { hardware: HEALTHY, changes: LOADED, defines: &[] };
+    let (p, d) = case.compile();
+    let mut w = Watch { progress: &mut |_| {}, cancel: &AtomicBool::new(false) };
+    let all = nihilo_lab::attacks(&p, &d, 1, &mut w).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+    let of_load: Vec<&str> = all.iter().map(|a| a.name.as_str()).filter(|n| n.contains(" load.")).collect();
+    assert_eq!(of_load, ["stimulus load.amps at 5mA"]);
+    // The world itself is turned as before, and what is listed can be asked for.
+    assert!(all.iter().any(|a| a.name == "stimulus host.flipped at 1") && all.iter().any(|a| a.first));
+    let r = attack(&p, &d, &["stimulus load.amps at 5mA"]);
+    assert_eq!(r.attacks.len(), 1);
+    let r = attack(&p, &d, &["stimulus"]);
+    let notes: Vec<&Diag> = r.attacks.iter().flat_map(|a| &a.findings).filter(|f| f.code == "R015").collect();
+    assert_eq!(notes.len(), 1);
+    assert_eq!(notes[0].data["stimuli"], serde_json::json!(["load.shorted"]));
+    let options = RedteamOptions { seed: 1, only: vec!["short".into()] };
+    let wrong = nihilo_lab::redteam(&p, &d, &options, &mut w).unwrap_err();
+    let help = wrong.0[0].help.as_deref().unwrap_or_default();
+    assert!(help.contains("supply, esd, miswire") && help.contains("nihilo redteam --list"), "{help}");
 }

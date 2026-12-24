@@ -3,7 +3,7 @@
 use crate::stages::{attacked, built, sound, write_all};
 use crate::{Context, Done, Outcome, picture};
 use nihilo_ir::*;
-use nihilo_lab::RedteamOptions;
+use nihilo_lab::{FIRST, Listed, RedteamOptions};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
 
@@ -23,6 +23,10 @@ pub struct Redteam {
     #[arg(long, default_value_t = 1)]
     #[serde(default = "one")]
     seed: u64,
+    /// Names the attacks on this device, kind by kind, and makes none
+    #[arg(long)]
+    #[serde(default)]
+    list: bool,
 }
 
 fn one() -> u64 {
@@ -35,6 +39,12 @@ impl Redteam {
             Ok(s) => s,
             Err(outcome) => return Ok(outcome),
         };
+        if self.list {
+            return Ok(match nihilo_lab::attacks(&s.project, &s.design, self.seed, &mut ctx.watch()) {
+                Ok(all) => Outcome { text: listed(&all), result: json!({ "attacks": all }), ..s.outcome(Diags::default()) },
+                Err(diags) => Outcome { refused: true, ..s.outcome(diags) },
+            });
+        }
         let options = RedteamOptions { seed: self.seed, only: self.attacks.clone() };
         ctx.watch().say("building the device");
         let image = built(&s, &mut Diags::default()).map(|made| made.1);
@@ -53,6 +63,21 @@ impl Redteam {
         let (result, found) = (digest(&s.design, &report), findings(&report));
         Ok(Outcome { text, result, ..s.outcome(found) })
     }
+}
+
+/// The names of all attacks under their kinds.
+fn listed(all: &[Listed]) -> String {
+    let count = |n: usize| if n == 1 { "1 attack".to_string() } else { format!("{n} attacks") };
+    let first = all.iter().filter(|a| a.first).count();
+    let mut out = format!("{} on this device; `{FIRST}` stands for {first} of them, marked with *\n", count(all.len()));
+    for of_kind in all.chunk_by(|a, b| a.kind == b.kind) {
+        let _ = writeln!(out, "{} ({})", of_kind[0].kind, of_kind.len());
+        for a in of_kind {
+            let why = a.impossible.as_ref().map_or(String::new(), |why| format!(" (cannot be made: {why})"));
+            let _ = writeln!(out, "  {} {}{why}", if a.first { '*' } else { ' ' }, a.name);
+        }
+    }
+    out
 }
 
 /// What the attacks found, every cause once. Whatever is worse than its kind
@@ -91,7 +116,7 @@ struct Cause {
 }
 
 /// Findings that would be the same whatever the attack.
-const ABOUT_THE_DEVICE: [&str; 4] = ["R008", "R009", "R012", "R013"];
+const ABOUT_THE_DEVICE: [&str; 5] = ["R008", "R009", "R012", "R013", "R015"];
 
 /// Two findings with the same key are one explanation: the same place of the device
 /// has to be changed.
