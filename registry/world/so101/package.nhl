@@ -30,6 +30,8 @@ part So101 {
     port grip SHAFT { shaft GRIP }
 
     stimulus load 0 0..2 "mass held between the fingers, in kg"
+    // Whoever calibrates an arm does this while the servos are off.
+    stimulus hand 0 0..600 "a hand puts every joint into the middle of its travel, holds it there for so many seconds and then leads all from end to end, to and fro; 0: no hand"
     stimulus report 0 0..1000 "says the six angles in degrees every so many milliseconds; 0: never"
 
     behavior "so101.c" { symbol so101 }

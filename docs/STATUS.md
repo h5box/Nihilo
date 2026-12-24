@@ -433,11 +433,18 @@ published and only keeps the speed. The price of the 12 V servo is that of one s
 
 **Arm driver.** `examples/arm-driver` runs whole: its firmware on the ESP32-C3, USB, switch, current monitor, bus
 buffer, six servos and the bodies of an SO-101 on their shafts. In tests the unmodified LeRobot moves the
-arm through the board's USB port, and the way of every joint agrees with MuJoCo within 0.2 degrees. Its scenarios
+arm through the board's USB port, and the way of every joint agrees with MuJoCo within 0.2 degrees: that says
+that the bodies are computed right, not that a real arm moves so, for both sides have the same servo model, without the backlash of up
+to 0.5 degrees. Its scenarios
 and tests hold for one and six blocked servos, a cut bus wire, two servos with one number, a supply that sags, is reversed or too high, a short
-circuit, a hot servo, the emergency stop and a pulled USB cable. There are no factory
+circuit, a supply that breaks down under the load, a hot servo, the emergency stop, a pulled USB cable and a chip that was reset. Its test
+without a board adds servos for less volts, a switch that does not open, wheels and a contact that carries too much.
+The emergency stop has one channel, which goes through one transistor; there is no fuse. In every plug
+the data wire lies beside 12 V: where the two touch, in a worn cable or a burnt servo, the 3.3 V side of the board dies. Without USB a supply that gives up in a
+short circuit takes the board's memory along, which then closes the switch again each time. There are no factory
 files yet: with the tracks of today's layout 17 A would heat the copper by 84 K; they need areas. The
-plate that holds its housing to the arm fits the published drawing of the base; nobody has printed it. What stopped the arm last (registers 19 and 20 of the board) is forgotten without a
+plate that holds its housing to the arm fits the published drawing of the base; nobody has printed it. The hand that leads the arm
+while LeRobot calibrates it is a spring with limits that were chosen, not measured. What stopped the arm last (registers 19 and 20 of the board) is forgotten without a
 supply. Whether the program on the computer still lives it cannot tell: an arm whose program has crashed
 holds its last goal.
 
@@ -641,6 +648,9 @@ noticeably slower than the fastest, by 28 % at most in the tests. Nobody has tim
 is an inertia: no weight, no link that shakes another, a bus that loses frames or not but never delays them. After
 a fault each joint brakes for itself, so an arm leaves its way a little.
 
+The hub of the arm with six joints, `examples/arm6/hub`, is firmware without a board and without a program for its chip.
+It has moved three such joints and three simulated servos in tests on the host, without the weight of the arm.
+
 ## The page for people
 
 - It is in English and Chinese, and so is `test.py`, which leads through the test of finished
@@ -725,4 +735,4 @@ the package.
 | DRV8301, DRV8302 | the resistances of the regulators, of the bootstrap diodes and of the charge pump; the pump gives at most twice PVDD1 less 1.5 V; 10 V through 1 Mohm keep a bootstrap capacitor charged while its high side stays on; the level at which one gate waits for the other (1 V); from 2.6 V on OC_ADJ of the DRV8302 counts as "no protection"; -5 V to 65 V for SH_x, for which there is no rating. Left out: the buck converter, and a device that switches it on is told so; the temperature of the chip with its warning and its stop; the offset of the amplifiers and so what their calibration is for; the device ID reads 0, since the document does not give it |
 | DRV8701E | the resistances of its charge pump and of the amplifier's output, the dropout of its regulators and the current at which they give way (40 mA; 30 mA are promised), the level at which one gate waits for the other (1 V, where the chip also looks for faults). Left out: its own temperature, the error and the settling of the amplifier, a missing flying capacitor, the energy that the charge pump takes from VM |
 | DRV8313, DRV8316C, DRV8317H | the drops of the body diodes, the resistances of charge pumps and amplifier outputs, the voltage of the DRV8313's pump and the supply at which it stops, and how fast the DRV8316C's buck regulator settles. Currents are looked at every 5 µs at the latest, and sooner near the limit. Left out: the turn-off when the chip is too hot (S003 tells of the temperature), the slopes of the outputs, the errors of the amplifiers, the current that each transistor of the DRV8313 holds during the 5 µs before it turns off, in the DRV8316C the ripple of the buck regulator, AVDD fed from it, and, with a note when firmware switches them on, active demagnetization and delay compensation |
-| STS3215 | how winding and case warm up; the resistance and voltage with which it drives its wire; that it forgets half a packet after 5 ms; that after a question to several each answers at the time it would if all before it were there; that writing a goal switches the torque on, as the maker's examples expect; registers 80, 85 and 86 as they leave the factory |
+| STS3215 | how winding and case warm up; the resistance and voltage with which it drives its wire; that it forgets half a packet after 5 ms; that after a question to several each answers at the time it would if all before it were there; that writing a goal switches the torque on, as the maker's examples expect; register 80 as it leaves the factory |
