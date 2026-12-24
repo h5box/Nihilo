@@ -5,7 +5,7 @@
 mod cpu;
 
 use cpu::{Random, directory, firmware, firmware_for, mcu, simulator_for};
-use nihilo_ir::{CoreCycles, McuInfo, MemoryCache, MemoryWindow};
+use nihilo_ir::{CoreCycles, McuInfo, MemoryCache, MemoryRange, MemoryWindow};
 use nihilo_native::{Firmware, aot};
 use std::process::Command;
 
@@ -38,6 +38,18 @@ fn what_is_refused() {
         ("the instruction set `rv32ecv` is not known", McuInfo { isa: "rv32ecv".into(), ..good.clone() }),
         ("flash has 65535 bytes at 0x10000, which are not whole words", McuInfo { flash_bytes: 65535, ..good.clone() }),
         ("flash has 65536 bytes at 0x10002, which are not whole words", McuInfo { flash_base: 0x10002, ..good.clone() }),
+        (
+            "the RAM for data has 6 bytes at 0x10000000, which are not whole words",
+            McuInfo { data_ram: Some(MemoryRange { base: 0x1000_0000, bytes: 6 }), ..good.clone() },
+        ),
+        (
+            "RAM and the RAM for data overlap at 0x20004000",
+            McuInfo { data_ram: Some(MemoryRange { base: 0x2000_4000, bytes: 0x8000 }), ..good.clone() },
+        ),
+        (
+            "the RAM and the RAM for data have 32768 and 2147483644 bytes, too many",
+            McuInfo { data_ram: Some(MemoryRange { base: 0x3000_0000, bytes: 0x7fff_fffc }), ..good.clone() },
+        ),
         ("RAM has 0 bytes at 0x20000000, which are not whole words", McuInfo { ram_bytes: 0, ..good.clone() }),
         ("RAM has 1022 bytes at 0x20000000, which are not whole words", McuInfo { ram_bytes: 1022, ..good.clone() }),
         ("RAM has 32768 bytes at 0x20000001, which are not whole words", McuInfo { ram_base: 0x2000_0001, ..good.clone() }),

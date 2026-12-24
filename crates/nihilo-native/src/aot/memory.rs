@@ -1,10 +1,11 @@
-//! Where addresses lead: flash and RAM of the chip, and the windows through which the same bytes are seen
+//! Where addresses lead: flash and RAM of the chip, a second RAM for data, whose bytes the model keeps behind those of
+//! the first, and the windows through which the same bytes are seen
 //! at other addresses.
 
 use super::refused;
 use nihilo_ir::{Diag, McuInfo, MemoryCache};
 
-/// So many bytes from the start of one of the two.
+/// So many bytes from the start of one of the two. Behind the RAM comes the one for data.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Place {
     Flash(u32),
@@ -36,8 +37,12 @@ impl Memory {
             data_cache: mcu.data_cache,
         };
         let windows = mcu.windows.iter().map(|w| ("a window", w.base, w.bytes));
-        let all: Vec<_> =
-            [("flash", mcu.flash_base, mcu.flash_bytes), ("RAM", mcu.ram_base, mcu.ram_bytes)].into_iter().chain(windows).collect();
+        let second = mcu.data_ram.map(|m| ("the RAM for data", m.base, m.bytes));
+        let all: Vec<_> = [("flash", mcu.flash_base, mcu.flash_bytes), ("RAM", mcu.ram_base, mcu.ram_bytes)]
+            .into_iter()
+            .chain(second)
+            .chain(windows)
+            .collect();
         for (i, &(name, base, bytes)) in all.iter().enumerate() {
             if !base.is_multiple_of(4) || !bytes.is_multiple_of(4) || bytes == 0 {
                 return Err(refused(format!("{name} has {bytes} bytes at {base:#x}, which are not whole words")));
@@ -71,6 +76,12 @@ impl Memory {
             };
             memory.windows.push(Window { base: w.base, bytes: w.bytes, of });
         }
+        if let Some(m) = mcu.data_ram {
+            if mcu.ram_bytes.checked_add(m.bytes).is_none_or(|all| all > i32::MAX as u32) {
+                return Err(refused(format!("the RAM and the RAM for data have {} and {} bytes, too many", mcu.ram_bytes, m.bytes)));
+            }
+            memory.windows.push(Window { base: m.base, bytes: m.bytes, of: Place::Ram(mcu.ram_bytes) });
+        }
         Ok(memory)
     }
 
@@ -91,6 +102,10 @@ impl Memory {
     }
     pub fn ram(&self, address: u32, bytes: u32) -> Option<u32> {
         if let Some(Place::Ram(at)) = self.place(address, bytes) { Some(at) } else { None }
+    }
+    /// Whether these bytes of RAM can be code.
+    pub fn runs(&self, address: u32, bytes: u32) -> bool {
+        self.ram(address, bytes).is_some_and(|at| at < self.ram.1)
     }
     pub fn flash(&self, address: u32, bytes: u32) -> Option<u32> {
         if let Some(Place::Flash(at)) = self.place(address, bytes) { Some(at) } else { None }

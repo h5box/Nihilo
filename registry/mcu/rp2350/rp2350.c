@@ -295,6 +295,7 @@ static const char *const irq_names[IRQS] = {IRQ_LIST(IRQ_NAME)};
 static void core_resets(nh_part *p, void *state, nh_cortex_reason why) {
     (void)why;
     chip *c = state;
+    nh_core_reset(p);
     c->kept.reason = 0; /* DS 12.9.7 */
     core_waits(p, c);
 }

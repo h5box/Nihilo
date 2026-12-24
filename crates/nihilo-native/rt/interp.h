@@ -13,7 +13,8 @@
  *   NH_FLASH_BASE, NH_FLASH_SIZE     memory of the chip
  *   NH_PAGES                         how many pages of the flash the program may change
  *   NH_RAM_BASE, NH_RAM_SIZE
- *   NH_WINDOWS                       how many windows there are to the same bytes at other addresses,
+ *   NH_WINDOWS                       how many windows there are to the same bytes at other addresses, and to
+ *                                    a RAM for data, whose bytes the model keeps behind the others,
  *   NH_WINDOW_LIST                   and if any, nh_window for each
  *   NH_CACHE_LINES, NH_CACHE_LINE, NH_CACHE_WAYS  of the cache of the flash: how many lines
  *                                    or 0, bytes of each, and in how many places one can stand

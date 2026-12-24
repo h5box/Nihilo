@@ -302,7 +302,29 @@ converter is exact: its errors, noise and the resistance of the source are left 
 whether channel 4 of TIM8 starts converters while the outputs are off; the model says no, and hal_motor.h therefore
 takes TIM1 only. There are no drivers for I2C and the watchdogs. The frequency of a crystal is a number in the source, `hse 8MHz`: whether the
 crystal starts with its capacitors is not computed. The current of the chip is interpolated between typical
-values with all peripherals off. How strongly it pulls NRST low is an estimate.
+values with all peripherals off. How strongly it pulls NRST low is an estimate. What a miss of the caches in front of its flash
+costs is not counted. Translated code does not notice that CCMDATARAMEN is off.
+
+The firmware of a motor controller that others sell runs on this model as it was released: the file
+`ODriveFirmware_v3.6-56V.elf` of ODrive's `fw-v0.5.6`
+(<https://github.com/odriverobotics/ODrive/releases>, MIT licence, not in this repository). The board around it is ours,
+drawn after the pins and values in ODrive's sources, with a DRV8301, six transistors, two shunts that it measures, an
+encoder and a motor. It was no ODrive, and nothing was compared with one. On 24 December 2026:
+
+| What the firmware says | What is true in the circuit |
+| --- | --- |
+| over USB, in its own protocol: 23.987 V of supply | 24 V, in steps of 15 mV |
+| axis 0 is without an error, axis 1 has a failed motor | only axis 0 has a gate driver |
+| the motor has 21 uH with 24 V of supply and 20 uH with 12 V | 20 uH |
+| it has 64.9 mohm with 24 V and 60.3 mohm with 12 V | 51.9 mohm: winding, transistor and shunt |
+| it keeps 1.480 turns/s, told 1.5 | 1.484 and 1.488 turns/s, 0.1 s apart |
+
+That the resistance depends on the supply is what the dead time does, which this firmware does not correct: the difference
+amounts to 120 ns without voltage in each period, and it sets a dead time of 119 ns. Extrapolated to no supply 4 mohm
+too much remain, and where they come from has not been found out. `crates/nihilo-native/tests/odrive.rs` does all this
+again if `NIHILO_ODRIVE` names the file; it checks the SHA-256 and tries nothing without one:
+
+    NIHILO_ODRIVE=ODriveFirmware_v3.6-56V.elf cargo test -p nihilo-native --test odrive -- --include-ignored
 
 **RP2354A.** Written from the datasheet of 19 November 2026 and, for what the ROM leaves behind, from its published source;
 never compared with a chip. The model has one of the two Cortex-M33, the RAM, the flash inside with its cache, the

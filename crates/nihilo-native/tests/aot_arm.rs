@@ -4,7 +4,7 @@
 mod cpu;
 
 use cpu::{INTERPRETED, MIXED, firmware, firmware_for, for_qemu, mcu, referee, simulator, simulator_for};
-use nihilo_ir::{McuInfo, MemoryCache, MemoryWindow};
+use nihilo_ir::{McuInfo, MemoryCache, MemoryRange, MemoryWindow};
 use nihilo_native::Firmware;
 use std::process::{Command, Output};
 
@@ -91,6 +91,41 @@ fn through_windows() {
             before = said;
         }
         println!("{core} through windows: {before}");
+    }
+}
+
+/// A second RAM. What a program does there comes out as in the first; the model of the chip would complain if it was asked.
+/// Code does not run there.
+#[test]
+fn a_ram_for_data() {
+    for core in ["cortex-m0plus", "cortex-m4", "rv32imc"] {
+        let program = |at: u32, more: &[&str]| {
+            let whole = mcu(core);
+            let mcu = McuInfo { data_ram: Some(MemoryRange { base: 0x1000_0000, bytes: 0x2000 }), ..whole };
+            let at = format!("-DAT={at:#x}u");
+            let f = firmware_for(&mcu, &[&["-O2", at.as_str()], more].concat(), &[("second.c", include_str!("cpu/second.c"))]);
+            (mcu, f)
+        };
+        let run = |(mcu, f): &(McuInfo, _), define| Command::new(simulator_for(mcu, f, &[define])).output().unwrap();
+        let mut before = String::new();
+        for define in ["NH_AS_USUAL", INTERPRETED, MIXED] {
+            let (first, second) = (run(&program(0x2000_4000, &[]), define), run(&program(0x1000_0000, &[]), define));
+            for (which, ours) in [("first", &first), ("second", &second)] {
+                let said = numbers(ours);
+                assert!(
+                    said.starts_with("code 0 ") && said.contains(" faults 0 "),
+                    "{core} {define} {which}: {said} {}",
+                    String::from_utf8_lossy(&ours.stderr)
+                );
+            }
+            assert!(first.stdout == second.stdout && first.stdout.len() > 64, "{core} {define}: output differs");
+            let said = numbers(&second);
+            assert!(before.is_empty() || said == before, "{core} {define}: {said} instead of {before}");
+            before = said;
+            let runs = run(&program(0x1000_0000, &["-DRUN"]), define);
+            let said = String::from_utf8_lossy(&runs.stderr);
+            assert!(said.contains("exception 1 at 10000000"), "{core} {define}: {said}");
+        }
     }
 }
 

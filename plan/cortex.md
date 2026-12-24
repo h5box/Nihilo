@@ -51,10 +51,10 @@ repository. The board: the one of `registry/mcu/stm32f4/test/usb` without the la
 | `r config.brake_resistance`, `w ... 0.5`, `r ...` | `2.000000`, then `0.500000` |
 | `r axis0.error` | `64`, the motor has failed: there is no gate driver yet |
 
-This does not run on this branch alone. It needs 9f10541d of the runtime (the core "stands still" after floating-point
-registers were saved) and the CCM RAM as a second memory of the translator, for which a trial had a window wired in by
-hand. The model notes that the firmware converts PA0 without analog mode: the manual
-nowhere forbids it (RM 8.3.12 says only what that mode switches off).
+The model notes that the firmware converts PA0 without analog mode: the manual nowhere forbids it (RM 8.3.12 says
+only what that mode switches off).
 
-Next: DRV8301, bridges and a motor, so that `axis0.error` becomes 0; then a test that fetches the file and says so when
-it cannot.
+With a DRV8301, bridges, a motor and an encoder on the board `axis0.error` is 0, and the firmware measures the motor and
+turns it: docs/STATUS.md has the numbers next to those of the circuit, `crates/nihilo-native/tests/odrive.rs` does it
+again. The gate driver may not start with more than 8.5 V at SH (SLOS719F), and its manual names nothing that pulls
+SH down, so the board has 100 kohm at each phase. Still open: 4 mohm of the measured resistance.

@@ -642,6 +642,13 @@ pub struct MemoryWindow {
     pub of: u32,
 }
 
+/// A memory of its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MemoryRange {
+    pub base: u32,
+    pub bytes: u32,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct McuInfo {
     /// Instruction set, e.g. `rv32ec`.
@@ -650,6 +657,9 @@ pub struct McuInfo {
     pub flash_bytes: u32,
     pub ram_base: u32,
     pub ram_bytes: u32,
+    /// A second RAM, which holds data and no code. The model of the chip keeps its bytes behind those of `ram`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_ram: Option<MemoryRange>,
     /// Other addresses at which the same bytes are seen.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub windows: Vec<MemoryWindow>,

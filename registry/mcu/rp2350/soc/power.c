@@ -168,6 +168,7 @@ static void powman_reset(chip *c) {
 }
 
 static void chip_reset(nh_part *p, chip *c) {
+    nh_core_reset(p);
     uint32_t cause = c->cause, spares = cause & SWCORE_CAUSES ? 0 : ~c->psm_wdsel;
     uint32_t scratch[sizeof c->powman.scratch / 4], reason = c->kept.reason;
     memcpy(scratch, c->powman.scratch, sizeof scratch);
