@@ -439,7 +439,9 @@ losses in the iron and the way from the winding to the housing are estimates in 
 saturation, field weakening and compensation of cogging in the control, and motors whose inductance differs along
 and across the magnets. An encoder that keeps saying the same valid angle looks like a blocked rotor.
 
-Of the gear, damping and moments of inertia are estimates; its stiffness is the same at every load, and nothing wears.
+Of the gear, damping, moments of inertia and the friction that is there without a load are estimates. Below 1 Nm at the
+output it wastes less than a printed one does: 62 % come through at 0.6 Nm, a paper has measured 14 to 32. Its stiffness
+is the same at every load, and nothing wears.
 
 The example of such a joint in the repository of Nihilo does not compile yet. The registry lacks its
 buck converter and its shunts of 2 mohm, and the STM32G431 lacks the functions `bridge`, `spi` and `can`. With the

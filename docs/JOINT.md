@@ -184,10 +184,39 @@ overshoots.
 
 - a magnet, magnetized across, on the axis of the motor, 0.5 to 2.5 mm above the encoder and within 0.5 mm of its middle;
 - a fuse of 15 A in the cable of the supply: nothing on the board switches off a supply that feeds a broken transistor;
-- pin 4 of the bus is the ground of the board. Supply and bus of a chain must have one ground, joined where the supply
-  comes from, so that no current of a motor finds its way through the thin wire of the bus;
+- pin 4 of the bus is the ground the bus is measured against, and no path for power. Supply and bus of a chain have one
+  ground, joined where the supply comes from. Between pin 4 and the minus of its own plug each joint has a resettable
+  fuse, 0.5 A and 0.9 ohm at most: were that minus to open, 10 A of the motor would go home through the thin wire of
+  the bus. The simulated fuse does not open, it tells when more flows than it holds;
+- while joints brake, the 24 V may stand at 32 V: a joint gives everything back up to 27 V, less and less above, and
+  nothing from 32 V on. Whatever else hangs on the same 24 V works up to 33 V, and no clamp conducts below that;
 - the line of the emergency stop is closed, 3.3 V against pin 4, while the machine may move. Open or cut takes the gates away.
   It is a single line through a single gate: a machine that can hurt somebody needs a switch in its supply as well.
+
+The lamp, in each second:
+
+| lamp | |
+|---|---|
+| one short flash | awake, off |
+| two short flashes | a fault, the answer on the bus says which |
+| steady | running or calibrating |
+| ten flashes | the bus of the encoder, that of the hub or the timer of the motor did not start: nothing answers |
+| dark | no supply, or no firmware |
+
+### First switch-on
+
+1. Without a motor, 24 V from a supply of the laboratory, limited to 0.5 A. Against the middle pad of the row on the side of the
+   motor (3.3 V, SWDIO, ground, SWCLK, reset): 3.3 V at the first pad; 5 V and 24 V at the capacitors of the converter.
+   Anything else: switch off and look for it, there is no point in writing firmware.
+2. Connect a probe for SWD to the same row. `nihilo firmware` builds the firmware and says which command writes it. The lamp
+   then gives one short flash a second.
+3. **Number the joints one at a time.** Every new board is node 1, and two of the same number answer over each other: errors on
+   the bus, and neither can be reached. So: only this joint and the hub on the bus, with the terminating switch at 1; write
+   parameter 1, `node`, a number from 1 to 127; save (action 5); switch off; the next one. A new board that joins an old
+   chain first gets its number alone, too.
+4. Close the line of the emergency stop, connect the motor, its shaft free, the limit of the supply at 3 A. Calibrate (action 2): it
+   takes some seconds, turns the shaft and saves itself. Fault 11 to 14 says what it did not like.
+5. Set the reference (action 3 or 4), then command a small torque. The limit of the supply goes up last.
 
 Not shown, not modelled:
 
