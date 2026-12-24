@@ -393,6 +393,9 @@ noticeably slower than the fastest, by 28 % at most in the tests. Nobody has tim
 is an inertia: no weight, no link that shakes another, a bus that loses frames or not but never delays them. After
 a fault each joint brakes for itself, so an arm leaves its way a little.
 
+The hub of the arm with six joints, `examples/arm6/hub`, is firmware without a board and without a program for its chip.
+It has moved three such joints and three simulated servos in tests on the host, without the weight of the arm.
+
 ## The page for people
 
 - It is in English and Chinese, and so is `test.py`, which leads through the test of finished
