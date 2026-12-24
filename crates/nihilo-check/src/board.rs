@@ -16,7 +16,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
     outline(f.d, out);
     cutouts(f.d, out);
     footprints(f, out);
-    texts(&f.d.board, out);
+    texts(f.d, out);
     fill(f, out);
     fixed(f, out);
     size(f, out);
@@ -205,7 +205,8 @@ fn rules(d: &Design, out: &mut Diags) {
 
 /// Characters that the font of the silkscreen lacks would come back from the factory as
 /// empty boxes.
-fn texts(b: &BoardSpec, out: &mut Diags) {
+fn texts(d: &Design, out: &mut Diags) {
+    let b = &d.board;
     for t in &b.texts {
         if let TextPlace::At { x_mm, y_mm, rot_deg } = t.place {
             let printed = SilkText { text: t.text.clone(), face: Face::Top, x_mm, y_mm, rot_deg };
@@ -225,19 +226,26 @@ fn texts(b: &BoardSpec, out: &mut Diags) {
                 out.push(Diag::error("C038", text).help(help));
             }
         }
-        let mut missing: Vec<String> = Vec::new();
-        for c in t.text.chars().filter(|c| !font::has(*c)).map(|c| c.escape_debug().to_string()) {
-            if !missing.contains(&c) {
-                missing.push(c);
-            }
+        unwritten(&t.text, "printed", out);
+    }
+    for t in d.enclosure.iter().flat_map(|e| &e.texts) {
+        unwritten(&t.text, "cut into the enclosure", out);
+    }
+}
+
+fn unwritten(text: &str, how: &str, out: &mut Diags) {
+    let mut missing: Vec<String> = Vec::new();
+    for c in text.chars().filter(|c| !font::has(*c)).map(|c| c.escape_debug().to_string()) {
+        if !missing.contains(&c) {
+            missing.push(c);
         }
-        if !missing.is_empty() {
-            let text = t.text.escape_debug();
-            out.push(
-                Diag::error("C038", format!("the text `{text}` cannot be printed: the font lacks {}", missing.join(" ")))
-                    .help("it has the letters, digits and signs of ASCII, and \u{b5} \u{3a9} \u{b0} \u{b1}"),
-            );
-        }
+    }
+    if !missing.is_empty() {
+        let text = text.escape_debug();
+        out.push(
+            Diag::error("C038", format!("the text `{text}` cannot be {how}: the font lacks {}", missing.join(" ")))
+                .help("it has the letters, digits and signs of ASCII, and \u{b5} \u{3a9} \u{b0} \u{b1}"),
+        );
     }
 }
 

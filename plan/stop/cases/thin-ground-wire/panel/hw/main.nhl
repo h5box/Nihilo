@@ -1,0 +1,12 @@
+use case/parts
+use switch/ts1187a
+use connector/screw-terminal
+
+device Panel {
+    net V24 24V
+    net GND ground
+    power: Screw2Wide; power.P1 -- V24; power.P2 -- GND
+    heat: Heater; heat.A -- V24; heat.B -- GND
+    line: Screw2Wide
+    stop: Button; stop.A -- line.P1; stop.B -- GND
+}

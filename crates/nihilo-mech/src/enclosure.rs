@@ -4,7 +4,9 @@
 //! board onto the posts and the base onto the board, and drive in the screws.
 
 mod buttons;
+mod doors;
 mod ears;
+mod marks;
 mod openings;
 mod plugs;
 mod screws;
@@ -27,8 +29,18 @@ pub struct Enclosure {
     /// a part is `button-<refdes>-2`.
     pub plungers: Vec<Solid>,
     pub screws: Screws,
+    /// `base-door`, `lid-door-2`: the number is that of the door in the source.
+    pub doors: Vec<Solid>,
+    pub door_screws: Option<Screws>,
     /// It can be made so, but somebody may want it otherwise.
     pub notes: Diags,
+}
+
+impl Enclosure {
+    /// Everything that is printed.
+    pub fn printed(&self) -> impl Iterator<Item = &Solid> {
+        [&self.base, &self.lid].into_iter().chain(&self.plungers).chain(&self.doors)
+    }
 }
 
 /// What to buy to close it: screws with a flat round head (ISO 7380), whose length
@@ -86,6 +98,8 @@ pub fn enclosure(d: &Design, l: &Layout) -> Result<Option<Enclosure>, Diags> {
     let plungers = case.plungers(&holes);
     let ears = case.ears();
     case.break_edges(&ears);
+    let (doors, door_screws) = case.doors();
+    case.marks();
     if !case.found.has_errors() {
         case.inspect(&plungers);
     }
@@ -93,7 +107,7 @@ pub fn enclosure(d: &Design, l: &Layout) -> Result<Option<Enclosure>, Diags> {
     let plungers = plungers.into_iter().map(|p| p.solid).collect();
     match screws {
         Some(screws) if !case.found.has_errors() => {
-            Ok(Some(Enclosure { base: case.base.solid, lid: case.lid.solid, plungers, screws, notes }))
+            Ok(Some(Enclosure { base: case.base.solid, lid: case.lid.solid, plungers, screws, doors, door_screws, notes }))
         }
         _ => Err(case.found),
     }
@@ -125,6 +139,8 @@ fn wrong_sizes(d: &Design, s: &EnclosureSpec) -> Vec<Trouble> {
     let widest = widest_corner(d, s);
     let round = format!("with corners of {} mm the wall gets too thin around those of the board", s.corner_mm);
     need(s.corner_mm.min(half_width(d, s)) <= widest + 1e-9, other, round, "corner", (widest * 10.0).floor() / 10.0);
+    out.extend(marks::troubles(s));
+    out.extend(doors::troubles(d, s));
     for (part, side, by) in d.out_of_walls_mm() {
         if !d.looks_out(part) && !s.stands_out.contains(&part) {
             let (message, help) = stands_out(d, s, part, &format!("{side:?}").to_lowercase(), by);

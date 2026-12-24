@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = the protection diodes that the proof assumes in every chip count as something that holds a net down; many inputs have none to their supply, and the help does not say that the proof rests on one

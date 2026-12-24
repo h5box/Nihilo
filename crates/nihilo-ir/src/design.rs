@@ -1121,6 +1121,48 @@ pub struct EnclosureSpec {
     /// Parts that may stand out of a wall though nobody plugs or presses anything there, such as an antenna.
     #[serde(default)]
     pub stands_out: Vec<PartId>,
+    #[serde(default)]
+    pub texts: Vec<CaseText>,
+    #[serde(default)]
+    pub magnets: Vec<Magnet>,
+    pub doors: Vec<Door>,
+}
+
+/// Words cut into the outside of an enclosure.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CaseText {
+    pub text: String,
+    /// The lid, or for [`Face::Bottom`] the base. It is read from there.
+    pub face: Face,
+    /// Its middle, in the axes of the board.
+    pub x_mm: f64,
+    pub y_mm: f64,
+    /// Counter-clockwise, seen from the component side, as for a part.
+    pub rot_deg: f64,
+    /// Height of a capital letter.
+    pub size_mm: f64,
+}
+
+/// A plate that is screwed over a hole in the enclosure, so that what lies behind it can be changed.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Door {
+    /// Of the hole, between which nothing stands.
+    pub wide_mm: f64,
+    pub high_mm: f64,
+    pub face: Face,
+    pub x_mm: f64,
+    pub y_mm: f64,
+}
+
+/// A round magnet that is glued into an enclosure from inside, behind a skin of plastic.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Magnet {
+    pub across_mm: f64,
+    pub thick_mm: f64,
+    /// The lid, or for [`Face::Bottom`] the base.
+    pub face: Face,
+    pub x_mm: f64,
+    pub y_mm: f64,
 }
 
 /// Ears on the floor of an enclosure with a hole each, two on a side that is long enough and else one.
@@ -1158,6 +1200,9 @@ impl Default for EnclosureSpec {
             color: "#2b2f36".into(),
             ears: None,
             stands_out: Vec::new(),
+            texts: Vec::new(),
+            magnets: Vec::new(),
+            doors: Vec::new(),
         }
     }
 }

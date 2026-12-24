@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 2V
+why = a linear regulator keeps its voltage against its third pin, and the proof counts it against ground: 1.4 V for an LM317 that gives 19 V

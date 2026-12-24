@@ -739,7 +739,7 @@ pub fn strength(spec: &SolidSpec, solid: &Solid) -> Result<(Vec<Holds>, Diags), 
 /// The steps of each assembly in words, its mass and lists, and M009 to M011 where it does not go together.
 pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)], ready: Vec<Assembled>) -> (Vec<Assembled>, Diags);
 /// The device or a piece of it as something that `assemble` can put: `ready`.
-pub fn device(name: &str, bodies: Vec<(String, Mesh)>) -> Assembled;
+pub fn device(name: &str, bodies: Vec<Piece>) -> Assembled;
 
 // nihilo-physics
 /// The heat of every part in the scenario that heats it most.

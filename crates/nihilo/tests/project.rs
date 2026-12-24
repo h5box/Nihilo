@@ -166,6 +166,37 @@ fn a_device_stands_on_its_foot() {
     assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["E030"]);
 }
 
+/// Half a millimetre of air between an aluminium bar and the test points is one crooked screw away from a short.
+#[test]
+fn metal_keeps_away_from_contacts() {
+    let dir = Dir::new("metal");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let found = |device: &str, material: &str, air: f64, more: &str| {
+        // The lower side of the board is at -1.6 mm.
+        let bar = format!(
+            "solid Bar {{ material \"{material}\"; box b 60mm x 50mm x 4mm }}\nsolid Sheet {{ material \"PETG\"; box s 60mm x 50mm x 0.2mm }}\n"
+        );
+        let stand = format!("assembly Stand {{ put Bar at 20mm 15mm {}mm\n{more}\n}}\n", -5.6 - air);
+        std::fs::write(&main, format!("{device}\n{bar}{stand}")).unwrap();
+        let v = nihilo(&dir.0, &["solids"]);
+        let about = |d: &Value| d["code"] == "M013";
+        let all: Vec<Value> = v["diagnostics"].as_array().unwrap().iter().filter(|d| about(d)).cloned().collect();
+        assert!(v["diagnostics"].as_array().unwrap().iter().all(|d| about(d) || d["code"] != "M009"), "{v:#}");
+        all
+    };
+    let open = device.replace("enclosure { wall 2mm }", "");
+    let near = found(&open, "6061", 0.5, "put Thing.board glued");
+    assert!(near.len() == 1 && near[0]["message"].as_str().unwrap().contains("0.50 mm"), "{near:#?}");
+    assert_eq!(near[0]["subject"].as_array().unwrap().len(), 2);
+    assert!(found(&open, "6061", 1.1, "put Thing.board glued").is_empty());
+    assert!(found(&open, "PLA", 0.5, "put Thing.board glued").is_empty());
+    assert!(found(&open, "6061", 0.5, "put Sheet at 20mm 15mm -2mm glued\nput Thing.board glued").is_empty());
+    // The floor of the case is in between.
+    assert!(found(&device, "6061", 5.2, "put Thing glued").is_empty());
+}
+
 /// 484 g of plastic beside a board are no gift.
 #[test]
 fn a_solid_is_in_the_bill() {

@@ -340,6 +340,47 @@ fn a_few_more_are_cheaper() {
     }
 }
 
+/// Nobody has looked up what a magnet costs, so the cost says that it lacks them, and the list says what to buy.
+#[test]
+fn magnets_are_bought() {
+    let (d, l) = sentinel_board();
+    let mut d = d.clone();
+    let one = |x_mm| Magnet { across_mm: 10.0, thick_mm: 2.0, face: Face::Bottom, x_mm, y_mm: 9.0 };
+    d.enclosure.as_mut().unwrap().magnets = vec![one(9.0), one(40.0)];
+    let c = nihilo_fab::cost(&d, l, &Bodies::default(), 5);
+    assert_usd(c.total_usd, nihilo_fab::cost(&sentinel_board().0, l, &Bodies::default(), 5).total_usd);
+    let lacks = c.extras.iter().find(|x| x.what == "parts without a price").expect("a price is missing");
+    assert!(lacks.basis.contains("2 x magnet 10 x 2 mm"), "{}", lacks.basis);
+    d.limits.quantity = 5;
+    let files = nihilo_fab::factory_files(&d, l);
+    let list = files.iter().find(|f| f.0 == "purchase.csv").map(|f| String::from_utf8_lossy(&f.1).into_owned()).unwrap();
+    let line = list.lines().find(|l| l.contains("magnet")).unwrap_or_else(|| panic!("{list}"));
+    assert!(line.contains("10 x 2 mm") && line.contains("2,10"), "{line}");
+    assert!(nihilo_fab::order_sheet(&d, l, 5).contains("Glue the magnets"));
+}
+
+/// Two screws a door, with a length of their own.
+#[test]
+fn a_door_needs_screws() {
+    let (d, l) = sentinel_board();
+    let mut d = d.clone();
+    let screws = |d: &Design, what: &str| nihilo_fab::cost(d, l, &Bodies::default(), 100).extras.into_iter().find(|x| x.what == what);
+    assert!(screws(&d, "screws of the doors").is_none());
+    d.enclosure.as_mut().unwrap().doors = vec![Door { wide_mm: 30.0, high_mm: 20.0, face: Face::Bottom, x_mm: 25.0, y_mm: 25.0 }; 2];
+    let found = screws(&d, "screws of the doors").expect("they cost something");
+    assert!(found.usd > 0.0 && found.basis.contains("4 x M"), "{}", found.basis);
+    let beside = nihilo_fab::Beside { screw_mm: Some(6.0), door_mm: Some(8.0), ..Default::default() };
+    let text = |name: &str| {
+        let files = nihilo_fab::factory_files_with(&d, l, &beside);
+        files.into_iter().find(|f| f.0 == name).map(|f| String::from_utf8_lossy(&f.1).into_owned()).unwrap()
+    };
+    let list = text("purchase.csv");
+    let line = list.lines().find(|l| l.contains("doors")).unwrap_or_else(|| panic!("{list}"));
+    assert!(line.contains("x 8 mm") && line.contains(",4,"), "{line}");
+    let sheet = nihilo_fab::order_sheet_with(&d, l, 5, &beside);
+    assert!(sheet.contains("closes a hole in the case with 4 screws, 8 mm long"), "{sheet}");
+}
+
 fn case(case_cm3: f64) -> Bodies {
     Bodies { case_cm3, solids: Vec::new() }
 }

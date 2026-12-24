@@ -3,12 +3,13 @@
 use crate::known::take;
 use crate::solids::Made;
 use crate::view::Around;
+use nihilo_geom::place;
 use nihilo_ir::assembly::{AssemblySpec, PIECES, Put, Step};
-use nihilo_ir::solid::SolidSpec;
-use nihilo_ir::{Design, Diag, Diags, Layout, Plastic};
+use nihilo_ir::solid::{Material, SolidSpec};
+use nihilo_ir::{Design, Diag, Diags, Face, Layout, NetId, PadKind, Plastic};
 use nihilo_mech::{Enclosure, Solid as Printed, placed};
-use nihilo_solid::{Assembled, Mesh, Solid, device};
-use std::collections::BTreeSet;
+use nihilo_solid::{Assembled, First, Mesh, Piece, Solid, device};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A device of which every part has its place.
 #[derive(Clone, Copy)]
@@ -18,34 +19,37 @@ pub struct Placed<'a> {
     pub enclosure: Option<&'a Enclosure>,
 }
 
-type Bodies = Vec<(String, Mesh)>;
-
 fn mesh(s: &Printed) -> Mesh {
     let m = s.mesh();
     Mesh { corners: m.vertices.iter().map(|v| v.map(f64::from)).collect(), triangles: m.triangles }
 }
 
+fn part(name: &str, s: &Printed) -> Piece {
+    Piece { name: name.into(), mesh: mesh(s), plate: false }
+}
+
 impl Placed<'_> {
     /// The plate and every part on it, a part as the box and the leads that the case makes room for.
-    fn board(&self) -> Bodies {
-        let mut out = vec![(String::new(), mesh(&crate::view::board(self.design, self.layout)))];
+    fn board(&self) -> Vec<Piece> {
+        let mut out = vec![Piece { name: String::new(), mesh: mesh(&crate::view::board(self.design, self.layout)), plate: true }];
         for item in placed(self.design, self.layout) {
             for b in item.blocks(0.0) {
                 let mut s = Printed::new("part", "");
                 s.add(b.low, b.high, &b.plan);
-                out.push((item.path().to_string(), mesh(&s)));
+                out.push(part(item.path(), &s));
             }
         }
         out
     }
 
-    fn piece(&self, piece: &str) -> Bodies {
-        let one = |s: &Printed| vec![(String::new(), mesh(s))];
+    fn piece(&self, piece: &str) -> Vec<Piece> {
+        let one = |s: &Printed| vec![part("", s)];
         match (piece, self.enclosure) {
             ("board", _) => self.board(),
             ("base", Some(e)) => one(&e.base),
             ("lid", Some(e)) => one(&e.lid),
-            ("buttons", Some(e)) => e.plungers.iter().map(|p| (p.name.clone(), mesh(p))).collect(),
+            ("doors", Some(e)) => e.doors.iter().map(|p| part(&p.name, p)).collect(),
+            ("buttons", Some(e)) => e.plungers.iter().map(|p| part(&p.name, p)).collect(),
             _ => Vec::new(),
         }
     }
@@ -65,9 +69,9 @@ impl Placed<'_> {
             Some((_, piece)) => self.piece(piece),
             None => {
                 let whole = |piece: &str| {
-                    let inner = move |(path, mesh): (String, Mesh)| match path.as_str() {
-                        "" => (piece.to_string(), mesh),
-                        path => (format!("{piece}.{path}"), mesh),
+                    let inner = move |p: Piece| {
+                        let name = if p.name.is_empty() { piece.to_string() } else { format!("{piece}.{}", p.name) };
+                        Piece { name, ..p }
                     };
                     self.piece(piece).into_iter().map(inner).collect::<Vec<_>>()
                 };
@@ -91,7 +95,7 @@ pub fn has_device(specs: &[AssemblySpec]) -> bool {
 
 /// What is wrong with the pieces, whatever place the parts get.
 fn missing(specs: &[AssemblySpec], d: &Design) -> Diags {
-    let lacks = |p: &&Put| d.enclosure.is_none() && ["base", "lid", "buttons"].iter().any(|x| p.what.ends_with(&format!(".{x}")));
+    let lacks = |p: &&Put| d.enclosure.is_none() && ["base", "lid", "buttons", "doors"].iter().any(|x| p.what.ends_with(&format!(".{x}")));
     let one = |p: &Put| {
         Diag::error("E030", format!("there is no {}: the device has no enclosure", p.what))
             .at_opt(p.span.as_ref())
@@ -131,6 +135,9 @@ pub fn assembled(specs: &[AssemblySpec], all: &[Made], d: Option<&Design>, there
     let ready = there.iter().flat_map(|t| names.iter().map(|n| t.ready(n))).collect();
     let (out, wrong) = nihilo_solid::assemble(&can, &parts, ready);
     diags.extend(wrong);
+    if let Some(there) = there {
+        diags.extend(Diags(out.iter().filter_map(|a| shorted(a, all, &there)).collect()));
+    }
     (out, diags)
 }
 
@@ -154,4 +161,55 @@ pub fn around(together: &[Assembled], all: &[Made]) -> Vec<Around> {
         metal: solid.and_then(|i| all.get(i)).is_none_or(|m| m.spec.stock.is_some() || Plastic::named(&m.spec.material).is_none()),
     };
     together.iter().rev().find_map(Assembled::around_device).unwrap_or_default().into_iter().map(one).collect()
+}
+
+/// How far metal should stay away from bare contacts: solder stands up, prints warp, a plate is screwed on crooked. An estimate.
+const NEAR_MM: f64 = 1.0;
+/// Stiffer than any plastic and softer than any metal.
+const METAL_MPA: f64 = 20e3;
+
+/// Bare contacts of different nets with the same piece of metal right in front of them.
+fn shorted(a: &Assembled, all: &[Made], there: &Placed) -> Option<Diag> {
+    let (d, thick) = (there.design, there.design.board.thickness_mm);
+    // What is bought may be of anything; most of it is a bearing or a nut.
+    let metal = |solid: Option<usize>| {
+        solid
+            .and_then(|i| all.get(i))
+            .is_none_or(|m| m.spec.stock.is_some() || Material::named(&m.spec.material).is_some_and(|m| m.modulus_mpa > METAL_MPA))
+    };
+    let mut found: BTreeMap<&str, Vec<(f64, String, NetId)>> = BTreeMap::new();
+    for board in a.boards() {
+        for p in &there.layout.placements {
+            for pad in d.footprint(p.part).pads.iter().filter(|p| p.kind != PadKind::Via) {
+                let Some(pin) = d.pad_pin(p.part, pad) else { continue };
+                let Some(net) = d.parts[p.part].pins[pin.pin] else { continue };
+                for face in p.pad_faces(pad) {
+                    // A lead ends beyond its pad.
+                    let lead = if pad.drill.is_some() && *face != p.face { (d.body(p.part).leads_mm - thick).max(0.0) } else { 0.0 };
+                    let (z, way) = if *face == Face::Top { (lead, 1.0) } else { (-thick - lead, -1.0) };
+                    let shape = place::pad(p, pad);
+                    let points = shape.polygon(0.05).into_iter().chain([shape.bounds().middle()]);
+                    let nearest = points
+                        .filter_map(|(x, y)| a.first(&board, [x, y, z], [0.0, 0.0, way]))
+                        .filter_map(|(first, away)| match first {
+                            First::Beside { name, solid } if away < NEAR_MM && metal(solid) => Some((away, name)),
+                            _ => None,
+                        })
+                        .min_by(|a, b| a.0.total_cmp(&b.0));
+                    if let Some((away, name)) = nearest {
+                        found.entry(name).or_default().push((away, d.pin_path(pin), net));
+                    }
+                }
+            }
+        }
+    }
+    let (name, mut near) = found.into_iter().find(|(_, near)| near.iter().any(|x| x.2 != near[0].2))?;
+    near.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+    let other = near.iter().find(|x| x.2 != near[0].2)?;
+    let text = format!(
+        "{}: the metal of {name} is {:.2} mm away from the bare contact {} and {:.2} mm from {}: what makes it touch both is a short",
+        a.name, near[0].0, near[0].1, other.0, other.1
+    );
+    let help = format!("leave {NEAR_MM} mm at least, or `put` a sheet of plastic between them");
+    Some(Diag::warning("M013", text).about(&near[0].1).about(&other.1).help(help))
 }

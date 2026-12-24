@@ -6,7 +6,7 @@ use crate::bodies::Bodies;
 use crate::cost::{AS_OF, work};
 use crate::gerber::number;
 use crate::order::Order;
-use crate::purchase::{Purchase, parts, priced, screws};
+use crate::purchase::{Purchase, door_screws, magnets, parts, priced, screws};
 use nihilo_ir::*;
 use serde::Serialize;
 
@@ -79,7 +79,11 @@ pub fn machine_cost(jobs: &[Job], machines: u32) -> MachineCost {
         let charges = work(&order, &job.bodies);
         days.extend(charges.iter().map(|c| c.as_of.unwrap_or(AS_OF).to_string()));
         let mut parts_usd = 0.0;
-        let screws = screws(job.d, needed, None).into_iter().map(|line| Purchase { by_assembler: false, line });
+        let screws = screws(job.d, needed, None)
+            .into_iter()
+            .chain(door_screws(job.d, needed, None))
+            .chain(magnets(job.d, needed))
+            .map(|line| Purchase { by_assembler: false, line });
         for Purchase { by_assembler, line } in parts(&order).into_iter().chain(screws) {
             if by_assembler {
                 parts_usd += line.usd.unwrap_or_default();

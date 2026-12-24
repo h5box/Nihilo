@@ -18,8 +18,12 @@ fn hand_over(dir: PathBuf, d: &Design, l: &Layout, e: &Enclosure) -> PathBuf {
     // Plungers stand on the end that touches the button.
     let below: Vec<_> = l.placements.iter().filter(|p| p.face == Face::Bottom).map(|p| &d.parts[p.part].refdes).collect();
     let presses = |name: &str| name.split('-').nth(1).is_some_and(|part| below.iter().any(|b| *b == part));
-    about["upside_down"] = e.plungers.iter().map(|p| p.name.clone()).filter(|n| presses(n)).collect();
-    write(&dir, about, &[&e.base, &e.lid].into_iter().chain(&e.plungers).collect::<Vec<_>>());
+    let turned = |n: &String| presses(n) || n.starts_with("lid-door");
+    about["upside_down"] = e.printed().map(|p| p.name.clone()).filter(turned).collect();
+    if let Some(s) = e.door_screws {
+        about["door_screws"] = serde_json::json!({ "thread": s.thread_mm, "length": s.length_mm, "head": head(s.thread_mm) });
+    }
+    write(&dir, about, &e.printed().collect::<Vec<_>>());
     dir
 }
 
@@ -363,7 +367,7 @@ fn speed() {
     let start = std::time::Instant::now();
     let e = enclosure(&d, &l).unwrap().unwrap();
     let solids = start.elapsed();
-    let bytes: usize = [&e.base, &e.lid].into_iter().chain(&e.plungers).map(|s| s.step().len() + s.stl().len()).sum();
+    let bytes: usize = e.printed().map(|s| s.step().len() + s.stl().len()).sum();
     println!("solids after {solids:.0?}, files after {:.0?}, {} kB in all", start.elapsed(), bytes / 1000);
 }
 
@@ -397,7 +401,7 @@ fn ears_hold_the_case() {
 fn the_size_is_that_of_the_closed_case() {
     let d = sentinel();
     let e = enclosure(&d, &scatter(&d, 1).unwrap()).unwrap().unwrap();
-    let ends: Vec<_> = [&e.base, &e.lid].into_iter().chain(&e.plungers).map(|s| s.bounds().unwrap()).collect();
+    let ends: Vec<_> = e.printed().map(|s| s.bounds().unwrap()).collect();
     let across = [0, 1, 2].map(|k| {
         let (low, high) = ends.iter().fold((f64::MAX, f64::MIN), |(low, high), e| (low.min(e.0[k]), high.max(e.1[k])));
         high - low
@@ -442,13 +446,135 @@ fn an_antenna_out_of_the_wall_is_told() {
     }
 }
 
+/// Every character can be printed, as small as they may be and at any angle.
+#[test]
+fn every_character_can_be_cut() {
+    let letters: Vec<char> = (' '..='~').filter(|c| !c.is_ascii_whitespace() && *c != '"' && *c != '\\').chain("µΩ°±".chars()).collect();
+    for (size, rot) in [(4.8, 0), (4.8, 33), (12.0, 90)] {
+        let step = size * 1.6;
+        let many = (150.0 / step) as usize;
+        let one = |(i, c): (usize, &char)| {
+            let (x, y) = (15.0 + step * (i % many) as f64, 15.0 + step * (i / many) as f64);
+            let half = if i % 2 == 0 { "lid" } else { "base" };
+            format!("text \"{c}\" at {x:.2}mm {y:.2}mm size {size}mm rot {rot}deg on {half}")
+        };
+        let texts: Vec<String> = letters.iter().enumerate().map(one).collect();
+        let d = common::device(
+            "l: Led(red)",
+            "size 180mm x 420mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place l at 172mm 210mm",
+            &format!("above 2mm; {}", texts.join("; ")),
+        );
+        let l = scatter(&d, 1).unwrap();
+        enclosure(&d, &l).unwrap_or_else(|e| panic!("{size} {rot}: {e:?}"));
+    }
+}
+
+/// Words that can be read from outside, and seats that magnets of a usual size go into. The referee prints and closes them.
+#[test]
+fn words_and_magnets() {
+    let board = "size 60mm x 40mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place l at 30mm 30mm";
+    let device = |case: &str| common::device("l: Led(red)", board, case);
+    let closed = |case: &str| {
+        let d = device(case);
+        let l = scatter(&d, 1).unwrap();
+        (enclosure(&d, &l).map(Option::unwrap), d, l)
+    };
+    let (bare, ..) = closed("above 2mm");
+    let bare = bare.unwrap();
+    let marks = "text \"I\" at 20mm 15mm size 10mm; text \"MAX 5V\" at 30mm 22mm on base; magnet 10mm x 2mm at 14mm 11mm 46mm 11mm";
+    let (with, d, l) = closed(&format!("above 2mm; {marks}"));
+    let with = with.unwrap_or_else(|e| panic!("{e:?}"));
+    // One stroke of 10 mm by 0.8 mm with round ends, and the serifs, if the letter has some; 0.4 mm deep.
+    let taken = (bare.lid.volume() - with.lid.volume()) / 0.4;
+    assert!(taken > 8.0 + 0.50 && taken < 2.5 * 8.5, "{taken}");
+    let top = with.lid.bounds().unwrap().1[2];
+    assert!(nihilo_geom::exact::intersect(with.lid.section(top - 0.1), &[circle((20.0, 15.0), 0.3)]).is_empty());
+    assert!(!nihilo_geom::exact::intersect(with.lid.section(top - 0.5), &[circle((20.0, 15.0), 0.3)]).is_empty());
+    // Before a magnet of 10 x 2 mm stands a skin of 0.8 mm, it has room for itself, and a wall around it.
+    let low = with.base.bounds().unwrap().0[2];
+    let there = |up: f64, r: f64| -> f64 {
+        nihilo_geom::exact::intersect(with.base.section(low + up), &[circle((46.0, 11.0), r)]).iter().map(|a| a.size()).sum()
+    };
+    let disc = |r: f64| r * r * std::f64::consts::PI;
+    assert!((there(0.79, 5.0) - disc(5.0)).abs() < 1e-6 && there(0.81, 5.0) == 0.0 && there(2.79, 5.0) == 0.0);
+    assert!((there(2.79, 5.9) - (disc(5.9) - disc(5.1))).abs() < 1e-6 && there(3.0, 5.9) == 0.0);
+    assert!(try_out("marks", &[("marks".into(), d, l)], &[""]).is_empty());
+
+    for (case, message, help) in [
+        ("text \"plus\" at 30mm 30mm", "runs into an opening", "`rot`"),
+        ("text \"plus\" at 62mm 20mm", "edge of the lid", "`size`"),
+        ("text \"plus\" at 30mm 15mm size 3mm", "runs together", "size 4.8mm"),
+        ("wall 1mm; text \"plus\" at 30mm 15mm", "too thin", "wall 1.2mm"),
+        ("magnet 10mm x 2mm at 5mm 5mm", "a screw", "another place"),
+        ("magnet 10mm x 5mm at 30mm 15mm", "3.9 mm into the case, and the board is in the way", "below 4.1mm"),
+        ("magnet 10mm x 3mm at 30mm 30mm on lid", "runs into an opening", "another place"),
+    ] {
+        let found = closed(&format!("above 2mm; {case}")).0.expect_err(case);
+        let [d] = &found.0[..] else { panic!("{case}: {found:?}") };
+        assert!(d.code == "M001" && d.message.contains(message), "{case}: {}", d.message);
+        assert!(d.help.as_ref().unwrap().contains(help), "{case}: {d:?}");
+    }
+    // Of two sizes, a line each.
+    assert!(closed("above 2mm; magnet 10mm x 2mm at 14mm 11mm; magnet 6mm x 2mm at 46mm 11mm").0.is_ok());
+    // What the help says is enough, and no more than that.
+    assert!(closed("above 2mm; below 4.1mm; magnet 10mm x 5mm at 30mm 15mm").0.is_ok());
+    assert!(closed("above 2mm; below 4mm; magnet 10mm x 5mm at 30mm 15mm").0.is_err());
+}
+
+/// A door for the cells opens and closes without opening the case. The referee does so.
+#[test]
+fn doors_open_and_hold() {
+    let device = |case: &str, screw: &str| {
+        let board = format!("size 80mm x 50mm; corner 2mm; screws \"{screw}\" inset 3.5mm; place l at 40mm 6mm");
+        let d = common::device("l: Led(red)", &board, case);
+        let l = scatter(&d, 1).unwrap();
+        (enclosure(&d, &l).map(Option::unwrap), d, l)
+    };
+    let mut some = Vec::new();
+    for (name, case, screw) in [
+        ("one", "above 2mm; below 9mm; door 40mm x 22mm at 40mm 25mm", "M2.5"),
+        ("upright M2", "wall 1.2mm; below 10mm; above 2mm; door 14mm x 24mm at 30mm 25mm", "M2"),
+        ("lid too, M3", "wall 3mm; below 9mm; above 11mm; door 40mm x 22mm at 40mm 25mm; door 30mm x 16mm at 40mm 25mm on lid", "M3"),
+        ("a square", "above 2mm; below 12mm; door 24mm x 24mm at 24mm 25mm", "M2.5"),
+    ] {
+        let (e, d, l) = device(case, screw);
+        let e = e.unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        let doors = d.enclosure.as_ref().unwrap().doors.len();
+        assert!(e.doors.len() == doors && e.door_screws.unwrap().count == 2 * doors as u32);
+        some.push((name.to_string(), d, l));
+    }
+    assert!(try_out("doors", &some, &[""]).is_empty());
+
+    for (case, message, help) in [
+        ("above 2mm; door 40mm x 22mm at 40mm 25mm", "into the board", "`below "),
+        ("above 2mm; below 9mm; door 40mm x 6mm at 40mm 25mm", "are wider", "wide and high"),
+        ("above 2mm; below 9mm; door 40mm x 40mm at 40mm 31mm", "runs into an opening", "another place"),
+        ("above 2mm; below 9mm; door 60mm x 22mm at 45mm 25mm", "edge of the base", "smaller"),
+        (
+            "above 2mm; below 9mm; door 30mm x 22mm at 40mm 25mm; text \"plus\" at 40mm 25mm on base",
+            "runs into an opening",
+            "another place",
+        ),
+        ("above 2mm; below 9mm; door 20mm x 16mm at 59mm 25mm; door 20mm x 16mm at 24mm 25mm", "runs into", "another place"),
+    ] {
+        let found = device(case, "M2.5").0.expect_err(case);
+        let [d] = &found.0[..] else { panic!("{case}: {found:?}") };
+        assert!(d.code == "M001" && d.message.contains(message), "{case}: {}", d.message);
+        assert!(d.help.as_ref().unwrap().contains(help), "{case}: {d:?}");
+    }
+    // The help is enough.
+    let help = device("above 2mm; door 40mm x 22mm at 40mm 25mm", "M2.5").0.unwrap_err().0[0].help.clone().unwrap();
+    let below = help.split('`').nth(1).unwrap();
+    assert!(device(&format!("above 2mm; {below}; door 40mm x 22mm at 40mm 25mm"), "M2.5").0.is_ok(), "{below}");
+}
+
 #[test]
 fn the_same_input_gives_the_same_bytes() {
     let d = sentinel();
     let l = scatter(&d, 1).unwrap();
     let bytes = || {
         let e = enclosure(&d, &l).unwrap().unwrap();
-        [&e.base, &e.lid].into_iter().chain(&e.plungers).map(|s| (s.step(), s.stl())).collect::<Vec<_>>()
+        e.printed().map(|s| (s.step(), s.stl())).collect::<Vec<_>>()
     };
     assert!(bytes() == bytes());
 }

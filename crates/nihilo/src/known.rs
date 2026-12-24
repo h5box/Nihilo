@@ -200,12 +200,8 @@ pub fn take<T>(r: Result<T, Diags>, found: &mut Diags) -> Option<T> {
 
 /// What one device has besides its boards and parts.
 pub fn bodies(e: Option<&Enclosure>, solids: &[solids::Made], together: &[Assembled]) -> Bodies {
-    let case_cm3 = e.into_iter().flat_map(printed).map(Solid::volume).sum::<f64>() / MM3_PER_CM3;
+    let case_cm3 = e.into_iter().flat_map(Enclosure::printed).map(Solid::volume).sum::<f64>() / MM3_PER_CM3;
     Bodies { case_cm3, solids: solids::bodies(solids, together) }
-}
-
-pub fn printed(e: &Enclosure) -> impl Iterator<Item = &Solid> {
-    [&e.base, &e.lid].into_iter().chain(&e.plungers)
 }
 
 /// The price of one device at the quantity to order, and at that for which the limit is meant.

@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = wires have no resistance in the proof, and nobody is told: the current of something strong lifts the ground of the panel, and the button pulls the gate down to that ground only
