@@ -312,7 +312,8 @@ For a Cortex-M the target is `thumbv6m-none-eabi`, or `thumbv7em-none-eabihf` wi
 values that Arm's run-time ABI asks for. What starts such a chip is the same for all of them:
 `fw/cortex.c` from reset to `main()`, `fw/cortex.ld` with the sections, `fw/cortex.h` for the
 vectors, the interrupt controller and code in fast memory. A package adds its memories and
-its interrupts. `tests/arm_firmware.rs` starts such firmware on machines that QEMU plays, and compares the simulator with them.
+its interrupts. `tests/arm_firmware.rs` starts such firmware on machines that QEMU plays, and compares the simulator with them. `tests/thumb/storm.c` is firmware
+that lets exceptions nest, wait, chain and fail in random order; the core has to do what QEMU's does.
 
 The same bytes are flashed in the factory and translated for the simulator:
 `aot.rs` finds the code and emits C that counts cycles by the
