@@ -1,0 +1,187 @@
+package "0.2.0"
+brief "Links of an arm: three drives gear/cycloid-mj5208 and a wrist of three servos STS3215"
+
+// From axis to axis: shoulder 120 mm elbow 120 mm wrist 59.5 mm wrist 60.2 mm flange. The first three axes of the
+// arm are its base, shoulder and elbow; the wrist nods, turns aside and rolls.
+//
+// Both drives hang below the upper arm, side by side, and the forearm turns above it. The elbow bends by 150 degrees to
+// either side with the wrist straight or nodding outwards, and by 100 degrees with the wrist in any place. The wrist nods by
+// 90 degrees to either side, then a fork meets the plug of its servo, and turns aside by 80. Each link stands on the inner ring of the front bearing with a
+// boss of 64 mm and is screwed through it into the neck of the output: six M4 x 12 in the upper arm go 6.4 mm deep into
+// the aluminium, six M4 x 20 in the forearm 9.4 mm. The upper arm lies flat on the cover of the elbow, on eight M4 x 8
+// whose heads end below its top.
+//
+// The servo: Waveshare's drawing ST3215-2D and model ST3215-3D of 2022-06-08, which is the same case. Discs of
+// 19.2 mm on both ends of the shaft, 37.25 mm apart outside, with four holes for M3 on 14 mm; on the side of the gears
+// four holes for screws of 2 mm at 8.3 mm and 29 mm from the axis, on the other side at 8.3 mm and 32.75 mm, all
+// 20.5 mm apart. Forks sit on the discs with M3 x 6, the cases on countersunk screws of 2 mm x 6 mm for
+// plastic, because the forks pass over them.
+//
+// The loads: a drive weighs 1.7 kg; with forearm, wrist and 0.5 kg in the hand 2.7 kg hang at the elbow, and 1 kg at
+// the wrist. Twice that, for getting under way, is an estimate. 8 Nm are the most that a drive gives, 3 Nm a servo.
+
+// Stretched out level the arm asks 2.8 Nm of the shoulder; the 3.7 Nm that the motor can give for long leave 0.24 kg
+// at the flange, 0.5 kg ask 4.6 Nm and are for a short while.
+
+// The foot stands on a table and holds the drive of the base upright by its back; the stand turns on that drive and holds
+// the one of the shoulder, whose axis is 74 mm above the lower end of its boss;
+// six M4 x 20 hold it. Both take the eight screws of the back plate:
+// M3 x 16 in the foot, M3 x 20 in the stand, whose heads are reached before the boards go in. Their loads are those of the
+// arm above, twice for getting under way.
+
+solid Foot {
+    material "PA12"
+    cylinder flange 156mm x 6mm
+    cylinder wall 120mm x 34mm
+    cut cylinder room 106mm x 28mm at 0mm 0mm 0mm   // for the board, its plugs and the heads of the screws
+    cut cylinder eye 88mm x 6mm at 0mm 0mm 28mm
+    cut plate cables 70mm at 0mm 40mm 15mm along y { circle 12mm at -8mm 3mm; circle 12mm at 8mm 3mm }
+    hole table 6.5mm in flange.top through ring 4 across 138mm start 45deg
+    hole rim 3.4mm in wall.top through ring 8 across 99mm
+    round root 3mm wall.side flange.top
+    hold table
+    load turn 8Nm along z on rim
+    load tip 10Nm along x on rim
+    load tip-over 10Nm along y on rim
+}
+
+solid Stand {
+    material "PA12"
+    cylinder boss 64mm x 4mm
+    box base from -54mm -62mm 4mm to 40mm 62mm 16mm
+    plate back 10mm at -54mm 0mm 0mm along x {
+        point -62mm 4mm
+        point 62mm 4mm
+        point 62mm 104mm round 4mm
+        point 30mm 130mm round 20mm
+        point -30mm 130mm round 20mm
+        point -62mm 104mm round 4mm
+    }
+    plate left 6.5mm at 0mm -62mm 0mm along y {
+        point 45mm 8mm
+        point 45mm 98mm
+        point 34mm 98mm round 4mm
+        point -39mm 24mm round 4mm
+        point -39mm 8mm
+    }
+    plate right 6.5mm at 0mm 55.5mm 0mm along y {
+        point 45mm 8mm
+        point 45mm 98mm
+        point 34mm 98mm round 4mm
+        point -39mm 24mm round 4mm
+        point -39mm 8mm
+    }
+    cut cylinder eye 88mm x 10mm at -54mm 0mm 74mm along x
+    hole output 4.5mm in base.top through head 8mm depth 4.4mm ring 6 across 40mm at 0mm 0mm
+    hole through 4.5mm in boss.bottom through ring 6 across 40mm
+    hole rim 3.4mm in back.top through ring 8 across 99mm at 0mm 74mm
+    hold output with "M4" "8.8" into "6061" 8mm
+    load reach 90N along back z on rim
+    load reach 8Nm along x on rim
+    load aside 5Nm along y on rim
+}
+
+solid UpperArm {
+    material "6061"; made milled
+    cylinder boss 64mm x 4mm                     // reaches 3 mm into the cover
+    plate arm 6mm at 0mm 0mm 4mm {
+        circle 68mm
+        circle 104mm at 120mm 0mm
+    }
+    cut cylinder eye 66mm x 6mm at 120mm 0mm 4mm // the boss of the forearm turns in it
+    cut plate window 6mm at 0mm 0mm 4mm {
+        point 42mm -20mm round 5mm
+        point 64mm -25mm round 5mm
+        point 64mm 25mm round 5mm
+        point 42mm 20mm round 5mm
+    }
+    hole output 4.5mm in arm.top through head 8mm depth 4.4mm ring 6 across 40mm
+    hole through 4.5mm in boss.bottom through ring 6 across 40mm
+    hole elbow 4.5mm in arm.top through head 8mm depth 4.4mm ring 8 across 92mm start 33.75deg at 120mm 0mm
+    round step 0.8mm boss.side arm.bottom
+    hold output with "M4" "8.8" into "6061" 6mm
+    load lift 53N along y on elbow
+    load bump 53N along back z on elbow
+    load turn 8Nm along z on elbow
+}
+
+// The first servo of the wrist lies on it with the side of its gears down, its axis at 120 mm.
+solid Forearm {
+    material "6061"; made milled
+    cylinder boss 64mm x 10mm                    // through the eye of the upper arm, 1 mm above its top
+    plate arm 5mm at 0mm 0mm 10mm {
+        circle 68mm
+        circle 6mm at 113mm 11mm
+        circle 6mm at 113mm -11mm
+    }
+    cut cylinder bay 24mm x 15mm                 // nothing holds there
+    cut box step 20mm x 40mm x 2.3mm at 113mm 0mm 10mm // the fork of the wrist passes below
+    cut cylinder disc 20.4mm x 5mm at 120mm 0mm 10mm
+    cut plate label 1.2mm at 0mm 0mm 13.8mm {
+        circle 6mm at 87.5mm 4.2mm
+        circle 6mm at 87.5mm -4.2mm
+        circle 6mm at 113mm 4.2mm
+        circle 6mm at 113mm -4.2mm
+    }
+    hole output 4.5mm in arm.top through head 8mm depth 4.4mm ring 6 across 40mm
+    hole through 4.5mm in boss.bottom through ring 6 across 40mm
+    hole near 2.4mm in arm.bottom through head 4.5mm depth 2.3mm at 91mm 10.25mm, 91mm -10.25mm
+    hole far 2.4mm in arm.bottom through cone 8.8mm at 111.7mm 10.25mm, 111.7mm -10.25mm // 4.2 mm where the step ends
+    round step-boss 0.8mm boss.side arm.bottom
+    hold output with "M4" "8.8" into "6061" 9mm
+    load lift 20N along y on near far
+    load bump 20N along back z on near far
+    load nod 3Nm along z on near far
+    load turn 3Nm along y on near far
+}
+
+// Its fork nods with the first servo about z; the second lies in it with its axis along y, 59.5 mm away.
+solid WristNod {
+    material "PA12"
+    cylinder low 22mm x 3.5mm at 0mm 0mm -22.225mm
+    cylinder high 22mm x 3.5mm at 0mm 0mm 18.725mm
+    box lower from 0mm -11mm -22.225mm to 24mm 11mm -18.725mm
+    box upper from 0mm -11mm 18.725mm to 24mm 11mm 22.225mm
+    box web from 20mm -15mm -22.225mm to 24mm 18.3mm 22.225mm
+    round crook-low 2.5mm lower.back web.left, lower.front web.left
+    round crook-high 2.5mm upper.back web.left, upper.front web.left
+    box cheek-low from 24mm -15mm -15.6mm to 54.5mm 18.3mm -12.6mm
+    box cheek-high from 24mm -15mm 12.6mm to 54.5mm 18.3mm 15.6mm
+    box rails from 24mm 15.425mm -15.6mm to 54.5mm 18.3mm 15.6mm
+    cut box label 26mm x 1.3mm x 14.4mm at 37mm 15.9mm -7.2mm
+    cut cylinder disc 20.4mm x 4mm at 59.5mm 14.8mm 0mm along y
+    hole horn-low 3.2mm in low.bottom through ring 4 across 14mm
+    hole horn-high 3.2mm in high.top through ring 4 across 14mm
+    hole hub-low 7mm in low.bottom through
+    hole hub-high 7mm in high.top through
+    hole case 2.4mm in rails.back through cone 4.2mm at 30.5mm -10.25mm, 30.5mm 10.25mm, 51.2mm -10.25mm, 51.2mm 10.25mm
+    hold horn-low horn-high
+    load nod 3Nm along z on case
+    load aside 3Nm along y on case
+    load push 20N along y on case
+}
+
+// Its fork turns with the second servo about z; the third stands on it and rolls about x.
+solid WristTurn {
+    material "PA12"
+    cylinder low 22mm x 3.5mm at 0mm 0mm -22.225mm
+    cylinder high 22mm x 3.5mm at 0mm 0mm 18.725mm
+    box lower from 0mm -11mm -22.225mm to 25mm 11mm -18.725mm
+    box upper from 0mm -11mm 18.725mm to 25mm 11mm 22.225mm
+    box web from 20mm -13mm -22.225mm to 25mm 37mm 22.225mm
+    box rib-low from 10mm 0mm -22.225mm to 25mm 37mm -18.725mm
+    box rib-high from 10mm 0mm 18.725mm to 25mm 37mm 22.225mm
+    round crook-low 4mm lower.back rib-low.left
+    round crook-high 4mm upper.back rib-high.left
+    cut box label 2.2mm x 10.5mm x 18.5mm at 23.9mm 24.5mm -9.25mm
+    cut box plugs 5mm x 5.8mm x 21mm at 22.5mm 14.2mm -10.5mm
+    hole horn-low 3.2mm in low.bottom through ring 4 across 14mm
+    hole horn-high 3.2mm in high.top through ring 4 across 14mm
+    hole hub-low 7mm in low.bottom through
+    hole hub-high 7mm in high.top through
+    hole case 2.4mm in web.left through cone 4.2mm at 8.3mm -10.25mm, 8.3mm 10.25mm, 32.75mm -10.25mm, 32.75mm 10.25mm
+    hold horn-low horn-high
+    load turn 3Nm along z on case
+    load roll 3Nm along x on case
+    load push 20N along y on case
+}

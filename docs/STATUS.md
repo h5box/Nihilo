@@ -353,6 +353,10 @@ that out: see on the first boards by how much.
   ISO 281, without heat, dirt or the weight of the discs. Neither has been held against a measured gear.
 - The drive `gear/cycloid-mj5208` is a drawing that fits together. Nobody has built it. How deep the threads in the
   rotor of its motor are, and the holes for threaded inserts, are assumed.
+- Nobody has built the links `link/arm-mj5208`. That nothing touches is computed at eight poses with all screws and
+  estimated plugs, without cables; how far the bearings of a drive and of a servo give way under a load beside their axis is not
+  computed. A drive weighs about 1.7 kg, so three of them make an arm with small servos for the wrist: stretched out
+  it asks 2.8 Nm of the shoulder, and 4.6 Nm with 0.5 kg at the flange. Six drives in a row could not lift themselves.
 - The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against
   the walls, sizes and corners that two makers publish. Not looked at: how thin and long the tool has to be, how the
   block is clamped, threads, tolerances of fits, warping. Nobody quotes a price for it, and what it costs is not in

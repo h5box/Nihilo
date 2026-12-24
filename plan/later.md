@@ -182,3 +182,8 @@ one line: `buck: Buck24to5(amps: 2A)`.
   each part taken away in turn, and a test must fail. Compare the quiet numbers (ripple, efficiency, temperature) with the
   datasheet's example circuit and name the page.
 - `nihilo explain` lists the blocks before the parts, and the template's AGENTS.md says to look there first.
+
+## 12. A rod to the elbow
+
+With the elbow's drive at the shoulder and a parallelogram to the forearm, an arm of the same drives lifts about three times as
+much. The description of a machine knows only trees of joints: it needs closed loops, in `dynamics` as well.
