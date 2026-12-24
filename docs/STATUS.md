@@ -204,6 +204,11 @@ the package.
 | BMP581 | the voltages at which it starts and stops are estimates; what it draws while it measures is its published peak; `STATUS` never shows the ready core. Left out: SPI, I3C, noise, the FIFO and the memory for users, and who turns one of those two on is told |
 | VEML7700 | the light is that of the white LED with which its maker calibrates; the white channel shows the same as the other one; a change of the configuration starts the measurement anew, and reading the flags clears them: neither is published. The formula of the application note is taken for every gain |
 | LTR-303ALS-01 | the light is that of the cold white LED of its datasheet, with a fixed share of infrared; what is written in the first 100 ms is ignored; the interrupt follows the last measurement. The driver's formula is that of an appendix which the published datasheet names and does not contain |
+| BH1750FVI | the voltage at which it stops, that a new command ends a measurement that runs, and that the coarse mode counts in steps of four are estimates. Left out: noise, the dark counts, the colour of the light, and a second reset by DVI while VCC stays |
+| SHT30-DIS | left out: clock stretching, which is told; the alert with its limits, so ALERT stays low; noise, and how slowly it follows the air |
+| SHTC3 | left out: clock stretching, which is told; noise, the larger errors at the ends of the ranges, and how slowly it follows the air |
+| SGP40 | its raw signal is 30000 at 0.5 ppm of ethanol, follows the air with 5 s and comes near the end of the range below 0.3 ppm: estimates, like the error of its first value. The humidity that firmware sends changes nothing. Left out: noise and the drift of the first hour |
+| SCD40 | how long a peak of its current lasts is an estimate that gives the published mean; temperature and humidity follow at once. Left out: noise, what pressure, altitude and recalibration change, the self-calibration, and that settings outlive the supply |
 | AP2112K | the 60 ohm that discharge its output need 2.5 V at the input, and take up to 10 ms to notice that it has gone |
 | WS2812B | pulses between the limits of the datasheet are decided at 480 ns |
 | TS-1187A | the contact bounces for up to 10 ms, as in a comparable switch of another maker |
