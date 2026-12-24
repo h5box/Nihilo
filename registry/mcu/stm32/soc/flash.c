@@ -237,6 +237,8 @@ static void flash_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         c->flash.acr = value & 0x00041f0f;
         if (value & BIT(11)) /* ICRST */
             memset(&c->cache, 0, sizeof c->cache);
+        if (value & BIT(12)) /* DCRST */
+            memset(&c->data_cache, 0, sizeof c->data_cache);
         clocks_update(p, c);
         break;
     case FLASH_KEYR:

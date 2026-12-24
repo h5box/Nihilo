@@ -228,7 +228,7 @@ typedef struct comparator {
 } comparator;
 
 /* RM 3.3.5 and 5.3.4: the cache for instructions, and the reads of 64 bits that fill one of its lines */
-enum { CACHE_LINES = 32, CACHE_READS = 4 };
+enum { CACHE_LINES = 1024 / 8, DATA_CACHE_LINES = 256 / 8 };
 
 struct chip {
     nh_cortex core; /* has to be first */
@@ -252,7 +252,7 @@ struct chip {
     bool dac_shown[DACS][2]; /* the pad is connected to the converter's source */
     uint32_t pwr_cr5;        /* only a loss of the supply resets it, RM 6.4.22 */
     uint64_t clocked_with;   /* what the core has been told: the period of HCLK and the wait states */
-    uint32_t waits_with, fills_with;
+    uint32_t waits_with, fills_with, data_with;
     double amps;
 
     /* Everything from here on returns to its initial value on a reset. */
@@ -278,6 +278,7 @@ struct chip {
         uint32_t erases, erasing; /* bytes from where, and how many; 0 while it programs */
     } flash;
     NH_CACHE(CACHE_LINES) cache;
+    NH_CACHE(DATA_CACHE_LINES) data_cache;
     uint32_t open[(BLOCKS + 31) / 32]; /* blocks that take accesses, bit = number of the block */
 
     port port[PORTS];

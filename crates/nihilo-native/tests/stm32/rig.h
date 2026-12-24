@@ -82,6 +82,10 @@ double rig_hertz(void);
 int rig_wait(void);
 /* What a line costs that the cache for instructions lacks; whether anything is in there */
 int rig_fill(void);
+/* The same for what the program reads, and what a read costs without that cache */
+int rig_data_fill(void);
+int rig_data_wait(void);
+bool rig_data_cached(void);
 void rig_fetches(void);
 bool rig_cached(void);
 bool rig_runs(void);

@@ -356,9 +356,9 @@ STM32G031 does not simulate its firmware. Most drivers are tested against the mo
 still: compiled for the computer that tests them, their accesses to registers reach the model. That
 shows whether they do what `hal.h` promises, not how long they take. In `registry/mcu/stm32/test`
 the real instructions convert, put out pulses, keep time, talk and drive a bridge, and in
-`crates/nihilo-native/tests/drivers` they keep settings in flash over a loss of the supply. The cache
-for instructions is computed; that filling one of its lines takes four accesses to the flash, wait
-states included, is an estimate. The cache for data and the prefetch are not computed.
+`crates/nihilo-native/tests/drivers` they keep settings in flash over a loss of the supply. Both caches
+of the flash are computed: what is missing comes with one read of 64 bits and costs the wait states, as RM0440 5.3.4
+tells. The chip gives up 32 bytes in a row at once, which are 8 bytes here. The prefetch is not computed.
 
 The converters to digital err as table 62 of DS12589 allows after a calibration: noise always, offset and
 error at full scale as far as a scenario or the red team sets them, for neighbouring converters to opposite
@@ -731,7 +731,7 @@ the package.
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
 | ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, numbers burnt into the eFuses for the ADC (within what the fields can hold), spread of the slow oscillator (30 %), current at 20 MHz, output resistance, bytes sampled in the middle of a bit |
 | ESP32-C3 with ESP-AT | all its times, see "Wireless network"; the rate of 1 Mbit/s at which it sends; how long it listens around a beacon |
-| STM32G4 | time from the end of a reset to the first instruction, time for VOSF beside the boost and for a change of the system clock, factors that the ADC's calibration finds and its error without them, output resistance of the DAC, time to fill a line of the cache; an edge at a pin reaches the converter's trigger only if its line of EXTI lets it through |
+| STM32G4 | time from the end of a reset to the first instruction, time for VOSF beside the boost and for a change of the system clock, factors that the ADC's calibration finds and its error without them, output resistance of the DAC; an edge at a pin reaches the converter's trigger only if its line of EXTI lets it through |
 | MLT-8530 | inductance 500 uH |
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
 | SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms; a supply that changes faster than 20 V/ms is noted when it comes up, not later |
