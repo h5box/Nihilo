@@ -676,6 +676,27 @@ fn complaints(s: &Sourcing) -> Vec<String> {
     out
 }
 
+/// The part number says which ceramic it is, and EIA-198 how warm that may become.
+#[test]
+fn a_capacitor_bears_what_its_ceramic_does() {
+    let registry = registry();
+    let rows = String::from_utf8(registry.get("passive").unwrap().files["capacitors.csv"].to_vec()).unwrap();
+    let mut lines = rows.lines().map(|l| l.split(',').collect::<Vec<_>>());
+    let head = lines.next().unwrap();
+    let column = |name: &str| head.iter().position(|h| *h == name).unwrap();
+    let (mpn, ambient) = (column("mpn"), column("ambient"));
+    for row in lines {
+        let letters = row[mpn];
+        let highest = match (letters.get(..2), letters.get(4..5)) {
+            (Some("CL"), Some("A")) => 85,
+            (Some("CL"), Some("B" | "C")) | (Some("06"), Some("B")) => 125,
+            (Some("CC"), _) if letters.contains("X7R") || letters.contains("NPO") => 125,
+            _ => panic!("which ceramic is {letters}? Teach this test the numbers of its maker"),
+        };
+        assert_eq!(row[ambient], format!("-55C..{highest}C"), "{letters}");
+    }
+}
+
 /// What programs write into files that we may not pass on.
 const MARKS: &[&str] = &[
     "(kicad_",
