@@ -1,0 +1,48 @@
+// What somebody writes who has read `nihilo explain block/higher-of-two` and nothing else: a battery and a wall supply.
+use block/higher-of-two
+use connector/amass
+use connector/screw-terminal
+use passive
+use world/bench-load
+use world/bench-touch
+
+device User {
+    net BAT 24V amps 5A
+    net WALL 24V amps 5A
+    net GND ground
+    net VIN 24V amps 5A
+    j_bat: Xt30Plug
+    j_bat.PLUS -- BAT
+    j_bat.MINUS -- GND
+    j_wall: Screw2
+    j_wall.P1 -- WALL
+    j_wall.P2 -- GND
+    x: HigherOfTwo
+    x.in_a -- BAT
+    x.in_b -- WALL
+    x.gnd -- GND
+    x.vout -- VIN
+    VIN -- hold: Cap(10uF, volts: 50V) -- GND
+    harness {
+        a: Source(50mohm)
+        a.P -- BAT
+        a.N -- GND
+        b: Source(50mohm)
+        b.P -- WALL
+        b.N -- GND
+        load: BenchLoad
+        load.P -- VIN
+        load.N -- GND
+    }
+    limits { ambient 0C..60C }
+    board {
+        size 50mm x 40mm
+        place j_bat edge left
+        place j_wall edge right
+    }
+}
+
+scenario works for 60ms {
+    at 0s { set a.volts 28V; set b.volts 24V; set load.amps 5A }
+    expect volts VIN 23V..30V from 10ms
+}
