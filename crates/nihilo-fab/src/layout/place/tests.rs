@@ -10,7 +10,7 @@ use crate::layout::letters::letters;
 use crate::layout::{devices, legible, side_by_side};
 use nihilo_geom::Shape;
 use nihilo_geom::copper::Origin;
-use nihilo_geom::place::{Footing, clashes, fixed, misses, outline};
+use nihilo_geom::place::{Clash, Footing, clashes, fixed, misses, outline};
 use nihilo_geom::surface::{INK_GAP_MM, Mark, ink, openings};
 use nihilo_ir::{Design, Layer, Layout, PinRef, Placement, SilkText};
 
@@ -184,6 +184,21 @@ fn room_for_the_names_of_pins_agrees_with_the_letters() {
 }
 
 /// The parts of every repeated circuit by their names, unit by unit.
+/// The pads of two lights can come as close as 2 mm, where the lights stand exactly in
+/// line and touch. Whoever is told that a wish is impossible will give it up.
+#[test]
+fn no_wish_is_blamed_that_can_be_kept() {
+    let blamed = |board: &'static str| {
+        let r = devices::Recipe { board, chain: 11, sensors: 1, lights: 3, links: 1, ..Default::default() };
+        let d = devices::design_of(&r.source((62.5, 16.0)));
+        let trouble = ["px5", "px0", "link0", "px3"].map(|p| (d.part_by_path(p).unwrap(), None, Clash::Outline));
+        super::fit::torn(&d, &trouble).map(|e| e.message)
+    };
+    assert_eq!(blamed("place px5 near px10.DIN within 2.08mm"), None);
+    let impossible = "no place keeps the wish `place px5 near px10.DIN within 1.9mm`";
+    assert_eq!(blamed("place px5 near px10.DIN within 1.9mm").as_deref(), Some(impossible));
+}
+
 fn repeated(d: &Design) -> Vec<(Order, Vec<Vec<String>>)> {
     let m = Model::new(d);
     let name = |i: &usize| d.parts[m.items[*i].part.unwrap()].path.clone();
