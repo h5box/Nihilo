@@ -1420,7 +1420,8 @@ asks for, or dirt and moisture make a path for a current. An error lies below
 IPC-2221B for a voltage that surely occurred in a scenario: from 31 to 100 V 0.13 mm under the solder
 mask, 0.1 mm inside the board, 0.4 or 0.5 mm between pads of two parts. A warning lies below 0.3 mm
 under the mask and 0.65 mm between pads, or takes the voltage that the extremes of both nets allow:
-a boot supply that rides on its switch looks like more volts than it has.
+a boot supply that rides on its switch looks like more volts than it has. Each error stands for itself; warnings are
+one, about the worst pair, and `data.others` has the rest.
 
 Move the parts or tracks apart, or raise `clearance` in `rules` for the whole board. Pads of the same
 part are as its maker made them and do not count. This is no judgement on mains voltage or on

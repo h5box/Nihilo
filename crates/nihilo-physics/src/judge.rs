@@ -67,7 +67,7 @@ pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     out.0.extend(r.stated.iter().filter_map(|x| never_flowed(d, x)));
     out.0.extend(r.shunts.iter().filter_map(|x| wrong_current(d, x)));
     out.0.extend(r.hot_loops.iter().filter_map(|x| overshoot(d, x)));
-    out.0.extend(r.spacings.iter().filter_map(|x| too_close(d, x)));
+    out.0.extend(all_too_close(d, &r.spacings));
     out.0.extend(r.contacts.iter().filter_map(|x| loaded_contact(d, x)));
     for e in &r.edges {
         out.0.extend(slow_edge(d, e));
@@ -663,6 +663,32 @@ fn side(layer: CopperName) -> String {
         CopperName::Bottom => "on the solder side".into(),
         CopperName::Inner(n) => format!("in layer {} from above", n + 1),
     }
+}
+
+/// Pairs that a warning about many of them names beside the worst.
+const NAMED: usize = 3;
+
+/// Every error for itself, and one warning for all that are closer than others would have it: one `clearance`
+/// for the board makes all of them, and one line repairs them.
+fn all_too_close(d: &Design, all: &[Spacing]) -> Vec<Diag> {
+    let (mut out, mut near): (Vec<Diag>, Vec<Diag>) =
+        all.iter().filter_map(|x| too_close(d, x)).partition(|x| x.severity == Severity::Error);
+    let share = |x: &Diag| x.data["gap_mm"].as_f64().unwrap_or(0.0) / x.data["better_mm"].as_f64().unwrap_or(1.0);
+    near.sort_by(|a, b| share(a).total_cmp(&share(b)));
+    let mut near = near.into_iter();
+    let Some(mut worst) = near.next() else { return out };
+    let rest: Vec<Diag> = near.collect();
+    if !rest.is_empty() {
+        let name = |x: &Diag| format!("{} and {}", x.subject[0], x.subject[1]);
+        let mut named: Vec<String> = rest.iter().take(NAMED).map(name).collect();
+        if rest.len() > NAMED {
+            named.push(format!("{} pairs more", rest.len() - NAMED));
+        }
+        worst.message += &format!("; the same goes for {}", named.join(", "));
+        worst.data["others"] = rest.iter().map(|x| json!({ "nets": x.subject, "numbers": x.data })).collect();
+    }
+    out.push(worst);
+    out
 }
 
 /// By the standard and the voltage that is certain it is an error, by what others ask for and the
