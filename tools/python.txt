@@ -5,6 +5,7 @@ mujoco==4.2.0
 networkx==3.7
 numpy==2.5.5
 pillow==13.0.0
+ruckig==0.19.4
 scikit-fem==12.0.2
 scipy==1.18.1
 trimesh==5.2.6

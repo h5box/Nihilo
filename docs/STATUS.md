@@ -314,6 +314,11 @@ that out: see on the first boards by how much.
 in tests around a motor that is calculated, with an average bridge. What that leaves out stands at the
 end of the document about the joint in the repository of Nihilo.
 
+`firmware/motion` plans in joints, not in space: a tool that has to follow a straight line needs points on
+that line first, and between points a joint comes to rest. It knows limits of speed, acceleration and jerk, no
+limits of place and no torque. A goal that comes while a joint moves is reached by a way that in one case of fifty is
+noticeably slower than the fastest, by 28 % at most in the tests. Nobody has timed it on a chip.
+
 ## The page for people
 
 - It is in English and Chinese, and so is `test.py`, which leads through the test of finished

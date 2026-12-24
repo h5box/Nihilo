@@ -15,6 +15,8 @@ const FILES: &[(&str, &str)] = &[
     ("firmware/joint-can/joint_can.c", include_str!("../../../registry/firmware/joint-can/joint_can.c")),
     ("firmware/joint-can/joint_node.h", include_str!("../../../registry/firmware/joint-can/joint_node.h")),
     ("firmware/joint-can/joint_node.c", include_str!("../../../registry/firmware/joint-can/joint_node.c")),
+    ("firmware/motion/motion.h", include_str!("../../../registry/firmware/motion/motion.h")),
+    ("firmware/motion/motion.c", include_str!("../../../registry/firmware/motion/motion.c")),
     ("bench.h", include_str!("joint/bench.h")),
     ("bench.c", include_str!("joint/bench.c")),
     ("wire.c", include_str!("joint/wire.c")),
@@ -26,8 +28,8 @@ fn cc() -> Cc {
 }
 
 /// Where the files find each other's headers.
-fn includes(dir: &Path) -> [String; 3] {
-    ["", "firmware/foc", "firmware/joint-can"].map(|d| format!("-I{}", dir.join(d).display()))
+fn includes(dir: &Path) -> [String; 4] {
+    ["", "firmware/foc", "firmware/joint-can", "firmware/motion"].map(|d| format!("-I{}", dir.join(d).display()))
 }
 
 fn sources(dir: &Path) -> impl Iterator<Item = PathBuf> {
@@ -137,7 +139,7 @@ fn it_builds_for_chips() {
             let outside: Vec<&str> = text
                 .lines()
                 .filter_map(|l| l.strip_prefix("declare "))
-                .filter(|l| !["@llvm.", "@foc_", "@joint_"].iter().any(|own| l.contains(own)))
+                .filter(|l| !["@llvm.", "@foc_", "@joint_", "@motion_"].iter().any(|own| l.contains(own)))
                 .collect();
             assert!(outside.is_empty(), "{chip}: {file} calls {outside:?}");
         }
