@@ -290,7 +290,12 @@ fn heights(f: &Facts, out: &mut Diags) {
 
 fn size(f: &Facts, out: &mut Diags) {
     let Some(limit) = f.d.limits.size_mm.filter(|_| f.d.is_too_large()) else { return };
-    let (outer, what) = (f.d.size_mm(), if f.d.enclosure.is_some() { "enclosure" } else { "board with its parts" });
+    let what = match f.d.enclosure {
+        Some(_) if f.d.stands_out_mm() > 0.0 => "enclosure with what stands out of its lid",
+        Some(_) => "enclosure",
+        None => "board with its parts",
+    };
+    let outer = f.d.size_mm();
     // Rounded to a tenth, a little too much would look like enough.
     let show = |(x, y, z): (f64, f64, f64)| [x, y, z].map(|v| format!("{}", (v * 1000.0).round() / 1000.0)).join(" x ");
     let mut d = Diag::error("C032", format!("the {what} becomes {} mm, the limit is {} mm", show(outer), show(limit)));

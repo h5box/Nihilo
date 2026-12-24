@@ -74,7 +74,7 @@ monitor 0.1.0: 7 scenarios passed, 22 promises kept
 attacks   274 survived
 heat      usb.ldo at 62 C inside, with 50 C around the device
 test      finds 65 % of 210 assembly mistakes
-outside   54.8 x 42.8 x 14.9 mm, no lower because of oled; link stands 0.3 mm out of its window; oled lies 3.2 mm deep in its window; dled lies 7.6 mm deep in a hole of 2 mm: out of sight from 7 degrees aside
+outside   54.8 x 42.8 x 14.9 mm, and 1.0 mm stand out of the lid, no lower because of oled; link stands 0.3 mm out of its window; oled lies 3.2 mm deep in its window; dled lies 7.6 mm deep in a hole of 2 mm: out of sight from 7 degrees aside
 cost      5.67 USD per device at 100 pieces, shipping and taxes not included
           parts 3.66, bare boards 0.33, set-up and stencil 0.34, feeders 0.32, surface joints 0.48, joints by hand 0.17, printed plastic 0.35, screws 0.03
 

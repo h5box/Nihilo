@@ -138,7 +138,9 @@ they are conductances into the same node.
 - Digital and analog pins have protection that conducts beyond the supplies. What
   goes through it is recorded per pin.
 - A behavioural model is off, high-impedance and draws nothing until its supply
-  exceeds `supply_on`; it stops below `supply_off` and starts from zeroed state.
+  exceeds `supply_on`; it stops below `supply_off` and starts from zeroed state,
+  10 us later at the earliest. After less than 1 ms of life the pause is twice as long
+  as the last one, up to 1 ms.
 - At time 0 everything is discharged.
 
 [analog.md](../crates/nihilo-native/rt/analog.md) has the equations, how the

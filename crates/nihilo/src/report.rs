@@ -40,7 +40,7 @@ pub fn short(d: &Design, r: &Results) -> String {
 pub fn size_and_cost(d: &Design, c: &CostReport, housed: bool) -> String {
     let mut s = String::new();
     if let Some((x, y, z)) = d.outer_mm() {
-        let _ = write!(s, "outside   {x:.1} x {y:.1} x {z:.1} mm");
+        let _ = write!(s, "outside   {x:.1} x {y:.1} x {z:.1} mm{}", standing_out(d));
         if let Some(p) = d.tallest() {
             let _ = write!(s, ", no lower because of {}", d.parts[p].path);
         }
@@ -60,6 +60,14 @@ pub fn size_and_cost(d: &Design, c: &CostReport, housed: bool) -> String {
     let worth_a_word = items.filter(|(_, usd)| *usd >= 0.01).map(|(what, usd)| format!("{what} {usd:.2}"));
     let _ = writeln!(s, "          {}", worth_a_word.collect::<Vec<_>>().join(", "));
     s
+}
+
+/// What is not in the size of the enclosure.
+fn standing_out(d: &Design) -> String {
+    match d.stands_out_mm() {
+        0.0 => String::new(),
+        mm => format!(", and {mm:.1} mm stand out of the lid"),
+    }
 }
 
 /// Who looks from the side at a light at the bottom of a hole does not see it. About the
@@ -159,7 +167,7 @@ fn board(d: &Design, r: &Results, s: &mut String) {
         l.vias.len()
     );
     if let Some((x, y, z)) = d.outer_mm() {
-        let _ = writeln!(s, "\nEnclosure: {x:.1} x {y:.1} x {z:.1} mm outside.");
+        let _ = writeln!(s, "\nEnclosure: {x:.1} x {y:.1} x {z:.1} mm outside{}.", standing_out(d));
     }
 }
 
@@ -431,7 +439,7 @@ mod tests {
             "cost      4.60 USD per device at 100 pieces, its enclosure, shipping and taxes not included\n",
             "\n          parts 4.10, bare board 0.50\n",
             "outside   ",
-            " mm, no lower because of ",
+            " mm stand out of the lid, no lower because of ",
             "; oled lies ",
         ] {
             assert!(short(&d, &r).contains(line), "{line}");

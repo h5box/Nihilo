@@ -322,6 +322,11 @@ fn hundred_of_the_example() {
     let (d, l) = sentinel_board();
     let s = Read::new(order_sheet(d, l, 100));
     assert!(s.text.contains("Then order 5 first"));
+    let few = format!(
+        "The 5 come to about {:.0} USD together, without the printed enclosure, shipping and taxes.",
+        5.0 * cost(d, l, 0.0, 5).total_usd
+    );
+    assert!(s.flat("How to order sentinel 0.1.0").contains(&few), "{few}");
     assert_eq!(s.choice("Switch on the assembly", "type of assembly"), "**Standard**");
     assert_eq!(s.choice("Choose the board", "PCB Qty"), "100, or the next larger number there is");
     let remark = s.flat("Switch on the assembly");
