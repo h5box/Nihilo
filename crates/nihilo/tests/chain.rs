@@ -36,6 +36,12 @@ fn from_nothing_to_an_order_and_back() {
     {
         assert!(fab.join(file).exists(), "{file}");
     }
+    // Nothing in it tells how long the computer took: another one makes the same.
+    for (report, first) in [("sim", "/0"), ("redteam", "")] {
+        let text = std::fs::read(fab.join(format!("report/{report}.json"))).unwrap();
+        let first = serde_json::from_slice::<Value>(&text).unwrap().pointer(first).unwrap().clone();
+        assert!(first["seconds"].as_f64().unwrap() > 0.0 && first.get("host_seconds").is_none(), "{report}");
+    }
     assert_eq!(fine(nihilo(&project, &["view"]))["result"]["package"], true);
 
     // One more line in the source, and the package is about another device.

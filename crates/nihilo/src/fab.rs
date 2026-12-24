@@ -9,7 +9,7 @@ use nihilo_ir::*;
 use nihilo_lab::{RedteamOptions, Watch, coverage, sheet, test_plan};
 use nihilo_mech::{Enclosure, Solid, jig};
 use nihilo_native::Firmware;
-use serde_json::json;
+use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
@@ -107,7 +107,7 @@ impl Fab {
             k.found.push(Diag::note("F040", "build/fab still holds an earlier package").help(help));
         }
         let mut text = "no package: a factory gets nothing that is known to fail\n".to_string();
-        let mut result = serde_json::Value::Null;
+        let mut result = Value::Null;
         // What ran is worth a look, unless the source is another one by now.
         if touched.is_empty() && !k.runs.is_empty() && !ctx.cancelled() {
             let (words, page) = view::drawn(&s.project, &k.scene(&s.design, &s.remarks(&k.found), false))?;
@@ -207,7 +207,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     Outcome { text, result: b, images, ..s.outcome(k.found) }
 }
 
-fn board(d: &Design, l: &Layout) -> serde_json::Value {
+fn board(d: &Design, l: &Layout) -> Value {
     let um = |mm: f64| (mm * 1000.0).round() / 1000.0;
     let length: f64 = l.tracks.iter().map(|t| (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1)).sum();
     let place = |p: &Placement| json!({ "part": d.parts[p.part].path, "refdes": d.parts[p.part].refdes, "x_mm": um(p.x_mm), "y_mm": um(p.y_mm), "rot_deg": p.rot_deg, "layer": p.layer });
@@ -235,6 +235,18 @@ fn image_path(d: &Design) -> String {
     format!("firmware/{}.bin", nihilo_fab::file_name(d))
 }
 
+/// Without the time that the computer took: the same source makes the same package.
+fn timeless(mut report: Value) -> Value {
+    let reports = match &mut report {
+        Value::Array(all) => all.as_mut_slice(),
+        one => std::slice::from_mut(one),
+    };
+    for object in reports.iter_mut().filter_map(Value::as_object_mut) {
+        object.remove("host_seconds");
+    }
+    report
+}
+
 fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -> Result<Package, Diags> {
     let (d, l) = (&s.design, &r.layout);
     let mut p = Package::new(d, source);
@@ -254,8 +266,8 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
     }
     p.add(view::IN_PACKAGE, "the device for those who decide: open it in a browser", page.as_bytes().to_vec());
     for (name, what, value) in [
-        ("sim", "all scenarios, fine tolerances", json!(sim::digest(d, &r.runs))),
-        ("redteam", "all attacks", json!(r.attacks)),
+        ("sim", "all scenarios, fine tolerances", timeless(json!(sim::digest(d, &r.runs)))),
+        ("redteam", "all attacks", timeless(json!(r.attacks))),
         ("physics", "heat, copper, edges, emissions", json!(r.physics)),
         ("cost", "what one device costs", json!(r.cost)),
         ("coverage", "which assembly mistakes the test finds", json!(r.coverage)),
