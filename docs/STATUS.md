@@ -266,17 +266,23 @@ detector is not set up; below 2.7 V the model is off, the true chip may do anyth
 there. That the housing leaves the antenna 15 mm of air on all sides, as Espressif recommends, is not checked.
 
 **Wireless network.** `radio/esp-at` is the module with the ESP32-C3 and the firmware ESP-AT that Espressif gives away: any
-controller with a serial port joins a network with it and has one TCP connection. The model answers as the published
-user guide says, whose example of a client passes line for line; it has been compared with nothing else, neither with
-the firmware itself, which is not in Nihilo, nor with a module. Not in the guide are all the times (start 0.6 s, up to
+controller with a serial port joins a network with it and has one TCP connection, or one to a broker of MQTT. The model
+answers as the published user guide says, whose examples of a client and of MQTT over TCP pass line for line; it has been
+compared neither with the firmware itself, which is not in Nihilo, nor with a module. Not in the guide are all the times (start 0.6 s, up to
 5 s of search, 0.3 s for the address, 18 s without an answer, 10 s between signs of life), where its answers have empty
 lines, and in which order it tells of a lost network and a lost connection: estimates or from memory, and the driver relies
-on none of them. The model is a station: no access point of its own, one connection, no UDP, TLS, MQTT, HTTP or Bluetooth, no
+on none of them. The model is a station: no access point of its own, one connection, no UDP, TLS, HTTP or Bluetooth, no
 passthrough, no sleep, no flow control; each such command is a fault with its name. So what is sent goes out in the
 clear. The current is that of the datasheet, 350 mA for as long as a packet takes at 1 Mbit/s and 84 mA while it listens,
 and between two beacons it is taken to run at 21 mA. The network, `world/wlan`, has an access point with two names to
 choose from, no distance, no neighbours and no losses, and a server that takes one connection. That its bytes are
-printed is all it does: nothing leads from there to a real network. The module comes from the factory
+printed is all it does: nothing leads from there to a real network. MQTT is version 3.1.1 in real packets: an independent
+broker, aMQTT 0.12.2, answered the client's with the same bytes as `MqttBroker` in `world/wlan`, but for a message of quality 0
+that it raised to 1, and its decoder reads all packets of both. That was done once by hand and is no test. Quality 2,
+messages above 1024 bytes and sessions that outlast a connection are faults; that the client seeks the broker again after
+10 s is from the source of Espressif's library, the 100 ms that `AT+MQTTCLEAN` takes an estimate. The driver needs 420 of the
+2048 bytes of RAM of a CH32V003 in `examples/room-climate`, stack included, which only publishes; who subscribes adds an
+inbox and has to look every 11 ms, for the model of the module does not wait for a full receive buffer of 128 bytes. The module comes from the factory
 without the firmware. Nihilo says so where the parts are listed, but neither brings it nor writes it; the production test
 finds a module without it only if a scenario expects what the server hears. No device with it has been built, and none has been
 measured or approved for its radio.
