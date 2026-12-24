@@ -29,7 +29,7 @@ pub fn tracks(s: &Scene, out: &mut Faults) {
             owners: vec![Owner::Wires(t.net)],
             text: format!("a track of {net} is {} mm wide", short(t.width_mm)),
             at: ((t.from.0 + t.to.0) / 2.0, (t.from.1 + t.to.1) / 2.0),
-            layer: Some(t.layer),
+            layer: Some(s.d.board.copper_name(t.layer)),
             mm: Some((t.width_mm, must)),
             help: "make it wider".into(),
             subject: vec![net],
@@ -161,7 +161,7 @@ impl Neck {
 
 /// All necks in the copper of one net on one layer, the narrowest first: lines from rim
 /// to rim through the copper, shorter than a track is wide, that do not just cut a corner.
-pub fn necks(s: &Scene, layer: Layer, net: NetId, copper: &[Polygon]) -> Vec<Neck> {
+pub fn necks(s: &Scene, layer: nihilo_ir::Copper, net: NetId, copper: &[Polygon]) -> Vec<Neck> {
     let limit = s.d.board.rules.track_mm - 2.0 * NECK_MM;
     let own = s.copper[layer.index()].iter().filter(|c| c.net == Some(net));
     let slim: Vec<&Shape> = own.filter_map(|c| solid_width(s, c).filter(|(_, w)| *w < limit)).map(|(shape, _)| shape).collect();
@@ -303,7 +303,7 @@ fn middle(a: Point, b: Point) -> Point {
 /// The copper of one net on one layer as far as it carries: shrunk by half a track, less
 /// what a neck may lack and the same again, so that whatever falls apart here is a neck.
 /// What is narrow as a whole, and told as such, is taken as wide as it ought to be.
-pub fn sturdy(s: &Scene, layer: Layer, net: NetId) -> Vec<Polygon> {
+pub fn sturdy(s: &Scene, layer: nihilo_ir::Copper, net: NetId) -> Vec<Polygon> {
     let must = s.d.board.rules.track_mm;
     let by = must / 2.0 - 2.0 * NECK_MM;
     let own = s.copper[layer.index()].iter().filter(|c| c.net == Some(net));

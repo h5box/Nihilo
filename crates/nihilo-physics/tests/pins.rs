@@ -25,7 +25,7 @@ fn line(volts: &str, half_way: &str, width_mm: f64, extra: &str) -> (Design, Lay
     ));
     let mut l = Layout::default();
     put(&d, &mut l, &[("a", 10.0, 20.0, 0.0), ("half", 50.0, 20.0, 0.0), ("far", 90.0, 20.0, 0.0)]);
-    l.tracks.push(Track { net: net(&d, "V"), layer: Layer::Top, width_mm, from: (10.0, 20.0), to: (90.0, 20.0) });
+    l.tracks.push(Track { net: net(&d, "V"), layer: Copper(0), width_mm, from: (10.0, 20.0), to: (90.0, 20.0) });
     (d, l)
 }
 
@@ -73,7 +73,7 @@ fn the_densest_copper_counts_in_every_scenario() {
         l.placement(r.part).unwrap().apply((pad.x, pad.y))
     };
     let (from, far, near) = (pad("u.VOUT"), pad("far.A"), pad("near.A"));
-    let track = |width_mm: f64, to: (f64, f64)| Track { net: net(&d, "V"), layer: Layer::Top, width_mm, from, to };
+    let track = |width_mm: f64, to: (f64, f64)| Track { net: net(&d, "V"), layer: Copper(0), width_mm, from, to };
     l.tracks = vec![track(0.8, far), track(0.15, near)];
     let run = |path: &str, amps: f64| {
         let mut run = quiet_run(&d, 1.0);
@@ -92,7 +92,7 @@ fn the_densest_copper_counts_in_every_scenario() {
     assert_eq!(both.at, pin(&d, "far.A"));
     assert!(hot(both), "the hot track is forgotten");
     let (layer, x, y) = both.dense_at.unwrap();
-    assert!(layer == Layer::Top && nihilo_geom::point_segment((x, y), from, near) < 0.2, "({x}, {y}) is not on the hot track");
+    assert!(layer == CopperName::Top && nihilo_geom::point_segment((x, y), from, near) < 0.2, "({x}, {y}) is not on the hot track");
 }
 
 /// A regulator may make a little less than its nominal voltage. Together with the copper
@@ -136,7 +136,7 @@ fn beside_a_heater(width_mm: f64, least: f64) -> (Design, Layout) {
     };
     let (out, vdd, a) = (pad("u.VOUT"), pad("lamp.VDD"), pad("heater.A"));
     for (from, to) in [(out, vdd), (vdd, a)] {
-        l.tracks.push(Track { net: net(&d, "V"), layer: Layer::Top, width_mm, from, to });
+        l.tracks.push(Track { net: net(&d, "V"), layer: Copper(0), width_mm, from, to });
     }
     (d, l)
 }
@@ -233,6 +233,18 @@ fn heat_that_may_last_is_a_warning() {
     assert_eq!(judged(&d, &l, &[on_for(&d, 0.05, 1)]).len(), 0);
 }
 
+/// A second is enough for thin copper that carries what a motor takes when it is blocked.
+#[test]
+fn a_second_is_enough_for_thin_copper() {
+    let (d, l) = beside_a_heater(0.3, 3.0);
+    for (amps, wanted) in [(2.0, Severity::Warning), (5.0, Severity::Error)] {
+        let found = judged(&d, &l, &[on_for(&d, amps, 1)]);
+        assert_eq!(of(&found, "P003"), [wanted], "{found:?}");
+        let said = found.iter().any(|f| f.code == "P003" && f.message.contains("within it"));
+        assert_eq!(said, wanted == Severity::Error, "{found:?}");
+    }
+}
+
 /// A transistor that switches what hangs on a connector, 3 A of it.
 fn switch(extra: &str, volts: &str) -> (Design, Layout) {
     let d = design(&format!(
@@ -264,7 +276,7 @@ fn joined(d: &Design, l: &mut Layout, width_mm: f64, ends: &[&str]) {
     };
     let points: Vec<_> = ends.iter().map(|p| pad(p)).collect();
     for to in &points[1..] {
-        l.tracks.push(Track { net: net(d, "SW"), layer: Layer::Top, width_mm, from: points[0], to: *to });
+        l.tracks.push(Track { net: net(d, "SW"), layer: Copper(0), width_mm, from: points[0], to: *to });
     }
 }
 

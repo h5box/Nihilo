@@ -6,7 +6,7 @@ use crate::lands::Land;
 use crate::search::Field;
 use crate::tables::Listed;
 use nihilo_geom::{Grid, Point, Rect};
-use nihilo_ir::{Diag, Diags, Layer};
+use nihilo_ir::{Diag, Diags, Face};
 use std::collections::BTreeMap;
 
 /// How well a position has to be met by the middle of two pads, or by a pad.
@@ -38,7 +38,7 @@ struct Middles {
 impl Middles {
     /// The middle between any two pads that are alike, and every plated pad: some
     /// programs place a part with wires by its first one.
-    fn new(field: &Field, side: Layer) -> Middles {
+    fn new(field: &Field, side: Face) -> Middles {
         let mut out = Middles { at: Vec::new(), grid: Grid::new(1.0) };
         let on_side = |l: &Land| l.hole.is_some() || l.layer == side;
         for (i, a) in field.lands.iter().enumerate().filter(|(_, l)| on_side(l)) {
@@ -118,9 +118,8 @@ pub struct Spot {
 pub fn register(list: &[Listed], field: &Field, corner: Point, notes: &mut Diags) -> Vec<Spot> {
     let mut out = vec![Spot::default(); list.len()];
     let mut before: Option<Motion> = None;
-    for side in Layer::ALL {
-        let of_side: Vec<usize> =
-            (0..list.len()).filter(|i| list[*i].at.is_some() && list[*i].side.unwrap_or(Layer::Top) == side).collect();
+    for side in Face::ALL {
+        let of_side: Vec<usize> = (0..list.len()).filter(|i| list[*i].at.is_some() && list[*i].side.unwrap_or(Face::Top) == side).collect();
         if of_side.is_empty() || field.lands.is_empty() {
             continue;
         }

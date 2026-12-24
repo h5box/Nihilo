@@ -57,17 +57,17 @@ pub fn svg(d: &Design, l: &Layout, view: &View) -> String {
     let _ = writeln!(c.out, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{:.0}\" height=\"{:.0}\">", size.0, size.1);
     let _ = writeln!(c.out, "<rect width=\"{:.0}\" height=\"{:.0}\" fill=\"#ffffff\"/>", size.0, size.1);
     c.shape(&place::outline(&d.board, 0.0), "fill=\"#f3f1e7\" stroke=\"#333333\" stroke-width=\"2\"");
-    let near = if view.below { Layer::Bottom } else { Layer::Top };
+    let near = if view.below { Face::Bottom } else { Face::Top };
     for layer in [near.other(), near] {
-        let (copper, area) = if layer == Layer::Top { ("#c83232", "#f0b8b0") } else { ("#3264c8", "#b8c8f0") };
-        for p in l.pours.iter().filter(|p| p.layer == layer && layer == near).flat_map(|p| &p.polygons) {
+        let (copper, area) = if layer == Face::Top { ("#c83232", "#f0b8b0") } else { ("#3264c8", "#b8c8f0") };
+        for p in l.pours.iter().filter(|p| p.layer == Copper(layer as u8) && layer == near).flat_map(|p| &p.polygons) {
             c.polygon(&p.outer, &format!("fill=\"{area}\""));
             for hole in &p.holes {
                 c.polygon(hole, "fill=\"#f3f1e7\"");
             }
         }
         let faint = if layer == near { "" } else { " fill-opacity=\"0.35\"" };
-        for piece in pieces(d, l, layer) {
+        for piece in pieces(d, l, Copper(layer as u8)) {
             c.shape(&piece.shape, &format!("fill=\"{copper}\"{faint}"));
         }
     }
@@ -82,7 +82,7 @@ pub fn svg(d: &Design, l: &Layout, view: &View) -> String {
         let body = d.body(p.part);
         let ((x, y, _), (bw, bh, _)) = (body.offset_mm, body.size_mm);
         let plan = RectMm { x0: x - bw / 2.0, y0: y - bh / 2.0, x1: x + bw / 2.0, y1: y + bh / 2.0 };
-        let (line, fill) = if p.layer == near { ("#444444", "#00000022") } else { ("#aaaaaa", "none") };
+        let (line, fill) = if p.face == near { ("#444444", "#00000022") } else { ("#aaaaaa", "none") };
         c.shape(&place::rect(p, &plan), &format!("fill=\"{fill}\" stroke=\"{line}\" stroke-width=\"1.5\""));
         c.shape(&place::rect(p, &fp.courtyard), &format!("fill=\"none\" stroke=\"{line}\" stroke-width=\"0.7\" stroke-dasharray=\"4,3\""));
     }

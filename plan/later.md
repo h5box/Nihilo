@@ -76,3 +76,18 @@ example programs of the maker as judge. One that is whole is worth more than thr
 ## 6. Radio (`network`)
 
 After the ESP32-C3 is done, see `esp32.md`, number 5.
+
+## 7. A board for the main computer (`brain`)
+
+What walks or grasps with a camera has a computer that runs Linux, a joint for every motor and something
+between them. That board is always one's own: a carrier for a compute module, buses to the joints, power, an
+inertial sensor, the stop.
+
+- The module (Raspberry Pi CM5 first, Jetson Orin Nano second) is a part that is bought: its connectors with
+  every pin from the maker's table, its supplies and their order, its heat. Its software is not simulated; in
+  `nihilo sim --live` a program on the computer of the user takes its place.
+- Pairs of wires with an impedance: width and gap from the build of the board, both ways of equal length, no gap in the
+  plane below, vias in pairs, checked by a law of its own. USB 2.0 first, then USB 3, PCIe and camera
+  links. A field solver of others is the judge of the impedance.
+- Proof: `examples/brain` with CM5, two CAN FD buses, USB, an inertial sensor and the supply from 24 V, routed by the
+  program, every pair within 10 % of its impedance, KiCad without an error.

@@ -9,7 +9,7 @@ use crate::layers::{self, Layers};
 use crate::nets::Nets;
 use crate::outline::{self, Outline};
 use nihilo_geom::{Point, bounds};
-use nihilo_ir::{Diag, Diags, Layer, Polygon};
+use nihilo_ir::{Diag, Diags, Face, Polygon};
 
 /// Layers, holes, pads and nets in the coordinates of the files.
 pub struct Board {
@@ -53,12 +53,12 @@ impl Board {
     }
 
     /// Number of the net whose copper is at a point.
-    pub fn net_at(&self, layer: Layer, p: Point) -> Option<usize> {
+    pub fn net_at(&self, layer: Face, p: Point) -> Option<usize> {
         self.nets.at(layer, p)
     }
 
     /// Where parts can be soldered: middle, side (None: a plated hole) and net.
-    pub fn pads(&self) -> impl Iterator<Item = (Point, Option<Layer>, Option<usize>)> + '_ {
+    pub fn pads(&self) -> impl Iterator<Item = (Point, Option<Face>, Option<usize>)> + '_ {
         self.lands.pads.iter().map(|l| (l.at, l.hole.is_none().then_some(l.layer), l.net))
     }
 }
