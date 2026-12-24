@@ -350,7 +350,11 @@ assembler (`cpl`). KiCad turns a part on the solder side the other way round: it
 is `rot_deg` on F.Cu and `rot_deg + 180` on B.Cu.
 
 `nihilo_geom::place` says where a part may stand and how far a layout is from what the
-source wishes. The placer minimises that, `drc` and `check` report it.
+source wishes. The placer minimises that, `drc` and `check` report it. Beside the wishes and
+the length of all tracks it knows the loops of power stages, `layout/place/rings.rs`: from a
+supply through two switches in series, one of them a transistor, a shunt, ground and a
+capacitor. Which these are follows from the models of the parts. Each loop gets a capacitor
+of its own if there are enough that the source puts nowhere else.
 `nihilo_geom::copper` says what a finished layout is in copper and in holes,
 `nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
 `nihilo_geom::plunger` how much room a plunger over a button needs in the case.
