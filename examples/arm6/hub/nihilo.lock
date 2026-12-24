@@ -26,7 +26,7 @@ sha256 = "8a0958fda1ee8dbf781b96e4b392b2f0caf1af66cc3f22c9395165c7e6a9d9f7"
 
 [packages."crystal/yxc-3225"]
 version = "1.0.0"
-sha256 = "f7f12b1d643472165c8e6b7fd923b3ecc276c153c0859834554d6abbac4d34fb"
+sha256 = "d8dbc3770dcd52ebf7e674bdee1bbca99d1e13ffc1468c3a5a8c5ad6dc57acd4"
 
 [packages."diode/1n4148w"]
 version = "1.0.0"
