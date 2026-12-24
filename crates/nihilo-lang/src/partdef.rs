@@ -1753,7 +1753,14 @@ impl PartTemplate {
         let elements = self.elements(&env, at)?;
         let num = |v: &ParamValue| if let ParamValue::Num(q) = v { Some(*q) } else { None };
         Ok(Resolved {
-            value: self.params.first().and_then(|p| env.get(&p.name)).and_then(num).filter(|q| tells_parts_apart(q.unit)),
+            // Nobody asks for a microcontroller by its crystal.
+            value: self
+                .params
+                .first()
+                .filter(|_| self.def.class != PartClass::Mcu)
+                .and_then(|p| env.get(&p.name))
+                .and_then(num)
+                .filter(|q| tells_parts_apart(q.unit)),
             params: env.iter().filter_map(|(k, v)| Some((k.clone(), num(v)?))).collect(),
             options: env
                 .iter()

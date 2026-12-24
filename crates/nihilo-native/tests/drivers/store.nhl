@@ -1,0 +1,15 @@
+//! hal_store_read, hal_store_write
+//! needs HAL_HAS_STORE
+device Store {
+    @chip
+}
+scenario it for 1000ms {
+    @on
+    expect term "empty ok\nwrote ok\nback ok\nagain ok\nlast ok\n" by 400ms
+    // What was written outlasts the supply.
+    at 499ms set term.connected 0
+    at 500ms set supply.volts 0V
+    at 600ms set supply.volts 3.3V
+    at 601ms set term.connected 1
+    expect term "kept ok\n" from 601ms
+}

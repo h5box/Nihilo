@@ -151,6 +151,10 @@ typedef struct nh_talker {
     uint8_t rests;
     uint32_t levels, says_ps;
     nh_time says_from, says_next;
+    /* SPI. The same for a word: `said` and `says` count edges of the clock, `samples` has the bits that MISO
+     * had. `wire`: they are the answer, because no part gives one as a message. `clocked`: this controller
+     * has made edges since it was attached. */
+    bool wire, clocked;
     /* A character that comes as edges from somebody who does not send messages. */
     bool taking;
     uint8_t taken; /* samples */
@@ -571,6 +575,10 @@ void nh_talk_due(nh_device *d);
 void nh_talk_power(nh_device *d, int part);
 /* It is on, and its power() has returned. */
 void nh_talk_ready(nh_device *d, int part);
+/* The target of SPI that takes words at this clock or data pin, or -1; and whether the edges there are those
+ * of words, which it gets as such. */
+int nh_talk_words(int part, int pin);
+bool nh_talk_twice(const nh_device *d, int target);
 void nh_talk_edge(nh_device *d, int part, int pin, bool high);
 /* Something has changed: what a pin is told, a parameter, a net held from outside. */
 void nh_talk_pin(nh_device *d, int pin);

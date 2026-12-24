@@ -19,10 +19,12 @@ struct Chip {
     package: &'static str,
     /// It and its supplies, between `V3V3` and `GND`; what stands for a crystal keeps its pins.
     wiring: &'static str,
+    /// For a pin that can stop the bridge of a motor by itself
+    trip: &'static str,
 }
 
 const CHIPS: &[Chip] = &[
-    Chip { name: "ch32v003", package: "mcu/ch32v003", wiring: "mcu: Ch32v003\nmcu.VDD -- V3V3\nmcu.VSS -- GND\n" },
+    Chip { name: "ch32v003", package: "mcu/ch32v003", wiring: "mcu: Ch32v003\nmcu.VDD -- V3V3\nmcu.VSS -- GND\n", trip: "" },
     Chip {
         name: "stm32g431",
         package: "mcu/stm32",
@@ -30,6 +32,17 @@ const CHIPS: &[Chip] = &[
                  mcu.VDD_24 -- V3V3\nmcu.VDD_36 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDDA -- V3V3\nmcu.VREF -- V3V3\nmcu.VBAT -- V3V3
                  mcu.VSS_23 -- GND\nmcu.VSS_35 -- GND\nmcu.VSS_47 -- GND\nmcu.VSSA -- GND
                  mcu.PF0 -- crystal: Res(100k) -- mcu.PF1\n",
+        trip: "mcu.in(trip, pin: PB12)",
+    },
+    Chip {
+        name: "stm32g474",
+        package: "mcu/stm32",
+        wiring: "mcu: Stm32g474rb(hse: 8MHz)
+                 mcu.VDD_16 -- V3V3\nmcu.VDD_32 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDD_64 -- V3V3
+                 mcu.VDDA -- V3V3\nmcu.VREF -- V3V3\nmcu.VBAT -- V3V3
+                 mcu.VSS_15 -- GND\nmcu.VSS_31 -- GND\nmcu.VSS_47 -- GND\nmcu.VSS_63 -- GND\nmcu.VSSA -- GND
+                 mcu.PF0 -- crystal: Res(100k) -- mcu.PF1\n",
+        trip: "mcu.in(trip, pin: PB12)",
     },
 ];
 
@@ -73,6 +86,7 @@ fn project(chip: &Chip, case: &str, text: &str) -> Project {
     p.manifest.device.firmware = vec!["fw/main.c".into()];
     let wired = text
         .replacen("    @chip\n", &format!("net V3V3 3.3V\nnet GND ground\n{}{AROUND}", chip.wiring), 1)
+        .replace("@trip", chip.trip)
         .replace("    @on\n", "    at 0s set supply.volts 3.3V\n");
     let used = format!("use {}\nuse passive, world/bench-supply, world/terminal\n", chip.package);
     p.overlay.insert(p.manifest.device.hardware.clone(), used + &wired);
@@ -176,24 +190,9 @@ fn every_chip_does_what_hal_h_promises() {
     assert!(failures.is_empty(), "{} of {} failed:\n{}", failures.len(), trials.len(), failures.join("\n"));
 }
 
-/// Every function of the headers is named by a case, or by the list of those that wait for one.
+/// Every function of the headers is named by a case.
 #[test]
 fn every_function_has_a_case() {
-    const NOT_YET: &[&str] = &[
-        "hal_dac_write",
-        "hal_motor_clear",
-        "hal_motor_duty",
-        "hal_motor_init",
-        "hal_motor_on",
-        "hal_motor_tripped",
-        "hal_store_read",
-        "hal_store_write",
-        "hal_usb_connected",
-        "hal_usb_get",
-        "hal_usb_init",
-        "hal_usb_puts",
-        "hal_usb_write",
-    ];
     let named: BTreeSet<String> =
         cases().iter().flat_map(|(_, text)| text.lines().filter(|l| l.starts_with("//!"))).flat_map(words).collect();
     let headers = std::fs::read_dir(here("../fw")).unwrap().map(|f| f.unwrap().path());
@@ -204,8 +203,7 @@ fn every_function_has_a_case() {
             missing.extend(name.filter(|n| n.starts_with("hal_") && !named.contains(n)));
         }
     }
-    let known: BTreeSet<String> = NOT_YET.iter().map(|n| n.to_string()).collect();
-    assert_eq!(missing.into_iter().collect::<BTreeSet<_>>(), known);
+    assert!(missing.is_empty(), "{missing:?}");
 }
 
 fn words(line: &str) -> impl DoubleEndedIterator<Item = String> + '_ {

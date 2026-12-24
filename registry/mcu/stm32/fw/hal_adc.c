@@ -1,5 +1,5 @@
-/* hal_adc.c - hal_adc_read() and hal_supply_mv() for the STM32G4 with ADC1 and ADC2. RM is RM0440 Rev 8,
- * DS the datasheet of the STM32G431, DS12589 Rev 6. */
+/* hal_adc.c - hal_adc_read() and hal_supply_mv() for the STM32G4. RM is RM0440 Rev 8, DS the
+ * datasheet of the STM32G431, DS12589 Rev 6. */
 #include "stm32.h"
 
 /* DS table 12: channels of ADC1 and ADC2. The STM32G474 has the same ones on these pins. */
@@ -21,6 +21,15 @@ uint32_t adc_channel(uint32_t adc, hal_pin pin) {
     return 0;
 }
 
+#ifdef STM32G474
+/* Pins that ADC1 and ADC2 do not reach: DS12288 Rev 6 table 12 */
+static const struct {
+    hal_pin pin;
+    uint8_t channel;
+    uint32_t adc;
+} others[] = {{HAL_PB13, 5, ADC3}, {HAL_PA8, 1, ADC5}, {HAL_PA9, 2, ADC5}};
+#endif
+
 #define ADCAL BIT(31)
 #define ADVREGEN BIT(28)
 #define VREFEN BIT(22)
@@ -31,14 +40,17 @@ void adc_sampling(uint32_t adc, uint32_t channel, uint32_t code) {
     io_change(ADC_SMPR(adc, channel), 7u << shift, code << shift);
 }
 
-/* RM 21.4.6 to 21.4.9 */
-void adc_on(void) {
-    static const uint32_t both[2] = {ADC1, ADC2};
-    if (io_get(RCC_AHB2ENR) & BIT(13))
-        return;
-    io_set(RCC_AHB2ENR, BIT(13));
+/* RM 21.4.6 to 21.4.9: two converters that share a clock */
+static void switch_on(uint32_t enable, uint32_t ccr, const uint32_t both[2]) {
+    /* DS table 60: two at a time bear 42 MHz while the supply goes away or comes, below 2.7 V. A quarter of
+     * 170 MHz is too much, so they take a sixth of SYSCLK, 28.3 MHz. */
+    if (ccr == ADC12_CCR)
+        io_change(RCC_CCIPR, 3u << 28, 2u << 28);
+    else
+        io_change(RCC_CCIPR, 3u << 30, 2u << 30);
+    io_set(RCC_AHB2ENR, enable);
     io_get(RCC_AHB2ENR);
-    io_put(ADC12_CCR, 3u << 16 | VREFEN); /* a quarter of the clock of the bus */
+    io_put(ccr, 3u << 18 | VREFEN);
     for (int i = 0; i < 2; i++) {
         io_put(ADC_CR(both[i]), 0); /* out of DEEPPWD */
         io_put(ADC_CR(both[i]), ADVREGEN);
@@ -57,7 +69,14 @@ void adc_on(void) {
         for (uint32_t channel = 1; channel <= 18; channel++)
             adc_sampling(adc, channel, SAMPLE_47_5);
     }
-    adc_sampling(ADC1, VREFINT, SAMPLE_247_5); /* DS table 24 wants 4 us, this is 5.8 */
+}
+
+void adc_on(void) {
+    static const uint32_t both[2] = {ADC1, ADC2};
+    if (io_get(RCC_AHB2ENR) & BIT(13))
+        return;
+    switch_on(BIT(13), ADC12_CCR, both);
+    adc_sampling(ADC1, VREFINT, SAMPLE_247_5); /* DS table 24 wants 4 us, this is 8.7 */
 }
 
 /* One conversion, 0..4095. Those in step with a motor may come in between. */
@@ -71,6 +90,16 @@ static uint32_t convert(uint32_t adc, uint32_t channel) {
 }
 
 uint16_t hal_adc_read(hal_adc in) {
+#ifdef STM32G474
+    for (uint32_t i = 0; i < COUNT(others); i++)
+        if (others[i].pin == in.pin) {
+            static const uint32_t both[2] = {ADC3, ADC5};
+            if (!(io_get(RCC_AHB2ENR) & BIT(14)))
+                switch_on(BIT(14), ADC345_CCR, both);
+            hal_pin_mode(in.pin, HAL_ANALOG);
+            return (uint16_t)(convert(others[i].adc, others[i].channel) * 65535 / 4095);
+        }
+#endif
     uint32_t adc = adc_channel(ADC1, in.pin) ? ADC1 : ADC2;
     adc_on();
     hal_pin_mode(in.pin, HAL_ANALOG);
@@ -80,6 +109,7 @@ uint16_t hal_adc_read(hal_adc in) {
 /* The maker measured the reference at 3.0 V, DS table 24. */
 #define VREFINT_CAL 0x1fff75aau
 
+/* The voltage of VREF+, against which hal_adc_read() measures; it is the supply where the two are joined. */
 uint32_t hal_supply_mv(void) {
     adc_on();
     uint32_t sum = 0;

@@ -18,7 +18,8 @@ enum {
 #define RESET_PULSE (20 * NH_US)     /* RM 7.1.2 */
 /* From the end of a reset to the first instruction. DS table 28 has no number; an estimate. */
 #define RESET_DELAY (10 * NH_US)
-/* RM 6.1.5 asks for a wait for VOSF and has no number for it, nor has DS; an estimate. */
+/* DS table 36: typically, and 40 us at the most, waking on HSI16 with AHB / 8. The changes to and from the
+ * boost of range 1 have no number; taken for the same, an estimate. */
 #define VOLTAGE_DELAY (20 * NH_US)
 
 /* ----------------------------------------------------------------- resets */
@@ -127,6 +128,8 @@ static void supply_current(nh_part *p, chip *c) {
         amps = c->pwr.range2 ? 0.15e-3 + 0.118e-3 * mega : 0.24e-3 + 0.139e-3 * mega;
     if (!c->pwr.range2 && !(c->pwr.cr5 & BIT(8)) && !c->held)
         amps *= 1.07; /* 1.28 V instead of 1.2 V */
+    if (c->flash.busy > c->now)
+        amps += 3.5e-3; /* DS table 46, for writing and erasing */
     if (amps == c->amps)
         return;
     c->amps = amps;
@@ -219,7 +222,7 @@ static uint32_t factory_word(nh_part *p, uint32_t addr) {
     case 0x1fff7598:
         return 0x20363253;
     case 0x1fff75e0: /* RM 48.2, in KiB */
-        return 0xffff0000u | FLASH_BYTES / 1024;
+        return 0xffff0000u | FLASH_KIB;
     case 0x1fff75a8: /* the sensor at 30 °C: 0.76 V, DS table 81; the reference */
         return (uint32_t)(0.76 / step + 0.5) | (uint32_t)(nh_stimulus(p, STIM_REFERENCE) / step + 0.5) << 16;
     case 0x1fff75c8: /* the sensor at 130 °C, 2.5 mV/K more */

@@ -191,12 +191,14 @@ checksum, its stuffing and the pause before it; on swapped wires, or while the o
 arrives damaged. Which packet follows which, retries and time-outs are up to the models of both ends.
 
 Not everybody knows messages. If somebody on the way reads edges, and always in `exact`, a serial
-character is made of edges as well, and a port that hears messages samples characters that others
-make bit by bit.
+character and a word over SPI are made of edges as well. A part with `spi()` gets the word and is not told of
+the edges that belong to it; if none that is selected has `spi()`, the answer is what MISO is at the edges.
+A port that hears characters samples those that others make bit by bit.
 
 A pulse train (`nh_pwm`, and `nh_pwm_around` with the pulse at both ends of the period) is told to those who hear it
 if all of them take it as a message; otherwise it makes edges on the wire. A part that is told may answer that it wants the
-edges, and may ask to be asked again (`nh_pulses_again`), always at the start of a period. In `exact` there are always edges.
+edges, and may ask to be asked again (`nh_pulses_again`), always at the start of a period. A part that would
+rather make its edges itself, as a timer whose pulses change, asks before whether anybody is told (`nh_pulses_heard`). In `exact` there are always edges.
 
 ### Shafts
 
@@ -484,15 +486,15 @@ have the same output as under QEMU, translated and interpreted (`tests/thumb/tra
 
 ### STM32
 
-All of them are one package, `registry/mcu/stm32`. `g431.c` is a table of what one chip has:
+All of them are one package, `registry/mcu/stm32`. `g431.c` and `g474.c` are tables of what one chip has:
 blocks of registers with address, clock enable and kind, interrupts, timers with their
-abilities, inputs of the converters. It includes `soc.c`, which knows no chip, and that the kinds of
+abilities, inputs of the converters. Each includes `soc.c`, which knows no chip, and that the kinds of
 blocks in `soc/`. A block gets reads and writes by offset only while its clock runs; outside of that
 the access is a fault, as in silicon nobody would answer. A block that is in the table and has no
 model says so when firmware touches it. Blocks that work in time have an alarm each; the one
 wake-up of the part is the earliest of all and of the core. Timers go from event to event, never
 cycle by cycle, and are compared at random with a second, slow description that does
-(`tests/stm32/timer.c`).
+(`tests/stm32/timer.c`). All test programs run for each chip; `BIG` names the pads of the G474.
 
 The drivers in `fw/` reach registers through `stm32_io.h` only. The tests of `nihilo-native` put
 another file of that name in front of it and so run the same drivers on this computer against the
@@ -1067,7 +1069,9 @@ cable in every finished device. For these runs
   voltage draws an unknown current; limits allow for anything between none and what its model
   says or 10 kohm.
 - `Session::hold_core` keeps the chip blank until `Flash`, which asks whether the chip has
-  its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm. What is
+  its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm. A chip with
+  SWDIO and SWCLK gets a contact on each, and either has to follow while the other one is held
+  the other way. What is
   measured under power before that has limits for an empty chip, so `test.py` leaves it out on
   a board that got its firmware in an earlier test, as its list of results tells.
 - What the board says before a `Send` or an act is no answer to it.

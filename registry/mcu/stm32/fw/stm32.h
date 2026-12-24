@@ -42,7 +42,12 @@ static inline void io_clear(uint32_t address, uint32_t bits) {
 #define RCC_APB2ENR (RCC_ + 0x60)
 #define RCC_CCIPR (RCC_ + 0x88)
 #define RCC_CSR (RCC_ + 0x94)
-#define FLASH_ACR 0x40022000u
+#define FLASH_ 0x40022000u
+#define FLASH_ACR (FLASH_ + 0x00)
+#define FLASH_KEYR (FLASH_ + 0x08)
+#define FLASH_SR (FLASH_ + 0x10)
+#define FLASH_CR (FLASH_ + 0x14)
+#define FLASH_ECCR (FLASH_ + 0x18)
 #define PWR_CR3 0x40007008u
 #define PWR_SR2 0x40007014u
 #define PWR_CR5 0x40007080u
@@ -121,6 +126,9 @@ static inline uint32_t cycles_of_ns(uint32_t ns) {
 
 /* Cycles since the start; goes on while the core sleeps, wraps around. */
 uint32_t ticks(void);
+/* Calls a function during which the core stands still, for up to 20 s, and interrupts with it. The time
+ * is right afterwards. */
+void stand_still(void (*during)(uint32_t), uint32_t argument);
 /* Waits, busy, until the bits have this value. False if they have not after `us`. */
 bool turns(uint32_t address, uint32_t mask, uint32_t value, uint32_t us);
 
@@ -143,6 +151,7 @@ bool turns(uint32_t address, uint32_t mask, uint32_t value, uint32_t us);
 #define TIM_EGR(tim) ((tim) + 0x14)
 #define TIM_UG BIT(0)
 #define TIM_CCMR(tim, channel) ((tim) + 0x18 + 4 * (((channel) - 1) / 2))
+#define TIM_PWM1_PRELOADED 0x68u /* OCxM and OCxPE of a channel */
 #define TIM_CCER(tim) ((tim) + 0x20)
 #define TIM_CNT(tim) ((tim) + 0x24)
 #define TIM_PSC(tim) ((tim) + 0x28)
@@ -162,11 +171,15 @@ bool turns(uint32_t address, uint32_t mask, uint32_t value, uint32_t us);
 uint32_t timer_on(uint8_t timer);
 /* The same, and everything in it as after a reset. */
 uint32_t timer_fresh(uint8_t timer);
+/* Lets the outputs of a timer on that has a switch for all of them. */
+void timer_drives(uint8_t timer);
 
 /* ------------------------------------------------------------- converters */
 
 #define ADC1 0x50000000u
 #define ADC2 0x50000100u
+#define ADC3 0x50000400u
+#define ADC5 0x50000600u
 #define ADC_ISR(adc) ((adc) + 0x00)
 #define ADC_IER(adc) ((adc) + 0x04)
 #define ADC_CR(adc) ((adc) + 0x08)
@@ -178,6 +191,7 @@ uint32_t timer_fresh(uint8_t timer);
 #define ADC_JSQR(adc) ((adc) + 0x4c)
 #define ADC_JDR(adc, rank) ((adc) + 0x7c + 4 * (rank)) /* from 1 */
 #define ADC12_CCR 0x50000308u
+#define ADC345_CCR 0x50000708u
 #define ADRDY BIT(0)
 #define EOC BIT(2)
 #define JEOS BIT(6)
@@ -186,14 +200,13 @@ uint32_t timer_fresh(uint8_t timer);
 #define JADSTART BIT(3)
 #define JADSTP BIT(5)
 
-/* Their clock is that of the buses divided by 4, 42.5 MHz: RM 21.4.3 allows 60 at the most, and in
- * step with the bus a trigger always takes the same time. A conversion to 12 bits lasts 12.5
- * of these cycles behind the sampling time (RM 21.4.16). */
-#define ADC_DIVIDER 4
+/* Their clock is SYSCLK divided by 6, 28.3 MHz; hal_adc.c says why. A trigger waits for it up to one of its
+ * cycles, 35 ns. A conversion to 12 bits lasts 12.5 of these cycles behind the sampling time (RM 21.4.16). */
+#define ADC_DIVIDER 6
 /* Codes of sampling times, RM 21.7.6, and 2 * (time + 12.5) */
-enum { SAMPLE_12_5 = 2, SAMPLE_47_5 = 4, SAMPLE_247_5 = 6 };
+enum { SAMPLE_12_5 = 2, SAMPLE_24_5 = 3, SAMPLE_47_5 = 4, SAMPLE_247_5 = 6 };
 #define ADC_BUS_CYCLES(halves) ((halves) * ADC_DIVIDER / 2)
-#define ADC_INPUT_CYCLES ADC_BUS_CYCLES(2 * 47 + 1 + 25)
+#define ADC_INPUT_CYCLES ADC_BUS_CYCLES(2 * 24 + 1 + 25)
 #define ADC_CURRENT_CYCLES ADC_BUS_CYCLES(2 * 12 + 1 + 25)
 
 /* Starts both converters, once. */

@@ -1528,7 +1528,7 @@ hears the firmware and cannot talk to it, so nothing that needs an answer is tes
 
 ### Q004 - The jig cannot write the firmware
 
-No contact reaches the programming pin. Nothing that needs a running firmware is tested.
+No contact reaches the programming pin, or only one of the two of a chip that has SWDIO and SWCLK. Nothing that needs a running firmware is tested.
 Add a test point, or buy chips that come with the firmware in them and test the boards by
 hand.
 

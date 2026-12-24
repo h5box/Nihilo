@@ -1,0 +1,64 @@
+//! hal_usb_init, hal_usb_write, hal_usb_puts, hal_usb_get, hal_usb_connected
+//! needs HAL_HAS_USB
+use test/talk
+use world/computer
+device Usb {
+    @chip
+    harness {
+        pc: Computer
+        pc.GND -- GND
+        pc.usb -- mcu.usbfs(host)
+    }
+}
+// 100 ms until the computer believes in the plug, 50 ms of reset, then questions.
+scenario echoes for 700ms {
+    @on
+    expect term "init\n" by 30ms
+    expect term "there\n" by 250ms
+    expect pc "hello" by 260ms
+    at 300ms send pc "the quick brown fox jumps over the lazy dog, and then it does the same once more\n"
+    expect pc "the quick brown fox jumps over the lazy dog, and then it does the same once more" by 320ms
+    // Whole packets: a computer that waits for the end of them would show nothing.
+    at 400ms send pc "#"
+    expect pc "[0123456789012345678901234567890123456789012345678901234567890]" by 402ms
+    // Without a break: 64 bytes take 60 us, so 4096 of them 4 ms.
+    at 500ms send pc "*"
+    expect pc "end of 4096 bytes" by 520ms
+    expect term never "gone"
+    expect term never "lost"
+}
+// More than fits anywhere comes while the program sleeps: the computer has to wait.
+scenario waits for 700ms {
+    @on
+    at 300ms send pc "!012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789\n"
+    expect term "slept 301 sum 15760\n" by 500ms
+}
+scenario closed for 1.2s {
+    @on
+    set pc.open 0
+    at 300ms set pc.open 1
+    at 400ms set pc.open 0
+    at 450ms send pc "*"
+    at 600ms set pc.open 1
+    at 700ms send pc "after"
+    expect pc "after" by 800ms
+    expect term "there\n" by 250ms
+}
+// Nothing but a charger, or a cable that somebody pulls out.
+scenario alone for 400ms {
+    @on
+    set pc.connected 0
+    expect term "init\n" by 30ms
+    expect term never "there"
+    expect term "time-out -2 -2 in 20 ms\n" by 200ms
+}
+scenario replugged for 1s {
+    @on
+    at 400ms set pc.connected 0
+    at 600ms set pc.connected 1
+    expect term "there\n" by 250ms
+    expect term "gone\n" by 420ms
+    expect term "there\n" by 850ms
+    at 900ms send pc "again"
+    expect pc "again" by 950ms
+}

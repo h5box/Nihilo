@@ -250,7 +250,7 @@ static void power(nh_part *p, void *state, bool on) {
     (void)state;
     if (on) {
         nh_drive(p, PIN_CS, NH_HIGH);
-        nh_drive(p, PIN_SCK, NH_LOW);
+        nh_drive(p, PIN_SCK, (int)nh_param(p, PARAM_MODE) & NH_CPOL ? NH_HIGH : NH_LOW);
         nh_drive(p, PIN_MOSI, NH_LOW);
     }
 }
@@ -268,10 +268,76 @@ static void wake(nh_part *p, void *state) {
 static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
     (void)port;
     nh_note(p, "got %0*x at %.3f us", (m->bits + 3) / 4, (unsigned)nh_value(m), (double)nh_now(p) / NH_US);
-    say(p, state);
+    if (((queue *)state)->count) {
+        say(p, state);
+    } else { /* CS after the last edge of the clock */
+        nh_wake_at(p, nh_now(p) + 20 * NH_NS);
+    }
 }
 const nh_model spihost = {
     .name = "spi", .state_size = sizeof(queue), .power = power, .console = typed, .wake = wake, .heard = heard};
+
+#elif defined PIN_EITHER
+
+static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
+    (void)state, (void)port;
+    if (bits) {
+        nh_note(p, "word %02x", (unsigned)in);
+    }
+    return 0x5a;
+}
+static void edge(nh_part *p, void *state, int pin, bool high) {
+    (void)state;
+    if (pin != PIN_CS) {
+        nh_note(p, pin == PIN_SCK ? "clock %d" : "data %d", high);
+    }
+}
+const nh_model spiboth = {.name = "spi either way", .spi = spi, .edge = edge};
+
+#elif defined PIN_NSS
+
+typedef struct shift {
+    uint32_t in, out, kept;
+    int count;
+} shift;
+
+static void show(nh_part *p, shift *s) {
+    int bits = (int)nh_param(p, PARAM_BITS);
+    nh_drive(p, PIN_MISO, s->out >> (bits - 1 - s->count % bits) & 1 ? NH_HIGH : NH_LOW);
+}
+static void edge(nh_part *p, void *state, int pin, bool high) {
+    shift *s = state;
+    int bits = (int)nh_param(p, PARAM_BITS), mode = (int)nh_param(p, PARAM_MODE);
+    if (pin == PIN_NSS) {
+        if (high && s->count) {
+            nh_fault(p, "let go after %d bits", s->count);
+        }
+        *s = (shift){.out = 0xa5a5a5a5};
+        nh_drive(p, PIN_MISO, NH_Z);
+        if (!high && !(mode & NH_CPHA)) {
+            show(p, s);
+        }
+        return;
+    }
+    if (pin != PIN_SCK || nh_level(p, PIN_NSS)) {
+        return;
+    }
+    bool first = high != !!(mode & NH_CPOL);
+    if (first != !!(mode & NH_CPHA)) {
+        s->in = s->in << 1 | nh_level(p, PIN_MOSI);
+        if (++s->count == bits) {
+            nh_note(p, "word %0*x at %.3f us", (bits + 3) / 4, (unsigned)s->in, (double)nh_now(p) / NH_US);
+            *s = (shift){.out = s->in};
+        }
+    } else {
+        show(p, s);
+    }
+}
+const nh_model spiedges = {.name = "spi by edges", .state_size = sizeof(shift), .edge = edge};
+
+#elif defined PIN_MISO && !defined PARAM_BITS
+
+const nh_model spimute = {.name = "spi mute"};
 
 #elif defined PIN_MISO
 
@@ -306,6 +372,7 @@ const nh_model spipart = {.name = "spi part", .state_size = sizeof(bool), .power
 
 static void turned(nh_part *p, void *state, int index, double value) {
     (void)state, (void)index, (void)value;
+    nh_note(p, nh_pulses_heard(p, PIN_OUT) ? "will be told" : "will be seen");
     if (nh_stimulus(p, STIM_HERTZ) > 0) {
         (nh_stimulus(p, STIM_AROUND) != 0 ? nh_pwm_around : nh_pwm)(p, PIN_OUT, nh_stimulus(p, STIM_HERTZ),
                                                                     nh_stimulus(p, STIM_DUTY));

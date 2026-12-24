@@ -658,7 +658,11 @@ pub enum TestAction {
     /// Writes the firmware image through the programming probe. Until then the
     /// chip is blank.
     Flash {
+        /// SWIO, or SWDIO.
         net: NetId,
+        /// SWCLK, for chips that are written over two wires.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        clock: Option<NetId>,
         image: String,
         sha256: String,
     },
