@@ -405,8 +405,8 @@ written, without a jig.
   of 35 um copper outside. What takes many millimetres is a matter for areas.
 - **Vias by current**: Texas Instruments, SLVA959B: 0.55 A for a hole of 8 mil, 0.81 for 10,
   0.84 for 12, 1.1 for 16 and more.
-- **Distance by voltage**: nothing beyond `clearance` up to 30 V. Then table 6-1 of IPC-2221, as an
-  [open program](https://docs.rs/crate/pcb-toolkit/latest/source/src/spacing.rs) has it. Copies of
+- **Distance by voltage**: nothing beyond `clearance` up to 30 V. Then table 6-1 of IPC-2221, as
+  [pcb-toolkit](https://docs.rs/crate/pcb-toolkit/latest/source/src/spacing.rs) has it. Copies of
   the table differ; these are the wider numbers, and bare pads never get less than covered copper.
 
   | up to | inside | under the mask | between bare pads |
@@ -579,8 +579,10 @@ JLCPCB: [capabilities](https://jlcpcb.com/capabilities/pcb-capabilities),
 [quote page](https://cart.jlcpcb.com/quote).
 Ucamco: [Gerber format 2026.05](https://www.ucamco.com/files/downloads/file_en/554/gerber-layer-format-specification-revision-2026-05_en.pdf),
 [XNC drill format 2021.11](https://www.ucamco.com/files/downloads/file_en/452/xnc-format-specification-revision-2021-11_en.pdf).
-Placement angles: the drawings of the part numbers in the library of EasyEDA, compared
-with previews published by
-[kicad-jlcpcb-tools](https://github.com/Bouni/kicad-jlcpcb-tools).
+Placement angles: worked out in December 2026 from the drawings of the part numbers in the library
+of EasyEDA, and unconfirmed. Those marked `seen` were compared with previews published by
+[kicad-jlcpcb-tools](https://github.com/Bouni/kicad-jlcpcb-tools). EasyEDA's terms do not allow
+programs to read its library: the angle of a new part comes from the assembler's preview, looked at
+by a person.
 Filament: [MH Build Series](https://www.matterhackers.com/store/c/1kg-filament-spools).
 Screws: LCSC C39675880.

@@ -1,0 +1,38 @@
+package "1.0.0"
+brief "Fingers of 6 cm on the servos' shafts, a paper cup and a full bottle between them, and somebody who watches"
+
+// Stands in the harness and judges the device from outside: it knows nothing of the firmware and reads the
+// shafts themselves. What it says can be expected in a scenario.
+//
+// Cup: walls of cups gave way by 0.25 inch (6.35 mm) under 500 gram-force, US patent 5772111 ("Container
+// structure"), so 772 N/m. It counts as squashed from half of that force on, 2.5 N, 3.2 mm.
+// An empty paper cup of 250 ml weighs up to 10 g (estimate).
+// Bottle: 500 g of water and 30 g of PET with its cap. How stiff it is, 6000 N/m, is an estimate; it is full and closed.
+// Friction between finger and cup or bottle 0.3: smooth plastic without a rubber pad, estimate on the low side.
+// Both are 65 mm wide where they are held.
+part Hand {
+    class harness
+    brief "Gripper with one moving finger, a thing between the fingers, and a wrist"
+    param finger_start number 0  // angle of the finger's servo when the run begins, degrees; as `angle` of the servo
+    param wrist_start number 0
+    param closed number 0        // angle of the finger's shaft with the fingers together, degrees
+    param way number 1           // 1: the angle grows while the fingers open; -1: the other way
+    param length number 0.06     // from the axis to the tip, m
+    param width number 0.065     // of cup and bottle, m
+    param friction number 0.3
+    param cup_mass number 0.010
+    param cup_stiffness number 772
+    param cup_limit number 2.5
+    param bottle_mass number 0.53
+    param bottle_stiffness number 6000
+    param fastest number 100     // degrees per second that count as too fast for a finger beside people
+    pin 1 FINGER passive
+    pin 2 WRIST passive
+    port finger shaft { shaft FINGER }
+    port wrist shaft { shaft WRIST }
+    stimulus thing 0 0..2 passing "what is between the fingers: 0 nothing, 1 an empty paper cup, 2 a full bottle of 500 ml"
+    stimulus lift 0 0..1 passing "somebody lifts the arm: the thing hangs from the fingers"
+    stimulus push_finger 0 -1.5..1.5 passing "somebody turns the finger by hand, Nm, positive opens it"
+    stimulus push_wrist 0 -1.5..1.5 passing "the same for the wrist"
+    behavior "hand.c" { symbol hand }
+}
