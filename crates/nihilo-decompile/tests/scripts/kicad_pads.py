@@ -32,7 +32,7 @@ def joined(board, connected):
     for number, zone in enumerate(board.Zones()):
         if zone.GetIsRuleArea():
             continue
-        for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+        for layer in board.GetEnabledLayers().CuStack():
             if not zone.IsOnLayer(layer):
                 continue
             fill = zone.GetFilledPolysList(layer)

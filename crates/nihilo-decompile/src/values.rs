@@ -2,6 +2,9 @@
 
 use nihilo_ir::{PartClass, Quantity, Unit, format_si};
 
+/// What stands for a link of 0 ohm, which no model takes: an estimate, the most that makers allow theirs.
+pub const LINK_OHM: f64 = 0.05;
+
 /// The first number with a prefix in a text, whatever its unit.
 pub fn loose(text: &str) -> Option<f64> {
     text.split(|c: char| c.is_whitespace() || matches!(c, '/' | ',' | '_' | '(' | ')')).find_map(number)
@@ -51,6 +54,17 @@ pub struct Read {
     pub value: Option<f64>,
     pub tolerance: Option<f64>,
     pub volts: Option<f64>,
+}
+
+/// Whether a value names a product, such as `TDA8501` or `AV9173`, and not a size or a purpose.
+pub fn is_product(text: &str) -> bool {
+    let word = text.split_whitespace().next().unwrap_or_default();
+    let count = |of: fn(&char) -> bool| word.chars().filter(of).count();
+    let whole = word.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '/' | '.' | '+'));
+    whole
+        && count(char::is_ascii_digit) >= 3
+        && count(char::is_ascii_alphabetic) >= 2
+        && word.starts_with(|c: char| c.is_ascii_alphabetic())
 }
 
 pub fn equal(a: f64, b: f64) -> bool {
@@ -156,6 +170,16 @@ fn with_unit(word: &str) -> Option<(f64, Option<Unit>)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn products_and_purposes() {
+        for product in ["TDA8501", "AV9173", "CH32V003F4P6"] {
+            assert!(is_product(product), "{product}");
+        }
+        for other in ["USB", "RESET", "100nF", "4k7", "10K 1%", "Conn_01x04", "28.8MHz", "0"] {
+            assert!(!is_product(other), "{other}");
+        }
+    }
 
     #[test]
     fn written_as_people_do() {

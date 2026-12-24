@@ -8,7 +8,11 @@ use std::path::Path;
 
 /// The device that everything is tried on.
 pub fn sentinel() -> Design {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel");
+    example("sentinel")
+}
+
+pub fn example(name: &str) -> Design {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples").join(name);
     let project = Project::load(&dir).expect("the example is a project");
     compile(&project).design.expect("the example compiles")
 }

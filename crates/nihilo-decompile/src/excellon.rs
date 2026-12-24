@@ -2,6 +2,7 @@
 
 use crate::geometry::{arc, points};
 use crate::gerber::Problem;
+use crate::inner::Span;
 use nihilo_geom::Point;
 use nihilo_geom::exact::Edge;
 use std::collections::BTreeMap;
@@ -18,6 +19,7 @@ pub struct Hole {
     pub plated: Option<bool>,
     /// `ViaDrill`, `ComponentDrill`
     pub function: Option<String>,
+    pub span: Span,
 }
 
 /// How numbers without a decimal point are meant.
@@ -400,7 +402,7 @@ impl Reader {
         let tool = self.tools.get(&number).cloned().unwrap_or_default();
         let diameter =
             tool.diameter.filter(|d| *d > 0.0).ok_or_else(|| format!("tool T{number} is used, but its diameter is not given"))?;
-        self.drill.holes.push(Hole { from, to, diameter, plated: tool.plated, function: tool.function });
+        self.drill.holes.push(Hole { from, to, diameter, plated: tool.plated, function: tool.function, span: None });
         Ok(())
     }
 

@@ -7,6 +7,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// A way to plot a board: its name, arguments of `gerbers`, `drill` and `pos`, and the
 /// extension of the placement list.
@@ -67,7 +68,10 @@ pub fn demo(name: &str) -> Option<PathBuf> {
 pub fn plot(board: &Path, setting: usize) -> Option<Vec<(String, Vec<u8>)>> {
     let (name, gerbers, drill, pos, extension) = SETTINGS[setting];
     let stem = board.file_stem().expect("a file").to_string_lossy().replace(' ', "_");
-    let dir = scratch(&format!("kicad-{stem}-{name}"));
+    // Tests that run side by side plot the same boards.
+    static NUMBER: AtomicUsize = AtomicUsize::new(0);
+    let number = NUMBER.fetch_add(1, Ordering::Relaxed);
+    let dir = scratch(&format!("kicad-{number}-{stem}-{name}"));
     let folder = format!("{}/", dir.display());
     let list = dir.join(format!("{stem}-pos.{extension}"));
     let list = list.to_string_lossy();

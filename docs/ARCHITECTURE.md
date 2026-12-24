@@ -1220,8 +1220,10 @@ land patterns of the registry the parts, the registry their meaning. Positions o
 are matched with the pads, so unit, origin, side and sense of rotation of the list do not
 matter. Parts of a list without positions are found by the designators printed beside pads that
 fit them. A module of the registry is used where the board has exactly its parts with exactly
-its wires. Two layers only: a board with more is refused, because its nets would be wrong. Nothing
-relies on how a program draws: pads may be flashed or painted with lines, slots routed or
+its wires. Every layer of copper takes part in the nets, planes also when the file shows what is cut out of
+them, and a board of which one is missing is refused, because its nets would be wrong. The line around the
+board is taken apart into straight lines and arcs, and passes for an outline of the language only if what that
+draws lies within 0.02 mm of it. Nothing relies on how a program draws: pads may be flashed or painted with lines, slots routed or
 drilled hole by hole, and the strokes of a text come in any order.
 
 Whatever is not known is marked in the new source: `ASSUMED` where something was taken for

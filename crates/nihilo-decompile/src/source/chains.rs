@@ -65,9 +65,19 @@ impl Sheet<'_> {
         format!("{}: {}{args}{near}", self.names.parts[p], t.def.name)
     }
 
-    /// Supply pins that a capacitor is there for.
+    /// Supply pins that a capacitor is there for, and how near it stands: as the data sheet wants it, or as it was.
     fn served(&self, cap: usize) -> Vec<(usize, usize, f64)> {
-        self.decoupling().into_iter().filter(|(c, ..)| *c == cap).map(|(_, q, pin, within)| (q, pin, within)).collect()
+        let own = self.decoupling().into_iter().filter(|(c, ..)| *c == cap);
+        own.map(|(_, q, pin, within)| (q, pin, within.max((self.gap(cap, q, pin) * 10.0).ceil() / 10.0))).collect()
+    }
+
+    /// Between the centres of the closest two pads of one net, as the language counts `near`.
+    fn gap(&self, cap: usize, q: usize, pin: usize) -> f64 {
+        let net = self.wiring.of[q][pin];
+        let own = (0..self.def(cap).pins.len()).filter(|i| net.is_some() && self.wiring.of[cap][*i] == net);
+        let own: Vec<Point> = own.flat_map(|i| self.pads_of(cap, i)).collect();
+        let there: Vec<Point> = self.pads_of(q, pin).collect();
+        own.iter().flat_map(|a| there.iter().map(|b| distance(*a, *b))).reduce(f64::min).unwrap_or(0.0)
     }
 
     /// The capacitor for every pin that needs one: capacitor, part, pin and the
@@ -116,11 +126,15 @@ impl Sheet<'_> {
 
     /// Middle of the first pad of a pin.
     fn pin_at(&self, p: usize, pin: usize) -> Point {
+        self.pads_of(p, pin).next().unwrap_or(self.found.parts[p].fit.at)
+    }
+
+    fn pads_of(&self, p: usize, pin: usize) -> impl Iterator<Item = Point> {
         let part = &self.found.parts[p];
         let f = self.library.types[part.ty].footprint(part.footprint);
         let pads = &self.def(p).pins[pin].pads;
-        let pad = f.pads.iter().find(|x| x.kind.is_land() && pads.contains(&x.num));
-        pad.map_or(part.fit.at, |x| crate::search::placed(part.fit.at, part.fit.rot, part.fit.layer, (x.x, x.y)))
+        let of_pin = f.pads.iter().filter(|x| x.kind.is_land() && pads.contains(&x.num));
+        of_pin.map(|x| crate::search::placed(part.fit.at, part.fit.rot, part.fit.layer, (x.x, x.y)))
     }
 
     /// Two pins, one way through.

@@ -2,6 +2,7 @@
 
 use super::layout::real;
 use nihilo_decompile::Recovered;
+use nihilo_geom::edge;
 use nihilo_ir::{Design, Diags, Face, Layout, PadKind, Placement, PlacementHint, Severity, TextPlace};
 use nihilo_lang::{Compiled, Package, Project, compile};
 use std::borrow::Cow;
@@ -88,6 +89,14 @@ pub fn pads(design: &Design) -> Vec<PadThere> {
     out
 }
 
+fn alike(a: &[(f64, f64)], b: &[(f64, f64)]) -> bool {
+    let off = |p: &(f64, f64), ring: &[(f64, f64)]| {
+        let sides = ring.iter().zip(ring.iter().cycle().skip(1));
+        sides.map(|(a, b)| nihilo_geom::point_segment(*p, *a, *b)).fold(f64::INFINITY, f64::min)
+    };
+    a.iter().all(|p| off(p, b) < 0.03) && b.iter().all(|p| off(p, a) < 0.03)
+}
+
 /// The first thing in which two devices differ: parts by type, value, product,
 /// place and angle, wires, outline, holes.
 pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String> {
@@ -129,6 +138,9 @@ pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String>
         return Some(format!("the wire {} is on one side only", pins.join(" ")));
     }
     let (x, y) = (&old.board, &new.board);
+    if x.layers != y.layers {
+        return Some(format!("{} layers of copper became {}", x.layers, y.layers));
+    }
     if (x.width_mm - y.width_mm).abs() > 0.01 || (x.height_mm - y.height_mm).abs() > 0.01 || (x.corner_mm - y.corner_mm).abs() > 0.05 {
         return Some(format!(
             "the outline {} x {} corner {} became {} x {} corner {}",
@@ -138,6 +150,14 @@ pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String>
     let same = |a: &nihilo_ir::BoardHole, b: &nihilo_ir::BoardHole| {
         (a.x_mm - b.x_mm).abs() < 0.01 && (a.y_mm - b.y_mm).abs() < 0.01 && a.drill_mm == b.drill_mm
     };
+    if x.outline.is_empty() != y.outline.is_empty() || (!x.outline.is_empty() && !alike(&edge::polygon(x).outer, &edge::polygon(y).outer)) {
+        return Some(format!("the outline {:?} became {:?}", x.outline, y.outline));
+    }
+    // Turned by half a circle, or by a quarter with its sides exchanged, it is the same.
+    let around = |c: &nihilo_ir::Cutout| nihilo_geom::place::cutout(c).polygon(0.001);
+    if x.cutouts.len() != y.cutouts.len() || !x.cutouts.iter().all(|a| y.cutouts.iter().any(|b| alike(&around(a), &around(b)))) {
+        return Some(format!("the cut-outs {:?} became {:?}", x.cutouts, y.cutouts));
+    }
     if x.holes.len() != y.holes.len() || !x.holes.iter().all(|a| y.holes.iter().any(|b| same(a, b))) {
         return Some(format!("the holes {:?} became {:?}", x.holes, y.holes));
     }

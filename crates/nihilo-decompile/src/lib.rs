@@ -2,10 +2,12 @@
 
 mod board;
 mod drills;
+mod edges;
 pub mod excellon;
 mod firmware;
 mod geometry;
 pub mod gerber;
+mod inner;
 mod intake;
 mod lands;
 mod layers;

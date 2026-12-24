@@ -655,22 +655,28 @@ that out: see on the first boards by how much.
 
 - It reads what a factory gets: Gerber, drill files, lists of parts, and an image of the
   firmware. No photographs and no project files of other programs.
-- Two copper layers on a rectangular board. More layers are refused; another outline,
-  cut-outs and holes for other screws are named, but do not come back.
+- Any number of copper layers, if the files of all are there: a gap in their numbers or a stated number that
+  does not fit is refused. Which copper blind and buried holes join only files with attributes (Gerber X2) say;
+  others that have such holes are refused. The new source says how many layers there are and what lay inside,
+  and leaves tracks and planes to the compiler: they do not come back as they were.
+- Outlines of up to 200 straight lines and arcs, and what is cut out of them if it is a circle, a slot or a
+  rectangle with round corners, 1 mm wide or more. Of anything else the source holds the rectangle around it, or
+  the cut-out is named and left out. Sharp inner corners become as round as the cutter makes them.
 - Nets follow from copper and holes and can be relied on. Parts and values come from the
   lists. A part that the registry does not know comes back with its pads, its pins and
   questions, and does nothing in the simulation until somebody answers them.
 - Files that name their pads (Gerber X2) and come with a placement list are read best. Without
   the names, pads of unknown parts side by side can be given to the wrong one. Without the
   list, a part is found only where its designator is printed beside pads that fit it. A
-  warning says where that is so.
+  warning says where that is so. On a crowded board that goes wrong: of the 189 parts of a sample of KiCad with
+  four layers 135 were found, and at least 12 of the claims were false.
 - Damage that nothing else in the files contradicts goes unnoticed: a wrong digit in the
   place of a screw hole, for example.
 - Modules of the registry that consist of parts alone are recognised. Of one with another module
   in it, such as `CanFdEnd`, the inner one comes back with the parts around it.
 - Firmware comes back as an image, which runs as it is. There is no way back to its source.
 - It was tried with boards of this compiler and with the eleven sample boards of KiCad that
-  have two layers and parts on them: every net came back. Of fifty other collections of files
+  have two layers and parts on them, and with two that have four: every net came back. Of fifty other collections of files
   that people have published, 23 came back as projects that compile, and 27 were refused with
   a reason. Nobody has held those projects against the boards they came from.
 

@@ -340,7 +340,14 @@ mod tests {
                 let (long, d) = ((w - h).abs() / 2.0, w.min(h));
                 let (x, y) = if w > h { (long, 0.0) } else { (0.0, long) };
                 let end = |s: f64| placed(at, rot, layer, (p.x + s * x, p.y + s * y));
-                holes.push(Hole { from: end(-1.0), to: end(1.0), diameter: d, plated: Some(p.kind.is_plated()), function: None });
+                holes.push(Hole {
+                    from: end(-1.0),
+                    to: end(1.0),
+                    diameter: d,
+                    plated: Some(p.kind.is_plated()),
+                    function: None,
+                    span: None,
+                });
                 holes.len() - 1
             });
             if !p.kind.is_land() {
