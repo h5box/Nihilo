@@ -133,7 +133,8 @@ footprint "QFN-32" {
 
 Pads that belong together, as those of a drain, are still told one by one. What hangs on a wire, a motor or a
 battery, says `off-board`: it is ordered and simulated, but has no place on the board. The words are in
-docs/LANGUAGE.md, "Packages".
+docs/LANGUAGE.md, "Packages". Cells with their price and weight are in `battery/cells`, what they lie in is
+`battery/holder-18650`, `battery/coin-holder` and `battery/aaa-holder`.
 
 ## A sensor: a model in C and a driver
 

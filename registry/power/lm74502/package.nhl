@@ -22,6 +22,7 @@ part Lm74502 {
     pin 7 OV input vih 1.25V vil 1.143V absolute -65V..65V required
     pin 8 SRC analog absolute -70V..65V required
     need decoupling VS 100nF within 6mm
+    need decoupling VCAP to VS 100nF within 5mm
     model {
         supply pump top VS volts 12.5V ohms 100ohm
         load charge top VCAP amps 0A volts_min 0.5V

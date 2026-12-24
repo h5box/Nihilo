@@ -119,3 +119,15 @@ scenario unplugged for 60ms {
     expect volts BRICK 11V..13V from 25.5ms to 25.8ms
     expect volts BRICK ..0.5V from 40ms
 }
+
+// The mains sag, and another adapter goes in that gives 30 V. The output follows a lower voltage only as fast as the
+// load empties 480 uF: 1 A takes 6 V from them in 2.9 ms.
+scenario another-voltage for 60ms {
+    set high.volts 0V
+    set load.amps 1A
+    at 20ms set brick.level 18V
+    at 40ms set brick.level 30V
+    expect volts BRICK 20.6V..21.2V from 21.4ms to 21.5ms
+    expect volts BRICK 17.8V..18V from 24ms to 40ms
+    expect volts BRICK 29.7V..30V from 50ms
+}

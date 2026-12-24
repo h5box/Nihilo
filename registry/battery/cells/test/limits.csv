@@ -1,0 +1,7 @@
+# PKCELL Li-Polymer 503035, A1; Molicel INR-18650-P30B, version 1.0; Panasonic CR2032, February 2026
+part,what,pin,low,high,page
+Lp503035,amps,,,500mA,3
+Lp503035,ambient,,-20C,60C,3
+Inr18650P30b,amps,,,30A,1
+Inr18650P30b,ambient,,-40C,60C,1
+Cr2032,ambient,,-30C,85C,1

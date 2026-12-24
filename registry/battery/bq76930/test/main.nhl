@@ -57,8 +57,6 @@ device Test {
     BATF -- cf: Cap(4.7uF, 50V) -- FIVEF
     d.REGSRC -- creg: Cap(1uF, 50V) -- GND
     d.REGOUT -- REG -- cout: Cap(4.7uF) -- GND
-    d.CAP1 -- ccap1: Cap(1uF) -- GND
-    d.CAP2 -- ccap2: Cap(1uF) -- FIVEF
     d.NC1 -- d.CAP2
     d.NC2 -- d.CAP2
     d.TS2 -- T2

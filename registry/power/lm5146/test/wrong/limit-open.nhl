@@ -50,7 +50,6 @@ device Wrong {
     q2.D -- SW
     q2.G -- LO
     q2.S -- GND
-    BST -- cboot: Cap(100nF, volts: 25V) -- SW
     VCC -- cvcc: Cap(2.2uF, volts: 25V) -- GND
     VCC -- rgood: Res(22k) -- GOOD
     SS -- css: Cap(47nF) -- GND

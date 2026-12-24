@@ -221,7 +221,7 @@ impl<'a> Stand<'a> {
         let runs: Vec<(Start, &Feed, f64)> =
             [Start::Starting(0.0), Start::Working(0.0)].into_iter().flat_map(|s| volts.iter().map(move |(f, v)| (s, *f, *v))).collect();
         let play = |(start, f, volts): &(Start, &Feed, f64)| {
-            let moves = [(0.0, f.volts(*volts, 0.0))];
+            let moves: Vec<(f64, Move)> = f.volts(*volts, 0.0).map(|m| (0.0, m)).into_iter().collect();
             self.from(*start, Fidelity::Fast, |run| {
                 run.play(run.s.now(), &moves, 0.0)?;
                 self.proof.run(d, run, &moves)
@@ -625,7 +625,9 @@ impl States {
     fn new(b: &Bench, feeds: &[Feed], proof: &Proof, fidelity: Fidelity, moments: &[Start]) -> Result<States, Diag> {
         let mut states = b.fresh(fidelity, |run| {
             for f in feeds {
-                run.act(&f.volts(f.volts, 0.0))?;
+                if let Some(usual) = f.volts(f.volts, 0.0) {
+                    run.act(&usual)?;
+                }
             }
             let cold = run.s.snapshot()?;
             let seconds = proof.seconds().max(SETTLED);

@@ -109,24 +109,28 @@ impl Facts<'_> {
             let cause = || Cause::Supply { feed: f.name.clone() };
             let new = |what: String| Attack::new("supply", format!("{} {what}", f.name), cause());
             let range = f.range();
-            for v in [range.min, range.max] {
+            // What another charge does to a battery is a stimulus of its own.
+            let turns = f.element.is_some();
+            for v in [range.min, range.max].into_iter().filter(|_| turns) {
                 out.push(
                     new(format!("at {}", volts(v)))
                         .owes(During::Everything)
-                        .at(0.0, f.volts(v, 0.0))
-                        .at(self.seconds, f.volts(f.volts, 0.0)),
+                        .all_at(0.0, f.volts(v, 0.0))
+                        .all_at(self.seconds, f.volts(f.volts, 0.0)),
                 );
             }
             if (f.contact.is_some() || f.cells) && !f.usb {
                 self.wrong_supply(f, out);
             }
-            for share in [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1] {
+            for share in [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1].into_iter().filter(|_| turns) {
                 let v = f.volts * share;
                 let a = new(format!("sags to {}", volts(v))).speaks(share == 0.5);
-                out.push(a.at(0.0, f.volts(v, 0.0)).at(0.3, f.volts(f.volts, 0.0)));
+                out.push(a.all_at(0.0, f.volts(v, 0.0)).all_at(0.3, f.volts(f.volts, 0.0)));
             }
-            let a = new("falls and rises slowly".into());
-            out.push(ramp(ramp(a, f, f.volts, 0.0, 0.0, SLOWLY), f, 0.0, f.volts, SLOWLY, SLOWLY));
+            if turns {
+                let a = new("falls and rises slowly".into());
+                out.push(ramp(ramp(a, f, f.volts, 0.0, 0.0, SLOWLY), f, 0.0, f.volts, SLOWLY, SLOWLY));
+            }
             for ohms in [0.25, 1.0, 3.0] {
                 let owed = if f.usb && ohms <= USB_CABLE_OHMS { During::Everything } else { During::Nothing };
                 let a = new(format!("behind {} of cable", format_si(ohms, Unit::Ohm))).owes(owed);
@@ -137,7 +141,7 @@ impl Facts<'_> {
                 let a = self.hot_plug(f, new("plugged in under voltage".into()));
                 out.push(Attack { rewires: true, ..a });
             }
-            for hertz in [100.0, 1e3, 1e4, 1e5, 1e6] {
+            for hertz in [100.0, 1e3, 1e4, 1e5, 1e6].into_iter().filter(|_| turns) {
                 let a = new(format!("with ripple of {}", format_si(hertz, Unit::Hertz))).owes(During::Everything);
                 let amplitude = (range.max - f.volts).min(f.volts - range.min).max(0.0);
                 let seconds = (RIPPLE_PERIODS / hertz).min(self.seconds).max(0.03);
@@ -158,12 +162,12 @@ impl Facts<'_> {
         let short = Injection::Source { volts: -f.volts, ohms: f.ohms };
         let a = new("reversed".into()).first(true).from(Start::Starting(0.0)).at(0.0, f.pull()).at(0.0, Move::Inject(f.net, short));
         out.push(a.at(1.0, Move::Inject(f.net, Injection::None)).at(1.0, f.plug()));
-        if f.contact.is_none() {
+        if f.contact.is_none() || f.element.is_none() {
             return;
         }
         let common = [5.0, 9.0, 12.0, 24.0];
         for v in common.into_iter().filter(|v| *v > 1.2 * f.volts).take(2) {
-            out.push(new(format!("at {}", volts(v))).at(0.0, f.volts(v, 0.0)).at(1.0, f.volts(f.volts, 0.0)));
+            out.push(new(format!("at {}", volts(v))).all_at(0.0, f.volts(v, 0.0)).all_at(1.0, f.volts(f.volts, 0.0)));
         }
     }
 
@@ -481,7 +485,7 @@ impl Facts<'_> {
                 );
             }
             for f in &self.surface.feeds {
-                a = a.at(0.0, f.volts(at(f.range(), share(PartClass::Harness)), 0.0));
+                a = a.all_at(0.0, f.volts(at(f.range(), share(PartClass::Harness)), 0.0));
             }
             a
         };
@@ -512,7 +516,14 @@ impl Facts<'_> {
     /// Whether the knobs of a part say how pieces of it differ, not what happens
     /// around it.
     fn is_piece(&self, part: PartId) -> bool {
-        !matches!(self.d.def(part).class, PartClass::Sensor | PartClass::Switch | PartClass::Harness)
+        !matches!(self.handled(part), PartClass::Sensor | PartClass::Switch | PartClass::Harness)
+    }
+
+    /// The class of a part, by who has it in hands. A battery that is wired to the device is delivered with it, but is
+    /// plugged, turned round, emptied and filled by people, like what the harness brings.
+    fn handled(&self, part: PartId) -> PartClass {
+        let def = self.d.def(part);
+        if def.class == PartClass::Battery && !def.on_board() { PartClass::Harness } else { def.class }
     }
 
     fn stimulus(&self, out: &mut Vec<Attack>) {
@@ -532,9 +543,9 @@ impl Facts<'_> {
                 a.uses(What::Turns(k.part, k.stimulus.clone()))
             };
             let def = self.d.def(k.part);
-            let is_plug = def.class == PartClass::Harness && k.stimulus == CONNECTED;
+            let is_plug = self.handled(k.part) == PartClass::Harness && k.stimulus == CONNECTED;
             let passes = is_plug || def.stimuli.iter().any(|s| s.name == k.stimulus && s.passing);
-            let owed = match def.class {
+            let owed = match self.handled(k.part) {
                 _ if passes => During::Nothing,
                 // Either way round.
                 PartClass::Harness if is_usb(self.d, k.part) => During::Everything,
@@ -609,12 +620,12 @@ pub const ROOM: f64 = 25.0;
 /// The supply moves in a straight line, or in steps where the source has no knob.
 fn ramp(a: Attack, f: &Feed, from: f64, to: f64, start: f64, over: f64) -> Attack {
     if f.knob.is_some() {
-        return a.at(start, f.volts(to, over)).at(start + over, f.volts(to, 0.0));
+        return a.all_at(start, f.volts(to, over)).all_at(start + over, f.volts(to, 0.0));
     }
     const STEPS: usize = 200;
     (1..=STEPS).fold(a, |a, i| {
         let share = i as f64 / STEPS as f64;
-        a.at(start + over * share, f.volts(from + (to - from) * share, 0.0))
+        a.all_at(start + over * share, f.volts(from + (to - from) * share, 0.0))
     })
 }
 
