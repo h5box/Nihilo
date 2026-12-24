@@ -39,7 +39,7 @@ start with `//`. Order does not matter: anything may be used before it is
 declared.
 
 **Numbers carry units.** `10k`, `4.7uF`, `3.3V`, `44mm`, `-20C`, `2%`, `500ms`,
-`0.12USD`, `0x44`, `16KiB`, `90deg`, `115200baud`, `250C/W`. A bare number is a
+`0.12USD`, `0x44`, `16KiB`, `90deg`, `115200baud`, `250C/W`, `20N`, `12Nm`. A bare number is a
 plain count, except that resistances may drop the unit: `Res(10k)`. A range is
 `3.2V..3.4V`, `..300ns` or `1mA..`. A list is `[330, 470, 1k]`.
 
@@ -291,13 +291,14 @@ has a `mount`: `motor: Motor { in wall.left at 20mm 36mm turn 45deg }`. Its feat
 ```
 gear Reducer {
     lobes 15                          // so many turns of the crank make one of the output
-    rollers 6mm x 24mm across 80mm    // steel pins, one more than lobes, on a circle
+    rollers 8mm x 28mm across 80mm    // steel pins, one more than lobes, on a circle
     offset 1.5mm                      // from the axis to the middle of a disc
-    discs 2 x 8mm gap 1mm             // gap below, between and above them
+    discs 2 x 10mm gap 1mm            // gap below, between and above them
     bearing 25mm x 37mm x 7mm         // in each disc, on the crank: 61805
-    outputs 6 x 6mm x 26mm across 54mm // steel pins that take the slow turning out
+    outputs 8 x 6mm x 30mm across 54mm // steel pins that take the slow turning out
     screws 4 x 3.4mm across 16mm      // hold the crank together
-    play 0.1mm                        // by which a disc is smaller all around
+    play 0.05mm                       // by which a disc is smaller all around
+    torque 10Nm                       // that the output has to hold
 }
 solid Disc { material "PA12"; gear cam disc of Reducer }
 solid Crank {
@@ -308,7 +309,7 @@ solid Crank {
 solid CrankCap { material "6061"; made milled; gear drive cap of Reducer }
 solid Housing {
     material "PA12"
-    cylinder body 96mm x 28mm
+    cylinder body 100mm x 32mm
     gear reducer ring of Reducer in body.top
     hole motor 32mm in body.bottom depth 20mm
 }
@@ -324,7 +325,9 @@ the rollers into a housing, `crank` stands on what the motor turns, `cap` is the
 without which no bearing would pass, and `output` cuts the seats of the pins. The floor of the
 ring is where the crank begins, and the output lies on the rim. `at` and `turn` move a part in its side as
 they do a bought one. Numbers with which the gear cannot turn are refused as
-[M004](DIAGNOSTICS.md).
+M004. `check` tells the backlash, and with `torque` how far the output gives way and
+how many times that torque the discs hold; below twice it warns. `play` decides both: a smaller one brings more
+rollers to bear, and how small a printer can keep it only a test print tells.
 
 ## Scenarios
 

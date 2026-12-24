@@ -854,6 +854,14 @@ times as thick as the offset or more, and the circle of the output pins lies hal
 bearing and lobes. With two discs an odd number of lobes and an even number of output pins make both the
 same part.
 
+### M005 - A gear is too weak
+
+At the `torque` of a gear the rollers or the output pins press so hard on the discs that the material
+is near its limit, which it reaches at the number of times that the message tells. An error means that it
+gives way at the torque itself. The pressure is that of a line contact after Hertz, which yields below the
+surface at 1.67 times the strength of the material. Play counts: with 0.1 mm of it only the few
+rollers that are reached first carry.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in

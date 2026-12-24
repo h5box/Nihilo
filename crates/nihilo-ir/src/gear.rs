@@ -35,6 +35,9 @@ pub struct Cycloid {
     pub screws: Option<(u32, f64, f64)>,
     /// By which a disc is smaller all around than one that touches every roller, and its holes wider.
     pub play_mm: f64,
+    /// What the output has to hold, newton metres.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub torque_nm: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub span: Option<Span>,
 }
@@ -108,6 +111,12 @@ impl Cycloid {
         let [p, d, _] = self.path(t);
         let (l, in_by) = (d[0].hypot(d[1]), self.roller_mm / 2.0 + self.play_mm);
         [p[0] - in_by * d[1] / l, p[1] + in_by * d[0] / l]
+    }
+
+    /// Direction of the flank there, counter-clockwise around the disc.
+    pub fn slope(&self, t: f64) -> [f64; 2] {
+        let [_, d, _] = self.path(t);
+        d.map(|v| v / d[0].hypot(d[1]))
     }
 
     /// One over the radius of the flank at `t`, positive where it is round like a lobe.
@@ -361,6 +370,7 @@ mod tests {
             output_ring_mm: 54.0,
             screws: Some((3, 3.4, 14.0)),
             play_mm: 0.1,
+            torque_nm: None,
             span: None,
         }
     }

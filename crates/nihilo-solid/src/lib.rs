@@ -3,6 +3,7 @@
 //! files for whoever makes it.
 
 mod build;
+pub mod gear;
 mod kernel;
 mod names;
 
