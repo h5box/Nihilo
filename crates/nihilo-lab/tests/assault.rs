@@ -23,7 +23,7 @@ part Brushed {
     rating { amps 0.7A }
     model { resistor r P A ohms 2ohm; supply e A N volts 0V ohms 0.05ohm }
     behavior "brushed.c" { symbol brushed }
-    footprint "M" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm }
+    footprint "M" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm }
 }
 part Key {
     class harness
