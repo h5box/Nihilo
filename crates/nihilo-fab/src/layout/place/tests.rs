@@ -12,7 +12,7 @@ use nihilo_geom::Shape;
 use nihilo_geom::copper::Origin;
 use nihilo_geom::place::{Clash, Footing, clashes, fixed, misses, outline};
 use nihilo_geom::surface::{INK_GAP_MM, Mark, ink, openings};
-use nihilo_ir::{Design, Layer, Layout, PinRef, Placement, SilkText};
+use nihilo_ir::{Design, Face, Layout, PinRef, Placement, SilkText};
 
 #[path = "../../../tests/layout/measure.rs"]
 #[allow(dead_code)]
@@ -66,13 +66,13 @@ fn corners_for_the_jig_agree_with_a_second_count() {
 /// the second, or because of the edge of the board.
 fn dot_is_cut(d: &Design, p: &Placement, q: Option<&Placement>) -> bool {
     let alone = |p: &Placement| Layout { placements: vec![*p], ..Layout::default() };
-    let Some(dot) = ink(d, &alone(p), p.layer).into_iter().find(|i| matches!(i.mark, Mark::Pin1(_))) else { return false };
+    let Some(dot) = ink(d, &alone(p), p.face).into_iter().find(|i| matches!(i.mark, Mark::Pin1(_))) else { return false };
     let near = |s: &Shape| dot.shape().distance(s) < INK_GAP_MM - 1e-6;
     let Some(q) = q else {
         let rim = outline(&d.board, dot.width_mm / 2.0 + INK_GAP_MM - 1e-6);
         return rim.distance_to(dot.from) > 0.0 || d.board.holes.iter().any(|h| near(&Shape::disc((h.x_mm, h.y_mm), h.keepout_mm)));
     };
-    openings(d, &alone(q), p.layer).iter().any(|o| matches!(o.origin, Origin::Pad(..)) && near(&o.shape))
+    openings(d, &alone(q), p.face).iter().any(|o| matches!(o.origin, Origin::Pad(..)) && near(&o.shape))
 }
 
 #[test]
@@ -137,9 +137,9 @@ fn names_of_pins_are_beside_their_pins() {
         let mut good = [0; 4];
         for (k, s) in ways {
             let (turn, b) = (k % 4, s.ink[0]);
-            let at = Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 90.0 * turn as f64, layer: Layer::Top };
+            let at = Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 90.0 * turn as f64, face: Face::Top };
             let (x_mm, y_mm, rot_deg) = ((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0, if b.width() < b.height() { 90.0 } else { 0.0 });
-            let text = SilkText { text: "N2".into(), layer: Layer::Top, x_mm, y_mm, rot_deg };
+            let text = SilkText { text: "N2".into(), face: Face::Top, x_mm, y_mm, rot_deg };
             let l = Layout { placements: vec![at], ..Layout::default() };
             assert!(!legible::misnames(&d, &l, &text, PinRef { part, pin }), "{name} {at:?} {text:?}");
             good[turn] += 1;
@@ -162,7 +162,7 @@ fn room_for_the_names_of_pins_agrees_with_the_letters() {
     let (mut roomy, mut unseen) = (0, 0);
     for _ in 0..250 {
         let (x, y, turn) = (29.0 + 8.0 * r.share(), 9.0 + 12.0 * r.share(), r.below(4));
-        let beside = Placement { part: resistor, x_mm: x, y_mm: y, rot_deg: 90.0 * turn as f64, layer: Layer::Top };
+        let beside = Placement { part: resistor, x_mm: x, y_mm: y, rot_deg: 90.0 * turn as f64, face: Face::Top };
         let mut l = Layout { placements: vec![fixed(&d, header).unwrap(), beside], ..Layout::default() };
         if !clashes(&d, &l.placements).is_empty() {
             continue;

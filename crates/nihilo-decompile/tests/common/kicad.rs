@@ -2,7 +2,7 @@
 
 use super::scratch;
 use nihilo_decompile::Board;
-use nihilo_ir::Layer;
+use nihilo_ir::Face;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -111,7 +111,7 @@ pub fn differences(board: &Board, truth: &Value) -> Vec<String> {
         let net = p["net"].as_str().unwrap();
         // A pad without a net is one of its own.
         let net = if net.is_empty() { format!("pad {}", p["group"]) } else { net.to_string() };
-        for (i, layer) in Layer::ALL.into_iter().enumerate() {
+        for (i, layer) in Face::ALL.into_iter().enumerate() {
             if p["layers"][i] != true || p["plated"] == false {
                 continue;
             }
@@ -143,7 +143,7 @@ pub fn pad_differences(board: &Board, truth: &Value) -> Vec<String> {
             continue;
         }
         let through = p["drill"][0].as_f64().unwrap() > 0.0;
-        let layer = if through { None } else { Some(if on[0] { Layer::Top } else { Layer::Bottom }) };
+        let layer = if through { None } else { Some(if on[0] { Face::Top } else { Face::Bottom }) };
         let at = point(&p["at"]);
         let hit = found.iter_mut().find(|(q, l, _)| *l == layer && (q.0 - at.0).hypot(q.1 - at.1) < 0.03);
         match hit {

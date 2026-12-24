@@ -12,13 +12,13 @@ const APART_MM: f64 = 0.1;
 /// What is wrong with the texts of a layout, in words.
 pub fn faults(d: &Design, l: &Layout) -> Vec<String> {
     let mut out = Vec::new();
-    for layer in Layer::ALL {
+    for layer in Face::ALL {
         cut(d, l, layer, &mut out);
         crossed(d, l, layer, &mut out);
     }
     for (i, t) in l.texts.iter().enumerate() {
         covered(d, l, i, &mut out);
-        let below = t.layer == Layer::Bottom;
+        let below = t.face == Face::Bottom;
         let source = d.board.texts.iter().any(|s| s.text == t.text);
         if !source && ![0.0, if below { -90.0 } else { 90.0 }].contains(&t.rot_deg) {
             out.push(format!("{} is turned by {}", t.text, t.rot_deg));
@@ -39,7 +39,7 @@ fn gap(a: &[Shape], b: &Shape) -> f64 {
 }
 
 /// Letters that openings of the solder mask or the edge of the board cut.
-fn cut(d: &Design, l: &Layout, layer: Layer, out: &mut Vec<String>) {
+fn cut(d: &Design, l: &Layout, layer: Face, out: &mut Vec<String>) {
     let printed = surface::printed(d, l, layer);
     for x in surface::ink(d, l, layer) {
         if let Mark::Text(i) = x.mark
@@ -50,9 +50,9 @@ fn cut(d: &Design, l: &Layout, layer: Layer, out: &mut Vec<String>) {
     }
 }
 
-fn crossed(d: &Design, l: &Layout, layer: Layer, out: &mut Vec<String>) {
+fn crossed(d: &Design, l: &Layout, layer: Face, out: &mut Vec<String>) {
     let all = surface::ink(d, l, layer);
-    for (i, t) in l.texts.iter().enumerate().filter(|(_, t)| t.layer == layer) {
+    for (i, t) in l.texts.iter().enumerate().filter(|(_, t)| t.face == layer) {
         let own = strokes(d, &l.texts[i]);
         for x in all.iter().filter(|x| x.mark != Mark::Text(i)) {
             if gap(&own, &x.shape()) < APART_MM {
@@ -64,7 +64,7 @@ fn crossed(d: &Design, l: &Layout, layer: Layer, out: &mut Vec<String>) {
 
 /// The part whose designator this is.
 fn named(d: &Design, l: &Layout, t: &SilkText) -> Option<Placement> {
-    l.placements.iter().find(|p| d.parts[p.part].refdes == t.text && p.layer == t.layer).copied()
+    l.placements.iter().find(|p| d.parts[p.part].refdes == t.text && p.face == t.face).copied()
 }
 
 pub fn is_below(d: &Design, t: &SilkText, body: &Shape) -> bool {
@@ -80,7 +80,7 @@ fn body(d: &Design, p: &Placement) -> Option<(Shape, f64)> {
 fn covered(d: &Design, l: &Layout, text: usize, out: &mut Vec<String>) {
     let t = &l.texts[text];
     let part = named(d, l, t);
-    for p in l.placements.iter().filter(|p| p.layer == t.layer) {
+    for p in l.placements.iter().filter(|p| p.face == t.face) {
         let Some((plan, low)) = body(d, p) else { continue };
         let shared = part.is_some_and(|q| q.part != p.part && low >= AIR_MM && plan.distance_to(middle(d, &q)) < 1e-6);
         let by_hand = part.is_some_and(|q| q.part == p.part) && d.parts[p.part].source.by_hand;
@@ -115,7 +115,7 @@ fn middle(d: &Design, p: &Placement) -> Point {
 pub fn misnames(d: &Design, l: &Layout, t: &SilkText, pin: PinRef) -> bool {
     let letters = strokes(d, t);
     let pads = l.placements.iter().flat_map(|p| d.footprint(p.part).pads.iter().map(move |pad| (p, pad)));
-    let copper: Vec<_> = pads.filter(|(p, pad)| p.pad_layers(pad).contains(&t.layer)).collect();
+    let copper: Vec<_> = pads.filter(|(p, pad)| p.pad_faces(pad).contains(&t.face)).collect();
     let named = |(p, pad): &&(&Placement, &Pad)| d.pad_pin(p.part, pad) == Some(pin);
     let distance = |x: &(&Placement, &Pad)| gap(&letters, &place::pad(x.0, x.1));
     let closest = copper.iter().min_by(|a, b| distance(a).total_cmp(&distance(b)));
@@ -128,7 +128,7 @@ pub fn misnames(d: &Design, l: &Layout, t: &SilkText, pin: PinRef) -> bool {
 fn sources(d: &Design, l: &Layout, out: &mut Vec<String>) {
     for (k, t) in d.board.texts.iter().enumerate() {
         let before = d.board.texts[..k].iter().filter(|x| x.text == t.text).count();
-        let same: Vec<&SilkText> = l.texts.iter().filter(|x| x.text == t.text && x.layer == surface::text_layer(d, l, t)).collect();
+        let same: Vec<&SilkText> = l.texts.iter().filter(|x| x.text == t.text && x.face == surface::text_face(d, l, t)).collect();
         if same.len() <= before {
             out.push(format!("{:?} is missing", t.text));
             continue;
@@ -154,7 +154,7 @@ pub fn rivals<'d>(d: &'d Design, l: &Layout, t: &SilkText) -> Vec<&'d str> {
     let letters = strokes(d, t);
     let Some(own) = named(d, l, t).map(|p| gap(&letters, &seen(d, &p))) else { return Vec::new() };
     let raised = |p: &Placement| body(d, p).is_some_and(|(_, low)| low >= AIR_MM);
-    let near = |p: &&Placement| p.layer == t.layer && !raised(p) && gap(&letters, &seen(d, p)) <= own;
+    let near = |p: &&Placement| p.face == t.face && !raised(p) && gap(&letters, &seen(d, p)) <= own;
     l.placements.iter().filter(near).map(|p| &d.parts[p.part].refdes[..]).filter(|r| *r != t.text).collect()
 }
 
@@ -166,7 +166,7 @@ fn designators(d: &Design, l: &Layout, out: &mut Vec<String>) {
     }
     for p in l.placements.iter().filter(|p| d.parts[p.part].source.by_hand) {
         let refdes = &d.parts[p.part].refdes;
-        let count = l.texts.iter().filter(|t| t.text == *refdes && t.layer == p.layer).count();
+        let count = l.texts.iter().filter(|t| t.text == *refdes && t.face == p.face).count();
         if count != 1 {
             out.push(format!("{refdes} is soldered by hand and is named {count} times"));
         }

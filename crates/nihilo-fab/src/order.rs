@@ -35,7 +35,7 @@ pub struct Assembly<'a> {
     pub service: Service,
     /// Why it is this service, to be put in brackets.
     pub why: Both,
-    pub sides: Vec<Layer>,
+    pub sides: Vec<Face>,
     /// Boards that get parts.
     pub boards: u32,
     pub placed: Vec<Placed<'a>>,
@@ -82,7 +82,7 @@ const LEAST_ASSEMBLED: u32 = 2;
 impl<'a> Assembly<'a> {
     fn new(d: &Design, placed: Vec<Placed<'a>>, devices: u32) -> Assembly<'a> {
         let b = &d.board;
-        let sides: Vec<Layer> = Layer::ALL.into_iter().filter(|s| placed.iter().any(|p| p.at.layer == *s)).collect();
+        let sides: Vec<Face> = Face::ALL.into_iter().filter(|s| placed.iter().any(|p| p.at.face == *s)).collect();
         let mut against = Vec::new();
         if sides.len() > 1 {
             against.push(both("parts on both sides", "两面都有元件"));

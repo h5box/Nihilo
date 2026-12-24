@@ -12,6 +12,10 @@
  *   NH_SOC                           symbol of the SoC model
  *   NH_FLASH_BASE, NH_FLASH_SIZE     memory of the chip
  *   NH_RAM_BASE, NH_RAM_SIZE
+ *   NH_STACK_REGISTER                number of the stack pointer
+ *
+ * and for RISC-V, whose instructions interp.c decodes:
+ *
  *   NH_REGISTERS                     16 or 32
  *   NH_MULTIPLY, NH_COMPRESSED       1 if it has the extension M, C
  *
@@ -132,8 +136,13 @@ typedef struct nh_got {
 #else
 #define NH_RARE __attribute__((noinline))
 #endif
-NH_RARE nh_got nh_image_load(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes);
-/* `how`: the number of bytes, and NH_CALM. `value` has no bits beyond them. */
+/* The manner of an access, as part of `how`: it need not be aligned; another one of the same
+ * instruction came before, so that this one takes place whatever else is due. */
+#define NH_ANYWHERE 0x40u
+#define NH_FOLLOWS 0x80u
+/* `how`: the number of bytes, and the manner. */
+NH_RARE nh_got nh_image_load(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how);
+/* `how`: NH_CALM too. `value` has no bits beyond the bytes. */
 NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how,
                               uint32_t value);
 /* From the start of a store to that of the next instruction that anybody outside of the core
@@ -230,11 +239,11 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
  */
 #define NH_ENTER                                                                                                       \
     uint8_t *const ram = NH_CALL(ram)(c);                                                                              \
-    uint8_t *f2, *f8;                                                                                                  \
+    uint8_t *f0, *f1;                                                                                                  \
     uint64_t place;                                                                                                    \
     uint32_t pc = c->pc, none;                                                                                         \
     bool interpret = false;                                                                                            \
-    (void)p, (void)ram, (void)f2, (void)f8, (void)place, (void)none;
+    (void)p, (void)ram, (void)f0, (void)f1, (void)place, (void)none;
 
 #define NH_COST(n, cycles, waits) ((cycles) * NH_CYCLE - (n) + (waits) * c->charge)
 /* What the block costs from the instruction at `place` on, and what is left in front of that. */
@@ -285,17 +294,22 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
 #define NH_COPY2(at) (uint32_t) NH_RAM2(ram + ((at) - NH_RAM_BASE))
 #define NH_COPY4(at) NH_RAM4(ram + ((at) - NH_RAM_BASE))
 
-#define NH_TAKEN(waits) left -= NH_COST(0, 2, waits);
+/* The guard of an instruction holds, and it takes so much longer. */
+#define NH_TAKEN(cycles, waits) left -= NH_COST(0, cycles, waits);
 
-#define NH_STACK                                                                                                       \
-    if (x2 < c->sp_min)                                                                                                \
-        c->sp_min = x2;
+#define NH_STACK(sp)                                                                                                   \
+    if (sp < c->sp_min)                                                                                                \
+        c->sp_min = sp;
 
 /* Whether `span` bytes from here on are aligned RAM. One comparison: turned
  * round, an offset that is not aligned becomes a huge number. */
 #define NH_FITS1(offset) ((offset) < NH_RAM_SIZE)
 #define NH_FITS2(offset) (((offset) >> 1 | (offset) << 31) < NH_RAM_SIZE / 2)
 #define NH_FITS4(offset) (((offset) >> 2 | (offset) << 30) < NH_RAM_SIZE / 4)
+
+/* The same for one access. */
+#define NH_FITS(bytes, manner, offset)                                                                                 \
+    ((manner) & NH_ANYWHERE ? (offset) <= NH_RAM_SIZE - (bytes) : NH_FITS##bytes(offset))
 
 /* Makes f point at `span` bytes of the stack. */
 #define NH_FRAME(f, address, span, at)                                                                                 \
@@ -314,44 +328,48 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
     if (got_.value & NH_REFUSED)                                                                                       \
         goto refused;                                                                                                  \
     left -= NH_REST(place);
-#define NH_OUT_LOAD(to, type, bytes, address, place)                                                                   \
+#define NH_OUT_LOAD(to, type, bytes, address, place, manner)                                                           \
     {                                                                                                                  \
-        NH_OUT(nh_image_load(p, c, NH_THERE(place), place, address, bytes), place)                                     \
+        NH_OUT(nh_image_load(p, c, NH_THERE(place), place, address, (bytes) | (manner)), place)                        \
         to = (uint32_t)(type)got_.value;                                                                               \
     }
 /* Whether it is the word that counts, and the model need not be asked for it. */
 #define NH_COUNTS(bytes, address, place)                                                                               \
     (!NH_ASK && (bytes) == 4 && (address) == c->counter && NH_LEFT(NH_THERE(place)))
-#define NH_LOAD(to, type, bytes, address, place)                                                                       \
+#define NH_LOAD(to, type, bytes, address, place, manner)                                                               \
     {                                                                                                                  \
         uint32_t a_ = address, o_ = a_ - NH_RAM_BASE;                                                                  \
-        if (__builtin_expect(NH_FITS##bytes(o_), 1))                                                                   \
+        if (__builtin_expect(NH_FITS(bytes, manner, o_), 1))                                                           \
             to = (uint32_t)(type)NH_RAM##bytes(ram + o_);                                                              \
         else if (NH_COUNTS(bytes, a_, place))                                                                          \
             to = nh_count(c, NH_THERE(place));                                                                         \
         else                                                                                                           \
-            NH_OUT_LOAD(to, type, bytes, a_, place)                                                                    \
+            NH_OUT_LOAD(to, type, bytes, a_, place, manner)                                                            \
     }
 
 /* The same where that word is likely: in a loop that waits, or at an address known ahead of time. */
-#define NH_POLL(to, type, bytes, address, place)                                                                       \
+#define NH_POLL(to, type, bytes, address, place, manner)                                                               \
     {                                                                                                                  \
         uint32_t w_ = address;                                                                                         \
         if (NH_COUNTS(bytes, w_, place))                                                                               \
             to = nh_count(c, NH_THERE(place));                                                                         \
         else                                                                                                           \
-            NH_LOAD(to, type, bytes, w_, place)                                                                        \
+            NH_LOAD(to, type, bytes, w_, place, manner)                                                                \
     }
 
-#define NH_OUT_STORE(bytes, address, from, place, calm)                                                                \
-    { NH_OUT(nh_image_store(p, c, NH_THERE(place), place, address, (bytes) | (calm), NH_LOW##bytes(from)), place) }
-#define NH_STORE(bytes, address, from, place, calm)                                                                    \
+#define NH_OUT_STORE(bytes, address, from, place, calm, manner)                                                        \
+    {                                                                                                                  \
+        NH_OUT(                                                                                                        \
+            nh_image_store(p, c, NH_THERE(place), place, address, (bytes) | (calm) | (manner), NH_LOW##bytes(from)),   \
+            place)                                                                                                     \
+    }
+#define NH_STORE(bytes, address, from, place, calm, manner)                                                            \
     {                                                                                                                  \
         uint32_t a_ = address, o_ = a_ - NH_RAM_BASE;                                                                  \
-        if (__builtin_expect(NH_FITS##bytes(o_), 1))                                                                   \
+        if (__builtin_expect(NH_FITS(bytes, manner, o_), 1))                                                           \
             NH_PUT##bytes(ram + o_, from);                                                                             \
         else                                                                                                           \
-            NH_OUT_STORE(bytes, a_, from, place, calm)                                                                 \
+            NH_OUT_STORE(bytes, a_, from, place, calm, manner)                                                         \
     }
 #define NH_LOW1(from) (uint8_t)(from)
 #define NH_LOW2(from) (uint16_t)(from)
@@ -517,6 +535,36 @@ static inline void nh_while_equal(nh_wait *w, nh_line a, nh_line b, bool equal) 
         w->rounds = 0;
     else
         nh_between(w, nh_difference(a, b), equal ? 0 : 1, equal ? 0 : UINT32_MAX);
+}
+
+/* They go on as long as this stays what it was. */
+static inline void nh_while(nh_wait *w, bool is, bool was) {
+    w->rounds = is == was ? w->rounds : 0;
+}
+/* 1 or 0, and the rounds end when that changes: whether the two are equal and so on, or if not
+ * `as_is`, whether they are not. */
+static inline nh_line nh_if_equal(nh_wait *w, nh_line a, nh_line b, bool as_is) {
+    bool now = a.at == b.at;
+    nh_while_equal(w, a, b, now);
+    return nh_fixed(now == as_is);
+}
+static inline nh_line nh_if_below(nh_wait *w, nh_line a, nh_line b, bool as_is) {
+    bool now = a.at < b.at;
+    nh_while_below(w, a, b, now);
+    return nh_fixed(now == as_is);
+}
+static inline nh_line nh_if_less(nh_wait *w, nh_line a, nh_line b, bool as_is) {
+    bool now = (int32_t)(uint32_t)a.at < (int32_t)(uint32_t)b.at;
+    nh_while_less(w, a, b, now);
+    return nh_fixed(now == as_is);
+}
+/* The flags that a - b leaves. */
+static inline void nh_compared(nh_wait *w, nh_line a, nh_line b, nh_line *n, nh_line *z, nh_line *c, nh_line *v) {
+    uint32_t less = (uint32_t)nh_if_less(w, a, b, true).at;
+    *n = nh_if_less(w, nh_difference(a, b), nh_fixed(0), true);
+    *z = nh_if_equal(w, a, b, true);
+    *c = nh_if_below(w, a, b, false);
+    *v = nh_fixed(less ^ (uint32_t)n->at); /* a < b is N != V */
 }
 
 #endif

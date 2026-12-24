@@ -1,24 +1,24 @@
 //! What a file name says about the layer in it.
 
-use nihilo_ir::Layer;
+use nihilo_ir::Face;
 
 /// What a file is for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Role {
-    Copper(Layer),
+    Copper(Face),
     /// Copper with a number; the first and the last are outside.
     Numbered(u32),
     Inner,
-    Mask(Layer),
-    Paste(Layer),
-    Silk(Layer),
+    Mask(Face),
+    Paste(Face),
+    Silk(Face),
     Outline,
     Drill,
     /// Drawings for people, glue, and other things that say nothing about nets.
     Other,
 }
 
-use Layer::{Bottom, Top};
+use Face::{Bottom, Top};
 
 /// File extensions that mean a layer, of Protel and everybody who copied them, of
 /// Eagle, OrCAD and Target.
@@ -136,7 +136,7 @@ fn by_words(name: &str) -> Option<Role> {
     }
 }
 
-fn side(words: &[String]) -> Option<Layer> {
+fn side(words: &[String]) -> Option<Face> {
     let of = |w: &String| match w.as_str() {
         "top" | "t" | "f" | "front" | "component" | "comp" | "primary" | "prm" | "prim" | "a" | "spc" | "smc" | "spt" | "smt" | "sst"
         | "tslk" => Some(Top),

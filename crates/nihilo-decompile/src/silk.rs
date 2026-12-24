@@ -9,7 +9,7 @@
 use crate::gerber::{Form, Image};
 use crate::nets::Joined;
 use nihilo_geom::{Grid, Point, Rect, font, point_segment, segments};
-use nihilo_ir::{DesignRules, Layer, sin_cos_deg};
+use nihilo_ir::{DesignRules, Face, sin_cos_deg};
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
@@ -23,7 +23,7 @@ pub struct Writing {
     pub rot: f64,
     /// Of a capital letter.
     pub height: f64,
-    pub layer: Layer,
+    pub layer: Face,
     /// Every stroke is where our own letters have it.
     pub exact: bool,
     /// What each character may be instead, the likely one first.
@@ -98,7 +98,7 @@ const OTHERS: [(char, &str); 22] = [
     ('y', "06 03 12 42, 46 41 30 20"),
 ];
 
-pub fn read(image: &Image, layer: Layer) -> Vec<Writing> {
+pub fn read(image: &Image, layer: Face) -> Vec<Writing> {
     static LETTERS: OnceLock<Letters> = OnceLock::new();
     let letters = LETTERS.get_or_init(Letters::new);
     let pieces = pieces(image);
@@ -526,7 +526,7 @@ impl Letters {
 
     /// Reads pieces that follow each other in the file: in the direction that says most,
     /// and texts in our letters that stand in another one.
-    fn in_turn(&self, run: &[Piece], layer: Layer) -> Vec<Read> {
+    fn in_turn(&self, run: &[Piece], layer: Face) -> Vec<Read> {
         let read: Vec<Vec<Read>> = angles(run).into_iter().map(|rot| self.lines(run, rot, layer, Order::InTurn)).collect();
         // More letters are better, exact ones best, then what is most alike, then what
         // stands upright.
@@ -569,7 +569,7 @@ impl Letters {
 
     /// Reads pieces that may be texts in many directions: the best one first, then the
     /// best of what is left.
-    fn in_any(&self, pieces: &[Piece], layer: Layer, order: Order) -> Vec<Read> {
+    fn in_any(&self, pieces: &[Piece], layer: Face, order: Order) -> Vec<Read> {
         let mut found: Vec<Read> = angles(pieces).into_iter().flat_map(|rot| self.lines(pieces, rot, layer, order)).collect();
         let doubt = |r: &Read| ((r.off + if r.upright() { 0.0 } else { 0.03 }) / 0.01) as usize;
         found.sort_by_key(|r| (Reverse(r.writing.readings.len() * r.weight()), doubt(r)));
@@ -586,10 +586,10 @@ impl Letters {
     }
 
     /// Reads pieces as text that is turned by `rot`.
-    fn lines(&self, pieces: &[Piece], rot: f64, layer: Layer, order: Order) -> Vec<Read> {
+    fn lines(&self, pieces: &[Piece], rot: f64, layer: Face, order: Order) -> Vec<Read> {
         let in_turn = order != Order::Sorted;
         let (s, c) = sin_cos_deg(-rot);
-        let mirror = if layer == Layer::Bottom { -1.0 } else { 1.0 };
+        let mirror = if layer == Face::Bottom { -1.0 } else { 1.0 };
         let level = |p: Point| (mirror * (c * p.0 - s * p.1), s * p.0 + c * p.1);
         let board = |p: Point| {
             let (s, c) = sin_cos_deg(rot);
@@ -707,7 +707,7 @@ impl Letters {
         };
         let readings = read.into_iter().map(|r| r.into_iter().map(|x| x.letter).collect()).collect();
         let pieces = cells.iter().flat_map(|c| c.pieces.iter().copied()).collect();
-        Some(Read { writing: Writing { text, at: middle, rot: 0.0, height, layer: Layer::Top, exact, readings }, off, pieces })
+        Some(Read { writing: Writing { text, at: middle, rot: 0.0, height, layer: Face::Top, exact, readings }, off, pieces })
     }
 
     /// What a letter may be, the likeliest first. Not `loose`: only our own letters.
@@ -838,7 +838,7 @@ mod tests {
     const HEADER: &str = "%TF.GenerationSoftware,Nihilo,nihilo-fab,0.1.0*%\n";
 
     /// The strokes of texts: text, middle, angle, height.
-    fn strokes(texts: &[(&str, Point, f64, f64)], layer: Layer) -> Vec<Line> {
+    fn strokes(texts: &[(&str, Point, f64, f64)], layer: Face) -> Vec<Line> {
         let mut out = Vec::new();
         for (text, at, rot, height) in texts {
             let place = |p: Point| crate::search::placed(*at, *rot, layer, (p.0 * height, p.1 * height));
@@ -860,13 +860,13 @@ mod tests {
         crate::gerber::read(&file(strokes))
     }
 
-    fn drawn(texts: &[(&str, Point, f64, f64)], layer: Layer) -> Image {
+    fn drawn(texts: &[(&str, Point, f64, f64)], layer: Face) -> Image {
         image(&strokes(texts, layer))
     }
 
     #[test]
     fn reads_what_nihilo_prints() {
-        for layer in Layer::ALL {
+        for layer in Face::ALL {
             let texts = [
                 ("SENTINEL v1.0", (20.0, 10.0), 0.0, 1.0),
                 ("5V in (max 500 mA)", (5.0, 30.0), 90.0, 1.0),
@@ -903,7 +903,7 @@ mod tests {
             ("=", (40.0, 12.0), 90.0, 1.25),
         ];
         let expected = |texts: &[(&'static str, Point, f64, f64)], file: &str| {
-            let found = read(&crate::gerber::read(file), Layer::Top);
+            let found = read(&crate::gerber::read(file), Face::Top);
             assert_eq!(found.iter().map(|w| w.text.as_str()).collect::<Vec<_>>(), texts.iter().map(|t| t.0).collect::<Vec<_>>());
             for (w, (text, at, rot, height)) in found.iter().zip(texts) {
                 assert!(w.exact && (w.at.0 - at.0).hypot(w.at.1 - at.1) < 0.01 && w.rot == *rot, "{text}: {w:?}");
@@ -915,18 +915,18 @@ mod tests {
         let line = [((30.0, 10.0), (30.6, 10.0)), ((30.6, 10.0), (30.6, 10.6))];
         let with_word: Vec<_> = signs.iter().copied().chain([("GND", (30.0, 20.0), 0.0, 1.25)]).collect();
         let own =
-            HEADER.to_string() + "%TO.C,D1*%\n" + &file(&line).replace("M02*\n", "%TD.C*%\n") + &file(&strokes(&with_word, Layer::Top));
+            HEADER.to_string() + "%TO.C,D1*%\n" + &file(&line).replace("M02*\n", "%TD.C*%\n") + &file(&strokes(&with_word, Face::Top));
         expected(&with_word, &own);
         // Else they have the usual height.
         let usual = signs.map(|(text, at, rot, _)| (text, at, rot, 1.0));
-        expected(&usual, &(HEADER.to_string() + &file(&strokes(&usual, Layer::Top))));
+        expected(&usual, &(HEADER.to_string() + &file(&strokes(&usual, Face::Top))));
         // In the files of others a cross may be anything.
-        expected(&[], &file(&strokes(&signs, Layer::Top)));
+        expected(&[], &file(&strokes(&signs, Face::Top)));
     }
 
     #[test]
     fn strokes_in_the_order_of_the_pen() {
-        for layer in Layer::ALL {
+        for layer in Face::ALL {
             let texts = [
                 ("IOREF", (10.0, 10.0), 90.0, 1.0),
                 ("RESET", (12.54, 10.0), 90.0, 1.0),
@@ -958,8 +958,8 @@ mod tests {
         // Not just the distances that letters and words have.
         for gap in [0.1, 0.5, 0.65, 1.2] {
             let next = 10.0 + width("R4") / 2.0 + gap + width("R 5") / 2.0;
-            let file = drawn(&[("R4", (10.0, 10.0), 90.0, 1.0), ("R 5", (10.0, next), 90.0, 1.0)], Layer::Top);
-            let found: Vec<String> = read(&file, Layer::Top).into_iter().map(|w| w.text).collect();
+            let file = drawn(&[("R4", (10.0, 10.0), 90.0, 1.0), ("R 5", (10.0, next), 90.0, 1.0)], Face::Top);
+            let found: Vec<String> = read(&file, Face::Top).into_iter().map(|w| w.text).collect();
             assert_eq!(found, ["R4", "R 5"], "{gap} mm");
         }
     }
@@ -968,12 +968,12 @@ mod tests {
     fn designators_of_neighbours() {
         // From the side the 1 of the first is a dash in front of the second.
         let texts = [("Q1", (39.18, 36.75), 0.0, 1.0), ("R3", (40.0, 38.54), 90.0, 1.0), ("U3", (41.19, 36.75), 0.0, 1.0)];
-        let part = |t: &(&str, Point, f64, f64)| format!("%TO.C,{}*%\n{}", t.0, file(&strokes(&[*t], Layer::Top)).replace("M02*\n", ""));
+        let part = |t: &(&str, Point, f64, f64)| format!("%TO.C,{}*%\n{}", t.0, file(&strokes(&[*t], Face::Top)).replace("M02*\n", ""));
         let all = texts.iter().map(part).collect::<String>() + "M02*\n";
         // Others do not say what belongs to which part.
-        let bare = file(&strokes(&texts, Layer::Top));
+        let bare = file(&strokes(&texts, Face::Top));
         for file in [all.clone(), HEADER.to_string() + &all, bare] {
-            let found = read(&crate::gerber::read(&file), Layer::Top);
+            let found = read(&crate::gerber::read(&file), Face::Top);
             assert_eq!(found.iter().map(|w| (w.text.as_str(), w.rot)).collect::<Vec<_>>(), [("Q1", 0.0), ("R3", 90.0), ("U3", 0.0)]);
         }
     }
@@ -982,8 +982,8 @@ mod tests {
     fn designators_in_a_ragged_line() {
         // Nearly on one line, and as far apart as letters.
         let texts = [("Q1", (10.0, 10.0), 0.0, 1.0), ("R4", (12.0, 10.11), 0.0, 1.0), ("C12", (14.4, 9.95), 0.0, 1.0)];
-        for layer in Layer::ALL {
-            let mirror = if layer == Layer::Bottom { -1.0 } else { 1.0 };
+        for layer in Face::ALL {
+            let mirror = if layer == Face::Bottom { -1.0 } else { 1.0 };
             let texts = texts.map(|(text, at, rot, height)| (text, (mirror * at.0, at.1), rot, height));
             let found = read(&drawn(&texts, layer), layer);
             assert_eq!(found.iter().map(|w| (w.text.as_str(), w.exact)).collect::<Vec<_>>(), [("Q1", true), ("R4", true), ("C12", true)]);
@@ -995,8 +995,8 @@ mod tests {
         for (dx, dy) in [(0.0, 1.2), (1.01, 1.29), (-1.0, 1.3), (0.5, -1.25), (0.0, 2.0)] {
             for rot in [0.0, 90.0] {
                 let turned = if rot == 0.0 { (dx, dy) } else { (-dy, dx) };
-                let file = drawn(&[("C2", (10.0, 10.0), rot, 1.0), ("C4", (10.0 + turned.0, 10.0 + turned.1), rot, 1.0)], Layer::Top);
-                let found: Vec<String> = read(&file, Layer::Top).into_iter().map(|w| w.text).collect();
+                let file = drawn(&[("C2", (10.0, 10.0), rot, 1.0), ("C4", (10.0 + turned.0, 10.0 + turned.1), rot, 1.0)], Face::Top);
+                let found: Vec<String> = read(&file, Face::Top).into_iter().map(|w| w.text).collect();
                 assert_eq!(found, ["C2", "C4"], "{dx}, {dy} mm at {rot}");
             }
         }
@@ -1022,13 +1022,13 @@ mod tests {
                 let _ = writeln!(file, "X{}Y{}D0{}*", (p.0 * 1e6).round(), (p.1 * 1e6).round(), if i == 0 { 2 } else { 1 });
             }
         }
-        let found = read(&crate::gerber::read(&(file + "M02*\n")), Layer::Top);
+        let found = read(&crate::gerber::read(&(file + "M02*\n")), Face::Top);
         assert_eq!(found, Vec::new());
     }
 
     #[test]
     fn designators() {
-        let read = |text: &str| designator(&read(&drawn(&[(text, (0.0, 0.0), 0.0, 1.0)], Layer::Top), Layer::Top).remove(0));
+        let read = |text: &str| designator(&read(&drawn(&[(text, (0.0, 0.0), 0.0, 1.0)], Face::Top), Face::Top).remove(0));
         for text in ["R1", "C105", "SW3", "S5", "J2", "Q10", "LED4", "DS1", "I0B8"] {
             let expected = (!text.starts_with("I0")).then_some(text);
             assert_eq!(read(text).as_deref(), expected, "{text}");
