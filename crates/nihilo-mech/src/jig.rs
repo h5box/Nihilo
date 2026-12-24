@@ -178,7 +178,9 @@ impl<'a> Jig<'a> {
             let ways = items.iter().flat_map(Item::ways).filter(above);
             let plugs = ways.flat_map(|w| frame::channel(d, &w, 0.0).plan);
             let screws = b.holes.iter().map(|h| circle(device::spot(h), h.keepout_mm / 2.0));
-            let things = side.iter().map(|s| s.1.clone()).chain(tips).chain(plugs).chain(screws).map(|a| Polygon::from(&a)).collect();
+            let things = side.iter().map(|s| s.1.clone()).chain(tips).chain(plugs).chain(screws).map(|a| Polygon::from(&a));
+            let cut = b.cutouts.iter().map(|c| nihilo_geom::place::cutout(c).polygon(nihilo_geom::TOLERANCE_MM).into());
+            let things = things.chain(cut).collect();
             let inside = Polygon::from(&rounded_rect((0.0, 0.0), (b.width_mm, b.height_mm), b.corner_mm));
             Plate { half, columns: Vec::new(), taken: Taken { inside, things } }
         };

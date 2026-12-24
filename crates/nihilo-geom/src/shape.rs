@@ -106,6 +106,30 @@ impl Shape {
         Some((at(self.radius), at(whole - other.radius)))
     }
 
+    /// The line around it, counter-clockwise, as straight pieces and arcs of at most half
+    /// a turn.
+    pub fn ring(&self) -> Vec<Bow> {
+        let (n, r) = (self.core.len(), self.radius);
+        if let [m] = self.core[..] {
+            let (left, right) = ((m.0 - r, m.1), (m.0 + r, m.1));
+            return vec![Bow { from: right, to: left, centre: Some(m) }, Bow { from: left, to: right, centre: Some(m) }];
+        }
+        let mut out = Vec::new();
+        for i in 0..n {
+            let (a, b, c) = (self.core[i], self.core[(i + 1) % n], self.core[(i + 2) % n]);
+            let beside = |a: Point, b: Point, p: Point| {
+                let (way, length) = (sub(b, a), (b.0 - a.0).hypot(b.1 - a.1));
+                (p.0 + r * way.1 / length, p.1 - r * way.0 / length)
+            };
+            let to = beside(a, b, b);
+            out.push(Bow { from: beside(a, b, a), to, centre: None });
+            if r > 0.0 {
+                out.push(Bow { from: to, to: beside(b, c, b), centre: Some(b) });
+            }
+        }
+        out
+    }
+
     /// A polygon that covers the shape and is nowhere more than `error` larger.
     pub fn polygon(&self, error: f64) -> Vec<Point> {
         let n = self.core.len();
@@ -133,6 +157,27 @@ impl Shape {
             }
         }
         out
+    }
+}
+
+/// A piece of an outline: straight, or an arc counter-clockwise about a centre.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Bow {
+    pub from: Point,
+    pub to: Point,
+    pub centre: Option<Point>,
+}
+
+impl Bow {
+    /// The middle of an arc.
+    pub fn middle(&self) -> Option<Point> {
+        let m = self.centre?;
+        let ((x, y), (u, v)) = (sub(self.from, m), sub(self.to, m));
+        let r = x.hypot(y);
+        // Half of the angle, counted from where it begins.
+        let half = cross((x, y), (u, v)).atan2(x * u + y * v).rem_euclid(TAU) / 2.0;
+        let angle = y.atan2(x) + half;
+        Some((m.0 + r * angle.cos(), m.1 + r * angle.sin()))
     }
 }
 
@@ -175,6 +220,30 @@ mod tests {
         let across = Shape::stroke((-5.0, 0.0), (5.0, 0.0), 0.2);
         assert_eq!(across.distance(&Shape::stroke((0.0, -5.0), (0.0, 5.0), 0.2)), 0.0);
         assert_eq!(slot.bounds(), Rect { min: (-0.5, -1.5), max: (0.5, 1.5) });
+    }
+
+    /// The ring closes, runs on the rim and once around: with its arcs taken as chords through
+    /// their middle it has the area of a polygon inside the shape.
+    #[test]
+    fn rings_go_once_around() {
+        let mut r = Random::new(5);
+        for _ in 0..300 {
+            let s = some_shape(&mut r);
+            let ring = s.ring();
+            let mut points = Vec::new();
+            for (i, bow) in ring.iter().enumerate() {
+                let next = ring[(i + 1) % ring.len()].from;
+                assert!((bow.to.0 - next.0).hypot(bow.to.1 - next.1) < 1e-9, "{ring:?}");
+                points.push(bow.from);
+                points.extend(bow.middle());
+            }
+            for p in &points {
+                assert!(s.distance_to(*p) < 1e-9 && s.grown(-1e-6).distance_to(*p) > 0.0, "{p:?} of {s:?}");
+            }
+            let area = |p: Vec<Point>| crate::area(&[p.into()]);
+            let (inner, whole) = (area(points), area(s.polygon(1e-4)));
+            assert!(inner <= whole && inner > 0.6 * whole, "{inner} of {whole}: {s:?}");
+        }
     }
 
     /// What ends inside touches, also when it comes in through a corner, where no

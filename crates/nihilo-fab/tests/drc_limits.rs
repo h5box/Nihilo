@@ -47,6 +47,23 @@ fn the_bench_is_right() {
     bench().is_right();
 }
 
+/// A cut-out is an edge: for tracks, for areas and for parts.
+#[test]
+fn copper_to_cutouts() {
+    let cut = |b: &mut Bench, y_mm: f64| {
+        b.d.board.cutouts.push(Cutout { x_mm: 20.0, y_mm, w_mm: 6.0, h_mm: 2.0, corner_mm: 1.0, rot_deg: 0.0 });
+    };
+    limit("F012", 0.5, |b, gap| cut(b, S + 0.1 + gap + 1.0));
+    limit("F012", 0.5, |b, gap| {
+        b.via(T, 20.0, T);
+        b.pour(T, Face::Bottom, vec![rect(15.0, 20.5, 25.0, 24.0)]);
+        cut(b, 24.0 + gap + 1.0);
+    });
+    let mut b = bench();
+    b.d.board.cutouts.push(Cutout { x_mm: 12.5, y_mm: 15.0, w_mm: 4.0, h_mm: 1.0, corner_mm: 0.5, rot_deg: 0.0 });
+    assert!(b.codes().contains(&"F020".to_string()), "{:?}", b.codes());
+}
+
 /// Volts between two nets ask for more than the rules do: by table 6-1 of IPC-2221.
 #[test]
 fn copper_by_voltage() {
@@ -60,7 +77,8 @@ fn copper_by_voltage() {
     });
     // Both sides of ground add up: 60 V, still the same row; 160 V are more.
     limit("F010", 0.8, |b, gap| {
-        (volts(b, S, 80.0), volts(b, T, -80.0));
+        volts(b, S, 80.0);
+        volts(b, T, -80.0);
         b.detour(S, T - 0.2 - gap);
     });
     // Up to 30 V nothing changes.

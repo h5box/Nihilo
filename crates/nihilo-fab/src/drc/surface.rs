@@ -228,6 +228,7 @@ fn opening_name(s: &Scene, o: &Opening) -> String {
     match o.origin {
         Origin::Pad(part, i) if s.d.footprint(part).pads[i].kind != PadKind::Npth => pad_name(s.d, part, i),
         Origin::Pad(part, _) => format!("an unplated hole of {}", s.d.parts[part].path),
+        Origin::Cutout(_) => "a cut-out".into(),
         _ => "a screw hole".into(),
     }
 }

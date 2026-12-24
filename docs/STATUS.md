@@ -60,9 +60,10 @@ before you run it, like any other program. `check` runs nothing of it.
 - A promise looks at a fixed stretch of its story, not at one that begins with an event, and it
   counts pulses, not bursts or pauses. `sim` and `fab` can differ by milliseconds, so leave
   some room at both ends.
-- A board is a rectangle, with round corners if wanted, and screw holes for M2, M2.5 or M3. No
-  other outline, no slots and cut-outs of one's own, and no parts that have pads but are not
-  fitted.
+- A board is a rectangle, with round corners if wanted, or a circle, and screw holes are for M2,
+  M2.5 or M3. Rectangles with round corners, slots and circles can be cut out of it. No other
+  outline, and no parts that have pads but are not fitted. No part reaches over a cut-out, not
+  even one that is made for it, and the enclosure around a round board is still a box.
 - A warning cannot be accepted with a reason. It comes with every run and is in the report.
 - Nothing complains about ceramic capacitors or crystals so close to the edge of the board that
   they can crack where boards are separated. Give them a `place`.

@@ -175,6 +175,21 @@ board {
 }
 ```
 
+Round boards and pieces that are cut out:
+
+```
+board {
+    circle 80mm                          // instead of `size` and `corner`
+    screws "M3" circle 70mm count 4 from 45deg    // on a circle around the middle
+    cutout circle 20mm                   // in the middle, or `at 20mm 30mm`
+    cutout 12mm x 3mm at 40mm 60mm corner 1.5mm rot 30deg     // a slot; corners of 0.5 mm if nothing is said
+}
+```
+
+Copper stays as far from a cut-out as from the edge, and no part reaches over it. A circle has its
+lower left corner where the square around it has one, and `edge bottom` is the lower side of that
+square: on a round board only a narrow part fits there, others get `at`.
+
 Coordinates are millimetres from the lower left corner, y up. Each `place` gives one hint,
 and several for one part add up. Everything not placed is placed by the compiler, a display
 upright if it can be (F022). The same words work in a block behind a part:

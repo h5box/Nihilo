@@ -649,7 +649,7 @@ impl<'p> Elab<'p> {
         for s in n.block.iter().flatten() {
             let StmtKind::Node(x) = &s.kind else { continue };
             let word = x.head.text.as_str();
-            let many = matches!(word, "place" | "text" | "hole" | "screws" | "rules");
+            let many = matches!(word, "place" | "text" | "hole" | "screws" | "cutout" | "rules");
             if !many && !self.settings.insert(format!("{} {word}", n.head.text)) {
                 let text = format!("`{word}` is given twice in `{}`", n.head.text);
                 self.diags.push(Diag::error("E041", text).at(&x.head.span).help("keep one of them"));
@@ -710,7 +710,10 @@ impl<'p> Elab<'p> {
             }
             "board" if device => {
                 self.stated.insert("board".into(), n.head.span.clone());
-                for s in block {
+                // Circles of screws and cut-outs are counted from the middle, so the size is first.
+                let is_size = |s: &&Stmt| matches!(&s.kind, StmtKind::Node(b) if matches!(b.head.text.as_str(), "size" | "circle"));
+                let (size, rest): (Vec<&Stmt>, Vec<&Stmt>) = block.iter().partition(is_size);
+                for s in size.into_iter().chain(rest) {
                     let StmtKind::Node(b) = &s.kind else {
                         self.diags.push(Diag::error("E020", "unexpected statement in `board`").at(&s.span));
                         continue;

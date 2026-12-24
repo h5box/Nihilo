@@ -129,9 +129,10 @@ pub fn holes(s: &Scene, out: &mut Faults) {
         let inside = s.d.board.face(layer).is_none();
         let around = |h: &Hole| match h.origin {
             Origin::Pad(..) if inside && h.plated => r.hole_clearance_mm.max(DesignRules::INNER_TO_PAD_HOLE_MM),
+            Origin::Cutout(_) => r.edge_mm,
             _ => r.hole_clearance_mm,
         };
-        let widest = if inside { r.hole_clearance_mm.max(DesignRules::INNER_TO_PAD_HOLE_MM) } else { r.hole_clearance_mm };
+        let widest = r.hole_clearance_mm.max(r.edge_mm).max(if inside { DesignRules::INNER_TO_PAD_HOLE_MM } else { 0.0 });
         for c in &s.copper[layer.index()] {
             for h in grid.near(&c.bounds.grown(widest)).into_iter().map(|i| &s.holes[i]) {
                 let must = around(h);
@@ -143,8 +144,8 @@ pub fn holes(s: &Scene, out: &mut Faults) {
                     continue;
                 }
                 out.add(Fault {
-                    code: "F011",
-                    rule: "hole",
+                    code: if matches!(h.origin, Origin::Cutout(_)) { "F012" } else { "F011" },
+                    rule: if matches!(h.origin, Origin::Cutout(_)) { "copper" } else { "hole" },
                     owners: vec![s.owner(c), s.hole_owner(h)],
                     text: match gap.mm < EPS_MM {
                         true => format!("{} is cut by {}", s.name(c), s.hole_name(h)),
@@ -226,6 +227,7 @@ pub fn holes_at_the_edge(s: &Scene, out: &mut Faults) {
             mm: Some((is, WALL_MM)),
             help: match (h.origin, short(WALL_MM - is)) {
                 (Origin::Screw(_), by) => format!("move it {by} mm inwards with `screws .. inset`, or make `corner` smaller"),
+                (Origin::Cutout(_), by) => format!("move the cut-out {by} mm inwards"),
                 (_, by) => format!("move the part {by} mm inwards"),
             },
             subject: s.hole_subject(h),

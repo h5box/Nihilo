@@ -213,6 +213,7 @@ pub struct Board {
     /// What parts leave free along the edge.
     rim: f64,
     screws: Vec<(Point, f64)>,
+    cutouts: Vec<Block>,
     /// Nothing may stick out of it, not even above the board.
     case: Option<Case>,
 }
@@ -812,6 +813,13 @@ fn current_loop(d: &Design, part: PartId, chip: PartId, net: Option<NetId>) -> O
     Some(TieKind::Loop { out: (ends.0, there.0), back: (ends.1, there.1), weight })
 }
 
+/// What a cut-out takes from the board, as blocks.
+fn cut(c: &Cutout) -> Vec<Block> {
+    let at = Placement { part: 0, x_mm: c.x_mm, y_mm: c.y_mm, rot_deg: c.rot_deg, face: Face::Top };
+    let (w, h) = (c.w_mm / 2.0, c.h_mm / 2.0);
+    blocks(&at, &Claim { area: RectMm { x0: -w, y0: -h, x1: w, y1: h }, corner_mm: c.corner_mm })
+}
+
 impl Board {
     fn new(d: &Design) -> Board {
         let b = &d.board;
@@ -824,6 +832,7 @@ impl Board {
             edge: b.rules.edge_mm,
             rim: place::rim(d),
             screws: b.holes.iter().map(|h| ((h.x_mm, h.y_mm), h.keepout_mm / 2.0)).collect(),
+            cutouts: b.cutouts.iter().flat_map(cut).collect(),
             case: d.enclosure.as_ref().map(|e| Case { gap: e.gap_mm, rim: e.gap_mm + e.wall_mm - place::WALL_MM }),
         }
     }
@@ -833,7 +842,9 @@ impl Board {
         const STEP: f64 = 0.2;
         let rows = |length: f64| (0..(length / STEP) as usize).map(|k| (k as f64 + 0.5) * STEP);
         let free = |p: Point| {
-            self.beyond(&Block::new(p, p, 0.0), self.rim) <= 0.0 && self.screws.iter().all(|(c, r)| Block::new(p, p, 0.0).gap_to(*c) > *r)
+            self.beyond(&Block::new(p, p, 0.0), self.rim) <= 0.0
+                && self.screws.iter().all(|(c, r)| Block::new(p, p, 0.0).gap_to(*c) > *r)
+                && self.cutouts.iter().all(|c| c.gap_to(p) > self.rim)
         };
         let count = rows(self.height).map(|y| rows(self.width).filter(|x| free((*x, y))).count()).sum::<usize>();
         count as f64 * STEP * STEP
@@ -935,6 +946,12 @@ impl Board {
         for (centre, radius) in &self.screws {
             if hull.gap_to(*centre) < *radius {
                 sum += deepest(&mut floor.iter().flatten().chain(&s.body).chain(&s.dot), &|b| radius - b.gap_to(*centre));
+            }
+        }
+        for hole in &self.cutouts {
+            if hull.gap(hole) < self.rim {
+                sum += deepest(&mut floor.iter().flatten().chain(&s.dot), &|b| self.rim - b.gap(hole));
+                sum += deepest(&mut s.body.iter(), &|b| -b.gap(hole));
             }
         }
         if item.reaches_out {

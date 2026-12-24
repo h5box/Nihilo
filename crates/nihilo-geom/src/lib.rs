@@ -22,7 +22,7 @@ pub mod surface;
 
 pub use grid::Grid;
 pub use region::{area, bounds, contains, distance, edges, gap, grow, intersect, subtract, triangulate, union};
-pub use shape::Shape;
+pub use shape::{Bow, Shape};
 
 pub type Point = (f64, f64);
 

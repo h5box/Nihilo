@@ -134,6 +134,9 @@ impl<'a> Scene<'a> {
             let area = Shape::disc(at, h.keepout_mm);
             s.closed.push(Closed { area, on: [true; 2], tracks: true, vias: true, pour: true, part: None });
         }
+        for c in &d.board.cutouts {
+            s.holes.push(Drill { shape: place::cutout(c), plated: false, net: None, keep: Some(d.board.rules.edge_mm) });
+        }
         s.poured = s.most_pads(NetKind::Ground);
         s
     }

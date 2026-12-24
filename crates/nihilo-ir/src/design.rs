@@ -537,6 +537,8 @@ pub struct BoardSpec {
     /// build has, see [`BoardSpec::copper_um_of`].
     pub copper_um: f64,
     pub holes: Vec<BoardHole>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cutouts: Vec<Cutout>,
     pub texts: Vec<BoardText>,
     /// Solder mask, one of [`MASK_COLORS`].
     pub color: String,
@@ -580,6 +582,7 @@ impl Default for BoardSpec {
             stackup: None,
             copper_um: 35.0,
             holes: Vec::new(),
+            cutouts: Vec::new(),
             texts: Vec::new(),
             color: "green".into(),
             finish: Finish::default(),
@@ -636,6 +639,28 @@ pub enum TextPlace {
     At { x_mm: f64, y_mm: f64, rot_deg: f64 },
     /// As close to the part, or to a pad of it, as the silkscreen leaves room.
     Near { part: PartId, pin: Option<usize> },
+}
+
+/// A piece milled out of the board: a rectangle with round corners, turned about its middle.
+/// With corners of half its width it is a slot or a circle.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Cutout {
+    pub x_mm: f64,
+    pub y_mm: f64,
+    pub w_mm: f64,
+    pub h_mm: f64,
+    pub corner_mm: f64,
+    pub rot_deg: f64,
+}
+
+impl Cutout {
+    /// The cutter has a diameter, and so has every inner corner and every slot: the factory
+    /// takes slots without copper from this width on, <https://jlcpcb.com/capabilities/pcb-capabilities>.
+    pub const CUTTER_MM: f64 = 1.0;
+
+    pub fn is_round(&self) -> bool {
+        self.w_mm == self.h_mm && self.corner_mm >= self.w_mm / 2.0
+    }
 }
 
 /// Unplated mounting hole.
