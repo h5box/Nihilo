@@ -571,6 +571,11 @@ joint that still conducts. About a third of the faults it counts are not found w
 that a board gets, and the report names them: of the `sentinel` even one without its button passes.
 Press every button of a finished device once.
 
+The serial port that a board has over USB has been tried with simulated boards and computers only. The
+script looks 15 s for it, and good boards have to pass with one that opens 0.2 s to 3 s after the power
+comes on: estimates, no computer has been timed. A device with a terminal and such a port is tested
+through the terminal alone.
+
 What a sensor says is held against what somebody measures beside the jig. How far the two may
 be apart, 2 C and 8 % of humidity for the SHT40, is an assumption about cheap instruments and the
 air there. A board that has been on for a while warms its own sensor, and the simulation leaves

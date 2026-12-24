@@ -354,6 +354,13 @@ firmware and of a person comes from the scenarios, and only from these:
 - A step stays only if all good boards pass it (`Q005`), if it finds a mistake that no other one
   finds, and if there is time for it (`Q006`).
 
+The jig talks through a serial adapter at two contacts. If no scenario expects or sends anything at a
+`Terminal`, but at a `Computer` that opens the serial port the board has over USB, a cable goes into the
+socket of the board and stays there during the whole test. Cut its 5 V wire: the jig feeds the board, and must
+see all of its current. `test.py` takes the port that was not there before the board had power, or the one
+under `port` in station.json, finds it again after a reset, and starts the clock of a step when the port is open.
+The other row of contacts of a USB-C socket, and those of its plug that carry no data, stay untested.
+
 Machines type without a pause, one line right after the answer to the last. A device that needs
 a while in between should answer when it is ready, not before.
 
