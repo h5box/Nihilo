@@ -26,6 +26,15 @@ impl Core {
             _ => None,
         }
     }
+
+    /// What clang is told to compile for it.
+    pub fn flags(self) -> &'static str {
+        match self {
+            Core::M0Plus => "--target=thumbv6m-none-eabi -mcpu=cortex-m0plus -mfloat-abi=soft",
+            // errno: nobody reads it, and a root would be a call instead of an instruction.
+            Core::M4F => "--target=thumbv7em-none-eabihf -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -fno-math-errno",
+        }
+    }
 }
 
 /// The conditions that an IT hands out, B1.4.2: the condition of the next instruction in the upper four

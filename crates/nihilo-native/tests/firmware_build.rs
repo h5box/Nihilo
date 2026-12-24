@@ -305,13 +305,13 @@ fn mistakes_in_sources() {
         (
             &[("fw/main.c", "#include <string.h>\nint main(void) { return 0; }\n")],
             &[
-                "S010 fw/main.c:1:10: 'string.h' file not found [there is no C library; memcpy, memmove, memset and memcmp exist and need a declaration]",
+                "S010 fw/main.c:1:10: 'string.h' file not found [there is no C library; memcpy, memmove, memset, memcmp, sqrtf and fmaf exist and need a declaration]",
             ],
         ),
         (
             &[("fw/main.c", "int printf(const char *, ...);\nint main(void) {\n    printf(\"x\");\n    return 0;\n}\n")],
             &[
-                "S010 fw/main.c:3:5: nothing defines `printf` [there is no C library; memcpy, memmove, memset and memcmp exist and need a declaration]",
+                "S010 fw/main.c:3:5: nothing defines `printf` [there is no C library; memcpy, memmove, memset, memcmp, sqrtf and fmaf exist and need a declaration]",
             ],
         ),
         (
