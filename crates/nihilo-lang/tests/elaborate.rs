@@ -951,6 +951,27 @@ fn boards_are_cut_from_what_is_sold() {
     );
 }
 
+/// An outline of its own: which way round is up to the source, the corner is not.
+#[test]
+fn boards_with_an_outline() {
+    let of = |lines: &str| run(&device(&format!("board {{ {lines} }}")));
+    let three = "at 0mm 0mm; at 0mm 30mm; at 40mm 0mm corner 2mm";
+    let b = of(&format!("outline {{ {three} }}")).design.unwrap().board;
+    let corners: Vec<_> = b.outline.iter().map(|c| (c.x_mm, c.y_mm, c.r_mm)).collect();
+    assert_eq!(corners, [(40.0, 0.0, 2.0), (0.0, 30.0, 0.0), (0.0, 0.0, 0.0)]);
+    assert_eq!((b.width_mm, b.height_mm, b.corner_mm), (40.0, 30.0, 0.0));
+    for (board, said) in [
+        ("outline { at 0mm 0mm; at 9mm 9mm }", "three corners at least"),
+        ("outline { at 1mm 0mm; at 9mm 9mm; at 1mm 9mm }", "begins at 1 mm from the left"),
+        ("outline { at 0mm 0mm; at 0mm 30mm; at 40mm 0mm }; size 40mm x 30mm", "or it has an `outline`"),
+        ("outline { at 0mm 0mm; at 0mm 30mm; at 40mm 0mm }; corner 2mm", "a radius for each corner"),
+        ("outline { to 0mm 0mm }", "`to`"),
+    ] {
+        let found = of(board).diags;
+        assert!(found.0.iter().any(|x| x.message.contains(said)), "{board}: {found:?}");
+    }
+}
+
 #[test]
 fn round_boards_with_holes() {
     let board = |lines: &str| run(&device(&format!("board {{ {lines} }}")));

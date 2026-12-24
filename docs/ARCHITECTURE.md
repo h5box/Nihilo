@@ -533,10 +533,14 @@ pub fn drc(d: &Design, l: &Layout) -> Diags;
 /// below `electronics/`.
 pub fn factory_files(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
 pub fn factory_files_with(d: &Design, l: &Layout, beside: &Beside) -> Vec<(String, Vec<u8>)>;
-/// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`.
+/// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`; `<name>.kicad_dru` where the
+/// voltage of a net asks for distances of its own.
 pub fn kicad_project(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
 /// `plastic_cm3`: volume of the printed parts of one device.
 pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostReport;
+/// Several kinds of board in one machine: an order for each, and one table of all parts.
+pub struct Job<'a> { pub name: &'a str, pub d: &'a Design, pub l: &'a Layout, pub plastic_cm3: f64, pub each: u32 }
+pub fn machine_cost(jobs: &[Job], machines: u32) -> MachineCost;
 /// `order.md`. `purchase.csv` among the factory files is for `limits.quantity` devices.
 pub fn order_sheet(d: &Design, l: &Layout, devices: u32) -> String;
 pub struct Beside { pub screw_mm: Option<f64>, pub jig: bool }           // what else is in the package
@@ -632,6 +636,12 @@ through all, `copper(face)` is the one on a side, `face(copper)` the side or non
 Reports name a layer with `CopperName`: `top`, `in1`, `in2`, `bottom`. What a board of more than two
 layers is pressed from is a `Stackup` of `nihilo_ir::stackup`; `BoardSpec::{copper_um_of, dielectrics,
 copper_depth_mm}` answer for every board how thick a layer is, what insulates it and how deep it lies.
+
+An outline that is no rectangle is a rectangle of which something is missing:
+`nihilo_geom::edge::missing` splits that into convex pieces, and everything that keeps away from
+the edge treats them like cut-outs (`place::gone` has both, `copper::holes` lists them as
+`Origin::Beyond`). `place::outline` stays the rectangle around the board. Only who draws the edge
+asks `edge::ring` for it.
 
 `nihilo_geom::copper` says what a finished layout is in copper and in holes,
 `nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,

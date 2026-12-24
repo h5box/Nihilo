@@ -107,7 +107,7 @@ fn corners(d: &Design, placements: &[Placement]) -> (usize, Vec<Point>) {
         Shape::rect(middle, (c.area.width(), c.area.height()), p.rot_deg, c.corner_mm)
     };
     let taken = |p: &Placement| standing(d, p.part, p.face).into_iter().map(|c| shape(p, c)).collect::<Vec<Shape>>();
-    let taken: Vec<Shape> = placements.iter().flat_map(taken).chain(b.cutouts.iter().map(place::cutout)).collect();
+    let taken: Vec<Shape> = placements.iter().flat_map(taken).chain(place::gone(b)).collect();
     let (inside, slack) = (place::outline(b, PILLAR_MM), ROUNDING_MM);
     let is_free = |p: Point| inside.distance_to(p) < slack && taken.iter().all(|s| s.distance_to(p) > PILLAR_MM + slack);
     let along = |length: f64| (0..=(length / RASTER_MM + slack) as i32).map(|k| f64::from(k) * RASTER_MM);

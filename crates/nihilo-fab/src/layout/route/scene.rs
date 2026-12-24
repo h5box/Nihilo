@@ -208,8 +208,8 @@ impl<'a> Scene<'a> {
         for p in placements {
             s.thermal_vias(d, p);
         }
-        for c in &d.board.cutouts {
-            s.holes.push(Drill { shape: place::cutout(c), plated: false, net: None, keep: Some(d.board.rules.edge_mm) });
+        for shape in place::gone(&d.board) {
+            s.holes.push(Drill { shape, plated: false, net: None, keep: Some(d.board.rules.edge_mm) });
         }
         s.poured = s.most_pads(NetKind::Ground);
         if s.roles.contains(&Role::Supplies) {

@@ -64,6 +64,26 @@ fn copper_to_cutouts() {
     assert!(b.codes().contains(&"F020".to_string()), "{:?}", b.codes());
 }
 
+/// The same for an outline with a notch.
+#[test]
+fn copper_and_holes_to_an_outline() {
+    // From below a notch reaches up to `y` in the middle of the board.
+    let notch = |b: &mut Bench, y: f64| {
+        let corners = [(0.0, 0.0), (14.0, 0.0), (16.0, y), (24.0, y), (26.0, 0.0), (40.0, 0.0), (40.0, 30.0), (0.0, 30.0)];
+        b.d.board.outline = corners.map(|(x_mm, y_mm)| Corner { x_mm, y_mm, r_mm: 0.0 }).to_vec();
+    };
+    limit("F012", 0.5, |b, gap| notch(b, V - 0.1 - gap));
+    limit("F012", 0.5, |b, gap| {
+        b.via(V, 20.0, V);
+        b.pour(V, Face::Bottom, vec![rect(15.0, 6.0, 25.0, 9.5)]);
+        notch(b, 6.0 - gap);
+    });
+    limit("F012", 0.3, |b, gap| {
+        b.screw(20.0, 6.0);
+        notch(b, 6.0 - 1.1 - gap);
+    });
+}
+
 /// Volts between two nets ask for more than the rules do: by table 6-1 of IPC-2221.
 #[test]
 fn copper_by_voltage() {

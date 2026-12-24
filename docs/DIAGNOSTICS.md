@@ -450,6 +450,10 @@ through the edge or leaves less beside it than `edge` in `rules`, or than 0.3 mm
 that run into each other or leave less between them than `hole-to-hole`; heat sinks whose area goes
 beyond the board or overlaps another one.
 
+An `outline` names its corners in the order in which one passes them, crosses itself nowhere, and
+has round corners only where they fit between their neighbours. The factory mills around it with a
+cutter of 1 mm: corners that point inwards need a radius of 0.5 mm, and a notch that width.
+
 A cut-out is milled with a cutter of 1 mm: it is as wide at least, and its corners have a radius of
 0.5 mm or more. Beside it, to the edge, to a hole and to the next cut-out, as much of the board has
 to stay as beside a hole.

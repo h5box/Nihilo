@@ -186,6 +186,11 @@ fn profile(d: &Design) -> String {
     let mut image = Image::default();
     image.tool("C,0.15".into(), "Profile");
     image.body.push_str("G75*\n");
+    if !b.outline.is_empty() {
+        image.ring(&nihilo_geom::edge::ring(b));
+        b.cutouts.iter().for_each(|c| image.cutout(c));
+        return image.file(d, "Profile,NP", None);
+    }
     image.go((r, 0), "D02");
     // To the end of each side, then around the corner. The centre of an arc is
     // counted from where it begins.
@@ -204,6 +209,20 @@ fn profile(d: &Design) -> String {
 }
 
 impl Image {
+    /// The outline of a board that is no rectangle.
+    fn ring(&mut self, ring: &nihilo_geom::exact::Ring) {
+        self.go(round(ring[0].from), "D02");
+        for e in ring {
+            match e.arc {
+                None => self.line(round(e.to)),
+                Some((c, ccw)) => {
+                    let ((x, y), (mx, my)) = (round(e.from), round(c.centre));
+                    self.bow(round(e.to), (mx - x, my - y), ccw);
+                }
+            }
+        }
+    }
+
     /// The line around a piece that is cut out.
     fn cutout(&mut self, c: &Cutout) {
         let ring = place::cutout(c).ring();
@@ -382,11 +401,16 @@ impl Image {
 
     /// Goes on counter-clockwise around a centre that is given from here.
     fn arc(&mut self, to: Spot, centre: (i64, i64)) {
+        self.bow(to, centre, true);
+    }
+
+    fn bow(&mut self, to: Spot, centre: (i64, i64), counter_clockwise: bool) {
         // Below 2 um an arc could be read as a full circle (4.7.2).
         if centre.0.abs() + centre.1.abs() < 2_000 {
             return self.line(to);
         }
-        let _ = writeln!(self.body, "G03*\nX{}Y{}I{}J{}D01*\nG01*", to.0, to.1, centre.0, centre.1);
+        let way = if counter_clockwise { "G03" } else { "G02" };
+        let _ = writeln!(self.body, "{way}*\nX{}Y{}I{}J{}D01*\nG01*", to.0, to.1, centre.0, centre.1);
         self.at = Some(to);
     }
 

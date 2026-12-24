@@ -567,6 +567,10 @@ pub struct BoardSpec {
     pub width_mm: f64,
     pub height_mm: f64,
     pub corner_mm: f64,
+    /// Another outline within that rectangle, whose sides it touches and which has no round
+    /// corners then: a polygon, counter-clockwise. Empty for a rectangle.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub outline: Vec<Corner>,
     pub thickness_mm: f64,
     pub layers: u8,
     /// Name of a [`Stackup`](crate::Stackup). None: the usual one.
@@ -624,6 +628,7 @@ impl Default for BoardSpec {
             copper_um: 35.0,
             holes: Vec::new(),
             cutouts: Vec::new(),
+            outline: Vec::new(),
             texts: Vec::new(),
             color: "green".into(),
             finish: Finish::default(),
@@ -706,6 +711,20 @@ impl HeatSink {
     pub fn area(&self) -> RectMm {
         let (w, h) = (self.width_mm / 2.0, self.height_mm / 2.0);
         RectMm { x0: self.x_mm - w, y0: self.y_mm - h, x1: self.x_mm + w, y1: self.y_mm + h }
+    }
+}
+
+/// Where two sides of an outline would meet, and the radius of the arc that joins them.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Corner {
+    pub x_mm: f64,
+    pub y_mm: f64,
+    pub r_mm: f64,
+}
+
+impl Corner {
+    pub fn at(&self) -> (f64, f64) {
+        (self.x_mm, self.y_mm)
     }
 }
 

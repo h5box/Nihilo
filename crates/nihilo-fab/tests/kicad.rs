@@ -21,14 +21,15 @@ const SEAM_MM: f64 = 0.001;
 const ROUNDED_MM: f64 = 3e-6;
 
 /// Finished boards: the example, one with parts on both sides at odd angles, and both with
-/// ground inside, on four layers and on six. The last one is round, with pieces cut out.
+/// ground inside, on four layers and on six. The last two are
+/// round and an L, with pieces cut out.
 fn boards() -> &'static [(Design, Layout)] {
     static BOARDS: OnceLock<Vec<(Design, Layout)>> = OnceLock::new();
     BOARDS.get_or_init(|| {
         let (one, two) = (sentinel(), both_sides());
         let (a, b) = (finished(&one, 1), finished_at(&two, 1, &[0.0, 37.0, 122.5, 211.0, 270.0]));
         let (four, six) = (board::pressed(&one, &a, 4), board::pressed(&two, &b, 6));
-        vec![(one, a), (two, b), four, six, board::ring()]
+        vec![(one, a), (two, b), four, six, board::ring(), board::angle()]
     })
 }
 
@@ -81,7 +82,8 @@ fn compare(d: &Design, l: &Layout, read: &Value) {
     assert_eq!(read["closed"], true);
     assert_eq!(read["copper"], serde_json::json!(b.coppers().map(|c| called(b, c)).collect::<Vec<_>>()));
     let cut: Vec<Polygon> = b.cutouts.iter().map(|c| place::cutout(c).polygon(1e-5).into()).collect();
-    let outline = subtract(&[place::outline(b, 0.0).polygon(1e-5).into()], &cut);
+    let whole = if b.outline.is_empty() { place::outline(b, 0.0).polygon(1e-5).into() } else { nihilo_geom::edge::polygon(b) };
+    let outline = subtract(&[whole], &cut);
     assert!(seam(&outline, &polygons(&read["outline"])) < SEAM_MM);
     let mut nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
     nets.sort_unstable();
@@ -459,5 +461,86 @@ fn parts_lie_on_both_sides_and_at_any_angle() {
     for seed in 0..4 {
         let l = scattered(&d, seed);
         compare(&d, &l, &script("read.py", &[&scratch.export(&d, &l, &seed.to_string())]));
+    }
+}
+
+/// The distances by voltage are in the project as rules, and KiCad finds the same with them as
+/// our own check: a hundredth of a millimetre more than asked for is right, one less is wrong.
+#[test]
+fn kicad_measures_distances_by_voltage() {
+    use bench::{Bench, G, S, T, V, bench};
+    if !installed() {
+        return;
+    }
+    let volts = |b: &mut Bench, net: f64, volts: f64| {
+        let id = b.net(net);
+        b.d.nets[id].class.peak_volts = Some(volts);
+    };
+    /// Two tracks on layer 2, joined to nothing.
+    fn inside(b: &mut Bench, mm: f64) {
+        b.d.board.layers = 4;
+        for (net, y) in [(S, 5.0), (G, 5.0 - 0.2 - mm)] {
+            let net = b.net(net);
+            b.l.tracks.push(Track { net, layer: Copper(1), width_mm: 0.2, from: (15.0, y), to: (25.0, y) });
+        }
+    }
+    type Make<'a> = &'a dyn Fn(&mut Bench, f64);
+    let cases: [(&str, f64, Make); 7] = [
+        ("outside at 48 V", 0.3, &|b, mm| {
+            volts(b, S, 48.0);
+            b.detour(S, G + 0.2 + mm);
+        }),
+        ("outside at 24 V", 0.2, &|b, mm| {
+            volts(b, S, 24.0);
+            b.detour(S, G + 0.2 + mm);
+        }),
+        ("80 V above and below ground", 0.8, &|b, mm| {
+            volts(b, S, 80.0);
+            volts(b, T, -80.0);
+            b.detour(S, T - 0.2 - mm);
+        }),
+        ("the higher of two", 1.6, &|b, mm| {
+            volts(b, S, 48.0);
+            volts(b, T, 400.0);
+            b.detour(S, T - 0.2 - mm);
+        }),
+        ("inside at 48 V", 0.2, &|b, mm| {
+            volts(b, S, 48.0);
+            inside(b, mm);
+        }),
+        ("inside at 400 V", 0.25, &|b, mm| {
+            volts(b, S, 400.0);
+            inside(b, mm);
+        }),
+        // The second pad of one comb beside the third of the other.
+        ("pads at 48 V", 0.64, &|b, mm| {
+            volts(b, S, 48.0);
+            b.l.tracks.clear();
+            (b.l.placements[1].x_mm, b.l.placements[1].y_mm) = (10.0 + 1.0 + mm, V + 4.0);
+        }),
+    ];
+    let scratch = Scratch::new("volts");
+    let (mut files, mut told) = (Vec::new(), Vec::new());
+    for (i, (what, must, make)) in cases.iter().enumerate() {
+        for (more, wrong) in [(0.01, false), (-0.01, true)] {
+            let mut b = bench();
+            make(&mut b, must + more);
+            assert_eq!(b.codes().contains(&"F010".to_string()), wrong, "{what}, ours: {:?}", b.found());
+            files.push(scratch.export(&b.d, &b.l, &format!("{i}-{wrong}")));
+            told.push((*what, wrong));
+        }
+    }
+    // How far the pads of one part are apart is up to its maker.
+    let mut b = bench();
+    volts(&mut b, S, 48.0);
+    b.comb(0).pads.iter_mut().for_each(|p| p.h = 3.7);
+    assert!(!b.codes().contains(&"F010".to_string()));
+    files.push(scratch.export(&b.d, &b.l, "one-part"));
+    told.push(("pads of one part", false));
+    let list = scratch.dir.join("boards.txt");
+    std::fs::write(&list, files.iter().map(|f| format!("{}\n", f.display())).collect::<String>()).unwrap();
+    for ((what, wrong), found) in told.iter().zip(script("check.py", &[&list]).as_array().unwrap()) {
+        let close = found.as_array().unwrap().iter().any(|x| x[0] == "clearance");
+        assert_eq!(close, *wrong, "{what}: {found}");
     }
 }

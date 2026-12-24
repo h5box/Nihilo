@@ -473,6 +473,49 @@ fn pieces_that_cannot_be_cut_out() {
 }
 
 #[test]
+fn outlines_that_cannot_be_made() {
+    let base = BASE.replace("size 40mm x 40mm; ", "");
+    let said = |corners: &str, more: &str| {
+        let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {base}\nboard {{ outline {{ {corners} }}; {more} }} }}"));
+        found.0.into_iter().filter(|d| ["C030", "C038"].contains(&d.code.as_str())).map(|d| d.message).collect::<Vec<_>>()
+    };
+    let angle = "at 0mm 0mm corner 3mm; at 60mm 0mm; at 60mm 60mm; at 30mm 60mm; at 30mm 30mm corner 0.5mm; at 0mm 30mm";
+    assert_eq!(said(angle, "hole \"M3\" at 50mm 50mm; text \"up\" at 45mm 40mm"), [""; 0]);
+    let sharp = angle.replace("corner 0.5mm", "");
+    let square = "at 0mm 0mm; at 60mm 0mm; at 60mm 60mm; at 0mm 60mm";
+    for (corners, more, message) in [
+        (sharp.as_str(), "", "no cutter gets into the outline at its corner 30, 30 mm"),
+        // A notch of 0.8 mm.
+        (
+            "at 0mm 0mm; at 60mm 0mm; at 60mm 60mm; at 30.8mm 60mm; at 30.8mm 40mm; at 30mm 40mm; at 30mm 60mm; at 0mm 60mm",
+            "",
+            "no cutter gets into the outline at its corner 30.8, 40 mm",
+        ),
+        (angle, "hole \"M3\" at 10mm 50mm", "the hole at 10, 50 mm is not on the board, or too close to its edge"),
+        (angle, "cutout circle 5mm at 28mm 32mm", "the cut-out at 28, 32 mm is not on the board, or too close to its edge"),
+        (angle, "text \"up\" at 10mm 40mm", "the text `up` is not on the board, or too close to its edge"),
+        (
+            "at 0mm 0mm; at 60mm 60mm; at 60mm 0mm; at 0mm 50mm",
+            "",
+            "the outline crosses itself: the side from 0, 0 mm and the one from 60, 0 mm",
+        ),
+        (
+            "at 0mm 0mm; at 30mm 0mm; at 60mm 0mm; at 60mm 60mm; at 0mm 60mm",
+            "",
+            "the outline has no corner at 30, 0 mm: it goes straight on, or back",
+        ),
+        (&square.replace("0mm 0mm;", "0mm 0mm corner 61mm;"), "", "a corner of 61 mm at 0, 0 mm does not fit between its neighbours"),
+        (
+            "at 0mm 0mm; at 60mm 0mm; at 30mm 60mm corner 2mm",
+            "",
+            "the outline ends 2.47 mm inside of its outermost corner, which is rounded off",
+        ),
+    ] {
+        assert_eq!(said(corners, more), [message], "{corners} {more}");
+    }
+}
+
+#[test]
 fn chips_that_nobody_listens_to() {
     let said = |wires: &str| {
         let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nm: Meter\nm.VCC -- V3\nm.GND -- GND\n{wires}\n}}"));
