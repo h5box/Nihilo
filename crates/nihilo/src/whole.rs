@@ -4,8 +4,11 @@ use crate::check::checked_machine;
 use crate::deploy::{compared, verified};
 use crate::fab::Fab;
 use crate::package::{DIR, MANIFEST, Package, Source, changed, sha256, source_state};
+use crate::sim::together;
+use crate::view::IN_PACKAGE;
+use crate::view::machine::page;
 use crate::{Context, Done, Outcome};
-use nihilo_ir::machine::{Cable, Machine, Wire};
+use nihilo_ir::machine::{Cable, Machine, MachineScenario, Wire};
 use nihilo_ir::*;
 use nihilo_lang::{MANIFEST_FILE, MachineProject, Project, Used, read_file};
 use nihilo_motion::machine::{Moving, rotor};
@@ -25,6 +28,32 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     let source = state(project, &c.devices)?;
     // All of them, so that everything that is wrong is known after one run.
     let mut complete = true;
+    // It takes seconds where a package takes minutes.
+    let scenarios: Vec<&MachineScenario> = m.scenarios.iter().filter(|_| !options.draft).collect();
+    let mut played = Vec::new();
+    let mut shown = String::new();
+    if !options.draft {
+        let ran = match together(&project.root, &c, m, &scenarios, &[], false, Fidelity::Exact, ctx)? {
+            Ok(ran) => ran,
+            Err(diags) => {
+                out.diags.extend(diags);
+                return Ok(out);
+            }
+        };
+        for (r, more) in ran.runs.iter().zip(&ran.more) {
+            complete &= r.passed;
+            let verdict = match (r.passed, more.open.is_empty()) {
+                (false, _) => "FAILED",
+                (true, true) => "passed",
+                (true, false) => "NOT JUDGED",
+            };
+            let _ = writeln!(out.text, "{:12} {verdict}", r.scenario);
+            played.push((r.scenario.clone(), more.open.clone()));
+        }
+        complete &= ran.runs.len() == scenarios.len();
+        shown = page(m, &ran, true);
+        out.diags.extend(ran.diags);
+    }
     for used in &c.devices {
         complete &= device(options, used, ctx, &mut out)?;
         if ctx.cancelled() {
@@ -43,7 +72,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     }
     if !complete || out.diags.has_errors() {
         out.failed |= !complete;
-        out.text += "no package of the machine: each of its devices needs one first\n";
+        out.text += "no package of the machine: its scenarios have to pass, and each of its devices needs a package first\n";
         return Ok(out);
     }
 
@@ -76,11 +105,12 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
             p.add(&name, "links and joints, for programs that train and plan", xml.into_bytes());
         }
     }
-    p.add("order.md", "how to order and what is left to do", sheet(m, &images).into_bytes());
+    p.add("order.md", "how to order and what is left to do", sheet(m, &images, &played).into_bytes());
+    p.add(IN_PACKAGE, "the machine in motion, for the person who decides", shown.into_bytes());
     let files = p.write_to(&project.root.join("build"))?;
     let _ = write!(
         out.text,
-        "{} {}: {} devices, {} units\nbuild/fab: {} files; order.md says how to order, `nihilo deploy` checks it once more\n",
+        "{} {}: {} devices, {} units\nbuild/fab: {} files; order.md says how to order, `nihilo deploy` checks it once more\nbuild/fab/report/view.html: the machine in motion\n",
         m.name,
         m.version,
         m.designs.len(),
@@ -271,7 +301,8 @@ fn purchase(m: &Machine) -> String {
 }
 
 /// `order.md`
-fn sheet(m: &Machine, images: &[(usize, String)]) -> String {
+/// `played`: every scenario that passed, with the expectations that nothing judged.
+fn sheet(m: &Machine, images: &[(usize, String)], played: &[(String, Vec<String>)]) -> String {
     let n = m.limits.quantity;
     let mut s = format!("# {} {}\n\n", m.name, m.version);
     if !m.brief.is_empty() {
@@ -322,14 +353,38 @@ fn sheet(m: &Machine, images: &[(usize, String)]) -> String {
     }
     s += "\n`units.csv` says on which link each unit stands, and where.\n";
 
-    s += "\n## What nobody has verified\n\n\
-          - Every device was simulated and attacked alone. Together they were checked (`nihilo check`), not run:\n";
-    let _ = writeln!(s, "  the {} scenarios of this machine have not been played.", m.scenarios.len());
-    if m.units.iter().any(|u| !u.defines.is_empty()) {
+    if !played.is_empty() {
+        s += "\n## What was simulated\n\nAll units together with their own firmware, their cables and what their motors move:\n\n";
+        for (name, open) in played {
+            let _ = writeln!(s, "- `{name}`{}", if open.is_empty() { " passed" } else { ", of which nobody judged:" });
+            open.iter().for_each(|text| s.extend(["  - `", text, "`\n"]));
+        }
+    }
+
+    s += "\n## What nobody has verified\n\n";
+    s += match played.is_empty() {
+        true => {
+            "- Every device was simulated and attacked alone. The machine has no scenario, so together they were\n  checked (`nihilo check`), not run.\n"
+        }
+        false => "- Every device was attacked alone. Together they were only simulated as above.\n",
+    };
+    if played.is_empty() && m.units.iter().any(|u| !u.defines.is_empty()) {
         s += "- Firmware with macros of its own was compiled, not simulated.\n";
     }
     s += "- The links are bodies with a mass. No drawing of them is in this package.\n";
     s
+}
+
+/// The page of a package that belongs to the present source.
+pub fn packaged_page(project: &MachineProject) -> Result<Option<Vec<u8>>, Diags> {
+    let c = nihilo_lang::compile_machine(project);
+    let build = project.root.join("build");
+    // Without a package there is none of its pages, and `compared` says why.
+    let good = compared(&build, || state(project, &c.devices)).is_ok_and(|(_, diags)| diags.0.is_empty());
+    let read = |_| {
+        std::fs::read(build.join(DIR).join(IN_PACKAGE)).map_err(|e| Diag::error("T001", format!("cannot read {IN_PACKAGE}: {e}")).into())
+    };
+    good.then_some(()).map(read).transpose()
 }
 
 pub fn deploy(project: &MachineProject) -> Done {

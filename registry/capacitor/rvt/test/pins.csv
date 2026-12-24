@@ -1,0 +1,4 @@
+# The document marks the negative end and numbers no pads: that plus is pad 1 is a convention.
+pad,name,kind
+1,PLUS,passive
+2,MINUS,passive

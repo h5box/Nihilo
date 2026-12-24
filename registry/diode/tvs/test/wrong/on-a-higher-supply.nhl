@@ -1,0 +1,16 @@
+// C020
+// A 12 V clamp on 24 V conducts all the time.
+use diode/tvs
+use world/bench-supply
+
+device Conducts {
+    net VIN 24V
+    net GND ground
+    VIN -- tvs: Tvs(12V) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

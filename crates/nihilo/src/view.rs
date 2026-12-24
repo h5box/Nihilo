@@ -3,6 +3,7 @@
 //! that they did not; see "The view" in docs/ARCHITECTURE.md.
 
 mod data;
+pub mod machine;
 mod model;
 mod pack;
 mod runs;
@@ -19,7 +20,7 @@ use crate::{Context, Done, Outcome};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
 use nihilo_lab::Watch;
-use nihilo_lang::Project;
+use nihilo_lang::{Found, Project};
 use nihilo_mech::Enclosure;
 use nihilo_native::RunOptions;
 use serde_json::json;
@@ -160,6 +161,9 @@ pub struct View {}
 
 impl View {
     pub fn run(&self, ctx: &mut Context) -> Done {
+        if let Found::Machine(m) = Found::load(&ctx.dir)? {
+            return machine::run(&m, ctx);
+        }
         let project = ctx.project()?;
         if let Some(page) = packaged(&project)? {
             write(&project, &page)?;

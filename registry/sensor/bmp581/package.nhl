@@ -52,7 +52,7 @@ part Bmp581 {
         pad 8 rect 0.325mm x 0.3mm at 0.7625mm -0.5mm
         pad 9 rect 0.325mm x 0.3mm at 0.7625mm 0mm
         pad 10 rect 0.325mm x 0.3mm at 0.7625mm 0.5mm
-        pin1 1.05mm 1.15mm
+        pin1 0.25mm 1.35mm
     }
     body 2mm x 2mm x 0.75mm color "#b8bcc0"
     opening vent 4.5mm x 4.5mm at 0mm 0mm 0.75mm

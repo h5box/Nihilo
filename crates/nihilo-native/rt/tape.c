@@ -1,5 +1,5 @@
 /* tape.c - what grows during a run: consoles, log, pictures, curves, letters
- * between devices, the steps and expectations of a scenario. */
+ * between devices, packets in the air, the steps and expectations of a scenario. */
 #include "core.h"
 
 #include <math.h>

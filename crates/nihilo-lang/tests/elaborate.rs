@@ -23,7 +23,9 @@ fn run_with(packages: &[(&str, String)], source: &str) -> Compiled {
     project.registry = Registry::default();
     project.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/registry"));
     for (path, text) in packages {
-        let files = [("package.nhl".to_string(), text.clone().into_bytes().into())].into();
+        // A chip may name these two.
+        let files = [("package.nhl", text.as_str()), ("chip.c", ""), ("chip.ld", "")];
+        let files = files.into_iter().map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into())).collect();
         project.registry.insert(Package { path: path.to_string(), files });
     }
     project.overlay.insert("hw/main.nhl".into(), source.into());
@@ -115,7 +117,7 @@ fn windows_to_memory() {
         if path.ends_with("package.nhl") {
             let text = String::from_utf8(bytes).unwrap();
             let ram = "ram 2KiB at 0x20000000;";
-            let more = "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4;";
+            let more = "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4; data-cache 64B line 16 ways 2; rewritable 4KiB;";
             assert!(text.contains(ram));
             bytes = text.replace(ram, &format!("{ram} {more}")).into_bytes();
         }
@@ -128,6 +130,8 @@ fn windows_to_memory() {
     let BehaviorKind::Mcu(mcu) = &d.def(d.mcus().next().unwrap()).behavior.as_ref().unwrap().kind else { panic!("it is a processor") };
     let window = |base, bytes, of| MemoryWindow { base, bytes, of };
     assert_eq!(mcu.cache, Some(MemoryCache { bytes: 1024, line: 32, ways: 4 }));
+    assert_eq!(mcu.data_cache, Some(MemoryCache { bytes: 64, line: 16, ways: 2 }));
+    assert_eq!(mcu.rewritable, 4096);
     assert_eq!(mcu.windows, [window(0x1000_0000, 0x400, 0x2000_0400), window(0x800_0000, 0x4000, 0)]);
 }
 
@@ -205,6 +209,28 @@ fn a_column_for_the_behavior() {
     };
     assert_eq!(found("nh_param(p, PARAM_CC_LEAST);"), [""; 0]);
     assert_eq!(found("nh_param(p, PARAM_CC_LEASTS);"), ["b.csv: nothing uses the column `cc_least`"]);
+}
+
+/// What is in the air of the simulation touches no wire; everything that is soldered does.
+#[test]
+fn a_part_without_pins() {
+    let found = |class: &str| {
+        let mut project = Project::detached();
+        // The capacitor makes the compiler look for others at every part.
+        let text = format!(
+            "package \"1.0.0\"\npart Net {{\nclass {class}\nbehavior \"net.c\" {{ symbol net }}\n}}\n\
+             part Eats {{\nclass sensor\npin 1 VDD power-in\npin 2 VSS ground\nneed decoupling VDD 100nF within 3mm\n\
+             footprint \"f\" {{ pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }}\n}}\n"
+        );
+        let files = [("package.nhl", text), ("net.c", String::new())];
+        let files = files.map(|(name, text)| (name.to_string(), text.into_bytes().into())).into();
+        project.registry.insert(Package { path: "a/b".into(), files });
+        let device = "use a/b\ndevice T { net V3 3.3V\nnet GND ground\neats: Eats\neats.VDD -- V3\neats.VSS -- GND\nharness { air: Net } }";
+        project.overlay.insert("hw/main.nhl".into(), device.into());
+        compile(&project).diags.0.into_iter().filter(Diag::is_error).map(|d| d.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found("harness"), [""; 0]);
+    assert!(found("module").contains(&"part Net has no pins".to_string()));
 }
 
 #[test]
@@ -442,6 +468,18 @@ fn more_than_one_kind_of_bus() {
     assert_eq!((spi.nets.len(), spi.members.len()), (3, 2));
     let told = d.defines(d.part_by_path("mcu").unwrap());
     assert!(told.iter().any(|x| x.name == "BUS" && x.value == "HAL_SPI(P3, P4, P5, SPI1)"), "{told:#?}");
+
+    // A chip that chooses the select line too: it is a pin of its own, and there only if it is used.
+    let chooses =
+        parts.replace("function spi sck miso mosi { map P3 P4 P5 SPI1 }", "function spi sck miso mosi cs { map P3 P4 P5 P7 SPI1 }");
+    for (body, select) in [("mcu.spi(bus) -- f.spi", Some("HAL_PIN(P7)")), ("mcu.spi(bus) -- f.spi\nf.CS -- GND", None)] {
+        let port = if select.is_some() { chooses.clone() } else { chooses.replace("; cs CS; max", "; max") };
+        let c = with(port, &format!("f: Flash\n{}{body}", powered("f")));
+        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        let mcu = d.part_by_path("mcu").unwrap();
+        let of = |name: &str| d.defines(mcu).into_iter().find(|x| x.name == name).map(|x| x.value);
+        assert_eq!((of("BUS").as_deref(), of("BUS_CS").as_deref()), (Some("HAL_SPI(P3, P4, P5, SPI1)"), select));
+    }
 
     let wrong = |part: String, body: &str| {
         let c = with(part, body);
@@ -827,6 +865,43 @@ fn a_usb_source_offers_what_the_standard_knows() {
     let wrong = c.diags.0.iter().find(|d| d.is_error()).unwrap();
     assert_eq!((wrong.code.as_str(), wrong.message.as_str()), ("E032", "no UsbHost in the catalog with offers 2A"));
     assert!(wrong.help.as_ref().is_some_and(|h| h.contains("1.5A") && h.contains("3A")), "{wrong:?}");
+}
+
+/// Start-up code is written before anybody has named the chip.
+#[test]
+fn a_chip_finds_its_own_parameters() {
+    let chip = "    param crystal frequency 0Hz
+    behavior \"chip.c\" { symbol chip; supply VDD on 2V off 1V }
+    mcu { isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup \"chip.c\"; linker-script \"chip.ld\"; include \".\" }
+";
+    let brain = BUSES.replace("    pin 1 VDD", &format!("{chip}    pin 1 VDD"));
+    for name in ["brain", "chip"] {
+        let head = format!("{HEAD}use test/buses\n");
+        let body = format!("{name}: Brain(8MHz)\nV3 -- {name}.VDD\nGND -- {name}.VSS");
+        let c = run_with(&[("test/buses", brain.clone())], &device(&body).replace(HEAD, &head));
+        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        let chip = d.part_by_path(name).unwrap();
+        let told: Vec<_> = d.defines(chip).into_iter().filter(|m| m.name.ends_with("CRYSTAL_HERTZ")).map(|m| (m.name, m.value)).collect();
+        let macros = d.value_macros(chip);
+        let mut wanted = vec![(format!("{}_CRYSTAL_HERTZ", name.to_uppercase()), "8000000".to_string())];
+        if name != "chip" {
+            wanted.push(("CHIP_CRYSTAL_HERTZ".into(), "8000000".into()));
+        }
+        assert_eq!(told, wanted);
+        assert!(told.iter().all(|(name, _)| macros.contains(name)), "{macros:?}");
+    }
+    // Of two, each finds itself under this name and both under their own.
+    let one = |name: &str, hertz: &str| format!("{name}: Brain({hertz})\nV3 -- {name}.VDD\nGND -- {name}.VSS\n");
+    let two = device(&(one("near", "8MHz") + &one("far", "16MHz"))).replace(HEAD, &format!("{HEAD}use test/buses\n"));
+    let c = run_with(&[("test/buses", brain)], &two);
+    let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    for (name, hertz) in [("near", "8000000"), ("far", "16000000")] {
+        let mut told: Vec<_> = d.defines(d.part_by_path(name).unwrap()).into_iter().map(|m| (m.name, m.value)).collect();
+        told.retain(|(name, _)| name.ends_with("CRYSTAL_HERTZ"));
+        told.sort();
+        let wanted = [("CHIP", hertz), ("FAR", "16000000"), ("NEAR", "8000000")];
+        assert_eq!(told, wanted.map(|(who, v)| (format!("{who}_CRYSTAL_HERTZ"), v.to_string())));
+    }
 }
 
 /// What the source says about a part of the device need not be said again in C.
@@ -1532,4 +1607,32 @@ fn firmware_of_the_only_controller() {
         ["C050 nihilo.toml has firmware for `mcu` twice"]
     );
     assert_eq!(errors(of("firmware = [\"a.c\"]", "V3 -- r: Res(1k) -- GND")), ["C050 there is firmware but no microcontroller to run it"]);
+}
+
+/// Signals that choose their pins one by one, and those for which any pin will do.
+#[test]
+fn a_map_may_leave_each_role_its_choice() {
+    let chip = |functions: &str| {
+        let pins: String = (1..=6).map(|i| format!("pin {i} P{i} bidir vih 2V vil 1V\n")).collect();
+        format!("part Chip {{\nclass mcu\n{pins}{functions}\nfootprint \"F\" {{ dual 6 pitch 1mm span 2mm pad 1mm x 0.5mm }}\n}}\n")
+    };
+    let ports =
+        "function i2c sda scl { map I2C1 { sda P1 P2; scl any; remap X 1; attr speed 3 } }\nfunction out pin { map { pin P3 P2 P1 } }";
+    let d = design(&format!(
+        "{}{}",
+        chip(ports),
+        device("u: Chip\nu.out(led, pin: P1) -- r: Res(1k) -- GND\nu.i2c(bus).sda -- s: Res(1k) -- V3")
+    ));
+    let bus = d.functions.iter().find(|f| f.label == "bus").unwrap();
+    let names: Vec<&str> = bus.pins.iter().map(|(_, p)| d.def(bus.part).pins[*p].name.as_str()).collect();
+    assert_eq!((names, bus.remap["X"], bus.attrs["speed"]), (vec!["P2", "P3"], 1, 3));
+
+    let wrong = |functions: &str, code: &str| error(&format!("{}{}", chip(functions), device("u: Chip")), code);
+    let none = "function i2c sda scl { map I2C1 { sda P1; scl any } }";
+    assert!(wrong(none, "E022").starts_with("`any` means the pins that `function out` lists"));
+    assert!(wrong("function uart tx rx { map U1 { tx P1 } }", "E022").starts_with("`map` names no pins for rx"));
+    assert!(wrong("function uart tx rx { map U1 { tx P1; rx P2; tx P3 } }", "E041").starts_with("`tx` is given twice"));
+    assert!(wrong("function uart tx rx { map U1 { tx P1; rx P2 P3 P2 } }", "E041").starts_with("P2 is given twice"));
+    wrong("function uart tx rx { map U1 { tx P1; rx } }", "E021");
+    wrong("function uart tx rx { map U1 { tx P1; rx P9 } }", "E040");
 }

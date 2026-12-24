@@ -1,0 +1,877 @@
+package "0.1.0"
+brief "STM32: Arm microcontrollers for motors, buses and small nodes"
+use passive
+
+// Pins and functions between the marks below are written by tools/stm32_pins.py from data of
+// STMicroelectronics, see NOTICE. Everything else is written by hand, from the datasheets.
+// No document that is at hand tells what the assembler's drawings look like: the angles are calculated.
+
+part Stm32g431cb {
+    class mcu
+    brief "STM32G431CBT6: Cortex-M4F, 170 MHz, 128 KiB flash, 32 KiB RAM, for a motor and CAN FD, LQFP-48"
+    // The crystal at PF0 and PF1, which the source connects itself with its two capacitors, 0Hz without
+    // one: `mcu: Stm32g431cb(hse: 8MHz)`. The program runs from it then, and CAN needs it.
+    param hse frequency 0Hz
+
+    // DS12589 Rev 6, "I/O port characteristics" and "Voltage characteristics". 5 V are only allowed while the
+    // chip has its supply: without one a pin stands 4 V. The output resistance is what the
+    // greatest loss at 8 mA comes to.
+    cell ft {
+        supply VDD_24; vih 0.7; vil 0.3; absolute -0.3V..5.5V
+        drive 50ohm; pull 40k; max 20mA; leakage 100nA; capacitance 5pF
+    }
+    cell tt {
+        supply VDD_24; vih 0.7; vil 0.3; absolute -0.3V..4V; over-supply 0.3V
+        drive 50ohm; pull 40k; max 20mA; clamp-max 1mA; leakage 150nA; capacitance 5pF
+    }
+    // Pins of a USB-C socket: weaker outputs.
+    cell cc {
+        supply VDD_24; vih 0.7; vil 0.3; absolute -0.3V..5.5V
+        drive 200ohm; pull 40k; max 20mA; leakage 2uA; capacitance 5pF
+    }
+    // Behind the switch between the supplies, which carries 3 mA: inputs, but no outputs that the
+    // compiler would choose. No document gives their resistance; 130 ohm lose 0.4 V at 3 mA.
+    cell slow {
+        supply VDD_24; vih 0.7; vil 0.3; absolute -0.3V..5.5V
+        drive 130ohm; pull 40k; max 3mA; leakage 100nA; capacitance 5pF
+    }
+    // At every reset the chip itself discharges the capacitor here that its maker recommends, through
+    // an output that no table describes: assumed as strong as others, and 3.6 V are 72 mA then.
+    cell reset {
+        supply VDD_24; vih 0.7; vil 0.3; absolute -0.3V..5.5V
+        drive 50ohm; pull 40k; max 75mA; leakage 100nA; capacitance 5pF
+    }
+    cell supply { operating 1.71V..3.6V; absolute -0.3V..4V }
+    cell battery { operating 1.55V..3.6V; absolute -0.3V..4V }
+    cell reference { operating 1.62V..3.6V; absolute -0.3V..4V }
+
+    // pins of Stm32g431cb: written by tools/stm32_pins.py
+    pin 1 VBAT power-in cell battery
+    pin 2 PC13 bidir cell slow
+    pin 3 PC14 bidir cell slow
+    pin 4 PC15 bidir cell slow
+    pin 5 PF0 bidir cell ft
+    pin 6 PF1 bidir cell ft
+    pin 7 PG10 bidir cell reset
+    pin 8 PA0 bidir cell tt
+    pin 9 PA1 bidir cell tt
+    pin 10 PA2 bidir cell tt
+    pin 11 PA3 bidir cell tt
+    pin 12 PA4 bidir cell tt
+    pin 13 PA5 bidir cell tt
+    pin 14 PA6 bidir cell tt
+    pin 15 PA7 bidir cell tt
+    pin 16 PB0 bidir cell tt
+    pin 17 PB1 bidir cell tt
+    pin 18 PB2 bidir cell tt
+    pin 19 VSSA ground
+    pin 20 VREF power-in cell reference
+    pin 21 VDDA power-in cell supply
+    pin 22 PB10 bidir cell tt
+    pin 23 VSS_23 ground
+    pin 24 VDD_24 power-in cell supply
+    pin 25 PB11 bidir cell ft
+    pin 26 PB12 bidir cell ft
+    pin 27 PB13 bidir cell tt
+    pin 28 PB14 bidir cell tt
+    pin 29 PB15 bidir cell ft
+    pin 30 PA8 bidir cell ft
+    pin 31 PA9 bidir cell ft
+    pin 32 PA10 bidir cell ft
+    pin 33 PA11 bidir cell ft
+    pin 34 PA12 bidir cell ft
+    pin 35 VSS_35 ground
+    pin 36 VDD_36 power-in cell supply
+    pin 37 PA13 bidir cell ft
+    pin 38 PA14 bidir cell ft
+    pin 39 PA15 bidir cell ft
+    pin 40 PB3 bidir cell ft
+    pin 41 PB4 bidir cell cc
+    pin 42 PB5 bidir cell ft
+    pin 43 PB6 bidir cell cc
+    pin 44 PB7 bidir cell ft
+    pin 45 PB8 bidir cell ft
+    pin 46 PB9 bidir cell ft
+    pin 47 VSS_47 ground
+    pin 48 VDD_48 power-in cell supply
+    function i2c sda scl {
+        map I2C1 { sda PB7 PB9; scl PA15 }
+        map I2C2 { sda PA8 PF0; scl PA9 }
+        map I2C3 { sda PB5; scl PA8 }
+    }
+    function uart tx rx {
+        map LPUART1 { tx PB11 PA2; rx PB10 PA3 }
+        map USART1 { tx PB6 PA9; rx PA10 PB7 }
+        map USART2 { tx PB3 PA2; rx PA15 PB4 PA3 }
+        map USART3 { tx PB10 PB9; rx PB11 }
+    }
+    function half data {
+        map LPUART1 { data PB11 PA2 }
+        map USART1 { data PB6 PA9 }
+        map USART2 { data PB3 PA2 }
+        map USART3 { data PB10 PB9 }
+    }
+    function spi sck mosi miso cs {
+        map SPI1 { sck PB3 PA5; mosi PB5 PA7; miso PA6 PB4; cs any }
+        map SPI2 { sck PF1 PB13; mosi PB15 PA11; miso PA10 PB14; cs any }
+        map SPI3 { sck PB3; mosi PB5; miso PB4; cs any }
+    }
+    function can tx rx {
+        map FDCAN1 { tx PA12 PB9; rx PA11 }
+    }
+    function usbfs dp dm {
+        map PA12 PA11 USB
+    }
+    function pwm out {
+        map TIM1 channel 1 { out PA8 }
+        map TIM1 channel 1 { out PB13 PA11 PA7; attr complementary 1 }
+        map TIM1 channel 2 { out PA9 }
+        map TIM1 channel 2 { out PA12 PB14 PB0; attr complementary 1 }
+        map TIM1 channel 3 { out PA10 }
+        map TIM1 channel 3 { out PF0 PB1 PB15 PB9; attr complementary 1 }
+        map TIM1 channel 4 { out PA11 }
+        map TIM2 channel 1 { out PA0 PA15 PA5 }
+        map TIM2 channel 2 { out PB3 PA1 }
+        map TIM2 channel 3 { out PA9 PA2 PB10 }
+        map TIM2 channel 4 { out PA10 PB11 PA3 }
+        map TIM3 channel 1 { out PA6 PB4 }
+        map TIM3 channel 2 { out PA4 PB5 PA7 }
+        map TIM3 channel 3 { out PB0 }
+        map TIM3 channel 4 { out PB1 PB7 }
+        map TIM4 channel 1 { out PB6 PA11 }
+        map TIM4 channel 2 { out PA12 PB7 }
+        map TIM4 channel 4 { out PB9 }
+        map TIM8 channel 1 { out PB6 PA15 }
+        map TIM8 channel 1 { out PB3 PA7; attr complementary 1 }
+        map TIM8 channel 2 { out PB4 PB0; attr complementary 1 }
+        map TIM8 channel 3 { out PB9 }
+        map TIM8 channel 3 { out PB1 PB5; attr complementary 1 }
+        map TIM15 channel 1 { out PA2 PB14 }
+        map TIM15 channel 1 { out PB15 PA1; attr complementary 1 }
+        map TIM15 channel 2 { out PB15 PA3 }
+        map TIM16 channel 1 { out PA6 PA12 PB4 }
+        map TIM16 channel 1 { out PB6; attr complementary 1 }
+        map TIM17 channel 1 { out PB5 PB9 PA7 }
+        map TIM17 channel 1 { out PB7; attr complementary 1 }
+    }
+    function bridge uh ul vh vl wh wl {
+        map TIM1 { uh PA8; ul PB13 PA11 PA7; vh PA9; vl PA12 PB14 PB0; wh PA10; wl PF0 PB1 PB15 PB9 }
+    }
+    function encoder a b {
+        map TIM2 { a PA0 PA15 PA5; b PB3 PA1 }
+        map TIM3 { a PA6 PB4; b PA4 PB5 PA7 }
+        map TIM4 { a PB6 PA11; b PA12 PB7 }
+        map TIM1 { a PA8; b PA9 }
+    }
+    function adc in {
+        map PA0 ADC1 channel 1
+        map PA1 ADC1 channel 2
+        map PA2 ADC1 channel 3
+        map PA3 ADC1 channel 4
+        map PA4 ADC2 channel 17
+        map PA5 ADC2 channel 13
+        map PA6 ADC2 channel 3
+        map PA7 ADC2 channel 4
+        map PB0 ADC1 channel 15
+        map PB1 ADC1 channel 12
+        map PB2 ADC2 channel 12
+        map PB11 ADC1 channel 14
+        map PB12 ADC1 channel 11
+        map PB14 ADC1 channel 5
+        map PB15 ADC2 channel 15
+        map PF0 ADC1 channel 10
+        map PF1 ADC2 channel 10
+    }
+    function dac out {
+        map PA4 DAC1 channel 1
+        map PA5 DAC1 channel 2
+    }
+    function out pin {
+        map { pin PF1 PA0 PA8 PB12 PB6 PB13 PF0 PA4 PA6 PA9 PA10 PA12 PB1 PB2 PB3 PB7 PB11 PB15 PA2 PA11 PA15 PB4 PB10 PB14 PA5 PB5 PB9 PA1 PB0 PA3 PA7 }
+    }
+    function in pin {
+        map { pin PC13 PC14 PC15 PF1 PA0 PA8 PB12 PB6 PB13 PF0 PA4 PA6 PA9 PA10 PA12 PB1 PB2 PB3 PB7 PB11 PB15 PA2 PA11 PA15 PB4 PB10 PB14 PA5 PB5 PB9 PA1 PB0 PA3 PA7 }
+    }
+    // end of pins
+
+    need decoupling VDD_24 100nF within 3mm
+    need decoupling VDD_36 100nF within 3mm
+    need decoupling VDD_48 100nF within 3mm
+    // One larger capacitor for all of them (DS, "Power supply scheme").
+    need decoupling VDD_24 4.7uF within 10mm
+    need decoupling VDDA 1uF within 5mm
+    need decoupling VDDA 10nF within 3mm
+    need decoupling VREF 1uF within 5mm
+    need decoupling VREF 100nF within 3mm
+    // Reset, with its own pull-up resistor; the capacitor keeps sparks from resetting the chip.
+    need decoupling PG10 100nF within 8mm
+    // As shipped, a high level here at reset starts the loader of the maker instead of the
+    // program, so the pin is kept for that and never assigned.
+    need pull-down PB8 10k
+    need access PA13
+    need access PA14
+    need access PG10
+
+    rating { theta-ja 58.4C/W; junction -40C..105C; ambient -40C..85C; esd-hbm 2kV }
+
+    // DS12589 Rev 6, tables 42, 44 and 20. The first holds the tolerance at 30 C and the drift with
+    // temperature and supply together.
+    stimulus clock-error 0% -2.9%..2.1% bench -2.9%..2.1% "deviation of the internal oscillators"
+    stimulus slow-clock 32kHz 29.5kHz..34kHz bench 29.5kHz..34kHz "low-speed oscillator, which clocks the watchdog"
+    stimulus reference 1.212V 1.182V..1.232V bench 1.182V..1.232V "internal voltage reference"
+    // Table 62 after calibration, in steps of 12 bits: the largest offset and gain error, and as noise
+    // the SNR of 66.9 dB, at worst 65 dB, less the 0.29 steps of rounding.
+    stimulus adc-offset 0 -4..4 bench -4..4 "offset of the converters to digital, in steps"
+    stimulus adc-gain 0 -6.6..6.6 bench -6.6..6.6 "error of the converters to digital at full scale, in steps"
+    stimulus adc-noise 0.59 0..0.76 bench 0.59..0.76 "scatter of the converters to digital, in steps rms"
+
+    port swd SWD { swdio PA13; swclk PA14 }
+
+    // The outputs of DAC1, which soc/dac.c sets and switches on
+    model {
+        supply dac1 DAC1 VSSA volts 0V ohms 50ohm
+        switch dac1-on DAC1 PA4 ron 1ohm closed 0
+        supply dac2 DAC2 VSSA volts 0V ohms 50ohm
+        switch dac2-on DAC2 PA5 ron 1ohm closed 0
+        // DS12589 Rev 6, table 86: the pull-up at D+, 900 ohm to 1.5 kohm while the bus rests; USB switches it on.
+        switch usb-pull VDD_24 PA12 ron 1.25kohm roff 10M
+    }
+    // The thresholds of the reset with BOR level 0, as ST delivers the chip (DS12589 table 19)
+    behavior "g431.c" { symbol stm32g431; supply VDD_24 on 1.66V off 1.64V }
+    mcu {
+        isa cortex-m4
+        flash 128KiB at 0x08000000
+        // For the last two pages, where hal_store.h keeps settings
+        rewritable 4KiB
+        // RM0440 3.3.5 and 5.3.4: lines of 4 times 64 bits, the one used least recently goes
+        cache 1KiB line 32 ways 32
+        ram 32KiB at 0x20000000
+        // RM0440 tables 3 and 4: the CCM SRAM on the buses for code, and the flash from which it starts
+        window 10KiB at 0x10000000 of 0x20005800
+        window 128KiB at 0x0 of 0x08000000
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
+        linker-script "fw/g431xb.ld"
+        include "fw"
+        cflags "-Os" "-DSTM32G431"
+        // Through SWDIO and SWCLK: https://github.com/stlink-org/stlink
+        program "st-flash --reset write {image} 0x08000000" "STLINK-V3MINIE"
+    }
+
+    source {
+        maker "STMicroelectronics"; mpn "STM32G431CBT6"; lcsc "C529355"
+        cpl 270deg
+        price 4.00USD; price 3.49USD from 10; price 3.23USD from 100
+        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/stm32g431cb.pdf"
+    }
+
+    // DS12589 Rev 6, figure 50
+    footprint "LQFP-48" {
+        pad 1 roundrect 1.2mm x 0.3mm at -4.25mm 2.75mm
+        pad 2 roundrect 1.2mm x 0.3mm at -4.25mm 2.25mm
+        pad 3 roundrect 1.2mm x 0.3mm at -4.25mm 1.75mm
+        pad 4 roundrect 1.2mm x 0.3mm at -4.25mm 1.25mm
+        pad 5 roundrect 1.2mm x 0.3mm at -4.25mm 0.75mm
+        pad 6 roundrect 1.2mm x 0.3mm at -4.25mm 0.25mm
+        pad 7 roundrect 1.2mm x 0.3mm at -4.25mm -0.25mm
+        pad 8 roundrect 1.2mm x 0.3mm at -4.25mm -0.75mm
+        pad 9 roundrect 1.2mm x 0.3mm at -4.25mm -1.25mm
+        pad 10 roundrect 1.2mm x 0.3mm at -4.25mm -1.75mm
+        pad 11 roundrect 1.2mm x 0.3mm at -4.25mm -2.25mm
+        pad 12 roundrect 1.2mm x 0.3mm at -4.25mm -2.75mm
+        pad 13 roundrect 0.3mm x 1.2mm at -2.75mm -4.25mm
+        pad 14 roundrect 0.3mm x 1.2mm at -2.25mm -4.25mm
+        pad 15 roundrect 0.3mm x 1.2mm at -1.75mm -4.25mm
+        pad 16 roundrect 0.3mm x 1.2mm at -1.25mm -4.25mm
+        pad 17 roundrect 0.3mm x 1.2mm at -0.75mm -4.25mm
+        pad 18 roundrect 0.3mm x 1.2mm at -0.25mm -4.25mm
+        pad 19 roundrect 0.3mm x 1.2mm at 0.25mm -4.25mm
+        pad 20 roundrect 0.3mm x 1.2mm at 0.75mm -4.25mm
+        pad 21 roundrect 0.3mm x 1.2mm at 1.25mm -4.25mm
+        pad 22 roundrect 0.3mm x 1.2mm at 1.75mm -4.25mm
+        pad 23 roundrect 0.3mm x 1.2mm at 2.25mm -4.25mm
+        pad 24 roundrect 0.3mm x 1.2mm at 2.75mm -4.25mm
+        pad 25 roundrect 1.2mm x 0.3mm at 4.25mm -2.75mm
+        pad 26 roundrect 1.2mm x 0.3mm at 4.25mm -2.25mm
+        pad 27 roundrect 1.2mm x 0.3mm at 4.25mm -1.75mm
+        pad 28 roundrect 1.2mm x 0.3mm at 4.25mm -1.25mm
+        pad 29 roundrect 1.2mm x 0.3mm at 4.25mm -0.75mm
+        pad 30 roundrect 1.2mm x 0.3mm at 4.25mm -0.25mm
+        pad 31 roundrect 1.2mm x 0.3mm at 4.25mm 0.25mm
+        pad 32 roundrect 1.2mm x 0.3mm at 4.25mm 0.75mm
+        pad 33 roundrect 1.2mm x 0.3mm at 4.25mm 1.25mm
+        pad 34 roundrect 1.2mm x 0.3mm at 4.25mm 1.75mm
+        pad 35 roundrect 1.2mm x 0.3mm at 4.25mm 2.25mm
+        pad 36 roundrect 1.2mm x 0.3mm at 4.25mm 2.75mm
+        pad 37 roundrect 0.3mm x 1.2mm at 2.75mm 4.25mm
+        pad 38 roundrect 0.3mm x 1.2mm at 2.25mm 4.25mm
+        pad 39 roundrect 0.3mm x 1.2mm at 1.75mm 4.25mm
+        pad 40 roundrect 0.3mm x 1.2mm at 1.25mm 4.25mm
+        pad 41 roundrect 0.3mm x 1.2mm at 0.75mm 4.25mm
+        pad 42 roundrect 0.3mm x 1.2mm at 0.25mm 4.25mm
+        pad 43 roundrect 0.3mm x 1.2mm at -0.25mm 4.25mm
+        pad 44 roundrect 0.3mm x 1.2mm at -0.75mm 4.25mm
+        pad 45 roundrect 0.3mm x 1.2mm at -1.25mm 4.25mm
+        pad 46 roundrect 0.3mm x 1.2mm at -1.75mm 4.25mm
+        pad 47 roundrect 0.3mm x 1.2mm at -2.25mm 4.25mm
+        pad 48 roundrect 0.3mm x 1.2mm at -2.75mm 4.25mm
+        pin1 -3.65mm 4.55mm
+    }
+    body 7mm x 7mm x 1.6mm color "#202020"
+}
+
+part Stm32g474rb {
+    class mcu
+    brief "STM32G474RBT3: Cortex-M4F, 170 MHz, 128 KiB flash of which 60 are used, 128 KiB RAM, three CAN FD, LQFP-64"
+    // The crystal at PF0 and PF1, which the source connects itself with its two capacitors. Without one
+    // the clock comes from the oscillator inside, and CAN is too inexact.
+    param hse frequency 0Hz
+
+    // DS12288 Rev 6, "I/O port characteristics" and "Voltage characteristics". 5 V are only allowed while the
+    // chip has its supply: without one a pin stands 4 V. The output resistance is what the
+    // greatest loss at 8 mA comes to.
+    cell ft {
+        supply VDD_16; vih 0.7; vil 0.3; absolute -0.3V..5.5V
+        drive 50ohm; pull 40k; max 20mA; leakage 100nA; capacitance 5pF
+    }
+    cell tt {
+        supply VDD_16; vih 0.7; vil 0.3; absolute -0.3V..4V; over-supply 0.3V
+        drive 50ohm; pull 40k; max 20mA; clamp-max 1mA; leakage 150nA; capacitance 5pF
+    }
+    // Pins of a USB-C socket: weaker outputs.
+    cell cc {
+        supply VDD_16; vih 0.7; vil 0.3; absolute -0.3V..5.5V
+        drive 200ohm; pull 40k; max 20mA; leakage 2uA; capacitance 5pF
+    }
+    // Behind the switch between the supplies, which carries 3 mA: inputs, but no outputs that the
+    // compiler would choose. No document gives their resistance; 130 ohm lose 0.4 V at 3 mA.
+    cell slow {
+        supply VDD_16; vih 0.7; vil 0.3; absolute -0.3V..5.5V
+        drive 130ohm; pull 40k; max 3mA; leakage 100nA; capacitance 5pF
+    }
+    // At every reset the chip itself discharges the capacitor here that its maker recommends, through
+    // an output that no table describes: assumed as strong as others, and 3.6 V are 72 mA then.
+    cell reset {
+        supply VDD_16; vih 0.7; vil 0.3; absolute -0.3V..5.5V
+        drive 50ohm; pull 40k; max 75mA; leakage 100nA; capacitance 5pF
+    }
+    cell supply { operating 1.71V..3.6V; absolute -0.3V..4V }
+    cell battery { operating 1.55V..3.6V; absolute -0.3V..4V }
+    cell reference { operating 1.62V..3.6V; absolute -0.3V..4V }
+
+    // pins of Stm32g474rb: written by tools/stm32_pins.py
+    pin 1 VBAT power-in cell battery
+    pin 2 PC13 bidir cell slow
+    pin 3 PC14 bidir cell slow
+    pin 4 PC15 bidir cell slow
+    pin 5 PF0 bidir cell ft
+    pin 6 PF1 bidir cell ft
+    pin 7 PG10 bidir cell reset
+    pin 8 PC0 bidir cell ft
+    pin 9 PC1 bidir cell tt
+    pin 10 PC2 bidir cell ft
+    pin 11 PC3 bidir cell tt
+    pin 12 PA0 bidir cell tt
+    pin 13 PA1 bidir cell tt
+    pin 14 PA2 bidir cell ft
+    pin 15 VSS_15 ground
+    pin 16 VDD_16 power-in cell supply
+    pin 17 PA3 bidir cell tt
+    pin 18 PA4 bidir cell tt
+    pin 19 PA5 bidir cell tt
+    pin 20 PA6 bidir cell tt
+    pin 21 PA7 bidir cell tt
+    pin 22 PC4 bidir cell ft
+    pin 23 PC5 bidir cell tt
+    pin 24 PB0 bidir cell tt
+    pin 25 PB1 bidir cell tt
+    pin 26 PB2 bidir cell tt
+    pin 27 VSSA ground
+    pin 28 VREF power-in cell reference
+    pin 29 VDDA power-in cell supply
+    pin 30 PB10 bidir cell tt
+    pin 31 VSS_31 ground
+    pin 32 VDD_32 power-in cell supply
+    pin 33 PB11 bidir cell tt
+    pin 34 PB12 bidir cell tt
+    pin 35 PB13 bidir cell tt
+    pin 36 PB14 bidir cell tt
+    pin 37 PB15 bidir cell tt
+    pin 38 PC6 bidir cell ft
+    pin 39 PC7 bidir cell ft
+    pin 40 PC8 bidir cell ft
+    pin 41 PC9 bidir cell ft
+    pin 42 PA8 bidir cell ft
+    pin 43 PA9 bidir cell ft
+    pin 44 PA10 bidir cell ft
+    pin 45 PA11 bidir cell ft
+    pin 46 PA12 bidir cell ft
+    pin 47 VSS_47 ground
+    pin 48 VDD_48 power-in cell supply
+    pin 49 PA13 bidir cell ft
+    pin 50 PA14 bidir cell ft
+    pin 51 PA15 bidir cell ft
+    pin 52 PC10 bidir cell ft
+    pin 53 PC11 bidir cell ft
+    pin 54 PC12 bidir cell ft
+    pin 55 PD2 bidir cell ft
+    pin 56 PB3 bidir cell ft
+    pin 57 PB4 bidir cell cc
+    pin 58 PB5 bidir cell ft
+    pin 59 PB6 bidir cell cc
+    pin 60 PB7 bidir cell ft
+    pin 61 PB8 bidir cell ft
+    pin 62 PB9 bidir cell ft
+    pin 63 VSS_63 ground
+    pin 64 VDD_64 power-in cell supply
+    function i2c sda scl {
+        map I2C1 { sda PB7 PB9; scl PA15 }
+        map I2C2 { sda PF0 PA8; scl PC4 PA9 }
+        map I2C3 { sda PC9 PC11 PB5; scl PC8 PA8 }
+        map I2C4 { sda PC7 PB7; scl PC6 }
+    }
+    function uart tx rx {
+        map LPUART1 { tx PC1 PA2 PB11; rx PC0 PB10 PA3 }
+        map UART4 { tx PC10; rx PC11 }
+        map UART5 { tx PC12; rx PD2 }
+        map USART1 { tx PC4 PB6 PA9; rx PA10 PB7 PC5 }
+        map USART2 { tx PB3 PA2; rx PA15 PB4 PA3 }
+        map USART3 { tx PC10 PB9 PB10; rx PC11 PB11 }
+    }
+    function half data {
+        map LPUART1 { data PC1 PA2 PB11 }
+        map UART4 { data PC10 }
+        map UART5 { data PC12 }
+        map USART1 { data PC4 PB6 PA9 }
+        map USART2 { data PB3 PA2 }
+        map USART3 { data PC10 PB9 PB10 }
+    }
+    function spi sck mosi miso cs {
+        map SPI1 { sck PB3 PA5; mosi PB5 PA7; miso PA6 PB4; cs any }
+        map SPI2 { sck PF1 PB13; mosi PA11 PB15; miso PA10 PB14; cs any }
+        map SPI3 { sck PC10 PB3; mosi PC12 PB5; miso PC11 PB4; cs any }
+    }
+    function can tx rx {
+        map FDCAN1 { tx PA12 PB9; rx PA11 }
+        map FDCAN2 { tx PB6 PB13; rx PB5 PB12 }
+        map FDCAN3 { tx PA15 PB4; rx PA8 PB3 }
+    }
+    function usbfs dp dm {
+        map PA12 PA11 USB
+    }
+    function pwm out {
+        map TIM1 channel 1 { out PC0 PA8 }
+        map TIM1 channel 1 { out PA11 PA7 PB13; attr complementary 1 }
+        map TIM1 channel 2 { out PC1 PA9 }
+        map TIM1 channel 2 { out PA12 PB0 PB14; attr complementary 1 }
+        map TIM1 channel 3 { out PC2 PA10 }
+        map TIM1 channel 3 { out PF0 PB9 PB1 PB15; attr complementary 1 }
+        map TIM1 channel 4 { out PC3 PA11 }
+        map TIM1 channel 4 { out PC5; attr complementary 1 }
+        map TIM2 channel 1 { out PA0 PA5 PA15 }
+        map TIM2 channel 2 { out PB3 PA1 }
+        map TIM2 channel 3 { out PA9 PA2 PB10 }
+        map TIM2 channel 4 { out PA10 PB11 PA3 }
+        map TIM3 channel 1 { out PC6 PA6 PB4 }
+        map TIM3 channel 2 { out PC7 PA4 PB5 PA7 }
+        map TIM3 channel 3 { out PC8 PB0 }
+        map TIM3 channel 4 { out PC9 PB7 PB1 }
+        map TIM4 channel 1 { out PB6 PA11 }
+        map TIM4 channel 2 { out PA12 PB7 }
+        map TIM4 channel 4 { out PB9 }
+        map TIM5 channel 1 { out PA0 PB2 }
+        map TIM5 channel 2 { out PC12 PA1 }
+        map TIM5 channel 3 { out PA2 }
+        map TIM5 channel 4 { out PA3 }
+        map TIM8 channel 1 { out PC6 PB6 PA15 }
+        map TIM8 channel 1 { out PC10 PB3 PA7; attr complementary 1 }
+        map TIM8 channel 2 { out PC7 }
+        map TIM8 channel 2 { out PC11 PB4 PB0; attr complementary 1 }
+        map TIM8 channel 3 { out PC8 PB9 }
+        map TIM8 channel 3 { out PC12 PB5 PB1; attr complementary 1 }
+        map TIM8 channel 4 { out PC9 }
+        map TIM15 channel 1 { out PA2 PB14 }
+        map TIM15 channel 1 { out PB15 PA1; attr complementary 1 }
+        map TIM15 channel 2 { out PB15 PA3 }
+        map TIM16 channel 1 { out PA12 PA6 PB4 }
+        map TIM16 channel 1 { out PB6; attr complementary 1 }
+        map TIM17 channel 1 { out PB9 PB5 PA7 }
+        map TIM17 channel 1 { out PB7; attr complementary 1 }
+        map TIM20 channel 1 { out PB2 }
+        map TIM20 channel 2 { out PC2 }
+        map TIM20 channel 3 { out PC8 }
+    }
+    function bridge uh ul vh vl wh wl {
+        map TIM1 { uh PC0 PA8; ul PA11 PA7 PB13; vh PC1 PA9; vl PA12 PB0 PB14; wh PC2 PA10; wl PF0 PB9 PB1 PB15 }
+        map TIM8 { uh PC6 PB6 PA15; ul PC10 PB3 PA7; vh PC7; vl PC11 PB4 PB0; wh PC8 PB9; wl PC12 PB5 PB1 }
+    }
+    function encoder a b {
+        map TIM2 { a PA0 PA5 PA15; b PB3 PA1 }
+        map TIM3 { a PC6 PA6 PB4; b PC7 PA4 PB5 PA7 }
+        map TIM4 { a PB6 PA11; b PA12 PB7 }
+        map TIM5 { a PA0 PB2; b PC12 PA1 }
+        map TIM1 { a PC0 PA8; b PC1 PA9 }
+        map TIM8 { a PC6 PB6 PA15; b PC7 }
+    }
+    function adc in {
+        map PA0 ADC1 channel 1
+        map PA1 ADC1 channel 2
+        map PA2 ADC1 channel 3
+        map PA3 ADC1 channel 4
+        map PA4 ADC2 channel 17
+        map PA5 ADC2 channel 13
+        map PA6 ADC2 channel 3
+        map PA7 ADC2 channel 4
+        map PA8 ADC5 channel 1
+        map PA9 ADC5 channel 2
+        map PB0 ADC1 channel 15
+        map PB1 ADC1 channel 12
+        map PB2 ADC2 channel 12
+        map PB11 ADC1 channel 14
+        map PB12 ADC1 channel 11
+        map PB13 ADC3 channel 5
+        map PB14 ADC1 channel 5
+        map PB15 ADC2 channel 15
+        map PC0 ADC1 channel 6
+        map PC1 ADC1 channel 7
+        map PC2 ADC1 channel 8
+        map PC3 ADC1 channel 9
+        map PC4 ADC2 channel 5
+        map PC5 ADC2 channel 11
+        map PF0 ADC1 channel 10
+        map PF1 ADC2 channel 10
+    }
+    function dac out {
+        map PA4 DAC1 channel 1
+        map PA5 DAC1 channel 2
+        map PA6 DAC2 channel 1
+    }
+    function out pin {
+        map { pin PD2 PF1 PC4 PC6 PC7 PC9 PA0 PC0 PC1 PC2 PC8 PC10 PC12 PF0 PA4 PA10 PA12 PB6 PC3 PC11 PA6 PA8 PA9 PA11 PB3 PB7 PA2 PA5 PA15 PB2 PB4 PB9 PB5 PB11 PB12 PB0 PB1 PB10 PB14 PB15 PC5 PA7 PB13 PA1 PA3 }
+    }
+    function in pin {
+        map { pin PC13 PC14 PC15 PD2 PF1 PC4 PC6 PC7 PC9 PA0 PC0 PC1 PC2 PC8 PC10 PC12 PF0 PA4 PA10 PA12 PB6 PC3 PC11 PA6 PA8 PA9 PA11 PB3 PB7 PA2 PA5 PA15 PB2 PB4 PB9 PB5 PB11 PB12 PB0 PB1 PB10 PB14 PB15 PC5 PA7 PB13 PA1 PA3 }
+    }
+    // end of pins
+
+    need decoupling VDD_16 100nF within 3mm
+    need decoupling VDD_32 100nF within 3mm
+    need decoupling VDD_48 100nF within 3mm
+    need decoupling VDD_64 100nF within 3mm
+    // One larger capacitor for all of them (DS, "Power supply scheme").
+    need decoupling VDD_16 4.7uF within 10mm
+    need decoupling VDDA 1uF within 5mm
+    need decoupling VDDA 10nF within 3mm
+    need decoupling VREF 1uF within 5mm
+    need decoupling VREF 100nF within 3mm
+    // Reset, with its own pull-up resistor; the capacitor keeps sparks from resetting the chip.
+    need decoupling PG10 100nF within 8mm
+    // As shipped, a high level here at reset starts the loader of the maker instead of the
+    // program, so the pin is kept for that and never assigned.
+    need pull-down PB8 10k
+    need access PA13
+    need access PA14
+    need access PG10
+
+    rating { theta-ja 47.9C/W; junction -40C..130C; ambient -40C..125C; esd-hbm 2kV }
+
+    // DS12288 Rev 6, tables 43, 45 and 20. The first holds the tolerance at 30 C and the drift with
+    // temperature and supply together.
+    stimulus clock-error 0% -2.9%..2.1% bench -2.9%..2.1% "deviation of the internal oscillators"
+    stimulus slow-clock 32kHz 29.5kHz..34kHz bench 29.5kHz..34kHz "low-speed oscillator, which clocks the watchdog"
+    stimulus reference 1.212V 1.182V..1.232V bench 1.182V..1.232V "internal voltage reference"
+    port swd SWD { swdio PA13; swclk PA14 }
+
+    // Table 62 after calibration, in steps of 12 bits: the largest offset and gain error, and as noise
+    // the SNR of 66.9 dB, at worst 65 dB, less the 0.29 steps of rounding.
+    stimulus adc-offset 0 -4..4 bench -4..4 "offset of the converters to digital, in steps"
+    stimulus adc-gain 0 -6.6..6.6 bench -6.6..6.6 "error of the converters to digital at full scale, in steps"
+    stimulus adc-noise 0.59 0..0.76 bench 0.59..0.76 "scatter of the converters to digital, in steps rms"
+    // The outputs of DAC1 and DAC2, which soc/dac.c sets and switches on
+    model {
+        supply dac1 DAC1 VSSA volts 0V ohms 50ohm
+        switch dac1-on DAC1 PA4 ron 1ohm closed 0
+        supply dac2 DAC2 VSSA volts 0V ohms 50ohm
+        switch dac2-on DAC2 PA5 ron 1ohm closed 0
+        supply dac3 DAC3 VSSA volts 0V ohms 50ohm
+        switch dac3-on DAC3 PA6 ron 1ohm closed 0
+        // DS12288 Rev 6, table 92: the pull-up at D+, 900 ohm to 1.5 kohm while the bus rests; USB switches it on.
+        switch usb-pull VDD_16 PA12 ron 1.25kohm roff 10M
+    }
+    // The thresholds of the reset with BOR level 0, as ST delivers the chip (DS12288 table 19)
+    behavior "g474.c" { symbol stm32g474; supply VDD_16 on 1.66V off 1.64V }
+    mcu {
+        isa cortex-m4
+        // The first bank. With 128 KiB the second one lies apart, at 0x08040000 (RM0440 table 7), and
+        // neither the linker script nor the model reaches it.
+        flash 64KiB at 0x08000000
+        // For the last two pages, where hal_store.h keeps settings
+        rewritable 4KiB
+        // RM0440 3.3.5 and 5.3.4: lines of 4 times 64 bits, the one used least recently goes
+        cache 1KiB line 32 ways 32
+        ram 128KiB at 0x20000000
+        // RM0440 tables 3 and 4: the CCM SRAM on the buses for code, and the flash from which it starts
+        window 32KiB at 0x10000000 of 0x20018000
+        window 64KiB at 0x0 of 0x08000000
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
+        linker-script "fw/g474xb.ld"
+        include "fw"
+        cflags "-Os" "-DSTM32G474"
+        // Through SWDIO and SWCLK: https://github.com/stlink-org/stlink
+        program "st-flash --reset write {image} 0x08000000" "STLINK-V3MINIE"
+    }
+
+    source {
+        maker "STMicroelectronics"; mpn "STM32G474RBT3"; lcsc "C1235414"
+        cpl 270deg
+        price 4.03USD; price 3.60USD from 10; price 3.34USD from 100
+        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/stm32g474rb.pdf"
+    }
+
+    // DS12288 Rev 6, figure 63
+    footprint "LQFP-64" {
+        pad 1 roundrect 1.2mm x 0.3mm at -5.75mm 3.75mm
+        pad 2 roundrect 1.2mm x 0.3mm at -5.75mm 3.25mm
+        pad 3 roundrect 1.2mm x 0.3mm at -5.75mm 2.75mm
+        pad 4 roundrect 1.2mm x 0.3mm at -5.75mm 2.25mm
+        pad 5 roundrect 1.2mm x 0.3mm at -5.75mm 1.75mm
+        pad 6 roundrect 1.2mm x 0.3mm at -5.75mm 1.25mm
+        pad 7 roundrect 1.2mm x 0.3mm at -5.75mm 0.75mm
+        pad 8 roundrect 1.2mm x 0.3mm at -5.75mm 0.25mm
+        pad 9 roundrect 1.2mm x 0.3mm at -5.75mm -0.25mm
+        pad 10 roundrect 1.2mm x 0.3mm at -5.75mm -0.75mm
+        pad 11 roundrect 1.2mm x 0.3mm at -5.75mm -1.25mm
+        pad 12 roundrect 1.2mm x 0.3mm at -5.75mm -1.75mm
+        pad 13 roundrect 1.2mm x 0.3mm at -5.75mm -2.25mm
+        pad 14 roundrect 1.2mm x 0.3mm at -5.75mm -2.75mm
+        pad 15 roundrect 1.2mm x 0.3mm at -5.75mm -3.25mm
+        pad 16 roundrect 1.2mm x 0.3mm at -5.75mm -3.75mm
+        pad 17 roundrect 0.3mm x 1.2mm at -3.75mm -5.75mm
+        pad 18 roundrect 0.3mm x 1.2mm at -3.25mm -5.75mm
+        pad 19 roundrect 0.3mm x 1.2mm at -2.75mm -5.75mm
+        pad 20 roundrect 0.3mm x 1.2mm at -2.25mm -5.75mm
+        pad 21 roundrect 0.3mm x 1.2mm at -1.75mm -5.75mm
+        pad 22 roundrect 0.3mm x 1.2mm at -1.25mm -5.75mm
+        pad 23 roundrect 0.3mm x 1.2mm at -0.75mm -5.75mm
+        pad 24 roundrect 0.3mm x 1.2mm at -0.25mm -5.75mm
+        pad 25 roundrect 0.3mm x 1.2mm at 0.25mm -5.75mm
+        pad 26 roundrect 0.3mm x 1.2mm at 0.75mm -5.75mm
+        pad 27 roundrect 0.3mm x 1.2mm at 1.25mm -5.75mm
+        pad 28 roundrect 0.3mm x 1.2mm at 1.75mm -5.75mm
+        pad 29 roundrect 0.3mm x 1.2mm at 2.25mm -5.75mm
+        pad 30 roundrect 0.3mm x 1.2mm at 2.75mm -5.75mm
+        pad 31 roundrect 0.3mm x 1.2mm at 3.25mm -5.75mm
+        pad 32 roundrect 0.3mm x 1.2mm at 3.75mm -5.75mm
+        pad 33 roundrect 1.2mm x 0.3mm at 5.75mm -3.75mm
+        pad 34 roundrect 1.2mm x 0.3mm at 5.75mm -3.25mm
+        pad 35 roundrect 1.2mm x 0.3mm at 5.75mm -2.75mm
+        pad 36 roundrect 1.2mm x 0.3mm at 5.75mm -2.25mm
+        pad 37 roundrect 1.2mm x 0.3mm at 5.75mm -1.75mm
+        pad 38 roundrect 1.2mm x 0.3mm at 5.75mm -1.25mm
+        pad 39 roundrect 1.2mm x 0.3mm at 5.75mm -0.75mm
+        pad 40 roundrect 1.2mm x 0.3mm at 5.75mm -0.25mm
+        pad 41 roundrect 1.2mm x 0.3mm at 5.75mm 0.25mm
+        pad 42 roundrect 1.2mm x 0.3mm at 5.75mm 0.75mm
+        pad 43 roundrect 1.2mm x 0.3mm at 5.75mm 1.25mm
+        pad 44 roundrect 1.2mm x 0.3mm at 5.75mm 1.75mm
+        pad 45 roundrect 1.2mm x 0.3mm at 5.75mm 2.25mm
+        pad 46 roundrect 1.2mm x 0.3mm at 5.75mm 2.75mm
+        pad 47 roundrect 1.2mm x 0.3mm at 5.75mm 3.25mm
+        pad 48 roundrect 1.2mm x 0.3mm at 5.75mm 3.75mm
+        pad 49 roundrect 0.3mm x 1.2mm at 3.75mm 5.75mm
+        pad 50 roundrect 0.3mm x 1.2mm at 3.25mm 5.75mm
+        pad 51 roundrect 0.3mm x 1.2mm at 2.75mm 5.75mm
+        pad 52 roundrect 0.3mm x 1.2mm at 2.25mm 5.75mm
+        pad 53 roundrect 0.3mm x 1.2mm at 1.75mm 5.75mm
+        pad 54 roundrect 0.3mm x 1.2mm at 1.25mm 5.75mm
+        pad 55 roundrect 0.3mm x 1.2mm at 0.75mm 5.75mm
+        pad 56 roundrect 0.3mm x 1.2mm at 0.25mm 5.75mm
+        pad 57 roundrect 0.3mm x 1.2mm at -0.25mm 5.75mm
+        pad 58 roundrect 0.3mm x 1.2mm at -0.75mm 5.75mm
+        pad 59 roundrect 0.3mm x 1.2mm at -1.25mm 5.75mm
+        pad 60 roundrect 0.3mm x 1.2mm at -1.75mm 5.75mm
+        pad 61 roundrect 0.3mm x 1.2mm at -2.25mm 5.75mm
+        pad 62 roundrect 0.3mm x 1.2mm at -2.75mm 5.75mm
+        pad 63 roundrect 0.3mm x 1.2mm at -3.25mm 5.75mm
+        pad 64 roundrect 0.3mm x 1.2mm at -3.75mm 5.75mm
+        pin1 -4.65mm 6.05mm
+    }
+    body 10mm x 10mm x 1.6mm color "#202020"
+}
+
+part Stm32g031g8 {
+    class mcu
+    brief "STM32G031G8U6: Cortex-M0+, 64 MHz, 64 KiB flash, 8 KiB RAM, UFQFPN-28"
+
+    // DS12992 Rev 4, "I/O port characteristics" and "Voltage characteristics". 5 V are only allowed while the
+    // chip has its supply: without one a pin stands 4 V. The output resistance is what the
+    // greatest loss at 8 mA comes to.
+    cell ft {
+        supply VDD; vih 0.7; vil 0.3; absolute -0.3V..5.5V
+        drive 50ohm; pull 40k; max 15mA; leakage 70nA; capacitance 5pF
+    }
+    // Behind the switch between the supplies, which carries 3 mA: inputs, but no outputs that the
+    // compiler would choose. No document gives their resistance; 130 ohm lose 0.4 V at 3 mA.
+    cell slow {
+        supply VDD; vih 0.7; vil 0.3; absolute -0.3V..5.5V
+        drive 130ohm; pull 40k; max 3mA; leakage 70nA; capacitance 5pF
+    }
+    // At every reset the chip itself discharges the capacitor here that its maker recommends, through
+    // an output that no table describes: assumed as strong as others, and 3.6 V are 72 mA then.
+    cell reset {
+        supply VDD; vih 0.7; vil 0.3; absolute -0.3V..5.5V
+        drive 50ohm; pull 40k; max 75mA; leakage 70nA; capacitance 5pF
+    }
+    cell supply { operating 1.71V..3.6V; absolute -0.3V..4V }
+
+    // pins of Stm32g031g8: written by tools/stm32_pins.py
+    pin 1 PC14 bidir cell slow
+    pin 2 PC15 bidir cell slow
+    pin 3 VDD power-in cell supply
+    pin 4 VSS ground
+    pin 5 PF2 bidir cell reset
+    pin 6 PA0 bidir cell ft
+    pin 7 PA1 bidir cell ft
+    pin 8 PA2 bidir cell ft
+    pin 9 PA3 bidir cell ft
+    pin 10 PA4 bidir cell ft
+    pin 11 PA5 bidir cell ft
+    pin 12 PA6 bidir cell ft
+    pin 13 PA7 bidir cell ft
+    pin 14 PB0 bidir cell ft
+    pin 15 PB1 bidir cell ft
+    pin 16 PA8 bidir cell ft
+    pin 17 PC6 bidir cell ft
+    pin 18 PA11 bidir cell ft
+    pin 19 PA12 bidir cell ft
+    pin 20 PA13 bidir cell ft
+    pin 21 PA14 bidir cell ft
+    pin 22 PA15 bidir cell ft
+    pin 23 PB3 bidir cell ft
+    pin 24 PB4 bidir cell ft
+    pin 25 PB5 bidir cell ft
+    pin 26 PB6 bidir cell ft
+    pin 27 PB7 bidir cell ft
+    pin 28 PB8 bidir cell ft
+    function i2c sda scl {
+        map I2C1 { sda PB7; scl PB8 PB6 }
+        map I2C2 { sda PA12; scl PA11 }
+    }
+    function uart tx rx {
+        map LPUART1 { tx PA2; rx PA3 }
+        map USART1 { tx PB6; rx PB7 }
+        map USART2 { tx PA2; rx PA15 PA3 }
+    }
+    function half data {
+        map LPUART1 { data PA2 }
+        map USART1 { data PB6 }
+        map USART2 { data PA2 }
+    }
+    function spi sck mosi miso cs {
+        map SPI1 { sck PA5 PB3 PA1; mosi PA12 PB5 PA2 PA7; miso PB4 PA6 PA11; cs any }
+        map SPI2 { sck PA0 PB8; mosi PA4 PB7; miso PA3 PB6; cs any }
+    }
+    function pwm out {
+        map TIM1 channel 1 { out PA8 }
+        map TIM1 channel 1 { out PA7; attr complementary 1 }
+        map TIM1 channel 2 { out PB3 }
+        map TIM1 channel 2 { out PB0; attr complementary 1 }
+        map TIM1 channel 3 { out PB6 }
+        map TIM1 channel 3 { out PB1; attr complementary 1 }
+        map TIM1 channel 4 { out PA11 }
+        map TIM2 channel 1 { out PA0 PA5 PA15 }
+        map TIM2 channel 2 { out PB3 PA1 }
+        map TIM2 channel 3 { out PC6 PA2 }
+        map TIM2 channel 4 { out PA3 }
+        map TIM3 channel 1 { out PB4 PC6 PA6 }
+        map TIM3 channel 2 { out PB5 PA7 }
+        map TIM3 channel 3 { out PB0 }
+        map TIM3 channel 4 { out PB1 }
+        map TIM14 channel 1 { out PA4 PB1 PA7 }
+        map TIM16 channel 1 { out PB8 PA6 }
+        map TIM16 channel 1 { out PB6; attr complementary 1 }
+        map TIM17 channel 1 { out PA7 }
+        map TIM17 channel 1 { out PB7; attr complementary 1 }
+    }
+    function bridge uh ul vh vl wh wl {
+        map TIM1 { uh PA8; ul PA7; vh PB3; vl PB0; wh PB6; wl PB1 }
+    }
+    function encoder a b {
+        map TIM2 { a PA0 PA5 PA15; b PB3 PA1 }
+        map TIM3 { a PB4 PC6 PA6; b PB5 PA7 }
+        map TIM1 { a PA8; b PB3 }
+    }
+    function adc in {
+        map PA0 ADC1 channel 0
+        map PA1 ADC1 channel 1
+        map PA2 ADC1 channel 2
+        map PA3 ADC1 channel 3
+        map PA4 ADC1 channel 4
+        map PA5 ADC1 channel 5
+        map PA6 ADC1 channel 6
+        map PA7 ADC1 channel 7
+        map PA11 ADC1 channel 15
+        map PA12 ADC1 channel 16
+        map PB0 ADC1 channel 8
+        map PB1 ADC1 channel 9
+        map PB7 ADC1 channel 11
+    }
+    function out pin {
+        map { pin PA8 PB4 PC6 PA0 PA5 PA12 PA15 PB3 PB5 PB8 PA1 PA4 PA6 PA11 PB0 PB1 PA2 PA3 PB6 PB7 PA7 }
+    }
+    function in pin {
+        map { pin PC14 PC15 PA8 PB4 PC6 PA0 PA5 PA12 PA15 PB3 PB5 PB8 PA1 PA4 PA6 PA11 PB0 PB1 PA2 PA3 PB6 PB7 PA7 }
+    }
+    // end of pins
+
+    need decoupling VDD 100nF within 3mm
+    need decoupling VDD 4.7uF within 10mm
+    // Reset, with its own pull-up resistor; the capacitor keeps sparks from resetting the chip.
+    need decoupling PF2 100nF within 8mm
+    need access PA13
+    need access PA14
+    need access PF2
+
+    rating { theta-ja 83C/W; junction -40C..105C; ambient -40C..85C; esd-hbm 2kV }
+
+    source {
+        maker "STMicroelectronics"; mpn "STM32G031G8U6"; lcsc "C432211"
+        cpl 270deg
+        price 1.03USD; price 0.89USD from 10; price 0.67USD from 100
+        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/stm32g031g8.pdf"
+    }
+
+    // DS12992 Rev 4, figure 42; without the bevels of the pads in the corners, which leave 0.21 mm
+    // there. The pads are a little shorter for that.
+    footprint "UFQFPN-28" {
+        pad 1 roundrect 0.5mm x 0.3mm at -1.9mm 1.5mm
+        pad 2 roundrect 0.5mm x 0.3mm at -1.9mm 1mm
+        pad 3 roundrect 0.5mm x 0.3mm at -1.9mm 0.5mm
+        pad 4 roundrect 0.5mm x 0.3mm at -1.9mm 0mm
+        pad 5 roundrect 0.5mm x 0.3mm at -1.9mm -0.5mm
+        pad 6 roundrect 0.5mm x 0.3mm at -1.9mm -1mm
+        pad 7 roundrect 0.5mm x 0.3mm at -1.9mm -1.5mm
+        pad 8 roundrect 0.3mm x 0.5mm at -1.5mm -1.9mm
+        pad 9 roundrect 0.3mm x 0.5mm at -1mm -1.9mm
+        pad 10 roundrect 0.3mm x 0.5mm at -0.5mm -1.9mm
+        pad 11 roundrect 0.3mm x 0.5mm at 0mm -1.9mm
+        pad 12 roundrect 0.3mm x 0.5mm at 0.5mm -1.9mm
+        pad 13 roundrect 0.3mm x 0.5mm at 1mm -1.9mm
+        pad 14 roundrect 0.3mm x 0.5mm at 1.5mm -1.9mm
+        pad 15 roundrect 0.5mm x 0.3mm at 1.9mm -1.5mm
+        pad 16 roundrect 0.5mm x 0.3mm at 1.9mm -1mm
+        pad 17 roundrect 0.5mm x 0.3mm at 1.9mm -0.5mm
+        pad 18 roundrect 0.5mm x 0.3mm at 1.9mm 0mm
+        pad 19 roundrect 0.5mm x 0.3mm at 1.9mm 0.5mm
+        pad 20 roundrect 0.5mm x 0.3mm at 1.9mm 1mm
+        pad 21 roundrect 0.5mm x 0.3mm at 1.9mm 1.5mm
+        pad 22 roundrect 0.3mm x 0.5mm at 1.5mm 1.9mm
+        pad 23 roundrect 0.3mm x 0.5mm at 1mm 1.9mm
+        pad 24 roundrect 0.3mm x 0.5mm at 0.5mm 1.9mm
+        pad 25 roundrect 0.3mm x 0.5mm at 0mm 1.9mm
+        pad 26 roundrect 0.3mm x 0.5mm at -0.5mm 1.9mm
+        pad 27 roundrect 0.3mm x 0.5mm at -1mm 1.9mm
+        pad 28 roundrect 0.3mm x 0.5mm at -1.5mm 1.9mm
+        pin1 -2.4mm 2.1mm
+    }
+    body 4mm x 4mm x 0.6mm color "#202020"
+}

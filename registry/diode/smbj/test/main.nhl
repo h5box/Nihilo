@@ -1,0 +1,50 @@
+// The clamp lets 14 V stand and keeps what comes above from its line.
+use passive
+use diode/smbj
+use world/bench-supply
+use bench/rail
+
+device SmbjTest {
+    net SOURCE
+    net LINE
+    net GND ground
+    SOURCE -- r: PowerRes(0.56) -- LINE
+    LINE -- tvs: Smbj14a -- GND
+    net OTHER_SOURCE
+    net OTHER
+    net TURNED
+    OTHER_SOURCE -- r2: PowerRes(0.56) -- OTHER -- both: Smbj24ca -- GND
+    // Turned round it does the same.
+    OTHER_SOURCE -- r3: PowerRes(0.56) -- TURNED
+    GND -- turned: Smbj24ca -- TURNED
+    harness {
+        bench: BenchSupply
+        bench.P -- SOURCE
+        bench.N -- GND
+        other: Rail
+        other.P -- OTHER_SOURCE
+        other.N -- GND
+    }
+}
+
+// Not more than some uA.
+scenario stands for 10ms {
+    at 0s set bench.volts 14V
+    at 0s set other.volts 24V
+    expect volts LINE 13.999V..14.001V from 1ms
+    expect volts OTHER 23.999V..24.001V from 1ms
+    expect volts TURNED 23.999V..24.001V from 1ms
+}
+
+// 25.86 A make 23.2 V, and 17.2 V are the highest breakdown: 20 V behind 0.61 ohm leave 3.3 A and 18 V. The
+// other: 38.9 V at 15.5 A and 29.5 V, so that 32 V leave 2.1 A and 30.8 V.
+scenario clamps for 1s {
+    at 0s set bench.volts 14V
+    at 0s set other.volts 24V
+    at 500ms pulse bench.volts 20V for 1ms
+    at 700ms pulse other.volts 32V for 1ms
+    expect volts LINE 17.2V..18.5V from 500.1ms to 500.9ms
+    expect volts LINE 13.99V..14.01V from 502ms
+    expect volts OTHER 29.5V..31V from 700.1ms to 700.9ms
+    expect volts TURNED 29.5V..31V from 700.1ms to 700.9ms
+}

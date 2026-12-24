@@ -1,0 +1,27 @@
+package "1.0.0"
+brief "Low resistances to measure large currents with"
+
+part Shunt2m {
+    class resistor
+    brief "HoLLR2512, 2 mohm, 1 %, 3 W, 50 ppm/K, 2512"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms 2mohm }
+    // 3 W hold to 70 C; the document has no figure for the board it was measured on.
+    rating { watts 3W; ambient -55C..170C }
+    source {
+        maker "Milliohm"; mpn "HoLLR2512-3W-2mR-1%"; lcsc "C2994640"
+        cpl 0deg
+        price 0.0693USD from 5; price 0.0584USD from 50; price 0.0528USD from 150
+        price 0.0482USD from 500; price 0.0374USD from 2500; price 0.0363USD from 4000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/a6c04b348627a06d1c2e9d73fb46c6ff.pdf"
+    }
+    // The maker's land pattern: 4 mm wide, 4.1 mm between pads of 2.1 mm. The wires that measure leave at
+    // the inner edges.
+    footprint "2512" {
+        pad 1 rect 2.1mm x 4mm at -3.1mm 0mm
+        pad 2 rect 2.1mm x 4mm at 3.1mm 0mm
+    }
+    body 6.4mm x 3.2mm x 0.9mm color "#1c1c20"
+}

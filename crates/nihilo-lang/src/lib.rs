@@ -11,9 +11,11 @@
 mod assembly;
 mod device;
 mod elab;
+mod family;
 mod gear;
 mod infer;
 mod inspect;
+mod lands;
 mod machine;
 mod netlist;
 pub mod parser;
@@ -25,7 +27,7 @@ mod registry;
 mod scenario;
 mod solid;
 
-pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, brief, describe};
+pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, RowInfo, brief, describe};
 pub use machine::{CompiledMachine, Used, compile_machine};
 pub use project::{
     DeviceSection, FirmwareSection, Found, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, MachineProject, MachineSection, Manifest,

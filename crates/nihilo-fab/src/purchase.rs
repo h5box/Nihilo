@@ -42,7 +42,7 @@ fn accessories(d: &Design) -> BTreeMap<String, u32> {
         let named = |(i, a): (usize, &Accessory)| (format!("{}-{}", p.refdes, i + 1), a.count);
         d.def(id).accessories.iter().enumerate().map(named).collect::<Vec<_>>()
     };
-    d.real_parts().flat_map(of).collect()
+    d.delivered_parts().flat_map(of).collect()
 }
 
 /// The part that `U3-1` goes with.
@@ -96,6 +96,7 @@ pub fn shopping_list(o: &Order, screw_mm: Option<f64>) -> String {
         "Maker",
         "Maker part #",
         "LCSC part #",
+        "Supplier",
         "Datasheet",
     ]);
     let mut all = parts(o);
@@ -117,6 +118,7 @@ pub fn shopping_list(o: &Order, screw_mm: Option<f64>) -> String {
             &s.maker,
             &s.mpn,
             s.lcsc.as_deref().unwrap_or_default(),
+            s.supplier.as_deref().unwrap_or_default(),
             s.datasheet.as_deref().unwrap_or_default(),
         ]);
     }

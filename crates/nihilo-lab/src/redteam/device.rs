@@ -196,7 +196,8 @@ fn harness(d: &Design) -> impl Iterator<Item = (PartId, &Part)> {
 
 fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
     let (mut out, mut fixed) = (Vec::new(), Vec::new());
-    for (part, p) in harness(d) {
+    // A battery of the device can be put in the wrong way round like any other source.
+    for (part, p) in d.parts.iter().enumerate().filter(|(id, _)| !d.def(*id).on_board()) {
         let def = d.def(part);
         let outputs: Vec<usize> = (0..def.pins.len()).filter(|i| def.pins[*i].kind == PinKind::PowerOut).collect();
         for &pin in &outputs {

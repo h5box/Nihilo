@@ -12,6 +12,7 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
 const EXAMPLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel");
+const MACHINE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/lever");
 
 fn copy(from: &Path, to: &Path) {
     std::fs::create_dir_all(to).unwrap();
@@ -58,7 +59,10 @@ fn wait_for(lines: &Receiver<(Instant, String)>, start: &str) -> Instant {
 }
 
 fn port(dir: &Path) -> PathBuf {
-    let at = dir.join("build/live/term");
+    port_of(dir, "term")
+}
+fn port_of(dir: &Path, name: &str) -> PathBuf {
+    let at = dir.join("build/live").join(name);
     let end = Instant::now() + Duration::from_secs(120);
     while !at.exists() {
         assert!(Instant::now() < end, "no port has come");
@@ -108,6 +112,22 @@ fn a_scenario_plays_live() {
     let heard = lines(File::open(port(&dir.0)).unwrap());
     wait_for(&heard, "ALARM");
     assert!(child.wait_with_output().unwrap().status.success());
+}
+
+/// Two boards, the cable between them and what falls on the switch of one, with the terminal of the other.
+#[test]
+fn a_machine_runs_live() {
+    let dir = Dir::new("live-machine");
+    copy(MACHINE.as_ref(), &dir.0);
+    let child = start(&dir.0, &["touched", "--live=5"]);
+    let heard = lines(File::open(port_of(&dir.0, "hub/term")).unwrap());
+    wait_for(&heard, "tip 7 touched");
+    let out = child.wait_with_output().unwrap();
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["ok"], true, "{v:#}");
+    let (pace, seconds) = (v["result"]["pace"].as_f64().unwrap(), v["result"]["seconds"].as_f64().unwrap());
+    assert!(pace < 1.01 && seconds > 0.4, "{v:#}");
+    assert!(v["result"]["ports"]["hub/term"].as_str().unwrap().ends_with("build/live/hub/term"));
 }
 
 #[test]

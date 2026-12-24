@@ -541,6 +541,10 @@ fn vary(n: &Syntax, span: &Span, d: &Design, builds: &[PartBuild]) -> Result<Sea
     let (Some(unit), false) = (unit, t.catalog.rows.is_empty()) else {
         return Err(Diag::error("E080", format!("{} has no catalog of values to choose from", t.def.name)).at(&arg.span));
     };
+    if !t.variants.is_empty() {
+        let text = format!("the limits of {} differ from value to value, and `vary` cannot follow that", t.def.name);
+        return Err(Diag::error("E080", text).at(&arg.span).help("build the device once with each of them"));
+    }
     let principal = t.params[0].name.clone();
     // Whatever else the circuit asks of the part, e.g. its voltage, stays.
     let choose = |v: f64| {

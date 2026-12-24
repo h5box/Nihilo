@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Crystal for clocks, 32.768 kHz, 12.5 pF"
+
+// Seiko Epson, FC-135 32.768000 kHz 12.5 +20.0-20.0, page 1.
+part Fc135 {
+    class crystal
+    brief "FC-135, 32.768 kHz, 12.5 pF, 20 ppm, 3.2 mm x 1.5 mm"
+    pin 1 X1 passive
+    pin 2 X2 passive
+    through X1 X2
+    need load X1 X2 12.5pF
+    // The simulated one does not swing: it is the capacitance between its ends. A real one has up to 70 kohm and bears
+    // 0.5 uW, so the chip has to be set to its lowest strength that starts it. It is right at 25 C and
+    // 0.04 ppm slower for each degree squared away from that: 2.2 seconds a day at 0 C and at 50 C.
+    model { capacitor c0 X1 X2 farads 1pF }
+    rating { ambient -40C..85C }
+    source {
+        maker "EPSON"; mpn "Q13FC13500004"; lcsc "C32346"
+        cpl 0deg; basic
+        price 0.1493USD from 5; price 0.1138USD from 50; price 0.0964USD from 150
+        price 0.0809USD from 500; price 0.0767USD from 3000; price 0.0741USD from 6000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/d4d1bd2e87b2e72a8e8e7fe7d590f4c0.pdf"
+    }
+    // Page 1, "Footprint". No track belongs between the pads.
+    footprint "FC-135" {
+        pad 1 rect 1mm x 1.8mm at -1.25mm 0mm
+        pad 2 rect 1mm x 1.8mm at 1.25mm 0mm
+        keepout 1.3mm x 1.6mm at 0mm 0mm
+    }
+    body 3.2mm x 1.5mm x 0.9mm color "#c8c8cc"
+}

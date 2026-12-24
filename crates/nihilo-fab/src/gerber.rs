@@ -71,6 +71,7 @@ fn copper(d: &Design, l: &Layout, layer: Copper) -> String {
         let function = match pad.kind {
             _ if def.class == PartClass::TestPoint => "TestPad",
             PadKind::Smd => "SMDPad,CuDef",
+            PadKind::Via => "HeatsinkPad",
             PadKind::Tht | PadKind::Npth => "ComponentPad",
         };
         image.flash(&Blank::of(d, l, piece.origin, &piece.shape, |p, pad| p.has_copper(pad, &d.board, layer)), function);
@@ -263,6 +264,11 @@ impl Blank {
     /// the pad itself is there, or only its hole.
     fn of(d: &Design, l: &Layout, origin: Origin, shape: &Shape, lands: impl Fn(&Placement, &Pad) -> bool) -> Blank {
         let upright = Blank::upright(shape);
+        if let Origin::Window(part, i) = origin {
+            let area = &d.footprint(part).windows[i].area;
+            let rot_deg = l.placement(part).map_or(0.0, |p| p.rot_deg);
+            return Blank { size: (area.width(), area.height()), rot_deg, ..upright };
+        }
         if let Origin::Cutout(i) = origin {
             let c = &d.board.cutouts[i];
             let margin = place::cutout(c).bounds().min.0 - shape.bounds().min.0;

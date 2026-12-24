@@ -1,0 +1,25 @@
+// 20 A through 5 mohm: 100 mV and 2 W.
+use resistor/shunt
+use world/bench-supply
+use world/bench-load
+
+device Measures {
+    net VIN 12V
+    net OUT 12V
+    net GND ground
+    VIN -- r: Shunt(5mohm) -- OUT
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        OUT -- load: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+scenario measures for 100ms {
+    // The supply loses 1 V in its own 50 mohm.
+    at 0s set supply.volts 13V
+    at 0s set load.amps 20A
+    expect volts OUT 11.89V..11.91V from 10ms
+}

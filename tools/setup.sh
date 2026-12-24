@@ -12,3 +12,4 @@ python3 -m venv /opt/nihilo-python
 rustup toolchain install 1.100.0 --profile minimal -c clippy -c rustfmt
 rustup toolchain install 1.89.0 --profile minimal
 "$(dirname "$0")/qemu-esp.sh"
+"$(dirname "$0")/st-library.sh"

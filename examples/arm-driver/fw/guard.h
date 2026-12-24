@@ -54,7 +54,7 @@ enum {
     GUARD_REG_STATE = 16,    /* guard_state */
     GUARD_REG_WHY = 17,      /* guard_why: now */
     GUARD_REG_SERVO = 18,    /* the servo meant, or 0 */
-    GUARD_REG_LAST_WHY = 19, /* of the last stop, also after a loss of supply */
+    GUARD_REG_LAST_WHY = 19, /* of the last stop, 0 if there was none since the board has a supply */
     GUARD_REG_LAST_SERVO = 20,
     GUARD_REG_SERVOS = 21,     /* how many it knows */
     GUARD_REG_MILLIVOLTS = 22, /* 2 */
@@ -71,13 +71,12 @@ enum {
     SUPPLY_BACK_MV = 8800,  /* and has to be above this to start */
     SUPPLY_HIGH_MV = 14000, /* the servos bear no more */
     RAIL_MA = 13000,        /* the connector bears 15 A for good */
-    RAIL_SHORT_MA = 20000,  /* six blocked servos take 17 A */
+    RAIL_SHORT_MA = 20000,  /* six blocked servos take 17 A; the monitor opens the switch by itself */
     SERVO_MA = 2000,        /* a blocked one takes 2.7 A */
     SERVO_HOT = 65,         /* degrees C; at 70 the servo lets go by itself, and the arm falls */
     SUPPLY_LOW_MS = 100,
     SUPPLY_HIGH_MS = 5,
     RAIL_MS = 500,
-    RAIL_SHORT_MS = 3,
     SERVO_MS = 1000,
     SETTLE_MS = 200, /* the supply has to be good for so long before the servos get it */
     HOLD_MS = 3000,  /* a servo that is too hot or takes too much may cool down in rest for so long */
@@ -108,7 +107,6 @@ typedef struct {
     uint8_t who; /* number of the servo that `why` is about */
     guard_why last_why;
     uint8_t last_who;
-    bool to_remember;
 
     guard_servo servos[GUARD_SERVOS];
     uint8_t known, next;
@@ -116,9 +114,9 @@ typedef struct {
     uint16_t mv;
     int32_t ma; /* negative: braking servos feed the supply */
     bool measured, stop_ok, computer;
-    uint32_t low_since, high_since, strong_since, short_since, good_since, gone_since; /* 0: not so now */
-    uint32_t entered;                                                                  /* the state */
-    uint32_t stepped;                                                                  /* the last step while sinking */
+    uint32_t low_since, high_since, strong_since, good_since, gone_since; /* 0: not so now */
+    uint32_t entered;                                                     /* the state */
+    uint32_t stepped;                                                     /* the last step while sinking */
     uint32_t polled;
 
     uint8_t queue[GUARD_QUEUE];
@@ -139,11 +137,8 @@ typedef struct {
 void board_to_bus(const uint8_t *bytes, size_t n); /* returns when the wire is free again */
 void board_to_computer(const uint8_t *bytes, size_t n);
 void board_servo_supply(bool on);
-/* Called while the arm rests; may take long. */
-void board_remember(guard_why why, uint8_t servo);
 
-/* `last_*` are what board_remember() was told before the last start. */
-void guard_start(guard *g, guard_why last_why, uint8_t last_who, uint32_t now);
+void guard_start(guard *g, uint32_t now);
 /* Before every byte: is there room for it? */
 bool guard_has_room(const guard *g);
 void guard_from_computer(guard *g, uint8_t byte, uint32_t now);
@@ -151,6 +146,7 @@ void guard_from_bus(guard *g, uint8_t byte, uint32_t now);
 /* Supply before the switch and what goes through it. */
 void guard_supply(guard *g, uint32_t mv, int32_t ma, uint32_t now);
 void guard_supply_unknown(guard *g, uint32_t now); /* the monitor does not answer */
+void guard_short(guard *g, uint32_t now);          /* it has taken the supply away by itself */
 void guard_button(guard *g, uint32_t now);
 /* As often as possible. `stop_ok`: the chain of the emergency stop is closed. `computer`: USB is
  * alive. */
