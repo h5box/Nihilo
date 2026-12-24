@@ -114,6 +114,7 @@ enum { DMA2_MUX = 6 };
 #define ADC_CALFACT(adc) ((adc) + 0xb4)
 #define ADC_GCOMP(adc) ((adc) + 0xc0)
 #define ADC12_CCR 0x50000308u
+#define OPAMP(i) (0x40010300u + 4 * ((i) - 1))
 
 /* Mode of one pin, and its alternate function */
 static inline void pin_mode(int port, int pin, uint32_t mode) {

@@ -199,6 +199,11 @@ typedef struct adc {
     uint64_t calibrated_at, begun, halves, half; /* cycles, halves of a clock, their length in fs */
 } adc;
 
+typedef struct opamp {
+    uint32_t csr;
+    nh_time ready; /* when it works */
+} opamp;
+
 /* LSI, LSE and HSE / 32 as inputs of timers */
 typedef struct slow_clock {
     bool high;
@@ -296,6 +301,7 @@ struct chip {
     adc adc[ADCS];
     dac dac[DACS];
     comparator comp[COMPARATORS];
+    opamp opamp[OPAMPS];
     slow_clock slow[3];
     uint32_t adc_ccr[2]; /* of ADC1 and ADC2, and of the others */
     struct {

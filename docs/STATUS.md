@@ -367,6 +367,13 @@ smaller errors of differential inputs and the drift with temperature and supply.
 VREF+, against which `hal_adc_read()` converts too; on a board where that is not the supply, it is not the
 supply.
 
+The operational amplifiers are there as followers and with their own gain, in front of a converter:
+`hal_motor.h` measures currents through them. What a converter gets is the voltage of the moment times the gain,
+with the offset and the error of the gain that a scenario or the red team sets for the converters. That an
+amplifier follows a step only with 13 MHz divided by its gain, 0.2 us at a gain of 16, is not computed, nor is what
+it draws from the supply. Amplifiers that drive a pin, get their gain from parts outside, are calibrated by the
+program or switched by a timer are refused.
+
 The comparators look at their inputs instead of being called: a slope is met within 10 ns, a jump out of rest is
 seen up to 1 us late. Their offset, 9 mV at the most, is left out, their delay and hysteresis are the
 typical ones, and what an output does while its comparator is off, with its polarity turned round, is an assumption.
@@ -382,7 +389,7 @@ What the models of the G4 lack they refuse with a message, among it: Stop and St
 programming of the flash and its option bytes, two converters that work together, oversampling,
 retriggerable pulses, dithering, the index of an encoder, MCO or the calendar as input of a
 timer, comparators as its ETR or to clear OCxREF, bursts of a
-timer's DMA. Amplifiers, random numbers, UCPD and clock calendar are missing
+timer's DMA. Random numbers, UCPD and clock calendar are missing
 altogether, and on the G474 HRTIM1, SPI4, FMC and QUADSPI too; firmware
 that touches them is told so. CORDIC counts step by step as the chip does, but with more digits, so
 the last bits of its results differ, by some 2^-20; and a core that reads one too early waits up to

@@ -80,7 +80,7 @@ enum { IRQS = 102 };
     B(HRTIM1, 0x40016800, 0x1000, APB2, 26, absent, 0)                                                                 \
     B(SPI4, 0x40013c00, 0x400, APB2, 15, absent, 0)                                                                    \
     B(COMP, 0x40010200, 0x100, APB2, 0, comp_kind, 0)                                                                  \
-    B(OPAMP, 0x40010300, 0x100, APB2, 0, absent, 0)                                                                    \
+    B(OPAMP, 0x40010300, 0x100, APB2, 0, opamp_kind, 0)                                                                \
     B(CORDIC, 0x40020c00, 0x400, AHB1, 3, cordic_kind, 0)                                                              \
     B(FMAC, 0x40021400, 0x400, AHB1, 4, fmac_kind, 0)                                                                  \
     B(CRC, 0x40023000, 0x400, AHB1, 12, crc_kind, 0)                                                                   \

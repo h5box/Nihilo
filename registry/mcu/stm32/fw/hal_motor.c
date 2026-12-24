@@ -37,6 +37,71 @@ static const struct {
     {HAL_PC9, HAL_TIM8, 1, HAL_AF_TIM8_BKIN2_PC9},
 };
 
+/* RM table 204: the pins that each of the first three amplifiers can hear, by VP_SEL, and where their outputs
+ * meet a converter. */
+enum { AMPLIFIERS = 3, AMP_INPUTS = 3 };
+static const struct {
+    hal_pin pin[AMP_INPUTS];
+    uint8_t second, channel;
+} amplifiers[AMPLIFIERS] = {
+    {{HAL_PA1, HAL_PA3, HAL_PA7}, 0, 13},
+    {{HAL_PA7, HAL_PB14, HAL_PB0}, 1, 16},
+    {{HAL_PB0, HAL_PB13, HAL_PA1}, 1, 18},
+};
+#define OPAMP_CSR(i) (0x40010300u + 4 * (i))
+#define OPAMP_ON (BIT(0) | 2u << 5 | BIT(7) | BIT(8)) /* its own gain, high speed, output to the converter */
+
+/* VP_SEL of the input at which an amplifier hears a pin; AMP_INPUTS: at none */
+static uint32_t amp_input(uint32_t amplifier, hal_pin pin) {
+    uint32_t i = 0;
+    while (i < AMP_INPUTS && amplifiers[amplifier].pin[i] != pin)
+        i++;
+    return i;
+}
+
+/* What is measured, and how */
+typedef struct wiring {
+    hal_pin pins[INPUTS];
+    uint32_t count, currents, gain;
+    uint8_t amp[3]; /* the amplifier of each current, if there is a gain */
+    uint32_t last;  /* the converter that is ready later */
+} wiring;
+
+/* Gives each current an amplifier of its own, so that both converters have one. */
+static bool amplify(wiring *w) {
+    for (uint32_t a = 0; a < AMPLIFIERS; a++)
+        for (uint32_t b = 0; b < AMPLIFIERS; b++) {
+            const uint32_t amps[3] = {a, b, AMPLIFIERS - a - b}; /* the third is the one that is left */
+            bool fits = a != b && (w->currents == 3 || !a || !b);
+            for (uint32_t i = 0; fits && i < w->currents; i++)
+                fits = amp_input(amps[i], w->pins[i]) < AMP_INPUTS;
+            for (uint32_t i = 0; fits && i < w->currents; i++)
+                w->amp[i] = (uint8_t)amps[i];
+            if (fits)
+                return true;
+        }
+    return false;
+}
+
+/* The channel that brings input i to a converter; 0 for none */
+static uint32_t channel_of(uint32_t adc, const wiring *w, uint32_t i) {
+    if (!w->gain || i >= w->currents)
+        return adc_channel(adc, w->pins[i]);
+    return amplifiers[w->amp[i]].second == (adc == ADC2) ? amplifiers[w->amp[i]].channel : 0;
+}
+
+/* RM 25.3.5: the feedback inside gives 2 << code. DS table 74: an amplifier wakes up within 6 us. */
+static void amplifiers_on(const wiring *w) {
+    uint32_t code = 0;
+    while (2u << code < w->gain)
+        code++;
+    io_set(RCC_APB2ENR, BIT(0)); /* RM 25.3.2: the clock of SYSCFG */
+    io_get(RCC_APB2ENR);
+    for (uint32_t i = 0; i < w->currents; i++)
+        io_put(OPAMP_CSR(w->amp[i]), OPAMP_ON | code << 14 | amp_input(w->amp[i], w->pins[i]) << 2);
+    hal_delay_us(7);
+}
+
 /* Code of a dead time of at least so many cycles, RM 28.6.20; -1 if there is none. */
 static int32_t dead_time(uint32_t cycles) {
     if (cycles <= 127)
@@ -52,32 +117,32 @@ static int32_t dead_time(uint32_t cycles) {
 
 /* Who converts what: bit i of a plan gives input i to ADC2. Of the currents, as many as there are
  * converters come at a time. Among the plans that these pins allow, the one that is ready first. */
-static bool feasible(uint32_t plan, const hal_pin *pins, uint32_t count, uint32_t currents, uint32_t *cycles) {
+static bool feasible(uint32_t plan, wiring *w, uint32_t *cycles) {
     uint32_t ranks[2] = {0, 0}, time[2] = {0, 0};
-    for (uint32_t i = 0; i < count; i++) {
+    for (uint32_t i = 0; i < w->count; i++) {
         uint32_t k = plan >> i & 1;
-        if (!adc_channel(k ? ADC2 : ADC1, pins[i]) || ++ranks[k] > (i < currents ? (currents + 1) / 2 : RANKS))
+        if (!channel_of(k ? ADC2 : ADC1, w, i) || ++ranks[k] > (i < w->currents ? (w->currents + 1) / 2 : RANKS))
             return false;
-        time[k] += i < currents ? ADC_CURRENT_CYCLES : ADC_INPUT_CYCLES;
+        time[k] += i < w->currents ? ADC_CURRENT_CYCLES : ADC_INPUT_CYCLES;
     }
-    m.last = time[1] > time[0] ? ADC2 : ADC1;
+    w->last = time[1] > time[0] ? ADC2 : ADC1;
     *cycles = time[time[1] > time[0]];
     return true;
 }
 
-static void arrange(uint32_t plan, const hal_pin *pins, uint32_t count, uint32_t currents, uint32_t trigger) {
+static void arrange(uint32_t plan, const wiring *w, uint32_t trigger) {
     for (uint32_t k = 0; k < 2; k++) {
         uint32_t adc = k ? ADC2 : ADC1, ranks = 0, sequence = 0;
-        for (uint32_t i = 0; i < count; i++) {
+        for (uint32_t i = 0; i < w->count; i++) {
             if ((plan >> i & 1) != k)
                 continue;
-            uint32_t channel = adc_channel(adc, pins[i]);
-            adc_sampling(adc, channel, i < currents ? SAMPLE_12_5 : SAMPLE_24_5);
+            uint32_t channel = channel_of(adc, w, i);
+            adc_sampling(adc, channel, i < w->currents ? SAMPLE_12_5 : SAMPLE_24_5);
             sequence |= channel << (9 + 6 * ranks++);
             m.from[i] = ADC_JDR(adc, ranks);
-            hal_pin_mode(pins[i], HAL_ANALOG);
+            hal_pin_mode(w->pins[i], HAL_ANALOG);
         }
-        io_put(ADC_IER(adc), adc == m.last ? JEOS : 0);
+        io_put(ADC_IER(adc), adc == w->last ? JEOS : 0);
         io_put(ADC_ISR(adc), JEOS);
         if (ranks) {
             io_put(ADC_JSQR(adc), sequence | BIT(7) | trigger << 2 | (ranks - 1)); /* at the rising edge */
@@ -99,16 +164,20 @@ static void stop_converters(void) {
 
 int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
                    void (*step)(void *context, const hal_motor_sample *now), void *context) {
-    hal_pin pins[INPUTS];
-    uint32_t count = 0, plan = 0, best = UINT32_MAX;
+    wiring w = {.currents = setup->currents, .gain = setup->gain > 1 ? setup->gain : 0};
+    uint32_t plan = 0, best = UINT32_MAX;
     if (motor.timer != HAL_TIM1 && motor.timer != HAL_TIM8)
         return HAL_ERANGE;
-    if (setup->currents < 2 || setup->currents > 3 || setup->inputs > 4 || !setup->pwm_hertz)
+    if (setup->currents < 2 || setup->currents > 3 || setup->inputs > 4 || !setup->pwm_hertz ||
+        (w.gain & (w.gain - 1)) || w.gain > 64)
         return HAL_ERANGE;
     for (int i = 0; i < setup->currents; i++)
-        pins[count++] = setup->current[i].pin;
+        w.pins[w.count++] = setup->current[i].pin;
     for (int i = 0; i < setup->inputs; i++)
-        pins[count++] = setup->input[i].pin;
+        w.pins[w.count++] = setup->input[i].pin;
+
+    if (w.gain && !amplify(&w))
+        return HAL_ERANGE;
 
     int trip = -1;
     for (int i = 0; i < (int)(sizeof trips / sizeof trips[0]); i++)
@@ -122,8 +191,8 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
     int32_t dead_code = dead < 1024 ? dead_time((uint32_t)dead) : -1;
     if (steps > 65535 || dead_code < 0)
         return HAL_ERANGE;
-    for (uint32_t i = 0, cycles; i < 1u << count; i++)
-        if (feasible(i, pins, count, setup->currents, &cycles) && cycles < best)
+    for (uint32_t i = 0, cycles; i < 1u << w.count; i++)
+        if (feasible(i, &w, &cycles) && cycles < best)
             best = cycles, plan = i;
     if (best >= steps)
         return HAL_ERANGE;
@@ -131,14 +200,17 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
     adc_on();
     stop_converters();
     uint32_t tim = timer_fresh(motor.timer);
-    feasible(plan, pins, count, setup->currents, &best); /* says once more who is last */
+    feasible(plan, &w, &best); /* says once more who is last */
+    if (w.gain)
+        amplifiers_on(&w);
+    m.last = w.last;
     m.step = step;
     m.context = context;
     m.called = m.late = false;
     m.tim = tim;
     m.steps = steps;
     m.period = 2 * steps;
-    m.count = (uint8_t)count;
+    m.count = (uint8_t)w.count;
     m.currents = setup->currents;
     m.trip = setup->trip;
     m.trip_high = setup->trip_high;
@@ -167,7 +239,7 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
     for (int i = 0; i < 6; i++)
         pin_signal(motor.out[i], PUSH_PULL, NO_PULL);
 
-    arrange(plan, pins, count, setup->currents, motor.timer == HAL_TIM8 ? 9 : 0); /* RM table 167: its TRGO */
+    arrange(plan, &w, motor.timer == HAL_TIM8 ? 9 : 0); /* RM table 167: its TRGO */
     irq_enable(IRQ_ADC1_2, FIRST_MOTOR);
     io_put(TIM_EGR(tim), TIM_UG);
     uint32_t old = io_irq_off();

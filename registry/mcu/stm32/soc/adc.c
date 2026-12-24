@@ -273,14 +273,15 @@ static uint32_t sampling_halves(const adc *a, int channel) {
 }
 
 /* Figures 84 to 88: what the channels without a pad lead to */
-enum { NOWHERE, SENSOR, BATTERY, REFERENCE, AMPLIFIER };
+enum { NOWHERE, SENSOR, BATTERY, REFERENCE, AMPLIFIER_1 };
+static double opamp_volts(nh_part *p, chip *c, int i);
 static const uint8_t adc_inside[ADCS][19] = {
-    {[13] = AMPLIFIER, [16] = SENSOR, [17] = BATTERY, [18] = REFERENCE},
-    {[16] = AMPLIFIER, [18] = AMPLIFIER},
+    {[13] = AMPLIFIER_1, [16] = SENSOR, [17] = BATTERY, [18] = REFERENCE},
+    {[16] = AMPLIFIER_1 + 1, [18] = AMPLIFIER_1 + 2},
 #ifdef CHIP_IS_BIG
-    {[13] = AMPLIFIER, [17] = BATTERY, [18] = REFERENCE},
-    {[17] = AMPLIFIER, [18] = REFERENCE},
-    {[3] = AMPLIFIER, [4] = SENSOR, [5] = AMPLIFIER, [17] = BATTERY, [18] = REFERENCE},
+    {[13] = AMPLIFIER_1 + 2, [17] = BATTERY, [18] = REFERENCE},
+    {[17] = AMPLIFIER_1 + 5, [18] = REFERENCE},
+    {[3] = AMPLIFIER_1 + 4, [4] = SENSOR, [5] = AMPLIFIER_1 + 3, [17] = BATTERY, [18] = REFERENCE},
 #endif
 };
 
@@ -299,10 +300,9 @@ static double single_volts(nh_part *p, chip *c, int n, int channel) {
         return nh_volts(p, PIN_VBAT) / 3;
     if (inside == REFERENCE && (on & VREFEN))
         return nh_stimulus(p, STIM_REFERENCE);
-    if (inside == AMPLIFIER)
-        refuse(p, "the output of an operational amplifier as input of the ADC");
-    else
-        nh_fault(p, "ADC%d converts channel %d, which leads nowhere on this chip as it is set up", n + 1, channel);
+    if (inside >= AMPLIFIER_1)
+        return opamp_volts(p, c, inside - AMPLIFIER_1);
+    nh_fault(p, "ADC%d converts channel %d, which leads nowhere on this chip as it is set up", n + 1, channel);
     return 0;
 }
 
@@ -347,6 +347,8 @@ static void check_sampling(nh_part *p, chip *c, int n, int channel) {
     if ((channel < 1 || channel > 5) && halves < 13 && ns < 108)
         nh_fault(p, "channel %d of ADC%d is a slow one and needs 6.5 clocks of sampling, not %.1f ns (DS table 61)",
                  channel, n + 1, ns);
+    if (channel < 19 && adc_inside[n][channel] >= AMPLIFIER_1 && ns < 200)
+        nh_fault(p, "an operational amplifier needs 200 ns of sampling, not %.1f ns (DS table 74)", ns);
 }
 
 static void convert(nh_part *p, chip *c, int n, int group, uint32_t latency) {
