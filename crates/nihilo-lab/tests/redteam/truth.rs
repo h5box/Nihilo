@@ -315,9 +315,9 @@ fn a_plug_under_voltage() {
     assert!(a.findings.iter().all(|f| f.severity <= Severity::Warning), "{}", tell(&[&a]));
     let (_, high) = extremes(&d, &a, "VIN", 0.99..1.1);
     assert_near("as the finding says, V", high, volts, 0.05);
-    // What draws from it sleeps below half a volt, so the capacitors keep that while the cable is out.
-    let (rest, _) = extremes(&d, &a, "VIN", 0.99..1.0);
-    assert!((0.4..0.51).contains(&rest), "{rest}");
+    // What draws from it sleeps below half a volt, and yet by the next morning the capacitors are empty.
+    let (rest, _) = extremes(&d, &a, "VIN", 0.995..1.0);
+    assert!(rest.abs() < 1e-3, "{rest}");
     // The regulator fills 1 uF to 3.3 V within its soft start of 20 us, from 1 V on.
     let netlist = format!(
         "* cable, capacitor and nothing that damps\n\
