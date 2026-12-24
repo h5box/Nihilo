@@ -25,6 +25,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     let (c, mut diags) = checked_machine(project, false)?;
     diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
     let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
+    let doubts = doubts(&out.diags);
     let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {
         out.text = "nothing is built from a machine with errors\n".into();
         return Ok(out);
@@ -59,7 +60,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
             played.push((r.scenario.clone(), more.open.clone(), more.cut.iter().map(|(_, text)| text.clone()).collect()));
         }
         complete &= ran.runs.len() == scenarios.len();
-        shown = page(m, &ran, true);
+        shown = page(m, &ran, &doubts, true);
         out.diags.extend(ran.diags);
     }
     for used in &c.devices {
@@ -115,7 +116,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
             p.add(&name, "links and joints, for programs that train and plan", xml.into_bytes());
         }
     }
-    p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played).into_bytes());
+    p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played, &doubts).into_bytes());
     p.add(IN_PACKAGE, "the machine in motion, for the person who decides", shown.into_bytes());
     let files = p.write_to(&project.root.join("build"))?;
     let _ = write!(
@@ -351,11 +352,21 @@ fn total(c: &MachineCost) -> String {
 /// The name of a scenario, what nobody judged in it, and what its stops left of the nets that they cut.
 type Simulated = (String, Vec<String>, Vec<String>);
 
-fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[Simulated]) -> String {
+/// The stops that are neither proved to cut nor found not to.
+pub fn doubts(diags: &Diags) -> Vec<String> {
+    diags.0.iter().filter(|d| d.code == "J024").map(|d| d.message.clone()).collect()
+}
+
+fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[Simulated], doubts: &[String]) -> String {
     let n = m.limits.quantity;
     let mut s = format!("# {} {}\n\n", m.name, m.version);
     if !m.brief.is_empty() {
         let _ = writeln!(s, "{}\n", m.brief);
+    }
+    if !doubts.is_empty() {
+        s += "**A stop of this machine is not proved.** Somebody who knows safety has to look at it before anybody stands beside it:\n\n";
+        doubts.iter().for_each(|text| s.extend(["- ", text, "\n"]));
+        s += "\n";
     }
     let _ = writeln!(s, "For {n} machine{}.\n\n## 1. Order the boards\n", if n == 1 { "" } else { "s" });
     s += &bill(m, cost);

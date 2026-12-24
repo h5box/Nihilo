@@ -50,7 +50,7 @@ sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "6be77e445cfa02026d780377b98580d0a31b9b98e27ba48dbaef8fb6b3286aa0"
+sha256 = "ed545e6fd0d1f9b6ca6f358958af18bc887dccfaed915ff4f55e42f51d5d8d5a"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -82,7 +82,7 @@ sha256 = "96157823b25e9dde53789b6c93a04d04cdc3f3b1d274c4d362e8ae1545472c83"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "55c153acc1e171cf0d81c76793a644b1861509dc8f36e4e4393232e7f4bd5791"
+sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
 
 [packages."passive/hybrid"]
 version = "1.0.0"

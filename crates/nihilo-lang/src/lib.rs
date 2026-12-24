@@ -90,7 +90,8 @@ pub fn compile(project: &Project) -> Compiled {
             if let Some(mut d) = netlist::build(&mut e, g) {
                 device::deferred(&mut e, &mut d);
                 let sources = std::mem::take(&mut e.sources);
-                for n in std::mem::take(&mut e.scenarios) {
+                let (all, beginnings) = (std::mem::take(&mut e.scenarios), std::mem::take(&mut e.beginnings));
+                for n in read::with_beginnings(all, beginnings, &mut e.diags) {
                     let text = |s: &nihilo_ir::Span| scenario::source_text(&sources, s);
                     if let Some(s) = scenario::scenario(&n, &d, text, &mut e.diags) {
                         if d.scenarios.iter().any(|x| x.name == s.name) {
@@ -99,6 +100,7 @@ pub fn compile(project: &Project) -> Compiled {
                         d.scenarios.push(s);
                     }
                 }
+                read::said_once(&mut e.diags);
                 if let Some(n) = e.safety.take() {
                     d.safety = Some(safety::safety(&n, &d, |s| scenario::source_text(&sources, s), &mut e.diags));
                 }

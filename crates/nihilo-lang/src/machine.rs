@@ -2,7 +2,7 @@
 
 use crate::parser::{Arg, Instance, Node as Syntax, Seg, StmtKind, Value, Word, parse};
 use crate::project::{MachineProject, Project};
-use crate::read::{Args, Words, closest, each_node, once, quantity, range, unknown, wrong};
+use crate::read::{Args, Words, closest, each_node, once, quantity, range, said_once, unknown, with_beginnings, wrong};
 use crate::scenario::{device_expects, device_step, find_net, find_part, moment, setting, source_text, stimulus};
 use crate::{Compiled, compile};
 use nihilo_ir::machine::*;
@@ -43,7 +43,7 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
     if diags.has_errors() {
         return CompiledMachine { machine: None, diags, sources, devices };
     }
-    let (mut machine, mut scenarios) = (None, Vec::new());
+    let (mut machine, mut scenarios, mut beginnings) = (None, Vec::new(), Vec::new());
     for s in stmts {
         let StmtKind::Node(n) = s.kind else {
             diags.push(Diag::error("E020", "units belong inside `machine { .. }`").at(&s.span));
@@ -56,12 +56,14 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
                 }
             }
             "scenario" => scenarios.push(n),
+            "before" => beginnings.push(n),
             "machine" if machine.is_some() => diags.push(Diag::error("E041", "a project has exactly one `machine`").at(&n.head.span)),
             "machine" => machine = Some(n),
-            _ => diags.push(unknown(&n.head, &file, &["use", "machine", "scenario"])),
+            _ => diags.push(unknown(&n.head, &file, &["use", "machine", "scenario", "before"])),
         }
     }
     let broken = devices.iter().any(|u: &Used| u.compiled.design.is_none());
+    let scenarios = with_beginnings(scenarios, beginnings, &mut diags);
     let machine = match machine {
         None => {
             diags.push(Diag::error("E022", format!("{file} has no `machine {{ .. }}` block")));
@@ -81,6 +83,7 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
             Some(b.m)
         }
     };
+    said_once(&mut diags);
     let machine = machine.filter(|_| !diags.has_errors());
     CompiledMachine { machine, diags, sources, devices }
 }
@@ -1010,7 +1013,7 @@ impl Builder<'_> {
     }
 
     fn scenario(&mut self, n: &Syntax, text: impl Fn(&Span) -> String) {
-        const KNOWN: &[&str] = &["ambient", "pose", "at", "expect"];
+        const KNOWN: &[&str] = &["ambient", "pose", "at", "expect", "before"];
         let mut a = Args::new(n);
         let head = (|| {
             let name = self.named(&mut a, "a name", self.m.scenarios.iter().map(|s| s.name.clone()).collect())?;
