@@ -64,6 +64,11 @@ impl Placed<'_> {
         PIECES.into_iter().filter_map(one).collect()
     }
 
+    /// The device with its case, if it has one.
+    pub fn whole(&self) -> Assembled {
+        self.ready(&self.design.name)
+    }
+
     fn ready(&self, what: &str) -> Assembled {
         let bodies = match what.split_once('.') {
             Some((_, piece)) => self.piece(piece),

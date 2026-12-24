@@ -1,6 +1,7 @@
 //! All results of `fab` in words.
 
 use crate::fab::Results;
+use crate::outside::Outside;
 use crate::redteam::{judged, word};
 use nihilo_ir::*;
 use std::fmt::Write as _;
@@ -26,7 +27,7 @@ pub fn short(d: &Design, r: &Results) -> String {
     if let Some(line) = unnoticed(d, &r.coverage) {
         let _ = writeln!(s, "          {line}");
     }
-    s + &size_and_cost(d, &r.cost, r.enclosure.is_some())
+    s + &size_and_cost(d, &r.cost, r.outside.as_ref(), r.enclosure.is_some())
 }
 
 /// Whole parts that a board may lack and pass all the same, by their names in the source. Of
@@ -46,7 +47,7 @@ fn unnoticed(d: &Design, c: &Coverage) -> Option<String> {
 
 /// Outer size, where there is an enclosure, and price. `housed`: the enclosure could be
 /// made, so its price is in it.
-pub fn size_and_cost(d: &Design, c: &CostReport, housed: bool) -> String {
+pub fn size_and_cost(d: &Design, c: &CostReport, outside: Option<&Outside>, housed: bool) -> String {
     let mut s = String::new();
     if let Some((x, y, z)) = d.outer_mm() {
         let _ = write!(s, "outside   {x:.1} x {y:.1} x {z:.1} mm{}", standing_out(d));
@@ -62,6 +63,10 @@ pub fn size_and_cost(d: &Design, c: &CostReport, housed: bool) -> String {
         }
         s += &hidden_lights(d).unwrap_or_default();
         s.push('\n');
+    }
+    if let Some(o) = outside.filter(|o| o.with.is_some() || o.differs(d)) {
+        let with = o.with.as_ref().map_or("with all that stands over its edges".into(), |a| format!("as {a} is put together"));
+        let _ = writeln!(s, "size      {} mm {with}", o.shown());
     }
     let missing = if d.enclosure.is_some() && !housed { "its enclosure, " } else { "" };
     let _ = writeln!(s, "cost      {:.2} USD per device at {} pieces, {missing}shipping and taxes not included", c.total_usd, c.quantity);
@@ -492,6 +497,7 @@ mod tests {
             layout: Layout::default(),
             enclosure: None,
             assembled: Vec::new(),
+            outside: None,
             firmware: Vec::new(),
             runs: vec![run, again],
             physics: PhysicsReport {

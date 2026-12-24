@@ -508,7 +508,9 @@ Above three quarters routing gets hard, above one the parts do not fit. Enlarge
 
 `limits { size .. }` is the outer size. Walls and gaps count; so do the tallest part and
 what stands out of the lid, such as the plunger of a button, and out of a wall, such as an antenna. Without an enclosure it is the
-size of the board with everything that stands on it or reaches over its edges.
+size of the board with everything that stands on it or reaches over its edges. `check` knows what the source says; once the parts have
+their places, `fab`, `fab --draft` and `view` measure again, and if there is an `assembly` with the device in it, the last such one with all that it
+puts together. The message names what reaches out farthest at both ends.
 
 ### C033 - A connector is not at an edge
 

@@ -18,6 +18,7 @@ mod known;
 mod live;
 pub mod mcp;
 mod motion;
+mod outside;
 mod package;
 mod parts;
 mod picture;

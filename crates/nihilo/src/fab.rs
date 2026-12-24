@@ -1,6 +1,7 @@
 //! `nihilo fab`: everything a factory needs, or nothing.
 
 use crate::known::{Known, take};
+use crate::outside::Outside;
 use crate::package::{DIR, Package, Source, changed, source_state};
 use crate::stages::{Sound, attacked, covered, planned, sound};
 use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, solids, view, whole};
@@ -46,6 +47,7 @@ pub struct Results {
     pub layout: Layout,
     pub enclosure: Option<Enclosure>,
     pub assembled: Vec<Assembled>,
+    pub outside: Option<Outside>,
     pub firmware: Vec<Firmware>,
     pub runs: Vec<SimReport>,
     pub physics: PhysicsReport,
@@ -64,6 +66,7 @@ impl Results {
             layout: k.layout?,
             enclosure: k.enclosure,
             assembled: k.assembled,
+            outside: k.outside,
             firmware: k.firmware,
             runs: k.runs,
             physics: k.physics?,
@@ -202,7 +205,8 @@ fn packed(s: Sound, mut k: Known, source: &Source) -> Done {
         report::short(d, &r),
         written.len()
     );
-    let result = json!({ "files": written, "board": board(d, &r.layout), "cost": r.cost, "coverage": r.coverage.share() });
+    let result =
+        json!({ "files": written, "board": board(d, &r.layout, r.outside.as_ref()), "cost": r.cost, "coverage": r.coverage.share() });
     let images = pictures(d, &r.layout, false);
     Ok(Outcome { text, result, images, ..s.outcome(found) })
 }
@@ -212,7 +216,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     let mut k = Known::default();
     k.lay_out(&s, o, w);
     let (Some(l), Some(cost)) = (&k.layout, &k.cost) else { return s.outcome(k.found) };
-    let mut b = board(&s.design, l);
+    let mut b = board(&s.design, l, k.outside.as_ref());
     b["cost"] = json!(cost);
     let mut text = String::new();
     let _ = writeln!(
@@ -225,7 +229,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
         b["tracks_mm"].as_f64().unwrap_or(0.0),
         l.unrouted.len()
     );
-    text.push_str(&report::size_and_cost(&s.design, cost, k.enclosure.is_some()));
+    text.push_str(&report::size_and_cost(&s.design, cost, k.outside.as_ref(), k.enclosure.is_some()));
     let images = pictures(&s.design, l, true);
     if let Some(paths) = take(crate::stages::write_all(&s.project.build_dir(), "draft", &images), &mut k.found) {
         let paths: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
@@ -234,14 +238,14 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     Outcome { text, result: b, images, ..s.outcome(k.found) }
 }
 
-fn board(d: &Design, l: &Layout) -> Value {
+fn board(d: &Design, l: &Layout, outside: Option<&Outside>) -> Value {
     let um = |mm: f64| (mm * 1000.0).round() / 1000.0;
     let length: f64 = l.tracks.iter().map(|t| (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1)).sum();
     let place = |p: &Placement| json!({ "part": d.parts[p.part].path, "refdes": d.parts[p.part].refdes, "x_mm": um(p.x_mm), "y_mm": um(p.y_mm), "rot_deg": p.rot_deg, "layer": p.face });
     let outer = d.outer_mm().map(|(x, y, z)| [x, y, z].map(um));
     let window = |(p, deep): (PartId, f64)| (d.parts[p].path.clone(), json!(um(deep)));
     let light = |(p, deep, hole): (PartId, f64, f64)| (d.parts[p].path.clone(), json!({ "deep": um(deep), "hole": hole }));
-    let size: [f64; 3] = d.size_mm().into();
+    let size: [f64; 3] = outside.map_or_else(|| d.size_mm().into(), |o| o.mm);
     let size = size.map(um);
     json!({
         "width_mm": d.board.width_mm, "height_mm": d.board.height_mm, "outer_mm": outer, "size_mm": size, "vias": l.vias.len(),
