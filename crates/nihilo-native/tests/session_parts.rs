@@ -111,6 +111,22 @@ fn a_regulator_switched_off() {
     assert_eq!(findings_of(SWITCHED_OFF), [""; 0]);
 }
 
+/// A supply that is lower for 100 ns was lower: only what lasts less than 10 ps is the charge of a track.
+/// Behind 50 mohm the regulator has its 1 uF, 0.86 uF of it left at 5 V: 3 V + 2 V exp(-100 ns / 43 ns) = 3.195 V.
+#[test]
+fn a_supply_that_sags_for_a_moment() {
+    let from = SWITCHED_OFF.find("scenario off").unwrap();
+    let source = format!(
+        "{}scenario sags for 20ms {{ at 0ms set en.volts 5V\n at 10ms pulse s.volts 3V for 100ns\n expect volts VIN 4V.. from 5ms }}",
+        &SWITCHED_OFF[..from]
+    );
+    let p = fake::project(&source);
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let r = fake::run(&image, &d, "sags");
+    assert!(!r.checks[0].passed && r.checks[0].measured.starts_with("3.19"), "{:?}", r.checks);
+}
+
 /// 1.03 V at the gate: off with the threshold of the model, on with a lower one.
 #[test]
 fn a_gate_between_on_and_off() {
