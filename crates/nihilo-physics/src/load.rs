@@ -1,6 +1,9 @@
 //! What the runs of the simulator mean for heat and copper: averages over a
 //! scenario, which is what warms up, and over its worst seconds, which may last in the field.
 
+use crate::copper::warmer;
+use crate::hotloop::net_of;
+use crate::losses::{Fet, channel_ohms};
 use nihilo_ir::*;
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
@@ -31,6 +34,63 @@ pub fn lasting_watts(d: &Design, runs: &[SimReport]) -> Option<Vec<f64>> {
     }
     let all: f64 = out.iter().sum();
     out.iter().zip(&average).any(|(o, a)| o - a > ALIKE * all).then_some(out)
+}
+
+/// Heat of a part that grows as it gets warm, watts at 25 C.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Growing {
+    /// Of a current through the channel of a transistor.
+    pub channel: f64,
+    /// Of a current through copper wire.
+    pub wire: f64,
+}
+
+impl Growing {
+    /// Watts beyond those at 25 C.
+    pub(crate) fn more(&self, celsius: f64) -> f64 {
+        self.channel * (channel_ohms(celsius) - 1.0) + self.wire * (warmer(celsius) / warmer(25.0) - 1.0)
+    }
+}
+
+/// What of [`watts`], or of [`lasting_watts`], grows with the temperature: all heat of a coil, and
+/// of a transistor what its current can make in the resistance of its channel. Only the mean and
+/// the largest magnitude of the current are known; their product is no less than its mean square.
+/// A transistor that is not driven to the end has its heat set by what surrounds it: that stays.
+pub fn growing(d: &Design, runs: &[SimReport], lasting: bool) -> Vec<Growing> {
+    let one = |p: PartId, n: &NodeReport| -> (f64, Growing) {
+        let s = &n.parts[p];
+        let (amps, watts) = match lasting && s.second_watts > s.avg_watts {
+            true => (s.second_amps, s.second_watts),
+            false => (s.avg_amps, s.avg_watts),
+        };
+        let elements = &d.parts[p].elements;
+        let channels = elements.iter().filter(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos)).count();
+        let growing = match elements.first() {
+            Some(e) if e.kind == ElementKind::Inductor => Growing { wire: watts, ..Growing::default() },
+            Some(e) if channels == 1 => {
+                let ohms = switched_ohms(d, p, e, n, s.peak_amps).unwrap_or(0.0);
+                Growing { channel: (amps * s.peak_amps * ohms).min(watts), ..Growing::default() }
+            }
+            _ => Growing::default(),
+        };
+        (watts, growing)
+    };
+    let all = |p: PartId| {
+        let nodes = runs.iter().flat_map(|r| &r.nodes).map(|n| one(p, n));
+        nodes.fold((0.0, Growing::default()), |most, x| if x.0 > most.0 { x } else { most }).1
+    };
+    (0..d.parts.len()).map(all).collect()
+}
+
+/// Ohms of a transistor that is on, its source at the end of its swing that a switch at the supply
+/// has then. None if it does not carry `amps` as a switch.
+fn switched_ohms(d: &Design, p: PartId, e: &Element, n: &NodeReport, amps: f64) -> Option<f64> {
+    let fet = Fet::new(e)?;
+    let [gate, source] = [1, 2].map(|i| net_of(d, p, &e.nodes[i]).and_then(|net| n.nets.get(net)));
+    let (gate, source) = (gate?, source?);
+    let volts = if e.kind == ElementKind::Nmos { gate.max_volts - source.max_volts } else { source.max_volts - gate.min_volts };
+    (amps > 0.0).then_some(())?;
+    Some(fet.on_volts(volts, amps).ok()? / amps)
 }
 
 /// The currents of one net, per pin: what it takes out of the net, negative where it

@@ -30,10 +30,10 @@ mod support;
 
 pub use copper::{CopperHeat, copper_heat, copper_heat_at, rail_drop, rail_drop_at, rails};
 pub use emissions::emissions;
-pub use heat::{heat, heat_at, heat_with};
+pub use heat::{Heats, heat, heat_at, heat_with};
 pub use hotloop::hot_loops;
 pub use judge::findings;
-pub use load::{lasting_watts, watts};
+pub use load::{Growing, growing, lasting_watts, watts};
 pub use shunt::shunts;
 pub use signal::edges;
 pub use spacing::spacings;

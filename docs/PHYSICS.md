@@ -36,6 +36,14 @@ layer to layer through laminate and plated holes, and leaves through the surface
   give heat to the air. Below it the board does not see the air but a gap, and across it the
   body.
 - A part without a pad gives its heat to the air alone.
+- **Heat that grows**: the simulator has its models at 25 C. All heat of a coil grows with the
+  resistance of copper, and that of a transistor with `T^1.5` as under "Losses", as far as its
+  current makes it in the resistance of its channel: mean times largest current, the only two that
+  a run keeps, times the resistance at the gate voltage of the run, but no more than all its heat.
+  The product is no less than the mean square, so this errs to the warm side. Heat of a
+  transistor that is not driven to the end stays, and that at its edges. The report states the
+  watts at the temperature found. Growth ends at 1083 C, where copper melts: a transistor that runs
+  away gets a temperature that no part has.
 - **Currents** warm the copper that they pass: `t E^2` of the field that "Voltage lost in copper"
   solves, place by place, and that of the barrels, half of it in each of the two layers. Every net
   counts with the scenario in which it carries most, and grows with the temperature that the copper

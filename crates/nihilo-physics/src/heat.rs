@@ -2,6 +2,7 @@
 
 use crate::air::{self, Cuboid, EMISSIVITY};
 use crate::copper::{CopperHeat, PLATING_MM, warmer};
+use crate::load::Growing;
 use crate::network::Network;
 use crate::pulse::MELTS_C;
 use crate::sheet::{Lattice, Piece, Sheet};
@@ -37,25 +38,36 @@ const SQUARE_MM: f64 = 1e-6;
 
 /// Steady state. `watts` per part, by id.
 pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalReport {
-    heat_with(d, l, watts, &[], ambient_c)
+    heat_with(d, l, &Heats { watts, ..Heats::default() }, ambient_c)
 }
 
-/// The same with what currents make of heat in the copper itself. It grows as the copper gets
-/// warmer than the warmest room.
-pub fn heat_with(d: &Design, l: &Layout, watts: &[f64], copper: &[CopperHeat], ambient_c: f64) -> ThermalReport {
+/// What makes heat on a board.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Heats<'a> {
+    /// Per part, by id, as the simulation has them: with its models at 25 C.
+    pub watts: &'a [f64],
+    /// What of that grows with the temperature of the part, see [`crate::growing`]. None: nothing.
+    pub growing: &'a [Growing],
+    /// Of currents in the copper itself, as warm as the warmest room. It grows, too.
+    pub copper: &'a [CopperHeat],
+}
+
+/// The same with all that is known about the heat.
+pub fn heat_with(d: &Design, l: &Layout, heats: &Heats, ambient_c: f64) -> ThermalReport {
     let size = d.board.width_mm * d.board.height_mm;
     let coarser = (4.0 * (size / MOST_CELLS).sqrt()).ceil() / 4.0;
-    solved(d, l, watts, copper, ambient_c, CELL_MM.max(coarser))
+    solved(d, l, heats, ambient_c, CELL_MM.max(coarser))
 }
 
 /// [`heat`] with cells of another size, to see what they do to the result.
 pub fn heat_at(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64, cell_mm: f64) -> ThermalReport {
-    solved(d, l, watts, &[], ambient_c, cell_mm)
+    solved(d, l, &Heats { watts, ..Heats::default() }, ambient_c, cell_mm)
 }
 
-fn solved(d: &Design, l: &Layout, watts: &[f64], copper: &[CopperHeat], ambient_c: f64, cell_mm: f64) -> ThermalReport {
-    let mut model = Model::new(d, l, watts, ambient_c + KELVIN, cell_mm / 2.0);
-    model.add_currents(copper);
+fn solved(d: &Design, l: &Layout, heats: &Heats, ambient_c: f64, cell_mm: f64) -> ThermalReport {
+    let mut model = Model::new(d, l, heats.watts, ambient_c + KELVIN, cell_mm / 2.0);
+    model.parts.iter_mut().for_each(|p| p.growing = heats.growing.get(p.part).copied().unwrap_or_default());
+    model.add_currents(heats.copper);
     let imbalance = model.settle();
     model.report(ambient_c, cell_mm, imbalance)
 }
@@ -135,7 +147,9 @@ struct Inside {
 struct PartNode {
     part: PartId,
     node: usize,
+    /// At 25 C.
     watts: f64,
+    growing: Growing,
     /// Copper nodes under its pads and the share of its pads on them.
     lands: Vec<(usize, f64)>,
 }
@@ -253,8 +267,23 @@ impl<'a> Model<'a> {
     /// Watts per node that currents make at the present temperatures. Copper that melts gets no
     /// warmer: the numbers stay finite, and far above every limit.
     fn heated(&self) -> Vec<(usize, f64)> {
-        let at = |node: usize| warmer((self.room - KELVIN + self.rise[node]).min(MELTS_C)) / warmer(self.d.limits.ambient_c.max);
+        let at = |node: usize| warmer(self.celsius(node)) / warmer(self.d.limits.ambient_c.max);
         self.currents.iter().map(|(node, watts)| (*node, watts * at(*node))).collect()
+    }
+
+    fn celsius(&self, node: usize) -> f64 {
+        (self.room - KELVIN + self.rise[node]).min(MELTS_C)
+    }
+
+    /// Of a part at its present temperature.
+    fn watts(&self, p: &PartNode) -> f64 {
+        p.watts + p.growing.more(self.celsius(p.node))
+    }
+
+    /// Watts per node of everything at the present temperatures.
+    fn fed(&self) -> Vec<(usize, f64)> {
+        let parts = self.parts.iter().map(|p| (p.node, self.watts(p)));
+        parts.chain(self.sinks.iter().map(|s| (s.node, s.sink.watts))).chain(self.heated()).collect()
     }
 
     /// Planes are counted from 0, the solder side.
@@ -431,7 +460,7 @@ impl<'a> Model<'a> {
                 }
             }
             let watts = watts.get(at.part).copied().filter(|w| w.is_finite()).unwrap_or(0.0);
-            self.parts.push(PartNode { part: at.part, node, watts, lands });
+            self.parts.push(PartNode { part: at.part, node, watts, growing: Growing::default(), lands });
         }
         covers
     }
@@ -569,15 +598,12 @@ impl<'a> Model<'a> {
     /// Finds the temperatures at which everything gives off what it takes in, and
     /// returns the share of the heat for which that is not so.
     fn settle(&mut self) -> f64 {
-        let fed: Vec<(usize, f64)> =
-            self.parts.iter().map(|p| (p.node, p.watts)).chain(self.sinks.iter().map(|s| (s.node, s.sink.watts))).collect();
-        let own: f64 = fed.iter().map(|f| f.1).sum();
-        let produced: f64 = fed.iter().map(|f| f.1.abs()).chain(self.currents.iter().map(|c| c.1)).sum();
+        self.rise = vec![10.0; self.nodes];
+        let produced: f64 = self.fed().iter().map(|f| f.1.abs()).sum();
         if produced == 0.0 {
             self.rise = vec![0.0; self.nodes];
             return 0.0;
         }
-        self.rise = vec![10.0; self.nodes];
         let mut off = 1.0f64;
         for _ in 0..MOST_ROUNDS {
             let film = self.film();
@@ -590,9 +616,8 @@ impl<'a> Model<'a> {
                     None => net.hold(e.from, *g, 0.0),
                 }
             }
+            let fed = self.fed();
             fed.iter().for_each(|(node, watts)| net.feed(*node, *watts));
-            let heated = self.heated();
-            heated.iter().for_each(|(node, watts)| net.feed(*node, *watts));
             net.solve(&mut self.rise, (0.01 * off).clamp(1e-6, 1e-3) * produced);
             // What flows at the new temperatures, against what was assumed.
             let film = self.film();
@@ -600,14 +625,14 @@ impl<'a> Model<'a> {
                 ((self.conductance(e, film) - g) * (self.rise[e.from] - e.to.map_or(0.0, |to| self.rise[to]))).abs()
             };
             off = self.exchanges.iter().zip(&before).map(wrong).sum::<f64>() / produced;
-            off += heated.iter().zip(self.heated()).map(|(a, b)| (a.1 - b.1).abs()).sum::<f64>() / produced;
+            off += fed.iter().zip(self.fed()).map(|(a, b)| (a.1 - b.1).abs()).sum::<f64>() / produced;
             if off < 1e-4 {
                 break;
             }
         }
         let film = self.film();
         let lost: f64 = self.exchanges.iter().filter(|e| e.to.is_none()).map(|e| self.conductance(e, film) * self.rise[e.from]).sum();
-        let total = own + self.heated().iter().map(|c| c.1).sum::<f64>();
+        let total: f64 = self.fed().iter().map(|f| f.1).sum();
         (lost - total).abs() / produced
     }
 
@@ -629,7 +654,7 @@ impl<'a> Model<'a> {
             let ratings = &self.d.def(p.part).ratings;
             PartHeat {
                 part: p.part,
-                watts: p.watts,
+                watts: self.watts(p),
                 board_c: if p.lands.is_empty() { inside_c } else { ambient_c + board },
                 junction_c: ambient_c + self.rise[p.node],
                 limit_c: ratings.junction_c.or(ratings.ambient_c).map(|r| r.max),

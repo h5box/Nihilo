@@ -68,7 +68,8 @@ before you run it, like any other program. `check` runs nothing of it.
   amperes for a few microseconds, while the capacitors behind the plug fill; a real cable makes
   the peak lower and longer.
 - Every part has the temperature of the room. Its own heat does not change what it does; `P007`
-  tells by how much a sensor for the room's temperature will be wrong.
+  tells by how much a sensor for the room's temperature will be wrong. Only the temperatures of the
+  board count that a transistor and a coil make more heat as they get warm.
 - A regulator has no thermal shutdown and no undershoot beyond its output resistance.
 - A fuse never blows and never trips: it is a small resistance. Carrying more than its rating is
   reported like for any other part (`S003`).
