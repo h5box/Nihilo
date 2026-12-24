@@ -349,7 +349,8 @@ fn a_pair_carries_characters() {
 fn a_pair_that_has_its_voltage() {
     let line = "net LA\nnet LB\nta.A -- LA\ntb.A -- LA\ntc.A -- LA\nta.B -- LB\ntb.B -- LB\ntc.B -- LB\nLA -- r1: Res(100ohm) -- LB\nLA -- r2: Res(100ohm) -- LB\n";
     // 5 V over 18, 50 and 18 ohm; the driver is on from the start.
-    let story = "at 1ms send a \"A~\"\nexpect volts LA 3.93V..3.98V from 500us to 900us\nexpect volts LB 1.02V..1.07V from 500us to 900us\n";
+    let story =
+        "at 1ms send a \"A~\"\nexpect volts LA 3.93V..3.98V from 500us to 900us\nexpect volts LB 1.02V..1.07V from 500us to 900us\n";
     let heard = pair_of("StagedDriver", [true, false, false], line, story);
     for n in ["a", "b", "c"] {
         assert_eq!(of(&heard, n), ["heard 41", "heard 7e"], "{n}: {heard:?}");
@@ -571,11 +572,11 @@ fn with_terminal(board: &str, harness: &str, story: &str) -> (String, BTreeMap<S
     (r.nodes[0].consoles["x"].clone(), notes(&r))
 }
 
-/// `world/terminal` reads and makes every bit. It understands parts that send whole characters, and
+/// `BitTerminal` reads and makes every bit. It understands parts that send whole characters, and
 /// they understand it.
 #[test]
 fn edges_and_messages_understand_each_other() {
-    let wires = "x: Terminal(1000000baud)\nx.GND -- GND\na: Serial(1000000baud, own: 1000000baud)\na.GND -- GND\n\
+    let wires = "x: BitTerminal(1000000baud)\nx.GND -- GND\na: Serial(1000000baud, own: 1000000baud)\na.GND -- GND\n\
                  a.TX -- x.RX\nx.TX -- a.RX\nb: Serial(1000000baud)\nb.GND -- GND\nb.RX -- a.TX";
     let story = "at 1ms send a \"Hello\"\nat 1.02ms send x \"?U\"";
     let (shown, heard) = with_terminal("", wires, story);
@@ -605,13 +606,19 @@ fn a_terminal_hears_through_transceivers() {
     for (n, level) in [("a", "VDD"), ("b", "GND")] {
         board += &format!("t{n}: PairDriver\nt{n}.VCC -- VDD\nt{n}.GND -- GND\nt{n}.NRE -- GND\nt{n}.DE -- {level}\n");
     }
-    let harness = "a: Serial(1000000baud)\na.GND -- GND\na.TX -- ta.D\nx: Terminal(1000000baud)\nx.GND -- GND\nx.RX -- tb.R\n";
+    let harness = "a: Serial(1000000baud)\na.GND -- GND\na.TX -- ta.D\nx: BitTerminal(1000000baud)\nx.GND -- GND\nx.RX -- tb.R\n";
     let (shown, _) = with_terminal(&board, harness, "at 1ms send a \"over the pair\"");
     assert_eq!(shown, "over the pair");
     // Edges do not go through, and that is said.
     let turned = harness.replace("a.TX -- ta.D", "x.TX -- ta.D");
     let (_, heard) = with_terminal(&board, &turned, "at 1ms send x \"U\"");
     assert!(heard["ta"][0].starts_with("FAULT edges come here"), "{heard:?}");
+    // `world/terminal` says whole characters to whom they reach.
+    let end = "b: Serial(1000000baud)\nb.GND -- GND\nb.RX -- tb.R\n";
+    let whole = turned.replace("BitTerminal", "Terminal").replace("x.RX -- tb.R\n", "") + end;
+    let (_, heard) = with_terminal(&board, &whole, "at 1ms send x \"U\"");
+    assert_eq!(of(&heard, "b"), ["heard 55"]);
+    assert!(!heard.contains_key("ta"), "{heard:?}");
     // Turned over.
     let swapped = board.replace("ta.A -- tb.A", "ta.A -- tb.B").replace("ta.B -- tb.B", "ta.B -- tb.A");
     let (shown, _) = with_terminal(&swapped, harness, "at 1ms send a \"over the pair\"");

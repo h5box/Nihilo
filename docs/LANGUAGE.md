@@ -710,7 +710,8 @@ the unit is too coarse for it:
 | number | none, or `MILLI` for its thousandths if it is not whole |
 
 Resistors and capacitors tell their value alone, without the name of a parameter:
-`BOARD_USB_RCC1_OHMS`. What only the simulated part can be, such as an older revision or a
+`BOARD_USB_RCC1_OHMS`. A microcontroller finds its own under `BOARD_CHIP_..` as well, whatever the
+source calls it: `mcu: Stm32g431cb(hse: 8MHz)` is `BOARD_CHIP_HSE_HERTZ 8000000`. What only the simulated part can be, such as an older revision or a
 clock that is off, is a `stimulus`.
 
 **`model { .. }`** is the electrical model, made of circuit elements between pins

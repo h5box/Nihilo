@@ -23,7 +23,9 @@ fn run_with(packages: &[(&str, String)], source: &str) -> Compiled {
     project.registry = Registry::default();
     project.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/registry"));
     for (path, text) in packages {
-        let files = [("package.nhl".to_string(), text.clone().into_bytes().into())].into();
+        // A chip may name these two.
+        let files = [("package.nhl", text.as_str()), ("chip.c", ""), ("chip.ld", "")];
+        let files = files.into_iter().map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into())).collect();
         project.registry.insert(Package { path: path.to_string(), files });
     }
     project.overlay.insert("hw/main.nhl".into(), source.into());
@@ -443,6 +445,18 @@ fn more_than_one_kind_of_bus() {
     let told = d.defines(d.part_by_path("mcu").unwrap());
     assert!(told.iter().any(|x| x.name == "BUS" && x.value == "HAL_SPI(P3, P4, P5, SPI1)"), "{told:#?}");
 
+    // A chip that chooses the select line too: it is a pin of its own, and there only if it is used.
+    let chooses =
+        parts.replace("function spi sck miso mosi { map P3 P4 P5 SPI1 }", "function spi sck miso mosi cs { map P3 P4 P5 P7 SPI1 }");
+    for (body, select) in [("mcu.spi(bus) -- f.spi", Some("HAL_PIN(P7)")), ("mcu.spi(bus) -- f.spi\nf.CS -- GND", None)] {
+        let port = if select.is_some() { chooses.clone() } else { chooses.replace("; cs CS; max", "; max") };
+        let c = with(port, &format!("f: Flash\n{}{body}", powered("f")));
+        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        let mcu = d.part_by_path("mcu").unwrap();
+        let of = |name: &str| d.defines(mcu).into_iter().find(|x| x.name == name).map(|x| x.value);
+        assert_eq!((of("BUS").as_deref(), of("BUS_CS").as_deref()), (Some("HAL_SPI(P3, P4, P5, SPI1)"), select));
+    }
+
     let wrong = |part: String, body: &str| {
         let c = with(part, body);
         let all: Vec<&Diag> = c.diags.0.iter().filter(|d| d.is_error()).collect();
@@ -800,6 +814,43 @@ fn a_usb_source_offers_what_the_standard_knows() {
     let wrong = c.diags.0.iter().find(|d| d.is_error()).unwrap();
     assert_eq!((wrong.code.as_str(), wrong.message.as_str()), ("E032", "no UsbHost in the catalog with offers 2A"));
     assert!(wrong.help.as_ref().is_some_and(|h| h.contains("1.5A") && h.contains("3A")), "{wrong:?}");
+}
+
+/// Start-up code is written before anybody has named the chip.
+#[test]
+fn a_chip_finds_its_own_parameters() {
+    let chip = "    param crystal frequency 0Hz
+    behavior \"chip.c\" { symbol chip; supply VDD on 2V off 1V }
+    mcu { isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup \"chip.c\"; linker-script \"chip.ld\"; include \".\" }
+";
+    let brain = BUSES.replace("    pin 1 VDD", &format!("{chip}    pin 1 VDD"));
+    for name in ["brain", "chip"] {
+        let head = format!("{HEAD}use test/buses\n");
+        let body = format!("{name}: Brain(8MHz)\nV3 -- {name}.VDD\nGND -- {name}.VSS");
+        let c = run_with(&[("test/buses", brain.clone())], &device(&body).replace(HEAD, &head));
+        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        let chip = d.part_by_path(name).unwrap();
+        let told: Vec<_> = d.defines(chip).into_iter().filter(|m| m.name.ends_with("CRYSTAL_HERTZ")).map(|m| (m.name, m.value)).collect();
+        let macros = d.value_macros(chip);
+        let mut wanted = vec![(format!("{}_CRYSTAL_HERTZ", name.to_uppercase()), "8000000".to_string())];
+        if name != "chip" {
+            wanted.push(("CHIP_CRYSTAL_HERTZ".into(), "8000000".into()));
+        }
+        assert_eq!(told, wanted);
+        assert!(told.iter().all(|(name, _)| macros.contains(name)), "{macros:?}");
+    }
+    // Of two, each finds itself under this name and both under their own.
+    let one = |name: &str, hertz: &str| format!("{name}: Brain({hertz})\nV3 -- {name}.VDD\nGND -- {name}.VSS\n");
+    let two = device(&(one("near", "8MHz") + &one("far", "16MHz"))).replace(HEAD, &format!("{HEAD}use test/buses\n"));
+    let c = run_with(&[("test/buses", brain)], &two);
+    let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    for (name, hertz) in [("near", "8000000"), ("far", "16000000")] {
+        let mut told: Vec<_> = d.defines(d.part_by_path(name).unwrap()).into_iter().map(|m| (m.name, m.value)).collect();
+        told.retain(|(name, _)| name.ends_with("CRYSTAL_HERTZ"));
+        told.sort();
+        let wanted = [("CHIP", hertz), ("FAR", "16000000"), ("NEAR", "8000000")];
+        assert_eq!(told, wanted.map(|(who, v)| (format!("{who}_CRYSTAL_HERTZ"), v.to_string())));
+    }
 }
 
 /// What the source says about a part of the device need not be said again in C.
