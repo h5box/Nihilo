@@ -1,0 +1,3 @@
+[device]
+name = "x7r-100v"
+hardware = "main.nhl"

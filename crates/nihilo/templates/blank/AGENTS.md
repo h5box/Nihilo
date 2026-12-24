@@ -66,8 +66,8 @@ part or the value of a capacitor.
 - Fix causes. An added pull-up that silences C013 on a bus that is wired to the
   wrong pin helps nobody.
 - If the registry lacks a part, write a package of your own. For a light sensor that is
-  the file `packages/sensor/my-light/package.nhl`, and `hw/main.nhl` says
-  `use sensor/my-light` as for any other. "Packages" in the language reference tells what
+  the file `packages/my/level/package.nhl`, and `hw/main.nhl` says
+  `use my/level` as for any other. "Packages" in the language reference tells what
   goes into it, `nihilo explain model` has the interface of its behaviour,
   `nihilo explain circuit` the equations of its electrical model. Take every number from
   the datasheet, link it, and say in a comment what you had to assume.

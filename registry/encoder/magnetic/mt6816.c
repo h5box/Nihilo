@@ -49,7 +49,7 @@ static uint8_t read_register(nh_part *p, mt6816 *m, unsigned reg) {
     if (reg == 4)
         return (uint8_t)m->held;
     if (reg == 5)
-        return (uint8_t)((fabs(m->magnet.hertz) > FASTEST) << 3);
+        return (uint8_t)((fabs(magnet_speed(p, &m->magnet)) > FASTEST) << 3);
     nh_fault(p, "the program reads register 0x%02x: the datasheet tells only of 3, 4 and 5", reg);
     return 0;
 }
@@ -68,10 +68,10 @@ static void go_on(nh_part *p, mt6816 *m) {
         if (!m->pulses)
             m->abz.at = (long long)floor(turns * per_turn);
         m->pulses = true;
-        steps_follow(p, &m->abz, turns, m->magnet.hertz, per_turn, HYSTERESIS * per_turn);
+        steps_follow(p, &m->abz, turns, magnet_speed(p, &m->magnet), per_turn, HYSTERESIS * per_turn);
         steps_show(p, &m->abz, PIN_B_V, PIN_A_U);
         nh_drive(p, PIN_Z_W, steps_within(&m->abz, per_turn) < (int)nh_param(p, PARAM_INDEX) ? NH_HIGH : NH_LOW);
-        next = earlier(next, m->abz.next);
+        next = earlier(next, earlier(m->abz.next, nh_now(p) + MAGNET_LOOK));
     }
     nh_wake_at(p, next);
 }

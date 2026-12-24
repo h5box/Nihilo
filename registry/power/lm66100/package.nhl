@@ -27,7 +27,7 @@ part Lm66100 {
     rating { amps 1.5A; peak-amps 2.5A; theta-ja 192C/W; junction -40C..125C; ambient -40C..105C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "LM66100DCKR"; lcsc "C2869734"
-        cpl 180deg
+        cpl 270deg
         price 0.1995USD from 5; price 0.154USD from 50; price 0.1318USD from 150
         price 0.112USD from 500; price 0.1066USD from 3000; price 0.1033USD from 6000
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lm66100.pdf"

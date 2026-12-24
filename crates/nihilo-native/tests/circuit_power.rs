@@ -15,6 +15,7 @@ mod switching;
 use bench::*;
 use device::*;
 use nihilo_ir::ElementKind::*;
+use nihilo_ir::PinKind;
 use script::*;
 use std::f64::consts::PI;
 use switching::{Deck, Leg};
@@ -84,6 +85,45 @@ fn a_converter_against_switches() {
                 close(&format!("{name} {way} amperes"), got[0], want[0].abs(), 0.02);
                 close(&format!("{name} {way} heat"), got[1], want[1], 0.05);
             }
+        }
+    }
+}
+
+/// A chip that holds its high side closed loses its supply: the switches open with it, and nothing goes through any
+/// more. Closed for good there is no edge to come at which that could be noticed.
+#[test]
+fn a_bridge_opens_with_the_supply_of_its_chip() {
+    let mut b = Bench::new();
+    b.supply("V5", 5.0).supply("LOGIC", 3.3).source("source", "V5", 5.0, 0.01);
+    b.source("logic", "LOGIC", 3.3, 0.1);
+    let pins = [
+        (pin("VDD", PinKind::PowerIn), Some("LOGIC")),
+        (pin("VIN", PinKind::PowerIn), Some("V5")),
+        (pin("SW", PinKind::Passive), Some("SW")),
+        (pin("VSS", PinKind::Ground), Some("GND")),
+    ];
+    let chip = b.chip("u", Some("VDD"), 2.5, 2.4, &pins);
+    let params = [("duty", 0.0), ("hertz", 500e3), ("ron_high", 0.05), ("ron_low", 0.05), ("on", 0.0)];
+    b.inside(chip, "stage", Bridge, &["VIN", "SW", "VSS"], &params);
+    b.element("coil", Inductor, &["SW", "OUT"], &[("henries", 4.7e-6), ("dcr", 0.015)]);
+    b.capacitor("cout", "OUT", "GND", 10e-6);
+    b.resistor("load", "OUT", "GND", 10.0);
+    let d = Device::of(&b);
+    for duty in [1.0, 0.5] {
+        let mut s = Script::default();
+        for (name, value) in [("duty", duty), ("on", 1.0)] {
+            let param = d.param(&format!("u.stage.{name}"));
+            s.at(0.1e-3, Change::Param { param, value, until: 0.0, tuned: true });
+        }
+        s.at(1e-3, Change::Param { param: d.param("logic.e.volts"), value: 0.0, until: 0.0, tuned: false });
+        let out = d.net("OUT");
+        let text = s.text() + &format!("{0} volts {out}\n{1} volts {out}\n{1} end\n", ps(0.9e-3), ps(3e-3));
+        for way in BOTH {
+            let run = d.run(&text, &[way]);
+            assert_eq!(run.error(), None);
+            let volts: Vec<f64> = run.volts().iter().map(|v| v.1[0]).collect();
+            close(&format!("{way} {duty} on"), volts[0], 5.0 * duty, 0.03);
+            assert!(volts[1].abs() < 0.01, "{way} {duty} off: {} V", volts[1]);
         }
     }
 }
@@ -543,5 +583,32 @@ fn a_battery_while_nothing_happens() {
             assert!((r.volts()[0].1[0] - want).abs() < 2e-4, "{way}: {:?} instead of {want}", r.volts());
             assert!(r.time().solves < 2e5, "{way}: {:?}, {farads:?}", r.time());
         }
+    }
+}
+
+/// Highest voltage at a capacitor of 1 uF that is plugged into 18 V behind 1.5 uH.
+fn plugged_in(half: f64, floor: f64, fidelity: &str) -> f64 {
+    let mut b = Bench::new();
+    b.supply("BENCH", 18.0).supply("VIN", 18.0).source("bench", "BENCH", 18.0, 1e-3);
+    b.element("plug", Switch, &["BENCH", "A"], &[("ron", 0.22), ("roff", 1e9), ("closed", 0.0)]);
+    b.element("cable", Inductor, &["A", "VIN"], &[("henries", 1.5e-6)]);
+    b.element("c", Capacitor, &["VIN", "GND"], &[("farads", 1e-6), ("v_half", half), ("floor", floor)]);
+    let d = Device::of(&b);
+    let mut script = Script::default();
+    script.at(1e-6, Change::Param { param: d.param("plug.e.closed"), value: 1.0, until: 0.0, tuned: false });
+    let r = d.run(&asking(&script, 0.0, 60e-6, &[]), &[fidelity]);
+    assert!(r.error().is_none(), "{:?}", r.error());
+    r.part(d.part("c")).peak_volts
+}
+
+/// Texas Instruments, SLLY019: 18 V through a metre of cable of some 1.5 uH onto 1 uF. The one for
+/// 100 V rings to 32.67 V, one for 50 V to 56.31 V. Which one that was is not said: the two that the
+/// catalogue has lie on both sides of it. 0.22 Ohm fit the first.
+#[test]
+fn a_ceramic_in_a_live_cable() {
+    for way in BOTH {
+        close(way, plugged_in(0.0, 0.0, way), 32.67, 0.05);
+        let [large, small] = [plugged_in(29.65, 0.042, way), plugged_in(6.85, 0.045, way)];
+        assert!(large < 56.31 && 56.31 < small && small < 1.35 * 56.31, "{way}: {large:.1} V in 0805, {small:.1} V in 0603");
     }
 }

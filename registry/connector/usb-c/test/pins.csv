@@ -27,3 +27,11 @@ UsbC5V,B5,CC2,passive
 UsbC5V,B4A9,VBUS,passive
 UsbC5V,B1A12,GND,ground
 UsbC5V,SH,SHELL,passive
+# HRO TYPE-C-31-M-17, revision A, 22 January 2021, page 1
+UsbC6,A5,CC1,passive
+UsbC6,A9,VBUS,passive
+UsbC6,A12,GND,ground
+UsbC6,B12,GND,ground
+UsbC6,B9,VBUS,passive
+UsbC6,B5,CC2,passive
+UsbC6,SH,SHELL,passive

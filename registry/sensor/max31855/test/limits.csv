@@ -1,0 +1,19 @@
+# Maxim Integrated, MAX31855, 19-5793, Rev 5, 1/15
+# PLUS and MINUS of a name are P and M here. 1.6 mA at the outputs are how their voltage is measured, no limit.
+part,what,pin,low,high,page
+Max31855K,absolute,VCC,-0.3V,4.0V,2
+Max31855K,absolute,TM,-0.3V,,2
+Max31855K,absolute,TP,-0.3V,,2
+Max31855K,absolute,SCK,-0.3V,,2
+Max31855K,absolute,CS,-0.3V,,2
+Max31855K,absolute,SO,-0.3V,,2
+Max31855K,over-supply,TM,,0.3V,2
+Max31855K,over-supply,TP,,0.3V,2
+Max31855K,over-supply,SCK,,0.3V,2
+Max31855K,over-supply,CS,,0.3V,2
+Max31855K,over-supply,SO,,0.3V,2
+Max31855K,operating,VCC,3.0V,3.6V,2
+Max31855K,ambient,,-40C,125C,2
+Max31855K,junction,,,150C,2
+Max31855K,theta-ja,,,170C/W,2
+Max31855K,esd-hbm,,,2kV,2

@@ -308,6 +308,25 @@ fn frames_have_the_lengths_of_the_standard() {
     }
 }
 
+/// What `nihilo check` counts for a frame of CAN FD is the longest that one here can take.
+#[test]
+fn no_frame_is_longer_than_the_checks_count() {
+    for letter in ["x", "U", "?", "@", "p"] {
+        for (length, fast) in [(8, 5e6), (16, 5e6), (20, 2e6), (64, 5e6)] {
+            let node = |id: &str| format!("{id}, mode: 4, fast: {}MHz", fast / 1e6);
+            let story = format!("at 1ms send a \"{letter}\"");
+            let first = format!("{}, length: {length}", node("0x078"));
+            let heard = can([&first, &node("0x200"), &node("0x300")], &format!("{LINE}{ENDS}"), &story);
+            assert!(heard["a"][0].contains("sent"), "{heard:?}");
+            // The checks count the three bits after it as well.
+            let (took, most) = (time(&heard["a"][0]) - 1000.0 + 3.0, nihilo_ir::machine::can_seconds(length, 1e6, Some(fast)) * 1e6);
+            // At the most four bits are stuffed before the rate changes and one for every four of the rest.
+            let least = most - 4.0 - (2 * length + 1) as f64 / (fast / 1e6);
+            assert!((least - 0.001..=most + 0.001).contains(&took), "{letter} {length}: {took} us of {least} to {most}");
+        }
+    }
+}
+
 /// Masters `a` and `b`, listener `c` on a pair of RS-485; `de` says whose driver is on.
 fn pair(de: [bool; 3], bus: &str, story: &str) -> BTreeMap<String, Vec<String>> {
     pair_of("PairDriver", de, bus, story)
@@ -634,6 +653,31 @@ fn a_shaft_turns_as_the_formulas_say() {
     close(l[2][0], 0.001 - 20.0 * 0.005 * 0.005 / 2.0, 1e-9);
 }
 
+/// The highest speed of a run, also where nobody looks: 20 rad/s2 from stop to stop, 2 mrad, make sqrt(2 a s).
+#[test]
+fn the_fastest_a_shaft_has_been() {
+    let story = "at 0.5ms set m.stop 0.001\nat 1ms set m.torque 0.02\nat 31ms set m.torque -0.02";
+    let (d, image) = build("", "m: Motor\nm.GND -- GND\nm.SHAFT -- AXLE\nnet AXLE\n", story);
+    let fastest = |s: &mut Session| {
+        let nets = &s.report().unwrap()[0].nets;
+        let turning: Vec<f64> = nets.iter().map(|n| n.fastest).filter(|w| *w != 0.0).collect();
+        assert!(turning.len() < 2, "{turning:?}");
+        turning.first().copied().unwrap_or(0.0)
+    };
+    let mut s = Session::start(&image, &d, &SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None }).unwrap();
+    s.begin(&d, &d.scenarios[0], &RunOptions::default()).unwrap();
+    s.run_until(6e-3).unwrap();
+    close(fastest(&mut s), 0.1, 1e-9);
+    s.run_until(30e-3).unwrap();
+    close(fastest(&mut s), (2.0 * 20.0 * 0.001_f64).sqrt(), 1e-9);
+    s.run_until(60e-3).unwrap();
+    close(fastest(&mut s), (2.0 * 20.0 * 0.002_f64).sqrt(), 1e-9);
+    // It stands, and what was before no longer counts.
+    s.reset_stats().unwrap();
+    s.run_until(70e-3).unwrap();
+    assert_eq!(fastest(&mut s), 0.0);
+}
+
 /// Two motors on one shaft are one with the sum of both.
 #[test]
 fn a_shaft_adds_up_what_hangs_on_it() {
@@ -749,6 +793,22 @@ fn edges_and_messages_understand_each_other() {
     assert!(heard["a"][0].starts_with("FAULT a character comes bit by bit"), "{heard:?}");
 }
 
+/// Characters at another rate are nonsense, and the terminal says which rate it was.
+#[test]
+fn a_terminal_names_the_speed_of_the_device() {
+    let sent = |baud: f64| {
+        let harness = format!("x: Terminal\nx.GND -- GND\nb: BitTerminal({baud}baud)\nb.GND -- GND\nb.TX -- x.RX\n");
+        let (_, heard) = with_terminal("", &harness, &format!("at 1ms send b \"{}\"", "Hello, world. ".repeat(20)));
+        let note = heard["x"].iter().find(|n| n.contains("the device sends")).unwrap_or_else(|| panic!("{baud}: {heard:?}")).clone();
+        assert!(note.ends_with(", this terminal listens at 115200"), "{note}");
+        let rate = note.split("the device sends ").nth(1).unwrap().split(' ').next().unwrap().parse::<f64>().unwrap();
+        (rate, note.contains("which is no usual rate"))
+    };
+    assert_eq!([9600.0, 19776.0, 921600.0].map(sent), [(9600.0, false), (19200.0, false), (921600.0, false)]);
+    let (rate, odd) = sent(74880.0);
+    assert!((rate / 74880.0 - 1.0).abs() < 1e-4 && odd, "{rate}");
+}
+
 /// The stop bit is looked at 9.5 bit times after the start. A sender that is slower than 9.5/9 has not
 /// begun it by then, one faster than 9.5/10 is through with it. 0x35 begins and ends with a low bit.
 #[test]
@@ -758,7 +818,7 @@ fn a_clock_may_be_wrong_by_5_percent() {
         let (shown, heard) = with_terminal("", &harness, "at 1ms send b \"55\"");
         assert_eq!(shown == "55", good, "{slow}: {shown:?}");
         assert_eq!(!heard.contains_key("x"), good, "{slow}: {heard:?}");
-        assert!(good || heard["x"][0].starts_with("framing error 1: no stop bit after"), "{heard:?}");
+        assert!(good || heard["x"][0].starts_with("framing error 1: the device sends 1"), "{heard:?}");
     }
     // A device without power holds the line low for long.
     let board = "net LINE\nVDD -- up: Res(10k) -- LINE\nLINE -- s: Button -- GND\n";

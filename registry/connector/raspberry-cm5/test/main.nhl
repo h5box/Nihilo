@@ -1,0 +1,67 @@
+use passive
+use connector/raspberry-cm5
+use world/bench-supply
+use world/bench-load
+
+device TRaspberryCm5 {
+    net GND ground
+    net V5 5V
+    net V3 3.3V
+    net V1 1.8V
+    net off
+
+    low: Cm5Low
+    high: Cm5High
+    low.VIN -- V5
+    low.GND -- GND
+    low.CM5_3V3 -- V3
+    low.CM5_1V8 -- V1
+    low.GPIO_VREF -- V3
+    high.GND -- GND
+    // The carrier may switch it off, and it has a pull-up for that.
+    low.PMIC_Enable -- off
+    // A display says that it is there with the 5 V that it gets.
+    V5 -- there: Res(1k) -- high.HDMI0_HOTPLUG
+    board { size 80mm x 70mm; place low at 36mm 58mm; place high at 0mm -34mm from low }
+
+    harness {
+        bench: BenchSupply
+        bench.P -- V5
+        bench.N -- GND
+        gadgets: BenchLoad
+        gadgets.P -- V3
+        gadgets.N -- GND
+        finger: BenchLoad
+        finger.P -- off
+        finger.N -- GND
+    }
+}
+
+// Section 3.1: 3.3 V, and 1.8 V a millisecond later at the earliest.
+scenario starts for 20ms {
+    set bench.volts 5V
+    expect volts V3 3.135V..3.465V from 10ms
+    expect volts V1 1.71V..1.89V from 10ms
+}
+
+// Section 3.4: 600 mA for others, on top of 900 mA of its own.
+scenario works for 30ms {
+    set bench.volts 5V
+    at 10ms set gadgets.amps 0.6A
+    expect current low 1.45A..1.55A from 20ms
+    expect volts V3 3.135V..3.465V from 20ms
+}
+
+// Section 3.3: 1.3 mA with PMIC_Enable low, and no voltage left for what hangs on it.
+scenario sleeps for 60ms {
+    set bench.volts 5V
+    at 10ms set finger.shorted 1
+    expect volts V3 -10mV..0.1V from 40ms
+    expect volts V1 -10mV..0.1V from 40ms
+}
+
+// Nothing below 4.75 V.
+scenario too_little for 20ms {
+    set bench.volts 4.6V
+    expect volts V3 0V..0.1V
+}

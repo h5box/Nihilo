@@ -9,6 +9,7 @@ pub mod cc;
 pub mod circuit;
 pub mod elf;
 pub mod firmware;
+mod gather;
 mod joints;
 pub mod judge;
 pub mod machine;
@@ -25,7 +26,7 @@ pub use build::{Image, build, build_with};
 pub use firmware::{Firmware, board_header, build_firmware, firmware_files, headers};
 pub use judge::{Overload, findings, overloads};
 pub use machine::{Played, Stand, Whole};
-pub use run::{Seconds, run_scenario};
+pub use run::{At, Seconds, run_scenario, run_while};
 pub use session::{Broken, Heard, Injection, RunOptions, Session, SessionOptions, Snapshot};
 
 /// Files of the interfaces in `rt/`; every object of an executable sees them.

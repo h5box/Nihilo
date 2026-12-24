@@ -192,7 +192,8 @@ typedef struct nh_shaft {
     double angle, speed;
     double torque, inertia, dry, viscous; /* sums */
     double lowest, highest;
-    double rotor; /* what the parts say of the inertia */
+    double rotor;   /* what the parts say of the inertia */
+    double fastest; /* rad/s either way, since the statistics began */
     /* It belongs to bodies: then all that hangs on it has this inertia, with the rotor, and this torque. */
     bool lent;
     double lent_inertia, lent_torque;
@@ -613,6 +614,7 @@ extern const nh_mover nh_body;
 
 void nh_shaft_start(nh_device *d);
 nh_shaft nh_shaft_look(const nh_device *d, int net); /* as it is now */
+void nh_shaft_reset_stats(nh_device *d);
 /* From now on it goes on from here, with this inertia, and with this torque besides that of the parts. */
 void nh_shaft_lend(nh_device *d, int net, double angle, double speed, double inertia, double torque);
 /* What a part has said about its shafts is gone with its supply. */

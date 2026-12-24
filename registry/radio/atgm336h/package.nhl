@@ -1,0 +1,84 @@
+package "1.0.0"
+brief "Position and time from satellites, over a serial wire"
+use passive
+
+part Atgm336h {
+    class module
+    brief "ZhongKe ATGM336H-5N31, GPS and BeiDou receiver, 2.5 m, 1 Hz, 9600 baud"
+    // User manual of the ATGM336H-5N, version 1.3. The manual asks for a supply with less than
+    // 50 mV of ripple from a linear regulator, a track of 50 ohm to the antenna, ground below the
+    // whole module and nothing fast beside it. An antenna with an amplifier gets its supply
+    // through 47 nH from VCC_RF to RF_IN; one without needs an amplifier in front.
+    cell in { supply VCC; vih 0.7; vil 0.2; over-supply 0.2V }
+    // 0.4 V below and 0.5 V above with 12 mA.
+    cell out { supply VCC; drive 40ohm; max 12mA }
+    pin 1 GND ground
+    pin 2 TXD output cell out
+    pin 3 RXD input cell in
+    pin 4 1PPS output cell out
+    // Low switches it off. The manual shows both open; how strong their pull-ups are it does
+    // not say: 50 kohm is an estimate.
+    pin 5 ON_OFF input cell in pull 50k
+    // With 1.5 V or more here it knows the time and the satellites after a pause, and needs 1 s
+    // instead of 32 s. Without a battery it goes to VCC.
+    pin 6 VBAT power-in operating 1.5V..3.6V absolute -0.3V..3.6V
+    pin 7 NC no-connect
+    pin 8 VCC power-in operating 2.7V..3.6V absolute -0.3V..3.6V
+    pin 9 NRESET input cell in pull 50k
+    pin 10 GND2 ground
+    pin 11 RF_IN analog
+    pin 12 GND3 ground
+    pin 13 NC2 no-connect
+    pin 14 VCC_RF power-out
+    // "Reserved", and SDA and SCL, whose use is not published: leave them open.
+    pin 15 RESERVED no-connect
+    pin 16 SDA open-drain cell in drive 40ohm max 12mA pull 50k
+    pin 17 SCL output cell out
+    pin 18 RESERVED2 no-connect
+    port uart UART { tx RXD; rx TXD }
+    need decoupling VCC 10uF within 5mm
+
+    rating { peak-amps 100mA; ambient -40C..85C; esd-hbm 2kV }
+    stimulus sky 1 0..1 "1: sees the sky, 0: does not"
+    stimulus first-fix 32s 0s..100s "time from switching on under the sky to the first position"
+    stimulus latitude 47.5 -90..90 "where it is, degrees north"
+    stimulus longitude 9.5 -180..180 "where it is, degrees east"
+    stimulus altitude 400 -500..18000 "metres above the sea"
+    stimulus speed 0 0..515 "metres per second"
+    stimulus course 0 0..359.9 "degrees from north, clockwise"
+    // It hands its own supply on to the antenna; 50 mA is where it stops, and 10 ohm an estimate.
+    model { resistor feed VCC VCC_RF ohms 10ohm }
+    // From which voltage on it works is an estimate.
+    behavior "atgm336h.c" { symbol atgm336h; supply VCC on 2.7V off 2.5V }
+    driver "nmea.c" "nmea.h"
+    source {
+        maker "ZhongKe Microelectronics"; mpn "ATGM336H-5N31"; lcsc "C90770"
+        cpl 0deg; look-for "pin 1 is at the lower right when the letters stand upright"
+        price 3.2608USD; price 2.8983USD from 10; price 2.6418USD from 30
+        price 1.9846USD from 100; price 1.8771USD from 500; price 1.8324USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/a8e35e0f413d91e4cb7a01a54db37dbc.pdf"
+    }
+    // The manual's own pattern: 1.8 x 0.8 mm, half of it below the module.
+    footprint "ATGM336H" {
+        pad 1 rect 1.8mm x 0.8mm at 4.85mm -4.4mm
+        pad 2 rect 1.8mm x 0.8mm at 4.85mm -3.3mm
+        pad 3 rect 1.8mm x 0.8mm at 4.85mm -2.2mm
+        pad 4 rect 1.8mm x 0.8mm at 4.85mm -1.1mm
+        pad 5 rect 1.8mm x 0.8mm at 4.85mm 0mm
+        pad 6 rect 1.8mm x 0.8mm at 4.85mm 1.1mm
+        pad 7 rect 1.8mm x 0.8mm at 4.85mm 2.2mm
+        pad 8 rect 1.8mm x 0.8mm at 4.85mm 3.3mm
+        pad 9 rect 1.8mm x 0.8mm at 4.85mm 4.4mm
+        pad 10 rect 1.8mm x 0.8mm at -4.85mm 4.4mm
+        pad 11 rect 1.8mm x 0.8mm at -4.85mm 3.3mm
+        pad 12 rect 1.8mm x 0.8mm at -4.85mm 2.2mm
+        pad 13 rect 1.8mm x 0.8mm at -4.85mm 1.1mm
+        pad 14 rect 1.8mm x 0.8mm at -4.85mm 0mm
+        pad 15 rect 1.8mm x 0.8mm at -4.85mm -1.1mm
+        pad 16 rect 1.8mm x 0.8mm at -4.85mm -2.2mm
+        pad 17 rect 1.8mm x 0.8mm at -4.85mm -3.3mm
+        pad 18 rect 1.8mm x 0.8mm at -4.85mm -4.4mm
+        pin1 6.2mm -4.4mm
+    }
+    body 9.7mm x 10.1mm x 2.4mm color "#c8ccd0"
+}

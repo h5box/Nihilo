@@ -58,4 +58,6 @@ device Wrong {
         term.GND -- GND
         term.RX -- TERM
     }
+
+    board { finish enig }
 }

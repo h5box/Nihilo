@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "Model of a switching converter that regulates the current in its coil, for parts that differ in their numbers"

@@ -1,0 +1,48 @@
+package "1.0.0"
+brief "Synchronous step-down converter 2.5 to 5.5 V, 2 A, 1.5 MHz, SOT-23-5"
+use passive
+use model/converter
+
+// Texas Instruments SLVSDG1C (TLV62569), pages 3 to 7 and 9 to 12. Typical values. At the limit it goes on with as much as the limit allows, for as long as it
+// lasts. The gain is as high as it can be with the 10 uF of figure 18 for a
+// model that looks once in a period of 1.5 MHz; it falls 0.3 V after a step of 1.2 A, the chip 0.18 V. The edges cost 4 ns times
+// input voltage and current and 6 nC in each period, from figure 7 with 40 mohm in the coil.
+// Left out: the thermal shutdown, and that the frequency falls when input and output come close.
+part Tlv62569 {
+    class regulator
+    brief "TLV62569DBVR, 2 A, SOT-23-5"
+    pin 1 EN input vih 0.95V vil 0.85V absolute -0.3V..6V
+    pin 2 GND ground
+    // For 10 ns; from -0.3 V to 0.3 V above VIN otherwise.
+    pin 3 SW power-out absolute -3V..9V required
+    pin 4 VIN power-in operating 2.5V..5.5V absolute -0.3V..6V
+    pin 5 FB analog absolute -0.3V..5.5V required
+    need decoupling VIN 4.7uF within 5mm
+    model {
+        bridge stage VIN HALF GND hertz 1.5MHz ron_high 95mohm ron_low 55mohm vf 0.8V on 0
+        // Part of both switches: what flows through it is the current of the coil.
+        resistor sense HALF SW ohms 5mohm
+        // Of both switches, an estimate.
+        capacitor node SW GND farads 100pF esr 100ohm
+        load self VIN GND amps 0.1uA volts_min 1V
+    }
+    behavior "buck.c" { symbol buck; supply VIN on 2.4V off 2.3V }
+    rating { amps 2A; theta-ja 188.2C/W; junction -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TLV62569DBVR"; lcsc "C141836"
+        cpl 180deg
+        price 0.0821USD from 5; price 0.0663USD from 50; price 0.0582USD from 150
+        price 0.0515USD from 500; price 0.0491USD from 3000; price 0.0475USD from 6000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tlv62569.pdf"
+    }
+    // Five leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-23-5" {
+        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

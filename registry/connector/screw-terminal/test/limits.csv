@@ -1,9 +1,17 @@
 # KEFA KF301-5.0 drawing, REV A, 21.03.13; amps of UL group B, as on the case (group D 10 A, IEC 17 A)
 # KEFA KF2EDGV-3.81 drawing, REV A, 21.03.15
+# The current of a contact is the one that the sheets give for the connector.
+# Cixi Kefa KF128-5.08, revision A, 13 March 2021: 10 A and 300 V after UL, 24 A and 250 V after IEC
 part,what,pin,low,high,page
 Screw2,amps,,,16A,1
+Screw2,max,P1 P2,,16A,1
 Screw2,volts,,,250V,1
 Screw2,ambient,,-30C,120C,1
 Pluggable2,amps,,,7A,1
+Pluggable2,max,P1 P2,,7A,1
 Pluggable2,volts,,,160V,1
 Pluggable2,ambient,,-40C,105C,1
+Screw2Wide,amps,,,10A,1
+Screw2Wide,max,P1 P2,,10A,1
+Screw2Wide,volts,,,250V,1
+Screw2Wide,ambient,,-40C,105C,1

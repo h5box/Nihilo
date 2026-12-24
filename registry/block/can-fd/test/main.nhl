@@ -1,0 +1,103 @@
+// Two ends and a node between them at 5 Mbit/s, each in front of a controller, and an adapter that listens.
+use passive
+use block/can-fd
+use connector/jst-gh
+use world/bench-supply
+use world/bench-touch
+use world/can-node
+
+device CanFdTest {
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    net BUS_H
+    net BUS_L
+    net QUIET
+    a: CanFdEnd
+    a.v5 -- V5
+    a.v3v3 -- V3V3
+    a.gnd -- GND
+    b: CanFd
+    b.v5 -- V5
+    b.v3v3 -- V3V3
+    b.gnd -- GND
+    b.silent -- QUIET
+    c: CanFdEnd
+    c.v5 -- V5
+    c.v3v3 -- V3V3
+    c.gnd -- GND
+    a.bus -- b.bus
+    a.bus -- c.bus
+    a.node.phy.CANH -- BUS_H
+    a.node.phy.CANL -- BUS_L
+    harness {
+        wrong_h: Touch
+        wrong_h.P -- BUS_H
+        wrong_h.N -- GND
+        wrong_l: Touch
+        wrong_l.P -- BUS_L
+        wrong_l.N -- GND
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s3: BenchSupply
+        s3.P -- V3V3
+        s3.N -- GND
+        q: BenchSupply
+        q.P -- QUIET
+        q.N -- GND
+        na: CanController(1MHz, fast: 5MHz)
+        na.GND -- GND
+        na.bus -- a.can
+        nb: CanController(1MHz, fast: 5MHz)
+        nb.GND -- GND
+        nb.bus -- b.can
+        nc: CanController(1MHz, fast: 5MHz)
+        nc.GND -- GND
+        nc.bus -- c.can
+    }
+    board { test-points none }
+}
+
+// At both ends of what the supplies may do, 4.5 V to 5.5 V and 2.8 V to 3.6 V. 60 ohm in all keep the wires of a
+// dominant bit between 0.5 V and 4.5 V, table 6.
+scenario talks for 10ms {
+    at 0s { set s5.volts 4.5V; set s3.volts 2.8V; set q.volts 0V }
+    at 1ms send na "101##1DEADBEEF\n"
+    at 2ms send nb "102##10102030405060708\n"
+    at 3ms send nc "103#43\n"
+    expect nb "101##1DEADBEEF" by 1.2ms
+    expect nc "101##1DEADBEEF" by 1.2ms
+    expect na "102##10102030405060708" by 2.2ms
+    expect nc "102##10102030405060708" by 2.2ms
+    expect na "103#43" by 3.2ms
+    at 5ms { set s5.volts 5.5V; set s3.volts 3.6V }
+    at 6ms send nc "104##1DEADBEEF\n"
+    expect na "104##1DEADBEEF" by 6.2ms
+    expect nb "104##1DEADBEEF" by 6.2ms
+    expect nb never "error"
+    expect volts BUS_H 2V..4V from 0.5ms
+}
+
+// `silent` high: it hears and says nothing.
+scenario silent for 6ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set q.volts 3.3V }
+    at 1ms send na "101#01\n"
+    at 2ms send nb "102#02\n"
+    expect nb "101#01" by 1.2ms
+    expect na never "102"
+}
+
+// 1.5 times 28 V touch one wire, then the other, both ways round; afterwards the bus works.
+scenario wrong-wire for 60ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set q.volts 0V }
+    at 1ms { set wrong_h.volts 42V; set wrong_h.touching 1 }
+    at 11ms set wrong_h.volts -42V over 100us
+    at 21ms set wrong_h.touching 0
+    at 22ms { set wrong_l.volts 42V; set wrong_l.touching 1 }
+    at 31ms set wrong_l.volts -42V over 100us
+    at 41ms set wrong_l.touching 0
+    at 50ms send na "101##1DEADBEEF\n"
+    expect nb "101##1DEADBEEF" by 50.2ms
+    expect nc "101##1DEADBEEF" by 50.2ms
+}

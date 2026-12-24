@@ -171,7 +171,7 @@ static void go_on(nh_part *p, as5047p *a) {
     if (refused) {
         freeze(p);
     } else {
-        double turns = seen(p, a, true), hertz = sign * a->magnet.hertz;
+        double turns = seen(p, a, true), hertz = sign * magnet_speed(p, &a->magnet);
         if (a->frozen) { /* they begin at where the shaft is */
             int code = setting(a, SETTINGS2) & 7;
             double per_turn = halls ? 6 * (code == 7 ? 7 : code + 1) : steps_per_turn(a);
@@ -181,7 +181,7 @@ static void go_on(nh_part *p, as5047p *a) {
             show_halls(p, a, turns, hertz);
         else
             show_pulses(p, a, turns, hertz);
-        next = a->abi.next;
+        next = earlier(a->abi.next, nh_now(p) + MAGNET_LOOK);
     }
     a->frozen = refused;
     if (setting(a, SETTINGS1) & PWMON) {

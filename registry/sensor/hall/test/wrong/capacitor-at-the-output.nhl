@@ -1,0 +1,26 @@
+// S002
+// A capacitor straight at the output, without a resistor between them.
+use passive
+use sensor/hall
+use world/bench-supply
+
+device Wrong {
+    net SUPPLY 3.3V
+    net GND ground
+    ic: Drv5055a3
+    ic.VCC -- SUPPLY
+    ic.GND -- GND
+    SUPPLY -- c1: Cap(100nF) -- GND
+    SUPPLY -- c2: Cap(10nF) -- GND
+    ic.OUT -- c3: Cap(100nF) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- SUPPLY
+        supply.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set supply.volts 3.3V
+}

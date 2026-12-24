@@ -6,8 +6,6 @@
 # What the words in brackets below mean:
 # sum: the simulation adds the currents of all transistors of a chip, so its rating cannot be compared
 part,what,pin,low,high,page
-A4988,absolute,VBB1,,35V,2
-A4988,absolute,VBB2,,35V,2
 A4988,absolute,VDD,-0.3V,5.5V,2
 A4988,absolute,STEP,-0.3V,5.5V,2
 A4988,absolute,DIR,-0.3V,5.5V,2
@@ -23,7 +21,6 @@ A4988,absolute,OUT2A,-2.0V,37V,2
 A4988,absolute,OUT2B,-2.0V,37V,2
 A4988,absolute,SENSE1,-0.5V,0.5V,2
 A4988,absolute,SENSE2,-0.5V,0.5V,2
-A4988,absolute,REF,,5.5V,2
 A4988,operating,VBB1,8V,35V,4
 A4988,operating,VBB2,8V,35V,4
 A4988,operating,VDD,3.0V,5.5V,4
@@ -63,3 +60,16 @@ Drv8825,max,V3P3OUT,,1mA,4
 Drv8825,theta-ja,,,31.6C/W,5
 Drv8825,junction,,-40C,150C,4
 Drv8825,esd-hbm,,,2000V,4
+# Read later, by another reader who did not see the package either.
+# A4988: VREG: only the nominal regulator voltage 7 V
+A4988,absolute,ROSC,,,-
+A4988,absolute,VBB2,-,35V,2
+A4988,absolute,REF,-,5.5V,2
+A4988,absolute,VBB1,-,35V,2
+A4988,operating,VREG,-,-,10
+# Drv8825: from the ordering table "Op Temp"; recommended conditions give no ambient range
+# Drv8825: VOL max 0.5 V guaranteed at 5 mA
+# Drv8825: regulator output; electrical characteristics
+Drv8825,ambient,,-40C,85C,25
+Drv8825,max,nFAULT nHOME,,5mA,6
+Drv8825,operating,V3P3OUT,3.2V,3.4V,6

@@ -1,0 +1,152 @@
+use passive
+use power/tps61023
+use bench
+use world/bench-load
+
+// Figure 8-1 of the maker: a lithium cell makes 5 V. Two ceramics of 22 uF keep some 24 uF at 5 V.
+device Tps61023Test {
+    net CELL 3.6V
+    net VOUT 5V
+    net SW
+    net FB
+    net EN 3.6V
+    net GND ground
+
+    u: Tps61023
+    u.VIN -- CELL
+    u.GND -- GND
+    u.SW -- SW
+    u.VOUT -- VOUT
+    u.FB -- FB
+    u.EN -- EN
+    CELL -- cin: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c2: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(1uH, ohms: 10mohm)
+        coil.A -- CELL
+        coil.B -- SW
+        upper: BenchOhms(732k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(100k)
+        lower.A -- FB
+        lower.B -- GND
+        cell: BenchCell
+        cell.P -- meter: BenchOhms(1mohm) -- CELL
+        cell.N -- GND
+        enable: BenchCell
+        enable.P -- EN
+        enable.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+
+// Figure 8-5: with 5 ohm it needs half a millisecond. Before, nothing gets through.
+scenario start for 4ms {
+    set enable.volts 0V
+    at 1ms set enable.volts 3.6V
+    at 1.7ms set load.amps 1A
+    expect volts VOUT -20mV..20mV to 1ms
+    expect volts VOUT ..5.2V from 0ms
+    expect volts VOUT 4.9V..5.03V from 2.2ms
+}
+
+// Figure 8-7: 0.11 V down and up.
+scenario stepped for 4ms {
+    at 1.5ms set load.amps 0.8A
+    at 2.5ms set load.amps 1.5A over 20us
+    at 3.2ms set load.amps 0.8A over 20us
+    expect volts VOUT 4.92V..4.98V from 2.2ms to 2.5ms
+    expect volts VOUT 4.82V..5V from 2.5ms to 3.2ms
+    expect volts VOUT 4.92V..4.98V from 2.7ms to 3.2ms
+    expect volts VOUT 4.92V..5.1V from 3.2ms
+    expect volts VOUT 4.92V..4.98V from 3.4ms
+}
+
+// Figure 6-1: from 3.6 V 96 % at 0.5 A and 91.5 % at 2 A, from 3 V 92.5 % at 1 A, from 1.8 V 91.5 % at 0.2 A.
+scenario efficient for 13ms {
+    at 1.5ms set load.amps 0.5A
+    at 4ms set load.amps 2A
+    at 7ms set load.amps 1A
+    at 7ms set cell.volts 3.03V over 100us
+    at 10ms set load.amps 0.2A
+    at 10ms set cell.volts 1.806V over 100us
+    expect current meter 697mA..740mA from 3ms to 4ms
+    expect current meter 2.97A..3.15A from 6ms to 7ms
+    expect current meter 1.73A..1.84A from 9ms to 10ms
+    expect current meter 585mA..621mA from 12ms to 13ms
+}
+
+// Figures 6-1 and 6-3: 5.1 V, and 94 % at 10 mA. Without a load 20 uA from the output and 0.9 uA from the input.
+scenario little for 60ms {
+    at 20ms set load.amps 10mA
+    expect volts VOUT 4.99V..5.11V from 2ms
+    expect current meter ..16mA from 21ms
+    expect current meter ..60uA from 3ms to 20ms
+}
+
+// Shorted it gets 0.35 A. Figure 8-12: it comes back without going far beyond.
+scenario shorted for 12ms {
+    at 2ms set load.amps 1A
+    at 4ms set load.shorted 1
+    at 7ms set load.shorted 0
+    at 7ms set load.amps 0.1A
+    expect volts VOUT -20mV..0.1V from 4.2ms to 7ms
+    expect current meter 0.3A..0.4A from 4.2ms to 7ms
+    expect volts VOUT ..5.4V from 0ms
+    expect volts VOUT 4.92V..5.12V from 9ms
+}
+
+// More than the 3.7 A in the valley give: the output falls, and comes back.
+scenario heavy for 10ms {
+    at 2ms set load.amps 3A
+    at 5ms set load.amps 0.5A
+    expect volts VOUT 2V..4.9V from 3ms to 5ms
+    expect current meter 3.7A..4.6A from 3ms to 5ms
+    expect volts VOUT 4.92V..5.02V from 7ms
+}
+
+// Section 7.3.5: with more at the input than it shall make it lets the input through.
+scenario through for 8ms {
+    at 2ms set load.amps 0.5A
+    at 3ms set cell.volts 5.4V over 200us
+    at 5ms set cell.volts 3.6V over 200us
+    expect volts VOUT 5.28V..5.4V from 4ms to 5ms
+    expect volts VOUT 4.7V..5.45V from 2.5ms
+    expect volts VOUT 4.92V..5.02V from 6ms
+}
+
+// Section 7.3.1: it starts at 1.7 V and goes on down to 0.5 V.
+scenario empty for 30ms {
+    set cell.volts 0V
+    at 1ms set cell.volts 3V over 10ms
+    at 12ms set load.amps 0.1A
+    at 13ms set cell.volts 0.9V over 5ms
+    expect volts VOUT -20mV..20mV to 6ms
+    expect volts VOUT 4.92V..5.12V from 11ms
+}
+
+// The cell sags to half while 0.5 A flow.
+scenario sag for 6ms {
+    at 1.5ms set load.amps 0.5A
+    at 3ms set cell.volts 1.8V over 20us
+    at 4ms set cell.volts 3.6V over 20us
+    expect volts VOUT 4.6V..5.4V from 1.4ms
+    expect volts VOUT 4.92V..5.02V from 5ms
+}
+
+// Energy that comes back lifts the output; the part stops, and nothing takes it.
+scenario fed-back for 20ms {
+    at 2ms set motor.amps 20mA
+    at 3ms set motor.amps 0A
+    at 5ms set load.amps 20mA
+    expect volts VOUT 4.99V..6.2V from 2ms
+    expect volts VOUT 4.99V..5.11V from 15ms
+}
