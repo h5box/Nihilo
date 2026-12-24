@@ -34,6 +34,7 @@ pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
     diags.extend(found);
     let (solids, unmade) = solids::made(&compiled.solids);
     diags.extend(unmade);
+    diags.extend(solids::gears(&compiled.gears, &compiled.solids).2);
     // What updates the lock file is said, all other notes are for `check`.
     diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
     let design = match compiled.design {
