@@ -1,0 +1,182 @@
+// Ten lithium cells with their monitor, low-side transistors and the shunt of the bench; a small
+// processor writes the limits and says what the chip measures.
+use mcu/ch32v003
+use battery/bq76930
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use bench/stack
+use bench/shunt
+use bench/low-switches
+use bench/boot
+use bench/ntc
+use bench/charger
+use bench/cascode
+use world/bench-load
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    net BAT
+    net BATF
+    net REG
+    net SHUNT
+    net MINUS
+    net ALERT
+    net T1
+    net W1
+    net SRC
+    net FIVE
+    net FIVEF
+    net T2
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+    
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    mcu.i2c(bus) -- d.i2c
+    
+    d: Bq76930
+    d.VSS -- GND
+    // Every supply behind 100 ohm and 4.7 uF.
+    d.VC5X -- FIVEF
+    FIVE -- rf1: Res(100ohm) -- FIVEF
+    FIVEF -- cf1: Cap(4.7uF, 50V) -- GND
+    d.REGSRC -- SRC
+    d.BAT -- BATF
+    BAT -- rf: Res(100ohm) -- BATF
+    BATF -- cf: Cap(4.7uF, 50V) -- FIVEF
+    d.REGSRC -- creg: Cap(1uF, 50V) -- GND
+    d.REGOUT -- REG -- cout: Cap(4.7uF) -- GND
+    d.CAP1 -- ccap1: Cap(1uF) -- GND
+    d.CAP2 -- ccap2: Cap(1uF) -- FIVEF
+    d.NC1 -- d.CAP2
+    d.NC2 -- d.CAP2
+    d.TS2 -- T2
+    d.TS1 -- T1
+    d.ALERT -- ALERT -- ra: Res(1M) -- GND
+    d.SRP -- GND
+    d.SRN -- SHUNT
+    d.VC1 -- W1
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P3 -- ALERT
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+        cells: BenchStack(1k)
+        cells.M -- GND
+        cells.P -- FIVE
+        cells.C0 -- d.VC0
+        cells.C1 -- W1
+        cells.C2 -- d.VC2
+        cells.C3 -- d.VC3
+        cells.C4 -- d.VC4
+        cells.C5 -- d.VC5
+        upper: BenchStack(1k)
+        upper.M -- FIVE
+        upper.P -- BAT
+        upper.C0 -- d.VC5B
+        upper.C1 -- d.VC6
+        upper.C2 -- d.VC7
+        upper.C3 -- d.VC8
+        upper.C4 -- d.VC9
+        upper.C5 -- d.VC10
+        shunt: BenchShunt
+        shunt.A -- GND
+        shunt.B -- SHUNT
+        k: BenchLowSwitches
+        k.S -- SHUNT
+        k.N -- MINUS
+        k.CHG -- d.CHG
+        k.DSG -- d.DSG
+        k.G -- GND
+        boot: BenchBoot
+        boot.A -- W1
+        boot.B -- T1
+        rt1: BenchNtc
+        rt1.A -- T1
+        rt1.B -- GND
+        rt2: BenchNtc
+        rt2.A -- T2
+        rt2.B -- FIVEF
+        follower: BenchCascode
+        follower.TOP -- BAT
+        follower.GATE -- FIVEF
+        follower.OUT -- SRC
+        load: BenchLoad
+        load.P -- BAT
+        load.N -- MINUS
+        charger: BenchCharger
+        charger.P -- BAT
+        charger.N -- MINUS
+    }
+    board {
+        size 60mm x 45mm
+        place usb.j edge bottom
+        place j edge right
+        place dtx near j.P2 within 6mm
+    }
+}
+
+// Nothing answers until the button lifts TS1. 1 mohm: 10 mV. Ten cells of 20 mohm lose 200 mV each.
+scenario measures for 7s {
+    expect volts d.REGOUT ..0.1V from 0.2s to 0.9s
+    at 1s set boot.pressed 1
+    at 1.01s set boot.pressed 0
+    expect volts d.REGOUT 2.45V..2.55V from 1.02s
+    expect term "status 0 on 3 load 0 drains 0 mA 0 mV 3700 3700 mV 3700 3700 stack " by 4s
+    at 4s set load.amps 10A
+    expect term "status 0 on 3 load 0 drains 0 mA -10" by 6s
+    expect volts d.DSG 11.9V..12.1V from 3s
+}
+
+// Each set is watched: a cell of the upper one is full, then empty.
+scenario limits for 20s {
+    at 0.1s set boot.pressed 1
+    at 0.11s set boot.pressed 0
+    at 3s set upper.third 0.6V
+    expect term "status 4 on 2 load 0 " by 6s
+    at 6s set upper.third 0V
+    expect term "status 0 on 3 " from 8s to 11s
+    at 11s set upper.third -1V
+    expect term "status 8 on 1 load 0 " by 17s
+}
+
+// 5 ohm and two leads of 1 kohm: 2 mA, of the 5 mA that this chip may. 12.5 ms
+// are four times 3 kohm x 1 uF: the neighbour still reads 2 mV low when it is measured.
+scenario balances for 8s {
+    at 0.1s set boot.pressed 1
+    at 0.11s set boot.pressed 0
+    at 1s set upper.cell 3.95V
+    at 1s set upper.third 0.1V
+    expect term "status 0 on 3 load 0 drains 80 mA 0 mV 3700 3700 mV 3948 4050 stack " from 4s to 8s
+}
+
+// A set of cells below 3.6 V, the others in order: the chip sleeps, and no button wakes it.
+scenario ruined for 6s {
+    at 0.1s set boot.pressed 1
+    at 0.11s set boot.pressed 0
+    expect volts d.REGOUT 2.4V.. from 1s to 3s
+    at 3s set cells.cell 0.6V
+    at 4s set cells.cell 3.7V
+    at 4.5s set boot.pressed 1
+    expect term "ERR -1" from 3s to 4s
+    expect term never "status" from 3.6s
+    expect volts d.DSG ..0.1V from 4s
+}
