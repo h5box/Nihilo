@@ -1,0 +1,39 @@
+package "1.0.0"
+brief "Schottky rectifiers, 1 A to 5 A, 40 V to 100 V, in SMA and SOD-123"
+
+// Datasheets of the series SS1x, SS2x, SS3x and SS5x, Rev 2024A, pages 1 to 3, of MDD; B5817W to B5819W, Rev D, of JSCJ.
+part Schottky {
+    class diode
+    brief "Schottky rectifier"
+    // `Schottky(3A)` takes the first that carries it and blocks 40 V: more has to be asked for.
+    param amps current at-least
+    param volts voltage at-least 40V
+    catalog "schottky.csv"
+    pin 2 A passive
+    pin 1 K passive
+    through A K
+    // The forward curve has the slope of figure 3 and goes through the highest voltage that the
+    // table allows at the rated current: a typical piece loses less. Capacitance at 4 V. The
+    // reverse current is that of the curve, some 0.1 uA to 1 mA; the table allows 0.3 mA to 1 mA at
+    // 25 C and up to 50 mA at 100 C, which no element here describes. It breaks down at 1.2 times the
+    // rated voltage, an estimate: at the rating itself it would hide that it gets too much.
+    model { diode d A K is is n n rs rs cj cj bv bv rbv 1ohm }
+    // B5819W: through the highest voltages of its table at 1 A and 3 A.
+    // The rated current holds for a lead kept cool: 1 A to 5 A are more than a case bears in still air.
+    // `watts` of those in SMA is what brings the junction from 25 C to its limit in still air.
+    rating { amps amps; peak-amps surge; volts volts; watts watts; theta-ja theta; junction junction; ambient junction }
+    source { cpl 0deg; as-of "2026-12-24" }
+    // Page 3, "Suggested Pad Layout".
+    footprint "SMA" {
+        pad 1 rect 1.52mm x 1.68mm at -1.965mm 0mm
+        pad 2 rect 1.52mm x 1.68mm at 1.965mm 0mm
+        pin1 -3.1mm 0mm
+    }
+    footprint "SOD-123" {
+        pad 1 rect 0.8mm x 1mm at -1.62mm 0mm
+        pad 2 rect 0.8mm x 1mm at 1.62mm 0mm
+        pin1 -2.4mm 0mm
+        body 2.8mm x 1.7mm x 1.25mm color "#202020"
+    }
+    body 4.5mm x 2.8mm x 2.45mm color "#202020"
+}

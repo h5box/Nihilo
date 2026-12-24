@@ -71,6 +71,8 @@ part SchmittInverter {
 part SchmittBuffer {
     class logic
     brief "One buffer with a Schmitt input, 1.65 V to 5.5 V, SOT-23-5"
+    // This output is low while one of these inputs is low.
+    param low-while-low text "Y: A"
     param family text lvc
     catalog "schmitt-buffer.csv"
     cell in { supply VCC; vih 0.56 0.28V; vil 0.37 -0.295V; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 4.5pF; leakage 5uA; required }
@@ -98,6 +100,8 @@ part SchmittBuffer {
 part And2 {
     class logic
     brief "One AND gate with two inputs, 1.65 V to 5.5 V, SOT-23-5"
+    // This output is low while one of these inputs is low.
+    param low-while-low text "Y: A B"
     param family text lvc
     catalog "and2.csv"
     cell in { supply VCC; vih 0.7; vil 0.22; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 4pF; leakage 5uA; required }
@@ -171,7 +175,7 @@ part DualBuffer241 {
     // Not the wider DGK that is sold as VSSOP-8 as well.
     footprint "VSSOP-8-DCU" {
         dual 8 pitch 0.5mm span 3.1mm pad 0.85mm x 0.3mm
-        pin1 -2mm 1.2mm
+        pin1 -2.2mm 1.2mm
     }
     body 2.3mm x 2mm x 0.9mm color "#202020"
 }

@@ -436,6 +436,30 @@ fn sockets_at_every_edge() {
     assert!(text.contains("No two opposite edges are free") && text.contains("Ask the support") && text.contains("16.42 USD"), "{text}");
 }
 
+/// Motors and batteries are bought and connected; nobody solders or places them.
+#[test]
+fn what_hangs_on_the_board() {
+    let source = "use connector/header\n part Motor { class motor\n off-board\n brief \"motor with brushes\"\n \
+                  source { maker \"Works\"; mpn \"M-130\"; supplier \"Motor shop\"; price 1.20USD; price 0.90USD from 10 }\n \
+                  pin 1 A passive\n pin 2 B passive\n body 20mm x 25mm x 15mm }\n \
+                  device Fan { net V5 5V\n net GND ground\n motor: Motor\n plug: Header4\n r: Res(1k)\n motor.A -- V5\n motor.B -- GND\n \
+                  plug.P1 -- V5\n plug.P2 -- GND\n r.A -- V5\n r.B -- GND\n board { size 40mm x 40mm } }";
+    let mut project = nihilo_lang::Project::detached();
+    project.overlay.insert("hw/main.nhl".into(), source.into());
+    let c = nihilo_lang::compile(&project);
+    let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+    let l = nihilo_fab::layout(&d, &Default::default()).unwrap_or_else(|e| panic!("{}", e.render(&c.sources)));
+    assert_eq!(l.placements.len(), d.parts.len() - 1);
+    let s = Read::new(order_sheet(&d, &l, 10));
+    let row = |t: &str| tables(s.section(t))[0][1..].to_vec();
+    let motor = d.parts[d.part_by_path("motor").unwrap()].refdes.clone();
+    let wanted = [motor.as_str(), "motor with brushes, Works M-130", "Motor shop", "10", "9.00"].map(String::from);
+    assert_eq!(row("What you buy and connect to the board"), [wanted.to_vec()]);
+    for title in ["What you buy and solder yourself", "Compare the parts"] {
+        assert!(!s.has(title) || !s.flat(title).contains("M-130"), "{title}");
+    }
+}
+
 /// No parts at all, and only such that a person fits.
 #[test]
 fn without_assembler() {

@@ -1,0 +1,24 @@
+// Filled through 100 ohm: after one time constant, 100 ohm x 100 uF, 1 - 1/e of the voltage is there.
+use capacitor/rvt
+use passive
+use world/bench-supply
+
+device Bulk {
+    net VIN 3.3V
+    net TOP 3.3V
+    net GND ground
+    VIN -- r: Res(100ohm) -- TOP
+    TOP -- c: Electrolytic(100uF, 50V) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario fills for 60ms {
+    at 0s set supply.volts 3.3V
+    expect volts TOP 2.05V..2.12V from 9.95ms to 10.05ms
+    expect volts TOP 3.27V..3.3V from 55ms
+}

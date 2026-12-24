@@ -1,0 +1,55 @@
+// The maker's example for 5 V, with an output capacitor that does not change with the voltage: the same circuit
+// as buck.cir.
+use passive
+use power/tps54202
+use bench
+use world/bench-supply
+use world/bench-load
+
+device Referee {
+    net MAIN 12V
+    net VOUT 5V
+    net SW
+    net BOOT
+    net FB
+    net GND ground
+    u: Tps54202
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.SW -- SW
+    u.BOOT -- BOOT
+    u.FB -- FB
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    BOOT -- cboot: Cap(100nF) -- SW
+    VOUT -- upper: Res(100k) -- FB
+    harness {
+        out: BenchFarads(88uF)
+        out.A -- VOUT
+        out.B -- GND
+        coil: BenchCoil(15uH)
+        coil.A -- SW
+        coil.B -- VOUT
+        lead: BenchFarads(75pF)
+        lead.A -- VOUT
+        lead.B -- FB
+        lower: BenchOhms(13.3k)
+        lower.A -- FB
+        lower.B -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+}
+
+// It starts, takes a step up and one down, and then more than its limit allows.
+scenario all for 9ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 1ms set load.amps 0.5A
+    at 6.5ms set load.amps 1.5A over 4us
+    at 7.5ms set load.amps 0.5A over 4us
+    at 8.5ms set load.amps 4A over 4us
+}

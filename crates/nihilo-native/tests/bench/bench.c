@@ -33,6 +33,12 @@ typedef struct talker {
     uint32_t got;
 } talker;
 
+typedef struct bench_shaft {
+    nh_time at;
+    double angle, speed, torque, inertia, low, high;
+    bool stops;
+} bench_shaft;
+
 struct bench {
     nh_part part;
     const nh_model *m;
@@ -41,9 +47,12 @@ struct bench {
     nh_time now, wake;
     int pins;
     nh_out wire[MAX_PINS], drive[MAX_PINS], pull[MAX_PINS];
+    bool hears_pulses[MAX_PINS];
+    bench_train train[MAX_PINS];
     bool pulled_up[MAX_PINS], level[MAX_PINS], told[MAX_PINS];
-    double volts[MAX_PINS], load[MAX_PINS], hertz[MAX_PINS], duty[MAX_PINS];
-    double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES];
+    double volts[MAX_PINS], load[MAX_PINS];
+    double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES], amps[MAX_VALUES];
+    bench_shaft shaft[MAX_PINS];
     double ambient;
     bool settling;
     int moves;  /* of the state, one for each call of the model */
@@ -149,7 +158,8 @@ void bench_stimulus(bench *b, int index, double value) {
 
 void bench_pwm(bench *b, int pin, double hertz, double duty) {
     bench_check(b->on && b->m->pwm, "the model hears pulses", __FILE__, __LINE__);
-    b->m->pwm(&b->part, moved(b), pin, hertz, duty);
+    nh_pulses pulses = {.start = b->now, .hertz = hertz, .duty = duty};
+    bench_check(b->m->pwm(&b->part, moved(b), pin, &pulses), "the model does without the edges", __FILE__, __LINE__);
     settle(b);
 }
 
@@ -190,6 +200,10 @@ void bench_pull_up(bench *b, int pin) {
 
 void bench_volts(bench *b, int pin, double volts) {
     b->volts[pin] = volts;
+}
+
+void bench_amps(bench *b, int element, double amps) {
+    b->amps[element] = amps;
 }
 
 void bench_console(bench *b, uint8_t byte) {
@@ -251,7 +265,7 @@ static bool spi_step(bench *b, talker *t, const nh_msg *m) {
 }
 
 static nh_time send_due(const talker *t) {
-    if (!t->queued || !t->kind || t->kind == NH_CAN)
+    if (!t->queued || !t->kind || t->kind == NH_CAN || t->kind == NH_USBFS)
         return NH_NEVER;
     return t->sending ? t->begun + (nh_time)t->step * t->queue[0].bit_ps / (t->kind == NH_SPI ? 2 : 1) : t->begun;
 }
@@ -398,8 +412,8 @@ nh_out bench_pulls(const bench *b, int pin) {
 }
 double bench_hertz(const bench *b, int pin, double *duty) {
     if (duty)
-        *duty = b->duty[pin];
-    return b->hertz[pin];
+        *duty = b->train[pin].duty;
+    return b->train[pin].hertz;
 }
 bool bench_level(const bench *b, int pin) {
     return b->level[pin];
@@ -490,17 +504,35 @@ void nh_wake_at(nh_part *p, nh_time t) {
     p->b->wake = t;
 }
 void nh_drive(nh_part *p, int pin, nh_out out) {
-    p->b->hertz[pin] = p->b->duty[pin] = 0;
     p->b->drive[pin] = out;
+    p->b->train[pin].hertz = p->b->train[pin].duty = 0;
 }
-/* The net rests at low, as between parts that all have pwm(). */
-void nh_pwm(nh_part *p, int pin, double hertz, double duty) {
-    nh_drive(p, pin, NH_LOW);
-    p->b->hertz[pin] = hertz;
-    p->b->duty[pin] = duty;
+/* There are no transfers here, only edges; what passes them on is tried in a device. */
+void nh_pass(nh_part *p, int from, int to, nh_time delay, bool on) {
+    (void)p, (void)from, (void)to, (void)delay, (void)on;
 }
 void nh_pull(nh_part *p, int pin, nh_out pull) {
     p->b->pull[pin] = pull;
+}
+/* The net rests at low, as between parts that all have pwm(). */
+static void pulse(nh_part *p, int pin, double hertz, double duty, bool around) {
+    nh_drive(p, pin, NH_LOW);
+    p->b->train[pin] = (bench_train){p->b->now, hertz, duty, around, p->b->train[pin].times + 1};
+}
+void nh_pwm(nh_part *p, int pin, double hertz, double duty) {
+    pulse(p, pin, hertz, duty, false);
+}
+void nh_pwm_around(nh_part *p, int pin, double hertz, double duty) {
+    pulse(p, pin, hertz, duty, true);
+}
+bool nh_pulses_heard(nh_part *p, int pin) {
+    return p->b->hears_pulses[pin];
+}
+void bench_hears_pulses(bench *b, int pin, bool on) {
+    b->hears_pulses[pin] = on;
+}
+bench_train bench_pulses(const bench *b, int pin) {
+    return b->train[pin];
 }
 bool nh_level(nh_part *p, int pin) {
     return p->b->level[pin];
@@ -509,9 +541,51 @@ double nh_volts(nh_part *p, int pin) {
     double v = p->b->volts[pin];
     return isnan(v) ? (p->b->level[pin] ? 3.3 : 0) : v;
 }
+double nh_amps(nh_part *p, int element) {
+    return p->b->amps[element];
+}
 void nh_load(nh_part *p, int pin, double amps) {
     p->b->load[pin] = amps;
 }
+
+/* A shaft on its own: nothing but the part hangs on it. */
+static bench_shaft *shaft_of(nh_part *p, int pin) {
+    bench_shaft *s = &p->b->shaft[pin];
+    double t = (double)(p->b->now - s->at) * 1e-12;
+    s->at = p->b->now;
+    if (!(s->inertia > 0))
+        return s;
+    double faster = s->torque / s->inertia, to = s->angle + (s->speed + faster * t / 2) * t;
+    s->speed += faster * t;
+    bool stands = s->stops && (to < s->low || to > s->high);
+    s->angle = !stands ? to : to < s->low ? s->low : s->high;
+    s->speed = stands ? 0 : s->speed;
+    return s;
+}
+double nh_angle(nh_part *p, int pin) {
+    return shaft_of(p, pin)->angle;
+}
+double nh_speed(nh_part *p, int pin) {
+    return shaft_of(p, pin)->speed;
+}
+void nh_torque(nh_part *p, int pin, double newton_metres) {
+    shaft_of(p, pin)->torque = newton_metres;
+}
+void nh_inertia(nh_part *p, int pin, double kgm2) {
+    shaft_of(p, pin)->inertia = kgm2;
+}
+void nh_stops(nh_part *p, int pin, double lowest, double highest) {
+    bench_shaft *s = shaft_of(p, pin);
+    bench_check(lowest <= highest, "the stops are in order, for which the runtime ends otherwise", __FILE__, __LINE__);
+    s->stops = true;
+    s->low = lowest;
+    s->high = highest;
+}
+nh_shaft_load nh_on_shaft(nh_part *p, int pin) {
+    (void)p, (void)pin;
+    return (nh_shaft_load){0, 0};
+}
+
 double nh_stimulus(nh_part *p, int index) {
     double v = p->b->stimulus[index];
     return isnan(v) ? p->b->ambient : v;
@@ -554,6 +628,10 @@ bool nh_can_send(nh_part *p, int port) {
 }
 bool nh_hearing(nh_part *p, int port) {
     return p->b->talker[port].heard;
+}
+bool nh_passed_on(nh_part *p, int port) {
+    (void)p, (void)port;
+    return false; /* no transceiver here */
 }
 void bench_hearing(bench *b, int port, bool someone) {
     b->talker[port].heard = someone;

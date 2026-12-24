@@ -250,7 +250,7 @@ fn unread(d: &Design, all: &[Firmware]) -> BTreeSet<String> {
         let read = |id: PartId| all.iter().any(|f| f.chip == chip && f.value_parts.contains(&id));
         let mut add = |name: String| unread.insert(told_as(d, chip, &name));
         for (id, _) in d.real_parts().filter(|(id, _)| !read(*id)) {
-            d.value_macros(chip, id).into_iter().for_each(|name| {
+            d.value_macros(id).into_iter().for_each(|name| {
                 add(name);
             });
         }

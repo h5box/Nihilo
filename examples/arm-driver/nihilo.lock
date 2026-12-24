@@ -1,0 +1,136 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages.arm-bench]
+version = "1.0.0"
+sha256 = "e8d387f1afbad66794c06b8393ed4d25c15890e671a4fbe9d3e0b26dd85b948d"
+
+[packages."connector/amass"]
+version = "1.0.0"
+sha256 = "688182fc6d7927aeaefa2bc2c5fa94de77001f3189db6da416d4ef1fe3d7af7b"
+
+[packages."connector/jst-xh"]
+version = "1.0.0"
+sha256 = "c9e5d816056f9d739283a3af892423046caaa5090fdcd1b166569b154dfcd03d"
+
+[packages."connector/spox"]
+version = "1.0.0"
+sha256 = "5af297a2c7cf1d770e6ff73a8e8da54925dbc6fd924fc7ec54f7ebe9e21bab73"
+
+[packages."connector/usb-c"]
+version = "1.0.0"
+sha256 = "8a0958fda1ee8dbf781b96e4b392b2f0caf1af66cc3f22c9395165c7e6a9d9f7"
+
+[packages."diode/1n4148w"]
+version = "1.0.0"
+sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
+
+[packages."diode/b5819w"]
+version = "1.0.0"
+sha256 = "4eda251c7cea6e5d71d81aa395cdc3a94f9cae6a195f9174af97474f1097ad61"
+
+[packages."diode/esd5z12"]
+version = "1.0.0"
+sha256 = "0554ee9d029dc48b923511703826e304e913350c5e929c0dfef8abcfe6007b61"
+
+[packages."diode/esd5z5v0"]
+version = "1.0.0"
+sha256 = "9d1979830225fa9cf07a3c4731eaad935210cb0b58f6b9592c8a2f486c72203d"
+
+[packages."diode/smbj"]
+version = "1.0.0"
+sha256 = "4580b39d9fa4054b0b27ea8f2188c4c46b2dc22965e4019c94ce9d73a8cf7d51"
+
+[packages."diode/smf5v0a"]
+version = "1.0.0"
+sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
+
+[packages."firmware/sts-servo"]
+version = "1.0.0"
+sha256 = "b5257c1d0dc778afad31f64f505fd5fe9a7e1ea38dbce6dc05cdc754e93febc4"
+
+[packages."fuse/0451"]
+version = "1.0.0"
+sha256 = "3f9ad498e86f31e2038068ee241545056218d9ee6b9633da071ade948ea5f69f"
+
+[packages."led/indicator"]
+version = "1.0.0"
+sha256 = "6369849ea766e18559fab999054aea1238be20df72ab6abbd5b62bda28612b0c"
+
+[packages."logic/gate"]
+version = "1.0.0"
+sha256 = "50120d4f410eb3ff38023e78bc40deb182da8fdf6a1a82711219e73de7a6aea7"
+
+[packages."mcu/esp32c3"]
+version = "1.0.0"
+sha256 = "2f26a37714e6ef4341a4dce1b9da6689de3523944959e09c930a56776c2ea16f"
+
+[packages."model/regmap"]
+version = "1.0.0"
+sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
+
+[packages."monitor/ina226"]
+version = "1.0.0"
+sha256 = "8e14c4d25258ae5442ceaf42d987c602a92dcfc657b4c6f74710264d16af508c"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "ccd6dc816fceb01be4c86a76d923dcfb5770e996fa9fb72b534f50833f88fd75"
+
+[packages."passive/electrolytic"]
+version = "1.0.0"
+sha256 = "d1ea7774b5bf1c90e4fa6300ea50fb26db9e3263adcd20908eae5fd29e59a59a"
+
+[packages."passive/shunt"]
+version = "1.0.0"
+sha256 = "2dbce187d2e67411337786b3e9468ad589bcdae8c6839efaf2b0979fb845aad8"
+
+[packages."power/ap2112k"]
+version = "1.0.0"
+sha256 = "f8a11f02bace4b3cb4fd82068b95695dda0eb2d64b4c06bc1eac985ece20a2bf"
+
+[packages."power/l78m05"]
+version = "1.0.0"
+sha256 = "b993d61e20f36624f896fded1ecaa65c2f5070683f1130ddf209d54bec637436"
+
+[packages."power/lm74502"]
+version = "1.0.0"
+sha256 = "286e4a2a8153b7e9467d6fef045490157685bc34a0de87c5fd98a1944d56584a"
+
+[packages."servo/sts3215"]
+version = "1.0.0"
+sha256 = "3ddcf509a6f4a69c4f2b5172079a99efd6aeb3139631f963f557db3753b0078f"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "3ec13c5f003db5358beaed11367d49d1caac7f25c1a9affbe2356266c573eed6"
+
+[packages."transistor/mosfet"]
+version = "1.0.0"
+sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
+
+[packages."world/bench-load"]
+version = "1.0.0"
+sha256 = "7cf0316727006b465211fbb9c696c097a69cffd1b4d2eb8df64a7ff88763e8ce"
+
+[packages."world/computer"]
+version = "1.0.0"
+sha256 = "ff35b858ffcf18cd6324462378bee272957595d07b058cc4b2924302d7506f97"
+
+[packages."world/so101"]
+version = "1.0.0"
+sha256 = "df37ab026b5005ea3ead7fe80549c810aa751ed786aa180025fe9762cec39637"
+
+[packages."world/usb-host"]
+version = "1.0.0"
+sha256 = "e3ffd13c3d000b75c31c0baba8d54af0b4225e80bd6d8930cc2c03e49012720c"
+
+[pins]
+"mcu.allowed" = ["IO6"]
+"mcu.bus" = ["IO21", "IO20"]
+"mcu.button" = ["IO1"]
+"mcu.chain" = ["IO4"]
+"mcu.computer" = ["IO19", "IO18"]
+"mcu.sends" = ["IO7"]
+"mcu.sense" = ["IO10", "IO3"]
+"mcu.status" = ["IO0"]
+"mcu.supply" = ["IO5"]

@@ -1,0 +1,93 @@
+// The sensor on the bus of a real controller, with the driver of its package.
+use passive
+use mcu/ch32v003
+use imu/bno055
+use world/bench-supply
+use world/terminal
+
+device Bno {
+    net VDD 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- c0: Cap(100nF) -- GND
+    VDD -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    VDD -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+
+    imu: Bno055
+    imu.VDD -- VDD
+    imu.VDDIO -- VDD
+    imu.GND -- GND
+    imu.GNDIO -- GND
+    imu.PIN15 -- GND
+    imu.PIN16 -- GND
+    imu.PS0 -- GND
+    imu.PS1 -- GND
+    imu.COM2 -- GND
+    imu.COM3 -- GND
+    VDD -- r3: Res(10k) -- imu.nBOOT_LOAD_PIN
+    VDD -- r4: Res(10k) -- imu.nRESET
+    imu.CAP -- c1: Cap(100nF) -- GND
+    VDD -- c2: Cap(100nF) -- GND
+    mcu.i2c(bus) -- imu.i2c
+
+    harness {
+        supply: BenchSupply
+        supply.P -- VDD
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+// The board looks east and is tilted about its x as a triangle of 3, 4 and 5 is, by 36.87 degrees. Both sensors have
+// whole steps for that: gravity is (0, 1230, 1640) steps of 1/2048 g, and a field with 19.8 uT to the north and 45 uT
+// down is (-19.8, -45 x 0.6, -45 x 0.8).
+scenario where-it-points for 1100ms {
+    set supply.volts 3.3V
+    set imu.noise 0
+    set imu.accel_y 0.600586
+    set imu.accel_z 0.800781
+    set imu.field_x -19.8
+    set imu.field_y -27
+    set imu.field_z -36
+    set imu.temperature 40C
+    // With t = 18.435 degrees: cos 45 cos t, cos 45 sin t, -sin 45 sin t, -sin 45 cos t of 16384.
+    expect term "NDOF 1440 0 590 10991 3664 -3664 -10991 " by 700ms
+    // Without north it begins at 0: cos t and sin t.
+    expect term "IMU 0 0 590 15543 5181 0 0 " by 1000ms
+    expect term never "ERR"
+}
+
+// Flat on the table; from 1000 ms on it turns clockwise with 62.5 degrees a second, which
+// is a whole number of its steps, and is pushed along x.
+scenario how-it-turns for 1810ms {
+    set supply.volts 3.3V
+    set imu.noise 0
+    expect term "NDOF 0 0 0 16384 0 0 0 0 0 0 | 0 0 1000 0 0 0 255 25 " by 700ms
+    at 1000ms set imu.gyro_z -62.5
+    at 1720ms set imu.gyro_z 0
+    at 1720ms set imu.accel_x 0.5
+    // 45 degrees; the push is not taken for gravity.
+    expect term "IMU 720 0 0 15137 0 0 -6270 500 0 0 | 500 0 1000 0 0 0 " by 1800ms
+    expect term never "ERR"
+}
+
+// Not calibrated: the worst piece tells its errors. The profile holds what a calibration finds.
+scenario the-worst-at-rest for 1000ms {
+    set supply.volts 3.3V
+    set imu.noise 0
+    set imu.accel_bias 1
+    set imu.gyro_bias -1
+    set imu.field_bias 1
+    set imu.calibrated 1
+    // 150 mg and 3 degrees/s, which have 1/16 as their step.
+    expect term "| 150 150 1150 -3000 -3000 -3000 85 25 " by 700ms
+    // From here on it knows: 150 mg, 40 uT of 16 steps, 3 degrees/s of 16 steps.
+    at 580ms set imu.calibrated 3
+    expect term "OFF 150 150 150 640 640 640 -48 -48 -48 " by 800ms
+    expect term "| 0 0 1000 0 0 0 252 25 " by 1000ms
+    expect term never "ERR"
+}

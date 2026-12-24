@@ -382,6 +382,7 @@ fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
         firmware: d
             .mcus()
             .map(|chip| FirmwareUse {
+                watched: true,
                 chip,
                 busy: 0.183,
                 instructions: 21_000_000,
@@ -579,6 +580,8 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
             second_at: None,
             via: None,
             second_via: None,
+            solved_kelvin: None,
+            second_solved_kelvin: None,
             paths: Paths::Fed,
         })
     });
@@ -619,6 +622,7 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         thermal: Some(thermal),
         lasting: None,
         endurance: None,
+        ten_minutes: None,
         rails: rails.collect(),
         shunts: Vec::new(),
         hot_loops: Vec::new(),
@@ -714,7 +718,10 @@ pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
     ];
     if thinks(d) {
         steps.extend([
-            step("firmware", TestAction::Flash { net: net("mcu.PD1"), image: format!("{}.bin", d.name), sha256: "00".repeat(32) }),
+            step(
+                "firmware",
+                TestAction::Flash { net: net("mcu.PD1"), clock: None, image: format!("{}.bin", d.name), sha256: "00".repeat(32) },
+            ),
             step("greeting", expect(format!("{} {}", d.name, d.version), 2.0)),
             step("sensor", expect("T=".into(), 1.5)),
         ]);

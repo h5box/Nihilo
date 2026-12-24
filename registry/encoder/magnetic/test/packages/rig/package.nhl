@@ -54,3 +54,13 @@ part Eye {
     brief "Looks at a level"
     pin 1 X passive
 }
+
+part Flywheel {
+    class harness
+    brief "100 g cm2 on a shaft, and a torque that turns them"
+    pin 1 SHAFT analog
+    port shaft SHAFT { shaft SHAFT }
+    param inertia number 0.00001
+    stimulus torque 0 -1..1 "Nm"
+    behavior "flywheel.c" { symbol flywheel }
+}

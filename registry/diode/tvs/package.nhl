@@ -1,0 +1,39 @@
+package "1.0.0"
+brief "Surge clamps for supplies, 5 V to 58 V, 400 W and 600 W"
+
+// Datasheets SMAJ series, Rev 2.2, and SMBJ series, Rev 1.1, of Zhuhai Hongjiacheng, pages 1, 2 and 4.
+part Tvs {
+    class diode
+    brief "unidirectional TVS"
+    // The highest voltage at which it does nothing. It clamps far above: a part behind `Tvs(24V)`
+    // sees up to 38.9 V.
+    param standoff voltage
+    // Of a pulse 10/1000 us.
+    param pulse power at-least 400W
+    catalog "tvs.csv"
+    pin 2 A passive
+    pin 1 K passive
+    // Written from the protected line to ground: `VIN -- tvs: Tvs(24V) -- GND`.
+    through K A
+    // Reverse: breakdown in the middle of what the table allows, and the slope that meets the highest
+    // clamping voltage at the largest pulse. Capacitance at stand-off, read from figure 4. Forward: 0.7 V
+    // at 10 mA is an estimate, the slope meets the highest 3.5 V at 25 A.
+    model { diode d A K is 1.8e-14A n 1 rs 0.105ohm cj cj bv bv rbv rbv }
+    // `watts` is what brings the junction from 25 C to 150 C in still air.
+    rating { peak-amps ipp; watts watts; theta-ja theta; junction -55C..150C; ambient -55C..150C; esd-contact 30kV }
+    source { maker "Zhuhai Hongjiacheng"; cpl 0deg; as-of "2026-12-24" }
+    // Pages 2, "Package Outline Dimensions": both series give the same lands.
+    footprint "SMB" {
+        pad 1 rect 2.1mm x 2.26mm at -2.42mm 0mm
+        pad 2 rect 2.1mm x 2.26mm at 2.42mm 0mm
+        pin1 -3.85mm 0mm
+        body 4.85mm x 3.94mm x 2.65mm color "#202020"
+    }
+    footprint "SMA" {
+        pad 1 rect 2.1mm x 2.26mm at -2.42mm 0mm
+        pad 2 rect 2.1mm x 2.26mm at 2.42mm 0mm
+        pin1 -3.85mm 0mm
+        body 4.65mm x 2.85mm x 2.41mm color "#202020"
+    }
+    body 4.85mm x 3.94mm x 2.65mm color "#202020"
+}

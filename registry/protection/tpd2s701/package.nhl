@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "Keeps 5 V and sparks at the data contacts of a USB socket away from the chip behind it"
+use passive
+
+// Texas Instruments SLLSEY0A (TPD2S701-Q1), pages 3 to 11, 16 to 19. Typical values. Two transistors between socket
+// and chip open when a data line rises above 1.25 times VREF, and are open while VPWR or VREF is missing.
+// Only mode 0: MODE at ground, and VREF is the supply of the chip behind. Left out: that it gets too hot, and the
+// leakage of 120 uA at 18 V.
+part Tpd2s701 {
+    class other
+    brief "TPD2S701-Q1, two data lines, spark clamp and switch-off at 4.1 V, WSON-10"
+    // Up to 3.6 V as a signal, 7.7 V for long.
+    pin 1 VDM input supply VREF vih 1.25 vil 1.242 absolute -0.3V..7.7V capacitance 4pF leakage 4uA
+    pin 2 VDP input supply VREF vih 1.25 vil 1.242 absolute -0.3V..7.7V capacitance 4pF leakage 4uA
+    // The datasheet names no net for the pad 11. Ground is an assumption.
+    pin 3 11 GND ground
+    pin 4 FLT open-drain vih 2V vil 0.8V drive 130ohm max 3mA absolute -0.3V..7.7V
+    pin 5 EN input vih 1.2V vil 0.8V absolute -0.3V..7.7V leakage 1uA required
+    pin 6 MODE passive absolute -0.3V..7.7V
+    pin 7 VPWR power-in operating 4.5V..7V absolute -0.3V..7.7V
+    pin 8 VREF power-in operating 3V..3.6V absolute -0.3V..6V
+    pin 9 DP passive
+    pin 10 DM passive
+    need decoupling VPWR 1uF within 6mm
+    need decoupling VREF 1uF within 6mm
+    // The clamps at the socket: figure 6 for the voltage, figures 2 and 3 for the slope, 20 to 25 V at the 16 A which a
+    // spark of 8 kV has after 30 ns. Those behind: equation 4, 0.7 V and 1 V above VREF. With
+    // 16 A of either sign the model has 22 V and -2.6 V at the socket, and 5.2 V at the chip.
+    model {
+        diode zm GND VDM is 1e-12A n 1 rs 0.12ohm cj 4pF bv 21.5V rbv 0.05ohm
+        diode zp GND VDP is 1e-12A n 1 rs 0.12ohm cj 4pF bv 21.5V rbv 0.05ohm
+        switch qm VDM DM ron 4ohm roff 1Gohm closed 0
+        switch qp VDP DP ron 4ohm roff 1Gohm closed 0
+        diode um DM VREF is 1e-12A n 1 rs 0.25ohm
+        diode up DP VREF is 1e-12A n 1 rs 0.25ohm
+        diode lm GND DM is 1e-12A n 1 rs 0.25ohm
+        diode lp GND DP is 1e-12A n 1 rs 0.25ohm
+    }
+    behavior "guard.c" { symbol guard_switch; supply VPWR on 3.95V off 3.65V }
+    rating { theta-ja 61.5C/W; ambient -40C..125C; esd-hbm 2kV; esd-contact 8kV }
+    source {
+        maker "Texas Instruments"; mpn "TPD2S701QDSKRQ1"; lcsc "C2865204"
+        cpl 0deg
+        price 1.1048USD
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tpd2s701-q1.pdf"
+    }
+    // Page 33 of the file, DSK0010A.
+    footprint "WSON-10-2.5x2.5" {
+        dual 10 pitch 0.5mm span 2.3mm pad 0.6mm x 0.25mm rect
+        pad 11 rect 1.2mm x 2mm at 0mm 0mm
+        pin1 -1.75mm 1.6mm
+    }
+    body 2.5mm x 2.5mm x 0.8mm color "#202020"
+}

@@ -60,8 +60,8 @@ int hal_adc_mv(hal_adc in) {
     SARADC_ONETIME = sample;
     SARADC_INT_CLR = SARADC1_DONE;
     /* The controller runs at 5 MHz and has to see the start rise: three of its clocks in ESP-IDF */
-    uint32_t since = hal_cycles();
-    while (hal_cycles() - since < 48) {
+    uint32_t since = cycles_now();
+    while (cycles_now() - since < 48) {
     }
     SARADC_ONETIME = sample | SARADC_ONETIME_START;
     while (!(SARADC_INT_RAW & SARADC1_DONE)) {

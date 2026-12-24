@@ -1,0 +1,8 @@
+# No document names the wires of the motor: three alike, which are found by turning it. The numbers are ours.
+pad,name,kind
+1,U,passive
+2,V,passive
+3,W,passive
+4,T1,passive
+5,T2,passive
+6,SHAFT,passive

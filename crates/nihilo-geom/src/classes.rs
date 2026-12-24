@@ -1,7 +1,8 @@
 //! What the current, the voltage and the impedance of a net ask of its copper.
 
 use crate::impedance::Section;
-use nihilo_ir::{BoardSpec, Copper, Design, NetId, NetPair};
+use nihilo_ir::{BoardSpec, Copper, Design, NetClass, NetId, NetPair, Pad, PartId};
+use std::sync::{Mutex, PoisonError};
 
 /// Kelvin by which a track may get warmer than the board around it.
 pub const WARMER_K: f64 = 10.0;
@@ -31,6 +32,23 @@ pub fn vias_for(board: &BoardSpec, amps: f64) -> usize {
     (amps / via_amps(board.rules.via_drill_mm)).ceil() as usize
 }
 
+/// Whether the pads of a net are joined solidly with its areas even where a hole goes through
+/// them. Spokes as wide as a supply track make soldering easy; there may be room for a single
+/// one, and all of the current goes through it.
+pub fn is_solid(board: &BoardSpec, class: &NetClass) -> bool {
+    let r = &board.rules;
+    let spoke = r.power_track_mm.max(r.track_mm);
+    class.amps.is_some_and(|amps| width_for_mm(board, Copper::TOP, amps) > spoke)
+}
+
+/// Whether narrow holes may go through a pad, though solder runs into them: one that leads heat
+/// away, or the tab of a part through which much flows. Beside the tab there is seldom room for
+/// as many vias as the current needs (TI, SLVA959B, puts them below the transistors as well).
+pub fn takes_vias(d: &Design, part: PartId, pad: &Pad) -> bool {
+    let (fp, net) = (d.footprint(part), d.pad_net(part, pad));
+    fp.is_thermal(pad) || fp.is_tab(pad) && net.is_some_and(|n| is_solid(&d.board, &d.nets[n].class))
+}
+
 /// The most volts that can stand between two nets: one may be off while the other is at
 /// its highest. A signal of which the source says nothing counts as ground.
 pub fn volts_between(d: &Design, a: NetId, b: NetId) -> f64 {
@@ -50,7 +68,7 @@ pub enum Between {
 }
 
 /// Millimetres that so many volts need between two nets, nothing up to [`HIGH_VOLTS`],
-/// where the factory's own limit is wider. By table 6-1 of IPC-2221 as an open program has
+/// where the factory's own limit is wider. By table 6-1 of IPC-2221 as pcb-toolkit has
 /// it, <https://docs.rs/crate/pcb-toolkit/latest/source/src/spacing.rs>: its rows B1, B4 and
 /// B2, the last two wider than in other copies of the table. Bare copper never gets less than
 /// covered copper, which that table has the other way round from 100 V to 150 V.
@@ -67,7 +85,7 @@ pub fn spacing_mm(volts: f64, at: Between) -> f64 {
     }
 }
 
-/// How the two tracks of a pair are laid outside.
+/// How the two tracks of a pair are laid in one layer.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PairForm {
     pub width_mm: f64,
@@ -82,23 +100,51 @@ const MASK_ER: f64 = 3.8;
 /// Wider tracks do not reach the pads of any plug or chip.
 const WIDEST_PAIR_MM: f64 = 1.0;
 
-/// Width and gap that give a pair its impedance on the layers outside, with ground on the
-/// next layer below and beside it. As close as the rules allow; if even the thinnest track
-/// is too wide for that, the two move apart.
-pub fn pair_form(board: &BoardSpec, ohms: f64) -> PairForm {
+/// The cross section of a pair in this layer, with an unbroken plane on the next layer, or
+/// inside on both next ones, and ground beside it.
+pub fn pair_section(board: &BoardSpec, layer: Copper, width: f64, gap: f64) -> Section {
+    let sheets = board.dielectrics();
+    let above = layer.index().checked_sub(1).map(|i| sheets[i]);
+    let below = sheets.get(layer.index()).copied();
+    let thick = board.copper_um_of(layer) * 1e-3;
+    let (near, far) = match (above, below) {
+        (Some(a), Some(b)) if a.mm < b.mm => (a, Some(b)),
+        (a, Some(b)) => (b, a),
+        (a, None) => (a.expect("a board has two layers at least"), None),
+    };
+    Section {
+        width,
+        gap,
+        thick,
+        height: near.mm,
+        er: near.er,
+        beside: Some(board.rules.clearance_mm),
+        mask: far.is_none().then_some((MASK_MM, MASK_ER)),
+        lid: far.map(|d| (thick + d.mm, d.er)),
+    }
+}
+
+/// Width and gap that give a pair its impedance in a layer, see [`pair_section`]. As close
+/// as the rules allow; if even the thinnest track is too wide for that, the two move apart.
+pub fn pair_form(board: &BoardSpec, layer: Copper, ohms: f64) -> PairForm {
+    /// What was found before, by the section with the least sizes and the ohms asked for,
+    /// on which alone it depends: every attempt at a layout and every check asks again, and
+    /// a dozen fields take most of a second.
+    static KNOWN: Mutex<Vec<(Section, f64, PairForm)>> = Mutex::new(Vec::new());
+    let asked = pair_section(board, layer, board.rules.track_mm, board.rules.clearance_mm);
+    let known = || KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    let before = known().iter().find(|(s, o, _)| *s == asked && *o == ohms).map(|(.., f)| *f);
+    before.unwrap_or_else(|| {
+        let form = find_form(board, layer, ohms);
+        known().push((asked, ohms, form));
+        form
+    })
+}
+
+fn find_form(board: &BoardSpec, layer: Copper, ohms: f64) -> PairForm {
     let r = &board.rules;
-    let below = board.dielectrics()[0];
     let made = |width: f64, gap: f64| {
-        let s = Section {
-            width,
-            gap,
-            thick: board.copper_um * 1e-3,
-            height: below.mm,
-            er: below.er,
-            beside: Some(r.clearance_mm),
-            mask: Some((MASK_MM, MASK_ER)),
-            lid: None,
-        };
+        let s = pair_section(board, layer, width, gap);
         PairForm { width_mm: width, gap_mm: gap, ohms: s.differential_ohms() }
     };
     // Hundredths of a millimetre: finer than any factory etches.
@@ -130,6 +176,7 @@ pub fn pair_of(d: &Design, net: NetId) -> Option<&NetPair> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nihilo_ir::DesignRules;
 
     /// The chart of IPC-2221 for 10 K: 1 A needs 0.30 mm of 35 um copper outside and 0.78 mm
     /// inside, as the calculators on the web say, <https://www.4pcb.com/trace-width-calculator.html>.
@@ -140,6 +187,14 @@ mod tests {
         // They count with 35 um inside as well.
         let inside = width_for_mm(&board, Copper(1), 1.0) * board.copper_um_of(Copper(1)) / 35.0;
         assert!((inside - 0.781).abs() < 0.005, "{inside}");
+    }
+
+    /// A spoke of 0.4 mm carries 1.23 A.
+    #[test]
+    fn solid_where_a_spoke_is_too_narrow() {
+        let class = |amps| NetClass { amps, ..NetClass::default() };
+        let board = BoardSpec { rules: DesignRules { power_track_mm: 0.4, ..DesignRules::default() }, ..BoardSpec::default() };
+        assert_eq!([None, Some(1.2), Some(1.3)].map(|amps| is_solid(&board, &class(amps))), [false, false, true]);
     }
 
     #[test]
@@ -169,11 +224,11 @@ mod tests {
         let four = BoardSpec { layers: 4, ..two.clone() };
         let mut thin = BoardSpec { stackup: Some("JLC04161H-1080".into()), ..four.clone() };
         // So close to ground a track as wide as usual has too few ohms at any distance.
-        let least = pair_form(&thin, 90.0);
+        let least = pair_form(&thin, Copper::TOP, 90.0);
         assert!(least.width_mm == thin.rules.track_mm && least.ohms < 80.0, "{least:?}");
         (thin.rules.track_mm, thin.rules.clearance_mm) = (0.1, 0.1);
         for (board, ohms) in [(&two, 90.0), (&four, 90.0), (&four, 100.0), (&four, 120.0), (&thin, 90.0), (&thin, 100.0)] {
-            let f = pair_form(board, ohms);
+            let f = pair_form(board, Copper::TOP, ohms);
             assert!((f.ohms / ohms - 1.0).abs() < 0.04, "{f:?} for {ohms}");
             assert!(f.width_mm >= board.rules.track_mm && f.gap_mm >= board.rules.clearance_mm, "{f:?}");
         }

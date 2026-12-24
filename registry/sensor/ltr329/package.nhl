@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "Small light sensor, 0.01 lx to 64 000 lx, without an interrupt"
+use passive
+use model/regmap
+use sensor/ltr303
+
+part Ltr329 {
+    class sensor
+    brief "Lite-On LTR-329ALS-01, light and infrared, I2C"
+    pin 1 VDD power-in operating 2.4V..3.6V absolute ..3.8V
+    pin 2 GND ground
+    // How low it gets is not in the sheet: 100 ohm is an estimate, 0.3 V at 3 mA.
+    pin 3 SDA open-drain vih 1.2V vil 0.6V drive 100ohm max 20mA absolute -0.5V..3.8V
+    pin 4 SCL input vih 1.2V vil 0.6V absolute -0.5V..3.8V
+    port i2c I2C { sda SDA; scl SCL; address 0x29; max 400kHz }
+    need decoupling VDD 1uF within 5mm
+
+    rating { ambient -30C..70C }
+    stimulus light 300 0..64000 "light on the sensor, in lux, of a cold white LED"
+    // What one sensor differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: counts high by all the datasheet allows, 30 %"
+    // Typically 100 ms, and with the slowest 1 s.
+    param start-up time 1s
+    // The sheet does not say from which voltage on it works; these are estimates.
+    behavior "sensor/ltr303/ltr303.c" { symbol ltr303; supply VDD on 2.3V off 1.8V }
+    driver "sensor/ltr303/ltr303_drv.c" "sensor/ltr303/ltr303_drv.h"
+    source {
+        maker "Lite-On"; mpn "LTR-329ALS-01"; lcsc "C284894"
+        cpl 0deg; look-for "the marked corner at pin 1"
+        price 0.5508USD; price 0.4386USD from 10; price 0.3826USD from 30
+        price 0.3265USD from 100; price 0.2935USD from 500; price 0.277USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/27381a4a4485d42352acd1f1e01ec243.pdf"
+        bake
+    }
+    footprint "LTR-329ALS" {
+        pad 1 rect 0.7mm x 0.75mm at -0.6mm -0.675mm
+        pad 2 rect 0.7mm x 0.75mm at 0.6mm -0.675mm
+        pad 3 rect 0.7mm x 0.75mm at 0.6mm 0.675mm
+        pad 4 rect 0.7mm x 0.75mm at -0.6mm 0.675mm
+        pin1 -1.35mm -1mm
+    }
+    body 2mm x 2mm x 0.7mm color "#d8dcd8"
+}

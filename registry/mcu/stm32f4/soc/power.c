@@ -35,6 +35,7 @@ static uint32_t rubbish(uint32_t n) {
 /* Everything returns to its initial value, the pin NRST goes low for a moment (RM 7.1.2), and the
  * core starts once it is high again. */
 static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
+    nh_core_reset(p);
     memset((char *)c + offsetof(chip, due), 0, sizeof *c - offsetof(chip, due));
     for (int i = 0; i < WAITS; i++)
         c->due[i] = NEVER;

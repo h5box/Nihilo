@@ -1,0 +1,33 @@
+// C004 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// The converter bears 6 V, and gets a tenth more.
+use display/tsc2046
+use world/bench-supply
+
+device Wrong {
+    net VIN 6.6V
+    net GND ground
+    t: Tsc2046
+    t.VCC -- VIN
+    t.IOVDD -- VIN
+    t.GND -- GND
+    t.CS -- VIN
+    t.DCLK -- GND
+    t.DIN -- GND
+    t.DOUT -- a: TestPoint
+    t.BUSY -- b: TestPoint
+    t.PENIRQ -- c: TestPoint
+    t.XP -- d: TestPoint
+    t.YP -- e: TestPoint
+    t.XN -- f: TestPoint
+    t.YN -- g: TestPoint
+    t.VREF -- h: TestPoint
+    t.VBAT -- GND
+    t.AUX -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

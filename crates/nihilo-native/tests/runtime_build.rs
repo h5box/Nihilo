@@ -76,6 +76,7 @@ fn only_what_changed_is_compiled() {
                 "wires.c",
                 "talk.c",
                 "shaft.c",
+                "nh_bodies.c",
                 "nh_math.c",
             ];
             let of_parts = ["chip.c", "terminal.c", "program.c", "? firmware.c", "firmware.c", "link"];
@@ -134,7 +135,7 @@ fn only_what_changed_is_compiled() {
 
 fn pieces(d: &nihilo_ir::Design) -> Pieces<'static> {
     let code = vec![Some(fake::program("blink", &[]))];
-    Pieces { circuit_files: fake::CIRCUIT, circuit: fake::circuit(d), code }
+    Pieces { circuit_files: fake::CIRCUIT, circuit: fake::circuit(d), code, bodies: None }
 }
 
 /// Nobody ever starts half a program, whoever builds what at the same time.

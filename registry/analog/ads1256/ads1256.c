@@ -454,15 +454,18 @@ static void clock(nh_part *p, chip *c, bool high) {
         nh_drive(p, PIN_DOUT, NH_Z);
 }
 
-static void pwm(nh_part *p, void *state, int pin, double hertz, double duty) {
-    chip *c = state;
-    (void)duty;
-    if (pin != PIN_XTAL1)
-        return;
+static void clock_runs(nh_part *p, chip *c, double hertz) {
     c->hertz = hertz;
     if (hertz > 0 && (hertz < 0.1e6 || hertz > 10e6))
         nh_fault(p, "XTAL1 has %.3f MHz: 0.1 MHz to 10 MHz are allowed", hertz / 1e6);
     ports(p, c);
+}
+
+static bool pwm(nh_part *p, void *state, int pin, const nh_pulses *pulses) {
+    if (pin != PIN_XTAL1)
+        return false;
+    clock_runs(p, state, pulses->hertz);
+    return true;
 }
 
 /* A clock that comes edge by edge counts once two periods in a row are the same. */
@@ -472,7 +475,7 @@ static void tick(nh_part *p, chip *c) {
     c->rose = now;
     double hertz = c->period ? (double)NH_S / (double)c->period : 0;
     if (before && fabs((double)before * hertz / (double)NH_S - 1) < 0.01 && fabs(hertz - c->hertz) > 0.01 * hertz)
-        pwm(p, c, PIN_XTAL1, hertz, 0.5);
+        clock_runs(p, c, hertz);
 }
 
 static void edge(nh_part *p, void *state, int pin, bool high) {

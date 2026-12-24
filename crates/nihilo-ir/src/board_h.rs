@@ -2,7 +2,7 @@
 //! `board.h`. The front end uses the list to find names that collide, the native
 //! back end to write the file.
 
-use crate::{Design, Interface, NetKind, PartClass, PartId, Quantity, Span, Unit};
+use crate::{BehaviorKind, Design, Interface, NetKind, PartClass, PartId, PinRef, Quantity, Span, Unit};
 use std::fmt::Write;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -36,7 +36,10 @@ impl Design {
         let mut remaps = std::collections::BTreeMap::new();
         for f in self.functions.iter().filter(|f| f.part == chip) {
             let part = &self.parts[f.part];
-            let pins: Vec<&str> = f.pins.iter().map(|(_, p)| self.def(f.part).pins[*p].name.as_str()).collect();
+            let pin = |p: usize| self.def(f.part).pins[p].name.as_str();
+            // The select line of a bus is a pin of its own: others have further ones.
+            let select = f.pins.iter().find(|(role, _)| f.interface == Interface::Spi && role == "cs").map(|(_, p)| *p);
+            let pins: Vec<&str> = f.pins.iter().filter(|(_, p)| Some(*p) != select).map(|(_, p)| pin(*p)).collect();
             let (pins, peripheral) = (pins.join(", "), &f.peripheral);
             let attr = |k: &str| f.attrs.get(k).copied().unwrap_or(0);
             let value = match f.interface {
@@ -53,6 +56,9 @@ impl Design {
             };
             let about = format!("{}.{}({})", part.path, f.interface.name(), f.label);
             add(&f.label, value, &about, f.origin.as_ref());
+            if let Some(select) = select.filter(|p| self.is_wired(f.part, *p)) {
+                add(&format!("{}_cs", f.label), format!("HAL_PIN({})", pin(select)), &format!("{about}.cs"), f.origin.as_ref());
+            }
             remaps.extend(f.remap.iter().map(|(k, v)| (k.clone(), *v)));
         }
         for (field, value) in remaps {
@@ -69,11 +75,11 @@ impl Design {
                 }
             }
         }
-        for (id, p) in self.real_parts() {
+        for (id, p) in self.delivered_parts() {
             for (param, q) in self.told(id) {
                 let Some((unit, value)) = whole(q) else { continue };
                 let about = joined([&p.path, param, &q.to_string()], " ");
-                for path in self.paths(chip, id) {
+                for path in self.names_for_firmware(id, id == chip) {
                     add(&joined([path, param, unit], "_"), format!("{value}"), &about, p.origin.as_ref());
                 }
             }
@@ -84,6 +90,18 @@ impl Design {
             }
         }
         out
+    }
+
+    /// The start-up code of a chip does not know what the source calls the chip, and asks for `chip`.
+    /// Of several, each asks for itself.
+    fn names_for_firmware(&self, id: PartId, runs_it: bool) -> impl Iterator<Item = &str> {
+        let path = self.parts[id].path.as_str();
+        [Some(path), (runs_it && path != "chip").then_some("chip")].into_iter().flatten()
+    }
+
+    /// Whether anything else hangs on this pin.
+    fn is_wired(&self, part: PartId, pin: usize) -> bool {
+        self.parts[part].pins[pin].is_some_and(|net| self.nets[net].pins.iter().any(|at| *at != PinRef { part, pin }))
     }
 
     /// The numbers of a part that firmware is told, with the names of their parameters.
@@ -97,29 +115,21 @@ impl Design {
         }
     }
 
-    /// What the macros of a part begin with. The drivers of a microcontroller cannot know how the
-    /// source calls it, so its parameters are there as those of `chip` too.
-    fn paths(&self, chip: PartId, id: PartId) -> Vec<&str> {
-        let own = self.parts[id].path.as_str();
-        [own].into_iter().chain((chip == id && macro_name(own) != "CHIP").then_some("chip")).collect()
-    }
-
-    /// All macros that follow from the values of this part in what `chip` is told, whatever
-    /// these are.
-    pub fn value_macros(&self, chip: PartId, id: PartId) -> Vec<String> {
+    /// All macros that follow from the values of this part, whatever these are.
+    pub fn value_macros(&self, id: PartId) -> Vec<String> {
         let units = |q: Quantity| match q.unit {
             Unit::Ohm => vec!["ohms", "milliohms"],
             Unit::One => vec!["", "milli"],
             _ => whole(q).map(|(unit, _)| unit).into_iter().collect(),
         };
-        let of = |path: &str| {
-            let name = |param: &str, u: &str| macro_name(&joined([path, param, u], "_"));
-            self.told(id)
-                .into_iter()
-                .flat_map(|(param, q)| units(q).into_iter().map(|u| name(param, u)).collect::<Vec<_>>())
-                .collect::<Vec<_>>()
-        };
-        self.paths(chip, id).into_iter().flat_map(of).collect()
+        let runs_it = matches!(self.def(id).behavior.as_ref().map(|b| &b.kind), Some(BehaviorKind::Mcu(_)));
+        let mut found = Vec::new();
+        for (param, q) in self.told(id) {
+            for path in self.names_for_firmware(id, runs_it) {
+                found.extend(units(q).into_iter().map(|u| macro_name(&joined([path, param, u], "_"))));
+            }
+        }
+        found
     }
 }
 

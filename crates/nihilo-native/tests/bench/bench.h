@@ -27,6 +27,8 @@ void bench_wire(bench *b, int pin, nh_out level);
 /* A resistor to the supply outside, as on a bus. */
 void bench_pull_up(bench *b, int pin);
 void bench_volts(bench *b, int pin, double volts);
+/* What nh_amps() tells of an element; 0 at the start. */
+void bench_amps(bench *b, int element, double amps);
 /* Somebody's nh_pwm() at this input. The model has to be on; hertz 0 ends it. */
 void bench_pwm(bench *b, int pin, double hertz, double duty);
 void bench_console(bench *b, uint8_t byte);
@@ -41,6 +43,16 @@ nh_out bench_pulls(const bench *b, int pin);
 double bench_hertz(const bench *b, int pin, double *duty); /* of nh_pwm(), or 0; `duty` may be NULL */
 bool bench_level(const bench *b, int pin);
 double bench_load(const bench *b, int pin);
+/* Pulse trains: whether nh_pulses_heard() says so of a pin, and the last one, which began at `at`; 0 Hz
+ * once an nh_drive() has ended it. `times`: calls so far. */
+typedef struct bench_train {
+    nh_time at;
+    double hertz, duty;
+    bool around;
+    int times;
+} bench_train;
+void bench_hears_pulses(bench *b, int pin, bool on);
+bench_train bench_pulses(const bench *b, int pin);
 double bench_tuned(const bench *b, int element_param); /* NAN: untouched */
 nh_frame bench_frame(bench *b);                        /* pixels stay valid until the next call */
 void *bench_state(bench *b);                           /* until the next callback */

@@ -4,7 +4,7 @@
 use crate::sheet::{Adjacent, Lattice, Sheet};
 use crate::stack::foils;
 use nihilo_geom::{Point, Rect, copper, place, point_segment};
-use nihilo_ir::{Design, Layout, NetId, PadKind, PinKind, PinRef};
+use nihilo_ir::{Design, Layout, NetId, PinKind, PinRef};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -139,7 +139,7 @@ impl<'a> Returns<'a> {
         let own = self.d.footprint(r.part).pads.iter().filter(|p| self.d.pad_pin(r.part, p) == Some(r));
         own.map(|pad| {
             let b = place::pad(at, pad).bounds();
-            let through = pad.kind == PadKind::Tht;
+            let through = pad.kind.is_plated();
             let board = &self.d.board;
             let on = board.coppers().map(|c| through || board.face(c).is_some_and(|face| at.pad_faces(pad).contains(&face))).collect();
             (on, ((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0))

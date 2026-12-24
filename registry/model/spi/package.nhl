@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "A part on SPI that takes words from a controller and from pins moved by hand; and firmware that does the latter"

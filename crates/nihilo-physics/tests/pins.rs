@@ -85,7 +85,7 @@ fn the_densest_copper_counts_in_every_scenario() {
     };
     let of = |runs: &[SimReport]| rails(&d, &l, runs).into_iter().find(|r| r.net == net(&d, "V")).unwrap();
     let hot = |rail: RailDrop| found(&d, vec![rail]).iter().any(|f| f.0 == "P003" && f.1 == Severity::Error);
-    let (long, thin) = (run("far", 1.5), run("near", 1.1));
+    let (long, thin) = (run("far", 1.5), run("near", 1.3));
     assert!(of(std::slice::from_ref(&long)).worst_volts > of(std::slice::from_ref(&thin)).worst_volts);
     assert!(hot(of(std::slice::from_ref(&thin))) && !hot(of(std::slice::from_ref(&long))));
     let both = of(&[long, thin]);
@@ -355,6 +355,47 @@ fn a_guess_is_no_error() {
     }
 }
 
+/// 3 A in a track of 0.6 mm: on bare laminate it gets far too warm. Over ground on the other side it does
+/// not, nor does a neck of 1 mm in a wide track, whatever the formula for a track by itself says of
+/// both. What the solver has here is held against finite elements and measurements elsewhere.
+#[test]
+fn a_track_is_not_alone_on_its_board() {
+    let (d, bare) = switch("", "");
+    let run = [carrying(&d, &[("q", 3.0)])];
+    let of_board = |l: &Layout| {
+        let alone: Vec<RailDrop> = rails(&d, l, &run).into_iter().filter(|r| r.net == net(&d, "SW")).collect();
+        let solved = warmed(&d, l, &run, alone.clone());
+        let said = |rails| of(&findings(&d, &PhysicsReport { rails, ..PhysicsReport::default() }).0, "P003");
+        println!("{:?} K, {:?} instead of {:?}", solved[0].solved_kelvin, said(solved.clone()), said(alone.clone()));
+        (said(alone), said(solved))
+    };
+    let mut thin = bare.clone();
+    joined(&d, &mut thin, 0.6, &["q.D", "j.P2"]);
+    assert_eq!(of_board(&thin), (vec![Severity::Error], vec![Severity::Error]));
+
+    let mut over = thin.clone();
+    over.pours.push(Pour { net: net(&d, "GND"), layer: Copper(1), polygons: vec![rectangle(1.0, 1.0, 98.0, 38.0)] });
+    assert_eq!(of_board(&over), (vec![Severity::Error], vec![Severity::Warning]));
+
+    // Whoever knows the currents himself is told the same.
+    let mut supply = d.clone();
+    supply.nets[net(&d, "SW")].kind = NetKind::Power;
+    let given = rail_drop(&supply, &over, &[(pin(&d, "j.P2"), -3.0), (pin(&d, "q.D"), 3.0)]);
+    let given = given.iter().find(|r| r.net == net(&d, "SW")).unwrap().solved_kelvin.unwrap();
+    assert!((22.0..29.0).contains(&given), "{given}");
+
+    let mut neck = bare.clone();
+    joined(&d, &mut neck, 4.0, &["q.D", "j.P2"]);
+    let all = neck.tracks.pop().unwrap();
+    let on = |share: f64| (all.from.0 + share * (all.to.0 - all.from.0), all.from.1 + share * (all.to.1 - all.from.1));
+    let half = 0.5 / (all.to.0 - all.from.0).hypot(all.to.1 - all.from.1);
+    let round = 4.0 * half;
+    neck.tracks.push(Track { to: on(0.5 - half - round), ..all });
+    neck.tracks.push(Track { from: on(0.5 + half + round), ..all });
+    neck.tracks.push(Track { from: on(0.5 - half - round), to: on(0.5 + half + round), width_mm: 0.5, ..all });
+    assert_eq!(of_board(&neck), (vec![Severity::Error], vec![]));
+}
+
 /// What the router is told before there is a layout is what the finding asks for afterwards.
 #[test]
 fn enough_copper_and_no_more() {
@@ -379,12 +420,14 @@ fn enough_copper_and_no_more() {
     }
     assert_eq!(demands(&d, &[carrying(&d, &[("q", 0.3)])]), []);
 
-    // Calculators after IPC-2221 say 283 mils for 10 A, 10 K and 35 um outside.
+    // For 10 A, 10 K and 35 um calculators after IPC-2221 say 283 mils, 7.2 mm. The chart of IPC-2152
+    // has (117.555 x 10^-0.913 + 1.15) x 10^(0.84 x 10^-0.108 + 1.159) = 1011 square mils, 18.6 mm.
+    // What others measured on wide tracks lies between the two, see `published.rs`.
     let ten = demands(&d, &[carrying(&d, &[("q", 10.0)])]);
     println!("{:.2} mm and {} vias for 10 A", ten[0].width_mm, ten[0].vias);
-    assert!((ten[0].width_mm / (283.0 * 0.0254) - 1.0).abs() < 0.01);
-    // One via of 0.3 mm is a track of 1.0 mm and 18 um: 0.048 x 10^0.44 x 27.9^0.725 = 1.48 A.
-    assert_eq!(ten[0].vias, 7);
+    assert!((7.2..18.6).contains(&ten[0].width_mm));
+    // One via of 0.25 mm with 8.55 A was measured to be 4 K warmer than its track.
+    assert_eq!(ten[0].vias, 2);
 }
 
 /// Whoever has laid a motor's current through a thin track does not move the parts around.
@@ -431,8 +474,8 @@ fn a_contact_carries_what_it_is_made_for() {
 }
 
 /// 20 A in a track of a signal, 100 A in each millimetre of its width. If it gave no heat away,
-/// it would melt after the time of Onderdonk's formula, from 25 C:
-/// 33 (I / A)^2 t = log10((1083 - 25) / (234 + 25) + 1), A in circular mils.
+/// it would reach the 300 C at which laminate goes after the time of Onderdonk's formula, from 25 C:
+/// 33 (I / A)^2 t = log10((300 - 25) / (234 + 25) + 1), A in circular mils.
 #[test]
 fn how_long_copper_lasts() {
     let (mut d, mut l) = switch("", "");
@@ -445,16 +488,16 @@ fn how_long_copper_lasts() {
         run.nodes[0].busy.push(busy);
         let found = findings(&d, &PhysicsReport { rails: rails(&d, &l, &[run]), ..PhysicsReport::default() }).0;
         let x = found.into_iter().find(|f| f.code == "P003").unwrap();
-        (x.message.clone(), x.data["melts_seconds"].as_f64())
+        (x.message.clone(), x.data["burns_seconds"].as_f64())
     };
     let (said, seconds) = of(20.0, 20.0);
     let circular_mils = 0.2 * 0.035 / 5.067e-4;
-    let alone = f64::log10((1083.0 - 25.0) / (234.0 + 25.0) + 1.0) / (33.0 * (20.0f64 / circular_mils).powi(2));
+    let alone = f64::log10((300.0 - 25.0) / (234.0 + 25.0) + 1.0) / (33.0 * (20.0f64 / circular_mils).powi(2));
     println!("{said}; Onderdonk {alone:.4} s");
     let seconds = seconds.unwrap();
-    assert!(said.contains("and melts after") && seconds > 0.98 * alone && seconds < 1.5 * alone, "{seconds}");
+    assert!(said.contains("and burns off the board after") && seconds > 0.98 * alone && seconds < 1.5 * alone, "{seconds}");
     let (said, _) = of(0.1, 20.0);
-    assert!(said.starts_with("in its worst second") && said.contains("it would melt after"), "{said}");
+    assert!(said.starts_with("in its worst second") && said.contains("and burns off the board after"), "{said}");
     let (said, none) = of(3.0, 3.0);
     assert!(said.contains("K warmer than the board") && none.is_none(), "{said}");
 }

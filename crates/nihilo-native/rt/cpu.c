@@ -54,15 +54,21 @@ void nh_core_slept(nh_core *k) {
 
 /* ----------------------------------------------------------------- running */
 
+static nh_page *pages_of(const nh_device *d, int core) {
+    return (nh_page *)((uint8_t *)(uintptr_t)d + nh_at.pages[core]);
+}
+
 void nh_core_run(nh_device *d, int core, nh_time stop) {
     nh_cpu *c = nh_cpu_at(d, core);
     nh_core *k = nh_core_at(d, core);
     const nh_firmware *f = nh_programs[core].firmware;
     int part = nh_chips[core];
     int64_t start = nh_cycle_of(c);
+    nh_time origin = c->epoch;
     c->sp_min = UINT32_MAX;
     c->retired = 0;
     nh_core_stack(d, core, c->x[f->stack]);
+    c->own = k->wrote ? (const uint8_t *)pages_of(d, core) - (const uint8_t *)c : 0;
     d->core = core;
     nh_core_stop(d, stop);
     nh_enter(part, "the firmware");
@@ -74,7 +80,9 @@ void nh_core_run(nh_device *d, int core, nh_time stop) {
     nh_core_stock(d, core);
     c->target = nh_cycle_of(c);
     c->budget = 0;
-    bool still = c->target == start && k->awake && !c->asleep && !d->stale && k->reach == nh_core_now(c);
+    /* What starts the core anew within the run, such as an exception, has done something. */
+    bool still =
+        c->epoch == origin && c->target == start && k->awake && !c->asleep && !d->stale && k->reach == nh_core_now(c);
     if (still && !nh_trouble()) {
         nh_die("`%s`: the translated firmware stands still at 0x%08x", nh_parts[part].path, c->pc);
     }
@@ -89,6 +97,22 @@ void nh_core_power(nh_device *d, int core) {
     k->reach = d->now;
     nh_core_slept(k);
     k->reach = 0;
+    k->hung = false;
+}
+
+/* The time in which the core stood has passed for it too. */
+void nh_core_goes_on(nh_device *d, int core) {
+    nh_core *k = nh_core_at(d, core);
+    nh_cpu *c = nh_cpu_at(d, core);
+    if (!k->hung) {
+        return;
+    }
+    k->hung = false;
+    if (k->awake && nh_core_now(c) < d->now) {
+        k->reach = c->epoch = d->now;
+        c->target = c->budget = 0;
+        c->counter = NH_NO_COUNTER;
+    }
 }
 
 /* ---------------------------------------------------------------- services */
@@ -146,16 +170,85 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
     stop_anew(x);
 }
 
+void nh_core_reset(nh_part *p) {
+    chip x = ready_chip(p, "nh_core_reset");
+    nh_core_goes_on(x.d, x.core);
+}
+
+/* Where it stands in the state. */
+static uint32_t cache_at(const nh_part *p, const nh_cpu *c, const void *cache, size_t size, size_t wanted,
+                         uint32_t fill, const char *service) {
+    size_t at = (size_t)((const uint8_t *)cache - (const uint8_t *)c), room = nh_parts[p->index].model->state_size;
+    if (wanted != size || size > room || at > room - size || fill > NH_FILL_MAX) {
+        nh_die("`%s`: %s() with %zu bytes and %u cycles for a line; its package asks for %zu bytes",
+               nh_parts[p->index].path, service, size, fill, wanted);
+    }
+    return (uint32_t)at;
+}
+
 void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill) {
     nh_cpu *c = ready_chip(p, "nh_core_cache").cpu;
     const nh_firmware *f = nh_firmware_of(p);
-    size_t at = (size_t)((const uint8_t *)cache - (const uint8_t *)c), room = nh_parts[p->index].model->state_size;
-    if ((f && f->cache != size) || size > room || at > room - size || fill > NH_FILL_MAX) {
-        nh_die("`%s`: nh_core_cache() with %zu bytes and %u cycles for a line; its package asks for %zu bytes",
-               nh_parts[p->index].path, size, fill, f ? f->cache : 0);
-    }
-    c->cache = (uint32_t)at;
+    c->cache = cache_at(p, c, cache, size, f ? f->cache : size, fill, "nh_core_cache");
     c->fill = fill;
+}
+
+void nh_core_data_cache(nh_part *p, void *cache, size_t size, uint32_t fill, uint32_t wait) {
+    nh_cpu *c = ready_chip(p, "nh_core_data_cache").cpu;
+    const nh_firmware *f = nh_firmware_of(p);
+    if (wait > NH_WAIT_MAX) {
+        nh_die("`%s`: nh_core_data_cache() with %u wait states", nh_parts[p->index].path, wait);
+    }
+    c->data_cache = cache_at(p, c, cache, size, f ? f->data_cache : size, fill, "nh_core_data_cache");
+    c->data_fill = fill;
+    c->data_wait = wait;
+}
+
+/* From the start of the flash; the model is wrong if not all of it is there. */
+static uint32_t in_flash(const nh_part *p, uint32_t address, uint32_t bytes, const char *service) {
+    const nh_firmware *f = nh_firmware_of(p);
+    if (!f || address - f->flash_base >= f->flash_size || bytes > f->flash_size - (address - f->flash_base)) {
+        nh_die("`%s`: %s() with %u bytes at 0x%08x, which are not in its flash", nh_parts[p->index].path, service,
+               bytes, address);
+    }
+    return address - f->flash_base;
+}
+
+void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes) {
+    chip x = chip_of(p, "nh_flash_load");
+    nh_flash_get(nh_firmware_of(p), pages_of(x.d, x.core), in_flash(p, address, bytes, "nh_flash_load"), to, bytes);
+}
+
+void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes) {
+    chip x = ready_chip(p, "nh_flash_store");
+    uint32_t at = in_flash(p, address, bytes, "nh_flash_store");
+    const char *wrong = nh_flash_put(nh_firmware_of(p), pages_of(x.d, x.core), at, from, bytes);
+    if (wrong) {
+        nh_fault(p, "%u bytes of the flash at 0x%08x are written: %s", bytes, address, wrong);
+        return;
+    }
+    nh_core_at(x.d, x.core)->wrote = true;
+    x.cpu->own = (const uint8_t *)pages_of(x.d, x.core) - (const uint8_t *)x.cpu;
+}
+
+void nh_flash_waits(nh_part *p, nh_time until) {
+    chip x = ready_chip(p, "nh_flash_waits");
+    x.cpu->flash_until = until;
+    if (x.d->running && x.d->core == x.core && !x.cpu->in_ram) {
+        nh_core_awaits_flash(p);
+    }
+}
+
+void nh_core_awaits_flash(nh_part *p) {
+    chip x = ready_chip(p, "nh_core_awaits_flash");
+    nh_cpu *c = x.cpu;
+    if (c->flash_until > nh_core_now(c)) {
+        c->epoch = c->flash_until;
+        c->target = c->budget = 0;
+        c->counter = NH_NO_COUNTER;
+        stop_anew(x);
+    }
+    c->flash_until = 0;
 }
 
 void nh_core_resume(nh_part *p, nh_time delay) {
@@ -165,6 +258,9 @@ void nh_core_resume(nh_part *p, nh_time delay) {
     const nh_firmware *f = nh_firmware_of(p);
     if (f && f->cache && !c->cache) {
         nh_die("`%s`: nh_core_resume() before nh_core_cache()", nh_parts[p->index].path);
+    }
+    if (f && f->data_cache && !c->data_cache) {
+        nh_die("`%s`: nh_core_resume() before nh_core_data_cache()", nh_parts[p->index].path);
     }
     if (!c->period_fs) {
         nh_die("`%s`: nh_core_resume() before nh_core_clock()", nh_parts[p->index].path);

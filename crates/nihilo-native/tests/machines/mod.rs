@@ -14,7 +14,14 @@ pub struct Made {
 pub fn made(root: &Path) -> Made {
     let Ok(Found::Machine(p)) = Found::load(root) else { panic!("{} is no machine", root.display()) };
     let c = compile_machine(&p);
-    let said = || c.diags.0.iter().chain(c.devices.iter().flat_map(|u| &u.compiled.diags.0)).collect::<Vec<_>>();
+    let said = || {
+        c.diags
+            .0
+            .iter()
+            .chain(c.devices.iter().flat_map(|u| &u.compiled.diags.0))
+            .filter(|d| d.severity == nihilo_ir::Severity::Error)
+            .collect::<Vec<_>>()
+    };
     let machine = c.machine.clone().unwrap_or_else(|| panic!("{:#?}", said()));
     let projects: Vec<&Project> = c.devices.iter().map(|u| &u.project).collect();
     let stand = Stand::build(&machine, &p.root, &projects).unwrap_or_else(|e| panic!("{:#?}", e.0));
@@ -41,6 +48,7 @@ impl Made {
     }
 
     /// A scenario in which something else happens too.
+    #[allow(dead_code)]
     pub fn with(&self, name: &str, more: &[(f64, MachineAction)]) -> MachineScenario {
         let mut sc = self.machine.scenarios.iter().find(|s| s.name == name).unwrap().clone();
         sc.steps.extend(more.iter().map(|(at, action)| MachineStep { at: *at, action: action.clone() }));
@@ -49,6 +57,7 @@ impl Made {
     }
 }
 
+#[allow(dead_code)]
 pub fn cut(cable: usize, wire: Option<usize>, hold: Option<f64>) -> MachineAction {
     MachineAction::Cut { cable, wire, hold }
 }

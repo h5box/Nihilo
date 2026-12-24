@@ -1,0 +1,27 @@
+# Read from the datasheets by a second reader who did not see the package.
+#
+# Bmi270: Bosch Sensortec BMI270 data sheet, BST-BMI270-DS000-05, revision 1.3, November 2020; LGA14
+part,what,pin,low,high,page
+Bmi270,absolute,SDO,-0.3V,-,18
+Bmi270,absolute,ASDx,-0.3V,-,18
+Bmi270,absolute,ASCx,-0.3V,-,18
+Bmi270,absolute,INT1,-0.3V,-,18
+Bmi270,absolute,VDDIO,-0.3V,4V,18
+Bmi270,absolute,VDD,-0.3V,4V,18
+Bmi270,absolute,INT2,-0.3V,-,18
+Bmi270,absolute,OCSB,-0.3V,-,18
+Bmi270,absolute,OSDO,-0.3V,-,18
+Bmi270,absolute,CSB,-0.3V,-,18
+Bmi270,absolute,SCx,-0.3V,-,18
+Bmi270,absolute,SDx,-0.3V,-,18
+# Bmi270: SDO, ASDx, ASCx, INT1, INT2, OCSB, OSDO, CSB, SCx, SDx high VDDIO + 0.3 V and in any case below 4 V ("VDDIO+0.3, <4"); the table names no pins, only "any Logic Pin", "Non-Supply Pin". GND and GNDIO have no rating of their own.
+Bmi270,operating,VDD,1.71V,3.6V,12
+Bmi270,operating,VDDIO,1.2V,3.6V,12
+# Bmi270: no max rows: no continuous or absolute maximum pin current is given; 2 mA (VDDIO >= 1.62 V) and 1.5 mA (below) on page 12 are only the conditions of VOL and VOH, for SPI.
+Bmi270,ambient,,-40C,85C,13
+# Bmi270: "Operating Temperature TA", taken as ambient. Passive storage -50 to 150 C (page 18) is not an operating limit. No thermal resistance and no junction temperature are given.
+Bmi270,esd-hbm,,,2kV,18
+# Bmi270: HBM at any pin, according to JESD47; CDM 500 V, MM 200 V.
+# Read later, by another reader who did not see the package either.
+# Bmi270: any non-supply pin: VDDIO + 0.3 V and below 4 V
+Bmi270,over-supply,ASCx ASDx CSB INT1 INT2 OCSB OSDO SCx SDO SDx,,0.3V,18

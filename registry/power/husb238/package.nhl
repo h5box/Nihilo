@@ -43,6 +43,7 @@ part Husb238 {
     }
     behavior "husb238.c" { symbol husb238; supply VIN on 3.1V off 2.9V }
     driver "husb238_drv.c" "husb238_drv.h"
+    // Page 7 gives 54 C/W to the case and does not say to which side, so the pad below has no number.
     rating { theta-ja 75C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 6kV }
     source {
         maker "Hynetek"; mpn "HUSB238_002DD"; lcsc "C7471904"

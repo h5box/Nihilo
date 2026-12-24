@@ -128,6 +128,34 @@ fn two_sockets_leave_each_other_room() {
     }
 }
 
+/// On a round board a socket ends at the chord as long as it is wide, with its pads on the board.
+#[test]
+fn sockets_look_out_of_a_round_board() {
+    let d = devices::design_of(
+        "use connector/usb-c, passive
+        device Disc {
+            net VBUS 5V
+            net GND ground
+            a: UsbC
+            b: UsbC
+            a.VBUS -- VBUS -- b.VBUS
+            a.GND -- GND -- b.GND
+            VBUS -- c: Cap(10uF) -- GND
+            a.CC1 -- ra: Res(5.1k) -- GND
+            b.CC1 -- rb: Res(5.1k) -- GND
+            board { circle 50mm; place a edge left }
+        }",
+    );
+    for seed in 1..=3 {
+        let l = layout(&d, &LayoutOptions { effort: 1, seed }).unwrap_or_else(|e| panic!("{}", said(&e)));
+        assert_eq!(faults(&d, &l), Vec::<String>::new(), "seed {seed}");
+        // A circle of 25 mm rises 25 - sqrt(25^2 - 4.47^2) = 0.403 mm above a chord of 8.94 mm.
+        let a = l.placement(d.part_by_path("a").unwrap()).unwrap();
+        let inside = a.x_mm - 3.185;
+        assert!((a.y_mm - 25.0).abs() > 0.5 || (0.4..0.61).contains(&inside), "{inside}");
+    }
+}
+
 #[test]
 fn lights_of_a_chain_stand_in_a_row() {
     let d = device("strip-8");

@@ -1,0 +1,25 @@
+// C004
+// Five cells and more at transistors for one: 22 V at drains that bear 20 V.
+use passive
+use battery/fs8205a
+use world/bench-supply
+
+device WrongFs8205a {
+    net CELL 4V
+    net PACK 22V
+    net GND ground
+    k: Fs8205a
+    k.S1 -- GND
+    k.G1 -- r1: Res(1k) -- CELL
+    k.S2 -- r2: Res(10k) -- CELL
+    k.G2 -- r4: Res(1k) -- CELL
+    k.D1_D2 -- PACK
+    harness {
+        pack: BenchSupply
+        pack.P -- PACK
+        pack.N -- GND
+        power: BenchSupply
+        power.P -- CELL
+        power.N -- GND
+    }
+}

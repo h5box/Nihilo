@@ -191,17 +191,31 @@ checksum, its stuffing and the pause before it; on swapped wires, or while the o
 arrives damaged. Which packet follows which, retries and time-outs are up to the models of both ends.
 
 Not everybody knows messages. If somebody on the way reads edges, and always in `exact`, a serial
-character is made of edges as well, and a port that hears messages samples characters that others
-make bit by bit.
+character and a word over SPI are made of edges as well. A part with `spi()` gets the word and is not told of
+the edges that belong to it; if none that is selected has `spi()`, the answer is what MISO is at the edges.
+A port that hears characters samples those that others make bit by bit.
 
-A pulse train (`nh_pwm`) is told to those who hear it if all of them take it as a message, and
-otherwise makes edges on the wire.
+A pulse train (`nh_pwm`, and `nh_pwm_around` with the pulse at both ends of the period) is told to those who hear it
+if all of them take it as a message; otherwise it makes edges on the wire. A part that is told may answer that it wants the
+edges, and may ask to be asked again (`nh_pulses_again`), always at the start of a period. A part that would
+rather make its edges itself, as a timer whose pulses change, asks before whether anybody is told (`nh_pulses_heard`). In `exact` there are always edges.
+
+### Radio
+
+A packet through the air (`nh_radio`) reaches every other part of the same device whose model has `radio()` and
+which is on, 100 us later, in the order of time and with the letters of the neighbour at equal times, by part.
+The runtime knows no names, distances, collisions or losses. `rt/nh_net.h` holds what a station, an access point and
+a computer behind it have agreed on: it stands for a finished network stack, whose user sees that a network is
+there or not, that a password is wrong, that bytes come in order or a connection ends, and no frames of
+802.11 or segments of TCP. Models that want to be told apart in the air bring a number of their own, for a
+model cannot know which part it is.
 
 ### Shafts
 
 What turns together is a net of `shaft` ports. `rt/shaft.c` adds up torques, moments of inertia,
 friction and stops, and has the angle and the speed between two changes in closed form, so a shaft
-costs nothing while nobody asks for it.
+costs nothing while nobody asks for it. `nh_on_shaft` tells a part what the others have said, for a
+gear or a servo whose losses depend on it.
 
 [analog.md](../crates/nihilo-native/rt/analog.md) has the equations, how the
 circuit is cut into clusters, and what is measured. A signal net with linear
@@ -222,7 +236,8 @@ those of one board do. Each unit's firmware is built in its own project, from th
     let stand = Stand::build(&machine, root, &projects)?;     // projects: of machine.designs
     let mut s = stand.start(Fidelity::Fast)?;                 // a Session of stand.whole.design
     let played = stand.play(&mut s, &machine.scenarios[0], &RunOptions::default())?;
-    played.checks[i]                                          // of expects[i]; None: about joints or heat
+    played.checks[i]                                          // of expects[i]; None: about heat
+    played.motion.links[stand.moving.joints[j]].angle         // of joint j at the times motion.at
 
 `Whole::part` and `Whole::net` lead from a unit to that design; `Whole::scenario` is the scenario without what is about
 joints. The grounds of all units are one node. A supply wire has the resistance of copper with that of the ground wires
@@ -230,10 +245,24 @@ added, and the inductance of two wires side by side; the resistance in parallel 
 current when the wire is cut. A signal wire has its resistance only. Each has a contact that the stimulus `wire<n>` of the
 cable opens. When the last ground wire between two units is cut, all wires between them open, since no current comes back.
 
+`rt/body.c` joins the bodies to the scheduler, in images of machines only: `NH_BODIES` is due every 0.5 ms and when an act begins or
+ends. Until then `nh_shaft_lend` has given each motor's shaft to the circuit with the inertia and the torque of all that hangs on
+it, and `shaft.c` moves it on whenever a part changes its torque. Then the bodies take the step with the mean of what the parts
+did. Friction and stops that parts state themselves act within the step; the inertia they state goes to the rotor. State
+of the bodies is in the block of the device, acts and motion on its tapes, so a snapshot holds them. `Moves` is what a scenario does
+to bodies, `Session::begin_moving` takes it. For runs without an end `Session::move_bodies` does the same at once, and
+`Stand::moved` is the motion since the last question.
+
+`Stand::film(&played.motion)` is a `nihilo_motion::Film` of it, 100 pictures a second with the torque of every gear;
+`film.page(title)` makes one page of HTML that needs nothing else. A motor with brushes, a gear of 20:1 and an arm agree with
+their equations within 0.003 rad over 0.4 s, with 2 degrees of play and a soft spring in the gear within 0.004 rad
+(`tests/machine_drive.rs`). The lever of the examples falls as in MuJoCo within 0.09 degrees, with the firmware and the circuits of its
+boards (`nihilo-motion`, `tests/machine.rs`).
+
 ### Bodies
 
-`rt/nh_bodies.c` moves a tree of links on hinges, slides and fixed joints, or free in space. It is not yet
-joined to the scheduler: whoever steps it says with which torque each motor turns, and reads angle and
+`rt/nh_bodies.c` moves a tree of links on hinges, slides and fixed joints, or free in space. Whoever steps it, in a machine
+`rt/body.c`, says with which torque each motor turns, and reads angle and
 speed (`nh_bodies.h` is the contract). The machine is a constant table that
 `nihilo_motion::Bodies::table` writes as C; what changes is one block without pointers, as everywhere.
 
@@ -269,6 +298,9 @@ A circuit takes many steps within one of the bodies. `nh_bodies_lend` gives it t
 an angle, a speed, an inertia and a constant torque with everything in them that hangs on it, rubs or stands at a
 stop. `nh_bodies_take` turns the speed that the circuit ends with into the mean torque of the motor, and after the step the
 shaft has that speed.
+
+The arm of `registry/world/so101` does the same in a device: its six joints are shafts, on which servos hang, and the
+engine is asked every millisecond.
 
 `nihilo_motion::mjcf` and `urdf` read robots and write them. MJCF takes everything but the losses of
 gears: a gear that gives way becomes a rotor of its own and a tendon with a dead band. URDF has no word
@@ -393,7 +425,9 @@ table in `nh_cpu.h`. It does not know which processor it translates for: an
 instruction set (the trait `InstructionSet` in `ops.rs`; `rv32.rs` is the one for RV32 with
 E or I, C, M, Zicsr) turns the bytes at an address into a list of operations - registers
 by number, loads, stores, arithmetic, flags, a guard, jumps, events - and says what classes
-of instructions cost and which registers are the stack pointer and its companions. The rules for such
+of instructions cost and which registers are the stack pointer and its companions. For RISC-V the package gives the numbers (`McuInfo.cycles`): the decoder looks at the instruction behind a load,
+and what a register of the chip takes longer than the RAM is charged where the address is known, at run time.
+A loop that waits learns from the first look ahead how many of its loads go to such registers. The rules for such
 lists stand at the head of `ops.rs`, and `Inst::check` tests them. Code it did not find ahead of time is interpreted by the
 same rules, one instruction at a time: `aot/table.rs` writes the same operations as numbers, for every
 halfword of the image, and `interp.c` carries them out, so there is one decoder for both ways. Code
@@ -415,10 +449,21 @@ With `McuInfo.cache` each line of flash from which code is fetched goes through 
 line used least recently, translated and interpreted alike: `NH_LINE` stands in a block where a line
 begins, `through_cache()` in front of an interpreted instruction. A line that is not there costs what
 the model has said; a run may end there, or the core would get further ahead than 64 cycles. Loops
-that only wait are left out only while all their lines are there. The cycles are compared with a count
-of our own over QEMU's list of executed instructions (`tests/aot_qemu.rs`, `tests/cpu/count.rs`).
+that only wait are left out only while all their lines are there. What is read from flash as data is paid
+for behind the load, `NH_READ` where the translator knows the address and has put the value in its place,
+`nh_image_read()` elsewhere, through the same lines or those of `McuInfo.data_cache`. The cycles are
+compared with a count of our own over QEMU's list of executed instructions and their registers
+(`tests/aot_qemu.rs`, `tests/cpu/count.rs`).
 Compiler and library decide where a loop crosses a line, so times change with every build as they do in
 the chip.
+
+A program may write the flash behind itself, `McuInfo.rewritable` bytes of it. The image is the same for
+all devices and constants of it are part of the translated code, so what would change the image is a
+fault. The pages that differ lie in the state of the device, beside the models (`nh_flash.h`): they stay
+when the supply goes, and a snapshot has them. The model of the chip decides what erasing and
+programming do and calls `nh_flash_store()`. With `nh_flash_waits()` the core stands still from the first
+moment on in which it needs something from flash: at once if the store stands in flash, later if it
+stands in RAM and goes on there.
 
 ### Cores by Arm
 
@@ -460,6 +505,29 @@ function in `rt/nh_thumb.h`. The decoder is compared with LLVM's disassembler
 (`tests/thumb_steps.rs`); whole programs of random instructions, as finished images, and programs in C
 have the same output as under QEMU, translated and interpreted (`tests/thumb/translated.rs`,
 `tests/aot_arm.rs`).
+
+### STM32
+
+All of them are one package, `registry/mcu/stm32`. `g431.c` and `g474.c` are tables of what one chip has:
+blocks of registers with address, clock enable and kind, interrupts, timers with their
+abilities, inputs of the converters. Each includes `soc.c`, which knows no chip, and that the kinds of
+blocks in `soc/`. A block gets reads and writes by offset only while its clock runs; outside of that
+the access is a fault, as in silicon nobody would answer. A block that is in the table and has no
+model says so when firmware touches it. Blocks that work in time have an alarm each; the one
+wake-up of the part is the earliest of all and of the core. Timers go from event to event, never
+cycle by cycle, and are compared at random with a second, slow description that does
+(`tests/stm32/timer.c`). All test programs run for each chip; `BIG` names the pads of the G474.
+
+The drivers in `fw/` reach registers through `stm32_io.h` only. The tests of `nihilo-native` put
+another file of that name in front of it and so run the same drivers on this computer against the
+model, with nested interrupts as the core takes them (`tests/stm32/program.h`).
+
+`crates/nihilo-native/tests/drivers` is one suite for the drivers of every chip. Each `NAME.nhl` is a
+device with a gap for the chip and scenarios that say what has to happen on its wires, and `NAME.c` its
+program, which knows `hal.h` and no chip. A new chip is one entry in `CHIPS` of `drivers.rs`: its package
+and how it gets its supplies. What a chip lacks its `hal_mcu.h` does not define as `HAL_HAS_..`; the
+suite then leaves the case out and says so. A second test compares the headers with the cases, so that no
+function is without one unnoticed. `NIHILO_DRIVERS=uart,stm32g431` runs only what is named.
 
 ### Rust interface
 
@@ -516,6 +584,10 @@ impl Session {                           // one process running an Image
     /// Keeps the core from starting, as on a chip nobody has programmed yet. When
     /// released it starts like after power-up.
     pub fn hold_core(&mut self, node: Option<usize>, hold: bool) -> Result<(), Diag>;
+    /// A part is off, or a controller hangs or stands still; `Broken::Sound` mends it.
+    pub fn break_part(&mut self, node: Option<usize>, part: PartId, how: Broken) -> Result<(), Diag>;
+    /// The temperature that a model has told last with `nh_tell()`.
+    pub fn told(&mut self, node: usize, part: PartId) -> Result<Option<f64>, Diag>;
 
     /// Everything, including what `report` and `finish` return, parameters,
     /// stimuli, injections, steps to come and open windows.
@@ -610,6 +682,8 @@ impl Solid {
 }
 /// What each load of the source does, and M007 where it is too much.
 pub fn strength(spec: &SolidSpec, solid: &Solid) -> Result<(Vec<Holds>, Diags), Diag>;
+/// The steps of each assembly in words, its mass and lists, and M009 to M011 where it does not go together.
+pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)]) -> (Vec<Assembled>, Diags);
 
 // nihilo-physics
 /// The heat of every part in the scenario that heats it most.
@@ -687,11 +761,21 @@ asks `edge::ring` for it.
 `nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
 `nihilo_geom::plunger` how much room a plunger over a button needs in the case.
 
-The router searches a grid of nodes over all layers. `Role` in `layout/route/scene.rs` says what
+The router searches a grid of nodes over all layers. `layout/route/lines.rs` says where its lines
+lie: about 0.1 mm apart, moved so that one leads out of every pin of a fine pitch, closer
+together where chips do not agree. `Role` in `layout/route/scene.rs` says what
 a layer of the board is for, `Prices` in `search.rs` what a step on it and a via cost; a layer for
 ground is shut for tracks. Tracks of different nets may first run over each other for a price
-that grows, until none does. `layout/pour.rs` then computes the areas from exact shapes, not
+that grows, until none does. `layout/route/rooms.rs` sets places aside for nets that carry
+much; others pay to pass. `layout/route/taps.rs` makes nets of
+their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then computes the areas from exact shapes, not
 from the grid.
+
+Before all others `layout/pairs.rs` lays the pairs of the source, and the router finds their tracks
+as copper that is there. `search` looks for one line in the middle, on a grid of 0.1 mm that begins
+where the two come together in front of their pads; it knows on which side of it each net lies, so it
+arrives in the right order. `draw` makes two tracks of it and lets the shorter one take detours.
+What finds no way is left to the router, and the check says what is wrong with it.
 
 `drc` measures the finished geometry exactly and shares no code with the router beyond
 the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again
@@ -726,6 +810,9 @@ stays beside them, and `judge` unfolds the sheet with it.
 only what lies in the solid counts, summed up along rays (the finite cell method). A box around the worst places
 is solved again in finer cells, twice, with the movements of the coarser grid at its sides; what the last step
 changes tells whether the stress has settled.
+`nihilo_solid::assemble` goes through the steps of an `assembly` with rays along the way that a part comes: what they see of the part must not be
+in or below what they see of the rest. A hit counts only if its neighbours 0.03 mm to each side hit as well, or every shaft would
+jam in its bore. A screw is asked on circles around its axis: its core must be free, its flanks must bite, its head and key need air.
 `nihilo_ir::gear` holds the law of cycloidal gears: one set of numbers gives the outline of the
 disc, as arcs within 0.001 mm of the true curve, and the cuts in all that touches it.
 
@@ -776,13 +863,15 @@ follow: the attacks, and if they change nothing in the circuit, test plan, jig a
 test is worth. Whatever the stages found out is on the page `build/view.html`, with or
 without a package.
 
-Layouts, runs of scenarios, attacks and the verdicts of `evolve` can be repeated to the last
-digit, so `build/cache` keeps each under the hash of all it follows from, this very program
-included (`nihilo_lab::kept`). A change of the board plays no scenario again, a change of
-one scenario only that one, and neither firmware nor scenarios route anything again. All
-kinds have room for 256 MB each; what has not been used for longest goes first. Whatever is
-kept there carries a hash of its own: what a full disk, a crash or a hand has changed is made
-again.
+Layouts, runs of scenarios, attacks, the test of finished boards with what it finds and the
+verdicts of `evolve` can be repeated to the last digit, so `build/cache` keeps each under
+the hash of all it follows from, this very program included (`nihilo_lab::kept`). A change
+of the board plays no scenario again, a change of one scenario only that one, and neither
+firmware nor scenarios route anything again. Of the attacks each is kept as soon as it is
+over, so that whoever was interrupted goes on where he was; the places in the source at
+which findings point are not kept but found again. All kinds have room for 1 GB each; what
+has not been used for longest goes first. Whatever is kept there carries a hash of its own:
+what a full disk, a crash or a hand has changed is made again.
 
 The package is written beside the old one and then takes its place, completely or not at
 all: not while any stage reports an error, a scenario fails or an attack does more than it
@@ -868,16 +957,20 @@ because of that are tried with all cables out, and so is a plug that bounces. Th
 design has a switch behind the pin of every supply of the harness, and in the wires at each of two
 contacts that are exchanged, so that a plug is pulled without touching the source behind it. A wire
 belongs to a contact: a load on the net of a supply stays with the device when the supply is
-pulled, and `Design::plugs` tells what is plugged into which connector. Two more things
-are in a second design that only the attacks get which need them: the wires that change places, and
-1 uH in each supply cable for the moment at which it is plugged in under voltage. Contacts on ground
-are not struck and are listed as not tested. What could not be simulated is `Unknown`.
+pulled, and `Design::plugs` tells what is plugged into which connector. Two more things are in a
+second design that only the attacks get which need them: the wires that change places, and 1 uH in
+each supply cable for the moment at which it is plugged in under voltage. In a USB socket no
+contact meets more volts than the plug brings. Where a source of the harness stands on another net
+than ground, as a cell behind its protection, that contact is only touched with ground: any voltage
+there is a short of the source. Contacts on ground are not struck and are listed
+as not tested. What could not be simulated is `Unknown`.
 
 *Whether the device works* is judged by its own scenarios, begun again on the living device.
 Before any attack one of them is tried on an undisturbed one, at four moments that have nothing
 to do with its main loop, twice in a row and after the other scenarios; what holds every time is
 what the device owes, and a promise that is broken already right after power-up is reported
-(R012). Of a text that comes with other numbers each time, because the device counts, only the
+(R012). Where no scenario holds twice, what people do in one is done once more behind it, at the
+same pace: a button that switches on may switch off as well. Of a text that comes with other numbers each time, because the device counts, only the
 words are owed. The one that says most, and of those the shortest, follows every attack, the
 others only a few of each kind. A scenario begins with the stimuli as it sets them itself, or as
 nobody has touched them, and leaves no trace for the next one. Its steps on the supply are left
@@ -932,7 +1025,8 @@ can account for (1 % of a voltage, 5 % of a current, 0.6 mA through a protection
   `esd_hbm_volts / 1500 ohm` through its protection, or by more charge than
   `esd_hbm_volts * 100 pF`, with 2 kV where the datasheet is silent; a pin without
   protection by a voltage beyond `absolute`; a part on the struck net that states
-  `esd_contact_volts` by a stronger strike than that. Nothing else counts.
+  `esd_contact_volts` by a stronger strike than that, which is then all that counts for its pins
+  there. Nothing else counts.
 - **Everything else**, and what follows a strike after 1 ms: `clamp_sustained_amps` above
   `clamp_max_amps` (5 mA where the datasheet is silent); a voltage above the `absolute`
   maximum, or below the minimum of a pin without protection; `drive_amps` above
@@ -949,6 +1043,31 @@ in between. Every result can be repeated alone, with the command line the report
 Where no package says how much pieces differ, redteam assumes: capacitors 20 %, USB sources
 4.75 V to 5.5 V at the plug, other supplies 5 %. A connector that is no USB socket lets people
 plug in the next common voltages (5, 9, 12, 24 V) and exchange neighbouring wires.
+
+### Steps from outside
+
+`nihilo step` lets a program outside close a loop around a device or a machine: a policy that is trained, a
+controller, a script. It reads a JSON object from each line of its standard input and answers each with one line.
+The first line it writes, unasked, has the names of everything: `terminals`, `stimuli` with value and range, `nets`,
+and `values`, the numbers of all parts. Simulated time stands still between two requests, so the same requests give the
+same answers.
+
+| Request | What it does |
+|---|---|
+| `{"do":"step","seconds":0.02,"send":{"hub/term":"ff01"},"set":{"tip/touch.pressed":1},"volts":["hub/V5"]}` | bytes in hexadecimal go into terminals and stimuli change now, then time goes on; the answer has `seconds`, `heard` (bytes by terminal), `log` if a part said something, `volts` |
+| `{"do":"touch","place":{"pivot":0.2},"load":{"pivot":-0.1},"block":{"pivot":true},"push":{"arm":{"newtons":[1,0,0],"at_mm":[0,0,180]}}}` | what the world does to the bodies of a machine from now on: puts joints somewhere at rest, twists them, holds them or lets go, pushes links; it lasts until something else is said about the same |
+| `{"do":"keep"}`, `{"do":"back","to":0}` | a snapshot, and the way back to it: how an episode starts without starting the firmware |
+| `{"do":"vary","values":{"tip/mcu.c_vdd.c.farads":1.1e-7}}` | another value of a part than the source has |
+| `{"do":"counts"}` | amperes and watts of the supply and of each part since the last time |
+
+The first line of a machine also has `joints` with their range, and `links`; answers to `step` and `touch` have `joints`: angle, speed
+and torque of the gear of each. That is the truth, at most half a millisecond old, for rewards and comparisons: what the machine itself
+knows of its joints comes over its wires.
+
+What cannot be done is answered with `error`, a list of diagnostics, and the next request is welcome.
+`python/nihilo_gym` speaks this in Python. Its `MachineEnv` is an environment of Gymnasium: a task says what an action
+is on the wire and what is seen of the answer, the rest, with values drawn from the seed of `reset`, is there. The
+checker of Gymnasium judges it in `crates/nihilo/tests/step.rs`.
 
 ## Production test
 
@@ -1048,7 +1167,9 @@ cable in every finished device. For these runs
   voltage draws an unknown current; limits allow for anything between none and what its model
   says or 10 kohm.
 - `Session::hold_core` keeps the chip blank until `Flash`, which asks whether the chip has
-  its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm. What is
+  its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm. A chip with
+  SWDIO and SWCLK gets a contact on each, and either has to follow while the other one is held
+  the other way. What is
   measured under power before that has limits for an empty chip, so `test.py` leaves it out on
   a board that got its firmware in an earlier test, as its list of results tells.
 - What the board says before a `Send` or an act is no answer to it.

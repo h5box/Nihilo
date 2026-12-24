@@ -1,0 +1,27 @@
+# TDK InvenSense DS-000189 ICM-20948, Revision 1.3, 06/02/2017, pages 19-20 (QFN-24 3x3 mm; the pad below must not be soldered and is left out)
+# AUX_CL drives and listens, as the clock of a bus. Pads 19 and 20 are both called RESV.
+pad,name,kind
+1,NC,no-connect
+2,NC,no-connect
+3,NC,no-connect
+4,NC,no-connect
+5,NC,no-connect
+6,NC,no-connect
+7,AUX_CL,bidir
+8,VDDIO,power-in
+9,AD0/SDO,bidir
+10,REGOUT,power-out
+11,FSYNC,input
+12,INT1,output
+13,VDD,power-in
+14,NC,no-connect
+15,NC,no-connect
+16,NC,no-connect
+17,NC,no-connect
+18,GND,ground
+19,RESV,no-connect
+20,RESV20,ground
+21,AUX_DA,bidir
+22,nCS,input
+23,SCL/SCLK,input
+24,SDA/SDI,bidir

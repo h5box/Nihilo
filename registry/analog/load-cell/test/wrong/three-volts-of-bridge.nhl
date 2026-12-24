@@ -1,0 +1,45 @@
+// S002
+// The bridge stands on 5 V and the converter on 3.3 V: 2.5 V at the inputs, and the amplifier bears 2 V.
+use passive
+use mcu/ch32v003
+use analog/load-cell
+use world/bench-supply
+use world/terminal
+
+device Wrong {
+    net VDD 3.3V
+    net V5 5V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    ic: Hx711
+    ic.DVDD -- VDD
+    ic.AVDD -- VDD
+    ic.VSUP -- VDD
+    ic.AGND -- GND
+    ic.VFB -- GND
+    ic.XI -- GND
+    ic.RATE -- VDD
+    mcu.out(hx_sck) -- ic.PD_SCK
+    mcu.in(hx_dout) -- ic.DOUT
+    V5 -- r1: Res(1k) -- ic.INPA -- r2: Res(1k) -- GND
+    V5 -- r3: Res(1k) -- ic.INNA -- r4: Res(1k) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- VDD
+        supply.N -- GND
+        bridge: BenchSupply
+        bridge.P -- V5
+        bridge.N -- GND
+        term: Terminal(115200baud, volts: 3.3V)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 100ms {
+    set supply.volts 3.3V
+    set bridge.volts 5V
+}

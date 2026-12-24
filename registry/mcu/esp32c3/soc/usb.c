@@ -44,7 +44,7 @@ static const reg usb_regs[] = {
     {USB_FRAME, 1, PLAIN, 0, 0, "USB_SERIAL_JTAG_FRAM_NUM_REG"},
 };
 
-enum { DM_PAD = 18, DP_PAD = 19, USB_PORT = NH_CHIP_PORT };
+enum { DM_PAD = 18, DP_PAD = 19 };
 enum { EP_CONTROL, EP_SERIAL, EP_JTAG_OUT, EP_NOTIFY = 2, EP_JTAG_IN = 3 };
 
 static bool pad_of_usb(const chip *c, int pad) {
@@ -162,16 +162,17 @@ static bool descriptor(nh_part *p, usb_port *u, int kind, int index) {
     return true;
 }
 
-/* TRM tables 30.3-1 and 30.3-2. With RTS alone the chip stays in reset until it goes. */
+/* TRM tables 30.3-1 and 30.3-2. RTS alone resets the chip when it comes; a real one runs again while RTS
+ * still stands. */
 static void usb_lines(nh_part *p, chip *c, uint32_t value) {
     usb_port *u = &c->port;
-    bool dtr = value & 1, rts = value & 2, held = u->held;
+    bool dtr = value & 1, rts = value & 2, stood = u->restarts;
     if (!rts)
         u->download = dtr;
-    u->held = rts && !dtr;
-    if (u->held == held)
+    u->restarts = rts && !dtr;
+    if (!u->restarts || stood)
         return;
-    if (u->held && u->download)
+    if (u->download)
         refuse(p, "the download of a program over USB");
     ask_reset(c, RESET_USB_UART);
 }
@@ -394,7 +395,7 @@ static void usb_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
 
 /* Of the unit, not by the computer */
 static void usb_reset(nh_part *p, chip *c) {
-    c->port.in_ready = c->port.held = c->port.download = false;
+    c->port.in_ready = c->port.restarts = c->port.download = false;
     c->port.in_count = c->port.out_count = 0;
     usb_forget(c);
     usb_wires(p, c);

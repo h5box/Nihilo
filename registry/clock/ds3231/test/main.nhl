@@ -26,6 +26,16 @@ device Ds3231Test {
     mcu.in(alarm) -- INT
     u.RST -- RESET -- t1: TestPoint
 
+    // Without a cell.
+    v: Ds3231
+    v.VCC -- V3V3
+    v.VBAT -- GND
+    v.GND -- GND
+    v.SDA -- rs: Res(4.7k) -- V3V3
+    v.SCL -- rt: Res(4.7k) -- V3V3
+    v.INT -- t2: TestPoint
+    v.RST -- t3: TestPoint
+
     harness {
         supply: BenchSupply
         supply.P -- V3V3

@@ -25,7 +25,7 @@ static void number(uint32_t value) {
 }
 
 /* Ten bits of a microsecond each for every byte, and 2 us for the wire to be free. */
-static void ask(uint32_t count) {
+HAL_IN_RAM static void ask(uint32_t count) {
     char text[] = "ping 0\n";
     text[5] = (char)('0' + count % 10);
     uint32_t from = hal_micros();

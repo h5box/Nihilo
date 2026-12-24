@@ -8,7 +8,9 @@ enum { FULL_SPEED_FS = 20833333 };
 
 static void arm(nh_part *p, chip *s) {
     bool now = s->reset || s->finished || (s->mstatus & MIE && s->pending & s->mie);
+    now |= s->written.done && s->written.done <= nh_now(p);
     nh_time next = s->flag > nh_now(p) && s->flag < s->tick ? s->flag : s->tick;
+    next = s->written.done && s->written.done < next ? s->written.done : next;
     nh_wake_at(p, now ? nh_now(p) : next);
 }
 
@@ -68,6 +70,9 @@ static void start(nh_part *p, chip *s) {
 #ifdef CACHE_LINES
     nh_core_cache(p, &s->cache, sizeof s->cache, chip_fill);
 #endif
+#ifdef DATA_LINES
+    nh_core_data_cache(p, &s->data_cache, sizeof s->data_cache, chip_fill, chip_wait);
+#endif
     nh_core_resume(p, 0);
     trace(p, "start", starts, 0, 0);
 }
@@ -81,6 +86,13 @@ static void wake(nh_part *p, void *state) {
     chip *s = state;
     if (s->reset)
         start(p, s);
+#ifdef PAGES
+    if (s->written.done && s->written.done <= nh_now(p)) {
+        trace(p, "written", s->written.address, s->written.value, 0);
+        nh_flash_store(p, s->written.address, &s->written.value, (uint32_t)s->written.bytes);
+        s->written.done = 0;
+    }
+#endif
     if (s->tick <= nh_now(p)) {
         trace(p, "tick", 0, 0, 0);
         s->tick += s->timer_ns * NH_NS;
@@ -151,6 +163,8 @@ static uint32_t get(nh_part *p, chip *s, uint32_t address) {
         return (uint32_t)(nh_now(p) / NH_NS);
     case REG_READY:
         return nh_now(p) >= s->ready;
+    case REG_BUSY:
+        return s->written.done > nh_now(p);
     case REG_ACK:
         return s->pending;
     case REG_RESET:
@@ -178,6 +192,16 @@ uint32_t test_chip_read(nh_part *p, void *state, uint32_t address, int bytes) {
 void test_chip_write(nh_part *p, void *state, uint32_t address, uint32_t value, int bytes) {
     noticed(p);
     chip *s = state;
+#ifdef PAGES
+    /* Takes its time, and what is written comes at the end of it. */
+    if (address - FLASH_BASE < FLASH_SIZE) {
+        trace(p, "flash", address, value, (uint32_t)bytes);
+        s->written = (struct written){nh_now(p) + 7 * NH_US, address, value, bytes};
+        nh_flash_waits(p, s->written.done);
+        arm(p, s);
+        return;
+    }
+#endif
     trace(p, bytes == 4 ? "w4" : bytes == 2 ? "w2" : "w1", address, value, 0);
     if (is_scratch(address)) {
         memcpy((uint8_t *)&s->scratch + (address & 3), &value, (size_t)bytes);

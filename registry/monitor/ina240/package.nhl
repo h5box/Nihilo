@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "Current sense amplifier, 20 times, for shunts in the phase of a motor at -4 to 80 V, SOIC-8"
+use passive
+
+// Texas Instruments SBOS662C (INA240), pages 3 to 8. Typical values. It gives 20 times the voltage between IN_P and IN_N
+// above the middle of REF1 and REF2: one at VS and one at ground for current both ways.
+// Where a short circuit of the load draws a large current, 10 ohm in series with each input save it from the edge.
+// `error` is the offset at the input. The two resistors between REF1 and REF2 are an estimate: only their ratio is stated.
+// Left out: what an edge at the inputs leaves at the output, 93 dB less at 50 kHz; noise; the gain error of 0.2 %.
+part Ina240a1 {
+    class sensor
+    brief "INA240A1D, 20 V/V, 400 kHz, SOIC-8"
+    pin 1 IN_N analog absolute -6V..90V required
+    pin 2 GND ground
+    pin 3 REF2 analog supply VS over-supply 0.3V required
+    pin 4 NC no-connect
+    pin 5 OUT analog supply VS over-supply 0.3V
+    pin 6 VS power-in operating 2.7V..5.5V absolute ..6V
+    pin 7 REF1 analog supply VS over-supply 0.3V required
+    pin 8 IN_P analog absolute -6V..90V required
+    need decoupling VS 100nF within 4mm
+    stimulus error 0V -25uV..25uV "offset at the input"
+    model {
+        resistor half1 REF1 MIDDLE ohms 50kohm
+        resistor half2 REF2 MIDDLE ohms 50kohm
+        sense amplifier IN_P IN_N OUT MIDDLE VS GND gain 20 gbw 8MHz slew 2e6 vos error low 1mV high 50mV amps 3mA iq 1.8mA
+        load bias_p IN_P GND amps 90uA volts_min 6V
+        load bias_n IN_N GND amps 90uA volts_min 6V
+    }
+    rating { theta-ja 113.5C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "INA240A1DR"; lcsc "C2060769"
+        cpl 270deg
+        price 4.3388USD; price 3.7509USD from 10; price 3.452USD from 30
+        price 3.0497USD from 100; price 2.9068USD from 500; price 2.8444USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/ina240.pdf"
+    }
+    // The maker's land pattern, D0008A.
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -2.7mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

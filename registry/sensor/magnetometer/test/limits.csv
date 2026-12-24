@@ -23,9 +23,6 @@ Tmag5273a1,ambient,,-40C,125C,5
 Tmag5273a1,esd-hbm,,,2000V,5
 Lis2mdl,absolute,Vdd,-0.3V,4.8V,14
 Lis2mdl,absolute,Vdd_IO,-0.3V,4.8V,14
-Lis2mdl,absolute,CS,-0.3V,,14
-Lis2mdl,absolute,SCL/SPC,-0.3V,,14
-Lis2mdl,absolute,SDA/SDI/SDO,-0.3V,,14
 # Lis2mdl: control pins high Vdd_IO + 0.3 V.
 Lis2mdl,operating,Vdd,1.71V,3.6V,10
 Lis2mdl,operating,Vdd_IO,1.71V,3.6V,10
@@ -37,3 +34,14 @@ Mmc5603nj,absolute,VDD,-0.5V,5V,4
 Mmc5603nj,operating,VDD,1.62V,3.6V,2
 # Mmc5603nj: the ratings say only "supply voltage". Page 2 also gives VIO 1.2 V to VDD, for which this package has no pin. No ESD value ("ESD sensitive device").
 Mmc5603nj,ambient,,-40C,85C,2
+# Read later, by another reader who did not see the package either.
+# Lis2mdl: 4 mA is the maximum driving capability of "the digital pin"; both pins are inputs
+# Lis2mdl: relative to Vdd_IO
+# Lis2mdl: rating "any control pin (CS; SCL/SPC; SDA/SDI/SDO)"; INT/DRDY not in the list
+Lis2mdl,max,CS SCL/SPC,,4mA,10
+Lis2mdl,over-supply,CS SCL/SPC SDA/SDI/SDO,,0.3V,14
+Lis2mdl,over-supply,INT/DRDY/SDO,,,-
+# Tmag5273a1: absolute maximum output current; recommended max 2 mA
+# Tmag5273a1: read as Tmag5273a1,max,INT SDA,,10mA,5
+# Tmag5273a1: that is what the pins survive; the package has the 2 mA for which the low level is guaranteed
+Tmag5273a1,max,INT SDA,,,-

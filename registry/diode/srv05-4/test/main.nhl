@@ -1,0 +1,40 @@
+// 1 A and 5 A into a line, as in the document, and the supply of the clamp left to itself.
+use diode/srv05-4
+use world/bench-supply
+use world/bench-source
+
+device Fast {
+    net V5 5V
+    net LINE
+    net OTHER
+    net GND ground
+    esd: Srv05
+    esd.REF -- V5
+    esd.GND -- GND
+    esd.IO1 -- LINE
+    esd.IO2 -- OTHER
+    harness {
+        supply: BenchSource(100kohm)
+        supply.P -- V5
+        supply.N -- GND
+        spark: BenchSource(10ohm)
+        spark.P -- LINE
+        spark.N -- GND
+        quiet: BenchSource(10ohm)
+        quiet.P -- OTHER
+        quiet.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario spark for 1s {
+    at 0s set supply.volts 5V
+    at 0s set spark.volts 3.3V
+    expect volts LINE 3.29V..3.31V from 2ms to 5ms
+    expect volts OTHER -0.1V..0.1V
+    at 5ms set spark.volts 67.5V over 1us
+    expect volts LINE 15.5V..18V from 5.01ms to 5.02ms
+    at 5.02ms set spark.volts -55V over 1us
+    expect volts LINE -6V..-0.8V from 5.03ms to 5.04ms
+    at 5.04ms set spark.volts 0V over 1us
+}

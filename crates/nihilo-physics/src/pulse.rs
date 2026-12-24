@@ -12,6 +12,9 @@ pub(crate) const COPPER_CAPACITY: f64 = 3.45e6;
 pub(crate) const LAMINATE_CAPACITY: f64 = 1.9e6;
 /// Copper melts.
 pub const MELTS_C: f64 = 1085.0;
+/// Laminate decomposes, and lets go of the copper that it has cooled until then. Datasheets of
+/// FR-4 have 300 to 350 C for 5 % of the mass gone within minutes: an estimate for seconds.
+pub const CHARS_C: f64 = 300.0;
 
 /// Copper on an outer face of a board, long against its width.
 #[derive(Clone, Copy, Debug, PartialEq)]

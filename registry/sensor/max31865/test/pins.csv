@@ -1,0 +1,24 @@
+# Maxim Integrated, MAX31865, 19-6478, Rev 3, 7/15, TQFN-20-EP 5x5 mm (T2055+5, MAX31865ATP+), pin configuration (top view) PDF page 7, pin description PDF page 8 (they agree for TQFN)
+# PLUS and MINUS of a name are P and M here. BIAS is a power output to the reader; it feeds one resistor and is analog in the package
+pad,name,kind
+1,BIAS,analog
+2,REFINP,analog
+3,REFINM,analog
+4,ISENSOR,analog
+5,FORCEP,analog
+6,FORCE2,analog
+7,RTDINP,analog
+8,RTDINM,analog
+9,FORCEM,analog
+10,GND2,ground
+11,SDI,input
+12,SCLK,input
+13,CS,input
+14,SDO,output
+15,DGND,ground
+16,GND1,ground
+17,NC,no-connect
+18,DRDY,output
+19,DVDD,power-in
+20,VDD,power-in
+EP,PAD,ground

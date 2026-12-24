@@ -1,0 +1,20 @@
+# XL1509, XLSEMI Datasheet, Rev 2.0 (no date printed)
+# The VIN range is that of the family; the 5 V version is only specified (VOUT, page 6) with VIN from 7 V to 40 V.
+# Theta-JA is without heatsink in free air. The junction range stands in the absolute maximum table; ambient is the temperature range of the ordering table.
+# Limits that hang on another pin, or that the package has no word for:
+# Xl150950 absolute FEEDBACK: -0.3V to VIN, page 5
+# Xl150950 absolute ON_OFF: -0.3V to VIN, page 5
+# Xl150950 absolute OUTPUT: -0.3V to VIN, page 5
+part,what,pin,low,high,page
+Xl150950,absolute,VIN,-0.3V,45V,5
+Xl150950,operating,VIN,7V,40V,6
+Xl150950,amps,,,2A,1
+Xl150950,theta-ja,,,100C/W,5
+Xl150950,junction,,-40C,125C,5
+Xl150950,ambient,,-40C,85C,4
+Xl150950,esd-hbm,,,2kV,5
+# FEEDBACK, ON_OFF and OUTPUT: up to the input, which bears 45 V.
+Xl150950,absolute,FEEDBACK ON_OFF,-0.3V,-,5
+Xl150950,over-supply,FEEDBACK ON_OFF,,0V,5
+# The document allows OUTPUT -0.3 V; the diode that it asks for pulls it to -0.5 V.
+Xl150950,absolute,OUTPUT,,,-
