@@ -39,7 +39,7 @@ pub struct Raster {
     pub nx: usize,
     pub ny: usize,
     pub pitch: f64,
-    /// Half the width of a thin and of a wide track, and of a via.
+    /// Half the width of a thin and of a wide track, and of a via as others see it.
     pub half: [f64; 3],
     /// Between the middles of two vias, for the sake of their holes.
     pub via_apart: f64,
@@ -69,7 +69,7 @@ impl Raster {
             nx,
             ny,
             pitch,
-            half: [r.track_mm / 2.0, r.power_track_mm.max(r.track_mm) / 2.0, r.via_mm / 2.0],
+            half: [r.track_mm / 2.0, r.power_track_mm.max(r.track_mm) / 2.0, s.via_reach()],
             via_apart: r.via_drill_mm + r.hole_to_hole_mm,
             tracks: [vec![Spot::default(); 2 * nx * ny], vec![Spot::default(); 2 * nx * ny]],
             vias: vec![ViaSpot::default(); nx * ny],
@@ -186,10 +186,9 @@ impl Raster {
     fn holes(&mut self, s: &Scene) {
         let r = &s.board.rules;
         for h in &s.holes {
-            let to_copper = (!h.plated).then_some(r.hole_clearance_mm);
-            let via = (r.via_drill_mm / 2.0 + r.hole_to_hole_mm).max(to_copper.map_or(0.0, |c| self.half[2] + c));
-            let track = |half: f64| to_copper.map(|c| half + c);
-            self.close(&h.shape, [true; 2], [track(self.half[0]), track(self.half[1]), Some(via)], CLOSED, |_| false);
+            self.close(&h.shape, [true; 2], [None, None, Some(r.via_drill_mm / 2.0 + r.hole_to_hole_mm)], CLOSED, |_| false);
+            let reach = self.half.map(|half| h.keep.map(|keep| half + keep));
+            self.close(&h.shape, [true; 2], reach, owner(h.net), |_| false);
         }
     }
 
