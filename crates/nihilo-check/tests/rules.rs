@@ -168,6 +168,17 @@ fn capacitors_stay_as_large_as_the_datasheet_wants_them() {
     assert_eq!(added(10e-9), ["C015 mcu.c_vdd has 10nF, but mcu.VDD asks for 100nF"]);
 }
 
+/// A chip whose ground is not that of the device has its capacitor there, and that one is judged.
+#[test]
+fn a_capacitor_is_judged_at_the_ground_of_its_chip() {
+    let low = "net low\nmcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- low\nlow -- shunt: Res(1k) -- GND";
+    let mut d = design(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{low}\n}}"));
+    let c = d.part_by_path("mcu.c_vdd").unwrap();
+    d.parts[c].value.as_mut().unwrap().value = 10e-9;
+    let found = nihilo_check::check(&d).0;
+    assert!(found.iter().any(|x| x.code == "C015" && x.message.contains("mcu.c_vdd has 10nF")), "{found:?}");
+}
+
 #[test]
 fn capacitors_are_of_the_kind_that_the_datasheet_names() {
     let picky = "p: Picky\np.VCC -- V3\np.GND -- GND\n";
@@ -251,6 +262,27 @@ fn dividers() {
     assert_eq!(halves("22k"), [""; 0]);
     assert_eq!(halves("68k"), ["C010"]);
     assert_eq!(halves("4.7k"), ["C009"]);
+}
+
+/// A diode across the load of a full bridge is a short for one of the two directions, unless the bridge is wired
+/// never to take that.
+#[test]
+fn a_diode_across_a_bridge() {
+    let two = |second: &str| {
+        with(&format!("b: Bridge\nb.VM -- VIN\nb.GND -- GND\nb.IN1 -- g.Y\nb.IN2 -- {second}\nb.OUT2 -- d: Freewheel -- b.OUT1"))
+    };
+    assert_eq!(two("GND"), [""; 0]);
+    assert_eq!(two("g.Y"), ["C020"]);
+}
+
+/// An input that watches for too much voltage is low as long as all is well. What lies between its two
+/// thresholds is no level, and what logic makes of it still has to be read.
+#[test]
+fn a_divider_for_too_much() {
+    let watches = |low: &str| with(&format!("w: Guard\nw.GND -- GND\nVIN -- t: Watt(10k) -- w.OVLO -- b: Watt({low}) -- GND"));
+    assert_eq!(watches("2.2k"), [""; 0]); // 0.9 V of 5 V
+    assert_eq!(watches("3k"), ["C009"]); // 1.15 V
+    assert_eq!(with("w: Guard\nw.GND -- GND\ng.Y -- t: Watt(10k) -- w.OVLO -- b: Watt(2.2k) -- GND"), ["C009"]);
 }
 
 /// A resistor in series with a button divides what the pull-up leaves.

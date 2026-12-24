@@ -781,6 +781,20 @@ fn an_unplaced_capacitor_is_offered() {
     assert!(d.part_by_path("mcu.c_vdd").is_none());
 }
 
+/// The protector of a cell has the minus of the cell for its ground, a chip behind a shunt the far side of that.
+#[test]
+fn a_capacitor_goes_to_the_ground_of_its_chip() {
+    let mcu = "net low\nmcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- low\nlow -- shunt: Res(1k) -- GND\n";
+    let d = design(&device(mcu));
+    let c = &d.parts[d.part_by_path("mcu.c_vdd").unwrap()];
+    let ends: Vec<&str> = c.pins.iter().map(|n| d.nets[n.unwrap()].name.as_str()).collect();
+    assert_eq!(ends, ["V3", "low"]);
+    // One that goes there counts, one to the ground of the device does not.
+    let own = |end: &str| design(&device(&format!("{mcu}V3 -- c: Cap(100nF) {{ near mcu.VDD }} -- {end}")));
+    assert!(own("low").part_by_path("mcu.c_vdd").is_none());
+    assert!(own("GND").part_by_path("mcu.c_vdd").is_some());
+}
+
 #[test]
 fn moved_and_shared_pins_are_mentioned() {
     let source = |wires: &str| device(&format!("{MCU} {wires}"));

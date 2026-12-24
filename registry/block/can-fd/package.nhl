@@ -1,18 +1,18 @@
-package "1.0.0"
-brief "CAN FD up to 5 Mbit/s for a 3.3 V controller: a node, and one with the resistor for the end of the bus"
+package "2.0.0"
+brief "CAN FD up to 5 Mbit/s for a 3.3 V controller: a node, and one with the resistors for the end of the bus"
 use passive
 use comms/can
 
-// NXP TJA1051 rev. 8, tables 3 to 8: its wires bear 58 V either way for good, and sparks of 8 kV after IEC 61000-4-2
-// without a clamp. So a wire that touches a supply of 24 V or 48 V does no harm, which any clamp of 24 V would end.
+// NXP TJA1051 rev. 8, tables 3 to 8: its wires bear 58 V to ground either way for good, 27 V between them, and sparks of
+// 8 kV after IEC 61000-4-2, without a clamp. A clamp of 24 V would end when a wire touches a full battery of 29.4 V.
 module CanFd {
-    brief "One node; both wires bear 58 V either way and 8 kV of sparks"
-    port v5 5V
+    brief "One node of a bus of two wires and ground. Exactly two nodes of the bus are CanFdEnd, the ones at its ends; the bus is led through each node, stubs below 0.3 m at 1 Mbit/s and shorter for faster data. Above 1 Mbit/s of data the controller needs its transmitter delay compensation: what it sends comes back up to 250 ns later. The wires bear 58 V to ground, 27 V between them, and 8 kV of sparks. Takes 70 mA of v5 during a dominant bit, 110 mA with the bus shorted"
+    port v5 5V amps 70mA
     port v3v3 3.3V
     port gnd ground
     port can can { tx phy.TXD; rx phy.RXD }
     port bus canbus { h phy.CANH; l phy.CANL }
-    // High: listens only. Left alone it talks.
+    // High: only listens, and does not even acknowledge. Low or open: talks.
     port silent
 
     // The compiler puts 100 nF at both of its supplies.
@@ -21,18 +21,24 @@ module CanFd {
     phy.VIO -- v3v3
     phy.GND -- gnd
     phy.S -- silent
+    // The chip pulls S down with some microamperes only.
     silent -- r_talk: Res(10k) -- gnd
+    // Feeds the bits while the regulator catches up: 65 mA more for 5 us, five bits of 1 Mbit/s, are 0.05 V of it.
+    v5 -- hold: Cap(10uF, volts: 16V) -- gnd
 
     layout {
         place r_talk near phy.S within 10mm
+        place hold near phy.VCC within 10mm
     }
 }
 
-// The two ends of the bus need 120 ohm between the wires, and nobody else. At 60 ohm in all the largest level of a
-// driver, 3 V, makes 75 mW in it.
+// The two ends of the bus need 120 ohm between the wires, and nobody else. Split in two, with a capacitor from the middle to
+// ground, it also ends what the two wires have in common, which a choke would do otherwise (NXP AH1014, "split termination",
+// 4.7 to 47 nF). At 60 ohm in all the largest level of a driver, 3 V, makes 38 mW in each. While one wire touches 24 V
+// and somebody talks they take 0.15 W each.
 module CanFdEnd {
-    brief "The node at the end of the bus, with its 120 ohm"
-    port v5 5V
+    brief "The node at one end of the bus, with its 120 ohm; a bus has exactly two. As CanFd. One wire may touch 24 V; 24 V between the two wires burn the resistors, not the chip"
+    port v5 5V amps 70mA
     port v3v3 3.3V
     port gnd ground
     port can can { tx node.phy.TXD; rx node.phy.RXD }
@@ -44,9 +50,15 @@ module CanFdEnd {
     node.v3v3 -- v3v3
     node.gnd -- gnd
     node.silent -- silent
-    node.phy.CANH -- r_end: Res(120) -- node.phy.CANL
+    node.phy.CANH -- r_high: PowerRes(62) -- middle
+    node.phy.CANL -- r_low: PowerRes(62) -- middle
+    // 100 V: the middle goes where the wires go.
+    middle -- c_split: Cap(47nF, volts: 100V) -- gnd
+    net middle
 
     layout {
-        place r_end near node.phy within 10mm
+        place r_high near node.phy within 10mm
+        place r_low near node.phy within 10mm
+        place c_split near r_high within 6mm
     }
 }
