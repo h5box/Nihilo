@@ -198,6 +198,9 @@ void start_clock(void) {
     io_set(RCC_CR, BIT(16)); /* a crystal takes some ms */
     if (!turns(RCC_CR, BIT(17), BIT(17), 100000))
         io_give_up(); /* CAN and USB would not work, and nobody would know why */
+    /* RM 7.2.7: if it stops, the core gets an NMI, for which startup.c starts the program anew: its pins let go of
+     * a motor, whose timer and trip input would stand still else. With a trip input the timer has let go before. */
+    io_set(RCC_CR, BIT(19));
 #endif
     io_put(RCC_PLLCFGR, PLL_SOURCE | PLL_IN / PLL_STEP | (2 * HERTZ / PLL_STEP) << 6 | 7u << 24);
     io_set(RCC_CR, BIT(24));

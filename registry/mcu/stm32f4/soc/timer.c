@@ -784,6 +784,15 @@ static void timer_breaks(nh_part *p, chip *c, int n) {
         stop_outputs(p, c, n, BIF);
 }
 
+/* RM 17.4.18: BKE lets the clock security system through, too, whatever the pin does. */
+static void timers_lose_clock(nh_part *p, chip *c) {
+    for (int n = 0; n < TIMERS; n++)
+        if (advanced(&traits[n]) && c->tim[n].clocked && (c->tim[n].bdtr & BKE)) {
+            timer_sync(p, c, n);
+            stop_outputs(p, c, n, BIF);
+        }
+}
+
 /* A level has passed the filter of its input. The state is that of now. */
 static void input_settles(nh_part *p, chip *c, int n, int input) {
     timer *t = &c->tim[n];

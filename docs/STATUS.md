@@ -369,7 +369,8 @@ their common data register. A transfer of DMA takes five cycles, which is an est
 converter is exact: its errors, noise and the resistance of the source are left out. The manual does not say
 whether channel 4 of TIM8 starts converters while the outputs are off; the model says no, and hal_motor.h therefore
 takes TIM1 only. Settings (`hal_store.h`) take the last 256 KiB of the flash, because its sectors there are that large. The frequency of a crystal is a number in the source, `hse: 8MHz`: whether the
-chip is strong enough to start it is not computed. The current of the chip is interpolated between typical
+chip is strong enough to start it is not computed. A crystal can break as that of a G4, `hse-lasts`, with the same limits
+(see there; the clock security system of RM0090 7.2.7): the program starts anew, which lets go of a motor. The current of the chip is interpolated between typical
 values with all peripherals off. How strongly it pulls NRST low is an estimate.
 
 **RP2354A.** Written from the datasheet of 19 November 2026 and, for what the ROM leaves behind, from its published source;

@@ -107,7 +107,8 @@ enum {
     W(UART4_RX, usart_receive_due, 3) W(UART5_RX, usart_receive_due, 4) W(USART6_RX, usart_receive_due, 5) \
     W(CAN1, can_due, 0) W(CAN2, can_due, 1) W(DAC1, dac_due, 0) W(DAC2, dac_due, 1) \
     W(FLASH, flash_due, 0) W(IWDG, iwdg_due, 0) W(IWDG_UPDATE, iwdg_updated, 0) \
-    W(USB_RESET, usb_reset_due, 0) W(USB_QUIET, usb_quiet_due, 0)
+    W(USB_RESET, usb_reset_due, 0) W(USB_QUIET, usb_quiet_due, 0) \
+    W(CRYSTAL, crystal_due, 0)
 /* clang-format on */
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum { CLOCKED_LIST(WAIT_NUMBER) CLOCKED, BEFORE_TIMED = CLOCKED - 1, TIMED_LIST(WAIT_NUMBER) WAITS };
@@ -462,6 +463,7 @@ static void wait_cycle(chip *c, int what, uint64_t cycle); /* NEVER for not at a
 static void wait_time(chip *c, int what, nh_time when);
 static bool block_on(const chip *c, int block); /* clocked and not held in reset */
 static void irq_line(nh_part *p, chip *c, int irq, bool on);
+static void core_nmi(nh_part *p, chip *c);
 /* The same for a line that several have; `who` is below 32. */
 static void irq_share(nh_part *p, chip *c, int irq, int who, bool on);
 static void stays(nh_part *p, const chip *c, uint64_t change); /* see soc.c */

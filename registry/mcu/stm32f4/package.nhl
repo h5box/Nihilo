@@ -12,6 +12,8 @@ part Stm32f405rg {
     // The crystal at PH0 and PH1, which the source connects itself with its two capacitors: 4 to 26 MHz.
     // Without one the clock comes from the oscillator inside, which is up to 4 % off.
     param hse frequency 0Hz
+    // The crystal breaks at this time of a simulation; 0s: never. For a try of what the device does then.
+    param hse-lasts time 0s
     // What a computer knows the device by, with `usbfs`. These numbers are for trials only
     // (https://pid.codes/1209/0001/): whoever sells a device needs numbers of their own.
     param usb-vendor number 4617

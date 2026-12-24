@@ -4,6 +4,7 @@
  * everything counts by it. Without one it is the internal oscillator, which is up to 1 % off at 25 C and
  * up to 4 % from -10 to 85 C (DS8626 table 34): hal_millis() and all delays and baud rates are as good
  * as that, and it is too coarse for a serial port of somebody else in the heat.
+ * If a crystal stops, the device starts anew until the crystal runs again; the bridge of a motor is off meanwhile.
  *
  * hal_idle(): time goes on once per millisecond, so it returns after one at the latest. Interrupts that
  * are off for longer than a millisecond make the clock lose time.

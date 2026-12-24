@@ -29,6 +29,7 @@ enum {
 #define SW 3u
 #define SWS 0xcu
 enum { SW_HSI, SW_HSE, SW_PLL };
+#define CSSF BIT(7)          /* of RCC_CIR */
 #define PLL_FROM_HSE BIT(22) /* PLLSRC in RCC_PLLCFGR */
 #define CCMDATARAMEN BIT(20) /* RCC_AHB1ENR */
 /* RCC_BDCR and RCC_CSR */
@@ -54,6 +55,8 @@ static const oscillator oscillators[OSCILLATORS] = {
     [O_LSI] = {RCC_WORD(csr), BIT(0), BIT(1), BIT(0), 15 * NH_US},
     [O_LSE] = {RCC_WORD(bdcr), BIT(0), BIT(1), BIT(1), 2 * NH_S},
 };
+
+static void timers_lose_clock(nh_part *p, chip *c); /* timer.c */
 
 static uint32_t *oscillator_word(chip *c, int which) {
     return (uint32_t *)((char *)c + oscillators[which].word);
@@ -135,11 +138,16 @@ static void clocks_check(nh_part *p, const chip *c, double error) {
                  core / 1e6, (unsigned)wait, each * (wait + 1) / 1e6);
 }
 
+static bool broken(nh_part *p) {
+    double lasts = nh_param(p, PARAM_HSE_LASTS);
+    return lasts > 0 && (double)nh_now(p) / NH_S >= lasts;
+}
+
 /* Brings the clocks in line with the registers and with the oscillators, which are off by some part. */
 static void clocks_update(nh_part *p, chip *c) {
     double error = 1 + nh_stimulus(p, STIM_CLOCK_ERROR);
     c->rcc.period[O_HSI] = period_of(16e6 * error);
-    c->rcc.period[O_HSE] = period_of(nh_param(p, PARAM_HSE));
+    c->rcc.period[O_HSE] = broken(p) ? 0 : period_of(nh_param(p, PARAM_HSE));
     c->rcc.period[O_LSI] = period_of(nh_stimulus(p, STIM_SLOW_CLOCK));
     uint32_t r = c->rcc.pllcfgr, m = r & 63, multiplier = r >> 6 & 511, source = (c->rcc.cfgr & SWS) >> 2;
     c->rcc.period[O_PLL] = multiplier ? (c->rcc.period[pll_input(c)] * m + multiplier / 2) / multiplier : 0;
@@ -220,10 +228,45 @@ static void oscillator_due(nh_part *p, chip *c, int which) {
     *oscillator_word(c, which) |= o->ready;
     c->rcc.cir |= o->flag;
     rcc_irq(p, c);
+    if (which == O_HSE && nh_param(p, PARAM_HSE_LASTS) > 0)
+        wait_time(c, WAIT_CRYSTAL, (nh_time)(nh_param(p, PARAM_HSE_LASTS) * NH_S));
     if (which != O_PLL && which == pll_input(c) && oscillator_wanted(c, O_PLL) && !oscillator_ready(c, O_PLL))
         wait_time(c, WAIT_PLL, c->now + oscillators[O_PLL].starts);
     clocks_update(p, c);
     wait_cycle(c, WAIT_SWITCH, c->cycle + SWITCH_CYCLES);
+}
+
+static bool in_use(const chip *c, int which);
+
+/* The crystal has broken. RM 7.2.7: with the clock security system on, HSE goes off, and the PLL with it if SYSCLK
+ * comes from there; HSI takes over; the timers get a break and the core an NMI. How long the detector takes is not
+ * published: here nothing. NMI comes once, where a chip repeats it until CSSC. */
+static void crystal_due(nh_part *p, chip *c, int n) {
+    (void)n;
+    if (!oscillator_ready(c, O_HSE) || (c->rcc.cr & HSEBYP))
+        return;
+    bool drives = in_use(c, O_HSE);
+    if (!(c->rcc.cr & CSSON)) {
+        nh_fault(p, "the crystal of HSE has stopped and nothing watches it (CSSON in RCC_CR, RM 7.2.7)%s",
+                 drives ? ": what a chip does now is not known, here it goes on with HSI" : "");
+        clocks_update(p, c);
+        return;
+    }
+    c->rcc.cr &= ~(HSEON | HSERDY);
+    if (pll_input(c) == O_HSE) { /* a PLL without its clock does not run either way */
+        c->rcc.cr &= ~(PLLON | PLLRDY);
+        wait_time(c, WAIT_PLL, NEVER);
+    }
+    if (drives) {
+        c->rcc.cr |= HSION | HSIRDY;
+        c->rcc.cfgr &= ~(SW | SWS);
+    }
+    c->rcc.cir |= CSSF;
+    nh_note(p, "the crystal of HSE has stopped; the clock security system has told the timers and the core");
+    timers_lose_clock(p, c);
+    core_nmi(p, c);
+    clocks_update(p, c);
+    pads_refresh(p, c);
 }
 
 /* An oscillator is switched on or off. */
@@ -245,7 +288,8 @@ static void oscillator_switch(nh_part *p, chip *c, int which, bool on) {
             return; /* it begins when its input has come */
     }
     if (which == O_LSE || (which == O_HSE && !c->rcc.period[O_HSE])) {
-        nh_note(p, "%s is switched on, but the board has no crystal for it", which == O_HSE ? "HSE" : "LSE");
+        nh_note(p, "%s is switched on, but the board has no crystal for it, or it has broken",
+                which == O_HSE ? "HSE" : "LSE");
         return;
     }
     wait_time(c, wait, c->now + o->starts);
@@ -329,13 +373,11 @@ static bool in_use(const chip *c, int which) {
 }
 
 static void write_cr(nh_part *p, chip *c, uint32_t value) {
-    if (value & CSSON)
-        refuse(p, "the clock security system (CSSON in RCC_CR)");
     if (value & PLLI2SON)
         refuse(p, "the second PLL (PLLI2SON in RCC_CR)");
     if ((value ^ c->rcc.cr) & HSITRIM)
         refuse(p, "trimming the internal oscillator (HSITRIM in RCC_CR)");
-    c->rcc.cr = (c->rcc.cr & ~HSEBYP) | (value & HSEBYP);
+    c->rcc.cr = (c->rcc.cr & ~(HSEBYP | CSSON)) | (value & (HSEBYP | CSSON));
     static const uint8_t which[] = {O_HSI, O_HSE, O_PLL};
     for (int i = 0; i < 3; i++) {
         bool on = value & oscillators[which[i]].on;
@@ -417,7 +459,7 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         write_cfgr(p, c, value);
         break;
     case RCC_CIR: /* flags, enables, and bits that clear the flags */
-        c->rcc.cir = (c->rcc.cir & 0x3f & ~(value >> 16)) | (value & 0x3f00);
+        c->rcc.cir = (c->rcc.cir & (0x3f | CSSF) & ~(value >> 16)) | (value & 0x3f00);
         rcc_irq(p, c);
         break;
     case RCC_BDCR:
