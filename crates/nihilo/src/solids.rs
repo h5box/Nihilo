@@ -144,13 +144,20 @@ pub fn gears(gears: &[Cycloid], solids: &[SolidSpec]) -> (String, Value, Diags) 
                 diags.push(d);
             }
         }
+        let load = load.map(|(_, _, l)| l);
+        if let Some(e) = load.and_then(|l| l.efficiency) {
+            let _ = write!(text, "\n    {:.0} % of the work at the crank comes out", e * 100.0);
+        }
+        if let Some(turns) = load.and_then(|l| l.turns) {
+            let _ = write!(text, "\n    its bearings last {:.1} million turns of the output at that torque", turns / 1e6);
+        }
         text.push('\n');
         all.push(json!({
             "name": g.name, "ratio": g.lobes, "backlash_deg": [least, most], "torque_nm": g.torque_nm,
             "disc": material.map(|m| m.name), "strength_from": material.map(|m| m.source),
-            "load": load.map(|(_, _, l)| json!({
+            "load": load.map(|l| json!({
                 "roller_n": l.roller_n, "pin_n": l.pin_n, "bearing_n": l.bearing_n, "pressure_mpa": l.pressure_mpa,
-                "safety": l.safety, "twist_deg": l.twist_deg,
+                "safety": l.safety, "twist_deg": l.twist_deg, "efficiency": l.efficiency, "bearing_turns": l.turns,
             })),
         }));
     }

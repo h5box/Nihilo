@@ -200,8 +200,12 @@ that out: see on the first boards by how much.
 
 - A `gear` is a cycloidal one; there are no planetary gears and no belts. Its strength is that of the
   discs under rollers and pins, at room temperature and for one load, not for thousands of hours. Not
-  computed: friction and efficiency, wear, the pins themselves, their seats, the bearings, and what
+  computed: wear, the pins themselves, their seats, and what
   the errors of a printer add to the backlash, which is that of the `play` alone.
+- The efficiency of a `gear` is the mean over a turn at its torque, from the coefficient of friction that the source gives; for the motor that
+  drives, not for a load that turns it back. The friction is not fed back into the forces, that of grease and seals is
+  not in it, and with a small torque, where these count most, less comes out. The life of the bearings is the basic one of
+  ISO 281, without heat, dirt or the weight of the discs. Neither has been held against a measured gear.
 - The drive `gear/cycloid-mj5208` is a drawing that fits together. Nobody has built it. How deep the threads in the
   rotor of its motor are, and the holes for threaded inserts, are assumed.
 - The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against

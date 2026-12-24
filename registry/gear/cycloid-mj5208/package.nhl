@@ -25,11 +25,12 @@ gear Reducer {
     rollers 8mm x 28mm across 80mm
     offset 1.4mm
     discs 2 x 10mm gap 1mm
-    bearing 25mm x 37mm x 7mm
+    bearing 25mm x 37mm x 7mm rated 4300N        // FAG 61805-2RSR, data sheet of 2022-11-28
     outputs 8 x 6mm x 30mm across 54mm
     screws 3 x 3.6mm across 16.5mm
     play 0.05mm
-    torque 8Nm                                   // 20 A into 0.0273 Nm/A, 15:1, a tenth lost by estimate
+    friction 0.1                                 // greased steel on nylon: an estimate, measure it
+    torque 8Nm                                   // 20 A into 0.0273 Nm/A, 15:1, if nothing were lost
 }
 
 solid Disc { material "PA12"; gear cam disc of Reducer }

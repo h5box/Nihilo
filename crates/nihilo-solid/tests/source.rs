@@ -218,6 +218,15 @@ fn mistakes_in_a_gear_are_answered() {
     assert!(first(play("3mm", "")).starts_with("M004 G has lobes with loops in them; an offset below 2.50 mm"));
     assert!(first(play("1.5mm", "gear r ring of H in b.top")).ends_with("there is no such gear; defined are G"));
     assert!(first(play("1.5mm", "gear r ring of G")).contains("say in which side"));
+    for wrong in ["friction 2", "friction 1mm", "friction little"] {
+        assert!(
+            first(play("1.5mm", "").replace("play", &format!("{wrong}\nplay"))).contains("a coefficient of friction from 0 to 1"),
+            "{wrong}"
+        );
+    }
+    let rated = |by: &str| play("1.5mm", "").replace("x 7mm", &format!("x 7mm rated {by}"));
+    assert!(first(rated("4300mm")).starts_with("E021"));
+    assert_eq!(compiled(&rated("4300N")).gears[0].bearing_n, Some(4300.0));
     let thin = first(play("1.5mm", "gear r ring of G in b.top"));
     assert_eq!(thin, "E021 r goes 24.0 mm deep and b.top is only 10.0 mm thick; make the form thicker, or the pins in the gear shorter");
 }
