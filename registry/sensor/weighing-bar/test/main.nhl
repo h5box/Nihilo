@@ -1,0 +1,99 @@
+// The bar at two converters. 1500 g of 3000 g at 1 mV/V are half a millivolt per volt: with a gain of 128 and a
+// range of half of what feeds the bar 0.128 of it, 1073742 of 8388608 steps. One bar to each: a second one
+// would be a load between the inputs.
+use passive
+use mcu/ch32v003
+use analog/load-cell
+use sensor/weighing-bar
+use world/bench-supply
+use world/terminal
+
+device WeighingBar {
+    net VDD 5V
+    net GND ground
+    net EXCITE
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+
+    cs1237: Cs1237
+    cs1237.VDD -- VDD
+    cs1237.GND -- GND
+    cs1237.REFOUT -- EXCITE
+    cs1237.REFIN -- EXCITE
+    mcu.out(cs_sclk) -- cs1237.SCLK
+    mcu.in(cs_dout) -- cs1237."DRDY/DOUT"
+    bar: Sc133
+    bar.RED -- EXCITE
+    bar.BLACK -- GND
+    bar.GREEN -- cs1237.AINP
+    bar.WHITE -- cs1237.AINN
+
+    hx711: Hx711
+    hx711.DVDD -- VDD
+    hx711.AVDD -- VDD
+    hx711.VSUP -- VDD
+    hx711.AGND -- GND
+    hx711.VFB -- GND
+    hx711.XI -- GND
+    hx711.RATE -- VDD
+    mcu.out(hx_sck) -- hx711.PD_SCK
+    mcu.in(hx_dout) -- hx711.DOUT
+    other: Sc133
+    other.RED -- VDD
+    other.BLACK -- GND
+    other.GREEN -- hx711.INPA
+    other.WHITE -- hx711.INNA
+
+    harness {
+        supply: BenchSupply
+        supply.P -- VDD
+        supply.N -- GND
+        term: Terminal(115200baud, volts: 5V)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}
+
+// The filters: three results at 40 a second in the one, four at 80 in the other, as their data sheets have it, until
+// a load that was put on is all there.
+scenario weighs for 2s {
+    set supply.volts 5V
+    at 1200ms set bar.load 1500
+    at 1200ms set other.load 1500
+    expect term "CS1237 at rest 0 g" by 1100ms
+    expect term "HX711 at rest 0 g" by 1100ms
+    expect term "CS1237 1500 g after 3 results" by 1500ms
+    expect term "HX711 1500 g after 4 results" by 1500ms
+    expect term never "ERR"
+}
+
+// A gram is 1.7 uV at 5 V, and comes through.
+scenario a-letter for 2s {
+    set supply.volts 5V
+    set cs1237.noise 0
+    at 1200ms set bar.load 24
+    expect term "CS1237 at rest 0 g" by 1100ms
+    expect term "CS1237 24 g after 3 results" by 1500ms
+}
+
+// A bar that gives 1.15 mV/V and has 0.1 mV/V with nothing on it, 300 g.
+scenario another-bar for 2s {
+    set supply.volts 5V
+    set bar.gain_error 1
+    set bar.zero 1
+    at 1200ms set bar.load 1500
+    expect term "CS1237 at rest 300 g" by 1100ms
+    expect term "CS1237 2025 g after" by 1500ms
+}
+
+// It gives way by 0.05 % of 3 kg in three minutes, 1.5 g; 1 g of it in the first.
+scenario creeps for 65s {
+    set supply.volts 5V
+    set cs1237.noise 0
+    set bar.creep 1
+    at 1200ms set bar.load 3000
+    expect term "CS1237 3000 g after"
+    expect term "CS1237 then 3001 g" by 62s
+}

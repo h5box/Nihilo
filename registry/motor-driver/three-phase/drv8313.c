@@ -12,7 +12,7 @@
 static const leg LEGS[PHASES] = {{ELEM_H1_CLOSED, ELEM_L1_CLOSED, PIN_OUT1, PIN_PGND1},
                                  {ELEM_H2_CLOSED, ELEM_L2_CLOSED, PIN_OUT2, PIN_PGND2},
                                  {ELEM_H3_CLOSED, ELEM_L3_CLOSED, PIN_OUT3, PIN_PGND3}};
-static const guard GUARD = {.delay = 400 * NH_NS, .dead = 90 * NH_NS, .deglitch = 5 * NH_US, .trip = 3, .ohms = 0.24};
+static const guard GUARD = {.delay = 400 * NH_NS, .dead = 90 * NH_NS, .deglitch = 5 * NH_US, .trip = 3};
 static const int IN[PHASES] = {PIN_IN1, PIN_IN2, PIN_IN3}, EN[PHASES] = {PIN_EN1, PIN_EN2, PIN_EN3};
 
 typedef struct drv {

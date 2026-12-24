@@ -93,6 +93,7 @@ fn a_thin_cable() {
     assert!((0.7..0.75).contains(&at), "{at}");
     assert!(has(&v, "resistance of the cable from `main`", 2.0, 2.7), "{v:#}");
     assert_eq!(explained(&v).len(), 1, "{v:#}");
+    assert_eq!(v["result"]["records"][0]["differ"], serde_json::json!(["supply"]));
 }
 
 #[test]

@@ -2,6 +2,7 @@ package "1.0.0"
 brief "Converters for the millivolts of a load cell"
 use passive
 use analog/serial-adc
+use model/filter
 
 // After Nuvoton's datasheet, revision 1.7 of January 2012.
 part Nau7802 {

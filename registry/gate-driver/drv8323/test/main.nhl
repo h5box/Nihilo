@@ -2,6 +2,7 @@
 // one with a DRV8323S, the same after 8.5 and 8.6; and one with a DRV8353S: ZHCSIN3A, 7.5, 8.3 and 8.6.
 use passive
 use rig
+use bench
 
 device Drv8323Stage {
     net VBUS 24V
@@ -35,6 +36,18 @@ device Drv8323Stage {
     open.v3v3 -- V3V3
     open.gnd -- GND
     open.fault -- FAULTS
+    net VBUCK 24V
+    net NODE
+    converts: Converter
+    converts.vbus -- VBUCK
+    converts.v3v3 -- V3V3
+    converts.gnd -- GND
+    converts.node -- NODE
+    harness {
+        d: BenchSchottky
+        d.K -- NODE
+        d.A -- GND
+    }
     board { size 130mm x 100mm; test-points none }
 }
 
@@ -253,4 +266,43 @@ scenario latches-a-short for 6ms {
     expect volts FAULTS 0V..0.1V from 3.1ms to 4.5ms
     expect volts FAULTS 3.2V..3.4V from 4.7ms
     expect frequency open.u.SHA 19.9kHz..20.1kHz from 5ms
+}
+
+// Figure 14 of SNVSA24: 4 V some 2.5 ms after the start. Figure 11: from 0.1 A to 0.6 A within 0.1 ms and back, 38 mV
+// down and 32 mV up.
+scenario converter-stepped for 14ms {
+    set stage.logic.volts 3.3V
+    set converts.bench.volts 12V
+    set converts.load.amps 0.1A
+    at 8ms set converts.load.amps 0.6A over 120us
+    at 11ms set converts.load.amps 0.1A over 120us
+    expect volts converts.VOUT 3V..4.6V from 2.4ms to 2.6ms
+    expect volts converts.VOUT 4.92V..5.02V from 7ms to 8ms
+    expect volts converts.VOUT 4.90V..5.02V from 8ms to 11ms
+    expect volts converts.VOUT 4.92V..5.02V from 9ms to 11ms
+    expect volts converts.VOUT 4.92V..5.04V from 11ms
+    expect volts converts.VOUT 4.92V..5.02V from 13ms
+}
+
+// Figure 2: 89 % at 0.1 A and 86 % at 0.6 A from 12 V, 85 % at 0.6 A from 15 V. The gate driver takes 12 uA beside it.
+scenario converter-efficient for 16ms {
+    set stage.logic.volts 3.3V
+    set converts.bench.volts 12V
+    set converts.load.amps 0.1A
+    at 8ms set converts.load.amps 0.6A
+    at 11ms set converts.bench.volts 15V over 100us
+    expect current converts.bench 45.4mA..48.2mA from 7ms to 8ms
+    expect current converts.bench 281mA..298mA from 10ms to 11ms
+    expect current converts.bench 228mA..241mA from 14ms
+}
+
+// It goes on at 1.2 A until the short is gone.
+scenario converter-shorted for 20ms {
+    set stage.logic.volts 3.3V
+    set converts.bench.volts 24V
+    set converts.load.amps 0.1A
+    at 8ms set converts.load.shorted 1
+    at 12ms set converts.load.shorted 0
+    expect volts converts.VOUT -20mV..0.5V from 9ms to 12ms
+    expect volts converts.VOUT 4.92V..5.02V from 18ms
 }

@@ -161,7 +161,15 @@ box. `nihilo replay` finds all presses, states and starts at the same moments, a
 | `keep`: 1000 calls with one that changes each time | 3121 us | 3413 us | the chip is 8.6 % faster |
 
 So a look at a value costs 1.7 us on this chip and a change that is kept 3.1 us. No piece of the design with other parts, joints or
-bridges does that, and `nihilo replay` says so: it is the model of the processor.
+bridges does that, and `nihilo replay` says so: it is the model of the processor. "What instructions cost" below explains all three:
+`look` asks for the time, and a unit answers later than the simulation has it; `keep` mostly writes to RAM, which takes one cycle and not two.
+
+### In the flash (not run on a real chip yet)
+
+`box-flash/` puts the box into the flash (`save`) and, after the watchdog has bitten, prints what lies there (`old`), by the same
+`steps.json`. It asks two things that the simulation cannot answer for itself: whether a box of 404 bytes comes back whole from a flash
+that is erased for real, and how long the erasing keeps the program (`saved 0 in .... ms`: 77 ms in the simulation). The watchdog is
+set to 1 s, so a slow sector does not trip it.
 
 ## Fifth round: when a UART begins to listen
 

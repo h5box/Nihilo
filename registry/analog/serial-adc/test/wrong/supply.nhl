@@ -3,6 +3,7 @@
 use passive
 use mcu/ch32v003
 use analog/serial-adc
+use model/filter
 use world/bench-supply
 use world/terminal
 

@@ -45,22 +45,25 @@ part A4988 {
     need decoupling VBB1 100nF within 5mm
     need decoupling VBB2 100nF within 5mm
     need decoupling VREG 220nF within 5mm
+    // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 320 mohm are typical.
+    param high-ohms resistance 430mohm
+    param low-ohms resistance 430mohm
     // A diode of a transistor drops 1.2 V at 1.5 A. The voltage of the pump is an estimate.
     model {
-        switch h1a VBB1 OUT1A ron 320mohm roff 1e8ohm
-        switch l1a OUT1A SENSE1 ron 320mohm roff 1e8ohm
+        switch h1a VBB1 OUT1A ron high-ohms roff 1e8ohm
+        switch l1a OUT1A SENSE1 ron low-ohms roff 1e8ohm
         diode dh1a OUT1A VBB1 is 1e-12A rs 316mohm
         diode dl1a SENSE1 OUT1A is 1e-12A rs 316mohm
-        switch h1b VBB1 OUT1B ron 320mohm roff 1e8ohm
-        switch l1b OUT1B SENSE1 ron 320mohm roff 1e8ohm
+        switch h1b VBB1 OUT1B ron high-ohms roff 1e8ohm
+        switch l1b OUT1B SENSE1 ron low-ohms roff 1e8ohm
         diode dh1b OUT1B VBB1 is 1e-12A rs 316mohm
         diode dl1b SENSE1 OUT1B is 1e-12A rs 316mohm
-        switch h2a VBB2 OUT2A ron 320mohm roff 1e8ohm
-        switch l2a OUT2A SENSE2 ron 320mohm roff 1e8ohm
+        switch h2a VBB2 OUT2A ron high-ohms roff 1e8ohm
+        switch l2a OUT2A SENSE2 ron low-ohms roff 1e8ohm
         diode dh2a OUT2A VBB2 is 1e-12A rs 316mohm
         diode dl2a SENSE2 OUT2A is 1e-12A rs 316mohm
-        switch h2b VBB2 OUT2B ron 320mohm roff 1e8ohm
-        switch l2b OUT2B SENSE2 ron 320mohm roff 1e8ohm
+        switch h2b VBB2 OUT2B ron high-ohms roff 1e8ohm
+        switch l2b OUT2B SENSE2 ron low-ohms roff 1e8ohm
         diode dh2b OUT2B VBB2 is 1e-12A rs 316mohm
         diode dl2b SENSE2 OUT2B is 1e-12A rs 316mohm
         supply vreg VREG GND volts 0V ohms 10ohm
@@ -155,22 +158,26 @@ part Drv8825 {
     need decoupling VMA 100nF within 5mm
     need decoupling VMB 100nF within 5mm
     need decoupling V3P3OUT 470nF within 5mm
+    // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 200 mohm are typical.
+    // The datasheet has it at 85 C, by the typical growth.
+    param high-ohms resistance 256mohm
+    param low-ohms resistance 256mohm
     // Estimates: the diodes of the transistors and the voltage of the pump.
     model {
-        switch ha1 VMA AOUT1 ron 200mohm roff 1e8ohm
-        switch la1 AOUT1 ISENA ron 200mohm roff 1e8ohm
+        switch ha1 VMA AOUT1 ron high-ohms roff 1e8ohm
+        switch la1 AOUT1 ISENA ron low-ohms roff 1e8ohm
         diode dha1 AOUT1 VMA is 1e-12A rs 150mohm
         diode dla1 ISENA AOUT1 is 1e-12A rs 150mohm
-        switch ha2 VMA AOUT2 ron 200mohm roff 1e8ohm
-        switch la2 AOUT2 ISENA ron 200mohm roff 1e8ohm
+        switch ha2 VMA AOUT2 ron high-ohms roff 1e8ohm
+        switch la2 AOUT2 ISENA ron low-ohms roff 1e8ohm
         diode dha2 AOUT2 VMA is 1e-12A rs 150mohm
         diode dla2 ISENA AOUT2 is 1e-12A rs 150mohm
-        switch hb1 VMB BOUT1 ron 200mohm roff 1e8ohm
-        switch lb1 BOUT1 ISENB ron 200mohm roff 1e8ohm
+        switch hb1 VMB BOUT1 ron high-ohms roff 1e8ohm
+        switch lb1 BOUT1 ISENB ron low-ohms roff 1e8ohm
         diode dhb1 BOUT1 VMB is 1e-12A rs 150mohm
         diode dlb1 ISENB BOUT1 is 1e-12A rs 150mohm
-        switch hb2 VMB BOUT2 ron 200mohm roff 1e8ohm
-        switch lb2 BOUT2 ISENB ron 200mohm roff 1e8ohm
+        switch hb2 VMB BOUT2 ron high-ohms roff 1e8ohm
+        switch lb2 BOUT2 ISENB ron low-ohms roff 1e8ohm
         diode dhb2 BOUT2 VMB is 1e-12A rs 150mohm
         diode dlb2 ISENB BOUT2 is 1e-12A rs 150mohm
         supply three V3P3OUT GND volts 0V ohms 10ohm

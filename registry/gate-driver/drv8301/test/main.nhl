@@ -2,6 +2,7 @@
 // DRV8302: ZHCS138C, 6.5 and 7.3.
 use passive
 use rig
+use bench
 use world/bench-supply
 
 device Drv8301Stage {
@@ -13,6 +14,8 @@ device Drv8301Stage {
     net WARN
     net FAULT2
     net WARN2
+    net VBUCK
+    net NODE
     stage: Stage
     stage.vbus -- VBUS
     stage.v3v3 -- V3V3
@@ -25,7 +28,15 @@ device Drv8301Stage {
     pins.gnd -- GND
     pins.fault -- FAULT2
     pins.warn -- WARN2
+    converts: Converter
+    converts.vbus -- VBUCK
+    converts.v3v3 -- V3V3
+    converts.gnd -- GND
+    converts.node -- NODE
     harness {
+        d: BenchSchottky
+        d.K -- NODE
+        d.A -- GND
         logic: BenchSupply
         logic.P -- V3V3
         logic.N -- GND
@@ -158,4 +169,47 @@ scenario three-inputs for 8ms {
     expect volts stage.u.GL_A -0.1V..0.1V from 5.2ms to 6ms
     expect volts stage.u.GL_A 9.5V..11.5V from 6.5ms
     expect volts stage.u.GL_C 9.5V..11.5V from 6.5ms
+}
+
+// Figure 53 of SLVSB56C: from 0.45 to 1.45 A 85 mV down, back again 75 mV up, and 20 mV apart at rest. It begins
+// with SS_TR: 10 nF have 0.8 V after 4 ms.
+scenario converter-stepped for 14ms {
+    set logic.volts 3.3V
+    set converts.bench.volts 12V
+    set converts.load.amps 0.45A
+    at 8ms set converts.load.amps 1.45A over 20us
+    at 11ms set converts.load.amps 0.45A over 20us
+    expect volts converts.VOUT 0.9V..1.5V from 1.4ms to 1.6ms
+    expect volts converts.u.PWRGD ..0.4V from 1ms to 3ms
+    expect volts converts.u.PWRGD 3.2V.. from 6ms
+    expect volts converts.VOUT 3.30V..3.36V from 7ms to 8ms
+    expect volts converts.VOUT 3.18V..3.36V from 8ms to 11ms
+    expect volts converts.VOUT 3.28V..3.34V from 10ms to 11ms
+    expect volts converts.VOUT 3.28V..3.45V from 11ms
+    expect volts converts.VOUT 3.30V..3.36V from 13ms
+}
+
+// Figure 62 at 1.2 MHz: 85 % at 0.7 A and 81.5 % at 1.5 A from 12 V, 80.5 % at 1.5 A from 16 V.
+scenario converter-efficient for 14ms {
+    set logic.volts 3.3V
+    set converts.bench.volts 12V
+    set converts.load.amps 0.7A
+    at 8ms set converts.load.amps 1.5A
+    at 11ms set converts.bench.volts 16V over 100us
+    expect current converts.bench 220mA..234mA from 7ms to 8ms
+    expect current converts.bench 490mA..521mA from 10ms to 11ms
+    expect current converts.bench 372mA..396mA from 13ms
+}
+
+// It goes on at its limit and an eighth of the frequency until the short is gone.
+scenario converter-shorted for 26ms {
+    set logic.volts 3.3V
+    set converts.bench.volts 12V
+    set converts.load.amps 0.5A
+    at 8ms set converts.load.shorted 1
+    at 12ms set converts.load.shorted 0
+    expect volts converts.VOUT -20mV..0.5V from 9ms to 12ms
+    expect volts converts.u.PWRGD ..0.4V from 9ms to 12ms
+    expect volts converts.VOUT 3.30V..3.36V from 22ms
+    expect volts converts.u.PWRGD 3.2V.. from 22ms
 }

@@ -21,7 +21,6 @@ enum { NONE = -1 };
 typedef struct leg {
     int high_closed, low_closed; /* parameters of the switches */
     int out, top, bottom;        /* pins */
-    double high_ohms, low_ohms;
 } leg;
 
 typedef struct kind {
@@ -95,9 +94,9 @@ static inline double bridge_amps(nh_part *p, const kind *k, const bridge *b) {
             continue;
         double out = nh_volts(p, l->out);
         if (b->is[i] == HIGH)
-            most = fmax(most, (nh_volts(p, l->top) - out) / l->high_ohms);
+            most = fmax(most, (nh_volts(p, l->top) - out) / nh_param(p, PARAM_HIGH_OHMS));
         if (b->is[i] == LOW)
-            most = fmax(most, (out - nh_volts(p, l->bottom)) / l->low_ohms);
+            most = fmax(most, (out - nh_volts(p, l->bottom)) / nh_param(p, PARAM_LOW_OHMS));
     }
     return most;
 }
