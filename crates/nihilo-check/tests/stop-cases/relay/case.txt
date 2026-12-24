@@ -1,0 +1,5 @@
+kind = alarm
+press = set b/stop.pressed 1
+net = b/OUT
+limit = 1V
+why = every contact that is not the button's conducts, whatever its coil does

@@ -69,6 +69,8 @@ void leave(void);
 
 /* The core stands still until then, for it needs the flash: see nh_flash_waits(). */
 nh_time rig_stalled(void);
+/* What a pin drew when it was told so: everything later comes after the wait. */
+double rig_stalled_load(int pin);
 /* The supply fails, and comes back: the flash keeps what it has. */
 void rig_off(void);
 void rig_on(void);

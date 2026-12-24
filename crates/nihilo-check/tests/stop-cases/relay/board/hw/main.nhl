@@ -1,0 +1,19 @@
+use relay/srd
+use diode/1n4148w
+use case/parts
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net OUT
+    // The button interrupts the coil, the contact of the relay the rail.
+    k: Srd05
+    V5 -- stop: Mushroom -- k.COIL1; k.COIL2 -- GND
+    GND -- d: Diode4148 -- k.COIL1
+    k.COM -- V5; k.NO -- OUT
+    OUT -- load: Res(1k) -- GND
+}

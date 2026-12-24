@@ -2656,12 +2656,21 @@ static void follow_supply(nh_circuit *c, int k, int p, int net, nh_time from, nh
     n->settled_max = larger(n->settled_max, v1);
 }
 
+/* Who asks for the rest of a curve, see nh_circuit_rest(). */
+static struct {
+    int net;
+    void (*point)(void *to, nh_time t, double volts);
+    void *to;
+} rest;
+
 static void send_point(nh_circuit *c, int net, nh_time t, double v) {
     net_state *n = &net_of(c)[net];
     if (t > n->traced_until || n->traced_until == NH_NEVER) {
         n->traced_until = t;
         if (!c->silent)
             nh_trace(c, net, t, v);
+        else if (rest.point && rest.net == net)
+            rest.point(rest.to, t, v);
     }
 }
 
@@ -8165,6 +8174,19 @@ void nh_circuit_trace(nh_circuit *c, nh_time t, int net, bool on) {
     if (on)
         net_of(c)[net].traced_until = NH_NEVER;
     send_point(c, net, t, nh_circuit_volts(c, t, net));
+}
+
+void nh_circuit_rest(const nh_circuit *c, nh_time t, int net, void (*point)(void *to, nh_time t, double volts),
+                     void *to) {
+    if (c->failed || net < 0 || net >= nh_design.nets || !net_of(c)[net].traced)
+        return;
+    nh_circuit *copy = planned_copy(c);
+    rest.net = net;
+    rest.point = point;
+    rest.to = to;
+    nh_circuit_trace(copy, t, net, false);
+    rest.point = 0;
+    free(copy);
 }
 
 uint64_t nh_circuit_solves(const nh_circuit *c) {

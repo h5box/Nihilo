@@ -1,0 +1,5 @@
+kind = list
+net = b/OUT
+limit = 1V
+why = rests_on() breaks wires, but lets none touch its neighbour, and the list says nothing about the cable
+names = b/j.P1

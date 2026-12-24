@@ -462,6 +462,8 @@ static inline void nh_saw_it(nh_device *d, nh_due due, nh_saw what, int part, in
 
 /* Runs one of them until `stop`. */
 void nh_core_run(nh_device *d, int core, nh_time stop);
+/* Whether something else has its turn before this core, or at the same moment. */
+bool nh_core_lets_by(nh_device *d, int core);
 /* Its chip has lost its supply or got it back: the core stands still. */
 void nh_core_power(nh_device *d, int core);
 /* A core that hung goes on. */

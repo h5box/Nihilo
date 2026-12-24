@@ -34,6 +34,9 @@ device {name} {{
     bus.can -- mcu.can(net)
     H -- end: Res(100ohm) -- L
     H -- short: Button -- L
+    mcu.out(select) -- none: Res(10k) -- V3V3
+    mcu.spi(words).sck -- clock: Res(10k) -- GND
+    mcu.spi(words).mosi -- mcu.spi(words).miso
     plug: Header4
     plug.P1 -- V3V3
     plug.P2 -- H
@@ -135,11 +138,39 @@ scenario talk for 100ms {
 }
 ";
 
+/// Says a word over its own wires every so many cycles, and waits by its counter of cycles while the part is selected.
+const SENDS: &str = r#"
+#include "hal_spi.h"
+#define CYCLES (*(volatile uint32_t *)0xE0001004u)
+int main(void) {
+    begin();
+    if (hal_spi_init(BOARD_WORDS, 20000000, 0))
+        hal_uart_puts(BOARD_SAYS, "no SPI\n");
+    hal_spi_gap(BOARD_WORDS, 350);
+    *(volatile uint32_t *)0xE000EDFCu |= 1u << 24;
+    *(volatile uint32_t *)0xE0001000u |= 1u;
+    uint32_t start = CYCLES;
+    for (uint32_t n = 1;; n++) {
+        while (CYCLES - start < ROUND) {
+        }
+        start += ROUND;
+        hal_spi_exchange16(BOARD_WORDS, BOARD_SELECT, (uint16_t)n);
+        if (!(n % 1000))
+            hal_uart_puts(BOARD_SAYS, "sent\n");
+    }
+}
+"#;
+
 fn pair(name: &str, machine: &str) -> Made {
+    boards(name, machine, &[("asks", "Asks", ASKS), ("answers", "Answers", ANSWERS)])
+}
+
+/// `of`: where each kind of board stands, what it is called and what it does.
+fn boards(name: &str, machine: &str, of: &[(&str, &str, &str)]) -> Made {
     let toml = "[device]\nname = \"node\"\nfirmware = [\"fw/main.c\"]\n";
     let mut files =
         vec![("nihilo.toml".to_string(), "[machine]\nname = \"pair\"\n".to_string()), ("hw/main.nhl".into(), machine.to_string())];
-    for (dir, device, firmware) in [("asks", "Asks", ASKS), ("answers", "Answers", ANSWERS)] {
+    for (dir, device, firmware) in of {
         let hardware = node(device).replace("term: Terminal", "term: Terminal(1000000baud)");
         files.extend([
             (format!("{dir}/nihilo.toml"), toml.to_string()),
@@ -206,4 +237,20 @@ fn boards_that_cannot_talk() {
     println!("slow: {asks:?}\n{answers:?}");
     assert!(!asks.iter().chain(&answers).any(|l| l.starts_with("got")));
     assert!(asks.last().unwrap() != "active 0 0");
+}
+
+/// Three of the same program, each a cycle slower than the one before, so that every moment of one meets every moment of another.
+/// If one sends when another one has its turn, the message comes first, and the core has done nothing when it lets it by.
+/// That is no firmware that stands still.
+#[test]
+fn a_message_at_the_moment_of_a_turn() {
+    let machine = "use one, two, three\nmachine Three { a: One; b: Two; c: Three }\nscenario talk for 50ms {\n\
+        at 0ms set a/bench.volts 3.3V\nat 0ms set b/bench.volts 3.3V\nat 0ms set c/bench.volts 3.3V\n}\n";
+    let [one, two, three] = ["1000", "1001", "1002"].map(|n| SENDS.replace("ROUND", n));
+    let made = boards("can-turn", machine, &[("one", "One", &one), ("two", "Two", &two), ("three", "Three", &three)]);
+    let p = made.play(&made.with("talk", &[]), Fidelity::Fast, &[]);
+    for of in ["a/term", "b/term", "c/term"] {
+        let said = &p.report.nodes[0].consoles[of];
+        assert!(said.lines().count() > 2 && said.lines().all(|l| l == "sent"), "{of}: {said:?}");
+    }
 }

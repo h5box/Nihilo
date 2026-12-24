@@ -3,7 +3,6 @@
 use crate::body::Motion;
 use nihilo_ir::machine::{JointId, JointKind, Machine, MachineExpect, MachineExpectation, Motion as Quantity, REST_SPEED};
 use nihilo_ir::{CheckResult, Range, Unit, format_si};
-use std::f64::consts::PI;
 
 /// `links`: the link that each joint moves. `None` if the expectation is not about joints.
 pub(crate) fn judge(m: &Machine, links: &[usize], motion: &Motion, e: &MachineExpect) -> Option<CheckResult> {
@@ -53,7 +52,7 @@ impl<'a> Seen<'a> {
         match (self.what, self.slides) {
             (Quantity::Angle, _) => plain(v.to_degrees(), "deg"),
             (Quantity::Position, _) => plain(v * 1e3, "mm"),
-            (Quantity::Speed, false) => plain(v * 30.0 / PI, "rpm"),
+            (Quantity::Speed, false) => plain(v.to_degrees(), "deg/s"),
             (Quantity::Speed, true) => plain(v * 1e3, "mm/s"),
             (Quantity::Torque, false) => si(v, Unit::NewtonMetre),
             (Quantity::Torque, true) => si(v, Unit::Newton),
@@ -120,6 +119,7 @@ fn seconds(t: f64) -> String {
 mod tests {
     use super::*;
     use crate::body::Track;
+    use std::f64::consts::PI;
 
     /// Turns up to 90 degrees within a second, evenly, and stands from then on for another one.
     fn turned() -> Motion {
@@ -150,7 +150,7 @@ mod tests {
         assert_eq!((passed, said.as_str(), at), (false, "0deg..90deg, first 45.09deg at 501ms", Some(0.501)));
         assert!(!angle.throughout(&deg(0.0, 90.0), 3.0, 4.0).0, "nobody looked");
         // 90 degrees in a second are 15 turns in a minute.
-        assert_eq!(seen(&motion, Quantity::Speed).throughout(&Range::new(0.0, 2.0), 0.0, 0.5).1, "15rpm..15rpm");
+        assert_eq!(seen(&motion, Quantity::Speed).throughout(&Range::new(0.0, 2.0), 0.0, 0.5).1, "90deg/s..90deg/s");
         assert_eq!(seen(&motion, Quantity::Torque).throughout(&Range::new(-0.1, 0.1), 1.0, 2.0).1, "0Nm..0Nm");
         assert_eq!(seen(&motion, Quantity::Torque).throughout(&Range::new(-0.1, 0.1), 0.0, 2.0).1, "-200mNm..0Nm, first -200mNm at 0s");
     }
