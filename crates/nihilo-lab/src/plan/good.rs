@@ -165,7 +165,7 @@ pub fn ranges(
             Ok(later) => later,
             Err(r) if essential(action) => return Err(stops_at(c, r).into()),
             Err(r) => {
-                leave_out(format!("for an operator who takes his time, one reads {}", r.show(action)), "");
+                leave_out(format!("for an operator in no hurry, one reads {}", r.show(action)), "");
                 continue;
             }
         };

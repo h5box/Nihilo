@@ -1208,7 +1208,7 @@ hand.
 A scenario says that the device does something, but in the jig, which has no cable and no
 other device at its connectors, a simulated good board does not do it, or good boards at
 the edges of their tolerances do it so differently that no limit would fit all of them, or it
-does not happen any more if somebody takes his time between the steps. The
+does not happen any more if somebody lets time pass between the steps. The
 message says what one of them did, and names the property of a part, of the room or of the
 supply that alone makes the difference, if there is one. Where that is up to the test bench,
 `bench` in the package narrows it. The step is not part of the test; what only it would
@@ -1226,7 +1226,7 @@ finds, as many as the message says, but fewer for each second than those that ar
 Most of the time goes into what a person does: hot air on a sensor alone takes 8 s. A command
 in the firmware that starts the same alarm, and a scenario that sends it, make room for other
 steps. What it starts has to last a few seconds, or until a button is pressed: the operator
-reads the question before he listens.
+reads the question before listening.
 
 ### Q007 - A good board fails
 
