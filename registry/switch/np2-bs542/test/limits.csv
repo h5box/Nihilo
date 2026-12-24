@@ -4,4 +4,4 @@ part,what,pin,low,high,page
 EmergencyStop,max,A B,,5.5A,430
 EmergencyStop,amps,,,5.5A,430
 EmergencyStop,volts,,,250V,430
-EmergencyStop,ambient,,-5C,40C,430
+EmergencyStop,ambient,,-30C,70C,430

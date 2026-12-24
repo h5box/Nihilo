@@ -54,10 +54,8 @@ typedef struct bench_train {
 void bench_hears_pulses(bench *b, int pin, bool on);
 bench_train bench_pulses(const bench *b, int pin);
 double bench_tuned(const bench *b, int element_param); /* NAN: untouched */
-/* What nh_amps() tells the model of an element from now on: the test is the circuit. */
-void bench_amps(bench *b, int element, double amps);
-nh_frame bench_frame(bench *b); /* pixels stay valid until the next call */
-void *bench_state(bench *b);    /* until the next callback */
+nh_frame bench_frame(bench *b);                        /* pixels stay valid until the next call */
+void *bench_state(bench *b);                           /* until the next callback */
 
 /* Level changes of all pins so far. */
 typedef struct bench_edge {

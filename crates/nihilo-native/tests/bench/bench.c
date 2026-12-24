@@ -433,12 +433,6 @@ double bench_load(const bench *b, int pin) {
 double bench_tuned(const bench *b, int element_param) {
     return b->tuned[element_param];
 }
-void bench_amps(bench *b, int element, double amps) {
-    b->amps[element] = amps;
-}
-double nh_amps(nh_part *p, int element) {
-    return p->b->amps[element];
-}
 void *bench_state(bench *b) {
     return b->state;
 }

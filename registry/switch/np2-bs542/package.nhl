@@ -23,7 +23,8 @@ part EmergencyStop {
     stimulus bounce 10ms 0ms..20ms bench 0ms..20ms "longest time the contact bounces"
     model { switch contact A B ron 50mohm roff 50Mohm closed 1 } // both ohms are estimates
     behavior "switch/ts1187a/contact.c" { symbol opener }
-    rating { amps 5.5A; volts 250V; ambient -5C..40C }
+    // "Normal" is -5 C to 40 C, and this the "extreme working temperature".
+    rating { amps 5.5A; volts 250V; ambient -30C..70C }
     source {
         maker "CHINT"; mpn "NP2-BS542"; supplier "dealers of CHINT; 13 CNY at mgongkong.com"
         price 1.95USD // 13.00 CNY at 6.68 CNY for a dollar
