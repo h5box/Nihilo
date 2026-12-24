@@ -120,7 +120,19 @@ fn in_name(name: &str) -> Option<usize> {
             return Some(rest.strip_prefix('-').and_then(number).filter(|n| (3..=8).contains(n)).unwrap_or(3));
         }
     }
-    name.contains("SOT-223").then_some(4)
+    const SMALL: [(&str, usize); 10] = [
+        ("SOT-523", 3),
+        ("SOT-416", 3),
+        ("SOT-723", 3),
+        ("SC-75", 3),
+        ("SC-89", 3),
+        ("SOT-553", 5),
+        ("SOT-563", 6),
+        ("SOT-666", 6),
+        ("SOT-223", 4),
+        ("SOT-343", 4),
+    ];
+    SMALL.iter().find(|(p, _)| name.contains(p)).map(|(_, n)| *n)
 }
 
 /// Distances between pads that the name of a footprint tells.
@@ -306,6 +318,8 @@ mod tests {
             ("QFN-20_L4.0-W4.0-P0.50-BL-EP", Some(21)),
             ("UFQFPN-48_7X7X0P55MM", Some(48)),
             ("SOL-28", Some(28)),
+            ("SOT-523", Some(3)),
+            ("SOT-563", Some(6)),
             ("SO16", Some(16)),
             ("PinHeader_2x05_P2.54mm_Vertical", Some(10)),
             ("PinHeader_1x04_P2.54mm_Vertical", Some(4)),

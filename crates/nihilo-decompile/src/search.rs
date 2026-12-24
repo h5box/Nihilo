@@ -204,7 +204,9 @@ impl<'a> Field<'a> {
             if slack.round && one_size([p.w, p.h, self.lands[*l].form.w, self.lands[*l].form.h]) {
                 continue;
             }
-            let far = slack.shape + distance(expected, self.lands[*l].at);
+            // The pattern has a simple shape in the place of an odd one, and so its twin differs from it as much.
+            let odd = if slack.round { self.lands[*l].form.error } else { 0.0 };
+            let far = slack.shape + odd + distance(expected, self.lands[*l].at);
             if quick_gap(&self.lands[*l], p, spin) > far || deviation(&self.lands[*l].ring, &shape) > far {
                 return None;
             }

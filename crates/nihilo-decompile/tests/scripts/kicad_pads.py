@@ -79,6 +79,11 @@ def area(item, layer):
     return shape
 
 
+def middle(pad):
+    """Of the area that an odd shape takes."""
+    return area(pad, pad.GetPrincipalLayer()).BBox().Centre()
+
+
 def tied(board):
     """Nets that a footprint made for it joins on purpose. KiCad keeps two names for what is one piece of copper."""
     same = {}
@@ -113,7 +118,7 @@ def main():
             plated = p.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH
             bare = p.IsOnLayer(pcbnew.F_Mask) or p.IsOnLayer(pcbnew.B_Mask)
             items.append(p.m_Uuid.AsString())
-            pads.append({"ref": f.GetReference(), "num": p.GetNumber(), "net": name(p.GetNetname()), "at": mm(p.ShapePos()), "hole": mm(p.GetPosition()), "layers": layers, "drill": [pcbnew.ToMM(drill.x), pcbnew.ToMM(drill.y)], "plated": plated, "open": bare, "size": [pcbnew.ToMM(p.GetSize().x), pcbnew.ToMM(p.GetSize().y)]})
+            pads.append({"ref": f.GetReference(), "num": p.GetNumber(), "net": name(p.GetNetname()), "at": mm(p.ShapePos()), "middle": mm(middle(p)), "hole": mm(p.GetPosition()), "layers": layers, "drill": [pcbnew.ToMM(drill.x), pcbnew.ToMM(drill.y)], "plated": plated, "open": bare, "size": [pcbnew.ToMM(p.GetSize().x), pcbnew.ToMM(p.GetSize().y)]})
     group = joined(board, connected)
     for p, i in zip(pads, items):
         p["group"] = group(i)

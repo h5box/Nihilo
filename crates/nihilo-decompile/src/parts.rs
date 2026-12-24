@@ -16,7 +16,7 @@ use crate::board::Board;
 use crate::geometry::distance;
 use crate::library::{Candidate, Library};
 use crate::register::Spot;
-use crate::search::{ALIKE, Field, Fit, SAME, Slack, Where, placed};
+use crate::search::{ALIKE, Field, Fit, SAME, Slack, Where, placed, turn};
 use crate::silk::Writing;
 use crate::tables::{Listed, Lists};
 use crate::values;
@@ -56,6 +56,8 @@ pub struct Found {
 /// Farthest that a list may place a part from its pattern's middle, its origin or
 /// its first pad.
 const LIST_MM: f64 = 0.3;
+/// Farthest that a drawing which is not that of the registry may lead astray the angle of a part.
+const ASKEW_DEG: f64 = 5.0;
 
 struct Finder<'a> {
     board: &'a Board,
@@ -215,7 +217,7 @@ impl Finder<'_> {
                 let fits = self.field.fits(pattern, slack, around, &free);
                 for fit in &fits {
                     let off = place.map_or(0.0, |p| self.off(library, *ty, *footprint, fit, p));
-                    if own.is_none() && off > LIST_MM {
+                    if own.is_none() && (off > LIST_MM || !self.is_straight(i, fit)) {
                         continue;
                     }
                     let score = off + fit.off;
@@ -233,6 +235,13 @@ impl Finder<'_> {
         let Some((_, offer)) = best else { return false };
         self.take(i, certain, options, offer);
         true
+    }
+
+    /// Nobody knows yet how the list counts angles, but both signs and quarters more or less are the same lines. Pads
+    /// of several parts may lie like those of one that stands askew.
+    fn is_straight(&self, i: usize, fit: &Fit) -> bool {
+        let quarter = |angle: f64| turn(4.0 * angle, 0.0).abs() < 4.0 * ASKEW_DEG;
+        self.list[i].rot.is_none_or(|r| quarter(fit.rot - r) || quarter(fit.rot + r))
     }
 
     /// The offer is the part on the list.
