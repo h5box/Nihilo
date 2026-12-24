@@ -139,6 +139,7 @@ nihilo view
 | `registry/` | 元件包：电气类型、封装、价格、仿真模型、固件驱动 |
 | `examples/sentinel/` | 样例设备 |
 | `examples/wifi-lamp/` | 样例联网设备：服务器通过无线网络开关一盏灯（没有实物验证过） |
+| `examples/brain/` | 样例主控板：四层，载一块树莓派 CM5，两路 CAN FD、USB、惯性传感器、急停，24 V 供电（没有实物验证过） |
 | `examples/lever/` | 样例整机：两块板、一根线、一个关节 |
 | `docs/` | 语言、架构、工厂规则、物理模型、诊断代码、现状 |
 
