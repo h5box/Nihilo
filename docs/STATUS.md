@@ -148,10 +148,10 @@ tolerance and other moments are not tried; what connectors and supplies of a dev
 Firmware gone mad (J023) reaches the pins that `hal.h` has. It leaves alone reset and debugger pins and on some chips one that
 chooses how the chip starts (PB8 of the STM32G4, PB2 of the STM32F405, IO9 of the ESP32-C3), and names those that are wired only in
 the data of J023. Pins are open, high, low, pulled up or toggle at 25 kHz: no analog output, no other frequency and no bus. A chip
-without a model does nothing, parts have the values of their models and not the worst of their datasheets, no part breaks from what
-the pins do to it, and all boards have one ground. Of 26 machines made to fool the proof 16 are alive after the
-stop, and this finds 11. It misses a chip without a model, two transistors at the lowest threshold of their datasheets, a diode in a
-regulator that its package does not know, and boards whose grounds no wire joins.
+without a model does nothing, parts have the values of their models, except for the threshold of a transistor whose gate
+rests in between, no part breaks from what the pins do to it, and all boards have one ground. Of 26 machines made to
+fool the proof 16 are alive after the stop, and this finds 13. It misses a chip without a model, a diode in a regulator
+that its package does not know, and boards whose grounds no wire joins.
 A machine that stands still after a cut cable counts as well behaved, even if it needs a person to go on. The runs are those of
 plain `sim`: an overload of less than about 5 % may be missed.
 

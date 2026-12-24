@@ -353,6 +353,7 @@ fn pressed(stand: &Stand, mad: &Mad, stop: StopId, cancel: &AtomicBool, seconds:
     // Wired pins that this firmware cannot reach.
     let of = |c: &MadChip| c.others.iter().map(|pin| stand.whole.design.pin_path(PinRef { part: c.part, pin: *pin })).collect::<Vec<_>>();
     let untouched = mad.chips.iter().flat_map(of).collect::<Vec<_>>();
+    let chance = if after.nets.iter().all(|n| n.beyond.is_some()) { None } else { by_chance(stand, &mut run, &rest, halt.within, &cuts)? };
     let mut found = Vec::new();
     for (i, cut) in halt.cuts.iter().enumerate() {
         let (net, seen) = (m.net_name(cut.unit, cut.net), &after.nets[i]);
@@ -366,6 +367,8 @@ fn pressed(stand: &Stand, mad: &Mad, stop: StopId, cancel: &AtomicBool, seconds:
                 None => format!("seen first with {} after the patterns before that", said(stand, mad, first)),
             };
             alive(&halt.name, &net, cut.range, worst, &when)
+        } else if let Some((parts, v)) = chance.as_ref().and_then(|(parts, volts)| Some((parts, volts[i]?))) {
+            pieces(&halt.name, &net, cut.range, v, parts)
         } else if let Some((first, worst)) = seen.jolt {
             jumps(&halt.name, &net, cut.range, worst, &said(stand, mad, first))
         } else {
@@ -390,6 +393,51 @@ fn falls(run: &mut Run, rest: &(Snapshot, State), (net, range): (NetId, Range)) 
     Ok(!range.contains(then[0]) && worse(range, then[0], then[1]) == then[0] && (then[0] - then[1]).abs() > 1e-3 * then[0].abs())
 }
 
+/// What transistors do whose gates rest where some pieces of their type conduct and others do not, as their packages say (S002): those
+/// that do are put into the machine. Their paths, and the voltage of each net that is beyond its limit then.
+type Chance = (Vec<String>, Vec<Option<f64>>);
+
+fn by_chance(stand: &Stand, run: &mut Run, rest: &(Snapshot, State), within: f64, cuts: &[(NetId, Range)]) -> Result<Option<Chance>, Diag> {
+    run.back(rest)?;
+    // Long enough for a model to see that a gate rests.
+    run.go(Pattern::All(Does::Low), LONG)?;
+    run.go(Pattern::All(Does::Open), LONG)?;
+    let d = &stand.whole.design;
+    let mut least: BTreeMap<PartId, f64> = BTreeMap::new();
+    for line in run.s.report()?.iter().flat_map(|n| &n.log).filter(|line| line.fault) {
+        if let (Some(v), Some(part)) = (least_threshold(&line.text), d.part_by_path(&line.part)) {
+            least.insert(part, v);
+        }
+    }
+    if least.is_empty() {
+        return Ok(None);
+    }
+    let mut volts = vec![None; cuts.len()];
+    for does in [Does::Low, Does::Open] {
+        run.back(rest)?;
+        for (&part, &v) in &least {
+            for e in d.parts[part].elements.iter().filter(|e| e.params.get("vto").is_some_and(|now| *now > v)) {
+                run.s.param(None, part, &e.name, "vto", v)?;
+            }
+        }
+        run.go(Pattern::All(does), within.max(LONG))?;
+        for (seen, &(net, range)) in volts.iter_mut().zip(cuts) {
+            let v = run.s.volts(0, net)?;
+            if !range.contains(v) {
+                *seen = Some(seen.map_or(v, |before| worse(range, before, v)));
+            }
+        }
+    }
+    let parts = least.keys().map(|part| d.parts[*part].path.clone()).collect();
+    Ok(volts.iter().any(Option::is_some).then_some((parts, volts)))
+}
+
+/// From what the package of a transistor says: "the gate rests at -0.67 V: the threshold is anywhere from -0.50 V to -1.30 V, ..".
+fn least_threshold(text: &str) -> Option<f64> {
+    let (_, range) = text.strip_prefix("the gate rests at ")?.split_once(" from ")?;
+    range.split_whitespace().next()?.parse::<f64>().ok().map(f64::abs)
+}
+
 fn volts(v: f64) -> String {
     format_si(format!("{:.3e}", (v * 1e3).round() / 1e3).parse().unwrap_or(v) + 0.0, Unit::Volt)
 }
@@ -412,6 +460,22 @@ fn jumps(stop: &str, net: &str, range: Range, v: f64, when: &str) -> Diag {
     let help = "microseconds move no motor; a capacitor between gate and source of the switch, or a smaller resistor there, keeps it off when \
                 its supply jumps";
     Diag::warning("J023", text).help(help)
+}
+
+fn pieces(stop: &str, net: &str, range: Range, v: f64, parts: &[String]) -> Diag {
+    let more = parts.len().saturating_sub(NAMED);
+    let mut names = parts[..parts.len() - more].join(", ");
+    if more > 0 {
+        names += &format!(" and {more} more");
+    }
+    let text = format!(
+        "{net} still gets {} after `{stop}`, and {} is the limit, if the board has pieces of {names} with the lowest threshold of their datasheet",
+        volts(v),
+        limit(range, v)
+    );
+    let help = "the gate rests where one piece conducts and another does not: bring it closer to its source, with a smaller resistor or \
+                without the diode in the line";
+    Diag::error("J023", text).help(help)
 }
 
 /// `ran`: so many controllers of so many ran at all.

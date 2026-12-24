@@ -814,14 +814,16 @@ Supplies that a scenario sets have the highest voltage that any scenario gives t
 
 - An error: a net of `cuts` has a voltage that is not allowed. The message has the worst voltage and the least that suffices for being
   beyond the limit, tried pin by pin from the same moment. If no pin suffices alone it names the pattern that showed it first.
-  If the net falls while all pins rest, it says so: then capacitors need longer than `within`, or a smaller resistor beside them.
+  A transistor whose gate rests where one piece conducts and another does not (S002) is tried with the lowest threshold of its
+  datasheet as well, and the message then names it. If the net falls while all pins rest, it says so: then capacitors need longer
+  than `within`, or a smaller resistor beside them.
 - A warning: the net gets there for a moment only, never longer than 20 us at a stretch and in no pattern for more than a hundredth of
   its time. A rail that jumps when a short on it opens can take the gate of a P channel along.
 - A note: the highest voltage that the net had. If it was as low before the button was pressed, the message says that this shows nothing.
 
 This finds what models of parts do and the proof may not know. It proves nothing: a pin that needs another rhythm, a resistor at the
-end of its tolerance or a threshold lower than in the model stay unseen. Both have to be content. `untouched` in the data names the
-wired pins that this firmware cannot move, such as those of a debugger.
+end of its tolerance or a transistor whose package does not know the range of its threshold stay unseen.
+Both have to be content. `untouched` in the data names the wired pins that this firmware cannot move, such as those of a debugger.
 
 ### J030 - A pair the wrong way round
 
