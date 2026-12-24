@@ -51,14 +51,19 @@ pub fn braille(f: &Frame) -> Option<String> {
     Some(lines.collect::<Vec<_>>().join("\n"))
 }
 
-/// `#40ff00`, for a light.
-pub fn colour(f: &Frame) -> Option<String> {
+/// How much of red, green and blue a light gives, each up to 255.
+pub fn light(f: &Frame) -> Option<Rgb> {
     let pixels = f.bytes()?;
     match pixels[..] {
-        [g] => Some(Rgb([g; 3]).to_string()),
-        [r, g, b, ..] => Some(Rgb([r, g, b]).to_string()),
+        [g] => Some(Rgb([g; 3])),
+        [r, g, b, ..] => Some(Rgb([r, g, b])),
         _ => None,
     }
+}
+
+/// `#40ff00`, for a light.
+pub fn colour(f: &Frame) -> Option<String> {
+    light(f).map(|c| c.to_string())
 }
 
 /// The course of a voltage in one line of text, and the range it covers.
