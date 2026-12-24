@@ -81,12 +81,12 @@ scenario move for 1900ms {
     at 420ms send hub/pc "go 20 25 -30 20 15 30\n"
 
     expect hub/pc "there" by 1150ms
-    expect turn.angle 19.5deg..20.5deg from 1170ms to 1200ms
-    expect shoulder.angle 24.5deg..25.5deg from 1170ms to 1200ms
-    expect elbow.angle -30.5deg..-29.5deg from 1170ms to 1200ms
-    expect nod.angle 19.5deg..20.5deg from 1170ms to 1200ms
-    expect aside.angle 14.5deg..15.5deg from 1170ms to 1200ms
-    expect roll.angle 29.5deg..30.5deg from 1170ms to 1200ms
+    expect angle turn 19.5deg..20.5deg from 1170ms to 1200ms
+    expect angle shoulder 24.5deg..25.5deg from 1170ms to 1200ms
+    expect angle elbow -30.5deg..-29.5deg from 1170ms to 1200ms
+    expect angle nod 19.5deg..20.5deg from 1170ms to 1200ms
+    expect angle aside 14.5deg..15.5deg from 1170ms to 1200ms
+    expect angle roll 29.5deg..30.5deg from 1170ms to 1200ms
     at 1200ms send hub/pc "go 0 0 0 0 0 0\n"
     expect hub/pc never "stopped"
 }
@@ -127,8 +127,8 @@ scenario cable-cut for 1100ms {
 
     at 700ms cut b2
     expect hub/pc "stopped: joint 2 says nothing" by 800ms
-    expect turn.speed -1deg/s..1deg/s from 1000ms
-    expect nod.speed -1deg/s..1deg/s from 1000ms
+    expect speed turn -1deg/s..1deg/s from 1000ms
+    expect speed nod -1deg/s..1deg/s from 1000ms
 }
 
 // The button takes the force from all six, and the arm falls.
