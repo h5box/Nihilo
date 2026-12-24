@@ -254,7 +254,7 @@ fn loaded(f: &Facts, out: &mut Diags) {
                 show(farads),
                 Range::new(there + STRAY.0, there + STRAY.1).show(Unit::Farad)
             );
-            let d = Diag::warning("C017", text);
+            let d = Diag::warning("C061", text);
             let help = if each > 0.0 { format!("about {} from each end to ground", show(each)) } else { "take them away".into() };
             out.push(f.about(d.help(help), id));
         }

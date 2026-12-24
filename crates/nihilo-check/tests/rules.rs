@@ -201,11 +201,11 @@ fn a_crystal_gets_the_load_it_is_made_for() {
     assert_eq!(two("15pF"), [""; 0]);
     assert_eq!(two("18pF"), [""; 0]);
     // Whoever takes the number of the datasheet for that of each capacitor is still near enough; three times it is not.
-    assert_eq!(two("33pF"), ["C017"]);
-    assert_eq!(two("4.7pF"), ["C017"]);
-    assert_eq!(quartz(""), ["C017"]);
+    assert_eq!(two("33pF"), ["C061"]);
+    assert_eq!(two("4.7pF"), ["C061"]);
+    assert_eq!(quartz(""), ["C061"]);
     // One alone leads nowhere for the current of the crystal, one from end to end does.
-    assert_eq!(quartz("XI -- ca: Small(15pF) -- GND"), ["C017"]);
+    assert_eq!(quartz("XI -- ca: Small(15pF) -- GND"), ["C061"]);
     assert_eq!(quartz("XI -- ca: Small(8.2pF) -- XO"), [""; 0]);
 }
 

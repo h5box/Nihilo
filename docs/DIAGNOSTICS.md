@@ -381,16 +381,6 @@ Two regulators, or two USB sockets, deliver into one net. The stronger one drive
 current into the other: two computers feed each other through their cables. Join them
 through diodes or a switch, or use only one.
 
-### C017 - A crystal with the wrong load
-
-A crystal swings at the frequency on its case only with the capacitance that its datasheet names between
-its ends. The capacitors from each end to ground are in series for it: two of 20 pF are 10 pF, not
-20. Tracks and pins add 2 pF to 7 pF, an estimate. With too little it runs fast, with too much slow, and with far too
-much it does not start. Two of `2 x (load - 4.5 pF)` are right. A chip that brings these capacitors
-itself is not known to the check.
-
-## Static laws: load
-
 ### C018 - The wrong way round
 
 An electrolytic capacitor or a cell lies the wrong way round between two nets whose voltages are
@@ -403,6 +393,8 @@ a divider, are not judged.
 Pins for the maker's tests and pins that have to lie on ground, whatever the device is for:
 `need tie TEST GND` in the package. Straight or through a resistor to that net is right, anywhere
 else, and open, is not.
+
+## Static laws: load
 
 ### C020 - Too much for a diode or LED
 
@@ -548,6 +540,14 @@ Boards of four and six layers are made of sheets that the factory has, and `thic
 `copper`, `finish` and `stackup` have to fit to `layers`. They are 1.6 mm thick here, because
 only of those it is published how far the layers are apart; `copper` is 35 or 70 um; six
 layers get `finish enig` and no tin; the name of a `stackup` says for how many layers it is.
+
+### C061 - A crystal with the wrong load
+
+A crystal swings at the frequency on its case only with the capacitance that its datasheet names between
+its ends. The capacitors from each end to ground are in series for it: two of 20 pF are 10 pF, not
+20. Tracks and pins add 2 pF to 7 pF, an estimate. With too little it runs fast, with too much slow, and with far too
+much it does not start. Two of `2 x (load - 4.5 pF)` are right. A chip that brings these capacitors
+itself is not known to the check.
 
 ## Static laws: purchase
 
