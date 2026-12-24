@@ -214,10 +214,11 @@ fn nothing(d: &Design) -> Scene<'_> {
 
 /// Whatever the quick stages find out about the present source, with coarse
 /// tolerances. A stage that fails leaves a gap, and the page says so.
-fn draft(s: Sound, w: &mut Watch) -> Done {
+fn draft(mut s: Sound, w: &mut Watch) -> Done {
     let mut k = Known::new(&s.design);
     k.simulate(&s, Fidelity::Fast, w);
     k.lay_out(&s, &LayoutOptions::default(), w);
+    s.answered(&k.runs, k.physics.is_some());
     if w.cancel.load(Ordering::Relaxed) {
         return Err(Diag::error("T011", "interrupted").into());
     }

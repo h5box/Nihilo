@@ -460,10 +460,15 @@ model {
 A value is a number, a parameter, a catalog column, or a stimulus of the part, in
 which case it follows the stimulus while the simulation runs.
 
-**`stimulus NAME START MIN..MAX [bench MIN..MAX] "what it means" [ask "what" "the same in Chinese" within ERROR]`** is what the world does to the
-part, or how one piece differs from the next. Scenarios set it, and the red team turns it to both
-ends of the range. `bench` is what there is where finished boards are tested, for somebody may
-hold a light sensor into the dark at home, but in a factory it lies under a lamp:
+**`stimulus NAME START MIN..MAX [bench MIN..MAX] "what it means" [ask "what" "the same in Chinese" within ERROR]`**
+is what the world does to the part, or how one piece differs from the next. Scenarios set it,
+and the red team turns it to both ends of the range. A sensor it turns back after a while. On any
+other part the value stays from the first moment to the last, and the device has to keep all its
+promises with it. One called `connected` on a part of the harness is a plug: that is pulled and
+put back in, and nothing is asked of the device in between.
+
+`bench` is what there is where finished boards are tested, for somebody may hold a light sensor
+into the dark at home, but in a factory it lies under a lamp:
 `stimulus lux 0 0..65535 bench 100..1000 "light on it"`. Good boards pass the production test
 anywhere within it. For what one piece differs from the next in that is all that its maker still
 calls good. Without `bench` it is the whole range, or, if a scenario changes the stimulus, only its
@@ -556,11 +561,14 @@ body that stands 0.5 mm or more above the board leaves room for flat parts below
 
 **Mechanics:** `body W x D x H [at x y z] [leads L] [color "#rrggbb"]`, where z is the gap
 between board and body and `leads` how far its wires reach down from the surface it stands
-on, required for plated holes; and `opening plug|window|button|light|vent|sound W x H [at x
-y z]`, what the enclosure must leave open. Holes for buttons, lights and sound are round, as
-wide as the smaller of W and H. Except below a `plug`, no other part may stand under the
-opening that is higher than its z: it would hide what looks out there. A wide opening
-therefore pushes even the capacitor of the part itself away.
+on, required for plated holes; and `opening plug|window|button|light|vent|sound W x H [at x y
+z]`, what the enclosure must leave open. Its middle is given like that of a pad, with z above
+the surface that the part stands on. That of a `plug` is in the wall, H high and z its
+middle; all others are in the lid, seen from above, and z is the height of what lies below
+them. Holes for buttons, lights and sound are round, as wide as the smaller of W and H.
+Except below a `plug`, no other part may stand under the opening that is higher than its z:
+it would hide what looks out there. A wide opening therefore pushes even the capacitor of the
+part itself away.
 
 **Modules** bundle parts, wiring and layout knowledge:
 

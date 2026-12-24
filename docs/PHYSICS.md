@@ -195,6 +195,11 @@ current is negative; if there is none, the output of a regulator does, or the co
 power comes in, or else the strongest of the transistors, diodes, resistors and inductors that
 lead to a net which is no supply by name.
 
+A switch, a fuse or a coil between two supplies of the same voltage passes its current on to the
+one that nothing else feeds. What a part of the `harness` takes, a motor or a strip of lamps,
+leaves the board through the contacts of the connector on that net, and comes back the same way.
+If two connectors are on it, nobody knows which one: half is `assumed` for each.
+
 What a transistor switches or what lies behind a fuse is no supply by name either, and the router
 lays it as thin as a signal. Such nets are solved for the heat of their copper (P003), and so
 are supplies of which nobody can tell what feeds them; volts lost there are not judged. The pin

@@ -20,6 +20,7 @@ mod stand;
 mod stop;
 
 use crate::Watch;
+use crate::crew::Clock;
 use attack::{Attack, Cause, Move, Start};
 use bench::{Bench, INTERRUPTED};
 use cable::{with_crossing, with_plugs};
@@ -56,7 +57,6 @@ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Re
     let surface = Surface::of(d);
     let wired = with_plugs(d, surface.feeds.iter().map(|f| f.net));
     let image = build_with(p, &wired, firmware.as_ref())?;
-    w.say("watching the undisturbed device");
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
     let crew = Crew::gather(p, &wired, surface, &bench, firmware.as_ref(), o.seed, w)?;
     let attacks = select(crew.facts.attacks(), &o.only)?;
@@ -69,10 +69,15 @@ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Re
     }
 
     let total = attacks.len();
+    if crew.mute.is_none() {
+        let sc = &crew.scenario;
+        w.say(format!("{total} attacks; scenario `{}`, {} s long, is the judge of most", sc.name, sc.duration));
+    }
+    let mut clock = Clock::new(total);
     let news = |done: usize, r: &Result<(AttackResult, f64), Diag>| {
         let (r, _) = r.as_ref().ok()?;
         let bad = r.verdict > r.tolerated;
-        (bad || done.is_multiple_of(20) || done == total).then(|| format!("{done}/{total} attacks, last {}", r.name))
+        (clock.strikes(done, 20) || bad).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done), r.name))
     };
     let recorded = attacks.len() <= RECORDED;
     let results = w.each(&attacks, |a| crew.judge(a, recorded), news)?;
@@ -81,6 +86,7 @@ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Re
         seconds: 0.0,
         host_seconds: 0.0,
         judged_by: crew.mute.is_none().then(|| crew.scenario.name.clone()),
+        judged_seconds: if crew.mute.is_none() { crew.scenario.duration } else { 0.0 },
         passed_over: std::mem::take(&mut crew.passed_over),
     };
     for r in results {
@@ -152,6 +158,7 @@ impl<'a> Crew<'a> {
         let ranked = ranking(d);
         let (mut main, mut mute, mut useless) = (None, None, Vec::new());
         for sc in &ranked {
+            w.say(format!("watching the undisturbed device in scenario `{}`, {} s long", sc.name, sc.duration));
             let stand = first_look(d, &surface, bench, sc, w)?;
             if stand.proof.tells(&stand.proof.again) && (firmware.is_none() || stand.notices_firmware()?) {
                 main = Some(stand);

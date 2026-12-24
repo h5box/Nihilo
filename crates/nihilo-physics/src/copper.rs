@@ -42,22 +42,29 @@ pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop> {
             let r = RailDrop { paths: f.paths, ..r };
             Some(match f.over {
                 Over::Scenario => r,
-                Over::Second => {
-                    RailDrop { second_per_mm: r.amps_per_mm, second_amps: r.dense_amps, amps_per_mm: 0.0, dense_amps: 0.0, ..r }
-                }
+                Over::Second => RailDrop {
+                    second_per_mm: r.amps_per_mm,
+                    second_amps: r.dense_amps,
+                    second_at: r.dense_at,
+                    amps_per_mm: 0.0,
+                    dense_amps: 0.0,
+                    dense_at: None,
+                    ..r
+                },
             })
         };
         let all = loads.iter().filter_map(one).reduce(|a, b| {
             let mut worst = if b.worst_volts > a.worst_volts { b } else { a };
             worst.tightest = [a, b].into_iter().filter_map(|r| r.tightest).min_by(|x, y| spare(d, net, x).total_cmp(&spare(d, net, y)));
             let dense = if judge::warmth(d, &b) > judge::warmth(d, &a) { b } else { a };
-            (worst.amps_per_mm, worst.dense_amps, worst.paths) = (dense.amps_per_mm, dense.dense_amps, dense.paths);
+            (worst.amps_per_mm, worst.dense_amps, worst.dense_at) = (dense.amps_per_mm, dense.dense_amps, dense.dense_at);
+            worst.paths = dense.paths;
             let dense = if judge::brief_warmth(d, &b) > judge::brief_warmth(d, &a) { b } else { a };
-            (worst.second_per_mm, worst.second_amps) = (dense.second_per_mm, dense.second_amps);
+            (worst.second_per_mm, worst.second_amps, worst.second_at) = (dense.second_per_mm, dense.second_amps, dense.second_at);
             worst
         })?;
         let more = judge::brief_warmth(d, &all) > judge::warmth(d, &all);
-        Some(if more { all } else { RailDrop { second_per_mm: 0.0, second_amps: 0.0, ..all } })
+        Some(if more { all } else { RailDrop { second_per_mm: 0.0, second_amps: 0.0, second_at: None, ..all } })
     };
     currents(d, runs).into_iter().filter_map(worst).collect()
 }
@@ -139,16 +146,19 @@ impl<'a> Rail<'a> {
         let tightest = used.clone().map(|(r, _)| (*r, drop(*r))).filter(|x| spare(self.d, self.net, x).is_finite());
         let tightest = tightest.min_by(|a, b| spare(self.d, self.net, a).total_cmp(&spare(self.d, self.net, b)));
         let amps = used.map(|(_, a)| a).sum();
+        let (amps_per_mm, dense_at) = mesh.densest(&flows);
         RailDrop {
             net: self.net,
             amps,
             worst_volts,
             at,
             tightest,
-            amps_per_mm: mesh.densest(&flows),
+            amps_per_mm,
             dense_amps: amps,
+            dense_at,
             second_per_mm: 0.0,
             second_amps: 0.0,
+            second_at: None,
             paths: Paths::Fed,
         }
     }
@@ -386,10 +396,10 @@ impl Mesh {
     }
 
     /// Largest current per width of copper, amperes per millimetre, where the
-    /// current has spread out. On a net that has no such place, the largest beside
-    /// its contacts.
-    fn densest(&self, flows: &[Vec<f64>; 2]) -> f64 {
-        let mut largest = [0.0f64; 2];
+    /// current has spread out, and the place. On a net that has no such place, the
+    /// largest beside its contacts.
+    fn densest(&self, flows: &[Vec<f64>; 2]) -> (f64, Option<(Layer, f64, f64)>) {
+        let mut largest = [(0.0f64, None); 2];
         for (layer, sheet) in self.sheets.iter().enumerate() {
             let carried = carried(sheet, &flows[layer]);
             let close = self.surroundings(layer);
@@ -398,12 +408,15 @@ impl Mesh {
                 let (x, y) = (sum(&|p| carried[p].0), sum(&|p| carried[p].1));
                 let density = x.hypot(y) / sum(&|p| sheet.pieces[p].area);
                 let closest = block.iter().map(|p| close[*p]).max().unwrap_or(0) as usize;
-                if closest < 2 {
-                    largest[closest] = largest[closest].max(density);
+                if closest < 2 && density > largest[closest].0 {
+                    let centres = || block.iter().map(|p| self.lattice.centre(sheet.pieces[*p].cell));
+                    let mean = |sum: f64| sum / block.len() as f64;
+                    let (x, y) = (mean(centres().map(|c| c.0).sum()), mean(centres().map(|c| c.1).sum()));
+                    largest[closest] = (density, Some((Layer::ALL[layer], x, y)));
                 }
             }
         }
-        if largest[0] > 0.0 { largest[0] } else { largest[1] }
+        if largest[0].0 > 0.0 { largest[0] } else { largest[1] }
     }
 
     /// Per piece of a layer: 2 within a contact, 1 close to one, 0 elsewhere.

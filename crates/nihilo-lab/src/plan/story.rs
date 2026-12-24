@@ -87,6 +87,32 @@ pub fn stages(d: &Design, terminal: Option<PartId>, sc: &Scenario) -> Vec<Stage>
     stages
 }
 
+/// The first step of a scenario that nobody at a jig can do, and whether something comes
+/// after it that somebody could.
+pub fn blocked<'d>(d: &Design, terminal: Option<PartId>, sc: &'d Scenario) -> Option<(&'d Step, bool)> {
+    let mut steps: Vec<&Step> = sc.steps.iter().filter(|s| !(s.at == 0.0 && of_the_world(d, &s.action))).collect();
+    steps.sort_by(|a, b| a.at.total_cmp(&b.at));
+    let can = |s: &Step| stage(d, terminal, &s.action).is_some();
+    let at = steps.iter().position(|s| !can(s))?;
+    Some((steps[at], steps[at + 1..].iter().any(|s| can(s))))
+}
+
+/// As it stands in the source, more or less.
+pub fn written(d: &Design, action: &Action) -> String {
+    let value = |part: PartId, stimulus: &str, value: f64| {
+        let unit = d.def(part).stimuli.iter().find(|s| s.name == stimulus).map_or(Unit::One, |s| s.default.unit);
+        format!("{}.{stimulus} {}", d.parts[part].path, format_si(value, unit))
+    };
+    match action {
+        Action::Set { part, stimulus, value: v, .. } => format!("set {}", value(*part, stimulus, *v)),
+        Action::Pulse { part, stimulus, value: v, hold } => {
+            format!("set {} for {}", value(*part, stimulus, *v), format_si(*hold, Unit::Second))
+        }
+        Action::Send { part, bytes } => format!("send {} {:?}", d.parts[*part].path, String::from_utf8_lossy(bytes)),
+        Action::Ambient { celsius, .. } => format!("ambient {}", format_si(*celsius, Unit::Celsius)),
+    }
+}
+
 /// The jig stands in for the parts of the harness.
 fn of_the_world(d: &Design, action: &Action) -> bool {
     match action {
@@ -149,6 +175,23 @@ pub fn forbidden(d: &Design, terminal: Option<PartId>) -> Vec<String> {
     never
 }
 
+/// The lines of a text that are still to come after somebody has heard this. A scenario waits
+/// for the end of all that was ever said, a jig for one new line after the other.
+pub fn new_lines(text: &str, heard: &str) -> Vec<String> {
+    let alike = |s: &str| {
+        let lines = s.lines().map(|l| l.trim_end_matches('\r')).filter(|l| !l.is_empty());
+        lines.map(|l| Line::of(l).pattern(|_| true)).collect::<Vec<_>>()
+    };
+    let (lines, heard) = (alike(text), alike(heard));
+    let known = |n: &usize| {
+        let last = heard.len().checked_sub(*n).map(|from| &heard[from..]);
+        // The text may begin in the middle of a line.
+        last.is_some_and(|last| last.iter().zip(&lines).enumerate().all(|(i, (h, l))| if i == 0 { h.ends_with(l) } else { h == l }))
+    };
+    let known = if lines.len() > 1 { (0..=lines.len()).rev().find(known).unwrap_or(0) } else { 0 };
+    lines[known..].to_vec()
+}
+
 /// A line of text cut into numbers and what is between them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Line {
@@ -194,6 +237,16 @@ impl Line {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lines_that_are_still_to_come() {
+        let all = "work running\r\nwork ready\r\nwork running";
+        assert_eq!(new_lines(all, "hello\r\nwork running\r\n"), ["work ready", "work running"]);
+        assert_eq!(new_lines(all, "hello\r\n"), ["work running", "work ready", "work running"]);
+        assert_eq!(new_lines("ready\nT=20.5", "all ready\nT=21.0\n"), Vec::<String>::new());
+        // One line may come again and again.
+        assert_eq!(new_lines("T=20.5\r\n", "T=20.5\r\n"), ["T={}"]);
+    }
 
     #[test]
     fn lines_are_cut_at_numbers() {
