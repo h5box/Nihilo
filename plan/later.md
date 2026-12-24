@@ -1,7 +1,8 @@
 # Jobs without an owner yet
 
-Whoever has finished the own page writes to the coordinator, who hands out the next one from here,
-the uppermost first. Do not begin one without that letter: two would do it at once.
+Whoever has finished the own page writes to the coordinator, who hands out the next one from here, in
+this order: 8, 3, 1, 4, 7. Do not begin one without that letter: two would do it at once. Taken already: 2 by
+`dynamics`, 5 by `cortex`; 6 is for `esp32`.
 
 ## 1. Other computers (`platforms`)
 
@@ -91,3 +92,25 @@ inertial sensor, the stop.
   links. A field solver of others is the judge of the impedance.
 - Proof: `examples/brain` with CM5, two CAN FD buses, USB, an inertial sensor and the supply from 24 V, routed by the
   program, every pair within 10 % of its impedance, KiCad without an error.
+
+## 8. Boards from the shelf (`bench`)
+
+Nobody who tries Nihilo has a board of ours on the table. They have a development board from a shop and two or
+three modules on wires. Let that be the first step: the same source, the same firmware, the same simulation, real
+hardware within the hour, the board of one's own afterwards. It is also the only way to learn how far the
+simulated chips are from real ones, which nobody has measured yet.
+
+- `registry/board/*`: NUCLEO-G431RB, ESP32-C3-DevKitM-1, the CH32V003F4P6 evaluation board of WCH. A board that is
+  bought is a part with a chip in it, its clock, lamp, button, the serial line to the computer and its headers, each
+  pin from the maker's own schematic. A device made of one is checked, simulated and flashed like any other;
+  `fab` does not make a board for it but a wiring list and a shopping list.
+- `nihilo flash` through what is on the board: ST-LINK, the USB of the C3, WCH-LinkE. It names the program that has
+  to be installed and what to do when the board does not answer.
+- `examples/truth`: one firmware for all chips that measures itself and prints lines: cycles of loops of different
+  kinds, wait states, the way into an interrupt and out of it, wake-up, the converter's time and scatter, edges
+  of I2C, SPI, serial and PWM. `nihilo sim` prints the same lines; `nihilo compare <record>` lays the two side by
+  side and says what differs by more than it may.
+- `docs/TRUTH.md`: for somebody who has never soldered. What to buy, with numbers and prices, what to plug where,
+  which command, what to expect, which file to send back.
+- Proof without hardware: the record of a simulated chip whose tables were bent on purpose; the comparison finds
+  every bend and names it.
