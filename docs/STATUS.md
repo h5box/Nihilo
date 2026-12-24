@@ -278,8 +278,7 @@ program has to call `hal_usb_replug()` when no computer is there for some second
 holds as long as no interrupt comes in between. The times are more approximate than those of other chips:
 Espressif publishes no table of instructions. Every 32 bytes of the program that the cache does not hold cost 288
 clocks of the flash at 20 MHz, 14.4 us: so the ROM leaves it, seen in Espressif's emulator, and nothing makes it
-faster. The drivers run in RAM for that reason. That clock is taken to be a quarter of the 80 MHz of the PLL, and
-constants that are read from the flash cost nothing, which is too fast. The device starts by direct boot, which
+faster. The drivers run in RAM for that reason. That clock is taken to be a quarter of the 80 MHz of the PLL. The device starts by direct boot, which
 the manual describes, without a loader: no update over the air, no encrypted flash. The brown-out
 detector is not set up; below 2.7 V the model is off, the true chip may do anything between 3.0 V and
 there. That the housing leaves the antenna 15 mm of air on all sides, as Espressif recommends, is not checked.

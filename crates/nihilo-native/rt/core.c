@@ -604,7 +604,6 @@ static void begin_anew(nh_device *d, int part) {
 
 static void hold_one(nh_device *d, int core, bool hold) {
     int part = nh_chips[core];
-    const nh_part_info *info = &nh_parts[part];
     if (nh_core_at(d, core)->held == hold) {
         return;
     }

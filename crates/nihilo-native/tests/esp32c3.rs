@@ -170,7 +170,7 @@ fn no_block_is_lost(said: &str) -> [u32; 2] {
 fn keeps_settings_when_the_supply_fails() {
     let (mut cuts, mut now) = (String::new(), 1000.0);
     let ends = |from: f64| (0..12).map(move |i| from + 0.9 * f64::from(i));
-    let times: Vec<f64> = [40.0, 90.0].into_iter().chain(ends(98.0)).chain([140.0]).chain(ends(179.0)).collect();
+    let times: Vec<f64> = [40.0, 90.0].into_iter().chain(ends(104.0)).chain([146.0]).chain(ends(185.0)).collect();
     for lasts in &times {
         now += lasts;
         cuts += &format!("    at {now:.1}ms pulse source.volts 0V for 10ms\n");
