@@ -20,7 +20,7 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- Three types of microcontroller, the CH32V003, the ESP32-C3 and the beginning of an STM32F405. A device may have several, each with firmware of its
+- Four types of microcontroller, the CH32V003, the ESP32-C3 and the beginnings of an STM32F405 and an RP2354A. A device may have several, each with firmware of its
   own, which the simulator runs side by side. Two that both work all the time and never wait take
   turns every few instructions, which costs more than the instructions: two at 48 MHz that ask
   each other through a serial line without a pause ran 1.6 times as fast as real time on one core
@@ -184,7 +184,7 @@ another one than that of the load.
 Of the Cortex-M33 the secure state is all there is on a chip with the Security Extension. What leads out of it or asks
 for it is left out: `SG`, `BXNS`, `BLXNS`, the `TT` family and the instructions that hide floating-point registers are
 illegal instructions, and firmware that switches on the security attribution unit, gives interrupts to the
-other state or hides registers from it is told. No package has such a core yet.
+other state or hides registers from it is told. The RP2354A has such a core.
 
 Cycles of these cores follow the tables of Arm's manuals and, for the M4, what they say of loads and stores
 that overlap; no chip was measured. A division counts the 12 cycles it takes at the most, a jump always 2 for
@@ -230,6 +230,21 @@ whether channel 4 of TIM8 starts converters while the outputs are off; the model
 takes TIM1 only. There are no drivers for I2C and the watchdogs. The frequency of a crystal is a number in the source, `hse 8MHz`: whether the
 crystal starts with its capacitors is not computed. The current of the chip is interpolated between typical
 values with all peripherals off. How strongly it pulls NRST low is an estimate.
+
+**RP2354A.** Written from the datasheet of 19 November 2026 and, for what the ROM leaves behind, from its published source;
+never compared with a chip. The model has one of the two Cortex-M33, the RAM, the flash inside with its cache, the
+regulator for the core voltage with its coil and capacitors, brown-out, RUN, the ring oscillator, the crystal, both PLLs,
+the clocks with their limits and the frequency counter, the ticks, both timers, the watchdog, pins with their latches,
+overrides and interrupts, SIO without its interpolators, both UARTs, all slices of PWM and the converter. Everything
+else is refused with a message: the second core, PIO, DMA, USB, SPI, I2C, HSTX, the functions of the ROM, writing the
+flash, OTP, the random numbers, SHA-256, the coprocessors for GPIO and doubles, the RISC-V cores, the states of low power,
+and an image that the ROM would have to copy or that is not for the Arm cores. The ROM itself does not run: the model looks for the
+block that it looks for, says so when there is none, and starts the program after 3 ms. That time, the lock time
+of the PLLs, the current of a core that sleeps and how the regulator regulates are estimates; its ripple is left
+out. Every line that the cache fetches costs a whole command to the flash, 108 cycles of clk_sys as the ROM sets the interface up; lines in a row come
+sooner on the chip. A change of a clock's source takes no time. The pads have one resistance for all four
+strengths. The converter is exact: its errors, its noise and its input resistance, 100 kohm at least, are left out. A character
+reaches a UART half a bit late, when its stop bit is over.
 
 **ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a
 chip. The radio is not there. The model has the core at 80 MHz or less, interrupts, both UARTs, the

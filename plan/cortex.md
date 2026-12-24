@@ -30,8 +30,10 @@ Facts: `plan/facts/chips.md`, sections 5, 7, 8 and 9.
 The core of STM32H5, U5, G5 and RP2350. Its instructions are compared with LLVM's disassembler and with
 `qemu-arm -cpu cortex-m33`, its exceptions with the machine `mps2-an505`: 45 programs that let them nest and fail in random
 order, and the limits of the stacks around every instruction that moves the pointer. A core without the Security
-Extension returns from exceptions with other values; no machine of QEMU has one, so that stands on the manual alone. No chip
-package has it yet. Next: RP2350, which needs its second core, PIO, the flash behind QSPI and what its boot ROM offers.
+Extension returns from exceptions with other values; no machine of QEMU has one, so that stands on the manual alone. The first
+chip with it is `registry/mcu/rp2350`, an RP2354A with 2 MiB of flash inside: one core, clocks, pins, UART, PWM, converter,
+timers, watchdog and the regulator that feeds its core. docs/STATUS.md says what it refuses. Next: the maker's own SDK
+unchanged on it, then DMA, SPI, I2C and USB, then PIO, the second core and what the boot ROM offers.
 
 ## The firmware of others, unchanged
 
