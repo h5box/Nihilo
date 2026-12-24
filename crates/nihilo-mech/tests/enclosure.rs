@@ -165,6 +165,13 @@ fn a_refusal_says_what_to_do() {
             "h stands in the way of the plug of u",
         ),
         (
+            "a: UsbC; b: UsbC",
+            "place a edge bottom at 13.8mm; place b edge bottom at 25.6mm",
+            "",
+            (13.8, 3.0),
+            "the plugs of a and b do not fit side by side",
+        ),
+        (
             "a: Button; b: Button",
             "place a at 16mm 15mm; place b at 20.5mm 15mm",
             "",
@@ -371,5 +378,22 @@ fn an_oblong_button_still_moves_and_a_light_keeps_its_size() {
         let ring = nihilo_geom::subtract(&disc(3.5), &disc(2.55));
         let solid = nihilo_geom::area(&nihilo_geom::intersect(&ring, &lid)) / nihilo_geom::area(&ring);
         assert!(solid > 0.99, "{size:?}: the hole of the light is wider than its part says: {solid:.2}");
+    }
+}
+
+/// Two sockets may stand closer than their plugs are wide.
+#[test]
+fn two_plugs_do_not_get_in_each_others_way() {
+    for k in 0..12 {
+        let pitch = 10.7 + 0.25 * f64::from(k);
+        let (a, b) = (22.0 - pitch / 2.0, 22.0 + pitch / 2.0);
+        let board = format!(
+            "size 45mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place a edge bottom at {a:.3}mm; place b edge bottom at {b:.3}mm"
+        );
+        let d = common::device("a: UsbC; b: UsbC", &board, "");
+        let l = Layout { placements: d.real_parts().map(|p| nihilo_geom::place::fixed(&d, p.0).unwrap()).collect(), ..Layout::default() };
+        let r = enclosure(&d, &l);
+        // The package gives a plug and its grip 13 mm.
+        assert_eq!(r.is_ok(), pitch >= 13.0, "sockets {pitch:.2} mm apart: {:?}", r.err());
     }
 }

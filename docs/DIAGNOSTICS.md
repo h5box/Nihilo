@@ -704,6 +704,7 @@ The message names the place, the help says what to change and by how much. The r
 - Walls, screws and other openings would hide more than half of a light, a vent or a sound hole.
 - A plug sits more than 8 mm deep in the case, comes in at a slant, or would hit the board or
   another part before it reaches its socket.
+- Two sockets stand so close together that their plugs, grips included, do not fit side by side.
 - A button lies so close to a tall part, a screw or a wall that the collar of its plunger has
   no room, or the hole over it is too narrow for a plunger.
 - A part stands where the case needs a screw post, the ring around a screw head or a wall.
