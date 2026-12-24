@@ -272,7 +272,6 @@ device Joint24 {
     enc.GND -- GND
     enc.Test -- GND
     mcu.spi(enc) -- enc.spi
-    mcu.out(enc_cs) -- enc.CSn
     // A wire that is cut then reads as ones, which the parity does not let pass.
     V3V3 -- rmiso: Res(10k) -- enc.MISO
 
@@ -559,4 +558,27 @@ scenario too-hot for 420ms {
     at 370ms send hub "101##13101000000000000c8002c0100000000\n"
     expect hub "181##13307" from 200ms
     expect volts TORQUE -0.05V..0.05V from 400ms
+}
+
+// What a calibration found is kept in flash: the supply goes, comes back, and the joint pushes as before.
+scenario remembers for 900ms {
+    set source.volts 24V
+    set plug.closed 1
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 99ms send hub "201##10402050000000000\n"
+    at 170ms set plug.closed 0
+    at 700ms set plug.closed 1
+    at 820ms send hub "101##11101000000000000c8002c0100000000\n"
+    expect volts V3V3 -0.1V..1V from 690ms to 700ms
+    expect volts TORQUE 1.137V..1.271V from 850ms
+    expect hub "181##11100" from 820ms
 }
