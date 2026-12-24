@@ -218,6 +218,7 @@ typedef struct adc {
     uint8_t doing, rank;  /* the place in the sequence */
     uint32_t code;        /* the last sample */
     nh_time steady;       /* its regulator */
+    nh_time rested;       /* since when it waits for a start */
     uint64_t begun;       /* cycle */
     uint64_t span, clock; /* fs, since then until something is due; and of one clock */
 } adc;

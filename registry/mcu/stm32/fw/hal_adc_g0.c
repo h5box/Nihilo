@@ -30,6 +30,8 @@ static void wait_for(uint32_t bit) {
 /* The converter goes at half the clock of the bus, 32 of the 35 MHz that it may. Pins are connected for 39.5
  * of its cycles, which is 1.2 us, the reference for 160.5, as DS table 27 wants 4 us. */
 #define PCLK_2 (1u << 30)
+/* RM 15.4.6: each start wakes the converter first, which forgets after 100 us (DS table 59, tIDLE). */
+#define LFTRIG BIT(29)
 #define SAMPLING (5u | 7u << 4 | BIT(8 + VREFINT))
 
 /* RM 15.3.2 to 15.3.4 */
@@ -38,7 +40,7 @@ static void adc_on(void) {
         return;
     io_set(RCC_APB2ENR, BIT(20));
     io_get(RCC_APB2ENR);
-    io_put(ADC_CFGR2, PCLK_2);
+    io_put(ADC_CFGR2, PCLK_2 | LFTRIG);
     io_put(ADC_CR, ADVREGEN);
     hal_delay_us(21); /* DS table 59: 20 us */
     io_put(ADC_CR, ADVREGEN | ADCAL);

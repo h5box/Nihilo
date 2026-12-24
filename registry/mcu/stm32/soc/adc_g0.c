@@ -65,6 +65,7 @@ enum { RESTS, CALIBRATES, STARTS_UP, CONVERTS };
 /* In clocks: DS table 59, tCAL, and tSTAB, whose conversion cycles are taken for the shortest, 14 clocks */
 enum { CALIBRATION = 82, POWER_UP = 2 * 14 };
 #define REGULATOR (20 * NH_US) /* DS table 59, tADCVREG_STUP */
+#define REST (100 * NH_US)     /* tIDLE there */
 /* Clocks from a new selection of channels to CCRDY. Not published, so an assumption. */
 enum { SELECTION = 4 };
 /* What a calibration ought to find: not published, so an assumption. A converter that has another
@@ -209,13 +210,21 @@ static void convert(nh_part *p, chip *c, uint64_t latency) {
 static uint64_t adc_latency(const chip *c) {
     static const uint8_t halves[] = {0, 13, 25, 7}; /* of PCLK */
     uint32_t mode = c->adc[0].cfgr2 >> 30;
-    return mode ? c->rcc.pclk[0] * halves[mode] / 2 : adc_clock_fs(c) * 5 / 2;
+    uint64_t wakes = c->adc[0].cfgr2 & LFTRIG ? adc_clock_fs(c) : 0; /* 15.4.6 */
+    return wakes + (mode ? c->rcc.pclk[0] * halves[mode] / 2 : adc_clock_fs(c) * 5 / 2);
 }
 
 /* A start by software or by a trigger; one that comes while the converter works does nothing (15.4). */
 static void adc_start(nh_part *p, chip *c) {
-    if (c->adc[0].doing == RESTS)
-        convert(p, c, adc_latency(c));
+    const adc *a = &c->adc[0];
+    if (a->doing != RESTS)
+        return;
+    if (!(a->cfgr2 & LFTRIG) && c->now - a->rested > REST)
+        nh_fault(p,
+                 "a conversion starts %.0f us after the ADC became free: beyond 100 us its result is not certain, "
+                 "unless LFTRIG in ADC_CFGR2 is set (RM 15.4.6, tIDLE in DS table 59)",
+                 (double)(c->now - a->rested) / NH_US);
+    convert(p, c, adc_latency(c));
 }
 
 /* --------------------------------------------------------------- triggers */
@@ -268,6 +277,7 @@ static void adc_stops(chip *c) {
     if (a->doing != CONVERTS)
         return;
     a->doing = RESTS;
+    a->rested = c->now;
     wait_cycle(c, WAIT_ADC1, NEVER);
 }
 
@@ -309,6 +319,7 @@ static void conversion_over(nh_part *p, chip *c) {
         return;
     }
     a->doing = RESTS;
+    a->rested = c->now;
     if (!trigger_polarity(a)) /* 15.3.12 */
         a->cr &= ~ADSTART;
 }
@@ -334,6 +345,7 @@ static void adc_due(nh_part *p, chip *c, int n) {
     } else if (a->doing == STARTS_UP) {
         a->isr |= ADRDY;
         a->doing = RESTS;
+        a->rested = c->now;
     } else if (a->doing == CONVERTS && !a->sampled) {
         static const uint8_t halves[] = {25, 21, 17, 13}; /* table 76 */
         a->sampled = true;

@@ -217,7 +217,7 @@ enum {
     ACCR = 0x308
 };
 enum { ADRDY = 1, EOC = 4, EOS = 8, OVR = 16, AWD1 = 128, EOCAL = 1 << 11, CCRDY = 1 << 13 };
-enum { ADEN = 1, ADSTART = 4, ADSTP = 16 };
+enum { ADEN = 1, ADDIS = 2, ADSTART = 4, ADSTP = 16 };
 enum { DMAEN = 1, DMACFG = 2, SCANDIR = 4, ALIGN = 32, CONT = 1 << 13, DISCEN = 1 << 16, SEQUENCE = 1 << 21 };
 #define ADVREGEN BIT(28)
 #define ADCAL BIT(31)
@@ -279,7 +279,7 @@ TEST(voltages) {
     bench_volts(b, PIN_PA1, 2.0);
     uint32_t code = code_of(2.0);
     for (uint32_t res = 0; res < 4; res++) {
-        set(ADC_ + ACR, ADVREGEN | ADEN | 2); /* ADDIS */
+        set(ADC_ + ACR, ADVREGEN | ADEN | ADDIS);
         CHECK(wait_bits(ADC_ + ACR, ADEN, 0, NH_US));
         set(ADC_ + CFGR1, res << 3);
         set(ADC_ + AISR, ADRDY);
@@ -384,7 +384,7 @@ TEST(triggered) {
     set(ADC_ + CFGR1, DMAEN | DMACFG | 3 << 6 | 1 << 10 | BIT(23));
     set(ADC_ + ACR, ADVREGEN | ADEN | ADSTART);
     set(CR2(TIM3), 2 << 4); /* TRGO: update */
-    set(ARR(TIM3), 6399);
+    set(ARR(TIM3), 5759);   /* 90 us, so that it need not wake the converter */
     set(CR1(TIM3), CEN);
     run_for(150 * NH_US);
     CHECK(entered() == NO_HANDLER && get(CNDTR(DMA1, 1)) == 2);
@@ -395,6 +395,42 @@ TEST(triggered) {
     for (int i = 0; i < 4; i++)
         CHECK(seen[i] == code_of(i % 2 ? 3.0 : 1.0));
     CHECK((get(ADC_ + AISR) & (AWD1 | OVR)) == AWD1);
+}
+
+/* 15.4.6, DS12992 table 59, tIDLE: the converter forgets after 100 us, unless each start wakes it first. */
+TEST(rested) {
+    adc_start();
+    bench_volts(b, PIN_PA1, 1.0);
+    CHECK(convert(1) == code_of(1.0));
+    run_for(95 * NH_US);
+    CHECK(convert(1) == code_of(1.0));
+    run_for(110 * NH_US);
+    set(ADC_ + ACR, ADVREGEN | ADEN | ADSTART);
+    expect_fault("LFTRIG");
+    run_for(20 * NH_US);
+    /* The time from ADRDY to the first conversion counts as well. */
+    set(ADC_ + ACR, ADVREGEN | ADEN | ADDIS);
+    set(ADC_ + AISR, ADRDY);
+    set(ADC_ + ACR, ADVREGEN | ADEN);
+    run_for(150 * NH_US);
+    set(ADC_ + ACR, ADVREGEN | ADEN | ADSTART);
+    expect_fault("LFTRIG");
+    run_for(20 * NH_US);
+
+    set(ADC_ + ACR, ADVREGEN | ADEN | ADDIS);
+    set(ADC_ + CFGR2, 2u << 30 | BIT(29));
+    set(ADC_ + AISR, ADRDY);
+    set(ADC_ + ACR, ADVREGEN | ADEN);
+    run_for(NH_MS);
+    CHECK(convert(1) == code_of(1.0));
+    run_for(NH_MS);
+    /* One clock more than in `times` */
+    nh_time from = bench_now(b);
+    set(ADC_ + AISR, EOC);
+    set(ADC_ + ACR, ADVREGEN | ADEN | ADSTART);
+    while (!(get(ADC_ + AISR) & EOC))
+        run_for(NH_NS);
+    CHECK_NEAR(bench_now(b) - from, (1.5 + 12.5 + 12.5 / 4 + 1) * CLOCK, 40 * NH_NS);
 }
 
 TEST(converter_faults) {
@@ -477,6 +513,7 @@ int main(void) {
     RUN(sequences);
     RUN(times);
     RUN(triggered);
+    RUN(rested);
     RUN(converter_faults);
     RUN(ports);
     RUN(basic_port);

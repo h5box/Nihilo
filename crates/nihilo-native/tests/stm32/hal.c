@@ -359,7 +359,8 @@ static void converters(void) {
     CHECK(hal_adc_read(inputs[0].in) == 0);
 }
 
-/* DS table 60: conversions have to follow each other within 1 ms, so the first after a pause does not count. */
+/* DS table 60: conversions have to follow each other within 1 ms, so the first after a pause does not count.
+ * The STM32G031 can wake its converter with the start (RM0444 15.4.6). */
 static nh_time a_reading(void) {
     nh_time from = bench_now(b);
     hal_adc_read((hal_adc)HAL_ADC(PA0, 1));
@@ -368,7 +369,11 @@ static nh_time a_reading(void) {
 static void after_a_pause(void) {
     program_start();
     a_reading();
+#ifdef STM32G031
+    double conversion = 0;
+#else
     double conversion = 60 * 6 / 170e6 * 1e12;
+#endif
     nh_time one = a_reading();
     for (int i = 0; i < 3; i++) {
         program_runs(1000 * NH_US);
