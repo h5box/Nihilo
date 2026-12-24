@@ -35,8 +35,7 @@ fn drivers(lab: &Lab) -> Vec<PathBuf> {
     let mut sources: Vec<&str> = list.iter().map(|(name, _)| name.as_str()).filter(|n| n.ends_with(".c")).collect();
     // The vectors and the way to main() are for the chip only.
     sources.retain(|n| *n != "chip/fw/startup.c" && !lab.lacks.iter().any(|l| n.ends_with(l)));
-    // For the other chips there is nothing in them.
-    sources.extend(["loader/bus_loader.c", "loader/bus_loader_boot.c", "tests/program.c"]);
+    sources.push("tests/program.c");
     lab.compile(&sources)
 }
 
@@ -91,7 +90,10 @@ impl Lab {
 
     /// Builds the test program `name` and runs it. It says `ok` or what is wrong.
     fn run(&self, name: &str) {
-        let own = self.compile(&[&format!("tests/{name}.c")]);
+        let test = format!("tests/{name}.c");
+        // Only a program that sets the loader up can be linked with it.
+        let loader: &[&str] = if name == "hal_loader" { &["loader/bus_loader.c", "loader/bus_loader_boot.c"] } else { &[] };
+        let own = self.compile(&[&[test.as_str()], loader].concat());
         let drivers: &[PathBuf] = if name.starts_with("hal") { self.drivers.get_or_init(|| drivers(self)) } else { &[] };
         let exe = self.cc.link(&[&self.objects[..], drivers, &own].concat(), &["-lm"], "exe").unwrap();
         let out = Command::new(exe).output().unwrap();

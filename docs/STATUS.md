@@ -912,7 +912,7 @@ attacked and not built. `hub.c` has also moved three joints with their own firmw
 
 `firmware/bus-loader` brings a board with an STM32G431 another program over CAN FD; no other chip has its loader yet.
 It has never run on a chip. In the simulator a hub brings a board its program over simulated transceivers, and the
-bridge is off meanwhile. But a simulated controller cannot replace the program that it runs, see `ARCHITECTURE.md`, so
+bridge is off meanwhile. But a simulated controller cannot replace the program that it runs, so
 that is the program it already has: another one is received and checked, and then a fault says so. That
 another one takes its place, also when the supply fails again and again, frames are lost or damaged, the cable is torn
 or the new program hangs, is shown with the loader and the hub compiled for the computer and the model of the chip
