@@ -99,7 +99,7 @@ pub fn warm_ways(d: &Design, most: &[Most], l: &Layout) -> Vec<Warm> {
 
 /// What the rule says of a rail, as kelvin.
 fn warmest(d: &Design, r: &RailDrop) -> f64 {
-    let report = PhysicsReport { rails: vec![r.clone()], ..PhysicsReport::default() };
+    let report = PhysicsReport { rails: vec![*r], ..PhysicsReport::default() };
     findings(d, &report).0.iter().filter(|f| f.code == "P003" && f.data.get("drill_mm").is_none()).map(kelvin).fold(0.0, f64::max)
 }
 
