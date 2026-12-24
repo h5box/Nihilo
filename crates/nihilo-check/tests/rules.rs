@@ -541,8 +541,11 @@ fn pads_that_cannot_be_made() {
         let pad = |n: usize| format!("pad {n} rect {w} x 0.6mm at {}mm 0mm\n", n as f64 * 0.5);
         [1, 2, 3].map(pad).concat()
     };
-    assert_eq!(found(&row("0.25mm"), "corner 1mm"), [""; 0]);
-    assert_eq!(found(&row("0.22mm"), "corner 1mm"), ["in a pad 1 is 0.22 mm wide, and 2 more like it; the factory needs 0.25 mm"]);
+    assert_eq!(found(&row("0.2mm"), "corner 1mm"), [""; 0]);
+    assert_eq!(found(&row("0.18mm"), "corner 1mm"), ["in a pad 1 is 0.18 mm wide, and 2 more like it; the factory needs 0.2 mm"]);
+    let short = row("0.2mm").replace("0.6mm", "0.3mm");
+    let said = "in a pad 1 is 0.3 mm long, too short for so narrow a pad, and 2 more like it; the factory needs 0.313 mm";
+    assert_eq!(found(&short, "corner 1mm"), [said]);
     // Lands of balls may be smaller, but only below gold.
     let balls = |w: &str| [1, 2, 3].map(|n| format!("pad {n} circle {w} x {w} at {}mm 0mm\n", n as f64 * 0.5)).concat();
     assert_eq!(found(&balls("0.25mm"), "corner 1mm"), [""; 0]);
@@ -550,7 +553,7 @@ fn pads_that_cannot_be_made() {
     assert_eq!(found(&balls("0.23mm"), "corner 1mm"), [said]);
     assert_eq!(found(&balls("0.2mm"), "finish enig"), [""; 0]);
     assert_eq!(found(&balls("0.19mm"), "finish enig"), ["in a pad 1 is 0.19 mm wide, and 2 more like it; the factory needs 0.2 mm"]);
-    assert_eq!(found(&row("0.23mm"), "finish enig").len(), 1);
+    assert_eq!(found(&row("0.19mm"), "finish enig").len(), 1);
     // A ring that is wide enough for thin copper only.
     let ring = "pad 1 tht circle 1.4mm x 1.4mm at 0mm 0mm drill 1mm\npad 2 rect 1mm x 1mm at 4mm 0mm\npad 3 rect 1mm x 1mm at 8mm 0mm";
     assert_eq!(found(ring, "copper 35um"), [""; 0]);

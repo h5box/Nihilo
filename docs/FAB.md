@@ -147,7 +147,7 @@ go below the limit of the factory.
 | via, hole and pad | 0.3 and 0.6 | 0.15 and 0.25 |
 | ring around a plated hole | from the package | 0.18 |
 | ring of a via | half of what `via` is wider than its hole | 0.05 |
-| surface pad | from the package | 0.25; round lands of balls 0.2 with `finish enig` |
+| surface pad | from the package | 0.2 wide, and as much copper as 0.25 x 0.25; round 0.25, for balls 0.2 with `finish enig` |
 | copper to a hole of another net, plated or not | 0.2 | 0.2 |
 | copper inside to the hole of a pad of another net | 0.3 | 0.3 |
 | copper to board edge | 0.5 | 0.2 |
@@ -164,6 +164,10 @@ go below the limit of the factory.
 The factory etches boards of four and six layers a little finer, 0.09 and at 70 um 0.15. We
 keep to the limits of two layers: below 3.5 mil it charges a fifth more, and another of its
 pages wants 0.2 between tracks of 70 um on such boards.
+
+It writes "minimum SMD pad 0.25 x 0.25" and says that it assembles pins 0.35 apart, with 0.15
+between two pads. Both hold only if pads may be 0.2 wide, so we read the first as a size, not as
+a width. It has not told us so.
 
 The limits are those for copper of 35 um. Thicker copper is etched less finely:
 

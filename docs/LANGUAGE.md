@@ -194,6 +194,7 @@ board {
     place usb.j edge bottom at 14mm      // or left, right, top; `at` runs along the edge
     place link edge right                // stands along it, anywhere
     place oled at 25mm 23.6mm rot 180deg // exact
+    place side at 0mm -34mm from oled    // exact, seen from another part and turned with it
     place c1 near mcu.VDD within 2mm     // 3 mm where nothing is said
     place env away usb.ldo 12mm          // at least
     place rled bottom                    // on the solder side

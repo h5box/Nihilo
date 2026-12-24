@@ -9,9 +9,12 @@ const PLAIN_SLOT_MM: f64 = 1.0;
 const PLATED_SLOT_MM: f64 = 0.5;
 /// How many times longer than wide a plated slot is at least.
 const SLOT_LENGTH: f64 = 2.0;
-/// "Minimum SMD pad: 0.25mm x 0.25mm", <https://jlcpcb.com/capabilities/pcb-capabilities>. Land
-/// patterns of chips with 0.5 mm from pin to pin are often drawn narrower.
+/// "Minimum SMD pad: 0.25mm x 0.25mm", <https://jlcpcb.com/capabilities/pcb-capabilities>.
 const SURFACE_PAD_MM: f64 = 0.25;
+/// That is a size and not a width: pins 0.35 mm apart are assembled, says
+/// <https://jlcpcb.com/capabilities/pcb-assembly-capabilities>, and pads keep 0.15 mm from each
+/// other, which leaves 0.2 mm for each. Longer ones may be as narrow if they have as much copper.
+const NARROW_PAD_MM: f64 = 0.2;
 /// Lands of balls, which are round: "0.2mm-0.25mm BGA pad diameter requires ENIG", the same page.
 const BALL_PAD_MM: f64 = 0.2;
 /// Less than this is rounding.
@@ -50,7 +53,12 @@ pub fn fault(pad: &Pad, b: &BoardSpec) -> Option<PadFault> {
         _ if pad.shape == PadShape::Circle && pad.w > BALL_PAD_MM - EPS_MM => {
             vec![(" is a land of {} mm for a ball, which takes `finish enig`", pad.w, SURFACE_PAD_MM)]
         }
-        _ => vec![(" is {} mm wide", pad.w.min(pad.h), SURFACE_PAD_MM)],
+        _ if pad.shape == PadShape::Circle => vec![(" is {} mm wide", pad.w, SURFACE_PAD_MM)],
+        _ => {
+            let (short, long) = (pad.w.min(pad.h), pad.w.max(pad.h));
+            let least = SURFACE_PAD_MM * SURFACE_PAD_MM / short.max(NARROW_PAD_MM);
+            vec![(" is {} mm wide", short, NARROW_PAD_MM), (" is {} mm long, too short for so narrow a pad", long, least)]
+        }
     };
     let (what, is, must) = all.into_iter().find(|(_, is, must)| *is < must - EPS_MM)?;
     let is_mm = (is * 1000.0).round() / 1000.0;

@@ -510,10 +510,9 @@ in [FAB.md](FAB.md).
 Or the pads and holes of a footprint are closer to each other than `rules` or the copper
 allow. No layout can change that: ask for less, take thinner copper, or another part.
 
-Or a pad, its hole or the ring around it is narrower than the factory makes them. Land patterns
-of chips with 0.5 mm from pin to pin are often drawn with pads narrower than the 0.25 mm it asks
-for: make them wider in the package, and say there why they differ from the datasheet. Round lands
-for balls may have 0.2 mm, but below 0.25 mm the board has to have `finish enig`.
+Or a pad, its hole or the ring around it is narrower than the factory makes them. A pad has
+0.2 mm at least and as much copper as one of 0.25 mm x 0.25 mm: make it wider or longer in the
+package, and say there why it differs from the datasheet. Round lands for balls may have 0.2 mm, but below 0.25 mm the board has to have `finish enig`.
 
 ### C038 - A text that cannot be printed
 

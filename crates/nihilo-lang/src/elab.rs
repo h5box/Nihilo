@@ -1203,7 +1203,30 @@ impl<'p> Elab<'p> {
     /// Attaches hints to their parts. Those about parts that only inference adds
     /// are kept until the `last` call, which complains about what is left.
     pub fn apply_places(&mut self, last: bool) {
-        for p in std::mem::take(&mut self.places) {
+        // Places that lead from another part wait until that one has its own, over any number of steps.
+        let mut places = std::mem::take(&mut self.places);
+        places.sort_by_key(|p| p.hint.args.iter().any(|a| a.word() == Some("from")));
+        loop {
+            let before = places.len();
+            self.apply_each(places, false);
+            places = std::mem::take(&mut self.places);
+            if places.len() == before {
+                break;
+            }
+        }
+        self.apply_each(places, last);
+        if last {
+            for (prefix, n) in std::mem::take(&mut self.texts) {
+                match self.text(&n, &prefix) {
+                    Ok(t) => self.board.texts.push(t),
+                    Err(d) => self.diags.push(d),
+                }
+            }
+        }
+    }
+
+    fn apply_each(&mut self, places: Vec<Place>, last: bool) {
+        for p in places {
             let hint = self.find_part(&p.part, &p.prefix).and_then(|(part, pin)| match pin {
                 _ if self.parts[part].template.def.is_virtual() => Err(self.off_the_board(part, &p.part.span)),
                 None => match self.hint(&p.hint, &p.prefix)? {
@@ -1228,14 +1251,27 @@ impl<'p> Elab<'p> {
                 Err(_) => self.places.push(p),
             }
         }
-        if last {
-            for (prefix, n) in std::mem::take(&mut self.texts) {
-                match self.text(&n, &prefix) {
-                    Ok(t) => self.board.texts.push(t),
-                    Err(d) => self.diags.push(d),
-                }
-            }
+    }
+
+    /// `at X Y rot R from PART`: seen from the middle of that part, turned as it is.
+    fn from(&self, a: &mut Args, prefix: &str, (x, y): (f64, f64), rot: f64) -> Result<PlacementHint, Diag> {
+        let span = a.peek().map(|t| t.span.clone());
+        let (part, _) = self.target(a, prefix)?;
+        let other = &self.parts[part];
+        let refuse = |what: String, help: &str| Err(Diag::error("E021", what).at_opt(span.as_ref()).help(help));
+        if other.hints.contains(&PlacementHint::Bottom) {
+            return refuse(format!("{} is on the solder side", other.path), "`from` is for two parts on the component side");
         }
+        let found = other
+            .hints
+            .iter()
+            .find_map(|h| if let PlacementHint::At { x_mm, y_mm, rot_deg } = h { Some((*x_mm, *y_mm, *rot_deg)) } else { None });
+        let Some((x_mm, y_mm, rot_deg)) = found else {
+            return refuse(format!("{} has no place yet", other.path), "say where it is with `at X Y`");
+        };
+        let there = Placement { part: PartId::default(), x_mm, y_mm, rot_deg, face: Face::Top };
+        let (x_mm, y_mm) = there.apply((x, y));
+        Ok(PlacementHint::At { x_mm, y_mm, rot_deg: (rot_deg + rot).rem_euclid(360.0) })
     }
 
     fn hint(&self, n: &Syntax, prefix: &str) -> Result<PlacementHint, Diag> {
@@ -1244,7 +1280,7 @@ impl<'p> Elab<'p> {
             "at" => {
                 let (x_mm, y_mm) = (a.mm()?, a.mm()?);
                 let rot_deg = if a.eat("rot") { a.quantity(Unit::Degree)? } else { 0.0 };
-                PlacementHint::At { x_mm, y_mm, rot_deg }
+                if a.eat("from") { self.from(&mut a, prefix, (x_mm, y_mm), rot_deg)? } else { PlacementHint::At { x_mm, y_mm, rot_deg } }
             }
             "edge" => {
                 let side = a.one_of("a side of the board", SIDES)?;
