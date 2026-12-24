@@ -1,0 +1,47 @@
+package "1.0.0"
+brief "Converter DAC8552: two outputs, 16 bits, three wires"
+use passive
+
+// TI SLAS430A (October 2006): pages 2 to 5 (limits, levels, currents, times), 4 (pins), 13 to 16.
+// After power-up both outputs are at 0 V.
+part Dac8552 {
+    class other
+    brief "DAC8552, two outputs from ground to VREF, 2.7 V to 5.5 V, MSOP-8"
+    // 0.8 V and 2.4 V at 5 V, 0.6 V and 2.1 V at 3 V.
+    cell in { supply VDD; vih 0.15 1.65V; vil 0.1 0.3V; over-supply 0.3V; absolute -0.3V..; leakage 1uA; capacitance 3pF; required }
+    pin 1 VDD power-in operating 2.7V..5.5V absolute -0.3V..6V
+    pin 2 VREF analog supply VDD
+    pin 3 VOUTB analog supply VDD over-supply 0.3V absolute -0.3V..
+    pin 4 VOUTA analog supply VDD over-supply 0.3V absolute -0.3V..
+    pin 5 SYNC input cell in
+    pin 6 SCLK input cell in
+    pin 7 DIN input cell in
+    pin 8 GND ground
+    port spi SPI { sck SCLK; mosi DIN; cs SYNC }
+    need decoupling VDD 100nF within 5mm
+    model {
+        resistor string VREF GND ohms 62kohm
+        // Short circuit at 3 V: 20 mA.
+        ldo amplifiera VDD VOUTA GND VDD volts 0V dropout_ohms 1ohm limit 20mA out_ohms 1ohm line 0
+        resistor grounda VOUTA GND ohms 1Gohm
+        ldo amplifierb VDD VOUTB GND VDD volts 0V dropout_ohms 1ohm limit 20mA out_ohms 1ohm line 0
+        resistor groundb VOUTB GND ohms 1Gohm
+    }
+    rating { theta-ja 206C/W; junction ..150C; ambient -40C..105C }
+    stimulus offset 0V -12mV..12mV "what the outputs of this piece are off by"
+    behavior "dac8552.c" { symbol dac8552; supply VDD on 2.5V off 2V }
+    driver "dac8552_drv.c" "dac8552_drv.h"
+    source {
+        maker "Texas Instruments"; mpn "DAC8552IDGKR"; lcsc "C136020"; cpl 270deg
+        price 6.1496USD; price 5.5302USD from 10; price 4.8549USD from 30
+        price 4.4836USD from 100; price 4.3111USD from 500; price 4.2339USD from 1000
+        datasheet "https://www.ti.com/lit/ds/symlink/dac8552.pdf"
+        as-of "2026-12-24"
+    }
+    // Wider than the DCU that is sold as VSSOP-8 as well.
+    footprint "VSSOP-8-DGK" {
+        dual 8 pitch 0.65mm span 4.4mm pad 1.4mm x 0.45mm
+        pin1 -2.7mm 1.5mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

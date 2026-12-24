@@ -1,0 +1,32 @@
+// C004
+// Five nickel cells fresh from the charger give more than the 6.5 V that VDD bears.
+use passive
+use mcu/ch32v003
+use logic/segments
+use world/bench-supply
+
+device Wrong {
+    net V3V3 3.3V
+    net VPACK 7V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    u: Ht16k33a
+    u.VDD -- VPACK
+    u.VSS -- GND
+    u.SDA -- GND
+    u.SCL -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V3V3
+        s.N -- GND
+        t: BenchSupply
+        t.P -- VPACK
+        t.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s { set s.volts 3.3V; set t.volts 7V }
+}

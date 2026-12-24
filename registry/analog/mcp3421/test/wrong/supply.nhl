@@ -1,0 +1,34 @@
+// C004
+// A signal of 5 V in front of a converter at 3.3 V.
+use passive
+use mcu/ch32v003
+use analog/mcp3421
+use world/bench-supply
+
+device Wrong {
+    net V3V3 3.3V
+    net V5 5V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    u: Mcp3421
+    u.VDD -- V3V3
+    u.VSS -- GND
+    u.SDA -- r1: Res(4.7k) -- V3V3
+    u.SCL -- r2: Res(4.7k) -- V3V3
+    u.VINP -- V5
+    u.VINN -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V3V3
+        s.N -- GND
+        t: BenchSupply
+        t.P -- V5
+        t.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s { set s.volts 3.3V; set t.volts 5V }
+}

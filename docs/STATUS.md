@@ -287,12 +287,16 @@ the package.
 | CD4051B, CD4052B, CD74HC4067, 74LVC1G3157 | the resistance goes with the supply and not with the signal. Left out: the charge that a switch injects |
 | ADS1115, MCP3008 | no noise, no error of scale or offset. Left out: the SMBus alert response and the high-speed mode of the ADS1115 |
 | ADS1220 | a result is the voltage at the end of the conversion, without the filter and without noise. Reading again after CS was high gives the same result. Through an `spi` port, a result that comes while CS is low is not what the next words bring; it says so. Left out: a negative analog supply, how long references and currents take to start |
+| MCP3421 | a result is the voltage at the end of the conversion, without the filter and without noise. Left out: the high speed mode of the bus |
+| DAC8552 | the output is there at once instead of after 8 us. Left out: errors other than an offset, and that it pulls down against others; whoever holds it up is told |
 | MCP4725, MCP4728 | the output is there at once instead of after 6 us and has no error. Left out: that it pulls down against others; whoever holds it up is told |
 | W25Q flash, M24C, AT24C and FM24 memories | the output resistance of the W25Q. Left out: two and four wires, what the protection bits protect, wear. The W25Q holds at most 128 KB that are not empty, and says so |
 | NE555 | its comparators see a pulse at TRIG only if it lasts 2 us. Left out: the current of each change at the output |
 | DS3231 | its oscillator runs at once, and its temperature follows at once. Left out: what the aging register changes, and the spread of the crystal |
 | AM26LV32E | what crosses no level of 1.6 V is seen up to 5 us late; the bias of an open pair is an estimate |
 | AW9523B | the outputs have the larger one of their two resistances. Left out: the other three addresses, and how pins and currents spread |
+| TM1637 | a digit takes 0.5 ms and an eighth of that each line of keys: estimates, its datasheet gives no times. A segment sinks its typical 30 mA from 0.3 V on. Of several keys the first counts |
+| HT16K33A | with 20 pins only. A key that wakes it is noticed within 10 ms, an estimate. Left out: what two keys without diodes do to the display |
 | MAX7219 | the current of the segments is that for LEDs of 2 V, and a word that comes through an `spi` port does not go on to a second chip at DOUT, bits made by firmware do. Left out: noise of the scan, 250 us of waking up |
 | AP2112K | the 60 ohm that discharge its output need 2.5 V at the input, and take up to 10 ms to notice that it has gone |
 | WS2812B | pulses between the limits of the datasheet are decided at 480 ns |

@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "Converter MCP3421: one difference of two voltages, 18 bits, gain 1 to 8, I2C"
+use passive
+
+// Microchip DS22003B (2006): pages 2 and 3 (limits, levels, currents), 6 (pins), 7 to 16.
+part Mcp3421 {
+    class sensor
+    brief "MCP3421, 12 bits at 240 to 18 bits at 3.75 conversions per second, 2.7 V to 5.5 V, SOT-23-6"
+    cell in { supply VDD; over-supply 0.3V; absolute -0.3V..; clamp-max 2mA }
+    cell bus { supply VDD; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..; clamp-max 2mA; leakage 1uA; capacitance 10pF }
+    pin 1 VINP analog cell in
+    pin 2 VSS ground
+    pin 3 SCL input cell bus
+    pin 4 SDA open-drain cell bus drive 133ohm max 3mA
+    pin 5 VDD power-in operating 2.7V..5.5V absolute ..7V
+    pin 6 VINN analog cell in
+    // The last three bits are the maker's choice; the A0 of the order number means 0.
+    port i2c I2C { sda SDA; scl SCL; address 0x68; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+    model {
+        // 2.25 Mohm by the gain between the inputs, 25 Mohm against ground, and only while it converts.
+        resistor between VINP VINN ohms 1000Mohm
+        resistor common_p VINP VSS ohms 1000Mohm
+        resistor common_n VINN VSS ohms 1000Mohm
+    }
+    rating { junction ..150C; ambient -40C..85C; esd-hbm 6kV }
+    stimulus offset 0V -40uV..40uV "what this piece is off by at the input"
+    stimulus gain 0 -0.0035..0.0035 "share that every result is off by"
+    stimulus tempo 0 -0.26..0.36 "how much faster its clock is"
+    behavior "mcp3421.c" { symbol mcp3421; supply VDD on 2.2V off 2V }
+    driver "mcp3421_drv.c" "mcp3421_drv.h"
+    source {
+        maker "Microchip"; mpn "MCP3421A0T-E/CH"; lcsc "C29454"; cpl 180deg
+        price 1.5483USD; price 1.3335USD from 10; price 1.1798USD from 30
+        price 1.122USD from 100; price 1.0575USD from 500; price 1.0328USD from 1000
+        datasheet "https://ww1.microchip.com/downloads/en/DeviceDoc/22003b.pdf"
+        as-of "2026-12-24"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm
+        pin1 -2.1mm 1.5mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}
