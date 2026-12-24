@@ -1,0 +1,3 @@
+[device]
+name = "rs485"
+hardware = "main.nhl"

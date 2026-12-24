@@ -1,0 +1,76 @@
+// Third attempt of a user: a 24 V valve that closes when the pump behind it gets too hot. Written after `nihilo explain` of both blocks.
+use block/valve
+use block/temperature-limit
+use power/ht75xx
+use connector/screw-terminal
+use connector/jst-xh
+use diode/schottky
+use capacitor/rvt
+use fuse/0451
+use world/bench-load
+use world/bench-touch
+
+device Pump {
+    net IN 24V amps 1.5A
+    net MELTED 24V amps 1.5A
+    net V24 24V amps 1.5A
+    net V33 3.3V
+    net GND ground
+    net PROBE
+    net OK
+    net PLUS amps 1.5A
+    net MINUS amps 1.5A
+
+    feed: Screw2
+    feed.P1 -- IN
+    feed.P2 -- GND
+    IN -- melts: Fuse0451 -- MELTED
+    MELTED -- turn: Schottky(2A, volts: 60V) -- V24
+    V24 -- bulk: Electrolytic(100uF, volts: 50V) -- GND
+
+    reg: Ht7533
+    reg.VIN -- V24
+    reg.GND -- GND
+    reg.VOUT -- V33
+
+    guard: TemperatureLimit(trip: 2.2k)
+    guard.vcc -- V33
+    guard.gnd -- GND
+    guard.probe -- PROBE
+    guard.ok -- OK
+
+    valve: Valve
+    valve.vin -- V24
+    valve.gnd -- GND
+    valve.on -- OK
+    valve.plus -- PLUS
+    valve.minus -- MINUS
+
+    sensor: Xh2
+    sensor.P1 -- PROBE
+    sensor.P2 -- GND
+    coil: Screw2
+    coil.P1 -- PLUS
+    coil.P2 -- MINUS
+    harness {
+        s: Source(50mohm)
+        s.P -- feed.P1
+        s.N -- feed.P2
+        load: BenchLoad
+        load.P -- coil.P1
+        load.N -- coil.P2
+        heat: BenchLoad
+        heat.P -- sensor.P1
+        heat.N -- sensor.P2
+    }
+    limits { ambient 0C..60C }
+    board { size 60mm x 40mm; place feed edge left; place coil edge right; place sensor edge top }
+}
+
+// The thermistor's wire is broken, and the supply comes on: is the valve shut all the time?
+scenario power-up-broken for 60ms {
+    at 0s { set s.volts 0V; set heat.amps 0A }
+    at 1ms set s.volts 24V over 5ms
+    expect volts OK 0V..0.5V from 1ms to 30ms
+    expect volts OK 0V..0.5V from 30ms
+}
