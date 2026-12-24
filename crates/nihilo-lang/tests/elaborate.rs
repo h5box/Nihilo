@@ -383,9 +383,18 @@ fn scenario_and_search_resolve_against_the_netlist() {
     assert_eq!(s.steps[1].node, Some(2));
     assert_eq!(s.expects[0].text, "expect node 1 term \"T=80\" by 2s");
     assert_eq!(d.search.vars[0].choices.iter().map(|c| c.value.value).collect::<Vec<_>>(), [1e3, 2.2e3, 4.7e3]);
-    assert_eq!(d.limits.quantity, 100);
+    assert_eq!((d.limits.quantity, d.limits.judged_pieces()), (100, 100));
     // Harness parts are simulated, never built.
     assert!(d.real_parts().all(|(_, p)| p.path != "b" && p.path != "term"));
+}
+
+/// A price for a series says for how many it is meant, whatever is ordered now.
+#[test]
+fn a_limit_of_the_cost_names_its_quantity() {
+    let limits = |body: &str| run(&device(&format!("limits {{ {body} }}"))).design.unwrap().limits;
+    let l = limits("quantity 5; cost 8USD from 100");
+    assert_eq!((l.quantity, l.cost_usd, l.judged_pieces()), (5, Some(8.0), 100));
+    assert_eq!(limits("quantity 5; cost 8USD").judged_pieces(), 5);
 }
 
 /// Such a port takes a wire like a pin, and still knows what has to drive it.
@@ -539,6 +548,8 @@ fn mistakes_are_named() {
 fn a_wrong_value_is_shown_as_it_was_written() {
     let said = |body: &str| error(&device(body), "E021").split("; ").next().unwrap().to_string();
     assert_eq!(said("board { size \"50mm\" x 40mm }"), "expected a length, found the text \"50mm\"");
+    assert_eq!(said("limits { cost 8USD from }"), "`cost` needs a number of pieces");
+    assert_eq!(said("limits { cost 8USD from 0 }"), "expected a number of pieces, at least 1, found the bare number 0");
     assert_eq!(said("limits { cost 0.1 }"), "expected a price, found the bare number 0.1");
     assert_eq!(said("limits { cost 100000 }"), "expected a price, found the bare number 100000");
     assert_eq!(said("limits { cost 5V }"), "expected a price, found 5V, a voltage");

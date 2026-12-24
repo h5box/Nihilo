@@ -611,7 +611,7 @@ The maker no longer recommends or makes the part. Do not start a design with it.
 ### C041 - No part number or no price
 
 The part cannot be ordered, or the cost limit cannot be proven. Complete `source` in
-its package.
+its package. A part of class `test-point` is bare copper: a price that it states is in no sum.
 
 ### C042 - Not made for these temperatures
 
@@ -1158,7 +1158,8 @@ docs/FAB.md says how. Either no width and gap within `rules` gives so many ohms,
 3 mm of the way for each of their pads are laid otherwise. Let the pads of both ends face each
 other in the same order, with room between them: `place` with `at` and `rot` for the parts at both
 ends and for what lies between. Where edges take longer than the way there and back, as
-those of USB at 12 Mbit/s over a few centimetres, nothing comes of it: leave `pair` out.
+those of USB at 12 Mbit/s over a few centimetres, nothing comes of it: leave `pair` out. Where a
+controller speaks that and neither track is longer than 100 mm, F023 and F025 to F027 are warnings.
 
 ### F024 - A voltage taken at the wrong place
 
@@ -1202,9 +1203,10 @@ judges the currents of a run. More room helps: a larger board, `layers 4`, `copp
 
 ### F030 - Dearer than the limit
 
-One device at the quantity in `limits` costs more than `limits { cost .. }` allows: parts, bare
+One device at the quantity in `limits`, or at that of `cost .. from ..`, costs more than `limits { cost .. }` allows: parts, bare
 board, assembly, enclosure and screws, as docs/FAB.md adds them up. Setting up the line is
-shared by all pieces, so small quantities are expensive.
+shared by all pieces, so small quantities are expensive. Of printed plastic only the material counts:
+a service that prints for you asks for its work as well, and the limit does not know it.
 
 ### F031 - The scenarios need more copper than the source says
 

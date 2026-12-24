@@ -2,7 +2,7 @@
 //! across all physical domains (electrical, mechanical, thermal, commercial,
 //! behavioural).
 
-use crate::{Quantity, Range, Span};
+use crate::{Face, Quantity, Range, Span};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -784,13 +784,19 @@ pub struct Keepout {
     pub tracks: bool,
     pub vias: bool,
     pub pour: bool,
+    /// Down to the other side of the board, as below an antenna.
+    pub through: bool,
 }
 
 impl Keepout {
-    /// Whether it means the layers inside of the board, too: no copper at all may be there,
-    /// so what the part minds is copper, and not what touches its underside.
-    pub fn goes_inside(&self) -> bool {
-        self.tracks && self.vias && self.pour
+    /// Whether it means the copper on this face, or inside the board for `None`, of a part that lies on `own`.
+    /// Where no copper at all may be, the part minds copper and not what touches its underside: then
+    /// none may be inside either.
+    pub fn means(&self, own: Face, face: Option<Face>) -> bool {
+        match face {
+            Some(face) => face == own || self.through,
+            None => self.tracks && self.vias && self.pour,
+        }
     }
 }
 

@@ -30,10 +30,6 @@ impl Sheets {
     pub fn one(c: Copper) -> Sheets {
         Sheets(1 << c.0)
     }
-    /// Every layer that is neither the first nor the last.
-    pub fn inside(b: &BoardSpec) -> Sheets {
-        Sheets(b.coppers().filter(|c| b.face(*c).is_none()).fold(0, |all, c| all | 1 << c.0))
-    }
     pub fn and(self, other: Sheets) -> Sheets {
         Sheets(self.0 | other.0)
     }
@@ -344,8 +340,10 @@ impl<'a> Scene<'a> {
         }
         for k in &fp.keepouts {
             let Keepout { tracks, vias, pour, .. } = *k;
-            let side = Sheets::one(d.board.copper(p.face));
-            let on = if k.goes_inside() { side.and(Sheets::inside(&d.board)) } else { side };
+            let mut on = Sheets::one(d.board.copper(p.face));
+            for layer in d.board.coppers().filter(|c| k.means(p.face, d.board.face(*c))) {
+                on = on.and(Sheets::one(layer));
+            }
             self.closed.push(Closed { area: place::rect(p, &k.area), on, tracks, vias, pour, part: Some(p.part) });
         }
         self.find_gaps(first, d.board.copper(p.face));

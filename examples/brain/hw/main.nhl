@@ -13,7 +13,7 @@ use comms/can-controller
 use crystal/yxc-3225
 use diode/bus-clamp
 use diode/usblc6-2sc6
-use diode/esd5z5v0
+use diode/b5819w
 use diode/schottky
 use diode/smbj
 use power/tps26600
@@ -225,19 +225,18 @@ device Brain {
     // ------------------------------------------------------------- the stop
 
     // 3.3 V go through the contacts of the button, which open when it is pressed, and to every joint. A joint
-    // without them lets go of its motor: a cut cable stops like the button.
+    // without them lets go of its motor: a cut cable stops like the button. The plug of the button and that of the
+    // battery are one hand apart: the diode keeps 24 V away from the 3.3 V, and the clamp lets them stand.
     halt: Xh2
     net LOOP
-    V3V3 -- rloop: Res(470) -- LOOP -- halt.P1
+    V3V3 -- keep: B5819w -- rloop: Res(470) -- LOOP -- halt.P1
     halt.P2 -- STOP
     STOP -- rstop: Res(10k) -- GND
-    dloop: Esd5z5v0
-    dloop.K -- LOOP
-    dloop.A -- GND
-    dstop: Esd5z5v0
-    dstop.K -- STOP
-    dstop.A -- GND
-    STOP -- rsense: Res(10k) -- low.GPIO23
+    dstop: BusClamp("PESD2CAN")
+    dstop.L1 -- LOOP
+    dstop.L2 -- STOP
+    dstop.COM -- GND
+    STOP -- rsense: Res(22k) -- low.GPIO23
     // The module can stop them too, and cannot keep them from being stopped.
     pull: Ao3400a
     pull.D -- STOP
@@ -271,15 +270,14 @@ device Brain {
     // 115200 baud, 3.3 V: ground, what the module says, what it hears, ground.
     talk: Header4
     talk.P1 -- GND
-    talk.P2 -- rtx: Res(1k) -- low.GPIO14
-    talk.P3 -- rrx: Res(1k) -- low.GPIO15
+    talk.P2 -- rtx: Res(22k) -- low.GPIO14
+    talk.P3 -- rrx: Res(22k) -- low.GPIO15
     talk.P4 -- GND
-    dtx: Esd5z5v0
-    dtx.K -- talk.P2
-    dtx.A -- GND
-    drx: Esd5z5v0
-    drx.K -- talk.P3
-    drx.A -- GND
+    // Here, too, 24 V do no harm.
+    dtalk: BusClamp("PESD2CAN")
+    dtalk.L1 -- talk.P2
+    dtalk.L2 -- talk.P3
+    dtalk.COM -- GND
 
     board {
         size 100mm x 80mm
@@ -307,10 +305,8 @@ device Brain {
         place rfb3 near buck.FB within 6mm
         place tvs near input.PLUS within 12mm
         // Clamps stand where a spark comes in.
-        place dloop near halt.P1 within 6mm
-        place dstop near halt.P2 within 6mm
-        place dtx near talk.P2 within 6mm
-        place drx near talk.P3 within 6mm
+        place dstop near halt.P1 within 6mm
+        place dtalk near talk.P2 within 6mm
         // Far from what is warm. Its axes are those of the board: x to the right, y up.
         place imu at 76mm 10mm
         rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm }
