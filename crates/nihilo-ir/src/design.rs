@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub type PartId = usize;
 pub type NetId = usize;
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Design {
     pub name: String,
     pub version: String,
@@ -265,15 +265,16 @@ pub struct Part {
     pub inferred: Option<String>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum NetKind {
     Ground,
     Power,
+    #[default]
     Signal,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Net {
     pub name: String,
     pub kind: NetKind,

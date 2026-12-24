@@ -530,8 +530,9 @@ machines, and `order.md`. `nihilo deploy` makes sure that nothing has changed si
 `turn z 90deg` may stand several times: one turn after the other, about axes of what the thing
 stands on.
 
-**Cables** join two connectors. Without any `wire` each contact goes to the one of the same name. A
-contact is named as in the package of the connector.
+**Cables** join two connectors. Without any `wire` each contact goes to the one of the same name,
+except those that the package calls `no-connect`, such as tabs that hold the housing. A contact is named
+as in the package of the connector.
 
 **Buses** may say what goes over them, and `nihilo check` works out how much of the time that takes:
 

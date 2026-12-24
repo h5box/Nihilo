@@ -24,6 +24,8 @@ const SURELY_OFF: f64 = 0.5;
 const ASLEEP: f64 = 0.5;
 /// A resistance above it holds no gate against leakage. Our own choice.
 const HOLDS_OHMS: f64 = 5e6;
+/// A pin of a chip gives no more than so many times what the source says of its rail.
+const RAIL: f64 = 1.1;
 /// Of a package: outputs that the chip holds low while an input is low.
 const LOW_WHILE_LOW: &str = "low-while-low";
 /// Volts that count as the same.
@@ -105,6 +107,8 @@ struct Circuit {
     resistors: Vec<Resistor>,
     /// Where each net is.
     nets: BTreeMap<(UnitId, NetId), usize>,
+    /// Volts that the sources say of rails.
+    rails: BTreeMap<usize, f64>,
     /// Nothing can have more.
     most: f64,
 }
@@ -121,6 +125,8 @@ enum Cause {
 struct Levels {
     volts: Vec<f64>,
     causes: Vec<Cause>,
+    /// These would have more than [`Circuit::most`]: supplies lift each other in a ring.
+    endless: Vec<bool>,
 }
 
 pub fn stops(m: &Machine, out: &mut Diags) {
@@ -140,7 +146,10 @@ pub fn stops(m: &Machine, out: &mut Diags) {
             } else if levels.volts[at] > cut.range.max + SAME {
                 proved = false;
                 let (way, start) = c.trace(m, &levels, at);
-                let text = format!("{net} can still have {} after {}, from {way}", format_si(levels.volts[at], Unit::Volt), s.name);
+                let text = match levels.endless[at] {
+                    true => format!("nothing limits how high {net} is after {}, from {way}", s.name),
+                    false => format!("{net} can still have {} after {}, from {way}", format_si(levels.volts[at], Unit::Volt), s.name),
+                };
                 out.push(told(m, s, Diag::error("J020", text)).about(net).help(c.advice(m, &levels, &open, at, start)));
             }
         }
@@ -206,6 +215,7 @@ impl Circuit {
             valves: Vec::new(),
             resistors: Vec::new(),
             nets: BTreeMap::new(),
+            rails: BTreeMap::new(),
             most: 0.0,
         };
         let without = match fault {
@@ -228,6 +238,10 @@ impl Circuit {
                 let node = *c.nets.entry((unit, n)).or_insert(if net.kind == NetKind::Ground { GROUND } else { next });
                 if node == next {
                     c.names.push(m.net_name(unit, n));
+                }
+                if let (NetKind::Power, Some(volts)) = (net.kind, net.volts) {
+                    let rail = c.rails.entry(node).or_insert(volts);
+                    *rail = rail.max(volts);
                 }
             }
         }
@@ -467,7 +481,8 @@ impl Circuit {
             let ways = self.ways.iter().enumerate().filter(|(_, w)| self.conducts(w, open, volts));
             let mut floors: Vec<(usize, f64, Cause)> = ways.map(|(i, w)| (w.to, volts[w.from] + w.add, Cause::Way(i))).collect();
             for (i, s) in self.sources.iter().enumerate().filter(|(_, s)| s.low.iter().all(|v| open[*v]) && awake(&s.fed, volts)) {
-                let supply = s.fed.iter().map(|n| volts[*n]).fold(0.0, f64::max);
+                let rail = |n: &usize| self.rails.get(n).map_or(volts[*n], |r| volts[*n].min(r * RAIL));
+                let supply = s.fed.iter().map(rail).fold(0.0, f64::max);
                 floors.push((s.at, supply.max(s.volts), Cause::Source(i)));
             }
             floors
@@ -504,10 +519,12 @@ impl Circuit {
             joined[r.ends[1]].push((r.ends[0], i));
         }
         let mut floor = volts.clone();
+        let mut endless = vec![false; n];
         loop {
             let mut rose = false;
-            for (node, v, cause) in floors(&volts) {
-                let v = v.min(self.most);
+            for (node, wanted, cause) in floors(&volts) {
+                let v = wanted.min(self.most);
+                endless[node] |= wanted > self.most + SAME;
                 if !fixed.contains_key(&node) && v > floor[node] + SAME {
                     floor[node] = v;
                     causes[node] = cause;
@@ -523,7 +540,9 @@ impl Circuit {
             let higher = joined[node].iter().max_by(|a, b| volts[a.0].total_cmp(&volts[b.0]));
             causes[node] = higher.map_or(Cause::Nothing, |(_, r)| Cause::Resistor(*r));
         }
-        Levels { volts, causes }
+        // Whoever has as much got it from there.
+        let endless = volts.iter().map(|v| endless.contains(&true) && *v > self.most - SAME).collect();
+        Levels { volts, causes, endless }
     }
 
     /// Voltages of the resistors between nodes that have a floor.

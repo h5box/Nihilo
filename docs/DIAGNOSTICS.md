@@ -646,7 +646,7 @@ behind a gearbox, and wrong if both say the same gear.
 
 Something can still feed a net that the stop has to cut. Assumed is the worst: every pin of a
 controller or another chip has any voltage up to that of its supply, whatever the firmware is, unless it
-can only pull down;
+can only pull down (and the supply up to 1.1 times what `net V3V3 3.3V` says, where it says so);
 every other contact is open or closed; a transistor conducts unless its gate is proved to stay
 below half of its threshold, a regulator unless its enable pin does. The message names the way from
 the source to the net, the help what keeps it open. What usually works is the contact of the button

@@ -24,6 +24,8 @@ const PARTS: &str = "package \"1.0.0\"\n\
     pad 4 circle 1mm x 1mm at 6mm 0mm; pad 5 circle 1mm x 1mm at 8mm 0mm } }\n\
     part Drain { class logic; pin 1 Q open-drain vih 2V vil 0.8V; pin 2 G ground; pin 3 VCC power-in operating 1.6V..5.5V\n\
     footprint \"D\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n\
+    part Pump { class other; pin 1 VM power-in operating 5V..60V; pin 2 G ground; pin 3 VCP power-out; model { supply s VCP VM volts 11V }\n\
+    footprint \"U\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n\
     part Motor { class other; pin 1 A passive; pin 2 B passive\n\
     footprint \"M\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
 
@@ -300,4 +302,15 @@ fn a_gate_that_takes_the_enable_away() {
     assert!(drain.starts_with("J021"), "{drain}");
     let fought = gate("gate-fought", "LINE -- r: Res(10k) -- GND\nmcu.out(other) -- p: Res(22ohm) -- OUT");
     assert!(fought.starts_with("J020 b/OUT can still have 1.68"), "{fought}");
+}
+
+/// A pin gives no more than the rail of its chip has, and the source says how much that is, even where a charge
+/// pump and a way back to its supply let nobody say how high a voltage gets.
+#[test]
+fn a_pin_beside_a_charge_pump() {
+    let pump = "stop: Nc\nstop.A -- V3\nstop.B -- key: Res(10k) -- GND\nV -- a: Res(100k) -- mcu.in(sense)\nu: Pump\nu.VM -- V\nu.G -- GND\nback: Rect\nback.A -- u.VCP\nback.B -- V\n";
+    let driven = alone("pump", &format!("{pump}mcu.out(on) -- p: Res(1k) -- OUT\nOUT -- r: Res(100) -- GND"));
+    assert!(driven.starts_with("J021"), "{driven}");
+    let free = alone("pump-free", &format!("{pump}V -- p: Res(1k) -- OUT"));
+    assert!(free.starts_with("J020 nothing limits how high b/OUT is after halt, from b/u"), "{free}");
 }

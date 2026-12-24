@@ -14,9 +14,9 @@ use crate::run::{At, run_while};
 use crate::session::{RunOptions, Session, SessionOptions};
 use nihilo_ir::machine::{Cable, CableId, Machine, MachineAction, MachineExpectation, MachineScenario, UnitId, Wire};
 use nihilo_ir::{
-    Action, BoardSpec, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, Expect, Expectation, Fidelity, FirmwareSpec,
-    Limits, Net, NetId, NetKind, Node, Part, PartClass, PartDef, PartId, PinDef, PinFunction, PinKind, PinRef, Quantity, Range, Ratings,
-    Scenario, SearchSpace, SimReport, Sourcing, Step, StimulusDef, Unit,
+    Action, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, Expect, Expectation, Fidelity, FirmwareSpec, Limits, Net,
+    NetId, NetKind, Node, Part, PartClass, PartDef, PartId, PinDef, PinFunction, PinKind, PinRef, Quantity, Range, Ratings, Scenario,
+    SimReport, Sourcing, Step, StimulusDef, Unit,
 };
 use nihilo_lang::{Project, Registry};
 use nihilo_motion::film::Film;
@@ -311,25 +311,15 @@ impl Whole {
         if projects.len() != m.designs.len() {
             return Err(wrong(format!("{} projects for {} devices", projects.len(), m.designs.len())));
         }
-        let ground = Net { name: "GND".into(), kind: NetKind::Ground, volts: None, pins: Vec::new(), origin: None };
+        let ground = Net { name: "GND".into(), kind: NetKind::Ground, ..Net::default() };
         let d = Design {
             name: m.name.clone(),
             version: m.version.clone(),
             brief: m.brief.clone(),
-            defs: Vec::new(),
-            parts: Vec::new(),
             nets: vec![ground],
-            ground: 0,
-            functions: Vec::new(),
-            buses: Vec::new(),
-            board: BoardSpec::default(),
-            stated: BTreeMap::new(),
-            enclosure: None,
             limits: Limits { quantity: m.limits.quantity, ambient_c: m.limits.ambient, ..Limits::default() },
-            firmware: Vec::new(),
-            scenarios: Vec::new(),
-            search: SearchSpace::default(),
-            notes: Vec::new(),
+            // What else a design says is about one board: its copper, its case, its layout.
+            ..Design::default()
         };
         let mut b = Builder { m, projects, d, registry: Registry::default(), parts: Vec::new(), nets: Vec::new() };
         (0..m.units.len()).for_each(|id| b.unit(id));

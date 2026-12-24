@@ -829,17 +829,22 @@ impl Builder<'_> {
         };
         if wires.is_empty() {
             // Contact by contact, if both ends name them alike.
-            let [a, b] = ends.map(|(d, part)| d.def(part).pins.iter().map(|p| p.name.as_str()).collect::<Vec<_>>());
-            let same = a.len() == b.len() && a.iter().all(|n| b.contains(n));
+            let [a, b] = ends.map(|(d, part)| {
+                let pins = d.def(part).pins.iter().enumerate();
+                // Tabs that hold the housing take no wire.
+                pins.filter(|(_, p)| p.kind != nihilo_ir::PinKind::NoConnect).map(|(i, p)| (i, p.name.as_str())).collect::<Vec<_>>()
+            });
+            let names = |of: &[(usize, &str)]| of.iter().map(|(_, n)| *n).collect::<Vec<_>>().join(", ");
+            let same = a.len() == b.len() && a.iter().all(|(_, n)| b.iter().any(|(_, m)| m == n));
             if !same {
                 let text = format!("the ends of `cable {name}` do not have the same contacts");
                 return Err(missing(
                     &at,
                     text,
-                    &format!("one has {}, the other {}: say `wire A to B` for each wire", a.join(", "), b.join(", ")),
+                    &format!("one has {}, the other {}: say `wire A to B` for each wire", names(&a), names(&b)),
                 ));
             }
-            wires = a.iter().enumerate().filter_map(|(i, n)| Some((i, b.iter().position(|m| m == n)?, None))).collect();
+            wires = a.iter().filter_map(|(i, n)| Some((*i, b.iter().find(|(_, m)| m == n)?.0, None))).collect();
         }
         for (i, (from, to, _)) in wires.iter().enumerate() {
             if wires[..i].iter().any(|(f, t, _)| (f, t) == (from, to)) {
