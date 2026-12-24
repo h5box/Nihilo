@@ -25,6 +25,9 @@ device Sentinel {
     usb.vbus -- VBUS
     usb.v3v3 -- V3V3
     usb.gnd -- GND
+    // The neighbour on the serial link feeds this device through RX while it has no supply of
+    // its own. This keeps VBUS below the 0.8 V that a USB-C source wants to see before it starts.
+    V3V3 -- rbleed: Res(3.3k) -- GND
     // Two resistors in there ask a charger for power. Nothing else shows that one of
     // them is missing, so the test of a finished board has to reach them.
     usb.j.CC1 -- cc1: TestPoint
@@ -63,7 +66,7 @@ device Sentinel {
     link: Header4
     link.P1 -- GND
     mcu.uart(serial).tx -- rtx: Res(1k) -- link.P2
-    mcu.uart(serial).rx -- rrx: Res(1k) -- link.P3
+    mcu.uart(serial).rx -- rrx: Res(4.7k) -- link.P3
     link.P2 -- dtx: Esd5z5v0 -- GND
     link.P3 -- drx: Esd5z5v0 -- GND
     link.P4 -- GND
@@ -166,4 +169,14 @@ scenario relay for 4s {
     nodes 3 chain term
     at 1s node 0 set env.temperature 31C
     expect node 2 term "2 T=31.0" by 4s
+}
+
+// The neighbour is there and running, and only then somebody plugs the supply in.
+scenario late-supply for 12s {
+    ambient 23C
+    at 0s set host.connected 0
+    at 8s set host.connected 1
+    expect volts VBUS ..0.8V from 7s to 7.9s
+    expect volts V3V3 3.2V..3.4V from 9s
+    expect term "sentinel 0.1.0" by 10s
 }

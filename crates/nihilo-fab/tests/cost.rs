@@ -160,15 +160,15 @@ fn small_two_sided_by_hand() {
 }
 
 /// A hundred of the example, 50 x 38 mm. On a board: buzzer 4, 7 capacitors, 4 diodes, a
-/// light, a transistor 3, 9 resistors, sensor 4, controller 20, button 4, socket 12,
-/// regulator 5: 94 joints of 19 numbers. By hand 4 pins and the 4 tabs of the socket.
+/// light, a transistor 3, 10 resistors, sensor 4, controller 20, button 4, socket 12,
+/// regulator 5: 96 joints of 21 numbers. By hand 4 pins and the 4 tabs of the socket.
 #[test]
 fn hundred_of_one_side_by_hand() {
     let (d, l) = sentinel_board();
     let is = order(d, l, 100);
     assert_usd(is["set-up and stencil"], 25.56 + 8.21);
-    assert_usd(is["feeders"], 19.0 * 1.53);
-    // 94 x 100 x 0.0016 = 15.04 is less than the least charge.
+    assert_usd(is["feeders"], 21.0 * 1.53);
+    // 96 x 100 x 0.0016 = 15.36 is less than the least charge.
     assert_usd(is["surface joints"], 48.0);
     assert_usd(is["joints by hand"], 3.58 + 8.0 * 100.0 * 0.0164);
     // 19 square decimetres.
@@ -180,7 +180,7 @@ fn hundred_of_one_side_by_hand() {
     let is = order(d, l, 5);
     assert_usd(is["set-up and stencil"], 8.18 + 1.53);
     assert_usd(is["feeders"], 8.0 * 3.07);
-    assert_usd(is["surface joints"], 94.0 * 5.0 * 0.0016);
+    assert_usd(is["surface joints"], 96.0 * 5.0 * 0.0016);
     assert_usd(is["joints by hand"], 3.58 + 8.0 * 5.0 * 0.0164);
     assert!(!is.contains_key("packing"));
     // Fifty is the smallest order.
