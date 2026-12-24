@@ -397,3 +397,13 @@ fn two_plugs_do_not_get_in_each_others_way() {
         assert_eq!(r.is_ok(), pitch >= 13.0, "sockets {pitch:.2} mm apart: {:?}", r.err());
     }
 }
+
+/// Nothing says that packages look like those of the registry.
+#[test]
+#[ignore = "takes minutes"]
+fn odd_packages() {
+    let some = common::odd(150);
+    let refused = try_out("odd", &some, &["odd"]);
+    common::print_refused(&some, &refused);
+    assert!(refused.len() < some.len() * 9 / 10);
+}

@@ -308,6 +308,17 @@ fn the_same_input_gives_the_same_bytes() {
     assert!(bytes() == bytes());
 }
 
+/// Nothing says that packages look like those of the registry.
+#[test]
+#[ignore = "takes minutes"]
+fn odd_packages() {
+    // On a narrow board the rests around two screws are one, and count as one place.
+    let some: Vec<_> = common::odd(150).into_iter().filter(|(_, d, _)| d.board.width_mm.min(d.board.height_mm) >= 20.0).collect();
+    let refused = try_out("jig-odd", &some, &["odd"]);
+    common::print_refused(&some, &refused);
+    assert!(refused.len() < some.len() * 9 / 10);
+}
+
 /// Where a large part leaves no place close to a contact for what holds the board against
 /// it, the closest place farther away will do. The corners alone would let it bend.
 #[test]
