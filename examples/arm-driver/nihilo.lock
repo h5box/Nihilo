@@ -74,7 +74,7 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina226"]
 version = "1.0.0"
-sha256 = "49bc132cb5e633f3d8c992387925f9ec8fca9e602d78f342d61f203078b5ec71"
+sha256 = "be817fae179f500214026d33ceff0c820e2aa67d0e6d1d6a8403900aca0eb00d"
 
 [packages.passive]
 version = "1.0.0"
@@ -106,7 +106,7 @@ sha256 = "e93348de0260ce0243ef839fcae2dd187760f88e019d078398df487e81f99475"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "c5c459e2eb6a64eb10419dfb54f392109f3bc5b5f89ffed93dfa4defcebb4673"
+sha256 = "98b54a51db7a8660d77611cc77a62dd87eea22def801deb660e7b37b59d919d5"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"

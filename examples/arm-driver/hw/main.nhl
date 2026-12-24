@@ -541,13 +541,31 @@ scenario gives-up for 3s {
     expect pc "board off: the supply broke down" by 1800ms
 }
 
-// Somebody pulls the plug of the supply and puts it back; USB keeps the board awake.
-scenario plug-out for 3s {
+// Somebody pulls the plug of the supply while the arm moves and puts it back; USB keeps the board awake. The servos hold
+// again, and nothing moves by itself.
+scenario plug-out for 5s {
     at 0s set supply.volts 12V
+    at 1s set pc.go 1
     at 1500ms set supply.volts 0V
     at 2s set supply.volts 12V
+    at 4s press sw for 100ms
     expect pc never "supply broke down"
-    expect volts VSERVO 11.5V..12V from 2500ms
+    expect pc "board holding: supply too low" from 2s to 2500ms
+    expect volts VSERVO 11.5V..12.2V from 2500ms
+    expect pc never "board running" from 1600ms to 4s
+    expect pc "board running" from 4s
+}
+
+// The jaws close on something 30 degrees before their goal, and stay there. crates/nihilo-native/tests/servo/guard.c has a
+// minute of it.
+scenario grips for 8s {
+    at 0s set gripper.high 5
+    at 0s set supply.volts 12V
+    at 1s set pc.go 1
+    at 2100ms set pc.go 0
+    at 6s set pc.go 1
+    expect pc never "board holding"
+    expect current gripper 0.4A..0.7A from 4s to 6s // out of the supply; 1.1 A in its motor
 }
 
 // 0.1 ohm between the contacts of a socket.

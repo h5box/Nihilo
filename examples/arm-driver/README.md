@@ -25,6 +25,24 @@ When the computer lost the board and does not find it again, though the cable is
 
 After a stop the arm holds or has no supply until somebody presses the button or a program writes 1 into register 32. Then it
 goes slowly, 31 degrees/s, to where the program is by now. After ten minutes of holding it sinks. `fw/guard.h` lists all reasons.
+That holds for a supply that was gone, too: when it is back the servos hold where they are, and wait. Told to hold at full speed
+a joint runs on for up to 40 degrees before it rests.
+
+**LeRobot does not tell you that the board holds the arm.** Positions come back, goals are swallowed, there is no error. The light on
+the board is on while the computer leads. Why it is not say registers 16 to 20 of number 200, and two programs, once LeRobot has let
+go of the port; the button works at any time:
+
+```bash
+python computer/why.py /dev/ttyACM0
+python computer/go_on.py /dev/ttyACM0
+```
+
+**The gripper may press on something**, the others may not: a joint that pushes against something for a second stops the arm. The
+gripper presses with what it has for a second, then with 40 % of its torque, and with 20 % when it gets warm; when it has reached its
+goal it is as strong as before. It is servo 6; another number, or 0 for none, goes into register 34 of the board.
+
+**Goals pass as they are.** A jump of the goal is a jump of the arm, at up to 288 degrees/s, and so is the first goal of a program
+after the board has started. The 31 degrees/s are only for the way back after a stop.
 
 Nobody has built it yet. What the simulation leaves out stands in `docs/STATUS.md` of Nihilo.
 
@@ -52,9 +70,10 @@ In another terminal, with the port from above:
 lerobot-calibrate --robot.type=so101_follower --robot.port=/dev/pts/3 --robot.id=simulated
 ```
 
-Press Enter at its first question while the hand still holds the arm. Press it again when the columns MIN and MAX no longer
-change, about 60 seconds after the simulation has begun. A computer that the simulation is too much for says how much slower
-the arm lives than the clock; it then takes that much longer.
+Press Enter at its first question while the hand still holds the arm. MIN and MAX stand still until it leads the arm. Press Enter
+again when they have moved and then no longer change, about 60 seconds after the simulation has begun. A computer that the simulation is too much for says how much slower
+the arm lives than the clock; it then takes that much longer. Below a fifth of the clock's
+pace LeRobot gives up while it connects (`Operation timed out`): try again when the computer has less to do.
 
 **Move.** The servos of a new simulation have forgotten the calibration, so LeRobot asks whether to use its file: Enter.
 
