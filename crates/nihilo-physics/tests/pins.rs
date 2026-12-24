@@ -389,3 +389,32 @@ fn a_contact_carries_what_it_is_made_for() {
         assert_eq!(found, wanted, "{usual} and {second} A, {limit:?}");
     }
 }
+
+/// 20 A in a track of a signal, 100 A in each millimetre of its width. If it gave no heat away,
+/// it would melt after the time of Onderdonk's formula, from 25 C:
+/// 33 (I / A)^2 t = log10((1083 - 25) / (234 + 25) + 1), A in circular mils.
+#[test]
+fn how_long_copper_lasts() {
+    let (mut d, mut l) = switch("", "");
+    d.limits.ambient_c.max = 25.0;
+    joined(&d, &mut l, 0.2, &["q.D", "j.P2"]);
+    let of = |usual: f64, second: f64| {
+        let mut run = carrying(&d, &[("q", usual)]);
+        let mut busy = vec![0.0; d.parts.len()];
+        busy[part(&d, "q")] = second;
+        run.nodes[0].busy.push(busy);
+        let found = findings(&d, &PhysicsReport { rails: rails(&d, &l, &[run]), ..PhysicsReport::default() }).0;
+        let x = found.into_iter().find(|f| f.code == "P003").unwrap();
+        (x.message.clone(), x.data["melts_seconds"].as_f64())
+    };
+    let (said, seconds) = of(20.0, 20.0);
+    let circular_mils = 0.2 * 0.035 / 5.067e-4;
+    let alone = f64::log10((1083.0 - 25.0) / (234.0 + 25.0) + 1.0) / (33.0 * (20.0f64 / circular_mils).powi(2));
+    println!("{said}; Onderdonk {alone:.4} s");
+    let seconds = seconds.unwrap();
+    assert!(said.contains("and melts after") && seconds > 0.98 * alone && seconds < 1.5 * alone, "{seconds}");
+    let (said, _) = of(0.1, 20.0);
+    assert!(said.starts_with("in its worst second") && said.contains("it would melt after"), "{said}");
+    let (said, none) = of(3.0, 3.0);
+    assert!(said.contains("K warmer than the board") && none.is_none(), "{said}");
+}

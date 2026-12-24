@@ -667,6 +667,9 @@ with a drill of 0.3 mm. The router does not ask for it yet.
   min b|)` and the difference of the farthest extremes. Every two pieces of copper of such nets in
   one layer count, areas included; distances along the walls of holes and around the edge do not.
 - P009 is an error only where the parts could be as flat as copper and it would still be too much.
+- P003 for copper that would get beyond its melting point says no temperature but after how many
+  seconds it melts, by `pulse::Strip` with the current as it is at the start: 20 A in a track 0.2 mm
+  wide take 15 ms, 10 ms by Onderdonk's formula, which lets no heat out.
 - P003: `rise = (I / (0.048 a^0.725))^(1/0.44)`, `a` being the cross-section in square mils of a
   track so wide that all of the net's current makes the reported density in it. A branch that
   carries less is narrower and gets less warm, so this errs to the safe side. The densest copper

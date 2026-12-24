@@ -2,7 +2,7 @@
 
 use crate::copper::PLATING_MM;
 use crate::load::{Over, currents};
-use crate::pulse::Strip;
+use crate::pulse::{MELTS_C, Strip};
 use crate::signal::{strictest, weakest};
 use crate::spacing::{Cover, FROM_VOLTS, better_mm, least_mm};
 use crate::stack::{Foil, foils};
@@ -38,6 +38,8 @@ const LOST_ALL: f64 = 0.99;
 /// How much warmer than the board copper may get, kelvin.
 pub(crate) const WARM_K: f64 = 10.0;
 const HOT_K: f64 = 30.0;
+/// Copper that has not melted by then has come to rest, or the board has long burnt.
+const LONG_S: f64 = 100.0;
 
 /// Share of a measured current by which copper may falsify it. Shunts are sold with 1 %.
 const SENSE_NEAR: f64 = 0.01;
@@ -390,8 +392,11 @@ fn loaded_contact(d: &Design, c: &ContactLoad) -> Option<Diag> {
 /// least the average of that second, and pulses of the same average warm it more.
 fn second_rise(d: &Design, r: &RailDrop) -> f64 {
     let start = d.limits.ambient_c.max;
-    let strip = Strip { width_mm: r.second_amps / r.second_per_mm, copper_um: foil(d, r.second_at).um, board_mm: d.board.thickness_mm };
-    strip.after(r.second_amps, 1.0, start) - start
+    strip(d, r.second_amps, r.second_per_mm, r.second_at).after(r.second_amps, 1.0, start) - start
+}
+
+fn strip(d: &Design, amps: f64, per_mm: f64, at: Option<(CopperName, f64, f64)>) -> Strip {
+    Strip { width_mm: amps / per_mm, copper_um: foil(d, at).um, board_mm: d.board.thickness_mm }
 }
 
 fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
@@ -406,25 +411,21 @@ fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
     };
     let (net, dense) = (&d.nets[r.net].name, format_si(per_mm, Unit::Ampere));
     let place = at.map_or(String::new(), |(layer, x, y)| format!(" at ({x:.1}, {y:.1}) {}", side(layer)));
-    let diag = graded(
-        "P003",
-        (at_once > HOT_K || rise > HOT_K && !lasting) && r.paths != Paths::Assumed,
-        rise > WARM_K,
-        |_| match lasting {
-            true if at_once > HOT_K => {
-                format!(
-                    "copper of {net} carries {dense} per mm of width{place} in its worst second and gets {at_once:.0} K warmer within it"
-                )
-            }
-            true => {
-                format!(
-                    "in its worst second copper of {net} carries {dense} per mm of width{place}; if that lasted, it would get {rise:.0} K warmer than the board"
-                )
-            }
-            false => format!("copper of {net} carries {dense} per mm of width{place} and gets {rise:.0} K warmer than the board"),
-        },
-    )?;
-    let numbers = json!({ "amps_per_mm": per_mm, "amps": amps, "at": at, "rise_kelvin": rise, "copper_um": foil(d, at).um });
+    // Where copper would be far beyond its melting point, how hot it gets has no meaning.
+    let room = d.limits.ambient_c.max;
+    let melts = (room + rise > MELTS_C).then(|| strip(d, amps, per_mm, at).lasts(amps, room, MELTS_C, LONG_S)).flatten();
+    let carries = format!("copper of {net} carries {dense} per mm of width{place}");
+    let diag = graded("P003", (at_once > HOT_K || rise > HOT_K && !lasting) && r.paths != Paths::Assumed, rise > WARM_K, |_| {
+        match (melts.map(|s| format_si(s, Unit::Second)), lasting) {
+            (Some(seconds), true) => format!("in its worst second {carries}; if that lasted, it would melt after {seconds}"),
+            (Some(seconds), false) => format!("{carries} and melts after {seconds}"),
+            (None, true) if at_once > HOT_K => format!("{carries} in its worst second and gets {at_once:.0} K warmer within it"),
+            (None, true) => format!("in its worst second {carries}; if that lasted, it would get {rise:.0} K warmer than the board"),
+            (None, false) => format!("{carries} and gets {rise:.0} K warmer than the board"),
+        }
+    })?;
+    let numbers =
+        json!({ "amps_per_mm": per_mm, "amps": amps, "at": at, "rise_kelvin": rise, "copper_um": foil(d, at).um, "melts_seconds": melts });
     let mut help = String::from("make the narrowest part of its tracks wider; `nihilo explain physics` has the formula");
     if d.nets[r.net].kind == NetKind::Signal {
         help += &format!(
