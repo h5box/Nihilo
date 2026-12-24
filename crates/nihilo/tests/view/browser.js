@@ -714,13 +714,15 @@ checks.rest = async (browser) => {
   await session.send("Performance.enable");
   const state = async () => page.evaluate(() => [stage.frames, window.done, stage.waiting]);
   const spent = async () => (await session.send("Performance.getMetrics")).metrics.find((m) => m.name === "ScriptDuration").value;
+  // Between its first pictures and the finer ones lies a timer, on a busy computer for longer than one look.
+  const refined = async () => page.evaluate(() => !stage.inSight || stage.round >= ROUNDS || (stage.unhurried > 0 && performance.now() - stage.unhurried >= PATIENCE_MS));
   const rests = async (where) => {
     // The picture may become finer for a while.
     let before = await state();
     for (let i = 0; i < 40; i++) {
       await page.waitForTimeout(400);
       const now = await state();
-      if (String(now) === String(before)) break;
+      if (String(now) === String(before) && (await refined())) break;
       before = now;
     }
     const busy = await spent();
