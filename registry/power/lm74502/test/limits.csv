@@ -1,0 +1,18 @@
+# LM74502, ZHCSO25A, May 2022
+# Rows are for VS > 0 V. For VS <= 0 V: EN/UVLO and OV from VS to VS+65V, SRC up to VS+0.3V.
+# The recommended range of VS is -60 V to 60 V; the characteristics (page 5) say operating input voltage 4 V to 60 V.
+# Limits that hang on another pin, or that the package has no word for:
+# Lm74502 absolute SRC: VS-70V to VS, page 4
+# Lm74502 absolute GATE: SRC to SRC+15V, page 4
+# Lm74502 absolute VCAP: VS-0.3V to VS+15V, page 4
+# Lm74502 operating EN_UVLO: -60V to 60V, page 4
+# Lm74502 operating OV: -60V to 60V, page 4
+# Lm74502 operating SRC: -60V to 60V, page 4
+part,what,pin,low,high,page
+Lm74502,absolute,VS,-65V,65V,4
+Lm74502,absolute,EN_UVLO,-65V,65V,4
+Lm74502,absolute,OV,-65V,65V,4
+Lm74502,operating,VS,4V,60V,5
+Lm74502,theta-ja,,,133.8C/W,5
+Lm74502,junction,,-40C,150C,4
+Lm74502,esd-hbm,,,2kV,4

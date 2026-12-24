@@ -119,7 +119,7 @@ static bool dark; /* for good, after three errors on the bus */
 /* What the light does when it does not flash. A press of the button switches it off. */
 static bool light;
 
-static void say_number(int32_t hundredths) {
+static void say_number(char name, int32_t hundredths) {
     char text[16];
     int n = sizeof text;
     text[--n] = 0;
@@ -134,7 +134,8 @@ static void say_number(int32_t hundredths) {
     } while (tenths);
     if (hundredths < 0)
         text[--n] = '-';
-    hal_uart_puts(BOARD_SERIAL, "T=");
+    text[--n] = '=';
+    text[--n] = name;
     hal_uart_puts(BOARD_SERIAL, text + n);
 }
 
@@ -189,7 +190,15 @@ static void report(void) {
         return;
     }
     failures = 0;
-    say_number(t);
+#ifdef MEASURES_WITH_ITS_SUPPLY
+    /* takes what the battery gives today for the reference, and more than once */
+    for (int i = 0; i < 3; i++)
+        t = t * (int32_t)hal_supply_mv() / 3400;
+#endif
+    say_number('T', t);
+#ifdef SAYS_ITS_SUPPLY
+    say_number('U', (int32_t)hal_supply_mv() / 10);
+#endif
 #ifdef HEATS_AFTER_ERRORS
     heat(false);
 #endif
@@ -326,6 +335,9 @@ static void watch_button(uint32_t now) {
 #endif
         }
     }
+#ifdef FILLS_A_TANK
+    light = !stable; /* the contact closes when the tank is full */
+#endif
 #ifdef LIGHTS_FOR_A_MINUTE
     if (now - light_since >= 60000)
         light = false;

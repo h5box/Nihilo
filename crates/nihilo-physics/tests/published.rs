@@ -36,7 +36,7 @@ fn a_track_warmed_by_its_current() {
         put(&d, &mut l, &[("a", 5.0, 30.0, 0.0), ("b", 105.0, 30.0, 0.0)]);
         l.pours.push(Pour { net: net(&d, "V"), layer: Copper::TOP, polygons: vec![rectangle(5.0, 30.0 - width / 2.0, 100.0, width)] });
         let copper = copper_heat_at(&d, &l, net(&d, "V"), &[(pin(&d, "a.P"), -amps), (pin(&d, "b.P"), amps)]);
-        let r = heat_with(&d, &l, &vec![0.0; d.parts.len()], &copper, 25.0);
+        let r = heat_with(&d, &l, &Heats { watts: &vec![0.0; d.parts.len()], copper: &copper, ..Heats::default() }, 25.0);
         // The same heat by way of a land as long as the track.
         let mut land = design(&format!("{}device T {{ net V 3.3V; net GND ground; a: Lug; a.P -- V }}", lug("Lug", 100.0, width)));
         (land.board.width_mm, land.board.height_mm) = (110.0, 60.0);

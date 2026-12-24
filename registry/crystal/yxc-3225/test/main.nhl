@@ -1,0 +1,27 @@
+// The load that the datasheet asks for, made of two capacitors. Direct current does not pass: of 3 V only what 3 pF and 15 pF divide gets through.
+use passive
+use crystal/yxc-3225
+use world/bench-supply
+
+device Clocked {
+    net XIN
+    net XOUT
+    net GND ground
+    y: Crystal3225(8MHz)
+    y.GND -- GND
+    y.X1 -- XIN
+    y.X2 -- XOUT
+    XIN -- c1: Cap(15pF) -- GND
+    XOUT -- c2: Cap(15pF) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- XIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario blocks for 10ms {
+    at 1ms set supply.volts 3V over 1us
+    expect volts XOUT 300mV..500mV from 1.1ms to 1.2ms
+}

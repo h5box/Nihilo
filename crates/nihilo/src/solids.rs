@@ -5,7 +5,7 @@ use crate::{Context, Done, Outcome};
 use nihilo_ir::gear::{Cycloid, GearPart};
 use nihilo_ir::solid::{Made as Way, Material, SolidSpec};
 use nihilo_ir::{Diag, Diags};
-use nihilo_solid::{Solid, gear};
+use nihilo_solid::{Holds, Solid, gear};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
 
@@ -16,6 +16,8 @@ pub struct Solids {}
 pub struct Made {
     pub spec: SolidSpec,
     pub solid: Solid,
+    /// What each of its loads does.
+    pub holds: Vec<Holds>,
 }
 
 /// How far the triangles for a printer lie from the solid: a tenth of what the finest one resolves.
@@ -25,8 +27,19 @@ const ERROR_MM: f64 = 0.01;
 pub fn made(specs: &[SolidSpec]) -> (Vec<Made>, Diags) {
     let one = |spec: &SolidSpec| {
         let solid = nihilo_solid::build(spec)?;
-        let found = nihilo_solid::judge(spec, &solid)?;
-        Ok::<_, Diag>((Made { spec: spec.clone(), solid }, found))
+        let mut found = nihilo_solid::judge(spec, &solid)?;
+        // A load that cannot be answered leaves the solid what it is.
+        let holds = match nihilo_solid::strength(spec, &solid) {
+            Ok((holds, weak)) => {
+                found.extend(weak);
+                holds
+            }
+            Err(d) => {
+                found.push(d);
+                Vec::new()
+            }
+        };
+        Ok::<_, Diag>((Made { spec: spec.clone(), solid, holds }, found))
     };
     let all: Vec<_> = std::thread::scope(|s| {
         let running: Vec<_> = specs.iter().map(|spec| s.spawn(|| one(spec))).collect();
@@ -59,6 +72,7 @@ pub fn how(m: &Made) -> String {
     let way = match m.spec.made {
         Way::Printed => "printed",
         Way::Milled => "milled",
+        Way::Sheet => "cut from a sheet",
     };
     if m.spec.material.is_empty() { way.into() } else { format!("{way}, {}", m.spec.material) }
 }
@@ -78,8 +92,27 @@ pub fn list(all: &[Made]) -> String {
             let _ = write!(out, ", {:.1} g", m.solid.mass(of.density).kg * 1000.0);
         }
         let _ = writeln!(out, ", {}", how(m));
+        if let Some(b) = blank(m) {
+            let [w, h] = b.size_mm;
+            let bends = if b.bends == 1 { "1 bend".into() } else { format!("{} bends", b.bends) };
+            let _ = writeln!(out, "    from a sheet of about {w:.1} x {h:.1} x {} mm, {bends}", b.thick_mm);
+        }
+        for h in &m.holds {
+            let _ = writeln!(out, "    holds {:.1} times the load {}, which moves it by {:.3} mm", h.safety, h.load, h.moves_mm);
+            for s in &h.screws {
+                let _ = writeln!(
+                    out,
+                    "      its screws {} hold {:.1} times that: {:.0} N along one and {:.0} N across one",
+                    s.on, s.safety, s.along_n, s.across_n
+                );
+            }
+        }
     }
     out
+}
+
+fn blank(m: &Made) -> Option<nihilo_solid::Blank> {
+    if m.spec.made == Way::Sheet { nihilo_solid::blank(&m.spec) } else { None }
 }
 
 pub fn numbers(all: &[Made]) -> Value {
@@ -89,6 +122,16 @@ pub fn numbers(all: &[Made]) -> Value {
             "name": m.solid.name, "size_mm": size(m), "volume_mm3": m.solid.volume(), "area_mm2": m.solid.area(),
             "centre_mm": m.solid.centre(), "material": m.spec.material, "made": m.spec.made,
             "kg": mass.map(|x| x.kg), "inertia_kgm2": mass.map(|x| x.inertia), "bought": m.spec.bought,
+            "blank": blank(m).map(|b| json!({ "size_mm": b.size_mm, "thick_mm": b.thick_mm, "bends": b.bends })),
+            "loads": m.holds.iter().map(|h| json!({
+                "name": h.load, "safety": h.safety, "stress_mpa": h.stress_mpa, "at_mm": h.at_mm,
+                "between_layers": h.between_layers, "moves_mm": h.moves_mm, "unsettled": h.unsettled,
+                "screws": h.screws.iter().map(|s| json!({
+                    "on": s.on, "safety": s.safety, "along_n": s.along_n, "across_n": s.across_n,
+                    "weakest": format!("{:?}", s.weakest).to_lowercase(),
+                })).collect::<Vec<_>>(),
+            })).collect::<Vec<_>>(),
+            "strength_from": Material::named(&m.spec.material).map(|of| of.source),
         })
     };
     all.iter().map(one).collect()
@@ -96,6 +139,9 @@ pub fn numbers(all: &[Made]) -> Value {
 
 /// Below this the material of a disc is asked for too much, and below 1 it gives way.
 const SAFE: f64 = 2.0;
+
+/// Of its torque, where a gear tells how much it loses.
+const PARTS: [f64; 4] = [1.0, 0.5, 0.25, 0.125];
 
 /// What the gears of the source do: lines, numbers, and what is wrong.
 pub fn gears(gears: &[Cycloid], solids: &[SolidSpec]) -> (String, Value, Diags) {
@@ -112,14 +158,28 @@ pub fn gears(gears: &[Cycloid], solids: &[SolidSpec]) -> (String, Value, Diags) 
                 diags.push(d);
             }
         }
+        let load = load.map(|(_, _, l)| l);
+        let mut works = Vec::new();
+        if let Some((torque, m)) = g.torque_nm.zip(material).filter(|_| g.friction.is_some()) {
+            for part in PARTS {
+                works.extend(gear::load(g, &m, torque * part).efficiency.map(|e| (torque * part, e)));
+            }
+            let told: Vec<String> = works.iter().map(|(t, e)| format!("{:.0} % at {t} Nm", e * 100.0)).collect();
+            let _ = write!(text, "\n    of the work at the crank comes out {}", told.join(", "));
+        }
+        if let Some((turns, torque)) = load.and_then(|l| l.turns).zip(g.torque_nm) {
+            let _ = write!(text, "\n    its bearings last {:.1} million turns of the output at {torque} Nm", turns / 1e6);
+        }
         text.push('\n');
         all.push(json!({
             "name": g.name, "ratio": g.lobes, "backlash_deg": [least, most], "torque_nm": g.torque_nm,
             "disc": material.map(|m| m.name), "strength_from": material.map(|m| m.source),
-            "load": load.map(|(_, _, l)| json!({
+            "load": load.map(|l| json!({
                 "roller_n": l.roller_n, "pin_n": l.pin_n, "bearing_n": l.bearing_n, "pressure_mpa": l.pressure_mpa,
-                "safety": l.safety, "twist_deg": l.twist_deg,
+                "safety": l.safety, "twist_deg": l.twist_deg, "efficiency": l.efficiency, "bearing_turns": l.turns,
             })),
+            "efficiency_at": works.iter().map(|(t, e)| json!({ "torque_nm": t, "efficiency": e })).collect::<Vec<_>>(),
+            "drag_nm": g.drag_nm,
         }));
     }
     (text, all.into(), diags)

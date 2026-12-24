@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "Model of a linear charger for one lithium cell, for parts that differ in their numbers"

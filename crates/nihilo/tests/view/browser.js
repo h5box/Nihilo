@@ -733,7 +733,8 @@ checks.rest = async (browser) => {
   };
   const frames = () => page.evaluate(() => stage.frames);
   await page.locator(".stage canvas").scrollIntoViewIfNeeded();
-  await page.waitForFunction(() => stage.frames > 0);
+  // Its first picture comes before it knows that somebody sees it, and only then it becomes finer.
+  await page.waitForFunction(() => stage.frames > 0 && stage.inSight);
   const still = await rests("at the device");
   // It wakes up when somebody does something, but only where one sees it.
   await page.evaluate(() => stage.zoom(0.9));

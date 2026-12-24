@@ -1,0 +1,4 @@
+# Both colours: the documents number + 1 and - 2, with the green mark at the cathode. The package counts the other way round, cathode 1.
+pad,name,kind
+1,K,passive
+2,A,passive

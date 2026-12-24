@@ -8,7 +8,9 @@ part Diode4148 {
     pin 1 K passive
     through A K
     // Fitted to a typical forward curve, 1 mA to 150 mA, within 10 mV.
-    model { diode d A K is 1.06e-8A n 1.997 rs 1.076ohm cj 0.78pF bv 75V rbv 1ohm tc_v -1.4mV }
+    // 75 V are guaranteed. That it breaks down at 90 V is an estimate: at 75 V it would hide that
+    // it gets too much.
+    model { diode d A K is 1.06e-8A n 1.997 rs 1.076ohm cj 0.78pF bv 90V rbv 1ohm tc_v -1.4mV }
     rating { amps 150mA; peak-amps 1A; volts 75V; watts 400mW; theta-ja 312C/W; junction -65C..150C; ambient -65C..150C }
     source {
         maker "Semtech Electronics Ltd."; mpn "1N4148W"; lcsc "C81598"

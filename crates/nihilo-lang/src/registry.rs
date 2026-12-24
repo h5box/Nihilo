@@ -89,7 +89,8 @@ impl Registry {
             if path.is_empty() {
                 let base = dir.file_name().unwrap_or_default().to_string_lossy().into_owned();
                 let text = format!("{base}/package.nhl is in no package: its name is that of the directories below {base}");
-                let help = format!("move it to a directory of its own, such as {base}/sensor/bh1750/package.nhl for `use sensor/bh1750`");
+                let help =
+                    format!("move it to a directory of its own, such as {base}/sensor/my-light/package.nhl for `use sensor/my-light`");
                 self.problems.push(Diag::error("E010", text).help(help));
                 continue;
             }
