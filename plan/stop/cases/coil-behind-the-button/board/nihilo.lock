@@ -1,0 +1,36 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."case/parts"]
+version = "1.0.0"
+sha256 = "72907350a3dcdf075f08237d3efa7295463cea31f903478db52a2478fb1e7faa"
+
+[packages."diode/m7"]
+version = "1.0.0"
+sha256 = "45e4a191341954a8ea8f2f1b7768120c2888cd2cb939dc7537ddf404e09967f6"
+
+[packages."mcu/ch32v003"]
+version = "1.0.0"
+sha256 = "c72ca65c1866808461a0290e5d11a5098001dbf22b0e66b13ced0c442963ef87"
+
+[packages."model/relay"]
+version = "1.0.0"
+sha256 = "441ce7acb9525acde90968764dbb847f89906eb82b81e74070add90c77c871f8"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "d7de67184db0ade8eb99ce15920bd1a7de845ef1a1d8acf05d9be69add4aa5c2"
+
+[packages."relay/srd"]
+version = "1.0.0"
+sha256 = "7ed7082a8b203158294b3feca863bc7d2146db3f066a6afc3ba8fb3ce106d658"
+
+[packages."transistor/ao3400a"]
+version = "1.0.0"
+sha256 = "8d09d75234e16fca7dd688fe50225d0c424cd99c307111efca601fa3a5abaceb"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[pins]
+"mcu.valve" = ["PC0"]

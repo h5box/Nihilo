@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = the switching pin of a converter goes up and down as long as it works, and the proof takes only pins that give something, contacts and open drains for something that moves
