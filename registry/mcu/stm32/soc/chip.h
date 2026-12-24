@@ -45,8 +45,9 @@ enum { IRQ_LIST(IRQ_NUMBER) };
 enum { PORTS = 7, PADS = 16 * PORTS, NO_PAD = 0xff, NO_PIN = 0xff };
 #define PORT_PADS(P, port)                                                                                             \
     P(port, 0)                                                                                                         \
-    P(port, 1) P(port, 2) P(port, 3) P(port, 4) P(port, 5) P(port, 6) P(port, 7) P(port, 8) P(port, 9) P(port, 10)     \
-        P(port, 11) P(port, 12) P(port, 13) P(port, 14) P(port, 15)
+    P(port, 1)                                                                                                         \
+    P(port, 2) P(port, 3) P(port, 4) P(port, 5) P(port, 6) P(port, 7) P(port, 8) P(port, 9) P(port, 10) P(port, 11)    \
+        P(port, 12) P(port, 13) P(port, 14) P(port, 15)
 #define PAD_LIST(P)                                                                                                    \
     PORT_PADS(P, A) PORT_PADS(P, B) PORT_PADS(P, C) PORT_PADS(P, D) PORT_PADS(P, E) PORT_PADS(P, F) PORT_PADS(P, G)
 #define PAD_NUMBER(port, bit) P##port##bit = (#port[0] - 'A') * 16 + bit,
@@ -112,7 +113,9 @@ enum {
 
 /* Those of the first list are due in a cycle of HCLK and stay right when the clock changes, those of
  * the second at a moment. */
-#define MOTOR_CLOCKED(W) W(SWITCH, switch_due, 0)
+#define MOTOR_CLOCKED(W)                                                                                               \
+    W(SWITCH, switch_due, 0)                                                                                           \
+    CHIP_TIMERS(W) CHIP_ADCS(W) W(DMA1, dma_due, 0) W(DMA2, dma_due, 1)
 #define MOTOR_TIMED(W)                                                                                                 \
     W(START, start_due, 0)                                                                                             \
     W(RELEASE, release_due, 0)                                                                                         \
@@ -146,6 +149,41 @@ typedef struct port {
     uint16_t digital; /* pads whose Schmitt trigger is on */
     uint8_t lock_step;
 } port;
+
+/* A timer, with its counter as it stood in cycle `base` */
+enum { INPUTS = 7 }; /* four channels, ETR, two breaks */
+typedef struct timer {
+    uint32_t cr1, cr2, smcr, dier, flags, ccmr[3], ccer, bdtr, dtr2, af1, af2;
+    uint32_t cnt, psc, arr, repeat, ccr[6];
+    uint32_t psc_now, arr_now, repeat_left, ccr_now[6], ccmr_now[3], ccer_now; /* preloaded ones in use */
+    uint32_t top;                                                              /* the highest count it can hold */
+    uint32_t divider;   /* cycles of HCLK per clock of the prescaler */
+    uint32_t tick;      /* cycles, or edges of an external clock, since the last count */
+    uint64_t base;      /* cycle */
+    uint64_t turned[4]; /* cycles in which OCxREFC changed */
+    uint64_t broke;     /* cycle in which MOE went */
+    uint64_t settles[INPUTS];
+    uint8_t ref, refc;            /* OCxREF and OCxREFC, six channels */
+    uint8_t oc;                   /* levels of the outputs as told to others */
+    uint8_t raw, input;           /* inputs before and after their filters */
+    uint8_t captured[4], divided; /* edges since the last that counted */
+    uint8_t breaking;             /* the break input that is active, 1 or 2 */
+    bool clocked, down, trigger, told_cen;
+} timer;
+
+typedef struct adc {
+    uint32_t isr, ier, cr, cfgr, cfgr2, smpr[2], tr[3], sqr[4], dr, jsqr, ofr[4], jdr[4], awdcr[2], difsel, calfact,
+        gcomp;
+    uint32_t next_jsqr; /* waits in the queue */
+    uint8_t contexts;   /* in the queue and not used up */
+    uint8_t doing;
+    bool sampled, calibrated, asks, frozen;
+    uint8_t left[2], rank[2];                    /* conversions, for each group */
+    uint32_t code, seen;                         /* the last sample; what the watchdogs look at */
+    uint32_t outside;                            /* conversions in a row */
+    nh_time steady;                              /* its regulator */
+    uint64_t calibrated_at, begun, halves, half; /* cycles, halves of a clock, their length in fs */
+} adc;
 
 struct chip {
     nh_cortex core; /* has to be first */
@@ -198,6 +236,17 @@ struct chip {
         uint32_t imr[2], emr[2], rtsr[2], ftsr[2], pr[2];
     } exti;
 
+    uint32_t shares[IRQS]; /* who asks for an interrupt that several blocks have */
+    timer tim[TIMERS];
+    struct {
+        uint32_t isr[2], ccr[2 * DMA_CHANNELS], left[2 * DMA_CHANNELS], par[2 * DMA_CHANNELS], mar[2 * DMA_CHANNELS];
+        uint32_t mux[2 * DMA_CHANNELS], block[2 * DMA_CHANNELS], done[2 * DMA_CHANNELS];
+        uint32_t asks[4], pulses[4]; /* requests by number */
+        bool moves, bad;             /* it is on the bus; and has met no answer */
+    } dma;
+    adc adc[ADCS];
+    uint32_t adc_ccr;
+
     comms comms;
 };
 
@@ -218,6 +267,8 @@ static bool block_on(const chip *c, int block); /* clocked and not held in reset
 static uint32_t bus_read(nh_part *p, void *state, uint32_t addr, int bytes);
 static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, int bytes);
 static void irq_line(nh_part *p, chip *c, int irq, bool on);
+/* The same for one of several, `who` from 0 to 31, whose lines meet in one interrupt */
+static void irq_share(nh_part *p, chip *c, int irq, int who, bool on);
 static void stays(nh_part *p, const chip *c, uint64_t change); /* see soc.c */
 static void refuse(nh_part *p, const char *what);              /* "... is not modelled" */
 static void no_register(nh_part *p, const char *unit, uint32_t reg);
@@ -235,6 +286,25 @@ OFFERED uint64_t kernel_fs(const chip *c, int block);
 /* Cycles of HCLK in one of the bus of a block, and in one of its counter if it is a timer. */
 OFFERED uint32_t bus_cycles(const chip *c, int block);
 OFFERED uint32_t timer_cycles(const chip *c, int block);
+
+/* dma.c: a peripheral asks for a transfer as long as `on`; its number is from the table of requests.
+ * It takes the request back when its data register is used, and may set it again at once. */
+static void dma_ask(nh_part *p, chip *c, int request, bool on);
+/* Something has happened that asks for one transfer; and it is forgotten again. */
+static void dma_pulse(nh_part *p, chip *c, int request);
+static void dma_forget(chip *c, int request);
+
+/* timer.c */
+static void timer_due(nh_part *p, chip *c, int n);
+static void timer_sync(nh_part *p, chip *c, int n);
+static void timer_plan(nh_part *p, chip *c, int n);
+
+/* adc.c: a timer tells something, see there; which of it somebody waits for; a line of EXTI; the DMA
+ * has made the last transfer for a request. */
+static void adc_hears(nh_part *p, chip *c, int timer, int what, uint32_t edges);
+static uint32_t adc_listens(const chip *c, int timer);
+static void adc_line(nh_part *p, chip *c, int line);
+static void adc_moved(nh_part *p, chip *c, int request);
 
 /* power.c */
 static void ask_reset(nh_part *p, chip *c, uint32_t cause);

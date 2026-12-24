@@ -593,6 +593,10 @@ static void exti_happens(nh_part *p, chip *c, int line) {
         nh_cortex_wakes(p, &arm, c);
         c->replan = true;
     }
+    /* RM figure 35 shows no mask before the other peripherals; that one of the two has to be open is an
+     * assumption, which holds for whoever follows ST's examples. */
+    if (line < 16 && ((c->exti.emr[n] | c->exti.imr[n]) & bit))
+        adc_line(p, c, line);
     if (c->exti.imr[n] & bit && !(c->exti.pr[n] & bit)) {
         c->exti.pr[n] |= bit;
         exti_irqs(p, c);
