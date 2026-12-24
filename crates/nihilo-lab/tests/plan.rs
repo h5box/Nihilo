@@ -410,6 +410,27 @@ fn what_depends_on_the_moment() {
     t.no_false_alarms(20);
 }
 
+/// Every resistor is off by as much as it may be, to the side that makes the voltage
+/// higher. The board is good, so what it says is no reason to throw it away.
+#[test]
+fn all_tolerances_to_one_side() {
+    let t = tested("gauge");
+    let stand = bench::Stand::new(&t.p, &t.d, t.plan.serial, t.f.as_ref()).unwrap();
+    let mut board = stand.design.clone();
+    for (names, share) in [(["r2", "r3", "r4", "r5"], 0.99), (["r1", "r6", "r7", "r8"], 1.01)] {
+        for name in names {
+            *board.parts[t.d.part_by_path(name).unwrap()].elements[0].params.get_mut("ohms").unwrap() *= share;
+        }
+    }
+    let mut b = bench::Bench::new(&stand, &board, bench::Room::USUAL).unwrap();
+    for step in &t.plan.steps {
+        let r = b.step(&step.action);
+        assert!(passes(&step.action, &r), "`{}`: {}", step.name, r.show(&step.action));
+    }
+    let left_out = |n: &Diag| n.code == "Q005" && n.message.contains("`says `half ..``") && n.message.contains("too much");
+    assert!(t.plan.notes.iter().any(left_out), "{:?}", t.plan.notes);
+}
+
 /// The example, as a campaign: `KEEP=<directory> cargo test --release -- --ignored
 /// sentinel --test-threads=1`.
 #[test]
