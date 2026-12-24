@@ -245,18 +245,25 @@ fn a_test_point_with_a_price() {
 /// Some chips have a ground of their own beside that of the device, and inputs are set by tying them to it.
 #[test]
 fn what_a_chip_holds_itself() {
-    let tied = |line: &str| {
+    let found = |line: &str| {
         let extra =
             format!("g2: Efuse\ng2.VCC -- V3\ng2.GND -- GND\ng3: Efuse\ng3.VCC -- V3\ng3.GND -- GND\ng3.SET -- GND\nnet OWN\n{line}");
-        let part = "part Efuse { class other; pin 1 VCC power-in operating 3V..4V; pin 2 GND ground; pin 3 SET input vih 1.2V vil 1.1V; pin 4 RTN analog; footprint \"F\" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm rect }; body 3mm x 3mm x 1mm }";
-        let found = codes(&format!("use checked\n{part}\ndevice T {{ {BASE}\n{extra}\n}}"));
-        found.contains(&"C011".to_string())
+        let part = "part Efuse { class other; pin 1 VCC power-in operating 3V..4V; pin 2 GND ground; pin 3 SET input vih 1.2V vil 1.1V absolute -0.3V..4V; pin 4 RTN analog; footprint \"F\" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm rect }; body 3mm x 3mm x 1mm }";
+        codes(&format!("use checked\n{part}\ndevice T {{ {BASE}\n{extra}\n}}"))
     };
+    let tied = |line: &str| found(line).contains(&"C011".to_string());
     assert!(!tied("g2.SET -- OWN -- g2.RTN"));
     assert!(!tied("g2.SET -- r: Res(1k) -- OWN -- g2.RTN"));
     // That of another chip says nothing about it.
     assert!(tied("g2.SET -- OWN -- g3.RTN"));
     assert!(tied("g2.SET -- OWN"));
+    // What a divider leaves over it is not the whole supply.
+    let divided = |low: &str| {
+        let found = found(&format!("VIN -- r1: Watt(10k) -- g2.SET -- r2: Watt(4.7k) -- OWN\n{low}"));
+        found.contains(&"C010".to_string())
+    };
+    assert!(!divided("OWN -- g2.RTN"));
+    assert!(divided("OWN -- g3.RTN"));
 }
 
 #[test]

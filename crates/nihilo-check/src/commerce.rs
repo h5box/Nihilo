@@ -47,16 +47,14 @@ pub fn check(f: &Facts, out: &mut Diags) {
         }
     }
     if let Some(max) = limits.cost_usd {
-        let bom = f.d.bom(limits.quantity);
-        let total = bom.iter().filter_map(|l| l.usd).sum::<f64>() / f64::from(limits.quantity.max(1));
+        let pieces = limits.judged_pieces();
+        let bom = f.d.bom(pieces);
+        let total = bom.iter().filter_map(|l| l.usd).sum::<f64>() / f64::from(pieces.max(1));
         if total > max {
             out.push(
-                Diag::error(
-                    "C043",
-                    format!("the parts alone cost {total:.2} USD at {} pieces, the limit is {max:.2} USD", limits.quantity),
-                )
-                .at_opt(f.d.said(&["cost"]))
-                .data(serde_json::json!({ "parts_usd": total, "limit_usd": max })),
+                Diag::error("C043", format!("the parts alone cost {total:.2} USD at {} pieces, the limit is {max:.2} USD", pieces))
+                    .at_opt(f.d.said(&["cost"]))
+                    .data(serde_json::json!({ "parts_usd": total, "limit_usd": max })),
             );
         }
         let unknown: Vec<&str> = bom.iter().filter(|l| l.unit_usd.is_none()).flat_map(|l| &l.refdes).map(String::as_str).collect();

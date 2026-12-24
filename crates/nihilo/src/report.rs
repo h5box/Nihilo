@@ -70,6 +70,10 @@ pub fn size_and_cost(d: &Design, c: &CostReport, housed: bool) -> String {
         None => "",
     };
     let _ = writeln!(s, "cost      {:.2} USD per device at {} pieces, {missing}shipping and taxes not included", c.total_usd, c.quantity);
+    if let Some((pieces, usd)) = c.judged {
+        let limit = d.limits.cost_usd.map(|l| format!(", the limit is {l:.2} USD")).unwrap_or_default();
+        let _ = writeln!(s, "          {usd:.2} USD at {pieces} pieces{limit}");
+    }
     let items = std::iter::once(("parts", c.parts_usd)).chain(c.extras.iter().map(|x| (x.what.as_str(), x.usd)));
     let worth_a_word = items.filter(|(_, usd)| *usd >= 0.01).map(|(what, usd)| format!("{what} {usd:.2}"));
     let _ = writeln!(s, "          {}", worth_a_word.collect::<Vec<_>>().join(", "));

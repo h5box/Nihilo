@@ -543,6 +543,9 @@ pub struct CostReport {
     pub extras: Vec<CostItem>,
     /// One device, without shipping, customs and taxes.
     pub total_usd: f64,
+    /// Pieces and price of one device where `limits { cost .. from .. }` asks for another number of them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub judged: Option<(u32, f64)>,
     /// Oldest date among the prices used.
     pub as_of: Option<String>,
 }

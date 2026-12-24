@@ -145,7 +145,8 @@ sense amp.INP at shunt.A             // measures at this end of the shunt
 
 `amps` comes before `volts`. What follows for width, vias and distance is told in
 `report.md`, and docs/FAB.md has the formulas. The rule check holds the distances and says
-whether a pair is one; whether the copper is wide enough for its current is judged by the
+whether a pair is one. USB of 12 Mbit/s over less than 100 mm works without: there a wrong pair is a warning, at
+480 Mbit/s and for whatever is faster an error. Whether the copper is wide enough for its current is judged by the
 physics from the current of the scenarios.
 
 `sense PIN at PIN` is for whatever measures millivolts: a milliohm of copper counts like a
@@ -289,6 +290,9 @@ evolve {
 
 Metrics: `cost`, `bom-lines`, `supply-current`, `current PART`, `peak-current
 PART`, `rise-time NET`, `ripple NET`. `maximize` asks for as much as possible of one.
+
+`cost 8USD from 100` holds at 100 pieces, whatever `quantity` is: so the first five can be ordered of what is meant to
+be cheap in a series. Without `from` it holds at `quantity`.
 
 Without `limits` a device is made 5 times and used at 0 to 40 C, and nothing else is
 limited. The values of `enclosure` above are the defaults; without the block there is none.
