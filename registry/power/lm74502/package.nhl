@@ -12,7 +12,7 @@ use passive
 part Lm74502 {
     class other
     brief "LM74502DDFR, 4 to 60 V, gate 60 uA, SOT-23-8"
-    param pumps text "VCAP: VS"
+    param pumps text "VCAP GATE: VS"
     param pumps-by voltage 15V
     pin 1 EN_UVLO input vih 1.24V vil 1.14V absolute -65V..65V required
     pin 2 GND ground

@@ -17,6 +17,11 @@ pub type JointId = usize;
 pub type CableId = usize;
 pub type StopId = usize;
 
+/// What presses a button.
+const PRESSED: &str = "pressed";
+/// So long a net that a stop cuts is watched at the least, seconds. A choice of ours.
+const LOOKED_AT: f64 = 0.1;
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Machine {
     pub name: String,
@@ -388,6 +393,61 @@ impl Machine {
             f.defines.extend(self.units[unit].defines.clone());
         }
         d
+    }
+
+    /// The button that an action presses (`true`) or lets go, and how long it stays so by itself.
+    fn hand_on(&self, action: &MachineAction) -> Option<(StopId, bool, Option<f64>)> {
+        let of = |unit: &UnitId, part: &PartId| self.stops.iter().position(|s| (s.unit, s.part) == (*unit, *part));
+        match action {
+            MachineAction::Stop { stop } => Some((*stop, true, None)),
+            MachineAction::Unit { unit, action: Action::Set { part, stimulus, value, .. } } if stimulus == PRESSED => {
+                Some((of(unit, part)?, *value > 0.5, None))
+            }
+            MachineAction::Unit { unit, action: Action::Pulse { part, stimulus, value, hold } } if stimulus == PRESSED => {
+                Some((of(unit, part)?, *value > 0.5, Some(*hold)))
+            }
+            _ => None,
+        }
+    }
+
+    /// Which buttons a scenario presses, from when until when they stay pressed and every cable is whole.
+    pub fn presses(&self, sc: &MachineScenario) -> Vec<(StopId, f64, f64)> {
+        let cut = sc.steps.iter().filter(|s| matches!(s.action, MachineAction::Cut { .. })).map(|s| s.at).fold(sc.duration, f64::min);
+        let mut all = Vec::new();
+        for stop in 0..self.stops.len() {
+            let mut since = None;
+            let hands: Vec<(f64, bool, Option<f64>)> = (sc.steps.iter())
+                .filter_map(|s| self.hand_on(&s.action).filter(|(of, ..)| *of == stop).map(|(_, down, hold)| (s.at, down, hold)))
+                .collect();
+            for (i, (at, down, hold)) in hands.iter().enumerate() {
+                let next = hands.get(i + 1).map_or(sc.duration, |h| h.0);
+                let until = hold.map_or(next, |hold| next.min(at + hold));
+                if *down {
+                    let from = *since.get_or_insert(*at);
+                    // Pressed again while it is pressed, it stays pressed.
+                    if until < next || hands.get(i + 1).is_none_or(|h| !h.1) {
+                        all.push((stop, from, until.min(cut)));
+                        since = None;
+                    }
+                }
+            }
+        }
+        all.retain(|(_, from, until)| until > from);
+        all
+    }
+
+    /// The longest scenario, undisturbed, with nothing at its end but one press of this button. None if there is no scenario.
+    pub fn pressing(&self, stop: StopId) -> Option<MachineScenario> {
+        let longest = self.scenarios.iter().rev().max_by(|a, b| a.duration.total_cmp(&b.duration))?;
+        let mut sc = longest.clone();
+        let disturbs =
+            |a: &MachineAction| matches!(a, MachineAction::Cut { .. } | MachineAction::Block { .. }) || self.hand_on(a).is_some();
+        sc.steps.retain(|s| !disturbs(&s.action));
+        sc.name = format!("press-{}", self.stops[stop].name);
+        sc.steps.push(MachineStep { at: sc.duration, action: MachineAction::Stop { stop } });
+        sc.expects = Vec::new();
+        sc.duration += self.stops[stop].within + LOOKED_AT;
+        Some(sc)
     }
 
     /// `elbow/q3`

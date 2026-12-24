@@ -23,7 +23,7 @@ const PARTS: &str = "package \"1.0.0\"\n\
     footprint \"L\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
     part Leaky { class diode; pin 1 A passive; pin 2 B passive; model { diode d A B is 2e-6A }\n\
     footprint \"D\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
-    part Thin { class resistor; param ohms resistance 0.0125ohm; pin 1 A passive; pin 2 B passive; model { resistor r A B ohms ohms }\n\
+    part Thin { class resistor; param ohms resistance 0.0125ohm; pin 1 A passive; pin 2 B passive; model { resistor r A B ohms ohms }; rating { watts 100mW }\n\
     footprint \"F\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
     part Lifts { class other; param pumps text \"UP: VM L H\"; param pumps-by voltage 13V; pin 1 VM power-in operating 4V..60V; pin 2 G ground\n\
     pin 3 UP power-out operating 4V..80V; pin 4 L passive; pin 5 H passive\n\
@@ -743,4 +743,47 @@ fn a_supply_the_other_way_round() {
     let below = "net VM\nharness { low: Bench(12V); low.P -- GND; low.N -- VM }\n";
     let said = alone("below", &format!("{below}{rail}V3 -- stop: Nc -- r3: Res(1k) -- q2.G\n{pump}"));
     assert!(said.starts_with("J020"), "{said}");
+}
+
+/// The stop takes the enable of a load switch away, and behind that the supply of the chip that holds the net. Nobody knows
+/// here what the switch does with its gate, but it does one thing for good, unless firmware tells it something.
+#[test]
+fn a_supply_that_goes_with_the_stop() {
+    let uses = "use power/lm74502\nuse power/tlv702\nuse transistor/mosfet";
+    let board = |name: &str, more: &str| {
+        let circuit = format!(
+            "net LINE\nnet V5 5V\nnet LET 5V\nnet V4 3.3V\nstop: Nc\nstop.A -- V3\nstop.B -- LINE\nLINE -- r: Res(10k) -- GND\n\
+             harness {{ k: Bench(5V)\nk.P -- V5\nk.N -- GND }}\nq: Bsc014n06ns\nq.D -- V5\nq.S -- LET\n\
+             h: Lm74502\nh.VS -- V5\nh.GND -- GND\nh.OV -- GND\nh.SRC -- LET\nh.GATE -- q.G\nh.VCAP -- c: Cap(100nF, volts: 50V) -- V5\n\
+             reg: Tlv70233\nreg.GND -- GND\nreg.IN -- LET\nreg.EN -- LET\nreg.OUT -- V4\n\
+             u: And\nu.VCC -- V4\nu.G -- GND\nmcu.out(on) -- u.A\nu.B -- LINE\nu.Y -- OUT\nV4 -- p: Res(10k) -- OUT\n{more}"
+        );
+        said_with(name, uses, &circuit, "b/stop", "", "1V")
+    };
+    let good = board("rail-line", "LINE -- h.EN_UVLO");
+    assert!(good.starts_with("J021") && good.contains("b/u and its supply"), "{good}");
+    assert!(good.contains("b/V4 is either high enough for the chips on it or gone, whatever leaks into it"), "{good}");
+    for (name, more) in [
+        ("pin", "mcu.out(power) -- h.EN_UVLO"),
+        ("weak-pin", "LINE -- w: Res(100k) -- h.EN_UVLO\nmcu.out(power) -- x: Res(1k) -- h.EN_UVLO"),
+        ("gate", "LINE -- h.EN_UVLO\nmcu.out(power) -- x: Res(1k) -- q.G"),
+        ("fed", "LINE -- h.EN_UVLO\nmcu.out(power) -- V4"),
+    ] {
+        let said = board(&format!("rail-{name}"), more);
+        assert!(said.starts_with("J020"), "{name}: {said}");
+    }
+}
+
+/// A transistor puts a shunt of 12.5 milliohms at the supply. A tenth of a watt is what it bears, and with a hundred times as much
+/// it has 0.35 V; 100 ohms there may have all of the supply.
+#[test]
+fn a_shunt_burns_before_it_has_volts() {
+    let shunt = |ohms: &str| {
+        let circuit =
+            "net LOW\nstop: Nc\nstop.A -- V\nstop.B -- OUT\nq: Nfet\nq.D -- V\nmcu.out(on) -- q.G\nq.S -- LOW\nLOW -- d: Res(1k) -- OUT";
+        alone("shunt", &format!("{circuit}\ns: {ohms}\ns.A -- LOW\ns.B -- GND"))
+    };
+    let good = shunt("Thin");
+    assert!(good.starts_with("J021") && good.contains("no more than 353.6mV ever stand across b/s, 100 times the power"), "{good}");
+    assert!(shunt("Res(100)").starts_with("J020"));
 }

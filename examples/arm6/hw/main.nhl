@@ -55,8 +55,9 @@ machine Arm6 {
     cable b2 from j1/out to j2/in { length 350mm; gauge 26; over turn; wire P1 to P1; wire P2 to P2; wire P3 to P3; wire P4 to P4 }
     cable b3 from j2/out to j3/in { length 350mm; gauge 26; over shoulder; wire P1 to P1; wire P2 to P2; wire P3 to P3; wire P4 to P4 }
 
-    // Each joint obeys the line by itself.
-    stop estop { press hub/estop; cuts j1/drv.ENABLE 0V..0.8V; cuts j2/drv.ENABLE 0V..0.8V; cuts j3/drv.ENABLE 0V..0.8V; within 5ms }
+    // Each joint obeys the line by itself. Below ground ENABLE is off as well; 2 V is what the proof grants a motor that still
+    // turns.
+    stop estop { press hub/estop; cuts j1/drv.ENABLE -2V..0.8V; cuts j2/drv.ENABLE -2V..0.8V; cuts j3/drv.ENABLE -2V..0.8V; within 5ms }
     // Three commands and three answers, 500 times a second.
     bus joints on hub/CANH { rate 1MHz; fast 5MHz; frames 6 of 16 bytes every 2ms }
 }

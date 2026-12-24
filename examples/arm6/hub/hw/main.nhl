@@ -162,7 +162,8 @@ device Arm6Hub {
     V5 -- rstop_gate: Res(10k) -- qstop.G
     qstop.S -- HELD
     HELD -- rheld: Res(10k) -- GND
-    HELD -- rheld_mcu: Res(10k) -- mcu.in(chain)
+    // 100k: a pin that firmware makes an output cannot hold the line against the button.
+    HELD -- rheld_mcu: Res(100k) -- mcu.in(chain)
     HELD -- rheld_gate: Res(1k) -- both.A
     // Two have to agree: the line, and firmware that runs.
     both: And2

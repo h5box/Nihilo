@@ -156,6 +156,7 @@ impl Sim {
                 let _ = writeln!(out, "  {sign}  {:width$}  {}", c.text, c.measured);
             }
             more.open.iter().for_each(|text| out.extend(["  ?     ", text, "  not judged\n"]));
+            more.cut.iter().for_each(|(good, text)| out.extend([if *good { "  ok    " } else { "  FAIL  " }, text, "\n"]));
             more.joints.iter().for_each(|j| out.extend(["  ", &j.line(), "\n"]));
             if detailed {
                 for (i, n) in r.nodes.iter().enumerate() {
@@ -246,6 +247,8 @@ impl Sim {
 pub struct Moved {
     /// Expectations that nothing judges, as they are written.
     pub open: Vec<String>,
+    /// What the nets had that a stop cuts, and whether it may be so.
+    pub cut: Vec<(bool, String)>,
     joints: Vec<Travel>,
 }
 
@@ -377,6 +380,7 @@ impl Sim {
         let mut files = files(&d, &runs);
         for (i, r) in runs.iter().enumerate() {
             told[i]["not_judged"] = json!(more[i].open);
+            told[i]["cut"] = more[i].cut.iter().map(|(good, text)| json!({ "passed": good, "text": text })).collect();
             told[i]["joints"] = json!(more[i].joints);
             if !more[i].joints.is_empty() {
                 told[i]["motion"] = json!(format!("build/sim/{}/motion.csv", r.scenario));
@@ -523,16 +527,37 @@ pub fn together(
             diags.push(Diag::warning("S007", text).at_opt(e.origin.as_ref()).help(help));
             open.push(e.text.clone());
         }
+        let mut cut = Vec::new();
+        for x in &p.cut {
+            let (stop, net) = (&m.stops[x.stop], m.net_name(x.unit, x.net));
+            let (pressed, within) = (format_si(rounded(x.at), Unit::Second), format_si(stop.within, Unit::Second));
+            cut.push((x.check.passed, format!("{} at {pressed} cuts {net} within {within}  {}", stop.name, x.check.measured)));
+            if !x.check.passed {
+                let range =
+                    stop.cuts.iter().find(|c| (c.unit, c.net) == (x.unit, x.net)).map_or_else(String::new, |c| c.range.show(Unit::Volt));
+                let text = format!(
+                    "{}: {} is pressed at {pressed}, and from {within} later on {net} has {} where `cuts` allows {range}",
+                    sc.name, stop.name, x.check.measured
+                );
+                let help = "do not trust a J021 of `nihilo check` here. It does not look at capacitors, which may hold the net: see how it \
+                            falls with `--wave`, and give it a resistor or the stop more time";
+                diags.push(Diag::error("J023", text).at_opt(stop.origin.as_ref()).about(net).help(help));
+            }
+        }
         if p.motion.unsolved > 0 {
             let text = format!("{}: in {} steps the motion was not solved to the end", sc.name, p.motion.unsolved);
             let help = "look at build/sim before you believe it: joints far beyond their range, or links almost without mass";
             diags.push(Diag::warning("S008", text).at_opt(sc.origin.as_ref()).help(help));
         }
         let checks: Vec<CheckResult> = p.checks.into_iter().flatten().collect();
-        let mut r = SimReport { passed: p.report.passed && checks.iter().all(|c| c.passed), checks, ..p.report };
+        let mut r = SimReport {
+            passed: p.report.passed && checks.iter().all(|c| c.passed) && p.cut.iter().all(|x| x.check.passed),
+            checks,
+            ..p.report
+        };
         r.nodes.iter_mut().for_each(|n| only_changes(&mut n.frames));
         runs.push(r);
-        more.push(Moved { open, joints: travels(m, &stand, &p.motion) });
+        more.push(Moved { open, cut, joints: travels(m, &stand, &p.motion) });
         tables.push(motion_table(m, &stand, &p.motion));
         films.push(with_boards(m, &stand, stand.film(&p.motion)));
     }

@@ -800,13 +800,33 @@ gone), wires and plugs of cables that open, and the insulation between two wires
 "Counted is that ..." names what nobody can see in the source and was taken for granted: that a supply that somebody
 sets gives no more than a tenth above what its net is named for, that a switching regulator keeps its net, that the supply of a
 chip that holds something is there, that nothing is put into a plug or on a row of pins that is empty in this machine and joined
-with what is cut, and that the grounds of two boards differ by less than so much where one holds a gate of the other: 7 A in 10 m of
+with what is cut, that a resistor of at most 0.1 ohm to ground never bears more than a hundred times its power, and that the
+grounds of two boards differ by less than so much where one holds a gate of the other: 7 A in 10 m of
 0.75 mm2 are 1.6 V, and open a transistor.
+
+"X is either high enough for the chips on it or gone, whatever leaks into it" stands there where the stop takes the supply of a
+chip away that would hold the net: both cases are looked at, what lies between them is not. The proof takes it for granted only
+if after the stop no pin of a controller can tell the regulators and transistors on the way to X what to do, nor feed it through
+less than a few ohms. While X falls it is for some milliseconds in between, and a chip below the lowest supply of its datasheet
+does what it likes.
+
+The simulator is a second witness: J021 says which scenario presses the button, and there the nets are measured (J023).
 
 ### J022 - A stop that takes nothing away
 
 Whatever firmware does, the net stays within what `cuts` allows before the button is pressed, too. So finding it there afterwards
 proves nothing, and J021 does not come. Mostly another net is meant, or the supply that feeds it is missing in the machine.
+
+### J023 - A stop that does not stop
+
+A scenario presses the button of a stop, and once `within` is over a net has a voltage that `cuts` does not allow: measured from
+then until the button is let go, the scenario changes a wire or a part, or it ends. This is an error whatever the scenario
+expects, and where J021 says that the net is cut do not trust it here. Mostly a capacitor holds the net for longer than `within`,
+of which the proof says nothing: give it a resistor, or the stop more time. If it is not that, either the proof or the simulator is
+wrong, which is an error in Nihilo.
+
+`nihilo sim` and `nihilo redteam` look whenever a scenario presses such a button. `nihilo fab` presses each one that no scenario
+presses once by itself, in the longest scenario, and order.md lists what it saw.
 
 ### J030 - A pair the wrong way round
 
