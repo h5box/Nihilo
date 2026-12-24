@@ -56,7 +56,7 @@ pub struct Promise<'a> {
 #[derive(Serialize)]
 pub struct DeviceRun<'a> {
     pub supply: SupplyUse,
-    pub firmware: Option<FirmwareUse>,
+    pub firmware: &'a [FirmwareUse],
     pub log: &'a [LogLine],
     pub consoles: Vec<Console<'a>>,
     pub films: Vec<Film>,
@@ -184,7 +184,7 @@ fn device<'a>(d: &'a Design, r: &'a SimReport, sc: Option<&'a Scenario>, index: 
     let (packed, windows) = waves::pack(&n.waves, &moments, most);
     DeviceRun {
         supply: n.supply,
-        firmware: n.firmware,
+        firmware: &n.firmware,
         log: &n.log,
         consoles: n.consoles.iter().map(|(part, text)| console(part, text, n.lines.get(part))).collect(),
         films: films(&n.frames),

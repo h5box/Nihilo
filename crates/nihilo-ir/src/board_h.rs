@@ -23,7 +23,9 @@ pub fn macro_name(s: &str) -> String {
 }
 
 impl Design {
-    pub fn defines(&self) -> Vec<Define> {
+    /// What the firmware of this controller is told: its own functions and buses, and what is
+    /// the same for everybody on the board.
+    pub fn defines(&self, chip: PartId) -> Vec<Define> {
         let mut out = Vec::new();
         let mut add = |name: &str, value: String, about: &str, origin: Option<&Span>| {
             out.push(Define { name: macro_name(name), value, about: about.into(), origin: origin.cloned() });
@@ -32,7 +34,7 @@ impl Design {
         add("version", quoted(&self.version), "device", None);
 
         let mut remaps = std::collections::BTreeMap::new();
-        for f in &self.functions {
+        for f in self.functions.iter().filter(|f| f.part == chip) {
             let part = &self.parts[f.part];
             let pins: Vec<&str> = f.pins.iter().map(|(_, p)| self.def(f.part).pins[*p].name.as_str()).collect();
             let (pins, peripheral) = (pins.join(", "), &f.peripheral);
@@ -52,7 +54,7 @@ impl Design {
         for (field, value) in remaps {
             add(&format!("remap_{field}"), value.to_string(), "pin-mux field", None);
         }
-        for b in &self.buses {
+        for b in self.buses.iter().filter(|b| b.chip == chip) {
             if let Some(hertz) = b.hertz {
                 add(&format!("{}_hertz", b.name), format!("{hertz:.0}"), "what its members and pull-ups allow", None);
             }
