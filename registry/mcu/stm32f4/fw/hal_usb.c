@@ -463,6 +463,15 @@ void hal_usb_init(hal_usb port) {
 #endif
 }
 
+void hal_usb_replug(hal_usb port) {
+    (void)port;
+#if BOARD_CHIP_HSE_HERTZ
+    io_set(DCTL, SDIS); /* takes the pull-up off, by which the computer sees the device */
+    hal_delay_us(10000);
+    io_clear(DCTL, SDIS);
+#endif
+}
+
 int hal_usb_write(hal_usb port, const void *data, size_t n) {
     (void)port;
     const uint8_t *bytes = data;
