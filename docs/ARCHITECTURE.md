@@ -16,7 +16,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | crate | job | may depend on |
 |---|---|---|
 | `nihilo-ir` | types every stage shares: `Design`, `Layout`, `Diag`, reports | nothing |
-| `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs | ir |
+| `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs; what current, voltage and impedance ask of copper | ir |
 | `nihilo-lang` | project directory → `Design`: parser, packages, inference, pin assignment | ir |
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
 | `nihilo-check` | static laws, milliseconds | ir, geom, mech |

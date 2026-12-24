@@ -2,6 +2,7 @@
 
 use super::fault::{Fault, Faults, Owner, same_place, short};
 use super::scene::{Copper, EPS_MM, Form, Gap, Scene, What, depth, grid, middle, shape_gap};
+use nihilo_geom::classes::{Between, spacing_mm, volts_between};
 use nihilo_geom::copper::{Hole, Origin};
 use nihilo_geom::place::{Clash, Footing};
 use nihilo_geom::{Grid, Point};
@@ -31,11 +32,14 @@ pub fn copper(s: &Scene, out: &mut Faults) {
     type Found = Vec<([Side; 2], Fault)>;
     let (mut touching, mut close) = (Found::new(), Found::new());
     for layer in s.d.board.coppers() {
-        pairs(&s.copper[layer.index()], s.d.board.rules.clearance_mm.max(PAD_TO_PAD_MM), |a, b| {
+        // No two nets have more between them than the highest and the lowest.
+        let highest = (0..s.d.nets.len()).flat_map(|n| [s.d.ground, n].map(|m| volts_between(s.d, n, m))).fold(0.0, f64::max);
+        let far = spacing_mm(2.0 * highest, Between::Bare);
+        pairs(&s.copper[layer.index()], s.d.board.rules.clearance_mm.max(PAD_TO_PAD_MM).max(far), |a, b| {
             if s.related(a, b) {
                 return;
             }
-            let must = clearance(s, a, b);
+            let must = clearance(s, a, b, layer);
             let Some(gap) = a.gap(b, must - EPS_MM) else { return };
             // Tracks before pads, areas last: what is easiest to move comes first.
             let (a, b) = if order(a) <= order(b) { (a, b) } else { (b, a) };
@@ -57,25 +61,48 @@ enum Side {
     Alone(What),
 }
 
-fn clearance(s: &Scene, a: &Copper, b: &Copper) -> f64 {
+fn clearance(s: &Scene, a: &Copper, b: &Copper, layer: nihilo_ir::Copper) -> f64 {
     let surface = |c: &Copper| matches!(c.what, What::Pad(part, i) if s.d.footprint(part).pads[i].kind == PadKind::Smd);
     let must = s.d.board.rules.clearance_mm;
-    if surface(a) && surface(b) { must.max(PAD_TO_PAD_MM) } else { must }
+    let must = if surface(a) && surface(b) { must.max(PAD_TO_PAD_MM) } else { must };
+    must.max(voltage(s, a, b, layer).map_or(0.0, |(mm, _)| mm))
+}
+
+/// What the volts between two nets ask for, if that is anything. Between the pads of one part
+/// it is up to its maker.
+fn voltage(s: &Scene, a: &Copper, b: &Copper, layer: nihilo_ir::Copper) -> Option<(f64, f64)> {
+    let part = |c: &Copper| if let What::Pad(part, _) = c.what { Some(part) } else { None };
+    let (own, other) = (part(a), part(b));
+    if own.is_some() && own == other {
+        return None;
+    }
+    let volts = volts_between(s.d, a.net?, b.net?);
+    let at = match s.d.board.face(layer) {
+        None => Between::Inside,
+        Some(_) if own.is_some() && other.is_some() => Between::Bare,
+        Some(_) => Between::Covered,
+    };
+    Some((spacing_mm(volts, at), volts)).filter(|(mm, _)| *mm > 0.0)
 }
 
 fn between(s: &Scene, a: &Copper, b: &Copper, (gap, must): (Gap, f64), layer: nihilo_ir::Copper) -> Fault {
     let (one, other) = (s.name(a), s.name(b));
     let mut owners = vec![s.owner(a), s.owner(b)];
     owners.sort_unstable();
+    let mut help = format!("move one of them {} mm away", short(must - gap.mm));
+    let volts = voltage(s, a, b, layer).filter(|(mm, _)| *mm > s.d.board.rules.clearance_mm);
+    if let Some((mm, volts)) = volts {
+        help = format!("there can be {} V between them; with `clearance {}mm` in `rules` all nets keep that away", short(volts), short(mm));
+    }
     let common = Fault {
         code: "F010",
-        rule: "copper",
+        rule: if volts.is_some() { "volts" } else { "copper" },
         owners,
         text: format!("{one} is {} mm from {other}", short(gap.mm)),
         at: gap.at,
         layer: Some(s.d.board.copper_name(layer)),
         mm: Some((gap.mm, must)),
-        help: format!("move one of them {} mm away", short(must - gap.mm)),
+        help,
         subject: [s.subject(a), s.subject(b)].concat(),
     };
     if gap.mm >= EPS_MM {

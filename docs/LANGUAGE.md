@@ -116,6 +116,19 @@ included, has its own list. A `part` or `module` that only this device needs may
 `net NAME 3.3V` declares a supply. Wiring two different supplies together is an
 error, always. Every device needs exactly one `ground` net.
 
+A net may say what its copper has to stand, and two of them that they belong together:
+
+```
+net MOTOR 24V amps 10A               // carries 10 A for good
+net PHASE_A amps 20A volts 30V       // a signal that reaches 30 V
+pair USB_DP USB_DM 90ohm             // laid side by side, 90 ohm between them
+```
+
+`amps` comes before `volts`. What follows for width, vias and distance is told in
+`report.md`, and docs/FAB.md has the formulas. The rule check holds the distances and says
+whether a pair is one; whether the copper is wide enough for its current is judged by the
+physics from the current of the scenarios.
+
 **What can end a wire:** a net; `part.PIN`; `part.port` or `part.port.role`; a
 part with an obvious way through it (resistor, capacitor, diode, LED, switch), in
 the direction the package defines (anode to cathode); a part with a single pin, as in

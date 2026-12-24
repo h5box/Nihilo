@@ -28,7 +28,15 @@ way there:
   see "Cost" in docs/FAB.md.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
-- No field solver: heat, edges and emissions are estimates with their basis, see below.
+- What nets ask of their copper (`amps`, `volts`, `pair`) is calculated and told in `report.md`,
+  and the rule check holds the distances and looks at pairs (F010, F023). The router does not read
+  it yet: it lays every signal `track` wide, every supply `power-track` wide, and no pairs. KiCad's
+  project knows the rules of the whole board only, not those by voltage. Pads of one part are
+  taken to be as far apart as their voltage needs.
+- Impedance of pairs is calculated from the field in their cross section, within 1 % of published
+  solutions; the solder mask in it is an estimate, no factory's test strip was measured, and such
+  boards are not ordered with impedance control. No other field is solved: heat, edges and
+  emissions are estimates with their basis, see below.
 - Several devices talk to each other over a serial line and run the same firmware.
 - Stock and prices are those of the day that each package states. Nothing asks a supplier.
 - `deploy` prepares an order and checks that it is what was verified. No factory is told.

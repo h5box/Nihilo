@@ -18,6 +18,8 @@ pub struct Design {
     /// Ordered by path, so output is stable under unrelated edits.
     pub parts: Vec<Part>,
     pub nets: Vec<Net>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pairs: Vec<NetPair>,
     /// Index of the ground net.
     pub ground: NetId,
     pub functions: Vec<PinFunction>,
@@ -256,7 +258,36 @@ pub struct Net {
     pub kind: NetKind,
     /// Declared nominal voltage of a supply net.
     pub volts: Option<f64>,
+    /// What the source says about it for the copper.
+    #[serde(default, skip_serializing_if = "NetClass::is_plain")]
+    pub class: NetClass,
     pub pins: Vec<PinRef>,
+    pub origin: Option<Span>,
+}
+
+/// What a net asks of its copper. The numbers that follow are in `nihilo_geom::classes`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct NetClass {
+    /// Current that it carries for good.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amps: Option<f64>,
+    /// The highest voltage against ground that it reaches, where that is not its nominal one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub peak_volts: Option<f64>,
+}
+
+impl NetClass {
+    pub fn is_plain(&self) -> bool {
+        *self == NetClass::default()
+    }
+}
+
+/// Two nets that swing against each other and are laid side by side.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct NetPair {
+    pub nets: [NetId; 2],
+    /// Impedance between the two.
+    pub ohms: f64,
     pub origin: Option<Span>,
 }
 
@@ -846,6 +877,10 @@ pub fn other_pin(pin: usize) -> usize {
 impl Net {
     pub fn is_supply(&self) -> bool {
         self.kind != NetKind::Signal
+    }
+    /// The highest voltage against ground that the source tells of.
+    pub fn reaches_volts(&self) -> Option<f64> {
+        self.class.peak_volts.or(self.volts)
     }
 }
 

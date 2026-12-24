@@ -52,6 +52,7 @@ pub struct DeclaredNet {
     pub depth: usize,
     pub kind: NetKind,
     pub volts: Option<f64>,
+    pub class: NetClass,
     pub span: Span,
 }
 
@@ -148,6 +149,8 @@ pub struct Elab<'p> {
     pub parts: Vec<PartBuild>,
     pub terminals: Vec<Terminal>,
     pub edges: Vec<(usize, usize, Span)>,
+    /// Terminals of nets that are laid side by side, and the ohms between them.
+    pub pairs: Vec<([usize; 2], f64, Span)>,
     pub requests: Vec<FunctionRequest>,
     /// Statements of the `device` block that need the finished netlist.
     pub deferred: Vec<Syntax>,
@@ -175,8 +178,8 @@ pub struct Elab<'p> {
 /// the memory otherwise.
 const MOST_INSTANCES: usize = 10_000;
 
-const DEVICE_WORDS: &[&str] = &["brief", "net", "value", "harness", "board", "enclosure", "limits", "evolve"];
-const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "value", "harness", "layout"];
+const DEVICE_WORDS: &[&str] = &["brief", "net", "pair", "value", "harness", "board", "enclosure", "limits", "evolve"];
+const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "pair", "value", "harness", "layout"];
 
 impl<'p> Elab<'p> {
     pub fn new(project: &'p Project) -> Self {
@@ -190,6 +193,7 @@ impl<'p> Elab<'p> {
             parts: Vec::new(),
             terminals: Vec::new(),
             edges: Vec::new(),
+            pairs: Vec::new(),
             requests: Vec::new(),
             deferred: Vec::new(),
             scenarios: Vec::new(),
@@ -478,7 +482,7 @@ impl<'p> Elab<'p> {
         let name = arg.word().ok_or_else(|| wrong(arg, "a name"))?;
         let (kind, volts) = if a.eat("ground") {
             (NetKind::Ground, Some(0.0))
-        } else if a.peek().is_some() {
+        } else if a.peek().is_some_and(|x| !matches!(x.word(), Some("amps" | "volts"))) {
             let volts = a.quantity(Unit::Volt)?;
             if volts == 0.0 {
                 let d = Diag::error("E021", format!("{name} is ground, not a supply of 0V"));
@@ -488,8 +492,22 @@ impl<'p> Elab<'p> {
         } else {
             (NetKind::Signal, None)
         };
+        let mut class = NetClass::default();
+        if a.eat("amps") {
+            class.amps = Some(a.positive(Unit::Ampere)?);
+        }
+        if kind != NetKind::Ground && a.eat("volts") {
+            let at = a.next("a voltage")?;
+            let peak = quantity(at, Unit::Volt)?;
+            // On the same side of ground, and not less than what it has anyway.
+            if peak == 0.0 || volts.is_some_and(|v| peak * v < 0.0 || peak.abs() < v.abs()) {
+                let least = volts.map_or("other than 0V".into(), |v| format!("of {} or beyond", format_si(v, Unit::Volt)));
+                return Err(wrong(at, &format!("the highest voltage it reaches, {least}")));
+            }
+            class.peak_volts = Some(peak);
+        }
         a.done()?;
-        let net = DeclaredNet { name: format!("{}{name}", scope.prefix), depth: scope.depth, kind, volts, span: arg.span.clone() };
+        let net = DeclaredNet { name: format!("{}{name}", scope.prefix), depth: scope.depth, kind, volts, class, span: arg.span.clone() };
         let t = self.terminal(Terminal::Net(net));
         self.enter(scope, name, Entity::Net(t), &arg.span);
         Ok(())
@@ -656,6 +674,24 @@ impl<'p> Elab<'p> {
                 }
             }
             "port" if !device => {}
+            "pair" => {
+                let mut a = Args::new(n);
+                let (mut ends, mut broken) = ([0; 2], false);
+                for end in &mut ends {
+                    let arg = a.next("two nets")?;
+                    let Value::Path(path) = &arg.value else { return Err(wrong(arg, "a net")) };
+                    match self.conn(path, scope)? {
+                        (Conn::Wire(x), Conn::Wire(y)) if x == y => *end = x,
+                        (Conn::Broken, _) => broken = true,
+                        _ => return Err(wrong(arg, "one net")),
+                    }
+                }
+                let ohms = a.positive(Unit::Ohm)?;
+                a.done()?;
+                if !broken {
+                    self.pairs.push((ends, ohms, n.head.span.clone()));
+                }
+            }
             "value" => {
                 let mut a = Args::new(n);
                 let arg = a.next("a part")?;

@@ -345,6 +345,36 @@ printed, put together, wired and used, and what to buy.
 What cannot be made is told with M002. The device can be made all the same, so the package is
 written, without a jig.
 
+## What nets ask of their copper
+
+`net .. amps .. volts ..` and `pair` in the source lead to these numbers, which stand in
+`report.md`. The code is `nihilo_geom::classes`.
+
+- **Width by current**: a track gets 10 K warmer than the board by IPC-2221, amperes =
+  k x kelvin^0.44 x (square mils)^0.725 with k = 0.048 outside and 0.024 inside. 1 A needs 0.30 mm
+  of 35 um copper outside. What takes many millimetres is a matter for areas.
+- **Vias by current**: Texas Instruments, SLVA959B: 0.55 A for a hole of 8 mil, 0.81 for 10,
+  0.84 for 12, 1.1 for 16 and more.
+- **Distance by voltage**: nothing beyond `clearance` up to 30 V. Then table 6-1 of IPC-2221, as an
+  [open program](https://docs.rs/crate/pcb-toolkit/latest/source/src/spacing.rs) has it. Copies of
+  the table differ; these are the wider numbers, and bare pads never get less than covered copper.
+
+  | up to | inside | under the mask | between bare pads |
+  |---|---|---|---|
+  | 100 V | 0.1 mm | 0.3 mm | 0.64 mm |
+  | 150 V | 0.2 mm | 0.8 mm | 0.8 mm |
+  | 300 V | 0.2 mm | 0.8 mm | 1.25 mm |
+  | 500 V | 0.25 mm | 1.6 mm | 2.5 mm |
+
+  This is about sparks and leakage on a working board. It is not the insulation that protects
+  people from mains voltage; no device here has any.
+- **Pairs**: the potential is solved in the cross section, with ground on the next layer below,
+  ground beside the pair as far away as `clearance`, and the solder mask as 0.02 mm with a
+  permittivity of 3.8, which is a usual value and not the factory's. Two tracks as close as
+  `clearance` allows get the width that gives the ohms; if `track` is too wide for that, they move
+  apart. Tests compare the solution with Cohn's exact one for strips between two grounds (1955) and
+  with the formula of Hammerstad and Jensen for a single track (1980): within 1 %.
+
 ## Cost
 
 `cost` adds what one device takes at the quantity asked for: parts, smallest orders
