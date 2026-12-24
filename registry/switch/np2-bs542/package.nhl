@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "Emergency stop: red mushroom that stays down until it is turned"
+use switch/ts1187a
+
+// CHINT, catalogue "NP2 Series Pushbuttons", pages 430 and following. Bought ready made for a hole of 22 mm, with two
+// wires to a terminal of the board. Its series names IEC/EN 60947-5-5, the standard for emergency stops.
+//
+// The contact is closed while the button is up, so that a wire that comes off stops the device as well. It
+// has one contact only. If that welds, nothing opens: a machine that can hurt somebody needs two contacts that are
+// watched, which this is not.
+part EmergencyStop {
+    class switch
+    off-board
+    brief "CHINT NP2-BS542, emergency stop, 40 mm, turn to release, one contact that opens"
+    mass 60g // estimate, the catalogue has none
+    // It carries 10 A. What it can break of a coil or a motor is 0.6 A at 110 V and 0.3 A at 220 V, 66 W; nothing is
+    // said for less than 110 V. 5.5 A are 66 W at 12 V, an estimate. At 24 V count on 2.7 A.
+    pin 1 A passive max 5.5A
+    pin 2 B passive max 5.5A
+    through A B
+    stimulus pressed 0 0..1 "somebody has hit it; it stays down until it is turned"
+    // An estimate, as for push buttons.
+    stimulus bounce 10ms 0ms..20ms bench 0ms..20ms "longest time the contact bounces"
+    model { switch contact A B ron 50mohm roff 50Mohm closed 1 } // both ohms are estimates
+    behavior "switch/ts1187a/contact.c" { symbol opener }
+    rating { amps 5.5A; volts 250V; ambient -5C..40C }
+    source {
+        maker "CHINT"; mpn "NP2-BS542"; supplier "dealers of CHINT; 13 CNY at mgongkong.com"
+        price 1.95USD // 13.00 CNY at 6.68 CNY for a dollar
+        as-of "2026-12-24"
+        datasheet "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage/iec/industrial-control/push-button/np2/catalog/NP2-PUSH-BUTTON-Catalog.pdf"
+        fitting "8 mm bare, 0.5 to 2.5 mm2, screws with 0.8 to 1.2 Nm, at the block that is marked NC; either way round"
+    }
+}
