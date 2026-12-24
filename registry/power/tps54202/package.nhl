@@ -10,6 +10,7 @@ use model/converter
 // the efficiency at 12 and 24 V on page 1 with 50 mohm in the coil.
 // Left out: the spread of the frequency, the thermal shutdown, the undervoltage lockout of BOOT, and
 // that the resistance of the switches rises with their temperature.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part Tps54202 {
     class regulator
     brief "TPS54202DDCR, 2 A, SOT-23-6"
