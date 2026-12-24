@@ -238,6 +238,9 @@ Copper stays as far from a cut-out as from the edge, and no part reaches over it
 lower left corner where the square around it has one, and `edge bottom` is the lower side of that
 square. Where that side is round, a part stands as far inwards as its corners need, and a socket
 ends at the chord that is as long as the socket is wide; `at` moves both along the round edge.
+A sensor with a `shaft` port, the only one of the device, stands exactly in the middle of a circle:
+there the shaft ends whose magnet it reads. `place enc bottom` turns it to the other side, any other
+`place` of this part puts it elsewhere, and so does an opening in the middle.
 
 **`heatsink`** is anything that takes heat out of a side of the board: fins, the housing, the
 structure of a machine. It states the area that touches the board and its middle, its resistance

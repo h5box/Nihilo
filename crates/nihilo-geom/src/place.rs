@@ -110,6 +110,26 @@ pub fn fixed(d: &Design, part: PartId) -> Option<Placement> {
     })
 }
 
+/// The chip that reads the end of a shaft, and the middle of a round board, where that shaft ends:
+/// its magnet turns above the chip, and a tenth of a millimetre beside the axis is an error of the
+/// angle. None if the source puts the chip somewhere, if there is another that might be meant, and
+/// if the shaft goes through the board.
+pub fn axis(d: &Design) -> Option<(PartId, Point)> {
+    let b = &d.board;
+    let middle = (b.width_mm / 2.0, b.height_mm / 2.0);
+    let is_round = b.outline.is_empty() && (b.width_mm - b.height_mm).abs() < 1e-9 && b.corner_mm >= middle.0 - 1e-9;
+    let reads = |p: &PartId| {
+        let def = d.def(*p);
+        def.class == PartClass::Sensor && def.ports.iter().any(|x| x.interface == Interface::Shaft)
+    };
+    let mut all = d.real_parts().map(|(p, _)| p).filter(reads);
+    let (part, other) = (all.next()?, all.next());
+    let is_given = |h: &PlacementHint| !matches!(h, PlacementHint::Bottom);
+    let open = b.cutouts.iter().map(cutout).any(|c| c.distance_to(middle) == 0.0)
+        || b.holes.iter().any(|h| Shape::disc((h.x_mm, h.y_mm), h.drill_mm).distance_to(middle) == 0.0);
+    (is_round && other.is_none() && !open && !d.parts[part].hints.iter().any(is_given)).then_some((part, middle))
+}
+
 /// What parts leave free along the edge of the board: their pads end [`EXCESS_MM`] inside
 /// of what they need and have to keep `edge`.
 pub fn rim(d: &Design) -> f64 {
