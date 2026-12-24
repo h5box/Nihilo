@@ -867,7 +867,7 @@ fn firmware_is_told_the_parameters() {
         let all: Vec<_> = d.defines(0).into_iter().filter(|m| m.name.starts_with("EYE") || m.name.starts_with("R_")).collect();
         let id = d.part_by_path("eye").unwrap();
         for m in all.iter().filter(|m| m.name.starts_with("EYE")) {
-            assert!(d.value_macros(0, id).contains(&m.name), "{}", m.name);
+            assert!(d.value_macros(id).contains(&m.name), "{}", m.name);
         }
         all.into_iter().map(|m| (m.name, m.value)).collect()
     };

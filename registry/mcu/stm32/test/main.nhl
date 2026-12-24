@@ -109,3 +109,23 @@ scenario copies for 120ms {
     expect frequency beat 495Hz..505Hz from 20ms
     expect frequency second 99Hz..101Hz from 20ms
 }
+
+// Both ends of what the oscillators may do and what a serial port forgives
+scenario slow-oscillators for 60ms {
+    at 0s set supply.volts 3.3V
+    at 0s set source.volts 1V
+    at 0s set mcu.clock-error -2.9%
+    at 0s set big.clock-error -2.9%
+    at 40ms send term "abc\r"
+    expect term "ready\r\n" by 20ms
+    expect term "heard abc" from 40ms to 45ms
+}
+scenario fast-oscillators for 60ms {
+    at 0s set supply.volts 3.3V
+    at 0s set source.volts 1V
+    at 0s set mcu.clock-error 2.1%
+    at 0s set big.clock-error 2.1%
+    at 40ms send term "abc\r"
+    expect term "ready\r\n" by 20ms
+    expect term "heard abc" from 40ms to 45ms
+}

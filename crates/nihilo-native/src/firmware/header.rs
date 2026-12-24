@@ -54,7 +54,7 @@ impl Header {
 fn values(d: &Design, chip: PartId) -> BTreeMap<String, Vec<PartId>> {
     let mut found = BTreeMap::new();
     for (id, _) in d.real_parts() {
-        found.extend(d.value_macros(chip, id).into_iter().map(|name| (format!("BOARD_{name}"), vec![id])));
+        found.extend(d.value_macros(id).into_iter().map(|name| (format!("BOARD_{name}"), vec![id])));
     }
     // The speed of a bus is what its pull-ups allow.
     for bus in d.buses.iter().filter(|b| b.chip == chip && b.hertz.is_some()) {

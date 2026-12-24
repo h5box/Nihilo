@@ -244,7 +244,8 @@ more digits, so the last bits of its results differ, by some 2^-20; and a core t
 early waits up to 15 cycles in the chip, but not here. The STM32G474RB has 128 KiB of flash in two
 banks that lie apart; model and linker script know the first one, and its last 4 KiB are for
 settings, which leaves 60 KiB for a program. The crystal is the parameter `hse`: whether there is
-one at PF0 and PF1, and with the right capacitors, nobody checks. A source too weak for the sampling
+one at PF0 and PF1, and with the right capacitors, nobody checks; a program that puts something out there while the crystal
+runs is told so. A source too weak for the sampling
 time of the converter goes unnoticed. A break takes effect after the time of its filter; what its
 path through the chip takes beside that is left out.
 
