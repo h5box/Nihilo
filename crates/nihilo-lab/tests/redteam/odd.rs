@@ -648,3 +648,12 @@ fn unknown_names_are_refused() {
     assert_eq!((refused.0[0].code.as_str(), refused.0[0].help.as_deref()), ("E040", Some("did you mean `esd`?")));
     assert_eq!(attack(&p, &d, &["supply power reversed"]).attacks.len(), 1);
 }
+
+/// Who promises of a supply what the datasheet of its regulator says keeps that with every piece:
+/// input and load are in those numbers already.
+#[test]
+fn a_promise_from_the_datasheet() {
+    let r = lamp(&[("3.2V..3.4V from 50ms", "3.25V..3.35V from 50ms")]).attacked(&["tolerance"]);
+    let of_chips = r.attacks.iter().filter(|a| a.name.contains("chips")).count();
+    assert!(of_chips >= 8 && alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+}

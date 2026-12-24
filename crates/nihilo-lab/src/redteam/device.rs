@@ -2,6 +2,7 @@
 
 use super::cable::{self, Wire};
 use nihilo_ir::*;
+use std::collections::BTreeSet;
 
 /// Volts of a USB source at the plug, USB Type-C 4.4.2: vSafe5V.
 pub const USB_VOLTS: Range = Range { min: 4.75, max: 5.5 };
@@ -289,6 +290,16 @@ fn buttons(d: &Design) -> Vec<Button> {
     d.real_parts().filter_map(one).collect()
 }
 
+/// Nets beside ground on which a source of the harness stands: the minus of a cell whose protection
+/// lies in that line, and every cell of a pack but the lowest.
+pub fn feet(d: &Design) -> BTreeSet<NetId> {
+    let foot = |p: &Part, e: &Element| match e.nodes.get(1) {
+        Some(Node::Pin(pin)) if e.kind == ElementKind::Supply => p.pins[*pin].filter(|net| *net != d.ground),
+        _ => None,
+    };
+    harness(d).flat_map(|(_, p)| p.elements.iter().filter_map(move |e| foot(p, e))).collect()
+}
+
 fn knobs(d: &Design) -> Vec<Knob> {
     let mut out = Vec::new();
     for (part, p) in d.parts.iter().enumerate() {
@@ -324,9 +335,10 @@ fn spreads(d: &Design) -> Vec<Spread> {
                 },
                 ElementKind::Capacitor if def.class == PartClass::Capacitor => ("farads", around(e.params["farads"], CAPACITOR_TOLERANCE)),
                 ElementKind::Ldo => match e.nodes.get(1) {
-                    // Of a switch the range is what it may carry, and what it regulates to lies beyond.
-                    Some(Node::Pin(out)) => match def.pins[*out].operating.filter(|r| r.contains(e.params["volts"])) {
-                        Some(range) => ("volts", range),
+                    // Of a switch the range is what it may carry, and what it regulates to lies beyond. That of
+                    // a charger begins at nothing, as empty as a cell can be.
+                    Some(Node::Pin(out)) => match def.pins[*out].operating.filter(|r| r.contains(e.params["volts"]) && !r.contains(0.0)) {
+                        Some(range) => ("volts", unloaded(d, p, e, range)),
                         None => continue,
                     },
                     _ => continue,
@@ -339,6 +351,21 @@ fn spreads(d: &Design) -> Vec<Spread> {
         }
     }
     out
+}
+
+/// What a regulator makes without a load and with an input no higher than its output, so that with
+/// what this device asks of it no piece leaves the range of its datasheet: that holds for every load
+/// and input.
+fn unloaded(d: &Design, p: &Part, e: &Element, range: Range) -> Range {
+    let volts = e.params["volts"];
+    let input = match e.nodes.first() {
+        Some(Node::Pin(pin)) => p.pins[*pin].and_then(|net| d.nets[net].volts),
+        _ => None,
+    };
+    let higher = e.params["line"] * (input.unwrap_or(volts) - volts).max(0.0);
+    let limit = e.params["limit"];
+    let lower = e.params["out_ohms"] * d.limits.supply_amps.map_or(limit, |a| a.min(limit));
+    Range::new((range.min + lower).min(volts), (range.max - higher).max(volts))
 }
 
 fn around(value: f64, tolerance: f64) -> Range {
@@ -391,6 +418,34 @@ mod tests {
         let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
         let volts: Vec<(String, Range)> =
             spreads(&d).into_iter().filter(|s| s.param == "volts").map(|s| (d.parts[s.part].path.clone(), s.value)).collect();
-        assert_eq!(volts, [("ldo".to_string(), Range::new(3.25, 3.35))]);
+        // 3.25 V to 3.35 V in its datasheet, for every input and load.
+        assert!(
+            matches!(&volts[..], [(ldo, r)] if ldo == "ldo" && (3.25..3.26).contains(&r.min) && (3.345..3.35).contains(&r.max)),
+            "{volts:?}"
+        );
+    }
+
+    /// The minus of a cell that lies behind its protection, and a charger, whose output may be as low as
+    /// the cell is.
+    #[test]
+    fn a_cell_with_its_charger() {
+        let mut p = nihilo_lang::Project::detached();
+        let parts = "package \"1.0.0\"\nbrief \"Of a cell\"\npart Cell {\n class harness\n brief \"Cell\"\n pin 1 P passive\n pin 2 N passive\n \
+             model { supply s P N volts 3.7V ohms 0.1ohm }\n}\npart Charger {\n class other\n brief \"Charger\"\n pin 1 VCC power-in operating 4V..8V\n \
+             pin 2 BAT power-out operating 0V..4.242V\n pin 3 GND ground\n model { ldo pass VCC BAT GND VCC volts 4.2V dropout_ohms 0.6ohm limit 0.5A }\n \
+             footprint \"X\" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }\n \
+             body 1mm x 1mm x 1mm\n}\n";
+        let files = [("package.nhl".to_string(), parts.as_bytes().into())].into();
+        p.registry.insert(nihilo_lang::Package { path: "lab/cell".into(), files });
+        let device = "use lab/cell\nuse world/bench-supply\nuse connector/header\ndevice X {\n net VIN 5V\n net VBAT 4.2V\n net MINUS\n \
+             net GND ground\n u: Charger\n u.VCC -- VIN\n u.BAT -- VBAT\n u.GND -- GND\n j: Header4\n j.P1 -- VBAT\n j.P2 -- MINUS\n \
+             j.P3 -- GND\n j.P4 -- VIN\n MINUS -- r: Res(100) -- GND\n harness { b: BenchSupply; b.P -- VIN; b.N -- GND\n \
+             c: Cell; c.P -- j.P1; c.N -- j.P2 }\n}\nscenario on for 1ms { expect volts VBAT 0V..5V }\n";
+        p.overlay.insert(p.manifest.device.hardware.clone(), device.into());
+        let c = nihilo_lang::compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        assert!(spreads(&d).iter().all(|s| s.param != "volts"), "{:?}", spreads(&d));
+        let feet: Vec<&str> = feet(&d).into_iter().map(|net| d.nets[net].name.as_str()).collect();
+        assert_eq!(feet, ["MINUS"]);
     }
 }
