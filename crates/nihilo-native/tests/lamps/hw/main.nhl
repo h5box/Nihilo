@@ -91,6 +91,13 @@ scenario colours for 1.1s {
     at 780ms press sw for 60ms
     at 850ms send term "ff8000\n"
     at 1s send term "0000zz\n"
+    // Red comes first on the wheel, then orange. A lamp shines at 100 of 255 in the end.
+    expect color row1.a "#640000" by 400ms
+    expect color row1.a "#640000" from 400ms to 450ms
+    expect color row1.a "#0a0400".."#642600" from 500ms to 700ms
+    expect color row1.a "#642600" from 700ms to 780ms
+    expect color row4.b "#643200"
+    expect lit row4.b 1 from 400ms
     expect frequency tone ..1Hz to 450ms
     expect frequency tone 2.6kHz..2.7kHz from 490ms to 560ms
     expect frequency tone ..1Hz from 586ms to 596ms

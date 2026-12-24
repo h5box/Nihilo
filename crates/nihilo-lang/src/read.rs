@@ -19,6 +19,7 @@ pub fn wrong(arg: &Arg, wanted: &str) -> Diag {
             None => "a call".into(),
         },
         Value::Range(..) => "a range".into(),
+        Value::Between(..) => "a range of texts".into(),
         Value::List(_) => "a list".into(),
         Value::Sym(s) => format!("`{s}`"),
     };

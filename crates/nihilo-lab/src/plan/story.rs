@@ -60,13 +60,19 @@ pub fn stages(d: &Design, sc: &Scenario) -> Vec<Stage> {
         match &e.check {
             Expectation::Received { text, .. } => stages[i].texts.push((text.clone(), to - starts[i])),
             Expectation::Frequency { .. } => stages[i].sees.push(moved(&e.check, starts[i])),
-            // A person is asked whether a display shows anything, not whether it is dark.
-            Expectation::Lit { range, .. } if !range.contains(0.0) => stages[i].sees.push(moved(&e.check, starts[i])),
-            Expectation::LitThroughout { part, range, to, .. } if !range.contains(0.0) => {
-                stages[i].sees.push(Expectation::Lit { part: *part, range: *range, by: Some(to - starts[i]) });
-            }
-            Expectation::Amps { part, .. } if matches!(d.def(*part).class, PartClass::Led | PartClass::Sounder) => {
+            Expectation::Amps { part, .. }
+            | Expectation::Lit { part, .. }
+            | Expectation::LitThroughout { part, .. }
+            | Expectation::Color { part, .. }
+            | Expectation::ColorThroughout { part, .. }
+                if matches!(d.def(*part).class, PartClass::Led | PartClass::Sounder) =>
+            {
                 stages[i].lights.push((*part, (from - starts[i], to - starts[i])));
+            }
+            // A person is asked whether a display shows anything, not whether it is dark.
+            Expectation::Lit { .. } if !e.check.suits_the_dead() => stages[i].sees.push(moved(&e.check, starts[i])),
+            Expectation::LitThroughout { part, range, to, .. } if !e.check.suits_the_dead() => {
+                stages[i].sees.push(Expectation::Lit { part: *part, range: *range, by: Some(to - starts[i]) });
             }
             // Contacts measure volts, and nobody measures the current of a part.
             _ => {}
@@ -99,7 +105,7 @@ fn stage(d: &Design, action: &Action) -> Option<Stage> {
 fn window(e: &Expectation, end: f64) -> (f64, f64) {
     match e {
         Expectation::Received { by, .. } => (*by, *by),
-        Expectation::Lit { by, .. } => (by.unwrap_or(end), by.unwrap_or(end)),
+        Expectation::Lit { by, .. } | Expectation::Color { by, .. } => (by.unwrap_or(end), by.unwrap_or(end)),
         _ => e.window().unwrap_or((0.0, end)),
     }
 }
@@ -188,20 +194,44 @@ mod tests {
         assert_eq!(Line::of("ALARM").pattern(|_| true), "ALARM");
     }
 
-    #[test]
-    fn a_dark_display_is_no_question() {
+    /// What a scenario of 9 s expects of such a part, with two touches of a button.
+    fn touched(package: &str, part: &str, expects: &[&str]) -> (PartId, Vec<Stage>) {
         let mut p = nihilo_lang::Project::detached();
-        let source = "use display/oled-096\nuse switch/ts1187a\ndevice X {\n net V 3.3V\n net GND ground\n net SDA\n net SCL\n net K\n \
-             oled: Oled096\n oled.VCC -- V\n oled.GND -- GND\n oled.SDA -- SDA\n oled.SCL -- SCL\n K -- key: Button -- GND\n}\n\
-             scenario touch for 9s {\n at 1s press key for 100ms\n at 2s press key for 100ms\n \
-             expect lit oled 0 by 1.5s\n expect lit oled 0 from 1.2s to 1.8s\n \
-             expect lit oled 50.. by 3s\n expect lit oled 100..200 from 4s to 5s\n}\n";
-        p.overlay.insert(p.manifest.device.hardware.clone(), source.into());
+        let expects: String = expects.iter().map(|e| format!(" expect {e}\n")).collect();
+        let source = format!(
+            "use {package}\nuse switch/ts1187a\ndevice X {{\n net V 5V\n net V3 3.3V\n net GND ground\n net A\n net B\n net K\n \
+             {part}\n K -- key: Button -- GND\n}}\n\
+             scenario touch for 9s {{\n at 1s press key for 100ms\n at 2s press key for 100ms\n{expects}}}\n"
+        );
+        p.overlay.insert(p.manifest.device.hardware.clone(), source);
         let compiled = nihilo_lang::compile(&p);
         let d = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags));
-        let part = d.part_by_path("oled").unwrap();
-        let sees: Vec<Vec<Expectation>> = stages(&d, &d.scenarios[0]).into_iter().map(|s| s.sees).collect();
+        (d.part_by_path("it").unwrap(), stages(&d, &d.scenarios[0]))
+    }
+
+    #[test]
+    fn a_dark_display_is_no_question() {
+        let (part, stages) = touched(
+            "display/oled-096",
+            "it: Oled096\n it.VCC -- V3\n it.GND -- GND\n it.SDA -- A\n it.SCL -- B",
+            &["lit it 0 from 1.2s to 1.8s", "lit it 50.. by 3s", "lit it 100..200 from 4s to 5s"],
+        );
+        let sees: Vec<Vec<Expectation>> = stages.into_iter().map(|s| s.sees).collect();
         let lit = |min: f64, max: f64, by: f64| Expectation::Lit { part, range: Range::new(min, max), by: Some(by) };
         assert_eq!(sees, [vec![], vec![], vec![lit(50.0, f64::INFINITY, 1.0), lit(100.0, 200.0, 3.0)]]);
+    }
+
+    /// When to look at a light, whatever is expected of it.
+    #[test]
+    fn a_coloured_light_is_a_light() {
+        let (part, stages) = touched(
+            "led/ws2812b",
+            "it: Ws2812b\n it.VDD -- V\n it.VSS -- GND\n it.DIN -- A\n it.DOUT -- B",
+            &["color it \"#ff0000\" by 1.5s", "lit it 1 from 3s to 4s", "color it \"#000000\" from 5s to 6s", "current it 1mA.. from 7s"],
+        );
+        let lights: Vec<_> = stages.iter().map(|s| s.lights.clone()).collect();
+        let after = [(1.0, 2.0), (3.0, 4.0), (5.0, 7.0)].map(|window| (part, window));
+        assert_eq!(lights, [vec![], vec![(part, (0.5, 0.5))], after.to_vec()]);
+        assert!(stages.iter().all(|s| s.sees.is_empty()));
     }
 }

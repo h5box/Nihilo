@@ -5,7 +5,7 @@
 
 mod fake;
 
-use nihilo_ir::{Action, Design, Expect, Expectation, NetId, PartId, Range, Scenario, SimReport, Step};
+use nihilo_ir::{Action, Colors, Design, Expect, Expectation, NetId, PartId, Range, Rgb, Scenario, SimReport, Step};
 use nihilo_native::{Image, Injection, RunOptions, Session, run_scenario};
 
 const STAGE: &str = r#"
@@ -38,6 +38,9 @@ device Stage {
     oled: Display
     oled.VDD -- VDD
     oled.VSS -- GND
+    lamp: Sign
+    lamp.VDD -- VDD
+    lamp.VSS -- GND
     harness {
         power: BenchSupply
         power.P -- VDD
@@ -55,10 +58,13 @@ device Stage {
 scenario stage for 100ms {
     at 10ms press key for 5ms
     at 20ms set sign.lamps 7
+    at 20ms set lamp.color 16744448         // #ff8000
     at 30ms send term "hello"
     at 40ms set sign.lamps 9
+    at 40ms set lamp.color 2097408          // #200100
     at 50ms set power.volts 4V over 10ms
     at 62ms pulse sign.lamps 30 for 6ms
+    at 62ms pulse lamp.color 255 for 6ms
 }
 scenario empty for 100ms { }
 "#;
@@ -245,6 +251,48 @@ fn pixels() {
     );
 }
 
+fn colors(min: &str, max: &str) -> Colors {
+    let [min, max] = [min, max].map(|c| Rgb::parse(c).unwrap());
+    Colors { min, max }
+}
+
+#[test]
+fn colours() {
+    let (d, image) = stage("idle");
+    let (lamp, sign, oled) = (part(&d, "lamp"), part(&d, "sign"), part(&d, "oled"));
+    let color = |min, max, by| Expectation::Color { part: lamp, range: colors(min, max), by };
+    let all = |min, max, from, to| Expectation::ColorThroughout { part: lamp, range: colors(min, max), from, to };
+    let end = |part, min, max| Expectation::Color { part, range: colors(min, max), by: None };
+    judge(
+        &d,
+        &image,
+        0.1,
+        vec![
+            (color("#ff8000", "#ff8000", Some(20.0 * MS)), (true, "#ff8000 at 20ms", Some(20.0 * MS))),
+            (color("#ff8000", "#ff8000", Some(20.0 * MS - PS)), (false, "#000000", Some(20.0 * MS - PS))),
+            // Red, green and blue count each for itself.
+            (color("#fe7f00", "#ff8000", Some(45.0 * MS)), (true, "#ff8000 at 20ms", Some(20.0 * MS))),
+            (color("#fe7f01", "#ffffff", Some(45.0 * MS)), (false, "#200100", Some(45.0 * MS))),
+            (color("#010000", "#fe8000", Some(45.0 * MS)), (true, "#200100 at 40ms", Some(40.0 * MS))),
+            (color("#000000", "#ffffff", Some(MS)), (true, "#000000 at 0s", Some(0.0))),
+            // Blue from 62 to 68 ms, when nobody looks.
+            (color("#0000ff", "#0000ff", Some(0.1)), (false, "#200100", Some(0.1))),
+            (color("#0000ff", "#0000ff", Some(65.0 * MS)), (true, "#0000ff at 65ms", Some(65.0 * MS))),
+            // Without a time: at the end, and all lamps.
+            (end(lamp, "#200100", "#200100"), (true, "#200100", Some(0.1))),
+            (end(lamp, "#200101", "#ffffff"), (false, "#200100", Some(0.1))),
+            (end(oled, "#000000", "#000000"), (true, "#000000", Some(0.1))),
+            (end(sign, "#000000", "#c8c8c8"), (true, "#000000..#c8c8c8", Some(0.1))),
+            (end(sign, "#000000", "#c8c7c8"), (false, "#000000..#c8c8c8", Some(0.1))),
+            // During a window.
+            (all("#000000", "#000000", 0.0, 20.0 * MS - PS), (true, "#000000", Some(20.0 * MS - PS))),
+            (all("#000000", "#000000", 0.0, 20.0 * MS), (false, "#ff8000 at 20ms", Some(20.0 * MS))),
+            (all("#200100", "#ff80ff", 20.0 * MS, 60.0 * MS), (true, "#200100..#ff8000", Some(60.0 * MS))),
+            (all("#000000", "#ff8000", 5.0 * MS, 0.1), (false, "#0000ff at 65ms", Some(65.0 * MS))),
+        ],
+    );
+}
+
 /// Picoseconds from typing a text until its letter `k` has arrived: ten bits of
 /// 8680555 ps for each before it, one and a half and eight more until its stop bit
 /// is looked at, and one on the wire.
@@ -284,11 +332,18 @@ fn before_the_end() {
     let volts = |net, from, to| Expectation::Volts { net, range: Range::new(5.0, 5.0), from, to };
     let lit = |min, max, by| Expectation::Lit { part: part(&d, "sign"), range: Range::new(min, max), by };
     let all = |min, max, from, to| Expectation::LitThroughout { part: part(&d, "sign"), range: Range::new(min, max), from, to };
+    let color = |c, by| Expectation::Color { part: part(&d, "lamp"), range: colors(c, c), by };
+    let lasting = |from, to| Expectation::ColorThroughout { part: part(&d, "lamp"), range: colors("#000000", "#000000"), from, to };
     judge(
         &d,
         &image,
         12.0 * MS,
         vec![
+            (color("#000000", None), (true, "#000000", None)),
+            (color("#ff8000", None), (false, "#000000", None)),
+            (color("#ff8000", Some(0.1)), (false, "#000000", None)),
+            (lasting(0.0, 50.0 * MS), (true, "#000000", None)),
+            (lasting(30.0 * MS, 50.0 * MS), (false, "not reached", None)),
             // Nobody has looked yet, so that happens now.
             (lit(0.0, 0.0, None), (true, "0 pixels", None)),
             (lit(1.0, 9.0, None), (false, "0 pixels", None)),

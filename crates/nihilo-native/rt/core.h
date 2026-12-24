@@ -104,7 +104,17 @@ typedef struct nh_step {
     uint32_t text, length; /* bytes to send, on the tape of texts */
 } nh_step;
 
-typedef enum { NH_RECEIVED, NH_NEVER_RECEIVED, NH_VOLTS, NH_AMPS, NH_EDGES, NH_LIT, NH_LIT_THROUGHOUT } nh_check_kind;
+typedef enum {
+    NH_RECEIVED,
+    NH_NEVER_RECEIVED,
+    NH_VOLTS,
+    NH_AMPS,
+    NH_EDGES,
+    NH_LIT,
+    NH_LIT_THROUGHOUT,
+    NH_COLOR,
+    NH_COLOR_THROUGHOUT
+} nh_check_kind;
 typedef enum { NH_WAITING, NH_WATCHING, NH_DECIDED } nh_check_state;
 
 typedef struct nh_check {
@@ -112,16 +122,20 @@ typedef struct nh_check {
     int32_t source; /* number of the expectation in the scenario */
     int32_t index;  /* net or part */
     int32_t slot;   /* window of the circuit */
-    int32_t held;   /* the number of lit pixels was right */
+    int32_t held;   /* the pixels were right */
     uint32_t text, length;
     nh_time from, to; /* window; for pixels the next look and the last */
     nh_time at;       /* when it was decided */
-    double low, high; /* pixels that will do */
-    double a, b;      /* seen: volts; coulombs; rises and falls; pixels */
+    double low, high; /* numbers of lit pixels that will do, or colours as 0xrrggbb */
+    double a, b;      /* seen: volts; coulombs; rises and falls; pixels; colours */
 } nh_check;
 
+static inline bool nh_of_colors(const nh_check *k) {
+    return k->kind == NH_COLOR || k->kind == NH_COLOR_THROUGHOUT;
+}
+
 static inline bool nh_of_pixels(const nh_check *k) {
-    return k->kind == NH_LIT || k->kind == NH_LIT_THROUGHOUT;
+    return k->kind == NH_LIT || k->kind == NH_LIT_THROUGHOUT || nh_of_colors(k);
 }
 
 /* ------------------------------------------------------------------ core.c */
@@ -202,6 +216,13 @@ static inline void nh_others_next(nh_device *d) {
 /* The picture on a display, black while it is off. False: it was never on. */
 bool nh_picture(nh_device *d, int part, nh_frame *out);
 int nh_lit(const nh_frame *f);
+
+/* From the least to the most red, green and blue, each for itself, as 0xrrggbb. */
+typedef struct nh_colors {
+    uint32_t least, most;
+} nh_colors;
+nh_colors nh_both(nh_colors a, nh_colors b);
+nh_colors nh_colors_of(const nh_frame *f);
 
 /* A mistake in a model or in the runtime: the process ends with these words. */
 _Noreturn void nh_die(const char *format, ...) __attribute__((format(printf, 1, 2)));

@@ -110,6 +110,14 @@ fn numbers_are_those_of_the_data() {
     browse("numbers", &dir, &json!({ "page": whole(&dir) }));
 }
 
+/// The zoo has every kind of promise, too.
+#[test]
+fn numbers_of_the_zoo() {
+    let dir = Dir::new("numbers-of-the-zoo");
+    let page = dir.write("zoo.html", &page(&Show::whole(device("百宝箱", ZOO)).scene()));
+    browse("numbers", &dir, &json!({ "page": page }));
+}
+
 #[test]
 fn tables_are_those_of_the_reports() {
     let dir = Dir::new("tables");

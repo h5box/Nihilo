@@ -319,10 +319,7 @@ fn shine(d: &Design, part: PartId, waves: &[Wave]) -> Option<Vec<(f64, String)>>
     // Pulses shine as long as the truth, but only whole ones.
     let step = [&plus, &minus].iter().filter_map(|w| w.pulses.as_ref()).map(|p| p.step).fold(0.0, f64::max);
     let blur = if step > 0.0 { (BLUR_SECONDS / step).ceil() * step } else { BLUR_SECONDS };
-    let colour = |share: f64| {
-        let [r, g, b] = light_colour(&d.parts[part]).map(|v| (f64::from(v) * share).round() as u8);
-        format!("#{r:02x}{g:02x}{b:02x}")
-    };
+    let colour = |share: f64| Rgb(light_colour(&d.parts[part]).0.map(|v| (f64::from(v) * share).round() as u8)).to_string();
     let seen = edges(&across, LIT);
     let starts_lit = seen.first().map_or(across[0].1 >= LIT.high, |e| !e.rising);
     let mut out = vec![(0.0, colour(f64::from(u8::from(starts_lit))))];

@@ -1,6 +1,6 @@
 //! What a terminal, an agent or a browser can look at.
 
-use nihilo_ir::{Frame, Wave};
+use nihilo_ir::{Frame, Rgb, Wave};
 
 /// Pixels a picture has to have to be one; below that it is a light.
 const PICTURE: u32 = 64;
@@ -54,12 +54,11 @@ pub fn braille(f: &Frame) -> Option<String> {
 /// `#40ff00`, for a light.
 pub fn colour(f: &Frame) -> Option<String> {
     let pixels = f.bytes()?;
-    let rgb = match pixels[..] {
-        [g] => [g; 3],
-        [r, g, b, ..] => [r, g, b],
-        _ => return None,
-    };
-    Some(format!("#{:02x}{:02x}{:02x}", rgb[0], rgb[1], rgb[2]))
+    match pixels[..] {
+        [g] => Some(Rgb([g; 3]).to_string()),
+        [r, g, b, ..] => Some(Rgb([r, g, b]).to_string()),
+        _ => None,
+    }
 }
 
 /// The course of a voltage in one line of text, and the range it covers.

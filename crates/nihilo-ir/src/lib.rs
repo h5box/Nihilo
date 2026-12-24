@@ -10,6 +10,7 @@ pub mod base64;
 mod board_h;
 mod bom;
 pub mod bus;
+mod color;
 mod design;
 mod diag;
 mod layout;
@@ -22,6 +23,7 @@ mod units;
 
 pub use board_h::*;
 pub use bom::natural;
+pub use color::*;
 pub use design::*;
 pub use diag::*;
 pub use layout::*;

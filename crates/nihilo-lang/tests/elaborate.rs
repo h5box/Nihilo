@@ -587,7 +587,7 @@ fn numbers_of_pulses_and_pixels() {
         ("pulses led 3", 3.0, 3.0, (Some(0.0), Some(2.0))),
         ("pulses led 3..5 from 1s", 3.0, 5.0, (Some(1.0), Some(2.0))),
         ("lit oled 200..", 200.0, many, (None, None)),
-        ("lit oled 0 by 1s", 0.0, 0.0, (None, Some(1.0))),
+        ("lit oled 1 by 1s", 1.0, 1.0, (None, Some(1.0))),
         ("lit oled 0 from 0s to 900ms", 0.0, 0.0, (Some(0.0), Some(0.9))),
         ("lit oled 1..9 from 1s", 1.0, 9.0, (Some(1.0), Some(2.0))),
         ("lit oled 1..9 to 1s", 1.0, 9.0, (Some(0.0), Some(1.0))),
@@ -608,6 +608,48 @@ fn numbers_of_pulses_and_pixels() {
         ("lit oled 5V", "E021"),
         ("lit oled", "E021"),
         ("lit mcu 5", "E021"),
+        // Before anything happens nothing is lit.
+        ("lit oled 0 by 1s", "E070"),
+        ("lit oled ..9 by 1s", "E070"),
+    ] {
+        error(&source(&format!("expect {line}")), code);
+    }
+}
+
+#[test]
+fn colours() {
+    let source = |line: &str| {
+        let lamp = "lamp: Glow\nV3 -- lamp.VDD\nGND -- lamp.VSS";
+        let plain = "plain: Strip\nV5 -- plain.VDD\nGND -- plain.VSS";
+        let wires = format!("{MCU}{lamp}\n{plain}\nmcu.out(led) -- plain.DIN");
+        format!("{}scenario s for 2s {{\n{line}\n}}\n", device(&wires))
+    };
+    for (line, range, when) in [
+        ("color lamp \"#ff8000\"", "#ff8000", (None, None)),
+        ("color lamp \"#FF8000\" by 1s", "#ff8000", (None, Some(1.0))),
+        ("color lamp \"#200000\"..\"#ff1010\" by 1s", "#200000..#ff1010", (None, Some(1.0))),
+        ("color lamp \"#000000\" from 1s", "#000000", (Some(1.0), Some(2.0))),
+    ] {
+        let d = design(&source(&format!("expect {line}")));
+        let (seen, times) = match d.scenarios[0].expects[0].check {
+            Expectation::Color { range, by, .. } => (range, (None, by)),
+            Expectation::ColorThroughout { range, from, to, .. } => (range, (Some(from), Some(to))),
+            ref other => panic!("{line}: {other:?}"),
+        };
+        assert_eq!((seen.to_string().as_str(), times), (range, when), "{line}");
+    }
+    design(&source("expect lit lamp 1 by 1s"));
+    for (line, code) in [
+        ("color lamp", "E021"),
+        ("color lamp red", "E021"),
+        ("color lamp \"red\"", "E021"),
+        ("color lamp \"#ff8000\"..", "L010"),
+        ("color lamp \"#200000\"..\"#1f1010\"", "E021"),
+        ("color lamp \"#000000\" by 1s", "E070"),
+        ("color lamp \"#000000\"..\"#ffffff\" by 1s", "E070"),
+        // It has one colour, and shines while current flows.
+        ("color plain \"#ff0000\"", "E021"),
+        ("color mcu \"#ff0000\"", "E021"),
     ] {
         error(&source(&format!("expect {line}")), code);
     }

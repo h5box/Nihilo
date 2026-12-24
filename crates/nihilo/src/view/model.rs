@@ -205,12 +205,11 @@ fn placed(d: &Design, p: &Placement, mesh: usize) -> Item {
 
 fn light(d: &Design, part: PartId) -> Light {
     let b = d.body(part);
-    let [r, g, blue] = light_colour(&d.parts[part]);
     Light {
         part,
         at: [b.offset_mm.0, b.offset_mm.1, b.top_mm()],
         size: b.size_mm.0.min(b.size_mm.1),
-        colour: format!("#{r:02x}{g:02x}{blue:02x}"),
+        colour: light_colour(&d.parts[part]).to_string(),
     }
 }
 

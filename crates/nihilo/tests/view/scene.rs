@@ -357,6 +357,8 @@ pub fn run(d: &Design, sc: &Scenario) -> SimReport {
             Expectation::Pulses { to, .. } => ("3".to_string(), Some(*to)),
             Expectation::Lit { by: Some(by), .. } => (format!("611 pixels at {:.2}s", by * 0.4), Some(by * 0.4)),
             Expectation::Lit { .. } | Expectation::LitThroughout { .. } => ("611 pixels".to_string(), None),
+            Expectation::Color { range, by: Some(by), .. } => (format!("{} at {:.2}s", range.max, by * 0.4), Some(by * 0.4)),
+            Expectation::Color { range, .. } | Expectation::ColorThroughout { range, .. } => (range.to_string(), None),
         };
         CheckResult { text: e.text.clone(), node: e.node.unwrap_or(0), passed, measured, at, span: None }
     };

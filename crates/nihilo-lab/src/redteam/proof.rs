@@ -132,7 +132,7 @@ impl Proof {
 
     /// Whether anything it promises would be missed on a device that is dead.
     pub fn tells(&self, held: &[Held]) -> bool {
-        self.promises().zip(held).any(|(e, h)| *h != Held::No && needs_life(e))
+        self.promises().zip(held).any(|(e, h)| *h != Held::No && !e.suits_the_dead())
     }
 
     /// Which of the promises a device owes whatever it measures.
@@ -186,14 +186,6 @@ fn put(run: &mut Run, values: &[(PartId, String, f64)], attack: &[(f64, Move)]) 
 /// The one stimulus that the runtime ties to the air until somebody sets it.
 const FOLLOWS_AMBIENT: &str = "temperature";
 
-/// A dead device keeps no promise of this kind.
-fn needs_life(e: &Expectation) -> bool {
-    match e {
-        Expectation::Received { .. } => true,
-        _ => e.range().is_some_and(|r| !r.contains(0.0)),
-    }
-}
-
 /// What a promise is about; the more different ones, the more a scenario says.
 pub fn subject(e: &Expectation) -> Option<String> {
     let about = match e {
@@ -202,9 +194,12 @@ pub fn subject(e: &Expectation) -> Option<String> {
         Expectation::Volts { net, .. } => format!("volts {net}"),
         Expectation::Amps { part, .. } => format!("amps {part}"),
         Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => format!("edges {net}"),
-        Expectation::Lit { part, .. } | Expectation::LitThroughout { part, .. } => format!("light {part}"),
+        Expectation::Lit { part, .. }
+        | Expectation::LitThroughout { part, .. }
+        | Expectation::Color { part, .. }
+        | Expectation::ColorThroughout { part, .. } => format!("light {part}"),
     };
-    needs_life(e).then_some(about)
+    (!e.suits_the_dead()).then_some(about)
 }
 
 /// The net whose edges a promise counts.
@@ -236,8 +231,13 @@ fn excused(d: &Design, e: &Expectation, c: &CheckResult, n: &NodeReport) -> bool
         // Something that the device says when it has reason to.
         Expectation::NotReceived { text, .. } => wanted_somewhere(d, text),
         Expectation::Volts { net, .. } => d.nets[*net].kind != NetKind::Power,
-        Expectation::Lit { range, .. } => !range.contains(0.0) && c.measured != "0 pixels",
-        Expectation::Amps { .. } | Expectation::Frequency { .. } | Expectation::Pulses { .. } | Expectation::LitThroughout { .. } => true,
+        Expectation::Lit { .. } => !e.suits_the_dead() && c.measured != "0 pixels",
+        Expectation::Color { .. } => !e.suits_the_dead() && c.measured != Rgb::BLACK.to_string(),
+        Expectation::Amps { .. }
+        | Expectation::Frequency { .. }
+        | Expectation::Pulses { .. }
+        | Expectation::LitThroughout { .. }
+        | Expectation::ColorThroughout { .. } => true,
     }
 }
 

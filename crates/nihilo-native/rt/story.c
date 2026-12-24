@@ -272,14 +272,34 @@ static int free_window(const nh_device *d) {
 
 /* True when this look settles it: the first right number, or the first wrong one
  * of a window. It is what gets reported then, otherwise all that were seen. */
-static bool look_at_pixels(nh_device *d, nh_check *k) {
-    nh_frame f;
-    int lit = nh_picture(d, k->index, &f) ? nh_lit(&f) : 0;
+static bool look_at_lit(nh_check *k, int lit) {
     k->held = lit >= k->low && lit <= k->high;
     bool settled = k->held == (k->kind == NH_LIT);
     k->a = settled ? lit : fmin(k->a, lit);
     k->b = settled ? lit : fmax(k->b, lit);
     return settled;
+}
+
+/* Likewise, but of those before a right colour only the last is worth a word. */
+static bool look_at_colors(nh_check *k, nh_colors seen) {
+    nh_colors right = {(uint32_t)k->low, (uint32_t)k->high}, both = nh_both(right, seen);
+    k->held = both.least == right.least && both.most == right.most;
+    bool settled = k->held == (k->kind == NH_COLOR), first = k->a > k->b;
+    if (!settled && !first && k->kind == NH_COLOR_THROUGHOUT) {
+        seen = nh_both(seen, (nh_colors){(uint32_t)k->a, (uint32_t)k->b});
+    }
+    k->a = seen.least;
+    k->b = seen.most;
+    return settled;
+}
+
+static bool look_at_pixels(nh_device *d, nh_check *k) {
+    nh_frame f;
+    bool any = nh_picture(d, k->index, &f);
+    if (nh_of_colors(k)) {
+        return look_at_colors(k, any ? nh_colors_of(&f) : (nh_colors){0, 0});
+    }
+    return look_at_lit(k, any ? nh_lit(&f) : 0);
 }
 
 static void open_check(nh_device *d, nh_check *k) {
@@ -382,7 +402,7 @@ nh_check nh_check_so_far(nh_device *d, size_t index) {
         free(copy);
     } else if (k.state == NH_WATCHING) {
         add_totals(d, &k);
-    } else if (k.kind == NH_LIT && k.a > k.b) {
+    } else if ((k.kind == NH_LIT || k.kind == NH_COLOR) && k.a > k.b) {
         look_at_pixels(d, &k);
     }
     return k;

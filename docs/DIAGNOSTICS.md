@@ -198,8 +198,8 @@ a sounder beside a motor. The chip has no free timer for these pins; free one, o
 ### E070 - This scenario makes no sense
 
 It has no duration, addresses a node it does not have, looks at a moment after its end or
-at an empty window, expects an empty text, or counts edges on a net that no input listens
-to.
+at an empty window, expects an empty text, counts edges on a net that no input listens
+to, or waits for darkness `by` some moment: before anything happens everything is dark.
 
 ### E080 - Nothing to vary
 

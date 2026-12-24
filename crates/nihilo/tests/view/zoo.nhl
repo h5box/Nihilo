@@ -115,5 +115,11 @@ scenario 重启 for 1.5s {
     at 0.5s pulse host.volts 0V for 200ms
     at 0.9s press 按钮 for 80ms
     expect 电脑 "ready" by 0.4s
+    expect current mcu ..10mA from 1s
     expect lit 屏幕 200..
+    expect lit 屏幕 100.. by 1s
+    expect lit 屏幕 0 to 90ms
+    expect color 灯 "#ff8000"
+    expect color 灯 "#200000".."#ff1010" by 1s
+    expect color 灯 "#000000".."#001040" from 0.6s to 0.9s
 }

@@ -100,6 +100,8 @@ details > summary:hover { color: var(--accent); }
 
 /* Signs */
 .icon { flex: none; width: 1.1em; height: 1.1em; vertical-align: -.17em; }
+.patch { width: .85em; height: .85em; vertical-align: -.08em; margin-inline-end: .3em; }
+.patch circle { stroke: var(--axis); }
 .icon .disc { fill: var(--muted); }
 .icon .sign { fill: none; stroke: #fff; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
 .icon.good .disc { fill: var(--good); }

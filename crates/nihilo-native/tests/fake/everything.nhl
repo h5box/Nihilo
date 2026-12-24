@@ -95,7 +95,8 @@ scenario everything for 60ms {
     expect pulses SCL 1..1000
     expect lit sign 5..32 by 30ms
     expect lit sign 20..20
-    expect lit oled 0..0 by 10ms
+    expect lit oled 0..0 to 10ms
+    expect color oled "#000000"
     expect term "A"
     expect term never "neverever"
 }

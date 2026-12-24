@@ -83,6 +83,8 @@ pub enum Value {
     Path(Path),
     /// `a..b`; either end may be missing.
     Range(Option<Quantity>, Option<Quantity>),
+    /// `"a".."b"`
+    Between(String, String),
     List(Vec<Arg>),
     /// `/` and `@` and the like, kept for the few statements that use them.
     Sym(&'static str),
@@ -725,7 +727,7 @@ impl Parser<'_> {
             Tok::Str(s) => {
                 let s = s.clone();
                 self.advance();
-                Value::Str(s)
+                if self.eat("..") { Value::Between(s, self.text()?) } else { Value::Str(s) }
             }
             Tok::Word(_) => Value::Path(self.path()?),
             Tok::Sym("[") => {
@@ -740,6 +742,13 @@ impl Parser<'_> {
             _ => return Err(self.unexpected("a value")),
         };
         Ok(Arg { name, value, span: join(&start, &self.prev_span()) })
+    }
+
+    fn text(&mut self) -> PResult<String> {
+        let Tok::Str(s) = self.peek() else { return Err(self.unexpected("a string")) };
+        let s = s.clone();
+        self.advance();
+        Ok(s)
     }
 
     fn range_end(&mut self) -> Option<Quantity> {

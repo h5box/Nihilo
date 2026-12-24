@@ -226,6 +226,8 @@ scenario too-hot for 4s {
     expect pulses led 3..5                             // or exactly: `pulses led 4`
     expect lit oled 200.. by 3s                        // pixels, at some moment until then
     expect lit oled 0 from 0s to 90ms                  // all the time; at the end without times
+    expect color d3 "#ff8000" from 1s to 2s            // of a light such as `led/ws2812b`
+    expect color d3 "#200000".."#ff1010" by 2s         // red, green, blue: each in between
     expect term "ALARM" by 2s
     expect term never "ERR"
 }

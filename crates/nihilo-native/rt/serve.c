@@ -519,7 +519,7 @@ static bool get_steps(reader *r, nh_time origin) {
 }
 
 static bool sensible(const nh_check *k) {
-    if (k->kind < NH_RECEIVED || k->kind > NH_LIT_THROUGHOUT) {
+    if (k->kind < NH_RECEIVED || k->kind > NH_COLOR_THROUGHOUT) {
         return refuse("there is no expectation %d", k->kind);
     }
     if (k->kind == NH_VOLTS || k->kind == NH_EDGES) {
@@ -530,6 +530,9 @@ static bool sensible(const nh_check *k) {
     }
     if (nh_of_pixels(k) && !(nh_parts[k->index].model && nh_parts[k->index].model->frame)) {
         return refuse("`%s` is not a display", nh_parts[k->index].path);
+    }
+    if (nh_of_colors(k) && !(k->low >= 0 && k->low <= 0xffffff && k->high >= 0 && k->high <= 0xffffff)) {
+        return refuse("a colour that is none");
     }
     return true;
 }

@@ -310,13 +310,34 @@ bool nh_picture(nh_device *d, int part, nh_frame *out) {
     return out->width > 0 && out->height > 0;
 }
 
+static uint32_t pixel(const nh_frame *f, int i) {
+    const uint8_t *p = f->pixels + i * (f->rgb ? 3 : 1);
+    return f->rgb ? (uint32_t)(p[0] << 16 | p[1] << 8 | p[2]) : p[0] * 0x010101u;
+}
+
 int nh_lit(const nh_frame *f) {
-    int lit = 0, channels = f->rgb ? 3 : 1;
+    int lit = 0;
     for (int i = 0; i < f->width * f->height; i++) {
-        const uint8_t *pixel = f->pixels + i * channels;
-        lit += pixel[0] || (f->rgb && (pixel[1] || pixel[2]));
+        lit += pixel(f, i) != 0;
     }
     return lit;
+}
+
+nh_colors nh_both(nh_colors a, nh_colors b) {
+    nh_colors out = {0, 0};
+    for (uint32_t part = 0xff0000; part; part >>= 8) {
+        out.least |= (a.least & part) < (b.least & part) ? a.least & part : b.least & part;
+        out.most |= (a.most & part) > (b.most & part) ? a.most & part : b.most & part;
+    }
+    return out;
+}
+
+nh_colors nh_colors_of(const nh_frame *f) {
+    nh_colors all = {pixel(f, 0), pixel(f, 0)};
+    for (int i = 1; i < f->width * f->height; i++) {
+        all = nh_both(all, (nh_colors){pixel(f, i), pixel(f, i)});
+    }
+    return all;
 }
 
 /* The size of the black picture that a display shows when it is off again. */

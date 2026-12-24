@@ -215,6 +215,40 @@ fn number(a: &mut Args) -> Result<Range, Diag> {
     }
 }
 
+/// `"#ff8000"`, or all between two: `"#200000".."#ff1010"`.
+fn colors(a: &mut Args) -> Result<Colors, Diag> {
+    const EXAMPLE: &str = "a colour such as \"#ff8000\"";
+    let arg = a.next(EXAMPLE)?;
+    let (min, max) = match &arg.value {
+        Value::Str(one) => (one, one),
+        Value::Between(min, max) => (min, max),
+        _ => return Err(wrong(arg, EXAMPLE)),
+    };
+    let read = |text: &String| Rgb::parse(text).ok_or_else(|| Diag::error("E021", format!("`{text}` is not {EXAMPLE}")).at(&arg.span));
+    let range = Colors { min: read(min)?, max: read(max)? };
+    if (0..3).any(|i| range.min.0[i] > range.max.0[i]) {
+        let e = Diag::error("E021", "this range is upside down").at(&arg.span);
+        return Err(e.help("red, green and blue go each from that of the first colour to that of the second"));
+    }
+    Ok(range)
+}
+
+/// A part that shows pixels.
+fn shining(a: &mut Args, d: &Design) -> Result<PartId, Diag> {
+    const WANTED: &str = "a display or a coloured light";
+    let arg = a.next(WANTED)?;
+    let part = find_part(d, arg)?;
+    let def = d.def(part);
+    match def.class {
+        PartClass::Display => Ok(part),
+        PartClass::Led if def.behavior.is_some() => Ok(part),
+        PartClass::Led => {
+            Err(wrong(arg, WANTED).help(format!("`{}` just shines while current flows: `expect current`", d.parts[part].path)))
+        }
+        _ => Err(wrong(arg, WANTED)),
+    }
+}
+
 /// Has a serial port and somebody behind it, who sends and receives text.
 fn talks(d: &Design, part: PartId) -> bool {
     d.def(part).behavior.is_some() && d.def(part).ports.iter().any(|p| p.interface == Interface::Uart)
@@ -255,6 +289,13 @@ fn stimulus<'d>(arg: &Arg, d: &'d Design) -> Result<(PartId, &'d StimulusDef), D
     }
 }
 
+/// When pixels have to be right.
+enum Seen {
+    /// At some moment until then, or at the end.
+    Once(Option<f64>),
+    Always(f64, f64),
+}
+
 fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expectation), Diag> {
     let mut a = Args::new(n);
     let node = node_prefix(&mut a)?;
@@ -266,6 +307,18 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
             return Err(Diag::error("E070", "this window is empty").at(&n.head.span));
         }
         Ok((from, to))
+    };
+    let looks = |a: &mut Args, dark: bool| -> Result<Seen, Diag> {
+        let Some(first) = a.peek() else { return Ok(Seen::Once(None)) };
+        if !a.eat("by") {
+            let (from, to) = window(a)?;
+            return Ok(Seen::Always(from, to));
+        }
+        if dark {
+            let e = Diag::error("E070", "everything is dark at the start, so this holds at once").at(&first.span);
+            return Err(e.help("say when it has to hold: `from 2s to 3s`"));
+        }
+        Ok(Seen::Once(Some(moment(a, duration)?)))
     };
     // Edges are counted by whoever tells high from low.
     let logic = |a: &mut Args| -> Result<NetId, Diag> {
@@ -307,20 +360,22 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
             let (from, to) = window(&mut a)?;
             Expectation::Pulses { net, range, from, to }
         }
+        // expect lit oled 200.. by 3s
         "lit" => {
-            let arg = a.next("a display")?;
-            let part = find_part(d, arg)?;
-            if d.def(part).class != PartClass::Display {
-                return Err(wrong(arg, "a display"));
-            }
+            let part = shining(&mut a, d)?;
             let range = number(&mut a)?;
-            if a.eat("by") {
-                Expectation::Lit { part, range, by: Some(moment(&mut a, duration)?) }
-            } else if a.peek().is_some() {
-                let (from, to) = window(&mut a)?;
-                Expectation::LitThroughout { part, range, from, to }
-            } else {
-                Expectation::Lit { part, range, by: None }
+            match looks(&mut a, range.contains(0.0))? {
+                Seen::Once(by) => Expectation::Lit { part, range, by },
+                Seen::Always(from, to) => Expectation::LitThroughout { part, range, from, to },
+            }
+        }
+        // expect color d3 "#200000".."#ff1010" from 1s to 2s
+        "color" => {
+            let part = shining(&mut a, d)?;
+            let range = colors(&mut a)?;
+            match looks(&mut a, range.contains(Rgb::BLACK))? {
+                Seen::Once(by) => Expectation::Color { part, range, by },
+                Seen::Always(from, to) => Expectation::ColorThroughout { part, range, from, to },
             }
         }
         // expect term "T=25" by 1s
@@ -328,7 +383,7 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
             let part = find_part(d, first)?;
             if !d.def(part).is_virtual() || !talks(d, part) {
                 return Err(wrong(first, "a terminal from a `harness` block")
-                    .help("besides text, `volts`, `current`, `frequency`, `pulses` and `lit` can be expected"));
+                    .help("besides text, `volts`, `current`, `frequency`, `pulses`, `lit` and `color` can be expected"));
             }
             let never = a.eat("never");
             let text = a.string("a text")?.to_string();

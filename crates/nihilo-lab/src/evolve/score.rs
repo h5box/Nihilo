@@ -169,22 +169,10 @@ impl Verdict {
     }
 }
 
-fn pledge(e: &Expect) -> Option<Range> {
-    match &e.check {
-        Expectation::Volts { range, .. }
-        | Expectation::Amps { range, .. }
-        | Expectation::Frequency { range, .. }
-        | Expectation::Pulses { range, .. }
-        | Expectation::Lit { range, .. }
-        | Expectation::LitThroughout { range, .. } => Some(*range),
-        Expectation::Received { .. } | Expectation::NotReceived { .. } => None,
-    }
-}
-
 /// Promises of the scenarios that are about a number, in the order of the source:
 /// where it has to lie.
 pub fn pledges(d: &Design) -> Vec<Range> {
-    d.scenarios.iter().flat_map(|s| &s.expects).filter_map(pledge).collect()
+    d.scenarios.iter().flat_map(|s| &s.expects).filter_map(|e| e.check.range()).collect()
 }
 
 /// The least and the most that was measured for each of them, in any device.
@@ -195,7 +183,7 @@ fn pledged(d: &Design, runs: &[SimReport]) -> Vec<Option<(f64, f64)>> {
         mine.filter_map(|c| numbers(&c.measured)).reduce(|(a, b), (c, d)| (a.min(c), b.max(d)))
     };
     let expects = d.scenarios.iter().flat_map(|s| s.expects.iter().map(move |e| (s, e)));
-    expects.filter(|(_, e)| pledge(e).is_some()).map(|(s, e)| of(s, e)).collect()
+    expects.filter(|(_, e)| e.check.range().is_some()).map(|(s, e)| of(s, e)).collect()
 }
 
 /// `3.2V..3.4V`, `2.7kHz`, `12..14 pixels by 1s`.
