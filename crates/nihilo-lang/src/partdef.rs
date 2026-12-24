@@ -1425,6 +1425,20 @@ fn behavior(n: &Syntax, file: &str, text: &str, def: &PartDef) -> Result<Behavio
     Ok(b)
 }
 
+type Field = fn(&mut CoreCycles) -> &mut u8;
+const CYCLES: &Words<Field> = &[
+    ("load", |c| &mut c.load),
+    ("load-use", |c| &mut c.load_use),
+    ("store", |c| &mut c.store),
+    ("unit-load", |c| &mut c.unit_load),
+    ("unit-store", |c| &mut c.unit_store),
+    ("jump", |c| &mut c.jump),
+    ("branch", |c| &mut c.branch),
+    ("multiply-high", |c| &mut c.multiply_high),
+    ("divide", |c| &mut c.divide),
+    ("csr", |c| &mut c.csr),
+];
+
 fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
     let mut m = McuInfo {
         isa: String::new(),
@@ -1436,6 +1450,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         rewritable: 0,
         cache: None,
         data_cache: None,
+        cycles: None,
         startup: Vec::new(),
         linker_script: String::new(),
         include: String::new(),
@@ -1443,8 +1458,21 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         program: None,
         programmer: None,
     };
-    const WORDS: &[&str] =
-        &["isa", "flash", "ram", "window", "rewritable", "cache", "data-cache", "startup", "linker-script", "include", "cflags", "program"];
+    const WORDS: &[&str] = &[
+        "isa",
+        "flash",
+        "ram",
+        "window",
+        "rewritable",
+        "cache",
+        "data-cache",
+        "cycles",
+        "startup",
+        "linker-script",
+        "include",
+        "cflags",
+        "program",
+    ];
     let block = n.block.as_deref().unwrap_or(&[]);
     let single: Vec<&str> = WORDS.iter().copied().filter(|w| *w != "window").collect();
     once(block, &single, diags);
@@ -1487,6 +1515,18 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
                 a.eat("ways");
                 let cache = Some(MemoryCache { bytes, line, ways: a.count("a number of places")? });
                 *(if x.head.text == "cache" { &mut m.cache } else { &mut m.data_cache }) = cache;
+            }
+            // cycles load 1 store 1 jump 2; the others as they are without a word
+            "cycles" => {
+                let mut c = CoreCycles::default();
+                while a.peek().is_some() {
+                    let field = a.one_of("a kind of instruction", CYCLES)?;
+                    let arg = a.peek();
+                    let n = u8::try_from(a.count("a number of cycles")?).ok().filter(|n| *n <= CoreCycles::MOST);
+                    let wanted = format!("at most {} cycles", CoreCycles::MOST);
+                    *field(&mut c) = n.ok_or_else(|| wrong(arg.expect("there was a number"), &wanted))?;
+                }
+                m.cycles = Some(c);
             }
             "startup" => {
                 while a.peek().is_some() {

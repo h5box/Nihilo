@@ -43,6 +43,8 @@ For machines and what is not a board:
 - `nihilo solids` makes the brackets, links and housings of the source, as STEP and STL.
 - `nihilo motion` tells what each joint of a machine has to hold, and writes its bodies as
   MJCF and URDF for other simulators.
+- `nihilo compare record.txt` holds the simulation against what the real device wrote to its
+  terminal, value by value; `tolerances.txt` says what may differ.
 - `nihilo fit` finds stiffness, friction and delay of a robot's joints in a record of it.
 
 "Machines" in `nihilo explain language` joins several devices, cables and moving links

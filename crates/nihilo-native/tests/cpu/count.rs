@@ -3,7 +3,7 @@
 //! `nh_cpu.h`.
 
 use super::run;
-use nihilo_ir::MemoryCache;
+use nihilo_ir::{CoreCycles, MemoryCache};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -83,10 +83,22 @@ impl Ran {
     }
 }
 
+/// The registers that an instruction reads.
+fn read_by<'a>(name: &str, operands: &'a str) -> Vec<&'a str> {
+    let mut all: Vec<&str> = operands.split([',', '(', ')']).map(str::trim).filter(|o| REGISTERS.contains(o)).collect();
+    // The first is the one that is written, except where there is none, or where it is read as well.
+    let writes = !["sb", "sh", "sw", "c.sw", "c.swsp", "c.jr", "c.jalr", "c.beqz", "c.bnez"].contains(&name) && !name.starts_with('b');
+    let same = ["c.add", "c.addi", "c.sub", "c.and", "c.andi", "c.or", "c.xor", "c.slli", "c.srli", "c.srai", "c.addi16sp"];
+    if writes && !same.contains(&name) && !all.is_empty() {
+        all.remove(0);
+    }
+    all
+}
+
 /// Cycles from reset to each `ecall`, given the addresses of all instructions in
-/// the order in which they run.
-pub fn cycles(listing: &Listing, trace: &[Ran], wait: u64, caches: Option<&Caches>) -> Vec<u64> {
-    const ACCESSES: &[&str] = &["lb", "lbu", "lh", "lhu", "lw", "sb", "sh", "sw", "c.lw", "c.lwsp", "c.sw", "c.swsp"];
+/// the order in which they run. `takes`: what the package says of the core.
+pub fn cycles(listing: &Listing, trace: &[Ran], wait: u64, caches: Option<&Caches>, takes: &CoreCycles) -> Vec<u64> {
+    const STORES: &[&str] = &["sb", "sh", "sw", "c.sw", "c.swsp"];
     const LOADS: &[(&str, u32)] = &[("lb", 1), ("lbu", 1), ("lh", 2), ("lhu", 2), ("lw", 4), ("c.lw", 4), ("c.lwsp", 4)];
     const JUMPS: &[&str] = &["jal", "jalr", "c.j", "c.jal", "c.jr", "c.jalr"];
     const BRANCHES: &[&str] = &["beq", "bne", "blt", "bge", "bltu", "bgeu", "c.beqz", "c.bnez"];
@@ -116,9 +128,22 @@ pub fn cycles(listing: &Listing, trace: &[Ran], wait: u64, caches: Option<&Cache
             calls.push(total);
         }
         let taken = BRANCHES.contains(&name) && trace.get(i + 1).map(|next| next.at) != Some(at + length);
-        total += 1 + if *length == 4 { wait } else { 0 };
-        total += u64::from(ACCESSES.contains(&name));
-        total += if taken || JUMPS.contains(&name) { 2 + wait } else { 0 };
+        let jumps = JUMPS.contains(&name);
+        total += if *length == 4 { wait } else { 0 } + if taken || jumps { wait } else { 0 };
+        total += u64::from(match name {
+            _ if taken => takes.branch,
+            _ if jumps => takes.jump,
+            _ if STORES.contains(&name) => takes.store,
+            _ if LOADS.iter().any(|(load, _)| *load == name) => {
+                let into = operands.split(',').next().unwrap();
+                // A load does not jump, so what stands behind it runs next.
+                let next = listing.0.get(&(at + length)).map(|(_, name, operands)| read_by(name, operands)).unwrap_or_default();
+                takes.load + if into != "zero" && next.contains(&into) { takes.load_use } else { 0 }
+            }
+            "mulh" | "mulhsu" | "mulhu" => takes.multiply_high,
+            "div" | "divu" | "rem" | "remu" => takes.divide,
+            _ => 1,
+        });
     }
     calls
 }

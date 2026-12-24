@@ -231,7 +231,10 @@ flash. Somebody has timed a CH32V003 at 48 MHz (github.com/CaiB/CH32V003-Archite
 instructions of 2 bytes in a row take one cycle each, as here; of 4 bytes 5 take 8 cycles and 9 take
 16, where the simulator counts 10 and 18. So both rows are 2 cycles shorter than simulated, probably
 by what the chip had fetched ahead. Loads, stores and jumps were not timed. A delay made of counted instructions will differ on the real chip, so let a timer
-decide wherever time matters. Firmware can write
+decide wherever time matters. A package can say what the instructions of a RISC-V core take. One number for each kind is all it
+can say: on a real ESP32-C3 a division takes 32 cycles and one more if the highest bit of the dividend is set, a
+register of its RTC takes 24 cycles where others take 4, and code in RAM that reads or writes the RAM takes a
+quarter of a cycle more for each access. These three are left out. Firmware can write
 the flash behind itself, as for settings, if the model of the chip and its package provide for it; firmware
 that replaces a part of itself, as an update does, is not supported.
 Caches of the flash, for instructions and for constants, are computed line by line if the package of the
@@ -477,6 +480,10 @@ and the motors of a machine move them, see "Machines".
 - `nihilo step` moves a device or a machine on for a program outside, and `python/nihilo_gym` makes environments of
   Gymnasium of it. It plays bytes, stimuli, voltages and the joints of a machine, and has no camera; wires
   of cables cannot be cut there. Each environment is a process of its own, and none runs on a graphics card.
+- `nihilo compare` lays what a real device wrote to its terminal beside what the simulated one writes and names what differs by more than
+  `tolerances.txt` allows. It has been tried on simulated chips whose tables were bent on purpose, and it reads a file:
+  nothing fetches the record from a device yet. The core of the CH32V003 wakes up between two edges of the clock of its
+  units, so a number of cycles that its program measures is one more or less from time to time, which a real chip does not do.
 - `nihilo fit` finds the joints of a robot from a record of commands and angles. It has only been tried on records of simulated
   machines. It believes the masses of the description, does not see limits of the torque, and its
   uncertainty is that of the scatter: what the model leaves out comes on top.
