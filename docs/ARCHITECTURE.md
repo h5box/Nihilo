@@ -191,11 +191,14 @@ checksum, its stuffing and the pause before it; on swapped wires, or while the o
 arrives damaged. Which packet follows which, retries and time-outs are up to the models of both ends.
 
 Not everybody knows messages. If somebody on the way reads edges, and always in `exact`, a serial
-character is made of edges as well, and a port that hears messages samples characters that others
-make bit by bit.
+character and a word over SPI are made of edges as well. A part with `spi()` gets the word and is not told of
+the edges that belong to it; if none that is selected has `spi()`, the answer is what MISO is at the edges.
+A port that hears characters samples those that others make bit by bit.
 
-A pulse train (`nh_pwm`) is told to those who hear it if all of them take it as a message, and
-otherwise makes edges on the wire.
+A pulse train (`nh_pwm`, and `nh_pwm_around` with the pulse at both ends of the period) is told to those who hear it
+if all of them take it as a message; otherwise it makes edges on the wire. A part that is told may answer that it wants the
+edges, and may ask to be asked again (`nh_pulses_again`), always at the start of a period. A part that would
+rather make its edges itself, as a timer whose pulses change, asks before whether anybody is told (`nh_pulses_heard`). In `exact` there are always edges.
 
 ### Radio
 
@@ -211,15 +214,8 @@ model cannot know which part it is.
 
 What turns together is a net of `shaft` ports. `rt/shaft.c` adds up torques, moments of inertia,
 friction and stops, and has the angle and the speed between two changes in closed form, so a shaft
-costs nothing while nobody asks for it.
-
-A `pmsm` or `dcmotor` among the elements of a part turns the `shaft` port of that part. Every 50 us, 20 us in `exact`,
-motor and shaft tell each other how it went (`nh_shaft_due`): the circuit gets angle, speed and acceleration of the shaft,
-the shaft gets the torque. Until the next time it is the present torque, and what that misses is made good then with
-the integral that the circuit has kept, so no momentum is lost, whatever switches do in between. A motor with
-brushes and one with magnets that start, idle and are loaded stay within 0.04 % of the solution of their equations in
-`fast` and 0.02 % in `exact` (`tests/runtime_motors.rs`). In a machine the shaft is lent by the bodies for a step
-(`nh_shaft_lend`): its inertia, friction and stops are theirs then.
+costs nothing while nobody asks for it. `nh_on_shaft` tells a part what the others have said, for a
+gear or a servo whose losses depend on it.
 
 [analog.md](../crates/nihilo-native/rt/analog.md) has the equations, how the
 circuit is cut into clusters, and what is measured. A signal net with linear
@@ -302,6 +298,9 @@ A circuit takes many steps within one of the bodies. `nh_bodies_lend` gives it t
 an angle, a speed, an inertia and a constant torque with everything in them that hangs on it, rubs or stands at a
 stop. `nh_bodies_take` turns the speed that the circuit ends with into the mean torque of the motor, and after the step the
 shaft has that speed.
+
+The arm of `registry/world/so101` does the same in a device: its six joints are shafts, on which servos hang, and the
+engine is asked every millisecond.
 
 `nihilo_motion::mjcf` and `urdf` read robots and write them. MJCF takes everything but the losses of
 gears: a gear that gives way becomes a rotor of its own and a tendon with a dead band. URDF has no word
@@ -447,8 +446,11 @@ With `McuInfo.cache` each line of flash from which code is fetched goes through 
 line used least recently, translated and interpreted alike: `NH_LINE` stands in a block where a line
 begins, `through_cache()` in front of an interpreted instruction. A line that is not there costs what
 the model has said; a run may end there, or the core would get further ahead than 64 cycles. Loops
-that only wait are left out only while all their lines are there. The cycles are compared with a count
-of our own over QEMU's list of executed instructions (`tests/aot_qemu.rs`, `tests/cpu/count.rs`).
+that only wait are left out only while all their lines are there. What is read from flash as data is paid
+for behind the load, `NH_READ` where the translator knows the address and has put the value in its place,
+`nh_image_read()` elsewhere, through the same lines or those of `McuInfo.data_cache`. The cycles are
+compared with a count of our own over QEMU's list of executed instructions and their registers
+(`tests/aot_qemu.rs`, `tests/cpu/count.rs`).
 Compiler and library decide where a loop crosses a line, so times change with every build as they do in
 the chip.
 
@@ -494,15 +496,15 @@ have the same output as under QEMU, translated and interpreted (`tests/thumb/tra
 
 ### STM32
 
-All of them are one package, `registry/mcu/stm32`. `g431.c` is a table of what one chip has:
+All of them are one package, `registry/mcu/stm32`. `g431.c` and `g474.c` are tables of what one chip has:
 blocks of registers with address, clock enable and kind, interrupts, timers with their
-abilities, inputs of the converters. It includes `soc.c`, which knows no chip, and that the kinds of
+abilities, inputs of the converters. Each includes `soc.c`, which knows no chip, and that the kinds of
 blocks in `soc/`. A block gets reads and writes by offset only while its clock runs; outside of that
 the access is a fault, as in silicon nobody would answer. A block that is in the table and has no
 model says so when firmware touches it. Blocks that work in time have an alarm each; the one
 wake-up of the part is the earliest of all and of the core. Timers go from event to event, never
 cycle by cycle, and are compared at random with a second, slow description that does
-(`tests/stm32/timer.c`).
+(`tests/stm32/timer.c`). All test programs run for each chip; `BIG` names the pads of the G474.
 
 The drivers in `fw/` reach registers through `stm32_io.h` only. The tests of `nihilo-native` put
 another file of that name in front of it and so run the same drivers on this computer against the
@@ -570,6 +572,10 @@ impl Session {                           // one process running an Image
     /// Keeps the core from starting, as on a chip nobody has programmed yet. When
     /// released it starts like after power-up.
     pub fn hold_core(&mut self, node: Option<usize>, hold: bool) -> Result<(), Diag>;
+    /// A part is off, or a controller hangs or stands still; `Broken::Sound` mends it.
+    pub fn break_part(&mut self, node: Option<usize>, part: PartId, how: Broken) -> Result<(), Diag>;
+    /// The temperature that a model has told last with `nh_tell()`.
+    pub fn told(&mut self, node: usize, part: PartId) -> Result<Option<f64>, Diag>;
 
     /// Everything, including what `report` and `finish` return, parameters,
     /// stimuli, injections, steps to come and open windows.
@@ -1128,7 +1134,9 @@ cable in every finished device. For these runs
   voltage draws an unknown current; limits allow for anything between none and what its model
   says or 10 kohm.
 - `Session::hold_core` keeps the chip blank until `Flash`, which asks whether the chip has
-  its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm. What is
+  its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm. A chip with
+  SWDIO and SWCLK gets a contact on each, and either has to follow while the other one is held
+  the other way. What is
   measured under power before that has limits for an empty chip, so `test.py` leaves it out on
   a board that got its firmware in an earlier test, as its list of results tells.
 - What the board says before a `Send` or an act is no answer to it.

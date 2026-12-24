@@ -700,7 +700,6 @@ fn a_machine_is_played_as_a_whole() {
     assert!(codes(&v).contains(&"S001") || codes(&v).contains(&"J002"), "{v:#}");
 
     assert_eq!(codes(&nihilo(&dir.0, &["sim", "nowhere"])), ["E040"]);
-    assert_eq!(codes(&nihilo(&dir.0, &["sim", "--live=1"])), ["E002"]);
     // Its firmware is that of a device, and is named from here.
     change("wire P2 to P3", "wire P2 to P2");
     std::fs::write(dir.0.join("tip/fw/main.c"), "int main(void) { return nothing; }\n").unwrap();

@@ -1,7 +1,7 @@
 //! `nihilo sim`
 
 use crate::check::checked_machine;
-use crate::live::live;
+use crate::live::{self, Lived, live};
 use crate::stages::{Played, built, by_name, played, sound, write_all};
 use crate::{Context, Done, picture};
 use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineScenario, MachineStep};
@@ -11,7 +11,7 @@ use nihilo_lang::{CompiledMachine, Found, MachineProject, Project};
 use nihilo_motion::film::Film;
 use nihilo_motion::space::Pose;
 use nihilo_motion::{Shape, Solid};
-use nihilo_native::{At, Motion, RunOptions, Stand, findings};
+use nihilo_native::{At, Motion, RunOptions, Session, Stand, findings};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -54,7 +54,28 @@ pub struct Sim {
     live: Option<Option<f64>>,
 }
 
+/// How a live run went, for whoever reads and for programs.
+fn told(lived: &Lived) -> (String, Value) {
+    let text = format!("{} s simulated, {:.2} times the pace of the clock\n", short(lived.seconds), lived.pace());
+    let port = |(part, at): &(String, std::path::PathBuf)| (part.clone(), json!(at));
+    let ports: serde_json::Map<String, Value> = lived.ports.iter().map(port).collect();
+    (text, json!({ "seconds": lived.seconds, "pace": lived.pace(), "ports": ports }))
+}
+
 impl Sim {
+    fn fidelity(&self) -> Fidelity {
+        if self.exact { Fidelity::Exact } else { Fidelity::Fast }
+    }
+
+    /// The scenario that runs live; `None` when none was named.
+    fn alone(&self, chosen: &[usize]) -> Result<Option<usize>, Diag> {
+        match chosen {
+            _ if self.scenarios.is_empty() => Ok(None),
+            [one] => Ok(Some(*one)),
+            _ => Err(Diag::error("T002", "only one scenario at a time can run live")),
+        }
+    }
+
     pub fn run(&self, ctx: &mut Context) -> Done {
         if let Found::Machine(m) = Found::load(&ctx.dir)? {
             return self.machine(&m, ctx);
@@ -82,26 +103,22 @@ impl Sim {
             Err(diags) => return Ok(s.outcome(diags)),
         };
         if let Some(seconds) = self.live {
-            let sc = match &chosen[..] {
-                _ if self.scenarios.is_empty() => None,
-                [one] => Some(&d.scenarios[*one]),
-                _ => return Err(Diag::error("T002", "only one scenario at a time can run live").into()),
-            };
+            let sc = self.alone(&chosen)?.map(|i| &d.scenarios[i]);
             let folder = s.project.build_dir().join("live");
-            let fidelity = if self.exact { Fidelity::Exact } else { Fidelity::Fast };
-            let lived = match live(&image, d, sc, fidelity, seconds, &folder, &mut ctx.watch()) {
+            let mut run = || {
+                let mut session = live::device(&image, d, sc, self.fidelity())?;
+                live(&mut session, d, seconds, &folder, &mut |_| Ok(()), &mut ctx.watch())
+            };
+            let lived = match run() {
                 Ok(lived) => lived,
                 Err(e) => return Ok(s.outcome(e.into())),
             };
-            let text = format!("{} s simulated, {:.2} times the pace of the clock\n", short(lived.seconds), lived.pace());
-            let port = |(part, at): &(String, std::path::PathBuf)| (part.clone(), json!(at));
-            let ports: serde_json::Map<String, Value> = lived.ports.iter().map(port).collect();
-            let result = json!({ "seconds": lived.seconds, "pace": lived.pace(), "ports": ports });
+            let (text, result) = told(&lived);
             return Ok(crate::Outcome { text, result, ..s.outcome(found) });
         }
         let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| &d.scenarios[i]).collect();
         let options = RunOptions { waves, frames_every: self.frames.then_some(LOOK_EVERY) };
-        let fidelity = if self.exact { Fidelity::Exact } else { Fidelity::Fast };
+        let fidelity = self.fidelity();
         let Played { mut runs, kept } = played(&s, &image, &scenarios, fidelity, &options, &mut found, &mut ctx.watch());
         for n in runs.iter_mut().flat_map(|r| &mut r.nodes) {
             only_changes(&mut n.frames);
@@ -305,10 +322,6 @@ fn motion_table(m: &Machine, stand: &Stand, motion: &Motion) -> String {
 impl Sim {
     /// All units together, with their cables and what their motors move.
     fn machine(&self, project: &MachineProject, ctx: &mut Context) -> Done {
-        if self.live.is_some() {
-            let help = "go to the directory of one of its devices";
-            return Err(Diag::error("E002", "a machine cannot run live yet").help(help).into());
-        }
         let (c, mut diags) = checked_machine(project, false)?;
         diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
         let mut out = crate::Outcome { diags, sources: c.sources.clone(), ..crate::Outcome::default() };
@@ -317,14 +330,38 @@ impl Sim {
             return Ok(out);
         };
         let there: Vec<&str> = m.scenarios.iter().map(|s| s.name.as_str()).collect();
-        if there.is_empty() {
+        if there.is_empty() && self.live.is_none() {
             let help = "write a `scenario`; `nihilo explain language`, Machines, shows how";
             return Err(Diag::error("E040", "the machine has no scenario, so there is nothing to simulate").help(help).into());
         }
         let chosen = if self.scenarios.is_empty() { (0..there.len()).collect() } else { by_name("scenario", &self.scenarios, &there)? };
 
+        if let Some(seconds) = self.live {
+            let sc = self.alone(&chosen)?.map(|i| &m.scenarios[i]);
+            ctx.watch().say("building the simulator");
+            let (stand, diags) = match standing(&project.root, &c, m) {
+                Ok(built) => built,
+                Err(wrong) => {
+                    out.diags.extend(wrong);
+                    return Ok(out);
+                }
+            };
+            out.diags.extend(diags);
+            let folder = project.root.join("build/live");
+            let mut run = || {
+                let mut session = live::machine(&stand, sc, self.fidelity())?;
+                // Nobody asks for the way of the joints, and it would only grow.
+                let mut look = |s: &mut Session| stand.moved(s).map(drop);
+                live(&mut session, &stand.whole.design, seconds, &folder, &mut look, &mut ctx.watch())
+            };
+            match run() {
+                Ok(lived) => (out.text, out.result) = told(&lived),
+                Err(e) => out.diags.push(e),
+            }
+            return Ok(out);
+        }
         let scenarios: Vec<&MachineScenario> = chosen.iter().map(|&i| &m.scenarios[i]).collect();
-        let fidelity = if self.exact { Fidelity::Exact } else { Fidelity::Fast };
+        let fidelity = self.fidelity();
         let played = together(&project.root, &c, m, &scenarios, &self.wave, self.frames, fidelity, ctx)?;
         let Together { design: d, runs, more, mut tables, diags, .. } = match played {
             Ok(played) => played,
@@ -399,6 +436,30 @@ pub struct Together {
     pub diags: Diags,
 }
 
+/// Of a unit, what the source of its device says is told from the directory of the machine.
+fn from_here(c: &CompiledMachine, m: &Machine, unit: &str, span: &mut Option<Span>) {
+    if let (Some(u), Some(s)) = (m.units.iter().find(|u| u.name == unit), span) {
+        let used = &c.devices[u.design];
+        if used.owns(&s.file) || used.project.root.join(&s.file).is_file() {
+            s.file = format!("{}/{}", used.place, s.file);
+        }
+    }
+}
+
+/// The simulator of a machine, and what could be better about it.
+fn standing(root: &Path, c: &CompiledMachine, m: &Machine) -> Result<(Stand, Diags), Diags> {
+    let projects: Vec<&Project> = c.devices.iter().map(|u| &u.project).collect();
+    let stand = Stand::build(m, root, &projects).map_err(|mut wrong| {
+        for d in &mut wrong.0 {
+            let unit = d.subject.first().cloned().unwrap_or_default();
+            from_here(c, m, &unit, &mut d.span);
+        }
+        wrong
+    })?;
+    let notes = stand.notes.clone();
+    Ok((stand, notes))
+}
+
 /// Plays scenarios of a machine side by side. The inner `Err` is what is wrong with its firmware.
 #[allow(clippy::too_many_arguments)]
 pub fn together(
@@ -411,34 +472,15 @@ pub fn together(
     fidelity: Fidelity,
     ctx: &mut Context,
 ) -> Result<Result<Together, Diags>, Diags> {
-    let mut diags = Diags::default();
-    // Of a unit, what the source of its device says is told from here.
-    let from_here = |unit: &str, span: &mut Option<Span>| {
-        if let (Some(u), Some(s)) = (m.units.iter().find(|u| u.name == unit), span) {
-            let used = &c.devices[u.design];
-            if used.owns(&s.file) || used.project.root.join(&s.file).is_file() {
-                s.file = format!("{}/{}", used.place, s.file);
-            }
-        }
-    };
     ctx.watch().say("building the simulator");
-    let projects: Vec<&Project> = c.devices.iter().map(|u| &u.project).collect();
-    let stand = match Stand::build(m, root, &projects) {
-        Ok(stand) => stand,
-        Err(mut wrong) => {
-            for d in &mut wrong.0 {
-                let unit = d.subject.first().cloned().unwrap_or_default();
-                from_here(&unit, &mut d.span);
-            }
-            diags.extend(wrong);
-            return Ok(Err(diags));
-        }
+    let (stand, mut diags) = match standing(root, c, m) {
+        Ok(built) => built,
+        Err(wrong) => return Ok(Err(wrong)),
     };
-    diags.extend(stand.notes.clone());
     let mut d = stand.whole.design.clone();
     for p in &mut d.parts {
         let unit = p.path.split_once('/').map_or(String::new(), |(unit, _)| unit.into());
-        from_here(&unit, &mut p.origin);
+        from_here(c, m, &unit, &mut p.origin);
     }
     let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
     let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
@@ -493,6 +535,7 @@ pub fn together(
         }
     }
     diags.extend(found);
+    diags.extend(stand.whole.apart(&runs));
     let bodies = &stand.moving.bodies;
     let still = with_boards(m, &stand, Film::new(bodies, 1.0, &[bodies.poses(&bodies.at_start())]));
     Ok(Ok(Together { design: d, runs, more, tables, films, still, diags }))

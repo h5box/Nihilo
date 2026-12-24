@@ -20,7 +20,7 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-#define PROTOCOL 3
+#define PROTOCOL 5
 
 enum {
     START,
@@ -30,6 +30,7 @@ enum {
     ACT,
     INJECT,
     HOLD,
+    BREAK,
     VOLTS,
     SNAPSHOT,
     RESTORE,
@@ -267,11 +268,29 @@ static void put_stats(nh_device *d) {
     nh_circuit_stats(nh_circuit_at(d), d->now, n, p, q, &s);
     put(&s, sizeof s);
     put(q, parts * sizeof *q);
+    for (int i = 0; i < nh_board.pins; i++) {
+        put_u32((nh_has_held(d, i) ? 1 : 0) | (nh_has_raised(d, i) ? 2 : 0));
+    }
     put(p, pins * sizeof *p);
     put(n, nets * sizeof *n);
     free(n);
     free(p);
     free(q);
+}
+
+/* Of the parts that have told something, each with a 1 in front, then a 0. */
+static void put_tellings(nh_device *d) {
+    for (int part = 0; part < nh_board.parts; part++) {
+        const nh_telling *t = nh_telling_at(d, part);
+        if (t->told) {
+            put_u32(1);
+            put_u32((uint32_t)part);
+            put_f64(t->now);
+            put_f64(t->low);
+            put_f64(t->high);
+        }
+    }
+    put_u32(0);
 }
 
 /* The cores that have firmware, each with a 1 in front, then a 0. */
@@ -287,6 +306,7 @@ static void put_cores(nh_device *d) {
         put_u64(nh_core_busy(d, core));
         put_u64(k->instructions);
         put_u32(k->sp_min);
+        put_u32(k->watched);
         put_u32(nh_programs[core].bytes);
         put_u32(f->flash_size);
         put_u32(f->ram_base);
@@ -355,6 +375,7 @@ static bool report(reader *r) {
         put_log(d);
         put_consoles(d);
         put_stats(d);
+        put_tellings(d);
         put_cores(d);
         put_pictures(d);
         put_curves(d);
@@ -381,6 +402,7 @@ static bool counts(reader *r) {
             put_text("", 0);
         }
         put_stats(d);
+        put_tellings(d);
         put_cores(d);
         put_u32(0); /* pictures */
         put_u32(0); /* curves */
@@ -773,6 +795,26 @@ static bool hold(reader *r) {
     return true;
 }
 
+static bool breaks(reader *r) {
+    int first, last;
+    if (!get_nodes(r, &first, &last)) {
+        return false;
+    }
+    int part = get_i32(r), how = get_u8(r);
+    if (!complete(r) || !in_range("part", part, nh_board.parts) || !in_range("ailment", how, NH_STANDS_STILL + 1)) {
+        return false;
+    }
+    for (int i = first; i <= last; i++) {
+        nh_device *d = nh_device_at(i);
+        const char *why;
+        d->acted = d->now;
+        if (!nh_break(d, part, (nh_ailment)how, &why)) {
+            return refuse("nothing can become of `%s` in node %d: %s", nh_parts[part].path, i, why);
+        }
+    }
+    return true;
+}
+
 static bool volts(reader *r) {
     int node = get_i32(r), net = get_i32(r);
     if (!complete(r) || !in_range("node", node, nh_nodes) || !in_range("net", net, nh_board.nets)) {
@@ -947,10 +989,10 @@ static void greet(void) {
 
 static void serve(void) {
     static bool (*const handlers[REQUESTS])(reader *) = {
-        [START] = start,   [RUN] = run,       [BEGIN] = begin, [FINISH] = finish,     [ACT] = act,
-        [INJECT] = inject, [HOLD] = hold,     [VOLTS] = volts, [SNAPSHOT] = snapshot, [RESTORE] = restore,
-        [REPORT] = report, [FORGET] = forget, [ALLOW] = allow, [WORKED] = worked,     [COUNTS] = counts,
-        [HEAR] = hear,     [MOTION] = motion, [MOVE] = move,
+        [START] = start,     [RUN] = run,       [BEGIN] = begin,   [FINISH] = finish, [ACT] = act,
+        [INJECT] = inject,   [HOLD] = hold,     [BREAK] = breaks,  [VOLTS] = volts,   [SNAPSHOT] = snapshot,
+        [RESTORE] = restore, [REPORT] = report, [FORGET] = forget, [ALLOW] = allow,   [WORKED] = worked,
+        [COUNTS] = counts,   [HEAR] = hear,     [MOTION] = motion, [MOVE] = move,
     };
     uint32_t length;
     receive((uint8_t *)&length, sizeof length);

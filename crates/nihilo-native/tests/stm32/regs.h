@@ -82,6 +82,17 @@ enum { A, B, C, D, E, F, G };
 #define CPAR(dma, channel) ((dma) + 0x14 * (channel) - 0x04)
 #define CMAR(dma, channel) ((dma) + 0x14 * (channel))
 #define DMAMUX(channel) (0x40020800u + 4 * (channel)) /* from 0 */
+/* Which of them belongs to the first channel of DMA2, RM 13.3.2; and where the CCM SRAM ends that of the
+ * system, RM 2.4. */
+#ifdef BIG
+enum { DMA2_MUX = 8 };
+#define CCM_AGAIN 0x20018000u
+#define RAM_END 0x20020000u
+#else
+enum { DMA2_MUX = 6 };
+#define CCM_AGAIN 0x20005800u
+#define RAM_END 0x20008000u
+#endif
 
 #define ADC1 0x50000000u
 #define ADC2 0x50000100u

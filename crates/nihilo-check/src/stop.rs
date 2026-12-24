@@ -404,21 +404,35 @@ impl Circuit {
                 None => self.both(ends[0], ends[1], id, None),
             },
             ElementKind::Supply | ElementKind::Battery => {
-                for (from, to, add) in [(ends[1], ends[0], value("volts")), (ends[0], ends[1], -value("volts"))] {
+                let volts = value(if e.kind == ElementKind::Supply { "volts" } else { "v100" });
+                for (from, to, add) in [(ends[1], ends[0], volts), (ends[0], ends[1], -volts)] {
                     self.ways.push(Way { from, to, add, part: id, diode: false, valve: None, fed: fed.to_vec() });
                 }
             }
             ElementKind::Load => self.way(ends[0], ends[1], 0.0, id, None),
-            // What turns these off is not looked at, so they conduct from everywhere to everywhere.
-            ElementKind::Npn
-            | ElementKind::Pnp
-            | ElementKind::Opamp
-            | ElementKind::Sense
-            | ElementKind::Bridge
-            | ElementKind::Pmsm
-            | ElementKind::Dcmotor => {
-                for (i, a) in ends.iter().enumerate() {
-                    ends[i + 1..].iter().for_each(|b| self.both(*a, *b, id, None));
+            // Nobody has looked at what holds these open, so they count as closed.
+            ElementKind::Npn | ElementKind::Pnp => {
+                let [collector, base, emitter] = [ends[0], ends[1], ends[2]];
+                self.both(collector, emitter, id, None);
+                for other in [collector, emitter] {
+                    let (from, to) = if e.kind == ElementKind::Npn { (base, other) } else { (other, base) };
+                    self.way(from, to, 0.0, id, None);
+                }
+            }
+            ElementKind::Opamp | ElementKind::Sense => {
+                for rail in &ends[ends.len() - 2..] {
+                    self.both(*rail, ends[2], id, None);
+                }
+            }
+            ElementKind::Bridge => {
+                for (a, b) in e.kind.ways() {
+                    self.both(ends[*a], ends[*b], id, None);
+                }
+            }
+            ElementKind::Dcmotor => self.resistor(ends, value("ohms"), id),
+            ElementKind::Pmsm => {
+                for (a, b) in e.kind.ways() {
+                    self.resistor(&[ends[*a], ends[*b]], 2.0 * value("ohms"), id);
                 }
             }
         }

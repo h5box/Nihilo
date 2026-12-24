@@ -49,8 +49,9 @@ int main(void) {
         good = good && hal_can_send(BOARD_BUS, &wrong[i]) == HAL_ERANGE;
     tell("range", good);
 
-    /* One is being sent and eight wait. The longest goes first, or it would be gone before the last is there. */
-    static const hal_can_frame frames[] = {
+    /* One is being sent and eight wait. The longest goes first, or it would be gone before the last is there; for
+     * the same reason they lie in RAM. */
+    static hal_can_frame frames[] = {
         {.id = 0x1abcdef, .extended = true, .length = 8, .data = "Extended"},
         {.id = 0x123, .length = 5, .data = "hello"},
         {.id = 1, .remote = true, .length = 8},

@@ -264,6 +264,9 @@ static nh_time rwdt_end(const chip *c) {
 }
 
 static void watchdogs_plan(chip *c) {
+    /* Those of the start from the flash, which end when it has succeeded, are not the program's. */
+    uint32_t on = c->timg[0][TG_WDTCONFIG0] | c->timg[1][TG_WDTCONFIG0] | c->rtc[RTC_WDTCONFIG0];
+    c->cpu.watched |= (on & WDT_EN) != 0;
     wait_for(c, WAIT_MWDT, mwdt_end(c, 0));
     wait_for(c, WAIT_MWDT + 1, mwdt_end(c, 1));
     wait_for(c, WAIT_RWDT, rwdt_end(c));

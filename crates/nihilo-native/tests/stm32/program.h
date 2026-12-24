@@ -15,6 +15,11 @@ enum { ACCESS = 3 };
 
 /* Switches the chip on and calls hal_init(). */
 void program_start(void);
+/* Calls f, and the supply fails after `t`. True if f has returned before. It is off then. */
+bool program_cut(void (*f)(void), nh_time t);
+/* The supply is back, and hal_init() is called again. Variables keep their values, for they are those
+ * of the test. */
+void program_again(void);
 /* main() has nothing to do for a while; interrupts are served. */
 void program_runs(nh_time t);
 void program_runs_to(nh_time t);

@@ -20,6 +20,8 @@ pub const FILES: &[(&str, &str)] = &[
     ("bus.c", include_str!("../rt/bus.c")),
     ("talk.c", include_str!("../rt/talk.c")),
     ("shaft.c", include_str!("../rt/shaft.c")),
+    // For the bodies of a machine, and for models that have some of their own.
+    ("nh_bodies.c", include_str!("../rt/nh_bodies.c")),
     // Of the circuit too, which is another one in some tests.
     ("nh_math.h", include_str!("../rt/nh_math.h")),
     ("nh_math.c", include_str!("../rt/nh_math.c")),
@@ -156,8 +158,8 @@ pub fn units(p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Un
     let own = cc.directory([("board.c", board::source(d)?), ("wires.c", pieces.circuit.clone())])?;
     units.extend(["board.c", "wires.c"].map(|name| (own.join(name), flags.clone())));
     if let Some(tables) = &pieces.bodies {
-        // Beside the runtime, whose objects are the same without them.
-        let mut files: Vec<(&str, &str)> = body::files().collect();
+        // Beside the runtime, whose objects are the same without them and hold the engine already.
+        let mut files: Vec<(&str, &str)> = body::files().filter(|(name, _)| !FILES.iter().any(|(there, _)| there == name)).collect();
         files.push(("tables.c", tables));
         let dir = cc.directory(files.iter().copied())?;
         let here: Vec<String> = flags.iter().cloned().chain([format!("-I{}", dir.display())]).collect();

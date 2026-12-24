@@ -275,7 +275,7 @@ impl<'a> Rail<'a> {
 /// else the contacts through which the outside does.
 fn sources(d: &Design, net: NetId) -> Vec<PinRef> {
     let has = |part: PartId, kind: PinKind| d.def(part).pins.iter().any(|p| p.kind == kind);
-    let on_board = |r: &PinRef| !d.def(r.part).is_virtual();
+    let on_board = |r: &PinRef| d.def(r.part).on_board();
     let contact = |r: &PinRef| d.def(r.part).class == PartClass::Connector;
     // Nets that something outside of the board feeds.
     let fed = |n: NetId| d.pins_on(n).any(|(r, p)| p.kind == PinKind::PowerOut && !on_board(&r));

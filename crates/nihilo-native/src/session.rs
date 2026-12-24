@@ -20,6 +20,23 @@ use std::time::{Duration, Instant};
 use story::{Outcome, PARAM, Step};
 use wire::{Reader, Writer};
 
+/// What can be wrong with a part, see [`Session::break_part`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Broken {
+    /// Nothing any more. A program that hung goes on where it stood; what was off or stood still
+    /// begins anew.
+    Sound,
+    /// As without a supply, whatever its supply does and whatever comes in at its pins. Its elements
+    /// in the circuit stay as they are.
+    Off,
+    /// The program of a controller stands and no interrupt gets through. Its timers and its watchdogs
+    /// go on, and any reset ends it.
+    Hangs,
+    /// Nothing goes on in a controller, no watchdog either, and each pin stays as it is, in the middle
+    /// of a pulse and of a character of a UART too. It ends when its supply goes.
+    StandsStill,
+}
+
 #[derive(Clone, Debug)]
 pub struct SessionOptions {
     pub fidelity: Fidelity,
@@ -101,7 +118,7 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 3;
+const PROTOCOL: u32 = 5;
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
@@ -472,6 +489,21 @@ impl Session {
         w.index(self.known.node(node)?);
         w.u8(hold as u8);
         self.tell(Request::Hold, &w)
+    }
+
+    /// From now on something is wrong with a part, or nothing any more. Refused if that cannot happen to it.
+    pub fn break_part(&mut self, node: Option<usize>, part: PartId, how: Broken) -> Result<(), Diag> {
+        let mut w = Writer::default();
+        w.index(self.known.node(node)?);
+        w.u32(self.known.part(part)?);
+        w.u8(how as u8);
+        self.tell(Request::Break, &w)
+    }
+
+    /// The temperature that the model of a part has told last, C. `None`: it has told none.
+    pub fn told(&mut self, node: usize, part: PartId) -> Result<Option<f64>, Diag> {
+        let (node, part) = (self.known.node(Some(node))?.unwrap_or(0), self.known.part(part)?);
+        Ok(self.counts()?[node].warmth.iter().find(|w| w.part == part).map(|w| w.now_c))
     }
 
     /// Everything, including what `report` and `finish` return, parameters,

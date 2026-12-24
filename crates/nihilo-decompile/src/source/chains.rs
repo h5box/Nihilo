@@ -4,7 +4,7 @@ use super::{Sheet, mm};
 use crate::geometry::distance;
 use crate::wiring::Kind;
 use nihilo_geom::Point;
-use nihilo_ir::{Need, PadKind, PartClass};
+use nihilo_ir::{Need, PartClass};
 use std::collections::{BTreeSet, VecDeque};
 
 /// Parts, pins and nets in a row, and what has to be said about them.
@@ -78,15 +78,17 @@ impl Sheet<'_> {
         let alone = |p: &usize| self.module_of(*p).is_none();
         for (q, part) in self.found.parts.iter().enumerate().filter(|(q, _)| alone(q)) {
             for need in &self.library.types[part.ty].def.needs {
-                let Need::Decoupling { pin, farads, within_mm } = *need else { continue };
+                let Need::Decoupling { pin, to, farads, within_mm, .. } = *need else { continue };
                 let Some(net) = self.wiring.of[q][pin] else { continue };
+                let other = to.map_or(self.wiring.ground, |to| self.wiring.of[q][to]);
                 let value = |c: usize| self.value(c).unwrap_or(0.0);
                 let serves = |c: &usize| {
                     let ends = &self.wiring.of[*c];
                     self.def(*c).class == PartClass::Capacitor
                         && ends.len() == 2
                         && ends.contains(&Some(net))
-                        && ends.contains(&self.wiring.ground)
+                        && other.is_some()
+                        && ends.contains(&other)
                         && value(*c) >= 0.5 * farads
                 };
                 let at = self.pin_at(q, pin);
@@ -117,7 +119,7 @@ impl Sheet<'_> {
         let part = &self.found.parts[p];
         let f = self.library.types[part.ty].footprint(part.footprint);
         let pads = &self.def(p).pins[pin].pads;
-        let pad = f.pads.iter().find(|x| x.kind != PadKind::Npth && pads.contains(&x.num));
+        let pad = f.pads.iter().find(|x| x.kind.is_land() && pads.contains(&x.num));
         pad.map_or(part.fit.at, |x| crate::search::placed(part.fit.at, part.fit.rot, part.fit.layer, (x.x, x.y)))
     }
 

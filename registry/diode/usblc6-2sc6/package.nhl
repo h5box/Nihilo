@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "Spark clamp for the two data lines of USB"
+
+// USBLC6-2, STMicroelectronics, Doc ID 11265 Rev 5, pages 1, 2 and 12.
+part Usblc6 {
+    class diode
+    brief "USBLC6-2SC6, two lines and supply, 2.5 pF, SOT-23-6"
+    // The lines run through it: from the socket to `IO1`, pad 1, and on from pad 6.
+    pin 1 6 IO1 passive
+    pin 2 GND ground
+    pin 3 4 IO2 passive
+    pin 5 VBUS passive
+    // From ground to each line, from each line to `VBUS`, and a breakdown between ground and `VBUS`. At least 6 V
+    // are guaranteed for that, 6.6 V are an estimate. Slopes: 17 V from line to ground at 5 A. Typical
+    // capacitance: 2.5 pF from a line to ground, half of it in each diode.
+    model {
+        diode clamp GND VBUS is 1e-14A n 1 rs 0.3ohm cj 60pF bv 6.6V rbv 1.18ohm
+        diode lo1 GND IO1 is 1.3e-16A n 1.05 rs 0.68ohm cj 1.25pF bv 40V rbv 1ohm
+        diode hi1 IO1 VBUS is 1.3e-16A n 1.05 rs 0.68ohm cj 1.25pF bv 40V rbv 1ohm
+        diode lo2 GND IO2 is 1.3e-16A n 1.05 rs 0.68ohm cj 1.25pF bv 40V rbv 1ohm
+        diode hi2 IO2 VBUS is 1.3e-16A n 1.05 rs 0.68ohm cj 1.25pF bv 40V rbv 1ohm
+    }
+    // No current and no heat is named that it bears for long. The capacitance of the clamp is an estimate.
+    rating { junction -40C..125C; esd-contact 15kV; esd-hbm 25kV }
+    source {
+        maker "STMicroelectronics"; mpn "USBLC6-2SC6"; lcsc "C7519"
+        cpl 180deg
+        price 0.163USD from 5; price 0.1282USD from 50; price 0.1112USD from 150
+        price 0.096USD from 500; price 0.0919USD from 3000; price 0.0894USD from 6000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0d3a2ab954b34651a0695e7ccf534db0.pdf"
+    }
+    // Page 12, figure 22.
+    footprint "SOT-23-6" {
+        pad 1 rect 1.2mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.2mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.2mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.2mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.2mm x 0.6mm at 1.15mm 0mm
+        pad 6 rect 1.2mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -2.00mm 1.65mm
+    }
+    body 1.75mm x 3.05mm x 1.45mm color "#202020"
+}

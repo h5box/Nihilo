@@ -1,0 +1,5 @@
+# PESD2CAN page 1, NUP2105L pages 1 and 7, SM712 page 1, seen from above. They have numbers only: the names are ours.
+pad,name,kind
+1,L1,passive
+2,L2,passive
+3,COM,passive

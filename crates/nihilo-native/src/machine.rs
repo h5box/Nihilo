@@ -3,7 +3,8 @@
 //! Every unit keeps its firmware, its models and its names, with the name of the unit in front:
 //! `elbow/q3`. All of them share one clock and one circuit. The grounds of all units are one node;
 //! what gets lost in the ground wires of a cable is taken from its supply wires instead, so the voltage
-//! that a unit sees is right, and the shift between two grounds is not there.
+//! that a unit sees is right. How far that puts one ground above another is reckoned from the current in the cable
+//! after a run, see [`Whole::shifts`].
 
 use crate::body::{Driven, Motion, Moves, Track};
 use crate::build::{Image, build_driven};
@@ -17,7 +18,7 @@ use nihilo_ir::machine::{Cable, CableId, Machine, MachineAction, MachineExpectat
 use nihilo_ir::{
     Action, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, Expect, Expectation, Fidelity, FirmwareSpec, Limits, Net,
     NetId, NetKind, Node, Part, PartClass, PartDef, PartId, PinDef, PinFunction, PinKind, PinRef, Quantity, Range, Ratings, Scenario,
-    SimReport, Sourcing, Step, StimulusDef, Unit,
+    SimReport, Sourcing, Step, StimulusDef, Unit, format_si,
 };
 use nihilo_lang::Project;
 use nihilo_motion::film::Film;
@@ -35,9 +36,13 @@ pub struct Whole {
     parts: Vec<Vec<Option<PartId>>>,
     /// By unit and net of its device.
     nets: Vec<Vec<NetId>>,
-    /// The part that stands for each cable.
-    cables: Vec<PartId>,
+    /// The part that stands for each cable, and the resistance of its ground wires for the current of its
+    /// first supply wire: 0 without such wires.
+    cables: Vec<(PartId, f64)>,
 }
+
+/// The most that a low may have at the output of logic, by JESD8.
+const LOW_VOLTS: f64 = 0.4;
 
 /// What became of a scenario.
 #[derive(Clone, Debug)]
@@ -198,13 +203,15 @@ impl Builder<'_> {
     }
 
     /// A part with two pins for each wire that is no ground, and with a contact in it that `cut` opens.
-    fn cable(&mut self, c: &Cable) -> Result<PartId, Diag> {
+    fn cable(&mut self, c: &Cable) -> Result<(PartId, f64), Diag> {
         let m = self.m;
         let c = &Cable { length_mm: c.length_mm.max(SHORTEST_MM), ..c.clone() };
         let ground: f64 = c.wires.iter().filter(|w| joins_grounds(m, c, w)).map(|w| 1.0 / c.ohms(w)).sum();
         let supplies = c.wires.iter().filter(|w| !joins_grounds(m, c, w) && is_supply(m, c, w)).count();
         let back = if ground > 0.0 { supplies as f64 / ground } else { 0.0 };
         let (mut pins, mut nets, mut stimuli, mut elements) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        let first_supply = c.wires.iter().position(|w| !joins_grounds(m, c, w) && is_supply(m, c, w));
+        let first_supply = first_supply.map_or(String::new(), |i| format!("w{i}"));
         for (i, w) in c.wires.iter().enumerate().filter(|(_, w)| !joins_grounds(m, c, w)) {
             let first = pins.len();
             for ((unit, part), pin, side) in [(c.from, w.from, "from"), (c.to, w.to, "to")] {
@@ -246,6 +253,8 @@ impl Builder<'_> {
                 element("w", ElementKind::Switch, [&ends[0], &ends[1]], &[("ron", c.ohms(w)), ("closed", 1.0)], whole);
             }
         }
+        // What is reported of a part is the current of its first element.
+        elements.sort_by_key(|e| !(e.kind == ElementKind::Switch && e.name == first_supply));
         let def = self.def(PartDef {
             name: "Cable".into(),
             package: "machine".into(),
@@ -253,6 +262,8 @@ impl Builder<'_> {
             brief: "A cable between two units".into(),
             // Nothing that lies on a board.
             class: PartClass::Harness,
+            off_board: false,
+            mass_g: None,
             pins,
             ports: Vec::new(),
             functions: Vec::new(),
@@ -274,7 +285,7 @@ impl Builder<'_> {
             accessories: Vec::new(),
             span: None,
         });
-        Ok(self.part(Part {
+        let part = self.part(Part {
             path: c.name.clone(),
             refdes: c.name.clone(),
             def,
@@ -288,7 +299,8 @@ impl Builder<'_> {
             hints: Vec::new(),
             origin: c.origin.clone(),
             inferred: None,
-        }))
+        });
+        Ok((part, back))
     }
 }
 
@@ -322,6 +334,103 @@ impl Whole {
     }
     pub fn net(&self, unit: UnitId, net: NetId) -> NetId {
         self.nets[unit][net]
+    }
+
+    /// How far the ground at the end of each cable was above that at its beginning at most, in volts, by the
+    /// resistance of its ground wires. Negative: below. What their inductance adds for microseconds is not in it.
+    pub fn shifts(&self, r: &SimReport) -> Vec<f64> {
+        let load = |part: PartId| r.nodes.first().and_then(|n| n.parts.get(part)).copied().unwrap_or_default();
+        let shift = |&(part, ohms): &(PartId, f64)| ohms * load(part).peak_amps * if load(part).avg_amps < 0.0 { -1.0 } else { 1.0 };
+        self.cables.iter().map(shift).collect()
+    }
+
+    /// Signals between units whose grounds are so far apart that the receiver may take a low for a high.
+    pub fn apart(&self, runs: &[SimReport]) -> Diags {
+        let (m, d) = (&self.machine, &self.design);
+        // Nets that wires of cables make one.
+        let mut first: Vec<NetId> = (0..d.nets.len()).collect();
+        for e in self.cables.iter().flat_map(|(part, _)| d.parts[*part].elements.iter().map(move |e| (*part, e))) {
+            if let (part, Element { kind: ElementKind::Switch, nodes, .. }) = e
+                && let [Some(a), Some(b)] = [0, 1].map(|i| if let Node::Pin(p) = nodes[i] { d.parts[part].pins[p] } else { None })
+            {
+                let (a, b) = (first[a], first[b]);
+                first.iter_mut().filter(|n| **n == a.max(b)).for_each(|n| *n = a.min(b));
+            }
+        }
+        let mut ends: Vec<(UnitId, PinRef)> = Vec::new();
+        for (unit, parts) in self.parts.iter().enumerate() {
+            for part in parts.iter().flatten().copied() {
+                ends.extend((0..d.def(part).pins.len()).map(|pin| (unit, PinRef { part, pin })));
+            }
+        }
+        let net = |p: PinRef| d.parts[p.part].pins[p.pin].filter(|n| d.nets[*n].kind == NetKind::Signal).map(|n| first[n]);
+        let sends = |p: PinRef| {
+            let kind = d.def(p.part).pins[p.pin].kind;
+            kind.is_digital() && kind != PinKind::Input
+        };
+        // What a receiver bears above a low as good as any.
+        let margin = |p: PinRef| {
+            let (def, vil) = (d.def(p.part), d.def(p.part).pins[p.pin].vil?);
+            let supply = def.pins[p.pin].supply.as_ref().and_then(|s| d.parts[p.part].pins[def.pin(s)?]).and_then(|n| d.nets[n].volts);
+            let low = if vil.ratio == 0.0 { vil.offset } else { vil.at(supply?) };
+            Some(low - LOW_VOLTS)
+        };
+        let mut worst: BTreeMap<PinRef, (f64, f64, PinRef, &SimReport)> = BTreeMap::new();
+        let above: Vec<_> = runs.iter().map(|r| (r, self.above(&self.shifts(r)))).collect();
+        for &(unit, to) in &ends {
+            let (Some(at), Some(margin)) = (net(to), margin(to)) else { continue };
+            for &(other, from) in ends.iter().filter(|(u, p)| *u != unit && net(*p) == Some(at) && sends(*p)) {
+                for (r, above) in &above {
+                    let volts = above[other].1 - above[unit].1;
+                    let more = worst.get(&to).is_none_or(|w| w.0 < volts);
+                    if above[other].0 == above[unit].0 && volts > margin && more {
+                        worst.insert(to, (volts, margin, from, r));
+                    }
+                }
+            }
+        }
+        let mut out = Diags::default();
+        for (to, (volts, margin, from, r)) in worst {
+            let unit = |p: PinRef| d.parts[p.part].path.split('/').next().unwrap_or_default().to_string();
+            let text = format!(
+                "in `{}` the ground of `{}` is up to {} above that of `{}`: a low from {} may be none at {}, which bears {}",
+                r.scenario,
+                unit(from),
+                format_si(volts, Unit::Volt),
+                unit(to),
+                d.pin_path(from),
+                d.pin_path(to),
+                format_si(margin.max(0.0), Unit::Volt)
+            );
+            let cable = m.cables.iter().find(|c| [c.from.0, c.to.0].iter().any(|u| m.units[*u].name == unit(from)));
+            out.push(Diag::warning("S019", text).at_opt(cable.and_then(|c| c.origin.as_ref())).about(d.pin_path(to)).help(
+                "thicker or more ground wires, a shorter cable, or a pair of wires for the signal: RS-485 bears 7 V, CAN 2 V below ground",
+            ));
+        }
+        out
+    }
+
+    /// For each unit the first one with which it has a common ground, and how far its own is above that.
+    fn above(&self, shifts: &[f64]) -> Vec<(UnitId, f64)> {
+        let m = &self.machine;
+        let mut above: Vec<Option<(UnitId, f64)>> = vec![None; m.units.len()];
+        for start in 0..m.units.len() {
+            let mut todo = Vec::new();
+            if above[start].is_none() {
+                todo.push((start, 0.0));
+            }
+            while let Some((unit, volts)) = todo.pop() {
+                if above[unit].is_some() {
+                    continue;
+                }
+                above[unit] = Some((start, volts));
+                for (c, shift) in m.cables.iter().zip(shifts).filter(|(c, _)| c.wires.iter().any(|w| joins_grounds(m, c, w))) {
+                    let ways = [(c.from.0, c.to.0, volts + shift), (c.to.0, c.from.0, volts - shift)];
+                    todo.extend(ways.into_iter().filter(|w| w.0 == unit).map(|w| (w.1, w.2)));
+                }
+            }
+        }
+        above.into_iter().flatten().collect()
     }
 
     /// The firmware of every unit, compiled as in its own project.
@@ -452,7 +561,7 @@ impl Whole {
             }
             for (id, i) in now.symmetric_difference(&open) {
                 let value = if now.contains(&(*id, *i)) { 0.0 } else { 1.0 };
-                let action = Action::Set { part: self.cables[*id], stimulus: whole_name(*i), value, over: 0.0 };
+                let action = Action::Set { part: self.cables[*id].0, stimulus: whole_name(*i), value, over: 0.0 };
                 steps.push(Step { at, node: None, action });
             }
             open = now;

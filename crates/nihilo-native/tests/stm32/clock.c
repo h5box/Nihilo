@@ -23,7 +23,7 @@ static double counted(void) {
 TEST(after_a_reset) {
     rig_start();
     CHECK_NEAR(counted(), 16e6, 200);
-    CHECK(rig_wait() == 0); /* the cache for instructions is on, RM 3.7.1 */
+    CHECK(rig_wait() == 0); /* the cache for instructions is on, RM 5.7.1 */
     CHECK(get(RCC_CR) == 0x500);
     CHECK(get(RCC_CFGR) == 5);
     CHECK(get(RCC_PLLCFGR) == 0x1000);
@@ -56,16 +56,16 @@ TEST(at_full_speed) {
 /* DS table 21 has 2.6 mA at 16 MHz and more than eight times as much at 170 MHz. */
 TEST(current) {
     rig_start();
-    double slow = bench_load(b, PIN_VDD_24);
+    double slow = bench_load(b, PIN_VDD);
     CHECK_NEAR(slow, 2.6e-3, 0.4e-3);
     rig_fast();
-    CHECK(bench_load(b, PIN_VDD_24) > 8 * slow);
-    double busy = bench_load(b, PIN_VDD_24);
+    CHECK(bench_load(b, PIN_VDD) > 8 * slow);
+    double busy = bench_load(b, PIN_VDD);
     wfi();
-    CHECK(bench_load(b, PIN_VDD_24) < busy / 2);
+    CHECK(bench_load(b, PIN_VDD) < busy / 2);
 }
 
-/* RM table 9: 34 MHz for each wait state in boost mode, 30 MHz in normal mode */
+/* RM table 29: 34 MHz for each wait state in boost mode, 30 MHz in normal mode */
 TEST(too_few_wait_states) {
     rig_start();
     rig_fast();
@@ -87,13 +87,30 @@ TEST(without_a_cache) {
     rig_start();
     set(FLASH_ACR, 2);
     CHECK(rig_wait() == 2);
+    CHECK(rig_fill() == 0);
     set(FLASH_ACR, BIT(9) | 2);
-    CHECK(rig_wait() == 0);
+    CHECK(rig_wait() == 0 && rig_fill() == 8);
     set(FLASH_ACR, 4);
-    CHECK(rig_wait() == 4);
+    CHECK(rig_wait() == 4 && rig_fill() == 0);
     no_fault();
     set(FLASH_ACR, 5);
     expect_fault("without the instruction cache");
+}
+
+/* A line has four reads of 64 bits; ICRST empties the cache, which has to be off (RM 5.7.1). */
+TEST(with_a_cache) {
+    rig_start();
+    CHECK(rig_fill() == 4);
+    rig_fast();
+    CHECK(rig_fill() == 16);
+    rig_fetches();
+    clear_bits(FLASH_ACR, BIT(9));
+    CHECK(rig_cached());
+    set_bits(FLASH_ACR, BIT(11));
+    CHECK(!rig_cached());
+    clear_bits(FLASH_ACR, BIT(11));
+    set_bits(FLASH_ACR, BIT(9));
+    no_fault();
 }
 
 /* RM 6.1.5: 170 MHz only in boost mode */
@@ -206,6 +223,7 @@ int main(void) {
     RUN(current);
     RUN(too_few_wait_states);
     RUN(without_a_cache);
+    RUN(with_a_cache);
     RUN(too_fast_for_the_voltage);
     RUN(limits_of_the_pll);
     RUN(crystals);

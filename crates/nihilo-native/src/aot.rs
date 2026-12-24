@@ -216,6 +216,12 @@ fn head(f: &Firmware, about: About, isa: &dyn InstructionSet, soc: &str) -> Stri
         define("NH_CACHE_LINE", format!("{}u", cache.1));
         define("NH_CACHE_WAYS", format!("{}u", cache.2));
     }
+    let data = mcu.data_cache.map_or((0, 0, 0), |c| (c.bytes / c.line, c.line, c.ways));
+    define("NH_DATA_LINES", data.0.to_string());
+    if data.0 > 0 {
+        define("NH_DATA_LINE", format!("{}u", data.1));
+        define("NH_DATA_WAYS", format!("{}u", data.2));
+    }
     define("NH_STACK_REGISTER", about.roles.stack.to_string());
     define("NH_MAP_SIZE", format!("{}u", mapped(f, mcu)));
     if let Some(isa) = rv32::Isa::parse(&mcu.isa) {
@@ -325,9 +331,10 @@ fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk], table: &Tabl
     // Static data may reach to the very end of the address space.
     let limit = mcu.ram_base.saturating_add(f.ram_bytes);
     let cache = if mcu.cache.is_some() { "sizeof(nh_lines)" } else { "0" };
+    let data = if mcu.data_cache.is_some() { "sizeof(nh_data)" } else { "0" };
     let _ = writeln!(
         out,
-        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}, {}u, NH_PAGES}};",
+        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}, {}u, NH_PAGES, {data}}};",
         f.image.len()
     );
     out

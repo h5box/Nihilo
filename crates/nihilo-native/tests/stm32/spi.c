@@ -251,8 +251,8 @@ TEST(by_dma) {
         set_bits(RCC_AHB1ENR, 7);
         for (uint32_t i = 0; i < 8; i++)
             set16(0x20000100 + 2 * i, 0x0201 + 0x0202 * i);
-        set(DMAMUX(6), RX1);
-        set(DMAMUX(7), TX1);
+        set(DMAMUX(DMA2_MUX), RX1);
+        set(DMAMUX(DMA2_MUX + 1), TX1);
         uint32_t ccr = MINC | EN | (wide ? HALF : 0), transfers = way == 1 ? 4 : 8;
         set(CPAR(DMA2, 1), SPI1_ + DR);
         set(CPAR(DMA2, 2), SPI1_ + DR);

@@ -16,7 +16,7 @@ impl Design {
             l.refdes.push(refdes);
             l.count += pieces;
         };
-        for (id, p) in self.real_parts() {
+        for (id, p) in self.delivered_parts() {
             let def = self.def(id);
             if def.class == PartClass::TestPoint {
                 continue;
@@ -24,7 +24,7 @@ impl Design {
             let own = BomLine {
                 value: p.value,
                 description: def.brief.clone(),
-                footprint: self.footprint(id).name.clone(),
+                footprint: if def.on_board() { self.footprint(id).name.clone() } else { String::new() },
                 source: p.source.clone(),
                 ..Default::default()
             };

@@ -27,7 +27,7 @@ pub use firmware::{Firmware, board_header, build_firmware, firmware_files, heade
 pub use judge::{Overload, findings, overloads};
 pub use machine::{Played, Stand, Whole};
 pub use run::{At, Seconds, run_scenario, run_while};
-pub use session::{Heard, Injection, RunOptions, Session, SessionOptions, Snapshot};
+pub use session::{Broken, Heard, Injection, RunOptions, Session, SessionOptions, Snapshot};
 
 /// Files of the interfaces in `rt/`; every object of an executable sees them.
 pub const HEADERS: &[(&str, &str)] = &[

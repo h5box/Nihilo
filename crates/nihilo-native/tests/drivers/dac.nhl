@@ -1,0 +1,17 @@
+//! hal_dac_write
+//! needs HAL_HAS_DAC
+device Dac {
+    @chip
+    net OUT
+    mcu.dac(level) -- OUT
+    // The heaviest load that this suite asks of a chip
+    OUT -- load: Res(10k) -- GND
+    OUT -- mcu.adc(back)
+}
+scenario it for 200ms {
+    @on
+    expect term "quarter ok\nhalf ok\nmost ok\n" by 60ms
+    // It stays where it was put.
+    expect volts OUT 2.60V..2.68V from 70ms to 190ms
+    expect term "done"
+}

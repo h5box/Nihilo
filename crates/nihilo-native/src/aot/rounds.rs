@@ -34,8 +34,10 @@ pub struct Round {
     cost: Cost,
     /// Of each step, from the start of the round.
     starts: Vec<Cost>,
-    /// The lines of the cache, in the order in which they are used.
-    lines: Vec<u32>,
+    /// The lines of the caches, in the order in which they are used, and whether as data.
+    lines: Vec<(bool, u32)>,
+    /// The loads of data that use these: which step, and which of its operations.
+    held: BTreeSet<(usize, usize)>,
 }
 
 /// The loops of an image that only wait.
@@ -156,7 +158,7 @@ impl Search<'_> {
             Op::Set { .. } | Op::Math { .. } | Op::Test { .. } | Op::Compare { .. } | Op::Choose { .. } => true,
             Op::Pure { .. } | Op::Load { .. } | Op::Jump { .. } => true,
             Op::When(_) => i == 0,
-            Op::Store { .. } | Op::Special { .. } | Op::Event { .. } => false,
+            Op::Store { .. } | Op::Special { .. } | Op::Divisor(_) | Op::Event { .. } => false,
         });
         // The stack pointer is under observation.
         let still = inst.ops.iter().all(|op| op.result() != Some(self.about.roles.stack));
@@ -207,11 +209,25 @@ impl Round {
             before
         };
         let starts = steps.iter().map(step).collect();
-        let fetched = steps.iter().filter(|s| s.copied.is_none());
-        let mut lines: Vec<u32> = fetched.flat_map(|s| about.memory.lines(s.at, s.inst.length)).collect();
+        let (mut lines, mut held, mut known) = (Vec::new(), BTreeSet::new(), Known::default());
+        for (i, s) in steps.iter().enumerate() {
+            if s.copied.is_none() {
+                lines.extend(about.memory.lines(s.at, s.inst.length).map(|n| (false, n)));
+            }
+            for (n, op) in s.done().iter().enumerate() {
+                if let Op::Load { at, bytes, .. } = op
+                    && let Some(address) = known.of(at.base).map(|a| a.wrapping_add_signed(at.plus))
+                    && about.memory.flash(address, *bytes).is_some()
+                {
+                    held.insert((i, n));
+                    lines.extend(about.memory.data_lines(address, *bytes).map(|n| (true, n)));
+                }
+                known.after(op);
+            }
+        }
         lines.dedup();
         // A round has a length that fits `nh_ahead`.
-        (cost.cycles < 1 << 12 && cost.waits < 1 << 12).then_some(Round { steps, counts, cost, starts, lines })
+        (cost.cycles < 1 << 12 && cost.waits < 1 << 12).then_some(Round { steps, counts, cost, starts, lines, held })
     }
 
     /// The registers that `write` mentions.
@@ -288,19 +304,23 @@ impl Round {
             Value::Reg(r) => format!("nh_fixed({})", name(r)),
         };
         let mut body = String::new();
-        for ((s, needed), cost) in self.steps.iter().zip(&needed).zip(&self.starts) {
+        for (i, ((s, needed), cost)) in self.steps.iter().zip(&needed).zip(&self.starts).enumerate() {
             if let Some((at, word)) = s.copied {
                 let _ = writeln!(body, "            nh_still(&w, NH_COPY{}({at}), {word:#x}u);", s.inst.length);
             }
-            for (op, needed) in s.done().iter().zip(needed) {
-                if let Some(text) = foresee(op, &line, *needed, s.does, *cost) {
+            for (n, (op, needed)) in s.done().iter().zip(needed).enumerate() {
+                if let Some(text) = foresee(op, &line, *needed, s.does, *cost, self.held.contains(&(i, n))) {
                     let _ = writeln!(body, "            {text}");
                 }
             }
         }
         let (n, Cost { cycles, waits }) = (self.steps.len(), self.cost);
         // Rounds are all the same when what they fetch is in the cache.
-        let holds: String = self.lines.iter().map(|l| format!("nh_holds(lines, {l}u) && ")).collect();
+        let all = |data: &bool| if *data { "data_lines" } else { "lines" };
+        let mut holds: String = self.lines.iter().map(|(data, l)| format!("NH_HOLDS({}, {l}u) && ", all(data))).collect();
+        if self.lines.iter().any(|(data, _)| *data) {
+            holds.insert_str(0, "!c->bare && ");
+        }
         let _ = write!(
             out,
             "        if ({holds}NH_WORTH({again})) {{\n            nh_wait w = nh_ahead(c, left, {cycles}, {waits});\n            \
@@ -312,7 +332,7 @@ impl Round {
             let _ = writeln!(out, "            {} += skipped * {step:#x}u;", name(*r));
         }
         if !self.lines.is_empty() {
-            let uses: String = self.lines.iter().map(|l| format!(" NH_USE({l}u)")).collect();
+            let uses: String = self.lines.iter().map(|(data, l)| format!(" NH_USE{}({l}u)", if *data { "_DATA" } else { "" })).collect();
             let _ = writeln!(out, "            if (skipped) {{{uses} }}");
         }
         if let Some(values) = leave.filter(|v| !v.is_empty()) {
@@ -339,7 +359,7 @@ fn test_name(t: Test) -> (&'static str, bool) {
 }
 
 /// What an operation does to the lines. Its instruction begins `cost` after the round.
-fn foresee(op: &Op, line: &dyn Fn(Value) -> String, needed: bool, does: bool, cost: Cost) -> Option<String> {
+fn foresee(op: &Op, line: &dyn Fn(Value) -> String, needed: bool, does: bool, cost: Cost, held: bool) -> Option<String> {
     let only = |v: Value| format!("nh_only(&w, {})", line(v));
     let value = match *op {
         Op::When(Condition::Test(t, a, b)) => {
@@ -348,7 +368,9 @@ fn foresee(op: &Op, line: &dyn Fn(Value) -> String, needed: bool, does: bool, co
         }
         Op::When(Condition::Flags(f)) => return Some(format!("nh_while(&w, {}, {does});", flags_text(f, &|r| only(Value::Reg(r))))),
         Op::Load { bytes, signed, at, .. } => {
-            let look = format!("nh_look(c, &w, {}, {bytes}, {} + {} * c->wait)", plus(&only(at.base), at.plus), cost.cycles, cost.waits);
+            let here = if held { " | NH_HELD" } else { "" };
+            let look =
+                format!("nh_look(c, &w, {}, {bytes}{here}, {} + {} * c->wait)", plus(&only(at.base), at.plus), cost.cycles, cost.waits);
             match (needed, signed) {
                 (false, _) => return Some(format!("{look};")),
                 (true, true) => format!("nh_fixed((uint32_t)(int{}_t)nh_only(&w, {look}))", 8 * bytes),
@@ -371,7 +393,7 @@ fn foresee(op: &Op, line: &dyn Fn(Value) -> String, needed: bool, does: bool, co
         }
         Op::Choose { ref when, yes, no, .. } => format!("nh_fixed({})", choose_text(when, &only, yes, no)),
         Op::Pure { name, of: [a, b, c], .. } => format!("nh_fixed({name}({}, {}, {}))", only(a), only(b), only(c)),
-        Op::Jump { .. } | Op::Store { .. } | Op::Special { .. } | Op::Event { .. } => return None,
+        Op::Jump { .. } | Op::Store { .. } | Op::Special { .. } | Op::Divisor(_) | Op::Event { .. } => return None,
     };
     op.result().map(|to| format!("r_{} = {value};", name(to)))
 }

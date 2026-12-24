@@ -152,6 +152,27 @@ static bool is_target(const nh_talker *t) {
     return t->kind == NH_SPI && t->pins[3] >= 0;
 }
 
+int nh_talk_words(int part, int pin) {
+    for (int i = 0; i < nh_board.talkers; i++) {
+        const nh_talker_info *t = &nh_talkers[i];
+        if (t->part == part && t->kind == NH_SPI && t->pins[3] >= 0 && nh_parts[part].model->spi &&
+            (t->pins[0] == pin || t->pins[1] == pin)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+bool nh_talk_twice(const nh_device *d, int target) {
+    for (int i = 0; i < nh_board.talkers; i++) {
+        const nh_talker *c = talker_at(d, i);
+        if (c->clocked && c->kind == NH_SPI && way_at(d, i, target)->how != NOTHING) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* Pins through which a port sends, or hears; -1: none. */
 static void ends_of(const nh_talker *t, bool sends, int pin[2]) {
     pin[0] = pin[1] = -1;
@@ -626,7 +647,7 @@ static uint32_t in_ps(double seconds) {
 
 static nh_way seen(const view *v) {
     double mark = v->volts[0], space = v->volts[1];
-    nh_way w = {NOTHING, 0, 0, 0};
+    nh_way w = {.how = NOTHING};
     /* Between the levels it stays as it was. */
     bool high = mark >= v->up || space >= v->up, low = mark <= v->down || space <= v->down;
     if (!low) {
@@ -694,14 +715,15 @@ static bool takes_messages(const nh_device *d, int pin) {
         const nh_talker *t = talker_at(d, i);
         int in[2];
         ends_of(t, false, in);
-        if (t->kind && in[0] == pin && (t->relays || info->model->heard)) {
+        bool knows = t->kind == NH_SPI ? info->model->spi != NULL : info->model->heard != NULL;
+        if (t->kind && in[0] == pin && (t->relays || knows)) {
             return true;
         }
     }
     return false;
 }
 
-/* Whether somebody on these wires looks at the edges that come from port `out`. */
+/* Whether somebody on the wires of the last look_around() reads the edges that come from port `out`. */
 static bool wants_edges(nh_device *d, int out) {
     for (int i = 0; i < here.count; i++) {
         int node = here.node[i];
@@ -728,9 +750,9 @@ static void find_ways(nh_device *d, int from) {
     } todo[2 * HOPS];
     int count = 1, done = 0;
     todo[0].talker = from;
-    todo[0].way = (nh_way){CLEAN, 0, 0, 0};
+    todo[0].way = (nh_way){.how = CLEAN};
     for (int i = 0; i < nh_board.talkers; i++) {
-        *way_at(d, from, i) = (nh_way){NOTHING, 0, 0, 0};
+        *way_at(d, from, i) = (nh_way){.how = NOTHING};
     }
     talker_at(d, from)->edges = 0;
     for (; done < count; done++) {
@@ -763,9 +785,10 @@ static void find_ways(nh_device *d, int from) {
                 }
                 if (!known && count < 2 * HOPS) {
                     todo[count].talker = t->to[k];
-                    todo[count++].way = behind(w, (nh_way){CLEAN, 0, 0, 0}, t->later[k]);
+                    todo[count++].way = behind(w, (nh_way){.how = CLEAN}, t->later[k]);
                 }
             }
+            way_at(d, from, i)->through = passes_on && w.how != NOTHING;
             if (!passes_on && w.how != NOTHING) {
                 if (!nh_parts[nh_talkers[i].part].model->heard) {
                     if (!serial) {
@@ -785,7 +808,7 @@ static nh_way straight(nh_device *d, int from, int to) {
     source s = {-1, {from, -1}, false};
     int in[2] = {to, -1};
     if (from < 0 || to < 0 || !look_around(d, s) || !view_of(d, NH_UART, in, &v)) {
-        return (nh_way){NOTHING, 0, 0, 0};
+        return (nh_way){.how = NOTHING};
     }
     return seen(&v);
 }
@@ -800,7 +823,7 @@ static void find_targets(nh_device *d, int from) {
     const nh_talker *c = talker_at(d, from);
     for (int i = 0; i < nh_board.talkers; i++) {
         const nh_talker *t = talker_at(d, i);
-        nh_way none = {NOTHING, 0, 0, 0}, *to = way_at(d, from, i), *back = way_at(d, i, from);
+        nh_way none = {.how = NOTHING}, *to = way_at(d, from, i), *back = way_at(d, i, from);
         *to = *back = none;
         if (i == from || !is_target(t) || !is_on(d, i)) {
             continue;
@@ -817,6 +840,10 @@ static void find_targets(nh_device *d, int from) {
         *to = data;
         answer.mark = answer.space = sum(latest(answer), latest(clock));
         *back = answer;
+    }
+    source sck = {-1, {c->pins[0], -1}, false};
+    if (c->pins[0] >= 0 && look_around(d, sck) && (d->exact || wants_edges(d, from))) {
+        way_at(d, from, from)->aloud = CLEAN;
     }
 }
 
@@ -1207,11 +1234,12 @@ static void say_bit(nh_device *d, int i) {
     t->says_next = t->says_from + (nh_time)t->said * t->says_ps;
 }
 
-/* Whether what comes to this port now is told as a message. */
+/* Whether what comes to this port now is told as a message, to its model or to whom it passes it on. */
 static bool is_told(const nh_device *d, int to) {
     for (int i = 0; i < nh_board.talkers; i++) {
         const nh_talker *t = talker_at(d, i);
-        if (t->sending && is_serial(t->kind) && ((i == to && t->kind == NH_HALF) || way_at(d, i, to)->how)) {
+        if (t->sending && is_serial(t->kind) &&
+            ((i == to && t->kind == NH_HALF) || way_at(d, i, to)->how || way_at(d, i, to)->through)) {
             return true;
         }
     }
@@ -1470,7 +1498,7 @@ static void clock_through(nh_device *d, int from, int to, int until) {
 
 static bool is_selected(const nh_device *d, int to) {
     const nh_talker *t = talker_at(d, to);
-    return is_target(t) && t->selected && is_on(d, to);
+    return is_target(t) && t->selected && is_on(d, to) && nh_parts[nh_talkers[to].part].model->spi;
 }
 
 static int bits_so_far(const nh_device *d, const nh_talker *c) {
@@ -1504,6 +1532,7 @@ static void select_target(nh_device *d, int to, bool on) {
 }
 
 static void talk_next(nh_device *d);
+static void ask_at(nh_device *d, int first, int pins);
 
 void nh_talk_edge(nh_device *d, int part, int pin, bool high) {
     const nh_part_info *info = &nh_parts[part];
@@ -1530,6 +1559,36 @@ void nh_talk_ready(nh_device *d, int part) {
             select_target(d, i, true);
         }
     }
+    if (d->trains && nh_parts[part].model && nh_parts[part].model->pwm) {
+        ask_at(d, info->first_pin, info->pins);
+    }
+}
+
+/* A word for those who read edges. The first edge of the clock comes half a bit after the start, the last
+ * one with the end. With CPHA = 0 a bit is there before the first of its two edges and is read at it, with
+ * CPHA = 1 it comes with the first and is read at the second. */
+static void clock_edge(nh_device *d, int i) {
+    nh_talker *t = talker_at(d, i);
+    const nh_msg *m = &t->queue[0];
+    bool late = m->flags & NH_CPHA, low_first = m->flags & NH_LSB, odd = t->said & 1;
+    int bits = bits_of(m), edge = t->said, bit = (edge - 1) / 2;
+    if (edge && odd != late && (t->pins[2] < 0 || nh_circuit_level(nh_circuit_at(d), t->pins[2]))) {
+        t->samples |= 1u << (low_first ? bit : bits - 1 - bit);
+    }
+    bit = edge / 2;
+    if (odd == late && bit < bits && t->pins[1] >= 0) {
+        nh_put(d, t->pins[1], nth(nh_value(m), bits, bit, low_first) ? NH_HIGH : NH_LOW);
+    }
+    if (edge) {
+        nh_put(d, t->pins[0], odd != !!(m->flags & NH_CPOL) ? NH_HIGH : NH_LOW);
+    }
+    t->aloud = ++t->said <= t->says;
+    t->says_next = t->says_from + (nh_time)t->said * m->bit_ps / 2;
+}
+
+static bool is_mute(int talker) {
+    const nh_model *model = nh_parts[nh_talkers[talker].part].model;
+    return !model->spi && !model->edge;
 }
 
 static void begin_word(nh_device *d, int from) {
@@ -1543,6 +1602,9 @@ static void begin_word(nh_device *d, int from) {
     int selected = 0;
     for (int i = 0; i < nh_board.talkers; i++) {
         nh_talker *t = talker_at(d, i);
+        if (way_at(d, from, i)->how != NOTHING && is_target(t) && t->selected && is_on(d, i) && is_mute(i)) {
+            complain(d, i, "is selected, but its model takes neither words over SPI nor the edges of the clock", 0, 0);
+        }
         if (way_at(d, from, i)->how == NOTHING || !is_selected(d, i)) {
             continue;
         }
@@ -1558,6 +1620,15 @@ static void begin_word(nh_device *d, int from) {
         if (++selected == 2) {
             complain(d, i, "answers while another part on the same bus is selected too", 0, 0);
         }
+    }
+    c->aloud = way_at(d, from, from)->aloud;
+    c->wire = c->aloud && !selected;
+    if (c->aloud) {
+        c->clocked = true;
+        c->samples = 0;
+        c->said = 0;
+        c->says = (uint8_t)(2 * bits_of(m));
+        c->says_from = c->says_next = d->now;
     }
 }
 
@@ -1649,7 +1720,7 @@ static void finish(nh_device *d, int from) {
     if (t->kind == NH_SPI && !cut) {
         deliver_word(d, from);
     }
-    uint32_t answer = t->answer;
+    uint32_t answer = t->wire ? t->samples : t->answer;
     int kind = t->kind;
     nh_time after = is_can(t) ? quiet_after(t, &m) : is_usb(t) ? t->ends + USB_PAUSE * (nh_time)m.bit_ps : t->ends;
     memmove(t->queue, t->queue + 1, (NH_QUEUE - 1) * sizeof *t->queue);
@@ -1687,7 +1758,11 @@ static bool talker_due(nh_device *d) {
     for (int i = 0; i < nh_board.talkers; i++) {
         const nh_talker *t = talker_at(d, i);
         if (t->aloud && t->says_next == d->now) {
-            say_bit(d, i);
+            if (t->kind == NH_SPI) {
+                clock_edge(d, i);
+            } else {
+                say_bit(d, i);
+            }
             return true;
         }
         if (t->taking && t->takes_until == d->now) {
@@ -1711,11 +1786,11 @@ static bool talker_due(nh_device *d) {
 
 /* -------------------------------------------------------------- pulse trains */
 
-/* Whether everybody who hears this pin has pwm(), and nothing else hangs on it. */
+/* Whether everybody who hears this pin has pwm(), and nothing else hangs on it. In `exact` there are edges. */
 static bool all_know(const nh_device *d, int pin) {
     source s = {-1, {pin, -1}, false};
     int count = 0;
-    if (is_fixed(nh_pins[pin].net) || !gather(d, &s)) {
+    if (d->exact || is_fixed(nh_pins[pin].net) || !gather(d, &s)) {
         return false;
     }
     for (int i = 0; i < here.count; i++) {
@@ -1745,12 +1820,19 @@ static bool all_know(const nh_device *d, int pin) {
     return count > 0;
 }
 
-static void tell_train(nh_device *d, const nh_train *t) {
-    double hertz = t->period ? (double)NH_S / (double)t->period : 0;
+/* Whether everybody is content with that. */
+static bool tell_train(nh_device *d, const nh_train *t) {
+    const nh_pulses pulses = {
+        .start = t->start,
+        .hertz = t->period ? (double)NH_S / (double)t->period : 0,
+        .duty = t->period ? t->duty : 0,
+        .around = t->around,
+    };
+    bool content = true;
     source s = {-1, {t->pin, -1}, false};
     int found[4 * MOST], count = 0;
     if (!gather(d, &s)) {
-        return;
+        return true;
     }
     for (int i = 0; i < here.count; i++) {
         int node = here.node[i];
@@ -1762,65 +1844,30 @@ static void tell_train(nh_device *d, const nh_train *t) {
             }
         }
     }
-    const double duty = t->duty;
     for (int i = 0; i < count; i++) {
         int part = nh_pins[found[i]].part;
         const nh_model *m = nh_parts[part].model;
         if (m && m->pwm && nh_part_at(d, part)->on) {
             nh_saw_it(d, NH_TALK, NH_SAW_PWM, part, found[i] - nh_parts[part].first_pin);
             nh_enter(part, "pwm()");
-            m->pwm(nh_part_at(d, part), nh_state_at(d, part), found[i] - nh_parts[part].first_pin, hertz, duty);
+            content &= m->pwm(nh_part_at(d, part), nh_state_at(d, part), found[i] - nh_parts[part].first_pin, &pulses);
             nh_core_settle(d, part);
         }
     }
+    return content;
 }
 
-/* Pulses lie in the middle of their period. */
+/* The part of a period that is unlike its ends lies in the middle. */
 static void plan_pulse(nh_train *t) {
-    nh_time high = (nh_time)(t->duty * (double)t->period + 0.5);
-    t->rise = high > 0 ? t->start + (t->period - high) / 2 : NH_NEVER;
-    t->fall = high > 0 && high < t->period ? t->rise + high : NH_NEVER;
-    t->next = t->rise < t->start + t->period ? t->rise : t->start + t->period;
+    nh_time high = (nh_time)(t->duty * (double)t->period + 0.5), middle = t->around ? t->period - high : high;
+    nh_time from = t->start + (t->period - middle) / 2, to = from + middle;
+    bool never = middle <= 0 || middle >= t->period;
+    t->rise = never ? NH_NEVER : t->around ? to : from;
+    t->fall = never ? NH_NEVER : t->around ? from : to;
 }
-
-static bool train_due(nh_device *d) {
-    int i = 0;
-    while (i < d->trains && train_at(d, i)->next != d->now) {
-        i++;
-    }
-    if (i == d->trains) {
-        return false;
-    }
-    nh_train *t = train_at(d, i);
-    if (t->told) {
-        t->next = NH_NEVER;
-        const nh_train copy = *t;
-        if (!t->period) {
-            *t = *train_at(d, --d->trains);
-        }
-        tell_train(d, &copy);
-        return true;
-    }
-    if (d->now == t->rise) {
-        t->rise = NH_NEVER;
-        nh_put(d, t->pin, NH_HIGH);
-        t->next = t->fall != NH_NEVER ? t->fall : t->start + t->period;
-        return true;
-    }
-    if (d->now == t->fall) {
-        t->fall = NH_NEVER;
-        nh_put(d, t->pin, NH_LOW);
-        t->next = t->start + t->period;
-        return true;
-    }
-    t->start = d->now;
-    t->period = t->next_period;
-    t->duty = t->next_duty;
-    if (t->duty <= 0) {
-        nh_put(d, t->pin, NH_LOW);
-    }
-    plan_pulse(t);
-    return true;
+static void next_of_train(nh_train *t) {
+    nh_time end = t->start + t->period, first = t->rise < t->fall ? t->rise : t->fall;
+    t->next = first < end ? first : end;
 }
 
 static nh_train *train_of(nh_device *d, int pin) {
@@ -1832,6 +1879,102 @@ static nh_train *train_of(nh_device *d, int pin) {
     return NULL;
 }
 
+/* A period begins that is unlike the last one, or those who hear it want to be asked. */
+static bool agree(nh_device *d, const nh_train *t) {
+    const nh_train now = *t;
+    bool able = all_know(d, now.pin), content = able && tell_train(d, &now);
+    if (!content && (able || now.told)) {
+        nh_train over = now;
+        over.period = 0;
+        tell_train(d, &over);
+    }
+    return content;
+}
+
+static bool train_due(nh_device *d) {
+    int i = 0;
+    while (i < d->trains && train_at(d, i)->next != d->now) {
+        i++;
+    }
+    if (i == d->trains) {
+        return false;
+    }
+    nh_train *t = train_at(d, i);
+    if (!t->period) {
+        const nh_train copy = *t;
+        *t = *train_at(d, --d->trains);
+        tell_train(d, &copy);
+        return true;
+    }
+    if (d->now == t->rise || d->now == t->fall) {
+        bool high = d->now == t->rise;
+        *(high ? &t->rise : &t->fall) = NH_NEVER;
+        nh_put(d, t->pin, high ? NH_HIGH : NH_LOW);
+        next_of_train(t);
+        return true;
+    }
+    t->start = d->now;
+    t->period = t->next_period;
+    t->duty = t->next_duty;
+    t->around = t->next_around;
+    t->next = NH_NEVER;
+    if (t->ask) {
+        int pin = t->pin;
+        t->ask = false;
+        bool told = agree(d, t);
+        /* Whoever was told may have done something to it. */
+        t = train_of(d, pin);
+        if (!t) {
+            return true;
+        }
+        t->told = told;
+        if (t->next != NH_NEVER) {
+            return true;
+        }
+    }
+    bool high = t->duty >= 1 || (t->around && !t->told && t->duty > 0);
+    nh_put(d, t->pin, high ? NH_HIGH : NH_LOW);
+    if (!t->told) {
+        plan_pulse(t);
+        next_of_train(t);
+    }
+    return true;
+}
+
+/* Whether this output is high now, in the middle of its period. */
+static bool in_pulse(const nh_device *d, const nh_train *t) {
+    nh_train now = *t;
+    now.start += (d->now - t->start) / t->period * t->period;
+    plan_pulse(&now);
+    if (now.rise == NH_NEVER) {
+        return now.duty > 0.5;
+    }
+    bool middle = d->now >= (now.around ? now.fall : now.rise) && d->now < (now.around ? now.rise : now.fall);
+    return middle != now.around;
+}
+
+bool nh_talk_level(nh_device *d, int pin, nh_out *now) {
+    const nh_part_info *info = &nh_parts[nh_pins[pin].part];
+    const nh_train *train = train_of(d, pin);
+    if (train && train->period) {
+        *now = in_pulse(d, train) ? NH_HIGH : NH_LOW;
+        return true;
+    }
+    for (int i = info->first_talker; i < info->first_talker + info->talkers; i++) {
+        const nh_talker *t = talker_at(d, i);
+        int own[2], count;
+        ends_of(t, true, own);
+        if (!t->sending || t->cut || !is_serial(t->kind) || is_pair(t->kind) || own[0] != pin) {
+            continue;
+        }
+        uint32_t levels = levels_of(&t->queue[0], &count);
+        nh_time bit = (d->now - t->begun) / t->queue[0].bit_ps;
+        *now = bit >= (nh_time)count || (levels >> bit & 1) ? NH_HIGH : NH_LOW;
+        return true;
+    }
+    return false;
+}
+
 void nh_train_ends(nh_device *d, int pin) {
     nh_train *t = d->trains ? train_of(d, pin) : NULL;
     if (!t) {
@@ -1839,12 +1982,44 @@ void nh_train_ends(nh_device *d, int pin) {
     }
     if (t->told) {
         t->period = 0;
-        t->duty = 0;
-        t->next = nh_time_of(d);
+        t->start = t->next = nh_time_of(d);
     } else {
         *t = *train_at(d, --d->trains);
     }
     talk_next(d);
+}
+
+/* Those who are told of a pulse train hear of it again when its next period begins. */
+static void ask_again(nh_device *d, nh_train *t) {
+    nh_time now = nh_time_of(d);
+    t->ask = true;
+    if (t->told && t->period && t->next == NH_NEVER) {
+        t->next = t->start + ((now - t->start) / t->period + 1) * t->period;
+    }
+}
+
+/* Asks again for what comes to these pins of a part. */
+static void ask_at(nh_device *d, int first, int pins) {
+    bool any = false;
+    for (int i = 0; i < d->trains; i++) {
+        nh_train *t = train_at(d, i);
+        source s = {-1, {t->pin, -1}, false};
+        if (!t->period || !gather(d, &s)) {
+            continue;
+        }
+        for (int k = 0; k < here.count; k++) {
+            for (int pin = first; pin < first + pins; pin++) {
+                if (nh_pins[pin].input && nh_pins[pin].net == here.node[k] && pin != t->pin) {
+                    ask_again(d, t);
+                    any = true;
+                    break;
+                }
+            }
+        }
+    }
+    if (any) {
+        talk_next(d);
+    }
 }
 
 /* --------------------------------------------------------- for the scheduler */
@@ -1856,7 +2031,7 @@ void nh_talk_due(nh_device *d) {
     talk_next(d);
 }
 
-/* Before the model is told. What a part was saying breaks off when its supply goes. */
+/* Before the model is told. What a part was saying breaks off when its supply goes, and so do its pulses. */
 void nh_talk_power(nh_device *d, int part) {
     const nh_part_info *info = &nh_parts[part];
     d->wiring++;
@@ -1871,12 +2046,8 @@ void nh_talk_power(nh_device *d, int part) {
             begin_talker(d, i);
         }
     }
-    for (int i = 0; i < d->trains;) {
-        if (nh_pins[train_at(d, i)->pin].part == part) {
-            *train_at(d, i) = *train_at(d, --d->trains);
-        } else {
-            i++;
-        }
+    for (int pin = info->first_pin; pin < info->first_pin + info->pins; pin++) {
+        nh_train_ends(d, pin);
     }
     talk_next(d);
 }
@@ -1980,6 +2151,10 @@ void nh_pass(nh_part *p, int from, int to, nh_time delay, bool on) {
     if (t->to[free] >= 0 && t->to[free] != k) {
         nh_die("`%s`: nh_pass() from port %d to more than two others", nh_parts[p->index].path, from);
     }
+    /* What the model has said since at `to` stays when it only says the same again. */
+    if (t->relays && (on ? t->to[free] == k && t->later[free] == delay : t->to[free] < 0)) {
+        return;
+    }
     t->to[free] = on ? k : -1;
     t->later[free] = delay;
     t->relays = true;
@@ -2001,6 +2176,9 @@ void nh_attach(nh_part *p, int port, nh_wire kind, const int pins[4]) {
     if (!p->on) {
         return;
     }
+    if (t->aloud && t->kind == NH_SPI && t->pins[0] >= 0) { /* the clock goes back to its rest */
+        nh_put(d, t->pins[0], t->queue[0].flags & NH_CPOL ? NH_HIGH : NH_LOW);
+    }
     begin_talker(d, i);
     t->kind = (uint8_t)kind;
     for (int k = 0; k < 4; k++) {
@@ -2015,41 +2193,76 @@ void nh_attach(nh_part *p, int port, nh_wire kind, const int pins[4]) {
     talk_next(d);
 }
 
-void nh_pwm(nh_part *p, int pin, double hertz, double duty) {
-    nh_device *d = nh_acting(p, "nh_pwm");
+static void pulse(nh_part *p, const char *service, int pin, double hertz, double duty, bool around) {
+    nh_device *d = nh_acting(p, service);
     const nh_part_info *info = &nh_parts[p->index];
     if (pin < 0 || pin >= info->pins || !nh_pins[info->first_pin + pin].sends) {
-        nh_die("`%s`: nh_pwm() for pin %d, which has no output", info->path, pin);
+        nh_die("`%s`: %s() for pin %d, which has no output", info->path, service, pin);
     }
     if (!(hertz > 0 && hertz <= 1e8) || !(duty >= 0 && duty <= 1)) {
-        nh_die("`%s`: nh_pwm() with %g Hz and a duty of %g", info->path, hertz, duty);
+        nh_die("`%s`: %s() with %g Hz and a duty of %g", info->path, service, hertz, duty);
     }
     if (!p->on) {
         return;
     }
     int n = info->first_pin + pin;
+    if (duty > 0) {
+        nh_raises(d, n);
+    }
     nh_time now = nh_time_of(d), period = (nh_time)((double)NH_S / hertz + 0.5);
     nh_train *t = train_of(d, n);
-    if (t && !t->told && t->period) {
-        t->next_period = period;
-        t->next_duty = duty;
-        return;
-    }
     if (!t) {
         if (d->trains == NH_TRAINS) {
-            nh_die("`%s`: nh_pwm() for more than %d pins at once", info->path, NH_TRAINS);
+            nh_die("`%s`: %s() for more than %d pins at once", info->path, service, NH_TRAINS);
         }
         t = train_at(d, d->trains++);
-        *t = (nh_train){.pin = n, .told = all_know(d, n)};
+        *t = (nh_train){.pin = n};
+    } else if (t->period && t->next_period == period && t->next_duty == duty && t->next_around == around) {
+        return;
     }
-    t->start = now;
-    t->period = t->next_period = period;
-    t->duty = t->next_duty = duty;
-    nh_put(d, n, t->told && duty >= 1 ? NH_HIGH : NH_LOW);
+    bool begins = !t->period || now == t->start;
+    t->next_period = period;
+    t->next_duty = duty;
+    t->next_around = around;
+    if (!t->period) {
+        t->period = period;
+        t->start = now;
+        t->ask = true;
+    }
     if (t->told) {
+        ask_again(d, t);
+    }
+    if (begins) {
+        t->rise = t->fall = NH_NEVER;
         t->next = now;
-    } else {
-        plan_pulse(t);
     }
     talk_next(d);
+}
+
+void nh_pwm(nh_part *p, int pin, double hertz, double duty) {
+    pulse(p, "nh_pwm", pin, hertz, duty, false);
+}
+
+void nh_pwm_around(nh_part *p, int pin, double hertz, double duty) {
+    pulse(p, "nh_pwm_around", pin, hertz, duty, true);
+}
+
+bool nh_pulses_heard(nh_part *p, int pin) {
+    nh_device *d = nh_acting(p, "nh_pulses_heard");
+    const nh_part_info *info = &nh_parts[p->index];
+    if (pin < 0 || pin >= info->pins || !nh_pins[info->first_pin + pin].sends) {
+        nh_die("`%s`: nh_pulses_heard() for pin %d, which has no output", info->path, pin);
+    }
+    return p->on && all_know(d, info->first_pin + pin);
+}
+
+void nh_pulses_again(nh_part *p, int pin) {
+    nh_device *d = nh_acting(p, "nh_pulses_again");
+    const nh_part_info *info = &nh_parts[p->index];
+    if (pin < 0 || pin >= info->pins || !nh_pins[info->first_pin + pin].input) {
+        nh_die("`%s`: nh_pulses_again() for pin %d, which is no input", info->path, pin);
+    }
+    if (p->on) {
+        ask_at(d, info->first_pin + pin, 1);
+    }
 }

@@ -158,18 +158,19 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
     for part in 0..written {
         let def = e.parts[part].template.def.clone();
         for need in &def.needs {
-            let Need::Decoupling { pin, farads, within_mm } = *need else { continue };
+            let Need::Decoupling { pin, to, farads, within_mm, .. } = *need else { continue };
             let net = g.of_pin(e, part, pin);
             if net.is_none() && def.pins[pin].kind == PinKind::PowerIn {
                 continue; // `check` reports the missing supply.
             }
+            let other = to.map_or(Some(ground), |to| g.of_pin(e, part, to));
             // Capacitors between the right two nets that the source wrote.
             let candidates: Vec<usize> = (0..written)
                 .filter(|&c| e.parts[c].template.def.class == PartClass::Capacitor)
                 .filter(|&c| {
                     let value = parts[c].as_ref().and_then(|r| r.value).map_or(0.0, |v| v.value);
                     let ends = [g.of_pin(e, c, 0), g.of_pin(e, c, 1.min(e.parts[c].template.def.pins.len() - 1))];
-                    value >= 0.5 * farads && net.is_some() && ends.contains(&net) && ends.contains(&Some(ground))
+                    value >= 0.5 * farads && net.is_some() && other.is_some() && ends.contains(&net) && ends.contains(&other)
                 })
                 .collect();
             let is_here =
@@ -189,15 +190,17 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
             let name = &def.pins[pin].name;
             let path = free(e, format!("{owner}.c_{}", name.to_lowercase()));
             let supply = e.pin_terminal(part, pin);
-            add_passive(e, cap, path.clone(), farads, (supply, terminal_on(&g, ground)), (part, Some(pin), within_mm), "I001");
+            let end = to.map_or_else(|| terminal_on(&g, ground), |to| e.pin_terminal(part, to));
+            add_passive(e, cap, path.clone(), farads, (supply, end), (part, Some(pin), within_mm), "I001");
             let mut why = format!("{} asks for it within {within_mm}mm of the pin", def.name);
             let anywhere = |c: &&usize| !e.parts[**c].hints.iter().any(|h| matches!(h, PlacementHint::Near { .. }));
             if let Some(c) = candidates.iter().find(anywhere) {
                 let c = &e.parts[*c].path;
                 why += &format!("; to use {c} for this, write `place {c} near {owner}.{name}` in `board`");
             }
+            let end = to.map_or("ground".into(), |to| format!("{owner}.{}", def.pins[to].name));
             notes.push(
-                Diag::note("I001", format!("added {} from {owner}.{name} to ground", format_si(farads, Unit::Farad)))
+                Diag::note("I001", format!("added {} from {owner}.{name} to {end}", format_si(farads, Unit::Farad)))
                     .at_opt(e.parts[part].at.as_ref())
                     .about(path)
                     .help(why),

@@ -69,7 +69,7 @@ static void arrange(uint32_t plan, const hal_pin *pins, uint32_t count, uint32_t
             if ((plan >> i & 1) != k)
                 continue;
             uint32_t channel = adc_channel(adc, pins[i]);
-            adc_sampling(adc, channel, i < currents ? SAMPLE_12_5 : SAMPLE_47_5);
+            adc_sampling(adc, channel, i < currents ? SAMPLE_12_5 : SAMPLE_24_5);
             sequence |= channel << (9 + 6 * ranks++);
             m.from[i] = ADC_JDR(adc, ranks);
             hal_pin_mode(pins[i], HAL_ANALOG);

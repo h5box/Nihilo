@@ -1,6 +1,7 @@
 /* timer.c - waveforms, triggers, inputs and the break of the timers. RM chapters 29 and 30. */
 #include "rig.h"
 
+#include <math.h>
 #include <stdio.h>
 
 enum { CEN = 1, UDIS = 2, URS = 4, OPM = 8, DIR = 16, CENTRED = 32, ARPE = 128 };
@@ -405,6 +406,124 @@ TEST(not_modelled) {
     expect_fault("switched to centre-aligned mode");
 }
 
+/* ------------------------------------------------------- pulses as a whole */
+
+enum { SAMPLES = 400 };
+typedef struct setting {
+    uint32_t cms, arr, psc, rcr, ccr, mode, enable, dead;
+} setting;
+
+static bool shown(int pin, nh_time later) {
+    bench_train t = bench_pulses(b, pin);
+    if (!t.hertz)
+        return bench_level(b, pin);
+    double period = 1e12 / t.hertz, high = period * t.duty;
+    double at = fmod((double)(bench_now(b) - later - t.at), period);
+    return t.around ? at < high / 2 || at >= period - high / 2 : at >= (period - high) / 2 && at < (period + high) / 2;
+}
+
+/* The levels at PA8 and PB13 at random moments, while the program writes new widths */
+static void samples(const setting *s, uint32_t seed, bool heard, uint8_t *levels) {
+    start();
+    const int pins[] = {PIN_PA8, PIN_PB13};
+    for (int i = 0; i < 2; i++)
+        bench_hears_pulses(b, pins[i], heard);
+    pin_function(A, 8, 6);
+    pin_function(B, 13, 6);
+    set(PSC(TIM1), s->psc);
+    set(ARR(TIM1), s->arr);
+    set(RCR(TIM1), s->rcr);
+    set(CCR(TIM1, 1), s->ccr);
+    set(CCMR(TIM1, 1), s->mode);
+    set(CCER(TIM1), s->enable);
+    set(BDTR(TIM1), MOE | OSSI | OSSR | s->dead);
+    set(CR1(TIM1), ARPE | s->cms << 5);
+    set(EGR(TIM1), 1);
+    run_for(1003);
+    set_bits(CR1(TIM1), CEN);
+    nh_time period = (nh_time)(2 * s->arr * (s->psc + 1) * FS_CYCLE / 1e3), dead = (nh_time)(s->dead * FS_CYCLE / 1e3);
+    run_for(2 * period);
+    for (int k = 0; k < SAMPLES; k++) {
+        uint32_t cycles = 1 + random_below(&seed, 2 * s->arr);
+        run_for((nh_time)(cycles * FS_CYCLE / 1e3));
+        for (int i = 0; i < 2; i++)
+            levels[2 * k + i] = shown(pins[i], heard && (s->enable & 5) == 5 ? dead / 2 : 0);
+        if (!s->dead && random_below(&seed, 6) == 0)
+            set(CCR(TIM1, 1), random_below(&seed, s->arr + 2));
+        if (!s->dead && random_below(&seed, 40) == 0)
+            set(BDTR(TIM1), get(BDTR(TIM1)) ^ MOE);
+        if (!s->dead && random_below(&seed, 40) == 0)
+            set(CNT(TIM1), random_below(&seed, s->arr));
+    }
+    if (heard) /* there was something to compare */
+        CHECK(bench_pulses(b, PIN_PA8).times > 0 || bench_pulses(b, PIN_PB13).times > 0);
+    rig_end();
+}
+
+/* Trains have the levels that the edges have, but for half a dead time. */
+TEST(trains_are_what_edges_are) {
+    uint32_t seed = 11;
+    uint8_t edges[2 * SAMPLES], trains[2 * SAMPLES];
+    static const uint8_t enables[] = {1, 4, 5, 5, 5, 7, 13, 15};
+    for (int round = 0; round < 60; round++) {
+        setting s = {.cms = 1 + random_below(&seed, 3),
+                     .arr = 60 + random_below(&seed, 300),
+                     .psc = random_below(&seed, 2),
+                     .rcr = random_below(&seed, 3),
+                     .mode = random_below(&seed, 2) ? PWM1 : PWM2,
+                     .enable = enables[random_below(&seed, 8)],
+                     .dead = random_below(&seed, 2) ? 0 : 2 * random_below(&seed, 15)};
+        s.ccr = random_below(&seed, s.arr + 2);
+        samples(&s, seed, false, edges);
+        samples(&s, seed, true, trains);
+        int wrong = 0;
+        for (int i = 0; i < 2 * SAMPLES; i++)
+            wrong += edges[i] != trains[i];
+        /* A sample may fall on an edge, which stands on a cycle. */
+        if (wrong > 2 * SAMPLES / 50) {
+            printf("round %d: cms %u arr %u psc %u rcr %u ccr %u mode %x ccer %x dead %u: %d wrong\n", round,
+                   (unsigned)s.cms, (unsigned)s.arr, (unsigned)s.psc, (unsigned)s.rcr, (unsigned)s.ccr,
+                   (unsigned)s.mode, (unsigned)s.enable, (unsigned)s.dead, wrong);
+            CHECK(false);
+            return;
+        }
+    }
+}
+
+/* As long as nothing changes nobody is told, nor is the chip woken. */
+TEST(trains_cost_nothing) {
+    setting s = {.cms = 1, .arr = 4250, .rcr = 1, .ccr = 1000, .mode = PWM1, .enable = 5};
+    uint8_t levels[2 * SAMPLES];
+    samples(&s, 1, true, levels);
+    start();
+    bench_hears_pulses(b, PIN_PA8, true);
+    pin_function(A, 8, 6);
+    set(ARR(TIM1), 4250);
+    set(RCR(TIM1), 1);
+    set(CCR(TIM1, 1), 1000);
+    set(CCMR(TIM1, 1), PWM1);
+    set(CCER(TIM1), 1);
+    set(BDTR(TIM1), MOE);
+    set(CR1(TIM1), ARPE | CENTRED);
+    set(EGR(TIM1), 1);
+    set_bits(CR1(TIM1), CEN);
+    run_for(200 * NH_US);
+    int told = bench_pulses(b, PIN_PA8).times, woken = rig_wakes();
+    CHECK(told == 1);
+    CHECK_NEAR(bench_pulses(b, PIN_PA8).hertz, 20e3, 0.01); /* a cycle is a whole number of femtoseconds */
+    CHECK_NEAR(bench_pulses(b, PIN_PA8).duty, 1000. / 4250, 1e-12);
+    run_for(10 * NH_MS);
+    CHECK(bench_pulses(b, PIN_PA8).times == told && rig_wakes() - woken <= 1);
+    set(CCR(TIM1, 1), 2000);
+    run_for(60 * NH_US);
+    CHECK(bench_pulses(b, PIN_PA8).times == told + 1);
+    CHECK_NEAR(bench_pulses(b, PIN_PA8).duty, 2000. / 4250, 1e-12);
+    /* An open drain is no output for pulses. */
+    set_bits(OTYPER(A), BIT(8));
+    run_for(60 * NH_US);
+    CHECK(bench_pulses(b, PIN_PA8).hertz == 0);
+}
+
 int main(void) {
     RUN(against_single_steps);
     RUN(motor_waveform);
@@ -416,6 +535,8 @@ int main(void) {
     RUN(capture);
     RUN(timers_in_a_chain);
     RUN(cost);
+    RUN(trains_are_what_edges_are);
+    RUN(trains_cost_nothing);
     RUN(not_modelled);
     return verdict();
 }

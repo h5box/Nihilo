@@ -148,6 +148,14 @@ int main(void) {
 #ifdef BOARD_RUN
     hal_pin_mode(BOARD_RUN, HAL_OUT);
 #endif
+#ifdef ALONE
+    /* Nobody is there to ask: it does the work of both. */
+    for (char letter = 'a';; letter = (char)(letter == 'z' ? 'a' : letter + 1)) {
+        hal_sleep_ms(5);
+        say(&letter, 1);
+        hal_pin_write(BOARD_RUN, letter >= 'j' || hal_pin_read(BOARD_RUN));
+    }
+#endif
     for (;;) {
         int got = hal_uart_get(BOARD_LINK);
         if (got < 0) {
@@ -266,24 +274,59 @@ fn a_bus_between_boards_is_like_one_on_a_board() {
     assert!(starts > 0.05 && starts < 0.07 && *track.angle.last().unwrap() > 0.05, "{starts} {:?}", track.angle.last());
 }
 
+/// One joint with nobody beside it.
+const ALONE: &str = "use hears
+machine Alone {
+    link base { box 80mm x 80mm x 60mm; mass 1kg }
+    n0: Hears(ALONE: 1) { on base }
+    link arm0 { box 20mm x 20mm x 60mm; mass 50g }
+    joint j0 from base to arm0 {
+        hinge z
+        at 0mm 0mm 60mm
+        range -4000deg..4000deg
+        drive n0/m.SHAFT ratio 20
+        safe coast
+    }
+}
+scenario talk for 100ms {
+    at 0ms set n0/bench.volts 3.3V
+    at 0ms set n0/drive.volts 6V
+}
+";
+
+/// Seconds of this computer for one second of the machine while all motors run and somebody talks.
+fn pace(made: &Made) -> f64 {
+    let mut sc = made.with("talk", &[]);
+    let short = made.play(&sc, Fidelity::Fast, &[]).report.host_seconds;
+    sc.duration = 0.3;
+    let long = made.play(&sc, Fidelity::Fast, &[]);
+    for j in &made.stand.moving.joints {
+        assert!(long.motion.links[*j].angle.last().unwrap().abs() > 0.02);
+    }
+    (long.report.host_seconds - short) / 0.2
+}
+
 #[test]
 fn six_units_on_one_bus() {
-    let seconds = |joints: usize| {
-        let began = std::time::Instant::now();
-        let made = chained(&format!("bus-{joints}"), &chain(joints));
-        println!("{joints} built in {:?}", began.elapsed());
-        let p = made.play(&made.with("talk", &[]), Fidelity::Fast, &[]);
-        // Beside the receiver of the first joint everything is heard but what that joint says itself.
-        let asked = heard(&p).1.replace(|c: char| c.is_uppercase(), "");
-        assert!(asked.to_uppercase().starts_with(heard(&p).0), "{:?}", heard(&p));
-        assert_eq!(heard(&p).1.contains('B'), joints > 1);
-        assert!(heard(&p).0.starts_with("ABCDEFGHIJK"), "{:?}", heard(&p));
-        for j in &made.stand.moving.joints {
-            assert!(*p.motion.links[*j].angle.last().unwrap() > 0.02);
-        }
-        p.report.host_seconds / 0.1
-    };
-    println!("host seconds per second: 2 units {:.2}, 6 units {:.2}", seconds(1), seconds(5));
+    let paces: Vec<f64> = [0, 1, 5]
+        .map(|joints| {
+            if joints == 0 {
+                return pace(&chained("bus-alone", ALONE));
+            }
+            let made = chained(&format!("bus-{joints}"), &chain(joints));
+            let p = made.play(&made.with("talk", &[]), Fidelity::Fast, &[]);
+            // Beside the receiver of the first joint everything is heard but what that joint says itself.
+            let asked = heard(&p).1.replace(|c: char| c.is_uppercase(), "");
+            assert!(asked.to_uppercase().starts_with(heard(&p).0), "{:?}", heard(&p));
+            assert_eq!(heard(&p).1.contains('B'), joints > 1);
+            assert!(heard(&p).0.starts_with("ABCDEFGHIJK"), "{:?}", heard(&p));
+            for j in &made.stand.moving.joints {
+                assert!(*p.motion.links[*j].angle.last().unwrap() > 0.02);
+            }
+            pace(&made)
+        })
+        .to_vec();
+    println!("host seconds per second: 1 unit {:.2}, 2 units {:.2}, 6 units {:.2}", paces[0], paces[1], paces[2]);
 }
 
 #[test]

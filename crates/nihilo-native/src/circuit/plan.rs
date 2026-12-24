@@ -280,12 +280,22 @@ impl<'d> Plan<'d> {
         &self.design.def(r.part).pins[r.pin]
     }
     /// The supply pin of a part with a behavioural supply.
-    pub fn behaviour_supply(&self, part: PartId) -> Option<usize> {
+    fn behaviour_supply(&self, part: PartId) -> Option<usize> {
         self.design.def(part).behavior.as_ref()?.supply
+    }
+    /// Where the current of a part with a model enters it: at the supply that starts and stops the model,
+    /// or at the only one it has if it is there without a supply too, as a motor is.
+    fn fed_at(&self, part: PartId) -> Option<usize> {
+        let def = self.design.def(part);
+        def.behavior.as_ref()?;
+        self.behaviour_supply(part).or_else(|| {
+            let mut fed = (0..def.pins.len()).filter(|&i| def.pins[i].kind == PinKind::PowerIn);
+            fed.next().filter(|_| fed.next().is_none())
+        })
     }
     /// Current into this end of an element enters its part at the supply pin.
     pub fn is_supply_terminal(&self, e: &PlacedElement, terminal: usize) -> bool {
-        self.behaviour_supply(e.part).is_some_and(|pin| self.definition(e).nodes[terminal] == Node::Pin(pin))
+        self.fed_at(e.part).is_some_and(|pin| self.definition(e).nodes[terminal] == Node::Pin(pin))
     }
 
     fn place_elements(&mut self) {
@@ -303,8 +313,8 @@ impl<'d> Plan<'d> {
                         }),
                     })
                     .collect();
-                let measured = index == 0 && self.behaviour_supply(part).is_none();
-                let harness = self.design.def(part).is_virtual();
+                let measured = index == 0 && self.fed_at(part).is_none();
+                let harness = !self.design.def(part).on_board();
                 self.elements.push(PlacedElement {
                     part,
                     index,
@@ -337,7 +347,7 @@ impl<'d> Plan<'d> {
                     net: self.numbers.net(r),
                     high,
                     low,
-                    enters: supply.is_some() && supply == self.behaviour_supply(part),
+                    enters: supply.is_some() && supply == self.fed_at(part),
                     volts: nominal.unwrap_or(3.3),
                     guard: if def.is_virtual() { Guard::None } else { guard(q) },
                     lenient: lenient.contains(&r),
@@ -353,7 +363,7 @@ impl<'d> Plan<'d> {
             let def = self.design.def(part);
             let q = &def.pins[p.r.pin];
             let feeds = def.pins.iter().any(|x| x.supply.as_deref() == Some(&q.name));
-            if q.kind == PinKind::PowerIn || feeds || self.behaviour_supply(part) == Some(p.r.pin) {
+            if q.kind == PinKind::PowerIn || feeds || self.fed_at(part) == Some(p.r.pin) {
                 self.loads.push(Load { pin: number, part, from: p.net, to: p.low, amps: None, heat: None });
             }
         }
@@ -431,7 +441,7 @@ impl<'d> Plan<'d> {
         let mut touches: Vec<(NodeId, NodeId)> = Vec::new();
         let mut found = Vec::new();
         for e in &self.elements {
-            if !matches!(e.kind, Nmos | Pmos | Diode | Inductor | Switch | Bridge | Pmsm | Dcmotor) {
+            if !matches!(e.kind, Nmos | Pmos | Npn | Pnp | Diode | Inductor | Switch | Bridge | Pmsm | Dcmotor | Battery) {
                 continue;
             }
             for (a, b) in e.kind.ways().iter().map(|(a, b)| (e.nodes[*a], e.nodes[*b])) {
@@ -785,7 +795,7 @@ impl<'d> Plan<'d> {
             for pin in self.ties[c.ties.clone()].iter().filter(|t| t.kind == TieKind::Load).filter_map(|t| t.pin) {
                 let p = &self.pins[pin];
                 kinds.insert(MeterKind::Heat(p.r.part));
-                if self.behaviour_supply(p.r.part) == Some(p.r.pin) {
+                if self.fed_at(p.r.part) == Some(p.r.pin) {
                     kinds.insert(MeterKind::Amps(p.r.part));
                 }
             }
@@ -801,7 +811,7 @@ impl<'d> Plan<'d> {
         }
         for i in 0..self.loads.len() {
             let (part, pin) = (self.loads[i].part, self.pins[self.loads[i].pin].r.pin);
-            let kinds = [(self.behaviour_supply(part) == Some(pin)).then_some(MeterKind::Amps(part)), Some(MeterKind::Heat(part))];
+            let kinds = [(self.fed_at(part) == Some(pin)).then_some(MeterKind::Amps(part)), Some(MeterKind::Heat(part))];
             let tie = self.ties.iter().find(|t| t.kind == TieKind::Load && t.pin == Some(self.loads[i].pin));
             let found = match tie.map(|t| t.cluster) {
                 Some(k) => kinds.map(|kind| self.meter(k, kind?)),
@@ -842,19 +852,24 @@ impl PlacedElement {
     /// loses capacitance under bias is a matter of values, so any may bend.
     pub fn bends(&self) -> bool {
         use ElementKind::*;
-        matches!(self.kind, Capacitor | Diode | Nmos | Pmos | Ldo | Load | Bridge)
+        matches!(self.kind, Capacitor | Diode | Nmos | Pmos | Npn | Pnp | Ldo | Load | Bridge | Opamp | Sense | Battery)
     }
     /// The current grows exponentially with a voltage, somewhere.
     pub fn is_steep(&self) -> bool {
-        matches!(self.kind, ElementKind::Diode | ElementKind::Nmos | ElementKind::Pmos)
+        use ElementKind::*;
+        matches!(self.kind, Diode | Nmos | Pmos | Npn | Pnp)
     }
 }
 
-/// Currents that go on by themselves in an element of this kind.
+/// Currents and other quantities that go on by themselves in an element of this kind.
 pub fn currents(kind: ElementKind) -> usize {
     match kind {
         ElementKind::Inductor | ElementKind::Dcmotor => 1,
         ElementKind::Pmsm => 3,
+        // The voltage of its slow part, and the charge that it has given.
+        ElementKind::Battery => 2,
+        // What it wants to put out.
+        ElementKind::Opamp | ElementKind::Sense => 1,
         _ => 0,
     }
 }

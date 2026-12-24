@@ -1,0 +1,18 @@
+# Sensirion, SHT4x datasheet, version 7.3, June 2026
+part,what,pin,low,high,page
+# The only statement is "Max. voltage on any pin: VSS-0.3 V ... VDD+0.3 V": no absolute maximum in volts for VDD itself.
+Sht40,absolute,VDD,-0.3V,-,10
+Sht40,operating,VDD,1.08V,3.6V,9
+Sht40,over-supply,SDA SCL,,0.3V,10
+# No limit stated; largest consumption 100 mA max with the 200 mW heater (p9).
+Sht40,amps,,,,-
+Sht40,peak-amps,,,,-
+Sht40,volts,,,,-
+Sht40,watts,,,,-
+# Typical, simulated; heater off, die pad not soldered (recommended). Heater on 357; die pad soldered 246 / 308.
+Sht40,theta-ja,,,297C/W,17
+Sht40,junction,,,,-
+# Recommended normal range 5 to 60 C (p7).
+Sht40,ambient,,-40C,125C,10
+Sht40,esd-hbm,,,2kV,10
+Sht40,esd-contact,,,,-
