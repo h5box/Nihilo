@@ -274,9 +274,10 @@ mod tests {
     #[test]
     fn doubts_end_with_the_runs() {
         let mut project = Project::detached();
-        let text = "device X { net GND ground; scenario a 1s {}; scenario b 1s {} }";
+        let text = "device X { net GND ground }\nscenario a for 1s {}\nscenario b for 1s {}\n";
         project.overlay.insert("hw/main.nhl".into(), text.into());
-        let design = nihilo_lang::compile(&project).design.unwrap();
+        let c = nihilo_lang::compile(&project);
+        let design = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
         let run = |scenario: &str, passed| SimReport {
             scenario: scenario.into(),
             fidelity: Fidelity::Fast,
