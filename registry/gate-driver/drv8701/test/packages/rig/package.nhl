@@ -70,8 +70,8 @@ module Stage {
     u.GND -- gnd
     u.VREF -- vref
     u.IDRIVE -- idrive
-    u.CPL -- cfly: Cap(100nF, volts: 50V) -- u.CPH
-    u.VCP -- cvcp: Cap(1uF, volts: 16V) -- vm
+    u.CPL -- cfly: Cap(100nF, volts: 50V) { near u.CPH within 5mm } -- u.CPH
+    u.VCP -- cvcp: Cap(1uF, volts: 16V) { near u.VCP within 5mm } -- vm
     u.AVDD -- cavdd: Cap(1uF) -- gnd
     u.DVDD -- cdvdd: Cap(1uF) -- gnd
     u.DVDD -- rfault: Res(10k) -- u.nFAULT

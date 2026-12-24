@@ -577,8 +577,8 @@ void nh_talk_due(nh_device *d);
 void nh_talk_power(nh_device *d, int part);
 /* It is on, and its power() has returned. */
 void nh_talk_ready(nh_device *d, int part);
-/* The target of SPI that takes words at this clock or data pin, or -1; and whether the edges there are those
- * of words, which it gets as such. */
+/* The target of SPI that takes words at this clock or data pin, or the serial port that takes characters, or -1;
+ * and whether the edges there are those of a message, which it gets as such. */
 int nh_talk_words(int part, int pin);
 bool nh_talk_twice(const nh_device *d, int target);
 void nh_talk_edge(nh_device *d, int part, int pin, bool high);

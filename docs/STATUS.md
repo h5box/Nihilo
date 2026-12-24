@@ -112,8 +112,8 @@ machine before it packs, but attacks each device alone: `order.md` says so to wh
 
 Two and six boards with an STM32G431 each, firmware of their own and one pair of RS-485 have been tried, with a motor and a
 joint behind each but the first, and two on CAN, whose counters of errors follow ISO 11898-1 when a wire is cut or
-shorted. The CH32V003 cannot take part in that: its serial port makes edges, and a transceiver
-passes on whole characters.
+shorted. Two CH32V003 have talked over a pair of RS-485 on one board, with the same
+characters at the same times in `fast` and in `exact`.
 
 In that simulation all units are one circuit, and their grounds one point. What the ground wires of a cable lose is taken
 from its supply wires, so a unit sees the right voltage. How far that puts one ground above the other is computed after the run, and a
@@ -200,9 +200,10 @@ point. Closed chains and a base that moves cannot be said.
   transceivers before it. Words of SPI become edges of clock and data in the same places, with the times of
   the chosen mode and no others: the first edge half a bit after the start. Frames of CAN and the wires
   of an RS-485 pair stay at rest in `exact` too.
-- `world/terminal` and the serial port of the CH32V003 read and make edges. A port that takes
-  messages samples such characters, if nh_listen() has said at which rate. A transceiver does not
-  pass them on and says so. SPI that is made with single edges reaches no model that takes words.
+- The serial port of the CH32V003 reads edges, and makes them except in front of a transceiver, where
+  it says whole characters. A port that takes messages samples what comes as edges, if nh_listen() has said
+  at which rate. A transceiver does not pass edges on and says so: those of pins that firmware sets itself, and of a
+  CH32V003 with a single wire, an open drain, a stop bit of a half or less than 233 baud. SPI that is made with single edges reaches no model that takes words.
 - A line is judged by its levels at rest and active and by one time constant. There are no
   reflections, so a missing resistor at the end of an RS-485 line shows only where levels or
   time constants suffer from it.

@@ -59,7 +59,7 @@ typedef struct nh_frame {
  * see "transfers" below. */
 typedef struct nh_msg {
     uint32_t id;      /* CAN identifier; USB: see NH_USB_OUT */
-    uint32_t bit_ps;  /* length of a bit; of CAN FD in the slow phase */
+    uint32_t bit_ps;  /* length of a bit; of CAN FD in the slow phase; see NH_BAD */
     uint32_t fast_ps; /* in the fast one, or 0 */
     uint8_t flags;
     uint8_t bits;     /* of a serial character, 5 to 9, or of an SPI word, 1 to 32; 0 means 8 */
@@ -67,7 +67,9 @@ typedef struct nh_msg {
     uint8_t data[64]; /* of a character or a word the lowest byte first */
 } nh_msg;
 
-/* `flags`. What came over the wire is not what was sent, or nothing that makes sense: */
+/* `flags`. What came over the wire is not what was sent, or nothing that makes sense. bit_ps of a serial
+ * character is then that of who sent it, for a word to the user: a real receiver does not know it. Where
+ * somebody made it bit by bit, and in a line that is held low, it is the receiver's own. */
 #define NH_BAD 0x01
 /* Serial characters. BREAK: the line is low for a whole character or longer. Without EVEN and
  * ODD there is no parity bit, without STOP2 one stop bit. */
@@ -159,7 +161,9 @@ typedef struct nh_model {
     bool (*i2c_general)(nh_part *p, void *state, int port, uint8_t byte);
 
     /* A transfer has reached this port, at the moment its last bit has come. On `spi` that is
-     * for the controller what the target has answered meanwhile. */
+     * for the controller what the target has answered meanwhile. A serial port of a model with edge()
+     * that has never called nh_listen() puts characters together itself when somebody makes them bit
+     * by bit: it gets those by edge() and whole ones by heard(), and none by both. */
     void (*heard)(nh_part *p, void *state, int port, const nh_msg *m);
     /* What this port has sent is over, and the next may follow. `good` is false on CAN if nobody
      * acknowledged it, or if it was damaged, and then it has NH_BAD; sending it again is up to
@@ -253,9 +257,12 @@ void nh_load(nh_part *p, int pin, double amps);
 void nh_send(nh_part *p, int port, const nh_msg *m);
 /* Whether another nh_send() would find room. */
 bool nh_can_send(nh_part *p, int port);
-/* Whether what is sent here would come to a port that takes messages, switched off or not. For what
+/* Whether what is sent here would come to a port that takes messages or passes them on, switched off or not. For what
  * may stand opposite a model that knows edges only, and then has to make them. */
 bool nh_hearing(nh_part *p, int port);
+/* Whether a transceiver or the like would pass on what is sent here: those take messages only. For a
+ * model that makes its edges itself wherever it can. */
+bool nh_passed_on(nh_part *p, int port);
 
 /* What the receiver of a port is set to: bit_ps, fast_ps, bits and flags. NULL: it is off.
  * Until this is called it takes what comes, whatever its rate. On CAN one that is set to another
@@ -356,7 +363,7 @@ double nh_stimulus(nh_part *p, int index);
 double nh_param(nh_part *p, int index);
 double nh_ambient(nh_part *p);
 /* What a part knows of itself and no circuit shows: how warm the mat of a heater is, C. It holds until
- * the next one. Reports have the last, the lowest and the highest, and `nihilo faults` compares them
+ * the next one. Reports have the last, the lowest and the highest, for a list of faults to compare them
  * with what the source promises. */
 typedef enum { NH_TEMPERATURE } nh_quantity;
 void nh_tell(nh_part *p, nh_quantity what, double value);
