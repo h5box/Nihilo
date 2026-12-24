@@ -870,7 +870,8 @@ layout is unfinished.
 
 The current per width of copper is so large that by IPC-2221 a track gets more than 30 K
 warmer than the board around it (a warning: 10 K, or 30 K if the worst second of a scenario
-lasted). Make the narrowest part of the net's
+lasted). It is an error, too, if the worst second alone warms it by 30 K, as when a blocked motor
+draws its current through a thin track. Make the narrowest part of the net's
 tracks wider, use more than one via, or order thicker copper (`copper 70um`).
 
 This holds for signals, too: what a transistor switches is laid as thin as any signal. With its
@@ -913,6 +914,16 @@ processor that sleeps. Keep the sensor far from what gets warm and close to the 
 enclosure, leave no copper below it on either side of the board, and cut slots around it. What is
 left the firmware can take off, by as much as a finished device reads too high beside a good
 thermometer after an hour.
+
+### P008 - Copper falsifies a measured current
+
+An amplifier takes the voltage of a shunt at a place that the measured current has yet to pass,
+or has already passed. Every millimetre of 35 um copper, 3 mm wide, adds 0.17 milliohm: a sixth of a
+shunt of one milliohm, and four tenths of a percent for each kelvin that the copper gets warmer.
+More than 1 % of the current is a warning, more than 10 % an error. Take the voltage at the inner
+edges of the two pads, between them, with a thin track for each side that carries nothing else,
+and lay both tracks beside each other to the amplifier. Where one side is ground, its tap must not
+simply go into the ground area: give the amplifier's negative input its own track to the pad.
 
 ## Reading boards back
 
