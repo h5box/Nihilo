@@ -113,7 +113,7 @@ fn loops_that_wait() {
 #[test]
 fn loops_that_wait_through_a_cache() {
     let dir = directory("cutting-cache");
-    let cache = |bytes, line, ways| Some(MemoryCache { bytes, line, ways });
+    let cache = |bytes, line, ways| Some(MemoryCache { bytes, line, ways, oldest: false });
     for (seed, isa, all, data_cache) in [(1, "rv32ec", cache(96, 8, 3), None), (2, "rv32im", cache(256, 32, 8), cache(32, 8, 2))] {
         let mcu = McuInfo { cache: all, data_cache, ..mcu(isa) };
         let seen = cut(&mcu, &waiting_firmware(seed, isa, 16, 40), &dir, &format!("{isa}-{seed} through a cache"));
@@ -126,7 +126,7 @@ fn loops_that_wait_through_a_cache() {
 #[test]
 fn cycles_of_the_package() {
     let dir = directory("cutting-cycles");
-    let cache = Some(MemoryCache { bytes: 256, line: 32, ways: 8 });
+    let cache = Some(MemoryCache { bytes: 256, line: 32, ways: 8, oldest: false });
     for (seed, isa, cycles, cache) in [(1, "rv32ec", ODD, None), (2, "rv32imc", C3, cache), (3, "rv32imc", ODD, None)] {
         let mcu = McuInfo { cycles: Some(cycles), cache, ..mcu(isa) };
         let seen = cut(&mcu, &waiting_firmware(seed, isa, 16, 40), &dir, &format!("{isa}-{seed} waits"));
@@ -141,12 +141,14 @@ fn cycles_of_the_package() {
 /// code takes that was seen ahead of time.
 #[test]
 fn cycles_of_code_made_at_run_time() {
-    const NAMES: [&str; 21] = [
+    const NAMES: [&str; 23] = [
         "nothing",
         "sums",
         "products",
         "high",
         "divisions",
+        "by small",
+        "crossing",
         "loads",
         "used first",
         "used second",
@@ -165,17 +167,20 @@ fn cycles_of_code_made_at_run_time() {
         "registers",
     ];
     // Beyond the call and the return, by the numbers of the package.
-    let expected = |c: &CoreCycles| -> [u32; 21] {
-        let c = [c.load, c.load_use, c.store, c.unit_load, c.unit_store, c.jump, c.branch, c.multiply_high, c.divide, c.csr];
-        let [load, using, store, unit_load, unit_store, jump, branch, high, divide, csr] = c.map(u32::from);
+    let expected = |c: &CoreCycles| -> [u32; 23] {
+        let all = [c.load, c.load_use, c.store, c.unit_load, c.unit_store, c.jump, c.branch, c.multiply_high, c.divide, c.csr];
+        let [load, using, store, unit_load, unit_store, jump, branch, high, divide, csr] = all.map(u32::from);
         let used = load + using + 1;
+        let (zeros, crossing) = (u32::from(c.divisor_zeros), u32::from(c.unaligned));
         let units = 2 * unit_load + using + 2 * unit_store + 2;
         [
             0,
             5,
             2,
             4 * high,
-            4 * divide,
+            4 * (divide + 31 * zeros) + 1,
+            3 * divide + (29 + 29 + 32) * zeros + 2,
+            3 * load + using + 2 * store + 4 * crossing,
             3 * load + 1,
             used,
             used,
@@ -196,7 +201,7 @@ fn cycles_of_code_made_at_run_time() {
     };
     for (isa, flags) in [("rv32imc", "-Os"), ("rv32im", "-O2")] {
         let f = firmware(isa, flags, &[("kernels.c", include_str!("cpu/kernels.c"))]);
-        for cycles in [CoreCycles::default(), C3, ODD] {
+        for cycles in [CoreCycles { unaligned: 3, ..CoreCycles::default() }, C3, ODD] {
             for define in [&[][..], &[INTERPRETED]] {
                 let exe = simulator_for(&McuInfo { cycles: Some(cycles), ..mcu(isa) }, &f, define);
                 let out = Command::new(exe).args(["--wait", "0"]).output().unwrap();
@@ -223,7 +228,7 @@ fn flash_that_is_written() {
     for (isa, windows) in [("rv32ec", false), ("rv32imc", true), ("cortex-m4", false), ("cortex-m0plus", true)] {
         let mut mcu = McuInfo { rewritable: 4096, ..mcu(isa) };
         if isa == "cortex-m4" {
-            let cache = |bytes, ways| Some(MemoryCache { bytes, line: 32, ways });
+            let cache = |bytes, ways| Some(MemoryCache { bytes, line: 32, ways, oldest: false });
             (mcu.cache, mcu.data_cache) = (cache(1024, 32), cache(256, 8));
         }
         if windows {

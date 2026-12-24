@@ -7,8 +7,8 @@ tell anybody that a device is finished, and pass on what concerns yours.
 ## Nothing has been built yet
 
 No board made by this compiler has been through a factory. Firmware built by it has run on one
-real chip, an ESP32-C3 on a board from a shop: `plan/truth` in the repository lays what was measured
-beside what the simulator says, line by line. It found a driver that failed there each time and had
+real chip, an ESP32-C3 on a board from a shop: `examples/truth` in the repository holds the programs that
+asked it and what it said, and `nihilo compare` lays that beside the simulation, line by line. It found a driver that failed there each time and had
 passed every test here, so expect the like of the chips that nobody has tried, the CH32V003 among
 them. What stands behind all other results are referees on a computer:
 ngspice for the circuit, QEMU for the instructions, the manual, the datasheet and the
@@ -223,6 +223,22 @@ point. Closed chains and a base that moves cannot be said.
   the model comes at the end of the last bit, without the delay.
 - What connects two ports is looked at again when a pin, a switch or a supply near it changes, and
   after a millisecond at the latest.
+- `nh_half_bridge` takes the mean of two transistors over a period: currents within 2 % and their
+  heat within 5 % or 3 mW, against the same two switched edge by edge (24 V, 20 kHz, up to 20 A)
+  and against ngspice. The diodes have no charge to recover, the driver's inductances and the
+  ringing of the middle are missing, and so is the ripple in what feeds the bridge: a capacitor
+  there has no heat from it. `volts` of the middle, of the shunt and of the gates show means, and
+  so does the highest current of a shunt. Only what a rating needs, the highest current and voltage
+  of a transistor, contains the ripple, and comes out up to 1 A too high where switching takes
+  time. Where a digital input follows the middle, or a second coil hangs there that is not behind
+  an open switch, every edge counts.
+- The DRV8323 goes by that mean after three periods that are alike, until a transistor or a shunt
+  comes near a limit of the chip, the supply goes or the pulses change their beat. What its
+  amplifiers show in the middle of the low side is within 60 mA of the edges (24 V, 3 A). It looks
+  at the current every 2 µs, and sees the mean, not the ripple on top.
+- Where the voltage that a motor's model induces jumps from step to step behind its coil, the circuit
+  does not begin anew: except in `exact`, what follows within 0.5 µs, or until the current of the
+  coil has changed by 10 mA, is not resolved.
 - `nh_pwm` tells the duty only through resistors. Towards the gate of a transistor there are edges.
 
 **Shafts.** Stiff, without play. What runs into a stop stays there. Dry friction is the same at
@@ -234,16 +250,15 @@ flash. Somebody has timed a CH32V003 at 48 MHz (github.com/CaiB/CH32V003-Archite
 instructions of 2 bytes in a row take one cycle each, as here; of 4 bytes 5 take 8 cycles and 9 take
 16, where the simulator counts 10 and 18. So both rows are 2 cycles shorter than simulated, probably
 by what the chip had fetched ahead. Loads, stores and jumps were not timed. A delay made of counted instructions will differ on the real chip, so let a timer
-decide wherever time matters. A package can say what the instructions of a RISC-V core take. One number for each kind is all it
-can say: on a real ESP32-C3 a division takes 32 cycles and one more if the highest bit of the dividend is set, a
-register of its RTC takes 24 cycles where others take 4, and code in RAM that reads or writes the RAM takes a
-quarter of a cycle more for each access. These three are left out. Firmware can write
+decide wherever time matters. A package can say what the instructions of a RISC-V core take. It cannot say everything
+that a real ESP32-C3 did: a register of its RTC takes 24 cycles where others take 4, and code in RAM that reads
+or writes the RAM takes a quarter of a cycle more for each access. These two are left out. Firmware can write
 the flash behind itself, as for settings, if the model of the chip and its package provide for it; firmware
 that replaces a part of itself, as an update does, is not supported.
 Caches of the flash, for instructions and for constants, are computed line by line if the package of the
 chip names them. A line that is missing costs the time for all of it, although a core goes on with the
-first word it gets, and prefetching counts for nothing: both make the simulated chip slower than the real
-one. The address of a handler that a Cortex-M reads from its vector table when an interrupt comes costs no
+first word it gets (a real ESP32-C3 had the word it read after 64 cycles and the line after 168), and prefetching
+counts for nothing: both make the simulated chip slower than the real one. The address of a handler that a Cortex-M reads from its vector table when an interrupt comes costs no
 wait states, which makes it faster. On a chip whose package names no cache, neither do constants.
 
 **Cores by Arm.** The decoder, what each instruction does, and the model of the core exist and are
@@ -291,7 +306,7 @@ crystal starts with its capacitors is not computed. The current of the chip is i
 values with all peripherals off. How strongly it pulls NRST low is an estimate.
 
 **ESP32-C3.** It has been compared with Espressif's emulator, with the manual, and in instructions, memory, SPI, one serial
-port, USB and the watchdog with a real chip (`plan/truth`). The
+port, USB and the watchdog with a real chip (`examples/truth/records`). The
 radio is not there for a program on the chip itself. The maker no longer recommends the module, ESP32-C3-MINI-1-N4, for
 new designs; its successor N4X has a later revision of the chip, and has not been looked at. The model has the core at 80 MHz or less, interrupts, both UARTs, the system timer,
 watchdogs, pins, the PWM, single conversions of ADC1, SPI2 as a controller that exchanges whole bytes,
@@ -324,7 +339,7 @@ the chip, and 5 V at a data line feed the board through it. `protection/tpd2s701
 device beside the package, at 1.10 USD; whether the signal is still good behind it nobody has computed or measured. A
 program has to call `hal_usb_replug()` when no computer is there for some seconds. That `hal_half_write()` lets go of the wire within 2 us
 holds as long as no interrupt comes in between. The times are more approximate than those of other chips:
-Espressif publishes no table of instructions, and what a real chip of revision 0.4 said (`plan/truth`) is not all in the
+Espressif publishes no table of instructions, and what a real chip of revision 0.4 said (`examples/truth/records`) is not all in the
 model yet: it needs 3 to 35 cycles for a division, the more the smaller the divisor, and 4 or 5 for a register of a unit. The ROM leaves the flash at 20 MHz with one data
 line, 14.6 us for every 32 bytes that the cache does not hold, as that chip took. The start-up code sets 80 MHz and two lines,
 2.1 us, reads a pattern to see whether that is right, and goes back if not; both have been seen on that chip. Four lines would take 1.25 us and are not used: not every flash is ready for them. The drivers run
@@ -495,8 +510,10 @@ and the motors of a machine move them, see "Machines".
   Gymnasium of it. It plays bytes, stimuli, voltages and the joints of a machine, and has no camera; wires
   of cables cannot be cut there. Each environment is a process of its own, and none runs on a graphics card.
 - `nihilo compare` lays what a real device wrote to its terminal beside what the simulated one writes and names what differs by more than
-  `tolerances.txt` allows. It has been tried on simulated chips whose tables were bent on purpose, and it reads a file:
-  nothing fetches the record from a device yet. The core of the CH32V003 wakes up between two edges of the clock of its
+  `tolerances.txt` allows. It has been tried on simulated chips whose tables were bent on purpose and on the records of a real
+  ESP32-C3 in `examples/truth`. It reads a file; `board.py` there fetches one from an ESP32-C3 on its USB, and for other chips nothing does.
+- `nihilo firmware` writes the image for a board that is there already and the command of the package that flashes it. It does not run
+  that command. Of these commands only that of the ESP32-C3 has ever flashed a real chip. The core of the CH32V003 wakes up between two edges of the clock of its
   units, so a number of cycles that its program measures is one more or less from time to time, which a real chip does not do.
 - `nihilo fit` finds the joints of a robot from a record of commands and angles. It has only been tried on records of simulated
   machines. It believes the masses of the description, does not see limits of the torque, and its

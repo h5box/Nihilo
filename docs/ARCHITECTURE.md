@@ -210,6 +210,11 @@ there or not, that a password is wrong, that bytes come in order or a connection
 802.11 or segments of TCP. Models that want to be told apart in the air bring a number of their own, for a
 model cannot know which part it is.
 
+A gate driver that knows how its two transistors switch says so with `nh_half_bridge`, and the
+circuit takes their mean over a period instead of a dozen edges. It answers false where that would
+not be the same, and the driver makes the edges. `gate-driver/drv8323` is the example: how it finds the
+beat of the pulses, when it begins and what ends it.
+
 ### Shafts
 
 What turns together is a net of `shaft` ports. `rt/shaft.c` adds up torques, moments of inertia,
@@ -445,7 +450,7 @@ A model is not asked about addresses in windows. Of the flash only the image has
 tables; what is erased behind it is one directive for the assembler, so that 4 MiB cost no time.
 
 With `McuInfo.cache` each line of flash from which code is fetched goes through a cache that replaces the
-line used least recently, translated and interpreted alike: `NH_LINE` stands in a block where a line
+line used least recently, or the one that came first, translated and interpreted alike: `NH_LINE` stands in a block where a line
 begins, `through_cache()` in front of an interpreted instruction. A line that is not there costs what
 the model has said; a run may end there, or the core would get further ahead than 64 cycles. Loops
 that only wait are left out only while all their lines are there. What is read from flash as data is paid

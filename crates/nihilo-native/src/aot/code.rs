@@ -638,6 +638,7 @@ impl<'a> Chunk<'a> {
                 Some(1..) => String::new(),
                 _ => format!("NH_DIVISOR({}, {place})", value(by)),
             },
+            Op::Zeros { of, signed, each } => format!("left -= (int64_t)nh_zeros({}, {signed}) * {each} * NH_CYCLE;", value(of)),
             Op::When(_) | Op::Event { .. } => unreachable!("guards stand elsewhere, and events belong to no block"),
         }
     }

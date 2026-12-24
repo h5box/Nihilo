@@ -11,6 +11,7 @@ mod deploy;
 mod evolve;
 mod explain;
 mod fab;
+mod firmware;
 mod fit;
 mod init;
 mod jig_sheet;
@@ -92,6 +93,8 @@ commands! {
     evolve: Evolve, Effect::Build;
     /// Attack the simulated device: supply, sparks, heat, cut power, disturbed buses
     redteam: Redteam, Effect::Build;
+    /// Compile the firmware alone, write it to build/firmware and say which command writes it into the chip, for a board that is there already
+    firmware: Firmware, Effect::Build;
     /// Lay out the board, build enclosure and test jig, verify everything and write the package for the factory to build/fab
     fab: Fab, Effect::Build;
     /// Make sure the package is what was verified and prepare the order; ordering itself is left to a person

@@ -1276,6 +1276,22 @@ double nh_amps(nh_part *p, int element) {
     return amps;
 }
 
+bool nh_half_bridge(nh_part *p, int high, int low, const nh_half *how) {
+    nh_device *d = device_of(p);
+    const nh_part_info *info = &nh_parts[p->index];
+    high = numbered(p, "nh_half_bridge", high, info->first_pin, info->pins);
+    low = numbered(p, "nh_half_bridge", low, info->first_pin, info->pins);
+    return nh_circuit_half(nh_circuit_at(d), nh_time_of(d), high, low, how);
+}
+
+void nh_half_bridge_now(nh_part *p, int high, nh_half_now *now) {
+    nh_device *d = device_of(p);
+    const nh_part_info *info = &nh_parts[p->index];
+    high = numbered(p, "nh_half_bridge_now", high, info->first_pin, info->pins);
+    if (!nh_circuit_half_now(nh_circuit_at(d), nh_time_of(d), high, now))
+        nh_die("`%s`: nh_half_bridge_now() of transistors that are switched by their gates", info->path);
+}
+
 double nh_ambient(nh_part *p) {
     nh_device *d = device_of(p);
     return nh_circuit_ambient_now(nh_circuit_at(d), nh_time_of(d));
