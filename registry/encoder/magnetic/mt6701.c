@@ -1,8 +1,11 @@
 /* MagnTek MT6701 after its datasheet, version 1.6 (May 2022). MODE and CSN choose what the
  * three lines are: A, B and Z with MODE low; I2C with both high; SSI while CSN is low.
  *
- * Not in here: I2C, and with it changes of the registers, so the options of the PWM output;
- * U, V and W; the output for a knob that is pushed. */
+ * The QFN has lines of their own for U, V and W: they are shown beside A, B and Z, once in a turn.
+ *
+ * Not in here: I2C, and with it changes of the registers, so the options of the PWM output, more
+ * than one pair of poles and U, V and W on the lines of the SOP; the output for a knob that is
+ * pushed. */
 #include "magnet.h"
 
 #define START (32 * NH_MS)        /* 5: at most */
@@ -28,6 +31,9 @@ enum { PWM_SLOW = 1 << 7, PWM_INVERTED = 1 << 6, AS_PWM = 1 << 5 };
 typedef struct mt6701 {
     magnet magnet;
     steps abz;
+#ifdef PIN_U
+    steps uvw;
+#endif
     pulse pwm;
     nh_time ready_at, pulses_at, output_at;
     bool pulses;
@@ -79,6 +85,15 @@ static void show_pulses(nh_part *p, mt6701 *m) {
     double turns = seen(p, m), hertz = m->own[TURNING] & 2 ? -m->magnet.hertz : m->magnet.hertz;
     if (!m->pulses)
         m->abz.at = (long long)floor(turns * per_turn);
+#ifdef PIN_U
+    if (!m->pulses)
+        m->uvw.at = (long long)floor(turns * 6);
+    steps_follow(p, &m->uvw, turns, hertz, 6, 0);
+    int sixth = (int)steps_within(&m->uvw, 6); /* figure 13 */
+    nh_drive(p, PIN_U, sixth < 3 ? NH_HIGH : NH_LOW);
+    nh_drive(p, PIN_V, sixth >= 2 && sixth < 5 ? NH_HIGH : NH_LOW);
+    nh_drive(p, PIN_W, sixth < 1 || sixth >= 4 ? NH_HIGH : NH_LOW);
+#endif
     m->pulses = true;
     steps_follow(p, &m->abz, turns, hertz, per_turn, slack);
     steps_show(p, &m->abz, PIN_B, PIN_A);
@@ -111,6 +126,9 @@ static void go_on(nh_part *p, mt6701 *m) {
         if (now >= m->pulses_at) {
             show_pulses(p, m);
             next = earlier(next, m->abz.next);
+#ifdef PIN_U
+            next = earlier(next, m->uvw.next);
+#endif
         } else {
             next = earlier(next, m->pulses_at);
         }
@@ -161,16 +179,25 @@ static void power(nh_part *p, void *state, bool on) {
     mt6701 *m = state;
     if (!on)
         return;
-    unsigned pulses = (unsigned)nh_param(p, PARAM_PULSES) - 1;
+#ifdef PARAM_PULSES
+    unsigned pulses = (unsigned)nh_param(p, PARAM_PULSES) - 1, index = (unsigned)nh_param(p, PARAM_INDEX);
+#else
+    unsigned pulses = 0, index = 1; /* as MT6701QT-STD comes from the maker */
+#endif
     magnet_start(p, &m->magnet);
     m->own[PULSES] = (uint8_t)(pulses >> 8);
     m->own[PULSES + 1] = (uint8_t)pulses;
-    m->own[ZERO] = nh_param(p, PARAM_INDEX) > 1 ? 2 << 4 : 0; /* 4 steps wide or 1 */
+    m->own[ZERO] = index > 1 ? 2 << 4 : 0; /* 4 steps wide or 1 */
     m->ready_at = nh_now(p) + START;
     m->pulses_at = nh_now(p) + PULSES_START;
     nh_pull(p, PIN_MODE, NH_HIGH);
     nh_pull(p, PIN_Z, NH_HIGH);
     nh_drive(p, PIN_PUSH, NH_LOW);
+#ifdef PIN_U
+    nh_drive(p, PIN_U, NH_LOW);
+    nh_drive(p, PIN_V, NH_LOW);
+    nh_drive(p, PIN_W, NH_LOW);
+#endif
     nh_listen(p, PORT_SSI, &(nh_msg){.bits = 1, .flags = NH_CPHA});
     nh_wake_at(p, m->ready_at);
 }
