@@ -1,0 +1,246 @@
+/* power.c - clocks (TRM chapters 6 and 16), resets, the program in the ROM up to the first
+ * instruction in the flash (chapter 7), and the current drawn. */
+
+/* ----------------------------------------------------------------- clocks */
+
+/* Offsets / 4 */
+enum {
+    SYS_CPU_PER_CONF = 0x08 / 4,
+    SYS_CLK_EN0 = 0x10 / 4,
+    SYS_CLK_EN1,
+    SYS_RST_EN0,
+    SYS_RST_EN1,
+    SYS_FROM_CPU = 0x28 / 4,
+    SYS_SYSCLK_CONF = 0x58 / 4,
+};
+
+static const reg system_regs[] = {
+    {SYS_CPU_PER_CONF, 1, PLAIN, 0x0c, 3, "SYSTEM_CPU_PER_CONF_REG"},
+    {SYS_CLK_EN0, 1, PLAIN, 0xf9c1e06f, ~0u, "SYSTEM_PERIP_CLK_EN0_REG"},
+    {SYS_CLK_EN1, 1, PLAIN, 0x200, 0x7fe, "SYSTEM_PERIP_CLK_EN1_REG"},
+    {SYS_RST_EN0, 1, PLAIN, 0, ~0u, "SYSTEM_PERIP_RST_EN0_REG"},
+    {SYS_RST_EN1, 1, PLAIN, 0x1fe, 0x7fe, "SYSTEM_PERIP_RST_EN1_REG"},
+    {SYS_FROM_CPU, 4, PLAIN, 0, 1, "SYSTEM_CPU_INTR_FROM_CPU_n_REG"},
+    {SYS_SYSCLK_CONF, 1, PLAIN, 1, 0xfff, "SYSTEM_SYSCLK_CONF_REG"},
+};
+
+static bool from_pll(const chip *c) {
+    return (c->system[SYS_SYSCLK_CONF] >> 10 & 3) == 1;
+}
+
+/* TRM tables 6.2-2 and 6.2-4 */
+static nh_time cpu_period(const chip *c) {
+    if (from_pll(c))
+        return 12500;
+    return XTAL_PS * ((c->system[SYS_SYSCLK_CONF] & 0x3ff) + 1);
+}
+
+/* APB_CLK is 80 MHz with the PLL and else what the core has. */
+static nh_time apb_period(const chip *c) {
+    return from_pll(c) ? 12500 : cpu_period(c);
+}
+
+static void clocks_changed(nh_part *p, chip *c) {
+    if (c->system[SYS_SYSCLK_CONF] >> 11 & 1)
+        refuse(p, "RC_FAST_CLK as the clock of the core (SYSTEM_SOC_CLK_SEL = 2)");
+    if (c->system[SYS_CPU_PER_CONF] & 3)
+        refuse(p, "160 MHz, for which the maker's own code raises the voltage of the core,");
+    set_clock(p, c, cpu_period(c));
+    uart_clock(p, c, 0);
+    uart_clock(p, c, 1);
+    watchdogs_plan(c);
+}
+
+/* DS table 5-8, all clocks of the peripherals on. What it takes from the crystal is an estimate.
+ * Of the pins and of the radio, which stays off, nothing is in it. */
+static void supply_current(nh_part *p, const chip *c) {
+    double amps = !c->enabled ? 1e-6 : c->sleep == IN_WFI ? 18e-3 : 22e-3;
+    if (c->enabled && !from_pll(c))
+        amps = c->sleep == IN_WFI ? 9e-3 : 12e-3;
+    nh_load(p, PIN_3V3, amps);
+}
+
+/* ----------------------------------------------------------------- resets */
+
+/* How long the ROM takes before it says something, and afterwards until it jumps into the flash.
+ * Espressif does not say; these are estimates. */
+#define ROM_BEFORE (3 * NH_MS)
+#define ROM_AFTER (5 * NH_MS)
+/* DS table 2-11: after the supply is there, EN has to stay low so long. */
+#define EN_LOW (50 * NH_US)
+
+static void ask_reset(chip *c, uint32_t cause) {
+    c->reset_wanted = cause;
+    wait_for(c, WAIT_CORE, c->now);
+}
+
+/* Registers and RAM hold anything at power-on; the same anything each time. */
+static uint32_t rubbish(uint32_t n) {
+    n = (n + 0x9e3779b9u) * 0x85ebca6bu;
+    n = (n ^ n >> 13) * 0xc2b2ae35u;
+    return n ^ n >> 16;
+}
+
+/* A reset of the whole digital part but for the RTC, which keeps its STORE registers. */
+static void digital_reset(nh_part *p, chip *c) {
+    for (int i = 0; i < WAITS; i++)
+        wait_for(c, i, NEVER);
+    c->mstatus = MPP;
+    c->mtvec = 1;
+    c->mpcer = c->mpcmr = c->mpccr = 0;
+    c->bus_error = c->latched = c->lines = 0;
+    c->sources = 0;
+    units_reset(p, c);
+    pads_init(c);
+    c->gpio_was = pads_seen(c);
+    pads_changed(p, c);
+    clocks_changed(p, c);
+}
+
+static void rtc_reset(chip *c) {
+    unit_values(c, U_RTC);
+    c->rwdt = (watchdog){.since = c->now};
+    c->swd_fed = c->now;
+}
+
+static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
+    c->reset_wanted = 0;
+    if (cause == RESET_MWDT0_CPU || cause == RESET_MWDT1_CPU || cause == RESET_RWDT_CPU || cause == RESET_SOFTWARE_CPU)
+        refuse(p, "a reset of the core alone");
+    for (uint32_t i = 1; i < 32; i++)
+        c->cpu.x[i] = rubbish(i);
+    c->cpu.asleep = 1;
+    c->sleep = HALTED;
+    c->cause = cause;
+    if (cause == RESET_CHIP || cause == RESET_RWDT || cause == RESET_SWD)
+        rtc_reset(c);
+    if (cause == RESET_SWD)
+        c->rtc[RTC_SWD_CONF] |= SWD_FLAG;
+    /* TRM 12.2.2.4: both watchdogs run while it starts from the flash. */
+    c->rtc[RTC_WDTCONFIG0] = 0x13214;
+    c->rtc[RTC_WDTCONFIG1] = 200000;
+    c->rtc[RTC_WDTWPROTECT] = 0;
+    digital_reset(p, c);
+    watchdog_feed(c, &c->rwdt);
+    c->boot = ROM_BEGINS;
+    if (!c->enabled)
+        for (int i = 0; i < WAITS; i++)
+            wait_for(c, i, NEVER);
+    else
+        wait_for(c, WAIT_START, c->now + ROM_BEFORE);
+    supply_current(p, c);
+}
+
+/* ------------------------------------------------------------------- boot */
+
+static const char *cause_name(uint32_t cause) {
+    /* As Espressif's emulator prints them, which runs the true ROM */
+    static const char *const names[] = {
+        [RESET_CHIP] = "POWERON",
+        [RESET_SOFTWARE] = "RTC_SW_SYS_RST",
+        [RESET_MWDT0] = "TG0WDT_SYS_RST",
+        [RESET_MWDT1] = "TG1WDT_SYS_RST",
+        [RESET_RWDT_CORE] = "RTCWDT_SYS_RST",
+        [RESET_MWDT0_CPU] = "TG0WDT_CPU_RST",
+        [RESET_SOFTWARE_CPU] = "RTC_SW_CPU_RST",
+        [RESET_RWDT_CPU] = "RTCWDT_CPU_RST",
+        [RESET_RWDT] = "RTCWDT_RTC_RST",
+        [RESET_MWDT1_CPU] = "TG1WDT_CPU_RST",
+        [RESET_SWD] = "SUPER_WDT_RST",
+    };
+    return names[cause];
+}
+
+static void rom_puts(nh_part *p, chip *c, const char *text) {
+    for (; *text; text++)
+        uart_puts(p, c, 0, (uint8_t)*text);
+}
+
+static void rom_hex(nh_part *p, chip *c, uint32_t value) {
+    char text[] = {'0', 'x', 0, 0, 0};
+    int n = 2;
+    if (value > 15)
+        text[n++] = "0123456789abcdef"[value >> 4 & 15];
+    text[n] = "0123456789abcdef"[value & 15];
+    rom_puts(p, c, text);
+}
+
+/* 115200 baud from the crystal: 347 and 3 or 4 sixteenths */
+static void rom_speaks(nh_part *p, chip *c) {
+    uart *u = &c->uarts[0];
+    u->r[UART_CLKDIV] = u->clkdiv = 4u << 20 | 347;
+    u->r[UART_CLK] &= ~(0xffu << 12);
+    u->r[UART_IDLE] = 0x100;
+    uart_start(p, c, 0);
+    rom_puts(p, c, "ESP-ROM:esp32c3-api1-20210207\r\nBuild:Feb  7 2021\r\nrst:");
+    rom_hex(p, c, c->cause);
+    rom_puts(p, c, " (");
+    rom_puts(p, c, cause_name(c->cause));
+    rom_puts(p, c, "),boot:");
+    rom_hex(p, c, c->strapping);
+    rom_puts(p, c, " (SPI_FAST_FLASH_BOOT)\r\n");
+    uart_irqs(c, 0);
+}
+
+/* TRM 7.2: with the magic number twice at its beginning the program in the flash runs where it
+ * lies. Any other one is for a loader, which the ROM would copy to the RAM. */
+static void enter_flash(nh_part *p, chip *c) {
+    if (!nh_firmware_of(p))
+        return;
+    if (bus_read(p, c, FLASH_CODE, 4) != 0xaedb041d || bus_read(p, c, FLASH_CODE + 4, 4) != 0xaedb041d) {
+        refuse(p, "a program without the two words 0xaedb041d of direct boot at its beginning");
+        return;
+    }
+    c->cpu.pc = FLASH_CODE + 8;
+    c->sleep = AWAKE;
+    c->counted_at = c->now;
+    supply_current(p, c);
+    nh_core_resume(p, 0);
+}
+
+static void start_due(nh_part *p, chip *c) {
+    if (c->boot == ROM_BEGINS) {
+        /* TRM 7.1: only a chip reset reads the strapping pins. DS table 3-2 wants them to hold
+         * their level for 3 ms after EN has risen, so they are read at the end of that. */
+        if (c->cause == RESET_CHIP)
+            c->strapping = (c->raw >> 8 & 1) << 2 | (c->raw >> 9 & 1) << 3;
+        if (!(c->strapping & BIT(3))) {
+            nh_fault(p, c->strapping & BIT(2) ? "IO9 is low when the chip starts, so it waits for a download"
+                                              : "IO8 and IO9 are low when the chip starts, which is not allowed");
+            watchdogs_silence(c);
+            return;
+        }
+        rom_speaks(p, c);
+        c->boot = ROM_SPOKE;
+    } else if (!c->uarts[0].tx_count && !c->uarts[0].sending) {
+        c->boot = RUNNING;
+        enter_flash(p, c);
+        return;
+    }
+    wait_for(c, WAIT_START, c->now + ROM_AFTER);
+}
+
+/* TRM 6.1.3: a chip reset. */
+static void enable_pin(nh_part *p, chip *c, bool high) {
+    if (high == c->enabled)
+        return;
+    c->enabled = high;
+    if (high && c->now < c->supplied + EN_LOW)
+        nh_fault(p, "EN rises less than 50 us after the supply; it needs a resistor and a capacitor (DS table 2-11)");
+    chip_reset(p, c, RESET_CHIP);
+}
+
+static void power_up(nh_part *p, chip *c) {
+    c->slow_tick = (nh_time)(NH_S / nh_stimulus(p, STIM_SLOW_CLOCK) + 0.5);
+    for (uint32_t i = 0; i < RAM_BYTES; i++)
+        c->ram[i] = (uint8_t)rubbish(i);
+    for (uint32_t i = 0; i < FAST_BYTES; i++)
+        c->fast[i] = (uint8_t)rubbish(i + RAM_BYTES);
+    for (int pad = 0; pad < PADS; pad++)
+        if ((BONDED & BIT(pad)) && nh_level(p, pin_of_pad[pad]))
+            c->raw |= BIT(pad);
+    c->supplied = c->now;
+    chip_reset(p, c, RESET_CHIP);
+    if (nh_level(p, PIN_EN))
+        enable_pin(p, c, true);
+}
