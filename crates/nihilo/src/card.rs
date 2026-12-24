@@ -36,6 +36,52 @@ fn module(s: &mut String, m: &ModuleInfo) {
     }
     let parts: Vec<String> = m.parts.iter().map(|(n, t)| format!("{n}: {t}")).collect();
     let _ = writeln!(s, "  made of {}", parts.join(", "));
+    for p in &m.places {
+        let _ = writeln!(s, "  layout {p}");
+    }
+}
+
+/// What the part needs of the board and of the enclosure.
+fn room(s: &mut String, d: &PartDef) {
+    let mm = |v: f64| (v * 100.0).round() / 100.0;
+    for fp in &d.footprints {
+        let (mut yard, body) = (fp.courtyard, fp.body.as_ref().unwrap_or(&d.body));
+        let (at, (w, h, z)) = (body.offset_mm, body.size_mm);
+        // How far the body goes over the edge; what lies out there takes nothing of the board.
+        let over = fp.edge.map(|e| {
+            let end = match e.faces {
+                Side::Left => w / 2.0 - at.0,
+                Side::Right => w / 2.0 + at.0,
+                Side::Bottom => h / 2.0 - at.1,
+                Side::Top => h / 2.0 + at.1,
+            };
+            match e.faces {
+                Side::Left => yard.x0 = yard.x0.max(-e.offset_mm),
+                Side::Right => yard.x1 = yard.x1.min(e.offset_mm),
+                Side::Bottom => yard.y0 = yard.y0.max(-e.offset_mm),
+                Side::Top => yard.y1 = yard.y1.min(e.offset_mm),
+            }
+            mm(end - e.offset_mm)
+        });
+        let _ = write!(s, "  takes {} x {} mm of the board ({})", mm(yard.x1 - yard.x0), mm(yard.y1 - yard.y0), fp.name);
+        // A bare contact has none.
+        let _ = if z > 0.0 { writeln!(s, ", body {w} x {h} x {z} mm") } else { writeln!(s) };
+        if let Some(over) = over {
+            let _ = writeln!(s, "  sits at an edge of the board and reaches {over} mm over it: `place x edge bottom`");
+        }
+    }
+    for o in &d.body.openings {
+        let (what, wall) = match o.kind {
+            OpeningKind::Plug => ("a plug", "wall, centre"),
+            OpeningKind::Window => ("the view", "lid, over"),
+            OpeningKind::Button => ("a finger", "lid, over"),
+            OpeningKind::Light => ("light", "lid, over"),
+            OpeningKind::Vent => ("air", "lid, over"),
+            OpeningKind::Sound => ("sound", "lid, over"),
+        };
+        let (w, h) = o.size_mm;
+        let _ = writeln!(s, "  the enclosure opens for {what}: {w} x {h} mm in the {wall} {} mm above the board", o.at_mm.2);
+    }
 }
 
 fn part(s: &mut String, p: &PartInfo) {
@@ -88,9 +134,15 @@ fn part(s: &mut String, p: &PartInfo) {
         let bench = x.bench.map(|r| format!(" bench {}", r.show(x.default.unit))).unwrap_or_default();
         let _ = writeln!(s, "  stimulus {} {}{range}{bench} \"{}\"", x.name, x.default, x.brief);
     }
-    if !d.is_virtual() && d.class != PartClass::TestPoint {
-        let (w, h, z) = d.body.size_mm;
-        let _ = writeln!(s, "  body {w} x {h} x {z} mm");
+    if !d.is_virtual() {
+        room(s, d);
+    }
+    let r = &d.ratings;
+    let limits = [(r.volts, Unit::Volt), (r.amps, Unit::Ampere), (r.watts, Unit::Watt)];
+    let mut limits: Vec<String> = limits.iter().filter_map(|(v, unit)| Some(format_si((*v)?, *unit))).collect();
+    limits.extend(r.ambient_c.map(|a| format!("ambient {}", a.show(Unit::Celsius))));
+    if !limits.is_empty() {
+        let _ = writeln!(s, "  survives {}", limits.join(", "));
     }
     if !p.source.mpn.is_empty() {
         let _ = writeln!(s, "  {}", product(&p.source));
@@ -142,6 +194,9 @@ fn pin(x: &PinDef) -> String {
     if let (Some(v), Some(supply)) = (x.absolute_over_supply, &x.supply) {
         add(format!("survives {supply} + {}", format_si(v, Unit::Volt)));
     }
+    if let Some(i) = x.max_amps {
+        add(format!("up to {}", format_si(i, Unit::Ampere)));
+    }
     if x.required {
         add("must be wired".into());
     }
@@ -171,5 +226,45 @@ fn need(d: &PartDef, n: &Need) -> String {
         Need::PullUp { pin, ohms } => format!("a {} pull-up at {}, added when missing", format_si(ohms, Unit::Ohm), d.pins[pin].name),
         Need::PullDown { pin, ohms } => format!("a {} pull-down at {}, added when missing", format_si(ohms, Unit::Ohm), d.pins[pin].name),
         Need::Access { pin } => format!("a test point at {}, added when missing", d.pins[pin].name),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_lang::{Project, describe};
+
+    fn card(path: &str) -> String {
+        let project = Project::detached();
+        package(&describe(&project, path).unwrap(), &project.registry)
+    }
+
+    #[test]
+    fn a_card_tells_what_board_and_enclosure_have_to_give() {
+        let usb = card("connector/usb-c");
+        for line in [
+            "  takes 10.6 x 7.99 mm of the board (USB-C-31-M-12), body 8.94 x 7.35 x 3.26 mm",
+            "  sits at an edge of the board and reaches 0.49 mm over it: `place x edge bottom`",
+            "  the enclosure opens for a plug: 13 x 7.2 mm in the wall, centre 1.67 mm above the board",
+            "  survives 20V, 5A, ambient -30C..80C",
+        ] {
+            assert!(usb.lines().any(|l| l == line), "{line}\n{usb}");
+        }
+        assert!(usb.contains("3.6 V"), "{usb}");
+        let button = card("switch/ts1187a");
+        assert!(button.contains("  the enclosure opens for a finger: 4 x 4 mm in the lid, over 1.5 mm above the board\n"), "{button}");
+        // A larger housing has another body.
+        let cap = card("passive");
+        assert!(cap.contains(" of the board (0603), body ") && cap.contains(" of the board (0805), body "), "{cap}");
+        assert!(!card("world/usb-host").contains("of the board"));
+    }
+
+    #[test]
+    fn a_card_tells_what_a_module_asks_of_the_layout() {
+        let supply = card("power/usb-c-3v3");
+        assert!(
+            supply.contains("  layout rcc1 near j.CC1 within 6mm\n") && supply.contains("  layout ldo near j within 15mm\n"),
+            "{supply}"
+        );
     }
 }
