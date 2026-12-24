@@ -18,7 +18,7 @@
 #define SW_PLL 2u
 #define SWS 0xcu
 #define SWS_PLL 8u
-#define ADCPRE_12 (5u << 13) /* 101 in bits 13 to 11 */
+#define ADCPRE_12 (5u << 13) /* 101 in bits 15 to 13 */
 #define RCC_AHBPCENR REG(0x40021014)
 #define DMA1EN (1u << 0)
 #define RCC_APB2PCENR REG(0x40021018)
@@ -111,6 +111,7 @@ typedef struct {
 #define EOC (1u << 1)
 #define ADC_CTLR1 REG(0x40012404)
 #define EOCIE (1u << 5)
+#define CALVOL (1u << 25) /* calibrates at half the supply; 0 would be invalid, RM 9.3.2 */
 #define ADC_CTLR2 REG(0x40012408)
 #define ADON (1u << 0)
 #define CAL (1u << 2)
@@ -858,7 +859,7 @@ int hal_pulses(hal_pwm out, const uint8_t *data, size_t n, uint32_t zero_ns, uin
 #define REFERENCE_MV 1200 /* 1170 to 1230, DS table 3-5 */
 
 __attribute__((interrupt)) void ADC1_IRQHandler(void) {
-    ADC_CTLR1 = 0;
+    ADC_CTLR1 = CALVOL;
 }
 
 /* The converter takes 370 uA and its clock some more, so both are on only while it works. It
@@ -874,7 +875,7 @@ static uint32_t convert(uint32_t channel) {
     turns(&ADC_CTLR2, CAL, 0);
     ADC_SAMPTR2 = 0x3fffffff;
     ADC_RSQR3 = channel;
-    ADC_CTLR1 = EOCIE;
+    ADC_CTLR1 = CALVOL | EOCIE;
     ADC_CTLR2 = BY_SOFTWARE | ADON | SWSTART;
     for (uint32_t start = hal_millis(); !(ADC_STATR & EOC);)
         if (!patient(start))
