@@ -141,6 +141,15 @@ static bool letter_at(const nh_device *d, size_t place, nh_letter *l) {
     return true;
 }
 
+static bool wave_at(const nh_device *d, nh_wave *w) {
+    const nh_tape *air = nh_tape_at(d, NH_AIR);
+    if (!air->length) {
+        return false;
+    }
+    memcpy(w, air->bytes, sizeof *w);
+    return true;
+}
+
 static nh_time sooner(nh_time a, nh_time b) {
     return a < b ? a : b;
 }
@@ -149,12 +158,14 @@ void nh_story_next(nh_device *d) {
     nh_time t = NH_NEVER;
     nh_step s;
     nh_letter l;
+    nh_wave w;
     for (int i = 0; i < nh_board.knobs; i++) {
         const nh_knob *k = nh_knob_at(d, i);
         t = sooner(t, sooner(k->pulse_end, k->tick));
     }
     t = next_step(d, &s) ? sooner(t, s.at) : t;
     t = letter_at(d, 0, &l) ? sooner(t, l.at) : t;
+    t = wave_at(d, &w) ? sooner(t, w.at) : t;
     d->due[NH_STORY] = t;
     nh_others_next(d);
 }
@@ -188,14 +199,31 @@ static void deliver_letters(nh_device *d) {
     nh_story_next(d);
 }
 
+/* Everybody who hears it may answer, so it is off the tape before. */
+static void deliver_wave(nh_device *d, const nh_wave *w) {
+    uint8_t bytes[NH_RADIO_BYTES];
+    nh_tape *air = nh_tape_at(d, NH_AIR);
+    memcpy(bytes, air->bytes + sizeof *w, w->length);
+    nh_cut(air, 0, sizeof *w + w->length);
+    for (int part = 0; part < nh_board.parts; part++) {
+        if (part != w->from) {
+            nh_radio_comes(d, part, bytes, w->length);
+        }
+    }
+    nh_story_next(d);
+}
+
 void nh_story_due(nh_device *d) {
     nh_step s;
+    nh_wave w;
     if (turn_due(d)) {
         nh_story_next(d);
     } else if (next_step(d, &s) && s.at == d->now) {
         d->steps_done++;
         nh_saw_it(d, NH_STORY, NH_SAW_STEP, 0, (int)d->steps_done - 1);
         nh_do(d, &s, nh_tape_at(d, NH_TEXTS)->bytes + s.text);
+    } else if (wave_at(d, &w) && w.at == d->now) {
+        deliver_wave(d, &w);
     } else {
         deliver_letters(d);
     }

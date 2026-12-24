@@ -547,6 +547,17 @@ void nh_type(nh_device *d, int part, const uint8_t *bytes, size_t count) {
     }
 }
 
+void nh_radio_comes(nh_device *d, int part, const uint8_t *bytes, size_t length) {
+    const nh_model *m = nh_parts[part].model;
+    if (!m || !m->radio || !nh_part_at(d, part)->on) {
+        return;
+    }
+    nh_saw_it(d, NH_STORY, NH_SAW_RADIO, part, (int)length);
+    nh_enter(part, "radio()");
+    m->radio(nh_part_at(d, part), nh_state_at(d, part), bytes, length);
+    nh_core_settle(d, part);
+}
+
 /* What the circuit does by itself when a supply goes. */
 static void let_go(nh_device *d, int pin) {
     nh_circuit *c = nh_circuit_at(d);
@@ -1168,6 +1179,26 @@ void nh_console(nh_part *p, uint8_t byte) {
         nh_post(next, nh_time_of(d) + NH_LINK_DELAY, p->index, byte);
         nh_story_next(next);
     }
+}
+
+void nh_radio(nh_part *p, const void *bytes, size_t length) {
+    nh_device *d = nh_acting(p, "nh_radio");
+    if (length > NH_RADIO_BYTES) {
+        nh_die("`%s`: a packet of %zu bytes through the air, %d fit", nh_parts[p->index].path, length, NH_RADIO_BYTES);
+    }
+    nh_tape *air = nh_tape_at(d, NH_AIR);
+    nh_wave w = {nh_time_of(d) + NH_LINK_DELAY, p->index, (uint32_t)length};
+    /* A chip may be ahead of the others. */
+    size_t place = 0;
+    for (nh_wave other; place < air->length; place += sizeof other + other.length) {
+        memcpy(&other, air->bytes + place, sizeof other);
+        if (other.at > w.at) {
+            break;
+        }
+    }
+    nh_insert(air, place, &w, sizeof w);
+    nh_insert(air, place + sizeof w, bytes, length);
+    nh_story_next(d);
 }
 
 static void say(nh_part *p, bool fault, const char *format, va_list list) {

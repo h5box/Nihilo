@@ -255,6 +255,17 @@ harness {
 }
 ```
 
+What a device has around it in the air touches no wire. A `Wlan` is an access point with an address for
+everybody who knows the password, and a `WlanServer` a computer in its network; they are there because they
+stand in the `harness`:
+
+```
+harness {
+    air: Wlan
+    server: WlanServer          // `expect server "hello"`, `send server "1"`
+}
+```
+
 A `UsbHost` offers 1.5 A. `UsbHost(500mA)` is the port of a computer, `UsbHost(3A)` a stronger
 charger: each says so with its resistor on CC and switches off when a device takes more. `nihilo
 explain world` lists what else there is.

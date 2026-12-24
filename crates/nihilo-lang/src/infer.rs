@@ -165,14 +165,11 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
             }
             // Capacitors between the right two nets that the source wrote.
             let candidates: Vec<usize> = (0..written)
+                .filter(|&c| e.parts[c].template.def.class == PartClass::Capacitor)
                 .filter(|&c| {
                     let value = parts[c].as_ref().and_then(|r| r.value).map_or(0.0, |v| v.value);
                     let ends = [g.of_pin(e, c, 0), g.of_pin(e, c, 1.min(e.parts[c].template.def.pins.len() - 1))];
-                    e.parts[c].template.def.class == PartClass::Capacitor
-                        && value >= 0.5 * farads
-                        && net.is_some()
-                        && ends.contains(&net)
-                        && ends.contains(&Some(ground))
+                    value >= 0.5 * farads && net.is_some() && ends.contains(&net) && ends.contains(&Some(ground))
                 })
                 .collect();
             let is_here =

@@ -211,6 +211,28 @@ fn a_column_for_the_behavior() {
     assert_eq!(found("nh_param(p, PARAM_CC_LEASTS);"), ["b.csv: nothing uses the column `cc_least`"]);
 }
 
+/// What is in the air of the simulation touches no wire; everything that is soldered does.
+#[test]
+fn a_part_without_pins() {
+    let found = |class: &str| {
+        let mut project = Project::detached();
+        // The capacitor makes the compiler look for others at every part.
+        let text = format!(
+            "package \"1.0.0\"\npart Net {{\nclass {class}\nbehavior \"net.c\" {{ symbol net }}\n}}\n\
+             part Eats {{\nclass sensor\npin 1 VDD power-in\npin 2 VSS ground\nneed decoupling VDD 100nF within 3mm\n\
+             footprint \"f\" {{ pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }}\n}}\n"
+        );
+        let files = [("package.nhl", text), ("net.c", String::new())];
+        let files = files.map(|(name, text)| (name.to_string(), text.into_bytes().into())).into();
+        project.registry.insert(Package { path: "a/b".into(), files });
+        let device = "use a/b\ndevice T { net V3 3.3V\nnet GND ground\neats: Eats\neats.VDD -- V3\neats.VSS -- GND\nharness { air: Net } }";
+        project.overlay.insert("hw/main.nhl".into(), device.into());
+        compile(&project).diags.0.into_iter().filter(Diag::is_error).map(|d| d.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found("harness"), [""; 0]);
+    assert!(found("module").contains(&"part Net has no pins".to_string()));
+}
+
 #[test]
 fn a_device_that_cannot_be_meant() {
     let e = error("device Thing(1) { net GND ground }", "E021");

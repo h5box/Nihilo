@@ -432,7 +432,8 @@ fn missing_file(file: &str, arg: &Arg, pkg: &Package) -> Diag {
 fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags) {
     let def = &mut t.def;
     let mut complain = |code: &str, m: String, span: Option<&Span>| diags.push(Diag::error(code, m).at(span.unwrap_or(&name.span)));
-    if def.pins.is_empty() {
+    // A network in the air is there without a wire.
+    if def.pins.is_empty() && !(def.is_virtual() && def.behavior.is_some()) {
         complain("E022", format!("part {} has no pins", def.name), None);
     }
     for (i, p) in def.pins.iter().enumerate() {

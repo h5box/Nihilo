@@ -23,7 +23,8 @@ way there:
   each other through a serial line without a pause ran 1.6 times as fast as real time on one core
   of a server. What happens to the firmware as a whole, such as holding the controllers in reset,
   happens to all of them at once. The steps of the production test of such a device are there and
-  have not been played. No FPGA, no logic of one's own, no radio, no mains voltage.
+  have not been played. No FPGA, no logic of one's own, no radio of one's own, only a module that
+  brings its firmware along, no mains voltage.
 - A flat board. No tracks within the enclosure.
 - Four and six layers: tracks run outside only, and every layer inside is ground. No supply
   areas, no buried vias. Nobody has ordered such a board
@@ -197,7 +198,7 @@ is enabled are a fault and stay as they were, as the manual has it (RM 8.3.4). W
 SoftUART does just that, so here it sends only its first byte; whether the chip takes it is open.
 
 **ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a chip. The
-radio is not there. The model has the core at 80 MHz or less, interrupts, both UARTs, the system timer,
+radio is not there for a program on the chip itself. The model has the core at 80 MHz or less, interrupts, both UARTs, the system timer,
 watchdogs, pins, the PWM, single conversions of ADC1, SPI2 as a controller that exchanges whole bytes,
 CAN, pulses for lamps from the RMT, erasing and programming the flash, the USB serial port and resets; every other unit and register it
 refuses with a message: 160 MHz, the I2C unit, the select lines, commands and wide modes of SPI, DMA,
@@ -228,6 +229,22 @@ constants that are read from the flash cost nothing, which is too fast. The devi
 the manual describes, without a loader: no update over the air, no encrypted flash. The brown-out
 detector is not set up; below 2.7 V the model is off, the true chip may do anything between 3.0 V and
 there. That the housing leaves the antenna 15 mm of air on all sides, as Espressif recommends, is not checked.
+
+**Wireless network.** `radio/esp-at` is the module with the ESP32-C3 and the firmware ESP-AT that Espressif gives away: any
+controller with a serial port joins a network with it and has one TCP connection. The model answers as the published
+user guide says, whose example of a client passes line for line; it has been compared with nothing else, neither with
+the firmware itself, which is not in Nihilo, nor with a module. Not in the guide are all the times (start 0.6 s, up to
+5 s of search, 0.3 s for the address, 18 s without an answer, 10 s between signs of life), where its answers have empty
+lines, and in which order it tells of a lost network and a lost connection: estimates or from memory, and the driver relies
+on none of them. The model is a station: no access point of its own, one connection, no UDP, TLS, MQTT, HTTP or Bluetooth, no
+passthrough, no sleep, no flow control; each such command is a fault with its name. So what is sent goes out in the
+clear. The current is that of the datasheet, 350 mA for as long as a packet takes at 1 Mbit/s and 84 mA while it listens,
+and between two beacons it is taken to run at 21 mA. The network, `world/wlan`, has an access point with two names to
+choose from, no distance, no neighbours and no losses, and a server that takes one connection. That its bytes are
+printed is all it does: nothing leads from there to a real network. The module comes from the factory
+without the firmware. Nihilo says so where the parts are listed, but neither brings it nor writes it; the production test
+finds a module without it only if a scenario expects what the server hears. No device with it has been built, and none has been
+measured or approved for its radio.
 
 **HAL.** I2C is made in software. On the CH32V003 it runs at 271 to 289 kHz where 400 are asked for, and at
 80 to 87 kHz for 100; on the ESP32-C3 at some 345 kHz for 400. The times of the bus are kept. Pulses for addressable lamps are timed by timer
@@ -472,6 +489,7 @@ the package.
 |---|---|
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
 | ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, numbers burnt into the eFuses for the ADC (within what the fields can hold), spread of the slow oscillator (30 %), current at 20 MHz, output resistance, bytes sampled in the middle of a bit |
+| ESP32-C3 with ESP-AT | all its times, see "Wireless network"; the rate of 1 Mbit/s at which it sends; how long it listens around a beacon |
 | STM32G431 | time from the end of a reset to the first instruction, time for VOSF and for a change of the system clock, factors that the ADC's calibration finds and its error without them; an edge at a pin reaches the converter's trigger only if its line of EXTI lets it through |
 | MLT-8530 | inductance 500 uH |
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |

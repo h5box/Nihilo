@@ -197,6 +197,16 @@ make bit by bit.
 A pulse train (`nh_pwm`) is told to those who hear it if all of them take it as a message, and
 otherwise makes edges on the wire.
 
+### Radio
+
+A packet through the air (`nh_radio`) reaches every other part of the same device whose model has `radio()` and
+which is on, 100 us later, in the order of time and with the letters of the neighbour at equal times, by part.
+The runtime knows no names, distances, collisions or losses. `rt/nh_net.h` holds what a station, an access point and
+a computer behind it have agreed on: it stands for a finished network stack, whose user sees that a network is
+there or not, that a password is wrong, that bytes come in order or a connection ends, and no frames of
+802.11 or segments of TCP. Models that want to be told apart in the air bring a number of their own, for a
+model cannot know which part it is.
+
 ### Shafts
 
 What turns together is a net of `shaft` ports. `rt/shaft.c` adds up torques, moments of inertia,

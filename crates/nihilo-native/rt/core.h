@@ -295,6 +295,7 @@ bool nh_core_is_here(int core);
 
 /* At the present time of the device. */
 void nh_type(nh_device *d, int part, const uint8_t *bytes, size_t count);
+void nh_radio_comes(nh_device *d, int part, const uint8_t *bytes, size_t length);
 void nh_turn(nh_device *d, int knob, double value);
 void nh_hold(nh_device *d, bool hold);
 
@@ -397,7 +398,8 @@ typedef enum {
     NH_SAW_HEARD,
     NH_SAW_SENT,
     NH_SAW_SPI,
-    NH_SAW_PWM
+    NH_SAW_PWM,
+    NH_SAW_RADIO
 } nh_saw;
 extern bool nh_witness;
 void nh_testify(nh_device *d, nh_due due, nh_saw what, int part, int detail);
@@ -600,6 +602,7 @@ enum {
     NH_TOLD,
     NH_PICTURES,
     NH_LINK,
+    NH_AIR,
     NH_STEPS,
     NH_TEXTS,
     NH_CHECKS,
@@ -639,6 +642,13 @@ typedef struct nh_letter {
 } nh_letter;
 void nh_post(nh_device *d, nh_time at, int part, uint8_t byte);
 void nh_hear(nh_device *d, int part, uint8_t byte);
+
+/* A packet on its way through the air. The tape is in order of time. */
+typedef struct nh_wave {
+    nh_time at;
+    int32_t from;
+    uint32_t length; /* of the bytes behind it */
+} nh_wave;
 
 typedef struct nh_shot {
     nh_time at;
