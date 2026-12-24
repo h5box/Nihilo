@@ -13,7 +13,7 @@ use crate::search::{Fit, SAME, Slack, Where, placed, turn};
 use crate::silk::Writing;
 use crate::values::size_code;
 use nihilo_geom::Shape;
-use nihilo_ir::{Diag, Diags, Layer};
+use nihilo_ir::{Diag, Diags, Face};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A line of the list that needs a place.
@@ -236,7 +236,7 @@ impl Finder<'_> {
     fn two_rows(&self, first: usize, quarter: i32, pins: usize, across: f64) -> Option<(Vec<usize>, Shape)> {
         let one = &self.field.lands[first];
         let rot = one.form.rot + 90.0 * f64::from(quarter);
-        let at = |k: f64, y: f64| placed(one.at, rot, Layer::Top, (PITCH_MM * k, y));
+        let at = |k: f64, y: f64| placed(one.at, rot, Face::Top, (PITCH_MM * k, y));
         let pin = |k: f64, y: f64| {
             let near = self.field.near(at(k, y), 0.1).into_iter();
             near.filter(|l| self.field.lands[*l].hole.is_some() && alike(one, &self.field.lands[*l])).min()
@@ -305,7 +305,7 @@ impl Finder<'_> {
 
     /// Puts a part onto a place, on one side of the board if that is known. False if
     /// another part has taken it.
-    fn stand(&mut self, library: &mut Library, open: &Open, place: &Place, side: Option<Layer>) -> bool {
+    fn stand(&mut self, library: &mut Library, open: &Open, place: &Place, side: Option<Face>) -> bool {
         if !self.is_free(place) {
             return false;
         }
@@ -329,7 +329,7 @@ impl Finder<'_> {
     fn sites(&self, library: &Library, places: &[Place]) -> Vec<Site> {
         let mut out = Vec::new();
         for (of, place) in places.iter().enumerate() {
-            for layer in Layer::ALL {
+            for layer in Face::ALL {
                 let first = &self.field.lands[place.ground[0]];
                 if let Some((_, sides)) = place.pattern.as_ref().filter(|_| first.hole.is_some() || first.layer == layer) {
                     out.push(Site { of, layer, sides: sides.clone() });

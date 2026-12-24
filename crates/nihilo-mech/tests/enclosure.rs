@@ -2,7 +2,7 @@ mod common;
 
 use common::{Dir, Random, describe, follow, placed, scatter, sentinel, write};
 use nihilo_geom::exact::{circle, rounded_rect};
-use nihilo_ir::{Design, Diags, Layer, Layout, Opening, Polygon};
+use nihilo_ir::{Design, Diags, Face, Layout, Opening, Polygon};
 use nihilo_mech::{Enclosure, enclosure};
 use std::path::PathBuf;
 
@@ -16,7 +16,7 @@ fn hand_over(dir: PathBuf, d: &Design, l: &Layout, e: &Enclosure) -> PathBuf {
     let s = e.screws;
     about["screws"] = serde_json::json!({ "count": s.count, "thread": s.thread_mm, "length": s.length_mm, "head": head(s.thread_mm) });
     // Plungers stand on the end that touches the button.
-    let below: Vec<_> = l.placements.iter().filter(|p| p.layer == Layer::Bottom).map(|p| &d.parts[p.part].refdes).collect();
+    let below: Vec<_> = l.placements.iter().filter(|p| p.face == Face::Bottom).map(|p| &d.parts[p.part].refdes).collect();
     let presses = |name: &str| name.split('-').nth(1).is_some_and(|part| below.iter().any(|b| *b == part));
     about["upside_down"] = e.plungers.iter().map(|p| p.name.clone()).filter(|n| presses(n)).collect();
     write(&dir, about, &[&e.base, &e.lid].into_iter().chain(&e.plungers).collect::<Vec<_>>());

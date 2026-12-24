@@ -15,7 +15,7 @@ pub const MM3_PER_CM3: f64 = 1000.0;
 /// What is known so far. A stage that fails leaves a gap.
 #[derive(Default)]
 pub struct Known {
-    pub firmware: Option<Firmware>,
+    pub firmware: Vec<Firmware>,
     /// The simulator.
     pub image: Option<Image>,
     pub runs: Vec<SimReport>,
@@ -88,6 +88,7 @@ impl Known {
             thermal: layout.map(|l| heat(l, nihilo_physics::watts(d, runs))),
             lasting: layout.and_then(|l| Some(heat(l, nihilo_physics::lasting_watts(d, runs)?))),
             rails: layout.map(|l| nihilo_physics::rails(d, l, runs)).unwrap_or_default(),
+            shunts: layout.map(|l| nihilo_physics::shunts(d, l, runs)).unwrap_or_default(),
             edges: nihilo_physics::edges(d, runs),
             emissions: layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default(),
         };

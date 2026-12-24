@@ -391,7 +391,7 @@ function doesSection() {
     el("button", { type: "button", role: "tab", "aria-selected": String(i === state.run), "aria-controls": "run", on: { click: () => chooseRun(i) } },
       icon(r.passed ? "good" : "bad"), raw(`runs.${i}.name`), el("span", { class: "sr" }, " (", say(r.passed ? "all_kept" : "not_all_kept"), ")"))));
   const body = el("div", { id: "run", role: "tabpanel" });
-  const thinks = DATA.runs.some((r) => r.devices.some((d) => d.firmware));
+  const thinks = DATA.runs.some((r) => r.devices.some((d) => d.firmware.length));
   const left = DATA.unplayed.length > 0 && el("p", { class: "unplayed note" }, icon("warning"), " ", say("unplayed"), colon(),
     DATA.unplayed.map((_, i) => [i ? enumeration() : "", raw(`unplayed.${i}`, { class: "name" })]));
   const node = section("does", "does_title", say(thinks ? "does_intro" : "does_intro_plain"), tabs, left, body);
@@ -631,11 +631,14 @@ function energyCard() {
     el("p", null, say("draws_note", { avg: num(`${path}.supply.avg_amps`, "amps"), peak: num(`${path}.supply.peak_amps`, "amps") })),
     meter(used, most),
     most != null && el("p", { class: "small" }, bound(limit("facts.supply.limit_amps", "amps"), used > most)),
-    firmware && [el("h3", null, say("program")), el("p", null, say("program_note", {
-      busy: el("span", { class: "n", "data-from": `${path}.firmware.busy`, "data-scale": 100 }, SHOW.percent(100 * firmware.busy)),
-      flash: num(`${path}.firmware.flash_bytes`, "bytes"), flash_total: num(`${path}.firmware.flash_total`, "bytes"),
-      ram: num(`${path}.firmware.ram_bytes`, "bytes"), ram_total: num(`${path}.firmware.ram_total`, "bytes"),
-    }))]);
+    firmware.map((_, i) => {
+      const f = `${path}.firmware.${i}`;
+      return [el("h3", null, say("program"), firmware.length > 1 && [colon(), partName(firmware[i].chip)]), el("p", null, say("program_note", {
+        busy: el("span", { class: "n", "data-from": `${f}.busy`, "data-scale": 100 }, SHOW.percent(100 * firmware[i].busy)),
+        flash: num(`${f}.flash_bytes`, "bytes"), flash_total: num(`${f}.flash_total`, "bytes"),
+        ram: num(`${f}.ram_bytes`, "bytes"), ram_total: num(`${f}.ram_total`, "bytes"),
+      }))];
+    }));
 }
 
 /** Shows everything as it was at a moment of the run. */

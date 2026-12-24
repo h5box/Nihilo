@@ -64,7 +64,7 @@ fn resistors_on_their_makers_board() {
         for (net, side) in [(net(&d, "V"), -1.0), (net(&d, "GND"), 1.0)] {
             let track = |from: f64, to: f64| Track {
                 net,
-                layer: Layer::Top,
+                layer: Copper(0),
                 width_mm: 2.0,
                 from: (50.0 + side * from, 32.5),
                 to: (50.0 + side * to, 32.5),
@@ -93,7 +93,7 @@ fn transistor_on_its_makers_board() {
     (d.board.width_mm, d.board.height_mm, d.board.corner_mm, d.board.copper_um) = (25.4, 25.4, 0.0, 70.0);
     let mut l = Layout::default();
     put(&d, &mut l, &[("q", 12.7, 12.7, 0.0)]);
-    l.pours = vec![Pour { net: net(&d, "V"), layer: Layer::Top, polygons: vec![rectangle(0.0, 0.0, 25.4, 25.4)] }];
+    l.pours = vec![Pour { net: net(&d, "V"), layer: Copper(0), polygons: vec![rectangle(0.0, 0.0, 25.4, 25.4)] }];
     let mut watts = vec![0.0; d.parts.len()];
     watts[part(&d, "q")] = 1.0;
     let r = heat(&d, &l, &watts, 25.0);

@@ -1,20 +1,20 @@
 //! Writes blocks as C, in the terms of `rt/interp.h`.
 
-use super::blocks::{Block, Cost, Ops, target};
+use super::About;
+use super::blocks::{Block, Cost, Insts};
 use super::calm::{Calm, Place};
+use super::known::Known;
 use super::rounds::Loops;
-use crate::rv32::{Csr, Isa, Kind, Math, Op, Test};
-use nihilo_ir::McuInfo;
+use crate::ops::{Access, Address, C, Condition, FLAG, FLOAT, Flags, Inst, Math, N, Op, Reg, TEMP, Test, V, Value, Z};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
 /// The image that is translated.
 #[derive(Clone, Copy)]
 pub struct Source<'a> {
-    pub mcu: &'a McuInfo,
-    pub isa: Isa,
+    pub about: About<'a>,
     pub image: &'a [u8],
-    pub ops: &'a Ops,
+    pub insts: &'a Insts,
     pub loops: &'a Loops,
 }
 
@@ -23,10 +23,11 @@ pub struct Chunk<'a> {
     number: usize,
     blocks: Vec<Block>,
     from: Source<'a>,
-    /// What its loops read while they wait: a register, and how far behind it.
-    awaited: BTreeSet<(u8, i32)>,
-    /// What follows the stores in flash that may reach the SoC model, by their addresses.
-    calms: BTreeMap<u32, Calm>,
+    /// What its loops read while they wait.
+    awaited: BTreeSet<(Option<Reg>, i32)>,
+    /// What follows the stores in flash that may reach the SoC model, by their addresses and
+    /// their numbers within the instruction.
+    calms: BTreeMap<(u32, usize), Calm>,
 }
 
 /// Accesses of a block relative to a register that points into the stack, up to
@@ -34,6 +35,7 @@ pub struct Chunk<'a> {
 /// fail, which no sane program makes happen, the interpreter takes over.
 #[derive(Clone, Copy)]
 struct Frame {
+    base: Reg,
     /// The instruction that has to compare, by its place in the block.
     first: usize,
     /// Bytes from the register to the first one used, a multiple of 4, and from
@@ -42,11 +44,29 @@ struct Frame {
     span: u32,
 }
 
-/// The value of a register where it is known ahead of time.
-pub type Known = [Option<u32>; 32];
+/// What a register is called in C, as a variable.
+pub fn name(r: Reg) -> String {
+    match r {
+        TEMP.. => format!("t{}", r - TEMP),
+        FLAG.. => format!("flag{}", r - FLAG),
+        FLOAT.. => format!("s{}", r - FLOAT),
+        _ => format!("x{r}"),
+    }
+}
+/// Where it is kept between two functions.
+fn home(r: Reg) -> String {
+    match r {
+        FLAG.. => format!("c->flags[{}]", r - FLAG),
+        FLOAT.. => format!("c->s[{}]", r - FLOAT),
+        _ => format!("c->x[{r}]"),
+    }
+}
 
-fn register(n: u8, known: &Known) -> String {
-    known[usize::from(n)].map_or_else(|| format!("x{n}"), |v| format!("{v:#x}u"))
+fn text(v: Value) -> String {
+    match v {
+        Value::Reg(r) => name(r),
+        Value::Const(c) => format!("{c:#x}u"),
+    }
 }
 
 pub fn plus(a: &str, b: i32) -> String {
@@ -57,14 +77,14 @@ pub fn plus(a: &str, b: i32) -> String {
     }
 }
 
-/// A value that is computed from two others.
-pub fn math(m: Math, a: &str, b: &str) -> String {
+/// A value that is computed from two others, the second of which may be known.
+pub fn math_text(m: Math, a: &str, b: &str, second: Option<u32>) -> String {
+    let amount = || second.map_or_else(|| format!("({b} & 31)"), |by| (by & 31).to_string());
     match m {
-        Math::Add => format!("{a} + {b}"),
+        Math::Add => second.map_or_else(|| format!("{a} + {b}"), |by| plus(a, by as i32)),
         Math::Sub => format!("{a} - {b}"),
-        Math::Sll => format!("{a} << ({b} & 31)"),
-        Math::Srl => format!("{a} >> ({b} & 31)"),
-        Math::Sltu => format!("{a} < {b}"),
+        Math::Sll => format!("{a} << {}", amount()),
+        Math::Srl => format!("{a} >> {}", amount()),
         Math::Xor => format!("{a} ^ {b}"),
         Math::Or => format!("{a} | {b}"),
         Math::And => format!("{a} & {b}"),
@@ -73,22 +93,7 @@ pub fn math(m: Math, a: &str, b: &str) -> String {
     }
 }
 
-/// The same ahead of time, for what addresses and masks are made with.
-fn constant(m: Math, a: u32, b: u32) -> Option<u32> {
-    Some(match m {
-        Math::Add => a.wrapping_add(b),
-        Math::Sub => a.wrapping_sub(b),
-        Math::Sll => a << (b & 31),
-        Math::Srl => a >> (b & 31),
-        Math::Or => a | b,
-        Math::And => a & b,
-        Math::Xor => a ^ b,
-        Math::Sltu => u32::from(a < b),
-        _ => return None,
-    })
-}
-
-fn holds(t: Test, a: &str, b: &str) -> String {
+fn test_text(t: Test, a: &str, b: &str) -> String {
     match t {
         Test::Eq => format!("{a} == {b}"),
         Test::Ne => format!("{a} != {b}"),
@@ -99,40 +104,27 @@ fn holds(t: Test, a: &str, b: &str) -> String {
     }
 }
 
-/// Whether a branch is taken, where that is certain. C compilers complain about
-/// comparisons with only one possible answer.
-fn decided(t: Test, op: &Op, known: &Known) -> Option<bool> {
-    let (a, b) = (known[usize::from(op.rs1)], known[usize::from(op.rs2)]);
-    if op.rs1 == op.rs2 {
-        return Some(matches!(t, Test::Eq | Test::Ge | Test::Geu));
+/// `flag`: what stands for a flag.
+pub fn flags_text(f: Flags, flag: &dyn Fn(Reg) -> String) -> String {
+    match f {
+        Flags::Eq => flag(Z),
+        Flags::Hs => flag(C),
+        Flags::Mi => flag(N),
+        Flags::Vs => flag(V),
+        Flags::Hi => format!("{} > {}", flag(C), flag(Z)),
+        Flags::Ge => format!("{} == {}", flag(N), flag(V)),
+        Flags::Gt => format!("({} | ({} ^ {})) == 0", flag(Z), flag(N), flag(V)),
+        other => format!("!({})", flags_text(other.opposite(), flag)),
     }
-    if b == Some(0) && matches!(t, Test::Ltu | Test::Geu) {
-        return Some(t == Test::Geu);
-    }
-    let (a, b) = (a?, b?);
-    Some(match t {
-        Test::Eq => a == b,
-        Test::Ne => a != b,
-        Test::Lt => (a as i32) < b as i32,
-        Test::Ge => a as i32 >= b as i32,
-        Test::Ltu => a < b,
-        Test::Geu => a >= b,
-    })
 }
 
-/// What an instruction other than a load leaves in `rd`, if that is certain.
-pub fn computed(at: u32, op: &Op, known: &Known) -> Option<u32> {
-    let (a, b) = (known[usize::from(op.rs1)], known[usize::from(op.rs2)]);
-    match op.kind {
-        Kind::Lui => Some(op.imm as u32),
-        Kind::Auipc => Some(at.wrapping_add(op.imm as u32)),
-        Kind::Jal | Kind::Jalr => Some(at.wrapping_add(op.length)),
-        Kind::Math(Math::Sub | Math::Xor | Math::Slt | Math::Sltu) if op.rs1 == op.rs2 => Some(0),
-        Kind::MathImm(Math::Sltu) if op.imm == 0 => Some(0),
-        Kind::MathImm(m) => constant(m, a?, op.imm as u32),
-        Kind::Math(m) => constant(m, a?, b?),
-        _ => None,
-    }
+/// The value of a [`Op::Choose`]; `value` is what stands for one of its values.
+pub fn choose_text(when: &Condition, value: &dyn Fn(Value) -> String, yes: Value, no: Value) -> String {
+    let condition = match *when {
+        Condition::Test(t, a, b) => test_text(t, &value(a), &value(b)),
+        Condition::Flags(f) => flags_text(f, &|r| value(Value::Reg(r))),
+    };
+    format!("({condition}) ? {} : {}", value(yes), value(no))
 }
 
 /// What a store tells of the time after it.
@@ -141,38 +133,63 @@ fn calm(calm: &Calm) -> String {
     let Some((place, longer)) = calm.counter else { return text(calm.cost) };
     let place = match place {
         Place::At(a) => format!("{a:#x}u"),
-        Place::Behind(r, by) => plus(&format!("x{r}"), by),
+        Place::Behind(r, by) => plus(&name(r), by),
     };
     format!("{place} == c->counter ? {} : {}", text(longer), text(calm.cost))
 }
 
-/// Registers an instruction reads. x0 is not worth mentioning.
-pub fn reads(op: &Op) -> [u8; 2] {
-    [if matches!(op.kind, Kind::CsrImm(_)) { 0 } else { op.rs1 }, op.rs2]
-}
-
-fn access(op: &Op) -> Option<u32> {
-    match op.kind {
-        Kind::Load { bytes, .. } | Kind::Store { bytes } => Some(bytes),
+fn access(op: &Op) -> Option<(&Address, u32)> {
+    match op {
+        Op::Load { at, bytes, .. } | Op::Store { at, bytes, .. } => Some((at, *bytes)),
         _ => None,
     }
 }
 
+/// An access as the loops that wait name it.
+fn asked(at: &Address) -> (Option<Reg>, i32) {
+    (if let Value::Reg(r) = at.base { Some(r) } else { None }, at.plus)
+}
+
+/// An operation in the course of a block.
+struct Here<'a> {
+    at: u32,
+    number: usize,
+    place: &'a str,
+    known: &'a Known,
+    /// The flags are those of the last comparison in this block.
+    compared: bool,
+    /// Another access of the same instruction came before.
+    follows: bool,
+}
+
 impl<'a> Chunk<'a> {
     pub fn new(number: usize, blocks: Vec<Block>, from: Source<'a>) -> Self {
-        let polls = blocks.iter().flat_map(|b| b.each()).filter(|(at, _)| from.loops.polls(*at));
-        let awaited = polls.map(|(_, op)| (op.rs1, op.imm)).collect();
+        let polls = blocks.iter().flat_map(Block::each).filter(|(at, _)| from.loops.polls(*at));
+        let loads = polls.flat_map(|(_, i)| &i.ops).filter(|op| matches!(op, Op::Load { .. }));
+        let awaited = loads.filter_map(access).map(|(at, _)| asked(at)).collect();
         let mut chunk = Chunk { number, blocks, from, awaited, calms: BTreeMap::new() };
         chunk.calms = chunk.blocks.iter().filter(|b| b.copied.is_none()).flat_map(|b| chunk.calms_in(b)).collect();
         chunk
     }
 
-    fn calms_in(&self, b: &Block) -> Vec<(u32, Calm)> {
-        let stores = b.each().zip(self.frames(b)).zip(self.known(b)).filter(|(((_, op), frame), known)| {
-            let address = known[usize::from(op.rs1)].map(|a| a.wrapping_add_signed(op.imm));
-            matches!(op.kind, Kind::Store { bytes } if frame.is_none() && address.is_none_or(|a| !self.in_ram(a, bytes)))
-        });
-        stores.map(|(((at, op), _), known)| (at, Calm::after(self.from.ops, self.from.mcu, self.from.isa, at, &op, &known))).collect()
+    fn calms_in(&self, b: &Block) -> Vec<((u32, usize), Calm)> {
+        let mut found = Vec::new();
+        let frames = self.frames(b);
+        let mut known = Known::default();
+        for ((at, inst), frames) in b.each().zip(&frames) {
+            let mut here = known;
+            for (i, op) in inst.ops.iter().enumerate() {
+                if let Op::Store { at: to, bytes, .. } = op
+                    && frames[i].is_none()
+                    && self.address(to, &here).is_none_or(|a| !self.in_ram(a, *bytes))
+                {
+                    found.push(((at, i), Calm::after(self.from.insts, self.from.about, at, inst, i, &here)));
+                }
+                self.follow(op, &mut here);
+            }
+            self.leave(inst, here, &mut known);
+        }
+        found
     }
 
     /// Addresses at which the C function can be entered, with their numbers in there.
@@ -194,18 +211,18 @@ impl<'a> Chunk<'a> {
     }
 
     pub fn write(&self, out: &mut String) {
-        let ops = || self.blocks.iter().flat_map(|b| &b.ops);
-        let last = |b: &Block| b.each().last().expect("blocks have instructions");
+        let ops = || self.blocks.iter().flat_map(|b| &b.insts).flat_map(|i| &i.ops);
+        let last = |b: &'_ Block| b.each().last().map(|(at, i)| (at, i.target())).expect("blocks have instructions");
         let loops = self.from.loops;
         let rounds = || self.blocks.iter().flat_map(|b| [loops.starting(b.start), loops.ending(last(b).0)]).flatten();
         let elsewhere = rounds().flat_map(|r| r.registers()).chain(self.calms.values().filter_map(Calm::register));
-        let used: BTreeSet<u8> = ops().flat_map(|o| [o.rd, reads(o)[0], reads(o)[1]]).chain(elsewhere).collect();
-        let used = || used.iter().filter(|r| **r != 0);
+        let used: BTreeSet<Reg> = ops().flat_map(Op::reads).chain(ops().flat_map(Op::writes)).chain(elsewhere).collect();
+        let used = || used.iter().copied().filter(|r| *r < TEMP);
+        let temporary: BTreeSet<Reg> = ops().flat_map(Op::writes).filter(|r| *r >= TEMP).collect();
         // Targets of jumps within the function get a label.
         let mut labels = BTreeSet::new();
         for (i, b) in self.blocks.iter().enumerate() {
-            let (at, last) = last(b);
-            labels.extend(target(at, &last));
+            labels.extend(last(b).1);
             labels.extend(Some(b.end()).filter(|e| b.falls() && self.blocks.get(i + 1).is_none_or(|n| n.start != *e)));
         }
         let mut body = String::new();
@@ -221,7 +238,14 @@ impl<'a> Chunk<'a> {
         let _ = writeln!(out, "\nnh_left nh_image_code_{}(nh_part *p, nh_cpu *c, int64_t left, uint32_t where) {{", self.number);
         out.push_str("    NH_ENTER\n");
         for r in used() {
-            let _ = writeln!(out, "    uint32_t x{r} = c->x[{r}];");
+            let _ = writeln!(out, "    uint32_t {} = {};", name(r), home(r));
+        }
+        for r in &temporary {
+            // What is known ahead of time is not read.
+            let _ = writeln!(out, "    uint32_t {0};\n    (void){0};", name(*r));
+        }
+        if body.contains("one = ") {
+            out.push_str("    uint32_t one, other;\n");
         }
         for round in rounds() {
             let _ = writeln!(out, "    nh_again {} = NH_AT_ONCE;", round.again());
@@ -243,87 +267,148 @@ impl<'a> Chunk<'a> {
             out.push_str("keep:\n");
         }
         for r in used() {
-            let _ = writeln!(out, "    c->x[{r}] = x{r};");
+            let _ = writeln!(out, "    {} = {};", home(r), name(r));
         }
         out.push_str("    return (nh_left){left, interpret};\n}\n");
     }
 
     /// Accesses of a block through registers that point into the stack: per
-    /// instruction, the frame it belongs to.
-    fn frames(&self, b: &Block) -> Vec<Option<Frame>> {
-        let mut found: Vec<Option<Frame>> = vec![None; b.ops.len()];
-        for base in [2, 8] {
-            if base == 8 && !b.framed {
-                continue;
-            }
-            let mut open: Vec<usize> = Vec::new();
-            for i in 0..=b.ops.len() {
-                let op = b.ops.get(i);
-                if let Some(op) = op
-                    && op.rs1 == base
-                    && access(op).is_some_and(|bytes| op.imm % bytes as i32 == 0)
-                {
-                    open.push(i);
+    /// operation of each instruction, the frame it belongs to.
+    fn frames(&self, b: &Block) -> Vec<Vec<Option<Frame>>> {
+        let mut found: Vec<Vec<Option<Frame>>> = b.insts.iter().map(|i| vec![None; i.ops.len()]).collect();
+        let roles = self.from.about.roles;
+        for base in [Some(roles.stack), b.framed.then_some(roles.frame)].into_iter().flatten() {
+            let mut open: Vec<(usize, usize)> = Vec::new();
+            let mut close = |open: &mut Vec<(usize, usize)>| {
+                let of = |(i, n): &(usize, usize)| {
+                    let (at, bytes) = access(&b.insts[*i].ops[*n]).expect("only loads and stores are kept");
+                    (at.plus, at.plus.saturating_add(bytes as i32))
+                };
+                let low = open.iter().map(|o| of(o).0).min().unwrap_or(0) & !3;
+                let end = open.iter().map(|o| of(o).1).max().unwrap_or(0);
+                let span = (end.wrapping_sub(low) as u32).saturating_add(3) & !3;
+                for (i, n) in open.iter().filter(|_| span <= self.from.about.mcu.ram_bytes) {
+                    found[*i][*n] = Some(Frame { base, first: open[0].0, low, span });
                 }
-                if op.is_none_or(|op| op.rd == base) && !open.is_empty() {
-                    let low = open.iter().map(|i| b.ops[*i].imm).min().unwrap_or(0) & !3;
-                    let end = open.iter().map(|i| b.ops[*i].imm + access(&b.ops[*i]).unwrap_or(0) as i32).max().unwrap_or(0);
-                    let span = (end - low + 3) as u32 & !3;
-                    for i in &open {
-                        found[*i] = (span <= self.from.mcu.ram_bytes).then_some(Frame { first: open[0], low, span });
+                open.clear();
+            };
+            for (i, inst) in b.insts.iter().enumerate() {
+                // The comparison stands before the instruction, so the register must not change in
+                // it before the access.
+                let mut changed = false;
+                for (n, op) in inst.ops.iter().enumerate() {
+                    if let Some((at, bytes)) = access(op)
+                        && at.base == Value::Reg(base)
+                        && at.plus % bytes as i32 == 0
+                        && inst.guard().is_none()
+                        && !(changed && open.is_empty())
+                    {
+                        open.push((i, n));
                     }
-                    open.clear();
+                    if op.writes().contains(&base) {
+                        close(&mut open);
+                        changed = true;
+                    }
                 }
             }
+            close(&mut open);
         }
         found
     }
 
-    /// What is known of the registers in front of each instruction of a block.
-    fn known(&self, b: &Block) -> Vec<Known> {
-        let mut known: Known = [None; 32];
-        known[0] = Some(0);
-        let step = |(at, op): (u32, Op)| {
-            let before = known;
-            if op.rd != 0 {
-                known[usize::from(op.rd)] = self.result(at, &op, &before);
-            }
-            before
-        };
-        b.each().map(step).collect()
+    /// What is known after an operation, with a look at the image.
+    fn follow(&self, op: &Op, known: &mut Known) {
+        let value = self.result(op, known);
+        known.after(op);
+        if let (Some(r), Some(_)) = (op.result(), value) {
+            known.set(r, value);
+        }
+    }
+    /// What is known behind an instruction, `then` being so if its guard holds.
+    fn leave(&self, inst: &Inst, then: Known, known: &mut Known) {
+        match inst.ops.iter().any(|op| matches!(op, Op::When(_))) {
+            // Behind a branch that is not taken nothing has happened.
+            true if inst.jump().is_some() => {}
+            true => inst.ops.iter().for_each(|op| known.forget(op)),
+            false => *known = then,
+        }
     }
 
     fn block(&self, number: usize, out: &mut String) {
         let b = &self.blocks[number];
         let next = self.blocks.get(number + 1).map(|n| n.start);
+        let cost = |i: &Inst, does| Cost::of(i, &self.from.about.costs, does, b.copied.is_some());
         // What the block costs from each instruction on, and at the end.
         let mut rest = vec![Cost::default()];
-        for op in b.ops.iter().rev() {
-            rest.push(rest[rest.len() - 1].plus(Cost::of(op, false, b.copied.is_some())));
+        for inst in b.insts.iter().rev() {
+            rest.push(rest[rest.len() - 1].plus(cost(inst, false)));
         }
         rest.reverse();
-        let count = b.ops.len();
+        let count = b.insts.len();
         if let Some(round) = self.from.loops.starting(b.start) {
             round.write(out);
         }
         let _ = match b.copied {
-            Some(word) => writeln!(out, "        NH_COPIED({:#x}u, {}, {word:#x}u, {})", b.start, b.ops[0].length, rest[0].cycles),
+            Some(word) => {
+                writeln!(out, "        NH_COPIED({:#x}u, {}, {word:#x}u, {})", b.start, b.insts[0].length, rest[0].cycles)
+            }
             None => writeln!(out, "        NH_BLOCK({:#x}u, {count}, {}, {})", b.start, rest[0].cycles, rest[0].waits),
         };
-        let (frames, known) = (self.frames(b), self.known(b));
-        for (i, (at, op)) in b.each().enumerate() {
-            let place = format!("NH_PLACE({at:#x}u, {}, {}, {})", count - i, rest[i].cycles, rest[i].waits);
-            let text = match frames[i] {
-                Some(f) => {
-                    let base = plus(&register(op.rs1, &known[i]), f.low);
-                    let check =
-                        if f.first == i { format!("NH_FRAME(f{}, {base}, {}, {place})\n        ", op.rs1, f.span) } else { String::new() };
-                    check + &self.framed(&op, f, &known[i])
+        let frames = self.frames(b);
+        let mut known = Known::default();
+        let mut compared = false;
+        for (i, (at, inst)) in b.each().enumerate() {
+            let guarded = inst.guard().is_some();
+            // What comes on top if the guard holds is paid for as soon as that is certain.
+            let more = cost(inst, true).minus(cost(inst, false));
+            let all = if guarded { rest[i].plus(more) } else { rest[i] };
+            let place = format!("NH_PLACE({at:#x}u, {}, {}, {})", count - i, all.cycles, all.waits);
+            let mut lines: Vec<String> = Vec::new();
+            let mut told = BTreeSet::new();
+            for f in frames[i].iter().flatten().filter(|f| f.first == i && told.insert(f.base)) {
+                let base = plus(&text(known.resolve(Value::Reg(f.base))), f.low);
+                lines.push(format!("NH_FRAME(f{}, {base}, {}, {place})", u8::from(f.base != self.from.about.roles.stack), f.span));
+            }
+            let mut here = known;
+            let (mut follows, mut open) = (false, 0);
+            let checks = self.checks(inst);
+            for (n, op) in inst.ops.iter().enumerate() {
+                if checks == Some(n)
+                    && let Some((to, _)) = inst.jump()
+                {
+                    lines.push(format!("NH_WHOLE({}, {place})", text(here.resolve(to))));
                 }
-                None => self.op(at, &op, &place, &known[i]),
-            };
-            if !text.is_empty() {
-                let _ = writeln!(out, "        {text}");
+                let now = Here { at, number: n, place: &place, known: &here, compared, follows };
+                match op {
+                    Op::When(c) => {
+                        open += 1;
+                        let pays = if n == 0 && more != Cost::default() {
+                            format!(" NH_TAKEN({}, {})", more.cycles, more.waits)
+                        } else {
+                            String::new()
+                        };
+                        lines.push(format!("if ({}) {{{pays}", self.condition(c, &now)));
+                    }
+                    _ => match frames[i][n] {
+                        Some(f) => {
+                            let (to, _) = access(op).expect("only loads and stores have frames");
+                            let from = if f.base == self.from.about.roles.stack { "f0" } else { "f1" };
+                            let place = plus(from, to.plus - f.low);
+                            lines.push(self.plain(op, place.trim_end_matches('u'), &here));
+                        }
+                        None => lines.push(self.op(op, &now)),
+                    },
+                }
+                follows |= op.may_reach_out();
+                if op.writes().any(|r| (N..=V).contains(&r)) {
+                    compared = matches!(op, Op::Compare { .. }) && open == 0;
+                }
+                self.follow(op, &mut here);
+            }
+            self.leave(inst, here, &mut known);
+            lines.retain(|l| !l.is_empty());
+            if !lines.is_empty() {
+                let _ = writeln!(out, "        {}{}", lines.join("\n        "), " }".repeat(open));
             }
         }
         if b.falls() && next != Some(b.end()) {
@@ -333,17 +418,29 @@ impl<'a> Chunk<'a> {
         }
     }
 
-    /// What `rd` holds afterwards, if that is certain.
-    fn result(&self, at: u32, op: &Op, known: &Known) -> Option<u32> {
-        match op.kind {
-            Kind::Load { bytes, signed } => self.in_image(known[usize::from(op.rs1)]?.wrapping_add_signed(op.imm), bytes, signed),
-            _ => computed(at, op, known),
+    /// The operation before which the target of a jump has to be looked at, on a chip where not
+    /// every even address is good: nothing is written yet.
+    fn checks(&self, inst: &Inst) -> Option<usize> {
+        let (to, _) = inst.jump().filter(|_| self.from.about.alignment == 4)?;
+        let first = inst.ops.iter().position(|op| matches!(op, Op::Jump { .. }) || op.writes().any(|r| r < TEMP));
+        first.filter(|_| matches!(to, Value::Reg(_)))
+    }
+
+    /// What an operation leaves in its register, if that is certain.
+    fn result(&self, op: &Op, known: &Known) -> Option<u32> {
+        match op {
+            Op::Load { bytes, signed, at, .. } => self.in_image(self.address(at, known)?, *bytes, *signed),
+            _ => known.computed(op),
         }
+    }
+
+    fn address(&self, at: &Address, known: &Known) -> Option<u32> {
+        known.of(at.base).map(|a| a.wrapping_add_signed(at.plus))
     }
 
     /// The image never changes, so what is read from it is known.
     fn in_image(&self, address: u32, bytes: u32, signed: bool) -> Option<u32> {
-        let at = address.wrapping_sub(self.from.mcu.flash_base) as usize;
+        let at = address.wrapping_sub(self.from.about.mcu.flash_base) as usize;
         if !address.is_multiple_of(bytes) {
             return None;
         }
@@ -354,87 +451,126 @@ impl<'a> Chunk<'a> {
     }
 
     fn in_ram(&self, address: u32, bytes: u32) -> bool {
-        address.is_multiple_of(bytes) && address.wrapping_sub(self.from.mcu.ram_base) < self.from.mcu.ram_bytes
-    }
-
-    fn framed(&self, op: &Op, f: Frame, known: &Known) -> String {
-        let place = plus(&format!("f{}", op.rs1), op.imm - f.low);
-        let place = place.trim_end_matches('u');
-        self.plain(op, place, known)
+        let mcu = self.from.about.mcu;
+        address.is_multiple_of(bytes) && address.wrapping_sub(mcu.ram_base) < mcu.ram_bytes
     }
 
     /// An access to RAM at a place that is known to be good.
     fn plain(&self, op: &Op, place: &str, known: &Known) -> String {
-        match op.kind {
-            Kind::Load { bytes, signed } => {
+        match *op {
+            Op::Load { bytes, signed, to, .. } => {
                 let sign = if signed { format!("(uint32_t)(int{}_t)", 8 * bytes) } else { String::new() };
-                self.set(op, &format!("{sign}NH_RAM{bytes}({place})"))
+                self.set(to, &format!("{sign}NH_RAM{bytes}({place})"), true)
             }
-            Kind::Store { bytes: 4 } => format!("NH_RAM4({place}) = {};", register(op.rs2, known)),
-            Kind::Store { bytes } => format!("NH_RAM{bytes}({place}) = (uint{}_t){};", 8 * bytes, register(op.rs2, known)),
+            Op::Store { bytes, from, .. } => {
+                let low = if bytes == 4 { String::new() } else { format!("(uint{}_t)", 8 * bytes) };
+                format!("NH_RAM{bytes}({place}) = {low}{};", text(known.resolve(from)))
+            }
             _ => unreachable!("only loads and stores"),
         }
     }
 
-    /// Writes the destination. `mv` to itself is a way to do nothing.
-    fn set(&self, op: &Op, value: &str) -> String {
-        match op.rd {
-            0 => String::new(),
-            d if value == format!("x{d}") => self.stack(op).to_string(),
-            d => format!("x{d} = {value};{}", self.stack(op)),
-        }
+    /// Writes a register. `depth`: whether it may be one of the stack.
+    fn set(&self, to: Reg, value: &str, depth: bool) -> String {
+        let (to_text, stack) = (name(to), if depth { self.stack(to) } else { String::new() });
+        if value == to_text { stack } else { format!("{to_text} = {value};{stack}") }
     }
-    /// Keeps the lowest stack pointer. Half an address does not count as one.
-    fn stack(&self, op: &Op) -> &'static str {
-        if op.rd == 2 && !matches!(op.kind, Kind::Lui | Kind::Auipc) { " NH_STACK" } else { "" }
+    /// Keeps the lowest stack pointer.
+    fn stack(&self, to: Reg) -> String {
+        if to == self.from.about.roles.stack { format!(" NH_STACK({})", name(to)) } else { String::new() }
     }
 
-    fn op(&self, at: u32, op: &Op, place: &str, known: &Known) -> String {
-        let (a, b) = (register(op.rs1, known), register(op.rs2, known));
-        if let Some(value) = self.result(at, op, known).filter(|_| !matches!(op.kind, Kind::Jal | Kind::Jalr)) {
-            return self.set(op, &format!("{value:#x}u"));
+    /// Whether something holds, in the course of a block.
+    fn condition(&self, c: &Condition, here: &Here) -> String {
+        if let Some(v) = here.known.decided(c) {
+            return v.to_string();
         }
-        let to = if op.rd == 0 { "none".to_string() } else { format!("x{}", op.rd) };
-        let address = known[usize::from(op.rs1)].map(|a| a.wrapping_add_signed(op.imm));
-        match op.kind {
-            Kind::Jal => {
-                let link = self.set(op, &format!("{:#x}u", at.wrapping_add(op.length)));
-                format!("{link}{} {}", self.ahead(at), self.go(at.wrapping_add_signed(op.imm)))
+        let value = |v| text(here.known.resolve(v));
+        match *c {
+            Condition::Test(t, a, b) => test_text(t, &value(a), &value(b)),
+            Condition::Flags(f) => match f.compares().filter(|_| here.compared) {
+                Some((t, false)) => test_text(t, "one", "other"),
+                Some((t, true)) => test_text(t, "other", "one"),
+                None => flags_text(f, &name),
+            },
+        }
+    }
+
+    fn op(&self, op: &Op, here: &Here) -> String {
+        let (known, place) = (here.known, here.place);
+        let value = |v| text(known.resolve(v));
+        // Half an address does not count as a stack pointer.
+        let depth = !matches!(op, Op::Set { from: Value::Const(_), .. });
+        if let (Some(v), Some(to)) = (self.result(op, known), op.result()) {
+            return self.set(to, &format!("{v:#x}u"), depth);
+        }
+        match *op {
+            Op::Set { to, from } => self.set(to, &value(from), depth),
+            Op::Math { to, math, a, b } => {
+                let (a, b) = if known.of(a).is_some() && math == Math::Add { (b, a) } else { (a, b) };
+                self.set(to, &math_text(math, &value(a), &value(b), known.of(b)), true)
             }
-            Kind::Jalr => {
-                let link = self.set(op, &format!("{:#x}u", at.wrapping_add(op.length)));
-                let to = plus(&a, op.imm);
-                let check = if self.from.isa.compressed { String::new() } else { format!("NH_WHOLE({to}, {place}) ") };
-                format!("{check}pc = ({to}) & ~1u; {link} goto go;")
+            Op::Test { to, test, a, b } => self.set(to, &test_text(test, &value(a), &value(b)), true),
+            Op::Compare { a, b } => {
+                let n = |i| name(N + i);
+                format!(
+                    "one = {}; other = {}; {} = (one - other) >> 31; {} = one == other; {} = one >= other; \
+                     {} = ((one ^ other) & (one ^ (one - other))) >> 31;",
+                    value(a),
+                    value(b),
+                    n(0),
+                    n(1),
+                    n(2),
+                    n(3)
+                )
             }
-            Kind::Branch(t) => {
-                let condition = decided(t, op, known).map_or_else(|| holds(t, &a, &b), |taken| taken.to_string());
-                let waits = u32::from(!self.in_ram(at, 2));
-                format!("if ({condition}) {{ NH_TAKEN({waits}){} {} }}", self.ahead(at), self.go(at.wrapping_add_signed(op.imm)))
+            Op::Choose { to, ref when, yes, no } => {
+                self.set(to, &format!("({}) ? {} : {}", self.condition(when, here), value(yes), value(no)), true)
             }
-            Kind::Load { bytes, .. } | Kind::Store { bytes } if address.is_some_and(|a| self.in_ram(a, bytes)) => {
-                self.plain(op, &format!("ram + {}", address.unwrap_or(0) - self.from.mcu.ram_base), known)
+            Op::Pure { to, name, of: [a, b, c] } => self.set(to, &format!("nh_{name}({}, {}, {})", value(a), value(b), value(c)), true),
+            Op::Jump { to: Value::Const(to), .. } => format!("{}{}", self.ahead(here.at), self.go(to)),
+            Op::Jump { to, .. } => format!("pc = {}; goto go;", value(to)),
+            Op::Load { ref at, bytes, .. } | Op::Store { ref at, bytes, .. }
+                if self.address(at, known).is_some_and(|a| self.in_ram(a, bytes)) =>
+            {
+                let offset = self.address(at, known).unwrap_or(0) - self.from.about.mcu.ram_base;
+                self.plain(op, &format!("ram + {offset}"), known)
             }
-            Kind::Load { bytes, signed } => {
+            Op::Load { to, bytes, signed, ref at, aligned } => {
                 let kind = if signed { format!("int{}_t", 8 * bytes) } else { "uint32_t".into() };
-                let how = if address.is_some() || self.awaited.contains(&(op.rs1, op.imm)) { "POLL" } else { "LOAD" };
-                format!("NH_{how}({to}, {kind}, {bytes}, {}, {place}){}", plus(&a, op.imm), self.stack(op))
+                let sure = self.address(at, known).is_some() || self.awaited.contains(&asked(at));
+                let how = if sure { "POLL" } else { "LOAD" };
+                let how_much = Self::manner(bytes, aligned, here);
+                let address = plus(&value(at.base), at.plus);
+                format!("NH_{how}({}, {kind}, {bytes}, {address}, {place}{how_much}){}", name(to), self.stack(to))
             }
-            Kind::Store { bytes } => {
-                let how = if address.is_some() { "OUT_STORE" } else { "STORE" };
-                let calm = self.calms.get(&at).map_or("NH_CALM(2, 0)".into(), calm);
-                format!("NH_{how}({bytes}, {}, {b}, {place}, {calm})", plus(&a, op.imm))
+            Op::Store { from, bytes, ref at, aligned } => {
+                let how = if self.address(at, known).is_some() { "OUT_STORE" } else { "STORE" };
+                let calm = self.calms.get(&(here.at, here.number)).map_or("NH_CALM(2, 0)".into(), calm);
+                let how_much = Self::manner(bytes, aligned, here);
+                format!("NH_{how}({bytes}, {}, {}, {place}, {calm}{how_much})", plus(&value(at.base), at.plus), value(from))
             }
-            Kind::MathImm(Math::Add) => self.set(op, &plus(&a, op.imm)),
-            Kind::MathImm(m @ (Math::Sll | Math::Srl)) => {
-                self.set(op, &format!("{a} {} {}", if m == Math::Sll { "<<" } else { ">>" }, op.imm))
+            Op::Special { to, number, access, value: from, write } => {
+                let name_of = match access {
+                    Access::Write => "NH_CSR_WRITE",
+                    Access::Set => "NH_CSR_SET",
+                    Access::Clear => "NH_CSR_CLEAR",
+                };
+                let into = to.map_or("none".to_string(), name);
+                let stack = to.map_or_else(String::new, |to| self.stack(to));
+                format!("NH_CSR({into}, {number:#x}, {name_of}, {}, {write}, {place}){stack}", value(from))
             }
-            Kind::MathImm(m) => self.set(op, &math(m, &a, &format!("{:#x}u", op.imm as u32))),
-            Kind::Math(m) => self.set(op, &math(m, &a, &b)),
-            Kind::Csr(c) => self.csr(&to, c, op, &a, place) + self.stack(op),
-            Kind::CsrImm(c) => self.csr(&to, c, op, &format!("{}u", op.rs1), place) + self.stack(op),
-            Kind::Lui | Kind::Auipc | Kind::Fence => String::new(),
-            Kind::Ecall | Kind::Ebreak | Kind::Mret | Kind::Wfi => unreachable!("events belong to no block"),
+            Op::When(_) | Op::Event { .. } => unreachable!("guards stand elsewhere, and events belong to no block"),
+        }
+    }
+
+    /// What is special about an access, as the last argument of its macro.
+    fn manner(bytes: u32, aligned: bool, here: &Here) -> &'static str {
+        match (!aligned && bytes > 1, here.follows) {
+            (false, false) => ", 0",
+            (true, false) => ", NH_ANYWHERE",
+            (false, true) => ", NH_FOLLOWS",
+            (true, true) => ", NH_ANYWHERE | NH_FOLLOWS",
         }
     }
 
@@ -447,14 +583,5 @@ impl<'a> Chunk<'a> {
             out.push_str("       ");
         }
         out
-    }
-
-    fn csr(&self, to: &str, c: Csr, op: &Op, value: &str, place: &str) -> String {
-        let name = match c {
-            Csr::Write => "NH_CSR_WRITE",
-            Csr::Set => "NH_CSR_SET",
-            Csr::Clear => "NH_CSR_CLEAR",
-        };
-        format!("NH_CSR({to}, {:#x}, {name}, {value}, {}, {place})", op.imm, op.rs1 != 0 || c == Csr::Write)
     }
 }

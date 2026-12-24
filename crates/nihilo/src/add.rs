@@ -255,6 +255,7 @@ impl Plan<'_> {
         }
         for port in &def.ports {
             self.port(&port.name, port.interface);
+            self.select(port, def);
         }
         Ok(())
     }
@@ -288,25 +289,38 @@ impl Plan<'_> {
     fn port(&mut self, port: &str, interface: Interface) {
         let at = format!("{}.{port}", self.name);
         // Functions of a microcontroller inside a module cannot be named here.
-        let mcu = self.d.mcu().map(|m| self.d.parts[m].path.as_str()).filter(|p| !p.contains('.'));
+        // With several controllers, whoever adds a part has to say which it belongs to.
+        let only = self.d.mcus().next().filter(|_| self.d.mcus().count() == 1);
+        let mcu = only.map(|m| self.d.parts[m].path.as_str()).filter(|p| !p.contains('.'));
+        let able = only.is_some_and(|m| self.d.def(m).functions.iter().any(|f| f.interface == interface));
         match (interface, mcu) {
-            (Interface::I2c | Interface::Uart, Some(mcu)) => {
-                let shared = self.d.functions.iter().find(|f| f.interface == interface && interface != Interface::Uart);
-                let label = match shared {
-                    Some(f) => f.label.clone(),
-                    None => self.free_label(if interface == Interface::Uart { self.name } else { "bus" }),
+            (i, _) if i.is_between_parts() => match self.source.peer(self.project, i) {
+                Some(p) => self.lines.push(format!("{at} -- {p}")),
+                None => self.open.push(format!("{at} -- ..  ({})", i.name())),
+            },
+            (_, Some(mcu)) if able => {
+                let shared = self.d.functions.iter().find(|f| f.interface == interface && interface.is_shared());
+                let label = match (shared, interface) {
+                    (Some(f), _) => f.label.clone(),
+                    (None, Interface::I2c) => self.free_label("bus"),
+                    (None, i) if i.is_shared() => self.free_label(i.name()),
+                    (None, _) => self.free_label(self.name),
                 };
                 self.lines.push(format!("{mcu}.{}({label}) -- {at}", interface.name()));
             }
-            // One wire.
-            (Interface::Pwm | Interface::Adc | Interface::Input | Interface::Output, Some(mcu)) => {
-                self.lines.push(format!("{mcu}.{}({}) -- {at}", interface.name(), self.free_label(self.name)));
-            }
-            (Interface::Usb, _) => match self.source.peer(self.project, interface) {
-                Some(p) => self.lines.push(format!("{at} -- {p}")),
-                None => self.open.push(format!("{at} -- ..  (usb)")),
-            },
             _ => self.open.push(format!("{at} -- ..  ({})", interface.name())),
+        }
+    }
+
+    /// The line that selects a part on a bus of several is an output of its own.
+    fn select(&mut self, port: &PortDef, def: &PartDef) {
+        let own = self.d.functions.iter().any(|f| f.interface == Interface::Spi && f.pins.iter().any(|(role, _)| role == "cs"));
+        let Some((_, pin)) = port.roles.iter().find(|(role, _)| port.interface == Interface::Spi && role == "cs") else { return };
+        if !own {
+            let line =
+                format!("mcu.out({}) -- {}.{}", self.free_label(&format!("{}_cs", self.name)), self.name, written(&def.pins[*pin].name));
+            let to = if self.lines.iter().any(|l| l.starts_with("mcu.spi(")) { &mut self.lines } else { &mut self.open };
+            to.push(line);
         }
     }
 
@@ -333,7 +347,7 @@ impl Plan<'_> {
     /// microcontroller runs on if possible, so that their signals match.
     fn supply(&self, range: Option<Range>) -> Option<String> {
         let powers_mcu = |n: &&Net| {
-            let is_supply = |r: &PinRef| Some(r.part) == self.d.mcu() && self.d.def(r.part).pins[r.pin].kind == PinKind::PowerIn;
+            let is_supply = |r: &PinRef| self.d.is_mcu(r.part) && self.d.def(r.part).pins[r.pin].kind == PinKind::PowerIn;
             n.pins.iter().any(is_supply)
         };
         self.fitting(range).find(powers_mcu).or_else(|| self.fitting(range).next()).map(|n| n.name.clone())

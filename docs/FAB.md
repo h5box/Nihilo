@@ -17,7 +17,8 @@ build/fab/
   electronics/          <name>-gerber.zip, the same files unpacked in gerber/,
                         <name>-bom.csv, <name>-cpl.csv, purchase.csv,
                         <name>.kicad_pcb and .kicad_pro
-  mechanics/            base, lid, one plunger per button: .step and .stl
+  mechanics/            base, lid, one plunger per button: .step and .stl;
+                        solids/ has the brackets, links and housings of the source
   firmware/             <name>.bin and .elf, exactly what was simulated
   report/               results of check, sim, redteam, heat, copper, cost;
                         view.html shows all of it to the person who decides

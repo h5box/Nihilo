@@ -48,10 +48,18 @@
  * state; a loop that waits looks at one or two. */
 #define NH_KNOWN 4
 
+/* The numbers of `flags`, as in src/ops.rs. The first five are 0 or 1. NH_FLAG_C is set if a
+ * subtraction did not borrow. NH_MONITOR is not 0 between an exclusive load and its store;
+ * whoever enters or leaves an exception clears it. */
+enum { NH_FLAG_N, NH_FLAG_Z, NH_FLAG_C, NH_FLAG_V, NH_FLAG_Q, NH_FLAG_GE, NH_FPSCR, NH_MONITOR, NH_FLAGS };
+
 typedef struct nh_cpu {
-    uint32_t x[32]; /* x[0] is always 0; RV32E uses the first sixteen */
+    uint32_t x[32]; /* RISC-V: x[0] is always 0, RV32E uses the first sixteen.
+                       Arm: r0 to r12, sp, lr; the others stay 0 */
     uint32_t pc;
     uint32_t asleep; /* set by the SoC on WFI; cleared by nh_core_resume() */
+    uint32_t s[32];  /* of a floating-point unit, by their bits */
+    uint32_t flags[NH_FLAGS];
 
     /* The rest belongs to the runtime; a SoC that resets itself leaves it
      * alone. now = epoch + (target - budget) * period_fs / 1000, computed in 128
@@ -65,8 +73,8 @@ typedef struct nh_cpu {
 
     /* Within one run(). The runtime sets them to UINT32_MAX and 0 before and
      * collects them afterwards, so they outlive a loss of supply. */
-    uint32_t sp_min;  /* lowest value written to x[2], except by lui and auipc,
-                         which make half an address */
+    uint32_t sp_min;  /* lowest value written to the stack pointer, except by
+                         instructions that make half an address */
     uint32_t retired; /* instructions, without those that raised an event other
                          than WFI and MRET */
 
@@ -156,11 +164,12 @@ typedef struct nh_firmware {
     uint32_t flash_base, flash_size;
     uint32_t ram_base, ram_size;
     uint32_t stack_limit; /* end of .data and .bss, whichever is higher. When
-                             x[2] goes below it, in the RAM or less than 64 KiB
+                             the stack goes below it, in the RAM or less than 64 KiB
                              below, the runtime reports the fault "the stack
                              reaches static data" */
     /* Executes until the budget is used up or the core sleeps. */
     void (*run)(nh_part *p, void *state);
+    uint32_t stack; /* the number of the stack pointer in x[] */
 } nh_firmware;
 extern const nh_firmware nh_image;
 

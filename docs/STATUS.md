@@ -17,8 +17,11 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- One microcontroller per device, and one type of it: the CH32V003. No FPGA, no logic of one's
-  own, no radio, no mains voltage.
+- One type of microcontroller, the CH32V003. A device may have several, each with firmware of its
+  own: `check` takes it and the compiler builds an image for each, but the simulator still runs
+  one per device, so nothing that needs a run (`sim`, `evolve`, `redteam`, `fab`) takes such a
+  device. The steps of its production test are there and have not been played. No FPGA, no
+  logic of one's own, no radio, no mains voltage.
 - Two copper layers on a flat board. No tracks within the enclosure.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
@@ -37,6 +40,17 @@ way there:
 The models in a project's own packages are C. Whatever simulates a device compiles them and runs
 them on this machine, with the rights of whoever calls `nihilo`. Read a project of somebody else
 before you run it, like any other program. `check` runs nothing of it.
+
+## Machines
+
+Machines are read and checked, not more. `nihilo check` takes them, and their scenarios are read
+with every name and unit looked up, but nothing plays them: neither bodies nor several devices with
+firmware of their own are in the simulator yet. All other commands work on one of its devices.
+
+What `check` does not see: how long a stop takes, and what motors feed back meanwhile; how full a
+bus is, its rate and the length of its line; how warm a wire gets; tracks and contacts on the way of
+a supply; whether bodies hit each other. The mass of a unit is that of a point. Closed chains and a
+base that moves cannot be said.
 
 ## What the source cannot say
 
@@ -129,6 +143,23 @@ but no command, no source and no scenario uses them yet.
   0.1 ms.
 - The numbers of the SO-101 are those of its published description. Nobody here has weighed one.
 
+**Bus servo STS3215.** Its motor is the one that others have measured (BAM), its stall torque that
+of the datasheet: 2.94 Nm at 12 V. The measured motor alone would give 6 Nm, more than anybody
+promises; the difference is taken for losses in the gearbox. At the rated load it then draws some
+20 % more than the datasheet says. In a test the unmodified LeRobot 0.7.1 numbers, calibrates and
+moves six of them through a pseudo terminal, without a board so far: once
+straight to the servos and once through the firmware of `examples/arm-driver`, which watches them. Left out: backlash (up to 0.5
+degrees), the integral and the differential part of the position loop, a coarser angle, another
+direction, the torque limit while braking. How it closes its loop in the speed mode is not
+published and only keeps the speed. What is written into its registers is gone when the supply is,
+also what the real one keeps. As a part it belongs to the harness so far: it is in no parts list.
+
+**Arm driver.** Of `examples/arm-driver` there is the part of the firmware that needs no chip: it passes on
+what a computer and the servos say to each other and stops the arm in steps when a servo is blocked, hot,
+silent or reports a fault, when the supply sags, when USB is pulled in motion and when the emergency stop
+opens. It runs on the host against simulated servos. The board itself is still missing. Whether the
+program on the computer still lives it cannot tell: an arm whose program has crashed holds its last goal.
+
 ## Attacks and production test
 
 `redteam` does to a device what its connectors, supplies, buses, tolerances and stimuli allow.
@@ -178,7 +209,8 @@ that out: see on the first boards by how much.
   and the bed of the jig once before you print more.
 - A board that is turned by half may go into the bed of the jig if its outline and its screw
   holes look the same then. The clamp does not go down on it: do not force it.
-- Heat, voltage drop, edges and emissions are steady-state estimates.
+- Heat, voltage drop, edges and emissions are steady-state estimates. Only copper is followed
+  through the worst second of a scenario (`P003`).
   docs/PHYSICS.md says how far each of them can be trusted; where a model is coarse it
   warns too early. Passing P005 is no proof of passing a test laboratory.
 - Heat is judged by the average over a scenario. An alarm that sounds for one second out of
@@ -186,7 +218,27 @@ that out: see on the first boards by how much.
   if its worst second lasted. Write a scenario in which it sounds from start to end; then it
   is an error. Lost volts (`P002`) count in every second. Seconds are counted from the start
   of the scenario, so a load that is on for less than two may be seen in part only.
+- Shunts are judged (`P008`) by the average of their current. One in the phase of a motor has none
+  and is passed over.
+- What a switching power stage loses at its edges is known as a formula for whoever calls
+  `nihilo_physics::losses`; no command prints it. It knows neither the inductance of the
+  board nor how a real driver sags. Recovery of the body diode counts only if somebody states
+  its charge: no package can yet.
 - The compiler does not know the laws for selling a device: safety, radio, waste, batteries.
+
+## Parts that carry load
+
+- A `gear` is a cycloidal one; there are no planetary gears and no belts. Its strength is that of the
+  discs under rollers and pins, at room temperature and for one load, not for thousands of hours. Not
+  computed: friction and efficiency, wear, the pins themselves, their seats, the bearings, and what
+  the errors of a printer add to the backlash, which is that of the `play` alone.
+- The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against
+  the walls, sizes and corners that two makers publish. Not looked at: how thin and long the tool has to be, how the
+  block is clamped, threads, tolerances of fits, warping. Nobody quotes a price for it, and what it costs is not in
+  the cost of the device. Whether it holds its load is not examined yet.
+- What is bought and sits in a solid is not in its mass. Fits are yours: a hole is as wide as you write it.
+- One radius or bevel for all edges of a feature. No threads, no bends of sheet metal.
+- Mass and inertia count the solid as full. Printed parts are mostly hollow inside.
 
 ## Reading boards back
 
@@ -210,6 +262,12 @@ that out: see on the first boards by how much.
   have two layers and parts on them: every net came back. Of fifty other collections of files
   that people have published, 23 came back as projects that compile, and 27 were refused with
   a reason. Nobody has held those projects against the boards they came from.
+
+## Brushless joints
+
+`firmware/foc` is a library for firmware that nobody has run on a chip or with a motor. It closes its loops
+in tests around a motor that is calculated, with an average bridge. What that leaves out stands at the
+end of the document about the joint in the repository of Nihilo.
 
 ## The page for people
 
@@ -236,3 +294,4 @@ the package.
 | WS2812B | pulses between the limits of the datasheet are decided at 480 ns |
 | TS-1187A | the contact bounces for up to 10 ms, as in a comparable switch of another maker |
 | SN74LV1T34 | its delay at 5 V holds at every supply |
+| STS3215 | how winding and case warm up; the resistance and voltage with which it drives its wire; that it forgets half a packet after 5 ms; that after a question to several each answers at the time it would if all before it were there; that writing a goal switches the torque on, as the maker's examples expect; registers 80, 85 and 86 as they leave the factory |

@@ -23,6 +23,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-check` | static laws, milliseconds | ir, geom, mech |
 | `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
+| `nihilo-solid` | parts that carry load: exact solids from named features, mass, STEP and STL | ir |
 | `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir, geom |
 | `nihilo-lab` | whatever needs many simulations: evolve, redteam, test plan and its coverage | ir, geom, lang, native, check, mech |
 | `nihilo-decompile` | factory files → source | ir, geom, lang |
@@ -54,6 +55,24 @@ behaves like the finished device, and the files a factory needs to build it.
   (`NIHILO_CLANG` overrides the name). `NIHILO_CACHE` names another place than
   `build/cache` for what is compiled, and `NIHILO_REGISTRY` a directory of packages to use
   instead of those in the binary.
+
+## Machines
+
+```rust
+// nihilo-lang
+pub enum Found { Device(Box<Project>), Machine(MachineProject) }
+impl Found { pub fn load(dir: &Path) -> Result<Found, Diags>; }  // the nearest nihilo.toml
+pub fn compile_machine(p: &MachineProject) -> CompiledMachine;    // each device once, as if alone
+// nihilo-check
+pub fn check_machine(m: &Machine) -> Diags;                       // what no device can know of itself
+```
+
+`nihilo_ir::machine` has the types. A `Unit` is one use of `Machine::designs[unit.design]`;
+`Machine::device(unit)` is the design with the macros of this unit and `Unit::replaced` lists the
+parts of its harness that are not there. Angles are radians, a slide has metres and newtons in the
+same fields. `Joint::at` places the frame of the child in that of the parent while the joint is at
+0, and `Joint::axis` is in the frame of the child. `Drive::ratio` is radians of the shaft per radian,
+or per metre, of the joint. `Machine::mass(link)` includes what is mounted on it, as a point.
 
 ## The native back end
 
@@ -247,7 +266,8 @@ angles, takes a cube from the table, carries it aside and puts it down within ha
 ### Firmware
 
 `fw/hal.h` is what portable firmware sees; every microcontroller package
-implements it. `board.h` is generated from the `Design`:
+implements it. `board.h` is generated from the `Design` for each controller (`Design::mcus`),
+with its own functions and all parts:
 
 ```c
 #define BOARD_NAME "sentinel"
@@ -285,24 +305,48 @@ firmware can include the freestanding headers, and `fw/builtins.c` and
 point where the chip has none.
 
 The same bytes are flashed in the factory and translated for the simulator:
-`aot.rs` decodes RV32 (E or I, C, M, Zicsr) and emits C that counts cycles by the
-table in `nh_cpu.h`. Code it did not find ahead of time is interpreted by the
+`aot.rs` finds the code and emits C that counts cycles by the
+table in `nh_cpu.h`. It does not know which processor it translates for: an
+instruction set (the trait `InstructionSet` in `ops.rs`; `rv32.rs` is the one for RV32 with
+E or I, C, M, Zicsr) turns the bytes at an address into a list of operations - registers
+by number, loads, stores, arithmetic, flags, a guard, jumps, events - and says what classes
+of instructions cost and which registers are the stack pointer and its companions. The rules for such
+lists stand at the head of `ops.rs`, and `Inst::check` tests them. Code it did not find ahead of time is interpreted by the
 same rules. Code that the program copies to RAM is translated, too: each instruction is
 compared with what stands in RAM before it runs, and what has changed is interpreted.
+
+### Cores by Arm
+
+What a Cortex-M has beside its instructions is the same in every chip: priorities and
+nesting of interrupts, stack frames with and without floating-point registers, the return
+from a handler, SysTick, sleep, faults, the registers from `0xe0000000` on. It is in
+`rt/nh_cortex.c`. A model of a chip begins its state with an `nh_cortex`, describes its core in
+an `nh_cortex_chip` and passes on what concerns the core; `rt/nh_cortex.h` shows how.
+Interrupts are lines with a level. The core notes them at once and takes them in
+`nh_cortex_look()`, where its registers may be changed.
+
+Every fault is told with what the firmware did, also if the firmware has a handler for it.
+A bus error comes after the instruction that caused it: `BFAR` is right, the saved `pc` may be a few
+instructions late. Entering a handler takes the cycles Arm names for memory without
+wait states: 12 (M4), 15 (M0+), 6 from one handler into the next, 29 when floating-point
+registers are stored at once; the way back takes 8, which is an estimate. The memory protection
+unit, trace and debugging are not modelled, and firmware that switches them on is told.
 
 ### Rust interface
 
 ```rust
-pub fn build_firmware(p: &Project, d: &Design) -> Result<Option<Firmware>, Diags>;
+/// One for each entry of `Design::firmware`, in the order of the parts.
+pub fn build_firmware(p: &Project, d: &Design) -> Result<Vec<Firmware>, Diags>;
 /// `d` may be a damaged copy of the design the firmware was built for: a pin
 /// without a net is an open joint, a part without any a missing part, an added
 /// harness resistor of 50 mΩ a solder bridge. `Part::pins` and `Net::pins` are
 /// changed together. Dangling nets and unpowered parts are fine here, and only the
 /// board object is new.
-pub fn build_with(p: &Project, d: &Design, f: Option<&Firmware>) -> Result<Image, Diags>;
+pub fn build_with(p: &Project, d: &Design, f: &[Firmware]) -> Result<Image, Diags>;
 pub fn build(p: &Project, d: &Design) -> Result<Image, Diags>;       // both in one
 
 pub struct Firmware {
+    pub chip: PartId,                    // the controller that runs it
     pub image: Vec<u8>,                  // what is flashed, from `base` on
     pub base: u32,
     pub elf: PathBuf,
@@ -422,6 +466,16 @@ pub fn jig(d: &Design, l: &Layout, plan: &TestPlan) -> Result<Vec<Solid>, Diags>
 /// Why no contact of the jig gets to a place on the board, and what would help.
 pub fn obstacle(d: &Design, l: &Layout, p: &Probe) -> Option<(String, String)>;
 
+// nihilo-solid
+/// Makes the features one after the other; an error (M003) names the one that cannot be made.
+pub fn build(spec: &nihilo_ir::solid::SolidSpec) -> Result<Solid, Diag>;
+impl Solid {
+    pub fn volume(&self) -> f64;                       // mm3
+    pub fn mass(&self, density: f64) -> Mass;          // g/cm3; kg, mm, kg m2 about the centre
+    pub fn step(&self) -> Result<String, Diag>;        // AP214, mm
+    pub fn mesh(&self, error_mm: f64) -> Result<Mesh, Diag>;
+}
+
 // nihilo-physics
 /// The heat of every part in the scenario that heats it most.
 pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64>;
@@ -429,6 +483,12 @@ pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64>;
 pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalReport;
 /// Every supply net and ground, each in the scenario in which its copper loses most.
 pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop>;
+/// What copper adds to the voltage of every resistor through which a current is measured.
+pub fn shunts(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<ShuntReport>;
+/// Heat of switching transistors, coils and cables by formulas: `Leg`, `Fet`, `copper_watts`.
+pub mod losses;
+/// Copper under a current that does not last: `Strip`.
+pub mod pulse;
 pub fn edges(d: &Design, runs: &[SimReport]) -> Vec<EdgeReport>;
 pub fn emissions(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<EmissionReport>;
 /// Errors where a limit is broken, warnings where it is close.
@@ -443,6 +503,14 @@ is `rot_deg` on F.Cu and `rot_deg + 180` on B.Cu.
 
 `nihilo_geom::place` says where a part may stand and how far a layout is from what the
 source wishes. The placer minimises that, `drc` and `check` report it.
+
+A side of the board and a layer of copper are two things. `Face`, top or bottom, is where a part
+stands, a letter is printed, the mask opens; `Copper(n)` is a layer of copper, 0 on the component
+side and counted downwards. Only the board knows which one is the last: `BoardSpec::coppers()` goes
+through all, `copper(face)` is the one on a side, `face(copper)` the side or none for a layer inside.
+`Placement::pad_faces` says from where a pad can be reached, `has_copper` in which layers it has some.
+Reports name a layer with `CopperName`: `top`, `in1`, `in2`, `bottom`.
+
 `nihilo_geom::copper` says what a finished layout is in copper and in holes,
 `nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
 `nihilo_geom::plunger` how much room a plunger over a button needs in the case.
@@ -453,6 +521,67 @@ from the copper, so a layout that connects the wrong things cannot pass.
 
 [FAB.md](FAB.md) has the rules, the file formats, the shape of the enclosure and the
 prices.
+
+### Parts that carry load
+
+`nihilo_ir::solid::SolidSpec` is a list of features with names: a form added or cut away at one
+or more places, edges rounded or bevelled. An edge is meant by the two sides that meet there,
+`("wall.right", "foot.top")`, never by a number, and a face keeps the name of the feature that
+made it through all that follows. `nihilo-solid` makes an exact solid of it.
+
+The geometry kernel is `arris` 0.15.0 (Rust without `unsafe`, MIT or Apache-2.0), decided on 24
+December 2026 after a trial against the alternative of teaching the stacked slabs of `nihilo-mech`
+cuts from a second side. A bracket, a link with bearing seats from both sides and a motor flange
+agree with closed formulas to 1e-9 in volume; OpenCASCADE reads each STEP file as one valid solid
+and finds the same volume, area, box, centre and inertia; two runs give the same bytes; of three
+hundred random brackets none came out wrong or was refused. The kernel is young and its interface
+changes with every release: its version is fixed, only `kernel.rs` names it, and every solid
+passes its complete checker before anybody sees it. Of the crates that it brings along, the
+libraries for matrices contain `unsafe`, as `serde_json` does.
+
+`nihilo_lang/src/solid.rs` reads `solid` from the source. It finds the flat side that a hole starts
+in, and puts the `mount` of a part there; the rest is names and numbers.
+`nihilo_solid::judge` holds the finished surface against the rules of makers, with rays from many points of it.
+`nihilo_ir::gear` holds the law of cycloidal gears: one set of numbers gives the outline of the
+disc, as arcs within 0.001 mm of the true curve, and the cuts in all that touches it.
+
+Enclosures and jigs stay with the slabs of `nihilo-mech`, which are faster and serve them well.
+
+### The bench of whole boards
+
+What a change of the placer or the router is worth shows only on whole boards.
+`crates/nihilo-fab/tests/bench.rs` lays out six of our own with 48 parts and more, and those
+of [PCBench](https://github.com/PCBench/PCBench) that `bench/chosen.txt` names. The boards of
+PCBench belong to many people and none of them is in this repository.
+
+    PCBENCH=.. FREEROUTING=".." BENCH=out cargo test --release -p nihilo-fab --test bench -- bench --ignored --nocapture
+
+- `PCBENCH` is a copy of that collection: the directory with `PCBs/` in it. Without it only our
+  own boards are laid out.
+- `FREEROUTING` is the command that starts the command line of
+  [Freerouting](https://github.com/freerouting/freerouting), a router under the GPL that is no
+  part of the product. It is started without a window, in its offline mode. Its answers are kept in
+  `BENCH` until the placement changes. Without it those rows are missing.
+- `BENCH` is where boards and `bench.md` go. `ONLY=chips,starfish` takes boards by parts of their
+  names, `SKIP=given,ours,freerouting` leaves out ways, `SEED` and `EFFORT` are those of `layout`,
+  `LIMIT` is how many seconds Freerouting gets for a board (600).
+
+A row of the table is one way to a finished board. "given" starts from the placement of the
+designer, "ours" from that of our placer; after the comma stands who routes it. "ours" alone is
+`layout`, which places and routes in turns. The row "designer" has the length and the vias of the
+tracks that were on the board.
+
+All are judged by KiCad: "open" are connections that are missing, "faults" its other findings,
+less as many as it has on the same placement without tracks. Ink, courtyards and libraries do
+not count. Vias that only lead into the ground are not counted. If our own `drc` counts
+differently on a result of ours, a note below the row says so. "s" are seconds of the clock:
+our boards are made one after the other with all threads, Freerouting routes four at a time.
+Compare times only of runs on a machine that did nothing else.
+
+From a board of others come outline, pads, nets and places. What a net is for is guessed from
+its name, and no part has a rating or a model. Connectors, switches, holes and what
+reaches over the edge stay where the designer put them; a capacitor that stood at a pin has the
+wish to be there. Rules for width and distance are ours, not the designer's.
 
 ### From stages to a package
 
@@ -493,8 +622,8 @@ pub fn evolve(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Resu
 /// `evolve`, with an account of what was left out.
 pub fn explore(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Result<Evolution, Diags>;
 pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags>;
-pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &mut Watch) -> Result<TestPlan, Diags>;
-pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<&Firmware>, w: &mut Watch) -> Result<Coverage, Diags>;
+pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<TestPlan, Diags>;
+pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: &[Firmware], w: &mut Watch) -> Result<Coverage, Diags>;
 ```
 
 What a run says about the device is decided in one place for all of them,
@@ -627,7 +756,9 @@ cut by hand, and what is left of it may not reach the contact. Contacts of one s
 2.4 mm apart. Where there is no room for all, ground comes first, then the supplies, the
 programming pin and the line on which the board sends (`Q008` names the net that goes
 without). `SerialPort::rx` is empty if no contact reaches the line on which the board listens:
-then the jig hears the firmware and does not talk to it.
+then the jig hears the firmware and does not talk to it. With several controllers each needs the
+programming tool on a contact of its own; the jig writes one after the other, and the board runs
+only when the last has its firmware. The line it listens to is the one that leads to a terminal.
 
 `TestPlan` says what happens, in the order that protects the board: resistances and
 capacitances while it is off, power with a current limit, voltages, supply current, firmware,

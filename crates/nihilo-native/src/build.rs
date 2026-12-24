@@ -15,6 +15,7 @@ pub const FILES: &[(&str, &str)] = &[
     ("core.h", include_str!("../rt/core.h")),
     ("core.c", include_str!("../rt/core.c")),
     ("cpu.c", include_str!("../rt/cpu.c")),
+    ("nh_cortex.c", include_str!("../rt/nh_cortex.c")),
     ("bus.c", include_str!("../rt/bus.c")),
     ("story.c", include_str!("../rt/story.c")),
     ("tape.c", include_str!("../rt/tape.c")),
@@ -30,7 +31,7 @@ pub struct Image {
 
 /// Firmware and simulator in one step.
 pub fn build(p: &Project, d: &Design) -> Result<Image, Diags> {
-    build_with(p, d, crate::build_firmware(p, d)?.as_ref())
+    build_with(p, d, &crate::build_firmware(p, d)?)
 }
 
 /// `d` may be a damaged copy of the design the firmware was built for: a pin
@@ -38,8 +39,9 @@ pub fn build(p: &Project, d: &Design) -> Result<Image, Diags> {
 /// harness resistor of 50 mΩ a solder bridge. `Part::pins` and `Net::pins` are
 /// changed together. Dangling nets and unpowered parts are fine here, and only
 /// the board object is new.
-pub fn build_with(p: &Project, d: &Design, f: Option<&Firmware>) -> Result<Image, Diags> {
-    let code = match f {
+pub fn build_with(p: &Project, d: &Design, firmware: &[Firmware]) -> Result<Image, Diags> {
+    // `board::mcu` refuses a second controller until the runtime has a core for each.
+    let code = match firmware.first() {
         Some(f) => Some(Code { files: translate(d, f)?, flash_bytes: f.flash_bytes }),
         None => None,
     };

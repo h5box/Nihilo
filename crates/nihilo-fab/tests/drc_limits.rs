@@ -59,20 +59,20 @@ fn copper_to_copper() {
         b.via(G, 20.0, G);
         b.detour(S, G + 0.3 + 0.1 + gap);
     });
-    limit("F010", 0.2, |b, gap| b.pour(G, Layer::Top, vec![rect(16.0, 12.0, 24.0, S - 0.1 - gap)]));
+    limit("F010", 0.2, |b, gap| b.pour(G, Face::Top, vec![rect(16.0, 12.0, 24.0, S - 0.1 - gap)]));
     // Two areas on the other side.
     limit("F010", 0.2, |b, gap| {
         b.via(G, 20.0, G);
         b.via(S, 20.0, S);
-        b.pour(G, Layer::Bottom, vec![rect(16.0, 12.0, 24.0, 15.0)]);
-        b.pour(S, Layer::Bottom, vec![rect(16.0, 15.0 + gap, 24.0, 18.0)]);
+        b.pour(G, Face::Bottom, vec![rect(16.0, 12.0, 24.0, 15.0)]);
+        b.pour(S, Face::Bottom, vec![rect(16.0, 15.0 + gap, 24.0, 18.0)]);
     });
     // In a hole of an area.
     limit("F010", 0.2, |b, gap| {
         b.via(S, 20.0, S);
         b.via(G, 20.0, G);
         let hole = vec![(18.0, 16.0), (18.0, 18.0), (20.0 + 0.3 + gap, 18.0), (20.0 + 0.3 + gap, 16.0)];
-        b.pour(G, Layer::Bottom, vec![Polygon { outer: rect(12.0, 12.0, 28.0, 20.0).outer, holes: vec![hole] }]);
+        b.pour(G, Face::Bottom, vec![Polygon { outer: rect(12.0, 12.0, 28.0, 20.0).outer, holes: vec![hole] }]);
     });
     // Its own value in the source.
     limit("F010", 0.35, |b, gap| {
@@ -124,13 +124,13 @@ fn nets_that_touch() {
         assert!(found.subject.contains(&"S".to_string()) && found.subject.contains(&"G".to_string()));
     }
     let mut b = bench();
-    b.pour(G, Layer::Top, vec![rect(16.0, 12.0, 24.0, 18.0)]);
+    b.pour(G, Face::Top, vec![rect(16.0, 12.0, 24.0, 18.0)]);
     b.is_wrong("F016");
     // A via carries a net to an area of another on the far side.
     let mut b = bench();
     b.via(S, 20.0, S);
     b.via(G, 20.0, G);
-    b.pour(G, Layer::Bottom, vec![rect(16.0, 12.0, 24.0, 18.0)]);
+    b.pour(G, Face::Bottom, vec![rect(16.0, 12.0, 24.0, 18.0)]);
     let found = b.is_wrong("F016");
     assert_eq!(found.data["layer"], "bottom");
     assert_eq!(found.data["at"][0].as_f64().unwrap().round(), 20.0);
@@ -145,7 +145,7 @@ fn copper_to_holes() {
     limit("F011", 0.2, |b, gap| {
         b.extra(PadKind::Npth, (20.0, 15.0), (1.0, 1.0), Some((1.0, 1.0)));
         b.via(G, 12.0, G);
-        b.pour(G, Layer::Bottom, vec![rect(11.0, 12.0, 28.0, 15.0 - 0.5 - gap)]);
+        b.pour(G, Face::Bottom, vec![rect(11.0, 12.0, 28.0, 15.0 - 0.5 - gap)]);
     });
     // A plated hole counts too, where the rule asks for more than its pad gives.
     limit("F011", 0.4, |b, gap| {
@@ -163,17 +163,17 @@ fn copper_to_holes() {
 #[test]
 fn copper_to_the_edge() {
     limit("F012", 0.5, |b, gap| b.detour(T, 30.0 - gap - 0.1));
-    limit("F012", 0.5, |b, gap| b.pour(T, Layer::Top, vec![rect(16.0, 20.5, 24.0, 30.0 - gap)]));
+    limit("F012", 0.5, |b, gap| b.pour(T, Face::Top, vec![rect(16.0, 20.5, 24.0, 30.0 - gap)]));
     limit("F012", 0.5, |b, gap| {
         b.via(T, 40.0 - gap - 0.3, T);
-        b.lay(T, Layer::Top, &[(30.0, T), (39.0, T)]);
+        b.lay(T, Face::Top, &[(30.0, T), (39.0, T)]);
     });
     // In a round corner.
     limit("F012", 0.5, |b, gap| {
         b.d.board.corner_mm = 6.0;
         let far = (6.0 - gap - 0.3) * std::f64::consts::FRAC_1_SQRT_2;
         b.via(T, 34.0 + far, 24.0 + far);
-        b.lay(T, Layer::Top, &[(30.0, T), (34.0 + far, 24.0 + far)]);
+        b.lay(T, Face::Top, &[(30.0, T), (34.0 + far, 24.0 + far)]);
     });
     // Beyond the edge.
     let mut b = bench();
@@ -210,14 +210,14 @@ fn holes_to_the_edge() {
 /// The left comb as a socket that faces the left edge, 1 mm from its middle to its mouth.
 fn at_the_left_edge(b: &mut Bench, x_mm: f64) {
     b.comb(0).edge = Some(EdgeMount { faces: Side::Left, offset_mm: 1.0 });
-    put_the_socket(b, Placement { part: 0, x_mm, y_mm: V, rot_deg: 0.0, layer: Layer::Top });
+    put_the_socket(b, Placement { part: 0, x_mm, y_mm: V, rot_deg: 0.0, face: Face::Top });
 }
 
 fn put_the_socket(b: &mut Bench, place: Placement) {
     b.l.placements[0] = place;
     for (i, y) in [V, G, S, T].into_iter().enumerate() {
         b.cut(y);
-        b.lay(y, Layer::Top, &[place.apply((0.0, 4.0 * i as f64)), (30.0, y)]);
+        b.lay(y, Face::Top, &[place.apply((0.0, 4.0 * i as f64)), (30.0, y)]);
     }
 }
 
@@ -319,7 +319,7 @@ fn thick_copper() {
             b.d.board.rules.clearance_mm = 0.16;
             b.extra(PadKind::Smd, (11.0 + web, G), (1.0, 1.0), None);
             b.cut(G);
-            b.lay(G, Layer::Top, &[(10.0, G), (10.0, 14.5), (14.0, 14.5), (14.0, G), (30.0, G)]);
+            b.lay(G, Face::Top, &[(10.0, G), (10.0, 14.5), (14.0, 14.5), (14.0, G), (30.0, G)]);
         });
     }
     // KiCad hears of it too.
@@ -400,7 +400,7 @@ fn bridge(b: &mut Bench, width: f64, long: f64) {
         rect(left - 0.1, 13.0 - width / 2.0, right + 0.1, 13.0 + width / 2.0),
         rect(right, 12.0, 29.0, 14.0),
     ];
-    b.pour(G, Layer::Bottom, nihilo_geom::union(&all, &[]));
+    b.pour(G, Face::Bottom, nihilo_geom::union(&all, &[]));
 }
 
 #[test]
@@ -428,7 +428,7 @@ fn necks_beside_pads() {
     for (x, right) in [(10.4, true), (10.52, true), (10.56, false), (10.599, false)] {
         let mut b = bench();
         b.cut(S);
-        b.lay(S, Layer::Top, &[(x, S), (30.0, S)]);
+        b.lay(S, Face::Top, &[(x, S), (30.0, S)]);
         if right {
             b.is_right();
         } else {
@@ -442,7 +442,7 @@ fn necks_beside_pads() {
     // Beyond that the net is in pieces.
     let mut b = bench();
     b.cut(S);
-    b.lay(S, Layer::Top, &[(10.61, S), (30.0, S)]);
+    b.lay(S, Face::Top, &[(10.61, S), (30.0, S)]);
     b.is_wrong("F015");
 }
 
@@ -453,13 +453,13 @@ fn an_area_that_ends_in_a_finger() {
         for (x, y) in [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)] {
             let mut b = bench();
             b.via(G, 20.0, 5.0);
-            b.lay(G, Layer::Bottom, &[(20.0, 5.0), (25.0, 10.0), (25.0, G)]);
+            b.lay(G, Face::Bottom, &[(20.0, 5.0), (25.0, 10.0), (25.0, G)]);
             b.via(G, 25.0, G);
             // So far out of the middle of a field, and so far to the left.
             let at = |out: f64, left: f64| (20.0 + out * x - left * y, 5.0 + out * y + left * x);
             let (end, side) = (1.0 + long, width / 2.0);
             let finger = vec![at(0.9, -side), at(end, -side), at(end, side), at(0.9, side)];
-            b.pour(G, Layer::Bottom, nihilo_geom::union(&[rect(19.0, 4.0, 21.0, 6.0), finger.into()], &[]));
+            b.pour(G, Face::Bottom, nihilo_geom::union(&[rect(19.0, 4.0, 21.0, 6.0), finger.into()], &[]));
             if right {
                 b.is_right();
                 continue;
@@ -479,7 +479,7 @@ fn pinholes_make_no_necks() {
         let mut b = bench();
         b.via(G, 20.0, G);
         let hole = rect(19.0, 14.95 - size, 19.0 + size, 14.95);
-        b.pour(G, Layer::Bottom, nihilo_geom::subtract(&[rect(18.0, 11.0, 22.0, 15.0)], &[hole]));
+        b.pour(G, Face::Bottom, nihilo_geom::subtract(&[rect(18.0, 11.0, 22.0, 15.0)], &[hole]));
         if right {
             b.is_right();
         } else {
@@ -489,8 +489,8 @@ fn pinholes_make_no_necks() {
     // A track and a via of one net brush against each other, with a slit between them that
     // ends where both leave another track.
     let mut b = bench();
-    b.lay(G, Layer::Top, &[(20.0, G), (20.0, G + 0.5)]);
-    b.lay(G, Layer::Top, &[(20.394, G), (20.394, G + 0.5)]);
+    b.lay(G, Face::Top, &[(20.0, G), (20.0, G + 0.5)]);
+    b.lay(G, Face::Top, &[(20.394, G), (20.394, G + 0.5)]);
     b.via(G, 20.394, G + 0.5);
     // Where round rims cross at a flat angle, corners instead of arcs tell.
     let found = b.is_wrong("F014");
@@ -503,8 +503,8 @@ fn pinholes_make_no_necks() {
 fn a_net_that_hangs_by_threads() {
     let mut b = bench();
     b.cut(S);
-    b.lay(S, Layer::Top, &[(10.63, S - 0.135), (29.0, S - 0.135), (30.0, S)]);
-    b.lay(S, Layer::Top, &[(10.63, S + 0.135), (11.0, S + 0.505)]);
+    b.lay(S, Face::Top, &[(10.63, S - 0.135), (29.0, S - 0.135), (30.0, S)]);
+    b.lay(S, Face::Top, &[(10.63, S + 0.135), (11.0, S + 0.505)]);
     let n = b.l.tracks.len();
     b.l.tracks[n - 3..].iter_mut().for_each(|t| t.width_mm = 0.3);
     let found = b.is_wrong("F015");
@@ -522,15 +522,15 @@ fn nets_in_pieces() {
     // From rim to rim: 20 mm less two halves of a pad.
     assert!((found.data["ways"][0]["mm"].as_f64().unwrap() - 19.0).abs() < 1e-6, "{}", found.data);
     // It goes down but not up again.
-    b.lay(S, Layer::Top, &[(10.0, S), (14.0, S)]);
-    b.lay(S, Layer::Bottom, &[(14.0, S), (26.0, S)]);
-    b.lay(S, Layer::Top, &[(26.0, S), (30.0, S)]);
+    b.lay(S, Face::Top, &[(10.0, S), (14.0, S)]);
+    b.lay(S, Face::Bottom, &[(14.0, S), (26.0, S)]);
+    b.lay(S, Face::Top, &[(26.0, S), (30.0, S)]);
     b.via(S, 14.0, S);
     b.is_wrong("F015");
     b.via(S, 26.0, S);
     b.is_right();
     // Copper of the net that hangs on nothing.
-    b.lay(S, Layer::Top, &[(18.0, 25.0), (22.0, 25.0)]);
+    b.lay(S, Face::Top, &[(18.0, 25.0), (22.0, 25.0)]);
     b.is_wrong("F015");
 }
 
@@ -558,7 +558,7 @@ fn plated_holes_join_the_layers() {
         (x.kind, x.shape, x.w, x.h, x.drill) = (PadKind::Tht, PadShape::Circle, 1.7, 1.7, Some((1.0, 1.0)));
     }
     b.cut(S);
-    b.lay(S, Layer::Bottom, &[(10.0, S), (30.0, S)]);
+    b.lay(S, Face::Bottom, &[(10.0, S), (30.0, S)]);
     b.is_right();
     // A pad on the surface is not reached from below.
     let x = &mut b.comb(1).pads[2];
@@ -594,12 +594,12 @@ fn keepouts_of_footprints() {
     });
     border("F017", |b, over| {
         b.keepout(area, false, false, true);
-        b.pour(G, Layer::Top, vec![rect(16.0, 12.5, 24.0, 14.0 + over)]);
+        b.pour(G, Face::Top, vec![rect(16.0, 12.5, 24.0, 14.0 + over)]);
     });
     border("F017", |b, over| {
         b.keepout(area, false, true, false);
         b.via(G, 22.0 + 0.3 - over, 15.0);
-        b.lay(G, Layer::Top, &[(23.5, G), (23.5, 15.0), (22.3 - over, 15.0)]);
+        b.lay(G, Face::Top, &[(23.5, G), (23.5, 15.0), (22.3 - over, 15.0)]);
     });
     // What it does not forbid may be there, and so may anything on the other side.
     let mut b = bench();
@@ -609,9 +609,9 @@ fn keepouts_of_footprints() {
     let mut b = bench();
     b.keepout((18.0, 14.0, 22.0, 18.0), true, false, true);
     b.cut(S);
-    b.lay(S, Layer::Top, &[(10.0, S), (14.0, S)]);
-    b.lay(S, Layer::Bottom, &[(14.0, S), (26.0, S)]);
-    b.lay(S, Layer::Top, &[(26.0, S), (30.0, S)]);
+    b.lay(S, Face::Top, &[(10.0, S), (14.0, S)]);
+    b.lay(S, Face::Bottom, &[(14.0, S), (26.0, S)]);
+    b.lay(S, Face::Top, &[(26.0, S), (30.0, S)]);
     b.via(S, 14.0, S);
     b.via(S, 26.0, S);
     b.is_right();
@@ -632,8 +632,8 @@ fn a_track_may_leave_a_pad_in_a_keepout() {
     let mut b = bench();
     b.keepout((9.2, S - 0.8, 10.8, S + 2.0), true, true, true);
     b.cut(T);
-    b.lay(T, Layer::Top, &[(10.0, T), (12.0, T), (12.0, S + 1.8), (8.0, S + 1.8)]);
-    b.lay(T, Layer::Top, &[(12.0, T), (30.0, T)]);
+    b.lay(T, Face::Top, &[(10.0, T), (12.0, T), (12.0, S + 1.8), (8.0, S + 1.8)]);
+    b.lay(T, Face::Top, &[(12.0, T), (30.0, T)]);
     assert!(b.is_wrong("F017").subject.contains(&"T".to_string()));
 }
 
@@ -647,9 +647,9 @@ fn room_for_the_heads_of_screws() {
     border("F017", |b, over| {
         b.screw(20.0, 25.0);
         b.via(T, 20.0, 22.5 - 0.3 + over);
-        b.lay(T, Layer::Top, &[(20.0, T), (20.0, 22.0)]);
+        b.lay(T, Face::Top, &[(20.0, T), (20.0, 22.0)]);
     });
-    for layer in Layer::ALL {
+    for layer in Face::ALL {
         border("F017", |b, over| {
             b.screw(20.0, 25.0);
             b.via(T, 28.0, T);
@@ -672,7 +672,7 @@ fn gaps_around_pads_with_holes() {
         let free = nihilo_geom::subtract(&[rect(17.0, 10.0, 23.0, 16.0)], &[ring]);
         let half = spoke / 2.0;
         let cross = [rect(18.0, G - half, 22.0, G + half), rect(20.0 - half, G - 2.0, 20.0 + half, G + 2.0)];
-        b.pour(G, Layer::Bottom, nihilo_geom::union(&free, &cross));
+        b.pour(G, Face::Bottom, nihilo_geom::union(&free, &cross));
         b
     };
     for (spoke, gap) in [(0.4, 0.2), (chord - 0.001, 0.2)] {
@@ -695,7 +695,7 @@ fn webs_of_solder_mask() {
             (b.d.board.rules.clearance_mm, b.d.board.rules.mask_margin_mm) = (0.1, 0.03);
             b.extra(PadKind::Smd, (11.0 + 2.0 * 0.03 + web, G), (1.0, 1.0), None);
             b.cut(G);
-            b.lay(G, Layer::Top, &[(10.0, G), (10.0, 14.5), (14.0, 14.5), (14.0, G), (30.0, G)]);
+            b.lay(G, Face::Top, &[(10.0, G), (10.0, 14.5), (14.0, 14.5), (14.0, G), (30.0, G)]);
         });
     }
     // Solder must not run into the hole of a via beside its pad.
@@ -726,7 +726,7 @@ fn copper_beside_openings() {
 fn lines_and_letters() {
     let line = |width_mm: f64| SilkLine { from: (2.0, 2.0), to: (4.0, 2.0), width_mm };
     limit("F019", 0.15, |b, width| b.comb(0).silk.push(line(width)));
-    let text = |text: &str, x_mm: f64, y_mm: f64| SilkText { text: text.into(), layer: Layer::Top, x_mm, y_mm, rot_deg: 0.0 };
+    let text = |text: &str, x_mm: f64, y_mm: f64| SilkText { text: text.into(), face: Face::Top, x_mm, y_mm, rot_deg: 0.0 };
     limit("F019", 1.0, |b, high| {
         b.d.board.rules.silk_text_mm = high;
         b.l.texts.push(text("OK", 20.0, 15.0));
@@ -742,7 +742,7 @@ fn lines_and_letters() {
     b.l.texts[1].y_mm = 15.3;
     b.is_wrong("F019");
     // On the other side it is in nobody's way.
-    b.l.texts[1].layer = Layer::Bottom;
+    b.l.texts[1].face = Face::Bottom;
     b.is_right();
     // Across a line of a part.
     let mut b = bench();
@@ -765,7 +765,7 @@ fn letters_that_are_cut() {
         for (gap, right) in [(0.16, true), (0.1501, true), (0.149, false), (0.0, false), (-0.2, false)] {
             let mut b = bench();
             b.extra(PadKind::Smd, (10.0, G + 2.0), (1.0, 2.0), None);
-            let mut t = SilkText { text: "E".into(), layer: Layer::Top, x_mm: at.0, y_mm: at.1, rot_deg: turn };
+            let mut t = SilkText { text: "E".into(), face: Face::Top, x_mm: at.0, y_mm: at.1, rot_deg: turn };
             let ink = ink(&b, &t);
             t.x_mm += if turn == 0.0 { rim + gap - ink.min.0 } else { rim - gap - ink.max.0 };
             b.l.texts.push(t);
@@ -886,13 +886,13 @@ fn sockets_reach_through_the_edge() {
 fn sides_of_the_board() {
     // Whoever is below without a wish, and whoever is above in spite of one.
     let mut b = bench();
-    b.l.tracks.iter_mut().for_each(|t| t.layer = Layer::Bottom);
-    b.l.placements.iter_mut().for_each(|p| p.layer = Layer::Bottom);
+    b.l.tracks.iter_mut().for_each(|t| t.layer = Copper(1));
+    b.l.placements.iter_mut().for_each(|p| p.face = Face::Bottom);
     assert_eq!(b.codes(), ["F021", "F021"]);
     b.d.parts.iter_mut().for_each(|p| p.hints.push(PlacementHint::Bottom));
     b.is_right();
-    b.l.tracks.iter_mut().for_each(|t| t.layer = Layer::Top);
-    b.l.placements.iter_mut().for_each(|p| p.layer = Layer::Top);
+    b.l.tracks.iter_mut().for_each(|t| t.layer = Copper(0));
+    b.l.placements.iter_mut().for_each(|p| p.face = Face::Top);
     assert_eq!(b.codes(), ["F021", "F021"]);
 }
 
@@ -901,7 +901,7 @@ fn texts_of_the_source() {
     let mut b = bench();
     b.d.board.texts.push(BoardText { text: "HI".into(), place: TextPlace::At { x_mm: 20.0, y_mm: 15.0, rot_deg: 90.0 } });
     b.is_wrong("F021");
-    let text = |x_mm: f64, y_mm: f64, rot_deg: f64| SilkText { text: "HI".into(), layer: Layer::Top, x_mm, y_mm, rot_deg };
+    let text = |x_mm: f64, y_mm: f64, rot_deg: f64| SilkText { text: "HI".into(), face: Face::Top, x_mm, y_mm, rot_deg };
     for (t, right) in
         [(text(20.0, 15.0, 90.0), true), (text(20.0, 15.0, -270.0), true), (text(20.01, 15.0, 90.0), false), (text(20.0, 15.0, 0.0), false)]
     {
@@ -923,12 +923,12 @@ fn texts_beside_parts_are_on_their_side() {
     b.d.board.texts.push(BoardText { text: "HI".into(), place: TextPlace::Near { part: 0, pin: Some(2) } });
     let missing = b.is_wrong("F021");
     assert!(missing.message.contains("on the component side") && missing.help.unwrap().contains("text .. near"));
-    b.l.texts = vec![SilkText { text: "HI".into(), layer: Layer::Bottom, x_mm: 8.0, y_mm: S - 1.5, rot_deg: 0.0 }];
+    b.l.texts = vec![SilkText { text: "HI".into(), face: Face::Bottom, x_mm: 8.0, y_mm: S - 1.5, rot_deg: 0.0 }];
     b.is_wrong("F021");
-    b.l.placements[0].layer = Layer::Bottom;
+    b.l.placements[0].face = Face::Bottom;
     let said = |b: &Bench| nihilo_fab::drc(&b.d, &b.l).0.iter().any(|x| x.message.contains("\"HI\""));
     assert!(!said(&b));
-    b.l.texts[0].layer = Layer::Top;
+    b.l.texts[0].face = Face::Top;
     assert!(said(&b));
 }
 
@@ -940,10 +940,10 @@ fn parts_soldered_by_hand_are_named() {
     let name = b.d.parts[0].refdes.clone();
     let found = b.is_wrong("F021");
     assert!(found.message.contains(&name) && found.severity == Severity::Note);
-    let text = |layer| SilkText { text: name.clone(), layer, x_mm: 8.0, y_mm: S - 1.5, rot_deg: 0.0 };
-    b.l.texts = vec![text(Layer::Top)];
+    let text = |layer| SilkText { text: name.clone(), face: layer, x_mm: 8.0, y_mm: S - 1.5, rot_deg: 0.0 };
+    b.l.texts = vec![text(Face::Top)];
     b.is_right();
-    b.l.texts = vec![text(Layer::Bottom)];
+    b.l.texts = vec![text(Face::Bottom)];
     b.is_wrong("F021");
 }
 
@@ -957,21 +957,21 @@ fn a_wrong_claim_is_told_as_such() {
     assert!(found.message.contains('S') && found.message.contains('T'), "{}", found.message);
     // A track that really joins two nets is a short, whatever it says.
     let mut b = bench();
-    b.lay(S, Layer::Top, &[(20.0, S), (20.0, T)]);
+    b.lay(S, Face::Top, &[(20.0, S), (20.0, T)]);
     b.is_wrong("F016");
 }
 
 #[test]
 fn distances_at_odd_angles_and_from_below() {
-    for (layer, rot_deg) in [(Layer::Top, 30.0), (Layer::Top, 217.0), (Layer::Bottom, 37.0), (Layer::Bottom, -71.3)] {
+    for (layer, rot_deg) in [(Face::Top, 30.0), (Face::Top, 217.0), (Face::Bottom, 37.0), (Face::Bottom, -71.3)] {
         limit("F010", 0.2, |b, gap| {
             // The right comb has no nets and stands alone. A track runs along its pads.
             b.l.tracks.clear();
             b.d.parts[1].pins.fill(None);
-            if layer == Layer::Bottom {
+            if layer == Face::Bottom {
                 b.d.parts[1].hints.push(PlacementHint::Bottom);
             }
-            let comb = Placement { part: 1, x_mm: 25.0, y_mm: 15.0, rot_deg, layer };
+            let comb = Placement { part: 1, x_mm: 25.0, y_mm: 15.0, rot_deg, face: layer };
             for pad in &mut b.comb(1).pads {
                 pad.y -= 6.0;
             }
@@ -980,7 +980,7 @@ fn distances_at_odd_angles_and_from_below() {
             let beside = -(0.5 + gap + 0.1);
             let mut ends = [comb.apply((beside, -7.0)), comb.apply((beside, 7.0))];
             ends.sort_by(|p, q| p.0.total_cmp(&q.0));
-            b.lay(S, Layer::Top, &[(10.0, S), (13.0, S)]);
+            b.lay(S, Face::Top, &[(10.0, S), (13.0, S)]);
             b.via(S, 13.0, S);
             b.lay(S, layer, &[(13.0, S), ends[0], ends[1]]);
         });

@@ -63,10 +63,10 @@ fn fixed(m: &Model) -> Diags {
 fn surface(m: &Model) -> Diags {
     let mut out = Diags::default();
     let there = m.board.surface();
-    for layer in Layer::ALL {
+    for layer in Face::ALL {
         let needed: f64 = m.items.iter().filter(|i| !i.reaches_out).map(|i| i.surface(layer)).sum();
         if needed > there {
-            let side = if layer == Layer::Top { "component" } else { "solder" };
+            let side = if layer == Face::Top { "component" } else { "solder" };
             let (w, h) = (m.board.width, m.board.height);
             let text = format!(
                 "the parts do not fit: on the {side} side they need {needed:.0} mm² and the board of {} x {} has {there:.0} mm²",
@@ -149,14 +149,14 @@ fn crowded(m: &Model, found: &[Placement], clashes: &[(PartId, Option<PartId>, C
         mm(m.board.height),
         named.join(", ")
     );
-    let share = |layer: Layer| {
+    let share = |layer: Face| {
         let needed: f64 = m.items.iter().filter(|i| !i.reaches_out).map(|i| i.surface(layer)).sum();
         needed / m.board.surface()
     };
     let all = |c: &(PartId, Option<PartId>, Clash)| json!({ "part": d.parts[c.0].path, "other": c.1.map(|b| &d.parts[b].path), "clash": name_of(c.2) });
     let data = json!({
         "clashes": clashes.iter().map(all).collect::<Vec<_>>(),
-        "surface_needed": { "component_side": share(Layer::Top), "solder_side": share(Layer::Bottom) },
+        "surface_needed": { "component_side": share(Face::Top), "solder_side": share(Face::Bottom) },
         "parts": found.len(),
     });
     let mut diag = Diag::error("F001", text).data(data).help(LARGER);
