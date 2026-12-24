@@ -43,6 +43,8 @@ enum { CLK_REF = 4, CLK_SYS, CLK_PERI, CLK_HSTX, CLK_USB, CLK_ADC };
 #define PLL_USB 0x40058000u
 #define UART0 0x40070000u
 #define UART1 0x40078000u
+#define SPI0 0x40080000u
+#define SPI1 0x40088000u
 #define ADC_CS 0x400a0000u
 #define ADC_RESULT 0x400a0004u
 #define PWM_SLICE(n) (0x400a8000u + 0x14 * (n))
@@ -70,6 +72,8 @@ enum {
     RESET_PLL_SYS = 14,
     RESET_PLL_USB = 15,
     RESET_PWM = 16,
+    RESET_SPI0 = 18,
+    RESET_SPI1 = 19,
     RESET_TIMER0 = 23,
     RESET_TIMER1 = 24,
     RESET_UART0 = 26,

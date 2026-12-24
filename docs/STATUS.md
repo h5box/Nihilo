@@ -235,8 +235,9 @@ values with all peripherals off. How strongly it pulls NRST low is an estimate.
 never compared with a chip. The model has one of the two Cortex-M33, the RAM, the flash inside with its cache, the
 regulator for the core voltage with its coil and capacitors, brown-out, RUN, the ring oscillator, the crystal, both PLLs,
 the clocks with their limits and the frequency counter, the ticks, both timers, the watchdog, pins with their latches,
-overrides and interrupts, SIO without its interpolators, both UARTs, all slices of PWM and the converter. Everything
-else is refused with a message: the second core, PIO, DMA, USB (whose transceiver may be switched off), SPI, I2C, HSTX,
+overrides and interrupts, SIO without its interpolators, both UARTs, both units of SPI and of I2C as
+controllers, all slices of PWM and the converter. Everything
+else is refused with a message: the second core, PIO, DMA, USB (whose transceiver may be switched off), HSTX,
 writing the flash, OTP, the random numbers, SHA-256, the coprocessor for redundancy, the RISC-V cores, the states of low
 power, and an image that the ROM would have to copy or that is not for the Arm cores. The ROM itself does not run: the model looks for the
 block that it looks for, says so when there is none, and starts the program after 3 ms. That time, the lock time
@@ -245,6 +246,11 @@ out. Every line that the cache fetches costs a whole command to the flash, 108 c
 sooner on the chip. A change of a clock's source takes no time. The pads have one resistance for all four
 strengths. The converter is exact: its errors, its noise and its input resistance, 100 kohm at least, are left out. A character
 reaches a UART half a bit late, when its stop bit is over.
+SPI has the frames of Motorola and not those of TI and National, and takes its clock from nobody else. I2C has addresses of
+seven bits and all its edges on the wires; being a target, ten bits, the general call and the START byte are refused.
+How long SPI raises its select line between two words, and when I2C counts a bus as free, are estimates.
+The I2C of hal.h works the pins by software and leaves the units alone: they cannot send an address without data nor free a bus that a
+target holds. A program with the SDK of the maker reads a thermometer and the identity of a flash memory through the units.
 Of the functions that the ROM offers two work, `bootrom_state_reset` and of `get_sys_info` the core and the way of the last
 start; the others are found and refused when they are called, those for the flash among them. What a call takes is an
 estimate.

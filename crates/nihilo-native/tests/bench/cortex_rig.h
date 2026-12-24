@@ -80,6 +80,7 @@ int rig_wakes(void);
 /* Outside: something happens at a moment; somebody watches all pins; wires that depend on others. */
 void at(nh_time t, void (*f)(void *), void *arg);
 void watch(void (*w)(int pin, bool high));
+void rig_wires(void (*w)(void)); /* called when the chip may have moved a pin */
 
 /* One more fault than before, which contains `text`; or none. */
 void expect_fault(const char *text);

@@ -26,7 +26,11 @@
  * A program that crashes starts the core anew, and hal_init() then resets all blocks. WATCHDOG_SCRATCH3 holds
  * a mark by which hal_reset_reason() knows that: leave it alone.
  *
- * Without drivers so far: I2C, SPI, USB, PIO, DMA, hal_pulses(). A program that calls their functions is not
+ * SPI: 2.3 kHz to 75 MHz. In modes 0 and 2 the clock pauses for one and a half periods after each byte.
+ *
+ * I2C: driven by software, never faster than asked for; the units are left alone.
+ *
+ * Without drivers so far: USB, PIO, DMA, hal_pulses(). A program that calls their functions is not
  * linked.
  */
 #ifndef HAL_MCU_H
@@ -37,10 +41,13 @@
 #define HAL_UART_BUFFER 256
 
 #define HAL_HAS_TIMER
+#define HAL_HAS_SPI
 
 /* The number of the GPIO */
 typedef uint8_t hal_pin;
 enum { HAL_NO_PIN = 0xff };
+enum { HAL_I2C0, HAL_I2C1 };
+enum { HAL_SPI0, HAL_SPI1, HAL_SPI_BUSES };
 enum { HAL_UART0, HAL_UART1, HAL_SERIAL_PORTS };
 
 typedef struct {
@@ -54,14 +61,20 @@ typedef struct {
 typedef struct {
     hal_pin pin;
 } hal_adc;
-/* hal.h names this one. */
 typedef struct {
     hal_pin sda, scl;
     uint8_t unit;
 } hal_i2c;
 
+typedef struct {
+    hal_pin sck, mosi, miso;
+    uint8_t unit;
+} hal_spi;
+
 #define HAL_PIN(pin) ((hal_pin)HAL_##pin)
 #define HAL_UART(tx, rx, unit) ((hal_uart){HAL_##tx, HAL_##rx, HAL_##unit})
+#define HAL_I2C(sda, scl, unit) ((hal_i2c){HAL_##sda, HAL_##scl, HAL_##unit})
+#define HAL_SPI(sck, mosi, miso, unit) ((hal_spi){HAL_##sck, HAL_##mosi, HAL_##miso, HAL_##unit})
 #define HAL_PWM(pin, timer, channel, complementary) ((hal_pwm){HAL_##pin})
 #define HAL_ADC(pin, channel) ((hal_adc){HAL_##pin})
 

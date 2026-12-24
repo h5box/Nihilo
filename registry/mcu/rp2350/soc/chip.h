@@ -76,7 +76,9 @@ enum {
     SIG_UART1_RX,
     SIG_UART1_CTS,
     SIG_UART1_RTS,
-    SIG_PWM, /* slice * 2, and 1 for its output B */
+    SIG_SPI0_RX,                    /* then CSN, SCK and TX, and the same of SPI1 */
+    SIG_I2C0_SDA = SIG_SPI0_RX + 8, /* then SCL, and the same of I2C1 */
+    SIG_PWM = SIG_I2C0_SDA + 4,     /* slice * 2, and 1 for its output B */
     SIGNALS = SIG_PWM + 16,
     SIG_SIO = SIGNALS,
     SIG_NONE,
@@ -115,7 +117,7 @@ enum { BLOCK_LIST(BLOCK_NUMBER) BLOCKS };
     W(PWM4, pwm_due, 4)                                                                                                \
     W(PWM5, pwm_due, 5)                                                                                                \
     W(PWM6, pwm_due, 6) W(PWM7, pwm_due, 7) W(PWM8, pwm_due, 8) W(PWM9, pwm_due, 9) W(PWM10, pwm_due, 10)              \
-        W(PWM11, pwm_due, 11)
+        W(PWM11, pwm_due, 11) W(I2C0, i2c_due, 0) W(I2C1, i2c_due, 1)
 #define TIMED_LIST(W)                                                                                                  \
     W(START, start_due, 0)                                                                                             \
     W(REGULATOR, regulator_due, 0)                                                                                     \
@@ -125,7 +127,7 @@ enum { BLOCK_LIST(BLOCK_NUMBER) BLOCKS };
     W(PLL_USB, pll_due, 1)                                                                                             \
     W(COUNTER, counter_due, 0) W(TIMER0, timer_due, 0) W(TIMER1, timer_due, 1) W(MTIME, mtime_due, 0)                  \
         W(WATCHDOG, watchdog_due, 0) W(UART0_TX, uart_send_due, 0) W(UART1_TX, uart_send_due, 1)                       \
-            W(UART0_RX, uart_quiet_due, 0) W(UART1_RX, uart_quiet_due, 1) W(ADC, adc_due, 0)                           \
+            W(SPI0, spi_due, 0) W(SPI1, spi_due, 1) W(SPI0_QUIET, spi_quiet_due, 0) W(SPI1_QUIET, spi_quiet_due, 1) W(UART0_RX, uart_quiet_due, 0) W(UART1_RX, uart_quiet_due, 1) W(ADC, adc_due, 0)                           \
                 W(ADC_PACE, adc_pace_due, 0)
 /* clang-format on */
 #define WAIT_NUMBER(name, ...) WAIT_##name,
@@ -187,6 +189,33 @@ typedef struct uart {
     bool cleared; /* CTS was low when it was last looked at */
 } uart;
 
+enum { SPIS = 2 };
+typedef struct spi {
+    uint32_t cr0, cr1, cpsr, imsc, dma;
+    uint32_t raw; /* of RIS what does not follow from the FIFOs */
+    uint64_t half_fs;
+    fifo tx, rx; /* of which SPI_DEEP words are used */
+    nh_time ends;
+    uint16_t word;
+    uint8_t phase; /* spi_phase */
+    bool last_bit, on_wire;
+} spi;
+
+enum { I2CS = 2 };
+typedef struct i2c {
+    uint32_t con, tar, sar, ss_high, ss_low, fs_high, fs_low, spikes, hold, setup, general, nack_only;
+    uint32_t mask, rx_level, tx_level, enable, dma, dma_tx, dma_rx;
+    uint32_t raw; /* of IC_RAW_INTR_STAT what does not follow from the FIFOs */
+    uint32_t source;
+    fifo tx, rx;      /* of which I2C_DEEP words are used */
+    uint64_t free_at; /* the cycle from which on the bus counts as free; NEVER while a line is low */
+    uint16_t command; /* the one under way */
+    uint8_t state, job, bit, shift;
+    bool working; /* the byte of `command` is not through */
+    bool addresses, first, arrived, acknowledges, refused;
+    bool pull_scl, pull_sda, scl, sda; /* what this unit does, and what the pads show */
+} i2c;
+
 enum { SLICES = 12 };
 typedef struct slice {
     uint32_t csr, div, cc, top;
@@ -219,7 +248,7 @@ typedef struct doubler {
 } doubler;
 
 /* Numbers of the ports for messages, see talk.c */
-enum { TALKS = UARTS };
+enum { TALK_SPI0 = UARTS, TALKS = TALK_SPI0 + SPIS };
 
 struct chip {
     nh_cortex core; /* has to be first */
@@ -315,6 +344,8 @@ struct chip {
         counter gone;
     } dog;
     uart uart[UARTS];
+    spi spi[SPIS];
+    i2c i2c[I2CS];
     struct {
         slice slice[SLICES];
         uint32_t raw, inte[2], intf[2];
@@ -368,7 +399,11 @@ typedef struct wire {
     bool high, drives;
 } wire;
 static wire uart_out(const chip *c, int n, int signal);
+static wire spi_out(const chip *c, int n, int signal);
 static void uart_in(nh_part *p, chip *c, int n, int signal);
+static void spi_wire(nh_part *p, chip *c, int n);
+static wire i2c_out(const chip *c, int n, int signal);
+static void i2c_in(nh_part *p, chip *c, int n);
 static wire pwm_out(const chip *c, int signal);
 static void pwm_in(nh_part *p, chip *c, int slice);
 

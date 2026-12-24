@@ -2,7 +2,9 @@
 use mcu/rp2350
 use led/indicator
 use passive
+use memory/spi-flash
 use rig
+use sensor/tmp112
 use world/bench-supply
 use world/terminal
 
@@ -42,6 +44,23 @@ device Sdk {
     mcu.GPIO25 -- LAMP -- r: Res(1k) -- d: Led(red) -- GND
     mcu.GPIO15 -- KEY -- rest: Res(10k) -- GND
     mcu.GPIO16 -- TONE -- load: Res(10k) -- GND
+    probe: Tmp112
+    probe.VDD -- V3V3
+    probe.GND -- GND
+    probe.ADD0 -- GND
+    net SDA
+    net SCL
+    mcu.GPIO20 -- SDA -- up1: Res(4.7k) -- V3V3
+    mcu.GPIO21 -- SCL -- up2: Res(4.7k) -- V3V3
+    probe.SDA -- SDA
+    probe.SCL -- SCL
+    memory: W25q16
+    memory.VCC -- V3V3
+    memory.GND -- GND
+    mcu.GPIO9 -- memory.CS
+    mcu.GPIO10 -- memory.CLK
+    mcu.GPIO11 -- memory.DI
+    mcu.GPIO12 -- memory.DO
     mcu.GPIO28 -- LEVEL -- tied: Res(10k) -- GND
 
     harness {
@@ -64,12 +83,13 @@ scenario runs for 400ms {
     at 0s set supply.volts 3.3V
     at 0s set hand.volts 0V
     at 0s set source.volts 1.5V
+    at 0s set probe.temperature -12.5625C
     expect term "first start, clk_sys 150000 kHz" by 60ms
     at 120ms set hand.volts 3.3V
     at 140ms set hand.volts 0V
     at 160ms set hand.volts 3.3V
     at 200ms send term "?"
-    expect term "2 presses, 1.500 V, 0." from 200ms to 210ms
+    expect term "2 presses, 1.500 V, -12.5625 C, memory ef4015, nobody, 0." from 200ms to 210ms
     expect frequency LAMP 99.9Hz..100.1Hz from 100ms to 230ms
     expect frequency TONE 999Hz..1001Hz from 100ms to 230ms
     at 240ms send term "!"

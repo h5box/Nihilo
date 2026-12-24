@@ -27,14 +27,18 @@ static const char *const pin_texts[PADS] = {
 #define CTRL_BITS 0x3003f01fu
 enum { OVER_NOTHING, OVER_INVERT, OVER_LOW, OVER_HIGH };
 
-enum { F_UART = 2, F_PWM = 4, F_SIO = 5, F_UART_DATA = 11 };
+enum { F_SPI = 1, F_UART = 2, F_I2C = 3, F_PWM = 4, F_SIO = 5, F_UART_DATA = 11 };
 
 /* DS table 678 as a rule; a test compares it with the lists of the SDK. */
 static int function_signal(int pad, uint32_t function) {
     int uart = (pad + 4) / 8 % 2 * 4;
     switch (function) {
+    case F_SPI:
+        return SIG_SPI0_RX + pad / 8 % 2 * 4 + pad % 4;
     case F_UART:
         return SIG_UART0_TX + uart + pad % 4;
+    case F_I2C:
+        return SIG_I2C0_SDA + pad % 4;
     case F_UART_DATA:
         return pad % 4 < 2 ? SIG_NONE : SIG_UART0_TX + uart + pad % 4 - 2;
     case F_PWM:
@@ -74,7 +78,13 @@ static wire signal_out_of(const chip *c, int pad, int signal) {
         return (wire){c->sio.out[0] >> pad & 1, c->sio.oe[0] >> pad & 1};
     if (signal >= SIG_NONE)
         return (wire){0};
-    return signal >= SIG_PWM ? pwm_out(c, signal - SIG_PWM) : uart_out(c, signal / 4, signal % 4);
+    if (signal >= SIG_PWM)
+        return pwm_out(c, signal - SIG_PWM);
+    if (signal >= SIG_I2C0_SDA)
+        return i2c_out(c, (signal - SIG_I2C0_SDA) / 2, signal % 2);
+    if (signal >= SIG_SPI0_RX)
+        return spi_out(c, (signal - SIG_SPI0_RX) / 4, signal % 4);
+    return uart_out(c, signal / 4, signal % 4);
 }
 
 static nh_out pad_wants(const chip *c, int pad) {
@@ -149,16 +159,22 @@ static void pads_irq(nh_part *p, chip *c) {
 
 static void pad_sort(chip *c, int pad) {
     int signal = pad_signal(c, pad);
-    bool listens = signal < SIG_PWM ? signal % 4 == 1 || signal % 4 == 2 : signal < SIGNALS && signal % 2;
+    bool listens = signal < SIG_SPI0_RX ? signal % 4 == 1 || signal % 4 == 2
+                   : signal >= SIG_PWM  ? signal < SIGNALS && (signal - SIG_PWM) % 2
+                                        : signal >= SIG_I2C0_SDA;
     bool wakes = (c->io.inte[pad / 8] | c->io.intf[pad / 8]) >> 4 * (pad % 8) & 15;
     c->io.heard = (c->io.heard & ~BIT(pad)) | (uint32_t)(listens || wakes) << pad;
 }
 
 /* The peripheral learns that something has become of an input. */
 static void signal_changes(nh_part *p, chip *c, int signal) {
-    if (signal < SIG_PWM)
+    if (signal < SIG_SPI0_RX)
         uart_in(p, c, signal / 4, signal % 4);
-    else if (signal < SIGNALS && signal % 2)
+    else if (signal < SIG_I2C0_SDA)
+        spi_wire(p, c, (signal - SIG_SPI0_RX) / 4);
+    else if (signal < SIG_PWM)
+        i2c_in(p, c, (signal - SIG_I2C0_SDA) / 2);
+    else if (signal < SIGNALS && (signal - SIG_PWM) % 2)
         pwm_in(p, c, (signal - SIG_PWM) / 2);
 }
 

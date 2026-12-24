@@ -59,15 +59,20 @@ impl Lab {
             (&format!("crates/nihilo-native/tests/{package}"), "tests/"),
         ];
         sources.iter().for_each(|(from, prefix)| files(&Path::new(ROOT).join(from), prefix, &mut list));
+        // An I2C bus with a target and an instrument; it needs nothing of the chip beside which it stands.
+        for name in ["bus.h", "bus.c"] {
+            let from = Path::new(ROOT).join("crates/nihilo-native/tests/ch32v003").join(name);
+            list.push((format!("bench/{name}"), std::fs::read(from).unwrap()));
+        }
         let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join(package)).unwrap();
         let dir = cc.directory(list).unwrap();
         let mut flags: Vec<String> = HOST_FLAGS.iter().map(|s| s.to_string()).collect();
         flags.extend(["-Werror".into(), format!("-DCHIP={symbol}"), "-include".into(), dir.join("tests/names.h").display().to_string()]);
         flags.extend(define.iter().map(|s| s.to_string()));
         // In tests/host lies the file that takes the place of the one of the same name in chip/fw.
-        flags.extend(["", "bench", "tests/host", "chip/fw", "fw"].map(|sub| format!("-I{}", dir.join(sub).display())));
+        flags.extend(["", "bench", "tests/host", "tests", "chip/fw", "fw"].map(|sub| format!("-I{}", dir.join(sub).display())));
         let mut lab = Lab { cc, dir, flags, objects: Vec::new(), drivers: OnceLock::new() };
-        lab.objects = lab.compile(&[&format!("chip/{chip}.c"), "rt/nh_cortex.c", "tests/rig.c"]);
+        lab.objects = lab.compile(&[&format!("chip/{chip}.c"), "rt/nh_cortex.c", "tests/rig.c", "bench/bus.c"]);
         lab
     }
 

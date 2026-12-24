@@ -100,6 +100,16 @@ part Rp2354a {
         map UART0 { tx GPIO0 GPIO12 GPIO16 GPIO28 GPIO2 GPIO14 GPIO18; rx GPIO1 GPIO13 GPIO17 GPIO29 GPIO3 GPIO15 GPIO19 }
         map UART1 { tx GPIO4 GPIO8 GPIO20 GPIO24 GPIO6 GPIO10 GPIO22 GPIO26; rx GPIO5 GPIO9 GPIO21 GPIO25 GPIO7 GPIO11 GPIO23 GPIO27 }
     }
+    // Function 1
+    function spi sck mosi miso {
+        map SPI0 { sck GPIO18 GPIO22 GPIO2 GPIO6; mosi GPIO19 GPIO23 GPIO3 GPIO7; miso GPIO16 GPIO20 GPIO0 GPIO4 }
+        map SPI1 { sck GPIO10 GPIO14 GPIO26; mosi GPIO11 GPIO15 GPIO27; miso GPIO8 GPIO12 GPIO24 GPIO28 }
+    }
+    // Function 3. The driver works the pins itself and leaves the units alone, see fw/hal_i2c.c.
+    function i2c sda scl {
+        map I2C0 { sda GPIO20 GPIO16 GPIO24 GPIO12 GPIO0 GPIO4 GPIO8 GPIO28; scl GPIO21 GPIO17 GPIO25 GPIO13 GPIO1 GPIO5 GPIO9 GPIO29 }
+        map I2C1 { sda GPIO18 GPIO22 GPIO2 GPIO6 GPIO10 GPIO14 GPIO26; scl GPIO19 GPIO23 GPIO3 GPIO7 GPIO11 GPIO15 GPIO27 }
+    }
     // Twelve slices, of which this package has the pins of eight; the channels 1 and 2 are A and B of the datasheet.
     function pwm out {
         map PWM0 channel 1 { out GPIO0 GPIO16 }
@@ -175,7 +185,7 @@ part Rp2354a {
         // The same without the cache
         window 2048KiB at 0x14000000 of 0x10000000
         cache 16KiB line 8 ways 2
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_timer.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_spi.c" "fw/hal_i2c.c"
         linker-script "fw/rp2354a.ld"
         include "fw"
         cflags "-Os"

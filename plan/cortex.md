@@ -34,7 +34,7 @@ Extension returns from exceptions with other values; no machine of QEMU has one,
 chip with it is `registry/mcu/rp2350`, an RP2354A with 2 MiB of flash inside: one core, clocks, pins, UART, PWM, converter,
 timers, watchdog, the regulator that feeds its core and the coprocessors for GPIO and doubles. docs/STATUS.md says what it
 refuses. Programs built with the maker's SDK, unchanged, run on it (`tests/pico.rs`). Next: what the ROM does with the flash,
-DMA, SPI, I2C and USB, then PIO, the second core and the coprocessor for redundancy.
+DMA and USB, then PIO, the second core and the coprocessor for redundancy.
 
 ## The firmware of others, unchanged
 

@@ -43,10 +43,10 @@ enum { IRQS = 52 };
     B(BUSCTRL, 0x40068000, R_BUSCTRL, absent, 0)                                                                       \
     B(UART0, 0x40070000, R_UART0, uart_kind, 0)                                                                        \
     B(UART1, 0x40078000, R_UART1, uart_kind, 1)                                                                        \
-    B(SPI0, 0x40080000, R_SPI0, absent, 0)                                                                             \
-    B(SPI1, 0x40088000, R_SPI1, absent, 0)                                                                             \
-    B(I2C0, 0x40090000, R_I2C0, absent, 0)                                                                             \
-    B(I2C1, 0x40098000, R_I2C1, absent, 0)                                                                             \
+    B(SPI0, 0x40080000, R_SPI0, spi_kind, 0)                                                                           \
+    B(SPI1, 0x40088000, R_SPI1, spi_kind, 1)                                                                           \
+    B(I2C0, 0x40090000, R_I2C0, i2c_kind, 0)                                                                           \
+    B(I2C1, 0x40098000, R_I2C1, i2c_kind, 1)                                                                           \
     B(ADC, 0x400a0000, R_ADC, adc_kind, 0)                                                                             \
     B(PWM, 0x400a8000, R_PWM, pwm_kind, 0)                                                                             \
     B(TIMER0, 0x400b0000, R_TIMER0, timer_kind, 0)                                                                     \
@@ -91,6 +91,8 @@ enum { IRQS = 52 };
 #include "soc/pins.c"
 #include "soc/talk.c"
 #include "soc/uart.c"
+#include "soc/spi.c"
+#include "soc/i2c.c"
 #include "soc/pwm.c"
 #include "soc/adc.c"
 #include "soc/power.c"
@@ -425,14 +427,19 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
 
 static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
     begin(p, state);
-    uart_heard(p, state, port - NH_CHIP_PORT, m);
+    int talk = port - NH_CHIP_PORT;
+    if (talk < TALK_SPI0)
+        uart_heard(p, state, talk, m);
+    else
+        spi_heard(p, state, talk - TALK_SPI0, m);
     settle(p, state);
 }
 
 static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) {
     (void)m, (void)good;
     begin(p, state);
-    uart_sent(p, state, port - NH_CHIP_PORT);
+    if (port - NH_CHIP_PORT < TALK_SPI0)
+        uart_sent(p, state, port - NH_CHIP_PORT);
     settle(p, state);
 }
 

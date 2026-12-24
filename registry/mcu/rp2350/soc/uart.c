@@ -143,7 +143,7 @@ static void uart_wire(nh_part *p, chip *c, int n) {
     uart *u = &c->uart[n];
     int tx = pin_with(c, UART_SIGNAL(n, U_TX)), rx = pin_with(c, UART_SIGNAL(n, U_RX));
     bool any = tx != NH_NOWHERE || rx != NH_NOWHERE;
-    if (talk_attach(p, c, n, any ? NH_UART : NH_NO_PORT, tx, rx) && u->on_wire) {
+    if (talk_attach(p, c, n, any ? NH_UART : NH_NO_PORT, tx, rx, NH_NOWHERE) && u->on_wire) {
         u->on_wire = false; /* it goes on without anybody hearing it */
         wait_time(c, WAIT_UART0_TX + n, u->ends > c->now ? u->ends : c->now);
     }
@@ -274,7 +274,7 @@ static void uart_in(nh_part *p, chip *c, int n, int signal) {
 static void uart_reset(nh_part *p, chip *c, int n) {
     uart *u = &c->uart[n];
     if (u->on_wire)
-        talk_attach(p, c, n, NH_NO_PORT, NH_NOWHERE, NH_NOWHERE);
+        talk_attach(p, c, n, NH_NO_PORT, NH_NOWHERE, NH_NOWHERE, NH_NOWHERE);
     *u = (uart){.cr = CR_TXE | CR_RXE, .ifls = 0x12, .cleared = clear_to_send(c, n)};
     wait_time(c, WAIT_UART0_TX + n, NH_NEVER);
     wait_time(c, WAIT_UART0_RX + n, NH_NEVER);

@@ -43,6 +43,7 @@ static struct {
     int waiting;
     uint64_t numbers;
     void (*watchers[WATCHERS])(int pin, bool high);
+    void (*wires)(void);
     int watching, told; /* `told` edges have been shown to the watchers */
     int faults_seen, wakes;
 } r;
@@ -161,7 +162,13 @@ static int first_event(void) {
     return best;
 }
 
+void rig_wires(void (*w)(void)) {
+    r.wires = w;
+}
+
 static void show_edges(void) {
+    if (r.wires)
+        r.wires();
     while (r.told < b->edges) {
         bench_edge e = b->edge[r.told++];
         for (int i = 0; i < r.watching; i++)

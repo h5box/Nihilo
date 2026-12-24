@@ -1,9 +1,11 @@
 // An RP2354A with its regulator, its crystal and its drivers: it blinks, answers at one serial port and hears
-// itself at another, with real instructions on the model of the chip.
+// itself at another, keeps a word in a memory on SPI and reads a thermometer on I2C, with real instructions on the model of the chip.
 use mcu/rp2350
 use led/indicator
+use memory/spi-flash
 use passive
 use rig
+use sensor/tmp112
 use world/bench-supply
 use world/terminal
 
@@ -40,6 +42,18 @@ device Rp2350Test {
     net KEY
     mcu.in(key) -- KEY
     mcu.uart(near, tx: GPIO4, rx: GPIO5).tx -- mcu.uart(near).rx
+
+    memory: W25q16
+    memory.VCC -- V3V3
+    memory.GND -- GND
+    mcu.spi(bus, sck: GPIO10) -- memory.spi
+    mcu.out(select, pin: GPIO9) -- memory.CS
+
+    probe: Tmp112
+    probe.VDD -- V3V3
+    probe.GND -- GND
+    probe.ADD0 -- GND
+    mcu.i2c(cold) -- probe.i2c
 
     net HALF
     KEY -- upper: Res(1k) -- HALF -- lower: Res(1k) -- GND
@@ -81,9 +95,10 @@ scenario talks for 300ms {
 scenario drives for 200ms {
     at 0s set supply.volts 3.3V
     at 0s set hand.volts 2V
+    at 0s set probe.temperature 21.5C
     expect term "memory good\r\n" by 60ms
     at 100ms send term "?\r"
-    expect term "level 2000 half 1000 mV near good" from 100ms to 115ms
+    expect term "level 2000 half 1000 mV near good memory good 21.5 C" from 100ms to 115ms
     expect frequency tone 999Hz..1001Hz from 80ms
 }
 
