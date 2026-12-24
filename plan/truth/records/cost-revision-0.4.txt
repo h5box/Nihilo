@@ -1,0 +1,38 @@
+cost/ (9c11feb3) on a real ESP32-C3, revision 0.4, on a bought board that brings out IO0 to IO10, IO20 and IO21. Nothing was connected but its
+USB cable. 24 December 2026; flashed as the package says; the bench sent steps.json. Cycles are of 80 MHz.
+
+ESP-ROM:esp32c3-api1-20210207
+Build:Feb  7 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0xd (SPI_FAST_FLASH_BOOT)
+Saved PC:0x403804d2
+empty loop: 4014
+4 nop: 8013
+8 nop of 2 bytes: 12010
+4 nop at odd halves: 10014
+4 sw: 8013
+4 lw: 8010
+4 of lw and what uses it: 16010
+4 of lw, another, what uses it: 16013
+4 of sw and lw of the same: 15010
+4 of sw and lw of another: 12010
+4 of lw and sw of what came: 16011
+4 of sw and add: 12011
+4 of lw and add: 12017
+4 lbu: 8011
+4 lw from flash: 11012
+4 of lw from flash and what uses it: 16014
+4 mul: 9017
+4 of mul and what uses it: 13011
+4 branches not taken: 8014
+4 branches to the next line: 20017
+4 branches to an odd half with 4 bytes: 28010
+4 branches to an odd half with 2 bytes: 20017
+4 jumps to the next line: 16011
+4 calls and returns: 39015
+lw of what a branch asks: 16010
+add of what a branch asks: 12017
+4 sltu and add: 12015
+hal_micros(): 55006
+box_note() of the same: 134981
+box_note() of another: 241258
+that is all
