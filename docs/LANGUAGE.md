@@ -431,11 +431,7 @@ hw/main.nhl                            says: use sensor/bh1750
 ```
 
 A package of the project replaces one of the registry that has the same name. What stands in its
-<<<<<<< HEAD
-directory `test` is a device that tries the part out; it does not belong to the package.
-=======
 directory `test` is a device that tries it out and no part of the package.
->>>>>>> origin/claude/trusting-ride-beymu0
 
 ```
 package "1.0.0"
