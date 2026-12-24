@@ -197,14 +197,13 @@ uint32_t timer_fresh(uint8_t timer);
 #define JADSTART BIT(3)
 #define JADSTP BIT(5)
 
-/* Their clock is that of the buses divided by 4, 42.5 MHz: RM 21.4.3 allows 60 at the most, and in
- * step with the bus a trigger always takes the same time. A conversion to 12 bits lasts 12.5
- * of these cycles behind the sampling time (RM 21.4.16). */
-#define ADC_DIVIDER 4
+/* Their clock is SYSCLK divided by 6, 28.3 MHz; hal_adc.c says why. A trigger waits for it up to one of its
+ * cycles, 35 ns. A conversion to 12 bits lasts 12.5 of these cycles behind the sampling time (RM 21.4.16). */
+#define ADC_DIVIDER 6
 /* Codes of sampling times, RM 21.7.6, and 2 * (time + 12.5) */
-enum { SAMPLE_12_5 = 2, SAMPLE_47_5 = 4, SAMPLE_247_5 = 6 };
+enum { SAMPLE_12_5 = 2, SAMPLE_24_5 = 3, SAMPLE_47_5 = 4, SAMPLE_247_5 = 6 };
 #define ADC_BUS_CYCLES(halves) ((halves) * ADC_DIVIDER / 2)
-#define ADC_INPUT_CYCLES ADC_BUS_CYCLES(2 * 47 + 1 + 25)
+#define ADC_INPUT_CYCLES ADC_BUS_CYCLES(2 * 24 + 1 + 25)
 #define ADC_CURRENT_CYCLES ADC_BUS_CYCLES(2 * 12 + 1 + 25)
 
 /* Starts both converters, once. */

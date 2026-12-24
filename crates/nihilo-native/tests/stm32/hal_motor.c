@@ -183,11 +183,11 @@ static void samples_in_the_middle(void) {
         found++;
         if (expect < 0)
             expect += period;
-        /* The sampling time ends 0.29 us and a few cycles after the middle; both at once. A step of
+        /* The sampling time ends 0.44 us and a few cycles after the middle; both at once. A step of
          * the converter is 10 ns of the ramp, one of the ramp 5. */
-        CHECK_NEAR(expect, period / 2 + 0.33e6, 0.05e6);
+        CHECK_NEAR(expect, period / 2 + 0.49e6, 0.05e6);
         CHECK_NEAR((double)looked(s->current[1]), (double)looked(s->current[0]), 0.01e6 + 1);
-        CHECK_NEAR((double)looked(s->current[2]) - (double)looked(s->current[0]), 0.588e6, 0.02e6);
+        CHECK_NEAR((double)looked(s->current[2]) - (double)looked(s->current[0]), 0.882e6, 0.02e6);
         for (int k = 0; k < 2; k++)
             CHECK(looked(s->input[k]) > looked(s->current[0]) + 0.5 * NH_US);
         /* The callback comes when all are there, and at once. */
@@ -276,8 +276,8 @@ static void duties_count_from_the_next_period(void) {
     program_runs(1000 * NH_US);
     double period = period_of(40000);
     for (int n = 3; n < 38; n++) {
-        /* The callback came some 2 us after T/2. */
-        double top = (double)seen.at[n] - 2.8e6 + period / 2;
+        /* The callback came some 3 us after T/2. */
+        double top = (double)seen.at[n] - 3.3e6 + period / 2;
         for (int i = 0; i < 3; i++) {
             double duty = (20000 + ((n + 1) * 7919 + i * 5000) % 25000) / 65535.0;
             nh_time falls = edge_after(upper[i], false, seen.at[n]);
@@ -450,6 +450,22 @@ static void works(void) {
         program_works(work);
 }
 
+/* DS table 60: below 2.7 V the converters bear less, and no supply goes away without passing there. */
+static void falling_supply(void) {
+    motor_starts(&usual);
+    hal_motor_on(bridge, true);
+    program_runs(200 * NH_US);
+    static const int supplies[] = {PIN_VDD, PIN_VDDA, PIN_VREF};
+    int before = seen.count;
+    for (double volts = 3.3; volts > 1.8; volts -= 0.1) {
+        for (int i = 0; i < 3; i++)
+            bench_volts(b, supplies[i], volts);
+        program_runs(100 * NH_US);
+    }
+    CHECK(seen.count - before > 40);
+    no_fault();
+}
+
 static void missed_periods(void) {
     static const double took[] = {0.8, 1.3, 2.6, 4.5};
     for (int i = 0; i < 4; i++) {
@@ -521,6 +537,7 @@ int main(void) {
     RUN(on_and_off);
     RUN(trip_input);
     RUN(tripped_from_the_start);
+    RUN(falling_supply);
     RUN(missed_periods);
     RUN(impossible);
     return verdict();

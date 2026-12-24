@@ -29,7 +29,7 @@
  * PWM: changes take effect when the running period ends, without a broken pulse in between. The
  * inactive level is low, also for complementary outputs. From 1 Hz to 85 MHz.
  *
- * ADC: 12 bits. The pin is connected for 1.1 us, for which it needs a source of 2.5 kOhm at the most
+ * ADC: 12 bits. The pin is connected for 1.7 us, for which it needs a source of 4 kOhm at the most
  * (DS12589 table 61), or a capacitor beside it. Readings are parts of VREF+, and hal_supply_mv() is the
  * voltage there, so the two together give a voltage. Where VREF+ has a source of its own that is not the
  * supply of the chip, which cannot be measured. hal_adc_read() is for main(), not for callbacks.
@@ -40,7 +40,8 @@
  *
  * Motor (hal_motor.h): TIM1 or TIM8, u v w on its channels 1, 2 and 3. Two inputs are
  * sampled at a time, so u and v need one that ADC1 reaches and one that ADC2 reaches, and of three
- * currents w is sampled 0.6 us later. A current is connected for 0.29 us, an input for 1.1 us; a
+ * currents w is sampled 0.9 us later. A current is connected for 0.44 us and needs a source of 1.2 kOhm at the
+ * most, an input for 0.87 us and 1.8 kOhm (DS12589 table 61), or a capacitor beside the pin. A
  * period must be twice as long as all of that takes. 1300 Hz and more; the dead time is 5.9 us at the
  * most, in steps of 5.9 ns that grow with it. The trip input has no resistor inside. A callback
  * that takes longer than a millisecond makes `missed` too small.
