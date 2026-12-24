@@ -1,0 +1,361 @@
+// Every transistor carries a current, first with its gate at the lower voltage of the datasheet and
+// then at the higher one, and at last backwards through its body diode. What is expected are the
+// typical figures of the datasheets, not what the models were fitted to be: 8 % either way for the
+// resistance, 5 % for the diode.
+use transistor/mosfet
+use world/bench-supply
+use rig
+
+device Transistors {
+    net V24 24V
+    net GND ground
+    qm2n7002: M2n7002
+    qbss138: Bss138
+    qirlml0060: Irlml0060
+    qsi2302cds: Si2302cds
+    qsi2301cds: Si2301cds
+    qao3407a: Ao3407a
+    qao3415a: Ao3415a
+    qbss84: Bss84
+    qaod4184a: Aod4184a
+    qirlr7843: Irlr7843
+    qaod403: Aod403
+    qaon7544: Aon7544
+    qtpn19008qm: Tpn19008qm
+    qbsc014n04ls: Bsc014n04ls
+    qbsc014n06ns: Bsc014n06ns
+    qhyg025n06: Hyg025n06
+    qcsd19532q5b: Csd19532q5b
+    qipt015n10n5: Ipt015n10n5
+    qao4606: Ao4606
+    harness {
+        main: BenchSupply
+        main.P -- V24
+        main.N -- GND
+        t2n7002: NTester
+        t2n7002.V -- V24
+        t2n7002.GND -- GND
+        t2n7002.X -- qm2n7002.D
+        t2n7002.G -- qm2n7002.G
+        qm2n7002.S -- GND
+        tbss138l: NTester
+        tbss138l.V -- V24
+        tbss138l.GND -- GND
+        tbss138l.X -- qbss138.D
+        tbss138l.G -- qbss138.G
+        qbss138.S -- GND
+        tirlml0060: NTester
+        tirlml0060.V -- V24
+        tirlml0060.GND -- GND
+        tirlml0060.X -- qirlml0060.D
+        tirlml0060.G -- qirlml0060.G
+        qirlml0060.S -- GND
+        tsi2302cds: NTester
+        tsi2302cds.V -- V24
+        tsi2302cds.GND -- GND
+        tsi2302cds.X -- qsi2302cds.D
+        tsi2302cds.G -- qsi2302cds.G
+        qsi2302cds.S -- GND
+        tsi2301cds: PTester
+        tsi2301cds.V -- V24
+        tsi2301cds.GND -- GND
+        tsi2301cds.X -- qsi2301cds.S
+        tsi2301cds.G -- qsi2301cds.G
+        qsi2301cds.D -- GND
+        tao3407a: PTester
+        tao3407a.V -- V24
+        tao3407a.GND -- GND
+        tao3407a.X -- qao3407a.S
+        tao3407a.G -- qao3407a.G
+        qao3407a.D -- GND
+        tao3415a: PTester
+        tao3415a.V -- V24
+        tao3415a.GND -- GND
+        tao3415a.X -- qao3415a.S
+        tao3415a.G -- qao3415a.G
+        qao3415a.D -- GND
+        tbss84: PTester
+        tbss84.V -- V24
+        tbss84.GND -- GND
+        tbss84.X -- qbss84.S
+        tbss84.G -- qbss84.G
+        qbss84.D -- GND
+        taod4184a: NTester
+        taod4184a.V -- V24
+        taod4184a.GND -- GND
+        taod4184a.X -- qaod4184a.D
+        taod4184a.G -- qaod4184a.G
+        qaod4184a.S -- GND
+        tirlr7843: NTester
+        tirlr7843.V -- V24
+        tirlr7843.GND -- GND
+        tirlr7843.X -- qirlr7843.D
+        tirlr7843.G -- qirlr7843.G
+        qirlr7843.S -- GND
+        taod403: PTester
+        taod403.V -- V24
+        taod403.GND -- GND
+        taod403.X -- qaod403.S
+        taod403.G -- qaod403.G
+        qaod403.D -- GND
+        taon7544: NTester
+        taon7544.V -- V24
+        taon7544.GND -- GND
+        taon7544.X -- qaon7544.D
+        taon7544.G -- qaon7544.G
+        qaon7544.S -- GND
+        ttpn19008qm: NTester
+        ttpn19008qm.V -- V24
+        ttpn19008qm.GND -- GND
+        ttpn19008qm.X -- qtpn19008qm.D
+        ttpn19008qm.G -- qtpn19008qm.G
+        qtpn19008qm.S -- GND
+        tbsc014n04ls: NTester
+        tbsc014n04ls.V -- V24
+        tbsc014n04ls.GND -- GND
+        tbsc014n04ls.X -- qbsc014n04ls.D
+        tbsc014n04ls.G -- qbsc014n04ls.G
+        qbsc014n04ls.S -- GND
+        tbsc014n06ns: NTester
+        tbsc014n06ns.V -- V24
+        tbsc014n06ns.GND -- GND
+        tbsc014n06ns.X -- qbsc014n06ns.D
+        tbsc014n06ns.G -- qbsc014n06ns.G
+        qbsc014n06ns.S -- GND
+        thyg025n06ls1c2: NTester
+        thyg025n06ls1c2.V -- V24
+        thyg025n06ls1c2.GND -- GND
+        thyg025n06ls1c2.X -- qhyg025n06.D
+        thyg025n06ls1c2.G -- qhyg025n06.G
+        qhyg025n06.S -- GND
+        tcsd19532q5b: NTester
+        tcsd19532q5b.V -- V24
+        tcsd19532q5b.GND -- GND
+        tcsd19532q5b.X -- qcsd19532q5b.D
+        tcsd19532q5b.G -- qcsd19532q5b.G
+        qcsd19532q5b.S -- GND
+        tipt015n10n5: NTester
+        tipt015n10n5.V -- V24
+        tipt015n10n5.GND -- GND
+        tipt015n10n5.X -- qipt015n10n5.D
+        tipt015n10n5.G -- qipt015n10n5.G
+        qipt015n10n5.S -- GND
+        tao4606p: PTester
+        tao4606p.V -- V24
+        tao4606p.GND -- GND
+        tao4606p.X -- qao4606.S1
+        tao4606p.G -- qao4606.G1
+        qao4606.D1 -- GND
+        tao4606n: NTester
+        tao4606n.V -- V24
+        tao4606n.GND -- GND
+        tao4606n.X -- qao4606.D2
+        tao4606n.G -- qao4606.G2
+        qao4606.S2 -- GND
+    }
+    board { test-points none }
+}
+
+scenario typical-figures for 30ms {
+    set main.volts 24V
+    set t2n7002.gate 5V
+    set t2n7002.amps 0.05A
+    set tbss138l.gate 2.75V
+    set tbss138l.amps 0.1A
+    set tirlml0060.gate 4.5V
+    set tirlml0060.amps 2.2A
+    set tsi2302cds.gate 2.5V
+    set tsi2302cds.amps 2.1A
+    set tsi2301cds.gate 2.5V
+    set tsi2301cds.amps 1.8A
+    set tao3407a.gate 4.5V
+    set tao3407a.amps 2.9A
+    set tao3415a.gate 2.5V
+    set tao3415a.amps 3.9A
+    set tbss84.gate 4.5V
+    set tbss84.amps 0.14A
+    set taod4184a.gate 4.5V
+    set taod4184a.amps 10A
+    set tirlr7843.gate 4.5V
+    set tirlr7843.amps 12A
+    set taod403.gate 10V
+    set taod403.amps 12A
+    set taon7544.gate 4.5V
+    set taon7544.amps 11A
+    set ttpn19008qm.gate 6V
+    set ttpn19008qm.amps 7.4A
+    set tbsc014n04ls.gate 4.5V
+    set tbsc014n04ls.amps 26A
+    set tbsc014n06ns.gate 6V
+    set tbsc014n06ns.amps 12A
+    set thyg025n06ls1c2.gate 4.5V
+    set thyg025n06ls1c2.amps 20A
+    set tcsd19532q5b.gate 6V
+    set tcsd19532q5b.amps 14A
+    set tipt015n10n5.gate 6V
+    set tipt015n10n5.amps 26A
+    set tao4606p.gate 4.5V
+    set tao4606p.amps 4.4A
+    set tao4606n.gate 4.5V
+    set tao4606n.amps 4.4A
+    at 5ms set t2n7002.gate 10V
+    at 5ms set t2n7002.amps 0.092A
+    at 5ms set tbss138l.gate 10V
+    at 5ms set tbss138l.amps 0.16A
+    at 5ms set tirlml0060.gate 10V
+    at 5ms set tirlml0060.amps 2.2A
+    at 5ms set tsi2302cds.gate 4.5V
+    at 5ms set tsi2302cds.amps 2.1A
+    at 5ms set tsi2301cds.gate 4.5V
+    at 5ms set tsi2301cds.amps 1.8A
+    at 5ms set tao3407a.gate 10V
+    at 5ms set tao3407a.amps 3.4A
+    at 5ms set tao3415a.gate 4.5V
+    at 5ms set tao3415a.amps 4A
+    at 5ms set tbss84.gate 10V
+    at 5ms set tbss84.amps 0.14A
+    at 5ms set taod4184a.gate 10V
+    at 5ms set taod4184a.amps 10A
+    at 5ms set tirlr7843.gate 10V
+    at 5ms set tirlr7843.amps 15A
+    at 5ms set taod403.gate 20V
+    at 5ms set taod403.amps 12A
+    at 5ms set taon7544.gate 10V
+    at 5ms set taon7544.amps 14A
+    at 5ms set ttpn19008qm.gate 10V
+    at 5ms set ttpn19008qm.amps 7.5A
+    at 5ms set tbsc014n04ls.gate 10V
+    at 5ms set tbsc014n04ls.amps 26A
+    at 5ms set tbsc014n06ns.gate 10V
+    at 5ms set tbsc014n06ns.amps 24A
+    at 5ms set thyg025n06ls1c2.gate 10V
+    at 5ms set thyg025n06ls1c2.amps 20A
+    at 5ms set tcsd19532q5b.gate 10V
+    at 5ms set tcsd19532q5b.amps 14A
+    at 5ms set tipt015n10n5.gate 10V
+    at 5ms set tipt015n10n5.amps 26A
+    at 5ms set tao4606p.gate 10V
+    at 5ms set tao4606p.amps 5.2A
+    at 5ms set tao4606n.gate 10V
+    at 5ms set tao4606n.amps 4.8A
+    at 10ms set t2n7002.gate 0V
+    at 10ms set t2n7002.amps 0A
+    at 29ms set t2n7002.back 0.1A
+    at 10ms set tbss138l.gate 0V
+    at 10ms set tbss138l.amps 0A
+    at 29ms set tbss138l.back 0.8A
+    at 10ms set tirlml0060.gate 0V
+    at 10ms set tirlml0060.amps 0A
+    at 29ms set tirlml0060.back 10A
+    at 10ms set tsi2302cds.gate 0V
+    at 10ms set tsi2302cds.amps 0A
+    at 29ms set tsi2302cds.back 1A
+    at 10ms set tsi2301cds.gate 0V
+    at 10ms set tsi2301cds.amps 0A
+    at 29ms set tsi2301cds.back 0.7A
+    at 10ms set tao3407a.gate 0V
+    at 10ms set tao3407a.amps 0A
+    at 29ms set tao3407a.back 10A
+    at 10ms set tao3415a.gate 0V
+    at 10ms set tao3415a.amps 0A
+    at 29ms set tao3415a.back 10A
+    at 10ms set tbss84.gate 0V
+    at 10ms set tbss84.amps 0A
+    at 29ms set tbss84.back 0.1A
+    at 10ms set taod4184a.gate 0V
+    at 10ms set taod4184a.amps 0A
+    at 29ms set taod4184a.back 10A
+    at 10ms set tirlr7843.gate 0V
+    at 10ms set tirlr7843.amps 0A
+    at 29ms set tirlr7843.back 10A
+    at 10ms set taod403.gate 0V
+    at 10ms set taod403.amps 0A
+    at 29ms set taod403.back 10A
+    at 10ms set taon7544.gate 0V
+    at 10ms set taon7544.amps 0A
+    at 29ms set taon7544.back 10A
+    at 10ms set ttpn19008qm.gate 0V
+    at 10ms set ttpn19008qm.amps 0A
+    at 29ms set ttpn19008qm.back 10A
+    at 10ms set tbsc014n04ls.gate 0V
+    at 10ms set tbsc014n04ls.amps 0A
+    at 29ms set tbsc014n04ls.back 1A
+    at 10ms set tbsc014n06ns.gate 0V
+    at 10ms set tbsc014n06ns.amps 0A
+    at 29ms set tbsc014n06ns.back 1A
+    at 10ms set thyg025n06ls1c2.gate 0V
+    at 10ms set thyg025n06ls1c2.amps 0A
+    at 29ms set thyg025n06ls1c2.back 10A
+    at 10ms set tcsd19532q5b.gate 0V
+    at 10ms set tcsd19532q5b.amps 0A
+    at 29ms set tcsd19532q5b.back 17A
+    at 10ms set tipt015n10n5.gate 0V
+    at 10ms set tipt015n10n5.amps 0A
+    at 29ms set tipt015n10n5.back 100A
+    at 10ms set tao4606p.gate 0V
+    at 10ms set tao4606p.amps 0A
+    at 29ms set tao4606p.back 10A
+    at 10ms set tao4606n.gate 0V
+    at 10ms set tao4606n.amps 0A
+    at 29ms set tao4606n.back 10A
+    expect volts t2n7002.X 50.6mV..59.4mV from 2ms to 5ms
+    expect volts t2n7002.X 76.18mV..89.42mV from 7ms to 10ms
+    expect volts t2n7002.X -808.5mV..-731.5mV from 29.3ms
+    expect volts tbss138l.X 312.8mV..367.2mV from 2ms to 5ms
+    expect volts tbss138l.X 323.8mV..380.2mV from 7ms to 10ms
+    expect volts tbss138l.X -1050mV..-950mV from 29.3ms
+    expect volts tirlml0060.X 198.4mV..232.8mV from 2ms to 5ms
+    expect volts tirlml0060.X 157.9mV..185.3mV from 7ms to 10ms
+    expect volts tirlml0060.X -997.5mV..-902.5mV from 29.3ms
+    expect volts tsi2302cds.X 108.2mV..127mV from 2ms to 5ms
+    expect volts tsi2302cds.X 86.94mV..102.1mV from 7ms to 10ms
+    expect volts tsi2302cds.X -745.5mV..-674.5mV from 29.3ms
+    expect volts tsi2301cds.X 182.2mV..213.8mV from 2ms to 5ms
+    expect volts tsi2301cds.X 149mV..175mV from 7ms to 10ms
+    expect volts tsi2301cds.X -840mV..-760mV from 29.3ms
+    expect volts tao3407a.X 162.7mV..191.1mV from 2ms to 5ms
+    expect volts tao3407a.X 122mV..143.2mV from 7ms to 10ms
+    expect volts tao3407a.X -1050mV..-950mV from 29.3ms
+    expect volts tao3415a.X 150.7mV..176.9mV from 2ms to 5ms
+    expect volts tao3415a.X 125.1mV..146.9mV from 7ms to 10ms
+    expect volts tao3415a.X -976.5mV..-883.5mV from 29.3ms
+    expect volts tbss84.X 450.8mV..529.2mV from 2ms to 5ms
+    expect volts tbss84.X 425mV..499mV from 7ms to 10ms
+    expect volts tbss84.X -892.5mV..-807.5mV from 29.3ms
+    expect volts taod4184a.X 69.92mV..82.08mV from 2ms to 5ms
+    expect volts taod4184a.X 53.36mV..62.64mV from 7ms to 10ms
+    expect volts taod4184a.X -840mV..-760mV from 29.3ms
+    expect volts tirlr7843.X 35.33mV..41.47mV from 2ms to 5ms
+    expect volts tirlr7843.X 35.88mV..42.12mV from 7ms to 10ms
+    expect volts tirlr7843.X -787.5mV..-712.5mV from 29.3ms
+    expect volts taod403.X 68.45mV..80.35mV from 2ms to 5ms
+    expect volts taod403.X 56.3mV..66.1mV from 7ms to 10ms
+    expect volts taod403.X -850.5mV..-769.5mV from 29.3ms
+    expect volts taon7544.X 67.8mV..79.6mV from 2ms to 5ms
+    expect volts taon7544.X 52.81mV..61.99mV from 7ms to 10ms
+    expect volts taon7544.X -840mV..-760mV from 29.3ms
+    expect volts ttpn19008qm.X 136.2mV..159.8mV from 2ms to 5ms
+    expect volts ttpn19008qm.X 101.4mV..119.1mV from 7ms to 10ms
+    expect volts ttpn19008qm.X -892.5mV..-807.5mV from 29.3ms
+    expect volts tbsc014n04ls.X 35.88mV..42.12mV from 2ms to 5ms
+    expect volts tbsc014n04ls.X 26.31mV..30.89mV from 7ms to 10ms
+    expect volts tbsc014n04ls.X -724.5mV..-655.5mV from 29.3ms
+    expect volts tbsc014n06ns.X 17.66mV..20.74mV from 2ms to 5ms
+    expect volts tbsc014n06ns.X 26.5mV..31.1mV from 7ms to 10ms
+    expect volts tbsc014n06ns.X -724.5mV..-655.5mV from 29.3ms
+    expect volts thyg025n06ls1c2.X 58.88mV..69.12mV from 2ms to 5ms
+    expect volts thyg025n06ls1c2.X 38.64mV..45.36mV from 7ms to 10ms
+    expect volts thyg025n06ls1c2.X -829.5mV..-750.5mV from 29.3ms
+    expect volts tcsd19532q5b.X 59.25mV..69.55mV from 2ms to 5ms
+    expect volts tcsd19532q5b.X 51.52mV..60.48mV from 7ms to 10ms
+    expect volts tcsd19532q5b.X -840mV..-760mV from 29.3ms
+    expect volts tipt015n10n5.X 38.27mV..44.93mV from 2ms to 5ms
+    expect volts tipt015n10n5.X 31.1mV..36.5mV from 7ms to 10ms
+    expect volts tipt015n10n5.X -945mV..-855mV from 29.3ms
+    expect volts tao4606p.X 137.6mV..161.6mV from 2ms to 5ms
+    expect volts tao4606p.X 105.2mV..123.6mV from 7ms to 10ms
+    expect volts tao4606p.X -913.5mV..-826.5mV from 29.3ms
+    expect volts tao4606n.X 135.6mV..159.2mV from 2ms to 5ms
+    expect volts tao4606n.X 110.4mV..129.6mV from 7ms to 10ms
+    expect volts tao4606n.X -966mV..-874mV from 29.3ms
+}

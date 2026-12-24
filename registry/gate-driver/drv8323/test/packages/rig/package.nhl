@@ -2,7 +2,7 @@ package "1.0.0"
 brief "What stands around a power stage on the bench"
 use passive
 use gate-driver/drv8323
-use transistor/fet
+use transistor/mosfet
 use world/bench-supply
 
 part Commander {
