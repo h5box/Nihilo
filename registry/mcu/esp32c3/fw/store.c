@@ -32,8 +32,7 @@ __attribute__((always_inline)) static inline void transact(uint32_t phases, uint
     SPI1_USER2 = 7u << 28 | command; /* 8 bits */
     SPI1_MOSI_DLEN = SPI1_MISO_DLEN = 8 * bytes - 1;
     SPI1_CMD = SPI1_USR | (command == PROGRAM || command == ERASE_SECTOR ? SPI1_FLASH_PE : 0);
-    /* After an erase or a program operation the controller waits for the flash by itself: SPI1_USR is gone by then,
-     * SPI1_FLASH_PE stands until the flash is ready, and a command that comes meanwhile is forgotten. */
+    /* Both go when the last bit is out, which is long before the flash is ready. */
     while (SPI1_CMD & (SPI1_USR | SPI1_FLASH_PE)) {
     }
 }
@@ -48,6 +47,9 @@ __attribute__((noinline)) static void flash_does(uint32_t command, uint32_t at) 
         do {
             for (uint32_t from = cycles_now(); cycles_now() - from < 80 * 10;) { /* 10 us */
             }
+            /* While the flash is busy the controller drops what comes and leaves the buffer as it is: then this
+             * stays, and no old word passes for an answer. */
+            SPI1_W(0) = BUSY;
             transact(USR_MISO, READ_STATUS, 1);
         } while (SPI1_W(0) & BUSY);
     hal_irq_on(before);

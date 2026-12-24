@@ -323,13 +323,14 @@ harness {
 ```
 
 What a device has around it in the air touches no wire. A `Wlan` is an access point with an address for
-everybody who knows the password, and a `WlanServer` a computer in its network; they are there because they
-stand in the `harness`:
+everybody who knows the password, a `WlanServer` a computer in its network, and an `MqttBroker` one that passes
+messages on; they are there because they stand in the `harness`:
 
 ```
 harness {
     air: Wlan
     server: WlanServer          // `expect server "hello"`, `send server "1"`
+    broker: MqttBroker          // instead of it: `expect broker "room/climate 21.5"`, `send broker "topic text\n"`
 }
 ```
 
@@ -559,7 +560,7 @@ scenario too-hot for 4s {
 
 | expected | what is measured |
 |---|---|
-| `volts NET 3V..4V` | the voltage against ground does not leave the range for a picosecond of the window; a microvolt beside a limit is rounding and still inside |
+| `volts NET 3V..4V` | the voltage against ground does not leave the range for a picosecond of the window; a nanovolt beside a limit is rounding and still inside |
 | `current PART ..10mA` | average over the window of what the part draws from its supply. Of a part with two ends it is what flows through it, both ways counted as positive: a capacitor that is charged and discharged does not average to nothing |
 | `frequency NET 1kHz..2kHz` | half the number of edges in the window, divided by its length |
 | `pulses NET 3..5` | rising edges in the window. An input on the net tells high from low. While its part has no supply there are none, so `pulses NET 0` holds as well when the receiver is dead: expect its supply too, `volts V3V3 3.2V..3.4V` |

@@ -95,14 +95,23 @@ int main(void) {
                 hal_usb_puts(BOARD_HOST, "\r\n");
             }
         }
-        for (int c; (c = hal_usb_get(BOARD_HOST)) >= 0;) {
-            uint8_t byte = (uint8_t)c;
-            if (byte == '#')
+        /* Together, for the computer may fetch only a few packets a millisecond. */
+        uint8_t heard[64];
+        size_t count = 0;
+        for (int c; count < sizeof heard && (c = hal_usb_get(BOARD_HOST)) >= 0;) {
+            if (c == '#') {
                 much();
-            else if (byte == '*')
+            } else if (c == '*') {
                 count_beats();
-            else
-                hal_usb_write(BOARD_HOST, &byte, 1);
+            } else if (c == '!') {
+                hal_watchdog_start(100);
+                for (;;) {
+                }
+            } else {
+                heard[count++] = (uint8_t)c;
+            }
         }
+        if (count)
+            hal_usb_write(BOARD_HOST, heard, count);
     }
 }

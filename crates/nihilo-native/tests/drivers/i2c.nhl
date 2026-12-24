@@ -7,6 +7,7 @@ device I2c {
         memory.GND -- GND
         memory.i2c -- mcu.i2c(bus)
     }
+    mcu.out(hold) -- rhold: Res(220) -- memory.SCL
 }
 scenario it for 100ms {
     @on
@@ -17,5 +18,8 @@ scenario it for 100ms {
     expect term "nobody -1 -1 -1\n"
     expect term "refused -1\n"
     expect term "after 0 11\n"
+    // Whoever holds the clock for good must not hold the program: hal.h, HAL_ETIMEOUT.
+    expect term "held -2 -2 ok\n"
+    expect term "free 0 11\n"
     expect term "done"
 }

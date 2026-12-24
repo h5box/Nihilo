@@ -79,7 +79,7 @@ scenario echoes for 1s {
 scenario much for 1s {
     at 500ms send pc "#"
     expect pc "begin 0123456789" by 502ms
-    expect pc "end of 4096 bytes" by 600ms
+    expect pc "end of 4096 bytes" from 530ms to 550ms // two packets a millisecond, which took 32.5 ms with a real one
 }
 
 // Nobody reads the port. The program goes on, and says so when somebody does.
@@ -113,9 +113,18 @@ scenario replugged for 2s {
     expect pc "tick 13" by 1.6s
 }
 
-// What programs that load firmware do at their end.
+// After the watchdog the computer has to find the device anew, and that takes it half a second.
+scenario hangs for 2s {
+    at 700ms send pc "!"
+    expect pc never "hello, reset 2" to 1.3s
+    expect pc "hello, reset 2" by 1.6s
+}
+
+// What programs that load firmware do at their end. RTS stands for longer than the chip takes: it is the
+// edge that counts, and there is one reset only.
 scenario restarted for 2s {
     at 700ms set pc.restart 1
-    at 800ms set pc.restart 0
-    expect pc "hello, reset 1" by 1s
+    at 1s set pc.restart 0
+    expect pc "hello, reset 1" by 730ms
+    expect pc "tick 12" by 2s
 }
