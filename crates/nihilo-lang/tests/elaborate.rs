@@ -103,6 +103,124 @@ fn every_datasheet_need_is_met_once() {
     assert_eq!(serde_json::from_str::<Design>(&text).unwrap(), d);
 }
 
+/// Compiles a package with this part, and the file it names.
+fn package(text: &str, file: (&str, &str)) -> Vec<Diag> {
+    let mut project = Project::detached();
+    let files = [("package.nhl", text), file].map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into())).into();
+    project.registry.insert(Package { path: "a/b".into(), files });
+    project.overlay.insert("hw/main.nhl".into(), "use a/b\ndevice T { net GND ground }".into());
+    compile(&project).diags.0.into_iter().filter(Diag::is_error).collect()
+}
+
+#[test]
+fn a_part_that_cannot_be_meant() {
+    const PART: &str = "package \"1.0.0\"\npart Eye {\nclass sensor\nparam value resistance\npin 1 VCC power-in operating 2V..5V\n\
+         pin 2 GND ground\npin 3 IN input supply VCC vih 0.7 vil 0.3\nstimulus light 1 0..10 \"light on it\"\ncatalog \"eye.csv\"\n\
+         source { maker \"M\"; mpn \"A\"; price 1USD; cpl 0deg }\nmodel { resistor r VCC GND ohms value tc drift }\n\
+         footprint \"F\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }\n\
+         body 1mm x 1mm x 1mm\n}\n";
+    const ROWS: &str = "value,drift,maker,usd\n1k,0,M,0.1\n";
+    let said = |old: &str, new: &str, rows: &str| {
+        assert!(PART.contains(old), "{old}");
+        package(&PART.replace(old, new), ("eye.csv", rows))
+    };
+    assert!(said("class", "class", ROWS).is_empty(), "{:#?}", said("class", "class", ROWS));
+    for (old, new, code, line, says) in [
+        (
+            "vih 0.7 vil 0.3",
+            "vih 0.3 vil 0.7",
+            "E021",
+            7,
+            "pin IN takes 600mV for high and 1.4V for low with 2V at VCC, the wrong way round",
+        ),
+        // Fine at 5 V, not at 2 V.
+        (
+            "vih 0.7 vil 0.3",
+            "vih 0.7 vil 1.5V",
+            "E021",
+            7,
+            "pin IN takes 1.4V for high and 1.5V for low with 2V at VCC, the wrong way round",
+        ),
+        ("vih 0.7 vil 0.3", "vih 0.5V", "E021", 7, "pin IN takes 500mV for high and 600mV for low with 2V at VCC, the wrong way round"),
+        ("class sensor\n", "", "E022", 2, "part Eye has no class"),
+        ("package \"1.0.0\"\n", "", "E022", 1, "the package a/b has no version"),
+        ("circle 1mm x 1mm", "circle 1mm x 2mm", "E021", 12, "a circle of 1 x 2 mm is none"),
+        (" \"light on it\"", "", "E022", 8, "stimulus light needs words that say what it means"),
+        ("0..10 \"light on it\"", "\"light on it\"", "E022", 8, "stimulus light needs the range it may have"),
+    ] {
+        let d = said(old, new, ROWS);
+        assert!(d.len() == 1 && d[0].help.is_some(), "{new}: {d:#?}");
+        let at = d[0].span.as_ref().unwrap();
+        assert_eq!((d[0].code.as_str(), at.line, d[0].message.as_str()), (code, line, says), "{new}");
+    }
+    let wrong = |rows: &str| said("class", "class", rows).into_iter().map(|d| (d.message, d.help.unwrap_or_default())).collect::<Vec<_>>();
+    let typo = wrong(&ROWS.replace("maker", "makers"));
+    assert_eq!(typo, [("eye.csv: nothing uses the column `makers`".to_string(), "did you mean `maker`?".to_string())]);
+    let other = wrong(&ROWS.replace("maker", "manufacturer"));
+    assert!(other.len() == 1 && other[0].1.contains("mpn, maker, lcsc"), "{other:?}");
+    let empty = wrong("value,drift,maker,usd\n");
+    assert!(empty.len() == 1 && empty[0].0.starts_with("eye.csv: it has a header and no line below"), "{empty:?}");
+}
+
+/// What a C file of the package reads is of use.
+#[test]
+fn a_column_for_the_behavior() {
+    let mut project = Project::detached();
+    let text = "package \"1.0.0\"\npart Box {\nclass harness\nparam kind text\npin 1 A passive\ncatalog \"b.csv\"\n\
+                behavior \"box.c\" { symbol box }\n}\n";
+    let mut found = |program: &str| {
+        let files = [("package.nhl", text), ("b.csv", "kind,cc_least\nx,1V\n"), ("box.c", program)];
+        let files = files.map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into())).into();
+        project.registry.insert(Package { path: "a/b".into(), files });
+        project.overlay.insert("hw/main.nhl".into(), "use a/b\ndevice T { net GND ground }".into());
+        compile(&project).diags.0.into_iter().filter(Diag::is_error).map(|d| d.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found("nh_param(p, PARAM_CC_LEAST);"), [""; 0]);
+    assert_eq!(found("nh_param(p, PARAM_CC_LEASTS);"), ["b.csv: nothing uses the column `cc_least`"]);
+}
+
+#[test]
+fn a_device_that_cannot_be_meant() {
+    let e = error("device Thing(1) { net GND ground }", "E021");
+    assert!(e.contains("a device takes no parameters"), "{e}");
+    let wired = format!("{MCU} harness {{ term: Terminal }}");
+    for board in ["place term at 5mm 5mm", "place mcu near term", "text \"PC\" near term"] {
+        let e = error(&device(&format!("{wired}\nboard {{ {board} }}")), "E044");
+        assert!(e.starts_with("term stands in `harness`, it is not on the board"), "{board}: {e}");
+    }
+    let pulses = |many: &str| {
+        let source = device(&format!("{MCU} mcu.in(key) -- r: Res(1k) -- GND"));
+        run(&format!("{source}scenario s for 1s {{ expect pulses key {many} }}"))
+    };
+    for good in ["4", "3..5", "3..", "..5", "0"] {
+        assert!(!pulses(good).diags.has_errors(), "{good}: {:#?}", pulses(good).diags);
+    }
+    for bad in ["1.5", "1..2.5", "-1"] {
+        let d = pulses(bad).diags;
+        let first = d.0.iter().find(|d| d.is_error()).unwrap_or_else(|| panic!("{bad}"));
+        assert!(first.code == "E021" && first.message.contains("a whole number of pulses") && first.span.is_some(), "{first:?}");
+    }
+}
+
+/// Names of the source may look like those that inference gives.
+#[test]
+fn what_is_added_finds_a_free_name() {
+    const HOLDER: &str = "module Holder {\nport a\nport gnd ground\na -- NAME: Res(1k) -- gnd\n}\n";
+    let added = |module: &str, part: &str, body: &str| {
+        let holder = HOLDER.replace("NAME", part);
+        let wired = format!("{MCU} {module}: Holder\nmcu.P0 -- {module}.a\n{module}.gnd -- GND\n{body}");
+        design(&(holder + &device(&wired)))
+    };
+    let taken = |d: &Design, path: &str| d.def(d.part_by_path(path).unwrap_or_else(|| panic!("{path}: {:?}", paths(d)))).name.clone();
+    let d = added("tp", "v3", "");
+    assert_eq!((taken(&d, "tp.v3").as_str(), taken(&d, "tp.v32").as_str()), ("Res", "TestPoint"));
+    let points = |d: &Design| d.parts.iter().filter(|p| d.defs[p.def].class == PartClass::TestPoint).count();
+    assert_eq!(points(&d), points(&added("x", "v3", "")));
+    let sensor = "env: Probe\nV3 -- env.VDD\nGND -- env.VSS\nmcu.i2c(bus) -- env.i2c";
+    let d = added("bus", "r_sda", sensor);
+    assert_eq!((taken(&d, "bus.r_sda").as_str(), taken(&d, "bus.r_sda2").as_str()), ("Res", "Res"));
+}
+
 #[test]
 fn explicit_parts_suppress_inference() {
     let d = design(&device(&format!(
@@ -623,6 +741,35 @@ fn a_hole_stays_clear_of_a_round_corner() {
 }
 
 #[test]
+fn holes_keep_their_distance() {
+    let holes = |board: &str| {
+        let c = run(&device(&format!("board {{ size 40mm x 30mm; {board} }}")));
+        c.diags.0.iter().filter(|d| d.code == "C030").map(|d| d.message.clone()).collect::<Vec<_>>()
+    };
+    // 2.7 mm wide for M2.5.
+    assert_eq!(holes("hole \"M2.5\" at 5mm 5mm; hole \"M2.5\" at 9mm 5mm"), [""; 0]);
+    assert_eq!(holes("hole \"M2.5\" at 5mm 5mm; hole \"M2.5\" at 7mm 5mm"), ["the holes at 5, 5 mm and 7, 5 mm run into each other"]);
+    assert_eq!(holes("hole \"M2.5\" at 5mm 5mm; hole \"M2.5\" at 7.8mm 5mm"), ["the holes at 5, 5 mm and 7.8, 5 mm are 0.1 mm apart"]);
+    assert_eq!(holes("hole \"M2.5\" at 1.85mm 5mm"), [""; 0]);
+    assert_eq!(holes("hole \"M2.5\" at 1.6mm 5mm; rules { edge 0.2mm }"), ["the hole at 1.6, 5 mm is 0.25 mm from the edge"]);
+    assert_eq!(holes("hole \"M2.5\" at 60mm 5mm"), ["the hole at 60, 5 mm breaks through the edge of the board"]);
+}
+
+#[test]
+fn what_is_wrong_with_a_board_has_a_place() {
+    let line = |board: &str| {
+        let c = run(&device(&format!("board {{\nthickness 1.6mm\n{board}\n}}")));
+        c.diags.0.iter().filter(|d| d.code == "C030").map(|d| d.span.as_ref().map(|s| s.line)).collect::<Vec<_>>()
+    };
+    // Eight lines stand above: the names of the packages, the device and its nets, and the board.
+    assert_eq!(line("size 3mm x 30mm"), [Some(10)]);
+    assert_eq!(line("size 40mm x 30mm\ncorner 20mm"), [Some(11)]);
+    assert_eq!(line("size 40mm x 30mm\nhole \"M3\" at 9mm 9mm\nhole \"M3\" at 1mm 15mm"), [Some(12)]);
+    assert_eq!(line("size 40mm x 30mm\nhole \"M3\" at 9mm 9mm\nhole \"M3\" at 9mm 10mm"), [Some(12)]);
+    assert_eq!(line("size 40mm x 30mm\nscrews \"M3\" inset 1mm"), [Some(11); 4]);
+}
+
+#[test]
 fn a_board_is_no_larger_than_the_machines() {
     let outline = |size: &str| {
         let c = run(&device(&format!("board {{ size {size} }}")));
@@ -877,7 +1024,7 @@ fn suggestions_point_at_the_fix() {
 /// What nobody reads and what a later line replaces would leave a device other than its source says.
 #[test]
 fn nothing_is_dropped_without_a_word() {
-    const LENS: &str = "part Lens {\nclass sensor\npin 1 VDD power-in operating 2V..5V\npin 2 GND ground\nstimulus light 1 0..10\n\
+    const LENS: &str = "part Lens {\nclass sensor\npin 1 VDD power-in operating 2V..5V\npin 2 GND ground\nstimulus light 1 0..10 \"light on it\"\n\
          source { mpn \"A\"; price 1USD; price 0.5USD from 100 }\nrating { amps 20mA }\nmodel { resistor r VDD GND ohms 5k }\n\
          footprint \"F\" { dual 2 pitch 1mm span 2mm pad 1mm x 1mm }\nbody 1mm x 1mm x 1mm color \"#102030\"\n}\n";
     let with = |old: &str, new: &str| {
@@ -892,7 +1039,7 @@ fn nothing_is_dropped_without_a_word() {
         ("mpn \"A\"", "mpn \"A\"; mpn \"B\"", "`mpn` is given twice"),
         ("from 100", "from 100; price 0.4USD from 100", "the price from 100 pieces is given twice"),
         ("body 1mm", "body 1mm x 1mm x 2mm\nbody 1mm", "`body` is given twice"),
-        ("0..10", "0..10\nstimulus light 2 0..10", "stimulus light is defined twice"),
+        ("0..10", "0..10 \"light on it\"\nstimulus light 2 0..10", "stimulus light is defined twice"),
         ("ohms 5k", "ohms 5k ohms 6k", "`ohms` of r is given twice"),
         ("ohms 5k", "ohms 5k; resistor r VDD GND ohms 6k", "the element r is defined twice"),
         ("footprint", "footprint \"F\" { dual 2 pitch 2mm span 2mm pad 1mm x 1mm }\nfootprint", "footprint F is defined twice"),
@@ -912,6 +1059,20 @@ fn nothing_is_dropped_without_a_word() {
     assert!(error(&device("V3 -- r: Res(1k) -- GND\nboard { place r bottom { x } }"), "E020").starts_with("`place` takes no block"));
     assert!(error(&(device("") + "scenario s for 1s {\nambient 10C\nambient 20C\n}"), "E041").starts_with("`ambient` is given twice"));
     assert!(error(&device("board { size 40mm x 40mm { corner 2mm } }"), "E020").starts_with("`size` takes no block"));
+
+    const MODEL: &str = "body 1mm x 1mm x 1mm color";
+    for (volts, says) in [("on 1V off 2V", "it starts at 1V and stops at 2V"), ("on 0V off -1V", "it starts at 0V and stops at -1V")] {
+        let model = format!("behavior \"lens.c\" {{ symbol lens; supply VDD {volts} }}\n{MODEL}");
+        let mut project = Project::detached();
+        let text = LENS.replace(MODEL, &model);
+        assert_ne!(text, LENS);
+        let files = [("package.nhl", format!("package \"1.0.0\"\nbrief \"x\"\n{text}")), ("lens.c", String::new())];
+        let files = files.map(|(name, text)| (name.to_string(), text.into_bytes().into())).into();
+        project.registry.insert(Package { path: "a/b".into(), files });
+        project.overlay.insert("hw/main.nhl".into(), "use a/b\ndevice T { net GND ground }".into());
+        let found = compile(&project).diags;
+        assert!(found.0.iter().any(|d| d.code == "E021" && d.message == says), "{volts}: {found:#?}");
+    }
 
     let package =
         |head: &str| run_with(&[("a/b", format!("{head}\n{LENS}"))], &format!("use a/b\n{}", device("l: Lens\nl.VDD -- V3\nl.GND -- GND")));

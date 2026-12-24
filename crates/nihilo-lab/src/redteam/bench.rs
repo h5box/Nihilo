@@ -1,10 +1,11 @@
 //! Devices that wait for the next attack.
 
 use super::attack::Move;
+use crate::crew::mistrust;
 use nihilo_ir::*;
-use nihilo_native::{Image, Session, SessionOptions, Snapshot};
-use std::sync::Mutex;
+use nihilo_native::{Image, Injection, Session, SessionOptions, Snapshot};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, OnceLock};
 
 /// Simulated seconds between two looks at whether anybody still waits: less than a
 /// tenth of a second of real time even for fine runs of several devices.
@@ -15,6 +16,8 @@ pub struct Bench<'a> {
     image: Image,
     pub nodes: usize,
     pub chain: Option<PartId>,
+    /// Of the undisturbed devices, once it is known; see [`Session::pace`].
+    pub pace: OnceLock<f64>,
     /// Sessions nobody uses. What they did before does not matter: whoever takes one
     /// gives it a new state.
     idle: Mutex<Vec<Session>>,
@@ -23,7 +26,7 @@ pub struct Bench<'a> {
 
 impl<'a> Bench<'a> {
     pub fn new(d: Design, image: Image, nodes: usize, chain: Option<PartId>, cancel: &'a AtomicBool) -> Bench<'a> {
-        Bench { d, image, nodes, chain, idle: Mutex::new(Vec::new()), cancel }
+        Bench { d, image, nodes, chain, pace: OnceLock::new(), idle: Mutex::new(Vec::new()), cancel }
     }
 
     /// Runs `f` on devices without any charge, before the supply comes.
@@ -41,12 +44,16 @@ impl<'a> Bench<'a> {
         };
         self.keep(s, |run| {
             run.s.restore(from)?;
+            run.pace = self.pace.get().copied();
+            if let Some(pace) = run.pace {
+                mistrust(run.s, pace, false)?;
+            }
             f(run)
         })
     }
 
     fn keep<R>(&self, mut s: Session, f: impl FnOnce(&mut Run) -> Result<R, Diag>) -> Result<R, Diag> {
-        let result = f(&mut Run { s: &mut s, cancel: self.cancel, simulated: 0.0 });
+        let result = f(&mut Run { s: &mut s, cancel: self.cancel, simulated: 0.0, pace: None });
         if result.as_ref().err().is_none_or(still_sound) {
             self.idle.lock().unwrap_or_else(|e| e.into_inner()).push(s);
         }
@@ -56,7 +63,7 @@ impl<'a> Bench<'a> {
 
 /// After these the process can go on from a snapshot.
 fn still_sound(d: &Diag) -> bool {
-    d.code == INTERRUPTED || d.code == "S020" || d.code == "S022" || (d.code == "S021" && d.message.contains("a million events"))
+    [INTERRUPTED, "S020", "S022", "S023"].contains(&d.code.as_str())
 }
 
 pub const INTERRUPTED: &str = "T011";
@@ -67,6 +74,8 @@ pub struct Run<'s> {
     cancel: &'s AtomicBool,
     /// Seconds so far.
     pub simulated: f64,
+    /// Of the undisturbed devices, once there is a limit.
+    pace: Option<f64>,
 }
 
 impl Run<'_> {
@@ -95,7 +104,12 @@ impl Run<'_> {
 
     pub fn act(&mut self, m: &Move) -> Result<(), Diag> {
         match m {
-            Move::Inject(net, what) => self.s.inject(None, *net, *what),
+            Move::Inject(net, what) => {
+                if let (Injection::Sine { .. }, Some(pace)) = (what, self.pace) {
+                    mistrust(self.s, pace, true)?;
+                }
+                self.s.inject(None, *net, *what)
+            }
             Move::Set { part, stimulus, value, over } => self.s.stimulus(None, *part, stimulus, *value, *over),
             Move::Param { part, element, param, value } => self.s.param(None, *part, element, param, *value),
             Move::Send(part, bytes) => self.s.send(None, *part, bytes),

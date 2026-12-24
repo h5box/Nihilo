@@ -218,13 +218,15 @@ fn scattered(d: &Design, seed: u64) -> Layout {
             l.tracks.push(Track { net: r.below(d.nets.len()), layer: layers[r.below(2)], width_mm: r.within(0.1, 1.0), from, to });
         }
     }
-    // Areas with holes in them, and others inside two of the holes.
+    // Areas with holes in them, and others inside two of the holes. The lower one is ground,
+    // which has pads everywhere: an area without one gives KiCad's tracks in it another net.
+    let ground = d.nets.iter().position(|n| n.kind == NetKind::Ground).unwrap();
     let middles: Vec<Point> = (0..40).map(|i| (3.0 + 5.0 * f64::from(i % 8), 4.0 + 6.0 * f64::from(i / 8))).collect();
     let mut blob = |c: Point, size: f64| Polygon::from(Shape::rect(c, (size, 0.7 * size), r.within(0.0, 90.0), 0.1 * size).polygon(0.01));
     let sieve: Vec<Polygon> = middles.iter().map(|c| blob(*c, 2.6)).collect();
     let islands: Vec<Polygon> = middles[..2].iter().map(|c| blob(*c, 1.2)).collect();
     let plate = [Polygon::from(place::outline(&d.board, 1.0).polygon(0.01))];
-    for (net, layer) in [(0, Layer::Top), (3, Layer::Bottom)] {
+    for (net, layer) in [(0, Layer::Top), (ground, Layer::Bottom)] {
         l.pours.push(Pour { net, layer, polygons: subtract(&plate, &sieve) });
         l.pours.push(Pour { net: net + 1, layer, polygons: islands.clone() });
     }

@@ -19,7 +19,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs | ir |
 | `nihilo-lang` | project directory → `Design`: parser, packages, inference, pin assignment | ir |
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
-| `nihilo-check` | static laws, milliseconds | ir, geom |
+| `nihilo-check` | static laws, milliseconds | ir, geom, mech |
 | `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
 | `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir, geom |
@@ -48,7 +48,8 @@ behaves like the finished device, and the files a factory needs to build it.
 - **Third-party EDA tools are referees, not parts.** ngspice, QEMU, KiCad, gerbv
   and OpenCASCADE appear only in tests. A test whose referee is not installed
   says so and passes (`cargo test -- --show-output` shows it); CI installs all of
-  them. At run time Nihilo needs one thing: clang 18 or later with lld
+  them, and `.github/workflows/ci.yml` is the list to install them from.
+  At run time Nihilo needs one thing: clang 18 or later with lld
   (`NIHILO_CLANG` overrides the name). `NIHILO_CACHE` names another place than
   `build/cache` for what is compiled, and `NIHILO_REGISTRY` a directory of packages to use
   instead of those in the binary.
@@ -79,7 +80,8 @@ recorded so far; several devices are several blocks; a snapshot saved by one
 process continues in another process of the same image. However long a run is, what is
 recorded of it stays below a hundred megabytes for each device: the longest curve keeps
 its beginning and what lies around steps, faults and verdicts, and becomes one pulse for
-every step of time in between; looks at displays become rarer. Models are written against
+every step of time in between; looks at displays become rarer. The text that terminals receive
+is the exception: all of it is kept, a byte for each byte sent. Models are written against
 `rt/nh_model.h`, processor models also against `rt/nh_cpu.h`; `rt/nh_circuit.h`
 separates the scheduler from the circuit. These headers are the contract; read
 them first.
@@ -411,7 +413,11 @@ simulated. Each step is for those the one before has left:
 2. All scenarios with `Fast`, the shortest first, cut short at fixed moments of simulated
    time once something is wrong that no later moment makes good. Whoever is among the
    best so far is run once more, with the parts that vary at the ends of their tolerance
-   where most is to be feared. The runs so far tell which these are.
+   where most is to be feared. The runs so far tell which these are. The other parts are not
+   the same in every device either. One variant is run with every value of every part at both
+   edges that the production test allows a good board (`plan/spread.rs`); this tells for each
+   limit and numeric promise which pieces together bring it closest, and whoever comes near
+   is run with those. The search then leaves that much room.
 3. The best at all ends of the tolerance that count: each number at its lowest and
    highest, each part at both ends; with one or two parts every combination.
 4. The best with `Exact` and all expectations. This is what is reported.
@@ -419,14 +425,18 @@ simulated. Each step is for those the one before has left:
 Who fails leaves its place to the next, and the search goes on if there is budget. The
 budget counts variants, not how often the best of them are run again.
 
+Heat and current count by the worst second, as in every other run. What comes within 1 % of
+a limit or a numeric promise at the ends is judged by `Exact`.
+
 A limit has to hold in the worst scenario and node, a goal counts as the mean over
 simulated time. One variant beats another if it is better in a goal and worse in none,
-and only differences count that are larger than what step 3 did to both. The front holds
+and only differences count that are larger than what the parts that vary did to both at their
+ends. The front holds
 one of each group that real parts cannot tell apart, the one with the fewest changes.
 
 A space no larger than the budget is simulated completely, except for variants that a
 cheaper one already beats when only laws rank them. Of a larger one the next batch is
-chosen by Gaussian processes over the logarithms of the values, one for each goal, limit
+chosen, after a first one that has both ends of each variable, by Gaussian processes over the logarithms of the values, one for each goal, limit
 and numeric promise, by the volume a variant is expected to add to the front. The search
 ends early when none is expected to add any, or when all that got so far break the same
 rating by the same number; `Evolution`, from `explore`, says what nobody looked at.
@@ -551,9 +561,10 @@ of simulations:
    a fault.
 3. **Choice.** One board with each fault goes through the candidates. Steps are taken as they
    find most faults per second of the operator's time, and go again if the others find
-   everything they do. What needs a person is only tried on boards that the plan so far lets
-   through, in rounds, for such a step may push another one out. 55 s is all a board may take
-   (`Q006` if that costs anything).
+   everything they do. A look at every display is always among them: nothing measures a picture,
+   and a cracked glass is none of the faults that are tried. What needs a person is only tried on
+   boards that the plan so far lets through, in rounds, for such a step may push another one out.
+   55 s is all a board may take (`Q006` if that costs anything).
 
 The current limit is twice the most that a good board takes during this plan or while it waits
 for the operator (an alarm sounds until somebody stops it), averaged over half a second and

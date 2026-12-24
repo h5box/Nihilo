@@ -23,6 +23,9 @@ pub struct Design {
     pub functions: Vec<PinFunction>,
     pub buses: Vec<Bus>,
     pub board: BoardSpec,
+    /// Where the source says what holds for the whole device: the statements of `board` and
+    /// `rules` by their words, `hole 3` for [`BoardSpec::holes`], and `cost` of `limits`.
+    pub stated: BTreeMap<String, Span>,
     pub enclosure: Option<EnclosureSpec>,
     pub limits: Limits,
     pub firmware: FirmwareSpec,
@@ -33,6 +36,10 @@ pub struct Design {
 }
 
 impl Design {
+    /// Where the first of these words stands that the source has.
+    pub fn said(&self, words: &[&str]) -> Option<&Span> {
+        words.iter().find_map(|w| self.stated.get(*w))
+    }
     pub fn def(&self, part: PartId) -> &PartDef {
         &self.defs[self.parts[part].def]
     }
@@ -549,6 +556,16 @@ impl BoardSpec {
             ..LIMIT
         }
     }
+    /// Between an unplated hole and the edge: outlines are milled to 0.2 mm, holes drilled to
+    /// 0.075 mm, and a wall has to be left.
+    pub const HOLE_TO_EDGE_MM: f64 = 0.3;
+    /// How far inside the board a point lies, its round corners included.
+    pub fn depth_mm(&self, x: f64, y: f64) -> f64 {
+        let r = self.corner_mm;
+        // From the centre of the nearest corner towards the outside.
+        let (dx, dy) = (r - x.min(self.width_mm - x), r - y.min(self.height_mm - y));
+        if dx > 0.0 && dy > 0.0 { r - dx.hypot(dy) } else { r - dx.max(dy) }
+    }
 }
 
 /// Text on the silkscreen of the component side, `silk_text_mm` high.
@@ -638,6 +655,8 @@ impl DesignRules {
         silk_width_mm: 0.15,
         silk_text_mm: 1.0,
     };
+    /// Between surface pads the factory wants more than between tracks.
+    pub const PAD_TO_PAD_MM: f64 = 0.15;
     /// All rules with their words in the source.
     pub fn named(&self) -> [(&'static str, f64); 11] {
         [

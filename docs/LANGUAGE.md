@@ -247,7 +247,8 @@ scenario too-hot for 4s {
     expect lit oled 0 to 90ms                          // all the time until then
     expect color rgb "#ff8000" by 1s
     expect term "ALARM" by 2s
-    expect term "ALARM" from 1s to 2s                  // not before
+    expect term never "ALARM" to 1s                    // and not before
+    expect term "T=" from 1s to 2s                     // once in between, whatever came earlier
     expect term never "ERR"
 }
 ```
@@ -255,9 +256,9 @@ scenario too-hot for 4s {
 | expected | what is measured |
 |---|---|
 | `volts NET 3V..4V` | the voltage against ground does not leave the range for a picosecond of the window |
-| `current PART ..10mA` | average over the window of what the part draws from its supply, or of what flows through one with two ends |
+| `current PART ..10mA` | average over the window of what the part draws from its supply. Of a part with two ends it is what flows through it, both ways counted as positive: a capacitor that is charged and discharged does not average to nothing |
 | `frequency NET 1kHz..2kHz` | half the number of edges in the window, divided by its length |
-| `pulses NET 3..5` | rising edges in the window. An input on the net tells high from low |
+| `pulses NET 3..5` | rising edges in the window. An input on the net tells high from low. While its part has no supply there are none, so `pulses NET 0` holds as well when the receiver is dead: expect its supply too, `volts V3V3 3.2V..3.4V` |
 | `lit PART 200..` | pixels that are not black, looked at every 10 ms. A light such as `led/ws2812b` has one |
 | `color PART "#200000".."#ff1010"` | the colour of every pixel, likewise; red, green and blue are each between the two |
 | `PART "text"` | what the model of a terminal shows with `nh_console`. The end of the text comes in the window; it may begin in an earlier line, as in `"ready\r\nT=2"` |
@@ -340,7 +341,7 @@ part Sht40 {
     rating { ambient -40C..125C; esd-hbm 2kV }
     stimulus temperature 25C -40C..125C "air temperature at the sensor"
     stimulus humidity 45% 0%..100% bench 10%..95% "relative humidity"
-    behavior "sht40.c" { symbol sht40; supply VDD on 1V off 0.9V }
+    behavior "sht40.c" { symbol sht40; supply VDD on 1V off 0.9V }   // `off` is not above `on`
     driver "sht40_drv.c" "sht40_drv.h"
 
     source { maker "Sensirion"; mpn "SHT40-AD1B-R2"; lcsc "C2909890"; cpl 0deg
@@ -409,7 +410,8 @@ voltage current power frequency time length temperature ratio baud number text`.
 columns are parameters, by their names, plus any of `mpn maker lcsc usd basic footprint
 lifecycle datasheet as_of cpl`. Of the rows that match, those still recommended by the maker come
 first, then those stocked on the assembly line (`basic` is 1), then the cheapest.
-`at-least` parameters accept larger values. Further columns may be used in `model`. Lines
+`at-least` parameters accept larger values. Further columns are for `model` and `behavior`;
+one that nothing uses is a mistake. Lines
 that begin with `#` are comments. Prices are `0.0012` or `100:0.0012 1000:0.0009`. To insist
 on a product or a size, name the column: `Cap(1uF, footprint: "0805")` or
 `Res(1k, mpn: "0603WAF1001T5E")`. No row, no part: Nihilo does not invent components. The

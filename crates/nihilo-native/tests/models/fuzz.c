@@ -36,7 +36,7 @@ static double between(double low, double high) {
 /* ------------------------------------------------------------------- events */
 
 typedef struct event {
-    enum { WAIT, WIRE, VOLTAGE, KNOB, SUPPLY, KEY, AIR, SEND, READ } what;
+    enum { WAIT, WIRE, VOLTAGE, KNOB, SUPPLY, KEY, AIR, SEND, READ, CALL } what;
     int index; /* pin, knob or port */
     double value;
     nh_time duration;
@@ -72,6 +72,8 @@ static int happen(bench *b, event *e) {
         return bench_i2c_write(b, e->index, e->bytes, e->n, e->yes);
     case READ:
         return bench_i2c_read(b, e->index, e->bytes, e->n);
+    case CALL:
+        return bench_i2c_general(b, e->index, e->bytes[0]);
     }
     return 0;
 }
@@ -97,6 +99,8 @@ static event some_transfer(void) {
     e.n = below(4) ? below(12) : below(64);
     for (int i = 0; i < e.n && e.what == SEND; i++)
         e.bytes[i] = below(3) ? WORD[below(WORDS)] : (uint8_t)any();
+    if (MODEL.i2c_general && !below(20))
+        return (event){.what = CALL, .index = e.index, .bytes = {below(3) ? 6 : (uint8_t)any()}};
     return e;
 }
 
@@ -182,7 +186,7 @@ static void act(twins *t) {
         e = some_transfer();
     else if (what < 50)
         return wiggle(t);
-    else if (what < 60 && STIMULI)
+    else if (what < 60 && STIMULI > 0)
         e = some_setting();
     else if (what < 65)
         e = some_voltage();

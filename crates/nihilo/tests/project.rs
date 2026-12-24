@@ -329,6 +329,8 @@ fn mistakes_have_codes() {
     assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["E021"]);
     for known in ["language", "workflow", "C013", "Buzzer", "mcu/ch32v003"] {
         assert_eq!(nihilo(&dir.0, &["explain", known])["ok"], true, "{known}");
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).args(["explain", known]).output().unwrap();
+        assert!(out.stdout.ends_with(b"\n") && !out.stdout.ends_with(b"\n\n"), "{known}");
     }
 }
 
@@ -389,7 +391,8 @@ fn only_files_of_the_project() {
     };
     // Whoever opens a pipe waits until somebody writes into it.
     if pipe("packages/a/package.nhl") {
-        assert_eq!(nihilo(&dir.0, &["check"])["ok"], true);
+        assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["T001"]);
+        std::fs::remove_file(dir.0.join("packages/a/package.nhl")).unwrap();
         assert!(pipe("hw/main.nhl"));
         assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["T001"]);
     }
@@ -466,4 +469,34 @@ fn a_broken_manifest_is_not_ignored() {
         assert_eq!(codes(&nihilo(&dir.0, &["explain", what])), ["E002"], "{what}");
     }
     assert_eq!(nihilo(&dir.0, &["explain", "language"])["ok"], true);
+}
+
+#[test]
+fn a_wrong_call_is_answered_as_it_was_asked() {
+    let dir = Dir::new("misread");
+    for args in [&["check", "--fast"][..], &["cheque"], &["sim", "--exact=7"], &[]] {
+        let v = nihilo(&dir.0, args);
+        assert_eq!((codes(&v), v["ok"] == false), (vec!["E004"], true), "{args:?}: {v:#}");
+        let d = &v["diagnostics"][0];
+        assert!(d["help"].is_string() && !d["message"].as_str().unwrap().starts_with("error"), "{d:#}");
+    }
+    let bare = |args: &[&str]| std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).args(args).output().unwrap();
+    let wrong = bare(&["--json", "check", "--fast"]);
+    assert_eq!(wrong.status.code(), Some(2));
+    // Without `--json` a person reads it.
+    let told = bare(&["check", "--fast"]);
+    assert!(told.stdout.is_empty() && String::from_utf8_lossy(&told.stderr).starts_with("error: unexpected argument '--fast'"));
+    assert_eq!(told.status.code(), Some(2));
+    let help = bare(&["--json", "--help"]);
+    assert!(help.status.success() && String::from_utf8_lossy(&help.stdout).contains("Usage: nihilo"));
+}
+
+#[test]
+fn a_directory_is_named_as_people_do() {
+    let dir = Dir::new("twice");
+    assert_eq!(nihilo(&dir.0, &["init", ".", "--name", "lamp"])["ok"], true);
+    let said = |path: &str| nihilo(&dir.0, &["init", path, "--name", "lamp"])["diagnostics"][0]["message"].as_str().unwrap().to_string();
+    assert!(said(".").starts_with("this directory already holds a project: "), "{}", said("."));
+    assert_eq!(nihilo(&dir.0, &["init", "sub", "--name", "lamp"])["ok"], true);
+    assert!(said("./sub/").starts_with("sub already holds a project: "), "{}", said("./sub/"));
 }

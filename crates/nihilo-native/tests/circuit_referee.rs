@@ -4,6 +4,7 @@
 #[allow(dead_code)]
 mod bench;
 #[path = "circuit/cases.rs"]
+#[allow(dead_code)]
 mod cases;
 #[path = "circuit/compare.rs"]
 #[allow(dead_code)]

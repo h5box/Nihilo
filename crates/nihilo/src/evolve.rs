@@ -125,7 +125,7 @@ fn account(e: &Evolution) -> String {
         (n, true) => write!(out, ". Nothing better is to be expected of the other {n}."),
         (n, false) => write!(out, ". The budget ended the search: nobody looked at the other {n}."),
     };
-    out + "\nEach numbered line keeps every limit and promise at both ends of the tolerance of what\nvaries, and no variant tried beats it by more than that tolerance.\n"
+    out + "\nEach numbered line keeps every limit and promise with every part at either end of its\ntolerance, and no variant tried beats it by more than what varies may differ.\n"
 }
 
 #[cfg(test)]

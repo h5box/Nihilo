@@ -155,6 +155,8 @@ pub struct Verdict {
     pub dark: bool,
     /// The runs were stopped before their end.
     pub cut: bool,
+    /// Events per second in the busiest scenario.
+    pub pace: f64,
 }
 
 impl Verdict {
@@ -165,7 +167,8 @@ impl Verdict {
     /// The simulator itself gave up.
     pub fn failed(d: &Design, why: Diag) -> Verdict {
         let scores = vec![None; d.search.goals.len()];
-        Verdict { scores, broken: Vec::new(), findings: vec![why], pledged: vec![None; pledges(d).len()], dark: true, cut: true }
+        let pledged = vec![None; pledges(d).len()];
+        Verdict { scores, findings: vec![why], pledged, dark: true, cut: true, ..Verdict::default() }
     }
 }
 
@@ -241,7 +244,7 @@ pub fn lost(d: &Design, whole: &[SimReport], underway: Option<&SimReport>) -> Op
         let mut r = r.clone();
         r.checks.retain(|c| c.at.is_some());
         for n in &mut r.nodes {
-            // Averages may still go down.
+            // Averages may still go down. The worst second so far stays.
             n.supply.avg_amps = 0.0;
             n.parts.iter_mut().for_each(|p| (p.avg_amps, p.avg_watts) = (0.0, 0.0));
         }

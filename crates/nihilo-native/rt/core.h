@@ -90,6 +90,7 @@ typedef struct nh_bus {
     uint8_t phase, bits, byte;
     bool scl, sda;
     bool addressed, agreed;
+    bool general;       /* a call to all is under way, and it listens */
     bool low, next_low; /* it pulls SDA, and will after the hold time */
 } nh_bus;
 
@@ -233,6 +234,17 @@ const char *nh_trouble(void);
 void nh_recover(void);  /* the state is another one now */
 bool nh_unsolved(void); /* because the circuit has no solution */
 
+/* How much was done since a moment, in the unit of nh_circuit_work(), and how much may be done
+ * before the simulation gives up: some at once, and more as time goes on. */
+typedef struct nh_work {
+    uint64_t events, before; /* `before`: what the circuits had done at that moment */
+    nh_time since;
+    double at_once, per_second;
+} nh_work;
+extern nh_work nh_done;
+uint64_t nh_worked(void);
+void nh_count_anew(void); /* from the present moment on */
+
 /* What the process is doing, for the message when it does not come back. */
 typedef struct nh_place {
     const char *path, *what;
@@ -277,7 +289,8 @@ typedef enum {
     NH_SAW_SDA,
     NH_SAW_WAKE,
     NH_SAW_OPEN,
-    NH_SAW_LOOK
+    NH_SAW_LOOK,
+    NH_SAW_GENERAL
 } nh_saw;
 extern bool nh_witness;
 void nh_testify(nh_device *d, nh_due due, nh_saw what, int part, int detail);

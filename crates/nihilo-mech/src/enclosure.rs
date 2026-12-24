@@ -39,7 +39,37 @@ pub struct Screws {
 }
 
 /// Least air between the case and everything it must not touch.
-const AIR_MM: f64 = 0.2;
+pub const AIR_MM: f64 = 0.2;
+
+/// What a [`Trouble`] is about, for whoever has checked some of it already.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reason {
+    /// Parts or leads reach too far down.
+    Below,
+    /// Too few screws.
+    Screws,
+    Other,
+}
+
+/// Why no enclosure can be made: the message and the help.
+#[derive(Clone, Debug)]
+pub struct Trouble {
+    pub reason: Reason,
+    pub message: String,
+    pub help: String,
+}
+
+/// What is wrong with the enclosure wherever the parts are going to lie.
+pub fn troubles(d: &Design) -> Vec<Trouble> {
+    let Some(spec) = &d.enclosure else { return Vec::new() };
+    let mut out = wrong_sizes(d, spec);
+    if out.is_empty()
+        && let Err((message, help)) = screws::choose(d, spec, |_| true)
+    {
+        out.push(Trouble { reason: Reason::Other, message, help });
+    }
+    out
+}
 
 /// None when the source asks for none.
 pub fn enclosure(d: &Design, l: &Layout) -> Result<Option<Enclosure>, Diags> {
@@ -58,6 +88,59 @@ pub fn enclosure(d: &Design, l: &Layout) -> Result<Option<Enclosure>, Diags> {
         Some(screws) if !case.found.has_errors() => Ok(Some(Enclosure { base: case.base.solid, lid: case.lid.solid, plungers, screws })),
         _ => Err(case.found),
     }
+}
+
+/// Walls, air and screws that cannot be, whatever stands where.
+fn wrong_sizes(d: &Design, s: &EnclosureSpec) -> Vec<Trouble> {
+    let (b, stack) = (&d.board, d.stack());
+    let mut out: Vec<Trouble> = Vec::new();
+    let mut need = |ok: bool, reason: Reason, message: String, word: &str, value: f64| {
+        if !ok {
+            out.push(Trouble { reason, message, help: format!("write `{word} {}mm` in `enclosure`", tenth(value)) });
+        }
+    };
+    let other = Reason::Other;
+    need(s.wall_mm >= WALL_MM, other, format!("a wall of {} mm is thinner than a printer makes it", s.wall_mm), "wall", 2.0);
+    let stuck = format!("with a gap of {} mm the board gets stuck: its edge may be off by {AIR_MM} mm", s.gap_mm);
+    need(s.gap_mm >= AIR_MM, other, stuck, "gap", 0.4);
+    need(s.above_mm >= AIR_MM, other, format!("with {} mm above the parts the lid presses on them", s.above_mm), "above", 0.8);
+    let below = stack.below_mm + AIR_MM;
+    let deep = format!("parts and leads reach {:.1} mm below the board, the case leaves {:.1} mm", stack.below_mm, s.below_mm);
+    need(s.below_mm >= below, Reason::Below, deep, "below", below + 0.3);
+    let widest = widest_corner(d, s);
+    let round = format!("with corners of {} mm the wall gets too thin around those of the board", s.corner_mm);
+    need(s.corner_mm.min(half_width(d, s)) <= widest + 1e-9, other, round, "corner", (widest * 10.0).floor() / 10.0);
+    if b.holes.len() < 2 {
+        out.push(Trouble {
+            reason: Reason::Screws,
+            message: "at least two screws hold the lid, the board has room for fewer".into(),
+            help: "add `screws \"M2.5\" inset 3.5mm` to `board`".into(),
+        });
+    }
+    if let Some(h) = b.holes.iter().find(|h| h.thread_mm != b.holes[0].thread_mm) {
+        let (one, two) = (b.holes[0].thread_mm, h.thread_mm);
+        out.push(Trouble {
+            reason: other,
+            message: format!("the lid is closed with one kind of screw, the board has holes for M{one} and M{two}"),
+            help: "use the same screw for all holes of the board".into(),
+        });
+        return out;
+    }
+    let apart = b.holes.first().map_or(0.0, screws::apart);
+    if let Some((message, help)) = device::crowded(&b.holes, apart) {
+        out.push(Trouble { reason: other, message: format!("the screws {message}, their heads need {apart:.1} mm"), help });
+    }
+    out
+}
+
+fn half_width(d: &Design, s: &EnclosureSpec) -> f64 {
+    d.board.width_mm.min(d.board.height_mm) / 2.0 + s.gap_mm + s.wall_mm
+}
+
+/// Largest outer radius that leaves the wall thick enough in the corners.
+fn widest_corner(d: &Design, s: &EnclosureSpec) -> f64 {
+    let (r, diagonal) = (d.board.corner_mm + s.gap_mm, std::f64::consts::SQRT_2);
+    r + (diagonal * s.wall_mm - WALL_MM) / (diagonal - 1.0)
 }
 
 struct Case<'a> {
@@ -91,19 +174,19 @@ impl<'a> Case<'a> {
             let inside = plunger::inside(d, below).expect("there is an enclosure");
             Half { solid: Solid::new(name, &spec.color), below, face: if below { -t } else { 0.0 }, inside, outside: inside + spec.wall_mm }
         };
-        let thread = d.board.holes.first().map_or(0.0, |h| h.thread_mm);
         let mut case = Case {
             d,
             spec,
             items,
-            well: Well::flush(thread, -t - spec.below_mm - spec.wall_mm),
+            well: Well::flush(d, spec),
             base: half("base", true),
             lid: half("lid", false),
             ring: Vec::new(),
             found: Diags::default(),
         };
-        case.check_sizes();
-        if case.found.has_errors() {
+        let wrong = wrong_sizes(d, spec);
+        if !wrong.is_empty() {
+            wrong.into_iter().for_each(|x| case.refuse(None, x.message, x.help));
             return Err(case.found);
         }
         case.shells();
@@ -118,75 +201,10 @@ impl<'a> Case<'a> {
         self.found.push(d);
     }
 
-    fn check_sizes(&mut self) {
-        let (s, b, stack) = (self.spec, &self.d.board, self.d.stack());
-        let mut complaints: Vec<(String, String)> = Vec::new();
-        let mut need = |ok: bool, message: String, word: &str, value: f64| {
-            if !ok {
-                complaints.push((message, format!("write `{word} {}mm` in `enclosure`", tenth(value))));
-            }
-        };
-        need(s.wall_mm >= WALL_MM, format!("a wall of {} mm is thinner than a printer makes it", s.wall_mm), "wall", 2.0);
-        need(
-            s.gap_mm >= AIR_MM,
-            format!("with a gap of {} mm the board gets stuck: its edge may be off by {AIR_MM} mm", s.gap_mm),
-            "gap",
-            0.4,
-        );
-        need(s.above_mm >= AIR_MM, format!("with {} mm above the parts the lid presses on them", s.above_mm), "above", 0.8);
-        let below = stack.below_mm + AIR_MM;
-        need(
-            s.below_mm >= below,
-            format!("parts and leads reach {:.1} mm below the board, the case leaves {:.1} mm", stack.below_mm, s.below_mm),
-            "below",
-            below + 0.3,
-        );
-        let widest = self.widest_corner();
-        need(
-            s.corner_mm.min(self.half_width()) <= widest + 1e-9,
-            format!("with corners of {} mm the wall gets too thin around those of the board", s.corner_mm),
-            "corner",
-            (widest * 10.0).floor() / 10.0,
-        );
-        for (message, help) in complaints {
-            self.refuse(None, message, help);
-        }
-        if b.holes.len() < 2 {
-            self.refuse(
-                None,
-                "at least two screws hold the lid, the board has room for fewer".into(),
-                "add `screws \"M2.5\" inset 3.5mm` to `board`".into(),
-            );
-        }
-        if let Some(h) = b.holes.iter().find(|h| h.thread_mm != b.holes[0].thread_mm) {
-            let (one, other) = (b.holes[0].thread_mm, h.thread_mm);
-            self.refuse(
-                None,
-                format!("the lid is closed with one kind of screw, the board has holes for M{one} and M{other}"),
-                "use the same screw for all holes of the board".into(),
-            );
-            return;
-        }
-        let apart = b.holes.first().map_or(0.0, screws::apart);
-        if let Some((message, help)) = device::crowded(&b.holes, apart) {
-            self.refuse(None, format!("the screws {message}, their heads need {apart:.1} mm"), help);
-        }
-    }
-
-    fn half_width(&self) -> f64 {
-        self.d.board.width_mm.min(self.d.board.height_mm) / 2.0 + self.spec.gap_mm + self.spec.wall_mm
-    }
-
     /// Radius of the inside corners: as the outside asks for, but never so round
     /// that the board does not go in.
     fn inner_corner(&self, outer: f64) -> f64 {
         (outer - self.spec.wall_mm).max(0.0).min(self.d.board.corner_mm + self.spec.gap_mm)
-    }
-
-    /// Largest outer radius that leaves the wall thick enough in the corners.
-    fn widest_corner(&self) -> f64 {
-        let (r, diagonal) = (self.d.board.corner_mm + self.spec.gap_mm, std::f64::consts::SQRT_2);
-        r + (diagonal * self.spec.wall_mm - WALL_MM) / (diagonal - 1.0)
     }
 
     /// Outside of the case, smaller by `inset` all round.
@@ -199,7 +217,7 @@ impl<'a> Case<'a> {
     /// Inside of the walls.
     fn cavity(&self) -> Area {
         let (b, g) = (&self.d.board, self.spec.gap_mm);
-        let r = self.inner_corner(self.spec.corner_mm.min(self.half_width()));
+        let r = self.inner_corner(self.spec.corner_mm.min(half_width(self.d, self.spec)));
         rounded_rect((-g, -g), (b.width_mm + g, b.height_mm + g), r)
     }
 

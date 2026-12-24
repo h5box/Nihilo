@@ -24,8 +24,7 @@ pub fn pairs<'s, 'a>(all: &'s [Copper<'a>], limit: f64, mut f: impl FnMut(&'s Co
     }
 }
 
-/// Between surface pads the factory wants more than between tracks.
-const PAD_TO_PAD_MM: f64 = 0.15;
+const PAD_TO_PAD_MM: f64 = DesignRules::PAD_TO_PAD_MM;
 
 /// No two nets touch, and none comes too close to another.
 pub fn copper(s: &Scene, out: &mut Faults) {
@@ -174,11 +173,10 @@ pub fn edge(s: &Scene, out: &mut Faults) {
     }
 }
 
-/// Between an unplated hole and the edge: outlines are milled to 0.2 mm, holes drilled to
-/// 0.075 mm, and a wall has to be left. Plated holes have copper around them that keeps more.
-const WALL_MM: f64 = 0.3;
+/// Unplated holes keep away from the edge as well, or it breaks out there. Plated holes have
+/// copper around them that keeps more.
+const WALL_MM: f64 = BoardSpec::HOLE_TO_EDGE_MM;
 
-/// Unplated holes keep away from the edge as well, or it breaks out there.
 pub fn holes_at_the_edge(s: &Scene, out: &mut Faults) {
     for h in s.holes.iter().filter(|h| !h.plated && !beyond(s, h)) {
         let Some((is, at)) = shallowest(&s.d.board, h.shape.polygon(1e-5)).filter(|x| x.0 < WALL_MM - EPS_MM) else { continue };

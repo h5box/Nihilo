@@ -434,6 +434,75 @@ fn texts_can_be_printed() {
 }
 
 #[test]
+fn complaints_about_the_whole_have_a_place() {
+    let line = |code: &str, extra: &str| {
+        // A size is given once.
+        let base = if extra.contains("size") { BASE.replace("size 40mm x 40mm; ", "") } else { BASE.into() };
+        let source = format!("use checked\nuse chip/tiny\ndevice T {{ {base}\n{extra}\n}}");
+        let own = source[..source.find(extra).unwrap()].lines().count();
+        let found = check(&source).0.into_iter().find(|d| d.code == code).unwrap_or_else(|| panic!("no {code}"));
+        found.span.unwrap_or_else(|| panic!("{code} without a place")).line as usize - own
+    };
+    assert_eq!(line("C031", "board {\ncorner 1mm\nsize 12mm x 12mm\n}"), 3);
+    assert_eq!(line("C037", "board {\nrules {\ntrack 0.2mm\nclearance 0.01mm\n}\n}"), 4);
+    assert_eq!(line("C037", "board {\nsize 40mm x 40mm\ncopper 157.5um\n}"), 3);
+    assert_eq!(line("C043", "limits {\nquantity 5\ncost 0.01USD\n}"), 3);
+}
+
+#[test]
+fn chips_that_nobody_listens_to() {
+    let said = |wires: &str| {
+        let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nm: Meter\nm.VCC -- V3\nm.GND -- GND\n{wires}\n}}"));
+        found.0.into_iter().filter(|d| d.code == "C002").map(|d| d.message).collect::<Vec<_>>()
+    };
+    // The clock floats as well, which is an error of its own.
+    assert_eq!(said(""), ["m has power, but nothing is wired to its signals: SDA"]);
+    assert_eq!(said("V3 -- r: Res(10k) -- m.SCL"), ["only a part of m.i2c is wired: SDA leads nowhere"]);
+    assert_eq!(said("V3 -- r: Res(10k) -- m.SCL\nV3 -- s: Res(10k) -- m.SDA"), [""; 0]);
+}
+
+/// The same as the rule check of the finished board says, only earlier.
+#[test]
+fn footprints_that_break_the_rules() {
+    let found = |board: &str| {
+        let mut project = Project::detached();
+        let source = format!(
+            "use power/usb-c-3v3\ndevice T {{\nnet VBUS 5V\nnet V3 3.3V\nnet GND ground\nusb: UsbPower\nusb.vbus -- VBUS\nusb.v3v3 -- V3\n\
+             usb.gnd -- GND\nboard {{ size 40mm x 40mm; place usb.j edge bottom; {board} }}\n}}"
+        );
+        project.overlay.insert("hw/main.nhl".into(), source);
+        let c = compile(&project);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        nihilo_check::check(&d).0.into_iter().filter(|d| d.code == "C037").collect::<Vec<_>>()
+    };
+    assert!(found("copper 35um").is_empty());
+    let holes = found("rules { hole-clearance 0.3mm }");
+    assert_eq!(holes.len(), 1, "{holes:?}");
+    assert!(holes[0].message.starts_with("in usb.j pad ") && holes[0].message.ends_with("`hole-clearance` asks for 0.3 mm"), "{holes:?}");
+    // Its own advice is enough.
+    let help = holes[0].help.as_ref().unwrap();
+    let rule = help.strip_prefix("write `").unwrap().split('`').next().unwrap();
+    assert!(found(&format!("rules {{ {rule} }}")).is_empty(), "{help}");
+    for (copper, needs) in [("122.5um", 0.25), ("157.5um", 0.3)] {
+        let thick = found(&format!("copper {copper}; rules {{ track {needs}mm; clearance {needs}mm }}"));
+        assert!(!thick.is_empty() && thick.iter().any(|d| d.message.starts_with("in usb.j pad ")), "{thick:?}");
+        for d in thick {
+            assert!(d.help.as_ref().unwrap().contains("copper 87.5um") || d.help.as_ref().unwrap().contains("copper 70um"), "{d:?}");
+        }
+    }
+}
+
+#[test]
+fn texts_stay_on_the_board() {
+    let text = |place: &str| with(&format!("board {{ text \"Nihilo\" {place} }}"));
+    assert_eq!(text("at 20mm 20mm"), [""; 0]);
+    assert_eq!(text("at 60mm 20mm"), ["C038"]);
+    assert_eq!(text("at 1mm 20mm"), ["C038"]);
+    assert_eq!(text("at 1mm 20mm rot 90deg"), [""; 0]);
+    assert_eq!(text("at 0.5mm 20mm rot 90deg"), ["C038"]);
+}
+
+#[test]
 fn enclosure() {
     let shell = |board: &str, shell: &str| {
         codes(&format!("{} {shell} }}", changed("test-points none;", board).trim_end().strip_suffix('}').unwrap()))
@@ -462,8 +531,15 @@ fn enclosure() {
     }
     assert!(above > 0, "nothing was rounded up");
     // The leads of the jack reach 3 mm down, 1.6 mm of that inside the board.
-    assert_eq!(shell(screws, "enclosure { below 1.5mm }"), [""; 0]);
-    assert_eq!(shell(screws, "enclosure { below 1.3mm }"), ["C034"]);
+    assert_eq!(shell(screws, "enclosure { below 1.6mm }"), [""; 0]);
+    assert_eq!(shell(screws, "enclosure { below 1.5mm }"), ["C034"], "a case needs 0.2 mm of air");
+    // What no printer makes and no screw holds is known before the board is laid out.
+    for wrong in ["wall 0.01mm", "gap 0mm", "above 0mm", "corner 30mm"] {
+        assert_eq!(shell(screws, &format!("enclosure {{ {wrong} }}")), ["M001"], "{wrong}");
+    }
+    assert_eq!(shell("test-points none; hole \"M2.5\" at 5mm 5mm; hole \"M2.5\" at 9mm 5mm;", "enclosure { }"), ["M001"]);
+    // However thick, an answer comes at once.
+    shell(screws, "enclosure { wall 1000000m }");
     assert_eq!(shell("test-points none;", "enclosure { }"), ["C036"]);
 }
 

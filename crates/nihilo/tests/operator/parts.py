@@ -189,6 +189,15 @@ class Parts(unittest.TestCase):
         for typed, value in (("３．３", 3.3), ("3。3", 3.3), ("４７ｋ", 47e3), ("4.7ｋ", 4700.0), ("ＯＬ", float("inf")), ("4.7 kΩ", 4700.0)):
             self.assertAlmostEqual(script.number(typed, 1.0), value, msg=typed)
 
+    def test_a_comma_that_may_mean_two_things(self):
+        for typed in ("1,200", "12,500 V", "１，２００"):
+            self.assertRaises(ValueError, script.number, typed, 1.0)
+        for typed, value in (("3,3", 3.3), ("0,125", 0.125), ("4,70k", 4700.0), ("1.200", 1.2)):
+            self.assertAlmostEqual(script.number(typed, 1.0), value, msg=typed)
+        with self.typing("1,200", "1200"):
+            self.assertEqual(script.Bench(self.plan, self.station()).type_number("?", 1.0), 1200.0)
+        self.assertIn("may mean two numbers", self.screen.getvalue())
+
     def test_answers_from_an_input_method(self):
         with self.typing("ｙ", "Ｎ", "ｓｔｏｐ"):
             self.assertEqual((script.yes("?"), script.yes("?")), (True, False))

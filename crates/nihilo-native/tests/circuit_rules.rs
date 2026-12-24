@@ -682,8 +682,128 @@ fn a_supply_rests_while_its_load_changes() {
     }
 }
 
-/// A supply comes up slowly. What hangs on it hears of that in stairs of two bands, which are
-/// as long too low as too high, and in stairs of one band while a level is near.
+/// What a load draws for a moment, and what for longer, on a supply at rest that it moves by less
+/// than the band: a short pulse may be missing in the peak of the source, a long one is not.
+#[test]
+fn pulses_on_a_supply_at_rest() {
+    let (volts, ohms, farads, always) = (3.3, 0.1, 10e-6, 5e-3);
+    let mut b = Bench::new();
+    b.supply("V3V3", volts);
+    b.source("host", "V3V3", volts, ohms);
+    b.capacitor("bulk", "V3V3", "GND", farads);
+    let pins = [(pin("VDD", PinKind::PowerIn), Some("V3V3")), (pin("VSS", PinKind::Ground), Some("GND"))];
+    b.chip("u", Some("VDD"), 2.5, 2.4, &pins);
+    let d = Device::of(&b);
+    let vdd = d.pin("u.VDD");
+    for (fidelity, band) in [("fast", 1e-3), ("exact", 0.1e-3)] {
+        let more = 0.8 * band / ohms;
+        for long in [1e-6, 2.5e-6, 10e-6, 100e-6] {
+            let mut s = Script::default();
+            s.at(1e-3, Change::Load(vdd, always));
+            s.at(3e-3, Change::Load(vdd, always + more)).at(3e-3 + long, Change::Load(vdd, always));
+            let run = d.run(&format!("{}{} reset\n{2} stats\n{2} end\n", s.text(), ps(2e-3), ps(4e-3)), &[fidelity]);
+            // The capacitor and the low-pass of the meter have the same time constant.
+            let n = long / (ohms * farads);
+            let there = 1.0 - (-n).exp();
+            let peak = always + more * there * (-n * (-n).exp() / there).exp();
+            let what = format!("{fidelity}, {long:e} s");
+            let missing = if long < 3e-6 { band / ohms } else { 0.01 * more };
+            let got = run.supply()[1];
+            assert!(got > peak - missing && got < peak + 0.01 * more, "{what}: {got:.6e} instead of {peak:.6e}");
+            // The rest of the charge is still in the capacitor.
+            let charge = always * 2e-3 + more * long;
+            near(&format!("{what}, charge"), run.supply()[0], charge, farads * band + 1e-4 * charge);
+        }
+    }
+}
+
+/// A load comes on a supply at rest. Whoever asks at that very moment hears that the capacitor
+/// still holds the voltage, whether or not anybody else has looked before.
+#[test]
+fn a_supply_at_rest_gets_a_load() {
+    let (volts, ohms, farads, on) = (3.3, 0.1, 10e-6, 2e-3);
+    let mut b = Bench::new();
+    b.supply("V3V3", volts);
+    b.source("host", "V3V3", volts, ohms);
+    b.capacitor("bulk", "V3V3", "GND", farads);
+    let pins = [(pin("VDD", PinKind::PowerIn), Some("V3V3")), (pin("VSS", PinKind::Ground), Some("GND"))];
+    b.chip("u", Some("VDD"), 2.5, 2.4, &pins);
+    let d = Device::of(&b);
+    let mut s = Script::default();
+    s.at(on, Change::Load(d.pin("u.VDD"), 0.1));
+    let net = d.net("V3V3");
+    let later = [0.0, 0.2e-6, 1e-6, 3e-6, 20e-6];
+    let questions: String = later.iter().map(|h| format!("{} volts {net}\n", ps(on + h))).collect();
+    for (fidelity, band) in [("fast", 1e-3), ("exact", 0.1e-3)] {
+        for looks in [String::new(), format!("{} look\n", ps(on))] {
+            let run = d.run(&format!("{}{looks}{questions}{} end\n", s.text(), ps(on + 1e-3)), &[fidelity]);
+            for (h, (t, v)) in later.iter().zip(run.volts()) {
+                let right = volts - 0.1 * ohms * (1.0 - (-h / (ohms * farads)).exp());
+                // Afterwards the supply goes in steps, with those of `Exact` in both.
+                let most = if *h == 0.0 { band } else { band + 200e-6 };
+                near(&format!("{fidelity} at {t}"), v[0], right, most);
+            }
+        }
+    }
+}
+
+/// A supply on which a load comes and goes from the start never stands still. If that moves it
+/// by less than the band it rests nevertheless, and what the load does costs next to nothing.
+#[test]
+fn a_supply_that_never_stands_still() {
+    let (volts, ohms, farads, every) = (3.3, 0.1, 10e-6, 2e-6);
+    // On the way up the steps of the supply have an error of their own: compare from `up` on.
+    let (up, count) = (20, 3000);
+    let mut b = Bench::new();
+    b.supply("V3V3", volts);
+    b.source("host", "V3V3", volts, ohms);
+    b.capacitor("bulk", "V3V3", "GND", farads);
+    let pins = [(pin("VDD", PinKind::PowerIn), Some("V3V3")), (pin("VSS", PinKind::Ground), Some("GND"))];
+    b.chip("u", Some("VDD"), 2.5, 2.4, &pins);
+    let d = Device::of(&b);
+    for (fidelity, band) in [("fast", 1e-3), ("exact", 0.1e-3)] {
+        let amps = |i: usize| if i.is_multiple_of(2) { 0.8 * band / ohms } else { 0.0 };
+        // The first change comes long before the supply is up.
+        let at = |i: usize| 2e-6 + i as f64 * every;
+        let mut s = Script::default();
+        for i in 0..count {
+            s.at(at(i), Change::Load(d.pin("u.VDD"), amps(i)));
+        }
+        let mut text = s.text();
+        for i in (up..count).step_by(7) {
+            text += &format!("{} volts {}\n", ps(at(i) + 0.3 * every), d.net("V3V3"));
+        }
+        let run = d.run(&format!("{text}{0} reset\n{1} stats\n{1} end\n", ps(at(up)), ps(at(count))), &[fidelity, "time"]);
+        // From one change to the next the voltage goes to where that load would leave it.
+        let left = |seconds: f64| (-seconds / (ohms * farads)).exp();
+        let after = |v: f64, i: usize, seconds: f64| {
+            let goal = volts - amps(i) * ohms;
+            goal + (v - goal) * left(seconds)
+        };
+        let mut course = vec![volts * (1.0 - left(at(0)))];
+        for i in 0..count {
+            course.push(after(course[i], i, every));
+        }
+        for (i, (t, v)) in (up..count).step_by(7).zip(run.volts()) {
+            near(&format!("{fidelity} at {t}"), v[0], after(course[i], i, 0.3 * every), band);
+        }
+        let taken = (up..count).map(|i| amps(i) * every).sum::<f64>();
+        let all = taken + farads * (course[count] - course[up]);
+        near(&format!("{fidelity} charge of the source"), run.supply()[0], all, farads * band / 2.0);
+        let work = run.time().work / count as f64;
+        assert!(work < 30.0, "{fidelity}: {work} for each change");
+
+        // In the end it stays for longer. That is a higher peak than all the pulses made.
+        s.at(at(count), Change::Load(d.pin("u.VDD"), amps(0)));
+        s.at(at(count) + 10.0 * every, Change::Load(d.pin("u.VDD"), 0.0));
+        let reset = format!("{} reset\n", ps(at(up)));
+        let run = d.run(&format!("{}{reset}{1} stats\n{1} end\n", s.text(), ps(at(count + 1000))), &[fidelity]);
+        close(&format!("{fidelity} peak of the source"), run.supply()[1], amps(0), 0.01);
+    }
+}
+
+/// A supply comes up slowly. What hangs on it hears of that in stairs, which are as long too low
+/// as too high.
 #[test]
 fn a_supply_that_comes_up_slowly() {
     const EVERY: f64 = 100e-6;
@@ -713,7 +833,7 @@ fn a_supply_that_comes_up_slowly() {
             let run = d.run(&format!("{}{course}{end}", s.text()), &[fidelity]);
             let (mut charge, mut amps) = (0.0, -behind(0.0) / 10e3);
             for (t, v) in run.volts() {
-                near(&what(&format!("net at {t}")), v[1], behind(v[0]), 2.0 * band);
+                near(&what(&format!("net at {t}")), v[1], behind(v[0]), band);
                 let next = (v[0] - behind(v[0])) / 10e3;
                 charge += (amps + next) / 2.0 * EVERY;
                 amps = next;
@@ -984,8 +1104,9 @@ fn what_ends_with_a_supply() {
 // ---------------------------------------------------------------- balances
 
 /// Energy in the capacitances and coils of a design whose nets have these voltages.
-/// `amps` is what flows through a part now.
-fn stored(d: &Device, volts: &[f64], amps: impl Fn(usize) -> f64) -> f64 {
+/// `amps` is what flows through a part now, `inner` the voltage inside of a capacitor: behind
+/// its series resistance it may be far from that of its nets.
+fn stored(d: &Device, volts: &[f64], amps: impl Fn(usize) -> f64, inner: impl Fn(usize) -> f64) -> f64 {
     let mut joules = 0.0;
     for (id, part) in d.design.parts.iter().enumerate() {
         let def = d.design.def(id);
@@ -1002,13 +1123,15 @@ fn stored(d: &Device, volts: &[f64], amps: impl Fn(usize) -> f64) -> f64 {
                 of(&e.nodes[a]) - of(&e.nodes[b])
             };
             let p = |name: &str| *e.params.iter().find(|(n, _)| *n == name).unwrap().1;
+            // Nobody sees less than a millivolt in the balance.
+            let behind = || if p("esr") * amps(id) > 1e-3 { inner(id) } else { v(0, 1) };
             joules += match e.kind {
                 // The integral of v dq.
                 Capacitor if p("v_half") > 0.0 => {
                     let half = p("v_half");
-                    0.5 * p("farads") * half * half * (1.0 + (v(0, 1) / half).powi(2)).ln()
+                    0.5 * p("farads") * half * half * (1.0 + (behind() / half).powi(2)).ln()
                 }
-                Capacitor => 0.5 * p("farads") * v(0, 1).powi(2),
+                Capacitor => 0.5 * p("farads") * behind().powi(2),
                 Inductor => 0.5 * p("henries") * amps(id).powi(2),
                 Diode => 0.5 * p("cj") * v(0, 1).powi(2),
                 Nmos | Pmos => 0.5 * (p("cgs") * v(1, 2).powi(2) + p("cgd") * v(1, 0).powi(2) + p("cds") * v(0, 2).powi(2)),
@@ -1020,11 +1143,11 @@ fn stored(d: &Device, volts: &[f64], amps: impl Fn(usize) -> f64) -> f64 {
 }
 
 /// Energy delivered, turned into heat, and stored at the end.
-fn balance(d: &Device, script: &str, seconds: f64, fidelity: &str) -> Result<[f64; 3], String> {
+fn balance(d: &Device, case: &compare::Case, fidelity: &str) -> Result<[f64; 3], String> {
     let (parts, nets) = (d.design.parts.len(), d.numbers.net_count());
     let list = (0..nets).map(|n| n.to_string()).collect::<Vec<_>>().join(" ");
-    let (end, before) = (ps(seconds), ps(seconds) - 1000);
-    let mut text = script.to_string();
+    let (end, before) = (ps(case.seconds), ps(case.seconds) - 1000);
+    let mut text = case.script.text();
     for t in [before, end] {
         for p in 0..parts {
             text += &format!("{t} coulombs {p}\n");
@@ -1041,7 +1164,9 @@ fn balance(d: &Device, script: &str, seconds: f64, fidelity: &str) -> Result<[f6
         (q[1].1[0] - q[0].1[0]) / 1e-9
     };
     let heat = (0..parts).map(|p| run.part(p).joules).sum();
-    Ok([run.supply()[2], heat, stored(d, &volts, amps)])
+    let books = std::cell::OnceCell::new();
+    let inner = |part: usize| books.get_or_init(|| books::inner(case, fidelity).expect("it has just run"))[part];
+    Ok([run.supply()[2], heat, stored(d, &volts, amps, inner)])
 }
 
 /// What sources deliver is heat, or stored: in circuits put together at random and
@@ -1049,7 +1174,8 @@ fn balance(d: &Device, script: &str, seconds: f64, fidelity: &str) -> Result<[f6
 #[test]
 fn energy_is_conserved() {
     let mut judged = 0;
-    for seed in random::seeds(&Vec::from_iter(0..60)) {
+    // In 5223 a large capacitor is far from full behind its series resistance.
+    for seed in random::seeds(&Vec::from_iter((0..60).chain([5223]))) {
         let c = random::circuit(seed);
         // Batteries on the board, tones and sparks do not count as supplies.
         let battery = |p: &nihilo_ir::Part| p.elements.iter().any(|e| e.kind == Supply) && !c.bench.design.defs[p.def].is_virtual();
@@ -1060,7 +1186,7 @@ fn energy_is_conserved() {
         judged += 1;
         let d = Device::at(&c.bench, c.celsius);
         for fidelity in BOTH {
-            let [given, heat, kept] = balance(&d, &c.script.text(), c.seconds, fidelity).unwrap_or_else(|e| panic!("{seed}: {e}"));
+            let [given, heat, kept] = balance(&d, &c, fidelity).unwrap_or_else(|e| panic!("{seed}: {e}"));
             println!("{seed} {fidelity}: delivered {given:.6e} heat {heat:.6e} stored {kept:.6e} off {:.2e}", (heat + kept) / given - 1.0);
             close(&format!("circuit {seed} {fidelity}"), heat + kept, given, 0.01);
         }
@@ -1645,6 +1771,29 @@ fn text_without_values() {
         }
     }
     assert_eq!(text(&sentinel()), text(&again));
+}
+
+/// What an event costs depends on what it touches, not on the size of the device.
+#[test]
+fn quiet_nets_cost_nothing() {
+    let boards = [30, 300].map(|nets| {
+        let c = cases::bus_among(nets);
+        (Device::of(&c.bench), c.script)
+    });
+    for fidelity in BOTH {
+        let [small, large] = [&boards[0], &boards[1]].map(|(d, script)| {
+            // Whatever has to charge first has done so by then.
+            let [start, end] = [2e-3, 5e-3].map(|t| {
+                let text = format!("{}{} end\n", script.text(), ps(t));
+                d.run(&text, &[fidelity, "time"]).time()
+            });
+            [end.work - start.work, end.solves - start.solves, end.rounds - start.rounds]
+        });
+        for (what, (small, large)) in ["work", "solves", "rounds"].iter().zip(small.into_iter().zip(large)) {
+            assert!(large <= 1.02 * small + 10.0, "{fidelity}: {what} {small} on the small board, {large} on the large one");
+        }
+        assert!(small[0] > 1000.0, "{fidelity}: {small:?}");
+    }
 }
 
 /// Functions of nh_math.c against those of the C library, see math.c.

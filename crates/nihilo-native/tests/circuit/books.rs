@@ -236,12 +236,13 @@ impl Books<'_> {
         if self.fast { 1e-3 } else { 1e-4 }
     }
 
-    /// Voltages that are as likely as v: signals see a supply up to a band away and a
-    /// picosecond later, and nothing is known better than to 10 uV. `sign` is 1 or -1.
+    /// Voltages that are as likely as v: signals see a supply up to two bands away, which is
+    /// what `rt/analog.md` grants to supply voltages under "Clusters", and a picosecond
+    /// later, and nothing is known better than to 10 uV. `sign` is 1 or -1.
     fn shifted(&self, v: &[f64], sign: f64, later: &[f64]) -> Vec<f64> {
         let design = &self.device.design;
         let is_signal = |n: usize| design.nets.get(n).is_none_or(|n| n.kind == NetKind::Signal);
-        let off = |n: usize| if is_signal(n) { self.band() + later[n] } else { 0.0 } + NOBODY_KNOWS * (1 + n % 3) as f64;
+        let off = |n: usize| if is_signal(n) { 2.0 * self.band() + later[n] } else { 0.0 } + NOBODY_KNOWS * (1 + n % 3) as f64;
         v.iter().enumerate().map(|(n, v)| if n == design.ground { *v } else { v + sign * off(n) }).collect()
     }
 
@@ -494,6 +495,16 @@ fn moments(case: &Case, run: &Run, nets: usize) -> Vec<u64> {
 /// Runs a case and compares what the circuit says it measured with what can be
 /// computed from its voltages. The error tells why it ended early.
 pub fn check(case: &Case, fidelity: &str) -> Result<Vec<Entry>, String> {
+    keep(case, fidelity, |books, run, times, volts| books.compare(run, times, volts))
+}
+
+/// Voltage inside of each capacitor and current of each coil at the end, by part.
+pub fn inner(case: &Case, fidelity: &str) -> Result<Vec<f64>, String> {
+    keep(case, fidelity, |books, _, _, _| books.inner.clone())
+}
+
+/// Keeps the books of a whole case, and lets somebody look at them at the end.
+fn keep<T>(case: &Case, fidelity: &str, look: impl FnOnce(&Books, &Run, &[u64], &[Vec<f64>]) -> T) -> Result<T, String> {
     let device = Device::at(&case.bench, case.celsius);
     let (end, nets) = (ps(case.seconds), device.numbers.net_count());
     let traced: String = (0..nets).map(|n| format!("0 trace {n} 1\n")).collect();
@@ -555,5 +566,5 @@ pub fn check(case: &Case, fidelity: &str) -> Result<Vec<Entry>, String> {
     if std::env::var("NIHILO_SHOW").is_ok() {
         println!("{} {fidelity}\n{}{end} end", device.program().display(), case.script.text());
     }
-    Ok(books.compare(&run, &times, &volts))
+    Ok(look(&books, &run, &times, &volts))
 }

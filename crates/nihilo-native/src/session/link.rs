@@ -30,6 +30,8 @@ pub enum Request {
     Restore,
     Report,
     Forget,
+    Allow,
+    Worked,
 }
 
 /// First byte of an answer.
@@ -110,7 +112,7 @@ impl Link {
                 BUSY => continue,
                 REFUSED => "S022",
                 UNSOLVED => "S020",
-                _ => "S021",
+                _ => "S023",
             };
             return Err(Diag::error(code, String::from_utf8_lossy(&body)));
         }

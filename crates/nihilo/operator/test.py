@@ -123,6 +123,10 @@ TEXT = {
     "ask_volts": ("What does it show, in volts? (for example 3.3): ", "读数是多少伏？（例如 3.3）："),
     "ask_amps": ("What does it show, in mA? (for example 12.5): ", "读数是多少毫安？（例如 12.5）："),
     "not_number": ("`{text}` is not a number I understand.", "看不懂“{text}”。请输入数字。"),
+    "comma": (
+        "`{text}` may mean two numbers. Type it without the comma, or with a point.",
+        "“{text}”有两种读法。请去掉逗号，或改用小数点。",
+    ),
     "help_number": (
         "Type the number on the meter. k, M, m, u and n may follow it: 4.7k is 4700. OL means the meter shows no value.",
         "输入表上的数字，后面可以带 k、M、m、u、n：4.7k 就是 4700。OL 表示表上没有读数（开路）。",
@@ -267,7 +271,11 @@ def number(text, usual):
     found = NUMBER.match(text)
     if not found:
         raise ValueError(text)
-    value = float(found.group(1).replace(",", "."))
+    digits = found.group(1)
+    if re.match(r"^[+-]?[1-9][0-9]{0,2},[0-9]{3}$", digits):
+        # 1200 to some, 1.2 to others.
+        raise ValueError(digits)
+    value = float(digits.replace(",", "."))
     prefix = found.group(2)
     if not prefix and not found.group(3):
         return value * usual
@@ -792,7 +800,7 @@ class Bench:
             except ValueError:
                 pass
             if text:
-                print("    " + say("not_number", text=text))
+                print("    " + say("comma" if "," in plain(text) else "not_number", text=text))
             print("    " + say("help_number"))
 
     def power(self, a, _step):

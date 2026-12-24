@@ -39,6 +39,7 @@ before you run it, like any other program. `check` runs nothing of it.
 
 - An enclosure is a box of two halves with openings. It has no clear pane over a display or a
   lamp, no text, no feet, no hooks and no place for a magnet. Its holes stay open to water.
+  A module such as a display is held by its soldered pins alone, so a push on it bends them.
 - A promise looks at a fixed stretch of its story, not at one that begins with an event, and it
   counts pulses, not bursts or pauses. `sim` and `fab` can differ by milliseconds, so leave
   some room at both ends.
@@ -67,8 +68,9 @@ before you run it, like any other program. `check` runs nothing of it.
   even one beside it in the same device: the sensor sees what its stimulus says, and a scenario
   has to change that by itself. Heat and sound of the device reach no sensor either.
 - Capacitors do not age. How a ceramic one shrinks under voltage comes from typical curves.
-- `sim` uses nominal values. Tolerances are varied by `evolve` and `redteam`, but not those of
-  diodes, light-emitting diodes and transistors, which are as typical as their package says.
+- `sim` uses nominal values. Tolerances are varied by `evolve`, which gives every part the
+  spread of the production test, and by `redteam`, but there not those of diodes,
+  light-emitting diodes and transistors, which are as typical as their package says.
 
 **Processor.** WCH does not publish how long an instruction takes. The simulator counts one
 cycle, one more for an access to memory, two more for a jump, and the wait states of the
@@ -121,6 +123,8 @@ joint that still conducts.
   `order.md` lists them, those that nobody has seen first. Look at them before you pay.
 - Prices come from published lists and from quotes for bare boards. No quote for an assembled
   board of ours exists.
+- Nothing tells the worker what must be kept from a part while others are soldered by hand,
+  such as flux and cleaner from a humidity sensor. Its data sheet does.
 - No one has printed an enclosure or a jig, or put a board into one. Gaps, and the holes for
   screws and contacts, come from data sheets and geometry. Print the base, the lid, a plunger
   and the bed of the jig once before you print more.
@@ -177,7 +181,8 @@ the package.
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
 | MLT-8530 | inductance 500 uH |
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
-| SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms |
+| SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms; a supply that changes faster than 20 V/ms is noted when it comes up, not later |
+| AP2112K | the 60 ohm that discharge its output need 2.5 V at the input, and take up to 10 ms to notice that it has gone |
 | WS2812B | pulses between the limits of the datasheet are decided at 480 ns |
 | TS-1187A | the contact bounces for up to 10 ms, as in a comparable switch of another maker |
 | SN74LV1T34 | its delay at 5 V holds at every supply |

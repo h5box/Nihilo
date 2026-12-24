@@ -89,6 +89,22 @@ fn interrupted() -> Diag {
     Diag::error("T011", "interrupted")
 }
 
+/// Work that a device may make which somebody broke, attacked or changed, in the unit of
+/// [`Session::allow`]: so much at once, about ten seconds of a processor, and for each second
+/// of its own so much, or so many times that of a sound one. A chip that starts again and
+/// again draws its first picture all the time.
+const AT_ONCE: f64 = 1e9;
+const PER_SECOND: f64 = 5e8;
+const TIMES: f64 = 10.0;
+/// So much at once while a ripple is fed in, each period of which is work.
+const RIPPLE: f64 = 2e10;
+
+/// Nobody waits for a device that swings faster than that. `pace` is the
+/// [pace](Session::pace) of a sound one.
+pub fn mistrust(s: &mut Session, pace: f64, ripple: bool) -> Result<(), Diag> {
+    s.allow(if ripple { RIPPLE } else { AT_ONCE }, PER_SECOND.max(TIMES * pace))
+}
+
 /// Runs scenarios side by side, each on devices of its own. An error is that of a
 /// simulation that broke down.
 pub fn play(

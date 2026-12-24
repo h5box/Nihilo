@@ -57,6 +57,17 @@ impl Factor {
     fn new(knob: Knob, low: f64, high: f64) -> Factor {
         Factor { knob, low, high, asleep: None }
     }
+    /// The part that differs.
+    pub fn part(&self) -> Option<PartId> {
+        match self.knob {
+            Knob::Param { part, .. } | Knob::Stimulus { part, .. } => Some(part),
+            Knob::Celsius | Knob::Supply => None,
+        }
+    }
+    /// Whether it is about the same value, whatever that is.
+    pub fn is_like(&self, other: &Factor) -> bool {
+        self.knob == other.knob
+    }
     /// `eye.lux at 100`
     fn at(&self, d: &Design, high: bool) -> String {
         let value = if high { self.high } else { self.low };
@@ -113,6 +124,12 @@ pub fn factors(d: &Design) -> Vec<Factor> {
         }
     }
     all
+}
+
+/// What is not the same from one piece of a part to the next. Weather, supply and
+/// stimuli are up to the scenarios.
+pub fn pieces(d: &Design) -> Vec<Factor> {
+    factors(d).into_iter().filter(|f| matches!(f.knob, Knob::Param { .. })).collect()
 }
 
 /// Whether the operator sees to it: a finger on a button, the air in the room.

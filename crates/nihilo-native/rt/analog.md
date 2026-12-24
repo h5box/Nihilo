@@ -105,6 +105,13 @@ A net without any path to a source keeps its charge; 1 TΩ to ground makes the
 equations solvable. Until its supply reaches `supply_on` a part drives and draws
 nothing, but its protection, leakage and capacitance are there.
 
+A part whose supply falls below `supply_off` pauses: it starts again 10 µs later at the
+earliest, whatever its supply does in between, and only once that is above `supply_on`.
+No chip leaves its reset faster, and one whose supply pin is open, so that it lives on
+the protection of its other pins, would otherwise go on and off every few nanoseconds.
+If it had been on for less than 1 ms the pause is twice as long as the last one, up to
+1 ms. A regulator has no pause.
+
 ## Injection from outside
 
 `Source`, `Sine`: a voltage behind `ohms` between a net and ground, until replaced. A
@@ -126,29 +133,56 @@ the supply nets as fixed voltages.
 - One free net with nothing but pins, resistors, capacitors without `esr` and
   `v_half`, and at most a `Source` on it is solved in closed form, piecewise
   between the levels where its protection starts to conduct. Threshold crossings
-  are computed, not searched.
+  are computed, not searched. It has arrived when 10 µV are left.
+- Up to four voltages between which there are only resistors, switches and capacitors
+  without `v_half` are solved in the same way: each is a sum of as many exponentials.
+  What is inside a capacitor with `esr` counts as a voltage of its own.
 - Everything else gets a nodal solver generated for exactly this cluster, and so
-  does a net of the first kind for as long as a `Sine` or `Discharge` acts on it.
+  does one of the first two kinds for as long as a `Sine` or `Discharge` acts on it or
+  a parameter ramps.
 
-Supply and signal clusters exchange charge. A signal cluster, and every `nh_load`,
-sees a supply net at its voltage of the last exchange and adds up the charge it
-takes. The supply cluster is computed ahead with the currents of the last exchange.
-At an exchange at time t the signal clusters are brought to t, the supply cluster
-is solved again from the last exchange to t with the mean current that really
-flowed, and the signal clusters go on with the new voltages. An exchange is due
+Supply and signal clusters exchange charge. `band` is 1 mV (`Fast`) or 0.1 mV (`Exact`).
+A signal cluster, and every `nh_load`, adds up the charge that it takes from a supply net.
+The supply cluster is computed ahead with the currents that it was told last. At an
+exchange at time t it is solved again from the last exchange to t with the mean current
+that really flowed. An exchange is due
 
 - when the charge taken from a supply net differs from what was assumed by more
-  than `band` times the capacitance of that net (at least 100 nF),
-- when a supply net has moved by more than `band` since the last exchange,
+  than `band` times the capacitance of that net (at least 10 pF),
 - when an element, parameter or injection of the supply cluster changes, and where
   a supply crosses `supply_on` or `supply_off` of a part or the level of an `en`,
 - 1 ms after the last one while anything is moving.
 
-`band` is 1 mV (`Fast`) or 0.1 mV (`Exact`). A changed mean current is no
-discontinuity. Charge is conserved exactly, and supply voltages stay within
-`2 · band` of those of the circuit solved as one system. For that the supply clusters
-use the step tolerances of `Exact` in both cases. A question for a supply voltage
-does not cause an exchange.
+How the others learn of a supply net that moves:
+
+- Closed forms and loads see it in stairs. They are told a voltage 0.9 `band` ahead, and
+  the next one when the supply is off by `band` from that. So they are at most `band` off,
+  as long on one side as on the other, and charges do not add up to an error.
+- Solvers follow it in every step. When it takes another way than was foreseen, by more
+  than `band`, they are solved again.
+
+Supplies rest while everything drawn from them moves them by less than `band`. For each
+supply net there is a window of currents, and the supplies are solved for both ends of all
+windows: that is the furthest they can move. As long as every current stays in its window
+no load that changes disturbs them, and nobody else hears of it. When one leaves its window
+the windows are made wider, if the supplies still move by less than `band` then; otherwise
+there is an exchange. In a rest
+
+- each supply net is known to `band`,
+- charges are exact: what was drawn is made up for at the next exchange. Heat of what lies
+  between a source and its loads is that of the mean current of the rest, off by at most
+  `band` times the current,
+- a current out of the supplies counts for their peaks when it has lasted 3 µs. What a
+  shorter pulse adds may be missing, which is less than what moves the supplies by `band`,
+- a question for the voltage of a supply is answered with what is drawn at that moment.
+
+Supplies whose loads come and go so often that they never stand still rest under the same
+condition. Those with inductors, or with protection that conducts between them, do not.
+
+A changed mean current is no discontinuity. Charge is conserved exactly, and supply voltages
+stay within `2 · band` of those of the circuit solved as one system. For that the supply
+clusters use the step tolerances of `Exact` in both cases. A question for a voltage does not
+cause an exchange.
 
 ## Integration
 
@@ -157,13 +191,22 @@ a discontinuity - an output switched, a parameter changed at once - is 1 ps of
 backward Euler and accepted without the error test. Ramps and sines are evaluated
 at the end of each step; only where they start and end are discontinuities.
 
-The step follows the difference between predicted and solved values: at most
-200 µV + 0.05 % (`Exact`) or 1 mV + 0.2 % (`Fast`) for node voltages and for the
-drop `dcr · i` of an inductor. Steps are whole picoseconds, and the test never asks for
-less than one. A step ends early where a voltage crosses an input threshold, so that
-edges are reported within 20 ns of the truth or 1 % of the transition time, whichever
-is larger; and with the same precision where a supply crosses `supply_on`, `supply_off`
-or the level of an `en`.
+The step follows the error that the formula makes in it. The formula takes the course for
+the parabola through the last two points and the new one; how far the parabola through the
+last three points misses the new one tells how wrong that is. The errors may add up to
+200 µV + 0.05 % (`Exact`) or 1 mV + 0.2 % (`Fast`) for node voltages and for the drop
+`dcr · i` of an inductor, so each step may use a tenth of that (`Exact`), or three tenths
+(`Fast`). Within a step the current of a diode or a transistor may differ from a straight
+line by 2 % (`Exact`) or 4 % (`Fast`), because it can follow a voltage exponentially that
+goes in a straight line itself. Steps are whole picoseconds, and the test never asks for
+less than one.
+
+A step ends early where a voltage crosses an input threshold, so that edges are reported
+within 20 ns of the truth or 1 % of the transition time, whichever is larger; and with the
+same precision where a supply crosses `supply_on`, `supply_off` or the level of an `en`.
+One of more than 10 ns also ends where protection starts or stops to conduct, because
+no parabola goes round such a corner. The rule for diodes and transistors, too, is for
+steps of more than 10 ns.
 
 Newton iterates until every node moves by less than 10 µV; a step that does not
 converge in 20 iterations is halved. If it still fails at 1 ps the run stops with
@@ -179,8 +222,9 @@ be used.
 
 ## Measurements
 
-Closed-form clusters integrate exactly, solved ones use the trapezoid rule per
-step. Energy delivered by sources equals heat plus the change in stored energy
+Closed forms are integrated exactly. In a step charges are those of the formula itself,
+and powers and steep currents are integrated along the parabola through its ends and the
+point before. Energy delivered by sources equals heat plus the change in stored energy
 within 1 %; a test checks that.
 
 **Nets.** Extremes, time integral, last value. Transitions as the first input on the net
@@ -204,7 +248,8 @@ I2C port, whose acknowledge causes such bumps, nor for those of an analog conver
 **Parts.** The current of a part with a behavioural supply is everything that enters
 its supply pin: `nh_load`, output stages, pull-ups. Any other part is measured at its
 first element; a part without elements reports zeros. Averages are of the
-magnitude. Power is heat: what elements, output stages, pulls, protection and loads
+magnitude, also those that `expect current` compares: what flows into a capacitor and out
+again counts twice and does not cancel. Power is heat: what elements, output stages, pulls, protection and loads
 of the part dissipate, not what they store or pass on.
 
 **Supply.** Sum over all `supply` elements of harness parts and every injected `Source`,
@@ -212,4 +257,5 @@ counted positive when they deliver.
 
 Peak currents and powers, `clamp_amps` excepted, are taken after a first-order
 low-pass of 1 µs: no rating is about the picosecond in which a contact discharges a
-few picofarads.
+few picofarads. A peak may be told up to 0.2 % too low: what cannot exceed the last one by
+more than that is not looked at.

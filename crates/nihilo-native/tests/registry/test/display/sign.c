@@ -12,10 +12,14 @@ static void frame(nh_part *p, const void *memory, nh_frame *out) {
     out->width = turned ? 4 : 8;
     out->height = turned ? 8 : 4;
     out->rgb = colors == 3;
+    /* The others are black already. */
     for (int i = 0; i < 32; i++) {
         for (int color = 0; color < colors; color++) {
             uint8_t some = i < on && i % 3 == color ? 200 : 0;
-            out->pixels[i * colors + color] = all ? (uint8_t)(all >> (16 - 8 * color)) : some;
+            uint8_t light = all ? (uint8_t)(all >> (16 - 8 * color)) : some;
+            if (light) {
+                out->pixels[i * colors + color] = light;
+            }
         }
     }
 }

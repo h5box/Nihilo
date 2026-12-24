@@ -11,13 +11,14 @@
  *          <ohms> | discharge <volts> <farads> <ohms>
  *   volts <net> .. | level <pin> | temperature | coulombs <part> | count <net>
  *   open <slot> <net> | close <slot> | trace <net> <0|1> | reset | stats | end
+ *   look: asks for the next moment, as somebody does who comes in between
  *
  * Arguments: the fidelity, `fast` or `exact`, then any of
  *   slice=<seed>  advances in pieces of random length
  *   move=<seed>   goes on at another address now and then, the old block erased
  *   ask=<seed>    asks questions now and then that nobody wants to know
- *   time          tells how many seconds it takes, rounds of the loop, events and
- *                 calls of a solver
+ *   time          tells how many seconds it takes, rounds of the loop, events,
+ *                 calls of a solver and work
  */
 #define _POSIX_C_SOURCE 200809L
 #include "circuit_tables.h"
@@ -156,6 +157,8 @@ static bool execute(nh_time t, char *text) {
         printf("window %llu %d %.12g %.12g\n", (unsigned long long)t, index, x, y);
     } else if (!strcmp(verb, "trace") && sscanf(args, "%d %d", &index, &other) == 2) {
         nh_circuit_trace(circuit, t, index, other);
+    } else if (!strcmp(verb, "look")) {
+        nh_circuit_next(circuit);
     } else if (!strcmp(verb, "reset")) {
         nh_circuit_reset_stats(circuit, t);
     } else if (!strcmp(verb, "stats")) {
@@ -327,8 +330,9 @@ int main(int argc, char **argv) {
     clock_gettime(CLOCK_THREAD_CPUTIME_ID, &to);
     printf("bytes %016llx\n", (unsigned long long)fingerprint());
     if (timed)
-        printf("time %.9g %llu %llu %llu\n",
+        printf("time %.9g %llu %llu %llu %llu\n",
                (double)(to.tv_sec - from.tv_sec) + (double)(to.tv_nsec - from.tv_nsec) * 1e-9,
-               (unsigned long long)rounds, (unsigned long long)events, (unsigned long long)nh_circuit_solves(circuit));
+               (unsigned long long)rounds, (unsigned long long)events, (unsigned long long)nh_circuit_solves(circuit),
+               (unsigned long long)nh_circuit_work(circuit));
     return 0;
 }
