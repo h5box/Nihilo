@@ -186,7 +186,9 @@ fn smaller_opening(d: &Design, (above, from): (PartId, f64)) -> String {
 fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
     let l = Layout { placements: found.to_vec(), ..Layout::default() };
     let missed = place::misses(d, &l);
-    let parts = tied(d, missed.iter().map(|m| m.0).collect());
+    // What is fixed would not bring its partner along.
+    let concerned = |(part, hint, _): &(PartId, usize, f64)| [Some(*part), partner(&d.parts[*part].hints[*hint])];
+    let parts = tied(d, missed.iter().flat_map(concerned).flatten().collect());
     let m = Model::of(d, &parts);
     let (mut least, mut best) = (missed, l);
     for seed in 0..3 {

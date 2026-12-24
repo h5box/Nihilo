@@ -215,8 +215,11 @@ fn wishes_that_contradict_each_other() {
     let both = ["`place rl0 near mcu0.VDD within 2mm`", "`place rl0 away mcu0 10mm`"];
     assert!(e.len() == 1 && names(&e, &["rl0"]) && both.iter().all(|w| e[0].message.contains(w)), "{e:?}");
     assert_eq!(e[0].message.matches("`place ").count(), 2, "nothing else has to do with it: {e:?}");
-    let e = refused(&on_board(r, (40.0, 30.0), "place sw0 at 5mm 5mm\n place mcu0 at 35mm 25mm\n place sw0 near mcu0 within 3mm"));
+    let e = refused(&on_board(r.clone(), (40.0, 30.0), "place sw0 at 5mm 5mm\n place mcu0 at 35mm 25mm\n place sw0 near mcu0 within 3mm"));
     assert!(names(&e, &["sw0"]), "{e:?}");
+    // The socket has to stay at an edge, wherever that is.
+    let e = refused(&on_board(r, (60.0, 40.0), "place sw0 at 30mm 20mm\n place sw0 near usb.j within 3mm"));
+    assert!(names(&e, &["sw0"]) && e[0].message.contains("`place sw0 near usb.j within 3mm`"), "{e:?}");
 }
 
 /// A capacitor that the compiler wants close to its pin, and a hole in the lid that
