@@ -103,10 +103,20 @@ The letters that the eye in `world/honey-bench` reads by, `face.h`, are drawn fr
 | 84 | **B** | `nh_angle()` begins at 0, whatever `angle` the servo is given; what a program says on USB before the computer has found it is lost without a word; `string.h` is missing and the message names only the file. | A sentence each where one looks for it. | `arm`, `stm32-comms`, `cortex` |
 | 85 | **C** | The simulated STS3215 goes on with its inner goal while something holds the finger, and squeezes for two seconds after "open". Whether the real one does so stands nowhere. | Into its package as an assumption. | `arm` |
 | 86 | **C** | `stop .. cuts ..`, `expect angle` and cut cables exist for machines, `redteam` for devices: an emergency stop cannot be proved and attacked in one project. | | |
+| 87 | **A** | "Letters are never cut", "all rules in the package's KiCad project hold", and KiCad counts 21 errors in the delivered scale: seven names of parts run into the slot of the board, of four of them three quarters are gone. | Row 10 says repaired: this very board once more with the new program, KiCad with it, as a test. | `placer` |
+| 88 | **A** | A part of class `test-point` loses its price without a word: `check` says 3.30 USD though one part alone costs 9.30; the same part as `other` is refused (12.80 over 12). `ir/src/bom.rs:21`, `check/src/commerce.rs:10`. | What has a price or a number is paid for and ordered, whatever its class. | `parts-base` |
+| 89 | **A** | `explain circuit` promises "Results are never silently wrong". At microvolts they are (row 1): a scale that really shows 511 g for 500 g passes, the right one fails, ngspice says 499.9; `--exact` misses a step of 2 g. | The warning of row 1, and a sentence that says what is known. | `reader-sim` |
+| 90 | **B** | The hand-over's own test ("press, put 500 g on") fails on every scale: the firmware takes a weight that is set on for a hand. No scenario played what the page asks the person to do. | `AGENTS.md` asks for it: every instruction in the hand-over is a scenario. | me |
+| 91 | **B** | S002 fails a scenario in which the firmware names the broken wire rightly, when the open input goes to 0 V. | `nihilo -C .. sim` with one wire of a bridge cut. | `runtime` |
+| 92 | **C** | Bare test pads of 3.3 V and of ground lie half a millimetre above an aluminium bar, and nobody says so: a solid of metal has no place in the device. | Later, with solids that have a place. | `solids` |
 
 The light bar was judged by somebody who had written none of it: fit, all nine lines that must hold do, no false green on it. Rows 40 and 41
 become one on a copy that is changed a little: with `size 114mm` the bar of 117.0 mm (119.8 with its cap) passes, and without the capacitors
 at the lamps "3.3V..5.3V" is kept where ngspice has 2.4 to 2.8 V. The judge met rows 40, 44, 45 and 56 again without having read them.
+
+The scale for honey was judged with the program of the third train: honey that runs in is right to the gram, but a weight that is set on
+shows `HANDS OFF!` for as long as it lies there, so by the letter the device is unfit; a few lines of firmware cure it. The program was not
+honest by the rule, three times: rows 87, 88 and 89. Only the first is in the delivered package, none of them spoils the device.
 
 What both praise: `check` in milliseconds and `fab --draft` in a minute, "what was seen" at every broken promise, models that name the
 paragraph of the manual that a program breaks, attacks at the ends of what datasheets allow, and an order sheet that says what nobody
