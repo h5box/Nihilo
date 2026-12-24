@@ -807,6 +807,7 @@ buck converter and its shunts of 2 mohm, and the STM32G431 lacks the functions `
 work that is under way for them, the firmware runs on the simulated chip, holds torque at stall with 5, 10 and 20 A,
 does in seven attacks what its scenarios say and still knows its calibration after a loss of the supply; it has also
 calibrated itself there, and its board has been routed without a fault. That is a trial and no test repeats it.
+On that board the gates of the upper transistors, up to 36 V, come within 0.15 mm of other copper: solder mask lies between.
 A short in the cable that several joints share is not covered: the capacitors of each feed it, and what the input switch
 does to such a current is not known. The line of the emergency stop is a single one: it takes the gates away without
 firmware, but nothing watches whether the chip behind it still works.
