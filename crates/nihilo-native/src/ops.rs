@@ -191,7 +191,7 @@ pub enum Op {
         yes: Value,
         no: Value,
     },
-    /// `to = nh_<name>(a, b, c)`, a function in the header of the instruction set, with nothing but its
+    /// `to = name(a, b, c)`, a function in the header of the instruction set, with nothing but its
     /// arguments to go by: `static inline uint32_t nh_ssat(uint32_t a, uint32_t b, uint32_t c)`. Two
     /// results are two functions.
     Pure {
@@ -348,8 +348,9 @@ pub trait InstructionSet: Send + Sync {
     fn elf(&self) -> (u32, u32);
     /// Of the address of an instruction: 2 or 4.
     fn alignment(&self) -> u32;
-    /// Files with the functions behind [`Op::Pure`], by name; the translated code includes them all.
-    fn headers(&self) -> &'static [(&'static str, &'static str)] {
+    /// Files in `rt/` with the functions behind [`Op::Pure`], by name. The translated code includes them
+    /// all; each belongs into `aot::FILES`.
+    fn headers(&self) -> &'static [&'static str] {
         &[]
     }
 }

@@ -57,7 +57,13 @@ static void start(nh_part *p, chip *s) {
     s->tick = NH_NEVER;
     s->since = nh_now(p);
     s->period_fs = FULL_SPEED_FS;
-    s->cpu.pc = nh_firmware_of(p)->flash_base;
+    const nh_firmware *f = nh_firmware_of(p);
+    s->cpu.pc = f->flash_base;
+    if (ARM) {
+        memcpy(&s->cpu.x[13], f->flash, 4);
+        memcpy(&s->cpu.pc, f->flash + 4, 4);
+        s->cpu.pc ^= 1;
+    }
     nh_core_clock(p, FULL_SPEED_FS, chip_wait);
     nh_core_resume(p, 0);
     trace(p, "start", starts, 0, 0);
@@ -280,18 +286,20 @@ static const uint8_t *memory(nh_part *p, const chip *s, uint32_t address, uint32
 
 /* write() and exit(). RV32E has its numbers in t0. */
 static void system_call(nh_part *p, chip *s) {
-    uint32_t *x = s->cpu.x, number = x[17] ? x[17] : x[5];
-    trace(p, "call", number, x[11], x[12]);
-    s->cpu.pc += 4;
+    /* On Arm the numbers are others, in r7, and the arguments begin with r0. */
+    uint32_t *x = s->cpu.x, *a = x + (ARM ? 0 : 10);
+    uint32_t number = ARM ? x[7] == 4 ? 64 : 93 : x[17] ? x[17] : x[5];
+    trace(p, "call", number, a[1], a[2]);
+    s->cpu.pc += ARM ? 2 : 4;
     if (number == 64) {
-        const uint8_t *from = memory(p, s, x[11], x[12]);
+        const uint8_t *from = memory(p, s, a[1], a[2]);
         if (from)
-            say(p, from, x[12]);
+            say(p, from, a[2]);
         else
-            nh_fault(p, "%u bytes at %08x are not all there", x[12], x[11]);
-        x[10] = from ? x[12] : (uint32_t)-14; /* EFAULT */
+            nh_fault(p, "%u bytes at %08x are not all there", a[2], a[1]);
+        a[0] = from ? a[2] : (uint32_t)-14; /* EFAULT */
     } else {
-        finish(s, (int32_t)x[10]);
+        finish(s, (int32_t)a[0]);
     }
 }
 

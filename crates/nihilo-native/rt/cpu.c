@@ -173,6 +173,7 @@ void nh_core_hides(nh_part *p) {
     for (int i = 0; i < NH_KNOWN; i++) {
         c->shown[i].access = 0;
     }
+    c->showed = 0;
 }
 
 void nh_core_lags(nh_part *p) {

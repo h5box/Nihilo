@@ -60,6 +60,9 @@ typedef struct nh_cpu {
     uint32_t asleep; /* set by the SoC on WFI; cleared by nh_core_resume() */
     uint32_t s[32];  /* of a floating-point unit, by their bits */
     uint32_t flags[NH_FLAGS];
+    uint32_t within;   /* what an instruction has said of those behind it, 0 for nothing: on Arm the state of
+                          an IT block, bits as in EPSR.IT. A SoC keeps it over an interrupt and clears it for the
+                          handler, and in a reset */
     uint32_t no_float; /* while it is not 0, the first floating-point instruction of a block raises
                           NH_CPU_FLOAT instead; set by a SoC whose unit is off or has registers to save */
 
@@ -78,7 +81,7 @@ typedef struct nh_cpu {
     uint32_t sp_min;  /* lowest value written to the stack pointer, except by
                          instructions that make half an address */
     uint32_t retired; /* instructions, without those that raised an event other
-                         than WFI and MRET */
+                         than WFI, WFE, CORE and MRET */
 
     uint32_t lags;  /* see nh_core_lags() */
     int64_t charge; /* what translated code takes for a wait state */
@@ -93,7 +96,8 @@ typedef struct nh_cpu {
     struct nh_known {
         uint64_t access, until, value; /* until: the cycle in which it ends */
     } known[NH_KNOWN];
-    uint32_t shows; /* which of these is replaced next, see nh_core_shows() */
+    uint32_t shows;  /* which of these is replaced next, see nh_core_shows() */
+    uint32_t showed; /* 0 if they are all empty */
     struct nh_shown {
         uint64_t access;        /* 0 if it holds nothing */
         uint32_t from, width;   /* from: where in the state */

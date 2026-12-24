@@ -41,14 +41,17 @@ impl Calm {
         let next = at.wrapping_add(inst.length);
         let rest = &inst.ops[number + 1..];
         // Another access of the same instruction, or a jump, follows at once.
-        if rest.iter().any(|op| !matches!(op, Op::Set { .. } | Op::Math { .. })) || grows(rest, about) || deepens(insts, next, about) {
+        if rest.iter().any(|op| !matches!(op, Op::Set { .. } | Op::Math { .. }))
+            || grows(rest, about)
+            || deepens(insts, next, inst.context, about)
+        {
             return NOTHING;
         }
         let mut state = State { known: *known, kept: ALL_KEPT };
         rest.iter().for_each(|op| state.after(op));
         let search = |counter| {
             let mut s = Search { insts, about, counter, way: Vec::new(), least: MOST, next: None, patience: PATIENCE };
-            s.follow(next, state, Cost::of(inst, &about.costs, false, false));
+            s.follow(next, inst.context, state, Cost::of(inst, &about.costs, false, false));
             s
         };
         let first = search(None);
@@ -78,8 +81,11 @@ fn grows(ops: &[Op], about: About) -> bool {
 /// Whether the stack may grow before the core comes to the next place where a run may end for
 /// certain. Such a place has to lie in between: the runtime dates a stack that is too deep by
 /// what has happened until the core stops.
-fn deepens(insts: &Insts, mut at: u32, about: About) -> bool {
+fn deepens(insts: &Insts, mut at: u32, mut context: u8, about: About) -> bool {
     while let Some(code) = insts.get(&at).filter(|c| c.copied.is_none()) {
+        if code.context != context {
+            return true; /* the interpreter does something else there */
+        }
         if grows(&code.inst.ops, about) {
             return true;
         }
@@ -87,6 +93,7 @@ fn deepens(insts: &Insts, mut at: u32, about: About) -> bool {
             return false;
         }
         at = at.wrapping_add(code.inst.length);
+        context = code.inst.context;
     }
     false
 }
@@ -133,14 +140,14 @@ struct Search<'a> {
 }
 
 impl<'a> Search<'a> {
-    fn follow(&mut self, mut at: u32, mut state: State, mut cost: Cost) {
+    fn follow(&mut self, mut at: u32, mut context: u8, mut state: State, mut cost: Cost) {
         let (start, insts, about) = (self.way.len(), self.insts, self.about);
         // A run may end at the target of a jump, and behind one that is not taken.
         let mut jumped = true;
         // Whoever comes back to a place, knowing the same, takes longer than those who leave the
         // round at once.
         while !self.way.contains(&(at, state)) {
-            let Some(inst) = self.translated(at).filter(|_| !jumped || !deepens(insts, at, about)) else {
+            let Some(inst) = self.translated(at, context).filter(|_| !jumped || !deepens(insts, at, context, about)) else {
                 self.ends(cost, None);
                 break;
             };
@@ -150,6 +157,8 @@ impl<'a> Search<'a> {
             let came = cost;
             cost = came.plus(Cost::of(inst, &about.costs, false, false));
             let after = at.wrapping_add(inst.length);
+            // A jump leaves nothing to say.
+            context = 0;
             // With a guard, what it does may happen or not.
             let mut certain = true;
             let mut then = state;
@@ -168,7 +177,7 @@ impl<'a> Search<'a> {
                 break;
             }
             let Some((to, _)) = jump else {
-                (state, at) = (then, after);
+                (state, at, context) = (then, after, inst.context);
                 continue;
             };
             let to = then.known.of(to);
@@ -176,10 +185,10 @@ impl<'a> Search<'a> {
             let hits = to.filter(|to| to.is_multiple_of(self.about.alignment));
             if inst.falls() {
                 match hits {
-                    Some(to) => self.follow(to, then, taken),
+                    Some(to) => self.follow(to, 0, then, taken),
                     None => self.ends(came, None),
                 }
-                at = after;
+                (at, context) = (after, inst.context);
                 continue;
             }
             state = then;
@@ -196,9 +205,9 @@ impl<'a> Search<'a> {
     }
 
     /// The instruction at an address, unless it is one for the interpreter or one that may change.
-    fn translated(&mut self, at: u32) -> Option<&'a Inst> {
+    fn translated(&mut self, at: u32, context: u8) -> Option<&'a Inst> {
         self.patience = self.patience.saturating_sub(1);
-        let code = self.insts.get(&at)?;
+        let code = self.insts.get(&at).filter(|c| c.context == context)?;
         (self.patience > 0 && self.way.len() < LONGEST && code.copied.is_none()).then_some(&code.inst)
     }
 

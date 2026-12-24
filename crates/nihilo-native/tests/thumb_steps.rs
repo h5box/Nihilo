@@ -2,6 +2,8 @@
 //! instructions, and all registers and flags compared after each of them.
 
 mod cpu;
+#[path = "thumb/translated.rs"]
+mod translated;
 
 use cpu::{Random, clang, directory, limited, referee, run};
 use nihilo_native::ops::{self, Condition, InstructionSet, Op, TEMP, TEMPS, Value};
