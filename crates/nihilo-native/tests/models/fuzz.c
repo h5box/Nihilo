@@ -36,9 +36,9 @@ static double between(double low, double high) {
 /* ------------------------------------------------------------------- events */
 
 typedef struct event {
-    enum { WAIT, WIRE, VOLTAGE, KNOB, SUPPLY, KEY, AIR, SEND, READ, CALL } what;
-    int index; /* pin, knob or port */
-    double value;
+    enum { WAIT, WIRE, VOLTAGE, KNOB, SUPPLY, KEY, AIR, SEND, READ, CALL, SOUND } what;
+    int index;    /* pin, knob or port */
+    double value; /* of a sound its frames in a second */
     nh_time duration;
     bool yes; /* supply on, transfer with a stop */
     int n;
@@ -74,6 +74,13 @@ static int happen(bench *b, event *e) {
         return bench_i2c_read(b, e->index, e->bytes, e->n);
     case CALL:
         return bench_i2c_general(b, e->index, e->bytes[0]);
+    case SOUND: {
+        uint32_t in[2], out[2] = {0, 0};
+        memcpy(in, e->bytes, sizeof in);
+        int puts = (int)bench_sound(b, e->index, in[0], in[1], e->n, e->value, out);
+        memcpy(e->bytes, out, sizeof out);
+        return puts;
+    }
     }
     return 0;
 }
@@ -129,6 +136,20 @@ static void wiggle(twins *t) {
     }
 }
 
+/* Some frames of one rate, most of them as a controller sends them */
+static void play(twins *t) {
+    static const int BITS[] = {32, 32, 32, 32, 16, 24};
+    event e = {.what = SOUND, .index = below(PORTS), .n = BITS[below(6)]};
+    e.value = below(4) ? 48000 : between(1000, 400000);
+    event pause = {.what = WAIT, .duration = (nh_time)(1e12 / e.value)};
+    for (int n = below(3) ? below(2000) : 1; n > 0; n--) {
+        for (int i = 0; i < 8; i++)
+            e.bytes[i] = (uint8_t)any();
+        both(t, &e);
+        both(t, &pause);
+    }
+}
+
 static void type(twins *t) {
     for (int n = below(3) ? 1 : below(300); n > 0; n--)
         both(t, &(event){.what = KEY, .bytes = {(uint8_t)any()}});
@@ -161,7 +182,8 @@ static void compare(twins *t) {
     }
     for (int i = 0; i < VALUES; i++) {
         double a = bench_tuned(t->a, i), b = bench_tuned(t->b, i);
-        CHECK(isnan(a) ? isnan(b) : a == b && isfinite(a) && a >= 0);
+        CHECK(isnan(a) ? isnan(b)
+                       : a == b && isfinite(a) && (a >= 0 || MODEL.sound)); /* a sound goes below the ground */
     }
 }
 
@@ -182,6 +204,8 @@ static void compare_histories(const twins *t) {
 static void act(twins *t) {
     int what = below(100);
     event e;
+    if (what < 30 && MODEL.sound && t->on)
+        return play(t);
     if (what < 30 && MODEL.i2c_start && t->on)
         e = some_transfer();
     else if (what < 50 && PINS > 0)

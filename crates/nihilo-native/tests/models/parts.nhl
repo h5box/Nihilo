@@ -24,6 +24,7 @@ use sensor/shtc3
 use sensor/bmp581
 use amplifier/max98357a
 use analog/pcm5100a
+use sensor/ekmc1601
 use amplifier/pam8302a
 use sensor/ics43434
 use amplifier/lm386
@@ -231,6 +232,9 @@ device Parts {
     line: Pcm5100a
     line.CPVDD -- line.AVDD -- line.DVDD -- V3
     line.CPGND -- line.AGND -- line.DGND -- GND
+    walker: Ekmc1601111
+    walker.VDD -- V3
+    walker.GND -- GND
     microphone: Ics43434
     microphone.VDD -- V3
     microphone.GND -- GND
