@@ -8,8 +8,9 @@ part Esp32c3Mini1 {
     class mcu
     brief "Espressif ESP32-C3-MINI-1-N4"
 
-    // The outputs start with the strength that the datasheet calls 20 mA; their resistance is an
-    // estimate from the 40 mA at 0.8 VDD that it gives for the greatest one.
+    // hal.h gives every output the strength 2, which the datasheet of the chip calls 20 mA. After a reset IO2 to
+    // IO5 have 10 mA and IO18 and IO19 40 mA, which the model does not follow. The resistance is an estimate
+    // from the 40 mA at 0.8 VDD that is given for the greatest strength.
     cell io {
         supply 3V3; vih 0.75; vil 0.25; over-supply 0.3V
         drive 33ohm; pull 45k; max 20mA; leakage 50nA; capacitance 2pF
