@@ -789,7 +789,8 @@ static void find_ways(nh_device *d, int from) {
             }
             ends_of(t, false, in);
             ends_of(t, true, own);
-            if ((i == out && in[0] == own[0] && !passes_on) || !view_of(d, t->kind, in, &v)) {
+            /* Half duplex does not hear itself; a controller of CAN reads back what it sends, also on the same pin. */
+            if ((i == out && in[0] == own[0] && !passes_on && !is_can(t)) || !view_of(d, t->kind, in, &v)) {
                 continue;
             }
             nh_way w = behind(todo[done].way, seen(&v), 0);
