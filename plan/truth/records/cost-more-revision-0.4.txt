@@ -1,0 +1,73 @@
+cost-more/ on a real ESP32-C3, revision 0.4, on a bought board that brings out IO0 to IO10, IO20 and IO21. Nothing was connected but its
+USB cable. 24 December 2026; flashed as the package says; the bench sent steps.json. Cycles are of 80 MHz.
+
+ESP-ROM:esp32c3-api1-20210207
+Build:Feb  7 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0xd (SPI_FAST_FLASH_BOOT)
+Saved PC:0x403804d2
+empty loop: 4012
+4 of nop and jump: 20017
+4 of 2 nop and jump: 24012
+4 of nop and branch taken: 24012
+4 of 2 nop and branch taken: 28015
+4 jumps to what follows: 12016
+4 jumps over 2 nop: 12015
+4 jumps over 3 nop: 12011
+4 jumps over 7 nop: 12015
+4 branches over 7 nop: 16011
+4 jumps of 2 bytes over 2 bytes: 12011
+4 of 2 c.nop and c.j: 20013
+4 of jal and jr with nop between: 40011
+4 of jal and jr without: 39016
+4 of auipc, addi, jr: 24015
+4 of auipc, addi, nop, jr: 24014
+4 of load, not taken: 16013
+4 of not taken, jump: 16013
+4 of store, jump: 20011
+4 of load, jump: 20012
+4 of lw from flash and nop: 16014
+4 of lw from flash and from RAM: 16010
+4 of lw from flash and sw to RAM: 16013
+8 lw from flash: 20010
+4 sb: 8011
+4 reads of mstatus: 20011
+4 clears of nothing in mstatus: 20011
+4 reads of the count of cycles: 8011
+4 of mscratch written: 8011
+4 fences: 20011
+4 reads of GPIO_IN: 20011
+4 of GPIO_IN and what uses it: 28011
+4 of GPIO_IN and 4 nop: 36011
+4 writes to GPIO: 24012
+1 write to GPIO: 9011
+1 write to GPIO and 8 nop: 17011
+4 of a write to GPIO and 4 nop: 40011
+4 of write and read of GPIO: 40012
+4 of write to GPIO and to RAM: 28012
+4 reads of the time: 20012
+4 writes to the system timer: 24012
+4 reads of UART_STATUS: 20012
+4 reads of a register that keeps: 100015
+4 reads of the system registers: 12012
+4 reads of the map of interrupts: 12012
+4 mulh: 25012
+4 of mulh and what uses it: 29012
+4 divu by 3: 137012
+4 of divu by 3 and what uses it: 141012
+4 of divu by 3 and nop: 141012
+4 rem by -3: 133012
+ram: empty loop: 4009
+ram: 4 nop: 8010
+ram: 8 nop of 2 bytes: 12010
+ram: 4 sw: 8010
+ram: 4 lw: 9010
+ram: 4 sw of 2 bytes: 8010
+ram: 4 lw of 2 bytes: 8010
+ram: lw and 3 nop: 8010
+ram: sw and 3 nop: 9009
+ram: lw and 7 nop of 2 bytes: 12010
+ram: sw and 7 nop of 2 bytes: 12010
+ram: 4 lw from flash: 8010
+ram: 4 of lw and what uses it: 19005
+ram: 4 reads of GPIO_IN: 20010
+that is all

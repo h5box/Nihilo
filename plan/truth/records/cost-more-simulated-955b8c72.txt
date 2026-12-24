@@ -1,0 +1,67 @@
+cost-more/ in the simulation of 955b8c72, without the question about the system registers, which it refuses.
+
+empty loop: 4012
+4 of nop and jump: 20011
+4 of 2 nop and jump: 24012
+4 of nop and branch taken: 20012
+4 of 2 nop and branch taken: 24012
+4 jumps to what follows: 16012
+4 jumps over 2 nop: 16011
+4 jumps over 3 nop: 16011
+4 jumps over 7 nop: 16011
+4 branches over 7 nop: 16011
+4 jumps of 2 bytes over 2 bytes: 16011
+4 of 2 c.nop and c.j: 24011
+4 of jal and jr with nop between: 52011
+4 of jal and jr without: 40011
+4 of auipc, addi, jr: 24012
+4 of auipc, addi, nop, jr: 28011
+4 of load, not taken: 20011
+4 of not taken, jump: 20011
+4 of store, jump: 24011
+4 of load, jump: 24012
+4 of lw from flash and nop: 16012
+4 of lw from flash and from RAM: 20011
+4 of lw from flash and sw to RAM: 20011
+8 lw from flash: 20011
+4 sb: 12011
+4 reads of mstatus: 8011
+4 clears of nothing in mstatus: 8011
+4 reads of the count of cycles: 8011
+4 of mscratch written: 8011
+4 fences: 8011
+4 reads of GPIO_IN: 12011
+4 of GPIO_IN and what uses it: 16011
+4 of GPIO_IN and 4 nop: 28011
+4 writes to GPIO: 12011
+1 write to GPIO: 6011
+1 write to GPIO and 8 nop: 14011
+4 of a write to GPIO and 4 nop: 28011
+4 of write and read of GPIO: 20012
+4 of write to GPIO and to RAM: 20012
+4 reads of the time: 12012
+4 writes to the system timer: 12012
+4 reads of UART_STATUS: 12012
+4 reads of a register that keeps: 12012
+4 reads of the map of interrupts: 12012
+4 mulh: 9012
+4 of mulh and what uses it: 13012
+4 divu by 3: 9012
+4 of divu by 3 and what uses it: 13012
+4 of divu by 3 and nop: 13012
+4 rem by -3: 9012
+ram: empty loop: 4010
+ram: 4 nop: 8011
+ram: 8 nop of 2 bytes: 12011
+ram: 4 sw: 12011
+ram: 4 lw: 12011
+ram: 4 sw of 2 bytes: 12011
+ram: 4 lw of 2 bytes: 12011
+ram: lw and 3 nop: 9011
+ram: sw and 3 nop: 9011
+ram: lw and 7 nop of 2 bytes: 13011
+ram: sw and 7 nop of 2 bytes: 13011
+ram: 4 lw from flash: 12011
+ram: 4 of lw and what uses it: 16011
+ram: 4 reads of GPIO_IN: 12011
+that is all
