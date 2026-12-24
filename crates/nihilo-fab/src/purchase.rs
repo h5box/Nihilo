@@ -76,27 +76,32 @@ pub fn magnets(d: &Design, devices: u32) -> Vec<BomLine> {
 pub fn screws(d: &Design, devices: u32, length_mm: Option<f64>) -> Vec<BomLine> {
     let mut threads: BTreeMap<String, u32> = BTreeMap::new();
     for h in d.board.holes.iter().filter(|_| d.enclosure.is_some()) {
-        *threads.entry(format!("M{}", number(h.thread_mm))).or_default() += 1;
+        *threads.entry(number(h.thread_mm)).or_default() += 1;
     }
+    threads.into_iter().map(|(thread, count)| screw(&thread, length_mm, count, "for the enclosure", devices)).collect()
+}
+
+/// Two hold a door. They have the thread of those that close the enclosure.
+pub fn door_screws(d: &Design, devices: u32, length_mm: Option<f64>) -> Vec<BomLine> {
+    let doors = d.enclosure.as_ref().map_or(0, |e| e.doors.len() as u32);
+    let first = d.board.holes.first().filter(|_| doors > 0);
+    first.map(|h| screw(&number(h.thread_mm), length_mm, 2 * doors, "for the doors of the enclosure", devices)).into_iter().collect()
+}
+
+fn screw(thread: &str, length_mm: Option<f64>, count: u32, what: &str, devices: u32) -> BomLine {
     let length = length_mm.map_or(String::new(), |mm| format!(" x {} mm", number(mm)));
-    let line = |(thread, count)| {
-        let source = Sourcing {
-            mpn: format!("{thread}{length}"),
-            // LCSC C39675880, M2.5 x 8 mm.
-            price_usd: vec![(50, 0.0069), (500, 0.0064), (10_000, 0.0054)],
-            as_of: Some(AS_OF.into()),
-            ..Default::default()
-        };
-        priced(
-            BomLine { description: "screw with a flat round head, for the enclosure".into(), source, count, ..Default::default() },
-            devices,
-        )
+    let source = Sourcing {
+        mpn: format!("M{thread}{length}"),
+        // LCSC C39675880, M2.5 x 8 mm.
+        price_usd: vec![(50, 0.0069), (500, 0.0064), (10_000, 0.0054)],
+        as_of: Some(AS_OF.into()),
+        ..Default::default()
     };
-    threads.into_iter().map(line).collect()
+    priced(BomLine { description: format!("screw with a flat round head, {what}"), source, count, ..Default::default() }, devices)
 }
 
 /// `purchase.csv`
-pub fn shopping_list(o: &Order, screw_mm: Option<f64>) -> String {
+pub fn shopping_list(o: &Order, screw_mm: Option<f64>, door_mm: Option<f64>) -> String {
     let mut out = row([
         "Fitted by",
         "Designator",
@@ -115,8 +120,11 @@ pub fn shopping_list(o: &Order, screw_mm: Option<f64>) -> String {
     ]);
     let mut all = parts(o);
     let first_of_assembler = all.iter().position(|p| p.by_assembler).unwrap_or(all.len());
-    let screws =
-        screws(o.d, o.devices, screw_mm).into_iter().chain(magnets(o.d, o.devices)).map(|line| Purchase { by_assembler: false, line });
+    let screws = screws(o.d, o.devices, screw_mm)
+        .into_iter()
+        .chain(door_screws(o.d, o.devices, door_mm))
+        .chain(magnets(o.d, o.devices))
+        .map(|line| Purchase { by_assembler: false, line });
     all.splice(first_of_assembler..first_of_assembler, screws);
     for Purchase { by_assembler, line: b } in all {
         let s = &b.source;

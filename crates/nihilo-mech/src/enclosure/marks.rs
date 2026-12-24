@@ -58,7 +58,7 @@ impl Case<'_> {
         }
     }
 
-    fn half(&mut self, face: Face) -> &mut Half {
+    pub(super) fn half(&mut self, face: Face) -> &mut Half {
         if face == Face::Bottom { &mut self.base } else { &mut self.lid }
     }
 
@@ -71,7 +71,7 @@ impl Case<'_> {
     }
 
     /// Where an area leaves what is whole.
-    fn leaves(&mut self, face: Face, area: &[Area]) -> Option<Point> {
+    pub(super) fn leaves(&mut self, face: Face, area: &[Area]) -> Option<Point> {
         let whole = self.whole(face);
         let out = exact::subtract(area, &whole);
         let r = out.iter().max_by(|a, b| a.size().total_cmp(&b.size())).filter(|a| a.size() > 1e-4)?.bounds();

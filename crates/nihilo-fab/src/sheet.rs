@@ -9,7 +9,7 @@ use crate::cost::{AS_OF, charges, holder_usd, unlike_quoted, x_ray_usd};
 use crate::gerber::number;
 use crate::markdown::Page;
 use crate::order::{Assembly, Order, STANDARD_MM, Service};
-use crate::purchase::{magnets, owner, parts, screws};
+use crate::purchase::{door_screws, magnets, owner, parts, screws};
 use nihilo_geom::copper::{Origin, holes};
 use nihilo_geom::surface::openings;
 use nihilo_geom::{Rect, place};
@@ -21,6 +21,8 @@ use std::collections::BTreeMap;
 pub struct Beside {
     /// Length of the screws that close the enclosure.
     pub screw_mm: Option<f64>,
+    /// Of those that hold its doors.
+    pub door_mm: Option<f64>,
     /// `test/jig.md` tells about the jig.
     pub jig: bool,
     /// They lie in `mechanics/solids/`.
@@ -613,6 +615,7 @@ impl<'a> Sheet<'a> {
 
     fn by_hand(&self, p: &mut Page) {
         let screws = screws(self.d, self.o.devices, self.beside.screw_mm);
+        let doors = door_screws(self.d, self.o.devices, self.beside.door_mm);
         let own = self.own_parts();
         let beside: Vec<&str> =
             self.d.parts.iter().enumerate().filter(|(id, _)| self.d.def(*id).off_board).map(|(_, p)| p.refdes.as_str()).collect();
@@ -641,7 +644,7 @@ impl<'a> Sheet<'a> {
             ]);
         }
         let magnets = magnets(self.d, self.o.devices);
-        for b in screws.iter().chain(&magnets) {
+        for b in screws.iter().chain(&doors).chain(&magnets) {
             rows.push(["enclosure".into(), format!("{}, {}", b.description, b.source.mpn), String::new(), b.buy.to_string(), price(b)]);
         }
         p.table(["for", "what", "number at lcsc.com", "pieces", "USD"], rows);
@@ -661,6 +664,15 @@ impl<'a> Sheet<'a> {
                 "The enclosure is printed{plastic} from the files in `mechanics/` and closed from below with {}. {length}",
                 many(count, "screw")
             ));
+            if let Some(b) = doors.first() {
+                let length = self.beside.door_mm.map_or(String::new(), |mm| format!(", {} mm long: others", number(mm)));
+                let length = if length.is_empty() { ". Longer ones".to_string() } else { length };
+                p.say(format!(
+                    "What is called `door` in `mechanics/` closes a hole in the case with {}{length} go through to the board or do not hold. \
+                     They cut their thread into the plastic: turn them in by hand, and not a hundred times.",
+                    many(b.count, "screw")
+                ));
+            }
             if !magnets.is_empty() {
                 p.say(
                     "Glue the magnets into their seats inside before the board goes in: they sit behind 0.8 mm of plastic, one layer of \

@@ -76,6 +76,15 @@ fn magnets(a: &mut Args) -> Result<Vec<Magnet>, Diag> {
     Ok(middles.into_iter().map(|(x_mm, y_mm)| Magnet { across_mm, thick_mm, face, x_mm, y_mm }).collect())
 }
 
+/// `door 50mm x 24mm at 30mm 20mm on lid`
+fn door(a: &mut Args) -> Result<Door, Diag> {
+    let (wide_mm, high_mm) = a.size2()?;
+    a.expect("at")?;
+    let (x_mm, y_mm) = (a.mm()?, a.mm()?);
+    let face = if a.eat("on") { a.one_of("a half of the case", HALVES)? } else { Face::Bottom };
+    Ok(Door { wide_mm, high_mm, face, x_mm, y_mm })
+}
+
 /// `"M2.5"`: thread, clearance hole and room for the head of an ISO 7380 or
 /// DIN 912 screw.
 fn screw(a: &mut Args) -> Result<BoardHole, Diag> {
@@ -441,7 +450,7 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
             "enclosure" => {
                 let mut s = d.enclosure.take().unwrap_or_default();
                 const WORDS: &[&str] =
-                    &["wall", "gap", "below", "above", "corner", "material", "color", "ears", "stands-out", "text", "magnet"];
+                    &["wall", "gap", "below", "above", "corner", "material", "color", "ears", "stands-out", "text", "magnet", "door"];
                 each_node(&block, "`enclosure`", WORDS, &mut diags, |n, _, _| {
                     let mut a = Args::new(n);
                     match n.head.text.as_str() {
@@ -475,6 +484,7 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                         }
                         "text" => s.texts.push(case_text(&mut a)?),
                         "magnet" => s.magnets.extend(magnets(&mut a)?),
+                        "door" => s.doors.push(door(&mut a)?),
                         "stands-out" => {
                             s.stands_out.push(find_part(d, a.next("a part")?)?);
                             while a.peek().is_some() {

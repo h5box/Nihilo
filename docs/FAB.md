@@ -306,6 +306,9 @@ side of the board. What cannot be made is refused with M001, which says what to 
   the nozzle between two strokes is cut away with them. They keep 0.8 mm away from whatever goes through the wall.
 - **Magnets** (`magnet`) sit in a round seat that is 0.2 mm wider than they are and 0.1 mm deeper, behind a skin of 0.8 mm and with a wall of 0.8 mm
   around them. No bridge is needed for that, the magnet pulls itself onto the skin, and it cannot get lost.
+- **Doors** (`door`) are plates as thick as the wall with 0.2 mm of air around, and a tab at both ends of the longer side. Each tab is pulled by a
+  screw against a boss, with its head sunk in, and only the tabs lie on something: a ledge around the hole would hang in the printer. The screws cut
+  their thread into the plastic, at least one diameter deep, and two where there is room.
 - **Openings** follow the parts, on whichever side these stand: what is on the solder side
   looks out through the floor. Plugs go through the side wall. Their openings are as large as
   the package says, which includes the grip of the cable, so those of two sockets must not

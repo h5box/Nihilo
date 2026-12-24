@@ -44,7 +44,7 @@ pub struct Put {
 
 /// What the device can be put as, each in the axes of its board: x and y from its lower left corner, z from its upper
 /// face. Its name alone is all of it, closed.
-pub const PIECES: [&str; 4] = ["board", "base", "lid", "buttons"];
+pub const PIECES: [&str; 5] = ["board", "base", "lid", "buttons", "doors"];
 
 /// What holds a part besides screws and its neighbours.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]

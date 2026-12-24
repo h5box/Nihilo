@@ -1,6 +1,6 @@
 //! `nihilo fab`: everything a factory needs, or nothing.
 
-use crate::known::{Known, printed, take};
+use crate::known::{Known, take};
 use crate::package::{DIR, Package, Source, changed, source_state};
 use crate::stages::{Sound, attacked, covered, planned, sound};
 use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, solids, view, whole};
@@ -285,6 +285,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
     let (d, l) = (&s.design, &r.layout);
     let mut p = Package::new(d, source);
     let beside = nihilo_fab::Beside {
+        door_mm: r.enclosure.as_ref().and_then(|e| e.door_screws).map(|s| s.length_mm),
         screw_mm: r.enclosure.as_ref().map(|e| e.screws.length_mm),
         jig: !r.jig.is_empty(),
         solids: solids::bodies(&s.solids, &r.assembled),
@@ -292,7 +293,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
     for (name, bytes) in nihilo_fab::factory_files_with(d, l, &beside).into_iter().chain(nihilo_fab::kicad_project(d, l)) {
         p.add(&format!("electronics/{name}"), "", bytes);
     }
-    for solid in r.enclosure.iter().flat_map(printed) {
+    for solid in r.enclosure.iter().flat_map(Enclosure::printed) {
         p.solid("mechanics", "printed part", solid);
     }
     for solid in &s.solids {

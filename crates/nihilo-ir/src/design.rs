@@ -1118,6 +1118,7 @@ pub struct EnclosureSpec {
     pub texts: Vec<CaseText>,
     #[serde(default)]
     pub magnets: Vec<Magnet>,
+    pub doors: Vec<Door>,
 }
 
 /// Words cut into the outside of an enclosure.
@@ -1133,6 +1134,17 @@ pub struct CaseText {
     pub rot_deg: f64,
     /// Height of a capital letter.
     pub size_mm: f64,
+}
+
+/// A plate that is screwed over a hole in the enclosure, so that what lies behind it can be changed.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Door {
+    /// Of the hole, between which nothing stands.
+    pub wide_mm: f64,
+    pub high_mm: f64,
+    pub face: Face,
+    pub x_mm: f64,
+    pub y_mm: f64,
 }
 
 /// A round magnet that is glued into an enclosure from inside, behind a skin of plastic.
@@ -1183,6 +1195,7 @@ impl Default for EnclosureSpec {
             stands_out: Vec::new(),
             texts: Vec::new(),
             magnets: Vec::new(),
+            doors: Vec::new(),
         }
     }
 }

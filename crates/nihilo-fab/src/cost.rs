@@ -5,7 +5,7 @@ use crate::assembly::{designators, kinds};
 use crate::bodies::{Bodies, OwnSolid};
 use crate::gerber::number;
 use crate::order::{Both, Order, Service, both, colour_zh, finish};
-use crate::purchase::{magnets, parts, screws};
+use crate::purchase::{door_screws, magnets, parts, screws};
 use nihilo_ir::*;
 
 /// The day of every price in this file.
@@ -26,11 +26,12 @@ pub fn cost(d: &Design, l: &Layout, bodies: &Bodies, devices: u32) -> CostReport
     let order = Order::new(d, l, devices);
     let each = f64::from(order.devices);
     let mut charges = work(&order, bodies);
-    for s in screws(d, order.devices, None) {
+    let doors = door_screws(d, order.devices, None).into_iter().map(|s| ("screws of the doors", s));
+    for (what, s) in screws(d, order.devices, None).into_iter().map(|s| ("screws", s)).chain(doors) {
         let (count, mpn, buy, usd) = (s.count, &s.source.mpn, s.buy, number(s.unit_usd.unwrap_or_default()));
         let basis =
             both(format!("{count} x {mpn} a device, {buy} pieces at {usd}"), format!("每台 {count} 个 {mpn}，共买 {buy} 个，每个 {usd}"));
-        charges.push(Charge { what: "screws", usd: s.usd.unwrap_or_default(), basis, as_of: None });
+        charges.push(Charge { what, usd: s.usd.unwrap_or_default(), basis, as_of: None });
     }
     let item = |what: &str, usd: f64, basis: Both| CostItem { what: what.into(), usd, basis: basis.en, basis_zh: basis.zh };
     let dated = |day: &str| both(format!("; prices of {day}"), format!("；{day} 的价格"));

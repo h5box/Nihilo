@@ -48,6 +48,7 @@ impl Placed<'_> {
             ("board", _) => self.board(),
             ("base", Some(e)) => one(&e.base),
             ("lid", Some(e)) => one(&e.lid),
+            ("doors", Some(e)) => e.doors.iter().map(|p| part(&p.name, p)).collect(),
             ("buttons", Some(e)) => e.plungers.iter().map(|p| part(&p.name, p)).collect(),
             _ => Vec::new(),
         }
@@ -94,7 +95,7 @@ pub fn has_device(specs: &[AssemblySpec]) -> bool {
 
 /// What is wrong with the pieces, whatever place the parts get.
 fn missing(specs: &[AssemblySpec], d: &Design) -> Diags {
-    let lacks = |p: &&Put| d.enclosure.is_none() && ["base", "lid", "buttons"].iter().any(|x| p.what.ends_with(&format!(".{x}")));
+    let lacks = |p: &&Put| d.enclosure.is_none() && ["base", "lid", "buttons", "doors"].iter().any(|x| p.what.ends_with(&format!(".{x}")));
     let one = |p: &Put| {
         Diag::error("E030", format!("there is no {}: the device has no enclosure", p.what))
             .at_opt(p.span.as_ref())

@@ -45,7 +45,7 @@ pub fn factory_files_with(d: &Design, l: &Layout, beside: &Beside) -> Vec<(Strin
     out.push((format!("{name}-bom.csv"), assembly::bill(d, &placed).into_bytes()));
     out.push((format!("{name}-cpl.csv"), assembly::positions(&placed).into_bytes()));
     let order = order::Order::new(d, l, d.limits.quantity);
-    out.push(("purchase.csv".into(), purchase::shopping_list(&order, beside.screw_mm).into_bytes()));
+    out.push(("purchase.csv".into(), purchase::shopping_list(&order, beside.screw_mm, beside.door_mm).into_bytes()));
     out
 }
 
