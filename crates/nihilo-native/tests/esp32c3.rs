@@ -1,6 +1,6 @@
 //! The ESP32-C3 against Espressif's own emulator, which runs the true ROM: the same image says the
 //! same on both. What the emulator lacks - the watchdog of the RTC, levels at pins, the time that a
-//! byte takes - is held against the manual by the scenarios in registry/mcu/esp32c3/test.
+//! byte takes, USB - is held against the manual by the scenarios of the two devices beside the package.
 
 mod fake;
 
@@ -88,4 +88,31 @@ fn starts_as_in_the_emulator() {
         return;
     }
     assert_eq!(comparable(&ours), emulated(&image));
+}
+
+/// Every scenario of a device in registry/mcu/esp32c3.
+fn keeps_its_promises(device: &str) {
+    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/esp32c3").join(device);
+    let mut p = fake::project(&std::fs::read_to_string(from.join("main.nhl")).unwrap());
+    p.root = fake::own_file(device);
+    std::fs::create_dir_all(&p.root).unwrap();
+    std::fs::copy(from.join("main.c"), p.root.join("main.c")).unwrap();
+    p.manifest.device.firmware = vec!["main.c".into()];
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+    assert!(d.scenarios.len() > 5);
+    for sc in &d.scenarios {
+        let report = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        assert!(report.passed, "{device}, {}: {:#?} {:#?}", sc.name, report.checks, fake::log(&report.nodes[0]));
+    }
+}
+
+#[test]
+fn the_test_device_keeps_its_promises() {
+    keeps_its_promises("test");
+}
+
+#[test]
+fn the_serial_port_over_usb_keeps_its_promises() {
+    keeps_its_promises("test-usb");
 }

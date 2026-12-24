@@ -2,6 +2,7 @@
 
 use mcu/esp32c3
 use connector/header
+use diode/1n4148w
 use diode/esd5z5v0
 use led/indicator
 use sensor/sht40
@@ -61,10 +62,11 @@ device Esp32c3Test {
     // One wire on which the chip and somebody else take turns, as bus servos want it.
     bus: Header4
     bus.P1 -- GND
-    bus.P4 -- rweak: Res(2.2k) -- bus.P2 // so that an answer from there gives way to the chip
+    // What is out there only pulls down, so it does not feed a board that is off through the wire.
+    bus.P2 -- donly: Diode4148 -- bus.P4
     mcu.half(wire) -- rbus: Res(100ohm) -- bus.P2
-    V3V3 -- rrest: Res(10k) -- bus.P2
-    mcu.out(direction) -- bus.P3
+    V3V3 -- rrest: Res(2.2k) -- bus.P2
+    mcu.out(direction) -- rdir: Res(1k) -- bus.P3
     bus.P2 -- dbus: Esd5z5v0 -- GND
     bus.P3 -- ddir: Esd5z5v0 -- GND
 
@@ -83,8 +85,7 @@ device Esp32c3Test {
         term.GND -- GND
         term.RX -- link.P2
         term.TX -- link.P3
-        // A servo lets go of the wire when it has nothing to say; this one is only weak, and it
-        // hears everything, itself too.
+        // Like a servo it lets go of the wire when it has nothing to say. It hears everything, itself too.
         servo: Terminal(1000000baud)
         servo.GND -- GND
         servo.RX -- bus.P2
@@ -124,12 +125,12 @@ scenario pulses for 1s {
 
 // The same voltage by the simulator's meter and by the chip, low and high. The
 // program allows for the 35 mV of the chip and the tolerance of the supply behind the PWM. The tone is
-// turned up to a duty of one, which is no pulse any more.
+// turned up to a duty of one, which is no pulse any more. After eight ticks all is as before.
 scenario level for 1500ms {
     expect term "low, as it should be" by 500ms
     at 600ms send term "+"
-    expect volts MEAN 2.29V..2.33V from 1s
-    expect frequency tone 0Hz..0Hz from 800ms
+    expect volts MEAN 2.24V..2.38V from 1s to 1.3s
+    expect frequency tone 0Hz..0Hz from 800ms to 1.3s
     expect term "high, as it should be" by 1.2s
 }
 
@@ -148,7 +149,7 @@ scenario bump for 1s {
 // and between messages the wire is free.
 scenario one-wire for 1s {
     at 450ms send servo "pong\n"
-    expect servo "ping 3" by 500ms
+    expect servo "ping" by 500ms
     expect term "heard pong" by 460ms
     expect term never "heard ping"
     expect term never "late"

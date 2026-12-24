@@ -81,6 +81,11 @@ int main(void) {
             number(ticks);
             hal_uart_puts(BOARD_SERIAL, "\r\n");
             ask(ticks);
+            if (raised && ticks == raised + 8) {
+                hal_pwm_set(partner, 10000, 100);
+                hal_pwm_set(BOARD_TONE, 10000, 300);
+                raised = 0;
+            }
             if (ticks == 3 || (raised && ticks == raised + 4)) {
                 int mv = hal_adc_mv(BOARD_LEVEL);
                 bool right = raised ? mv > 2200 && mv < 2420 : mv > 285 && mv < 375;
@@ -105,7 +110,7 @@ int main(void) {
         for (int c; (c = hal_uart_get(BOARD_SERIAL)) >= 0;) {
             uint8_t byte = (uint8_t)c;
             stuck = stuck || byte == '!';
-            if (byte == '+') {
+            if (byte == '+' && !raised) {
                 hal_pwm_set(partner, 10000, 700);
                 hal_pwm_set(BOARD_TONE, 10000, 1000);
                 raised = ticks;

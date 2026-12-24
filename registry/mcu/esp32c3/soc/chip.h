@@ -75,6 +75,7 @@ enum {
     WAIT_LEDC_TIMER,
     WAIT_LEDC_CHANNEL = WAIT_LEDC_TIMER + 4,
     WAIT_ADC = WAIT_LEDC_CHANNEL + 6,
+    WAIT_USB,
     WAIT_START, /* the program in the ROM goes on */
     WAIT_CORE,  /* a reset, a trap or an interrupt has to be looked at */
     WAITS,
@@ -93,6 +94,7 @@ enum {
     RESET_RWDT = 0x10,
     RESET_MWDT1_CPU = 0x11,
     RESET_SWD = 0x12,
+    RESET_USB_UART = 0x15,
 };
 
 /* A register, or `count` alike in a row: what it holds after a reset, and the bits a program can
@@ -142,6 +144,21 @@ typedef struct uart {
     nh_time quiet;       /* last change of the line, or end of the last frame */
     bool may_tell;       /* a byte has come since the last time-out */
 } uart;
+
+/* What the USB port and the computer at its other end have agreed on */
+typedef struct usb_port {
+    bool attached, pulls, configured;
+    uint8_t address, next_address;
+    uint8_t token, endpoint; /* of the transaction under way; 0: none for this device */
+    uint8_t in[64], out[64]; /* to and from the computer */
+    uint8_t in_count, out_first, out_count;
+    bool in_ready; /* the computer may fetch it */
+    bool toggle_in, toggle_out, toggle_control;
+    enum { CONTROL_IDLE, CONTROL_SENDS, CONTROL_TAKES, CONTROL_AGREES, CONTROL_STALLS } control;
+    uint8_t reply[128], reply_count, reply_at, sent;
+    uint32_t slow;       /* frames in a row for which the clock was too slow */
+    bool download, held; /* what the lines RTS and DTR of the serial port have asked for */
+} usb_port;
 
 typedef struct ledc_timer {
     bool runs, asked; /* asked: settings wait for the end of the period */
@@ -200,6 +217,7 @@ typedef struct chip {
     uint32_t system[SYSTEM_WORDS], matrix[MATRIX_WORDS], rtc[RTC_WORDS];
     uint32_t gpio[GPIO_WORDS], mux[MUX_WORDS];
     uint32_t usb[USB_WORDS];
+    usb_port port;
     uint32_t heard;    /* pads to which something listens */
     uint32_t inputs;   /* levels of the inputs in listeners[] */
     uint32_t gpio_was; /* bit = pad: the level seen when an edge was last looked for */

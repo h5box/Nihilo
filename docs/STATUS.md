@@ -125,15 +125,20 @@ SoftUART does just that, so here it sends only its first byte; whether the chip 
 
 **ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a
 chip. The radio is not there. The model has the core at 80 MHz or less, interrupts, both UARTs, the
-system timer, watchdogs, pins, the PWM, single conversions of ADC1 and resets; every other unit and
-register it refuses with a message: 160 MHz, the I2C unit, SPI, DMA, RMT, CAN, USB, sleep modes, the
+system timer, watchdogs, pins, the PWM, single conversions of ADC1, the USB serial port and resets; every
+other unit and register it refuses with a message: 160 MHz, the I2C unit, SPI, DMA, RMT, CAN, JTAG and
+downloads over USB, the greeting of the ROM there, sleep modes, the
 timers of the timer groups, code in the RAM, writing flash, user mode, drive strengths of the outputs, a
 reset of the core alone; of the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of
 the ADC its second converter, series of conversions, thresholds and attenuations other than 12 dB. The
 calibration of the ADC is not in the manual: places in the eFuses, analog registers and the curve are
 those of Espressif's ESP-IDF, and model and driver share them, so a misreading of that source would not
 show. A source too weak for the sampling time is not noticed. The chip cannot measure its supply, so
-`hal_supply_mv()` is missing and `hal_adc_read()` takes it for 3.3 V. That
+`hal_supply_mv()` is missing and `hal_adc_read()` takes it for 3.3 V. The USB port has been tried with
+`world/computer` alone, which is written after the standard but is ours too; what the chip says about itself is
+compared with a listing from a real one. The computer knows no hubs and no suspend, and leaves a device alone
+after three attempts, until it is plugged in again. A board that leads the wires straight to a socket does not
+pass `fab`: they need a spark clamp of low capacitance, and there is no package of one yet. That
 `hal_half_write()` lets go of the wire within 2 us holds as long as no interrupt comes in between. The
 times are more approximate than those of other chips: Espressif publishes no table of instructions,
 and what it costs to fill the cache from the flash is left out, so the program is slower at its first

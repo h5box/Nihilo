@@ -199,6 +199,14 @@ enum {
 #define APB_CLK_SEL 1u
 
 /* USB serial port, chapter 30 */
+#define USB_EP1 REG(0x60043000)
+#define USB_EP1_CONF REG(0x60043004)
+#define USB_WR_DONE BIT(0)
+#define USB_IN_FREE BIT(1)
+#define USB_OUT_AVAIL BIT(2)
+#define USB_INT_RAW REG(0x60043008)
+#define USB_INT_CLR REG(0x60043014)
+#define USB_SOF BIT(1)
 #define USB_CONF0 REG(0x60043018)
 #define PAD_PULL_OVERRIDE BIT(8)
 #define DP_PULLUP BIT(9)

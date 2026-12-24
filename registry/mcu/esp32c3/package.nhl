@@ -75,6 +75,9 @@ part Esp32c3Mini1 {
         map IO3 ADC1 channel 3
         map IO4 ADC1 channel 4
     }
+    function usbfs dp dm {
+        map IO19 IO18 USB
+    }
     function pwm out {
         map LEDC0 channel 0 { out any }
         map LEDC1 channel 1 { out any }
@@ -88,12 +91,14 @@ part Esp32c3Mini1 {
     // The manual says 136 kHz and no more; the range is an estimate.
     stimulus slow-clock 136kHz 95kHz..177kHz bench 95kHz..177kHz "low-speed oscillator, which clocks the watchdog"
     stimulus adc-error 0 -1..1 bench -1..1 "1: the analog inputs read 35 mV too much, the most that the datasheet allows"
+    // 1.425 to 1.575 kohm after USB 2.0, table 7-7; the port switches it on.
+    model { switch usb-pull 3V3 IO19 ron 1.5kohm roff 10M }
     behavior "soc.c" { symbol esp32c3; supply 3V3 on 2.8V off 2.7V }
     mcu {
         isa rv32imc
         flash 4096KiB at 0x42000000
         ram 384KiB at 0x3fc80000
-        startup "fw/startup.c" "fw/hal.c" "fw/uart.c" "fw/half.c" "fw/i2c.c" "fw/pwm.c" "fw/adc.c"
+        startup "fw/startup.c" "fw/hal.c" "fw/uart.c" "fw/half.c" "fw/i2c.c" "fw/pwm.c" "fw/adc.c" "fw/usb.c"
         linker-script "fw/link.ld"
         include "fw"
         cflags "-Os"

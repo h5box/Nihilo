@@ -31,6 +31,7 @@ static void watchdogs_silence(chip *c);
 /* Later parts use the names of register bits that earlier ones define. */
 /* clang-format off */
 #include "soc/core.c"
+#include "soc/usb.c"
 #include "soc/pins.c"
 #include "soc/uart.c"
 #include "soc/time.c"
@@ -121,6 +122,9 @@ static void happens(nh_part *p, chip *c, int what) {
     case WAIT_ADC:
         adc_due(c);
         break;
+    case WAIT_USB:
+        usb_due(c);
+        break;
     case WAIT_START:
         start_due(p, c);
         break;
@@ -194,6 +198,7 @@ static void unit_reset(nh_part *p, chip *c, int n) {
         timg_reset(c, n - U_TIMG0);
         break;
     case U_USB:
+        usb_reset(p, c);
         pads_changed(p, c);
         break;
     case U_LEDC:
@@ -211,16 +216,19 @@ static void unit_reset(nh_part *p, chip *c, int n) {
     }
 }
 
-/* All but the RTC. The reset may cut a frame of a UART short, which is no fault. */
+/* All but the RTC. The reset may cut a frame of a UART short, which is no fault. One that comes over USB
+ * leaves the USB port as it is, or the computer would lose it. */
 static void units_reset(nh_part *p, chip *c) {
+    uint32_t stays = BIT(U_RTC) | BIT(U_SYSTEM) | (c->cause == RESET_USB_UART ? BIT(U_USB) : 0);
     memset(c->uarts, 0, sizeof c->uarts);
     unit_values(c, U_SYSTEM);
     for (int n = 0; n < UNITS; n++)
-        if (n != U_RTC && n != U_SYSTEM)
+        if (!(stays & BIT(n)))
             unit_values(c, n);
     for (int n = 0; n < UNITS; n++)
-        if (n != U_RTC && n != U_SYSTEM)
+        if (!(stays & BIT(n)))
             unit_reset(p, c, n);
+    usb_irqs(c);
 }
 
 static void system_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint32_t value) {
@@ -251,6 +259,8 @@ static uint32_t unit_shows(nh_part *p, chip *c, int n, uint32_t at) {
         return ledc_reads(c, at);
     case U_ADC:
         return adc_reads(c);
+    case U_USB:
+        return usb_reads(p, c, at);
     default: /* the timer groups; the others have none of this kind */
         return c->timg[n - U_TIMG0][TG_INT_RAW] & c->timg[n - U_TIMG0][TG_INT_ENA];
     }
@@ -282,7 +292,9 @@ static void unit_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
         timg_wrote(p, c, n - U_TIMG0, at, old, value);
         break;
     case U_USB:
-        pads_changed(p, c);
+        usb_wrote(p, c, at, value);
+        if (at == USB_CONF0)
+            pads_changed(p, c);
         break;
     case U_LEDC:
         ledc_wrote(p, c, at, old, value);
@@ -502,6 +514,14 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
     settle(p, c);
 }
 
+static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
+    chip *c = state;
+    (void)port;
+    begin(p, c);
+    usb_heard(p, c, m);
+    settle(p, c);
+}
+
 static void power(nh_part *p, void *state, bool on) {
     chip *c = state;
     if (!on)
@@ -522,4 +542,5 @@ const nh_model esp32c3 = {
     .wake = wake,
     .edge = edge,
     .stimulus = stimulus,
+    .heard = heard,
 };
