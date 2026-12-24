@@ -55,9 +55,23 @@ jobs:
       NIHILO_PYTHON: ${{ github.workspace }}/.venv/bin/python
     steps:
       - uses: actions/checkout@v6
+      # The mirrors are slow at times, so what has come once is kept for a month.
+      - id: this
+        run: echo "month=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/packages
+            ~/.cache/pip
+            ~/.cache/ms-playwright
+          key: referees-${{ steps.this.outputs.month }}-${{ hashFiles('.github/workflows/ci.yml') }}
+          restore-keys: referees-
       - name: Compiler and referees
-        timeout-minutes: 15
+        timeout-minutes: 45
         run: |
+          mkdir -p ~/packages/partial
+          printf '%s\n' "Dir::Cache::archives \"$HOME/packages\";" 'APT::Keep-Downloaded-Packages "true";' 'Acquire::Retries "3";' |
+            sudo tee /etc/apt/apt.conf.d/90packages
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends clang-18 lld-18 \
             ngspice qemu-user qemu-system-misc kicad kicad-demos gerbv poppler-utils
@@ -67,6 +81,8 @@ jobs:
           sudo npm install --global playwright@1.63.0
           npx playwright@1.63.0 install --with-deps chromium
           echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
+          # For whoever puts them away.
+          sudo chown -R "$USER" ~/packages
       - uses: actions/cache@v5
         with:
           path: ~/.cargo/registry
