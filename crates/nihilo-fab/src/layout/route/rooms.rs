@@ -4,8 +4,8 @@
 
 use super::raster::Raster;
 use super::scene::{CLEAR_OF_KEEPOUT, Kind, Scene, Sheets};
-use nihilo_geom::{Point, Rect, Shape, classes};
-use nihilo_ir::{Copper, Design, NetId, PartId};
+use nihilo_geom::{Point, Rect, Shape, classes, contains, grow, union};
+use nihilo_ir::{Copper, Design, NetId, PartId, Polygon};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -24,6 +24,8 @@ const CONTACT_MM2: f64 = 1.5;
 const THROUGH_MM: f64 = 5.0;
 /// Of the width that a way should have; from there on it needs no help from the other side.
 const ENOUGH: f64 = 0.9;
+/// Curves are drawn as closely as this.
+const ERROR_MM: f64 = 0.01;
 /// What a step of others through a room costs beyond its length.
 pub const TOLL: u16 = 60;
 
@@ -69,10 +71,11 @@ pub fn rooms(d: &Design, s: &Scene) -> Vec<Room> {
     heavy.sort_by_key(|(net, _, _, contacts)| (contacts.len(), *net));
     let mut out: Vec<Room> = Vec::new();
     for (net, amps, width, contacts) in heavy {
-        let map = Map::new(s, net, (SPARE * width).min(WIDEST_MM), &out);
+        let vias = classes::vias_for(&d.board, amps);
+        let map = Map::new(s, net, (SPARE * width).min(WIDEST_MM), vias, &out);
         let (areas, changes) = map.join(s, &contacts);
         if !areas.is_empty() {
-            out.push(Room { net, vias: classes::vias_for(&d.board, amps), areas, changes });
+            out.push(Room { net, vias, areas, changes });
         }
     }
     out
@@ -99,22 +102,26 @@ struct Map {
     layers: [Copper; 2],
     /// Half the width by place, one side after the other; negative where nothing fits.
     half: Vec<f64>,
+    /// What a way needs, and what a place needs that has room for all vias.
     most: f64,
+    bundle: f64,
 }
 
 impl Map {
-    fn new(s: &Scene, net: NetId, width: f64, others: &[Room]) -> Map {
+    fn new(s: &Scene, net: NetId, width: f64, vias: usize, others: &[Room]) -> Map {
         let (b, r) = (s.board, &s.board.rules);
         let step = STEP_MM.max((b.width_mm * b.height_mm / MOST_PLACES).sqrt());
         let count = |mm: f64| (mm / step).floor() as usize + 1;
         let (nx, ny, most) = (count(b.width_mm), count(b.height_mm), width / 2.0);
         let layers = [Copper::TOP, Copper(b.layers - 1)];
-        let mut m = Map { step, nx, ny, layers, half: vec![most; 2 * nx * ny], most };
+        let bundle = (vias as f64).sqrt() * s.vias_apart() / 2.0;
+        let far = most.max(bundle);
+        let mut m = Map { step, nx, ny, layers, half: vec![far; 2 * nx * ny], most, bundle };
         for k in 0..nx * ny {
             let p = m.point(k);
-            if !s.inside(p, most) {
+            if !s.inside(p, far) {
                 // Halves the way to the widest that stays away from the edge.
-                let (mut fits, mut not) = (-1.0, most);
+                let (mut fits, mut not) = (-1.0, far);
                 while s.inside(p, 0.0) && not - fits > 0.01 {
                     let half = (fits + not) / 2.0;
                     if s.inside(p, half) { fits = half } else { not = half }
@@ -162,7 +169,7 @@ impl Map {
     }
 
     fn keep(&mut self, s: &Shape, on: Sheets, gap: f64) {
-        for k in self.around(s, self.most + gap) {
+        for k in self.around(s, self.most.max(self.bundle) + gap) {
             let half = s.distance_to(self.point(k)) - gap;
             for side in 0..2 {
                 if on.has(self.layers[side].index()) {
@@ -202,7 +209,9 @@ impl Map {
             for w in way.windows(2) {
                 if w[1] == other(w[0]) {
                     changes.push(Shape::disc(self.point(w[0]), 0.0));
-                    let both = [w[0], w[1]].map(|k| (self.layers[k / side], Shape::disc(self.point(k), 2.0 * wide(k))));
+                    let both = [w[0], w[1]].map(|k| {
+                        (self.layers[k / side], Shape::disc(self.point(k), 2.0 * self.half[k].min(self.bundle.max(self.most)).max(least)))
+                    });
                     areas.extend(both);
                     continue;
                 }
@@ -220,6 +229,16 @@ impl Map {
                 }
             }
             if narrow {
+                // On to the middle of the pads, where vias can go through the largest.
+                for (end, contact) in [(way[0], reached), (way[way.len() - 1], at[way[way.len() - 1]])] {
+                    let Some(pads) = contact.checked_sub(1).map(|c| &contacts[c]) else { continue };
+                    if let Some(p) = pads.iter().map(|i| &s.pads[*i]).find(|p| p.open) {
+                        let room = self.room(other(end) / side, self.point(end), p.at);
+                        if room >= least {
+                            areas.push((self.layers[other(end) / side], Shape::stroke(self.point(end), p.at, 2.0 * room)));
+                        }
+                    }
+                }
                 (torn[reached - 1], torn[at[way[way.len() - 1]].max(1) - 1]) = (true, true);
             }
             tree.extend(&way);
@@ -245,15 +264,39 @@ impl Map {
                 }
                 for l in (0..2).filter(|l| [a, b].iter().all(|p| p.on.has(self.layers[*l].index()))) {
                     // As wide as there is room: current of others may pass here as well.
-                    let long = (b.at.0 - a.at.0).hypot(b.at.1 - a.at.1);
-                    let count = (long / self.step).ceil().max(1.0);
-                    let at = |i: f64| (a.at.0 + (b.at.0 - a.at.0) * i / count, a.at.1 + (b.at.1 - a.at.1) * i / count);
-                    let room = (0..=count as usize).map(|i| self.half[l * side + self.nearest(at(i as f64))]).fold(self.most, f64::min);
+                    let room = self.room(l, a.at, b.at);
                     areas.push((self.layers[l], Shape::stroke(a.at, b.at, 2.0 * room.max(width / 2.0))));
                 }
             }
         }
+        let corners = self.corners(&areas, s, contacts);
+        areas.extend(corners);
         (areas, changes)
+    }
+
+    /// What is missing where areas of the net meet: all of the current crowds at the inner corner,
+    /// so it gets round, as wide as half a way.
+    fn corners(&self, areas: &[(Copper, Shape)], s: &Scene, contacts: &[Vec<usize>]) -> Vec<(Copper, Shape)> {
+        let (side, by) = (self.side(), self.most / 2.0);
+        let mut out = Vec::new();
+        for (l, layer) in self.layers.into_iter().enumerate() {
+            let pads = contacts.iter().flatten().map(|i| &s.pads[*i]).filter(|p| p.on.has(layer.index())).map(|p| p.shape.clone());
+            let there: Vec<Shape> = areas.iter().filter(|(c, _)| *c == layer).map(|(_, a)| a.clone()).chain(pads).collect();
+            let polygons: Vec<Polygon> = there.iter().map(|a| Polygon { outer: a.polygon(ERROR_MM), holes: Vec::new() }).collect();
+            let round = grow(&grow(&union(&polygons, &[]), by), -by);
+            let inside = |p: Point| contains(&round, p);
+            let new = (0..side).filter(|k| self.half[l * side + k] >= self.step && inside(self.point(*k)));
+            let new = new.filter(|k| there.iter().all(|a| a.distance_to(self.point(*k)) > 0.0));
+            out.extend(new.map(|k| (layer, Shape::disc(self.point(k), 2.0 * self.step))));
+        }
+        out
+    }
+
+    /// Half the width that a straight way can have on one side of the board.
+    fn room(&self, l: usize, a: Point, b: Point) -> f64 {
+        let count = ((b.0 - a.0).hypot(b.1 - a.1) / self.step).ceil().max(1.0);
+        let at = |i: f64| (a.0 + (b.0 - a.0) * i / count, a.1 + (b.1 - a.1) * i / count);
+        (0..=count as usize).map(|i| self.half[l * self.side() + self.nearest(at(i as f64))]).fold(self.most, f64::min)
     }
 
     /// The best way from what is joined to the next contact, from its end. A narrow place costs
@@ -298,7 +341,9 @@ impl Map {
                 }
             }
             let q = (k + side) % (2 * side);
-            offer(q, THROUGH_MM / self.most.powi(2) + STEP_MM / half(q).min(half(k)).powi(2));
+            // Where there is room for a few vias only, each of them carries more.
+            let crowd = (self.bundle / self.half[q].min(self.half[k]).max(least)).max(1.0);
+            offer(q, THROUGH_MM / self.most.powi(2) * crowd.powi(4));
         }
         None
     }

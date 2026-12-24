@@ -10,6 +10,7 @@ mod raster;
 mod rooms;
 pub(crate) mod scene;
 mod search;
+mod taps;
 #[cfg(test)]
 pub(crate) mod trial;
 mod zone;
@@ -20,22 +21,28 @@ use negotiate::Router;
 use nihilo_ir::{Design, Layout, Placement, Pour};
 use scene::{Role, Scene};
 use search::{MOST_LAYERS, Prices};
+use taps::Split;
 
 /// A layout without letters: tracks, vias, areas, and the connections that
 /// could not be made. `placements` ascend by part and do not clash. Another seed
 /// gives another attempt of the same quality.
 pub fn route(d: &Design, placements: Vec<Placement>, seed: u64) -> Layout {
     let mut l = Layout { placements, ..Layout::default() };
-    let scene = Scene::new(d, &l.placements);
+    let split = Split::new(d);
+    let d = &split.design;
+    let mut scene = Scene::new(d, &l.placements);
+    let stubs = split.open(&mut scene, &l.placements);
     let mut router = Router::new(&scene, prices(seed, &scene.roles));
     let mut order: Vec<usize> = (0..router.nets.len()).collect();
     order.sort_by_key(|n| lot(seed, *n as u64));
     router.run(&order);
     draw::draw(&router, &mut l);
+    l.tracks.extend(stubs);
     let fills = fill(d, &scene, &l);
     l.unrouted = missing(&scene, &l, &fills);
     let pours = fills.into_iter().filter(|f| !f.polygons.is_empty());
     l.pours = pours.map(|f| Pour { net: f.net, layer: f.layer, polygons: f.polygons }).collect();
+    split.close(&scene, &mut l);
     l
 }
 

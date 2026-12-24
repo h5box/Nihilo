@@ -306,9 +306,7 @@ impl Router<'_> {
             room.nodes(&self.raster, 0.0).iter().for_each(|k| bare[*k as usize] = false);
             spare(self.scene, &self.raster, room.net, &mut bare);
             let mut s = Stitcher::new(self, n, &bare, vec![0, self.raster.layers - 1]);
-            // Ground inside stays in one piece between the holes.
-            let rules = &self.scene.board.rules;
-            let apart = 2.0 * (self.scene.via_reach() + rules.clearance_mm) + rules.power_track_mm.max(rules.track_mm);
+            let apart = self.scene.vias_apart();
             room.changes.iter().for_each(|place| s.bundle(place, room.vias, apart));
             let new = s.new;
             self.pierce(n, new);

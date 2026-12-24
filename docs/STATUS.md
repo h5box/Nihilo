@@ -37,13 +37,15 @@ way there:
   and the rule check holds the distances and looks at pairs (F010, F023). Of these
   the router reads `amps` only: it does not keep the larger distances by voltage, and lays no
   pairs. A part whose pads are too small or too crowded for its current gets the width that there
-  is room for; P003 tells how warm that becomes. KiCad's
+  is room for; P003 tells how warm that becomes, and only where a run or `amps` lets it know the
+  current. Of 24 made up boards with one or three half bridges and shunts, laid out by our own
+  placer, which does not know of the areas, all were complete and without a fault, but copper got
+  more than 30 K warmer than the board in 2 of 12 for 3 and 4 A and in 7 of 12 for 8 and 10 A, where parts
+  stood too close; `crates/nihilo-fab/tests/power.rs` makes such boards. KiCad's
   project has the distances by voltage as rules, but not the pairs, whose names KiCad wants to end
   in P and N. What a machine of several boards costs can be calculated (`machine_cost`), but no
   command asks for it before there are machines. Pads of one part are
   taken to be as far apart as their voltage needs.
-- `sense` is checked on the copper (F024), but the router does not read it yet: a board with it has to
-  wait for that.
 - Impedance of pairs is calculated from the field in their cross section, within 1 % of published
   solutions; the solder mask in it is an estimate, no factory's test strip was measured, and such
   boards are not ordered with impedance control. No other field is solved: heat, edges and

@@ -603,15 +603,20 @@ pub struct Footprint {
 pub const THERMAL_DRILL_MM: f64 = 0.3;
 
 impl Footprint {
-    /// Whether a pad lies below the chip to lead its heat away: on the surface, more than
-    /// twice as large as every other one, with pins on two opposite sides of it.
+    /// Whether a pad is by far the largest of its part: on the surface, and more than twice as
+    /// large as every other one.
+    pub fn is_tab(&self, pad: &Pad) -> bool {
+        let mut others = self.pads.iter().filter(|p| p.kind == PadKind::Smd && p.num != pad.num).peekable();
+        pad.kind == PadKind::Smd && others.peek().is_some() && others.all(|p| 2.0 * p.w * p.h < pad.w * pad.h)
+    }
+
+    /// Whether a pad lies below the chip to lead its heat away: a tab with pins on two opposite
+    /// sides of it.
     pub fn is_thermal(&self, pad: &Pad) -> bool {
         let others = || self.pads.iter().filter(|p| p.kind == PadKind::Smd && p.num != pad.num);
         let beyond = |side: f64, at: fn(&Pad) -> f64, half: f64| others().any(|p| side * (at(p) - at(pad)) > half);
         let between = |at: fn(&Pad) -> f64, half: f64| beyond(1.0, at, half) && beyond(-1.0, at, half);
-        pad.kind == PadKind::Smd
-            && others().all(|p| 2.0 * p.w * p.h < pad.w * pad.h)
-            && (between(|p| p.x, pad.w / 2.0) || between(|p| p.y, pad.h / 2.0))
+        self.is_tab(pad) && (between(|p| p.x, pad.w / 2.0) || between(|p| p.y, pad.h / 2.0))
     }
 }
 

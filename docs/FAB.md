@@ -264,7 +264,15 @@ that get least warm: parts with at least 1.5 mm2 of pads on the net. The room is
 than IPC-2221 asks for 10 K, up to 10 mm, and goes to both sides where one is too narrow, with
 as many vias as the current needs around the pads where it changes the side. Tracks of others may
 cross it, for a price. Its pads with a hole are joined solidly, as a spoke would be the
-narrowest place. Whether the copper suffices is told by the computed temperature, P003.
+narrowest place. Where the current has to change the side at the tab of a transistor, by far the
+largest pad of its part, vias with holes of up to 0.3 mm go into the tab itself: beside it there is
+seldom room for enough of them. Opinions differ about that. TI does it (SLVA959B) and ST warns only
+of large holes (AN6217); Wolfspeed advises against it for D2PAK, as solder runs into the holes.
+Whether the copper suffices is told by the computed temperature, P003.
+
+**Pins that measure** (`sense`) are nets of their own while tracks are laid: each ends in a short
+track that leaves the pad named after `at`, on the side of the other pads of that part if there is
+room, and all other copper of the net keeps its distance to it as to any other net.
 
 **Tracks** end in the middle of pads. None runs between two surface pads of a part that are
 closer than `track` + 2 x `clearance`, whatever its net: it would look like a solder bridge.

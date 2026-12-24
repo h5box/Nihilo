@@ -4,6 +4,7 @@
 use super::route::scene::{CLEAR_OF_KEEPOUT, Role, Scene, Terminal};
 use nihilo_geom::{Point, Rect, Shape, contains, copper, distance, edges, grow, intersect, place, subtract, union};
 use nihilo_ir::{Copper, Design, Layout, NetId, Polygon, Track};
+use std::collections::BTreeMap;
 
 /// How far the rim of an area may be from the ideal curve, always inwards.
 const ERROR_MM: f64 = 0.005;
@@ -77,6 +78,15 @@ pub fn are_one(a: &[Polygon], b: &[Polygon], half: f64) -> bool {
     let (a, b, both) = (within(a), within(b), within(&union(a, b)));
     let holds = |one: &Polygon, some: &[Polygon]| !intersect(std::slice::from_ref(one), some).is_empty();
     both.iter().any(|one| holds(one, &a) && holds(one, &b))
+}
+
+/// The first and the last side of the rim to which side `i` belongs; `rims` ascends.
+fn first_of(rims: &[usize], i: usize) -> usize {
+    rims.partition_point(|r| *r < rims[i])
+}
+
+fn last_of(rims: &[usize], i: usize) -> usize {
+    rims.partition_point(|r| *r <= rims[i]) - 1
 }
 
 struct Filler<'a> {
@@ -203,13 +213,32 @@ impl<'a> Filler<'a> {
             let open = (q.0 - p.0).hypot(q.1 - p.1) < too_narrow && own.iter().all(|s| s.distance_to_segment(p, q) > 0.0);
             open.then(|| Shape::stroke(p, q, r.clearance_mm))
         };
+        // A rim is many short sides. A passage along it has one bar where it is narrowest.
+        let ring = |j: usize| rims[j - first_side];
+        let beside = |j: usize| {
+            let first = if j > rims_of_others && ring(j - 1) == ring(j) { j - 1 } else { last_of(&rims, j - first_side) + first_side };
+            let next = if j + 1 < around.len() && ring(j + 1) == ring(j) { j + 1 } else { first_of(&rims, j - first_side) + first_side };
+            (first, next)
+        };
         for (i, a) in around[..first_side].iter().enumerate() {
             let near = bounds[i].grown(too_narrow);
-            for j in (i + 1..around.len()).filter(|j| near.touches(&bounds[*j])) {
+            let sides = (i + 1..around.len()).filter(|j| near.touches(&bounds[*j]));
+            let open: BTreeMap<usize, (f64, Shape)> =
+                sides.filter_map(|j| Some((j, (a.distance(&around[j]), across(a, &around[j])?)))).collect();
+            let narrower = |j: &usize, than: (f64, usize)| open.get(j).is_some_and(|(gap, _)| (*gap, *j) < than);
+            for (j, (gap, bar)) in &open {
                 // A pad or track in the area of another net has the same rim as that area: what is
                 // open between them is only what their curves err by.
-                let one_rim = j >= rims_of_others && a.distance(&around[j]) < 4.0 * ERROR_MM;
-                out.extend(across(a, &around[j]).filter(|_| !one_rim).map(|bar| (bar, [i, j])));
+                if *j >= rims_of_others && *gap < 4.0 * ERROR_MM {
+                    continue;
+                }
+                if *j >= rims_of_others {
+                    let (before, after) = beside(*j);
+                    if [before, after].iter().any(|k| k != j && narrower(k, (*gap, *j))) {
+                        continue;
+                    }
+                }
+                out.push((bar.clone(), [i, *j]));
             }
         }
         // A bar may leave a narrow passage between itself and a third thing, not between

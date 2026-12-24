@@ -10,14 +10,14 @@ mod boards;
 #[allow(dead_code)]
 mod paper;
 
-use nihilo_fab::{LayoutOptions, drc, layout};
-use nihilo_geom::{Shape, classes, copper, distance, grow, place, union};
+use nihilo_fab::{LayoutOptions, drc, layout, route};
+
 use nihilo_ir::*;
 use std::path::Path;
 
 /// A bridge after a common package of 5 x 6 mm with its shunts, wires, capacitors, and a chip
 /// that drives and measures it.
-fn bridge(layers: u8, phases: usize, amps: f64) -> Design {
+fn bridge(layers: u8, phases: usize, amps: f64, senses: bool) -> Design {
     let mut s = String::from("net V3 3.3V\nnet GND ground\n");
     s += &format!(
         "net VBUS 24V amps {amps}A\nin: Wire\nin.P -- VBUS\nback: Wire\nback.P -- GND\nbulk: Tank\nbulk.P -- VBUS\nbulk.N -- GND\n"
@@ -34,6 +34,10 @@ fn bridge(layers: u8, phases: usize, amps: f64) -> Design {
         s += &format!("u.P{} -- rh{i}: Res(22) -- h{i}.G\nu.P{} -- rl{i}: Res(22) -- l{i}.G\n", p(0), p(1));
         s += &format!("u.P{} -- PH{i}\nu.P{} -- rf{i}: Res(100) -- LOW{i}\nu.P{} -- cf{i}: Cap(1nF) -- GND\n", p(2), p(3), p(3));
         s += &format!("u.P{} -- rd{i}: Res(1k) -- dl{i}: Led(green) -- GND\n", p(4));
+        s += &format!("u.P{} -- GND\n", p(5));
+        if senses {
+            s += &format!("sense rf{i}.B at r{i}.A\nsense u.P{} at r{i}.B\n", p(5));
+        }
         s += &format!("VBUS -- ca{i}: Cap(100nF) {{ near h{i}.D within 8mm }} -- GND\n");
     }
     let pins: String = (1..=48).map(|i| format!("pin {i} P{i} passive\n")).collect();
@@ -64,59 +68,61 @@ fn bridge(layers: u8, phases: usize, amps: f64) -> Design {
     boards::device(&format!("use passive, connector/header, led/indicator\n{parts}\ndevice T {{\n{s}\n{board}\n}}"))
 }
 
-/// For every two pads the widest track, in steps of a tenth, that would find its way over the
-/// copper of a net in one layer from one to the other.
-fn widths_between(copper: &[Polygon], pads: &[Shape]) -> Vec<Vec<f64>> {
-    let mut out = vec![vec![0.0; pads.len()]; pads.len()];
-    let mut width = 0.2;
-    let mut slim = grow(copper, -width / 2.0);
-    while !slim.is_empty() {
-        for piece in &slim {
-            let near = |s: &Shape| distance(std::slice::from_ref(piece), s) <= width / 2.0;
-            let held: Vec<usize> = (0..pads.len()).filter(|i| near(&pads[*i])).collect();
-            held.iter().for_each(|a| held.iter().for_each(|b| out[*a][*b] = width));
-        }
-        width *= 1.1;
-        slim = grow(copper, -width / 2.0);
+/// What is said about the copper of a net that carries a current from one pin to another: as `nihilo_physics` finds the current in the copper, which knows nothing
+/// of how the router set areas aside.
+fn heat_of(d: &Design, l: &Layout, net: NetId, from: PinRef, to: PinRef, amps: f64) -> Vec<Diag> {
+    // Only supplies are looked at with stated currents.
+    let mut d = d.clone();
+    d.nets[net].kind = NetKind::Power;
+    let rails = nihilo_physics::rail_drop(&d, l, &[(from, -amps), (to, amps)]);
+    let rails: Vec<RailDrop> = rails.into_iter().filter(|r| r.net == net).collect();
+    assert!(!rails.is_empty(), "nothing carries the current of {}", d.nets[net].name);
+    let report = PhysicsReport { rails, ..PhysicsReport::default() };
+    nihilo_physics::findings(&d, &report).0.into_iter().filter(|f| f.code == "P003").collect()
+}
+
+fn pin(d: &Design, part: &str, name: &str) -> PinRef {
+    let part = d.parts.iter().position(|p| p.path == part).unwrap();
+    PinRef { part, pin: d.def(part).pins.iter().position(|p| p.name == name).unwrap() }
+}
+
+/// Layers, bridges, amperes, and places that the product's own placer found, kept so that the
+/// router is measured alone.
+const BOARDS: [(u8, usize, f64, &str); 4] = [
+    (4, 3, 4.0, include_str!("power/4-layers-3-bridges-4-amps.json")),
+    (4, 3, 10.0, include_str!("power/4-layers-3-bridges-10-amps.json")),
+    (2, 1, 3.0, include_str!("power/2-layers-1-bridges-3-amps.json")),
+    (2, 1, 8.0, include_str!("power/2-layers-1-bridges-8-amps.json")),
+];
+
+/// `cargo test --release --test power places -- --ignored` writes the places anew.
+#[test]
+#[ignore = "writes files of this test"]
+fn places() {
+    for (layers, phases, amps, _) in BOARDS {
+        let l = layout(&bridge(layers, phases, amps, false), &LayoutOptions { seed: 0, effort: 1 });
+        let l = l.unwrap_or_else(|e| panic!("{}", e.0[0].message));
+        let file = format!("tests/power/{layers}-layers-{phases}-bridges-{amps}-amps.json");
+        let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(file);
+        std::fs::write(file, serde_json::to_string(&l.placements).unwrap()).unwrap();
     }
-    out
 }
 
-/// The least width, all layers together, on the way of a net from each contact to the one that
-/// it reaches best. A way that changes the layer in between is not seen.
-fn narrowest(d: &Design, l: &Layout, net: NetId) -> f64 {
-    let pads = |p: &Placement| {
-        let fp = d.footprint(p.part);
-        let big = fp.pads.iter().filter(|x| d.pad_net(p.part, x) == Some(net) && x.w * x.h > 1.7).map(|x| place::pad(p, x));
-        // The three sources of a transistor lie side by side: any of them.
-        let small = fp.pads.iter().filter(|x| d.pad_net(p.part, x) == Some(net) && fp.name == "TDSON-8" && x.num != "5");
-        big.chain(small.map(|x| place::pad(p, x)).take(1)).next()
-    };
-    let contacts: Vec<Shape> = l.placements.iter().filter_map(pads).collect();
-    let layers = d.board.coppers().map(|c| {
-        let areas: Vec<Polygon> = l.pours.iter().filter(|p| p.net == net && p.layer == c).flat_map(|p| p.polygons.clone()).collect();
-        widths_between(&union(&copper::of_net(d, l, c, net), &areas), &contacts)
-    });
-    let layers: Vec<Vec<Vec<f64>>> = layers.collect();
-    let all = |a: usize, b: usize| layers.iter().map(|w| w[a][b]).sum::<f64>();
-    let of = |a: usize| (0..contacts.len()).filter(|b| *b != a).map(|b| all(a, b)).fold(0.0, f64::max);
-    (0..contacts.len()).map(of).fold(f64::INFINITY, f64::min)
-}
-
-/// Every net that carries much is as wide everywhere as IPC-2221 asks for 10 K, counted over
-/// all layers, and nothing is wrong with the board.
+/// No copper and no via gets too hot by the rule of the product (P003), whichever bridge carries
+/// all of the current. Pins that measure at the shunts have a way of their own there, `drc` sees
+/// to that, and nothing else is wrong with the board.
 #[test]
 fn currents_get_areas() {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("route-power");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::thread::scope(|s| {
-        for (layers, phases, amps) in [(4, 3, 4.0), (4, 3, 10.0), (2, 1, 3.0), (2, 1, 8.0)] {
+        for (layers, phases, amps, places) in BOARDS {
             let dir = &dir;
             s.spawn(move || {
                 let name = format!("{phases} bridges of {amps} A on {layers} layers");
-                let d = bridge(layers, phases, amps);
-                let l = layout(&d, &LayoutOptions { seed: 0, effort: 1 }).unwrap_or_else(|e| panic!("{name}: {}", e.0[0].message));
+                let d = bridge(layers, phases, amps, true);
+                let l = route(&d, serde_json::from_str(places).unwrap(), 0);
                 let file = name.replace(' ', "-") + ".json";
                 std::fs::write(dir.join(file), paper::numbers(&d, &l).to_string()).unwrap();
                 assert!(l.unrouted.is_empty(), "{name}: {:?}", l.unrouted);
@@ -124,13 +130,23 @@ fn currents_get_areas() {
                 assert!(found.is_empty(), "{name}: {found:#?}");
                 let wrong: Vec<_> = drc(&d, &l).0.into_iter().filter(|x| x.severity == Severity::Error).map(|x| x.message).collect();
                 assert!(wrong.is_empty(), "{name}: {wrong:#?}");
-                let must = classes::width_for_mm(&d.board, Copper::TOP, amps);
-                for (net, n) in d.nets.iter().enumerate().filter(|(_, n)| n.class.amps.is_some()) {
-                    let is = narrowest(&d, &l, net);
-                    let vias = l.vias.iter().filter(|v| v.net == net).count();
-                    println!("{name}: {} is {is:.2} mm wide of {must:.2} mm, {vias} vias", n.name);
-                    assert!(is >= must / 1.1, "{name}: {} is only {is:.2} mm wide, and {must:.2} mm are needed", n.name);
+                let mut hot: Vec<String> = Vec::new();
+                for i in 0..phases {
+                    let of = |part: &str, name: &str| pin(&d, &format!("{part}{i}"), name);
+                    let ways = [
+                        (pin(&d, "in", "P"), of("h", "D")),
+                        (of("h", "S"), of("w", "P")),
+                        (of("l", "D"), of("w", "P")),
+                        (of("l", "S"), of("r", "A")),
+                    ];
+                    for (from, to) in ways {
+                        let net = d.parts[from.part].pins[from.pin].unwrap();
+                        hot.extend(
+                            heat_of(&d, &l, net, from, to, amps).into_iter().filter(|f| f.severity == Severity::Error).map(|f| f.message),
+                        );
+                    }
                 }
+                assert!(hot.is_empty(), "{name}: {hot:#?}");
             });
         }
     });

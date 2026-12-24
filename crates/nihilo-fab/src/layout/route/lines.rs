@@ -3,10 +3,13 @@
 //! of the pins can miss it.
 
 use super::scene::{Kind, Scene, Sheets, Terminal};
+use nihilo_geom::Point;
 
 /// Largest distance between two lines, and the least one that is tried for the sake of pins.
 const PITCH_MM: f64 = 0.1;
 const FINEST_MM: f64 = 0.045;
+/// Per layer of the board. A larger board gets a coarser raster.
+const MOST_NODES: f64 = 4e6;
 /// Distances that are exactly kept must not fail by rounding.
 const ROUNDING: f64 = 1e-5;
 
@@ -19,10 +22,10 @@ pub struct Lines {
 
 impl Lines {
     /// Lines that are the wider apart the better, as long as every pin has one that leads
-    /// out of it; if that cannot be, those that serve the most pins. `least`: the smallest
-    /// distance that the size of the board allows.
-    pub fn new(s: &Scene, least: f64) -> Lines {
+    /// out of it; if that cannot be, those that serve the most pins.
+    pub fn new(s: &Scene) -> Lines {
         let r = &s.board.rules;
+        let least = (s.board.width_mm * s.board.height_mm / MOST_NODES).sqrt();
         // Tracks as close to each other as they may be lie on lines.
         let lane = r.track_mm + r.clearance_mm;
         let coarsest = (lane / PITCH_MM - 1e-6).ceil().max(1.0);
@@ -44,6 +47,12 @@ impl Lines {
             }
         }
         best.expect("the first distance is always tried").1
+    }
+
+    /// The place next to a point where two lines cross.
+    pub fn nearest(&self, p: Point) -> Point {
+        let line = |x: f64, first: f64| first + ((x - first) / self.pitch).round() * self.pitch;
+        (line(p.0, self.first[0]), line(p.1, self.first[1]))
     }
 }
 

@@ -1,7 +1,7 @@
 //! What the current, the voltage and the impedance of a net ask of its copper.
 
 use crate::impedance::Section;
-use nihilo_ir::{BoardSpec, Copper, Design, NetClass, NetId, NetPair};
+use nihilo_ir::{BoardSpec, Copper, Design, NetClass, NetId, NetPair, Pad, PartId};
 
 /// Kelvin by which a track may get warmer than the board around it.
 pub const WARMER_K: f64 = 10.0;
@@ -38,6 +38,14 @@ pub fn is_solid(board: &BoardSpec, class: &NetClass) -> bool {
     let r = &board.rules;
     let spoke = r.power_track_mm.max(r.track_mm);
     class.amps.is_some_and(|amps| width_for_mm(board, Copper::TOP, amps) > spoke)
+}
+
+/// Whether narrow holes may go through a pad, though solder runs into them: one that leads heat
+/// away, or the tab of a part through which much flows. Beside the tab there is seldom room for
+/// as many vias as the current needs (TI, SLVA959B, puts them below the transistors as well).
+pub fn takes_vias(d: &Design, part: PartId, pad: &Pad) -> bool {
+    let (fp, net) = (d.footprint(part), d.pad_net(part, pad));
+    fp.is_thermal(pad) || fp.is_tab(pad) && net.is_some_and(|n| is_solid(&d.board, &d.nets[n].class))
 }
 
 /// The most volts that can stand between two nets: one may be off while the other is at
