@@ -571,13 +571,15 @@ holds its last goal.
 ## Bodies and joints
 
 **The arm on its servos.** `world/so101` puts the bodies of an SO-101 on the shafts of six servos in a device. The joints
-feel each other a millisecond late. That a servo and its joint count in the same direction is how LeRobot
+feel each other a millisecond late, which this arm does not notice: as a machine, where its links stand in the source and the joints hear
+of each other within half a millisecond, every joint takes the same way within 0.06 degrees over 5 s
+(`nihilo-motion`, `tests/arm.rs`). That a servo and its joint count in the same direction is how LeRobot
 calibrates an arm; no document of the arm says it. The arm touches nothing: not itself, not the table.
 
 There is an engine for links and joints, and robot descriptions in MJCF and URDF can be read and written,
-and the motors of a machine move them, see "Machines". A loop that was tuned on ideal
-joints does not simply work on servos: with the gain that reaches eight goals of eight there, the simulated SO-101
-swings and reaches two, and with a third of it all eight.
+and the motors of a machine move them, see "Machines". What the servos and the electronics of an
+SO-101 make of a controller that was tuned on ideal joints has been
+[compared with MuJoCo](../docs/CONTROLLER.md).
 
 - Reduced joints have been fitted to servos computed in tests, not to a board with its firmware; `nihilo fit` has, see there. They know no
   dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond

@@ -313,6 +313,10 @@ an angle, a speed, an inertia and a constant torque with everything in them that
 stop. `nh_bodies_take` turns the speed that the circuit ends with into the mean torque of the motor, and after the step the
 shaft has that speed.
 
+A model that turns a shaft tells what drives as `nh_torque` and what rubs, losses of a gear among it, as `nh_friction`. Friction
+that a model works out itself and tells as a torque holds until it looks again, and by then the joint may have run against its stop: it
+is then thrown back.
+
 The arm of `registry/world/so101` does the same in a device: its six joints are shafts, on which servos hang, and the
 engine is asked every millisecond.
 
