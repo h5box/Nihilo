@@ -337,6 +337,12 @@ pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64>;
 pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalReport;
 /// Every supply net and ground, each in the scenario in which its copper loses most.
 pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop>;
+/// What copper adds to the voltage of every resistor through which a current is measured.
+pub fn shunts(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<ShuntReport>;
+/// Heat of switching transistors, coils and cables by formulas: `Leg`, `Fet`, `copper_watts`.
+pub mod losses;
+/// Copper under a current that does not last: `Strip`.
+pub mod pulse;
 pub fn edges(d: &Design, runs: &[SimReport]) -> Vec<EdgeReport>;
 pub fn emissions(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<EmissionReport>;
 /// Errors where a limit is broken, warnings where it is close.

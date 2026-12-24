@@ -898,6 +898,16 @@ enclosure, leave no copper below it on either side of the board, and cut slots a
 left the firmware can take off, by as much as a finished device reads too high beside a good
 thermometer after an hour.
 
+### P008 - Copper falsifies a measured current
+
+An amplifier takes the voltage of a shunt at a place that the measured current has yet to pass,
+or has already passed. Every millimetre of 35 um copper, 3 mm wide, adds 0.17 milliohm: a sixth of a
+shunt of one milliohm, and four tenths of a percent for each kelvin that the copper gets warmer.
+More than 1 % of the current is a warning, more than 10 % an error. Take the voltage at the inner
+edges of the two pads, between them, with a thin track for each side that carries nothing else,
+and lay both tracks beside each other to the amplifier. Where one side is ground, its tap must not
+simply go into the ground area: give the amplifier's negative input its own track to the pad.
+
 ## Reading boards back
 
 `nihilo decompile` tells with these what it could not read, what it assumed and what is left to

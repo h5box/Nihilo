@@ -259,6 +259,27 @@ the average that is reported.
 What is on for less than a second counts with its average over that second: while it is on,
 copper loses more than reported.
 
+## Measured currents
+
+A resistor of 0.1 ohm or less, with an analog input of another part on both of its nets, or on one
+and that part's ground on the other, measures a current. The input may sit behind a resistor of
+its own; what counts is where that hangs on the net. For each such pair of taps the potential of
+both nets is solved as above, with one difference: the current enters and leaves the shunt only
+where its body covers its pads. The rest of a pad is copper like a track, for there half a
+milliohm for each square is no longer nothing.
+
+`extra_volts` is what lies between resistor and taps on both sides together, each side with the
+scenario or busy second in which it is most; other currents in the same copper, those of the
+neighbouring phases in ground for example, are in it. `P008` compares it with `amps x ohms` in the
+scenario or second in which the shunt carries most. Against a strip whose squares can be counted
+it is 0.09 mV too low at 10 A, whatever the distance (3 % at 1 mm, 0.5 % at 5 mm), because the tap has a
+width.
+
+Left out: the solder on the free part of the pads, which makes the true mistake a third smaller
+at most; the inductance of shunt and loop; the resistor's own tolerance. A current that changes
+its direction, as in the phase of a motor, has an average of nothing, and a shunt of which the
+runs know no average is not judged.
+
 ## Pulses
 
 ### What is solved
@@ -296,7 +317,8 @@ within a transistor: packages do not say what they stand.
 What the two transistors of a leg between a supply `V` and ground turn into heat while they
 switch a current `I` that a coil keeps constant (`losses::Leg`). For power stages whose edges a
 simulation has averaged away, or before there is a simulation. The transistors are those of the
-simulator, with the parameters of their `model`; docs/ARCHITECTURE.md says which.
+simulator, with the parameters of their `model`: `vto`, `kp`, `lambda`, `rds`, `cgs`, `cgd`, `cds`
+and those of the body diode.
 
 - **Conduction**: `I` times the voltage at which the model carries `I`, for the share of the
   period in which it does. `kp` and `rds` change with the absolute temperature, `R ~ T^1.5`. The
@@ -520,6 +542,7 @@ An error means that a limit is broken, a warning that it is close.
 | P005 | the estimate is more than 20 dB above the limit | it is above the limit |
 | P006 | the air in the enclosure is as hot as the plastic can stand: PLA 57, PETG 69, ABS 87, ASA 100 C | less than 10 K are left |
 | P007 | | a part with a stimulus in degrees gets more than 1 K warmer than the room |
+| P008 | copper falsifies a measured current by more than 10 % | by more than 1 % |
 
 - P002 for ground counts in shares of the lowest supply.
 - P003: `rise = (I / (0.048 a^0.725))^(1/0.44)`, `a` being the cross-section in square mils of a

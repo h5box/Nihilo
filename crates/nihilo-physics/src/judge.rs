@@ -33,6 +33,10 @@ const LOST_ALL: f64 = 0.99;
 pub(crate) const WARM_K: f64 = 10.0;
 const HOT_K: f64 = 30.0;
 
+/// Share of a measured current by which copper may falsify it. Shunts are sold with 1 %.
+const SENSE_NEAR: f64 = 0.01;
+const SENSE_FAR: f64 = 0.1;
+
 /// Edges that take more than this share of the time allowed are close to it.
 const EDGE_NEAR: f64 = 0.8;
 /// No I2C line may fall slower than this, seconds.
@@ -49,6 +53,7 @@ pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     out.0.extend(warm(d, r.thermal.as_ref(), r.lasting.as_ref()));
     out.0.extend(r.rails.iter().filter_map(|x| lost_voltage(d, &r.rails, x)));
     out.0.extend(r.rails.iter().filter_map(|x| dense_current(d, x)));
+    out.0.extend(r.shunts.iter().filter_map(|x| wrong_current(d, x)));
     for e in &r.edges {
         out.0.extend(slow_edge(d, e));
         out.0.extend(weak_levels(d, e));
@@ -353,6 +358,25 @@ fn weak_levels(d: &Design, e: &EdgeReport) -> Option<Diag> {
         "high_margin_volts": e.high_margin_volts, "low_margin_volts": e.low_margin_volts,
     });
     Some(diag.about(net).about(&pin).help(help).data(numbers))
+}
+
+fn wrong_current(d: &Design, s: &ShuntReport) -> Option<Diag> {
+    let error = s.error();
+    let path = &d.parts[s.shunt].path;
+    let taps = s.taps.map(|t| d.pin_path(t));
+    let (volts, own) = (format_si(s.extra_volts.abs(), Unit::Volt), format_si(s.amps * s.ohms, Unit::Volt));
+    let wrong = if error < 0.0 { "small" } else { "large" };
+    let diag = graded("P008", error.abs() > SENSE_FAR, error.abs() > SENSE_NEAR, |_| {
+        format!(
+            "the current through {path} is measured {:.1} % too {wrong}: copper between it and {} and {} makes {volts} beside its own {own}",
+            error.abs() * 100.0,
+            taps[0],
+            taps[1]
+        )
+    })?;
+    let help = "take the voltage at the inner edges of its two pads, with a thin track of its own for each side that carries nothing else";
+    let numbers = json!({ "error": error, "amps": s.amps, "ohms": s.ohms, "extra_volts": s.extra_volts });
+    Some(diag.about(path).about(&taps[0]).about(&taps[1]).help(help).data(numbers))
 }
 
 fn radiation(d: &Design, e: &EmissionReport) -> Option<Diag> {
