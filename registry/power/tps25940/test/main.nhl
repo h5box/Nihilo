@@ -1,0 +1,163 @@
+use passive
+use power/tps25940
+use bench/supply
+use world/bench-load
+
+// 89 / 47 = 1.89 A; 12 V in 10 ms from 10 nF; on from 10.8 V, off from 15.1 V; 1 V at IMON are 1.9 A.
+device Tps25940Test {
+    net GND ground
+    // No nominal voltage: the rule C009 takes OVP for an input that is never high.
+    net VIN
+    net VOUT
+    net UV
+    net OV
+    net TH
+    net SET
+    net SLOPE
+    net FLOW
+    net GOOD
+    net FAULT
+    net REST
+    d: Tps25940
+    d.IN -- VIN
+    d.OUT -- VOUT
+    d.GND -- GND
+    d.EN_UVLO -- UV
+    d.OVP -- OV
+    d.PGTH -- TH
+    d.ILIM -- SET
+    d.DVDT -- SLOPE
+    d.IMON -- FLOW
+    d.PGOOD -- GOOD
+    d.FLT -- FAULT
+    d.DEVSLP -- REST
+    VIN -- r1: Res(22k) -- UV -- r2: Res(2.2k) -- GND
+    VIN -- r3: Res(47k) -- OV -- r4: Res(3.3k) -- GND
+    VOUT -- r5: Res(22k) -- TH -- r6: Res(2.2k) -- GND
+    SET -- r7: Res(47k) -- GND
+    FLOW -- r10: Res(10k) -- GND
+    SLOPE -- c1: Cap(10nF) -- GND
+    VOUT -- r8: Res(100k) -- GOOD -- r9: Res(47k) -- GND
+    VIN -- r11: Res(100k) -- FAULT -- r12: Res(47k) -- GND
+    VOUT -- c4: Cap(10uF, volts: 50V) -- GND
+
+    harness {
+        bench: TurnedSupply
+        bench.P -- VIN
+        bench.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        behind: TurnedSupply
+        plug: BenchLoad
+        behind.P -- plug.P
+        plug.N -- VOUT
+        behind.N -- GND
+        rest: TurnedSupply
+        rest.P -- REST
+        rest.N -- GND
+    }
+}
+
+// 1.5 A through 42 mohm and the 50 mohm of the supply: 138 mV less. IMON: 79.3 uA over 10 kohm.
+scenario loaded for 80ms {
+    set bench.volts 0V
+    set rest.volts 0V
+    at 0ms set bench.volts 12V over 1ms
+    at 60ms set load.amps 1.5A
+    expect volts VOUT -10mV..50mV to 2ms
+    expect volts VOUT 5.3V..6.7V from 7.6ms to 7.7ms
+    expect volts GOOD -10mV..50mV to 40ms
+    expect volts GOOD 3.7V..3.9V from 58ms
+    expect volts FAULT 3.7V..3.9V from 58ms
+    expect volts VOUT 11.98V..12V from 50ms to 60ms
+    expect volts VOUT 11.85V..11.88V from 61ms
+    expect volts FLOW 0.78V..0.81V from 61ms
+}
+
+// 1.89 A flow into 0.1 ohm, 22 W: figure 7-31 gives them 9 ms. It rests for 128 ms and more, and tries again.
+scenario shorted for 0.4s {
+    set bench.volts 0V
+    set rest.volts 0V
+    at 0ms set bench.volts 12V over 1ms
+    at 60ms set load.shorted 1
+    at 0.1s set load.shorted 0
+    expect volts VOUT 0.18V..0.2V from 60.3ms to 66ms
+    expect volts FAULT 3.6V..3.9V from 50ms to 66ms
+    expect volts VOUT -20mV..20mV from 74ms to 0.185s
+    expect volts FAULT -20mV..50mV from 74ms to 0.185s
+    expect volts VIN 11.8V..12.1V from 60.3ms
+    expect volts VOUT 11.98V..12.01V from 0.3s
+}
+
+// 2.5 A for 50 us: more than the limit and less than the fast trip. What is missing comes out of the capacitor.
+scenario overload for 80ms {
+    set bench.volts 0V
+    set rest.volts 0V
+    at 0ms set bench.volts 12V over 1ms
+    set load.amps 0.2A
+    at 60ms set load.amps 2.5A
+    at 60.05ms set load.amps 1A
+    expect volts VOUT 7V..12.01V from 50ms
+    expect volts VOUT 11.9V..11.93V from 62ms
+}
+
+scenario slow-rise for 100ms {
+    set bench.volts 0V
+    set rest.volts 0V
+    at 0ms set bench.volts 12V over 50ms
+    expect volts VOUT -10mV..0.1V to 44ms
+    expect volts VOUT 11.98V..12.01V from 90ms
+}
+
+scenario sag for 0.13s {
+    set bench.volts 0V
+    set rest.volts 0V
+    at 0ms set bench.volts 12V over 1ms
+    set load.amps 0.1A
+    at 60ms set bench.volts 6V over 100us
+    at 70ms set bench.volts 12V over 100us
+    expect volts VOUT -10mV..0.1V from 62ms to 70ms
+    expect volts FAULT -10mV..50mV from 60.3ms to 70ms
+    expect volts VOUT 11.98V..12.01V from 0.12s
+}
+
+scenario too-much for 70ms {
+    set bench.volts 0V
+    set rest.volts 0V
+    at 0ms set bench.volts 12V over 1ms
+    set load.amps 0.1A
+    at 60ms set bench.volts 18V over 1ms
+    expect volts VOUT -10mV..15.6V
+    expect volts VOUT -10mV..0.1V from 63ms
+}
+
+// What a braking motor sends back stays behind it; then it carries on.
+scenario backwards for 90ms {
+    set bench.volts 0V
+    set rest.volts 0V
+    set behind.volts 14V
+    at 0ms set bench.volts 12V over 1ms
+    set load.amps 0.2A
+    at 60ms set plug.shorted 1
+    at 65ms set plug.shorted 0
+    expect volts VOUT 13.8V..14V from 61ms to 65ms
+    expect volts FAULT -10mV..50mV from 61ms to 65ms
+    expect volts VIN 11.95V..12.02V from 50ms to 65ms
+    expect volts VOUT 11.97V..12V from 80ms
+}
+
+// The output stays, IMON says nothing, and 0.67 A are the limit.
+scenario resting for 80ms {
+    set bench.volts 0V
+    set rest.volts 0V
+    at 0ms set bench.volts 12V over 1ms
+    set load.amps 0.5A
+    at 60ms set rest.volts 3.3V
+    at 70ms set load.shorted 1
+    at 71ms set load.shorted 0
+    expect volts VOUT 11.94V..11.96V from 50ms to 70ms
+    expect volts FLOW 0.26V..0.28V from 50ms to 60ms
+    expect volts FLOW -1mV..1mV from 61ms
+    expect volts VOUT ..70mV from 70.4ms to 71ms
+}

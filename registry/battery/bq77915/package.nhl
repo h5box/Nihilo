@@ -1,0 +1,120 @@
+package "1.0.0"
+brief "Watches three to five lithium cells without firmware, balances them, and can stand on another one of its kind"
+use passive
+
+// Texas Instruments BQ77915, ZHCSHU6J (English SLUSCU0), March 2022, pages 3 to 32 and 54. Typical values. In this one
+// of the family only the voltages are guarded: overcurrent, short circuit, temperature and broken wires to the cells are
+// switched off in the factory, and something else has to do that. SRP and SRN only tell it whether current flows, to
+// spare the body diode of the transistor that is off, and to balance only while the pack is charged.
+// How the thresholds of balancing climb the document does not say: here the lower one takes the highest step of 50 mV
+// from 3.5 V that all cells have passed, and what is 50 mV above it is drawn down.
+// Estimates: 5 ohm of the high side of DSG, the drop of 0.75 V below VDD of both gates, where 1.5 V are the most, and
+// the length of its rounds. Left out: the test mode with VDD far above VC5, the tests it runs on itself, VTB, TS and
+// LD, which serve what is switched off here. How it finds the 10 Mohm at OCDP the document does not say either.
+part Bq77915 {
+    class other
+    brief "BQ7791504PWR, 4.275 V and 2 V, no overcurrent and no temperature protection, TSSOP-24"
+    // The maker has 1 kohm and 1 uF here. More than 100 ohm are refused as a supply (C006), so take 100 ohm and 10 uF.
+    pin 1 VDD power-in operating 3V..25V absolute -0.3V..36V
+    // Its own supply, for a capacitor and CCFG alone.
+    pin 2 AVDD power-out absolute -0.3V..3.6V
+    // Cells that are not there leave their pins on the highest one.
+    pin 3 VC5 analog absolute -0.3V..36V max 50mA required
+    pin 4 VC4 analog absolute -0.3V..36V max 50mA required
+    pin 5 VC3 analog absolute -0.3V..36V max 50mA required
+    pin 6 VC2 analog absolute -0.3V..36V max 50mA required
+    pin 7 VC1 analog absolute -0.3V..36V max 50mA required
+    pin 8 VC0 analog absolute -0.3V..3.6V max 50mA required
+    pin 9 VSS ground
+    pin 10 SRP analog absolute -0.3V..3.6V required
+    pin 11 SRN analog absolute -0.3V..3.6V required
+    pin 12 DSG analog absolute -0.3V..20V max 1mA
+    pin 13 CHG analog absolute -30V..20V max 1mA
+    pin 14 LD analog absolute -30V..20V
+    // To PRES of the one below.
+    pin 15 LPWR analog absolute -30V..3.6V
+    // Low: balance. To VSS, or through 10 kohm to CBO of the one below.
+    pin 16 CBI analog absolute -0.3V..3.6V
+    // 10 Mohm to VSS say that this one stands on another; 100 kohm or nothing where not.
+    pin 17 OCDP analog absolute -0.3V..3.6V
+    // 10 kohm to VSS here.
+    pin 18 TS analog absolute -0.3V..3.6V required
+    pin 19 VTB analog absolute -0.3V..3.6V
+    // VSS: three cells. AVDD: four. Open: five.
+    pin 20 CCFG analog absolute -0.3V..3.6V
+    pin 21 CBO analog absolute -0.3V..36V
+    // Open: everything off, 2 uA.
+    pin 22 PRES analog absolute -0.3V..36V
+    // To VSS where nothing stands above, else through 10 Mohm to CHG and DSG there.
+    pin 23 CTRC analog absolute -0.3V..36V required
+    pin 24 CTRD analog absolute -0.3V..36V required
+    need decoupling AVDD 1uF within 5mm
+    model {
+        load own VDD VSS amps 8uA volts_min 1V
+        ldo inner VDD AVDD VSS VDD volts 2.5V dropout_ohms 1kohm limit 5mA
+        ldo gates VDD RAIL VSS VDD volts 12V dropout_ohms 100ohm dropout_volts 0.75V limit 50mA
+        // What pushes them up goes on to VDD.
+        diode back RAIL VDD is 1e-12A n 1 rs 10ohm
+        switch dsgon RAIL DSG ron 5ohm
+        switch dsgoff DSG VSS ron 10ohm closed 1
+        switch chgon RAIL CHG ron 2kohm
+        // It pulls down and does not hold what lies below VSS.
+        diode chgdown CHG FOOT is 1e-9A n 1 rs 0.1ohm
+        switch chgoff FOOT VSS ron 500ohm closed 1
+        switch bleed1 VC1 VC0 ron 12ohm
+        switch bleed2 VC2 VC1 ron 12ohm
+        switch bleed3 VC3 VC2 ron 12ohm
+        switch bleed4 VC4 VC3 ron 12ohm
+        switch bleed5 VC5 VC4 ron 12ohm
+        // 1 uA out of CBI, figure 8-5; a third of AVDD at an open CCFG.
+        resistor bias AVDD CBI ohms 2.5Mohm
+        resistor third1 AVDD CCFG ohms 20Mohm
+        resistor third2 CCFG VSS ohms 10Mohm
+        resistor asks AVDD OCDP ohms 10Mohm
+        // 0.5 uA at 1 V and nothing above 2 V, figure 8-1.
+        switch weak PRES VSS ron 2Mohm closed 1
+        switch awake AVDD LPWR ron 1kohm
+        switch below CBO VDD ron 1kohm
+        // They do not go higher than 4 V above VDD.
+        supply four HIGH VDD volts 3.6V ohms 10kohm
+        diode clampc CTRC HIGH is 1e-9A n 1 rs 10ohm
+        diode clampd CTRD HIGH is 1e-9A n 1 rs 10ohm
+    }
+    behavior "bq77915.c" { symbol bq77915; supply VDD on 4V off 2.6V }
+    rating { theta-ja 88.9C/W; ambient -40C..85C; esd-hbm 1kV }
+    source {
+        maker "Texas Instruments"; mpn "BQ7791504PWR"; lcsc "C2873309"
+        cpl 270deg
+        price 2.7109USD; price 1.177USD from 200; price 1.1429USD from 500; price 1.1261USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq77915.pdf"
+    }
+    // The maker's land pattern, page 54.
+    footprint "TSSOP-24" {
+        pad 1 rect 1.5mm x 0.45mm at -2.9mm 3.575mm
+        pad 2 rect 1.5mm x 0.45mm at -2.9mm 2.925mm
+        pad 3 rect 1.5mm x 0.45mm at -2.9mm 2.275mm
+        pad 4 rect 1.5mm x 0.45mm at -2.9mm 1.625mm
+        pad 5 rect 1.5mm x 0.45mm at -2.9mm 0.975mm
+        pad 6 rect 1.5mm x 0.45mm at -2.9mm 0.325mm
+        pad 7 rect 1.5mm x 0.45mm at -2.9mm -0.325mm
+        pad 8 rect 1.5mm x 0.45mm at -2.9mm -0.975mm
+        pad 9 rect 1.5mm x 0.45mm at -2.9mm -1.625mm
+        pad 10 rect 1.5mm x 0.45mm at -2.9mm -2.275mm
+        pad 11 rect 1.5mm x 0.45mm at -2.9mm -2.925mm
+        pad 12 rect 1.5mm x 0.45mm at -2.9mm -3.575mm
+        pad 13 rect 1.5mm x 0.45mm at 2.9mm -3.575mm
+        pad 14 rect 1.5mm x 0.45mm at 2.9mm -2.925mm
+        pad 15 rect 1.5mm x 0.45mm at 2.9mm -2.275mm
+        pad 16 rect 1.5mm x 0.45mm at 2.9mm -1.625mm
+        pad 17 rect 1.5mm x 0.45mm at 2.9mm -0.975mm
+        pad 18 rect 1.5mm x 0.45mm at 2.9mm -0.325mm
+        pad 19 rect 1.5mm x 0.45mm at 2.9mm 0.325mm
+        pad 20 rect 1.5mm x 0.45mm at 2.9mm 0.975mm
+        pad 21 rect 1.5mm x 0.45mm at 2.9mm 1.625mm
+        pad 22 rect 1.5mm x 0.45mm at 2.9mm 2.275mm
+        pad 23 rect 1.5mm x 0.45mm at 2.9mm 2.925mm
+        pad 24 rect 1.5mm x 0.45mm at 2.9mm 3.575mm
+        pin1 -4mm 4.2mm
+    }
+    body 4.4mm x 7.8mm x 1.2mm color "#202020"
+}

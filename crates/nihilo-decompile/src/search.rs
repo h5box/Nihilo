@@ -372,8 +372,9 @@ mod tests {
         }
         let field = Field::new(&lands, &holes);
         for (f, at, rot, layer) in truth {
-            // The pads of a holder for three cells lie 27 mm off its middle.
-            let found = field.fits(f, SAME, Where::Near(at, 30.0), &|_| true);
+            // The holder of three cells has both of its pads at one end, 27 mm from the middle.
+            let reach = f.pads.iter().map(|p| p.x.hypot(p.y) + 1.0).fold(20.0, f64::max);
+            let found = field.fits(f, SAME, Where::Near(at, reach), &|_| true);
             // Plated holes are the same from both sides.
             // A round pad has no angle.
             let round = f.pads.len() == 1;
