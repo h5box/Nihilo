@@ -621,6 +621,10 @@ bool nh_can_send(nh_part *p, int port) {
 bool nh_hearing(nh_part *p, int port) {
     return p->b->talker[port].heard;
 }
+bool nh_passed_on(nh_part *p, int port) {
+    (void)p, (void)port;
+    return false; /* no transceiver here */
+}
 void bench_hearing(bench *b, int port, bool someone) {
     b->talker[port].heard = someone;
 }
