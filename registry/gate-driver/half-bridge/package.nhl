@@ -24,7 +24,7 @@ part Ir2104s {
         load q VB VS amps 30uA
     }
     behavior "ir2104.c" { symbol half_model; supply VCC on 8.9V off 8.2V }
-    rating { theta-ja 200C/W; junction ..150C; ambient -40C..125C }
+    rating { watts 0.625W; theta-ja 200C/W; junction ..150C; ambient -40C..125C }
     source {
         maker "Infineon"; mpn "IR2104STRPBF"; lcsc "C2960"
         cpl 0deg
@@ -54,15 +54,15 @@ part Fd6288q {
     pin 9 LO3 passive
     pin 10 LO2 passive
     pin 11 LO1 passive
-    pin 12 VS3 passive absolute -6V..250V
+    pin 12 VS3 passive absolute -6V..250V operating -4V..250V required
     pin 13 HO3 passive
-    pin 14 VB3 passive absolute -0.3V..275V
-    pin 15 VS2 passive absolute -6V..250V
+    pin 14 VB3 passive absolute -0.3V..275V required
+    pin 15 VS2 passive absolute -6V..250V operating -4V..250V required
     pin 16 HO2 passive
-    pin 17 VB2 passive absolute -0.3V..275V
-    pin 18 VS1 passive absolute -6V..250V
+    pin 17 VB2 passive absolute -0.3V..275V required
+    pin 18 VS1 passive absolute -6V..250V operating -4V..250V required
     pin 19 HO1 passive
-    pin 20 VB1 passive absolute -0.3V..275V
+    pin 20 VB1 passive absolute -0.3V..275V required
     pin 22 HIN1 input cell logic pull 200k
     pin 23 HIN2 input cell logic pull 200k
     pin 24 HIN3 input cell logic pull 200k
@@ -89,7 +89,7 @@ part Fd6288q {
         load q3 VB3 VS3 amps 180uA
     }
     behavior "fd6288.c" { symbol half_model; supply VCC on 4.6V off 4.3V }
-    rating { theta-ja 42C/W; junction ..150C; ambient -40C..125C }
+    rating { watts 3W; theta-ja 42C/W; junction ..150C; ambient -40C..125C }
     source {
         maker "Fortior"; mpn "FD6288Q"; lcsc "C328453"
         cpl 0deg
@@ -152,15 +152,15 @@ part Eg2134 {
     pin 9 LO3 passive
     pin 10 LO2 passive
     pin 11 LO1 passive
-    pin 12 VS3 passive absolute -6V..300V
+    pin 12 VS3 passive absolute -6V..300V required
     pin 13 HO3 passive
-    pin 14 VB3 passive absolute -0.3V..300V
-    pin 15 VS2 passive absolute -6V..300V
+    pin 14 VB3 passive absolute -0.3V..300V required
+    pin 15 VS2 passive absolute -6V..300V required
     pin 16 HO2 passive
-    pin 17 VB2 passive absolute -0.3V..300V
-    pin 18 VS1 passive absolute -6V..300V
+    pin 17 VB2 passive absolute -0.3V..300V required
+    pin 18 VS1 passive absolute -6V..300V required
     pin 19 HO1 passive
-    pin 20 VB1 passive absolute -0.3V..300V
+    pin 20 VB1 passive absolute -0.3V..300V required
     need decoupling VCC 1uF within 5mm
     // The resistances are those with which 1 nF rises and falls as fast as the datasheet says.
     model {
@@ -215,15 +215,15 @@ part Drv8300d {
     pin 9 GLC passive
     pin 10 GLB passive
     pin 11 GLA passive
-    pin 12 SHC analog absolute -22V..110V
-    pin 13 GHC passive
-    pin 14 BSTC passive absolute -0.3V..125V
-    pin 15 SHB analog absolute -22V..110V
-    pin 16 GHB passive
-    pin 17 BSTB passive absolute -0.3V..125V
-    pin 18 SHA analog absolute -22V..110V
-    pin 19 GHA passive
-    pin 20 BSTA passive absolute -0.3V..125V
+    pin 12 SHC analog absolute -22V..110V operating -2V..85V required
+    pin 13 GHC passive absolute -22V..125V
+    pin 14 BSTC passive absolute -0.3V..125V operating 5V..105V required
+    pin 15 SHB analog absolute -22V..110V operating -2V..85V required
+    pin 16 GHB passive absolute -22V..125V
+    pin 17 BSTB passive absolute -0.3V..125V operating 5V..105V required
+    pin 18 SHA analog absolute -22V..110V operating -2V..85V required
+    pin 19 GHA passive absolute -22V..125V
+    pin 20 BSTA passive absolute -0.3V..125V operating 5V..105V required
     // Open or at ground: 215 ns of dead time. 40 to 400 kiloohms to ground: 5 ns for each of them.
     pin 21 DT analog
     pin 22 INHA input cell logic pull 200k
@@ -305,9 +305,9 @@ part Ucc27211a {
     brief "TI UCC27211A, fast gate driver for a half bridge up to 120 V with bootstrap diode, VSON-8"
     cell logic { vih 2.7V; vil 1.3V; absolute -10V..20V }
     pin 1 VDD power-in operating 8V..17V absolute -0.3V..20V
-    pin 2 HB passive absolute -0.3V..120V
+    pin 2 HB passive absolute -0.3V..120V required
     pin 3 HO passive
-    pin 4 HS passive absolute -12V..115V
+    pin 4 HS passive absolute -1V..115V operating -1V..105V required
     pin 5 HI input cell logic pull 68k
     pin 6 LI input cell logic pull 68k
     pin 7 VSS ground
@@ -352,14 +352,14 @@ part Ucc27524 {
     brief "TI UCC27524, two fast gate drivers for low sides, WSON-8"
     cell logic { vih 2.3V; vil 1V; absolute -0.3V..20V }
     // Open enables stand at VDD by themselves.
-    pin 1 ENA input supply VDD vih 2.3V vil 0.95V absolute -0.3V..20V pull 200k
-    pin 2 INA input cell logic pull 200k
+    pin 1 ENA input supply VDD vih 2.3V vil 0.95V absolute -0.3V..20V pull 200k operating 0V..18V
+    pin 2 INA input cell logic pull 200k operating 0V..18V
     pin 3 GND ground
-    pin 4 INB input cell logic pull 200k
+    pin 4 INB input cell logic pull 200k operating 0V..18V
     pin 5 OUTB passive
     pin 6 VDD power-in operating 4.5V..18V absolute -0.3V..20V
     pin 7 OUTA passive
-    pin 8 ENB input supply VDD vih 2.3V vil 0.95V absolute -0.3V..20V pull 200k
+    pin 8 ENB input supply VDD vih 2.3V vil 0.95V absolute -0.3V..20V pull 200k operating 0V..18V
     pin EP PAD ground
     need decoupling VDD 1uF within 4mm
     // The resistances are those with which 1.8 nF rise and fall as fast as the datasheet says.

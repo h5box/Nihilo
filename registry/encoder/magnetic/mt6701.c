@@ -1,8 +1,11 @@
 /* MagnTek MT6701 after its datasheet, version 1.6 (May 2022). MODE and CSN choose what the
  * three lines are: A, B and Z with MODE low; I2C with both high; SSI while CSN is low.
  *
- * Not in here: I2C, and with it changes of the registers, so the options of the PWM output;
- * U, V and W; the output for a knob that is pushed. */
+ * The QFN has lines of their own for U, V and W: they are shown beside A, B and Z, once in a turn.
+ *
+ * Not in here: I2C, and with it changes of the registers, so the options of the PWM output, more
+ * than one pair of poles and U, V and W on the lines of the SOP; the output for a knob that is
+ * pushed. */
 #include "magnet.h"
 
 #define START (32 * NH_MS)        /* 5: at most */
@@ -28,6 +31,9 @@ enum { PWM_SLOW = 1 << 7, PWM_INVERTED = 1 << 6, AS_PWM = 1 << 5 };
 typedef struct mt6701 {
     magnet magnet;
     steps abz;
+#ifdef PIN_U
+    steps uvw;
+#endif
     pulse pwm;
     nh_time ready_at, pulses_at, output_at;
     bool pulses;
@@ -79,6 +85,15 @@ static void show_pulses(nh_part *p, mt6701 *m) {
     double turns = seen(p, m), hertz = m->own[TURNING] & 2 ? -m->magnet.hertz : m->magnet.hertz;
     if (!m->pulses)
         m->abz.at = (long long)floor(turns * per_turn);
+#ifdef PIN_U
+    if (!m->pulses)
+        m->uvw.at = (long long)floor(turns * 6);
+    steps_follow(p, &m->uvw, turns, hertz, 6, 0);
+    int sixth = (int)steps_within(&m->uvw, 6); /* figure 13 */
+    nh_drive(p, PIN_U, sixth < 3 ? NH_HIGH : NH_LOW);
+    nh_drive(p, PIN_V, sixth >= 2 && sixth < 5 ? NH_HIGH : NH_LOW);
+    nh_drive(p, PIN_W, sixth < 1 || sixth >= 4 ? NH_HIGH : NH_LOW);
+#endif
     m->pulses = true;
     steps_follow(p, &m->abz, turns, hertz, per_turn, slack);
     steps_show(p, &m->abz, PIN_B, PIN_A);
@@ -94,7 +109,7 @@ static void show_output(nh_part *p, mt6701 *m) {
         return;
     }
     m->pwm.clock = output & PWM_SLOW ? 2 * PWM_CLOCK : PWM_CLOCK;
-    if (pulse_turns(p, &m->pwm, 16 + code))
+    if (pulse_turns(p, &m->pwm, 16 + code, PWM_CLOCKS))
         nh_tune(p, ELEM_LEVEL_VOLTS, m->pwm.high != !!(output & PWM_INVERTED) ? supply : 0);
     m->output_at = m->pwm.next;
 }
@@ -111,6 +126,9 @@ static void go_on(nh_part *p, mt6701 *m) {
         if (now >= m->pulses_at) {
             show_pulses(p, m);
             next = earlier(next, m->abz.next);
+#ifdef PIN_U
+            next = earlier(next, m->uvw.next);
+#endif
         } else {
             next = earlier(next, m->pulses_at);
         }
@@ -133,6 +151,14 @@ static void select_chip(nh_part *p, mt6701 *m, bool high) {
     m->frame = data << 6 | crc6(data);
 }
 
+static bool give(const mt6701 *m) {
+    return m->bits < 24 && m->frame >> (23 - m->bits) & 1;
+}
+
+static void take(mt6701 *m) {
+    m->bits = m->bits < 24 ? m->bits + 1 : 24;
+}
+
 static void clock(nh_part *p, mt6701 *m, bool high) {
     if (!m->selected || !high)
         return;
@@ -143,8 +169,8 @@ static void clock(nh_part *p, mt6701 *m, bool high) {
     if (m->edge_at && now - m->edge_at < CLOCK_PERIOD * 95 / 100)
         nh_fault(p, "CLK has a period of %.0f ns, at least 64 ns are needed", (double)(now - m->edge_at) / NH_NS);
     m->edge_at = now;
-    nh_drive(p, PIN_A, m->bits < 24 && m->frame >> (23 - m->bits) & 1 ? NH_HIGH : NH_LOW);
-    m->bits = m->bits < 24 ? m->bits + 1 : 24;
+    nh_drive(p, PIN_A, give(m) ? NH_HIGH : NH_LOW);
+    take(m);
 }
 
 /* ------------------------------------------------------------------ callbacks */
@@ -153,16 +179,26 @@ static void power(nh_part *p, void *state, bool on) {
     mt6701 *m = state;
     if (!on)
         return;
-    unsigned pulses = (unsigned)nh_param(p, PARAM_PULSES) - 1;
+#ifdef PARAM_PULSES
+    unsigned pulses = (unsigned)nh_param(p, PARAM_PULSES) - 1, index = (unsigned)nh_param(p, PARAM_INDEX);
+#else
+    unsigned pulses = 0, index = 1; /* as MT6701QT-STD comes from the maker */
+#endif
     magnet_start(p, &m->magnet);
     m->own[PULSES] = (uint8_t)(pulses >> 8);
     m->own[PULSES + 1] = (uint8_t)pulses;
-    m->own[ZERO] = nh_param(p, PARAM_INDEX) > 1 ? 2 << 4 : 0; /* 4 steps wide or 1 */
+    m->own[ZERO] = index > 1 ? 2 << 4 : 0; /* 4 steps wide or 1 */
     m->ready_at = nh_now(p) + START;
     m->pulses_at = nh_now(p) + PULSES_START;
     nh_pull(p, PIN_MODE, NH_HIGH);
     nh_pull(p, PIN_Z, NH_HIGH);
     nh_drive(p, PIN_PUSH, NH_LOW);
+#ifdef PIN_U
+    nh_drive(p, PIN_U, NH_LOW);
+    nh_drive(p, PIN_V, NH_LOW);
+    nh_drive(p, PIN_W, NH_LOW);
+#endif
+    nh_listen(p, PORT_SSI, &(nh_msg){.bits = 1, .flags = NH_CPHA});
     nh_wake_at(p, m->ready_at);
 }
 
@@ -185,6 +221,18 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     }
 }
 
+/* The bits of a transfer that comes as a message, one by one. When the first one came nobody says then: how
+ * long after the select line that was is not looked at. */
+static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
+    mt6701 *m = state;
+    (void)port, (void)in;
+    if (!nh_level(p, PIN_MODE) || !m->selected)
+        return 1;
+    if (bits)
+        take(m);
+    return give(m);
+}
+
 static void stimulus(nh_part *p, void *state, int index, double value) {
     mt6701 *m = state;
     magnet_stimulus(p, &m->magnet, index, value);
@@ -197,5 +245,6 @@ const nh_model mt6701_model = {
     .power = power,
     .wake = wake,
     .edge = edge,
+    .spi = spi,
     .stimulus = stimulus,
 };

@@ -1,0 +1,26 @@
+// S003
+// PVDD1 and PVDD2 bear 65 V (DRV8302, ZHCS138C, 6.1). This is 10 % more.
+use rig
+use world/bench-supply
+
+device SupplyTooHigh {
+    net VBUS 60V
+    net V3V3 3.3V
+    net GND ground
+    alone: Alone
+    alone.vbus -- VBUS
+    alone.v3v3 -- V3V3
+    alone.gnd -- GND
+    alone.buck -- GND
+    harness {
+        logic: BenchSupply
+        logic.P -- V3V3
+        logic.N -- GND
+    }
+    board { size 60mm x 60mm; test-points none }
+}
+
+scenario too-much for 2ms {
+    set logic.volts 3.3V
+    at 0ms set alone.bench.volts 71.5V over 500us
+}

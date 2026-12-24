@@ -1,5 +1,5 @@
-// S001
-// Nothing holds the floating supply up: the upper transistor never closes.
+// C001
+// Nothing holds the floating supply up: the upper transistor would never close.
 use passive
 use gate-driver/half-bridge
 use world/bench-supply

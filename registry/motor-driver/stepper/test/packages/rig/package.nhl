@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "What stands around a driver on the bench"
+
+part Steps {
+    class harness
+    brief "Steps, one after the other, until there are as many as wanted"
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 STEP output supply VCC drive 50ohm
+    pin 4 DIR bidir supply VCC vih 0.7 vil 0.3 drive 50ohm
+    stimulus to 0 -10000..10000 "steps made in all, forward less backward"
+    stimulus hertz 10kHz 1Hz..1MHz "steps in a second"
+    behavior "steps.c" { symbol steps_model; supply VCC on 2.5V off 2V }
+}
+
+part Coil {
+    class harness
+    brief "The winding of a motor that stands still, and a volt at AMPS for each ampere from P to N"
+    pin 1 P passive
+    pin 2 N passive
+    pin 3 AMPS power-out
+    pin 4 GND ground
+    pin 5 INSIDE passive
+    stimulus ohms 4ohm 1mohm..1k "of the winding"
+    stimulus henries 10mH 1uH..100mH "of the winding"
+    model {
+        inductor l P INSIDE henries henries
+        resistor r INSIDE N ohms ohms
+        supply amps AMPS GND volts 0V ohms 1ohm
+    }
+    behavior "coil.c" { symbol coil_model }
+}
+
+part Meter {
+    class harness
+    brief "Reads a voltage"
+    pin 1 X analog
+}
+
+part Shunt {
+    class harness
+    brief "A resistor of whatever value"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus ohms 1ohm 1mohm..1M "its value"
+    model { resistor r A B ohms ohms }
+}
+
+part Knob {
+    class harness
+    brief "Sets a voltage"
+    pin 1 P power-out
+    pin 2 GND ground
+    stimulus volts 0V 0V..5V "between P and GND"
+    model { supply s P GND volts volts ohms 1ohm }
+}

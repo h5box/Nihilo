@@ -1,0 +1,320 @@
+// Two chips with the windings of a motor that stands: `quick` on SPI and `quiet` on one wire. Numbers are those of the
+// datasheet, revision 0 of February 2022. The full current is 11.75, 24 or 36 A kohm by the resistor at IREF.
+use passive
+use motor-driver/tmc2240
+use world/bench-supply
+use rig
+
+device Tmc2240Bench {
+    net V24 24V
+    net V33 3.3V
+    net GND ground
+    net OFF
+    net AWAKE
+    net ERROR
+    net BRAKE
+    net WIRE
+
+    quick: Tmc2240
+    quick.VS -- V24
+    quick.VCC_IO -- V33
+    quick.EP -- GND
+    quick.AGND -- GND
+    quick.VCP -- quick_c2: Cap(1uF, volts: 10V) -- V24
+    quick.CPO -- quick_c1: Cap(22nF, volts: 50V) -- quick.CPI
+    quick.VDD1V8 -- quick_c3: Cap(2.2uF, volts: 10V) { near quick.VDD1V8 within 4mm } -- GND
+    quick.IREF -- quick_r: Res(12k) -- GND
+    quick.CLK -- GND
+    quick.DRV_ENN -- OFF
+    quick.SLEEPN -- AWAKE
+    quick.UART_EN -- GND
+    V33 -- rerror: Res(10k) -- ERROR -- quick.DIAG0
+    V33 -- rbrake: Res(10k) -- BRAKE -- quick.OV
+
+    quiet: Tmc2240
+    quiet.VS -- V24
+    quiet.VCC_IO -- V33
+    quiet.EP -- GND
+    quiet.AGND -- GND
+    quiet.VCP -- quiet_c2: Cap(1uF, volts: 10V) -- V24
+    quiet.CPO -- quiet_c1: Cap(22nF, volts: 50V) -- quiet.CPI
+    quiet.VDD1V8 -- quiet_c3: Cap(2.2uF, volts: 10V) { near quiet.VDD1V8 within 4mm } -- GND
+    quiet.IREF -- quiet_r: Res(24k) -- GND
+    quiet.CLK -- GND
+    quiet.DRV_ENN -- OFF
+    quiet.SLEEPN -- AWAKE
+    quiet.UART_EN -- V33
+    quiet.SDI_AD0 -- V33
+    quiet.SCK_AD1 -- GND
+    quiet.CSN_AD2 -- GND
+    quiet.SDO_NAO -- rnext: Res(10k) -- GND
+    quiet.ENCA -- GND
+    quiet.ENCB -- GND
+    quiet.ENCN -- GND
+    V33 -- rwire: Res(10k) -- quiet.DIAG1_SW
+    quiet.DIAG1_SW -- rmaster: Res(1k) -- WIRE
+    harness {
+        motor: BenchSupply
+        motor.P -- V24
+        motor.N -- GND
+        logic: BenchSupply
+        logic.P -- V33
+        logic.N -- GND
+        off: BenchSupply
+        off.P -- OFF
+        off.N -- GND
+        awake: BenchSupply
+        awake.P -- AWAKE
+        awake.N -- GND
+        steps: Steps
+        steps.VCC -- V33
+        steps.GND -- GND
+        steps.STEP -- quick.STEP
+        steps.DIR -- quick.DIR
+        steps.STEP -- quiet.STEP
+        steps.DIR -- quiet.DIR
+        encoder: Quadrature
+        encoder.VCC -- V33
+        encoder.GND -- GND
+        encoder.A -- quick.ENCA
+        encoder.B -- quick.ENCB
+        encoder.N -- quick.ENCN
+        spi: SpiMaster
+        spi.VCC -- V33
+        spi.GND -- GND
+        spi.SCK -- quick.SCK_AD1
+        spi.MOSI -- quick.SDI_AD0
+        spi.MISO -- quick.SDO_NAO
+        spi.CSN -- quick.CSN_AD2
+        serial: WireMaster
+        serial.VCC -- V33
+        serial.GND -- GND
+        serial.WIRE -- WIRE
+        value: Meter
+        value.X -- serial.VALUE
+        fault: Wire
+        fault.A -- quick.OUT1A
+        fault.B -- GND
+        quick_a: Coil
+        quick_a.P -- quick.OUT1A
+        quick_a.N -- quick.OUT2A
+        quick_a.GND -- GND
+        mquick_a: Meter
+        mquick_a.X -- quick_a.AMPS
+        quick_b: Coil
+        quick_b.P -- quick.OUT1B
+        quick_b.N -- quick.OUT2B
+        quick_b.GND -- GND
+        mquick_b: Meter
+        mquick_b.X -- quick_b.AMPS
+        quiet_a: Coil
+        quiet_a.P -- quiet.OUT1A
+        quiet_a.N -- quiet.OUT2A
+        quiet_a.GND -- GND
+        mquiet_a: Meter
+        mquiet_a.X -- quiet_a.AMPS
+        quiet_b: Coil
+        quiet_b.P -- quiet.OUT1B
+        quiet_b.N -- quiet.OUT2B
+        quiet_b.GND -- GND
+        mquiet_b: Meter
+        mquiet_b.X -- quiet_b.AMPS
+    }
+    board { size 100mm x 60mm; test-points none }
+}
+
+// SpreadCycle as after a start, with full current while the motor stands; place 0 of the sine, then two sixteenths to
+// place 24. The answer to a question comes with the next message. DIR low counts up.
+scenario over-spi for 40ms {
+    set logic.volts 3.3V
+    set awake.volts 3.3V
+    set off.volts 0V
+    set motor.volts 24V
+    at 3ms set spi.message 459561500672             // asks for MSCURACT: 247 and 0
+    at 3.1ms set spi.message 17179869184            // asks for IOIN
+    at 3.2ms set spi.message 618475298591           // IRUN and IHOLD 31
+    at 3.3ms set spi.message 1013952086355          // sixteenths, TOFF 3
+    at 3.4ms set spi.message 455266533376           // asks for MSCNT
+    at 20ms set steps.to -2
+    at 30ms set spi.message 455266533376            // and again
+    at 30.1ms set spi.message 455266533376          // 
+    expect volts ERROR ..0.4V from 100us to 2.4ms                      // it wakes up for 2.5 ms
+    expect volts ERROR 3.2V.. from 2.7ms
+    expect spi "00.00000000 01.00f70000 01.40003000 01.00001f1f 01.14410153 01.00000000 01.00000018 " by 31ms
+    expect volts quick.VDD1V8 1.75V..1.85V from 1ms
+    expect volts mquick_a.X 0.945V..1.005V from 15ms to 20ms
+    expect volts mquick_b.X -0.030V..0.030V from 15ms to 20ms
+    expect volts mquick_a.X 0.939V..0.999V from 35ms
+    expect volts mquick_b.X 0.114V..0.174V from 35ms
+}
+
+// The same with words, as the SPI of a controller sends them, and the largest range of the current, 36 A kohm by 12,
+// halved by GLOBALSCALER.
+scenario over-spi-with-words for 30ms {
+    set logic.volts 3.3V
+    set awake.volts 3.3V
+    set off.volts 0V
+    set motor.volts 24V
+    set spi.whole 1
+    at 3ms set spi.message 459561500672             // asks for MSCURACT
+    at 3.1ms set spi.message 592705486850           // the range of 3 A
+    at 3.2ms set spi.message 597000454272           // half of it
+    at 3.3ms set spi.message 618475298591           // IRUN and IHOLD 31
+    at 3.4ms set spi.message 1013952086355          // sixteenths, TOFF 3
+    expect spi "00.00000000 01.00f70000 01.00000002 01.00000080 01.00001f1f " by 5ms
+    expect volts mquick_a.X 1.464V..1.524V from 25ms
+}
+
+// StealthChop over one wire: 24 A kohm by 24 in the second range, and half of it with IRUN and IHOLD 15. By the
+// formula of the datasheet it regulates down to 36 clocks of 512 times 24 V by 4 ohms, 0.42 A.
+scenario over-one-wire for 110ms {
+    set logic.volts 3.3V
+    set awake.volts 3.3V
+    set off.volts 0V
+    set motor.volts 24V
+    set serial.whole 1
+    at 3ms set serial.address 1
+    at 3ms set serial.reg 4
+    at 3ms set serial.writes 0
+    at 3ms set serial.value 0
+    at 3ms set serial.shift 24
+    at 3ms set serial.go 1
+    expect volts value.X 6.39V..6.41V from 6ms to 7ms                 // version 0x40, a tenth of a volt each
+    at 7ms set serial.address 1
+    at 7ms set serial.reg 0
+    at 7ms set serial.writes 1
+    at 7ms set serial.value 12
+    at 7ms set serial.shift 0
+    at 7ms set serial.go 2
+    at 9ms set serial.address 1
+    at 9ms set serial.reg 16
+    at 9ms set serial.writes 1
+    at 9ms set serial.value 7967
+    at 9ms set serial.shift 0
+    at 9ms set serial.go 3
+    at 13ms set serial.address 1
+    at 13ms set serial.reg 10
+    at 13ms set serial.writes 1
+    at 13ms set serial.value 1
+    at 13ms set serial.shift 0
+    at 13ms set serial.go 7
+    at 11ms set serial.address 1
+    at 11ms set serial.reg 108
+    at 11ms set serial.writes 1
+    at 11ms set serial.value 339804499
+    at 11ms set serial.shift 0
+    at 11ms set serial.go 4
+    at 15ms set serial.address 1
+    at 15ms set serial.reg 112
+    at 15ms set serial.writes 1
+    at 15ms set serial.value 3473670173
+    at 15ms set serial.shift 0
+    at 15ms set serial.go 8
+    at 60ms set serial.address 1
+    at 60ms set serial.reg 16
+    at 60ms set serial.writes 1
+    at 60ms set serial.value 3855
+    at 60ms set serial.shift 0
+    at 60ms set serial.go 5
+    at 64ms set serial.address 1
+    at 64ms set serial.reg 2
+    at 64ms set serial.writes 0
+    at 64ms set serial.value 0
+    at 64ms set serial.shift 0
+    at 64ms set serial.go 6
+    expect volts value.X 0.59V..0.61V from 68ms                       // six were written
+    expect volts mquiet_a.X 0.966V..1.026V from 50ms to 60ms
+    expect volts mquiet_a.X 0.468V..0.528V from 80ms
+}
+
+// OUT1A touches ground: three tries of 1.5 us at more than 1.67 A, then that bridge is off until DRV_ENN goes high.
+scenario short-to-ground for 40ms {
+    set logic.volts 3.3V
+    set awake.volts 3.3V
+    set off.volts 0V
+    set motor.volts 24V
+    at 3ms set spi.message 549755813928             // errors at DIAG0
+    at 3.1ms set spi.message 618475298591           // IRUN and IHOLD 31
+    at 3.2ms set spi.message 1013952086355          // sixteenths, TOFF 3
+    at 10ms set fault.closed 1
+    at 14ms set fault.closed 0
+    at 15ms set spi.message 476741369856            // asks for DRV_STATUS
+    at 15.1ms set spi.message 554050781186          // clears the flag of the error
+    at 15.2ms set spi.message 4294967296            // 
+    at 18ms set off.volts 3.3V
+    at 20ms set off.volts 0V
+    expect volts ERROR 3.2V.. from 4ms to 10ms
+    expect volts ERROR ..0.4V from 11ms to 18ms
+    expect volts ERROR 3.2V.. from 18.5ms
+    expect volts mquick_a.X 0.945V..1.005V from 35ms
+}
+
+// SLEEPN low: a few microamperes, and after it everything is as at the start.
+scenario sleeps for 30ms {
+    set logic.volts 3.3V
+    set awake.volts 3.3V
+    set off.volts 0V
+    set motor.volts 24V
+    at 3ms set spi.message 618475298591             // IRUN and IHOLD 31
+    at 5ms set awake.volts 0V
+    at 20ms set awake.volts 3.3V
+    at 24ms set spi.message 68719476736             // asks for IHOLD_IRUN
+    at 24.1ms set spi.message 68719476736           // 
+    expect current quick 2mA..4mA from 4ms to 4.9ms
+    expect current quick 1uA..18uA from 18ms to 20ms
+    expect spi "00.00000000 00.00000000 01.04011f08 " by 25ms
+}
+
+// OVERVOLTAGE_VTH 2560 is 25 V: beyond it OV lets go.
+scenario too-many-volts for 10ms {
+    set logic.volts 3.3V
+    set awake.volts 3.3V
+    set off.volts 0V
+    set motor.volts 24V
+    at 3ms set spi.message 902137252352             // 25 V
+    at 5ms set motor.volts 26V over 100us
+    at 7ms set motor.volts 24V over 100us
+    expect volts BRAKE ..0.4V from 4ms to 5ms
+    expect volts BRAKE 3.2V.. from 5.4ms to 7ms
+    expect volts BRAKE ..0.4V from 7.4ms
+}
+
+// 100 edges of an encoder with 4096 to a turn: each counts 12.5 of 51200 microsteps. N latches the count.
+scenario counts for 12ms {
+    set logic.volts 3.3V
+    set awake.volts 3.3V
+    set off.volts 0V
+    set motor.volts 24V
+    at 3ms set spi.message 798864736256             // 12.5
+    at 3.1ms set spi.message 790273982556           // a rising N latches at every turn
+    at 4ms set encoder.to 100
+    at 6ms set encoder.index 1
+    at 6.5ms set encoder.to 60
+    at 8ms set spi.message 244813135872             // asks for X_ENC
+    at 8.1ms set spi.message 257698037760           // asks for ENC_LATCH
+    at 8.2ms set spi.message 253403070464           // asks for ENC_STATUS
+    at 8.3ms set spi.message 249108103168           // 
+    expect spi "00.00000000 01.000c8000 01.0000005c 01.000002ee 01.000004e2 01.00000001 " by 9ms
+}
+
+// 10000 steps of a sixteenth each second are a TSTEP of 78. The load rises until StallGuard2 reads 0.
+scenario stalls for 30ms {
+    set logic.volts 3.3V
+    set awake.volts 3.3V
+    set off.volts 0V
+    set motor.volts 24V
+    set steps.hertz 10kHz
+    at 3ms set spi.message 549755814024             // a stall at DIAG0
+    at 3.1ms set spi.message 635655160008           // TCOOLTHRS
+    at 3.2ms set spi.message 618475298591           // IRUN and IHOLD 31
+    at 3.3ms set spi.message 1013952086355          // sixteenths, TOFF 3
+    at 4ms set steps.to -10000
+    at 10ms set spi.message 77309411328             // asks for TSTEP
+    at 10.1ms set spi.message 77309411328           // 
+    at 15ms set quick.load 1
+    at 20ms set quick.load 0.3
+    expect spi "00.00000000 01.00000088 01.000000c8 01.00001f1f 01.14410153 01.0000004e " by 11ms
+    expect volts ERROR 3.2V.. from 5ms to 15ms
+    expect volts ERROR ..0.4V from 15.5ms to 20ms
+    expect volts ERROR 3.2V.. from 20.5ms
+}

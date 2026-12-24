@@ -20,10 +20,10 @@ part As5047p {
     pin 10 U output cell out
     pin 11 VDD power-in operating 3V..5.5V absolute -0.3V..7V
     // Tied to VDD at 3.3 V, for the regulator needs more. At 5 V a regulator for the chip alone, which wants its capacitor.
-    pin 12 VDD3V3 power-out operating 3V..3.6V
+    pin 12 VDD3V3 power-out operating 3V..3.6V absolute -0.3V..5V
     pin 13 GND ground
     pin 14 I output cell out
-    port spi SPI { sck CLK; mosi MOSI; miso MISO; cs CSn }
+    port spi SPI { sck CLK; mosi MOSI; miso MISO; cs CSn; max 10MHz }
     need decoupling VDD 100nF within 3mm
 
     stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
@@ -40,7 +40,7 @@ part As5047p {
     }
     behavior "as5047p.c" { symbol as5047p_model; supply VDD on 2.9V off 2.8V }
     // Its thermal resistance is an estimate from others in this package.
-    rating { theta-ja 114C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    rating { watts 0.15W; theta-ja 114C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "ams"; mpn "AS5047P-ATSM"; lcsc "C962063"
         cpl 270deg
@@ -74,7 +74,7 @@ part Mt6701 {
     pin 6 A bidir cell io
     pin 7 B bidir cell io
     pin 8 Z bidir cell io pull 200k
-    port ssi SPI { sck B; miso A; cs Z }
+    port ssi SPI { sck B; miso A; cs Z; max 15.6MHz }
     need decoupling VDD 100nF within 3mm
 
     stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
@@ -96,6 +96,72 @@ part Mt6701 {
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
 }
 
+part Mt6701qt {
+    class sensor
+    brief "MagnTek MT6701QT, 14 bits over SSI, or A B Z and U V W, QFN-16"
+    cell io { supply VDD; vih 0.7; vil 0.3; drive 200ohm; max 2mA; over-supply 0.3V }
+    pin 1 2 3 4 10 NC no-connect
+    // Moves with a knob that is pushed, which the model does not have.
+    pin 5 PUSH output cell io
+    pin 6 A bidir cell io
+    pin 7 B bidir cell io
+    pin 8 Z bidir cell io pull 200k
+    pin 9 W output cell io
+    pin 11 U output cell io
+    pin 12 V output cell io
+    pin 13 VDD power-in operating 3V..5.5V absolute -0.5V..7V
+    // Low for A, B and Z. High, or open, for SSI, with Z as its select line, and for I2C, which
+    // the model does not have. The document lists U, V and W only beside A, B and Z.
+    pin 14 MODE input supply VDD vih 0.7 vil 0.3 pull 200k over-supply 0.3V
+    pin 15 OUT analog
+    pin 16 GND ground
+    // Drawn on page 35, but no page says what it is tied to: leave it on copper of its own or on ground.
+    pin EP EP passive
+    port ssi SPI { sck B; miso A; cs Z; max 15.6MHz }
+    need decoupling VDD 100nF within 3mm
+
+    stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
+    stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
+    stimulus field 50 0..150 bench 0..150 "field of the magnet at the chip in mT"
+    stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip"
+    stimulus linearity 0.5 -1..1 bench -1..1 "error of this very chip, as a share of what its datasheet allows"
+    model {
+        supply level OUT GND volts 0V ohms 15ohm
+        resistor draw VDD GND ohms 330ohm
+    }
+    behavior "mt6701.c" { symbol mt6701_model; supply VDD on 2.9V off 2.8V }
+    rating { junction -40C..150C; ambient -40C..125C; esd-hbm 6kV }
+    source {
+        maker "MagnTek (Novosense)"; mpn "MT6701QT-STD"; lcsc "C2913974"
+        cpl 0deg
+        price 1.9085USD; price 1.6722USD from 10; price 1.5053USD from 30; price 1.3533USD from 100
+        price 1.2839USD from 500; price 1.2558USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/935357a86952b28e12ac9bd3d186d5d1.pdf"
+    }
+    // The datasheet draws the case and no land: its leads of 0.24 x 0.4 mm, longer by 0.3 mm outwards.
+    footprint "QFN-16 3x3" {
+        pad 1 rect 0.7mm x 0.24mm at -1.45mm 0.75mm
+        pad 2 rect 0.7mm x 0.24mm at -1.45mm 0.25mm
+        pad 3 rect 0.7mm x 0.24mm at -1.45mm -0.25mm
+        pad 4 rect 0.7mm x 0.24mm at -1.45mm -0.75mm
+        pad 5 rect 0.24mm x 0.7mm at -0.75mm -1.45mm
+        pad 6 rect 0.24mm x 0.7mm at -0.25mm -1.45mm
+        pad 7 rect 0.24mm x 0.7mm at 0.25mm -1.45mm
+        pad 8 rect 0.24mm x 0.7mm at 0.75mm -1.45mm
+        pad 9 rect 0.7mm x 0.24mm at 1.45mm -0.75mm
+        pad 10 rect 0.7mm x 0.24mm at 1.45mm -0.25mm
+        pad 11 rect 0.7mm x 0.24mm at 1.45mm 0.25mm
+        pad 12 rect 0.7mm x 0.24mm at 1.45mm 0.75mm
+        pad 13 rect 0.24mm x 0.7mm at 0.75mm 1.45mm
+        pad 14 rect 0.24mm x 0.7mm at 0.25mm 1.45mm
+        pad 15 rect 0.24mm x 0.7mm at -0.25mm 1.45mm
+        pad 16 rect 0.24mm x 0.7mm at -0.75mm 1.45mm
+        pad EP rect 1.7mm x 1.7mm at 0mm 0mm
+        pin1 -2.1mm 1.4mm
+    }
+    body 3mm x 3mm x 0.75mm color "#202020"
+}
+
 // After MagnTek's datasheet, version 2.1 of December 2022.
 part Mt6816 {
     class sensor
@@ -106,14 +172,14 @@ part Mt6816 {
     cell io { supply VDD; vih 0.7; vil 0.3; drive 100ohm; max 2mA; over-supply 0.3V }
     pin 1 CSN input supply VDD vih 0.7 vil 0.3 pull 50k over-supply 0.3V
     // High for SPI, low for A, B and Z. More than VDD only to burn its memory.
-    pin 2 HVPP input supply VDD vih 0.7 vil 0.3 pull 150k absolute -0.5V..8V
+    pin 2 HVPP input supply VDD vih 0.7 vil 0.3 pull 150k absolute -0.5V..8V operating 7V..7.2V
     pin 3 OUT output cell io
     pin 4 VDD power-in operating 3V..5.5V absolute -0.5V..6.5V
     pin 5 "A/U" bidir cell io
     pin 6 "B/V" bidir cell io
     pin 7 "Z/W" bidir cell io
     pin 8 GND ground
-    port spi SPI { sck "Z/W"; mosi "A/U"; miso "B/V"; cs CSN }
+    port spi SPI { sck "Z/W"; mosi "A/U"; miso "B/V"; cs CSN; max 15.6MHz }
     need decoupling VDD 100nF within 3mm
 
     stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
@@ -130,4 +196,173 @@ part Mt6816 {
         pin1 -3.4mm 2.7mm
     }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// After the ams datasheet v1-02 of 13 November 2015.
+part As5600 {
+    class sensor
+    brief "ams AS5600, 12 bits over I2C, analog or as a pulse, SOIC-8"
+
+    pin 1 VDD5V power-in operating 3V..5.5V absolute -0.3V..6.1V
+    // Tied to VDD5V at 3.3 V. At 5 V, which is 4.5 V to 5.5 V, the output of a regulator for the chip
+    // alone, which wants 1 uF of less than 100 milliohms.
+    pin 2 VDD3V3 power-out operating 3V..3.6V absolute -0.3V..4V required
+    // Analog, or the pulse that a register asks for: 10 kohm and more behind it, 1 nF at most.
+    pin 3 OUT analog
+    pin 4 GND ground
+    // Left open. To ground it lets the angles be burnt by way of OUT, which the model does not have.
+    pin 5 PGO input supply VDD5V vih 0.7 vil 0.3 over-supply 0.3V pull 100k
+    // The levels are shares of VDD, and the document does not say which of the two is meant at 5 V.
+    // Here it is VDD5V: pull the bus up to 5 V, or give the chip 3.3 V.
+    pin 6 SDA open-drain supply VDD5V vih 0.7 vil 0.3 drive 20ohm max 20mA over-supply 0.3V
+    pin 7 SCL input supply VDD5V vih 0.7 vil 0.3 over-supply 0.3V
+    // Low: the angle grows clockwise, seen from above. High: counter-clockwise.
+    pin 8 DIR input supply VDD5V vih 0.7 vil 0.3 over-supply 0.3V required
+    port i2c I2C { scl SCL; sda SDA; address 0x36; max 1MHz }
+    need decoupling VDD5V 100nF within 3mm
+
+    stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
+    stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
+    stimulus field 60 0..150 bench 0..150 "field of the magnet at the chip in mT"
+    stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip"
+    stimulus linearity 0.5 -1..1 bench -1..1 "error of this very chip, as a share of what its datasheet allows"
+    // Two diodes stand for the regulator: 3.4 V from 5 V, and nothing at work when both are tied.
+    model {
+        diode reg1 VDD5V middle is 3e-18A rs 5ohm
+        diode reg2 middle VDD3V3 is 3e-18A rs 5ohm
+        resistor bleed VDD3V3 GND ohms 100k
+        supply level OUT GND volts 0V ohms 100ohm
+    }
+    behavior "as5600.c" { symbol as5600_model; supply VDD5V on 2.9V off 2.8V }
+    driver "as5600_drv.c" "as5600_drv.h"
+    rating { watts 0.05W; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "ams"; mpn "AS5600-ASOM"; lcsc "C79815"
+        cpl 270deg
+        price 3.2504USD; price 2.8048USD from 10; price 2.5253USD from 30
+        price 2.2393USD from 100; price 1.7658USD from 500; price 1.7099USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/fab02cf30a2c48b5aeeebf03db9fe675.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
+        pin1 -3.4mm 2.7mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// After MagnTek's datasheet, version 1.3 of December 2022.
+part Mt6835 {
+    class sensor
+    brief "MagnTek MT6835GT-STD, 21 bits over SPI, A B Z and U V W, TSSOP-16"
+
+    cell in { supply VDD; vih 0.8; vil 0.2; over-supply 0V }
+    cell out { supply VDD; drive 100ohm; max 20mA; over-supply 0V }
+    pin 1 U output cell out
+    pin 2 V output cell out
+    pin 3 W output cell out
+    // High while the shaft turns steadily, it has the chip calibrate itself, which the model does not.
+    pin 4 CAL_EN input cell in pull 250k
+    pin 5 MISO output cell out
+    pin 6 MOSI input cell in
+    pin 7 SCK input cell in
+    pin 8 CSN input cell in required
+    pin 9 VDD power-in operating 3V..5.5V absolute -0.5V..6.5V
+    pin 10 OUT output cell out
+    // For the maker's tests: to ground, as in his circuit.
+    pin 11 TEST analog required
+    pin 12 VSS ground
+    pin 13 TEST_EN input cell in pull 250k
+    pin 14 Z output cell out
+    pin 15 B output cell out
+    pin 16 A output cell out
+    port spi SPI { sck SCK; mosi MOSI; miso MISO; cs CSN; max 16.6MHz }
+    need decoupling VDD 100nF within 3mm
+
+    stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
+    stimulus speed 0Hz -2500Hz..2500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
+    stimulus field 100 0..1000 bench 0..1000 "field of the magnet at the chip in mT"
+    stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip"
+    stimulus linearity 0.5 -1..1 bench -1..1 "error of this very chip, as a share of what its datasheet allows"
+    model { resistor draw VDD VSS ohms 227ohm }
+    behavior "mt6835.c" { symbol mt6835_model; supply VDD on 2.9V off 2.8V }
+    rating { ambient -40C..125C; esd-hbm 8kV }
+    source {
+        maker "MagnTek (Novosense)"; mpn "MT6835GT-STD-R"; lcsc "C2932578"
+        cpl 270deg
+        price 4.9132USD; price 4.315USD from 10; price 3.9332USD from 30; price 3.5628USD from 100
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e1290fdd030e8bf1f4b58d146e21ad32.pdf"
+    }
+    footprint "TSSOP-16" {
+        dual 16 pitch 0.65mm span 5.75mm pad 1.55mm x 0.4mm
+        pin1 -3.9mm 2.725mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}
+
+part Kth7812 {
+    class sensor
+    brief "Conntek KTH7812-X-N-QN16, 16 bits over SPI, A B Z and U V W, QFN-16"
+
+    // The datasheet has no absolute maximum ratings.
+    cell in { supply VDD; vih 0.8; vil 0.2; pull 50k }          // weak, its size is an estimate
+    cell out { supply VDD; drive 100ohm }                       // an estimate
+    pin 1 V output cell out
+    pin 2 A output cell out
+    pin 3 Z output cell out
+    pin 4 MOSI input cell in
+    pin 5 CS input cell in
+    pin 6 B output cell out
+    pin 7 MISO output cell out
+    pin 8 GND ground
+    pin 9 W output cell out
+    // For the maker's tests: to ground.
+    pin 10 TEST input supply VDD vih 0.8 vil 0.2 required
+    pin 11 MGL output cell out
+    pin 12 SCLK input cell in
+    // Two ranges in the document: 3 V to 3.6 V and 4.5 V to 5.5 V, with nothing said about what lies between.
+    pin 13 VDD power-in operating 3V..5.5V
+    pin 14 NC no-connect
+    pin 15 U output cell out
+    pin 16 MGH output cell out
+    // The drawing shows this pad, the table of the pins does not know it.
+    pin 17 EP passive
+    port spi SPI { sck SCLK; mosi MOSI; miso MISO; cs CS; max 10MHz }
+    need decoupling VDD 100nF within 3mm
+
+    stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
+    stimulus speed 0Hz -1000Hz..1000Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
+    stimulus field 60 0..200 bench 0..200 "field of the magnet at the chip in mT"
+    stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip"
+    stimulus linearity 0.5 -1..1 bench -1..1 "error of this very chip, as a share of what its datasheet allows"
+    model { resistor draw VDD GND ohms 284ohm }                 // 11.6 mA at 3.3 V
+    behavior "kth7812.c" { symbol kth7812_model; supply VDD on 2.9V off 2.8V }
+    rating { ambient -40C..125C; esd-hbm 5kV }
+    source {
+        maker "Conntek"; mpn "KTH7812-X-N-QN16"; lcsc "C20623408"
+        cpl 0deg
+        price 2.5997USD; price 2.2019USD from 10; price 1.9527USD from 30; price 1.6969USD from 100; price 1.583USD from 500
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6a65102faf26d15151a5e829c3e38425.pdf"
+    }
+    // The datasheet has no land pattern: its leads of 0.24 x 0.29 mm, longer by 0.3 mm outwards.
+    footprint "QFN-16 3x3" {
+        pad 1 rect 0.6mm x 0.25mm at -1.45mm 0.75mm
+        pad 2 rect 0.6mm x 0.25mm at -1.45mm 0.25mm
+        pad 3 rect 0.6mm x 0.25mm at -1.45mm -0.25mm
+        pad 4 rect 0.6mm x 0.25mm at -1.45mm -0.75mm
+        pad 5 rect 0.25mm x 0.6mm at -0.75mm -1.45mm
+        pad 6 rect 0.25mm x 0.6mm at -0.25mm -1.45mm
+        pad 7 rect 0.25mm x 0.6mm at 0.25mm -1.45mm
+        pad 8 rect 0.25mm x 0.6mm at 0.75mm -1.45mm
+        pad 9 rect 0.6mm x 0.25mm at 1.45mm -0.75mm
+        pad 10 rect 0.6mm x 0.25mm at 1.45mm -0.25mm
+        pad 11 rect 0.6mm x 0.25mm at 1.45mm 0.25mm
+        pad 12 rect 0.6mm x 0.25mm at 1.45mm 0.75mm
+        pad 13 rect 0.25mm x 0.6mm at 0.75mm 1.45mm
+        pad 14 rect 0.25mm x 0.6mm at 0.25mm 1.45mm
+        pad 15 rect 0.25mm x 0.6mm at -0.25mm 1.45mm
+        pad 16 rect 0.25mm x 0.6mm at -0.75mm 1.45mm
+        pad 17 rect 1.65mm x 1.65mm at 0mm 0mm
+        pin1 -2.1mm 1.4mm
+    }
+    body 3mm x 3mm x 0.8mm color "#202020"
 }

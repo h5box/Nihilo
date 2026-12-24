@@ -186,7 +186,7 @@ static void go_on(nh_part *p, as5047p *a) {
     a->frozen = refused;
     if (setting(a, SETTINGS1) & PWMON) {
         unsigned code = magnet_code(seen(p, a, false), 12);
-        if (pulse_turns(p, &a->pwm, refused ? 12 : 16 + code))
+        if (pulse_turns(p, &a->pwm, refused ? 12 : 16 + code, PWM_CLOCKS))
             nh_drive(p, halls ? PIN_I : PIN_W_PWM, a->pwm.high ? NH_HIGH : NH_LOW);
         next = earlier(next, a->pwm.next);
     }
@@ -271,13 +271,23 @@ static void select_chip(nh_part *p, as5047p *a, bool high) {
     nh_drive(p, PIN_MISO, NH_LOW);
 }
 
+static void take(nh_part *p, as5047p *a, bool bit) {
+    (void)p;
+    a->in = (uint16_t)(a->in << 1 | bit);
+    a->bits = a->bits < 255 ? a->bits + 1 : 255;
+}
+
+static bool give(nh_part *p, as5047p *a) {
+    (void)p;
+    return a->bits < 16 && a->word >> (15 - a->bits) & 1;
+}
+
 static void clock(nh_part *p, as5047p *a, bool high) {
     nh_time now = nh_now(p);
     if (!a->selected)
         return;
     if (!high) {
-        a->in = (uint16_t)(a->in << 1 | nh_level(p, PIN_MOSI));
-        a->bits = a->bits < 255 ? a->bits + 1 : 255;
+        take(p, a, nh_level(p, PIN_MOSI));
         return;
     }
     if (!a->edge_at && now - a->select_at < SELECT_TIME)
@@ -286,7 +296,7 @@ static void clock(nh_part *p, as5047p *a, bool high) {
     if (a->edge_at && now - a->edge_at < CLOCK_PERIOD * 95 / 100)
         nh_fault(p, "CLK has a period of %.0f ns, at least 100 ns are needed", (double)(now - a->edge_at) / NH_NS);
     a->edge_at = now;
-    nh_drive(p, PIN_MISO, a->bits < 16 && a->word >> (15 - a->bits) & 1 ? NH_HIGH : NH_LOW);
+    nh_drive(p, PIN_MISO, give(p, a) ? NH_HIGH : NH_LOW);
 }
 
 /* ------------------------------------------------------------------ callbacks */
@@ -296,11 +306,13 @@ static void power(nh_part *p, void *state, bool on) {
     if (!on)
         return;
     magnet_start(p, &a->magnet);
+    grounded(p, PIN_TEST, "Test");
     a->own[SETTINGS1 - ZPOSM] = 1;
     a->target = NO_WRITE;
     a->ready_at = nh_now(p) + START;
     a->pwm.clock = PWM_CLOCK;
     freeze(p);
+    nh_listen(p, PORT_SPI, &(nh_msg){.bits = 1, .flags = NH_CPHA});
     nh_wake_at(p, a->ready_at);
 }
 
@@ -314,6 +326,16 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
         select_chip(p, a, high);
     if (pin == PIN_CLK)
         clock(p, a, high);
+}
+
+/* The bits of a transfer that comes as a message, one by one. When the first one came nobody says then: how
+ * long after the select line that was is not looked at. */
+static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
+    as5047p *a = state;
+    (void)port;
+    if (bits)
+        take(p, a, in);
+    return give(p, a);
 }
 
 static void stimulus(nh_part *p, void *state, int index, double value) {
@@ -330,5 +352,6 @@ const nh_model as5047p_model = {
     .power = power,
     .wake = wake,
     .edge = edge,
+    .spi = spi,
     .stimulus = stimulus,
 };

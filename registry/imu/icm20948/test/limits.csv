@@ -1,0 +1,23 @@
+# Read from the datasheets by a second reader who did not see the package.
+#
+# Icm20948: ICM-20948, DS-000189, Revision 1.3, 06/02/2017
+part,what,pin,low,high,page
+Icm20948,absolute,VDD,-0.5V,4V,18
+Icm20948,absolute,VDDIO,-0.3V,2.5V,18
+Icm20948,absolute,REGOUT,-0.5V,2V,18
+Icm20948,absolute,AUX_DA,-0.5V,,18
+Icm20948,absolute,AD0/SDO,-0.5V,,18
+Icm20948,absolute,FSYNC,-0.5V,,18
+Icm20948,absolute,INT1,-0.5V,,18
+Icm20948,absolute,SCL/SCLK,-0.5V,,18
+Icm20948,absolute,SDA/SDI,-0.5V,,18
+# Icm20948: absolute AUX_DA, AD0/SDO, FSYNC, INT1, SCL/SCLK, SDA/SDI: up to VDD+0.5V, page 18 (VDD, not VDDIO; the table says "INT" and has no AUX_CL and no nCS)
+# Icm20948: the limit follows VDD (up to 3.6 V) while the pins belong to VDDIO (at most 1.95 V); the input levels of page 14 end at VDDIO+0.5V
+Icm20948,operating,VDD,1.71V,3.6V,13
+Icm20948,operating,VDDIO,1.71V,1.95V,13
+# Icm20948: operating SCL, SDA, AUX_CL, AUX_DA: -0.5V to VDDIO+0.5V as input levels, page 14
+Icm20948,ambient,,-40C,85C,13
+# Icm20948: ambient is the specified range; the absolute maximum table gives an operating range of -40 to 105 C, page 18
+Icm20948,esd-hbm,,,2000V,18
+# Icm20948: no thermal resistance and no junction limit in the document. Low-level output current typical 3 mA at 0.4 V, 6 mA at 0.6 V, page 14
+# Icm20948: page 14 gives an output level of AUX_CL, AUX_DA for "VDDIO > 2V", which the VDDIO range (1.95 V) excludes; page 28 says pull-ups go to VDD, the schematic on page 20 pulls to VDDIO

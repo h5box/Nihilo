@@ -1,4 +1,5 @@
-// The power stage of `packages/rig` with a DRV8323H: datasheet TI SLVSDJ3D, 7.5 and 8.3.
+// The power stages of `packages/rig`, one with a DRV8323H: datasheet TI SLVSDJ3D, 7.5 and 8.3;
+// the other with a DRV8353S: ZHCSIN3A, 7.5, 8.3 and 8.6.
 use passive
 use rig
 
@@ -14,7 +15,16 @@ device Drv8323Stage {
     stage.fault -- FAULT
     // 60 mA up and 120 mA down
     stage.idrive -- r1: Res(47k) -- r2: Res(22k) -- r3: Res(5.1k) -- GND
-    board { size 60mm x 40mm; test-points none }
+    net V60 60V
+    net V12 12V
+    net FAULT100
+    big: Stage100
+    big.vbus -- V60
+    big.vm -- V12
+    big.v3v3 -- V3V3
+    big.gnd -- GND
+    big.fault -- FAULT100
+    board { size 130mm x 60mm; test-points none }
 }
 
 // 10 % between two phases make 2.4 V across two coils of 0.5 ohm and two shunts, at most 2.4 A, less what
@@ -104,4 +114,91 @@ scenario sleeps for 5ms {
     at 2ms set stage.cmd.enable 0
     expect current stage.u 10mA..14mA from 1.2ms to 2ms
     expect current stage.u ..100uA from 4.5ms
+}
+
+// The DRV8353S with 60 V at the transistors and 12 V of its own. 4 % between two phases make 2.4 V.
+scenario runs-at-60-volts for 7ms {
+    at 0ms set big.bench.volts 60V over 200us
+    set big.own.volts 12V
+    set stage.logic.volts 3.3V
+    set big.cmd.enable 1
+    at 1.05ms set big.spi.word 6963      // 150 mA up, 300 mA down: registers 3 and 4
+    at 1.1ms set big.spi.word 10035
+    at 2ms set big.cmd.run 1
+    at 2ms set big.cmd.duty-a 52%
+    at 2ms set big.cmd.duty-b 48%
+    expect volts FAULT100 3.2V..3.4V from 1.2ms
+    expect volts big.u.DVDD 4.75V..5.25V from 1.2ms
+    expect volts big.u.VCP 67.5V..71.5V from 1.2ms           // VDRAIN and 7.5 V to 11.5 V
+    expect volts big.u.VGLS 9.5V..12V from 1.2ms
+    expect frequency big.u.SHA 19.9kHz..20.1kHz from 3ms
+    expect current big.motor 1.5A..2.4A from 5.5ms
+}
+
+// Gain 20 after a reset, 10 when told: half of what `measures` finds, 0.372 V below the middle.
+scenario takes-settings for 6ms {
+    at 0ms set big.bench.volts 60V over 200us
+    set big.own.volts 12V
+    set stage.logic.volts 3.3V
+    set big.cmd.enable 1
+    set big.bench.volts 12V
+    set big.cmd.duty-a 100%
+    set big.cmd.duty-b 0%
+    set big.cmd.duty-c 0%
+    at 1.2ms set big.spi.word 43008      // reads register 5
+    at 1.3ms set big.spi.word 45056      // reads register 6
+    at 1.4ms set big.cmd.run 1
+    at 4.5ms set big.spi.word 12867      // writes 243 there
+    at 4.6ms set big.spi.word 45056
+    expect big.spi "169 283 283 243 " by 5ms
+    expect volts big.u.GLB 9V..11.5V from 1.6ms to 1.7ms
+    expect volts big.u.SOB 0.89V..0.92V from 4.2ms to 4.4ms
+    expect volts big.u.SOB 1.26V..1.29V from 5ms
+    expect volts big.u.SOA 1.64V..1.66V from 5ms
+}
+
+// A phase to ground with OCP_MODE at latched: that half-bridge stops, the others go on; with
+// OCP_ACT all of them stop. 60 V drive 30 A more each microsecond through the 2 uH of the wire, and
+// what they leave there the body diode of the low side has to take: hence the low limit.
+scenario one-phase-stops for 9ms {
+    set big.spi.whole 1
+    at 0ms set big.bench.volts 60V over 200us
+    set big.own.volts 12V
+    set stage.logic.volts 3.3V
+    set big.cmd.enable 1
+    at 1.05ms set big.spi.word 6963      // 150 mA up, 300 mA down: registers 3 and 4
+    at 1.1ms set big.spi.word 10035
+    at 1.2ms set big.spi.word 10500      // writes 104 to register 5: 0.1 V for 1 us
+    at 2ms set big.cmd.run 1
+    at 3ms set big.short.closed 1
+    at 4ms set big.short.closed 0
+    at 5ms set big.spi.word 32768        // reads register 0: FAULT, VDS_OCP, VDS_HA
+    at 5.1ms set big.spi.word 4097       // clears
+    at 6ms set big.spi.word 5120         // OCP_ACT
+    at 7ms set big.short.closed 1
+    expect big.spi "3ff 7ff 169 620 " by 5.1ms
+    expect volts FAULT100 0V..0.1V from 3.1ms to 5ms
+    expect frequency big.u.SHB 19.9kHz..20.1kHz from 3.2ms to 5ms
+    expect volts FAULT100 3.2V..3.4V from 5.2ms to 7ms
+    expect frequency big.u.SHA 19.9kHz..20.1kHz from 5.2ms to 6.9ms
+    expect volts FAULT100 0V..0.1V from 7.1ms
+    expect frequency big.u.SHB 0Hz..100Hz from 7.2ms
+}
+
+// VM is good down to 8.1 V..8.4 V and again from 8.3 V..8.6 V; VDRAIN alone can fail too, below 6.4 V.
+scenario one-of-two-supplies-fails for 8ms {
+    at 0ms set big.bench.volts 60V over 200us
+    set big.own.volts 12V
+    set stage.logic.volts 3.3V
+    set big.cmd.enable 1
+    at 2ms set big.own.volts 8.7V over 100us
+    at 3ms set big.own.volts 8V over 100us
+    at 4ms set big.own.volts 12V over 100us
+    at 5ms set big.bench.volts 6V over 100us
+    at 6ms set big.bench.volts 24V over 100us
+    expect volts FAULT100 3.2V..3.4V from 1.2ms to 3ms
+    expect volts FAULT100 0V..0.1V from 3.2ms to 4ms
+    expect volts FAULT100 3.2V..3.4V from 4.5ms to 5ms
+    expect volts FAULT100 0V..0.1V from 5.3ms to 6ms
+    expect volts FAULT100 3.2V..3.4V from 6.5ms
 }

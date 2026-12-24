@@ -8,6 +8,18 @@
 #ifdef BOARD_LSM6DS3_ADDRESS
 #include "lsm6ds3_drv.h"
 #endif
+#ifdef BOARD_QMI8658_ADDRESS
+#include "qmi8658_drv.h"
+#endif
+#ifdef BOARD_LIS2DW12_ADDRESS
+#include "lis2dw12_drv.h"
+#endif
+#if !defined BOARD_ICM42688_ADDRESS && !defined BOARD_LSM6DS3_ADDRESS && !defined BOARD_QMI8658_ADDRESS
+typedef struct imu_sample {
+    int16_t milli_g[3];
+    int32_t milli_dps[3];
+} imu_sample;
+#endif
 
 static void number(int32_t value) {
     char text[16];
@@ -49,7 +61,13 @@ int main(void) {
 #ifdef BOARD_LSM6DS3_ADDRESS
     int lsm6ds3 = lsm6ds3_start(BOARD_BUS, BOARD_LSM6DS3_ADDRESS);
 #endif
-    for (;;) {
+#ifdef BOARD_QMI8658_ADDRESS
+    int qmi8658 = 0;
+#endif
+#ifdef BOARD_LIS2DW12_ADDRESS
+    int lis2dw12 = 0;
+#endif
+    for (bool more = false;; more = true) {
 #ifdef BOARD_ICM42688_ADDRESS
         if (!icm42688)
             icm42688 = icm42688_read(BOARD_BUS, BOARD_ICM42688_ADDRESS, &s);
@@ -60,6 +78,22 @@ int main(void) {
             lsm6ds3 = lsm6ds3_read(BOARD_BUS, BOARD_LSM6DS3_ADDRESS, &s);
         tell("LSM6DS3 ", lsm6ds3, &s);
 #endif
+#ifdef BOARD_QMI8658_ADDRESS
+        if (!more)
+            qmi8658 = qmi8658_start(BOARD_BUS, BOARD_QMI8658_ADDRESS);
+        if (!qmi8658)
+            qmi8658 = qmi8658_read(BOARD_BUS, BOARD_QMI8658_ADDRESS, &s);
+        tell("QMI8658A ", qmi8658, &s);
+#endif
+#ifdef BOARD_LIS2DW12_ADDRESS
+        if (!more)
+            lis2dw12 = lis2dw12_start(BOARD_BUS, BOARD_LIS2DW12_ADDRESS);
+        s = (imu_sample){0};
+        if (!lis2dw12)
+            lis2dw12 = lis2dw12_read(BOARD_BUS, BOARD_LIS2DW12_ADDRESS, s.milli_g);
+        tell("LIS2DW12 ", lis2dw12, &s);
+#endif
+        (void)more;
         hal_sleep_ms(20);
     }
 }

@@ -1,0 +1,39 @@
+// C003
+// 4 V: 11 % above what the maker lets it run at.
+use passive
+use mcu/ch32v003
+use imu/lsm6dsv16x
+use world/bench-supply
+use world/terminal
+
+device TooMuch {
+    net VDD 4V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- c0: Cap(100nF) -- GND
+    VDD -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    VDD -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+    imu: Lsm6dsv16x
+    imu.Vdd -- VDD
+    imu.Vdd_IO -- VDD
+    imu.GND -- GND
+    imu."SDx/AH1/Qvar1" -- GND
+    imu."SCx/AH2/Qvar2" -- GND
+    imu."SDO/SA0" -- GND
+    imu.CS -- VDD
+    mcu.i2c(bus) -- imu.i2c
+    harness {
+        supply: BenchSupply
+        supply.P -- VDD
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario runs for 130ms {
+    set supply.volts 4V
+}

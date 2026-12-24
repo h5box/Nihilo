@@ -1,6 +1,7 @@
 # AS5047P: ams datasheet v2-00 (21 July 2021), pages 3 and 4. MT6701CT: MagnTek, version 1.6 (May 2022), page 3.
 # MT6816CT: MagnTek, version 2.1 (December 2022), page 3. That table calls HVPP a supply, for burning its memory;
 # at work it chooses between SPI and pulses (page 10), which makes it an input.
+# MT6701QT: MagnTek, version 1.9 (May 2024), pages 4 and 35; OUT gives a voltage or a PWM.
 part,pad,name,kind
 As5047p,1,CSn,input
 As5047p,2,CLK,input
@@ -32,3 +33,64 @@ Mt6816,5,A/U,bidir
 Mt6816,6,B/V,bidir
 Mt6816,7,Z/W,bidir
 Mt6816,8,GND,ground
+# AS5600: v1-02, 13 November 2015, page 3. VDD3V3 is the output of its regulator at 5 V.
+As5600,1,VDD5V,power-in
+As5600,2,VDD3V3,power-out
+As5600,3,OUT,analog
+As5600,4,GND,ground
+As5600,5,PGO,input
+As5600,6,SDA,open-drain
+As5600,7,SCL,input
+As5600,8,DIR,input
+# MT6835: version 1.3, December 2022, page 3.
+Mt6835,1,U,output
+Mt6835,2,V,output
+Mt6835,3,W,output
+Mt6835,4,CAL_EN,input
+Mt6835,5,MISO,output
+Mt6835,6,MOSI,input
+Mt6835,7,SCK,input
+Mt6835,8,CSN,input
+Mt6835,9,VDD,power-in
+Mt6835,10,OUT,output
+Mt6835,11,TEST,analog
+Mt6835,12,VSS,ground
+Mt6835,13,TEST_EN,input
+Mt6835,14,Z,output
+Mt6835,15,B,output
+Mt6835,16,A,output
+# KTH7812: neither version nor date, page 3 of 29.
+Kth7812,1,V,output
+Kth7812,2,A,output
+Kth7812,3,Z,output
+Kth7812,4,MOSI,input
+Kth7812,5,CS,input
+Kth7812,6,B,output
+Kth7812,7,MISO,output
+Kth7812,8,GND,ground
+Kth7812,9,W,output
+Kth7812,10,TEST,input
+Kth7812,11,MGL,output
+Kth7812,12,SCLK,input
+Kth7812,13,VDD,power-in
+Kth7812,14,NC,no-connect
+Kth7812,15,U,output
+Kth7812,16,MGH,output
+Kth7812,17,EP,passive
+Mt6701qt,1,NC,no-connect
+Mt6701qt,2,NC,no-connect
+Mt6701qt,3,NC,no-connect
+Mt6701qt,4,NC,no-connect
+Mt6701qt,5,PUSH,output
+Mt6701qt,6,A,bidir
+Mt6701qt,7,B,bidir
+Mt6701qt,8,Z,bidir
+Mt6701qt,9,W,output
+Mt6701qt,10,NC,no-connect
+Mt6701qt,11,U,output
+Mt6701qt,12,V,output
+Mt6701qt,13,VDD,power-in
+Mt6701qt,14,MODE,input
+Mt6701qt,15,OUT,analog
+Mt6701qt,16,GND,ground
+Mt6701qt,EP,EP,passive

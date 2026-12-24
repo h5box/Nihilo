@@ -1,6 +1,6 @@
 # Each part: the maker's datasheet that package.nhl names. BMI088: page 52.
 #   ICM-42688-P: page 19; it calls pad 7 RESV like the others and wants it on ground.
-#   LSM6DS3TR-C: pages 18 and 20.
+#   LSM6DS3TR-C: pages 18 and 20. QMI8658A: pages 11 and 12. LIS2DW12: page 9.
 part,pad,name,kind
 Bmi088,1,INT2,bidir
 Bmi088,2,NC,no-connect
@@ -46,3 +46,29 @@ Lsm6ds3trc,11,NC,no-connect
 Lsm6ds3trc,12,CS,input
 Lsm6ds3trc,13,SCL,input
 Lsm6ds3trc,14,SDA,bidir
+Qmi8658a,1,SDO/SA0,bidir
+Qmi8658a,2,SDx,bidir
+Qmi8658a,3,SCx,bidir
+Qmi8658a,4,INT1,output
+Qmi8658a,5,VDDIO,power-in
+Qmi8658a,6,GND,ground
+Qmi8658a,7,GND,ground
+Qmi8658a,8,VDD,power-in
+Qmi8658a,9,INT2,output
+Qmi8658a,10,RESV,bidir
+Qmi8658a,11,RESV-NC,input
+Qmi8658a,12,CS,input
+Qmi8658a,13,SCL,input
+Qmi8658a,14,SDA,bidir
+Lis2dw12,1,SCL/SPC,input
+Lis2dw12,2,CS,input
+Lis2dw12,3,SDO/SA0,bidir
+Lis2dw12,4,SDA/SDI/SDO,bidir
+Lis2dw12,5,NC,no-connect
+Lis2dw12,6,GND,ground
+Lis2dw12,7,RES,ground
+Lis2dw12,8,GND,ground
+Lis2dw12,9,VDD,power-in
+Lis2dw12,10,VDD_IO,power-in
+Lis2dw12,11,INT2,bidir
+Lis2dw12,12,INT1,output

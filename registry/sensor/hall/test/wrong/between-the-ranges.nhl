@@ -1,0 +1,26 @@
+// S002
+// 4 V, as a lithium cell gives them, lie between the two ranges of its supply.
+use passive
+use sensor/hall
+use world/bench-supply
+
+device Wrong {
+    net SUPPLY 4V
+    net GND ground
+    ic: Drv5055a3
+    ic.VCC -- SUPPLY
+    ic.GND -- GND
+    SUPPLY -- c1: Cap(100nF) -- GND
+    SUPPLY -- c2: Cap(10nF) -- GND
+    ic.OUT -- r1: Res(10k) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- SUPPLY
+        supply.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set supply.volts 4V
+}

@@ -1,6 +1,8 @@
-// Three encoders below one shaft each, asked by a model of a controller. Datasheets as in
-// pins.csv.
+// Encoders below one shaft each. Those with SPI are asked by a model of a controller, the AS5600 by
+// its driver on a real one. Datasheets as in pins.csv.
 use passive
+use mcu/ch32v003
+use world/terminal
 use encoder/magnetic
 use world/bench-supply
 use rig
@@ -41,11 +43,53 @@ device Magnetic {
     c.GND -- GND
     VDD -- cc: Cap(100nF) -- GND
 
+    d: Mt6835
+    d.VDD -- VDD
+    d.TEST -- GND
+    d.VSS -- GND
+    VDD -- cd: Cap(100nF) -- GND
+
+    k: Kth7812
+    k.VDD -- VDD
+    k.TEST -- GND
+    k.GND -- GND
+    k.EP -- GND
+    VDD -- ck: Cap(100nF) -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    VDD -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+    e: As5600
+    e.VDD5V -- VDD
+    e.VDD3V3 -- VDD
+    e.GND -- GND
+    e.DIR -- GND
+    mcu.i2c(bus) -- e.i2c
+    VDD -- ce: Cap(100nF) -- GND
+
+    // Nobody asks this one: its output is enough.
+    level: As5600
+    level.VDD5V -- V5
+    level.VDD3V3 -- clevel: Cap(1uF) -- GND
+    level.GND -- GND
+    level.DIR -- V5
+    level.SDA -- V5
+    level.SCL -- V5
+    V5 -- cf: Cap(100nF) -- GND
+
     pulses: Mt6701(1000)
     pulses.VDD -- VDD
     pulses.MODE -- GND
     pulses.GND -- GND
     VDD -- cp: Cap(100nF) -- GND
+
+    halls: Mt6701qt
+    halls.VDD -- VDD
+    halls.MODE -- GND
+    halls.GND -- GND
+    VDD -- ch: Cap(100nF) -- GND
 
     harness {
         main: BenchSupply
@@ -56,6 +100,7 @@ device Magnetic {
         logic.N -- GND
         r: Reader
         r.VCC -- VDD
+        r.V5 -- V5
         r.GND -- GND
         r.CLK_A -- a.CLK
         r.CS_A -- a.CSn
@@ -68,10 +113,50 @@ device Magnetic {
         r.CS_C -- c.CSN
         r.MOSI_C -- c."A/U"
         r.MISO_C -- c."B/V"
+        r.CLK_K -- k.SCLK
+        r.CS_K -- k.CS
+        r.MOSI_K -- k.MOSI
+        r.MISO_K -- k.MISO
+        s5: Scope
+        s5.X -- k.A
+        s5.Y -- k.B
+        s5.Z -- k.Z
+        s6: Scope
+        s6.X -- k.U
+        s6.Y -- k.V
+        s6.Z -- k.W
+        s7: Scope
+        s7.X -- k.MGL
+        s7.Y -- k.MGH
+        r.CLK_D -- d.SCK
+        r.CS_D -- d.CSN
+        r.MOSI_D -- d.MOSI
+        r.MISO_D -- d.MISO
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+        s3: Scope
+        s3.X -- d.A
+        s3.Y -- d.B
+        s3.Z -- d.Z
+        s4: Scope
+        s4.X -- d.U
+        s4.Y -- d.V
+        s4.Z -- d.OUT
+        look: Eye
+        look.X -- level.OUT
         s1: Scope
         s1.X -- a.A
         s1.Y -- a.B
         s1.Z -- a.I
+        s8: Scope
+        s8.X -- halls.U
+        s8.Y -- halls.V
+        s8.Z -- halls.W
+        s9: Scope
+        s9.X -- halls.A
+        s9.Y -- halls.B
+        s9.Z -- halls.Z
         s2: Scope
         s2.X -- pulses.A
         s2.Y -- pulses.B
@@ -91,12 +176,61 @@ scenario tells-the-angle for 45ms {
     set a.angle 60.5deg
     set b.angle 60.05deg
     set c.angle 60.05deg
+    set d.linearity 0
+    set d.angle 60.05deg
+    set k.linearity 0
+    set k.angle 60.05deg
+    // It counts clockwise, until register 9 is written, which takes 20 ms.
+    at 12ms set r.setup 1
+    expect r "K=2999 " from 3ms to 12ms
+    expect r "K=2999 " from 14ms to 30ms
+    expect r "K=600 " from 35ms
+    set e.linearity 0
+    set e.angle 60deg
+    set level.linearity 0
+    set level.angle 90deg
     expect r "A=0 " by 5ms                   // not awake before 10 ms
     expect r "A=299" from 12ms to 20ms
     expect r "B=0 " from 12ms to 20ms        // 32 ms
     expect r "B=600 " from 35ms
     expect r "C=600 " from 20ms
+    expect r "D=600 " from 5ms
+    // Clockwise with DIR low: 300 degrees are 3413.3 of 4096 steps.
+    expect term "check 0 angle 3413 zero 0 " by 35ms
+    // Counter-clockwise with DIR high: a quarter of the supply.
+    expect volts level.OUT 1.23V..1.27V from 12ms
+    expect volts level.VDD3V3 3V..3.6V from 5ms
     expect volts a.VDD3V3 3.2V..3.6V from 5ms
+    expect r never " parity"
+    expect r never " crc"
+    expect r never " field"
+}
+
+// The same by way of the SPI of a controller, whose words the runtime carries.
+scenario carries-words for 45ms {
+    set r.words 1
+    set main.volts 5V
+    set logic.volts 3.3V
+    set a.linearity 0
+    set b.linearity 0
+    set c.linearity 0
+    set a.angle 60.5deg
+    set b.angle 60.05deg
+    set c.angle 60.05deg
+    set d.linearity 0
+    set d.angle 60.05deg
+    set k.linearity 0
+    set k.angle 60.05deg
+    at 12ms set r.setup 1
+    expect r "K=2999 " from 3ms to 12ms
+    expect r "K=2999 " from 14ms to 30ms
+    expect r "K=600 " from 35ms
+    expect r "A=0 " by 5ms
+    expect r "A=299" from 12ms to 20ms
+    expect r "B=0 " from 12ms to 20ms
+    expect r "B=600 " from 35ms
+    expect r "C=600 " from 20ms
+    expect r "D=600 " from 5ms
     expect r never " parity"
     expect r never " crc"
     expect r never " field"
@@ -109,6 +243,14 @@ scenario turns for 260ms {
     set r.read 0
     set a.speed 10Hz
     set pulses.speed 10Hz
+    set d.speed 10Hz
+    set k.speed -10Hz
+    // 1024 pulses, A before B when it turns clockwise, and U V W once.
+    expect pulses k.A 1014..1034 from 50ms to 150ms
+    expect pulses k.Z 1 from 50ms to 149.5ms
+    expect pulses k.U 1 from 50ms to 149.5ms
+    expect pulses k.W 1 from 50ms to 149.5ms
+    set r.setup 1
     at 160ms set a.speed -10Hz
     expect frequency a.A 9.8kHz..10.2kHz from 60ms to 159ms
     expect pulses a.B 990..1010 from 59ms to 159ms
@@ -117,6 +259,32 @@ scenario turns for 260ms {
     expect pulses pulses.A 990..1010 from 60ms to 160ms
     expect pulses pulses.Z 1 from 60ms to 159.5ms
     expect pulses pulses.B 0 from 1ms to 49ms            // nothing in the first 50 ms
+    set halls.speed 10Hz
+    expect pulses halls.U 1 from 60ms to 159.5ms
+    expect pulses halls.V 1 from 60ms to 159.5ms
+    expect pulses halls.W 1 from 60ms to 159.5ms
+    expect pulses halls.A 1 from 60ms to 159.5ms
+    expect pulses halls.Z 1 from 60ms to 159.5ms
+    // It comes with 1 pulse for a turn and is told to give 1000.
+    expect pulses d.A 990..1010 from 80ms to 180ms
+    expect pulses d.Z 1 from 80ms to 179.5ms
+    expect pulses d.B 0 from 3ms to 63ms
+    expect pulses d.U 1 from 80ms to 179.5ms
+    expect frequency d.OUT 990Hz..1000Hz from 80ms       // 994 Hz
+}
+
+// Figure 13 of the MT6701: U is high for the first half of the turn, V from 120 to 300 degrees, W from 240 to 60.
+scenario halls for 70ms {
+    set main.volts 5V
+    set logic.volts 3.3V
+    set halls.angle 90deg
+    expect volts halls.U 3V..3.4V from 51ms to 59ms
+    expect volts halls.V 0V..0.3V from 51ms to 59ms
+    expect volts halls.W 0V..0.3V from 51ms to 59ms
+    at 60ms set halls.angle 270deg
+    expect volts halls.U 0V..0.3V from 61ms
+    expect volts halls.V 3V..3.4V from 61ms
+    expect volts halls.W 3V..3.4V from 61ms
 }
 
 // A magnet that is too far away, and a word with a wrong parity.
@@ -126,10 +294,29 @@ scenario warns for 60ms {
     at 30ms set a.field 20
     at 30ms set b.field 10
     at 30ms set c.field 10
-    expect r "E=0 told" by 20ms
+    at 30ms set d.field 10
+    at 20ms set k.field 104
+    at 25ms set k.field 98
+    at 30ms set k.field 96
+    at 35ms set k.field 17
+    at 40ms set k.field 23
+    at 45ms set k.field 25
+    expect volts k.MGH 0V..0.3V from 1.5ms to 20ms
+    expect volts k.MGH 3V..3.4V from 20.1ms to 30ms
+    expect volts k.MGH 0V..0.3V from 30.1ms
+    expect volts k.MGL 0V..0.3V from 1.5ms to 35ms
+    expect volts k.MGL 3V..3.4V from 35.1ms to 45ms
+    expect volts k.MGL 0V..0.3V from 45.1ms
+    at 35ms set e.field 5
+    at 15ms set r.words 1
+    expect r "E=0 told" by 12ms
+    expect r "E=0 told" from 20ms
     expect r never "missed" from 12ms
     expect r never "weak" to 29ms
     expect r "W=0 weak" from 32ms
     expect r " field C=" from 36ms
     expect r "C=0 field" from 32ms
+    expect r "D=0 field" from 32ms
+    expect term "magnet 0" by 34ms
+    expect term "magnet 3" by 60ms                      // none
 }
