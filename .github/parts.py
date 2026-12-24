@@ -33,9 +33,13 @@ SHOWS = [
     ("crates/nihilo-lab/", ["lab"]),
     ("crates/nihilo-decompile/", ["decompile"]),
     ("crates/nihilo/", [""]),
-    ("registry/", ["lang", "check", "native"]),
+    ("registry/", ["lang", "check"]),
     ("examples/", ["lang", "check", "fab", "mech", "physics", "native", "decompile", ""]),
-    ("docs/", ["lang", ""]),
+    # Everybody writes here, and the tests of the program are the longest: the train has them.
+    ("docs/", ["lang"]),
+    # What depends on what follows from the manifests of the crates, which count for themselves.
+    ("Cargo.lock", []),
+    ("Cargo.toml", []),
     ("README", []),
     ("STATUS", []),
     ("CHARTER", []),
@@ -51,6 +55,8 @@ def crates():
 def touched(files, known):
     wanted = set()
     for f in files:
+        if f.startswith("registry/") and f.endswith((".c", ".h")):
+            wanted.add("native")
         shows = next((c for start, c in SHOWS if f.startswith(start)), None)
         if shows is None and f.startswith("crates/"):
             shows = [f.split("/")[1].removeprefix("nihilo").removeprefix("-")]  # a new crate stands for itself
