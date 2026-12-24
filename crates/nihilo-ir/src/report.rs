@@ -253,9 +253,21 @@ pub struct ThermalReport {
     /// Board temperature per cell, row 0 at the bottom edge.
     pub board_c: Vec<f32>,
     pub parts: Vec<PartHeat>,
+    /// One for each heat sink of the board.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sinks: Vec<SinkHeat>,
     /// Relative mismatch between heat produced and heat given off; tells how
     /// far the solver converged.
     pub imbalance: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SinkHeat {
+    pub sink_c: f64,
+    /// What comes out of the board into it.
+    pub watts: f64,
+    /// Parts whose bodies or leads keep it off the board.
+    pub in_the_way: Vec<PartId>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]

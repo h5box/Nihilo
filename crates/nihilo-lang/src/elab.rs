@@ -631,7 +631,7 @@ impl<'p> Elab<'p> {
         for s in n.block.iter().flatten() {
             let StmtKind::Node(x) = &s.kind else { continue };
             let word = x.head.text.as_str();
-            let many = matches!(word, "place" | "text" | "hole" | "screws" | "rules");
+            let many = matches!(word, "place" | "text" | "hole" | "heatsink" | "screws" | "rules");
             if !many && !self.settings.insert(format!("{} {word}", n.head.text)) {
                 let text = format!("`{word}` is given twice in `{}`", n.head.text);
                 self.diags.push(Diag::error("E041", text).at(&x.head.span).help("keep one of them"));

@@ -550,6 +550,7 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         ambient_c: d.limits.ambient_c.max,
         inside_c: inside,
         copper_watts: 0.0,
+        sinks: Vec::new(),
         cell_mm,
         columns,
         rows,

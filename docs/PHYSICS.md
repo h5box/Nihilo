@@ -40,6 +40,10 @@ layer to layer through laminate and plated holes, and leaves through the surface
   counts with the scenario in which it carries most, and grows with the temperature that the copper
   gets, 0.39 % per kelvin of its resistance at 20 C. A net that would not warm the thinnest track by
   10 K is left out.
+- **Heat sinks** have one temperature. What of the board lies under one gives its heat to it through
+  the stated resistance of the pad, each square millimetre its share, and none to the air; the sink
+  gives it to the room through its own, also out of an enclosure. Solder mask, some 0.1 K/W on 9 cm2,
+  is left out, and a pad that does not reach everywhere. `P010` tells of parts in the way.
 
 ### From junction to board
 
@@ -611,6 +615,7 @@ An error means that a limit is broken, a warning that it is close.
 | P007 | | a part with a stimulus in degrees gets more than 1 K warmer than the room |
 | P008 | copper falsifies a measured current by more than 10 % | by more than 1 % |
 | P009 | a transistor that turns off gets more volts than its rating, wherever the current runs inside the parts | the same by our estimate of that; or no capacitor lies beside a stage |
+| P010 | a part or its leads stand where a heat sink should touch the board | |
 
 - P002 for ground counts in shares of the lowest supply.
 - P009 is an error only where the parts could be as flat as copper and it would still be too much.
@@ -641,6 +646,7 @@ An error means that a limit is broken, a warning that it is close.
 | strip of copper heated at its end, any place on it (heat) | 0.6 % |
 | disc heated in its middle (Bessel functions) | 0.1 % |
 | plate cooled evenly | 0.1 % |
+| strip that ends between two heat sinks | 1 % |
 | heat of a track of 0.5 and 2 mm with its current, 100 mm long, by its resistance when warm | 0.5 % |
 | strip 0.2 to 0.6 mm wide, 0.21 mm above a plane inside, by Cohn's strip between planes [28] | 12 % |
 | the same, 1 to 6 mm wide | 1.5 % |

@@ -200,6 +200,16 @@ fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
         if t.copper_watts > 0.0 {
             let _ = writeln!(s, "Currents make {} of heat in the copper of the board.\n", si(t.copper_watts, Unit::Watt));
         }
+        for (sink, h) in d.board.heatsinks.iter().zip(&t.sinks) {
+            let _ = writeln!(
+                s,
+                "The heat sink at {} mm {} mm takes {} out of the board and gets {:.0} C.\n",
+                sink.x_mm,
+                sink.y_mm,
+                si(h.watts, Unit::Watt),
+                h.sink_c
+            );
+        }
         s.push_str("| part | heat | board below | chip | limit |\n|---|---|---|---|---|\n");
         let mut parts: Vec<&PartHeat> = t.parts.iter().filter(|p| p.watts > 1e-6).collect();
         parts.sort_by(|a, b| b.junction_c.total_cmp(&a.junction_c));
@@ -383,6 +393,7 @@ mod tests {
                     ambient_c: 50.0,
                     inside_c: 54.2,
                     copper_watts: 0.0,
+                    sinks: Vec::new(),
                     cell_mm: 1.0,
                     columns: 2,
                     rows: 1,

@@ -54,6 +54,7 @@ pub(crate) const EMISSION_ERROR_DB: f64 = 20.0;
 pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     let mut out = Diags::default();
     out.0.extend(warm(d, r.thermal.as_ref(), r.lasting.as_ref()));
+    out.0.extend(r.thermal.iter().flat_map(|t| held_off(d, t)));
     out.0.extend(r.rails.iter().filter_map(|x| lost_voltage(d, &r.rails, x)));
     out.0.extend(r.rails.iter().filter_map(|x| dense_current(d, x)));
     out.0.extend(r.rails.iter().filter_map(|x| busy_via(d, x)));
@@ -88,6 +89,26 @@ fn warm(d: &Design, usual: Option<&ThermalReport>, lasting: Option<&ThermalRepor
         out.push(late);
     }
     out
+}
+
+/// A heat sink has to lie flat for its heat to go the way that was computed.
+fn held_off(d: &Design, t: &ThermalReport) -> Vec<Diag> {
+    let one = |(i, s): (usize, &SinkHeat)| {
+        let sink = d.board.heatsinks.get(i)?;
+        let names: Vec<&str> = s.in_the_way.iter().take(5).map(|p| d.parts[*p].path.as_str()).collect();
+        let first = names.first()?;
+        let more = s.in_the_way.len() - names.len();
+        let rest = if more > 0 { format!(" and {more} more") } else { String::new() };
+        let text = format!(
+            "the heat sink at {:.1} mm {:.1} mm does not lie flat: {}{rest} stand in its way",
+            sink.x_mm,
+            sink.y_mm,
+            names.join(", ")
+        );
+        let help = "place them on the other side or beside it; leads of parts with wires come out on both sides";
+        Some(Diag::error("P010", text).about(*first).help(help).data(json!({ "sink": i, "parts": names })))
+    };
+    t.sinks.iter().enumerate().filter_map(one).collect()
 }
 
 /// An error when `broken`, a warning when only `near`.

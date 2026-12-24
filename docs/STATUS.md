@@ -156,6 +156,9 @@ that out: see on the first boards by how much.
 - With four and six layers heat and lost volts count all of them; emissions still know the two
   outer ones only and see no ground plane inside. The
   build of the board is that of the reference factory's standard one, whatever the order says.
+- A `heatsink` counts for the heat only. It is in no drawing, list of parts or enclosure, nothing
+  keeps parts away from it (`P010` finds them), and whether its pad insulates is up to you. Heat that
+  goes through the upper side of a package into a heat sink on top of it is not known.
 - Shunts are judged (`P008`) by the average of their current. One in the phase of a motor has none
   and is passed over.
 - The overshoot of a power stage (`P009`) takes the largest current of the runs over 1 us, and knows

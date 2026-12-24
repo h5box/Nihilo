@@ -440,7 +440,8 @@ stay on. A resistor to the source decides: `q.G -- r: Res(100k) -- GND`.
 
 Too small, larger than 470 x 500 mm, corners rounder than the board; a hole that breaks
 through the edge or leaves less beside it than `edge` in `rules`, or than 0.3 mm; two holes
-that run into each other or leave less between them than `hole-to-hole`.
+that run into each other or leave less between them than `hole-to-hole`; heat sinks whose area goes
+beyond the board or overlaps another one.
 
 ### C031 - The board is too full
 
@@ -927,6 +928,12 @@ and warms it more. A transistor for more volts is the last resort.
 
 The warning that no capacitor lies beside a stage means that none is connected between its supply
 and its ground at all, or that no copper leads there.
+
+### P010 - A heat sink does not lie flat
+
+Parts, or the leads of parts on the other side, stand in the area that `heatsink` claims for itself.
+It touches them and not the board, and the temperatures of this report are then far too low. Place
+them on the other side or beside it, or state the smaller area that really touches.
 
 ## Reading boards back
 

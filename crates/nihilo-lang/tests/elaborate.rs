@@ -756,6 +756,30 @@ fn holes_keep_their_distance() {
 }
 
 #[test]
+fn heat_sinks_touch_the_board_and_not_each_other() {
+    let sinks = |board: &str| {
+        let c = run(&device(&format!("board {{ size 40mm x 30mm; {board} }}")));
+        let wrong: Vec<String> = c.diags.0.iter().filter(|d| d.severity == Severity::Error).map(|d| d.message.clone()).collect();
+        (wrong, c.design.map(|d| d.board.heatsinks))
+    };
+    let (wrong, found) = sinks("heatsink bottom 20mm x 10mm at 10mm 15mm 4C/W through 0.5C/W with 8W");
+    let expected =
+        HeatSink { side: Face::Bottom, x_mm: 10.0, y_mm: 15.0, width_mm: 20.0, height_mm: 10.0, to_air: 4.0, through: 0.5, watts: 8.0 };
+    assert_eq!((wrong, found), (vec![], Some(vec![expected])));
+    let two = |side: &str, x: u32| {
+        format!("heatsink bottom 10mm x 10mm at 10mm 15mm 4C/W through 1C/W; heatsink {side} 10mm x 10mm at {x}mm 15mm 4C/W through 1C/W")
+    };
+    assert_eq!(sinks(&two("bottom", 20)).0, [""; 0]);
+    assert_eq!(sinks(&two("top", 10)).0, [""; 0]);
+    assert_eq!(sinks(&two("bottom", 19)).0, ["the heat sinks at 10, 15 mm and 19, 15 mm overlap"]);
+    assert_eq!(
+        sinks("heatsink top 20mm x 10mm at 9mm 15mm 4C/W through 1C/W").0,
+        ["the area of the heat sink at 9, 15 mm goes beyond the board"]
+    );
+    assert_eq!(sinks("heatsink top 20mm x 10mm at 10mm 15mm 4C/W").0, ["a heat sink says what lies between it and the board"]);
+}
+
+#[test]
 fn what_is_wrong_with_a_board_has_a_place() {
     let line = |board: &str| {
         let c = run(&device(&format!("board {{\nthickness 1.6mm\n{board}\n}}")));
