@@ -191,13 +191,14 @@ hal_reset_cause hal_reset_reason(void) {
 #define SW_PLL 2u
 #define SWS (7u << 3)
 
-/* RM0444 table 13: two wait states above 48 MHz. The PLL makes 128 MHz of the internal oscillator, and half
- * of it is SYSCLK. The package has no pins for a crystal of its own. */
+/* RM0444 table 13: two wait states above 48 MHz. The PLL makes 128 MHz of half the internal oscillator, for of
+ * all of it, 16 MHz, it could get more than the 16 MHz it bears (DS12992 table 43); and half of that is SYSCLK. The
+ * package has no pins for a crystal of its own. */
 static void start_clock(void) {
     io_change(FLASH_ACR, 7, BIT(8) | BIT(9) | 2); /* the prefetch and the cache */
     if (!turns(FLASH_ACR, 7, 2, 1000))
         io_give_up();
-    io_put(RCC_PLLCFGR, 2 | (2 * HERTZ / 16000000) << 8 | BIT(28) | 1u << 29);
+    io_put(RCC_PLLCFGR, 2 | 1u << 4 | (2 * HERTZ / 8000000) << 8 | BIT(28) | 1u << 29);
     io_set(RCC_CR, BIT(24));
     if (!turns(RCC_CR, BIT(25), BIT(25), 1000))
         io_give_up();

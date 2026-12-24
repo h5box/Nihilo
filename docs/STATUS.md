@@ -264,9 +264,10 @@ prefetch and cache are for, but a real cache holds only 16 bytes, so loops that 
 longer than here, and firmware that switches either off runs here as if it had not. LPTIM1, LPTIM2, CRC and the
 clock calendar are missing; the converter's wait mode and oversampling, PA9 and PA10 at the pins of PA11 and
 PA12, and SYSCFG_ITLINEx are refused. `hal_motor.h` is not there for it, although its TIM1
-could drive a bridge. A new chip starts in its boot loader until its supply has been off once after the first
-programming, or the option bytes are loaded again (RM0444 2.5.4); the model does so with an empty flash, but
-in a scenario the flash is never empty.
+could drive a bridge. A new chip starts in its boot loader, also after a reset, until its supply has been off once after the first
+programming or somebody clears EMPTY in FLASH_ACR (RM0444 2.5.4). The command of the package does that; other
+programmers may not. In a scenario the flash is never empty, and while the factory test still has it so, the chip leaves all its
+pins alone, where the real boot loader sets up some for its serial ports. No real chip has been programmed with the command.
 
 Their serial ports, SPI and CAN send and hear whole characters, words and frames, never edges. So a
 serial port has a character when its stop bit is over, half a bit later than the chip; the flags for

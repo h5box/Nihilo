@@ -232,7 +232,10 @@ static void switch_due(nh_part *p, chip *c, int n) {
 /* DS table 45, for the STM32G031 DS12992 table 43 */
 static void pll_check(nh_part *p, const chip *c) {
     uint32_t r = c->rcc.pllcfgr, multiplier = r >> 8 & 127;
-    double input = hertz_of(c->rcc.period[(r & 3) == 3 ? O_HSE : O_HSI]) / ((r >> 4 & PLLM) + 1),
+    /* ST's own examples give the PLL all 16 MHz of an oscillator that may be 2 % fast: the limits are meant
+     * for what it is said to have. */
+    double nominal = (r & 3) == 3 ? 1 : 1 + nh_stimulus(p, STIM_CLOCK_ERROR);
+    double input = hertz_of(c->rcc.period[(r & 3) == 3 ? O_HSE : O_HSI]) / nominal / ((r >> 4 & PLLM) + 1),
            vco = input * multiplier;
     double top = c->pwr.range2 ? 128e6 : 344e6;
     if (!(r & 2))
@@ -240,10 +243,10 @@ static void pll_check(nh_part *p, const chip *c) {
     else if (multiplier < 8 || multiplier > PLLN_MAX)
         nh_fault(p, "PLLN is %u, but has to be 8 to %u (" CITE("7.4.4", "5.4.4") ")", (unsigned)multiplier,
                  (unsigned)PLLN_MAX);
-    else if (input < 2.66e6 * 0.98 || input > 16e6 * 1.02)
+    else if (input < 2.66e6 * 0.999 || input > 16e6 * 1.001)
         nh_fault(p, "the PLL gets %.2f MHz behind PLLM, but needs 2.66 to 16 MHz (" DS_("table 45", "table 43") ")",
                  input / 1e6);
-    else if (vco < 96e6 * 0.98 || vco > top * 1.02)
+    else if (vco < 96e6 * 0.999 || vco > top * 1.001)
         nh_fault(p, "the PLL runs at %.0f MHz, but has to be from 96 to %.0f MHz (" DS_("table 45", "table 43") ")",
                  vco / 1e6, top / 1e6);
 }

@@ -824,10 +824,10 @@ part Stm32g031g8 {
         linker-script "fw/g031x8.ld"
         include "fw"
         cflags "-Os" "-DSTM32G031"
-        // Through SWDIO and SWCLK: https://github.com/stlink-org/stlink
-        // After the very first time the supply has to be switched off and on: a chip whose flash was empty
-        // when the supply came stays in its boot loader until then (RM0444 2.5.4).
-        program "st-flash --reset write {image} 0x08000000" "STLINK-V3MINIE"
+        // Through SWDIO and SWCLK: https://openocd.org. A chip whose flash was empty when the supply came goes
+        // on starting its boot loader, also after a reset, until EMPTY in FLASH_ACR is cleared (RM0444 2.5.4);
+        // st-flash does not do that, and a board would seem dead until its supply has been off.
+        program "openocd -f interface/stlink.cfg -f target/stm32g0x.cfg -c \"program {{image}} 0x08000000 verify; mmw 0x40022000 0 0x10000; reset run; shutdown\"" "STLINK-V3MINIE"
     }
 
     source {

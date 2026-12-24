@@ -45,6 +45,8 @@ TEST(clocks) {
 
 TEST(clock_faults) {
     rig_start();
+    /* All of the oscillator into the PLL, as in ST's examples, also if it is as fast as it may be */
+    bench_stimulus(b, STIM_CLOCK_ERROR, 0.021);
     set(RCC_PLLCFGR, 2 | 8 << 8 | BIT(28) | 1 << 29);
     set_bits(RCC_CR, BIT(24));
     CHECK(wait_bits(RCC_CR, BIT(25), BIT(25), NH_MS));
