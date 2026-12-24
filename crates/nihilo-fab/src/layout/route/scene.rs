@@ -371,8 +371,21 @@ impl<'a> Scene<'a> {
             let own = place::pad(p, pad);
             let (s, c) = sin_cos_deg(rot_deg);
             let (across, along) = (steps(pad.w - r.via_mm), steps(pad.h - r.via_mm));
+            // Pins of their own that touch the pad need their solder; its windows are a part of it.
+            let pins: Vec<Shape> = p
+                .pads(fp)
+                .filter(|(other, ..)| other.num != pad.num && other.kind == PadKind::Smd)
+                .map(|(other, ..)| place::pad(p, other))
+                .filter(|other| other.distance(&own) < VIA_TO_OWN_PAD)
+                .collect();
             for (x, y) in along.iter().flat_map(|y| across.iter().map(move |x| (*x, *y))) {
-                let to = (at.0 + c * x - s * y, at.1 + s * x + c * y);
+                // A via beside such a pin moves towards the middle of the pad.
+                let spot = |by: f64| (at.0 + by * (c * x - s * y), at.1 + by * (s * x + c * y));
+                let spares = |to: &Point| {
+                    let hole = Shape::disc(*to, r.via_drill_mm);
+                    pins.iter().all(|pin| pin.distance(&hole) >= VIA_TO_OWN_PAD)
+                };
+                let Some(to) = [1.0, 0.95, 0.9, 0.85, 0.8].map(spot).into_iter().find(spares) else { continue };
                 let shape = Shape::disc(to, r.via_mm);
                 let clear = |t: &Terminal| {
                     let gap = t.shape.distance(&shape);
