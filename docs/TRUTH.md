@@ -58,6 +58,7 @@ repository may be as far off.
 | store | 2 | 1 | 1 |
 | `j`, `jal`, `jr` | 3 | 2 | 2 |
 | branch that is taken | 3 | 3 | 3 |
+| one more for any of them that leads to an instruction of 4 bytes across two words | 0 | 1 | 1 |
 | `mulh` | 1 | 5 | 5 |
 | division: by 0xffffffff, 77, 7, 1, 0 | 1 | 3, 28, 32, 34, 35 | 3, 28, 32, 34, 35 |
 | `csrr mstatus` | 1 | 4 | 4 |
@@ -65,7 +66,7 @@ repository may be as far off.
 | the line that a full set of the cache gives up | the one not used for longest | the one that came first | the one that came first |
 | data across two words | refused | one more | one more |
 | a single character until the program knows of it, 9600 Bd | 333 723 | 246 202 | 246 289 |
-| a reading of the ADC | 1604 | ADC_NOW | 1473 |
+| a reading of the ADC | 1604 | 1474 | 1473 |
 | a word of 16 bits over SPI, 100 kHz and 1 MHz | 13 920 and 1512 | 14 948 and 1628 | 14 972 and 1652 |
 
 What was right from the start: the pages of the flash after a direct start, 40 to 200 bytes through a UART from 9600 Bd to 5 MBd,
@@ -87,8 +88,6 @@ So code and constants of a control loop belong into the RAM: `HAL_IN_RAM`, and n
 
 ## What is still different
 
-- **Jumps to an instruction of 4 bytes that lies across two words** take one cycle more on the chip; so do returns from a function in some
-  places. The model does not count them.
 - **Code in RAM that loads or stores** waits 0.28 cycles more for each on the chip, since both want the same memory.
 - **The RTC**: 24 cycles for a load from one of its registers, 4 in the model.
 - **The rest of a line of the cache**: the core of the chip goes on as soon as the word is there that it waits for. In the

@@ -277,7 +277,13 @@ fn measures_what_a_real_chip_measured() {
     let image = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
     // The chip was asked in this order; the first line of each answer, and of the next.
     let mut compared = 0;
-    for (scenario, first) in [("levels", "adc_pin 0"), ("serial", "greeting_bytes"), ("words", "spi_mode 0"), ("wires", "i2c_nobody")] {
+    for (scenario, first) in [
+        ("jumps", "ram_branch_even_2"),
+        ("levels", "adc_pin 0"),
+        ("serial", "greeting_bytes"),
+        ("words", "spi_mode 0"),
+        ("wires", "i2c_nobody"),
+    ] {
         let sc = fake::scenario(&d, scenario);
         let report = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
         let ours = report.nodes[0].consoles["pc"].replace('\r', "");
@@ -315,7 +321,10 @@ fn measures_what_a_real_chip_measured() {
                 continue;
             }
             let (part, more) = match name.as_str() {
-                "cycles" | "cycles_until_last" => (0.04, 100.0),
+                // A thousand jumps each, and how the first of them begins
+                _ if scenario == "jumps" => (0.0, 7.0),
+                // Now and then blocks took 3 to 6 % longer there than they did at other times.
+                "cycles" | "cycles_until_last" => (0.06, 100.0),
                 // A handler starts later there, whose instructions may have to come from the flash.
                 _ if name.starts_with("cycles") => (0.01, 150.0),
                 _ => (0.0, 0.0),
@@ -325,7 +334,7 @@ fn measures_what_a_real_chip_measured() {
             compared += 1;
         }
     }
-    assert!(compared > 120, "{compared}");
+    assert!(compared > 150, "{compared}");
 }
 
 /// Every scenario of a device in registry/mcu/esp32c3.
