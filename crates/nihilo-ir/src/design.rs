@@ -15,6 +15,10 @@ pub struct Design {
     pub name: String,
     pub version: String,
     pub brief: String,
+    /// Packages that the source of the device names with `use`: firmware may include their drivers even if no part of
+    /// theirs is on the board.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub used: Vec<String>,
     /// Part types in use, each once.
     pub defs: Vec<PartDef>,
     /// Ordered by path, so output is stable under unrelated edits.

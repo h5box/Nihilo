@@ -454,7 +454,8 @@ bearings outlive at that torque.
 
 ## Scenarios
 
-A scenario is a story and what must hold. `sim` runs them all (`sim NAME --live` plays one by the clock on the wall, with
+A scenario is a story and what must hold. It stands on its own in the source, beside the `device` or the `machine` and not in
+its braces. `sim` runs them all (`sim NAME --live` plays one by the clock on the wall, with
 its serial cables as ports of this computer), `evolve` uses them
 to judge variants, `redteam` to judge damage.
 
@@ -533,6 +534,8 @@ hub/               a device: nihilo.toml, hw/main.nhl, fw/
 boards/joint/      another one
 ```
 
+`nihilo init --from lever` writes a small one with all its files.
+
 ```
 use hub boards/joint              // devices, by their directory
 
@@ -562,7 +565,7 @@ machine Arm {
     cable trunk from hub/j_out to drive1/j_in {
         length 400mm
         section 0.5mm2                    // or gauge 20, by AWG
-        over shoulder
+        over shoulder                     // all joints that it bends or twists over: `over pan tilt`
         wire VIN to VIN section 1.5mm2
         wire GND to GND section 1.5mm2
         wire CANH to CANH
@@ -583,6 +586,10 @@ middle of the underside of its board is, `mass` what it weighs there. `without b
 world while the device was tested alone, and that the machine now has for real. `set end.position 1` says
 how whoever builds the machine sets a switch of this one: every scenario begins like that, and the termination
 of a bus counts only if its switch is on.
+
+What is no board, such as a motor or a bought servo, belongs to the device that it is wired to: as a part beside the others if
+its package says `off-board`, else in the `harness`. Its weight is part of the `mass` of a link or of a unit. It turns
+a joint if its package has a `port` with a `shaft`.
 
 Everything in a unit has the name of the unit in front, in the source and in every report:
 `drive1/q3`, `hub/V3V3`.
@@ -654,10 +661,10 @@ scenario reach for 3s {
     at 2s stop estop
     expect hub/term "ready" by 100ms
     expect angle shoulder 28deg..32deg by 1s
-    expect speed shoulder -60rpm..60rpm
+    expect speed shoulder -90deg/s..90deg/s   // or rpm
     expect torque shoulder ..20Nm from 1s to 2s
-    expect temperature drive1/q3 ..90C
-    expect rest by 2.5s
+    expect volts hub/VSERVO ..1V from 2.1s
+    expect rest by 2.5s                   // or `from 2.5s`: it stands from then on
 }
 ```
 
@@ -665,7 +672,7 @@ scenario reach for 3s {
 is until `release`, or `for` some time. `push` acts on a point of a link, in directions of the base;
 without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of a slide
 `position`), `speed` and `torque` (of a slide `force`) hold throughout, `from .. to ..` in a window,
-or `by` at some moment until then. `rest` means that from then on no joint, or not the one named, is
+or `by` at some moment until then. `expect temperature` is read, but nothing judges it in a machine yet. `rest` means that from then on no joint, or not the one named, is
 faster than 1 mrad/s or 1 mm/s.
 
 `nihilo check` looks at each device and then at the whole. `nihilo sim` plays the scenarios with the
@@ -673,6 +680,11 @@ firmware of all units, their cables and what the motors move; nets and terminals
 their unit in front, as in `--wave tip/V5`. It writes what the joints did to
 `build/sim/SCENARIO/motion.csv`, with angles in radians, and an expectation that nothing can judge yet
 makes a scenario `NOT JUDGED`. `nihilo view` shows every scenario as a film in `build/view.html`.
+
+`nihilo redteam` plays every scenario again and cuts each cable and each wire, opens each cable for 10 ms, holds each joint that
+moves and presses each stop, always while a joint is at its fastest. No joint may be faster than its `speed` or get more than its
+`torque` from its drive (R015), no part may be overloaded (R003), a stop has to stop (R016), and after a loose plug the
+machine has to keep the promises of the scenario again (R017). So give every joint its limits.
 
 ## What the compiler adds
 
@@ -912,7 +924,8 @@ share the warmth of the room.
 **`behavior "file.c"`** adds what circuit elements cannot express, written in C
 against `nh_model.h`. **`driver`** lists the C files compiled into every firmware that has
 this part, and the headers firmware includes to use them; headers that only the driver itself
-needs lie beside it unnamed. Both may name a file of a package that this one uses, so that
+needs lie beside it unnamed. A device that needs only the driver, because the button is on another board of the
+machine, or because the package is nothing but a driver, says `use switch/ts1187a` and includes the header. Both may name a file of a package that this one uses, so that
 another button works like the one there is: `use switch/ts1187a` at the top, and in the part
 `behavior "switch/ts1187a/contact.c" { symbol button }` and
 `driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"`. Such a model expects the names

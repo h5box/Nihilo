@@ -2,7 +2,7 @@
 
 use crate::{Context, Done, Outcome, card, check, fail};
 use nihilo_ir::{Diag, Diags};
-use nihilo_lang::{Project, brief, describe};
+use nihilo_lang::{Found, Project, brief, describe};
 use serde_json::json;
 use std::fmt::Write as _;
 
@@ -95,11 +95,26 @@ pub struct Explain {
 }
 
 impl Explain {
+    /// The first device of the machine here that knows this, or the standard packages. `board.h` belongs to one device.
+    fn of_a_machine(&self, ctx: &Context) -> Option<Project> {
+        let Ok(Found::Machine(m)) = Found::load(&ctx.dir) else { return None };
+        let what = self.what.as_deref().unwrap_or_default();
+        if what == BOARD {
+            return None;
+        }
+        let devices = Found::Machine(m.clone()).devices().into_iter().filter_map(|place| Project::load(&m.root.join(place)).ok());
+        let knows = |p: &Project| p.registry.get(what).is_some() || package_of(p, what).is_some() || header(p, what).is_some();
+        Some(devices.into_iter().find(knows).unwrap_or_else(Project::detached))
+    }
+
     pub fn run(&self, ctx: &mut Context) -> Done {
         // Inside a project its own packages count too.
         let (project, missing) = match ctx.project() {
             Ok(p) => (p, None),
-            Err(why) => (Project::detached(), Some(why)),
+            Err(why) => match self.of_a_machine(ctx) {
+                Some(p) => (p, None),
+                None => (Project::detached(), Some(why)),
+            },
         };
         let Some(what) = &self.what else { return Ok(contents(&project)) };
         if what == BOARD {
@@ -176,7 +191,7 @@ fn board(project: &Project) -> Done {
     Ok(Outcome { result: json!({ "text": text }), text, diags, sources: compiled.sources, ..Outcome::default() })
 }
 
-/// A header that comes with a part.
+/// A header that comes with a part or a package.
 struct Header {
     /// As firmware includes it.
     name: String,
@@ -190,6 +205,14 @@ fn headers(project: &Project) -> Vec<Header> {
     let mut all: Vec<Header> = Vec::new();
     for path in project.registry.paths() {
         let Ok(info) = describe(project, path) else { continue };
+        // A driver on its own, for whoever says `use`; without C files it is for models.
+        if info.parts.is_empty() && info.modules.is_empty() && info.files.iter().any(|f| f.ends_with(".c")) {
+            for file in info.files.iter().filter(|f| f.ends_with(".h")) {
+                if let Some(text) = project.registry.get(path).and_then(|p| p.text(file)) {
+                    all.push(Header { is_own: project.owns(path), name: file.clone(), text: text.into(), package: path.into() });
+                }
+            }
+        }
         for h in info.parts.iter().flat_map(|p| nihilo_native::headers(project, &p.def)) {
             // Several packages may use the driver of one.
             if all.iter().any(|x| x.package == h.package && x.name == h.name) {
