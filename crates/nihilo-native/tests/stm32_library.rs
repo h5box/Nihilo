@@ -155,6 +155,8 @@ fn check(name: &str, chip: &str) {
         ("broke", 1, 0),
         ("moe", 0, 0),
         ("comp", 1, 0),
+        ("master", 16 * volts(2.0), 24),
+        ("slave", 16 * 1000, 128),
     ];
     let names = |list: &[&str]| list.join(" ");
     assert_eq!(names(&said.iter().map(|s| s.0.as_str()).collect::<Vec<_>>()), names(&expected.iter().map(|e| e.0).collect::<Vec<_>>()));

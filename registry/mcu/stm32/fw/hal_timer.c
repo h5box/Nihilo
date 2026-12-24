@@ -9,11 +9,20 @@ static struct {
 } beat;
 #define TIM7 0x40001400u
 
+/* The timer as after a reset, and nothing left of what it asked for: with interrupts off. */
+static uint32_t beat_fresh(void) {
+    uint32_t tim = timer_fresh(HAL_TIM7);
+    io_put(NVIC_ICPR(IRQ_TIM7), BIT(IRQ_TIM7 & 31));
+    return tim;
+}
+
 int hal_every(uint32_t hertz, void (*tick)(void *context), void *context) {
     if (!hertz) {
+        uint32_t old = io_irq_off();
         if (beat.tick)
-            timer_fresh(HAL_TIM7);
+            beat_fresh();
         beat.tick = NULL;
+        io_irq_restore(old);
         return HAL_OK;
     }
     uint32_t cycles = (HERTZ + hertz / 2) / hertz, divider = cycles / 65536 + 1;
@@ -22,7 +31,7 @@ int hal_every(uint32_t hertz, void (*tick)(void *context), void *context) {
     if (period < 2 || (off < 0 ? -off : off) * 1000 > HERTZ)
         return HAL_ERANGE;
     uint32_t old = io_irq_off(); /* the beat before this one must not find half of it */
-    uint32_t tim = timer_fresh(HAL_TIM7);
+    uint32_t tim = beat_fresh();
     beat.tick = tick;
     beat.context = context;
     io_put(TIM_PSC(tim), divider - 1);
