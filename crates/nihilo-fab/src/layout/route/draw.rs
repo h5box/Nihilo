@@ -3,7 +3,7 @@
 
 use super::negotiate::Router;
 use super::net::Net;
-use super::scene::{CLEAR_OF_KEEPOUT, Scene};
+use super::scene::{CLEAR_OF_KEEPOUT, Kind, Scene};
 use super::search::Path;
 use nihilo_geom::{Point, Shape, point_segment, segments};
 use nihilo_ir::{Copper, Layout, NetId, Track, Via};
@@ -40,12 +40,13 @@ fn paths<'a>(r: &'a Router) -> impl Iterator<Item = (&'a Net, &'a Path)> {
 
 fn vias(r: &Router) -> Vec<Via> {
     let rules = &r.scene.board.rules;
-    let mut out = Vec::new();
+    let via = |net, (x_mm, y_mm): Point| Via { net, x_mm, y_mm, drill_mm: rules.via_drill_mm, diameter_mm: rules.via_mm };
+    let there = r.scene.pads.iter().filter(|p| p.kind == Kind::Via);
+    let mut out: Vec<Via> = there.filter_map(|p| Some(via(p.net?, p.at))).collect();
     for (net, path) in paths(r) {
         let through = |w: &&[u32]| r.raster.direction(w[0] as usize, w[1] as usize).is_none();
         for step in path.nodes.windows(2).filter(through) {
-            let (x_mm, y_mm) = r.raster.point(step[0] as usize);
-            let via = Via { net: net.id, x_mm, y_mm, drill_mm: rules.via_drill_mm, diameter_mm: rules.via_mm };
+            let via = via(net.id, r.raster.point(step[0] as usize));
             if !out.contains(&via) {
                 out.push(via);
             }

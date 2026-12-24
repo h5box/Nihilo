@@ -288,10 +288,11 @@ fn drilled(d: &Design, holes: &[Hole], out: &mut Vec<String>) {
     }
 }
 
-/// Solder runs off through a hole in a pad.
+/// Solder runs off through a hole in a pad. The pad below a chip is large and has some to
+/// spare, no other one.
 fn vias_in_pads(d: &Design, l: &Layout, out: &mut Vec<String>) {
     for p in &l.placements {
-        for (pad, ..) in p.pads(d.footprint(p.part)) {
+        for (pad, ..) in p.pads(d.footprint(p.part)).filter(|(pad, ..)| !d.footprint(p.part).is_thermal(pad)) {
             let shape = place::pad(p, pad);
             for v in l.vias.iter().filter(|v| shape.distance(&Shape::disc((v.x_mm, v.y_mm), v.diameter_mm)) < 0.05) {
                 out.push(format!("a via of {} sits in pad {}.{}", d.nets[v.net].name, d.parts[p.part].path, pad.num));

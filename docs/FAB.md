@@ -193,7 +193,10 @@ Beyond the tables:
   0.2 mm and the hole drilled to 0.075 mm, and something has to be left between them.
 - Vias stay covered: between the hole of a via and a surface pad of its own net there are
   0.1 mm of solder mask, white or black 0.13. Solder that runs into the hole is missing at
-  the pad, and the factory does not answer for it.
+  the pad, and the factory does not answer for it. The pad below a chip is the exception: if it
+  is ground or a supply it gets a grid of vias about 1 mm apart, with holes of 0.3 mm at most, as
+  TI recommends for such packages (SLOA122). It is a pad with more than twice the area of every
+  other one and pins on two opposite sides.
 - Parts stand where [`nihilo_geom::place`](../crates/nihilo-geom/src/place.rs) lets
   them, and every placement wish of the source is kept. Without `bottom` a part stands
   on the component side. Bodies keep 0.3 mm of air, above and beside each other: that much

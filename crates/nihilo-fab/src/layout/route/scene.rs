@@ -10,6 +10,8 @@ pub const CLEAR_OF_KEEPOUT: f64 = 0.002;
 /// Round corners reach the factory and other programs as arcs that they compute
 /// anew, or as polygons.
 const ROUND_EDGE: f64 = 0.002;
+/// Between vias in the pad below a chip; closer ones hardly lead more heat (TI, SLOA122).
+const THERMAL_PITCH_MM: f64 = 1.0;
 /// How far a spoke reaches into the area, so that the two surely become one.
 const SPOKE_OVERLAP: f64 = 0.03;
 
@@ -77,6 +79,17 @@ pub struct Scene<'a> {
     pub supplies: Vec<NetId>,
 }
 
+/// What holds a terminal in the board.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Surface,
+    /// Areas are joined to it by spokes.
+    Hole,
+    /// A via in the pad below a chip, there before anything is routed. Areas are joined to
+    /// it solidly.
+    Via,
+}
+
 /// A pad with copper.
 pub struct Terminal {
     /// None: connected to nothing.
@@ -89,7 +102,7 @@ pub struct Terminal {
     pub rot_deg: f64,
     pub corner: f64,
     pub on: Sheets,
-    pub through: bool,
+    pub kind: Kind,
     /// Belongs to a part that is made to give off heat.
     pub hot: bool,
 }
@@ -114,6 +127,16 @@ pub struct Closed {
     pub vias: bool,
     pub pour: bool,
     pub part: Option<PartId>,
+}
+
+/// Places from one end of a length to the other, around its middle, about as far apart as
+/// vias in a pad should be; none where the length is negative.
+fn steps(length: f64) -> Vec<f64> {
+    if length < 0.0 {
+        return Vec::new();
+    }
+    let gaps = (length / THERMAL_PITCH_MM + 1e-9).floor();
+    (0..=gaps as usize).map(|i| if gaps == 0.0 { 0.0 } else { length * (i as f64 / gaps - 0.5) }).collect()
 }
 
 impl Terminal {
@@ -182,6 +205,9 @@ impl<'a> Scene<'a> {
             let area = Shape::disc(at, h.keepout_mm);
             s.closed.push(Closed { area, on: Sheets::ALL, tracks: true, vias: true, pour: true, part: None });
         }
+        for p in placements {
+            s.thermal_vias(d, p);
+        }
         s.poured = s.most_pads(NetKind::Ground);
         if s.roles.contains(&Role::Supplies) {
             let count = s.pad_counts();
@@ -215,7 +241,7 @@ impl<'a> Scene<'a> {
                         PadShape::Oval | PadShape::Circle => 0.5 * short,
                     },
                     on: if pad.kind == PadKind::Tht { Sheets::ALL } else { Sheets::one(d.board.copper(p.face)) },
-                    through: pad.kind == PadKind::Tht,
+                    kind: if pad.kind == PadKind::Tht { Kind::Hole } else { Kind::Surface },
                     hot: d.def(p.part).ratings.watts.is_some_and(|w| w >= HOT_WATTS),
                 });
             }
@@ -239,6 +265,58 @@ impl<'a> Scene<'a> {
         self.find_gaps(first, d.board.copper(p.face));
     }
 
+    /// A grid of vias in every pad that leads the heat of a chip into the ground or a supply,
+    /// where nothing on the other side is in the way.
+    fn thermal_vias(&mut self, d: &Design, p: &Placement) {
+        let (fp, r) = (d.footprint(p.part), &self.board.rules);
+        if r.via_drill_mm > THERMAL_DRILL_MM {
+            return;
+        }
+        for (pad, at, rot_deg) in p.pads(fp).filter(|(pad, ..)| fp.is_thermal(pad)) {
+            let Some(net) = d.pad_net(p.part, pad).filter(|n| self.kinds[*n] != NetKind::Signal) else { continue };
+            let own = place::pad(p, pad);
+            let (s, c) = sin_cos_deg(rot_deg);
+            let (across, along) = (steps(pad.w - r.via_mm), steps(pad.h - r.via_mm));
+            for (x, y) in along.iter().flat_map(|y| across.iter().map(move |x| (*x, *y))) {
+                let to = (at.0 + c * x - s * y, at.1 + s * x + c * y);
+                let shape = Shape::disc(to, r.via_mm);
+                let clear = |t: &Terminal| {
+                    let gap = t.shape.distance(&shape);
+                    match t.net == Some(net) {
+                        true => t.kind != Kind::Surface || t.part == p.part && t.shape.distance(&own) == 0.0 || gap >= VIA_TO_OWN_PAD,
+                        false => gap >= r.clearance_mm,
+                    }
+                };
+                let drill = Shape::disc(to, r.via_drill_mm);
+                let apart = |h: &Drill| {
+                    let copper = if h.plated && h.net == Some(net) { None } else { h.keep };
+                    h.shape.distance(&drill) >= r.hole_to_hole_mm - 1e-9 && copper.is_none_or(|keep| h.shape.distance(&shape) >= keep)
+                };
+                let open = |k: &Closed| !k.vias || k.area.distance(&shape) > CLEAR_OF_KEEPOUT;
+                if !self.inside(to, r.via_mm / 2.0)
+                    || !self.pads.iter().all(clear)
+                    || !self.holes.iter().all(apart)
+                    || !self.closed.iter().all(open)
+                {
+                    continue;
+                }
+                self.pads.push(Terminal {
+                    net: Some(net),
+                    part: p.part,
+                    shape,
+                    at: to,
+                    size: (r.via_mm, r.via_mm),
+                    rot_deg: 0.0,
+                    corner: r.via_mm / 2.0,
+                    on: Sheets::ALL,
+                    kind: Kind::Via,
+                    hot: false,
+                });
+                self.holes.push(Drill { shape: drill, plated: true, net: Some(net), keep: Some(r.hole_clearance_mm) });
+            }
+        }
+    }
+
     /// Gaps that no track of another net fits through.
     fn find_gaps(&mut self, first: usize, layer: Copper) {
         let r = &self.board.rules;
@@ -246,7 +324,7 @@ impl<'a> Scene<'a> {
         for i in first..self.pads.len() {
             for j in i + 1..self.pads.len() {
                 let (a, b) = (&self.pads[i], &self.pads[j]);
-                if a.through || b.through || a.shape.distance(&b.shape) >= widest {
+                if a.kind != Kind::Surface || b.kind != Kind::Surface || a.shape.distance(&b.shape) >= widest {
                     continue;
                 }
                 // Both are parallel: in the frame of the first the gap is a rectangle.

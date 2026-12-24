@@ -1,7 +1,7 @@
 //! Fills what is left with ground, and layers for supplies with these; the rule is under
 //! "Pours" in docs/FAB.md.
 
-use super::route::scene::{CLEAR_OF_KEEPOUT, Role, Scene, Terminal};
+use super::route::scene::{CLEAR_OF_KEEPOUT, Kind, Role, Scene, Terminal};
 use nihilo_geom::{Point, Rect, Shape, contains, copper, distance, edges, grow, intersect, place, subtract, union};
 use nihilo_ir::{Copper, Design, Layout, NetId, Polygon, Track};
 
@@ -96,7 +96,7 @@ impl<'a> Filler<'a> {
         let mut foreign = self.foreign();
         foreign.extend(self.barriers(&foreign));
         let core = self.free(&foreign, thin);
-        let through = self.own().filter(|(_, p)| p.through);
+        let through = self.own().filter(|(_, p)| p.kind == Kind::Hole);
         let spokes: Vec<Spoke> = through.flat_map(|(i, p)| self.spokes(i, p, &foreign, &core, wide)).collect();
         // Spokes may be as narrow as a neck: without a rim a thread is left of them.
         let core = union(&core, &bars(&spokes, (wide - 2.0 * thin).max(0.0) + 1e-4));
@@ -152,7 +152,7 @@ impl<'a> Filler<'a> {
     /// Gaps around the pads with holes, for spokes to cross.
     fn rings(&self) -> impl Iterator<Item = Shape> + '_ {
         let clearance = self.d.board.rules.clearance_mm;
-        self.own().filter(|(_, p)| p.through).map(move |(_, p)| p.shape.grown(clearance))
+        self.own().filter(|(_, p)| p.kind == Kind::Hole).map(move |(_, p)| p.shape.grown(clearance))
     }
 
     /// Bars across passages that are too narrow for the area. It would reach into
@@ -214,7 +214,7 @@ impl<'a> Filler<'a> {
     /// What an area can be connected with, without a rim of `thin`.
     fn anchors(&self, spokes: &[Spoke]) -> Vec<(Anchor, Shape)> {
         let thin = self.thin();
-        let surface = self.own().filter(|(_, p)| !p.through).map(|(i, p)| (Anchor::Pad(i), p.core(thin)));
+        let surface = self.own().filter(|(_, p)| p.kind != Kind::Hole).map(|(i, p)| (Anchor::Pad(i), p.core(thin)));
         let spokes = spokes.iter().map(|s| (Anchor::Pad(s.pad), Shape::disc(s.from, 0.0)));
         let vias = self.l.vias.iter().enumerate().filter(|(_, v)| v.net == self.net);
         let vias = vias.map(|(i, v)| (Anchor::Via(i), Shape::disc((v.x_mm, v.y_mm), v.diameter_mm - 2.0 * thin)));
@@ -231,7 +231,7 @@ impl<'a> Filler<'a> {
         let touches = |(a, s): &&(Anchor, Shape)| distance(std::slice::from_ref(piece), s) <= rounding(a);
         let mut held: Vec<Anchor> = anchors.iter().filter(touches).map(|(a, _)| *a).collect();
         if held.iter().any(|a| !matches!(a, Anchor::Track(_))) {
-            let rest = self.own().filter(|(i, p)| !p.through && !held.contains(&Anchor::Pad(*i)));
+            let rest = self.own().filter(|(i, p)| p.kind != Kind::Hole && !held.contains(&Anchor::Pad(*i)));
             let more: Vec<Anchor> = rest.filter(|(_, p)| self.overlaps(piece, p)).map(|(i, _)| Anchor::Pad(i)).collect();
             held.extend(more);
         }
@@ -411,7 +411,7 @@ mod tests {
                 lay(vec![track(x), track(x + gap)]);
             }
             // Tracks of the net itself that cross the gaps around its pads.
-            for pad in scene.pads.iter().filter(|p| p.net == Some(net) && p.through) {
+            for pad in scene.pads.iter().filter(|p| p.net == Some(net) && p.kind == Kind::Hole) {
                 let (dx, dy) = [(1.0, 0.0), (0.0, 1.0), (-0.7, 0.7)][rng.below(3)];
                 let from = (pad.at.0 + rng.within(-0.4, 0.4), pad.at.1 + rng.within(-0.4, 0.4));
                 let to = (from.0 + 2.0 * dx, from.1 + 2.0 * dy);

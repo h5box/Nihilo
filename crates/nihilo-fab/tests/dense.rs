@@ -13,8 +13,8 @@ mod chips;
 mod paper;
 
 use chips::{LQFP48, LQFP64, LQFP100, QFN32, QFN56, Quad, controller};
-use nihilo_fab::{LayoutOptions, layout, route};
-use nihilo_ir::{Design, Placement};
+use nihilo_fab::{LayoutOptions, drc, layout, route};
+use nihilo_ir::{Design, Placement, Severity};
 use std::path::{Path, PathBuf};
 
 const FINE: &str = "rules { track 0.15mm; clearance 0.15mm; power-track 0.3mm; via 0.45mm drill 0.2mm }";
@@ -43,6 +43,15 @@ fn controllers_on_four_layers_are_complete() {
                 assert!(l.unrouted.is_empty(), "{}: {:?}", chip.name, l.unrouted);
                 let found = audit::audit(&d, &l);
                 assert!(found.is_empty(), "{}: {found:#?}", chip.name);
+                // The pads of 0.2 mm are those of the package. What is told of them is not of wires.
+                let errors = drc(&d, &l).0.into_iter().filter(|x| x.severity == Severity::Error).map(|x| x.message);
+                let wrong: Vec<_> = errors.filter(|m| !m.contains("0.2 mm wide at")).collect();
+                assert!(wrong.is_empty(), "{}: {wrong:#?}", chip.name);
+                // The heat goes through a grid of vias below the chip.
+                let u = l.placements.iter().find(|p| d.parts[p.part].path == "u").expect("the chip");
+                let side = chip.thermal.unwrap_or(0.0) / 2.0;
+                let below = l.vias.iter().filter(|v| (v.x_mm - u.x_mm).abs().max((v.y_mm - u.y_mm).abs()) < side);
+                assert_eq!(below.count(), if side > 0.0 { 9 } else { 0 }, "{}", chip.name);
                 std::fs::write(dir.join(format!("{}.json", chip.name)), paper::numbers(&d, &l).to_string()).unwrap();
             });
         }

@@ -1,7 +1,7 @@
 //! Small boards for the tests of the modules beside this one.
 
 use super::raster::Raster;
-use super::scene::{Scene, Sheets, Terminal};
+use super::scene::{Kind, Scene, Sheets, Terminal};
 use super::search::{DIRECTIONS, Path};
 use nihilo_geom::place::Footing;
 use nihilo_geom::{Point, Shape};
@@ -139,7 +139,7 @@ pub fn pad(net: NetId, at: Point, size: (f64, f64)) -> Terminal {
         rot_deg: 0.0,
         corner: 0.0,
         on: Sheets::one(Copper::TOP),
-        through: false,
+        kind: Kind::Surface,
         hot: false,
     }
 }

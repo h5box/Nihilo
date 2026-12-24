@@ -38,11 +38,6 @@ impl Quad {
         }
         if let Some(side) = self.thermal {
             let _ = writeln!(s, "pad {} rect {side}mm x {side}mm at 0mm 0mm", self.pins + 1);
-            // Holes that lead the heat to the areas inside belong to the footprint.
-            for k in 0..9 {
-                let at = |k: usize| 1.1 * (k as f64 - 1.0);
-                let _ = writeln!(s, "pad {} tht circle 0.5mm x 0.5mm at {}mm {}mm drill 0.2mm", self.pins + 1, at(k % 3), at(k / 3));
-            }
         }
         s
     }

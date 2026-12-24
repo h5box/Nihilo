@@ -5,7 +5,7 @@
 use super::ground;
 use super::net::Net;
 use super::raster::Raster;
-use super::scene::Scene;
+use super::scene::{Kind, Scene};
 use super::search::{End, Errand, Field, HARD, Path, Prices, Search};
 use super::zone::{Stamps, crossed};
 
@@ -300,7 +300,7 @@ impl<'a> Router<'a> {
         let any = |node: &u32| End { node: *node, ways: 0xff };
         let (surface, through): (Vec<usize>, Vec<usize>) = {
             let net = &self.nets[n];
-            (0..net.pads.len()).partition(|i| !self.scene.pads[net.pads[*i]].through)
+            (0..net.pads.len()).partition(|i| self.scene.pads[net.pads[*i]].kind == Kind::Surface)
         };
         for i in through {
             ends.extend(self.nets[n].inner[i].iter().map(any));
@@ -308,7 +308,7 @@ impl<'a> Router<'a> {
         for i in surface {
             let net = &self.nets[n];
             // Holes in the pad itself lead to the area already.
-            if net.inner[i].iter().any(|node| net.pads_at(*node).any(|p| self.scene.pads[net.pads[p]].through)) {
+            if net.inner[i].iter().any(|node| net.pads_at(*node).any(|p| self.scene.pads[net.pads[p]].kind != Kind::Surface)) {
                 ends.extend(net.inner[i].iter().map(any));
                 continue;
             }

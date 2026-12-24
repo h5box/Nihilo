@@ -2,7 +2,7 @@
 //! copper through it. Tracks run along the raster and across its cells; what it
 //! allows keeps every distance exactly.
 
-use super::scene::{CLEAR_OF_KEEPOUT, Role, Scene, Sheets, VIA_TO_OWN_PAD};
+use super::scene::{CLEAR_OF_KEEPOUT, Kind, Role, Scene, Sheets, VIA_TO_OWN_PAD};
 use nihilo_geom::{Point, Shape};
 use nihilo_ir::NetId;
 
@@ -188,7 +188,7 @@ impl Raster {
         for p in &s.pads {
             let reach = self.half.map(|h| Some(h + clearance));
             self.close(&p.shape, p.on, reach, owner(p.net), |_| false);
-            if !p.through {
+            if p.kind == Kind::Surface {
                 self.close(&p.shape, p.on, [None, None, Some(self.half[2] + VIA_TO_OWN_PAD)], CLOSED, |_| false);
             }
         }
@@ -344,7 +344,7 @@ mod tests {
                 let p = r.point(k);
                 let half = r.half[2];
                 let pads = s.pads.iter().map(|x| {
-                    let own = if x.through { f64::MIN } else { VIA_TO_OWN_PAD };
+                    let own = if x.kind != Kind::Surface { f64::MIN } else { VIA_TO_OWN_PAD };
                     x.shape.distance_to(p) - half - if x.net == Some(net) { own } else { rules.clearance_mm }
                 });
                 let holes = s.holes.iter().map(|h| {

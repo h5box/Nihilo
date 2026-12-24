@@ -4,7 +4,7 @@
 use super::negotiate::{PUSH, Router};
 use super::net::{Net, Sets};
 use super::raster::{FREE, Raster, owner};
-use super::scene::{CLEAR_OF_KEEPOUT, Scene, Sheets};
+use super::scene::{CLEAR_OF_KEEPOUT, Kind, Scene, Sheets};
 use super::search::{End, Errand, HARD, Path};
 use nihilo_geom::{Point, Shape};
 use std::cmp::Reverse;
@@ -42,7 +42,7 @@ pub fn bare(s: &Scene, r: &Raster) -> Vec<bool> {
     for k in s.closed.iter().filter(|k| k.pour) {
         close(&k.area, k.on, CLEAR_OF_KEEPOUT + rules.track_mm / 2.0);
     }
-    for p in s.pads.iter().filter(|p| p.through && p.net == s.poured) {
+    for p in s.pads.iter().filter(|p| p.kind == Kind::Hole && p.net == s.poured) {
         close(&p.shape, p.on, rules.clearance_mm + rules.track_mm / 2.0);
     }
     bare
@@ -200,7 +200,7 @@ impl Router<'_> {
         nodes.windows(2).filter(|w| w[0].0 == w[1].0).for_each(|w| sets.join(w[0].1, w[1].1));
         for (node, item) in nodes {
             // A pad with a hole keeps a gap all around.
-            let through = item < pieces + pads && self.scene.pads[net.pads[item - pieces]].through;
+            let through = item < pieces + pads && self.scene.pads[net.pads[item - pieces]].kind == Kind::Hole;
             if !through {
                 areas.at(r, node as usize).for_each(|p| sets.join(p, item));
             }
@@ -222,7 +222,7 @@ impl Router<'_> {
     /// Nodes at the outer ends of the spokes that there is room for.
     fn spoke_ends(&self, net: &Net, pad: usize) -> Vec<usize> {
         let (r, rules, p) = (&self.raster, &self.scene.board.rules, &self.scene.pads[pad]);
-        if !p.through {
+        if p.kind != Kind::Hole {
             return Vec::new();
         }
         let who = owner(Some(net.id));
@@ -264,7 +264,7 @@ impl Router<'_> {
         let Some(n) = self.ground else { return };
         self.lift(n);
         let mut s = Stitcher::new(self, n);
-        for pad in self.nets[n].pads.iter().map(|p| &self.scene.pads[*p]).filter(|p| p.hot && !p.through) {
+        for pad in self.nets[n].pads.iter().map(|p| &self.scene.pads[*p]).filter(|p| p.hot && p.kind == Kind::Surface) {
             s.spread_heat(&pad.shape);
         }
         s.fill(TIDY_MM, 0.0);
@@ -314,6 +314,8 @@ impl<'a> Stitcher<'a> {
         let vias = net.vias(r);
         let mut starts: Vec<usize> = vias.iter().flat_map(|k| r.column(*k as usize)).collect();
         starts.extend(net.pads.iter().flat_map(|pad| router.spoke_ends(net, *pad)));
+        let thermal = net.pads.iter().zip(&net.inner).filter(|(pad, _)| router.scene.pads[**pad].kind == Kind::Via);
+        starts.extend(thermal.flat_map(|(_, inner)| inner.iter().map(|k| *k as usize)));
         s.reach(&starts);
         vias.into_iter().for_each(|k| s.take(k as usize));
         s
