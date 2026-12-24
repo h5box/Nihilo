@@ -348,6 +348,10 @@ void bench_over(bench *b, int port, bool good) {
     bench_check(b->talker[port].queued, "a message is under way", __FILE__, __LINE__);
     message_over(b, port, good);
 }
+void bench_spoil(bench *b, int port) {
+    b->talker[port].queue[0].flags |= NH_BAD;
+    bench_over(b, port, false);
+}
 void bench_tell(bench *b, int port, const nh_msg *m) {
     told(b, port, m);
     settle(b);

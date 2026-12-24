@@ -39,9 +39,35 @@ typedef struct spi {
     bool data_read, status_read;      /* the first step of clearing OVR, MODF */
 } spi;
 
+enum { CAN_DEEP = 3, CAN_RAM_WORDS = 212 };
+
+typedef struct can_fifo {
+    uint8_t put, get, fill, acked;
+} can_fifo;
+
+typedef struct fdcan {
+    uint32_t cccr, nbtp, dbtp, tdcr, test, rwd, rxgfc, xidam, txbc, ckdiv;
+    uint32_t ir, ie, ils, ile, hpms;
+    uint32_t ram[CAN_RAM_WORDS];
+    uint64_t quantum;                                                       /* fs, 0 while it has no clock */
+    can_fifo rx[2], events;                                                 /* what the message RAM holds */
+    uint8_t stored;                                                         /* where the last frame went */
+    uint8_t pending, cancels, tx_put, tx_get, txbto, txbcf, txbtie, txbcie; /* a bit for each buffer */
+    uint8_t on_wire; /* the buffer that the runtime has, and one */
+    uint8_t calls;   /* its two interrupts */
+    uint8_t told;    /* what nh_listen() was told, see can_wire() */
+    uint8_t rec, cel, lec, dlec;
+    uint16_t tec;
+    nh_time since;         /* INIT = 0 */
+    bool joined;           /* it has seen the bus quiet, and takes part */
+    bool off;              /* bus-off */
+    bool got_fd, got_fast; /* REDL and RBRS in PSR */
+} fdcan;
+
 typedef struct comms {
     usart usart[USARTS];
     spi spi[SPIS];
+    fdcan can;
 } comms;
 
 #define COMMS_BLOCKS(B)                                                                                                \
@@ -56,8 +82,8 @@ typedef struct comms {
     B(SPI1, 0x40013000, 0x400, APB2, 12, spi_kind, 0)                                                                  \
     B(SPI2, 0x40003800, 0x400, APB1, 14, spi_kind, 1)                                                                  \
     B(SPI3, 0x40003c00, 0x400, APB1, 15, spi_kind, 2)                                                                  \
-    B(FDCAN1, 0x40006400, 0x400, APB1, 25, absent, 0)                                                                  \
-    B(CANRAM, 0x4000a400, 0x400, APB1, 25, absent, 0)                                                                  \
+    B(FDCAN1, 0x40006400, 0x400, APB1, 25, can_kind, 0)                                                                \
+    B(CANRAM, 0x4000a400, 0x400, APB1, 25, canram_kind, 0)                                                             \
     B(USB, 0x40005c00, 0x400, APB1, 23, absent, 0)                                                                     \
     B(USBRAM, 0x40006000, 0x400, APB1, 23, absent, 0)                                                                  \
     B(IWDG, 0x40003000, 0x400, FREE, 0, absent, 0)                                                                     \
@@ -74,6 +100,6 @@ typedef struct comms {
     W(USART2_RX, usart_receive_due, 1)                                                                                 \
     W(USART3_RX, usart_receive_due, 2)                                                                                 \
     W(UART4_RX, usart_receive_due, 3)                                                                                  \
-    W(LPUART1_RX, usart_receive_due, 4)
+    W(LPUART1_RX, usart_receive_due, 4) W(CAN1, can_due, 0)
 
 #endif
