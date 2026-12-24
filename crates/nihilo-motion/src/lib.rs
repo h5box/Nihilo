@@ -2,6 +2,7 @@
 //! here are the machine as data, descriptions of robots in and out, and the geometry of motion.
 //! See docs/ARCHITECTURE.md.
 
+pub mod film;
 pub mod mjcf;
 pub mod model;
 pub mod reach;
@@ -12,6 +13,7 @@ pub mod urdf;
 mod write;
 pub mod xml;
 
+pub use film::Film;
 pub use model::*;
 pub use reach::{Found, Goal, Hold, Reach, Way};
 pub use space::{Mass, Pose, Turn};

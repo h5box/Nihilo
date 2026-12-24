@@ -100,6 +100,7 @@ instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` r
 There is an engine for links and joints, and robot descriptions in MJCF and URDF can be read and written,
 but no command, no source and no scenario uses them yet.
 
+- A film of the poses over time can be made, but no page shows it yet.
 - In motion nothing touches anything: links pass through each other, the table and the floor. A joint only knows its own
   stops.
 - Which links would touch in a pose can be asked, but only of the simple solids of the description, not of its

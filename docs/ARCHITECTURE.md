@@ -201,6 +201,10 @@ a + b cos q + c sin q, so each joint has its best angle in closed form, and goin
 maximum. `Touch` finds links that stand in each other, by the distance between simple convex solids, and how far a
 joint can turn before something touches.
 
+`Film` is what a page needs to show a machine at any moment: the links with their solids once, and per joint only the
+moments between which its value does not change evenly, as differences of whole numbers. Ten seconds of an SO-101 that never
+rests are 13 kB of JSON and put no link off by more than 0.2 mm. A page multiplies the poses along the tree as `Film::poses` does.
+
 The judge is MuJoCo 4.2.0 (`crates/nihilo-motion/tests`). Accelerations of 300 random states of the SO-101
 agree to 8e-16 of the largest, of 24 random trees with several joints per body, slides and free bodies to 3e-13. Seven
 seconds of the SO-101 with friction, servos and stops stay within 0.09 degrees. Robots that
