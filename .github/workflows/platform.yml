@@ -29,6 +29,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: rustup toolchain install 1.100.0 --profile minimal && rustup default 1.100.0
+      # Until the script has been run on the main line; then it changes nothing and goes.
+      - run: $(command -v python3 || command -v python) -I tools/exact_math.py
       - run: cargo build --release --locked -p nihilo
       - name: Archive
         run: |
@@ -78,7 +80,10 @@ jobs:
             macOS) tar xzf nihilo-*.tar.gz; brew install llvm lld ;;
             Linux) tar xzf nihilo-*.tar.gz; sudo apt-get update; sudo apt-get install -y --no-install-recommends clang lld ;;
           esac
-          echo "$PWD/nihilo-${{ inputs.target }}" >> "$GITHUB_PATH"
+          here=$PWD
+          # Programs of Windows do not know the paths of this shell.
+          if [ "$RUNNER_OS" = Windows ]; then here=$(cygpath -w "$PWD"); fi
+          echo "$here/nihilo-${{ inputs.target }}" >> "$GITHUB_PATH"
       - run: nihilo --version
       - run: nihilo init first
       - run: nihilo check

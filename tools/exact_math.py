@@ -3,7 +3,8 @@
     python3 -I tools/exact_math.py            # changes crates/*/src; may be run again at any time
 
 `x.sin()` becomes `x.sin_()`, and a file that needs it gets `use nihilo_ir::math::Exact as _;`. Afterwards:
-`cargo fmt`, and clippy finds what is left, because clippy.toml forbids the methods of f64. Tests in
+`cargo fmt`, and clippy finds what is left: clippy.toml forbids the methods of f64 in every crate whose
+lib.rs says `#![deny(clippy::disallowed_methods)]`, which this writes there, too. Tests in
 crates/*/tests keep them: they are to calculate in another way than what they test.
 """
 
@@ -50,25 +51,31 @@ def replaced(text):
     return "\n".join(out)
 
 
-def with_use(text, own):
-    """The trait has to be in reach where it is used: in the file, and in modules in it that do not take all of it."""
+def with_use(text, own, above):
+    """The trait has to be in reach where it is used: in the file, and in modules in it that do not get it from there.
+    `above` is the module over this file, if there is one."""
     line = f"use {'crate' if own else 'nihilo_ir'}::{USE}"
-    if f"use nihilo_ir::{USE}" in text or f"use crate::{USE}" in text:
+    if line in text:
         return text
-    lines = text.split("\n")
-    # Behind the comment about the file and its attributes.
-    at = next(i for i, l in enumerate(lines) if l.strip() and not l.startswith(("//!", "#![")))
-    lines.insert(at, line)
-    out = "\n".join(lines)
-
-    def inner(m):
-        body = out[m.end() :]
-        end = body.find("\n" + m[1] + "}")
-        body = body[: end if end >= 0 else None]
-        needs = re.search(r"\.(" + "|".join(NAMES) + r")_\(", body) and "use super::*;" not in body
-        return m[0] + (f"\n{m[1]}    {line}" if needs else "")
-
-    return re.sub(r"^( *)(?:pub(?:\(\w+\))? )?mod \w+ \{", inner, out, flags=re.M)
+    needs = re.compile(r"(\.|\bf64::)(" + "|".join(NAMES) + r")_\b")
+    modules = []
+    for m in re.finditer(r"^( *)(?:pub(?:\(\w+\))? )?mod \w+ \{\n(?:.*\n)*?\1\}", text, re.M):
+        modules.append(m)
+    outside = text
+    for m in modules:
+        outside = outside.replace(m[0], "")
+    here = bool(needs.search(outside))
+    # Taken over from the module above.
+    given = "\nuse super::*;" in text and line in above
+    for m in modules:
+        if needs.search(m[0]) and not ((here or given) and "use super::*;" in m[0]):
+            text = text.replace(m[0], m[0].replace("{\n", f"{{\n{m[1]}    {line}\n", 1))
+    if here and not given:
+        lines = text.split("\n")
+        # Behind the comment about the file and its attributes.
+        at = next(i for i, l in enumerate(lines) if l.strip() and not l.startswith(("//!", "#![")))
+        text = "\n".join([*lines[:at], line, *lines[at:]])
+    return text
 
 
 changed = 0
@@ -79,6 +86,15 @@ for name in sorted(set(subprocess.run(listed, cwd=ROOT, check=True, stdout=subpr
     new = replaced(text)
     if name in KEPT or new == text:
         continue
-    path.write_text(with_use(new, name.startswith("crates/nihilo-ir/")), encoding="utf-8", newline="\n")
+    parent = path.parent.with_suffix(".rs")
+    above = parent.read_text(encoding="utf-8") if parent.is_file() else ""
+    path.write_text(with_use(new, name.startswith("crates/nihilo-ir/"), above), encoding="utf-8", newline="\n")
     changed += 1
+DENY = "#![deny(clippy::disallowed_methods)]"
+for path in sorted(ROOT.glob("crates/*/src/lib.rs")):
+    text = path.read_text(encoding="utf-8")
+    if DENY not in text:
+        lines = text.split("\n")
+        at = next(i for i, l in enumerate(lines) if not l.startswith("//!"))
+        path.write_text("\n".join([*lines[:at], DENY, *lines[at:]]), encoding="utf-8", newline="\n")
 print(f"{changed} files changed")

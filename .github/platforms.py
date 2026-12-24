@@ -24,11 +24,12 @@ def timeless(value):
 
 def run(out):
     failed = []
+    nihilo = shutil.which("nihilo") or sys.exit("nihilo is not in PATH")
     for example in sorted(p for p in EXAMPLES.iterdir() if (p / "nihilo.toml").is_file()):
         at = out / example.name
         shutil.copytree(example, at, ignore=shutil.ignore_patterns("build"))
         for command in COMMANDS:
-            done = subprocess.run(["nihilo", "--json", command], cwd=at, stdout=subprocess.PIPE, timeout=1500)
+            done = subprocess.run([nihilo, "--json", command], cwd=at, stdout=subprocess.PIPE, timeout=1500)
             try:
                 said = timeless(json.loads(done.stdout))
             except ValueError:
@@ -37,7 +38,8 @@ def run(out):
             print(f"{example.name}: {command} ends with {done.returncode}", flush=True)
             if done.returncode:
                 failed.append(f"{example.name}: {command}: {json.dumps(said)[:2000]}")
-        shutil.rmtree(at / "build" / "cache", ignore_errors=True)
+        for cache in list(at.rglob("build/cache")):
+            shutil.rmtree(cache)
     sys.exit("\n".join(failed))
 
 
