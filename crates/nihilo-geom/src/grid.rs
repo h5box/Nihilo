@@ -1,31 +1,40 @@
 use crate::Rect;
 use std::collections::HashMap;
 
+/// What covers more cells than this is looked at each time instead. One line to a
+/// point far away would fill the memory with cells.
+const MOST_CELLS: i64 = 100_000;
+
 /// Finds things that are close to each other.
 #[derive(Clone, Debug)]
 pub struct Grid {
     cell: f64,
     boxes: Vec<Rect>,
     cells: HashMap<(i32, i32), Vec<usize>>,
+    large: Vec<usize>,
 }
 
 impl Grid {
     /// `cell` is best about as large as the things in it.
     pub fn new(cell: f64) -> Grid {
-        Grid { cell, boxes: Vec::new(), cells: HashMap::new() }
+        Grid { cell, boxes: Vec::new(), cells: HashMap::new(), large: Vec::new() }
     }
 
-    fn cells(&self, r: &Rect) -> impl Iterator<Item = (i32, i32)> + use<> {
+    /// The cells under a box, unless there are too many.
+    fn cells(&self, r: &Rect) -> Option<impl Iterator<Item = (i32, i32)> + use<>> {
         let at = |v: f64| (v / self.cell).floor() as i32;
         let (x, y) = (at(r.min.0)..=at(r.max.0), at(r.min.1)..=at(r.max.1));
-        x.flat_map(move |x| y.clone().map(move |y| (x, y)))
+        let steps = |from: i32, to: i32| i64::from(to) - i64::from(from) + 1;
+        let few = steps(*x.start(), *x.end()).saturating_mul(steps(*y.start(), *y.end())) <= MOST_CELLS;
+        few.then(|| x.flat_map(move |x| y.clone().map(move |y| (x, y))))
     }
 
     /// Adds a box and returns its number, counting from 0.
     pub fn insert(&mut self, r: Rect) -> usize {
         let id = self.boxes.len();
-        for c in self.cells(&r) {
-            self.cells.entry(c).or_default().push(id);
+        match self.cells(&r) {
+            Some(cells) => cells.for_each(|c| self.cells.entry(c).or_default().push(id)),
+            None => self.large.push(id),
         }
         self.boxes.push(r);
         id
@@ -33,7 +42,10 @@ impl Grid {
 
     /// Numbers of the boxes that touch `r`, ascending.
     pub fn near(&self, r: &Rect) -> Vec<usize> {
-        let mut found: Vec<usize> = self.cells(r).filter_map(|c| self.cells.get(&c)).flatten().copied().collect();
+        let mut found: Vec<usize> = match self.cells(r) {
+            Some(cells) => cells.filter_map(|c| self.cells.get(&c)).flatten().chain(&self.large).copied().collect(),
+            None => (0..self.boxes.len()).collect(),
+        };
         found.sort_unstable();
         found.dedup();
         found.retain(|i| self.boxes[*i].touches(r));
@@ -53,7 +65,9 @@ mod tests {
             let min = (r.within(-20.0, 20.0), r.within(-20.0, 20.0));
             Rect { min, max: (min.0 + r.within(0.0, 5.0), min.1 + r.within(0.0, 5.0)) }
         };
-        let boxes: Vec<Rect> = (0..200).map(|_| some()).collect();
+        let mut boxes: Vec<Rect> = (0..200).map(|_| some()).collect();
+        boxes[7].max = (1e6, 1e6);
+        boxes[8].min.1 = -1e12;
         let mut g = Grid::new(1.7);
         for b in &boxes {
             g.insert(*b);

@@ -277,6 +277,26 @@ fn a_tangle() {
     }
 }
 
+/// One corner of a pour lies far away, some with a decimal point in the number.
+#[test]
+fn a_distant_corner() {
+    let (old, layout) = board(1);
+    let all = files(&old, &layout, &PLAIN);
+    for far in ["X99999.0Y99999.0", "X99999000000Y99999000000", "X3602580.0Y0", "X1e300Y0"] {
+        for kind in ["GTL", "GBL", "GTO", "GKO", "GTS"] {
+            let mut bad = all.clone();
+            let file = bad.iter_mut().find(|(n, _)| n.ends_with(kind)).unwrap();
+            let text = String::from_utf8_lossy(&file.1).replace("M02*", &format!("G36*\nX0Y0D02*\nX1000000Y0D01*\n{far}D01*\nG37*\nM02*"));
+            file.1 = text.into_bytes();
+            let found = match read(&bad) {
+                Ok(found) => found.notes,
+                Err(e) => e,
+            };
+            assert!(far.contains("99999") || codes(&found).contains(&"D006"), "{far} in {kind}: {found:?}");
+        }
+    }
+}
+
 /// Flips bits all over the files. The names in them show most of the damage; what
 /// they do not show must at least not stop the reader.
 fn flips(seeds: std::ops::Range<u64>) -> (usize, usize, usize) {

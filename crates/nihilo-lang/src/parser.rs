@@ -355,6 +355,9 @@ struct Parser<'a> {
     /// the line the block began in. When a closing brace is missing it is most
     /// likely that of the first one.
     suspects: Vec<Span>,
+    /// For the token of each `(` the one behind the `)` that belongs to it, 0 where there
+    /// is none.
+    behind: Vec<usize>,
 }
 
 const MAX_DEPTH: usize = 64;
@@ -394,10 +397,20 @@ type PResult<T> = Result<T, Diag>;
 pub fn parse(file: &str, text: &str, diags: &mut Diags) -> Vec<Stmt> {
     let before = diags.0.len();
     let toks = lex(file, text, diags);
-    let mut p = Parser { toks, pos: 0, diags, depth: 0, in_part: false, suspects: Vec::new() };
+    let mut behind = vec![0; toks.len()];
+    let mut open = Vec::new();
+    for (i, t) in toks.iter().enumerate() {
+        match t.tok {
+            Tok::Sym("(") => open.push(i),
+            Tok::Sym(")") => open.pop().into_iter().for_each(|from| behind[from] = i + 1),
+            _ => {}
+        }
+    }
+    let mut p = Parser { toks, pos: 0, diags, depth: 0, in_part: false, suspects: Vec::new(), behind };
     let stmts = p.stmts(None);
     debug_assert!(matches!(p.peek(), Tok::Eof));
-    diags.0[before..].sort_by_key(|d| d.span.as_ref().map(|s| (s.line, s.col)));
+    // That there are too many to show has no place, and stands at the end.
+    diags.0[before..].sort_by_key(|d| d.span.as_ref().map_or((u32::MAX, 0), |s| (s.line, s.col)));
     stmts
 }
 
@@ -483,8 +496,8 @@ impl Parser<'_> {
             }
             if let (Some(i), Some(indent)) = (open, indent)
                 && self.span().line != self.toks[i].span.line
-                && self.indent(self.pos) == self.span().col
                 && self.span().col <= indent
+                && self.indent(self.pos) == self.span().col
             {
                 self.suspects.push(self.toks[i].span.clone());
             }
@@ -622,18 +635,9 @@ impl Parser<'_> {
             }
             n += 1;
             if matches!(self.peek_at(n), Tok::Sym("(")) {
-                let mut depth = 0;
-                loop {
-                    match self.peek_at(n) {
-                        Tok::Sym("(") => depth += 1,
-                        Tok::Sym(")") => depth -= 1,
-                        Tok::Eof => return false,
-                        _ => {}
-                    }
-                    n += 1;
-                    if depth == 0 {
-                        break;
-                    }
+                match self.behind[self.pos + n] {
+                    0 => return false,
+                    behind => n = behind - self.pos,
                 }
             }
             if matches!(self.peek_at(n), Tok::Sym(".")) {

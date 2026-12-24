@@ -105,6 +105,22 @@ fn no_call_lands_in_another_project() {
     }
 }
 
+/// With two answers to one question nobody knows which is which, nor what a cancellation
+/// means.
+#[test]
+fn a_number_is_used_once_at_a_time() {
+    let mut c = Client::new("twice");
+    assert_eq!(c.call(1, "init", json!({ "name": "gadget" }))["isError"], false);
+    let sim = json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": modern(json!({ "name": "sim" })) }).to_string();
+    c.send(&sim);
+    c.send(&sim);
+    let (first, second) = (c.receive(), c.receive());
+    assert_eq!((&first["id"], &first["error"]["code"]), (&json!(2), &json!(-32600)), "{first}");
+    assert_eq!((&second["id"], second["result"].is_object()), (&json!(2), true), "{second}");
+    // Free again.
+    assert!(c.ask(2, "tools/call", modern(json!({ "name": "check" })))["result"].is_object());
+}
+
 #[test]
 fn mistakes_are_answered_as_the_protocol_wants() {
     let mut c = Client::new("mistakes");
