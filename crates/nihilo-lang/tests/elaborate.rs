@@ -1298,6 +1298,63 @@ fn a_byte_order_mark_is_no_character() {
     assert!(run(&format!("\u{feff}{}", device("V3 -- r: Res(1k) -- GND"))).design.is_some());
 }
 
+/// A fault that is expected has a part, may have a text and a window, and is not asked of a resistor.
+#[test]
+fn a_scenario_expects_a_fault() {
+    let source = |line: &str| {
+        let wires = format!("{MCU} mcu.out(led) -- r: Res(1k) -- GND\nharness {{ term: Terminal }}");
+        format!("{}scenario s for 2s {{\n{line}\n}}\n", device(&wires))
+    };
+    for (line, text, from, by) in [
+        ("expect fault term \"typed faster\" from 500ms by 1s", "typed faster", 0.5, 1.0),
+        ("expect fault term \"typed faster\" to 1s", "typed faster", 0.0, 1.0),
+        ("expect fault term by 1s", "", 0.0, 1.0),
+        ("expect fault term", "", 0.0, 2.0),
+    ] {
+        let d = design(&source(line));
+        let part = d.part_by_path("term").unwrap();
+        assert_eq!(d.scenarios[0].expects[0].check, Expectation::Fault { part, text: text.into(), from, by }, "{line}");
+    }
+    assert!(error(&source("expect fault r"), "E070").starts_with("nothing in r reports a fault"));
+}
+
+/// What scenarios share is written once, stands in each that names it, and is wrong once.
+#[test]
+fn scenarios_share_a_beginning() {
+    let source = |shared: &str, first: &str| {
+        let wires = format!("{MCU} e: Probe\ne.VDD -- V3\ne.VSS -- GND\nmcu.i2c(bus) -- e.i2c");
+        format!(
+            "{}{shared}\nscenario a for 2s {{\n{first}\nat 1s set e.temperature 20C\n}}\nscenario b for 1s {{ before warm }}\n",
+            device(&wires)
+        )
+    };
+    let warm = "before warm { ambient 30C\nat 100ms set e.temperature 80C\nexpect volts V3 3V..4V from 200ms }";
+    let d = design(&source(warm, "before warm"));
+    let [a, b] = &d.scenarios[..] else { panic!("{:#?}", d.scenarios) };
+    assert_eq!((a.ambient_c, a.steps.len(), a.expects.len()), (30.0, 2, 1));
+    assert_eq!((b.ambient_c, b.steps.len(), b.expects.len()), (30.0, 1, 1));
+    // The same steps as if they stood there.
+    let whole = "ambient 30C\nat 100ms set e.temperature 80C\nexpect volts V3 3V..4V from 200ms";
+    let written = design(&source(warm, whole));
+    assert_eq!((&written.scenarios[0].steps, &written.scenarios[0].expects[0].check), (&a.steps, &a.expects[0].check));
+
+    let same = "before warm";
+    for (shared, first, code, text) in [
+        ("before warm { at 100ms set e.warmth 80C }", same, "E040", "e has no stimulus `warmth`"),
+        ("before warm { at 3s set e.temperature 80C }", "", "E070", "the scenario lasts 1s"),
+        (warm, "before wram", "E040", "there is no `before wram`; did you mean `warm`?"),
+        (warm, "before warm\nambient 20C", "E041", "`ambient` is given twice"),
+        (warm, "before warm { at 1s set e.temperature 20C }", "E020", "`before` with a block stands beside the scenarios"),
+        ("before warm { before warm }", "", "E020", "one beginning cannot begin with another"),
+        ("before warm { ambient 20C }\nbefore warm { ambient 30C }", same, "E041", "`before warm` is defined twice"),
+        ("before { ambient 20C }\nbefore warm { ambient 30C }", same, "E021", ""),
+        ("before cold\nbefore warm { ambient 30C }", same, "E021", "nothing says what comes `before cold`"),
+    ] {
+        let said = error(&source(shared, first), code);
+        assert!(said.starts_with(text), "{shared} {first}: {said}");
+    }
+}
+
 #[test]
 fn scenarios_stay_within_their_limits() {
     let source = |line: &str| {
@@ -1319,6 +1376,10 @@ fn scenarios_stay_within_their_limits() {
         // A socket has the wires of a terminal, but nobody sits behind them.
         ("at 1s send plug \"x\"", "E021"),
         ("expect plug \"x\"", "E021"),
+        ("expect fault mcu.VDD \"x\"", "E040"),
+        ("expect fault term \"x\" from 1s by 1s", "E070"),
+        ("expect fault term \"x\" by 3s", "E070"),
+        ("expect fault term \"x\" never", "E021"),
         ("nodes 2 chain plug", "E021"),
         ("nodes 2 chain eye", "E021"),
         ("expect term \"x\" from 1s to 1s", "E070"),

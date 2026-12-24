@@ -94,7 +94,7 @@ sha256 = "a9c5b9af63ef6ef78fd8173ffe7ee1a4d9aeb056b8966f542f4c0b062492d4c4"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "2990be2dbe6b15fe869c4c033dc031ce49ed25d5a283916d145bdd38663c99f5"
+sha256 = "58f6081d6b66578d9ae9bb960f4f50ad18690777052cb360f836b0d4e8757848"
 
 [packages."power/tps26600"]
 version = "1.0.0"

@@ -12,19 +12,21 @@ use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
 use crate::{Context, Done, Outcome, frame, solids};
 use nihilo_fab::{Job, MachineCost, machine_cost};
-use nihilo_ir::machine::{Cable, Machine, MachineScenario, Wire};
+use nihilo_ir::machine::{Cable, Machine, MachineScenario, StopId, Wire};
 use nihilo_ir::*;
 use nihilo_lang::{MANIFEST_FILE, MachineProject, Project, Used, read_file};
 use nihilo_mech::enclosure;
 use nihilo_motion::machine::{Moving, rotor};
 use nihilo_native::build_firmware;
 use serde_json::json;
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     let (c, mut diags) = checked_machine(project, false)?;
     diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
     let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
+    let doubts = doubts(&out.diags);
     let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {
         out.text = "nothing is built from a machine with errors\n".into();
         return Ok(out);
@@ -40,8 +42,11 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     // All of them, so that everything that is wrong is known after one run.
     let mut complete = true;
     // It takes seconds where a package takes minutes.
-    let scenarios: Vec<&MachineScenario> = m.scenarios.iter().filter(|_| !options.draft).collect();
-    let mut played = Vec::new();
+    let pressed: BTreeSet<StopId> = m.scenarios.iter().flat_map(|sc| m.presses(sc)).map(|(stop, ..)| stop).collect();
+    // Every button once: what is proved of it is seen as well.
+    let more: Vec<MachineScenario> = (0..m.stops.len()).filter(|s| !pressed.contains(s)).filter_map(|s| m.pressing(s)).collect();
+    let scenarios: Vec<&MachineScenario> = m.scenarios.iter().chain(&more).filter(|_| !options.draft).collect();
+    let mut played: Vec<Simulated> = Vec::new();
     let mut shown = String::new();
     if !options.draft {
         let ran = match together(&project.root, &c, m, &scenarios, &[], false, Fidelity::Exact, true, ctx)? {
@@ -59,10 +64,10 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
                 (true, false) => "NOT JUDGED",
             };
             let _ = writeln!(out.text, "{:12} {verdict}", r.scenario);
-            played.push((r.scenario.clone(), more.open.clone()));
+            played.push((r.scenario.clone(), more.open.clone(), more.cut.iter().map(|(_, text)| text.clone()).collect()));
         }
         complete &= ran.runs.len() == scenarios.len();
-        shown = page(m, &ran, true);
+        shown = page(m, &ran, &doubts, true);
         out.diags.extend(ran.diags);
     }
     for used in &c.devices {
@@ -127,7 +132,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         p.add("mechanics/machine.step", "all solids at their places, the joints at 0", step.clone().into_bytes());
         p.add("mechanics/machine.md", "what to have at hand, and the order in which it goes together", f.sheet(m).into_bytes());
     }
-    p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played).into_bytes());
+    p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played, &doubts).into_bytes());
     p.add(IN_PACKAGE, "the machine in motion, for the person who decides", shown.into_bytes());
     let files = p.write_to(&project.root.join("build"))?;
     let _ = write!(
@@ -369,11 +374,24 @@ fn total(c: &MachineCost) -> String {
 
 /// `order.md`
 /// `played`: every scenario that passed, with the expectations that nothing judged.
-fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[(String, Vec<String>)]) -> String {
+/// The name of a scenario, what nobody judged in it, and what its stops left of the nets that they cut.
+type Simulated = (String, Vec<String>, Vec<String>);
+
+/// The stops that are neither proved to cut nor found not to.
+pub fn doubts(diags: &Diags) -> Vec<String> {
+    diags.0.iter().filter(|d| ["J022", "J024"].contains(&d.code.as_str())).map(|d| d.message.clone()).collect()
+}
+
+fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[Simulated], doubts: &[String]) -> String {
     let n = m.limits.quantity;
     let mut s = format!("# {} {}\n\n", m.name, m.version);
     if !m.brief.is_empty() {
         let _ = writeln!(s, "{}\n", m.brief);
+    }
+    if !doubts.is_empty() {
+        s += "**A stop of this machine is not proved.** Somebody who knows safety has to look at it before anybody stands beside it:\n\n";
+        doubts.iter().for_each(|text| s.extend(["- ", text, "\n"]));
+        s += "\n";
     }
     let _ = writeln!(s, "For {n} machine{}.\n\n## 1. Order the boards\n", if n == 1 { "" } else { "s" });
     s += &bill(m, cost);
@@ -423,9 +441,10 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[
 
     if !played.is_empty() {
         s += "\n## What was simulated\n\nAll units together with their own firmware, their cables and what their motors move:\n\n";
-        for (name, open) in played {
+        for (name, open, cut) in played {
             let _ = writeln!(s, "- `{name}`{}", if open.is_empty() { " passed" } else { ", of which nobody judged:" });
             open.iter().for_each(|text| s.extend(["  - `", text, "`\n"]));
+            cut.iter().for_each(|text| s.extend(["  - ", text, "\n"]));
         }
     }
 
