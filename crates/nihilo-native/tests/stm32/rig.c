@@ -225,6 +225,8 @@ static uint32_t get_bytes(uint32_t addr, int bytes) {
         memcpy(&shown, r.shows, (size_t)r.shown_bytes);
         CHECK(v == (shown & mask_of(bytes)));
     }
+    if (!r.stays)
+        r.promised = 0; /* a read that says nothing may have had an effect */
     if (r.stays && r.promised < STEADY) {
         nh_time until = r.stays == NH_NEVER ? NH_NEVER : b->now + r.stays * (r.period_fs / 1000);
         r.promises[r.promised++] = (promise){addr, v, bytes, until};
@@ -376,6 +378,7 @@ void rig_end(void) {
 }
 
 void test(const char *name) {
+    fprintf(stderr, "%s\n", name); /* shown if it is the one that fails */
     r.test = name;
 }
 

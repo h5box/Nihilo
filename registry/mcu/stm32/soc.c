@@ -11,6 +11,7 @@
 #include "soc/clock.c"
 #include "soc/pins.c"
 #include "soc/power.c"
+#include "soc/usart.c"
 /* clang-format on */
 
 static void refuse(nh_part *p, const char *what) {

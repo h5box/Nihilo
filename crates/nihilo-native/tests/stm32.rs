@@ -65,7 +65,8 @@ impl Lab {
         let own = self.compile(&[&format!("tests/{name}.c")]);
         let exe = self.cc.link(&[&self.objects[..], &own].concat(), &["-lm"], "exe").unwrap();
         let out = Command::new(exe).output().unwrap();
-        assert_eq!(String::from_utf8_lossy(&out.stdout).trim_end(), "ok");
+        let (said, cases) = (String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        assert_eq!(said.trim_end(), "ok", "in {}", cases.lines().last().unwrap_or(name));
         assert!(out.status.success(), "{:?}", out.status);
     }
 }
@@ -78,4 +79,4 @@ macro_rules! model {
         })*
     };
 }
-model!(clock pins);
+model!(clock pins usart);
