@@ -239,6 +239,7 @@ def check():
         ["cargo", "fmt", "--check"],
         ["clang-format-18", "--dry-run", "-Werror", *ours],
         ["cargo", "+1.100.0", "clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"],
+        ["cargo", "+1.89.0", "check", "--workspace", "--locked", "--target-dir", "target/oldest"],
         [sys.executable, ".github/parts.py", TRAIN, MAIN],
     ):
         r = subprocess.run(step, capture_output=True, text=True)
