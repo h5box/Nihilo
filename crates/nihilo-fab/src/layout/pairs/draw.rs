@@ -16,6 +16,8 @@ const LEAST_MM: f64 = 0.02;
 const MOST_DETOURS: usize = 12;
 /// Out by some way and back at 45 degrees is longer by this much of it: 2 (sqrt(2) - 1).
 const LONGER: f64 = 0.828_427_124_746_190_1;
+/// Nowhere may the two be apart for longer than this, says the rule check, here with a margin.
+const WIDEST_MM: f64 = 2.5;
 /// Between places at which a detour is tried.
 const TRY_MM: f64 = 0.1;
 
@@ -135,13 +137,16 @@ fn longer(field: &Field, net: usize, line: &[Piece], by: f64, outwards: f64) -> 
     let width = line.iter().find(|p| p.paired)?.width;
     let highest = 3.0 * width;
     let least = (by / (LONGER * highest)).ceil().max(1.0) as usize;
-    (least..=MOST_DETOURS.max(least)).find_map(|count| detours(field, net, line, count, by / (LONGER * count as f64), outwards))
+    let high = |count: usize| by / (LONGER * count as f64);
+    // Where the way is too short for several low ones, fewer that go farther out.
+    let wide = (1..least).rev().filter(|count| 2.0 * high(*count) + 2.0 * width <= WIDEST_MM);
+    (least..=MOST_DETOURS.max(least)).chain(wide).find_map(|count| detours(field, net, line, count, high(count), outwards))
 }
 
 fn detours(field: &Field, net: usize, line: &[Piece], count: usize, high: f64, outwards: f64) -> Option<Vec<Piece>> {
     let mut left_over = count;
     let mut out = Vec::new();
-    for p in line {
+    for (i, p) in line.iter().enumerate() {
         if !p.paired || left_over == 0 {
             out.push(*p);
             continue;
@@ -150,14 +155,20 @@ fn detours(field: &Field, net: usize, line: &[Piece], count: usize, high: f64, o
         let aside = (outwards * left(way).0, outwards * left(way).1);
         let flat = 2.0 * p.width;
         let span = 2.0 * high + flat;
-        let (mut done, mut at) = (0.0, flat);
-        while left_over > 0 && at + span + flat <= p.mm() {
+        let (mut done, mut at) = (0.0, p.width);
+        while left_over > 0 && at + span + p.width <= p.mm() {
             let a = along(p.from, way, at);
             let b = along(along(a, way, high), aside, high);
             let c = along(b, way, flat);
             let e = along(a, way, span);
             let corners = [a, b, c, e];
-            if corners.windows(2).all(|w| field.takes_track(p.layer, net, (w[0], w[1]), p.width)) {
+            // Nor may it meet its own net, or the way round would be none.
+            let gap = field.s.board.rules.clearance_mm + p.width;
+            let others = line.iter().enumerate().filter(|(j, o)| j.abs_diff(i) > 1 && o.layer == p.layer);
+            let apart = |a, b| {
+                others.clone().all(|(_, o)| segments(a, b, o.from, o.to) >= gap) && field.is_clear_of_pads(p.layer, net, (a, b), gap)
+            };
+            if corners.windows(2).all(|w| field.takes_track(p.layer, net, (w[0], w[1]), p.width) && apart(w[0], w[1])) {
                 let start = along(p.from, way, done);
                 out.push(Piece { from: start, to: a, ..*p });
                 out.extend(corners.windows(2).map(|w| Piece { from: w[0], to: w[1], ..*p }));

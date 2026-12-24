@@ -29,7 +29,7 @@ struct Thing {
 }
 
 pub struct Field<'a> {
-    s: &'a Scene<'a>,
+    pub s: &'a Scene<'a>,
     things: Vec<Thing>,
     near: Grid,
     /// More than any of them asks for.
@@ -110,6 +110,12 @@ impl<'a> Field<'a> {
         let least = |t: &Thing, gap: f64| if t.is_gap { gap } else { half + gap };
         let free = |t: &Thing| t.tracks.is_none_or(|gap| t.shape.distance_to_segment(a, b) >= least(t, gap) - ROUNDING);
         self.s.inside(a, half) && self.s.inside(b, half) && self.around(r).filter(|t| t.on.has(layer) && t.net != Some(net)).all(free)
+    }
+
+    /// Whether this line keeps so far from the pads of its own net.
+    pub fn is_clear_of_pads(&self, layer: usize, net: NetId, (a, b): (Point, Point), gap: f64) -> bool {
+        let own = |t: &&Thing| t.on.has(layer) && t.net == Some(net) && t.pad.is_some();
+        self.around(Rect::around([a, b]).expect("two points").grown(gap)).filter(own).all(|t| t.shape.distance_to_segment(a, b) >= gap)
     }
 
     pub fn takes_via(&self, net: NetId, p: Point) -> bool {

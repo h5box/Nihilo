@@ -104,7 +104,47 @@ fn in_order(s: &Scene, covered: &[(usize, Shape)], jobs: &[Job], order: &[usize]
             None => failed.push(*j),
         }
     }
+    let mut pairs: Vec<&Job> = Vec::new();
+    jobs.iter().for_each(|j| {
+        if pairs.iter().all(|p| p.pair.nets != j.pair.nets) {
+            pairs.push(j)
+        }
+    });
+    pairs.into_iter().for_each(|j| cross(s, j, &mut laid));
     (laid, failed)
+}
+
+/// Where a pair comes to a part on one side and goes on from another, as with a protector, the pads
+/// of each net are joined straight, below the part. Left to the router one of them might go around.
+fn cross(s: &Scene, job: &Job, laid: &mut Laid) {
+    let nets = job.pair.nets;
+    for station in stations(s, nets) {
+        let ends_at = |net: NetId, pad: usize| {
+            let at = s.pads[pad].at;
+            let near = |p: Point| length(minus(p, at)) < 1e-6;
+            laid.tracks.iter().find(|t| t.net == net && (near(t.from) || near(t.to))).map(|t| t.layer)
+        };
+        let reached = |c: &&Couple| (0..2).all(|k| ends_at(nets[k], c.pads[k]).is_some());
+        let used: Vec<&Couple> = station.iter().filter(reached).collect();
+        let field = Field::new(s, laid);
+        let mut more = Vec::new();
+        for w in used.windows(2) {
+            let layers = [ends_at(nets[0], w[0].pads[0]), ends_at(nets[0], w[1].pads[0])];
+            let Some(form) = job.forms.iter().find(|f| layers.iter().all(|l| l.is_some_and(|l| l.index() == f.layer))) else { continue };
+            let line = |k: usize| (s.pads[w[0].pads[k]].at, s.pads[w[1].pads[k]].at);
+            let apart = (0..2).all(|k| w[0].pads[k] != w[1].pads[k]);
+            if apart && (0..2).all(|k| field.takes_track(form.layer, nets[k], line(k), form.width)) {
+                more.extend([0, 1].map(|k| Track {
+                    net: nets[k],
+                    layer: Copper(form.layer as u8),
+                    width_mm: form.width,
+                    from: line(k).0,
+                    to: line(k).1,
+                }));
+            }
+        }
+        laid.tracks.extend(more);
+    }
 }
 
 /// Layers in which a pair can run, and how: those with an unbroken plane of ground as their
