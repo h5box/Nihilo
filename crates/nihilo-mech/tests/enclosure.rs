@@ -442,6 +442,79 @@ fn an_antenna_out_of_the_wall_is_told() {
     }
 }
 
+/// Every character can be printed, as small as they may be and at any angle.
+#[test]
+fn every_character_can_be_cut() {
+    let letters: Vec<char> = (' '..='~').filter(|c| !c.is_ascii_whitespace() && *c != '"' && *c != '\\').chain("µΩ°±".chars()).collect();
+    for (size, rot) in [(4.8, 0), (4.8, 33), (12.0, 90)] {
+        let step = size * 1.6;
+        let many = (150.0 / step) as usize;
+        let one = |(i, c): (usize, &char)| {
+            let (x, y) = (15.0 + step * (i % many) as f64, 15.0 + step * (i / many) as f64);
+            let half = if i % 2 == 0 { "lid" } else { "base" };
+            format!("text \"{c}\" at {x:.2}mm {y:.2}mm size {size}mm rot {rot}deg on {half}")
+        };
+        let texts: Vec<String> = letters.iter().enumerate().map(one).collect();
+        let d = common::device(
+            "l: Led(red)",
+            "size 180mm x 420mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place l at 172mm 210mm",
+            &format!("above 2mm; {}", texts.join("; ")),
+        );
+        let l = scatter(&d, 1).unwrap();
+        enclosure(&d, &l).unwrap_or_else(|e| panic!("{size} {rot}: {e:?}"));
+    }
+}
+
+/// Words that can be read from outside, and seats that magnets of a usual size go into. The referee prints and closes them.
+#[test]
+fn words_and_magnets() {
+    let board = "size 60mm x 40mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place l at 30mm 30mm";
+    let device = |case: &str| common::device("l: Led(red)", board, case);
+    let closed = |case: &str| {
+        let d = device(case);
+        let l = scatter(&d, 1).unwrap();
+        (enclosure(&d, &l).map(Option::unwrap), d, l)
+    };
+    let (bare, ..) = closed("above 2mm");
+    let bare = bare.unwrap();
+    let marks = "text \"I\" at 20mm 15mm size 10mm; text \"MAX 5V\" at 30mm 22mm on base; magnet 10mm x 2mm at 14mm 11mm 46mm 11mm";
+    let (with, d, l) = closed(&format!("above 2mm; {marks}"));
+    let with = with.unwrap_or_else(|e| panic!("{e:?}"));
+    // One stroke of 10 mm by 0.8 mm with round ends, and the serifs, if the letter has some; 0.4 mm deep.
+    let taken = (bare.lid.volume() - with.lid.volume()) / 0.4;
+    assert!(taken > 8.0 + 0.50 && taken < 2.5 * 8.5, "{taken}");
+    let top = with.lid.bounds().unwrap().1[2];
+    assert!(nihilo_geom::exact::intersect(with.lid.section(top - 0.1), &[circle((20.0, 15.0), 0.3)]).is_empty());
+    assert!(!nihilo_geom::exact::intersect(with.lid.section(top - 0.5), &[circle((20.0, 15.0), 0.3)]).is_empty());
+    // Before a magnet of 10 x 2 mm stands a skin of 0.8 mm, it has room for itself, and a wall around it.
+    let low = with.base.bounds().unwrap().0[2];
+    let there = |up: f64, r: f64| -> f64 {
+        nihilo_geom::exact::intersect(with.base.section(low + up), &[circle((46.0, 11.0), r)]).iter().map(|a| a.size()).sum()
+    };
+    let disc = |r: f64| r * r * std::f64::consts::PI;
+    assert!((there(0.79, 5.0) - disc(5.0)).abs() < 1e-6 && there(0.81, 5.0) == 0.0 && there(2.79, 5.0) == 0.0);
+    assert!((there(2.79, 5.9) - (disc(5.9) - disc(5.1))).abs() < 1e-6 && there(3.0, 5.9) == 0.0);
+    assert!(try_out("marks", &[("marks".into(), d, l)], &[""]).is_empty());
+
+    for (case, message, help) in [
+        ("text \"plus\" at 30mm 30mm", "runs into an opening", "`rot`"),
+        ("text \"plus\" at 62mm 20mm", "edge of the lid", "`size`"),
+        ("text \"plus\" at 30mm 15mm size 3mm", "runs together", "size 4.8mm"),
+        ("wall 1mm; text \"plus\" at 30mm 15mm", "too thin", "wall 1.2mm"),
+        ("magnet 10mm x 2mm at 5mm 5mm", "a screw", "another place"),
+        ("magnet 10mm x 5mm at 30mm 15mm", "3.9 mm into the case, and the board is in the way", "below 4.1mm"),
+        ("magnet 10mm x 3mm at 30mm 30mm on lid", "runs into an opening", "another place"),
+    ] {
+        let found = closed(&format!("above 2mm; {case}")).0.expect_err(case);
+        let [d] = &found.0[..] else { panic!("{case}: {found:?}") };
+        assert!(d.code == "M001" && d.message.contains(message), "{case}: {}", d.message);
+        assert!(d.help.as_ref().unwrap().contains(help), "{case}: {d:?}");
+    }
+    // What the help says is enough, and no more than that.
+    assert!(closed("above 2mm; below 4.1mm; magnet 10mm x 5mm at 30mm 15mm").0.is_ok());
+    assert!(closed("above 2mm; below 4mm; magnet 10mm x 5mm at 30mm 15mm").0.is_err());
+}
+
 #[test]
 fn the_same_input_gives_the_same_bytes() {
     let d = sentinel();

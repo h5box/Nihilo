@@ -152,7 +152,7 @@ fn somewhere(a: &[Polygon]) -> Option<Point> {
 
 /// Where a disc as wide as the thinnest wall does not fit in, or does not get
 /// through from one part of the area to another.
-fn thin(a: &[Polygon]) -> Option<Point> {
+pub fn thin(a: &[Polygon]) -> Option<Point> {
     let core = grow(a, -DISC_MM);
     let rest = subtract(a, &grow(&core, DISC_MM + SLACK_MM / 2.0));
     // A thin neck parts the core, a thin web between two holes makes them one.

@@ -9,7 +9,7 @@ use crate::cost::{AS_OF, charges, holder_usd, unlike_quoted, x_ray_usd};
 use crate::gerber::number;
 use crate::markdown::Page;
 use crate::order::{Assembly, Order, STANDARD_MM, Service};
-use crate::purchase::{owner, parts, screws};
+use crate::purchase::{magnets, owner, parts, screws};
 use nihilo_geom::copper::{Origin, holes};
 use nihilo_geom::surface::openings;
 use nihilo_geom::{Rect, place};
@@ -640,7 +640,8 @@ impl<'a> Sheet<'a> {
                 price(&b),
             ]);
         }
-        for b in &screws {
+        let magnets = magnets(self.d, self.o.devices);
+        for b in screws.iter().chain(&magnets) {
             rows.push(["enclosure".into(), format!("{}, {}", b.description, b.source.mpn), String::new(), b.buy.to_string(), price(b)]);
         }
         p.table(["for", "what", "number at lcsc.com", "pieces", "USD"], rows);
@@ -660,6 +661,12 @@ impl<'a> Sheet<'a> {
                 "The enclosure is printed{plastic} from the files in `mechanics/` and closed from below with {}. {length}",
                 many(count, "screw")
             ));
+            if !magnets.is_empty() {
+                p.say(
+                    "Glue the magnets into their seats inside before the board goes in: they sit behind 0.8 mm of plastic, one layer of \
+                     glue behind them. Hold each against what it shall stick to first, so that the right side looks out.",
+                );
+            }
             let pressed = |id| self.d.body(id).openings.iter().any(|o| o.kind == OpeningKind::Button);
             let plungers = if self.d.real_parts().any(|(id, _)| pressed(id)) {
                 ", what presses a button standing on the end that touches it"

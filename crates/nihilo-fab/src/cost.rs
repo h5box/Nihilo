@@ -5,7 +5,7 @@ use crate::assembly::{designators, kinds};
 use crate::bodies::{Bodies, OwnSolid};
 use crate::gerber::number;
 use crate::order::{Both, Order, Service, both, colour_zh, finish};
-use crate::purchase::{parts, screws};
+use crate::purchase::{magnets, parts, screws};
 use nihilo_ir::*;
 
 /// The day of every price in this file.
@@ -41,6 +41,8 @@ pub fn cost(d: &Design, l: &Layout, bodies: &Bodies, devices: u32) -> CostReport
     let lines: Vec<BomLine> = parts(&order).into_iter().map(|p| p.line).collect();
     let parts_usd = lines.iter().filter_map(|b| b.usd).sum::<f64>() / each;
     let unknown: Vec<&str> = lines.iter().filter(|b| b.usd.is_none()).map(|b| b.refdes[0].as_str()).collect();
+    let magnets: Vec<String> = magnets(d, order.devices).iter().map(|b| format!("{} x magnet {}", b.count, b.source.mpn)).collect();
+    let unknown: Vec<&str> = unknown.into_iter().chain(magnets.iter().map(String::as_str)).collect();
     if !unknown.is_empty() {
         let names = unknown.join(", ");
         let basis = both(format!("the sum lacks these, because no price is known: {names}"), format!("查不到价格，没有算进总价：{names}"));

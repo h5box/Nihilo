@@ -299,6 +299,11 @@ something: on the left and the right unless sides are named, two on each side or
 What reaches over the edge of the board farther than the wall is refused, unless it is a socket or a button: `gap 6mm` makes room
 inside, `stands-out mcu` allows it for an antenna that shall look into the air. `limits size` counts it.
 
+`text "MAX 5V" at 20mm 15mm [rot 90deg] [size 6mm] [on base]` cuts words into the outside of the lid, or of the base, 0.4 mm deep and
+readable from there; the point is their middle in the axes of the board, the size, 5 mm unless you say so, that of a capital letter.
+`magnet 10mm x 2mm at 14mm 11mm [46mm 11mm ..] [on lid]` makes seats for round magnets in the base or the lid. They go in from inside, before the
+board, and stay behind 0.8 mm of plastic.
+
 An enclosure needs at least two screws in the board. `gap` is the air between the board's
 edge and the wall, `below` the room under the board, `above` the air over the tallest
 part.

@@ -57,6 +57,20 @@ pub fn priced(line: BomLine, boards: u32) -> BomLine {
     BomLine { buy, unit_usd, usd: unit_usd.map(|u| u * f64::from(buy)), ..line }
 }
 
+/// What a person buys for the enclosure: the magnets that are glued into it, a line for each size. Nobody has looked up what
+/// they cost.
+pub fn magnets(d: &Design, devices: u32) -> Vec<BomLine> {
+    let mut sizes: BTreeMap<String, u32> = BTreeMap::new();
+    for m in d.enclosure.iter().flat_map(|e| &e.magnets) {
+        *sizes.entry(format!("{} x {} mm", number(m.across_mm), number(m.thick_mm))).or_default() += 1;
+    }
+    let line = |(size, count)| {
+        let source = Sourcing { mpn: size, ..Default::default() };
+        priced(BomLine { description: "round magnet, for the enclosure".into(), source, count, ..Default::default() }, devices)
+    };
+    sizes.into_iter().map(line).collect()
+}
+
 /// The screws that close the enclosure, one line per thread. Their length is decided
 /// where the enclosure is built, so not everybody knows it; the price hardly depends on it.
 pub fn screws(d: &Design, devices: u32, length_mm: Option<f64>) -> Vec<BomLine> {
@@ -101,7 +115,8 @@ pub fn shopping_list(o: &Order, screw_mm: Option<f64>) -> String {
     ]);
     let mut all = parts(o);
     let first_of_assembler = all.iter().position(|p| p.by_assembler).unwrap_or(all.len());
-    let screws = screws(o.d, o.devices, screw_mm).into_iter().map(|line| Purchase { by_assembler: false, line });
+    let screws =
+        screws(o.d, o.devices, screw_mm).into_iter().chain(magnets(o.d, o.devices)).map(|line| Purchase { by_assembler: false, line });
     all.splice(first_of_assembler..first_of_assembler, screws);
     for Purchase { by_assembler, line: b } in all {
         let s = &b.source;

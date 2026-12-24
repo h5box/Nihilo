@@ -5,6 +5,7 @@
 
 mod buttons;
 mod ears;
+mod marks;
 mod openings;
 mod plugs;
 mod screws;
@@ -86,6 +87,7 @@ pub fn enclosure(d: &Design, l: &Layout) -> Result<Option<Enclosure>, Diags> {
     let plungers = case.plungers(&holes);
     let ears = case.ears();
     case.break_edges(&ears);
+    case.marks();
     if !case.found.has_errors() {
         case.inspect(&plungers);
     }
@@ -125,6 +127,7 @@ fn wrong_sizes(d: &Design, s: &EnclosureSpec) -> Vec<Trouble> {
     let widest = widest_corner(d, s);
     let round = format!("with corners of {} mm the wall gets too thin around those of the board", s.corner_mm);
     need(s.corner_mm.min(half_width(d, s)) <= widest + 1e-9, other, round, "corner", (widest * 10.0).floor() / 10.0);
+    out.extend(marks::troubles(s));
     for (part, side, by) in d.out_of_walls_mm() {
         if !d.looks_out(part) && !s.stands_out.contains(&part) {
             let (message, help) = stands_out(d, s, part, &format!("{side:?}").to_lowercase(), by);
