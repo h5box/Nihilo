@@ -160,7 +160,11 @@ fn devices_do_what_their_datasheets_say() {
 /// is found here, and not by somebody who has only that computer.
 #[test]
 fn models_compile_for_windows() {
-    if !std::process::Command::new("lld-link").arg("--version").output().is_ok_and(|o| o.status.success()) {
+    // The one that belongs to clang, which need not be on the path.
+    let clang = std::env::var("NIHILO_CLANG").unwrap_or("clang".into());
+    let linker = std::process::Command::new(clang).arg("-print-prog-name=lld-link").output().unwrap();
+    let linker = String::from_utf8(linker.stdout).unwrap();
+    if !std::process::Command::new(linker.trim()).arg("--version").output().is_ok_and(|o| o.status.success()) {
         eprintln!("lld-link is not installed, nothing was tested");
         return;
     }
