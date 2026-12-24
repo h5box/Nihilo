@@ -32,6 +32,10 @@
  * ADC: 12 bits. The pin is connected for 1.1 us, for which it needs a source below some 10 kOhm, or
  * a capacitor beside it. hal_adc_read() is for main(), not for callbacks.
  *
+ * DAC (hal_dac.h): 12 bits, a part of VREF+, through the buffer of the chip: from 0.2 V to 0.2 V below the
+ * supply, with 5 kOhm and more behind it and no more than 50 pF (DS12589 table 68). hal_dac_write() waits
+ * until the output has started, 8 us, the first time.
+ *
  * Motor (hal_motor.h): TIM1 or TIM8, u v w on its channels 1, 2 and 3. Two inputs are
  * sampled at a time, so u and v need one that ADC1 reaches and one that ADC2 reaches, and of three
  * currents w is sampled 0.6 us later. A current is connected for 0.29 us, an input for 1.1 us; a
@@ -74,6 +78,7 @@
 #define HAL_HAS_ENCODER
 #define HAL_HAS_TIMER
 #if defined STM32G431 || defined STM32G474
+#define HAL_HAS_DAC
 #define HAL_HAS_STORE
 #define HAL_STORE_BYTES 2040
 #define HAL_STORE_MS 55 /* DS12589 table 46: 24.5 for the page, 256 * 0.083, and for the checksums */
@@ -162,6 +167,15 @@ typedef struct {
     hal_signal a, b;
     uint8_t timer;
 } hal_encoder;
+
+#if defined STM32G431 || defined STM32G474
+enum { HAL_DAC1, HAL_DAC2 };
+typedef struct {
+    hal_pin pin;
+    uint8_t unit, channel;
+} hal_dac;
+#define HAL_DAC(pin, unit, channel) ((hal_dac){HAL_##pin, HAL_##unit, channel})
+#endif
 
 #define HAL_PIN(pin) ((hal_pin)HAL_##pin)
 #define HAL_I2C(sda, scl, unit) ((hal_i2c){HAL_SIGNAL(sda, unit##_SDA), HAL_SIGNAL(scl, unit##_SCL), HAL_##unit})

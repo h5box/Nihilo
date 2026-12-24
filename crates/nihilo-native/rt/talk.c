@@ -2136,6 +2136,15 @@ void nh_pwm_around(nh_part *p, int pin, double hertz, double duty) {
     pulse(p, "nh_pwm_around", pin, hertz, duty, true);
 }
 
+bool nh_pulses_heard(nh_part *p, int pin) {
+    nh_device *d = nh_acting(p, "nh_pulses_heard");
+    const nh_part_info *info = &nh_parts[p->index];
+    if (pin < 0 || pin >= info->pins || !nh_pins[info->first_pin + pin].sends) {
+        nh_die("`%s`: nh_pulses_heard() for pin %d, which has no output", info->path, pin);
+    }
+    return p->on && all_know(d, info->first_pin + pin);
+}
+
 void nh_pulses_again(nh_part *p, int pin) {
     nh_device *d = nh_acting(p, "nh_pulses_again");
     const nh_part_info *info = &nh_parts[p->index];

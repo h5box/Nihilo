@@ -16,6 +16,7 @@
 #include "soc/dma.c"
 #include "soc/timer.c"
 #include "soc/adc.c"
+#include "soc/dac.c"
 #include "soc/cordic.c"
 #include "soc/talk.c"
 #include "soc/usart.c"
@@ -202,8 +203,11 @@ static uint32_t bus_read(nh_part *p, void *state, uint32_t addr, int bytes) {
     if (at <= (uint32_t)(FLASH_BYTES - bytes)) {
         if (c->flash.busy > c->now && c->dma.moves) /* the core has waited, see nh_flash_waits() */
             refuse(p, "reading the flash by DMA while it is written");
-        const nh_firmware *f = nh_firmware_of(p);
-        return f ? assemble(f->flash + at, bytes) : lanes(bytes);
+        uint8_t there[4];
+        if (!nh_firmware_of(p))
+            return lanes(bytes);
+        nh_flash_load(p, FLASH_BASE + at, there, (uint32_t)bytes);
+        return assemble(there, bytes);
     }
     if (addr >> 16 == 0x1fff)
         return factory_read(p, c, addr, bytes);
@@ -388,8 +392,10 @@ static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) 
 
 static void power(nh_part *p, void *state, bool on) {
     chip *c = state;
-    if (!on)
+    if (!on) {
+        dac_power_off(p, c);
         return;
+    }
     nh_core_lags(p);
     c->now = nh_now(p);
     c->asked = NEVER;

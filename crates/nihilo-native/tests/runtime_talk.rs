@@ -422,10 +422,13 @@ fn pulses_are_a_message_or_edges() {
             "0.0 Hz 0.0000 from 1800.000 at 1800.000 us"
         ]
     );
+    // Who has edges of its own that are better asks before.
+    assert!(told["p"].iter().all(|n| n == "will be told"), "{:?}", told["p"]);
     // Somebody listens who does not know messages.
     let wires = format!("{parts}w: Watcher\nw.GND -- GND\np.OUT -- f.IN -- w.IN");
     let seen = play("", &wires, &story.replace("0Hz", "0"));
     assert_eq!(seen["f"], seen["w"]);
+    assert!(seen["p"].iter().all(|n| n == "will be seen"), "{:?}", seen["p"]);
     let w: Vec<f64> = seen["w"].iter().map(|n| time(n)).collect();
     // In the middle of 50 us: from 18.75 to 31.25 us. The new duty counts from the next period on.
     for (i, at) in [1018.75, 1031.25, 1068.75, 1081.25].iter().enumerate() {
@@ -485,7 +488,10 @@ fn pulses_are_told_to_latecomers_and_shown_in_exact() {
     let heard = |fidelity| {
         let options = SessionOptions { fidelity, nodes: 1, chain: None };
         let mut s = Session::start(&image, &d, &options).unwrap();
-        notes(&run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap()).remove("f").unwrap()
+        let mut all = notes(&run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap());
+        let will = if fidelity == Fidelity::Fast { "will be told" } else { "will be seen" };
+        assert!(all["p"].iter().all(|n| n == will), "{:?}", all["p"]);
+        all.remove("f").unwrap()
     };
     let fast = heard(Fidelity::Fast);
     assert_eq!(fast.len(), 2, "{fast:?}");

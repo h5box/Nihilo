@@ -47,6 +47,8 @@ struct bench {
     nh_time now, wake;
     int pins;
     nh_out wire[MAX_PINS], drive[MAX_PINS], pull[MAX_PINS];
+    bool hears_pulses[MAX_PINS];
+    bench_train train[MAX_PINS];
     bool pulled_up[MAX_PINS], level[MAX_PINS], told[MAX_PINS];
     double volts[MAX_PINS], load[MAX_PINS];
     double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES];
@@ -487,9 +489,28 @@ void nh_wake_at(nh_part *p, nh_time t) {
 }
 void nh_drive(nh_part *p, int pin, nh_out out) {
     p->b->drive[pin] = out;
+    p->b->train[pin].hertz = 0;
 }
 void nh_pull(nh_part *p, int pin, nh_out pull) {
     p->b->pull[pin] = pull;
+}
+static void pulse(nh_part *p, int pin, double hertz, double duty, bool around) {
+    p->b->train[pin] = (bench_train){p->b->now, hertz, duty, around, p->b->train[pin].times + 1};
+}
+void nh_pwm(nh_part *p, int pin, double hertz, double duty) {
+    pulse(p, pin, hertz, duty, false);
+}
+void nh_pwm_around(nh_part *p, int pin, double hertz, double duty) {
+    pulse(p, pin, hertz, duty, true);
+}
+bool nh_pulses_heard(nh_part *p, int pin) {
+    return p->b->hears_pulses[pin];
+}
+void bench_hears_pulses(bench *b, int pin, bool on) {
+    b->hears_pulses[pin] = on;
+}
+bench_train bench_pulses(const bench *b, int pin) {
+    return b->train[pin];
 }
 bool nh_level(nh_part *p, int pin) {
     return p->b->level[pin];

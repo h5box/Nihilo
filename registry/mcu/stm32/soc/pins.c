@@ -96,6 +96,8 @@ static nh_out alternate(nh_part *p, chip *c, int pad) {
     FOR_FUNCTIONS(f, pad, pad_function(c, pad)) {
         const block *b = &blocks[f->block];
         nh_out out = b->kind->out && f->signal != SIG_OTHER ? b->kind->out(c, b->n, f->signal) : NH_Z;
+        if (out != NH_Z && b->kind == &timer_kind && timer_pulses(c, b->n, f->signal))
+            out = PULSES;
         if (out == NH_Z)
             continue;
         if (result != NH_Z)
@@ -109,7 +111,8 @@ static void pad_drives(nh_part *p, chip *c, int pad, nh_out drive) {
     if (c->drive[pad] == drive)
         return;
     c->drive[pad] = (uint8_t)drive;
-    nh_drive(p, c->pin_of[pad], drive);
+    if (drive != PULSES) /* which timer.c starts */
+        nh_drive(p, c->pin_of[pad], drive);
 }
 
 static nh_out pad_wants(nh_part *p, chip *c, int pad) {
@@ -410,6 +413,8 @@ static void gpio_configure(nh_part *p, chip *c, int n, uint32_t *word, uint32_t 
     for (int bit = 0; bit < 16; bit++)
         if (changed >> bit & 1)
             pad_refresh(p, c, 16 * n + bit);
+    if (changed && (functions_change || word == &port->otyper))
+        timers_rewired(p, c);
 }
 
 static void gpio_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
@@ -616,7 +621,7 @@ static void exti_happens(nh_part *p, chip *c, int line) {
     /* RM figure 35 shows no mask before the other peripherals; that one of the two has to be open is an
      * assumption, which holds for whoever follows ST's examples. */
     if (line < 16 && ((c->exti.emr[n] | c->exti.imr[n]) & bit))
-        adc_line(p, c, line);
+        adc_line(p, c, line), dac_line(p, c, line);
     if (c->exti.imr[n] & bit && !(c->exti.pr[n] & bit)) {
         c->exti.pr[n] |= bit;
         exti_irqs(p, c);
@@ -703,6 +708,7 @@ static const block_kind exti_kind = {.read = exti_read, .write = exti_write, .re
 /* When the supply comes: which pads the package has, and their levels */
 static void pads_find(nh_part *p, chip *c) {
     memset(c->pin_of, NO_PIN, sizeof c->pin_of);
+    memset(c->heard, 0, sizeof c->heard);
     memset(c->pad_of, NO_PAD, sizeof c->pad_of);
     for (int pad = 0; pad < PADS; pad++) {
         if (pin_texts[pad][0] < '0' || pin_texts[pad][0] > '9')

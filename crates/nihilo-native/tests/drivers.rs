@@ -188,14 +188,11 @@ fn every_chip_does_what_hal_h_promises() {
 #[test]
 fn every_function_has_a_case() {
     const NOT_YET: &[&str] = &[
-        "hal_dac_write",
         "hal_motor_clear",
         "hal_motor_duty",
         "hal_motor_init",
         "hal_motor_on",
         "hal_motor_tripped",
-        "hal_store_read",
-        "hal_store_write",
         "hal_usb_connected",
         "hal_usb_get",
         "hal_usb_init",

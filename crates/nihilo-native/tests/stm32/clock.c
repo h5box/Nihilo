@@ -87,13 +87,30 @@ TEST(without_a_cache) {
     rig_start();
     set(FLASH_ACR, 2);
     CHECK(rig_wait() == 2);
+    CHECK(rig_fill() == 0);
     set(FLASH_ACR, BIT(9) | 2);
-    CHECK(rig_wait() == 0);
+    CHECK(rig_wait() == 0 && rig_fill() == 8);
     set(FLASH_ACR, 4);
-    CHECK(rig_wait() == 4);
+    CHECK(rig_wait() == 4 && rig_fill() == 0);
     no_fault();
     set(FLASH_ACR, 5);
     expect_fault("without the instruction cache");
+}
+
+/* A line has four reads of 64 bits; ICRST empties the cache, which has to be off (RM 5.7.1). */
+TEST(with_a_cache) {
+    rig_start();
+    CHECK(rig_fill() == 4);
+    rig_fast();
+    CHECK(rig_fill() == 16);
+    rig_fetches();
+    clear_bits(FLASH_ACR, BIT(9));
+    CHECK(rig_cached());
+    set_bits(FLASH_ACR, BIT(11));
+    CHECK(!rig_cached());
+    clear_bits(FLASH_ACR, BIT(11));
+    set_bits(FLASH_ACR, BIT(9));
+    no_fault();
 }
 
 /* RM 6.1.5: 170 MHz only in boost mode */
@@ -206,6 +223,7 @@ int main(void) {
     RUN(current);
     RUN(too_few_wait_states);
     RUN(without_a_cache);
+    RUN(with_a_cache);
     RUN(too_fast_for_the_voltage);
     RUN(limits_of_the_pll);
     RUN(crystals);

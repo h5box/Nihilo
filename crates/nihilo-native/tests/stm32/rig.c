@@ -27,6 +27,8 @@ static struct {
     const char *test;
     uint8_t flash[FLASH_BYTES];
     nh_firmware image;
+    size_t cache, cache_bytes; /* where in the state */
+    uint32_t fill;
     uint64_t period_fs;
     uint32_t wait;
     bool stands; /* since power-up, until the first nh_core_resume() */
@@ -101,6 +103,33 @@ void nh_core_hides(nh_part *p) {
     CHECK(!r.behind);
 }
 
+void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill) {
+    (void)p;
+    CHECK(!r.behind && fill <= NH_FILL_MAX);
+    r.cache = (size_t)((const uint8_t *)cache - (const uint8_t *)b->state);
+    r.cache_bytes = size;
+    r.fill = fill;
+}
+int rig_fill(void) {
+    return (int)r.fill;
+}
+/* As if the core had fetched something */
+void rig_fetches(void) {
+    memset((uint8_t *)b->state + r.cache, 1, r.cache_bytes);
+}
+bool rig_cached(void) {
+    for (size_t i = 0; i < r.cache_bytes; i++)
+        if (((const uint8_t *)b->state)[r.cache + i])
+            return true;
+    return false;
+}
+
+void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes) {
+    (void)p;
+    uint32_t at = address - r.image.flash_base;
+    CHECK(at < FLASH_BYTES && bytes <= FLASH_BYTES - at);
+    memcpy(to, r.flash + at, bytes);
+}
 void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes) {
     (void)p;
     uint32_t at = address - r.image.flash_base;

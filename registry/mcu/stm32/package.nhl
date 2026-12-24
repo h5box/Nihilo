@@ -222,16 +222,27 @@ part Stm32g431cb {
 
     port swd SWD { swdio PA13; swclk PA14 }
 
+    // The outputs of DAC1, which soc/dac.c sets and switches on
+    model {
+        supply dac1 DAC1 VSSA volts 0V ohms 50ohm
+        switch dac1-on DAC1 PA4 ron 1ohm closed 0
+        supply dac2 DAC2 VSSA volts 0V ohms 50ohm
+        switch dac2-on DAC2 PA5 ron 1ohm closed 0
+    }
     // Brown-out level 0, table 19
     behavior "g431.c" { symbol stm32g431; supply VDD_24 on 1.66V off 1.64V }
     mcu {
         isa cortex-m4
         flash 128KiB at 0x08000000
+        // For the last two pages, where hal_store.h keeps settings
+        rewritable 4KiB
+        // RM0440 3.3.5 and 5.3.4: lines of 4 times 64 bits, the one used least recently goes
+        cache 1KiB line 32 ways 32
         ram 32KiB at 0x20000000
         // RM0440 tables 3 and 4: the CCM SRAM on the buses for code, and the flash from which it starts
         window 10KiB at 0x10000000 of 0x20005800
         window 128KiB at 0x0 of 0x08000000
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_watchdog.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_watchdog.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c"
         linker-script "fw/g431xb.ld"
         include "fw"
         cflags "-Os" "-DSTM32G431"
@@ -561,6 +572,15 @@ part Stm32g474rb {
     stimulus clock-error 0% -2.9%..2.1% bench -2.9%..2.1% "deviation of the internal oscillators"
     stimulus slow-clock 32kHz 29.5kHz..34kHz bench 29.5kHz..34kHz "low-speed oscillator, which clocks the watchdog"
     stimulus reference 1.212V 1.182V..1.232V bench 1.182V..1.232V "internal voltage reference"
+    // The outputs of DAC1 and DAC2, which soc/dac.c sets and switches on
+    model {
+        supply dac1 DAC1 VSSA volts 0V ohms 50ohm
+        switch dac1-on DAC1 PA4 ron 1ohm closed 0
+        supply dac2 DAC2 VSSA volts 0V ohms 50ohm
+        switch dac2-on DAC2 PA5 ron 1ohm closed 0
+        supply dac3 DAC3 VSSA volts 0V ohms 50ohm
+        switch dac3-on DAC3 PA6 ron 1ohm closed 0
+    }
     // The thresholds of the reset with BOR level 0, as ST delivers the chip (DS12288 table 19)
     behavior "g474.c" { symbol stm32g474; supply VDD_16 on 1.66V off 1.64V }
     mcu {
@@ -568,11 +588,15 @@ part Stm32g474rb {
         // The first bank. With 128 KiB the second one lies apart, at 0x08040000 (RM0440 table 7), and
         // neither the linker script nor the model reaches it.
         flash 64KiB at 0x08000000
+        // For the last two pages, where hal_store.h keeps settings
+        rewritable 4KiB
+        // RM0440 3.3.5 and 5.3.4: lines of 4 times 64 bits, the one used least recently goes
+        cache 1KiB line 32 ways 32
         ram 128KiB at 0x20000000
         // RM0440 tables 3 and 4: the CCM SRAM on the buses for code, and the flash from which it starts
         window 32KiB at 0x10000000 of 0x20018000
         window 64KiB at 0x0 of 0x08000000
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_watchdog.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_watchdog.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c"
         linker-script "fw/g474xb.ld"
         include "fw"
         cflags "-Os" "-DSTM32G474"

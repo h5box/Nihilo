@@ -61,8 +61,8 @@ enum { IRQS = 102 };
     B(ADC1, 0x50000000, 0x100, AHB2, 13, adc_kind, 0)                                                                  \
     B(ADC2, 0x50000100, 0x100, AHB2, 13, adc_kind, 1)                                                                  \
     B(ADC12, 0x50000300, 0x100, AHB2, 13, adc_common_kind, 0)                                                          \
-    B(DAC1, 0x50000800, 0x400, AHB2, 16, absent, 0)                                                                    \
-    B(DAC3, 0x50001000, 0x400, AHB2, 18, absent, 1)                                                                    \
+    B(DAC1, 0x50000800, 0x400, AHB2, 16, dac_kind, 0)                                                                  \
+    B(DAC3, 0x50001000, 0x400, AHB2, 18, dac_kind, 1)                                                                  \
     B(COMP, 0x40010200, 0x100, APB2, 0, absent, 0)                                                                     \
     B(OPAMP, 0x40010300, 0x100, APB2, 0, absent, 0)                                                                    \
     B(CORDIC, 0x40020c00, 0x400, AHB1, 3, cordic_kind, 0)                                                              \

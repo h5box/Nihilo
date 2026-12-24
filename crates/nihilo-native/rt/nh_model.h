@@ -302,6 +302,9 @@ void nh_pwm(nh_part *p, int pin, double hertz, double duty);
 /* The same with the pulse at both ends of the period and the pause in its middle: with 1 - duty this is
  * the opposite of nh_pwm(), for the lower switch of a half bridge. */
 void nh_pwm_around(nh_part *p, int pin, double hertz, double duty);
+/* Whether they would be told, so that a model whose own edges are better than these can put them out
+ * itself. It stays so as long as the device is the same. */
+bool nh_pulses_heard(nh_part *p, int pin);
 /* Something has changed for the part that hears a pulse train at this input: its pwm() is asked anew
  * when the next period begins. */
 void nh_pulses_again(nh_part *p, int pin);

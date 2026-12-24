@@ -247,13 +247,21 @@ static void clocks_update(nh_part *p, chip *c) {
     c->rcc.hclk = period;
     c->rcc.pclk[0] = period * apb_divider(c, APB1);
     c->rcc.pclk[1] = period * apb_divider(c, APB2);
-    /* The caches and the prefetch of the flash hide its wait states (DS 3.1), which are only paid while
-     * the one for instructions is off (ICEN). What a miss costs is not counted. */
-    if (c->flash.acr & BIT(9))
+    /* With the cache for instructions (ICEN) the wait states are paid when a line of it is filled, in
+     * CACHE_READS reads of 64 bits (RM 3.3.5 and 5.3.4). That the core takes in meanwhile what has come, and
+     * needs no longer for it than the cycles of the reads themselves, is an estimate. */
+    uint32_t fill = 0;
+    if (c->flash.acr & BIT(9)) {
+        fill = CACHE_READS * wait;
         wait = 0;
+    }
     if (wait > NH_WAIT_MAX) {
         refuse(p, "code without the instruction cache of the flash (ICEN in FLASH_ACR) at so many wait states");
         wait = NH_WAIT_MAX;
+    }
+    if (fill != c->fills_with || !c->clocked_with) {
+        c->fills_with = fill;
+        nh_core_cache(p, &c->cache, sizeof c->cache, fill);
     }
     if (period != c->clocked_with || wait != c->waits_with) {
         c->clocked_with = period;

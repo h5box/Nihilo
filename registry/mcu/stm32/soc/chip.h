@@ -174,6 +174,10 @@ typedef struct timer {
     uint8_t captured[4], divided; /* edges since the last that counted */
     uint8_t breaking;             /* the break input that is active, 1 or 2 */
     bool clocked, down, trigger, told_cen;
+    /* Outputs that are told as pulse trains, see trains_follow(): bit i for channel i, bit 4 + i for its
+     * complement. In cycles, how long each is high, and the period; when it began, in fs of a cycle. */
+    uint8_t trains, middles; /* middles: the pulse is in the middle of the period, else at its ends */
+    uint64_t period, high[8], since, cycle_fs;
 } timer;
 
 typedef struct adc {
@@ -190,6 +194,17 @@ typedef struct adc {
     uint64_t calibrated_at, begun, halves, half; /* cycles, halves of a clock, their length in fs */
 } adc;
 
+/* DAC1 and DAC3, then DAC2 and DAC4 */
+typedef struct dac {
+    uint32_t cr, mcr;
+    uint16_t dhr[2], dor[2];
+    nh_time ready[2];
+    bool late[2]; /* a request for DMA came before the last one was served */
+} dac;
+
+/* RM 3.3.5 and 5.3.4: the cache for instructions, and the reads of 64 bits that fill one of its lines */
+enum { CACHE_LINES = 32, CACHE_READS = 4 };
+
 struct chip {
     nh_cortex core; /* has to be first */
     uint8_t ram[RAM_BYTES];
@@ -202,15 +217,17 @@ struct chip {
 
     uint8_t pin_of[PADS], pad_of[256];
     uint16_t raw[PORTS]; /* levels at the input cells */
-    uint8_t drive[PADS]; /* what the pads do now, as nh_out */
+    uint8_t drive[PADS]; /* what the pads do now, as nh_out, or PULSES */
+    uint8_t heard[PADS]; /* whether pulse trains are: 0 unknown, 1 no, 2 yes */
     uint8_t pull[PADS];
     uint8_t wired[24][4]; /* what the runtime knows about the ports for messages, see talk.c */
     uint32_t reset_flags, reset_wanted;
-    bool powered;          /* the core has started once since the supply came */
-    bool held;             /* the chip is in reset */
-    uint32_t pwr_cr5;      /* only a loss of the supply resets it, RM 6.4.22 */
-    uint64_t clocked_with; /* what the core has been told: the period of HCLK and the wait states */
-    uint32_t waits_with;
+    bool powered;            /* the core has started once since the supply came */
+    bool held;               /* the chip is in reset */
+    bool dac_shown[DACS][2]; /* the pad is connected to the converter's source */
+    uint32_t pwr_cr5;        /* only a loss of the supply resets it, RM 6.4.22 */
+    uint64_t clocked_with;   /* what the core has been told: the period of HCLK and the wait states */
+    uint32_t waits_with, fills_with;
     double amps;
 
     /* Everything from here on returns to its initial value on a reset. */
@@ -235,6 +252,7 @@ struct chip {
         nh_time busy;             /* until then */
         uint32_t erases, erasing; /* bytes from where, and how many; 0 while it programs */
     } flash;
+    NH_CACHE(CACHE_LINES) cache;
     uint32_t open[(BLOCKS + 31) / 32]; /* blocks that take accesses, bit = number of the block */
 
     port port[PORTS];
@@ -256,6 +274,7 @@ struct chip {
         bool moves, bad;             /* it is on the bus; and has met no answer */
     } dma;
     adc adc[ADCS];
+    dac dac[DACS];
     uint32_t adc_ccr[2]; /* of ADC1 and ADC2, and of the others */
     struct {
         uint32_t csr, with; /* as written, and for the calculation under way or done */
@@ -317,12 +336,19 @@ static void dma_forget(chip *c, int request);
 static void timer_due(nh_part *p, chip *c, int n);
 static void timer_sync(nh_part *p, chip *c, int n);
 static void timer_plan(nh_part *p, chip *c, int n);
+/* Whether a signal of timer n is told as a pulse train; the pads of some may have changed. */
+static bool timer_pulses(const chip *c, int n, int signal);
+static void timers_rewired(nh_part *p, chip *c);
+static const block_kind timer_kind;
 
 /* adc.c: a timer tells something, see there; which of it somebody waits for; a line of EXTI; the DMA
  * has made the last transfer for a request. */
 static void adc_hears(nh_part *p, chip *c, int timer, int what, uint32_t edges);
 static uint32_t adc_listens(const chip *c, int timer);
 static void adc_line(nh_part *p, chip *c, int line);
+static void dac_hears(nh_part *p, chip *c, int timer, int what, uint32_t edges);
+static uint32_t dac_listens(const chip *c, int timer);
+static void dac_line(nh_part *p, chip *c, int line);
 static void adc_moved(nh_part *p, chip *c, int request);
 
 /* power.c */
@@ -335,6 +361,8 @@ static void supply_current(nh_part *p, chip *c);
 static void flash_store(nh_part *p, chip *c, uint32_t at, uint32_t value, int bytes);
 
 /* pins.c */
+/* What a pad does while somebody hears of its pulses as a whole */
+#define PULSES ((nh_out)0x55)
 static void pads_refresh(nh_part *p, chip *c);
 static void pad_level(nh_part *p, chip *c, int pad, bool high);
 /* A block does something else with one of its signals. */

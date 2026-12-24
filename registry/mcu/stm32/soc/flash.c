@@ -70,9 +70,9 @@ static void flash_starts(nh_part *p, chip *c, nh_time lasts) {
 /* Bytes from `at` on as erased, or as they are if that is broken off: some bits have become 1. */
 static void flash_wipes(nh_part *p, uint32_t at, uint32_t bytes, bool done) {
     for (uint8_t page[FLASH_PAGE]; bytes; at += FLASH_PAGE, bytes -= FLASH_PAGE) {
-        const uint8_t *old = nh_firmware_of(p)->flash + at;
+        nh_flash_load(p, FLASH_BASE + at, page, FLASH_PAGE);
         for (uint32_t i = 0; i < FLASH_PAGE; i++)
-            page[i] = done ? 0xff : (uint8_t)(old[i] | rubbish(at + i));
+            page[i] = done ? 0xff : (uint8_t)(page[i] | rubbish(at + i));
         nh_flash_store(p, FLASH_BASE + at, page, FLASH_PAGE);
     }
 }
@@ -124,7 +124,7 @@ static void flash_store(nh_part *p, chip *c, uint32_t at, uint32_t value, int by
         uint32_t *word = c->flash.word, old[2], torn[2];
         c->flash.half = false;
         word[1] = value;
-        memcpy(old, nh_firmware_of(p)->flash + c->flash.at, 8);
+        nh_flash_load(p, FLASH_BASE + c->flash.at, old, 8);
         if ((old[0] & old[1]) != ~0u && (word[0] | word[1])) {
             flash_fails(p, c, F_PROGERR);
             return;
@@ -235,6 +235,8 @@ static void flash_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         if ((value & BIT(11) && value & BIT(9)) || (value & BIT(12) && value & BIT(10)))
             nh_fault(p, "a cache of the flash is reset while it is on (RM 5.7.1)");
         c->flash.acr = value & 0x00041f0f;
+        if (value & BIT(11)) /* ICRST */
+            memset(&c->cache, 0, sizeof c->cache);
         clocks_update(p, c);
         break;
     case FLASH_KEYR:

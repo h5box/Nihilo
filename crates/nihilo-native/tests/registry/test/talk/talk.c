@@ -290,6 +290,7 @@ const nh_model spipart = {.name = "spi part", .state_size = sizeof(bool), .power
 
 static void turned(nh_part *p, void *state, int index, double value) {
     (void)state, (void)index, (void)value;
+    nh_note(p, nh_pulses_heard(p, PIN_OUT) ? "will be told" : "will be seen");
     if (nh_stimulus(p, STIM_HERTZ) > 0) {
         (nh_stimulus(p, STIM_AROUND) != 0 ? nh_pwm_around : nh_pwm)(p, PIN_OUT, nh_stimulus(p, STIM_HERTZ),
                                                                     nh_stimulus(p, STIM_DUTY));
