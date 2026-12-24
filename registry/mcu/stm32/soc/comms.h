@@ -73,7 +73,8 @@ typedef struct fdcan {
 
 typedef struct i2c {
     uint32_t cr1, cr2, timingr;
-    uint32_t flags; /* those of ISR that something sets */
+    uint32_t own[2]; /* OAR1, OAR2 */
+    uint32_t flags;  /* those of ISR that something sets */
     uint8_t phase, clock, kind;
     uint8_t shift, txdr, rxdr;
     uint8_t left, asked;         /* bytes that are still to come, and the last NBYTES */

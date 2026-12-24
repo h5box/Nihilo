@@ -5,8 +5,8 @@
  * its clock, and SCLL and SCLH are counted from there. DS table 82 gives 50 to 90 ns for the analog
  * filter; here it is always 70 ns.
  *
- * Left out and refused: being a target, 10 bits of address, SMBus with its timeouts and checksum, waking
- * up from Stop. */
+ * Left out and refused: being a target, once another controller calls, 10 bits of address, SMBus with its timeouts and
+ * checksum, waking up from Stop. */
 
 enum {
     I2C_CR1 = 0x00,
@@ -35,6 +35,7 @@ enum {
 #define I2C_CR1_REFUSED 0x00ff0000u /* SBC, NOSTRETCH, WUPEN, GCEN, SMBus, PECEN */
 /* CR2 */
 #define I2C_RD_WRN BIT(10)
+#define OWN_ON BIT(15) /* in OAR1 and OAR2 */
 #define I2C_START BIT(13)
 #define I2C_STOP BIT(14)
 #define I2C_NACK BIT(15)
@@ -216,11 +217,19 @@ static void i2c_prepare(nh_part *p, chip *c, int n) {
     i2c_drive(p, c, n, true, low);
 }
 
+/* Another controller begins. It may mean this one as soon as an address of its own is on, and ST's library
+ * always switches one on. */
+static void i2c_others(nh_part *p, const i2c *b) {
+    if ((b->own[0] | b->own[1]) & OWN_ON)
+        refuse(p, "I2C with an address of its own (OA1EN, OA2EN) while others call on the bus");
+}
+
 /* RM 39.4.17: it wanted a 1 and somebody else has made it a 0. */
 static void i2c_lost(nh_part *p, chip *c, int n) {
     i2c *b = &c->comms.i2c[n];
     b->flags |= I2C_ARLO;
     b->cr2 &= ~(I2C_START | I2C_STOP);
+    i2c_others(p, b);
     i2c_leave(p, c, n);
 }
 
@@ -318,6 +327,8 @@ static void i2c_in(nh_part *p, chip *c, int n, int signal, bool high) {
         }
     } else if (signal == SIG_SDA && pad_seen(c, i2c_blocks[n], SIG_SCL) && !b->scl_low) {
         b->busy = !high;
+        if (!high && b->phase == I2C_IDLE)
+            i2c_others(p, b);
         if (high)
             b->free = c->now + i2c_low(c, n);
         if (b->phase == I2C_HIGH && b->clock <= ACK_CLOCK)
@@ -386,6 +397,8 @@ static uint32_t i2c_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
         break;
     case I2C_OAR1:
     case I2C_OAR2:
+        value = b->own[(reg - I2C_OAR1) >> 2];
+        break;
     case I2C_TIMEOUTR:
     case I2C_ICR:
     case I2C_PECR:
@@ -443,10 +456,17 @@ static void i2c_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         b->timingr = merged(b->timingr, value, at, bytes) & 0xf0ffffff;
         break;
     case I2C_OAR1:
-    case I2C_OAR2:
+    case I2C_OAR2: {
+        uint32_t which = (reg - I2C_OAR1) >> 2, *own = &b->own[which];
+        value = merged(*own, value, at, bytes) & (which ? 0x87fe : 0x87ff);
+        if ((*own & value & OWN_ON) && *own != value)
+            nh_fault(p, "%s_OAR%u changes while its address is on (RM 39.9.3)", I2C_NAME, (unsigned)which + 1);
+        *own = value;
+        break;
+    }
     case I2C_TIMEOUTR:
         if (value)
-            refuse(p, "I2C as a target of others, or its timeouts (I2C_OAR1, I2C_OAR2, I2C_TIMEOUTR)");
+            refuse(p, "the timeouts of I2C (I2C_TIMEOUTR)");
         break;
     case I2C_ISR:
         if (value & I2C_TXE) /* RM 39.9.7: throws away what waits in TXDR */

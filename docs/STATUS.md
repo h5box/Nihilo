@@ -256,9 +256,15 @@ for a character under way are never set; and lines that rest at low are refused.
 the last bit of the word before. On CAN, a frame that has been handed over cannot be called back or
 overtaken any more, and which kind of error the chip reports is a guess: that something was wrong
 is all the wire tells. I2C has its edges and is a controller only: being a target, addresses of 10
-bits, SMBus and its timeouts are refused. Its filter for spikes always takes 70 ns. Of CAN, time
+bits, SMBus and its timeouts are refused. An address of its own may be set, as ST's library always does; the
+model refuses once another controller calls on the bus. Its filter for spikes always takes 70 ns. Of CAN, time
 stamps, the timeout counter, internal loop-back and the restricted mode are refused, and the delay of
 the transceiver is missing from what TDCV shows.
+
+These models have also run a program of others, once and by hand: ST's own library, HAL 1.2.7, with ST's
+start-up code on the STM32G431 at 160 MHz. It sent and got the right data over USART with FIFO, DMA and
+interrupts, one wire at 1 Mbit/s, LPUART with parity, SPI with 8 and 16 bits, I2C at 400 kHz, and CAN FD with
+a faster data phase, and both watchdogs bit. No test repeats this.
 
 USB sends and hears whole packets. The serial port over it has been tried with `world/computer` alone,
 which is written after the standard but is ours too. Once, by hand, a program of others ran on the
