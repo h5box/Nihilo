@@ -6066,13 +6066,20 @@ static double band_of(const nh_circuit *c, int k) {
     return still < NH_STILL ? smaller(c->band, larger(LEAST_BAND, FINER * still)) : c->band;
 }
 
+/* Whether somebody reads small voltages in a cluster whose copies of the supplies have to be as fine:
+ * a net alone is put right when it is read, see follow_supplies(). */
+static bool is_told_finely(int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    return d->still < NH_STILL && !(d->simple && d->nodes == 1);
+}
+
 /* And the least of them on a tap, or 0. */
 static double fine_band(const nh_circuit *c, int i) {
     const nh_tap_def *d = &nh_design.tap[i];
     double least = 0;
     for (int j = d->copies; j < d->copies + d->copy_count; j++) {
         int k = nh_design.cluster_of[nh_design.tap_copies[j]];
-        if (nh_design.cluster[k].still < NH_STILL)
+        if (is_told_finely(k))
             least = least > 0 ? smaller(least, band_of(c, k)) : band_of(c, k);
     }
     return least;
@@ -6087,7 +6094,7 @@ static void tell_fine(nh_circuit *c, int i, double v, nh_time t) {
     q->told = v;
     for (int j = d->copies; j < d->copies + d->copy_count; j++) {
         int p = nh_design.tap_copies[j], k = nh_design.cluster_of[p];
-        if (nh_design.cluster[k].still < NH_STILL)
+        if (is_told_finely(k))
             raise_copy(c, p, v, t);
     }
 }
@@ -7803,16 +7810,49 @@ static void settle_up(nh_circuit *c, nh_time t) {
         supply_to(c, t);
 }
 
+/* A net in closed form is told of a supply when that has moved by the band. Two of them on both sides
+ * of a shunt hear of it at different moments, and between them would lie the band and not what the shunt
+ * says. So who reads small voltages gets the net with the supplies where they are by now. */
+static bool follows_supplies(const nh_circuit *c, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    return k > 0 && d->still < NH_STILL && d->nodes == 1 && d->rails > 0 && cluster_of(c)[k].closed &&
+           !cluster_of(c)[k].several;
+}
+
+/* s: a net that is quicker has arrived whenever somebody looks. */
+#define AT_ONCE 10e-9
+
+static double follow_supplies(const nh_circuit *c, nh_time t, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    const cluster_state *s = &cluster_of(c)[k];
+    const rail_state *rail = rail_of(c) + s->form * nh_design.positions;
+    double tau = form_of(c)[FORMS * k + s->form].tau, more = 0;
+    for (int p = d->at + 1; p < d->at + 1 + d->rails; p++) {
+        if (rail[p].at_once == 0)
+            continue;
+        double share = 1 - rail[p].later / rail[p].at_once;
+        more += share * (node_volts(c, t, 0, nh_design.tap[nh_design.tap_of[p]].at) - x_of(c)[p]);
+    }
+    if (tau < AT_ONCE)
+        return s->goal + more;
+    /* The supply went there evenly, and the net comes behind. */
+    double since = seconds(s->at, t), per = since / tau;
+    return value_at(c, k, d->at, t) + (per > 1e-6 ? more * (1 - (1 - decay(per)) / per) : 0);
+}
+
 double nh_circuit_volts(const nh_circuit *c, nh_time t, int net) {
     if (net < 0 || net >= nh_design.nets)
         return 0;
     int k = nh_design.net[net].cluster;
-    if (k < 0 || !has_news(c, t, k))
-        return net_volts(c, t, net);
+    if (k < 0)
+        return 0;
+    bool follows = follows_supplies(c, k);
+    if (!has_news(c, t, k) && !(follows && has_news(c, t, 0)))
+        return follows ? follow_supplies(c, t, k) : net_volts(c, t, net);
     nh_circuit *copy = planned_copy(c);
-    if (k == 0)
+    if (k == 0 || follows)
         settle_up(copy, t);
-    double v = net_volts(copy, t, net);
+    double v = follows_supplies(copy, k) ? follow_supplies(copy, t, k) : net_volts(copy, t, net);
     free(copy);
     return v;
 }
