@@ -106,7 +106,9 @@ What it does not do:
 - One thing at a time, to a device with nominal values. Devices at the edges of their
   tolerance have to work, but nobody strikes them as well.
 - Cables have resistance and no inductance. What rings when a live cable is plugged in has to be
-  taken out by the package of the supply; `power/usb-c-3v3` does, held against ngspice.
+  taken out by the package of the supply; `power/usb-c-3v3` does, held against ngspice. With 5.5 V
+  and capacitors at the unlucky ends of their tolerance its regulator may still see 6.7 V for a
+  moment, 0.2 V more than it stands. What pulses its damping resistor stands is not verified.
 - Where no package says how much pieces differ, it takes 20 % for capacitors, 4.75 V to 5.5 V for
   USB and 5 % for other supplies.
 
