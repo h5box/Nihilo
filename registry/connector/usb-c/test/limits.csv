@@ -1,0 +1,14 @@
+# HRO Electronics Co.,Ltd, TYPE-C-31-M-12, rev A, 2020.12.08
+part,what,pin,low,high,page
+# Current rating without saying how many contacts share it.
+UsbC,amps,,,5A,1
+UsbC,peak-amps,,,,-
+UsbC,volts,,,20V,1
+UsbC,watts,,,,-
+UsbC,theta-ja,,,,-
+UsbC,junction,,,,-
+UsbC,ambient,,-30C,80C,1
+UsbC,esd-hbm,,,,-
+UsbC,esd-contact,,,,-
+# 3 A is what USB-C permits without a marked cable, not a limit of the connector.
+UsbC,max,VBUS,,,-

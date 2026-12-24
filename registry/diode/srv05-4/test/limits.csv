@@ -1,0 +1,11 @@
+# ProTek Devices, SRV05-4, 05150.R16
+part,what,pin,low,high,page
+Srv05,amps,,,,-
+Srv05,peak-amps,,,30A,2
+Srv05,volts,,,,-
+Srv05,watts,,,,-
+Srv05,theta-ja,,,,-
+Srv05,junction,,,,-
+Srv05,ambient,,,,-
+Srv05,esd-contact,,,8kV,1
+Srv05,esd-hbm,,,,-

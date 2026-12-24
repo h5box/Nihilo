@@ -106,6 +106,8 @@ pub fn design(name: &str, board: BoardSpec, parts: Vec<PlainPart>) -> Option<Des
             params: Vec::new(),
             behavior: None,
             through: None,
+            off_board: false,
+            mass_g: None,
             drivers: Vec::new(),
             accessories: Vec::new(),
             span: None,

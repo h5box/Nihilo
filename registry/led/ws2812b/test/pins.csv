@@ -1,0 +1,6 @@
+# WS2812B-V6, Worldsemi. Seen from above with the chamfered corner at lower right: 1 upper left, 2 lower left, 3 lower right (at the chamfer), 4 upper right.
+pad,name,kind
+1,VDD,power-in
+2,DOUT,output
+3,VSS,ground
+4,DIN,input

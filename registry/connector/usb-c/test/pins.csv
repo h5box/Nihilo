@@ -1,0 +1,15 @@
+# TYPE-C-31-M-12, HRO, component side. Contacts that share a land are one pad here; the four slots of the shell have neither number nor name.
+pad,name,kind
+A1B12,GND,ground
+A4B9,VBUS,passive
+B8,SBU2,passive
+A5,CC1,passive
+B7,DN2,passive
+A6,DP1,passive
+A7,DN1,passive
+B6,DP2,passive
+A8,SBU1,passive
+B5,CC2,passive
+B4A9,VBUS,passive
+B1A12,GND,ground
+SH,SHELL,passive

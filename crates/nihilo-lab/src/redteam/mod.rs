@@ -25,7 +25,7 @@ use attack::{Attack, Cause, Move, Start};
 use bench::{Bench, INTERRUPTED};
 use cable::{with_crossing, with_plugs};
 use device::Surface;
-use lists::{CATEGORIES, Facts};
+use lists::{CATEGORIES, Clamp, Facts};
 use nihilo_ir::*;
 use nihilo_lang::{Project, closest, describe};
 use nihilo_native::{Firmware, build_firmware, build_with};
@@ -564,18 +564,25 @@ fn resistors(p: &Project, d: &Design) -> Vec<f64> {
     out
 }
 
-/// Packages of diodes made to take the hardest spark. The one for the least current comes
-/// first: little silicon has little capacitance.
-fn clamps(p: &Project) -> Vec<String> {
-    let mut out: Vec<(f64, &str)> = Vec::new();
+/// Diodes made to take the hardest spark. The one for the least current comes first: little
+/// silicon has little capacitance.
+fn clamps(p: &Project) -> Vec<Clamp> {
+    let mut out = Vec::new();
     for path in p.registry.paths().filter(|path| path.starts_with("diode/")) {
         let Ok(info) = describe(p, path) else { continue };
-        let ratings = info.parts.iter().map(|x| &x.def.ratings);
-        let clamps = ratings.filter(|r| r.esd_contact_volts.is_some_and(|v| v >= lists::HARDEST_SPARK));
-        out.extend(clamps.filter_map(|r| r.peak_amps).min_by(f64::total_cmp).map(|amps| (amps, path)));
+        for part in &info.parts {
+            let product = |(i, circuit): (usize, &Vec<Element>)| {
+                let r = &part.variants.get(i).unwrap_or(&part.def).ratings;
+                r.esd_contact_volts.filter(|v| *v >= lists::HARDEST_SPARK)?;
+                let bv = circuit.iter().find(|e| e.kind == ElementKind::Diode)?.params["bv"];
+                let mpn = part.rows.get(i).map(|(_, s)| s.mpn.clone());
+                Some(Clamp { package: path.to_string(), mpn, volts: bv, amps: r.peak_amps? })
+            };
+            out.extend(part.elements.iter().enumerate().filter_map(product));
+        }
     }
-    out.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(b.1)));
-    out.into_iter().map(|(_, path)| path.to_string()).collect()
+    out.sort_by(|a, b| a.amps.total_cmp(&b.amps).then_with(|| (&a.package, &a.mpn).cmp(&(&b.package, &b.mpn))));
+    out
 }
 
 /// Words the firmware may listen to: what scenarios send, and what looks like a

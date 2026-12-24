@@ -1,0 +1,24 @@
+// S003
+// 25.5 A through 5 mohm are 3.25 W.
+use resistor/shunt
+use world/bench-supply
+use world/bench-load
+
+device TooHot {
+    net VIN 12V
+    net OUT 12V
+    net GND ground
+    VIN -- r: Shunt(5mohm) -- OUT
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        OUT -- load: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+scenario on for 100ms {
+    at 0s set supply.volts 13V
+    at 0s set load.amps 25.5A
+}
