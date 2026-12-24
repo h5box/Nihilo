@@ -117,8 +117,8 @@ input without a `supply` or thresholds in volts, plated holes without the length
 
 ### E023 - A package refers to a file that is missing or malformed
 
-Catalogs are CSV with a header line; models and drivers must lie in the package
-directory.
+Catalogs are CSV with a header line; models and drivers lie in the package directory, or in
+that of a package it uses: `use switch/ts1187a` and `driver "switch/ts1187a/button.c"`.
 
 ### E030 - Unknown type
 

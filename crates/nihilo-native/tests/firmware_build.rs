@@ -908,6 +908,26 @@ fn mistakes_in_packages() {
     assert_eq!(complaints(&two), [expected]);
 }
 
+/// A package that takes the driver of another one, alone and beside it.
+#[test]
+fn a_driver_may_lie_in_another_package() {
+    let main = "#include \"board.h\"\n#include \"hal.h\"\n#include \"thermo.h\"\nint main(void) { return thermo_read(BOARD_BUS, 1); }\n";
+    let mut p = project("firmware-lent", &[("fw/main.c", main)]);
+    let thermo = p.registry.get("sensor/thermo").unwrap().clone();
+    let of_thermo = built(&p);
+    let text = thermo.text("package.nhl").unwrap().replace("part Thermo", "use sensor/thermo\npart Other");
+    let text = text.replace("\"thermo.c\"", "\"sensor/thermo/thermo.c\"").replace("\"thermo.h\"", "\"sensor/thermo/thermo.h\"");
+    let files = [("package.nhl".to_string(), text.into_bytes().into())].into();
+    p.registry.insert(nihilo_lang::Package { path: "sensor/other".into(), files });
+    let mut with = |parts: &str| {
+        let head = "use chip/small\nuse sensor/thermo\nuse sensor/other\n";
+        p.overlay.insert("hw/main.nhl".into(), format!("{head}device Tester {{\n{CHIP}{parts}}}\n"));
+        built(&p).image
+    };
+    assert!(with(&PARTS.replace("Thermo", "Other")) == of_thermo.image, "the same program");
+    assert!(with(&format!("{PARTS}o: Other\nV3 -- o.VDD\nGND -- o.VSS\n")) == of_thermo.image, "one driver for both");
+}
+
 #[test]
 fn a_driver_takes_no_names_from_firmware() {
     let own = "int thermo_read(void);\nint thermo_read(void) { return 4; }\nint main(void) { return thermo_read(); }\n";

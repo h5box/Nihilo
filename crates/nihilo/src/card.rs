@@ -12,10 +12,9 @@ pub fn package(info: &PackageInfo, registry: &Registry) -> String {
     for p in &info.parts {
         part(&mut s, p);
     }
-    let pkg = registry.get(&info.path);
     let headers = info.parts.iter().flat_map(|p| &p.def.drivers).filter(|f| f.ends_with(".h"));
     for h in headers {
-        if let Some(text) = pkg.and_then(|p| p.text(h)) {
+        if let Some(text) = registry.file(&info.path, h).and_then(|(p, name)| p.text(name)) {
             let _ = write!(s, "\n---- {h}\n{text}");
         }
     }

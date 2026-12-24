@@ -3,7 +3,7 @@
 
 use crate::parser::{Arg, Node as Syntax, Stmt, StmtKind, Value, Word};
 use crate::read::{Args, Words, closest, each_node, interface, listed, lookup, mm, quantity, unit_ok, unknown, wrong};
-use crate::registry::Package;
+use crate::registry::{Package, Registry};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -111,7 +111,32 @@ const PART_WORDS: &[&str] = &[
     "driver",
 ];
 
-pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, diags: &mut Diags) -> PartTemplate {
+/// The files that a part may name.
+pub struct PackageFiles<'a> {
+    pub own: &'a Package,
+    pub registry: &'a Registry,
+    /// Packages that lend it theirs.
+    pub uses: &'a [String],
+}
+
+impl PackageFiles<'_> {
+    /// A driver or a model, also `"switch/ts1187a/button.c"` of a package that is used.
+    fn lent(&self, file: &str, arg: &Arg) -> Result<(&Package, String), Diag> {
+        if self.own.files.contains_key(file) {
+            return Ok((self.own, file.into()));
+        }
+        match self.registry.file(&self.own.path, file) {
+            Some((of, name)) if self.uses.contains(&of.path) => Ok((of, name.into())),
+            Some((of, _)) => {
+                Err(missing_file(file, arg, self.own).help(format!("to take it from there, write `use {}` above the part", of.path)))
+            }
+            None => Err(missing_file(file, arg, self.own)),
+        }
+    }
+}
+
+pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, diags: &mut Diags) -> PartTemplate {
+    let pkg = files.own;
     let mut t = PartTemplate {
         def: PartDef {
             name: name.text.clone(),
@@ -270,10 +295,11 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
             "behavior" => {
                 let arg = a.next("a C file name")?;
                 let file = arg.str().ok_or_else(|| wrong(arg, "a C file name in quotes"))?;
-                if pkg.text(file).is_none() {
+                let (of, name) = files.lent(file, arg)?;
+                if of.text(&name).is_none() {
                     return Err(missing_file(file, arg, pkg));
                 }
-                def.behavior = Some(behavior(n, file, pkg, def)?);
+                def.behavior = Some(behavior(n, file, &model_text(of, &name), def)?);
             }
             "mcu" => mcu = Some(mcu_info(n, pkg, diags)),
             "footprint" => {
@@ -302,9 +328,7 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
                 while a.peek().is_some() {
                     let arg = a.next("a file name")?;
                     let file = arg.str().ok_or_else(|| wrong(arg, "a file name in quotes"))?;
-                    if !pkg.files.contains_key(file) {
-                        return Err(missing_file(file, arg, pkg));
-                    }
+                    files.lent(file, arg)?;
                     def.drivers.push(file.into());
                 }
             }
@@ -337,7 +361,8 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
 }
 
 fn missing_file(file: &str, arg: &Arg, pkg: &Package) -> Diag {
-    Diag::error("E023", format!("package {} has no file `{file}`", pkg.path)).at(&arg.span)
+    let who = if pkg.path.is_empty() { "a part outside a package".into() } else { format!("package {}", pkg.path) };
+    Diag::error("E023", format!("{who} has no file `{file}`")).at(&arg.span)
 }
 
 fn once(n: &Syntax, given: bool) -> Result<(), Diag> {
@@ -986,14 +1011,14 @@ fn names(text: &str, name: &str) -> bool {
     })
 }
 
-fn behavior(n: &Syntax, file: &str, pkg: &Package, def: &PartDef) -> Result<Behavior, Diag> {
-    let text = model_text(pkg, file);
+/// `text` is the model with what it includes.
+fn behavior(n: &Syntax, file: &str, text: &str, def: &PartDef) -> Result<Behavior, Diag> {
     let mut b = Behavior {
         kind: BehaviorKind::Device,
         file: file.into(),
         symbol: String::new(),
-        shows_text: names(&text, "nh_console"),
-        takes_text: names(&text, ".console"),
+        shows_text: names(text, "nh_console"),
+        takes_text: names(text, ".console"),
         supply: None,
         supply_on: 0.0,
         supply_off: 0.0,
@@ -1558,7 +1583,13 @@ mod tests {
             pkg.files.insert(k.to_string(), v.as_bytes().to_vec().into());
         }
         let name = Word { text: n.args[0].word().unwrap().into(), span: n.args[0].span.clone() };
-        let t = part_template(&name, n.block.as_ref().unwrap(), &pkg, "1.0.0", &mut d);
+        let t = part_template(
+            &name,
+            n.block.as_ref().unwrap(),
+            &PackageFiles { own: &pkg, registry: &Registry::default(), uses: &[] },
+            "1.0.0",
+            &mut d,
+        );
         (t, d)
     }
 

@@ -108,6 +108,51 @@ fn own_packages_change_without_a_word() {
     }
 }
 
+/// The same button in another package: what somebody wrote for the one works for the other.
+#[test]
+fn a_package_uses_the_files_of_another() {
+    let dir = Dir::new("lent");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let package = dir.0.join("packages/switch/small/package.nhl");
+    std::fs::create_dir_all(package.parent().unwrap()).unwrap();
+    let text = |uses: &str| {
+        format!(
+            "package \"1.0.0\"\n{uses}\npart Button {{\nclass switch\npin 1 A passive\npin 2 B passive\nthrough A B\n\
+             stimulus pressed 0 0..1 \"a finger\"\nstimulus bounce 10ms 0ms..20ms \"how long it bounces\"\n\
+             model {{ switch contact A B ron 0.1ohm roff 50Mohm }}\nbehavior \"switch/ts1187a/contact.c\" {{ symbol button }}\n\
+             driver \"switch/ts1187a/button.c\" \"switch/ts1187a/button.h\"\nsource {{ maker \"x\"; mpn \"y\"; by-hand }}\n\
+             footprint \"F\" {{ dual 2 pitch 1mm span 4mm pad 1mm x 1mm }}\nbody 3mm x 3mm x 1mm\n}}\n"
+        )
+    };
+    std::fs::write(&package, text("")).unwrap();
+    let main = dir.0.join("hw/main.nhl");
+    let source = std::fs::read_to_string(&main).unwrap();
+    let wires = "    b: Button\n    mcu.in(key) -- b.A\n    b.B -- GND\n    pull: Res(10k)\n    V3V3 -- pull -- mcu.in(key)\n    board {";
+    let source = source
+        .replacen("    board {", wires, 1)
+        .replace("scenario alive", "scenario press for 600ms { at 400ms press b for 100ms; expect pulses status 1 }\n\nscenario alive");
+    std::fs::write(&main, format!("use switch/small\n{source}")).unwrap();
+    let found = nihilo(&dir.0, &["check"]);
+    let wrong = &found["diagnostics"][0];
+    assert_eq!(
+        (&wrong["code"], &wrong["help"]),
+        (&"E023".into(), &"to take it from there, write `use switch/ts1187a` above the part".into()),
+        "{found:#}"
+    );
+
+    std::fs::write(&package, text("use switch/ts1187a")).unwrap();
+    // The driver sees one press, the model has bounced.
+    let c = "#include \"board.h\"\n#include \"button.h\"\nint main(void) {\nbutton_state b;\nhal_pin_mode(BOARD_STATUS, HAL_OUT);\n\
+             button_init(&b, BOARD_KEY, HAL_IN);\nfor (;;) {\nhal_pin_write(BOARD_STATUS, button_held(&b) > 0);\nhal_sleep_ms(1);\n}\n}\n";
+    std::fs::write(dir.0.join("fw/main.c"), c).unwrap();
+    let ran = nihilo(&dir.0, &["sim", "press"]);
+    assert_eq!(ran["ok"], true, "{ran:#}");
+    let lock = std::fs::read_to_string(dir.0.join("nihilo.lock")).unwrap();
+    assert!(lock.contains("switch/small") && lock.contains("switch/ts1187a"), "{lock}");
+    let header = nihilo(&dir.0, &["explain", "button.h"])["result"].to_string();
+    assert_eq!(header.matches("of package switch/ts1187a").count(), 1, "{header}");
+}
+
 /// Pins may be called anything, and what `add` writes has to be read again.
 #[test]
 fn add_writes_odd_names_of_pins() {

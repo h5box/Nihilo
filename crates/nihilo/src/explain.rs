@@ -148,12 +148,13 @@ fn headers(project: &Project) -> Vec<Header> {
     let mut all: Vec<Header> = Vec::new();
     for path in project.registry.paths() {
         let Ok(info) = describe(project, path) else { continue };
-        for (name, file) in info.parts.iter().flat_map(|p| nihilo_native::headers(project, &p.def)) {
-            if all.iter().any(|h| h.package == path && h.name == name) {
+        for h in info.parts.iter().flat_map(|p| nihilo_native::headers(project, &p.def)) {
+            // Several packages may use the driver of one.
+            if all.iter().any(|x| x.package == h.package && x.name == h.name) {
                 continue;
             }
-            if let Some(text) = project.registry.get(path).and_then(|p| p.text(&file)) {
-                all.push(Header { name, package: path.into(), is_own: project.owns(path), text: text.into() });
+            if let Some(text) = project.registry.get(&h.package).and_then(|p| p.text(&h.file)) {
+                all.push(Header { is_own: project.owns(&h.package), name: h.name, text: text.into(), package: h.package });
             }
         }
     }

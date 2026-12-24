@@ -125,7 +125,7 @@ impl Add {
         let mut added = Added { package: info.path.clone(), ..Added::default() };
         source.use_package(&info.path);
         let headers = info.parts.iter().flat_map(|p| &p.def.drivers).filter(|f| f.ends_with(".h"));
-        added.headers = headers.cloned().collect();
+        added.headers = headers.map(|h| h.rsplit('/').next().unwrap_or(h).to_string()).collect();
         if self.use_only {
             return Ok(added);
         }

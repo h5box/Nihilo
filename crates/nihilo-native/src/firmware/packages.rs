@@ -59,15 +59,16 @@ impl Packages {
         // Two switches may bring the same driver.
         let mut known = BTreeSet::new();
         with_drivers.retain(|def| known.insert(driver(p, def)));
-        for package in with_drivers.iter().map(|def| &def.package).chain([&chip.package]) {
+        let drivers: Vec<(&str, &str)> = with_drivers.iter().flat_map(|def| lies(p, def)).collect();
+        for package in drivers.iter().map(|(package, _)| *package).chain([chip.package.as_str()]) {
             match p.registry.get(package) {
+                Some(_) if found.contain(package) => {}
                 Some(of) => found.files.extend(of.files.iter().map(|(name, bytes)| (join(package, name), bytes.to_vec()))),
                 None => wrong.push(Diag::error("E010", format!("there is no package `{package}`"))),
             }
         }
-        let start = mcu.startup.iter().map(|file| (&chip.package, file, false));
-        let drivers = with_drivers.iter().flat_map(|def| def.drivers.iter().map(|file| (&def.package, file, true)));
-        for (package, file, is_driver) in start.chain(drivers) {
+        let start = mcu.startup.iter().map(|file| (chip.package.as_str(), file.as_str(), false));
+        for (package, file, is_driver) in start.chain(drivers.into_iter().map(|(package, file)| (package, file, true))) {
             if let Err(d) = found.add(package, file, is_driver) {
                 wrong.push(d);
             }
@@ -171,25 +172,45 @@ fn is_of(package: &str, file: &str) -> bool {
     file.strip_prefix(package).is_some_and(|rest| rest.starts_with('/'))
 }
 
-/// What a part lets firmware include: the name to include it with, and the file of its
-/// package.
-pub fn headers(p: &Project, def: &PartDef) -> Vec<(String, String)> {
-    let last = |file: &String| file.rsplit('/').next().unwrap_or(file).to_string();
-    let mut all: Vec<(String, String)> = def.drivers.iter().filter(|f| f.ends_with(".h")).map(|f| (last(f), f.clone())).collect();
+/// The drivers of a part, with the package each of them lies in.
+fn lies<'a>(p: &'a Project, def: &'a PartDef) -> Vec<(&'a str, &'a str)> {
+    // What is nowhere is reported as missing in the package that names it.
+    let place =
+        |file: &'a String| p.registry.file(&def.package, file).map_or((def.package.as_str(), file.as_str()), |(of, name)| (&of.path, name));
+    def.drivers.iter().map(place).collect()
+}
+
+/// A header that comes with a part.
+pub struct PartHeader {
+    /// What firmware includes it with.
+    pub name: String,
+    /// Where it lies, and its name there.
+    pub package: String,
+    pub file: String,
+}
+
+pub fn headers(p: &Project, def: &PartDef) -> Vec<PartHeader> {
+    let header = |name: &str, package: &str, file: &str| PartHeader { name: name.into(), package: package.into(), file: file.into() };
+    let drivers = lies(p, def).into_iter().filter(|(_, file)| file.ends_with(".h"));
+    let mut all: Vec<PartHeader> = drivers.map(|(package, file)| header(file.rsplit('/').next().unwrap_or(file), package, file)).collect();
     if let Some(BehaviorKind::Mcu(mcu)) = def.behavior.as_ref().map(|b| &b.kind) {
         let files = p.registry.get(&def.package).into_iter().flat_map(|of| of.files.keys()).filter(|f| f.ends_with(".h"));
         let dir = join("", &mcu.include);
         all.extend(
-            files.filter(|f| dir.is_empty() || is_of(&dir, f)).map(|f| (f[dir.len()..].trim_start_matches('/').to_string(), f.clone())),
+            files.filter(|f| dir.is_empty() || is_of(&dir, f)).map(|f| header(f[dir.len()..].trim_start_matches('/'), &def.package, f)),
         );
     }
     all
 }
 
 /// The files that make the driver of a part.
-fn driver<'a>(p: &'a Project, def: &PartDef) -> Vec<(&'a str, &'a [u8])> {
-    let files = p.registry.get(&def.package).into_iter().flat_map(|of| &of.files);
-    files.filter(|(name, _)| name.ends_with(".h") || def.drivers.contains(name)).map(|(name, bytes)| (name.as_str(), &bytes[..])).collect()
+fn driver<'a>(p: &'a Project, def: &'a PartDef) -> BTreeSet<(&'a str, &'a [u8])> {
+    let named = lies(p, def);
+    let packages: BTreeSet<&str> = named.iter().map(|(package, _)| *package).collect();
+    let files =
+        packages.iter().filter_map(|path| p.registry.get(path)).flat_map(|of| of.files.iter().map(move |(name, bytes)| (of, name, bytes)));
+    let counts = |of: &str, name: &str| name.ends_with(".h") || named.contains(&(of, name));
+    files.filter(|(of, name, _)| counts(&of.path, name)).map(|(_, name, bytes)| (name.as_str(), &bytes[..])).collect()
 }
 
 fn no_file(package: &str, file: &str) -> Diag {

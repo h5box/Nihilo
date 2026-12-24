@@ -5,7 +5,7 @@
 use crate::infer;
 use crate::netlist::group;
 use crate::parser::{Arg, Elem, Instance, Node as Syntax, Path, Seg, Stmt, StmtKind, Value, Word, parse};
-use crate::partdef::{NEAR_MM, Param, ParamValue, PartTemplate, Row, SIDES, no_arguments, part_template};
+use crate::partdef::{NEAR_MM, PackageFiles, Param, ParamValue, PartTemplate, Row, SIDES, no_arguments, part_template};
 use crate::pins::{self, Failure, Request};
 use crate::project::{LockedPackage, OWN_PACKAGES, Project};
 use crate::read::{Args, closest, interface, quantity, unknown, wrong};
@@ -352,8 +352,10 @@ impl<'p> Elab<'p> {
         let block = n.block.as_deref().unwrap_or(&[]);
         let def = if n.head.text == "part" {
             let empty = crate::registry::Package { path: package.into(), files: BTreeMap::new() };
-            let pkg = self.project.registry.get(package).cloned().unwrap_or(empty);
-            TypeDef::Part(Rc::new(part_template(&name, block, &pkg, version, &mut self.diags)))
+            let own = self.project.registry.get(package).unwrap_or(&empty);
+            let uses = self.files.get(&name.span.file).map_or(&[][..], |f| &f.uses);
+            let files = PackageFiles { own, registry: &self.project.registry, uses };
+            TypeDef::Part(Rc::new(part_template(&name, block, &files, version, &mut self.diags)))
         } else {
             let mut params = Vec::new();
             let mut rest = Vec::new();
