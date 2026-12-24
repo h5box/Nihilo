@@ -208,6 +208,8 @@ scenario it for 110ms {{
 "
     );
     let Some(said) = said(&G4, name, &source) else { return };
+    // DS12589 table 21: 0.24 mA and 0.139 mA/MHz, 7 % more in the boost mode, through the 50 mohm of the supply
+    let reference = 3.3 - 0.05 * 1.07 * (0.24e-3 + 0.139e-3 * 170.0);
     // Millionths; pulses in cycles of 170 MHz; steps of the converters, whose noise is 0.6 of them
     let expected: &[(&str, i64, i64)] = &[
         ("cos", 866_025, 2),
@@ -229,8 +231,7 @@ scenario it for 110ms {{
         ("broke", 1, 0),
         ("moe", 0, 0),
         ("comp", 1, 0),
-        // Sixteen at once: the fraction of a step counts, as does the drop of the supply, a step each time.
-        ("master", (16.0 * 2.0 / 3.3 * 4096.0) as i64, 24),
+        ("master", (16.0 * 4096.0 * 2.0 / reference) as i64, 12), // four times the noise of a sum of 16
         ("slave", 16 * 1000, 128),
     ];
     agree(name, &said, expected);
