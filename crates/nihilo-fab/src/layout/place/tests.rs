@@ -183,7 +183,6 @@ fn room_for_the_names_of_pins_agrees_with_the_letters() {
     assert!(roomy > 50 && unseen < roomy / 4, "{roomy} {unseen}");
 }
 
-/// The parts of every repeated circuit by their names, unit by unit.
 /// The pads of two lights can come as close as 2 mm, where the lights stand exactly in
 /// line and touch. Whoever is told that a wish is impossible will give it up.
 #[test]
@@ -199,6 +198,7 @@ fn no_wish_is_blamed_that_can_be_kept() {
     assert_eq!(blamed("place px5 near px10.DIN within 1.9mm").as_deref(), Some(impossible));
 }
 
+/// The parts of every repeated circuit by their names, unit by unit.
 fn repeated(d: &Design) -> Vec<(Order, Vec<Vec<String>>)> {
     let m = Model::new(d);
     let name = |i: &usize| d.parts[m.items[*i].part.unwrap()].path.clone();
