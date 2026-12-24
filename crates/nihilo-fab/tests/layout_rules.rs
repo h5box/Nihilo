@@ -33,3 +33,9 @@ fn supply_tracks_may_be_as_thin_as_others() {
     sound("relay", "track 0.2mm; power-track 0.2mm");
     sound("blinker", "track 0.2mm; power-track 0.15mm");
 }
+
+/// Copper keeps `edge` from the edge, and so do the pads of parts nobody placed.
+#[test]
+fn parts_keep_a_wide_edge_free() {
+    sound("loads", "edge 1mm");
+}

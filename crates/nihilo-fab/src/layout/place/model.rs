@@ -7,7 +7,7 @@ use super::room::{Block, blocks};
 use super::support::{Shade, Supports};
 use crate::layout::letters::names_pin;
 use crate::layout::letters::spots::{self, Area, Spot};
-use nihilo_geom::place::{self, Claim, EXCESS_MM};
+use nihilo_geom::place::{self, Claim};
 use nihilo_geom::plunger::Plunger;
 use nihilo_geom::surface::INK_GAP_MM;
 use nihilo_geom::{Point, font};
@@ -196,6 +196,8 @@ pub struct Board {
     pub height: f64,
     corner: f64,
     edge: f64,
+    /// What parts leave free along the edge.
+    rim: f64,
     screws: Vec<(Point, f64)>,
     /// Nothing may stick out of it, not even above the board.
     case: Option<Case>,
@@ -771,6 +773,7 @@ impl Board {
             height: b.height_mm,
             corner: b.corner_mm,
             edge: b.rules.edge_mm,
+            rim: place::rim(d),
             screws: b.holes.iter().map(|h| ((h.x_mm, h.y_mm), h.keepout_mm / 2.0)).collect(),
             case: d.enclosure.as_ref().map(|e| Case { gap: e.gap_mm, rim: e.gap_mm + e.wall_mm - place::WALL_MM }),
         }
@@ -781,7 +784,7 @@ impl Board {
         const STEP: f64 = 0.2;
         let rows = |length: f64| (0..(length / STEP) as usize).map(|k| (k as f64 + 0.5) * STEP);
         let free = |p: Point| {
-            self.beyond(&Block::new(p, p, 0.0), EXCESS_MM) <= 0.0 && self.screws.iter().all(|(c, r)| Block::new(p, p, 0.0).gap_to(*c) > *r)
+            self.beyond(&Block::new(p, p, 0.0), self.rim) <= 0.0 && self.screws.iter().all(|(c, r)| Block::new(p, p, 0.0).gap_to(*c) > *r)
         };
         let count = rows(self.height).map(|y| rows(self.width).filter(|x| free((*x, y))).count()).sum::<usize>();
         count as f64 * STEP * STEP
@@ -852,8 +855,8 @@ impl Board {
         }
         if item.reaches_out {
             sum += deepest(&mut s.openings.iter().flatten(), &|b| self.beyond(b, self.edge));
-        } else if self.beyond(&hull, EXCESS_MM) > 0.0 {
-            sum += deepest(&mut floor.iter().flatten(), &|b| self.beyond(b, EXCESS_MM));
+        } else if self.beyond(&hull, self.rim) > 0.0 {
+            sum += deepest(&mut floor.iter().flatten(), &|b| self.beyond(b, self.rim));
             let out = deepest(&mut s.body.iter(), &|b| self.beyond(b, 0.0));
             if self.case.is_some() { sum += out } else { overhang = out }
         }

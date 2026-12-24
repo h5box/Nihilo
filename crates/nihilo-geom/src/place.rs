@@ -60,6 +60,12 @@ pub fn fixed(d: &Design, part: PartId) -> Option<Placement> {
     })
 }
 
+/// What parts leave free along the edge of the board: their pads end [`EXCESS_MM`] inside
+/// of what they need and have to keep `edge`.
+pub fn rim(d: &Design) -> f64 {
+    (d.board.rules.edge_mm - EXCESS_MM).max(EXCESS_MM)
+}
+
 /// A part at an edge, its origin `along` from the lower left corner. With an
 /// [`EdgeMount`] it reaches through the edge. Without one it stands inside, its
 /// longer side along the edge and unturned if it can be, as close as the rules
@@ -91,7 +97,7 @@ pub fn at_edge(d: &Design, part: PartId, side: Side, along: f64) -> Placement {
                 Side::Bottom => -b.min.1,
                 Side::Top => b.max.1,
             };
-            reach + (d.board.rules.edge_mm - EXCESS_MM).max(EXCESS_MM)
+            reach + rim(d)
         }
     };
     (p.x_mm, p.y_mm) = match side {
@@ -259,7 +265,7 @@ impl Footing {
             fp.pads.iter().all(|x| within(&pad(&self.at, x), b.rules.edge_mm))
         } else {
             // In an enclosure nothing else may stick out, not even above the board.
-            self.floor.iter().flatten().all(|s| within(s, EXCESS_MM)) && (d.enclosure.is_none() || body.clone().all(|s| within(s, 0.0)))
+            self.floor.iter().flatten().all(|s| within(s, rim(d))) && (d.enclosure.is_none() || body.clone().all(|s| within(s, 0.0)))
         };
         (!fits).then_some(Clash::Outline)
     }
