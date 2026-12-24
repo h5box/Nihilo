@@ -118,7 +118,11 @@ pub fn full(d: &Design, r: &Results, remarks: &Diags) -> String {
 }
 
 fn scenarios(d: &Design, r: &Results, s: &mut String) {
-    s.push_str("\n## Promises\n\nThe real firmware ran on the simulated device, with the fine tolerances.\n\n");
+    let ran = match d.firmware.is_empty() {
+        true => "The device has no firmware; its circuit was simulated",
+        false => "The real firmware ran on the simulated device",
+    };
+    let _ = writeln!(s, "\n## Promises\n\n{ran}, with the fine tolerances.\n");
     s.push_str("| scenario | expected | seen |\n|---|---|---|\n");
     for run in &r.runs {
         for c in &run.checks {
@@ -376,6 +380,18 @@ pub fn fault(d: &Design, f: &Fault) -> String {
 mod tests {
     use super::*;
     use nihilo_lang::{Project, compile};
+
+    /// A board that only carries a computer has none that could have run.
+    #[test]
+    fn no_firmware_has_run_where_there_is_none() {
+        let sample = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel");
+        let mut d = compile(&Project::load(sample.as_ref()).unwrap()).design.unwrap();
+        let r = results(&d);
+        assert!(full(&d, &r, &Diags::default()).contains("The real firmware ran"));
+        d.firmware.clear();
+        let text = full(&d, &r, &Diags::default());
+        assert!(!text.contains("firmware ran") && text.contains("The device has no firmware; its circuit was simulated"), "{text}");
+    }
 
     /// A percentage says nothing of a sensor that may be missing.
     #[test]
