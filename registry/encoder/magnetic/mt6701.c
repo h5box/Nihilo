@@ -94,7 +94,7 @@ static void show_output(nh_part *p, mt6701 *m) {
         return;
     }
     m->pwm.clock = output & PWM_SLOW ? 2 * PWM_CLOCK : PWM_CLOCK;
-    if (pulse_turns(p, &m->pwm, 16 + code))
+    if (pulse_turns(p, &m->pwm, 16 + code, PWM_CLOCKS))
         nh_tune(p, ELEM_LEVEL_VOLTS, m->pwm.high != !!(output & PWM_INVERTED) ? supply : 0);
     m->output_at = m->pwm.next;
 }

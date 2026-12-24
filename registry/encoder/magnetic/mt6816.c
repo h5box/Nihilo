@@ -61,7 +61,7 @@ static void go_on(nh_part *p, mt6816 *m) {
     }
     double turns = seen(p, m);
     int per_turn = 4 * (int)nh_param(p, PARAM_PULSES);
-    if (pulse_turns(p, &m->pwm, 16 + magnet_code(turns, 12)))
+    if (pulse_turns(p, &m->pwm, 16 + magnet_code(turns, 12), PWM_CLOCKS))
         nh_drive(p, PIN_OUT, m->pwm.high ? NH_HIGH : NH_LOW);
     nh_time next = m->pwm.next;
     if (!nh_level(p, PIN_HVPP)) {

@@ -3,8 +3,11 @@
 # As5047p: AS5047P, v2-00, 2021-Jul-22 (ams)
 # Mt6701: MT6701, version 1.6, 2022.05 (MagnTek); SOP-8 names
 # Mt6816: MT6816, version 2.1, 2022.12 (MagnTek)
+# As5600: AS5600, v1-02, 2015-Nov-13 (ams)
+# Mt6835: MT6835, version 1.3, December 2022 (MagnTek)
 #
 # What the words in brackets below mean:
+# end: one end alone is a fixed voltage, the other follows another pin or is not given
 # survives: what the pin survives; the package has what it drives at its guaranteed levels
 # two: the document has two ranges for this supply, and the package spans both
 part,what,pin,low,high,page
@@ -39,3 +42,46 @@ Mt6816,operating,HVPP,7.0V,7.2V,6
 # not in the package (survives): Mt6816,max,OUT,,20mA,6
 Mt6816,ambient,,-40C,125C,6
 Mt6816,esd-hbm,,,2.0kV,6
+As5600,absolute,VDD5V,-0.3V,6.1V,4
+As5600,absolute,VDD3V3,-0.3V,4.0V,4
+# not in the package (end): As5600,absolute,OUT,-0.3V,,4
+As5600,absolute,PGO,-0.3V,,4
+As5600,absolute,SDA,-0.3V,,4
+As5600,absolute,SCL,-0.3V,,4
+As5600,absolute,DIR,-0.3V,,4
+# As5600: all digital or analog pins high VDD + 0.3 V.
+# not in the package (two): As5600,operating,VDD5V,4.5V,5.5V,5
+As5600,operating,VDD3V3,3.0V,3.6V,5
+# As5600: VDD3V3 is a supply only in 3.3 V mode (tied to VDD5V); 3.3 V to 3.5 V during OTP burn.
+As5600,watts,,,50mW,4
+# As5600: 50 mW continuous at 70 C ambient.
+As5600,ambient,,-40C,125C,5
+As5600,esd-hbm,,,2kV,4
+Mt6835,absolute,VDD,-0.5V,6.5V,5
+Mt6835,absolute,A,-0.5V,,5
+Mt6835,absolute,B,-0.5V,,5
+Mt6835,absolute,Z,-0.5V,,5
+Mt6835,absolute,U,-0.5V,,5
+Mt6835,absolute,V,-0.5V,,5
+Mt6835,absolute,W,-0.5V,,5
+Mt6835,absolute,MISO,-0.5V,,5
+Mt6835,absolute,MOSI,-0.5V,,5
+Mt6835,absolute,SCK,-0.5V,,5
+Mt6835,absolute,CSN,-0.5V,,5
+Mt6835,absolute,TEST_EN,-0.5V,,5
+Mt6835,absolute,OUT,-0.5V,,5
+Mt6835,absolute,CAL_EN,-0.5V,,5
+# not in the package (end): Mt6835,absolute,TEST,-0.5V,,5
+# Mt6835: input voltage of these pins high is VDD.
+Mt6835,operating,VDD,3.0V,5.5V,5
+Mt6835,max,A,,20mA,5
+Mt6835,max,B,,20mA,5
+Mt6835,max,Z,,20mA,5
+Mt6835,max,U,,20mA,5
+Mt6835,max,V,,20mA,5
+Mt6835,max,W,,20mA,5
+Mt6835,max,OUT,,20mA,5
+Mt6835,max,MISO,,20mA,5
+Mt6835,ambient,,-40C,125C,5
+# Mt6835: the electrical characteristics (page 6) are stated for 4.5 V to 5.5 V although VDD may be 3.0 V to 5.5 V.
+Mt6835,esd-hbm,,,8.0kV,5

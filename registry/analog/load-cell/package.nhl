@@ -49,7 +49,7 @@ part Nau7802 {
     rating { ambient -40C..85C; esd-hbm 4kV }
     source {
         maker "Nuvoton"; mpn "NAU7802SGI"; lcsc "C2614351"
-        cpl 270deg alike
+        cpl 270deg
         price 1.9489USD; price 1.6554USD from 10; price 1.4724USD from 48
         price 1.2845USD from 96; price 1.1987USD from 480; price 1.1625USD from 1008
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6fcbd1fb303f7db5fffcc993790eb703.pdf"
@@ -93,7 +93,7 @@ part Cs1237 {
     rating { junction ..150C; ambient -40C..85C }
     source {
         maker "Chipsea"; mpn "CS1237-SOP8"; lcsc "C77801"
-        cpl 270deg alike
+        cpl 270deg
         price 0.6145USD; price 0.5258USD from 10; price 0.4634USD from 30
         price 0.4042USD from 100; price 0.3878USD from 500; price 0.3779USD from 1000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6291046d44ad18f4013e0e17f086b5a9.pdf"

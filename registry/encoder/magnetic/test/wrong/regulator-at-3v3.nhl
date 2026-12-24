@@ -1,12 +1,26 @@
 // S002
-// 3.3 V at VDD alone: the regulator inside has nothing left to regulate.
+// 3.3 V at VDD or VDD5V alone: the regulators inside have nothing left to regulate.
 use passive
+use mcu/ch32v003
+use world/terminal
 use encoder/magnetic
 use world/bench-supply
 
 device RegulatorAt3v3 {
     net VDD 3.3V
     net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    VDD -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+    e: As5600
+    e.VDD5V -- VDD
+    e.VDD3V3 -- c33: Cap(1uF) -- GND
+    e.GND -- GND
+    e.DIR -- GND
+    mcu.i2c(bus) -- e.i2c
+    VDD -- ce: Cap(100nF) -- GND
     a: As5047p
     a.VDD -- VDD
     a.GND -- GND
@@ -18,6 +32,9 @@ device RegulatorAt3v3 {
     a.VDD3V3 -- creg: Cap(1uF) -- GND
     VDD -- ca: Cap(100nF) -- GND
     harness {
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
         main: BenchSupply
         main.P -- VDD
         main.N -- GND

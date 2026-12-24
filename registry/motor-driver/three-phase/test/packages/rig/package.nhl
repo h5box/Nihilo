@@ -1,0 +1,116 @@
+package "1.0.0"
+brief "What stands around three half bridges on the bench"
+
+part Pulses {
+    class harness
+    brief "Three pulse trains with a common middle, for a chip with an input for each transistor or for each phase"
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 HA output supply VCC drive 50ohm
+    pin 4 LA output supply VCC drive 50ohm
+    pin 5 HB output supply VCC drive 50ohm
+    pin 6 LB output supply VCC drive 50ohm
+    pin 7 HC output supply VCC drive 50ohm
+    pin 8 LC output supply VCC drive 50ohm
+    stimulus a 0% 0%..100% "share of the period that phase A is high"
+    stimulus b 0% 0%..100% "share of the period that phase B is high"
+    stimulus c 0% 0%..100% "share of the period that phase C is high"
+    stimulus six 0 0..1 "the low side has an input of its own"
+    stimulus phases 7 0..7 "which phases are driven, one bit each"
+    stimulus hertz 20kHz 1kHz..100kHz "of all"
+    behavior "pulses.c" { symbol pulses_model; supply VCC on 2.5V off 2V }
+}
+
+// A star of equal windings is the same to the three wires as a triangle of three times the
+// values, which has no floating middle for the solver to find.
+part Star {
+    class harness
+    brief "The windings of a motor that stands still, and a volt at AA, AB, AC for each ampere into it"
+    pin 1 A passive
+    pin 2 B passive
+    pin 3 C passive
+    pin 4 GND ground
+    pin 5 AA power-out
+    pin 6 AB power-out
+    pin 7 AC power-out
+    pin 8 IAB passive
+    pin 9 IBC passive
+    pin 10 ICA passive
+    stimulus triple 12ohm 1mohm..1k "three times the resistance of one winding"
+    stimulus henries 6mH 1uH..100mH "three times the inductance of one winding"
+    model {
+        inductor lab A IAB henries henries
+        resistor rab IAB B ohms triple
+        inductor lbc B IBC henries henries
+        resistor rbc IBC C ohms triple
+        inductor lca C ICA henries henries
+        resistor rca ICA A ohms triple
+        supply aa AA GND volts 0V ohms 1ohm
+        supply ab AB GND volts 0V ohms 1ohm
+        supply ac AC GND volts 0V ohms 1ohm
+    }
+    behavior "star.c" { symbol star_model }
+}
+
+part Sampler {
+    class harness
+    brief "Holds what stands at A, B and C where all phases of Pulses are low"
+    pin 1 A analog
+    pin 2 B analog
+    pin 3 C analog
+    pin 4 GND ground
+    pin 5 HA power-out
+    pin 6 HB power-out
+    pin 7 HC power-out
+    stimulus hertz 20kHz 1kHz..100kHz "how often, as Pulses"
+    model {
+        supply ha HA GND volts 0V ohms 1ohm
+        supply hb HB GND volts 0V ohms 1ohm
+        supply hc HC GND volts 0V ohms 1ohm
+    }
+    behavior "sampler.c" { symbol sampler_model }
+}
+
+part Asker {
+    class harness
+    brief "Sends one word of SPI in mode 1 each time GO rises, and prints the answer"
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 CS output supply VCC drive 50ohm
+    pin 4 SCK output supply VCC drive 50ohm
+    pin 5 MOSI output supply VCC drive 50ohm
+    pin 6 MISO input supply VCC vih 0.7 vil 0.3
+    stimulus address 0 0..63 "of the register"
+    stimulus data 0 0..255 "to write; reads if `write` is 0"
+    stimulus write 0 0..1 "1 writes"
+    stimulus odd 0 0..1 "1 sends the wrong parity"
+    stimulus go 0 0..1 "sends when it rises"
+    behavior "asker.c" { symbol asker_model; supply VCC on 2.5V off 2V }
+}
+
+part Line {
+    class harness
+    brief "A level"
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 X output supply VCC drive 50ohm
+    stimulus high 1 0..1 "it is high"
+    behavior "line.c" { symbol line_model; supply VCC on 1V off 0.9V }
+}
+
+part Shunt {
+    class harness
+    brief "A resistor of whatever value"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus ohms 1ohm 1mohm..1M "its value"
+    model { resistor r A B ohms ohms }
+}
+
+part Meter {
+    class harness
+    brief "Reads three voltages"
+    pin 1 A analog
+    pin 2 B analog
+    pin 3 C analog
+}

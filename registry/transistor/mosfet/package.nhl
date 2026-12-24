@@ -27,7 +27,7 @@ part M2n7002 {
     rating { amps 0.115A; peak-amps 0.46A; volts 60V; watts 0.225W; theta-ja 556C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Changjing Electronics (JSCJ)"; mpn "2N7002"; lcsc "C8545"
-        cpl 180deg alike
+        cpl 180deg
         price 0.0154USD from 50; price 0.0117USD from 500; price 0.0101USD from 3000
         price 0.0088USD from 6000; price 0.0083USD from 24000; price 0.008USD from 51000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/a141b8bd86b14475955ac8c4d3eea0a8.pdf"
@@ -54,7 +54,7 @@ part Bss138 {
     rating { amps 0.2A; peak-amps 0.8A; volts 50V; watts 0.225W; theta-ja 556C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "onsemi"; mpn "BSS138LT1G"; lcsc "C82045"
-        cpl 180deg alike
+        cpl 180deg
         price 0.0349USD from 10; price 0.028USD from 100; price 0.0244USD from 300
         price 0.0198USD from 3000; price 0.0188USD from 6000; price 0.0181USD from 9000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/7f2d773fd4284d558538ebc799c27c6e.pdf"
@@ -81,7 +81,7 @@ part Irlml0060 {
     rating { amps 2.7A; peak-amps 11A; volts 60V; watts 1.25W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Infineon"; mpn "IRLML0060TRPBF"; lcsc "C67274"
-        cpl 180deg alike
+        cpl 180deg
         price 0.2019USD from 5; price 0.1629USD from 50; price 0.1461USD from 150
         price 0.1252USD from 500; price 0.0909USD from 3000; price 0.0854USD from 6000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/40ec76b953bd4b6b83cd3e2058a79dba.pdf"
@@ -108,7 +108,7 @@ part Si2302cds {
     rating { amps 2.6A; peak-amps 10A; volts 20V; watts 0.71W; theta-ja 175C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Vishay"; mpn "Si2302CDS-T1-GE3"; lcsc "C10488"
-        cpl 180deg alike
+        cpl 180deg
         price 0.1095USD from 5; price 0.0926USD from 50; price 0.0839USD from 150
         price 0.0767USD from 500; price 0.0673USD from 3000; price 0.0656USD from 6000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0bdcc67abab9458f9a00c811666b074a.pdf"
@@ -135,7 +135,7 @@ part Si2301cds {
     rating { amps 2.3A; peak-amps 10A; volts 20V; watts 0.71W; theta-ja 175C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Vishay"; mpn "SI2301CDS-T1-GE3"; lcsc "C10487"
-        cpl 180deg alike
+        cpl 180deg
         price 0.0876USD from 10; price 0.0691USD from 100; price 0.0596USD from 300
         price 0.0518USD from 3000; price 0.049USD from 6000; price 0.0472USD from 9000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f80dd06337c57ccfc2bd2185d147b710.pdf"
@@ -162,7 +162,7 @@ part Ao3407a {
     rating { amps 4.3A; peak-amps 20A; volts 30V; watts 1W; theta-ja 125C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AO3407A"; lcsc "C15155"
-        cpl 180deg alike
+        cpl 180deg
         price 0.0984USD from 5; price 0.079USD from 50; price 0.069USD from 150
         price 0.0608USD from 500; price 0.0512USD from 3000; price 0.0493USD from 6000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/00106c16a79644489ed5b07cc4cea5d3.pdf"
@@ -189,7 +189,7 @@ part Ao3415a {
     rating { amps 5A; peak-amps 30A; volts 20V; watts 1.25W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AO3415A"; lcsc "C133233"
-        cpl 180deg alike
+        cpl 180deg
         price 0.0995USD from 5; price 0.079USD from 50; price 0.0685USD from 150
         price 0.0598USD from 500; price 0.0541USD from 3000; price 0.052USD from 6000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4fe5043a2c3149108be834737fd7b448.pdf"
@@ -216,7 +216,7 @@ part Bss84 {
     rating { amps 0.17A; peak-amps 0.68A; volts 60V; watts 0.225W; theta-ja 556C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Hongjiacheng (R+O)"; mpn "BSS84"; lcsc "C7420340"
-        cpl 180deg alike
+        cpl 180deg
         price 0.0254USD from 20; price 0.0212USD from 200; price 0.0189USD from 600
         price 0.0143USD from 3000; price 0.0131USD from 9000; price 0.0124USD from 21000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/128638b67c2dbe83a0e5022b114c203a.pdf"
