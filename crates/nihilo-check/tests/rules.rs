@@ -168,6 +168,17 @@ fn capacitors_stay_as_large_as_the_datasheet_wants_them() {
     assert_eq!(added(10e-9), ["C015 mcu.c_vdd has 10nF, but mcu.VDD asks for 100nF"]);
 }
 
+/// A chip whose ground is not that of the device has its capacitor there, and that one is judged.
+#[test]
+fn a_capacitor_is_judged_at_the_ground_of_its_chip() {
+    let low = "net low\nmcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- low\nlow -- shunt: Res(1k) -- GND";
+    let mut d = design(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{low}\n}}"));
+    let c = d.part_by_path("mcu.c_vdd").unwrap();
+    d.parts[c].value.as_mut().unwrap().value = 10e-9;
+    let found = nihilo_check::check(&d).0;
+    assert!(found.iter().any(|x| x.code == "C015" && x.message.contains("mcu.c_vdd has 10nF")), "{found:?}");
+}
+
 #[test]
 fn capacitors_are_of_the_kind_that_the_datasheet_names() {
     let picky = "p: Picky\np.VCC -- V3\np.GND -- GND\n";
@@ -226,6 +237,46 @@ fn signals() {
     assert_eq!(without("g.A -- ra: Res(10k) -- V3"), ["C011"]);
 }
 
+/// The bill of materials has no line for bare copper, so what somebody writes there must not get lost.
+#[test]
+fn a_test_point_with_a_price() {
+    let priced = |class: &str, source: &str| {
+        let part = format!(
+            "part Needle {{ class {class}; pin 1 P passive; {source} footprint \"F\" {{ pad 1 circle 1mm x 1mm at 0mm 0mm }}; body 1mm x 1mm x 1mm }}"
+        );
+        let found = check(&format!("use checked\n{part}\ndevice T {{ {BASE}\nn: Needle\nn.P -- V3\nlimits {{ cost 1000USD }}\n}}"));
+        found.0.into_iter().filter(|x| x.message.starts_with("n is a test point")).map(|x| x.code).collect::<Vec<_>>()
+    };
+    let bought = "source { mpn \"P-1\"; price 0.5USD; as-of \"2026-12-24\" };";
+    assert_eq!(priced("test-point", bought), ["C041"]);
+    assert_eq!(priced("test-point", ""), [""; 0]);
+    assert_eq!(priced("connector", bought), [""; 0]);
+}
+
+/// Some chips have a ground of their own beside that of the device, and inputs are set by tying them to it.
+#[test]
+fn what_a_chip_holds_itself() {
+    let found = |line: &str| {
+        let extra =
+            format!("g2: Efuse\ng2.VCC -- V3\ng2.GND -- GND\ng3: Efuse\ng3.VCC -- V3\ng3.GND -- GND\ng3.SET -- GND\nnet OWN\n{line}");
+        let part = "part Efuse { class other; pin 1 VCC power-in operating 3V..4V; pin 2 GND ground; pin 3 SET input vih 1.2V vil 1.1V absolute -0.3V..4V; pin 4 RTN analog; footprint \"F\" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm rect }; body 3mm x 3mm x 1mm }";
+        codes(&format!("use checked\n{part}\ndevice T {{ {BASE}\n{extra}\n}}"))
+    };
+    let tied = |line: &str| found(line).contains(&"C011".to_string());
+    assert!(!tied("g2.SET -- OWN -- g2.RTN"));
+    assert!(!tied("g2.SET -- r: Res(1k) -- OWN -- g2.RTN"));
+    // That of another chip says nothing about it.
+    assert!(tied("g2.SET -- OWN -- g3.RTN"));
+    assert!(tied("g2.SET -- OWN"));
+    // What a divider leaves over it is not the whole supply.
+    let divided = |low: &str| {
+        let found = found(&format!("VIN -- r1: Watt(10k) -- g2.SET -- r2: Watt(4.7k) -- OWN\n{low}"));
+        found.contains(&"C010".to_string())
+    };
+    assert!(!divided("OWN -- g2.RTN"));
+    assert!(divided("OWN -- g3.RTN"));
+}
+
 #[test]
 fn dividers() {
     // 5 V over 10k and 22k leaves 3.44 V, over 10k and 68k 4.36 V.
@@ -234,6 +285,27 @@ fn dividers() {
     assert_eq!(halves("22k"), [""; 0]);
     assert_eq!(halves("68k"), ["C010"]);
     assert_eq!(halves("4.7k"), ["C009"]);
+}
+
+/// A diode across the load of a full bridge is a short for one of the two directions, unless the bridge is wired
+/// never to take that.
+#[test]
+fn a_diode_across_a_bridge() {
+    let two = |second: &str| {
+        with(&format!("b: Bridge\nb.VM -- VIN\nb.GND -- GND\nb.IN1 -- g.Y\nb.IN2 -- {second}\nb.OUT2 -- d: Freewheel -- b.OUT1"))
+    };
+    assert_eq!(two("GND"), [""; 0]);
+    assert_eq!(two("g.Y"), ["C020"]);
+}
+
+/// An input that watches for too much voltage is low as long as all is well. What lies between its two
+/// thresholds is no level, and what logic makes of it still has to be read.
+#[test]
+fn a_divider_for_too_much() {
+    let watches = |low: &str| with(&format!("w: Guard\nw.GND -- GND\nVIN -- t: Watt(10k) -- w.OVLO -- b: Watt({low}) -- GND"));
+    assert_eq!(watches("2.2k"), [""; 0]); // 0.9 V of 5 V
+    assert_eq!(watches("3k"), ["C009"]); // 1.15 V
+    assert_eq!(with("w: Guard\nw.GND -- GND\ng.Y -- t: Watt(10k) -- w.OVLO -- b: Watt(2.2k) -- GND"), ["C009"]);
 }
 
 /// A resistor in series with a button divides what the pull-up leaves.
@@ -917,4 +989,15 @@ fn a_board_that_nothing_holds() {
     assert_eq!(board(two, ""), [nihilo_ir::Severity::Note]);
     assert!(board(two, "screws \"M3\" inset 4mm").is_empty());
     assert!(board("a: Jack\na.P -- V\na.N -- GND", "").is_empty());
+}
+
+/// What moves something and says nothing about the day on which a part of it breaks.
+#[test]
+fn nobody_said_what_must_hold() {
+    let motor = "use checked\nuse chip/tiny\ndevice T { BASE\n m: Spins\n m.P -- V3\n m.N -- GND\n SAFETY }".replace("BASE", BASE);
+    let found = check(&motor.replace("SAFETY", ""));
+    let note = found.0.iter().find(|d| d.code == "H013").unwrap();
+    assert_eq!((note.severity, &note.subject[..]), (nihilo_ir::Severity::Note, &["m".to_string()][..]));
+    assert!(!codes(&motor.replace("SAFETY", "safety { volts V3 ..4V }")).contains(&"H013".into()));
+    assert!(!with("").contains(&"H013".into()));
 }

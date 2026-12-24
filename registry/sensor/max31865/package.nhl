@@ -17,13 +17,13 @@ part Max31865 {
     cell in { supply DVDD; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..; leakage 1uA; capacitance 6pF }
     cell out { supply DVDD; over-supply 0.3V; absolute -0.3V..; drive 250ohm }
     pin 1 BIAS analog cell own max 5.75mA
-    pin 2 REFINP analog cell own
-    pin 3 REFINM analog cell own
+    pin 2 REFINP analog cell own resolution 30uV
+    pin 3 REFINM analog cell own resolution 30uV
     pin 4 ISENSOR analog cell own
     pin 5 FORCEP analog cell wire
-    pin 6 FORCE2 analog cell wire
-    pin 7 RTDINP analog cell wire
-    pin 8 RTDINM analog cell wire
+    pin 6 FORCE2 analog cell wire resolution 30uV
+    pin 7 RTDINP analog cell wire resolution 30uV
+    pin 8 RTDINM analog cell wire resolution 30uV
     pin 9 FORCEM analog cell wire
     pin 10 GND2 ground
     pin 11 SDI input cell in

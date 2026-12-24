@@ -511,7 +511,11 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                     };
                     match n.head.text.as_str() {
                         "quantity" => l.quantity = a.some("a number of pieces")?,
-                        "cost" => l.cost_usd = Some(a.positive(Unit::Usd)?),
+                        // `cost 8USD` or `cost 8USD from 100`
+                        "cost" => {
+                            l.cost_usd = Some(a.positive(Unit::Usd)?);
+                            l.cost_pieces = if a.eat("from") { Some(a.some("a number of pieces")?) } else { None };
+                        }
                         "ambient" => {
                             let arg = a.next("a range of temperatures")?;
                             l.ambient_c = range(arg, Unit::Celsius)?;

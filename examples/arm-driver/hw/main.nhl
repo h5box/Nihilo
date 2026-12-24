@@ -186,7 +186,8 @@ device ArmDriver {
     mcu.out(sends) -- rsends: Res(10k) -- GND
     mcu.uart(bus).tx -- buffer.2A
     // What it does not bear: the 12 V that lie beside the data in every plug. docs/STATUS.md says so.
-    buffer.2Y -- rbus: Res(47ohm) -- SERVO
+    // As much that a servo which still talks when the board begins drives no more than 24 mA through it.
+    buffer.2Y -- rbus: Res(100ohm) -- SERVO
     SERVO -- buffer.1A
     buffer.1Y -- mcu.uart(bus).rx
     V3V3 -- rquiet: Res(10k) -- buffer.1Y

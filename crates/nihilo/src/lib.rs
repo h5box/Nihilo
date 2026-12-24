@@ -11,6 +11,8 @@ mod deploy;
 mod evolve;
 mod explain;
 mod fab;
+mod faults;
+mod firmware;
 mod fit;
 mod frame;
 mod init;
@@ -25,12 +27,14 @@ mod parts;
 mod picture;
 mod pieces;
 mod redteam;
+mod replay;
 mod report;
 mod sim;
 mod solids;
 mod stages;
 pub mod step;
 pub mod view;
+mod warmth;
 mod weight;
 mod whole;
 
@@ -96,6 +100,10 @@ commands! {
     evolve: Evolve, Effect::Build;
     /// Attack the simulated device: supply, sparks, heat, cut power, disturbed buses
     redteam: Redteam, Effect::Build;
+    /// Name what can break in the device, every part by itself, in the words that `exclude` takes
+    faults: Faults, Effect::None;
+    /// Compile the firmware alone, write it to build/firmware and say which command writes it into the chip, for a board that is there already
+    firmware: Firmware, Effect::Build;
     /// Lay out the board, build enclosure and test jig, verify everything and write the package for the factory to build/fab
     fab: Fab, Effect::Build;
     /// Make sure the package is what was verified and prepare the order; ordering itself is left to a person
@@ -110,6 +118,8 @@ commands! {
     decompile: Decompile, Effect::Source;
     /// Find what the joints of a robot are like, stiffness, friction, rotor, delay, from a record of its commands and angles
     fit: Fit, Effect::Source;
+    /// Play what the black box of a real device has recorded to the simulated one, and say when the two part and why
+    replay: Replay, Effect::Source;
     /// Hold the simulated device against a real one: a file with what that wrote to its terminal, line by line beside what the simulated one writes
     compare: Compare, Effect::Build;
     /// Look up a diagnostic code, a package, or a topic such as `language`

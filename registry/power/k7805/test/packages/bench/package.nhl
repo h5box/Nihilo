@@ -1,0 +1,46 @@
+package "1.0.0"
+brief "What the module is tried with"
+
+// Values that no catalog here has.
+part BenchOhms {
+    class harness
+    brief "Resistor"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param ohms resistance
+    model { resistor r A B ohms ohms }
+}
+
+part BenchFarads {
+    class harness
+    brief "Capacitor without losses"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param farads capacitance
+    model { capacitor c A B farads farads }
+}
+
+part BenchMotor {
+    class harness
+    brief "Pushes current into the output"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    stimulus amps 0A 0A..5A "current out of P"
+    model {
+        supply volts INNER N volts 40V ohms 1mohm
+        load push INNER P amps amps volts_min 0.1V
+    }
+}
+
+
+part BenchSource {
+    class harness
+    brief "Supply behind 20 mohm"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 5V 0V..100V "without a load"
+    model { supply s P N volts volts ohms 20mohm }
+}

@@ -857,7 +857,7 @@ impl Builder<'_> {
         let (mut length, mut usual, mut wires, mut over) = (None, None, Vec::new(), Vec::new());
         let block = n.block.as_deref().unwrap_or(&[]);
         let mut found = Diags::default();
-        once(block, &["length", "section", "gauge", "over"], &mut found);
+        once(block, &["length", "section", "gauge"], &mut found);
         let copper = |a: &mut Args, word: &str| match word {
             "gauge" => a.count("a number, AWG").map(|n| awg_mm2(n.into())),
             _ => a.positive(Measure::SquareMetre).map(|m2| m2 * 1e6),
@@ -1265,14 +1265,15 @@ impl Builder<'_> {
             }
             // expect rest by 1.2s; expect rest elbow by 1.2s
             "rest" => {
-                let joint = match a.peek().filter(|x| x.word() != Some("by")) {
+                let joint = match a.peek().filter(|x| !matches!(x.word(), Some("by" | "from"))) {
                     Some(arg) => {
                         a.next("a joint")?;
                         Some(place(&self.joints(), arg, "a joint")?)
                     }
                     None => None,
                 };
-                if !a.eat("by") {
+                // Whoever has to rest by some moment has to rest from then on.
+                if !a.eat("by") && !a.eat("from") {
                     return Err(missing(&first.span, "by when does it have to stand still?".into(), "`expect rest by 1.2s`"));
                 }
                 let by = moment(&mut a, duration)?;

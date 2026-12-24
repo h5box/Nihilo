@@ -1,0 +1,32 @@
+// S003
+// A relay on a transistor, and no diode beside it: the collector goes up until it breaks through.
+use passive
+use transistor/bipolar
+use world/bench-supply
+use rig
+
+device Relay {
+    net V12 12V
+    net IN
+    net GND ground
+    q: Mmbt3904
+    q.E -- GND
+    IN -- r1: Res(1k) -- q.B
+    harness {
+        supply: BenchSupply
+        supply.P -- V12
+        supply.N -- GND
+        relay: Coil
+        relay.P -- V12
+        relay.M -- q.C
+        logic: BenchSupply
+        logic.P -- IN
+        logic.N -- GND
+    }
+}
+
+scenario it-shows for 20ms {
+    set supply.volts 12V
+    set logic.volts 3.3V
+    at 10ms set logic.volts 0V
+}

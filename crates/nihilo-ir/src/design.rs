@@ -16,6 +16,10 @@ pub struct Design {
     pub name: String,
     pub version: String,
     pub brief: String,
+    /// Packages that the source of the device names with `use`: firmware may include their drivers even if no part of
+    /// theirs is on the board.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub used: Vec<String>,
     /// Part types in use, each once.
     pub defs: Vec<PartDef>,
     /// Ordered by path, so output is stable under unrelated edits.
@@ -45,6 +49,9 @@ pub struct Design {
     pub libraries: Vec<Library>,
     pub scenarios: Vec<Scenario>,
     pub search: SearchSpace,
+    /// What holds even when a part is broken, if the source says so.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub safety: Option<crate::Safety>,
     /// What inference added or decided, with reasons (`I` codes).
     pub notes: Vec<Diag>,
 }
@@ -566,8 +573,8 @@ impl ElementKind {
             // `tc` is the temperature coefficient per °C around 25 °C.
             Self::Resistor => &[("ohms", None), ("tc", Some(0.0))],
             // Ceramics lose capacitance under voltage: at `v_half` volts, half of
-            // it is left. 0 means constant.
-            Self::Capacitor => &[("farads", None), ("esr", Some(0.0)), ("v_half", Some(0.0))],
+            // what can go has gone. 0 means constant. The share `floor` stays at any voltage.
+            Self::Capacitor => &[("farads", None), ("esr", Some(0.0)), ("v_half", Some(0.0)), ("floor", Some(0.0))],
             Self::Inductor => &[("henries", None), ("dcr", Some(0.0))],
             // Shockley diode with series resistance and constant junction
             // capacitance; `bv` 0 means no breakdown. `tc_v` shifts the forward
@@ -698,7 +705,7 @@ impl ElementKind {
             "tc" | "tc_v" | "volts" | "volts_min" | "vos" | "ib" => (!value.is_finite()).then_some("a number"),
             // Some N-channel transistors conduct until their gate is negative.
             "vto" if self == Self::Nmos => (!value.is_finite()).then_some("a number"),
-            "duty" | "charge" => (!(0.0..=1.0).contains(&value)).then_some("between 0 and 1"),
+            "duty" | "charge" | "floor" => (!(0.0..=1.0).contains(&value)).then_some("between 0 and 1"),
             "poles" => (!(value >= 2.0 && value % 2.0 == 0.0 && value.is_finite())).then_some("an even number: twice the pairs of poles"),
             "ohms" | "farads" | "henries" | "is" | "kp" | "limit" | "roff" | "bf" | "br" | "gain" | "gbw" | "hertz" | "kt" | "coulombs" => {
                 (!(value > 0.0 && value.is_finite())).then_some("greater than zero")
@@ -1210,6 +1217,9 @@ pub struct Limits {
     pub quantity: u32,
     /// Maximum cost of one finished device, USD.
     pub cost_usd: Option<f64>,
+    /// The number of pieces at which that has to hold, where it is not `quantity`: a price that is
+    /// meant for a series is no reason not to order the first five.
+    pub cost_pieces: Option<u32>,
     pub ambient_c: Range,
     /// Maximum average supply current, amperes.
     pub supply_amps: Option<f64>,
@@ -1228,12 +1238,20 @@ impl Default for Limits {
         Limits {
             quantity: 5,
             cost_usd: None,
+            cost_pieces: None,
             ambient_c: Range::new(0.0, 40.0),
             supply_amps: None,
             size_mm: None,
             mass_g: None,
             board_c: None,
         }
+    }
+}
+
+impl Limits {
+    /// At how many pieces a device may cost no more than `cost_usd`.
+    pub fn judged_pieces(&self) -> u32 {
+        self.cost_pieces.unwrap_or(self.quantity)
     }
 }
 
@@ -1332,6 +1350,7 @@ impl PinDef {
             leakage_amps: None,
             clamp_max_amps: None,
             farads: None,
+            resolution: None,
             required: false,
         }
     }

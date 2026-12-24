@@ -1,0 +1,4 @@
+kind = proof
+net = b/SW
+limit = 1V
+why = a passive pin of a part without a model is joined with its other passive pins only, not with its supply

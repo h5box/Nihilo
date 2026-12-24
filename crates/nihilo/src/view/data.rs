@@ -174,7 +174,8 @@ fn cost_fact(d: &Design, c: &CostReport) -> CostFact {
         each_usd: c.total_usd,
         lot_usd: c.total_usd * f64::from(c.quantity),
         quantity: c.quantity,
-        limit_usd: d.limits.cost_usd,
+        // It says nothing about another number of pieces.
+        limit_usd: d.limits.cost_usd.filter(|_| d.limits.judged_pieces() == c.quantity),
         unpriced: c.lines.iter().filter(|l| l.usd.is_none()).count(),
     }
 }

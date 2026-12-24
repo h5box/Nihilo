@@ -1,0 +1,22 @@
+use analog/comparator
+use transistor/ao3401a
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    V5 -- rs: Res(10k) -- stop: Button -- GND
+    net OUT 5V
+    q1: Ao3401a; q1.S -- V5; q1.D -- OUT
+    V5 -- r1: Res(10k) -- q1.G
+    // On while IN- is above IN+, here always.
+    u: Lm393; u.VCC -- V5; u.GND -- GND
+    u.OUTA -- q1.G
+    u.INAP -- GND
+    V5 -- ra: Res(10k) -- u.INAN; u.INAN -- rb: Res(10k) -- GND
+    u.INBP -- GND; u.INBN -- GND
+    OUT -- load: Res(1k) -- GND
+}

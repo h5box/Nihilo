@@ -1,7 +1,7 @@
 //! `nihilo solids`: the parts of the source that carry load.
 
 use crate::check::checked;
-use crate::stages::laid_out;
+use crate::stages::{currents_of, laid_out};
 use crate::{Context, Done, Outcome, frame, pieces};
 use nihilo_fab::{LayoutOptions, OwnSolid};
 use nihilo_ir::assembly::{AssemblySpec, Step};
@@ -461,9 +461,12 @@ impl Solids {
         let (mut together, wrong) = pieces::assembled(&compiled.assemblies, &all, compiled.design.as_ref(), None);
         diags.extend(wrong);
         let mut reach = Vec::new();
+        let mut guessed = false;
         if let Some(d) = compiled.design.as_ref().filter(|_| pieces::has_device(&compiled.assemblies) && !diags.has_errors()) {
             // As `fab` lays it out unless it is told otherwise.
-            match laid_out(&project, d, &LayoutOptions::default(), &mut ctx.watch()) {
+            let shown = currents_of(&project);
+            guessed = shown.is_none() && !d.scenarios.is_empty();
+            match laid_out(&project, d, &shown.unwrap_or_default(), &LayoutOptions::default(), &mut ctx.watch()) {
                 Ok(layout) => {
                     let enclosure = pieces::enclosure(d, &layout, &mut diags);
                     let there = pieces::Placed { design: d, layout: &layout, enclosure: enclosure.as_ref() };
@@ -482,6 +485,10 @@ impl Solids {
         for (piece, [x, y, z]) in &reach {
             let to = |r: &[f64; 2]| format!("{} to {}", r[0], r[1]);
             let _ = writeln!(text, "  {piece} of the device: x {}, y {}, z {} mm", to(x), to(y), to(z));
+        }
+        if guessed {
+            text +=
+                "  no scenario of this source has run yet: with the currents that the runs show, `nihilo fab` may place parts otherwise\n";
         }
         if compiled.solids.is_empty() && !diags.has_errors() {
             text = "the source has no `solid`; `nihilo explain language` says how to write one\n".into();

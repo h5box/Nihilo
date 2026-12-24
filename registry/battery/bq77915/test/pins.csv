@@ -1,0 +1,26 @@
+# BQ77915, SLUSCU0J, page 4, TSSOP-24.
+pad,name,kind
+1,VDD,power-in
+2,AVDD,power-out
+3,VC5,analog
+4,VC4,analog
+5,VC3,analog
+6,VC2,analog
+7,VC1,analog
+8,VC0,analog
+9,VSS,ground
+10,SRP,analog
+11,SRN,analog
+12,DSG,analog
+13,CHG,analog
+14,LD,analog
+15,LPWR,analog
+16,CBI,analog
+17,OCDP,analog
+18,TS,analog
+19,VTB,analog
+20,CCFG,analog
+21,CBO,analog
+22,PRES,analog
+23,CTRC,analog
+24,CTRD,analog

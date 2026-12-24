@@ -78,6 +78,7 @@ const M4F: Costs = Costs {
     store: [2, 1],
     unit_load: 0,
     unit_store: 0,
+    unaligned: 0,
     special: 2,
     barrier: 1,
     event: 1,

@@ -1,6 +1,6 @@
 //! The constant tables behind `nh_design`, see `rt/circuit_tables.h`.
 
-use super::plan::{Guard, Load, MeterKind, Plan, STATES, TieKind, WatchKind, has_cell};
+use super::plan::{Guard, Load, MeterKind, Plan, STATES, TieKind, WatchKind, compares, has_cell};
 use super::solver::{body, card_size};
 use crate::number::values;
 use nihilo_ir::{ElementKind, NetKind, PinKind, Threshold};
@@ -24,6 +24,7 @@ pub fn source(plan: &Plan) -> String {
     let strides = strides(plan, &solvers, &mut out);
     let mut t = Tables { plan, out, first: First::of(plan) };
     t.elements();
+    t.pairs();
     t.meters();
     t.gauges();
     t.ties();
@@ -159,8 +160,9 @@ impl Tables<'_, '_> {
         let (mut card, mut store, mut regulator, mut leg, mut motor, mut battery) = (0, 0, 0, 0, 0, 0);
         for (i, e) in p.elements.iter().enumerate() {
             let part = &p.design.parts[e.part];
-            let before = values(&part.elements[..e.index]).count();
-            let param = p.numbers.first_param(e.part) + before;
+            let before = values(&part.elements[..e.index.min(part.elements.len())]).count();
+            // A bridge that stands for two transistors has none.
+            let param = if e.pair.is_some() { p.numbers.param_count() } else { p.numbers.first_param(e.part) + before };
             let (mut at, mut slot, mut coil) = ([0; 6], -1, -1);
             let mut meters = [-1; 3];
             if let Some(k) = e.cluster {
@@ -185,14 +187,18 @@ impl Tables<'_, '_> {
                 meters = [number(amps), number(measured(MeterKind::Volts(e.part))), number(p.meter(k, MeterKind::Heat(e.part)))];
             }
             rows.push(format!(
-                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {coil}, {}, {}, {}}}",
+                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {coil}, {}, {}, {}, {}, {}, {}, {}}}",
                 e.kind.name().to_uppercase(),
                 e.harness,
                 e.part,
                 number(e.cluster),
                 join(&at),
                 number(e.choke),
+                e.choke_end,
+                e.arms,
+                number(e.behind),
                 number(e.mate),
+                number(e.pair.or_else(|| p.pairs.iter().position(|x| x.fets.contains(&i)))),
                 join(&meters)
             ));
             card += card_size(e.kind);
@@ -204,7 +210,7 @@ impl Tables<'_, '_> {
         }
         self.table("nh_element_def", "elements", &rows);
         let mut owner = vec![0; p.numbers.param_count()];
-        for (i, e) in p.elements.iter().enumerate() {
+        for (i, e) in p.elements.iter().enumerate().filter(|(_, e)| e.pair.is_none()) {
             let elements = &p.design.parts[e.part].elements;
             let first = p.numbers.first_param(e.part) + values(&elements[..e.index]).count();
             for owner in &mut owner[first..first + e.kind.params().len()] {
@@ -216,6 +222,30 @@ impl Tables<'_, '_> {
         self.numbers("stores", &stores.map(|i| i as i64).collect::<Vec<_>>());
     }
 
+    fn pairs(&mut self) {
+        let p = self.plan;
+        let pin = |r| p.pins.iter().position(|q| q.r == r);
+        // Only the current of a measured element is that of its part.
+        let idle = |fet: usize| {
+            let e = &p.elements[fet];
+            e.measured.then(|| p.meter(e.cluster.expect("a pair is solved"), MeterKind::Idle(fet))).flatten()
+        };
+        let rows = p.pairs.iter().map(|x| {
+            format!(
+                "{{{}, {{{}}}, {{{}}}, {{{}}}, {}, {{{}}}, {{{}}}}}",
+                x.bridge,
+                join(&x.fets),
+                join(&x.pins.map(|r| number(pin(r)))),
+                join(&x.resistors.map(number)),
+                number(x.shunt),
+                join(&x.contacts.map(number)),
+                join(&x.fets.map(|fet| number(idle(fet))))
+            )
+        });
+        let rows: Vec<String> = rows.collect();
+        self.table("nh_pair_def", "pairs", &rows);
+    }
+
     fn meters(&mut self) {
         let p = self.plan;
         let mut rows = Vec::new();
@@ -224,6 +254,7 @@ impl Tables<'_, '_> {
                 MeterKind::Through(part) => ("THROUGH", part),
                 MeterKind::Amps(part) => ("AMPS", part),
                 MeterKind::Heat(part) => ("HEAT", part),
+                MeterKind::Idle(element) => ("IDLE", p.elements[element].part),
                 MeterKind::Steep(element) => ("STEEP", p.elements[element].part),
                 MeterKind::Stage(pin) => ("STAGE", p.pins[pin].r.part),
                 MeterKind::Source => ("SOURCE", 0),
@@ -382,7 +413,7 @@ impl Tables<'_, '_> {
     fn nets(&mut self) {
         let p = self.plan;
         let mut on: Vec<Vec<usize>> = vec![Vec::new(); p.numbers.net_count()];
-        // In the order of the design, which decides who is the first input.
+        // In the order of the design, which decides who is the first input with a supply.
         let listed = p.design.nets.iter().flat_map(|n| n.pins.iter().map(|r| p.numbers.pin(*r)));
         let loose = (0..p.pins.len()).filter(|i| p.pins[*i].net >= p.design.nets.len());
         for i in listed.chain(loose) {
@@ -390,7 +421,10 @@ impl Tables<'_, '_> {
         }
         let mut rows = Vec::new();
         for (n, pins) in on.iter().enumerate() {
-            let cell = pins.iter().find(|i| p.pin_def(p.pins[**i].r).kind.has_input());
+            // An instrument of the bench without a supply knows nothing of the levels here, nor when they count,
+            // and a comparator has levels of its own.
+            let doubt = |i: &&usize| (compares(p.pin_def(p.pins[**i].r)), p.pins[**i].high.is_none());
+            let cell = pins.iter().filter(|i| p.pin_def(p.pins[**i].r).kind.has_input()).min_by_key(doubt);
             let nominal = p.design.nets.get(n).filter(|n| n.kind == NetKind::Power).and_then(|n| n.volts).unwrap_or(0.0);
             rows.push(format!(
                 "{{{}, {}, {}, {nominal:?}, {}, {:?}}}",
@@ -492,7 +526,7 @@ impl Tables<'_, '_> {
             shared.extend(c.meters.clone().filter(|m| self.is_shared(p.meters[*m].kind)).map(|m| m as i64));
             let count = |fits: fn(MeterKind) -> bool| p.meters[c.meters.clone()].iter().filter(|m| fits(m.kind)).count();
             rows.push(format!(
-                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}}}",
+                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}, {:?}}}",
                 solvers[k],
                 strides[k],
                 c.at,
@@ -518,7 +552,8 @@ impl Tables<'_, '_> {
                 c.pins.len(),
                 c.pins.iter().filter(|i| p.pins[**i].guard != Guard::None).count(),
                 c.simple,
-                c.states
+                c.states,
+                c.still
             ));
             modal += (c.states > 0) as usize;
             terms += c.terms();
@@ -550,6 +585,7 @@ impl Tables<'_, '_> {
             ("params", p.numbers.param_count()),
             ("regulators", self.first.regulators),
             ("legs", self.first.legs),
+            ("pairs", p.pairs.len()),
             ("motors", self.first.motors),
             ("batteries", self.first.batteries),
             ("modals", p.clusters.iter().filter(|c| c.states > 0).count()),
@@ -558,6 +594,7 @@ impl Tables<'_, '_> {
         let tables = [
             ("cluster", "clusters"),
             ("element", "elements"),
+            ("pair", "pairs"),
             ("meter", "meters"),
             ("gauge", "gauges"),
             ("tie", "ties"),

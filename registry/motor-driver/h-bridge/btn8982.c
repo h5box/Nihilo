@@ -28,8 +28,9 @@ static const kind KIND = {
     .share = share,
 };
 
+/* Times and no `kind`: that has the address of a function, and a state goes on in another program. */
 typedef struct btn {
-    kind kind;
+    nh_time delay, later, dead, longer;
     bridge b;
     bool powered, awake;
     nh_time error_ends;
@@ -54,11 +55,10 @@ static void set_up(nh_part *p, btn *s) {
     }
     nh_time high_off = by_resistor(ohms, 2.4, 3.4, 9), low_off = by_resistor(ohms, 1.5, 2.4, 7);
     nh_time high_on = by_resistor(ohms, 3.4, 5.2, 15), low_on = by_resistor(ohms, 4.2, 6, 16);
-    s->kind = KIND;
-    s->kind.delay = low_off;
-    s->kind.later = high_off - low_off;
-    s->kind.dead = low_on - high_off;
-    s->kind.longer = high_on - low_off - s->kind.dead;
+    s->delay = low_off;
+    s->later = high_off - low_off;
+    s->dead = low_on - high_off;
+    s->longer = high_on - low_off - s->dead;
 }
 
 static void go_on(nh_part *p, btn *s) {
@@ -79,9 +79,14 @@ static void go_on(nh_part *p, btn *s) {
         nh_load(p, PIN_VS, 2.2e-3);
         set_up(p, s);
     }
-    bridge_ask(p, &s->kind, &s->b, nh_level(p, PIN_IN) ? HIGH : LOW, OFF);
+    kind k = KIND;
+    k.delay = s->delay;
+    k.later = s->later;
+    k.dead = s->dead;
+    k.longer = s->longer;
+    bridge_ask(p, &k, &s->b, nh_level(p, PIN_IN) ? HIGH : LOW, OFF);
     bool turned = s->b.chopping, high = s->b.is[0] == HIGH;
-    nh_time next = bridge_step(p, &s->kind, &s->b);
+    nh_time next = bridge_step(p, &k, &s->b);
     if (s->b.chopping && !turned)
         s->error_ends = now + 2 * TURNED;
     /* The solver knows a voltage of 12 V to within 6 mV, and that is an ampere here: the mean of
@@ -108,6 +113,8 @@ static void power(nh_part *p, void *state, bool on) {
     *s = (btn){.powered = on};
     bridge_off(p, &KIND, &s->b);
     nh_tune(p, ELEM_SENSE_AMPS, 0);
+    nh_pull(p, PIN_IN, NH_LOW);
+    nh_pull(p, PIN_INH, NH_LOW);
     go_on(p, s);
 }
 

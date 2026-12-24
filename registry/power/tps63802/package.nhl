@@ -1,0 +1,67 @@
+package "1.0.0"
+brief "Buck-boost converter 1.8 (once running 1.3) to 5.5 V to 1.8 to 5.2 V, 2 A, 11 uA at rest, 1.4 x 2.3 mm"
+use passive
+use model/buckboost
+
+// Texas Instruments SLVSEU9D (TPS63802), pages 4 to 16, 22 to 26 and 36. Typical values. The chip changes its frequency
+// from 1.4 to 2.1 MHz (figure 10-3) and has a mode with three phases where input and output are alike; here it is
+// 1.8 MHz always, and one end of the coil switches. From the figures: 3.9 A as the mean in the coil while it steps up,
+// 3.2 A while it steps down and less from an input below 2.5 V (10-2), a gain at FB with which 0.1 to 1 A cost about
+// 0.1 V (10-21 to 10-25), bursts between 0.4 and 1.6 % above the voltage, and the losses (10-5, 10-7): 0.7 nF charged
+// to the higher voltage in each period, and edges that cost 11 ns times voltage and current while it steps down, 13 ns
+// while it steps up. The 0.6 A of a burst are an estimate.
+// Left out: the thermal shutdown.
+part Tps63802 {
+    class regulator
+    brief "TPS63802DLAR, 2 A, VSON-HR-10"
+    pin 1 EN input vih 1.13V vil 0.97V absolute -0.3V..6V required
+    // High: always 1.8 MHz. Low: bursts with little load.
+    pin 2 MODE input vih 1.2V vil 0.4V absolute -0.3V..6V required
+    pin 3 AGND ground
+    pin 4 FB analog absolute -0.3V..6V required
+    pin 5 PG open-drain vih 1.2V vil 0.4V drive 200ohm max 1mA absolute -0.3V..6V
+    pin 6 VOUT power-out absolute -0.3V..6V required
+    // L1 and L2 may go from -3 to 9 V for less than 10 ns.
+    pin 7 L2 analog absolute ..6V required
+    pin 8 GND ground
+    pin 9 L1 analog absolute ..6V required
+    pin 10 VIN power-in operating 1.8V..5.5V absolute -0.3V..6V
+    need decoupling VIN 10uF within 3mm
+    need decoupling VOUT 22uF within 3mm
+    model {
+        bridge down VIN HALF GND hertz 1.8MHz ron_high 46mohm ron_low 30mohm vf 0.7V on 0
+        bridge up VOUT L2 GND hertz 1.8MHz ron_high 43mohm ron_low 18mohm vf 0.7V on 0
+        // Part of both switches: what flows through it is the current of the coil.
+        resistor sense HALF L1 ohms 1mohm
+        // Of the switches, an estimate.
+        capacitor node1 L1 GND farads 100pF esr 50ohm
+        capacitor node2 L2 GND farads 100pF esr 50ohm
+        load self VIN GND amps 45nA volts_min 1V
+        load held VOUT GND amps 0A volts_min 0.5V
+    }
+    behavior "buckboost.c" { symbol buckboost; supply VIN on 1.7V off 1.25V }
+    // 2 A at 3.3 V from 2.3 V, page 6, take 3.3 A at the input with the 88 % of figure 10-7.
+    rating { amps 3.3A; theta-ja 81C/W; junction -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS63802DLAR"; lcsc "C2845237"
+        cpl 270deg
+        price 0.9689USD; price 0.8184USD from 10; price 0.711USD from 30
+        price 0.6234USD from 100; price 0.5952USD from 500; price 0.5787USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps63802.pdf"
+    }
+    // The maker's land pattern, DLA0010A, 4223750/D.
+    footprint "VSON-HR-10" {
+        pad 1 rect 0.6mm x 0.25mm at -0.9mm 1mm
+        pad 2 rect 0.6mm x 0.25mm at -0.9mm 0.5mm
+        pad 3 rect 0.6mm x 0.25mm at -0.9mm 0mm
+        pad 4 rect 0.6mm x 0.25mm at -0.9mm -0.5mm
+        pad 5 rect 0.6mm x 0.25mm at -0.9mm -1mm
+        pad 6 rect 0.9mm x 0.25mm at 0.75mm -1mm
+        pad 7 rect 0.9mm x 0.25mm at 0.75mm -0.5mm
+        pad 8 rect 1.3mm x 0.25mm at 0.55mm 0mm
+        pad 9 rect 0.9mm x 0.25mm at 0.75mm 0.5mm
+        pad 10 rect 0.9mm x 0.25mm at 0.75mm 1mm
+        pin1 -1.5mm 1.3mm
+    }
+    body 2mm x 3mm x 1mm color "#202020"
+}

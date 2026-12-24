@@ -18,7 +18,7 @@ pub use report::Seen;
 pub use snapshot::Snapshot;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use story::{Outcome, PARAM, Step};
+use story::{Outcome, PARAM, Step, expected_faults};
 use wire::{Reader, Writer};
 
 /// What can be wrong with a part, see [`Session::break_part`].
@@ -119,7 +119,7 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 6;
+const PROTOCOL: u32 = 7;
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
@@ -377,9 +377,14 @@ impl Session {
         let story = self.story.clone().ok_or_else(|| wrong("no scenario has begun"))?;
         let answer = self.ask(Request::Finish, &Writer::default())?;
         let mut r = Reader(&answer);
-        let Some((checks, nodes)) = self.read_checks(&mut r, &story).and_then(|c| Some((c, self.read_nodes(r)?))) else {
+        let Some((mut checks, mut nodes)) = self.read_checks(&mut r, &story).and_then(|c| Some((c, self.read_nodes(r)?))) else {
             return Err(self.link.distrust());
         };
+        for (node, (n, _)) in nodes.iter_mut().enumerate() {
+            checks.extend(expected_faults(&self.known.design, &story.scenario.expects, node, n));
+        }
+        checks.sort_by_key(|(source, _)| *source);
+        let checks: Vec<_> = checks.into_iter().map(|(_, c)| c).collect();
         let faults = nodes.iter().flat_map(|(n, _)| &n.log).filter(|l| l.fault).count();
         Ok(SimReport {
             scenario: story.scenario.name.clone(),
@@ -392,8 +397,8 @@ impl Session {
         })
     }
 
-    /// In the order of the source, then by device.
-    fn read_checks(&self, r: &mut Reader, story: &Story) -> Option<Vec<nihilo_ir::CheckResult>> {
+    /// By device, each with its place in the source.
+    fn read_checks(&self, r: &mut Reader, story: &Story) -> Option<Vec<(usize, nihilo_ir::CheckResult)>> {
         let expects = &story.scenario.expects;
         let mut all = Vec::new();
         for node in 0..self.known.nodes {
@@ -402,8 +407,7 @@ impl Session {
                 all.push((seen.source, seen.verdict(expects.get(seen.source)?, node, story.origin, self.now)));
             }
         }
-        all.sort_by_key(|(source, _)| *source);
-        Some(all.into_iter().map(|(_, c)| c).collect())
+        Some(all)
     }
 
     fn read_nodes(&self, mut r: Reader) -> Option<Vec<(NodeReport, Vec<Seen>)>> {

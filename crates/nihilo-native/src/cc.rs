@@ -395,17 +395,28 @@ impl Cc {
         // `clang-18: error: linker command failed with exit code 1`, on Windows without `.exe`
         let program = Path::new(&self.clang).file_name().unwrap_or_default().to_string_lossy();
         let program = program.strip_suffix(".exe").unwrap_or(&program);
+        // What the linker of GNU says of an error has no word for that.
+        let mut bare: Vec<&str> = Vec::new();
         for line in text.lines() {
             if let (Some(user), Some(last)) = (line.strip_prefix(">>> referenced by "), diags.0.last_mut()) {
                 last.help.get_or_insert_with(|| format!("used in {user}"));
             }
             let own = line.strip_prefix(program).and_then(|l| l.strip_prefix(": error: "));
-            if own.is_some_and(|l| l.contains(" command failed ")) && !diags.0.is_empty() {
-                continue;
+            if own.is_some_and(|l| l.contains(" command failed ")) {
+                if !diags.has_errors() {
+                    diags.0.extend(bare.drain(..).map(|l| Diag::error("S010", l)));
+                }
+                if !diags.0.is_empty() {
+                    continue;
+                }
             }
             // fw/main.c:12:5: error: expected ';'
             let mark = [(": error: ", Severity::Error), (": fatal error: ", Severity::Error), (": warning: ", Severity::Warning)];
             let Some((at, message, severity)) = mark.iter().find_map(|(m, s)| line.split_once(m).map(|(a, b)| (a, b, *s))) else {
+                // /usr/bin/ld: main.o: in function `main':
+                // main.c:(.text+0x5): undefined reference to `nowhere'
+                let from = ["): ", "ld: "].iter().find_map(|m| Some(line.rfind(m)? + m.len()));
+                bare.extend(from.map(|at| &line[at..]).filter(|l| !l.ends_with(':')));
                 continue;
             };
             let mut d = Diag::new("S010", severity, message);

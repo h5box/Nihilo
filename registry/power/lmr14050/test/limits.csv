@@ -1,0 +1,22 @@
+# LMR14050, SNVSAA6A, March 2015
+# Limits that hang on another pin, or that the package has no word for:
+# Lmr14050 absolute BOOT: 6.5 V above SW, page 4
+# Lmr14050 operating BOOT: to 45V, page 4
+# Lmr14050 operating SW: -1V to 40V, page 4
+# Lmr14050 operating EN: 0V to 40V, page 4
+# Lmr14050 operating FB: 0V to 5V, page 4
+# Lmr14050 operating SS: 0V to 3V, page 4
+# Lmr14050 operating RT_SYNC: 0V to 3.3V, page 4
+part,what,pin,low,high,page
+Lmr14050,absolute,VIN,-0.3V,44V,4
+Lmr14050,absolute,EN,-0.3V,44V,4
+Lmr14050,absolute,BOOT,-0.3V,49V,4
+Lmr14050,absolute,FB,-0.3V,7V,4
+Lmr14050,absolute,SS,-0.3V,5V,4
+Lmr14050,absolute,RT_SYNC,-0.3V,3.6V,4
+Lmr14050,absolute,SW,-3V,44V,4
+Lmr14050,operating,VIN,4V,40V,4
+Lmr14050,amps,,,5A,1
+Lmr14050,theta-ja,,,42.5C/W,4
+Lmr14050,esd-hbm,,,2kV,4
+Lmr14050,junction,,-40C,150C,4

@@ -1,0 +1,58 @@
+package "1.0.0"
+brief "Fuel gauge for one lithium cell, I2C, tells the charge from the voltage alone, without a shunt"
+use model/regmap
+
+// Maxim Integrated 19-6171 Rev 7, pages 2 to 18. Typical values. It measures the cell at VDD.
+// ModelGauge is not published. What stands here is an estimate in its spirit: it holds a voltage at rest that follows
+// the measured one with a time of 20 minutes, and reads the charge off the curve that the cell of world/battery-pack
+// has too. So a load of seconds moves the percent hardly at all, an hour heals a wrong start, and a load of hours
+// makes it read too little, which the real one does not.
+// Left out: what RCOMP does, the custom model behind TABLE, the fast comparator at VRESET, so that a cell away for less
+// than a sample is not seen, and the sleep that begins when SDA and SCL stay low; the errors of the ADC and the clock.
+part Max17048 {
+    class sensor
+    brief "MAX17048G+T10, TDFN-8"
+    pin 1 CTG ground
+    // Inside not connected in this chip; the maker wants the cell there.
+    pin 2 CELL passive absolute -0.3V..12V
+    pin 3 VDD power-in operating 2.5V..4.5V absolute -0.3V..6V
+    pin 4 9 GND ground
+    // 0.4 V at 4 mA.
+    pin 5 ALRT open-drain vih 1.4V vil 0.5V drive 100ohm max 20mA absolute -0.3V..6V
+    pin 6 QSTRT input vih 1.4V vil 0.5V absolute -0.3V..6V required
+    pin 7 SCL input vih 1.4V vil 0.5V absolute -0.3V..6V
+    pin 8 SDA bidir vih 1.4V vil 0.5V drive 100ohm max 20mA absolute -0.3V..6V
+    port i2c I2C { sda SDA; scl SCL; address 0x36; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+    model {
+        load own VDD GND amps 23uA volts_min 1V
+        // Their pull-down tells it that the bus has been pulled out.
+        resistor pull1 SDA GND ohms 2Mohm
+        resistor pull2 SCL GND ohms 2Mohm
+    }
+    behavior "max17048.c" { symbol max17048; supply VDD on 2.3V off 2.2V }
+    driver "max17048_drv.c" "max17048_drv.h"
+    rating { ambient -40C..85C }
+    source {
+        maker "Maxim Integrated"; mpn "MAX17048G+T10"; lcsc "C2682616"
+        cpl 270deg
+        price 1.9292USD; price 1.6831USD from 10; price 1.5097USD from 30
+        price 1.3511USD from 100; price 1.1645USD from 500; price 1.1348USD from 1000
+        as-of "2026-12-24"; datasheet "https://cdn.sparkfun.com/assets/b/b/2/c/b/MAX17048.pdf"
+    }
+    // Reckoned from the maker's outline 21-0168, T822-3: leads of 0.25 mm every 0.5 mm, exposed pad 0.8 x 1.2 mm. The
+    // leads get pads that reach 0.35 mm beyond the body; the maker's land pattern 90-0065 was not at hand.
+    footprint "TDFN-8 2x2" {
+        pad 1 rect 0.7mm x 0.25mm at -1mm 0.75mm
+        pad 2 rect 0.7mm x 0.25mm at -1mm 0.25mm
+        pad 3 rect 0.7mm x 0.25mm at -1mm -0.25mm
+        pad 4 rect 0.7mm x 0.25mm at -1mm -0.75mm
+        pad 5 rect 0.7mm x 0.25mm at 1mm -0.75mm
+        pad 6 rect 0.7mm x 0.25mm at 1mm -0.25mm
+        pad 7 rect 0.7mm x 0.25mm at 1mm 0.25mm
+        pad 8 rect 0.7mm x 0.25mm at 1mm 0.75mm
+        pad 9 rect 0.8mm x 1.2mm at 0mm 0mm
+        pin1 -1.6mm 0.75mm
+    }
+    body 2mm x 2mm x 0.75mm color "#202020"
+}

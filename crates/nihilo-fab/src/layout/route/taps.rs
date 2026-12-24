@@ -86,7 +86,7 @@ impl Split {
             for (ux, uy, deep, broad) in
                 [(1.0, 0.0, pad.w, pad.h), (0.0, 1.0, pad.h, pad.w), (-1.0, 0.0, pad.w, pad.h), (0.0, -1.0, pad.h, pad.w)]
             {
-                let inwards = (ux * to_middle.0 + uy * to_middle.1) / to_middle.0.hypot(to_middle.1).max(1e-9);
+                let inwards = (ux * to_middle.0 + uy * to_middle.1) / nihilo_geom::length((to_middle.0, to_middle.1)).max(1e-9);
                 // Several of them leave side by side, beginning in the middle.
                 let lane = r.track_mm + r.clearance_mm;
                 let lanes = ((broad - r.track_mm).max(0.0) / 2.0 / lane) as i32;
@@ -138,7 +138,7 @@ impl Split {
                 Some(p.apply((pad.x, pad.y)))
             };
             if let (0, Some(from), Some(to)) = (ends, middle(t.pin), middle(t.at)) {
-                l.unrouted.push(Unrouted { net: *new, from, to });
+                l.unrouted.push(Unrouted::new(*new, from, to));
             }
         }
         let old = |net: &mut NetId| {
@@ -149,6 +149,9 @@ impl Split {
         l.tracks.iter_mut().for_each(|t| old(&mut t.net));
         l.vias.iter_mut().for_each(|v| old(&mut v.net));
         l.pours.iter_mut().for_each(|p| old(&mut p.net));
-        l.unrouted.iter_mut().for_each(|u| old(&mut u.net));
+        for u in &mut l.unrouted {
+            old(&mut u.net);
+            u.obstacle.iter_mut().flat_map(|o| &mut o.nets).for_each(old);
+        }
     }
 }

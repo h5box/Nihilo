@@ -52,7 +52,7 @@ pub fn cost(d: &Design, l: &Layout, bodies: &Bodies, devices: u32) -> CostReport
     let total_usd = parts_usd + extras.iter().map(|x| x.usd).sum::<f64>();
     let dates = lines.iter().filter(|b| b.usd.is_some()).filter_map(|b| b.source.as_of.clone());
     let as_of = dates.chain([oldest]).min();
-    CostReport { quantity: order.devices, lines, parts_usd, extras, total_usd, as_of }
+    CostReport { quantity: order.devices, lines, parts_usd, extras, total_usd, judged: None, as_of }
 }
 
 /// Everything but parts and screws: what the factory asks, and the printed plastic.

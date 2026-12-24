@@ -2,13 +2,13 @@
 
 mod cli;
 
-use cli::{Dir, codes, nihilo};
+use cli::{Dir, codes, nihilo, nihilo_with};
 use serde_json::Value;
 
 #[test]
 fn templates_start_clean() {
     let dir = Dir::new("templates");
-    for from in ["blank", "sentinel"] {
+    for from in ["blank", "sentinel", "lever"] {
         let made = nihilo(&dir.0, &["init", from, "--from", from]);
         assert_eq!(made["ok"], true, "{made:#}");
         let project = dir.0.join(from);
@@ -20,6 +20,25 @@ fn templates_start_clean() {
         assert_eq!(nihilo(&project, &["check", "--locked"])["ok"], true);
         assert_eq!(codes(&nihilo(&dir.0, &["init", from, "--from", from])), ["E001"]);
     }
+    // A machine with another name, and the names of its devices after it.
+    assert_eq!(nihilo(&dir.0, &["init", "seesaw", "--from", "lever"])["ok"], true);
+    let read = |file: &str| std::fs::read_to_string(dir.0.join("seesaw").join(file)).unwrap();
+    assert!(read("hw/main.nhl").contains("\nmachine Seesaw {"));
+    assert!(read("nihilo.toml").contains("\"seesaw\"") && read("tip/nihilo.toml").contains("\"seesaw-tip\""));
+
+    // What the registry has can be looked up there, and what belongs to one device names the devices.
+    let machine = dir.0.join("seesaw");
+    assert!(nihilo(&machine, &["explain", "sensor/sht40"])["result"].to_string().contains("Sht40"));
+    assert_eq!(codes(&nihilo(&machine, &["explain", "board.h"])), ["E002"]);
+    // A package without parts shows what firmware can include.
+    assert!(nihilo(&machine, &["explain", "sts_servo.h"])["result"].to_string().contains("firmware/sts-servo"));
+    let shown = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"))
+        .current_dir(&machine)
+        .args(["explain", "firmware/sts-servo"])
+        .output()
+        .unwrap();
+    let servo = String::from_utf8(shown.stdout).unwrap();
+    assert!(servo.contains("without a part") && servo.contains("---- sts_servo.h"), "{servo}");
 }
 
 #[test]
@@ -689,6 +708,10 @@ fn no_package_with_an_empty_chip() {
     let v = nihilo(&dir.0, &["fab"]);
     assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(false), vec!["C050", "C050"]));
     assert!(!dir.0.join("build/fab").exists());
+    // The board alone can be looked at.
+    let v = nihilo(&dir.0, &["fab", "--draft"]);
+    assert_eq!(v["ok"], true, "{v}");
+    assert!(v["result"]["coverage"].is_null() && v.to_string().contains("has no firmware yet"), "{v}");
 }
 
 /// Two controllers, two programs: compiled, checked and explained, but not simulated.
@@ -937,9 +960,20 @@ fn a_machine_is_played_as_a_whole() {
     let table = std::fs::read_to_string(dir.0.join("build/sim/falls/motion.csv")).unwrap();
     assert!(table.starts_with("time,pivot.angle,pivot.speed,pivot.torque\n0.000000,0.174533,"), "{}", &table[..200]);
 
-    // What nobody has looked at is not said to be good.
+    // The controller turns some milliwatts into heat on its small board, in a room of 25 C.
+    let warm = &runs[1]["checks"][1];
+    let celsius: f64 = warm["measured"].as_str().unwrap().split('C').next().unwrap().parse().unwrap();
+    assert!(warm["passed"] == true && (25.1..45.0).contains(&celsius), "{warm:#}");
+    assert!(codes(&v).is_empty() && runs[1]["not_judged"].as_array().unwrap().is_empty(), "{v:#}");
+    change("tip/mcu 0C..90C from 1s to 2s", "tip/mcu ..25C");
+    let v = nihilo(&dir.0, &["sim", "falls"]);
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(false), vec!["S001"]), "{v:#}");
+    // What nobody can look at is not said to be good: this terminal is not on the board.
+    change("tip/mcu ..25C", "hub/term 0C..90C");
+    let v = nihilo(&dir.0, &["sim", "falls"]);
     assert_eq!(codes(&v), ["S007"], "{v:#}");
-    assert_eq!(runs[1]["not_judged"], serde_json::json!(["expect temperature tip/mcu 0C..90C from 1s to 2s"]));
+    assert_eq!(v["result"]["runs"][0]["not_judged"], serde_json::json!(["expect temperature hub/term 0C..90C"]));
+    change("hub/term 0C..90C", "tip/mcu 0C..90C");
     assert!(runs[1]["checks"][0]["text"] == "expect angle pivot 55deg..60deg by 2s" && runs[1]["checks"][0]["passed"] == true);
 
     // A scenario says itself what it cut.
@@ -965,6 +999,33 @@ fn a_machine_is_played_as_a_whole() {
     assert_eq!((codes(&v), v["diagnostics"][0]["span"]["file"].as_str()), (vec!["S010"], Some("tip/fw/main.c")), "{v:#}");
 }
 
+/// It falls faster than it may as soon as somebody says how fast that is, and no attack is to blame.
+#[test]
+fn a_machine_is_attacked_as_a_whole() {
+    let dir = lever("machine-redteam");
+    let v = nihilo(&dir.0, &["redteam"]);
+    let attacks = v["result"]["attacks"].as_array().unwrap();
+    let names: Vec<&str> = attacks.iter().map(|a| a["name"].as_str().unwrap()).collect();
+    let of =
+        |sc: &str| ["cable lead", "wire lead.P1", "wire lead.P2", "wire lead.P4", "loose lead"].map(|a| format!("{a} in {sc}")).to_vec();
+    assert_eq!(names, [of("touched"), of("falls"), vec!["block pivot in falls".to_string()]].concat());
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec![]), "{v:#}");
+    let verdict = |name: &str| attacks[names.iter().position(|n| *n == name).unwrap()]["verdict"].as_str().unwrap();
+    assert_eq!([verdict("wire lead.P2 in touched"), verdict("loose lead in touched")], ["stuck", "unharmed"]);
+
+    let path = dir.0.join("hw/main.nhl");
+    let source = std::fs::read_to_string(&path).unwrap();
+    std::fs::write(&path, source.replacen("friction 0.02Nm", "friction 0.02Nm; speed 90deg/s", 1)).unwrap();
+    let v = nihilo(&dir.0, &["redteam", "block"]);
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec!["R013"]), "{v:#}");
+    let said = v["diagnostics"][0]["message"].as_str().unwrap();
+    assert!(said.contains("without any attack, in `falls`: pivot reaches") && said.contains("it may 90 deg/s"), "{said}");
+    assert_eq!(codes(&nihilo(&dir.0, &["redteam", "blok"])), ["E040"]);
+
+    std::fs::write(&path, source.split("scenario").next().unwrap()).unwrap();
+    assert_eq!(codes(&nihilo(&dir.0, &["redteam"])), ["E040"]);
+}
+
 /// The sample with two boards, a joint and a cable, and what is said of it when it is changed.
 #[test]
 fn a_machine_is_checked_as_a_whole() {
@@ -983,7 +1044,7 @@ fn a_machine_is_checked_as_a_whole() {
 
     // Both boards have what a device has, and the whole has not.
     assert_eq!(nihilo(&dir.0.join("tip"), &["check"])["ok"], true);
-    assert_eq!(codes(&nihilo(&dir.0, &["redteam"])), ["E002"]);
+    assert_eq!(codes(&nihilo(&dir.0, &["evolve"])), ["E002"]);
 
     // 141.6 g of arm with their middle at 100 mm and a board at 180 mm, in the range up to 60 degrees.
     let v = nihilo(&dir.0, &["motion"]);
@@ -1009,3 +1070,87 @@ fn a_machine_is_checked_as_a_whole() {
     let v = change("tip/hw/main.nhl", "touch: Button", "touch: Buton");
     assert_eq!((codes(&v), v["diagnostics"][0]["span"]["file"].as_str()), (vec!["E030"], Some("tip/hw/main.nhl")), "{v:#}");
 }
+
+/// Whoever has to change the board anyway hears at once what destroys the circuit on it.
+#[test]
+fn a_board_that_cannot_be_made_is_attacked_a_little() {
+    let dir = Dir::new("dear");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    let dear = text.replace("        quantity 10\n", "        quantity 10\n        cost 3USD\n");
+    assert_ne!(dear, text);
+    std::fs::write(&main, &dear).unwrap();
+    let said = nihilo(&dir.0, &["fab"]);
+    // Too dear, and what no spark went into.
+    assert_eq!(codes(&said), ["F030", "R009"], "{said:#}");
+    let first = &said["result"]["attacked_first"];
+    assert!(first["attacks"].as_u64().unwrap() >= 3 && first["harmful"] == 0, "{said:#}");
+    // Nobody may take a few attacks for all of them.
+    let missing: Vec<&str> = said["result"]["missing"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    assert_eq!(missing, ["attacks", "plan", "coverage"]);
+}
+
+/// What the attacks did does not hang on how the board is laid out, and a draft knows the currents
+/// that a run of the same source has shown.
+#[test]
+fn currents_of_a_run_move_the_board_and_nothing_else() {
+    let dir = Dir::new("currents");
+    let hardware = |amps: &str| with_hardware(&dir, &STRIP.replace("10A", amps));
+    hardware("10A");
+    let cache = dir.0.join("cache");
+    let run = |args: &[&str]| nihilo_with(&dir.0, args, &[("NIHILO_CACHE", cache.to_str().unwrap())]);
+    let note = |v: &serde_json::Value| {
+        let all = v["diagnostics"].as_array().unwrap();
+        all.iter().find(|d| d["code"] == "F031").map(|d| d["help"].as_str().unwrap().to_string())
+    };
+    let kept = |kind: &str| {
+        let program = std::fs::read_dir(cache.join(kind)).unwrap().next().unwrap().unwrap();
+        std::fs::read_dir(program.path()).unwrap().count()
+    };
+    let draft = run(&["fab", "--draft", "--effort", "1"]);
+    assert!(note(&draft).is_none() && draft["result"]["currents_known"] == false, "{draft:#}");
+    run(&["redteam"]);
+    let before = ["redteam", "attacks"].map(kept);
+    let made = run(&["fab", "--effort", "1"]);
+    assert_eq!(["redteam", "attacks"].map(kept), before);
+    assert!(note(&made).is_some_and(|help| help.contains("`net VIN 12V amps 10A`")), "{made:#}");
+    let draft = run(&["fab", "--draft", "--effort", "1"]);
+    assert!(note(&draft) == note(&made) && draft["result"]["currents_known"] == true, "{draft:#}");
+    // Another source may be about other currents.
+    hardware("9A");
+    assert!(note(&run(&["fab", "--draft", "--effort", "1"])).is_none());
+}
+
+const STRIP: &str = "use connector/screw-terminal
+use world/bench-supply
+use world/bench-load
+use passive
+
+device Strip {
+    net VIN 12V
+    net GND ground
+    in: Screw2
+    out: Screw2
+    in.P1 -- VIN
+    in.P2 -- GND
+    out.P1 -- VIN
+    out.P2 -- GND
+    VIN -- c: Cap(100nF) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- in.P1
+        supply.N -- in.P2
+        motor: BenchLoad
+        motor.P -- out.P1
+        motor.N -- out.P2
+    }
+    board { size 40mm x 30mm; test-points none; place in edge left; place out edge right }
+}
+
+scenario runs for 20ms {
+    set supply.volts 12V
+    set motor.amps 10A
+    expect volts VIN 11V..12.5V from 5ms
+}
+";

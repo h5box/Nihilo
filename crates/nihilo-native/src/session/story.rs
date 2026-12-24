@@ -3,7 +3,7 @@
 use super::wire::{Reader, Writer};
 use super::{Known, picoseconds, wrong};
 use crate::body::Moves;
-use nihilo_ir::{Action, CheckResult, Colors, Diag, Expect, Expectation, Range, Rgb, Scenario, Unit, format_si};
+use nihilo_ir::{Action, CheckResult, Colors, Design, Diag, Expect, Expectation, NodeReport, Range, Rgb, Scenario, Unit, format_si};
 
 /// Windows of voltages one device can watch at a time; `NH_WINDOWS`.
 const WINDOWS: usize = 64;
@@ -93,8 +93,10 @@ impl Known {
 
     fn expectations(&self, sc: &Scenario, w: &mut Writer) -> Result<(), Diag> {
         let mut windows = Vec::new();
-        w.u32(sc.expects.len());
-        for (source, e) in sc.expects.iter().enumerate() {
+        // Faults stand in the log, where expected_faults() looks for them.
+        let to_watch = || sc.expects.iter().enumerate().filter(|(_, e)| !matches!(e.check, Expectation::Fault { .. }));
+        w.u32(to_watch().count());
+        for (source, e) in to_watch() {
             let about = |d: Diag| d.at_opt(e.origin.as_ref());
             let c = self.check(e, sc.duration).map_err(about)?;
             let node = self.node(e.node).map_err(about)?;
@@ -138,6 +140,7 @@ impl Known {
         match &e.check {
             Expectation::Received { part, text: t, from, by } => text(RECEIVED, *part, t, *from, *by),
             Expectation::NotReceived { part, text: t, from, to } => text(NEVER_RECEIVED, *part, t, *from, *to),
+            Expectation::Fault { .. } => Err(wrong("a fault is not watched by the runtime")),
             Expectation::Volts { net, from, to, .. } => window(VOLTS, self.net(*net)?, *from, *to),
             Expectation::Amps { part, from, to, .. } => window(AMPS, self.part(*part)?, *from, *to),
             Expectation::Frequency { net, from, to, .. } | Expectation::Pulses { net, from, to, .. } => {
@@ -197,6 +200,35 @@ pub struct Outcome {
     b: f64,
 }
 
+/// What became of the faults that a scenario expects of device `node`. One that is expected becomes a remark.
+pub fn expected_faults(d: &Design, expects: &[Expect], node: usize, n: &mut NodeReport) -> Vec<(usize, CheckResult)> {
+    let mut out = Vec::new();
+    let mut excused = vec![false; n.log.len()];
+    for (source, e) in expects.iter().enumerate().filter(|(_, e)| e.node.is_none_or(|x| x == node)) {
+        let Expectation::Fault { part, text, from, by } = &e.check else { continue };
+        let path = &d.parts[*part].path;
+        let mut first = None;
+        for (l, excused) in n.log.iter().zip(&mut excused) {
+            if l.fault && l.part == *path && l.text.contains(text.as_str()) {
+                first.get_or_insert(l.at);
+                *excused |= l.at >= *from;
+            }
+        }
+        // A model says the same only once, so the first one decides.
+        let passed = first.is_some_and(|at| (*from..=*by).contains(&at));
+        let measured = match first {
+            Some(at) if passed => format!("reported at {}", moment(at)),
+            Some(at) => format!("only at {}", moment(at)),
+            None => "no such fault".into(),
+        };
+        out.push((source, CheckResult { text: e.text.clone(), node, passed, measured, at: first.or(Some(*by)), span: e.origin.clone() }));
+    }
+    for (l, _) in n.log.iter_mut().zip(excused).filter(|(_, excused)| *excused) {
+        l.fault = false;
+    }
+    out
+}
+
 impl Outcome {
     pub fn read(r: &mut Reader) -> Option<Outcome> {
         let source = r.u32()? as usize;
@@ -229,6 +261,7 @@ impl Outcome {
                 let measured = if self.a > 0.0 { early() } else { "not received".into() };
                 (passed, if decided { when } else { measured })
             }
+            Expectation::Fault { .. } => (false, "not looked for".into()),
             Expectation::NotReceived { .. } => (!decided, if decided { when } else { "not received".into() }),
             // It tells when the first right picture was seen, or the first wrong one of a window.
             Expectation::Lit { by, .. } | Expectation::Color { by, .. } => {
