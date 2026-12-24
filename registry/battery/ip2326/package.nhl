@@ -52,6 +52,7 @@ part Ip2326 {
     need decoupling VIN 10uF within 3mm
     need decoupling VSYS 22uF within 3mm
     need decoupling VOUT 10uF within 3mm
+    need decoupling BST to LX 100nF within 3mm
     model {
         bridge stage VSYS HALF PGND hertz 500kHz ron_high 59mohm ron_low 59mohm vf 0.7V on 0
         // Part of both switches: what flows through it is the current of the coil.
@@ -108,7 +109,7 @@ part Ip2326 {
         pad 23 rect 0.28mm x 0.8mm at -0.75mm 1.95mm
         pad 24 rect 0.28mm x 0.8mm at -1.25mm 1.95mm
         pad 25 rect 2.5mm x 2.5mm at 0mm 0mm
-        pin1 -2.6mm 1.25mm
+        pin1 -2.75mm 1.25mm
     }
     body 4mm x 4mm x 0.75mm color "#202020"
 }

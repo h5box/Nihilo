@@ -20,6 +20,7 @@ part Tps54202 {
     pin 5 EN input vih 1.21V vil 1.19V pull 4Mohm absolute -0.3V..7V
     pin 6 BOOT analog absolute -0.3V..37V required
     need decoupling VIN 10uF within 5mm
+    need decoupling BOOT to SW 100nF within 5mm
     model {
         bridge stage VIN HALF GND hertz 500kHz ron_high 143mohm ron_low 73mohm vf 0.8V on 0
         // Part of both switches: what flows through it is the current of the coil.

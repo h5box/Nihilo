@@ -23,7 +23,6 @@ device Wrong {
     u.GND -- GND
     u.PH -- SW
     u.BOOT -- BOOT
-    BOOT -- cboot: Cap(100nF) -- SW
     u.VSENSE -- FB
     u.EN -- UVLO
     u.SS -- SLOW -- css: Cap(10nF) -- GND
