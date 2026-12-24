@@ -209,6 +209,7 @@ impl Books<'_> {
             }
             Change::Ambient { celsius, until } => self.world.celsius.go(t, celsius, until),
             Change::Inject(net, what) => self.world.injected[net] = what,
+            Change::Turn { .. } => unimplemented!("these books know no motors"),
         }
     }
     fn on_count(&self) -> usize {

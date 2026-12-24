@@ -77,6 +77,51 @@ shutdown.
 
 **load** `i = amps · clamp(2 (vp - vm) / volts_min - 1, 0, 1)`: nothing up to half of `volts_min`.
 
+**bridge** Each switch is its resistance, with a diode beside it that has `vf` at 1 A and the
+resistance of the switch in series. With `on < 0.5` only the diodes are left. The high side is closed for
+the share `duty` around the middle of each period, periods are counted from time 0, and whoever
+closes waits `dead` longer than the other needs to open. New values count from the next period.
+
+In `Fast` a bridge from whose middle a coil or a motor leads on, directly or through resistors,
+does not switch. With `D = duty`, `d = dead · hertz`, current `i` out of the middle and `x`
+between high and low:
+
+```
+high = max(0, D - d)    low = max(0, 1 - D - d)    open = 1 - high - low
+vm   = high · x - (high · ron_high + low · ron_low) · i + open/2 · (e(i - r) + e(i + r))
+e(i) = -rise(i)             i ≥ s · z            the lower diode conducts
+     = x + rise(-i)         i ≤ -s · (1 - z)     the upper one does
+       and straight lines from both to e(0) = z · x
+s    = change of the current within `dead` for the voltage x
+```
+
+`r` is half of the ripple: both switches are open once at its lowest and once at its highest
+point. If the diode takes the current to zero before the next switch closes, the middle floats
+where the coil has no voltage, at the share `z`. The current of the supply follows from the energy: what
+the middle gets and what the resistances lose, `r²/3` for the ripple included.
+
+Bridges on one coil or motor take ripple from each other. They are the arms of a star with `n`
+arms (a coil has two, each with half of it):
+`r = x / (L · hertz) · (g(D,D) - Σ g(D,Dj) / n)` with `g(a,b) = min(a,b)/2 - a·b/2`.
+What the motor induces is left out of that. All of them are taken to have the same `hertz`.
+
+Within a round the current goes no further than to the next bend of `vm(i)`, which falls
+everywhere. Without that two rounds can send each other from one side of a steep piece to the other.
+
+**pmsm** From each terminal to a star point without a connection:
+
+```
+L di/dt = v - v_star - R · i - e        e_n = -(kt / 1.5) · w · sin(poles/2 · angle - n · 120°)
+torque  = -(kt / 1.5) · Σ i_n · sin(poles/2 · angle - n · 120°)
+```
+
+At angle 0 the magnets lie along phase u. Current across them, of amplitude `I`, gives `kt · I`.
+
+**dcmotor** `L di/dt = v - R · i - kt · w`, `torque = kt · i`.
+
+A shaft stands still at 0 until `nh_circuit_turn` says how it goes on. While a motor turns, its
+cluster never rests, and a step is at most 1/16 of an electrical turn.
+
 ## Pins
 
 - Output high: conductance `1/drive_ohms` (default 40 Ω) between the net and the

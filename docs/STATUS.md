@@ -57,8 +57,16 @@ before you run it, like any other program. `check` runs nothing of it.
 
 **Circuit.** The equations are in `crates/nihilo-native/rt/analog.md`.
 
-- The elements `npn`, `pnp`, `opamp`, `sense`, `bridge`, `battery`, `pmsm` and `dcmotor` have names
-  and parameters but no equations yet: a device that uses one is refused (`S014`).
+- The elements `npn`, `pnp`, `opamp`, `sense` and `battery` have names and parameters but no
+  equations yet: a device that uses one is refused (`S014`).
+- A `bridge` has no switching losses: none from its edges, from the charge of its transistors or
+  from the recovery of its diodes. Without `--exact` a bridge with a coil or a motor behind it does
+  not switch at all but has the mean voltage and heat of a period; then the coil and the motor
+  lack the heat of the ripple, and nothing shows its peaks. A converter and a servo
+  drive agree with switches in ngspice within 2 % in current and 5 % in heat; without a load the
+  heat of the converter, 36 mW, comes out a tenth too high.
+- A `pmsm` induces sines, has the same inductance in every direction and does not saturate; no
+  motor has cogging, friction or losses in its iron. Nothing turns its shaft yet: it stands still.
 - Tracks are ideal while the device runs: no resistance, no inductance, no reflections, no
   coupling from one to the next. Each pin adds 2 pF for its share of the trace.
 - A cable has resistance but no inductance. The moment of plugging in shows as several

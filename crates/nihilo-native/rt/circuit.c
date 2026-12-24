@@ -29,6 +29,10 @@
 /* A net to which nothing is connected keeps its voltage for a while, too. */
 #define LEAST_FARADS 1e-15
 #define LEAST_OHMS 1e-3
+/* Lowest forward voltage of the diodes in a bridge, V. */
+#define LEAST_VF 0.1
+#define TURN 6.283185307179586
+#define ROOT3_HALF 0.8660254037844386
 #define GUARD_VOLTS 0.65
 #define GUARD_SIEMENS 0.5
 #define LOAD_VOLTS 1.0
@@ -220,6 +224,8 @@ typedef struct cluster_state {
     int shy, wait; /* joining failed: plans of the supplies until it tries again */
     bool jumped;   /* something in it was changed at once */
     bool moving;   /* parameters are ramping */
+    bool busy;     /* it changes without being told: it moves, switches or turns */
+    double hertz;  /* of the fastest motor in it, electrically */
     bool driven;   /* a sine or a discharge acts on it */
     bool fed;      /* something is injected into it, or its meters still feel that */
     bool ideal;    /* no capacitor has series resistance or loses capacitance, */
@@ -471,6 +477,20 @@ typedef struct regulator_state {
     nh_time since;
 } regulator_state;
 
+/* A bridge that switches. It takes new values of its parameters when a period begins. */
+typedef struct leg_state {
+    double duty;
+    nh_time period, dead; /* 0: it is off, or has not begun */
+    int closed;           /* LOW_SIDE, HIGH_SIDE or NEITHER */
+    nh_time next;         /* when that changes, or NH_NEVER */
+} leg_state;
+enum { NEITHER, LOW_SIDE, HIGH_SIDE };
+
+typedef struct motor_state {
+    nh_time since;
+    double angle, speed; /* then: rad and rad/s of the shaft, which goes on in that way */
+} motor_state;
+
 typedef struct injection_state {
     nh_injection what;
     nh_time start, end;
@@ -572,6 +592,8 @@ static int queue_length(void) {
     X(part_state, part, nh_design.parts)                                                                               \
     X(load_state, load, nh_design.loads)                                                                               \
     X(regulator_state, regulator, nh_design.regulators)                                                                \
+    X(leg_state, leg, nh_design.legs)                                                                                  \
+    X(motor_state, motor, nh_design.motors)                                                                            \
     X(injection_state, injection, nh_design.nets)                                                                      \
     X(param_state, param, nh_design.params)                                                                            \
     X(int, switched, nh_design.parts)                                                                                  \
@@ -611,6 +633,7 @@ struct nh_circuit {
     uint64_t stamps;  /* given out */
     uint64_t solves;  /* calls of a solver */
     uint64_t work;    /* see nh_circuit_work() */
+    bool averaged;    /* bridges with a coil behind them do not switch, see analog.md */
     bool failed;
     bool silent; /* a copy that is only measured: no curves */
     char error[400];
@@ -828,6 +851,169 @@ static double soft_start(const nh_circuit *c, const nh_element_def *e, nh_time t
     return since < length ? since / length : 1;
 }
 
+/* ------------------------------------------------------ bridges and motors */
+
+/* Parameters of a bridge in the order of ElementKind::params(). */
+enum { LEG_DUTY, LEG_HERTZ, LEG_OHMS_HIGH, LEG_OHMS_LOW, LEG_VOLTS, LEG_DEAD, LEG_ON };
+
+static nh_time ramp_end(const nh_circuit *c, int element, nh_time t);
+
+static bool is_switching(const nh_circuit *c, const nh_element_def *e) {
+    return e->kind == NH_BRIDGE && !(c->averaged && e->choke >= 0);
+}
+
+/* The high side is closed in the middle of each period, and all periods of one length begin
+ * together, so that the legs of a motor are in step whenever their models set them. */
+static nh_time leg_period(const nh_circuit *c, const nh_element_def *e, nh_time t) {
+    return after(0, 1 / smaller(at_least(param_at(c, e->param + LEG_HERTZ, t), 1e-3), 1e11));
+}
+static double leg_duty(const nh_circuit *c, const nh_element_def *e, nh_time t) {
+    return smaller(larger(param_at(c, e->param + LEG_DUTY, t), 0), 1);
+}
+
+static void turn_leg(nh_circuit *c, int element, nh_time t) {
+    const nh_element_def *e = &nh_design.element[element];
+    leg_state *q = &leg_of(c)[e->slot];
+    if (param_at(c, e->param + LEG_ON, t) < 0.5) {
+        *q = (leg_state){.closed = NEITHER, .next = NH_NEVER};
+        return;
+    }
+    bool begins = q->period == 0 || t % q->period == 0 || q->next == NH_NEVER;
+    if (begins) {
+        q->duty = leg_duty(c, e, t);
+        q->period = leg_period(c, e, t);
+        q->dead = after(0, param_at(c, e->param + LEG_DEAD, t));
+    }
+    nh_time in = t % q->period, start = t - in;
+    if (q->duty == 0 || q->duty == 1) {
+        q->closed = q->duty == 0 ? LOW_SIDE : HIGH_SIDE;
+        q->next = NH_NEVER;
+        return;
+    }
+    nh_time off = (nh_time)((1 - q->duty) / 2 * (double)q->period), end = q->period - off;
+    /* The low side of the period before may still wait for its turn when this one begins. */
+    nh_time late = end + q->dead > q->period ? end + q->dead - q->period : 0;
+    nh_time edge[] = {earlier(late, off), off, earlier(off + q->dead, end), end, earlier(end + q->dead, q->period),
+                      q->period};
+    static const uint8_t closed[] = {NEITHER, LOW_SIDE, NEITHER, HIGH_SIDE, NEITHER, LOW_SIDE};
+    int i = 0;
+    while (edge[i] <= in)
+        i++;
+    q->closed = closed[i];
+    q->next = start + edge[i];
+    /* Nothing happens at the end of a period unless new values wait for it. */
+    bool waits = ramp_end(c, element, t) != NH_NEVER || q->duty != leg_duty(c, e, t) ||
+                 q->period != leg_period(c, e, t) || q->dead != after(0, param_at(c, e->param + LEG_DEAD, t));
+    if (i == 5 && late == 0 && !waits)
+        q->next += off;
+}
+
+/* What the coil or the motor behind some bridges makes of their switching. It is taken as a star
+ * whose arms have the voltages of the bridges, which all close their high side around the middle
+ * of a period: a coil has two arms, each with half of it. An arm without a bridge has a constant
+ * voltage, one whose bridge is off has no current. The current in an arm is the integral of its
+ * voltage less the mean of all, so the bridges take ripple from each other. */
+static void find_ripple(const nh_circuit *c, const nh_element_def *e, nh_time t, double duty, double hertz, nh_leg *l) {
+    const nh_element_def *choke = &nh_design.element[e->choke];
+    bool motor = choke->kind == NH_PMSM;
+    double henries = at_least(param_at(c, choke->param + (choke->kind == NH_INDUCTOR ? 0 : 1), t), 1e-15);
+    if (!motor)
+        henries /= 2;
+    int arms = motor ? 3 : 2, bridges = 1;
+    /* The integral up to the edge of this bridge, in volts and periods, and of the mean. */
+    double own = duty * (1 - duty) / 2, all = own, rest = 0;
+    for (int i = e->mate; &nh_design.element[i] != e; i = nh_design.element[i].mate) {
+        const nh_element_def *other = &nh_design.element[i];
+        if (param_at(c, other->param + LEG_ON, t) < 0.5) {
+            arms--;
+            continue;
+        }
+        double with = leg_duty(c, other, t);
+        all += smaller(with, duty) / 2 - with * duty / 2;
+        rest += with > duty ? 1 : with < duty ? 0 : duty;
+        bridges++;
+    }
+    arms = arms < 2 ? 2 : arms;
+    rest = (rest + duty * larger(arms - bridges, 0)) / (arms - 1);
+    l->swing = larger(own - all / arms, 0) / (henries * at_least(hertz, 1e-3));
+    l->slip = l->dead / 2 / at_least(hertz, 1e-3) * (arms - 1) / (arms * henries);
+    /* Not to the end: there nothing would limit the slope of the curve. */
+    l->rest = smaller(larger(rest, 0.02), 0.98);
+}
+
+/* What a bridge does on the average of a period. */
+static nh_leg even_leg(const nh_circuit *c, const nh_element_def *e, nh_time t, const double *p) {
+    double duty = smaller(larger(p[LEG_DUTY], 0), 1), hertz = larger(p[LEG_HERTZ], 0), gap = p[LEG_DEAD] * hertz;
+    nh_leg l = {.even = 1, .high = duty, .low = 1 - duty};
+    if (duty > 0 && duty < 1 && gap > 0) {
+        l.high = larger(duty - gap, 0);
+        l.low = larger(1 - duty - gap, 0);
+        l.dead = 1 - l.high - l.low;
+    }
+    l.ohms = l.high * at_least(p[LEG_OHMS_HIGH], LEAST_OHMS) + l.low * at_least(p[LEG_OHMS_LOW], LEAST_OHMS);
+    find_ripple(c, e, t, duty, hertz, &l);
+    return l;
+}
+
+/* Its diodes have the resistance of the switches beside them, which is not part of `vf`. */
+static nh_leg make_leg(const nh_circuit *c, const nh_element_def *e, nh_time t, const double *p, bool open) {
+    double high = at_least(p[LEG_OHMS_HIGH], LEAST_OHMS), low = at_least(p[LEG_OHMS_LOW], LEAST_OHMS);
+    double is = open ? 0 : nh_exp(-larger(p[LEG_VOLTS], LEAST_VF) / NH_VT);
+    nh_leg l = {0};
+    if (!open && !is_switching(c, e) && p[LEG_ON] >= 0.5) {
+        l = even_leg(c, e, t, p);
+    } else if (!open && is_switching(c, e)) {
+        l.per_high = leg_of(c)[e->slot].closed == HIGH_SIDE ? 1 / high : 0;
+        l.per_low = leg_of(c)[e->slot].closed == LOW_SIDE ? 1 / low : 0;
+    }
+    l.body_high = junction(is, 1, high);
+    l.body_low = junction(is, 1, low);
+    return l;
+}
+
+/* Turns of the magnetic field for each of the shaft. */
+static double pairs_of(const nh_circuit *c, const nh_element_def *e, nh_time t) {
+    return e->kind == NH_PMSM ? param_at(c, e->param + 3, t) / 2 : 0;
+}
+
+/* -sin(x - 2 pi n / 3) for n of 0 to 2, where x is the electrical angle of a motor at t: what a
+ * volt of amplitude induces in the phases, and the share of `kt` with which their amperes turn it. */
+static void phases_of(const nh_circuit *c, const nh_element_def *e, nh_time t, double out[3]) {
+    const motor_state *q = &motor_of(c)[e->slot];
+    double turns = (q->angle + q->speed * seconds(q->since, t)) * pairs_of(c, e, t) / TURN;
+    turns -= floor(turns);
+    double sine = nh_sin_turns(turns), cosine = nh_sin_turns(turns + 0.25);
+    out[0] = -sine;
+    out[1] = sine / 2 + cosine * ROOT3_HALF;
+    out[2] = sine / 2 - cosine * ROOT3_HALF;
+}
+
+/* The field of the magnets in phase u is strongest at angle 0. It induces its derivative. */
+static void induce(const nh_circuit *c, const nh_element_def *e, nh_time t, double *volts) {
+    const motor_state *q = &motor_of(c)[e->slot];
+    double kt = param_at(c, e->param + 2, t);
+    if (e->kind == NH_DCMOTOR) {
+        volts[0] = kt * q->speed;
+        return;
+    }
+    volts[0] = volts[1] = volts[2] = 0;
+    if (q->speed == 0)
+        return;
+    phases_of(c, e, t, volts);
+    for (int i = 0; i < 3; i++)
+        volts[i] *= kt / 1.5 * q->speed;
+}
+
+/* Has everything in a cluster that turns induce what it does at t. */
+static void follow_motors(nh_circuit *c, int k, nh_time t) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    for (int i = d->elements; i < d->elements + d->element_count; i++) {
+        const nh_element_def *e = &nh_design.element[i];
+        if (e->kind == NH_PMSM)
+            induce(c, e, t, ((nh_star *)(card_of(c) + e->card))->volts);
+    }
+}
+
 static void refresh(nh_circuit *c, int element, nh_time t) {
     const nh_element_def *e = &nh_design.element[element];
     if (e->cluster < 0)
@@ -889,6 +1075,23 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
                                    .iq = open ? 0 : at_least(p[5], 0),
                                    .ramp = soft_start(c, e, t)};
         break;
+    case NH_BRIDGE:
+        *(nh_leg *)card = make_leg(c, e, t, p, open);
+        break;
+    case NH_PMSM:
+        *(nh_star *)card = (nh_star){.henries = at_least(p[1], 1e-15), .ohms = open ? 1e12 : p[0]};
+        induce(c, e, t, ((nh_star *)card)->volts);
+        break;
+    case NH_DCMOTOR:
+        *(nh_rotor *)card = (nh_rotor){.henries = at_least(p[1], 1e-15), .ohms = open ? 1e12 : p[0]};
+        induce(c, e, t, &((nh_rotor *)card)->volts);
+        break;
+    case NH_NPN:
+    case NH_PNP:
+    case NH_OPAMP:
+    case NH_SENSE:
+    case NH_BATTERY:
+        break; /* refused before there is a table */
     }
 }
 
@@ -938,6 +1141,15 @@ static void examine(nh_circuit *c, int k) {
         }
     }
     s->moving = s->corner != NH_NEVER;
+    s->hertz = 0;
+    for (int i = d->elements; i < d->elements + d->element_count; i++) {
+        const nh_element_def *e = &nh_design.element[i];
+        if (is_switching(c, e))
+            s->corner = earlier(s->corner, leg_of(c)[e->slot].next);
+        if (e->kind == NH_PMSM)
+            s->hertz = larger(s->hertz, fabs(motor_of(c)[e->slot].speed) * pairs_of(c, e, s->at) / TURN);
+    }
+    s->busy = s->corner != NH_NEVER || s->hertz > 0;
     s->driven = false;
     for (int p = d->at; p < d->at + d->nodes; p++) {
         int net = nh_design.net_of[p];
@@ -4484,6 +4696,8 @@ static bool solve(nh_circuit *c, int k, nh_time end, bool euler, rails from, con
         past[i] = s->rate * x[i] + s->back * (x[i] - x1[i]);
     if (s->moving)
         follow_ramps(c, k, end);
+    else if (s->hertz > 0)
+        follow_motors(c, k, end);
     nh_step step = {.rate = s->rate,
                     .back = s->back,
                     .per_span = s->order ? 1 / s->span1 : 0,
@@ -4546,6 +4760,7 @@ static bool solve_group(nh_circuit *c, int k, nh_time end, bool euler, rails fro
 }
 
 static double coil_ohms(const nh_circuit *c, int position) {
+    /* The cards of coils and motors begin alike. */
     const nh_coil *coil = (const nh_coil *)(card_of(c) + nh_design.element[nh_design.coil_at[position]].card);
     return coil->dcr;
 }
@@ -4636,6 +4851,8 @@ static double foreseeable(const nh_circuit *c, double h) {
 static double longest_step(const nh_circuit *c, int k) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     double most = k ? REST_SECONDS : SUPPLY_SECONDS;
+    if (cluster_of(c)[k].hertz > 0)
+        most = smaller(most, 1 / (16 * cluster_of(c)[k].hertz));
     for (int i = 0; cluster_of(c)[k].fed && i < d->nodes; i++) {
         int net = nh_design.net_of[d->at + i];
         const injection_state *in = net < 0 ? 0 : &injection_of(c)[net];
@@ -4773,6 +4990,8 @@ static double solve_alone(nh_circuit *c, int k, nh_time end) {
     double *y = y_of(c) + at;
     set_formula(s, h, false);
     weigh_points(s, h, w);
+    if (s->hertz > 0)
+        follow_motors(c, k, end);
     for (int i = unknown; i < unknown + d->rails; i++)
         y[i] = supply_ahead(c, nh_design.tap_of[at + i], end);
     for (int i = 0; i < d->nodes; i++)
@@ -4828,7 +5047,7 @@ static double solve_alone(nh_circuit *c, int k, nh_time end) {
 /* As step_ahead(). */
 static bool step_alone(nh_circuit *c, int k, nh_time limit) {
     cluster_state *s = &cluster_of(c)[k];
-    double wanted = smaller(s->step, REST_SECONDS);
+    double wanted = smaller(s->step, longest_step(c, k));
     limit = earlier(limit, s->corner);
     for (;;) {
         nh_time end = earlier(within(s->at, wanted), limit);
@@ -5184,7 +5403,7 @@ static bool rests(nh_circuit *c, int k) {
     int n = group_size(c, k);
     for (int i = 0; i < n; i++) {
         const cluster_state *q = &cluster_of(c)[member(c, k, i)];
-        if (!q->still || q->moving || q->driven || q->order == 0)
+        if (!q->still || q->busy || q->driven || q->order == 0)
             return false;
     }
     if (!has_steady_supplies(c, k))
@@ -5915,7 +6134,7 @@ static bool rests_on(nh_circuit *c) {
     int n = nh_design.taps;
     double amps[n + 1], low[n + 1], high[n + 1], leak[n + 1];
     bool inside = true, lasting = false;
-    if (!c->eased || s->moving || s->driven || s->order == 0 || !is_plain(c) || is_touchy(c))
+    if (!c->eased || s->busy || s->driven || s->order == 0 || !is_plain(c) || is_touchy(c))
         return false;
     for (int i = 0; i < n; i++) {
         const tap_state *q = &tap_of(c)[i];
@@ -6001,7 +6220,7 @@ static bool settles(nh_circuit *c) {
         q->high = r.high;
         little &= due_soon(q) <= SOON * q->limit && fabs(q->owed) <= SOON / 2 * q->limit;
     }
-    if (!little || s->moving || s->driven || s->order == 0 || !is_plain(c) || (!c->probed && !probe(c)) || is_touchy(c))
+    if (!little || s->busy || s->driven || s->order == 0 || !is_plain(c) || (!c->probed && !probe(c)) || is_touchy(c))
         return false;
     if (!open_windows(c, amps, low, high) || !lie_down(c, shown))
         return false;
@@ -6415,6 +6634,14 @@ static void change_element(nh_circuit *c, int element, nh_time t) {
     if (k < 0)
         return;
     refresh(c, element, t);
+    /* Bridges with the same coil or motor share its ripple. */
+    const nh_element_def *e = &nh_design.element[element];
+    if (c->averaged && e->choke >= 0) {
+        int first = e->kind == NH_BRIDGE ? element : e->choke, i = first;
+        do
+            refresh(c, i, t);
+        while ((i = nh_design.element[i].mate) != first);
+    }
     examine(c, k);
 }
 
@@ -6563,6 +6790,9 @@ static void pass_corner(nh_circuit *c, int k) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     nh_time t = cluster_of(c)[k].at;
     jump(c, k);
+    for (int i = d->elements; i < d->elements + d->element_count; i++)
+        if (is_switching(c, &nh_design.element[i]) && leg_of(c)[nh_design.element[i].slot].next <= t)
+            turn_leg(c, i, t);
     follow_ramps(c, k, t);
     for (int p = d->at; p < d->at + d->nodes; p++) {
         int net = nh_design.net_of[p];
@@ -6689,8 +6919,13 @@ void nh_circuit_start(nh_circuit *c, nh_fidelity f, const double *param, double 
     for (int i = 0; i < nh_design.pins; i++)
         rewire(c, i);
     weigh_nets(c);
-    for (int i = 0; i < nh_design.elements; i++)
+    c->averaged = f == NH_FAST;
+    for (int i = 0; i < nh_design.elements; i++) {
+        const nh_element_def *e = &nh_design.element[i];
+        if (e->cluster >= 0 && is_switching(c, e))
+            turn_leg(c, i, 0);
         refresh(c, i, 0);
+    }
     for (int k = 0; k < nh_design.clusters; k++) {
         cluster_state *s = &cluster_of(c)[k];
         s->end = s->bend = s->piece = NH_NEVER;
@@ -6788,6 +7023,16 @@ void nh_circuit_load(nh_circuit *c, nh_time t, int pin, double amps) {
         set_part_load(c, d->load, t, amps);
 }
 
+/* A bridge that switches takes most new values when its next period begins. */
+static void tell_leg(nh_circuit *c, int element, nh_time t) {
+    const nh_element_def *e = &nh_design.element[element];
+    leg_state *q = &leg_of(c)[e->slot];
+    if (q->next == NH_NEVER || t % q->period == 0 || param_at(c, e->param + LEG_ON, t) < 0.5)
+        turn_leg(c, element, t);
+    else
+        q->next = earlier(q->next, t - t % q->period + q->period);
+}
+
 void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time end, bool tuned) {
     if (param < 0 || param >= nh_design.params || !is_number(value)) {
         fail(c, "element parameter %d of %d cannot be set to %g", param, nh_design.params, value);
@@ -6805,12 +7050,20 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
     bool hidden = q->covered && !tuned, same = now->end <= t && now->to == value;
     nh_ramp next = {
         .from = hidden ? ramp_at(&q->given, t) : ramp_at(now, t), .to = value, .start = t, .end = end > t ? end : t};
-    if (!hidden && !same && e->cluster >= 0)
-        disturb(c, e->cluster, t);
+    bool waits =
+        is_switching(c, e) && e->cluster >= 0 && leg_of(c)[e->slot].next != NH_NEVER && param - e->param != LEG_ON;
+    if (!hidden && !same && e->cluster >= 0) {
+        if (waits)
+            interrupt(c, e->cluster, t);
+        else
+            disturb(c, e->cluster, t);
+    }
     *(tuned ? &q->tuned : &q->given) = next;
     q->covered |= tuned;
     if (hidden || same)
         return;
+    if (is_switching(c, e) && e->cluster >= 0)
+        tell_leg(c, element, t);
     change_element(c, element, t);
     for (int i = 0; e->kind == NH_LDO && i < nh_design.watches; i++) {
         const nh_watch_def *d = &nh_design.watch[i];
@@ -6819,6 +7072,37 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
         interrupt(c, d->cluster, t);
         drop_forms(c, d->cluster);
     }
+}
+
+static const nh_element_def *motor_named(nh_circuit *c, int param) {
+    const nh_element_def *e =
+        param < 0 || param >= nh_design.params ? 0 : &nh_design.element[nh_design.param_element[param]];
+    if (e && (e->kind == NH_PMSM || e->kind == NH_DCMOTOR))
+        return e;
+    fail(c, "element parameter %d of %d belongs to no motor", param, nh_design.params);
+    return 0;
+}
+
+void nh_circuit_turn(nh_circuit *c, nh_time t, int param, double angle, double speed) {
+    const nh_element_def *e = motor_named(c, param);
+    if (!e || e->cluster < 0)
+        return;
+    if (!is_number(angle) || !is_number(speed)) {
+        fail(c, "a motor cannot turn at %g rad/s", speed);
+        return;
+    }
+    catch_up(c, t);
+    if (c->failed)
+        return;
+    motor_state *q = &motor_of(c)[e->slot];
+    /* Its currents go on without a jump, whatever it induces from now on. */
+    double off = fabs(q->angle + q->speed * seconds(q->since, t) - angle);
+    bool same = q->speed == speed && (speed == 0 || off < 1e-9);
+    if (!same)
+        interrupt(c, e->cluster, t);
+    *q = (motor_state){.since = t, .angle = angle, .speed = speed};
+    if (!same)
+        change_element(c, nh_design.param_element[param], t);
 }
 
 void nh_circuit_ambient(nh_circuit *c, nh_time t, double celsius, nh_time end) {
@@ -6915,6 +7199,33 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net) {
     double v = net_volts(copy, t, net);
     free(copy);
     return v;
+}
+
+/* What flows in one of the coils of a cluster at t. */
+static double coil_amps(const nh_circuit *c, nh_time t, int position) {
+    return value_at(c, nh_design.cluster_of[position], position, t);
+}
+
+double nh_circuit_torque(const nh_circuit *c, nh_time t, int param) {
+    if (param < 0 || param >= nh_design.params)
+        return 0;
+    const nh_element_def *e = &nh_design.element[nh_design.param_element[param]];
+    if ((e->kind != NH_PMSM && e->kind != NH_DCMOTOR) || e->cluster < 0)
+        return 0;
+    const cluster_state *s = &cluster_of(c)[e->cluster];
+    if (s->stale && s->at < t) {
+        nh_circuit *copy = planned_copy(c);
+        double torque = nh_circuit_torque(copy, t, param);
+        free(copy);
+        return torque;
+    }
+    double kt = param_at(c, e->param + 2, t), of[3], sum = 0;
+    if (e->kind == NH_DCMOTOR)
+        return kt * coil_amps(c, t, e->coil);
+    phases_of(c, e, t, of);
+    for (int i = 0; i < 3; i++)
+        sum += of[i] * coil_amps(c, t, e->coil + i);
+    return kt / 1.5 * sum;
 }
 
 double nh_circuit_ambient_now(const nh_circuit *c, nh_time t) {

@@ -72,6 +72,11 @@ void nh_circuit_load(nh_circuit *c, nh_time t, int pin, double amps);
 void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time end, bool tuned);
 void nh_circuit_ambient(nh_circuit *c, nh_time t, double celsius, nh_time end);
 
+/* A motor stands at angle 0 until this says how its shaft turns from t on: at `angle` then, rad,
+ * and with this speed, rad/s. It goes on like that until it is told again; whoever moves the
+ * shaft does so every few dozen microseconds. `param` is any parameter of the motor. */
+void nh_circuit_turn(nh_circuit *c, nh_time t, int param, double angle, double speed);
+
 typedef struct nh_injection {
     enum { NH_INJ_NONE, NH_INJ_SOURCE, NH_INJ_SINE, NH_INJ_DISCHARGE } kind;
     double volts;     /* source; offset of the sine; charge of the capacitor */
@@ -87,6 +92,8 @@ void nh_circuit_inject(nh_circuit *c, nh_time t, int net, const nh_injection *wh
 bool nh_circuit_level(const nh_circuit *c, int pin);
 double nh_circuit_volts(const nh_circuit *c, nh_time t, int net);
 double nh_circuit_ambient_now(const nh_circuit *c, nh_time t);
+/* What a motor applies to its shaft, N m. */
+double nh_circuit_torque(const nh_circuit *c, nh_time t, int param);
 
 /* -------------------------------------------------------- measurements */
 

@@ -136,6 +136,7 @@ impl<'d> Netlist<'d> {
             }
             Change::Load(pin, amps) => self.pin_course(pin, "load").go(t, amps, t, edge),
             Change::Param { param, value, until, .. } => self.params[param].go(t, value, until, edge),
+            Change::Turn { .. } => unimplemented!("circuit/switching.rs compares motors"),
             Change::Ambient { celsius, until } => self.ambient.go(t, celsius, until, edge),
             Change::Inject(net, what) => {
                 if let Some(last) = self.injections.iter_mut().rev().find(|i| i.2 == net) {

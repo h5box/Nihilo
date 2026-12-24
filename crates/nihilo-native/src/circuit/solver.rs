@@ -2,7 +2,7 @@
 //! out element by element in the order of elimination, so nothing is looked up
 //! and nothing that is zero is computed.
 
-use super::plan::{Cluster, MeterKind, NodeId, PlacedElement, Plan, TieKind, WatchKind};
+use super::plan::{Cluster, MeterKind, NodeId, PlacedElement, Plan, TieKind, WatchKind, currents};
 use nihilo_ir::ElementKind;
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -16,7 +16,10 @@ pub fn card_size(kind: ElementKind) -> usize {
         Capacitor => 3,
         Diode | Ldo => 10,
         Nmos | Pmos => 12,
-        Npn | Pnp | Opamp | Sense | Bridge | Battery | Pmsm | Dcmotor => 0,
+        Bridge => 20,
+        Dcmotor => 3,
+        Pmsm => 5,
+        Npn | Pnp | Opamp | Sense | Battery => 0,
     }
 }
 
@@ -226,7 +229,7 @@ impl Writer<'_, '_> {
             self.element(i, e, card, store, coil);
             card += card_size(e.kind);
             store += (e.kind == ElementKind::Capacitor) as usize;
-            coil += (e.kind == ElementKind::Inductor) as usize;
+            coil += currents(e.kind);
         }
         for (i, t) in plan.ties[c.ties.clone()].iter().enumerate() {
             let (a, b) = (self.end(t.from), self.end(t.to));
@@ -361,7 +364,66 @@ impl Writer<'_, '_> {
                 self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * d{i}"));
             }
             Nmos | Pmos => self.transistor(i, e, &ends, &typed("fet")),
-            Npn | Pnp | Opamp | Sense | Bridge | Battery | Pmsm | Dcmotor => unreachable!("refused in `circuit::source`"),
+            Bridge => {
+                self.out += &typed("leg");
+                let low = ends[2];
+                let guess = self.choke_amps(e);
+                let _ = writeln!(self.declare, "nh_twin p{i};\nnh_tread z{i} = {{{guess}, {{0, 0, 0}}, -1}};");
+                let _ = writeln!(self.evaluate, "p{i} = nh_switch(e{i}, {}, {}, &z{i});", across(a, low), across(b, low));
+                self.pieces.push(format!("nh_leg_zone(e{i}, {}, {}, &z{i}) == z{i}.zone", across(a, low), across(b, low)));
+                self.bent.plane(a, b, (a, b, low), &format!("p{i}.high"));
+                self.bent.plane(low, b, (a, b, low), &format!("p{i}.low"));
+                let _ = write!(
+                    self.finish,
+                    "const double d{i} = {};\nconst double o{i} = {};\n\
+                     const double i{i} = p{i}.high.g1 * d{i} + p{i}.high.g2 * o{i} + p{i}.high.k;\n\
+                     const double j{i} = p{i}.low.g1 * d{i} + p{i}.low.g2 * o{i} + p{i}.low.k;\n",
+                    across(a, low),
+                    across(b, low)
+                );
+                self.flow(e, 0, 1, &format!("i{i}"));
+                self.flow(e, 2, 1, &format!("j{i}"));
+                self.stress(i, e, &format!("(i{i} + j{i})"), &format!("d{i}"));
+                self.measure(MeterKind::Heat(e.part), true, &format!("(i{i} * (d{i} - o{i}) - j{i} * o{i})"));
+            }
+            Dcmotor => {
+                self.out += &typed("rotor");
+                let _ = writeln!(self.out, "const double g{i} = 1 / (e{i}->henries * s->rate + e{i}->ohms);");
+                let _ = writeln!(self.out, "const double k{i} = g{i} * (e{i}->henries * s->past[{coil}] - e{i}->volts);");
+                self.straight.line(a, b, &format!("g{i}"), Some(&format!("k{i}")));
+                let _ = write!(self.finish, "const double d{i} = {};\nconst double i{i} = g{i} * d{i} + k{i};\n", across(a, b));
+                let _ = writeln!(self.finish, "s->y[{coil}] = i{i};");
+                self.flow(e, 0, 1, &format!("i{i}"));
+                self.stress(i, e, &format!("i{i}"), &format!("d{i}"));
+                self.measure(MeterKind::Heat(e.part), true, &format!("e{i}->ohms * i{i} * i{i}"));
+            }
+            Pmsm => {
+                // The star point lies at the mean of the terminals, because neither the currents
+                // nor what turning induces have a sum. So each pair of terminals sees a third.
+                self.out += &typed("star");
+                let _ = writeln!(self.out, "const double g{i} = 1 / (e{i}->henries * s->rate + e{i}->ohms);");
+                let _ = writeln!(self.out, "const double t{i} = g{i} / 3;");
+                for (n, x) in ends.iter().enumerate() {
+                    let _ =
+                        writeln!(self.out, "const double k{i}_{n} = g{i} * (e{i}->henries * s->past[{}] - e{i}->volts[{n}]);", coil + n);
+                    self.straight.constant(*x, true, &format!("k{i}_{n}"));
+                    self.straight.line(*x, ends[(n + 1) % 3], &format!("t{i}"), None);
+                }
+                let _ = writeln!(self.finish, "const double n{i} = ({} + {} + {}) / 3;", volts(ends[0]), volts(ends[1]), volts(ends[2]));
+                for (n, x) in ends.iter().enumerate() {
+                    let _ = writeln!(self.finish, "const double i{i}_{n} = g{i} * ({} - n{i}) + k{i}_{n};", volts(*x));
+                    let _ = writeln!(self.finish, "s->y[{}] = i{i}_{n};", coil + n);
+                    let amps = format!("i{i}_{n}");
+                    self.measure(MeterKind::Draw(e.nodes[n]), true, &amps);
+                    if self.plan.is_supply_terminal(e, n) {
+                        self.measure(MeterKind::Amps(e.part), true, &amps);
+                    }
+                }
+                let _ = writeln!(self.finish, "const double q{i} = i{i}_0 * i{i}_0 + i{i}_1 * i{i}_1 + i{i}_2 * i{i}_2;");
+                self.stress(i, e, &format!("sqrt(q{i} * 2 / 3)"), &format!("({})", across(a, b)));
+                self.measure(MeterKind::Heat(e.part), true, &format!("e{i}->ohms * q{i}"));
+            }
+            Npn | Pnp | Opamp | Sense | Battery => unreachable!("refused in `circuit::source`"),
             Ldo => {
                 self.out += &typed("ldo");
                 let gnd = ends[2];
@@ -385,6 +447,21 @@ impl Writer<'_, '_> {
                 self.stress(i, e, &format!("i{i}"), &format!("(d{i} - o{i})"));
                 self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * (d{i} - o{i}) + j{i} * d{i}"));
             }
+        }
+    }
+
+    /// The forecast of the current that leaves the middle of a bridge through its coil or motor.
+    fn choke_amps(&self, e: &PlacedElement) -> String {
+        let c = self.this();
+        let Some(place) = e.choke.and_then(|x| c.coils.iter().position(|i| *i == x)) else { return "0".into() };
+        let first = c.nodes.len() + place;
+        let choke = &self.plan.elements[e.choke.unwrap()];
+        match (choke.kind, choke.nodes.iter().position(|n| *n == e.nodes[1])) {
+            (ElementKind::Pmsm, Some(phase)) => format!("s->y[{}]", first + phase),
+            (ElementKind::Inductor | ElementKind::Dcmotor, Some(0)) => format!("s->y[{first}]"),
+            (ElementKind::Inductor | ElementKind::Dcmotor, Some(1)) => format!("-s->y[{first}]"),
+            // Behind a resistor. The first round finds out.
+            _ => "0".into(),
         }
     }
 

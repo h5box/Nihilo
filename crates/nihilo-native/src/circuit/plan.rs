@@ -45,7 +45,7 @@ pub struct Cluster {
     /// characteristic bends.
     pub nodes: Vec<NodeId>,
     pub linear: usize,
-    /// Elements, by number, whose current is an unknown.
+    /// Elements, by number, whose currents are unknown, once for each current.
     pub coils: Vec<usize>,
     /// Supply nodes seen as fixed voltages.
     pub rails: Vec<NodeId>,
@@ -85,6 +85,11 @@ pub struct PlacedElement {
     pub cluster: Option<usize>,
     /// The one its part is measured at.
     pub measured: bool,
+    /// What keeps the current of a bridge flowing: a coil or a motor, by number. Of such a one:
+    /// the first bridge that leads to it.
+    pub choke: Option<usize>,
+    /// The next bridge with the same choke, round in a ring.
+    pub mate: Option<usize>,
 }
 
 pub struct PlacedPin {
@@ -300,7 +305,17 @@ impl<'d> Plan<'d> {
                     .collect();
                 let measured = index == 0 && self.behaviour_supply(part).is_none();
                 let harness = self.design.def(part).is_virtual();
-                self.elements.push(PlacedElement { part, index, kind: e.kind, harness, nodes, cluster: None, measured });
+                self.elements.push(PlacedElement {
+                    part,
+                    index,
+                    kind: e.kind,
+                    harness,
+                    nodes,
+                    cluster: None,
+                    measured,
+                    choke: None,
+                    mate: None,
+                });
             }
         }
     }
@@ -416,19 +431,19 @@ impl<'d> Plan<'d> {
         let mut touches: Vec<(NodeId, NodeId)> = Vec::new();
         let mut found = Vec::new();
         for e in &self.elements {
-            let (a, b) = match e.kind {
-                Nmos | Pmos => (e.nodes[0], e.nodes[2]),
-                Diode | Inductor | Switch => (e.nodes[0], e.nodes[1]),
-                _ => continue,
-            };
-            match (free(a), free(b)) {
-                (true, true) => strong.join(a, b),
-                (true, false) if supplies.contains(&b) => touches.push((a, b)),
-                (false, true) if supplies.contains(&a) => touches.push((b, a)),
-                (false, false) if a != b && supplies.contains(&a) && supplies.contains(&b) => {
-                    found.extend(e.nodes.iter().copied().filter(|n| free(*n)));
+            if !matches!(e.kind, Nmos | Pmos | Diode | Inductor | Switch | Bridge | Pmsm | Dcmotor) {
+                continue;
+            }
+            for (a, b) in e.kind.ways().iter().map(|(a, b)| (e.nodes[*a], e.nodes[*b])) {
+                match (free(a), free(b)) {
+                    (true, true) => strong.join(a, b),
+                    (true, false) if supplies.contains(&b) => touches.push((a, b)),
+                    (false, true) if supplies.contains(&a) => touches.push((b, a)),
+                    (false, false) if a != b && supplies.contains(&a) && supplies.contains(&b) => {
+                        found.extend(e.nodes.iter().copied().filter(|n| free(*n)));
+                    }
+                    _ => {}
                 }
-                _ => {}
             }
         }
         let mut ends: BTreeMap<usize, BTreeSet<NodeId>> = BTreeMap::new();
@@ -496,7 +511,14 @@ impl<'d> Plan<'d> {
         self.elements.sort_by_key(|e| (e.cluster.unwrap_or(usize::MAX), e.part, e.index));
         for (k, c) in self.clusters.iter_mut().enumerate() {
             c.elements = range_of(&self.elements, |e| e.cluster == Some(k));
-            c.coils = c.elements.clone().filter(|i| self.elements[*i].kind == ElementKind::Inductor).collect();
+            c.coils = c.elements.clone().flat_map(|i| std::iter::repeat_n(i, currents(self.elements[i].kind))).collect();
+        }
+        for i in 0..self.elements.len() {
+            if let Some(choke) = self.find_choke(i) {
+                self.elements[i].choke = Some(choke);
+                let first = *self.elements[choke].choke.get_or_insert(i);
+                self.elements[i].mate = if first == i { Some(i) } else { self.elements[first].mate.replace(i) };
+            }
         }
         for (number, p) in self.pins.iter().enumerate() {
             if let (true, Some((k, _))) = (has_cell(self.pin_def(p.r)), self.home[p.net]) {
@@ -506,6 +528,30 @@ impl<'d> Plan<'d> {
         for c in &mut self.clusters {
             c.pins.sort_by_key(|i| self.pins[*i].guard == Guard::None);
         }
+    }
+
+    /// The first coil or motor that the middle of a bridge leads to, directly or through
+    /// resistors.
+    fn find_choke(&self, bridge: usize) -> Option<usize> {
+        use ElementKind::*;
+        let e = &self.elements[bridge];
+        if e.kind != Bridge {
+            return None;
+        }
+        let ends = |n: NodeId| n == self.ground || e.nodes[0] == n || e.nodes[2] == n;
+        let mut nodes = vec![e.nodes[1]];
+        let mut next = 0;
+        while let Some(n) = nodes.get(next).copied() {
+            next += 1;
+            for (i, x) in self.elements.iter().enumerate().filter(|(_, x)| x.nodes.contains(&n)) {
+                match x.kind {
+                    Inductor | Pmsm | Dcmotor => return Some(i),
+                    Resistor => nodes.extend(x.nodes.iter().filter(|n| !ends(**n) && !nodes.contains(n)).copied().collect::<Vec<_>>()),
+                    _ => {}
+                }
+            }
+        }
+        None
     }
 
     /// Paths whose far end is no fixed voltage.
@@ -796,11 +842,20 @@ impl PlacedElement {
     /// loses capacitance under bias is a matter of values, so any may bend.
     pub fn bends(&self) -> bool {
         use ElementKind::*;
-        matches!(self.kind, Capacitor | Diode | Nmos | Pmos | Ldo | Load)
+        matches!(self.kind, Capacitor | Diode | Nmos | Pmos | Ldo | Load | Bridge)
     }
     /// The current grows exponentially with a voltage, somewhere.
     pub fn is_steep(&self) -> bool {
         matches!(self.kind, ElementKind::Diode | ElementKind::Nmos | ElementKind::Pmos)
+    }
+}
+
+/// Currents that go on by themselves in an element of this kind.
+pub fn currents(kind: ElementKind) -> usize {
+    match kind {
+        ElementKind::Inductor | ElementKind::Dcmotor => 1,
+        ElementKind::Pmsm => 3,
+        _ => 0,
     }
 }
 

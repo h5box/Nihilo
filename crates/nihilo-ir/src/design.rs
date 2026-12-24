@@ -393,8 +393,7 @@ impl ElementKind {
             | Self::Dcmotor => 2,
         }
     }
-    /// Pairs of terminals between which what it is there for can flow for long. The first is
-    /// where the current of the element is measured.
+    /// Pairs of terminals between which what it is there for can flow for long.
     pub fn ways(self) -> &'static [(usize, usize)] {
         match self {
             Self::Capacitor | Self::Opamp | Self::Sense => &[],
