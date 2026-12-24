@@ -264,9 +264,10 @@ impl Session {
         self.now as f64 / 1e12
     }
 
-    /// Gives up, with `S023`, after more than `at_once` events and `per_second` more for
-    /// each second since the start or the last `restore`. A broken device may swing faster
-    /// than anybody can wait for.
+    /// Gives up, with `S023`, after more work than `at_once`, and `per_second` more for each
+    /// second since the start or the last `restore`. The unit is that of `nh_circuit_work` in
+    /// `rt/nh_circuit.h`: a processor does about 50 million a second, but the count is the same
+    /// on all of them. A broken device may swing faster than anybody can wait for.
     pub fn allow(&mut self, at_once: f64, per_second: f64) -> Result<(), Diag> {
         let mut w = Writer::default();
         w.f64(finite("a limit", at_once)?);
@@ -274,13 +275,13 @@ impl Session {
         self.tell(Request::Allow, &w)
     }
 
-    /// Events per second since then, of all devices together.
+    /// Work per second since then, of all devices together.
     pub fn pace(&mut self) -> Result<f64, Diag> {
         let answer = self.ask(Request::Worked, &Writer::default())?;
         let mut r = Reader(&answer);
         match (r.u64(), r.u64()) {
             (Some(_), Some(since)) if since == self.now => Ok(0.0),
-            (Some(events), Some(since)) if since < self.now => Ok(events as f64 / ((self.now - since) as f64 / 1e12)),
+            (Some(work), Some(since)) if since < self.now => Ok(work as f64 / ((self.now - since) as f64 / 1e12)),
             _ => Err(self.link.distrust()),
         }
     }

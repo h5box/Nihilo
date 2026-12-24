@@ -617,23 +617,31 @@ static __attribute__((noinline)) void listen_again(nh_device *d) {
     }
 }
 
-nh_work nh_done = {.most = UINT64_MAX, .at_once = INFINITY};
+/* What an event takes besides the work of the circuit, in the unit of nh_circuit_work(). */
+#define EVENT_WORK 4
+/* So much of that a usual processor does in a second. */
+#define A_SECOND 5e7
+/* After so many events it is time to look whether they were too many. */
+#define LOOK 256
 
-void nh_allow(double at_once, double per_second) {
-    nh_done.at_once = at_once;
-    nh_done.per_second = per_second;
-    nh_done.most = 0;
+nh_work nh_done = {.at_once = INFINITY};
+
+uint64_t nh_worked(void) {
+    uint64_t all = nh_done.events * EVENT_WORK;
+    for (int i = 0; i < nh_nodes; i++) {
+        all += nh_circuit_work(nh_circuit_at(nh_device_at(i)));
+    }
+    return all - nh_done.before;
 }
 
 void nh_count_anew(void) {
-    nh_done.events = nh_done.most = 0;
+    nh_done.events = nh_done.before = 0;
+    nh_done.before = nh_worked();
     nh_done.since = nh_device_at(0)->now;
 }
 
 static __attribute__((noinline)) bool too_much(nh_time t) {
-    double most = nh_done.at_once + nh_done.per_second * (double)(t - nh_done.since) / NH_S;
-    nh_done.most = most < 1e18 ? (uint64_t)most : UINT64_MAX;
-    return nh_done.events > nh_done.most;
+    return (double)nh_worked() > nh_done.at_once + nh_done.per_second * (double)(t - nh_done.since) / NH_S;
 }
 
 /* Whoever has so much to do in so little time does not get on: a model that wants
@@ -647,7 +655,7 @@ static inline bool crowded(nh_device *d, nh_time t) {
     }
     d->events++;
     nh_done.events++;
-    return d->events > 1000000 || (nh_done.events > nh_done.most && too_much(t));
+    return d->events > 1000000 || (nh_done.events % LOOK == 0 && too_much(t));
 }
 
 static void give_up(nh_device *d, nh_due due) {
@@ -655,8 +663,8 @@ static void give_up(nh_device *d, nh_due due) {
     if (d->events > 1000000) {
         snprintf(many, sizeof many, "a million events within 10 us, the last at %.12g s", (double)d->now / NH_S);
     } else {
-        snprintf(many, sizeof many, "this would take too long: %llu events in %.4g s",
-                 (unsigned long long)nh_done.events, (double)(d->now - nh_done.since) / NH_S);
+        snprintf(many, sizeof many, "this takes too long: %.2g s of the device took %.2g s of a processor",
+                 (double)(d->now - nh_done.since) / NH_S, (double)nh_worked() / A_SECOND);
     }
     if (due == NH_CIRCUIT) {
         nh_give_up(d, "%s, and the circuit has more to come", many);

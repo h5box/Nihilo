@@ -64,7 +64,8 @@ void nh_core_run(nh_device *d, nh_time stop) {
     nh_core_stock(d, c);
     c->target = nh_cycle_of(c);
     c->budget = 0;
-    if (c->target == start && d->awake && !c->asleep && !d->stale && d->reach == nh_core_now(d)) {
+    bool still = c->target == start && d->awake && !c->asleep && !d->stale && d->reach == nh_core_now(d);
+    if (still && !nh_trouble()) {
         nh_die("`%s`: the translated firmware stands still at 0x%08x", nh_parts[nh_board.mcu].path, c->pc);
     }
     d->reach = nh_core_now(d);

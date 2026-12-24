@@ -768,7 +768,8 @@ static bool allow(reader *r) {
     if (!complete(r)) {
         return false;
     }
-    nh_allow(at_once, per_second);
+    nh_done.at_once = at_once;
+    nh_done.per_second = per_second;
     return true;
 }
 
@@ -776,7 +777,7 @@ static bool worked(reader *r) {
     if (!complete(r)) {
         return false;
     }
-    put_u64(nh_done.events);
+    put_u64(nh_worked());
     put_u64(nh_done.since);
     return true;
 }
