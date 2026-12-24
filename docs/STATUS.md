@@ -172,6 +172,9 @@ point. Closed chains and a base that moves cannot be said.
   lack the heat of the ripple, and nothing shows its peaks. A converter and a servo
   drive agree with switches in ngspice within 2 % in current and 5 % in heat; without a load the
   heat of the converter, 36 mW, comes out a tenth too high.
+- A converter whose diode is on the board leaves out pulses when little is asked for. Only `--exact` has the pauses: the
+  average goes on evenly, without the ripple of 5 V and 12 V that comes from them, and what it draws is that of the
+  pulses there would be. For the LMR16030 from 5 to 100 mA at 5 V that is within 11 % of `--exact`.
 - A `pmsm` induces sines, has the same inductance in every direction and does not saturate; no
   motor has cogging or losses in its iron; friction and inertia are what the model of the part says of its
   shaft. Motor and shaft hear of each other every 50 us, 20 us in `exact`: what happens faster in a motor whose
@@ -703,8 +706,9 @@ noticeably slower than the fastest, by 28 % at most in the tests. Nobody has tim
 is an inertia: no weight, no link that shakes another, a bus that loses frames or not but never delays them. After
 a fault each joint brakes for itself, so an arm leaves its way a little.
 
-The hub of the arm with six joints, `examples/arm6/hub`, is firmware without a board and without a program for its chip.
-It has moved three such joints and three simulated servos in tests on the host, without the weight of the arm.
+The hub of the arm with six joints, `examples/arm6/hub`, is a board and its firmware, checked and simulated with three
+real servos' models and three joints that are played: a wheel each, without motor and weight. It is not routed, not
+attacked and not built. `hub.c` has also moved three joints with their own firmware and calculated motors on the host.
 
 ## The page for people
 

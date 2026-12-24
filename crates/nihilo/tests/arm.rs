@@ -52,6 +52,16 @@ fn keeps_what_it_promises() {
     assert_eq!(v["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] != "note").count(), 0, "{v:#}");
 }
 
+/// The board that joins three joints on CAN to three servos: all six arrive together, and the stop cuts both
+/// supplies.
+#[test]
+fn the_hub_moves_six_and_stops_them() {
+    let dir = Dir::new("arm-hub");
+    copy(&Path::new(ROOT).join("examples/arm6/hub"), &dir.0);
+    let v = nihilo(&dir.0, &["sim"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+}
+
 /// Two servos with the same number, as they come out of the box. It is no scenario of the device: the
 /// servos fight each other, and no board helps their levels.
 #[test]

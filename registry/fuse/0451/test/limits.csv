@@ -7,3 +7,10 @@ Fuse0451,watts,,,,-
 Fuse0451,theta-ja,,,,-
 Fuse0451,ambient,,-55C,125C,4
 Fuse0451,esd-hbm,,,,-
+Fuse0451015,amps,,,15A,2
+Fuse0451015,peak-amps,,,,-
+Fuse0451015,volts,,,65V,2
+Fuse0451015,watts,,,,-
+Fuse0451015,theta-ja,,,,-
+Fuse0451015,ambient,,-55C,125C,4
+Fuse0451015,esd-hbm,,,,-
