@@ -1,0 +1,65 @@
+package "1.0.0"
+brief "Converter of 24 bits with an amplifier and current sources for bridges, thermocouples and RTDs, on SPI"
+use passive
+
+// TI SBAS501B (February 2015): pages 4 to 8 (limits, levels, times, currents), 3 (pins), 18 to 42.
+//
+// AVSS belongs to ground here: this part is not for two analog supplies. CLK goes to ground for the
+// oscillator inside. SPI mode 1, CS and DIN have no pull resistors.
+part Ads1220 {
+    class other
+    brief "ADS1220, 4 inputs, 24 bits, gain 1 to 128, 5 to 2000 results a second, TSSOP-16"
+    cell in { supply DVDD; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..; leakage 10uA }
+    // 0.2 of the supply at 3 mA is the worst that is guaranteed.
+    cell out { supply DVDD; over-supply 0.3V; absolute -0.3V..; drive 220ohm; max 10mA }
+    cell ana { supply AVDD; over-supply 0.3V; absolute -0.3V.. }
+    pin 1 SCLK input cell in required
+    pin 2 CS input cell in required
+    pin 3 CLK input cell in required
+    pin 4 5 GND ground
+    pin 6 AIN3 analog cell ana
+    pin 7 AIN2 analog cell ana
+    pin 8 REFN0 analog cell ana
+    pin 9 REFP0 analog cell ana
+    pin 10 AIN1 analog cell ana
+    pin 11 AIN0 analog cell ana
+    pin 12 AVDD power-in operating 2.3V..5.5V absolute -0.3V..7V
+    pin 13 DVDD power-in operating 2.3V..5.5V absolute -0.3V..7V
+    pin 14 DRDY output cell out
+    pin 15 DOUT output cell out
+    pin 16 DIN input cell in required
+    port spi SPI { sck SCLK; mosi DIN; miso DOUT; cs CS }
+    need decoupling AVDD 100nF within 5mm
+    need decoupling DVDD 100nF within 5mm
+    stimulus offset 0V -30uV..30uV "error at the input with a gain of 1"
+    stimulus gain 0 -0.001..0.001 "error of the amplification"
+    model {
+        load into_ain0 AVDD AIN0 amps 0A volts_min 0.9V
+        load into_ain1 AVDD AIN1 amps 0A volts_min 0.9V
+        load into_ain2 AVDD AIN2 amps 0A volts_min 0.9V
+        load into_ain3 AVDD AIN3 amps 0A volts_min 0.9V
+        load into_refp0 AVDD REFP0 amps 0A volts_min 0.9V
+        load into_refn0 AVDD REFN0 amps 0A volts_min 0.9V
+        // The burn-out currents. How near to ground they reach is not said; an estimate.
+        load out_ain0 AIN0 GND amps 0A volts_min 0.1V
+        load out_ain1 AIN1 GND amps 0A volts_min 0.1V
+        load out_ain2 AIN2 GND amps 0A volts_min 0.1V
+        load out_ain3 AIN3 GND amps 0A volts_min 0.1V
+        switch psw AIN3 GND ron 3.5ohm
+    }
+    rating { theta-ja 99.5C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    behavior "ads1220.c" { symbol ads1220; supply DVDD on 2V off 1.8V }
+    driver "ads1220_drv.c" "ads1220_drv.h"
+    source {
+        maker "Texas Instruments"; mpn "ADS1220IPWR"; lcsc "C48263"; cpl 270deg
+        price 2.2959USD; price 1.9839USD from 10; price 1.7638USD from 30
+        price 1.5635USD from 100; price 1.4715USD from 500; price 1.4337USD from 1000
+        datasheet "https://www.ti.com/lit/ds/symlink/ads1220.pdf"
+        as-of "2026-12-24"
+    }
+    footprint "TSSOP-16" {
+        dual 16 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm
+        pin1 -3.2mm 2.9mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

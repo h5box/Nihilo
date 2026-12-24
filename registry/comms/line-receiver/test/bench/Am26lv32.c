@@ -16,6 +16,10 @@ int main(void) {
     bench_volts(b, PIN_VCC, 3.3);
     bench_wire(b, PIN_G, NH_HIGH);
     bench_wire(b, PIN_GN, NH_HIGH);
+    /* Open pairs. */
+    bench_volts(b, PIN_2A, 0.1);
+    bench_volts(b, PIN_3A, 0.1);
+    bench_volts(b, PIN_4A, 0.1);
     bench_power(b, true);
     /* 0.2 V are enough anywhere between -7 V and 7 V. */
     CHECK(answers(b, -6.8, -7) == NH_HIGH && answers(b, -7, -6.8) == NH_LOW);

@@ -1,0 +1,12 @@
+# JST XH CONNECTOR. The sheet numbers the contacts and names none; that pin 1 lies where the package has
+# it was read twice, the rest of this table was not.
+part,pad,name,kind
+Xh2,1,P1,passive
+Xh2,2,P2,passive
+Xh3,1,P1,passive
+Xh3,2,P2,passive
+Xh3,3,P3,passive
+Xh4,1,P1,passive
+Xh4,2,P2,passive
+Xh4,3,P3,passive
+Xh4,4,P4,passive

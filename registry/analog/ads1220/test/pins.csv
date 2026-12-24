@@ -1,0 +1,18 @@
+part,pad,name,kind
+# TI SBAS501B (Rev. B, February 2015), page 3, PW TSSOP-16. Of pins with two names the first; AVSS and DGND are GND: AVSS may be a negative supply, which this part does not have
+Ads1220,1,SCLK,input
+Ads1220,2,CS,input
+Ads1220,3,CLK,input
+Ads1220,4,GND,ground
+Ads1220,5,GND,ground
+Ads1220,6,AIN3,analog
+Ads1220,7,AIN2,analog
+Ads1220,8,REFN0,analog
+Ads1220,9,REFP0,analog
+Ads1220,10,AIN1,analog
+Ads1220,11,AIN0,analog
+Ads1220,12,AVDD,power-in
+Ads1220,13,DVDD,power-in
+Ads1220,14,DRDY,output
+Ads1220,15,DOUT,output
+Ads1220,16,DIN,input

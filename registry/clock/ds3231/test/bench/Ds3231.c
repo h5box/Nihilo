@@ -35,6 +35,12 @@ static void at_first(void) {
     get(b, 0, in, 19);
     for (int i = 0; i < 19; i++)
         CHECK(in[i] == expected[i]);
+    /* 32 kHz at first; a square wave where the control register asks for one. */
+    CHECK_NEAR(bench_hertz(b, PIN_CLK32, NULL), 32768, 0);
+    PUT(b, 0x0e, 0x18);
+    CHECK_NEAR(bench_hertz(b, PIN_INT, NULL), 8192, 0);
+    PUT(b, 0x0e, 0x1c);
+    CHECK_NEAR(bench_hertz(b, PIN_INT, NULL), 0, 0);
     /* Two's complement, a quarter of a degree: -10.25 C. */
     bench_stimulus(b, STIM_TEMPERATURE, -10.25);
     PUT(b, 0x0e, 0x3c);
