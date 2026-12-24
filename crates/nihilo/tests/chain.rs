@@ -3,7 +3,7 @@
 
 mod cli;
 
-use cli::{Dir, codes, nihilo};
+use cli::{Dir, codes, nihilo, nihilo_with};
 use serde_json::Value;
 use std::path::Path;
 
@@ -35,7 +35,28 @@ fn from_nothing_to_an_order_and_back() {
 
     // What was not verified is not ordered.
     assert_eq!(codes(&nihilo(&project, &["deploy"])), ["F040"]);
-    fine(nihilo(&project, &["fab"]));
+    let cache = dir.0.join("cache");
+    let fab = || fine(nihilo_with(&project, &["fab"], &[("NIHILO_CACHE", cache.to_str().unwrap())]));
+    fab();
+
+    // A comment moves every place in the source and is nothing about the device: what took
+    // minutes is known, and the factory gets the same.
+    let kept = ["runs", "layout", "redteam", "attacks", "plan", "coverage"];
+    let kept = || {
+        kept.map(|kind| {
+            let program = std::fs::read_dir(cache.join(kind)).unwrap().next().unwrap().unwrap();
+            std::fs::read_dir(program.path()).unwrap().count()
+        })
+    };
+    let made = ["test/plan.json", "test/jig.md", "report/coverage.json", "electronics/sentinel-gerber.zip", "firmware/sentinel.bin"];
+    let made = || made.map(|file| std::fs::read(project.join("build/fab").join(file)).unwrap());
+    let first = (kept(), made());
+    let main = project.join("hw/main.nhl");
+    std::fs::write(&main, format!("// A line more.\n{}", std::fs::read_to_string(&main).unwrap())).unwrap();
+    fab();
+    assert_eq!(kept(), first.0);
+    assert!(made() == first.1);
+
     let ready = fine(nihilo(&project, &["deploy"]));
     assert_eq!(ready["result"]["state"], "waiting for a person");
     let fab = project.join("build/fab");
@@ -81,7 +102,7 @@ fn from_nothing_to_an_order_and_back() {
     copy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry"), &registry);
     let package = registry.join("sensor/sht40/package.nhl");
     std::fs::write(&package, std::fs::read_to_string(&package).unwrap() + "\n// Another one.\n").unwrap();
-    let updated = cli::nihilo_with(&project, &["deploy"], &[("NIHILO_REGISTRY", registry.to_str().unwrap())]);
+    let updated = nihilo_with(&project, &["deploy"], &[("NIHILO_REGISTRY", registry.to_str().unwrap())]);
     assert_eq!(updated["ok"], false, "{updated:#}");
     assert_eq!(std::fs::read_to_string(project.join("nihilo.lock")).unwrap(), lock);
     fine(deploy());

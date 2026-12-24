@@ -736,13 +736,15 @@ follow: the attacks, and if they change nothing in the circuit, test plan, jig a
 test is worth. Whatever the stages found out is on the page `build/view.html`, with or
 without a package.
 
-Layouts, runs of scenarios, attacks and the verdicts of `evolve` can be repeated to the last
-digit, so `build/cache` keeps each under the hash of all it follows from, this very program
-included (`nihilo_lab::kept`). A change of the board plays no scenario again, a change of
-one scenario only that one, and neither firmware nor scenarios route anything again. All
-kinds have room for 256 MB each; what has not been used for longest goes first. Whatever is
-kept there carries a hash of its own: what a full disk, a crash or a hand has changed is made
-again.
+Layouts, runs of scenarios, attacks, the test of finished boards with what it finds and the
+verdicts of `evolve` can be repeated to the last digit, so `build/cache` keeps each under
+the hash of all it follows from, this very program included (`nihilo_lab::kept`). A change
+of the board plays no scenario again, a change of one scenario only that one, and neither
+firmware nor scenarios route anything again. Of the attacks each is kept as soon as it is
+over, so that whoever was interrupted goes on where he was; the places in the source at
+which findings point are not kept but found again. All kinds have room for 1 GB each; what
+has not been used for longest goes first. Whatever is kept there carries a hash of its own:
+what a full disk, a crash or a hand has changed is made again.
 
 The package is written beside the old one and then takes its place, completely or not at
 all: not while any stage reports an error, a scenario fails or an attack does more than it
