@@ -36,14 +36,20 @@ Certain = follows from source and datasheet. Likely = needs an assumption that i
   An energy balance by hand gives 60-100 W for the pump at full speed, which agrees.
 - **When.** Where nothing takes the energy: a laboratory supply, a diode or an ideal-diode in the supply, a battery whose
   protection has opened - and the plug pulled at speed, which is UNDERVOLTAGE and thus the very path. With a battery that takes
-  8-10 A it does not happen.
-- **What to do.** While the angle is known (OVERVOLTAGE, UNDERVOLTAGE, TOO_HOT) do not short, keep regulating with iq = 0 and
-  id = -20 A: that burns 1.5*R*I^2 = 30 W in the windings and gives nothing back; `supply()` (joint.c:154-169) does it already. With
-  an unknown angle (ENCODER, ANGLE) short only as long as no phase passes `amps_max`, and once one did, stay off while the bus is
-  above `volts_soft`: at 20 rad/s the motor makes 9.5 V between two wires, less than the bus, so a coasting motor feeds nothing back.
-  A short without any limit gives nothing back either, but is 78 A, and the driver trips at 0.13 V / 2.1 mohm = 62 A when hot.
-  Test: `test_fast_brake` (crates/nihilo-native/tests/joint/tests.c:634) looks at current and speed only, and the bench has 1000 uF
-  (bench.c:32). Run it with 310 uF, `gives_only = true`, and a limit for the bus.
+  about 6 A back it does not happen.
+- **What to do.** OVERVOLTAGE and UNDERVOLTAGE do not belong to the short: let `reaction()` return `wanted` for them as it does for
+  SILENCE. DAMP goes through `drive()` and `supply()` (joint.c:154-169, 243-252), and that burns the surplus with up to 20 A along the
+  magnets (1.5*R*I^2 = 30 W) and gives nothing back. Calculated from 32 V: the bus then stays below 33.9 V as drawn, 32.0 V with
+  the repair of finding 2, for 0.02 to 0.3 kg m2. The price: 0.1 kg m2 goes from 20 to about 6 rad/s in a second instead of a third of
+  one; who wants more needs a brake resistor with a transistor on the bus. TOO_HOT the same way (`amps_allowed` may be 0 there: it
+  coasts). With an unknown angle (ENCODER, ANGLE) short only as long as no phase passes `amps_max`, and once one did, stay off
+  while the bus is above `volts_soft`: at 20 rad/s the motor makes 9.5 V between two wires, less than the bus, so a coasting motor
+  feeds nothing back. A short without any limit gives nothing back either, but is 78 A, and the driver trips at 0.13 V / 2.1 mohm =
+  62 A when hot.
+  Test that fails today: `test_fast_brake` (crates/nihilo-native/tests/joint/tests.c:634) looks at current and speed only. Add
+  `B.gives_only = true` and look at `B.highest_bus`: the bench models the diodes already. With its own numbers (1000 uF, 600 rad/s,
+  2e-3 kg m2, no clamp) I calculate 41 V after 2 ms and 146 V after 50 ms. I did not run the bench itself. Then set its 1000 uF
+  (bench.c:32) to the 310 uF of the board.
 - **How sure.** Certain that it pumps. Likely that the clamp dies (needs a supply that takes nothing back and more than about
   0.02 kg m2 at more than about 10 rad/s).
 
@@ -74,8 +80,9 @@ Certain = follows from source and datasheet. Likely = needs an assumption that i
   `rules` nor `copper 70um`, and the tool pours ground only (docs/FAB.md:234), so VBUS and the phases are tracks and nothing else.
 - **Where.** main.nhl:136-188, 272-282; crates/nihilo-ir/src/design.rs:649-650.
 - **Why.** Onderdonk: 0.2 mm of 35 um melts at 6 A (the current of the calibration, main.c:69) after 0.11 s, at 10 A after 41 ms, at
-  20 A after 10 ms; 0.4 mm at 20 A after 41 ms. (The current of a phase is an amplitude; at standstill it is direct current.) IPC-2221, outer layer, +20 K: 10 A amplitude (7.1 Arms) needs 2.9 mm of 35 um or
-  1.5 mm of 70 um; 20 A for good (14.1 Arms) 7.6 mm or 3.8 mm; VBUS at 10 A direct current 4.7 mm or 2.4 mm.
+  20 A after 10 ms; 0.4 mm at 20 A after 41 ms. IPC-2221, outer layer, +20 K: 10 A amplitude (7.1 Arms)
+  needs 2.9 mm of 35 um or 1.5 mm of 70 um; 20 A for good (14.1 Arms) 7.6 mm or 3.8 mm; 10 A of direct current (VBUS, or a phase at
+  standstill) 4.7 mm or 2.4 mm.
   The judgement of the heat will complain about some of this, but at 4.88 A only: the scenarios ask for 2 Nm, for 0.1 s, and heat is
   the average of a scenario (docs/STATUS.md:232). At 10 A there is 4.2 times that heat, at 20 A 17 times.
 - **What to do.** Name the nets (`PHASE_U` ..., `SOURCE_U` ...) and give them a voltage, or on top of `claude/nihilo-layers`
@@ -171,11 +178,11 @@ Certain = follows from source and datasheet. Likely = needs an assumption that i
 ### 11. Smaller
 
 - a. **Thermistor of the motor** (main.nhl:198-202): its wires come from inside a motor with 24 V windings and go straight to a pin of the
-  controller, without series resistor or clamp; and they are to be soldered to test pads of 1 mm without a hole. 10 kohm in series
-  (behind the 100 nF), two plated holes. Certain that it is unprotected; how often it hurts is open.
+  controller, without series resistor or clamp; and they are to be soldered to test pads of 1 mm without a hole. 10 kohm between the
+  wire (where `rmotor` ends) and the pin, the 100 nF and a clamp at the pin; two plated holes. Certain that it is unprotected; how
+  often it hurts is open.
 - b. **Ground of the bus plug** (main.nhl:234, 239): if the minus of the XT30 opens or mates later than plus, the whole motor current returns through
-  P4 of the JST GH (1 A) and the cable to the neighbour or the hub. Fuse or PTC there, or a common mode choke, or an isolated bus; at least a line in the
-  manual. Likely.
+  P4 of the JST GH (1 A) and the cable to the neighbour or the hub. A PTC in P4, or an isolated bus; at least a line in the manual. Likely.
 - c. **duty_max 0.95** (main.c:38-39): the comment counts 2.5 us for the amplifiers, but the sample is taken in the middle, 1.25 us after the
   edge, less dead time and delay; at 40 V/V the amplifier needs 1.2 us to 1 % (p.16). 2-5 % error at the highest duty. 0.93, or 20 V/V as in 5.
   Certain by calculation.
@@ -185,12 +192,12 @@ Certain = follows from source and datasheet. Likely = needs an assumption that i
 - e. **The emergency stop is one channel** (main.nhl:118-127): one gate, one wire. A cut wire is safe; a wire that touches 3.3 V is not noticed,
   and the joint does not brake when stopped, the arm falls. Say it in the manual; no claim of a safety category. Certain.
 - f. **Edges at the gate** (main.nhl:122-124): 10 kohm into the 80 pF of the ESD diode is a slope of about 0.5 us/V; SN74LVC1G08 wants 10 ns/V at 3.3 V
-  (p.5). It may chatter when the line switches. A gate with Schmitt inputs costs the same. Certain against the datasheet, harmless likely.
+  (p.5). It may chatter while the line switches. A gate with Schmitt inputs avoids it. Certain against the datasheet; probably harmless.
 - g. **cfly** (main.nhl:106): 100 nF, the datasheet asks for 47 nF (p.9, 36, 75). Certain; what it does is not said there.
 - h. **Comment main.nhl:108** "260 mA up and 520 mA down": IDRIVE is connected nowhere, and open is 120/240 mA (p.15-16). The value itself is good for
   these transistors (p.65-66 uses it for 83 nC; Qg 89 nC): change the comment, not the board. Certain.
 - i. **Model of the driver** (drv8323.c:37-40, 195-203): nFAULT goes low 50 us after ENABLE in the model. Fig. 8-35 (p.51) shows it high until up to
-  400 us. The simulation trips the brake input earlier than the real part. With the diode of finding "fixed" this does not matter any more.
+  400 us. The simulation trips the brake input earlier than the real part. With the diode at main.nhl:134 this does not matter any more.
   Certain.
 
 
