@@ -33,11 +33,11 @@ pub struct Writing {
 type Line = (Point, Point);
 
 /// Strokes that touch each other: a letter, or a part of one.
-struct Piece {
+struct Piece<'f> {
     lines: Vec<Line>,
     width: f64,
-    /// The file says so.
-    of_part: bool,
+    /// Designator of the part that the file says it belongs to.
+    part: Option<&'f str>,
 }
 
 /// Strokes side by side in one letter, or in one row, with the pieces they come from.
@@ -102,14 +102,14 @@ pub fn read(image: &Image, layer: Layer) -> Vec<Writing> {
     static LETTERS: OnceLock<Letters> = OnceLock::new();
     let letters = LETTERS.get_or_init(Letters::new);
     let pieces = pieces(image);
-    let runs = || pieces.chunk_by(|a, b| a.width == b.width && a.of_part == b.of_part && near(a, b));
+    let runs = || pieces.chunk_by(|a, b| a.width == b.width && a.part == b.part && near(a, b));
     let mut found: Vec<Read> = runs().flat_map(|run| letters.in_turn(run, layer)).collect();
     if is_ours(image) {
         let longest = found.iter().filter(|r| r.writing.exact).max_by_key(|r| r.writing.readings.len());
         let height = longest.map_or(DesignRules::default().silk_text_mm, |r| r.writing.height);
-        let texts = |run: &[Piece]| match run[0].of_part {
-            true => letters.in_turn(run, layer),
-            false => letters.in_any(run, layer, Order::Ours(height)),
+        let texts = |run: &[Piece]| match run[0].part {
+            Some(_) => letters.in_turn(run, layer),
+            None => letters.in_any(run, layer, Order::Ours(height)),
         };
         found = runs().flat_map(texts).collect();
     } else if found.is_empty() || !found.iter().all(|r| r.writing.exact) {
@@ -150,6 +150,13 @@ impl Read {
     /// Of a letter: exact ones are worth more.
     fn weight(&self) -> usize {
         if self.writing.exact { 3 } else { 2 }
+    }
+
+    /// Our own letters, and not strokes of a drawing that are all alike.
+    fn is_word(&self) -> bool {
+        let mut letters = self.writing.text.chars().filter(|c| c.is_alphanumeric());
+        let first = letters.next();
+        self.writing.exact && letters.any(|c| Some(c) != first)
     }
 
     /// In steps that make a difference.
@@ -194,7 +201,7 @@ fn bounds(lines: &[Line]) -> Rect {
     Rect::around(lines.iter().flat_map(|l| [l.0, l.1])).expect("a piece has strokes")
 }
 
-fn pieces(image: &Image) -> Vec<Piece> {
+fn pieces(image: &Image) -> Vec<Piece<'_>> {
     let mut out: Vec<Piece> = Vec::new();
     let mut open = false;
     for o in &image.objects {
@@ -206,15 +213,15 @@ fn pieces(image: &Image) -> Vec<Piece> {
             open = false;
             continue;
         }
-        let of_part = image.label(o).part.is_some();
+        let part = image.label(o).part.as_deref();
         let points = crate::geometry::points(edge);
         for w in points.windows(2) {
             let line = (w[0], w[1]);
             let meets = |l: &Line| segments(l.0, l.1, line.0, line.1) < 0.3 * width;
-            let touches = |p: &Piece| p.width == *width && p.of_part == of_part && p.lines.iter().rev().take(STROKES).any(meets);
+            let touches = |p: &Piece| p.width == *width && p.part == part && p.lines.iter().rev().take(STROKES).any(meets);
             match out.last_mut().filter(|p| open && touches(p)) {
                 Some(p) => p.lines.push(line),
-                None => out.push(Piece { lines: vec![line], width: *width, of_part }),
+                None => out.push(Piece { lines: vec![line], width: *width, part }),
             }
             open = true;
         }
@@ -224,7 +231,7 @@ fn pieces(image: &Image) -> Vec<Piece> {
 }
 
 /// Puts pieces together that touch, wherever they stand in the file.
-fn whole(pieces: &[Piece]) -> Vec<Piece> {
+fn whole<'f>(pieces: &[Piece<'f>]) -> Vec<Piece<'f>> {
     let mut grid = Grid::new(0.5);
     let mut before: Vec<usize> = Vec::new();
     let mut joined = Joined::new(pieces.len());
@@ -248,7 +255,7 @@ fn whole(pieces: &[Piece]) -> Vec<Piece> {
 }
 
 /// What can be letters, those of one pen together.
-fn by_width(mut pieces: Vec<Piece>) -> Vec<Vec<Piece>> {
+fn by_width(mut pieces: Vec<Piece<'_>>) -> Vec<Vec<Piece<'_>>> {
     pieces.retain(|p| small(p) && p.lines.len() <= STROKES);
     pieces.sort_by(|a, b| a.width.total_cmp(&b.width));
     let mut out: Vec<Vec<Piece>> = Vec::new();
@@ -517,17 +524,47 @@ impl Letters {
         Letters { glyphs: ours.chain(OTHERS.iter().map(Glyph::other)).collect() }
     }
 
-    /// Reads pieces that follow each other in the file: all in the one direction that
-    /// says most.
+    /// Reads pieces that follow each other in the file: in the direction that says most,
+    /// and texts in our letters that stand in another one.
     fn in_turn(&self, run: &[Piece], layer: Layer) -> Vec<Read> {
-        let read = angles(run).into_iter().map(|rot| self.lines(run, rot, layer, Order::InTurn));
+        let read: Vec<Vec<Read>> = angles(run).into_iter().map(|rot| self.lines(run, rot, layer, Order::InTurn)).collect();
         // More letters are better, exact ones best, then what is most alike, then what
         // stands upright.
         let worth = |w: &Vec<Read>| {
             let count = w.iter().map(|r| r.writing.readings.len() * r.weight()).sum::<usize>();
             (count, Reverse(w.iter().map(Read::doubt).max()), w.iter().filter(|r| r.upright()).count())
         };
-        read.first_max(worth).unwrap_or_default()
+        let Some(best) = (0..read.len()).first_max(|i| worth(&read[*i])) else { return Vec::new() };
+        let (mut found, mut others) = (Vec::new(), Vec::new());
+        for (i, reads) in read.into_iter().enumerate() {
+            if i == best { found = reads } else { others.extend(reads.into_iter().filter(Read::is_word)) }
+        }
+        others.sort_by_key(|r| Reverse((r.writing.readings.len(), r.upright())));
+        for r in others {
+            let meets = |f: &Read| f.pieces.iter().any(|i| r.pieces.contains(i));
+            if !found.iter().any(|f| f.writing.exact && meets(f)) {
+                found.retain(|f| !meets(f));
+                found.push(r);
+            }
+        }
+        if found.is_empty() {
+            return found;
+        }
+        // What stood in the way of a text is read now.
+        let mut used = vec![false; run.len()];
+        found.iter().flat_map(|r| &r.pieces).for_each(|i| used[*i] = true);
+        let mut from = 0;
+        for part in used.chunk_by(|a, b| a == b) {
+            if !part[0] {
+                for mut r in self.in_turn(&run[from..from + part.len()], layer).into_iter().filter(Read::is_word) {
+                    r.pieces.iter_mut().for_each(|i| *i += from);
+                    found.push(r);
+                }
+            }
+            from += part.len();
+        }
+        found.sort_by_key(|r| r.pieces.iter().min().copied());
+        found
     }
 
     /// Reads pieces that may be texts in many directions: the best one first, then the
@@ -903,6 +940,20 @@ mod tests {
             let file = drawn(&[("R4", (10.0, 10.0), 90.0, 1.0), ("R 5", (10.0, next), 90.0, 1.0)], Layer::Top);
             let found: Vec<String> = read(&file, Layer::Top).into_iter().map(|w| w.text).collect();
             assert_eq!(found, ["R4", "R 5"], "{gap} mm");
+        }
+    }
+
+    #[test]
+    fn designators_of_neighbours() {
+        // From the side the 1 of the first is a dash in front of the second.
+        let texts = [("Q1", (39.18, 36.75), 0.0, 1.0), ("R3", (40.0, 38.54), 90.0, 1.0), ("U3", (41.19, 36.75), 0.0, 1.0)];
+        let part = |t: &(&str, Point, f64, f64)| format!("%TO.C,{}*%\n{}", t.0, file(&strokes(&[*t], Layer::Top)).replace("M02*\n", ""));
+        let all = texts.iter().map(part).collect::<String>() + "M02*\n";
+        // Others do not say what belongs to which part.
+        let bare = file(&strokes(&texts, Layer::Top));
+        for file in [all.clone(), HEADER.to_string() + &all, bare] {
+            let found = read(&crate::gerber::read(&file), Layer::Top);
+            assert_eq!(found.iter().map(|w| (w.text.as_str(), w.rot)).collect::<Vec<_>>(), [("Q1", 0.0), ("R3", 90.0), ("U3", 0.0)]);
         }
     }
 

@@ -113,6 +113,18 @@ fn the_sentinel_through_kicad() {
     }
 }
 
+/// Three designators in two directions side by side.
+#[test]
+fn a_crowded_device() {
+    let old = design(&source(250));
+    let Some(l) = laid_out(&old) else { return };
+    back("crowded", &old, &l, &factory_files(&old, &l)).unwrap_or_else(|e| panic!("{e}"));
+    match through_kicad("crowded", &old, &l, 0) {
+        None => println!("KiCad is not installed: nothing compared"),
+        Some(result) => drop(result.unwrap_or_else(|e| panic!("{e}"))),
+    }
+}
+
 /// `cargo test --release -p nihilo-decompile --test factory -- --ignored --nocapture`;
 /// NIHILO_SEEDS=10..20 picks devices.
 #[test]
