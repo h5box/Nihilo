@@ -1,0 +1,111 @@
+ESP-ROM:esp32c3-api1-20210207
+Build:Feb  7 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0xd (SPI_FAST_FLASH_BOOT)
+Saved PC:0x403804d2
+spi0_clock 196867
+spi0_user2 1879048195
+missing_line_least 287
+missing_line_most 1164
+done
+gone_of_9 9 0 0 0 0 0 0 0 0
+gone_of_9_first_used_again 9 0 0 0 0 0 0 0 0
+gone_of_9_fourth_used_again 9 0 0 0 0 0 0 0 0
+done
+dividend 0
+divisor 1
+divu 2177
+div 2177
+remu 2177
+divu_use 2241
+dividend 1
+divisor 1
+divu 2177
+div 2177
+remu 2177
+divu_use 2241
+dividend 77
+divisor 7
+divu 2049
+div 2049
+remu 2049
+divu_use 2113
+dividend 7
+divisor 77
+divu 1793
+div 1793
+remu 1793
+divu_use 1857
+dividend 65535
+divisor 3
+divu 2113
+div 2113
+remu 2113
+divu_use 2177
+dividend 2147483647
+divisor 3
+divu 2113
+div 2113
+remu 2113
+divu_use 2177
+dividend -1
+divisor 1
+divu 2177
+div 2177
+remu 2177
+divu_use 2241
+dividend -1
+divisor -1
+divu 193
+div 2177
+remu 193
+divu_use 257
+dividend -2147483648
+divisor -1
+divu 193
+div 2177
+remu 193
+divu_use 257
+dividend 5
+divisor 0
+divu 2241
+div 2241
+remu 2241
+divu_use 2305
+done
+every_4000_least_idle 3998
+most 4002
+every_4000_least_dividing 3946
+most 4042
+every_4000_least_missing_lines 2358
+most 5895
+every_4000_least_interrupts_off_and_on 3992
+most 4005
+every_4000_least_asking_the_time 3962
+most 4005
+done
+i2c_nobody -1
+hertz 100000
+cycles 11757
+i2c_sda_low -3
+hertz 100000
+cycles 24908
+i2c_scl_low -2
+hertz 100000
+cycles 400374
+i2c_nobody -1
+hertz 400000
+cycles 3035
+i2c_sda_low -3
+hertz 400000
+cycles 8186
+i2c_scl_low -2
+hertz 400000
+cycles 400383
+done
+lw_at_0 81
+lw_at_1 144
+lw_at_2 144
+lh_at_1 81
+lh_at_3 144
+sw_at_2 144
+done

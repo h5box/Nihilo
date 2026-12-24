@@ -7,8 +7,8 @@ tell anybody that a device is finished, and pass on what concerns yours.
 ## Nothing has been built yet
 
 No board made by this compiler has been through a factory. Firmware built by it has run on one
-real chip, an ESP32-C3 on a board from a shop: `plan/truth` in the repository lays what was measured
-beside what the simulator says, line by line. It found a driver that failed there each time and had
+real chip, an ESP32-C3 on a board from a shop: `examples/truth` in the repository holds the programs that
+asked it and what it said, and `nihilo compare` lays that beside the simulation, line by line. It found a driver that failed there each time and had
 passed every test here, so expect the like of the chips that nobody has tried, the CH32V003 among
 them. What stands behind all other results are referees on a computer:
 ngspice for the circuit, QEMU for the instructions, the manual, the datasheet and the
@@ -330,7 +330,7 @@ the chip, and 5 V at a data line feed the board through it. `protection/tpd2s701
 device beside the package, at 1.10 USD; whether the signal is still good behind it nobody has computed or measured. A
 program has to call `hal_usb_replug()` when no computer is there for some seconds. That `hal_half_write()` lets go of the wire within 2 us
 holds as long as no interrupt comes in between. The times are more approximate than those of other chips:
-Espressif publishes no table of instructions, and what a real chip of revision 0.4 said (`plan/truth`) is not all in the
+Espressif publishes no table of instructions, and what a real chip of revision 0.4 said (`examples/truth/records`) is not all in the
 model yet: it needs 32 cycles for a division and 4 or 5 for a register of a unit. The ROM leaves the flash at 20 MHz with one data
 line, 14.6 us for every 32 bytes that the cache does not hold, as that chip took. The start-up code sets 80 MHz and two lines,
 2.1 us, reads a pattern to see whether that is right, and goes back if not. The chip has read like this without a fault, but
@@ -496,8 +496,10 @@ and the motors of a machine move them, see "Machines".
   Gymnasium of it. It plays bytes, stimuli, voltages and the joints of a machine, and has no camera; wires
   of cables cannot be cut there. Each environment is a process of its own, and none runs on a graphics card.
 - `nihilo compare` lays what a real device wrote to its terminal beside what the simulated one writes and names what differs by more than
-  `tolerances.txt` allows. It has been tried on simulated chips whose tables were bent on purpose, and it reads a file:
-  nothing fetches the record from a device yet. The core of the CH32V003 wakes up between two edges of the clock of its
+  `tolerances.txt` allows. It has been tried on simulated chips whose tables were bent on purpose and on the records of a real
+  ESP32-C3 in `examples/truth`. It reads a file; `board.py` there fetches one from an ESP32-C3 on its USB, and for other chips nothing does.
+- `nihilo firmware` writes the image for a board that is there already and the command of the package that flashes it. It does not run
+  that command. Of these commands only that of the ESP32-C3 has ever flashed a real chip. The core of the CH32V003 wakes up between two edges of the clock of its
   units, so a number of cycles that its program measures is one more or less from time to time, which a real chip does not do.
 - `nihilo fit` finds the joints of a robot from a record of commands and angles. It has only been tried on records of simulated
   machines. It believes the masses of the description, does not see limits of the torque, and its

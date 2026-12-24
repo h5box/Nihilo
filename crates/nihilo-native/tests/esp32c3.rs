@@ -225,7 +225,7 @@ fn fetches_as_fast_as_the_flash_reads() {
     let cycles = |said: &str| said.split(" cycles").next().unwrap().rsplit('\n').next().unwrap().parse::<f64>().unwrap();
     let (said, log, _) = simulated("fast", &device, fetch);
     assert!(said.contains("fast\r\n"), "{said}");
-    // What a chip of revision 0.4 took for a line, plan/truth/records/flash-reading-revision-0.4.txt
+    // What a chip of revision 0.4 took for a line, examples/truth/records/flash-reading-revision-0.4.txt
     assert!((cycles(&said) / 168.0 - 1.0).abs() < 0.03, "{said}");
     assert!(!log.iter().any(|l| l.contains("SPI0")), "{log:#?}");
     let (_, log, _) = simulated("careless", &device, &format!("#define CARELESS\n{fetch}"));

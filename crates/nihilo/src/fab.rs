@@ -258,7 +258,7 @@ fn pictures(d: &Design, l: &Layout, parts: bool) -> Vec<(String, Vec<u8>)> {
 }
 
 /// What the files of a firmware are called: like the device, and with several like the chip too.
-fn firmware_name(d: &Design, chip: PartId) -> String {
+pub fn firmware_name(d: &Design, chip: PartId) -> String {
     let device = nihilo_fab::file_name(d);
     if d.firmware.len() > 1 { format!("{device}-{}", d.parts[chip].path) } else { device }
 }

@@ -82,7 +82,7 @@ impl Random {
     }
 }
 
-/// What a real ESP32-C3 has taken (`plan/truth`).
+/// What a real ESP32-C3 has taken (`examples/truth/records`).
 pub const C3: CoreCycles = CoreCycles {
     load: 1,
     load_use: 1,
