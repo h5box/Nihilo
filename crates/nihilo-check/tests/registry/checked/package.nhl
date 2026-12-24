@@ -539,6 +539,18 @@ part Holder3A {
     body 18mm x 18mm x 5mm leads 3mm
 }
 
+// Three wires, sold apart from the board.
+part Servo {
+    class motor
+    off-board
+    mass 9g
+    pin 1 GND ground
+    pin 2 VM power-in operating 3V..6V draws 100mA
+    pin 3 PWM passive
+    source { mpn "SERVO"; supplier "Motor shop"; price 2USD }
+    body 20mm x 25mm x 15mm
+}
+
 part Clamp14 {
     class diode
     pin 2 A passive

@@ -200,7 +200,7 @@ fn a_part_that_cannot_be_meant() {
             "operating 2V..5V",
             "operating 2V..5V per cells",
             "E022",
-            2,
+            5,
             "pin VCC works at so much `per cells`, and the part has no parameter cells that is a number",
         ),
         ("pin 2 GND ground", "pin 2 GND ground optional", "E021", 6, "`optional` does not go with a ground or a `no-connect` pin"),

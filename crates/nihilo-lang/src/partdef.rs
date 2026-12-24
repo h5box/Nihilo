@@ -597,6 +597,12 @@ fn missing_file(file: &str, arg: &Arg, pkg: &Package) -> Diag {
 
 /// Cross-field sanity: things that would otherwise surface as wrong hardware.
 fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags) {
+    for (p, at) in t.def.pins.iter().zip(pins_at) {
+        if let Some(per) = p.per.as_ref().filter(|per| !t.params.iter().any(|x| x.name == **per && x.unit == Some(Unit::One))) {
+            let text = format!("pin {} works at so much `per {per}`, and the part has no parameter {per} that is a number", p.name);
+            diags.push(Diag::error("E022", text).at(at).help(format!("`param {per} number 4` in the part")));
+        }
+    }
     let def = &mut t.def;
     let mut complain = |code: &str, m: String, span: Option<&Span>| diags.push(Diag::error(code, m).at(span.unwrap_or(&name.span)));
     // A network in the air is there without a wire.
@@ -609,10 +615,6 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
             complain("E041", format!("pin {} is defined twice", p.name), None);
         } else if let Some((q, pad)) = earlier.iter().find_map(|q| Some((q, q.pads.iter().find(|x| p.pads.contains(x))?))) {
             complain("E041", format!("pad {pad} belongs to {} and to {}", q.name, p.name), None);
-        }
-        if let Some(per) = p.per.as_ref().filter(|per| !t.params.iter().any(|x| x.name == **per && x.unit == Some(Unit::One))) {
-            let text = format!("pin {} works at so much `per {per}`, and the part has no parameter {per} that is a number", p.name);
-            complain("E022", text, None);
         }
         match &p.supply {
             Some(s) if !def.pins.iter().any(|q| q.name == *s) => {

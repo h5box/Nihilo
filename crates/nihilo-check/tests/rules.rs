@@ -347,6 +347,9 @@ fn a_divider_for_too_much() {
     let watches = |low: &str| with(&format!("w: Guard\nw.GND -- GND\nVIN -- t: Watt(10k) -- w.OVLO -- b: Watt({low}) -- GND"));
     assert_eq!(watches("2.2k"), [""; 0]); // 0.9 V of 5 V
     assert_eq!(watches("3k"), ["C009"]); // 1.15 V
+    // The upper arm is two resistors where one alone would not stand 65 V.
+    assert_eq!(with("w: Guard\nw.GND -- GND\nVIN -- t: Watt(9k) -- m: Watt(1k) -- w.OVLO -- b: Watt(2.2k) -- GND"), [""; 0]);
+    assert_eq!(with("w: Guard\nw.GND -- GND\ng.Y -- t: Watt(9k) -- m: Watt(1k) -- w.OVLO -- b: Watt(2.2k) -- GND"), ["C009"]);
     assert_eq!(with("w: Guard\nw.GND -- GND\ng.Y -- t: Watt(10k) -- w.OVLO -- b: Watt(2.2k) -- GND"), ["C009"]);
 }
 
@@ -1093,6 +1096,12 @@ fn what_is_behind_a_regulator() {
     // 20 mA of a resistor and those of a part behind a small resistor count, too.
     let sum = device(&format!("{}\nnet VX 3.3V\nV3 -- s: Watt(10ohm) -- VX\ny: Hungry\ny.VCC -- VX\ny.GND -- GND", taker("Hungry")));
     assert!(sum.iter().any(|d| d.code == "C024" && d.message.contains("800mA")), "{sum:?}");
+}
+
+/// It has no footprint that could lie turned round.
+#[test]
+fn a_motor_beside_the_board() {
+    assert_eq!(with("m: Servo\nm.VM -- VIN\nm.GND -- GND"), ["H013"]);
 }
 
 /// 500 mA through it would be 280 °C; it ends at 45 mA, and says so.

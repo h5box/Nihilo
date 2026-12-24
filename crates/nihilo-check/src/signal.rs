@@ -78,9 +78,20 @@ fn is_comparator(pin: &PinDef) -> bool {
 /// A divider between supplies alone, and all of it below the lower threshold: made for the moment when the
 /// supply is too high.
 fn surely_low(f: &Facts, net: NetId, pin: &PinDef, high: f64) -> bool {
-    f.resistors(net).all(|(_, _, to)| f.d.nets[to].kind != NetKind::Signal)
-        && f.digital(net).all(|(_, _, role)| role != Role::Drives)
-        && pin.vil.is_some_and(|down| high < down.offset)
+    // Each arm may be several resistors in a row.
+    let (mut nets, mut at) = (vec![net], 0);
+    while let Some(&here) = nets.get(at) {
+        at += 1;
+        if f.digital(here).any(|(_, _, role)| role == Role::Drives) {
+            return false;
+        }
+        for (_, _, to) in f.resistors(here) {
+            if f.d.nets[to].kind == NetKind::Signal && !nets.contains(&to) {
+                nets.push(to);
+            }
+        }
+    }
+    pin.vil.is_some_and(|down| high < down.offset)
 }
 
 fn levels(f: &Facts, net: NetId, out: &mut Diags) {
