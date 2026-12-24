@@ -748,7 +748,7 @@ fn what_the_layout_says_is_missing() {
     let mut b = bench();
     b.cut(S);
     let net = b.net(S);
-    let missing = Unrouted { net, from: (10.0, S), to: (30.0, S) };
+    let missing = Unrouted::new(net, (10.0, S), (30.0, S));
     b.l.unrouted.push(missing.clone());
     let found = b.is_wrong("F002");
     assert!(found.message.contains("a.P3") && found.message.contains("b.P3"), "{}", found.message);

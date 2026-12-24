@@ -124,7 +124,7 @@ impl<'a> Copper<'a> {
             }
             let Some((_, i, j)) = best else { return out };
             self.sets.join(i, j);
-            out.push(Unrouted { net: self.net, from: pad(i).at, to: pad(j).at });
+            out.push(Unrouted::new(self.net, pad(i).at, pad(j).at));
         }
     }
 }

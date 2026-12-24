@@ -226,8 +226,10 @@ fn unrouted(net: &Net, pieces: &[Piece], id: NetId) -> Missing {
         let more =
             if open.len() > 1 { format!(", and {} more connections of this net are missing", open.len() - 1) } else { String::new() };
         let length = (u.from.0 - u.to.0).hypot(u.from.1 - u.to.1);
-        let text = format!("{name} is not connected from {from} at {} to {to} at {}{more}", spot(u.from, None), spot(u.to, None));
-        let ways: Vec<_> = open.iter().map(|(u, a, b)| json!({ "from": u.from, "to": u.to, "between": [a, b] })).collect();
+        let mut text = format!("{name} is not connected from {from} at {} to {to} at {}{more}", spot(u.from, None), spot(u.to, None));
+        text += &open.iter().find_map(|(u, ..)| u.obstacle.as_ref()).map_or(String::new(), |o| in_the_way(d, o));
+        let ways: Vec<_> =
+            open.iter().map(|(u, a, b)| json!({ "from": u.from, "to": u.to, "between": [a, b], "obstacle": u.obstacle })).collect();
         let help = "give the net more room: move parts apart, or let a part turn or change sides";
         out.found.push(Diag::error("F002", text).about(name.clone()).help(help).data(json!({ "missing": ways, "length_mm": length })));
     }
@@ -237,6 +239,22 @@ fn unrouted(net: &Net, pieces: &[Piece], id: NetId) -> Missing {
         out.found.push(Diag::error("F003", text).about(name.clone()).help("make the layout again").data(json!({ "count": idle })));
     }
     out
+}
+
+/// Where a way would first meet others, and whom.
+fn in_the_way(d: &Design, o: &Obstacle) -> String {
+    const NAMED: usize = 4;
+    // Whatever a layout from outside claims here.
+    let names: Vec<&str> = o.nets.iter().filter_map(|n| d.nets.get(*n)).map(|n| n.name.as_str()).collect();
+    let place = spot(o.at, o.layer.map(|c| d.board.copper_name(c)));
+    match names.as_slice() {
+        [] => "; pads, holes, keep-outs and the edge leave no way".into(),
+        [one] => format!("; {one} is in the way at {}", place),
+        [some @ .., last] if some.len() < NAMED => {
+            format!("; {} and {last} are in the way, the first at {}", some.join(", "), place)
+        }
+        all => format!("; {} and {} more nets are in the way, the first at {}", all[..NAMED].join(", "), all.len() - NAMED, place),
+    }
 }
 
 /// The piece whose pad is closest to a point, and the name of the pad.

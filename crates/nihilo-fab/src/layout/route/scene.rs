@@ -300,7 +300,7 @@ impl<'a> Scene<'a> {
         if r.via_drill_mm > THERMAL_DRILL_MM {
             return;
         }
-        for (pad, at, rot_deg) in p.pads(fp).filter(|(pad, ..)| fp.is_thermal(pad)) {
+        for (pad, at, rot_deg) in p.pads(fp).filter(|(pad, ..)| fp.is_thermal(pad) && fp.is_whole(pad)) {
             let Some(net) = d.pad_net(p.part, pad).filter(|n| self.kinds[*n] != NetKind::Signal) else { continue };
             let own = place::pad(p, pad);
             let (s, c) = sin_cos_deg(rot_deg);

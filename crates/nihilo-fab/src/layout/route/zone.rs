@@ -29,6 +29,11 @@ impl Zone {
         nodes.iter().map(|node| (*node as usize + r.side()) % r.nodes())
     }
 
+    /// Whether thin tracks (0), wide ones (1) or vias (2) have to stay away from a node.
+    pub fn has(&self, class: usize, node: usize) -> bool {
+        [&self.nodes[0], &self.nodes[1], &self.vias][class].contains(&(node as u32))
+    }
+
     fn count(&self, r: &mut Raster, change: impl Fn(&mut u16)) {
         for class in 0..2 {
             self.nodes[class].iter().for_each(|k| change(&mut r.tracks[class][*k as usize].busy));

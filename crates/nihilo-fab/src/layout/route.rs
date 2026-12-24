@@ -1,5 +1,6 @@
 //! Connects the pads of placed parts.
 
+mod blame;
 mod draw;
 mod ground;
 mod lines;
@@ -37,9 +38,13 @@ pub fn route(d: &Design, placements: Vec<Placement>, seed: u64) -> Layout {
     order.sort_by_key(|n| lot(seed, *n as u64));
     router.run(&order);
     draw::draw(&router, &mut l);
-    l.tracks.extend(stubs);
+    // One that nothing leads to would hang loose.
+    let used: Vec<_> =
+        stubs.into_iter().filter(|s| l.tracks.iter().any(|t| t.net == s.net) || l.vias.iter().any(|v| v.net == s.net)).collect();
+    l.tracks.extend(used);
     let fills = fill(d, &scene, &l);
     l.unrouted = missing(&scene, &l, &fills);
+    router.explain(&mut l.unrouted);
     let pours = fills.into_iter().filter(|f| !f.polygons.is_empty());
     l.pours = pours.map(|f| Pour { net: f.net, layer: f.layer, polygons: f.polygons }).collect();
     split.close(&scene, &mut l);

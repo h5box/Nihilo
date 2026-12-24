@@ -293,7 +293,10 @@ fn drilled(d: &Design, holes: &[Hole], out: &mut Vec<String>) {
 /// twentieth of it; no other one has.
 fn vias_in_pads(d: &Design, l: &Layout, out: &mut Vec<String>) {
     for p in &l.placements {
-        for (pad, ..) in p.pads(d.footprint(p.part)).filter(|(pad, ..)| !d.footprint(p.part).is_thermal(pad)) {
+        let fp = d.footprint(p.part);
+        // The ends of a tab that stand out below the chip are drawn as pads of their own.
+        let on_tab = |pad: &Pad| fp.pads.iter().any(|t| fp.is_thermal(t) && place::pad(p, t).distance(&place::pad(p, pad)) == 0.0);
+        for (pad, ..) in p.pads(fp).filter(|(pad, ..)| !on_tab(pad)) {
             let shape = place::pad(p, pad);
             let within = |v: &&Via| shape.distance(&Shape::disc((v.x_mm, v.y_mm), v.diameter_mm)) < 0.05;
             let much = d.pad_net(p.part, pad).is_some_and(|net| d.nets[net].class.amps.is_some());

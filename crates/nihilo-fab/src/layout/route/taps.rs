@@ -138,7 +138,7 @@ impl Split {
                 Some(p.apply((pad.x, pad.y)))
             };
             if let (0, Some(from), Some(to)) = (ends, middle(t.pin), middle(t.at)) {
-                l.unrouted.push(Unrouted { net: *new, from, to });
+                l.unrouted.push(Unrouted::new(*new, from, to));
             }
         }
         let old = |net: &mut NetId| {
@@ -149,6 +149,9 @@ impl Split {
         l.tracks.iter_mut().for_each(|t| old(&mut t.net));
         l.vias.iter_mut().for_each(|v| old(&mut v.net));
         l.pours.iter_mut().for_each(|p| old(&mut p.net));
-        l.unrouted.iter_mut().for_each(|u| old(&mut u.net));
+        for u in &mut l.unrouted {
+            old(&mut u.net);
+            u.obstacle.iter_mut().flat_map(|o| &mut o.nets).for_each(old);
+        }
     }
 }
