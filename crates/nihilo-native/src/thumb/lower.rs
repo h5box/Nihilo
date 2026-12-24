@@ -133,18 +133,6 @@ impl Lower {
         (r, c, v)
     }
 
-    fn difference(&mut self, a: Value, b: Value, flags: bool) -> (Value, Value, Value) {
-        let r = self.math(Math::Sub, a, b);
-        if !flags {
-            return (r, Const(0), Const(0));
-        }
-        let c = self.test(Test::Geu, a, b);
-        let (x, y) = (self.math(Math::Xor, a, b), self.math(Math::Xor, a, r));
-        let both = self.math(Math::And, x, y);
-        let v = self.math(Math::Srl, both, Const(31));
-        (r, c, v)
-    }
-
     fn not(&mut self, v: Value) -> Value {
         self.math(Math::Xor, v, Const(!0))
     }
@@ -196,11 +184,26 @@ impl Lower {
                 self.shifted(m, shift, by, s && logical)
             }
         };
+        if matches!(op, Data::Sub | Data::Rsb | Data::Cmp) {
+            let (a, b) = if op == Data::Rsb { (b, n) } else { (n, b) };
+            let r = (op != Data::Cmp).then(|| if s || d == PC { self.math(Math::Sub, a, b) } else { self.direct(d, a, b) });
+            if s {
+                self.ops.push(Op::Compare { a, b });
+            }
+            if let Some(r) = r.filter(|r| *r != R(d)) {
+                self.result(d, r, JumpKind::Goto);
+            }
+            return;
+        }
         let mut arithmetic = None;
         let mut keep = |(r, c, v)| {
             arithmetic = Some((c, v));
             r
         };
+        if op == Data::Add && !s && d == SP && n == R(SP) && matches!(b, Const(by) if by % 4 == 0) {
+            self.ops.push(Op::Math { to: SP, math: Math::Add, a: n, b });
+            return;
+        }
         let r = match op {
             Data::And | Data::Tst => self.math(Math::And, n, b),
             Data::Eor | Data::Teq => self.math(Math::Xor, n, b),
@@ -221,8 +224,7 @@ impl Lower {
                 let b = self.not(b);
                 keep(self.sum(n, b, Some(R(C)), s))
             }
-            Data::Sub | Data::Cmp => keep(self.difference(n, b, s)),
-            Data::Rsb => keep(self.difference(b, n, s)),
+            Data::Sub | Data::Rsb | Data::Cmp => unreachable!("done above"),
         };
         if s {
             self.negative_and_zero(r);
@@ -239,13 +241,30 @@ impl Lower {
             }
         }
         match op {
-            Data::Tst | Data::Teq | Data::Cmn | Data::Cmp => {}
-            _ if d == PC => {
+            Data::Tst | Data::Teq | Data::Cmn => {}
+            _ => self.result(d, r, if b == R(LR) && op == Data::Mov { JumpKind::Return } else { JumpKind::Goto }),
+        }
+    }
+
+    /// `d = r`, where `d` may be PC, which makes it a jump, or SP, whose lowest two bits are always 0.
+    fn result(&mut self, d: Reg, r: Value, kind: JumpKind) {
+        match d {
+            PC => {
                 let to = self.math(Math::And, r, Const(!1));
-                self.jump(to, if b == R(LR) && op == Data::Mov { JumpKind::Return } else { JumpKind::Goto });
+                self.jump(to, kind);
             }
+            SP => self.ops.push(Op::Math { to: SP, math: Math::And, a: r, b: Const(!3) }),
             _ => self.set(d, r),
         }
+    }
+
+    /// Of a stack pointer that stays a multiple of 4 it is one operation, as compilers move it.
+    fn direct(&mut self, d: Reg, a: Value, b: Value) -> Value {
+        if d == SP && a == R(SP) && matches!(b, Const(by) if by % 4 == 0) {
+            self.ops.push(Op::Math { to: SP, math: Math::Sub, a, b });
+            return R(SP);
+        }
+        self.math(Math::Sub, a, b)
     }
 
     fn shift(&mut self, shift: Shift, s: bool, d: Reg, n: Reg, m: Reg) {
@@ -450,6 +469,14 @@ impl Lower {
         self.ops.push(Op::Store { from, bytes, at, aligned });
     }
 
+    fn load_one(&mut self, t: Reg, size: Size, signed: bool, at: Address) {
+        let to = if t == SP { self.temp() } else { t };
+        self.load(to, size.bytes(), signed, at, self.picky(size));
+        if t == SP {
+            self.result(SP, R(to), JumpKind::Goto);
+        }
+    }
+
     /// Goes where a word from memory says.
     fn load_pc(&mut self, at: Address, back: Option<(Reg, Value)>, kind: JumpKind) {
         let to = self.temp();
@@ -462,27 +489,28 @@ impl Lower {
 
     fn load_many(&mut self, n: Reg, registers: u16, down: bool, back: bool) {
         let total = 4 * registers.count_ones() as i32;
-        // The base may be among them.
-        let base = self.temp();
-        self.set(base, R(n));
-        let mut at = Address::of(base, if down { -total } else { 0 });
-        let sum = back.then(|| self.add(R(base), Const(if down { -total } else { total } as u32)));
+        let total = if down { -total } else { total };
+        let mut at = Address::of(n, total.min(0));
+        if registers >> n & 1 != 0 {
+            let base = self.temp();
+            self.set(base, R(n));
+            at.base = R(base);
+        }
         for r in (0..PC).filter(|r| registers >> r & 1 != 0) {
             self.load(r, 4, false, at, true);
             at.plus += 4;
         }
-        if registers >> PC == 0 {
-            if let Some(sum) = sum {
-                self.set(n, sum);
-            }
-            return;
+        let to = (registers >> PC != 0).then(|| {
+            let to = self.temp();
+            self.load(to, 4, false, at, true);
+            to
+        });
+        if back {
+            self.set_sum(n, total);
         }
-        let to = self.temp();
-        self.load(to, 4, false, at, true);
-        if let Some(sum) = sum {
-            self.set(n, sum);
+        if let Some(to) = to {
+            self.interwork(R(to), JumpKind::Return);
         }
-        self.interwork(R(to), JumpKind::Return);
     }
 
     fn store_many(&mut self, n: Reg, registers: u16, down: bool, back: bool) {
@@ -683,7 +711,7 @@ impl Lower {
                     let kind = if at.n == SP && !at.before { JumpKind::Return } else { JumpKind::Goto };
                     self.load_pc(address, back.map(|b| (at.n, b)), kind);
                 } else {
-                    self.load(t, size.bytes(), signed, address, self.picky(size));
+                    self.load_one(t, size, signed, address);
                     if let Some(back) = back {
                         self.set(at.n, back);
                     }
@@ -703,7 +731,7 @@ impl Lower {
                 if t == PC {
                     self.load_pc(at, None, JumpKind::Goto);
                 } else {
-                    self.load(t, size.bytes(), signed, at, self.picky(size));
+                    self.load_one(t, size, signed, at);
                 }
             }
             Insn::LoadDual { t, t2, at } => {
