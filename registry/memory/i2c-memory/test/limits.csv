@@ -1,0 +1,56 @@
+# M24C01/02-W, -R, M24C02-F, DocID024020 Rev 2, September 2013. No junction temperature and no thermal resistance.
+part,what,pin,low,high,page
+M24c02,absolute,VCC,-0.5V,6.5V,19
+M24c02,absolute,SDA,-0.5V,6.5V,19
+M24c02,absolute,SCL,-0.5V,6.5V,19
+M24c02,absolute,E0 E1 E2,-0.5V,6.5V,19
+M24c02,absolute,WC,-0.5V,6.5V,19
+M24c02,operating,VCC,2.5V,5.5V,20
+# no recommended current; test current of VOL, 3 mA at VCC = 5.5 V (2.1 mA at 2.5 V), page 22; absolute maximum 5 mA (page 19)
+M24c02,max,SDA,,3mA,22
+# operating conditions, range W; the absolute maximum of the ambient temperature is 130 C (page 19)
+M24c02,ambient,,-40C,85C,20
+# 4 kV for devices with the process letters S or G
+M24c02,esd-hbm,,,3kV,19
+# M24C64-W, -R, -F, -DF, DocID16891 Rev 33, June 2016. No junction temperature and no thermal resistance.
+M24c64,absolute,VCC,-0.5V,6.5V,24
+M24c64,absolute,SDA,-0.5V,6.5V,24
+M24c64,absolute,SCL,-0.5V,6.5V,24
+M24c64,absolute,E0 E1 E2,-0.5V,6.5V,24
+M24c64,absolute,WC,-0.5V,6.5V,24
+M24c64,operating,VCC,2.5V,5.5V,25
+# no recommended current; test current of VOL, 3 mA at VCC = 5.5 V (2.1 mA at 2.5 V), page 27; absolute maximum 5 mA (page 24)
+M24c64,max,SDA,,3mA,27
+# operating conditions, range W; the absolute maximum of the ambient temperature is 130 C (page 24)
+M24c64,ambient,,-40C,85C,25
+# 4 kV for devices with the process letters K and P
+M24c64,esd-hbm,,,3kV,24
+# AT24C256C, Atmel 8568E-SEEPR, August 2012. No junction temperature, thermal resistance or ESD value.
+# "maximum operating voltage 6.25 V"; "voltage on any pin" is -1.0 V to 7.0 V
+At24c256c,absolute,VCC,-1V,6.25V,2
+At24c256c,absolute,SDA,-1V,7V,2
+At24c256c,absolute,SCL,-1V,7V,2
+At24c256c,absolute,A0 A1 A2,-1V,7V,2
+At24c256c,absolute,WP,-1V,7V,2
+At24c256c,operating,VCC,1.7V,5.5V,4
+# no recommended current; test current of VOL2, 2.1 mA at VCC = 3.0 V, page 4; absolute maximum 5 mA (page 2)
+At24c256c,max,SDA,,2.1mA,4
+# DC characteristics; the absolute maximum ratings say -55 C to 125 C (page 2)
+At24c256c,ambient,,-40C,85C,4
+# FM24CL64B, Cypress 001-84458 Rev. *K, 5 December 2018. No junction temperature.
+Fm24cl64b,absolute,VDD,-1V,5V,9
+# as an output in high-Z state the document allows only -0.5 V to VDD + 0.5 V
+Fm24cl64b,absolute,SDA,-1V,5V,9
+Fm24cl64b,absolute,SCL,-1V,5V,9
+# "-1.0 V to +5.0 V and VIN < VDD + 1.0 V"; SCL and SDA are excepted
+Fm24cl64b,absolute,A0 A1 A2,-1V,,9
+Fm24cl64b,over-supply,A0 A1 A2,,1V,9
+Fm24cl64b,absolute,WP,-1V,,9
+Fm24cl64b,over-supply,WP,,1V,9
+Fm24cl64b,operating,VDD,2.7V,3.65V,9
+# no recommended current; test current of VOL, 3 mA, VDD 2.7 V to 3.65 V, page 9
+Fm24cl64b,max,SDA,,3mA,9
+# operating range; absolute maximum "with power applied" -55 C to 125 C
+Fm24cl64b,ambient,,-40C,85C,9
+Fm24cl64b,theta-ja,,,147C/W,10
+Fm24cl64b,esd-hbm,,,2kV,9

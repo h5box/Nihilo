@@ -1,0 +1,4 @@
+[device]
+name = "comparator-test"
+version = "1.0.0"
+hardware = "main.nhl"

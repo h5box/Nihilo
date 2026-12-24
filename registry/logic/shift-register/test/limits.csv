@@ -1,0 +1,29 @@
+# 74HC595; 74HCT595, Nexperia, Rev. 12, 20 March 2024. No junction temperature or thermal resistance (derating 12.4 mW/K above 110 C). Input and output voltages are rated only through the clamp current (+-20 mA below -0.5 V or above VCC + 0.5 V); recommended 0 V to VCC.
+part,what,pin,low,high,page
+ShiftOut595,absolute,VCC,-0.5V,7V,6
+ShiftOut595,operating,VCC,2V,6V,7
+# no recommended current; test current of VOL and VOH, 7.8 mA at VCC = 6.0 V, page 7 (6 mA at 4.5 V); absolute maximum 35 mA (page 6)
+ShiftOut595,max,Q0 Q1 Q2 Q3 Q4 Q5 Q6 Q7,,7.8mA,7
+# no recommended current; test current of VOL and VOH, 5.2 mA at VCC = 6.0 V, page 7 (4 mA at 4.5 V); absolute maximum 25 mA (page 6)
+ShiftOut595,max,Q7S,,5.2mA,7
+ShiftOut595,ambient,,-40C,125C,7
+# "exceeds 2000 V"
+ShiftOut595,esd-hbm,,,2kV,1
+# 74HC165; 74HCT165, Nexperia, Rev. 8, 30 May 2024. The general description (page 1) calls the inputs overvoltage tolerant to 15 V, which the clamp current of the limiting values contradicts. No junction temperature or thermal resistance (derating 12.4 mW/K above 110 C). Input and output voltages are rated only through the clamp current (+-20 mA below -0.5 V or above VCC + 0.5 V); recommended 0 V to VCC.
+ShiftIn165,absolute,VCC,-0.5V,7V,5
+ShiftIn165,operating,VCC,2V,6V,5
+# no recommended current; test current of VOL and VOH, 5.2 mA at VCC = 6.0 V, page 6 (4 mA at 4.5 V); absolute maximum 25 mA (page 5)
+ShiftIn165,max,Q7,,5.2mA,6
+ShiftIn165,ambient,,-40C,125C,5
+# "exceeds 2000 V"
+ShiftIn165,esd-hbm,,,2kV,1
+# rated through the clamp current, see above: -0.5 V to VCC + 0.5 V
+ShiftOut595,absolute,Q1 Q2 Q3 Q4 Q5 Q6 Q7 Q7S MR SHCP STCP OE DS Q0,-0.5V,,6
+ShiftOut595,over-supply,Q1 Q2 Q3 Q4 Q5 Q6 Q7 Q7S MR SHCP STCP OE DS Q0,,0.5V,6
+ShiftIn165,absolute,PL CP D4 D5 D6 D7 Q7 DS D0 D1 D2 D3 CE,-0.5V,,5
+ShiftIn165,over-supply,PL CP D4 D5 D6 D7 Q7 DS D0 D1 D2 D3 CE,,0.5V,5
+# what the document does not say
+ShiftOut595,junction,,,,-
+ShiftOut595,theta-ja,,,,-
+ShiftIn165,junction,,,,-
+ShiftIn165,theta-ja,,,,-

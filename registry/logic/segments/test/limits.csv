@@ -1,0 +1,35 @@
+# TM1637, Titan Micro Electronics (Chinese), V2.6. Voltages of the SEG and GRID outputs are not rated. No junction temperature, no thermal resistance, no ESD value; total dissipation 400 mW (page 9).
+part,what,pin,low,high,page
+Tm1637,absolute,VDD,-0.5V,7.0V,9
+# "logic input voltage", the table names no pins
+Tm1637,absolute,DIO CLK K1 K2,-0.5V,,9
+Tm1637,over-supply,DIO CLK K1 K2,,0.5V,9
+# only a TEST CONDITION: the electrical characteristics hold for 4.5 V to 5.5 V; the table of the normal operating range gives only 5 V, typical
+Tm1637,operating,VDD,4.5V,5.5V,9
+# guaranteed minimum sink current at 0.3 V (typical 30 mA, maximum 50 mA); absolute maximum 50 mA
+Tm1637,max,SEG1 SEG2 SEG3 SEG4 SEG5 SEG6 SEG7 SEG8,,20mA,9
+# guaranteed minimum source current at VDD - 2 V and at VDD - 3 V (typical 120 mA and 140 mA); absolute maximum 200 mA
+Tm1637,max,GRID1 GRID2 GRID3 GRID4 GRID5 GRID6,,80mA,9
+# guaranteed minimum sink current at 0.4 V; the document calls the pin DOUT here
+Tm1637,max,DIO,,4mA,9
+Tm1637,watts,,,0.4W,9
+Tm1637,junction,,,,-
+Tm1637,ambient,,-40C,85C,9
+Tm1637,theta-ja,,,,-
+Tm1637,esd-hbm,,,,-
+# HT16K33A, Holtek, Rev. 1.11, 30 June 2026. The voltage of the COM outputs is not rated, no absolute currents. No junction temperature, no thermal resistance, no ESD value.
+Ht16k33a,absolute,VDD,-0.3V,6.5V,8
+# "input voltage", the document names no pins; the ROW pins are inputs during the key scan
+Ht16k33a,absolute,SDA SCL ROW0 ROW1 ROW2 ROW3 ROW4 ROW5 ROW6 ROW7,-0.3V,,8
+Ht16k33a,over-supply,SDA SCL ROW0 ROW1 ROW2 ROW3 ROW4 ROW5 ROW6 ROW7,,0.3V,8
+Ht16k33a,operating,VDD,4.5V,5.5V,8
+# guaranteed minimum source current at VDD - 3 V, VDD = 5 V, 25 C (typical 30 mA, maximum 50 mA); at VDD - 2 V 20 mA; as INT it sinks 6 mA at 0.4 V
+Ht16k33a,max,ROW0 ROW1 ROW2 ROW3 ROW4 ROW5 ROW6 ROW7,,25mA,9
+# guaranteed minimum sink current at 0.3 V, VDD = 5 V, 25 C (typical 200 mA); COM0 to COM3 source 20 mA at VDD - 2 V
+Ht16k33a,max,COM0 COM1 COM2 COM3 COM4 COM5 COM6 COM7,,160mA,9
+# guaranteed minimum sink current at 0.4 V, VDD = 5 V, 25 C
+Ht16k33a,max,SDA,,6mA,8
+Ht16k33a,junction,,,,-
+Ht16k33a,ambient,,-40C,85C,8
+Ht16k33a,theta-ja,,,,-
+Ht16k33a,esd-hbm,,,,-

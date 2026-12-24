@@ -1,0 +1,64 @@
+// Two nodes on one wire and two on a pair, in text and in hexadecimal numbers.
+use passive
+use world/serial-node
+use world/bench-supply
+
+device SerialNodeTest {
+    net VCC 3.3V
+    net GND ground
+    net WIRE
+    net A
+    net B
+    net T
+    net R
+    VCC -- hold: Cap(100nF) -- GND
+    VCC -- up: Res(10k) -- WIRE
+    A -- end: Res(120) -- B
+    VCC -- bias: Res(470) -- A
+    B -- down: Res(470) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VCC
+        s.N -- GND
+        w1: WireNode
+        w1.DATA -- WIRE
+        w1.GND -- GND
+        w2: WireNode
+        w2.DATA -- WIRE
+        w2.GND -- GND
+        p1: PairNode
+        p1.A -- A
+        p1.B -- B
+        p1.GND -- GND
+        p2: PairNode(hex: 1)
+        p2.A -- A
+        p2.B -- B
+        p2.GND -- GND
+        c1: SerialNode
+        c1.TX -- T
+        c1.RX -- R
+        c1.GND -- GND
+        c2: SerialNode(9600baud)
+        c2.TX -- R
+        c2.RX -- T
+        c2.GND -- GND
+    }
+}
+
+scenario talk for 6ms {
+    at 0s set s.volts 3.3V
+    at 1ms send w1 "FF ff 01\n"
+    at 2ms send w2 "2A\n"
+    at 1ms send p1 "hello"
+    at 3ms send p2 "6f 6B\n"
+    at 1ms send c1 "U"
+    // Three characters of ten bits at 1 Mbit/s are 30 us.
+    expect w2 "FF FF 01 " by 1.031ms
+    expect w1 "2A " by 2.011ms
+    expect p2 "68 65 6C 6C 6F " by 1.5ms
+    expect p1 "ok" by 3.2ms
+    expect w1 never "FF"
+    expect p1 never "h"
+    // Another rate: nothing sensible comes.
+    expect c2 never "U"
+}

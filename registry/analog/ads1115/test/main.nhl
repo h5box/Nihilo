@@ -1,0 +1,63 @@
+// The driver reads two voltages against ground, one through 100 kohm, and their difference.
+use passive
+use mcu/ch32v003
+use analog/ads1115
+use world/bench-supply
+use world/terminal
+
+device Ads1115Test {
+    net V3V3 3.3V
+    net GND ground
+    net ONE
+    net TWO
+    net FAR
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    adc: Ads1115
+    adc.VDD -- V3V3
+    adc.GND -- GND
+    adc.ADDR -- GND
+    adc.AIN0 -- ONE
+    adc.AIN1 -- TWO
+    ONE -- r: Res(100k) -- FAR -- adc.AIN2
+    adc.AIN3 -- GND
+    mcu.i2c(bus) -- adc.i2c
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        a: BenchSupply
+        a.P -- ONE
+        a.N -- GND
+        b: BenchSupply
+        b.P -- TWO
+        b.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario reads for 700ms {
+    at 0s set supply.volts 3.3V
+    at 0s set a.volts 1V
+    at 0s set b.volts 1.2V
+    // Steps of 62.5 uV; 1 V through 100 kohm into 6 Mohm beside 4.9 Mohm: 0.964251 V.
+    expect term "0:1000000 1:1200000 2:964250 0-1:-200000" by 300ms
+    at 300ms set a.volts 1.5V
+    // More than full scale stays at the end of it.
+    expect term "0:1500000 1:1200000 2:1446375 0-1:255992" by 700ms
+}
+
+// By the most that is allowed: 3 steps of 62.5 uV and 0.15 %.
+scenario one-that-is-off for 300ms {
+    at 0s set supply.volts 3.3V
+    at 0s set a.volts 1V
+    at 0s set b.volts 1V
+    at 0s set adc.offset 3
+    at 0s set adc.gain 0.0015
+    at 0s set adc.tempo -0.1
+    expect term "0:1001688" by 300ms
+}

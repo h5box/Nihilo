@@ -198,6 +198,13 @@ static void follow(nh_part *p) {
     nh_tune(p, ELEM_AH_CLOSED, nh_level(p, PIN_DE));
     nh_tune(p, ELEM_BL_CLOSED, nh_level(p, PIN_DE));
 #endif
+#ifdef ELEM_HIGH_A_CLOSED
+    bool on = nh_level(p, PIN_DE), high = nh_level(p, PIN_D);
+    nh_tune(p, ELEM_HIGH_A_CLOSED, on && high);
+    nh_tune(p, ELEM_LOW_B_CLOSED, on && high);
+    nh_tune(p, ELEM_LOW_A_CLOSED, on && !high);
+    nh_tune(p, ELEM_HIGH_B_CLOSED, on && !high);
+#endif
 }
 static void power(nh_part *p, void *state, bool on) {
     (void)state;
@@ -207,7 +214,7 @@ static void power(nh_part *p, void *state, bool on) {
 }
 static void edge(nh_part *p, void *state, int pin, bool high) {
     (void)state, (void)high;
-    if (pin == PIN_DE || pin == PIN_NRE) {
+    if (pin == PIN_D || pin == PIN_DE || pin == PIN_NRE) {
         follow(p);
     }
 }

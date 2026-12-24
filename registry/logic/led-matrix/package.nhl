@@ -1,0 +1,78 @@
+package "1.0.0"
+brief "Up to 64 LEDs or 8 digits of seven segments, one digit after the other, from three wires"
+use passive
+
+// Maxim 19-4452, Rev 4 (July 2003): pages 2 and 3 (limits), 5 (pins), 6 to 11 (registers, currents).
+//
+// For displays with common cathodes. The resistor from VCC to ISET sets the current of the segments,
+// 9.53 kohm at least; with less than four digits it has to be larger, tables 9 and 11. A high level at the
+// inputs is 3.5 V or more: a processor at 3.3 V needs a level shifter in between.
+part Max7219 {
+    class display
+    brief "MAX7219, 8 digits of 8 LEDs, 5 V, SO-24 wide"
+    cell in { supply VCC; vih 0 3.5V; vil 0 0.8V; absolute -0.3V..6V; leakage 1uA }
+    cell rest { supply VCC; over-supply 0.3V; absolute -0.3V.. }
+    // Digits: 320 mA at 0.65 V. A segment that is off is pulled to ground, 5 mA at 0.3 V. DOUT: 1 V below VCC at 1 mA.
+    pin 1 DIN input cell in required
+    pin 2 DIG0 output cell rest drive 2ohm max 500mA
+    pin 3 DIG4 output cell rest drive 2ohm max 500mA
+    pin 4 9 GND ground
+    pin 5 DIG6 output cell rest drive 2ohm max 500mA
+    pin 6 DIG2 output cell rest drive 2ohm max 500mA
+    pin 7 DIG3 output cell rest drive 2ohm max 500mA
+    pin 8 DIG7 output cell rest drive 2ohm max 500mA
+    pin 10 DIG5 output cell rest drive 2ohm max 500mA
+    pin 11 DIG1 output cell rest drive 2ohm max 500mA
+    pin 12 LOAD input cell in required
+    pin 13 CLK input cell in required
+    pin 14 SEG_A passive supply VCC over-supply 0.3V absolute -0.3V.. max 100mA
+    pin 15 SEG_F passive supply VCC over-supply 0.3V absolute -0.3V.. max 100mA
+    pin 16 SEG_B passive supply VCC over-supply 0.3V absolute -0.3V.. max 100mA
+    pin 17 SEG_G passive supply VCC over-supply 0.3V absolute -0.3V.. max 100mA
+    pin 18 ISET analog cell rest
+    pin 19 VCC power-in operating 4V..5.5V absolute -0.3V..6V
+    pin 20 SEG_C passive supply VCC over-supply 0.3V absolute -0.3V.. max 100mA
+    pin 21 SEG_E passive supply VCC over-supply 0.3V absolute -0.3V.. max 100mA
+    pin 22 SEG_DP passive supply VCC over-supply 0.3V absolute -0.3V.. max 100mA
+    pin 23 SEG_D passive supply VCC over-supply 0.3V absolute -0.3V.. max 100mA
+    pin 24 DOUT output cell rest drive 1kohm max 1mA
+    port spi SPI { sck CLK; mosi DIN; cs LOAD }
+    need decoupling VCC 100nF within 5mm
+    need decoupling VCC 10uF within 20mm
+    model {
+        // Tells the model which resistor is at ISET. The document says nothing about the voltage there.
+        resistor probe ISET GND ohms 3kohm
+        load a VCC SEG_A amps 0A volts_min 1V
+        switch a_low SEG_A GND ron 60ohm
+        load b VCC SEG_B amps 0A volts_min 1V
+        switch b_low SEG_B GND ron 60ohm
+        load c VCC SEG_C amps 0A volts_min 1V
+        switch c_low SEG_C GND ron 60ohm
+        load d VCC SEG_D amps 0A volts_min 1V
+        switch d_low SEG_D GND ron 60ohm
+        load e VCC SEG_E amps 0A volts_min 1V
+        switch e_low SEG_E GND ron 60ohm
+        load f VCC SEG_F amps 0A volts_min 1V
+        switch f_low SEG_F GND ron 60ohm
+        load g VCC SEG_G amps 0A volts_min 1V
+        switch g_low SEG_G GND ron 60ohm
+        load dp VCC SEG_DP amps 0A volts_min 1V
+        switch dp_low SEG_DP GND ron 60ohm
+    }
+    rating { watts 0.941W; theta-ja 85C/W; junction ..150C; ambient -40C..85C }
+    behavior "max7219.c" { symbol max7219; supply VCC on 3.5V off 2V }
+    driver "max7219_drv.c" "max7219_drv.h"
+    source {
+        maker "Analog Devices"; mpn "MAX7219EWG+T"; lcsc "C52476"; cpl 270deg
+        price 3.2994USD; price 2.8158USD from 10; price 2.5138USD from 30
+        price 2.0104USD from 100; price 1.8701USD from 500; price 1.8107USD from 1000
+        datasheet "https://www.analog.com/media/en/technical-documentation/data-sheets/max7219-max7221.pdf"
+        as-of "2026-12-24"
+    }
+    // The common land pattern of SO-24 in the wide body (JEDEC MS-013).
+    footprint "SOIC-24-7.5" {
+        dual 24 pitch 1.27mm span 9.3mm pad 2.05mm x 0.6mm
+        pin1 -5.3mm 8mm
+    }
+    body 7.5mm x 15.4mm x 2.65mm color "#202020"
+}

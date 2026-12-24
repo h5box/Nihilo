@@ -1,0 +1,127 @@
+package "1.0.0"
+brief "Comparators with open collectors: one, two or four"
+use passive
+
+// Which one? Lmv331 for boards of 3.3 V and 5 V; Lm393 and Lm339 up to 36 V. The output only pulls down: it
+// needs a resistor to the supply of whoever reads it. Inputs that hardly differ make it chatter: a resistor
+// of some 100 kohm from the output back to the plus input prevents that. The inputs of an unused channel
+// go to ground.
+//
+// Delays, currents and the output resistance (saturation voltage by its current) are the typical ones.
+// Delays: `slow` with 5 mV or 10 mV more than enough, `fast` with 100 mV or logic levels; the 50 mV at which one
+// becomes the other are an estimate, and so are the supplies from which on the parts work.
+// The thermal resistances of Lm393 and Lm339 are the reciprocals of their deratings. Pads: SO-8 and SO-14 on
+// their common land pattern, SOT-23-5 as in `logic/gate`.
+
+// onsemi LM393/D rev. 25 (2014), pages 1 to 3.
+part Lm393 {
+    class other
+    brief "LM393, two comparators, 2 V to 36 V, SO-8"
+    param slow time 1.3us
+    param fast time 300ns
+    param plenty voltage 50mV
+    param headroom voltage 1.5V
+    param quiet current 0.4mA
+    cell in { supply VCC; over-supply 0V; absolute -0.3V..36V; leakage 20nA }
+    cell out { vih 2V; vil 0.8V; drive 37.5ohm; max 4mA; absolute ..36V; leakage 0.1nA }
+    pin 1 OUTA open-drain cell out
+    pin 2 INAN analog cell in
+    pin 3 INAP analog cell in
+    pin 4 GND ground
+    pin 5 INBP analog cell in
+    pin 6 INBN analog cell in
+    pin 7 OUTB open-drain cell out
+    pin 8 VCC power-in operating 2V..36V absolute ..36V
+    need decoupling VCC 100nF within 5mm
+    rating { theta-ja 175C/W; junction ..150C; ambient 0C..70C; esd-hbm 1.5kV }
+    stimulus offset 0V -9mV..9mV "error at the inputs"
+    behavior "comparator.c" { symbol comparator_model; supply VCC on 1.9V off 1.7V }
+    source {
+        maker "onsemi"; mpn "LM393DR2G"; lcsc "C7955"; cpl 270deg
+        price 0.0579USD from 10; price 0.0467USD from 100; price 0.0409USD from 300
+        price 0.0297USD from 2500; price 0.0281USD from 5000; price 0.027USD from 10000
+        datasheet "https://www.onsemi.com/pdf/datasheet/lm393-d.pdf"
+        as-of "2026-12-24"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// onsemi LM339/D rev. 23 (2016), pages 1 to 3. The voltage at the outputs has no limit there.
+part Lm339 {
+    class other
+    brief "LM339, four comparators, 3 V to 36 V, SO-14"
+    param slow time 1.3us
+    param fast time 300ns
+    param plenty voltage 50mV
+    param headroom voltage 1.5V
+    param quiet current 0.8mA
+    cell in { supply VCC; over-supply 0V; absolute -0.3V..; leakage 25nA }
+    cell out { vih 2V; vil 0.8V; drive 32.5ohm; max 4mA; leakage 0.1nA }
+    pin 1 OUT2 open-drain cell out
+    pin 2 OUT1 open-drain cell out
+    pin 3 VCC power-in operating 3V..36V absolute ..36V
+    pin 4 IN1N analog cell in
+    pin 5 IN1P analog cell in
+    pin 6 IN2N analog cell in
+    pin 7 IN2P analog cell in
+    pin 8 IN3N analog cell in
+    pin 9 IN3P analog cell in
+    pin 10 IN4N analog cell in
+    pin 11 IN4P analog cell in
+    pin 12 GND ground
+    pin 13 OUT4 open-drain cell out
+    pin 14 OUT3 open-drain cell out
+    need decoupling VCC 100nF within 5mm
+    rating { theta-ja 125C/W; junction ..150C; ambient 0C..70C; esd-hbm 250V }
+    stimulus offset 0V -9mV..9mV "error at the inputs"
+    behavior "comparator.c" { symbol comparator_model; supply VCC on 2.8V off 2.6V }
+    source {
+        maker "onsemi"; mpn "LM339DR2G"; lcsc "C63821"; cpl 270deg
+        price 0.1603USD from 5; price 0.1264USD from 50; price 0.1119USD from 150
+        price 0.0937USD from 500; price 0.0857USD from 2500; price 0.0808USD from 5000
+        datasheet "https://www.onsemi.com/pdf/datasheet/lm339-d.pdf"
+        as-of "2026-12-24"
+    }
+    footprint "SOIC-14" { dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 4.4mm }
+    body 3.9mm x 8.65mm x 1.75mm color "#202020"
+}
+
+// TI SLCS136V (2025), sections 5 and 7. Typical delays from high to low at 5 V. Its output
+// has no absolute maximum: what stands here is the recommended voltage.
+part Lmv331 {
+    class other
+    brief "LMV331, one comparator, 2.7 V to 5.5 V, SOT-23-5"
+    param slow time 600ns
+    param fast time 200ns
+    param plenty voltage 50mV
+    param headroom voltage 0.8V
+    param quiet current 60uA
+    cell in { supply VCC; over-supply 0V; absolute 0V..; leakage 25nA }
+    cell out { supply VCC; over-supply 0.3V; drive 50ohm; max 4mA; leakage 3nA }
+    pin 1 IN1P analog cell in
+    pin 2 GND ground
+    pin 3 IN1N analog cell in
+    pin 4 OUT1 open-drain cell out
+    pin 5 VCC power-in operating 2.7V..5.5V absolute ..5.5V
+    need decoupling VCC 100nF within 5mm
+    rating { theta-ja 224C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    stimulus offset 0V -9mV..9mV "error at the inputs"
+    behavior "comparator.c" { symbol comparator_model; supply VCC on 2.5V off 2.3V }
+    source {
+        maker "Texas Instruments"; mpn "LMV331IDBVR"; lcsc "C34731"; cpl 180deg
+        price 0.114USD from 5; price 0.0897USD from 50; price 0.0771USD from 150
+        price 0.0668USD from 500; price 0.0632USD from 3000; price 0.0608USD from 6000
+        datasheet "https://www.ti.com/lit/ds/symlink/lmv331.pdf"
+        as-of "2026-12-24"
+    }
+    footprint "SOT-23-5" {
+        pad 1 rect 1.1mm x 0.6mm at -1.3mm 0.95mm
+        pad 2 rect 1.1mm x 0.6mm at -1.3mm 0mm
+        pad 3 rect 1.1mm x 0.6mm at -1.3mm -0.95mm
+        pad 4 rect 1.1mm x 0.6mm at 1.3mm -0.95mm
+        pad 5 rect 1.1mm x 0.6mm at 1.3mm 0.95mm
+        pin1 -2.1mm 1.5mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

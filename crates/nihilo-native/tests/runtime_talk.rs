@@ -367,6 +367,20 @@ fn a_part_that_keeps_something() {
     assert_eq!(heard["x"], ["on 1 1", "on 2 1", "on 3 1"]);
 }
 
+/// A driver whose output stage is in the circuit does not hold the line at rest against its own message;
+/// another that is on does.
+#[test]
+fn a_driver_does_not_fight_itself() {
+    let line = "ta.A -- tb.A -- tc.A\nta.B -- tb.B -- tc.B\nta.A -- r1: Res(100ohm) -- ta.B\ntc.A -- r2: Res(100ohm) -- tc.B\n";
+    let story = "at 1ms send a \"A\"";
+    let heard = pair_of("PairStages", [true, false, false], line, story);
+    for n in ["a", "b", "c"] {
+        assert_eq!(of(&heard, n), ["heard 41"], "{n}");
+    }
+    let fight = pair_of("PairStages", [true, true, false], line, story);
+    assert_ne!(of(&fight, "c"), ["heard 41"], "{fight:?}");
+}
+
 fn spi(host: &str, part: &str, wires: &str, text: &str) -> BTreeMap<String, Vec<String>> {
     let parts = format!("h: SpiHost({host})\nh.GND -- GND\nt: SpiPart({part})\nt.GND -- GND\n");
     play("", &format!("{parts}{wires}"), &format!("at 1ms send h \"{text}\""))
