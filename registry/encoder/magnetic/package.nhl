@@ -131,3 +131,104 @@ part Mt6816 {
     }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
 }
+
+// After the ams datasheet v1-02 of 13 November 2015.
+part As5600 {
+    class sensor
+    brief "ams AS5600, 12 bits over I2C, analog or as a pulse, SOIC-8"
+
+    pin 1 VDD5V power-in operating 3V..5.5V absolute -0.3V..6.1V
+    // Tied to VDD5V at 3.3 V. At 5 V, which is 4.5 V to 5.5 V, the output of a regulator for the chip
+    // alone, which wants 1 uF of less than 100 milliohms.
+    pin 2 VDD3V3 power-out operating 3V..3.6V absolute -0.3V..4V required
+    // Analog, or the pulse that a register asks for: 10 kohm and more behind it, 1 nF at most.
+    pin 3 OUT analog
+    pin 4 GND ground
+    // Left open. To ground it lets the angles be burnt by way of OUT, which the model does not have.
+    pin 5 PGO input supply VDD5V vih 0.7 vil 0.3 over-supply 0.3V pull 100k
+    // The levels are shares of VDD, and the document does not say which of the two is meant at 5 V.
+    // Here it is VDD5V: pull the bus up to 5 V, or give the chip 3.3 V.
+    pin 6 SDA open-drain supply VDD5V vih 0.7 vil 0.3 drive 20ohm max 20mA over-supply 0.3V
+    pin 7 SCL input supply VDD5V vih 0.7 vil 0.3 over-supply 0.3V
+    // Low: the angle grows clockwise, seen from above. High: counter-clockwise.
+    pin 8 DIR input supply VDD5V vih 0.7 vil 0.3 over-supply 0.3V required
+    port i2c I2C { scl SCL; sda SDA; address 0x36; max 1MHz }
+    need decoupling VDD5V 100nF within 3mm
+
+    stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
+    stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
+    stimulus field 60 0..150 bench 0..150 "field of the magnet at the chip in mT"
+    stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip"
+    stimulus linearity 0.5 -1..1 bench -1..1 "error of this very chip, as a share of what its datasheet allows"
+    // Two diodes stand for the regulator: 3.4 V from 5 V, and nothing at work when both are tied.
+    model {
+        diode reg1 VDD5V middle is 3e-18A rs 5ohm
+        diode reg2 middle VDD3V3 is 3e-18A rs 5ohm
+        resistor bleed VDD3V3 GND ohms 100k
+        supply level OUT GND volts 0V ohms 100ohm
+    }
+    behavior "as5600.c" { symbol as5600_model; supply VDD5V on 2.9V off 2.8V }
+    driver "as5600_drv.c" "as5600_drv.h"
+    rating { watts 0.05W; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "ams"; mpn "AS5600-ASOM"; lcsc "C79815"
+        cpl 270deg
+        price 3.2504USD; price 2.8048USD from 10; price 2.5253USD from 30
+        price 2.2393USD from 100; price 1.7658USD from 500; price 1.7099USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/fab02cf30a2c48b5aeeebf03db9fe675.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
+        pin1 -3.4mm 2.7mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// After MagnTek's datasheet, version 1.3 of December 2022.
+part Mt6835 {
+    class sensor
+    brief "MagnTek MT6835GT-STD, 21 bits over SPI, A B Z and U V W, TSSOP-16"
+
+    cell in { supply VDD; vih 0.8; vil 0.2; over-supply 0V }
+    cell out { supply VDD; drive 100ohm; max 20mA; over-supply 0V }
+    pin 1 U output cell out
+    pin 2 V output cell out
+    pin 3 W output cell out
+    // High while the shaft turns steadily, it has the chip calibrate itself, which the model does not.
+    pin 4 CAL_EN input cell in pull 250k
+    pin 5 MISO output cell out
+    pin 6 MOSI input cell in
+    pin 7 SCK input cell in
+    pin 8 CSN input cell in required
+    pin 9 VDD power-in operating 3V..5.5V absolute -0.5V..6.5V
+    pin 10 OUT output cell out
+    // For the maker's tests: to ground, as in his circuit.
+    pin 11 TEST analog required
+    pin 12 VSS ground
+    pin 13 TEST_EN input cell in pull 250k
+    pin 14 Z output cell out
+    pin 15 B output cell out
+    pin 16 A output cell out
+    port spi SPI { sck SCK; mosi MOSI; miso MISO; cs CSN }
+    need decoupling VDD 100nF within 3mm
+
+    stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
+    stimulus speed 0Hz -2500Hz..2500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
+    stimulus field 100 0..1000 bench 0..1000 "field of the magnet at the chip in mT"
+    stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip"
+    stimulus linearity 0.5 -1..1 bench -1..1 "error of this very chip, as a share of what its datasheet allows"
+    model { resistor draw VDD VSS ohms 227ohm }
+    behavior "mt6835.c" { symbol mt6835_model; supply VDD on 2.9V off 2.8V }
+    rating { ambient -40C..125C; esd-hbm 8kV }
+    source {
+        maker "MagnTek (Novosense)"; mpn "MT6835GT-STD-R"; lcsc "C2932578"
+        cpl 270deg
+        price 4.9132USD; price 4.315USD from 10; price 3.9332USD from 30; price 3.5628USD from 100
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e1290fdd030e8bf1f4b58d146e21ad32.pdf"
+    }
+    footprint "TSSOP-16" {
+        dual 16 pitch 0.65mm span 5.75mm pad 1.55mm x 0.4mm
+        pin1 -3.9mm 2.725mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

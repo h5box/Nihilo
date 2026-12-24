@@ -1,5 +1,5 @@
-/* A controller that asks three encoders in turn, one word every 200 us, and prints what they say:
- * the angle in tenths of a degree with `A`, `B` or `C` in front, and a letter for a warning. */
+/* A controller that asks four encoders in turn, one word every 200 us, and prints what they say:
+ * the angle in tenths of a degree with `A` to `D` in front, and a letter for a warning. */
 #include "nh_model.h"
 #include <stdio.h>
 
@@ -11,28 +11,32 @@ typedef struct bus {
     int clock, select, out, in;
     bool rests_high, late; /* late: data is taken at the falling edge */
 } bus;
-static const bus BUS[3] = {
+static const bus BUS[4] = {
     {PIN_CLK_A, PIN_CS_A, PIN_MOSI_A, PIN_MISO_A, false, true},
     {PIN_CLK_B, PIN_CS_B, PIN_CLK_A, PIN_MISO_B, false, true},
     {PIN_CLK_C, PIN_CS_C, PIN_MOSI_C, PIN_MISO_C, true, false},
+    {PIN_CLK_D, PIN_CS_D, PIN_MOSI_D, PIN_MISO_D, true, false},
 };
 
 typedef struct reader {
-    uint8_t turn; /* which of the eight transfers */
+    uint8_t turn; /* which of the transfers */
     uint8_t half; /* of a bit */
+    bool set;     /* what is written has been written, or nobody wants it */
     uint32_t got;
     uint16_t first;
 } reader;
 
 typedef struct transfer {
     uint8_t bus, bits;
-    uint32_t word;
+    uint64_t word;
 } transfer;
 /* The angle with compensation, twice, since an answer comes with the next word; SSI has no
- * question; registers 3 and 4; gain; the error register after a word with a bad parity. */
-static const transfer STORY[] = {{0, 16, 0xffff}, {0, 16, 0xffff}, {1, 24, 0},      {2, 16, 0x8300}, {2, 16, 0x8400},
-                                 {0, 16, 0xfffc}, {0, 16, 0x7fff}, {0, 16, 0x4001}, {0, 16, 0xc000}};
-enum { STORIES = sizeof STORY / sizeof *STORY };
+ * question; registers 3 and 4; gain; the error register after a word with a bad parity; the
+ * fourth on and on from register 3; 999 into its registers 7 and 8. */
+static const transfer STORY[] = {{0, 16, 0xffff}, {0, 16, 0xffff},         {1, 24, 0},        {2, 16, 0x8300},
+                                 {2, 16, 0x8400}, {0, 16, 0xfffc},         {0, 16, 0x7fff},   {0, 16, 0x4001},
+                                 {0, 16, 0xc000}, {3, 48, 0xa00300000000}, {3, 24, 0x60070f}, {3, 24, 0x60089c}};
+enum { STORIES = sizeof STORY / sizeof *STORY, SETUP = STORIES - 2 };
 
 static void say(nh_part *p, char who, unsigned code, const char *more) {
     char text[40];
@@ -78,6 +82,15 @@ static void done(nh_part *p, reader *r) {
     case 8: /* it has to complain about the parity of the word before the last */
         say(p, 'E', 0, (got & 0x3fff) == 4 ? " told" : " missed");
         break;
+    case 9: {
+        /* Dividing all 32 bits by x^8 + x^2 + x + 1 leaves nothing. */
+        uint32_t rest = got;
+        for (int i = 31; i >= 8; i--)
+            if (rest >> i & 1)
+                rest ^= 0x107u << (i - 8);
+        say(p, 'D', got >> 18, rest ? " crc" : got >> 8 & 7 ? " field" : "");
+        break;
+    }
     default:
         break;
     }
@@ -88,7 +101,9 @@ static void wake(nh_part *p, void *state) {
     const transfer *t = &STORY[r->turn];
     const bus *b = &BUS[t->bus];
     nh_time next = HALF;
-    if (nh_stimulus(p, STIM_READ) < 0.5) {
+    bool now = !r->set && nh_stimulus(p, STIM_SETUP) >= 0.5;
+    if (r->turn >= SETUP ? !now : nh_stimulus(p, STIM_READ) < 0.5) {
+        r->turn = now ? SETUP : 0;
         nh_wake_at(p, nh_now(p) + 100 * NH_US);
         return;
     }
@@ -107,6 +122,7 @@ static void wake(nh_part *p, void *state) {
     } else {
         nh_drive(p, b->select, NH_HIGH);
         done(p, r);
+        r->set |= r->turn == STORIES - 1;
         r->turn = (uint8_t)((r->turn + 1) % STORIES);
         r->half = 0;
         nh_wake_at(p, nh_now(p) + (r->turn ? 10 * NH_US : NH_MS));
@@ -120,7 +136,7 @@ static void power(nh_part *p, void *state, bool on) {
     (void)state;
     if (!on)
         return;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
         nh_drive(p, BUS[i].select, NH_HIGH);
         nh_drive(p, BUS[i].clock, BUS[i].rests_high ? NH_HIGH : NH_LOW);
     }

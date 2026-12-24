@@ -32,3 +32,29 @@ Mt6816,5,A/U,bidir
 Mt6816,6,B/V,bidir
 Mt6816,7,Z/W,bidir
 Mt6816,8,GND,ground
+# AS5600: v1-02, 13 November 2015, page 3. VDD3V3 is the output of its regulator at 5 V.
+As5600,1,VDD5V,power-in
+As5600,2,VDD3V3,power-out
+As5600,3,OUT,analog
+As5600,4,GND,ground
+As5600,5,PGO,input
+As5600,6,SDA,open-drain
+As5600,7,SCL,input
+As5600,8,DIR,input
+# MT6835: version 1.3, December 2022, page 3.
+Mt6835,1,U,output
+Mt6835,2,V,output
+Mt6835,3,W,output
+Mt6835,4,CAL_EN,input
+Mt6835,5,MISO,output
+Mt6835,6,MOSI,input
+Mt6835,7,SCK,input
+Mt6835,8,CSN,input
+Mt6835,9,VDD,power-in
+Mt6835,10,OUT,output
+Mt6835,11,TEST,analog
+Mt6835,12,VSS,ground
+Mt6835,13,TEST_EN,input
+Mt6835,14,Z,output
+Mt6835,15,B,output
+Mt6835,16,A,output

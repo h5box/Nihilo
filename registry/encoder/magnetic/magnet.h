@@ -117,7 +117,7 @@ static inline nh_time seconds(double s) {
 }
 
 /* The absolute angle as a pulse: 4119 clocks, of which `head` are high, 4095 tell the angle
- * and 8 are low. Three chips of two makers do it alike. */
+ * and 8 are low. Four chips of two makers do it alike, the AS5600 with other numbers. */
 #define PWM_CLOCKS 4119
 typedef struct pulse {
     nh_time next;
@@ -127,13 +127,13 @@ typedef struct pulse {
 } pulse;
 
 /* True when the line changes: it is `high` now. */
-static inline bool pulse_turns(nh_part *p, pulse *w, unsigned high_clocks) {
+static inline bool pulse_turns(nh_part *p, pulse *w, unsigned high_clocks, unsigned all_clocks) {
     if (nh_now(p) < w->next)
         return false;
     w->high = !w->high;
     unsigned clocks = w->high ? high_clocks : w->rest;
     if (w->high)
-        w->rest = PWM_CLOCKS - high_clocks;
+        w->rest = all_clocks - high_clocks;
     w->next = nh_now(p) + seconds(clocks * w->clock);
     return true;
 }

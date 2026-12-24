@@ -186,7 +186,7 @@ static void go_on(nh_part *p, as5047p *a) {
     a->frozen = refused;
     if (setting(a, SETTINGS1) & PWMON) {
         unsigned code = magnet_code(seen(p, a, false), 12);
-        if (pulse_turns(p, &a->pwm, refused ? 12 : 16 + code))
+        if (pulse_turns(p, &a->pwm, refused ? 12 : 16 + code, PWM_CLOCKS))
             nh_drive(p, halls ? PIN_I : PIN_W_PWM, a->pwm.high ? NH_HIGH : NH_LOW);
         next = earlier(next, a->pwm.next);
     }
