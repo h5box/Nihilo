@@ -73,7 +73,8 @@ scenario start for 3ms {
     expect volts PG 3V..3.4V from 1.6ms
 }
 
-// Figures 10-24 and 10-26: 0.1 to 1 A, a little more than 0.1 V down and up, from 2.5 V and from 5 V.
+// Figure 10-24, 0.1 to 1 A from 2.5 V: the cursors stand 199 mV apart, 3.316 V and 3.117 V, and it goes up to 3.51 V
+// at 100 mV a division. The windows add a tenth of a division. Figure 10-26 has less from the higher input.
 scenario stepped for 7ms {
     set cell.volts 2.5V
     at 1ms set load.amps 0.1A
@@ -83,9 +84,9 @@ scenario stepped for 7ms {
     at 5ms set load.amps 1A over 1us
     at 6ms set load.amps 0.1A over 1us
     expect volts VOUT 3.2V..3.34V from 1.7ms to 2ms
-    expect volts VOUT 3.13V..3.34V from 2ms to 3ms
+    expect volts VOUT 3.107V..3.34V from 2ms to 3ms
     expect volts VOUT 3.2V..3.34V from 2.3ms to 3ms
-    expect volts VOUT 3.2V..3.48V from 3ms to 4ms
+    expect volts VOUT 3.2V..3.52V from 3ms to 4ms
     expect volts VOUT 3.13V..3.34V from 5ms to 6ms
     expect volts VOUT 3.2V..3.34V from 5.3ms to 6ms
     expect volts VOUT 3.2V..3.48V from 6ms
