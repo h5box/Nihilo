@@ -146,7 +146,7 @@ void program_works(uint32_t n) {
 
 void program_start(void) {
     running = NO_HANDLER;
-    rig_start();
+    rig_start_with(8e6);
     ram.used = 0;
     ram.begin = rig_ram();
     hal_init();

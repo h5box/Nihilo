@@ -166,12 +166,16 @@ static void advance(nh_time until, bool (*done)(void)) {
         if (done && done())
             return;
         int outside = first_event();
-        nh_time other = outside < 0 ? NH_NEVER : r.events[outside].at, due = b->wake < other ? b->wake : other;
+        nh_time other = outside < 0 ? NH_NEVER : r.events[outside].at, talk = talk_due(b);
+        nh_time due = b->wake < other ? b->wake : other;
+        due = talk < due ? talk : due;
         if (due > until)
             due = until;
         if (due > b->now)
             b->now = due;
-        if (b->wake <= b->now && b->on) {
+        if (talk <= b->now) {
+            talk_step(b);
+        } else if (b->wake <= b->now && b->on) {
             b->wake = NH_NEVER;
             r.wakes++;
             b->m->wake(&b->part, moved(b));
@@ -358,7 +362,11 @@ static bool started(void) {
 }
 
 void rig_start(void) {
+    rig_start_with(0);
+}
+void rig_start_with(double crystal) {
     rig_new();
+    bench_param(b, PARAM_HSE, crystal);
     bench_power(b, true);
     CHECK(run_until(started, 100 * NH_MS));
     CHECK(core()->cpu.pc == START);
@@ -388,6 +396,7 @@ void rig_end(void) {
 }
 
 void test(const char *name) {
+    fprintf(stderr, "%s\n", name); /* shown if it is the one that fails */
     r.test = name;
 }
 

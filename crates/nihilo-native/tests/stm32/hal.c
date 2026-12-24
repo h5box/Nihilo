@@ -108,7 +108,7 @@ static void pins(void) {
         hal_pin pin;
         int at;
     } some[] = {{HAL_PA0, PIN_PA0},   {HAL_PB4, PIN_PB4},   {HAL_PB6, PIN_PB6},
-                {HAL_PB15, PIN_PB15}, {HAL_PC13, PIN_PC13}, {HAL_PF1, PIN_PF1}};
+                {HAL_PB15, PIN_PB15}, {HAL_PC13, PIN_PC13}, {HAL_PC15, PIN_PC15}};
     for (int i = 0; i < 6; i++) {
         program_start();
         hal_pin pin = some[i].pin;

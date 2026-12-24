@@ -260,6 +260,21 @@ wait states: 12 (M4), 15 (M0+), 6 from one handler into the next, 29 when floati
 registers are stored at once; the way back takes 8, which is an estimate. The memory protection
 unit, trace and debugging are not modelled, and firmware that switches them on is told.
 
+`src/thumb.rs` decodes Armv6-M and Armv7E-M with single precision floating point, and
+`src/thumb/lower.rs` says what each instruction does in the operations of `src/ops.rs`. What an
+encoding must not be by Arm's manual (UNPREDICTABLE) is no instruction here. An IT hands its
+conditions on as the context of the next instruction. Data that looks like an IT may stand in front of
+code, and a program may jump between an IT and what follows it: so no block starts behind an IT, the
+interpreter keeps in `nh_cpu.within` what is left of one, and the table has an entry for each context
+in which an instruction can stand. Bit 0 of a jump's target is turned round, so
+that a jump into the Arm state, which these cores do not have, goes to an odd address and is a fault.
+What takes more than a few operations - saturation, parallel arithmetic, floating point - is a pure
+function in `rt/nh_thumb.h`. The decoder is compared with LLVM's disassembler
+(`tests/thumb_decode.rs`), and all registers after each instruction with QEMU's
+(`tests/thumb_steps.rs`); whole programs of random instructions, as finished images, and programs in C
+have the same output as under QEMU, translated and interpreted (`tests/thumb/translated.rs`,
+`tests/aot_arm.rs`).
+
 ### STM32
 
 All of them are one package, `registry/mcu/stm32`. `g431.c` is a table of what one chip has:
@@ -275,21 +290,6 @@ cycle by cycle, and are compared at random with a second, slow description that 
 The drivers in `fw/` reach registers through `stm32_io.h` only. The tests of `nihilo-native` put
 another file of that name in front of it and so run the same drivers on this computer against the
 model, with nested interrupts as the core takes them (`tests/stm32/program.h`).
-
-`src/thumb.rs` decodes Armv6-M and Armv7E-M with single precision floating point, and
-`src/thumb/lower.rs` says what each instruction does in the operations of `src/ops.rs`. What an
-encoding must not be by Arm's manual (UNPREDICTABLE) is no instruction here. An IT hands its
-conditions on as the context of the next instruction. Data that looks like an IT may stand in front of
-code, and a program may jump between an IT and what follows it: so no block starts behind an IT, the
-interpreter keeps in `nh_cpu.within` what is left of one, and the table has an entry for each context
-in which an instruction can stand. Bit 0 of a jump's target is turned round, so
-that a jump into the Arm state, which these cores do not have, goes to an odd address and is a fault.
-What takes more than a few operations - saturation, parallel arithmetic, floating point - is a pure
-function in `rt/nh_thumb.h`. The decoder is compared with LLVM's disassembler
-(`tests/thumb_decode.rs`), and all registers after each instruction with QEMU's
-(`tests/thumb_steps.rs`); whole programs of random instructions, as finished images, and programs in C
-have the same output as under QEMU, translated and interpreted (`tests/thumb/translated.rs`,
-`tests/aot_arm.rs`).
 
 ### Rust interface
 

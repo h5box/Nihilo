@@ -200,6 +200,7 @@ struct chip {
     uint16_t raw[PORTS]; /* levels at the input cells */
     uint8_t drive[PADS]; /* what the pads do now, as nh_out */
     uint8_t pull[PADS];
+    uint8_t wired[24][4]; /* what the runtime knows about the ports for messages, see talk.c */
     uint32_t reset_flags, reset_wanted;
     bool powered;          /* the core has started once since the supply came */
     bool held;             /* the chip is in reset */

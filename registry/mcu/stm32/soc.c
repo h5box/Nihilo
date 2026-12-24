@@ -14,6 +14,11 @@
 #include "soc/dma.c"
 #include "soc/timer.c"
 #include "soc/adc.c"
+#include "soc/talk.c"
+#include "soc/usart.c"
+#include "soc/spi.c"
+#include "soc/can.c"
+#include "soc/comms.c"
 /* clang-format on */
 
 static void refuse(nh_part *p, const char *what) {
@@ -353,6 +358,20 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
     settle(p, c);
 }
 
+static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
+    chip *c = state;
+    begin(p, c);
+    comms_heard(p, c, port - NH_CHIP_PORT, m);
+    settle(p, c);
+}
+
+static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) {
+    chip *c = state;
+    begin(p, c);
+    comms_sent(p, c, port - NH_CHIP_PORT, m, good);
+    settle(p, c);
+}
+
 static void power(nh_part *p, void *state, bool on) {
     chip *c = state;
     if (!on)
@@ -371,4 +390,6 @@ const nh_model SOC = {
     .wake = wake,
     .edge = edge,
     .stimulus = stimulus,
+    .heard = heard,
+    .sent = sent,
 };

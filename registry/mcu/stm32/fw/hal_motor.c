@@ -1,4 +1,4 @@
-/* motor.c - hal_motor.h for the STM32G4: a timer whose middle of the period triggers ADC1 and ADC2,
+/* hal_motor.c - hal_motor.h for the STM32G4: a timer whose middle of the period triggers ADC1 and ADC2,
  * which interrupt when all inputs are converted. RM is RM0440 Rev 8. */
 #include "hal_motor.h"
 #include "stm32.h"
@@ -158,13 +158,13 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
     else if (m.trips)
         protect |= TIM_BK2E | 3u << 20 | (setup->trip_high ? TIM_BK2P : 0);
     if (m.trips)
-        pin_function(setup->trip, trips[trip].function, PUSH_PULL, 0);
+        pin_signal((hal_signal){setup->trip, trips[trip].function}, PUSH_PULL, NO_PULL);
     io_put(TIM_BDTR(tim), protect);
     for (int i = 0; i < 6; i++)
-        pin_function(motor.pin[i], motor.function[i], PUSH_PULL, 1);
+        pin_signal(motor.out[i], PUSH_PULL, NO_PULL);
 
     arrange(plan, pins, count, setup->currents, motor.timer == HAL_TIM8 ? 9 : 0); /* RM table 167: its TRGO */
-    irq_enable(IRQ_ADC1_2, PRIORITY_MOTOR);
+    irq_enable(IRQ_ADC1_2, FIRST_MOTOR);
     io_put(TIM_EGR(tim), TIM_UG);
     uint32_t old = io_irq_off();
     io_put(TIM_CR1(tim), TIM_CENTRED | TIM_ARPE | TIM_URS | TIM_CEN);
@@ -179,6 +179,7 @@ static uint16_t scaled(uint32_t value) {
     return (uint16_t)(value << 4 | value >> 8);
 }
 
+void ADC1_2_IRQHandler(void);
 void ADC1_2_IRQHandler(void) {
     hal_motor_sample now = {0};
     uint16_t value[INPUTS];
