@@ -12,7 +12,8 @@
 //! - The first load, store or [`Op::Special`] may be put off, because something else is due before it,
 //!   and the whole instruction then begins anew. So nothing but temporaries is written before it. The
 //!   others of the same instruction follow without a pause: an instruction is never cut in two.
-//! - A jump or an event is the last operation, and there is one at most.
+//! - A jump or an event is the last operation, and there is one at most. Where a jump gets its target
+//!   from a register, that is computed before anything but temporaries is written.
 //! - What cannot be computed ahead of time is no reason to leave something out: an instruction that
 //!   nobody has written down here is none (`decode` gives `None`), and the chip hears of it as illegal.
 
@@ -178,6 +179,12 @@ pub enum Op {
         a: Value,
         b: Value,
     },
+    /// Writes [`N`], [`Z`], [`C`] and [`V`] as `a - b` leaves them. For every subtraction that sets
+    /// all four: the writer of C turns the condition that follows into a comparison of the two.
+    Compare {
+        a: Value,
+        b: Value,
+    },
     Choose {
         to: Reg,
         when: Condition,
@@ -337,6 +344,8 @@ pub trait InstructionSet: Send + Sync {
     fn decode(&self, code: &[u8], at: u32, context: u8) -> Option<Inst>;
     fn roles(&self) -> Roles;
     fn costs(&self) -> Costs;
+    /// The machine and the flags that an ELF file of such a program has.
+    fn elf(&self) -> (u32, u32);
     /// Of the address of an instruction: 2 or 4.
     fn alignment(&self) -> u32;
     /// Files with the functions behind [`Op::Pure`], by name; the translated code includes them all.
@@ -430,16 +439,21 @@ impl Flags {
             other => !other.opposite().holds(n, z, c, v),
         }
     }
-    /// The same for the flags that `a - b` leaves; None where that is no comparison of the two.
-    pub fn after_difference(self) -> Option<Test> {
+    /// The same for the flags that `a - b` leaves, as a comparison: of `b` with `a` if the second
+    /// result is true. None where it is none.
+    pub fn compares(self) -> Option<(Test, bool)> {
         Some(match self {
-            Flags::Eq => Test::Eq,
-            Flags::Ne => Test::Ne,
-            Flags::Hs => Test::Geu,
-            Flags::Lo => Test::Ltu,
-            Flags::Ge => Test::Ge,
-            Flags::Lt => Test::Lt,
-            _ => return None,
+            Flags::Eq => (Test::Eq, false),
+            Flags::Ne => (Test::Ne, false),
+            Flags::Hs => (Test::Geu, false),
+            Flags::Lo => (Test::Ltu, false),
+            Flags::Hi => (Test::Ltu, true),
+            Flags::Ls => (Test::Geu, true),
+            Flags::Ge => (Test::Ge, false),
+            Flags::Lt => (Test::Lt, false),
+            Flags::Gt => (Test::Lt, true),
+            Flags::Le => (Test::Ge, true),
+            Flags::Mi | Flags::Pl | Flags::Vs | Flags::Vc => return None,
         })
     }
     pub fn reads(self) -> &'static [Reg] {
@@ -470,20 +484,27 @@ fn registers(values: impl IntoIterator<Item = Value>) -> Vec<Reg> {
 }
 
 impl Op {
-    /// The register it writes.
-    pub fn writes(&self) -> Option<Reg> {
+    /// The registers it writes.
+    pub fn writes(&self) -> std::ops::Range<Reg> {
+        match self {
+            Op::Compare { .. } => N..V + 1,
+            _ => self.result().map_or(0..0, |r| r..r + 1),
+        }
+    }
+    /// The one that gets a value of 32 bits.
+    pub fn result(&self) -> Option<Reg> {
         match *self {
             Op::Set { to, .. } | Op::Math { to, .. } | Op::Test { to, .. } => Some(to),
             Op::Choose { to, .. } | Op::Pure { to, .. } | Op::Load { to, .. } => Some(to),
             Op::Special { to, .. } => to,
-            Op::Store { .. } | Op::When(_) | Op::Jump { .. } | Op::Event { .. } => None,
+            Op::Compare { .. } | Op::Store { .. } | Op::When(_) | Op::Jump { .. } | Op::Event { .. } => None,
         }
     }
     /// The registers it reads, some of them more than once.
     pub fn reads(&self) -> Vec<Reg> {
         match self {
             Op::Set { from, .. } => registers([*from]),
-            Op::Math { a, b, .. } | Op::Test { a, b, .. } => registers([*a, *b]),
+            Op::Math { a, b, .. } | Op::Test { a, b, .. } | Op::Compare { a, b } => registers([*a, *b]),
             Op::Choose { when, yes, no, .. } => when.reads().into_iter().chain(registers([*yes, *no])).collect(),
             Op::Pure { of, .. } => registers(*of),
             Op::Load { at, .. } => registers([at.base]),
@@ -549,7 +570,7 @@ impl Inst {
                 return Err(format!("{op:?} may be put off after a register was written"));
             }
             out |= op.may_reach_out();
-            lasting |= op.writes().is_some_and(|r| r < TEMP);
+            lasting |= op.writes().any(|r| r < TEMP);
             held.extend(op.writes().filter(|r| *r >= TEMP));
         }
         Ok(())
@@ -571,12 +592,10 @@ mod tests {
             for f in [Eq, Ne, Hs, Lo, Mi, Pl, Vs, Vc, Hi, Ls, Ge, Lt, Gt, Le] {
                 let holds = f.holds(d >> 31 == 1, d == 0, a >= b, v);
                 assert_eq!(f.opposite().holds(d >> 31 == 1, d == 0, a >= b, v), !holds, "{f:?}");
-                if let Some(t) = f.after_difference() {
-                    assert_eq!(t.holds(a, b), holds, "{f:?} of {a:x} and {b:x}");
+                if let Some((t, turned)) = f.compares() {
+                    assert_eq!(if turned { t.holds(b, a) } else { t.holds(a, b) }, holds, "{f:?} of {a:x} and {b:x}");
                 }
             }
-            assert_eq!(Gt.holds(d >> 31 == 1, d == 0, a >= b, v), (a as i32) > b as i32);
-            assert_eq!(Hi.holds(d >> 31 == 1, d == 0, a >= b, v), a > b);
         }
     }
 

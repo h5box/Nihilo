@@ -11,7 +11,7 @@ pub use packages::headers;
 use crate::aot;
 use crate::cc::{Built, Cc, Key, parallel};
 use crate::elf::{Elf, Section};
-use crate::rv32::Isa;
+use crate::ops::InstructionSet;
 use header::Header;
 use nihilo_ir::{BehaviorKind, Design, Diag, Diags, McuInfo, PartId};
 use nihilo_lang::Project;
@@ -60,7 +60,7 @@ pub fn build_firmware(p: &Project, d: &Design) -> Result<Option<Firmware>, Diags
     let isa = aot::instruction_set(mcu)?;
     let cc = Cc::new(&std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from));
     if let Some(file) = d.firmware.image() {
-        return finished(&sources::image(p, file)?, mcu, isa, &cc?).map(Some);
+        return finished(&sources::image(p, file)?, mcu, &*isa, &cc?).map(Some);
     }
 
     let packages = Packages::of(p, d, chip, mcu);
@@ -72,7 +72,7 @@ pub fn build_firmware(p: &Project, d: &Design) -> Result<Option<Firmware>, Diags
 
 /// What somebody else has built. Nothing is known about it but its bytes, so all of
 /// them count as code.
-fn finished(image: &[u8], mcu: &McuInfo, isa: Isa, cc: &Cc) -> Result<Firmware, Diags> {
+fn finished(image: &[u8], mcu: &McuInfo, isa: &dyn InstructionSet, cc: &Cc) -> Result<Firmware, Diags> {
     if image.len() > mcu.flash_bytes as usize {
         return Err(too_large("flash", image.len() as u64, mcu.flash_bytes).into());
     }
