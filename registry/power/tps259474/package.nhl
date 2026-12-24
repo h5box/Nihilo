@@ -43,7 +43,8 @@ part Tps259474 {
         capacitor own_timer ITIMER GND farads 10pF
     }
     behavior "breaker.c" { symbol breaker; supply IN on 2.53V off 2.42V }
-    rating { amps 5.5A; watts 2.4W; theta-ja 41.7C/W; junction -65C..150C; ambient -40C..125C; esd-hbm 2kV }
+    // On the JEDEC board; the maker reaches 41.7 C/W on one with vias below the chip.
+    rating { amps 5.5A; watts 1.34W; theta-ja 74.5C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TPS259474LRPWR"; lcsc "C2864845"
         cpl 270deg
