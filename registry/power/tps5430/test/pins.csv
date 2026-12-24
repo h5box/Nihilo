@@ -1,0 +1,11 @@
+# TI SLVS632H, page 3
+pad,name,kind
+1,BOOT,analog
+2,NC,no-connect
+3,NC,no-connect
+4,VSENSE,analog
+5,ENA,input
+6,GND,ground
+7,VIN,power-in
+8,PH,power-out
+9,EP,ground

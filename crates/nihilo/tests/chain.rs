@@ -3,8 +3,8 @@
 
 mod cli;
 
-use cli::{Dir, codes, nihilo};
-use serde_json::Value;
+use cli::{Dir, codes, nihilo, nihilo_with};
+use serde_json::{Value, json};
 use std::path::Path;
 
 fn fine(v: Value) -> Value {
@@ -35,7 +35,28 @@ fn from_nothing_to_an_order_and_back() {
 
     // What was not verified is not ordered.
     assert_eq!(codes(&nihilo(&project, &["deploy"])), ["F040"]);
-    fine(nihilo(&project, &["fab"]));
+    let cache = dir.0.join("cache");
+    let fab = || fine(nihilo_with(&project, &["fab"], &[("NIHILO_CACHE", cache.to_str().unwrap())]));
+    fab();
+
+    // A comment moves every place in the source and is nothing about the device: what took
+    // minutes is known, and the factory gets the same.
+    let kept = ["runs", "layout", "redteam", "attacks", "plan", "coverage"];
+    let kept = || {
+        kept.map(|kind| {
+            let program = std::fs::read_dir(cache.join(kind)).unwrap().next().unwrap().unwrap();
+            std::fs::read_dir(program.path()).unwrap().count()
+        })
+    };
+    let made = ["test/plan.json", "test/jig.md", "report/coverage.json", "electronics/sentinel-gerber.zip", "firmware/sentinel.bin"];
+    let made = || made.map(|file| std::fs::read(project.join("build/fab").join(file)).unwrap());
+    let first = (kept(), made());
+    let main = project.join("hw/main.nhl");
+    std::fs::write(&main, format!("// A line more.\n{}", std::fs::read_to_string(&main).unwrap())).unwrap();
+    fab();
+    assert_eq!(kept(), first.0);
+    assert!(made() == first.1);
+
     let ready = fine(nihilo(&project, &["deploy"]));
     assert_eq!(ready["result"]["state"], "waiting for a person");
     let fab = project.join("build/fab");
@@ -81,7 +102,7 @@ fn from_nothing_to_an_order_and_back() {
     copy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry"), &registry);
     let package = registry.join("sensor/sht40/package.nhl");
     std::fs::write(&package, std::fs::read_to_string(&package).unwrap() + "\n// Another one.\n").unwrap();
-    let updated = cli::nihilo_with(&project, &["deploy"], &[("NIHILO_REGISTRY", registry.to_str().unwrap())]);
+    let updated = nihilo_with(&project, &["deploy"], &[("NIHILO_REGISTRY", registry.to_str().unwrap())]);
     assert_eq!(updated["ok"], false, "{updated:#}");
     assert_eq!(std::fs::read_to_string(project.join("nihilo.lock")).unwrap(), lock);
     fine(deploy());
@@ -141,9 +162,10 @@ fn a_machine_is_packed_with_all_its_devices() {
     let dir = Dir::new("whole");
     let project = dir.0.join("lever");
     copy_source(Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/lever")), &project);
+    replace(&project.join("hw/main.nhl"), "mass 12g\n", "mass 12g; set touch.pressed 0\n");
     assert_eq!(codes(&nihilo(&project, &["deploy"])), ["F040"]);
     let made = fine(nihilo(&project, &["fab"]));
-    assert_eq!(made["result"]["pieces"][1], serde_json::json!({ "device": "tip", "each": 1, "all": 1 }));
+    assert_eq!(made["result"]["pieces"][1], json!({ "device": "tip", "each": 1, "all": 1 }));
 
     let fab = project.join("build/fab");
     let read = |file: &str| std::fs::read(fab.join(file)).unwrap_or_else(|e| panic!("{file}: {e}"));
@@ -155,12 +177,27 @@ fn a_machine_is_packed_with_all_its_devices() {
     assert_eq!(read("firmware/hub.bin"), read("devices/hub/firmware/lever-hub.bin"));
     assert_ne!(read("firmware/tip.bin"), read("devices/tip/firmware/lever-tip.bin"));
     assert!(text("order.md").contains("| tip | `firmware/tip.bin` | NUMBER=7 |"), "{}", text("order.md"));
+    assert!(text("order.md").contains("- `touched` passed\n- `falls` passed\n"), "{}", text("order.md"));
+    assert!(text("order.md").contains("- on `tip` set `touch` ("), "{}", text("order.md"));
     let cables = text("cables.csv");
     let wires: Vec<&str> = cables.lines().skip(1).collect();
     assert!(wires.len() == 3 && wires.iter().all(|w| w.starts_with("lead,1,350,0.129,hub/out,P")), "{cables}");
     assert!(wires[0].ends_with(",pivot"), "{cables}");
-    assert!(text("units.csv").contains("tip,tip,arm,0,8,180,0.707,0.707,0,0,firmware/tip.bin,NUMBER=7"), "{}", text("units.csv"));
-    for file in ["purchase.csv", "motion/lever.xml", "motion/lever.urdf"] {
+    assert!(text("units.csv").contains("tip,tip,arm,0,7,180,0.707,-0.707,0,0,firmware/tip.bin,NUMBER=7"), "{}", text("units.csv"));
+    // Every kind of board is an order of its own, and the sum stands where people look.
+    let cost = &made["result"]["cost"];
+    let orders: Vec<_> = cost["orders"].as_array().unwrap().iter().map(|o| (o["name"].as_str().unwrap(), &o["needed"])).collect();
+    assert_eq!(orders, [("hub", &json!(1)), ("tip", &json!(1))]);
+    let sum = |of: &Value, keys: &[&str]| -> f64 {
+        of.as_array().unwrap().iter().flat_map(|x| keys.iter().map(move |k| x[*k].as_f64().unwrap_or(0.0))).sum()
+    };
+    let bought: Value = cost["parts"].as_array().unwrap().iter().filter(|p| p["by_assembler"] == false).cloned().collect();
+    let usd = cost["usd"].as_f64().unwrap();
+    assert!((sum(&cost["orders"], &["work_usd", "parts_usd"]) + sum(&bought, &["usd"]) - usd).abs() < 1e-6 && usd > 20.0, "{cost}");
+    assert!(text("order.md").contains(&format!("The devices of one machine cost {usd:.2} USD")), "{}", text("order.md"));
+    let parts = text("purchase.csv");
+    assert!(parts.lines().any(|l| l.contains(" x hub, ") && l.contains(" x tip\"")), "{parts}");
+    for file in ["report/view.html", "purchase.csv", "motion/lever.xml", "motion/lever.urdf"] {
         assert!(!read(file).is_empty(), "{file}");
     }
 
@@ -170,6 +207,10 @@ fn a_machine_is_packed_with_all_its_devices() {
     let (first, before) = (read("manifest.json"), when());
     fine(nihilo(&project, &["fab"]));
     assert!(read("manifest.json") == first && when() == before);
+
+    // A person sees the page of the package, not a draft.
+    assert_eq!(fine(nihilo(&project, &["view"]))["result"]["package"], true);
+    assert_eq!(std::fs::read(project.join("build/view.html")).unwrap(), read("report/view.html"));
 
     // The source of the machine and that of a device both count.
     for file in ["hw/main.nhl", "tip/fw/main.c"] {

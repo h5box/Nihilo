@@ -1,6 +1,7 @@
 //! A project directory: `nihilo.toml`, `nihilo.lock`, hardware and firmware
 //! sources.
 
+use crate::parser::{StmtKind, parse};
 use crate::registry::{Registry, read_file};
 use nihilo_ir::{Diag, Diags};
 use serde::{Deserialize, Serialize};
@@ -126,10 +127,13 @@ impl Project {
         let (root, text) = manifest_of(dir)?;
         if text.parse::<toml::Table>().is_ok_and(|t| t.contains_key("machine")) {
             let text = format!("{MANIFEST_FILE} in {} describes a machine, and this works on one device", root.display());
-            return fail(
-                Diag::error("E002", text)
-                    .help("name one of its devices: `nihilo -C boards/joint ..`; `nihilo check` takes the whole machine"),
-            );
+            let devices = Found::load(dir).map_or_else(|_| Vec::new(), |f| f.devices());
+            let all: Vec<String> = devices.iter().map(|d| format!("`nihilo -C {d} ..`")).collect();
+            let help = match all.is_empty() {
+                true => "`nihilo check` takes the whole machine".to_string(),
+                false => format!("take one of its devices: {}; `nihilo check` takes the whole machine", all.join(", ")),
+            };
+            return fail(Diag::error("E002", text).help(help));
         }
         let manifest: Manifest = match toml::from_str(&text) {
             Ok(m) => m,
@@ -221,6 +225,18 @@ pub enum Found {
 }
 
 impl Found {
+    /// The directories of the devices of a machine, as its source names them.
+    fn devices(&self) -> Vec<String> {
+        let Found::Machine(m) = self else { return Vec::new() };
+        let file = &m.manifest.hardware;
+        let text = m.source(file).unwrap_or_default();
+        let nodes = parse(file, &text, &mut Diags::default()).into_iter().filter_map(|s| match s.kind {
+            StmtKind::Node(n) if n.head.text == "use" => Some(n),
+            _ => None,
+        });
+        nodes.flat_map(|n| n.package_paths(|_| {})).map(|(place, _)| place).collect()
+    }
+
     /// Loads what contains `dir`, looking upwards.
     pub fn load(dir: &Path) -> Result<Found, Diags> {
         #[derive(Deserialize)]

@@ -27,6 +27,8 @@ static struct {
     const char *test;
     uint8_t flash[FLASH_BYTES];
     nh_firmware image;
+    size_t cache, cache_bytes; /* where in the state */
+    uint32_t fill;
     uint64_t period_fs;
     uint32_t wait;
     bool stands; /* since power-up, until the first nh_core_resume() */
@@ -36,6 +38,8 @@ static struct {
     int shown_bytes;
     promise promises[STEADY];
     int promised, moves;
+
+    nh_time stalled; /* until then */
 
     bool lags, behind, sent_back; /* see nh_core_lags() */
 
@@ -64,6 +68,9 @@ bool nh_core_ready(nh_part *p) {
     (void)p;
     r.sent_back = r.behind;
     return !r.behind;
+}
+void nh_core_reset(nh_part *p) {
+    (void)p; /* nothing hangs here */
 }
 void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
     (void)p;
@@ -97,6 +104,47 @@ void nh_core_shows(nh_part *p, const void *from, int width) {
 void nh_core_hides(nh_part *p) {
     (void)p;
     CHECK(!r.behind);
+}
+
+void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill) {
+    (void)p;
+    CHECK(!r.behind && fill <= NH_FILL_MAX);
+    r.cache = (size_t)((const uint8_t *)cache - (const uint8_t *)b->state);
+    r.cache_bytes = size;
+    r.fill = fill;
+}
+int rig_fill(void) {
+    return (int)r.fill;
+}
+/* As if the core had fetched something */
+void rig_fetches(void) {
+    memset((uint8_t *)b->state + r.cache, 1, r.cache_bytes);
+}
+bool rig_cached(void) {
+    for (size_t i = 0; i < r.cache_bytes; i++)
+        if (((const uint8_t *)b->state)[r.cache + i])
+            return true;
+    return false;
+}
+
+void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes) {
+    (void)p;
+    uint32_t at = address - r.image.flash_base;
+    CHECK(at < FLASH_BYTES && bytes <= FLASH_BYTES - at);
+    memcpy(to, r.flash + at, bytes);
+}
+void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes) {
+    (void)p;
+    uint32_t at = address - r.image.flash_base;
+    CHECK(at < FLASH_BYTES && bytes <= FLASH_BYTES - at);
+    memcpy(r.flash + at, from, bytes);
+}
+void nh_flash_waits(nh_part *p, nh_time until) {
+    (void)p;
+    r.stalled = until;
+}
+nh_time rig_stalled(void) {
+    return r.stalled;
 }
 
 /* Between the bench and the chip. The core is never there at first. What the chip does then
@@ -340,7 +388,7 @@ void rig_new(void) {
     model = CHIP;
     model.edge = edge;
     b = bench_new(&model, PINS);
-    static const int supplies[] = {PIN_VDD, PIN_VDDA, PIN_VREF_, PIN_VBAT};
+    static const int supplies[] = {PIN_VDD, PIN_VDDA, PIN_VREF, PIN_VBAT};
     for (int i = 0; i < 4; i++) {
         bench_volts(b, supplies[i], 3.3);
         bench_wire(b, supplies[i], NH_HIGH);
@@ -348,6 +396,8 @@ void rig_new(void) {
     bench_stimulus(b, STIM_CLOCK_ERROR, 0);
     bench_stimulus(b, STIM_SLOW_CLOCK, 32e3);
     bench_stimulus(b, STIM_REFERENCE, 1.212);
+    for (int i = STIM_ADC_OFFSET; i <= STIM_ADC_NOISE; i++) /* codes can be foretold; adc.c tries the errors */
+        bench_stimulus(b, i, 0);
     memset(r.flash, 0xff, sizeof r.flash);
     vector(0, 0x20005800);
     vector(1, START | 1);
@@ -367,6 +417,16 @@ void rig_start(void) {
 void rig_start_with(double crystal) {
     rig_new();
     bench_param(b, PARAM_HSE, crystal);
+    rig_on();
+}
+
+void rig_off(void) {
+    bench_power(b, false);
+    r.stands = true;
+    r.stalled = 0;
+}
+
+void rig_on(void) {
     bench_power(b, true);
     CHECK(run_until(started, 100 * NH_MS));
     CHECK(core()->cpu.pc == START);

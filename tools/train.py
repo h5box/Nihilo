@@ -62,7 +62,7 @@ SUSPECT = [
     ("e-mail address", r"[\w.+-]+@(?!anthropic\.com)[\w-]+\.(com|org|net|io|cn|de)\b"),
     ("name of a session", r"session_0\w{10}"),
     ("lint switched off", r"#!?\[allow\("),
-    ("licence of somebody", r"(?i)copyright|SPDX-|all rights reserved|GNU (Lesser )?General"),
+    ("licence of somebody", r"(?i)copyright|SPDX-|all rights reserved|GNU (Lesser )?General|licensed under|apache license|CC[- ]BY|public domain"),
 ]
 NUMBER = re.compile(r"\d[\d_]*(\.\d+)?(e-?\d+)?")
 LARGE = 200_000
@@ -203,7 +203,7 @@ def board(names):
     git("config", "rerere.enabled", "true")
     git("config", "rerere.autoupdate", "true")
     if git("rev-list", "-1", f"HEAD..{MAIN}"):
-        git("merge", "--no-edit", MAIN)
+        git("merge", "--no-ff", "-m", f"Merge the main line\n\n{os.environ['TRAIN_TRAILER']}", MAIN)
     # Whoever played a package left files, which outlast it where a branch does not have it.
     git("clean", "-fdxq", "registry", "examples")
     ready = {n: (t, s) for n, t, s in waiting()}
@@ -230,7 +230,7 @@ def board(names):
             print(f"{name}: conflicts in {', '.join(left)}")
             git("merge", "--abort")
             continue
-        git("commit", "--no-edit")
+        git("commit", "--no-edit", "--cleanup=strip")
         print(f"{name}: {tip[:7]} taken, conflict resolved as before")
 
 

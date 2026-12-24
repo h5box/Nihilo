@@ -1,0 +1,9 @@
+# CJ431, M, Oct 2017
+# Cathode: -100 mA to 150 mA. REF: 10 mA.
+part,what,pin,low,high,page
+Cj431,absolute,CATHODE,,36V,2
+Cj431,amps,,,150mA,2
+Cj431,watts,,,0.3W,2
+Cj431,theta-ja,,,417C/W,2
+Cj431,junction,,,150C,2
+Cj431,ambient,,-25C,85C,2

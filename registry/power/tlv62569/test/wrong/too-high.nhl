@@ -1,0 +1,47 @@
+// C004 C010
+use passive
+use power/tlv62569
+use bench
+use world/bench-supply
+use world/bench-load
+
+// A tenth more than VIN and EN bear.
+device Wrong {
+    net MAIN 6.6V
+    net VOUT 1.8V
+    net SW
+    net FB
+    net EN
+    net GND ground
+
+    u: Tlv62569
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.SW -- SW
+    u.FB -- FB
+    MAIN -- up: Res(100k) -- EN
+    u.EN -- EN
+    MAIN -- cin: Cap(4.7uF, volts: 25V) -- GND
+    VOUT -- c1: Cap(10uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(2.2uH, ohms: 40mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(200k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(100k)
+        lower.A -- FB
+        lower.B -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}

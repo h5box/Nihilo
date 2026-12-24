@@ -1,22 +1,32 @@
-# AMS1117, Advanced Monolithic Systems, no document number or date printed (3.3 and 5.0); UMW AMS1117, Mar.2025 (1.8 and ADJ)
-# AMS: 15 V stands in the absolute maximum table; theta-JA of SOT-223 is 90 C/W, 46 to more than 90 C/W depending on the copper; the junction range is the operating range printed in the absolute maximum table.
-# UMW: recommended junction -40 to 125 C (page 3). "ESD Tolerance (Minimum) 2000 V" names no model, so there is no esd-hbm row.
+# AMS1117, Advanced Monolithic Systems, no number or date printed
+# 15 V stands in the absolute maximum table; theta-JA of SOT-223 is 46 to more than 90 C/W depending on the copper; the junction range is the operating range printed in that table.
+# Page 3 has 15 C/W from the junction to the case.
 part,what,pin,low,high,page
-Ams1117_33,absolute,VIN,,15V,2
+Ams1117_33,absolute,VIN,-,15V,2
+Ams1117_33,operating,*,,,-
 Ams1117_33,amps,,,1A,1
+Ams1117_33,watts,,,,-
 Ams1117_33,theta-ja,,,90C/W,2
 Ams1117_33,junction,,-40C,125C,2
-Ams1117_50,absolute,VIN,,15V,2
+Ams1117_33,ambient,,,,-
+Ams1117_50,absolute,VIN,-,15V,2
+Ams1117_50,operating,*,,,-
 Ams1117_50,amps,,,1A,1
+Ams1117_50,watts,,,,-
 Ams1117_50,theta-ja,,,90C/W,2
 Ams1117_50,junction,,-40C,125C,2
-Ams1117_18,absolute,VIN,,18V,3
-Ams1117_18,operating,VIN,,12V,3
+Ams1117_50,ambient,,,,-
+Ams1117_18,absolute,VIN,-,15V,2
+Ams1117_18,operating,*,,,-
 Ams1117_18,amps,,,1A,1
-Ams1117_18,theta-ja,,,120C/W,3
-Ams1117_18,junction,,-40C,125C,3
-Ams1117Adj,absolute,VIN,,18V,3
-Ams1117Adj,operating,VIN,,12V,3
+Ams1117_18,watts,,,,-
+Ams1117_18,theta-ja,,,90C/W,2
+Ams1117_18,junction,,-40C,125C,2
+Ams1117_18,ambient,,,,-
+Ams1117Adj,absolute,VIN,-,15V,2
+Ams1117Adj,operating,*,,,-
 Ams1117Adj,amps,,,1A,1
-Ams1117Adj,theta-ja,,,120C/W,3
-Ams1117Adj,junction,,-40C,125C,3
+Ams1117Adj,watts,,,,-
+Ams1117Adj,theta-ja,,,90C/W,2
+Ams1117Adj,junction,,-40C,125C,2
+Ams1117Adj,ambient,,,,-

@@ -6,6 +6,10 @@
 #define TIMEOUT (4 * NH_MS)
 #define RETRY (540 * NH_MS)
 #define LIMIT_FLAG_DELAY (875 * NH_US)
+/* After reverse current: page 34 and the timing table. */
+#define FORWARD_DELAY (40 * NH_US)
+#define FORWARD_FLAG_DELAY (70 * NH_US)
+#define AT_ONCE 1e-6 /* s, for a slope that DVDT does not set */
 
 #define CHOICE_VOLTS 0.2 /* below it the chip's own threshold counts */
 #define UNDER_RISING 14.9
@@ -45,11 +49,12 @@ static nh_time after(double seconds) {
     return (nh_time)(seconds * 1e12);
 }
 
-typedef enum phase { IDLE, WAITING, MEASURED, RISING, RUNNING, TRIPPED } phase;
+/* BLOCKED: the output is above the input, and DVDT keeps its charge. */
+typedef enum phase { IDLE, WAITING, MEASURED, RISING, RUNNING, BLOCKED, TRIPPED } phase;
 
 typedef struct efuse_state {
     phase phase;
-    nh_time until;    /* the end of WAITING, MEASURED or TRIPPED */
+    nh_time until;    /* the end of WAITING, MEASURED, BLOCKED or TRIPPED */
     nh_time overload; /* since when, or NH_NEVER */
     nh_time good;     /* when the output counts as good, or NH_NEVER */
     double farads;
@@ -91,11 +96,23 @@ static void enter(nh_part *p, efuse_state *s, phase phase, nh_time wait) {
     nh_tune(p, ELEM_MONITOR_AMPS, 0);
 }
 
+/* Counts how long the limit is reached. The breaker opens after 4 ms, also while the output rises. */
+static void count(nh_part *p, efuse_state *s, bool at_limit) {
+    nh_time now = nh_now(p);
+    if (!at_limit)
+        s->overload = NH_NEVER;
+    else if (s->overload == NH_NEVER)
+        s->overload = now;
+    if (nh_volts(p, PIN_MODE) > OPEN_VOLTS && s->overload != NH_NEVER && now >= s->overload + TIMEOUT) {
+        nh_note(p, "more than %.2f A for 4 ms: off for 540 ms", s->amps);
+        enter(p, s, TRIPPED, RETRY);
+    }
+}
+
 /* The fuse is closed: how much flows, and for how long already? */
 static void run(nh_part *p, efuse_state *s) {
-    nh_time now = nh_now(p);
     double ahead = nh_volts(p, PIN_IN) - nh_volts(p, PIN_OUT);
-    bool breaker = nh_volts(p, PIN_MODE) > OPEN_VOLTS && s->phase == RUNNING;
+    bool breaker = nh_volts(p, PIN_MODE) > OPEN_VOLTS;
     double fast = FAST_FACTOR * s->amps + FAST_OFFSET;
     double most = breaker && !s->limited ? fast : s->amps;
     double amps = ahead / ON_OHMS;
@@ -107,20 +124,18 @@ static void run(nh_part *p, efuse_state *s) {
     nh_tune(p, ELEM_PASS_LIMIT, breaker && !s->limited ? fast : s->amps);
     nh_tune(p, ELEM_MONITOR_AMPS, amps * MONITOR_GAIN + MONITOR_OFFSET);
 
-    if (amps < 0.98 * s->amps)
-        s->overload = NH_NEVER;
-    else if (s->overload == NH_NEVER)
-        s->overload = now;
-    if (breaker && s->overload != NH_NEVER && now >= s->overload + TIMEOUT) {
-        nh_note(p, "more than %.2f A for 4 ms: off for 540 ms", s->amps);
-        enter(p, s, TRIPPED, RETRY);
-    }
+    count(p, s, amps >= 0.98 * s->amps);
 }
 
 static void step(nh_part *p, efuse_state *s) {
     nh_time now = nh_now(p);
     double pin = nh_volts(p, PIN_DVDT);
-    if (!nh_level(p, PIN_SHDN) || s->under || s->over || (s->reversed && s->phase != IDLE)) {
+    if (s->reversed && (s->phase == RUNNING || s->phase == BLOCKED)) {
+        if (s->phase == RUNNING)
+            enter(p, s, BLOCKED, 0);
+        s->until = now + FORWARD_DELAY;
+    }
+    if (!nh_level(p, PIN_SHDN) || s->under || s->over || (s->reversed && s->phase != IDLE && s->phase != BLOCKED)) {
         if (s->phase != IDLE)
             enter(p, s, IDLE, 0);
         return;
@@ -148,13 +163,24 @@ static void step(nh_part *p, efuse_state *s) {
         enter(p, s, RISING, 0);
         break;
     case RISING:
-        if (nh_volts(p, PIN_IN) - nh_volts(p, PIN_OUT) > ON_OHMS * s->amps)
+        if (nh_volts(p, PIN_IN) - nh_volts(p, PIN_OUT) > ON_OHMS * s->amps) {
+            count(p, s, nh_amps(p, ELEMENT_PASS) >= 0.98 * s->amps);
             break;
+        }
         enter(p, s, RUNNING, 0);
         s->good = now + (s->outside ? 875 * NH_US + after(20e3 * s->farads) : 1400 * NH_US);
         break;
     case RUNNING:
         run(p, s);
+        break;
+    case BLOCKED:
+        if (now < s->until)
+            break;
+        nh_tune(p, ELEM_PASS_SOFT_START, AT_ONCE);
+        nh_tune(p, ELEM_PASS_LIMIT, s->amps);
+        enter(p, s, RUNNING, 0);
+        s->limited = true; /* the capacitors behind it get no more than the limit */
+        s->good = now + FORWARD_FLAG_DELAY - FORWARD_DELAY;
         break;
     case TRIPPED:
         if (now >= s->until)

@@ -4,6 +4,7 @@
 part,what,pin,low,high,page
 Tlv70233,absolute,IN,-0.3V,6.0V,2
 Tlv70233,absolute,EN,-0.3V,6.0V,2
+Tlv70233,over-supply,EN,,0.3V,2
 Tlv70233,absolute,OUT,-0.3V,6.0V,2
 Tlv70233,operating,IN,2.0V,5.5V,3
 Tlv70233,amps,,,300mA,1
@@ -13,6 +14,7 @@ Tlv70233,esd-hbm,,,2kV,2
 Tlv70033,absolute,IN,-0.3V,6V,5
 Tlv70033,absolute,OUT,-0.3V,6V,5
 Tlv70033,absolute,EN,-0.3V,6V,5
+Tlv70033,over-supply,EN,,0.3V,5
 Tlv70033,operating,IN,2V,5.5V,5
 Tlv70033,amps,,,200mA,5
 Tlv70033,theta-ja,,,235.9C/W,5

@@ -1,0 +1,72 @@
+// A lamp that a server switches over a wireless network. The controller costs a tenth of a dollar and has 2 KiB of
+// RAM; the network is the business of a module with Espressif's AT firmware on its only serial port.
+//
+// Nobody has built it. The network in the simulation is our own, see docs/STATUS.md; the module comes without
+// its firmware, which goes in through the pads `ttx`, `trx` and `tboot` before the board can do anything.
+use mcu/ch32v003
+use led/indicator
+use power/usb-c-3v3
+use radio/esp-at
+use world/usb-host
+use world/wlan
+
+device WifiLamp {
+    brief "Lamp that is switched over the network"
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    mcu.out(lamp) -- rled: Res(1k) -- dled: Led(green) -- GND
+    radio: EspAtC3Mini1
+    radio.3V3 -- V3V3
+    radio.GND -- GND
+    V3V3 -- ren: Res(10k) -- radio.EN
+    V3V3 -- r8: Res(10k) -- radio.IO8
+    radio.IO9 -- tboot: TestPoint
+    radio.IO20 -- trx: TestPoint
+    radio.IO21 -- ttx: TestPoint
+    mcu.uart(radio) -- radio.at
+    board {
+        size 40mm x 45mm
+        rules { edge 0.3mm }
+        place radio edge top at 20mm
+        place usb.j edge bottom at 20mm
+        place tboot bottom
+        place trx bottom
+        place ttx bottom
+    }
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        air: Wlan
+        server: WlanServer
+    }
+}
+scenario switched for 12s {
+    expect server "lamp" by 6s
+    at 6s send server "1"
+    expect volts lamp 3V..3.4V from 6500ms to 8s
+    at 8s send server "0"
+    expect volts lamp ..0.1V from 8500ms to 12s
+}
+
+// Nobody is there at first, then the network goes, then the server: the lamp finds back by itself.
+scenario gone-and-back for 40s {
+    at 0s set air.connected 0
+    at 8s set air.connected 1
+    expect server "lamp" from 8s to 20s
+    at 20s set air.connected 0
+    at 21s set air.connected 1
+    expect server "lamp" from 21s to 35s
+    at 35s set server.connected 0
+    at 36s set server.connected 1
+    expect server "lamp" from 36s to 38s
+    at 38s send server "1"
+    expect volts lamp 3V..3.4V from 39s to 40s
+}

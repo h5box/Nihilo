@@ -638,6 +638,7 @@ impl Lower {
             }
             Insn::Div { signed, d, n, m } => {
                 class = Class::Divide;
+                self.ops.push(Op::Divisor(R(m)));
                 let q = self.math(if signed { Math::Div } else { Math::Divu }, R(n), R(m));
                 let r = self.choose(Condition::Test(Test::Eq, R(m), Const(0)), Const(0), q);
                 self.set(d, r);

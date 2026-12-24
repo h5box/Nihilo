@@ -165,6 +165,20 @@ impl PackageFiles<'_> {
         }
     }
 
+    /// A model with what it includes. A package it takes something from has to be used,
+    /// or the lock file would not know it.
+    fn model_text(&self, of: &Package, file: &str, arg: &Arg) -> Result<String, Diag> {
+        let mut text = String::new();
+        for (from, name) in self.registry.with_includes(of, file) {
+            if ![&of.path, &self.own.path].contains(&&from.path) && !self.uses.contains(&from.path) {
+                let d = Diag::error("E010", format!("{file} includes {name} of package {}, which is not used here", from.path));
+                return Err(d.at(&arg.span).help(format!("write `use {}` above the part", from.path)));
+            }
+            text += from.text(&name).unwrap_or_default();
+        }
+        Ok(text)
+    }
+
     /// A footprint that several parts share, of the package itself or of one that it uses.
     fn shared(&self, name: &str, arg: &Arg) -> Result<Footprint, Diag> {
         let mut places: Vec<&str> = vec![&self.own.path];
@@ -187,20 +201,6 @@ impl PackageFiles<'_> {
             Some(c) => format!("did you mean \"{c}\"?"),
             None => "draw it in a block `{ .. }` here, or `use` the package that has it".into(),
         }))
-    }
-
-    /// A model with what it includes. A package it takes something from has to be used,
-    /// or the lock file would not know it.
-    fn model_text(&self, of: &Package, file: &str, arg: &Arg) -> Result<String, Diag> {
-        let mut text = String::new();
-        for (from, name) in self.registry.with_includes(of, file) {
-            if ![&of.path, &self.own.path].contains(&&from.path) && !self.uses.contains(&from.path) {
-                let d = Diag::error("E010", format!("{file} includes {name} of package {}, which is not used here", from.path));
-                return Err(d.at(&arg.span).help(format!("write `use {}` above the part", from.path)));
-            }
-            text += from.text(&name).unwrap_or_default();
-        }
-        Ok(text)
     }
 }
 
@@ -416,6 +416,11 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 } else {
                     None
                 };
+                let passing = a.eat("passing");
+                if passing && def.class != PartClass::Harness {
+                    let text = "only what is done to a part of the harness can be `passing`: a device has to live with its own parts";
+                    return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
+                }
                 if a.peek().is_none() {
                     return Err(lacks("words that say what it means"));
                 }
@@ -437,7 +442,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 } else {
                     None
                 };
-                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, brief, ask });
+                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, brief, ask });
             }
             "off-board" => def.off_board = true,
             "mass" => def.mass_g = Some(a.positive(Unit::Gram)?),
@@ -560,7 +565,8 @@ fn missing_file(file: &str, arg: &Arg, pkg: &Package) -> Diag {
 fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags) {
     let def = &mut t.def;
     let mut complain = |code: &str, m: String, span: Option<&Span>| diags.push(Diag::error(code, m).at(span.unwrap_or(&name.span)));
-    if def.pins.is_empty() {
+    // A network in the air is there without a wire.
+    if def.pins.is_empty() && !(def.is_virtual() && def.behavior.is_some()) {
         complain("E022", format!("part {} has no pins", def.name), None);
     }
     for (i, p) in def.pins.iter().enumerate() {
@@ -1301,7 +1307,26 @@ fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
 /// `resistor coil A n1 ohms 16ohm`; a value may be a number, a parameter, a
 /// catalog column or a stimulus. Pin names win over internal node names.
 fn element(n: &Syntax, def: &PartDef) -> Result<ElementTemplate, Diag> {
-    const KINDS: &[&str] = &["resistor", "capacitor", "inductor", "diode", "nmos", "pmos", "ldo", "switch", "supply", "load"];
+    const KINDS: &[&str] = &[
+        "resistor",
+        "capacitor",
+        "inductor",
+        "diode",
+        "nmos",
+        "pmos",
+        "ldo",
+        "switch",
+        "supply",
+        "load",
+        "npn",
+        "pnp",
+        "opamp",
+        "sense",
+        "bridge",
+        "battery",
+        "pmsm",
+        "dcmotor",
+    ];
     let kind = ElementKind::parse(&n.head.text).ok_or_else(|| unknown(&n.head, "`model`", KINDS))?;
     let mut a = Args::new(n);
     let name = a.word("a name for the element")?.to_string();
@@ -1400,6 +1425,20 @@ fn behavior(n: &Syntax, file: &str, text: &str, def: &PartDef) -> Result<Behavio
     Ok(b)
 }
 
+type Field = fn(&mut CoreCycles) -> &mut u8;
+const CYCLES: &Words<Field> = &[
+    ("load", |c| &mut c.load),
+    ("load-use", |c| &mut c.load_use),
+    ("store", |c| &mut c.store),
+    ("unit-load", |c| &mut c.unit_load),
+    ("unit-store", |c| &mut c.unit_store),
+    ("jump", |c| &mut c.jump),
+    ("branch", |c| &mut c.branch),
+    ("multiply-high", |c| &mut c.multiply_high),
+    ("divide", |c| &mut c.divide),
+    ("csr", |c| &mut c.csr),
+];
+
 fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
     let mut m = McuInfo {
         isa: String::new(),
@@ -1408,7 +1447,10 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         ram_base: 0,
         ram_bytes: 0,
         windows: Vec::new(),
+        rewritable: 0,
         cache: None,
+        data_cache: None,
+        cycles: None,
         startup: Vec::new(),
         linker_script: String::new(),
         include: String::new(),
@@ -1416,7 +1458,21 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         program: None,
         programmer: None,
     };
-    const WORDS: &[&str] = &["isa", "flash", "ram", "window", "cache", "startup", "linker-script", "include", "cflags", "program"];
+    const WORDS: &[&str] = &[
+        "isa",
+        "flash",
+        "ram",
+        "window",
+        "rewritable",
+        "cache",
+        "data-cache",
+        "cycles",
+        "startup",
+        "linker-script",
+        "include",
+        "cflags",
+        "program",
+    ];
     let block = n.block.as_deref().unwrap_or(&[]);
     let single: Vec<&str> = WORDS.iter().copied().filter(|w| *w != "window").collect();
     once(block, &single, diags);
@@ -1451,12 +1507,26 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
                 a.eat("of");
                 m.windows.push(MemoryWindow { base, bytes, of: a.count("the address of the bytes it shows")? });
             }
-            "cache" => {
+            "rewritable" => m.rewritable = a.positive(Unit::Byte)? as u32,
+            "cache" | "data-cache" => {
                 let bytes = a.positive(Unit::Byte)? as u32;
                 a.eat("line");
                 let line = a.count("the bytes of a line")?;
                 a.eat("ways");
-                m.cache = Some(MemoryCache { bytes, line, ways: a.count("a number of places")? });
+                let cache = Some(MemoryCache { bytes, line, ways: a.count("a number of places")? });
+                *(if x.head.text == "cache" { &mut m.cache } else { &mut m.data_cache }) = cache;
+            }
+            // cycles load 1 store 1 jump 2; the others as they are without a word
+            "cycles" => {
+                let mut c = CoreCycles::default();
+                while a.peek().is_some() {
+                    let field = a.one_of("a kind of instruction", CYCLES)?;
+                    let arg = a.peek();
+                    let n = u8::try_from(a.count("a number of cycles")?).ok().filter(|n| *n <= CoreCycles::MOST);
+                    let wanted = format!("at most {} cycles", CoreCycles::MOST);
+                    *field(&mut c) = n.ok_or_else(|| wrong(arg.expect("there was a number"), &wanted))?;
+                }
+                m.cycles = Some(c);
             }
             "startup" => {
                 while a.peek().is_some() {
@@ -1798,7 +1868,14 @@ impl PartTemplate {
         let elements = self.elements(&env, at)?;
         let num = |v: &ParamValue| if let ParamValue::Num(q) = v { Some(*q) } else { None };
         Ok(Resolved {
-            value: self.params.first().and_then(|p| env.get(&p.name)).and_then(num).filter(|q| tells_parts_apart(q.unit)),
+            // Nobody asks for a microcontroller by its crystal.
+            value: self
+                .params
+                .first()
+                .filter(|_| self.def.class != PartClass::Mcu)
+                .and_then(|p| env.get(&p.name))
+                .and_then(num)
+                .filter(|q| tells_parts_apart(q.unit)),
             params: env.iter().filter_map(|(k, v)| Some((k.clone(), num(v)?))).collect(),
             options: env
                 .iter()
@@ -2195,6 +2272,10 @@ mod tests {
         ] {
             assert_eq!(read(&format!("lux 0 0..65535 \"light on it\" {wrong}")).unwrap_err().code, "E021", "{wrong}");
         }
+        assert!(!light.passing);
+        assert_eq!(read(r#"lux 0 0..1 passing "a hand over it""#).unwrap_err().code, "E021");
+        let (host, _) = template(r#"part Host { class harness; pin 1 A passive; stimulus open 1 0..1 passing "its program runs" }"#, &[]);
+        assert!(host.def.stimuli[0].passing);
         for wrong in ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V"] {
             assert_eq!(read(wrong).unwrap_err().code, "E021", "{wrong}");
         }

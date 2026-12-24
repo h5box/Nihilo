@@ -101,16 +101,21 @@ pub fn program(name: &str, defines: &[(&str, u64)]) -> Code {
 
 /// One build at a time: what one test has compiled the next finds in the cache.
 pub fn build(p: &Project, d: &Design, code: Option<Code>) -> Image {
+    build_all(p, d, vec![code])
+}
+
+/// With a program for each controller.
+pub fn build_all(p: &Project, d: &Design, code: Vec<Option<Code>>) -> Image {
     static ONE: Mutex<()> = Mutex::new(());
     let _one = ONE.lock();
-    let built = assemble(p, d, &Pieces { circuit_files: CIRCUIT, circuit: circuit(d), code });
+    let built = assemble(p, d, &Pieces { circuit_files: CIRCUIT, circuit: circuit(d), code, bodies: None });
     built.unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())))
 }
 
 /// The same with gcc and its sanitizers, which end the process at the first
 /// mistake. None: there is no gcc that has them.
 pub fn build_sanitized(p: &Project, d: &Design, code: Option<Code>) -> Option<Image> {
-    let pieces = Pieces { circuit_files: CIRCUIT, circuit: circuit(d), code };
+    let pieces = Pieces { circuit_files: CIRCUIT, circuit: circuit(d), code: vec![code], bodies: None };
     let cc = compiler(p).unwrap();
     let units = units(p, d, &pieces, &cc).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
     let dir = p.root.join("sanitized");

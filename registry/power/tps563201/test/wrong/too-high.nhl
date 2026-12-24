@@ -1,0 +1,51 @@
+// C004
+use passive
+use power/tps563201
+use bench
+use world/bench-supply
+use world/bench-load
+
+// Two volts more than VIN bears.
+device Wrong {
+    net MAIN 21V
+    net VOUT 5V
+    net SW
+    net BOOT
+    net FB
+    net EN
+    net GND ground
+
+    u: Tps563201
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.SW -- SW
+    u.VBST -- BOOT
+    BOOT -- cboot: Cap(100nF) -- SW
+    u.VFB -- FB
+    MAIN -- up: Res(100k) -- EN
+    u.EN -- EN
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c2: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(3.3uH, ohms: 20mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(54.9k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(10k)
+        lower.A -- FB
+        lower.B -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}

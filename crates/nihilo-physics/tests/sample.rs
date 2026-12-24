@@ -153,14 +153,17 @@ fn a_sensor_that_feels_its_own_device() {
     assert_eq!(found(&s).len(), 0);
 }
 
-/// One ampere to the display.
+/// One ampere to the display, in a track of 0.1 mm over ground, and half as much again: 2.25 times the
+/// heat, so what was a warning is an error.
 #[test]
 fn a_thin_supply_track() {
     let mut s = Sample::new();
     s.load_display(1.0);
     assert_eq!(s.findings(), []);
     let v3v3 = net(&s.d, "V3V3");
-    s.l.tracks.iter_mut().filter(|t| t.net == v3v3).for_each(|t| t.width_mm = 0.15);
+    s.l.tracks.iter_mut().filter(|t| t.net == v3v3).for_each(|t| t.width_mm = 0.1);
+    assert!(has(&s.findings(), "P003", Severity::Warning, "V3V3"), "{:?}", s.findings());
+    s.load_display(0.5);
     let found = s.findings();
     assert!(has(&found, "P003", Severity::Error, "V3V3"), "{found:?}");
     assert!(has(&found, "P002", Severity::Warning, "V3V3"), "{found:?}");

@@ -141,5 +141,7 @@ pub fn pad(net: NetId, at: Point, size: (f64, f64)) -> Terminal {
         on: Sheets::one(Copper::TOP),
         kind: Kind::Surface,
         hot: false,
+        open: false,
+        arm: None,
     }
 }

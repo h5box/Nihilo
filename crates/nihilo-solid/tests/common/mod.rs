@@ -32,6 +32,16 @@ pub fn bearing(name: &str, [bore, outer, width]: [f64; 3]) -> Solid {
     build(&SolidSpec::new(name, "").add("rings", Form::Prism { outline, height: width }, &[Pose::default()])).unwrap()
 }
 
+/// Whether all assemblies of the source go together, with the last of them.
+pub fn assembled(c: &Compiled) -> nihilo_solid::Assembled {
+    let solids: Vec<_> = c.solids.iter().map(|s| (s, build(s).unwrap())).collect();
+    let parts: Vec<_> = solids.iter().map(|(a, b)| (*a, b)).collect();
+    let (mut all, diags) = nihilo_solid::assemble(&c.assemblies, &parts);
+    assert!(diags.0.is_empty(), "{:#?}", diags.0);
+    assert_eq!(all.len(), c.assemblies.len());
+    all.pop().unwrap()
+}
+
 pub fn inverse(p: &Pose) -> Pose {
     let [w, x, y, z] = p.quat;
     let back = Pose { at_mm: [0.0; 3], quat: [w, -x, -y, -z] };

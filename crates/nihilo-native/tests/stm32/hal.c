@@ -5,6 +5,7 @@
 #include "hal_timer.h"
 
 #include <math.h>
+#include <stm32_io.h>
 #include <string.h>
 
 #define HERTZ 170e6
@@ -40,6 +41,20 @@ static void time_goes_on(void) {
         }
         program_works(random_below(&(uint32_t){(uint32_t)i}, 999));
     }
+}
+
+/* Somebody keeps the handler away, each time a little longer than the last. */
+static void late_ticks(void) {
+    program_start();
+    uint32_t us = hal_micros();
+    nh_time from = bench_now(b);
+    for (uint32_t i = 0; i < 90; i++) {
+        program_runs_to(from + (i + 1) * NH_MS - 20 * NH_US);
+        uint32_t old = io_irq_off();
+        program_runs((20 + 10 * i) * NH_US);
+        io_irq_restore(old);
+    }
+    CHECK_NEAR((double)(hal_micros() - us), (double)(bench_now(b) - from) * 1e-6, 1.5);
 }
 
 static void waits(void) {
@@ -253,7 +268,7 @@ static void supply(void) {
     static const double volts[] = {3.3, 3.0, 2.7, 3.6};
     for (int i = 0; i < 4; i++) {
         program_start();
-        static const int supplies[] = {PIN_VDD, PIN_VDDA, PIN_VREF_, PIN_VBAT};
+        static const int supplies[] = {PIN_VDD, PIN_VDDA, PIN_VREF, PIN_VBAT};
         for (int k = 0; k < 4; k++)
             bench_volts(b, supplies[k], volts[i]);
         CHECK_NEAR(hal_supply_mv(), volts[i] * 1000, 3);
@@ -261,8 +276,14 @@ static void supply(void) {
     }
 }
 
+static bool stopped(void) {
+    return !rig_runs();
+}
+
 static void reset_reasons(void) {
     program_start();
+    CHECK(hal_reset_reason() == HAL_RESET_POWER);
+    hal_init(); /* main() is entered after it ran, but many call it again */
     CHECK(hal_reset_reason() == HAL_RESET_POWER);
     bench_wire(b, PIN_PG10, NH_LOW);
     run_for(100 * NH_US);
@@ -270,6 +291,39 @@ static void reset_reasons(void) {
     CHECK(run_until(rig_runs, 10 * NH_MS));
     hal_init();
     CHECK(hal_reset_reason() == HAL_RESET_PIN);
+}
+
+/* It never bites before the time asked for, whatever the oscillator does (DS table 44), and not much
+ * later than that allows. */
+static void watchdog(void) {
+    static const uint32_t times[] = {1, 10, 500, 3000, 30000, 100000};
+    for (size_t i = 0; i < sizeof times / sizeof *times; i++) {
+        for (double hertz = 29500; hertz <= 34000; hertz += 4500) {
+            program_start();
+            bench_stimulus(b, STIM_SLOW_CLOCK, hertz);
+            hal_watchdog_start(times[i]);
+            uint32_t ms = times[i] > 30000 ? 30000 : times[i];
+            for (int fed = 0; fed < 3; fed++) {
+                run_for((ms * 1000 - 50) * NH_US);
+                CHECK(rig_runs());
+                hal_watchdog_feed();
+            }
+            nh_time from = bench_now(b);
+            CHECK(run_until(stopped, 2 * ms * NH_MS));
+            double took = (double)(bench_now(b) - from) / NH_MS;
+            CHECK(took >= ms && took < 1.16 * ms + 0.5);
+            CHECK(run_until(rig_runs, 10 * NH_MS));
+            hal_init();
+            CHECK(hal_reset_reason() == HAL_RESET_WATCHDOG);
+        }
+    }
+    /* Another time while it runs */
+    program_start();
+    hal_watchdog_start(10);
+    run_for(5 * NH_MS);
+    hal_watchdog_start(100);
+    run_for(99 * NH_MS);
+    CHECK(rig_runs());
 }
 
 /* --------------------------------------------------------------- encoders */
@@ -323,6 +377,7 @@ static void encoders(void) {
 int main(void) {
     RUN(clocks);
     RUN(time_goes_on);
+    RUN(late_ticks);
     RUN(waits);
     RUN(every);
     RUN(late_beats_are_left_out);
@@ -332,6 +387,7 @@ int main(void) {
     RUN(converters);
     RUN(supply);
     RUN(reset_reasons);
+    RUN(watchdog);
     RUN(encoders);
     return verdict();
 }

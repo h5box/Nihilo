@@ -219,13 +219,24 @@ impl<'a> Search<'a> {
         let mut wants: Vec<Want> = hard.iter().zip(&chosen).flat_map(|(&i, &k)| wants(i, &options[i][k])).collect();
         wants.sort_by_key(|w| w.ways.len());
         let mut order = Wires::default();
-        for w in wants.into_iter().chain(wires.wants.into_iter().filter(|w| plain.contains(&w.request))) {
+        for w in wants {
             let fits = order.add(w.request, w.role, w.ways);
             debug_assert!(fits, "the search has found pins for all");
         }
+        let rest: Vec<Want> = wires.wants.into_iter().filter(|w| plain.contains(&w.request)).collect();
+        // Chips with a line for every pin are older than the choice of pins within a line.
+        let old = rest.iter().all(|w| options[w.request].iter().all(|way| self.map(w.request, way.choice).pins[0].len() == 1));
+        let order = old.then(|| order.with_plain(&rest)).flatten().unwrap_or_else(|| {
+            for w in rest {
+                let fits = order.add(w.request, w.role, w.ways);
+                debug_assert!(fits, "the search has found pins for all");
+            }
+            order
+        });
         let mut out: Vec<Routed> = vec![(0, Vec::new()); options.len()];
-        order.wants.sort_by_key(|w| (w.request, w.role));
-        for w in order.wants {
+        let mut got = order.wants;
+        got.sort_by_key(|w| (w.request, w.role));
+        for w in got {
             let (choice, pin) = w.ways[w.got];
             out[w.request].0 = choice;
             out[w.request].1.push(pin);
@@ -405,6 +416,36 @@ impl Wires {
         self.seek(k, &mut BTreeSet::new())
     }
 
+    /// Adds plain inputs and outputs, of which each gets the pin that it likes best and whoever had
+    /// that takes another one. Devices without a lock file have had the pins of this order from the
+    /// start and keep them. `None`: that takes a pin of somebody else.
+    fn with_plain(&self, plain: &[Want]) -> Option<Wires> {
+        fn seek(all: &mut Wires, first: usize, k: usize, seen: &mut BTreeSet<usize>) -> bool {
+            for way in 0..all.wants[k].ways.len() {
+                let pin = all.wants[k].ways[way].1;
+                let owner = all.owner.get(&pin).copied();
+                if owner.is_some_and(|o| o < first) || !seen.insert(pin) {
+                    continue;
+                }
+                if owner.is_none_or(|o| seek(all, first, o, seen)) {
+                    all.owner.insert(pin, k);
+                    all.wants[k].got = way;
+                    return true;
+                }
+            }
+            false
+        }
+        let (mut all, first) = (self.clone(), self.wants.len());
+        for w in plain {
+            all.wants.push(w.clone());
+            let k = all.wants.len() - 1;
+            if !seek(&mut all, first, k, &mut BTreeSet::new()) {
+                return None;
+            }
+        }
+        Some(all)
+    }
+
     fn seek(&mut self, k: usize, seen: &mut BTreeSet<usize>) -> bool {
         // A pin that nobody has is better than one that somebody has to give up.
         if let Some(way) = self.wants[k].ways.iter().position(|(_, pin)| !self.owner.contains_key(pin)) {
@@ -503,6 +544,19 @@ mod tests {
         led.fixed.insert("pin".into(), 0);
         let got = assign(&def, &[req(Interface::I2c, "bus"), led], &[]).unwrap();
         assert_eq!(got.choices, [1, 0]);
+    }
+
+    /// A device without a lock file keeps the pins it has always had: on a chip with a line for each
+    /// pin the last one asked for gets the first pin, and those before it move.
+    #[test]
+    fn plain_pins_are_dealt_out_as_ever() {
+        let def = chip();
+        let ask = |names: &[&str]| {
+            let all: Vec<Request> = names.iter().map(|n| req(Interface::Output, n)).collect();
+            assign(&def, &all, &[]).unwrap().choices
+        };
+        assert_eq!(ask(&["light", "key"]), [1, 0]);
+        assert_eq!(ask(&["light", "key", "beep"]), [2, 1, 0]);
     }
 
     #[test]

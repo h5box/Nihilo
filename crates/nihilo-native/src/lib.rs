@@ -3,12 +3,16 @@
 
 pub mod aot;
 pub mod board;
+pub mod body;
 pub mod build;
 pub mod cc;
 pub mod circuit;
 pub mod elf;
 pub mod firmware;
+mod gather;
+mod joints;
 pub mod judge;
+pub mod machine;
 pub mod names;
 pub mod number;
 pub mod ops;
@@ -17,16 +21,20 @@ pub mod rv32;
 pub mod session;
 pub mod thumb;
 
+pub use body::{Motion, Moves, Track};
 pub use build::{Image, build, build_with};
 pub use firmware::{Firmware, board_header, build_firmware, firmware_files, headers};
 pub use judge::{Overload, findings, overloads};
-pub use run::{Seconds, run_scenario};
-pub use session::{Heard, Injection, RunOptions, Session, SessionOptions, Snapshot};
+pub use machine::{Played, Stand, Whole};
+pub use run::{At, Seconds, run_scenario, run_while};
+pub use session::{Broken, Heard, Injection, RunOptions, Session, SessionOptions, Snapshot};
 
 /// Files of the interfaces in `rt/`; every object of an executable sees them.
 pub const HEADERS: &[(&str, &str)] = &[
     ("nh_model.h", include_str!("../rt/nh_model.h")),
+    ("nh_net.h", include_str!("../rt/nh_net.h")),
     ("nh_cpu.h", include_str!("../rt/nh_cpu.h")),
+    ("nh_flash.h", include_str!("../rt/nh_flash.h")),
     ("nh_cortex.h", include_str!("../rt/nh_cortex.h")),
     ("nh_circuit.h", include_str!("../rt/nh_circuit.h")),
 ];

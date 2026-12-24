@@ -1,0 +1,10 @@
+# TI SBOS662C, page 3, D package
+pad,name,kind
+1,IN_N,analog
+2,GND,ground
+3,REF2,analog
+4,NC,no-connect
+5,OUT,analog
+6,VS,power-in
+7,REF1,analog
+8,IN_P,analog

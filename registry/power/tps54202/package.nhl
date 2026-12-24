@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "Synchronous step-down converter 4.5 to 28 V, 2 A, 500 kHz, SOT-23-6"
+use passive
+use model/converter
+
+// Texas Instruments SLVSD26A (TPS54202), pages 3 to 6 and 8 to 18. Typical values. The model reads
+// the current of the coil every second period and sets the share of the next ones. The gain is the
+// one that crosses over at 21 kHz with 44 uF at 5 V, which the maker's equation 16 comes to with 75 pF.
+// What the edges cost, 23 ns times input voltage and current and 3.4 nC in every period, is taken from
+// the efficiency at 12 and 24 V on page 1 with 50 mohm in the coil.
+// Left out: the spread of the frequency, the thermal shutdown, the undervoltage lockout of BOOT, and
+// that the resistance of the switches rises with their temperature.
+part Tps54202 {
+    class regulator
+    brief "TPS54202DDCR, 2 A, SOT-23-6"
+    pin 1 GND ground
+    pin 2 SW power-out absolute -5V..30V required
+    pin 3 VIN power-in operating 4.5V..28V absolute -0.3V..30V
+    pin 4 FB analog absolute -0.3V..7V required
+    pin 5 EN input vih 1.21V vil 1.19V pull 4Mohm absolute -0.3V..7V
+    pin 6 BOOT analog absolute -0.3V..37V required
+    need decoupling VIN 10uF within 5mm
+    model {
+        bridge stage VIN HALF GND hertz 500kHz ron_high 143mohm ron_low 73mohm vf 0.8V on 0
+        // Part of both switches: what flows through it is the current of the coil.
+        resistor sense HALF SW ohms 5mohm
+        load self VIN GND amps 2uA volts_min 1V
+        // 0.7 uA out of EN at its threshold, 2.25 uA once it is on.
+        supply enable_pull EN GND volts 0V ohms 4Mohm
+        // Of both switches, an estimate; it lets SW come to rest when the coil is empty.
+        capacitor node SW GND farads 150pF esr 200ohm
+        resistor boot BOOT SW ohms 1Mohm
+    }
+    behavior "buck.c" { symbol buck; supply VIN on 4.2V off 3.72V }
+    rating { amps 2A; theta-ja 89.2C/W; junction -40C..125C; esd-hbm 4kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS54202DDCR"; lcsc "C191884"
+        cpl 180deg
+        price 0.1705USD from 5; price 0.1331USD from 50; price 0.1148USD from 150
+        price 0.0986USD from 500; price 0.0948USD from 3000; price 0.0921USD from 6000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps54202.pdf"
+    }
+    // Six leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-23-6" {
+        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0mm
+        pad 6 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

@@ -1,0 +1,14 @@
+# INA240, SBOS662C, December 2021
+# Differential: 80 V either way.
+part,what,pin,low,high,page
+Ina240a1,absolute,VS,,6V,4
+Ina240a1,absolute,IN_P,-6V,90V,4
+Ina240a1,absolute,IN_N,-6V,90V,4
+Ina240a1,over-supply,REF1,,0.3V,4
+Ina240a1,over-supply,REF2,,0.3V,4
+Ina240a1,over-supply,OUT,,0.3V,4
+Ina240a1,operating,VS,2.7V,5.5V,4
+Ina240a1,theta-ja,,,113.5C/W,4
+Ina240a1,junction,,,150C,4
+Ina240a1,ambient,,-40C,125C,4
+Ina240a1,esd-hbm,,,2kV,4

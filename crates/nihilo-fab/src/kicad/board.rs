@@ -3,7 +3,7 @@
 use super::slit::one_outline;
 use crate::drc::{factory, keepout};
 use nihilo_geom::surface::{Ink, Mark, printed};
-use nihilo_geom::{Point, Shape, contains, place, subtract, union};
+use nihilo_geom::{Point, Shape, classes, contains, place, subtract, union};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -364,7 +364,11 @@ impl Board<'_> {
             let _ = write!(self.out, " (solder_mask_margin {HOLE_MARGIN_MM})");
         }
         if let (PadKind::Tht, Some(net)) = (x.kind, net) {
-            let _ = write!(self.out, " (thermal_bridge_angle {})", self.spokes(p, x, net));
+            if classes::is_solid(&self.d.board, &self.d.nets[net].class) {
+                self.out.push_str(" (zone_connect 2)");
+            } else {
+                let _ = write!(self.out, " (thermal_bridge_angle {})", self.spokes(p, x, net));
+            }
         }
         if x.kind == PadKind::Via {
             self.out.push_str(" (zone_connect 2)");

@@ -1,5 +1,5 @@
 /* clock.c - oscillators, PLL, the system clock and its dividers (RCC, RM chapter 7), the range of the
- * core's regulator (PWR, RM chapter 6), and the wait states of the flash (RM chapter 3). */
+ * core's regulator (PWR, RM chapter 6), and the wait states of the flash (RM 5.3.3). */
 
 enum {
     RCC_CR = 0x00,
@@ -152,6 +152,11 @@ static uint64_t kernel_fs(const chip *c, int block) {
     case B_UART4:
         field = 6;
         break;
+#ifdef CHIP_IS_BIG
+    case B_UART5:
+        field = 8;
+        break;
+#endif
     case B_LPUART1:
         field = 10;
         break;
@@ -169,11 +174,18 @@ static uint64_t kernel_fs(const chip *c, int block) {
         break;
     }
     uint32_t r = c->rcc.ccipr;
+#ifdef CHIP_IS_BIG
+    if (block == B_I2C4) { /* RM 7.4.30 */
+        r = c->rcc.ccipr2;
+        field = 0;
+        what = TWO_WIRE;
+    }
+#endif
     if (field >= 0) {
         uint32_t code = r >> field & 3;
         return code == 0 ? bus : code == 1 ? c->rcc.sysclk : code == 2 ? hsi : what == SERIAL ? lse : 0;
     }
-    if (block == B_FDCAN1 || block == B_CANRAM) {
+    if ((block >= B_FDCAN1 && block < B_FDCAN1 + CANS) || block == B_CANRAM) {
         uint32_t code = r >> 24 & 3;
         uint64_t hse = oscillator_ready(c, O_HSE) ? c->rcc.period[O_HSE] : 0;
         return code == 0 ? hse : code == 1 ? pll_output(c, 'Q') : code == 2 ? bus : 0;
@@ -183,8 +195,8 @@ static uint64_t kernel_fs(const chip *c, int block) {
         uint64_t hsi48 = oscillator_ready(c, O_HSI48) ? c->rcc.period[O_HSI48] : 0;
         return code == 0 ? hsi48 : code == 2 ? pll_output(c, 'Q') : 0;
     }
-    if (block == B_ADC1 || block == B_ADC2 || block == B_ADC12) {
-        uint32_t code = r >> 28 & 3;
+    if (blocks[block].bus == AHB2 && (blocks[block].bit == 13 || blocks[block].bit == 14)) { /* the converters */
+        uint32_t code = r >> (blocks[block].bit == 13 ? 28 : 30) & 3;
         return code == 1 ? pll_output(c, 'P') : code == 2 ? c->rcc.sysclk : 0;
     }
     if (block == B_IWDG)
@@ -199,7 +211,7 @@ static double clock_limit(const chip *c) {
     return c->pwr.range2 ? 26e6 : c->pwr.cr5 & BIT(8) ? 150e6 : 170e6;
 }
 
-/* RM table 9: megahertz that one more wait state allows */
+/* RM table 29: megahertz that one more wait state allows */
 static uint32_t waits_needed(const chip *c, double hertz) {
     double each = c->pwr.range2 ? 12e6 : c->pwr.cr5 & BIT(8) ? 30e6 : 34e6;
     uint32_t n = 0;
@@ -216,7 +228,7 @@ static const char *range_name(const chip *c) {
 static void clocks_update(nh_part *p, chip *c) {
     double error = 1 + nh_stimulus(p, STIM_CLOCK_ERROR);
     c->rcc.period[O_HSI] = period_of(16e6 * error);
-    c->rcc.period[O_HSI48] = period_of(48e6 * error);
+    c->rcc.period[O_HSI48] = period_of(48e6 * error * (1 + crs_trim(c)));
     c->rcc.period[O_HSE] = period_of(crystal(p, O_HSE));
     c->rcc.period[O_LSI] = period_of(nh_stimulus(p, STIM_SLOW_CLOCK));
     c->rcc.period[O_LSE] = period_of(crystal(p, O_LSE));
@@ -237,18 +249,26 @@ static void clocks_update(nh_part *p, chip *c) {
         nh_fault(p, "SYSCLK is %.0f MHz, but %s of the regulator allows %.0f MHz (RM 6.1.5)", fast / 1e6, range_name(c),
                  clock_limit(c) / 1e6);
     if (wait < needed)
-        nh_fault(p, "HCLK is %.0f MHz, but the flash is set to %u wait states and needs %u in %s (RM table 9)",
+        nh_fault(p, "HCLK is %.0f MHz, but the flash is set to %u wait states and needs %u in %s (RM table 29)",
                  core / 1e6, (unsigned)wait, (unsigned)needed, range_name(c));
     c->rcc.hclk = period;
     c->rcc.pclk[0] = period * apb_divider(c, APB1);
     c->rcc.pclk[1] = period * apb_divider(c, APB2);
-    /* The caches and the prefetch of the flash hide its wait states (DS 3.1), which are only paid while
-     * the one for instructions is off (ICEN). What a miss costs is not counted. */
-    if (c->flash.acr & BIT(9))
+    /* With the cache for instructions (ICEN) the wait states are paid when a line of it is filled, in
+     * CACHE_READS reads of 64 bits (RM 3.3.5 and 5.3.4). That the core takes in meanwhile what has come, and
+     * needs no longer for it than the cycles of the reads themselves, is an estimate. */
+    uint32_t fill = 0;
+    if (c->flash.acr & BIT(9)) {
+        fill = CACHE_READS * wait;
         wait = 0;
+    }
     if (wait > NH_WAIT_MAX) {
         refuse(p, "code without the instruction cache of the flash (ICEN in FLASH_ACR) at so many wait states");
         wait = NH_WAIT_MAX;
+    }
+    if (fill != c->fills_with || !c->clocked_with) {
+        c->fills_with = fill;
+        nh_core_cache(p, &c->cache, sizeof c->cache, fill);
     }
     if (period != c->clocked_with || wait != c->waits_with) {
         c->clocked_with = period;
@@ -401,8 +421,9 @@ static uint32_t rcc_word(nh_part *p, chip *c, uint32_t reg) {
     case RCC_CIFR:
         return c->rcc.cifr;
     case RCC_CICR:
-    case RCC_CCIPR2:
         return 0;
+    case RCC_CCIPR2:
+        return c->rcc.ccipr2;
     case RCC_CCIPR:
         return c->rcc.ccipr;
     case RCC_BDCR:
@@ -550,6 +571,12 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         c->rcc.ccipr = value;
         clocks_update(p, c);
         break;
+    case RCC_CCIPR2:
+        if (value & ~(CANS > 1 ? 3u : 0u))
+            refuse(p, "what is set in RCC_CCIPR2, but for I2C4SEL,");
+        c->rcc.ccipr2 = value & (CANS > 1 ? 3 : 0);
+        clocks_update(p, c);
+        break;
     case RCC_BDCR:
         if (!(c->pwr.cr1 & BIT(8)) && value != c->rcc.bdcr) {
             nh_fault(p, "RCC_BDCR is written while DBP in PWR_CR1 protects it (RM 7.4.27)");
@@ -568,7 +595,7 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     case RCC_CSR:
         if (value & RMVF)
             c->reset_flags = 0;
-        oscillator_switch(p, c, O_LSI, value & 1);
+        oscillator_switch(p, c, O_LSI, (value & 1) || c->comms.iwdg.on);
         clocks_update(p, c);
         break;
     case RCC_CRRCR:
@@ -581,67 +608,3 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
 }
 
 static const block_kind rcc_kind = {.read = rcc_read, .write = rcc_write, .reset = rcc_reset};
-
-/* ----------------------------------------------- the flash, RM chapter 3 */
-
-enum { FLASH_ACR = 0x00, FLASH_KEYR = 0x08, FLASH_SR = 0x10, FLASH_CR = 0x14, FLASH_ECCR = 0x18, FLASH_OPTR = 0x20 };
-#define FLASH_LOCK BIT(31)
-#define FLASH_OPTLOCK BIT(30)
-/* RM 3.7.8: as ST delivers the chip */
-#define OPTIONS 0xffeff8aau
-
-static void flash_reset(nh_part *p, chip *c, int n) {
-    (void)p;
-    (void)n;
-    c->flash.acr = 0x00040601;
-    c->flash.sr = 0;
-    c->flash.cr = FLASH_LOCK | FLASH_OPTLOCK;
-}
-
-static uint32_t flash_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
-    (void)n;
-    uint32_t value = 0;
-    stays(p, c, NEVER);
-    switch (reg & ~3u) {
-    case FLASH_ACR:
-        value = c->flash.acr;
-        break;
-    case FLASH_SR:
-        value = c->flash.sr;
-        break;
-    case FLASH_CR:
-        value = c->flash.cr;
-        break;
-    case FLASH_ECCR:
-    case FLASH_KEYR:
-        break;
-    case FLASH_OPTR:
-        value = OPTIONS;
-        break;
-    default:
-        no_register(p, "the flash interface", reg);
-    }
-    return value >> 8 * (reg & 3) & lanes(bytes);
-}
-
-static void flash_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
-    (void)n;
-    uint32_t word = reg & ~3u;
-    if (word == FLASH_ACR) {
-        value = merged(c->flash.acr, value, reg & 3, bytes);
-        if (value & (BIT(13) | BIT(14)))
-            refuse(p, "the flash in power-down (RUN_PD and SLEEP_PD in FLASH_ACR)");
-        if ((value & BIT(11) && value & BIT(9)) || (value & BIT(12) && value & BIT(10)))
-            nh_fault(p, "a cache of the flash is reset while it is on (RM 3.7.1)");
-        c->flash.acr = value & 0x00041f0f;
-        clocks_update(p, c);
-    } else if (word == FLASH_KEYR || word == FLASH_CR || word == 0x0c || word == FLASH_OPTR) {
-        refuse(p, "writing flash");
-    } else if (word == FLASH_SR || word == FLASH_ECCR) {
-        c->flash.sr &= ~value;
-    } else {
-        no_register(p, "the flash interface", reg);
-    }
-}
-
-static const block_kind flash_kind = {.read = flash_read, .write = flash_write, .reset = flash_reset};

@@ -8,7 +8,7 @@ pub mod kept;
 pub mod plan;
 mod redteam;
 
-pub use crew::{Watch, play};
+pub use crew::{Watch, play, side_by_side};
 pub use evolve::{Evolution, EvolveOptions, evolve, explore, metric_unit};
 pub use plan::{coverage, sheet, test_plan};
-pub use redteam::{RedteamOptions, redteam};
+pub use redteam::{RedteamOptions, redteam, redteam_kept};

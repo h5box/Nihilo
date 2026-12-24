@@ -56,7 +56,7 @@ enum {
     SOURCE_I2C = 29,
     SOURCE_TIMERGROUP0 = 32,
     SOURCE_TIMERGROUP1 = 34,
-    SOURCE_SYSTIMER0 = 37,
+    SOURCE_SYSTIMER0 = 37, /* of target 0, and so on */
     SOURCE_ADC = 43,
     SOURCE_DMA0 = 44,
 };
@@ -89,6 +89,8 @@ enum {
 #define TIMG_RTCCALICFG1 REG(0x6001f06c)
 
 /* System timer, chapter 10 */
+#define SYSTIMER_HERTZ 16000000u
+enum { ALARM, DELAY, BEAT }; /* its targets: hal_sleep_ms(), hal_delay_us(), hal_every() */
 #define SYSTIMER_CONF REG(0x60023000)
 #define TARGET_WORK_EN(n) BIT(24 - (n))
 #define SYSTIMER_UNIT0_OP REG(0x60023004)
@@ -115,6 +117,9 @@ enum {
 #define GPIO_STATUS_W1TC REG(0x6000404c)
 #define GPIO_PIN(n) REG(0x60004074 + 4 * (n))
 #define PAD_DRIVER_OPEN BIT(2)
+#define INT_TYPE_SHIFT 7 /* 1: rising, 2: falling, 3: any edge */
+#define INT_TYPE_MASK (7u << 7)
+#define INT_ENA BIT(13)
 #define GPIO_FUNC_IN_SEL(signal) REG(0x60004154 + 4 * (signal))
 #define SIG_IN_SEL BIT(6)
 #define IN_SEL_HIGH 0x1eu /* a constant 1 instead of a pin */
@@ -138,14 +143,72 @@ enum {
     SIGNAL_RMT = 51,
     SIGNAL_I2C_SCL = 53,
     SIGNAL_I2C_SDA = 54,
-    SIGNAL_FSPICLK = 63,
-    SIGNAL_FSPIQ = 64,
-    SIGNAL_FSPID = 65,
+    SIGNAL_FSPICLK_OUT = 63,
+    SIGNAL_FSPIQ_IN = 64,
+    SIGNAL_FSPID_OUT = 65,
     SIGNAL_TWAI = 74,
     SIGNAL_GPIO_OUT = 128,
 };
 
+#define RTC_ANA_CONF REG(0x60008034)
+#define SAR_I2C_PU BIT(22)
+
+/* eFuses, chapter 4: what the factory has written into the first part of the system data */
+#define EFUSE_SYS_PART1(n) REG(0x6000885c + 4 * (n))
+
+/* The bus to the analog registers. It is not in the manual; adc.c says where this comes from. */
+#define ANA_BUS REG(0x6000e000)
+#define ANA_WRITE BIT(24)
+#define ANA_BUSY BIT(25)
+#define ANA_GO BIT(26)
+#define ANA_CONFIG REG(0x6000e044)
+#define ANA_CONFIG2 REG(0x6000e048)
+#define ANA_CONFIG2_HOST 0xb0u /* the ROM clears these whenever it uses the bus */
+#define ANA_SAR_FORCE_PU BIT(16)
+#define ANA_SAR_FORCE_PD BIT(18)
+
+/* Analog inputs, chapter 34 */
+#define SARADC_CTRL REG(0x60040000)
+#define SARADC_CLK_GATED BIT(6)
+#define SARADC_DIV_MASK (0xffu << 7)
+#define SARADC_ONETIME REG(0x60040020)
+#define SARADC_ATTEN_12DB (3u << 23)
+#define SARADC_ONETIME_START BIT(29)
+#define SARADC1_ONETIME BIT(31)
+#define SARADC1_DATA REG(0x6004002c)
+#define SARADC_INT_RAW REG(0x60040044)
+#define SARADC_INT_CLR REG(0x6004004c)
+#define SARADC1_DONE BIT(31)
+#define SARADC_CLKM_CONF REG(0x60040054)
+#define SARADC_CLK_EN BIT(20)
+#define SARADC_CLK_SEL_APB (2u << 21)
+
+/* LED PWM controller, chapter 32 */
+#define LEDC_CH(n) (0x60019000 + 0x14 * (uint32_t)(n))
+#define LEDC_CONF0(n) REG(LEDC_CH(n))
+#define SIG_OUT_EN BIT(2)
+#define PARA_UP BIT(4)
+#define LEDC_HPOINT(n) REG(LEDC_CH(n) + 0x04)
+#define LEDC_DUTY(n) REG(LEDC_CH(n) + 0x08)
+#define LEDC_CONF1(n) REG(LEDC_CH(n) + 0x0c)
+#define DUTY_CYCLE_1 BIT(10)
+#define DUTY_NUM_1 BIT(20)
+#define DUTY_INC BIT(30)
+#define DUTY_START BIT(31)
+#define LEDC_TIMER_CONF(n) REG(0x600190a0 + 8 * (n))
+#define TIMER_PARA_UP BIT(25)
+#define LEDC_CONF REG(0x600190d0)
+#define APB_CLK_SEL 1u
+
 /* USB serial port, chapter 30 */
+#define USB_EP1 REG(0x60043000)
+#define USB_EP1_CONF REG(0x60043004)
+#define USB_WR_DONE BIT(0)
+#define USB_IN_FREE BIT(1)
+#define USB_OUT_AVAIL BIT(2)
+#define USB_INT_RAW REG(0x60043008)
+#define USB_INT_CLR REG(0x60043014)
+#define USB_SOF BIT(1)
 #define USB_CONF0 REG(0x60043018)
 #define PAD_PULL_OVERRIDE BIT(8)
 #define DP_PULLUP BIT(9)
@@ -185,5 +248,104 @@ enum {
 #define UART_ID(n) REG(UART_BASE(n) + 0x80)
 #define UPDATE_CTRL BIT(30) /* has to be 0 when REG_UPDATE is written */
 #define REG_UPDATE BIT(31)
+
+/* GP-SPI2, chapter 27 */
+#define SPI2_CMD REG(0x60024000)
+#define SPI_UPDATE BIT(23)
+#define SPI_USR BIT(24)
+#define SPI2_CLOCK REG(0x6002400c)
+#define SPI2_USER REG(0x60024010)
+#define SPI_DOUTDIN BIT(0)
+#define SPI_CK_OUT_EDGE BIT(9)
+#define SPI_USR_MOSI BIT(27)
+#define SPI_USR_MISO BIT(28)
+#define SPI2_MS_DLEN REG(0x6002401c)
+#define SPI2_MISC REG(0x60024020)
+#define SPI_CK_IDLE_EDGE BIT(29)
+#define SPI2_W(n) REG(0x60024098 + 4 * (n))
+#define SPI2_CLK_GATE REG(0x600240e8)
+#define SPI_CLK_EN BIT(0)
+#define SPI_MST_CLK_ACTIVE BIT(1)
+#define SPI_MST_CLK_PLL BIT(2)
+
+/* TWAI, chapter 31 */
+#define TWAI_MODE REG(0x6002b000)
+#define TWAI_RESET_MODE BIT(0)
+#define TWAI_RX_FILTER_MODE BIT(3)
+#define TWAI_CMD REG(0x6002b004)
+#define TWAI_TX_REQ BIT(0)
+#define TWAI_RELEASE_BUF BIT(2)
+#define TWAI_CLR_OVERRUN BIT(3)
+#define TWAI_STATUS REG(0x6002b008)
+#define TWAI_RX_BUF_ST BIT(0)
+#define TWAI_OVERRUN_ST BIT(1)
+#define TWAI_TX_BUF_ST BIT(2)
+#define TWAI_BUS_OFF_ST BIT(7)
+#define TWAI_MISS_ST BIT(8)
+#define TWAI_INT_RAW REG(0x6002b00c)
+#define TWAI_INT_ENA REG(0x6002b010)
+#define TWAI_RX_INT BIT(0)
+#define TWAI_TX_INT BIT(1)
+#define TWAI_ERR_WARN_INT BIT(2)
+#define TWAI_OVERRUN_INT BIT(3)
+#define TWAI_BUS_TIMING_0 REG(0x6002b018)
+#define TWAI_BUS_TIMING_1 REG(0x6002b01c)
+#define TWAI_RX_ERR_CNT REG(0x6002b038)
+#define TWAI_TX_ERR_CNT REG(0x6002b03c)
+#define TWAI_DATA(n) REG(0x6002b040 + 4 * (n))
+#define TWAI_FF 0x80u
+#define TWAI_RTR 0x40u
+#define TWAI_CLOCK_DIVIDER REG(0x6002b07c)
+#define TWAI_CLOCK_OFF BIT(8)
+
+/* RMT, chapter 33 */
+#define RMT_CH0CONF0 REG(0x60016010)
+#define TX_START BIT(0)
+#define MEM_RD_RST BIT(1)
+#define MEM_TX_WRAP_EN BIT(4)
+#define IDLE_OUT_EN BIT(6)
+#define CONF_UPDATE BIT(24)
+#define RMT_INT_RAW REG(0x60016038)
+#define CH0_TX_END BIT(0)
+#define RMT_SYS_CONF REG(0x60016068)
+#define APB_FIFO_MASK BIT(0)
+#define SCLK_SEL_APB (1u << 24)
+#define SCLK_ACTIVE BIT(26)
+#define RMT_RAM(n) REG(0x60016400 + 4 * (n))
+#define RMT_HIGH 0x8000u /* the level of a code, above its length */
+
+/* SPI0, which fills the cache from the flash, and SPI1, with which a program talks to it; from Espressif's
+ * soc/spi_mem_reg.h */
+#define SPI0_CTRL REG(0x60003008)
+#define SPI0_FDUMMY_OUT BIT(3)
+#define SPI0_FASTRD_MODE BIT(13)
+#define SPI0_Q_POL BIT(18)
+#define SPI0_D_POL BIT(19)
+#define SPI0_FREAD_DIO BIT(23)
+#define SPI0_CLOCK REG(0x60003014)
+#define SPI0_CLK_EQU_SYSCLK BIT(31)
+#define SPI0_USER REG(0x60003018)
+#define USR_DUMMY BIT(29)
+#define SPI0_USER1 REG(0x6000301c)
+#define SPI0_USER2 REG(0x60003020)
+#define SPI1_CMD REG(0x60002000)
+#define SPI1_FLASH_PE BIT(17)
+#define SPI1_USR BIT(18)
+#define SPI1_ADDR REG(0x60002004)
+#define SPI1_CTRL REG(0x60002008)
+#define SPI1_Q_POL BIT(18)
+#define SPI1_D_POL BIT(19)
+#define SPI1_WP BIT(21)
+#define SPI1_CLOCK REG(0x60002014)
+#define SPI1_USER REG(0x60002018)
+#define USR_MOSI BIT(27)
+#define USR_MISO BIT(28)
+#define USR_ADDR BIT(30)
+#define USR_COMMAND BIT(31)
+#define SPI1_USER1 REG(0x6000201c)
+#define SPI1_USER2 REG(0x60002020)
+#define SPI1_MOSI_DLEN REG(0x60002024)
+#define SPI1_MISO_DLEN REG(0x60002028)
+#define SPI1_W(n) REG(0x60002058 + 4 * (n)) /* 16 of them */
 
 #endif

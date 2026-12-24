@@ -13,7 +13,7 @@ docs/STATUS.md and in the report to the user.
 | `nihilo -C examples/lever sim` | `touched` and `falls` pass; with the wire of the signal cut, `touched` fails and names what is cut | `machine`, `runtime`, `dynamics` |
 | `nihilo -C examples/lever fab` | a package with both boards, the cable to cut and one list of what to buy | `machine` |
 | **A** `nihilo -C examples/arm-driver check`, `sim`, `redteam`, `fab` | no error; the package has a price for the board and one for the servos | `arm` |
-| **A** the steps of `examples/arm-driver/README.md` | an unmodified LeRobot calibrates, reads and moves the simulated arm through the USB port of the board; 1 degree from MuJoCo at most; a cut bus, a blocked servo, a low supply and the emergency stop end without a runaway | `arm` |
+| **A** the steps of `examples/arm-driver/README.md`, by somebody who did not write them | an unmodified LeRobot calibrates, reads and moves the simulated arm through the USB port of the board; 1 degree from MuJoCo at most; a cut bus, a blocked servo, a low supply and the emergency stop end without a runaway | `arm` |
 | **B** `nihilo -C examples/joint24 check`, `sim`, `redteam`, `fab` | no error; torque at stall within 5 % of the formula; four layers, routed by the program, KiCad without an error; every remark of `reviews/joint24.md` repaired or answered in docs/JOINT.md | `joint` |
 | **B** one test with the published image of KRC | firmware of others, unchanged, turns the simulated motor | `stm32-motor` |
 | **B** ten minutes at 10 A | the hottest part, from the physics stage, with the copper as it was routed | `power-physics` |
@@ -43,6 +43,7 @@ docs/STATUS.md and in the report to the user.
 ## 4. The repository
 
 - The main line is green on GitHub, the release builds from a fresh clone, README says in ten minutes what one can do.
-- docs/STATUS.md names everything that was not verified. Nothing has been tried on real hardware, and that stands at its top.
+- docs/STATUS.md names everything that was not verified. One real ESP32-C3 on a bought board is all the hardware that has been
+  tried; no board of ours has been made, and that stands at its top.
 - The same source gives the same bytes: twice here, once on GitHub.
 - `plan/` is gone. What stays true of it is in `docs/`.

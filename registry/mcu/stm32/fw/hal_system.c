@@ -8,22 +8,40 @@
 
 /* SysTick counts down through the cycles of a millisecond, also while the core sleeps. */
 #define TICK_ON 7u /* with its interrupt, from the clock of the core */
+#define COUNTFLAG BIT(16)
 #define EXCEPTION_SYSTICK 15
 
-static uint32_t milliseconds, reached; /* the latter in cycles of the millisecond that ran last */
+static uint32_t milliseconds;
 
-/* Milliseconds, and the cycles of the one that runs. A millisecond is over when the counter is
- * behind where it was: it does not matter who looks first, SysTick_Handler() or somebody who
- * interrupts it. Somebody has to look in every millisecond. */
+/* Cycles since the counter was at 0 last */
+static uint32_t since_zero(void) {
+    uint32_t left = io_get(SYST_CVR);
+    return left ? PER_MS - left : 0;
+}
+
+/* Milliseconds, and the cycles of the one that runs. COUNTFLAG says that the counter has got to 0 since
+ * somebody asked last, and forgets it (Armv7-M, B3.3.3): so it does not matter who looks first,
+ * SysTick_Handler() or somebody who interrupts it. Somebody has to look in every millisecond. */
 static uint32_t now(uint32_t *cycles) {
     uint32_t old = io_irq_off();
-    *cycles = PER_MS - 1 - io_get(SYST_CVR);
-    if (*cycles < reached)
+    *cycles = since_zero();
+    if (io_get(SYST_CSR) & COUNTFLAG) {
         milliseconds++;
-    reached = *cycles;
+        *cycles = since_zero();
+    }
     uint32_t ms = milliseconds;
     io_irq_restore(old);
     return ms;
+}
+
+void stand_still(void (*during)(uint32_t), uint32_t argument) {
+    uint32_t old = io_irq_off(), before, after;
+    uint32_t first = now(&before), start = hal_cycles();
+    during(argument);
+    uint32_t lasted = hal_cycles() - start, last = now(&after);
+    /* The counters are not read in the same moment, so this is rounded. */
+    milliseconds += (before + lasted + PER_MS / 2 - after) / PER_MS - (last - first);
+    io_irq_restore(old);
 }
 
 void SysTick_Handler(void);
@@ -140,7 +158,8 @@ static hal_reset_cause find_cause(void) {
         return HAL_RESET_WATCHDOG;
     if (flags & BIT(28))
         return HAL_RESET_SOFTWARE;
-    return HAL_RESET_PIN;
+    /* None at all: a program that calls hal_init() once more has not started again. */
+    return flags & BIT(26) ? HAL_RESET_PIN : reset_cause;
 }
 
 hal_reset_cause hal_reset_reason(void) {
@@ -153,7 +172,7 @@ hal_reset_cause hal_reset_reason(void) {
 
 /* The PLL makes 340 MHz, and half of it is SYSCLK. Its input behind the divider is 4 or 5 MHz, for the
  * rate has to be a whole multiple. */
-#ifdef BOARD_CHIP_HSE_HERTZ
+#if BOARD_CHIP_HSE_HERTZ
 #define PLL_SOURCE 3u
 #define PLL_IN BOARD_CHIP_HSE_HERTZ
 #else
@@ -164,14 +183,14 @@ hal_reset_cause hal_reset_reason(void) {
 _Static_assert(PLL_IN % PLL_STEP == 0 && PLL_IN / PLL_STEP <= 16 && PLL_IN >= 4000000 && PLL_IN <= 48000000,
                "the crystal has to be a multiple of 4 or 5 MHz up to 48 MHz");
 
-/* RM 6.1.5: above 150 MHz the regulator needs its boost mode, the flash four wait states (table 9), and
+/* RM 6.1.5: above 150 MHz the regulator needs its boost mode, the flash four wait states (table 29), and
  * the core a microsecond at half the frequency after the switch. */
 static void start_clock(void) {
     io_put(PWR_CR5, 0); /* R1MODE */
     io_put(FLASH_ACR, 0x700 | 4);
     if (!turns(PWR_SR2, BIT(10), 0, 1000) || !turns(FLASH_ACR, 15, 4, 1000))
         io_give_up();
-#ifdef BOARD_CHIP_HSE_HERTZ
+#if BOARD_CHIP_HSE_HERTZ
     io_set(RCC_CR, BIT(16)); /* a crystal takes some ms */
     if (!turns(RCC_CR, BIT(17), BIT(17), 100000))
         io_give_up(); /* CAN would not work, and nobody would know why */
@@ -201,6 +220,6 @@ void hal_init(void) {
     io_put8(SCB_SHPR(EXCEPTION_SYSTICK), FIRST_TIME << 4);
     io_put(SYST_RVR, PER_MS - 1);
     io_put(SYST_CVR, 0);
-    milliseconds = reached = 0;
+    milliseconds = 0;
     io_put(SYST_CSR, TICK_ON);
 }
