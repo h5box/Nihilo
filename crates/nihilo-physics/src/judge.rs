@@ -37,6 +37,8 @@ const LOST_ALL: f64 = 0.99;
 
 /// How much warmer than the board copper may get, kelvin.
 pub(crate) const WARM_K: f64 = 10.0;
+/// Wider copper than this is drawn as an area.
+const AREA_MM: f64 = 3.0;
 const HOT_K: f64 = 30.0;
 /// Copper that has not melted by then has come to rest, or the board has long burnt.
 const LONG_S: f64 = 100.0;
@@ -58,7 +60,7 @@ pub(crate) const EMISSION_ERROR_DB: f64 = 20.0;
 /// Errors where a limit is broken, warnings where it is close.
 pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     let mut out = Diags::default();
-    out.0.extend(warm(d, r.thermal.as_ref(), r.lasting.as_ref()));
+    out.0.extend(warm(d, r.thermal.as_ref(), r.lasting.as_ref(), r.endurance.as_ref()));
     out.0.extend(r.thermal.iter().flat_map(|t| held_off(d, t)));
     out.0.extend(r.rails.iter().filter_map(|x| lost_voltage(d, &r.rails, x)));
     out.0.extend(r.rails.iter().filter_map(|x| dense_current(d, x)));
@@ -77,7 +79,12 @@ pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
 
 /// What gets too hot. If it only would when the worst second went on for good, that is a
 /// warning, and it takes the place of the one that the limit is close.
-fn warm(d: &Design, usual: Option<&ThermalReport>, lasting: Option<&ThermalReport>) -> Vec<Diag> {
+fn warm(d: &Design, usual: Option<&ThermalReport>, lasting: Option<&ThermalReport>, endurance: Option<&Endurance>) -> Vec<Diag> {
+    let seconds = |x: &Diag| {
+        let subject = x.subject.first().filter(|_| x.code == "P001")?;
+        let part = |p: &&(PartId, f64)| d.parts[p.0].path == *subject;
+        if subject == "board" { endurance?.board } else { Some(endurance?.parts.iter().find(part)?.1) }
+    };
     let all = |t: &ThermalReport| -> Vec<Diag> {
         t.parts.iter().filter_map(|p| hot_part(d, t, p)).chain(hot_board(d, t)).chain(soft_case(d, t)).collect()
     };
@@ -91,7 +98,17 @@ fn warm(d: &Design, usual: Option<&ThermalReport>, lasting: Option<&ThermalRepor
         }
         out.retain(|x| !same(x));
         late.severity = Severity::Warning;
-        late.message = format!("if the worst second of a scenario lasted: {}", late.message);
+        let seconds = seconds(&late);
+        // Bodies of parts count as if they stored no heat: less than a second says nothing exact.
+        let soon = match seconds {
+            Some(s) if s >= 1.0 => format!(", too hot after {s:.0} s"),
+            Some(_) => ", too hot within a second".into(),
+            None => String::new(),
+        };
+        late.message = format!("if the worst second of a scenario lasted: {}{soon}", late.message);
+        if let (Some(s), Some(numbers)) = (seconds, late.data.as_object_mut()) {
+            numbers.insert("seconds".into(), json!(s));
+        }
         late.help = late.help.map(|h| format!("{h}; if it can last, write a scenario in which it does, else this is harmless"));
         out.push(late);
     }
@@ -137,6 +154,14 @@ fn apart(a: f64, b: f64) -> (String, String) {
     (0..3).map(round).find(|(a, b)| a != b).unwrap_or_else(|| round(0))
 }
 
+/// What to do where [`by_copper`] holds.
+const BY_COPPER: &str = "most of the heat comes from currents in thin copper, not from the parts: first widen what `P003` names";
+
+/// Whether the copper makes more heat than all parts together.
+fn by_copper(t: &ThermalReport) -> bool {
+    t.copper_watts > t.parts.iter().map(|p| p.watts).sum()
+}
+
 fn hot_part(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
     let limit = p.limit_c?;
     let path = &d.parts[p.part].path;
@@ -148,7 +173,9 @@ fn hot_part(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
         false => format!("{path} comes close to its limit: {says} of {of} in a room of {room:.0} C"),
     })?;
     let own = p.watts * d.def(p.part).ratings.theta_ja.unwrap_or(ALONE_K_PER_W);
-    let help = if own > OWN_SHARE * (hot - room) {
+    let help = if by_copper(t) {
+        BY_COPPER
+    } else if own > OWN_SHARE * (hot - room) {
         "let it turn less power into heat, give its pads more copper, or take a larger package"
     } else {
         "it is heated by its surroundings: move it away from what gets hot, or let the heat out"
@@ -172,9 +199,13 @@ fn warmed_sensor(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
     Some(Diag::warning("P007", text).about(path).help(help).data(numbers))
 }
 
+pub(crate) fn board_limit_c(d: &Design) -> f64 {
+    d.limits.board_c.unwrap_or(LAMINATE_C)
+}
+
 fn hot_board(d: &Design, t: &ThermalReport) -> Option<Diag> {
     let (at, hot) = t.board_c.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1))?;
-    let (hot, limit) = (f64::from(*hot), d.limits.board_c.unwrap_or(LAMINATE_C));
+    let (hot, limit) = (f64::from(*hot), board_limit_c(d));
     let (broken, near) = against(hot, t.ambient_c, limit);
     let place = |i: usize| (i as f64 + 0.5) * t.cell_mm;
     let (x, y) = (place(at % t.columns), place(at / t.columns));
@@ -183,7 +214,7 @@ fn hot_board(d: &Design, t: &ThermalReport) -> Option<Diag> {
         true => format!("the board gets {says} hot at {x:.0} mm {y:.0} mm, its limit is {of}"),
         false => format!("the board comes close to its limit at {x:.0} mm {y:.0} mm: {says} of {of}"),
     })?;
-    let help = "spread the heat: more copper around the hottest parts, or more room between them";
+    let help = if by_copper(t) { BY_COPPER } else { "spread the heat: more copper around the hottest parts, or more room between them" };
     let numbers = json!({ "board_c": hot, "limit_c": limit, "ambient_c": t.ambient_c, "x_mm": x, "y_mm": y });
     Some(diag.about("board").help(help).data(numbers))
 }
@@ -424,9 +455,17 @@ fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
             (None, false) => format!("{carries} and gets {rise:.0} K warmer than the board"),
         }
     })?;
-    let numbers =
-        json!({ "amps_per_mm": per_mm, "amps": amps, "at": at, "rise_kelvin": rise, "copper_um": foil(d, at).um, "melts_seconds": melts });
-    let mut help = String::from("make the narrowest part of its tracks wider; `nihilo explain physics` has the formula");
+    // In tenths of a millimetre, rounded up.
+    let wide = (width_for(amps, if lasting { HOT_K } else { WARM_K }, foil(d, at).mm()) * 10.0).ceil() / 10.0;
+    let numbers = json!({
+        "amps_per_mm": per_mm, "amps": amps, "at": at, "rise_kelvin": rise, "copper_um": foil(d, at).um, "melts_seconds": melts,
+        "wide_mm": wide,
+    });
+    let mut help = format!(
+        "{} takes copper {wide:.1} mm wide in this layer: make the narrowest part of the way as wide{}; `nihilo explain physics` has the formula",
+        format_si(amps, Unit::Ampere),
+        if wide > AREA_MM { ", with areas instead of tracks" } else { "" }
+    );
     if d.nets[r.net].kind == NetKind::Signal {
         help += &format!(
             ". The router lays signals thin: with its voltage in the source, for example `net {} 5V`, it is laid like a supply, as wide as `power-track` in `rules` says",

@@ -1095,7 +1095,8 @@ their middle; the feature is no round hole, or the screw does not go through it.
 A part or the board gets hotter than its limit in the warmest room that `ambient` in
 `limits` allows, with every part turning as much power into heat as in the hottest run, on
 average. As a warning: it would with a rise that is a quarter larger, and the estimate can be
-that wrong; or it would if the worst second of a scenario lasted. If it can last, like an alarm
+that wrong; or it would if the worst second of a scenario lasted, and then it says after how many
+seconds that is too hot. If it can last, like an alarm
 that sounds until somebody comes, write a scenario in which it does.
 Parts that heat themselves want more copper around their pads, less power, or a larger
 package. Parts that heat nothing are warmed by their neighbours or by the air in the
@@ -1490,6 +1491,11 @@ A sensor was moved to the end of its range, and a text did not come that the sce
 the device said something else instead. A thermostat that says `ALARM` at 125 C and no longer
 `OK` is right, one that says `sensor broken` is not, and no scenario tells which it is. A note:
 no harm is counted. Write a scenario for this end of the range if it matters.
+
+The same is said when the supply is another one than in the scenario and a number changed with it:
+a device that measures its battery is right to say `4.2 V` when that is what it gets. One whose
+converter takes the supply for its reference is not, and may say the wrong pressure for the same
+reason. Look which of the two it is.
 
 ## Production test
 

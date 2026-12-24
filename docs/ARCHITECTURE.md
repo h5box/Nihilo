@@ -825,8 +825,12 @@ at which parts wake up, how long a supply takes to fall to each of them, and whe
 that the processor stops while a sensor holds the data line. A neighbour on a serial line goes
 on feeding a device that has lost its supply, through the input. So levels that are not reached
 because of that are tried with all cables out, and so is a plug that bounces. The simulated
-design has a switch in every supply wire of the harness, and in each of two wires that are
-exchanged, so that a plug is pulled without touching the source behind it. Contacts on ground
+design has a switch behind the pin of every supply of the harness, and in the wires at each of two
+contacts that are exchanged, so that a plug is pulled without touching the source behind it. A wire
+belongs to a contact: a load on the net of a supply stays with the device when the supply is
+pulled, and `Design::plugs` tells what is plugged into which connector. Two more things
+are in a second design that only the attacks get which need them: the wires that change places, and
+1 uH in each supply cable for the moment at which it is plugged in under voltage. Contacts on ground
 are not struck and are listed as not tested. What could not be simulated is `Unknown`.
 
 *Whether the device works* is judged by its own scenarios, begun again on the living device.
@@ -846,7 +850,17 @@ hangs on them. Of a sensor, the lowest and the highest value that any scenario g
 its knobs are held as well, one at a time, and what breaks then is not owed either, but for the
 voltage of a supply: a display that comes on with the light is no failure in the brightest one.
 While a sensor is being moved a device may say other things than usual: whether they are right
-only its designer knows, so that is a note (R014), but silence is not excused.
+only its designer knows, so that is a note (R014), but silence is not excused. The same holds for
+what the harness tells the device, such as a level switch or a start button on a cable, and for
+switches that are no buttons; nothing at all is owed while a load of the harness is told to take
+another current. How long the device needs afterwards does not matter there, up to the 10 s below.
+
+A promise about the supply cannot judge a device that gets another supply. The usual scenario runs
+with each supply at both ends of its range: what it promises of the net of the supply, or of a signal
+that rises by more than 80 % of what the supply rises by, is not owed in the attacks that change it,
+and of a text whose number changes only the words are. Every other net that is declared as a supply
+has to keep its voltage, so a regulator without headroom is found all the same; and a number that is within 5 % of what the
+scenario sets around the device, such as a temperature, is owed whatever the supply is.
 
 What holds throughout is `Unharmed`. After that a device has 10 s to keep all its promises
 again, `Recovered`; else it is `Stuck`, and its supply is cut for 2 s to tell the reader whether
@@ -863,6 +877,10 @@ times. If none of them brings it back, it is compared with a device that nobody 
 which only the scenario's own act is done: one that misses the same after 10 s, and works again
 once its supply was gone, is in the same mode. What no scenario tells anything of is never taken
 for a mode.
+
+An attack of more than 20 ms may also have kept the device from noticing what the scenario did
+meanwhile, and then a lamp with a button is one press behind for ever. So the presses and texts of
+that scenario are tried in turn there too before the device is stuck.
 
 This part runs with `Fast`. *Whether something was damaged* is judged on `Exact` runs,
 against the datasheets. They cost several times as much, so only sparks always get one; any

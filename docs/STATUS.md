@@ -269,8 +269,10 @@ What it does not do:
   no attacks yet.
 - One thing at a time, to a device with nominal values. Devices at the edges of their
   tolerance have to work, but nobody strikes them as well.
-- Cables have resistance and no inductance. What rings when a live cable is plugged in has to be
-  taken out by the package of the supply; `power/usb-c-3v3` does, held against ngspice. With 5.5 V
+- Cables have an inductance only while they are plugged in under voltage: 1 uH, as of one to two
+  metres, an estimate. With 1 uH and 10 uF the crest comes out 5 % lower than in ngspice, 12.0 V instead
+  of 12.7 V at 5 V. A computer or charger with USB-C that is connected in `sim` switches on without it, and
+  what rings then has to be taken out by the package of the supply; `power/usb-c-3v3` does, held against ngspice. With 5.5 V
   and capacitors at the unlucky ends of their tolerance its regulator may still see 6.7 V for a
   moment, 0.2 V more than it stands. What pulses its damping resistor stands is not verified.
 - Where no package says how much pieces differ, it takes 20 % for capacitors, 4.75 V to 5.5 V for
@@ -314,7 +316,8 @@ that out: see on the first boards by how much.
 - A board that is turned by half may go into the bed of the jig if its outline and its screw
   holes look the same then. The clamp does not go down on it: do not force it.
 - Heat, voltage drop, edges and emissions are steady-state estimates. Only copper is followed
-  through the worst second of a scenario (`P003`).
+  through the worst second of a scenario (`P003`), and a board that this second would make too hot
+  until it is (`P001`). Parts, heat sinks and enclosures count as if they stored no heat: they last longer.
   docs/PHYSICS.md says how far each of them can be trusted; where a model is coarse it
   warns too early. Passing P005 is no proof of passing a test laboratory.
 - Heat is judged by the average over a scenario. An alarm that sounds for one second out of

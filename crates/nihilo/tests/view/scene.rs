@@ -618,6 +618,7 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
     PhysicsReport {
         thermal: Some(thermal),
         lasting: None,
+        endurance: None,
         rails: rails.collect(),
         shunts: Vec::new(),
         hot_loops: Vec::new(),

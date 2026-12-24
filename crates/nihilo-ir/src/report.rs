@@ -283,6 +283,14 @@ pub struct PartHeat {
     pub limit_c: Option<f64>,
 }
 
+/// Seconds from the usual load to the limit, for everything that would pass it if the worst second
+/// went on for good.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Endurance {
+    pub parts: Vec<(PartId, f64)>,
+    pub board: Option<f64>,
+}
+
 /// Two nets where they are closest for the voltage between them.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Spacing {
@@ -464,6 +472,9 @@ pub struct PhysicsReport {
     /// second that is clearly worse than its scenario.
     #[serde(default)]
     pub lasting: Option<ThermalReport>,
+    /// How soon that is too hot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub endurance: Option<Endurance>,
     pub rails: Vec<RailDrop>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shunts: Vec<ShuntReport>,
