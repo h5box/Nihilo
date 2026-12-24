@@ -1307,6 +1307,13 @@ ring as wide as the opening has more surface than the opening once it is higher 
 come out of the holes. How many decibels that costs depends on the whole cavity, and nobody computes it. A ring of foam or a tube from
 the sounder to the lid keeps the sound together; it is not seen here, so the note stays.
 
+### M013 - Metal lies close to bare contacts
+
+In an `assembly` a solid of metal, something bought, or a screw lies less than 1 mm before contacts of different nets on the board, with nothing
+between them. Solder stands up, prints warp and screws pull a plate crooked: whoever touches both makes a short. Leave more air, or put a sheet of
+plastic between, as a `solid` of its own or as the case. The millimetre is an estimate. Looked at are the pads of the board, straight up
+from them, and the ends of leads; not the metal caps of the parts, which stand higher, nor whether paint or anodising would insulate.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in

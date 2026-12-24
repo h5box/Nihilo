@@ -35,6 +35,26 @@ pub struct Assembled {
     bodies: Vec<Body>,
 }
 
+/// See [`Assembled::first`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum First<'a> {
+    Device,
+    /// `solid` is its index, which a screw has not.
+    Beside {
+        name: &'a str,
+        solid: Option<usize>,
+    },
+}
+
+/// One body of the device.
+pub struct Piece {
+    /// A piece that is one body only has no name.
+    pub name: String,
+    pub mesh: Mesh,
+    /// It is the plate of the board.
+    pub plate: bool,
+}
+
 /// A step in words.
 pub struct Done {
     pub name: String,
@@ -66,6 +86,8 @@ struct Body {
     held: bool,
     /// Of the device, whose maker has seen to it that its pieces go together.
     own: bool,
+    /// It is the board of the device.
+    plate: bool,
 }
 
 /// Of a screw, and how far its key looks out of the socket.
@@ -150,6 +172,23 @@ impl Assembled {
         self.bodies.iter().map(|b| (b.low, b.high)).reduce(join)
     }
 
+    /// Each place at which the device stands with its board, as the way from the axes of the board to those here.
+    pub fn boards(&self) -> Vec<Pose> {
+        self.bodies.iter().filter(|b| b.plate).map(|b| b.pose).collect()
+    }
+
+    /// What is met first on the way from a point near the board, and how far away it is. Both are in the axes of the board.
+    pub fn first(&self, board: &Pose, at: V, way: V) -> Option<(First<'_>, f64)> {
+        let (from, way) = (board.point(at), board.direction(way));
+        let ahead = |b: &Body| b.through_all(from, way).into_iter().filter(|r| r[1] > TOUCH_MM).map(|r| r[0].max(0.0)).reduce(f64::min);
+        let near = self.bodies.iter().filter_map(|b| Some((b, ahead(b)?))).min_by(|a, b| a.1.total_cmp(&b.1))?;
+        let what = match near.0 {
+            b if b.own => First::Device,
+            b => First::Beside { name: &b.path, solid: b.solid },
+        };
+        Some((what, near.1))
+    }
+
     /// What stands around the device, in the axes of its board: each with its name, and which of the solids it is, or a screw. None if
     /// the device is not in it. If it is there more than once, they stand around the first.
     pub fn around_device(&self) -> Option<Vec<(&str, Option<usize>, Mesh)>> {
@@ -167,12 +206,11 @@ impl Assembled {
     }
 }
 
-/// The device or a piece of it, `Lamp.board`: what stands there, each with its name, in the axes of the board. A body without a
-/// name is the whole piece.
-pub fn device(name: &str, bodies: Vec<(String, Mesh)>) -> Assembled {
-    let one = |(i, (path, mesh)): (usize, (String, Mesh))| {
-        let body = Body::new(path, None, Arc::new(shape_of(mesh, None)), Pose::default(), (0, i));
-        Body { own: true, ..body }
+/// The device or a piece of it, `Lamp.board`: what stands there, each with its name, in the axes of the board.
+pub fn device(name: &str, bodies: Vec<Piece>) -> Assembled {
+    let one = |(i, p): (usize, Piece)| {
+        let body = Body::new(p.name, None, Arc::new(shape_of(p.mesh, None)), Pose::default(), (0, i));
+        Body { own: true, plate: p.plate, ..body }
     };
     Assembled {
         name: name.into(),
@@ -250,7 +288,7 @@ impl Body {
             axis[i] = 1.0;
             pose.direction(axis)
         });
-        Body { path, solid, shape, pose, turn, low, high, group, held: false, own: false }
+        Body { path, solid, shape, pose, turn, low, high, group, held: false, own: false, plate: false }
     }
 
     /// Where the line from a point outside of it runs inside.
@@ -472,7 +510,7 @@ impl Site<'_> {
         if let Some(a) = self.before.iter().find(|a| a.name == p.what) {
             let moved = |b: &Body| {
                 let path = if b.path.is_empty() { p.name.clone() } else { format!("{}.{}", p.name, b.path) };
-                Body { own: b.own, ..Body::new(path, b.solid, b.shape.clone(), b.pose.then(pose), (step, place)) }
+                Body { own: b.own, plate: b.plate, ..Body::new(path, b.solid, b.shape.clone(), b.pose.then(pose), (step, place)) }
             };
             return Some(a.bodies.iter().map(moved).collect());
         }

@@ -24,7 +24,7 @@ The letters that the eye in `world/honey-bench` reads by, `face.h`, are drawn fr
 | 5 | **A** | A chip was called "12nF" in the parts list, the order sheet and the placement table: the first `param` of a part is its value. | A part with a fixed `mpn` keeps its name; `check` says so where a `param` would take it away. | `parts-base` |
 | 6 | **A** | The `fitting` text of a part that the assembler solders is dropped without a word, and its `accessory` is bought for nothing. | A warning in `check`. | `parts-base` |
 | 7 | **A** | A watchdog that bites every 8.1 s all through a scenario is not mentioned; "passed .. core busy 0.3 %". | A warning "mcu was reset by its watchdog at 8.1 s, 16.2 s, .." unless the scenario expects it, for every chip. | `runtime` |
-| 8 | **A** | The strength of a solid with its load the wrong way round looked better (2.7 times) than the right way round (1.1 times). | One line that says where it gives way to: "the edge at y = 0 sinks by .." | `solids` |
+| 8 | **A** | ~~The strength of a solid with its load the wrong way round looked better (2.7 times) than the right way round (1.1 times).~~ | Done: `solids` says which way each load points and which way the solid gives. | `solids` |
 | 9 | **A** | ~~A solid has no place in the device, so nobody says that it goes through the board, the case or another solid.~~ Done: `put Lamp.base` in an `assembly`; `check` names the solids that stand in none. | Say so in the output now; a `place` for solids and a check afterwards. | `solids` |
 | 10 | **A** | Names of parts stand in the slot of the board, over nothing; F019 finds only letters that an edge cuts. | The room of the letters ends at every opening of the board. | `placer` |
 | 11 | **B** | Nothing about deep sleep, though the model of the CH32V003 can do standby and its own wake-up. A year on three AAA cells needs 10 uA; `hal_idle()` takes 1.7 mA. | `hal_sleep_deep(ms)` for all chips, with what survives it, in `explain hal`; the clock of `hal.h` goes on right after it. | `cortex`, for every chip |
@@ -44,8 +44,8 @@ The letters that the eye in `world/honey-bench` reads by, `face.h`, are drawn fr
 | 25 | **B** | `explain PACKAGE` leaves out the middle of a window, the placing angle and, for memories, the price. | As in `--json`. | `parts-base` |
 | 26 | **B** | A price on a part of class `test-point` is left out of the cost without a word. `cost` holds although plastic counts as material only. | One line: what the sum leaves out. | `layers` |
 | 27 | **B** | `keepout` says "no copper at all", but the copper of the other side stays. | Say which sides, or let one choose. | `layers` |
-| 28 | **B** | `check` takes 24 to 43 s with two solids under load, each time, and so does everything that calls it. | Keep the result in the cache. | `solids` |
-| 29 | **B** | The holes for the sounder lie 6.8 mm above it, over a wide cavity: 9 to 19 dB less, by the designer's own arithmetic. | A hint, as a button that lies too deep gets a plunger. | `solids` |
+| 28 | **B** | ~~`check` takes 24 to 43 s with two solids under load, each time, and so does everything that calls it.~~ | Done: the answer is kept in the cache. | `solids` |
+| 29 | **B** | ~~The holes for the sounder lie 6.8 mm above it, over a wide cavity: 9 to 19 dB less, by the designer's own arithmetic.~~ | Done: M012. | `solids` |
 | 30 | **B** | No cells and no holder, no bare piezo and no way to drive it loudly, no Hall switch with its magnet, no lamp that reaches the lid, no bridge to weigh with. | `packages/` has one of each. | `parts-power` cells, `parts-io` piezo and lamp, `parts-motion` Hall switch and bridge |
 | 31 | **B** | The model of the CS1237 leaves out that its filter needs three results to settle, 75 ms at 40 a second. | | `parts-motion` |
 | 32 | **C** | "5.349 A at most", printed without a word: the capacitors behind the socket at plug-in. | Say when, and what it was. | `runtime` |
@@ -108,7 +108,7 @@ The letters that the eye in `world/honey-bench` reads by, `face.h`, are drawn fr
 | 89 | **A** | `explain circuit` promises "Results are never silently wrong". At microvolts they are (row 1): a scale that really shows 511 g for 500 g passes, the right one fails, ngspice says 499.9; `--exact` misses a step of 2 g. | The warning of row 1, and a sentence that says what is known. | `reader-sim` |
 | 90 | **B** | The hand-over's own test ("press, put 500 g on") fails on every scale: the firmware takes a weight that is set on for a hand. No scenario played what the page asks the person to do. | `AGENTS.md` asks for it: every instruction in the hand-over is a scenario. | me |
 | 91 | **B** | S002 fails a scenario in which the firmware names the broken wire rightly, when the open input goes to 0 V. | `nihilo -C .. sim` with one wire of a bridge cut. | `runtime` |
-| 92 | **C** | Bare test pads of 3.3 V and of ground lie half a millimetre above an aluminium bar, and nobody says so: a solid of metal has no place in the device. | Later, with solids that have a place. | `solids` |
+| 92 | **C** | ~~Bare test pads of 3.3 V and of ground lie half a millimetre above an aluminium bar, and nobody says so: a solid of metal has no place in the device.~~ | Done: M013, for solids and bought pieces that an `assembly` puts beside the device. | `solids` |
 
 The light bar was judged by somebody who had written none of it: fit, all nine lines that must hold do, no false green on it. Rows 40 and 41
 become one on a copy that is changed a little: with `size 114mm` the bar of 117.0 mm (119.8 with its cap) passes, and without the capacitors

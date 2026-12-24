@@ -651,7 +651,7 @@ that out: see on the first boards by how much.
   weight, and prints that are hollow inside. The loads are those that you write; none comes from a scenario yet.
 - Whether a `solid` goes through a board, the case or another solid is only looked at where an `assembly` puts them beside one another; `check` names the
   solids that stand in none. The device is in it as its plate, its parts as boxes with their leads, and what is printed, without its
-  screws and cables; it has no mass there. `view.html` shows what the last assembly with the device in it puts around it, and no other solid.
+  screws and cables; it has no mass there. Metal before bare pads is told (M013), metal before the bodies of parts is not. `view.html` shows what the last assembly with the device in it puts around it, and no other solid.
 - How strongly a magnet in an enclosure holds, what it does to a compass or a Hall sensor on the board, and what it costs is not
   computed. An enclosure has no foot, no clip, no door for cells and no wall that is thinner before a light. A foot can be
   a `solid` with the device on it in an `assembly`. A board has no recess in its edge and no cut-out below a part, so an antenna whose
