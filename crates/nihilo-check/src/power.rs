@@ -10,6 +10,8 @@ pub fn check(f: &Facts, out: &mut Diags) {
     unfed(f, out);
     decoupled(f, out);
     loaded(f, out);
+    turned(f, out);
+    tied(f, out);
     doubled(f, out);
 }
 
@@ -254,6 +256,51 @@ fn loaded(f: &Facts, out: &mut Diags) {
             let d = Diag::warning("C017", text);
             let help = if each > 0.0 { format!("about {} from each end to ground", show(each)) } else { "take them away".into() };
             out.push(f.about(d.help(help), id));
+        }
+    }
+}
+
+/// What bears its voltage in one direction only, between nets whose voltages are known.
+fn turned(f: &Facts, out: &mut Diags) {
+    let volts = |n: NetId| if f.d.nets[n].kind == NetKind::Ground { Some(0.0) } else { f.d.nets[n].volts };
+    for (id, p) in f.d.real_parts() {
+        let def = f.d.def(id);
+        for need in &def.needs {
+            let Need::Polarity { pins: (plus, minus), reverse } = *need else { continue };
+            let (Some(high), Some(low)) = (p.pins[plus], p.pins[minus]) else { continue };
+            let (Some(at_plus), Some(at_minus)) = (volts(high), volts(low)) else { continue };
+            // The nets are nominal: below a millivolt they are the same.
+            if at_minus - at_plus > reverse + 1e-3 {
+                let name = |pin: usize| &def.pins[pin].name;
+                let text = format!(
+                    "{} is the wrong way round: its {} is at {} and its {} at {}",
+                    f.path(id),
+                    name(plus),
+                    format_si(at_plus, Unit::Volt),
+                    name(minus),
+                    format_si(at_minus, Unit::Volt)
+                );
+                let help = format!("{} belongs on {}, {} on {}", name(plus), f.d.nets[low].name, name(minus), f.d.nets[high].name);
+                out.push(f.about(Diag::error("C018", text).help(help), id));
+            }
+        }
+    }
+}
+
+/// Pins for the maker's own tests, and those that choose something nobody else may choose.
+fn tied(f: &Facts, out: &mut Diags) {
+    for (id, p) in f.d.real_parts() {
+        let def = f.d.def(id);
+        for need in &def.needs {
+            let Need::Tie { pin, to } = *need else { continue };
+            let Some(wanted) = p.pins[to] else { continue };
+            let there = p.pins[pin].is_some_and(|n| n == wanted || f.resistors(n).any(|(_, _, far)| far == wanted));
+            if !there {
+                let (name, other) = (f.d.pin_path(PinRef { part: id, pin }), &f.d.nets[wanted].name);
+                let is = p.pins[pin].map_or("is open".to_string(), |n| format!("is on {}", f.d.nets[n].name));
+                let text = format!("{name} {is}; the maker wants it on the net of {}", def.pins[to].name);
+                out.push(f.about(Diag::error("C019", text), id).about(&name).help(format!("`{name} -- {other}`")));
+            }
         }
     }
 }

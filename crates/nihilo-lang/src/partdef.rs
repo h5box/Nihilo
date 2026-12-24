@@ -1174,18 +1174,28 @@ fn need(a: &mut Args, def: &PartDef) -> Result<Need, Diag> {
         "pull-up" => Need::PullUp { pin: pin_arg(a.next("a pin")?, &def.pins)?, ohms: a.positive(Unit::Ohm)? },
         "pull-down" => Need::PullDown { pin: pin_arg(a.next("a pin")?, &def.pins)?, ohms: a.positive(Unit::Ohm)? },
         // need load X1 X2 12pF
-        "load" => {
-            let one = pin_arg(a.next("a pin")?, &def.pins)?;
-            let second = a.next("a pin")?;
-            let other = pin_arg(second, &def.pins)?;
-            if other == one {
-                return Err(wrong(second, "another pin than the first"));
-            }
-            Need::Load { pins: (one, other), farads: a.positive(Unit::Farad)? }
+        "load" => Need::Load { pins: two_pins(a, def)?, farads: a.positive(Unit::Farad)? },
+        // need polarity PLUS MINUS 1V
+        "polarity" => {
+            let pins = two_pins(a, def)?;
+            Need::Polarity { pins, reverse: if a.peek().is_some() { a.positive(Unit::Volt)? } else { 0.0 } }
+        }
+        // need tie TEST GND
+        "tie" => {
+            let (pin, to) = two_pins(a, def)?;
+            Need::Tie { pin, to }
         }
         "access" => Need::Access { pin: pin_arg(a.next("a pin")?, &def.pins)? },
-        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load or access")),
+        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, polarity, tie or access")),
     })
+}
+
+/// Two different pins.
+fn two_pins(a: &mut Args, def: &PartDef) -> Result<(usize, usize), Diag> {
+    let one = pin_arg(a.next("a pin")?, &def.pins)?;
+    let second = a.next("a pin")?;
+    let other = pin_arg(second, &def.pins)?;
+    if other == one { Err(wrong(second, "another pin than the first")) } else { Ok((one, other)) }
 }
 
 /// What `near` means when nothing else is said.

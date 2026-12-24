@@ -470,6 +470,17 @@ pub enum Need {
         pins: (usize, usize),
         farads: f64,
     },
+    /// The first pin never lies more than `reverse` volts below the second: electrolytics, cells.
+    Polarity {
+        pins: (usize, usize),
+        reverse: f64,
+    },
+    /// The maker says on which net this pin has to lie: that of the other one, straight or
+    /// through a resistor.
+    Tie {
+        pin: usize,
+        to: usize,
+    },
     /// The factory must be able to touch this pin: programming, test.
     Access {
         pin: usize,

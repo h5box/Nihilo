@@ -390,6 +390,19 @@ itself is not known to the check.
 
 ## Static laws: load
 
+### C018 - The wrong way round
+
+An electrolytic capacitor or a cell lies the wrong way round between two nets whose voltages are
+known. Turned round it heats up, and may burst. The package says so with `need polarity PLUS MINUS`,
+and how much it bears: `need polarity PLUS MINUS 1V`. Nets without a voltage of their own, such as the middle of
+a divider, are not judged.
+
+### C019 - A pin on another net than its maker wants
+
+Pins for the maker's tests and pins that have to lie on ground, whatever the device is for:
+`need tie TEST GND` in the package. Straight or through a resistor to that net is right, anywhere
+else, and open, is not.
+
 ### C020 - Too much for a diode or LED
 
 The current through it exceeds its rating, or a clamp conducts permanently: it breaks down

@@ -122,6 +122,29 @@ part Memory {
     footprint "so6" { dual 6 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm }
 }
 
+// Bursts when it is turned round; 1 V does no harm.
+part Bulk {
+    class capacitor
+    param value capacitance
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    model { capacitor c PLUS MINUS farads value }
+    need polarity PLUS MINUS 1V
+    source { mpn "BULK"; price 0.1USD }
+    footprint "can" { pad 1 rect 1mm x 1mm at -2mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm }
+}
+
+// Has a pin that only its maker needs.
+part Secret {
+    class logic
+    pin 1 VCC power-in operating 2.7V..3.6V
+    pin 2 TEST input supply VCC vih 0.7 vil 0.3
+    pin 3 GND ground
+    need tie TEST GND
+    source { mpn "SECRET"; price 0.1USD }
+    footprint "row" { pad 1 rect 1mm x 1mm at -2mm 0mm; pad 2 rect 1mm x 1mm at 0mm 0mm; pad 3 rect 1mm x 1mm at 2mm 0mm }
+}
+
 // Of any size.
 part Small {
     class capacitor

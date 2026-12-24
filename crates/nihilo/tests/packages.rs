@@ -4,7 +4,7 @@
 //!
 //! `NIHILO_PACKAGES=sensor/,power/ap2112k` takes only packages whose path begins so.
 
-use nihilo_ir::{Diag, Fidelity, Footprint, Pad, PadKind, PartClass, PartDef, PinKind, Severity, Sourcing};
+use nihilo_ir::{Diag, Fidelity, Footprint, Need, Pad, PadKind, PartClass, PartDef, PinKind, Severity, Sourcing};
 use nihilo_lang::{PackageInfo, Project, Registry, TESTS, compile, describe};
 use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
 use std::collections::{BTreeMap, BTreeSet};
@@ -230,7 +230,8 @@ fn two_readers_agree_about_the_pins() {
             Ok(table) => compare_pins(&info, &table),
             Err(_) => {
                 // The two ends of a resistor are alike, those of a diode are not.
-                let polar = |d: &PartDef| matches!(d.class, PartClass::Diode | PartClass::Led | PartClass::Battery);
+                let turned = |d: &PartDef| d.needs.iter().any(|n| matches!(n, Need::Polarity { .. }));
+                let polar = |d: &PartDef| matches!(d.class, PartClass::Diode | PartClass::Led | PartClass::Battery) || turned(d);
                 let many = |d: &PartDef| !d.is_virtual() && (polar(d) || d.pins.iter().flat_map(|p| &p.pads).count() > 2);
                 let needed = info.parts.iter().any(|p| many(&p.def)) && !READ_ONCE.contains(&path.as_str());
                 needed.then(|| "it has no test/pins.csv".to_string()).into_iter().collect()
@@ -247,28 +248,28 @@ const NOT_AROUND: &[(&str, &str)] = &[];
 /// Twice the area around which the pads 1, 2, 3 .. run, square millimetres: positive if they go
 /// counter-clockwise. `None` for less than three, and for those that lie in one row.
 fn turning(fp: &Footprint) -> Option<f64> {
-    // Several pads of one number: the largest tells where it lies.
-    let mut largest: BTreeMap<u32, &Pad> = BTreeMap::new();
-    let size = |p: &Pad| p.w * p.h;
+    // Several pads of one number count as one: x and y of the middle, and the area.
+    let mut by_number: BTreeMap<u32, (f64, f64, f64)> = BTreeMap::new();
     for p in fp.pads.iter().filter(|p| p.kind != PadKind::Via) {
-        let known = largest.entry(p.num.parse().ok()?).or_insert(p);
-        if size(p) > size(known) {
-            *known = p;
-        }
+        let (x, y, area) = by_number.entry(p.num.parse().ok()?).or_default();
+        let more = p.w * p.h;
+        (*x, *y) = ((*x * *area + p.x * more) / (*area + more), (*y * *area + p.y * more) / (*area + more));
+        *area += more;
     }
-    let mut pads: Vec<&Pad> = largest.into_values().collect();
-    // The one in the middle below the case is no part of the row.
-    if pads.len() > 4 && pads.last().is_some_and(|p| p.x.abs() < 0.3 && p.y.abs() < 0.3) {
-        pads.pop();
+    let mut pads: Vec<(f64, f64, f64)> = by_number.into_values().collect();
+    // The row ends at the one in the middle below the case; what follows, such as pads that hold
+    // the corners of a module, does not run around it.
+    if let Some(middle) = pads.iter().skip(4).position(|(x, y, _)| x.abs() < 0.3 && y.abs() < 0.3) {
+        pads.truncate(4 + middle);
     }
     // A tab lies across from the legs and has the number of the one in their middle: it comes last.
-    let tab = (0..pads.len()).max_by(|a, b| size(pads[*a]).total_cmp(&size(pads[*b])))?;
-    if pads.iter().enumerate().all(|(i, p)| i == tab || size(p) * 2.0 < size(pads[tab])) {
+    let tab = (0..pads.len()).max_by(|a, b| pads[*a].2.total_cmp(&pads[*b].2))?;
+    if pads.iter().enumerate().all(|(i, p)| i == tab || p.2 * 2.0 < pads[tab].2) {
         let tab = pads.remove(tab);
         pads.push(tab);
     }
     let next = pads.iter().cycle().skip(1);
-    let area: f64 = pads.iter().zip(next).map(|(a, b)| a.x * b.y - b.x * a.y).sum();
+    let area: f64 = pads.iter().zip(next).map(|(a, b)| a.0 * b.1 - b.0 * a.1).sum();
     (pads.len() > 2 && area.abs() > 0.1).then_some(area)
 }
 
@@ -276,8 +277,9 @@ fn turning(fp: &Footprint) -> Option<f64> {
 #[test]
 fn which_way_round_pads_run() {
     let project = Project { registry: registry(), ..Project::detached() };
-    // Pin 2 is the leg in the middle and the tab; pin 3 stands alone across from two; around an IC.
-    for path in ["power/78l05", "transistor/ao3400a", "power/ap2112k"] {
+    // Pin 2 is the leg in the middle and the tab; pin 3 stands alone across from two; around an IC;
+    // a module with four more pads at its corners.
+    for path in ["power/78l05", "transistor/ao3400a", "power/ap2112k", "mcu/esp32c3"] {
         let mut fp = describe(&project, path).unwrap().parts[0].def.footprints[0].clone();
         assert!(turning(&fp).unwrap() > 0.0, "{path}");
         fp.pads.iter_mut().for_each(|p| p.x = -p.x);

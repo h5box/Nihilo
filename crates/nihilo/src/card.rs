@@ -253,6 +253,11 @@ fn need(d: &PartDef, n: &Need) -> String {
                 d.pins[b].name
             )
         }
+        Need::Polarity { pins: (a, b), reverse } if reverse > 0.0 => {
+            format!("{} no more than {} below {}", d.pins[a].name, format_si(reverse, Unit::Volt), d.pins[b].name)
+        }
+        Need::Polarity { pins: (a, b), .. } => format!("{} never below {}", d.pins[a].name, d.pins[b].name),
+        Need::Tie { pin, to } => format!("{} on the net of {}, straight or through a resistor", d.pins[pin].name, d.pins[to].name),
         Need::Access { pin } => format!("a test point at {}, added when missing", d.pins[pin].name),
     }
 }

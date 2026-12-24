@@ -271,6 +271,33 @@ fn i2c() {
     assert_eq!(quiet(with(&format!("{bus}{five}"))), ["C010"]);
 }
 
+#[test]
+fn the_right_way_round() {
+    let bulk = |plus: &str, minus: &str| with(&format!("c: Bulk(100uF)\nc.PLUS -- {plus}\nc.MINUS -- {minus}"));
+    assert_eq!(bulk("VIN", "GND"), [""; 0]);
+    assert_eq!(bulk("GND", "VIN"), ["C018"]);
+    // Between two supplies: 1.7 V the right way, and as much the wrong way.
+    assert_eq!(bulk("VIN", "V3"), [""; 0]);
+    assert_eq!(bulk("V3", "VIN"), ["C018"]);
+    // As much as it bears.
+    let low = BASE.replace("net V3 3.3V", "net V3 4.2V").replace("reg: Reg33", "reg: Reg33");
+    let near = codes(&format!("use checked\ndevice T {{ {low}\nc: Bulk(100uF)\nc.PLUS -- V3\nc.MINUS -- VIN\n}}"));
+    assert!(!near.contains(&"C018".to_string()), "{near:?}");
+}
+
+#[test]
+fn a_pin_that_only_its_maker_needs() {
+    let test = |wires: &str| {
+        let found = with(&format!("s: Secret\ns.VCC -- V3\ns.GND -- GND\n{wires}"));
+        found.into_iter().filter(|c| c == "C019").count()
+    };
+    assert_eq!(test("s.TEST -- GND"), 0);
+    assert_eq!(test("s.TEST -- r: Res(10k) -- GND"), 0);
+    assert_eq!(test("s.TEST -- V3"), 1);
+    assert_eq!(test("s.TEST -- r: Res(10k) -- V3"), 1);
+    assert_eq!(test(""), 1);
+}
+
 /// Codes about wires, not about what this device has no price or firmware for.
 fn wires(parts: &str) -> Vec<String> {
     let all = severity(&format!("use checked\ndevice T {{ {BASE}\nmcu: Talker\nmcu.VDD -- V3\nmcu.VSS -- GND\n{parts}\n}}"));
