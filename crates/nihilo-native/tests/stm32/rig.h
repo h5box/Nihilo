@@ -1,0 +1,84 @@
+/* rig.h - an STM32 on the bench together with its core, but without instructions.
+ *
+ * The test plays the program: it reads and writes registers with get() and set(), which take no
+ * time, and leaves handlers with leave(). Interrupts are taken as the core takes them. There is one
+ * chip at a time. A fault that a test does not expect ends the program, so everything the program
+ * does wrong in the eyes of the model is found.
+ */
+#ifndef RIG_H
+#define RIG_H
+
+#include "bench.h"
+#include "nh_cortex.h"
+#include "regs.h"
+
+#define JOINED_(a, b) a##b
+#define JOINED(a, b) JOINED_(a, b)
+/* The chip under test, such as stm32g431 */
+extern const nh_model CHIP;
+#define DECLARED(chip) NH_SOC_DECLARE(chip)
+DECLARED(CHIP);
+extern bench *b;
+
+/* A new chip with 3.3 V at its supplies, off, with NRST left alone. */
+void rig_new(void);
+/* The same, switched on, and the core has just started. */
+void rig_start(void);
+/* Ends the test: nothing may have been complained about. */
+void rig_end(void);
+
+void run_for(nh_time t);
+void run_to(nh_time t);
+/* Runs until `done` returns true; at most `limit`. */
+bool run_until(bool (*done)(void), nh_time limit);
+bool wait_bits(uint32_t addr, uint32_t mask, uint32_t value, nh_time limit);
+
+/* What the program does, at the present moment. */
+uint32_t get(uint32_t addr);
+uint32_t get16(uint32_t addr);
+uint32_t get8(uint32_t addr);
+void set(uint32_t addr, uint32_t value);
+void set16(uint32_t addr, uint32_t value);
+void set8(uint32_t addr, uint32_t value);
+void set_bits(uint32_t addr, uint32_t bits);
+void clear_bits(uint32_t addr, uint32_t bits);
+void play(nh_cpu_event event, uint32_t arg);
+void wfi(void);
+
+/* Interrupts, by their number in the vector table of the chip */
+void enable(int irq);
+void priority(int irq, int priority);
+/* The interrupt whose handler the core has entered, -1 for none; other exceptions from -15 on */
+enum { NO_HANDLER = -1 };
+int entered(void);
+/* The handler returns. */
+void leave(void);
+
+/* The core as the model sees it, and its clock. */
+nh_cortex *core(void);
+double rig_hertz(void);
+int rig_wait(void);
+bool rig_runs(void);
+int rig_wakes(void);
+
+/* Outside: something happens at a moment; somebody watches all pins; wires that depend on others. */
+void at(nh_time t, void (*f)(void *), void *arg);
+void watch(void (*w)(int pin, bool high));
+
+/* One more fault than before, which contains `text`; or none. */
+void expect_fault(const char *text);
+void no_fault(void);
+
+/* TEST(name) { ... } is one case, RUN(name) executes it; the program ends with `return verdict();`. */
+#define TEST(name) static void name(void)
+#define RUN(name) (test(#name), name(), rig_end())
+void test(const char *name);
+int verdict(void);
+
+/* 170 MHz from HSI through the PLL in range 1 boost mode, with the clocks of all ports and SYSCFG
+ * on: the steps of RM 6.1.5. */
+void rig_fast(void);
+
+uint32_t random_below(uint32_t *seed, uint32_t n);
+
+#endif

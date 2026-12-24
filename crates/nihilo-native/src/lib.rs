@@ -25,5 +25,6 @@ pub use session::{Injection, RunOptions, Session, SessionOptions, Snapshot};
 pub const HEADERS: &[(&str, &str)] = &[
     ("nh_model.h", include_str!("../rt/nh_model.h")),
     ("nh_cpu.h", include_str!("../rt/nh_cpu.h")),
+    ("nh_cortex.h", include_str!("../rt/nh_cortex.h")),
     ("nh_circuit.h", include_str!("../rt/nh_circuit.h")),
 ];
