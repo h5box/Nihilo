@@ -367,6 +367,38 @@ fn purchase_adds_up() {
     }
 }
 
+/// The three lamps lie in a drawer: the assembler does not hear of them, the sum lacks them and says so, and
+/// the sheet has them in a list of their own.
+#[test]
+fn what_is_there_already() {
+    let (plain, l) = lantern_board();
+    let mut d = plain.clone();
+    let lamps: Vec<PartId> = d.real_parts().filter(|(_, p)| p.source.mpn.starts_with("WS2812B")).map(|(id, _)| id).collect();
+    assert_eq!(lamps.len(), 3);
+    for id in &lamps {
+        (d.parts[*id].source.owned, d.parts[*id].source.by_hand) = (true, true);
+    }
+    let names: Vec<&str> = lamps.iter().map(|id| d.parts[*id].refdes.as_str()).collect();
+    let all = lists(&d, l);
+    for r in &names {
+        assert_eq!(bought(&all, r), [("you, who have it".into(), 0)]);
+        assert!(!all.cpl.iter().any(|row| row[0] == *r), "{r}");
+    }
+    let [with, without] = [plain, &d].map(|d| nihilo_fab::cost(d, l, 0.0, 5));
+    // Five pieces are the smallest order, 15 are needed.
+    let lamp = 0.0862 * 3.0;
+    assert!((with.parts_usd - without.parts_usd - lamp).abs() < 1e-9, "{} {}", with.parts_usd, without.parts_usd);
+    let said = without.extras.iter().find(|x| x.what == nihilo_fab::OWNED).unwrap();
+    assert_eq!((said.usd, said.basis.as_str()), (0.0, format!("not in the sum, worth 0.26 USD a device: {}", names.join(", ")).as_str()));
+    assert!(!with.extras.iter().any(|x| x.what == nihilo_fab::OWNED));
+    let sheet = nihilo_fab::order_sheet(&d, l, 5);
+    let (_, after) = sheet.split_once("## What you have already").unwrap();
+    let (own, rest) = after.split_once("\n## ").unwrap();
+    assert!(own.contains(&names.join(", ")) && own.contains("| 15 |"), "{own}");
+    assert!(rest.contains(&format!("**{}**", names[0])), "how it is soldered: {rest}");
+    assert!(!nihilo_fab::order_sheet(plain, l, 5).contains("have already"));
+}
+
 #[test]
 fn long_rows_are_split() {
     let mut source = String::from("device Many {\n net V5 5V\n net GND ground\n board { size 100mm x 100mm }\n");

@@ -345,7 +345,7 @@ function partCard(id) {
       !bare && p.mpn && row("number", raw(`${path}.maker`), " ", raw(`${path}.mpn`, { class: "whole" })),
       row("side", say(p.below ? "side_below" : "side_above"))),
     p.heat && el("p", { class: "muted small" }, say("heat_room", { ambient: num("heat.ambient_c", "celsius") })),
-    p.own && el("p", { class: "own" }, el("strong", null, say("own")), colon(), say("own_note")),
+    p.own && el("p", { class: "own" }, el("strong", null, say("own")), colon(), say(p.owned ? "owned_note" : "own_note")),
     bare && el("p", { class: "muted small" }, say("bare_copper")),
   ];
 }
@@ -920,7 +920,7 @@ function costSection() {
     x.basis && el("span", { class: "muted small basis" }, raw(`cost.items.${i}.${lang === "zh" && x.basis_zh ? "basis_zh" : "basis"}`)));
   /** Names the designators if the factory fits the others of the line. */
   const mark = (l, path) => l.own.length > 0 && [" ", el("span", { class: "badge" },
-    l.own.length < l.refdes.length && [l.own.map((_, k) => [k ? ", " : "", raw(`${path}.own.${k}`)]), colon()], say("own_mark"))];
+    l.own.length < l.refdes.length && [l.own.map((_, k) => [k ? ", " : "", raw(`${path}.own.${k}`)]), colon()], say(l.source.owned ? "owned_mark" : "own_mark"))];
   const line = (l, i) => {
     const path = `cost.lines.${i}`;
     return { cells: [

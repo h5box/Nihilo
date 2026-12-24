@@ -303,7 +303,12 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
             def: d,
             value: r.value,
             pins: (0..def.pins.len()).map(|pin| g.of_pin(e, old, pin)).collect(),
-            source: r.source.clone(),
+            source: Sourcing {
+                owned: p.owned,
+                // The assembler does not get it.
+                by_hand: r.source.by_hand || p.owned,
+                ..r.source.clone()
+            },
             footprint: r.footprint,
             elements: r.elements.clone(),
             params: r.params.clone(),

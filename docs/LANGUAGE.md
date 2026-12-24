@@ -249,7 +249,10 @@ It counts for the heat only: order it and fix it yourself, with a pad that insul
 Coordinates are millimetres from the lower left corner, y up. Each `place` gives one hint,
 and several for one part add up. Everything not placed is placed by the compiler, a display
 upright if it can be (F022). The same words work in a block behind a part:
-`c1: Cap(100nF) { near mcu.VDD within 2mm }`. Where `board` says nothing it is 50 x 40 mm with
+`c1: Cap(100nF) { near mcu.VDD within 2mm }`. So does `owned`: `servo: Mg90s { owned }` says that whoever
+builds the device has it already. It stays in the circuit, the drawings and the enclosure, and is in no price, nor in
+`limits { cost .. }`; the order sheet lists it apart. The assembler does not get it, so you solder it yourself. What the part
+needs beside it, an `accessory`, is still bought. Where `board` says nothing it is 50 x 40 mm with
 corners of 2 mm, has two layers of 35 um, is 1.6 mm thick and green, `hasl`.
 
 `layers 4` puts ground on the second layer and areas for the supplies on the third, `layers 6` has

@@ -15,7 +15,7 @@ mod several;
 mod sheet;
 mod zip;
 
-pub use cost::cost;
+pub use cost::{OWNED, cost};
 pub use drc::drc;
 pub use kicad::kicad_project;
 pub use layout::{LayoutOptions, layout, remarks, route};
