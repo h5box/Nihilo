@@ -535,8 +535,12 @@ mod tests {
                 }
             }
         }
-        let documented: std::collections::BTreeSet<String> =
+        let sections: Vec<String> =
             DIAGNOSTICS.lines().filter_map(|l| Some(l.strip_prefix("### ")?.split(' ').next()?.to_string())).collect();
+        let documented: std::collections::BTreeSet<String> = sections.iter().cloned().collect();
+        // Two branches may take the same number, and a merge joins them without a word.
+        let twice: Vec<_> = documented.iter().filter(|c| sections.iter().filter(|s| s == c).count() > 1).collect();
+        assert!(twice.is_empty(), "two meanings: {twice:?}");
         let missing: Vec<_> = used.difference(&documented).collect();
         let stale: Vec<_> = documented.difference(&used).collect();
         assert!(missing.is_empty() && stale.is_empty(), "undocumented: {missing:?}, stale: {stale:?}");
