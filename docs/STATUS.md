@@ -104,8 +104,11 @@ but no command, no source and no scenario uses them yet.
   dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond
   that shows as the distance that is reported with it.
 - A film of the poses over time can be made, but no page shows it yet.
-- In motion nothing touches anything: links pass through each other, the table and the floor. A joint only knows its own
-  stops.
+- Links pass through each other, the table and the floor, except where pads and blocks were given: balls and corners
+  against boxes and the ground, at most 32 contacts at a time. Edges do not meet edges, two round things do not meet, and a
+  corner beside a block does not see it. No robot description brings pads along, and none is written out with them.
+  The force of a blow depends on the step, and friction begins one step after the first touch.
+- A pad takes the way out through the nearest side of a block. One that presses at its very edge can slip off to the other side.
 - Which links would touch in a pose can be asked, but only of the simple solids of the description, not of its
   meshes, and neighbours on one joint are left out. How far a joint can turn is looked at every degree or
   millimetre: something thinner can be missed.

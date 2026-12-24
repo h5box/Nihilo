@@ -24,6 +24,39 @@ pub struct Bodies {
     pub around: Vec<Solid>,
     /// Places with a name, such as the tip of a tool.
     pub frames: Vec<Frame>,
+    /// What can touch the blocks. Without pads everything passes through everything.
+    #[serde(default)]
+    pub pads: Vec<Pad>,
+    #[serde(default)]
+    pub blocks: Vec<Block>,
+}
+
+/// A ball on a link, or with radius 0 a corner, that gives way like a spring.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Pad {
+    pub link: usize,
+    pub at: V3,
+    pub radius: f64,
+    pub rubber: Rubber,
+}
+
+/// How a pad gives way and holds.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Rubber {
+    /// Force along the face for each newton across it.
+    pub friction: f64,
+    /// N/m and N s/m.
+    pub stiffness: f64,
+    pub damping: f64,
+}
+
+/// A box that pads touch, on a link or in the world.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Block {
+    pub link: Option<usize>,
+    pub pose: Pose,
+    /// Half of each edge; `None`: everything below the plane z = 0.
+    pub half: Option<V3>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -239,6 +272,24 @@ impl Bodies {
         self.links.iter().position(|l| l.name == name)
     }
 
+    /// Puts pads where the hard solids of a link have corners and round ends. Cylinders and ellipsoids have neither and
+    /// get none.
+    pub fn pad(&mut self, link: usize, rubber: Rubber) {
+        for s in self.links[link].solids.iter().filter(|s| s.hard) {
+            let ends = |half: f64| [-half, half].map(|z| [0.0, 0.0, z]).to_vec();
+            let (points, radius) = match s.shape {
+                Shape::Box { half: [x, y, z] } => {
+                    let corner = |i: usize| [i & 1, i >> 1 & 1, i >> 2].map(|s| if s == 1 { 1.0 } else { -1.0 });
+                    ((0..8).map(corner).map(|[a, b, c]| [a * x, b * y, c * z]).collect(), 0.0)
+                }
+                Shape::Ball { radius } => (vec![[0.0; 3]], radius),
+                Shape::Capsule { radius, half } => (ends(half), radius),
+                Shape::Cylinder { .. } | Shape::Ellipsoid { .. } => (Vec::new(), 0.0),
+            };
+            self.pads.extend(points.into_iter().map(|p| Pad { link, at: s.pose.apply(p), radius, rubber }));
+        }
+    }
+
     /// Where every link stands at these angles, one per link; those of joints without an
     /// angle do not matter. A free link stands where it starts.
     pub fn poses(&self, angles: &[f64]) -> Vec<Pose> {
@@ -337,6 +388,20 @@ impl Bodies {
                 said.push(wrong("has an elastic gear without a rotor or without stiffness".into(), "give both, or take a rigid gear"));
             }
         }
+        let help = "a pad needs a link, a stiffness above 0 and no negative values, a block three edges or none";
+        for (i, p) in self.pads.iter().enumerate() {
+            let Rubber { friction, stiffness, damping } = p.rubber;
+            let fine = [p.radius, friction, stiffness, damping].iter().all(|x| *x >= 0.0 && x.is_finite());
+            if p.link >= self.links.len() || !fine || stiffness == 0.0 {
+                said.push(Diag::error("B005", format!("pad {i} cannot touch anything")).help(help));
+            }
+        }
+        for (i, b) in self.blocks.iter().enumerate() {
+            let whole = b.half.is_none_or(|h| h.iter().all(|x| *x > 0.0 && x.is_finite()));
+            if b.link.is_some_and(|l| l >= self.links.len()) || !whole {
+                said.push(Diag::error("B005", format!("block {i} cannot be touched")).help(help));
+            }
+        }
         if self.links.len() > LINKS || free * 5 + self.links.len() * 2 > 2 * LINKS + 6 {
             let help = "join links that do not move against each other";
             said.push(Diag::error("B005", format!("{} links are more than the {LINKS} there is room for", self.links.len())).help(help));
@@ -404,7 +469,33 @@ impl Bodies {
             out.push_str(&l.name.replace(['*', '\\', '\n'], "."));
             out.push_str(" */\n");
         }
-        let _ = write!(out, "}};\n\nconst nh_machine {symbol} = {{{}, {symbol}_link, {}}};\n", self.links.len(), list(&self.gravity));
+        out.push_str("};\n");
+        if !self.pads.is_empty() {
+            let _ = writeln!(out, "\nstatic const nh_pad {symbol}_pad[] = {{");
+            for p in &self.pads {
+                let r = p.rubber;
+                let values = [p.radius, r.friction, r.stiffness, r.damping].map(number).join(", ");
+                let _ = writeln!(out, "    {{{}, {}, {values}}},", p.link, list(&p.at));
+            }
+            out.push_str("};\n");
+        }
+        if !self.blocks.is_empty() {
+            let _ = writeln!(out, "\nstatic const nh_block {symbol}_block[] = {{");
+            for b in &self.blocks {
+                let link = b.link.map_or(-1, |l| l as i64);
+                let half = list(&b.half.unwrap_or_default());
+                let _ = writeln!(out, "    {{{link}, {}, {}, {half}}},", list(&b.pose.at), list(&b.pose.turn.0));
+            }
+            out.push_str("};\n");
+        }
+        let some = |what: &str, count: usize| if count > 0 { format!("{count}, {symbol}_{what}") } else { "0, 0".into() };
+        let (pads, blocks) = (some("pad", self.pads.len()), some("block", self.blocks.len()));
+        let _ = writeln!(
+            out,
+            "\nconst nh_machine {symbol} = {{{}, {symbol}_link, {}, {pads}, {blocks}}};",
+            self.links.len(),
+            list(&self.gravity)
+        );
         out
     }
 

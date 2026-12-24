@@ -1,6 +1,8 @@
 //! Numbers in files for other programs.
 
+use crate::model::Bodies;
 use crate::space::Mass;
+use nihilo_ir::Diag;
 
 /// Twelve digits, which is more than anybody can measure and hides the noise of calculating.
 pub fn short(x: f64) -> String {
@@ -24,4 +26,13 @@ pub fn some_inertia(m: Mass) -> [f64; 6] {
         i[..3].iter_mut().for_each(|x| *x += (1e-6 * size).max(1e-12));
     }
     i
+}
+
+/// Neither format knows springs at the corners of a link: whatever loads the file has rules of its own for what touches.
+pub fn without_pads(b: &Bodies) -> Option<Diag> {
+    let some = !b.pads.is_empty() || !b.blocks.is_empty();
+    some.then(|| {
+        let text = "the pads and the blocks that they touch were left out: this file only has the solids of the links";
+        Diag::warning("B004", text).help("set friction and stiffness of what touches in the program that loads the file")
+    })
 }

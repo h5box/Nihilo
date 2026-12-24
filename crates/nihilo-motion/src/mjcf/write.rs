@@ -34,6 +34,7 @@ struct Writer<'a> {
 /// MuJoCo has no word for is left out and said (B004).
 pub fn write(b: &Bodies) -> (String, Diags) {
     let mut w = Writer { b, out: String::new(), merged: BTreeSet::new(), said: Diags::default() };
+    w.said.0.extend(crate::write::without_pads(b));
     for (i, l) in b.links.iter().enumerate() {
         let mut behind = b.links.iter().filter(|c| c.parent == Some(i));
         let only = behind.next().filter(|_| behind.next().is_none());

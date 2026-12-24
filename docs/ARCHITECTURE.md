@@ -182,6 +182,12 @@ not bounce. A gear loses a share of what it passes on, `1 - efficiency` when the
 `1 - efficiency_back` when the load does, as dry friction that follows the torque of the step
 before. With `Gear` the rotor moves by itself behind a spring with play.
 
+What shall touch gets pads: balls or corners on a link (`Bodies::pad` puts them on its solids), each a spring with damping and
+friction, against blocks: boxes or the ground, on a link or in the world. They are solved together with all the rest, so a stiff
+pad needs no small step. Friction acts against the way of the slide, up to `friction` times the force across of the step
+before; what it holds creeps by 1e-6 m/s. Pads and ground cost little; a pad on one link that touches another makes the matrix a
+full one.
+
 A circuit takes many steps within one of the bodies. `nh_bodies_feel` tells it what the shaft of each motor
 feels meanwhile, an inertia and an acceleration, with everything that hangs on it, rubs or stands at a
 stop; the mean of the torques then goes to `nh_bodies_motor`, and after the step the shaft has the speed
@@ -220,7 +226,9 @@ stays within 0.05 degrees of the engine for a second. A bus servo whose winding,
 gives its values back within 1 % of the formulas, and the reduced one stays within 0.04 degrees of it at steps of 0.5 ms, within
 0.1 degrees at 1 ms with an encoder of 4096 steps. Distances between 795 pairs of
 solids agree to 2e-10 m, the links that touch in 400 poses of the SO-101 are the same, holding torques agree to
-1e-14 N m, and 20 000 random poses never ask for more than the hardest one. A step of the SO-101 takes
+1e-14 N m, and 20 000 random poses never ask for more than the hardest one. A brick of 1 kg stays on a slope up to the angle
+of its friction and slides down a steeper one with the acceleration of the formula within 1 %, a ball comes back from the floor as
+fast as a damped spring throws it within 0.2 %, and two jaws hold a box from the force on that friction needs. A step of the SO-101 takes
 2 us, so with 1 ms steps the arm runs some 500 times faster than the clock.
 
 ### Firmware

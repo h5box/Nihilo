@@ -212,6 +212,7 @@ impl Urdf<'_> {
 pub fn write(b: &Bodies) -> (String, Diags) {
     let mut out = format!("<?xml version=\"1.0\"?>\n<robot name=\"{}\">\n", escaped(&b.name));
     let mut said = Diags::default();
+    said.0.extend(crate::write::without_pads(b));
     let roots: Vec<&Link> = b.links.iter().filter(|l| l.parent.is_none()).collect();
     // One link has to carry all others, and it stands still at the origin. If none does, that is the world.
     let one = roots.len() == 1 && roots[0].joint == Joint::Fixed && roots[0].pose == Pose::NONE;

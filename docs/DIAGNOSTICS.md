@@ -1334,7 +1334,8 @@ rotors, springs and servos in URDF. Whoever uses the file sees a robot that move
 
 A link or joint is impossible: moments of inertia that no mass can have, a joint that moves
 nothing that weighs, an axis without direction, a range whose lower end is above the upper one, a
-gear with ratio 0, a free link that hangs on another, two links of one name, or more than 64 links.
+gear with ratio 0, a free link that hangs on another, two links of one name, more than 64 links,
+a pad without stiffness, or a block with an edge of 0.
 Give the values in kg, m and kg m2 about the centre of mass.
 
 ### B006 - A reduced joint does not show everything
