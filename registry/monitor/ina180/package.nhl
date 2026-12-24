@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "Current sense amplifier, 100 times, for a shunt at -0.2 to 26 V, SOT-23-5"
+use passive
+
+// Texas Instruments SBOS741A (INA180), pages 3, 5, 6 and 10. Typical values. It gives 100 times the voltage between
+// IN_P and IN_N above ground: current the other way reads as none. With 10 mohm an ampere is a volt.
+// Where a short circuit of the load draws a large current, 10 ohm in series with each input save it from the edge.
+// `error` is the offset at the input, 0.1 mV as a rule and 0.5 mV at the most: at the output it is a hundred times that.
+// Left out: noise; that the gain error is up to 1 %; that the inputs take less current below the supply voltage.
+part Ina180a3 {
+    class sensor
+    brief "INA180A3IDBV, 100 V/V, 150 kHz, SOT-23-5"
+    pin 1 OUT analog supply VS over-supply 0.3V
+    pin 2 GND ground
+    pin 3 IN_P analog absolute -0.3V..26V required
+    pin 4 IN_N analog absolute -0.3V..26V required
+    pin 5 VS power-in operating 2.7V..5.5V absolute ..6V
+    need decoupling VS 100nF within 4mm
+    stimulus error 0V -500uV..500uV "offset at the input"
+    model {
+        sense amplifier IN_P IN_N OUT GND VS GND gain 100 gbw 15MHz slew 2e6 vos error low 0.5mV high 20mV amps 20mA iq 197uA
+        load bias_p IN_P GND amps 80uA volts_min 5V
+        load bias_n IN_N GND amps 80uA volts_min 5V
+    }
+    rating { theta-ja 197.1C/W; junction ..150C; ambient -40C..125C; esd-hbm 3kV }
+    source {
+        maker "Texas Instruments"; mpn "INA180A3IDBVR"; lcsc "C122882"
+        cpl 180deg
+        price 0.2405USD from 5; price 0.1852USD from 50; price 0.1581USD from 150
+        price 0.134USD from 500; price 0.1274USD from 3000; price 0.1234USD from 6000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/ina180.pdf"
+    }
+    // Five leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-23-5" {
+        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

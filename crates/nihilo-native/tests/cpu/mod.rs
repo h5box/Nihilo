@@ -7,7 +7,7 @@ pub mod noise;
 pub mod random;
 pub mod waits;
 
-use nihilo_ir::McuInfo;
+use nihilo_ir::{CoreCycles, McuInfo};
 use nihilo_native::cc::{Cc, HOST_FLAGS, Key};
 use nihilo_native::{Firmware, HEADERS, aot};
 use std::path::{Path, PathBuf};
@@ -82,6 +82,13 @@ impl Random {
     }
 }
 
+/// What a real ESP32-C3 has taken (`plan/truth`).
+pub const C3: CoreCycles =
+    CoreCycles { load: 1, load_use: 1, store: 1, unit_load: 4, unit_store: 5, jump: 2, branch: 3, multiply_high: 5, divide: 32, csr: 4 };
+/// Each number another one.
+pub const ODD: CoreCycles =
+    CoreCycles { load: 3, load_use: 2, store: 4, unit_load: 9, unit_store: 11, jump: 5, branch: 7, multiply_high: 6, divide: 13, csr: 8 };
+
 /// The memories of the made-up chip, as in `chip.h`.
 pub fn mcu(isa: &str) -> McuInfo {
     memories(isa, (0x1_0000, 0x1_0000), (0x2000_0000, 0x8000))
@@ -101,6 +108,7 @@ fn memories(isa: &str, flash: (u32, u32), ram: (u32, u32)) -> McuInfo {
         rewritable: 0,
         cache: None,
         data_cache: None,
+        cycles: None,
         startup: Vec::new(),
         linker_script: String::new(),
         include: String::new(),

@@ -1,0 +1,13 @@
+# Maxim DS18B20, 19-7487 Rev 6, 7/19
+# DQ is a high level up to 5.5 V or 0.3 V above VDD, whichever is lower (page 2): no absolute limit.
+part,what,pin,low,high,page
+Ds18b20,absolute,VDD,-0.5V,6V,2
+Ds18b20,absolute,DQ,-0.5V,6V,2
+Ds18b20,operating,VDD,3V,5.5V,2
+Ds18b20,max,DQ,,4mA,2
+Ds18b20,amps,,,,-
+Ds18b20,watts,,,,-
+Ds18b20,theta-ja,,,,-
+Ds18b20,junction,,,,-
+Ds18b20,ambient,,-55C,125C,2
+Ds18b20,esd-hbm,,,,-

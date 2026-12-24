@@ -1,0 +1,19 @@
+# PCF8563, NXP, Rev. 10, 3 April 2012 (PCF8563T/5). No thermal resistance, no junction temperature. OSCO is not rated.
+part,what,pin,low,high,page
+Pcf8563,absolute,VDD,-0.5V,6.5V,30
+# SDA is rated as an input; input current 10 mA at any input
+Pcf8563,absolute,SCL SDA OSCI,-0.5V,6.5V,30
+Pcf8563,absolute,CLKOUT INT,-0.5V,6.5V,30
+# interface active, 400 kHz; interface inactive from 1.0 V at 25 C; for a reliable start of the oscillator 0.3 V more at power-up
+Pcf8563,operating,VDD,1.8V,5.5V,31
+# lowest VIL and highest VIH, which is VDD: the table allows no input above VDD
+Pcf8563,operating,SCL SDA,0V,5.5V,31
+# guaranteed minimum IOL at 0.4 V, VDD = 5 V; absolute maximum 10 mA at any output (page 30)
+Pcf8563,max,SDA,,3mA,32
+Pcf8563,max,INT CLKOUT,,1mA,32
+Pcf8563,junction,,,,-
+Pcf8563,ambient,,-40C,85C,30
+Pcf8563,theta-ja,,,,-
+# SO8 (PCF8563T/5); the older PCF8563T/F4 3500 V
+Pcf8563,esd-hbm,,,2kV,30
+Pcf8563,watts,,,300mW,30

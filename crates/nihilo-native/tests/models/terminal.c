@@ -101,6 +101,30 @@ static void a_break_is_one_note(void) {
     bench_free(b);
 }
 
+/* A device that was set to another speed than the terminal, after a spike as it starts. */
+static void names_the_speed_of_the_device(void) {
+    static const struct {
+        double baud;
+        const char *said;
+    } cases[] = {{4800, "the device sends 4800 baud, this terminal listens at 200"},
+                 {1200 * 1.03, "the device sends 1200 baud, "},
+                 {14400, "the device sends 14400 baud, "},
+                 {750, "the device sends 750 baud, which is no usual rate, "}};
+    for (int i = 0; i < 4; i++) {
+        bench *b = plugged_in(BAUD);
+        bench_wire(b, PIN_RX, NH_LOW);
+        bench_run(b, bench_now(b) + 100 * NH_NS);
+        bench_wire(b, PIN_RX, NH_HIGH);
+        bench_run(b, bench_now(b) + NH_MS);
+        while (bench_now(b) < 4 * NH_S)
+            for (const char *c = "Hello, world\n"; *c; c++)
+                send_frame(b, (unsigned char)*c, true, BAUD / cases[i].baud);
+        CHECK(strstr(bench_log(b), cases[i].said) != NULL);
+        CHECK(bench_faults(b) == 0);
+        bench_free(b);
+    }
+}
+
 static void many_errors_fill_no_log(void) {
     bench *b = plugged_in(BAUD);
     for (int i = 0; i < 1000; i++) {
@@ -303,6 +327,7 @@ int main(void) {
     ignores_a_spike();
     reports_a_missing_stop_bit();
     a_break_is_one_note();
+    names_the_speed_of_the_device();
     many_errors_fill_no_log();
     types_at_its_baud_rate(BAUD);
     types_at_its_baud_rate(FAST);

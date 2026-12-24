@@ -1,0 +1,64 @@
+package "1.0.0"
+brief "Network socket with its transformers and two lamps, for 10 and 100 Mbit/s"
+
+part Rj45 {
+    class connector
+    brief "HanRun HR911105A, RJ45 with transformers and a green and a yellow LED"
+    // To the chip. How the centre taps want to be fed says the sheet of the chip.
+    pin 1 TDP passive
+    pin 2 TDN passive
+    pin 3 RDP passive
+    pin 4 TCT passive
+    pin 5 RCT passive
+    pin 6 RDN passive
+    pin 7 NC no-connect
+    // The common end of the terminations and of 1 nF inside, which bears 2 kV.
+    pin 8 CHASSIS passive
+    pin 9 GREEN_A passive max 20mA
+    pin 10 GREEN_K passive
+    pin 11 YELLOW_K passive
+    pin 12 YELLOW_A passive max 20mA
+    pin SH SHELL passive
+    model {
+        // The windings, for direct current. Their ohms are an estimate; the sheet has none.
+        resistor tdp TDP TCT ohms 0.5ohm
+        resistor tdn TCT TDN ohms 0.5ohm
+        resistor rdp RDP RCT ohms 0.5ohm
+        resistor rdn RCT RDN ohms 0.5ohm
+        // 2.0 V at 20 mA: the sheet allows 1.8 to 2.8 V.
+        diode green GREEN_A GREEN_K is 1e-18A n 2 rs 1ohm
+        diode yellow YELLOW_A YELLOW_K is 1e-18A n 2 rs 1ohm
+    }
+    rating { ambient 0C..70C }
+    source {
+        maker "HanRun"; mpn "HR911105A"; lcsc "C12074"
+        cpl 0deg
+        price 1.7428USD; price 1.4708USD from 10; price 1.2251USD from 31
+        price 1.0322USD from 93; price 0.9547USD from 496; price 0.9151USD from 992
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0ad5e0c00dfc47fb8e582f15f877f290.pdf"
+    }
+    // "Recommended PCB layout (Component Side View)", turned round so that the mouth points down.
+    footprint "RJ45-HR911105A" {
+        pad 1 tht circle 1.5mm x 1.5mm at -4.45mm 6.35mm drill 0.9mm
+        pad 2 tht circle 1.5mm x 1.5mm at -3.18mm 8.89mm drill 0.9mm
+        pad 3 tht circle 1.5mm x 1.5mm at -1.91mm 6.35mm drill 0.9mm
+        pad 4 tht circle 1.5mm x 1.5mm at -0.64mm 8.89mm drill 0.9mm
+        pad 5 tht circle 1.5mm x 1.5mm at 0.64mm 6.35mm drill 0.9mm
+        pad 6 tht circle 1.5mm x 1.5mm at 1.9mm 8.89mm drill 0.9mm
+        pad 7 tht circle 1.5mm x 1.5mm at 3.17mm 6.35mm drill 0.9mm
+        pad 8 tht circle 1.5mm x 1.5mm at 4.44mm 8.89mm drill 0.9mm
+        pad 9 tht circle 1.7mm x 1.7mm at -6.625mm -4.9mm drill 1mm
+        pad 10 tht circle 1.7mm x 1.7mm at -4.085mm -4.9mm drill 1mm
+        pad 11 tht circle 1.7mm x 1.7mm at 4.085mm -4.9mm drill 1mm
+        pad 12 tht circle 1.7mm x 1.7mm at 6.625mm -4.9mm drill 1mm
+        pad SH tht circle 2.5mm x 2.5mm at -7.745mm 3.05mm drill 1.65mm
+        pad SH tht circle 2.5mm x 2.5mm at 7.745mm 3.05mm drill 1.65mm
+        hole 3.25mm at -5.715mm 0mm
+        hole 3.25mm at 5.715mm 0mm
+        // The mouth stands 2 mm out of the board, for a panel as in the drawing.
+        edge bottom 8.9mm
+        pin1 -5.8mm 7.6mm
+    }
+    body 16.04mm x 21.3mm x 13.5mm at 0mm -0.25mm 0mm leads 3mm color "#c8ccd0"
+    opening plug 16.5mm x 14mm at 0mm -10.9mm 6.75mm
+}

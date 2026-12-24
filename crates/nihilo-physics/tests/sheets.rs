@@ -78,16 +78,18 @@ fn barrels_by_their_length() {
     assert!(((deep - near) / exact - 1.0).abs() < 0.01);
 }
 
-/// Four in a row share the current; what one has to carry decides.
+/// In a row they share the current; what one has to carry decides. 6 A through one of them, which
+/// was an error once, are nothing: 8.55 A were measured to warm a smaller one by 4 K.
 #[test]
 fn vias_one_by_one() {
     let d = four_layers();
-    for (vias, wanted) in [(1, Some(Severity::Error)), (3, Some(Severity::Warning)), (6, None)] {
-        let r = drop(&d, &detour(&d, Copper(3), 20.0, vias));
+    for (amps, vias, wanted) in [(24.0, 1, Some(Severity::Error)), (24.0, 2, Some(Severity::Warning)), (24.0, 6, None), (6.0, 1, None)] {
+        let l = detour(&d, Copper(3), 20.0, vias);
+        let r = rail_drop_at(&d, &l, &[(pin(&d, "a.P"), -amps), (pin(&d, "b.P"), amps)], 0.1)[0];
         let v = r.via.unwrap();
         println!("{vias}: {v:?}");
         // In a strip as wide as the row all are alike but for the rounding of the grid.
-        assert!((v.amps / (AMPS / vias as f64) - 1.0).abs() < 0.03 && v.drill_mm == 0.3);
+        assert!((v.amps / (amps / vias as f64) - 1.0).abs() < 0.03 && v.drill_mm == 0.3);
         let found = findings(&d, &PhysicsReport { rails: vec![r], ..PhysicsReport::default() }).0;
         let said: Vec<Severity> = found.iter().filter(|f| f.message.contains("one via of V")).map(|f| f.severity).collect();
         assert_eq!(said, Vec::from_iter(wanted), "{found:?}");

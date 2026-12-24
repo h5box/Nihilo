@@ -181,22 +181,23 @@ pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> 
 }
 
 /// The layout of the device, unless it was made before.
-pub fn laid_out(s: &Sound, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, Diags> {
-    let store = Kept::new(&s.project, "layout");
+pub fn laid_out(p: &Project, design: &Design, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, Diags> {
+    let store = Kept::new(p, "layout");
     let d = Design {
         scenarios: Vec::new(),
         notes: Vec::new(),
         search: SearchSpace::default(),
         firmware: Vec::new(),
+        libraries: Vec::new(),
         limits: Limits::default(),
-        ..s.design.clone()
+        ..design.clone()
     };
     let name = kept::name(&[&kept::device(&d), &format!("{o:?}")]);
     if let Some(l) = store.get(&name) {
         return Ok(l);
     }
     w.say("placing and routing the board");
-    let l = nihilo_fab::layout(&s.design, o)?;
+    let l = nihilo_fab::layout(design, o)?;
     store.put(&name, &l);
     Ok(l)
 }

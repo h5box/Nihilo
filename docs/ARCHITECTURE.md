@@ -434,7 +434,9 @@ table in `nh_cpu.h`. It does not know which processor it translates for: an
 instruction set (the trait `InstructionSet` in `ops.rs`; `rv32.rs` is the one for RV32 with
 E or I, C, M, Zicsr) turns the bytes at an address into a list of operations - registers
 by number, loads, stores, arithmetic, flags, a guard, jumps, events - and says what classes
-of instructions cost and which registers are the stack pointer and its companions. The rules for such
+of instructions cost and which registers are the stack pointer and its companions. For RISC-V the package gives the numbers (`McuInfo.cycles`): the decoder looks at the instruction behind a load,
+and what a register of the chip takes longer than the RAM is charged where the address is known, at run time.
+A loop that waits learns from the first look ahead how many of its loads go to such registers. The rules for such
 lists stand at the head of `ops.rs`, and `Inst::check` tests them. Code it did not find ahead of time is interpreted by the
 same rules, one instruction at a time: `aot/table.rs` writes the same operations as numbers, for every
 halfword of the image, and `interp.c` carries them out, so there is one decoder for both ways. Code
@@ -758,11 +760,21 @@ asks `edge::ring` for it.
 `nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
 `nihilo_geom::plunger` how much room a plunger over a button needs in the case.
 
-The router searches a grid of nodes over all layers. `Role` in `layout/route/scene.rs` says what
+The router searches a grid of nodes over all layers. `layout/route/lines.rs` says where its lines
+lie: about 0.1 mm apart, moved so that one leads out of every pin of a fine pitch, closer
+together where chips do not agree. `Role` in `layout/route/scene.rs` says what
 a layer of the board is for, `Prices` in `search.rs` what a step on it and a via cost; a layer for
 ground is shut for tracks. Tracks of different nets may first run over each other for a price
-that grows, until none does. `layout/pour.rs` then computes the areas from exact shapes, not
+that grows, until none does. `layout/route/rooms.rs` sets places aside for nets that carry
+much; others pay to pass. `layout/route/taps.rs` makes nets of
+their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then computes the areas from exact shapes, not
 from the grid.
+
+Before all others `layout/pairs.rs` lays the pairs of the source, and the router finds their tracks
+as copper that is there. `search` looks for one line in the middle, on a grid of 0.1 mm that begins
+where the two come together in front of their pads; it knows on which side of it each net lies, so it
+arrives in the right order. `draw` makes two tracks of it and lets the shorter one take detours.
+What finds no way is left to the router, and the check says what is wrong with it.
 
 `drc` measures the finished geometry exactly and shares no code with the router beyond
 the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again
@@ -942,16 +954,20 @@ because of that are tried with all cables out, and so is a plug that bounces. Th
 design has a switch behind the pin of every supply of the harness, and in the wires at each of two
 contacts that are exchanged, so that a plug is pulled without touching the source behind it. A wire
 belongs to a contact: a load on the net of a supply stays with the device when the supply is
-pulled, and `Design::plugs` tells what is plugged into which connector. Two more things
-are in a second design that only the attacks get which need them: the wires that change places, and
-1 uH in each supply cable for the moment at which it is plugged in under voltage. Contacts on ground
-are not struck and are listed as not tested. What could not be simulated is `Unknown`.
+pulled, and `Design::plugs` tells what is plugged into which connector. Two more things are in a
+second design that only the attacks get which need them: the wires that change places, and 1 uH in
+each supply cable for the moment at which it is plugged in under voltage. In a USB socket no
+contact meets more volts than the plug brings. Where a source of the harness stands on another net
+than ground, as a cell behind its protection, that contact is only touched with ground: any voltage
+there is a short of the source. Contacts on ground are not struck and are listed
+as not tested. What could not be simulated is `Unknown`.
 
 *Whether the device works* is judged by its own scenarios, begun again on the living device.
 Before any attack one of them is tried on an undisturbed one, at four moments that have nothing
 to do with its main loop, twice in a row and after the other scenarios; what holds every time is
 what the device owes, and a promise that is broken already right after power-up is reported
-(R012). Of a text that comes with other numbers each time, because the device counts, only the
+(R012). Where no scenario holds twice, what people do in one is done once more behind it, at the
+same pace: a button that switches on may switch off as well. Of a text that comes with other numbers each time, because the device counts, only the
 words are owed. The one that says most, and of those the shortest, follows every attack, the
 others only a few of each kind. A scenario begins with the stimuli as it sets them itself, or as
 nobody has touched them, and leaves no trace for the next one. Its steps on the supply are left

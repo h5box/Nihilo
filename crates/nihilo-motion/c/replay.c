@@ -23,8 +23,8 @@ extern const nh_machine machine;
 #define ANSWER stdout
 #endif
 
-/* kp, all damping, dry friction, rotor, delay, 1 / rate, 1 / change */
-enum { VALUES = 7 };
+/* kp, all damping, dry friction, rotor, delay, 1 / rate, 1 / change, 1 / most torque of the loop */
+enum { VALUES = 8 };
 
 static FILE *question, *answer;
 
@@ -75,7 +75,8 @@ int main(void) {
             l->rotor = x[3];
             l->ratio = l->efficiency = l->efficiency_back = 1;
             l->stiffness = 0;
-            joint[j] = (nh_reduced){.kp = x[0], .delay = x[4], .rate = inverse(x[5]), .change = inverse(x[6])};
+            joint[j] = (nh_reduced){
+                .kp = x[0], .delay = x[4], .rate = inverse(x[5]), .change = inverse(x[6]), .most = inverse(x[7])};
         }
         nh_bodies_start(&m, b);
         for (int j = 0; j < joints; j++)

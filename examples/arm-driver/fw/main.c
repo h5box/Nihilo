@@ -15,10 +15,16 @@ enum {
     SHUNT_MICROOHMS = 2000,
     /* The monitor sees the supply behind a diode that feeds the board: 0.65 V to 0.85 V. */
     DIODE_MV = 750,
+    /* A short that is there when the switch closes slowly heats it: until the capacitors are full
+     * nothing takes more than this. */
+    CLOSING_MA = 8000,
+    CLOSING_US = 20000,
+    LOOK_AFTER_US = 1000000,
 };
 
 static guard arm;
 static bool supplied, watched;
+static uint32_t limit_ma, closed_at, looked_after;
 
 /* For the computer, until the bus is silent for a moment: a packet of USB for each byte would be too many. */
 static uint8_t answer[64];
@@ -40,17 +46,31 @@ void board_to_computer(const uint8_t *bytes, size_t n) {
             pass_on();
     }
 }
-void board_servo_supply(bool on) {
-    if (on)
-        ina226_alerted(BOARD_SENSE, BOARD_MONITOR_ADDRESS); /* what was too much once is over */
-    hal_pin_write(BOARD_SUPPLY, on);
-    supplied = on;
+/* The monitor opens the switch above this by itself. */
+static bool limit(uint32_t ma) {
+    if (ina226_alert_above(BOARD_SENSE, BOARD_MONITOR_ADDRESS, (int32_t)ma * SHUNT_MICROOHMS))
+        return false;
+    limit_ma = ma;
+    return true;
 }
 
-/* Everything it needs to open the switch at 20 A by itself. */
+void board_servo_supply(bool on) {
+    if (on) {
+        ina226_alerted(BOARD_SENSE, BOARD_MONITOR_ADDRESS); /* what was too much once is over */
+        watched = limit(CLOSING_MA);
+        closed_at = hal_micros();
+    }
+    supplied = on && watched;
+    hal_pin_write(BOARD_SUPPLY, supplied);
+}
+
 static bool start_monitor(void) {
-    return !ina226_start(BOARD_SENSE, BOARD_MONITOR_ADDRESS, INA226_140US, INA226_MEAN_1) &&
-           !ina226_alert_above(BOARD_SENSE, BOARD_MONITOR_ADDRESS, RAIL_SHORT_MA * SHUNT_MICROOHMS);
+    return !ina226_start(BOARD_SENSE, BOARD_MONITOR_ADDRESS, INA226_140US, INA226_MEAN_1) && limit(RAIL_SHORT_MA);
+}
+
+/* A chip that has lost its supply for a moment measures as before, but opens nothing any more. */
+static bool still_guards(void) {
+    return ina226_guards(BOARD_SENSE, BOARD_MONITOR_ADDRESS, (int32_t)limit_ma * SHUNT_MICROOHMS) == 1;
 }
 
 static void measure(uint32_t now) {
@@ -61,10 +81,16 @@ static void measure(uint32_t now) {
         watched = false;
     else
         guard_supply(&arm, (uint32_t)(mv + DIODE_MV), nv / SHUNT_MICROOHMS, now);
+    if (watched && supplied && limit_ma != RAIL_SHORT_MA && now - closed_at >= CLOSING_US)
+        watched = limit(RAIL_SHORT_MA);
+    if (watched && now - looked_after >= LOOK_AFTER_US) {
+        looked_after = now;
+        watched = still_guards();
+    }
     if (!watched)
         guard_supply_unknown(&arm, now);
     /* The firmware says on, and the line says off: that was the monitor. */
-    if (supplied && hal_pin_read(BOARD_CLOSED) && !hal_pin_read(BOARD_ALLOWED))
+    if (supplied && hal_pin_read(BOARD_CHAIN) && !hal_pin_read(BOARD_ALLOWED))
         guard_short(&arm, now);
 }
 
@@ -72,13 +98,13 @@ int main(void) {
     hal_init();
     hal_pin_mode(BOARD_SUPPLY, HAL_OUT);
     hal_pin_mode(BOARD_STATUS, HAL_OUT);
-    hal_pin_mode(BOARD_CLOSED, HAL_IN);
+    hal_pin_mode(BOARD_CHAIN, HAL_IN);
     hal_pin_mode(BOARD_ALLOWED, HAL_IN);
     hal_pin_mode(BOARD_BUTTON, HAL_IN_PULLUP);
     hal_i2c_init(BOARD_SENSE, I2C_HZ);
     hal_usb_init(BOARD_COMPUTER);
     hal_half_init(BOARD_BUS, BUS_BAUD, BOARD_SENDS);
-    guard_start(&arm, hal_micros());
+    guard_start(&arm, hal_reset_reason() != HAL_RESET_POWER, hal_micros());
     hal_watchdog_start(WATCHDOG_MS);
 
     bool pressed = false, computer = false;
@@ -112,7 +138,7 @@ int main(void) {
             looked = now;
             computer = hal_usb_connected(BOARD_COMPUTER);
         }
-        guard_step(&arm, hal_pin_read(BOARD_CLOSED), computer, now);
+        guard_step(&arm, hal_pin_read(BOARD_CHAIN), computer, now);
         if (!heard)
             pass_on();
         hal_pin_write(BOARD_STATUS, arm.state == GUARD_RUN);

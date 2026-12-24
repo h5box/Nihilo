@@ -1,0 +1,74 @@
+package "1.0.0"
+brief "Converter for a thermocouple of type K, with the temperature of its cold end"
+use passive
+use model/spi
+
+part Max31855K {
+    class sensor
+    brief "Maxim MAX31855K, 0.25 C steps, 2 C from -200 to 700 C, SPI"
+    pin 1 GND ground
+    // Never to ground: the chip gives this wire a voltage of its own.
+    pin 2 TM analog supply VCC over-supply 0.3V absolute -0.3V..
+    pin 3 TP analog supply VCC over-supply 0.3V absolute -0.3V..
+    pin 4 VCC power-in operating 3V..3.6V absolute -0.3V..4V
+    // 0.8 V and 2.1 V with any supply that it may have.
+    pin 5 SCK input supply VCC vih 0.7 vil 0.22 over-supply 0.3V absolute -0.3V.. leakage 1uA capacitance 8pF
+    pin 6 CS input supply VCC vih 0.7 vil 0.22 over-supply 0.3V absolute -0.3V.. leakage 1uA capacitance 8pF
+    pin 7 SO output supply VCC over-supply 0.3V absolute -0.3V.. drive 250ohm
+    pin 8 DNC no-connect
+    port spi SPI { sck SCK; miso SO; cs CS; max 5MHz }
+    need decoupling VCC 100nF within 5mm
+    // The maker recommends 10 nF between TP and TM as well, close to the pins.
+
+    model {
+        // The voltage of its own is an estimate, as are the resistor before it and the one that
+        // lifts a wire that hangs open. 100 nA is the most that its inputs take.
+        supply lift OWN GND volts 0.6V ohms 10kohm
+        resistor hold OWN TM ohms 1ohm
+        resistor open_wire VCC TP ohms 33Mohm
+    }
+    rating { theta-ja 170C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    stimulus temperature 25C -40C..125C "temperature of the chip, which has to be that of the cold end" ask "temperature beside the jig" "治具旁的温度" within 2C
+    // What one chip differs from another in, from -20 to 85 C.
+    stimulus error 0C -2C..2C bench -2C..2C "error of the thermocouple's temperature"
+    stimulus own_error 0C -2C..2C bench -2C..2C "error of its own temperature"
+    behavior "max31855.c" { symbol max31855; supply VCC on 2.5V off 2.3V }
+    driver "max31855_drv.c" "max31855_drv.h"
+    driver "model/spi/spi_hand.c" "model/spi/spi_hand.h"
+    source {
+        maker "Analog Devices"; mpn "MAX31855KASA+T"; lcsc "C52028"
+        cpl 0deg; look-for "the dot at pin 1"
+        price 6.0436USD; price 5.3037USD from 10; price 4.8313USD from 30
+        price 4.3738USD from 100
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0a9fee41a11c44f871f8f97f9b7633ff.pdf"
+    }
+    // The sheet names land pattern 90-0096 and does not show it; these are for a body of 3.9 mm with
+    // leads 6 mm over all, 1.27 mm apart (JEDEC MS-012 AA).
+    footprint "SO-8-MAX31855" {
+        pad 1 rect 1.55mm x 0.6mm at -2.7mm 1.905mm
+        pad 2 rect 1.55mm x 0.6mm at -2.7mm 0.635mm
+        pad 3 rect 1.55mm x 0.6mm at -2.7mm -0.635mm
+        pad 4 rect 1.55mm x 0.6mm at -2.7mm -1.905mm
+        pad 5 rect 1.55mm x 0.6mm at 2.7mm -1.905mm
+        pad 6 rect 1.55mm x 0.6mm at 2.7mm -0.635mm
+        pad 7 rect 1.55mm x 0.6mm at 2.7mm 0.635mm
+        pad 8 rect 1.55mm x 0.6mm at 2.7mm 1.905mm
+        pin1 -2.7mm 2.6mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// The cold end lies in the air beside the board, as in a plug.
+part ThermocoupleK {
+    class harness
+    brief "Thermocouple of type K"
+    pin 1 P passive
+    pin 2 N passive
+    stimulus celsius 25C -200C..1350C "temperature of the hot end"
+    stimulus connected 1 0..1 "plugged in"
+    model {
+        supply wires E N volts 0V ohms 10ohm
+        switch plug E P ron 1ohm closed 1
+    }
+    behavior "thermocouple.c" { symbol thermocouple }
+}

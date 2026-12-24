@@ -110,7 +110,8 @@ part Mr30Plug {
     // Pins of the housing.
     pin M1 PEG1 no-connect
     pin M2 PEG2 no-connect
-    rating { amps 15A; peak-amps 30A; volts 500V; ambient -20C..120C }
+    // The specification gives 500 V as a test of the insulation, and no voltage to work with.
+    rating { amps 15A; peak-amps 30A; ambient -20C..120C }
     source {
         maker "Changzhou Amass Electronics"; mpn "MR30PW-M30.G.Y"; lcsc "C19268036"
         cpl 0deg

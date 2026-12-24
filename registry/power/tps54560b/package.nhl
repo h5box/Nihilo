@@ -1,0 +1,60 @@
+package "1.0.0"
+brief "Step-down converter 4.5 to 60 V, 5 A, 0.1 to 2.5 MHz, diode outside, HSOIC-8"
+use passive
+use model/converter
+
+// Texas Instruments SLVSF00 (TPS54560B; read as ZHCSJB3), pages 3 to 9 and 11 to 36. Typical values.
+// In `fast` the current of the diode on the board flows in the part, through a Schottky diode for 60 V with 0.38 V and
+// 20 mohm, an estimate; its own ratings and heat are checked in `exact` alone, where it carries the current itself. The
+// edges cost 24 ns times input voltage and current and 3 nC in each period, from figure 47.
+// Left out: the slope compensation, the clock at RT/CLK, the weaker amplifier during the start and the new start after an overload, the thermal
+// shutdown, the pauses in which BOOT is charged again.
+part Tps54560b {
+    class regulator
+    brief "TPS54560BDDAR, 60 V, 5 A, HSOIC-8"
+    pin 1 BOOT analog absolute -0.3V..73V required
+    pin 2 VIN power-in operating 4.5V..60V absolute -0.3V..65V
+    // Open: on. It does not bear the input.
+    pin 3 EN input vih 1.2V vil 1.2V pull 1Mohm absolute -0.3V..8.4V
+    // Neither open nor at ground: a resistor to ground sets the frequency, 101756 kohm over the 1.008th power of the kHz.
+    pin 4 RT_CLK analog absolute -0.3V..3.6V required
+    pin 5 FB analog absolute -0.3V..3V required
+    pin 6 COMP analog absolute -0.3V..3V required
+    pin 7 GND ground
+    pin 9 EP ground
+    // It needs the cathode of a Schottky diode from ground that has less than 0.6 V even at the limit of the current.
+    pin 8 SW power-out absolute -0.6V..65V required
+    need decoupling VIN 2.2uF within 5mm
+    model {
+        bridge stage VIN HALF FOOT hertz 500kHz ron_high 92mohm ron_low 20mohm vf 3V on 0
+        // The diode on the board, for `fast`.
+        supply catch GND FOOT volts 0.38V ohms 1mohm
+        // Part of the switch: what flows through it is the current of the coil.
+        resistor sense HALF SW ohms 5mohm
+        // Of the switch, an estimate.
+        capacitor node SW GND farads 100pF esr 300ohm
+        load self VIN GND amps 2uA volts_min 1V
+        // 1.2 uA out of EN, 4.6 uA once it is on.
+        supply enable_pull EN GND volts 0V ohms 2.33Mohm
+        supply timer RT_CLK GND volts 0.5V ohms 1kohm
+        // 10000 V/V at 350 uA/V.
+        supply amplifier COMP GND volts 0V ohms 28.6Mohm
+        resistor boot BOOT SW ohms 1Mohm
+    }
+    behavior "buck.c" { symbol tps54560b; supply VIN on 4.3V off 3.975V }
+    rating { amps 5A; theta-ja 42C/W; theta-jb 3.6C/W; junction -40C..150C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS54560BDDAR"; lcsc "C1850354"
+        cpl 270deg
+        price 0.8819USD; price 0.7308USD from 10; price 0.6241USD from 30
+        price 0.5371USD from 100; price 0.5091USD from 500; price 0.4911USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps54560b.pdf"
+    }
+    // The maker's land pattern: rows 5.4 mm apart. The metal below is 2.6 by 3.1 mm where solder comes.
+    footprint "HSOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pad 9 rect 2.6mm x 3.1mm at 0mm 0mm
+        pin1 -2.6mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.7mm color "#202020"
+}

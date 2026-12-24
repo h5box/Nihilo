@@ -133,7 +133,9 @@ fn table(joints: &[Shown]) -> String {
             line("resistance", show(r, 1.0), "ohm");
             line("constant", show(k, 1.0), "Nm/A at the joint");
         }
-        for (what, limit, unit) in [("speed", j.rate, "rad/s"), ("acceleration", j.change, "rad/s2")] {
+        for (what, limit, unit) in
+            [("speed", j.rate, "rad/s"), ("acceleration", j.change, "rad/s2"), ("torque", j.most, "Nm of the loop at rest")]
+        {
             line(what, limit.map_or("no limit seen".into(), |k| show(k, 1.0)), if limit.is_some() { unit } else { "" });
         }
     }

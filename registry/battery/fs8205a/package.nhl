@@ -8,11 +8,12 @@ use passive
 part Fs8205a {
     class transistor
     brief "FS8205A, 20 V, 6 A, 19.5 mohm each, SOT-23-6"
-    pin 1 S1 passive
+    pin 1 S1 passive required
+    // Below a cell it is left open: only the two transistors meet there.
     pin 2,5 D1_D2 passive absolute -0.3V..20V
-    pin 3 S2 passive
-    pin 4 G2 passive absolute -10V..10V
-    pin 6 G1 passive absolute -10V..10V
+    pin 3 S2 passive required
+    pin 4 G2 passive absolute -10V..10V required
+    pin 6 G1 passive absolute -10V..10V required
     model {
         nmos m1 D1_D2 G1 S1 vto 0.7V kp 53 rds 14.5mohm cgs 408pF cgd 58pF cds 7pF body_is 1e-10A body_rs 20mohm
         nmos m2 D1_D2 G2 S2 vto 0.7V kp 53 rds 14.5mohm cgs 408pF cgd 58pF cds 7pF body_is 1e-10A body_rs 20mohm

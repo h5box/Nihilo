@@ -33,6 +33,7 @@ pub struct Machine {
     pub joints: Vec<Joint>,
     pub cables: Vec<Cable>,
     pub stops: Vec<Stop>,
+    pub buses: Vec<Traffic>,
     pub scenarios: Vec<MachineScenario>,
     pub limits: MachineLimits,
 }
@@ -51,7 +52,17 @@ pub struct Unit {
     /// Parts of its `harness` that are not there in the machine, because a cable comes to
     /// where they were.
     pub replaced: Vec<PartId>,
+    /// How whoever builds the machine sets what can be set on this one, such as a switch.
+    pub set: Vec<Setting>,
     pub origin: Option<Span>,
+}
+
+/// A stimulus of a part that is not at its default when the machine starts.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Setting {
+    pub part: PartId,
+    pub stimulus: String,
+    pub value: f64,
 }
 
 /// A body that does not bend.
@@ -176,6 +187,30 @@ impl Cable {
     pub fn ohms(&self, wire: &Wire) -> f64 {
         COPPER_OHM_M * self.length_mm * 1e-3 / (wire.section_mm2 * 1e-6)
     }
+}
+
+/// What goes over a bus.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Traffic {
+    pub name: String,
+    /// One of its wires, where one of the units has it.
+    pub unit: UnitId,
+    pub net: NetId,
+    /// Bits in a second, and those of the data of a CAN FD frame that switches.
+    pub rate: f64,
+    pub fast: Option<f64>,
+    /// Share of the time that may be taken.
+    pub most: f64,
+    pub frames: Vec<Frames>,
+    pub origin: Option<Span>,
+}
+
+/// So many frames of this length in every period.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Frames {
+    pub count: u32,
+    pub bytes: u32,
+    pub every: f64,
 }
 
 /// Something that somebody presses, and what loses its power by that, whatever the
@@ -491,6 +526,28 @@ pub fn material(name: &str) -> Option<Material> {
     let metal = METALS.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(n, d)| (n.to_string(), *d));
     let (name, density) = metal.or_else(|| crate::Plastic::named(name).map(|p| (p.name.to_string(), p.density)))?;
     Some(Material { name, density })
+}
+
+/// The longest that a frame with an identifier of 11 bits can take by ISO 11898-1, with the three bits after
+/// it: how many bits are stuffed depends on what it says. Beyond 8 bytes, or with `fast`, it is one of CAN FD.
+pub fn can_seconds(bytes: u32, rate: f64, fast: Option<f64>) -> f64 {
+    // Acknowledge, its delimiter, end of frame, and the pause.
+    const AFTER: u32 = 1 + 1 + 7 + 3;
+    // Of a row that begins with a bit unlike the one before, the first five bring one bit more, then every four.
+    let stuffed = |bits: u32| (bits - 1) / 4;
+    if bytes <= 8 && fast.is_none() {
+        // Start, identifier, three bits, length, data, checksum; its delimiter.
+        let bits = 1 + 11 + 3 + 4 + 8 * bytes + 15;
+        return f64::from(bits + stuffed(bits) + 1 + AFTER) / rate;
+    }
+    let bytes = if bytes <= 8 { bytes } else { [12, 16, 20, 24, 32, 48].into_iter().find(|n| *n >= bytes).unwrap_or(64) };
+    // Up to the bit that switches the rate, and from there to the end of the data.
+    let (before, after) = (1 + 11 + 5, 1 + 4 + 8 * bytes);
+    // Count of stuffed bits, checksum, a fixed bit before every four of them, delimiter.
+    let check = if bytes > 16 { 4 + 21 + 7 + 1 } else { 4 + 17 + 6 + 1 };
+    let slow = before + stuffed(before) + AFTER;
+    let quick = after + stuffed(before + after) - stuffed(before) + check;
+    f64::from(slow) / rate + f64::from(quick) / fast.unwrap_or(rate)
 }
 
 #[cfg(test)]

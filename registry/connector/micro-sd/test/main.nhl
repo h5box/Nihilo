@@ -1,0 +1,41 @@
+// A socket with its pull-ups; without a card they lift every line but the clock.
+use connector/micro-sd
+use world/bench-supply
+
+device Test {
+    net V3 3.3V
+    net GND ground
+    j: MicroSd
+    j.VDD -- V3
+    j.VSS -- GND
+    j.SHELL -- GND
+    V3 -- c: Cap(10uF) -- GND
+    j.DAT2 -- r0: Res(47k) -- V3
+    j.DAT2 -- t0: TestPoint
+    j.DAT3 -- r1: Res(47k) -- V3
+    j.DAT3 -- t1: TestPoint
+    j.CMD -- r2: Res(47k) -- V3
+    j.CMD -- t2: TestPoint
+    j.CLK -- r3: Res(47k) -- GND
+    j.CLK -- t3: TestPoint
+    j.DAT0 -- r4: Res(47k) -- V3
+    j.DAT0 -- t4: TestPoint
+    j.DAT1 -- r5: Res(47k) -- V3
+    j.DAT1 -- t5: TestPoint
+    j.DETECT -- td: TestPoint
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+    }
+    board {
+        size 40mm x 35mm
+        place j edge bottom
+    }
+}
+
+scenario rests for 50ms {
+    at 0s set s.volts 3.3V
+    expect volts j.DAT0 2.9V..3.7V from 10ms
+    expect volts j.CLK 0V..0.1V from 10ms
+}

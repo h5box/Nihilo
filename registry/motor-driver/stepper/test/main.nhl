@@ -17,8 +17,8 @@ device Steppers {
     a4988.VBB2 -- V24
     a4988.GND -- GND
     a4988.PAD -- GND
-    a4988.CP1 -- a4988_c1: Cap(100nF) -- a4988.CP2
-    a4988.VCP -- a4988_c2: Cap(100nF) -- V24
+    a4988.CP1 -- a4988_c1: Cap(100nF) { near a4988.CP1 within 5mm } -- a4988.CP2
+    a4988.VCP -- a4988_c2: Cap(100nF) { near a4988.VCP within 5mm } -- V24
     V33 -- a4988_c4: Cap(100nF) -- GND
     V24 -- a4988_c5: Cap(100nF) -- GND
     V24 -- a4988_c6: Cap(100nF) -- GND
@@ -36,8 +36,8 @@ device Steppers {
     fourths.VBB2 -- V24
     fourths.GND -- GND
     fourths.PAD -- GND
-    fourths.CP1 -- fourths_c1: Cap(100nF) -- fourths.CP2
-    fourths.VCP -- fourths_c2: Cap(100nF) -- V24
+    fourths.CP1 -- fourths_c1: Cap(100nF) { near fourths.CP1 within 5mm } -- fourths.CP2
+    fourths.VCP -- fourths_c2: Cap(100nF) { near fourths.VCP within 5mm } -- V24
     V33 -- fourths_c4: Cap(100nF) -- GND
     V24 -- fourths_c5: Cap(100nF) -- GND
     V24 -- fourths_c6: Cap(100nF) -- GND
@@ -53,8 +53,8 @@ device Steppers {
     drv8825.VMB -- V24
     drv8825.GND -- GND
     drv8825.PAD -- GND
-    drv8825.CP1 -- drv8825_c1: Cap(10nF, volts: 50V) -- drv8825.CP2
-    drv8825.VCP -- drv8825_c2: Cap(100nF) -- V24
+    drv8825.CP1 -- drv8825_c1: Cap(10nF, volts: 50V) { near drv8825.CP1 within 5mm } -- drv8825.CP2
+    drv8825.VCP -- drv8825_c2: Cap(100nF) { near drv8825.VCP within 5mm } -- V24
     drv8825.VCP -- drv8825_r1: Res(1M) -- V24
     V24 -- drv8825_c4: Cap(100nF) -- GND
     V24 -- drv8825_c5: Cap(100nF) -- GND
@@ -72,8 +72,8 @@ device Steppers {
     full.VMB -- V24
     full.GND -- GND
     full.PAD -- GND
-    full.CP1 -- full_c1: Cap(10nF, volts: 50V) -- full.CP2
-    full.VCP -- full_c2: Cap(100nF) -- V24
+    full.CP1 -- full_c1: Cap(10nF, volts: 50V) { near full.CP1 within 5mm } -- full.CP2
+    full.VCP -- full_c2: Cap(100nF) { near full.VCP within 5mm } -- V24
     full.VCP -- full_r1: Res(1M) -- V24
     V24 -- full_c4: Cap(100nF) -- GND
     V24 -- full_c5: Cap(100nF) -- GND

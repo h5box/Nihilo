@@ -6,3 +6,4 @@ Sgp40,operating,VDD,1.7V,3.6V,5
 Sgp40,operating,VDDH,1.7V,3.6V,5
 Sgp40,ambient,,-20C,55C,7
 Sgp40,esd-hbm,,,2kV,7
+Sgp40,max,SDA,,,-

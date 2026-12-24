@@ -2,7 +2,7 @@
  * PWM period, with everything that keeps motor, board and supply alive. Portable C; what
  * touches the chip stands in the firmware that calls it:
  *
- *     period():  read the shunts and the encoder, joint_step(), write duties and enable
+ *     period():  read the shunts and the encoder, joint_step(), write duties and enable, joint_rest()
  *     main():    voltages, temperatures and commands from the bus into joint_*()
  *
  * joint_step() belongs into the interrupt of the converter. Everything else writes state that
@@ -41,7 +41,7 @@ typedef enum {
     JOINT_TOO_HOT,        /* a sensor or the calculated winding is above its limit */
     JOINT_NO_THERMOMETER, /* a sensor says what cannot be */
     JOINT_SILENCE,        /* no command for `patience_s` */
-    JOINT_STOPPED,        /* joint_stop() */
+    JOINT_STOPPED,        /* joint_stop(), or `asleep` while in use */
     JOINT_OFFSETS,        /* calibration: current without voltage */
     JOINT_NO_MOTOR,       /* calibration: a phase is open, or the resistance cannot be */
     JOINT_NO_TURN,        /* calibration: the rotor did not follow the field */
@@ -58,6 +58,8 @@ typedef enum {
 /* What a calibration finds. Store it; without it a joint does not run. */
 typedef struct {
     float ohms, henries; /* of one phase, with transistor and shunt */
+    float dead_s;        /* what a leg loses of each pulse: the dead time, and what its transistors take to
+                          * switch, which is often more */
     uint32_t offset;     /* electrical angle when the encoder says 0 */
     uint16_t poles;      /* pairs */
     int8_t direction;    /* -1: the encoder counts down when the field turns forward */
@@ -69,7 +71,6 @@ typedef struct {
     /* Board */
     float hertz;     /* PWM; one joint_step() per period */
     float delay;     /* periods from the sample until the duties take effect, up to 1 */
-    float dead_s;    /* dead time */
     float duty_max;  /* so that the low sides are on long enough to measure */
     float amps_max;  /* limit of the current, amplitude */
     float amps_trip; /* fault */
@@ -119,6 +120,8 @@ typedef struct {
     uint32_t encoder; /* fraction of a turn */
     bool encoder_ok;
     bool tripped; /* the gate driver has switched off by itself */
+    bool asleep;  /* something else, such as an emergency stop, has taken the gate driver's enable
+                   * or its supply away, or it is waking up: `amps` say nothing */
 } joint_sense;
 
 typedef struct {
@@ -148,8 +151,11 @@ typedef struct {
     float flux;            /* of the magnets through one phase, Vs */
     foc_tuning tuning;
     foc_loop loop;
-    foc_dq volts; /* since the last joint_step() */
-    bool cut;     /* nothing may switch any more */
+    foc_dq volts, stood; /* since the last joint_step(), and before it */
+    float phases[3];     /* A, of this period */
+    bool owes;           /* joint_rest() */
+    bool cut;            /* nothing may switch any more */
+    bool pumps;          /* the short of the motor has been too much once */
     float zero[3];
     float warm[3]; /* phases above the housing, K */
     float housing; /* above the air, K */
@@ -184,6 +190,9 @@ bool joint_sane(const joint_config *c);
 /* `motor` from an earlier calibration, or 0. The configuration has to be sane. */
 void joint_init(joint *j, const joint_config *config, const joint_calibration *motor);
 void joint_step(joint *j, const joint_sense *in, joint_drive *out);
+/* What can wait until the duties are written: heat, whether the angle fits, how long nobody has spoken. Call it
+ * after them; otherwise the next joint_step() does it first, and its duties come later. */
+void joint_rest(joint *j);
 /* Refused in a fault, during calibration, without calibration, and with a position (kp above
  * 0) before joint_reference(). JOINT_COMMAND_OFF is always taken and ends a calibration. */
 bool joint_order(joint *j, const joint_command *c);
@@ -195,6 +204,9 @@ void joint_temperatures(joint *j, float board, float motor);
 bool joint_reference(joint *j, float position, uint32_t zero_turn);
 /* Only while off. */
 bool joint_calibrate(joint *j);
+/* What a calibration found on this motor before. Only while off, and only if it makes sense with the
+ * configuration; `valid` does not matter. The reference is lost. */
+bool joint_restore(joint *j, const joint_calibration *found);
 /* Other numbers. Only while off, and only sane ones. The reference is lost where the gear, the
  * motor or the filter of the encoder has become another. */
 bool joint_configure(joint *j, const joint_config *config);

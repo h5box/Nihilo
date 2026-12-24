@@ -1,0 +1,8 @@
+# SHOU HAN MICRO XNJ, drawing A067, revision A, page 1: numbers 1 to 5; their names are those of the USB specification
+pad,name,kind
+1,VBUS,passive
+2,DN,passive
+3,DP,passive
+4,ID,passive
+5,GND,ground
+SH,SHELL,passive

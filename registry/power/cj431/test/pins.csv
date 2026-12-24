@@ -1,0 +1,5 @@
+# CJ431 (M, Oct 2017), page 1, SOT-23
+pad,name,kind
+1,REF,analog
+2,CATHODE,analog
+3,ANODE,analog

@@ -228,6 +228,7 @@ pub fn report(d: &Design, l: &Layout, watts: &[f64], amps: &[(PinRef, f64)], run
         thermal: Some(nihilo_physics::heat(d, l, watts, d.limits.ambient_c.max)),
         lasting: None,
         endurance: None,
+        ten_minutes: None,
         rails: nihilo_physics::rail_drop(d, l, amps),
         shunts: Vec::new(),
         hot_loops: nihilo_physics::hot_loops(d, l, runs),
