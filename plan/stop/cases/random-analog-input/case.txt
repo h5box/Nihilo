@@ -1,0 +1,4 @@
+kind = alarm
+net = b/OUT
+limit = 1V
+why = an analog input counts as an output, for the package says only that it is analog

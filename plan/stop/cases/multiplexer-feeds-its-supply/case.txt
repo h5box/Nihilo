@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = where a chip has several supplies and the cell of a pin names none, its protection diodes are not counted, and nobody is told

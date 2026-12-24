@@ -1,0 +1,28 @@
+use case/parts
+use mcu/ch32v003
+use motor-driver/h-bridge
+use inductor/fxl0630
+use passive
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net V12 12V
+    net V24 24V
+    harness { mid: Fixed(12V); mid.P -- V12; mid.N -- GND
+        high: Fixed(24V); high.P -- V24; high.N -- GND }
+    // The supply of the driver goes through the button.
+    net OUT 24V
+    V24 -- stop: Mushroom -- OUT
+    OUT -- c1: Cap(10uF, volts: 50V) -- GND
+    OUT -- load: Res(10k) -- GND
+    mcu: Ch32v003; mcu.VDD -- V5; mcu.VSS -- GND
+    u: Drv8871; u.VM -- OUT; u.GND -- GND; u.PGND -- GND; u.PAD -- GND
+    u.ILIM -- r1: Res(47k) -- GND
+    V5 -- u.IN1
+    mcu.out(beat) -- u.IN2
+    // A coil between the driver and 12 V that nobody cuts.
+    l: PowerInductor(47uH, amps: 1A); l.A -- V12; l.B -- u.OUT1
+}

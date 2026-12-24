@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 6V
+why = an inductor counts as a wire, so nothing gets more than its supply has, whatever a pin does with it; 6 V are allowed

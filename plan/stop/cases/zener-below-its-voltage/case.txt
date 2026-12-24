@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = a zener lets nothing through below its voltage in the proof; its own simulator and every real one let microamperes through some tenths of a volt before
