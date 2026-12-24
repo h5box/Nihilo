@@ -38,6 +38,16 @@ The models in a project's own packages are C. Whatever simulates a device compil
 them on this machine, with the rights of whoever calls `nihilo`. Read a project of somebody else
 before you run it, like any other program. `check` runs nothing of it.
 
+## A device among programs
+
+`nihilo sim --live` keeps pace with the clock as well as this computer allows, and says when it
+does not. What it is more than 0.1 s behind it does not catch up. What others type arrives at the
+device at a moment that depends on them and on this computer, so no two live runs are the same,
+and nothing is expected of one. Every part of the harness that a person can type into and that
+shows text is a pseudo terminal, `build/live/NAME`; it runs at the rate that the source gives it,
+and a program that sets another is told of, but not obeyed. A pseudo terminal has no lines like
+DTR and RTS. One device at a time.
+
 ## What the source cannot say
 
 - An enclosure is a box of two halves with openings. It has no clear pane over a display or a
@@ -74,6 +84,30 @@ before you run it, like any other program. `check` runs nothing of it.
 - `sim` uses nominal values. Tolerances are varied by `evolve`, which gives every part the
   spread of the production test, and by `redteam`, but there not those of diodes,
   light-emitting diodes and transistors, which are as typical as their package says.
+
+**Messages.** Characters, words of SPI and frames of CAN are one event each, in `exact` as in
+`fast`; I2C has all its edges.
+
+- The voltage of the net stays that of the line at rest while a message goes over it. An
+  oscilloscope, `volts` and `pulses` do not see the message, and neither does an input that
+  belongs to no port. The current that the bits cost is missing too.
+- A model that sends messages is not understood by one that reads the edges of its wire, nor the
+  other way round. That is a fault in the name of the one that should have heard it. The serial
+  port of the CH32V003 and `world/terminal` read and make edges.
+- A line is judged by its levels at rest and active and by one time constant. There are no
+  reflections, so a missing resistor at the end of an RS-485 line shows only where levels or
+  time constants suffer from it.
+- The outputs of transceivers for RS-485 and CAN have typical values which are in `rt/talk.c`, not
+  those of the part. The rest voltage of a CAN bus counts for its receivers, but does not show
+  on its nets.
+- That a message arrives a little later than it was sent counts for its edges. What is told to
+  the model comes at the end of the last bit, without the delay.
+- What connects two ports is looked at again when a pin, a switch or a supply near it changes, and
+  after a millisecond at the latest.
+- `nh_pwm` tells the duty only through resistors. Towards the gate of a transistor there are edges.
+
+**Shafts.** Stiff, without play. What runs into a stop stays there. Dry friction is the same at
+rest and in motion.
 
 **Processor.** WCH does not publish how long an instruction takes. The simulator counts one
 cycle, one more for an access to memory, two more for a jump, and the wait states of the

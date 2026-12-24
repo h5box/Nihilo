@@ -1,5 +1,6 @@
 //! From the numbers of the runtime to reports.
 
+use super::Heard;
 use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
@@ -68,6 +69,19 @@ impl Layout<'_> {
             n.waves.push(wave(r, step, seconds)?);
         }
         Some((n, seen(Reader(r.text()?))?))
+    }
+
+    /// See [`super::Heard`].
+    pub fn heard(&self, r: &mut Reader) -> Option<Heard> {
+        let log = self.log(r, |t| t as f64 / PICOSECOND)?;
+        let mut text = Vec::new();
+        for part in 0..self.d.parts.len() {
+            let bytes = r.text()?;
+            if !bytes.is_empty() {
+                text.push((part, bytes.to_vec()));
+            }
+        }
+        Some(Heard { log, text })
     }
 
     fn log(&self, r: &mut Reader, seconds: impl Fn(u64) -> f64) -> Option<Vec<LogLine>> {
