@@ -247,12 +247,15 @@ pub fn simulator_for(mcu: &McuInfo, f: &Firmware, defines: &[&str]) -> PathBuf {
 /// The same bytes for QEMU: the image as one segment, and empty RAM.
 pub fn for_qemu(isa: &str, f: &Firmware) -> PathBuf {
     let dir = cc().directory([("image.bin", &f.image)]).unwrap();
-    let wrapped = dir.join("wrapped.elf");
+    // Not in there: whoever asks for that directory next throws out what does not belong to it.
+    let beside = Path::new(env!("CARGO_TARGET_TMPDIR")).join("for-qemu");
+    std::fs::create_dir_all(&beside).unwrap();
+    let wrapped = beside.join(dir.file_name().unwrap()).with_extension("elf");
     if !wrapped.is_file() {
         // Another test may want the same one now: it must not find half of it.
         static NUMBER: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let own = format!("{}-{}", std::process::id(), NUMBER.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
-        let (source, made) = (dir.join(format!("wrapped-{own}.s")), dir.join(format!("wrapped-{own}.elf")));
+        let (source, made) = (beside.join(format!("{own}.s")), beside.join(format!("{own}.elf")));
         let text = format!(
             ".text\n.globl _start\n.equ _start, {entry}\n.incbin \"{}\"\n.section .ram, \"awx\"\n.zero 0x8000\n",
             dir.join("image.bin").display(),
