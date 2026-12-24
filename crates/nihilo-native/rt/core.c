@@ -288,13 +288,17 @@ static void forget_part(nh_device *d, int part) {
     }
 }
 
+static size_t size_of(const nh_frame *f) {
+    return (size_t)f->width * f->height * (f->rgb ? 3 : 1);
+}
+
 static void look(nh_device *d, int part, nh_frame *out) {
     const nh_model *m = nh_parts[part].model;
     nh_enter(part, "frame()");
     looking = true;
     m->frame(nh_part_at(d, part), nh_state_at(d, part), out);
     looking = false;
-    if ((size_t)out->width * out->height * (out->rgb ? 3 : 1) > NH_FRAME_BYTES) {
+    if (size_of(out) > NH_FRAME_BYTES) {
         nh_die("`%s`: a picture of %d x %d pixels is too large", nh_parts[part].path, out->width, out->height);
     }
 }
@@ -302,9 +306,15 @@ static void look(nh_device *d, int part, nh_frame *out) {
 bool nh_picture(nh_device *d, int part, nh_frame *out) {
     static uint8_t pixels[NH_FRAME_BYTES];
     const nh_part *p = nh_part_at(d, part);
-    memset(pixels, 0, sizeof pixels);
     *out = (nh_frame){p->width, p->height, p->rgb, pixels};
+    size_t black = size_of(out);
+    memset(pixels, 0, black);
     if (p->on) {
+        look(d, part, out);
+    }
+    /* Nobody has looked before, or it has grown since power-up. */
+    if (size_of(out) > black) {
+        memset(pixels, 0, sizeof pixels);
         look(d, part, out);
     }
     return out->width > 0 && out->height > 0;
@@ -316,8 +326,12 @@ static uint32_t pixel(const nh_frame *f, int i) {
 }
 
 int nh_lit(const nh_frame *f) {
-    int lit = 0;
-    for (int i = 0; i < f->width * f->height; i++) {
+    int lit = 0, count = f->width * f->height;
+    const uint8_t *grey = f->pixels;
+    for (int i = 0; !f->rgb && i < count; i++) {
+        lit += grey[i] != 0;
+    }
+    for (int i = 0; f->rgb && i < count; i++) {
         lit += pixel(f, i) != 0;
     }
     return lit;

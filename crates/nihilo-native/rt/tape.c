@@ -45,10 +45,7 @@ nh_tape *nh_curve_at(const nh_device *d, int net) {
     return nh_tape_at(d, NH_CONSOLES + 2 * nh_board.parts + net);
 }
 
-static void make_room(nh_tape *t, size_t count) {
-    if (count <= t->room - t->length) {
-        return;
-    }
+static __attribute__((noinline)) void grow(nh_tape *t, size_t count) {
     size_t room = t->room ? t->room : 64;
     while (room - t->length < count) {
         room *= 2;
@@ -59,6 +56,12 @@ static void make_room(nh_tape *t, size_t count) {
     }
     t->bytes = bytes;
     t->room = room;
+}
+
+static void make_room(nh_tape *t, size_t count) {
+    if (count > t->room - t->length) {
+        grow(t, count);
+    }
 }
 
 void nh_insert(nh_tape *t, size_t at, const void *bytes, size_t count) {
@@ -72,7 +75,12 @@ void nh_insert(nh_tape *t, size_t at, const void *bytes, size_t count) {
 }
 
 void nh_add(nh_tape *t, const void *bytes, size_t count) {
-    nh_insert(t, t->length, bytes, count);
+    if (!count) {
+        return;
+    }
+    make_room(t, count);
+    memcpy(t->bytes + t->length, bytes, count);
+    t->length += count;
 }
 
 void nh_cut(nh_tape *t, size_t at, size_t count) {
@@ -398,7 +406,7 @@ static void thin(nh_device *d, nh_tape *curve) {
     *curve = out;
 }
 
-static void thin_the_longest(nh_device *d) {
+static __attribute__((noinline)) void thin_the_longest(nh_device *d) {
     const nh_tape *traced = nh_tape_at(d, NH_TRACED);
     nh_tape *longest = NULL;
     for (size_t i = 0; i < traced->length; i += sizeof(int32_t)) {
@@ -426,7 +434,7 @@ void nh_trace(nh_circuit *c, int net, nh_time t, double volts) {
         }
     }
     put_point(curve, p);
-    if (++d->points > POINTS_KEPT / nh_tight) {
+    if (++d->points * nh_tight > POINTS_KEPT) {
         thin_the_longest(d);
     }
 }

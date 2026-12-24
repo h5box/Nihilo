@@ -546,6 +546,40 @@ fn a_picture_of_another_size() {
     assert_eq!(sizes, [(1.0, 8, 4, 3), (2.0, 4, 8, 3), (3.0, 4, 8, 1), (4.5, 4, 8, 1)]);
 }
 
+/// Nothing of an earlier picture shows where one has grown since its display was
+/// switched on: without colours it takes 32 bytes, with them 96.
+#[test]
+fn a_picture_that_has_grown() {
+    let (d, image) = stage("idle");
+    let (power, sign) = (part(&d, "power"), part(&d, "sign"));
+    let mut sc = fake::scenario(&d, "empty").clone();
+    let set = |ms: f64, part, stimulus: &str, value| Step {
+        at: ms * MS,
+        node: None,
+        action: Action::Set { part, stimulus: stimulus.into(), value, over: 0.0 },
+    };
+    sc.steps = vec![
+        set(0.0, sign, "grey", 1.0),
+        set(1.0, power, "volts", 0.0),
+        set(5.0, power, "volts", 5.0),
+        set(9.0, sign, "grey", 0.0),
+        set(15.0, sign, "lamps", 30.0),
+        set(25.0, sign, "lamps", 3.0),
+    ];
+    // Nobody looks at another display, whose picture would hide what is left of this one.
+    let lit = |n: f64| Expect {
+        node: None,
+        check: Expectation::Lit { part: sign, range: Range::new(n, n), by: Some(0.1) },
+        text: String::new(),
+        origin: None,
+    };
+    sc.expects = vec![lit(30.0), lit(3.0)];
+    let mut s = fake::start(&image, &d, &sc);
+    let r = run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap();
+    let measured: Vec<&str> = r.checks.iter().map(|c| c.measured.as_str()).collect();
+    assert_eq!(measured, ["30 pixels at 20ms", "3 pixels at 30ms"]);
+}
+
 /// A terminal without a supply is not on yet at time 0, and still reads everything,
 /// however much it is.
 #[test]
