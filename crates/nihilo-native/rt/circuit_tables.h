@@ -307,19 +307,22 @@ static inline nh_plane nh_regulate(const nh_ldo *l, double vin, double vout, nh_
          * with the first one that is found on the way. Where nothing else takes the current
          * the way leads over 1e10 V, and the piece is some millivolts long. */
         double from = 0, to = 1, in = at->vin, out = at->vout;
+        bool passes = false;
         for (int i = 0; i < 60; i++) {
             double half = (from + to) / 2, vin_half = in + half * (vin - in), vout_half = out + half * (vout - out);
             int between = nh_regulator_zone(l, vin_half, vout_half);
             if (between == at->zone) {
                 from = half;
-            } else if (between == z) {
-                to = half;
             } else {
+                passes |= between != z;
                 z = between;
-                vin = vin_half;
-                vout = vout_half;
-                break;
+                to = half;
             }
+        }
+        /* A longer way would lead over this piece, too, and end behind it. */
+        if (passes) {
+            vin = in + to * (vin - in);
+            vout = out + to * (vout - out);
         }
     }
     *at = (nh_footing){z, vin, vout};
