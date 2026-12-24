@@ -69,8 +69,9 @@ way there:
   taken to be as far apart as their voltage needs.
 - Pairs are laid on their own layer, and through the board where there is a second layer next to
   ground: with two layers and with six, not with four, where the solder side has supplies above it.
-  Their pads have to stand at a multiple of 45 degrees. The arrangement of the parts does not know of
-  pairs: with parts left free the protector of a USB plug came to stand with its pads the wrong way
+  Their pads have to stand at a multiple of 45 degrees. The arrangement keeps other
+  parts out of the straight way of a pair, but does not know which way round its ends have to stand: with
+  parts left free the protector of a USB plug came to stand with its pads the wrong way
   round. Give what a pair passes its place with `at` and `rot`. In a gap for equal length, at a via
   and in front of pads the impedance is another one; how much is not calculated.
 - `examples/brain` carries a computer that runs Linux. What stands in for that writes registers on the
