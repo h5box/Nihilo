@@ -1,6 +1,6 @@
 //! What a column is, by its name, and what its cells mean.
 
-use nihilo_ir::Layer;
+use nihilo_ir::Face;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Column {
@@ -205,14 +205,14 @@ pub fn length(cell: &str, unit: Option<f64>) -> Option<(f64, Option<f64>)> {
     }
 }
 
-pub fn side(cell: &str) -> Option<Layer> {
+pub fn side(cell: &str) -> Option<Face> {
     let cell = cell.trim().to_ascii_lowercase();
     match cell.as_str() {
         "" => None,
-        "f" | "f.cu" | "comp" | "component" | "component side" | "primary" | "1" => Some(Layer::Top),
-        "solder" | "solder side" | "secondary" | "2" => Some(Layer::Bottom),
-        c if c.starts_with(['t']) || c.starts_with("front") => Some(Layer::Top),
-        c if c.starts_with(['b']) => Some(Layer::Bottom),
+        "f" | "f.cu" | "comp" | "component" | "component side" | "primary" | "1" => Some(Face::Top),
+        "solder" | "solder side" | "secondary" | "2" => Some(Face::Bottom),
+        c if c.starts_with(['t']) || c.starts_with("front") => Some(Face::Top),
+        c if c.starts_with(['b']) => Some(Face::Bottom),
         _ => None,
     }
 }

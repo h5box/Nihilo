@@ -51,15 +51,15 @@ const LAYERS: &str = r#"  (layers
 pub fn board(d: &Design, l: &Layout) -> String {
     let mut b = Board { d, l, sheet: Sheet::of(&d.board), out: String::new() };
     b.head();
-    let ink = Layer::ALL.map(|layer| printed(d, l, layer));
+    let ink = Face::ALL.map(|layer| printed(d, l, layer));
     for p in &l.placements {
-        b.part(p, &ink[p.layer.index()]);
+        b.part(p, &ink[p.face.index()]);
     }
     for (i, h) in d.board.holes.iter().enumerate() {
         b.screw(i, h);
     }
     b.outline();
-    for layer in Layer::ALL {
+    for layer in Face::ALL {
         b.letters(layer, &ink[layer.index()]);
     }
     b.copper();
@@ -200,7 +200,7 @@ impl Board<'_> {
         for (i, x) in ink.iter().enumerate().filter(|(_, x)| matches!(x.mark, Mark::Line(q, _) | Mark::Pin1(q) if q == p.part)) {
             self.ink(p, x, &format!("{name}/ink/{i}"));
         }
-        for (layer, room) in Layer::ALL.into_iter().zip(rooms(d, p)) {
+        for (layer, room) in Face::ALL.into_iter().zip(rooms(d, p)) {
             for (i, x) in room.iter().enumerate() {
                 self.courtyard(p, layer, x, &format!("{name}/yard/{layer:?}/{i}"));
             }
@@ -213,7 +213,7 @@ impl Board<'_> {
     }
 
     fn begin(&mut self, footprint: &str, p: &Placement, name: &str, about: &str) {
-        let _ = writeln!(self.out, "  (footprint {} (layer \"{}.Cu\")", quoted(&library_name(footprint)), side(p.layer));
+        let _ = writeln!(self.out, "  (footprint {} (layer \"{}.Cu\")", quoted(&library_name(footprint)), side(p.face));
         let _ = writeln!(self.out, "    (tstamp {})", id(name));
         let _ = writeln!(self.out, "    (at {} {})", self.sheet.xy((p.x_mm, p.y_mm)), mm(angle(p)));
         let _ = writeln!(self.out, "    (descr {})", quoted(about));
@@ -222,21 +222,21 @@ impl Board<'_> {
     /// Designator and value for the drawing of the assembly. What is printed on the
     /// board are strokes.
     fn names(&mut self, p: &Placement, name: &str, refdes: &str, value: &str) {
-        let mirror = if p.layer == Layer::Bottom { " (justify mirror)" } else { "" };
+        let mirror = if p.face == Face::Bottom { " (justify mirror)" } else { "" };
         for (kind, text, hide) in [("reference", refdes, ""), ("value", value, " hide")] {
             let _ = writeln!(
                 self.out,
                 "    (fp_text {kind} {} (at 0 0 {}) (layer \"{}.Fab\"){hide}\n      (effects (font (size 0.8 0.8) (thickness 0.12)){mirror})\n      (tstamp {})\n    )",
                 quoted(text),
                 mm(angle(p)),
-                side(p.layer),
+                side(p.face),
                 id(&format!("{name}/{kind}")),
             );
         }
     }
 
     fn ink(&mut self, p: &Placement, x: &Ink, name: &str) {
-        let (from, to, layer) = (local(p, x.from), local(p, x.to), side(p.layer));
+        let (from, to, layer) = (local(p, x.from), local(p, x.to), side(p.face));
         let _ = if x.from == x.to {
             let rim = (from.0 + x.width_mm / 2.0, from.1);
             writeln!(
@@ -258,7 +258,7 @@ impl Board<'_> {
         };
     }
 
-    fn courtyard(&mut self, p: &Placement, layer: Layer, room: &Polygon, name: &str) {
+    fn courtyard(&mut self, p: &Placement, layer: Face, room: &Polygon, name: &str) {
         let points: Vec<String> = one_outline(room).into_iter().map(|q| format!("(xy {})", pair(local(p, q)))).collect();
         let _ = writeln!(
             self.out,
@@ -270,7 +270,7 @@ impl Board<'_> {
     }
 
     fn pad(&mut self, p: &Placement, x: &Pad, pin: Option<PinRef>, name: &str) {
-        let own = side(p.layer);
+        let own = side(p.face);
         let (kind, mut layers) = match x.kind {
             PadKind::Smd => ("smd", format!("\"{own}.Cu\" \"{own}.Mask\"")),
             PadKind::Tht => ("thru_hole", "\"*.Cu\" \"*.Mask\"".to_string()),
@@ -296,7 +296,7 @@ impl Board<'_> {
             self.out,
             "    (pad {} {kind} {shape} (at {} {}) (size {} {}){at}{probe} (layers {layers})",
             quoted(&x.num),
-            pair(local_of(p.layer, (x.x, x.y))),
+            pair(local_of(p.face, (x.x, x.y))),
             mm(angle(p)),
             mm(w),
             mm(h)
@@ -344,17 +344,17 @@ impl Board<'_> {
         for (i, k) in self.d.footprint(p.part).keepouts.iter().enumerate() {
             let all = [Polygon::from(place::rect(p, &k.area).polygon(ROUND_MM))];
             if k.vias || k.pour {
-                self.rule_area(&all, &[p.layer], [false, k.vias, false, k.pour], &format!("{name}/keepout/{i}"));
+                self.rule_area(&all, &[p.face], [false, k.vias, false, k.pour], &format!("{name}/keepout/{i}"));
             }
             if k.tracks {
                 let ways: Vec<Polygon> = keepout::ways_out(self.d, p, k).iter().map(|(_, w)| w.polygon(ROUND_MM).into()).collect();
-                self.rule_area(&subtract(&all, &ways), &[p.layer], [true, false, false, false], &format!("{name}/keepout/{i}/tracks"));
+                self.rule_area(&subtract(&all, &ways), &[p.face], [true, false, false, false], &format!("{name}/keepout/{i}/tracks"));
             }
         }
     }
 
     /// `not`: whether tracks, vias, pads and areas are kept out.
-    fn rule_area(&mut self, area: &[Polygon], layers: &[Layer], not: [bool; 4], name: &str) {
+    fn rule_area(&mut self, area: &[Polygon], layers: &[Face], not: [bool; 4], name: &str) {
         let [tracks, vias, pads, pour] = not.map(|n| if n { "not_allowed" } else { "allowed" });
         for (i, x) in area.iter().enumerate() {
             let on = match layers {
@@ -370,20 +370,27 @@ impl Board<'_> {
         }
     }
 
+    fn copper_name(&self, layer: Copper) -> String {
+        match self.d.board.face(layer) {
+            Some(face) => format!("{}.Cu", side(face)),
+            None => format!("In{}.Cu", layer.0),
+        }
+    }
+
     fn points(&self, ring: &[Point]) -> String {
         ring.iter().map(|p| format!("(xy {})", self.sheet.xy(*p))).collect::<Vec<_>>().join(" ")
     }
 
     /// A hole for a screw, and the room for its head on both sides.
     fn screw(&mut self, i: usize, h: &BoardHole) {
-        let at = Placement { part: 0, x_mm: h.x_mm, y_mm: h.y_mm, rot_deg: 0.0, layer: Layer::Top };
+        let at = Placement { part: 0, x_mm: h.x_mm, y_mm: h.y_mm, rot_deg: 0.0, face: Face::Top };
         let name = format!("screw/{i}");
         self.begin(&format!("Screw-M{}", mm(h.thread_mm)), &at, &name, &format!("hole for a screw M{}", mm(h.thread_mm)));
         self.out.push_str("    (attr exclude_from_pos_files exclude_from_bom)\n");
         self.names(&at, &name, &format!("H{}", i + 1), &format!("M{}", mm(h.thread_mm)));
         let room = Shape::disc((h.x_mm, h.y_mm), h.keepout_mm);
         let yard = Polygon::from(room.grown(-SEAM_MM).polygon(ROUND_MM));
-        for layer in Layer::ALL {
+        for layer in Face::ALL {
             self.courtyard(&at, layer, &yard, &format!("{name}/yard/{layer:?}"));
         }
         let hole = mm(h.drill_mm);
@@ -392,7 +399,7 @@ impl Board<'_> {
             "    (pad \"\" np_thru_hole circle (at 0 0) (size {hole} {hole}) (drill {hole}) (layers \"F&B.Cu\" \"*.Mask\") (solder_mask_margin {HOLE_MARGIN_MM}) (tstamp {}))",
             id(&format!("{name}/pad"))
         );
-        self.rule_area(&[room.polygon(ROUND_MM).into()], &Layer::ALL, [true, true, false, true], &format!("{name}/keepout"));
+        self.rule_area(&[room.polygon(ROUND_MM).into()], &Face::ALL, [true, true, false, true], &format!("{name}/keepout"));
         self.out.push_str("  )\n");
     }
 
@@ -420,7 +427,7 @@ impl Board<'_> {
     }
 
     /// Every text as a group of strokes, so that it can be moved as one.
-    fn letters(&mut self, layer: Layer, ink: &[Ink]) {
+    fn letters(&mut self, layer: Face, ink: &[Ink]) {
         let mut groups: BTreeMap<usize, Vec<String>> = BTreeMap::new();
         for (k, x) in ink.iter().enumerate() {
             let Mark::Text(i) = x.mark else { continue };
@@ -449,11 +456,11 @@ impl Board<'_> {
         for (i, t) in self.l.tracks.iter().enumerate() {
             let _ = writeln!(
                 self.out,
-                "  (segment (start {}) (end {}) (width {}) (layer \"{}.Cu\") (net {}) (tstamp {}))",
+                "  (segment (start {}) (end {}) (width {}) (layer \"{}\") (net {}) (tstamp {}))",
                 self.sheet.xy(t.from),
                 self.sheet.xy(t.to),
                 mm(t.width_mm),
-                side(t.layer),
+                self.copper_name(t.layer),
                 t.net + 1,
                 id(&format!("track/{i}"))
             );
@@ -474,7 +481,8 @@ impl Board<'_> {
     /// Areas with their filling, and settings that lead to the same filling again. The
     /// largest of a layer reaches over the whole board, the others lie on top of it.
     fn areas(&mut self) {
-        for layer in Layer::ALL {
+        for layer in self.d.board.coppers() {
+            let on = self.d.board.copper_name(layer);
             let mut by_net: BTreeMap<NetId, Vec<Polygon>> = BTreeMap::new();
             for p in self.l.pours.iter().filter(|p| p.layer == layer) {
                 by_net.entry(p.net).or_default().extend(p.polygons.iter().cloned());
@@ -489,16 +497,16 @@ impl Board<'_> {
                 };
                 for (i, outline) in outlines.iter().enumerate() {
                     let inside: Vec<&Polygon> = if rank == 0 { filled.iter().collect() } else { vec![&filled[i]] };
-                    self.zone(*net, layer, rank, outline, &inside, &format!("area/{layer:?}/{net}/{i}"));
+                    self.zone(*net, layer, rank, outline, &inside, &format!("area/{on:?}/{net}/{i}"));
                 }
             }
         }
     }
 
-    fn zone(&mut self, net: NetId, layer: Layer, rank: usize, outline: &[Point], filled: &[&Polygon], name: &str) {
+    fn zone(&mut self, net: NetId, layer: Copper, rank: usize, outline: &[Point], filled: &[&Polygon], name: &str) {
         let r = &self.d.board.rules;
         let title = quoted(&self.d.nets[net].name);
-        let layer = format!("{}.Cu", side(layer));
+        let layer = self.copper_name(layer);
         let priority = if rank > 0 { format!("\n    (priority {rank})") } else { String::new() };
         let _ = writeln!(
             self.out,
@@ -528,7 +536,7 @@ fn rooms(d: &Design, p: &Placement) -> [Vec<Polygon>; 2] {
     let yard = Polygon::from(place::rect(p, &inner).polygon(ROUND_MM));
     let own = union(&fp.pads.iter().map(room).collect::<Vec<_>>(), &[yard]);
     let other = union(&fp.pads.iter().filter(|x| x.kind != PadKind::Smd).map(room).collect::<Vec<_>>(), &[]);
-    if p.layer == Layer::Top { [own, other] } else { [other, own] }
+    if p.face == Face::Top { [own, other] } else { [other, own] }
 }
 
 /// From the board into the frame in which KiCad stores a part.
@@ -536,17 +544,17 @@ fn local(p: &Placement, q: Point) -> Point {
     let (s, c) = sin_cos_deg(p.rot_deg);
     let (dx, dy) = (q.0 - p.x_mm, q.1 - p.y_mm);
     let (x, y) = (c * dx + s * dy, c * dy - s * dx);
-    local_of(p.layer, (if p.layer == Layer::Bottom { -x } else { x }, y))
+    local_of(p.face, (if p.face == Face::Bottom { -x } else { x }, y))
 }
 
 /// From the frame of a footprint. KiCad turns a part over its x axis and counts y
 /// downwards.
-fn local_of(layer: Layer, (x, y): Point) -> Point {
-    (x, if layer == Layer::Top { -y } else { y })
+fn local_of(layer: Face, (x, y): Point) -> Point {
+    (x, if layer == Face::Top { -y } else { y })
 }
 
 fn angle(p: &Placement) -> f64 {
-    let turn = if p.layer == Layer::Bottom { p.rot_deg + 180.0 } else { p.rot_deg };
+    let turn = if p.face == Face::Bottom { p.rot_deg + 180.0 } else { p.rot_deg };
     turn.rem_euclid(360.0)
 }
 
@@ -556,10 +564,10 @@ fn capital(name: &str) -> String {
     all.next().map_or(String::new(), |first| first.to_uppercase().chain(all).collect())
 }
 
-fn side(l: Layer) -> char {
+fn side(l: Face) -> char {
     match l {
-        Layer::Top => 'F',
-        Layer::Bottom => 'B',
+        Face::Top => 'F',
+        Face::Bottom => 'B',
     }
 }
 

@@ -3,7 +3,7 @@
 
 use super::layout::{bare_holes, contacts, real, slot};
 use nihilo_geom::{Point, Shape, font};
-use nihilo_ir::{Design, Layer, Layout, PadKind, PadShape, Placement};
+use nihilo_ir::{Copper, Design, Face, Layout, PadKind, PadShape, Placement};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
@@ -163,14 +163,14 @@ fn turned(name: &str, w: f64, h: f64, corner: f64, rot: f64) -> String {
 pub fn files(design: &Design, layout: &Layout, style: &Style) -> Vec<(String, Vec<u8>)> {
     let name = |protel: &str, kicad: &str| if style.protel { format!("board.{protel}") } else { format!("board-{kicad}") };
     let mut out = vec![
-        (name("GTL", "F_Cu.gbr"), copper(design, layout, style, Layer::Top)),
-        (name("GBL", "B_Cu.gbr"), copper(design, layout, style, Layer::Bottom)),
-        (name("GTS", "F_Mask.gbr"), openings(design, layout, style, Layer::Top, false)),
-        (name("GBS", "B_Mask.gbr"), openings(design, layout, style, Layer::Bottom, false)),
-        (name("GTP", "F_Paste.gbr"), openings(design, layout, style, Layer::Top, true)),
-        (name("GBP", "B_Paste.gbr"), openings(design, layout, style, Layer::Bottom, true)),
-        (name("GTO", "F_Silkscreen.gbr"), silk(design, layout, style, Layer::Top)),
-        (name("GBO", "B_Silkscreen.gbr"), silk(design, layout, style, Layer::Bottom)),
+        (name("GTL", "F_Cu.gbr"), copper(design, layout, style, Face::Top)),
+        (name("GBL", "B_Cu.gbr"), copper(design, layout, style, Face::Bottom)),
+        (name("GTS", "F_Mask.gbr"), openings(design, layout, style, Face::Top, false)),
+        (name("GBS", "B_Mask.gbr"), openings(design, layout, style, Face::Bottom, false)),
+        (name("GTP", "F_Paste.gbr"), openings(design, layout, style, Face::Top, true)),
+        (name("GBP", "B_Paste.gbr"), openings(design, layout, style, Face::Bottom, true)),
+        (name("GTO", "F_Silkscreen.gbr"), silk(design, layout, style, Face::Top)),
+        (name("GBO", "B_Silkscreen.gbr"), silk(design, layout, style, Face::Bottom)),
         (name("GKO", "Edge_Cuts.gbr"), outline(design, style)),
     ];
     let (plated, bare) = drills(design, layout);
@@ -197,9 +197,9 @@ fn net_name(design: &Design, net: Option<usize>) -> String {
     net.map_or("N/C".into(), |n| design.nets[n].name.clone())
 }
 
-fn copper(design: &Design, layout: &Layout, style: &Style, layer: Layer) -> Vec<u8> {
+fn copper(design: &Design, layout: &Layout, style: &Style, layer: Face) -> Vec<u8> {
     let mut film = Film::new(style);
-    for p in layout.pours.iter().filter(|p| p.layer == layer) {
+    for p in layout.pours.iter().filter(|p| p.layer == Copper(layer as u8)) {
         film.attribute(&format!("TO.N,{}", net_name(design, Some(p.net))));
         for polygon in &p.polygons {
             film.region(&polygon.outer);
@@ -215,7 +215,7 @@ fn copper(design: &Design, layout: &Layout, style: &Style, layer: Layer) -> Vec<
     for p in &layout.placements {
         let part = &design.parts[p.part];
         let def = design.def(p.part);
-        for pad in design.footprint(p.part).pads.iter().filter(|x| x.kind == PadKind::Tht || x.kind == PadKind::Smd && p.layer == layer) {
+        for pad in design.footprint(p.part).pads.iter().filter(|x| x.kind == PadKind::Tht || x.kind == PadKind::Smd && p.face == layer) {
             let pin = def.pins.iter().position(|q| q.pads.contains(&pad.num));
             film.attribute(&format!("TO.P,{},{},{}", part.refdes, pad.num, pin.map_or("", |q| def.pins[q].name.as_str())));
             film.attribute(&format!("TO.N,{}", net_name(design, pin.and_then(|q| part.pins[q]))));
@@ -223,7 +223,7 @@ fn copper(design: &Design, layout: &Layout, style: &Style, layer: Layer) -> Vec<
             film.attribute("TD");
         }
     }
-    for t in layout.tracks.iter().filter(|t| t.layer == layer) {
+    for t in layout.tracks.iter().filter(|t| t.layer == Copper(layer as u8)) {
         film.attribute(&format!("TO.N,{}", net_name(design, Some(t.net))));
         film.stroke(t.from, t.to, t.width_mm);
     }
@@ -233,26 +233,26 @@ fn copper(design: &Design, layout: &Layout, style: &Style, layer: Layer) -> Vec<
         film.pad(PadShape::Circle, (v.diameter_mm, v.diameter_mm), 0.0, (v.x_mm, v.y_mm));
     }
     film.attribute("TD");
-    film.finish(if layer == Layer::Top { "Copper,L1,Top" } else { "Copper,L2,Bot" })
+    film.finish(if layer == Face::Top { "Copper,L1,Top" } else { "Copper,L2,Bot" })
 }
 
-fn openings(design: &Design, layout: &Layout, style: &Style, layer: Layer, paste: bool) -> Vec<u8> {
+fn openings(design: &Design, layout: &Layout, style: &Style, layer: Face, paste: bool) -> Vec<u8> {
     let mut film = Film::new(style);
     for p in &layout.placements {
         for pad in &design.footprint(p.part).pads {
-            let here = pad.kind == PadKind::Smd && p.layer == layer || !paste && pad.kind == PadKind::Tht;
+            let here = pad.kind == PadKind::Smd && p.face == layer || !paste && pad.kind == PadKind::Tht;
             if here && (!paste || pad.paste) {
                 film.pad(pad.shape, (pad.w, pad.h), p.rot_deg, p.apply((pad.x, pad.y)));
             }
         }
     }
-    let side = if layer == Layer::Top { "Top" } else { "Bot" };
+    let side = if layer == Face::Top { "Top" } else { "Bot" };
     film.finish(&format!("{},{side}", if paste { "Paste" } else { "Soldermask" }))
 }
 
-fn silk(design: &Design, layout: &Layout, style: &Style, layer: Layer) -> Vec<u8> {
+fn silk(design: &Design, layout: &Layout, style: &Style, layer: Face) -> Vec<u8> {
     let mut film = Film::new(style);
-    for p in layout.placements.iter().filter(|p| p.layer == layer) {
+    for p in layout.placements.iter().filter(|p| p.face == layer) {
         let f = design.footprint(p.part);
         for s in &f.silk {
             film.stroke(p.apply(s.from), p.apply(s.to), 0.15);
@@ -264,7 +264,7 @@ fn silk(design: &Design, layout: &Layout, style: &Style, layer: Layer) -> Vec<u8
         let own = Placement { rot_deg: 0.0, ..*p };
         letters(&mut film, &design.parts[p.part].refdes, &own, (0.0, r.y1 + 0.7));
     }
-    let side = if layer == Layer::Top { "Top" } else { "Bot" };
+    let side = if layer == Face::Top { "Top" } else { "Bot" };
     film.finish(&format!("Legend,{side}"))
 }
 
@@ -367,7 +367,7 @@ fn assembler(design: &Design, layout: &Layout, style: &Style) -> (String, String
     for p in &parts {
         let part = &design.parts[p.part];
         let (x, y, rot) = p.cpl(&part.source.cpl.unwrap_or_default());
-        let side = if p.layer == Layer::Top { "Top" } else { "Bottom" };
+        let side = if p.face == Face::Top { "Top" } else { "Bottom" };
         let _ = writeln!(cpl, "{},{:.4}mm,{:.4}mm,{side},{rot:.2}", part.refdes, x + style.origin.0, y + style.origin.1);
     }
     (bom, cpl)
@@ -377,8 +377,8 @@ fn drawing(design: &Design, layout: &Layout, style: &Style) -> String {
     let mut out = String::from("Ref,Val,Package,PosX,PosY,Rot,Side\n");
     for p in &layout.placements {
         let part = &design.parts[p.part];
-        let rot = if p.layer == Layer::Top { p.rot_deg } else { p.rot_deg + 180.0 };
-        let side = if p.layer == Layer::Top { "top" } else { "bottom" };
+        let rot = if p.face == Face::Top { p.rot_deg } else { p.rot_deg + 180.0 };
+        let side = if p.face == Face::Top { "top" } else { "bottom" };
         let _ = writeln!(
             out,
             "\"{}\",\"{}\",\"{}\",{:.6},{:.6},{:.6},{side}",

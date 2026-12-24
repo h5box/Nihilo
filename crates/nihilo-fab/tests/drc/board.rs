@@ -286,7 +286,7 @@ fn somewhere(d: &Design, part: PartId, r: &mut Random, angles: &[f64]) -> Placem
     match side {
         Some(side @ (Side::Left | Side::Right)) => place::at_edge(d, part, side, y_mm),
         Some(side) => place::at_edge(d, part, side, x_mm),
-        None => Placement { part, x_mm, y_mm, rot_deg, layer: place::layer(d, part) },
+        None => Placement { part, x_mm, y_mm, rot_deg, face: place::face(d, part) },
     }
 }
 
@@ -353,8 +353,8 @@ impl<'a> Maze<'a> {
                 m.wall_via[i] = SHUT;
             }
         }
-        for layer in Layer::ALL {
-            for p in copper::pieces(d, l, layer) {
+        for layer in Face::ALL {
+            for p in copper::pieces(d, l, Copper(layer as u8)) {
                 let own = p.net.map_or(SHUT, |n| n as u32 + 1);
                 m.near[layer.index()].insert(p.shape.bounds());
                 m.pads[layer.index()].push((p.shape.clone(), own));
@@ -410,7 +410,7 @@ impl<'a> Maze<'a> {
                     // Only the net of a pad right here may leave.
                     let near = p.pads(d.footprint(p.part)).find(|(x, _, _)| place::pad(p, x).distance_to(self.at(i)) < 0.15);
                     let own = near.and_then(|(x, _, _)| d.pad_net(p.part, x)).map_or(SHUT, |n| n as u32 + 1);
-                    join(&mut self.wall[p.layer.index()][i], own);
+                    join(&mut self.wall[p.face.index()][i], own);
                 }
             }
         }
@@ -482,7 +482,7 @@ impl<'a> Maze<'a> {
     }
 
     /// Connects all pads of a net, or says from where to where it did not get.
-    fn net(&self, net: NetId, pads: &[(Shape, &'static [Layer])]) -> (Wire, Vec<Unrouted>) {
+    fn net(&self, net: NetId, pads: &[(Shape, &'static [Face])]) -> (Wire, Vec<Unrouted>) {
         let n = self.nx * self.ny;
         // The round end of a track has to lie in the pad, or the way from one to the
         // other is narrower than the track.
@@ -492,7 +492,7 @@ impl<'a> Maze<'a> {
             let rim = [(half, 0.0), (h, h), (0.0, half), (-h, h), (-half, 0.0), (-h, -h), (0.0, -half), (h, -h)];
             rim.iter().all(|r| s.distance_to((p.0 + r.0, p.1 + r.1)) == 0.0)
         };
-        let nodes = |(s, layers): &(Shape, &'static [Layer])| -> Vec<usize> {
+        let nodes = |(s, layers): &(Shape, &'static [Face])| -> Vec<usize> {
             let inside: Vec<usize> = self.around(s, 1e-3).into_iter().filter(|i| holds(s, *i)).collect();
             assert!(!inside.is_empty(), "no place for the end of a track");
             layers.iter().flat_map(|l| inside.iter().map(move |i| l.index() * n + i)).collect()
@@ -599,8 +599,14 @@ impl<'a> Maze<'a> {
                 }
                 start = i;
             } else if turns {
-                let layer = Layer::ALL[a / n];
-                out.tracks.push(Track { net, layer, width_mm: r.track_mm, from: self.at(path[start] % n), to: self.at(b % n) });
+                let layer = Face::ALL[a / n];
+                out.tracks.push(Track {
+                    net,
+                    layer: Copper(layer as u8),
+                    width_mm: r.track_mm,
+                    from: self.at(path[start] % n),
+                    to: self.at(b % n),
+                });
                 start = i;
             }
         }
@@ -627,10 +633,10 @@ pub fn depth(b: &BoardSpec, p: (f64, f64)) -> f64 {
 pub fn routed(d: &Design, placements: Vec<Placement>, pitch: f64) -> Layout {
     let mut l = Layout { placements, ..Layout::default() };
     let mut maze = Maze::new(d, &l, pitch);
-    let mut pads: Vec<Vec<(Shape, &'static [Layer])>> = vec![Vec::new(); d.nets.len()];
+    let mut pads: Vec<Vec<(Shape, &'static [Face])>> = vec![Vec::new(); d.nets.len()];
     for p in &l.placements {
         for x in &d.footprint(p.part).pads {
-            if let (Some(net), layers @ [_, ..]) = (d.pad_net(p.part, x), p.pad_layers(x)) {
+            if let (Some(net), layers @ [_, ..]) = (d.pad_net(p.part, x), p.pad_faces(x)) {
                 pads[net].push((place::pad(p, x), layers));
             }
         }
@@ -649,12 +655,12 @@ pub fn routed(d: &Design, placements: Vec<Placement>, pitch: f64) -> Layout {
             }
             maze.shut.extend(shut);
         };
-        let shapes = |w: &Wire| -> Vec<(Shape, Option<Layer>)> {
+        let shapes = |w: &Wire| -> Vec<(Shape, Option<Copper>)> {
             let tracks = w.tracks.iter().map(|t| (Shape::stroke(t.from, t.to, t.width_mm), Some(t.layer)));
             tracks.chain(w.vias.iter().map(|v| (Shape::disc((v.x_mm, v.y_mm), v.diameter_mm), None))).collect()
         };
         let mine = shapes(&wire);
-        let too_close = |(s, a): &(Shape, Option<Layer>), (t, b): &(Shape, Option<Layer>)| {
+        let too_close = |(s, a): &(Shape, Option<Copper>), (t, b): &(Shape, Option<Copper>)| {
             (a.is_none() || b.is_none() || a == b) && s.distance(t) < d.board.rules.clearance_mm - 1e-6
         };
         for (other, theirs) in wires.iter_mut().enumerate() {
@@ -697,15 +703,15 @@ pub fn routed(d: &Design, placements: Vec<Placement>, pitch: f64) -> Layout {
 
 /// Ground on both sides, by the rule under "Pours" in docs/FAB.md.
 pub fn poured(d: &Design, l: &Layout) -> Vec<Pour> {
-    Layer::ALL.into_iter().map(|layer| Pour { net: d.ground, layer, polygons: pour(d, l, layer, d.ground) }).collect()
+    Face::ALL.into_iter().map(|layer| Pour { net: d.ground, layer: Copper(layer as u8), polygons: pour(d, l, layer, d.ground) }).collect()
 }
 
-pub fn pour(d: &Design, l: &Layout, layer: Layer, net: NetId) -> Vec<Polygon> {
+pub fn pour(d: &Design, l: &Layout, layer: Face, net: NetId) -> Vec<Polygon> {
     const FINE: f64 = 0.001;
     let (b, r) = (&d.board, &d.board.rules);
     let polygon = |s: Shape| Polygon::from(s.polygon(FINE));
     let (mut taken, mut spokes, mut holds) = (Vec::new(), Vec::new(), Vec::new());
-    for p in copper::pieces(d, l, layer) {
+    for p in copper::pieces(d, l, Copper(layer as u8)) {
         if p.net != Some(net) {
             taken.push(polygon(p.shape.grown(r.clearance_mm)));
             continue;
@@ -733,11 +739,14 @@ pub fn pour(d: &Design, l: &Layout, layer: Layer, net: NetId) -> Vec<Polygon> {
     let holes = copper::holes(d, l).into_iter().filter(|h| !h.plated);
     let mut never: Vec<Polygon> = holes.map(|h| polygon(h.shape.grown(r.hole_clearance_mm))).collect();
     never.extend(b.holes.iter().map(|h| polygon(Shape::disc((h.x_mm, h.y_mm), h.keepout_mm))));
-    for p in l.placements.iter().filter(|p| p.layer == layer) {
+    for p in l.placements.iter().filter(|p| p.face == layer) {
         never.extend(d.footprint(p.part).keepouts.iter().filter(|k| k.pour).map(|k| polygon(place::rect(p, &k.area))));
     }
-    let foreign: Vec<Polygon> =
-        copper::pieces(d, l, layer).into_iter().filter(|p| p.net != Some(net)).map(|p| polygon(p.shape.grown(r.clearance_mm))).collect();
+    let foreign: Vec<Polygon> = copper::pieces(d, l, Copper(layer as u8))
+        .into_iter()
+        .filter(|p| p.net != Some(net))
+        .map(|p| polygon(p.shape.grown(r.clearance_mm)))
+        .collect();
     // The polygon of a shape is a little larger than the shape, which is right for
     // everything that is cut out, but not for the board itself.
     let board = [Polygon::from(place::outline(b, r.edge_mm + 2.0 * FINE).polygon(FINE))];
@@ -757,7 +766,7 @@ pub fn lettered(d: &Design, l: &Layout) -> Option<Vec<SilkText>> {
     let mut l = Layout { texts: Vec::new(), ..l.clone() };
     for t in &d.board.texts {
         let place = match t.place {
-            TextPlace::At { x_mm, y_mm, rot_deg } => Some(SilkText { text: t.text.clone(), layer: Layer::Top, x_mm, y_mm, rot_deg }),
+            TextPlace::At { x_mm, y_mm, rot_deg } => Some(SilkText { text: t.text.clone(), face: Face::Top, x_mm, y_mm, rot_deg }),
             TextPlace::Near { part, pin } => {
                 let p = l.placement(part).unwrap();
                 let own = |x: &Pad| pin.is_none() || d.pad_pin(part, x).map(|r| r.pin) == pin;
@@ -768,20 +777,20 @@ pub fn lettered(d: &Design, l: &Layout) -> Option<Vec<SilkText>> {
                     let pads = all.iter().map(|(x, _, _)| place::pad(p, x));
                     pads.flat_map(|pad| ink.iter().map(move |s| pad.distance(s))).fold(f64::INFINITY, f64::min)
                 };
-                beside(d, &l, &t.text, p.layer, at, &|ink| far(&pads, ink) + 0.05 < far(&others, ink))
+                beside(d, &l, &t.text, p.face, at, &|ink| far(&pads, ink) + 0.05 < far(&others, ink))
             }
         };
         l.texts.push(place?);
     }
     for p in &l.placements.clone() {
-        let found = beside(d, &l, &d.parts[p.part].refdes, p.layer, (p.x_mm, p.y_mm), &|_| true);
+        let found = beside(d, &l, &d.parts[p.part].refdes, p.face, (p.x_mm, p.y_mm), &|_| true);
         l.texts.extend(found);
     }
     Some(l.texts)
 }
 
 /// The nearest free place for a text, on a raster around a point.
-fn beside(d: &Design, l: &Layout, text: &str, layer: Layer, at: (f64, f64), clear: &dyn Fn(&[Shape]) -> bool) -> Option<SilkText> {
+fn beside(d: &Design, l: &Layout, text: &str, layer: Face, at: (f64, f64), clear: &dyn Fn(&[Shape]) -> bool) -> Option<SilkText> {
     let mut tries: Vec<(f64, f64, f64)> = Vec::new();
     for i in -24..=24 {
         for k in -24..=24 {
@@ -795,7 +804,7 @@ fn beside(d: &Design, l: &Layout, text: &str, layer: Layer, at: (f64, f64), clea
     };
     let open: Vec<Shape> = openings(d, l, layer).into_iter().map(|o| o.shape).collect();
     let ink: Vec<Shape> = printed(d, l, layer).iter().map(|i| i.shape()).collect();
-    tries.into_iter().map(|(_, x_mm, y_mm)| SilkText { text: text.into(), layer, x_mm, y_mm, rot_deg: 0.0 }).find(|t| {
+    tries.into_iter().map(|(_, x_mm, y_mm)| SilkText { text: text.into(), face: layer, x_mm, y_mm, rot_deg: 0.0 }).find(|t| {
         let own = shapes(t);
         let inside = |s: &Shape| s.polygon(0.01).into_iter().all(|p| depth(&d.board, p) > 0.2);
         own.iter().all(|s| inside(s) && open.iter().all(|o| o.distance(s) > 0.2) && ink.iter().all(|o| o.distance(s) > 0.2)) && clear(&own)
@@ -803,6 +812,6 @@ fn beside(d: &Design, l: &Layout, text: &str, layer: Layer, at: (f64, f64), clea
 }
 
 /// Whether a point is in copper of an area.
-pub fn in_area(l: &Layout, layer: Layer, p: (f64, f64)) -> bool {
-    l.pours.iter().any(|x| x.layer == layer && contains(&x.polygons, p))
+pub fn in_area(l: &Layout, layer: Face, p: (f64, f64)) -> bool {
+    l.pours.iter().any(|x| x.layer == Copper(layer as u8) && contains(&x.polygons, p))
 }

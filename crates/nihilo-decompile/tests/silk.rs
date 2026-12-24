@@ -7,7 +7,7 @@ use common::layout::Dice;
 use common::scratch;
 use nihilo_decompile::gerber;
 use nihilo_decompile::silk::{designator, read};
-use nihilo_ir::Layer;
+use nihilo_ir::Face;
 use std::fmt::Write;
 use std::process::Command;
 
@@ -15,7 +15,7 @@ struct Printed {
     text: String,
     at: (f64, f64),
     rot: f64,
-    layer: Layer,
+    layer: Face,
 }
 
 /// Designators of all kinds and other texts, at many angles and sizes.
@@ -30,7 +30,7 @@ fn texts(count: usize) -> Vec<Printed> {
             format!("{}{}", kinds[dice.roll(kinds.len())], 1 + dice.roll(220))
         };
         let rot = if i % 7 == 6 { dice.roll(3600) as f64 / 10.0 } else { 90.0 * dice.roll(4) as f64 };
-        Printed { text, at: (15.0 + 12.0 * (i % 20) as f64, 15.0 + 12.0 * (i / 20) as f64), rot, layer: Layer::ALL[i % 2] }
+        Printed { text, at: (15.0 + 12.0 * (i % 20) as f64, 15.0 + 12.0 * (i / 20) as f64), rot, layer: Face::ALL[i % 2] }
     };
     (0..count).map(one).collect()
 }
@@ -43,7 +43,7 @@ fn plotted(texts: &[Printed]) -> Option<[String; 2]> {
     let mut dice = Dice::new(9);
     for (i, t) in texts.iter().enumerate() {
         let size = [0.8, 1.0, 1.0, 1.27, 1.5][dice.roll(5)];
-        let (layer, mirror) = if t.layer == Layer::Top { ("F.SilkS", "") } else { ("B.SilkS", " (justify mirror)") };
+        let (layer, mirror) = if t.layer == Face::Top { ("F.SilkS", "") } else { ("B.SilkS", " (justify mirror)") };
         let _ = writeln!(
             board,
             " (gr_text \"{}\" (at {} {} {}) (layer \"{layer}\") (tstamp 00000000-0000-0000-0000-{i:012}) (effects (font (size {size} {size}) (thickness {})){mirror}))",
@@ -76,7 +76,7 @@ fn designators_in_the_font_of_kicad() {
         return;
     };
     let (mut right, mut wrong) = (0, Vec::new());
-    for (layer, file) in Layer::ALL.into_iter().zip(&files) {
+    for (layer, file) in Face::ALL.into_iter().zip(&files) {
         for w in read(&gerber::read(file), layer) {
             assert!(!w.exact, "{w:?} is no letter of ours");
             let Some(name) = designator(&w) else { continue };

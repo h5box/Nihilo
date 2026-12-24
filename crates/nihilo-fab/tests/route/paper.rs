@@ -11,7 +11,7 @@ use std::process::Command;
 fn closed(d: &Design, p: &Placement, k: &Keepout) -> Vec<Value> {
     let whole = Polygon::from(place::rect(p, &k.area).polygon(0.005));
     let ways: Vec<Polygon> = ways_out(d, p, k).into_iter().map(|(_, way)| way).collect();
-    let area = |ring: &[Point], tracks: bool, vias: bool, pour: bool| json!({ "ring": ring, "layer": p.layer, "tracks": tracks, "vias": vias, "pour": pour });
+    let area = |ring: &[Point], tracks: bool, vias: bool, pour: bool| json!({ "ring": ring, "layer": p.face, "tracks": tracks, "vias": vias, "pour": pour });
     let rest = if k.tracks { subtract(std::slice::from_ref(&whole), &ways) } else { Vec::new() };
     let mut out = vec![area(&whole.outer, false, k.vias, k.pour)];
     out.extend(rest.iter().map(|r| area(&r.outer, true, false, false)));
@@ -28,7 +28,7 @@ pub fn numbers(d: &Design, l: &Layout) -> Value {
             .map(|(pad, at, rot)| {
                 json!({
                     "num": pad.num, "kind": pad.kind, "shape": pad.shape, "at": at, "size": (pad.w, pad.h), "rot": rot,
-                    "drill": pad.drill, "layer": p.layer, "net": d.pad_net(p.part, pad),
+                    "drill": pad.drill, "layer": p.face, "net": d.pad_net(p.part, pad),
                 })
             })
             .collect();
@@ -37,7 +37,7 @@ pub fn numbers(d: &Design, l: &Layout) -> Value {
         let (x, y, z) = body.offset_mm;
         let body = Shape::rect(p.apply((x, y)), (body.size_mm.0, body.size_mm.1), p.rot_deg, 0.0);
         json!({
-            "name": d.parts[p.part].refdes, "path": d.parts[p.part].path, "at": (p.x_mm, p.y_mm), "layer": p.layer, "pads": pads,
+            "name": d.parts[p.part].refdes, "path": d.parts[p.part].path, "at": (p.x_mm, p.y_mm), "layer": p.face, "pads": pads,
             "keepouts": keepouts, "body": ring(body), "raised": z > 0.5,
         })
     };

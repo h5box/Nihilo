@@ -22,7 +22,7 @@ pub fn corrected(s: &Scene) -> Option<(Layout, Diags)> {
             What::Pad(..) => continue,
             What::Track(i) => {
                 let t = &mut l.tracks[i];
-                (std::mem::replace(&mut t.net, net), format!("a track at {}", spot(t.from, Some(t.layer))))
+                (std::mem::replace(&mut t.net, net), format!("a track at {}", spot(t.from, Some(s.d.board.copper_name(t.layer)))))
             }
             What::Via(i) => {
                 let v = &mut l.vias[i];
@@ -31,7 +31,7 @@ pub fn corrected(s: &Scene) -> Option<(Layout, Diags)> {
             What::Area(i, k) => {
                 areas.insert((i, k), net);
                 let p = &l.pours[i];
-                (p.net, format!("an area at {}", spot(p.polygons[k].outer[0], Some(p.layer))))
+                (p.net, format!("an area at {}", spot(p.polygons[k].outer[0], Some(s.d.board.copper_name(p.layer)))))
             }
         };
         if claim != net {
@@ -64,7 +64,7 @@ pub fn corrected(s: &Scene) -> Option<(Layout, Diags)> {
     Some((l, out))
 }
 
-/// What touches what, on both layers and through the board.
+/// What touches what, on every layer and through the board.
 struct Graph {
     what: Vec<What>,
     next: Vec<Vec<usize>>,
@@ -92,7 +92,7 @@ impl Graph {
                 }
             });
         }
-        // Pads with a hole and vias are the same thing on both layers.
+        // Pads with a hole and vias are the same thing on every layer.
         let mut what: Vec<What> = s.copper.iter().flatten().map(|c| c.what).collect();
         what.sort_unstable();
         what.dedup();

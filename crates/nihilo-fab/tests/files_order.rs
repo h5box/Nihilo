@@ -140,7 +140,7 @@ fn check_placement(d: &Design, l: &Layout, sheet: &Read) {
                 continue;
             }
         };
-        let seen = (if p.layer == Layer::Bottom { from.0 - to.0 } else { to.0 - from.0 }, to.1 - from.1);
+        let seen = (if p.face == Face::Bottom { from.0 - to.0 } else { to.0 - from.0 }, to.1 - from.1);
         let said = direction(look);
         let cos = (seen.0 * said.0 + seen.1 * said.1) / seen.0.hypot(seen.1) / said.0.hypot(said.1);
         assert!(cos > 0.8, "{refdes}: {look}, but it is towards {seen:?}");
