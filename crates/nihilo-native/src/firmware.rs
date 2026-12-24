@@ -13,7 +13,7 @@ use crate::cc::{Built, Cc, Key, parallel};
 use crate::elf::{Elf, Section};
 use crate::ops::InstructionSet;
 use header::Header;
-use nihilo_ir::{BehaviorKind, Design, Diag, Diags, McuInfo, PartId};
+use nihilo_ir::{BehaviorKind, Design, Diag, Diags, FirmwareSpec, McuInfo, PartId};
 use nihilo_lang::Project;
 use packages::Packages;
 use serde_json::json;
@@ -24,6 +24,8 @@ use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug)]
 pub struct Firmware {
+    /// The controller it is for.
+    pub chip: PartId,
     /// What is flashed, from `base` on.
     pub image: Vec<u8>,
     pub base: u32,
@@ -41,33 +43,54 @@ pub struct Firmware {
 
 /// The files of the project that its firmware is compiled from, headers included.
 pub fn firmware_files(p: &Project) -> Result<Vec<String>, Diags> {
-    Ok(Sources::of(p, &p.manifest.device.firmware, None)?.files.into_keys().collect())
+    let listed: Vec<String> = p.manifest.firmware_files().into_iter().map(String::from).collect();
+    // An image stands alone: it is no source among others.
+    let (images, sources): (Vec<String>, Vec<String>) = listed.into_iter().partition(|f| f.ends_with(".bin"));
+    let mut all: BTreeSet<String> = BTreeSet::new();
+    for listed in images.into_iter().map(|image| vec![image]).chain((!sources.is_empty()).then_some(sources)) {
+        all.extend(Sources::of(p, &listed, None)?.files.into_keys());
+    }
+    Ok(all.into_iter().collect())
 }
 
-/// The text firmware includes as `board.h`.
-pub fn board_header(d: &Design) -> String {
-    Header::of(d).text(false)
+/// The text that the firmware of a controller includes as `board.h`.
+pub fn board_header(d: &Design, chip: PartId) -> String {
+    Header::of(d, chip).text(false)
 }
 
-/// None for a device without a microcontroller or without sources.
-pub fn build_firmware(p: &Project, d: &Design) -> Result<Option<Firmware>, Diags> {
-    let Some(chip) = d.mcu().filter(|_| !d.firmware.sources.is_empty()) else { return Ok(None) };
-    let chip = d.def(chip);
+/// One for each controller that has any, in the order of the parts.
+pub fn build_firmware(p: &Project, d: &Design) -> Result<Vec<Firmware>, Diags> {
+    let (mut all, mut wrong) = (Vec::new(), Diags::default());
+    for spec in &d.firmware {
+        match build_one(p, d, spec) {
+            Ok(f) => all.push(f),
+            // With several it matters whose memory is too small.
+            Err(why) if d.firmware.len() > 1 => why.0.into_iter().for_each(|x| wrong.push(x.about(&d.parts[spec.chip].path))),
+            Err(why) => wrong.extend(why),
+        }
+    }
+    if wrong.has_errors() { Err(wrong) } else { Ok(all) }
+}
+
+fn build_one(p: &Project, d: &Design, spec: &FirmwareSpec) -> Result<Firmware, Diags> {
+    let chip = d.def(spec.chip);
     let Some(BehaviorKind::Mcu(mcu)) = chip.behavior.as_ref().map(|b| &b.kind) else {
         let why = format!("package `{}` does not say how firmware for {} is made", chip.package, chip.name);
         return Err(Diag::error("E023", why).help("it needs a section `mcu { .. }`").into());
     };
     let isa = aot::instruction_set(mcu)?;
     let cc = Cc::new(&std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from));
-    if let Some(file) = d.firmware.image() {
-        return finished(&sources::image(p, file)?, mcu, &*isa, &cc?).map(Some);
-    }
-
-    let packages = Packages::of(p, d, chip, mcu);
-    let sources = Sources::of(p, &d.firmware.sources, packages.as_ref().ok());
-    let macros = sources::macros(&d.firmware.defines);
-    let (packages, sources, macros) = all(packages, sources, macros)?;
-    Job { p, mcu, cc: cc?, header: Header::of(d), packages, sources, macros }.run().map(Some)
+    let mut made = if let Some(file) = spec.image() {
+        finished(&sources::image(p, file)?, mcu, &*isa, &cc?)?
+    } else {
+        let packages = Packages::of(p, d, chip, mcu);
+        let sources = Sources::of(p, &spec.sources, packages.as_ref().ok());
+        let macros = sources::macros(&spec.defines);
+        let (packages, sources, macros) = all(packages, sources, macros)?;
+        Job { p, mcu, cc: cc?, header: Header::of(d, spec.chip), packages, sources, macros }.run()?
+    };
+    made.chip = spec.chip;
+    Ok(made)
 }
 
 /// What somebody else has built. Nothing is known about it but its bytes, so all of
@@ -289,7 +312,8 @@ fn expanded(said: &str) -> impl Iterator<Item = &str> {
 }
 
 impl Firmware {
-    /// What a linked file puts into the memories of a chip.
+    /// What a linked file puts into the memories of a chip. Which one that is, the file does not say:
+    /// whoever knows sets `chip`.
     pub fn read(elf: &Path, mcu: &McuInfo) -> Result<Firmware, Diags> {
         let unreadable = |why: String| Diag::error("T001", format!("cannot read {}: {why}", elf.display()));
         let file = std::fs::read(elf).map_err(|e| unreadable(e.to_string()))?;
@@ -297,6 +321,7 @@ impl Firmware {
         let ram_bytes = static_data(&file.sections, mcu)?;
         let image = image(&file, mcu)?;
         Ok(Firmware {
+            chip: 0,
             base: mcu.flash_base,
             elf: elf.to_path_buf(),
             sha256: Sha256::digest(&image).iter().map(|b| format!("{b:02x}")).collect(),

@@ -17,8 +17,13 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- One microcontroller per device, a CH32V003 or an ESP32-C3. No FPGA, no logic of one's own, no
-  radio, no mains voltage.
+- Two types of microcontroller, the CH32V003 and the ESP32-C3. A device may have several, each with firmware of its
+  own, which the simulator runs side by side. Two that both work all the time and never wait take
+  turns every few instructions, which costs more than the instructions: two at 48 MHz that ask
+  each other through a serial line without a pause ran 1.6 times as fast as real time on one core
+  of a server. What happens to the firmware as a whole, such as holding the controllers in reset,
+  happens to all of them at once. The steps of the production test of such a device are there and
+  have not been played. No FPGA, no logic of one's own, no radio, no mains voltage.
 - Two copper layers on a flat board. No tracks within the enclosure.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
@@ -47,6 +52,24 @@ and nothing is expected of one. Every part of the harness that a person can type
 shows text is a pseudo terminal, `build/live/NAME`; it runs at the rate that the source gives it,
 and a program that sets another is told of, but not obeyed. A pseudo terminal has no lines like
 DTR and RTS. One device at a time.
+
+## Machines
+
+Machines are read and checked. `nihilo check` takes them, and their scenarios are read with every name and unit
+looked up. The simulator runs the devices of a machine with their firmware and the cables between them, so far only for
+programs (`nihilo_native::Stand`) and not for `nihilo sim`, and the bodies do not move. All other commands work on one of
+its devices.
+
+In that simulation the grounds of all units are one point. What the ground wires of a cable lose is taken
+from its supply wires, so a unit sees the right voltage, but nothing sees that one ground lies higher than the other. That sum is
+right for one supply per cable, or for wires in parallel that share the current evenly. When some of several ground wires are cut, the
+others do not get more resistance. Copper is at 20 °C, contacts have no resistance of their own, and the inductance is that of two
+wires in 0.4 mm of plastic side by side. The `supply-current` of a device is not checked in a machine.
+
+What `check` does not see: how long a stop takes, and what motors feed back meanwhile; how full a
+bus is, its rate and the length of its line; how warm a wire gets; tracks and contacts on the way of
+a supply; whether bodies hit each other. The mass of a unit is that of a point. Closed chains and a
+base that moves cannot be said.
 
 ## What the source cannot say
 
@@ -85,15 +108,17 @@ DTR and RTS. One device at a time.
   spread of the production test, and by `redteam`, but there not those of diodes,
   light-emitting diodes and transistors, which are as typical as their package says.
 
-**Messages.** Characters, words of SPI and frames of CAN are one event each, in `exact` as in
-`fast`; I2C has all its edges.
+**Messages.** Characters, words of SPI and frames of CAN are one event each; I2C has all its edges.
 
-- The voltage of the net stays that of the line at rest while a message goes over it. An
-  oscilloscope, `volts` and `pulses` do not see the message, and neither does an input that
-  belongs to no port. The current that the bits cost is missing too.
-- A model that sends messages is not understood by one that reads the edges of its wire, nor the
-  other way round. That is a fault in the name of the one that should have heard it. The serial
-  port of the CH32V003 and `world/terminal` read and make edges.
+- In `fast` the voltage of the net stays that of the line at rest while a message goes over it. An
+  oscilloscope, `volts` and `pulses` do not see the message, and the current that its bits cost is
+  missing. In `exact`, and wherever a part reads the edges of its wire, serial characters are
+  made bit by bit, by the last digital output in front of the reader and without the delay of the
+  transceivers before it. Words of SPI, frames of CAN and the wires of an RS-485 pair stay at rest
+  in `exact` too.
+- `world/terminal` and the serial port of the CH32V003 read and make edges. A port that takes
+  messages samples such characters, if nh_listen() has said at which rate. A transceiver does not
+  pass them on and says so. SPI that is made with single edges reaches no model that takes words.
 - A line is judged by its levels at rest and active and by one time constant. There are no
   reflections, so a missing resistor at the end of an RS-485 line shows only where levels or
   time constants suffer from it.
@@ -174,11 +199,30 @@ instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` r
 
 ## Bodies and joints
 
-There is an engine for links and joints and a reader for robot descriptions in MJCF, but no command, no
-source and no scenario uses them yet.
+There is an engine for links and joints, and robot descriptions in MJCF and URDF can be read and written,
+but no command, no source and no scenario uses them yet.
 
-- Nothing touches anything: links pass through each other, the table and the floor. A joint only knows its own
-  stops.
+- Reduced joints have been fitted to servos computed in tests, not yet to a board with its firmware. They know no
+  dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond
+  that shows as the distance that is reported with it.
+- The bodies of a machine take a gear that gives way as damped by a twentieth of the critical value, which is an estimate. What is lost
+  in a gear is taken as dry friction, so one with less than half its power left locks itself. Links of a machine pass
+  through each other.
+- Joints can be found from a record of angles by the library, not yet by a command. It has only been tried on records of simulated
+  machines. It believes the masses of the description, sees neither currents nor limits of the torque, and its
+  uncertainty is that of the scatter: what the model leaves out comes on top.
+- A film of the poses, torques, currents and temperatures over time plays in a page of its own. Who makes the film has to
+  hand over all of it: no simulation writes one yet, and `nihilo view` does not show it yet.
+- Links pass through each other, the table and the floor, except where pads and blocks were given: balls and corners
+  against boxes and the ground, at most 32 contacts at a time. Edges do not meet edges, two round things do not meet, and a
+  corner beside a block does not see it. No robot description brings pads along, and none is written out with them.
+  The force of a blow depends on the step, and friction begins one step after the first touch.
+- A pad takes the way out through the nearest side of a block. One that presses at its very edge can slip off to the other side.
+- Which links would touch in a pose can be asked, but only of the simple solids of the description, not of its
+  meshes, and neighbours on one joint are left out. How far a joint can turn is looked at every degree or
+  millimetre: something thinner can be missed.
+- The hardest pose to hold, the reach and the angles for a place are searched from 65 starts. A better one that none
+  of them leads to stays unknown. The hardest pose and the reach do not care whether links touch there.
 - Trees only. No closed chains, no ball joints, no cables that pull, no soft bodies, no resistance of
   the air. At most 64 links.
 - A stop is as good as rigid and does not bounce, so the force of a blow is not the real one.
@@ -275,10 +319,14 @@ that out: see on the first boards by how much.
 
 ## Parts that carry load
 
-- A `gear` is a cycloidal one. Its parts are shown to fit and to turn; how much it carries, its
-  backlash under load and its friction are not computed yet. There are no planetary gears and no belts.
-- The volume, mass and inertia of a `solid` are exact. That somebody can make it, and that it
-  holds, is not examined yet.
+- A `gear` is a cycloidal one; there are no planetary gears and no belts. Its strength is that of the
+  discs under rollers and pins, at room temperature and for one load, not for thousands of hours. Not
+  computed: friction and efficiency, wear, the pins themselves, their seats, the bearings, and what
+  the errors of a printer add to the backlash, which is that of the `play` alone.
+- The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against
+  the walls, sizes and corners that two makers publish. Not looked at: how thin and long the tool has to be, how the
+  block is clamped, threads, tolerances of fits, warping. Nobody quotes a price for it, and what it costs is not in
+  the cost of the device. Whether it holds its load is not examined yet.
 - What is bought and sits in a solid is not in its mass. Fits are yours: a hole is as wide as you write it.
 - One radius or bevel for all edges of a feature. No threads, no bends of sheet metal.
 - Mass and inertia count the solid as full. Printed parts are mostly hollow inside.

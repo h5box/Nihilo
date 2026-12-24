@@ -69,7 +69,8 @@ pub struct NodeReport {
     /// Per net, parallel to `Design::nets`.
     pub nets: Vec<NetStress>,
     pub frames: Vec<Frame>,
-    pub firmware: Option<FirmwareUse>,
+    /// One for each controller that has firmware, in the order of the parts.
+    pub firmware: Vec<FirmwareUse>,
     pub waves: Vec<Wave>,
 }
 
@@ -177,6 +178,8 @@ impl Frame {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FirmwareUse {
+    /// The controller it runs on.
+    pub chip: PartId,
     /// Share of time the core was executing, 0..1.
     pub busy: f64,
     pub instructions: u64,

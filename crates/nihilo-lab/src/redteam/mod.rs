@@ -56,14 +56,14 @@ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Re
     let firmware = build_firmware(p, d)?;
     let surface = Surface::of(d);
     let wired = with_plugs(d, surface.feeds.iter().map(|f| f.net));
-    let image = build_with(p, &wired, firmware.as_ref())?;
+    let image = build_with(p, &wired, &firmware)?;
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
-    let crew = Crew::gather(p, &wired, surface, &bench, firmware.as_ref(), o.seed, w)?;
+    let crew = Crew::gather(p, &wired, surface, &bench, &firmware, o.seed, w)?;
     let attacks = select(crew.facts.attacks(), &o.only)?;
     let mut crew = crew.ready(&bench, &attacks, w)?;
     if attacks.iter().any(|a| a.crossed) {
         let wired = with_crossing(&wired);
-        let image = build_with(p, &wired, firmware.as_ref())?;
+        let image = build_with(p, &wired, &firmware)?;
         let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
         crew.crossed = Some(first_look(&wired, &crew.facts.surface, &bench, &crew.scenario, w)?);
     }
@@ -153,7 +153,7 @@ impl<'a> Crew<'a> {
         d: &'a Design,
         surface: Surface,
         bench: &impl Fn(usize, Option<PartId>) -> Bench<'a>,
-        firmware: Option<&Firmware>,
+        firmware: &[Firmware],
         seed: u64,
         w: &mut Watch,
     ) -> Result<Crew<'a>, Diags> {
@@ -162,7 +162,7 @@ impl<'a> Crew<'a> {
         for sc in &ranked {
             w.say(format!("watching the undisturbed device in scenario `{}`, {} s long", sc.name, sc.duration));
             let stand = first_look(d, &surface, bench, sc, w)?;
-            if stand.proof.tells(&stand.proof.again) && (firmware.is_none() || stand.notices_firmware()?) {
+            if stand.proof.tells(&stand.proof.again) && (firmware.is_empty() || stand.notices_firmware()?) {
                 main = Some(stand);
                 break;
             }
@@ -185,7 +185,7 @@ impl<'a> Crew<'a> {
             cuts: Vec::new(),
             blackout: Cut::default(),
             events: Vec::new(),
-            commands: firmware.map_or(Vec::new(), |f| commands(d, &f.image)),
+            commands: commands(d, firmware),
             resistors: resistors(p, d),
             clamps: clamps(p),
             pressed: Vec::new(),
@@ -580,7 +580,7 @@ fn clamps(p: &Project) -> Vec<String> {
 
 /// Words the firmware may listen to: what scenarios send, and what looks like a
 /// command in the image.
-fn commands(d: &Design, image: &[u8]) -> Vec<Vec<u8>> {
+fn commands(d: &Design, all: &[Firmware]) -> Vec<Vec<u8>> {
     const MOST: usize = 8;
     let mut out: Vec<Vec<u8>> = Vec::new();
     let steps = d.scenarios.iter().flat_map(|s| &s.steps);
@@ -594,7 +594,13 @@ fn commands(d: &Design, image: &[u8]) -> Vec<Vec<u8>> {
             && w[0].is_ascii_lowercase()
             && w.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"-_?".contains(c))
     };
-    out.extend(image.split(|b| *b == 0).filter(word).map(<[u8]>::to_vec));
+    // Without firmware nobody listens.
+    if all.is_empty() {
+        return Vec::new();
+    }
+    for f in all {
+        out.extend(f.image.split(|b| *b == 0).filter(word).map(<[u8]>::to_vec));
+    }
     out.retain(|c| !c.is_empty());
     let mut seen = Vec::new();
     out.retain(|c| {

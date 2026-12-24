@@ -60,7 +60,9 @@ impl Layout<'_> {
                 n.nets.push(stress);
             }
         }
-        n.firmware = firmware(r, mean)?;
+        while r.u32()? == 1 {
+            n.firmware.push(firmware(r, mean)?);
+        }
         while r.u32()? == 1 {
             n.frames.push(frame(r, seconds)?);
         }
@@ -163,16 +165,15 @@ fn net_stress(r: &mut Reader, span: f64, origin: u64) -> Option<NetStress> {
     })
 }
 
-fn firmware(r: &mut Reader, mean: impl Fn(f64) -> f64) -> Option<Option<FirmwareUse>> {
-    if r.u32()? == 0 {
-        return Some(None);
-    }
+/// What the runtime tells about one core.
+fn firmware(r: &mut Reader, mean: impl Fn(f64) -> f64) -> Option<FirmwareUse> {
+    let chip = r.u32()? as usize;
     let (busy, instructions) = (mean(r.u64()? as f64 / PICOSECOND), r.u64()?);
     let (lowest, flash_bytes, flash_total) = (r.u32()?, r.u32()?, r.u32()?);
     let (ram_base, ram_total, stack_limit) = (r.u32()?, r.u32()?, r.u32()?);
     let stack_bytes = if lowest == u32::MAX { 0 } else { (ram_base.wrapping_add(ram_total)).wrapping_sub(lowest) };
     let ram_bytes = stack_limit.wrapping_sub(ram_base).wrapping_add(stack_bytes);
-    Some(Some(FirmwareUse { busy, instructions, flash_bytes, flash_total, ram_bytes, ram_total, stack_bytes }))
+    Some(FirmwareUse { chip, busy, instructions, flash_bytes, flash_total, ram_bytes, ram_total, stack_bytes })
 }
 
 fn frame(r: &mut Reader, seconds: impl Fn(u64) -> f64) -> Option<Frame> {

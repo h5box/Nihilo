@@ -3,12 +3,12 @@
 
 mod fake;
 
-use nihilo_ir::{Design, SimReport};
-use nihilo_native::{Image, RunOptions, Session};
+use nihilo_ir::{Design, Fidelity, SimReport};
+use nihilo_native::{Image, RunOptions, Session, SessionOptions, run_scenario};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-const HEAD: &str = "use test/talk, passive, diode/1n4148w, transistor/ao3400a, world/bench-supply\n";
+const HEAD: &str = "use test/talk, passive, diode/1n4148w, transistor/ao3400a, world/bench-supply, world/terminal\n";
 
 /// Builds a device of these statements in the harness and on the board, and one scenario.
 fn build(board: &str, harness: &str, story: &str) -> (Design, Image) {
@@ -498,12 +498,20 @@ fn where_a_run_is_cut_changes_nothing() {
     harness += "p.OUT -- f.IN -- w.IN\nm: Motor(dry: 0.001, viscous: 0.01)\nm.GND -- GND\n";
     let story = "at 1ms send a \"xyz\"\nat 1.05ms send c \"abc\"\nat 1ms send h \"hello there\"
         at 0.9ms set p.duty 0.25\nat 1.21ms set p.duty 0.5\nat 0.8ms set m.torque 0.02\nat 1.3ms set m.look 1";
-    let (d, image) = build(&board, &harness, story);
+    harness += "x: Terminal\nx.GND -- GND\ns: Serial(own: 115200baud)\ns.GND -- GND\ns.TX -- x.RX\nx.TX -- s.RX\n";
+    let story = format!("{story}\nat 1ms send x \"a\"\nat 1.01ms send s \"b\"");
+    let (d, image) = build(&board, &harness, &story);
+    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+        cut(&d, &image, fidelity);
+    }
+}
+
+fn cut(d: &Design, image: &Image, fidelity: Fidelity) {
     let (sc, end) = (&d.scenarios[0], 0.0015);
     let outcome = |s: &mut Session| (s.report().unwrap(), s.snapshot().unwrap().bytes().to_vec());
     let begun = || {
-        let mut s = fake::start(&image, &d, sc);
-        s.begin(&d, sc, &RunOptions::default()).unwrap();
+        let mut s = Session::start(image, d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
+        s.begin(d, sc, &RunOptions::default()).unwrap();
         s
     };
     let mut whole = begun();
@@ -525,7 +533,80 @@ fn where_a_run_is_cut_changes_nothing() {
     let differs = whole.1.iter().zip(&pieces.1).position(|(x, y)| x != y);
     assert_eq!((differs, whole.1.len()), (None, pieces.1.len()));
     let said = whole.0[0].log.iter().filter(|l| l.text.starts_with("heard") || l.text.starts_with("word")).count();
-    assert!(said >= 12 + 11, "only {said} messages have come");
+    assert!(said > 12 + 11, "only {said} messages have come");
+}
+
+/// What terminal `x` shows, and the notes of the others.
+fn with_terminal(board: &str, harness: &str, story: &str) -> (String, BTreeMap<String, Vec<String>>) {
+    let (d, image) = build(board, harness, story);
+    let r = fake::run(&image, &d, "it");
+    (r.nodes[0].consoles["x"].clone(), notes(&r))
+}
+
+/// `world/terminal` reads and makes every bit. It understands parts that send whole characters, and
+/// they understand it.
+#[test]
+fn edges_and_messages_understand_each_other() {
+    let wires = "x: Terminal(1000000baud)\nx.GND -- GND\na: Serial(1000000baud, own: 1000000baud)\na.GND -- GND\n\
+                 a.TX -- x.RX\nx.TX -- a.RX\nb: Serial(1000000baud)\nb.GND -- GND\nb.RX -- a.TX";
+    let story = "at 1ms send a \"Hello\"\nat 1.02ms send x \"?U\"";
+    let (shown, heard) = with_terminal("", wires, story);
+    assert_eq!(shown, "Hello");
+    assert_eq!(of(&heard, "a"), ["heard 3f", "heard 55"]);
+    // In the middle of the stop bit.
+    assert!((time(&heard["a"][0]) - 1020.0 - 9.5).abs() < 0.05, "{heard:?}");
+    // Who takes messages beside it hears each once, at the usual time.
+    assert_eq!(of(&heard, "b"), ["heard 48", "heard 65", "heard 6c", "heard 6c", "heard 6f"]);
+    assert!((time(&heard["b"][4]) - 1050.0).abs() < 0.002, "{heard:?}");
+
+    // Another rate at either side is nonsense at the other.
+    let (shown, heard) = with_terminal("", &wires.replace("Terminal(1000000baud)", "Terminal(500000baud)"), story);
+    assert_ne!(shown, "Hello");
+    assert_ne!(of(&heard, "a"), ["heard 3f", "heard 55"]);
+    assert!(!of(&heard, "a").is_empty());
+    // Nobody has said at which rate to read edges.
+    let (_, heard) = with_terminal("", &wires.replace(", own: 1000000baud", ""), story);
+    assert!(heard["a"][0].starts_with("FAULT a character comes bit by bit"), "{heard:?}");
+}
+
+/// Behind transceivers the last of them makes the edges.
+#[test]
+fn a_terminal_hears_through_transceivers() {
+    let line = "ta.A -- tb.A\nta.B -- tb.B\nta.A -- r1: Res(100ohm) -- ta.B\ntb.A -- r2: Res(100ohm) -- tb.B\n";
+    let mut board = String::from(line);
+    for (n, level) in [("a", "VDD"), ("b", "GND")] {
+        board += &format!("t{n}: PairDriver\nt{n}.VCC -- VDD\nt{n}.GND -- GND\nt{n}.NRE -- GND\nt{n}.DE -- {level}\n");
+    }
+    let harness = "a: Serial(1000000baud)\na.GND -- GND\na.TX -- ta.D\nx: Terminal(1000000baud)\nx.GND -- GND\nx.RX -- tb.R\n";
+    let (shown, _) = with_terminal(&board, harness, "at 1ms send a \"over the pair\"");
+    assert_eq!(shown, "over the pair");
+    // Edges do not go through, and that is said.
+    let turned = harness.replace("a.TX -- ta.D", "x.TX -- ta.D");
+    let (_, heard) = with_terminal(&board, &turned, "at 1ms send x \"U\"");
+    assert!(heard["ta"][0].starts_with("FAULT edges come here"), "{heard:?}");
+    // Turned over.
+    let swapped = board.replace("ta.A -- tb.A", "ta.A -- tb.B").replace("ta.B -- tb.B", "ta.B -- tb.A");
+    let (shown, _) = with_terminal(&swapped, harness, "at 1ms send a \"over the pair\"");
+    assert_ne!(shown, "over the pair");
+}
+
+/// In `exact` the bits are on the wire: who listens notices nothing, and an oscilloscope sees them.
+#[test]
+fn exact_puts_the_bits_on_the_wire() {
+    let harness = PAIR.replace("@A", "115200baud").replace("@B", "115200baud") + "\n" + CROSSED;
+    let (d, image) = build("", &harness, "at 1ms send a \"Uz\"\nat 1ms send b \"!\"");
+    let sc = &d.scenarios[0];
+    let edges_of = |fidelity| {
+        let options = SessionOptions { fidelity, nodes: 1, chain: None };
+        let mut s = Session::start(&image, &d, &options).unwrap();
+        let r = run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap();
+        let net = d.parts[d.part_by_path("a").unwrap()].pins[0].unwrap();
+        (notes(&r), r.nodes[0].nets[net].edges)
+    };
+    let ((fast, quiet), (exact, loud)) = (edges_of(Fidelity::Fast), edges_of(Fidelity::Exact));
+    assert_eq!(fast, exact);
+    // 0x55 has ten edges with start and stop; 0x7a = 0111 1010 from the end 0 01011110 1 six.
+    assert_eq!((quiet, loud), (1, 1 + 10 + 6));
 }
 
 /// The checksum of a token or of data as polynomials divide it, USB 2.0, 8.3.5.

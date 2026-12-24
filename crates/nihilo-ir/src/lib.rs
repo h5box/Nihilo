@@ -15,6 +15,7 @@ mod design;
 mod diag;
 pub mod gear;
 mod layout;
+pub mod machine;
 mod part;
 mod plastic;
 mod report;

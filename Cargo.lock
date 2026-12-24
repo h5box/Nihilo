@@ -640,6 +640,7 @@ name = "nihilo-motion"
 version = "0.1.0"
 dependencies = [
  "nihilo-ir",
+ "nihilo-lang",
  "nihilo-native",
  "serde",
  "serde_json",

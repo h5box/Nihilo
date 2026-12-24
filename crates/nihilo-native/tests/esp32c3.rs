@@ -72,7 +72,7 @@ fn simulated(name: &str, device: &str, program: &str) -> (String, Vec<String>, V
     let said = report.nodes[0].consoles["term"].clone();
     let log = fake::log(&report.nodes[0]);
     assert!(report.passed, "{said}\n{:#?} {log:#?}", report.checks);
-    (said, log, nihilo_native::build_firmware(&p, &d).unwrap().unwrap().image)
+    (said, log, nihilo_native::build_firmware(&p, &d).unwrap().remove(0).image)
 }
 
 /// The mode of the start is another: nothing in the emulator pulls IO8 up.
@@ -190,7 +190,7 @@ fn keeps_settings_in_the_emulator() {
     std::fs::create_dir_all(&p.root).unwrap();
     std::fs::write(p.root.join("main.c"), include_str!("esp32c3/store.c")).unwrap();
     p.manifest.device.firmware = vec!["main.c".into()];
-    let image = nihilo_native::build_firmware(&p, &fake::compile(&p)).unwrap().unwrap().image;
+    let image = nihilo_native::build_firmware(&p, &fake::compile(&p)).unwrap().remove(0).image;
     if !Path::new(EMULATOR).exists() {
         eprintln!("skipped: {EMULATOR} is not installed");
         return;

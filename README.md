@@ -134,6 +134,7 @@ nihilo view
 | `crates/` | 编译器本身，分工见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | `registry/` | 元件包：电气类型、封装、价格、仿真模型、固件驱动 |
 | `examples/sentinel/` | 样例设备 |
+| `examples/lever/` | 样例整机：两块板、一根线、一个关节 |
 | `docs/` | 语言、架构、工厂规则、物理模型、诊断代码、现状 |
 
 ```bash

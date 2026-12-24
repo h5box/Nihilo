@@ -51,15 +51,20 @@ pub fn identity(d: &Design) -> String {
     hash(all.iter().map(Vec::as_slice))[..32].to_string()
 }
 
-/// Part with the microcontroller, if there is one.
-pub fn mcu(d: &Design) -> Result<Option<PartId>, Diag> {
-    let is_mcu = |p: &PartId| d.def(*p).behavior.as_ref().is_some_and(|b| matches!(b.kind, BehaviorKind::Mcu(_)));
-    let mut all = (0..d.parts.len()).filter(is_mcu);
-    let first = all.next();
-    match all.next() {
-        Some(second) => Err(Diag::error("C050", "only one microcontroller per device is supported").about(&d.parts[second].path)),
-        None => Ok(first),
-    }
+/// What the functions that translated code calls of a controller's model begin with.
+pub fn soc(d: &Design, chip: PartId) -> Option<String> {
+    let m = Model::of(d, chip)?;
+    let twin = d.mcus().filter_map(|other| Model::of(d, other)).any(|other| other.symbol == m.symbol && other != m);
+    Some(if twin { m.own_symbol } else { m.symbol })
+}
+
+/// Header in front of the model of a controller, if another type with functions of the same names
+/// is on the board.
+pub fn soc_names(d: &Design, m: &Model) -> String {
+    let twin =
+        d.mcus().filter(|chip| Model::of(d, *chip).as_ref() == Some(m)).find_map(|chip| soc(d, chip)).filter(|name| *name != m.symbol);
+    let define = |f| twin.iter().map(move |name| format!("#define {}_{f} {name}_{f}\n", m.symbol));
+    ["read", "write", "csr", "event", "ram"].into_iter().flat_map(define).collect()
 }
 
 /// Number and definition of a stimulus. They are counted through all parts.
@@ -73,7 +78,6 @@ pub fn knob<'d>(d: &'d Design, part: PartId, name: &str) -> Option<(usize, &'d S
 /// One C file. The same text for designs that differ in values only.
 pub fn source(d: &Design) -> Result<String, Diag> {
     let mut t = Tables::new(d);
-    let mcu = mcu(d)?;
     for (id, part) in d.parts.iter().enumerate() {
         t.part(id, part);
     }
@@ -109,8 +113,8 @@ pub fn source(d: &Design) -> Result<String, Diag> {
     table("bool nh_fixed[]", &(0..nets).map(|n| fixed(n).to_string()).collect::<Vec<_>>(), "0");
     table("bool nh_loaded[]", &(0..nodes).map(|n| t.loaded.contains(&n).to_string()).collect::<Vec<_>>(), "0");
     table("int nh_binds[]", &t.binds, "0");
-    let mcu = mcu.map_or("-1".to_string(), |p| p.to_string());
-    let _ = writeln!(out, "\nconst nh_board_info nh_board = {{\"{}\", {counts}, {mcu}}};", identity(d));
+    table("int nh_chips[]", &d.mcus().map(|p| p.to_string()).collect::<Vec<_>>(), "-1");
+    let _ = writeln!(out, "\nconst nh_board_info nh_board = {{\"{}\", {counts}, {}}};", identity(d), d.mcus().count());
     Ok(out)
 }
 
@@ -207,8 +211,9 @@ impl<'a> Tables<'a> {
         let address = model.as_ref().map_or("NULL".to_string(), |m| format!("&{m}"));
         let ports = self.ports.len() - first_port;
         let talkers = self.talkers.len() - first_talker;
+        let core = self.d.mcus().position(|chip| chip == id).map_or("-1".to_string(), |core| core.to_string());
         self.parts.push(format!(
-            "{{{}, {address}, {supplied}, {columns}, {first_port}, {ports}, {first_talker}, {talkers}}}",
+            "{{{}, {address}, {supplied}, {columns}, {first_port}, {ports}, {first_talker}, {talkers}, {core}}}",
             quoted(&part.path)
         ));
         if let Some(m) = model.filter(|m| !self.models.contains(m)) {
