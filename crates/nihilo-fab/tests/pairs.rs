@@ -224,3 +224,51 @@ fn what_cannot_be_a_pair() {
         assert!(drc(&d, &l).0.iter().any(|f| f.code == "F023"), "{name}");
     }
 }
+
+/// A cable of 15 contacts, 0.5 mm apart, and a chip with the same row, as a camera has them: three
+/// pairs with ground between all of them. `turned` has the row of the chip the other way round.
+fn camera(turned: bool, places: &str) -> Design {
+    let source = "source { mpn \"any\"; by-hand; price 0.1USD; as-of \"2026-12-24\" }";
+    let row = |name: &str, back: bool| {
+        let pads: String = (1..=15)
+            .map(|k| {
+                let x = 0.5 * (k as f64 - 8.0) * if back { -1.0 } else { 1.0 };
+                format!("pad {k} rect 0.3mm x 1.2mm at {x}mm 1.5mm\n")
+            })
+            .collect();
+        let pins: String = (1..=15)
+            .map(|k| match (k <= 10, k % 3) {
+                (true, 1) => format!("pin {k} G{k} passive\n"),
+                (true, 2) => format!("pin {k} N{} passive\n", k / 3),
+                (true, _) => format!("pin {k} P{} passive\n", k / 3 - 1),
+                _ => format!("pin {k} S{k} passive\n"),
+            })
+            .collect();
+        format!(
+            "part {name} {{\nclass other\nbrief \"Row\"\n{pins}{source}\nfootprint \"{name}\" {{ {pads} courtyard 9mm x 6mm }}\nbody 8mm x 3mm x 1mm leads 0.5mm\n}}\n"
+        )
+    };
+    let mut wires = String::new();
+    for i in 0..3 {
+        wires += &format!("net P{i}\nnet N{i}\na.P{i} -- P{i}\nb.P{i} -- P{i}\na.N{i} -- N{i}\nb.N{i} -- N{i}\npair P{i} N{i} 100ohm\n");
+    }
+    (0..4).for_each(|i| wires += &format!("a.G{0} -- GND\nb.G{0} -- GND\n", 3 * i + 1));
+    (11..15).for_each(|k| wires += &format!("a.S{k} -- r{k}: Res(22) -- b.S{k}\n"));
+    wires += "V33 -- a.S15\nV33 -- b.S15\nV33 -- c1: Cap(100nF) -- GND\nV33 -- c2: Cap(1uF) -- GND\n";
+    let source = format!(
+        "use passive\n{}{}\ndevice Eye {{\nnet V33 3.3V\nnet GND ground\na: Cable\nb: Chip\n{wires}\nboard {{ size 40mm x 40mm; test-points none; layers 4\n{places} }}\n}}",
+        row("Cable", false),
+        row("Chip", turned)
+    );
+    let mut project = Project::detached();
+    project.overlay.insert("hw/main.nhl".into(), source);
+    let c = compile(&project);
+    c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
+}
+
+#[test]
+fn three_pairs_of_a_camera() {
+    right_for_kicad("camera", &camera(true, "place a at 20mm 8mm; place b at 20mm 30mm rot 180deg"));
+    right("camera-aside", &camera(true, "place a at 14mm 8mm; place b at 26mm 30mm rot 180deg"));
+    right("camera-free", &camera(true, "place a at 20mm 8mm"));
+}

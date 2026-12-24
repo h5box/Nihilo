@@ -72,8 +72,9 @@ way there:
   Their pads have to stand at a multiple of 45 degrees. The arrangement turns
   the parts at both ends towards each other, puts a protector with contacts on two sides between them and
   keeps others out of the straight way. Of 24 boards with a USB plug, a protector and a chip, of which
-  16 left the turn or the place to the placer, all pairs came out as asked. Several pairs side by side, as
-  of a camera or a display, have not been tried. In a gap for equal length, at a via
+  16 left the turn or the place to the placer, all pairs came out as asked. Three pairs side by side
+  between two rows of contacts 0.5 mm apart, as of a camera, did so on three of three boards. The two of a
+  pair are made equally long, pairs among each other are not. In a gap for equal length, at a via
   and in front of pads the impedance is another one; how much is not calculated.
 - `examples/brain` carries a computer that runs Linux. What stands in for that writes registers on the
   wires; Linux itself, its drivers, and what the module does with its high frequencies are not simulated.
