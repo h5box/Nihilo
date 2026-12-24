@@ -158,6 +158,36 @@ silent or reports a fault, when the supply sags, when USB is pulled in motion an
 opens. It runs on the host against simulated servos. The board itself is still missing. Whether the
 program on the computer still lives it cannot tell: an arm whose program has crashed holds its last goal.
 
+## Bodies and joints
+
+There is an engine for links and joints, and robot descriptions in MJCF and URDF can be read and written,
+but no command, no source and no scenario uses them yet.
+
+- Reduced joints have been fitted to servos computed in tests, not yet to a board with its firmware. They know no
+  dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond
+  that shows as the distance that is reported with it.
+- A film of the poses over time can be made, but no page shows it yet.
+- Links pass through each other, the table and the floor, except where pads and blocks were given: balls and corners
+  against boxes and the ground, at most 32 contacts at a time. Edges do not meet edges, two round things do not meet, and a
+  corner beside a block does not see it. No robot description brings pads along, and none is written out with them.
+  The force of a blow depends on the step, and friction begins one step after the first touch.
+- A pad takes the way out through the nearest side of a block. One that presses at its very edge can slip off to the other side.
+- Which links would touch in a pose can be asked, but only of the simple solids of the description, not of its
+  meshes, and neighbours on one joint are left out. How far a joint can turn is looked at every degree or
+  millimetre: something thinner can be missed.
+- The hardest pose to hold, the reach and the angles for a place are searched from 65 starts. A better one that none
+  of them leads to stays unknown. The hardest pose and the reach do not care whether links touch there.
+- Trees only. No closed chains, no ball joints, no cables that pull, no soft bodies, no resistance of
+  the air. At most 64 links.
+- A stop is as good as rigid and does not bounce, so the force of a blow is not the real one.
+- Friction of a gear follows the torque of the step before. Friction does not depend on temperature, and is
+  the same at rest as in motion.
+- The rotor counts as inertia about the axis of its joint; that it also turns with the link which
+  carries it, like a gyroscope, is left out, as MuJoCo does.
+- Something that tumbles freely loses energy with the step: 0.4 % in half a second at 8 rad/s and
+  0.1 ms.
+- The numbers of the SO-101 are those of its published description. Nobody here has weighed one.
+
 ## Attacks and production test
 
 `redteam` does to a device what its connectors, supplies, buses, tolerances and stimuli allow.
