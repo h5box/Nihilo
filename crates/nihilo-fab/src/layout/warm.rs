@@ -1,5 +1,6 @@
 //! Whether the copper that came out carries what the source says of a net.
 
+use super::demands::Most;
 use super::place::contact_mm2;
 use nihilo_ir::*;
 use nihilo_physics::{findings, rail_drop};
@@ -10,7 +11,7 @@ const FEW: usize = 6;
 /// What the rule of the product (P003) refuses if all of the current of a net goes from one of its
 /// contacts to another, one finding for each such way, the warmest place first. Nobody says between which it flows, so all count but
 /// capacitors, through which none flows for good.
-pub fn too_warm(d: &Design, l: &Layout) -> Vec<Diag> {
+pub fn too_warm(d: &Design, most: &[Most], l: &Layout) -> Vec<Diag> {
     let heavy = d.nets.iter().enumerate().filter(|(n, _)| *n != d.ground);
     let mut out = Vec::new();
     for (net, amps) in heavy.filter_map(|(n, net)| Some((n, net.class.amps?))) {
@@ -31,6 +32,12 @@ pub fn too_warm(d: &Design, l: &Layout) -> Vec<Diag> {
         let from = if stops.len() > FEW { 1 } else { stops.len() };
         for (i, a) in stops.iter().enumerate().take(from) {
             for b in &stops[i + 1..] {
+                // A run tells more: no more than one part gives and the other takes.
+                let through = |r: PinRef| most.iter().find(|m| (m.net, m.part) == (net, r.part)).map_or(0.0, |m| m.amps);
+                let amps = if most.iter().any(|m| m.net == net) { amps.min(through(a.1)).min(through(b.1)) } else { amps };
+                if amps == 0.0 {
+                    continue;
+                }
                 let mut rails = rail_drop(&alone, l, &[(a.1, -amps), (b.1, amps)]);
                 rails.retain(|r| r.net == net);
                 let report = PhysicsReport { rails, ..PhysicsReport::default() };

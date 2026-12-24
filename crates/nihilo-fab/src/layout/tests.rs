@@ -4,7 +4,7 @@ use super::*;
 
 fn bytes(d: &Design, seed: u64, threads: usize) -> String {
     let o = LayoutOptions { seed, effort: 3 };
-    let l = layout_on(d, &o, threads, &mut |_| {}).unwrap_or_else(|e| panic!("{e:?}"));
+    let l = layout_on(d, &[], &o, threads, &mut |_| {}).unwrap_or_else(|e| panic!("{e:?}"));
     serde_json::to_string(&l).unwrap()
 }
 
@@ -29,7 +29,7 @@ fn results_come_in_order() {
 
 #[test]
 fn connections_count_before_wishes_and_wishes_before_length() {
-    let s = |unrouted, faults, missed, untidy, length| Score { unrouted, warm: 0, faults, missed, untidy, length };
+    let s = |unrouted, faults, missed, untidy, length| Score { unrouted, warm: 0.0, faults, missed, untidy, length };
     let order =
         [s(0, 0, 0, 0, 90.0), s(0, 0, 0, 0, 100.0), s(0, 0, 0, 1, 50.0), s(0, 0, 1, 0, 40.0), s(0, 1, 0, 0, 30.0), s(1, 0, 0, 0, 10.0)];
     assert!(order.windows(2).all(|w| w[0] < w[1]));
@@ -54,8 +54,8 @@ fn a_race_ends_as_if_all_were_finished() {
             (f.missed, f.untidy) = (missed, untidy);
         }
         let (some, others) = marked.split_at(2);
-        let best = race(&d, 2, race(&d, 2, None, some), others).unwrap();
-        let all = marked.iter().map(|f| Attempt::finish(&d, f));
+        let best = race(&d, &[], 2, race(&d, &[], 2, None, some), others).unwrap();
+        let all = marked.iter().map(|f| Attempt::finish(&d, &[], f));
         let expected = all.reduce(|a, b| if b.score < a.score { b } else { a }).unwrap();
         assert_eq!((best.found.seed, best.score), (expected.found.seed, expected.score), "{case:?}");
     }

@@ -628,7 +628,12 @@ it only outwards. Large ceramic capacitors keep away from edge and screws (F028)
 nets whose `amps` need an area cost more by the millimetre, and so does what the pads of others
 take from their width. Whether the copper is wide enough shows only once it is there: `layout`
 sends the stated current from every contact of such a net to every other but capacitors, asks the
-rule of P003, and tries twelve more arrangements at most while one gets too warm.
+rule of P003, and tries twelve more arrangements at most while one gets too warm, the coolest of
+which stays. Where the source states nothing, the runs do: `nihilo_physics::demands` finds what flows
+in them, `Shown` turns it into `amps` of the net and the most that each part gives or takes, and
+from the layout on the design of `fab` and `view` states these currents, so that the rules, KiCad
+and the report see the same as the router. The amperes are rounded up to two digits: a run that
+differs a little gives the same board. `fab --draft` runs nothing, knows only `amps`, and says so.
 
 If the best attempt leaves a few connections open, `layout` searches again with two, three and
 four and a half times the room between parts until none is open. Such a board takes several times

@@ -47,7 +47,12 @@ way there:
   the slowest took five times as long as before, all together 1.8 times. If nothing helps, the board
   with the fewest warm ways is kept and F029 names the warmest place. Nobody says between which
   parts a stated current flows, so all of it is sent from every large contact to every other,
-  which asks for more copper than most boards need.
+  which asks for more copper than most boards need. Where only the runs know the currents, no more
+  goes that way than each part gives or takes. Of boards with two bridges and a load of 15 A
+  between them on 60 x 50 mm, transistors of 5 x 6 mm, neither currents nor widths in the source, all
+  four on four layers of 70 um kept within 30 K and two of four on two layers. With 35 um one of
+  eight did, the others got 32 to 53 K warmer. On two of the sixteen an area came
+  0.13 mm close to another (F010). `crates/nihilo-fab/tests/shown.rs` makes them.
   `crates/nihilo-fab/tests/power.rs` makes such boards. KiCad's
   project has the distances by voltage as rules, but not the pairs, whose names KiCad wants to end
   in P and N. What a machine of several boards costs can be calculated (`machine_cost`), but no

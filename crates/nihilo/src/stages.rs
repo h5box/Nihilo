@@ -4,7 +4,7 @@ use crate::check::{checked, save_lock};
 use crate::package::{Source, sha256};
 use crate::solids::{self, Made};
 use crate::{Context, Outcome};
-use nihilo_fab::LayoutOptions;
+use nihilo_fab::{LayoutOptions, Shown};
 use nihilo_ir::*;
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lab::{RedteamOptions, Watch, play};
@@ -176,8 +176,8 @@ pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> 
     Ok(r)
 }
 
-/// The layout of the device, unless it was made before.
-pub fn laid_out(s: &Sound, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, Diags> {
+/// The layout of the device with room for what the runs have shown, unless it was made before.
+pub fn laid_out(s: &Sound, shown: &Shown, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, Diags> {
     let store = Kept::new(&s.project, "layout");
     let d = Design {
         scenarios: Vec::new(),
@@ -187,12 +187,12 @@ pub fn laid_out(s: &Sound, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, D
         limits: Limits::default(),
         ..s.design.clone()
     };
-    let name = kept::name(&[&kept::device(&d), &format!("{o:?}")]);
+    let name = kept::name(&[&kept::device(&d), &format!("{o:?} {shown:?}")]);
     if let Some(l) = store.get(&name) {
         return Ok(l);
     }
     w.say("placing and routing the board");
-    let l = nihilo_fab::layout_telling(&s.design, o, &mut |what| w.say(what))?;
+    let l = nihilo_fab::layout_for(&s.design, shown, o, &mut |what| w.say(what))?;
     store.put(&name, &l);
     Ok(l)
 }

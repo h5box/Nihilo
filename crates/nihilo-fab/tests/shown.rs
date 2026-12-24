@@ -1,0 +1,133 @@
+//! Boards of which the source says no current: the runs show it, and the board has to carry it.
+
+#[path = "route/boards.rs"]
+#[allow(dead_code)]
+mod boards;
+
+use nihilo_fab::{LayoutOptions, Shown, drc, layout_for};
+use nihilo_ir::*;
+use nihilo_physics::{demands, findings, rails, shunts};
+
+const AMPS: f64 = 15.0;
+
+/// Two bridges at 12 V with a load between them, a shunt of 2 mohm below each and an amplifier that
+/// listens to both. Nothing in it says how much flows or how wide a track has to be.
+fn bridges(layers: u8, copper_um: u32) -> Design {
+    let part = |name: &str, class: &str, body: &str| format!("part {name} {{\nclass {class}\nbrief \"{name}\"\n{body}\n}}\n");
+    let parts = [
+        part(
+            "Shunt",
+            "resistor",
+            "pin 1 A passive\npin 2 B passive\nthrough A B\nmodel { resistor r A B ohms 2mohm }\nfootprint \"R2512\" {\npad 1 rect 1.6mm x 3.4mm at -2.9mm 0mm\npad 2 rect 1.6mm x 3.4mm at 2.9mm 0mm\n}\nbody 6.3mm x 3.2mm x 0.6mm color \"#202020\"",
+        ),
+        part(
+            "Wire",
+            "connector",
+            "pin 1 P passive\nfootprint \"WIRE\" {\npad 1 tht circle 5mm x 5mm at 0mm 0mm drill 2.5mm\n}\nbody 4mm x 4mm x 2mm leads 3mm color \"#a0a0a0\"",
+        ),
+        part(
+            "Tank",
+            "capacitor",
+            "pin 1 P passive\npin 2 N passive\nmodel { capacitor c P N farads 470uF }\nfootprint \"CAP-D10\" {\npad 1 tht circle 2mm x 2mm at -2.5mm 0mm drill 1mm\npad 2 tht circle 2mm x 2mm at 2.5mm 0mm drill 1mm\n}\nbody 10mm x 10mm x 12mm leads 3mm color \"#202020\"",
+        ),
+        part(
+            "Amp",
+            "logic",
+            "pin 1 OUT0 passive\npin 2 N0 analog\npin 3 P0 analog\npin 4 GND ground\npin 5 P1 analog\npin 6 N1 analog\npin 7 OUT1 passive\npin 8 VCC power-in\nfootprint \"SOIC-8\" {\npad 1 rect 0.6mm x 1.55mm at -1.905mm 2.7mm\npad 2 rect 0.6mm x 1.55mm at -0.635mm 2.7mm\npad 3 rect 0.6mm x 1.55mm at 0.635mm 2.7mm\npad 4 rect 0.6mm x 1.55mm at 1.905mm 2.7mm\npad 5 rect 0.6mm x 1.55mm at 1.905mm -2.7mm\npad 6 rect 0.6mm x 1.55mm at 0.635mm -2.7mm\npad 7 rect 0.6mm x 1.55mm at -0.635mm -2.7mm\npad 8 rect 0.6mm x 1.55mm at -1.905mm -2.7mm\n}\nbody 5mm x 4mm x 1.5mm leads 1mm color \"#202020\"",
+        ),
+    ]
+    .concat();
+    let mut s = String::from(
+        "net VBUS 12V\nnet V3 3.3V\nnet GND ground\nin: Wire\nin.P -- VBUS\nback: Wire\nback.P -- GND\nbulk: Tank\nbulk.P -- VBUS\nbulk.N -- GND\n\
+         u: Amp\nu.VCC -- V3\nu.GND -- GND\nV3 -- cu: Cap(100nF) -- GND\nk: Header4\nm: Header4\nk.P1 -- V3\nk.P2 -- GND\nk.P3 -- u.OUT0\nk.P4 -- u.OUT1\n",
+    );
+    for i in 0..2 {
+        s += &format!("net PH{i}\nnet LOW{i}\nh{i}: Bsc014n04ls\nl{i}: Bsc014n04ls\nr{i}: Shunt\nw{i}: Wire\nw{i}.P -- PH{i}\n");
+        s += &format!("h{i}.D -- VBUS\nh{i}.S -- PH{i}\nl{i}.D -- PH{i}\nl{i}.S -- LOW{i}\nr{i}.A -- LOW{i}\nr{i}.B -- GND\n");
+        s += &format!("m.P{} -- rh{i}: Res(22) -- h{i}.G\nm.P{} -- rl{i}: Res(22) -- l{i}.G\n", 1 + 2 * i, 2 + 2 * i);
+        s += &format!("u.P{i} -- LOW{i}\nu.N{i} -- GND\nsense u.P{i} at r{i}.A\nsense u.N{i} at r{i}.B\n");
+        s += &format!("VBUS -- ca{i}: Cap(100nF) -- GND\n");
+    }
+    let board = format!(
+        "board {{ size 60mm x 50mm; corner 1mm; test-points none; layers {layers}; copper {copper_um}um\nplace k edge left; place m edge left }}"
+    );
+    boards::device(&format!("use passive, connector/header, transistor/mosfet\n{parts}\ndevice T {{\n{s}\n{board}\n}}"))
+}
+
+/// The load is driven one way and the other.
+fn runs(d: &Design) -> Vec<SimReport> {
+    let one = |on: [&str; 3]| {
+        let mut node = NodeReport {
+            parts: vec![PartStress::default(); d.parts.len()],
+            nets: vec![NetStress::default(); d.nets.len()],
+            ..NodeReport::default()
+        };
+        for path in on {
+            node.parts[d.part_by_path(path).unwrap()].avg_amps = AMPS;
+        }
+        SimReport {
+            scenario: on.concat(),
+            fidelity: Fidelity::Exact,
+            passed: true,
+            seconds: 5.0,
+            host_seconds: 0.0,
+            checks: Vec::new(),
+            nodes: vec![node],
+        }
+    };
+    vec![one(["h0", "l1", "r1"]), one(["h1", "l0", "r0"])]
+}
+
+/// What is wrong with the board that comes out, by the rules and by the physics.
+fn wrong(layers: u8, copper_um: u32, seed: u64) -> Vec<String> {
+    let d = bridges(layers, copper_um);
+    let runs = runs(&d);
+    let shown = Shown::by(&d, &demands(&d, &runs));
+    let of = |name: &str| shown.nets.iter().find(|(n, _)| d.nets[*n].name == name).map(|x| x.1);
+    assert_eq!(["VBUS", "PH0", "PH1", "LOW0", "LOW1", "V3"].map(of), [Some(AMPS), Some(AMPS), Some(AMPS), Some(AMPS), Some(AMPS), None]);
+    let start = std::time::Instant::now();
+    let l = layout_for(&d, &shown, &LayoutOptions { seed, effort: 1 }, &mut |_| {}).unwrap_or_else(|e| panic!("{}", e.0[0].message));
+    let report = PhysicsReport { rails: rails(&d, &l, &runs), shunts: shunts(&d, &l, &runs), ..PhysicsReport::default() };
+    assert_eq!(report.shunts.len(), 2, "somebody listens to both");
+    let errors: Vec<String> = report.shunts.iter().map(|s| format!("{:.2} %", 100.0 * s.error())).collect();
+    println!(
+        "{layers} layers, {copper_um} um, {seed}: {} open, shunts {}, {:.0} s",
+        l.unrouted.len(),
+        errors.join(" "),
+        start.elapsed().as_secs_f64()
+    );
+    // The rules judge what was laid for these currents. Without them they ask for spokes.
+    let blind = drc(&d, &l).0;
+    assert!(blind.iter().any(|f| f.code == "F017" && f.message.contains("VBUS")), "{blind:?}");
+    let mut found = drc(&shown.stated(&d), &l);
+    found.extend(findings(&d, &report));
+    let bad = |f: &Diag| f.severity == Severity::Error || f.code == "P008";
+    found.0.into_iter().filter(bad).map(|f| format!("{} {}", f.code, f.message)).collect()
+}
+
+/// The copper gets no more than 30 K warmer than the board (P003), and what it adds to the voltage
+/// of the shunts is too little to speak of (P008).
+#[test]
+fn a_run_tells_what_flows() {
+    std::thread::scope(|s| {
+        for (layers, seed) in [(2, 2), (4, 0)] {
+            s.spawn(move || {
+                let found = wrong(layers, 70, seed);
+                assert!(found.is_empty(), "{layers} layers: {found:#?}");
+            });
+        }
+    });
+}
+
+/// `cargo test --release --test shown more -- --ignored --nocapture`
+#[test]
+#[ignore = "takes minutes; run it by hand after changes"]
+fn more() {
+    for layers in [2, 4] {
+        for copper_um in [35, 70] {
+            for seed in 0..4 {
+                wrong(layers, copper_um, seed).iter().for_each(|f| println!("     {f}"));
+            }
+        }
+    }
+}

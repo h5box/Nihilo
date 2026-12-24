@@ -2,7 +2,7 @@
 
 use crate::stages::{Played, Sound, built, laid_out, played};
 use crate::view;
-use nihilo_fab::LayoutOptions;
+use nihilo_fab::{LayoutOptions, Shown};
 use nihilo_ir::*;
 use nihilo_lab::Watch;
 use nihilo_mech::{Enclosure, Solid, enclosure};
@@ -64,15 +64,19 @@ impl Known {
     }
 
     /// The board, what is made of plastic, what one device costs, and what the runs mean
-    /// for this board.
-    pub fn lay_out(&mut self, s: &Sound, o: &LayoutOptions, w: &mut Watch) {
+    /// for this board. From then on the design states the currents that the runs have shown where
+    /// the source says none: the rules, KiCad and the report judge what was laid for them.
+    pub fn lay_out(&mut self, s: &mut Sound, o: &LayoutOptions, w: &mut Watch) {
+        let shown = Shown::by(&s.design, &nihilo_physics::demands(&s.design, &self.runs));
+        self.layout = take(laid_out(s, &shown, o, w), &mut self.found);
+        // What the source says itself. The rest is judged by the runs, below.
+        self.found.extend(self.layout.as_ref().map(|l| nihilo_fab::remarks(&s.design, l)).unwrap_or_default());
+        s.design = shown.stated(&s.design);
         let d = &s.design;
-        self.layout = take(laid_out(s, o, w), &mut self.found);
         let layout = self.layout.as_ref();
         if let Some(l) = layout {
             w.say("checking the board");
             self.found.extend(nihilo_fab::drc(d, l));
-            self.found.extend(nihilo_fab::remarks(d, l));
             self.enclosure = take(enclosure(d, l), &mut self.found).flatten();
             let plastic = self.enclosure.iter().flat_map(printed).map(Solid::volume).sum::<f64>() / MM3_PER_CM3;
             let cost = nihilo_fab::cost(d, l, plastic, d.limits.quantity);

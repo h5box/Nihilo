@@ -10,7 +10,7 @@ mod boards;
 #[allow(dead_code)]
 mod paper;
 
-use nihilo_fab::{LayoutOptions, drc, layout, layout_telling, remarks, route};
+use nihilo_fab::{LayoutOptions, Shown, drc, layout, layout_for, remarks, route};
 
 use nihilo_ir::*;
 use std::path::Path;
@@ -147,7 +147,7 @@ fn what_does_not_fit_is_told() {
     let try_with = |amps: f64| {
         let d = bridge(2, 1, amps, false);
         let mut said = Vec::new();
-        let l = layout_telling(&d, &LayoutOptions { seed: 0, effort: 1 }, &mut |what| said.push(what.to_string())).unwrap();
+        let l = layout_for(&d, &Shown::default(), &LayoutOptions { seed: 0, effort: 1 }, &mut |what| said.push(what.to_string())).unwrap();
         let warm = remarks(&d, &l).0.into_iter().find(|f| f.code == "F029");
         (said, warm.map(|f| (f.severity, f.message)))
     };

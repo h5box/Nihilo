@@ -105,7 +105,7 @@ impl Fab {
             let text = format!("{path} has no firmware: the factory would get a device with an empty chip");
             k.found.push(Diag::error("C050", text).about(path).help("list its C files in nihilo.toml: `nihilo explain C050` shows how"));
         }
-        let done = stages(&s, &options, &mut k, &mut ctx.watch()).is_some();
+        let done = stages(&mut s, &options, &mut k, &mut ctx.watch()).is_some();
         s.answered(&k.runs, k.physics.is_some());
         // The compiler read the source before its state was taken, and some stages read the
         // firmware anew. All of them must have seen what is packed.
@@ -137,8 +137,7 @@ impl Fab {
 
 /// Every stage that can say something, cheap ones first. None when a stage could
 /// not be reached.
-fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<()> {
-    let d = &s.design;
+fn stages(s: &mut Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<()> {
     // Without a promise there is nothing to keep, and without firmware nothing that runs.
     if !k.found.has_errors() {
         k.simulate(s, Fidelity::Exact, w);
@@ -152,6 +151,7 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     }
 
     // The long ones, once everything else is fine.
+    let (s, d) = (&*s, &s.design);
     let layout = k.layout.as_ref()?;
     let attacks = take(attacked(s, k.image.as_ref()?, &RedteamOptions::default(), w), &mut k.found)?;
     k.found.extend(redteam::findings(&attacks));
@@ -200,9 +200,9 @@ fn packed(s: Sound, mut k: Known, source: &Source) -> Done {
 }
 
 /// The board alone.
-fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
+fn draft(mut s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     let mut k = Known::default();
-    k.lay_out(&s, o, w);
+    k.lay_out(&mut s, o, w);
     let (Some(l), Some(cost)) = (&k.layout, &k.cost) else { return s.outcome(k.found) };
     let mut b = board(&s.design, l);
     b["cost"] = json!(cost);
@@ -218,6 +218,11 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
         l.unrouted.len()
     );
     text.push_str(&report::size_and_cost(&s.design, cost, k.enclosure.is_some()));
+    if !s.design.scenarios.is_empty() {
+        text.push_str(
+            "nothing was simulated: large currents have room only where `amps` states them, and `nihilo fab` may place parts otherwise\n",
+        );
+    }
     let images = pictures(&s.design, l, true);
     if let Some(paths) = take(crate::stages::write_all(&s.project, "draft", &images), &mut k.found) {
         let paths: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();

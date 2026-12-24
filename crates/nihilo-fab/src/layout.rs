@@ -1,6 +1,7 @@
 //! Places parts, routes connections, pours ground, puts letters where there is
 //! room.
 
+mod demands;
 mod letters;
 mod place;
 mod pour;
@@ -8,11 +9,13 @@ mod remarks;
 mod route;
 mod warm;
 
+pub use demands::Shown;
 pub use remarks::remarks;
 pub use route::route;
 
 use crate::drc::drc;
-use nihilo_ir::{Design, Diags, Layout, Track};
+use demands::Most;
+use nihilo_ir::{Design, Diags, Layout, Track, Unit, format_si};
 use place::{Found, Placer, Random};
 use std::num::NonZero;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -33,12 +36,19 @@ impl Default for LayoutOptions {
 /// Fails only when the parts do not fit. Connections it cannot make are listed
 /// in `unrouted`.
 pub fn layout(d: &Design, o: &LayoutOptions) -> Result<Layout, Diags> {
-    layout_telling(d, o, &mut |_| {})
+    layout_for(d, &Shown::default(), o, &mut |_| {})
 }
 
-/// The same, and `say` hears why it takes longer than usual.
-pub fn layout_telling(d: &Design, o: &LayoutOptions, say: &mut dyn FnMut(&str)) -> Result<Layout, Diags> {
-    layout_on(d, o, std::thread::available_parallelism().map_or(1, NonZero::get), say)
+/// The same with room for currents that a run has shown where the source states
+/// none. `say` hears of them, and why it takes longer than usual.
+pub fn layout_for(d: &Design, shown: &Shown, o: &LayoutOptions, say: &mut dyn FnMut(&str)) -> Result<Layout, Diags> {
+    let threads = std::thread::available_parallelism().map_or(1, NonZero::get);
+    let with = shown.stated(d);
+    if !shown.nets.is_empty() {
+        let each = shown.nets.iter().map(|(n, amps)| format!("{} {}", d.nets[*n].name, format_si(*amps, Unit::Ampere)));
+        say(&format!("room for currents that the scenarios showed: {}", each.collect::<Vec<_>>().join(", ")));
+    }
+    layout_on(&with, &shown.most, o, threads, say)
 }
 
 /// So many times the usual room between parts, tried one after the other while connections
@@ -52,7 +62,7 @@ const COOLER: usize = 3;
 const BATCH: usize = 4;
 
 /// The number of threads changes the time it takes and nothing else.
-fn layout_on(d: &Design, o: &LayoutOptions, threads: usize, say: &mut dyn FnMut(&str)) -> Result<Layout, Diags> {
+fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, threads: usize, say: &mut dyn FnMut(&str)) -> Result<Layout, Diags> {
     let mut placer = Placer::new(d)?;
     let effort = o.effort.max(1) as usize;
     let seed = |k: usize| Random::new(Random::new(o.seed).next() ^ k as u64).next();
@@ -74,7 +84,7 @@ fn layout_on(d: &Design, o: &LayoutOptions, threads: usize, say: &mut dyn FnMut(
             return Err(why);
         }
     }
-    let mut best = race(d, threads, None, &first).expect("one of them has no clashes");
+    let mut best = race(d, most, threads, None, &first).expect("one of them has no clashes");
     // Parts that stand as close as the length of their wires wants may leave no way for them.
     // Where many are missing that is not the reason, and every attempt takes long.
     let pads = d.nets.iter().enumerate().filter(|(n, _)| *n != d.ground).map(|(_, n)| n.pins.len()).sum::<usize>();
@@ -88,25 +98,25 @@ fn layout_on(d: &Design, o: &LayoutOptions, threads: usize, say: &mut dyn FnMut(
         let half = effort.div_ceil(2);
         let found = side_by_side(threads, 2 * half, |i| if i < half { roomy.search(own(i)) } else { roomy.improve(&best.found, own(i)) });
         let before = best.score;
-        best = race(d, threads, Some(best), &found).expect("there is one already");
+        best = race(d, most, threads, Some(best), &found).expect("there is one already");
         if best.score < before {
             placer = roomy;
         }
     }
     // Which arrangement leaves room for the copper of a large current shows only afterwards.
     for k in 0..COOLER {
-        if best.score.unrouted > 0 || best.score.warm == 0 {
+        if best.score.unrouted > 0 || best.score.warm == 0.0 {
             break;
         }
         let (first, last, all) = (k * BATCH + 1, (k + 1) * BATCH, COOLER * BATCH);
         say(&format!("{}; trying other places, {first} to {last} of {all}", best.warmest.as_deref().unwrap_or_default()));
         let own = |i: usize| seed(effort * (ROOMIER.len() + 2) + k * BATCH + i);
         let found = side_by_side(threads, BATCH, |i| placer.search(own(i)));
-        best = race(d, threads, Some(best), &found).expect("there is one already");
+        best = race(d, most, threads, Some(best), &found).expect("there is one already");
     }
     // The others start from what came out best.
     let again = side_by_side(threads, effort.saturating_sub(first.len()), |k| placer.improve(&best.found, seed(first.len() + k)));
-    Ok(race(d, threads, Some(best), &again).expect("there is one already").layout)
+    Ok(race(d, most, threads, Some(best), &again).expect("there is one already").layout)
 }
 
 /// Searches from scratch: half of all attempts, or all of them and some more if none of
@@ -126,7 +136,7 @@ fn fresh(threads: usize, effort: usize, search: impl Fn(usize) -> Found + Sync) 
 
 /// Finishes the arrangements that can win and returns the best of all, the first
 /// of the best.
-fn race(d: &Design, threads: usize, mut best: Option<Attempt>, found: &[Found]) -> Option<Attempt> {
+fn race(d: &Design, most: &[Most], threads: usize, mut best: Option<Attempt>, found: &[Found]) -> Option<Attempt> {
     let mut rest: Vec<&Found> = found.iter().filter(|f| f.clashes == 0).collect();
     rest.sort_by_key(|f| (f.missed, f.untidy));
     while let Some(first) = rest.first() {
@@ -136,7 +146,7 @@ fn race(d: &Design, threads: usize, mut best: Option<Attempt>, found: &[Found]) 
         }
         let alike = rest.iter().take_while(|f| Score::least(f) == hope).count();
         let later = rest.split_off(alike);
-        let attempts = side_by_side(threads, alike, |k| Attempt::finish(d, rest[k]));
+        let attempts = side_by_side(threads, alike, |k| Attempt::finish(d, most, rest[k]));
         best = best.into_iter().chain(attempts).reduce(|a, b| if b.score < a.score { b } else { a });
         rest = later;
     }
@@ -172,8 +182,8 @@ struct Attempt {
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 struct Score {
     unrouted: usize,
-    /// Ways of large currents that get too warm.
-    warm: usize,
+    /// Kelvin above the board at the warmest place of a large current; 0 if none is too warm.
+    warm: f64,
     /// Other findings of the rule check, but for missed wishes.
     faults: usize,
     /// Wishes of the source, among them its texts and the designators of parts
@@ -189,22 +199,22 @@ struct Score {
 impl Score {
     /// What an arrangement can come to at best.
     fn least(f: &Found) -> Score {
-        Score { unrouted: 0, warm: 0, faults: 0, missed: f.missed, untidy: f.untidy, length: f64::NEG_INFINITY }
+        Score { unrouted: 0, warm: 0.0, faults: 0, missed: f.missed, untidy: f.untidy, length: f64::NEG_INFINITY }
     }
 }
 
 impl Attempt {
     /// Routes and letters an arrangement.
-    fn finish(d: &Design, found: &Found) -> Attempt {
+    fn finish(d: &Design, most: &[Most], found: &Found) -> Attempt {
         /// Connections that are missing, and wishes.
         const COUNTED: [&str; 2] = ["F002", "F021"];
         let mut layout = route(d, found.placements.clone(), found.seed);
         let letters = letters::letters(d, &layout);
         layout.texts = letters.texts;
-        let warm = warm::too_warm(d, &layout);
+        let warm = warm::too_warm(d, most, &layout);
         let score = Score {
             unrouted: layout.unrouted.len(),
-            warm: warm.len(),
+            warm: warm.first().map_or(0.0, warm::kelvin),
             faults: drc(d, &layout).0.iter().filter(|f| !COUNTED.contains(&&f.code[..])).count(),
             missed: found.missed + letters.lost,
             untidy: found.untidy,
