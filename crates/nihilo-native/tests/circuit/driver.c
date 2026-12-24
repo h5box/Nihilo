@@ -330,6 +330,11 @@ int main(int argc, char **argv) {
             printf("error %s\n", nh_circuit_error(circuit));
             break;
         }
+        if (next < now) {
+            printf("error at %llu the circuit asks for a moment that is over: %llu\n", (unsigned long long)now,
+                   (unsigned long long)next);
+            break;
+        }
         nh_time t = i < command_count && commands[i].at < next ? commands[i].at : next;
         if (t == NH_NEVER)
             break;

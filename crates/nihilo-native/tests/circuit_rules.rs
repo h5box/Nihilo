@@ -1798,6 +1798,119 @@ fn wild_circuits() {
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
 
+/// The supply of a motor behind a transistor that 100 kohm and 1 uF let come slowly, and a stop
+/// whose contact lies in the line to its gate. Its gate goes to half the supply.
+fn motor_behind_a_stop(volts: f64) -> Bench {
+    let mut b = Bench::new();
+    b.supply("VIN", volts).supply("VM", volts).supply("V5", 5.0);
+    b.element("cin", Capacitor, &["VIN", "GND"], &[("farads", 10e-6), ("esr", 3e-3), ("v_half", 4.8), ("floor", 0.045)]);
+    b.element("bulk", Capacitor, &["VIN", "GND"], &[("farads", 100e-6), ("esr", 0.2)]);
+    // AO4407A
+    let body = [("cgs", 2.4e-9), ("cgd", 0.4e-9), ("cds", 25e-12), ("body_is", 1e-11), ("body_n", 1.1), ("body_rs", 5e-3)];
+    let q: Vec<_> = [("vto", 2.2), ("kp", 40.0), ("lambda", 0.01), ("rds", 8e-3)].into_iter().chain(body).collect();
+    b.element("q", Pmos, &["VM", "GATE", "VIN"], &q);
+    b.resistor("up", "GATE", "VIN", 100e3);
+    b.element("slow", Capacitor, &["GATE", "VIN"], &[("farads", 1e-6), ("esr", 11e-3), ("v_half", 6.85), ("floor", 0.045)]);
+    b.outside("stop", Switch, &["GATE", "LINE"], &[("ron", 0.05), ("roff", 1e9), ("closed", 1.0)]);
+    b.resistor("down", "LINE", "GND", 100e3);
+    b.element("cm", Capacitor, &["VM", "GND"], &[("farads", 220e-6), ("esr", 0.1)]);
+    b.element("cc", Capacitor, &["VM", "GND"], &[("farads", 10e-6), ("esr", 3e-3), ("v_half", 4.8), ("floor", 0.045)]);
+    let reg = [("volts", 5.0), ("dropout_volts", 1.7), ("dropout_ohms", 1.0), ("limit", 0.2), ("iq", 3e-3)];
+    b.element("reg", Ldo, &["VIN", "V5", "GND", "VIN"], &reg);
+    b.element("c5", Capacitor, &["V5", "GND"], &[("farads", 1e-6), ("esr", 11e-3), ("v_half", 6.85), ("floor", 0.045)]);
+    let pins =
+        [(pin("VDD", PinKind::PowerIn), Some("V5")), (pin("VSS", PinKind::Ground), Some("GND")), (io("RUN", PinKind::Output), Some("RUN"))];
+    let mcu = b.chip("mcu", Some("VDD"), 2.7, 2.5, &pins);
+    b.resistor("rg", "RUN", "G", 100.0);
+    b.resistor("rgs", "G", "GND", 10e3);
+    b.element("low", Nmos, &["D", "G", "GND"], cases::AO3400A);
+    b.element("winding", Inductor, &["VM", "W"], &[("henries", 1e-3), ("dcr", volts / 2.0)]);
+    b.resistor("rw", "W", "D", 0.1);
+    b.element("free", Diode, &["D", "VM"], &[("is", 1e-7), ("n", 1.05), ("rs", 0.05)]);
+    assert_eq!(b.design.parts[mcu].path, "mcu");
+    b
+}
+
+/// Whenever somebody presses the stop and lets it go, the circuit goes on, and a moment later
+/// there is little to be seen of another moment.
+#[test]
+fn a_stop_at_any_moment() {
+    let mut bad = Vec::new();
+    for volts in [12.0, 24.0] {
+        let mut b = motor_behind_a_stop(volts);
+        b.source("bench", "VIN", 0.0, 0.05);
+        let d = Device::of(&b);
+        let run = d.pin("mcu.RUN");
+        let mut seed = 0x9e3779b97f4a7c15u64;
+        let mut any = |from: f64, to: f64| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            from + (to - from) * (seed >> 11) as f64 / (1u64 << 53) as f64
+        };
+        for i in 0..100 {
+            let (press, release) = (any(0.1, 0.9), any(0.0, 0.5));
+            let mut s = Script::default();
+            s.at(0.0, ramp(d.param("bench.e.volts"), volts, 5e-3));
+            s.when_on(d.part("mcu"), Change::Drive(run, Out::High));
+            s.at(press, at_once(d.param("stop.e.closed"), 0.0));
+            s.at(press + release, at_once(d.param("stop.e.closed"), 1.0));
+            let end = 2.0;
+            let text = format!("{}{1} stats\n{1} end\n", s.text(), ps(end));
+            let begun = std::time::Instant::now();
+            let said = match d.try_run(&text, &["fast"]) {
+                Err(e) => e,
+                Ok(run) => run.error().unwrap_or("solved").to_string(),
+            };
+            println!("{volts} V, {press:.6} s, {release:.6} s: {said}, {:.0} ms", begun.elapsed().as_secs_f64() * 1e3);
+            if said != "solved" {
+                bad.push(format!("{volts} V, {i}, {press} s, {release} s: {said}"));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{} failed\n{}", bad.len(), bad.join("\n"));
+}
+
+/// The same behind an adapter that takes nothing back. When its plug is pulled, the coil of its
+/// cable lifts the contact by kilovolts, and nothing takes them away. When the plug is back they
+/// jump onto the supply within a picosecond, and it goes on as if nothing had been.
+#[test]
+fn a_plug_that_is_out_for_a_moment() {
+    let mut b = motor_behind_a_stop(12.0);
+    b.supply("PLUG", 12.0);
+    b.outside("source", Supply, &["S0", "GND"], &[("volts", 12.0), ("ohms", 0.05)]);
+    b.outside("way", Diode, &["S0", "S1"], &[("is", 1e-9), ("n", 1.0), ("rs", 0.01)]);
+    b.outside("cable", Inductor, &["S1", "PLUG"], &[("henries", 1e-6), ("dcr", 0.05)]);
+    b.outside("plug", Switch, &["PLUG", "VIN"], &[("ron", 0.01), ("roff", 1e9), ("closed", 1.0)]);
+    let bv = [("is", 1.74e-11), ("n", 1.36), ("rs", 0.1), ("cj", 1e-9), ("bv", 17.2), ("rbv", 0.232)];
+    b.element("tvs", Diode, &["GND", "VIN"], &bv);
+    let d = Device::of(&b);
+    let mut bad = Vec::new();
+    // The regulator takes 3 mA for itself, and both resistors at the gate have 200 kohm.
+    let after = 12.0 - 25.69e-3 * ((3e-3 + 12.0 / 200e3) / 1e-9f64).ln();
+    for fidelity in BOTH {
+        for out in [1e-6, 3e-6, 10e-6, 30e-6, 100e-6, 1e-3] {
+            for back in [2e-6, 20e-6, 1e-3] {
+                let mut s = Script::default();
+                s.at(out, at_once(d.param("plug.e.closed"), 0.0));
+                s.at(out + back, at_once(d.param("plug.e.closed"), 1.0));
+                let end = ps(1.0);
+                let what = format!("{fidelity}, out after {out} s for {back} s");
+                match d.try_run(&format!("{}{end} volts {} {}\n{end} end\n", s.text(), d.net("VM"), d.net("GATE")), &[fidelity]) {
+                    Err(e) => bad.push(format!("{what}: {e}")),
+                    Ok(run) if run.error().is_some() => bad.push(format!("{what}: {}", run.error().unwrap())),
+                    Ok(run) => {
+                        let volts = &run.volts()[0].1;
+                        near(&format!("{what}: supply of the motor"), volts[0], after, 0.02);
+                        near(&format!("{what}: gate"), volts[1], volts[0] / 2.0, 0.05);
+                    }
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{} failed\n{}", bad.len(), bad.join("\n"));
+}
+
 #[test]
 fn hostile_circuits() {
     // Nothing but ground, and a net that nothing is connected to.

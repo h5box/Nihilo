@@ -747,6 +747,11 @@ static inline nh_charge nh_fill(const nh_store *c, double from, double v) {
     double fades = c->farads * (1 - c->floor), stays = c->farads * c->floor;
     return (nh_charge){stays * (v - from) + fades / c->per_half * angle, stays + fades / (1 + a * a)};
 }
+/* Where the next round looks at a capacitor. From far away an arc tangent sends Newton's method to
+ * the other side and further, for ever. From 0, where it bends the other way, it does not. */
+static inline double nh_look(double was, double to) {
+    return was * to < 0 ? 0 : to;
+}
 
 /* ----------------------------------------------------------------- tables */
 

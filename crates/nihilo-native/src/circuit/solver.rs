@@ -819,7 +819,7 @@ impl Writer<'_, '_> {
         for (i, e) in self.plan.elements[c.elements.clone()].iter().enumerate() {
             if e.kind == ElementKind::Capacitor {
                 let v = across(self.end(e.nodes[0]), self.end(e.nodes[1]));
-                let _ = writeln!(text, "n{i} = {v} - e{i}->esr * (l{i}.g * ({v}) + l{i}.k);");
+                let _ = writeln!(text, "n{i} = nh_look(n{i}, {v} - e{i}->esr * (l{i}.g * ({v}) + l{i}.k));");
             }
         }
         text
