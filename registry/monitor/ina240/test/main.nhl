@@ -1,0 +1,95 @@
+// 10 mohm in the phase of a motor, which current passes both ways.
+use passive
+use monitor/ina240
+use bench
+use world/bench-load
+
+device Ina240Test {
+    net BUS 24V
+    net PHASE 24V
+    net V3 3.3V
+    net OUT
+    net LOW
+    net PUSH 30V
+    net GND ground
+    u: Ina240a1
+    u.VS -- V3 -- c1: Cap(100nF) -- GND
+    u.GND -- GND
+    u.REF1 -- V3
+    u.REF2 -- GND
+    u.IN_P -- BUS
+    u.IN_N -- PHASE
+    u.OUT -- OUT -- r1: Res(10k) -- GND
+    harness {
+        shunt: BenchOhms(10mohm)
+        shunt.A -- BUS
+        shunt.B -- PHASE
+        main: BenchSource
+        main.P -- BUS
+        main.N -- GND
+        logic: BenchSource
+        logic.P -- V3
+        logic.N -- GND
+        load: BenchLoad
+        load.P -- PHASE
+        load.N -- LOW
+        low: BenchSource
+        low.P -- GND
+        low.N -- LOW
+        motor: BenchLoad
+        motor.P -- PUSH
+        motor.N -- PHASE
+        push: BenchSource
+        push.P -- PUSH
+        push.N -- GND
+    }
+}
+
+// 1.65 V and 0.2 V for an ampere, 0.2 % and 0.5 mV of offset at the output aside.
+scenario both-ways for 8ms {
+    set low.volts 0V
+    set main.volts 24V
+    set push.volts 30V
+    set logic.volts 3.3V
+    expect volts OUT 1.645V..1.655V from 0.5ms to 1ms
+    at 1ms set load.amps 5A
+    expect volts OUT 2.645V..2.655V from 1.1ms to 2ms
+    at 2ms set load.amps 0A
+    at 2ms set motor.amps 5A
+    expect volts OUT 0.645V..0.655V from 2.1ms to 3ms
+    // 400 kHz and 2 V in a microsecond: 1 V needs less than 2 us.
+    at 3ms set motor.amps 0A
+    expect volts OUT 0.7V..1.6V from 3.0003ms to 3.0006ms
+    expect volts OUT 1.64V..1.66V from 3.004ms to 4ms
+    // 20 A are more than the supply has room for.
+    at 4ms set load.amps 20A
+    expect volts OUT 3.2V..3.3V from 4.1ms to 5ms
+    at 5ms set load.amps 1A
+    expect volts OUT 1.845V..1.855V from 5.1ms
+}
+
+// The phase lies at ground and at 60 V: the output does not see it.
+scenario anywhere for 6ms {
+    set low.volts 0V
+    set main.volts 60V
+    set push.volts 60V
+    set logic.volts 3.3V
+    set load.amps 5A
+    expect volts OUT 2.64V..2.66V from 1ms
+    at 3ms set main.volts 0V over 1us
+    at 3ms set low.volts 5V over 1us
+}
+
+// The supply of the chip comes slowly, sags to 2.7 V and goes: the middle goes with it.
+scenario supply for 40ms {
+    set low.volts 0V
+    set main.volts 24V
+    set push.volts 24V
+    set logic.volts 0V
+    at 0ms set logic.volts 3.3V over 10ms
+    expect volts OUT 1.64V..1.66V from 11ms to 15ms
+    at 15ms set logic.volts 2.7V over 1ms
+    expect volts OUT 1.34V..1.36V from 17ms to 25ms
+    at 25ms set logic.volts 0V over 5ms
+    expect volts OUT ..0.1V from 32ms
+}

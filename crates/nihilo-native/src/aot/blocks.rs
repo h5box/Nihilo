@@ -308,7 +308,7 @@ mod tests {
         // c.li a0, 1; c.jr ra
         let image = [0x05, 0x45, 0x82, 0x80];
         let base = 0xffff_fffc;
-        let isa = crate::rv32::Isa::parse("rv32ec").unwrap();
+        let isa = crate::rv32::Core::new(crate::rv32::Isa::parse("rv32ec").unwrap(), Default::default()).unwrap();
         let mut finder = Finder::new(&image, base, &isa);
         for size in [4, 5, u32::MAX] {
             finder.function(base, size);

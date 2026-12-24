@@ -11,7 +11,13 @@ enum { PINS = 4 };
 #else
 extern const nh_model ltr303;
 #define MODEL ltr303
+#ifdef PIN_INT
 enum { PINS = 6 };
+static const double START_MS = 100;
+#else
+enum { PINS = 4 }; /* the LTR-329ALS-01: no interrupt, and 1 s until it listens */
+static const double START_MS = 1000;
+#endif
 #endif
 
 static bench *supplied(double lux) {
@@ -22,6 +28,9 @@ static bench *supplied(double lux) {
 #ifdef VISHAY
     bench_stimulus(b, STIM_SLOWNESS, 0);
 #else
+    bench_param(b, PARAM_START_UP, START_MS / 1000);
+#endif
+#ifdef PIN_INT
     bench_pull_up(b, PIN_INT);
 #endif
     bench_power(b, true);
@@ -154,7 +163,7 @@ static pair data(bench *b) {
 }
 static bench *started(double lux) {
     bench *b = supplied(lux);
-    wait_ms(b, 100.1);
+    wait_ms(b, START_MS + 0.1);
     return b;
 }
 
@@ -164,9 +173,13 @@ static void starts_as_the_table_says(void) {
                                       {0x97, 0xff}, {0x98, 0xff}, {0x99, 0},    {0x9a, 0}, {0x9e, 0}};
     bench *b = supplied(200);
     put(b, CONTROL, 1);
-    CHECK(strstr(bench_log(b), "first 100 ms"));
-    for (int i = 0; i < 15; i++)
+    wait_ms(b, START_MS - 1);
+    put(b, CONTROL, 1);
+    CHECK(get(b, CONTROL) == 0);
+    for (int i = 0; i < (PINS == 6 ? 15 : 9); i++)
         CHECK(get(b, ROWS[i][0]) == ROWS[i][1]);
+    CHECK(strstr(bench_log(b),
+                 START_MS > 100 ? "0x80 was written in the first 1000 ms" : "0x80 was written in the first 100 ms"));
     CHECK_NEAR(bench_load(b, PIN_VDD), 5e-6, 1e-9);
     bench_free(b);
 }
@@ -238,6 +251,7 @@ static void keeps_a_result_together(void) {
     bench_free(b);
 }
 
+#ifdef PIN_INT
 static void interrupts_outside_the_limits(void) {
     for (int inverted = 0; inverted < 2; inverted++) {
         bench *b = started(1000);
@@ -259,12 +273,16 @@ static void interrupts_outside_the_limits(void) {
     }
 }
 
+#endif
+
 int main(void) {
     starts_as_the_table_says();
     counts_as_the_table_says();
     measures_in_time();
     keeps_a_result_together();
+#ifdef PIN_INT
     interrupts_outside_the_limits();
+#endif
     return 0;
 }
 #endif

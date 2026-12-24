@@ -3,7 +3,9 @@
 
 mod cpu;
 
-use cpu::{INTERPRETED, MIXED, count, directory, firmware, firmware_for, for_qemu, known, mcu, random, referee, simulator, simulator_for};
+use cpu::{
+    C3, INTERPRETED, MIXED, ODD, count, directory, firmware, firmware_for, for_qemu, known, mcu, random, referee, simulator, simulator_for,
+};
 use nihilo_ir::{McuInfo, MemoryCache};
 use nihilo_native::Firmware;
 use std::path::Path;
@@ -63,7 +65,7 @@ fn compare_on(who: &Referees, mcu: &McuInfo, f: &Firmware, dir: &Path, name: &st
             let times: Vec<u128> =
                 text.lines().filter(|l| l.contains(" call ")).map(|l| l.split(' ').next().unwrap().parse().unwrap()).collect();
             let caches = mcu.cache.map(|all| count::Caches { all, data: mcu.data_cache, fill });
-            let counted = count::cycles(&listing, &trace, wait, caches.as_ref());
+            let counted = count::cycles(&listing, &trace, wait, caches.as_ref(), &mcu.cycles.unwrap_or_default());
             let counted: Vec<u128> = counted.iter().map(|c| u128::from(*c) * CYCLE / 1000).collect();
             assert!(times == counted, "{name} {how} with {wait} wait states: {times:?} instead of {counted:?}");
             // Calls count as exceptions, not as completed instructions.
@@ -131,6 +133,21 @@ fn through_a_cache() {
         for f in [("rv32imc", &programs), ("rv32ec", &random)] {
             let chip = McuInfo { cache, data_cache, ..mcu(f.0) };
             compare_on(&who, &chip, f.1, &dir, &format!("{} through {} bytes", f.0, cache.map_or(0, |c| c.bytes)));
+        }
+    }
+}
+
+/// A core whose package says what it takes: the ESP32-C3, and one where every number is another.
+#[test]
+fn cycles_of_the_package() {
+    let Some(who) = referees() else { return };
+    let dir = directory("aot-cycles");
+    let programs = firmware("rv32imc", "-O2", &[("programs.c", include_str!("cpu/programs.c"))]);
+    let random = firmware("rv32imc", "-Os", &[("random.s", &random::program(5, "rv32imc", 8, false))]);
+    let small = firmware("rv32ec", "-Os", &[("random.s", &random::program(6, "rv32ec", 8, false))]);
+    for (what, cycles) in [("c3", C3), ("odd", ODD)] {
+        for (name, isa, f) in [("programs", "rv32imc", &programs), ("random", "rv32imc", &random), ("small", "rv32ec", &small)] {
+            compare_on(&who, &McuInfo { cycles: Some(cycles), ..mcu(isa) }, f, &dir, &format!("{name}-{what}"));
         }
     }
 }

@@ -26,8 +26,8 @@ device Wrong {
     ic.MS3 -- GND
     ic.SENSE1 -- GND
     ic.SENSE2 -- GND
-    ic.CP1 -- c1: Cap(100nF) -- ic.CP2
-    ic.VCP -- c2: Cap(100nF, volts: 16V) -- V24
+    ic.CP1 -- c1: Cap(100nF) { near ic.CP1 within 5mm } -- ic.CP2
+    ic.VCP -- c2: Cap(100nF, volts: 16V) { near ic.VCP within 5mm } -- V24
     V6 -- c4: Cap(100nF, volts: 50V) -- GND
     harness {
         s0: BenchSupply

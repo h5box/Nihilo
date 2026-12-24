@@ -503,6 +503,10 @@ void nh_drive(nh_part *p, int pin, nh_out out) {
     p->b->drive[pin] = out;
     p->b->train[pin].hertz = p->b->train[pin].duty = 0;
 }
+/* There are no transfers here, only edges; what passes them on is tried in a device. */
+void nh_pass(nh_part *p, int from, int to, nh_time delay, bool on) {
+    (void)p, (void)from, (void)to, (void)delay, (void)on;
+}
 void nh_pull(nh_part *p, int pin, nh_out pull) {
     p->b->pull[pin] = pull;
 }
@@ -617,6 +621,10 @@ bool nh_can_send(nh_part *p, int port) {
 }
 bool nh_hearing(nh_part *p, int port) {
     return p->b->talker[port].heard;
+}
+bool nh_passed_on(nh_part *p, int port) {
+    (void)p, (void)port;
+    return false; /* no transceiver here */
 }
 void bench_hearing(bench *b, int port, bool someone) {
     b->talker[port].heard = someone;

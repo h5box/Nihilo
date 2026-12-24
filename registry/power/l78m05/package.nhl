@@ -17,10 +17,10 @@ part L78m05 {
     need decoupling INPUT 1uF within 6mm
     need decoupling OUTPUT 100nF within 6mm
     model { ldo reg INPUT OUTPUT GND INPUT volts 5V dropout_volts 1.5V dropout_ohms 1ohm limit 700mA iq 6mA out_ohms 0.1ohm line 0.001 }
-    rating { amps 500mA; watts 1W; theta-ja 100C/W; junction -40C..125C; ambient -40C..85C }
+    rating { amps 500mA; watts 1W; theta-ja 100C/W; theta-jb 8C/W; junction -40C..125C; ambient -40C..85C }
     source {
         maker "STMicroelectronics"; mpn "L78M05ABDT-TR"; lcsc "C58069"
-        cpl 0deg
+        cpl 0deg at -0.88mm 0mm
         price 0.1904USD from 5; price 0.1472USD from 50; price 0.1261USD from 150
         price 0.1074USD from 500; price 0.1022USD from 2500; price 0.0991USD from 5000
         as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/l78m.pdf"

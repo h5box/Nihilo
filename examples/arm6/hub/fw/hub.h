@@ -33,6 +33,7 @@ typedef struct {
     joint_group group;
     float patience_s; /* 0: without */
     bool stop_open, travels;
+    bool lively; /* the servos may accelerate as the way asks, not as gently as the factory wants */
     joint_group_state told;
 
     servo_reader bus;

@@ -1,0 +1,52 @@
+// A hub on 5 V: a computer sets it up, devices are plugged in, one of them is a short, and the ports go off.
+use passive
+use comms/usb-hub
+use world/bench-supply
+
+device HubTest {
+    net V5 5V
+    net V3V3 3.3V
+    net FLAG 3.3V
+    net GND ground
+    net ENABLE
+    u: Ch334f
+    u.V5 -- V5
+    u.VDD33 -- V3V3
+    u.EP -- GND
+    u.XI -- x1: TestPoint
+    u.XO -- x2: TestPoint
+    // The two resistors of a computer, 14.25 to 24.8 kohm.
+    u.DPU -- r1: Res(22k) -- GND
+    u.DMU -- r2: Res(22k) -- GND
+    u.DP1 -- t3: TestPoint
+    u.DM1 -- t4: TestPoint
+    u.PWREN -- ENABLE -- t5: TestPoint
+    u.OVCUR -- FLAG
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+        flag: BenchSupply
+        flag.P -- FLAG
+        flag.N -- GND
+    }
+}
+
+scenario ports for 100ms {
+    at 0s { set supply.volts 5V; set flag.volts 3.3V }
+    expect volts V3V3 3.2V..3.4V from 5ms to 100ms
+    // The resistor that tells the computer of the hub comes 5 to 7 ms after the power.
+    expect volts u.DPU -0.1V..0.1V from 1ms to 4ms
+    expect volts u.DPU 3V..3.2V from 9ms to 100ms
+    expect volts u.DP1 -0.1V..0.1V from 1ms to 100ms
+    expect volts ENABLE 3V..3.5V from 9ms to 19ms
+    at 20ms { set u.computer 1 }
+    expect volts ENABLE -0.1V..0.1V from 22ms to 39ms
+    at 30ms { set u.devices 4 }
+    expect current supply 80mA..90mA from 35ms to 39ms
+    at 40ms { set flag.volts 0.3V }
+    expect volts ENABLE 3V..3.5V from 42ms to 100ms
+    at 50ms { set flag.volts 3.3V; set u.devices 0 }
+    expect current supply 0.2mA..0.5mA from 60ms to 100ms
+}

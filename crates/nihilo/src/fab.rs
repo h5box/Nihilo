@@ -84,6 +84,10 @@ impl Fab {
         (self.effort, self.seed) == (effort(), seed())
     }
 
+    pub fn layout(&self) -> LayoutOptions {
+        LayoutOptions { seed: self.seed, effort: self.effort }
+    }
+
     pub fn run(&self, ctx: &mut Context) -> Done {
         if let Found::Machine(m) = Found::load(&ctx.dir)? {
             return whole::fab(self, &m, ctx);
@@ -92,7 +96,7 @@ impl Fab {
             Ok(s) => s,
             Err(outcome) => return Ok(outcome),
         };
-        let options = LayoutOptions { seed: self.seed, effort: self.effort };
+        let options = self.layout();
         if self.draft {
             return Ok(draft(s, &options, &mut ctx.watch()));
         }
@@ -286,6 +290,9 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
         for (name, bytes) in solids::files(solid)? {
             p.add(&format!("mechanics/solids/{name}"), &what, bytes);
         }
+    }
+    for a in &s.assembled {
+        p.add(&format!("mechanics/solids/{}.md", a.name), "how it is put together, and of what", solids::sheet(a).into_bytes());
     }
     for f in &r.firmware {
         let name = firmware_name(d, f.chip);

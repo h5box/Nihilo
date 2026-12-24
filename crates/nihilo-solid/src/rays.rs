@@ -2,7 +2,7 @@
 
 use crate::Mesh;
 
-type V = [f64; 3];
+pub(crate) type V = [f64; 3];
 
 pub(crate) fn add(a: V, b: V) -> V {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
@@ -112,14 +112,30 @@ impl Rays {
     pub fn inside(&self, mut from: V, axis: usize) -> Vec<[f64; 2]> {
         // It begins below everything, or it would not see where it comes in.
         from[axis] = self.nodes.first().map_or(0.0, |all| all.low[axis] - 1.0);
-        let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
         let mut way = [0.0; 3];
         way[axis] = 1.0;
+        self.through(from, way).into_iter().map(|run| run.map(|d| from[axis] + d)).collect()
+    }
+
+    /// Where a ray that begins outside runs inside, as distances from its beginning in lengths of `way`.
+    pub fn through(&self, from: V, way: V) -> Vec<[f64; 2]> {
         let mut hits: Vec<(f64, bool)> = Vec::new();
         let mut todo = vec![0];
         while let Some(n) = todo.pop() {
             let node = &self.nodes[n];
-            if [u, v].iter().any(|a| from[*a] < node.low[*a] || from[*a] > node.high[*a]) {
+            let (mut enter, mut leave) = (0.0f64, f64::INFINITY);
+            for i in 0..3 {
+                if way[i] == 0.0 {
+                    if from[i] < node.low[i] || from[i] > node.high[i] {
+                        leave = -1.0;
+                    }
+                    continue;
+                }
+                let (a, b) = ((node.low[i] - from[i]) / way[i], (node.high[i] - from[i]) / way[i]);
+                enter = a.min(b).max(enter);
+                leave = a.max(b).min(leave);
+            }
+            if enter > leave + 1e-9 {
                 continue;
             }
             match &node.next {
@@ -127,7 +143,7 @@ impl Rays {
                 Err(range) => {
                     for t in &self.order[range.clone()] {
                         if let Some(d) = hit(&self.triangles[*t], from, way) {
-                            hits.push((from[axis] + d, self.normal(*t)[axis] < 0.0));
+                            hits.push((d, dot(self.normal(*t), way) < 0.0));
                         }
                     }
                 }

@@ -1,0 +1,7 @@
+# TI SBOS741A, page 3, pinout A
+pad,name,kind
+1,OUT,analog
+2,GND,ground
+3,IN_P,analog
+4,IN_N,analog
+5,VS,power-in

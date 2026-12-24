@@ -1,3 +1,3 @@
 # SCES351Y, tables 5-1 and 5-3: limits up to 85 C, delay with 50 pF, or 30 pF below 3 V
-family,truth,delay,delay_at,slow,slow_at,quiet,uneasy,uneasy_drop,maker,mpn,lcsc,usd,datasheet,as_of
-lvc,2,5ns,5V,11ns,1.8V,10uA,500uA,0.6V,Texas Instruments,SN74LVC1G17DBVR,C7836,5:0.1818 50:0.1442 150:0.1281 500:0.1079 3000:0.099 6000:0.0936,https://www.ti.com/lit/ds/symlink/sn74lvc1g17.pdf,2026-12-24
+family,low-while-low,truth,delay,delay_at,slow,slow_at,quiet,uneasy,uneasy_drop,maker,mpn,lcsc,usd,datasheet,as_of
+lvc,Y: A,2,5ns,5V,11ns,1.8V,10uA,500uA,0.6V,Texas Instruments,SN74LVC1G17DBVR,C7836,5:0.1818 50:0.1442 150:0.1281 500:0.1079 3000:0.099 6000:0.0936,https://www.ti.com/lit/ds/symlink/sn74lvc1g17.pdf,2026-12-24

@@ -1,0 +1,59 @@
+// Two touch keys behind a USB supply, both like a button: the output of one is high while a finger is
+// there, that of the other low. As a switch it forgets with its supply what it was turned to, which
+// tests/models/ttp223.c shows; a device must not rely on it.
+use sensor/ttp223
+use power/usb-c-3v3
+use world/usb-host
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+    a: TouchKey
+    a.VDD -- V3
+    a.GND -- GND
+    a.STG -- GND
+    a.SLH -- GND
+    a.SO -- ra: Res(1k) -- pad_a: TouchPad
+    a.OUT -- oa: TestPoint
+    b: TouchKey
+    b.VDD -- V3
+    b.GND -- GND
+    b.STG -- GND
+    b.SLH -- V3
+    b.SO -- rb: Res(1k) -- pad_b: TouchPad
+    b.OUT -- ob: TestPoint
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+    }
+    board {
+        size 60mm x 40mm
+        place usb.j edge bottom
+    }
+}
+
+// The supply is there after 0.2 s and the keys work 0.5 s later. The second touch is over after 6 s
+// though the finger stays.
+scenario touched for 9s {
+    expect volts a.OUT 0V..0.1V from 300ms to 1s
+    at 1s press a for 200ms
+    expect volts a.OUT 3.1V..3.5V from 1.07s to 1.19s
+    expect volts a.OUT 0V..0.1V from 1.27s to 1.9s
+    at 2s set a.pressed 1
+    expect volts a.OUT 3.1V..3.5V from 2.07s to 7.9s
+    expect volts a.OUT 0V..0.1V from 8.2s
+}
+
+scenario low-when-touched for 3s {
+    expect volts b.OUT 3.1V..3.5V from 300ms to 1s
+    at 1s press b for 200ms
+    expect volts b.OUT 0V..0.1V from 1.07s to 1.19s
+    expect volts b.OUT 3.1V..3.5V from 1.27s
+}

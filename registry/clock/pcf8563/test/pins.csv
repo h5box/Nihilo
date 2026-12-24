@@ -1,0 +1,10 @@
+part,pad,name,kind
+# NXP PCF8563, Rev. 10, 3 April 2012, page 5. The two pins of the crystal are analog
+Pcf8563,1,OSCI,analog
+Pcf8563,2,OSCO,analog
+Pcf8563,3,INT,open-drain
+Pcf8563,4,VSS,ground
+Pcf8563,5,SDA,open-drain
+Pcf8563,6,SCL,input
+Pcf8563,7,CLKOUT,open-drain
+Pcf8563,8,VDD,power-in

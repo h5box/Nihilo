@@ -1,0 +1,22 @@
+// C004
+// The hub on the 9 V of a charger.
+use passive
+use comms/usb-hub
+use world/bench-supply
+
+device Wrong {
+    net VIN 9V
+    net GND ground
+    u: Ch334f
+    u.V5 -- VIN
+    u.EP -- GND
+    u.XI -- x1: TestPoint
+    u.XO -- x2: TestPoint
+    u.DPU -- t1: TestPoint
+    u.DMU -- t2: TestPoint
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+}

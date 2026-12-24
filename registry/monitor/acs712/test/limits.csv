@@ -1,0 +1,11 @@
+# ACS712, ACS712-DS Rev. 15
+# VIOUT gives 3 mA and takes 10 mA. Isolation: 2100 V for a minute, 354 V for good.
+part,what,pin,low,high,page
+Acs712x20,absolute,VCC,-0.1V,8V,2
+Acs712x20,absolute,VIOUT,-0.1V,8V,2
+Acs712x20,operating,VCC,4.5V,5.5V,4
+Acs712x20,peak-amps,,,100A,2
+Acs712x20,amps,,,20A,2
+Acs712x20,theta-ja,,,23C/W,4
+Acs712x20,junction,,,165C,2
+Acs712x20,ambient,,-40C,85C,2

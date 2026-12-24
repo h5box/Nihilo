@@ -1,0 +1,115 @@
+// C001
+use passive
+use power/lm5146
+use transistor/mosfet
+use bench
+use world/bench-load
+
+// ILIM is left open: nothing would end a short circuit.
+device Wrong {
+    // The boards of the maker lie on a table.
+    limits { ambient 10C..25C }
+    // The catalog has no 100 nF for twice 48 V, which the scenarios apply.
+    net MAIN 24V
+    net VOUT 12V
+    net SW
+    net BST
+    net HO
+    net LO
+    net VCC 7.5V
+    net EN
+    net RT
+    net SS
+    net COMP
+    net FB
+    net GOOD
+    net GND ground
+
+    u: Lm5146
+    u.VIN -- MAIN
+    u.AGND -- GND
+    u.PGND -- GND
+    u.EP -- GND
+    u.EN_UVLO -- EN
+    u.RT -- RT
+    u.SS_TRK -- SS
+    u.COMP -- COMP
+    u.FB -- FB
+    u.SYNCIN -- GND
+    u.PGOOD -- GOOD
+    u.VCC -- VCC
+    u.BST -- BST
+    u.HO -- HO
+    u.SW -- SW
+    u.LO -- LO
+    q1: Csd19532q5b
+    q1.D -- MAIN
+    q1.G -- HO
+    q1.S -- SW
+    q2: Csd19532q5b
+    q2.D -- SW
+    q2.G -- LO
+    q2.S -- GND
+    BST -- cboot: Cap(100nF, volts: 25V) -- SW
+    VCC -- cvcc: Cap(2.2uF, volts: 25V) -- GND
+    VCC -- rgood: Res(22k) -- GOOD
+    SS -- css: Cap(47nF) -- GND
+
+    harness {
+        cvin: BenchFarads(100nF)
+        cvin.A -- MAIN
+        cvin.B -- GND
+        cin: BenchFarads(8uF)
+        cin.A -- MAIN
+        cin.B -- GND
+        coil: BenchCoil(6.8uH, ohms: 12mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        out: BenchCan(70uF, 1mohm)
+        out.A -- VOUT
+        out.B -- GND
+        ruv1: BenchOhms(100k)
+        ruv1.A -- MAIN
+        ruv1.B -- EN
+        ruv2: BenchOhms(9.31k)
+        ruv2.A -- EN
+        ruv2.B -- GND
+        rt: BenchOhms(24.9k)
+        rt.A -- RT
+        rt.B -- GND
+        rfb1: BenchOhms(21k)
+        rfb1.A -- VOUT
+        rfb1.B -- FB
+        rfb2: BenchOhms(1.5k)
+        rfb2.A -- FB
+        rfb2.B -- GND
+        rc1: BenchOhms(8.06k)
+        rc1.A -- FB
+        cc1: BenchFarads(4.7nF)
+        rc1.B -- cc1.A
+        cc1.B -- COMP
+        cc2: BenchFarads(100pF)
+        cc2.A -- FB
+        cc2.B -- COMP
+        cc3: BenchFarads(1nF)
+        cc3.A -- VOUT
+        rc2: BenchOhms(100ohm)
+        rc2.A -- cc3.B
+        rc2.B -- FB
+        rilim: BenchOhms(249ohm)
+        rilim.A -- SW
+        rilim.B -- GND
+        cilim: BenchFarads(10pF)
+        cilim.A -- SW
+        cilim.B -- GND
+        main: BenchSource
+        main.P -- meter: BenchOhms(1mohm) -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}

@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "Slim relay that closes, coil 5 V, 5 A"
+use model/relay
+
+part Hf49fd05 {
+    class switch
+    brief "Hongfa HF49FD/005-1H11, coil 5 V 208 ohm, closes, 5 A at 250 V AC or 30 V DC, 5 mm wide"
+    // The sheet has no numbers at the pins. These go along the row, from the contact to the coil.
+    pin 1 COM passive
+    pin 2 NO passive
+    pin 3 COIL1 passive
+    pin 4 COIL2 passive
+    // The inductance is not in the sheet. 0.6 H is an estimate, 3 ms with these ohms.
+    model {
+        inductor coil COIL1 COIL2 henries 600mH dcr 208ohm
+        switch no COM NO ron 0.1ohm roff 100Mohm
+    }
+    behavior "hf49fd.c" { symbol hf49fd }
+    rating { amps 5A; ambient -40C..85C }
+    source {
+        maker "Hongfa"; mpn "HF49FD/005-1H11"; lcsc "C28975"
+        cpl 0deg; look-for "the two pins that are close together: the coil"
+        price 1.7957USD; price 1.5151USD from 10; price 1.3948USD from 30
+        price 1.2447USD from 100; price 1.1378USD from 1000; price 1.1245USD from 2000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b466129e162e6d0760a7a0d66d0186bf.pdf"
+    }
+    // The sheet shows holes and wiring from below; here they are seen from above. The row of
+    // pins lies 0.9 mm from one side of the case.
+    footprint "RELAY-HF49FD-1H11" {
+        pad 1 tht oval 2.2mm x 2.8mm at 8.75mm 1.6mm drill 1.2mm
+        pad 2 tht oval 2.2mm x 2.8mm at 3.67mm 1.6mm drill 1.2mm
+        pad 3 tht circle 1.8mm x 1.8mm at -6.49mm 1.6mm drill 1mm
+        pad 4 tht circle 1.8mm x 1.8mm at -9.03mm 1.6mm drill 1mm
+    }
+    body 20mm x 5mm x 12.5mm leads 3.5mm color "#e4e4e0"
+}

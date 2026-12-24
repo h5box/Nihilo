@@ -60,6 +60,7 @@ part Aw9523b {
         load led16 P1_6 GND amps 0A volts_min 0.08V
         load led17 P1_7 GND amps 0A volts_min 0.08V
     }
+    // The document has no number from the chip to the pad below it, theta-jb.
     rating { watts 3.2W; theta-ja 31C/W; junction ..125C; ambient -40C..85C; esd-hbm 4kV }
     behavior "aw9523b.c" { symbol aw9523b; supply VCC on 2.3V off 1.8V }
     driver "aw9523b_drv.c" "aw9523b_drv.h"

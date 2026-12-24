@@ -1,0 +1,37 @@
+// 0.4 A on the nets of the outer contacts, which lie farthest from everything. Nothing measures
+// what goes through a contact.
+use connector/fpc-05
+use world/bench-supply
+
+device Test {
+    net V 3.3V
+    net GND ground
+    a: Fpc24
+    a.P1 -- V
+    a.P24 -- GND
+    b: Fpc22
+    b.P1 -- V
+    b.P22 -- GND
+    a.P12 -- b.P11 -- t: TestPoint
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+        l: Drain
+        l.P -- V
+        l.N -- GND
+    }
+    board { size 50mm x 40mm }
+}
+
+part Drain {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 0.4 }
+}
+
+scenario loaded for 50ms {
+    at 0s set s.volts 3.3V
+    expect volts V 2.9V..3.7V from 10ms
+}

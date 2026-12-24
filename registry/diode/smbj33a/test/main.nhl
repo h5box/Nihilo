@@ -1,0 +1,35 @@
+// Two supplies of up to 30 V in series behind 1 ohm press on the clamp.
+use passive
+use diode/smbj33a
+use world/bench-supply
+use bench
+
+device Test {
+    net VIN 30V
+    net GND ground
+    net RAIL
+    RAIL -- tvs: Smbj33a -- GND
+    VIN -- probe: Res(10k) -- GND
+    harness {
+        low: BenchSupply
+        low.P -- VIN
+        low.N -- GND
+        high: Above
+        high.N -- VIN
+        high.P -- RAIL
+    }
+    board { size 20mm x 20mm }
+}
+
+// Nothing flows at 33 V: at most 1 uA by the table. At 60 V behind 1 ohm it has to stay below its line from
+// 40.6 V at 1 mA to 53.3 V at 11.3 A, which meets 60 V - I x 1 ohm at 50.9 V and 9.1 A.
+// Half a millisecond of it is what the part bears; the rest of the time lets the mean heat be a small one.
+scenario clamps for 400ms {
+    set low.volts 30V
+    set high.volts 3V
+    expect volts RAIL 32.95V..33.1V from 0.5ms to 1ms
+    at 1ms set high.volts 30V
+    expect volts RAIL 50V..51.2V from 1.1ms to 1.5ms
+    at 1.5ms set high.volts 0V
+    expect volts RAIL 29.9V..30.1V from 2ms
+}

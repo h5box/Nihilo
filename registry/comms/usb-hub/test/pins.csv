@@ -1,0 +1,27 @@
+part,pad,name,kind
+# WCH CH334/CH335 data sheet, V2.91, pages 2, 4, 5 and 6, column 4F; pad 25 is the pad 0 of the document. XI is an input for the crystal only
+Ch334f,1,OVCUR,input
+Ch334f,2,NC,no-connect
+Ch334f,3,XO,output
+Ch334f,4,XI,analog
+Ch334f,5,DM4,bidir
+Ch334f,6,DP4,bidir
+Ch334f,7,DM3,bidir
+Ch334f,8,DP3,bidir
+Ch334f,9,DM2,bidir
+Ch334f,10,DP2,bidir
+Ch334f,11,DM1,bidir
+Ch334f,12,DP1,bidir
+Ch334f,13,LED3,bidir
+Ch334f,14,DMU,bidir
+Ch334f,15,DPU,bidir
+Ch334f,16,RESET,input
+Ch334f,17,NC,no-connect
+Ch334f,18,PSELF,input
+Ch334f,19,V5,power-in
+Ch334f,20,VDD33,power-out
+Ch334f,21,LED4,bidir
+Ch334f,22,LED1,bidir
+Ch334f,23,LED2,bidir
+Ch334f,24,PWREN,output
+Ch334f,25,EP,ground

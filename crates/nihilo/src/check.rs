@@ -37,6 +37,8 @@ impl Check {
         diags.extend(unmade);
         let (gears, gear_numbers, weak) = solids::gears(&compiled.gears, &compiled.solids);
         diags.extend(weak);
+        let (together, wrong) = solids::assembled(&compiled.assemblies, &solids);
+        diags.extend(wrong);
 
         if project.lock != compiled.lock && !diags.has_errors() {
             if self.locked {
@@ -53,6 +55,7 @@ impl Check {
         let mut text = summary(d);
         text.push_str(&solids::list(&solids));
         text.push_str(&gears);
+        text.push_str(&solids::steps(&together));
         for n in &d.notes {
             let _ = writeln!(text, "  {} {}", n.code, n.message);
         }
@@ -69,6 +72,7 @@ impl Check {
             "added": d.notes,
             "solids": solids::numbers(&solids),
             "gears": gear_numbers,
+            "assemblies": solids::assembled_numbers(&together),
         });
         if self.netlist {
             result["netlist"] = netlist_json(d);
@@ -89,7 +93,17 @@ impl Check {
             "cables": m.cables.iter().map(|c| &c.name).collect::<Vec<_>>(),
             "mass_kg": (0..m.links.len()).map(|l| m.mass(l).kg).sum::<f64>(),
         });
+        let numbers = nihilo_check::numbers(m);
+        result["feeds"] =
+            (numbers.feeds.iter()).map(|f| json!({ "from": f.from, "amps": f.amps, "units": f.units, "silent": f.silent })).collect();
+        result["holds"] = numbers
+            .holds
+            .iter()
+            .map(|h| json!({ "joint": h.joint, "torque": h.torque, "most": h.most, "unit": h.unit.symbol() }))
+            .collect();
+        result["buses"] = numbers.buses.iter().map(|b| json!({ "name": b.name, "share": b.share, "most": b.most })).collect();
         let mut text = machine_summary(m);
+        text.push_str(&told(&numbers));
         if self.netlist {
             let devices = m.designs.iter().zip(&m.places);
             result["netlist"] =
@@ -144,6 +158,35 @@ fn machine_summary(m: &nihilo_ir::machine::Machine) -> String {
     for u in m.units.iter() {
         let on = u.mount.as_ref().map(|(l, _)| format!(" on {}", m.links[*l].name)).unwrap_or_default();
         let _ = writeln!(s, "  {}: {}{on}", u.name, m.places[u.design]);
+    }
+    s
+}
+
+/// What the parts of a machine ask of each other, and what they bear.
+fn told(n: &nihilo_check::Numbers) -> String {
+    let mut s = String::new();
+    for f in &n.feeds {
+        let _ = write!(s, "  {} gives at most {} to {}", f.from, format_si(f.amps, Unit::Ampere), f.units.join(", "));
+        let _ = match f.silent.is_empty() {
+            true => writeln!(s),
+            false => writeln!(s, ", not counting {}", f.silent.join(", ")),
+        };
+    }
+    for h in &n.holds {
+        let _ = write!(s, "  {} has to hold {} in its hardest pose", h.joint, format_si(h.torque, h.unit));
+        let _ = match h.most {
+            Some(most) => writeln!(s, " and may {}", format_si(most, h.unit)),
+            None => writeln!(s),
+        };
+    }
+    for b in &n.buses {
+        let _ = writeln!(
+            s,
+            "  bus {} is taken {} of the time, {} allowed",
+            b.name,
+            format_si(b.share, Unit::Percent),
+            format_si(b.most, Unit::Percent)
+        );
     }
     s
 }

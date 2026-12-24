@@ -15,18 +15,28 @@ part UsbHost {
     stimulus volts 5V 0V..24V "what the source puts on the cable"
     stimulus connected 1 0..1 "cable plugged in"
     stimulus flipped 0 0..1 "plug the other way round"
+    // One for more than 3 A or for fast data. 800 ohm to 1.2 kohm (Ra) hang then on the contact that
+    // the cable does not use for the source.
+    stimulus marked 0 0..1 "cable with a chip in it"
     model {
         // Stiff enough to stand for the capacitor that a source has before its switch. One
         // of its own would fill at the start, and count as current that the device takes.
         supply mains RAW GND volts volts ohms 0.05ohm
         // Source switch and cable, opened and closed by the model.
-        switch gate RAW VBUS ron 0.15ohm roff 1M
+        // Open it must not feed the contact, or it would look as if the device did. The resistor
+        // that holds the contact down meanwhile is an estimate.
+        switch gate RAW VBUS ron 0.15ohm roff 100Mohm
+        switch bleed VBUS GND ron 100k roff 1000Mohm closed 1
         // The source looks for the 5.1k of a device through one of these.
         supply aux AUX GND volts 5V ohms 1ohm
         switch side1 AUX S1 ron 1ohm closed 1
         switch side2 AUX S2 ron 1ohm closed 0
         resistor rp1 S1 CC1 ohms rp
         resistor rp2 S2 CC2 ohms rp
+        switch marked1 CC1 M1 ron 1ohm closed 0
+        switch marked2 CC2 M2 ron 1ohm closed 0
+        resistor ra1 M1 GND ohms 1k
+        resistor ra2 M2 GND ohms 1k
     }
     behavior "usb_host.c" { symbol usb_host }
 }

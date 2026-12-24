@@ -1,0 +1,6 @@
+# Samsung Electro-Mechanics, product page of each
+part,what,pin,low,high,page
+CL21B104KCFNNNE,volts,,,100V,1
+CL21B104KCFNNNE,ambient,,-55C,125C,1
+CL31B105KCHNNNE,volts,,,100V,1
+CL31B105KCHNNNE,ambient,,-55C,125C,1

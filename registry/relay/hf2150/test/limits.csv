@@ -4,4 +4,6 @@ part,what,pin,low,high,page
 Hf2150,amps,,,20A,1
 Hf2150,peak-amps,,,40A,1
 Hf2150,volts,,,277V,1
+Hf2150,theta-ja,,,,-
+Hf2150,junction,,,,-
 Hf2150,ambient,,-55C,85C,1

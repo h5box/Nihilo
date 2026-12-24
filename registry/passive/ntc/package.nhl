@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "Thermistors that lose resistance as they get warm"
+
+// Murata, catalogue R44E, pages 10, 13 and 14.
+part Ntc10k {
+    class sensor
+    brief "NCP18XH103F03RB, 10 kohm at 25 C, 1 %, B 3380 K, 0603"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    stimulus temperature 25C -40C..125C "temperature where it stands"
+    param ohms resistance 10k
+    model { resistor r A B ohms ohms }
+    behavior "ntc.c" { symbol ntc }
+    rating { watts 100mW; ambient -40C..125C }
+    source {
+        maker "Murata"; mpn "NCP18XH103F03RB"; lcsc "C13564"
+        cpl 0deg
+        price 0.0367USD from 10; price 0.0296USD from 100; price 0.026USD from 300
+        price 0.023USD from 1000; price 0.0209USD from 4000; price 0.0202USD from 8000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/d3311229bbd8423e9b8e18a78c95060b.pdf"
+    }
+    // The maker's land pattern for reflow: 0.6 to 0.8 mm apart, pads of 0.6 to 0.7 mm x 0.6 to 0.8 mm.
+    footprint "0603" {
+        pad 1 rect 0.7mm x 0.8mm at -0.7mm 0mm
+        pad 2 rect 0.7mm x 0.8mm at 0.7mm 0mm
+    }
+    body 1.6mm x 0.8mm x 0.8mm color "#2c2c30"
+}
