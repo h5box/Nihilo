@@ -1,0 +1,93 @@
+# BQ76952, ZHCSM58B, November 2021
+# In the low column | means the greater of the two. Voltages the table gives to VSS are written as numbers.
+# ALERT, CFETOFF, DFETOFF, HDQ, DCHG and DDSG are limited to REG18+0.3V as thermistor or ADC inputs; TS2 may go to 6 V as wake-up output (page 8).
+# SRP and SRN: -0.2 V to 0.2 V while measuring current.
+# Limits that hang on another pin, or that the package has no word for:
+# Bq76952 absolute PCHG: BAT-10V|LD-10V to 85V, page 7
+# Bq76952 absolute PDSG: BAT-10V|LD-10V to 85V, page 7
+# Bq76952 absolute BREG: -0.3V|REGIN-0.3V to REGIN+5.5V, page 7
+# Bq76952 absolute TS1: -0.3V to REG18+0.3V, page 7
+# Bq76952 absolute TS2: -0.3V to REG18+0.3V, page 7
+# Bq76952 absolute TS3: -0.3V to REG18+0.3V, page 7
+# Bq76952 absolute SRP: -0.3V to REG18+0.3V, page 7
+# Bq76952 absolute SRN: -0.3V to REG18+0.3V, page 7
+# Bq76952 absolute CP1: BAT-0.3V to 85V|BAT+15V, page 8
+# Bq76952 operating PACK: 0V to 80V, page 9
+# Bq76952 operating LD: 0V to 80V, page 9
+# Bq76952 operating RST_SHUT: 0V to 5.5V, page 9
+# Bq76952 operating ALERT: 0V to 5.5V, page 9
+# Bq76952 operating SCL: 0V to 5.5V, page 9
+# Bq76952 operating SDA: 0V to 5.5V, page 9
+# Bq76952 operating HDQ: 0V to 5.5V, page 9
+# Bq76952 operating CFETOFF: 0V to 5.5V, page 9
+# Bq76952 operating DFETOFF: 0V to 5.5V, page 9
+# Bq76952 operating DCHG: 0V to 5.5V, page 9
+# Bq76952 operating DDSG: 0V to 5.5V, page 9
+# Bq76952 operating TS1: 0V to REG18, page 9
+# Bq76952 operating TS2: 0V to REG18, page 9
+# Bq76952 operating TS3: 0V to REG18, page 9
+# Bq76952 operating SRP: -0.2V to 0.75V, page 9
+# Bq76952 operating SRN: -0.2V to 0.75V, page 9
+# Bq76952 operating VC0: -0.2V to 0.5V, page 9
+# Bq76952 operating VC1: -0.2V|VC0-0.2V to 80V|VC0+5.5V, page 9
+# Bq76952 operating VC2: -0.2V|VC1-0.2V to 80V|VC1+5.5V, page 9
+# Bq76952 operating VC3: -0.2V|VC2-0.2V to 80V|VC2+5.5V, page 9
+# Bq76952 operating VC4: -0.2V|VC3-0.2V to 80V|VC3+5.5V, page 9
+# Bq76952 operating VC5: 2V|VC4-0.2V to 80V|VC4+5.5V, page 9
+# Bq76952 operating VC6: 2V|VC5-0.2V to 80V|VC5+5.5V, page 9
+# Bq76952 operating VC7: 2V|VC6-0.2V to 80V|VC6+5.5V, page 9
+# Bq76952 operating VC8: 2V|VC7-0.2V to 80V|VC7+5.5V, page 9
+# Bq76952 operating VC9: 2V|VC8-0.2V to 80V|VC8+5.5V, page 9
+# Bq76952 operating VC10: 2V|VC9-0.2V to 80V|VC9+5.5V, page 9
+# Bq76952 operating VC11: 2V|VC10-0.2V to 80V|VC10+5.5V, page 9
+# Bq76952 operating VC12: 2V|VC11-0.2V to 80V|VC11+5.5V, page 9
+# Bq76952 operating VC13: 2V|VC12-0.2V to 80V|VC12+5.5V, page 9
+# Bq76952 operating VC14: 2V|VC13-0.2V to 80V|VC13+5.5V, page 9
+# Bq76952 operating VC15: 2V|VC14-0.2V to 80V|VC14+5.5V, page 9
+# Bq76952 operating VC16: 2V|VC15-0.2V to 80V|VC15+5.5V, page 9
+part,what,pin,low,high,page
+Bq76952,absolute,BAT,-0.3V,85V,7
+Bq76952,absolute,PACK,-0.3V,85V,7
+Bq76952,absolute,LD,-0.3V,85V,7
+Bq76952,absolute,PCHG,,85V,7
+Bq76952,absolute,PDSG,,85V,7
+Bq76952,absolute,REGIN,-0.3V,6V,7
+Bq76952,absolute,FUSE,-0.3V,20V,7
+Bq76952,absolute,BREG,-0.3V,,7
+Bq76952,absolute,REG1,-0.3V,6V,7
+Bq76952,absolute,REG2,-0.3V,6V,7
+Bq76952,absolute,ALERT,-0.3V,6V,7
+Bq76952,absolute,SCL,-0.3V,6V,7
+Bq76952,absolute,SDA,-0.3V,6V,7
+Bq76952,absolute,HDQ,-0.3V,6V,7
+Bq76952,absolute,CFETOFF,-0.3V,6V,7
+Bq76952,absolute,DFETOFF,-0.3V,6V,7
+Bq76952,absolute,DCHG,-0.3V,6V,7
+Bq76952,absolute,DDSG,-0.3V,6V,7
+Bq76952,absolute,RST_SHUT,-0.3V,6V,7
+Bq76952,absolute,VC16,-0.3V,85V,7
+Bq76952,absolute,VC15,-0.3V,85V,7
+Bq76952,absolute,VC14,-0.3V,85V,7
+Bq76952,absolute,VC13,-0.3V,85V,7
+Bq76952,absolute,VC12,-0.3V,85V,7
+Bq76952,absolute,VC11,-0.3V,85V,7
+Bq76952,absolute,VC10,-0.3V,85V,7
+Bq76952,absolute,VC9,-0.3V,85V,7
+Bq76952,absolute,VC8,-0.3V,85V,7
+Bq76952,absolute,VC7,-0.3V,85V,8
+Bq76952,absolute,VC6,-0.3V,85V,8
+Bq76952,absolute,VC5,-0.3V,85V,8
+Bq76952,absolute,VC4,-0.3V,85V,8
+Bq76952,absolute,VC3,-0.3V,85V,8
+Bq76952,absolute,VC2,-0.3V,85V,8
+Bq76952,absolute,VC1,-0.3V,85V,8
+Bq76952,absolute,VC0,-0.3V,6V,8
+Bq76952,absolute,CP1,,85V,8
+Bq76952,absolute,CHG,-0.3V,85V,8
+Bq76952,absolute,DSG,-0.3V,85V,8
+Bq76952,absolute,REG18,-0.3V,2V,8
+Bq76952,operating,BAT,4.7V,80V,9
+Bq76952,theta-ja,,,66.0C/W,10
+Bq76952,junction,,-55C,150C,8
+Bq76952,ambient,,-40C,85C,10
+Bq76952,esd-hbm,,,1kV,8

@@ -151,6 +151,34 @@ part UsbEnd {
     behavior "talk.c" { symbol usbend }
 }
 
+part PairStages {
+    class logic
+    brief "As PairDriver, and its output stage is in the circuit: it sends while DE is high and hears while NRE is low"
+    pin 1 D input supply VCC vih 2V vil 0.8V
+    pin 2 R output supply VCC drive 50ohm
+    pin 3 DE input supply VCC vih 2V vil 0.8V
+    pin 4 NRE input supply VCC vih 2V vil 0.8V
+    pin 5 VCC power-in operating 3V..5.5V
+    pin 6 GND ground
+    pin 7 A analog
+    pin 8 B analog
+    port uart UART { tx D; rx R }
+    port bus rs485 { a A; b B }
+    model {
+        switch high_a VCC A ron 18ohm
+        switch low_a A GND ron 18ohm
+        switch high_b VCC B ron 18ohm
+        switch low_b B GND ron 18ohm
+    }
+    behavior "talk.c" { symbol pairdriver; supply VCC on 2.8V off 2.5V }
+    source {
+        maker "None"; mpn "STAGES"; by-hand
+        price 1USD; as-of "2026-12-24"; datasheet "https://example.com/pair.pdf"
+    }
+    footprint "PAIR" { dual 8 pitch 1mm span 4mm pad 1mm x 0.6mm }
+    body 3mm x 3mm x 1mm
+}
+
 // Selects with CS, sends what is typed as one word after the other, and lets go.
 part SpiHost {
     class harness
@@ -189,6 +217,7 @@ part Pulser {
     param volts voltage 3.3V
     stimulus duty 0 0..1 "of the pulses"
     stimulus hertz 20000 0..1000000 "of the pulses; 0 ends them"
+    stimulus around 0 0..1 "the pulses lie at the ends of their periods"
     pin 1 OUT output drive 50ohm
     pin 2 GND ground
     behavior "talk.c" { symbol pulser }
@@ -198,6 +227,7 @@ part Follower {
     class harness
     brief "Hears of pulse trains"
     param volts voltage 3.3V
+    stimulus edges 0 0..1 "it wants to see the edges"
     pin 1 IN input vih 2V vil 0.8V
     pin 2 GND ground
     behavior "talk.c" { symbol follower }

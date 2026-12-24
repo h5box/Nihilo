@@ -16,7 +16,7 @@ part Ht7533 {
     need decoupling VIN 10uF within 6mm
     need decoupling VOUT 10uF within 6mm
     model { ldo reg VIN VOUT GND VIN volts 3.3V dropout_ohms 20ohm limit 100mA iq 2.5uA out_ohms 0.5ohm line 0.0066 }
-    rating { amps 100mA; watts 0.5W; theta-ja 200C/W; junction -40C..125C; ambient -40C..85C }
+    rating { amps 100mA; watts 0.5W; theta-ja 200C/W; junction -40C..150C; ambient -40C..85C }
     source {
         maker "Holtek"; mpn "HT7533-1"; lcsc "C14289"
         cpl 180deg
@@ -45,7 +45,7 @@ part Ht7550 {
     need decoupling VIN 10uF within 6mm
     need decoupling VOUT 10uF within 6mm
     model { ldo reg VIN VOUT GND VIN volts 5V dropout_ohms 13ohm limit 150mA iq 2.5uA out_ohms 0.36ohm line 0.01 }
-    rating { amps 100mA; watts 0.5W; theta-ja 200C/W; junction -40C..125C; ambient -40C..85C }
+    rating { amps 100mA; watts 0.5W; theta-ja 200C/W; junction -40C..150C; ambient -40C..85C }
     source {
         maker "Holtek"; mpn "HT7550-1"; lcsc "C16106"
         cpl 180deg

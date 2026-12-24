@@ -28,7 +28,14 @@ impl Bench {
         design.notes.clear();
         design.functions.clear();
         design.buses.clear();
-        design.nets.push(Net { name: "GND".into(), kind: NetKind::Ground, volts: Some(0.0), pins: Vec::new(), origin: None });
+        design.nets.push(Net {
+            name: "GND".into(),
+            kind: NetKind::Ground,
+            volts: Some(0.0),
+            class: NetClass::default(),
+            pins: Vec::new(),
+            origin: None,
+        });
         design.ground = 0;
         Bench { design }
     }
@@ -48,7 +55,14 @@ impl Bench {
 
     pub fn net(&mut self, name: &str) -> NetId {
         self.design.net_by_name(name).unwrap_or_else(|| {
-            self.design.nets.push(Net { name: name.into(), kind: NetKind::Signal, volts: None, pins: Vec::new(), origin: None });
+            self.design.nets.push(Net {
+                name: name.into(),
+                kind: NetKind::Signal,
+                volts: None,
+                class: NetClass::default(),
+                pins: Vec::new(),
+                origin: None,
+            });
             self.design.nets.len() - 1
         })
     }

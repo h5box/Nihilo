@@ -1,0 +1,26 @@
+// C004
+// The LMV331 is the one for 3.3 V and 5 V; it bears 5.5 V, and this supply gives 6 V.
+use passive
+use analog/comparator
+use world/bench-supply
+
+device Wrong {
+    net VIN 6V
+    net GND ground
+    u: Lmv331
+    u.VCC -- VIN
+    u.GND -- GND
+    u.IN1P -- r1: Res(10k) -- VIN
+    u.IN1P -- r2: Res(10k) -- GND
+    u.IN1N -- GND
+    u.OUT1 -- r3: Res(10k) -- VIN
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s set s.volts 6V
+}

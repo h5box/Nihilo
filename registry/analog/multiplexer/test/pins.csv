@@ -1,0 +1,68 @@
+# "IN/OUT" behind the names of the drawings is left out here.
+# Cd4051b: TI SCHS047H (Rev. H, April 2015), page 3, M SOIC-16 (VEE is the negative supply)
+part,pad,name,kind
+Mux4051,1,CH 4,analog
+Mux4051,2,CH 6,analog
+Mux4051,3,COM,analog
+Mux4051,4,CH 7,analog
+Mux4051,5,CH 5,analog
+Mux4051,6,INH,input
+Mux4051,7,VEE,power-in
+Mux4051,8,VSS,ground
+Mux4051,9,C,input
+Mux4051,10,B,input
+Mux4051,11,A,input
+Mux4051,12,CH 3,analog
+Mux4051,13,CH 0,analog
+Mux4051,14,CH 1,analog
+Mux4051,15,CH 2,analog
+Mux4051,16,VDD,power-in
+# Cd4052b: TI SCHS047G (Rev. G, October 2003), page 2 (drawing); names from the table in SCHS047H (April 2015), page 4, M SOIC-16 (VEE is the negative supply)
+Mux4052,1,Y CH 0,analog
+Mux4052,2,Y CH 2,analog
+Mux4052,3,Y COM,analog
+Mux4052,4,Y CH 3,analog
+Mux4052,5,Y CH 1,analog
+Mux4052,6,INH,input
+Mux4052,7,VEE,power-in
+Mux4052,8,VSS,ground
+Mux4052,9,B,input
+Mux4052,10,A,input
+Mux4052,11,X CH 3,analog
+Mux4052,12,X CH 0,analog
+Mux4052,13,X COM,analog
+Mux4052,14,X CH 1,analog
+Mux4052,15,X CH 2,analog
+Mux4052,16,VDD,power-in
+# Cd74hc4067: TI SCHS209C (Rev. C, July 2003), page 1 (drawing only), SM SSOP-24
+Mux4067,1,COM,analog
+Mux4067,2,I7,analog
+Mux4067,3,I6,analog
+Mux4067,4,I5,analog
+Mux4067,5,I4,analog
+Mux4067,6,I3,analog
+Mux4067,7,I2,analog
+Mux4067,8,I1,analog
+Mux4067,9,I0,analog
+Mux4067,10,S0,input
+Mux4067,11,S1,input
+Mux4067,12,GND,ground
+Mux4067,13,S3,input
+Mux4067,14,S2,input
+Mux4067,15,E,input
+Mux4067,16,I15,analog
+Mux4067,17,I14,analog
+Mux4067,18,I13,analog
+Mux4067,19,I12,analog
+Mux4067,20,I11,analog
+Mux4067,21,I10,analog
+Mux4067,22,I9,analog
+Mux4067,23,I8,analog
+Mux4067,24,VCC,power-in
+# Lvc1g3157: TI SCES424H (Rev. H, May 2012), page 1 (drawing), DCK SC70-6
+Switch3157,1,B2,analog
+Switch3157,2,GND,ground
+Switch3157,3,B1,analog
+Switch3157,4,A,analog
+Switch3157,5,VCC,power-in
+Switch3157,6,S,input

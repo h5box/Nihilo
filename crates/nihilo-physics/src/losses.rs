@@ -36,6 +36,11 @@ pub struct Fet {
     pub recovery: Option<f64>,
 }
 
+/// On-resistance of a transistor against that at 25 C.
+pub(crate) fn channel_ohms(celsius: f64) -> f64 {
+    ((celsius + KELVIN) / (ROOM_C + KELVIN)).powf(MOBILITY)
+}
+
 /// What drives the gates: volts between gate and source when on, and all resistance on the
 /// way, that of the driver and of the gate itself included.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -126,7 +131,7 @@ impl Fet {
 
     /// The same transistor at another temperature of its junction.
     pub fn at(&self, celsius: f64) -> Fet {
-        let more = ((celsius + KELVIN) / (ROOM_C + KELVIN)).powf(MOBILITY);
+        let more = channel_ohms(celsius);
         Fet { kp: self.kp / more, rds: self.rds * more, ..*self }
     }
 

@@ -1,0 +1,32 @@
+// C004 C050
+// 4.4 V for a chip that bears 4. No firmware runs here, though the test has one.
+use passive
+use imu/six-axis
+use world/bench-supply
+
+device Wrong {
+    net V4 4.4V
+    net GND ground
+    ic: Icm42688p
+    ic.VDD -- V4
+    ic.VDDIO -- V4
+    ic.AP_CS -- V4
+    ic."AP_SCL/AP_SCLK" -- V4
+    ic."AP_SDA/AP_SDIO/AP_SDI" -- V4
+    ic."AP_SDO/AP_AD0" -- V4
+    ic.GND -- GND
+    ic.RESV_GND -- GND
+    V4 -- c1: Cap(100nF, volts: 50V) -- GND
+    V4 -- c2: Cap(2.2uF, volts: 50V) -- GND
+    V4 -- c3: Cap(10nF, volts: 50V) -- GND
+    harness {
+        s0: BenchSupply
+        s0.P -- V4
+        s0.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s0.volts 4.4V
+}

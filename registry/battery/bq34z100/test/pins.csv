@@ -1,0 +1,16 @@
+# TI SLUSF37, page 3
+pad,name,kind
+1,P2,output
+2,VEN,open-drain
+3,P1,output
+4,BAT,analog
+5,CE,input
+6,REGIN,power-in
+7,REG25,power-out
+8,VSS,ground
+9,SRP,analog
+10,SRN,analog
+11,P6/TS,analog
+12,P5/HDQ,bidir
+13,P4/SCL,input
+14,P3/SDA,bidir

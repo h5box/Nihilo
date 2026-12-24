@@ -36,6 +36,9 @@ pub fn openings(d: &Design, l: &Layout, face: Face) -> Vec<Opening> {
         let shape = Shape::disc((h.x_mm, h.y_mm), h.drill_mm + 2.0 * HOLE_MARGIN_MM);
         out.push(Opening { shape, origin: Origin::Screw(i) });
     }
+    for (i, c) in d.board.cutouts.iter().enumerate() {
+        out.push(Opening { shape: place::cutout(c).grown(HOLE_MARGIN_MM), origin: Origin::Cutout(i) });
+    }
     out
 }
 

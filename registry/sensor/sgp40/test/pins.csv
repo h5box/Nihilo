@@ -1,0 +1,9 @@
+# Sensirion Datasheet SGP40, version 1.2, February 2022, page 7
+pad,name,kind
+1,VDD,power-in
+2,VSS,ground
+3,SDA,open-drain
+4,NC,ground
+5,VDDH,power-in
+6,SCL,input
+EP,EP,ground

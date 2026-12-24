@@ -1,0 +1,15 @@
+# Texas Instruments TMP112, SBOS473L, March 2009, revised July 2024, page 4
+# Texas Instruments TMP102, SBOS397I, August 2007, revised June 2024, page 3
+part,pad,name,kind
+Tmp112,1,SCL,input
+Tmp112,2,GND,ground
+Tmp112,3,ALERT,open-drain
+Tmp112,4,ADD0,input
+Tmp112,5,VDD,power-in
+Tmp112,6,SDA,open-drain
+Tmp102,1,SCL,input
+Tmp102,2,GND,ground
+Tmp102,3,ALERT,open-drain
+Tmp102,4,ADD0,input
+Tmp102,5,VDD,power-in
+Tmp102,6,SDA,open-drain

@@ -16,7 +16,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | crate | job | may depend on |
 |---|---|---|
 | `nihilo-ir` | types every stage shares: `Design`, `Layout`, `Diag`, reports | nothing |
-| `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs | ir |
+| `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs; what current, voltage and impedance ask of copper | ir |
 | `nihilo-lang` | project directory → `Design`: parser, packages, inference, pin assignment | ir |
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
 | `nihilo-motion` | links and joints: robot descriptions in and out, kinematics, tables for the engine `rt/nh_bodies.c` | ir |
@@ -602,10 +602,14 @@ pub fn drc(d: &Design, l: &Layout) -> Diags;
 /// below `electronics/`.
 pub fn factory_files(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
 pub fn factory_files_with(d: &Design, l: &Layout, beside: &Beside) -> Vec<(String, Vec<u8>)>;
-/// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`.
+/// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`; `<name>.kicad_dru` where the
+/// voltage of a net asks for distances of its own.
 pub fn kicad_project(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
 /// `plastic_cm3`: volume of the printed parts of one device.
 pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostReport;
+/// Several kinds of board in one machine: an order for each, and one table of all parts.
+pub struct Job<'a> { pub name: &'a str, pub d: &'a Design, pub l: &'a Layout, pub plastic_cm3: f64, pub each: u32 }
+pub fn machine_cost(jobs: &[Job], machines: u32) -> MachineCost;
 /// `order.md`. `purchase.csv` among the factory files is for `limits.quantity` devices.
 pub fn order_sheet(d: &Design, l: &Layout, devices: u32) -> String;
 pub struct Beside { pub screw_mm: Option<f64>, pub jig: bool }           // what else is in the package
@@ -633,6 +637,8 @@ impl Solid {
     pub fn step(&self) -> Result<String, Diag>;        // AP214, mm
     pub fn mesh(&self, error_mm: f64) -> Result<Mesh, Diag>;
 }
+/// What each load of the source does, and M007 where it is too much.
+pub fn strength(spec: &SolidSpec, solid: &Solid) -> Result<(Vec<Holds>, Diags), Diag>;
 
 // nihilo-physics
 /// The heat of every part in the scenario that heats it most.
@@ -640,7 +646,10 @@ pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64>;
 /// Steady state; `watts` per part.
 pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalReport;
 /// The same with the heat that currents make in copper, from `copper_heat`.
-pub fn heat_with(d: &Design, l: &Layout, watts: &[f64], copper: &[CopperHeat], ambient_c: f64) -> ThermalReport;
+/// `Heats { watts, growing, copper }`; the watts of the report are those at the temperature found.
+pub fn heat_with(d: &Design, l: &Layout, heats: &Heats, ambient_c: f64) -> ThermalReport;
+/// What of the parts' heat grows as they get warm.
+pub fn growing(d: &Design, runs: &[SimReport], lasting: bool) -> Vec<Growing>;
 pub fn copper_heat(d: &Design, l: &Layout, runs: &[SimReport], lasting: bool) -> Vec<CopperHeat>;
 /// Every supply net and ground, each in the scenario in which its copper loses most.
 pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop>;
@@ -650,6 +659,10 @@ pub fn shunts(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<ShuntReport>;
 pub fn hot_loops(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<HotLoop>;
 /// Nets with more than 30 V between them that come close to each other.
 pub fn spacings(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<Spacing>;
+/// What each contact of a connector carries.
+pub fn contacts(d: &Design, runs: &[SimReport]) -> Vec<ContactLoad>;
+/// Before there is a layout: how wide the copper of a net has to be for what flows in the runs.
+pub fn demands(d: &Design, runs: &[SimReport]) -> Vec<Demand>;
 /// Heat of switching transistors, coils and cables by formulas: `Leg`, `Fet`, `copper_watts`.
 pub mod losses;
 /// Winding and housing of a motor, at rest and after seconds: `Motor`, `Load`, `Warm`.
@@ -676,8 +689,13 @@ capacitor. Which these are follows from the models of the parts. Each loop gets 
 of its own if there are enough that the source puts nowhere else.
 `manners.rs` keeps the transistors of such a loop 5 mm away from what is connected to an analog
 net, and regulators and transistors 10 mm away from a part with a stimulus `temperature`, where
-there is room; analog nets count more than others, those of a shunt most. These distances are
+there is room; analog nets count more than others, those of a shunt still more
+and those of a crystal most, so that it gets the place at its pins. These distances are
 taste, no rule: nothing reports when they are not kept.
+
+If the best attempt leaves a few connections open, `layout` searches again with two, three and
+four and a half times the room between parts until none is open. Such a board takes several times
+as long. Where more than one of fifteen pads is without its connection it does not try.
 
 A side of the board and a layer of copper are two things. `Face`, top or bottom, is where a part
 stands, a letter is printed, the mask opens; `Copper(n)` is a layer of copper, 0 on the component
@@ -688,9 +706,21 @@ Reports name a layer with `CopperName`: `top`, `in1`, `in2`, `bottom`. What a bo
 layers is pressed from is a `Stackup` of `nihilo_ir::stackup`; `BoardSpec::{copper_um_of, dielectrics,
 copper_depth_mm}` answer for every board how thick a layer is, what insulates it and how deep it lies.
 
+An outline that is no rectangle is a rectangle of which something is missing:
+`nihilo_geom::edge::missing` splits that into convex pieces, and everything that keeps away from
+the edge treats them like cut-outs (`place::gone` has both, `copper::holes` lists them as
+`Origin::Beyond`). `place::outline` stays the rectangle around the board. Only who draws the edge
+asks `edge::ring` for it.
+
 `nihilo_geom::copper` says what a finished layout is in copper and in holes,
 `nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
 `nihilo_geom::plunger` how much room a plunger over a button needs in the case.
+
+The router searches a grid of nodes over all layers. `Role` in `layout/route/scene.rs` says what
+a layer of the board is for, `Prices` in `search.rs` what a step on it and a via cost; a layer for
+ground is shut for tracks. Tracks of different nets may first run over each other for a price
+that grows, until none does. `layout/pour.rs` then computes the areas from exact shapes, not
+from the grid.
 
 `drc` measures the finished geometry exactly and shares no code with the router beyond
 the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again
@@ -719,6 +749,12 @@ libraries for matrices contain `unsafe`, as `serde_json` does.
 `nihilo_lang/src/solid.rs` reads `solid` from the source. It finds the flat side that a hole starts
 in, and puts the `mount` of a part there; the rest is names and numbers.
 `nihilo_solid::judge` holds the finished surface against the rules of makers, with rays from many points of it.
+A `flange` becomes a bend and a flat box (`nihilo_ir::sheet`), so everything else sees ordinary features; the list of flanges
+stays beside them, and `judge` unfolds the sheet with it.
+`nihilo_solid::strength` puts the loads on it. No mesh is made: cells with 20 nodes stand on a regular grid, and
+only what lies in the solid counts, summed up along rays (the finite cell method). A box around the worst places
+is solved again in finer cells, twice, with the movements of the coarser grid at its sides; what the last step
+changes tells whether the stress has settled.
 `nihilo_ir::gear` holds the law of cycloidal gears: one set of numbers gives the outline of the
 disc, as arcs within 0.001 mm of the true curve, and the cuts in all that touches it.
 
@@ -858,8 +894,12 @@ at which parts wake up, how long a supply takes to fall to each of them, and whe
 that the processor stops while a sensor holds the data line. A neighbour on a serial line goes
 on feeding a device that has lost its supply, through the input. So levels that are not reached
 because of that are tried with all cables out, and so is a plug that bounces. The simulated
-design has a switch in every supply wire of the harness, and in each of two wires that are
-exchanged, so that a plug is pulled without touching the source behind it. Contacts on ground
+design has a switch behind the pin of every supply of the harness, and in the wires at each of two
+contacts that are exchanged, so that a plug is pulled without touching the source behind it. A wire
+belongs to a contact: a load on the net of a supply stays with the device when the supply is
+pulled, and `Design::plugs` tells what is plugged into which connector. Two more things
+are in a second design that only the attacks get which need them: the wires that change places, and
+1 uH in each supply cable for the moment at which it is plugged in under voltage. Contacts on ground
 are not struck and are listed as not tested. What could not be simulated is `Unknown`.
 
 *Whether the device works* is judged by its own scenarios, begun again on the living device.
@@ -879,7 +919,17 @@ hangs on them. Of a sensor, the lowest and the highest value that any scenario g
 its knobs are held as well, one at a time, and what breaks then is not owed either, but for the
 voltage of a supply: a display that comes on with the light is no failure in the brightest one.
 While a sensor is being moved a device may say other things than usual: whether they are right
-only its designer knows, so that is a note (R014), but silence is not excused.
+only its designer knows, so that is a note (R014), but silence is not excused. The same holds for
+what the harness tells the device, such as a level switch or a start button on a cable, and for
+switches that are no buttons; nothing at all is owed while a load of the harness is told to take
+another current. How long the device needs afterwards does not matter there, up to the 10 s below.
+
+A promise about the supply cannot judge a device that gets another supply. The usual scenario runs
+with each supply at both ends of its range: what it promises of the net of the supply, or of a signal
+that rises by more than 80 % of what the supply rises by, is not owed in the attacks that change it,
+and of a text whose number changes only the words are. Every other net that is declared as a supply
+has to keep its voltage, so a regulator without headroom is found all the same; and a number that is within 5 % of what the
+scenario sets around the device, such as a temperature, is owed whatever the supply is.
 
 What holds throughout is `Unharmed`. After that a device has 10 s to keep all its promises
 again, `Recovered`; else it is `Stuck`, and its supply is cut for 2 s to tell the reader whether
@@ -896,6 +946,10 @@ times. If none of them brings it back, it is compared with a device that nobody 
 which only the scenario's own act is done: one that misses the same after 10 s, and works again
 once its supply was gone, is in the same mode. What no scenario tells anything of is never taken
 for a mode.
+
+An attack of more than 20 ms may also have kept the device from noticing what the scenario did
+meanwhile, and then a lamp with a button is one press behind for ever. So the presses and texts of
+that scenario are tried in turn there too before the device is stuck.
 
 This part runs with `Fast`. *Whether something was damaged* is judged on `Exact` runs,
 against the datasheets. They cost several times as much, so only sparks always get one; any

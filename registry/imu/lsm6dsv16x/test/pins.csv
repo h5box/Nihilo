@@ -1,0 +1,16 @@
+# STMicroelectronics DS13510 LSM6DSV16X, Rev 4, 25-May-2023, pages 9 and 11
+part,pad,name,kind
+Lsm6dsv16x,1,SDO/SA0,bidir
+Lsm6dsv16x,2,SDx/AH1/Qvar1,bidir
+Lsm6dsv16x,3,SCx/AH2/Qvar2,bidir
+Lsm6dsv16x,4,INT1,output
+Lsm6dsv16x,5,Vdd_IO,power-in
+Lsm6dsv16x,6,GND,ground
+Lsm6dsv16x,7,GND,ground
+Lsm6dsv16x,8,Vdd,power-in
+Lsm6dsv16x,9,INT2,bidir
+Lsm6dsv16x,10,OCS_Aux,input
+Lsm6dsv16x,11,SDO_Aux,output
+Lsm6dsv16x,12,CS,input
+Lsm6dsv16x,13,SCL,input
+Lsm6dsv16x,14,SDA,bidir

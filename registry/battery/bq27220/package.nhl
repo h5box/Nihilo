@@ -1,0 +1,62 @@
+package "1.0.0"
+brief "Fuel gauge for one lithium cell, I2C, counts charge across 10 mohm"
+use passive
+
+// Texas Instruments SLUSCB7A, pages 3 to 11 and 15, and SLUUBD4A, its technical reference manual.
+// SRP lies at the shunt's end to the battery, SRN at the one to the system. As it comes up it expects
+// a cell of 3 Ah; what the driver tells it is lost with the supply.
+// Left out: EDV thresholds that follow current and temperature, since TI does not publish the function:
+// here they are the fixed ones; the smoothing of the charge that is shown; the thermistor at BIN and
+// temperatures from the host; the SHUTDOWN mode; the profiles 2 to 6 and OTP; the currents and times of
+// standby and of the largest load, which read 0; calibration, and with it other shunts.
+part Bq27220 {
+    class sensor
+    brief "BQ27220YZFR, DSBGA-9"
+    // An open one wakes nothing up, but the maker does not want it to float.
+    // The datasheet gives it no rating of its own: that is the one of SDA.
+    pin A1 GPOUT open-drain vih 1.2V vil 0.6V drive 200ohm max 3mA absolute -0.3V..6V required
+    // 0.7 of what they are pulled up to, 1.62 to 3.6 V.
+    pin A2 SDA bidir vih 1.2V vil 0.6V drive 200ohm max 3mA absolute -0.3V..6V
+    pin A3 SCL input vih 1.2V vil 0.6V absolute -0.3V..6V
+    // Low: there is a battery. 10 kohm to VSS if nothing says so.
+    pin B1 BIN input supply VDD over-supply 0.3V vih 1.4V vil 0.6V absolute -0.3V..2.3V required
+    pin B2 VSS ground
+    pin B3 VDD power-out absolute -0.3V..2V
+    pin C1 SRP analog supply BAT over-supply 0.3V absolute -0.3V..6.3V required
+    pin C2 SRN analog supply BAT over-supply 0.3V absolute -0.3V..6.3V required
+    pin C3 BAT power-in operating 2.45V..4.5V absolute -0.3V..6V
+    port i2c I2C { sda SDA; scl SCL; address 0x55; max 400kHz }
+    need decoupling BAT 1uF within 5mm
+    need decoupling VDD 2.2uF within 5mm
+    // What one piece differs from another in.
+    stimulus deviation 0 -50..50 bench -5..5 "mA that it takes for more than there are; an estimate"
+    model {
+        // An estimate: the maker gives no dropout voltage.
+        ldo reg BAT VDD VSS BAT volts 1.85V dropout_ohms 100ohm limit 20mA iq 0A en_volts 0.9V
+    }
+    behavior "bq27220.c" { symbol bq27220; supply BAT on 2V off 1.95V }
+    driver "bq27220_drv.c" "bq27220_drv.h"
+    rating { theta-ja 64.1C/W; ambient -40C..85C; esd-hbm 1.5kV }
+    source {
+        maker "Texas Instruments"; mpn "BQ27220YZFR"; lcsc "C528617"
+        cpl 0deg
+        price 0.6345USD; price 0.5339USD from 10; price 0.4631USD from 30
+        price 0.4054USD from 100; price 0.3477USD from 500; price 0.3362USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq27220.pdf"
+    }
+    // The maker's land pattern: nine balls 0.5 mm apart. The one in the middle needs a via in its pad, or
+    // finer tracks than usual.
+    footprint "DSBGA-9" {
+        pad A1 circle 0.245mm x 0.245mm at -0.5mm 0.5mm
+        pad A2 circle 0.245mm x 0.245mm at 0mm 0.5mm
+        pad A3 circle 0.245mm x 0.245mm at 0.5mm 0.5mm
+        pad B1 circle 0.245mm x 0.245mm at -0.5mm 0mm
+        pad B2 circle 0.245mm x 0.245mm at 0mm 0mm
+        pad B3 circle 0.245mm x 0.245mm at 0.5mm 0mm
+        pad C1 circle 0.245mm x 0.245mm at -0.5mm -0.5mm
+        pad C2 circle 0.245mm x 0.245mm at 0mm -0.5mm
+        pad C3 circle 0.245mm x 0.245mm at 0.5mm -0.5mm
+        pin1 -0.95mm 0.95mm
+    }
+    body 1.58mm x 1.62mm x 0.625mm color "#202020"
+}

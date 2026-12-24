@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "A controller with SPI for the tests of inertial sensors"
+
+part Reader {
+    class harness
+    brief "Works through the SPI transfers of one chip and prints what comes back"
+    cell io { supply VCC; vih 0.7; vil 0.3; drive 50ohm }
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 SCK output cell io
+    pin 4 MOSI output cell io
+    pin 5 MISO_1 input cell io pull 100k
+    pin 6 MISO_2 input cell io pull 100k
+    pin 7 CS_1 output cell io
+    pin 8 CS_2 output cell io
+    port bus_1 SPI { sck SCK; mosi MOSI; miso MISO_1 }
+    port bus_2 SPI { sck SCK; mosi MOSI; miso MISO_2 }
+    stimulus words 0 0..1 "bytes instead of edges"
+    stimulus chip 0 0..9 "0: BMI088, 1: ICM-42688-P, 2: LSM6DS3TR-C, 3: QMI8658A, 4: LIS2DW12, 5: LSM6DSV16X"
+    stimulus mode 0 0..1 "clock that rests low, or high"
+    stimulus period 100ns 40ns..10us "of the clock"
+    behavior "reader.c" { symbol reader_model; supply VCC on 2V off 1.8V }
+}
+
+part Scope {
+    class harness
+    brief "Counts pulses"
+    pin 1 X input vih 1.6V vil 0.8V
+    pin 2 Y input vih 1.6V vil 0.8V
+}
