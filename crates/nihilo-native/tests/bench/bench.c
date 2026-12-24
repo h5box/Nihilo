@@ -50,7 +50,7 @@ struct bench {
     bool hears_pulses[MAX_PINS];
     bench_train train[MAX_PINS];
     bool pulled_up[MAX_PINS], level[MAX_PINS], told[MAX_PINS];
-    double volts[MAX_PINS], load[MAX_PINS], hertz[MAX_PINS], duty[MAX_PINS];
+    double volts[MAX_PINS], load[MAX_PINS];
     double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES];
     bench_shaft shaft[MAX_PINS];
     double ambient;
@@ -408,8 +408,8 @@ nh_out bench_pulls(const bench *b, int pin) {
 }
 double bench_hertz(const bench *b, int pin, double *duty) {
     if (duty)
-        *duty = b->duty[pin];
-    return b->hertz[pin];
+        *duty = b->train[pin].duty;
+    return b->train[pin].hertz;
 }
 bool bench_level(const bench *b, int pin) {
     return b->level[pin];
@@ -500,20 +500,15 @@ void nh_wake_at(nh_part *p, nh_time t) {
     p->b->wake = t;
 }
 void nh_drive(nh_part *p, int pin, nh_out out) {
-    p->b->hertz[pin] = p->b->duty[pin] = 0;
     p->b->drive[pin] = out;
-    p->b->train[pin].hertz = 0;
-}
-/* The net rests at low, as between parts that all have pwm(). */
-void nh_pwm(nh_part *p, int pin, double hertz, double duty) {
-    nh_drive(p, pin, NH_LOW);
-    p->b->hertz[pin] = hertz;
-    p->b->duty[pin] = duty;
+    p->b->train[pin].hertz = p->b->train[pin].duty = 0;
 }
 void nh_pull(nh_part *p, int pin, nh_out pull) {
     p->b->pull[pin] = pull;
 }
+/* The net rests at low, as between parts that all have pwm(). */
 static void pulse(nh_part *p, int pin, double hertz, double duty, bool around) {
+    nh_drive(p, pin, NH_LOW);
     p->b->train[pin] = (bench_train){p->b->now, hertz, duty, around, p->b->train[pin].times + 1};
 }
 void nh_pwm(nh_part *p, int pin, double hertz, double duty) {
