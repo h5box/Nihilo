@@ -60,6 +60,8 @@ static const oscillator oscillators[OSCILLATORS] = {
     [O_LSE] = {RCC_WORD(bdcr), BIT(0), BIT(1), BIT(1), 2 * NH_S},
 };
 
+static void slow_plan(chip *c); /* timer.c */
+
 static uint32_t *oscillator_word(chip *c, int which) {
     return (uint32_t *)((char *)c + oscillators[which].word);
 }
@@ -344,6 +346,7 @@ static void oscillator_due(nh_part *p, chip *c, int which) {
             wait_time(c, WAIT_PLL, c->now + oscillators[O_PLL].starts);
     }
     clocks_update(p, c);
+    slow_plan(c);
     wait_cycle(c, WAIT_SWITCH, c->cycle + SWITCH_CYCLES);
 }
 
@@ -357,6 +360,7 @@ static void oscillator_switch(nh_part *p, chip *c, int which, bool on) {
     *word = on ? *word | o->on : *word & ~(o->on | o->ready);
     if (!on) {
         wait_time(c, wait, NEVER);
+        slow_plan(c);
         return;
     }
     nh_time starts = o->starts;

@@ -132,7 +132,11 @@ enum {
     W(VOLTAGE, voltage_due, 0)                                                                                         \
     W(RESET, reset_due, 0)                                                                                             \
     W(FLASH, flash_due, 0)                                                                                             \
-    W(COMP, comp_due, 0)
+    W(COMP, comp_due, 0)                                                                                               \
+    W(SLOW_LSI, slow_due, 0)                                                                                           \
+    W(SLOW_LSE, slow_due, 1)                                                                                           \
+    W(SLOW_HSE, slow_due, 2)                                                                                           \
+    W(FUNCTIONS, functions_due, 0)
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum {
     MOTOR_CLOCKED(WAIT_NUMBER) COMMS_CLOCKED(WAIT_NUMBER) CLOCKED,
@@ -159,7 +163,7 @@ typedef struct port {
 /* A timer, with its counter as it stood in cycle `base` */
 enum { INPUTS = 7 }; /* four channels, ETR, two breaks */
 typedef struct timer {
-    uint32_t cr1, cr2, smcr, dier, flags, ccmr[3], ccer, bdtr, dtr2, af1, af2;
+    uint32_t cr1, cr2, smcr, dier, flags, ccmr[3], ccer, bdtr, dtr2, tisel, or1, af1, af2;
     uint32_t cnt, psc, arr, repeat, ccr[6];
     uint32_t psc_now, arr_now, repeat_left, ccr_now[6], ccmr_now[3], ccer_now; /* preloaded ones in use */
     uint32_t top;                                                              /* the highest count it can hold */
@@ -194,6 +198,12 @@ typedef struct adc {
     nh_time steady;                              /* its regulator */
     uint64_t calibrated_at, begun, halves, half; /* cycles, halves of a clock, their length in fs */
 } adc;
+
+/* LSI, LSE and HSE / 32 as inputs of timers */
+typedef struct slow_clock {
+    bool high;
+    uint32_t rest; /* fs by which its next edge is later than its alarm */
+} slow_clock;
 
 /* DAC1 and DAC3, then DAC2 and DAC4 */
 typedef struct dac {
@@ -286,6 +296,7 @@ struct chip {
     adc adc[ADCS];
     dac dac[DACS];
     comparator comp[COMPARATORS];
+    slow_clock slow[3];
     uint32_t adc_ccr[2]; /* of ADC1 and ADC2, and of the others */
     struct {
         uint32_t csr, with; /* as written, and for the calculation under way or done */
