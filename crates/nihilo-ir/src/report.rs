@@ -179,6 +179,9 @@ pub struct NetStress {
     pub settled_at: Option<f64>,
     pub settled_min_volts: f64,
     pub settled_max_volts: f64,
+    /// Of a shaft: its highest speed in either direction, rad/s. 0 for what does not turn.
+    #[serde(default)]
+    pub fastest: f64,
 }
 
 /// Picture on a display.
@@ -201,6 +204,9 @@ impl Frame {
     }
 }
 
+/// So many moments a report names at which a watchdog has reset a chip.
+pub const BITES_TOLD: usize = 4;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FirmwareUse {
     /// The controller it runs on.
@@ -217,6 +223,12 @@ pub struct FirmwareUse {
     /// Whether it ever started a watchdog of the chip.
     #[serde(default)]
     pub watched: bool,
+    /// How often one has reset the chip because the program did not feed it.
+    #[serde(default)]
+    pub bites: u32,
+    /// When: the first ones, and in the last place the last one.
+    #[serde(default)]
+    pub bitten: [f64; BITES_TOLD],
 }
 
 /// Voltage over time, thinned out so that connecting the points stays within a

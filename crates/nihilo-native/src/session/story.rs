@@ -272,7 +272,7 @@ fn pixels(fewest: f64, most: f64) -> String {
 
 /// A net at 0 V comes out some hundred picovolts beside it, and no firmware can change that. The voltages
 /// themselves are far less exact, see `rt/analog.md`.
-const ROUNDING_VOLTS: f64 = 1e-6;
+const ROUNDING_VOLTS: f64 = 1e-9;
 
 /// To the microsecond: `1.020345s`, `30.25ms`, `7us`.
 fn moment(seconds: f64) -> String {
@@ -342,7 +342,7 @@ mod tests {
         };
         let (low, high) = (e(0.0, 1.0), e(-1.0, 0.0));
         assert!(low(-308.6e-12, 0.5) && low(0.0, 1.0) && high(-0.5, 308.6e-12));
-        assert!(!low(-2e-6, 0.5) && !low(0.0, 1.000_002) && !high(-0.5, 2e-6));
+        assert!(!low(-2e-9, 0.5) && !low(0.0, 1.000_000_002) && !high(-0.5, 2e-9));
     }
 
     #[test]

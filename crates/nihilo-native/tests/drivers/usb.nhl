@@ -5,7 +5,8 @@ use world/computer
 device Usb {
     @chip
     harness {
-        pc: Computer
+        // One that fetches as fast as the wire allows: what is slow here is the driver.
+        pc: Computer(packets: 0)
         pc.GND -- GND
         pc.usb -- mcu.usbfs(host)
     }

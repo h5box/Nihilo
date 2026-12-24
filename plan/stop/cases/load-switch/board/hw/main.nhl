@@ -1,0 +1,17 @@
+use power/tps22918
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net OUT 5V
+    net ON
+    u: Tps22918; u.VIN -- V5; u.GND -- GND; u.VOUT -- OUT; u.QOD -- OUT; u.ON -- ON
+    V5 -- c1: Cap(1uF) -- GND
+    // Pressed, the button switches the load switch off.
+    V5 -- r2: Res(10k) -- ON; ON -- stop: Button -- GND
+    OUT -- load: Res(1k) -- GND
+}

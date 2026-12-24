@@ -130,6 +130,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     fed_through_signals(d, runs, &mut out);
     floating(d, runs, &mut out);
     unwatched(d, runs, &mut out);
+    runs.iter().for_each(|r| bitten(d, r, &mut out));
     out
 }
 
@@ -419,6 +420,31 @@ fn steady_ways(d: &Design) -> BTreeMap<NetId, BTreeSet<NetId>> {
         }
     }
     ways
+}
+
+/// A chip that its watchdog resets, and nothing in the scenario that waits for what comes after it.
+fn bitten(d: &Design, r: &SimReport, out: &mut Diags) {
+    // Only an expected text says `at`: other promises hold through a reset as well as without one.
+    let told = r.checks.iter().filter(|c| c.passed && c.measured.starts_with("at ")).filter_map(|c| c.at).fold(0.0, f64::max);
+    for f in r.nodes.iter().flat_map(|n| &n.firmware) {
+        let known = &f.bitten[..BITES_TOLD.min(f.bites as usize)];
+        let Some(&last) = known.last().filter(|last| **last > told) else { continue };
+        let mut when = known.iter().map(|t| format_si(*t, Unit::Second)).collect::<Vec<_>>().join(", ");
+        if f.bites as usize > known.len() {
+            let first = known[..BITES_TOLD - 1].iter().map(|t| format_si(*t, Unit::Second)).collect::<Vec<_>>().join(", ");
+            when = format!("{first} .. {}, {} times in all", format_si(last, Unit::Second), f.bites);
+        }
+        let part = &d.parts[f.chip];
+        out.push(
+            Diag::warning("S024", format!("{} was reset by its watchdog in `{}` at {when}", part.path, r.scenario))
+                .at_opt(part.origin.as_ref())
+                .about(part.path.clone())
+                .help(
+                    "the program hung or slept longer than the watchdog waits; if that is meant, expect a text that comes after the reset",
+                )
+                .data(serde_json::json!({ "scenario": r.scenario, "count": f.bites, "at": known })),
+        );
+    }
 }
 
 /// Inputs whose level nothing guarantees.
