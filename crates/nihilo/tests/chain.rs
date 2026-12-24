@@ -18,6 +18,14 @@ fn replace(file: &Path, old: &str, new: &str) {
     std::fs::write(file, text.replace(old, new)).unwrap();
 }
 
+fn copy(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap().map(|e| e.unwrap().path()) {
+        let to = to.join(e.file_name().unwrap());
+        if e.is_dir() { copy(&e, &to) } else { std::fs::copy(&e, &to).map(|_| ()).unwrap() }
+    }
+}
+
 #[test]
 fn from_nothing_to_an_order_and_back() {
     let dir = Dir::new("chain");
@@ -43,6 +51,40 @@ fn from_nothing_to_an_order_and_back() {
         assert!(first["seconds"].as_f64().unwrap() > 0.0 && first.get("host_seconds").is_none(), "{report}");
     }
     assert_eq!(fine(nihilo(&project, &["view"]))["result"]["package"], true);
+
+    // Nobody has verified what somebody puts there, and a line less in the manifest hides
+    // nothing.
+    let deploy = || nihilo(&project, &["deploy"]);
+    std::fs::write(fab.join("test/results-1.csv"), "1,PASS\n").unwrap();
+    assert!(codes(&fine(deploy())).is_empty());
+    std::fs::write(fab.join("electronics/sentinel.kicad_prl"), "{}").unwrap();
+    assert_eq!(codes(&fine(deploy())), ["F040"]);
+    std::fs::remove_file(fab.join("electronics/sentinel.kicad_prl")).unwrap();
+    let another = fab.join("electronics/sentinel-gerber2.zip");
+    std::fs::write(&another, "of another board").unwrap();
+    assert_eq!((deploy()["ok"].as_bool(), nihilo(&project, &["view"])["result"]["package"].as_bool()), (Some(false), Some(false)));
+    std::fs::remove_file(another).unwrap();
+    fine(deploy());
+    let list = std::fs::read_to_string(fab.join("manifest.json")).unwrap();
+    let mut shorter: Value = serde_json::from_str(&list).unwrap();
+    shorter["files"].as_array_mut().unwrap().retain(|f| f["path"] != "electronics/sentinel-gerber.zip");
+    std::fs::write(fab.join("manifest.json"), shorter.to_string()).unwrap();
+    std::fs::rename(fab.join("electronics/sentinel-gerber.zip"), project.join("aside.zip")).unwrap();
+    assert_eq!(deploy()["ok"], false);
+    std::fs::rename(project.join("aside.zip"), fab.join("electronics/sentinel-gerber.zip")).unwrap();
+    std::fs::write(fab.join("manifest.json"), list).unwrap();
+    fine(deploy());
+
+    // The parts became others, by an update of Nihilo.
+    let lock = std::fs::read_to_string(project.join("nihilo.lock")).unwrap();
+    let registry = dir.0.join("registry");
+    copy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry"), &registry);
+    let package = registry.join("sensor/sht40/package.nhl");
+    std::fs::write(&package, std::fs::read_to_string(&package).unwrap() + "\n// Another one.\n").unwrap();
+    let updated = cli::nihilo_with(&project, &["deploy"], &[("NIHILO_REGISTRY", registry.to_str().unwrap())]);
+    assert_eq!(updated["ok"], false, "{updated:#}");
+    assert_eq!(std::fs::read_to_string(project.join("nihilo.lock")).unwrap(), lock);
+    fine(deploy());
 
     // One more line in the source, and the package is about another device.
     let main = project.join("fw/main.c");

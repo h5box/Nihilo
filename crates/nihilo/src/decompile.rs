@@ -127,7 +127,7 @@ impl Given {
         }
         // The one that is too much is still handed over, so that its reader says so.
         if self.bytes <= MAX_TOTAL {
-            self.files.push((name, std::fs::read(path).map_err(failed)?));
+            self.files.push((name, nihilo_lang::read_file(path).map_err(failed)?));
             self.bytes += about.len() as usize;
         }
         Ok(())

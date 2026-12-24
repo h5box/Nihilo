@@ -12,6 +12,41 @@ pub fn check(f: &Facts, out: &mut Diags) {
     doubled(f, out);
 }
 
+/// A chip that has power and no way to say anything, or half of an interface. Single pins may
+/// well be left open: an alarm that nobody needs, the spare pins of a port expander.
+fn silent(f: &Facts, id: PartId, out: &mut Diags) {
+    let (def, pins) = (f.d.def(id), &f.d.parts[id].pins);
+    let feeds = def.pins.iter().any(|p| p.kind == PinKind::PowerOut);
+    if def.class == PartClass::Mcu {
+        return;
+    }
+    let signal = |i: &usize| def.pins[*i].kind.is_digital() || def.pins[*i].kind == PinKind::Analog;
+    // An input that floats and a pin that has to be wired have been told.
+    let told = |i: &usize| def.pins[*i].required || (def.pins[*i].kind == PinKind::Input && def.pins[*i].pull_ohms.is_none());
+    let names = |open: &[usize]| open.iter().map(|i| def.pins[*i].name.as_str()).collect::<Vec<_>>().join(", ");
+    let signals: Vec<usize> = (0..pins.len()).filter(signal).collect();
+    let open = |all: &mut dyn Iterator<Item = usize>| all.filter(|i| pins[*i].is_none() && !told(i)).collect::<Vec<usize>>();
+    if signals.iter().all(|i| pins[*i].is_none()) {
+        let open = open(&mut signals.into_iter());
+        if !feeds && !open.is_empty() {
+            let text = format!("{} has power, but nothing is wired to its signals: {}", f.path(id), names(&open));
+            out.push(f.about(Diag::warning("C002", text), id).help("wire them, or leave the part out"));
+        }
+        return;
+    }
+    for port in &def.ports {
+        let open = open(&mut port.roles.iter().map(|(_, pin)| *pin));
+        if !open.is_empty() && port.roles.iter().any(|(_, pin)| pins[*pin].is_some()) {
+            let text = format!("only a part of {}.{} is wired: {} leads nowhere", f.path(id), port.name, names(&open));
+            out.push(f.about(Diag::warning("C002", text), id).help(format!(
+                "wire the whole port, `mcu.i2c(bus) -- {}.{}`",
+                f.path(id),
+                port.name
+            )));
+        }
+    }
+}
+
 fn unconnected(f: &Facts, out: &mut Diags) {
     for (id, p) in f.d.real_parts() {
         let def = f.d.def(id);
@@ -49,6 +84,7 @@ fn unconnected(f: &Facts, out: &mut Diags) {
                 _ => {}
             }
         }
+        silent(f, id, out);
     }
     for n in &f.d.nets {
         let ([only], NetKind::Signal) = (n.pins.as_slice(), n.kind) else { continue };

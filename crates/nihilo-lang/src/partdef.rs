@@ -1063,6 +1063,12 @@ fn behavior(n: &Syntax, file: &str, text: &str, def: &PartDef) -> Result<Behavio
                 if a.eat("off") {
                     b.supply_off = a.quantity(Unit::Volt)?;
                 }
+                if b.supply_off < 0.0 || b.supply_on < b.supply_off {
+                    let volts = |v| format_si(v, Unit::Volt);
+                    let text = format!("it starts at {} and stops at {}", volts(b.supply_on), volts(b.supply_off));
+                    let help = "what it stops at is not above what it starts at, and neither is negative: `supply VDD on 1.0V off 0.9V`";
+                    return Err(Diag::error("E021", text).at(&m.head.span).help(help));
+                }
             }
             _ => return Err(unknown(&m.head, "`behavior`", &["symbol", "supply"])),
         }

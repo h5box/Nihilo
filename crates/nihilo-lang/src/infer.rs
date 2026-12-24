@@ -16,6 +16,7 @@ use crate::partdef::{ParamValue, PartTemplate, Resolved, Row};
 use crate::pins::function;
 use nihilo_ir::bus::{PIN_FARADS, TRACE_FARADS_PER_PIN, i2c_pullup_window};
 use nihilo_ir::*;
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
 pub struct Inferred {
@@ -189,7 +190,7 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
             let Some(cap) = part_type(e, &CAP) else { return };
             let owner = e.parts[part].path.clone();
             let name = &def.pins[pin].name;
-            let path = format!("{owner}.c_{}{}", name.to_lowercase(), suffix(e, &format!("{owner}.c_{}", name.to_lowercase())));
+            let path = free(e, format!("{owner}.c_{}", name.to_lowercase()));
             let supply = e.pin_terminal(part, pin);
             add_passive(e, cap, path.clone(), farads, (supply, terminal_on(&g, ground)), (part, Some(pin), within_mm), "I001");
             let mut why = format!("{} asks for it within {within_mm}mm of the pin", def.name);
@@ -208,13 +209,13 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
     }
 }
 
-/// `""`, or `2`, `3`.. when the path is taken.
-fn suffix(e: &Elab, base: &str) -> String {
+/// The path, with `2`, `3`.. behind it when the source or an earlier part has taken it.
+fn free(e: &Elab, path: String) -> String {
     let taken = |p: &str| e.parts.iter().any(|x| x.path == p);
-    if !taken(base) {
-        return String::new();
+    if !taken(&path) {
+        return path;
     }
-    (2..).map(|i| i.to_string()).find(|s| !taken(&format!("{base}{s}"))).unwrap()
+    (2..).map(|i| format!("{path}{i}")).find(|p| !taken(p)).expect("there are more numbers than parts")
 }
 
 fn pulls(e: &mut Elab, notes: &mut Vec<Diag>) {
@@ -244,7 +245,7 @@ fn pulls(e: &mut Elab, notes: &mut Vec<Diag>) {
             let Some(res) = part_type(e, &RES) else { return };
             let owner = e.parts[part].path.clone();
             let name = def.pins[pin].name.clone();
-            let path = format!("{owner}.r_{}", name.to_lowercase());
+            let path = free(e, format!("{owner}.r_{}", name.to_lowercase()));
             let t = e.pin_terminal(part, pin);
             add_passive(e, res, path.clone(), ohms, (t, terminal_on(&g, target)), (part, Some(pin), 10.0), "I003");
             notes.push(
@@ -352,7 +353,7 @@ fn i2c_pullups(e: &mut Elab, notes: &mut Vec<Diag>) {
                     continue;
                 }
             };
-            let path = format!("{label}.r_{role}");
+            let path = free(e, format!("{label}.r_{role}"));
             let t = terminal_on(&g, *net);
             add_passive(e, res.clone(), path.clone(), ohms, (t, terminal_on(&g, supply)), (mcu, None, 15.0), "I002");
             notes.push(Diag::note("I002", format!("added a {} pull-up on {label}.{role}", show(ohms))).at(&span).about(path).help(
@@ -511,7 +512,7 @@ fn level_shift(e: &mut Elab, notes: &mut Vec<Diag>) {
             }
             let Some(shifter) = part_type(e, &LEVEL_SHIFT) else { return };
             let owner = e.parts[part].path.clone();
-            let path = format!("{owner}.shift_{}", p.name.to_lowercase());
+            let path = free(e, format!("{owner}.shift_{}", p.name.to_lowercase()));
             let at = here(e, part);
             let s = e.add_part(path.clone(), shifter.clone(), Row::new(), Some(at.clone()), Some("I004"));
             let term = |e: &Elab, name: &str| e.pin_terminal(s, shifter.def.pin(name).expect("part_type() has checked it"));
@@ -578,6 +579,7 @@ fn test_points(e: &mut Elab, notes: &mut Vec<Diag>) {
             }
         }
     }
+    let mut served = BTreeSet::new();
     for (name, terminal, span, why) in wanted {
         let net = if terminal == usize::MAX { g.nets.iter().position(|n| n.name == name) } else { g.of[terminal] };
         // A through-hole contact can be probed from below already.
@@ -590,10 +592,11 @@ fn test_points(e: &mut Elab, notes: &mut Vec<Diag>) {
                 def.class == PartClass::TestPoint || (def.class == PartClass::Connector && def.footprints.first().is_some_and(contact))
             })
         });
-        let path = format!("tp.{}", name.to_lowercase().replace('.', "_"));
-        if reachable || e.parts.iter().any(|p| p.path == path) {
+        // One is enough, whoever else asks for the same net.
+        if reachable || !served.insert(net.ok_or(terminal)) {
             continue;
         }
+        let path = free(e, format!("tp.{}", name.to_lowercase().replace('.', "_")));
         let Some(tp) = part_type(e, &TEST_POINT) else { return };
         let at = span.clone().unwrap_or(Span { file: "<inferred>".into(), line: 1, col: 1, end_line: 1, end_col: 1 });
         let p = e.add_part(path.clone(), tp, Row::new(), Some(at.clone()), Some("I005"));

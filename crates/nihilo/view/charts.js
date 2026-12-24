@@ -26,7 +26,8 @@ const tip = {
  *  a longer bar. */
 function meter(value, limit, from = 0) {
   if (value == null || limit == null) return null;
-  const share = (value - from) / (limit - from);
+  // Where nothing at all is allowed, anything is too much.
+  const share = limit > from ? (value - from) / (limit - from) : value > limit ? Infinity : 0;
   return el("span", { class: `meter${share > 1 ? " over" : ""}`, "aria-hidden": "true" },
     el("i", { style: { width: `${100 * clamp(share, 0, 1)}%` } }));
 }

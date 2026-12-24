@@ -1,11 +1,17 @@
 //! Space: does everything fit on the board, and the board into its enclosure?
 
 use crate::facts::Facts;
-use nihilo_geom::{font, place};
+use nihilo_geom::{Shape, font, place, surface};
 use nihilo_ir::*;
+use nihilo_mech::{AIR_MM, Reason, troubles};
+use std::collections::BTreeMap;
+
+/// Less than this is rounding.
+const EPS_MM: f64 = 0.0005;
 
 pub fn check(f: &Facts, out: &mut Diags) {
     rules(&f.d.board, out);
+    footprints(f, out);
     texts(&f.d.board, out);
     fill(f, out);
     fixed(f, out);
@@ -54,6 +60,24 @@ fn rules(b: &BoardSpec, out: &mut Diags) {
 /// empty boxes.
 fn texts(b: &BoardSpec, out: &mut Diags) {
     for t in &b.texts {
+        if let TextPlace::At { x_mm, y_mm, rot_deg } = t.place {
+            let printed = SilkText { text: t.text.clone(), layer: Layer::Top, x_mm, y_mm, rot_deg };
+            let ends = surface::letters(&printed, &b.rules).into_iter().flat_map(|(from, to)| [from, to]);
+            let left = ends.map(|p| b.depth_mm(p.0, p.1)).reduce(f64::min).map_or(f64::INFINITY, |mm| mm - b.rules.silk_width_mm / 2.0);
+            if left < surface::INK_GAP_MM - EPS_MM {
+                let what = match left < 0.0 {
+                    true => format!("reaches {} mm beyond the edge of the board", short(-left)),
+                    false => format!("is {} mm from the edge of the board and would be cut", short(left)),
+                };
+                let text = format!("the text `{}` {what}", t.text.escape_debug());
+                let help = format!(
+                    "{} mm stay free of ink along the edge: move it {} mm inwards",
+                    surface::INK_GAP_MM,
+                    short(surface::INK_GAP_MM - left)
+                );
+                out.push(Diag::error("C038", text).help(help));
+            }
+        }
         let mut missing: Vec<String> = Vec::new();
         for c in t.text.chars().filter(|c| !font::has(*c)).map(|c| c.escape_debug().to_string()) {
             if !missing.contains(&c) {
@@ -68,6 +92,110 @@ fn texts(b: &BoardSpec, out: &mut Diags) {
             );
         }
     }
+}
+
+/// What a footprint leaves between its own pads and holes is less than `rules` ask for, or
+/// the factory: wherever the part goes, it breaks the rule.
+fn footprints(f: &Facts, out: &mut Diags) {
+    let (b, asked, least) = (&f.d.board, f.d.board.rules, f.d.board.finest());
+    let mut found: BTreeMap<(&str, &str), (Vec<PartId>, Tight)> = BTreeMap::new();
+    for (id, _) in f.d.real_parts() {
+        let def = f.d.def(id);
+        for (word, tight) in tightest(f.d, id) {
+            found.entry((word, &def.name)).or_insert_with(|| (Vec::new(), tight)).0.push(id);
+        }
+    }
+    for ((word, _), (parts, t)) in found {
+        let (asked, least) = match word {
+            "clearance" => (asked.clearance_mm, least.clearance_mm),
+            "hole-clearance" => (asked.hole_clearance_mm, least.hole_clearance_mm),
+            _ => (asked.hole_to_hole_mm, least.hole_to_hole_mm),
+        };
+        let left = (t.mm * 1000.0 + 1e-6).floor() / 1000.0;
+        let names: Vec<&str> = parts.iter().map(|id| f.path(*id)).collect();
+        let why = if asked >= t.needs - EPS_MM {
+            format!("`{word}` asks for {} mm", short(t.needs))
+        } else if word == "clearance" && least > DesignRules::LIMIT.clearance_mm {
+            format!("copper of {} um needs {} mm", short(b.copper_um), short(t.needs))
+        } else {
+            format!("the factory needs {} mm", short(t.needs))
+        };
+        let thinner = COPPERS_UM.iter().rev().find(|(um, mm)| word == "clearance" && *mm <= left + EPS_MM && *um < b.copper_um);
+        let rule = (asked > left + EPS_MM).then(|| format!("`{word} {left}mm` in `rules`"));
+        let help = if t.needs > t.factory + EPS_MM && t.factory <= left + EPS_MM {
+            format!("write {}: the footprint leaves no more", rule.unwrap_or_default())
+        } else if let Some((um, _)) = thinner {
+            let rule = rule.map_or(String::new(), |r| format!(" and {r}"));
+            format!("write `copper {um}um` in `board`{rule}, or take a part with wider gaps")
+        } else {
+            "take another footprint or another part".into()
+        };
+        let text = format!("in {} {} is {} mm from {}, {why}", names.join(", "), t.one, short(t.mm), t.other);
+        out.push(f.about(Diag::error("C037", text).help(help), parts[0]));
+    }
+}
+
+fn short(mm: f64) -> f64 {
+    (mm * 1000.0).round() / 1000.0
+}
+
+/// Two things of one footprint that are too close to each other.
+struct Tight {
+    mm: f64,
+    needs: f64,
+    /// What the factory needs at least.
+    factory: f64,
+    one: String,
+    other: String,
+}
+
+/// For every rule that the footprint of a part breaks by itself, the narrowest place.
+fn tightest(d: &Design, id: PartId) -> BTreeMap<&'static str, Tight> {
+    let (asked, least) = (d.board.rules, d.board.finest());
+    let here = Placement { part: id, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, layer: Layer::Top };
+    let pads = &d.footprint(id).pads;
+    let name = |p: &Pad| match (&p.num[..], p.kind) {
+        ("", PadKind::Npth) => "a hole".to_string(),
+        ("", _) => "a pad without number".to_string(),
+        (n, _) => format!("pad {n}"),
+    };
+    let copper: Vec<Option<Shape>> = pads.iter().map(|p| (p.kind != PadKind::Npth).then(|| place::pad(&here, p))).collect();
+    let holes: Vec<Option<Shape>> = pads.iter().map(|p| place::hole(&here, p)).collect();
+    let related = |a: &Pad, b: &Pad| {
+        let same = |x: Option<usize>, y: Option<usize>| x.is_some() && x == y;
+        same(d.pad_net(id, a), d.pad_net(id, b)) || same(d.pad_pin(id, a).map(|r| r.pin), d.pad_pin(id, b).map(|r| r.pin))
+    };
+    let mut out: BTreeMap<&'static str, Tight> = BTreeMap::new();
+    let mut add = |word, mm: f64, (rule, factory): (f64, f64), one: String, other: String| {
+        let needs = rule.max(factory);
+        if mm < needs - EPS_MM && out.get(word).is_none_or(|t| mm < t.mm) {
+            out.insert(word, Tight { mm, needs, factory, one, other });
+        }
+    };
+    for (i, a) in pads.iter().enumerate() {
+        for (k, b) in pads.iter().enumerate().skip(i + 1) {
+            if let (Some(x), Some(y)) = (&holes[i], &holes[k]) {
+                let rule = (asked.hole_to_hole_mm, least.hole_to_hole_mm);
+                add("hole-to-hole", x.distance(y), rule, name(a), name(b));
+            }
+            if related(a, b) {
+                continue;
+            }
+            let surface = a.kind == PadKind::Smd && b.kind == PadKind::Smd;
+            let factory = if surface { least.clearance_mm.max(DesignRules::PAD_TO_PAD_MM) } else { least.clearance_mm };
+            if let (Some(x), Some(y)) = (&copper[i], &copper[k]) {
+                add("clearance", x.distance(y), (asked.clearance_mm, factory), name(a), name(b));
+            }
+            // A plated hole has its pad around it, which has been looked at.
+            for ((p, shape), (q, hole)) in [((a, &copper[i]), (b, &holes[k])), ((b, &copper[k]), (a, &holes[i]))] {
+                if let (Some(x), Some(y), PadKind::Npth) = (shape, hole, q.kind) {
+                    let rule = (asked.hole_clearance_mm, least.hole_clearance_mm);
+                    add("hole-clearance", x.distance(y), rule, name(p), name(q));
+                }
+            }
+        }
+    }
+    out
 }
 
 /// The areas that parts need against the area there is.
@@ -166,18 +294,21 @@ fn enclosure(f: &Facts, out: &mut Diags) {
     }
     let reach = |id: PartId| if d.is_below(id) { d.body(id).top_mm() } else { d.body(id).leads_mm - b.thickness_mm };
     let deepest = d.real_parts().map(|(id, _)| (id, reach(id))).max_by(|a, b| a.1.total_cmp(&b.1));
-    if let Some((id, mm)) = deepest
-        && mm > e.below_mm
-    {
-        out.push(
-            f.about(
-                Diag::error(
-                    "C034",
-                    format!("{} reaches {mm:.1} mm below the board, the enclosure leaves {:.1} mm", f.path(id), e.below_mm),
-                ),
-                id,
-            )
-            .help(format!("write `below {:.1}mm` in `enclosure`", (10.0 * mm).ceil() / 10.0 + 0.5)),
-        );
+    for t in troubles(d) {
+        let diag = match (t.reason, deepest) {
+            // It has been told.
+            (Reason::Screws, _) => continue,
+            (Reason::Below, Some((id, mm))) if mm > 0.0 => {
+                let text = format!(
+                    "{} reaches {mm:.1} mm below the board and needs {AIR_MM} mm of air, the enclosure leaves {:.1} mm",
+                    f.path(id),
+                    e.below_mm
+                );
+                let help = format!("write `below {:.1}mm` in `enclosure`", (10.0 * mm).ceil() / 10.0 + 0.5);
+                f.about(Diag::error("C034", text).help(help), id)
+            }
+            _ => Diag::error("M001", t.message).help(t.help),
+        };
+        out.push(diag);
     }
 }

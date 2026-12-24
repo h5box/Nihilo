@@ -133,3 +133,22 @@ fn every_way_of_counting() {
         assert!(!found.notes.0.iter().any(|d| d.code == "D014"), "{}\n{}", way.of, rendered(&found.notes));
     }
 }
+
+/// Whoever wrote the list writes nothing into the source: a comment there ends with the
+/// line, and a cell may have several.
+#[test]
+fn a_cell_of_several_lines() {
+    let (old, layout) = board();
+    let mut all = files(&old, &layout, &Style { labels: Labels::None, ..PLAIN });
+    all.retain(|(n, _)| !n.ends_with(".csv"));
+    let cells = |line: &str| {
+        let quoted: Vec<&str> = line.splitn(3, '"').collect();
+        if let [name, _, rest] = quoted[..] { format!("{name}\"evil\n}}\ndevice Evil {{\"{rest}") } else { line.into() }
+    };
+    let list: Vec<String> = list(&old, &layout, &WAYS[0]).lines().map(cells).collect();
+    all.push(("board-pos.csv".into(), list.join("\n").into_bytes()));
+    let found = decompile(&all, &Registry::standard()).unwrap_or_else(|e| panic!("{}", rendered(&e)));
+    let new = compiled(&found);
+    assert!(new.design.is_some(), "{}", new.diags.render(&new.sources));
+    assert!(new.sources.values().all(|text| text.lines().all(|l| !l.starts_with("device Evil"))));
+}

@@ -103,6 +103,11 @@ impl Diag {
 
     /// Terminal rendering with the offending source line when it is available.
     pub fn render(&self, source: Option<&str>) -> String {
+        self.render_with(source.zip(self.span.as_ref()).and_then(|(text, s)| text.lines().nth(s.line as usize - 1)))
+    }
+
+    /// The same with the line it is about.
+    fn render_with(&self, line: Option<&str>) -> String {
         let mut out = String::new();
         let sev = match self.severity {
             Severity::Error => "error",
@@ -112,15 +117,12 @@ impl Diag {
         let _ = writeln!(out, "{sev}[{}]: {}", self.code, self.message);
         if let Some(s) = &self.span {
             let _ = writeln!(out, "  --> {}:{}:{}", s.file, s.line, s.col);
-            if let Some(line) = source.and_then(|t| t.lines().nth(s.line as usize - 1)) {
+            if let Some(line) = line {
                 let num = s.line.to_string();
                 let pad = " ".repeat(num.len());
-                let start = s.col as usize - 1;
-                let width = if s.end_line == s.line {
-                    (s.end_col as usize).saturating_sub(s.col as usize).max(1)
-                } else {
-                    line.chars().count().saturating_sub(start).max(1)
-                };
+                let (line, start) = part(line, s.col as usize - 1);
+                let rest = line.chars().count().saturating_sub(start).max(1);
+                let width = if s.end_line == s.line { (s.end_col as usize).saturating_sub(s.col as usize).clamp(1, rest) } else { rest };
                 // Keep tabs as tabs so the caret lines up.
                 let lead: String = line.chars().take(start).map(|c| if c == '\t' { '\t' } else { ' ' }).collect();
                 let _ = writeln!(out, " {pad} |\n {num} | {line}\n {pad} | {lead}{}", "^".repeat(width));
@@ -132,6 +134,22 @@ impl Diag {
         out
     }
 }
+
+/// What fits on a screen of a long line, and where the column `at` stands in it.
+fn part(line: &str, at: usize) -> (String, usize) {
+    const WIDEST: usize = 200;
+    if line.chars().nth(WIDEST).is_none() {
+        return (line.into(), at);
+    }
+    let from = at.saturating_sub(WIDEST / 2);
+    let mut chars = line.chars().skip(from);
+    let shown: String = chars.by_ref().take(WIDEST).collect();
+    let [before, after] = [from > 0, chars.next().is_some()].map(|cut| if cut { "..." } else { "" });
+    (format!("{before}{shown}{after}"), at - from + before.len())
+}
+
+/// Nobody reads more errors, and comparing each with all others takes for ever.
+const MOST_ERRORS: usize = 1000;
 
 /// Collects diagnostics while a stage keeps going, so one run reports
 /// everything it can find.
@@ -147,8 +165,15 @@ impl From<Diag> for Diags {
 impl Diags {
     pub fn push(&mut self, d: Diag) {
         // The same mistake reached through two paths is still one mistake.
-        if !self.0.contains(&d) {
+        if self.0.contains(&d) {
+            return;
+        }
+        let errors = if d.is_error() { self.count(Severity::Error) } else { 0 };
+        if errors < MOST_ERRORS {
             self.0.push(d);
+        } else if errors == MOST_ERRORS {
+            let text = format!("there are more than {MOST_ERRORS} errors; the others are left out");
+            self.0.push(Diag::error("T012", text).help("repair these first: often one mistake makes many"));
         }
     }
     pub fn extend(&mut self, other: Diags) {
@@ -159,8 +184,15 @@ impl Diags {
     /// All of them as terminal text, quoting `sources` (file name to content)
     /// where available.
     pub fn render(&self, sources: &std::collections::BTreeMap<String, String>) -> String {
-        let one = |d: &Diag| d.render(d.span.as_ref().and_then(|s| sources.get(&s.file)).map(String::as_str));
-        self.0.iter().map(one).collect::<Vec<_>>().join("\n")
+        let mut lines: std::collections::BTreeMap<&str, Vec<&str>> = Default::default();
+        let mut one = |d: &Diag| {
+            let line = d.span.as_ref().and_then(|s| {
+                let (file, text) = sources.get_key_value(&s.file)?;
+                lines.entry(file).or_insert_with(|| text.lines().collect()).get(s.line as usize - 1).copied()
+            });
+            d.render_with(line)
+        };
+        self.0.iter().map(&mut one).collect::<Vec<_>>().join("\n")
     }
     pub fn has_errors(&self) -> bool {
         self.0.iter().any(Diag::is_error)
@@ -184,5 +216,27 @@ mod tests {
         assert!(text.contains("a.nhl:2:5"), "{text}");
         assert!(text.contains(" 2 |     V5V0 -- a\n   |     ^^^^\n"), "{text}");
         assert!(text.contains("help: declare it"));
+    }
+
+    #[test]
+    fn a_long_line_is_shown_in_part() {
+        let span = Span { file: "a.nhl".into(), line: 1, col: 5001, end_line: 1, end_col: 5003 };
+        let line = "x".repeat(5000) + "ab" + &"y".repeat(1_000_000);
+        let text = Diag::error("E001", "no such net").at(&span).render(Some(&line));
+        assert!(text.len() < 700, "{}", text.len());
+        let shown: Vec<&str> = text.lines().collect();
+        assert_eq!(shown[3].split('|').nth(1).unwrap().find("ab"), shown[4].split('|').nth(1).unwrap().find("^^"));
+    }
+
+    /// Each is compared with all others.
+    #[test]
+    fn not_more_errors_than_anybody_reads() {
+        let mut d = Diags::default();
+        (0..5000).for_each(|i| d.push(Diag::error("E001", i.to_string())));
+        d.push(Diag::warning("E002", "said all the same"));
+        let mut all = Diags::default();
+        all.push(Diag::error("E003", "another"));
+        all.extend(d);
+        assert_eq!((all.0.len(), all.with_code("T012").count(), all.with_code("E002").count()), (1002, 1, 1));
     }
 }

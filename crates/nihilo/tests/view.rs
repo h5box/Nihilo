@@ -443,6 +443,25 @@ fn only_what_holds_is_ready() {
     assert_eq!(told(cool), is(false, &["heat"]));
 }
 
+/// A supply that is too low before any copper is in its way has less than no reserve.
+#[test]
+fn a_reserve_may_be_negative() {
+    let spare = |need: Option<f64>| {
+        let mut s = open_board();
+        for def in &mut s.design.defs {
+            for pin in def.pins.iter_mut().filter(|p| p.kind == PinKind::PowerIn) {
+                if let (Some(range), Some(volts)) = (&mut pin.operating, need) {
+                    (range.min, range.max) = (volts, volts + 1.0);
+                }
+            }
+        }
+        let rails = data(&page(&s.scene()))["rails"].clone();
+        rails.as_array().unwrap().iter().filter_map(|r| r["spare_volts"].as_f64()).collect::<Vec<_>>()
+    };
+    assert!(!spare(None).is_empty() && spare(None).iter().all(|v| *v > 0.0), "{:?}", spare(None));
+    assert!(!spare(Some(30.0)).is_empty() && spare(Some(30.0)).iter().all(|v| *v < -20.0), "{:?}", spare(Some(30.0)));
+}
+
 /// Everything goes wrong, and the texts want to do harm.
 fn failed() -> Show {
     let mut s = Show::whole(device("百宝箱", ZOO));

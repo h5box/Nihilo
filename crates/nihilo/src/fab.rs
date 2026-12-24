@@ -90,6 +90,12 @@ impl Fab {
         // What is manufactured is the state in which the command began.
         let source = source_state(&s.project)?;
         let mut k = Known::new(&s.design);
+        // It would hold its promises as well as one whose firmware stands still.
+        if let Some(chip) = s.design.mcu().filter(|_| s.design.firmware.sources.is_empty()) {
+            let path = &s.design.parts[chip].path;
+            let text = format!("{path} has no firmware: the factory would get a device with an empty chip");
+            k.found.push(Diag::error("C050", text).about(path).help("list its C files under `firmware` in nihilo.toml"));
+        }
         let done = stages(&s, &options, &mut k, &mut ctx.watch()).is_some();
         // The compiler read the source before its state was taken, and some stages read the
         // firmware anew. All of them must have seen what is packed.

@@ -329,6 +329,72 @@ fn mistakes_have_codes() {
     assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["E021"]);
     for known in ["language", "workflow", "C013", "Buzzer", "mcu/ch32v003"] {
         assert_eq!(nihilo(&dir.0, &["explain", known])["ok"], true, "{known}");
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).args(["explain", known]).output().unwrap();
+        assert!(out.stdout.ends_with(b"\n") && !out.stdout.ends_with(b"\n\n"), "{known}");
+    }
+}
+
+/// The supply comes up without firmware, too, but nobody orders empty chips.
+#[test]
+fn no_package_with_an_empty_chip() {
+    let dir = Dir::new("empty-chip");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    for (file, gone) in [("nihilo.toml", "firmware ="), ("hw/main.nhl", "expect frequency")] {
+        let path = dir.0.join(file);
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains(gone));
+        std::fs::write(&path, text.lines().filter(|l| !l.contains(gone)).map(|l| format!("{l}\n")).collect::<String>()).unwrap();
+    }
+    assert_eq!(nihilo(&dir.0, &["sim"])["ok"], true);
+    let v = nihilo(&dir.0, &["fab"]);
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(false), vec!["C050", "C050"]));
+    assert!(!dir.0.join("build/fab").exists());
+}
+
+/// A project whose hardware is this text.
+fn with_hardware(dir: &Dir, text: &str) -> Value {
+    std::fs::create_dir_all(dir.0.join("hw")).unwrap();
+    std::fs::write(dir.0.join("nihilo.toml"), "[device]\nname = \"x\"\n").unwrap();
+    std::fs::write(dir.0.join("hw/main.nhl"), text).unwrap();
+    nihilo(&dir.0, &["check"])
+}
+
+/// One mistake can make a hundred thousand. They are not compared with each other until
+/// the next morning.
+#[test]
+fn a_file_full_of_mistakes() {
+    let dir = Dir::new("full-of-mistakes");
+    for text in
+        ["\0".repeat(200_000), "\"\n".repeat(200_000), "a(\n".repeat(200_000), format!("device X {{\n{}}}", "a()\n".repeat(200_000))]
+    {
+        let start = std::time::Instant::now();
+        let v = with_hardware(&dir, &text);
+        assert!(start.elapsed().as_secs() < 20, "{:?} for {:?}", start.elapsed(), &text[..5]);
+        let codes = codes(&v);
+        assert!(codes.last() == Some(&"T012") && codes.len() < 1100, "{} for {:?}", codes.len(), &text[..5]);
+    }
+}
+
+/// Files that lie elsewhere, and things that have a path but are no files.
+#[test]
+fn only_files_of_the_project() {
+    let dir = Dir::new("elsewhere");
+    for path in ["/etc/passwd", "../../../../../../etc/passwd", "hw/../../x.nhl"] {
+        std::fs::write(dir.0.join("nihilo.toml"), format!("[device]\nname = \"x\"\nhardware = \"{path}\"\n")).unwrap();
+        assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["E002"], "{path}");
+    }
+    with_hardware(&dir, "device X { net GND ground }");
+    std::fs::create_dir_all(dir.0.join("packages/a")).unwrap();
+    let pipe = |path: &str| {
+        let _ = std::fs::remove_file(dir.0.join(path));
+        std::process::Command::new("mkfifo").arg(dir.0.join(path)).status().is_ok_and(|s| s.success())
+    };
+    // Whoever opens a pipe waits until somebody writes into it.
+    if pipe("packages/a/package.nhl") {
+        assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["T001"]);
+        std::fs::remove_file(dir.0.join("packages/a/package.nhl")).unwrap();
+        assert!(pipe("hw/main.nhl"));
+        assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["T001"]);
     }
 }
 

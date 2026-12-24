@@ -103,6 +103,25 @@ fn every_datasheet_need_is_met_once() {
     assert_eq!(serde_json::from_str::<Design>(&text).unwrap(), d);
 }
 
+/// Names of the source may look like those that inference gives.
+#[test]
+fn what_is_added_finds_a_free_name() {
+    const HOLDER: &str = "module Holder {\nport a\nport gnd ground\na -- NAME: Res(1k) -- gnd\n}\n";
+    let added = |module: &str, part: &str, body: &str| {
+        let holder = HOLDER.replace("NAME", part);
+        let wired = format!("{MCU} {module}: Holder\nmcu.P0 -- {module}.a\n{module}.gnd -- GND\n{body}");
+        design(&(holder + &device(&wired)))
+    };
+    let taken = |d: &Design, path: &str| d.def(d.part_by_path(path).unwrap_or_else(|| panic!("{path}: {:?}", paths(d)))).name.clone();
+    let d = added("tp", "v3", "");
+    assert_eq!((taken(&d, "tp.v3").as_str(), taken(&d, "tp.v32").as_str()), ("Res", "TestPoint"));
+    let points = |d: &Design| d.parts.iter().filter(|p| d.defs[p.def].class == PartClass::TestPoint).count();
+    assert_eq!(points(&d), points(&added("x", "v3", "")));
+    let sensor = "env: Probe\nV3 -- env.VDD\nGND -- env.VSS\nmcu.i2c(bus) -- env.i2c";
+    let d = added("bus", "r_sda", sensor);
+    assert_eq!((taken(&d, "bus.r_sda").as_str(), taken(&d, "bus.r_sda2").as_str()), ("Res", "Res"));
+}
+
 #[test]
 fn explicit_parts_suppress_inference() {
     let d = design(&device(&format!(
@@ -623,6 +642,21 @@ fn a_hole_stays_clear_of_a_round_corner() {
 }
 
 #[test]
+fn holes_keep_their_distance() {
+    let holes = |board: &str| {
+        let c = run(&device(&format!("board {{ size 40mm x 30mm; {board} }}")));
+        c.diags.0.iter().filter(|d| d.code == "C030").map(|d| d.message.clone()).collect::<Vec<_>>()
+    };
+    // 2.7 mm wide for M2.5.
+    assert_eq!(holes("hole \"M2.5\" at 5mm 5mm; hole \"M2.5\" at 9mm 5mm"), [""; 0]);
+    assert_eq!(holes("hole \"M2.5\" at 5mm 5mm; hole \"M2.5\" at 7mm 5mm"), ["the holes at 5, 5 mm and 7, 5 mm run into each other"]);
+    assert_eq!(holes("hole \"M2.5\" at 5mm 5mm; hole \"M2.5\" at 7.8mm 5mm"), ["the holes at 5, 5 mm and 7.8, 5 mm are 0.1 mm apart"]);
+    assert_eq!(holes("hole \"M2.5\" at 1.85mm 5mm"), [""; 0]);
+    assert_eq!(holes("hole \"M2.5\" at 1.6mm 5mm; rules { edge 0.2mm }"), ["the hole at 1.6, 5 mm is 0.25 mm from the edge"]);
+    assert_eq!(holes("hole \"M2.5\" at 60mm 5mm"), ["the hole at 60, 5 mm breaks through the edge of the board"]);
+}
+
+#[test]
 fn a_board_is_no_larger_than_the_machines() {
     let outline = |size: &str| {
         let c = run(&device(&format!("board {{ size {size} }}")));
@@ -912,6 +946,20 @@ fn nothing_is_dropped_without_a_word() {
     assert!(error(&device("V3 -- r: Res(1k) -- GND\nboard { place r bottom { x } }"), "E020").starts_with("`place` takes no block"));
     assert!(error(&(device("") + "scenario s for 1s {\nambient 10C\nambient 20C\n}"), "E041").starts_with("`ambient` is given twice"));
     assert!(error(&device("board { size 40mm x 40mm { corner 2mm } }"), "E020").starts_with("`size` takes no block"));
+
+    const MODEL: &str = "body 1mm x 1mm x 1mm color";
+    for (volts, says) in [("on 1V off 2V", "it starts at 1V and stops at 2V"), ("on 0V off -1V", "it starts at 0V and stops at -1V")] {
+        let model = format!("behavior \"lens.c\" {{ symbol lens; supply VDD {volts} }}\n{MODEL}");
+        let mut project = Project::detached();
+        let text = LENS.replace(MODEL, &model);
+        assert_ne!(text, LENS);
+        let files = [("package.nhl", format!("package \"1.0.0\"\nbrief \"x\"\n{text}")), ("lens.c", String::new())];
+        let files = files.map(|(name, text)| (name.to_string(), text.into_bytes().into())).into();
+        project.registry.insert(Package { path: "a/b".into(), files });
+        project.overlay.insert("hw/main.nhl".into(), "use a/b\ndevice T { net GND ground }".into());
+        let found = compile(&project).diags;
+        assert!(found.0.iter().any(|d| d.code == "E021" && d.message == says), "{volts}: {found:#?}");
+    }
 
     let package =
         |head: &str| run_with(&[("a/b", format!("{head}\n{LENS}"))], &format!("use a/b\n{}", device("l: Lens\nl.VDD -- V3\nl.GND -- GND")));

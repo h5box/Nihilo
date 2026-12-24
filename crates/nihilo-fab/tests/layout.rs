@@ -208,6 +208,24 @@ fn an_edge_that_screws_take_up() {
     assert!(names(&e, &["sw0"]) && e[0].message.contains("`place sw0 edge bottom`"), "{e:?}");
 }
 
+/// Wishes that can only be kept by parts in each other's way do not make a board too small.
+#[test]
+fn wishes_that_leave_no_room() {
+    let r = Recipe { corner: 3.0, ..Recipe::default() };
+    let d = on_board(r, (40.0, 40.0), "place mcu0 edge bottom\n place mcu0.c_vdd edge left");
+    let part = |path: &str| d.real_parts().find(|(_, x)| x.path == path).map(|(p, _)| p).unwrap();
+    let steps = || (0..=160).map(|k| 0.25 * k as f64);
+    let kept = steps().flat_map(|x| steps().map(move |y| (x, y))).any(|(x, y)| {
+        let placements = vec![place::at_edge(&d, part("mcu0"), Side::Bottom, x), place::at_edge(&d, part("mcu0.c_vdd"), Side::Left, y)];
+        place::clashes(&d, &placements).is_empty() && place::misses(&d, &Layout { placements, ..Layout::default() }).is_empty()
+    });
+    assert!(!kept, "there is a place for these two");
+    let e = refused(&d);
+    let all = ["place mcu0 edge bottom", "place mcu0.c_vdd edge left", "place mcu0.c_vdd near mcu0.VDD within 3mm"];
+    assert!(e.len() == 1 && all.iter().all(|w| e[0].message.contains(&format!("`{w}`"))), "{e:?}");
+    assert_eq!(e[0].message.matches("`place ").count(), 3, "nothing else has to do with it: {e:?}");
+}
+
 #[test]
 fn wishes_that_contradict_each_other() {
     let r = Recipe { buttons: 1, ..Recipe::default() };

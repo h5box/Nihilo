@@ -10,8 +10,9 @@ mod shapes;
 mod waves;
 
 use crate::check::checked;
+use crate::deploy::damaged;
 use crate::known::Known;
-use crate::package::{DIR, MANIFEST, Manifest, sha256, source_state};
+use crate::package::{DIR, MANIFEST, Manifest, source_state};
 use crate::stages::{Sound, sound};
 use crate::{Context, Done, Outcome};
 use nihilo_fab::LayoutOptions;
@@ -188,8 +189,7 @@ fn packaged(p: &Project) -> Result<Option<Vec<u8>>, Diags> {
     let dir = p.build_dir().join(DIR);
     let read = |name: &str| std::fs::read(dir.join(name)).ok();
     let Some(m) = read(MANIFEST).and_then(|b| serde_json::from_slice::<Manifest>(&b).ok()) else { return Ok(None) };
-    let whole = || m.files.iter().all(|f| read(&f.path).is_some_and(|b| sha256(&b) == f.sha256));
-    if m.source != source_state(p)? || !m.files.iter().any(|f| f.path == IN_PACKAGE) || !whole() {
+    if m.source != source_state(p)? || !m.files.iter().any(|f| f.path == IN_PACKAGE) || damaged(&dir, &m).has_errors() {
         return Ok(None);
     }
     Ok(read(IN_PACKAGE))

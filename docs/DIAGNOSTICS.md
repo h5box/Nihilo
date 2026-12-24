@@ -84,7 +84,8 @@ pins afresh, so compare the result with a board that already exists.
 
 There is no such package, or it is damaged. `nihilo add` without arguments lists all
 packages. A project's own packages live in `packages/`: `use sensor/bh1750` finds
-`packages/sensor/bh1750/package.nhl`.
+`packages/sensor/bh1750/package.nhl`. A `package.nhl` right in `packages/` has no name to
+be used by.
 
 ### E012 - A package changed
 
@@ -270,7 +271,8 @@ some must stay free because the maker uses them.
 
 ### C002 - A net or part leads nowhere
 
-One pin alone on a net, or a part without wires. Harmless on its own, but nearly
+One pin alone on a net, or a part without wires; a chip with power whose signals are all
+left open, or an interface of which only a part is wired. Harmless on its own, but nearly
 always a wire that was forgotten or misspelt.
 
 ### C003 - Supply outside the operating range
@@ -423,8 +425,9 @@ stay on. A resistor to the source decides: `q.G -- r: Res(100k) -- GND`.
 
 ### C030 - The outline cannot be made
 
-Too small, larger than 470 x 500 mm, corners rounder than the board, or a hole that
-breaks through the edge.
+Too small, larger than 470 x 500 mm, corners rounder than the board; a hole that breaks
+through the edge or leaves less beside it than `edge` in `rules`, or than 0.3 mm; two holes
+that run into each other or leave less between them than `hole-to-hole`.
 
 ### C031 - The board is too full
 
@@ -443,8 +446,8 @@ Its plug could not get in. Place it: `place usb.j edge bottom`.
 ### C034 - Something reaches deeper than the enclosure
 
 The leads of a through-hole part, or a part on the solder side, need more room than `below`
-gives in `enclosure`. Leads count from the surface the part stands on, less the thickness of
-the board.
+gives in `enclosure`, 0.2 mm of air included. Leads count from the surface the part stands
+on, less the thickness of the board.
 
 ### C035 - Two fixed parts are in each other's way
 
@@ -465,11 +468,16 @@ A value in `rules` is below what the reference factory promises. Thick copper is
 less finely, and a hole is at least a tenth as wide as the board is thick. The tables are
 in [FAB.md](FAB.md).
 
+Or the pads and holes of a footprint are closer to each other than `rules` or the copper
+allow. No layout can change that: ask for less, take thinner copper, or another part.
+
 ### C038 - A text that cannot be printed
 
-The font of the silkscreen has the letters, digits and signs of ASCII, and `µ Ω ° ±`.
-Anything else would be an empty box on every board. Chinese characters are not among
-them: write such a name in Latin letters.
+It reaches beyond the edge of the board, or so close to it that it would be cut.
+
+Or the font lacks one of its signs. It has the letters, digits and signs of ASCII, and
+`µ Ω ° ±`; anything else would be an empty box on every board. Chinese characters are not
+among them: write such a name in Latin letters.
 
 ### C039 - A part of unknown height
 
@@ -502,7 +510,8 @@ usually a different part is needed.
 
 A microcontroller without firmware, firmware without a microcontroller, or more than
 one microcontroller in a device. Split the latter into devices and simulate them
-together with `nodes`.
+together with `nodes`. An empty microcontroller is a warning until `nihilo fab` is to make a
+package of it, which it refuses.
 
 ## Firmware and simulation
 
@@ -547,6 +556,12 @@ input comes up or goes down.
 Message and place come from clang. Firmware may use the freestanding headers (`stdint.h`,
 `stdbool.h`, `stddef.h`), `hal.h`, `board.h` and the drivers of the packages in use; there
 is no C library. The same code is used for the behavioural model of a package.
+
+Firmware consists of files of the project and its packages. One that lies elsewhere is refused
+however it is included, and so are `.incbin` and `.include` of the assembler: nobody would
+notice when such a file changes.
+
+If clang ends without a result, by a signal for instance, most likely the memory was full.
 
 ### S012 - The firmware does not fit
 
@@ -704,8 +719,14 @@ shared by all pieces, so small quantities are expensive.
 
 ### F040 - The package is not what was verified
 
-`nihilo deploy` found no package, a file that differs from the manifest, or a source that was
-changed after the package was made. Run `nihilo fab` again.
+`nihilo deploy` found no package, a file that differs from the manifest, a source that was
+changed after the package was made, or packages of parts that are not those in `nihilo.lock`
+any more. Run `nihilo fab` again.
+
+It also names files that somebody has added. One of a kind that factories take, in
+`electronics`, `firmware` or `mechanics`, is an error, any other a warning; results of the test
+station in `test` are neither. Move them out of `build/fab`: `nihilo fab`
+does not throw away what it has not made.
 
 `nihilo fab` says it when the source changed under its hands: some stages have seen the old
 one and some the new one. As a note it tells that a run made no package and that `build/fab`
@@ -1198,3 +1219,8 @@ ones do not know the smallest RISC-V cores. Install them, or let the environment
 ### T011 - Interrupted
 
 Whoever started the command no longer waits for its result.
+
+### T012 - More errors than anybody reads
+
+After 1000 errors the others are only counted as this one. Repair the first ones: a bracket
+that is missing or a file of another kind makes thousands.
