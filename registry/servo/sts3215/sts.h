@@ -174,8 +174,8 @@ static void sts_defaults(sts *s, const sts_kind *k) {
         {STS_OVERLOAD, 80},
         {STS_OVERCURRENT_TIME, 200},
         {STS_LOCK, 1},
-        /* Not published: the largest, so that it limits nothing until somebody writes it. */
-        {STS_MAX_ACCELERATION, 254},
+        /* 7.7 rad/s2, read from servos with firmware 3.10 [B]. LeRobot writes 254. */
+        {STS_MAX_ACCELERATION, 50},
         {STS_ACCELERATION_TIMES, 1},
         {STS_MOVING_SPEED, 1}, /* not published */
     };

@@ -52,7 +52,7 @@ static void die(const char *what) {
     exit(1);
 }
 
-static uint64_t now(void) {
+static uint64_t wall(void) {
     static struct timespec first;
     struct timespec t;
     clock_gettime(CLOCK_MONOTONIC, &t);
@@ -60,6 +60,32 @@ static uint64_t now(void) {
         first = t;
     return (uint64_t)((t.tv_sec - first.tv_sec) * 1000000000LL + t.tv_nsec - first.tv_nsec) * 1000;
 }
+
+#ifdef GUARDED
+/* The firmware goes through the time in steps, also when the machine was busy with something else: it
+ * would take an answer that lies ready for one that did not come. */
+static uint64_t clock_now;
+
+static uint64_t now(void) {
+    return clock_now;
+}
+static bool late(uint64_t due) {
+    const uint64_t to = wall(), step = clock_now + 50000000;
+    clock_now = step < to ? step : to;
+    if (due >= clock_now)
+        return step < to;
+    clock_now = due;
+    return true;
+}
+#else
+static uint64_t now(void) {
+    return wall();
+}
+static bool late(uint64_t due) {
+    (void)due;
+    return false;
+}
+#endif
 
 static void switch_on(void) {
     for (int i = 0; i < SERVOS; i++) {
@@ -185,7 +211,10 @@ int main(int count, char **args) {
     guard_start(&g, false, micros());
 #endif
     printf("%s\n", ptsname(port));
-    for (uint64_t t; (t = now()) < (uint64_t)(seconds * 1e12);) {
+    while (now() < (uint64_t)(seconds * 1e12)) {
+        int who = 0;
+        const bool hurry = late(next_answer(&who));
+        uint64_t t = now();
         tick_until(t);
 #ifdef GUARDED
         double amps = 0;
@@ -194,7 +223,6 @@ int main(int count, char **args) {
         guard_supply(&g, (uint32_t)(volts * 1000), (int32_t)(amps * 1000), micros());
         guard_step(&g, true, true, micros());
 #endif
-        int who = 0;
         uint64_t due = next_answer(&who);
         if (due <= t) {
             sts_answer *a = &servos[who].answer;
@@ -209,7 +237,7 @@ int main(int count, char **args) {
 #endif
             continue;
         }
-        uint64_t rest = due - t < PAUSE ? due - t : PAUSE;
+        uint64_t rest = hurry ? 0 : due - t < PAUSE ? due - t : PAUSE;
         struct timespec wait = {0, (long)(rest / 1000)};
         struct pollfd in[] = {{port, POLLIN, 0}, {0, POLLIN, 0}};
         if (ppoll(in, 2, &wait, NULL) < 0 && errno != EINTR)

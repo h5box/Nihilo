@@ -98,6 +98,14 @@ static void lead(nh_part *p, leader *l) {
     }
 }
 
+/* LeRobot does so whenever it connects: the factory's 50 is too gentle for a leader. */
+static void let_accelerate(nh_part *p, leader *l) {
+    uint8_t data[2 + 2 * SERVOS] = {85, 1};
+    for (int i = 0; i < SERVOS; i++)
+        data[2 + 2 * i] = (uint8_t)(i + 1), data[3 + 2 * i] = 254;
+    send(p, l, 254, 0x83, data, sizeof data);
+}
+
 static void ask_where(nh_part *p, leader *l) {
     send(p, l, 254, 0x82, (const uint8_t[]){56, 2, 1, 2, 3, 4, 5, 6}, 8);
 }
@@ -214,6 +222,7 @@ static void cycle(nh_part *p, leader *l) {
     if (go && l->known < SERVOS) {
         l->round_from = l->cycle;
         l->worst = 0;
+        let_accelerate(p, l);
     }
     l->going = go;
     if (go && l->known == SERVOS)
