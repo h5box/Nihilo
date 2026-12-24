@@ -539,6 +539,19 @@ function pwm out {
 }
 ```
 
+Where every signal has its own choice of pins, the map lists them for each role, the best first,
+and `any` stands for the pins that `function out` lists:
+
+```
+function uart tx rx {
+    map USART1 { tx PA9 PB6; rx PA10 PB7 }
+}
+function i2c sda scl {
+    map SOFT1 { sda any; scl any }
+}
+function out pin { map { pin PB2 PB1 PA0 } }
+```
+
 Two functions can coexist if they use different pins, do not claim the same
 channel, and agree on every `remap` field both mention. `attr NAME 1` in the block of a
 `map` hands anything else on to the firmware, such as `attr complementary 1` for the

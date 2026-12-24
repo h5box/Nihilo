@@ -1,0 +1,86 @@
+//! The package `mcu/stm32` as the compiler sees it: chips whose signals choose their pins one by one.
+
+use nihilo_ir::Design;
+use nihilo_lang::{Compiled, Project, Registry, compile};
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+fn run(chip: &str, body: &str) -> Compiled {
+    let mut project = Project::detached();
+    project.registry = Registry::default();
+    project.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry"));
+    let source = format!("use passive, mcu/stm32\ndevice T {{\nnet V3 3.3V\nnet GND ground\nmcu: {chip}\n{body}\n}}\n");
+    project.overlay.insert("hw/main.nhl".into(), source);
+    compile(&project)
+}
+
+/// So many functions of each kind, every one of them on a resistor.
+fn ask(kinds: &[(&str, usize)]) -> String {
+    let mut n = 0;
+    let mut out = String::new();
+    for (kind, count) in kinds {
+        for _ in 0..*count {
+            out += &format!("mcu.{kind} -- r{n}: Res(1k) -- GND\n").replace("LABEL", &format!("f{n}"));
+            n += 1;
+        }
+    }
+    out
+}
+
+/// Every pin serves one role, every channel one function.
+fn sound(d: &Design) {
+    let mut pins: Vec<usize> = d.functions.iter().flat_map(|f| f.pins.iter().map(|(_, p)| *p)).collect();
+    let mut channels: Vec<_> = d.functions.iter().filter(|f| !f.peripheral.is_empty()).map(|f| (&f.peripheral, f.channel)).collect();
+    let all = (pins.len(), channels.len());
+    pins.sort();
+    channels.sort();
+    pins.dedup();
+    channels.dedup();
+    assert_eq!(all, (pins.len(), channels.len()), "{:?}", d.functions);
+}
+
+/// The search takes no longer than anybody waits, neither where there is just room enough nor
+/// where there is none.
+#[test]
+fn full_chips_are_routed_at_once() {
+    for (chip, pwm, out, fits) in [
+        ("Stm32g431cb", 6, 15, true),
+        ("Stm32g431cb", 12, 9, true),
+        ("Stm32g431cb", 12, 12, false),
+        ("Stm32g431cb", 16, 5, true),
+        ("Stm32g431cb", 18, 1, true),
+        ("Stm32g431cb", 20, 1, false),
+        ("Stm32g474rb", 12, 20, true),
+        ("Stm32g474rb", 16, 19, true),
+        ("Stm32g474rb", 24, 11, true),
+        ("Stm32g474rb", 16, 24, false),
+        ("Stm32g031g8", 6, 6, true),
+        ("Stm32g031g8", 8, 9, true),
+        ("Stm32g031g8", 8, 11, false),
+    ] {
+        let start = Instant::now();
+        let buses = if chip == "Stm32g031g8" { 1 } else { 2 };
+        let c = run(chip, &ask(&[("pwm(LABEL)", pwm), ("out(LABEL)", out), ("uart(LABEL).tx", buses), ("i2c(LABEL).sda", buses)]));
+        let codes: Vec<&str> = c.diags.0.iter().filter(|d| d.is_error()).map(|d| d.code.as_str()).collect();
+        let took = start.elapsed();
+        println!("{chip} {pwm} {out}: {codes:?} {took:?}");
+        assert_eq!(codes.contains(&"E060"), !fits, "{chip} {pwm} {out}: {:#?}", c.diags.0);
+        assert!(took < Duration::from_secs(10), "{chip} {pwm} {out}: {took:?}");
+        c.design.iter().for_each(sound);
+    }
+}
+
+/// Pins that the source insists on, for one signal or for two, leave the others their choice.
+#[test]
+fn one_signal_may_be_fixed() {
+    let c = run("Stm32g431cb", "mcu.uart(link, rx: PB7).tx -- r: Res(1k) -- GND\nmcu.i2c(bus, scl: PA15).sda -- s: Res(1k) -- GND");
+    let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    let of = |label: &str| {
+        let f = d.functions.iter().find(|f| f.label == label).unwrap();
+        (f.peripheral.as_str(), f.pins.iter().map(|(_, p)| d.def(f.part).pins[*p].name.as_str()).collect::<Vec<_>>())
+    };
+    let ((unit, uart), (bus_unit, bus)) = (of("link"), of("bus"));
+    // DS12589 Rev 6, table 13: receiver of USART1 and clock of I2C1.
+    assert_eq!((unit, uart[1], bus_unit, bus[1]), ("USART1", "PB7", "I2C1", "PA15"));
+    assert!(["PA9", "PB6"].contains(&uart[0]) && bus[0] == "PB9", "{uart:?} {bus:?}");
+}

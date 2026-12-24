@@ -1,0 +1,93 @@
+//! The STM32 models against their reference manuals. The tests are C programs in stm32/ that
+//! play the firmware; rig.h there says how they work. They need no translator. Those that are
+//! called `hal..` run the drivers of the package on this computer, see program.h.
+
+use nihilo_native::HEADERS;
+use nihilo_native::cc::{Cc, HOST_FLAGS, Key};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::LazyLock;
+
+const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+
+/// What the tests share.
+struct Lab {
+    cc: Cc,
+    /// All sources, under the names used here.
+    dir: PathBuf,
+    flags: Vec<String>,
+    /// The chip and its surroundings, for every test program.
+    objects: Vec<PathBuf>,
+}
+
+static LAB: LazyLock<Lab> = LazyLock::new(Lab::new);
+/// The drivers, and what runs them here.
+static DRIVERS: LazyLock<Vec<PathBuf>> = LazyLock::new(|| {
+    let mut list = Vec::new();
+    files(&Path::new(ROOT).join("registry/mcu/stm32/fw"), "chip/fw/", &mut list);
+    let mut sources: Vec<&str> = list.iter().map(|(name, _)| name.as_str()).filter(|n| n.ends_with(".c")).collect();
+    sources.push("tests/program.c");
+    LAB.compile(&sources)
+});
+
+/// Files under `dir` with their paths behind `prefix`, in order.
+fn files(dir: &Path, prefix: &str, list: &mut Vec<(String, Vec<u8>)>) {
+    let mut entries: Vec<PathBuf> = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()).collect();
+    entries.sort();
+    for path in entries {
+        let name = format!("{prefix}{}", path.file_name().unwrap().to_str().unwrap());
+        if path.is_dir() {
+            files(&path, &format!("{name}/"), list);
+        } else {
+            list.push((name, std::fs::read(&path).unwrap()));
+        }
+    }
+}
+
+impl Lab {
+    fn new() -> Lab {
+        let mut list: Vec<(String, Vec<u8>)> = HEADERS.iter().map(|(n, text)| (n.to_string(), text.as_bytes().to_vec())).collect();
+        let sources = [
+            ("registry/mcu/stm32", "chip/"),
+            ("crates/nihilo-native/rt", "rt/"),
+            ("crates/nihilo-native/fw", "fw/"),
+            ("crates/nihilo-native/tests/bench", "bench/"),
+            ("crates/nihilo-native/tests/stm32", "tests/"),
+        ];
+        sources.iter().for_each(|(from, prefix)| files(&Path::new(ROOT).join(from), prefix, &mut list));
+        let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("stm32")).unwrap();
+        let dir = cc.directory(list).unwrap();
+        let mut flags: Vec<String> = HOST_FLAGS.iter().map(|s| s.to_string()).collect();
+        flags.extend(["-Werror".into(), "-DCHIP=stm32g431".into(), "-include".into(), dir.join("tests/names.h").display().to_string()]);
+        // In tests/host lies the file that takes the place of the one of the same name in chip/fw.
+        flags.extend(["", "bench", "tests/host", "chip/fw", "fw"].map(|sub| format!("-I{}", dir.join(sub).display())));
+        let mut lab = Lab { cc, dir, flags, objects: Vec::new() };
+        lab.objects = lab.compile(&["chip/g431.c", "rt/nh_cortex.c", "tests/rig.c"]);
+        lab
+    }
+
+    fn compile(&self, files: &[&str]) -> Vec<PathBuf> {
+        let units: Vec<_> = files.iter().map(|f| (self.dir.join(f), self.flags.clone())).collect();
+        self.cc.objects(&units, Key::Text).unwrap_or_else(|e| panic!("{e:#?}")).into_iter().map(|b| b.path).collect()
+    }
+
+    /// Builds the test program `name` and runs it. It says `ok` or what is wrong.
+    fn run(&self, name: &str) {
+        let own = self.compile(&[&format!("tests/{name}.c")]);
+        let drivers: &[PathBuf] = if name.starts_with("hal") { &DRIVERS } else { &[] };
+        let exe = self.cc.link(&[&self.objects[..], drivers, &own].concat(), &["-lm"], "exe").unwrap();
+        let out = Command::new(exe).output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&out.stdout).trim_end(), "ok");
+        assert!(out.status.success(), "{:?}", out.status);
+    }
+}
+
+macro_rules! model {
+    ($($name:ident)*) => {
+        $(#[test]
+        fn $name() {
+            LAB.run(stringify!($name));
+        })*
+    };
+}
+model!(adc clock dma hal hal_motor pins timer);

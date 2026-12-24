@@ -226,6 +226,39 @@ table in `nh_cpu.h`. Code it did not find ahead of time is interpreted by the
 same rules. Code that the program copies to RAM is translated, too: each instruction is
 compared with what stands in RAM before it runs, and what has changed is interpreted.
 
+### Cores by Arm
+
+What a Cortex-M has beside its instructions is the same in every chip: priorities and
+nesting of interrupts, stack frames with and without floating-point registers, the return
+from a handler, SysTick, sleep, faults, the registers from `0xe0000000` on. It is in
+`rt/nh_cortex.c`. A model of a chip begins its state with an `nh_cortex`, describes its core in
+an `nh_cortex_chip` and passes on what concerns the core; `rt/nh_cortex.h` shows how.
+Interrupts are lines with a level. The core notes them at once and takes them in
+`nh_cortex_look()`, where its registers may be changed.
+
+Every fault is told with what the firmware did, also if the firmware has a handler for it.
+A bus error comes after the instruction that caused it: `BFAR` is right, the saved `pc` may be a few
+instructions late. Entering a handler takes the cycles Arm names for memory without
+wait states: 12 (M4), 15 (M0+), 6 from one handler into the next, 29 when floating-point
+registers are stored at once; the way back takes 8, which is an estimate. The memory protection
+unit, trace and debugging are not modelled, and firmware that switches them on is told.
+
+### STM32
+
+All of them are one package, `registry/mcu/stm32`. `g431.c` is a table of what one chip has:
+blocks of registers with address, clock enable and kind, interrupts, timers with their
+abilities, inputs of the converters. It includes `soc.c`, which knows no chip, and that the kinds of
+blocks in `soc/`. A block gets reads and writes by offset only while its clock runs; outside of that
+the access is a fault, as in silicon nobody would answer. A block that is in the table and has no
+model says so when firmware touches it. Blocks that work in time have an alarm each; the one
+wake-up of the part is the earliest of all and of the core. Timers go from event to event, never
+cycle by cycle, and are compared at random with a second, slow description that does
+(`tests/stm32/timer.c`).
+
+The drivers in `fw/` reach registers through `stm32_io.h` only. The tests of `nihilo-native` put
+another file of that name in front of it and so run the same drivers on this computer against the
+model, with nested interrupts as the core takes them (`tests/stm32/program.h`).
+
 ### Rust interface
 
 ```rust

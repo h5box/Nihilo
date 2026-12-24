@@ -1,0 +1,832 @@
+/* adc.c - the 12-bit converters (RM chapter 21), each for itself: the dual modes are not modelled.
+ *
+ * A converter counts halves of its clock from the start of the first conversion of a row, so that
+ * nothing is lost by rounding to cycles of HCLK. The voltage is taken at the end of the sampling
+ * time, as if the source had charged the capacitor completely by then. */
+
+enum {
+    ADC_ISR = 0x00,
+    ADC_IER = 0x04,
+    ADC_CR = 0x08,
+    ADC_CFGR = 0x0c,
+    ADC_CFGR2 = 0x10,
+    ADC_SMPR1 = 0x14,
+    ADC_SMPR2 = 0x18,
+    ADC_TR1 = 0x20,
+    ADC_TR3 = 0x28,
+    ADC_SQR1 = 0x30,
+    ADC_SQR4 = 0x3c,
+    ADC_DR = 0x40,
+    ADC_JSQR = 0x4c,
+    ADC_OFR1 = 0x60,
+    ADC_OFR4 = 0x6c,
+    ADC_JDR1 = 0x80,
+    ADC_JDR4 = 0x8c,
+    ADC_AWD2CR = 0xa0,
+    ADC_AWD3CR = 0xa4,
+    ADC_DIFSEL = 0xb0,
+    ADC_CALFACT = 0xb4,
+    ADC_GCOMP = 0xc0,
+};
+/* ISR and IER */
+#define ADRDY BIT(0)
+#define EOSMP BIT(1)
+#define EOC BIT(2)
+#define EOS BIT(3)
+#define OVR BIT(4)
+#define JEOC BIT(5)
+#define JEOS BIT(6)
+#define AWD(n) BIT(7 + (n))
+#define JQOVF BIT(10)
+/* CR */
+#define ADEN BIT(0)
+#define ADDIS BIT(1)
+#define ADSTART BIT(2)
+#define JADSTART BIT(3)
+#define ADSTP BIT(4)
+#define JADSTP BIT(5)
+#define ADVREGEN BIT(28)
+#define DEEPPWD BIT(29)
+#define ADCALDIF BIT(30)
+#define ADCAL BIT(31)
+/* CFGR */
+#define DMAEN BIT(0)
+#define DMACFG BIT(1)
+#define OVRMOD BIT(12)
+#define CONT BIT(13)
+#define AUTDLY BIT(14)
+#define ALIGN BIT(15)
+#define DISCEN BIT(16)
+#define JDISCEN BIT(20)
+#define JQM BIT(21)
+#define AWD1SGL BIT(22)
+#define AWD1EN BIT(23)
+#define JAWD1EN BIT(24)
+#define JAUTO BIT(25)
+#define JQDIS BIT(31)
+/* CFGR2 */
+#define GCOMP BIT(16)
+/* OFR */
+#define SATEN BIT(25)
+#define OFFSETPOS BIT(24)
+#define OFFSET_EN BIT(31)
+/* The common CCR */
+#define VREFEN BIT(22)
+#define VSENSESEL BIT(23)
+#define VBATSEL BIT(24)
+
+/* Small packages have no pin for the reference, there it is the analog supply. */
+#ifdef PIN_VREF_
+#define ADC_REFERENCE PIN_VREF_
+#else
+#define ADC_REFERENCE PIN_VDDA
+#endif
+
+/* `doing`; the first two are the groups. */
+enum { REGULAR, INJECTED, CALIBRATES, STARTS_UP, RESTS };
+/* In halves of a clock. DS table 60: tCAL; tSTAB of one conversion; tLATR and tLATRINJ, of which the
+ * asynchronous clock may add or take another half. */
+enum { CALIBRATION = 2 * 116, POWER_UP = 2 * 15, LATENCY = 2 * 2, LATENCY_ABORT = 2 * 3 };
+#define REGULATOR (20 * NH_US) /* DS table 60, tADCVREG_STUP */
+/* What a calibration finds: not published, so an assumption. A converter that has another factor is
+ * wrong by the difference in steps, which is an assumption as well. */
+enum { FACTOR = 0x40 };
+
+typedef struct adc_trigger {
+    uint8_t timer; /* block + 1 */
+    uint8_t what;  /* TELLS_... */
+} adc_trigger;
+#define TELLS_BY(timer, what)                                                                                          \
+    { B_##timer + 1, what }
+enum { ADC_LINES = 32 };
+/* Tables 166 and 167, of ADC1 and ADC2: timers that this chip has. Triggers 6 are lines of EXTI. */
+static const adc_trigger adc_triggers[2][ADC_LINES] = {
+    {
+        [0] = TELLS_BY(TIM1, 0),
+        [1] = TELLS_BY(TIM1, 1),
+        [2] = TELLS_BY(TIM1, 2),
+        [3] = TELLS_BY(TIM2, 1),
+        [4] = TELLS_BY(TIM3, TELLS_TRGO),
+        [5] = TELLS_BY(TIM4, 3),
+        [7] = TELLS_BY(TIM8, TELLS_TRGO),
+        [8] = TELLS_BY(TIM8, TELLS_TRGO2),
+        [9] = TELLS_BY(TIM1, TELLS_TRGO),
+        [10] = TELLS_BY(TIM1, TELLS_TRGO2),
+        [11] = TELLS_BY(TIM2, TELLS_TRGO),
+        [12] = TELLS_BY(TIM4, TELLS_TRGO),
+        [13] = TELLS_BY(TIM6, TELLS_TRGO),
+        [14] = TELLS_BY(TIM15, TELLS_TRGO),
+        [15] = TELLS_BY(TIM3, 3),
+        [30] = TELLS_BY(TIM7, TELLS_TRGO),
+    },
+    {
+        [0] = TELLS_BY(TIM1, TELLS_TRGO),
+        [1] = TELLS_BY(TIM1, 3),
+        [2] = TELLS_BY(TIM2, TELLS_TRGO),
+        [3] = TELLS_BY(TIM2, 0),
+        [4] = TELLS_BY(TIM3, 3),
+        [5] = TELLS_BY(TIM4, TELLS_TRGO),
+        [7] = TELLS_BY(TIM8, 3),
+        [8] = TELLS_BY(TIM1, TELLS_TRGO2),
+        [9] = TELLS_BY(TIM8, TELLS_TRGO),
+        [10] = TELLS_BY(TIM8, TELLS_TRGO2),
+        [11] = TELLS_BY(TIM3, 2),
+        [12] = TELLS_BY(TIM3, TELLS_TRGO),
+        [13] = TELLS_BY(TIM3, 0),
+        [14] = TELLS_BY(TIM6, TELLS_TRGO),
+        [15] = TELLS_BY(TIM15, TELLS_TRGO),
+        [27] = TELLS_BY(TIM16, 0),
+        [30] = TELLS_BY(TIM7, TELLS_TRGO),
+    },
+};
+enum { ADC_EXTI = 6 };                                /* the trigger, of both groups */
+static const uint8_t adc_exti_lines[2] = {11, 15};    /* and the line it is */
+static const uint8_t adc_pads[ADCS][19] = {ADC_PADS}; /* pad + 1 of each channel */
+
+/* ------------------------------------------------------------------ clock */
+
+/* Half a clock of the converters in femtoseconds: 21.4.3, and 21.8.2 for the dividers */
+static uint64_t adc_half(const chip *c) {
+    static const uint16_t dividers[16] = {1, 2, 4, 6, 8, 10, 12, 16, 32, 64, 128, 256};
+    uint32_t mode = c->adc_ccr >> 16 & 3;
+    if (mode)
+        return (c->rcc.hclk << (mode - 1)) / 2;
+    return kernel_fs(c, B_ADC1) * dividers[c->adc_ccr >> 18 & 15] / 2;
+}
+
+/* DS table 60, fADC for single-ended inputs */
+static void check_adc_clock(nh_part *p, chip *c) {
+    uint64_t half = adc_half(c);
+    int on = 0;
+    for (int n = 0; n < ADCS; n++)
+        on += c->adc[n].cr & ADEN;
+    if (!half) {
+        nh_fault(p,
+                 "the ADC has no clock: neither CKMODE in ADC12_CCR nor ADC12SEL in RCC_CCIPR selects one that runs");
+        return;
+    }
+    double mhz = 0.5e9 / (double)half, most = c->pwr.range2 ? 26 : on < 2 ? 60 : nh_volts(p, PIN_VDDA) >= 2.7 ? 52 : 42;
+    if (mhz > 1.001 * most || mhz < 0.139)
+        nh_fault(p, "the ADC runs at %.2f MHz, but 0.14 to %.0f MHz are allowed here (DS table 60)", mhz, most);
+}
+
+/* Rings when so many halves of a clock have gone by since `begun`. */
+static void adc_wait(chip *c, int n, uint32_t halves) {
+    adc *a = &c->adc[n];
+    a->halves += halves;
+    uint64_t span = a->halves * adc_half(c), cycle = c->rcc.hclk;
+    wait_cycle(c, WAIT_ADC1 + n, span && cycle ? a->begun + (span + cycle - 1) / cycle : NEVER);
+}
+
+static void adc_irqs(nh_part *p, chip *c, int n) {
+    irq_share(p, c, adc_irq(n), n, c->adc[n].isr & c->adc[n].ier);
+    dma_ask(p, c, adc_request(n), c->adc[n].asks);
+}
+
+/* ----------------------------------------------------------------- groups */
+
+static int group_length(const adc *a, int group) {
+    return (int)(group == REGULAR ? a->sqr[0] & 15 : a->jsqr & 3) + 1;
+}
+
+static int channel_of(const adc *a, int group, int rank) {
+    if (group == INJECTED)
+        return a->jsqr >> (rank == 3 ? 27 : 9 + 6 * rank) & 31;
+    return a->sqr[(rank + 1) / 5] >> 6 * ((rank + 1) % 5) & 31;
+}
+
+/* 21.7.6, in halves of a clock */
+static uint32_t sampling_halves(const adc *a, int channel) {
+    static const uint16_t halves[] = {5, 13, 25, 49, 95, 185, 495, 1281};
+    uint32_t code = a->smpr[channel / 10] >> 3 * (channel % 10) & 7;
+    return halves[code] + (!code && (a->smpr[0] & BIT(31)) ? 2 : 0);
+}
+
+static double single_volts(nh_part *p, chip *c, int n, int channel) {
+    int pad = channel < 19 ? adc_pads[n][channel] - 1 : -1;
+    if (pad >= 0 && bonded(c, pad)) {
+        if (pad_mode(c, pad) != MODE_ANALOG)
+            nh_fault(p, PAD_FORMAT " is converted, but it is not in analog mode (RM 9.3.12)", PAD_NAME(pad));
+        return nh_volts(p, c->pin_of[pad]);
+    }
+    uint32_t on = n == 0 ? c->adc_ccr : 0;
+    if (pad < 0 && channel == 16 && (on & VSENSESEL)) /* DS table 81; the die is as warm as the air. */
+        return 0.76 + 0.0025 * (nh_ambient(p) - 30);
+    if (pad < 0 && channel == 17 && (on & VBATSEL))
+        return nh_volts(p, PIN_VBAT) / 3;
+    if (pad < 0 && channel == 18 && (on & VREFEN))
+        return nh_stimulus(p, STIM_REFERENCE);
+    if (pad < 0 && ((n == 0 && channel == 13) || (n == 1 && (channel == 16 || channel == 18))))
+        refuse(p, "the output of an operational amplifier as input of the ADC");
+    else
+        nh_fault(p, "ADC%d converts channel %d, which leads nowhere on this chip as it is set up", n + 1, channel);
+    return 0;
+}
+
+/* 21.4.7: from 0 to 1 of the range */
+static double adc_ratio(nh_part *p, chip *c, int n, int channel) {
+    double reference = nh_volts(p, ADC_REFERENCE), volts = single_volts(p, c, n, channel);
+    if (c->adc[n].difsel >> channel & 1)
+        return 0.5 + (volts - single_volts(p, c, n, channel + 1)) / reference / 2;
+    return volts / reference;
+}
+
+/* The input is taken now. */
+static void take_sample(nh_part *p, chip *c, int n, int channel) {
+    adc *a = &c->adc[n];
+    int factor = (int)(a->difsel >> channel & 1 ? a->calfact >> 16 : a->calfact) & 0x7f;
+    double code = adc_ratio(p, c, n, channel) * 4096 + 0.5 + FACTOR - (a->calibrated ? factor : 0);
+    /* 21.4.22: fewer bits are the upper ones. */
+    uint32_t mask = 0xfff & ~(BIT(2 * (a->cfgr >> 3 & 3)) - 1);
+    a->code = (code <= 0 || !(code == code) ? 0 : code >= 4095 ? 4095 : (uint32_t)code) & mask;
+}
+
+/* DS table 61: the shortest sampling time does not do for the slow channels. */
+static void check_sampling(nh_part *p, chip *c, int n, int channel) {
+    uint32_t halves = sampling_halves(&c->adc[n], channel);
+    double ns = (double)(halves * adc_half(c)) / 1e6;
+    if ((channel < 1 || channel > 5) && halves < 13 && ns < 108)
+        nh_fault(p, "channel %d of ADC%d is a slow one and needs 6.5 clocks of sampling, not %.1f ns (DS table 61)",
+                 channel, n + 1, ns);
+}
+
+static void convert(nh_part *p, chip *c, int n, int group, uint32_t latency) {
+    adc *a = &c->adc[n];
+    int channel = channel_of(a, group, a->rank[group]);
+    if (latency) {
+        a->begun = c->cycle;
+        a->halves = 0;
+        check_adc_clock(p, c);
+    }
+    check_sampling(p, c, n, channel);
+    a->doing = (uint8_t)group;
+    a->sampled = false;
+    adc_wait(c, n, latency + sampling_halves(a, channel));
+}
+
+/* Takes up what has been left over: injected conversions go first. */
+static void adc_next(nh_part *p, chip *c, int n, uint32_t latency) {
+    adc *a = &c->adc[n];
+    if (a->left[INJECTED])
+        convert(p, c, n, INJECTED, latency);
+    else if (a->left[REGULAR])
+        convert(p, c, n, REGULAR, latency);
+    else
+        a->doing = RESTS;
+}
+
+/* Starts a group, or in discontinuous mode its next part (21.4.20). 21.4.18: while a group is under way
+ * its triggers do nothing. */
+static void adc_start(nh_part *p, chip *c, int n, int group) {
+    adc *a = &c->adc[n];
+    if (a->left[group] || (group == REGULAR && a->frozen))
+        return;
+    int left = group_length(a, group) - a->rank[group];
+    if (a->cfgr & (group == REGULAR ? DISCEN : JDISCEN)) {
+        int part = group == REGULAR ? (int)(a->cfgr >> 17 & 7) + 1 : 1;
+        left = left < part ? left : part;
+    }
+    a->left[group] = (uint8_t)left;
+    if (a->doing == RESTS)
+        convert(p, c, n, group, LATENCY);
+    else if (group == INJECTED && a->doing == REGULAR)
+        convert(p, c, n, INJECTED, LATENCY_ABORT); /* 21.4.19: the regular one is done again later. */
+}
+
+static uint32_t trigger_polarity(const adc *a, int group) {
+    return group == REGULAR ? a->cfgr >> 10 & 3 : a->jsqr >> 7 & 3;
+}
+
+static bool queue_on(const adc *a) {
+    return !(a->cfgr & JQDIS);
+}
+
+/* Whether a group waits for its trigger, or would hear it while it is under way */
+static bool awaits(const adc *a, int group) {
+    if (!(a->cr & (group == REGULAR ? ADSTART : JADSTART)) || !trigger_polarity(a, group))
+        return false;
+    return group == REGULAR || !queue_on(a) || !(a->cfgr & JQM) || a->contexts;
+}
+
+static uint32_t trigger_selected(const adc *a, int group) {
+    return group == REGULAR ? a->cfgr >> 5 & 31 : a->jsqr >> 2 & 31;
+}
+
+static void adc_hears(nh_part *p, chip *c, int timer, int what, uint32_t edges) {
+    for (int n = 0; n < ADCS; n++) {
+        const adc *a = &c->adc[n];
+        for (int group = INJECTED; group >= REGULAR; group--) {
+            if (!awaits(a, group))
+                continue;
+            adc_trigger from = adc_triggers[group][trigger_selected(a, group)];
+            if (from.timer == traits[timer].block + 1 && from.what == what && (edges & trigger_polarity(a, group)))
+                adc_start(p, c, n, group);
+        }
+    }
+}
+
+/* What a timer tells that starts conversions */
+static uint32_t adc_listens(const chip *c, int timer) {
+    uint32_t what = 0;
+    for (int n = 0; n < ADCS; n++)
+        for (int group = REGULAR; group <= INJECTED; group++) {
+            adc_trigger from = adc_triggers[group][trigger_selected(&c->adc[n], group)];
+            if (awaits(&c->adc[n], group) && from.timer == traits[timer].block + 1)
+                what |= BIT(from.what);
+        }
+    return what;
+}
+
+/* A line of EXTI has seen its edge: a pulse, so that the polarity does not matter. */
+static void adc_line(nh_part *p, chip *c, int line) {
+    for (int n = 0; n < ADCS; n++)
+        for (int group = INJECTED; group >= REGULAR; group--)
+            if (adc_exti_lines[group] == line && awaits(&c->adc[n], group) &&
+                trigger_selected(&c->adc[n], group) == ADC_EXTI)
+                adc_start(p, c, n, group);
+}
+
+/* The timers have to know that somebody listens to them now. */
+static void adc_listens_anew(nh_part *p, chip *c) {
+    for (int i = 0; i < TIMERS; i++) {
+        if (!c->tim[i].clocked)
+            continue;
+        timer_sync(p, c, i);
+        timer_plan(p, c, i);
+    }
+}
+
+static void adc_stop(nh_part *p, chip *c, int n, int group) {
+    adc *a = &c->adc[n];
+    a->left[group] = a->rank[group] = 0;
+    if (a->doing != group)
+        return;
+    wait_cycle(c, WAIT_ADC1 + n, NEVER);
+    adc_next(p, c, n, LATENCY);
+}
+
+/* ---------------------------------------------------------------- results */
+
+/* 21.4.26 */
+static uint32_t adc_result(adc *a, int channel) {
+    int drop = 2 * (int)(a->cfgr >> 3 & 3), bits = 12 - drop;
+    int32_t value = (int32_t)a->code >> drop, most = (int32_t)BIT(bits) - 1;
+    if (a->cfgr2 & GCOMP)
+        value = (value * (int32_t)a->gcomp + 2048) >> 12;
+    bool offset = false, positive = false;
+    for (int i = 0; i < 4 && !offset; i++) {
+        uint32_t r = a->ofr[i];
+        if (!(r & OFFSET_EN) || (int)(r >> 26 & 31) != channel)
+            continue;
+        int32_t by = (int32_t)(r & 0xfff) >> drop;
+        value += r & OFFSETPOS ? by : -by;
+        positive = r & SATEN;
+        if (positive)
+            value = value < 0 ? 0 : value > most ? most : value;
+        offset = true;
+    }
+    a->seen = value < 0 ? 0 : (uint32_t)value << drop;
+    if (a->cfgr & ALIGN) /* figures 117 and 118 */
+        value *= bits == 6 ? (offset ? 2 : 4) : 1 << (offset && !positive ? 15 - bits : 16 - bits);
+    return (uint32_t)value & 0xffff;
+}
+
+/* 21.4.28 */
+static void watch_levels(adc *a, int group, int channel) {
+    bool first = (a->cfgr & (group == REGULAR ? AWD1EN : JAWD1EN)) &&
+                 (!(a->cfgr & AWD1SGL) || (int)(a->cfgr >> 26 & 31) == channel);
+    bool guarded[3] = {first, a->awdcr[0] >> channel & 1, a->awdcr[1] >> channel & 1};
+    for (int i = 0; i < 3; i++) {
+        if (!guarded[i])
+            continue;
+        uint32_t value = i ? a->seen >> 4 : a->seen, field = i ? 0xff : 0xfff;
+        if (value >= (a->tr[i] & field) && value <= (a->tr[i] >> 16 & field)) {
+            if (!i)
+                a->outside = 0;
+            continue;
+        }
+        if (i || ++a->outside > (a->tr[0] >> 12 & 7)) {
+            a->isr |= AWD(i);
+            if (!i)
+                a->outside = 0;
+        }
+    }
+}
+
+/* 21.4.21: the context has been used, the next one takes its place. */
+static void context_used(adc *a) {
+    if (!queue_on(a))
+        return;
+    if (a->contexts == 2)
+        a->jsqr = a->next_jsqr;
+    else if (a->cfgr & JQM)
+        a->jsqr = 0;
+    a->contexts = a->contexts == 2;
+}
+
+static void group_over(nh_part *p, chip *c, int n, int group) {
+    adc *a = &c->adc[n];
+    a->rank[group] = 0;
+    a->isr |= group == REGULAR ? EOS : JEOS;
+    if (group == INJECTED) {
+        if (!trigger_polarity(a, group))
+            a->cr &= ~JADSTART;
+        context_used(a);
+        adc_listens_anew(p, c);
+        return;
+    }
+    if (a->cfgr & JAUTO)
+        a->left[INJECTED] = (uint8_t)group_length(a, INJECTED);
+    if ((a->cfgr & CONT) && !(a->cfgr & DISCEN) && !a->frozen)
+        a->left[REGULAR] = (uint8_t)group_length(a, REGULAR);
+}
+
+static void conversion_over(nh_part *p, chip *c, int n) {
+    adc *a = &c->adc[n];
+    int group = a->doing, rank = a->rank[group]++, channel = channel_of(a, group, rank);
+    uint32_t result = adc_result(a, channel);
+    a->left[group]--;
+    watch_levels(a, group, channel);
+    if (group == INJECTED) {
+        a->jdr[rank] = (uint16_t)result;
+        a->isr |= JEOC;
+    } else {
+        /* 21.4.26, "ADC overrun" */
+        if (a->isr & EOC)
+            a->isr |= OVR;
+        if (!(a->isr & OVR) || (a->cfgr & OVRMOD))
+            a->dr = (uint16_t)result;
+        a->isr |= EOC;
+        a->asks = (a->cfgr & DMAEN) && !(a->isr & OVR);
+    }
+    if (a->rank[group] >= group_length(a, group))
+        group_over(p, c, n, group);
+    /* 21.4.15: in discontinuous mode the start is over with each part. */
+    if (group == REGULAR && !a->left[REGULAR] && !trigger_polarity(a, REGULAR))
+        a->cr &= ~ADSTART;
+    adc_next(p, c, n, 0);
+}
+
+/* 21.4.26, "DMA one shot mode": the last transfer has been made. */
+static void adc_moved(nh_part *p, chip *c, int request) {
+    for (int n = 0; n < ADCS; n++) {
+        adc *a = &c->adc[n];
+        if (request != adc_request(n) || (a->cfgr & DMACFG) || !(a->cfgr & DMAEN))
+            continue;
+        a->frozen = true;
+        adc_stop(p, c, n, REGULAR);
+    }
+}
+
+static void adc_due(nh_part *p, chip *c, int n) {
+    adc *a = &c->adc[n];
+    if (a->doing == CALIBRATES) {
+        a->cr &= ~ADCAL;
+        a->calfact = a->cr & ADCALDIF ? (a->calfact & 0x7f) | FACTOR << 16 : (a->calfact & 0x7f0000) | FACTOR;
+        a->calibrated = true;
+        a->doing = RESTS;
+        a->calibrated_at = c->cycle;
+    } else if (a->doing == STARTS_UP) {
+        a->isr |= ADRDY;
+        a->doing = RESTS;
+    } else if (a->doing != RESTS && !a->sampled) {
+        static const uint8_t halves[] = {25, 21, 17, 13}; /* table 170 */
+        a->sampled = true;
+        take_sample(p, c, n, channel_of(a, a->doing, a->rank[a->doing]));
+        if (a->doing == REGULAR)
+            a->isr |= EOSMP;
+        adc_wait(c, n, halves[a->cfgr >> 3 & 3]);
+    } else if (a->doing != RESTS) {
+        conversion_over(p, c, n);
+    }
+    adc_irqs(p, c, n);
+}
+
+/* -------------------------------------------------------------- registers */
+
+static void adc_reset(nh_part *p, chip *c, int n) {
+    c->adc[n] = (adc){.cr = DEEPPWD, .cfgr = JQDIS, .tr = {0x0fff0000, 0x00ff0000, 0x00ff0000}, .doing = RESTS};
+    wait_cycle(c, WAIT_ADC1 + n, NEVER);
+    adc_irqs(p, c, n);
+}
+
+static void adc_clock(nh_part *p, chip *c, int n) {
+    adc *a = &c->adc[n];
+    uint64_t half = adc_half(c);
+    if (a->doing != RESTS && a->half && a->half != half)
+        nh_fault(p, "the clock of ADC%d changes while it is at work", n + 1);
+    a->half = half;
+}
+
+static uint32_t *adc_register(adc *a, uint32_t reg) {
+    if (reg >= ADC_SQR1 && reg <= ADC_SQR4)
+        return &a->sqr[(reg - ADC_SQR1) / 4];
+    if (reg >= ADC_TR1 && reg <= ADC_TR3)
+        return &a->tr[(reg - ADC_TR1) / 4];
+    if (reg >= ADC_OFR1 && reg <= ADC_OFR4)
+        return &a->ofr[(reg - ADC_OFR1) / 4];
+    switch (reg) {
+    case ADC_ISR:
+        return &a->isr;
+    case ADC_IER:
+        return &a->ier;
+    case ADC_CR:
+        return &a->cr;
+    case ADC_CFGR:
+        return &a->cfgr;
+    case ADC_CFGR2:
+        return &a->cfgr2;
+    case ADC_SMPR1:
+        return &a->smpr[0];
+    case ADC_SMPR2:
+        return &a->smpr[1];
+    case ADC_DR:
+        return &a->dr;
+    case ADC_JSQR:
+        return &a->jsqr;
+    case ADC_AWD2CR:
+        return &a->awdcr[0];
+    case ADC_AWD3CR:
+        return &a->awdcr[1];
+    case ADC_DIFSEL:
+        return &a->difsel;
+    case ADC_CALFACT:
+        return &a->calfact;
+    case ADC_GCOMP:
+        return &a->gcomp;
+    }
+    return reg >= ADC_JDR1 && reg <= ADC_JDR4 ? &a->jdr[(reg - ADC_JDR1) / 4] : NULL;
+}
+
+static uint32_t adc_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
+    adc *a = &c->adc[n];
+    uint32_t word = reg & ~3u;
+    const uint32_t *from = adc_register(a, word);
+    if (!from) {
+        no_register(p, blocks[B_ADC1 + n].name, reg);
+        return 0;
+    }
+    uint32_t flag = word == ADC_DR ? EOC : word >= ADC_JDR1 && word <= ADC_JDR4 ? JEOC : 0;
+    if (!flag) {
+        stays(p, c, NEVER);
+    } else if (a->isr & flag) {
+        a->isr &= ~flag;
+        if (flag == EOC)
+            a->asks = false;
+        adc_irqs(p, c, n);
+    }
+    return *from >> 8 * (reg & 3) & lanes(bytes);
+}
+
+/* 21.4.10: "There is no hardware protection to prevent these forbidden write accesses" */
+static void calm(nh_part *p, const adc *a, int n, uint32_t starts, const char *what) {
+    if (a->cr & starts)
+        nh_fault(p, "%s of ADC%d is written while %s is set (RM 21.4.10)", what, n + 1,
+                 a->cr & starts & ADSTART ? "ADSTART" : "JADSTART");
+}
+
+static void write_adc_cr(nh_part *p, chip *c, int n, uint32_t value) {
+    adc *a = &c->adc[n];
+    uint32_t orders = value & ~a->cr & (ADEN | ADDIS | ADSTART | JADSTART | ADSTP | JADSTP | ADCAL), old = a->cr;
+    uint32_t supplies = ADVREGEN | DEEPPWD | ADCALDIF;
+    if ((value ^ old) & supplies) {
+        if (old & ~supplies)
+            nh_fault(p, "ADVREGEN, DEEPPWD or ADCALDIF changes while ADC%d is on (RM 21.7.3)", n + 1);
+        a->cr = (old & ~supplies) | (value & supplies);
+        if (value & DEEPPWD) {
+            a->cr &= ~ADVREGEN; /* 21.4.6: and the calibration is lost. */
+            a->calibrated = false;
+        }
+        if (a->cr & ~old & ADVREGEN)
+            a->steady = c->now + REGULATOR;
+    }
+    bool supplied = (a->cr & ADVREGEN) && c->now >= a->steady;
+    if ((orders & (ADCAL | ADEN)) && !supplied)
+        nh_fault(p, "ADC%d is calibrated or enabled before its regulator has been on for 20 us (RM 21.4.6)", n + 1);
+    if (orders & ADCAL) {
+        if (old & ADEN)
+            nh_fault(p, "ADC%d is calibrated while it is enabled (RM 21.4.8)", n + 1);
+        a->cr |= ADCAL;
+        a->doing = CALIBRATES;
+        a->begun = c->cycle;
+        a->halves = 0;
+        check_adc_clock(p, c);
+        adc_wait(c, n, CALIBRATION);
+    }
+    if (orders & ADEN) {
+        /* 21.4.9: "ADEN bit cannot be set when ADCAL is set and during four ADC clock cycles after" */
+        uint64_t since = (c->cycle - a->calibrated_at) * c->rcc.hclk;
+        if ((old & ADCAL) || (a->calibrated_at && since < 8 * adc_half(c))) {
+            nh_fault(p, "ADEN of ADC%d is set less than four clocks after its calibration and is lost (RM 21.4.9)",
+                     n + 1);
+        } else {
+            a->cr |= ADEN;
+            a->doing = STARTS_UP;
+            a->begun = c->cycle;
+            a->halves = 0;
+            check_adc_clock(p, c);
+            adc_wait(c, n, POWER_UP);
+        }
+    }
+    if (orders & (ADSTART | JADSTART)) {
+        if (!(a->cr & ADEN) || a->doing == STARTS_UP) {
+            nh_fault(p, "a conversion of ADC%d starts before ADRDY is set (RM 21.4.9)", n + 1);
+            orders &= ~(ADSTART | JADSTART);
+        }
+        if ((a->cfgr & JAUTO) && (orders & JADSTART))
+            nh_fault(p, "JADSTART of ADC%d is set along with JAUTO (RM 21.4.19)", n + 1);
+        if ((orders & JADSTART) && queue_on(a) && !trigger_polarity(a, INJECTED))
+            nh_fault(p, "ADC%d cannot start an injected group by software while its queue is on (RM 21.4.18)", n + 1);
+    }
+    a->cr |= orders & (ADSTART | JADSTART);
+    if ((orders & JADSTART) && !trigger_polarity(a, INJECTED) && !queue_on(a))
+        adc_start(p, c, n, INJECTED);
+    if ((orders & ADSTART) && !trigger_polarity(a, REGULAR))
+        adc_start(p, c, n, REGULAR);
+    /* The converter stops within a few clocks, here at once. */
+    if ((value & ADSTP) && (old & ADSTART)) {
+        a->cr &= ~ADSTART;
+        if (a->cfgr & JAUTO)
+            a->left[INJECTED] = a->rank[INJECTED] = 0;
+        adc_stop(p, c, n, REGULAR);
+    }
+    if ((value & JADSTP) && (old & JADSTART)) {
+        a->cr &= ~JADSTART;
+        adc_stop(p, c, n, INJECTED);
+        context_used(a);
+    }
+    if ((orders & ADDIS) && (old & ADEN)) {
+        if (a->cr & (ADSTART | JADSTART))
+            nh_fault(p, "ADC%d is disabled while ADSTART or JADSTART is set (RM 21.4.9)", n + 1);
+        a->cr &= ~(ADEN | ADSTART | JADSTART);
+        a->doing = RESTS;
+        memset(a->left, 0, sizeof a->left);
+        memset(a->rank, 0, sizeof a->rank);
+        wait_cycle(c, WAIT_ADC1 + n, NEVER);
+        context_used(a);
+    }
+    adc_listens_anew(p, c);
+}
+
+static void write_adc_cfgr(nh_part *p, adc *a, int n, uint32_t value) {
+    calm(p, a, n, ADSTART | JADSTART, "ADC_CFGR");
+    if (value & AUTDLY)
+        refuse(p, "the auto-delayed mode of the ADC (AUTDLY)");
+    if ((value & CONT) && (value & DISCEN))
+        nh_fault(p, "CONT and DISCEN of ADC%d are set together (RM 21.4.20)", n + 1);
+    if ((value & JAUTO) && (value & (DISCEN | JDISCEN)))
+        nh_fault(p, "JAUTO of ADC%d goes with no discontinuous mode (RM 21.4.20)", n + 1);
+    /* 21.7.4: a change of JQDIS empties the queue. */
+    if ((value ^ a->cfgr) & JQDIS) {
+        a->jsqr = 0;
+        a->contexts = 0;
+    }
+    if (!(value & DMAEN))
+        a->asks = false;
+    a->frozen = false;
+    a->cfgr = value & ~BIT(2);
+}
+
+/* 21.4.21: the first context counts at once, the second waits, a third is lost. */
+static void write_jsqr(nh_part *p, adc *a, int n, uint32_t value) {
+    value &= 0xfbefbfff;
+    if (!queue_on(a)) {
+        calm(p, a, n, JADSTART, "ADC_JSQR");
+        a->jsqr = value;
+    } else if (!a->contexts) {
+        a->jsqr = value;
+        a->contexts = 1;
+    } else if (a->contexts == 1) {
+        a->next_jsqr = value;
+        a->contexts = 2;
+    } else {
+        a->isr |= JQOVF;
+    }
+}
+
+static void adc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
+    adc *a = &c->adc[n];
+    uint32_t word = reg & ~3u, *to = adc_register(a, word);
+    if (!to) {
+        no_register(p, blocks[B_ADC1 + n].name, reg);
+        return;
+    }
+    value = merged(word == ADC_ISR ? 0 : *to, value, reg & 3, bytes);
+    switch (word) {
+    case ADC_ISR:
+        a->isr &= ~value;
+        if (value & EOC)
+            a->asks = false;
+        break;
+    case ADC_IER:
+        a->ier = value & 0x7ff;
+        break;
+    case ADC_CR:
+        write_adc_cr(p, c, n, value);
+        break;
+    case ADC_CFGR:
+        write_adc_cfgr(p, a, n, value);
+        break;
+    case ADC_CFGR2:
+        calm(p, a, n, ADSTART, "ADC_CFGR2");
+        if (value & 3)
+            refuse(p, "oversampling (ROVSE and JOVSE in ADC_CFGR2)");
+        if (value & (BIT(25) | BIT(26) | BIT(27)))
+            refuse(p, "sampling until a trigger (BULB and SMPTRIG in ADC_CFGR2)");
+        a->cfgr2 = value & 0x0e0107ff;
+        break;
+    case ADC_JSQR:
+        write_jsqr(p, a, n, value);
+        adc_listens_anew(p, c);
+        break;
+    case ADC_CALFACT:
+        if (!(a->cr & ADEN))
+            nh_fault(p, "ADC_CALFACT of ADC%d is written while it is off (RM 21.4.8)", n + 1);
+        calm(p, a, n, ADSTART | JADSTART, "ADC_CALFACT");
+        a->calfact = value & 0x7f007f;
+        a->calibrated = true;
+        break;
+    case ADC_DIFSEL:
+        if (a->cr & ADEN)
+            nh_fault(p, "ADC_DIFSEL of ADC%d is written while it is on (RM 21.4.7)", n + 1);
+        a->difsel = value & 0x7ffff;
+        break;
+    case ADC_DR:
+    case ADC_JDR1:
+    case ADC_JDR1 + 4:
+    case ADC_JDR1 + 8:
+    case ADC_JDR4:
+        break; /* read-only */
+    case ADC_TR1:
+    case ADC_TR1 + 4:
+    case ADC_TR3:
+        *to = value & (word == ADC_TR1 ? 0x0fff7fff : 0x00ff00ff);
+        break;
+    case ADC_SMPR1:
+    case ADC_SMPR2:
+        calm(p, a, n, ADSTART | JADSTART, "ADC_SMPRx");
+        *to = value & (word == ADC_SMPR1 ? 0xbfffffff : 0x07ffffff);
+        break;
+    default:
+        calm(p, a, n, ADSTART | (word < ADC_OFR1 ? 0 : JADSTART), "a register");
+        *to = value & (word == ADC_SQR1    ? 0x1f7df7cf
+                       : word == ADC_SQR4  ? 0x7df
+                       : word < ADC_DR     ? 0x1f7df7df
+                       : word < ADC_JDR1   ? 0xff000fff
+                       : word == ADC_GCOMP ? 0x3fff
+                                           : 0x7ffff);
+    }
+    adc_irqs(p, c, n);
+}
+
+static const block_kind adc_kind = {.read = adc_read, .write = adc_write, .reset = adc_reset, .clock = adc_clock};
+
+/* ------------------------------------------------------- common registers */
+
+enum { ADC_CSR = 0x00, ADC_CCR = 0x08, ADC_CDR = 0x0c };
+
+static uint32_t adc_common_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
+    (void)n;
+    uint32_t word = reg & ~3u, value = 0;
+    if (word == ADC_CSR)
+        value = c->adc[0].isr | c->adc[1].isr << 16;
+    else if (word == ADC_CCR)
+        value = c->adc_ccr;
+    else if (word == ADC_CDR)
+        refuse(p, "the common data register of the ADC (ADC12_CDR)");
+    else
+        no_register(p, "ADC12", reg);
+    stays(p, c, NEVER);
+    return value >> 8 * (reg & 3) & lanes(bytes);
+}
+
+static void adc_common_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
+    (void)n;
+    uint32_t word = reg & ~3u;
+    if (word != ADC_CCR) {
+        if (word != ADC_CSR && word != ADC_CDR)
+            no_register(p, "ADC12", reg);
+        return;
+    }
+    value = merged(c->adc_ccr, value, reg & 3, bytes);
+    if (value & 0xffff)
+        refuse(p, "two converters that work together (DUAL, MDMA and DELAY in ADC12_CCR)");
+    if (((value ^ c->adc_ccr) & 0x3f0000) && ((c->adc[0].cr | c->adc[1].cr) & (ADEN | ADCAL)))
+        nh_fault(p, "CKMODE or PRESC in ADC12_CCR changes while a converter is on (RM 21.8.2)");
+    if ((value >> 18 & 15) > 11)
+        nh_fault(p, "PRESC in ADC12_CCR is set to a reserved value");
+    if ((value >> 16 & 3) == 1 && (c->rcc.cfgr >> 4 & 8))
+        nh_fault(p, "CKMODE 01b needs HCLK undivided from SYSCLK (RM 21.4.3)");
+    c->adc_ccr = value & 0x01ff0000;
+    for (int i = 0; i < ADCS; i++)
+        adc_clock(p, c, i);
+}
+
+static void adc_common_reset(nh_part *p, chip *c, int n) {
+    (void)p;
+    (void)n;
+    c->adc_ccr = 0;
+}
+
+static const block_kind adc_common_kind = {
+    .read = adc_common_read, .write = adc_common_write, .reset = adc_common_reset};
