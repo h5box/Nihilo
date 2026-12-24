@@ -226,7 +226,8 @@ typedef struct chip {
 
     struct {
         uint32_t r[SYSTIMER_WORDS];
-        uint64_t count[2]; /* of the units at the time `since` */
+        uint32_t length[3]; /* of a period, as loaded */
+        uint64_t count[2];  /* of the units at the time `since` */
         nh_time since[2];
         uint64_t target[3]; /* in force; with PERIOD_MODE the next one */
     } systimer;

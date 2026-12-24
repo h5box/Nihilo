@@ -1,6 +1,7 @@
 /* Says hello to the computer, counts, and sends back what it hears. */
 #include "board.h"
 #include "hal.h"
+#include "hal_timer.h"
 #include "hal_usb.h"
 
 static void number(uint32_t value) {
@@ -23,7 +24,50 @@ static void much(void) {
         hal_usb_puts(BOARD_HOST, "\r\nend of 4096 bytes\r\n");
 }
 
+static volatile uint32_t beats, changes, unwatched;
+static volatile bool slow;
+
+static void on_change(void) {
+    changes++;
+}
+
+static void tick(void *context) {
+    uint32_t before = changes;
+    beats++;
+    hal_pin_write(*(const hal_pin *)context, beats & 1);
+    if (slow)
+        hal_delay_us(350);
+    slow = false;
+    /* The watcher of the pin comes while this still runs, within 100 instructions. */
+    for (uint32_t since = hal_cycles(); changes == before && hal_cycles() - since < 400;) {
+    }
+    if (changes == before)
+        unwatched++;
+}
+
+/* Between two beats: 9900 us hold 99 more of them. */
+static void count_beats(void) {
+    uint32_t first = beats;
+    while (beats == first) {
+    }
+    first = beats;
+    uint32_t from = hal_micros();
+    slow = true;
+    while (hal_micros() - from < 9950) {
+    }
+    uint32_t counted = beats - first;
+    number(counted);
+    hal_usb_puts(BOARD_HOST, " beats in 9950 us, ");
+    hal_usb_puts(BOARD_HOST, unwatched ? "not all watched\r\n" : "all watched\r\n");
+    if (hal_every(3000000, tick, NULL) == HAL_ERANGE)
+        hal_usb_puts(BOARD_HOST, "no 3 MHz\r\n");
+}
+
 int main(void) {
+    static const hal_pin beat = BOARD_BEAT;
+    hal_pin_mode(beat, HAL_OUT);
+    hal_pin_watch(beat, HAL_EDGE_BOTH, on_change);
+    hal_every(10000, tick, (void *)&beat);
     hal_pin_mode(BOARD_LAMP, HAL_OUT);
     hal_usb_init(BOARD_HOST);
     bool greeted = false, lost = false;
@@ -49,6 +93,8 @@ int main(void) {
             uint8_t byte = (uint8_t)c;
             if (byte == '#')
                 much();
+            else if (byte == '*')
+                count_beats();
             else
                 hal_usb_write(BOARD_HOST, &byte, 1);
         }

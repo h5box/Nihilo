@@ -31,6 +31,9 @@
  * measure the supply: hal_supply_mv() is missing, and hal_adc_read() takes the supply for 3300 mV
  * sharp. A module that the factory has not calibrated gives HAL_ERANGE, or 0.
  *
+ * hal_timer.h: the beat is made from 16 MHz. Every other interrupt goes before it, so a tick may start
+ * some microseconds late, but the next one is on time again. hal_cycles() stands still in hal_idle().
+ *
  * hal_usb.h: the serial port that the chip has by itself; it stays there while the program is reset by the
  * computer. hal_usb_connected() may take 1.1 ms, for it waits for the next frame.
  *
@@ -81,6 +84,7 @@ typedef struct {
 #define HAL_HAS_HALF 1
 typedef hal_uart hal_half;
 #define HAL_HAS_USB 1
+#define HAL_HAS_TIMER 1
 typedef struct {
     hal_pin dp, dm;
 } hal_usb;

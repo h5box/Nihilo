@@ -8,6 +8,18 @@
 
 static void (*handlers[IRQ_COUNT])(void);
 
+/* TRM 1.5.3.1: lets the more urgent ones in while the handler runs. */
+static void give_way(void (*handler)(void)) {
+    uint32_t mepc, mstatus;
+    __asm__ volatile("csrr %0, mepc\n csrr %1, mstatus" : "=&r"(mepc), "=r"(mstatus));
+    CPU_INT_THRESH = PRIORITY;
+    __asm__ volatile("fence\n csrsi mstatus, 8" : : : "memory");
+    handler();
+    __asm__ volatile("csrci mstatus, 8" : : : "memory");
+    CPU_INT_THRESH = 0;
+    __asm__ volatile("fence\n csrw mepc, %0\n csrw mstatus, %1" : : "r"(mepc), "r"(mstatus) : "memory");
+}
+
 /* Exceptions, and interrupts nobody has a handler for: the device starts anew instead of hanging
  * until somebody pulls the plug. hal_reset_reason() is HAL_RESET_SOFTWARE then. */
 __attribute__((interrupt, used, aligned(4))) void hal_trap(void) {
@@ -15,7 +27,10 @@ __attribute__((interrupt, used, aligned(4))) void hal_trap(void) {
     __asm__ volatile("csrr %0, mcause" : "=r"(cause));
     uint32_t irq = cause & 0x7fffffff;
     if (cause >> 31 && irq < IRQ_COUNT && handlers[irq]) {
-        handlers[irq]();
+        if (irq == IRQ_TICK)
+            give_way(handlers[irq]);
+        else
+            handlers[irq]();
         return;
     }
     RTC_OPTIONS0 = RTC_OPTIONS0 | SW_SYS_RST;
@@ -29,7 +44,7 @@ void hal_irq(int irq, int source, void (*handler)(void)) {
     handlers[irq] = handler;
     INTERRUPT_MAP(source) = (uint32_t)irq;
     CPU_INT_TYPE &= ~BIT(irq);
-    CPU_INT_PRI(irq) = 1;
+    CPU_INT_PRI(irq) = irq == IRQ_TICK ? TICK_PRIORITY : PRIORITY;
     CPU_INT_ENABLE |= BIT(irq);
     __asm__ volatile("fence");
     hal_irq_on(before);
@@ -46,8 +61,7 @@ void hal_unit_on(uint32_t bits) {
 /* ------------------------------------------------------------------- time */
 
 /* Counts of the system timer per second. It runs from the crystal, whatever the core does. */
-#define TICKS 16000000u
-#define TICKS_PER_MS (TICKS / 1000)
+#define TICKS_PER_MS (SYSTIMER_HERTZ / 1000)
 
 /* TRM 10.5.1. An interrupt may ask in between, so the lower half is read twice. */
 static uint64_t ticks(void) {
@@ -65,15 +79,15 @@ static uint64_t ticks(void) {
 
 /* A target that has gone by raises the alarm at once, TRM table 10.4-2. */
 static void set_target(int n, uint64_t when) {
+    uint32_t before = hal_irq_off(); /* the register belongs to the beat of hal_timer.h as well */
     SYSTIMER_CONF &= ~TARGET_WORK_EN(n);
     SYSTIMER_TARGET_HI(n) = (uint32_t)(when >> 32);
     SYSTIMER_TARGET_LO(n) = (uint32_t)when;
     SYSTIMER_COMP_LOAD(n) = 1;
     SYSTIMER_INT_CLR = BIT(n);
     SYSTIMER_CONF |= TARGET_WORK_EN(n);
+    hal_irq_on(before);
 }
-
-enum { ALARM, DELAY }; /* the targets */
 
 static volatile bool waiting;
 

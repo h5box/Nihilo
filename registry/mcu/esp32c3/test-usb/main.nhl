@@ -25,6 +25,7 @@ device Esp32c3Usb {
     V3V3 -- r8: Res(10k) -- mcu.IO8
     mcu.IO9 -- tboot: TestPoint
     mcu.out(lamp) -- rled: Res(1k) -- dled: Led(green) -- GND
+    mcu.out(beat) -- tbeat: TestPoint
     mcu.usbfs(host).dp -- usb.j.DP1 -- usb.j.DP2
     mcu.usbfs(host).dm -- usb.j.DN1 -- usb.j.DN2
 
@@ -34,6 +35,7 @@ device Esp32c3Usb {
         place mcu edge top at 17mm
         place usb.j edge bottom at 17mm
         place tboot bottom
+        place tbeat bottom
     }
 
     harness {
@@ -71,6 +73,15 @@ scenario closed for 2s {
     expect pc "tick 12" by 1.4s
     expect pc "not fetched" by 1.2s
     expect frequency lamp 4.9Hz..5.1Hz from 500ms
+}
+
+// 10000 ticks a second, each of which changes the pin. One that takes 350 us costs three others and
+// moves none, and a change of the pin is served while the tick still runs.
+scenario beats for 1s {
+    expect frequency beat 4.995kHz..5.005kHz from 200ms to 480ms
+    at 500ms send pc "*"
+    expect pc "96 beats in 9950 us, all watched" by 520ms
+    expect pc "no 3 MHz" by 520ms
 }
 
 // The cable is a charger's: no data.

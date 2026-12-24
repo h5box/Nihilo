@@ -6,6 +6,9 @@
 
 enum { IRQ_ALARM = 1, IRQ_UART0, IRQ_UART1, IRQ_GPIO, IRQ_USB, IRQ_TICK, IRQ_CAN, IRQ_COUNT };
 
+/* Of the core. All handlers but that of IRQ_TICK run to their end; that one gives way to the others. */
+enum { TICK_PRIORITY = 1, PRIORITY };
+
 /* Has `handler` called while the source, one of SOURCE_*, asks for it. A handler that is given to
  * nobody is not part of the program. */
 void hal_irq(int irq, int source, void (*handler)(void));
@@ -27,7 +30,7 @@ void hal_pin_output(int pin, int signal);
 void hal_pin_input(int pin, int signal);
 
 /* Cycles of the core, 80 to the microsecond; the performance counter, TRM 1.4 */
-static inline uint32_t hal_cycles(void) {
+static inline uint32_t cycles_now(void) {
     uint32_t count;
     __asm__ volatile("csrr %0, 0x7e2" : "=r"(count));
     return count;

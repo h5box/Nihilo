@@ -56,7 +56,7 @@ enum {
     SOURCE_I2C = 29,
     SOURCE_TIMERGROUP0 = 32,
     SOURCE_TIMERGROUP1 = 34,
-    SOURCE_SYSTIMER0 = 37,
+    SOURCE_SYSTIMER0 = 37, /* of target 0, and so on */
     SOURCE_ADC = 43,
     SOURCE_DMA0 = 44,
 };
@@ -89,6 +89,8 @@ enum {
 #define TIMG_RTCCALICFG1 REG(0x6001f06c)
 
 /* System timer, chapter 10 */
+#define SYSTIMER_HERTZ 16000000u
+enum { ALARM, DELAY, BEAT }; /* its targets: hal_sleep_ms(), hal_delay_us(), hal_every() */
 #define SYSTIMER_CONF REG(0x60023000)
 #define TARGET_WORK_EN(n) BIT(24 - (n))
 #define SYSTIMER_UNIT0_OP REG(0x60023004)
