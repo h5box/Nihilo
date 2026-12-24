@@ -58,7 +58,7 @@ DTR and RTS. One device at a time.
 Machines are read, checked, simulated and packed. `nihilo sim` runs the devices of a machine with their
 firmware, the cables between them and the bodies that their motors move. `--live` works on one of its
 devices, as do `redteam` and `evolve`. `nihilo view` shows links as boxes and cylinders and units as bare
-boards: no cables, parts or enclosures.
+boards: no cables, parts or enclosures. `expect temperature` in a machine is not judged (S007).
 
 `nihilo motion` writes the bodies for other programs; what a motor can do without getting too hot is
 not in them. `nihilo fab` packs what the devices need and what joins them. It makes no drawings of

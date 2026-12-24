@@ -3,8 +3,8 @@
 mod machines;
 
 use machines::{Made, cut, made};
-use nihilo_ir::Fidelity;
-use nihilo_ir::machine::MachineAction;
+use nihilo_ir::machine::{MachineAction, MachineExpect, MachineExpectation, Motion as Quantity};
+use nihilo_ir::{Fidelity, Range};
 use nihilo_native::Played;
 use std::path::Path;
 use std::sync::LazyLock;
@@ -42,6 +42,8 @@ fn the_lever_falls() {
     let (at, angle) = (&p.motion.at, &p.motion.links[LEVER.stand.moving.joints[0]].angle);
     assert_eq!((at[0], *at.last().unwrap(), at.len()), (0.0, 3.0, 6001));
     assert_eq!(p.motion.unsolved, 0);
+    // On its stop in time, and at rest there.
+    assert!(p.report.passed && p.checks.iter().all(|c| c.as_ref().is_some_and(|c| c.passed)), "{:#?}", p.checks);
     assert!((angle[0].to_degrees() - 10.0).abs() < 1e-9);
     for (t, a) in at.iter().zip(angle).step_by(200) {
         println!("{t} {}", a.to_degrees());
@@ -59,6 +61,26 @@ fn the_lever_falls() {
             assert!(off < 2e-5, "{off} m at {t} s");
         }
     }
+}
+
+/// What does not come true fails the scenario, with what was there instead.
+#[test]
+fn a_joint_that_breaks_its_promise() {
+    let mut sc = LEVER.with("falls", &[]);
+    let range = |a: f64, b: f64| Range::new(a.to_radians(), b.to_radians());
+    let of = |check| MachineExpect { check, text: String::new(), origin: None };
+    sc.expects = vec![
+        of(MachineExpectation::Rest { joint: None, by: 0.2 }),
+        of(MachineExpectation::Rest { joint: Some(0), by: 2.8 }),
+        of(MachineExpectation::Motion { joint: 0, what: Quantity::Angle, range: range(0.0, 45.0), from: 0.0, to: 3.0 }),
+        of(MachineExpectation::Motion { joint: 0, what: Quantity::Angle, range: range(0.0, 45.0), from: 0.0, to: 0.1 }),
+        of(MachineExpectation::MotionBy { joint: 0, what: Quantity::Angle, range: range(-60.0, 0.0), by: 3.0 }),
+    ];
+    let p = LEVER.play(&sc, Fidelity::Fast, &[]);
+    let checks: Vec<_> = p.checks.iter().flatten().map(|c| (c.passed, c.measured.as_str())).collect();
+    assert_eq!(checks.iter().map(|c| c.0).collect::<Vec<_>>(), [false, true, false, true, false], "{checks:?}");
+    assert!(checks[0].1.starts_with("pivot moved until ") && checks[4].1 == "at the nearest 10deg at 0s", "{checks:?}");
+    assert!(!p.report.passed);
 }
 
 /// In the order of the source: supply, signal, ground.

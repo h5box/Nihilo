@@ -701,10 +701,9 @@ input comes up or goes down.
 
 ### S007 - An expectation that nothing judges yet
 
-The scenario of a machine says something that the simulation does not look at, so nobody knows
-whether it came true, and the scenario is `NOT JUDGED` even if all else held. `nihilo sim` writes
-what the joints did to `build/sim/NAME/motion.csv`: time in seconds, angles in radians or
-positions in metres, speeds and torques.
+The scenario of a machine says something that the simulation does not look at, today the
+temperature of a part. Nobody knows whether it came true, and the scenario is `NOT JUDGED` even if
+all else held. How warm a part gets is computed for its device alone: `nihilo fab` there does it.
 
 ### S010 - C code does not compile or link
 

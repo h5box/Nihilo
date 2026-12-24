@@ -353,24 +353,8 @@ impl Sim {
     }
 }
 
-/// Seconds between two pictures of a film.
-const PICTURE: f64 = 0.01;
-
-/// The machine with its boards, as it moved or as it stands.
-fn film(m: &Machine, stand: &Stand, motion: Option<&Motion>) -> Film {
-    let bodies = &stand.moving.bodies;
-    let mut film = match motion.filter(|x| !x.at.is_empty() && moving(m, stand).next().is_some()) {
-        None => Film::new(bodies, PICTURE, &[bodies.poses(&bodies.at_start())]),
-        Some(motion) => {
-            let pictures = (motion.at[motion.at.len() - 1] / PICTURE).floor() as usize + 1;
-            let seen = |values: &[f64]| (0..pictures).map(|i| value_at(&motion.at, values, i as f64 * PICTURE)).collect::<Vec<f64>>();
-            let of = |what: fn(&nihilo_native::Track) -> &[f64]| -> Vec<Vec<f64>> {
-                let joints = m.joints.iter().zip(&stand.moving.joints);
-                joints.map(|(j, &link)| if j.kind == JointKind::Fixed { Vec::new() } else { seen(what(&motion.links[link])) }).collect()
-            };
-            stand.moving.film(m, PICTURE, &of(|t| &t.angle), &of(|t| &t.torque))
-        }
-    };
+/// Adds the bare boards of the units to a film.
+fn with_boards(m: &Machine, stand: &Stand, mut film: Film) -> Film {
     for u in &m.units {
         let Some((link, at)) = u.mount else { continue };
         let board = &m.designs[u.design].board;
@@ -379,16 +363,6 @@ fn film(m: &Machine, stand: &Stand, motion: Option<&Motion>) -> Film {
         film.links[stand.moving.links[link]].solids.push(Solid { name: u.name.clone(), pose, shape: Shape::Box { half }, hard: false });
     }
     film
-}
-
-/// Between two moments it changes evenly.
-fn value_at(at: &[f64], values: &[f64], t: f64) -> f64 {
-    let after = at.partition_point(|x| *x <= t);
-    match (after.checked_sub(1), at.get(after)) {
-        (Some(i), Some(next)) => values[i] + (values[after] - values[i]) * (t - at[i]) / (next - at[i]),
-        (Some(i), None) => values[i],
-        (None, _) => values[0],
-    }
 }
 
 /// What scenarios of a machine showed.
@@ -471,7 +445,7 @@ pub fn together(
         let mut open = Vec::new();
         for (e, _) in sc.expects.iter().zip(&p.checks).filter(|(_, c)| c.is_none()) {
             let text = format!("{}: nothing judges `{}` yet", sc.name, e.text);
-            let help = "the table of the motion in build/sim shows what the joints did";
+            let help = "how warm a part gets is computed for its device alone, by `nihilo fab` there";
             diags.push(Diag::warning("S007", text).at_opt(e.origin.as_ref()).help(help));
             open.push(e.text.clone());
         }
@@ -481,11 +455,12 @@ pub fn together(
         runs.push(r);
         more.push(Moved { open, joints: travels(m, &stand, &p.motion) });
         tables.push(motion_table(m, &stand, &p.motion));
-        films.push(film(m, &stand, Some(&p.motion)));
+        films.push(with_boards(m, &stand, stand.film(&p.motion)));
     }
 
     diags.extend(findings(&d, &runs));
-    let still = film(m, &stand, None);
+    let bodies = &stand.moving.bodies;
+    let still = with_boards(m, &stand, Film::new(bodies, 1.0, &[bodies.poses(&bodies.at_start())]));
     Ok(Ok(Together { design: d, runs, more, tables, films, still, diags }))
 }
 

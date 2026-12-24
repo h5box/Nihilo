@@ -155,13 +155,13 @@ fn a_machine_is_packed_with_all_its_devices() {
     assert_eq!(read("firmware/hub.bin"), read("devices/hub/firmware/lever-hub.bin"));
     assert_ne!(read("firmware/tip.bin"), read("devices/tip/firmware/lever-tip.bin"));
     assert!(text("order.md").contains("| tip | `firmware/tip.bin` | NUMBER=7 |"), "{}", text("order.md"));
-    assert!(text("order.md").contains("- `touched` passed\n- `falls`"), "{}", text("order.md"));
+    assert!(text("order.md").contains("- `touched` passed\n- `falls` passed\n"), "{}", text("order.md"));
     let cables = text("cables.csv");
     let wires: Vec<&str> = cables.lines().skip(1).collect();
     assert!(wires.len() == 3 && wires.iter().all(|w| w.starts_with("lead,1,350,0.129,hub/out,P")), "{cables}");
     assert!(wires[0].ends_with(",pivot"), "{cables}");
     assert!(text("units.csv").contains("tip,tip,arm,0,7,180,0.707,-0.707,0,0,firmware/tip.bin,NUMBER=7"), "{}", text("units.csv"));
-    for file in ["purchase.csv", "motion/lever.xml", "motion/lever.urdf"] {
+    for file in ["report/view.html", "purchase.csv", "motion/lever.xml", "motion/lever.urdf"] {
         assert!(!read(file).is_empty(), "{file}");
     }
 
@@ -171,6 +171,10 @@ fn a_machine_is_packed_with_all_its_devices() {
     let (first, before) = (read("manifest.json"), when());
     fine(nihilo(&project, &["fab"]));
     assert!(read("manifest.json") == first && when() == before);
+
+    // A person sees the page of the package, not a draft.
+    assert_eq!(fine(nihilo(&project, &["view"]))["result"]["package"], true);
+    assert_eq!(std::fs::read(project.join("build/view.html")).unwrap(), read("report/view.html"));
 
     // The source of the machine and that of a device both count.
     for file in ["hw/main.nhl", "tip/fw/main.c"] {

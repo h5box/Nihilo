@@ -657,9 +657,9 @@ fn a_machine_is_played_as_a_whole() {
     assert!(table.starts_with("time,pivot.angle,pivot.speed,pivot.torque\n0.000000,0.174533,"), "{}", &table[..200]);
 
     // What nobody has looked at is not said to be good.
-    assert!(codes(&v).iter().all(|c| *c == "S007") && !codes(&v).is_empty(), "{v:#}");
-    let open = runs[1]["not_judged"].as_array().unwrap();
-    assert!(open.iter().any(|t| t.as_str().unwrap().contains("temperature tip/mcu")), "{open:?}");
+    assert_eq!(codes(&v), ["S007"], "{v:#}");
+    assert_eq!(runs[1]["not_judged"], serde_json::json!(["expect temperature tip/mcu 0C..90C from 1s to 2s"]));
+    assert!(runs[1]["checks"][0]["text"] == "expect angle pivot 55deg..60deg by 2s" && runs[1]["checks"][0]["passed"] == true);
 
     // A wire that does not reach the hub.
     change("wire P2 to P2", "wire P2 to P3");

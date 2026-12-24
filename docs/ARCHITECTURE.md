@@ -238,7 +238,7 @@ those of one board do. Each unit's firmware is built in its own project, from th
     let stand = Stand::build(&machine, root, &projects)?;     // projects: of machine.designs
     let mut s = stand.start(Fidelity::Fast)?;                 // a Session of stand.whole.design
     let played = stand.play(&mut s, &machine.scenarios[0], &RunOptions::default())?;
-    played.checks[i]                                          // of expects[i]; None: about joints or heat
+    played.checks[i]                                          // of expects[i]; None: about heat
     played.motion.links[stand.moving.joints[j]].angle         // of joint j at the times motion.at
 
 `Whole::part` and `Whole::net` lead from a unit to that design; `Whole::scenario` is the scenario without what is about
