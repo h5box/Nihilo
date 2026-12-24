@@ -623,7 +623,7 @@ scenario strong for 290ms {
 }
 
 // 10 A at stall for two seconds, 2.6 Nm at the joint. `fab` reckons from its last second how warm the board is after ten minutes.
-scenario ten-amps for 2100ms {
+scenario ten-amps for 2s {
     set source.volts 24V
     set plug.closed 1
     set minus.closed 1
@@ -658,7 +658,6 @@ scenario ten-amps for 2100ms {
     at 1810ms send hub "101##111010000000000009a01840300000000\n"
     at 1900ms send hub "101##121010000000000009a01840300000000\n"
     at 1990ms send hub "101##111010000000000009a01840300000000\n"
-    at 2080ms send hub "101##121010000000000009a01840300000000\n"
     expect volts TORQUE 2.474V..2.734V from 210ms
 }
 
