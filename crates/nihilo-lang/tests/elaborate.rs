@@ -1074,6 +1074,25 @@ fn nothing_is_dropped_without_a_word() {
         assert!(found.0.iter().any(|d| d.code == "E021" && d.message == says), "{volts}: {found:#?}");
     }
 
+    // A model may include what another package shares, if the lock file gets to know of it.
+    let model = format!("behavior \"lens.c\" {{ symbol lens; supply VDD on 2V off 1V }}\n{MODEL}");
+    for (used, right) in [("", false), ("use model/table\n", true)] {
+        let mut project = Project::detached();
+        let shared = [("package.nhl", "package \"1.0.0\"\nbrief \"x\""), ("table.h", "void nh_console(void);")];
+        let own = format!("package \"1.0.0\"\nbrief \"x\"\n{used}{}", LENS.replace(MODEL, &model));
+        let own = [("package.nhl", own.as_str()), ("lens.c", "#include \"model/table/table.h\"\n")];
+        for (path, files) in [("model/table", shared), ("a/b", own)] {
+            let files = files.map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into())).into();
+            project.registry.insert(Package { path: path.into(), files });
+        }
+        project.overlay.insert("hw/main.nhl".into(), "use a/b\ndevice T { net GND ground }".into());
+        let c = compile(&project);
+        let found = c.diags.0.iter().find(|d| d.code == "E010");
+        assert_eq!(found.is_none(), right, "{:#?}", c.diags);
+        assert!(found.is_none_or(|d| d.help.as_deref() == Some("write `use model/table` above the part")));
+        assert_eq!(c.lock.packages.contains_key("model/table"), right);
+    }
+
     let package =
         |head: &str| run_with(&[("a/b", format!("{head}\n{LENS}"))], &format!("use a/b\n{}", device("l: Lens\nl.VDD -- V3\nl.GND -- GND")));
     for (head, code) in [

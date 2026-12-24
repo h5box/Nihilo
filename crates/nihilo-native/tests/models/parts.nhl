@@ -2,6 +2,7 @@
 // numbers of its pins, knobs and parameters from here.
 
 use sensor/sht40
+use sensor/tmp117
 use display/oled-096
 use led/ws2812b
 use logic/level-shift
@@ -20,6 +21,12 @@ device Parts {
     env: Sht40
     env.VDD -- V3
     env.VSS -- GND
+    body: Tmp117
+    body.VDD -- V3
+    body.GND -- GND
+    body.ADD0 -- GND
+    body.i2c.sda -- env.i2c.sda
+    body.i2c.scl -- env.i2c.scl
     oled: Oled096
     oled.VCC -- V3
     oled.GND -- GND
