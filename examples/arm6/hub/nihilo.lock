@@ -74,7 +74,11 @@ sha256 = "b092517d54ba41ff8461b91288ed1e43172af4b59b92754bc2111a9b2fc4c7f1"
 
 [packages."firmware/sts-servo"]
 version = "1.0.0"
-sha256 = "f5768c9b0b4f807519c69e3add4fcf484310ff8250372c6c776fb5aeaa4be9e5"
+sha256 = "b5257c1d0dc778afad31f64f505fd5fe9a7e1ea38dbce6dc05cdc754e93febc4"
+
+[packages."fuse/0451"]
+version = "1.0.0"
+sha256 = "3f9ad498e86f31e2038068ee241545056218d9ee6b9633da071ade948ea5f69f"
 
 [packages.hub-bench]
 version = "1.0.0"

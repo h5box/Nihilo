@@ -12,8 +12,7 @@ The first simulation takes some minutes. The joints in it are played: `packages/
 one does and turns a wheel. `cargo test -p nihilo-native --test hub` runs `hub.c` against the firmware of three joints
 with simulated motors.
 
-**What is missing:** the board has never been routed or built, and `redteam` has not attacked it. No fuse is on it: the
-cable has to bring one of 15 A, and `check` says so (C063). A run with the bodies of the arm is the matter of
+**What is missing:** the board has never been routed or built, and `redteam` has not attacked it. A run with the bodies of the arm is the matter of
 `examples/arm6` as a whole.
 
 ## Who is who

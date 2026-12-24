@@ -16,6 +16,7 @@ use diode/esd5z5v0
 use diode/smbj
 use diode/smf5v0a
 use led/indicator
+use fuse/0451
 use logic/gate
 use monitor/ina226
 use passive/electrolytic
@@ -35,6 +36,7 @@ use arm-bench
 device ArmDriver {
     brief "Supply, bus and guard for the eight bus servos of a robot arm"
 
+    net INPUT 12V amps 8A // the board holds the arm when it takes more
     net VIN 12V
     net VBUS 5V
     net V5 5V
@@ -49,7 +51,9 @@ device ArmDriver {
     // supply is the wrong way round. Without a word from the board both stay off, so no servo has a
     // supply then.
     power: Xt30Plug
-    power.PLUS -- VIN
+    // Six blocked servos take 16 A for a moment, and at 20 A the monitor opens the switch long before this melts. It
+    // is for what the switch cannot help: a transistor that died with a short.
+    power.PLUS -- INPUT -- fuse: Fuse0451015 -- VIN
     power.MINUS -- GND
     // What the cable stores in its inductance when the switch opens ends here. A supply of 24 V does it no harm.
     VIN -- tcable: Smbj24ca -- GND
