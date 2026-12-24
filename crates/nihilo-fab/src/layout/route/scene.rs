@@ -1,6 +1,7 @@
 //! The board as the router sees it: pads, holes, places without copper.
 
-use nihilo_geom::{Point, Shape, place};
+use super::rooms::{Room, rooms};
+use nihilo_geom::{Point, Shape, classes, place};
 use nihilo_ir::*;
 
 /// Between a via and a pad of its own net: solder must not run into the hole.
@@ -72,11 +73,15 @@ pub struct Scene<'a> {
     /// look like a solder bridge, also where the net is the same.
     pub gaps: Vec<(Copper, Shape)>,
     pub kinds: Vec<NetKind>,
+    /// By net, whether its areas are joined solidly with pads that have a hole.
+    pub solid: Vec<bool>,
     /// The net that fills what is left.
     pub poured: Option<NetId>,
     /// Supplies with an area of their own in the layers for supplies: those with fewer pads
     /// first, the last one gets what the others leave.
     pub supplies: Vec<NetId>,
+    /// Set aside on the layers outside for the areas of nets that carry much.
+    pub rooms: Vec<Room>,
 }
 
 /// What holds a terminal in the board.
@@ -188,8 +193,10 @@ impl<'a> Scene<'a> {
             closed: Vec::new(),
             gaps: Vec::new(),
             kinds: d.nets.iter().map(|n| n.kind).collect(),
+            solid: d.nets.iter().map(|n| classes::is_solid(&d.board, &n.class)).collect(),
             poured: None,
             supplies: Vec::new(),
+            rooms: Vec::new(),
         };
         for p in placements.iter().filter(|p| p.x_mm.is_finite() && p.y_mm.is_finite() && p.rot_deg.is_finite()) {
             s.part(d, p);
@@ -217,12 +224,19 @@ impl<'a> Scene<'a> {
             s.supplies = (0..s.kinds.len()).filter(|n| s.kinds[*n] == NetKind::Power && count[*n] > 1).collect();
             s.supplies.sort_by_key(|n| (count[*n], *n));
         }
+        s.rooms = rooms(d, &s);
         s
     }
 
     /// Whether the net that fills what is left does so in this layer.
     pub fn is_poured(&self, layer: usize) -> bool {
         self.poured.is_some() && (self.roles[layer] != Role::Supplies || self.supplies.is_empty())
+    }
+
+    /// Whether areas keep a gap around this pad and are joined to it by spokes, so that it can
+    /// be soldered. Where much flows they do not: spokes would be the narrowest place.
+    pub fn has_spokes(&self, p: &Terminal) -> bool {
+        p.kind == Kind::Hole && !p.net.is_some_and(|net| self.solid[net])
     }
 
     fn part(&mut self, d: &Design, p: &Placement) {

@@ -1,7 +1,7 @@
 //! What the current, the voltage and the impedance of a net ask of its copper.
 
 use crate::impedance::Section;
-use nihilo_ir::{BoardSpec, Copper, Design, NetId, NetPair};
+use nihilo_ir::{BoardSpec, Copper, Design, NetClass, NetId, NetPair};
 
 /// Kelvin by which a track may get warmer than the board around it.
 pub const WARMER_K: f64 = 10.0;
@@ -29,6 +29,15 @@ pub fn via_amps(drill_mm: f64) -> f64 {
 /// Vias that a net needs wherever all of its current changes the layer.
 pub fn vias_for(board: &BoardSpec, amps: f64) -> usize {
     (amps / via_amps(board.rules.via_drill_mm)).ceil() as usize
+}
+
+/// Whether the pads of a net are joined solidly with its areas even where a hole goes through
+/// them. Spokes as wide as a supply track make soldering easy; there may be room for a single
+/// one, and all of the current goes through it.
+pub fn is_solid(board: &BoardSpec, class: &NetClass) -> bool {
+    let r = &board.rules;
+    let spoke = r.power_track_mm.max(r.track_mm);
+    class.amps.is_some_and(|amps| width_for_mm(board, Copper::TOP, amps) > spoke)
 }
 
 /// The most volts that can stand between two nets: one may be off while the other is at
@@ -130,6 +139,7 @@ pub fn pair_of(d: &Design, net: NetId) -> Option<&NetPair> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nihilo_ir::DesignRules;
 
     /// The chart of IPC-2221 for 10 K: 1 A needs 0.30 mm of 35 um copper outside and 0.78 mm
     /// inside, as the calculators on the web say, <https://www.4pcb.com/trace-width-calculator.html>.
@@ -140,6 +150,14 @@ mod tests {
         // They count with 35 um inside as well.
         let inside = width_for_mm(&board, Copper(1), 1.0) * board.copper_um_of(Copper(1)) / 35.0;
         assert!((inside - 0.781).abs() < 0.005, "{inside}");
+    }
+
+    /// A spoke of 0.4 mm carries 1.23 A.
+    #[test]
+    fn solid_where_a_spoke_is_too_narrow() {
+        let class = |amps| NetClass { amps, ..NetClass::default() };
+        let board = BoardSpec { rules: DesignRules { power_track_mm: 0.4, ..DesignRules::default() }, ..BoardSpec::default() };
+        assert_eq!([None, Some(1.2), Some(1.3)].map(|amps| is_solid(&board, &class(amps))), [false, false, true]);
     }
 
     #[test]

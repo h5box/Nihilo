@@ -7,6 +7,7 @@ mod missing;
 mod negotiate;
 mod net;
 mod raster;
+mod rooms;
 pub(crate) mod scene;
 mod search;
 #[cfg(test)]

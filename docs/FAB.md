@@ -257,6 +257,14 @@ spoke, there is none; a via of the net less than 0.12 mm beside such a pad gets 
 own. Curves become polygons that err by at most 0.005 mm, away from other
 copper.
 
+**High currents.** A net whose `amps` need more than one supply track gets an area on the layers
+outside. Before anything is routed, room is set aside for it along the ways between its contacts
+that get least warm: parts with at least 1.5 mm2 of pads on the net. The room is a tenth wider
+than IPC-2221 asks for 10 K, up to 10 mm, and goes to both sides where one is too narrow, with
+as many vias as the current needs around the pads where it changes the side. Tracks of others may
+cross it, for a price. Its pads with a hole are joined solidly, as a spoke would be the
+narrowest place. Whether the copper suffices is told by the computed temperature, P003.
+
 **Tracks** end in the middle of pads. None runs between two surface pads of a part that are
 closer than `track` + 2 x `clearance`, whatever its net: it would look like a solder bridge.
 
