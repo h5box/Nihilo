@@ -1749,6 +1749,15 @@ An instrument of the harness, such as `BenchLoad`, can do more than anybody want
 the scenarios of the source do, and one that no scenario sets not at all. It is named here. If the
 device has to live with it, a short circuit of its output for instance, say so in a scenario.
 
+### R016 - The device works, but a little beside a promise
+
+The attack is over, and more than 10 seconds later every promise of the scenario is kept but for voltages,
+currents or frequencies that lie outside their limits and at most 5 % from what they were before the attack.
+Without its supply for 2 seconds it is the same. The message has both values. Such a device is not stuck: either
+the limits are narrower than the device needs, and `expect` should give them the room, or the attack has left
+something behind that should not stay. It counts as a failure until the source says which. A promise missed by
+more, or a text that does not come, is `R004`.
+
 ## Production test
 
 `nihilo fab` works the test out and tries it on simulated boards: good ones that differ as

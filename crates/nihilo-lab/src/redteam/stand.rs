@@ -77,6 +77,8 @@ pub struct Seen {
     /// Only cutting the supply helps.
     pub needs_power_cut: Option<bool>,
     pub symptoms: Vec<String>,
+    /// What stays only a little beside its promise: that, what is seen, and what was usual before.
+    pub beside: Vec<(String, String, String)>,
     pub faults: Vec<LogLine>,
     pub doubts: Vec<(PinRef, u64)>,
     /// Bytes of stack and data together, where they are more than there is.
@@ -152,7 +154,9 @@ impl<'a> Stand<'a> {
             let one = |run: &mut Run, p: &Proof| {
                 let r = p.run(d, run, &[])?;
                 p.leave(run, &[])?;
-                Ok((p.kept(d, &r), r.checks))
+                let nets = &r.nodes[0].nets;
+                let volts: Vec<_> = rails(d).map(|(net, ..)| (net, Range::new(nets[net].min_volts, nets[net].max_volts))).collect();
+                Ok((p.kept(d, &r), r.checks, volts))
             };
             self.sound(*start, |run| row.iter().map(|p| one(run, p)).collect::<Result<Vec<_>, Diag>>())
         };
@@ -161,11 +165,16 @@ impl<'a> Stand<'a> {
             seen.extend(row.iter().zip(runs?).map(|(p, run)| (p.scenario.name.clone(), *start, run)));
         }
         for p in &mut proofs {
-            for (_, start, (kept, checks)) in seen.iter().filter(|(name, ..)| *name == p.scenario.name) {
+            for (_, start, (kept, checks, volts)) in seen.iter().filter(|(name, ..)| *name == p.scenario.name) {
                 if *start == Start::Starting(0.0) {
                     p.first = kept.clone();
                     p.broken = checks.iter().filter(|c| !c.passed).map(|c| (c.text.clone(), c.measured.clone())).collect();
-                } else if p.again.is_empty() {
+                    continue;
+                }
+                p.usual.resize(checks.len(), Vec::new());
+                p.usual.iter_mut().zip(checks).for_each(|(all, c)| all.push(c.measured.clone()));
+                p.rails.extend(volts);
+                if p.again.is_empty() {
                     p.again = kept.clone();
                 } else {
                     p.again.iter_mut().zip(kept).for_each(|(held, k)| *held = (*held).min(*k));
@@ -406,13 +415,19 @@ impl<'a> Stand<'a> {
                 run.play(run.s.now(), &act.moves, act.seconds)?;
             } else if begun >= patience {
                 let missed = missed.iter().map(|c| (c.text.clone(), c.measured.clone())).collect();
-                let mut symptoms = self.symptoms(run, &r)?;
+                let beside = proof.beside(d, &r);
+                let mut symptoms = self.symptoms(proof, run, &r)?;
                 let helps = if a.lasts { None } else { self.cut_supply(proof, run, &mut symptoms)? };
                 if known && helps != Some(false) && self.is_a_mode(a, proof, &least.unwrap_or_default())? {
                     return Ok(Some(tries));
                 }
                 (seen.missed, seen.needs_power_cut, seen.verdict) = (missed, helps, Some(Verdict::Stuck));
-                seen.symptoms.extend(symptoms);
+                // A restart that brings it back would not be needed by a device at work.
+                if let Some(beside) = beside.filter(|_| helps != Some(true)) {
+                    (seen.beside, seen.verdict) = (beside, Some(Verdict::Shifted));
+                } else {
+                    seen.symptoms.extend(symptoms);
+                }
                 seen.scenario = (!judges).then(|| proof.scenario.name.clone());
                 return Ok(None);
             } else {
@@ -510,13 +525,16 @@ impl<'a> Stand<'a> {
     }
 
     /// What is wrong with a device that does not come back.
-    fn symptoms(&self, run: &mut Run, last: &SimReport) -> Result<Vec<String>, Diag> {
+    fn symptoms(&self, proof: &Proof, run: &mut Run, last: &SimReport) -> Result<Vec<String>, Diag> {
         let d = &self.bench.d;
         let mut out = Vec::new();
         for (net, name, nominal) in rails(d) {
             let now = run.s.volts(0, net)?;
-            if (now - nominal).abs() > 0.1 * nominal {
-                out.push(format!("{name} is at {} instead of {}", volts(now), volts(nominal)));
+            // Behind a diode a supply has less than its name says, and always had.
+            let usual = proof.rails.iter().filter(|(n, _)| *n == net).map(|(_, r)| nominal.clamp(r.min, r.max));
+            let nearest = usual.min_by(|a, b| (a - now).abs().total_cmp(&(b - now).abs())).unwrap_or(nominal);
+            if (now - nearest).abs() > 0.1 * nominal {
+                out.push(format!("{name} is at {} instead of {}", volts(now), volts(nearest)));
             }
         }
         for b in d.buses.iter().filter(|b| b.interface == Interface::I2c) {

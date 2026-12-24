@@ -29,6 +29,10 @@ pub struct Proof {
     /// report: one that has just started, and one at work.
     pub first: Vec<Held>,
     pub again: Vec<Held>,
+    /// What was measured for each promise on a device at work that nobody disturbs, once for each run.
+    pub usual: Vec<Vec<String>>,
+    /// The lowest and the highest voltage that each supply had meanwhile.
+    pub rails: Vec<(NetId, Range)>,
     /// Promises broken right after power-up without any attack, and what was seen.
     pub broken: Vec<(String, String)>,
 }
@@ -87,7 +91,17 @@ impl Proof {
             list.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
             list.dedup();
         }
-        Proof { scenario, cut_short, rest, before, first: Vec::new(), again: Vec::new(), broken: Vec::new() }
+        Proof {
+            scenario,
+            cut_short,
+            rest,
+            before,
+            first: Vec::new(),
+            again: Vec::new(),
+            usual: Vec::new(),
+            rails: Vec::new(),
+            broken: Vec::new(),
+        }
     }
 
     /// The same without what the scenario does to this part, if it does anything.
@@ -226,6 +240,26 @@ impl Proof {
         self.promises().zip(&r.checks).zip(held).filter(|((e, c), h)| !kept(e, c, **h)).map(|((_, c), _)| c).collect()
     }
 
+    /// The same if the device works and only some numbers it promises lie a little outside: what
+    /// was expected, what is seen now, and what was usual before. None if anything else is missed.
+    pub fn beside(&self, d: &Design, r: &SimReport) -> Option<Vec<(String, String, String)>> {
+        let missed = self.missed(d, r, &self.again, Eye::Strict);
+        let one = |(i, (e, c)): (usize, (&Expectation, &CheckResult))| {
+            if !missed.iter().any(|m| std::ptr::eq(*m, c)) {
+                return None;
+            }
+            let numbers = matches!(e, Expectation::Volts { .. } | Expectation::Amps { .. } | Expectation::Frequency { .. });
+            let before = self.usual.get(i).filter(|_| numbers).and_then(|all| widest(all));
+            let (Some(before), Some(now)) = (before, ends(&c.measured)) else { return Some(None) };
+            let near = |now: f64, before: f64| (now - before).abs() <= NUMBERS * before.abs();
+            let little = near(now.0.min(before.0), before.0) && near(now.1.max(before.1), before.1);
+            let (low, high) = (format_si(before.0, before.2), format_si(before.1, before.2));
+            let usual = if low == high { low } else { format!("{low}..{high}") };
+            Some(little.then(|| (c.text.clone(), c.measured.clone(), usual)))
+        };
+        self.promises().zip(&r.checks).enumerate().filter_map(one).collect()
+    }
+
     /// Texts that came with other numbers where that is allowed, though it is not `usually`, and
     /// the line with those numbers.
     pub fn other_numbers(&self, d: &Design, r: &SimReport, held: &[Held], usually: &[Held]) -> Vec<(String, String)> {
@@ -252,6 +286,18 @@ impl Proof {
         };
         self.promises().zip(&r.checks).zip(held).filter_map(instead).collect()
     }
+}
+
+/// `3.29V..3.31V`, or one value.
+fn ends(measured: &str) -> Option<(f64, f64, Unit)> {
+    let (low, high) = measured.split_once("..").unwrap_or((measured, measured));
+    let (low, high) = (Quantity::parse(low).ok()?, Quantity::parse(high).ok()?);
+    Some((low.value, high.value, high.unit))
+}
+
+fn widest(all: &[String]) -> Option<(f64, f64, Unit)> {
+    let all: Vec<_> = all.iter().map(|m| ends(m)).collect::<Option<_>>()?;
+    all.into_iter().reduce(|a, b| (a.0.min(b.0), a.1.max(b.1), a.2))
 }
 
 /// Sets stimuli to these values, but for those that an attack has set.

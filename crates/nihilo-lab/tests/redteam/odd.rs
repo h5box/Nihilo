@@ -892,3 +892,28 @@ device Healthy {",
         assert_eq!(f.data["hung"]["net"], "V3V3");
     }
 }
+
+/// A capacitor behind a diode keeps the highest voltage it has seen. The lamp shines on, and nobody has to
+/// come and get it back.
+#[test]
+fn a_promise_that_is_too_tight() {
+    const KEEPS: &[(&str, &str)] = &[
+        (
+            "    harness {",
+            "    net PEAK\n    VIN -- rpeak: Res(1k) -- dpeak: Diode4148 -- PEAK\n    PEAK -- cpeak: Cap(22uF) -- GND\n\n    harness {",
+        ),
+        ("    expect current dled", "    expect volts PEAK 3V..4.3V from 50ms\n    expect current dled"),
+    ];
+    let r = lamp(KEEPS).attacked(&["supply power at 5.25V", "supply power at 9V"]);
+    let found = |name: &str| {
+        let a = r.attacks.iter().find(|a| a.name == name).unwrap();
+        let f = a.findings.iter().find(|f| ["R004", "R016"].contains(&f.code.as_str())).unwrap_or_else(|| panic!("{}", tell(&[a])));
+        (a.verdict, f.code.clone(), f.message.clone())
+    };
+    let (verdict, code, text) = found("supply power at 5.25V");
+    assert_eq!((verdict, code.as_str()), (Verdict::Shifted, "R016"), "{text}");
+    assert!(verdict > Verdict::Recovered && text.contains("seen: 4.36") && text.contains("before 4."), "{text}");
+    // Almost twice as much is no trifle. VIN lies behind a diode as well, and never had 5 V.
+    let (_, code, text) = found("supply power at 9V");
+    assert!(code == "R004" && text.contains("PEAK") && !text.contains("VIN is at"), "{text}");
+}

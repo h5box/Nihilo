@@ -847,6 +847,8 @@ pub enum Verdict {
     Recovered,
     /// Nobody could judge it: it could not be simulated, or no scenario would notice.
     Unknown,
+    /// Works, but something stays a little beside what a scenario promises.
+    Shifted,
     /// Needs a person: power cycle, reflash.
     Stuck,
     /// Something was driven beyond what its datasheet says it survives.

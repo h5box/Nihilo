@@ -212,6 +212,7 @@ pub fn word(v: Verdict) -> &'static str {
         Verdict::Unharmed => "unharmed",
         Verdict::Recovered => "recovered",
         Verdict::Unknown => "not judged",
+        Verdict::Shifted => "beside its limits",
         Verdict::Stuck => "stuck",
         Verdict::Damaged => "damaged",
     }
@@ -246,7 +247,7 @@ pub fn text(r: &RedteamReport, all: bool) -> String {
         let of: Vec<&AttackResult> = r.attacks.iter().filter(|a| a.category == kind).collect();
         let bad = of.iter().filter(|a| a.verdict > a.tolerated).count();
         let count = |v: Verdict| of.iter().filter(|a| a.verdict == v).count();
-        let verdicts = [Verdict::Unharmed, Verdict::Recovered, Verdict::Unknown, Verdict::Stuck, Verdict::Damaged];
+        let verdicts = [Verdict::Unharmed, Verdict::Recovered, Verdict::Unknown, Verdict::Shifted, Verdict::Stuck, Verdict::Damaged];
         let seen: Vec<String> = verdicts.iter().filter(|v| count(**v) > 0).map(|v| format!("{} {}", count(*v), word(*v))).collect();
         let sign = if bad > 0 { "FAIL" } else { "ok  " };
         let attacks = if of.len() == 1 { "attack: " } else { "attacks:" };

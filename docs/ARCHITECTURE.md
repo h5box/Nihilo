@@ -1000,7 +1000,8 @@ scenario sets around the device, such as a temperature, is owed whatever the sup
 
 What holds throughout is `Unharmed`. After that a device has 10 s to keep all its promises
 again, `Recovered`; else it is `Stuck`, and its supply is cut for 2 s to tell the reader whether
-that helps. A scenario that a dead device would pass, or one whose firmware is held, proves
+that helps. Where that does not help, and all it misses are voltages, currents or frequencies at most 5 %
+from what they were before, it is `Shifted` (`R016`): it works, and somebody has to say whether it may. A scenario that a dead device would pass, or one whose firmware is held, proves
 nothing: then no attack counts as survived, they are `Unknown` with R008 as the reason. Where a
 device of other pieces breaks a promise, half of the deviations are taken back, and half of the
 rest, until only those are left that it takes, and up to three of them are named.

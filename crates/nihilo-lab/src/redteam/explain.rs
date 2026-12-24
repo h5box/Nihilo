@@ -148,6 +148,13 @@ pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Di
         };
         let text = format!("the device does not find back to work within 10 s: `{scenario}` misses {}{state}{helped}", list(&seen.missed));
         out.push(Diag::error("R004", text).help(way_back(a)).data(data));
+    } else if verdict == Verdict::Shifted && !a.lasts {
+        let each = |(promise, now, before): &(String, String, String)| format!("{promise} (seen: {now}, before {before})");
+        let all = seen.beside.iter().map(each).collect::<Vec<_>>().join(", ");
+        let text = format!("the device works, but 10 s later `{scenario}` still misses by a little: {all}");
+        let help = "if the device may have that value the promise is written too tight: give it the room that such an attack takes; \
+                    if not, find out what keeps it there, a capacitor that nothing discharges for instance";
+        out.push(Diag::error("R016", text).help(help).data(data));
     } else if verdict > a.tolerated() && a.during != During::Nothing {
         let trouble =
             if seen.missed.is_empty() { "it needs a while to work again".to_string() } else { format!("missed {}", list(&seen.missed)) };
