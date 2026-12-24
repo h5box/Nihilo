@@ -1831,7 +1831,7 @@ mod tests {
             r#"ask "light" "光" within 1V"#,
             r#"ask "light" "光" within -1"#,
         ] {
-            assert_eq!(read(&format!("lux 0 \"light on it\" {wrong}")).unwrap_err().code, "E021", "{wrong}");
+            assert_eq!(read(&format!("lux 0 0..65535 \"light on it\" {wrong}")).unwrap_err().code, "E021", "{wrong}");
         }
         for wrong in ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V"] {
             assert_eq!(read(wrong).unwrap_err().code, "E021", "{wrong}");

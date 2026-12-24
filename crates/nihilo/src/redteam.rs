@@ -430,7 +430,8 @@ mod tests {
     #[test]
     fn what_nobody_could_judge_has_not_passed() {
         let r = report(vec![attack("bus noise", Verdict::Unknown, Verdict::Recovered, vec![Diag::error("R007", "no solution")])]);
-        assert!(!r.passed() && text(&r, false).starts_with("FAIL  bus     1 attack:  1 not judged\n"), "{}", text(&r, false));
+        let text = text(&r, false);
+        assert!(!r.passed() && text.lines().nth(1) == Some("FAIL  bus     1 attack:  1 not judged"), "{text}");
     }
 
     #[test]
