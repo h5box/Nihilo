@@ -671,7 +671,7 @@ mod tests {
         ] {
             assert!(short(&d, &r).contains(line), "{line}");
         }
-        let printed = size_and_cost(&d, &r.cost, None, true);
+        let printed = size_and_cost(&d, &r.cost, None, None, true);
         assert!(printed.contains(" at 100 pieces, the work of printing, shipping and taxes not included\n"), "{printed}");
         // What a busy second leads to is said where it is more than usual.
         assert!(!text.contains("lasting"));
