@@ -755,18 +755,30 @@ pub struct Footprint {
 pub const THERMAL_DRILL_MM: f64 = 0.3;
 
 impl Footprint {
-    /// Whether a pad is by far the largest of its part: on the surface, and more than twice as
-    /// large as every other one. A window for its paste counts as the whole.
+    /// The largest of the pads of the same number: a large one may be drawn in pieces, for the
+    /// paste or beside holes.
+    fn whole<'a>(&'a self, pad: &'a Pad) -> &'a Pad {
+        let same = self.pads.iter().filter(|p| p.kind == PadKind::Smd && !p.num.is_empty() && p.num == pad.num);
+        same.fold(pad, |a, b| if b.w * b.h > a.w * a.h { b } else { a })
+    }
+
+    /// Whether a pad is all of the copper that its number stands for, not a piece of it.
+    pub fn is_whole(&self, pad: &Pad) -> bool {
+        std::ptr::eq(self.whole(pad), pad)
+    }
+
+    /// Whether a pad is by far the largest of its part, or a piece of that: on the surface, and
+    /// more than twice as large as every other one.
     pub fn is_tab(&self, pad: &Pad) -> bool {
-        let area = |p: &Pad| p.w * p.h;
-        let whole = self.pads.iter().filter(|p| p.kind == PadKind::Smd && p.num == pad.num).map(area).fold(0.0, f64::max);
+        let pad = self.whole(pad);
         let mut others = self.pads.iter().filter(|p| p.kind == PadKind::Smd && p.num != pad.num).peekable();
-        pad.kind == PadKind::Smd && others.peek().is_some() && others.all(|p| 2.0 * area(p) < whole)
+        pad.kind == PadKind::Smd && others.peek().is_some() && others.all(|p| 2.0 * p.w * p.h < pad.w * pad.h)
     }
 
     /// Whether a pad lies below the chip to lead its heat away: a tab with pins on two opposite
     /// sides of it.
     pub fn is_thermal(&self, pad: &Pad) -> bool {
+        let pad = self.whole(pad);
         let others = || self.pads.iter().filter(|p| p.kind == PadKind::Smd && p.num != pad.num);
         let beyond = |side: f64, at: fn(&Pad) -> f64, half: f64| others().any(|p| side * (at(p) - at(pad)) > half);
         let between = |at: fn(&Pad) -> f64, half: f64| beyond(1.0, at, half) && beyond(-1.0, at, half);

@@ -65,8 +65,9 @@ fn dot(a: Point, b: Point) -> f64 {
 fn cross(a: Point, b: Point) -> f64 {
     a.0 * b.1 - a.1 * b.0
 }
-fn length(a: Point) -> f64 {
-    a.0.hypot(a.1)
+/// Length of a vector. No `hypot`: machines round it differently, and a square root they do not.
+pub fn length(a: Point) -> f64 {
+    dot(a, a).sqrt()
 }
 
 /// Distance of `p` from the segment `a`-`b`.

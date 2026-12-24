@@ -33,20 +33,24 @@ way there:
   gerbonara read them. The factory publishes its builds for 35 um
   outside only; with 70 um the layers are taken to be as far apart. The prices are estimates,
   see "Cost" in docs/FAB.md.
-- Chips with a fine pitch. Boards of 140 to 400 pads around one such chip, places from our own
-  placer, tracks and gaps of 0.15 mm, four layers: with LQFP-48, LQFP-64 and LQFP-100 all nine
-  came out complete, with QFN-56 (0.4 mm) one of two, with QFN-32 none of three, there 3 to 5
-  connections are missing. On two layers it is worse. `crates/nihilo-fab/tests/dense.rs` makes them.
+- Chips with a fine pitch. Boards of 130 to 400 pads around one such chip, places from our own
+  placer, four layers, three boards each. With tracks and gaps of 0.15 mm and vias of 0.45 mm all came
+  out complete with QFN-32, QFN-56 (0.4 mm) and LQFP-100. With the rules that the hint of F002 names,
+  which cost no more, all came out complete with QFN-56, LQFP-64 and LQFP-100, and the rule check
+  found nothing on any of the nine. With the usual rules LQFP-100 was complete, and
+  QFN-56 lacked 2 to 10 connections: a track there just fits between two pins. On two layers it is worse.
+  `crates/nihilo-fab/tests/dense.rs` makes them.
+
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
 - What nets ask of their copper (`amps`, `volts`, `pair`) is calculated and told in `report.md`,
   and the rule check holds the distances and looks at pairs (F010, F023, F025 to
   F027). The router reads `amps` and lays pairs, but does not keep the larger distances by voltage. A part whose pads are too small or too crowded for its current gets the width that there
   is room for; P003 tells how warm that becomes, and only where a run or `amps` lets it know the
-  current. Of 48 made up boards with one or three half bridges and shunts for 3 to 10 A, laid out by
-  our own placer, all were complete and no copper got more than 30 K warmer than the board, against
-  19 before the placer knew of currents; at least 13 of them got other places for that, and
-  the slowest took five times as long as before, all together 1.8 times. If nothing helps, the board
+  current. Of 12 made up boards with one or three half bridges and shunts for 3 to 10 A, laid out by
+  our own placer, all were complete, without a fault, and no copper got more than 30 K warmer than
+  the board. Eleven took 2 to 20 seconds, one two minutes, because the same places were routed again
+  and then others tried (docs/FAB.md, "High currents"). If nothing helps, the board
   with the fewest warm ways is kept and F029 names the warmest place. Nobody says between which
   parts a stated current flows, so all of it is sent from every large contact to every other,
   which asks for more copper than most boards need. Where only the runs know the currents, no more
@@ -157,6 +161,8 @@ signal that does not bear it is reported (S019), but no transfer fails by it. Th
 right for one supply per cable, or for wires in parallel that share the current evenly. When some of several ground wires are cut, the
 others do not get more resistance. Copper is at 20 °C, contacts have no resistance of their own, and the inductance is that of two
 wires in 0.4 mm of plastic side by side. The `supply-current` of a device is not checked in a machine.
+The price of a machine takes boards laid out for the currents that the source states (`amps`), the
+package of a device those for what its runs have shown as well, so the two can differ.
 
 Bodies take steps of half a millisecond, shorter ones only where a scenario begins or ends to act. What a
 joint does within a step is not recorded. The shaft of a motor turns with the circuit in between, but what
@@ -748,7 +754,7 @@ that out: see on the first boards by how much.
 - The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against
   the walls, sizes and corners that two makers publish. Not looked at: how thin and long the tool has to be, how the
   block is clamped, threads, tolerances of fits, warping. Nobody quotes a price for it, and what it costs is not in
-  the cost of the device. 
+  the cost of the device.
 - Whether a `solid` holds is computed for loads that rest, in material that springs back, at room temperature. Within 5 %
   of the formulas for beams, shafts, tubes and a plate with a hole. Screws are reckoned as EN 1993-1-8 does, without its safety factors,
   each group as if it held the solid alone and the solid were stiff; whether they are tight enough not to slip or to come loose,

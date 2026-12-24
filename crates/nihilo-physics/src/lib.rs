@@ -31,7 +31,7 @@ extern crate self as nihilo_physics;
 mod support;
 
 pub use contact::contacts;
-pub use copper::{CopperHeat, copper_heat, copper_heat_at, rail_drop, rail_drop_at, rails, warmed};
+pub use copper::{CopperHeat, copper_heat, copper_heat_at, rail_drop, rail_drop_at, rails, warmed, warmed_by};
 pub use emissions::emissions;
 pub use heat::{Heats, endurance, heat, heat_after, heat_at, heat_with};
 pub use hotloop::hot_loops;

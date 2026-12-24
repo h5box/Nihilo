@@ -760,9 +760,10 @@ less and a pad for the heat below it, room for a row of vias stays free, because
 it only outwards. Large ceramic capacitors keep away from edge and screws (F028). The ways of
 nets whose `amps` need an area cost more by the millimetre, and so does what the pads of others
 take from their width. Whether the copper is wide enough shows only once it is there: `layout`
-sends the stated current from every contact of such a net to every other but capacitors, asks the
-rule of P003, and tries twelve more arrangements at most while one gets too warm, the coolest of
-which stays. Where the source states less, the runs count: `nihilo_physics::demands` finds what flows
+sends the stated current from every contact of such a net to every other but capacitors and asks the
+rule of P003 (`layout/warm.rs`). While a place gets too warm it routes the same arrangement again
+with that in mind (`layout/cool.rs`), and then tries twelve others at most.
+Where the source states less, the runs count: `nihilo_physics::demands` finds what flows
 in them, `Shown` turns it into `amps` of the net and the most that each part gives or takes, and
 the rules, KiCad and the report judge the design with these currents, as the router did. The device
 itself stays what the source says, so that attacks and test plans need not run again (F031 tells
@@ -800,8 +801,10 @@ a layer of the board is for, `Prices` in `search.rs` what a step on it and a via
 ground is shut for tracks. Tracks of different nets may first run over each other for a price
 that grows, until none does. `layout/route/rooms.rs` sets places aside for nets that carry
 much; others pay to pass. `layout/route/taps.rs` makes nets of
-their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then computes the areas from exact shapes, not
-from the grid.
+their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then
+computes the areas from exact shapes, not from the grid. `layout/route/missing.rs` reads from the
+finished copper what is connected, and `layout/route/blame.rs` asks the grid what is in the way of
+what is not.
 
 Before all others `layout/pairs.rs` lays the pairs of the source, and the router finds their tracks
 as copper that is there. `search` looks for one line in the middle, on a grid of 0.1 mm that begins

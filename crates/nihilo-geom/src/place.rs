@@ -540,7 +540,7 @@ pub fn miss(d: &Design, p: &Placement, hint: &PlacementHint, other: impl Fn(Part
     let off = |to: Placement| {
         let c = &d.footprint(p.part).courtyard;
         let corners = [(c.x0, c.y0), (c.x1, c.y0), (c.x1, c.y1), (c.x0, c.y1)];
-        let far = corners.map(|q| (p.apply(q), to.apply(q))).map(|(a, b)| (a.0 - b.0).hypot(a.1 - b.1));
+        let far = corners.map(|q| (p.apply(q), to.apply(q))).map(|(a, b)| crate::length((a.0 - b.0, a.1 - b.1)));
         far.into_iter().fold(0.0, f64::max)
     };
     let yard = |p: &Placement| rect(p, &d.footprint(p.part).courtyard);
@@ -583,7 +583,7 @@ fn pin_distance(d: &Design, p: &Placement, pin: PinRef, there: &Placement) -> f6
     if from.is_empty() {
         from = centres(p, &|_| true);
     }
-    let pairs = from.iter().flat_map(|a| to.iter().map(move |b| (a.0 - b.0).hypot(a.1 - b.1)));
+    let pairs = from.iter().flat_map(|a| to.iter().map(move |b| crate::length((a.0 - b.0, a.1 - b.1))));
     pairs.reduce(f64::min).unwrap_or(0.0)
 }
 

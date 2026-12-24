@@ -1033,8 +1033,12 @@ than that, the socket fits nowhere, and the message says how much it can keep.
 ### F002 - A connection is not made
 
 The router found no way for this net and says so. `data` lists the missing connections with
-both of their ends. Move parts apart, let one of them turn or change sides, or allow finer
-tracks in `rules`.
+both of their ends. What is in the way is what the least disturbing way for the first of them
+would have to push aside: the nets that lie there and the place where it meets the first, in
+`data` as `obstacle`. If it names nobody, no order of the tracks would help: pads, holes, keep-outs
+and the edge leave no gap wide enough. Move parts apart, let one of them turn or change sides, or allow finer
+tracks in `rules`: the hint names some that the factory makes for the same price. With them boards
+around a chip with pins 0.4 mm apart come out complete that lack connections with the usual ones.
 
 ### F003 - The layout is damaged
 

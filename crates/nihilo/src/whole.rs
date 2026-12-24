@@ -10,7 +10,7 @@ use crate::stages::{currents_of, laid_out, sound};
 use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
 use crate::{Context, Done, Outcome};
-use nihilo_fab::{Job, MachineCost, machine_cost};
+use nihilo_fab::{Job, MachineCost, Shown, machine_cost};
 use nihilo_ir::machine::{Cable, Machine, MachineScenario, Wire};
 use nihilo_ir::*;
 use nihilo_lang::{MANIFEST_FILE, MachineProject, Project, Used, read_file};

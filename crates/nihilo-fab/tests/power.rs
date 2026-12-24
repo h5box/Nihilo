@@ -10,7 +10,7 @@ mod boards;
 #[allow(dead_code)]
 mod paper;
 
-use nihilo_fab::{LayoutOptions, Shown, drc, layout, layout_for, remarks, route};
+use nihilo_fab::{LayoutOptions, Shown, drc, layout, layout_for, remarks, route_cool};
 
 use nihilo_ir::*;
 use std::path::Path;
@@ -49,7 +49,10 @@ fn bridge(layers: u8, phases: usize, amps: f64, senses: bool) -> Design {
             format!("pad {} roundrect {w}mm x {h}mm at {x}mm {y}mm\n", i + 1)
         })
         .collect();
-    let part = |name: &str, body: &str| format!("part {name} {{\nclass other\nbrief \"{name}\"\n{body}\n}}\n");
+    let part = |name: &str, body: &str| {
+        let class = if name == "Tank" { "capacitor" } else { "other" };
+        format!("part {name} {{\nclass {class}\nbrief \"{name}\"\n{body}\n}}\n")
+    };
     let parts = [
         part("Chip", &format!("{pins}footprint \"LQFP-48\" {{\n{pads}}}\nbody 7mm x 7mm x 1.4mm leads 1mm color \"#202020\"")),
         part(
@@ -74,8 +77,11 @@ fn heat_of(d: &Design, l: &Layout, net: NetId, from: PinRef, to: PinRef, amps: f
     // Only supplies are looked at with stated currents.
     let mut d = d.clone();
     d.nets[net].kind = NetKind::Power;
-    let rails = nihilo_physics::rail_drop(&d, l, &[(from, -amps), (to, amps)]);
-    let rails: Vec<RailDrop> = rails.into_iter().filter(|r| r.net == net).collect();
+    let loads = [(from, -amps), (to, amps)];
+    let rails = nihilo_physics::rail_drop(&d, l, &loads).into_iter().filter(|r| r.net == net);
+    // As the product judges a run: the board that is there cools the copper.
+    let solved = Some(nihilo_physics::warmed_by(&d, l, net, &loads));
+    let rails: Vec<RailDrop> = rails.map(|r| RailDrop { solved_kelvin: solved, ..r }).collect();
     assert!(!rails.is_empty(), "nothing carries the current of {}", d.nets[net].name);
     let report = PhysicsReport { rails, ..PhysicsReport::default() };
     nihilo_physics::findings(&d, &report).0.into_iter().filter(|f| f.code == "P003").collect()
@@ -138,6 +144,38 @@ fn places_leave_room_for_copper() {
             });
         }
     });
+}
+
+/// All of the current of a net does not go through a plug that is made for a part of it.
+#[test]
+fn a_small_plug_takes_a_small_current() {
+    let hot = |most: Option<f64>| {
+        let mut d = bridge(2, 1, 40.0, false);
+        // The electrolytic becomes a plug: two holes of 1 mm.
+        let plug = d.part_by_path("bulk").unwrap();
+        let def = d.parts[plug].def;
+        d.defs[def].class = PartClass::Connector;
+        d.defs[def].pins[0].max_amps = most;
+        let l = nihilo_fab::route(&d, serde_json::from_str(BOARDS[3].3).unwrap(), 0);
+        remarks(&d, &l).0.into_iter().find(|f| f.code == "F029").and_then(|f| f.data["ways"].as_u64()).unwrap_or(0)
+    };
+    assert!(hot(Some(2.0)) < hot(None), "{} {}", hot(Some(2.0)), hot(None));
+}
+
+/// What is plugged in from outside has no pads, though it takes the current in the end.
+#[test]
+fn what_is_plugged_in_has_no_copper() {
+    let mut d = bridge(2, 1, 3.0, false);
+    let net = d.nets.iter().position(|n| n.name == "PH0").unwrap();
+    let fet = d.nets[net].pins[0];
+    let mut def = d.def(fet.part).clone();
+    (def.class, def.footprints) = (PartClass::Harness, Vec::new());
+    d.defs.push(def);
+    let motor = Part { path: "motor".into(), def: d.defs.len() - 1, ..d.parts[fet.part].clone() };
+    d.nets[net].pins.push(PinRef { part: d.parts.len(), pin: fet.pin });
+    d.parts.push(motor);
+    let l = layout(&d, &LayoutOptions { seed: 0, effort: 1 }).unwrap_or_else(|e| panic!("{}", e.0[0].message));
+    assert!(l.unrouted.is_empty() && remarks(&d, &l).0.iter().all(|f| f.code != "F029"));
 }
 
 /// More than there is room for: it is told why the search goes on, and in the end that it was in
@@ -212,7 +250,7 @@ fn currents_get_areas() {
             s.spawn(move || {
                 let name = format!("{phases} bridges of {amps} A on {layers} layers");
                 let d = bridge(layers, phases, amps, true);
-                let l = route(&d, serde_json::from_str(places).unwrap(), 0);
+                let l = route_cool(&d, serde_json::from_str(places).unwrap(), 0);
                 let file = name.replace(' ', "-") + ".json";
                 std::fs::write(dir.join(file), paper::numbers(&d, &l).to_string()).unwrap();
                 assert!(l.unrouted.is_empty(), "{name}: {:?}", l.unrouted);
