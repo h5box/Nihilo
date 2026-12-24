@@ -303,6 +303,18 @@ fn bme688_driver() {
 }
 
 #[test]
+fn tsop38238() {
+    let driver = ["ir_nec.c", "ir_nec.h"];
+    let files = |rig: &Rig, part| {
+        let mut files = rig.driver(part, &driver);
+        files.retain(|(name, _)| !name.starts_with("bus."));
+        files
+    };
+    check_with("remote", "tsop38238.c", include_str!("models/tsop38238.c"), files);
+    fuzz("remote", 1, 10, 1000);
+}
+
+#[test]
 fn bmp388() {
     check("summit", "bmp388.c", include_str!("models/bmp388.c"));
     fuzz("summit", 1, 10, 1000);
@@ -559,6 +571,7 @@ const FUZZED: &[Fuzzed] = &[
         volts: &[3.3],
         words: &[0x1d, 0x2c, 0x5a, 0x64, 0x59, 0x70, 0x71, 0x20, 0x72, 0x74, 0x25, 0x75, 0xe0, 0xb6],
     },
+    Fuzzed { part: "remote", times: &[5e-4, 9e-3, 108e-3], volts: &[3.3, 5.0], words: &[] },
     Fuzzed {
         part: "summit",
         times: &[2e-3, 2.5e-3, 5e-3, 19e-3, 80e-3],

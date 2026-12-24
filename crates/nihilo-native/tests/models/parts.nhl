@@ -26,6 +26,7 @@ use amplifier/pam8302a
 use amplifier/lm386
 use world/speaker
 use sensor/bmp388
+use sensor/tsop38238
 use sensor/bme688
 use sensor/ds18b20
 use sensor/max31855
@@ -153,6 +154,9 @@ device Parts {
     scent.SDO -- GND
     scent.GND -- GND
     scent.GND2 -- GND
+    remote: IrReceiver
+    remote.VS -- V3
+    remote.GND -- GND
     summit: Bmp388
     summit.VDD -- V3
     summit.VDDIO -- V3
