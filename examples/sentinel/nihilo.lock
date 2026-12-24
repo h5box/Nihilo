@@ -54,7 +54,7 @@ sha256 = "b58df2824e00f280b2bfc529ab443e414d44a3f7235cb419b07c5815160d112e"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
-sha256 = "3ec13c5f003db5358beaed11367d49d1caac7f25c1a9affbe2356266c573eed6"
+sha256 = "2cf146db1d957ec31ae954eb383e27d2f7cdc42087afed9e81c31e0dcda1d98f"
 
 [packages."transistor/ao3400a"]
 version = "1.0.0"

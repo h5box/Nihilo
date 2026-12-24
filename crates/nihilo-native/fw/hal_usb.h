@@ -1,6 +1,9 @@
 /* hal_usb.h - the chip's own USB; a computer sees a serial port, whose baud rate means nothing.
  *
  * `mcu.usbfs(host)` becomes BOARD_HOST, made by HAL_USBFS(dp, dm). Not for interrupts.
+ *
+ * A program on the computer has to open the port raw (`stty raw -echo`, in Python pyserial does it). The terminal
+ * of Linux otherwise echoes: what the device says comes back to it as if somebody had typed it.
  */
 #ifndef HAL_USB_H
 #define HAL_USB_H
