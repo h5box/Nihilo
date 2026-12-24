@@ -189,7 +189,7 @@ fn smaller_opening(d: &Design, (above, from): (PartId, f64)) -> String {
 fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
     let l = Layout { placements: found.to_vec(), ..Layout::default() };
     let missed = place::misses(d, &l);
-    let parts = tied(d, concerned(d, &missed));
+    let parts = tied(d, concerned(d, missed.iter().map(|m| (m.0, m.1))));
     let m = Model::of(d, &parts);
     let (mut least, mut best) = (missed, l);
     for seed in 0..3 {
@@ -202,7 +202,11 @@ fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
             (least, best) = (still, l);
         }
     }
-    let guilty = guilty(d, &parts, &concerned(d, &least), &least);
+    let from = concerned(d, least.iter().map(|m| (m.0, m.1)));
+    let guilty = guilty(d, &parts, &from, &least);
+    if !guilty.is_empty() && !hopeless(d, &guilty) {
+        return None;
+    }
     let mut out = Diags::default();
     if guilty.len() > 1 {
         out.push(blame(d, &guilty).data(json!({ "misses_by_mm": least.iter().map(|x| x.2).sum::<f64>() })));
@@ -269,13 +273,21 @@ fn guilty(d: &Design, parts: &[PartId], always: &BTreeSet<PartId>, missed: &[(Pa
 }
 
 /// Wishes that leave these parts no room even with nothing else on the board.
-fn torn(d: &Design, clashes: &[(PartId, Option<PartId>, Clash)]) -> Option<Diag> {
+pub fn torn(d: &Design, clashes: &[(PartId, Option<PartId>, Clash)]) -> Option<Diag> {
     let parts = tied(d, clashes.iter().flat_map(|c| [Some(c.0), c.1]).flatten().collect());
     if (0..3).any(|seed| keeps_all(d, &parts, seed)) {
         return None;
     }
     let guilty = guilty(d, &parts, &parts.iter().copied().collect(), &[]);
-    (!guilty.is_empty()).then(|| blame(d, &guilty))
+    (!guilty.is_empty() && hopeless(d, &guilty)).then(|| blame(d, &guilty))
+}
+
+/// Whether many searches for these parts alone keep none of them all. One that fails may
+/// have missed a place that is just large enough, and such a wish must not be blamed.
+fn hopeless(d: &Design, wishes: &[(PartId, usize)]) -> bool {
+    let parts = Vec::from_iter(concerned(d, wishes.iter().copied()));
+    let alone = with_only(d, &parts, wishes);
+    !(1..=8).any(|seed| keeps_all(&alone, &parts, seed))
 }
 
 fn blame(d: &Design, guilty: &[(PartId, usize)]) -> Diag {
@@ -327,8 +339,8 @@ fn tied(d: &Design, from: BTreeSet<PartId>) -> Vec<PartId> {
 }
 
 /// The parts of these wishes, both of each: what is fixed ties nothing further.
-fn concerned(d: &Design, missed: &[(PartId, usize, f64)]) -> BTreeSet<PartId> {
-    missed.iter().flat_map(|(part, hint, _)| [Some(*part), partner(&d.parts[*part].hints[*hint])]).flatten().collect()
+fn concerned(d: &Design, wishes: impl Iterator<Item = (PartId, usize)>) -> BTreeSet<PartId> {
+    wishes.flat_map(|(part, hint)| [Some(part), partner(&d.parts[part].hints[hint])]).flatten().collect()
 }
 
 fn partner(h: &PlacementHint) -> Option<PartId> {
