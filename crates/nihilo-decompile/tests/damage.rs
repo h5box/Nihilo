@@ -179,6 +179,37 @@ fn a_list_with_more_than_the_board() {
     assert!(told.iter().any(|m| m.starts_with("R1-1 (Socket) goes with R1")), "{told:?}");
 }
 
+/// The number decides what a part is. If the value beside it is another one, somebody has to
+/// look at the old board.
+#[test]
+fn a_number_that_stands_for_something_else() {
+    let (old, layout) = board(1);
+    let plain = files(&old, &layout, &PLAIN);
+    let bom = plain.iter().position(|(n, _)| n.ends_with("bom.csv")).unwrap();
+    let list = String::from_utf8(plain[bom].1.clone()).unwrap();
+    // The first line about parts whose designators begin with the letter.
+    let is_of = |l: &str, letter: char| l.split(',').nth(1).is_some_and(|d| d.trim_matches('"').starts_with(letter));
+    let line = |letter: char| list.lines().skip(1).find(|l| is_of(l, letter)).unwrap();
+    let told = |from: &str, to: String| {
+        let mut changed = plain.clone();
+        changed[bom].1 = list.replace(from, &to).into_bytes();
+        let found = read(&changed).unwrap();
+        found.notes.0.into_iter().filter(|d| d.code == "D013").map(|d| d.message).collect::<Vec<_>>()
+    };
+    assert_eq!(told("", String::new()), [""; 0]);
+
+    let (resistor, capacitor) = (line('R'), line('C'));
+    let number = |l: &str| l.rsplit(',').next().unwrap().to_string();
+    // A capacitor that has got the number of a resistor.
+    let wrong = told(capacitor, capacitor.replace(&number(capacitor), &number(resistor)));
+    assert!(!wrong.is_empty() && wrong.iter().all(|m| m.contains(&format!("but {} is a Res(", number(resistor)))), "{wrong:?}");
+    // A resistor whose value was changed, but not its number.
+    let value = resistor.split(',').next().unwrap().trim_matches('"');
+    let wrong = told(resistor, resistor.replacen(value, "123k", 1));
+    let start = format!(": the list says `123k`, but {} is a Res(", number(resistor));
+    assert!(!wrong.is_empty() && wrong.iter().all(|m| m.contains(&start)), "{wrong:?}");
+}
+
 #[test]
 fn nothing_and_too_much() {
     let archive = |entry: &[u8]| {
