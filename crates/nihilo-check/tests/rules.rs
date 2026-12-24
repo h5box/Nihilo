@@ -280,7 +280,7 @@ fn the_right_way_round() {
     assert_eq!(bulk("VIN", "V3"), [""; 0]);
     assert_eq!(bulk("V3", "VIN"), ["C018"]);
     // As much as it bears.
-    let low = BASE.replace("net V3 3.3V", "net V3 4.2V").replace("reg: Reg33", "reg: Reg33");
+    let low = BASE.replace("net V3 3.3V", "net V3 4.2V");
     let near = codes(&format!("use checked\ndevice T {{ {low}\nc: Bulk(100uF)\nc.PLUS -- V3\nc.MINUS -- VIN\n}}"));
     assert!(!near.contains(&"C018".to_string()), "{near:?}");
 }
