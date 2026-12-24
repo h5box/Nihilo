@@ -1115,7 +1115,8 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
                                    .limit = open ? 0 : at_least(p[3], 0),
                                    .shorted = open ? 0 : at_least(p[4], 0),
                                    .per_volts = p[4] > 0 && p[0] > 0 ? 1 / p[0] : 0,
-                                   .iq = open ? 0 : at_least(p[5], 0),
+                                   /* One without an enable fades away below 1 V: nh_fade. */
+                                   .iq = open || (p[6] > 0 && !regulator_of(c)[e->slot].on) ? 0 : at_least(p[5], 0),
                                    .ramp = soft_start(c, e, t)};
         break;
     case NH_BRIDGE:

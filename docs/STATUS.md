@@ -187,7 +187,8 @@ point. Closed chains and a base that moves cannot be said.
 - Every part has the temperature of the room. Its own heat does not change what it does; `P007`
   tells by how much a sensor for the room's temperature will be wrong. Only the temperatures of the
   board count that a transistor and a coil make more heat as they get warm.
-- A regulator has no thermal shutdown and no undershoot beyond its output resistance.
+- A regulator has no thermal shutdown and no undershoot beyond its output resistance. One that its enable pin has
+  switched off takes exactly nothing, where the real one takes up to a microampere or so.
 - A fuse never blows and never trips: it is a small resistance. Carrying more than its rating is
   reported like for any other part (`S003`).
 - Of a part with several elements, such as a pair of diodes, `volts` and `amps` are judged at the
