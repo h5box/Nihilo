@@ -412,7 +412,7 @@ fn more_than_one_kind_of_bus() {
     let spi = d.buses.iter().find(|b| b.interface == Interface::Spi).unwrap();
     // The select lines are not of the bus, its two members are.
     assert_eq!((spi.nets.len(), spi.members.len()), (3, 2));
-    let told = d.defines();
+    let told = d.defines(d.mcu().unwrap());
     assert!(told.iter().any(|x| x.name == "BUS" && x.value == "HAL_SPI(P3, P4, P5, SPI1)"), "{told:#?}");
 
     let wrong = |part: String, body: &str| {
