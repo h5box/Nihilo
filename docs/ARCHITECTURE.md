@@ -252,7 +252,8 @@ ends. Until then `nh_shaft_lend` has given each motor's shaft to the circuit wit
 it, and `shaft.c` moves it on whenever a part changes its torque. Then the bodies take the step with the mean of what the parts
 did. Friction and stops that parts state themselves act within the step; the inertia they state goes to the rotor. State
 of the bodies is in the block of the device, acts and motion on its tapes, so a snapshot holds them. `Moves` is what a scenario does
-to bodies, `Session::begin_moving` takes it.
+to bodies, `Session::begin_moving` takes it. For runs without an end `Session::move_bodies` does the same at once, and
+`Stand::moved` is the motion since the last question.
 
 `Stand::film(&played.motion)` is a `nihilo_motion::Film` of it, 100 pictures a second with the torque of every gear;
 `film.page(title)` makes one page of HTML that needs nothing else. A motor with brushes, a gear of 20:1 and an arm agree with
@@ -899,9 +900,14 @@ same answers.
 | Request | What it does |
 |---|---|
 | `{"do":"step","seconds":0.02,"send":{"hub/term":"ff01"},"set":{"tip/touch.pressed":1},"volts":["hub/V5"]}` | bytes in hexadecimal go into terminals and stimuli change now, then time goes on; the answer has `seconds`, `heard` (bytes by terminal), `log` if a part said something, `volts` |
+| `{"do":"touch","place":{"pivot":0.2},"load":{"pivot":-0.1},"block":{"pivot":true},"push":{"arm":{"newtons":[1,0,0],"at_mm":[0,0,180]}}}` | what the world does to the bodies of a machine from now on: puts joints somewhere at rest, twists them, holds them or lets go, pushes links; it lasts until something else is said about the same |
 | `{"do":"keep"}`, `{"do":"back","to":0}` | a snapshot, and the way back to it: how an episode starts without starting the firmware |
 | `{"do":"vary","values":{"tip/mcu.c_vdd.c.farads":1.1e-7}}` | another value of a part than the source has |
 | `{"do":"counts"}` | amperes and watts of the supply and of each part since the last time |
+
+The first line of a machine also has `joints` with their range, and `links`; answers to `step` and `touch` have `joints`: angle, speed
+and torque of the gear of each. That is the truth, at most half a millisecond old, for rewards and comparisons: what the machine itself
+knows of its joints comes over its wires.
 
 What cannot be done is answered with `error`, a list of diagnostics, and the next request is welcome.
 `python/nihilo_gym` speaks this in Python. Its `MachineEnv` is an environment of Gymnasium: a task says what an action

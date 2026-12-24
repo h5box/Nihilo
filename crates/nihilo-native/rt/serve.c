@@ -20,7 +20,7 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-#define PROTOCOL 2
+#define PROTOCOL 3
 
 enum {
     START,
@@ -40,6 +40,7 @@ enum {
     COUNTS,
     HEAR,
     MOTION,
+    MOVE,
     REQUESTS
 };
 enum { DONE, BUSY, REFUSED, UNSOLVED, STUCK };
@@ -643,8 +644,8 @@ static bool get_traced(reader *r) {
     return true;
 }
 
-/* Where joints begin, then what pushes and holds them. */
-static bool get_moves(reader *r, nh_time origin) {
+/* Where joints are put. */
+static bool get_poses(reader *r) {
     uint32_t poses = get_u32(r);
     if (poses && !nh_moves) {
         return refuse("there are no bodies");
@@ -658,6 +659,11 @@ static bool get_moves(reader *r, nh_time origin) {
             }
         }
     }
+    return true;
+}
+
+/* What pushes and holds them. `now`: at once, else as the scenario comes to it. */
+static bool get_acts(reader *r, nh_time origin, bool now) {
     uint32_t acts = get_u32(r);
     if (acts && !nh_moves) {
         return refuse("there are no bodies");
@@ -678,6 +684,9 @@ static bool get_moves(reader *r, nh_time origin) {
         if (r->bad || a.deed > NH_PUSH || !nh_moves->has(a.link)) {
             return refuse("something is done to a joint that there is not");
         }
+        if (now && from) {
+            return refuse("what is done to the bodies now cannot begin later");
+        }
         if (from < before || !thinkable(from) || (until != NH_NEVER && !thinkable(until))) {
             return *refusal ? false : refuse("what is done to the bodies is not in the order of time");
         }
@@ -685,7 +694,11 @@ static bool get_moves(reader *r, nh_time origin) {
         a.from = origin + from;
         a.until = until == NH_NEVER ? NH_NEVER : origin + until;
         for (int i = 0; i < nh_nodes; i++) {
-            nh_add(nh_tape_at(nh_device_at(i), NH_ACTS), &a, sizeof a);
+            if (now) {
+                nh_moves->act(nh_device_at(i), &a);
+            } else {
+                nh_add(nh_tape_at(nh_device_at(i), NH_ACTS), &a, sizeof a);
+            }
         }
     }
     return true;
@@ -701,7 +714,8 @@ static bool begin(reader *r) {
     for (int i = 0; i < nh_nodes; i++) {
         nh_clear_story(nh_device_at(i));
     }
-    bool good = get_traced(r) && get_steps(r, origin) && get_checks(r, origin) && get_moves(r, origin) && complete(r);
+    bool good = get_traced(r) && get_steps(r, origin) && get_checks(r, origin) && get_poses(r) &&
+                get_acts(r, origin, false) && complete(r);
     for (int i = 0; i < nh_nodes; i++) {
         nh_device *d = nh_device_at(i);
         if (!good) {
@@ -885,8 +899,14 @@ static bool hear(reader *r) {
     return true;
 }
 
-/* Moments, each with angle, speed and torque of every link. */
+/* Moves bodies now. */
+static bool move(reader *r) {
+    return get_poses(r) && get_acts(r, nh_device_at(0)->now, true) && complete(r);
+}
+
+/* Moments, each with angle, speed and torque of every link. On demand all but the last are forgotten then. */
 static bool motion(reader *r) {
+    bool forget = get_u8(r);
     if (!complete(r) || !nh_moves) {
         return *refusal ? false : refuse("there are no bodies");
     }
@@ -896,6 +916,9 @@ static bool motion(reader *r) {
         put_u64(d->origin);
         put_u32(nh_moves->unsolved(d));
         put_text(t->bytes, t->length);
+        if (forget) {
+            nh_moves->forget(d);
+        }
     }
     return true;
 }
@@ -927,7 +950,7 @@ static void serve(void) {
         [START] = start,   [RUN] = run,       [BEGIN] = begin, [FINISH] = finish,     [ACT] = act,
         [INJECT] = inject, [HOLD] = hold,     [VOLTS] = volts, [SNAPSHOT] = snapshot, [RESTORE] = restore,
         [REPORT] = report, [FORGET] = forget, [ALLOW] = allow, [WORKED] = worked,     [COUNTS] = counts,
-        [HEAR] = hear,     [MOTION] = motion,
+        [HEAR] = hear,     [MOTION] = motion, [MOVE] = move,
     };
     uint32_t length;
     receive((uint8_t *)&length, sizeof length);

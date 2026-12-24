@@ -6,9 +6,12 @@
 
 use crate::Context;
 use crate::stages::{built, hex, sound};
+use nihilo_ir::machine::{Joint, JointKind, Machine};
 use nihilo_ir::{Design, Diag, Diags, Fidelity, NetId, PartId};
 use nihilo_lang::{Found, Project, compile_machine};
-use nihilo_native::{Session, SessionOptions, Snapshot, Stand};
+use nihilo_motion::machine::{Act, Deed, Moving};
+use nihilo_motion::space::scale;
+use nihilo_native::{Moves, Session, SessionOptions, Snapshot, Stand};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
@@ -42,6 +45,21 @@ enum Request {
         #[serde(default)]
         volts: Vec<String>,
     },
+    /// What the world does to the bodies of a machine, from now on and until something else is said about the same joint
+    /// or link.
+    Touch {
+        /// Puts joints somewhere, at rest: rad or m.
+        #[serde(default)]
+        place: BTreeMap<String, f64>,
+        /// Twists joints, or pushes slides, along their axis: N m or N.
+        #[serde(default)]
+        load: BTreeMap<String, f64>,
+        /// Holds joints, or lets go of them.
+        #[serde(default)]
+        block: BTreeMap<String, bool>,
+        #[serde(default)]
+        push: BTreeMap<String, Push>,
+    },
     /// Everything as it is now, to come back to.
     Keep,
     /// `to`: the number that [`Request::Keep`] gave.
@@ -52,9 +70,19 @@ enum Request {
     Counts,
 }
 
+/// A force on a point of a link, in the frame of the base and in that of the link.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Push {
+    newtons: [f64; 3],
+    at_mm: [f64; 3],
+}
+
 struct Server {
     design: Design,
     session: Session,
+    /// Of a machine.
+    stand: Option<Stand>,
     kept: Vec<Snapshot>,
 }
 
@@ -101,14 +129,14 @@ impl Step {
 
 impl Server {
     fn start(ctx: &mut Context, fidelity: Fidelity) -> Result<Server, Diags> {
-        let (design, session) = match Found::load(&ctx.dir)? {
+        let (design, session, stand) = match Found::load(&ctx.dir)? {
             Found::Device(_) => {
                 let s = sound(ctx)?.map_err(|o| o.diags)?;
                 ctx.watch().say("building the simulator");
                 let (_, image) = built(&s, &mut Diags::default())?;
                 let options = SessionOptions { fidelity, nodes: 1, chain: None };
                 let session = Session::start(&image, &s.design, &options)?;
-                (s.design, session)
+                (s.design, session, None)
             }
             Found::Machine(p) => {
                 let c = compile_machine(&p);
@@ -120,10 +148,10 @@ impl Server {
                 let projects: Vec<&Project> = c.devices.iter().map(|u| &u.project).collect();
                 let stand = Stand::build(&machine, &p.root, &projects)?;
                 let session = stand.start(fidelity)?;
-                (stand.whole.design, session)
+                (stand.whole.design.clone(), session, Some(stand))
             }
         };
-        Ok(Server { design, session, kept: Vec::new() })
+        Ok(Server { design, session, stand, kept: Vec::new() })
     }
 
     fn hello(&self) -> Value {
@@ -140,7 +168,19 @@ impl Server {
             values.extend(own.map(|(e, (name, value))| (format!("{}.{}.{name}", p.path, e.name), json!(value))));
         }
         let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
-        json!({ "protocol": PROTOCOL, "name": d.name, "terminals": terminals, "stimuli": stimuli, "nets": nets, "values": values })
+        let mut all =
+            json!({ "protocol": PROTOCOL, "name": d.name, "terminals": terminals, "stimuli": stimuli, "nets": nets, "values": values });
+        if let Some(stand) = &self.stand {
+            let m = &stand.whole.machine;
+            let joint = |j: &Joint| {
+                let range = [j.range.min, j.range.max]; // null: open at this end
+                json!({ "slides": j.kind == JointKind::Slide, "range": range, "max_torque": j.max_torque, "driven": j.drive.is_some() })
+            };
+            let joints = m.joints.iter().filter(|j| j.kind != JointKind::Fixed);
+            all["joints"] = Value::Object(joints.map(|j| (j.name.clone(), joint(j))).collect());
+            all["links"] = json!(m.links.iter().map(|l| &l.name).collect::<Vec<_>>());
+        }
+        all
     }
 
     fn part(&self, what: &str, path: &str) -> Result<PartId, Diag> {
@@ -150,6 +190,10 @@ impl Server {
     fn answer(&mut self, r: Request) -> Result<Value, Diag> {
         match r {
             Request::Step { seconds, send, set, volts } => self.step(seconds, &send, &set, &volts),
+            Request::Touch { place, load, block, push } => {
+                self.touch(&place, &load, &block, &push)?;
+                Ok(self.with_joints(json!({ "seconds": self.session.now() }))?)
+            }
             Request::Keep => {
                 if self.kept.len() == KEPT {
                     return Err(Diag::error("T013", format!("{KEPT} states are kept already")).help("go back to one of them"));
@@ -235,6 +279,63 @@ impl Server {
             }
             out["volts"] = Value::Object(seen);
         }
-        Ok(out)
+        self.with_joints(out)
     }
+
+    /// Angle, speed and torque of the gear of every joint that moves. Bodies take steps of half a millisecond, so it is that
+    /// old at most.
+    fn with_joints(&mut self, mut answer: Value) -> Result<Value, Diag> {
+        let Some(stand) = &self.stand else { return Ok(answer) };
+        let motion = stand.moved(&mut self.session)?;
+        let mut joints = Map::new();
+        for (j, &link) in stand.whole.machine.joints.iter().zip(&stand.moving.joints).filter(|(j, _)| j.kind != JointKind::Fixed) {
+            let t = &motion.links[link];
+            let last = |x: &[f64]| x.last().copied();
+            joints.insert(j.name.clone(), json!({ "angle": last(&t.angle), "speed": last(&t.speed), "torque": last(&t.torque) }));
+        }
+        answer["joints"] = Value::Object(joints);
+        Ok(answer)
+    }
+
+    fn touch(
+        &mut self,
+        place: &BTreeMap<String, f64>,
+        load: &BTreeMap<String, f64>,
+        block: &BTreeMap<String, bool>,
+        push: &BTreeMap<String, Push>,
+    ) -> Result<(), Diag> {
+        let Some(stand) = &self.stand else {
+            return Err(Diag::error("T013", "a single device has no joints").help("`touch` is for projects with a `machine`"));
+        };
+        let (m, moving) = (&stand.whole.machine, &stand.moving);
+        let number = |name: &str, x: f64| {
+            let what = || Diag::error("T013", format!("{x} for `{name}` is no number")).help("write a finite number in SI units");
+            x.is_finite().then_some(x).ok_or_else(what)
+        };
+        let act = |link, deed| Act { from: 0.0, until: None, link, deed };
+        let mut moves = Moves::default();
+        for (name, x) in place {
+            moves.pose.push((joint_called(m, moving, name)?, number(name, *x)?));
+        }
+        for (name, x) in load {
+            moves.acts.push(act(joint_called(m, moving, name)?, Deed::Twist(number(name, *x)?)));
+        }
+        for (name, held) in block {
+            moves.acts.push(act(joint_called(m, moving, name)?, if *held { Deed::Hold } else { Deed::LetGo }));
+        }
+        for (name, p) in push {
+            let link = m.links.iter().position(|l| l.name == *name).ok_or_else(|| unknown("link", name))?;
+            for x in p.newtons.iter().chain(&p.at_mm) {
+                number(name, *x)?;
+            }
+            moves.acts.push(act(moving.links[link], Deed::Push { force: p.newtons, point: scale(p.at_mm, 1e-3) }));
+        }
+        self.session.move_bodies(&moves)
+    }
+}
+
+/// The link that a joint moves.
+fn joint_called(m: &Machine, moving: &Moving, name: &str) -> Result<usize, Diag> {
+    let mut all = m.joints.iter().zip(&moving.joints).filter(|(j, _)| j.kind != JointKind::Fixed);
+    all.find(|(j, _)| j.name == name).map(|(_, link)| *link).ok_or_else(|| unknown("joint", name))
 }

@@ -519,7 +519,12 @@ impl Stand {
 
     /// How everything moved since the scenario began.
     pub fn motion(&self, s: &mut Session) -> Result<Motion, Diag> {
-        s.motion(self.moving.bodies.links.len())
+        s.motion(self.moving.bodies.links.len(), false)
+    }
+
+    /// How everything moved since it was asked the last time, for runs without an end. It begins with where the last one ended.
+    pub fn moved(&self, s: &mut Session) -> Result<Motion, Diag> {
+        s.motion(self.moving.bodies.links.len(), true)
     }
 
     /// The machine as it moved, to look at: 100 pictures a second, with the torque of every gear.

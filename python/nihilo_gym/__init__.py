@@ -25,7 +25,7 @@ class Simulation:
     """A project that runs as fast as it goes and stands still between two calls.
 
     `about` has all names: `terminals`, `stimuli` with their range, `nets`, and `values`, the numbers of all
-    parts such as `hub/r1.r.ohms`.
+    parts such as `hub/r1.r.ohms`; of a machine also `joints` and `links`.
     """
 
     def __init__(self, project, program="nihilo", exact=False):
@@ -52,12 +52,21 @@ class Simulation:
 
     def step(self, seconds, send=None, set=None, volts=()):
         """Sends bytes to terminals and turns stimuli, then moves on. The answer has `heard`, bytes by terminal, and
-        `log`, what parts have said; with `volts` the voltages of these nets at the end."""
+        `log`, what parts have said; with `volts` the voltages of these nets at the end; of a
+        machine `joints`: `angle`, `speed` and `torque` of each as they are in truth, which no program on the machine knows."""
         send = {name: data.hex() for name, data in (send or {}).items()}
         answer = self._ask(do="step", seconds=float(seconds), send=send, set=set or {}, volts=list(volts))
         answer["heard"] = {name: bytes.fromhex(data) for name, data in answer["heard"].items()}
         answer.setdefault("log", [])
         return answer
+
+    def touch(self, place=None, load=None, block=None, push=None):
+        """What the world does to the bodies of a machine, from now on: `place` puts joints somewhere, at rest; `load`
+        twists them, in N m; `block` holds them (True) or lets go (False); `push` presses on links:
+        `{"arm": {"newtons": [1, 0, 0], "at_mm": [0, 0, 180]}}`. It lasts until something else is said about the same."""
+        push = {name: {k: [float(x) for x in v] for k, v in p.items()} for name, p in (push or {}).items()}
+        floats = [{name: float(x) for name, x in (d or {}).items()} for d in (place, load)]
+        return self._ask(do="touch", place=floats[0], load=floats[1], block=block or {}, push=push)
 
     def keep(self):
         """Remembers everything as it is now and gives its number."""
