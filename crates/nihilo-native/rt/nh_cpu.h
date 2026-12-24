@@ -83,6 +83,7 @@ typedef struct nh_cpu {
     uint32_t retired; /* instructions, without those that raised an event other
                          than WFI, WFE, CORE and MRET */
 
+    bool watched;   /* the model sets it when a watchdog that the program has started counts */
     uint32_t lags;  /* see nh_core_lags() */
     int64_t charge; /* what translated code takes for a wait state */
     uint32_t last;  /* what the word that counts is in the last cycle of what is left for it */

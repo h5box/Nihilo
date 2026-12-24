@@ -199,6 +199,9 @@ pub struct FirmwareUse {
     pub ram_bytes: u32,
     pub ram_total: u32,
     pub stack_bytes: u32,
+    /// Whether it ever started a watchdog of the chip.
+    #[serde(default)]
+    pub watched: bool,
 }
 
 /// Voltage over time, thinned out so that connecting the points stays within a

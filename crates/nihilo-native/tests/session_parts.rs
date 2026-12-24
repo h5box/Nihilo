@@ -250,3 +250,35 @@ int main(void) {
     let nowhere: Vec<bool> = broken.iter().map(|m| m.ends_with("; the firmware drives mcu.PC3, which leads nowhere")).collect();
     assert_eq!(nowhere, [true, false], "{broken:?}");
 }
+
+/// 12 V through 22 ohm for half a second: a program that hangs would leave that on.
+#[test]
+fn a_heater_without_a_watchdog() {
+    let source = PRESSED
+        .replace("switch/ts1187a", "transistor/ao3400a")
+        .replace("mcu.in(button) -- BTN", "mcu.out(heat) -- BTN")
+        .replace("    sw: Button\n    sw.A -- BTN\n    sw.B -- GND\n", "    q: Ao3400a\n    q.G -- BTN\n    q.S -- GND\n    q.D -- HOT\n")
+        .replace("net BTN\n", "net BTN\n    net HOT\n    net P12 12V\n    P12 -- heater: Res(22ohm) -- HOT\n")
+        .replace("harness {\n", "harness {\n        big: BenchSupply\n        big.P -- P12\n        big.N -- GND\n")
+        .replace("s.volts 3.3V\n", "s.volts 3.3V\n    at 0ms set big.volts 12V\n")
+        .replace("for 50ms", "for 1s")
+        .replace("    at 20ms press sw for 10ms\n", "");
+    let found = |start: &str, amps: bool| {
+        let mut p = fake::project(&source);
+        p.manifest.device.firmware = vec!["main.c".into()];
+        let main = format!(
+            "#include \"board.h\"\n#include \"hal.h\"\nint main(void) {{\nhal_init();\n{start}\nhal_pin_mode(BOARD_HEAT, HAL_OUT);\nhal_pin_write(BOARD_HEAT, {amps});\nfor (;;) {{\nhal_sleep_ms(5);\nhal_watchdog_feed();\n}}\n}}\n"
+        );
+        p.overlay.insert("main.c".into(), main);
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &[r]).0.into_iter().map(|x| format!("{}: {}", x.code, x.message)).filter(|x| x.starts_with("S018")).collect::<Vec<_>>()
+    };
+    let bare = found("", true);
+    assert!(bare.len() == 1 && bare[0].starts_with("S018: no watchdog runs, and `q` switches 53"), "{bare:?}");
+    assert_eq!(found("hal_watchdog_start(100);", true), [""; 0]);
+    // As long as nothing gets warm there is nothing to end.
+    assert_eq!(found("", false), [""; 0]);
+}

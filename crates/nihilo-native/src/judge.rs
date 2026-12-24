@@ -127,6 +127,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     doubts(d, runs, &mut out);
     fed_through_signals(d, runs, &mut out);
     floating(d, runs, &mut out);
+    unwatched(d, runs, &mut out);
     out
 }
 
@@ -322,6 +323,69 @@ fn floating(d: &Design, runs: &[SimReport], out: &mut Diags) {
                 .help("add a pull-up or pull-down resistor, or let the firmware switch on its own: hal_pin_mode(.., HAL_IN_PULLUP)"),
         );
     }
+}
+
+/// The mean over a second from which on a switched current counts as one that heats something.
+const HEATS_AMPS: f64 = 0.5;
+
+/// A device that moves or heats something, and no watchdog that ends it when the firmware hangs.
+fn unwatched(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    let nodes = || runs.iter().flat_map(|r| &r.nodes);
+    let mut firmware = nodes().flat_map(|n| &n.firmware).peekable();
+    if firmware.peek().is_none() || firmware.any(|f| f.watched) {
+        return;
+    }
+    // A chip that wants to hear from the program again and again has a pin of this name.
+    let supervised = |p: &Part| d.defs[p.def].pins.iter().zip(&p.pins).any(|(x, net)| x.name == "WDI" && net.is_some());
+    if d.parts.iter().any(supervised) {
+        return;
+    }
+    let held: BTreeSet<NetId> = nodes()
+        .flat_map(|n| &n.pins)
+        .filter(|s| s.held && d.def(s.pin.part).class == PartClass::Mcu)
+        .filter_map(|s| d.parts[s.pin.part].pins[s.pin.pin])
+        .collect();
+    let ways = steady_ways(d);
+    let ordered = |net: NetId| {
+        let (mut reached, mut todo) = (BTreeSet::from([net]), vec![net]);
+        while let Some(n) = todo.pop() {
+            if held.contains(&n) {
+                return true;
+            }
+            // What is beyond a supply is not steered through it.
+            if d.nets[n].kind == NetKind::Signal {
+                todo.extend(ways.get(&n).into_iter().flatten().filter(|n| reached.insert(**n)));
+            }
+        }
+        false
+    };
+    let amps = |id: PartId| {
+        let of = |n: &NodeReport| n.busy.iter().map(|b| b[id]).fold(n.parts[id].avg_amps, f64::max);
+        nodes().map(of).fold(0.0, f64::max)
+    };
+    let does = |id: PartId, p: &Part| -> Option<String> {
+        use ElementKind::*;
+        let has = |kinds: &[ElementKind]| p.elements.iter().any(|e| kinds.contains(&e.kind));
+        let def = d.def(id);
+        if matches!(def.class, PartClass::Motor | PartClass::Servo) || has(&[Dcmotor, Pmsm]) {
+            return Some("moves".into());
+        }
+        if def.class == PartClass::Relay || has(&[Switch]) && has(&[Inductor]) && def.class == PartClass::Switch {
+            return Some("switches a load".into());
+        }
+        let gates = p.elements.iter().filter(|e| matches!(e.kind, Nmos | Pmos | Npn | Pnp)).map(|e| &e.nodes[1]);
+        let mut gates = gates.filter_map(|n| if let Node::Pin(i) = n { p.pins[*i] } else { None });
+        let most = amps(id);
+        (def.class == PartClass::Transistor && most >= HEATS_AMPS && gates.any(ordered))
+            .then(|| format!("switches {}", format_si(most, Unit::Ampere)))
+    };
+    let Some((part, what)) = d.parts.iter().enumerate().find_map(|(id, p)| Some((p, does(id, p)?))) else { return };
+    out.push(
+        Diag::note("S018", format!("no watchdog runs, and `{}` {what}: it goes on when the firmware hangs", part.path))
+            .at_opt(part.origin.as_ref())
+            .about(part.path.clone())
+            .help("call `hal_watchdog_start(ms)` once and `hal_watchdog_feed()` where the main loop comes by"),
+    );
 }
 
 /// Nets that a steady current can join, whatever switches and transistors do. Nodes inside parts are left

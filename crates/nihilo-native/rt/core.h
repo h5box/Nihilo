@@ -33,6 +33,7 @@ typedef struct nh_core {
     bool awake, held, stack_told;
     bool wrote; /* its flash differs from the image */
     uint32_t sp_min;
+    bool watched;  /* a watchdog of the chip has run */
     nh_time reach; /* it has come so far */
     nh_time awake_since, awake_for;
     uint64_t instructions;
@@ -500,6 +501,7 @@ static inline void nh_core_stock(nh_device *d, int core) {
         nh_core_stack(d, core, c->sp_min);
     }
     k->instructions += (uint64_t)(int32_t)c->retired;
+    k->watched |= c->watched;
     c->sp_min = UINT32_MAX;
     c->retired = 0;
 }
