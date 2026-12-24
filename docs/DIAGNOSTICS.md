@@ -1533,7 +1533,7 @@ its stiffness in proportion to its damping.
 
 The rotor of a motor turns many times faster than the joint, so behind a gear of 15 to 1 its moment of inertia counts 225 times. Without it
 the joint speeds up too easily, and a gear that has play or gives way cannot be computed: it is taken as stiff. Give the moment of inertia
-in the package of the motor; it stands in its data sheet, in g cm2 or kg m2.
+in the package of the motor, `param inertia number 0.000056` in kg m2; data sheets often have it in g cm2, 1e-7 of that.
 
 ## Files and tools
 

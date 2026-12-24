@@ -134,8 +134,8 @@ static bool elastic(const nh_link *l) {
 }
 
 /* Of the rotor as seen at the joint. */
-static double rotor_of(const nh_link *l) {
-    return moves(l) ? l->rotor * l->ratio * l->ratio : 0;
+static double rotor_of(const nh_link *l, const nh_link_state *s) {
+    return moves(l) ? s->rotor * l->ratio * l->ratio : 0;
 }
 
 static void poses(const nh_machine *m, const nh_bodies *b, moment *n) {
@@ -314,10 +314,10 @@ static void look(const nh_machine *m, const nh_bodies *b, moment *n) {
         if (elastic(l)) {
             for (int j = d + 1; j >= 0; j = n->before[j])
                 n->m[d + 1][j] = 0;
-            n->m[d + 1][d + 1] = rotor_of(l);
+            n->m[d + 1][d + 1] = rotor_of(l, &b->link[k]);
             n->bias[d + 1] = 0;
         } else if (count == 1) {
-            n->m[d][d] += rotor_of(l);
+            n->m[d][d] += rotor_of(l, &b->link[k]);
         }
         if (p >= 0) {
             whole[p].mass += whole[k].mass;
@@ -826,7 +826,7 @@ void nh_bodies_step(const nh_machine *m, nh_bodies *b, double h) {
         s->rubbed = c.rub[k] < 0 ? 0 : pushes(&rows[c.rub[k]], v, c.n.dofs);
         s->stopped = c.wall[k] < 0 ? 0 : pushes(&rows[c.wall[k]], v, c.n.dofs);
         int driven = elastic(l) ? d + 1 : d;
-        s->given = s->motor * l->ratio - rotor_of(l) * (v[driven] - c.n.v[driven]) / h;
+        s->given = s->motor * l->ratio - rotor_of(l, s) * (v[driven] - c.n.v[driven]) / h;
         s->speed = v[d];
         s->angle += h * v[d];
         if (elastic(l)) {
@@ -862,6 +862,19 @@ void nh_bodies_feel(const nh_machine *m, const nh_bodies *b, double h, double *i
         inertia[k] = 1 / (x[driven] * l->ratio * l->ratio);
         acceleration[k] = l->ratio * (c.v[driven] - c.n.v[driven]) / h - b->link[k].motor / inertia[k];
     }
+}
+
+void nh_bodies_lend(const nh_machine *m, const nh_bodies *b, double h, nh_lent *out) {
+    double inertia[NH_LINKS], acceleration[NH_LINKS];
+    nh_bodies_feel(m, b, h, inertia, acceleration);
+    for (int k = 0; k < m->links; k++) {
+        out[k] = (nh_lent){.inertia = inertia[k], .torque = inertia[k] * acceleration[k]};
+        nh_bodies_shaft(m, b, k, &out[k].angle, &out[k].speed);
+    }
+}
+
+void nh_bodies_take(nh_bodies *b, double h, int link, const nh_lent *lent, double speed) {
+    nh_bodies_motor(b, link, lent->inertia * ((speed - lent->speed) / h) - lent->torque);
 }
 
 /* ------------------------------------------------------------------ the rest */
@@ -946,6 +959,7 @@ void nh_bodies_start(const nh_machine *m, nh_bodies *b) {
         if (l->lower < l->upper)
             angle = l->lower > 0 ? l->lower : l->upper < 0 ? l->upper : 0;
         nh_bodies_place(m, b, k, angle, 0);
+        b->link[k].rotor = l->rotor;
         memcpy(b->link[k].at, l->at, sizeof l->at);
         memcpy(b->link[k].turn, l->turn, sizeof l->turn);
     }
@@ -953,6 +967,10 @@ void nh_bodies_start(const nh_machine *m, nh_bodies *b) {
 
 void nh_bodies_motor(nh_bodies *b, int link, double newton_metres) {
     b->link[link].motor = newton_metres;
+}
+
+void nh_bodies_rotor(nh_bodies *b, int link, double kgm2) {
+    b->link[link].rotor = positive(kgm2);
 }
 
 void nh_bodies_block(nh_bodies *b, int link, double newton_metres) {

@@ -172,7 +172,12 @@ fn a_drive_turns_its_joint() {
     assert!(joint(&stiff).range.is_none() && joint(&stiff).motor.as_ref().unwrap().gear.is_none());
     assert_eq!(slow(&stiff), 0.0);
 
-    let (soft, said) = Moving::new(&m, |_| Some(2e-5));
+    // The part says it.
+    assert_eq!(rotor(&m, m.joints[0].drive.as_ref().unwrap()), None);
+    let inertia = nihilo_ir::Quantity { value: 2e-5, unit: nihilo_ir::Unit::One };
+    m.designs[0].parts[0].params.insert("inertia".into(), inertia);
+    assert_eq!(rotor(&m, m.joints[0].drive.as_ref().unwrap()), Some(2e-5));
+    let (soft, said) = Moving::new(&m, |d| rotor(&m, d));
     assert!(said.0.is_empty() && soft.bodies.check().0.is_empty(), "{said:?}");
     let gear = joint(&soft).motor.unwrap().gear.unwrap();
     assert_eq!((gear.stiffness, gear.backlash), (500.0, backlash));

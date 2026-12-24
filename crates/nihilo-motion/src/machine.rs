@@ -4,7 +4,7 @@ use crate::model::*;
 use crate::space::*;
 use nihilo_ir::machine::{Drive, JointId, JointKind, LinkId, Machine, MachineAction, MachineScenario};
 use nihilo_ir::solid::Form;
-use nihilo_ir::{Diag, Diags};
+use nihilo_ir::{Diag, Diags, PinRef};
 use std::fmt::Write as _;
 
 /// C files that play the acts of a scenario to the bodies, beside [`ENGINE`].
@@ -54,7 +54,7 @@ pub enum Deed {
 
 impl Moving {
     /// The base stands still in the world and its z points up. `rotor` knows the moment of inertia of what turns with the shaft of a drive,
-    /// kg m2; the machine itself does not say it. Without it a gear is as good as stiff, and that is said (B009).
+    /// kg m2, usually [`rotor`]; the machine itself does not say it. Without it a gear is as good as stiff, and that is said (B009).
     pub fn new(m: &Machine, rotor: impl Fn(&Drive) -> Option<f64>) -> (Moving, Diags) {
         let mut said = Diags::default();
         let mut out = Moving { links: vec![usize::MAX; m.links.len()], ..Moving::default() };
@@ -126,6 +126,20 @@ impl Moving {
         }
         out
     }
+}
+
+/// Moment of inertia of what turns with the shaft of a drive, kg m2: the sum of the parameters `inertia` of all parts on it.
+/// `None` if none has one. What stands for the load on the bench, and is not there in the machine, does not count.
+pub fn rotor(m: &Machine, d: &Drive) -> Option<f64> {
+    let design = m.design(d.unit);
+    let own = PinRef { part: d.part, pin: d.pin };
+    let net = design.parts[d.part].pins[d.pin].map(|n| &design.nets[n].pins[..]);
+    let mut parts: Vec<usize> = net.unwrap_or(&[own]).iter().map(|p| p.part).collect();
+    parts.sort_unstable();
+    parts.dedup();
+    parts.retain(|p| !m.units[d.unit].replaced.contains(p));
+    let each: Vec<f64> = parts.iter().filter_map(|&p| design.parts[p].params.get("inertia")).map(|q| q.value).collect();
+    (!each.is_empty()).then(|| each.iter().sum())
 }
 
 fn link(m: &Machine, id: LinkId, places: &[usize], rotor: &impl Fn(&Drive) -> Option<f64>, said: &mut Diags) -> Link {
