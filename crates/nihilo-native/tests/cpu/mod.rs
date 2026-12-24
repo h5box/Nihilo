@@ -149,7 +149,7 @@ pub fn firmware_for(mcu: &McuInfo, more: &[&str], sources: &[(&str, &str)]) -> F
         ("softfloat.h", include_str!("../../fw/softfloat.h").into()),
     ]);
     if is_arm(&mcu.isa) {
-        files.push(("aeabi.c", include_str!("aeabi.c").into()));
+        files.push(("arm.c", include_str!("../../fw/arm.c").into()));
     }
     let units: Vec<&str> = files.iter().map(|(n, _)| *n).filter(|n| !n.ends_with(".h")).collect();
     let memory = format!(

@@ -57,6 +57,21 @@ int bench_i2c_read(bench *b, int port, uint8_t *bytes, int n);
 /* One byte to address 0. */
 bool bench_i2c_general(bench *b, int port, uint8_t byte);
 
+/* Transfers. What a port that nh_attach() has given pins sends goes over them bit by bit, and what the
+ * test puts on the wires is told to the model as a message, both for NH_UART and NH_HALF with a
+ * receiver after nh_listen(), and for a controller on NH_SPI. A message at any other port, such as
+ * CAN, waits until the test says that it is over. */
+const nh_msg *bench_sending(const bench *b, int port); /* or NULL */
+void bench_over(bench *b, int port, bool good);
+/* The same for one that was damaged */
+void bench_spoil(bench *b, int port);
+/* Whether a port that takes messages is at the other end; none is at first. */
+void bench_hearing(bench *b, int port, bool someone);
+/* A message reaches the port. */
+void bench_tell(bench *b, int port, const nh_msg *m);
+/* What the model has said with nh_listen(), or NULL */
+const nh_msg *bench_listens(const bench *b, int port);
+
 const char *bench_said(const bench *b); /* bytes given to nh_console() */
 const char *bench_log(const bench *b);  /* notes and faults, one per line */
 int bench_faults(const bench *b);

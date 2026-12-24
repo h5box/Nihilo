@@ -211,14 +211,6 @@ brushes and one with magnets that start, idle and are loaded stay within 0.04 % 
 `fast` and 0.02 % in `exact` (`tests/runtime_motors.rs`). In a machine the shaft is lent by the bodies for a step
 (`nh_shaft_lend`): its inertia, friction and stops are theirs then.
 
-A `pmsm` or `dcmotor` among the elements of a part turns the `shaft` port of that part. Every 50 us, 20 us in `exact`,
-motor and shaft tell each other how it went (`nh_shaft_due`): the circuit gets angle, speed and acceleration of the shaft,
-the shaft gets the torque. Until the next time it is the present torque, and what that misses is made good then with
-the integral that the circuit has kept, so no momentum is lost, whatever switches do in between. A motor with
-brushes and one with magnets that start, idle and are loaded stay within 0.04 % of the solution of their equations in
-`fast` and 0.02 % in `exact` (`tests/runtime_motors.rs`). In a machine the shaft is lent by the bodies for a step
-(`nh_shaft_lend`): its inertia, friction and stops are theirs then.
-
 [analog.md](../crates/nihilo-native/rt/analog.md) has the equations, how the
 circuit is cut into clusters, and what is measured. A signal net with linear
 elements only is solved in closed form; everything else gets a nodal solver with
@@ -481,6 +473,22 @@ function in `rt/nh_thumb.h`. The decoder is compared with LLVM's disassembler
 (`tests/thumb_steps.rs`); whole programs of random instructions, as finished images, and programs in C
 have the same output as under QEMU, translated and interpreted (`tests/thumb/translated.rs`,
 `tests/aot_arm.rs`).
+
+### STM32
+
+All of them are one package, `registry/mcu/stm32`. `g431.c` is a table of what one chip has:
+blocks of registers with address, clock enable and kind, interrupts, timers with their
+abilities, inputs of the converters. It includes `soc.c`, which knows no chip, and that the kinds of
+blocks in `soc/`. A block gets reads and writes by offset only while its clock runs; outside of that
+the access is a fault, as in silicon nobody would answer. A block that is in the table and has no
+model says so when firmware touches it. Blocks that work in time have an alarm each; the one
+wake-up of the part is the earliest of all and of the core. Timers go from event to event, never
+cycle by cycle, and are compared at random with a second, slow description that does
+(`tests/stm32/timer.c`).
+
+The drivers in `fw/` reach registers through `stm32_io.h` only. The tests of `nihilo-native` put
+another file of that name in front of it and so run the same drivers on this computer against the
+model, with nested interrupts as the core takes them (`tests/stm32/program.h`).
 
 ### Rust interface
 
