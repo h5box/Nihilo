@@ -1,0 +1,18 @@
+# Bosch Sensortec BST-BME688-DS000-01, revision 1.1, July 2022
+# SDO gives 1 mA with SPI, which the package does not offer; with I2C it is an input.
+part,what,pin,low,high,page
+Bme688,absolute,VDD,-0.3V,4.25V,15
+Bme688,absolute,VDDIO,-0.3V,4.25V,15
+Bme688,absolute,CSB,-0.3V,,15
+Bme688,over-supply,CSB,,0.3V,15
+Bme688,absolute,SDI,-0.3V,,15
+Bme688,over-supply,SDI,,0.3V,15
+Bme688,absolute,SCK,-0.3V,,15
+Bme688,over-supply,SCK,,0.3V,15
+Bme688,absolute,SDO,-0.3V,,15
+Bme688,over-supply,SDO,,0.3V,15
+Bme688,operating,VDD,1.71V,3.6V,7
+Bme688,operating,VDDIO,1.2V,3.6V,7
+Bme688,ambient,,-40C,85C,8
+Bme688,esd-hbm,,,2kV,15
+Bme688,max,SDI,,3mA,48

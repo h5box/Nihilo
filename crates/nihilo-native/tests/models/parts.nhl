@@ -26,6 +26,7 @@ use amplifier/pam8302a
 use amplifier/lm386
 use world/speaker
 use sensor/bmp388
+use sensor/bme688
 use sensor/ds18b20
 use sensor/max31855
 use sensor/mlx90614
@@ -145,6 +146,13 @@ device Parts {
     weather.SDO -- GND
     weather.GND -- GND
     weather.GND2 -- GND
+    scent: Bme688
+    scent.VDD -- V3
+    scent.VDDIO -- V3
+    scent.CSB -- V3
+    scent.SDO -- GND
+    scent.GND -- GND
+    scent.GND2 -- GND
     summit: Bmp388
     summit.VDD -- V3
     summit.VDDIO -- V3

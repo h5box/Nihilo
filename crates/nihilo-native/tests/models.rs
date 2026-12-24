@@ -291,6 +291,18 @@ fn bme280_driver() {
 }
 
 #[test]
+fn bme688() {
+    check("scent", "bme688.c", include_str!("models/bme688.c"));
+    fuzz("scent", 1, 10, 1000);
+}
+
+#[test]
+fn bme688_driver() {
+    let driver = ["bme688_drv.c", "bme688_drv.h"];
+    check_with("scent", "bme688_drv.c", include_str!("models/bme688_drv.c"), |rig, part| rig.driver(part, &driver));
+}
+
+#[test]
 fn bmp388() {
     check("summit", "bmp388.c", include_str!("models/bmp388.c"));
     fuzz("summit", 1, 10, 1000);
@@ -541,6 +553,12 @@ const FUZZED: &[Fuzzed] = &[
     Fuzzed { part: "ear", times: &[40e-6, 0.5e-3], volts: &[0.0, 3.3], words: &[] },
     Fuzzed { part: "old", times: &[20e-6, 0.5e-3], volts: &[0.0, 0.4, 3.3, 5.0], words: &[] },
     Fuzzed { part: "loud", times: &[16e-6, 0.5e-3, 10e-3], volts: &[0.0, 1.2, 3.3, 5.0], words: &[] },
+    Fuzzed {
+        part: "scent",
+        times: &[2e-3, 9e-3, 25e-3, 115e-3],
+        volts: &[3.3],
+        words: &[0x1d, 0x2c, 0x5a, 0x64, 0x59, 0x70, 0x71, 0x20, 0x72, 0x74, 0x25, 0x75, 0xe0, 0xb6],
+    },
     Fuzzed {
         part: "summit",
         times: &[2e-3, 2.5e-3, 5e-3, 19e-3, 80e-3],

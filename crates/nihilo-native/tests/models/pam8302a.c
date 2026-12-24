@@ -120,7 +120,30 @@ static void bears_a_short(void) {
     bench_free(b);
 }
 
+/* An output that something else holds, with less than the protection against a short sees: it goes off at 135 C and
+ * comes back 30 K cooler, "Over Temperature Protection". 1.5 A in 0.525 ohm are 1.2 W, 213 K at 180 K/W. */
+static void bears_heat(void) {
+    bench *b = supplied(5, true);
+    int off = 0, on = 0, turns = 0;
+    bool was = true;
+    for (int i = 0; i < 125000; i++) { /* 2 s */
+        bool runs = bench_tuned(b, ELEM_ONP_CLOSED) == 1;
+        bench_amps(b, ELEMENT_ONP, runs ? 1.5 : 0);
+        bench_amps(b, ELEMENT_ONN, 0);
+        bench_run(b, bench_now(b) + STEP);
+        off += !runs;
+        on += runs;
+        turns += was != runs;
+        was = runs;
+    }
+    /* In the mean it is as warm as between the two limits, 95 K more than 25 C: 45 % of the time. */
+    CHECK(turns > 10 && bench_faults(b) == 0);
+    CHECK_NEAR((double)on / (on + off), 95.0 / 213, 0.06);
+    bench_free(b);
+}
+
 int main(void) {
+    bears_heat();
     amplifies();
     as_loud_as_the_table();
     rests_and_sleeps();
