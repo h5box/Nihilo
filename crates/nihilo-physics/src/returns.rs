@@ -3,7 +3,7 @@
 
 use crate::sheet::{Adjacent, Lattice, Sheet};
 use nihilo_geom::{Point, Rect, copper, place, point_segment};
-use nihilo_ir::{Design, Layer, Layout, NetId, PadKind, PinKind, PinRef};
+use nihilo_ir::{Design, Face, Layout, NetId, PadKind, PinKind, PinRef};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -52,13 +52,13 @@ impl<'a> Returns<'a> {
         let size = (d.board.width_mm, d.board.height_mm);
         let cell = CELL_MM.max((size.0 * size.1 / MOST_CELLS).sqrt());
         let lattice = Lattice::over(Rect { min: (0.0, 0.0), max: size }, cell);
-        let ground = Layer::ALL.map(|layer| Sheet::cut(&copper::of_net(d, l, layer, d.ground), &lattice));
+        let ground = Face::ALL.map(|layer| Sheet::cut(&copper::of_net(d, l, d.board.copper(layer), d.ground), &lattice));
         let around = [ground[0].adjacent(), ground[1].adjacent()];
         let mut r = Returns { d, l, ground, around, barrels: Vec::new() };
         for hole in copper::holes(d, l).iter().filter(|h| h.net == Some(d.ground) && h.plated) {
             let b = hole.shape.bounds();
             let at = ((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0);
-            if let [Some(top), Some(bottom)] = Layer::ALL.map(|layer| r.piece_at(layer.index(), at)) {
+            if let [Some(top), Some(bottom)] = Face::ALL.map(|layer| r.piece_at(layer.index(), at)) {
                 r.barrels.extend([(top, bottom), (bottom, top)]);
             }
         }
@@ -122,7 +122,7 @@ impl<'a> Returns<'a> {
         own.map(|pad| {
             let b = place::pad(at, pad).bounds();
             let through = pad.kind == PadKind::Tht;
-            let on = Layer::ALL.map(|layer| through || at.pad_layers(pad).contains(&layer));
+            let on = Face::ALL.map(|layer| through || at.pad_faces(pad).contains(&layer));
             (on, ((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0))
         })
         .collect()
@@ -132,7 +132,9 @@ impl<'a> Returns<'a> {
     fn lines(&self, net: NetId, pads: &[(PinRef, Point)]) -> [Vec<(Point, Point)>; 2] {
         let mut out = [Vec::new(), Vec::new()];
         for t in self.l.tracks.iter().filter(|t| t.net == net) {
-            out[t.layer.index()].push((t.from, t.to));
+            // Tracks run outside only; see docs/STATUS.md.
+            let Some(face) = self.d.board.face(t.layer) else { continue };
+            out[face.index()].push((t.from, t.to));
         }
         for v in self.l.vias.iter().filter(|v| v.net == net) {
             out.iter_mut().for_each(|o| o.push(((v.x_mm, v.y_mm), (v.x_mm, v.y_mm))));

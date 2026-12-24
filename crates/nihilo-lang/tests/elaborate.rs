@@ -898,6 +898,37 @@ fn boards_are_cut_from_what_is_sold() {
     );
 }
 
+/// Layers, thickness, copper and finish are read in any order and judged together.
+#[test]
+fn builds_are_what_is_pressed() {
+    let board = |line: &str| {
+        let c = run(&device(&format!("board {{ size 44mm x 30mm; {line} }}")));
+        let said: Vec<String> = c.diags.0.iter().filter(|d| d.code == "C060").map(|d| format!("{}: {}", d.code, d.message)).collect();
+        (said, c.design.map(|d| d.board))
+    };
+    for (fine, layers, name) in [
+        ("layers 2; thickness 0.8mm; copper 122.5um", 2, None),
+        ("layers 4", 4, Some("JLC04161H-7628")),
+        ("stackup \"JLC04161H-3313\"; copper 70um; layers 4", 4, Some("JLC04161H-3313")),
+        ("finish enig; layers 6", 6, Some("JLC06161H-3313")),
+    ] {
+        let (said, b) = board(fine);
+        let b = b.unwrap_or_else(|| panic!("{fine}: {said:?}"));
+        assert_eq!((said, b.layers, b.pressed().map(|s| s.name)), (vec![], layers, name), "{fine}");
+    }
+    for (wrong, text) in [
+        ("thickness 1mm; layers 4", "of a board with 4 layers and 1 mm nobody here knows how far its layers are apart"),
+        ("layers 4; copper 87.5um", "boards with 4 layers are not sold with 87.5 um of copper outside"),
+        ("layers 6", "no factory puts tin on boards with 6 layers"),
+        ("layers 4; stackup \"JLC06161H-3313\"", "JLC06161H-3313 is no build of 4 layers"),
+        ("stackup \"JLC04161H-3313\"", "JLC04161H-3313 is no build of 2 layers"),
+    ] {
+        assert_eq!(board(wrong).0, [format!("C060: {text}")], "{wrong}");
+    }
+    assert!(error(&device("board { layers 3 }"), "E021").contains("2, 4 or 6"));
+    assert!(error(&device("board { layers 4; stackup \"JLC\" }"), "E021").contains("JLC04161H-7628"));
+}
+
 #[test]
 fn a_setting_is_given_once() {
     let twice = "board { size 50mm x 38mm; screws \"M2.5\" inset 3.5mm; hole \"M3\" at 25mm 19mm; size 80mm x 60mm }";

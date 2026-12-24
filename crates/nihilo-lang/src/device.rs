@@ -8,8 +8,22 @@ use crate::scenario::{find_net, find_part};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
-const BOARD_WORDS: &[&str] =
-    &["size", "corner", "thickness", "layers", "copper", "color", "finish", "screws", "hole", "rules", "place", "text", "test-points"];
+const BOARD_WORDS: &[&str] = &[
+    "size",
+    "corner",
+    "thickness",
+    "layers",
+    "stackup",
+    "copper",
+    "color",
+    "finish",
+    "screws",
+    "hole",
+    "rules",
+    "place",
+    "text",
+    "test-points",
+];
 
 const FINISHES: &Words<Finish> = &[("hasl", Finish::Hasl), ("leaded-hasl", Finish::LeadedHasl), ("enig", Finish::Enig)];
 
@@ -50,9 +64,15 @@ pub fn board_statement(n: &Syntax, at: &Span, b: &mut BoardSpec, stated: &mut St
         "layers" => {
             let arg = a.next("a layer count")?;
             match arg.num() {
-                Some(q) if q.value == 2.0 => b.layers = 2,
-                _ => return Err(wrong(arg, "2 (the only stack-up supported so far)")),
+                Some(q) if [2.0, 4.0, 6.0].contains(&q.value) => b.layers = q.value as u8,
+                _ => return Err(wrong(arg, "2, 4 or 6")),
             }
+        }
+        "stackup" => {
+            let arg = a.next("the name of a build in quotes")?;
+            let known = arg.str().and_then(|name| Stackup::ALL.iter().find(|s| s.name == name));
+            let names: Vec<String> = Stackup::ALL.iter().map(|s| format!("\"{}\"", s.name)).collect();
+            b.stackup = Some(known.ok_or_else(|| wrong(arg, &format!("one of {}", names.join(", "))))?.name.into());
         }
         "copper" => b.copper_um = sold(n, a.positive(Unit::Metre)? * 1e6, &COPPERS_UM.map(|c| c.0), "um")?,
         "color" => {
@@ -138,8 +158,43 @@ const SMALLEST_MM: f64 = 5.0;
 /// docs/FAB.md.
 const LARGEST_MM: (f64, f64) = (470.0, 500.0);
 
+/// Whether somebody presses a board of these layers. The words may come in any order, so
+/// this is looked at when all of them are read.
+fn check_build(b: &mut BoardSpec, stated: &Stated, diags: &mut Diags) {
+    let mut wrong = |word: &str, text: String, help: String| {
+        let at = stated.get(word).or_else(|| stated.get("layers")).or_else(|| stated.get("board"));
+        diags.push(Diag::error("C060", text).at_opt(at).help(help));
+    };
+    let layers = b.layers;
+    if let Some(name) = b.stackup.take_if(|name| Stackup::of(layers).all(|s| s.name != *name)) {
+        let names: Vec<String> = Stackup::of(layers).map(|s| format!("`stackup \"{}\"`", s.name)).collect();
+        let help =
+            if names.is_empty() { "leave `stackup` out, or write `layers 4`".into() } else { format!("write {}", names.join(" or ")) };
+        wrong("stackup", format!("{name} is no build of {layers} layers"), help);
+    }
+    let Some(build) = b.pressed() else { return };
+    let what = format!("heat, voltage drop and emissions are calculated without the copper of the {} layers inside", layers - 2);
+    if (b.thickness_mm - build.board_mm).abs() > 1e-6 {
+        let text = format!("of a board with {layers} layers and {} mm nobody here knows how far its layers are apart", b.thickness_mm);
+        wrong("thickness", text, format!("write `thickness {}mm`", build.board_mm));
+        b.thickness_mm = build.board_mm;
+    }
+    if !OUTER_COPPERS_UM.iter().any(|um| (um - b.copper_um).abs() < 1e-3) {
+        let text = format!("boards with {layers} layers are not sold with {} um of copper outside", b.copper_um);
+        wrong("copper", text, format!("write {}", OUTER_COPPERS_UM.map(|um| format!("`copper {um}um`")).join(" or ")));
+        b.copper_um = OUTER_COPPERS_UM[OUTER_COPPERS_UM.len() - 1];
+    }
+    if layers >= 6 && b.finish != Finish::Enig {
+        wrong("finish", format!("no factory puts tin on boards with {layers} layers"), "write `finish enig`, which is gold".into());
+        b.finish = Finish::Enig;
+    }
+    let at = stated.get("layers").or_else(|| stated.get("board"));
+    diags.push(Diag::note("C061", what).at_opt(at).help("nothing to do: with it the board is better than calculated"));
+}
+
 /// Turns corner-relative holes into board coordinates and checks the outline.
 pub fn finish_board(b: &mut BoardSpec, stated: &Stated, diags: &mut Diags) {
+    check_build(b, stated, diags);
     let said = |words: &[&str]| words.iter().find_map(|w| stated.get(*w));
     for h in &mut b.holes {
         if h.x_mm < 0.0 {

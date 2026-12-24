@@ -20,13 +20,15 @@ const SEAM_MM: f64 = 0.001;
 /// KiCad counts in nanometres, and turns footprints after it has rounded.
 const ROUNDED_MM: f64 = 3e-6;
 
-/// Two finished boards: the example, and one with parts on both sides at odd angles.
+/// Finished boards: the example, one with parts on both sides at odd angles, and both with
+/// ground inside, on four layers and on six.
 fn boards() -> &'static [(Design, Layout)] {
     static BOARDS: OnceLock<Vec<(Design, Layout)>> = OnceLock::new();
     BOARDS.get_or_init(|| {
         let (one, two) = (sentinel(), both_sides());
         let (a, b) = (finished(&one, 1), finished_at(&two, 1, &[0.0, 37.0, 122.5, 211.0, 270.0]));
-        vec![(one, a), (two, b)]
+        let (four, six) = (board::pressed(&one, &a, 4), board::pressed(&two, &b, 6));
+        vec![(one, a), (two, b), four, six]
     })
 }
 
@@ -68,10 +70,16 @@ fn same_things<A: std::fmt::Debug, B: std::fmt::Debug>(ours: &[A], theirs: &[B],
     assert!(left.is_empty(), "too much: {left:?}");
 }
 
+/// What `read.py` calls a layer of copper.
+fn called(b: &BoardSpec, layer: Copper) -> String {
+    b.face(layer).map_or_else(|| format!("In{}", layer.0), |face| format!("{face:?}"))
+}
+
 /// Compares everything that KiCad finds in the export with the layout.
 fn compare(d: &Design, l: &Layout, read: &Value) {
     let b = &d.board;
     assert_eq!(read["closed"], true);
+    assert_eq!(read["copper"], serde_json::json!(b.coppers().map(|c| called(b, c)).collect::<Vec<_>>()));
     assert!(is(&place::outline(b, 0.0), &read["outline"]));
     let mut nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
     nets.sort_unstable();
@@ -94,11 +102,11 @@ fn compare(d: &Design, l: &Layout, read: &Value) {
         let hole = slot(&pads[0]["hole"]).polygon(1e-5);
         assert!(seam(&[Shape::disc((h.x_mm, h.y_mm), h.drill_mm).polygon(1e-5).into()], &[hole.into()]) < SEAM_MM);
         let head = Shape::disc((h.x_mm, h.y_mm), h.keepout_mm);
-        assert!(Layer::ALL.iter().all(|layer| is(&head, &x["yard"][format!("{layer:?}")])));
+        assert!(Face::ALL.iter().all(|layer| is(&head, &x["yard"][format!("{layer:?}")])));
     }
 
     let name = |n: NetId| d.nets[n].name.as_str();
-    let side = |s: &Value, layer: Layer| s == format!("{layer:?}").as_str();
+    let side = |s: &Value, layer: Copper| s == called(b, layer).as_str();
     let size = |v: &Value, mm: f64| (v.as_f64().unwrap() - mm).abs() < 6e-7;
     let web = if b.color == "white" { 0.13 } else { 0.1 };
     for (rule, mm) in b.rules.named().into_iter().chain([("mask-web", web)]).filter(|x| x.0 != "power-track") {
@@ -110,15 +118,15 @@ fn compare(d: &Design, l: &Layout, read: &Value) {
     same_things(&l.vias, read["vias"].as_array().unwrap(), |v, x| {
         x[0] == name(v.net) && close(point(&x[1]), (v.x_mm, v.y_mm)) && size(&x[2], v.drill_mm) && size(&x[3], v.diameter_mm)
     });
-    let ink: Vec<_> = Layer::ALL.iter().flat_map(|layer| printed(d, l, *layer).into_iter().map(move |i| (*layer, i))).collect();
+    let ink: Vec<_> = Face::ALL.iter().flat_map(|layer| printed(d, l, *layer).into_iter().map(move |i| (*layer, i))).collect();
     same_things(&ink, read["strokes"].as_array().unwrap(), |(layer, i), x| {
-        side(&x[0], *layer)
+        side(&x[0], d.board.copper(*layer))
             && close(point(&x[1]), i.from)
             && close(point(&x[2]), i.to)
             && (x[3].as_f64().unwrap() - i.width_mm).abs() < 1e-5
     });
 
-    for layer in Layer::ALL {
+    for layer in b.coppers() {
         for net in 0..d.nets.len() {
             let ours: Vec<Polygon> =
                 l.pours.iter().filter(|p| p.net == net && p.layer == layer).flat_map(|p| p.polygons.iter().cloned()).collect();
@@ -133,20 +141,23 @@ fn compare(d: &Design, l: &Layout, read: &Value) {
 
 /// What is kept out, and where: under the heads of screws all copper, under parts what
 /// the footprint says. A track may lie within 0.2 mm of a pad of the part.
-fn compare_keepouts(d: &Design, l: &Layout, layer: Layer, areas: &[Value]) {
+fn compare_keepouts(d: &Design, l: &Layout, layer: Copper, areas: &[Value]) {
     let solid = |s: Shape| Polygon::from(s.polygon(1e-4));
     let heads: Vec<Polygon> = d.board.holes.iter().map(|h| solid(Shape::disc((h.x_mm, h.y_mm), h.keepout_mm))).collect();
     let ours = |of: fn(&Keepout) -> bool, beside: bool| -> Vec<Polygon> {
         let mut all = heads.clone();
-        for p in l.placements.iter().filter(|p| p.layer == layer) {
+        for p in &l.placements {
             let fp = d.footprint(p.part);
+            // Where no copper at all may be, none may be inside either.
+            let own = d.board.copper(p.face) == layer;
+            let of = |k: &Keepout| of(k) && (own || (d.board.face(layer).is_none() && k.tracks && k.vias && k.pour));
             let pads: Vec<Polygon> = fp.pads.iter().filter(|_| beside).map(|x| solid(place::pad(p, x).grown(0.2))).collect();
             all.extend(fp.keepouts.iter().filter(|k| of(k)).flat_map(|k| subtract(&[solid(place::rect(p, &k.area))], &pads)));
         }
         union(&all, &[])
     };
     let theirs = |what: &str| -> Vec<Polygon> {
-        let here = areas.iter().filter(|a| a[what] == true && a["layers"].as_array().unwrap().contains(&format!("{layer:?}").into()));
+        let here = areas.iter().filter(|a| a[what] == true && a["layers"].as_array().unwrap().contains(&called(&d.board, layer).into()));
         union(&here.flat_map(|a| polygons(&a["area"])).collect::<Vec<_>>(), &[])
     };
     assert!(seam(&ours(|k| k.vias, false), &theirs("vias")) < SEAM_MM);
@@ -159,7 +170,7 @@ fn compare_part(d: &Design, p: &Placement, x: &Value) {
     let (part, fp) = (&d.parts[p.part], d.footprint(p.part));
     let who = &part.path;
     assert!(close(point(&x["at"]), (p.x_mm, p.y_mm)), "{who} is at {}", x["at"]);
-    assert_eq!(x["side"], format!("{:?}", p.layer), "{who}");
+    assert_eq!(x["side"], format!("{:?}", p.face), "{who}");
     let pads = x["pads"].as_array().unwrap();
     assert_eq!(pads.len(), fp.pads.len(), "{who}");
     for (ours, theirs) in fp.pads.iter().zip(pads) {
@@ -169,16 +180,17 @@ fn compare_part(d: &Design, p: &Placement, x: &Value) {
         assert_eq!(theirs["pin"], d.pad_pin(p.part, ours).map_or("", |r| &d.def(r.part).pins[r.pin].name), "{who}");
         assert_eq!(theirs["test"], d.def(p.part).class == PartClass::TestPoint, "{who}");
         assert_eq!(theirs["plated"], ours.kind != PadKind::Npth, "{who}");
-        let sides = |layers: &[Layer]| -> Vec<String> { layers.iter().map(|l| format!("{l:?}")).collect() };
+        let sides = |layers: &[Face]| -> Vec<String> { layers.iter().map(|l| format!("{l:?}")).collect() };
         let list = |v: &Value| -> Vec<String> { v.as_array().unwrap().iter().map(|s| s.as_str().unwrap().to_string()).collect() };
         let copper = theirs["copper"].as_object().unwrap();
-        assert_eq!(copper.len(), p.pad_layers(ours).len(), "{who}");
-        for layer in p.pad_layers(ours) {
-            assert!(is(&place::pad(p, ours), &copper[&format!("{layer:?}")]), "{who}");
+        let on: Vec<Copper> = d.board.coppers().filter(|c| p.has_copper(ours, &d.board, *c)).collect();
+        assert_eq!(copper.len(), on.len(), "{who}");
+        for layer in on {
+            assert!(is(&place::pad(p, ours), &copper[&called(&d.board, layer)]), "{who}");
         }
-        let open = if ours.kind == PadKind::Smd { sides(&[p.layer]) } else { sides(&Layer::ALL) };
+        let open = if ours.kind == PadKind::Smd { sides(&[p.face]) } else { sides(&Face::ALL) };
         assert_eq!(list(&theirs["mask"]), open, "{who}");
-        assert_eq!(list(&theirs["paste"]), if ours.paste { sides(&[p.layer]) } else { Vec::new() }, "{who}");
+        assert_eq!(list(&theirs["paste"]), if ours.paste { sides(&[p.face]) } else { Vec::new() }, "{who}");
         let margin = if ours.kind == PadKind::Npth { 0.1 } else { d.board.rules.mask_margin_mm };
         assert!((theirs["mask_margin"].as_f64().unwrap() - margin).abs() < ROUNDED_MM, "{who}");
         let hole = place::hole(p, ours).map(|h| Polygon::from(h.polygon(1e-5)));
@@ -192,7 +204,7 @@ fn compare_part(d: &Design, p: &Placement, x: &Value) {
     let yard = Polygon::from(place::rect(p, &fp.courtyard).polygon(1e-5));
     let own = union(&fp.pads.iter().map(room).collect::<Vec<_>>(), &[yard]);
     let other = union(&fp.pads.iter().filter(|x| x.kind != PadKind::Smd).map(room).collect::<Vec<_>>(), &[]);
-    for (layer, ours) in [(p.layer, own), (p.layer.other(), other)] {
+    for (layer, ours) in [(p.face, own), (p.face.other(), other)] {
         let off = seam(&ours, &polygons(&x["yard"][format!("{layer:?}")]));
         assert!(off < SEAM_MM, "{who}: the courtyard is off by a seam of {off}");
     }
@@ -202,19 +214,19 @@ fn compare_part(d: &Design, p: &Placement, x: &Value) {
 fn scattered(d: &Design, seed: u64) -> Layout {
     let mut r = Random(seed);
     let (w, h) = (d.board.width_mm, d.board.height_mm);
-    let layers = Layer::ALL;
+    let layers = Face::ALL;
     let mut l = Layout::default();
     for (part, _) in d.real_parts() {
         let (x_mm, y_mm, rot_deg) = (r.within(0.0, w), r.within(0.0, h), r.within(-400.0, 400.0));
-        l.placements.push(Placement { part, x_mm, y_mm, rot_deg, layer: layers[r.below(2)] });
+        l.placements.push(Placement { part, x_mm, y_mm, rot_deg, face: layers[r.below(2)] });
     }
     // KiCad gives copper that touches one net, unless the pads in it contradict each other.
     // So no track touches anything, and the areas leave room for it.
-    let mut taken = layers.map(|layer| copper::pieces(d, &l, layer).into_iter().map(|p| p.shape).collect::<Vec<_>>());
+    let mut taken = layers.map(|layer| copper::pieces(d, &l, d.board.copper(layer)).into_iter().map(|p| p.shape).collect::<Vec<_>>());
     while l.tracks.len() < 100 {
         let from = (r.within(0.0, w), r.within(0.0, h));
         let to = (from.0 + r.within(-3.0, 3.0), from.1 + r.within(-3.0, 3.0));
-        let t = Track { net: r.below(d.nets.len()), layer: layers[r.below(2)], width_mm: r.within(0.1, 1.0), from, to };
+        let t = Track { net: r.below(d.nets.len()), layer: Copper(r.below(2) as u8), width_mm: r.within(0.1, 1.0), from, to };
         let shape = Shape::stroke(from, to, t.width_mm);
         let taken = &mut taken[t.layer.index()];
         if taken.iter().all(|other| other.distance(&shape) > 0.01) {
@@ -228,25 +240,25 @@ fn scattered(d: &Design, seed: u64) -> Layout {
     let sieve: Vec<Polygon> = middles.iter().map(|c| blob(*c, 2.6)).collect();
     let islands: Vec<Polygon> = middles[..2].iter().map(|c| blob(*c, 1.2)).collect();
     let plate = [Polygon::from(place::outline(&d.board, 1.0).polygon(0.01))];
-    for (net, layer) in [(0, Layer::Top), (3, Layer::Bottom)] {
-        let tracks = l.tracks.iter().filter(|t| t.layer == layer);
+    for (net, layer) in [(0, Face::Top), (3, Face::Bottom)] {
+        let tracks = l.tracks.iter().filter(|t| t.layer == d.board.copper(layer));
         let gaps: Vec<Polygon> = tracks.map(|t| Shape::stroke(t.from, t.to, t.width_mm + 0.1).polygon(0.01).into()).collect();
-        l.pours.push(Pour { net, layer, polygons: subtract(&subtract(&plate, &sieve), &gaps) });
-        l.pours.push(Pour { net: net + 1, layer, polygons: subtract(&islands, &gaps) });
+        l.pours.push(Pour { net, layer: d.board.copper(layer), polygons: subtract(&subtract(&plate, &sieve), &gaps) });
+        l.pours.push(Pour { net: net + 1, layer: d.board.copper(layer), polygons: subtract(&islands, &gaps) });
     }
     // KiCad gives a via that touches something the net of it, so vias stand alone.
     for c in &middles[2..] {
         let (x_mm, y_mm, drill_mm) = (c.0 + r.within(-0.2, 0.2), c.1 + r.within(-0.2, 0.2), r.within(0.2, 0.5));
         let via = Via { net: r.below(d.nets.len()), x_mm, y_mm, drill_mm, diameter_mm: drill_mm + r.within(0.2, 0.5) };
         let shape = Shape::disc((x_mm, y_mm), via.diameter_mm);
-        if layers.iter().all(|layer| copper::pieces(d, &l, *layer).iter().all(|p| p.shape.distance(&shape) > 0.01)) {
+        if layers.iter().all(|layer| copper::pieces(d, &l, d.board.copper(*layer)).iter().all(|p| p.shape.distance(&shape) > 0.01)) {
             l.vias.push(via);
         }
     }
     assert!(l.vias.len() > 5, "{}", l.vias.len());
     l.texts = vec![
-        SilkText { text: "UP \"1\"".into(), layer: Layer::Top, x_mm: 12.0, y_mm: 9.0, rot_deg: 37.0 },
-        SilkText { text: "DOWN".into(), layer: Layer::Bottom, x_mm: 30.0, y_mm: 20.0, rot_deg: -90.0 },
+        SilkText { text: "UP \"1\"".into(), face: Face::Top, x_mm: 12.0, y_mm: 9.0, rot_deg: 37.0 },
+        SilkText { text: "DOWN".into(), face: Face::Bottom, x_mm: 30.0, y_mm: 20.0, rot_deg: -90.0 },
     ];
     l
 }
@@ -262,15 +274,15 @@ fn a_finished_board_comes_back_as_it_was() {
         compare(d, l, &read);
         assert_eq!(read["unconnected"], l.unrouted.len());
         // Only the strokes of texts are ours alone; everything else belongs to a part.
-        let text = Layer::ALL.iter().flat_map(|x| printed(d, l, *x)).filter(|i| matches!(i.mark, Mark::Text(_))).count();
+        let text = Face::ALL.iter().flat_map(|x| printed(d, l, *x)).filter(|i| matches!(i.mark, Mark::Text(_))).count();
         assert!(text > 100, "{text}");
     }
 }
 
 /// Copper of a net on a layer, as KiCad has it in its areas, without what is drilled away.
-fn filled(read: &Value, net: &str, layer: Layer, holes: &[Polygon]) -> Vec<Polygon> {
+fn filled(b: &BoardSpec, read: &Value, net: &str, layer: Copper, holes: &[Polygon]) -> Vec<Polygon> {
     let all = read["areas"].as_array().unwrap().iter();
-    let own = all.filter(|a| a["net"] == net && a["side"] == format!("{layer:?}").as_str());
+    let own = all.filter(|a| a["net"] == net && a["side"] == called(b, layer).as_str());
     subtract(&own.flat_map(|a| polygons(&a["filled"])).collect::<Vec<_>>(), holes)
 }
 
@@ -357,7 +369,7 @@ fn filling_the_areas_again_changes_hardly_anything() {
         let holes: Vec<Polygon> = copper::holes(d, l).iter().map(|h| h.shape.polygon(1e-3).into()).collect();
         for p in &l.pours {
             let name = &d.nets[p.net].name;
-            let (a, b) = (filled(&old, name, p.layer, &holes), filled(&new, name, p.layer, &holes));
+            let (a, b) = (filled(&d.board, &old, name, p.layer, &holes), filled(&d.board, &new, name, p.layer, &holes));
             let (more, less) = (disputed(d, &subtract(&b, &a)), disputed(d, &subtract(&a, &b)));
             println!("{name} on {:?}: {:.2} mm2, {more:.3} more, {less:.3} less", p.layer, area(&a));
             assert!(more + less < 1e-3 * area(&a), "{more} mm2 more and {less} less");
@@ -371,6 +383,38 @@ fn filling_the_areas_again_changes_hardly_anything() {
     }
 }
 
+/// What the product itself routes on four and on six layers: nothing is missing, ground is
+/// on every layer, and neither check finds anything.
+#[test]
+fn our_own_copper_on_more_layers() {
+    let (one, two) = (&boards()[0], &boards()[1]);
+    let scratch = Scratch::new("own-layers");
+    let mut list = String::new();
+    for (i, ((d, l), layers)) in [(one, 4), (two, 4), (one, 6)].into_iter().enumerate() {
+        let (d, _) = board::pressed(d, l, layers);
+        let l = Layout { texts: l.texts.clone(), ..nihilo_fab::route(&d, l.placements.clone(), 1) };
+        assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
+        let ground = |c: Copper| l.pours.iter().any(|p| p.layer == c && p.net == d.ground && !p.polygons.is_empty());
+        assert!(d.board.coppers().all(ground));
+        let wrong: Vec<_> = nihilo_fab::drc(&d, &l).0.into_iter().filter(|x| x.severity == Severity::Error).map(|x| x.message).collect();
+        // Letters of the source are the business of the placer.
+        assert_eq!(wrong, [""; 0]);
+        if !installed() {
+            continue;
+        }
+        let file = scratch.export(&d, &l, &i.to_string());
+        let read = script("read.py", &[&file]);
+        compare(&d, &l, &read);
+        assert_eq!(read["unconnected"], 0);
+        list += &format!("{}\n", file.display());
+    }
+    if installed() {
+        let boards = scratch.dir.join("boards.txt");
+        std::fs::write(&boards, list).unwrap();
+        assert_eq!(script("check.py", &[&boards]), serde_json::json!([[], [], []]));
+    }
+}
+
 /// Parts that touch each other and the head of a screw are right for both checks, and
 /// wrong for both when they overlap by a hundredth of a millimetre.
 #[test]
@@ -381,12 +425,12 @@ fn courtyards_may_touch() {
     let scratch = Scratch::new("touching");
     let mut list = String::new();
     let mut ours = Vec::new();
-    for (i, (rot_deg, layer)) in [(0.0, Layer::Top), (37.0, Layer::Top), (211.3, Layer::Bottom)].into_iter().enumerate() {
+    for (i, (rot_deg, layer)) in [(0.0, Face::Top), (37.0, Face::Top), (211.3, Face::Bottom)].into_iter().enumerate() {
         for (k, closer) in [0.0, 0.01].into_iter().enumerate() {
             let mut b = bench::bench();
             b.l.tracks.clear();
             // The courtyards are 2 mm wide and end 1 mm below the origin of the part.
-            let one = Placement { part: 0, x_mm: 20.0, y_mm: 15.0, rot_deg, layer };
+            let one = Placement { part: 0, x_mm: 20.0, y_mm: 15.0, rot_deg, face: layer };
             let (x_mm, y_mm) = one.apply((2.0 - closer, 0.0));
             b.l.placements = vec![one, Placement { part: 1, x_mm, y_mm, ..one }];
             let head = one.apply((0.0, -1.0 - 2.5 + closer));

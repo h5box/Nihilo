@@ -15,7 +15,9 @@ fn order(d: &Design, l: &Layout, devices: u32) -> BTreeMap<String, f64> {
     assert!((c.total_usd - c.parts_usd - sum).abs() < 1e-9);
     for x in &c.extras {
         assert!(x.basis.len() > 20 && !x.basis.contains(['|', '\n']), "{x:?}");
-        assert!(x.usd == 0.0 || x.basis.ends_with("prices of 2026-12-23"), "{x:?}");
+        let old =
+            x.what == "bare boards" && d.board.layers == 4 && x.basis.contains("in 2024-03") && x.basis.ends_with("prices of 2024-03");
+        assert!(x.usd == 0.0 || old || x.basis.ends_with("prices of 2026-12-23"), "{x:?}");
         let numbers = |text: &str| {
             let mut all: Vec<String> = text.split(|c: char| !c.is_ascii_digit() && c != '.').map(|n| n.trim_matches('.').into()).collect();
             all.retain(|n| !n.is_empty());
@@ -56,7 +58,7 @@ fn resistors(count: usize, numbers: usize, basic: bool) -> (Design, Layout) {
         x_mm: 3.0 + (i % 25) as f64 * 3.5,
         y_mm: 3.0 + (i / 25) as f64 * 3.5,
         rot_deg: 0.0,
-        layer: Layer::Top,
+        face: Face::Top,
     });
     let l = Layout { placements: placements.collect(), ..Layout::default() };
     (d, l)
@@ -221,6 +223,44 @@ fn large_boards_and_numbers() {
     assert_usd(order(d, l, 4000)["joints by hand"], 3.58 + 32_000.0 * 0.012);
 }
 
+/// What is published about four and six layers comes out again, and everything between is
+/// called an estimate.
+#[test]
+fn boards_of_more_than_two_layers() {
+    let (mut d, l) = resistors(4, 0, true);
+    let bare = |d: &Design, devices: u32| {
+        let c = nihilo_fab::cost(d, &l, 0.0, devices);
+        let x = c.extras.iter().find(|x| x.what == "bare boards").unwrap().clone();
+        (order(d, &l, devices)["bare boards"], x.basis.contains("an estimate") && x.basis_zh.contains("估计值"), c.as_of.unwrap())
+    };
+    let two = [30, 100].map(|n| bare(&d, n).0);
+    d.board.layers = 4;
+    assert_eq!(bare(&d, 5), (7.0, false, "2026-12-23".into()));
+    let (hundred, estimate, day) = bare(&d, 100);
+    assert_usd(hundred, 106.30);
+    assert!(estimate && day == "2024-03");
+    let thirty = bare(&d, 30).0;
+    assert!(two[0] < thirty && thirty < hundred && thirty / 30.0 > hundred / 100.0, "{thirty}");
+    (d.board.layers, d.board.finish) = (6, Finish::Enig);
+    assert_eq!(bare(&d, 5).0, 35.0);
+    d.board.height_mm = 80.0;
+    let (hundred, estimate, _) = bare(&d, 100);
+    assert!(estimate && (670.0..950.0).contains(&hundred), "{hundred}");
+
+    // The Economic service takes the usual build only, and of six layers only green and gold.
+    for (layers, finish, stackup, devices, want) in [
+        (4, Finish::Hasl, None, 50, "Economic"),
+        (4, Finish::Hasl, Some("JLC04161H-7628"), 5, "Economic"),
+        (4, Finish::Hasl, Some("JLC04161H-3313"), 5, "Standard"),
+        (6, Finish::Enig, None, 30, "Economic"),
+        (6, Finish::Enig, None, 31, "Standard"),
+        (6, Finish::Enig, Some("JLC06161H-7628"), 5, "Standard"),
+    ] {
+        (d.board.layers, d.board.finish, d.board.stackup) = (layers, finish, stackup.map(String::from));
+        assert_eq!(service(&d, &l, devices), want, "{layers} layers, {stackup:?}, {devices} pieces");
+    }
+}
+
 /// The table of boards that the cheaper service takes, row by row, and next to it.
 #[test]
 fn which_service() {
@@ -262,15 +302,15 @@ fn which_service() {
         service(&d, &l, 5)
     };
     assert_eq!(with(&|_, _| {}), "Economic");
-    assert_eq!(with(&|_, l| l.placements.iter_mut().for_each(|p| p.layer = Layer::Bottom)), "Economic");
-    assert_eq!(with(&|_, l| l.placements[0].layer = Layer::Bottom), "Standard");
+    assert_eq!(with(&|_, l| l.placements.iter_mut().for_each(|p| p.face = Face::Bottom)), "Economic");
+    assert_eq!(with(&|_, l| l.placements[0].face = Face::Bottom), "Standard");
     assert_eq!(with(&|d, _| d.parts[0].source.standard_only = true), "Standard");
     assert_eq!(with(&|d, _| d.board.width_mm = 501.0), "Standard");
     assert_eq!(with(&|d, _| d.board.height_mm = 9.9), "Standard");
     // What a person fits does not matter to the assembler.
     assert_eq!(
         with(&|d, l| {
-            l.placements[0].layer = Layer::Bottom;
+            l.placements[0].face = Face::Bottom;
             (d.parts[0].source.by_hand, d.parts[0].source.standard_only) = (true, true);
         }),
         "Economic"

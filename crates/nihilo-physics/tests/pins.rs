@@ -25,7 +25,7 @@ fn line(volts: &str, half_way: &str, width_mm: f64, extra: &str) -> (Design, Lay
     ));
     let mut l = Layout::default();
     put(&d, &mut l, &[("a", 10.0, 20.0, 0.0), ("half", 50.0, 20.0, 0.0), ("far", 90.0, 20.0, 0.0)]);
-    l.tracks.push(Track { net: net(&d, "V"), layer: Layer::Top, width_mm, from: (10.0, 20.0), to: (90.0, 20.0) });
+    l.tracks.push(Track { net: net(&d, "V"), layer: Copper(0), width_mm, from: (10.0, 20.0), to: (90.0, 20.0) });
     (d, l)
 }
 
@@ -73,7 +73,7 @@ fn the_densest_copper_counts_in_every_scenario() {
         l.placement(r.part).unwrap().apply((pad.x, pad.y))
     };
     let (from, far, near) = (pad("u.VOUT"), pad("far.A"), pad("near.A"));
-    let track = |width_mm: f64, to: (f64, f64)| Track { net: net(&d, "V"), layer: Layer::Top, width_mm, from, to };
+    let track = |width_mm: f64, to: (f64, f64)| Track { net: net(&d, "V"), layer: Copper(0), width_mm, from, to };
     l.tracks = vec![track(0.8, far), track(0.15, near)];
     let run = |path: &str, amps: f64| {
         let mut run = quiet_run(&d, 1.0);
@@ -92,7 +92,7 @@ fn the_densest_copper_counts_in_every_scenario() {
     assert_eq!(both.at, pin(&d, "far.A"));
     assert!(hot(both), "the hot track is forgotten");
     let (layer, x, y) = both.dense_at.unwrap();
-    assert!(layer == Layer::Top && nihilo_geom::point_segment((x, y), from, near) < 0.2, "({x}, {y}) is not on the hot track");
+    assert!(layer == CopperName::Top && nihilo_geom::point_segment((x, y), from, near) < 0.2, "({x}, {y}) is not on the hot track");
 }
 
 /// A regulator may make a little less than its nominal voltage. Together with the copper
@@ -136,7 +136,7 @@ fn beside_a_heater(width_mm: f64, least: f64) -> (Design, Layout) {
     };
     let (out, vdd, a) = (pad("u.VOUT"), pad("lamp.VDD"), pad("heater.A"));
     for (from, to) in [(out, vdd), (vdd, a)] {
-        l.tracks.push(Track { net: net(&d, "V"), layer: Layer::Top, width_mm, from, to });
+        l.tracks.push(Track { net: net(&d, "V"), layer: Copper(0), width_mm, from, to });
     }
     (d, l)
 }
@@ -264,7 +264,7 @@ fn joined(d: &Design, l: &mut Layout, width_mm: f64, ends: &[&str]) {
     };
     let points: Vec<_> = ends.iter().map(|p| pad(p)).collect();
     for to in &points[1..] {
-        l.tracks.push(Track { net: net(d, "SW"), layer: Layer::Top, width_mm, from: points[0], to: *to });
+        l.tracks.push(Track { net: net(d, "SW"), layer: Copper(0), width_mm, from: points[0], to: *to });
     }
 }
 

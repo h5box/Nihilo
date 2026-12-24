@@ -18,7 +18,7 @@ const MILLED_MM: f64 = 0.2;
 pub fn clashes(d: &Design, l: &Layout, out: &mut Diags) {
     for (a, b, clash) in place::clashes(d, &l.placements) {
         let (one, at) = (&d.parts[a], l.placement(a).expect("clashes are between placed parts"));
-        let place = spot((at.x_mm, at.y_mm), Some(at.layer));
+        let place = spot((at.x_mm, at.y_mm), Some(at.face.into()));
         let text = match b {
             Some(b) => format!("{} at {place} and {} {clash}", one.path, d.parts[b].path),
             None => format!("{} at {place} {clash}", one.path),
@@ -41,7 +41,7 @@ pub fn wishes(d: &Design, l: &Layout, out: &mut Diags) {
     let misses = place::misses(d, l);
     for &(part, hint, by) in &misses {
         let (p, at) = (&d.parts[part], l.placement(part).expect("only placed parts miss a wish"));
-        let place = spot((at.x_mm, at.y_mm), Some(at.layer));
+        let place = spot((at.x_mm, at.y_mm), Some(at.face.into()));
         let text = match p.hints[hint] {
             PlacementHint::Bottom => format!("{} at {place} is not on the solder side, as the source asks", p.path),
             ref h => format!("{} at {place} misses its place by {} mm: {}", p.path, short(by), wish(d, h)),
@@ -55,7 +55,7 @@ pub fn wishes(d: &Design, l: &Layout, out: &mut Diags) {
     for diag in l.placements.iter().filter(|p| !misplaced(p.part)).filter_map(|p| shut(d, p)) {
         out.push(diag);
     }
-    for p in l.placements.iter().filter(|p| p.layer == Layer::Bottom && !d.is_below(p.part)) {
+    for p in l.placements.iter().filter(|p| p.face == Face::Bottom && !d.is_below(p.part)) {
         let part = &d.parts[p.part];
         let text = format!("{} at {} is on the solder side, which nobody asked for", part.path, spot((p.x_mm, p.y_mm), None));
         let help = format!("put it on the component side, or write `place {} bottom`", part.path);
@@ -71,7 +71,8 @@ fn shut(d: &Design, p: &Placement) -> Option<Diag> {
         Some(inside) => format!("ends {} mm inside", short(inside)),
         None => "faces none".into(),
     };
-    let text = format!("{} at {} has to reach through an edge of the board but {what}", part.path, spot((p.x_mm, p.y_mm), Some(p.layer)));
+    let text =
+        format!("{} at {} has to reach through an edge of the board but {what}", part.path, spot((p.x_mm, p.y_mm), Some(p.face.into())));
     let help = format!("write `place {} edge` and the side, or leave the place to the compiler", part.path);
     Some(Diag::error("F021", text).about(part.path.clone()).at_opt(part.origin.as_ref()).help(help))
 }
@@ -114,8 +115,8 @@ fn wish(d: &Design, h: &PlacementHint) -> String {
 /// somebody looks for with a soldering iron in the hand.
 pub fn texts(d: &Design, l: &Layout, out: &mut Diags) {
     for t in &d.board.texts {
-        let layer = surface::text_layer(d, l, t);
-        let same: Vec<&SilkText> = l.texts.iter().filter(|x| x.text == t.text && x.layer == layer).collect();
+        let layer = surface::text_face(d, l, t);
+        let same: Vec<&SilkText> = l.texts.iter().filter(|x| x.text == t.text && x.face == layer).collect();
         let mut help = "print it where the source puts it".to_string();
         let complaint = match (t.place, same.first()) {
             (TextPlace::Near { part, pin }, None) => {
@@ -151,18 +152,18 @@ pub fn texts(d: &Design, l: &Layout, out: &mut Diags) {
     }
     for p in &l.placements {
         let part = &d.parts[p.part];
-        if part.source.by_hand && !l.texts.iter().any(|t| t.text == part.refdes && t.layer == p.layer) {
-            let text = format!("{} is soldered by hand, and its designator {} is not printed on {}", part.path, part.refdes, side(p.layer));
+        if part.source.by_hand && !l.texts.iter().any(|t| t.text == part.refdes && t.face == p.face) {
+            let text = format!("{} is soldered by hand, and its designator {} is not printed on {}", part.path, part.refdes, side(p.face));
             let help = "somebody fits it by hand and cannot find its place on the board: leave room for the letters beside it, or make the board larger";
             out.push(Diag::note("F021", text).about(part.path.clone()).at_opt(part.origin.as_ref()).help(help));
         }
     }
 }
 
-fn side(layer: Layer) -> &'static str {
+fn side(layer: Face) -> &'static str {
     match layer {
-        Layer::Top => "the component side",
-        Layer::Bottom => "the solder side",
+        Face::Top => "the component side",
+        Face::Bottom => "the solder side",
     }
 }
 

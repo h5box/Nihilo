@@ -30,7 +30,7 @@ const PAD_TO_PAD_MM: f64 = DesignRules::PAD_TO_PAD_MM;
 pub fn copper(s: &Scene, out: &mut Faults) {
     type Found = Vec<([Side; 2], Fault)>;
     let (mut touching, mut close) = (Found::new(), Found::new());
-    for layer in Layer::ALL {
+    for layer in s.d.board.coppers() {
         pairs(&s.copper[layer.index()], s.d.board.rules.clearance_mm.max(PAD_TO_PAD_MM), |a, b| {
             if s.related(a, b) {
                 return;
@@ -63,7 +63,7 @@ fn clearance(s: &Scene, a: &Copper, b: &Copper) -> f64 {
     if surface(a) && surface(b) { must.max(PAD_TO_PAD_MM) } else { must }
 }
 
-fn between(s: &Scene, a: &Copper, b: &Copper, (gap, must): (Gap, f64), layer: Layer) -> Fault {
+fn between(s: &Scene, a: &Copper, b: &Copper, (gap, must): (Gap, f64), layer: nihilo_ir::Copper) -> Fault {
     let (one, other) = (s.name(a), s.name(b));
     let mut owners = vec![s.owner(a), s.owner(b)];
     owners.sort_unstable();
@@ -73,7 +73,7 @@ fn between(s: &Scene, a: &Copper, b: &Copper, (gap, must): (Gap, f64), layer: La
         owners,
         text: format!("{one} is {} mm from {other}", short(gap.mm)),
         at: gap.at,
-        layer: Some(layer),
+        layer: Some(s.d.board.copper_name(layer)),
         mm: Some((gap.mm, must)),
         help: format!("move one of them {} mm away", short(must - gap.mm)),
         subject: [s.subject(a), s.subject(b)].concat(),
@@ -97,11 +97,17 @@ fn order(c: &Copper) -> u8 {
 /// Copper keeps away from holes that are not its own: the drill wanders.
 pub fn holes(s: &Scene, out: &mut Faults) {
     let r = &s.d.board.rules;
-    let must = r.hole_clearance_mm;
     let grid = grid(s.holes.iter().map(|h| h.shape.bounds()));
-    for layer in Layer::ALL {
+    for layer in s.d.board.coppers() {
+        let inside = s.d.board.face(layer).is_none();
+        let around = |h: &Hole| match h.origin {
+            Origin::Pad(..) if inside && h.plated => r.hole_clearance_mm.max(DesignRules::INNER_TO_PAD_HOLE_MM),
+            _ => r.hole_clearance_mm,
+        };
+        let widest = if inside { r.hole_clearance_mm.max(DesignRules::INNER_TO_PAD_HOLE_MM) } else { r.hole_clearance_mm };
         for c in &s.copper[layer.index()] {
-            for h in grid.near(&c.bounds.grown(must)).into_iter().map(|i| &s.holes[i]) {
+            for h in grid.near(&c.bounds.grown(widest)).into_iter().map(|i| &s.holes[i]) {
+                let must = around(h);
                 if own(s, h, c) {
                     continue;
                 }
@@ -118,7 +124,7 @@ pub fn holes(s: &Scene, out: &mut Faults) {
                         false => format!("{} is {} mm from {}", s.name(c), short(gap.mm), s.hole_name(h)),
                     },
                     at: gap.at,
-                    layer: Some(layer),
+                    layer: Some(s.d.board.copper_name(layer)),
                     mm: Some((gap.mm, must)),
                     help: format!("move the copper {} mm away", short(must - gap.mm)),
                     subject: [s.subject(c), s.hole_subject(h)].concat(),
@@ -140,7 +146,7 @@ fn own(s: &Scene, h: &Hole, c: &Copper) -> bool {
 
 /// Whether the pad around a hole is too close to the copper itself, which is said
 /// elsewhere.
-fn too_close_already(s: &Scene, h: &Hole, c: &Copper, layer: Layer) -> bool {
+fn too_close_already(s: &Scene, h: &Hole, c: &Copper, layer: nihilo_ir::Copper) -> bool {
     let around = s.copper[layer.index()].iter().find(|x| match (h.origin, x.what) {
         (Origin::Pad(p, i), What::Pad(q, k)) => (p, i) == (q, k),
         (Origin::Via(i), What::Via(k)) => i == k,
@@ -152,7 +158,7 @@ fn too_close_already(s: &Scene, h: &Hole, c: &Copper, layer: Layer) -> bool {
 /// Copper keeps away from the edge: the mill that cuts it wanders.
 pub fn edge(s: &Scene, out: &mut Faults) {
     let (b, must) = (&s.d.board, s.d.board.rules.edge_mm);
-    for layer in Layer::ALL {
+    for layer in s.d.board.coppers() {
         for c in &s.copper[layer.index()] {
             let Some((is, at)) = shallowest(b, c.corners()).filter(|x| x.0 < must - EPS_MM) else { continue };
             out.add(Fault {
@@ -164,7 +170,7 @@ pub fn edge(s: &Scene, out: &mut Faults) {
                     false => format!("{} is {} mm from the edge of the board", s.name(c), short(is)),
                 },
                 at,
-                layer: Some(layer),
+                layer: Some(s.d.board.copper_name(layer)),
                 mm: Some((is, must)),
                 help: format!("move it {} mm inwards", short(must - is)),
                 subject: s.subject(c),

@@ -47,9 +47,18 @@ fn agrees(difference: &Value) -> bool {
 /// Function and polarity of every layer as docs/FAB.md wants them.
 fn assert_attributes(d: &Design, seen: &Value) {
     let name = nihilo_fab::file_name(d);
-    for (kind, function, polarity) in [
-        ("GTL", json!(["Copper", "L1", "Top"]), Some("Positive")),
-        ("GBL", json!(["Copper", "L2", "Bot"]), Some("Positive")),
+    let copper = d.board.coppers().map(|c| {
+        let (kind, last) = (copper_kind(d, c), d.board.layers - 1);
+        let place = if c.0 == 0 {
+            "Top"
+        } else if c.0 == last {
+            "Bot"
+        } else {
+            "Inr"
+        };
+        (kind, json!(["Copper", format!("L{}", c.0 + 1), place]), Some("Positive"))
+    });
+    let others = [
         ("GTS", json!(["Soldermask", "Top"]), Some("Negative")),
         ("GBS", json!(["Soldermask", "Bot"]), Some("Negative")),
         ("GTO", json!(["Legend", "Top"]), Some("Positive")),
@@ -57,14 +66,16 @@ fn assert_attributes(d: &Design, seen: &Value) {
         ("GTP", json!(["Paste", "Top"]), Some("Positive")),
         ("GBP", json!(["Paste", "Bot"]), Some("Positive")),
         ("GKO", json!(["Profile", "NP"]), None),
-    ] {
+    ];
+    for (kind, function, polarity) in copper.chain(others.map(|(kind, function, polarity)| (kind.into(), function, polarity))) {
         let said = &seen[format!("{name}.{kind}")]["attributes"];
         assert_eq!(said[".FileFunction"], function, "{kind}");
         assert_eq!(said.get(".FilePolarity"), polarity.map(|p| json!([p])).as_ref(), "{kind}");
         assert_eq!(said[".SameCoordinates"], json!([]), "{kind}");
         assert_eq!(said[".Part"], json!(["Single"]), "{kind}");
     }
-    for (kind, function) in [("PTH", "Plated,1,2,PTH"), ("NPTH", "NonPlated,1,2,NPTH")] {
+    let last = d.board.layers;
+    for (kind, function) in [("PTH", format!("Plated,1,{last},PTH")), ("NPTH", format!("NonPlated,1,{last},NPTH"))] {
         let said = seen[format!("{name}-{kind}.drl")]["attributes"].as_array().unwrap();
         assert!(said.contains(&json!(format!("TF.FileFunction,{function}"))), "{kind}: {said:?}");
         assert!(said.contains(&json!("TF.SameCoordinates")), "{kind}: {said:?}");
@@ -74,7 +85,7 @@ fn assert_attributes(d: &Design, seen: &Value) {
 /// What the copper says about pins and nets, piece by piece.
 fn assert_pins(d: &Design, l: &Layout, seen: &Value) {
     let name = nihilo_fab::file_name(d);
-    for (layer, kind) in [(Layer::Top, "GTL"), (Layer::Bottom, "GBL")] {
+    for (layer, kind) in d.board.coppers().map(|c| (c, copper_kind(d, c))) {
         let mut want: Vec<(String, (f64, f64))> = Vec::new();
         for p in pieces(d, l, layer) {
             let net = p.net.map(|n| d.nets[n].name.clone());
@@ -175,6 +186,19 @@ fn turned_parts_on_both_sides() {
     assert_board("lantern", d, l, STEP_MM);
 }
 
+/// Ground inside, and every hole goes through it.
+#[test]
+fn four_and_six_layers() {
+    for layers in [4, 6] {
+        let (d, l) = pressed(&sentinel_board().0, &sentinel_board().1, layers);
+        assert_eq!(l.pours.len(), usize::from(layers));
+        assert_board(&format!("sentinel-{layers}"), &d, &l, STEP_MM);
+        let (d, l) = pressed(&lantern_board().0, &lantern_board().1, layers);
+        assert_board(&format!("lantern-{layers}"), &d, &l, STEP_MM);
+        assert_eq!(read_back(&format!("circuit-{layers}"), &d, &l).unwrap_or_else(|| circuit(&d)), circuit(&d));
+    }
+}
+
 /// Boards that somebody will want one day, and that make programs stumble.
 fn odd_boards() -> Vec<(&'static str, Design, Layout)> {
     let mut out = Vec::new();
@@ -191,7 +215,7 @@ fn odd_boards() -> Vec<(&'static str, Design, Layout)> {
     let part = lonely.part_by_path("j").unwrap();
     lonely.parts[part].pins.fill(None);
     lonely.nets.clear();
-    let at = Placement { part, x_mm: 10.0, y_mm: 9.5, rot_deg: 90.0, layer: Layer::Top };
+    let at = Placement { part, x_mm: 10.0, y_mm: 9.5, rot_deg: 90.0, face: Face::Top };
     out.push(("lonely", lonely, Layout { placements: vec![at], ..Layout::default() }));
     // Names that would break the format if they were written as they are.
     let (mut named, l) = lantern_board().clone();
@@ -306,7 +330,7 @@ fn circuit_read_back() {
     let pads: Vec<_> = l.placement(mcu).unwrap().pads(d.footprint(mcu)).filter_map(|(p, at, _)| Some((d.pad_net(mcu, p)?, at))).collect();
     let (a, b) = pads.windows(2).map(|w| (w[0], w[1])).find(|(a, b)| a.0 != b.0).unwrap();
     let mut shorted = l.clone();
-    shorted.tracks.push(Track { net: a.0, layer: Layer::Top, width_mm: 0.2, from: a.1, to: b.1 });
+    shorted.tracks.push(Track { net: a.0, layer: Copper(0), width_mm: 0.2, from: a.1, to: b.1 });
     let seen = read_back("circuit-shorted", d, &shorted).unwrap();
     let of = |net: NetId| circuit(d).into_iter().find(|p| p[0][2] == d.nets[net].name).unwrap();
     let mut both = [of(a.0), of(b.0)].concat();

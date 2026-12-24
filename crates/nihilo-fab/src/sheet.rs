@@ -142,12 +142,21 @@ impl<'a> Sheet<'a> {
         let b = &self.d.board;
         p.say(format!(
             "Open <https://cart.jlcpcb.com/quote>, sign in, and add the file `electronics/{}-gerber.zip` as it is. The page reads \
-             layers and size from it and must come to **2 layers** and **{} x {} mm**. Then open the viewer on the page and compare:",
+             layers and size from it and must come to **{} layers** and **{} x {} mm**. Then open the viewer on the page and compare:",
             self.file,
+            b.layers,
             number(b.width_mm),
             number(b.height_mm)
         ));
         let mut rows: Vec<[String; 2]> = Vec::new();
+        if b.layers > 2 {
+            let order = b.coppers().map(|c| match b.face(c) {
+                Some(Face::Top) => "`.GTL`".to_string(),
+                Some(Face::Bottom) => "`.GBL`".into(),
+                None => format!("`.G{}`", c.index()),
+            });
+            rows.push(["order of the copper".into(), format!("{}, from the top down", order.collect::<Vec<_>>().join(", "))]);
+        }
         let mut words: Vec<String> = Vec::new();
         for text in &b.texts {
             let word = format!("\"{}\"", text.text);
@@ -156,13 +165,13 @@ impl<'a> Sheet<'a> {
             }
         }
         if !words.is_empty() {
-            rows.push([side_name(Layer::Top).into(), format!("the words {} can be read, they are not mirrored", words.join(", "))]);
+            rows.push([side_name(Face::Top).into(), format!("the words {} can be read, they are not mirrored", words.join(", "))]);
         }
-        for side in Layer::ALL {
+        for side in Face::ALL {
             let bare = self
                 .d
                 .real_parts()
-                .filter(|(id, _)| self.d.def(*id).class == PartClass::TestPoint && self.l.placement(*id).is_some_and(|p| p.layer == side));
+                .filter(|(id, _)| self.d.def(*id).class == PartClass::TestPoint && self.l.placement(*id).is_some_and(|p| p.face == side));
             let mut bare: Vec<&str> = bare.map(|(_, p)| p.refdes.as_str()).collect();
             bare.sort_by_key(|r| natural(r));
             if !bare.is_empty() {
@@ -207,7 +216,7 @@ impl<'a> Sheet<'a> {
             false => format!("the one for holes of {} mm in {} mm; it costs extra", number(hole), number(pad)),
         };
         p.say("Choose this, and leave every field that is not in the table as it is.");
-        let rows = [
+        let mut rows = vec![
             ("Base Material", "FR-4".into()),
             ("Layers", b.layers.to_string()),
             ("Dimensions", format!("{} x {} mm", number(b.width_mm), number(b.height_mm))),
@@ -225,7 +234,16 @@ impl<'a> Sheet<'a> {
             ("Mark on PCB", "Remove Mark".into()),
             ("Electrical Test", "Flying Probe Fully Test".into()),
         ];
-        p.table(["field", "choose"], rows.map(|(field, value)| [field.into(), value]));
+        if let Some(build) = b.pressed() {
+            let at = rows.iter().position(|r| r.0 == "Outer Copper Weight").map_or(rows.len(), |i| i + 1);
+            let named = match b.is_usual_build() {
+                true => format!("no requirement. That is {}, which this board is made for", build.name),
+                false => format!("**{}**. The distances between the layers were chosen for a reason", build.name),
+            };
+            rows.splice(at..at, [("Inner Copper Weight", "0.5 oz".into()), ("Stack-up, or impedance control", named)]);
+        }
+        let rows: Vec<[String; 2]> = rows.into_iter().map(|(field, value)| [field.into(), value]).collect();
+        p.table(["field", "choose"], rows);
         match self.narrowest_web() {
             Some((mm, whose)) => {
                 p.say(format!(
@@ -242,7 +260,7 @@ impl<'a> Sheet<'a> {
     /// pads it is.
     fn narrowest_web(&self) -> Option<(f64, String)> {
         let mut found: Option<(f64, [Origin; 2])> = None;
-        for layer in Layer::ALL {
+        for layer in Face::ALL {
             let all = openings(self.d, self.l, layer);
             let near: Vec<Rect> = all.iter().map(|o| o.shape.bounds().grown(PLAIN_WEB_MM / 2.0)).collect();
             for (i, a) in all.iter().enumerate() {
@@ -265,8 +283,8 @@ impl<'a> Sheet<'a> {
     fn assembly(&self, a: &Assembly<'a>, p: &mut Page) {
         p.say("Boards and parts are ordered together, so do not pay yet. Further down on the same page, switch **PCB Assembly** on and choose:");
         let side = match a.sides[..] {
-            [Layer::Top] => "Top Side",
-            [Layer::Bottom] => "Bottom Side",
+            [Face::Top] => "Top Side",
+            [Face::Bottom] => "Bottom Side",
             _ => "Both Sides",
         };
         let mut rows = vec![
@@ -402,7 +420,7 @@ impl<'a> Sheet<'a> {
             "Every part must lie on its pads, and its pin 1 or cathode must be where the table says. There our own printing has a round \
              dot. The place of a part is shown when the pointer rests on it.",
         );
-        if a.sides.contains(&Layer::Bottom) {
+        if a.sides.contains(&Face::Bottom) {
             p.say("On the solder side, left and right are meant as you see them when you look at that side.");
         }
         let (plain, directed): (Vec<Placed>, Vec<Placed>) = a.placed.iter().partition(|p| self.has_no_direction(p));
@@ -438,7 +456,7 @@ impl<'a> Sheet<'a> {
 
     fn look(&self, p: &Placed) -> [String; 5] {
         let (x, y, rot) = p.listed();
-        let side = if p.at.layer == Layer::Bottom { ", solder side" } else { "" };
+        let side = if p.at.face == Face::Bottom { ", solder side" } else { "" };
         let mind = p.part.source.look_for.as_ref().map_or(String::new(), |more| format!("; {more}"));
         let what = comment(p.part, self.d.def(p.id));
         [p.part.refdes.clone(), what, format!("{x:.2}, {y:.2}{side}"), number(rot), self.direction(p) + &mind]
@@ -450,7 +468,7 @@ impl<'a> Sheet<'a> {
         // As seen from the side the part is on.
         let seen = |from: (f64, f64), to: (f64, f64)| {
             let (a, b) = (p.at.apply(from), p.at.apply(to));
-            (if p.at.layer == Layer::Bottom { a.0 - b.0 } else { b.0 - a.0 }, b.1 - a.1)
+            (if p.at.face == Face::Bottom { a.0 - b.0 } else { b.0 - a.0 }, b.1 - a.1)
         };
         if let Some(e) = &f.edge {
             let faces = match e.faces {
@@ -629,7 +647,7 @@ impl<'a> Sheet<'a> {
 
     fn solder(&self, id: PartId) -> String {
         let (d, f, body) = (self.d, self.d.footprint(id), self.d.body(id));
-        let side = self.l.placement(id).map_or(place::layer(d, id), |p| p.layer);
+        let side = self.l.placement(id).map_or(place::face(d, id), |p| p.face);
         let mut out = format!("**{}**, {}: it goes on the {}", d.parts[id].refdes, d.def(id).brief, side_name(side));
         if let Some(pad) = self.marked(id) {
             out += &format!(", {} at the printed dot", self.pin_name(id, pad));
@@ -666,7 +684,7 @@ impl<'a> Sheet<'a> {
         open.push(format!(
             "The prices. They were read from public lists on {AS_OF} and added up; the factory has not been asked about this board."
         ));
-        if ![5, 10, 30, 100].contains(&o.boards) || b.width_mm.max(b.height_mm) > 100.0 {
+        if b.layers == 2 && (![5, 10, 30, 100].contains(&o.boards) || b.width_mm.max(b.height_mm) > 100.0) {
             open.push(
                 "The price of the bare boards. It lies between or beyond those that were read: 5, 10, 30 and 100 boards of 100 x 100 mm."
                     .into(),
@@ -698,6 +716,13 @@ impl<'a> Sheet<'a> {
             let round = |part: PartId, i: usize| d.footprint(part).pads[i].drill.is_none_or(|(w, h)| w == h);
             !h.plated && matches!(h.origin, Origin::Pad(part, i) if !round(part, i))
         };
+        if d.board.layers > 2 {
+            open.push(
+                "How the page calls the fields for the layers inside, and what boards with more than two layers cost. Nobody has ordered \
+                 one with this sheet yet, and the bill above is an estimate."
+                    .into(),
+            );
+        }
         if holes(d, self.l).iter().any(bare_slot) {
             open.push("The slots without copper. They are in the drill file, but the factory asks for them in the outline. Look for them in its viewer.".into());
         }
@@ -721,7 +746,7 @@ impl<'a> Sheet<'a> {
                 designators(&unseen, ", ")
             ));
         }
-        let aside = |p: &&Placed| p.at.layer == Layer::Bottom && p.part.source.cpl.is_some_and(|c| (c.x_mm, c.y_mm) != (0.0, 0.0));
+        let aside = |p: &&Placed| p.at.face == Face::Bottom && p.part.source.cpl.is_some_and(|c| (c.x_mm, c.y_mm) != (0.0, 0.0));
         let below: Vec<Placed> = a.placed.iter().filter(aside).copied().collect();
         if !below.is_empty() {
             open.push(format!(
@@ -795,10 +820,10 @@ fn towards((x, y): (f64, f64)) -> &'static str {
     }
 }
 
-fn side_name(side: Layer) -> &'static str {
+fn side_name(side: Face) -> &'static str {
     match side {
-        Layer::Top => "component side",
-        Layer::Bottom => "solder side",
+        Face::Top => "component side",
+        Face::Bottom => "solder side",
     }
 }
 

@@ -10,7 +10,7 @@ use crate::search::turn;
 use crate::tables::Listed;
 use crate::values;
 use nihilo_geom::{Point, Rect};
-use nihilo_ir::{Body, Footprint, Layer, Pad, PadKind, PartClass, PartDef, PinDef, PinKind, Ratings, RectMm, Sourcing, sin_cos_deg};
+use nihilo_ir::{Body, Face, Footprint, Pad, PadKind, PartClass, PartDef, PinDef, PinKind, Ratings, RectMm, Sourcing, sin_cos_deg};
 use std::collections::BTreeMap;
 
 /// Where a part of a new type stands. The type is drawn as seen from there.
@@ -18,7 +18,7 @@ use std::collections::BTreeMap;
 pub struct Frame {
     pub at: Point,
     pub rot: f64,
-    pub layer: Layer,
+    pub layer: Face,
 }
 
 impl Frame {
@@ -27,13 +27,13 @@ impl Frame {
         let (s, c) = sin_cos_deg(self.rot);
         let d = (p.0 - self.at.0, p.1 - self.at.1);
         let (x, y) = (c * d.0 + s * d.1, c * d.1 - s * d.0);
-        (if self.layer == Layer::Bottom { -x } else { x }, y)
+        (if self.layer == Face::Bottom { -x } else { x }, y)
     }
 }
 
 /// A frame for pads: the angle of the list if the pads lie along it, else theirs.
 pub fn frame(lands: &[&Land], at: Option<Point>, rot: Option<f64>) -> Frame {
-    let layer = lands.iter().find(|l| l.hole.is_none()).map_or(Layer::Top, |l| l.layer);
+    let layer = lands.iter().find(|l| l.hole.is_none()).map_or(Face::Top, |l| l.layer);
     let own = direction(lands);
     let rot = match rot {
         Some(rot) if (turn(own, rot) + 45.0).rem_euclid(90.0) - 45.0 < 0.6 && (turn(own, rot) + 45.0).rem_euclid(90.0) - 45.0 > -0.6 => rot,
@@ -490,7 +490,7 @@ mod tests {
             let land = |(i, p): (usize, &Point)| {
                 let shape = if square == Some(i) { PadShape::Rect } else { PadShape::Circle };
                 let form = Measured { shape, w: 1.6, h: 1.6, rot: 0.0, error: 0.0 };
-                Land { at: *p, layer: Layer::Top, hole: Some(i), ring: Vec::new(), form, net: None, paste: false, label: Label::default() }
+                Land { at: *p, layer: Face::Top, hole: Some(i), ring: Vec::new(), form, net: None, paste: false, label: Label::default() }
             };
             let lands: Vec<Land> = points.iter().enumerate().map(land).collect();
             counted(&lands.iter().collect::<Vec<_>>(), &points, None).concat()

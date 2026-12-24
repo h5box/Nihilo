@@ -22,9 +22,9 @@ fn everything() -> Bench {
     b.via(G, 15.0, G);
     b.via(G, 25.0, G);
     let hole = vec![(17.0, 12.5), (17.0, 13.5), (19.0, 13.5), (19.0, 12.5)];
-    b.pour(G, Layer::Bottom, vec![Polygon { outer: rect(12.0, 11.0, 28.0, 15.0).outer, holes: vec![hole] }]);
-    b.pour(G, Layer::Top, vec![rect(12.0, 12.0, 14.0, 14.0), rect(21.0, 12.0, 24.0, 14.0)]);
-    b.l.texts.push(SilkText { text: "OK".into(), layer: Layer::Top, x_mm: 20.0, y_mm: 15.0, rot_deg: 0.0 });
+    b.pour(G, Face::Bottom, vec![Polygon { outer: rect(12.0, 11.0, 28.0, 15.0).outer, holes: vec![hole] }]);
+    b.pour(G, Face::Top, vec![rect(12.0, 12.0, 14.0, 14.0), rect(21.0, 12.0, 24.0, 14.0)]);
+    b.l.texts.push(SilkText { text: "OK".into(), face: Face::Top, x_mm: 20.0, y_mm: 15.0, rot_deg: 0.0 });
     b
 }
 
@@ -89,7 +89,7 @@ fn names_that_mean_nothing() {
         ("a net that does not exist", |l| l.pours[0].net = 4),
         ("a net that does not exist", |l| l.unrouted.push(Unrouted { net: 7, from: (1.0, 1.0), to: (2.0, 2.0) })),
         ("a part that is not on this board", |l| {
-            l.placements.push(Placement { part: 12, x_mm: 5.0, y_mm: 5.0, rot_deg: 0.0, layer: Layer::Top })
+            l.placements.push(Placement { part: 12, x_mm: 5.0, y_mm: 5.0, rot_deg: 0.0, face: Face::Top })
         }),
         ("a part that is placed twice", |l| l.placements.insert(1, Placement { x_mm: 20.0, ..l.placements[0] })),
         ("a part without a place", |l| l.placements.truncate(1)),
@@ -144,8 +144,8 @@ fn areas_that_overlap_or_touch_are_one() {
     // Two areas side by side: joined by the seam, though each alone is too small to reach.
     let mut b = bench();
     b.cut(S);
-    b.pour(S, Layer::Top, vec![rect(9.9, S - 0.5, 20.0, S + 0.5)]);
-    b.pour(S, Layer::Top, vec![rect(20.0, S - 0.5, 30.1, S + 0.5)]);
+    b.pour(S, Face::Top, vec![rect(9.9, S - 0.5, 20.0, S + 0.5)]);
+    b.pour(S, Face::Top, vec![rect(20.0, S - 0.5, 30.1, S + 0.5)]);
     b.is_right();
     b.l.pours[1].polygons = vec![rect(20.01, S - 0.5, 30.1, S + 0.5)];
     b.is_wrong("F015");
@@ -163,7 +163,7 @@ fn sieve(web: f64, many: usize) -> Bench {
         .map(|c| Shape::disc(c, 0.6).polygon(0.001).into())
         .collect();
     let plate = rect(1.0, 1.0, 99.0, 79.0);
-    b.pour(G, Layer::Bottom, subtract(&[plate], &holes));
+    b.pour(G, Face::Bottom, subtract(&[plate], &holes));
     b
 }
 
@@ -190,7 +190,7 @@ fn boards_with_hardly_anything_on_them() {
     let mut alone = one.clone();
     alone.nets.clear();
     alone.parts[0].pins.fill(None);
-    let place = Placement { part: 0, x_mm: 10.0, y_mm: 5.0, rot_deg: 90.0, layer: Layer::Top };
+    let place = Placement { part: 0, x_mm: 10.0, y_mm: 5.0, rot_deg: 90.0, face: Face::Top };
     let placed = Layout { placements: vec![place], ..Layout::default() };
     assert!(drc(&alone, &placed).0.is_empty(), "{}", drc(&alone, &placed).render(&Default::default()));
     assert_eq!(drc(&alone, &empty).0.iter().map(|x| x.code.as_str()).collect::<Vec<_>>(), ["F003"]);
@@ -225,7 +225,7 @@ fn garbled(good: &Bench, r: &mut Random) -> Layout {
             4 => l.placements.extend_from_within(..1),
             5 => l.placements.reverse(),
             6 => l.tracks.iter_mut().for_each(|t| t.net = (t.net + 1) % 5),
-            7 => l.placements.iter_mut().for_each(|p| p.layer = p.layer.other()),
+            7 => l.placements.iter_mut().for_each(|p| p.face = p.face.other()),
             _ => {}
         }
     }

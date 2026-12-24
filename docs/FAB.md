@@ -32,20 +32,23 @@ fails, an attack that is not tolerated: no package.
 Coordinates are those of the layout: millimetres, lower-left corner of the board at
 (0, 0), y up, the same in all files, bottom layers not mirrored.
 
-**Gerber.** RS-274X, format 4.6, metric. All nine files are always written. A bottom
+**Gerber.** RS-274X, format 4.6, metric. A board of two layers has nine files, and
+all of them are always written. A bottom
 mask left out because nothing sits there would come back as a board covered with
 mask, test points included. An image with nothing on it still defines one aperture:
 gerbv takes a file without any for a broken one.
 
 | file | content | `TF.FileFunction` | polarity |
 |---|---|---|---|
-| `.GTL` `.GBL` | copper | `Copper,L1,Top` `Copper,L2,Bot` | Positive |
+| `.GTL` `.GBL` | copper outside | `Copper,L1,Top` `Copper,Ln,Bot` | Positive |
+| `.G1` `.G2` .. | copper inside, from the component side down | `Copper,L2,Inr` `Copper,L3,Inr` .. | Positive |
 | `.GTS` `.GBS` | openings in the solder mask | `Soldermask,Top` `Soldermask,Bot` | Negative |
 | `.GTO` `.GBO` | silkscreen | `Legend,Top` `Legend,Bot` | Positive |
 | `.GTP` `.GBP` | solder paste | `Paste,Top` `Paste,Bot` | Positive |
 | `.GKO` | outline | `Profile,NP` | - |
 
-The attribute wins over the file name, so it has to be right. Attributes are written as
+The factory reads the order of the layers inside from these names. The attribute wins over
+the file name, so it has to be right. Attributes are written as
 comments, `G04 #@! TF.FileFunction,...*`, which by the standard (5.1.1) mean the same as
 commands and which readers that do not know them pass over. Copper says what each piece
 is, a pad also its part, pin and net; `.SameCoordinates` stands in every file. No file
@@ -60,7 +63,7 @@ top of all areas, pads as one aperture each, turned ones too.
 
 **Drill.** Excellon 2, `METRIC`, with decimal point, absolute, diameters of the
 finished hole. `<name>-PTH.drl` has vias, plated holes and plated slots,
-`<name>-NPTH.drl` everything unplated. A slot is `X..Y..G85X..Y..` between the centres
+`<name>-NPTH.drl` everything unplated. Every hole goes through all layers. A slot is `X..Y..G85X..Y..` between the centres
 of its two round ends, length minus width apart, with the width as tool. Vias and leads
 have tools of their own even where the diameters are the same: the factory allows them
 different tolerances.
@@ -76,7 +79,7 @@ different tolerances.
   outline, lines are at least 0.15 mm wide and letters 1 mm high. A pin-1 dot must
   not be cut: when it contradicts the placement list, the factory believes the dot.
 
-**Archive.** `<name>-gerber.zip` holds the nine Gerber and the two drill files and
+**Archive.** `<name>-gerber.zip` holds the Gerber and the two drill files and
 nothing else. Names consist of letters, digits, `-`, `_` and `.`: anything else in the
 name of the device becomes one `-`, and `board` if nothing is left
 (`nihilo_fab::file_name`).
@@ -141,6 +144,7 @@ go below the limit of the factory.
 | ring of a via | half of what `via` is wider than its hole | 0.05 |
 | surface pad | from the package | 0.25 |
 | copper to a hole of another net, plated or not | 0.2 | 0.2 |
+| copper inside to the hole of a pad of another net | 0.3 | 0.3 |
 | copper to board edge | 0.5 | 0.2 |
 | wall to wall of two holes | 0.5 | 0.45 between pads, 0.2 between vias |
 | hole of a pad | from the package | 0.15 |
@@ -151,6 +155,10 @@ go below the limit of the factory.
 | opening of the solder mask to copper of another net | what `mask-margin` leaves | 0.09 |
 | line and text height on the silkscreen | 0.15 and 1.0 | 0.15 and 1.0 |
 | silkscreen to pad | 0.15 | 0.15 |
+
+The factory etches boards of four and six layers a little finer, 0.09 and at 70 um 0.15. We
+keep to the limits of two layers: below 3.5 mil it charges a fifth more, and another of its
+pages wants 0.2 between tracks of 70 um on such boards.
 
 The limits are those for copper of 35 um. Thicker copper is etched less finely:
 
@@ -176,9 +184,11 @@ Beyond the tables:
   a track that hangs only on pads of another net belongs to that net.
 - Keep-outs of the footprints hold for tracks, vias and pours of everybody; pads of
   the part itself, and a track that ends on such a pad, are allowed. The track has the
-  shortest way from the pad to the rim of the keep-out, and 0.2 mm around that.
+  shortest way from the pad to the rim of the keep-out, and 0.2 mm around that. A keep-out
+  holds on the side of the part. One for everything, tracks and vias and pours, holds inside
+  of the board as well: it is copper that the part minds. On the other side none holds.
 - The room for the head of a screw, `BoardHole::keepout_mm` wide, is a keep-out for all
-  copper on both sides.
+  copper on every layer.
 - An unplated hole stays 0.3 mm away from the edge of the board: the outline is milled to
   0.2 mm and the hole drilled to 0.075 mm, and something has to be left between them.
 - Vias stay covered: between the hole of a via and a surface pad of its own net there are
@@ -205,7 +215,22 @@ Beyond the tables:
 - `power-track` is what supply tracks get from 1 mm beyond a pad on. Whether that
   suffices is decided by the computed voltage drop and current density.
 
-**Pours.** Ground fills what is left on both layers. A pour keeps `clearance`,
+**Builds.** What boards of more than two layers are pressed from, as the factory publishes it,
+millimetres and relative permittivity. Copper outside is 35 or 70 um, inside 15.2 um, half an
+ounce. The first build of each number of layers is the one that is made if nobody asks.
+
+| build | from the component side down |
+|---|---|
+| JLC04161H-7628 | prepreg 0.2104 (4.4), core 1.065 (4.6), prepreg 0.2104 |
+| JLC04161H-3313 | prepreg 0.0994 (4.1), core 1.265, prepreg 0.0994 |
+| JLC04161H-2116 | prepreg 0.1164 (4.16), core 1.265, prepreg 0.1164 |
+| JLC04161H-1080 | prepreg 0.0764 (3.91), core 1.265, prepreg 0.0764 |
+| JLC06161H-3313 | prepreg 0.0994, core 0.55, prepreg 0.1088 (4.16), core 0.55, prepreg 0.0994 |
+| JLC06161H-7628 | prepreg 0.2104, core 0.4, prepreg 0.2028, core 0.4, prepreg 0.2104 |
+
+All are boards of 1.6 mm. Six layers get gold and no tin.
+
+**Pours.** Ground fills what is left on every layer. A pour keeps `clearance`,
 `hole-clearance` and `edge`. From the free area only what is more than `track` + 0.02 mm
 wide remains: the area shrunk by half of that, pieces without a pad or via of the net
 dropped, grown again and cut with the free area. Surface pads and vias
@@ -364,6 +389,10 @@ and brings boards to at least 70 x 70 mm. Neither puts parts on a single board. 
 order is for fewer than Economic takes, the few more are cheaper than Standard: three blue
 boards are ordered as five.
 
+Of six layers it takes 2 to 30 green ones of 1.6 mm with gold, and of four and six layers only
+the usual build. The table on its page does not say which row belongs to how many layers; this
+follows from the order of the rows, and gold is the only finish of six layers.
+
 **Bare boards.** Two layers, 1.6 mm, green, quoted for 100 x 100 mm:
 
 | pieces | engineering | area | film | tin without lead | gold |
@@ -379,6 +408,19 @@ to 0.10. Between 30 and 100 pieces the rates are interpolated, further on they s
 finish of boards smaller than 100 x 100 mm is taken as if they were that large, because
 nobody has asked: it is too high rather than too low. For other colours and thicknesses
 no price is known; the item says so.
+
+**Boards of four and six layers** nobody has asked a quote for. This is published:
+
+| layers | 5 pieces up to 100 x 100 mm | 100 pieces |
+|---|---|---|
+| 4 | "from" 7 (the factory) | 106.30 for 100 x 100 mm (the factory, March 2024) |
+| 6 | "from" 35 (the factory) | 670 to 950 for 100 x 80 mm (a competitor about the factory) |
+
+Up to 5 small boards cost what stands in the first column. Everything else is an estimate from
+the second, for six layers from the middle of it: other numbers and sizes cost in proportion to
+what two layers would, without their finish. The item says that it is an estimate, and a report
+with the price of 2024 is as old as that. Gold on four layers and a build that is not the usual
+one are named as unknown.
 
 **Plastic** is counted as if it were printed solid, material only: PLA 1.24 g/cm3 at
 19.99 a kilogram, PETG 1.27 at 20.99, ABS 1.04 at 19.99, ASA 1.07 at 29.99. **Screws**

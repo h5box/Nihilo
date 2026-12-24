@@ -19,7 +19,13 @@ way there:
 
 - One microcontroller per device, and one type of it: the CH32V003. No FPGA, no logic of one's
   own, no radio, no mains voltage.
-- Two copper layers on a flat board. No tracks within the enclosure.
+- A flat board. No tracks within the enclosure.
+- Four and six layers: tracks run outside only, and every layer inside is ground. No supply
+  areas, no buried vias. Heat, voltage drop, return paths and emissions are calculated as if
+  the copper inside were not there (C061 says so each time). Nobody has ordered such a board
+  with our files; KiCad and gerbonara read them. The factory publishes its builds for 35 um
+  outside only; with 70 um the layers are taken to be as far apart. The prices are estimates,
+  see "Cost" in docs/FAB.md.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
 - No field solver: heat, edges and emissions are estimates with their basis, see below.

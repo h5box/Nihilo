@@ -82,7 +82,7 @@ pub fn placed(d: &Design, seed: u64, turns: Turns, moves: usize) -> Option<Vec<P
                     x_mm: rng.within(2.0, w - 2.0),
                     y_mm: rng.within(2.0, h - 2.0),
                     rot_deg: 90.0 * rng.below(4) as f64,
-                    layer: place::layer(d, part),
+                    face: place::face(d, part),
                 },
             })
         })
@@ -185,7 +185,7 @@ pub fn crowding(d: &Design) -> f64 {
     let mut needed = [0.0; 2];
     for (id, _) in d.real_parts() {
         let c = &d.footprint(id).courtyard;
-        needed[place::layer(d, id).index()] += c.width() * c.height();
+        needed[place::face(d, id).index()] += c.width() * c.height();
     }
     let holes: f64 = d.board.holes.iter().map(|h| h.keepout_mm.powi(2) * std::f64::consts::FRAC_PI_4).sum();
     needed[0].max(needed[1]) / (d.board.width_mm * d.board.height_mm - holes)

@@ -2,7 +2,7 @@
 
 use super::route::scene::{CLEAR_OF_KEEPOUT, Scene, Terminal};
 use nihilo_geom::{Point, Rect, Shape, contains, copper, distance, grow, intersect, place, subtract, union};
-use nihilo_ir::{Design, Layer, Layout, NetId, Polygon, Track};
+use nihilo_ir::{Copper, Design, DesignRules, Face, Layout, NetId, Polygon, Track};
 
 /// How far the rim of an area may be from the ideal curve, always inwards.
 const ERROR_MM: f64 = 0.005;
@@ -10,10 +10,10 @@ const ERROR_MM: f64 = 0.005;
 /// Narrower than this the gap between a spoke and a track beside it cannot be made.
 const HAIR_MM: f64 = 0.12;
 
-/// The copper of one side, and what every connected piece of it touches.
+/// The copper of one layer, and what every connected piece of it touches.
 pub struct Fill {
     pub net: Option<NetId>,
-    pub layer: Layer,
+    pub layer: Copper,
     pub polygons: Vec<Polygon>,
     pub pieces: Vec<Vec<Anchor>>,
 }
@@ -27,12 +27,14 @@ pub enum Anchor {
     Track(usize),
 }
 
-/// The areas of both sides for the tracks and vias of `l`.
-pub fn fill(d: &Design, scene: &Scene, l: &Layout) -> [Fill; 2] {
-    Layer::ALL.map(|layer| match scene.poured {
-        Some(net) => Filler { d, l, scene, net, layer }.fill(),
+/// The areas of every layer for the tracks and vias of `l`, from the component side
+/// downwards.
+pub fn fill(d: &Design, scene: &Scene, l: &Layout) -> Vec<Fill> {
+    let one = |layer| match scene.poured {
+        Some(net) => Filler { d, l, scene, net, face: d.board.face(layer), layer }.fill(),
         None => Fill { net: None, layer, polygons: Vec::new(), pieces: Vec::new() },
-    })
+    };
+    d.board.coppers().map(one).collect()
 }
 
 /// Whether two pieces of copper that overlap are connected as well as by a track
@@ -49,7 +51,9 @@ struct Filler<'a> {
     l: &'a Layout,
     scene: &'a Scene<'a>,
     net: NetId,
-    layer: Layer,
+    /// None inside of the board, where only what goes through it has copper.
+    face: Option<Face>,
+    layer: Copper,
 }
 
 /// A bar from the rim of a pad with a hole to the copper around it.
@@ -93,10 +97,10 @@ impl<'a> Filler<'a> {
         out
     }
 
-    /// Pads of the net on this side, by their number in the scene.
+    /// Pads of the net on this layer, by their number in the scene.
     fn own(&self) -> impl Iterator<Item = (usize, &'a Terminal)> + '_ {
         let pads = self.scene.pads.iter().enumerate();
-        pads.filter(|(_, p)| p.net == Some(self.net) && p.on[self.layer.index()])
+        pads.filter(|(_, p)| p.net == Some(self.net) && p.is_on(self.face))
     }
 
     /// Tracks of the net on this side, by their number in the layout.
@@ -207,7 +211,12 @@ impl<'a> Filler<'a> {
         let vias =
             self.l.vias.iter().filter(|v| v.net != self.net && r.hole_clearance_mm > r.clearance_mm + (v.diameter_mm - v.drill_mm) / 2.0);
         out.extend(vias.map(|v| Shape::disc((v.x_mm, v.y_mm), v.drill_mm).grown(r.hole_clearance_mm)));
-        let closed = self.scene.closed.iter().filter(|k| k.pour && k.on[self.layer.index()]);
+        if self.face.is_none() {
+            let pads = self.scene.holes.iter().filter(|h| h.plated && h.net != Some(self.net));
+            out.extend(pads.map(|h| h.shape.grown(r.hole_clearance_mm.max(DesignRules::INNER_TO_PAD_HOLE_MM))));
+        }
+        // Where no copper at all may be under a part, none is inside of the board either.
+        let closed = self.scene.closed.iter().filter(|k| k.pour && self.face.map_or(k.tracks && k.vias, |f| k.on[f.index()]));
         out.extend(closed.map(|k| k.area.grown(CLEAR_OF_KEEPOUT)));
         out
     }
@@ -282,13 +291,14 @@ mod tests {
         for turn in 0..24 {
             let (s, c) = nihilo_ir::sin_cos_deg(15.0 * f64::from(turn));
             let at = |x: f64, y: f64| (13.0 + c * x - s * y, 10.5 + s * x + c * y);
-            let track = |net, width_mm, from, to| Track { net, layer: Layer::Bottom, width_mm, from, to };
+            let track = |net, width_mm, from, to| Track { net, layer: Copper(1), width_mm, from, to };
             let along = track(d.ground, r.track_mm, at(-1.0, apart), at(1.0, apart));
             // Around the end of the other track the rim is round.
             let end = track(d.ground, r.track_mm, at(3.0 + apart, 0.0), at(3.0 + apart, 0.0));
             let tracks = vec![track(other, r.power_track_mm, at(-3.0, 0.0), at(3.0, 0.0)), along, end];
             let far = Via { net: d.ground, x_mm: 3.0, y_mm: 3.0, drill_mm: r.via_drill_mm, diameter_mm: r.via_mm };
-            let [_, below] = fill(&d, &scene, &Layout { tracks, vias: vec![far], ..Layout::default() });
+            let fills = fill(&d, &scene, &Layout { tracks, vias: vec![far], ..Layout::default() });
+            let below = &fills[1];
             assert_eq!(below.pieces, [[Anchor::Via(0), Anchor::Track(1), Anchor::Track(2)]], "{turn}");
         }
     }
@@ -345,7 +355,7 @@ mod tests {
             for i in 0..30 {
                 let (x, y) = (rng.within(4.0, 20.0), 3.0 + 0.5 * i as f64);
                 let gap = 2.0 * r.clearance_mm + r.track_mm + rng.within(-0.03, 0.05) + r.track_mm;
-                let track = |x: f64| Track { net: other, layer: Layer::Bottom, width_mm: r.track_mm, from: (x, y), to: (x, y + 0.2) };
+                let track = |x: f64| Track { net: other, layer: Copper(1), width_mm: r.track_mm, from: (x, y), to: (x, y + 0.2) };
                 lay(vec![track(x), track(x + gap)]);
             }
             // Tracks of the net itself that cross the gaps around its pads.
@@ -354,7 +364,7 @@ mod tests {
                 let from = (pad.at.0 + rng.within(-0.4, 0.4), pad.at.1 + rng.within(-0.4, 0.4));
                 let to = (from.0 + 2.0 * dx, from.1 + 2.0 * dy);
                 let width_mm = [r.track_mm, r.power_track_mm][rng.below(2)];
-                lay(vec![Track { net, layer: Layer::ALL[rng.below(2)], width_mm, from, to }]);
+                lay(vec![Track { net, layer: Copper(rng.below(2) as u8), width_mm, from, to }]);
             }
             for f in fill(&d, &scene, &l) {
                 let copper = union(&f.polygons, &copper::of_net(&d, &l, f.layer, net));

@@ -98,12 +98,12 @@ fn via_missing(d: &Design, l: &mut Layout, r: &mut Random) -> Option<String> {
 }
 
 /// A pad: its net, place, layers and copper.
-type PadAt = (NetId, (f64, f64), &'static [Layer], Shape);
+type PadAt = (NetId, (f64, f64), &'static [Face], Shape);
 
 fn pads(d: &Design, l: &Layout) -> Vec<PadAt> {
     let of = |p: &Placement| -> Vec<_> {
         let own = d.footprint(p.part).pads.iter().filter(|x| x.kind != PadKind::Npth);
-        own.filter_map(|x| Some((d.pad_net(p.part, x)?, p.apply((x.x, x.y)), p.pad_layers(x), place::pad(p, x)))).collect()
+        own.filter_map(|x| Some((d.pad_net(p.part, x)?, p.apply((x.x, x.y)), p.pad_faces(x), place::pad(p, x)))).collect()
     };
     l.placements.iter().flat_map(of).collect()
 }
@@ -121,7 +121,7 @@ fn bridge(d: &Design, l: &mut Layout, r: &mut Random) -> Option<String> {
     // Ends somewhere between the two, or in the other pad.
     let part = 0.4 + 0.1 * r.below(7) as f64;
     let to = (from.0 + part * (to.0 - from.0), from.1 + part * (to.1 - from.1));
-    l.tracks.push(Track { net, layer: layers[0], width_mm: d.board.rules.track_mm, from, to });
+    l.tracks.push(Track { net, layer: d.board.copper(layers[0]), width_mm: d.board.rules.track_mm, from, to });
     Some(format!("{} to {}, {part} of the way", d.nets[net].name, d.nets[*other].name))
 }
 
@@ -139,16 +139,16 @@ fn hole_near_hole(d: &Design, l: &mut Layout, r: &mut Random) -> Option<String> 
 fn near_edge(d: &Design, l: &mut Layout, r: &mut Random) -> Option<String> {
     let gap = steps(r, 70);
     let (x, y) = (r.within(8.0, d.board.width_mm - 8.0), gap + d.board.rules.track_mm / 2.0);
-    let layer = Layer::ALL[r.below(2)];
-    l.tracks.push(Track { net: d.ground, layer, width_mm: d.board.rules.track_mm, from: (x, y), to: (x + 2.0, y) });
+    let layer = Face::ALL[r.below(2)];
+    l.tracks.push(Track { net: d.ground, layer: d.board.copper(layer), width_mm: d.board.rules.track_mm, from: (x, y), to: (x + 2.0, y) });
     // Leads into the area.
-    l.tracks.push(Track { net: d.ground, layer, width_mm: d.board.rules.track_mm, from: (x, y), to: (x, y + 0.8) });
+    l.tracks.push(Track { net: d.ground, layer: d.board.copper(layer), width_mm: d.board.rules.track_mm, from: (x, y), to: (x, y + 0.8) });
     Some(format!("{gap} at {x}"))
 }
 
 /// Polygons of an area without a shape.
-fn cut(l: &mut Layout, layer: Layer, by: &[Polygon]) {
-    for p in l.pours.iter_mut().filter(|p| p.layer == layer) {
+fn cut(l: &mut Layout, layer: Face, by: &[Polygon]) {
+    for p in l.pours.iter_mut().filter(|p| p.layer == Copper(layer as u8)) {
         p.polygons = subtract(&p.polygons, by);
     }
 }
@@ -223,7 +223,7 @@ fn track_in_keepout(d: &Design, l: &mut Layout, r: &mut Random) -> Option<String
     // Along the lower side, inside or outside.
     let y = k.area.y0 + steps(r, 30) - 0.25;
     let (from, to) = (p.apply((k.area.x0 - 1.0, y)), p.apply((k.area.x1 + 1.0, y)));
-    l.tracks.push(Track { net: d.ground, layer: p.layer, width_mm: d.board.rules.track_mm, from, to });
+    l.tracks.push(Track { net: d.ground, layer: d.board.copper(p.face), width_mm: d.board.rules.track_mm, from, to });
     Some(format!("of {} at {y}", d.parts[p.part].path))
 }
 
@@ -271,7 +271,7 @@ fn track_beside_peg(d: &Design, l: &mut Layout, r: &mut Random) -> Option<String
     let y = (b.min.1 + b.max.1) / 2.0;
     l.tracks.push(Track {
         net: d.ground,
-        layer: Layer::ALL[r.below(2)],
+        layer: Copper(r.below(2) as u8),
         width_mm: d.board.rules.track_mm,
         from: (x, y - 1.0),
         to: (x, y + 1.0),
@@ -283,8 +283,14 @@ fn track_under_screw(d: &Design, l: &mut Layout, r: &mut Random) -> Option<Strin
     let h = d.board.holes.get(r.below(d.board.holes.len().max(1)))?;
     let gap = steps(r, 30) - 0.2;
     let x = h.x_mm + (h.keepout_mm / 2.0 + gap + d.board.rules.track_mm / 2.0) * if h.x_mm < d.board.width_mm / 2.0 { 1.0 } else { -1.0 };
-    let layer = Layer::ALL[r.below(2)];
-    l.tracks.push(Track { net: d.ground, layer, width_mm: d.board.rules.track_mm, from: (x, h.y_mm - 1.0), to: (x, h.y_mm + 1.0) });
+    let layer = Face::ALL[r.below(2)];
+    l.tracks.push(Track {
+        net: d.ground,
+        layer: d.board.copper(layer),
+        width_mm: d.board.rules.track_mm,
+        from: (x, h.y_mm - 1.0),
+        to: (x, h.y_mm + 1.0),
+    });
     Some(format!("{gap} from the head at {} {}", h.x_mm, h.y_mm))
 }
 

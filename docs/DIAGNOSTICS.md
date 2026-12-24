@@ -503,6 +503,19 @@ The enclosure is as high as its tallest part needs. A part whose package has no 
 counts as flat, so the lid may not close over it. Take width, depth and height from the
 datasheet: `body 3mm x 3mm x 0.9mm`.
 
+### C060 - Nobody presses such a board
+
+Boards of four and six layers are made of sheets that the factory has, and `thickness`,
+`copper`, `finish` and `stackup` have to fit to `layers`. They are 1.6 mm thick here, because
+only of those it is published how far the layers are apart; `copper` is 35 or 70 um; six
+layers get `finish enig` and no tin; the name of a `stackup` says for how many layers it is.
+
+### C061 - The copper inside is not calculated
+
+A note, for every board of more than two layers. Heat, voltage drop, return paths and
+emissions are still calculated with the two layers outside alone. Ground inside spreads heat
+and carries current, so the board is better than what the reports say of these.
+
 ## Static laws: purchase
 
 ### C040 - Discontinued, or about to be
