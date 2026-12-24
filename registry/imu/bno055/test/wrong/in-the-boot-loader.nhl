@@ -1,0 +1,48 @@
+// S002
+// nBOOT_LOAD_PIN is on ground: the chip never comes out of its boot loader.
+use passive
+use mcu/ch32v003
+use imu/bno055
+use world/bench-supply
+use world/terminal
+
+device Bno {
+    net VDD 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- c0: Cap(100nF) -- GND
+    VDD -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    VDD -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+
+    imu: Bno055
+    imu.VDD -- VDD
+    imu.VDDIO -- VDD
+    imu.GND -- GND
+    imu.GNDIO -- GND
+    imu.PIN15 -- GND
+    imu.PIN16 -- GND
+    imu.PS0 -- GND
+    imu.PS1 -- GND
+    imu.COM2 -- GND
+    imu.COM3 -- GND
+    imu.nBOOT_LOAD_PIN -- GND
+    VDD -- r4: Res(10k) -- imu.nRESET
+    imu.CAP -- c1: Cap(100nF) -- GND
+    VDD -- c2: Cap(100nF) -- GND
+    mcu.i2c(bus) -- imu.i2c
+
+    harness {
+        supply: BenchSupply
+        supply.P -- VDD
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario it-shows for 700ms {
+    set supply.volts 3.3V
+}
