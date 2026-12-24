@@ -16,6 +16,7 @@ nihilo-check.workspace = true
 nihilo-geom.workspace = true
 nihilo-fab.workspace = true
 nihilo-mech.workspace = true
+nihilo-solid.workspace = true
 nihilo-physics.workspace = true
 nihilo-decompile.workspace = true
 nihilo-native.workspace = true

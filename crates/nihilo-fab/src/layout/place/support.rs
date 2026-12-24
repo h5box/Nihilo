@@ -36,7 +36,7 @@ pub struct Shade {
 impl Shade {
     pub fn of(d: &Design, at: &Placement) -> Shade {
         let needs = place::needs(d, at.part);
-        let all = needs.own.iter().chain(&needs.other).copied().chain(standing(d, at.part, at.layer));
+        let all = needs.own.iter().chain(&needs.other).copied().chain(standing(d, at.part, at.face));
         let blocks: Vec<Block> = all.flat_map(|c| blocks(at, &c)).collect();
         let hull = blocks.iter().copied().reduce(Block::around).expect("every part has a courtyard");
         Shade { hull, blocks }
@@ -106,7 +106,7 @@ fn corners(d: &Design, placements: &[Placement]) -> (usize, Vec<Point>) {
         let middle = p.apply(((c.area.x0 + c.area.x1) / 2.0, (c.area.y0 + c.area.y1) / 2.0));
         Shape::rect(middle, (c.area.width(), c.area.height()), p.rot_deg, c.corner_mm)
     };
-    let taken = |p: &Placement| standing(d, p.part, p.layer).into_iter().map(|c| shape(p, c)).collect::<Vec<Shape>>();
+    let taken = |p: &Placement| standing(d, p.part, p.face).into_iter().map(|c| shape(p, c)).collect::<Vec<Shape>>();
     let taken: Vec<Shape> = placements.iter().flat_map(taken).collect();
     let (inside, slack) = (place::outline(b, PILLAR_MM), ROUNDING_MM);
     let is_free = |p: Point| inside.distance_to(p) < slack && taken.iter().all(|s| s.distance_to(p) > PILLAR_MM + slack);
@@ -122,7 +122,7 @@ fn corners(d: &Design, placements: &[Placement]) -> (usize, Vec<Point>) {
 
 /// What is there of a part on either side of the board: its body, its leads, the
 /// contact that touches a test point, and the openings in the jig above it.
-fn standing(d: &Design, part: PartId, layer: Layer) -> Vec<Claim> {
+fn standing(d: &Design, part: PartId, layer: Face) -> Vec<Claim> {
     let around = |(x, y): Point, (w, h): (f64, f64)| RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 };
     let disc = |at: Point, r: f64| Claim { area: around(at, (2.0 * r, 2.0 * r)), corner_mm: r };
     let (body, middle) = (place::needs(d, part).body, d.body(part).offset_mm);
@@ -143,6 +143,6 @@ fn standing(d: &Design, part: PartId, layer: Layer) -> Vec<Claim> {
             OpeningKind::Light | OpeningKind::Button => Some(disc((x, y), w.max(h) / 2.0 + VIEW_MM)),
         }
     };
-    let views = d.body(part).openings.iter().filter(|_| layer == Layer::Top).filter_map(view);
+    let views = d.body(part).openings.iter().filter(|_| layer == Face::Top).filter_map(view);
     leads.chain(plan).chain(tip).chain(views).collect()
 }

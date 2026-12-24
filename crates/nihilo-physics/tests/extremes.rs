@@ -86,8 +86,8 @@ fn a_huge_board() {
     let spots: Vec<(&str, f64, f64, f64)> = spots.iter().map(|(p, x, y)| (p.as_str(), *x, *y, 0.0)).collect();
     put(&d, &mut l, &spots);
     let v = net(&d, "V");
-    l.tracks.push(Track { net: v, layer: Layer::Top, width_mm: 2.0, from: (60.0, 50.0), to: (610.0, 525.0) });
-    l.pours = vec![Pour { net: d.ground, layer: Layer::Bottom, polygons: vec![rectangle(1.0, 1.0, 668.0, 598.0)] }];
+    l.tracks.push(Track { net: v, layer: Copper(0), width_mm: 2.0, from: (60.0, 50.0), to: (610.0, 525.0) });
+    l.pours = vec![Pour { net: d.ground, layer: Copper(1), polygons: vec![rectangle(1.0, 1.0, 668.0, 598.0)] }];
     let mut watts = vec![0.0; d.parts.len()];
     (0..6).for_each(|i| watts[part(&d, &format!("p{i}"))] = 1.0);
     let mut amps: Vec<(PinRef, f64)> = (1..6).map(|i| (pin(&d, &format!("p{i}.P")), 0.2)).collect();
@@ -137,7 +137,7 @@ fn odd_places_and_powers() {
     let mut l = Layout::default();
     put(&d, &mut l, &[("p0", -30.0, 5.0, 0.0), ("p1", 20.0, 20.0, 45.0), ("p2", 5.0, 5.0, 0.0), ("p3", 5.0, 5.0, 0.0)]);
     let last = l.placements.len() - 1;
-    l.placements[last].layer = Layer::Bottom;
+    l.placements[last].face = Face::Bottom;
     let mut watts = vec![0.0; d.parts.len()];
     watts[part(&d, "p0")] = 0.1;
     watts[part(&d, "p1")] = f64::NAN;

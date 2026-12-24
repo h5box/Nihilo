@@ -1,7 +1,8 @@
 # Heat, copper, edges, emissions
 
 What `nihilo-physics` computes about a finished board, by which equations, and how far the
-results can be trusted. Everything is steady: what lasts, not what happens in the first second.
+results can be trusted. Everything is steady, what lasts and not what happens in the first second,
+except "Pulses".
 Nothing here is a full field solver. Where a model is coarse it errs to the side that warns too
 early, and the direction is stated.
 
@@ -258,6 +259,102 @@ the average that is reported.
 What is on for less than a second counts with its average over that second: while it is on,
 copper loses more than reported.
 
+## Measured currents
+
+A resistor of 0.1 ohm or less, with an analog input of another part on both of its nets, or on one
+and that part's ground on the other, measures a current. The input may sit behind a resistor of
+its own; what counts is where that hangs on the net. For each such pair of taps the potential of
+both nets is solved as above, with one difference: the current enters and leaves the shunt only
+where its body covers its pads. The rest of a pad is copper like a track, for there half a
+milliohm for each square is no longer nothing.
+
+`extra_volts` is what lies between resistor and taps on both sides together, each side with the
+scenario or busy second in which it is most; other currents in the same copper, those of the
+neighbouring phases in ground for example, are in it. `P008` compares it with `amps x ohms` in the
+scenario or second in which the shunt carries most. Against a strip whose squares can be counted
+it is 0.09 mV too low at 10 A, whatever the distance (3 % at 1 mm, 0.5 % at 5 mm), because the tap has a
+width.
+
+Left out: the solder on the free part of the pads, which makes the true mistake a third smaller
+at most; the inductance of shunt and loop; the resistor's own tolerance. A current that changes
+its direction, as in the phase of a motor, has an average of nothing, and a shunt of which the
+runs know no average is not judged.
+
+## Pulses
+
+### What is solved
+
+How warm copper gets while a current lasts that is not there for good: `pulse::Strip` for a
+stalled motor, or for a short circuit until something ends it. The copper is long against its
+width `w` and of one temperature across it; its resistivity follows that temperature, its heat
+capacity is 3.45 MJ/m3K. If it gave nothing away, `J` amperes per square metre would take
+
+    t = 3.45e6 / (1.724e-8 x 3.93e-3 J^2) ln(r(T) / r(T0)),   r(T) = 1 + 3.93e-3 (T - 20 C)
+
+which is the law of Onderdonk (`alone_seconds`). On a board it warms the laminate, 1.9 MJ/m3K,
+through slices ever farther away. Lengths along the board are divided by `sqrt(0.81/0.29)`, so
+that laminate conducts 0.29 W/mK in all directions; at the distance `z` heat then passes through
+`pi (w/4 + z)` metres per metre of copper: a wire as good as a strip [18] from far away, and
+nearly the strip itself close by. Beyond the thickness of the board it runs along it to both
+sides. Implicit steps, each made once whole and once in halves.
+
+### Errors
+
+The rise is 1 to 16 % too large, against finite elements in the cross-section (below): most for
+copper some millimetres wide after a tenth of a second to a second, least for narrow tracks and after
+ten seconds. The heat capacity of the laminate is an estimate, 15 % of it are 8 % of a rise.
+
+### Left out
+
+What the air and the copper on the other side or beside it take: too warm after some ten
+seconds. Heat that melting takes; at 1085 C the computation ends. Bond wires and what happens
+within a transistor: packages do not say what they stand.
+
+## Losses
+
+### What is computed
+
+What the two transistors of a leg between a supply `V` and ground turn into heat while they
+switch a current `I` that a coil keeps constant (`losses::Leg`). For power stages whose edges a
+simulation has averaged away, or before there is a simulation. The transistors are those of the
+simulator, with the parameters of their `model`: `vto`, `kp`, `lambda`, `rds`, `cgs`, `cgd`, `cds`
+and those of the body diode.
+
+- **Conduction**: `I` times the voltage at which the model carries `I`, for the share of the
+  period in which it does. `kp` and `rds` change with the absolute temperature, `R ~ T^1.5`. The
+  exponent is an estimate for all of them; AO3400A [3] states 1.56 times from 25 to 125 C and
+  this gives 1.54.
+- **Edges**: the voltages of gate and drain are followed step by step (SDIRK of second order)
+  through
+
+      Cgs vg' + Cgd (vg' - vd') = (Vdrive - vg) / Rgate
+      (Cds + Cother) vd' + Cgd (vd' - vg') = I - channel(vg, vd) - diode(vd)
+
+  `Cother` being the drain of the other transistor, `cds + cgd`. The heat is the integral of
+  `channel x vd` beyond what conduction would have been anyway. The charge of both drains is in
+  it.
+- **Dead time**: `I Vf` in the body diode of the transistor that takes over, twice per period.
+  If the current is too small to bring the middle to the other side in that time, this
+  transistor turns on against the rest `Vr` of the voltage and loses `(Coss + Coss) Vr^2 / 2`.
+- **Recovery** of that diode: its charge times `V`, all of it in the transistor that forces it
+  off, which is more than the truth. The simulator's diode has none, so the caller has to give
+  it; without it nothing is counted.
+- **Gate**: `(Cgs Vg + Cgd (Vg + V)) Vg` per period. It warms driver and resistors, and is told
+  apart.
+- **A phase of a motor** (`Leg::phase`): all of this for 48 places on a turn of the field.
+
+`copper_watts`, `cable_ohms`, `ripple` and `with_ripple` do the same for coils, contacts and
+cables, `I^2 R` at their temperature. Losses in cores are not in it; no package states them.
+
+### Errors
+
+The computation agrees with ngspice on the same equations within 0.4 % of an edge. Those have
+constant capacitances, while a real drain has several times its nominal one below a few volts:
+what is fitted to the gate charge at half the rating is good for that voltage. Without the
+inductance in the source of the package, which slows large currents down, edges come out too
+quick; without that of the loop, turning off has no overshoot and turning on no relief.
+Thresholds do not move with the temperature.
+
 ## Edges
 
 One line per signal that switched in a run and has a receiver with known thresholds:
@@ -440,11 +537,12 @@ An error means that a limit is broken, a warning that it is close.
 |---|---|---|
 | P001 | a part is hotter than its `junction`, or than its `ambient` if it states no junction; the board is hotter than `board-temperature`, or 130 C if the source sets none | the same with a rise over the room that is 25 % larger |
 | P002 | a pin gets less than its `operating` range asks for, losses in ground included, or copper loses more than 10 % of the supply | more than 3 %, or the pin gets too little when its regulator makes the least that it promises |
-| P003 | the densest copper would get more than 30 K warmer than the board, by IPC-2221 [17] | more than 10 K |
+| P003 | the densest copper would get more than 30 K warmer than the board, by IPC-2221 [17], or does so in the worst second alone, see "Pulses" | more than 10 K, or 30 K if the worst second lasted |
 | P004 | an edge takes longer than its standard allows (I2C may fall in 300 ns at most), or a level misses a threshold | more than 80 % of the time, or less than 10 % of the supply between level and threshold |
 | P005 | the estimate is more than 20 dB above the limit | it is above the limit |
 | P006 | the air in the enclosure is as hot as the plastic can stand: PLA 57, PETG 69, ABS 87, ASA 100 C | less than 10 K are left |
 | P007 | | a part with a stimulus in degrees gets more than 1 K warmer than the room |
+| P008 | copper falsifies a measured current by more than 10 % | by more than 1 % |
 
 - P002 for ground counts in shares of the lowest supply.
 - P003: `rise = (I / (0.048 a^0.725))^(1/0.44)`, `a` being the cross-section in square mils of a
@@ -480,6 +578,8 @@ An error means that a limit is broken, a warning that it is close.
 | what a driver behind 5 to 500 ohms can give, `U^2/4R` | never above it |
 | resistance of a wire 1 to 13 quarter waves long, by the integral of its field | 2 % |
 | envelope of a trapezoid against its integral | never below it |
+| time for copper alone to 130, 250 and 1085 C, Onderdonk's formula [24] | 0.8 % |
+| energy of a leg without a current, `C V^2` per period | 1 % |
 
 ### Finite elements
 
@@ -495,6 +595,16 @@ It found that tracks were up to 30 % too hot as long as cells joined narrow copp
 laminate below without the resistance of narrowing, and small pads up to 5 % off before the rim
 of areas had its exact formula. A first version of the referee had square elements, and depended
 by 3 % either way on how a small pad lay on them.
+
+`tests/pulse.py` does the same for pulses with scikit-fem [25]: half of the cross-section,
+squares from 3 um at the copper on, 10 steps for every doubling of the time. Strips of 0.2 to 5 mm,
+35 and 70 um, on 0.8 and 1.6 mm of laminate, after 0.01, 0.1, 1 and 10 s.
+
+### ngspice
+
+`tests/losses.rs` lets ngspice [26] turn a transistor on and off, with the equations of the
+simulator written as sources, and compares the heat of ten edges: 0.5 to 40 A, 12 to 48 V, a
+transistor in SOT-23 and one for 60 V with a milliohm and a half.
 
 ### NEC2
 
@@ -586,3 +696,8 @@ limit, no finding.
 23. S. Finch, "Electrical capacitance", 2014, a note to OEIS A249205: 0.3668 times
     `4 pi epsilon0` times the side for a square. A computation of ours with charges on small
     squares gives the same, and 1 % more for a plate of 3 by 2.
+24. E. R. Stauffacher, "Short-time current carrying capacity of copper wire", General Electric
+    Review 31(6), 1928.
+25. T. Gustafsson, G. D. McBain, "scikit-fem: A Python package for finite element assembly",
+    JOSS 5(52), 2020.
+26. ngspice 42, https://ngspice.sourceforge.io.

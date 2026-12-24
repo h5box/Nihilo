@@ -11,7 +11,7 @@ mod paper;
 use boards::{Turns, Wanted, generated, placed, sentinel, tangled};
 use nihilo_fab::route;
 use nihilo_geom::{Shape, grow, subtract};
-use nihilo_ir::{BoardHole, Design, Layer, Layout, NetKind, PadKind, Placement, Track, Unrouted, Via};
+use nihilo_ir::{BoardHole, Design, Face, Layout, NetKind, PadKind, Placement, Track, Unrouted, Via};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -117,7 +117,7 @@ fn the_audit_finds_planted_faults() {
     let (net, to) = (d.pad_net(sensor.part, pad).unwrap(), sensor.apply((0.0, pad.y)));
     type Fault<'a> = (&'a str, Box<dyn Fn(&mut Layout) + 'a>);
     let faults: [Fault; 14] = [
-        ("keep-out", Box::new(|l| l.tracks.push(Track { net, layer: sensor.layer, from, to, ..t }))),
+        ("keep-out", Box::new(|l| l.tracks.push(Track { net, layer: d.board.copper(sensor.face), from, to, ..t }))),
         ("a hair of a gap", Box::new(|l| l.pours[1].polygons = subtract(&l.pours[1].polygons, &[hole(0.0, 0.03)]))),
         ("a thread of copper", Box::new(|l| l.pours[1].polygons = subtract(&l.pours[1].polygons, &[hole(-0.3, 0.41), hole(0.3, 0.41)]))),
         ("connections are said to be missing", Box::new(|l| l.tracks.retain(|x| *x != t))),
@@ -199,7 +199,7 @@ fn at(d: &Design, place: impl Fn(usize) -> (f64, f64, f64)) -> Vec<Placement> {
     let ids = d.real_parts().map(|(part, _)| part).enumerate();
     let lay = |(i, part)| {
         let (x_mm, y_mm, rot_deg) = place(i);
-        Placement { part, x_mm, y_mm, rot_deg, layer: Layer::Top }
+        Placement { part, x_mm, y_mm, rot_deg, face: Face::Top }
     };
     ids.map(lay).collect()
 }

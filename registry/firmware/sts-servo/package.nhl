@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "Packets for bus servos of the series STS and SMS, for firmware"

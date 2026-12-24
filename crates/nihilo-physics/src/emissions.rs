@@ -251,7 +251,7 @@ fn limit(f: f64) -> f64 {
 mod tests {
     use super::*;
     use crate::support::{decibels, design, lug, net, put, rectangle, spread};
-    use nihilo_ir::{Layer, Pour, Track};
+    use nihilo_ir::{Copper, Pour, Track};
 
     fn close(a: f64, b: f64, share: f64) {
         assert!((a / b - 1.0).abs() < share, "{a} instead of {b}");
@@ -284,8 +284,8 @@ mod tests {
         let sockets = ["w0", "w1"].into_iter().zip(cables).map(|(name, p)| (name, p.0, p.1, 0.0));
         put(&d, &mut l, &[("a", from.0, from.1, 0.0), ("b", to.0, to.1, 0.0)].into_iter().chain(sockets).collect::<Vec<_>>());
         let net = net(&d, "S");
-        l.tracks.push(Track { net, layer: Layer::Top, width_mm: 0.25, from, to });
-        l.pours.push(Pour { net: d.ground, layer: Layer::Bottom, polygons: ground.to_vec() });
+        l.tracks.push(Track { net, layer: Copper(0), width_mm: 0.25, from, to });
+        l.pours.push(Pour { net: d.ground, layer: Copper(1), polygons: ground.to_vec() });
         let signal = Signal { net, volts: 1.0, amps: 0.0, edges: 1e6, ramp: 1e-9 };
         sources(&d, &l, &[signal]).remove(0)
     }

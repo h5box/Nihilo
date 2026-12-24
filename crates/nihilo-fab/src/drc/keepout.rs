@@ -53,7 +53,7 @@ fn footprint(s: &Scene, p: &Placement, k: &Keepout, out: &mut Faults) {
     let (path, a) = (&s.d.parts[p.part].path, &k.area);
     let whole = place::rect(p, &RectMm { x0: a.x0 + EPS_MM, y0: a.y0 + EPS_MM, x1: a.x1 - EPS_MM, y1: a.y1 - EPS_MM });
     let ways = ways_out(s.d, p, k);
-    for c in &s.copper[p.layer.index()] {
+    for c in &s.copper[s.d.board.copper(p.face).index()] {
         let kept_out = match c.what {
             What::Pad(..) => false,
             What::Track(_) => k.tracks,
@@ -84,7 +84,7 @@ fn footprint(s: &Scene, p: &Placement, k: &Keepout, out: &mut Faults) {
             owners: vec![s.owner(c), Owner::Part(p.part)],
             text: format!("{} runs into the keep-out of {path}", s.name(c)),
             at,
-            layer: Some(p.layer),
+            layer: Some(p.face.into()),
             mm: None,
             help: match k.tracks {
                 true => format!("go around; only a track that ends on a pad of {path} may lie beside this pad"),
@@ -97,11 +97,11 @@ fn footprint(s: &Scene, p: &Placement, k: &Keepout, out: &mut Faults) {
 
 fn screw(s: &Scene, i: usize, h: &BoardHole, out: &mut Faults) {
     let head = Shape::disc((h.x_mm, h.y_mm), h.keepout_mm - 2.0 * EPS_MM);
-    for layer in Layer::ALL {
+    for layer in s.d.board.coppers() {
         // Pads are in the way as parts are, and vias would be told twice.
         let copper = s.copper[layer.index()].iter().filter(|c| match c.what {
             What::Pad(..) => false,
-            What::Via(_) => layer == Layer::Top,
+            What::Via(_) => layer == nihilo_ir::Copper::TOP,
             _ => true,
         });
         for c in copper.filter(|c| touches(c, &head)) {
@@ -112,7 +112,7 @@ fn screw(s: &Scene, i: usize, h: &BoardHole, out: &mut Faults) {
                 owners: vec![s.owner(c), Owner::Screw(i)],
                 text: format!("{} runs under the head of the screw at ({}, {})", s.name(c), h.x_mm, h.y_mm),
                 at,
-                layer: if matches!(c.what, What::Via(_)) { None } else { Some(layer) },
+                layer: if matches!(c.what, What::Via(_)) { None } else { Some(s.d.board.copper_name(layer)) },
                 mm: None,
                 help: format!("keep {} mm away from the middle of the screw: its head would scratch through the mask", h.keepout_mm / 2.0),
                 subject: s.subject(c),
@@ -129,7 +129,7 @@ fn gap(s: &Scene, p: &Placement, i: usize, net: NetId, out: &mut Faults) {
     let around = outline(&place::pad(p, &s.d.footprint(p.part).pads[i]).grown(r.clearance_mm / 2.0));
     let long: f64 = around.iter().map(|(a, b)| dist(*a, *b)).sum();
     let must = long - SPOKES * AT_A_CORNER * spoke;
-    for layer in Layer::ALL {
+    for layer in s.d.board.coppers() {
         let own = s.copper[layer.index()].iter().filter(|c| c.net == Some(net));
         let areas: Vec<&Area> = own.filter_map(|c| if let Form::Area(a) = &c.form { Some(a) } else { None }).collect();
         let open = (long - around.iter().map(|side| covered(*side, &areas)).sum::<f64>()).max(0.0);
@@ -143,7 +143,7 @@ fn gap(s: &Scene, p: &Placement, i: usize, net: NetId, out: &mut Faults) {
             owners: vec![Owner::Part(p.part), Owner::Area(net)],
             text: format!("the gap between {} and the area of {name} is open along only {} mm", pad_name(s.d, p.part, i), short(open)),
             at: p.apply((pad.x, pad.y)),
-            layer: Some(layer),
+            layer: Some(s.d.board.copper_name(layer)),
             mm: Some((open, must)),
             help: format!(
                 "keep the area {} mm away from the pad and join them by up to four spokes of {} mm: solid copper takes the heat away from the iron",
