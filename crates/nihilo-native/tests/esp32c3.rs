@@ -301,7 +301,7 @@ fn measures_what_a_real_chip_measured() {
                 continue;
             }
             let (part, more) = match name.as_str() {
-                "cycles" | "cycles_until_last" => (0.04, 0.0),
+                "cycles" | "cycles_until_last" => (0.03, 100.0),
                 _ if name.starts_with("cycles") => (0.01, 100.0),
                 _ => (0.0, 0.0),
             };
