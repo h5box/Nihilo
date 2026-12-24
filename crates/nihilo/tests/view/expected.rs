@@ -355,8 +355,8 @@ fn bom(c: &CostReport) -> Vec<Value> {
         let own: Vec<&str> = l.refdes.iter().map(String::as_str).filter(|r| OWN.contains(r)).collect();
         match own.len() {
             0 => {}
-            n if n == l.refdes.len() => what += " solder it yourself",
-            _ => what += &format!(" {}: solder it yourself", own.join(", ")),
+            n if n == l.refdes.len() => what += " put it on yourself",
+            _ => what += &format!(" {}: put it on yourself", own.join(", ")),
         }
         json!([
             l.refdes.join(", "),
