@@ -1,5 +1,6 @@
 //! Voltage lost in the copper of supply nets.
 
+use crate::heat::by_currents;
 use crate::judge;
 use crate::load::{Flow, Over, currents};
 use crate::network::Network;
@@ -10,6 +11,7 @@ use nihilo_ir::{
     BoardSpec, Copper, CopperName, Design, Layout, NetId, NetKind, PartClass, PartId, Paths, PinKind, PinRef, Placement, Polygon, RailDrop,
     RectMm, SimReport, ViaLoad,
 };
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Annealed copper at 20 C, ohm metres, and what a kelvin adds to it.
 pub(crate) const RESISTIVITY: f64 = 1.724e-8;
@@ -34,15 +36,14 @@ const NEAR_HOLE_MM: f64 = 0.5;
 /// Volts are lost at once, so a busy second counts for them like a scenario. Copper takes
 /// longer to get warm: what it carries in such a second is told apart.
 pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop> {
-    let worst = |(net, loads): (NetId, Vec<Flow>)| {
+    let worst = |(net, flows): (NetId, Vec<Flow>)| {
         let thin = (d.nets[net].kind == NetKind::Signal).then(|| thinnest(d, l, net));
         let one = |f: &Flow| {
             // Nearly all signals carry far too little for any copper there is.
-            let through: f64 = f.pins.values().filter(|a| **a > 0.0).sum();
-            if thin.is_some_and(|width| judge::warmth_in(d, through, width) <= judge::WARM_K) {
+            if thin.is_some_and(|width| judge::stays_cool(d, through(f), width)) {
                 return None;
             }
-            let r = Rail::new(d, l, net, &f.pins.iter().map(|(p, a)| (*p, *a)).collect::<Vec<_>>())?.report(CELL_MM);
+            let r = Rail::new(d, l, net, &loads(f))?.report(CELL_MM);
             let r = RailDrop { paths: f.paths, ..r };
             Some(match f.over {
                 Over::Scenario => r,
@@ -59,7 +60,7 @@ pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop> {
                 },
             })
         };
-        let all = loads.iter().filter_map(one).reduce(|a, b| {
+        let all = flows.iter().filter_map(one).reduce(|a, b| {
             let mut worst = if b.worst_volts > a.worst_volts { b } else { a };
             worst.tightest = [a, b].into_iter().filter_map(|r| r.tightest).min_by(|x, y| spare(d, net, x).total_cmp(&spare(d, net, y)));
             let dense = if judge::warmth(d, &b) > judge::warmth(d, &a) { b } else { a };
@@ -68,17 +69,69 @@ pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop> {
             let dense = if judge::brief_warmth(d, &b) > judge::brief_warmth(d, &a) { b } else { a };
             (worst.second_per_mm, worst.second_amps, worst.second_at) = (dense.second_per_mm, dense.second_amps, dense.second_at);
             let hotter = |a: Option<ViaLoad>, b: Option<ViaLoad>| {
-                [a, b].into_iter().flatten().max_by(|a, b| judge::via_warmth(a).total_cmp(&judge::via_warmth(b)))
+                [a, b].into_iter().flatten().max_by(|a, b| judge::via_load(d, a).total_cmp(&judge::via_load(d, b)))
             };
             (worst.via, worst.second_via) = (hotter(a.via, b.via), hotter(a.second_via, b.second_via));
             worst
         })?;
         let more = judge::brief_warmth(d, &all) > judge::warmth(d, &all);
         let all = if more { all } else { RailDrop { second_per_mm: 0.0, second_amps: 0.0, second_at: None, ..all } };
-        let heat = |v: Option<ViaLoad>| v.map_or(0.0, |v| judge::via_warmth(&v));
+        let heat = |v: Option<ViaLoad>| v.map_or(0.0, |v| judge::via_load(d, &v));
         Some(if heat(all.second_via) > heat(all.via) { all } else { RailDrop { second_via: None, ..all } })
     };
     currents(d, runs).into_iter().filter_map(worst).collect()
+}
+
+/// The same rails with the temperature that their copper really gets on this board, wherever the
+/// formula for a track by itself is alarmed: other copper cools it, and a short neck is no track.
+pub fn warmed(d: &Design, l: &Layout, runs: &[SimReport], mut rails: Vec<RailDrop>) -> Vec<RailDrop> {
+    for lasting in [false, true] {
+        let alone = |r: &RailDrop| if lasting { judge::brief_warmth(d, r) } else { judge::warmth(d, r) };
+        let doubtful: BTreeSet<NetId> = rails.iter().filter(|r| alone(r) > judge::WARM_K).map(|r| r.net).collect();
+        if doubtful.is_empty() {
+            continue;
+        }
+        let (mut nets, mut heats) = (Vec::new(), Vec::new());
+        for (net, flows) in currents(d, runs) {
+            let flows = flows.iter().filter(|f| lasting || f.over == Over::Scenario);
+            let warm = flows.filter(|f| doubtful.contains(&net) || !judge::stays_cool(d, through(f), thinnest(d, l, net)));
+            nets.push(net);
+            heats.push(warmest_everywhere(warm.map(|f| copper_heat_at(d, l, net, &loads(f)))));
+        }
+        for (net, kelvin) in nets.into_iter().zip(by_currents(d, l, &heats)) {
+            for r in rails.iter_mut().filter(|r| r.net == net && doubtful.contains(&net)) {
+                *(if lasting { &mut r.second_solved_kelvin } else { &mut r.solved_kelvin }) = Some(kelvin);
+            }
+        }
+    }
+    rails
+}
+
+/// At every place the heat of the scenario that makes most of it there.
+fn warmest_everywhere(flows: impl Iterator<Item = Vec<CopperHeat>>) -> Vec<CopperHeat> {
+    let key = |h: &CopperHeat| (h.layer, h.at.0.to_bits(), h.at.1.to_bits());
+    let mut most: BTreeMap<_, CopperHeat> = BTreeMap::new();
+    for flow in flows {
+        // A hole gives its heat to the places at which it ends, beside that of the copper there.
+        let mut sums: BTreeMap<_, CopperHeat> = BTreeMap::new();
+        for h in flow {
+            sums.entry(key(&h)).and_modify(|s| s.watts += h.watts).or_insert(h);
+        }
+        for (at, h) in sums {
+            let m = most.entry(at).or_insert(h);
+            m.watts = m.watts.max(h.watts);
+        }
+    }
+    most.into_values().collect()
+}
+
+/// Amperes into a net, which are those out of it.
+fn through(f: &Flow) -> f64 {
+    f.pins.values().filter(|a| **a > 0.0).sum()
+}
+
+fn loads(f: &Flow) -> Vec<(PinRef, f64)> {
+    f.pins.iter().map(|(p, a)| (*p, *a)).collect()
 }
 
 /// Heat that a current makes in the copper around one place.
@@ -94,14 +147,13 @@ pub struct CopperHeat {
 /// `lasting`, in its worst second as if that went on for good. A net whose currents would warm
 /// the thinnest track by less than 10 K is left out.
 pub fn copper_heat(d: &Design, l: &Layout, runs: &[SimReport], lasting: bool) -> Vec<CopperHeat> {
-    let through = |f: &Flow| f.pins.values().filter(|a| **a > 0.0).sum::<f64>();
     let one = |(net, flows): (NetId, Vec<Flow>)| {
         let all = flows.iter().filter(|f| lasting || f.over == Over::Scenario);
         let most = all.max_by(|a, b| through(a).total_cmp(&through(b)))?;
-        if judge::warmth_in(d, through(most), thinnest(d, l, net)) <= judge::WARM_K {
+        if judge::stays_cool(d, through(most), thinnest(d, l, net)) {
             return None;
         }
-        Some(copper_heat_at(d, l, net, &most.pins.iter().map(|(p, a)| (*p, *a)).collect::<Vec<_>>()))
+        Some(copper_heat_at(d, l, net, &loads(most)))
     };
     currents(d, runs).into_iter().filter_map(one).flatten().collect()
 }
@@ -255,8 +307,10 @@ impl<'a> Rail<'a> {
             second_per_mm: 0.0,
             second_amps: 0.0,
             second_at: None,
-            via: mesh.busiest_via(self.l, &volts),
+            via: mesh.busiest_via(self.d, self.l, &volts),
             second_via: None,
+            solved_kelvin: None,
+            second_solved_kelvin: None,
             paths: Paths::Fed,
         }
     }
@@ -518,14 +572,14 @@ impl Mesh {
     }
 
     /// The via that carries most, by the piece of it between two layers that carries most.
-    fn busiest_via(&self, l: &Layout, volts: &[Option<f64>]) -> Option<ViaLoad> {
+    fn busiest_via(&self, d: &Design, l: &Layout, volts: &[Option<f64>]) -> Option<ViaLoad> {
         let through = |b: &Barrel| {
             let [from, to] = b.nodes.map(|n| volts[self.merged[n]]);
             let via = &l.vias[b.via?];
             Some(ViaLoad { at: (via.x_mm, via.y_mm), drill_mm: via.drill_mm, amps: (b.siemens * (from? - to?)).abs() })
         };
         let all = self.barrels.iter().filter_map(through).filter(|v| v.amps > 0.0);
-        all.reduce(|a, b| if judge::via_warmth(&b) > judge::via_warmth(&a) { b } else { a })
+        all.reduce(|a, b| if judge::via_load(d, &b) > judge::via_load(d, &a) { b } else { a })
     }
 
     /// Largest current per width of copper, amperes per millimetre, for the thickness of its

@@ -1113,15 +1113,20 @@ layout is unfinished.
 
 ### P003 - Copper carries too much current
 
-The current per width of copper is so large that by IPC-2221 a track gets more than 30 K
+The current per width of copper is so large that a track as dense gets more than 30 K
 warmer than the board around it (a warning: 10 K, or 30 K if the worst second of a scenario
 lasted). It is an error, too, if the worst second alone warms it by 30 K, as when a blocked motor
-draws its current through a thin track. Make the narrowest part of the net's
+draws its current through a thin track. Other copper that cools the track is counted, and so is that a
+short neck gives its heat to what is wide at its ends. Make the narrowest part of the net's
 tracks wider or order thicker copper (`copper 70um`).
 
-It may also be one via, named with its place: the wall of its hole is copper 18 um thick, and that
-of a hole of 0.3 mm is worth a track of half a millimetre. Put several beside each other where the
-current meets them at once; behind each other the first one takes most of it.
+Beyond some 300 C the message says after how long the track burns off: the laminate under it goes, and
+the copper right after it.
+
+It may also be one via, named with its place: the wall of its hole is copper 18 um thick. It is short,
+and the copper at both ends cools it, so a hole of 0.3 mm bears 7 to 10 A before it is 10 K warmer than
+that copper. Put several beside each other where the current meets them at once; behind each other the
+first one takes most of it.
 
 This holds for signals, too: what a transistor switches is laid as thin as any signal. With its
 voltage in the source, for example `net SW 5V`, it is laid as wide as `power-track` in `rules`

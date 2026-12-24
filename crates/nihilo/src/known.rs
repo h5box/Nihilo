@@ -103,7 +103,7 @@ impl Known {
             ten_minutes: layout
                 .and_then(|l| Some(nihilo_physics::heat_after(d, l, &before, then.as_ref()?, d.limits.ambient_c.max, TEN_MINUTES))),
             lasting,
-            rails: layout.map(|l| nihilo_physics::rails(d, l, runs)).unwrap_or_default(),
+            rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
             shunts: layout.map(|l| nihilo_physics::shunts(d, l, runs)).unwrap_or_default(),
             hot_loops: layout.map(|l| nihilo_physics::hot_loops(d, l, runs)).unwrap_or_default(),
             spacings: layout.map(|l| nihilo_physics::spacings(d, l, runs)).unwrap_or_default(),

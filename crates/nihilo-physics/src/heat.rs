@@ -16,7 +16,7 @@ use nihilo_ir::*;
 use std::f64::consts::PI;
 
 /// Watts per metre and kelvin.
-const COPPER: f64 = 385.0;
+pub(crate) const COPPER: f64 = 385.0;
 /// Laminate along its glass fibres and across them: Azar and Graebner,
 /// "Experimental determination of thermal conductivity of printed wiring boards",
 /// SEMI-THERM 1996.
@@ -59,6 +59,19 @@ pub struct Heats<'a> {
 /// The same with all that is known about the heat.
 pub fn heat_with(d: &Design, l: &Layout, heats: &Heats, ambient_c: f64) -> ThermalReport {
     solved(d, l, heats, ambient_c, cell(d))
+}
+
+/// Kelvin above the room of the warmest place at which each of these makes heat, when nothing else
+/// on the board does.
+pub(crate) fn by_currents(d: &Design, l: &Layout, copper: &[Vec<CopperHeat>]) -> Vec<f64> {
+    let mut model = Model::new(d, l, &[], d.limits.ambient_c.max + KELVIN, cell(d) / 2.0);
+    model.load(&Heats { copper: &copper.concat(), ..Heats::default() });
+    model.settle();
+    let warmest = |all: &Vec<CopperHeat>| {
+        let nodes = all.iter().filter_map(|h| model.copper_at(h));
+        nodes.map(|n| model.rise[n]).fold(0.0, f64::max)
+    };
+    copper.iter().map(warmest).collect()
 }
 
 /// Millimetres of a cell of the report.
@@ -272,15 +285,21 @@ impl<'a> Model<'a> {
     fn add_currents(&mut self, all: &[CopperHeat]) {
         let mut sums = vec![0.0; self.nodes];
         for h in all {
-            let (layer, Some(cell)) = (h.layer.index(), self.lattice.cell_at(h.at)) else { continue };
-            let sheet = &self.copper[layer];
-            if let Some(piece) = sheet.piece_at(h.at).or_else(|| sheet.pieces_of(cell).next()) {
-                sums[self.copper_node(layer, piece)] += h.watts;
-            } else {
-                self.shares(cell).for_each(|(p, share)| sums[self.laminate_node(self.planes[layer], p)] += share * h.watts);
+            if let Some(node) = self.copper_at(h) {
+                sums[node] += h.watts;
+            } else if let Some(cell) = self.lattice.cell_at(h.at) {
+                let plane = self.planes[h.layer.index()];
+                self.shares(cell).for_each(|(p, share)| sums[self.laminate_node(plane, p)] += share * h.watts);
             }
         }
         self.currents = sums.into_iter().enumerate().filter(|(_, w)| *w > 0.0).collect();
+    }
+
+    fn copper_at(&self, h: &CopperHeat) -> Option<usize> {
+        let (layer, cell) = (h.layer.index(), self.lattice.cell_at(h.at)?);
+        let sheet = &self.copper[layer];
+        let piece = sheet.piece_at(h.at).or_else(|| sheet.pieces_of(cell).next())?;
+        Some(self.copper_node(layer, piece))
     }
 
     /// Watts per node that currents make at the present temperatures. Copper that melts gets no
