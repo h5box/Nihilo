@@ -58,6 +58,22 @@ fn a_scenario_that_does_not_look_at_the_firmware() {
     assert_eq!((r.judged_by, r.passed_over), (None, vec![]));
 }
 
+/// A second terminal only writes down what the device says. What it sends reaches a free
+/// contact of the plug, so nobody attacks the device through it.
+#[test]
+fn a_terminal_that_only_listens() {
+    let changes = &[
+        ("    link: Header4\n", "    net STUB\n    link: Header4\n    link.P4 -- STUB\n"),
+        (
+            "        term.TX -- link.P3\n",
+            "        term.TX -- link.P3\n        tap: Terminal(115200baud)\n        tap.GND -- GND\n        tap.RX -- link.P2\n        tap.TX -- STUB\n",
+        ),
+    ];
+    let r = Case { hardware: HEALTHY, changes, defines: &[] }.attacked(&["serial"]);
+    let names: Vec<&str> = r.attacks.iter().map(|a| a.name.as_str()).collect();
+    assert!(names.len() > 5 && names.iter().all(|n| n.starts_with("serial term ")), "{names:?}");
+}
+
 /// Whoever changes a promise so that a dead device keeps it hears that another scenario
 /// judges now, and why.
 #[test]
@@ -305,7 +321,7 @@ fn a_sweep_reaches_the_end() {
 #[test]
 fn a_scenario_that_pulls_the_plug() {
     const PULL: (&str, &str) = ("    ambient 23C", "    ambient 23C\n    at 10ms set host.connected 0\n    at 60ms set host.connected 1");
-    const START: (&str, &str) = ("    expect term \"pong\"", "    expect volts V3V3 ..1V from 40ms to 60ms\n    expect term \"pong\"");
+    const START: (&str, &str) = ("    expect term \"pong\"", "    expect volts VBUS ..1V from 160ms to 180ms\n    expect term \"pong\"");
     let r = Case { hardware: HEALTHY, changes: &[PULL], defines: &["GIVES_UP"] }.attacked(&["bus BUS_SDA low for 1s"]);
     assert_eq!(r.attacks[0].verdict, Verdict::Stuck, "{}", tell(&[&r.attacks[0]]));
     // What it promises of a start does not come without it. That is told, and nobody's fault.
@@ -368,7 +384,7 @@ fn with_several_devices_in_a_row() {
 #[test]
 fn a_level_that_nobody_guarantees() {
     let changes = &[
-        ("rx -- rrx: Res(2.2k) -- link.P3", "rx -- FILTERED -- rrx: Res(4.7k) -- link.P3\n    FILTERED -- cfilter: Cap(1nF) -- GND"),
+        ("rx -- rrx: Res(4.7k) -- link.P3", "rx -- FILTERED -- rrx: Res(4.7k) -- link.P3\n    FILTERED -- cfilter: Cap(1nF) -- GND"),
         ("    net GND ground", "    net GND ground\n    net FILTERED"),
     ];
     let r = Case { hardware: HEALTHY, changes, defines: &[] }.attacked(&["serial term at 460800 baud"]);
@@ -387,17 +403,23 @@ fn stops_while_it_reads(changes: &'static [(&'static str, &'static str)], cable:
 }
 
 /// With so small a resistor the terminal feeds the device through its input. That is too
-/// little for the processor, but it keeps the sensor alive for as long as one likes.
+/// little for the processor, and for a USB source to stay off, but it keeps the sensor
+/// alive for as long as one likes.
 #[test]
 fn a_neighbour_that_feeds_the_device() {
-    stops_while_it_reads(&[("rrx: Res(2.2k)", "rrx: Res(470)")], "host");
+    stops_while_it_reads(&[("rrx: Res(4.7k)", "rrx: Res(470)"), ("rbleed: Res(3.3k)", "rbleed: Res(330)")], "host");
 }
 
-/// Without USB the other supply takes over. Only without both the processor stops.
+/// Without the first supply the other takes over. Only without both the processor stops.
+/// None of them is a USB source: that would stay off while the other holds VBUS.
 #[test]
 fn a_supply_that_takes_over() {
     let spare = &[
-        ("use world/terminal", "use world/terminal\nuse world/bench-supply"),
+        ("use world/usb-host", "use world/bench-supply"),
+        (
+            "        host: UsbHost\n        host.cable -- usb.cable",
+            "        host: BenchSupply\n        host.P -- VBUS\n        host.N -- GND",
+        ),
         ("    link.P1 -- GND", "    link.P1 -- GND\n    link.P4 -- spare: Diode4148 -- VBUS"),
         (
             "        term.GND -- GND",
@@ -407,12 +429,14 @@ fn a_supply_that_takes_over() {
     stops_while_it_reads(spare, "all cables out");
 }
 
-/// The terminal feeds the processor through its input until USB comes, and then the
-/// capacitor at the reset pin is still being charged. Nobody could mend anything there.
+/// The terminal feeds the device through its input until USB comes, and then the capacitor
+/// at the reset pin is still being charged. Nobody could mend anything there.
 #[test]
 fn a_reset_that_rises_slowly() {
     let only = ["tolerance resistors high capacitors high chips high supply low", "miswire usb.j.CC1 to GND for 1s"];
-    let r = Case { hardware: HEALTHY, changes: &[("rrx: Res(2.2k)", "rrx: Res(1k)")], defines: &[] }.attacked(&only);
+    let r =
+        Case { hardware: HEALTHY, changes: &[("rrx: Res(4.7k)", "rrx: Res(1k)"), ("rbleed: Res(3.3k)", "rbleed: Res(470)")], defines: &[] }
+            .attacked(&only);
     assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
 }
 

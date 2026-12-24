@@ -91,6 +91,8 @@ fn the_densest_copper_counts_in_every_scenario() {
     let both = of(&[long, thin]);
     assert_eq!(both.at, pin(&d, "far.A"));
     assert!(hot(both), "the hot track is forgotten");
+    let (layer, x, y) = both.dense_at.unwrap();
+    assert!(layer == Layer::Top && nihilo_geom::point_segment((x, y), from, near) < 0.2, "({x}, {y}) is not on the hot track");
 }
 
 /// A regulator may make a little less than its nominal voltage. Together with the copper

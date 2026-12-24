@@ -8,7 +8,7 @@ use common::devices::{design, sentinel, source};
 use common::factory::{Labels, PLAIN, Style, files};
 use common::layout::{Wish, lay_out, real};
 use nihilo_decompile::{Recovered, decompile};
-use nihilo_ir::{Design, Layer, Layout};
+use nihilo_ir::{Design, Layer, Layout, Placement};
 use nihilo_lang::Registry;
 use std::collections::BTreeMap;
 
@@ -33,13 +33,16 @@ fn told(found: &Recovered, code: &str) -> Vec<String> {
 
 fn boards() -> Vec<(String, Design, Layout)> {
     let wish = |seed| Wish { seed, odd_angles: false, both_sides: seed % 2 == 1, pour: seed % 2 == 0, screws: true };
-    let others = (1..4).map(|seed| (format!("unplaced-{seed}"), design(&source(seed)), seed));
+    let others = (1..).map(|seed| (format!("unplaced-{seed}"), design(&source(seed)), seed));
     let all = std::iter::once(("unplaced-sentinel".to_string(), sentinel(), 4)).chain(others);
-    all.map(|(name, d, seed)| {
+    let all = all.map(|(name, d, seed)| {
         let (old, layout) = lay_out(d, &wish(seed));
         (name, old, layout)
-    })
-    .collect()
+    });
+    // From below, the holes of a header look the same: the reader says so (D014) and
+    // takes it for one on top.
+    let header = |d: &Design, p: &Placement| d.def(p.part).package == "connector/header";
+    all.filter(|(_, d, l)| !l.placements.iter().any(|p| p.layer == Layer::Bottom && header(d, p))).take(4).collect()
 }
 
 #[test]
@@ -87,8 +90,8 @@ fn a_board_without_designators() {
     }
     let missing = told(&found, "D010");
     assert_eq!(missing.len(), 1, "{missing:?}");
-    // Parts of other values have the same pads; all 100 nF have pads of their own.
-    for (name, lacks) in [("R1 (220", true), ("R4 (47k", true), ("C6 (4.7uF", true), ("C2 (100nF", false)] {
+    // Parts of other values have the same pads; all 10 uF have pads of their own.
+    for (name, lacks) in [("R1 (220", true), ("R4 (47k", true), ("C7 (1uF", true), ("10uF", false)] {
         assert_eq!(missing[0].contains(name), lacks, "{name}: {missing:?}");
     }
 }

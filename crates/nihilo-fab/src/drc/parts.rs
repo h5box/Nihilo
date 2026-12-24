@@ -8,6 +8,8 @@ use serde_json::json;
 
 /// Places this close are the same.
 const SAME_MM: f64 = 0.001;
+/// Between two texts.
+const GAP_MM: f64 = 0.2;
 /// Cosine of one degree.
 const STRAIGHT: f64 = 0.99985;
 /// Outlines are milled as exactly as this, so nobody can ask more of what stands at one.
@@ -27,7 +29,7 @@ pub fn clashes(d: &Design, l: &Layout, out: &mut Diags) {
         }
         let help = match clash {
             Clash::Floor | Clash::Body | Clash::Covered => "move one of the two",
-            Clash::Plugs => "move one of the two along the edge, or to another one",
+            Clash::Plugs | Clash::Barred => "move one of the two along the edge, or to another one",
             Clash::Screw => "move the part away from the screw, or the screws with `screws .. inset`",
             Clash::Outline => "move the part inwards, or make the board larger",
         };
@@ -108,12 +110,20 @@ fn wish(d: &Design, h: &PlacementHint) -> String {
     }
 }
 
-/// Texts of the source are printed, and where they belong.
+/// Texts of the source are printed, and where they belong. So are the designators that
+/// somebody looks for with a soldering iron in the hand.
 pub fn texts(d: &Design, l: &Layout, out: &mut Diags) {
     for t in &d.board.texts {
-        let same: Vec<&SilkText> = l.texts.iter().filter(|x| x.text == t.text && x.layer == Layer::Top).collect();
+        let layer = surface::text_layer(d, l, t);
+        let same: Vec<&SilkText> = l.texts.iter().filter(|x| x.text == t.text && x.layer == layer).collect();
+        let mut help = "print it where the source puts it".to_string();
         let complaint = match (t.place, same.first()) {
-            (_, None) => Some(("is missing on the component side".to_string(), Vec::new())),
+            (TextPlace::Near { part, pin }, None) => {
+                help = no_room(d, part, pin);
+                let name = pin.map_or_else(|| d.parts[part].path.clone(), |pin| d.pin_path(PinRef { part, pin }));
+                Some((format!("is not printed beside {name} on {}", side(layer)), vec![name]))
+            }
+            (TextPlace::At { .. }, None) => Some((format!("is missing on {}", side(layer)), Vec::new())),
             (TextPlace::At { x_mm, y_mm, rot_deg }, Some(first)) => {
                 let kept = |x: &&SilkText| {
                     let turn = (x.rot_deg - rot_deg + 180.0).rem_euclid(360.0) - 180.0;
@@ -134,10 +144,47 @@ pub fn texts(d: &Design, l: &Layout, out: &mut Diags) {
             (TextPlace::Near { .. }, Some(_)) => None,
         };
         if let Some((what, subject)) = complaint {
-            let mut diag = Diag::error("F021", format!("the text {:?} {what}", t.text)).help("print it where the source puts it");
+            let mut diag = Diag::error("F021", format!("the text {:?} {what}", t.text)).help(help);
             diag.subject = subject;
             out.push(diag);
         }
+    }
+    for p in &l.placements {
+        let part = &d.parts[p.part];
+        if part.source.by_hand && !l.texts.iter().any(|t| t.text == part.refdes && t.layer == p.layer) {
+            let text = format!("{} is soldered by hand, and its designator {} is not printed on {}", part.path, part.refdes, side(p.layer));
+            let help = "somebody fits it by hand and cannot find its place on the board: leave room for the letters beside it, or make the board larger";
+            out.push(Diag::note("F021", text).about(part.path.clone()).at_opt(part.origin.as_ref()).help(help));
+        }
+    }
+}
+
+fn side(layer: Layer) -> &'static str {
+    match layer {
+        Layer::Top => "the component side",
+        Layer::Bottom => "the solder side",
+    }
+}
+
+/// What helps where a text finds no place beside a part or its pin.
+fn no_room(d: &Design, part: PartId, pin: Option<usize>) -> String {
+    let (name, high) = (&d.parts[part].path, d.board.rules.silk_text_mm);
+    let Some(pin) = pin else {
+        return format!("leave room beside {name}, or say where the text goes: `text .. at`");
+    };
+    let copper = d.footprint(part).pads.iter().filter(|x| x.kind != PadKind::Npth);
+    let (own, others): (Vec<&Pad>, Vec<&Pad>) = copper.partition(|x| d.pad_pin(part, x) == Some(PinRef { part, pin }));
+    let gaps = own.iter().flat_map(|a| others.iter().map(move |b| (a.x - b.x).hypot(a.y - b.y)));
+    let pitch = gaps.fold(f64::INFINITY, f64::min);
+    let instead = format!("name the part instead with `text .. near {name}`, or say where the text goes with `text .. at`");
+    if pitch < high + GAP_MM {
+        format!(
+            "the next pin is {} mm away and letters are {} mm high, so hardly any place is closer to this pin than to that one: {instead}",
+            short(pitch),
+            short(high)
+        )
+    } else {
+        format!("other parts, holes or texts take the room where it would be closest to this pin: move them away, {instead}")
     }
 }
 

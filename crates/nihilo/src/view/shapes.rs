@@ -275,6 +275,8 @@ pub fn shape(d: &Design, part: PartId, stuffs: &mut Palette) -> Shape {
     };
     let has = |kind| body.openings.iter().any(|o| o.kind == kind);
     let two = fp.pads.len() == 2 && fp.pads.iter().all(|p| p.kind == PadKind::Smd);
+    // A shell of metal stands with tabs in the board, beside contacts that lie flat on it.
+    let shell = [PadKind::Smd, PadKind::Tht].iter().all(|kind| fp.pads.iter().any(|p| p.kind == *kind));
     if body.size_mm.2 <= 0.0 {
         return s.bare(stuffs);
     }
@@ -282,7 +284,8 @@ pub fn shape(d: &Design, part: PartId, stuffs: &mut Palette) -> Shape {
         PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor | PartClass::Fuse if two => s.chip(stuffs),
         PartClass::Led if two => s.light(&d.parts[part], stuffs),
         PartClass::Led if fp.pads.iter().all(|p| p.kind == PadKind::Smd) => s.lamp(stuffs),
-        _ if has(OpeningKind::Plug) => s.socket(stuffs),
+        _ if has(OpeningKind::Plug) && shell => s.socket(stuffs),
+        _ if has(OpeningKind::Plug) => s.housing(stuffs),
         PartClass::Connector if fp.pads.iter().any(|p| p.kind == PadKind::Tht) => s.header(stuffs),
         PartClass::Switch if has(OpeningKind::Button) => s.button(stuffs),
         PartClass::Display => s.display(stuffs),
@@ -577,9 +580,8 @@ impl Subject<'_> {
         s
     }
 
-    /// A shell of sheet metal, open towards the plug, a tongue inside.
-    fn socket(&self, stuffs: &mut Palette) -> Shape {
-        let (steel, dark, gold) = (stuffs.add(STEEL), stuffs.add(BLACK), stuffs.add(GOLD));
+    /// Where the plug comes from, a step of length one.
+    fn mouth(&self) -> Point {
         let plug = self.body.openings.iter().find(|o| o.kind == OpeningKind::Plug);
         let faces = self.fp.edge.map(|e| e.faces).unwrap_or_else(|| {
             let (dx, dy) = plug.map_or((0.0, -1.0), |o| (o.at_mm.0 - self.centre.0, o.at_mm.1 - self.centre.1));
@@ -590,12 +592,44 @@ impl Subject<'_> {
                 (false, _, false) => Side::Bottom,
             }
         });
-        let out = match faces {
+        match faces {
             Side::Right => (1.0, 0.0),
             Side::Left => (-1.0, 0.0),
             Side::Top => (0.0, 1.0),
             Side::Bottom => (0.0, -1.0),
-        };
+        }
+    }
+
+    /// A block of plastic with a hole for every wire.
+    fn housing(&self, stuffs: &mut Palette) -> Shape {
+        let (own, dark) = (stuffs.plastic(&self.body.color), stuffs.add(BLACK));
+        let mut s = Shape::default();
+        s.block(self.plan, (self.low, self.top), 0.15, own);
+        let out = self.mouth();
+        let front = if out.0 != 0.0 { self.plan.width() / 2.0 } else { self.plan.height() / 2.0 };
+        // Contacts one behind the other share a hole.
+        let across = |p: &Pad| (p.y - self.centre.1) * out.0 - (p.x - self.centre.0) * out.1;
+        let mut wires: Vec<f64> = self.fp.pads.iter().filter(|p| p.kind != PadKind::Npth).map(across).collect();
+        wires.sort_by(f64::total_cmp);
+        wires.dedup_by(|a, b| (*a - *b).abs() < 0.5);
+        let height = self.top - self.low;
+        let radius = 0.3 * wires.windows(2).map(|w| w[1] - w[0]).fold(height, f64::min);
+        let plug = self.body.openings.iter().find(|o| o.kind == OpeningKind::Plug);
+        let middle = plug.map_or(0.5 * height, |o| o.at_mm.2 - self.low).clamp(radius, height - radius) + self.low;
+        for v in wires {
+            let ring = circle((v, middle), radius, front + 0.01);
+            let place = |[v, z, u]: Point3| [self.centre.0 + u * out.0 - v * out.1, self.centre.1 + u * out.1 + v * out.0, z];
+            s.lid(&ring.into_iter().map(place).collect::<Vec<_>>(), false, dark);
+        }
+        self.legs(&mut s, stuffs);
+        self.through(&mut s, self.low + 0.3, stuffs);
+        s
+    }
+
+    /// A shell of sheet metal, open towards the plug, a tongue inside.
+    fn socket(&self, stuffs: &mut Palette) -> Shape {
+        let (steel, dark, gold) = (stuffs.add(STEEL), stuffs.add(BLACK), stuffs.add(GOLD));
+        let out = self.mouth();
         let (long, wide) = if out.0 != 0.0 { (self.plan.width(), self.plan.height()) } else { (self.plan.height(), self.plan.width()) };
         let (z0, z1) = (self.low, self.top);
         let height = z1 - z0;
@@ -779,5 +813,47 @@ mod tests {
             }
         }
         assert!(closed > 150, "{closed}");
+    }
+
+    /// Only what has a shell of metal is drawn with one. Terminals for wires are plastic, with
+    /// a dark hole for every wire on the side from which it comes.
+    #[test]
+    fn terminals_are_plastic() {
+        let part = |name: &str, tabs: &str| {
+            format!(
+                "part {name} {{ class connector; pin 1,3 A passive; pin 2,4 B passive{tabs}
+                     footprint \"F{name}\" {{
+                         pad 1 rect 2mm x 6mm at -2mm -4.6mm; pad 3 rect 2mm x 3.5mm at -2mm 4.6mm
+                         pad 2 rect 2mm x 6mm at 2mm -4.6mm; pad 4 rect 2mm x 3.5mm at 2mm 4.6mm
+                         {}
+                     }}
+                     body 7.9mm x 11.5mm x 4.5mm leads 1mm color \"#c9c9c4\"
+                     opening plug 7.9mm x 3.9mm at 0mm -7.2mm 2.2mm }}\n",
+                if tabs.is_empty() { "" } else { "pad S tht circle 1.6mm x 1.6mm at 4.5mm 0mm drill 0.8mm" }
+            )
+        };
+        let mut p = Project::detached();
+        let text = part("Terminal", "") + &part("Socket", "; pin S SHELL passive");
+        let text = text
+            + "device X { net GND ground; net V 5V; t: Terminal; s: Socket; t.A -- V; t.B -- GND; s.A -- V; s.B -- GND; s.SHELL -- GND }";
+        p.overlay.insert("hw/main.nhl".into(), text);
+        let c = compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let drawn = |path: &str| {
+            let (id, _) = d.real_parts().find(|(_, x)| x.path == path).unwrap();
+            let mut stuffs = Palette::default();
+            let shape = shape(&d, id, &mut stuffs);
+            (stuffs.0.contains(&STEEL), stuffs.0.iter().position(|s| *s == BLACK), shape)
+        };
+        let (steel, dark, shape) = drawn("t");
+        assert!(!steel);
+        let holes: Vec<f32> = shape
+            .faces
+            .iter()
+            .filter(|(_, stuff)| Some(usize::from(*stuff)) == dark)
+            .map(|(t, _)| shape.points[t[0] as usize][0])
+            .collect();
+        assert!(holes.iter().any(|x| *x < 0.0) && holes.iter().any(|x| *x > 0.0));
+        assert!(drawn("s").0);
     }
 }

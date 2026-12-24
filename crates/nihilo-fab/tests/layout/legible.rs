@@ -128,7 +128,7 @@ pub fn misnames(d: &Design, l: &Layout, t: &SilkText, pin: PinRef) -> bool {
 fn sources(d: &Design, l: &Layout, out: &mut Vec<String>) {
     for (k, t) in d.board.texts.iter().enumerate() {
         let before = d.board.texts[..k].iter().filter(|x| x.text == t.text).count();
-        let same: Vec<&SilkText> = l.texts.iter().filter(|x| x.text == t.text && x.layer == Layer::Top).collect();
+        let same: Vec<&SilkText> = l.texts.iter().filter(|x| x.text == t.text && x.layer == surface::text_layer(d, l, t)).collect();
         if same.len() <= before {
             out.push(format!("{:?} is missing", t.text));
             continue;

@@ -27,7 +27,14 @@ module UsbPower {
     ldo.EN -- vbus
     ldo.GND -- gnd
     ldo.VOUT -- v3v3
-    vbus -- cin: Cap(4.7uF, volts: 25V) -- gnd
+    // Plugged into a cable that is live already, 4.7 uF alone ring with its inductance up to
+    // 7.7 V, above the 6.5 V that the regulator stands and below what the clamp stops. With
+    // `rdamp` it is 6.35 V at the most, at 5.5 V and with 0.2 to 3 m of cable. No current
+    // flows through it later. Together the capacitors take 47 uC, and USB allows 50 uC.
+    vbus -- cin: Cap(1uF, volts: 25V) -- gnd
+    net damp 5V
+    vbus -- rdamp: PowerRes(0.56ohm) -- damp
+    damp -- cdamp: Cap(10uF, volts: 25V) -- gnd
     v3v3 -- cout: Cap(10uF, volts: 25V) -- gnd
 
     layout {
@@ -35,6 +42,8 @@ module UsbPower {
         place rcc2 near j.CC2 within 6mm
         place tvs near j.VBUS within 8mm
         place ldo near j within 15mm
+        place rdamp near ldo.VIN within 8mm
+        place cdamp near rdamp within 5mm
         place cin near ldo.VIN within 3mm
         place cout near ldo.VOUT within 3mm
     }

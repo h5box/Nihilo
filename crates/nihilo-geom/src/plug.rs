@@ -30,6 +30,23 @@ impl Way {
         if meet && by > 1e-9 { by } else { 0.0 }
     }
 
+    /// Whether something from and to these heights is as high as the plug.
+    pub fn meets(&self, (low, high): (f64, f64)) -> bool {
+        low < self.z.1 && high > self.z.0
+    }
+
+    /// Two corners of what the plug passes outside of the board, whose size is given.
+    pub fn before(&self, (width, height): (f64, f64)) -> (Point, Point) {
+        const FAR: f64 = 1000.0;
+        let (from, to) = self.along;
+        match self.side {
+            Side::Left => ((-FAR, from), (0.0, to)),
+            Side::Right => ((width, from), (width + FAR, to)),
+            Side::Bottom => ((from, -FAR), (to, 0.0)),
+            Side::Top => ((from, height), (to, height + FAR)),
+        }
+    }
+
     pub fn shifted(&self, x: f64, y: f64) -> Way {
         let by = if matches!(self.side, Side::Left | Side::Right) { y } else { x };
         Way { along: (self.along.0 + by, self.along.1 + by), ..*self }

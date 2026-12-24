@@ -22,6 +22,28 @@ part Res {
     body 1.6mm x 0.8mm x 0.55mm color "#1c1c20"
 }
 
+// For pulses and low values. `Res` stands 100 mW.
+part PowerRes {
+    class resistor
+    brief "Thick-film chip resistor, 1 %, 250 mW"
+    param value resistance
+    param tolerance ratio 1%
+    catalog "power-resistors.csv"
+
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms value }
+    rating { watts 250mW; ambient -55C..155C }
+    source { cpl 0deg; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3d76197a3b676314965751c558d0214e.pdf" }
+
+    footprint "1206" {
+        pad 1 rect 1.13mm x 1.75mm at -1.46mm 0mm
+        pad 2 rect 1.13mm x 1.75mm at 1.46mm 0mm
+    }
+    body 3.1mm x 1.55mm x 0.55mm color "#1c1c20"
+}
+
 part Cap {
     class capacitor
     brief "Multilayer ceramic capacitor"

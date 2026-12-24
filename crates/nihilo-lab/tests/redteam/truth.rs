@@ -87,8 +87,11 @@ fn spark(volts: f64, clamp: &str, model: &str) -> String {
 }
 
 /// The healthy device without its clamp at the contact, and with too small a resistor.
-const BARE: Case =
-    Case { hardware: HEALTHY, changes: &[("link.P3 -- trx: Smf5v0a -- GND", ""), ("rrx: Res(2.2k)", "rrx: Res(470)")], defines: &[] };
+const BARE: Case = Case {
+    hardware: HEALTHY,
+    changes: &[("link.P3 -- trx: Smf5v0a -- GND", ""), ("rrx: Res(4.7k)", "rrx: Res(470)"), ("rbleed: Res(3.3k)", "rbleed: Res(330)")],
+    defines: &[],
+};
 
 #[test]
 fn a_spark_into_a_pin() {
@@ -124,7 +127,7 @@ fn integral(d: &Design, a: &AttackResult, net: &str, until: f64) -> f64 {
 /// The clamp leaves a few volts of eight thousand.
 #[test]
 fn a_spark_into_a_clamp() {
-    let clamped = Case { changes: &[("rrx: Res(2.2k)", "rrx: Res(470)")], ..Case::healthy() };
+    let clamped = Case { changes: &[("rrx: Res(4.7k)", "rrx: Res(470)"), ("rbleed: Res(3.3k)", "rbleed: Res(330)")], ..Case::healthy() };
     let (d, a) = single(&clamped, "esd +8kV on link.P3 at rest");
     assert!(a.findings.iter().all(|f| !f.is_error()), "{}", tell(&[&a]));
     let (_, high) = extremes(&d, &a, "link.P3", 0.0..5e-6);
@@ -145,7 +148,7 @@ fn a_supply_that_falls_to_any_level() {
     let r = attack(&p, &d, &[LONG, DEEP, BOUNCE]);
     assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
     let lowest = |name: &str| extremes(&d, r.attacks.iter().find(|a| a.name == name).unwrap(), "V3V3", 0.0..f64::INFINITY).0;
-    assert!((2.0..3.0).contains(&lowest(LONG)), "{}", lowest(LONG));
+    assert!((0.9..1.1).contains(&lowest(LONG)), "{}", lowest(LONG));
     assert_near("lowest supply, V", lowest(DEEP), 0.264, 0.1);
     assert!(lowest(BOUNCE) < 0.8, "{}", lowest(BOUNCE));
 }
@@ -246,7 +249,7 @@ fn advice_that_helps() {
     const WRONG: &str = "miswire link.P3 to VBUS (5V) without supply";
     let of = |ohms: &str| {
         let ohms = Box::leak(format!("rrx: Res({ohms})").into_boxed_str());
-        let changes: &[(&str, &str)] = Box::leak(Box::new([("link.P3 -- trx: Smf5v0a -- GND", ""), ("rrx: Res(2.2k)", ohms)]));
+        let changes: &[(&str, &str)] = Box::leak(Box::new([("link.P3 -- trx: Smf5v0a -- GND", ""), ("rrx: Res(4.7k)", ohms)]));
         let mut r = Case { hardware: HEALTHY, changes, defines: &[] }.attacked(&[WRONG]);
         r.attacks.remove(0).findings.into_iter().find(|f| f.code == "R003").and_then(|f| f.help)
     };

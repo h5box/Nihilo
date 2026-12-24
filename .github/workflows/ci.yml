@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -16,8 +17,10 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
 
+# A push whose last commit begins with WIP only keeps work safe.
 jobs:
   style:
+    if: ${{ !startsWith(github.event.head_commit.message, 'WIP') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -33,23 +36,42 @@ jobs:
       - run: rustup toolchain install 1.89.0 --profile minimal
       - run: cargo +1.89.0 check --workspace --locked
 
+  # Many branches at a time share the machines, so each tests what it can have broken. The
+  # merge train tests everything, and nothing gets into the main line without it.
+  parts:
+    if: ${{ !startsWith(github.event.head_commit.message, 'WIP') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.parts.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - id: parts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event_name == 'pull_request' && 'main' || github.ref_name }}
+        run: |
+          matrix=$(python3 .github/parts.py "$BRANCH" origin/claude/trusting-ride-beymu0)
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=claude/nihilo-campaigns&status=success&head_sha=$GITHUB_SHA"
+          if [ "$(gh api "$runs" --jq .total_count)" -gt 0 ]; then
+            echo "The merge train has tested this very commit."
+            matrix='{"include": []}'
+          fi
+          echo "$matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: parts
+    if: ${{ needs.parts.outputs.matrix && fromJSON(needs.parts.outputs.matrix).include[0] != null }}
     name: ${{ matrix.part }}
     # The referees below are the versions of this release.
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - part: language and board
-            crates: -p nihilo-ir -p nihilo-lang -p nihilo-check -p nihilo-geom -p nihilo-fab
-          - part: simulator
-            crates: -p nihilo-native
-          - part: case, heat, attacks and production test
-            crates: -p nihilo-mech -p nihilo-physics -p nihilo-lab
-          - part: program and decompiler
-            crates: -p nihilo-decompile -p nihilo
+      matrix: ${{ fromJSON(needs.parts.outputs.matrix) }}
     env:
       NIHILO_CLANG: clang-18
       NIHILO_PYTHON: ${{ github.workspace }}/.venv/bin/python
@@ -64,7 +86,7 @@ jobs:
             ~/packages
             ~/.cache/pip
             ~/.cache/ms-playwright
-          key: referees-${{ steps.this.outputs.month }}-${{ hashFiles('.github/workflows/ci.yml') }}
+          key: referees-${{ steps.this.outputs.month }}-${{ hashFiles('.github/workflows/ci.yml', 'tools/python.txt') }}
           restore-keys: referees-
       - name: Compiler and referees
         timeout-minutes: 45
@@ -75,10 +97,9 @@ jobs:
           sudo apt-get update
           # llvm-18 has the disassembler: without it nothing is compared with QEMU either.
           sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 \
-            ngspice qemu-user qemu-system-misc kicad kicad-demos gerbv poppler-utils
+            ngspice qemu-user qemu-system-misc qemu-system-arm kicad kicad-demos gerbv poppler-utils
           python3 -m venv .venv
-          .venv/bin/pip install cadquery-ocp==8.0.1.1.0 gerbonara==1.6.3 trimesh==5.2.6 numpy==2.5.5 \
-            scipy==1.18.1 networkx==3.7 pillow==13.0.0
+          .venv/bin/pip install -r tools/python.txt
           sudo npm install --global playwright@1.63.0
           npx playwright@1.63.0 install --with-deps chromium
           echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
@@ -88,12 +109,12 @@ jobs:
       - name: No referee is missing
         run: |
           for program in clang-18 ld.lld-18 llvm-objdump-18 llvm-objcopy-18 gcc ngspice qemu-riscv32 \
-            qemu-system-riscv32 kicad-cli gerbv sha256sum unzip taskset node; do
+            qemu-system-riscv32 qemu-arm qemu-system-arm kicad-cli gerbv sha256sum unzip taskset node; do
             command -v "$program"
           done
           ls -d /usr/share/kicad/demos
           /usr/bin/python3 -c 'import pcbnew'
-          .venv/bin/python -c 'import gerbonara, networkx, numpy, OCP, PIL, scipy, trimesh'
+          .venv/bin/python -c 'import gerbonara, mujoco, networkx, numpy, OCP, PIL, scipy, skfem, trimesh'
           node -e "require('fs').accessSync(require('playwright').chromium.executablePath())"
       - uses: actions/cache@v5
         with:

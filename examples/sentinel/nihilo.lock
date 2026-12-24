@@ -34,7 +34,7 @@ sha256 = "259a6db320dd3452b2add6a57ce0cec3cb46b8cc9a7338900141184d4636d427"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "804c61f8b32329c0b6c61b7048ddc546da2c5f576743aae77dcf52de400b40c5"
+sha256 = "5a8180de269557379157cb459a8b53c80b9b2fea6107d66dc63777150781b2ec"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
@@ -42,7 +42,7 @@ sha256 = "9eb85c169ca38ff1128770a0b754ad2c1acc2c0a4781f7d6ec22c36c6db602ff"
 
 [packages."power/usb-c-3v3"]
 version = "1.0.0"
-sha256 = "9b158336a67d9203e22d72f073a6e03071c0e5bd410dfdf9ae8f10a38b8320b3"
+sha256 = "7cd989a2787806a7b29b383c6061e52863c9b1e4e1765567ba7022620e52549b"
 
 [packages."sensor/sht40"]
 version = "1.0.0"
@@ -66,7 +66,7 @@ sha256 = "39b716be2864011573320350f68a557e287aa44c8a8e3f6a09e5cd693dd43272"
 
 [packages."world/usb-host"]
 version = "1.0.0"
-sha256 = "48d969a45a736b42f521e0ff6039834129a3de7e5b22bb8f15108d2d4b18a2a7"
+sha256 = "ab40c0474633f7072c6b3c831d353178817ace034d590792f5f49c499f2c38b3"
 
 [pins]
 "mcu.bus" = ["PC1", "PC2"]

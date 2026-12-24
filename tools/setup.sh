@@ -1,0 +1,12 @@
+#!/bin/bash
+# Programs of others that Nihilo's tests compare with, on Debian or Ubuntu, as root. The same as in
+# .github/workflows/ci.yml. Takes some minutes; run it once per machine.
+set -e
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -q
+apt-get install -y -q --no-install-recommends clang-18 lld-18 llvm-18 clang-format-18 \
+  ngspice qemu-user qemu-system-misc qemu-system-arm kicad kicad-demos kicad-footprints gerbv poppler-utils
+python3 -m venv /opt/nihilo-python
+/opt/nihilo-python/bin/pip install -q -r "$(dirname "$0")/python.txt"
+rustup toolchain install 1.100.0 --profile minimal -c clippy -c rustfmt
+rustup toolchain install 1.89.0 --profile minimal

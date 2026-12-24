@@ -336,6 +336,12 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         if pair.mouths[1] {
             c.soft += t.ways.iter().map(|w| HIDDEN * self.m.board.beside_mouth(&w.shifted(q.x, q.y), a.layer, s, p)).sum::<f64>();
         }
+        if pair.barred[0] {
+            c.hard += s.ways.iter().map(|w| depth(-self.m.board.in_the_way(&w.shifted(p.x, p.y), t, q))).sum::<f64>();
+        }
+        if pair.barred[1] {
+            c.hard += t.ways.iter().map(|w| depth(-self.m.board.in_the_way(&w.shifted(q.x, q.y), s, p))).sum::<f64>();
+        }
         if pair.crowds[0] {
             c.soft += CRAMPED * crowded((a, p.turn), (b, t), (dx, dy));
         }

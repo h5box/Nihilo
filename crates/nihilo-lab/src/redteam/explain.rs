@@ -467,7 +467,7 @@ mod tests {
     #[test]
     fn only_what_is_missing_is_advised() {
         const CLAMP: &str = "    link.P3 -- trx: Smf5v0a -- GND\n";
-        const INPUT: &str = "mcu.uart(serial).rx -- rrx: Res(2.2k) -- link.P3";
+        const INPUT: &str = "mcu.uart(serial).rx -- rrx: Res(4.7k) -- link.P3";
         let advice = |clamp: &str, input: &str| {
             let d = healthy(&[(CLAMP, clamp), (INPUT, input)]);
             let (part, what, unit) = (d.part_by_path("mcu").unwrap(), harm::SPARK_AMPS, Unit::Ampere);

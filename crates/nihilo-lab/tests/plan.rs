@@ -397,9 +397,12 @@ fn a_chip_that_says_nothing() {
     let t = tested("blink");
     // The button switches the light over.
     t.asks(&["Is connector J1 in its place?", "Press button SW1 once, briefly. Is green light D1 lit?"]);
-    // Filters: at the reset, and 100 nF beside 10 uF.
+    // The supply behind the damping resistor is fed through that.
+    let fed = |s: &TestStep| if let TestAction::Power { net, .. } = s.action { Some(t.d.nets[net].name.clone()) } else { None };
+    assert_eq!(t.plan.steps.iter().filter_map(fed).collect::<Vec<_>>(), ["VBUS"]);
+    // Filters: at the reset, 100 nF beside 10 uF, and 1 uF beside 10 uF.
     let filter = ["mcu.c_pd7 missing", "mcu.PD7 open", "mcu.c_pd7.A open", "mcu.c_pd7.B open"];
-    let small = ["mcu.c_vdd missing", "mcu.c_vdd.A open", "mcu.c_vdd.B open"];
+    let small = ["mcu.c_vdd missing", "mcu.c_vdd.A open", "mcu.c_vdd.B open", "usb.cin missing", "usb.cin.A open", "usb.cin.B open"];
     // No contact reaches the lines that tell a USB host to switch the power on, and the
     // jig feeds the board without them.
     let host = [
@@ -425,7 +428,8 @@ fn a_chip_that_says_nothing() {
         "usb.j.DP2 - usb.j.SBU1",
         "usb.j.CC2 - usb.j.SBU1",
     ];
-    let surge = ["usb.tvs missing", "usb.tvs.A open", "usb.tvs.K open"];
+    // Half an ohm in series with a capacitor counts only while a live cable is plugged in.
+    let surge = ["usb.tvs missing", "usb.tvs.A open", "usb.tvs.K open", "usb.rdamp.B - usb.tvs.K"];
     let spare =
         ["mcu.PD6 - mcu.PD7", "mcu.PD7 - mcu.PA1", "mcu.PA2 - mcu.VSS", "mcu.VSS - mcu.PD0", "mcu.PD0 - mcu.VDD", "mcu.PC1 - mcu.PC2"];
     t.only_these_escape(&[&filter, &small, &host, &plug, &data, &surge, &spare]);

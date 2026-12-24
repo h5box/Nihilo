@@ -20,14 +20,17 @@ way there:
 - One microcontroller per device, and one type of it: the CH32V003. No FPGA, no logic of one's
   own, no radio, no mains voltage.
 - Two copper layers on a flat board. No tracks within the enclosure.
-- Boards of a few dozen parts. Laying out 116 took a minute at the least effort, and 316 were
-  not done after two.
+- Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
+  room to spare, in two minutes on four cores. That as many do not fit took five to find out.
 - No field solver: heat, edges and emissions are estimates with their basis, see below.
 - Several devices talk to each other over a serial line and run the same firmware.
 - Stock and prices are those of the day that each package states. Nothing asks a supplier.
 - `deploy` prepares an order and checks that it is what was verified. No factory is told.
 - Nothing comes back from devices in the field. What happened there has to be written down as
   a scenario by whoever looks at the measurements.
+- Nihilo has run on Linux with an x86-64 processor only. It does not compile on Windows, and
+  nobody has tried macOS or ARM. `test.py`, which tests finished boards, should run wherever
+  Python does, but has not been tried elsewhere either.
 
 ## A project is a program
 
@@ -105,6 +108,10 @@ What it does not do:
   no attacks yet.
 - One thing at a time, to a device with nominal values. Devices at the edges of their
   tolerance have to work, but nobody strikes them as well.
+- Cables have resistance and no inductance. What rings when a live cable is plugged in has to be
+  taken out by the package of the supply; `power/usb-c-3v3` does, held against ngspice. With 5.5 V
+  and capacitors at the unlucky ends of their tolerance its regulator may still see 6.7 V for a
+  moment, 0.2 V more than it stands. What pulses its damping resistor stands is not verified.
 - Where no package says how much pieces differ, it takes 20 % for capacitors, 4.75 V to 5.5 V for
   USB and 5 % for other supplies.
 
@@ -112,7 +119,9 @@ No jig has held a board yet. The limits of the test come from simulated boards w
 differ by assumed shares and from the errors of a cheap meter; expect to move some after the
 first hundred. The coverage counts single faults: a part missing or turned, an open joint, a
 bridge between neighbours. It does not count parts of a wrong value, damaged ones, or a poor
-joint that still conducts.
+joint that still conducts. About a third of the faults it counts are not found within the time
+that a board gets, and the report names them: of the `sentinel` even one without its button passes.
+Press every button of a finished device once.
 
 What a sensor says is held against what somebody measures beside the jig. How far the two may
 be apart, 2 C and 8 % of humidity for the SHT40, is an assumption about cheap instruments and the
