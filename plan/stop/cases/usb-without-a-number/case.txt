@@ -1,0 +1,5 @@
+kind = list
+net = b/OUT
+limit = 1V
+why = that nothing feeds a socket is told only where the net at its contact has a voltage in the source
+names = b/j

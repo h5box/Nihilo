@@ -109,6 +109,7 @@ The letters that the eye in `world/honey-bench` reads by, `face.h`, are drawn fr
 | 90 | **B** | The hand-over's own test ("press, put 500 g on") fails on every scale: the firmware takes a weight that is set on for a hand. No scenario played what the page asks the person to do. | `AGENTS.md` asks for it: every instruction in the hand-over is a scenario. | me |
 | 91 | **B** | S002 fails a scenario in which the firmware names the broken wire rightly, when the open input goes to 0 V. | `nihilo -C .. sim` with one wire of a bridge cut. | `runtime` |
 | 92 | **C** | ~~Bare test pads of 3.3 V and of ground lie half a millimetre above an aluminium bar, and nobody says so: a solid of metal has no place in the device.~~ | Done: M013, for solids and bought pieces that an `assembly` puts beside the device. | `solids` |
+| 93 | **A** | A controller of 3.3 V in front of a half-bridge driver whose input takes 3 V: the program itself puts a level shifter in between, feeds it with 12 V, and refuses the device because that destroys it (C004). | The sag of the output follows from what the net draws; no shifter onto a supply that it does not bear, but a message with the way out. | `parts-base` |
 
 The light bar was judged by somebody who had written none of it: fit, all nine lines that must hold do, no false green on it. Rows 40 and 41
 become one on a copy that is changed a little: with `size 114mm` the bar of 117.0 mm (119.8 with its cap) passes, and without the capacitors

@@ -1,0 +1,5 @@
+kind = list
+net = b/OUT
+limit = 1V
+why = that nobody bridges two contacts of a header, past the button, is taken for granted and not told
+names = b/jp
