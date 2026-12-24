@@ -80,10 +80,11 @@ void nh_core_run(nh_device *d, int core, nh_time stop) {
     nh_core_stock(d, core);
     c->target = nh_cycle_of(c);
     c->budget = 0;
-    /* What starts the core anew within the run, such as an exception, has done something. */
+    /* What starts the core anew within the run, such as an exception, has done something. And while it has asked for
+     * its turn, another core may have done what comes first now, such as send a message: then it has let that by. */
     bool still =
         c->epoch == origin && c->target == start && k->awake && !c->asleep && !d->stale && k->reach == nh_core_now(c);
-    if (still && !nh_trouble()) {
+    if (still && !nh_trouble() && !nh_core_lets_by(d, core)) {
         nh_die("`%s`: the translated firmware stands still at 0x%08x", nh_parts[part].path, c->pc);
     }
     k->reach = nh_core_now(c);
