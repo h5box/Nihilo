@@ -2,7 +2,7 @@
 
 [packages.arm-bench]
 version = "1.0.0"
-sha256 = "920edcd669b828db16365dc2bccb9faa53b0850bfe08caa3d21f7c6dcd9b2658"
+sha256 = "2ecacf763097b8c067ac82ea78b0764cbcc0cad8699fc422fed43ceacf2dd680"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -32,9 +32,9 @@ sha256 = "4eda251c7cea6e5d71d81aa395cdc3a94f9cae6a195f9174af97474f1097ad61"
 version = "1.0.0"
 sha256 = "0554ee9d029dc48b923511703826e304e913350c5e929c0dfef8abcfe6007b61"
 
-[packages."diode/esd5z5v0"]
+[packages."diode/series-pair"]
 version = "1.0.0"
-sha256 = "9d1979830225fa9cf07a3c4731eaad935210cb0b58f6b9592c8a2f486c72203d"
+sha256 = "6ccfe39690de1dc2d543005b9f342ec26a4962febe273fa7e7becf6125b6e774"
 
 [packages."diode/smbj"]
 version = "1.0.0"
@@ -43,6 +43,10 @@ sha256 = "4580b39d9fa4054b0b27ea8f2188c4c46b2dc22965e4019c94ce9d73a8cf7d51"
 [packages."diode/smf5v0a"]
 version = "1.0.0"
 sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
+
+[packages."diode/zener"]
+version = "1.0.0"
+sha256 = "b2483fc0b7e48d866907c92fcdae637af28253a9594954faa0e2d5cc04f822af"
 
 [packages."firmware/sts-servo"]
 version = "1.0.0"
@@ -95,6 +99,10 @@ sha256 = "b993d61e20f36624f896fded1ecaa65c2f5070683f1130ddf209d54bec637436"
 [packages."power/lm74502"]
 version = "1.0.0"
 sha256 = "286e4a2a8153b7e9467d6fef045490157685bc34a0de87c5fd98a1944d56584a"
+
+[packages."protection/tpd2s701"]
+version = "1.0.0"
+sha256 = "e93348de0260ce0243ef839fcae2dd187760f88e019d078398df487e81f99475"
 
 [packages."servo/sts3215"]
 version = "1.0.0"

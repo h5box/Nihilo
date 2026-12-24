@@ -12,7 +12,8 @@ use connector/jst-xh
 use diode/1n4148w
 use diode/b5819w
 use diode/esd5z12
-use diode/esd5z5v0
+use diode/series-pair
+use diode/zener
 use diode/smbj
 use diode/smf5v0a
 use led/indicator
@@ -24,6 +25,7 @@ use passive/shunt
 use power/ap2112k
 use power/l78m05
 use power/lm74502
+use protection/tpd2s701
 use switch/ts1187a
 use transistor/mosfet
 use servo/sts3215
@@ -37,11 +39,12 @@ device ArmDriver {
     brief "Supply, bus and guard for the eight bus servos of a robot arm"
 
     net INPUT 12V amps 8A // the board holds the arm when it takes more
-    net VIN 12V
+    // Six blocked servos take 16 A.
+    net VIN 12V amps 16A
     net VBUS 5V
     net V5 5V
     net V3V3 3.3V
-    net VSERVO 12V
+    net VSERVO 12V amps 16A
     net GND ground
     net SERVO
 
@@ -61,14 +64,14 @@ device ArmDriver {
     VIN -- cin1: Cap(10uF, volts: 50V) { near qswitch.D within 8mm } -- GND
     VIN -- cin2: Cap(10uF, volts: 50V) { near qswitch.D within 8mm } -- GND
     VIN -- cin3: Cap(10uF, volts: 50V) { near qswitch.D within 8mm } -- GND
-    net SOURCES 12V
+    net SOURCES 12V amps 16A
     qpolarity: Bsc014n06ns
     qpolarity.S -- SOURCES
     qpolarity.D -- SWITCHED
     qswitch: Bsc014n06ns
     qswitch.D -- VIN
     qswitch.S -- SOURCES
-    net SWITCHED 12V
+    net SWITCHED 12V amps 16A
     net GATE
     qpolarity.G -- GATE
     qswitch.G -- GATE
@@ -85,6 +88,9 @@ device ArmDriver {
     // free when the gate has to go down at once.
     GATE -- rslope: Res(10k) -- cslope1: Cap(10nF, volts: 50V) -- GND
     rslope.B -- cslope2: Cap(10nF, volts: 50V) -- GND
+    // When a short pulls the servos' supply down, those capacitors would hold the gates up where they were: 20 V above
+    // their sources are too much, and the driver itself bears 15 V there. LM74502, page 18, asks for the diode.
+    rslope.B -- hold: Zener(12V) -- SOURCES
     // Above 15.2 V the switch opens by itself.
     net TOO_HIGH
     VIN -- rhigh_top: Res(47k) -- rhigh_more: Res(10k) -- TOO_HIGH -- rhigh_low: Res(5.1k) -- GND
@@ -103,6 +109,8 @@ device ArmDriver {
     VSERVO -- rin_n: Res(22ohm) -- monitor.IN_N
     LOGIC -- rin_bus: Res(1k) -- monitor.VBUS -- cin_bus: Cap(100nF, volts: 50V) -- GND
     mcu.i2c(sense) -- monitor.i2c
+    sense rin_p.A at shunt.A
+    sense rin_n.A at shunt.B
 
     // Servos that brake feed their supply; when the switch is open, the arm falls into these.
     VSERVO -- bulk: Bulk470u25 -- GND
@@ -113,15 +121,23 @@ device ArmDriver {
     // The emergency stop is a contact that opens. Without it, or with its cable off, the switch stays
     // open whatever the firmware says; the firmware reads the same line.
     stop: Xh2
-    // 1.9 mA, so that the contact of a usual button stays clean.
-    V3V3 -- rstop: Res(220ohm) -- stop.P1
+    // 1.4 mA, so that the contact of a usual button stays clean. The diode: a cable that touches 12 V must not
+    // feed the board backwards.
+    V3V3 -- dfeed: B5819w -- rstop: Res(220ohm) -- stop.P1
     net CLOSED
     stop.P2 -- CLOSED
-    CLOSED -- rclosed: Res(1.5k) -- GND
-    // Sparks into the cable end here; the clamp lets 12 V stand, which the pins behind it do not bear.
+    // Two, for the heat at 12 V.
+    CLOSED -- rclosed1: Res(1k) -- rclosed2: Res(1k) -- GND
+    // Sparks into the cable end here. 12 V it lets stand: of them 0.4 mA go through the resistor into the 3.3 V.
     CLOSED -- dstop: Esd5z12 -- GND
-    CLOSED -- rclosed_mcu: Res(1k) -- mcu.in(chain)
-    CLOSED -- rclosed_gate: Res(1k) -- both.A
+    net HELD
+    CLOSED -- rheld: Res(22k) -- HELD
+    held: SeriesPair("BAT54S")
+    held.AK -- HELD
+    held.K -- V3V3
+    held.A -- GND
+    HELD -- mcu.in(chain)
+    HELD -- both.A
     net ALLOWED
     mcu.out(supply) -- rsupply: Res(1k) -- ALLOWED
     ALLOWED -- roff: Res(10k) -- GND
@@ -165,8 +181,19 @@ device ArmDriver {
     // A source switches on only when it finds nothing on the cable.
     VBUS -- rempty: Res(10k) -- GND
     VBUS -- tusb: Smf5v0a -- GND
-    mcu.usbfs(computer).dp -- usb.DP1 -- usb.DP2
-    mcu.usbfs(computer).dm -- usb.DN1 -- usb.DN2
+    // Between the socket and the chip: a data line that touches a supply would feed the board through the chip, and
+    // what the clamp of a socket leaves of a spark is still too much for it.
+    guard: Tpd2s701
+    guard.VPWR -- VBUS
+    guard.VREF -- V3V3
+    guard.GND -- GND
+    guard.EN -- GND
+    guard.MODE -- GND
+    guard.VDP -- usb.DP1 -- usb.DP2
+    guard.VDM -- usb.DN1 -- usb.DN2
+    // 22 or 33 ohm close to the chip, says Espressif (ESP32-C3 hardware design guidelines, "USB").
+    mcu.usbfs(computer).dp -- rdp: Res(22ohm) -- guard.DP
+    mcu.usbfs(computer).dm -- rdm: Res(22ohm) -- guard.DM
 
     // --------------------------------------------------------------------- controller and bus
 
@@ -185,14 +212,18 @@ device ArmDriver {
     mcu.out(sends) -- buffer.2OE
     mcu.out(sends) -- rsends: Res(10k) -- GND
     mcu.uart(bus).tx -- buffer.2A
-    // What it does not bear: the 12 V that lie beside the data in every plug. docs/STATUS.md says so.
-    // As much that a servo which still talks when the board begins drives no more than 24 mA through it.
-    buffer.2Y -- rbus: Res(100ohm) -- SERVO
-    SERVO -- buffer.1A
+    // 12 V lie beside the data in every plug, and cables of an arm bend all day. What of them comes through the resistors,
+    // three for the heat, ends in the diode: 13 mA, and 21 mA while the buffer holds its side low, which may take 24. The wire is low at
+    // 0.3 V when the board says so, and a servo takes up to 0.45 V for low.
+    net LINE
+    buffer.2Y -- LINE
+    LINE -- rbus1: Res(220ohm) -- rbus2: Res(120ohm) -- rbus3: Res(220ohm) -- SERVO
+    LINE -- dline: Zener(5.1V) -- GND
+    LINE -- buffer.1A
     buffer.1Y -- mcu.uart(bus).rx
     V3V3 -- rquiet: Res(10k) -- buffer.1Y
-    V3V3 -- rrest: Res(10k) -- SERVO
-    SERVO -- dbus: Esd5z5v0 -- GND
+    V3V3 -- rrest: Res(22k) -- SERVO
+    SERVO -- dbus: Esd5z12 -- GND
 
     // Datasheet of the socket: the signal is at the bevelled corner, contact 1.
     j1: Spox3
@@ -254,8 +285,12 @@ device ArmDriver {
         accident.P -- VSERVO
         accident.N -- GND
         supply: Mains
-        supply.P -- VIN
-        supply.N -- GND
+        worn: Contact
+        worn.A -- SERVO; worn.B -- VSERVO
+        touch: Contact
+        touch.A -- CLOSED; touch.B -- INPUT
+        supply.P -- power.PLUS
+        supply.N -- power.MINUS
         estop: Contact
         stop.P1 -- estop.A
         estop.B -- stop.P2
@@ -300,6 +335,8 @@ solid ArmPlate {
 
 // The supply comes on; the computer reads where the arm lies and lifts it. The arm follows within 10 degrees.
 scenario starts for 3500ms {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1s set pc.go 1
     expect volts V3V3 3.2V..3.4V from 300ms
@@ -312,6 +349,8 @@ scenario starts for 3500ms {
 
 // What crates/nihilo/tests/arm.rs compares with MuJoCo: the goals and where the joints really are.
 scenario path for 5s {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 800ms set arm.report 10
     at 800ms set pc.tell 1
@@ -321,6 +360,8 @@ scenario path for 5s {
 
 // For `nihilo sim lerobot --live`: the serial port belongs to a program of yours.
 scenario lerobot for 2s {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
     at 0s set pc.program 0
     at 0s set supply.volts 12V
     expect volts VSERVO 11.5V..12V from 1s
@@ -328,6 +369,8 @@ scenario lerobot for 2s {
 
 // The same for `lerobot-calibrate`, which wants the arm led by a hand: README.md.
 scenario calibrate for 2s {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
     at 0s set pc.program 0
     at 0s set supply.volts 12V
     at 0s set arm.hand 40
@@ -336,6 +379,8 @@ scenario calibrate for 2s {
 
 // The emergency stop is pressed in motion. What the falling arm feeds back does no harm.
 scenario stops for 2500ms {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1s set pc.go 1
     at 1500ms set estop.closed 0
@@ -346,6 +391,8 @@ scenario stops for 2500ms {
 
 // Letting go of it is not enough: somebody has to say that all is well.
 scenario released for 3s {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
     at 0s set estop.closed 0
     at 0s set supply.volts 12V
     at 1s set estop.closed 1
@@ -358,6 +405,8 @@ scenario released for 3s {
 
 // The elbow runs against something at 80 degrees; its goal is far behind that.
 scenario blocked for 4s {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
     at 0s set elbow.low 80
     at 0s set supply.volts 12V
     at 1s set pc.go 1
@@ -367,6 +416,8 @@ scenario blocked for 4s {
 
 // All six at once ask for more than the supply was bought for.
 scenario all-blocked for 4s {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
     at 0s set pan.high 5
     at 0s set lift.high -95
     at 0s set elbow.low 90
@@ -380,6 +431,8 @@ scenario all-blocked for 4s {
 }
 
 scenario wire-cut for 3s {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1s set pc.go 1
     // While nobody talks: a cut within an edge says nothing about the board. What the loose end picks up from the
@@ -390,6 +443,8 @@ scenario wire-cut for 3s {
 
 // The wrong way round nothing happens, however long.
 scenario reversed for 300ms {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
     at 0s set supply.volts -12V
     expect volts VSERVO -0.3V..0.1V
     expect volts V3V3 -0.3V..3.5V
@@ -397,6 +452,8 @@ scenario reversed for 300ms {
 
 // 9 V are enough, 8 V are not.
 scenario sags for 3s {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1s set pc.go 1
     at 1500ms set supply.volts 9.2V over 100ms
@@ -407,6 +464,8 @@ scenario sags for 3s {
 
 // Somebody plugs in a supply of 24 V in the middle of it.
 scenario too-high for 2s {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1500ms set supply.volts 24V over 1ms
     expect volts VSERVO 0V..16V
@@ -414,14 +473,48 @@ scenario too-high for 2s {
 }
 
 scenario hot for 2s {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
     at 0s set lift.temperature 68C
     at 0s set supply.volts 12V
     at 1s set pc.go 1
     expect pc "board holding: servo 2 is hot" by 1900ms
 }
 
+// In a worn cable the data touches the 12 V beside it while the arm moves. The arm stands, nothing breaks, and once
+// the cable is whole again it goes on.
+scenario worn-cable for 4s {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
+    at 0s set supply.volts 12V
+    at 1s set pc.go 1
+    at 1300ms set worn.closed 1
+    at 1800ms set worn.closed 0
+    at 2s set pc.clear 1
+    expect volts LINE ..5.5V // what TI recommends for the buffer; it bears 6.5 V
+    expect volts V3V3 3.2V..3.4V from 300ms
+    expect pc "board holding" by 1700ms
+    expect pc never "board running" from 1300ms to 2s
+    expect pc "board running" from 2s
+    expect pc "is silent" from 1300ms to 1900ms
+    expect pc never "is silent" from 2100ms
+}
+
+// The cable of the emergency stop touches 12 V: the chip and the gate behind it bear that.
+scenario stop-at-12V for 1500ms {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
+    at 0s set supply.volts 12V
+    at 500ms set touch.closed 1
+    at 1s set touch.closed 0
+    expect volts HELD ..5V
+    expect volts V3V3 3.2V..3.4V from 300ms
+}
+
 // The cable to the computer comes out in motion: the arm stays where it is until somebody has looked at it.
 scenario unplugged for 4s {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1s set pc.go 1
     at 1500ms set pc.connected 0
@@ -435,6 +528,8 @@ scenario unplugged for 4s {
 
 // A program that loads firmware resets the chip through USB. Nobody knows then what the arm was doing.
 scenario restarted for 4s {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1s set pc.go 1
     at 1500ms set pc.restart 1
@@ -449,6 +544,8 @@ scenario restarted for 4s {
 // Six blocked servos are too much for a usual supply of 5 A: it gives up and comes back by itself. The switch
 // stays open.
 scenario gives-up for 3s {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
     at 0s set pan.high 5
     at 0s set lift.high -95
     at 0s set elbow.low 90
@@ -465,6 +562,8 @@ scenario gives-up for 3s {
 
 // Somebody pulls the plug of the supply and puts it back; USB keeps the board awake.
 scenario plug-out for 3s {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1500ms set supply.volts 0V
     at 2s set supply.volts 12V
@@ -474,6 +573,8 @@ scenario plug-out for 3s {
 
 // 0.1 ohm between the contacts of a socket.
 scenario shorted for 2s {
+    at 0s set worn.closed 0
+    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1200ms set accident.shorted 1
     at 1400ms set accident.shorted 0

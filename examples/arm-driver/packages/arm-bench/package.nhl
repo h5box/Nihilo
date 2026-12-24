@@ -8,7 +8,7 @@ part Contact {
     pin 1 A passive
     pin 2 B passive
     stimulus closed 1 0..1 "1 while it conducts"
-    model { switch s A B ron 50mohm roff 100Mohm closed closed }
+    model { switch s A B ron 50mohm roff 10Gohm closed closed }
 }
 
 part Mains {
