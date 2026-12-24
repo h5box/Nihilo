@@ -133,7 +133,7 @@ device Panel {{
 fn halt(r: &RedteamReport) -> (Verdict, Vec<&Diag>) {
     let [a] = &r.attacks[..] else { panic!("{:#?}", r.attacks) };
     assert_eq!(a.name, "mad halt");
-    assert!(a.findings.iter().all(|f| f.code == "J023"), "{:#?}", a.findings);
+    assert!(a.findings.iter().all(|f| f.code == "J025"), "{:#?}", a.findings);
     (a.verdict, a.findings.iter().collect())
 }
 
@@ -165,8 +165,27 @@ fn a_pin_that_shorts_the_supply() {
     let (verdict, said) = halt(&good);
     assert_eq!((verdict, said[0].severity), (Verdict::Recovered, Severity::Warning));
     assert!(said[0].message.starts_with("b/OUT jumps to 1"), "{}", said[0].message);
+    assert!(said[0].message.contains(": at most 10us at a stretch and 0.1 % of the time"), "{}", said[0].message);
     let (verdict, said) = halt(&r);
     assert!(verdict == Verdict::Damaged && said[0].message.contains("p/mcu.PC1 high"), "{}", said[0].message);
+}
+
+/// Behind a diode and with nothing that draws from it, 100 nF stay full for longer than anybody waits. No pin has a part in that.
+#[test]
+fn a_net_that_keeps_its_charge() {
+    let root = machine("charge", "OUT -- d1: Diode4148 -- KEPT; KEPT -- c1: Cap(100nF) -- GND", "L");
+    let change = |file: &str, from: &str, to: &str| {
+        let file = root.join(file);
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(text.contains(from));
+        std::fs::write(&file, text.replace(from, to)).unwrap();
+    };
+    change("hw/main.nhl", "cuts b/OUT ..1V;", "cuts b/KEPT ..1V;");
+    change("board/hw/main.nhl", "net OUT 5V", "net OUT 5V\n    net KEPT");
+    let r = attacked(&root, &[]);
+    let (verdict, said) = halt(&r);
+    assert_eq!((verdict, said[0].severity), (Verdict::Recovered, Severity::Warning), "{}", said[0].message);
+    assert!(said[0].message.contains("but not with 10kΩ to ground on it"), "{}", said[0].message);
 }
 
 /// 470 uF behind the switch and 1k beside them: half a second, and the stop allows 50 ms.
