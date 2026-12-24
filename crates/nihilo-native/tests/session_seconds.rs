@@ -76,6 +76,10 @@ fn busy_seconds_tell_what_flows_at_one_time() {
         assert!((most(i) - amps).abs() < 0.02 * amps && (n.parts[i].second_amps - amps).abs() < 0.02 * amps, "{:?}", n.busy);
     }
     assert!(n.busy.iter().all(|b| b[r] < 6e-3 || b[q] < 11e-3) && n.busy.len() <= d.parts.len() + 1, "{:?}", n.busy);
+    // The worst second has 12 V at the smaller resistor and 5 V at the other. The rest is what
+    // the hosts give through their pull-ups on CC.
+    let supply = n.supply.second_amps - (12.0 / 470.0 + 5.0 / 1000.0);
+    assert!((0.0..0.5e-3).contains(&supply) && n.supply.second_amps > 1.4 * n.supply.avg_amps, "{:?}", n.supply);
     // While the supply comes up less flows, which 20 seconds make up for.
     assert_eq!(run("steady").busy, Vec::<Vec<f64>>::new());
 }
