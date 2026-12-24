@@ -19,7 +19,7 @@ pub(crate) const RESISTIVITY_PER_KELVIN: f64 = 3.93e-3;
 /// Average thickness of the copper in a plated hole.
 pub(crate) const PLATING_MM: f64 = 0.018;
 
-const CELL_MM: f64 = 0.2;
+pub const CELL_MM: f64 = 0.2;
 /// Cells grow on large boards so that a layer has no more than this many.
 const MOST_CELLS: f64 = 200_000.0;
 /// Current densities are averages over squares of this size: a sharp corner has
@@ -107,8 +107,16 @@ pub fn warmed(d: &Design, l: &Layout, runs: &[SimReport], mut rails: Vec<RailDro
     rails
 }
 
-/// At every place the heat of the scenario that makes most of it there.
-fn warmest_everywhere(flows: impl Iterator<Item = Vec<CopperHeat>>) -> Vec<CopperHeat> {
+/// Kelvin above the room of the warmest copper of one net with stated currents, as in
+/// [`rail_drop`], when nothing else on the board makes heat. Goes into
+/// [`RailDrop::solved_kelvin`].
+pub fn warmed_by(d: &Design, l: &Layout, net: NetId, amps: &[(PinRef, f64)]) -> f64 {
+    by_currents(d, l, &[copper_heat_at(d, l, net, amps)])[0]
+}
+
+/// At every place the heat of the scenario that makes most of it there. Nothing gets warmer in any
+/// of them than all of this together makes it.
+pub fn warmest_everywhere(flows: impl Iterator<Item = Vec<CopperHeat>>) -> Vec<CopperHeat> {
     let key = |h: &CopperHeat| (h.layer, h.at.0.to_bits(), h.at.1.to_bits());
     let mut most: BTreeMap<_, CopperHeat> = BTreeMap::new();
     for flow in flows {

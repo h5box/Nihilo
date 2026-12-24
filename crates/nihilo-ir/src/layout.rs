@@ -194,6 +194,25 @@ pub struct Unrouted {
     pub net: NetId,
     pub from: (f64, f64),
     pub to: (f64, f64),
+    /// What stood in the way, if the router told.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub obstacle: Option<Obstacle>,
+}
+
+/// Where the way of a missing connection that would disturb others least first meets them.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Obstacle {
+    /// All nets on that way, in order. None if no way leads out between pads, holes, keep-outs and
+    /// the edge, whoever gives way.
+    pub nets: Vec<NetId>,
+    pub layer: Option<Copper>,
+    pub at: (f64, f64),
+}
+
+impl Unrouted {
+    pub fn new(net: NetId, from: (f64, f64), to: (f64, f64)) -> Unrouted {
+        Unrouted { net, from, to, obstacle: None }
+    }
 }
 
 impl Placement {

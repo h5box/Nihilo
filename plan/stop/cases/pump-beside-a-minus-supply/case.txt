@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = the plus of a supply below ground is ground, so ground counts as a net with a voltage, everything behind a diode from ground as one that stands still, and no pump on the board is seen any more

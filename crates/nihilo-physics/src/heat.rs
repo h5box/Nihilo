@@ -74,6 +74,23 @@ pub(crate) fn by_currents(d: &Design, l: &Layout, copper: &[Vec<CopperHeat>]) ->
     copper.iter().map(warmest).collect()
 }
 
+/// The same for a board that is asked about many currents, one after the other: it is looked at
+/// only once.
+pub struct Warmer<'a>(Model<'a>);
+
+impl<'a> Warmer<'a> {
+    pub fn new(d: &'a Design, l: &'a Layout) -> Warmer<'a> {
+        Warmer(Model::new(d, l, &[], d.limits.ambient_c.max + KELVIN, cell(d) / 2.0))
+    }
+
+    /// Kelvin above the room of the warmest copper that makes heat, when nothing else does.
+    pub fn by(&mut self, copper: &[CopperHeat]) -> f64 {
+        self.0.load(&Heats { copper, ..Heats::default() });
+        self.0.settle();
+        copper.iter().filter_map(|h| self.0.copper_at(h)).map(|n| self.0.rise[n]).fold(0.0, f64::max)
+    }
+}
+
 /// Millimetres of a cell of the report.
 fn cell(d: &Design) -> f64 {
     let size = d.board.width_mm * d.board.height_mm;

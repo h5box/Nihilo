@@ -45,6 +45,9 @@ const LAYERS: &str = r#"    (32 "B.Adhes" user "B.Adhesive")
   )
 "#;
 
+/// In a line. KiCad opens no file with a line of more than a million characters.
+const POINTS: usize = 5;
+
 /// `l` holds only what makes sense, see [`sound`](crate::drc::sound::sound).
 pub fn board(d: &Design, l: &Layout) -> String {
     let mut b = Board { d, l, sheet: Sheet::of(&d.board), out: String::new() };
@@ -401,7 +404,7 @@ impl Board<'_> {
         for (i, k) in self.d.footprint(p.part).keepouts.iter().enumerate() {
             let all = [Polygon::from(place::rect(p, &k.area).polygon(ROUND_MM))];
             let b = &self.d.board;
-            let on: Vec<Copper> = b.coppers().filter(|c| b.face(*c) == Some(p.face) || (k.goes_inside() && b.face(*c).is_none())).collect();
+            let on: Vec<Copper> = b.coppers().filter(|c| k.means(p.face, b.face(*c))).collect();
             if k.vias || k.pour {
                 self.rule_area(&all, &on, [false, k.vias, false, k.pour], &format!("{name}/keepout/{i}"));
             }
@@ -438,7 +441,8 @@ impl Board<'_> {
     }
 
     fn points(&self, ring: &[Point]) -> String {
-        ring.iter().map(|p| format!("(xy {})", self.sheet.xy(*p))).collect::<Vec<_>>().join(" ")
+        let some = |some: &[Point]| some.iter().map(|p| format!("(xy {})", self.sheet.xy(*p))).collect::<Vec<_>>().join(" ");
+        ring.chunks(POINTS).map(some).collect::<Vec<_>>().join("\n      ")
     }
 
     /// A hole for a screw, and the room for its head on both sides.

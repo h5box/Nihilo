@@ -150,6 +150,36 @@ fn copper_by_voltage() {
     assert!(found.help.as_deref().unwrap_or_default().contains("48 V between them; with `clearance 0.3mm`"), "{found:?}");
 }
 
+/// Pins as close as their maker made them leave no room for more between the tracks that lead away.
+#[test]
+fn pins_by_voltage() {
+    // The pads of G and S are 0.3 mm apart; the track of G lies 0.25 mm from that of S.
+    let leaves = |bend: f64| {
+        let mut b = bench();
+        let id = b.net(S);
+        b.d.nets[id].class.peak_volts = Some(48.0);
+        b.comb(0).pads[1..3].iter_mut().for_each(|p| p.h = 3.7);
+        b.cut(G);
+        b.lay(G, Face::Top, &[(10.0, 14.8), (bend, 14.8), (bend, G), (30.0, G)]);
+        b
+    };
+    leaves(10.7).is_right();
+    // Further away it could keep away, and so could one that comes from elsewhere.
+    let mut far = leaves(12.0);
+    far.lay(S, Face::Top, &[(10.0, 15.25), (12.0, 15.25)]);
+    far.is_wrong("F010");
+    let mut other = leaves(10.7);
+    other.cut(G);
+    other.comb(0).pads[1].h = 1.0;
+    other.lay(G, Face::Top, &[(10.0, G), (30.0, G)]);
+    other.lay(G, Face::Top, &[(9.0, G), (9.0, 14.8), (11.0, 14.8), (11.0, G)]);
+    other.is_wrong("F010");
+    // Nor does it allow less than `clearance`.
+    let mut close = leaves(10.7);
+    close.d.board.rules.clearance_mm = 0.27;
+    close.is_wrong("F010");
+}
+
 /// Two tracks as wide and as close as their impedance asks for are a pair.
 #[test]
 fn pairs_side_by_side() {
@@ -443,16 +473,20 @@ fn copper_inside_to_plated_holes() {
 /// its surface alone may run there.
 #[test]
 fn keepouts_reach_inside() {
-    let found = |all: bool, layer: u8| {
+    let found = |all: bool, through: bool, layer: u8| {
         let mut b = bench();
         four(&mut b);
         b.keepout((18.0, V + 4.5, 22.0, V + 7.5), true, all, true);
+        if through {
+            b.through();
+        }
         b.l.tracks.push(Track { net: b.net(S), layer: Copper(layer), width_mm: 0.2, from: (17.0, V + 6.0), to: (23.0, V + 6.0) });
         let found = b.found();
         found.0.iter().filter(|x| x.code == "F017").map(|x| x.data["layer"].as_str().unwrap().to_string()).collect::<Vec<_>>()
     };
-    assert_eq!([0, 1, 2, 3].map(|layer| found(true, layer)), [vec!["top"], vec!["in1"], vec!["in2"], vec![]]);
-    assert_eq!([0, 1, 2, 3].map(|layer| found(false, layer)), [vec!["top"], vec![], vec![], vec![]]);
+    assert_eq!([0, 1, 2, 3].map(|layer| found(true, false, layer)), [vec!["top"], vec!["in1"], vec!["in2"], vec![]]);
+    assert_eq!([0, 1, 2, 3].map(|layer| found(true, true, layer)), [vec!["top"], vec!["in1"], vec!["in2"], vec!["bottom"]]);
+    assert_eq!([0, 1, 2, 3].map(|layer| found(false, false, layer)), [vec!["top"], vec![], vec![], vec![]]);
 }
 
 #[test]
@@ -869,10 +903,11 @@ fn what_the_layout_says_is_missing() {
     let mut b = bench();
     b.cut(S);
     let net = b.net(S);
-    let missing = Unrouted { net, from: (10.0, S), to: (30.0, S) };
+    let missing = Unrouted::new(net, (10.0, S), (30.0, S));
     b.l.unrouted.push(missing.clone());
     let found = b.is_wrong("F002");
     assert!(found.message.contains("a.P3") && found.message.contains("b.P3"), "{}", found.message);
+    assert!(found.help.iter().any(|h| h.contains("rules { track 0.15mm")), "{:?}", found.help);
     // Said of a net that is whole, and said of another than the one in pieces.
     let mut b = bench();
     b.l.unrouted.push(missing.clone());

@@ -19,6 +19,9 @@ use std::path::{Path, PathBuf};
 
 const FINE: &str = "rules { track 0.15mm; clearance 0.15mm; power-track 0.3mm; via 0.45mm drill 0.2mm }";
 
+/// What the hint of F002 names: as fine as the factory makes for its usual price.
+const FREE: &str = "rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm }";
+
 /// With these a track out of a pin 0.5 mm from the next has 0.05 mm of room.
 const WIDE: &str = "rules { track 0.25mm; clearance 0.2mm; power-track 0.4mm; via 0.6mm drill 0.3mm }";
 
@@ -37,12 +40,14 @@ fn controllers_on_four_layers_are_complete() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let boards = [
-        ("lqfp48", LQFP48, FINE, include_str!("dense/lqfp48.json")),
-        ("qfn56", QFN56, FINE, include_str!("dense/qfn56.json")),
-        ("lqfp48-wide", LQFP48, WIDE, include_str!("dense/lqfp48-wide.json")),
+        ("lqfp48", LQFP48, FINE, 0, include_str!("dense/lqfp48.json")),
+        ("qfn32", QFN32, FINE, 16, include_str!("dense/qfn32.json")),
+        ("qfn56", QFN56, FINE, 9, include_str!("dense/qfn56.json")),
+        ("qfn56-free", QFN56, FREE, 9, include_str!("dense/qfn56-free.json")),
+        ("lqfp48-wide", LQFP48, WIDE, 0, include_str!("dense/lqfp48-wide.json")),
     ];
     std::thread::scope(|s| {
-        for (name, chip, rules, places) in &boards {
+        for (name, chip, rules, vias, places) in &boards {
             let dir = &dir;
             s.spawn(move || {
                 let (d, p) = kept(chip, 0, rules, places);
@@ -58,7 +63,7 @@ fn controllers_on_four_layers_are_complete() {
                 let u = l.placements.iter().find(|p| d.parts[p.part].path == "u").expect("the chip");
                 let side = chip.thermal.unwrap_or(0.0) / 2.0;
                 let below = l.vias.iter().filter(|v| (v.x_mm - u.x_mm).abs().max((v.y_mm - u.y_mm).abs()) < side);
-                assert_eq!(below.count(), if side > 0.0 { 9 } else { 0 }, "{}", name);
+                assert_eq!(below.count(), *vias, "{}", name);
                 std::fs::write(dir.join(format!("{}.json", name)), paper::numbers(&d, &l).to_string()).unwrap();
             });
         }
@@ -121,9 +126,15 @@ fn campaign() {
                 found.len()
             );
             for u in &l.unrouted {
-                println!("     {} from {:.2?} to {:.2?}", d.nets[u.net].name, u.from, u.to);
+                println!("     {} from {:.2?} to {:.2?}: {:?}", d.nets[u.net].name, u.from, u.to, u.obstacle);
             }
             found.iter().take(4).for_each(|f| println!("     {f}"));
+            // What the product itself says, but for letters: they come after the router.
+            let mut told = std::collections::BTreeMap::<String, (usize, String)>::new();
+            for f in drc(&d, &l).0.into_iter().filter(|f| !["F002", "F021"].contains(&&f.code[..])) {
+                told.entry(f.code).or_insert((0, f.message)).0 += 1;
+            }
+            told.iter().for_each(|(code, (n, first))| println!("     {code} x{n}: {first}"));
         }
     };
     let next = std::sync::atomic::AtomicUsize::new(0);

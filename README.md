@@ -78,7 +78,7 @@ heat      usb.ldo at 61 C inside, with 50 C around the device
 test      finds 67 % of 225 assembly mistakes
           a board passes even without buzzer.dfly, drx, dtx, sw, usb.tvs
 outside   54.8 x 42.8 x 14.9 mm, and 1.0 mm stand out of the lid, no lower because of oled; link stands 0.3 mm out of its window; oled lies 3.2 mm deep in its window; dled lies 7.6 mm deep in a hole of 2 mm: out of sight from 7 degrees aside
-cost      5.73 USD per device at 100 pieces, shipping and taxes not included
+cost      5.73 USD per device at 100 pieces, the work of printing, shipping and taxes not included
           parts 3.70, bare boards 0.33, set-up and stencil 0.34, feeders 0.34, surface joints 0.48, joints by hand 0.17, printed plastic 0.35, screws 0.03
 
 build/fab: 48 files; order.md says how to order, `nihilo deploy` prepares it
@@ -139,6 +139,7 @@ nihilo view
 | `registry/` | 元件包：电气类型、封装、价格、仿真模型、固件驱动 |
 | `examples/sentinel/` | 样例设备 |
 | `examples/wifi-lamp/` | 样例联网设备：服务器通过无线网络开关一盏灯（没有实物验证过） |
+| `examples/brain/` | 样例主控板：四层，载一块树莓派 CM5，两路 CAN FD、USB、惯性传感器、急停，24 V 供电（没有实物验证过） |
 | `examples/room-climate/` | 样例联网设备：把室温和湿度用 MQTT 报给服务器（没有实物验证过） |
 | `examples/lever/` | 样例整机：两块板、一根线、一个关节 |
 | `docs/` | 语言、架构、工厂规则、物理模型、诊断代码、现状 |

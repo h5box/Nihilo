@@ -21,7 +21,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
 | `nihilo-motion` | links and joints: robot descriptions in and out, kinematics, tables for the engine `rt/nh_bodies.c` | ir |
 | `nihilo-check` | static laws, milliseconds | ir, geom, mech |
-| `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
+| `nihilo-fab` | placement, routing, design rules, factory files | ir, geom, physics |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
 | `nihilo-solid` | parts that carry load: exact solids from named features, mass, STEP and STL | ir |
 | `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir, geom |
@@ -726,7 +726,19 @@ of its own if there are enough that the source puts nowhere else.
 net, and regulators and transistors 10 mm away from a part with a stimulus `temperature`, where
 there is room; analog nets count more than others, those of a shunt still more
 and those of a crystal most, so that it gets the place at its pins. These distances are
-taste, no rule: nothing reports when they are not kept.
+taste, no rule: nothing reports when they are not kept. Around a chip with a pitch of 0.5 mm or
+less and a pad for the heat below it, room for a row of vias stays free, because its tracks leave
+it only outwards. Large ceramic capacitors keep away from edge and screws (F028). The ways of
+nets whose `amps` need an area cost more by the millimetre, and so does what the pads of others
+take from their width. Whether the copper is wide enough shows only once it is there: `layout`
+sends the stated current from every contact of such a net to every other but capacitors and asks the
+rule of P003 (`layout/warm.rs`). While a place gets too warm it routes the same arrangement again
+with that in mind (`layout/cool.rs`), and then tries twelve others at most.
+Where the source states nothing, the runs do: `nihilo_physics::demands` finds what flows
+in them, `Shown` turns it into `amps` of the net and the most that each part gives or takes, and
+from the layout on the design of `fab` and `view` states these currents, so that the rules, KiCad
+and the report see the same as the router. The amperes are rounded up to two digits: a run that
+differs a little gives the same board. `fab --draft` runs nothing, knows only `amps`, and says so.
 
 If the best attempt leaves a few connections open, `layout` searches again with two, three and
 four and a half times the room between parts until none is open. Such a board takes several times
@@ -756,10 +768,13 @@ lie: about 0.1 mm apart, moved so that one leads out of every pin of a fine pitc
 together where chips do not agree. `Role` in `layout/route/scene.rs` says what
 a layer of the board is for, `Prices` in `search.rs` what a step on it and a via cost; a layer for
 ground is shut for tracks. Tracks of different nets may first run over each other for a price
-that grows, until none does. `layout/route/rooms.rs` sets places aside for nets that carry
+that grows, until none does. Nets of more than 30 V have a grid of their own over the same
+nodes, in which everybody is farther away (`layout/route/apart.rs`). `layout/route/rooms.rs` sets places aside for nets that carry
 much; others pay to pass. `layout/route/taps.rs` makes nets of
-their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then computes the areas from exact shapes, not
-from the grid.
+their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then
+computes the areas from exact shapes, not from the grid. `layout/route/missing.rs` reads from the
+finished copper what is connected, and `layout/route/blame.rs` asks the grid what is in the way of
+what is not.
 
 Before all others `layout/pairs.rs` lays the pairs of the source, and the router finds their tracks
 as copper that is there. `search` looks for one line in the middle, on a grid of 0.1 mm that begins
@@ -811,7 +826,7 @@ Enclosures and jigs stay with the slabs of `nihilo-mech`, which are faster and s
 ### The bench of whole boards
 
 What a change of the placer or the router is worth shows only on whole boards.
-`crates/nihilo-fab/tests/bench.rs` lays out six of our own with 48 parts and more, and those
+`crates/nihilo-fab/tests/bench.rs` lays out ten of our own with 48 parts and more, and those
 of [PCBench](https://github.com/PCBench/PCBench) that `bench/chosen.txt` names. The boards of
 PCBench belong to many people and none of them is in this repository.
 

@@ -3,8 +3,9 @@
 
 use super::negotiate::Router;
 use super::net::Net;
-use super::scene::{CLEAR_OF_KEEPOUT, Kind, Scene};
+use super::scene::{CLEAR_OF_KEEPOUT, Kind, Scene, Terminal};
 use super::search::Path;
+use nihilo_geom::classes::PIN_RELIEF_MM;
 use nihilo_geom::{Point, Shape, point_segment, segments};
 use nihilo_ir::{Copper, Layout, NetId, Track, Via};
 
@@ -14,6 +15,8 @@ const SHIFT_MM: f64 = 1.0;
 const ROUNDING: f64 = 1e-7;
 /// What is shorter than this is no piece of a track.
 const SHORT_MM: f64 = 1e-6;
+/// Between places of a line that are looked at one by one.
+const LOOK_MM: f64 = 0.02;
 
 /// Tracks on one side that follow each other.
 struct Run {
@@ -116,7 +119,7 @@ impl Run {
         let mut i = 0;
         while i < self.widths.len() {
             let (a, b) = (self.points[i], self.points[i + 1]);
-            if (a.0 - b.0).hypot(a.1 - b.1) >= SHORT_MM {
+            if nihilo_geom::length((a.0 - b.0, a.1 - b.1)) >= SHORT_MM {
                 i += 1;
                 continue;
             }
@@ -256,6 +259,18 @@ impl Sheet<'_> {
         points.windows(2).zip(&run.widths).filter_map(gap).fold(f64::INFINITY, f64::min)
     }
 
+    /// Whether a line comes closer to a pad than its volts ask for only where it leaves a pin
+    /// beside it, as the raster allows it.
+    fn leaves(&self, run: &Run, p: &Terminal, (a, b): (Point, Point)) -> bool {
+        let s = self.scene;
+        let gap = run.widths.iter().fold(0.0, |w: f64, x| w.max(*x)) / 2.0 + s.apart.between(p.net, Some(run.net), run.layer.index());
+        let beside = s.apart.neighbours(&s.pads, p, s.board.rules.track_mm);
+        let steps = (nihilo_geom::length((b.0 - a.0, b.1 - a.1)) / LOOK_MM).ceil().max(1.0) as usize;
+        (0..=steps)
+            .map(|i| between(a, b, i as f64 / steps as f64))
+            .all(|q| p.shape.distance_to(q) >= gap - ROUNDING || beside.iter().any(|o| o.shape.distance_to(q) < PIN_RELIEF_MM))
+    }
+
     /// Whether a track of the net of `run` may lie here.
     fn clear(&self, run: &Run, a: Point, b: Point, width: f64) -> bool {
         let (s, r, half, side) = (self.scene, &self.scene.board.rules, width / 2.0, run.layer.index());
@@ -265,17 +280,23 @@ impl Sheet<'_> {
         let closed = || s.closed.iter().filter(|k| k.on.has(side) && k.tracks);
         s.inside(a, half)
             && s.inside(b, half)
-            && pads().all(|p| far(p.shape.distance_to_segment(a, b), half + r.clearance_mm))
+            && pads().all(|p| {
+                let gap = p.shape.distance_to_segment(a, b);
+                far(gap, half + s.apart.between(p.net, Some(run.net), side))
+                    || far(gap, half + r.clearance_mm) && self.leaves(run, p, (a, b))
+            })
             && holes().all(|(h, keep)| far(h.shape.distance_to_segment(a, b), half + keep))
             && closed().all(|k| far(k.area.distance_to_segment(a, b), half + CLEAR_OF_KEEPOUT))
             && s.gaps.iter().all(|(layer, gap)| *layer != run.layer || gap.distance_to_segment(a, b) > 0.0)
-            && self
-                .vias
-                .iter()
-                .all(|v| v.net == run.net || far(point_segment((v.x_mm, v.y_mm), a, b), half + s.via_reach() + r.clearance_mm))
+            && self.vias.iter().all(|v| {
+                v.net == run.net
+                    || far(point_segment((v.x_mm, v.y_mm), a, b), half + s.via_reach() + s.apart.at_via(Some(v.net), Some(run.net)))
+            })
             && self.runs.iter().filter(|o| o.net != run.net && o.layer == run.layer).all(|o| {
                 let pieces = o.points.windows(2).zip(&o.widths);
-                pieces.into_iter().all(|(p, w)| far(segments(p[0], p[1], a, b), half + w / 2.0 + r.clearance_mm))
+                pieces
+                    .into_iter()
+                    .all(|(p, w)| far(segments(p[0], p[1], a, b), half + w / 2.0 + s.apart.between(Some(o.net), Some(run.net), side)))
             })
     }
 }
@@ -296,13 +317,13 @@ fn first(is_so: impl Fn(f64) -> bool) -> f64 {
 
 fn unit(a: Point, b: Point) -> Point {
     let (dx, dy) = (b.0 - a.0, b.1 - a.1);
-    let length = dx.hypot(dy);
+    let length = nihilo_geom::length((dx, dy));
     (dx / length, dy / length)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::super::scene::Terminal;
+    use super::super::Care;
     use super::super::trial::{Random, device, pad};
     use super::*;
 
@@ -337,7 +358,7 @@ mod tests {
         let mut rng = Random(9);
         for round in 0..5000 {
             let run = run(&mut rng);
-            let mut scene = Scene::new(&d, &[]);
+            let mut scene = Scene::new(&d, &[], &Care::default());
             scene.pads = vec![around(&mut rng, run.points[0]), around(&mut rng, run.points[run.points.len() - 1])];
             let before = run.points.clone();
             let mut s = Sheet { scene: &scene, runs: vec![run], vias: &[] };
@@ -348,7 +369,7 @@ mod tests {
                 let (dx, dy) = ((t.to.0 - t.from.0).abs(), (t.to.1 - t.from.1).abs());
                 assert!(dx.min(dy).min((dx - dy).abs()) < 1e-6, "{what}");
             }
-            assert!(tracks.windows(2).all(|w| (w[0].to.0 - w[1].from.0).hypot(w[0].to.1 - w[1].from.1) < 1e-6), "{what}");
+            assert!(tracks.windows(2).all(|w| nihilo_geom::length((w[0].to.0 - w[1].from.0, w[0].to.1 - w[1].from.1)) < 1e-6), "{what}");
             let ways: Vec<Point> = tracks.iter().map(|t| unit(t.from, t.to)).collect();
             assert!(ways.windows(2).all(|w| w[0].0 * w[1].0 + w[0].1 * w[1].1 > -1e-4), "sharp in {what}");
             if let (Some(first), Some(last)) = (tracks.first(), tracks.last()) {
@@ -361,7 +382,7 @@ mod tests {
     #[test]
     fn neighbours_stay_apart() {
         let d = device();
-        let mut scene = Scene::new(&d, &[]);
+        let mut scene = Scene::new(&d, &[], &Care::default());
         scene.pads = vec![pad(0, (7.72, 10.25), (0.76, 0.85)), pad(0, (6.775, 11.8), (0.75, 1.0)), pad(0, (8.725, 11.8), (0.75, 1.0))];
         let run = |points: [Point; 3], end| Run {
             net: 0,

@@ -31,11 +31,13 @@ extern crate self as nihilo_physics;
 mod support;
 
 pub use contact::contacts;
-pub use copper::{CopperHeat, copper_heat, copper_heat_at, rail_drop, rail_drop_at, rails, warmed};
+pub use copper::{
+    CELL_MM as RAIL_CELL_MM, CopperHeat, copper_heat, copper_heat_at, rail_drop, rail_drop_at, rails, warmed, warmed_by, warmest_everywhere,
+};
 pub use emissions::emissions;
-pub use heat::{Heats, endurance, heat, heat_after, heat_at, heat_with};
+pub use heat::{Heats, Warmer, endurance, heat, heat_after, heat_at, heat_with};
 pub use hotloop::hot_loops;
-pub use judge::{demands, findings};
+pub use judge::{demands, findings, lasting_amps};
 pub use load::{Growing, growing, lasting_watts, watts};
 pub use shunt::shunts;
 pub use signal::edges;

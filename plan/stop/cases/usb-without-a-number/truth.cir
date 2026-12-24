@@ -1,0 +1,12 @@
+usb-without-a-number: after the press
+* Somebody plugs a charger in.
+vbus vbus 0 5
+.model b5819 d is=1.6e-6 n=1.05 rs=0.12
+d1 vbus out b5819
+rl out 0 1k
+.control
+op
+print v(out)
+quit
+.endc
+.end

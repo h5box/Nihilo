@@ -33,29 +33,49 @@ way there:
   gerbonara read them. The factory publishes its builds for 35 um
   outside only; with 70 um the layers are taken to be as far apart. The prices are estimates,
   see "Cost" in docs/FAB.md.
-- Chips with a fine pitch. Boards of 140 to 400 pads around one such chip, places from our own
-  placer, tracks and gaps of 0.15 mm, four layers: with LQFP-48, LQFP-64 and LQFP-100 all nine
-  came out complete, with QFN-56 (0.4 mm) one of two, with QFN-32 none of three, there 3 to 5
-  connections are missing. On two layers it is worse. `crates/nihilo-fab/tests/dense.rs` makes them.
-- Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
-  room to spare, in two minutes on four cores. That as many do not fit took five to find out.
+- Chips with a fine pitch. Boards of 130 to 400 pads around one such chip, places from our own
+  placer, four layers, three boards each. With tracks and gaps of 0.15 mm and vias of 0.45 mm all came
+  out complete with QFN-32, QFN-56 (0.4 mm) and LQFP-100. With the rules that the hint of F002 names,
+  which cost no more, all came out complete with QFN-56, LQFP-64 and LQFP-100, and the rule check
+  found nothing on any of the nine. With the usual rules LQFP-100 was complete, and
+  QFN-56 lacked 2 to 10 connections: a track there just fits between two pins. On two layers it is worse.
+  `crates/nihilo-fab/tests/dense.rs` makes them.
+- Boards of 48 to 410 parts, ten made up ones, two layers or four, with 129 to 1076 pads, were all
+  complete, and KiCad found nothing on them (docs/ARCHITECTURE.md, "The bench of whole boards"). On four
+  cores 178 parts took 42 to 102 seconds, 410 took 244. They consist of small chips with a pitch of
+  0.65 mm or more, plugs and what goes with them, in several copies: no memory, no chip with hundreds of
+  pins, no pairs. Boards by others from PCBench are not in these numbers. That 300 parts do not fit took five
+  minutes to find out.
 - What nets ask of their copper (`amps`, `volts`, `pair`) is calculated and told in `report.md`,
   and the rule check holds the distances and looks at pairs (F010, F023, F025 to
-  F027). The router reads `amps` and lays pairs, but does not keep the larger distances by voltage. A part whose pads are too small or too crowded for its current gets the width that there
+  F027). The router reads `amps`, lays pairs and keeps the larger distances by
+  voltage; the placer does not know them, and pads of two parts can stand too close for more than 30 V. A part whose pads are too small or too crowded for its current gets the width that there
   is room for; P003 tells how warm that becomes, and only where a run or `amps` lets it know the
-  current. Of 24 made up boards with one or three half bridges and shunts, laid out by our own
-  placer, which does not know of the areas, all were complete and without a fault, but copper got
-  more than 30 K warmer than the board in 2 of 12 for 3 and 4 A and in 7 of 12 for 8 and 10 A, where parts
-  stood too close; `crates/nihilo-fab/tests/power.rs` makes such boards. KiCad's
+  current. Of 12 made up boards with one or three half bridges and shunts for 3 to 10 A, laid out by
+  our own placer, all were complete, without a fault, and no copper got more than 30 K warmer than
+  the board. Eleven took 2 to 20 seconds, one two minutes, because the same places were routed again
+  and then others tried (docs/FAB.md, "High currents"). If nothing helps, the board
+  with the fewest warm ways is kept and F029 names the warmest place. Nobody says between which
+  parts a stated current flows, so all of it is sent from every large contact to every other,
+  which asks for more copper than most boards need. Where only the runs know the currents, no more
+  goes that way than each part gives or takes. Of boards with two bridges and a load of 15 A
+  between them on 60 x 50 mm, transistors of 5 x 6 mm, neither currents nor widths in the source, all
+  four on four layers of 70 um kept within 30 K and two of four on two layers. With 35 um one of
+  eight did, the others got 32 to 53 K warmer. On two of the sixteen an area came
+  0.13 mm close to another (F010). `crates/nihilo-fab/tests/shown.rs` makes them.
+  `crates/nihilo-fab/tests/power.rs` makes such boards. KiCad's
   project has the distances by voltage as rules, but not the pairs, whose names KiCad wants to end
   in P and N. Pads of one part are
   taken to be as far apart as their voltage needs.
 - Pairs are laid on their own layer, and through the board where there is a second layer next to
   ground: with two layers and with six, not with four, where the solder side has supplies above it.
-  Their pads have to stand at a multiple of 45 degrees. The arrangement of the parts does not know of
-  pairs: with parts left free the protector of a USB plug came to stand with its pads the wrong way
+  Their pads have to stand at a multiple of 45 degrees. The arrangement keeps other
+  parts out of the straight way of a pair, but does not know which way round its ends have to stand: with
+  parts left free the protector of a USB plug came to stand with its pads the wrong way
   round. Give what a pair passes its place with `at` and `rot`. In a gap for equal length, at a via
   and in front of pads the impedance is another one; how much is not calculated.
+- `examples/brain` carries a computer that runs Linux. What stands in for that writes registers on the
+  wires; Linux itself, its drivers, and what the module does with its high frequencies are not simulated.
 - That a pad may be 0.2 mm narrow if it has the copper of 0.25 x 0.25 mm follows from two numbers that
   the factory publishes, pins 0.35 mm apart and 0.15 mm between pads. It does not say so itself: ask
   before you order such a board in quantity.
@@ -127,6 +147,8 @@ signal that does not bear it is reported (S019), but no transfer fails by it. Th
 right for one supply per cable, or for wires in parallel that share the current evenly. When some of several ground wires are cut, the
 others do not get more resistance. Copper is at 20 °C, contacts have no resistance of their own, and the inductance is that of two
 wires in 0.4 mm of plastic side by side. The `supply-current` of a device is not checked in a machine.
+The price of a machine takes boards laid out for the currents that the source states (`amps`), the
+package of a device those for what its runs have shown as well, so the two can differ.
 
 Bodies take steps of half a millisecond, shorter ones only where a scenario begins or ends to act. What a
 joint does within a step is not recorded. The shaft of a motor turns with the circuit in between, but what
@@ -640,7 +662,7 @@ that out: see on the first boards by how much.
 - The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against
   the walls, sizes and corners that two makers publish. Not looked at: how thin and long the tool has to be, how the
   block is clamped, threads, tolerances of fits, warping. Nobody quotes a price for it, and what it costs is not in
-  the cost of the device. 
+  the cost of the device.
 - Whether a `solid` holds is computed for loads that rest, in material that springs back, at room temperature. Within 5 %
   of the formulas for beams, shafts, tubes and a plate with a hole. Screws are reckoned as EN 1993-1-8 does, without its safety factors,
   each group as if it held the solid alone and the solid were stiff; whether they are tight enough not to slip or to come loose,

@@ -222,7 +222,7 @@ fn nothing(d: &Design) -> Scene<'_> {
 fn draft(mut s: Sound, w: &mut Watch) -> Done {
     let mut k = Known::new(&s.design);
     k.simulate(&s, Fidelity::Fast, w);
-    k.lay_out(&s, &LayoutOptions::default(), w);
+    k.lay_out(&mut s, &LayoutOptions::default(), w);
     s.answered(&k.runs, k.physics.is_some());
     if w.cancel.load(Ordering::Relaxed) {
         return Err(Diag::error("T011", "interrupted").into());

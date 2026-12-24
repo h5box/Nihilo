@@ -350,7 +350,8 @@ series resistor alone limits the current but not the voltage.
 ### C011 - A floating input
 
 No output, no pull resistor and no wire defines its level. It will pick up noise and
-may draw extra current. An input that is not needed goes to a supply or to ground.
+may draw extra current. An input that is not needed goes to a supply or to ground, or to what
+its own chip has for that: an analog pin of the same part counts as a level.
 
 ### C012 - Two targets answer to one I2C address
 
@@ -609,7 +610,7 @@ The maker no longer recommends or makes the part. Do not start a design with it.
 ### C041 - No part number or no price
 
 The part cannot be ordered, or the cost limit cannot be proven. Complete `source` in
-its package.
+its package. A part of class `test-point` is bare copper: a price that it states is in no sum.
 
 ### C042 - Not made for these temperatures
 
@@ -977,8 +978,12 @@ than that, the socket fits nowhere, and the message says how much it can keep.
 ### F002 - A connection is not made
 
 The router found no way for this net and says so. `data` lists the missing connections with
-both of their ends. Move parts apart, let one of them turn or change sides, or allow finer
-tracks in `rules`.
+both of their ends. What is in the way is what the least disturbing way for the first of them
+would have to push aside: the nets that lie there and the place where it meets the first, in
+`data` as `obstacle`. If it names nobody, no order of the tracks would help: pads, holes, keep-outs
+and the edge leave no gap wide enough. Move parts apart, let one of them turn or change sides, or allow finer
+tracks in `rules`: the hint names some that the factory makes for the same price. With them boards
+around a chip with pins 0.4 mm apart come out complete that lack connections with the usual ones.
 
 ### F003 - The layout is damaged
 
@@ -999,7 +1004,9 @@ same goes for the other rules.
 Above 30 V the voltage between the two decides: 0.3 mm under the solder mask up to 100 V, 0.64 mm
 between bare pads of two parts, 0.1 mm inside, more above, by table 6-1 of IPC-2221. The voltage is
 that of the supply or what `volts` says in `net`; one of the two may be off, and a signal without
-`volts` counts as ground.
+`volts` counts as ground. Between the pads of one part, and for tracks within 0.25 mm of the pin
+that they leave, `clearance` is enough. The router keeps to all of this, so what is found in a layout
+of ours is mostly two parts that stand too close.
 
 ### F011 - Copper too close to a hole
 
@@ -1136,11 +1143,20 @@ down. The capacitor cracks, nobody sees it, and later it is a short circuit. The
 away where it can. The distance is an estimate, and only capacitors whose model says that they
 lose capacitance under voltage are known to be ceramic.
 
+### F029 - A stated current has too little copper
+
+`net .. amps ..` says what a net carries. The compiler sends all of it from one large contact of the
+net to another, in the copper that it has laid, and somewhere that gets more than 30 K warmer than
+the board (P003). Up to twelve other arrangements were tried, and this is the best. Between which
+parts the current really flows nobody has said, so this is on the safe side and a warning; P003
+judges the currents of a run. More room helps: a larger board, `layers 4`, `copper 70um`.
+
 ### F030 - Dearer than the limit
 
 One device at the quantity in `limits` costs more than `limits { cost .. }` allows: parts, bare
 board, assembly, enclosure and screws, as docs/FAB.md adds them up. Setting up the line is
-shared by all pieces, so small quantities are expensive.
+shared by all pieces, so small quantities are expensive. Of printed plastic only the material counts:
+a service that prints for you asks for its work as well, and the limit does not know it.
 
 ### F040 - The package is not what was verified
 

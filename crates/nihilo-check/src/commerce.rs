@@ -8,6 +8,14 @@ pub fn check(f: &Facts, out: &mut Diags) {
     for (id, p) in f.d.delivered_parts() {
         let def = f.d.def(id);
         if def.class == PartClass::TestPoint {
+            // Bare copper: the bill of materials has no line for it.
+            if !p.source.mpn.is_empty() || !p.source.price_usd.is_empty() {
+                let text = format!("{} is a test point, which nobody buys: its price and its part number count nowhere", p.path);
+                out.push(
+                    f.about(Diag::warning("C041", text), id)
+                        .help("if it is something to buy give its part another class, like `connector`"),
+                );
+            }
             continue;
         }
         if p.source.mpn.is_empty() {

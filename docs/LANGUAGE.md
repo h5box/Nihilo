@@ -146,7 +146,8 @@ sense amp.INP at shunt.A             // measures at this end of the shunt
 `amps` comes before `volts`. What follows for width, vias and distance is told in
 `report.md`, and docs/FAB.md has the formulas. The rule check holds the distances and says
 whether a pair is one; whether the copper is wide enough for its current is judged by the
-physics from the current of the scenarios.
+physics from the current of the scenarios. `nihilo fab` gives a net that carries much in a scenario
+its room without `amps`; where the source states them, they count instead.
 
 `sense PIN at PIN` is for whatever measures millivolts: a milliohm of copper counts like a
 milliohm of the shunt. Both pins are connected as usual, with `--`; `sense` says that the copper of
@@ -806,7 +807,7 @@ part Sht40 {
     footprint "DFN-4" {
         dual 4 pitch 0.8mm span 1.6mm pad 0.6mm x 0.4mm
         pin1 -1mm 0.9mm
-        keepout 1.5mm x 1.5mm              // no copper under the sensor
+        keepout 1.5mm x 1.5mm              // no copper under the sensor, but on the other side
     }
     body 1.5mm x 1.5mm x 0.59mm color "#202020"
     opening vent 6mm x 6mm at 0mm 0mm 0.59mm
@@ -1126,7 +1127,8 @@ footprint "USB-C" {
     pad S1 tht oval 1mm x 2.1mm at -4.32mm 3.1mm drill 0.6mm x 1.7mm
     hole 0.65mm at -2.89mm 2.6mm           // unplated
     edge bottom 3.65mm                     // the board ends here, on this side
-    keepout 6mm x 2mm at 0mm 0mm vias      // no vias here; without the word, no copper at all, inside neither
+    keepout 6mm x 2mm at 0mm 0mm vias      // no vias here
+    keepout 6mm x 9mm at 0mm 20mm through  // no copper at all, on no layer: for an antenna
     courtyard 11mm x 8mm at 0mm 1.5mm      // room it needs on the board
     silk -4mm -2mm to 4mm -2mm
     pin1 -3mm 5mm                          // a dot beside pin 1 or the cathode
@@ -1135,7 +1137,9 @@ footprint "USB-C" {
 ```
 
 A pad is `rect`, `roundrect`, `oval` or `circle`, and one that ends with `no-paste` gets no
-solder paste. `hole 1mm x 2mm at 0mm 0mm` is a slot. A line of `silk` is 0.15 mm wide unless
+solder paste. A `keepout` without a word keeps all copper from the side on which the part lies and from the
+layers inside; the copper of the other side stays. `through` clears that as well, and no part can stand there.
+`hole 1mm x 2mm at 0mm 0mm` is a slot. A line of `silk` is 0.15 mm wide unless
 it ends with a `width 0.2mm` of its own.
 
 Rows and grids are drawn in one line, counted counter-clockwise from the upper left:

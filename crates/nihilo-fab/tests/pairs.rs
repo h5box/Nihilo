@@ -130,6 +130,22 @@ fn used(d: &Design, l: &Layout) -> (Vec<u8>, usize) {
     (layers, of(p.nets[0]).filter(beside).count())
 }
 
+/// Parts that nobody gave a place stay out of the way of a pair, whichever places are tried.
+#[test]
+fn others_leave_the_straight_way_free() {
+    let more: String = (0..6).map(|i| format!("V5 -- x{i}: Res(10k) -- u.IO{} -- y{i}: Cap(100nF) -- GND\n", i + 9)).collect();
+    let d = device("Swapped", &format!("{more}pair DP DN 90ohm"), &format!("layers 4; {LINE}"));
+    let wrong = std::thread::scope(|s| {
+        let one = |seed: u64| {
+            let l = layout(&d, &LayoutOptions { seed, effort: 1 }).unwrap_or_else(|e| panic!("{e:?}"));
+            drc(&d, &l).0.into_iter().map(|f| format!("{seed}: {} {}", f.code, f.message)).collect::<Vec<_>>()
+        };
+        let all: Vec<_> = (0..8).map(|seed| s.spawn(move || one(seed))).collect();
+        all.into_iter().flat_map(|h| h.join().unwrap()).collect::<Vec<_>>()
+    });
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
 #[test]
 fn usb_on_four_layers() {
     let d = device("Swapped", "pair DP DN 90ohm", &format!("layers 4; {LINE}; {ASIDE}"));

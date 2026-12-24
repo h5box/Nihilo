@@ -9,12 +9,24 @@ pub const WARMER_K: f64 = 10.0;
 /// From this on the voltage between two nets asks for more than any factory does.
 pub const HIGH_VOLTS: f64 = 30.0;
 
+/// Up to so far from its own pad a track that leaves a pin may be closer to the pins beside it than
+/// their volts ask for: as close as `clearance` allows, for the maker put the pins no farther apart.
+pub const PIN_RELIEF_MM: f64 = 0.25;
+
 /// Width at which a track gets [`WARMER_K`] warmer than the board, by IPC-2221: amperes
 /// = k x kelvin^0.44 x (square mils)^0.725, with half the k for a track inside.
 pub fn width_for_mm(board: &BoardSpec, layer: Copper, amps: f64) -> f64 {
     let k = if board.face(layer).is_some() { 0.048 } else { 0.024 };
     let square_mils = (amps / (k * WARMER_K.powf(0.44))).powf(1.0 / 0.725);
     square_mils * 0.0254 * 0.0254 / (board.copper_um_of(layer) * 1e-3)
+}
+
+/// Amperes at which a track so wide gets [`WARMER_K`] warmer than the board: the reverse of
+/// [`width_for_mm`].
+pub fn amps_for(board: &BoardSpec, layer: Copper, width_mm: f64) -> f64 {
+    let k = if board.face(layer).is_some() { 0.048 } else { 0.024 };
+    let square_mils = width_mm * board.copper_um_of(layer) * 1e-3 / (0.0254 * 0.0254);
+    k * WARMER_K.powf(0.44) * square_mils.powf(0.725)
 }
 
 /// Amperes that one via carries: Texas Instruments, SLVA959B, by the width of its hole.
@@ -44,9 +56,15 @@ pub fn is_solid(board: &BoardSpec, class: &NetClass) -> bool {
 /// Whether narrow holes may go through a pad, though solder runs into them: one that leads heat
 /// away, or the tab of a part through which much flows. Beside the tab there is seldom room for
 /// as many vias as the current needs (TI, SLVA959B, puts them below the transistors as well).
+/// Where the solder of such a pad is divided into windows, each of them is a part of it.
 pub fn takes_vias(d: &Design, part: PartId, pad: &Pad) -> bool {
     let (fp, net) = (d.footprint(part), d.pad_net(part, pad));
-    fp.is_thermal(pad) || fp.is_tab(pad) && net.is_some_and(|n| is_solid(&d.board, &d.nets[n].class))
+    let much = net.is_some_and(|n| is_solid(&d.board, &d.nets[n].class));
+    let holds = |whole: &Pad| {
+        let within = |at: f64, half: f64, middle: f64, most: f64| (at - middle).abs() + half <= most + 1e-6;
+        whole.num == pad.num && within(pad.x, pad.w / 2.0, whole.x, whole.w / 2.0) && within(pad.y, pad.h / 2.0, whole.y, whole.h / 2.0)
+    };
+    fp.pads.iter().any(|whole| holds(whole) && (fp.is_thermal(whole) || much && fp.is_tab(whole)))
 }
 
 /// The most volts that can stand between two nets: one may be off while the other is at
@@ -68,7 +86,7 @@ pub enum Between {
 }
 
 /// Millimetres that so many volts need between two nets, nothing up to [`HIGH_VOLTS`],
-/// where the factory's own limit is wider. By table 6-1 of IPC-2221 as an open program has
+/// where the factory's own limit is wider. By table 6-1 of IPC-2221 as pcb-toolkit has
 /// it, <https://docs.rs/crate/pcb-toolkit/latest/source/src/spacing.rs>: its rows B1, B4 and
 /// B2, the last two wider than in other copies of the table. Bare copper never gets less than
 /// covered copper, which that table has the other way round from 100 V to 150 V.
