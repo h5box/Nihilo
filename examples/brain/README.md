@@ -70,6 +70,8 @@ The fine simulation of the converter is slow: `nihilo fab` takes an hour or more
   that is ordered like this one.
 - Whether the data rate of 480 Mbit/s gets through: length, impedance and plane are as they should be, eyes are not
   calculated.
+- The oscillator of the CAN controllers. Its sheet says 1.8 V to 3.3 V and no more; the 3.3 V of the module may be
+  3.465 V. `check` warns of it (C003).
 - The radio of a module that has one. The board keeps copper from below the antenna, and nothing more.
 - The clamps on the bus and at the socket are those of their datasheets; a spark into ground needs a real device.
 - How warm the module gets with its cooler is an estimate, since the maker gives no thermal resistance: 82 C of 85 C
