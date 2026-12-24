@@ -1,0 +1,6 @@
+# YXC YSO110TR, page 2, "Pin Dimension". OE is Tri-state, OUT is OUTPUT.
+pad,name,kind
+1,OE,input
+2,GND,ground
+3,OUT,output
+4,VDD,power-in
