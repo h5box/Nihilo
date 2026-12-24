@@ -245,7 +245,10 @@ fn edges(d: &Design, part: PartId, e: &Element, param: &str, value: f64) -> Opti
         (ElementKind::Nmos | ElementKind::Pmos, "vto" | "kp") => by(TRANSISTOR),
         (ElementKind::Ldo, "volts") => {
             let output = d.def(part).pins.iter().find(|p| p.kind == PinKind::PowerOut).and_then(|p| p.operating);
-            output.filter(|r| r.min.is_finite() && r.max.is_finite()).map_or(by(REGULATOR_VOLTS), |r| Some((r.min, r.max)))
+            // One that begins at nothing belongs to a switch: that is what it lets through, not what it makes.
+            output
+                .filter(|r| r.min.is_finite() && r.max.is_finite() && r.min * r.max > 0.0)
+                .map_or(by(REGULATOR_VOLTS), |r| Some((r.min, r.max)))
         }
         (ElementKind::Ldo, "iq") => by(REGULATOR_OWN),
         (ElementKind::Ldo, "dropout_ohms") => by(REGULATOR_DROP),
@@ -373,6 +376,50 @@ mod tests {
         let note = taken_for_granted(&d).expect("nobody says anything about the bench");
         assert_eq!(note.code, "Q010");
         assert_eq!(note.message, "the limits of the test hold only where `env.humidity` is 45% and `env.noise` is 1");
+    }
+
+    /// What a switch lets through may be anything from nothing to its highest supply. That is no
+    /// scatter among good pieces, as the range of what a regulator makes is.
+    #[test]
+    fn a_switch_makes_no_voltage_of_its_own() {
+        let volts = |part: &str, wires: &str| {
+            let mut p = nihilo_lang::Project::detached();
+            let source = format!(
+                "use power/{part}
+device X {{
+ net VIN 24V
+ net GND ground
+ net OUT
+{wires}}}
+"
+            );
+            p.overlay.insert(p.manifest.device.hardware.clone(), source);
+            let compiled = nihilo_lang::compile(&p);
+            let d = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags));
+            let own = factors(&d).into_iter().find(|f| match &f.knob {
+                Knob::Param { part, element, param } => param == "volts" && d.parts[*part].elements[*element].kind == ElementKind::Ldo,
+                _ => false,
+            });
+            own.map(|f| (f.low, f.high)).unwrap()
+        };
+        let (low, high) = volts(
+            "tps26600",
+            " gate: Tps26600
+ gate.IN -- VIN
+ gate.GND -- GND
+ gate.OUT -- OUT
+",
+        );
+        assert!(low > 60.0 && high < 70.0, "good pieces open between {low} V and {high} V");
+        let (low, high) = volts(
+            "tlv702",
+            " ldo: Tlv70233
+ ldo.IN -- VIN
+ ldo.GND -- GND
+ ldo.OUT -- OUT
+",
+        );
+        assert!(low < 3.3 && high > 3.3 && high - low < 0.3, "a regulator of 3.3 V makes {low} V to {high} V");
     }
 
     /// Two sensors are in one and the same air; another thing by the same name is not that.
