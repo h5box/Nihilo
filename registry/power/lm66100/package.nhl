@@ -1,0 +1,46 @@
+package "1.0.0"
+brief "Ideal diode for up to 5.5 V and 1.5 A, SC-70-6"
+use passive
+
+// Texas Instruments SLVSEZ8 (LM66100), pages 3 to 8. Typical values. It lets current pass both ways
+// as long as CE lies below VIN: on 150 mV below, off 35 mV above. With CE at VOUT it is a diode that
+// loses 79 mohm instead of half a volt; with CE at ground it only guards against reversed supplies.
+// Off, the body diode still leads from VIN to VOUT.
+part Lm66100 {
+    class other
+    brief "LM66100DCKR, 5.5 V, 1.5 A, 79 mohm, SC-70-6"
+    pin 1 VIN power-in operating 1.5V..5.5V absolute -6V..6V
+    pin 2 GND ground
+    pin 3 CE input supply VIN vih 1 35mV vil 1 -150mV absolute -0.3V..6V required
+    pin 4 NC no-connect
+    pin 5 ST open-drain supply VIN drive 100ohm absolute -0.3V..6V
+    // Passive like the cathode of a diode, for several of them may feed one net.
+    pin 6 VOUT passive operating 0V..5.5V absolute -0.3V..6V
+    model {
+        pmos pass VIN gate VOUT vto 1V kp 10 rds 54mohm body_is 1e-9A body_rs 30mohm
+        supply drive VOUT gate volts 0V ohms 100ohm
+        // With the resistance that the model gives `drive` it takes 40 us to open.
+        capacitor slow VOUT gate farads 10nF
+        load self VIN GND amps 0.15uA volts_min 1V
+    }
+    behavior "ideal.c" { symbol ideal_diode; supply VIN on 1.45V off 1.4V }
+    rating { amps 1.5A; peak-amps 2.5A; theta-ja 192C/W; junction -40C..125C; ambient -40C..105C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "LM66100DCKR"; lcsc "C2869734"
+        cpl 180deg
+        price 0.1995USD from 5; price 0.154USD from 50; price 0.1318USD from 150
+        price 0.112USD from 500; price 0.1066USD from 3000; price 0.1033USD from 6000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lm66100.pdf"
+    }
+    // The maker's land pattern: 0.65 mm apart, rows 2.2 mm.
+    footprint "SC-70-6" {
+        pad 1 rect 0.9mm x 0.4mm at -1.1mm 0.65mm
+        pad 2 rect 0.9mm x 0.4mm at -1.1mm 0mm
+        pad 3 rect 0.9mm x 0.4mm at -1.1mm -0.65mm
+        pad 4 rect 0.9mm x 0.4mm at 1.1mm -0.65mm
+        pad 5 rect 0.9mm x 0.4mm at 1.1mm 0mm
+        pad 6 rect 0.9mm x 0.4mm at 1.1mm 0.65mm
+        pin1 -1.3mm 1.3mm
+    }
+    body 1.25mm x 2mm x 1.1mm color "#202020"
+}
