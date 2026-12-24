@@ -464,6 +464,10 @@ fn no_package_with_an_empty_chip() {
     let v = nihilo(&dir.0, &["fab"]);
     assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(false), vec!["C050", "C050"]));
     assert!(!dir.0.join("build/fab").exists());
+    // The board alone can be looked at.
+    let v = nihilo(&dir.0, &["fab", "--draft"]);
+    assert_eq!(v["ok"], true, "{v}");
+    assert!(v["result"]["coverage"].is_null() && v.to_string().contains("has no firmware yet"), "{v}");
 }
 
 /// Two controllers, two programs: compiled, checked and explained, but not simulated.
