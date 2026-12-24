@@ -67,6 +67,10 @@ static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) 
 static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
     (void)state, (void)port;
     write_down(p, m);
+    double own = nh_param(p, PARAM_OWN);
+    if (m->flags & NH_BAD && own > 0 && m->bit_ps != (uint32_t)(1e12 / own + 0.5)) {
+        nh_note(p, "it was sent with %.0f baud", 1e12 / m->bit_ps);
+    }
     nh_console(p, m->data[0]);
 }
 #ifdef PIN_TX

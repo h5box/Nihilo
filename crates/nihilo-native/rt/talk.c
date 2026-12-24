@@ -1194,6 +1194,9 @@ static void deliver_character(nh_device *d, int from, int to, const nh_msg *m, b
     double at = 0;
     for (int i = 0; i < 16 && receive(&w, &as, &at, &out); i++) {
         out.flags |= damaged ? NH_BAD : 0;
+        if (out.flags & NH_BAD) {
+            out.bit_ps = m->bit_ps;
+        }
         tell(d, to, &out);
         /* A model may have switched its receiver off meanwhile. */
         if (talker_at(d, to)->deaf) {

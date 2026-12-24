@@ -147,7 +147,8 @@ fn a_receiver_at_another_rate_hears_something_else() {
     // 0x55 is a square wave, and at twice the rate each bit is two: 0 0110 0110 and then, where the
     // stop bit should be, a 0.
     let twice = at("200000baud");
-    assert_eq!(twice[0], "heard 66 bad", "{twice:?}");
+    // The runtime says what no receiver knows, so that a model can put it into words.
+    assert_eq!(twice[..2], ["heard 66 bad", "it was sent with 100000 baud"], "{twice:?}");
 }
 
 #[test]
