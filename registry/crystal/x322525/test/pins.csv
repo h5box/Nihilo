@@ -1,0 +1,7 @@
+# YXC, crystal unit YSX321SL, page 1: the sheet that LCSC has for X322525MRB4SI. No number, no revision, no date.
+# The sheet names only the two grounds; which end of the crystal is which does not matter.
+pad,name,kind
+1,X1,passive
+2,GND,ground
+3,X2,passive
+4,GND,ground
