@@ -722,22 +722,35 @@ behind a gearbox, and wrong if both say the same gear.
 
 ### J020 - A stop that is not proved to cut
 
-Something can still feed a net that the stop has to cut. Assumed is the worst: every pin of a
-controller or another chip has any voltage up to that of its supply, whatever the firmware is, unless it
-can only pull down (and the supply up to 1.1 times what `net V3V3 3.3V` says, where it says so);
-every other contact is open or closed; a transistor conducts unless its gate is proved to stay
-below half of its threshold, a regulator unless its enable pin does. The message names the way from
+Something can still give a net a voltage that `cuts` does not allow, above it or below. Assumed is the worst:
+
+- every pin of a controller or another chip has any voltage up to that of its supply, whatever the firmware is, unless it can
+  only pull down; the supply has up to 1.1 times what `net V3V3 3.3V` says, where it says so;
+- every other contact is open or closed, and what a `stimulus` sets has the worst value of its range;
+- a transistor conducts unless its gate is proved to stay below a quarter of the threshold in its model, a regulator likewise with
+  its enable pin, a bipolar transistor below 0.3 V;
+- a coil with a transistor or a pin at its end that switches has any voltage there, as in a step-up converter; one of a regulator
+  has not;
+- a diode lets back four times the current of its model, as on a board 20 degrees warmer: at 1 Mohm that of a Schottky diode opens a gate;
+- a passive pin of a chip that its package says nothing about is joined with the others of that kind;
+- boards whose grounds no wire joins may have any voltage against each other.
+
+Resistors count with the value that the source gives them. The message names the way from
 the source to the net, the help what keeps it open. What usually works is the contact of the button
 in the supply itself, or between the gate of the switch and all that turns it on, with a resistor
 that turns it off. A pin that measures the net can feed it too, and needs a resistor to ground
 beside it. A button that only the controller sees proves nothing.
 
-A chip can stand in the way too, if its package says which outputs it holds low while an input is low: an AND gate
-with `low-while-low` `Y: A B`. That input has to stay below 0.5 V, held by a resistor. The output then
-pulls down with its own resistance, so whatever else pushes the net up may still win: a pin of a controller,
-for instance, that has no resistor between itself and the net.
+A chip can stand in the way too, if its package says so (docs/LANGUAGE.md, "Parameters that the proof of a stop reads"):
+an AND gate with `low-while-low` `Y: A B` holds its output low while an input is low. That input has to stay below 0.5 V, held by
+a resistor. The output then pulls down with twice the resistance in its package, so whatever else pushes the net up may still win:
+a pin of a controller, for instance, that has no resistor between itself and the net.
+It pulls only while the chip has its supply. That counts as there if it comes from outside through wires, diodes and plugs, and
+through regulators and transistors that nothing moves: their inputs hang on supplies and resistors alone. If a
+pin of the controller can switch it off, the output holds nothing, and a resistor to ground has to.
 An inverter (`inverts` `Y: A`) turns low into high, and a second one turns it back. High counts between them only if both have
 the same supply and nothing but inputs hangs on that net: a pin of a controller, a resistor or a plug there could pull it down.
+A load switch (`open-while-low`) and a relay (`contacts`) are open while their input is low or their coil has no voltage.
 
 A net may be alive in the proof and dead on the bench, because no firmware does what is assumed.
 The other way round is an error in Nihilo.
@@ -746,8 +759,18 @@ The other way round is an error in Nihilo.
 
 The stop cuts its nets whatever the firmware does. That is about the voltages that stay: how long
 capacitors hold theirs, and what a motor feeds back while it turns, is not in it, and neither is what
-leaks through open contacts and transistors that are off. The help lists each contact, transistor,
-chip and wire that keeps the net alive if it fails alone.
+leaks through open contacts and transistors that are off. The help lists all that keeps the net alive if it fails alone:
+contacts that stay closed, transistors, diodes and resistors that break or become a wire, chips ("and its supply": also if only that is
+gone), wires and plugs of cables that open, and the insulation between two wires beside each other.
+
+"Counted is that ..." names what nobody can see in the source and was taken for granted: that a supply that somebody
+sets gives no more than a tenth above what its net is named for, that the supply of a chip that holds something is there, and that
+nobody puts a second supply into a plug that is empty in this machine.
+
+### J022 - A stop that takes nothing away
+
+Whatever firmware does, the net stays within what `cuts` allows before the button is pressed, too. So finding it there afterwards
+proves nothing, and J021 does not come. Mostly another net is meant, or the supply that feeds it is missing in the machine.
 
 ### J030 - A pair the wrong way round
 

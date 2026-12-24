@@ -876,9 +876,16 @@ twice: `param window ratio 50%` of a part named `light` is `BOARD_LIGHT_WINDOW_P
 `board.h`. The name is made of part, parameter and unit, the value is an integer, rounded where
 the unit is too coarse for it:
 
-`param low-while-low text "Y: A B"`, or a column of that name, says of a chip that it holds its output `Y` low while `A` or `B`
-is low; several such sets are parted by `;`. `param inverts text "Y: A"` says that `Y` is always the
-opposite of `A`. The proof of a machine's `stop` rests on it, so take it from the truth table of the datasheet.
+Parameters that the proof of a stop reads, or columns of these names; several sets are parted by `;`. The proof of a machine's
+`stop` rests on them, so take them from the truth table of the datasheet:
+
+| parameter | what the part does |
+|---|---|
+| `low-while-low text "Y: A B"` | holds its output `Y` low while `A` or `B` is low |
+| `inverts text "Y: A"` | `Y` is always the opposite of `A` |
+| `open-while-low text "VIN VOUT: ON"` | nothing flows between `VIN` and `VOUT` while `ON` is low, but through the diodes of its model |
+| `contacts text "COM NO: COIL1 COIL2"` | joins `COM` and `NO` only while there is a voltage between `COIL1` and `COIL2` |
+| `releases voltage 2.4V` | the voltage of the coil below which these contacts have surely opened; 0.1 V if nobody says |
 
 | type | unit in the name |
 |---|---|
