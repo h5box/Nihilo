@@ -1,0 +1,13 @@
+dead-gate-as-a-load: after the press
+* SN74LVC1G08 without supply: "Ioff", at most 10 uA into an input at 5.5 V, SCES217, 5.5. It has no diode to VCC.
+v5 v5 0 5
+r1 v5 out 10k
+iin out 0 10u
+* The contact is open.
+rcoil logic 0 70
+.control
+op
+print v(out)
+quit
+.endc
+.end

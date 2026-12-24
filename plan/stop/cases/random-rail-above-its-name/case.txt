@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = a pin counts with at most 1.1 times what the net of its supply is called, also where the proof itself finds more on that net

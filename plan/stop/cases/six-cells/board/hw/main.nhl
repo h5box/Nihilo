@@ -1,0 +1,17 @@
+use case/parts
+use world/battery-pack
+use passive
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net VBAT 22.2V
+    harness { pack: LithiumPack(cells: 6); pack.P -- VBAT; pack.N -- GND }
+    net OUT 5V
+    V5 -- stop: Mushroom -- OUT
+    // Bias for a comparator that somebody planned once.
+    VBAT -- r1: Res(10k) -- OUT
+    OUT -- r2: Res(470) -- GND
+}

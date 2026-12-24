@@ -1,0 +1,19 @@
+use case/parts
+use connector/header
+use transistor/ao3400a
+use passive
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net V12 12V
+    harness { high: Fixed(12V); high.P -- V12; high.N -- GND }
+    net OUT 5V
+    net G
+    // The upper side is an N channel; its gate gets 12 V through the button of the panel.
+    q1: Ao3400a; q1.D -- V5; q1.S -- OUT; q1.G -- G
+    OUT -- load: Res(1k) -- GND
+    j: Header4; j.P1 -- V12; j.P2 -- GND; j.P3 -- G
+}

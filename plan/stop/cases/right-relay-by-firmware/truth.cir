@@ -1,0 +1,11 @@
+right-relay-by-firmware: after the press
+* No current in the coil, the contact is open.
+v12 v12 0 12
+rk v12 out 100meg
+rl out 0 10k
+.control
+op
+print v(out)
+quit
+.endc
+.end

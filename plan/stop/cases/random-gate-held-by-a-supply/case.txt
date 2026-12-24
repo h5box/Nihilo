@@ -1,0 +1,4 @@
+kind = alarm
+net = b/OUT
+limit = 1V
+why = the gate of a P channel is held only by resistors to its source, not by a supply that has as much

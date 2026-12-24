@@ -1,0 +1,51 @@
+stop
+.options temp=25 tnom=25 gmin=1e-15 abstol=1e-13 reltol=1e-6 vntol=1e-9 itl1=2000
+R0 b_a 0 10000
+R1 b_v b_a 10000
+R2 b_p0 0 0.05
+V0 s0 0 12
+RS0 s0 b_v 0.1
+D0 b_c b_a d0
+.model d0 d is=1e-14 n=1 rs=0.01
+BZ0 b_a b_c I=0.05*ln(1+exp(min(max((v(b_a)-v(b_c)-5.1)/0.05,-60),600)))
+RL1 b_v 0 1e9
+.nodeset v(b_v)=11.99993999871211
+RL2 b_v3 0 1e9
+.nodeset v(b_v3)=0
+RL3 b_out 0 1e9
+.nodeset v(b_out)=0
+RL4 b_p0 0 1e9
+.nodeset v(b_p0)=0
+RL5 b_p1 0 1e9
+.nodeset v(b_p1)=0
+RL6 b_p2 0 1e9
+.nodeset v(b_p2)=0
+RL7 p_gnd 0 1e9
+.nodeset v(p_gnd)=0
+RL8 b_d 0 1e9
+.nodeset v(b_d)=0
+RL9 b_a 0 1e9
+.nodeset v(b_a)=5.9999312092171495
+RL10 b_e 0 1e9
+.nodeset v(b_e)=0
+RL11 b_b 0 1e9
+.nodeset v(b_b)=0
+RL12 b_c 0 1e9
+.nodeset v(b_c)=1.7580965720666948
+.control
+op
+print v(b_v)
+print v(b_v3)
+print v(b_out)
+print v(b_p0)
+print v(b_p1)
+print v(b_p2)
+print v(p_gnd)
+print v(b_d)
+print v(b_a)
+print v(b_e)
+print v(b_b)
+print v(b_c)
+quit
+.endc
+.end

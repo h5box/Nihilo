@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = what a diode lets through backwards is not looked at and not told, and 5 Mohm count as enough to hold a gate: 2 uA (an estimate for a small Schottky diode) are 2 V at 1 Mohm
