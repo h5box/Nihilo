@@ -80,21 +80,26 @@ fn farads(d: &Design, net: NetId, volts: f64) -> f64 {
     between.map(|(_, e)| left(e.params["farads"], e.params["v_half"])).sum()
 }
 
-/// The charge of a person ends up in the capacitors of the supply.
+/// The charge of a person ends up in the capacitors of the supply, first in the one at the
+/// regulator, and then through the damping resistor in the other.
 #[test]
 fn a_spark_into_the_supply() {
     let Some((d, image)) = fake::example() else { return };
     let mut s = booting(&d, &image);
-    let net = d.nets.iter().position(|n| n.name == "VBUS").unwrap();
+    let [net, damp] = ["VBUS", "usb.damp"].map(|name| d.nets.iter().position(|n| n.name == name).unwrap());
+    let (ohms, farads_of_a_person, seconds) = (1500.0, 100e-12, 1e-6);
     for at in [0.03, 0.150001, 0.2500013, 0.301, 0.9] {
         s.run_until(at).unwrap();
         let before = s.volts(0, net).unwrap();
-        for volts in [2000.0, -2000.0] {
-            let (ohms, farads_of_a_person) = (1500.0, 100e-12);
-            let expected = (volts - before) * farads_of_a_person / farads(&d, net, before);
-            let moved = moved_by(&mut s, net, Injection::Discharge { volts, farads: farads_of_a_person, ohms }, 1e-6);
-            assert!((moved / expected - 1.0).abs() < 0.05, "{at} s, {volts} V: moved by {moved} V, not {expected} V");
-        }
+        let (near, far) = (farads(&d, net, before), farads(&d, damp, before));
+        let (arrives, shares) = (ohms * farads_of_a_person, 0.56 * near * far / (near + far));
+        let left = shares / (shares - arrives) * ((-seconds / shares).exp() - (-seconds / arrives).exp());
+        // Meanwhile no source feeds the board. What it draws is the same after either spark.
+        let [up, down] =
+            [2000.0, -2000.0].map(|volts| moved_by(&mut s, net, Injection::Discharge { volts, farads: farads_of_a_person, ohms }, seconds));
+        let moved = (up - down) / 2.0;
+        let expected = 2000.0 * farads_of_a_person / (near + far) * (1.0 + far / near * left);
+        assert!((moved / expected - 1.0).abs() < 0.05, "{at} s: moved by {moved} V, not {expected} V");
     }
 }
 
@@ -107,9 +112,9 @@ fn a_source_that_waits_gives_nothing() {
     s.run_until(0.14).unwrap();
     let waiting = s.report().unwrap()[0].supply.peak_amps;
     assert!(waiting < 1e-3, "{waiting} A before the source switches on");
-    // From nothing, ngspice gives 8.64 A behind the low-pass of 1 us. The terminal has
+    // From nothing, ngspice gives 5.39 A behind the low-pass of 1 us. The terminal has
     // charged the board a little by then.
     s.run_until(0.2).unwrap();
     let plugged = s.report().unwrap()[0].supply.peak_amps;
-    assert!((3.0..8.7).contains(&plugged), "{plugged} A into the capacitors behind the plug");
+    assert!((3.0..5.4).contains(&plugged), "{plugged} A into the capacitors behind the plug");
 }

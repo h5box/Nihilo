@@ -18,6 +18,7 @@
 /* `mains` and `gate` of the package together. */
 #define SOURCE_OHMS 0.2
 
+/* Above that it does not switch on (vSafe0V). */
 #define DISCHARGED_VOLTS 0.8
 
 typedef struct source {
@@ -65,9 +66,15 @@ static void look_for_device(nh_part *p, source *s) {
 
 static void switch_on(nh_part *p, source *s) {
     double volts = nh_volts(p, PIN_VBUS);
-    if (volts > DISCHARGED_VOLTS)
-        nh_note(p, "VBUS is at %.1f V before the source switches on: the device feeds it, or still holds a charge",
-                volts);
+    if (volts > DISCHARGED_VOLTS) {
+        if (!s->excused)
+            nh_note(p,
+                    "VBUS is at %.1f V: the source waits until it is below %.1f V, but the device feeds it, or still "
+                    "holds a charge",
+                    volts, DISCHARGED_VOLTS);
+        s->excused = true;
+        return;
+    }
     set_gate(p, s, true);
 }
 

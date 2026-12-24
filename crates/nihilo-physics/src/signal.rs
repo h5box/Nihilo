@@ -313,6 +313,19 @@ mod tests {
         assert_eq!((edges("BUS_SCL"), edges("STATUS"), edges("BUTTON")), (800e3, 2.0, 1.6));
     }
 
+    /// A contact that closes at once is no edge of 0.763 ps, and nobody reads that.
+    #[test]
+    fn no_edge_is_faster_than_real_ones() {
+        let (d, _) = sentinel();
+        let mut run = sentinel_run(&d);
+        let button = net(&d, "BUTTON");
+        for n in &mut run.nodes {
+            (n.nets[button].rise_seconds, n.nets[button].fall_seconds) = (0.0, 0.763e-12);
+        }
+        let e = edges(&d, &[run]).into_iter().find(|e| e.net == button).unwrap();
+        assert_eq!((e.rise_seconds, e.fall_seconds), (0.0, 1e-9));
+    }
+
     /// The middle of a divider comes up with its supply and passes the threshold of an
     /// input on its way. Nobody timed that, but its capacitor makes it no fast signal.
     #[test]

@@ -22,6 +22,8 @@ device Healthy {
     usb.vbus -- VBUS
     usb.v3v3 -- V3V3
     usb.gnd -- GND
+    // What comes in through RX must not keep VBUS above the 0.8 V a source waits for.
+    V3V3 -- rbleed: Res(3.3k) -- GND
 
     mcu: Ch32v003
     mcu.VDD -- V3V3
@@ -41,7 +43,7 @@ device Healthy {
     link.P2 -- ttx: Smf5v0a -- GND
     link.P3 -- trx: Smf5v0a -- GND
     mcu.uart(serial).tx -- rtx: Res(2.2k) -- link.P2
-    mcu.uart(serial).rx -- rrx: Res(2.2k) -- link.P3
+    mcu.uart(serial).rx -- rrx: Res(4.7k) -- link.P3
 
     harness {
         host: UsbHost
