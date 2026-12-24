@@ -49,6 +49,9 @@ solid Housing {
     cut cylinder eye 36mm x 12mm at 0mm 0mm 32mm
     hole front 4mm in body.top depth 8mm ring 8 across 99mm start 11.25deg
     hole back 4mm in body.bottom depth 8mm ring 8 across 99mm
+    hold back
+    load torque 12Nm along z on front            // the arm holds the cover, the cover this
+    load push 300N along x on front              // across, from the arm: an estimate
 }
 
 solid BackPlate {
@@ -58,6 +61,8 @@ solid BackPlate {
     hole magnet 10mm in plate.top through        // an encoder looks at the shaft
     hole rim 3.4mm in plate.top through ring 8 across 99mm
     cut plate wires 5mm { circle 6mm at 28mm -5mm; circle 6mm at 28mm 5mm }
+    hold rim
+    load torque 1Nm along z on stator            // of the motor, and more than it has
 }
 
 solid Output {
@@ -69,6 +74,8 @@ solid Output {
     hole heads 30mm in carrier.bottom depth 2.5mm // the screws of the crank turn in here
     hole seat 19mm in carrier.bottom depth 7.5mm
     hole link 3.3mm in neck.top depth 12mm ring 6 across 40mm // M4
+    hold link
+    load torque 12Nm along z on pins.pins
 }
 
 solid Cover {
@@ -79,4 +86,7 @@ solid Cover {
     cut cylinder eye 66mm x 32.5mm at 0mm 0mm 0mm
     hole screws 3.4mm in body.top through head 6.5mm depth 21mm ring 8 across 99mm start 11.25deg
     hole arm 5.6mm in body.top depth 9mm ring 8 across 92mm start 33.75deg
+    hold arm
+    load torque 12Nm along z on screws
+    load push 300N along x on seat.side
 }

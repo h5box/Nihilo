@@ -5,7 +5,7 @@ mod common;
 use common::{Bodies, about_z, bearing, compiled, geared, on_ring, output, pin, shared};
 use nihilo_ir::gear::GearPart;
 use nihilo_ir::solid::{Form, Pose, SolidSpec};
-use nihilo_solid::{build, judge};
+use nihilo_solid::{build, judge, strength};
 use serde_json::{Value, json};
 use std::f64::consts::PI;
 
@@ -21,6 +21,8 @@ fn everything_fits_and_can_be_made() {
                 let solid = build(spec).unwrap_or_else(|e| panic!("{e:#?}"));
                 let found = judge(spec, &solid).unwrap();
                 assert!(found.0.is_empty(), "{found:#?}");
+                let (holds, weak) = strength(spec, &solid).unwrap();
+                assert!(holds.len() == spec.loads.len() && weak.0.is_empty(), "{weak:#?}");
                 bodies.put(&solid);
             });
         }
