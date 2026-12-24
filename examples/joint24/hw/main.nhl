@@ -23,7 +23,7 @@ use world/bench-supply
 
 // Holes for the wires of the motor, 1.5 mm2 each.
 part WirePad {
-    class connector
+    class test-point
     brief "Plated hole for a soldered wire of 1.5 mm2"
     pin 1 P passive
     footprint "WIRE-2.0" {
@@ -239,6 +239,12 @@ device Joint24 {
     board {
         size 60mm x 60mm
         layers 4
+        place power edge left at 30mm
+        place in edge right at 20mm
+        place out edge right at 40mm
+        // The magnet turns on the axis of the motor.
+        place enc bottom
+        place enc at 30mm 30mm
     }
 }
 
