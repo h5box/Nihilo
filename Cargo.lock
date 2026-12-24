@@ -446,6 +446,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "nihilo-motion"
+version = "0.1.0"
+dependencies = [
+ "nihilo-ir",
+ "nihilo-native",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "nihilo-native"
 version = "0.1.0"
 dependencies = [

@@ -95,6 +95,24 @@ and DMA. That interrupts of up to 52 us do not spoil a frame rests on the assume
 instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` returns
 `HAL_ELATE`. No lamp has been driven by a real chip.
 
+## Bodies and joints
+
+There is an engine for links and joints and a reader for robot descriptions in MJCF, but no command, no
+source and no scenario uses them yet.
+
+- Nothing touches anything: links pass through each other, the table and the floor. A joint only knows its own
+  stops.
+- Trees only. No closed chains, no ball joints, no cables that pull, no soft bodies, no resistance of
+  the air. At most 64 links.
+- A stop is as good as rigid and does not bounce, so the force of a blow is not the real one.
+- Friction of a gear follows the torque of the step before. Friction does not depend on temperature, and is
+  the same at rest as in motion.
+- The rotor counts as inertia about the axis of its joint; that it also turns with the link which
+  carries it, like a gyroscope, is left out, as MuJoCo does.
+- Something that tumbles freely loses energy with the step: 0.4 % in half a second at 8 rad/s and
+  0.1 ms.
+- The numbers of the SO-101 are those of its published description. Nobody here has weighed one.
+
 ## Attacks and production test
 
 `redteam` does to a device what its connectors, supplies, buses, tolerances and stimuli allow.

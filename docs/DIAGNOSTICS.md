@@ -23,6 +23,7 @@ you.
 | `R` | red team |
 | `Q` | production test |
 | `D` | decompiling |
+| `B` | bodies and joints |
 | `T` | files and tools around Nihilo |
 
 ## Source text
@@ -1299,6 +1300,39 @@ scenario commands for 2s {
 
 What a voltage of the harness is from the start, `at 0s`, does not matter: the jig feeds the board
 as the source says. `nihilo explain fab` has all of it under "Production test".
+
+## Bodies and joints
+
+### B001 - A robot description is not proper XML
+
+The file cannot be read any further than the place shown: something is not closed, a value has no
+quotes, a name is given twice. Definitions of entities in the document type are not supported.
+
+### B002 - Something in a robot description is not what it must be
+
+An attribute is missing, is no number, or has too few of them; a joint or class is named that does not
+exist; or a shape needs a mass that nobody can work out, such as a mesh in a body without `<inertial>`.
+The message names the element.
+
+### B003 - A robot description uses something that is not modelled
+
+Leaving it out would make the robot move differently, so nothing is read. Not modelled are ball joints, closed
+chains (`equality`), tendons that pull, soft bodies, `gravcomp`, muscles, several actuators on one
+joint, and elements that stand for many others (`replicate`, `include`). The hint says what to write
+instead.
+
+### B004 - Part of a robot description was left out
+
+The robot moves, but not entirely as the file says: the law of an actuator other than
+`motor` and `position`, or the resistance of the air. Meshes, contacts and pictures are left out without
+a word.
+
+### B005 - Bodies that cannot move like this
+
+A link or joint is impossible: moments of inertia that no mass can have, a joint that moves
+nothing that weighs, an axis without direction, a range whose lower end is above the upper one, a
+gear with ratio 0, a free link that hangs on another, two links of one name, or more than 64 links.
+Give the values in kg, m and kg m2 about the centre of mass.
 
 ## Files and tools
 
