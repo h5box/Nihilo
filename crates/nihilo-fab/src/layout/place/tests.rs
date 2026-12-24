@@ -434,3 +434,29 @@ fn an_encoder_stands_on_the_axis() {
         assert_eq!(axis(&device(board, more)), None, "{board} {more}");
     }
 }
+
+/// Letters lie on the solder mask and take no copper from a large current, and a part that is wired
+/// to the board has none on it.
+#[test]
+fn letters_and_wired_parts_beside_a_large_current() {
+    let d = devices::design_of(
+        "use connector/screw-terminal
+        part Stop {
+            class switch
+            brief \"an emergency stop on two wires\"
+            off-board
+            pin 1 A passive
+            pin 2 B passive
+            source { maker \"Works\"; mpn \"STOP\"; supplier \"Switch shop\"; price 1USD; as-of \"2026-12-24\" }
+        }
+        device Strip {
+            net VIN 12V amps 5A
+            net GND ground
+            in: Screw2; out: Screw2; stop: Stop
+            in.P1 -- VIN; in.P2 -- GND; out.P1 -- VIN; out.P2 -- GND; stop.A -- VIN; stop.B -- GND
+            board { size 40mm x 30mm; place in edge left; place out edge right; text \"12V 5A\" at 20mm 15mm }
+        }",
+    );
+    let l = crate::layout::layout(&d, &crate::LayoutOptions { seed: 1, effort: 1 }).unwrap_or_else(|e| panic!("{}", e.0[0].message));
+    assert!(l.placements.len() == 2 && l.unrouted.is_empty(), "{:?}", l.unrouted);
+}

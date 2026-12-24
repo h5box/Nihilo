@@ -87,7 +87,8 @@ scenario started for 8ms {
     expect volts VOUT -20mV..20mV from 7.9ms
 }
 
-// Figures 31 to 33: 0.18 V down and 0.2 V up from 0.5 to 3 A and back. The model: 0.24 V and 0.29 V.
+// Figure 31, 200 mV a division: 0.21 V down and 0.28 V up from 0.5 to 3 A and back. The windows add 0.04 V, which are
+// a tenth of a division for the reading and the ripple.
 scenario stepped for 5ms {
     set more.volts 0V
     set slow.volts 0V
@@ -97,7 +98,7 @@ scenario stepped for 5ms {
     at 3ms set load.amps 3A over 1us
     at 4ms set load.amps 0.5A over 1us
     expect volts VOUT 3.26V..3.36V from 2.5ms to 3ms
-    expect volts VOUT 3.05V..3.36V from 3ms to 4ms
+    expect volts VOUT 3.06V..3.36V from 3ms to 4ms
     expect volts VOUT 3.26V..3.36V from 3.2ms to 4ms
     expect volts VOUT 3.26V..3.62V from 4ms
     expect volts VOUT 3.26V..3.36V from 4.5ms

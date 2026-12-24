@@ -41,40 +41,25 @@ impl Overload {
     }
 }
 
-/// How far the ground pin of a part went from the ground of the device: a datasheet counts from
-/// there, and in a stack of cells that is far away. When a pin was highest its ground was at
-/// `max` at most, so the pin was certainly `max_volts - max` above it, and in the same way below.
-/// A part whose grounds lie on several nets is taken from the ground of the device.
-fn ground(d: &Design, n: &NodeReport, part: PartId) -> (f64, f64) {
-    let pins = d.def(part).pins.iter().zip(&d.parts[part].pins);
-    let nets: BTreeSet<NetId> = pins.filter(|(p, _)| p.kind == PinKind::Ground).filter_map(|(_, net)| *net).collect();
-    match nets.first().filter(|net| nets.len() == 1 && d.nets[**net].kind != NetKind::Ground) {
-        Some(net) => n.nets.get(*net).map_or((0.0, 0.0), |s| (s.min_volts, s.max_volts)),
-        None => (0.0, 0.0),
-    }
-}
-
 /// Everything beyond a rating in one device, protection of pins included. What
 /// lasts only as long as a spark is judged elsewhere.
 pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
     let mut out = Vec::new();
     for s in &n.pins {
         let pin = &d.def(s.pin.part).pins[s.pin.pin];
-        let (ground_min, ground_max) = ground(d, n, s.pin.part);
-        let (min_volts, max_volts) = (s.min_volts - ground_min, s.max_volts - ground_max);
         let mut above = |what, value: f64, limit: Option<f64>, unit| {
             if let Some(limit) = limit.filter(|l| value > l * SLACK) {
                 out.push(Overload { part: s.pin.part, subject: d.pin_path(s.pin), what, value, limit, unit });
             }
         };
-        above("voltage", max_volts, pin.absolute.map(|r| r.max), Unit::Volt);
+        above("voltage", s.max_volts, pin.absolute.map(|r| r.max), Unit::Volt);
         // Below its minimum a protected pin conducts, and the current decides.
         let protected = pin.kind.is_digital() || pin.kind == PinKind::Analog;
         above("driven current", s.drive_amps, pin.max_amps, Unit::Ampere);
         above("current through the protection", s.clamp_sustained_amps, Some(pin.clamp_max_amps.unwrap_or(CLAMP_AMPS)), Unit::Ampere);
-        if let Some(low) = pin.absolute.map(|r| r.min).filter(|&low| !protected && min_volts < low - 1e-3) {
+        if let Some(low) = pin.absolute.map(|r| r.min).filter(|&low| !protected && s.min_volts < low - 1e-3) {
             let subject = d.pin_path(s.pin);
-            out.push(Overload { part: s.pin.part, subject, what: "voltage", value: min_volts, limit: low, unit: Unit::Volt });
+            out.push(Overload { part: s.pin.part, subject, what: "voltage", value: s.min_volts, limit: low, unit: Unit::Volt });
         }
     }
     for ((id, p), s) in d.parts.iter().enumerate().zip(&n.parts) {
@@ -705,33 +690,6 @@ mod tests {
         let hot = (r.junction_c.unwrap().max - 50.0) / r.theta_ja.unwrap();
         assert_eq!(try_part("usb.ldo", &|s| s.avg_watts = hot), [""; 0]);
         assert_eq!(try_part("usb.ldo", &|s| s.avg_watts = hot * 1.01), ["S003 usb.ldo"]);
-    }
-
-    /// A datasheet counts from the ground pin of the chip, which in a stack is a cell higher or ten.
-    #[test]
-    fn ratings_count_from_the_ground_of_the_part() {
-        let mut d = sample();
-        let mcu = d.part_by_path("mcu").unwrap();
-        let pins = &d.def(mcu).pins;
-        let vdd = pins[d.def(mcu).pin("VDD").unwrap()].absolute.unwrap();
-        let grounds: Vec<usize> = (0..pins.len()).filter(|p| pins[*p].kind == PinKind::Ground).collect();
-        let net = d.nets.len();
-        d.nets.push(Net { name: "CELL3".into(), kind: NetKind::Signal, ..d.nets[0].clone() });
-        for p in grounds {
-            d.parts[mcu].pins[p] = Some(net);
-        }
-        let with = |low: f64, high: f64, change: &dyn Fn(&mut PinStress)| {
-            let mut r = quiet(&d, "boot", 1);
-            r.nodes[0].nets.resize(net + 1, NetStress::default());
-            (r.nodes[0].nets[net].min_volts, r.nodes[0].nets[net].max_volts) = (low, high);
-            change(pin(&d, &mut r, "mcu.VDD"));
-            codes(&d, &[r])
-        };
-        assert_eq!(with(12.0, 12.0, &|s| (s.min_volts, s.max_volts) = (12.0, 12.0 + vdd.max)), [""; 0]);
-        assert_eq!(with(12.0, 12.0, &|s| (s.min_volts, s.max_volts) = (12.0, 12.05 + vdd.max)), ["S003 mcu.VDD"]);
-        assert_eq!(with(12.0, 12.0, &|s| (s.min_volts, s.max_volts) = (11.95 + vdd.min, 12.0)), ["S003 mcu.VDD"]);
-        // When both move, only what they cannot have been apart is certain.
-        assert_eq!(with(9.0, 12.0, &|s| (s.min_volts, s.max_volts) = (9.0, 12.0 + vdd.max)), [""; 0]);
     }
 
     /// The same mistake in two runs is one finding, about the worse of them.
