@@ -439,6 +439,23 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
                 Seen::Always(from, to) => Expectation::ColorThroughout { part, range, from, to },
             }
         }
+        // expect fault adc "beyond its range" from 1s by 2s
+        "fault" => {
+            let arg = a.next("a part")?;
+            let part = find_part(d, arg)?;
+            if d.def(part).behavior.is_none() {
+                let e = Diag::error("E070", format!("nothing in {} reports a fault", d.parts[part].path)).at(&arg.span);
+                return Err(e.help("the model of a part does, written in C; what a part bears is judged without being asked"));
+            }
+            let quoted = a.peek().is_some_and(|x| matches!(x.value, Value::Str(_)));
+            let text = if quoted { a.string("a text")?.to_string() } else { String::new() };
+            let from = if a.eat("from") { moment(&mut a, duration)? } else { 0.0 };
+            let by = if a.eat("by") || a.eat("to") { moment(&mut a, duration)? } else { duration };
+            if from >= by {
+                return Err(Diag::error("E070", "this window is empty").at(&n.head.span));
+            }
+            Expectation::Fault { part, text, from, by }
+        }
         // expect term "T=25" by 1s
         _ => {
             let part = find_part(d, first)?;

@@ -912,6 +912,7 @@ the wire is missing, or the program uses another pin than the device.
 
 The model of a part saw something its datasheet forbids: a bus clocked too fast, a
 command sent too early, a timing that was not kept. The real part may work, now and then.
+Where the scenario is about that fault, say so: `expect fault PART "text" by 2s`.
 
 ### S003 - Beyond a rating
 

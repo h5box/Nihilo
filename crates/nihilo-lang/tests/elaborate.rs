@@ -1259,6 +1259,26 @@ fn a_byte_order_mark_is_no_character() {
     assert!(run(&format!("\u{feff}{}", device("V3 -- r: Res(1k) -- GND"))).design.is_some());
 }
 
+/// A fault that is expected has a part, may have a text and a window, and is not asked of a resistor.
+#[test]
+fn a_scenario_expects_a_fault() {
+    let source = |line: &str| {
+        let wires = format!("{MCU} mcu.out(led) -- r: Res(1k) -- GND\nharness {{ term: Terminal }}");
+        format!("{}scenario s for 2s {{\n{line}\n}}\n", device(&wires))
+    };
+    for (line, text, from, by) in [
+        ("expect fault term \"typed faster\" from 500ms by 1s", "typed faster", 0.5, 1.0),
+        ("expect fault term \"typed faster\" to 1s", "typed faster", 0.0, 1.0),
+        ("expect fault term by 1s", "", 0.0, 1.0),
+        ("expect fault term", "", 0.0, 2.0),
+    ] {
+        let d = design(&source(line));
+        let part = d.part_by_path("term").unwrap();
+        assert_eq!(d.scenarios[0].expects[0].check, Expectation::Fault { part, text: text.into(), from, by }, "{line}");
+    }
+    assert!(error(&source("expect fault r"), "E070").starts_with("nothing in r reports a fault"));
+}
+
 /// What scenarios share is written once, stands in each that names it, and is wrong once.
 #[test]
 fn scenarios_share_a_beginning() {
@@ -1317,6 +1337,10 @@ fn scenarios_stay_within_their_limits() {
         // A socket has the wires of a terminal, but nobody sits behind them.
         ("at 1s send plug \"x\"", "E021"),
         ("expect plug \"x\"", "E021"),
+        ("expect fault mcu.VDD \"x\"", "E040"),
+        ("expect fault term \"x\" from 1s by 1s", "E070"),
+        ("expect fault term \"x\" by 3s", "E070"),
+        ("expect fault term \"x\" never", "E021"),
         ("nodes 2 chain plug", "E021"),
         ("nodes 2 chain eye", "E021"),
         ("expect term \"x\" from 1s to 1s", "E070"),

@@ -562,6 +562,7 @@ scenario too-hot for 4s {
     expect term never "ALARM" to 1s                    // and not before
     expect term "T=" from 1s to 2s                     // once in between, whatever came earlier
     expect term never "ERR"
+    expect fault term "typed faster" by 2s             // the model of the part says so, which fails a scenario otherwise
 }
 ```
 
@@ -575,6 +576,7 @@ scenario too-hot for 4s {
 | `color PART "#200000".."#ff1010"` | the colour of every pixel, likewise; red, green and blue are each between the two |
 | `PART "text"` | what the model of a terminal shows with `nh_console`. The end of the text comes in the window; it may begin in an earlier line, as in `"ready\r\nT=2"` |
 | `PART never "text"` | it does not come in the window |
+| `fault PART "text"` | the model of the part reports a fault with this text in it for the first time in the window, or any fault without a text. Such a fault fails the scenario no more from the beginning of the window on; it stands in the report as a remark |
 
 The window is `from 1s to 2s`; without `from` it begins with the scenario and without `to` it
 ends with it. `by 2s` is for what has to happen once until then. `lit` and `color` without
