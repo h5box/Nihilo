@@ -113,7 +113,8 @@ fn drivers_know_the_crystal() {
             assert!(told.iter().any(|x| x.name == name && x.value == hertz), "{name} {told:#?}");
         }
         let id = d.mcus().next().unwrap();
-        assert_eq!(d.value_macros(id), ["MCU_HSE_HERTZ", "CHIP_HSE_HERTZ"]);
+        // The second pair is the crystal that breaks in a scenario.
+        assert_eq!(d.value_macros(id), ["MCU_HSE_HERTZ", "CHIP_HSE_HERTZ", "MCU_HSE_LASTS_MICROSECONDS", "CHIP_HSE_LASTS_MICROSECONDS"]);
         // It is not what one orders it by.
         assert_eq!(d.parts[id].value, None);
     }
