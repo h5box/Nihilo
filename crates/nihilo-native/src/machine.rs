@@ -234,6 +234,7 @@ impl Builder<'_> {
                 default: Quantity::new(1.0, Unit::One),
                 range: Some(Range::new(0.0, 1.0)),
                 bench: None,
+                passing: false,
                 brief: format!("whether wire {} of the cable is whole", i + 1),
                 ask: None,
             });

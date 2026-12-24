@@ -4,7 +4,7 @@
 ENTRY(_start)
 
 MEMORY {
-    FLASH (rx)  : ORIGIN = 0x42000000, LENGTH = 4M
+    FLASH (rx)  : ORIGIN = 0x42000000, LENGTH = 4M - 8K /* the rest is for store.c */
     RAM   (rwx) : ORIGIN = 0x3fc80000, LENGTH = 384K
 }
 
@@ -12,6 +12,7 @@ MEMORY {
 PHDRS {
     code PT_LOAD FLAGS(5);
     constants PT_LOAD FLAGS(4);
+    copied PT_LOAD FLAGS(5);
     data PT_LOAD FLAGS(6);
 }
 
@@ -19,8 +20,6 @@ SECTIONS {
     .text : {
         KEEP(*(.magic))
         KEEP(*(.init))
-        . = ALIGN(256); /* what mtvec needs */
-        KEEP(*(.vectors))
         *(.text .text.*)
         . = ALIGN(16);
     } > FLASH :code
@@ -30,9 +29,22 @@ SECTIONS {
         . = ALIGN(16);
     } :constants
 
-    .data : AT(LOADADDR(.rodata) + SIZEOF(.rodata)) {
+    /* The drivers, see irq.h: at the start of the RAM as the instruction bus sees it (TRM 3.3.2), which has the
+     * alignment that mtvec needs */
+    .ramcode 0x40380000 : AT(LOADADDR(.rodata) + SIZEOF(.rodata)) {
+        KEEP(*(.vectors))
+        *(.ramcode)
+        *(.text.memcpy .text.memmove .text.memset .text.memcmp .text.__*)
+        . = ALIGN(16);
+    } :copied
+    _siramcode = LOADADDR(.ramcode) - 0x42000000 + 0x3c000000;
+    _sramcode = ORIGIN(RAM);
+    _eramcode = ORIGIN(RAM) + SIZEOF(.ramcode);
+
+    .data _eramcode : AT(LOADADDR(.ramcode) + SIZEOF(.ramcode)) {
         _sdata = .;
         *(.data .data.* .sdata .sdata.*)
+        *(.ramdata)
         . = ALIGN(4);
         _edata = .;
     } > RAM :data

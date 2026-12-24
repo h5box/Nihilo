@@ -200,6 +200,16 @@ if all of them take it as a message; otherwise it makes edges on the wire. A par
 edges, and may ask to be asked again (`nh_pulses_again`), always at the start of a period. A part that would
 rather make its edges itself, as a timer whose pulses change, asks before whether anybody is told (`nh_pulses_heard`). In `exact` there are always edges.
 
+### Radio
+
+A packet through the air (`nh_radio`) reaches every other part of the same device whose model has `radio()` and
+which is on, 100 us later, in the order of time and with the letters of the neighbour at equal times, by part.
+The runtime knows no names, distances, collisions or losses. `rt/nh_net.h` holds what a station, an access point and
+a computer behind it have agreed on: it stands for a finished network stack, whose user sees that a network is
+there or not, that a password is wrong, that bytes come in order or a connection ends, and no frames of
+802.11 or segments of TCP. Models that want to be told apart in the air bring a number of their own, for a
+model cannot know which part it is.
+
 ### Shafts
 
 What turns together is a net of `shaft` ports. `rt/shaft.c` adds up torques, moments of inertia,
@@ -928,7 +938,8 @@ can account for (1 % of a voltage, 5 % of a current, 0.6 mA through a protection
   `esd_hbm_volts / 1500 ohm` through its protection, or by more charge than
   `esd_hbm_volts * 100 pF`, with 2 kV where the datasheet is silent; a pin without
   protection by a voltage beyond `absolute`; a part on the struck net that states
-  `esd_contact_volts` by a stronger strike than that. Nothing else counts.
+  `esd_contact_volts` by a stronger strike than that, which is then all that counts for its pins
+  there. Nothing else counts.
 - **Everything else**, and what follows a strike after 1 ms: `clamp_sustained_amps` above
   `clamp_max_amps` (5 mA where the datasheet is silent); a voltage above the `absolute`
   maximum, or below the minimum of a pin without protection; `drive_amps` above

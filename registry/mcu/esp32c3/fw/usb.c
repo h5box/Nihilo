@@ -19,6 +19,15 @@ void hal_usb_init(hal_usb port) {
     deaf = false;
 }
 
+/* USB 2.0, 7.1.7.3: 2.5 us without the pull-up and the port takes the device for gone. A true port looks
+ * once in some milliseconds. */
+void hal_usb_replug(hal_usb port) {
+    (void)port;
+    USB_CONF0 = (USB_CONF0 & ~DP_PULLUP) | PAD_PULL_OVERRIDE;
+    hal_delay_us(10000);
+    USB_CONF0 = (USB_CONF0 & ~PAD_PULL_OVERRIDE) | DP_PULLUP;
+}
+
 static bool room(void) {
     uint32_t since = hal_micros();
     while (!(USB_EP1_CONF & USB_IN_FREE)) {

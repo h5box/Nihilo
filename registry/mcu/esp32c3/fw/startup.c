@@ -15,7 +15,7 @@ void hal_trap(void);
 __attribute__((section(".magic"), used)) static const uint32_t magic[2] = {0xaedb041d, 0xaedb041d};
 
 /* From link.ld. */
-extern uint32_t _sidata[], _sdata[], _edata[], _sbss[], _ebss[];
+extern uint32_t _siramcode[], _sramcode[], _eramcode[], _sidata[], _sdata[], _edata[], _sbss[], _ebss[];
 
 /* The core goes to entry 0 for an exception and to entry n for interrupt n (TRM 1.5.2). */
 __attribute__((naked, used, section(".vectors"))) static void vectors(void) {
@@ -23,7 +23,10 @@ __attribute__((naked, used, section(".vectors"))) static void vectors(void) {
 }
 
 __attribute__((used, noreturn)) static void prepare(void) {
-    const uint32_t *from = _sidata;
+    const uint32_t *from = _siramcode;
+    for (uint32_t *to = _sramcode; to < _eramcode;)
+        *to++ = *from++;
+    from = _sidata;
     for (uint32_t *to = _sdata; to < _edata;)
         *to++ = *from++;
     for (uint32_t *to = _sbss; to < _ebss;)

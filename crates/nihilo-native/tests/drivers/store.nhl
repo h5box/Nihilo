@@ -3,13 +3,12 @@
 device Store {
     @chip
 }
-scenario it for 1000ms {
+scenario it for 3000ms {
     @on
-    expect term "empty ok\nwrote ok\nback ok\nagain ok\nlast ok\n" by 400ms
-    // What was written outlasts the supply.
-    at 499ms set term.connected 0
-    at 500ms set supply.volts 0V
-    at 600ms set supply.volts 3.3V
-    at 601ms set term.connected 1
-    expect term "kept ok\n" from 601ms
+    expect term "empty\ntime ok\nwritten\nreplaced\nreplaced\nother length\n" by 2000ms
+    at 2100ms set term.connected 0
+    at 2101ms set supply.volts 0V
+    at 2200ms set supply.volts 3.3V
+    at 2201ms set term.connected 1
+    expect term "still there\n" from 2200ms
 }

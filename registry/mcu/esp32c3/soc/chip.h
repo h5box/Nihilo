@@ -58,6 +58,11 @@ enum {
     SIGNAL_U1RXD = 9,
     SIGNAL_U1TXD = 9,
     SIGNAL_LEDC = 45, /* the first of six */
+    SIGNAL_SPI_CLK = 63,
+    SIGNAL_SPI_Q = 64,
+    SIGNAL_SPI_D = 65,
+    SIGNAL_RMT = 51,
+    SIGNAL_TWAI = 74, /* in and out */
     SIGNAL_GPIO = 128,
     INPUTS = 128,
 };
@@ -76,6 +81,10 @@ enum {
     WAIT_LEDC_CHANNEL = WAIT_LEDC_TIMER + 4,
     WAIT_ADC = WAIT_LEDC_CHANNEL + 6,
     WAIT_USB,
+    WAIT_TWAI,
+    WAIT_RMT,
+    WAIT_SPI1,
+    WAIT_FLASH, /* the end of erasing or programming */
     WAIT_START, /* the program in the ROM goes on */
     WAIT_CORE,  /* a reset, a trap or an interrupt has to be looked at */
     WAITS,
@@ -124,7 +133,12 @@ enum { SYSTEM_WORDS = 0x5c / 4, MATRIX_WORDS = 0x198 / 4, RTC_WORDS = 0x130 / 4 
 enum { SYSTIMER_WORDS = 0x74 / 4, TIMG_WORDS = 0x100 / 4, USB_WORDS = 0x4c / 4 };
 enum { LEDC_WORDS = 0xd4 / 4, LEDC_TIMERS = 4, LEDC_CHANNELS = 6 };
 enum { ADC_WORDS = 0x58 / 4, ANALOG_WORDS = 0x4c / 4, EFUSE_WORDS = 0x7c / 4 };
+enum { SPI_WORDS = 0xec / 4 };
+enum { FLASH_BUFFER = 64, SPI1_WORDS = 0x58 / 4 + FLASH_BUFFER / 4 };
 enum { FIFO_BYTES = 128 };
+
+/* Ports of the runtime */
+enum { USB_PORT = NH_CHIP_PORT, SPI_PORT, CAN_PORT };
 
 typedef struct uart {
     uint32_t r[UART_WORDS];
@@ -176,6 +190,45 @@ typedef struct ledc_channel {
     uint32_t turn;               /* of 16 periods with pulses that differ by one count */
 } ledc_channel;
 
+enum { TWAI_WORDS = 0x80 / 4, TWAI_FIFO = 64, TWAI_FRAMES = 64, FRAME_BYTES = 13 };
+
+typedef struct twai_frame {
+    uint8_t bytes[FRAME_BYTES], length; /* as in the receive buffer, and how much of the FIFO it takes */
+    bool missed;                        /* there was no room for all of it */
+} twai_frame;
+
+typedef struct twai {
+    uint32_t r[TWAI_WORDS];
+    uint32_t raw;    /* interrupts */
+    uint32_t bit_ps; /* length of a bit */
+    nh_time since;   /* when it went to the bus */
+    bool attached;   /* its pins are a port of the runtime */
+    bool joined;     /* it has seen 11 recessive bits and takes part */
+    bool off;        /* too many errors, or on the way back from there */
+    bool pending;    /* the transmit buffer waits, or is being sent */
+    bool complete;   /* the last request has been done */
+    bool overrun;
+    uint16_t tec;
+    uint8_t rec;
+    uint8_t filter[8]; /* code and mask */
+    uint8_t tx[FRAME_BYTES];
+    twai_frame rx[TWAI_FRAMES];
+    uint8_t first, count;
+    uint32_t used; /* bytes of the FIFO */
+} twai;
+
+enum { RMT_BLOCK = 48 /* words */, RMT_WORDS = 0x100 + 4 * RMT_BLOCK };
+
+typedef struct rmt {
+    uint32_t r[RMT_WORDS];
+    uint32_t conf; /* what RMT_CONF_UPDATE_CH0 has brought into force */
+    bool sending, high;
+    uint16_t next; /* code, fetched already */
+    uint32_t at;   /* the one to be fetched after it */
+    nh_time tick;  /* of the clock in front of the divider of the channel */
+    nh_time until; /* the end of the code that is sent */
+} rmt;
+
 typedef struct watchdog {
     nh_time since; /* start of the stage */
     uint8_t stage;
@@ -185,6 +238,7 @@ typedef struct chip {
     nh_cpu cpu; /* has to be first */
     uint8_t ram[RAM_BYTES];
     uint8_t fast[FAST_BYTES];
+    NH_CACHE(16384 / 32) cache;
 
     nh_time now; /* moment of the callback under way */
     nh_time due[WAITS];
@@ -226,7 +280,8 @@ typedef struct chip {
 
     struct {
         uint32_t r[SYSTIMER_WORDS];
-        uint64_t count[2]; /* of the units at the time `since` */
+        uint32_t length[3]; /* of a period, as loaded */
+        uint64_t count[2];  /* of the units at the time `since` */
         nh_time since[2];
         uint64_t target[3]; /* in force; with PERIOD_MODE the next one */
     } systimer;
@@ -238,6 +293,25 @@ typedef struct chip {
         bool high[LEDC_CHANNELS];
         nh_time tick; /* of the clock of all timers */
     } ledc;
+    struct {
+        uint32_t r[SPI_WORDS];
+        bool stale;    /* settings wait for SPI_UPDATE */
+        bool attached; /* to these pins */
+        int pins[4];
+        uint8_t flags; /* of the transfer under way: mode and order of bits */
+        uint32_t bit_ps;
+        uint32_t bytes, said, got; /* all, given to the wire, and answered */
+    } spi;
+    twai twai;
+    rmt rmt;
+    uint32_t spi1[SPI1_WORDS];
+    struct {
+        nh_time until;              /* the end of the command on the wire, 0 if there is none */
+        bool enabled;               /* write enable latch */
+        uint32_t at, bytes;         /* of the operation under way, 0 bytes: none */
+        bool erases;                /* it does not program */
+        uint8_t data[FLASH_BUFFER]; /* to be programmed */
+    } flash;
     uint32_t adc[ADC_WORDS], analog[ANALOG_WORDS], efuse[EFUSE_WORDS];
     uint8_t sar[8];    /* analog registers of the converter */
     uint32_t adc_code; /* of the conversion under way */
@@ -258,6 +332,8 @@ static void ask_reset(chip *c, uint32_t cause);
 static void chip_reset(nh_part *p, chip *c, uint32_t cause);
 static void supply_current(nh_part *p, const chip *c);
 static nh_time apb_period(const chip *c);
+static bool from_pll(const chip *c);
+static uint32_t rubbish(uint32_t n);
 
 /* time.c, uart.c, ledc.c: the clock of the bus has changed */
 static void watchdogs_plan(chip *c);

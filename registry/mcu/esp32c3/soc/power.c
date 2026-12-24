@@ -107,6 +107,7 @@ static void rtc_reset(chip *c) {
 static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     nh_core_reset(p);
     c->reset_wanted = 0;
+    flash_reset(p, c);
     if (cause == RESET_MWDT0_CPU || cause == RESET_MWDT1_CPU || cause == RESET_RWDT_CPU || cause == RESET_SOFTWARE_CPU)
         refuse(p, "a reset of the core alone");
     for (uint32_t i = 1; i < 32; i++)
@@ -124,6 +125,7 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     c->rtc[RTC_WDTWPROTECT] = 0;
     digital_reset(p, c);
     watchdog_feed(c, &c->rwdt);
+    memset(&c->cache, 0, sizeof c->cache);
     c->boot = ROM_BEGINS;
     if (!c->enabled)
         for (int i = 0; i < WAITS; i++)

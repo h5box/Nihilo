@@ -184,6 +184,9 @@ typedef struct nh_model {
      * to parts of the harness whose model has this, and to no others. */
     void (*console)(nh_part *p, void *state, uint8_t byte);
 
+    /* A packet has come through the air, see nh_radio(). */
+    void (*radio)(nh_part *p, void *state, const uint8_t *bytes, size_t length);
+
     /* What a person would see on this display now. The size may not change: it is
      * asked for once at power-up, and a display that is off is black. All pixels are
      * black to begin with. */
@@ -331,6 +334,15 @@ typedef struct nh_shaft_load {
     double torque, inertia;
 } nh_shaft_load;
 nh_shaft_load nh_on_shaft(nh_part *p, int pin);
+
+/* ------------------------------------------------------------------ radio
+ *
+ * A packet goes to every other part of the device whose model has radio(), and which is on when it
+ * comes, NH_LINK_DELAY later; whoever is off then never hears of it. The air has no distances,
+ * no walls and no collisions, and it loses nothing: what of that a model needs, it does itself. The
+ * devices of a chain do not hear each other. nh_net.h says what the packets of a network look like. */
+#define NH_RADIO_BYTES 2048
+void nh_radio(nh_part *p, const void *bytes, size_t length);
 
 /* Current through one of this part's own circuit elements, from its first terminal to its second,
  * of a transistor from drain to source, of a regulator out of its output. `element` is

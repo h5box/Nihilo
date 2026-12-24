@@ -23,7 +23,8 @@ way there:
   each other through a serial line without a pause ran 1.6 times as fast as real time on one core
   of a server. What happens to the firmware as a whole, such as holding the controllers in reset,
   happens to all of them at once. The steps of the production test of such a device are there and
-  have not been played. No FPGA, no logic of one's own, no radio, no mains voltage.
+  have not been played. No FPGA, no logic of one's own, no radio of one's own, only a module that
+  brings its firmware along, no mains voltage.
 - A flat board. No tracks within the enclosure.
 - Four and six layers: tracks run outside only, and every layer inside is ground. No supply
   areas, no buried vias. Nobody has ordered such a board
@@ -243,28 +244,57 @@ takes TIM1 only. There are no drivers for I2C and the watchdogs. The frequency o
 crystal starts with its capacitors is not computed. The current of the chip is interpolated between typical
 values with all peripherals off. How strongly it pulls NRST low is an estimate.
 
-**ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a
-chip. The radio is not there. The model has the core at 80 MHz or less, interrupts, both UARTs, the
-system timer, watchdogs, pins, the PWM, single conversions of ADC1, the USB serial port and resets; every
-other unit and register it refuses with a message: 160 MHz, the I2C unit, SPI, DMA, RMT, CAN, JTAG and
-downloads over USB, the greeting of the ROM there, sleep modes, the
-timers of the timer groups, code in the RAM, writing flash, user mode, drive strengths of the outputs, a
-reset of the core alone; of the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of
-the ADC its second converter, series of conversions, thresholds and attenuations other than 12 dB. The
-calibration of the ADC is not in the manual: places in the eFuses, analog registers and the curve are
-those of Espressif's ESP-IDF, and model and driver share them, so a misreading of that source would not
-show. A source too weak for the sampling time is not noticed. The chip cannot measure its supply, so
-`hal_supply_mv()` is missing and `hal_adc_read()` takes it for 3.3 V. The USB port has been tried with
-`world/computer` alone, which is written after the standard but is ours too; what the chip says about itself is
-compared with a listing from a real one. The computer knows no hubs and no suspend, and leaves a device alone
-after three attempts, until it is plugged in again. A board that leads the wires straight to a socket does not
-pass `fab`: they need a spark clamp of low capacitance, and there is no package of one yet. That
-`hal_half_write()` lets go of the wire within 2 us holds as long as no interrupt comes in between. The
-times are more approximate than those of other chips: Espressif publishes no table of instructions,
-and what it costs to fill the cache from the flash is left out, so the program is slower at its first
-pass on the real chip. The device starts by direct boot, which the manual describes, without a loader:
-no update over the air, no encrypted flash. The brown-out detector is not set up; below 2.7 V the model
-is off, the true chip may do anything between 3.0 V and there.
+**ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a chip. The
+radio is not there for a program on the chip itself. The maker no longer recommends the module, ESP32-C3-MINI-1-N4, for
+new designs; its successor N4X has a later revision of the chip, and has not been looked at. The model has the core at 80 MHz or less, interrupts, both UARTs, the system timer,
+watchdogs, pins, the PWM, single conversions of ADC1, SPI2 as a controller that exchanges whole bytes,
+CAN, pulses for lamps from the RMT, erasing and programming the flash, the USB serial port and resets; every other unit and register it
+refuses with a message: 160 MHz, the I2C unit, the select lines, commands and wide modes of SPI, DMA,
+JTAG and downloads over USB, the greeting of the ROM there, sleep modes, the timers of the timer groups,
+user mode, drive strengths of the outputs, a reset of the core alone; of
+the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of the ADC its second
+converter, series of conversions, thresholds and attenuations other than 12 dB; of CAN the modes to
+listen only and to test itself, two filters, taking a request back, and where in a frame an error or a
+lost arbitration was; of the RMT everything but one sender. After an error the wait for a quiet bus is
+counted as if the others kept silent. Of the flash there are the commands that `hal_store.h` needs, over one
+data line; the controller for them is not in the manual, its registers are those of Espressif's ESP-IDF, and
+Espressif's emulator takes the same driver. What a loss of the supply leaves half erased or half programmed
+is made up, and that the flash loses its supply together with the pin EN is an assumption. That a program
+reads old values out of the cache behind what it has written is not noticed. The calibration of the ADC is not in the manual: places in the
+eFuses, analog registers and the curve are those of Espressif's ESP-IDF, and model and driver share them,
+so a misreading of that source would not show. A source too weak for the sampling time is not noticed.
+The chip cannot measure its supply, so `hal_supply_mv()` is missing and `hal_adc_read()` takes it for 3.3
+V. The USB port has been tried with `world/computer` alone, which is written after the standard but is
+ours too; what the chip says about itself is compared with a listing from a real one. The computer knows
+no hubs and no suspend, and leaves a device alone after three attempts, until it is plugged in again. A
+board that leads the wires straight to a socket does not pass `fab`: what a spark clamp leaves is still too much for
+the chip, and 5 V at a data line feed the board through it. `protection/tpd2s701` holds off both, as in the
+device beside the package, at 1.10 USD; whether the signal is still good behind it nobody has computed or measured. A
+program has to call `hal_usb_replug()` when no computer is there for some seconds. That `hal_half_write()` lets go of the wire within 2 us
+holds as long as no interrupt comes in between. The times are more approximate than those of other chips:
+Espressif publishes no table of instructions. Every 32 bytes of the program that the cache does not hold cost 288
+clocks of the flash at 20 MHz, 14.4 us: so the ROM leaves it, seen in Espressif's emulator, and nothing makes it
+faster. The drivers run in RAM for that reason. That clock is taken to be a quarter of the 80 MHz of the PLL, and
+constants that are read from the flash cost nothing, which is too fast. The device starts by direct boot, which
+the manual describes, without a loader: no update over the air, no encrypted flash. The brown-out
+detector is not set up; below 2.7 V the model is off, the true chip may do anything between 3.0 V and
+there. That the housing leaves the antenna 15 mm of air on all sides, as Espressif recommends, is not checked.
+
+**Wireless network.** `radio/esp-at` is the module with the ESP32-C3 and the firmware ESP-AT that Espressif gives away: any
+controller with a serial port joins a network with it and has one TCP connection. The model answers as the published
+user guide says, whose example of a client passes line for line; it has been compared with nothing else, neither with
+the firmware itself, which is not in Nihilo, nor with a module. Not in the guide are all the times (start 0.6 s, up to
+5 s of search, 0.3 s for the address, 18 s without an answer, 10 s between signs of life), where its answers have empty
+lines, and in which order it tells of a lost network and a lost connection: estimates or from memory, and the driver relies
+on none of them. The model is a station: no access point of its own, one connection, no UDP, TLS, MQTT, HTTP or Bluetooth, no
+passthrough, no sleep, no flow control; each such command is a fault with its name. So what is sent goes out in the
+clear. The current is that of the datasheet, 350 mA for as long as a packet takes at 1 Mbit/s and 84 mA while it listens,
+and between two beacons it is taken to run at 21 mA. The network, `world/wlan`, has an access point with two names to
+choose from, no distance, no neighbours and no losses, and a server that takes one connection. That its bytes are
+printed is all it does: nothing leads from there to a real network. The module comes from the factory
+without the firmware. Nihilo says so where the parts are listed, but neither brings it nor writes it; the production test
+finds a module without it only if a scenario expects what the server hears. No device with it has been built, and none has been
+measured or approved for its radio.
 
 **HAL.** I2C is made in software. On the CH32V003 it runs at 271 to 289 kHz where 400 are asked for, and at
 80 to 87 kHz for 100; on the ESP32-C3 at some 345 kHz for 400. The times of the bus are kept. Pulses for addressable lamps are timed by timer
@@ -575,6 +605,7 @@ the package.
 |---|---|
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
 | ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, numbers burnt into the eFuses for the ADC (within what the fields can hold), spread of the slow oscillator (30 %), current at 20 MHz, output resistance, bytes sampled in the middle of a bit |
+| ESP32-C3 with ESP-AT | all its times, see "Wireless network"; the rate of 1 Mbit/s at which it sends; how long it listens around a beacon |
 | STM32G4 | time from the end of a reset to the first instruction, time for VOSF beside the boost and for a change of the system clock, factors that the ADC's calibration finds and its error without them, output resistance of the DAC, time to fill a line of the cache; an edge at a pin reaches the converter's trigger only if its line of EXTI lets it through |
 | MLT-8530 | inductance 500 uH |
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
