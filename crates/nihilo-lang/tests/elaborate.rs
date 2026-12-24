@@ -1325,7 +1325,8 @@ fn scenarios_stay_within_their_limits() {
 #[test]
 fn who_shows_text_and_who_takes_it() {
     let source = |line: &str| {
-        let parts = "harness { term: Terminal; plug: Socket; eye: Eye; lid: Lid }";
+        let parts = "harness { term: Terminal; plug: Socket; eye: Eye; lid: Lid }\n\
+                     sign: Sign\nsign.VDD -- V3\nsign.VSS -- GND\nblind: Panel\nblind.VDD -- V3\nblind.VSS -- GND";
         format!("{}scenario s for 2s {{\n{line}\n}}\n", device(parts))
     };
     let help = |line: &str| {
@@ -1340,6 +1341,12 @@ fn who_shows_text_and_who_takes_it() {
     assert_eq!(help("at 1s send eye \"x\""), format!("{wanted} `eye`; `eye` takes no text: its model in eye.c has no `.console`"));
     assert_eq!(help("nodes 2 chain eye"), format!("{wanted} `eye`; `eye` takes no text: its model in eye.c has no `.console`"));
     assert_eq!(help("expect lid \"x\""), format!("{wanted} `lid`; `lid` shows no text: its model in lid.c never calls `nh_console`"));
+    // On the board a display is read if somebody has told what its letters look like.
+    design(&source("expect sign \"x\""));
+    design(&source("expect sign never \"x\" from 1s"));
+    let wanted = "expected a display with letters, found `blind`; nobody has told how its letters look: ";
+    assert!(help("expect blind \"x\"").starts_with(wanted), "{}", help("expect blind \"x\""));
+    let wanted = "expected a terminal from a `harness` block, found";
     assert!(help("expect plug \"x\"").starts_with(&format!("{wanted} `plug`; besides text")), "{}", help("expect plug \"x\""));
 }
 

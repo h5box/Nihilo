@@ -171,8 +171,13 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
     let help = match checks.filter(|e| e.text == c.text).map(|e| &e.check).next() {
         Some(Expectation::Received { part, .. } | Expectation::NotReceived { part, .. }) => {
             let path = &d.parts[*part].path;
+            let display = d.def(*part).class == PartClass::Display;
             let said = r.nodes.get(c.node).and_then(|n| n.consoles.get(path)).map_or("", String::as_str);
             match said.lines().rfind(|l| !l.trim().is_empty()) {
+                Some(line) if display => {
+                    format!("the last that stood on `{path}` is `{}`; `{sim}` shows what came before", ending(line.trim()))
+                }
+                None if display => format!("nothing that can be read stood on `{path}`; `{sim} --frames` shows its pictures"),
                 Some(line) => format!("the last that `{path}` received is `{}`; `{sim}` shows what came before", ending(line.trim())),
                 None => format!("`{path}` received nothing at all"),
             }
