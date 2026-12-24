@@ -1,0 +1,72 @@
+// An STM32G431 with its drivers: what the firmware does with real instructions on the model of the chip.
+use mcu/stm32
+use led/indicator
+use passive
+use world/bench-supply
+
+device Stm32g431Test {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Stm32g431cb
+    mcu.VBAT -- V3V3
+    mcu.VDD_24 -- V3V3
+    mcu.VDD_36 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VREF -- V3V3
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSSA -- GND
+
+    net COPY
+    // The voltage behind `knob` comes out again at COPY, as the mean of pulses.
+    net TURNED
+    TURNED -- rin: Res(1k) -- mcu.adc(knob) -- cin: Cap(10nF) -- GND
+    mcu.pwm(pulses) -- rout: Res(1k) -- COPY -- cout: Cap(1uF) -- GND
+    // Three half bridges without transistors. What u gives comes back as its current.
+    net U
+    net V
+    net W
+    mcu.bridge(drive).uh -- ru: Res(1k) -- U -- cu: Cap(100nF) -- GND
+    mcu.bridge(drive).vh -- rv: Res(1k) -- V -- cv: Cap(100nF) -- GND
+    mcu.bridge(drive).wh -- rw: Res(1k) -- W -- cw: Cap(100nF) -- GND
+    net UL
+    net VL
+    net WL
+    mcu.bridge(drive).ul -- rul: Res(1k) -- UL -- cul: Cap(100nF) -- GND
+    mcu.bridge(drive).vl -- rvl: Res(1k) -- VL -- cvl: Cap(100nF) -- GND
+    mcu.bridge(drive).wl -- rwl: Res(1k) -- WL -- cwl: Cap(100nF) -- GND
+    U -- mcu.adc(amps_u)
+    V -- mcu.adc(amps_v)
+    mcu.out(beat) -- r: Res(1k) -- d: Led(red) -- GND
+    mcu.out(second) -- s: TestPoint
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        source: BenchSupply
+        source.P -- TURNED
+        source.N -- GND
+    }
+}
+
+scenario copies for 120ms {
+    at 0s set supply.volts 3.3V
+    at 0s set source.volts 1V
+    at 60ms set source.volts 2.5V
+    expect volts COPY 0.98V..1.02V from 30ms to 60ms
+    expect volts COPY 2.47V..2.53V from 90ms
+    expect frequency pulses 19.7kHz..20.3kHz from 20ms
+    // 25 %, 50 % and what the converter saw of u, half of it; the lower ones without 2 x 500 ns of 50 us
+    expect volts U 0.80V..0.85V from 30ms
+    expect volts V 1.62V..1.68V from 30ms
+    expect volts W 0.39V..0.43V from 30ms
+    expect volts UL 2.39V..2.45V from 30ms
+    expect volts VL 1.55V..1.62V from 30ms
+    expect volts WL 2.80V..2.86V from 30ms
+    expect frequency drive.uh 19.99kHz..20.01kHz from 30ms
+    expect frequency beat 495Hz..505Hz from 20ms
+    expect frequency second 99Hz..101Hz from 20ms
+}

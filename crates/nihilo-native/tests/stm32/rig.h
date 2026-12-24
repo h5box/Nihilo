@@ -12,6 +12,8 @@
 #include "nh_cortex.h"
 #include "regs.h"
 
+#define PIN_VDD PIN_VDD_24
+
 #define JOINED_(a, b) a##b
 #define JOINED(a, b) JOINED_(a, b)
 /* The chip under test, such as stm32g431 */

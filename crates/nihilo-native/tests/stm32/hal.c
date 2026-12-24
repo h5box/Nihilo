@@ -268,7 +268,7 @@ static void supply(void) {
     static const double volts[] = {3.3, 3.0, 2.7, 3.6};
     for (int i = 0; i < 4; i++) {
         program_start();
-        static const int supplies[] = {PIN_VDD, PIN_VDDA, PIN_VREF_, PIN_VBAT};
+        static const int supplies[] = {PIN_VDD, PIN_VDDA, PIN_VREF, PIN_VBAT};
         for (int k = 0; k < 4; k++)
             bench_volts(b, supplies[k], volts[i]);
         CHECK_NEAR(hal_supply_mv(), volts[i] * 1000, 3);

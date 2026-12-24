@@ -239,7 +239,7 @@ static nh_time core_sleeps(nh_part *p, void *state, bool on, bool deep) {
     return 0;
 }
 
-const nh_cortex_chip JOIN(SOC, _arm) = {
+const nh_cortex_chip SOC_(_arm) = {
     .kind = NH_CORTEX_M4F,
     .irqs = IRQS,
     .priority_bits = 4,

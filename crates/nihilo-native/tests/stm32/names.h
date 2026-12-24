@@ -19,11 +19,11 @@
 #define PIN_PB1 16
 #define PIN_PB2 17
 #define PIN_VSSA 18
-#define PIN_VREF_ 19
+#define PIN_VREF 19
 #define PIN_VDDA 20
 #define PIN_PB10 21
 #define PIN_VSS 22
-#define PIN_VDD 23
+#define PIN_VDD_24 23
 #define PIN_PB11 24
 #define PIN_PB12 25
 #define PIN_PB13 26

@@ -1,0 +1,4 @@
+[device]
+name = "stm32g431"
+hardware = "main.nhl"
+firmware = ["main.c"]

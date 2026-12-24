@@ -179,6 +179,24 @@ part Stm32g431cb {
 
     rating { theta-ja 58.4C/W; junction -40C..105C; ambient -40C..85C; esd-hbm 2kV }
 
+    // DS12589 Rev 6, tables 42 (from 0 to 85 C), 44 and 20
+    stimulus clock-error 0% -1%..1% bench -1%..1% "deviation of the internal oscillator"
+    stimulus slow-clock 32kHz 29.5kHz..34kHz bench 29.5kHz..34kHz "low-speed oscillator, which clocks the watchdog"
+    stimulus reference 1.212V 1.182V..1.232V bench 1.182V..1.232V "internal reference of the converters"
+    // The thresholds of the reset with BOR level 0, as ST delivers the chip (DS12589 table 19)
+    behavior "g431.c" { symbol stm32g431; supply VDD_24 on 1.66V off 1.64V }
+    mcu {
+        isa cortex-m4
+        flash 128KiB at 0x08000000
+        ram 32KiB at 0x20000000
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_uart.c" "fw/hal_spi.c"
+        linker-script "fw/g431xb.ld"
+        include "fw"
+        cflags "-Os" "-DSTM32G431"
+        // Its pins are SWDIO, SWCLK, GND and NRST: https://openocd.org
+        program "openocd -f interface/stlink.cfg -f target/stm32g4x.cfg -c 'program {image} verify reset exit'" "ST-LINK/V3"
+    }
+
     source {
         maker "STMicroelectronics"; mpn "STM32G431CBT6"; lcsc "C529355"
         cpl 270deg

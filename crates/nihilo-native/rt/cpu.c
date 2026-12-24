@@ -11,7 +11,7 @@
 
 /* ------------------------------------------------------------- measurements */
 
-/* How far below the RAM x[2] still is a stack pointer. */
+/* How far below the RAM it still is a stack pointer. */
 #define BELOW 0x10000u
 
 void nh_core_stack(nh_device *d, uint32_t sp) {
@@ -54,7 +54,7 @@ void nh_core_run(nh_device *d, nh_time stop) {
     int64_t start = nh_cycle_of(c);
     c->sp_min = UINT32_MAX;
     c->retired = 0;
-    nh_core_stack(d, c->x[2]);
+    nh_core_stack(d, c->x[nh_program->stack]);
     nh_core_stop(d, stop);
     nh_enter(nh_board.mcu, "the firmware");
     d->running = true;
@@ -101,6 +101,16 @@ static nh_device *ready_chip(nh_part *p, const char *service) {
 
 const nh_firmware *nh_firmware_of(const nh_part *p) {
     return chip(p, "nh_firmware_of")->held ? NULL : nh_program;
+}
+
+/* The core reads the flash of the image, which does not change. */
+void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes) {
+    (void)from;
+    nh_fault(p, "firmware that writes flash is not modelled (%u bytes at 0x%08x)", (unsigned)bytes, (unsigned)address);
+}
+void nh_flash_waits(nh_part *p, nh_time until) {
+    (void)p;
+    (void)until;
 }
 
 void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
@@ -173,6 +183,7 @@ void nh_core_hides(nh_part *p) {
     for (int i = 0; i < NH_KNOWN; i++) {
         c->shown[i].access = 0;
     }
+    c->showed = 0;
 }
 
 void nh_core_lags(nh_part *p) {
