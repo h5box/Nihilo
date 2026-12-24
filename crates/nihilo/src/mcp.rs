@@ -9,6 +9,7 @@ use crate::{Command, Context, Effect, Outcome};
 use nihilo_ir::base64;
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -28,6 +29,7 @@ const PARSE_ERROR: i32 = -32700;
 const INVALID_REQUEST: i32 = -32600;
 const METHOD_NOT_FOUND: i32 = -32601;
 const INVALID_PARAMS: i32 = -32602;
+const INTERNAL_ERROR: i32 = -32603;
 const UNSUPPORTED_VERSION: i32 = -32022;
 
 struct Error {
@@ -162,10 +164,15 @@ impl Server {
         let token = params["_meta"].get("progressToken").cloned();
         let cancel = Arc::new(AtomicBool::new(false));
         let key = id.to_string();
-        self.running.lock().unwrap().insert(key.clone(), cancel.clone());
+        match self.running.lock().unwrap().entry(key.clone()) {
+            // Nobody could tell the answers apart, nor which of them to cancel.
+            Entry::Occupied(_) => return self.reply(id, Err(error(INVALID_REQUEST, "a request with this `id` is still running"))),
+            Entry::Vacant(free) => free.insert(cancel.clone()),
+        };
 
         let server = Arc::clone(self);
-        std::thread::spawn(move || {
+        let (asked, listed) = (id.clone(), key.clone());
+        let started = std::thread::Builder::new().spawn(move || {
             let mut told = (0u64, None::<Instant>);
             let mut progress = |what: &str| {
                 let Some(token) = &token else { return };
@@ -191,6 +198,10 @@ impl Server {
                 server.reply(id, Ok(finish(result, era)));
             }
         });
+        if let Err(e) = started {
+            self.running.lock().unwrap().remove(&listed);
+            self.reply(asked, Err(error(INTERNAL_ERROR, format!("too much is running at once: {e}"))));
+        }
     }
 
     fn reply(&self, id: Value, result: Result<Value, Error>) {

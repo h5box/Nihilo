@@ -48,7 +48,8 @@ behaves like the finished device, and the files a factory needs to build it.
 - **Third-party EDA tools are referees, not parts.** ngspice, QEMU, KiCad, gerbv
   and OpenCASCADE appear only in tests. A test whose referee is not installed
   says so and passes (`cargo test -- --show-output` shows it); CI installs all of
-  them. At run time Nihilo needs one thing: clang 18 or later with lld
+  them, and `.github/workflows/ci.yml` is the list to install them from.
+  At run time Nihilo needs one thing: clang 18 or later with lld
   (`NIHILO_CLANG` overrides the name). `NIHILO_CACHE` names another place than
   `build/cache` for what is compiled, and `NIHILO_REGISTRY` a directory of packages to use
   instead of those in the binary.
@@ -366,14 +367,16 @@ Layouts, runs of scenarios, attacks and the verdicts of `evolve` can be repeated
 digit, so `build/cache` keeps each under the hash of all it follows from, this very program
 included (`nihilo_lab::kept`). A change of the board plays no scenario again, a change of
 one scenario only that one, and neither firmware nor scenarios route anything again. All
-kinds have room for 256 MB each; what has not been used for longest goes first.
+kinds have room for 256 MB each; what has not been used for longest goes first. Whatever is
+kept there carries a hash of its own: what a full disk, a crash or a hand has changed is made
+again.
 
 The package is written beside the old one and then takes its place, completely or not at
 all: not while any stage reports an error, a scenario fails or an attack does more than it
 may. Files that somebody added to the old one, such as the results of tested boards, move
 on. `manifest.json` has the hash of every file in it and of every source file it was made
-from. `deploy` checks both, so nobody orders what was not verified, and stops there: money
-is spent by people.
+from. `deploy` checks both, and that nothing was added, so nobody orders what was not
+verified, and stops there: money is spent by people.
 
 ## Everything that needs many runs
 
@@ -548,9 +551,10 @@ of simulations:
    a fault.
 3. **Choice.** One board with each fault goes through the candidates. Steps are taken as they
    find most faults per second of the operator's time, and go again if the others find
-   everything they do. What needs a person is only tried on boards that the plan so far lets
-   through, in rounds, for such a step may push another one out. 55 s is all a board may take
-   (`Q006` if that costs anything).
+   everything they do. A look at every display is always among them: nothing measures a picture,
+   and a cracked glass is none of the faults that are tried. What needs a person is only tried on
+   boards that the plan so far lets through, in rounds, for such a step may push another one out.
+   55 s is all a board may take (`Q006` if that costs anything).
 
 The current limit is twice the most that a good board takes during this plan or while it waits
 for the operator (an alarm sounds until somebody stops it), averaged over half a second and

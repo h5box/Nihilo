@@ -339,6 +339,29 @@ TEST(gated_and_triggered) {
     CHECK(get16(TIM2 + CNT) == 140 && (get16(TIM2 + CTLR1) & CEN));
 }
 
+/* RM 11.4.3: MSM is for a slave timer, and without one the timer goes on as before. */
+TEST(master_without_a_slave) {
+    enum { MSM = 1 << 7 };
+    start();
+    tim(TIM2, CHCTLR1, 1);
+    tim(TIM2, SMCFGR, MSM | 5 << 4 | 5);
+    CHECK(get16(TIM2 + SMCFGR) == (MSM | 5 << 4 | 5));
+    tim(TIM2, CTLR1, CEN);
+    pulse(PIN_PD4, 40, 100);
+    CHECK(get16(TIM2 + CNT) == 40);
+}
+
+/* TIM2 needs no MOE and has no BDTR, but WCH's examples set it there as well. */
+TEST(outputs_of_tim2_switched_on) {
+    start();
+    pin_mode(PORT_D, 4, 11);
+    tim(TIM2, CHCTLR1, 5 << 4);
+    tim(TIM2, CCER, 1);
+    CHECK(bench_drives(b, PIN_PD4) == NH_HIGH);
+    tim(TIM2, BDTR, get16(TIM2 + BDTR) | MOE);
+    CHECK(bench_drives(b, PIN_PD4) == NH_HIGH && !get16(TIM2 + BDTR));
+}
+
 /* RM 10.4.2, TI1S: an edge at any of the first three inputs */
 TEST(three_inputs_as_one) {
     start();
@@ -553,6 +576,8 @@ int main(void) {
     RUN(encoder);
     RUN(external_clock);
     RUN(gated_and_triggered);
+    RUN(master_without_a_slave);
+    RUN(outputs_of_tim2_switched_on);
     RUN(three_inputs_as_one);
     RUN(brake);
     RUN(lock);

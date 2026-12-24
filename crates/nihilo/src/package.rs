@@ -3,7 +3,7 @@
 
 use crate::stages::{hex, turn};
 use nihilo_ir::*;
-use nihilo_lang::{LOCK_FILE, MANIFEST_FILE, Project};
+use nihilo_lang::{LOCK_FILE, MANIFEST_FILE, Project, read_file};
 use nihilo_mech::Solid;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -25,6 +25,15 @@ pub struct Manifest {
     pub quantity: u32,
     pub source: Source,
     pub files: Vec<Artifact>,
+    /// Hash of all of the above, so that a line that is missing does not go unnoticed.
+    #[serde(default)]
+    pub seal: String,
+}
+
+impl Manifest {
+    pub fn sum(&self) -> String {
+        sha256(&serde_json::to_vec(&Manifest { seal: String::new(), ..self.clone() }).unwrap_or_default())
+    }
 }
 
 pub struct Package {
@@ -41,6 +50,7 @@ impl Package {
             quantity: d.limits.quantity,
             source: source.clone(),
             files: Vec::new(),
+            seal: String::new(),
         };
         Package { manifest, contents: Vec::new() }
     }
@@ -62,50 +72,66 @@ impl Package {
     pub fn write(mut self, p: &Project) -> Result<Vec<Artifact>, Diags> {
         let _turn = turn(p);
         let [dir, fresh, old] = [DIR, "fab.new", "fab.old"].map(|name| p.build_dir().join(name));
-        let failed = |path: &Path, e: std::io::Error| Diags::from(Diag::error("T001", format!("cannot write {}: {e}", path.display())));
         let clear = |path: &Path| if path.exists() { std::fs::remove_dir_all(path) } else { Ok(()) };
         // Interrupted between the last two steps, the time before.
         if old.exists() && !dir.exists() {
             std::fs::rename(&old, &dir).map_err(|e| failed(&dir, e))?;
         }
         clear(&fresh).and_then(|()| clear(&old)).map_err(|e| failed(&fresh, e))?;
-        let manifest = serde_json::to_vec_pretty(&self.manifest).unwrap_or_default();
-        let files = std::mem::take(&mut self.manifest.files);
-        let named = files.iter().map(|f| f.path.as_str()).zip(&self.contents).chain([(MANIFEST, &manifest)]);
-        for (name, bytes) in named {
-            let path = fresh.join(name);
-            let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, bytes));
-            made.map_err(|e| failed(&path, e))?;
-        }
-        for name in foreign(&dir)? {
-            let path = fresh.join(&name);
-            if !path.exists() {
-                let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::copy(dir.join(&name), &path));
-                made.map_err(|e| failed(&path, e))?;
-            }
+        self.manifest.seal = self.manifest.sum();
+        if let Err(e) = self.fill(&fresh, &dir) {
+            // Most likely the disk is full: half a package would keep it so.
+            let _ = clear(&fresh);
+            return Err(e.into());
         }
         if dir.exists() {
             std::fs::rename(&dir, &old).map_err(|e| failed(&old, e))?;
         }
         std::fs::rename(&fresh, &dir).and_then(|()| clear(&old)).map_err(|e| failed(&dir, e))?;
-        Ok(files)
+        Ok(self.manifest.files)
     }
+
+    /// All files, and those that somebody put into the old package.
+    fn fill(&self, fresh: &Path, old: &Path) -> Result<(), Diag> {
+        let manifest = serde_json::to_vec_pretty(&self.manifest).unwrap_or_default();
+        let named = self.manifest.files.iter().map(|f| f.path.as_str()).zip(&self.contents).chain([(MANIFEST, &manifest)]);
+        for (name, bytes) in named {
+            let path = fresh.join(name);
+            let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, bytes));
+            made.map_err(|e| failed(&path, e))?;
+        }
+        for name in foreign(old)? {
+            let path = fresh.join(&name);
+            if !path.exists() {
+                let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::copy(old.join(&name), &path));
+                made.map_err(|e| failed(&path, e))?;
+            }
+        }
+        Ok(())
+    }
+}
+
+fn failed(path: &Path, e: std::io::Error) -> Diag {
+    Diag::error("T001", format!("cannot write {}: {e}", path.display()))
+}
+
+/// What the test station keeps beside its program.
+pub fn of_station(name: &str) -> bool {
+    name.starts_with("test/") && (name.ends_with(".csv") || name.ends_with(".json"))
 }
 
 /// Files in a package that its manifest does not know. If nobody can read the manifest,
 /// what the test station keeps: board files of an earlier name must not get into a new
 /// package.
-fn foreign(dir: &Path) -> Result<Vec<String>, Diag> {
+pub fn foreign(dir: &Path) -> Result<Vec<String>, Diag> {
     let manifest = std::fs::read(dir.join(MANIFEST)).ok().and_then(|text| serde_json::from_slice::<Manifest>(&text).ok());
     let own: Option<BTreeSet<String>> = manifest.map(|m| m.files.into_iter().map(|f| f.path).collect());
-    let of_station = |name: &str| name.starts_with("test/") && (name.ends_with(".csv") || name.ends_with(".json"));
     let is_foreign = |name: &String| name != MANIFEST && own.as_ref().map_or_else(|| of_station(name), |own| !own.contains(name));
     Ok(files_below(dir, vec![String::new()])?.into_iter().filter(is_foreign).collect())
 }
 
 /// Every file in these directories below `root` and in theirs, except what an editor
-/// keeps beside a file it has open.
-/// One that is not there has none.
+/// keeps beside a file it has open. One that is not there has none.
 fn files_below(root: &Path, mut dirs: Vec<String>) -> Result<Vec<String>, Diag> {
     let mut names = Vec::new();
     while let Some(dir) = dirs.pop() {
@@ -122,7 +148,18 @@ fn files_below(root: &Path, mut dirs: Vec<String>) -> Result<Vec<String>, Diag> 
                 continue;
             }
             let name = if dir.is_empty() { file } else { format!("{dir}/{file}") };
-            if e.path().is_dir() { dirs.push(name) } else { names.push(name) }
+            let path = e.path();
+            if path.is_dir() {
+                // Not round and round through a link.
+                let to = path.canonicalize();
+                let here = root.join(&dir).canonicalize();
+                if to.is_ok_and(|to| here.is_ok_and(|here| !here.starts_with(to))) {
+                    dirs.push(name);
+                }
+            } else if path.is_file() || path.metadata().is_err() {
+                // A link to nowhere is a file that is missing; pipes and the like are none.
+                names.push(name)
+            }
         }
     }
     names.sort();
@@ -167,7 +204,7 @@ pub fn source_state(p: &Project) -> Result<Source, Diags> {
     names.dedup();
     let mut out = Source::new();
     for name in names {
-        match std::fs::read(p.root.join(&name)) {
+        match read_file(&p.root.join(&name)) {
             Ok(bytes) => out.insert(name, sha256(&bytes)),
             Err(e) => return Err(Diag::error("T001", format!("cannot read {name}: {e}")).into()),
         };
@@ -228,6 +265,22 @@ mod tests {
         std::fs::write(p.root.join("fw/b.h"), "").unwrap();
         assert_eq!(changed(&source, &source_state(&p).unwrap()), ["fw/b.h", "limits.h"]);
         assert_eq!(changed(&source, &source), [""; 0]);
+        std::fs::remove_dir_all(&p.root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn links_that_go_round() {
+        let p = project(
+            "round",
+            &[("nihilo.toml", "[device]\nname = \"x\"\n"), ("nihilo.lock", ""), ("hw/main.nhl", "device X { net GND ground }")],
+        );
+        for (to, name) in [(".", "hw/x"), (".", "hw/y"), ("/", "hw/all")] {
+            std::os::unix::fs::symlink(to, p.root.join(name)).unwrap();
+        }
+        assert_eq!(source_state(&p).unwrap().into_keys().collect::<Vec<_>>(), ["hw/main.nhl", "nihilo.lock", "nihilo.toml"]);
+        std::os::unix::fs::symlink("nowhere", p.root.join("hw/gone.nhl")).unwrap();
+        assert!(source_state(&p).is_err());
         std::fs::remove_dir_all(&p.root).unwrap();
     }
 

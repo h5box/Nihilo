@@ -24,13 +24,19 @@ impl Sample {
         report(&self.d, &self.l, &self.watts, &self.amps, std::slice::from_ref(&self.run))
     }
 
-    /// Codes, severities and subjects of what is found.
-    fn findings(&self) -> Vec<(String, Severity, String)> {
+    /// What is found, but for what the device does to its own sensor. That is always there, and
+    /// `a_sensor_that_feels_its_own_device` looks at it.
+    fn diags(&self) -> Vec<Diag> {
         let r = self.report();
         show(&self.d, &r);
         let found = findings(&self.d, &r).0;
         found.iter().for_each(|f| println!("{:?} {} {}", f.severity, f.code, f.message));
-        found.into_iter().map(|f| (f.code, f.severity, f.subject.first().cloned().unwrap_or_default())).collect()
+        found.into_iter().filter(|f| f.code != "P007").collect()
+    }
+
+    /// Codes, severities and subjects of it.
+    fn findings(&self) -> Vec<(String, Severity, String)> {
+        self.diags().into_iter().map(|f| (f.code, f.severity, f.subject.first().cloned().unwrap_or_default())).collect()
     }
 
     /// The display takes this current, and everything on its way does.
@@ -107,6 +113,26 @@ fn a_case_that_goes_soft() {
     }
 }
 
+/// The sample is a thermometer, and warms its own sensor. Its 108 mW leave through 76 cm2 of
+/// outer surface: with the 3.5 to 5.5 W/m2K that makers of cabinets state, the air inside gets
+/// 2.6 to 4.1 K warmer. The board, 38 cm2 at some 10 W/m2K, is up to 2.8 K warmer than that air.
+#[test]
+fn a_sensor_that_feels_its_own_device() {
+    let mut s = Sample::new();
+    let found = |s: &Sample| findings(&s.d, &s.report()).0.into_iter().filter(|f| f.code == "P007").collect::<Vec<_>>();
+    let rise = |f: &Diag| f.data["rise_kelvin"].as_f64().unwrap();
+    let busy = found(&s);
+    assert_eq!(busy.len(), 1, "{busy:?}");
+    assert!(busy[0].severity == Severity::Warning && busy[0].subject == ["env"], "{busy:?}");
+    assert!((2.6..6.9).contains(&rise(&busy[0])), "{busy:?}");
+    // Half of the heat, half of the rise; a tenth of it nobody notices.
+    s.watts.iter_mut().for_each(|w| *w /= 2.0);
+    let quiet = found(&s);
+    assert!(quiet.len() == 1 && (rise(&quiet[0]) / rise(&busy[0]) - 0.5).abs() < 0.1, "{quiet:?}");
+    s.watts.iter_mut().for_each(|w| *w /= 5.0);
+    assert_eq!(found(&s).len(), 0);
+}
+
 /// One ampere to the display.
 #[test]
 fn a_thin_supply_track() {
@@ -162,7 +188,7 @@ fn levels_say_whose_they_are() {
         let mut s = Sample::new();
         let sda = net(&s.d, "BUS_SDA");
         change(&mut s.run.nodes[0].nets[sda]);
-        let mut found = findings(&s.d, &s.report()).0;
+        let mut found = s.diags();
         assert_eq!(found.len(), 1, "{found:?}");
         let f = found.remove(0);
         (f.message, f.help.unwrap())

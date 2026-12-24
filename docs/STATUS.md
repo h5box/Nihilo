@@ -20,12 +20,20 @@ way there:
 - One microcontroller per device, and one type of it: the CH32V003. No FPGA, no logic of one's
   own, no radio, no mains voltage.
 - Two copper layers on a flat board. No tracks within the enclosure.
+- Boards of a few dozen parts. Laying out 116 took a minute at the least effort, and 316 were
+  not done after two.
 - No field solver: heat, edges and emissions are estimates with their basis, see below.
 - Several devices talk to each other over a serial line and run the same firmware.
 - Stock and prices are those of the day that each package states. Nothing asks a supplier.
 - `deploy` prepares an order and checks that it is what was verified. No factory is told.
 - Nothing comes back from devices in the field. What happened there has to be written down as
   a scenario by whoever looks at the measurements.
+
+## A project is a program
+
+The models in a project's own packages are C. Whatever simulates a device compiles them and runs
+them on this machine, with the rights of whoever calls `nihilo`. Read a project of somebody else
+before you run it, like any other program. `check` runs nothing of it.
 
 ## What the source cannot say
 
@@ -50,7 +58,8 @@ way there:
 - A cable has resistance but no inductance. The moment of plugging in shows as several
   amperes for a few microseconds, while the capacitors behind the plug fill; a real cable makes
   the peak lower and longer.
-- Every part has the temperature of the room. Its own heat does not change what it does.
+- Every part has the temperature of the room. Its own heat does not change what it does; `P007`
+  tells by how much a sensor for the room's temperature will be wrong.
 - A regulator has no thermal shutdown and no undershoot beyond its output resistance.
 - A fuse never blows and never trips: it is a small resistance. Carrying more than its rating is
   reported like for any other part (`S003`).
@@ -71,7 +80,9 @@ SPI, the operational amplifier, one timer triggering the other, timer DMA bursts
 flash and option bytes, and the rarer modes of the USART (LIN, IrDA, smart card, synchronous,
 mute, flow control). It does not notice a source too weak for the sampling time of
 the converter; the HAL's 60 us is enough up to about 2 Mohm. The speed setting of an output
-does not change its edges.
+does not change its edges. Address and count of a DMA channel that is written while the channel
+is enabled are a fault and stay as they were, as the manual has it (RM 8.3.4). WCH's own example
+SoftUART does just that, so here it sends only its first byte; whether the chip takes it is open.
 
 **HAL.** I2C is made in software and runs at 271 to 289 kHz where 400 are asked for, and at 80 to
 87 kHz for 100. The times of the bus are kept. Pulses for addressable lamps are timed by timer

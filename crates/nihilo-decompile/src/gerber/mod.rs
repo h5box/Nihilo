@@ -589,8 +589,9 @@ impl Reader {
     /// A length in millimetres.
     fn coordinate(&mut self, value: &str, axis: usize) -> Result<f64, String> {
         let mm = self.mm();
+        let on_board = |v: f64| if v.abs() > 1e5 { Err(format!("coordinate `{}` lies outside any board", shown(value))) } else { Ok(v) };
         if value.contains('.') {
-            return Ok(decimal(value)? * mm);
+            return on_board(decimal(value)? * mm);
         }
         let Some(format) = self.format else {
             return Err("the file does not say its number format (FS), so the scale is not known".into());
@@ -603,8 +604,7 @@ impl Reader {
         };
         let missing = if self.trailing_omitted { (whole + fraction).saturating_sub(digits.len()) } else { 0 };
         let number: f64 = digits.parse().map_err(|_| format!("`{}` is no coordinate", shown(value)))?;
-        let v = sign * number * 10f64.powi(missing as i32 - fraction as i32) * mm;
-        if v.abs() > 1e5 { Err(format!("coordinate `{}` lies outside any board", shown(value))) } else { Ok(v) }
+        on_board(sign * number * 10f64.powi(missing as i32 - fraction as i32) * mm)
     }
 
     fn operate(&mut self, to: Point, offset: Point) -> Read {
@@ -891,7 +891,7 @@ fn unescaped(text: &str) -> String {
     for part in parts {
         let hex = part.get(..4).and_then(|h| u32::from_str_radix(h, 16).ok()).and_then(char::from_u32);
         match hex {
-            Some(c) => out.extend(std::iter::once(c).chain(part[4..].chars())),
+            Some(c) => out.extend(std::iter::once(if c.is_control() { ' ' } else { c }).chain(part[4..].chars())),
             None => out.extend(["\\u", part]),
         }
     }

@@ -24,7 +24,7 @@ mod scenario;
 pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, brief, describe};
 pub use project::{DeviceSection, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, Manifest, Project, replace_file};
 pub use read::{closest, distance};
-pub use registry::{Package, Registry};
+pub use registry::{Package, Registry, read_file};
 
 use nihilo_ir::{Design, Diag, Diags};
 use std::collections::BTreeMap;

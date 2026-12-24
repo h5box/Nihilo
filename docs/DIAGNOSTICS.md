@@ -521,7 +521,8 @@ usually a different part is needed.
 
 A microcontroller without firmware, firmware without a microcontroller, or more than
 one microcontroller in a device. Split the latter into devices and simulate them
-together with `nodes`.
+together with `nodes`. An empty microcontroller is a warning until `nihilo fab` is to make a
+package of it, which it refuses.
 
 ## Firmware and simulation
 
@@ -566,6 +567,12 @@ input comes up or goes down.
 Message and place come from clang. Firmware may use the freestanding headers (`stdint.h`,
 `stdbool.h`, `stddef.h`), `hal.h`, `board.h` and the drivers of the packages in use; there
 is no C library. The same code is used for the behavioural model of a package.
+
+Firmware consists of files of the project and its packages. One that lies elsewhere is refused
+however it is included, and so are `.incbin` and `.include` of the assembler: nobody would
+notice when such a file changes.
+
+If clang ends without a result, by a signal for instance, most likely the memory was full.
 
 ### S012 - The firmware does not fit
 
@@ -723,8 +730,14 @@ shared by all pieces, so small quantities are expensive.
 
 ### F040 - The package is not what was verified
 
-`nihilo deploy` found no package, a file that differs from the manifest, or a source that was
-changed after the package was made. Run `nihilo fab` again.
+`nihilo deploy` found no package, a file that differs from the manifest, a source that was
+changed after the package was made, or packages of parts that are not those in `nihilo.lock`
+any more. Run `nihilo fab` again.
+
+It also names files that somebody has added. One of a kind that factories take, in
+`electronics`, `firmware` or `mechanics`, is an error, any other a warning; results of the test
+station in `test` are neither. Move them out of `build/fab`: `nihilo fab`
+does not throw away what it has not made.
 
 `nihilo fab` says it when the source changed under its hands: some stages have seen the old
 one and some the new one. As a note it tells that a run made no package and that `build/fab`
@@ -820,6 +833,17 @@ At the highest `ambient` of `limits` the air inside is as hot as the plastic can
 error), or less than 10 K cooler (a warning). A case in that state sags, and its screws lose
 their hold. Print it from another plastic: PLA gives way at 57 C, PETG at 69, ABS at 87, ASA at
 100. Sun on a dark case makes it hotter than any of this says.
+
+### P007 - A sensor feels its own device
+
+What the device itself gives off makes a sensor for the temperature around it more than 1 K
+warmer than the room, at the `ambient` and the heat of `P001`. It reads as much too high, and one
+for humidity too low: by some 6 % of its value per kelvin. No scenario shows it, for in a run every
+part is as warm as the room. Make less heat: an alarm that sounds in bursts, a dimmer display, a
+processor that sleeps. Keep the sensor far from what gets warm and close to the openings of the
+enclosure, leave no copper below it on either side of the board, and cut slots around it. What is
+left the firmware can take off, by as much as a finished device reads too high beside a good
+thermometer after an hour.
 
 ## Reading boards back
 
@@ -1198,3 +1222,8 @@ ones do not know the smallest RISC-V cores. Install them, or let the environment
 ### T011 - Interrupted
 
 Whoever started the command no longer waits for its result.
+
+### T012 - More errors than anybody reads
+
+After 1000 errors the others are only counted as this one. Repair the first ones: a bracket
+that is missing or a file of another kind makes thousands.
