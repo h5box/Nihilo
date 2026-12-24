@@ -11,6 +11,9 @@
 #include "soc/clock.c"
 #include "soc/pins.c"
 #include "soc/power.c"
+#include "soc/dma.c"
+#include "soc/timer.c"
+#include "soc/adc.c"
 #include "soc/usart.c"
 #include "soc/spi.c"
 /* clang-format on */
@@ -119,6 +122,10 @@ static uint32_t assemble(const uint8_t *from, int bytes) {
 }
 
 static void nowhere(nh_part *p, chip *c, uint32_t addr, bool write) {
+    if (c->dma.moves) { /* 12.4.7: the controller has a flag for that, the core learns nothing. */
+        c->dma.bad = true;
+        return;
+    }
     nh_fault(p, "there is nothing at the address 0x%08x", (unsigned)addr);
     nh_cortex_refuses(p, c, addr, write);
     c->replan = true;
@@ -240,6 +247,13 @@ const nh_cortex_chip JOIN(SOC, _arm) = {
 static void irq_line(nh_part *p, chip *c, int irq, bool on) {
     nh_cortex_line(p, &arm, c, irq, on);
     c->replan = true;
+}
+
+static void irq_share(nh_part *p, chip *c, int irq, int who, bool on) {
+    uint32_t *asks = &c->shares[irq], old = *asks;
+    *asks = on ? old | BIT(who) : old & ~BIT(who);
+    if (!old != !*asks)
+        irq_line(p, c, irq, *asks);
 }
 
 /* ---------------------------------------------- what the runtime calls */

@@ -99,6 +99,9 @@ enum {
 enum { LPUART = 4 }; /* its number among the serial ports */
 static const uint8_t usart_blocks[USARTS] = {B_USART1, B_USART2, B_USART3, B_UART4, B_LPUART1};
 static const uint8_t usart_irqs[USARTS] = {IRQ_USART1, IRQ_USART2, IRQ_USART3, IRQ_UART4, IRQ_LPUART1};
+/* Requests to the DMA for receiving; those for sending follow them (RM table 93). */
+static const uint8_t usart_requests[USARTS] = {DMA_USART1_RX, DMA_USART2_RX, DMA_USART3_RX, DMA_UART4_RX,
+                                               DMA_LPUART1_RX};
 #define USART_NAME blocks[usart_blocks[n]].name
 
 static void usart_send_next(nh_part *p, chip *c, int n);
@@ -206,7 +209,10 @@ static bool usart_calls(const usart *u, uint32_t s) {
 /* After anything has happened */
 static void usart_tell(nh_part *p, chip *c, int n) {
     usart *u = &c->comms.usart[n];
-    bool on = (u->cr1 & UE) && usart_calls(u, usart_status(c, n));
+    uint32_t s = usart_status(c, n), enabled = u->cr1 & UE;
+    bool on = enabled && usart_calls(u, s);
+    dma_ask(p, c, usart_requests[n], enabled && (u->cr3 & DMAR) && (s & RXNE));
+    dma_ask(p, c, usart_requests[n] + 1, enabled && (u->cr3 & DMAT) && (s & TXE));
     if (on != u->calls) {
         u->calls = on;
         irq_line(p, c, usart_irqs[n], on);
@@ -502,10 +508,10 @@ static void usart_quiet(chip *c, int n) {
 
 static void usart_reset(nh_part *p, chip *c, int n) {
     usart *u = &c->comms.usart[n];
-    if (u->calls)
-        irq_line(p, c, usart_irqs[n], false);
-    *u = (usart){.line = true};
+    bool called = u->calls;
+    *u = (usart){.line = true, .calls = called};
     usart_quiet(c, n);
+    usart_tell(p, c, n);
     pad_out(p, c, usart_blocks[n], SIG_TX);
     pad_out(p, c, usart_blocks[n], SIG_RX);
     pad_out(p, c, usart_blocks[n], SIG_RTS);
@@ -591,7 +597,7 @@ static uint32_t usart_fixed(nh_part *p, const usart *u, int n, const char *reg, 
     return (value & ~mask) | (old & mask);
 }
 
-static void check_rate(nh_part *p, const chip *c, int n) {
+static void usart_check_rate(nh_part *p, const chip *c, int n) {
     const usart *u = &c->comms.usart[n];
     uint32_t divider = u->cr1 & OVER8 ? (u->brr & 0xfff0) | (u->brr & 7) << 1 : u->brr;
     if (divider < (n == LPUART ? 0x300 : 16))
@@ -601,7 +607,7 @@ static void check_rate(nh_part *p, const chip *c, int n) {
         nh_fault(p, "%s is switched on, but the clock that RCC_CCIPR selects for it does not run", USART_NAME);
 }
 
-static void write_cr1(nh_part *p, chip *c, int n, uint32_t value) {
+static void usart_write_cr1(nh_part *p, chip *c, int n, uint32_t value) {
     usart *u = &c->comms.usart[n];
     uint32_t old = u->cr1;
     if (value & (UESM | MME | EOBIE) || (n == LPUART && value & (OVER8 | RTOIE)))
@@ -611,7 +617,7 @@ static void write_cr1(nh_part *p, chip *c, int n, uint32_t value) {
         nh_fault(p, "%s is switched off while it is sending, which spoils the character (RM 40.5.5)", USART_NAME);
     u->cr1 = value;
     if (!(old & UE) && (value & UE))
-        check_rate(p, c, n);
+        usart_check_rate(p, c, n);
     u->bit_fs = usart_bit(c, n);
     if ((old & UE) && !(value & UE))
         usart_quiet(c, n);
@@ -631,19 +637,17 @@ static void write_cr1(nh_part *p, chip *c, int n, uint32_t value) {
         u->line = pad_seen(c, usart_blocks[n], rx_signal(u)) != !!(u->cr2 & RXINV);
 }
 
-static void write_cr3(nh_part *p, chip *c, int n, uint32_t value) {
+static void usart_write_cr3(nh_part *p, chip *c, int n, uint32_t value) {
     usart *u = &c->comms.usart[n];
     if (value & CR3_REFUSED)
         refuse(p, "smart cards, IrDA, waking up or DDRE of a serial port (USART_CR3)");
-    if (value & (DMAR | DMAT))
-        refuse(p, "DMA of a serial port (DMAR, DMAT in USART_CR3)");
     if ((value & OVRDIS) && (u->cr1 & FIFOEN))
         refuse(p, "OVRDIS of a serial port together with FIFOEN");
-    u->cr3 = usart_fixed(p, u, n, "CR3", u->cr3, value, CR3_FIXED) & ~(CR3_REFUSED | DMAR | DMAT);
+    u->cr3 = usart_fixed(p, u, n, "CR3", u->cr3, value, CR3_FIXED) & ~CR3_REFUSED;
     u->cts = pad_seen(c, usart_blocks[n], SIG_CTS);
 }
 
-static void write_tdr(nh_part *p, chip *c, int n, uint32_t value) {
+static void usart_write_tdr(nh_part *p, chip *c, int n, uint32_t value) {
     usart *u = &c->comms.usart[n];
     if (!transmits(u)) {
         nh_fault(p, "%s_TDR is written while the transmitter is off (UE, TE)", USART_NAME);
@@ -663,7 +667,7 @@ static void usart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
     uint32_t at = reg & 3, low = value << 8 * at;
     switch (reg & ~3u) {
     case USART_CR1:
-        write_cr1(p, c, n, merged(u->cr1, value, at, bytes));
+        usart_write_cr1(p, c, n, merged(u->cr1, value, at, bytes));
         break;
     case USART_CR2:
         value = merged(u->cr2, value, at, bytes);
@@ -677,7 +681,7 @@ static void usart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
                  ~(CR2_REFUSED | STOP_HALF);
         break;
     case USART_CR3:
-        write_cr3(p, c, n, merged(u->cr3, value, at, bytes));
+        usart_write_cr3(p, c, n, merged(u->cr3, value, at, bytes));
         break;
     case USART_BRR:
         value = merged(u->brr, value, at, bytes) & (n == LPUART ? 0xfffff : 0xffff);
@@ -700,7 +704,7 @@ static void usart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         u->flags &= ~(low & (PE | FE | NE | ORE | IDLE | TC | CTSIF | RTOF | CMF));
         break;
     case USART_TDR:
-        write_tdr(p, c, n, value);
+        usart_write_tdr(p, c, n, value);
         break;
     case USART_PRESC:
         value = merged(u->presc, value, at, bytes) & 15;

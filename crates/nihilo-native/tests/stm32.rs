@@ -79,4 +79,4 @@ macro_rules! model {
         })*
     };
 }
-model!(clock pins spi usart);
+model!(adc clock dma pins spi timer usart);

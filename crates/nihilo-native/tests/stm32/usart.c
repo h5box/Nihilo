@@ -597,7 +597,43 @@ TEST(together) {
     }
 }
 
+/* RM 40.5.19: both directions through memory, without the core */
+TEST(by_dma) {
+    enum { RX1 = 24, TX1 = 25, EN = 1, DIR = 16, MINC = 128, DMAR = 64, DMAT = 128 };
+    for (uint32_t fifo = 0; fifo < 2; fifo++) {
+        ready();
+        set_bits(RCC_AHB1ENR, 7);
+        for (uint32_t i = 0; i < 4; i++)
+            set(0x20000100 + 4 * i, 0x64636261 + 0x04040404 * i);
+        set(DMAMUX(0), RX1);
+        set(DMAMUX(1), TX1);
+        set(CPAR(DMA1, 1), USART1_ + RDR);
+        set(CPAR(DMA1, 2), USART1_ + TDR);
+        set(CMAR(DMA1, 1), 0x20000200);
+        set(CMAR(DMA1, 2), 0x20000100);
+        set(CNDTR(DMA1, 1), 16);
+        set(CNDTR(DMA1, 2), 16);
+        set(CCR_(DMA1, 1), MINC | EN);
+        set(CCR_(DMA1, 2), DIR | MINC | EN);
+        set(USART1_ + BRR_, 170);
+        set(USART1_ + CR3, DMAR | DMAT);
+        set(USART1_ + CR1, UE | TE | RE | fifo * FIFOEN);
+        run_for((nh_time)(12 * BIT_1M));
+        for (uint32_t i = 0; i < 16; i++)
+            peer_sends(0xa0 + i, 8, BIT_1M);
+        run_for((nh_time)(2 * BIT_1M));
+        CHECK(get(CNDTR(DMA1, 1)) == 0 && get(CNDTR(DMA1, 2)) == 0);
+        CHECK((isr() & (TC | ORE)) == TC);
+        nh_time t = 0, start;
+        for (uint32_t i = 0; i < 16; i++, t = start + (nh_time)(9.5 * BIT_1M)) {
+            CHECK(get8(0x20000200 + i) == 0xa0 + i);
+            CHECK(peer_takes(TXD, t, BIT_1M, 8, &start) == (int)(0x61 + i));
+        }
+    }
+}
+
 int main(void) {
+    RUN(by_dma);
     RUN(sending);
     RUN(rates);
     RUN(rates_of_lpuart);

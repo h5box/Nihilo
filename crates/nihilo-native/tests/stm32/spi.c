@@ -257,7 +257,40 @@ TEST(misuse) {
     expect_fault("SPI2 is used while its clock is off");
 }
 
+/* RM 42.5.9: bytes one by one, bytes in pairs, and words */
+TEST(by_dma) {
+    enum { RX1 = 10, TX1 = 11, EN = 1, DIR = 16, MINC = 128, HALF = 1 << 8 | 1 << 10 };
+    for (int way = 0; way < 3; way++) {
+        int bits = way == 2 ? 16 : 8, wide = way != 0;
+        ready(1, bits, SSM | SSI | 2 << 3, wide ? 0 : FRXTH);
+        set_bits(RCC_AHB1ENR, 7);
+        for (uint32_t i = 0; i < 8; i++)
+            set16(0x20000100 + 2 * i, 0x0201 + 0x0202 * i);
+        set(DMAMUX(6), RX1);
+        set(DMAMUX(7), TX1);
+        uint32_t ccr = MINC | EN | (wide ? HALF : 0), transfers = way == 1 ? 4 : 8;
+        set(CPAR(DMA2, 1), SPI1_ + DR);
+        set(CPAR(DMA2, 2), SPI1_ + DR);
+        set(CMAR(DMA2, 1), 0x20000200);
+        set(CMAR(DMA2, 2), 0x20000100);
+        set(CNDTR(DMA2, 1), transfers);
+        set(CNDTR(DMA2, 2), transfers);
+        set(CCR_(DMA2, 1), ccr);
+        set(CCR_(DMA2, 2), ccr | DIR);
+        set_bits(SPI1_ + CR2, 3);
+        run_for(20 * NH_US);
+        CHECK(!(sr() & (OVR | BSY | RXNE)) && t.frame == 8);
+        for (uint32_t i = 0; i < 8; i++) {
+            CHECK(t.heard[i] == (way == 2 ? 0x0201 + 0x0202 * i : i + 1));
+            CHECK((way == 2 ? get16(0x20000200 + 2 * i) : get8(0x20000200 + i)) == t.answer[i]);
+        }
+        /* one after the other without a gap */
+        CHECK_NEAR((double)(t.last - t.first), (8 * bits - 0.5) * 8 * CLOCK, 20);
+    }
+}
+
 int main(void) {
+    RUN(by_dma);
     RUN(frames);
     RUN(rates);
     RUN(fifos);

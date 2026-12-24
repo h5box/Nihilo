@@ -26,7 +26,8 @@ enum {
 #define SSM BIT(9)
 #define SPI_CR1_REFUSED 0xfc00u /* RXONLY, CRC, BIDIMODE, BIDIOE */
 /* CR2 */
-#define SPI_DMA (BIT(0) | BIT(1))
+#define RXDMAEN BIT(0)
+#define TXDMAEN BIT(1)
 #define SSOE BIT(2)
 #define SPI_CR2_REFUSED (BIT(3) | BIT(4) | BIT(13) | BIT(14)) /* NSSP, FRF, LDMA */
 #define SPI_ERRIE BIT(5)
@@ -36,14 +37,16 @@ enum {
 /* SR */
 #define SPI_RXNE BIT(0)
 #define SPI_TXE BIT(1)
-#define MODF BIT(5)
-#define OVR BIT(6)
-#define BSY BIT(7)
+#define SPI_MODF BIT(5)
+#define SPI_OVR BIT(6)
+#define SPI_BSY BIT(7)
 
 #define MISO_SETUP (4 * NH_NS)
 
 static const uint8_t spi_blocks[SPIS] = {B_SPI1, B_SPI2, B_SPI3};
 static const uint8_t spi_irqs[SPIS] = {IRQ_SPI1, IRQ_SPI2, IRQ_SPI3};
+/* Requests to the DMA for receiving; those for sending follow them. */
+static const uint8_t spi_requests[SPIS] = {DMA_SPI1_RX, DMA_SPI2_RX, DMA_SPI3_RX};
 #define SPI_NAME blocks[spi_blocks[n]].name
 
 static uint32_t spi_bits(const spi *s) {
@@ -66,7 +69,7 @@ static uint32_t spi_status(const spi *s) {
     uint32_t level = s->rx_count > 3 ? 3 : s->rx_count == 3 ? 2 : s->rx_count;
     uint32_t v = s->flags | level << 9 | (uint32_t)(s->tx_count > 2 ? 3 : s->tx_count) << 11;
     if (s->busy)
-        v |= BSY;
+        v |= SPI_BSY;
     if (s->tx_count <= 2)
         v |= SPI_TXE;
     if (s->rx_count >= (s->cr2 & FRXTH ? 1 : 2))
@@ -78,7 +81,9 @@ static void spi_tell(nh_part *p, chip *c, int n) {
     spi *s = &c->comms.spi[n];
     uint32_t v = spi_status(s);
     bool on = ((s->cr2 & SPI_TXEIE) && (v & SPI_TXE)) || ((s->cr2 & SPI_RXNEIE) && (v & SPI_RXNE)) ||
-              ((s->cr2 & SPI_ERRIE) && (v & (OVR | MODF)));
+              ((s->cr2 & SPI_ERRIE) && (v & (SPI_OVR | SPI_MODF)));
+    dma_ask(p, c, spi_requests[n], (s->cr2 & RXDMAEN) && (v & SPI_RXNE));
+    dma_ask(p, c, spi_requests[n] + 1, (s->cr2 & TXDMAEN) && (v & SPI_TXE));
     if (on == s->calls)
         return;
     s->calls = on;
@@ -134,8 +139,8 @@ static void spi_begin(nh_part *p, chip *c, int n, uint64_t now) {
 /* RM 42.5.11: what finds no room is lost, and so is all that follows until OVR is cleared. */
 static void spi_received(spi *s) {
     uint32_t bytes = spi_bytes(s);
-    if (s->rx_count + bytes > SPI_FIFO || (s->flags & OVR)) {
-        s->flags |= OVR;
+    if (s->rx_count + bytes > SPI_FIFO || (s->flags & SPI_OVR)) {
+        s->flags |= SPI_OVR;
         s->data_read = false;
         return;
     }
@@ -177,7 +182,7 @@ static void spi_check_select(nh_part *p, chip *c, int n) {
     bool high = s->cr1 & SSM ? s->cr1 & SSI : pad_seen(c, spi_blocks[n], SIG_NSS);
     if (!spi_runs(s) || high || (!(s->cr1 & SSM) && (s->cr2 & SSOE)))
         return;
-    s->flags |= MODF;
+    s->flags |= SPI_MODF;
     s->status_read = false;
     s->cr1 &= ~(SPE | MSTR);
     s->busy = false;
@@ -199,11 +204,11 @@ static void spi_in(nh_part *p, chip *c, int n, int signal, bool high) {
 
 static void spi_reset(nh_part *p, chip *c, int n) {
     spi *s = &c->comms.spi[n];
-    if (s->calls)
-        irq_line(p, c, spi_irqs[n], false);
-    *s = (spi){.cr2 = 0x0700, .crcpr = 7};
+    bool called = s->calls;
+    *s = (spi){.cr2 = 0x0700, .crcpr = 7, .calls = called};
     wait_cycle(c, WAIT_SPI1_EDGE + n, NEVER);
     spi_pads(p, c, n);
+    spi_tell(p, c, n);
 }
 
 /* DS table 83: the fastest SCK as controller in range 1 with 2.7 V or more, and in range 2 */
@@ -255,8 +260,8 @@ static uint32_t spi_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
     case SPI_SR:
         value = spi_status(s);
         s->status_read = true;
-        if ((s->flags & OVR) && s->data_read) { /* RM 42.5.11 */
-            s->flags &= ~OVR;
+        if ((s->flags & SPI_OVR) && s->data_read) { /* RM 42.5.11 */
+            s->flags &= ~SPI_OVR;
             spi_tell(p, c, n);
             return value >> 8 * (reg & 3) & lanes(bytes);
         }
@@ -291,16 +296,16 @@ static void spi_write_cr1(nh_part *p, chip *c, int n, uint32_t value) {
     if (value & SPI_CR1_REFUSED)
         refuse(p, "receiving only, CRC or a single data line of SPI (SPI_CR1)");
     value &= ~SPI_CR1_REFUSED;
-    if ((value & SPE) && !(value & MSTR) && !(s->flags & MODF))
+    if ((value & SPE) && !(value & MSTR) && !(s->flags & SPI_MODF))
         refuse(p, "SPI that is clocked by others (MSTR = 0 in SPI_CR1)");
     if (s->busy && (changed & ~(SSI | SSM)))
         nh_fault(p, "%s_CR1 changes while a frame is on its way (RM 42.9.1)", SPI_NAME);
     else if ((old & value & SPE) && (changed & (CPOL | CPHA)))
         nh_fault(p, "CPOL or CPHA of %s changes while SPE = 1 (RM 42.5.6)", SPI_NAME);
-    if (s->flags & MODF) {
+    if (s->flags & SPI_MODF) {
         value &= ~(SPE | MSTR);
         if (s->status_read)
-            s->flags &= ~MODF;
+            s->flags &= ~SPI_MODF;
     }
     s->cr1 = value;
     if (!(old & SPE) && spi_runs(s))
@@ -338,13 +343,11 @@ static void spi_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         value = merged(s->cr2, value, at, bytes) & 0x7fff;
         if (value & SPI_CR2_REFUSED)
             refuse(p, "TI mode or pulses of NSS of SPI (FRF, NSSP in SPI_CR2)");
-        if (value & SPI_DMA)
-            refuse(p, "DMA of SPI (TXDMAEN, RXDMAEN in SPI_CR2)");
         if (s->busy && ((s->cr2 ^ value) & 0x0f00))
             nh_fault(p, "the length of the frames of %s changes while one is on its way", SPI_NAME);
         if ((value >> 8 & 15) < 3) /* RM 42.9.2 */
             value |= 0x0700;
-        s->cr2 = value & ~(SPI_CR2_REFUSED | SPI_DMA);
+        s->cr2 = value & ~SPI_CR2_REFUSED;
         break;
     case SPI_SR: /* clears CRCERR, which never comes */
         s->status_read = true;
