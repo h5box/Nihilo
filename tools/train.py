@@ -202,6 +202,8 @@ def board(names):
     git("config", "rerere.autoupdate", "true")
     if git("rev-list", "-1", f"HEAD..{MAIN}"):
         git("merge", "--no-edit", MAIN)
+    # Whoever played a package left files, which outlast it where a branch does not have it.
+    git("clean", "-fdxq", "registry", "examples")
     ready = {n: (t, s) for n, t, s in waiting()}
     # In the order asked for: whoever comes first has no conflicts.
     for name in names:

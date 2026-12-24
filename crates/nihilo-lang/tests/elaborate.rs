@@ -125,7 +125,7 @@ fn windows_to_memory() {
     project.overlay.insert("hw/main.nhl".into(), "use chip/tiny\ndevice T { net GND ground; mcu: Tiny }".into());
     let c = compile(&project);
     let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
-    let BehaviorKind::Mcu(mcu) = &d.def(d.mcu().unwrap()).behavior.as_ref().unwrap().kind else { panic!("it is a processor") };
+    let BehaviorKind::Mcu(mcu) = &d.def(d.mcus().next().unwrap()).behavior.as_ref().unwrap().kind else { panic!("it is a processor") };
     let window = |base, bytes, of| MemoryWindow { base, bytes, of };
     assert_eq!(mcu.cache, Some(MemoryCache { bytes: 1024, line: 32, ways: 4 }));
     assert_eq!(mcu.windows, [window(0x1000_0000, 0x400, 0x2000_0400), window(0x800_0000, 0x4000, 0)]);
