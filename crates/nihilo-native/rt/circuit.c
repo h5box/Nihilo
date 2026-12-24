@@ -7017,6 +7017,12 @@ static void glide(nh_circuit *c, int k, nh_time t, double most) {
     }
 }
 
+/* Whether a bridge that no pair of transistors makes up is at work and stands for the mean of its periods. */
+static bool averages(const nh_circuit *c, const nh_element_def *e, nh_time t) {
+    return c->averaged && e->kind == NH_BRIDGE && e->pair < 0 && e->choke >= 0 &&
+           param_at(c, e->param + LEG_ON, t) >= 0.5;
+}
+
 /* For so long nobody beyond its coil sees that a supply has jumped by so many volts. */
 static double unseen(const nh_circuit *c, const nh_element_def *e, nh_time t, double volts) {
     double henries = param_at(c, nh_design.element[e->behind].param, t);
@@ -7523,6 +7529,8 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
             interrupt(c, e->cluster, t);
         else if (c->averaged && e->behind >= 0 && param == e->param && end <= t)
             glide(c, e->cluster, t, unseen(c, e, t, next.to - next.from));
+        else if (averages(c, e, t) && param - e->param <= LEG_HERTZ && end <= t)
+            glide(c, e->cluster, t, 0.01 / at_least(param_at(c, e->param + LEG_HERTZ, t), 1));
         else
             disturb(c, e->cluster, t);
     }
