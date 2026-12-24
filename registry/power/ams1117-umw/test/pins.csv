@@ -1,0 +1,6 @@
+# UMW AMS1117, page 1, SOT-223; the tab, 4, is the middle lead
+pad,name,kind
+1,GROUND,ground
+2,VOUT,power-out
+3,VIN,power-in
+4,VOUT,power-out

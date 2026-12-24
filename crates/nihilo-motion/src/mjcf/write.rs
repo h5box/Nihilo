@@ -115,12 +115,12 @@ impl Writer<'_> {
 
     /// The rotor behind a gear that gives way: a body without weight worth mentioning.
     fn rotor(&mut self, a: &Axis, joint: &Joint, pose: Pose, depth: usize) {
-        let Some((m, g)) = a.motor.as_ref().and_then(|m| Some((m, m.gear?))) else { return };
+        let Some(m) = a.motor.as_ref().filter(|m| m.gear.is_some()) else { return };
         let kind = if matches!(joint, Joint::Slide(_)) { " type=\"slide\"" } else { "" };
         let name = escaped(&rotor(a));
         self.line(depth, &format!("<body name=\"{name}\"{}>", place(pose)));
         let joint = format!("<joint name=\"{name}\"{kind} axis=\"{}\" armature=\"{}\"", list(&a.along), short(m.rotor * m.ratio * m.ratio));
-        let more = unless(0.0, "ref", a.zero) + &unless(0.0, "damping", g.rotor_damping) + &unless(0.0, "frictionloss", g.friction);
+        let more = unless(0.0, "ref", a.zero) + &unless(0.0, "damping", m.damping) + &unless(0.0, "frictionloss", m.friction);
         self.line(depth + 1, &format!("{joint}{more}/>"));
         self.line(depth + 1, "<inertial pos=\"0 0 0\" mass=\"1e-9\" diaginertia=\"1e-12 1e-12 1e-12\"/>");
         self.line(depth, "</body>");
@@ -136,11 +136,13 @@ impl Writer<'_> {
         let pos = if at.at == [0.0; 3] { String::new() } else { format!(" pos=\"{}\"", list(&at.at)) };
         let axis = list(&at.turn.apply(a.along));
         let range = a.range.map_or(String::new(), |(low, high)| format!(" range=\"{}\"", list(&[low, high])));
-        let armature = a.motor.as_ref().filter(|m| m.gear.is_none()).map_or(0.0, |m| m.rotor * m.ratio * m.ratio);
+        // What turns with a rigid gear is part of the joint.
+        let rigid = a.motor.clone().filter(|m| m.gear.is_none()).unwrap_or_default();
+        let armature = rigid.rotor * rigid.ratio * rigid.ratio;
         let more = [
             unless(0.0, "ref", a.zero),
-            unless(0.0, "damping", a.damping),
-            unless(0.0, "frictionloss", a.friction),
+            unless(0.0, "damping", a.damping + rigid.damping),
+            unless(0.0, "frictionloss", a.friction + rigid.friction),
             unless(0.0, "armature", armature),
             unless(0.0, "stiffness", a.spring),
             unless(0.0, "springref", a.rest),

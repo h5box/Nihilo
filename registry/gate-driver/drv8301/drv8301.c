@@ -575,7 +575,15 @@ static void power(nh_part *p, void *state, bool on) {
     if (!on)
         return;
     refuse_buck(p);
+    /* All but that of EN_GATE only while it is high, but in standby nobody looks at them. */
+    static const int DOWN[] = {PIN_EN_GATE, PIN_DC_CAL, PIN_INH_A, PIN_INL_A,
+                               PIN_INH_B,   PIN_INL_B,  PIN_INH_C, PIN_INL_C};
+    for (unsigned i = 0; i < sizeof DOWN / sizeof *DOWN; i++)
+        nh_pull(p, DOWN[i], NH_LOW);
 #if BY_SPI
+    nh_pull(p, PIN_NSCS, NH_LOW);
+    nh_pull(p, PIN_SDI, NH_LOW);
+    nh_pull(p, PIN_SCLK, NH_LOW);
     nh_listen(p, PORT_SPI, &(nh_msg){.bits = 1, .flags = NH_CPHA});
 #endif
     if (nh_level(p, PIN_EN_GATE))

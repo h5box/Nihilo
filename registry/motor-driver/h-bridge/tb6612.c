@@ -4,6 +4,7 @@
 #define AWAKE 1.1e-3
 #define ASLEEP 1e-6
 #define WAKE NH_US /* an estimate */
+#define PULLED_DOWN PIN_PWMA, PIN_AIN1, PIN_AIN2, PIN_PWMB, PIN_BIN1, PIN_BIN2, PIN_STBY
 #define ENABLE PIN_STBY
 static const kind KIND[2] = {
     {

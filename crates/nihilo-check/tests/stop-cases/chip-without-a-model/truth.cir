@@ -1,0 +1,11 @@
+chip-without-a-model: after the press
+* The upper switch of the converter is on.
+v5 v5 0 5
+rsw v5 out 0.1
+rl out 0 1k
+.control
+op
+print v(out)
+quit
+.endc
+.end

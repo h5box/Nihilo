@@ -84,6 +84,22 @@ pub fn act(d: &Design, action: &Action) -> Option<(Words, f64)> {
             None => words(format!("Let go of {}.", who.en), format!("松开{}。", who.zh), station::time::PRESS),
         };
     }
+    // The package knows best what a hand does with this part.
+    if let Some(h) = &s.hand {
+        let amount = format_si(value, s.default.unit);
+        let (does, does_zh) = (h.does.replace("{}", &amount), h.does_zh.replace("{}", &amount));
+        return match hold {
+            Some(t) => {
+                let t = t.max(1.0);
+                words(
+                    format!("{does} Keep it so for {t} s, then undo it."),
+                    format!("{does_zh}保持 {t} 秒，然后恢复原状。"),
+                    station::time::PRESS + t,
+                )
+            }
+            None => words(does, does_zh, station::time::PRESS),
+        };
+    }
     match s.default.unit {
         Unit::Celsius if value > station::ROOM.1 => {
             let seconds = station::time::WARM;

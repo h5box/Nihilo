@@ -62,7 +62,12 @@ fn missing_header(name: &str, job: &Job) -> String {
         return NO_LIBRARY.into();
     }
     if let Some(package) = package_with(job.p, name) {
-        return if job.packages.contain(package) {
+        let lent = job.p.registry.paths().find(|of| super::packages::driver_with(job.p, of, name).is_some());
+        return if let Some(of) = lent.filter(|_| !job.packages.contain(package)) {
+            format!(
+                "it belongs to package `{package}`, of which the device has no part; `use {of}` in the hardware source brings it all the same"
+            )
+        } else if job.packages.contain(package) {
             format!("package `{package}` has it for its own use")
         } else {
             format!("it belongs to package `{package}`, of which the device has no part")

@@ -1,0 +1,58 @@
+package "1.0.0"
+brief "Gases, pressure, humidity and temperature of the air"
+use passive
+use model/regmap
+
+part Bme688 {
+    class sensor
+    brief "Bosch BME688, a hot layer that feels gases, 0.6 hPa, 3 % humidity, 0.5 C, I2C"
+    pin 1 GND ground
+    // High from the beginning, or it speaks SPI until its supply is gone.
+    pin 2 CSB input supply VDDIO vih 0.8 vil 0.2 over-supply 0.3V absolute -0.3V..
+    // 0.2 VDDIO with 3 mA at 1.62 V.
+    pin 3 SDI open-drain supply VDDIO vih 0.8 vil 0.2 drive 108ohm max 3mA over-supply 0.3V absolute -0.3V..
+    pin 4 SCK input supply VDDIO vih 0.8 vil 0.2 over-supply 0.3V absolute -0.3V..
+    // Tied to ground: with another level it has another address than the one below.
+    pin 5 SDO input supply VDDIO vih 0.8 vil 0.2 over-supply 0.3V absolute -0.3V..
+    pin 6 VDDIO power-in operating 1.2V..3.6V absolute -0.3V..4.25V
+    pin 7 GND2 ground
+    pin 8 VDD power-in operating 1.71V..3.6V absolute -0.3V..4.25V
+    port i2c I2C { sda SDI; scl SCK; address 0x76; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+    need decoupling VDDIO 100nF within 5mm
+
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    stimulus temperature 25C -40C..85C "temperature of the air" ask "temperature of the air beside the jig" "治具旁的气温" within 2C
+    stimulus humidity 50% 0%..100% "relative humidity of the air" ask "humidity of the air beside the jig" "治具旁的湿度" within 8%
+    stimulus pressure 101325 30000..110000 bench 95000..105000 "pressure of the air, in pascal"
+    // The resistance of the layer while the plate is hot: high in clean air, low where it smells. The range is that of
+    // table 17 but for its ends, what it is beside a jig is an estimate.
+    stimulus gas 50kohm 2kohm..10Mohm bench 5kohm..2Mohm "resistance of the layer that feels gases"
+    // What one sensor differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: all three read high by all the datasheet allows"
+    stimulus slowness 0 0..1 bench 0..1 "0: takes the typical times, 1: the longest ones"
+    // It starts above 1.58 V, says the sheet; where it stops is an estimate.
+    // The plate draws up to 18 mA for a millisecond, then 13 mA.
+    behavior "bme688.c" { symbol bme688; supply VDD on 1.58V off 1.4V }
+    driver "bme688_drv.c" "bme688_drv.h"
+    source {
+        maker "Bosch Sensortec"; mpn "BME688"; lcsc "C3664478"
+        cpl 0deg; look-for "the hole in the lid lies at the corner of pin 5, opposite pin 1"
+        price 11.5807USD; price 9.7599USD from 10; price 8.88USD from 30; price 8.1418USD from 100
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b2ef52257c4751a5d99b0e71b12958e9.pdf"
+    }
+    // Seen from above its pins count clockwise, and pin 1 is at the upper right.
+    footprint "LGA-8-3x3" {
+        pad 1 rect 0.4mm x 0.4mm at 1.2mm 1.2mm
+        pad 2 rect 0.4mm x 0.4mm at 1.2mm 0.4mm
+        pad 3 rect 0.4mm x 0.4mm at 1.2mm -0.4mm
+        pad 4 rect 0.4mm x 0.4mm at 1.2mm -1.2mm
+        pad 5 rect 0.4mm x 0.4mm at -1.2mm -1.2mm
+        pad 6 rect 0.4mm x 0.4mm at -1.2mm -0.4mm
+        pad 7 rect 0.4mm x 0.4mm at -1.2mm 0.4mm
+        pad 8 rect 0.4mm x 0.4mm at -1.2mm 1.2mm
+        pin1 1.8mm 1.2mm
+    }
+    body 3mm x 3mm x 0.93mm color "#b8bcc0"
+    opening vent 5mm x 5mm at 0mm 0mm 0.93mm
+}

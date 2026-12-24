@@ -1,0 +1,38 @@
+// C003
+// 2.5 V are too little for it.
+use passive
+use monitor/acs758
+use bench
+use world/bench-load
+
+device Wrong {
+    net BUS 24V
+    net LOAD 24V
+    net V5 2.5V
+    net OUT
+    net PUSH 30V
+    net GND ground
+    u: Acs758x100
+    u.VCC -- V5 -- c1: Cap(100nF) -- GND
+    u.GND -- GND
+    u.IP_P -- BUS
+    u.IP_N -- LOAD
+    u.VIOUT -- OUT -- r1: Res(10k) -- GND
+    harness {
+        main: BenchSource
+        main.P -- BUS
+        main.N -- GND
+        logic: BenchSource
+        logic.P -- V5
+        logic.N -- GND
+        load: BenchLoad
+        load.P -- LOAD
+        load.N -- GND
+        motor: BenchLoad
+        motor.P -- PUSH
+        motor.N -- LOAD
+        push: BenchSource
+        push.P -- PUSH
+        push.N -- GND
+    }
+}

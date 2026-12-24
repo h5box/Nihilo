@@ -7,6 +7,7 @@ use crate::screws::{self, Pull, ScrewsHold, Weakest};
 use crate::{Mesh, Solid, build};
 use nihilo_ir::solid::{Made, Material, Push, SolidSpec};
 use nihilo_ir::{Diag, Diags};
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
 /// How far the triangles may lie from the solid: in the finest grid the corners between
@@ -25,7 +26,7 @@ const SAFE: f64 = 2.0;
 const SETTLED: f64 = 0.2;
 
 /// What a load does.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Holds {
     pub load: String,
     /// So many times the load is what the material gives way at.
@@ -34,12 +35,20 @@ pub struct Holds {
     pub stress_mpa: f64,
     pub at_mm: [f64; 3],
     pub between_layers: bool,
-    /// The farthest that a point of the surface moves.
-    pub moves_mm: f64,
+    /// The point of the surface that moves farthest, and how far to each side.
+    pub gives_at_mm: [f64; 3],
+    pub gives_mm: [f64; 3],
     /// By which part the stress differs from that of a grid with cells twice as long.
     pub unsettled: f64,
     /// The screws that hold it, each group as if it were alone.
     pub screws: Vec<ScrewsHold>,
+}
+
+impl Holds {
+    /// The farthest that a point of the surface moves.
+    pub fn moves_mm(&self) -> f64 {
+        length(self.gives_mm)
+    }
 }
 
 /// Under every load alone; loads of one name act together. Too little is `M007`.
@@ -253,7 +262,8 @@ impl Part {
 
     fn under(&self, load: &str, grid: &Grid, all: &[Spot], pulls: &[(usize, Traction)]) -> Option<Holds> {
         let bent = grid.bend(&self.grip(all, [0.0; 3]), &self.forces(all, pulls), 1e-9)?;
-        let moves_mm = thinned(all.iter(), self.margin / 2.0).iter().filter_map(|s| bent.moved(s.at)).map(length).fold(0.0, f64::max);
+        let moved = thinned(all.iter(), self.margin / 2.0).into_iter().filter_map(|s| Some((s.at, bent.moved(s.at)?)));
+        let (gives_at_mm, gives_mm) = moved.max_by(|a, b| length(a.1).total_cmp(&length(b.1)))?;
         let found = self.worst(&bent, all, |_| true);
         // The whole is too coarse to know how high a peak is: look closer at the highest ones.
         let mut places: Vec<Worst> = Vec::new();
@@ -284,7 +294,8 @@ impl Part {
             stress_mpa: fine.stress_mpa,
             at_mm: fine.at,
             between_layers: fine.between_layers,
-            moves_mm,
+            gives_at_mm,
+            gives_mm,
             unsettled: (fine.used / coarse.used - 1.0).abs(),
             screws: Vec::new(),
         })

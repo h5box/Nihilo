@@ -1,0 +1,87 @@
+// C010 C022
+use passive
+use power/stusb4500
+use transistor/ao3401a
+use bench
+use world/bench-load
+use world/bench-supply
+use world/pd-charger
+
+// The flag for the third wish pulled up to VBUS like the one for the second: it bears 6 V, the other 28 V.
+device Wrong {
+    net VBUS 20V
+    net OUT 20V
+    net CC1
+    net CC2
+    net SENSE
+    net GATE
+    net EN
+    net PULL
+    net OK2
+    net OK3
+    net SIDE
+    net FAULT
+    net ATTACHED
+    net RESET
+    net GND ground
+
+    u: Stusb4500
+    u.GND -- GND
+    u.VDD -- VBUS
+    u.VSYS -- GND
+    u.CC1 -- CC1
+    u.CC1DB -- CC1
+    u.CC2 -- CC2
+    u.CC2DB -- CC2
+    VBUS -- r1: Res(470) -- SENSE -- u.VBUS_VS_DISCH
+    OUT -- r2: Res(1k) -- u.DISCH
+    u.SCL -- GND
+    u.SDA -- GND
+    u.ADDR0 -- GND
+    u.ADDR1 -- GND
+    u.RESET -- RESET
+    VBUS -- c4: Cap(4.7uF, volts: 50V) -- GND
+
+    // Half of VBUS for the gate: it bears 12 V.
+    q: Ao3401a
+    q.S -- VBUS
+    q.D -- OUT
+    q.G -- GATE
+    VBUS -- r3: Res(10k) -- GATE
+    GATE -- r4: Res(10k) -- EN -- u.VBUS_EN_SNK
+    OUT -- c5: Cap(4.7uF, volts: 50V) -- GND
+
+    PULL -- r5: Res(100k) -- OK2 -- u.POWER_OK2
+    VBUS -- r6: Res(100k) -- OK3 -- u.POWER_OK3
+    PULL -- r7: Res(100k) -- SIDE -- u.A_B_SIDE
+    PULL -- r8: Res(100k) -- FAULT -- u.GPIO
+    PULL -- r9: Res(100k) -- ATTACHED -- u.ATTACH
+
+    harness {
+        host: PdCharger(65W)
+        host.VBUS -- VBUS
+        host.GND -- GND
+        host.CC1 -- CC1
+        host.CC2 -- CC2
+        small: PdCharger(20W)
+        small.VBUS -- VBUS
+        small.GND -- GND
+        small.CC1 -- CC1
+        small.CC2 -- CC2
+        logic: BenchSupply
+        logic.P -- PULL
+        logic.N -- GND
+        again: BenchSupply
+        again.P -- RESET
+        again.N -- GND
+        surge: BenchSurge
+        surge.P -- VBUS
+        surge.N -- GND
+        short: BenchSetting
+        short.A -- VBUS
+        short.B -- CC2
+        load: BenchLoad
+        load.P -- OUT
+        load.N -- GND
+    }
+}

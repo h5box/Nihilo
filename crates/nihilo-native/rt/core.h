@@ -20,6 +20,7 @@
 #include <signal.h>
 
 #include "board.h"
+#include "eye.h"
 #include "nh_acts.h"
 #include "nh_circuit.h"
 #include "nh_flash.h"
@@ -93,6 +94,7 @@ struct nh_part {
     uint16_t width, height; /* 0: nothing is known about a picture */
     uint64_t picture;       /* place of the last one on its tape, counted from 1 */
     nh_time heard;          /* last byte of its console */
+    uint64_t read;          /* which text of a display went to its console last; 0: none */
 };
 
 /* A stimulus: a base and at most one pulse on top. */
@@ -461,6 +463,8 @@ static inline void nh_saw_it(nh_device *d, nh_due due, nh_saw what, int part, in
 
 /* Runs one of them until `stop`. */
 void nh_core_run(nh_device *d, int core, nh_time stop);
+/* Whether something else has its turn before this core, or at the same moment. */
+bool nh_core_lets_by(nh_device *d, int core);
 /* Its chip has lost its supply or got it back: the core stands still. */
 void nh_core_power(nh_device *d, int core);
 /* A core that hung goes on. */

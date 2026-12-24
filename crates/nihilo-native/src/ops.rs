@@ -294,6 +294,9 @@ pub struct Inst {
     /// nothing. For the conditions that an `it` hands out.
     pub context: u8,
     pub table: Option<Table>,
+    /// Cycles on top if it jumps to where it always jumps, see [`InstructionSet::across`]. Set by whoever
+    /// sees that place, 0 from the decoder.
+    pub across: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -368,6 +371,10 @@ pub trait InstructionSet: Send + Sync {
     fn elf(&self) -> (u32, u32);
     /// Of the address of an instruction: 2 or 4.
     fn alignment(&self) -> u32;
+    /// Cycles on top of a jump to an instruction of 4 bytes that begins in the middle of a word.
+    fn across(&self) -> u32 {
+        0
+    }
     /// Files in `rt/` with the functions behind [`Op::Pure`], by name. The translated code includes them
     /// all; each belongs into `aot::FILES`.
     fn headers(&self) -> &'static [&'static str] {
@@ -551,7 +558,7 @@ impl Op {
 
 impl Inst {
     pub fn new(length: u32, class: Class, ops: Vec<Op>) -> Inst {
-        Inst { length, class, ops, context: 0, table: None }
+        Inst { length, class, ops, context: 0, table: None, across: 0 }
     }
     /// What has to hold for it to do anything.
     pub fn guard(&self) -> Option<Condition> {

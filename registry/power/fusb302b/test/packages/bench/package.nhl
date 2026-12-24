@@ -1,0 +1,24 @@
+package "1.0.0"
+brief "What the chip is tried with"
+
+part BenchSetting {
+    class harness
+    brief "Resistor that can be turned"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus kiloohms 10 0..1000 "between the ends"
+    model { resistor r A B ohms 10kohm }
+    behavior "setting.c" { symbol setting }
+}
+
+part BenchSurge {
+    class harness
+    brief "17 V through 0.02 ohm, as from a charger that has failed"
+    pin 1 P passive
+    pin 2 N passive
+    stimulus on 0 0..1 "there"
+    model {
+        supply s FROM N volts 17V ohms 0.01ohm
+        switch in FROM P ron 0.01ohm roff 1e9ohm closed on
+    }
+}

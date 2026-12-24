@@ -1,0 +1,4 @@
+kind = proof
+net = b/VM
+limit = -1V..1V
+why = only the highest voltage is looked for, and nothing is below 0 V

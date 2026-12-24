@@ -603,6 +603,9 @@ impl<'a> Chunk<'a> {
             }
             Op::Pure { to, name, of: [a, b, c] } => self.set(to, &format!("{name}({}, {}, {})", value(a), value(b), value(c)), true),
             Op::Jump { to: Value::Const(to), .. } => format!("{}{}", self.ahead(here.at), self.go(to)),
+            Op::Jump { to, .. } if self.from.about.across > 0 => {
+                format!("pc = {}; left -= nh_across(c, pc) * NH_CYCLE; goto go;", value(to))
+            }
             Op::Jump { to, .. } => format!("pc = {}; goto go;", value(to)),
             Op::Load { ref at, bytes, .. } | Op::Store { ref at, bytes, .. }
                 if self.address(at, known).is_some_and(|a| self.in_ram(a, bytes)) =>

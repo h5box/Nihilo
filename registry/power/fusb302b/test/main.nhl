@@ -1,0 +1,140 @@
+// The maker's circuit, figure 17, with a processor that speaks for the port.
+use passive
+use mcu/ch32v003
+use power/fusb302b
+use bench
+use world/bench-load
+use world/bench-supply
+use world/pd-charger
+use world/terminal
+
+device Fusb302bTest {
+    net VBUS 20V
+    net V3 3.3V
+    net V5 5V
+    net CC1
+    net CC2
+    net INT
+    net ROLE
+    net TERM
+    net GND ground
+
+    u: Fusb302b
+    u.GND -- GND
+    u.VDD -- V3
+    u.VBUS -- VBUS
+    u.CC1 -- CC1
+    u.CC2 -- CC2
+    u.VCONN -- V5
+    u.INT_N -- INT
+    V3 -- r3: Res(4.7k) -- INT
+    V5 -- c2: Cap(10uF, volts: 25V) -- GND
+    VBUS -- c4: Cap(4.7uF, volts: 50V) -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- c3: Cap(100nF) -- GND
+    mcu.i2c(bus) -- u.i2c
+    mcu.uart(serial).tx -- rtx: Res(1k) -- TERM
+    mcu.in(source) -- ROLE
+
+    harness {
+        host: PdCharger(65W)
+        host.VBUS -- VBUS
+        host.GND -- GND
+        host.CC1 -- CC1
+        host.CC2 -- CC2
+        logic: BenchSupply
+        logic.P -- V3
+        logic.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+        role: BenchSupply
+        role.P -- ROLE
+        role.N -- GND
+        device: BenchSetting
+        device.A -- CC2
+        device.B -- GND
+        cable: BenchLoad
+        cable.P -- CC1
+        cable.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- TERM
+    }
+}
+
+// 12 V, and after two seconds all that there is.
+scenario asked for 2.6s {
+    set logic.volts 3.3V
+    set role.volts 0V
+    set device.kiloohms 1000
+    expect term "ready" by 0.1s
+    // Nothing to tell until the charger is seen.
+    expect volts INT 3.2V..3.35V from 50ms to 140ms
+    expect term "attached 3000 mA" by 0.4s
+    expect term "offer 5000 mV 3000 mA" by 0.8s
+    expect term "offer 20000 mV 3250 mA" by 0.8s
+    expect term "has 12000 mV 3000 mA" by 0.8s
+    expect term "has 20000 mV 3250 mA" by 2.5s
+    expect volts VBUS 11.9V..12.05V from 0.9s to 2s
+    expect volts VBUS 19.9V..20.05V from 2.5s
+    expect term never "ERR"
+    expect term never "reset"
+}
+
+// The plug the other way round, pulled out and put in again.
+scenario replugged for 1.9s {
+    set logic.volts 3.3V
+    set role.volts 0V
+    set device.kiloohms 1000
+    set host.flipped 1
+    at 900ms set host.connected 0
+    at 1.2s set host.connected 1
+    expect volts VBUS 11.9V..12.05V from 0.8s to 0.9s
+    expect volts VBUS 11.9V..12.05V from 1.85s
+    expect term "detached" by 1.3s
+    expect term never "ERR"
+}
+
+// A charger that does not speak: 5 V, and what its pull-up allows.
+scenario silent for 800ms {
+    set logic.volts 3.3V
+    set role.volts 0V
+    set device.kiloohms 1000
+    set host.speaks 0
+    expect term "attached 3000 mA" by 0.4s
+    expect term never "has"
+    expect term never "reset"
+    expect volts VBUS 4.9V..5.05V from 0.5s
+}
+
+// As a source: 80 uA through 5.1 kohm are 0.41 V; 100 mA are the limit of VCONN here.
+scenario source for 700ms {
+    set logic.volts 3.3V
+    set role.volts 3.3V
+    set host.connected 0
+    set device.kiloohms 1000
+    at 200ms set device.kiloohms 5.1
+    at 400ms set cable.amps 50mA
+    at 500ms set cable.amps 150mA
+    expect term never "device" to 200ms
+    expect term "device on CC2" by 300ms
+    expect volts CC2 0.39V..0.43V from 300ms
+    expect volts CC1 4.95V..5.01V from 310ms to 500ms
+    expect term "too much out of VCONN" by 510ms
+    expect volts CC1 -20mV..0.1V from 510ms
+}
+
+// Without a supply it still looks like a device to a charger.
+scenario dead for 400ms {
+    set logic.volts 0V
+    set host.speaks 0
+    set role.volts 0V
+    set five.volts 0V
+    set device.kiloohms 1000
+    expect volts CC1 1.5V..1.8V from 50ms
+    expect volts VBUS 4.9V..5.05V from 300ms
+}

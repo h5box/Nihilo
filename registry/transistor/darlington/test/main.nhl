@@ -1,0 +1,121 @@
+// Every channel at once, at the points of the tables: what the switch loses, what the input takes, and that the worst
+// piece still carries what figure 18 of TI's datasheet promises. Then a relay is switched off.
+use transistor/darlington
+use world/bench-supply
+use rig
+
+device Drivers {
+    net V24 24V
+    net GND ground
+    seven: Uln2003a
+    eight: Uln2803a
+    seven.E -- GND
+    seven.COM -- V24
+    eight.GND -- GND
+    eight.COM -- V24
+    harness {
+        main: BenchSupply
+        main.P -- V24
+        main.N -- GND
+        s1: Channel
+        s1.V -- V24
+        s1.GND -- GND
+        s1.B -- seven."1B"
+        s1.C -- seven."1C"
+        s4: Channel
+        s4.V -- V24
+        s4.GND -- GND
+        s4.B -- seven."4B"
+        s4.C -- seven."4C"
+        s7: Channel
+        s7.V -- V24
+        s7.GND -- GND
+        s7.B -- seven."7B"
+        s7.C -- seven."7C"
+        e1: Channel
+        e1.V -- V24
+        e1.GND -- GND
+        e1.B -- eight."1"
+        e1.C -- eight."18"
+        e8: Channel
+        e8.V -- V24
+        e8.GND -- GND
+        e8.B -- eight."8"
+        e8.C -- eight."11"
+        relay: Relay
+        relay.P -- V24
+        relay.M -- seven."2C"
+        drive: Channel
+        drive.V -- V24
+        drive.GND -- GND
+        drive.B -- seven."2B"
+    }
+}
+
+// 0.9 V is typical at 100 mA with 250 uA: 8 % either way.
+scenario loses-with-a-little for 5ms {
+    set main.volts 24V
+    set s1.base 250uA
+    set s1.amps 100mA
+    expect volts seven."1C" 0.828V..0.972V from 2ms
+    set s4.base 250uA
+    set s4.amps 100mA
+    expect volts seven."4C" 0.828V..0.972V from 2ms
+    set s7.base 250uA
+    set s7.amps 100mA
+    expect volts seven."7C" 0.828V..0.972V from 2ms
+    set e1.base 250uA
+    set e1.amps 100mA
+    expect volts eight."18" 0.828V..0.972V from 2ms
+    set e8.base 250uA
+    set e8.amps 100mA
+    expect volts eight."11" 0.828V..0.972V from 2ms
+}
+
+// 1.0 V is typical at 200 mA with 350 uA: 8 % either way.
+scenario loses-with-some for 5ms {
+    set main.volts 24V
+    set s4.base 350uA
+    set s4.amps 200mA
+    expect volts seven."4C" 0.92V..1.08V from 2ms
+    set e1.base 350uA
+    set e1.amps 200mA
+    expect volts eight."18" 0.92V..1.08V from 2ms
+}
+
+// 1.2 V is typical at 350 mA with 500 uA: 8 % either way.
+scenario loses-with-much for 5ms {
+    set main.volts 24V
+    set s4.base 500uA
+    set s4.amps 350mA
+    expect volts seven."4C" 1.104V..1.296V from 2ms
+    set e1.base 500uA
+    set e1.amps 350mA
+    expect volts eight."18" 1.104V..1.296V from 2ms
+}
+
+// The least gain. 2.4 V at the input carry 200 mA, and the output stays below the 2 V that belong to it. At 3.85 V an
+// input takes 0.93 mA, at most 1.35 mA.
+scenario the-worst-piece for 5ms {
+    set main.volts 24V
+    set seven.gain 30
+    set eight.gain 30
+    set s1.held 1
+    set s1.volts 2.4V
+    set s1.amps 200mA
+    expect volts seven."1C" ..2V from 2ms
+    set e1.held 1
+    set e1.volts 2.4V
+    set e1.amps 200mA
+    expect volts eight."18" ..2V from 2ms
+}
+
+// 100 mA in the coil go through the diode to COM when it is switched off: 24 V and one diode.
+scenario lets-go-of-a-relay for 12ms {
+    set main.volts 24V
+    set drive.held 1
+    set drive.volts 5V
+    at 6ms set drive.volts 0V
+    expect volts seven."2C" ..1.1V from 4ms to 6ms
+    expect volts seven."2C" 24.5V..26V from 6.1ms to 6.5ms
+}

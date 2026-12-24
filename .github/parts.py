@@ -110,6 +110,9 @@ def touched(files):
         commands.append(of_program(quick, " --lib --bins"))
     if packages and PACKAGES in programs():
         commands.append(f"NIHILO_PACKAGES={','.join(sorted(packages))} {of_program([PACKAGES])}")
+    # Models are tried on a bench, too, whoever may own it.
+    if packages and "native" not in own and any(f.startswith("registry/") and f.endswith((".c", ".h")) for f in files):
+        commands.append(f"{TEST} -p nihilo-native --test models --test bench_packages{SAY}")
     # The one that reads all packages and all examples of the documents.
     if "lang" not in own and (packages or any(f.startswith(("docs/", "examples/")) for f in files)):
         commands.append(f"{TEST} -p nihilo-lang --test guide{SAY}")

@@ -1,0 +1,10 @@
+package "1.0.0"
+part Bipolar {
+    class transistor
+    brief "An NPN transistor"
+    pin 1 B passive
+    pin 2 E passive
+    pin 3 C passive
+    model { npn q C B E is 1e-14A bf 200 }
+    footprint "F" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm }
+}

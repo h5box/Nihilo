@@ -412,6 +412,9 @@ static void wire_write(nh_part *p, void *state, uint8_t reg, uint32_t value) {
 static void power(nh_part *p, void *state, bool on) {
     chip *s = state;
     s->live = false;
+    static const int DOWN[] = {PULLED_DOWN};
+    for (unsigned i = 0; i < sizeof DOWN / sizeof *DOWN; i++)
+        nh_pull(p, DOWN[i], NH_LOW);
     if (on)
         go_on(p, s);
 }
@@ -433,16 +436,6 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     go_on(p, s);
 }
 
-static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
-    chip *s = state;
-    (void)port;
-    if (!s->live)
-        return;
-    s->w.address = ADDRESS(p);
-    wire_heard(p, &s->w, m, s);
-    go_on(p, s);
-}
-
 static void stimulus(nh_part *p, void *state, int index, double value) {
     (void)index, (void)value;
     go_on(p, state);
@@ -455,5 +448,4 @@ const nh_model tmc220x_model = {
     .wake = wake,
     .edge = edge,
     .stimulus = stimulus,
-    .heard = heard,
 };

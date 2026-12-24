@@ -120,10 +120,13 @@ impl Search<'_> {
             self.patience -= 1;
             let inst = &code.inst;
             let copied = code.copied.and_then(|bits| Some((self.about.memory.ram(at, inst.length)?, bits)));
-            let step = |does| Step { at, inst: inst.clone(), copied, does };
             let mut then = known;
             inst.ops.iter().for_each(|op| then.after(op));
             let to = inst.jump().map(|(to, _)| then.of(to));
+            // Through a register it always jumps there in this loop, and the round is paid for as a whole.
+            let crosses = |to: u32| to % 4 == 2 && insts.get(&to).is_some_and(|c| c.inst.length == 4);
+            let across = if to.flatten().is_some_and(crosses) { self.about.across } else { 0 };
+            let step = |does| Step { at, inst: Inst { across, ..inst.clone() }, copied, does };
             if at == self.last {
                 self.way.push(step(true));
                 self.found = (to == Some(Some(self.head))).then(|| self.way.clone()).or(self.found.take());

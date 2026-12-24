@@ -89,13 +89,23 @@ pub fn contact(m: &Machine, (unit, part): (UnitId, PartId), pin: usize) -> Strin
 impl Wiring {
     /// `without` this wire of this cable.
     pub fn new(m: &Machine, without: Option<(usize, usize)>) -> Wiring {
+        Wiring::with(m, |cable, wire| without != Some((cable, wire)), None)
+    }
+
+    /// With these wires, and two of a cable that touch each other.
+    pub fn with(m: &Machine, there: impl Fn(usize, usize) -> bool, touch: Option<(usize, usize, usize)>) -> Wiring {
         let mut groups: Vec<BTreeSet<Place>> = Vec::new();
         for (i, c) in m.cables.iter().enumerate() {
-            for (_, w) in c.wires.iter().enumerate().filter(|(k, _)| without != Some((i, *k))) {
-                let [Some(a), Some(b)] = ends_of(m, c, w) else { continue };
-                let mut one = BTreeSet::from([a, b]);
+            let wires = (0..c.wires.len()).filter(|k| there(i, *k)).map(|k| [k, k]);
+            for pair in wires.chain(touch.filter(|t| t.0 == i).map(|t| [t.1, t.2])) {
+                let ends: Vec<Option<Place>> = pair.iter().flat_map(|k| ends_of(m, c, &c.wires[*k])).collect();
+                let mut one: BTreeSet<Place> = ends.iter().flatten().copied().collect();
+                // A wire that ends at a contact with nothing on it joins nothing.
+                if pair[0] == pair[1] && ends.contains(&None) || one.is_empty() {
+                    continue;
+                }
                 groups.retain(|g| {
-                    let joined = g.contains(&a) || g.contains(&b);
+                    let joined = !g.is_disjoint(&one);
                     if joined {
                         one.extend(g.iter().copied());
                     }
