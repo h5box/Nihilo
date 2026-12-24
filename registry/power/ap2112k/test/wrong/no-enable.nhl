@@ -1,0 +1,20 @@
+// C001
+// The enable input has a weak pull-down inside: left open, the regulator stays off.
+use power/ap2112k
+use world/bench-supply
+
+device NoEnable {
+    net VIN 5V
+    net VOUT 3.3V
+    net GND ground
+    reg: Ap2112k33
+    reg.VIN -- VIN
+    reg.GND -- GND
+    reg.VOUT -- VOUT
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}
