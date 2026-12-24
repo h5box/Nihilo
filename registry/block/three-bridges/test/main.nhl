@@ -1,0 +1,190 @@
+use passive
+use block/three-bridges
+use connector/amass
+use connector/jst-xh
+use world/bench-supply
+use world/bench-touch
+use bench/motor
+
+device ThreeBridgesTest {
+    net VIN 24V amps 10A
+    net V3V3 3.3V
+    net GND ground amps 10A
+    net U amps 10A
+    net V amps 10A
+    net W amps 10A
+    net FAULT
+    net AMPS_U
+    net AMPS_V
+    net AMPS_W
+    plug: Xt30Plug
+    plug.PLUS -- VIN
+    plug.MINUS -- GND
+    out_1: Xt30Plug
+    out_1.PLUS -- U
+    out_1.MINUS -- V
+    out_2: Xt30Plug
+    out_2.PLUS -- W
+    out_2.MINUS -- GND
+    x: ThreeBridges
+    x.vin -- VIN
+    x.logic -- V3V3
+    x.gnd -- GND
+    x.u -- U
+    x.v -- V
+    x.w -- W
+    x.fault -- FAULT
+    x.amps_u -- AMPS_U
+    x.amps_v -- AMPS_V
+    x.amps_w -- AMPS_W
+    orders: Xh4
+    orders.P1 -- x.u_high
+    orders.P2 -- x.u_low
+    orders.P3 -- x.v_high
+    orders.P4 -- x.v_low
+    more: Xh4
+    more.P1 -- x.w_high
+    more.P2 -- x.w_low
+    more.P3 -- x.enable
+    more.P4 -- x.zero
+    tells: Xh4
+    tells.P1 -- FAULT
+    tells.P2 -- AMPS_U
+    tells.P3 -- AMPS_V
+    tells.P4 -- AMPS_W
+    small: Xh2
+    small.P1 -- V3V3
+    small.P2 -- GND
+    harness {
+        supply: Cable
+        supply.P -- plug.PLUS
+        supply.N -- plug.MINUS
+        logic: BenchSupply
+        logic.P -- small.P1
+        logic.N -- small.P2
+        cmd: Commander
+        cmd.VCC -- V3V3
+        cmd.GND -- GND
+        cmd.INHA -- orders.P1
+        cmd.INLA -- orders.P2
+        cmd.INHB -- orders.P3
+        cmd.INLB -- orders.P4
+        cmd.INHC -- more.P1
+        cmd.INLC -- more.P2
+        cmd.ENABLE -- more.P3
+        motor: Windings
+        motor.U -- out_1.PLUS
+        motor.V -- out_1.MINUS
+        motor.W -- out_2.PLUS
+        across: Fault
+        across.A -- out_1.PLUS
+        across.B -- out_1.MINUS
+        low: Fault
+        low.A -- out_1.PLUS
+        low.B -- GND
+        high: Fault
+        high.A -- out_1.PLUS
+        high.B -- VIN
+    }
+    board { size 90mm x 80mm; layers 4; place plug edge top; place out_1 edge right; place out_2 edge right; place orders edge left; place more edge left; place tells edge bottom; place small edge bottom }
+}
+
+// 20 % between u and the other two at 24 V: 4.8 V over 0.45 ohm and the bridge, 10 A; at 12 V 40 %, at 28 V 17 %.
+scenario works for 24ms {
+    set logic.volts 3.3V
+    set supply.volts 12V
+    set cmd.enable 1
+    at 2ms { set cmd.run 1; set cmd.duty-a 70%; set cmd.duty-b 30%; set cmd.duty-c 30% }
+    expect current motor 9A..11.5A from 6ms to 12ms
+    at 12ms { set supply.volts 28V over 1ms; set cmd.duty-a 58.5%; set cmd.duty-b 41.5%; set cmd.duty-c 41.5% }
+    expect current motor 9A..11.5A from 18ms
+    expect volts FAULT 3.2V..3.4V from 2ms
+}
+
+// The faults come at 28 V and 10 A on a wire of 1 uH, and stay for eight tries.
+scenario phases-touch for 60ms {
+    set logic.volts 3.3V
+    set supply.volts 28V
+    set cmd.enable 1
+    at 2ms { set cmd.run 1; set cmd.duty-a 58.5%; set cmd.duty-b 41.5%; set cmd.duty-c 41.5% }
+    at 8ms set across.closed 1
+    at 40ms set across.closed 0
+    expect volts FAULT 0V..0.1V from 8.1ms to 12ms
+    expect volts VIN 10V..40V from 1ms
+    expect volts FAULT 3.2V..3.4V from 46ms
+    expect current motor 9A..11.5A from 52ms
+}
+
+// Past the shunts: the driver sees it across the upper transistor.
+scenario phase-on-ground for 60ms {
+    set logic.volts 3.3V
+    set supply.volts 28V
+    set cmd.enable 1
+    at 2ms { set cmd.run 1; set cmd.duty-a 58.5%; set cmd.duty-b 41.5%; set cmd.duty-c 41.5% }
+    at 8ms set low.closed 1
+    at 40ms set low.closed 0
+    expect volts FAULT 0V..0.1V from 8.1ms to 12ms
+    expect volts VIN 10V..40V from 1ms
+    expect volts FAULT 3.2V..3.4V from 46ms
+    expect current motor 9A..11.5A from 52ms
+}
+
+// Across the lower one.
+scenario phase-on-supply for 60ms {
+    set logic.volts 3.3V
+    set supply.volts 28V
+    set cmd.enable 1
+    at 2ms { set cmd.run 1; set cmd.duty-a 58.5%; set cmd.duty-b 41.5%; set cmd.duty-c 41.5% }
+    at 8ms set high.closed 1
+    at 40ms set high.closed 0
+    expect volts FAULT 0V..0.1V from 8.1ms to 12ms
+    expect volts VIN 10V..40V from 1ms
+    expect volts FAULT 3.2V..3.4V from 46ms
+    expect current motor 9A..11.5A from 52ms
+}
+
+// In the middle of the lower transistors' time: 9.7 A come up through that of u, half of it goes down through that of v.
+// 2 mohm and 20 V/V make 40 mV of each ampere beside 1.65 V.
+scenario tells-its-currents for 12ms {
+    set logic.volts 3.3V
+    set supply.volts 28V
+    set cmd.enable 1
+    at 2ms { set cmd.run 1; set cmd.duty-a 58.5%; set cmd.duty-b 41.5%; set cmd.duty-c 41.5% }
+    expect volts AMPS_U 1.99V..2.1V from 10ms to 10.001ms
+    expect volts AMPS_V 1.42V..1.48V from 10ms to 10.001ms
+    expect volts AMPS_W 1.42V..1.48V from 10ms to 10.001ms
+}
+
+// All six off at 10 A: the coils give their current back into the supply. `fault` tells the timer at once.
+scenario lets-go for 12ms {
+    set logic.volts 3.3V
+    set supply.volts 28V
+    set cmd.enable 1
+    at 2ms { set cmd.run 1; set cmd.duty-a 58.5%; set cmd.duty-b 41.5%; set cmd.duty-c 41.5% }
+    at 8ms { set cmd.enable 0; set cmd.run 0 }
+    expect current motor 0A..10mA from 9ms
+    expect volts FAULT 0V..0.8V from 8.002ms
+    expect volts VIN 25V..32V from 1ms
+}
+
+scenario starts-shorted for 12ms {
+    set logic.volts 3.3V
+    set supply.volts 28V
+    set across.closed 1
+    set cmd.enable 1
+    at 2ms { set cmd.run 1; set cmd.duty-a 58.5%; set cmd.duty-b 41.5%; set cmd.duty-c 41.5% }
+    expect volts FAULT 0V..0.1V from 2.2ms to 5ms
+    expect volts VIN 10V..40V from 1ms
+}
+
+// Pulled out at 10 A and pushed in again.
+scenario unplugged for 26ms {
+    set logic.volts 3.3V
+    set supply.volts 28V
+    set cmd.enable 1
+    at 2ms { set cmd.run 1; set cmd.duty-a 58.5%; set cmd.duty-b 41.5%; set cmd.duty-c 41.5% }
+    at 8ms set supply.plugged 0
+    at 14ms set supply.plugged 1
+    expect volts VIN -0.3V..45V
+    expect current motor 9A..11.5A from 24ms
+}

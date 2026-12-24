@@ -53,6 +53,7 @@ device ShaftEncoderTest {
     clamp.REF -- V3V3
     clamp.IO1 -- SDA
     clamp.IO2 -- SCL
+    clamp.IO3 -- TERM
     mcu.uart(serial).tx -- SAYS -- r_says: Res(10k) -- TERM
     VIN -- d: B5819w -- FED
     down: L78m05

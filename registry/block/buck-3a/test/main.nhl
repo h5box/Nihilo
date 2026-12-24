@@ -56,6 +56,19 @@ device Buck3aTest {
     board { size 100mm x 90mm; layers 4; test-points none; place plug edge left; place out5 edge right; place out12 edge right }
 }
 
+// What any device behind it relies on; the exact figures are below.
+scenario works for 20ms {
+    set s.volts 24V
+    set stop.volts 3.3V
+    set l5.amps 1A
+    set l12.amps 1A
+    expect volts V5 4.75V..5.25V from 15ms
+    expect volts V12 11V..13V from 15ms
+    expect volts GOOD5 4.5V..5.3V from 15ms
+    expect volts GOOD12 4.5V..5.3V from 15ms
+    expect volts VIN 20V..28V from 15ms
+}
+
 // 3 A at 24 V. Figure 9-7 of the datasheet has 91 % for 5 V with 20 mohm in the coil; the 48 mohm more of this one cost
 // another 0.43 W, so 88.7 % and 705 mA.
 scenario full for 30ms {
