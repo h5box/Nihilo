@@ -346,7 +346,7 @@ seven bits and all its edges on the wires; being a target, ten bits, the general
 How long SPI raises its select line between two words, and when I2C counts a bus as free, are estimates.
 The I2C of hal.h works the pins by software and leaves the units alone: they cannot send an address without data nor free a bus that a
 target holds. A program with the SDK of the maker reads a thermometer and the identity of a flash memory through the units.
-PIO executes to a cycle what the manual says, with the synchronisers of its inputs. An instruction that is reserved, or undefined for
+hal_pulses() for lamps is a program for PIO2, written anew for each call. PIO executes to a cycle what the manual says, with the synchronisers of its inputs. An instruction that is reserved, or undefined for
 the way its FIFO is joined, is reported and does nothing. The manual leaves open when a restarted divider ticks first (here: at once),
 when a forced instruction that stalls is tried again (with the ticks of the divider), whether a stalled
 instruction asserts its side-set again (no), and whether a PULL takes a word when the OSR is partly empty and autopull is on (yes). Programs of the maker's assembler, with

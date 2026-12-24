@@ -742,8 +742,10 @@ typedef struct {
 
 static int random_from;
 static void random_wire(void *arg) {
+    static const int pins[RANDOM_PINS] = {PIN_GPIO0, PIN_GPIO1, PIN_GPIO2, PIN_GPIO3,
+                                          PIN_GPIO4, PIN_GPIO5, PIN_GPIO6, PIN_GPIO7};
     uintptr_t what = (uintptr_t)arg;
-    bench_wire(b, PIN_GPIO0 + (int)(what >> 1), what & 1 ? NH_HIGH : NH_LOW);
+    bench_wire(b, pins[what >> 1], what & 1 ? NH_HIGH : NH_LOW);
 }
 
 static seen_state random_run(uint32_t seed, bool watched, nh_time *edges_at, int *edges_of) {

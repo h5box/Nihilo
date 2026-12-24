@@ -16,6 +16,10 @@
  * PWM: changes take effect when the running period ends. 9 Hz to 75 MHz; a call with less does nothing. The
  * pins 2n and 2n + 1 belong to one slice, and so do 16 pins higher: they have one frequency, that of the last call.
  *
+ * Pulses: on every pin, with periods from 800 ns to 100 ms and pulses from 7 ns to 40 ns less than the period. Times
+ * are right to 7 ns if the shorter pulse is not longer than 6.8 us, otherwise to 1/1000 of that. An interrupt may
+ * take as long as 100 pulses. PIO2 belongs to it; other outputs of the slice go on meanwhile.
+ *
  * ADC: 12 bits, GPIO26 to GPIO29. The chip has no reference beside its supply ADC_AVDD, so there is no
  * hal_supply_mv().
  *
@@ -38,8 +42,7 @@
  * number of the chip. The pull-up stands whether the cable has its 5 V or not: a device with a supply of its own
  * that must not feed a computer that is off calls hal_usb_init() once it sees them.
  *
- * Without drivers so far: USB as a host, PIO, DMA, hal_pulses(). A program works PIO and DMA by their registers;
- * one that calls hal_pulses() is not linked.
+ * Without drivers so far: USB as a host, PIO, DMA. A program works the last two by their registers.
  */
 #ifndef HAL_MCU_H
 #define HAL_MCU_H
@@ -49,6 +52,7 @@
 #define HAL_UART_BUFFER 256
 
 #define HAL_HAS_TIMER
+#define HAL_HAS_PULSES
 #define HAL_HAS_SPI
 #define HAL_HAS_STORE
 #define HAL_HAS_USB
