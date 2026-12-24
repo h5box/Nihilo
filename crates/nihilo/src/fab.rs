@@ -287,6 +287,9 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
             p.add(&format!("mechanics/solids/{name}"), &what, bytes);
         }
     }
+    for a in &s.assembled {
+        p.add(&format!("mechanics/solids/{}.md", a.name), "how it is put together, and of what", solids::sheet(a).into_bytes());
+    }
     for f in &r.firmware {
         let name = firmware_name(d, f.chip);
         let elf = std::fs::read(&f.elf).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", f.elf.display())))?;

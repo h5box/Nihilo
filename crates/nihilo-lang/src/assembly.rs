@@ -1,0 +1,268 @@
+//! `assembly Drive { .. }`: solids and bought parts, in the order in which somebody puts them together.
+
+use crate::parser::{Arg, Node, StmtKind, Word};
+use crate::read::{Args, quantity, unknown, wrong};
+use crate::solid::{CLASSES, axis, path, point};
+use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, Put, Screws, Step};
+use nihilo_ir::solid::{Form, Pose, SolidSpec, THREADS, Work};
+use nihilo_ir::{Diag, Diags, Span, Unit};
+
+type Read<T> = Result<T, Diag>;
+
+struct Reader<'a> {
+    solids: &'a [SolidSpec],
+    before: &'a [AssemblySpec],
+    out: AssemblySpec,
+}
+
+/// What a name in an assembly leads to.
+enum Found<'a> {
+    Solid(&'a SolidSpec),
+    Assembly(&'a AssemblySpec),
+}
+
+pub(crate) fn assembly(n: &Node, solids: &[SolidSpec], before: &[AssemblySpec], diags: &mut Diags) -> Option<AssemblySpec> {
+    let mut a = Args::new(n);
+    let name = match a.word("a name").and_then(|name| a.done().map(|()| name)) {
+        Ok(name) => name,
+        Err(d) => {
+            diags.push(d);
+            return None;
+        }
+    };
+    if solids.iter().any(|s| s.name == name) || before.iter().any(|s| s.name == name) {
+        diags.push(Diag::error("E041", format!("there is a solid or an assembly {name} already")).at(&n.head.span));
+        return None;
+    }
+    let mut r = Reader { solids, before, out: AssemblySpec { name: name.into(), steps: Vec::new(), span: Some(n.head.span.clone()) } };
+    let errors = diags.0.len();
+    for s in n.block.as_deref().unwrap_or(&[]) {
+        let step = match &s.kind {
+            StmtKind::Node(n) if n.head.text == "put" => r.put(n, &s.span).map(Step::Put),
+            StmtKind::Node(n) if n.head.text == "screws" => r.screws(n, &s.span).map(Step::Screws),
+            StmtKind::Node(n) => Err(unknown(&n.head, "an assembly", &["put", "screws"])),
+            _ => Err(Diag::error("E020", "an assembly has only steps").at(&s.span).help("such as `put Cover at 0mm 0mm 40mm`")),
+        };
+        match step {
+            Ok(step) => r.out.steps.push(step),
+            Err(d) => diags.push(d),
+        }
+    }
+    if diags.0.len() > errors {
+        return None;
+    }
+    if r.out.steps.is_empty() {
+        diags.push(Diag::error("E022", format!("assembly {name} has no steps")).at(&n.head.span).help("begin with `put` and a solid"));
+        return None;
+    }
+    Some(r.out)
+}
+
+fn put_of<'a>(steps: &'a [Step], name: &str) -> Option<&'a Put> {
+    steps.iter().find_map(|s| match s {
+        Step::Put(p) if p.name == name => Some(p),
+        _ => None,
+    })
+}
+
+impl<'a> Reader<'a> {
+    fn named(&self, what: &str) -> Option<Found<'a>> {
+        let solid = self.solids.iter().find(|s| s.name == what).map(Found::Solid);
+        solid.or_else(|| self.before.iter().find(|s| s.name == what).map(Found::Assembly))
+    }
+
+    /// Follows `base.Cover.rim` through assemblies to a solid or the last assembly, and gives what is left of the path.
+    fn follow<'p>(&self, at: &Arg, path: &'p str) -> Read<(Vec<&Put>, Found<'a>, Vec<&'p str>)> {
+        let mut words: Vec<&str> = path.split('.').rev().collect();
+        let (mut puts, mut found): (Vec<&Put>, Option<Found>) = (Vec::new(), None);
+        loop {
+            let steps = match &found {
+                None => &self.out.steps,
+                Some(Found::Assembly(a)) => &a.steps,
+                Some(Found::Solid(_)) => break,
+            };
+            let Some(word) = words.pop() else { break };
+            let next = put_of(steps, word).and_then(|p| Some((p, self.named(&p.what)?)));
+            let Some((put, what)) = next else {
+                let names: Vec<&str> =
+                    steps.iter().filter_map(|s| if let Step::Put(p) = s { Some(p.name.as_str()) } else { None }).collect();
+                let known = if names.is_empty() { "`put` it first".into() } else { format!("there are {}", names.join(", ")) };
+                return Err(Diag::error("E030", format!("nothing that is called {word} was put here")).at(&at.span).help(known));
+            };
+            puts.push(put);
+            found = Some(what);
+        }
+        words.reverse();
+        // A path has a word at least.
+        found.map(|f| (puts, f, words)).ok_or_else(|| wrong(at, "the name of a part"))
+    }
+
+    fn free(&self, name: &str, at: &Word) -> Read<()> {
+        let taken = self.out.steps.iter().any(|s| match s {
+            Step::Put(p) => p.name == name,
+            Step::Screws(s) => s.name == name,
+        });
+        if taken {
+            return Err(Diag::error("E041", format!("there is a step {name} already"))
+                .at(&at.span)
+                .help("give this one a name of its own: `put Bearing as front ..`"));
+        }
+        Ok(())
+    }
+
+    /// `put Bearing as front ring 3 across 40mm at 0mm 0mm 12mm along x turn z 30deg on Plate from back z pressed 0.02mm`
+    fn put(&self, n: &Node, span: &Span) -> Read<Put> {
+        let mut a = Args::new(n);
+        let at = a.next("a solid or an assembly")?;
+        let what = at.word().ok_or_else(|| wrong(at, "a solid or an assembly"))?;
+        if self.named(what).is_none() {
+            let names: Vec<&str> = self.solids.iter().map(|s| s.name.as_str()).chain(self.before.iter().map(|s| s.name.as_str())).collect();
+            return Err(Diag::error("E030", format!("no solid and no assembly before this one is called {what}"))
+                .at(&at.span)
+                .help(format!("there are {}", names.join(", "))));
+        }
+        let mut put =
+            Put { name: what.into(), what: what.into(), places: Vec::new(), from: (2, true), fast: Fast::Loose, span: Some(span.clone()) };
+        let mut pattern = vec![[0.0, 0.0]];
+        let (mut middles, mut turn, mut outer) = (Vec::new(), Pose::default(), Pose::default());
+        while let Some(at) = a.peek() {
+            match at.word() {
+                Some("as") => {
+                    a.eat("as");
+                    put.name = a.word("a name")?.into();
+                }
+                Some("ring") => {
+                    a.eat("ring");
+                    let count = a.some("how many")?;
+                    a.expect("across")?;
+                    let across = a.size()?;
+                    let start = if a.eat("start") { quantity(a.next("an angle")?, Unit::Degree)? } else { 0.0 };
+                    if count > 1000 {
+                        return Err(Diag::error("E021", "more than 1000 places").at(&at.span));
+                    }
+                    let angle = |i: u32| (start + 360.0 * f64::from(i) / f64::from(count)).to_radians();
+                    pattern = (0..count).map(|i| [across / 2.0 * angle(i).cos(), across / 2.0 * angle(i).sin()]).collect();
+                }
+                Some("at") => {
+                    a.eat("at");
+                    middles.push(point(&mut a)?);
+                    while a.peek().is_some_and(|p| p.num().is_some()) {
+                        middles.push(point(&mut a)?);
+                    }
+                }
+                Some("along") => {
+                    a.eat("along");
+                    let (axis, forwards) = axis(&mut a)?;
+                    turn = Pose::facing(axis, forwards);
+                }
+                Some("turn") => {
+                    a.eat("turn");
+                    let (axis, forwards) = axis(&mut a)?;
+                    let mut about = [0.0; 3];
+                    about[axis] = if forwards { 1.0 } else { -1.0 };
+                    turn = turn.turned(about, quantity(a.next("an angle")?, Unit::Degree)?);
+                }
+                Some("on") => {
+                    a.eat("on");
+                    let at = a.next("what it is measured from")?;
+                    let name = path(at).ok_or_else(|| wrong(at, "the name of a part put before"))?;
+                    let (puts, _, rest) = self.follow(at, &name)?;
+                    if let Some(more) = rest.first() {
+                        return Err(Diag::error(
+                            "E021",
+                            format!("{more} is inside of a solid; a place is measured from the axes of a whole one"),
+                        )
+                        .at(&at.span));
+                    }
+                    for p in puts.iter().rev() {
+                        let [one] = p.places[..] else {
+                            return Err(Diag::error("E021", format!("{} stands at {} places", p.name, p.places.len()))
+                                .at(&at.span)
+                                .help("measure from something that is there once"));
+                        };
+                        outer = outer.then(&one);
+                    }
+                }
+                Some("from") => {
+                    a.eat("from");
+                    put.from = axis(&mut a)?;
+                }
+                Some("glued") => {
+                    a.eat("glued");
+                    put.fast = Fast::Glued;
+                }
+                Some("pressed") => {
+                    a.eat("pressed");
+                    let size = a.peek().is_some_and(|p| p.num().is_some());
+                    put.fast = Fast::Pressed { over_mm: if size { a.gap()? } else { 0.0 } };
+                }
+                _ => {
+                    return Err(wrong(at, "how it is put").help("known are as, ring, at, along, turn, on, from, glued and pressed"));
+                }
+            }
+        }
+        a.done()?;
+        self.free(&put.name, &n.head)?;
+        if middles.is_empty() {
+            middles.push([0.0; 3]);
+        }
+        let one = |m: &[f64; 3], [x, y]: [f64; 2]| Pose { at_mm: Pose { at_mm: *m, ..turn }.point([x, y, 0.0]), ..turn }.then(&outer);
+        put.places = middles.iter().flat_map(|m| pattern.iter().map(move |p| one(m, *p))).collect();
+        Ok(put)
+    }
+
+    /// `screws rim "M3" 16mm [button] ["8.8"] in Plate.rim [back]`
+    fn screws(&self, n: &Node, span: &Span) -> Read<Screws> {
+        let mut a = Args::new(n);
+        let name = a.word("a name")?;
+        let at = a.next("a screw in quotes")?;
+        let wide = at.str().and_then(|w| w.strip_prefix('M')).and_then(|w| w.parse::<f64>().ok());
+        let wide_mm = wide.filter(|w| THREADS.iter().any(|t| t.wide_mm == *w)).ok_or_else(|| {
+            let known: Vec<String> = THREADS.iter().map(|t| format!("\"M{}\"", t.wide_mm)).collect();
+            wrong(at, "a screw in quotes").help(format!("one of {}", known.join(", ")))
+        })?;
+        let long_mm = a.size()?;
+        let at = a.peek();
+        let (button, tapping) = (a.eat("button"), a.eat("tapping"));
+        if (button && wide_mm < 3.0) || (tapping && wide_mm > 4.0) {
+            return Err(Diag::error("E021", format!("there are no such screws M{wide_mm}"))
+                .at_opt(at.map(|a| &a.span))
+                .help("`button` begins with \"M3\", `tapping` ends with \"M4\""));
+        }
+        let class = match a.peek().filter(|_| !tapping).and_then(|c| Some((c, c.str()?))) {
+            None => CLASSES[0],
+            Some((at, class)) => {
+                a.next("a class")?;
+                CLASSES.into_iter().find(|c| *c == class).ok_or_else(|| {
+                    wrong(at, "the class of the screws in quotes")
+                        .help(format!("one of {}; it stands on the head", CLASSES.map(|c| format!("{c:?}")).join(", ")))
+                })?
+            }
+        };
+        let kind = match (button, tapping) {
+            (true, _) => Kind::Button(class.into()),
+            (_, true) => Kind::Tapping,
+            _ => Kind::Socket(class.into()),
+        };
+        a.expect("in")?;
+        let at = a.next("a hole of a part")?;
+        let full = path(at).ok_or_else(|| wrong(at, "a hole of a part").help("for example `Cover.rim`"))?;
+        let back = a.eat("back");
+        a.done()?;
+        self.free(name, &n.head)?;
+        let (_, found, rest) = self.follow(at, &full)?;
+        let hole = rest.join(".");
+        let Found::Solid(solid) = found else {
+            return Err(Diag::error("E021", format!("{full} is an assembly, and no hole")).at(&at.span).help("go on to a solid in it"));
+        };
+        let round = |w: &Work| matches!(w, Work::Cut { form: Form::Cylinder { .. } | Form::Turned { .. }, .. });
+        if !solid.features.iter().any(|f| f.name == hole && round(&f.work)) {
+            let holes: Vec<&str> = solid.features.iter().filter(|f| round(&f.work)).map(|f| f.name.as_str()).collect();
+            let known = if holes.is_empty() { "it has none: add a `hole`".into() } else { format!("its holes are {}", holes.join(", ")) };
+            return Err(Diag::error("E030", format!("{} has no hole {hole}", solid.name)).at(&at.span).help(known));
+        }
+        // What is left when the hole is taken away.
+        let part = full.strip_suffix(&hole).unwrap_or(&full).trim_end_matches('.').to_string();
+        Ok(Screws { name: name.into(), wide_mm, long_mm, kind, part, hole, back, span: Some(span.clone()) })
+    }
+}

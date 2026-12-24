@@ -409,6 +409,53 @@ device: `use gear/cycloid-mj5208` brings a whole drive with its housing.
 has a `mount`: `motor: Motor { in wall.left at 20mm 36mm turn 45deg }`. Its features are called
 `motor.screws` and the like.
 
+### Putting it together
+
+A solid with `bought "bearing 61811-2Z" 81g` is not made: it stands for something that comes finished, as far as other
+parts meet it, and weighs what you say. `assembly` puts solids together, in the order in which somebody does it:
+
+```
+solid Box {
+    material "6061"; made milled
+    box body 60mm x 60mm x 30mm
+    hole room 40mm in body.top depth 20mm
+    hole screws 3.3mm in body.top depth 12mm grid 2 x 2 by 48mm x 48mm // as wide as the drill for the thread
+}
+solid Bearing { bought "bush 20 x 40 x 20" 100g; cylinder rings 40mm x 20mm; cut cylinder bore 20mm x 20mm }
+solid Lid {
+    material "6061"; made milled
+    box plate 60mm x 60mm x 6mm
+    hole eye 30mm in plate.top through
+    hole screws 4.5mm in plate.top through head 8mm depth 4.4mm grid 2 x 2 by 48mm x 48mm
+}
+assembly Hub {
+    put Box
+    put Bearing at 0mm 0mm 10mm
+    put Lid at 0mm 0mm 30mm
+    screws lid "M4" 12mm in Lid.screws
+}
+assembly Pair {
+    put Hub as left
+    put Hub as right at 80mm 0mm 0mm along x turn x 90deg on left.Box from x glued
+}
+```
+
+**`put`** takes a solid or an assembly that stands before this one. `as` gives it a name of its own, `at`, `along` and `turn` place it as they do a
+form in a solid, `ring 8 across 99mm start 11deg` puts eight on a circle, and `on left.Box` measures from the axes of something that is
+there. It moves in along a straight line from above, or `from x`, `from back z` and the like, in the axes of the assembly.
+`glued` and `pressed` say how it stays without screws, `pressed 0.02mm` also by how much it is too large for its seat.
+
+**`screws`** puts one into every place of a hole, head where the hole begins, or with `back` at its other end:
+`screws lid "M4" 12mm "10.9" in Lid.screws`. The class is 8.8 unless you say so. In a hole with a `cone` they are countersunk (ISO 10642), otherwise
+they have a socket head (ISO 4762) or behind the length `button` a low round one (ISO 7380-1). `tapping` makes them screws of that size for
+plastic. A countersunk screw is as long as it is with its head. Draw the hole for a thread as wide as its core; a nut or an insert is
+a solid that was bought.
+
+`check` and `solids` go through the steps. Whatever would be in something else or finds its way barred is `M009`; screws
+that are too long or too short, that hit nothing with a thread, or that no key can reach are `M010`; what nothing holds is `M011`. You
+get the steps in words, with what each part comes to rest on and how deep every screw goes, the mass and inertia of all, and the lists of what to make and what
+to buy: `solids` and `fab` write them to `Hub.md`.
+
 ### Gears
 
 `gear` holds the numbers of a cycloidal gear once, and solids take from it what has to fit:

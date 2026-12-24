@@ -1106,6 +1106,30 @@ said on which side the other part lies.
 As a warning also when nothing can be said: one screw alone lets the solid turn and a single row lets it tip, unless the load goes through
 their middle; the feature is no round hole, or the screw does not go through it.
 
+### M009 - A part does not get to its place
+
+In a step of an `assembly` a part would stand in another one, or something is in its way there. The message says which two, and how deep they
+are in one another along the way it comes. Up to 0.03 mm count as touching. Put it `at` another place, make room, change the order of
+the steps, or say from which side it comes: `from x`, `from back z`. A part that is meant to be larger than its seat is
+`pressed 0.02mm`.
+
+Lines about half a millimetre apart look for that, and closer ones for small parts: a corner that is thinner may slip through. Only straight ways
+are known. What has to be turned or tilted in cannot be said.
+
+### M010 - Screws do not fit
+
+In a step of an `assembly` the screws meet something before their heads sit, find no thread, cut into the part that they should pull, do not fit
+with their heads, or cannot be reached: the screw needs its own length above its hole, and its key the length of the short arm (ISO 2936). As a warning
+they sit less deep than a thin nut is high (0.55 of their width, for plastic 1.5), or pull across a gap at what rests on nothing.
+
+A thread is where a hole is narrower than the screw and as wide as its core at least: 3.3 mm for M4. In a nut or an insert that
+means the bore of the solid that stands for it.
+
+### M011 - Nothing holds a part
+
+At the end of an `assembly` a part can leave the way it came: no screw goes through it and nothing stands before it. Add `screws`, or say that it is
+`glued` or `pressed`. The part that was there first is not asked, and nobody looks at the other directions.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in

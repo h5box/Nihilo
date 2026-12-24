@@ -384,6 +384,7 @@ const WITH_BLOCK: &[&str] = &[
     "mcu",
     "footprint",
     "solid",
+    "assembly",
     "mount",
     "turned",
     "machine",

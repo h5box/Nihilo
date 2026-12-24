@@ -570,6 +570,8 @@ impl Solid {
 }
 /// What each load of the source does, and M007 where it is too much.
 pub fn strength(spec: &SolidSpec, solid: &Solid) -> Result<(Vec<Holds>, Diags), Diag>;
+/// The steps of each assembly in words, its mass and lists, and M009 to M011 where it does not go together.
+pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)]) -> (Vec<Assembled>, Diags);
 
 // nihilo-physics
 /// The heat of every part in the scenario that heats it most.
@@ -690,6 +692,9 @@ stays beside them, and `judge` unfolds the sheet with it.
 only what lies in the solid counts, summed up along rays (the finite cell method). A box around the worst places
 is solved again in finer cells, twice, with the movements of the coarser grid at its sides; what the last step
 changes tells whether the stress has settled.
+`nihilo_solid::assemble` goes through the steps of an `assembly` with rays along the way that a part comes: what they see of the part must not be
+in or below what they see of the rest. A hit counts only if its neighbours 0.03 mm to each side hit as well, or every shaft would
+jam in its bore. A screw is asked on circles around its axis: its core must be free, its flanks must bite, its head and key need air.
 `nihilo_ir::gear` holds the law of cycloidal gears: one set of numbers gives the outline of the
 disc, as arcs within 0.001 mm of the true curve, and the cuts in all that touches it.
 

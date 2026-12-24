@@ -10,6 +10,7 @@ use nihilo_lab::kept::{self, Kept};
 use nihilo_lab::{RedteamOptions, Watch, play};
 use nihilo_lang::{Project, closest};
 use nihilo_native::{Firmware, Image, RunOptions, build_firmware, build_with};
+use nihilo_solid::Assembled;
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::path::{Path, PathBuf};
@@ -20,6 +21,7 @@ pub struct Sound {
     pub project: Project,
     pub design: Design,
     pub solids: Vec<Made>,
+    pub assembled: Vec<Assembled>,
     /// Warnings.
     pub diags: Diags,
     sources: BTreeMap<String, String>,
@@ -35,6 +37,8 @@ pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
     let (solids, unmade) = solids::made(&compiled.solids);
     diags.extend(unmade);
     diags.extend(solids::gears(&compiled.gears, &compiled.solids).2);
+    let (assembled, wrong) = solids::assembled(&compiled.assemblies, &solids);
+    diags.extend(wrong);
     // What updates the lock file is said, all other notes are for `check`.
     diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
     let design = match compiled.design {
@@ -45,7 +49,7 @@ pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
         project.lock = compiled.lock;
         save_lock(&project)?;
     }
-    Ok(Ok(Sound { project, design, solids, diags, sources }))
+    Ok(Ok(Sound { project, design, solids, assembled, diags, sources }))
 }
 
 impl Sound {
@@ -298,6 +302,7 @@ mod tests {
                 project: project.clone(),
                 design: design.clone(),
                 solids: Vec::new(),
+                assembled: Vec::new(),
                 diags: Diags(said.into()),
                 sources: BTreeMap::new(),
             };

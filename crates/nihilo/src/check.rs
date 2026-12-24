@@ -37,6 +37,8 @@ impl Check {
         diags.extend(unmade);
         let (gears, gear_numbers, weak) = solids::gears(&compiled.gears, &compiled.solids);
         diags.extend(weak);
+        let (together, wrong) = solids::assembled(&compiled.assemblies, &solids);
+        diags.extend(wrong);
 
         if project.lock != compiled.lock && !diags.has_errors() {
             if self.locked {
@@ -53,6 +55,7 @@ impl Check {
         let mut text = summary(d);
         text.push_str(&solids::list(&solids));
         text.push_str(&gears);
+        text.push_str(&solids::steps(&together));
         for n in &d.notes {
             let _ = writeln!(text, "  {} {}", n.code, n.message);
         }
@@ -69,6 +72,7 @@ impl Check {
             "added": d.notes,
             "solids": solids::numbers(&solids),
             "gears": gear_numbers,
+            "assemblies": solids::assembled_numbers(&together),
         });
         if self.netlist {
             result["netlist"] = netlist_json(d);

@@ -1,4 +1,5 @@
 package "0.2.0"
+use gear/cycloid-mj5208
 brief "Links of an arm: three drives gear/cycloid-mj5208 and a wrist of three servos STS3215"
 
 // From axis to axis: shoulder 120 mm elbow 120 mm wrist 59.5 mm wrist 60.2 mm flange. The first three axes of the
@@ -20,12 +21,15 @@ brief "Links of an arm: three drives gear/cycloid-mj5208 and a wrist of three se
 // The loads: a drive weighs 1.7 kg; with forearm, wrist and 0.5 kg in the hand 2.7 kg hang at the elbow, and 1 kg at
 // the wrist. Twice that, for getting under way, is an estimate. 8 Nm are the most that a drive gives, 3 Nm a servo.
 
+// `assembly Arm` tells the order. The discs at the back of the servos are held by a screw that looks out of them: take it out
+// before a fork goes over the disc, and put it in again through the hole in the fork.
+
 // Stretched out level the arm asks 2.8 Nm of the shoulder; the 3.7 Nm that the motor can give for long leave 0.24 kg
 // at the flange, 0.5 kg ask 4.6 Nm and are for a short while.
 
 // The foot stands on a table and holds the drive of the base upright by its back; the stand turns on that drive and holds
 // the one of the shoulder, whose axis is 74 mm above the lower end of its boss;
-// six M4 x 20 hold it. Both take the eight screws of the back plate:
+// six M4 x 20 hold it. Both take the four holes that the back plate leaves for them:
 // M3 x 16 in the foot, M3 x 20 in the stand, whose heads are reached before the boards go in. Their loads are those of the
 // arm above, twice for getting under way.
 
@@ -37,7 +41,7 @@ solid Foot {
     cut cylinder eye 88mm x 6mm at 0mm 0mm 28mm
     cut plate cables 70mm at 0mm 40mm 15mm along y { circle 12mm at -8mm 3mm; circle 12mm at 8mm 3mm }
     hole table 6.5mm in flange.top through ring 4 across 138mm start 45deg
-    hole rim 3.4mm in wall.top through ring 8 across 99mm
+    hole rim 3.4mm in wall.top through ring 4 across 99mm start 45deg
     round root 3mm wall.side flange.top
     hold table
     load turn 8Nm along z on rim
@@ -74,7 +78,7 @@ solid Stand {
     cut cylinder eye 88mm x 10mm at -54mm 0mm 74mm along x
     hole output 4.5mm in base.top through head 8mm depth 4.4mm ring 6 across 40mm at 0mm 0mm
     hole through 4.5mm in boss.bottom through ring 6 across 40mm
-    hole rim 3.4mm in back.top through ring 8 across 99mm at 0mm 74mm
+    hole rim 3.4mm in back.top through ring 4 across 99mm start 45deg at 0mm 74mm
     hold output with "M4" "8.8" into "6061" 8mm
     load reach 90N along back z on rim
     load reach 8Nm along x on rim
@@ -139,10 +143,10 @@ solid Forearm {
 solid WristNod {
     material "PA12"
     cylinder low 22mm x 3.5mm at 0mm 0mm -22.225mm
-    cylinder high 22mm x 3.5mm at 0mm 0mm 18.725mm
+    cylinder high 22mm x 4mm at 0mm 0mm 18.725mm
     box lower from 0mm -11mm -22.225mm to 24mm 11mm -18.725mm
-    box upper from 0mm -11mm 18.725mm to 24mm 11mm 22.225mm
-    box web from 20mm -15mm -22.225mm to 24mm 18.3mm 22.225mm
+    box upper from 0mm -11mm 18.725mm to 24mm 11mm 22.725mm
+    box web from 20mm -15mm -22.225mm to 24mm 18.3mm 22.725mm
     round crook-low 2.5mm lower.back web.left, lower.front web.left
     round crook-high 2.5mm upper.back web.left, upper.front web.left
     box cheek-low from 24mm -15mm -15.6mm to 54.5mm 18.3mm -12.6mm
@@ -165,12 +169,12 @@ solid WristNod {
 solid WristTurn {
     material "PA12"
     cylinder low 22mm x 3.5mm at 0mm 0mm -22.225mm
-    cylinder high 22mm x 3.5mm at 0mm 0mm 18.725mm
+    cylinder high 22mm x 4mm at 0mm 0mm 18.725mm
     box lower from 0mm -11mm -22.225mm to 25mm 11mm -18.725mm
-    box upper from 0mm -11mm 18.725mm to 25mm 11mm 22.225mm
-    box web from 20mm -13mm -22.225mm to 25mm 37mm 22.225mm
+    box upper from 0mm -11mm 18.725mm to 25mm 11mm 22.725mm
+    box web from 20mm -13mm -22.225mm to 25mm 37mm 22.725mm
     box rib-low from 10mm 0mm -22.225mm to 25mm 37mm -18.725mm
-    box rib-high from 10mm 0mm 18.725mm to 25mm 37mm 22.225mm
+    box rib-high from 10mm 0mm 18.725mm to 25mm 37mm 22.725mm
     round crook-low 4mm lower.back rib-low.left
     round crook-high 4mm upper.back rib-high.left
     cut box label 2.2mm x 10.5mm x 18.5mm at 23.9mm 24.5mm -9.25mm
@@ -184,4 +188,99 @@ solid WristTurn {
     load turn 3Nm along z on case
     load roll 3Nm along x on case
     load push 20N along y on case
+}
+
+// The servo with its shaft on z and the gears up. How long the plugs are and how deep the holes in the case go is an
+// estimate; they are drawn as wide as the core of the screw.
+
+solid Sts3215 {
+    bought "servo STS3215-C018, 12 V, with a disc on both ends" 55g
+    box case from -10.11mm -12.36mm -24.1mm to 35.11mm 12.36mm 4.9mm
+    box rails from 6.23mm -11.8mm -25.6mm to 34.3mm 11.8mm 6.4mm
+    box lid from 9.57mm -6.72mm 0mm to 33.67mm 6.72mm 7.5mm
+    box label from 19.77mm -8.74mm -27.5mm to 29.2mm 8.74mm 0mm
+    box plugs from 11.45mm -10mm -29.5mm to 16.45mm 10mm -20.5mm
+    cylinder shaft 9mm x 7.5mm
+    cylinder disc 19.2mm x 2.5mm at 0mm 0mm 7.1mm
+    cylinder pivot 9mm x 26mm at 0mm 0mm -26mm
+    cylinder idler 19.2mm x 2.2mm at 0mm 0mm -27.65mm
+    cut cylinder eye 2.5mm x 6mm at 0mm 0mm -27.65mm // for a screw in the middle
+    hole horn 2.5mm in disc.top through ring 4 across 14mm
+    hole idle 2.5mm in idler.bottom through ring 4 across 14mm
+    hole gears 1.7mm in rails.top depth 5mm at 8.3mm -10.25mm, 8.3mm 10.25mm, 29mm -10.25mm, 29mm 10.25mm
+    hole back 1.7mm in rails.bottom depth 5mm at 8.3mm -10.25mm, 8.3mm 10.25mm, 32.75mm -10.25mm, 32.75mm 10.25mm
+}
+
+// It comes in the servo and looks out of the disc, so it has to go before a fork can come over it, and in again after.
+solid IdlerScrew {
+    bought "screw in the middle of the idle disc, comes with the servo" 0.3g
+    cylinder head 5.5mm x 0.55mm
+    cylinder shank 2.5mm x 6mm at 0mm 0mm 0.55mm
+}
+
+// The last one goes without the disc at its back.
+solid Sts3215Last {
+    bought "servo STS3215-C018, 12 V, with a disc on both ends" 55g
+    box case from -10.11mm -12.36mm -24.1mm to 35.11mm 12.36mm 4.9mm
+    box rails from 6.23mm -11.8mm -25.6mm to 34.3mm 11.8mm 6.4mm
+    box lid from 9.57mm -6.72mm 0mm to 33.67mm 6.72mm 7.5mm
+    box label from 19.77mm -8.74mm -27.5mm to 29.2mm 8.74mm 0mm
+    box plugs from 11.45mm -10mm -29.5mm to 16.45mm 10mm -20.5mm
+    cylinder shaft 9mm x 7.5mm
+    cylinder disc 19.2mm x 2.5mm at 0mm 0mm 7.1mm
+    hole horn 2.5mm in disc.top through ring 4 across 14mm
+    hole gears 1.7mm in rails.top depth 5mm at 8.3mm -10.25mm, 8.3mm 10.25mm, 29mm -10.25mm, 29mm 10.25mm
+    hole back 1.7mm in rails.bottom depth 5mm at 8.3mm -10.25mm, 8.3mm 10.25mm, 32.75mm -10.25mm, 32.75mm 10.25mm
+}
+
+assembly Base {
+    put Foot
+    put Drive as drive at 0mm 0mm 34mm
+    screws rim "M3" 16mm in Foot.rim back
+}
+
+assembly Upper {
+    put UpperArm
+    put Drive as drive at 120mm 0mm -90.5mm from back z
+    screws rim "M4" 8mm in UpperArm.elbow
+}
+
+assembly Fore {
+    put Forearm
+    put Sts3215 as servo at 120mm 0mm 21.4mm turn y 180deg
+    screws near "M2" 6mm tapping in Forearm.near
+    screws far "M2" 6mm tapping in Forearm.far
+}
+
+assembly Nod {
+    put WristNod
+    put Sts3215 as servo at 59.5mm 9.025mm 0mm along y from back y
+    screws case "M2" 6mm tapping in WristNod.case
+}
+
+assembly Turn {
+    put WristTurn
+    put Sts3215Last as servo at 50.6mm 0mm 0mm along x from x
+    screws case "M2" 8mm tapping in WristTurn.case
+}
+
+// Upright, on the table.
+assembly Arm {
+    put Base as base
+    put Stand at 0mm 0mm 125.5mm
+    screws turn "M4" 20mm in Stand.output
+    put Drive as shoulder at -44mm 0mm 74mm along x turn x 90deg on Stand from x
+    screws rim "M3" 20mm in Stand.rim back
+    put Upper as upper at 47.5mm 0mm 74mm along x turn x 90deg on Stand from x
+    screws lift "M4" 12mm in upper.UpperArm.output
+    put Fore as fore at 120mm 0mm 1mm on upper.UpperArm from x
+    screws bend "M4" 20mm in fore.Forearm.output
+    put Nod as nod at 120mm 0mm 30.425mm on fore.Forearm
+    screws nod-low "M3" 6mm button in nod.WristNod.horn-low
+    screws nod-high "M3" 6mm button in nod.WristNod.horn-high
+    put IdlerScrew as nod-pivot at 0mm 0mm -28.2mm on fore.servo from x pressed
+    put Turn as roll at 59.5mm 0mm 0mm turn x 90deg on nod.WristNod
+    screws turn-low "M3" 6mm button in roll.WristTurn.horn-low
+    screws turn-high "M3" 6mm button in roll.WristTurn.horn-high
+    put IdlerScrew as roll-pivot at 0mm 0mm -28.2mm on nod.servo from y pressed
 }
