@@ -226,6 +226,22 @@ fn signals() {
     assert_eq!(without("g.A -- ra: Res(10k) -- V3"), ["C011"]);
 }
 
+/// The bill of materials has no line for bare copper, so what somebody writes there must not get lost.
+#[test]
+fn a_test_point_with_a_price() {
+    let priced = |class: &str, source: &str| {
+        let part = format!(
+            "part Needle {{ class {class}; pin 1 P passive; {source} footprint \"F\" {{ pad 1 circle 1mm x 1mm at 0mm 0mm }}; body 1mm x 1mm x 1mm }}"
+        );
+        let found = check(&format!("use checked\n{part}\ndevice T {{ {BASE}\nn: Needle\nn.P -- V3\nlimits {{ cost 1000USD }}\n}}"));
+        found.0.into_iter().filter(|x| x.message.starts_with("n is a test point")).map(|x| x.code).collect::<Vec<_>>()
+    };
+    let bought = "source { mpn \"P-1\"; price 0.5USD; as-of \"2026-12-24\" };";
+    assert_eq!(priced("test-point", bought), ["C041"]);
+    assert_eq!(priced("test-point", ""), [""; 0]);
+    assert_eq!(priced("connector", bought), [""; 0]);
+}
+
 /// Some chips have a ground of their own beside that of the device, and inputs are set by tying them to it.
 #[test]
 fn what_a_chip_holds_itself() {

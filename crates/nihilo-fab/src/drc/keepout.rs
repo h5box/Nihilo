@@ -54,12 +54,13 @@ fn footprint(s: &Scene, p: &Placement, k: &Keepout, out: &mut Faults) {
     let whole = place::rect(p, &RectMm { x0: a.x0 + EPS_MM, y0: a.y0 + EPS_MM, x1: a.x1 - EPS_MM, y1: a.y1 - EPS_MM });
     let ways = ways_out(s.d, p, k);
     let own = s.d.board.copper(p.face);
-    let layers = s.d.board.coppers().filter(|c| *c == own || (k.goes_inside() && s.d.board.face(*c).is_none()));
+    let layers = s.d.board.coppers().filter(|c| k.means(p.face, s.d.board.face(*c)));
     // A via is on every layer and is told once.
     let copper = layers.flat_map(|layer| s.copper[layer.index()].iter().map(move |c| (layer, c)));
     for (layer, c) in copper.filter(|(layer, c)| *layer == own || !matches!(c.what, What::Via(_))) {
         let kept_out = match c.what {
-            What::Pad(..) => false,
+            // On its own side the courtyard keeps other parts away.
+            What::Pad(q, _) => k.through && layer != own && q != p.part,
             What::Track(_) => k.tracks,
             What::Via(_) => k.vias,
             What::Area(..) => k.pour,

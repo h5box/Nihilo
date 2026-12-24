@@ -1620,11 +1620,12 @@ pub fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
             "body" => {
                 fp.body = Some(body(&mut a)?);
             }
-            // keepout 1.5mm x 1.5mm [at 0mm 0mm] [vias]
+            // keepout 1.5mm x 1.5mm [at 0mm 0mm] [vias | through]
             "keepout" => {
                 let area = area(&mut a)?;
                 let all = !a.eat("vias");
-                fp.keepouts.push(Keepout { area, tracks: all, vias: true, pour: all });
+                let through = all && a.eat("through");
+                fp.keepouts.push(Keepout { area, tracks: all, vias: true, pour: all, through });
             }
             "silk" => {
                 let from = (a.mm()?, a.mm()?);

@@ -610,7 +610,7 @@ The maker no longer recommends or makes the part. Do not start a design with it.
 ### C041 - No part number or no price
 
 The part cannot be ordered, or the cost limit cannot be proven. Complete `source` in
-its package.
+its package. A part of class `test-point` is bare copper: a price that it states is in no sum.
 
 ### C042 - Not made for these temperatures
 
@@ -1133,7 +1133,8 @@ lose capacitance under voltage are known to be ceramic.
 
 One device at the quantity in `limits` costs more than `limits { cost .. }` allows: parts, bare
 board, assembly, enclosure and screws, as docs/FAB.md adds them up. Setting up the line is
-shared by all pieces, so small quantities are expensive.
+shared by all pieces, so small quantities are expensive. Of printed plastic only the material counts:
+a service that prints for you asks for its work as well, and the limit does not know it.
 
 ### F040 - The package is not what was verified
 

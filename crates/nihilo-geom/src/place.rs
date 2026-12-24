@@ -309,7 +309,7 @@ pub struct Claim {
 pub struct Needs {
     /// Of the surface on its own side of the board.
     pub own: Vec<Claim>,
-    /// Of the surface on the other side: where its holes come out.
+    /// Of the surface on the other side: where its holes come out, and where it bears no copper.
     pub other: Vec<Claim>,
     /// Body in plan, its lower and its upper face, counted from the board.
     pub body: Option<(RectMm, f64, f64)>,
@@ -329,6 +329,8 @@ pub fn needs(d: &Design, part: PartId) -> Needs {
         n.own.extend((!inside).then_some(room));
         n.other.extend((x.kind != PadKind::Smd).then_some(room));
     }
+    // Where no copper may be on the other side, no part has a pad.
+    n.other.extend(fp.keepouts.iter().filter(|k| k.through).map(|k| Claim { area: k.area, corner_mm: 0.0 }));
     // Nothing may hide the mark, wherever it went.
     if let Some(dot) = surface::pin1_dot(d, part) {
         let area = around(dot, (PIN1_DOT_MM, PIN1_DOT_MM));

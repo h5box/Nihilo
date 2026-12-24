@@ -63,7 +63,12 @@ pub fn size_and_cost(d: &Design, c: &CostReport, housed: bool) -> String {
         s += &hidden_lights(d).unwrap_or_default();
         s.push('\n');
     }
-    let missing = if d.enclosure.is_some() && !housed { "its enclosure, " } else { "" };
+    let missing = match &d.enclosure {
+        Some(_) if !housed => "its enclosure, ",
+        // Of a print only the plastic is in the price: at home nobody pays for the work, a service asks for it.
+        Some(_) => "the work of printing, ",
+        None => "",
+    };
     let _ = writeln!(s, "cost      {:.2} USD per device at {} pieces, {missing}shipping and taxes not included", c.total_usd, c.quantity);
     let items = std::iter::once(("parts", c.parts_usd)).chain(c.extras.iter().map(|x| (x.what.as_str(), x.usd)));
     let worth_a_word = items.filter(|(_, usd)| *usd >= 0.01).map(|(what, usd)| format!("{what} {usd:.2}"));
@@ -628,6 +633,8 @@ mod tests {
         ] {
             assert!(short(&d, &r).contains(line), "{line}");
         }
+        let printed = size_and_cost(&d, &r.cost, true);
+        assert!(printed.contains(" at 100 pieces, the work of printing, shipping and taxes not included\n"), "{printed}");
         // What a busy second leads to is said where it is more than usual.
         assert!(!text.contains("lasting"));
         let mut r = r;
