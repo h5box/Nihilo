@@ -4,6 +4,7 @@ mod cli;
 
 use cli::{Dir, codes, nihilo, nihilo_with};
 use serde_json::Value;
+use std::path::{Path, PathBuf};
 
 #[test]
 fn templates_start_clean() {
@@ -39,6 +40,32 @@ fn templates_start_clean() {
         .unwrap();
     let servo = String::from_utf8(shown.stdout).unwrap();
     assert!(servo.contains("without a part") && servo.contains("---- sts_servo.h"), "{servo}");
+}
+
+/// A package that an example uses is renamed, and nobody opens the example for days. So each is looked at here, a new one
+/// by itself.
+#[test]
+fn every_example_passes_its_check() {
+    fn projects(dir: &Path, found: &mut Vec<PathBuf>) {
+        for e in std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()).filter(|e| e.is_dir()) {
+            projects(&e, found);
+            if e.join("nihilo.toml").exists() {
+                found.push(e);
+            }
+        }
+    }
+    let dir = Dir::new("examples");
+    copy(Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples")), &dir.0);
+    let mut found = Vec::new();
+    projects(&dir.0, &mut found);
+    found.sort();
+    assert!(found.len() > 10, "{found:?}");
+    let bad = |project: &PathBuf| {
+        let made = nihilo(project, &["check"]);
+        (made["ok"] != true).then(|| format!("{}: {:#}", project.strip_prefix(&dir.0).unwrap().display(), made["diagnostics"]))
+    };
+    let bad: Vec<String> = found.iter().filter_map(bad).collect();
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
 
 #[test]
@@ -947,7 +974,7 @@ fn a_directory_is_named_as_people_do() {
     assert!(said("./sub/").starts_with("sub already holds a project: "), "{}", said("./sub/"));
 }
 
-fn copy(from: &std::path::Path, to: &std::path::Path) {
+fn copy(from: &Path, to: &Path) {
     std::fs::create_dir_all(to).unwrap();
     for e in std::fs::read_dir(from).unwrap().map(Result::unwrap) {
         let (path, to) = (e.path(), to.join(e.file_name()));
@@ -962,7 +989,7 @@ fn copy(from: &std::path::Path, to: &std::path::Path) {
 fn lever(name: &str) -> Dir {
     let dir = Dir::new(name);
     for part in ["nihilo.toml", "hw", "hub/nihilo.toml", "hub/hw", "hub/fw", "tip/nihilo.toml", "tip/hw", "tip/fw"] {
-        let from = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/lever")).join(part);
+        let from = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/lever")).join(part);
         if from.is_dir() {
             copy(&from, &dir.0.join(part));
         } else {
