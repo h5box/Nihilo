@@ -4,7 +4,7 @@
 use super::sources::hidden_file;
 use super::{Unit, place};
 use crate::cc::Cc;
-use nihilo_ir::{Design, Diag, Diags, McuInfo, PartDef};
+use nihilo_ir::{BehaviorKind, Design, Diag, Diags, McuInfo, PartDef};
 use nihilo_lang::Project;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -169,6 +169,21 @@ impl Packages {
 
 fn is_of(package: &str, file: &str) -> bool {
     file.strip_prefix(package).is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// What a part lets firmware include: the name to include it with, and the file of its
+/// package.
+pub fn headers(p: &Project, def: &PartDef) -> Vec<(String, String)> {
+    let last = |file: &String| file.rsplit('/').next().unwrap_or(file).to_string();
+    let mut all: Vec<(String, String)> = def.drivers.iter().filter(|f| f.ends_with(".h")).map(|f| (last(f), f.clone())).collect();
+    if let Some(BehaviorKind::Mcu(mcu)) = def.behavior.as_ref().map(|b| &b.kind) {
+        let files = p.registry.get(&def.package).into_iter().flat_map(|of| of.files.keys()).filter(|f| f.ends_with(".h"));
+        let dir = join("", &mcu.include);
+        all.extend(
+            files.filter(|f| dir.is_empty() || is_of(&dir, f)).map(|f| (f[dir.len()..].trim_start_matches('/').to_string(), f.clone())),
+        );
+    }
+    all
 }
 
 /// The files that make the driver of a part.

@@ -116,16 +116,16 @@ part with an obvious way through it (resistor, capacitor, diode, LED, switch), i
 the direction the package defines (anode to cathode); a part with a single pin, as in
 `V3V3 -- tp: TestPoint`; a module's port as `module.port`; or a microcontroller function.
 
-**Microcontroller functions.** `mcu.i2c(bus)` asks for *some* I2C peripheral and
-calls it `bus`. The compiler picks pins and peripherals so that everything fits,
-writes the choice to `nihilo.lock`, keeps it stable from then on, and tells the
-firmware through `board.h` (`BOARD_BUS`). Kinds: `out` and `in` (role `pin`), `pwm`
-(role `out`), `adc` (role `in`), `i2c` (`sda`, `scl`), `uart` (`tx`, `rx`). Wires are
-named from the microcontroller's side on both ends: `tx` is the one it sends on, so
-whole interfaces connect without crossing. The same label always means the same
-function. `role: PIN` fixes a pin: `mcu.in(key, pin: PC5)`. A pin wired by name
-(`mcu.PD4 -- ..`) is taken and will not be assigned. Several `pwm` outputs get timers
-of their own as long as there are any; those that share one share its frequency.
+**Microcontroller functions.** `mcu.i2c(bus)` asks for *some* I2C peripheral and calls
+it `bus`. The compiler picks pins and peripherals so that everything fits, writes the
+choice to `nihilo.lock`, keeps it stable from then on, and tells the firmware through
+`board.h` (`BOARD_BUS`); `nihilo explain board.h` prints it. Kinds: `out` and `in` (role
+`pin`), `pwm` (role `out`), `adc` (role `in`), `i2c` (`sda`, `scl`), `uart` (`tx`,
+`rx`). Wires are named from the microcontroller's side on both ends: `tx` is the one it
+sends on, so whole interfaces connect without crossing. The same label always means the
+same function. `role: PIN` fixes a pin: `mcu.in(key, pin: PC5)`. A pin wired by name
+(`mcu.PD4 -- ..`) is taken and will not be assigned. Several `pwm` outputs get timers of
+their own as long as there are any; those that share one share its frequency.
 
 **Values inside a module.** `value usb.cout 22uF` gives a part inside a module another
 value than the module does. What else the module asks of that part stays, its voltage for

@@ -17,7 +17,9 @@ into the files a factory needs to build it. There is nothing to draw.
 3. **Write circuit and firmware.** `nihilo explain language` is the reference.
    Firmware includes `board.h`, which is generated: a function wired as
    `mcu.pwm(tone)` is `BOARD_TONE` there. Never write a pin name into firmware.
-   `nihilo explain hal` has the functions firmware may call.
+   `nihilo explain board.h` prints it. `nihilo explain hal` has the functions firmware
+   may call; `nihilo explain button.h` shows the header a part brings, and
+   `nihilo explain button_held` where a name comes from.
 4. **`nihilo check`** after every edit. It takes milliseconds. `nihilo explain
    C013` tells what a code means and what to do about it.
 5. **`nihilo sim`** runs the real firmware on the whole circuit, for every

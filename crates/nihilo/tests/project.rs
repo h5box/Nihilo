@@ -260,3 +260,76 @@ fn mistakes_have_codes() {
         assert_eq!(nihilo(&dir.0, &["explain", known])["ok"], true, "{known}");
     }
 }
+
+/// Whatever firmware includes without having written it can be looked up.
+#[test]
+fn headers_are_explained_by_name() {
+    let dir = Dir::new("headers");
+    let text = |what: &str| {
+        let v = nihilo(&dir.0, &["explain", what]);
+        assert_eq!(v["ok"], true, "{what}: {v:#}");
+        v["result"]["text"].as_str().unwrap().to_string()
+    };
+    for (header, package, holds) in [
+        ("hal_mcu.h", "mcu/ch32v003", "HAL_UART_BUFFER"),
+        ("ws2812b.h", "led/ws2812b", "ws2812b_show"),
+        ("button.h", "switch/ts1187a", "button_held"),
+    ] {
+        for what in [header, holds] {
+            let text = text(what);
+            assert!(text.contains(holds) && text.contains(&format!("package {package}")), "{what}: {text}");
+        }
+    }
+    // Drivers keep this one to themselves.
+    assert_eq!(codes(&nihilo(&dir.0, &["explain", "font8x8.h"])), ["E010"]);
+
+    let v = nihilo(&dir.0, &["explain", "board.h"]);
+    assert_eq!(codes(&v), ["E001"]);
+    assert!(v["diagnostics"][0]["help"].as_str().unwrap().contains("in the directory of a project"), "{v:#}");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let sim = nihilo(&dir.0, &["sim"]);
+    assert_eq!(sim["ok"], true, "{sim:#}");
+    let shown = text("board.h");
+    assert!(shown.contains("#define BOARD_NAME \"thing\""), "{shown}");
+    let mut left = vec![dir.0.join("build/cache")];
+    let mut compiled = Vec::new();
+    while let Some(d) = left.pop() {
+        for path in std::fs::read_dir(d).unwrap().map(|e| e.unwrap().path()) {
+            if path.is_dir() {
+                left.push(path);
+            } else if path.ends_with("board.h") {
+                compiled.push(std::fs::read_to_string(path).unwrap());
+            }
+        }
+    }
+    assert!(compiled.contains(&shown), "not what firmware gets:\n{shown}");
+
+    // The project's own package comes first.
+    let own = dir.0.join("packages/switch/own");
+    std::fs::create_dir_all(&own).unwrap();
+    let package = "package \"1.0.0\"\npart Key {\n class switch\n pin 1 A passive\n driver \"button.c\" \"button.h\"\n\
+                   source { maker \"x\"; mpn \"y\" }\n footprint \"P\" { pad 1 rect 1mm x 1mm at 0mm 0mm }\n body 1mm x 1mm x 1mm\n}\n";
+    std::fs::write(own.join("package.nhl"), package).unwrap();
+    std::fs::write(own.join("button.c"), "").unwrap();
+    std::fs::write(own.join("button.h"), "int my_button(void);\n").unwrap();
+    let mine = text("button.h");
+    assert!(mine.contains("my_button") && mine.contains("package switch/own") && !mine.contains("button_held"), "{mine}");
+
+    let main = dir.0.join("hw/main.nhl");
+    let source = std::fs::read_to_string(&main).unwrap();
+    std::fs::write(&main, source.replace("for 3s", "for 3s 4s")).unwrap();
+    let (header, check) = (nihilo(&dir.0, &["explain", "board.h"]), nihilo(&dir.0, &["check"]));
+    assert_eq!(header["diagnostics"], check["diagnostics"]);
+    assert_eq!(codes(&header), ["E021"]);
+}
+
+/// A project that cannot be read may be the reason why nothing is found.
+#[test]
+fn a_broken_manifest_is_not_ignored() {
+    let dir = Dir::new("manifest");
+    std::fs::write(dir.0.join("nihilo.toml"), "[device\n").unwrap();
+    for what in ["board.h", "sensor/own"] {
+        assert_eq!(codes(&nihilo(&dir.0, &["explain", what])), ["E002"], "{what}");
+    }
+    assert_eq!(nihilo(&dir.0, &["explain", "language"])["ok"], true);
+}

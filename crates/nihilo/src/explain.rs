@@ -1,7 +1,7 @@
 //! `nihilo explain`: everything an agent has to look up, without a browser.
 
-use crate::{Context, Done, Outcome, card, fail};
-use nihilo_ir::Diag;
+use crate::{Context, Done, Outcome, card, check, fail};
+use nihilo_ir::{Diag, Diags};
 use nihilo_lang::{Project, brief, describe};
 use serde_json::json;
 use std::fmt::Write as _;
@@ -15,6 +15,9 @@ struct Topic {
     about: &'static str,
     text: &'static str,
 }
+
+/// Generated from the project at hand, so it is no fixed text.
+const BOARD: &str = "board.h";
 
 const TOPICS: &[Topic] = &[
     Topic {
@@ -66,7 +69,7 @@ const TOPICS: &[Topic] = &[
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Explain {
-    /// A code (C013), the beginning of codes (C), a package (sensor/sht40), a type (Sht40), a word of the language or a function (expect, hal_pwm), or a topic (workflow, language, hal, model, circuit, fab, physics, diagnostics, status); nothing lists what there is
+    /// A code (C013), the beginning of codes (C), a package (sensor/sht40), a type (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a header firmware includes (board.h as this project generates it, hal_mcu.h, button.h), or a topic (workflow, language, hal, model, circuit, fab, physics, diagnostics, status); nothing lists what there is
     #[serde(default)]
     what: Option<String>,
 }
@@ -74,10 +77,23 @@ pub struct Explain {
 impl Explain {
     pub fn run(&self, ctx: &mut Context) -> Done {
         // Inside a project its own packages count too.
-        let project = ctx.project().unwrap_or_else(|_| Project::detached());
+        let (project, missing) = match ctx.project() {
+            Ok(p) => (p, None),
+            Err(why) => (Project::detached(), Some(why)),
+        };
         let Some(what) = &self.what else { return Ok(contents(&project)) };
+        if what == BOARD {
+            return match missing {
+                None => board(&project),
+                Some(why) if is_outside(&why) => fail(
+                    Diag::error("E001", "board.h is made from the hardware source of a device, and here is none")
+                        .help("run this in the directory of a project"),
+                ),
+                Some(why) => Err(why),
+            };
+        }
         let text = TOPICS.iter().find(|t| t.is(what)).map(Topic::read).or_else(|| code(&what.to_uppercase()).map(readable));
-        if let Some(text) = text.or_else(|| codes(&what.to_uppercase())) {
+        if let Some(text) = text.or_else(|| codes(&what.to_uppercase())).or_else(|| header(&project, what)) {
             return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
         }
         let path = match project.registry.get(what) {
@@ -85,16 +101,76 @@ impl Explain {
             None => package_of(&project, what),
         };
         let Some(path) = path else {
-            let Some(text) = passages(what) else {
-                let help = "run `nihilo explain` without arguments for a list";
-                return fail(Diag::error("E010", format!("nothing is known about `{what}`")).help(help));
-            };
-            return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
+            // With a slash it is the name of a package.
+            if let Some(text) = passages(&project, what).filter(|_| !what.contains('/')) {
+                return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
+            }
+            // It may well be known to the project that cannot be read.
+            if let Some(why) = missing.filter(|why| !is_outside(why)) {
+                return Err(why);
+            }
+            let help = "run `nihilo explain` without arguments for a list";
+            return fail(Diag::error("E010", format!("nothing is known about `{what}`")).help(help));
         };
         let info = describe(&project, &path)?;
         let text = card::package(&info, &project.registry);
         Ok(Outcome { text, result: json!(info), ..Outcome::default() })
     }
+}
+
+/// Whether there is no project at all, as against one with a mistake.
+fn is_outside(why: &Diags) -> bool {
+    why.0.iter().any(|d| d.code == "E001")
+}
+
+/// What the firmware of this project gets as `board.h`, or why there is none.
+fn board(project: &Project) -> Done {
+    let (compiled, found) = check::checked(project);
+    let mut diags = compiled.diags;
+    diags.extend(found);
+    let text = compiled.design.as_ref().map(nihilo_native::board_header).unwrap_or_default();
+    // Everything else about a device that has a `board.h` is for `check` to say.
+    diags.0.retain(|d| d.is_error());
+    Ok(Outcome { result: json!({ "text": text }), text, diags, sources: compiled.sources, ..Outcome::default() })
+}
+
+/// A header that comes with a part.
+struct Header {
+    /// As firmware includes it.
+    name: String,
+    package: String,
+    is_own: bool,
+    text: String,
+}
+
+/// Those of the project's own packages first.
+fn headers(project: &Project) -> Vec<Header> {
+    let mut all: Vec<Header> = Vec::new();
+    for path in project.registry.paths() {
+        let Ok(info) = describe(project, path) else { continue };
+        for (name, file) in info.parts.iter().flat_map(|p| nihilo_native::headers(project, &p.def)) {
+            if all.iter().any(|h| h.package == path && h.name == name) {
+                continue;
+            }
+            if let Some(text) = project.registry.get(path).and_then(|p| p.text(&file)) {
+                all.push(Header { name, package: path.into(), is_own: project.owns(path), text: text.into() });
+            }
+        }
+    }
+    all.sort_by_key(|h| !h.is_own);
+    all
+}
+
+fn header(project: &Project, name: &str) -> Option<String> {
+    if !name.ends_with(".h") {
+        return None;
+    }
+    let mut found: Vec<Header> = headers(project).into_iter().filter(|h| h.name == name).collect();
+    if found.iter().any(|h| h.is_own) {
+        found.retain(|h| h.is_own);
+    }
+    let texts: Vec<String> = found.iter().map(|h| format!("`{name}` of package {}:\n\n{}", h.package, h.text)).collect();
+    (!texts.is_empty()).then(|| texts.join("\n"))
 }
 
 impl Topic {
@@ -125,22 +201,28 @@ fn readable(text: &str) -> String {
 }
 
 /// What the references say about a word of the language, a function of the firmware's
-/// library or one of the models: the paragraphs and examples that use it.
-fn passages(what: &str) -> Option<String> {
+/// library or one of the models, and the headers that come with parts: the paragraphs and
+/// examples that use it.
+fn passages(project: &Project, what: &str) -> Option<String> {
+    let topics = TOPICS.iter().filter(|t| ["language", "hal", "model"].contains(&t.name));
+    let mut sources: Vec<(String, String, bool)> =
+        topics.map(|t| (format!("`nihilo explain {}`", t.name), t.text.into(), t.file.ends_with(".h"))).collect();
+    let of_parts = headers(project).into_iter();
+    sources.extend(of_parts.map(|h| (format!("`nihilo explain {}`, package {}", h.name, h.package), h.text, true)));
     let mut text = String::new();
-    for t in TOPICS.iter().filter(|t| ["language", "hal", "model"].contains(&t.name)) {
+    for (origin, whole, is_code) in &sources {
         let mut found = String::new();
         let mut heading = "";
-        for block in blocks(t.text) {
-            if block.starts_with('#') && t.file.ends_with(".md") {
+        for block in blocks(whole) {
+            if block.starts_with('#') && !is_code {
                 heading = block;
-            } else if uses(block, what, t.file.ends_with(".h")) {
+            } else if uses(block, what, *is_code) {
                 let above = std::mem::take(&mut heading);
                 let _ = write!(found, "{above}{}{block}\n\n", if above.is_empty() { "" } else { "\n\n" });
             }
         }
         if !found.is_empty() {
-            let _ = write!(text, "from `nihilo explain {}`:\n\n{found}", t.name);
+            let _ = write!(text, "from {origin}:\n\n{found}");
         }
     }
     (!text.is_empty()).then(|| readable(text.trim_end()) + "\n")
@@ -214,12 +296,19 @@ fn contents(project: &Project) -> Outcome {
     for t in TOPICS {
         let _ = writeln!(text, "  {:22} {}", t.name, t.about);
     }
+    let _ = writeln!(text, "  {BOARD:22} what the hardware source of the project at hand tells its firmware");
+    text.push_str("\nheaders that firmware can include\n");
+    let headers = headers(project);
+    for h in &headers {
+        let _ = writeln!(text, "  {:22} of {}", h.name, h.package);
+    }
     let (list, packages) = packages(project);
     text.push_str("\npackages\n");
     text.push_str(&list);
-    text.push_str("\n`nihilo explain <name>` shows one of these, or a diagnostic code such as C013.\n");
-    let topics: Vec<&str> = TOPICS.iter().map(|t| t.name).collect();
-    Outcome { text, result: json!({ "topics": topics, "packages": packages }), ..Outcome::default() }
+    text.push_str("\n`nihilo explain <name>` shows one of these, or a diagnostic code such as C013, or what is\nwritten about a word, such as `expect` or `hal_pwm`.\n");
+    let topics: Vec<&str> = TOPICS.iter().map(|t| t.name).chain([BOARD]).collect();
+    let headers: Vec<&str> = headers.iter().map(|h| h.name.as_str()).collect();
+    Outcome { text, result: json!({ "topics": topics, "headers": headers, "packages": packages }), ..Outcome::default() }
 }
 
 /// Every package with one line about it.
@@ -296,7 +385,8 @@ mod tests {
 
     #[test]
     fn words_are_explained_by_the_passages_that_use_them() {
-        let found = |what: &str| passages(what).unwrap_or_else(|| panic!("nothing about {what}"));
+        let project = Project::detached();
+        let found = |what: &str| passages(&project, what).unwrap_or_else(|| panic!("nothing about {what}"));
         for (word, section) in [
             ("expect", "## Scenarios"),
             ("lit", "## Scenarios"),
@@ -312,7 +402,7 @@ mod tests {
         assert!(found("hal_millis").contains("from `nihilo explain hal`"));
         assert!(found("nh_wake_at").contains("from `nihilo explain model`"));
         for none in ["lorem", "", " ", "`"] {
-            assert_eq!(passages(none), None, "{none:?}");
+            assert_eq!(passages(&project, none), None, "{none:?}");
         }
     }
 
