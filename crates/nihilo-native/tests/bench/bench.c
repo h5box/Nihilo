@@ -291,6 +291,10 @@ void nh_pwm(nh_part *p, int pin, double hertz, double duty) {
     p->b->hertz[pin] = hertz;
     p->b->duty[pin] = duty;
 }
+/* There are no transfers here, only edges; what passes them on is tried in a device. */
+void nh_pass(nh_part *p, int from, int to, nh_time delay, bool on) {
+    (void)p, (void)from, (void)to, (void)delay, (void)on;
+}
 void nh_pull(nh_part *p, int pin, nh_out pull) {
     p->b->pull[pin] = pull;
 }
