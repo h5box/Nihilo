@@ -104,7 +104,7 @@ fn said_with(name: &str, uses: &str, circuit: &str, button: &str, cable: &str, m
     let c = compile_machine(&p);
     let of_devices: Vec<_> = c.devices.iter().flat_map(|u| u.compiled.diags.0.iter().filter(|d| d.is_error())).collect();
     let m = c.machine.as_ref().unwrap_or_else(|| panic!("{:#?}\n{of_devices:#?}", c.diags.0));
-    let stops: Vec<_> = check_machine(m).0.into_iter().filter(|d| ["J020", "J021", "J022"].contains(&d.code.as_str())).collect();
+    let stops: Vec<_> = check_machine(m).0.into_iter().filter(|d| ["J020", "J021", "J022", "J024"].contains(&d.code.as_str())).collect();
     let [d] = &stops[..] else { panic!("{stops:#?}") };
     let help = d.help.as_deref().unwrap_or("");
     // What is said of every proof is no matter of these tests, but that it is said.
@@ -122,7 +122,7 @@ fn a_contact_in_the_supply() {
     let good = alone("contact", "stop: Nc\nstop.A -- V\nstop.B -- OUT");
     assert_eq!(
         good,
-        "J021 halt cuts b/OUT for good in the circuit as it is drawn, whatever its pins do; this rests on the contacts of b/stop; if one of them fails, the stop does"
+        "J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn and whatever its pins do; this rests on the contacts of b/stop; if one of them fails, the stop does"
     );
     let beside = alone("beside", "stop: Nc\nstop.A -- V\nstop.B -- OUT\nother: No\nother.A -- V\nother.B -- OUT");
     assert!(
@@ -140,7 +140,7 @@ fn a_transistor_that_the_button_turns_off() {
     let good = alone("rail", &format!("{RAIL}stop: Nc\nstop.A -- q1.G\nstop.B -- q2.D"));
     assert_eq!(
         good,
-        "J021 halt cuts b/OUT for good in the circuit as it is drawn, whatever its pins do; this rests on the contacts of b/stop, b/q1, b/r1; if one of them fails, the stop does"
+        "J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn and whatever its pins do; this rests on the contacts of b/stop, b/q1, b/r1; if one of them fails, the stop does"
     );
     // The controller sees the button and is trusted to do something.
     let trusting = alone("trusting", &format!("{RAIL}q1.G -- q2.D\nstop: No\nmcu.in(stop) -- stop -- GND"));
@@ -185,7 +185,7 @@ fn a_button_at_the_end_of_a_cable() {
     let good = said("far", &format!("{RAIL}q1.G -- j.A\nq2.D -- j.B"), "p/stop", cable);
     assert_eq!(
         good,
-        "J021 halt cuts b/OUT for good in the circuit as it is drawn, whatever its pins do; this rests on the contacts of p/stop, b/q1, b/r1, \
+        "J021 halt cuts b/OUT as long as p/stop is pressed, in the circuit as it is drawn and whatever its pins do; this rests on the contacts of p/stop, b/q1, b/r1, \
          the insulation of line between b/j.A and b/j.B; if one of them fails, the stop does"
     );
 }
@@ -339,10 +339,13 @@ fn a_gate_that_takes_the_enable_away() {
     let good = gate("gate", "LINE -- r: Res(10k) -- GND");
     // Without its supply the chip lifts nothing either.
     let rests = "this rests on the contacts of b/stop, b/u, b/r; if one of them fails, the stop does";
-    assert_eq!(good, format!("J021 halt cuts b/OUT for good in the circuit as it is drawn, whatever its pins do; {rests}"));
+    assert_eq!(
+        good,
+        format!("J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn and whatever its pins do; {rests}")
+    );
     let open = gate("gate-open", "");
     assert!(
-        open.starts_with("J020 b/OUT can still have 3.3V after halt, from b/u.Y; an input of b/u may be high: no resistor holds"),
+        open.starts_with("J024 not proved that halt cuts b/OUT: b/OUT can still have 3.3V after halt, from b/u.Y; an input of b/u may be high: no resistor holds"),
         "{open}"
     );
     // The controller listens to the line and can hold it up, unless a resistor lies in between.
@@ -401,7 +404,10 @@ fn two_inverters_before_the_gate() {
     let hold = "LINE -- r: Res(10k) -- GND\nw.VCC -- V3\n";
     let good = pair("inverters", hold);
     let rests = "this rests on the contacts of b/stop, b/u, b/w, b/r; if one of them fails, the stop does";
-    assert_eq!(good, format!("J021 halt cuts b/OUT for good in the circuit as it is drawn, whatever its pins do; {rests}"));
+    assert_eq!(
+        good,
+        format!("J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn and whatever its pins do; {rests}")
+    );
     let open = pair("inverters-open", "w.VCC -- V3");
     assert!(open.contains("from b/w.Y; an input of b/u may be high: no resistor holds"), "{open}");
     // Whatever else is on the net between them may pull it down, or lose its supply alone.
@@ -481,11 +487,11 @@ fn machines_of_another_reader() {
         let Ok(Found::Machine(p)) = Found::load(dir) else { panic!("{name} is a machine") };
         let c = compile_machine(&p);
         let m = c.machine.as_ref().unwrap_or_else(|| panic!("{name}: {:#?}", c.diags.0));
-        let said: Vec<_> = check_machine(m).0.into_iter().filter(|d| ["J020", "J021"].contains(&d.code.as_str())).collect();
+        let said: Vec<_> = check_machine(m).0.into_iter().filter(|d| ["J020", "J021", "J024"].contains(&d.code.as_str())).collect();
         let [d] = &said[..] else { panic!("{name}: {said:#?}") };
         let help = d.help.as_deref().unwrap_or("");
         let right = match field("kind") {
-            Some("proof") => d.code == "J020",
+            Some("proof") => d.code != "J021",
             Some("alarm") => d.code == "J021",
             _ => d.code == "J021" && field("names").is_some_and(|n| help.contains(n)),
         };
@@ -516,7 +522,7 @@ fn a_diode_that_leaks_into_a_gate() {
         alone(name, &format!("{line}LINE -- r: Res({hold}) -- GND\nx: {diode}\nx.A -- LINE\nx.B -- V"))
     };
     let weak = gate("leak-weak", "1M", "Leaky");
-    assert!(weak.starts_with("J020"), "{weak}");
+    assert!(weak.starts_with("J024"), "{weak}");
     let strong = gate("leak-strong", "10k", "Leaky");
     assert!(strong.starts_with("J021"), "{strong}");
     let silicon = gate("leak-silicon", "1M", "Rect");
@@ -530,7 +536,7 @@ fn a_coil_that_is_switched() {
     let boost = |name: &str, more: &str| said_with(name, "", &format!("{coil}{more}"), "b/stop", "", "4V");
     let switched =
         boost("boost", "stop: Nc\nstop.A -- V3\nstop.B -- key: Res(10k) -- GND\nq: Nfet\nq.D -- x.A\nq.S -- GND\nmcu.out(on) -- q.G");
-    assert!(switched.starts_with("J020"), "{switched}");
+    assert!(switched.starts_with("J024"), "{switched}");
     // The stop holds the transistor open, and what is left is 3.3 V.
     let held = "net LINE\nstop: Nc\nmcu.out(on) -- stop.A\nstop.B -- LINE\nLINE -- r: Res(10k) -- GND\nq: Nfet\nq.D -- x.A\nq.S -- GND\nq.G -- LINE";
     let held = boost("boost-held", held);
@@ -545,6 +551,19 @@ fn a_socket_that_is_empty() {
     assert!(empty.starts_with("J021") && empty.contains("nothing is put into b/k"), "{empty}");
 }
 
+/// An error is what ordinary parts do. Where only small ways are left, nothing is stopped, and nothing is promised either.
+#[test]
+fn three_answers() {
+    let button = "stop: Nc\nstop.A -- V\nstop.B -- OUT\nOUT -- load: Res(1k) -- GND\n";
+    let severity = |name: &str, more: &str| alone(name, &format!("{button}{more}")).split(' ').next().unwrap().to_string();
+    assert_eq!(severity("cut", ""), "J021");
+    // A pin drives the net: ordinary. A chip that only reads it may have a diode to its supply, and nobody says so.
+    assert_eq!(severity("driven", "mcu.out(on) -- r: Res(100) -- OUT"), "J020");
+    // The coil has no voltage at either end once the button is pressed, so it lifts nothing.
+    let relay = "k: Magnet\nk.A -- OUT\nk.B -- q.D\nq: Nfet\nq.S -- GND\nmcu.out(on) -- q.G\nq.G -- hold: Res(10k) -- GND\nd: Rect\nd.A -- k.B\nd.B -- OUT";
+    assert_eq!(severity("coil-dead", relay), "J021");
+}
+
 /// What the button does here is all the same: it is about how high something comes that it does not touch.
 const ASIDE: &str = "stop: Nc\nstop.A -- V3\nstop.B -- key: Res(10k) -- GND\n";
 
@@ -557,14 +576,14 @@ fn a_transistor_between_two_levels() {
     let gate = "V3 -- r1: Res(10k) -- q.G\nV -- stop: Nc -- r2: Res(10k) -- q.G";
     let rests =
         said_with("follows-rests", "", &format!("q: Nfet\nq.D -- V\n{gate}\nq.S -- OUT\nOUT -- r: Res(10k) -- GND"), "b/stop", "", "3V");
-    assert!(rests.starts_with("J021") && rests.contains("the contacts of b/stop, b/q;"), "{rests}");
+    assert!(rests.starts_with("J021") && rests.contains("the contacts of b/stop, b/q, b/r1;"), "{rests}");
 }
 
 /// No pin gives more than it bears itself: 7 V from a chip at 12 V.
 #[test]
 fn a_pin_that_bears_less_than_its_supply() {
     let sense = alone("sense", &format!("{ASIDE}u: Sense\nu.IN -- V\nu.G -- GND\nu.FB -- r: Res(22) -- OUT"));
-    assert!(sense.starts_with("J020 b/OUT can still have 7V after halt, from b/u.FB"), "{sense}");
+    assert!(sense.starts_with("J024 not proved that halt cuts b/OUT: b/OUT can still have 7V after halt, from b/u.FB"), "{sense}");
 }
 
 /// A step-down converter keeps its output, as a linear one does, unless somebody moves the pin that says how much.
@@ -582,7 +601,7 @@ fn a_converter_with_a_coil() {
 fn a_zener_below_its_voltage() {
     let button = "V3 -- stop: Nc -- OUT\nOUT -- r3: Res(100k) -- GND\n";
     let zener = alone("zener", &format!("{button}V -- r1: Res(10k) -- z.K\nz: Zener\nz.K -- r2: Res(10k) -- GND\nz.A -- OUT"));
-    assert!(zener.starts_with("J020 b/OUT can still have"), "{zener}");
+    assert!(zener.starts_with("J024 not proved that halt cuts b/OUT: b/OUT can still have"), "{zener}");
 }
 
 /// A program that toggles a pin holds a gate up through a capacitor and two diodes for as long as it likes.
@@ -594,13 +613,16 @@ fn a_pin_that_never_rests() {
     assert!(quiet.starts_with("J021"), "{quiet}");
     let beat = "mcu.out(beat) -- c: Cap(100nF) -- d2.A\nd1: Rect\nd1.A -- GND\nd1.B -- d2.A\nd2: Rect\nd2.B -- q2.G";
     let beats = alone("beats", &format!("{rail}{gate}{beat}"));
-    assert!(beats.starts_with("J020 b/OUT can still have 12V after halt, from b/b through b/q1"), "{beats}");
+    assert!(
+        beats.starts_with("J024 not proved that halt cuts b/OUT: b/OUT can still have 12V after halt, from b/b through b/q1"),
+        "{beats}"
+    );
     let pulls = beat.replace("mcu.out(beat) --", "u: Drain\nu.VCC -- V3\nu.G -- GND\nV3 -- r5: Res(1k) -- u.Q\nu.Q --");
     let pulls = alone("pulls", &format!("{rail}{gate}{pulls}"));
-    assert!(pulls.starts_with("J020"), "{pulls}");
+    assert!(pulls.starts_with("J024"), "{pulls}");
     // Behind a resistor it still moves; beside ground or a supply it rests.
     let slow = alone("slow", &format!("{rail}{gate}{}", beat.replace("-- c: Cap", "-- r4: Res(1k) -- c: Cap")));
-    assert!(slow.starts_with("J020"), "{slow}");
+    assert!(slow.starts_with("J024"), "{slow}");
     let filter = alone("filter", &format!("{rail}{gate}q2.G -- c: Cap(100nF) -- GND\nq1.G -- c2: Cap(100nF) -- V"));
     assert!(filter.starts_with("J021"), "{filter}");
 }
@@ -611,7 +633,7 @@ fn two_transistors_that_never_rest() {
     let turns = "qa: Nfet\nqa.S -- GND\nqb: Nfet\nqb.S -- GND\nV3 -- ra: Res(1k) -- qa.D\nqa.D -- qb.G\nV3 -- rb: Res(1k) -- qb.D\n\
                  qb.D -- c: Cap(100nF) -- qa.G\nqa.G -- rc: Res(10k) -- qa.D\nd: Rect\nd.A -- qa.G\nd.B -- OUT\n";
     let said = alone("turns", &format!("{ASIDE}{turns}"));
-    let volts: f64 = said.split("have ").nth(1).and_then(|x| x.split('V').next()).and_then(|x| x.parse().ok()).unwrap_or(0.0);
+    let volts: f64 = said.rsplit("have ").next().and_then(|x| x.split('V').next()).and_then(|x| x.parse().ok()).unwrap_or(0.0);
     assert!(said.starts_with("J020 b/OUT") && volts > 3.4, "{said}");
 }
 
@@ -629,7 +651,8 @@ fn the_coil_of_a_relay() {
     let supply = alone("magnet-supply", &format!("{ASIDE}{coil}d: Rect\nd.A -- k.B\nd.B -- V3\nV3 -- r: Res(22) -- OUT"));
     assert!(supply.starts_with("J020 b/OUT can still have 3.3V after halt"), "{supply}");
     let other = alone("magnet-other", &format!("{ASIDE}{coil}d: Rect\nd.A -- k.B\nd.B -- OUT"));
-    assert!(other.starts_with("J020 b/OUT can still have 1.003kV after halt"), "{other}");
+    assert!(other.starts_with("J020 b/OUT can still have 3.3V after halt"), "{other}");
+    assert!(other.ends_with("; with what is inside of chips, leaks or moves it can have 1.003kV"), "{other}");
 }
 
 /// Two diodes with a fuse between them feed the net past the button: 3.4 V in ngspice, in whatever order the nets stand.
@@ -649,7 +672,7 @@ fn a_chip_of_several_supplies() {
     let mux = "V3 -- stop: Nc -- OUT\nx: Mux4051\nx.VDD -- OUT\nx.VSS -- GND\nx.VEE -- GND\nx.CH0 -- r: Res(1k) -- V\nx.INH -- OUT\n\
                x.A -- GND\nx.B -- GND\nx.C -- GND\n";
     let said = said_with("mux", "use analog/multiplexer", mux, "b/stop", "", "1V");
-    assert!(said.starts_with("J020 b/OUT can still have"), "{said}");
+    assert!(said.starts_with("J024 not proved that halt cuts b/OUT: b/OUT can still have"), "{said}");
 }
 
 /// An input that bears more than its supply has no diode to it (`Ioff` of an SN74LVC1G08: 10 uA), so a chip without supply holds
@@ -683,7 +706,7 @@ fn a_chip_whose_ground_is_taken_away() {
     let gate = "net LOW\nLOW -- stop: Nc -- GND\nV3 -- coil: Res(100) -- LOW\nu: And2\nu.VCC -- V3\nu.GND -- LOW\nu.B -- V3\nu.A -- OUT\n\
                 OUT -- r: Res(1k) -- GND\n";
     let said = alone("minus", gate);
-    assert!(said.starts_with("J020 b/OUT can still have 3.3V after halt"), "{said}");
+    assert!(said.starts_with("J024 not proved that halt cuts b/OUT: b/OUT can still have 3.3V after halt"), "{said}");
 }
 
 /// The simplest machine: a relay whose coil the button takes from ground.
@@ -732,7 +755,7 @@ fn a_doubler() {
     let still = said_with("doubler-still", "", button, "b/stop", "", "4V");
     assert!(still.starts_with("J021"), "{still}");
     let beats = said_with("doubler", "", &format!("{button}mcu.out(beat) -- c: Cap(100nF) -- Q"), "b/stop", "", "4V");
-    assert!(beats.starts_with("J020"), "{beats}");
+    assert!(beats.starts_with("J024"), "{beats}");
 }
 
 /// A supply whose plus lies at ground says nothing about what else hangs on ground.
@@ -742,7 +765,7 @@ fn a_supply_the_other_way_round() {
     let pump = "mcu.out(beat) -- c: Cap(100nF) -- d2.A\nd1: Rect\nd1.A -- GND\nd1.B -- d2.A\nd2: Rect\nd2.B -- q2.G";
     let below = "net VM\nharness { low: Bench(12V); low.P -- GND; low.N -- VM }\n";
     let said = alone("below", &format!("{below}{rail}V3 -- stop: Nc -- r3: Res(1k) -- q2.G\n{pump}"));
-    assert!(said.starts_with("J020"), "{said}");
+    assert!(said.starts_with("J024"), "{said}");
 }
 
 /// The stop takes the enable of a load switch away, and behind that the supply of the chip that holds the net. Nobody knows

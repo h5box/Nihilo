@@ -922,4 +922,19 @@ fn a_stop_is_seen_to_stop() {
     write("hw/main.nhl", machine);
     let v = nihilo(&dir.0, &["check"]);
     assert!(v.to_string().contains("no scenario presses it yet; `nihilo fab` does so once"), "{v:#}");
+
+    // A transistor beside the button whose gate six resistors of 1 Mohm in a row hold may be on, and mostly is not. That stops nothing, and the page
+    // of the machine begins with it.
+    let rail = std::fs::read_to_string(dir.0.join("rail/hw/main.nhl")).unwrap();
+    let beside = rail.replace("use passive\n", "use passive\nuse transistor/ao3400a\n").replace(
+        "OUT -- r:",
+        "net LOOSE\nnet K1\nnet K2\nnet K3\nnet K4\nnet K5\nq: Ao3400a; q.D -- V; q.S -- OUT; q.G -- LOOSE; LOOSE -- k1: Res(1M) -- K1 -- k2: Res(1M) -- K2 -- k3: Res(1M) -- K3 -- k4: Res(1M) -- K4 -- k5: Res(1M) -- K5 -- k6: Res(1M) -- GND\nOUT -- r:",
+    );
+    write("rail/hw/main.nhl", &beside);
+    let v = nihilo(&dir.0, &["view"]);
+    let said = v["diagnostics"].as_array().unwrap().iter().find(|d| d["code"] == "J024").unwrap_or_else(|| panic!("{v:#}"));
+    assert_eq!((v["ok"].as_bool(), said["severity"].as_str()), (Some(true), Some("warning")), "{v:#}");
+    let page = std::fs::read_to_string(dir.0.join("build/view.html")).unwrap();
+    let doubt = page.find("A stop is not proved").unwrap();
+    assert!(doubt < page.find("At rest").unwrap_or(page.len()) && page.contains("not proved that halt cuts r/OUT"), "{}", &page[doubt..]);
 }

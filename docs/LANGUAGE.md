@@ -757,7 +757,8 @@ of one wire a byte is ten bits, and pauses between frames are not counted.
 **Stops** are chains of hardware: what is pressed, which nets that takes the power from, whatever
 the firmware does, and within what time. `nihilo check` proves the first part from the circuit, with
 every pin of a controller at its worst, and says on which contacts, transistors and wires that rests
-(J020, J021).
+(J021), that it is not so (J020), or that nobody can tell (J024). The range after `cuts` is that in which nothing moves any
+more, not that of an empty net: 24 V for motors that do nothing below 5 V are `0V..5V`, and then a leak is no finding.
 
 Scenarios of a machine know what those of a device do, with the unit in front, and what moves:
 
