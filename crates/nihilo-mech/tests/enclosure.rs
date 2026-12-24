@@ -345,3 +345,31 @@ fn the_same_input_gives_the_same_bytes() {
     };
     assert!(bytes() == bytes());
 }
+
+/// An opening may be wider than it is high. Round ones are as wide as the smaller of
+/// both, and what goes through them is thinner still.
+#[test]
+fn an_oblong_button_still_moves_and_a_light_keeps_its_size() {
+    for size in [(8.0, 5.0), (5.0, 8.0)] {
+        let board = "size 50mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place b at 14mm 15mm; place l at 34mm 15mm";
+        let mut d = common::device("b: Button; l: Led(red)", board, "above 5mm");
+        d.defs.iter_mut().flat_map(|d| &mut d.body.openings).for_each(|o| o.size_mm = size);
+        let l = Layout { placements: d.real_parts().map(|p| nihilo_geom::place::fixed(&d, p.0).unwrap()).collect(), ..Layout::default() };
+        let e = enclosure(&d, &l).unwrap().unwrap();
+        let (low, high) = e.plungers[0].bounds().unwrap();
+        let outside = high[2] - 1.0;
+        for i in 0..((high[2] - low[2]) / 0.1) as i32 {
+            let z = low[2] + 0.05 + 0.1 * f64::from(i);
+            let part: Vec<_> = e.plungers[0].section(z).iter().map(Polygon::from).collect();
+            let lid: Vec<_> = e.lid.section(z).iter().map(Polygon::from).collect();
+            let shared = nihilo_geom::area(&nihilo_geom::intersect(&part, &lid));
+            assert!(shared < 1e-3, "{size:?}: plunger and lid share {shared:.2} mm2 at {z:.2}");
+        }
+        let lid: Vec<_> = e.lid.section(outside - 0.5).iter().map(Polygon::from).collect();
+        let disc = |r: f64| [Polygon::from(&circle((34.0, 15.0), r))];
+        assert!(nihilo_geom::area(&nihilo_geom::intersect(&disc(2.45), &lid)) < 1e-3, "{size:?}: the light is covered");
+        let ring = nihilo_geom::subtract(&disc(3.5), &disc(2.55));
+        let solid = nihilo_geom::area(&nihilo_geom::intersect(&ring, &lid)) / nihilo_geom::area(&ring);
+        assert!(solid > 0.99, "{size:?}: the hole of the light is wider than its part says: {solid:.2}");
+    }
+}

@@ -493,9 +493,10 @@ board leaves room for flat parts below it.
 **Mechanics:** `body W x D x H [at x y z] [leads L] [color "#rrggbb"]`, where z is the gap
 between board and body and `leads` how far its wires reach down from the surface it stands
 on, required for plated holes; and `opening plug|window|button|light|vent|sound W x H [at x
-y z]`, what the enclosure must leave open. Except below a `plug`, no other part may stand
-under the opening that is higher than its z: it would hide what looks out there. A wide
-opening therefore pushes even the capacitor of the part itself away.
+y z]`, what the enclosure must leave open. Holes for buttons, lights and sound are round, as
+wide as the smaller of W and H. Except below a `plug`, no other part may stand under the
+opening that is higher than its z: it would hide what looks out there. A wide opening
+therefore pushes even the capacitor of the part itself away.
 
 **Modules** bundle parts, wiring and layout knowledge:
 
