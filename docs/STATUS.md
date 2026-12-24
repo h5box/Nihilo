@@ -184,7 +184,7 @@ point. Closed chains and a base that moves cannot be said.
   heat of the converter, 36 mW, comes out a tenth too high.
 - A step-down converter leaves out pulses when little is asked for. Only `--exact` has the pauses: the average goes on
   evenly, without the ripple that comes from them, and what it draws is that of the pulses there would be. From 12 V to 5 V
-  that is within 11 % of `--exact` for the LMR16030 from 1 to 300 mA, and within 8 % for the TPS563201. The AP63205 draws up to
+  that is within 11 % of `--exact` for the LMR16030 from 1 to 300 mA, and within 10 % for the TPS563201. The AP63205 draws up to
   20 % less than in `--exact` between 5 and 100 mA, and 0.2 mA less at 1 mA: with pulses the model empties the coil through
   the diode of the low side, which costs more than the chip itself loses (77 % at 5 mA, 95 % by the mean; its maker says 88 %).
 - `fab`, `redteam` and `evolve` judge a circuit with such a bridge by its mean, too, with the tolerances of `--exact`:

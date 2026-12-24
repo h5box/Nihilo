@@ -7029,6 +7029,18 @@ static bool averages(const nh_circuit *c, const nh_element_def *e, nh_time t) {
            param_at(c, e->param + LEG_ON, t) >= 0.5;
 }
 
+/* For so long nobody sees that a parameter of such a bridge has changed by so much: a hundredth of its period, and
+ * up to a quarter if it is its share and the current of its coil hardly notices. */
+static double unnoticed(const nh_circuit *c, const nh_element_def *e, nh_time t, int which, double by) {
+    double period = 1 / at_least(param_at(c, e->param + LEG_HERTZ, t), 1);
+    const nh_element_def *choke = &nh_design.element[e->choke];
+    if (which != LEG_DUTY || choke->kind != NH_INDUCTOR)
+        return period / 100;
+    double volts = by * (x_of(c)[e->at[0]] - x_of(c)[e->at[2]]);
+    double most = STAIR_AMPS * param_at(c, choke->param, t) / at_least(fabs(volts), 1e-9);
+    return smaller(period / 4, larger(period / 100, most));
+}
+
 /* For so long nobody beyond its coil sees that a supply has jumped by so many volts. */
 static double unseen(const nh_circuit *c, const nh_element_def *e, nh_time t, double volts) {
     double henries = param_at(c, nh_design.element[e->behind].param, t);
@@ -7536,7 +7548,7 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
         else if (c->averaged && e->behind >= 0 && param == e->param && end <= t)
             glide(c, e->cluster, t, unseen(c, e, t, next.to - next.from));
         else if (averages(c, e, t) && param - e->param <= LEG_HERTZ && end <= t)
-            glide(c, e->cluster, t, 0.01 / at_least(param_at(c, e->param + LEG_HERTZ, t), 1));
+            glide(c, e->cluster, t, unnoticed(c, e, t, param - e->param, next.to - next.from));
         else
             disturb(c, e->cluster, t);
     }

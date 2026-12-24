@@ -109,18 +109,18 @@ typedef struct converter_state {
     bool first;     /* pulse after a pause, which began without current */
     int pulses;     /* that still have to come before the next pause */
     double integral;
-    double drawn;
-    double ripple; /* amperes from the lowest to the highest in a period, where the coil never empties itself */
-    double pushed; /* volts behind CONVERTER_COMP */
-    int held;      /* 1 and -1: at its highest and at its lowest voltage */
-    bool switches; /* seen at SW: this is no average */
-    bool even;     /* seen at SW: this is one. With CONVERTER_DIODE it counts as one until it switches */
-    bool half;     /* the next look is into the middle of a pulse */
-    double seen;   /* amperes there */
-    double peak;   /* amperes when that pulse ended, */
-    nh_time ended; /* and when that was */
-    nh_time rest;  /* since then both switches have been open */
-    double ratio;  /* volts at the other end of the coil for each at FB */
+    double drawn, draws; /* amperes: what the circuit has been told, and the mean of what is wanted */
+    double ripple;       /* amperes from the lowest to the highest in a period, where the coil never empties itself */
+    double pushed;       /* volts behind CONVERTER_COMP */
+    int held;            /* 1 and -1: at its highest and at its lowest voltage */
+    bool switches;       /* seen at SW: this is no average */
+    bool even;           /* seen at SW: this is one. With CONVERTER_DIODE it counts as one until it switches */
+    bool half;           /* the next look is into the middle of a pulse */
+    double seen;         /* amperes there */
+    double peak;         /* amperes when that pulse ended, */
+    nh_time ended;       /* and when that was */
+    nh_time rest;        /* since then both switches have been open */
+    double ratio;        /* volts at the other end of the coil for each at FB */
 } converter_state;
 
 static inline double converter_between(double x, double low, double high) {
@@ -155,24 +155,18 @@ static inline void converter_next(nh_part *p, const converter_numbers *k) {
 
 /* What is smaller is left as it is, for every change costs a new solution of the circuit: the error at
  * FB, as a share of its value, which is far less than the makers promise; the share of a period; what
- * the converter draws for itself, as a share of it. An average never rests if the steps of its share are
+ * the converter draws for itself, as a share of it, and in an average, where that can be next to nothing,
+ * as a share of what the coil takes from the input as well. An average never rests if the steps of its share are
  * coarser than the error that is let pass, so they are a third of that there. */
 #define CONVERTER_CALM_VOLTS 0.0015
 #define CONVERTER_CALM_SHARE 0.003
 #define CONVERTER_CALM_DRAWN 0.1
+#define CONVERTER_CALM_INPUT 0.003
+/* Periods in which what the converter draws for itself comes to a new mean. */
+#define CONVERTER_DRAWS 16
 /* Amperes in the coil that are not worth a step of the share: an average that chased them would never
  * rest. With a share that stays the resistances let the coil find the current of the load by itself. */
 #define CONVERTER_CALM_AMPS 3e-3
-
-static inline void converter_draw(nh_part *p, converter_state *s, double amps) {
-    double change = amps - s->drawn;
-    if (change < 0)
-        change = -change;
-    if (change <= CONVERTER_CALM_DRAWN * (s->drawn < 0 ? -s->drawn : s->drawn))
-        return;
-    s->drawn = amps;
-    nh_tune(p, ELEM_SELF_AMPS, amps);
-}
 
 /* Whether what the coil has is the mean of the pulses. */
 static inline bool converter_is_even(const converter_state *s) {
@@ -181,6 +175,24 @@ static inline bool converter_is_even(const converter_state *s) {
 #else
     return s->even;
 #endif
+}
+
+/* In an average this follows what is asked for only in the mean of some periods, for nobody sees the
+ * charge of a gate from one to the next. */
+static inline void converter_draw(nh_part *p, converter_state *s, double amps) {
+    double calm = CONVERTER_CALM_DRAWN * (s->drawn < 0 ? -s->drawn : s->drawn);
+    if (s->phase == CONVERTER_RUNS && s->share > 0 && s->amps > 0 && converter_is_even(s)) {
+        calm += CONVERTER_CALM_INPUT * s->share * s->amps;
+        s->draws += (amps - s->draws) / CONVERTER_DRAWS;
+        amps = s->draws;
+    } else {
+        s->draws = amps;
+    }
+    double change = amps - s->drawn;
+    if (change <= calm && change >= -calm)
+        return;
+    s->drawn = amps;
+    nh_tune(p, ELEM_SELF_AMPS, amps);
 }
 
 /* Amperes that the coil shall have more, without what is not worth it while FB has what it shall have. */
