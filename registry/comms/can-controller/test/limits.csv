@@ -1,0 +1,15 @@
+# MCP2518FD, Microchip DS20006027B, 2020.
+part,what,pin,low,high,page
+Mcp2518fd,absolute,VDD,-0.3V,6V,77
+Mcp2518fd,absolute,TXCAN RXCAN CLKO INT OSC1 OSC2 INT0 INT1 SCK SDI SDO CS,-0.3V,,77
+Mcp2518fd,over-supply,TXCAN RXCAN CLKO INT OSC1 OSC2 INT0 INT1 SCK SDI SDO CS,,0.3V,77
+Mcp2518fd,operating,VDD,2.7V,5.5V,78
+# no recommended current; those at which 0.6 V are guaranteed
+Mcp2518fd,max,TXCAN,,8mA,78
+Mcp2518fd,max,CLKO INT INT0 INT1 SDO,,2mA,78
+Mcp2518fd,max,OSC2,,,-
+Mcp2518fd,junction,,,165C,77
+# grade E, which is the one that is bought here
+Mcp2518fd,ambient,,-40C,125C,78
+Mcp2518fd,theta-ja,,,110C/W,81
+Mcp2518fd,esd-hbm,,,4kV,77

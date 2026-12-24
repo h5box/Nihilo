@@ -32,7 +32,8 @@ part Ads1256 {
     pin 14 SYNC input cell in required
     pin 15 RESET input cell in required
     pin 16 DVDD power-in operating 1.8V..3.6V absolute -0.3V..3.6V
-    pin 18 XTAL2 analog
+    // 1 kohm is an estimate; a crystal needs 1 Mohm beside it, so that XTAL1 lies somewhere.
+    pin 18 XTAL2 output supply DVDD drive 1kohm
     pin 19 XTAL1 input cell in required
     pin 20 CS input cell in required
     pin 21 DRDY output cell out
