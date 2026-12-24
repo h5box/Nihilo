@@ -222,14 +222,15 @@ impl<'a> Router<'a> {
     /// with the nodes where this is so.
     fn conflicts(&self, n: usize) -> Vec<(usize, Vec<usize>)> {
         let (r, side) = (&self.raster, self.raster.side());
+        let level = usize::from(r.levels[self.nets[n].id]);
         let shared = |p: &Path| -> Vec<usize> {
             let steps = p.nodes.windows(2).zip(&p.wide);
             let hit = steps.filter(|(step, wide)| {
                 let (a, b) = (step[0] as usize, step[1] as usize);
                 if a % side == b % side {
-                    return r.vias[a % side].busy > 1;
+                    return r.vias[level][a % side].busy > 1;
                 }
-                let spots = &r.tracks[usize::from(**wide)];
+                let spots = &r.tracks[Raster::class(level, **wide)];
                 spots[a].busy > 1 || spots[b].busy > 1 || crossed(a, b, r.nx).is_some_and(|c| spots[c].cell_busy > 1)
             });
             hit.map(|(step, _)| step[1] as usize).collect()
@@ -277,7 +278,7 @@ impl<'a> Router<'a> {
 
     /// Puts it on.
     pub fn lay(&mut self, n: usize) {
-        let zone = self.stamps.zone(&self.raster, self.nets[n].paths());
+        let zone = self.stamps.zone(&self.raster, usize::from(self.raster.levels[self.nets[n].id]), self.nets[n].paths());
         zone.put(&mut self.raster);
         for (k, price) in &self.tolls[n] {
             self.marks[*k as usize] += price;

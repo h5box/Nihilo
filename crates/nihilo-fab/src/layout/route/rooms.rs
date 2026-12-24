@@ -157,7 +157,7 @@ struct Map {
 
 impl Map {
     fn new(s: &Scene, net: NetId, width: f64, vias: usize, others: &[Room]) -> Map {
-        let (b, r) = (s.board, &s.board.rules);
+        let b = s.board;
         let step = STEP_MM.max((b.width_mm * b.height_mm / MOST_PLACES).sqrt());
         let count = |mm: f64| (mm / step).floor() as usize + 1;
         let (nx, ny, most) = (count(b.width_mm), count(b.height_mm), width / 2.0);
@@ -178,7 +178,9 @@ impl Map {
             }
         }
         for p in s.pads.iter().filter(|p| p.net != Some(net)) {
-            m.keep(&p.shape, p.on, r.clearance_mm);
+            for layer in layers.into_iter().filter(|c| p.on.has(c.index())) {
+                m.keep(&p.shape, Sheets::one(layer), s.apart.between(p.net, Some(net), layer.index()));
+            }
         }
         for h in s.holes.iter().filter(|h| !h.plated || h.net != Some(net)) {
             m.keep(&h.shape, Sheets::ALL, h.keep.unwrap_or(0.0));
@@ -186,8 +188,10 @@ impl Map {
         for k in s.closed.iter().filter(|k| k.pour) {
             m.keep(&k.area, k.on, CLEAR_OF_KEEPOUT);
         }
-        for (layer, shape) in others.iter().flat_map(|o| &o.areas) {
-            m.keep(shape, Sheets::one(*layer), r.clearance_mm);
+        for o in others {
+            for (layer, shape) in &o.areas {
+                m.keep(shape, Sheets::one(*layer), s.apart.between(Some(o.net), Some(net), layer.index()));
+            }
         }
         m
     }

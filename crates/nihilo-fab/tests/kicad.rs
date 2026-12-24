@@ -551,6 +551,25 @@ fn kicad_measures_distances_by_voltage() {
     assert!(!b.codes().contains(&"F010".to_string()));
     files.push(scratch.export(&b.d, &b.l, "one-part"));
     told.push(("pads of one part", false));
+    // Neither are the tracks that leave its pins; one that comes from elsewhere has room.
+    for (what, wrong) in [("tracks from its pins", false), ("a track between the pins of another part", true)] {
+        let mut b = bench();
+        volts(&mut b, S, 48.0);
+        b.comb(0).pads[1..3].iter_mut().for_each(|p| p.h = 3.7);
+        b.cut(G);
+        match wrong {
+            false => b.lay(G, Face::Top, &[(10.0, 14.8), (10.7, 14.8), (10.7, G), (30.0, G)]),
+            true => {
+                b.lay(G, Face::Top, &[(10.0, G), (28.0, G), (28.0, 14.8), (32.0, 14.8), (32.0, G)]);
+                b.comb(1).pads[2].h = 3.7;
+                b.comb(1).pads[1].h = 1.0;
+                b.comb(1).courtyard = RectMm { x0: -1.0, y0: -1.0, x1: 1.0, y1: 1.0 };
+            }
+        }
+        assert_eq!(b.codes().contains(&"F010".to_string()), wrong, "{what}, ours: {:?}", b.found());
+        files.push(scratch.export(&b.d, &b.l, &format!("pins-{wrong}")));
+        told.push((what, wrong));
+    }
     let list = scratch.dir.join("boards.txt");
     std::fs::write(&list, files.iter().map(|f| format!("{}\n", f.display())).collect::<String>()).unwrap();
     for ((what, wrong), found) in told.iter().zip(script("check.py", &[&list]).as_array().unwrap()) {

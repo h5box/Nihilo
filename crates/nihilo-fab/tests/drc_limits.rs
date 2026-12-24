@@ -150,6 +150,36 @@ fn copper_by_voltage() {
     assert!(found.help.as_deref().unwrap_or_default().contains("48 V between them; with `clearance 0.3mm`"), "{found:?}");
 }
 
+/// Pins as close as their maker made them leave no room for more between the tracks that lead away.
+#[test]
+fn pins_by_voltage() {
+    // The pads of G and S are 0.3 mm apart; the track of G lies 0.25 mm from that of S.
+    let leaves = |bend: f64| {
+        let mut b = bench();
+        let id = b.net(S);
+        b.d.nets[id].class.peak_volts = Some(48.0);
+        b.comb(0).pads[1..3].iter_mut().for_each(|p| p.h = 3.7);
+        b.cut(G);
+        b.lay(G, Face::Top, &[(10.0, 14.8), (bend, 14.8), (bend, G), (30.0, G)]);
+        b
+    };
+    leaves(10.7).is_right();
+    // Further away it could keep away, and so could one that comes from elsewhere.
+    let mut far = leaves(12.0);
+    far.lay(S, Face::Top, &[(10.0, 15.25), (12.0, 15.25)]);
+    far.is_wrong("F010");
+    let mut other = leaves(10.7);
+    other.cut(G);
+    other.comb(0).pads[1].h = 1.0;
+    other.lay(G, Face::Top, &[(10.0, G), (30.0, G)]);
+    other.lay(G, Face::Top, &[(9.0, G), (9.0, 14.8), (11.0, 14.8), (11.0, G)]);
+    other.is_wrong("F010");
+    // Nor does it allow less than `clearance`.
+    let mut close = leaves(10.7);
+    close.d.board.rules.clearance_mm = 0.27;
+    close.is_wrong("F010");
+}
+
 /// Two tracks as wide and as close as their impedance asks for are a pair.
 #[test]
 fn pairs_side_by_side() {

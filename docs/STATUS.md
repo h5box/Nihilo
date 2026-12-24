@@ -45,7 +45,8 @@ way there:
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
 - What nets ask of their copper (`amps`, `volts`, `pair`) is calculated and told in `report.md`,
   and the rule check holds the distances and looks at pairs (F010, F023, F025 to
-  F027). The router reads `amps` and lays pairs, but does not keep the larger distances by voltage. A part whose pads are too small or too crowded for its current gets the width that there
+  F027). The router reads `amps`, lays pairs and keeps the larger distances by
+  voltage; the placer does not know them, and pads of two parts can stand too close for more than 30 V. A part whose pads are too small or too crowded for its current gets the width that there
   is room for; P003 tells how warm that becomes, and only where a run or `amps` lets it know the
   current. Of 12 made up boards with one or three half bridges and shunts for 3 to 10 A, laid out by
   our own placer, all were complete, without a fault, and no copper got more than 30 K warmer than

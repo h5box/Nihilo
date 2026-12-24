@@ -996,7 +996,9 @@ same goes for the other rules.
 Above 30 V the voltage between the two decides: 0.3 mm under the solder mask up to 100 V, 0.64 mm
 between bare pads of two parts, 0.1 mm inside, more above, by table 6-1 of IPC-2221. The voltage is
 that of the supply or what `volts` says in `net`; one of the two may be off, and a signal without
-`volts` counts as ground.
+`volts` counts as ground. Between the pads of one part, and for tracks within 0.25 mm of the pin
+that they leave, `clearance` is enough. The router keeps to all of this, so what is found in a layout
+of ours is mostly two parts that stand too close.
 
 ### F011 - Copper too close to a hole
 

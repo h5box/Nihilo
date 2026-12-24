@@ -415,9 +415,16 @@ written, without a jig.
   | 300 V | 0.2 mm | 0.8 mm | 1.25 mm |
   | 500 V | 0.25 mm | 1.6 mm | 2.5 mm |
 
+  The router and the areas keep these distances of their own accord; other nets stay at `clearance`.
+  Pins of one part are as close as their maker made them, and so may be the tracks that leave them:
+  within 0.25 mm of its own pad a track needs only `clearance` to the pins beside it. The placer
+  does not know of it yet: where pads of two parts come too close, F010 says so.
+
   This is about sparks and leakage on a working board. It is not the insulation that protects
   people from mains voltage; no device here has any. The KiCad project has the same distances as
   rules of its own; a test holds both checks against each other, 0.01 mm to either side of the limit.
+  For the tracks at the pins KiCad's rule is wider than ours: it cannot measure from the pin, and
+  takes all tracks that touch the courtyard of the part.
 - **Pairs**: the potential is solved in the cross section, for each layer on its own, with an
   unbroken plane on the next layer, inside on both next ones,
   ground beside the pair as far away as `clearance`, and the solder mask as 0.02 mm with a

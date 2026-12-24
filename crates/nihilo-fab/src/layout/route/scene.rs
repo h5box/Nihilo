@@ -1,6 +1,7 @@
 //! The board as the router sees it: pads, holes, places without copper.
 
 use super::Care;
+use super::apart::Apart;
 use super::lines::Lines;
 use super::rooms::{Room, rooms};
 use crate::layout::pairs::Laid;
@@ -23,7 +24,7 @@ const SPOKE_OVERLAP: f64 = 0.03;
 
 /// Layers of copper, one bit for each.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Sheets(u8);
+pub struct Sheets(pub u8);
 
 impl Sheets {
     pub const ALL: Sheets = Sheets(!0);
@@ -74,6 +75,8 @@ pub struct Scene<'a> {
     /// look like a solder bridge, also where the net is the same.
     pub gaps: Vec<(Copper, Shape)>,
     pub kinds: Vec<NetKind>,
+    /// What nets keep between them.
+    pub apart: Apart,
     /// By net, whether its areas are joined solidly with pads that have a hole.
     pub solid: Vec<bool>,
     /// The net that fills what is left.
@@ -210,6 +213,7 @@ impl<'a> Scene<'a> {
             closed: Vec::new(),
             gaps: Vec::new(),
             kinds: d.nets.iter().map(|n| n.kind).collect(),
+            apart: Apart::new(d),
             solid: d.nets.iter().map(|n| classes::is_solid(&d.board, &n.class)).collect(),
             poured: None,
             supplies: Vec::new(),
@@ -391,7 +395,7 @@ impl<'a> Scene<'a> {
                     let gap = t.shape.distance(&shape);
                     match t.net == Some(net) {
                         true => t.kind != Kind::Surface || t.part == p.part && t.shape.distance(&own) == 0.0 || gap >= VIA_TO_OWN_PAD,
-                        false => gap >= r.clearance_mm,
+                        false => gap >= self.apart.at_via(t.net, Some(net)),
                     }
                 };
                 let drill = Shape::disc(to, r.via_drill_mm);

@@ -24,7 +24,7 @@ impl Router<'_> {
         let path = self.way_through(n, u);
         let found = match path {
             None => Some(Obstacle { nets: Vec::new(), layer: None, at: u.from }),
-            Some(path) => self.first_met(&path),
+            Some(path) => self.first_met(&path, usize::from(self.raster.levels[u.net])),
         };
         self.lay(n);
         found
@@ -56,7 +56,7 @@ impl Router<'_> {
     }
 
     /// Where a way first comes too close to others, and all whom it meets.
-    fn first_met(&self, path: &Path) -> Option<Obstacle> {
+    fn first_met(&self, path: &Path, level: usize) -> Option<Obstacle> {
         let (r, side) = (&self.raster, self.raster.side());
         let mut at = None;
         let mut nets: Vec<NetId> = Vec::new();
@@ -64,7 +64,7 @@ impl Router<'_> {
             let (a, b) = (step[0] as usize, step[1] as usize);
             let (class, places) = if a % side == b % side { (2, [a % side; 2]) } else { (usize::from(*wide), [a, b]) };
             for place in places {
-                let met = self.nets.iter().filter(|net| net.zone.has(class, place)).map(|net| net.id);
+                let met = self.nets.iter().filter(|net| net.zone.has(level, class, place)).map(|net| net.id);
                 let before = nets.len();
                 nets.extend(met);
                 if at.is_none() && nets.len() > before {

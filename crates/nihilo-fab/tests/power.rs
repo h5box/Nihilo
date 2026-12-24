@@ -285,3 +285,25 @@ fn currents_get_areas() {
         assert!(found.is_empty(), "KiCad on {name}: {found:#?}");
     }
 }
+
+/// At 48 V copper outside keeps 0.3 mm (IPC-2221, table 6-1) where 0.2 mm do for everybody else,
+/// but at the pins of a chip that stand closer. How far parts are apart is up to the placer.
+#[test]
+fn high_volts_get_their_distance() {
+    std::thread::scope(|s| {
+        for (layers, phases, amps, places) in BOARDS {
+            s.spawn(move || {
+                let mut d = bridge(layers, phases, amps, false);
+                for n in d.nets.iter_mut().filter(|n| n.name == "VBUS" || n.name.starts_with("PH")) {
+                    n.volts = Some(48.0);
+                }
+                let l = route_cool(&d, serde_json::from_str(places).unwrap(), 0);
+                assert!(l.unrouted.is_empty(), "{layers} layers, {amps} A: {:?}", l.unrouted);
+                let two_pads = |f: &Diag| f.message.matches("pad ").count() == 2;
+                let found: Vec<String> =
+                    drc(&d, &l).0.into_iter().filter(|f| f.code == "F010" && !two_pads(f)).map(|f| f.message).collect();
+                assert!(found.is_empty(), "{layers} layers, {amps} A: {found:#?}");
+            });
+        }
+    });
+}
