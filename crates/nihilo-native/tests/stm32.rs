@@ -99,4 +99,4 @@ macro_rules! model {
         })*
     };
 }
-model!(adc clock dma hal hal_motor pins spi timer usart);
+model!(adc clock dma flash hal hal_motor hal_store pins spi timer usart);

@@ -1,5 +1,6 @@
 #include "program.h"
 
+#include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stm32_io.h>
@@ -61,9 +62,40 @@ static nh_time cycles(uint32_t n) {
     return (nh_time)(n * 1e12 / rig_hertz());
 }
 
+static bool dark; /* the supply has failed */
+static jmp_buf end;
+
 static void takes_time(void) {
     run_for(cycles(ACCESS));
+    /* The program lies in the flash, so the core waits for it. */
+    while (!dark && bench_now(b) < rig_stalled())
+        run_to(rig_stalled());
+    if (dark)
+        longjmp(end, 1);
     serve();
+}
+
+static void cut(void *arg) {
+    (void)arg;
+    dark = true;
+    rig_off();
+}
+bool program_cut(void (*f)(void), nh_time t) {
+    bool ended = false;
+    if (!setjmp(end)) {
+        at(bench_now(b) + t, cut, NULL);
+        f();
+        ended = true;
+        run_for(t);
+    }
+    return ended;
+}
+void program_again(void) {
+    dark = false;
+    running = NO_HANDLER;
+    run_for(NH_S);
+    rig_on();
+    hal_init();
 }
 
 uint32_t io_get(uint32_t address) {

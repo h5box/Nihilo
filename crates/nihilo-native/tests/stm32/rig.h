@@ -58,6 +58,12 @@ int entered(void);
 /* The handler returns. */
 void leave(void);
 
+/* The core stands still until then, for it needs the flash: see nh_flash_waits(). */
+nh_time rig_stalled(void);
+/* The supply fails, and comes back: the flash keeps what it has. */
+void rig_off(void);
+void rig_on(void);
+
 /* The core as the model sees it, and its clock. */
 nh_cortex *core(void);
 double rig_hertz(void);

@@ -35,6 +35,11 @@
  * are taken for noise. 65536 counts in a turn at the most, 4294967295 with TIM2.
  *
  * Beat (hal_timer.h): TIM7, which nothing else uses. 1 Hz to 340 kHz.
+ *
+ * Settings (hal_store.h): the last two pages of the flash, 4 KiB, which the program leaves free. Each
+ * write erases one of them, which bears 10000 times (DS12589 table 47): 20000 writes. The supply has
+ * to stay above 1.71 V. NMI_Handler() belongs to it: a write that lost its supply can leave words that
+ * raise an NMI when they are read.
  */
 #ifndef HAL_MCU_H
 #define HAL_MCU_H
@@ -56,6 +61,11 @@
 #define HAL_HAS_MOTOR
 #define HAL_HAS_ENCODER
 #define HAL_HAS_TIMER
+#ifdef STM32G431
+#define HAL_HAS_STORE
+#define HAL_STORE_BYTES 2040
+#define HAL_STORE_MS 55 /* DS12589 table 46: 24.5 for the page, 256 * 0.083, and for the checksums */
+#endif
 
 /* The port, 0 for A, times 16 plus the number of the pin. PA13 and PA14 are for the debugger. */
 typedef uint8_t hal_pin;

@@ -103,20 +103,23 @@ firmware. Until then drivers and models are tested against each other: the drive
 the computer that tests them, and their accesses to registers reach the model. That shows whether
 they do what `hal.h` promises, not how long they take.
 
-What the G431 model lacks it refuses with a message, among it: Stop and Standby, MCO, writing flash,
-two converters that work together, oversampling, retriggerable pulses, dithering, the index of
+What the G431 model lacks it refuses with a message, among it: Stop and Standby, MCO, fast
+programming of the flash and its option bytes, two converters that work together, oversampling, retriggerable pulses, dithering, the index of
 an encoder, comparators as break inputs, bursts of a timer's DMA. Its amplifiers, comparators,
 converters to analog, CORDIC and FMAC, I2C, CAN, USB, watchdogs and clock calendar are missing
 altogether; firmware that touches them is told so. A source too weak for the sampling time of the
 converter goes unnoticed. A break takes effect after the time of its filter; what its path through
 the chip takes beside that is left out.
 
-`hal_motor.h`, `hal_encoder.h` and `hal_timer.h` are there for the G4, and `hal.h` without I2C,
+`hal_motor.h`, `hal_encoder.h`, `hal_timer.h` and `hal_store.h` are there for the G431, and `hal.h` without I2C,
 pulses for lamps and watchdog. Those of UART and SPI have only been compiled, and so has the start
 with a crystal. Of the driver for motors this is measured on the model: pulses with one middle for
 1.4 to 100 kHz and dead times up to 5.9 us, two currents sampled at once 0.33 us behind the middle
 of the period, duties that take effect all together at the next one, and all six outputs low 1 us
-after a trip without help of the core.
+after a trip without help of the core. Settings have been written while the supply failed at 197
+moments, and the next start found the old block or the new one each time. Double words that such a
+failure leaves behind read as bits that are neither old nor new; the error that the ECC of a real
+flash raises then, for which the driver has a handler, is not modelled.
 
 ## Attacks and production test
 

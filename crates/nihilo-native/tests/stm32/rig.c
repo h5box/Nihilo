@@ -37,6 +37,8 @@ static struct {
     promise promises[STEADY];
     int promised, moves;
 
+    nh_time stalled; /* until then */
+
     bool lags, behind, sent_back; /* see nh_core_lags() */
 
     event events[EVENTS];
@@ -97,6 +99,20 @@ void nh_core_shows(nh_part *p, const void *from, int width) {
 void nh_core_hides(nh_part *p) {
     (void)p;
     CHECK(!r.behind);
+}
+
+void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes) {
+    (void)p;
+    uint32_t at = address - r.image.flash_base;
+    CHECK(at < FLASH_BYTES && bytes <= FLASH_BYTES - at);
+    memcpy(r.flash + at, from, bytes);
+}
+void nh_flash_waits(nh_part *p, nh_time until) {
+    (void)p;
+    r.stalled = until;
+}
+nh_time rig_stalled(void) {
+    return r.stalled;
 }
 
 /* Between the bench and the chip. The core is never there at first. What the chip does then
@@ -357,11 +373,21 @@ static bool started(void) {
     return !r.stands;
 }
 
-void rig_start(void) {
-    rig_new();
+void rig_off(void) {
+    bench_power(b, false);
+    r.stands = true;
+    r.stalled = 0;
+}
+
+void rig_on(void) {
     bench_power(b, true);
     CHECK(run_until(started, 100 * NH_MS));
     CHECK(core()->cpu.pc == START);
+}
+
+void rig_start(void) {
+    rig_new();
+    rig_on();
 }
 
 void no_fault(void) {

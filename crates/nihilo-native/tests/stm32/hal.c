@@ -5,6 +5,7 @@
 #include "hal_timer.h"
 
 #include <math.h>
+#include <stm32_io.h>
 #include <string.h>
 
 #define HERTZ 170e6
@@ -40,6 +41,20 @@ static void time_goes_on(void) {
         }
         program_works(random_below(&(uint32_t){(uint32_t)i}, 999));
     }
+}
+
+/* Somebody keeps the handler away, each time a little longer than the last. */
+static void late_ticks(void) {
+    program_start();
+    uint32_t us = hal_micros();
+    nh_time from = bench_now(b);
+    for (uint32_t i = 0; i < 90; i++) {
+        program_runs_to(from + (i + 1) * NH_MS - 20 * NH_US);
+        uint32_t old = io_irq_off();
+        program_runs((20 + 10 * i) * NH_US);
+        io_irq_restore(old);
+    }
+    CHECK_NEAR((double)(hal_micros() - us), (double)(bench_now(b) - from) * 1e-6, 1.5);
 }
 
 static void waits(void) {
@@ -323,6 +338,7 @@ static void encoders(void) {
 int main(void) {
     RUN(clocks);
     RUN(time_goes_on);
+    RUN(late_ticks);
     RUN(waits);
     RUN(every);
     RUN(late_beats_are_left_out);

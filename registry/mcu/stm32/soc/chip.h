@@ -47,8 +47,9 @@ enum { PORTS = 7, PADS = 16 * PORTS, NO_PAD = 0xff, NO_PIN = 0xff };
     P(port, 0)                                                                                                         \
     P(port, 1)                                                                                                         \
     P(port, 2)                                                                                                         \
-    P(port, 3) P(port, 4) P(port, 5) P(port, 6) P(port, 7) P(port, 8) P(port, 9) P(port, 10) P(port, 11) P(port, 12)   \
-        P(port, 13) P(port, 14) P(port, 15)
+    P(port, 3)                                                                                                         \
+    P(port, 4) P(port, 5) P(port, 6) P(port, 7) P(port, 8) P(port, 9) P(port, 10) P(port, 11) P(port, 12) P(port, 13)  \
+        P(port, 14) P(port, 15)
 #define PAD_LIST(P)                                                                                                    \
     PORT_PADS(P, A) PORT_PADS(P, B) PORT_PADS(P, C) PORT_PADS(P, D) PORT_PADS(P, E) PORT_PADS(P, F) PORT_PADS(P, G)
 #define PAD_NUMBER(port, bit) P##port##bit = (#port[0] - 'A') * 16 + bit,
@@ -127,7 +128,8 @@ enum {
     W(LSI, oscillator_due, 4)                                                                                          \
     W(LSE, oscillator_due, 5)                                                                                          \
     W(VOLTAGE, voltage_due, 0)                                                                                         \
-    W(RESET, reset_due, 0)
+    W(RESET, reset_due, 0)                                                                                             \
+    W(FLASH, flash_due, 0)
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum {
     MOTOR_CLOCKED(WAIT_NUMBER) COMMS_CLOCKED(WAIT_NUMBER) CLOCKED,
@@ -223,7 +225,12 @@ struct chip {
     } pwr;
     struct {
         uint32_t acr, sr, cr;
-        uint8_t key_step;
+        uint8_t keys;             /* right ones so far */
+        bool jammed;              /* a wrong one came: locked until the next reset */
+        bool half;                /* the first word of two has been written */
+        uint32_t at, word[2];     /* the double word */
+        nh_time busy;             /* until then */
+        uint32_t erases, erasing; /* bytes from where, and how many; 0 while it programs */
     } flash;
     uint32_t open[(BLOCKS + 31) / 32]; /* blocks that take accesses, bit = number of the block */
 
@@ -278,6 +285,12 @@ static uint32_t lanes(int bytes);
 extern const nh_cortex_chip JOIN(SOC, _arm);
 #define arm JOIN(SOC, _arm)
 
+/* What nh_cpu.h does not have yet; the runtime has to provide it for a program that writes flash.
+ * Replaces bytes of the device's own copy, which nh_firmware.flash shows, also after a loss of the
+ * supply; and the core waits until `until` as soon as it needs the flash. */
+void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes);
+void nh_flash_waits(nh_part *p, nh_time until);
+
 /* clock.c */
 static void clocks_update(nh_part *p, chip *c);
 static void blocks_open(nh_part *p, chip *c);
@@ -312,6 +325,9 @@ static void ask_reset(nh_part *p, chip *c, uint32_t cause);
 static void chip_reset(nh_part *p, chip *c, uint32_t cause);
 static void nrst_edge(nh_part *p, chip *c, bool high);
 static void supply_current(nh_part *p, chip *c);
+
+/* flash.c: a program writes there. */
+static void flash_store(nh_part *p, chip *c, uint32_t at, uint32_t value, int bytes);
 
 /* pins.c */
 static void pads_refresh(nh_part *p, chip *c);

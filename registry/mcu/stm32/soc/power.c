@@ -126,6 +126,8 @@ static void supply_current(nh_part *p, chip *c) {
         amps = c->pwr.range2 ? 0.15e-3 + 0.118e-3 * mega : 0.24e-3 + 0.139e-3 * mega;
     if (!c->pwr.range2 && !(c->pwr.cr5 & BIT(8)) && !c->held)
         amps *= 1.07; /* 1.28 V instead of 1.2 V */
+    if (c->flash.busy > c->now)
+        amps += 3.5e-3; /* DS table 46, for writing and erasing */
     if (amps == c->amps)
         return;
     c->amps = amps;
