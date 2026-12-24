@@ -33,6 +33,10 @@ impl Drop for Dir {
 }
 
 fn found(name: &str, hub: &str, leaf: &str, machine: &str) -> Vec<Diag> {
+    found_in(name, PARTS, &[("hub", hub), ("leaf", leaf)], machine)
+}
+
+fn found_in(name: &str, parts: &str, devices: &[(&str, &str)], machine: &str) -> Vec<Diag> {
     let dir = Dir(std::env::temp_dir().join(format!("nihilo-check-machine-{name}-{}", std::process::id())));
     let write = |path: &str, text: &str| {
         let path = dir.0.join(path);
@@ -41,10 +45,10 @@ fn found(name: &str, hub: &str, leaf: &str, machine: &str) -> Vec<Diag> {
     };
     write("nihilo.toml", "[machine]\nname = \"m\"\n");
     write("hw/main.nhl", machine);
-    for (place, text) in [("hub", hub), ("leaf", leaf)] {
+    for (place, text) in devices {
         write(&format!("{place}/nihilo.toml"), &format!("[device]\nname = \"{place}\"\n"));
         write(&format!("{place}/hw/main.nhl"), text);
-        write(&format!("{place}/packages/a/parts/package.nhl"), PARTS);
+        write(&format!("{place}/packages/a/parts/package.nhl"), parts);
     }
     let Ok(Found::Machine(p)) = Found::load(&dir.0) else { panic!("this is a machine") };
     let c = compile_machine(&p);
@@ -160,4 +164,82 @@ fn a_drive_holds_what_hangs_on_it() {
     assert_eq!(level("torque 0.97Nm"), ["J014! turn has to hold 980.7mNm against gravity, and its torque ends at 970mNm"]);
     // An axis that stands upright holds nothing.
     assert_eq!(told(found("upright", HUB, LEAF, &GOOD.replace(arm, far).replace("torque 1Nm", "torque 1mNm"))), [""; 0]);
+}
+
+const MORE: &str = "part Fuse { class other; param ohms resistance 20mohm; pin 1 A passive; pin 2 B passive; through A B; rating { amps 2A }; model { resistor r A B ohms ohms }\n\
+    footprint \"F\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
+    part Chip { class regulator; pin 1 IN power-in operating 3V..30V; pin 2 OUT power-out max 1.9A; pin 3 G ground\n\
+    footprint \"C\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n";
+
+/// A battery board, a hub that passes its supply on, and two leaves behind that.
+fn passed_on(name: &str, hub: &str, leaf_amps: &str, limits: &str) -> Vec<String> {
+    let parts = format!("{PARTS}{MORE}");
+    let hub = format!(
+        "use a/parts\ndevice Hub {{\nnet V 12V\nnet W 12V\nnet GND ground\nnet D\nharness {{ b: Bench\nb.P -- V\nb.N -- GND }}\n\
+        i: Plug\ni.V -- V\ni.G -- GND\na: Plug\na.V -- W\na.D -- D\na.G -- GND\nl: Lamp\nl.D -- D\nl.G -- GND\n{hub}\nlimits {{ supply-current 1mA }}\n}}\n"
+    );
+    let battery = "use a/parts\ndevice Battery {\nnet V 12V\nnet GND ground\nharness { b: Bench\nb.P -- V\nb.N -- GND }\n\
+        o: Plug\no.V -- V\no.G -- GND\nl: Lamp\nl.D -- V\nl.G -- GND\n}\n";
+    let machine = GOOD
+        .replace("machine M {\n", &format!("machine M {{\n{limits}"))
+        .replace("use hub leaf\n", "use hub leaf battery\n")
+        .replace("hub: Hub { on base }", "bat: Battery { on base }\nhub: Hub { on base; without b }")
+        .replace("\ncable one", "\ncable zero from bat/o to hub/i { length 1000mm; section 1mm2; wire V to V; wire G to G }\ncable one");
+    assert!(machine.contains("cable zero"));
+    let leaf = LEAF.replace("supply-current 1A", &format!("supply-current {leaf_amps}"));
+    told(found_in(name, &parts, &[("hub", &hub), ("leaf", &leaf), ("battery", battery)], &machine))
+}
+
+/// The contacts bear 3 A, the fuse 2 A, the chip 1.9 A.
+#[test]
+fn a_board_passes_its_supply_on() {
+    assert_eq!(passed_on("fuse", "V -- f: Fuse -- W", "0.99A", ""), [""; 0]);
+    assert_eq!(
+        passed_on("fuse-blows", "V -- f: Fuse -- W", "1.01A", ""),
+        ["J008! hub/f may have to carry 2.02A for the other units of the machine, and bears 2A"]
+    );
+    // Side by side they share.
+    assert_eq!(passed_on("fuses", "V -- f: Fuse -- W\nV -- g: Fuse -- W", "1.4A", ""), [""; 0]);
+    let chip = "c: Chip\nc.IN -- V\nc.OUT -- W\nc.G -- GND";
+    assert_eq!(passed_on("chip", chip, "0.94A", ""), [""; 0]);
+    let said = passed_on("chip-dies", chip, "0.96A", "");
+    assert_eq!(said, ["J008! hub/c may have to carry 1.92A for the other units of the machine, and bears 1.9A"]);
+    // What the chip gives has to come in, by the fuse before it and by the cable from the battery.
+    let both = "V -- f: Fuse -- X\nnet X 12V\nc: Chip\nc.IN -- X\nc.OUT -- W\nc.G -- GND";
+    let said = passed_on("both", both, "1.6A", "");
+    assert!(said.iter().any(|x| x.starts_with("J008! hub/f may have to carry 3.2A")), "{said:?}");
+    assert_eq!(said.iter().filter(|x| x.starts_with("J006!") && x.contains("behind cable zero")).count(), 2, "{said:?}");
+    assert_eq!(passed_on("nothing", "", "1A", "")[0], "J004! nothing in the machine feeds hub/W and what is joined to it");
+}
+
+/// 2 A through the metre from the battery, 2 A through the next and 1 A through the last, there and back.
+#[test]
+fn copper_costs_voltage_through_a_board() {
+    let millivolts = 2.0 * 17.24 * (2.0 + 2.0 + 1.0);
+    let said = passed_on("far", "V -- f: Fuse -- W", "1A", "limits { cable-drop 1% }\n");
+    let y = said.iter().find(|x| x.starts_with("J006! y gets ")).unwrap_or_else(|| panic!("{said:?}"));
+    let told: f64 = y["J006! y gets ".len()..].split("mV").next().unwrap().parse().unwrap();
+    assert!((told - millivolts).abs() < 0.5, "{y}");
+}
+
+/// A converter from 12 V to 5 V takes less than it gives: 2 x 3 A x 5/12, and a quarter more for its losses.
+#[test]
+fn a_converter_takes_its_share() {
+    let hub = "V -- f: Fuse -- X\nnet X 12V\nc: Chip\nc.IN -- X\nc.OUT -- U\nc.G -- GND\nnet U 5V\nU -- g: Fuse -- W";
+    let said = passed_on("converts", hub, "3A", "");
+    assert!(said.iter().any(|x| x.starts_with("J008! hub/f may have to carry 3.125A")), "{said:?}");
+    assert!(said.iter().any(|x| x.starts_with("J008! hub/g may have to carry 6A")), "{said:?}");
+}
+
+#[test]
+fn boards_that_feed_each_other_have_no_source() {
+    let relay = "use a/parts\ndevice Relay {\nnet V 12V\nnet W 12V\nnet GND ground\nc: Chip\nc.IN -- V\nc.OUT -- W\nc.G -- GND\n\
+        i: Plug\ni.V -- V\ni.G -- GND\na: Plug\na.V -- W\na.G -- GND\nlimits { supply-current 1mA }\n}\n";
+    let wires = "length 100mm; section 1mm2; wire V to V; wire G to G";
+    let machine = format!(
+        "use relay\nmachine M {{\nlink base {{ mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }}\np: Relay {{ on base }}\nq: Relay {{ on base }}\n\
+        cable there from p/a to q/i {{ {wires} }}\ncable back from q/a to p/i {{ {wires} }}\n}}\n"
+    );
+    let said = told(found_in("ring", &format!("{PARTS}{MORE}"), &[("relay", relay)], &machine));
+    assert_eq!(said, ["J004! what feeds p/V is fed by it in the end", "J004! what feeds p/W is fed by it in the end"]);
 }
