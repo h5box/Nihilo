@@ -104,7 +104,7 @@ fn foot(points: &[V3]) -> Option<Vec<f64>> {
 /// Metres between two solids; 0 when they touch or stand in each other. Gilbert, Johnson and
 /// Keerthi, 1988.
 pub fn distance(a: &Solid, at: Pose, b: &Solid, bt: Pose) -> f64 {
-    let (at, bt) = (at.then(a.pose), bt.then(b.pose));
+    let (at, bt) = (at.carry(a.pose), bt.carry(b.pose));
     let round = a.shape.round() + b.shape.round();
     let (a_back, b_back) = (at.turn.back(), bt.turn.back());
     // The farthest point of all differences between a point of one and a point of the other.

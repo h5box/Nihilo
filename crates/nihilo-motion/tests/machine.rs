@@ -1,133 +1,214 @@
-//! From the source of a machine to its bodies, held against what one can work out by hand.
+//! Machines from their source on the engine, beside MuJoCo with the same thing written by hand.
 
 mod common;
 
-use nihilo_ir::machine as ir;
-use nihilo_ir::solid::{Form, Pose};
-use nihilo_motion::machine::bodies;
-use nihilo_motion::*;
+use common::*;
+use nihilo_ir::Diags;
+use nihilo_ir::machine::{Drive, Machine};
+use nihilo_lang::{Found, compile_machine};
+use nihilo_motion::machine::*;
 use serde_json::json;
-use std::f64::consts::FRAC_PI_2;
+use std::path::Path;
 
-const G: f64 = 9.80665;
-
-fn link(name: &str, kg: f64, centre_mm: [f64; 3]) -> ir::Link {
-    let shapes = vec![ir::Shape {
-        form: Form::Box { low: [-10.0, -10.0, 0.0], high: [10.0, 10.0, 2.0 * centre_mm[2]] },
-        at: Pose::default(),
-        material: ir::Material { name: "PLA".into(), density: 1.24 },
-    }];
-    ir::Link { name: name.into(), shapes, mass_kg: kg, centre_mm, inertia: [1e-3, 1e-3, 1e-4, 0.0, 0.0, 0.0], origin: None }
+fn compiled(dir: &Path) -> Machine {
+    let Ok(Found::Machine(p)) = Found::load(dir) else { panic!("no machine in {}", dir.display()) };
+    let c = compile_machine(&p);
+    c.machine.unwrap_or_else(|| panic!("{:#?}", c.diags))
 }
 
-fn joint(name: &str, parent: usize, child: usize, at: Pose, kind: ir::JointKind, axis: [f64; 3], range: (f64, f64)) -> ir::Joint {
-    ir::Joint {
-        name: name.into(),
-        parent,
-        child,
-        at,
-        axis,
-        kind,
-        range: nihilo_ir::Range::new(range.0, range.1),
-        max_speed: None,
-        max_torque: Some(20.0),
-        friction: 0.0,
-        damping: 0.0,
-        drive: Some(ir::Drive {
-            unit: 0,
-            part: 0,
-            pin: 0,
-            ratio: 15.0,
-            efficiency: 0.8,
-            stiffness: None,
-            backlash: 0.0,
-            rotor: Some(3.5e-6),
-        }),
-        safe: ir::Safe::Damp,
-        origin: None,
+/// A machine without devices.
+fn written(name: &str, source: &str) -> Machine {
+    let dir = std::env::temp_dir().join(format!("nihilo-moving-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("hw")).unwrap();
+    std::fs::write(dir.join("nihilo.toml"), "[machine]\nname = \"m\"\n").unwrap();
+    std::fs::write(dir.join("hw/main.nhl"), source).unwrap();
+    let m = compiled(&dir);
+    std::fs::remove_dir_all(&dir).unwrap();
+    m
+}
+
+fn moving(m: &Machine) -> (Moving, Diags) {
+    let (moving, said) = Moving::new(m, |_| None);
+    assert!(moving.bodies.check().0.is_empty(), "{:?}", moving.bodies.check());
+    (moving, said)
+}
+
+fn placed(angles: &[f64]) -> String {
+    angles.iter().enumerate().map(|(i, a)| format!("place {i} {a} 0\n")).collect()
+}
+
+/// examples/lever by hand. MuJoCo finds the mass of the bar from its edges.
+const LEVER: &str = r#"<mujoco><option gravity="0 0 -9.81"/><worldbody>
+  <body name="stand"><geom type="box" size=".04 .04 .03" pos="0 0 .03" density="1270"/>
+    <body name="arm" pos="0 0 .06"><joint name="pivot" axis="0 1 0" range="-60 60" limited="true" frictionloss=".02"/>
+      <geom type="box" size=".01 .006 .1" pos="0 0 .1" density="2700"/>
+      <body name="tip" pos="0 .008 .18"><inertial pos="0 0 0" mass=".012" diaginertia="1e-12 1e-12 1e-12"/></body>
+    </body></body></worldbody></mujoco>"#;
+
+/// `scenario falls`: without any motor the lever tips over onto its stop.
+#[test]
+fn the_lever_falls_as_in_mujoco() {
+    let m = compiled(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever"));
+    let (moving, said) = moving(&m);
+    assert!(said.0.is_empty(), "{said:?}");
+    assert!((moving.bodies.links[moving.links[1]].mass.kg - 0.1416).abs() < 1e-12, "{:?}", moving.bodies.links);
+    let falls = m.scenarios.iter().find(|s| s.name == "falls").unwrap();
+    let start = moving.start(falls);
+    let pivot = moving.joints[0];
+    assert_eq!((start[pivot], moving.acts(falls)), (10f64.to_radians(), Vec::new()));
+    let ask = json!([{"what": "path", "qpos": [start[pivot]], "step": 2e-5, "every": 2500, "points": 60, "stops": [5e-5, 6.0]}]);
+    let Some(theirs) = referee(LEVER, ask) else { return };
+    // A tenth of the usual step: the error is proportional to it.
+    for (step, count, most) in [(1e-3, 50, 0.2), (1e-4, 500, 0.02)] {
+        let ours = Engine::new(&moving.bodies).play(&(placed(&start) + &format!("step {count} {step}\nangles\n").repeat(60)));
+        let off = ours.iter().zip(theirs[0].as_array().unwrap()).map(|(o, t)| (o[pivot] - floats(t)[0]).to_degrees().abs());
+        let worst = off.fold(0.0, f64::max);
+        println!("steps of {step} s: {worst:.4} degrees apart, at the end {:.3}", ours[59][pivot].to_degrees());
+        assert!(worst < most, "{worst}");
+        assert!((ours[59][pivot].to_degrees() - 60.0).abs() < 0.02);
     }
 }
 
-/// Upper arm of 1 kg and 300 mm, forearm of 0.5 kg with its middle at 100 mm, and a wrist that slides
-/// along it. The links stand in the source in another order than in the tree.
-fn arm() -> ir::Machine {
-    ir::Machine {
-        name: "arm".into(),
-        links: vec![
-            link("fore", 0.5, [0.0, 0.0, 100.0]),
-            link("base", 2.0, [0.0, 0.0, 30.0]),
-            link("wrist", 0.2, [0.0, 0.0, 10.0]),
-            link("upper", 1.0, [0.0, 0.0, 150.0]),
-        ],
-        joints: vec![
-            joint("slide", 0, 2, Pose::at(0.0, 0.0, 200.0), ir::JointKind::Slide, [0.0, 0.0, 1.0], (0.0, 0.05)),
-            joint("elbow", 3, 0, Pose::at(0.0, 0.0, 300.0), ir::JointKind::Hinge, [0.0, 1.0, 0.0], (-2.0, 2.0)),
-            joint("shoulder", 1, 3, Pose::at(0.0, 0.0, 60.0), ir::JointKind::Hinge, [0.0, 1.0, 0.0], (-2.0, 2.0)),
-        ],
-        version: "1".into(),
-        brief: String::new(),
-        designs: vec![],
-        places: vec![],
-        units: vec![],
-        cables: vec![],
-        stops: vec![],
-        scenarios: vec![],
-        limits: ir::MachineLimits::default(),
+const TWO: &str = "machine Two {
+    link rail { box 100mm x 100mm x 20mm; material steel }
+    // Written before the link that carries it.
+    link hand { cylinder 20mm x 150mm turn x 90deg; mass 300g }
+    link sled { box 60mm x 60mm x 40mm; mass 1kg }
+    link arm { box 30mm x 20mm x 250mm at 0mm 0mm -10mm turn z 30deg; material aluminium }
+    joint wrist from arm to hand { hinge 0 3 4; at 0mm 10mm 240mm turn x 20deg; endless; damping 0.002Nms/rad }
+    joint slip from rail to sled { slide x; at 0mm 0mm 20mm turn y 15deg; range -2m..2m; friction 0.3N }
+    joint shoulder from sled to arm { hinge y; at 5mm 0mm 40mm turn z 20deg; endless; friction 0.01Nm }
+}
+scenario pushed for 1s {
+    pose shoulder 40deg
+    pose wrist -20deg
+    at 100ms load shoulder 0.4Nm for 300ms
+    at 200ms push hand 1N -2N 3N at 0mm 20mm 50mm for 500ms
+    at 300ms load slip -3N
+    at 600ms load slip 0N
+    at 600ms load wrist 0.05Nm
+}
+";
+
+const TWO_BY_HAND: &str = r#"<mujoco><compiler angle="degree"/><option gravity="0 0 -9.81"/><worldbody>
+  <body name="sled" pos="0 0 .02" euler="0 15 0"><joint name="slip" type="slide" axis="1 0 0" frictionloss=".3"/>
+    <geom type="box" size=".03 .03 .02" pos="0 0 .02" mass="1"/>
+    <body name="arm" pos=".005 0 .04" euler="0 0 20"><joint name="shoulder" axis="0 1 0" frictionloss=".01"/>
+      <geom type="box" size=".015 .01 .125" pos="0 0 .115" euler="0 0 30" density="2700"/>
+      <body name="hand" pos="0 .01 .24" euler="20 0 0"><joint name="wrist" axis="0 3 4" damping=".002"/>
+        <geom type="cylinder" size=".01 .075" pos="0 -.075 0" euler="90 0 0" mass=".3"/>
+      </body></body></body></worldbody></mujoco>"#;
+
+#[test]
+fn a_scenario_pushes_as_mujoco_does() {
+    let m = written("two", TWO);
+    let (moving, _) = moving(&m);
+    // rail, sled, arm, hand: whoever carries comes first.
+    assert_eq!((&moving.links[..], &moving.joints[..]), (&[0, 3, 1, 2][..], &[3, 1, 2][..]));
+    let s = &m.scenarios[0];
+    let acts = moving.acts(s);
+    assert_eq!(acts.len(), 5);
+    let none = [0.0; 3];
+    let act = |from: f64, until: f64, body: &str, torque: [f64; 3], force: [f64; 3], point: [f64; 3]| json!({"from": from, "until": until, "body": body, "torque": torque, "force": force, "point": point});
+    let slope = 15f64.to_radians();
+    let theirs = json!([
+        act(0.1, 0.4, "arm", [0.0, 0.4, 0.0], none, none),
+        act(0.2, 0.7, "hand", none, [1.0, -2.0, 3.0], [0.0, 0.02, 0.05]),
+        act(0.3, 0.6, "sled", none, [-3.0 * slope.cos(), 0.0, 3.0 * slope.sin()], none),
+        act(0.6, 9.0, "hand", [0.0, 0.03, 0.04], none, none),
+    ]);
+    let start = moving.start(s);
+    let qpos = [0.0, 40f64.to_radians(), -20f64.to_radians()];
+    let ask = json!([{"what": "path", "qpos": qpos, "step": 1e-4, "every": 500, "points": 20, "stops": [2e-4, 1.0], "acts": theirs}]);
+    let Some(theirs) = referee(TWO_BY_HAND, ask) else { return };
+    let script: String = (0..20).map(|i| format!("play {} 500 100\nangles\n", i as f64 * 0.05)).collect();
+    let ours = Engine::with(&moving.bodies, &acts).play(&(placed(&start) + &script));
+    for (i, (o, t)) in ours.iter().zip(theirs[0].as_array().unwrap()).enumerate() {
+        let t = floats(t);
+        println!("{:.2} s: {:.4?} and {t:.4?}", (i + 1) as f64 * 0.05, &o[1..]);
+        assert!((0..3).all(|k| (o[k + 1] - t[k]).abs() < 5e-4), "{o:?} {t:?}");
     }
 }
 
+/// A joint that is held stands, though everything pulls at it, and moves on when it is let go.
 #[test]
-fn links_stand_behind_those_that_carry_them() {
-    let (b, said) = bodies(&arm());
-    assert!(said.0.is_empty() && b.check().0.is_empty(), "{said:?} {:?}", b.check());
-    let tree: Vec<_> = b.links.iter().map(|l| (l.name.as_str(), l.parent)).collect();
-    assert_eq!(tree, [("base", None), ("upper", Some(0)), ("fore", Some(1)), ("wrist", Some(2))]);
-    let ends = b.poses(&[0.0, 0.0, 0.0, 0.05]);
-    assert!((ends[3].at[2] - (0.06 + 0.3 + 0.2 + 0.05)).abs() < 1e-12, "{:?}", ends[3]);
-    // The source has boxes on their place, the bodies have them around it.
-    assert_eq!(b.links[1].solids[0].pose.at, [0.0, 0.0, 0.15]);
+fn a_held_joint_stands() {
+    let held = TWO.replace("at 600ms load slip 0N", "at 400ms block shoulder\nat 450ms block slip for 100ms\nat 800ms release shoulder");
+    let m = written("held", &held);
+    let (moving, _) = moving(&m);
+    let acts = moving.acts(&m.scenarios[0]);
+    let script: String = (0..100).map(|i| format!("play {} 10 1000\nangles\n", i as f64 * 0.01)).collect();
+    let seen = Engine::with(&moving.bodies, &acts).play(&(placed(&moving.start(&m.scenarios[0])) + &script));
+    let moves = |link: usize, from: usize, to: usize| (seen[to][link] - seen[from][link]).abs();
+    let (slip, shoulder) = (moving.joints[1], moving.joints[2]);
+    // seen[i] is the moment (i + 1) / 100 s.
+    assert!(moves(shoulder, 39, 79) < 1e-9 && moves(shoulder, 37, 39) > 1e-3 && moves(shoulder, 79, 85) > 1e-3);
+    assert!(moves(slip, 44, 54) < 1e-9 && moves(slip, 54, 60) > 1e-4, "{} {}", moves(slip, 44, 54), moves(slip, 54, 60));
 }
 
+/// What reaches the joint is what the motor gives less the losses of the gear; friction of the joint comes after it.
 #[test]
-fn stretched_out_level_is_the_hardest() {
-    let (b, _) = bodies(&arm());
-    let hard: Vec<f64> = b.hardest().iter().map(|h| h.torque).collect();
-    let fore = 0.5 * 0.1 + 0.2 * (0.2 + 0.05 + 0.01);
-    let whole = 1.0 * 0.15 + 0.7 * 0.3 + fore;
-    // The slide holds its weight where it hangs straight up or down.
-    for (torque, by_hand) in hard.iter().zip([whole * G, fore * G, 0.2 * G]) {
-        assert!((torque - by_hand).abs() < 1e-9, "{torque} {by_hand}");
-    }
+fn a_drive_turns_its_joint() {
+    let mut m = compiled(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever"));
+    let backlash = 0.2f64.to_radians();
+    let j = &mut m.joints[0];
+    (j.range, j.damping) = (nihilo_ir::Range::new(f64::NEG_INFINITY, f64::INFINITY), 1.0);
+    j.drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio: -15.0, efficiency: 0.85, stiffness: Some(500.0), backlash });
+    let slow = |moving: &Moving| {
+        let mut b = moving.bodies.clone();
+        b.gravity = [0.0; 3];
+        let link = moving.joints[0];
+        let seen = Engine::new(&b).play(&format!("motor {link} -0.1\nstep 3000 1e-3\nlink {link}\n"));
+        // angle, speed, rotor's angle and speed, stop, friction, torque of the gear on the joint
+        assert!((seen[0][6] - 1.5 * 0.85).abs() < 1e-3, "{seen:?}");
+        assert!((seen[0][1] - (1.5 * 0.85 - 0.02)).abs() < 1e-3, "{seen:?}");
+        seen[0][2] - seen[0][0]
+    };
+
+    // Nobody knows the rotor: a stiff gear, and a word about it.
+    let (stiff, said) = moving(&m);
+    assert!(said.0.len() == 1 && said.0[0].code == "B009" && said.0[0].message.contains("neither gives way nor has play"), "{said:?}");
+    let joint = |moving: &Moving| moving.bodies.links[moving.joints[0]].joint.axis().unwrap().clone();
+    assert!(joint(&stiff).range.is_none() && joint(&stiff).motor.as_ref().unwrap().gear.is_none());
+    assert_eq!(slow(&stiff), 0.0);
+
+    // The part says it.
+    assert_eq!(rotor(&m, m.joints[0].drive.as_ref().unwrap()), None);
+    let inertia = nihilo_ir::Quantity { value: 2e-5, unit: nihilo_ir::Unit::One };
+    m.designs[0].parts[0].params.insert("inertia".into(), inertia);
+    assert_eq!(rotor(&m, m.joints[0].drive.as_ref().unwrap()), Some(2e-5));
+    let (soft, said) = Moving::new(&m, |d| rotor(&m, d));
+    assert!(said.0.is_empty() && soft.bodies.check().0.is_empty(), "{said:?}");
+    let gear = joint(&soft).motor.unwrap().gear.unwrap();
+    assert_eq!((gear.stiffness, gear.backlash), (500.0, backlash));
+    // Ahead by half the play and by what the teeth give way.
+    assert!((slow(&soft) - backlash / 2.0 - 1.275 / 500.0).abs() < 1e-5);
+
+    // With play, and nobody says that it gives way: as good as stiff.
+    m.joints[0].drive.as_mut().unwrap().stiffness = None;
+    let (play, _) = Moving::new(&m, |_| Some(2e-5));
+    let more = slow(&play) - backlash / 2.0;
+    assert!(more > 0.0 && more < 1e-3, "{more}");
 }
 
+/// Joints of a machine in the order of its source, links of the film in that of the bodies.
 #[test]
-fn a_rotor_without_weight_is_told() {
-    let mut m = arm();
-    let d = m.joints[1].drive.as_mut().unwrap();
-    (d.stiffness, d.backlash, d.rotor) = (Some(500.0), 0.003, None);
-    let (b, said) = bodies(&m);
-    assert_eq!(said.0.iter().map(|d| (d.code.as_str(), d.subject.concat())).collect::<Vec<_>>(), [("B007", "elbow".to_string())]);
-    assert!(b.check().0.is_empty(), "{:?}", b.check());
-    m.joints[1].drive.as_mut().unwrap().rotor = Some(3.5e-6);
-    let (b, said) = bodies(&m);
-    let gear = b.links[2].joint.axis().unwrap().motor.as_ref().unwrap().gear.unwrap();
-    assert_eq!((said.0.len(), gear.stiffness, gear.backlash), (0, 500.0, 0.003));
-    assert!(b.check().0.is_empty(), "{:?}", b.check());
-}
-
-/// MuJoCo reads what we write and finds the same bodies in the same places.
-#[test]
-fn mujoco_reads_the_machine() {
-    let (b, _) = bodies(&arm());
-    let (xml, said) = mjcf::write(&b);
-    assert!(said.0.iter().all(|d| d.code == "B004"), "{said:?}");
-    let states = [[0.3, -0.7, 0.01], [-1.4, 1.9, 0.05], [FRAC_PI_2, 0.0, 0.05]];
-    let ask: Vec<_> = states.iter().map(|q| json!({ "what": "held", "qpos": q })).collect();
-    let Some(theirs) = common::referee(&xml, json!(ask)) else { return };
-    for (q, theirs) in states.iter().zip(&theirs) {
-        let ours = b.holding(&[0.0, q[0], q[1], q[2]]);
-        for (ours, theirs) in ours[1..].iter().zip(common::floats(theirs)) {
-            assert!((ours - theirs).abs() < 1e-9, "{q:?}: {ours} {theirs}");
-        }
-    }
+fn a_film_of_a_machine() {
+    let mut m = written("film", TWO);
+    m.joints[2].drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio: 5.0, efficiency: 1.0, stiffness: None, backlash: 0.0 });
+    m.joints[2].max_torque = Some(3.0);
+    // Without units nobody can be asked for the name of the motor.
+    let (moving, _) = Moving::new(&m, |_| Some(1e-5));
+    let at = |i: usize| i as f64 * 0.01;
+    let run = |f: &dyn Fn(f64) -> f64| (0..=100).map(|i| f(at(i))).collect::<Vec<f64>>();
+    let angles = [run(&|t| t), run(&|t| 0.1 * t), run(&|t| (3.0 * t).sin())];
+    let film = moving.film(&m, 0.01, &angles, &[run(&|t| t), run(&|t| t), run(&|t| 2.0 * t)]);
+    // Only the shoulder has a drive.
+    assert_eq!(film.curves.len(), 1);
+    assert!((film.curves[0].at(50.0) - 1.0).abs() < 0.01);
+    let mut there = vec![0.0; 4];
+    (0..3).for_each(|j| there[moving.joints[j]] = angles[j][70]);
+    let (shown, real) = (film.poses(0.7), moving.bodies.poses(&there));
+    let off = shown.iter().zip(&real).flat_map(|(s, r)| (0..3).map(|i| (s.at[i] - r.at[i]).abs())).fold(0.0, f64::max);
+    assert!(off < 1e-3, "{off}");
 }

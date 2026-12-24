@@ -669,7 +669,7 @@ impl Builder<'_> {
         let unit = self.of_unit(a, WANTED)?;
         let arg = a.next(WANTED)?;
         let (part, pin) = pin(self.m.design(unit), arg, WANTED)?;
-        let mut d = Drive { unit, part, pin, ratio: 1.0, efficiency: 1.0, stiffness: None, backlash: 0.0, rotor: None };
+        let mut d = Drive { unit, part, pin, ratio: 1.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
         let mut moves = false;
         while let Some(arg) = a.peek() {
             let word = a.word("a property of the gear")?;
@@ -696,17 +696,12 @@ impl Builder<'_> {
                 }
                 "backlash" if slides => d.backlash = not_negative(a, Measure::Metre)?,
                 "backlash" => d.backlash = not_negative(a, Measure::Degree)?.to_radians(),
-                "rotor" => d.rotor = Some(a.positive(Measure::KilogramSquareMetre)?),
                 _ => {
                     let first = if slides { "lead" } else { "ratio" };
-                    let known = [first, "efficiency", "stiffness", "backlash", "rotor"];
+                    let known = [first, "efficiency", "stiffness", "backlash"];
                     return Err(unknown(&Word { text: word.into(), span: arg.span.clone() }, "a drive", &known));
                 }
             }
-        }
-        if d.backlash > 0.0 && d.stiffness.is_none() {
-            let example = if slides { "`stiffness 200N/mm`" } else { "`stiffness 500Nm/rad`" };
-            return Err(missing(&arg.span, "a gear with backlash hits the other side: how stiff is it there?".into(), example));
         }
         if slides && !moves {
             return Err(missing(&arg.span, "how far does one turn move this slide?".into(), "`lead 8mm` after the shaft"));

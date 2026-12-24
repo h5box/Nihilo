@@ -47,11 +47,11 @@ Machines are read, checked and packed. Their scenarios are read with every name 
 but nothing plays them: neither bodies nor several devices with firmware of their own are in the
 simulator yet.
 
-`nihilo motion` writes the bodies for other programs; what a gear damps and what a motor can do
-without getting too hot is not in them. `nihilo fab` packs what the devices need and what joins
-them. It makes no drawings of links, does not price links, cables and the plugs at their ends, and
-firmware with macros of its own is compiled, not simulated: `order.md` says so to whoever orders.
-`sim`, `view`, `redteam` and `evolve` work on one of its devices.
+`nihilo motion` writes the bodies for other programs; what a motor can do without getting too hot is
+not in them. `nihilo fab` packs what the devices need and what joins them. It makes no drawings of
+links, does not price links, cables and the plugs at their ends, and firmware with macros of its own
+is compiled, not simulated: `order.md` says so to whoever orders. `sim`, `view`, `redteam` and
+`evolve` work on one of its devices.
 
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; how full a
 bus is, its rate and the length of its line; how warm a wire gets; tracks and contacts on the way of
@@ -123,6 +123,12 @@ but no command, no source and no scenario uses them yet.
 - Reduced joints have been fitted to servos computed in tests, not yet to a board with its firmware. They know no
   dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond
   that shows as the distance that is reported with it.
+- The bodies of a machine take a gear that gives way as damped by a twentieth of the critical value, which is an estimate. What is lost
+  in a gear is taken as dry friction, so one with less than half its power left locks itself. Links of a machine pass
+  through each other.
+- `nihilo fit` finds the joints of a robot from a record of commands and angles. It has only been tried on records of simulated
+  machines. It believes the masses of the description, does not see limits of the torque, and its
+  uncertainty is that of the scatter: what the model leaves out comes on top.
 - A film of the poses, torques, currents and temperatures over time plays in a page of its own. Who makes the film has to
   hand over all of it: no simulation writes one yet, and `nihilo view` does not show it yet.
 - Links pass through each other, the table and the floor, except where pads and blocks were given: balls and corners

@@ -3,7 +3,8 @@
 use crate::{Context, Done, Outcome, fail};
 use nihilo_ir::{Diag, Diags, Unit, format_si};
 use nihilo_lang::{Found, compile_machine};
-use nihilo_motion::{Joint, machine, mjcf, urdf};
+use nihilo_motion::machine::{Moving, rotor};
+use nihilo_motion::{Joint, mjcf, urdf};
 use serde_json::json;
 use std::fmt::Write as _;
 
@@ -29,7 +30,7 @@ impl Motion {
         diags.extend(c.diags);
         diags.0.retain(Diag::is_error);
         let Some(m) = &c.machine else { return Ok(Outcome { refused: true, diags, sources: c.sources, ..Outcome::default() }) };
-        let (bodies, light) = machine::bodies(m);
+        let (Moving { bodies, .. }, light) = Moving::new(m, |d| rotor(m, d));
         diags.extend(light);
         let wrong = bodies.check();
         if wrong.has_errors() {

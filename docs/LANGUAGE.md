@@ -447,7 +447,7 @@ machine Arm {
         range -90deg..90deg
         speed 60rpm;  torque 20Nm         // the most it may ever do
         friction 0.1Nm;  damping 0.02Nms/rad
-        drive drive1/motor.SHAFT ratio 15 efficiency 85% stiffness 500Nm/rad backlash 0.2deg rotor 35gcm2
+        drive drive1/motor.SHAFT ratio 15 efficiency 85% stiffness 500Nm/rad backlash 0.2deg
         safe brake
     }
 
@@ -486,13 +486,14 @@ there up along z. With a `material` they are full: `aluminium`, `steel`, `PLA`, 
 taken from a drawing is said without shapes, `mass 640g; centre 0mm 0mm 90mm; inertia 1.2e-3kgm2
 1.2e-3kgm2 2e-4kgm2`: about the centre, xx yy zz and, if they are not 0, xy xz yz.
 
-**Joints** make a tree of the links. The one that no joint goes `to` stands still. `at` and `turn` say
+**Joints** make a tree of the links. The one that no joint goes `to` stands still, with
+its z pointing up. `at` and `turn` say
 where the child lies in the parent while the joint is at 0. A joint is `hinge`, `slide` or `fixed`; an
 axis is `x`, `y`, `z` or three numbers, in the frame of the child. Every joint that moves has a
 `range`, or is a hinge that is `endless`. A slide has `force 200N` in place of `torque`, friction in N,
 damping in Ns/m, stiffness in N/m, and `lead 8mm` in place of `ratio`: how far one turn of the shaft
-moves it. `rotor` is the moment of inertia of all that turns with the shaft, at the shaft;
-the joint feels it times `ratio` squared. A joint with a `drive` says what it does when that gets no orders, has no supply or
+moves it. How heavy the rotor is to turn says the
+package of the motor. A joint with a `drive` says what it does when that gets no orders, has no supply or
 finds a fault: `safe coast` turns freely, `safe damp` is slowed by the shorted motor, `safe hold` keeps
 its place and needs supply, `safe brake` has a brake.
 

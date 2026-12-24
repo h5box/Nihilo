@@ -134,8 +134,8 @@ static bool elastic(const nh_link *l) {
 }
 
 /* Of the rotor as seen at the joint. */
-static double rotor_of(const nh_link *l) {
-    return moves(l) ? l->rotor * l->ratio * l->ratio : 0;
+static double rotor_of(const nh_link *l, const nh_link_state *s) {
+    return moves(l) ? s->rotor * l->ratio * l->ratio : 0;
 }
 
 static void poses(const nh_machine *m, const nh_bodies *b, moment *n) {
@@ -288,6 +288,16 @@ static void look(const nh_machine *m, const nh_bodies *b, moment *n) {
             force[k][i] = held[i] + x[i] + y[i] - pushed[i] - s->moment[i];
             force[k][i + 3] = held[i + 3] + z[i] - s->force[i];
         }
+        if (s->twist != 0 && moves(l)) {
+            /* An axis stands about the common origin: of a slide it is a way, so a force through the joint. */
+            const double *way = n->axis[d] + (l->joint == NH_SLIDE ? 3 : 0);
+            double about[3];
+            cross(about, arm, way);
+            for (int i = 0; i < 3; i++) {
+                force[k][i] -= s->twist * (l->joint == NH_SLIDE ? about[i] : way[i]);
+                force[k][i + 3] -= l->joint == NH_SLIDE ? s->twist * way[i] : 0;
+            }
+        }
     }
 
     for (int k = m->links - 1; k >= 0; k--) {
@@ -304,10 +314,10 @@ static void look(const nh_machine *m, const nh_bodies *b, moment *n) {
         if (elastic(l)) {
             for (int j = d + 1; j >= 0; j = n->before[j])
                 n->m[d + 1][j] = 0;
-            n->m[d + 1][d + 1] = rotor_of(l);
+            n->m[d + 1][d + 1] = rotor_of(l, &b->link[k]);
             n->bias[d + 1] = 0;
         } else if (count == 1) {
-            n->m[d][d] += rotor_of(l);
+            n->m[d][d] += rotor_of(l, &b->link[k]);
         }
         if (p >= 0) {
             whole[p].mass += whole[k].mass;
@@ -697,6 +707,7 @@ typedef struct {
     double v[NH_DOFS];
     row rows[NH_ROWS];
     int rub[NH_LINKS], wall[NH_LINKS], gear[NH_LINKS]; /* rows of a link, -1: none */
+    double up[NH_LINKS], down[NH_LINKS];               /* most that rubs at a joint */
     contact contacts[NH_TOUCHING];
     int touching;
 } coming;
@@ -748,6 +759,7 @@ static bool foresee(const nh_machine *m, const nh_bodies *b, double h, coming *c
         } else if (l->ratio != 0) {
             losses(l, s, &up, &down);
         }
+        c->up[k] = up, c->down[k] = down;
         if (up > 0 || down > 0) {
             rub[k] = count;
             rows[count++] = (row){.kind = NH_RUB, .dof = d, .less = -1, .up = up, .down = down};
@@ -814,7 +826,7 @@ void nh_bodies_step(const nh_machine *m, nh_bodies *b, double h) {
         s->rubbed = c.rub[k] < 0 ? 0 : pushes(&rows[c.rub[k]], v, c.n.dofs);
         s->stopped = c.wall[k] < 0 ? 0 : pushes(&rows[c.wall[k]], v, c.n.dofs);
         int driven = elastic(l) ? d + 1 : d;
-        s->given = s->motor * l->ratio - rotor_of(l) * (v[driven] - c.n.v[driven]) / h;
+        s->given = s->motor * l->ratio - rotor_of(l, s) * (v[driven] - c.n.v[driven]) / h;
         s->speed = v[d];
         s->angle += h * v[d];
         if (elastic(l)) {
@@ -826,7 +838,9 @@ void nh_bodies_step(const nh_machine *m, nh_bodies *b, double h) {
         } else {
             s->rotor_speed = s->speed;
             s->rotor_angle = s->angle;
-            s->passed = l->ratio != 0 ? s->given + s->rubbed : 0;
+            /* Of what rubs only the losses of the gear are its own. */
+            double all = s->rubbed > 0 ? c.down[k] : c.up[k], own = all > 0 ? 1 - (l->friction + s->block) / all : 0;
+            s->passed = l->ratio != 0 ? s->given + own * s->rubbed : 0;
         }
     }
 }
@@ -848,6 +862,19 @@ void nh_bodies_feel(const nh_machine *m, const nh_bodies *b, double h, double *i
         inertia[k] = 1 / (x[driven] * l->ratio * l->ratio);
         acceleration[k] = l->ratio * (c.v[driven] - c.n.v[driven]) / h - b->link[k].motor / inertia[k];
     }
+}
+
+void nh_bodies_lend(const nh_machine *m, const nh_bodies *b, double h, nh_lent *out) {
+    double inertia[NH_LINKS], acceleration[NH_LINKS];
+    nh_bodies_feel(m, b, h, inertia, acceleration);
+    for (int k = 0; k < m->links; k++) {
+        out[k] = (nh_lent){.inertia = inertia[k], .torque = inertia[k] * acceleration[k]};
+        nh_bodies_shaft(m, b, k, &out[k].angle, &out[k].speed);
+    }
+}
+
+void nh_bodies_take(nh_bodies *b, double h, int link, const nh_lent *lent, double speed) {
+    nh_bodies_motor(b, link, lent->inertia * ((speed - lent->speed) / h) - lent->torque);
 }
 
 /* ------------------------------------------------------------------ the rest */
@@ -932,6 +959,7 @@ void nh_bodies_start(const nh_machine *m, nh_bodies *b) {
         if (l->lower < l->upper)
             angle = l->lower > 0 ? l->lower : l->upper < 0 ? l->upper : 0;
         nh_bodies_place(m, b, k, angle, 0);
+        b->link[k].rotor = l->rotor;
         memcpy(b->link[k].at, l->at, sizeof l->at);
         memcpy(b->link[k].turn, l->turn, sizeof l->turn);
     }
@@ -939,6 +967,10 @@ void nh_bodies_start(const nh_machine *m, nh_bodies *b) {
 
 void nh_bodies_motor(nh_bodies *b, int link, double newton_metres) {
     b->link[link].motor = newton_metres;
+}
+
+void nh_bodies_rotor(nh_bodies *b, int link, double kgm2) {
+    b->link[link].rotor = positive(kgm2);
 }
 
 void nh_bodies_block(nh_bodies *b, int link, double newton_metres) {
@@ -950,6 +982,10 @@ void nh_bodies_push(nh_bodies *b, int link, const double force[3], const double 
     memcpy(s->force, force, sizeof s->force);
     memcpy(s->point, point, sizeof s->point);
     memcpy(s->moment, moment, sizeof s->moment);
+}
+
+void nh_bodies_twist(nh_bodies *b, int link, double newton_metres) {
+    b->link[link].twist = newton_metres;
 }
 
 void nh_bodies_load(nh_bodies *b, int link, double mass, const double at[3]) {

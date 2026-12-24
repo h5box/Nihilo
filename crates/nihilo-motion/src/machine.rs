@@ -1,110 +1,250 @@
-//! The bodies of a machine from its source.
+//! From a machine as its source describes it to bodies on joints, and from its scenarios to what acts on them.
 
-use crate::model::{Axis, Bodies, Frame, Gear, Joint, Link, Motor, Shape, Solid};
-use crate::space::{Mass, Pose, Turn};
-use nihilo_ir::machine::{JointKind, LinkId, Machine};
+use crate::film::{Film, Quantity};
+use crate::model::*;
+use crate::space::*;
+use nihilo_ir::machine::{Drive, JointId, JointKind, LinkId, Machine, MachineAction, MachineScenario};
 use nihilo_ir::solid::Form;
-use nihilo_ir::{Diag, Diags};
+use nihilo_ir::{Diag, Diags, PinRef};
+use std::fmt::Write as _;
 
-/// m/s2, by agreement (CGPM 1901). The source has z pointing up.
-const GRAVITY: f64 = 9.80665;
-const MM: f64 = 1e-3;
+/// C files that play the acts of a scenario to the bodies, beside [`ENGINE`].
+pub const ACTS: &[(&str, &str)] =
+    &[("nh_acts.h", include_str!("../../nihilo-native/rt/nh_acts.h")), ("nh_acts.c", include_str!("../../nihilo-native/rt/nh_acts.c"))];
 
-fn pose(p: &nihilo_ir::solid::Pose) -> Pose {
-    Pose { at: p.at_mm.map(|v| v * MM), turn: Turn(p.quat) }
+/// Share of the critical damping in a gear that gives way. An estimate: metal and plastic gear trains swing for some
+/// periods after a blow, and no data sheet of one says for how many.
+const GEAR_DAMPING: f64 = 0.05;
+/// N m/rad per kg m2 of a gear with play of which nobody says that it gives way: 300 Hz, stiffer than any joint
+/// that a source would call stiff.
+const STIFF: f64 = 1885.0 * 1885.0;
+
+/// The bodies of a machine, and which is which.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Moving {
+    pub bodies: Bodies,
+    /// Index in [`Bodies::links`] for each link of the machine. There a link comes after the one that carries it.
+    pub links: Vec<usize>,
+    /// The same for the link that each joint moves.
+    pub joints: Vec<usize>,
 }
 
-/// Links in an order in which each stands behind the one that carries it.
-fn order(m: &Machine) -> Vec<LinkId> {
-    let mut out: Vec<LinkId> = m.base().into_iter().collect();
-    let mut next = 0;
-    while next < out.len() {
-        let parent = out[next];
-        out.extend(m.joints.iter().filter(|j| j.parent == parent).map(|j| j.child));
-        next += 1;
+/// Something done to the bodies at some moment, a line of the table for `nh_acts.c`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Act {
+    /// Seconds since the scenario began; `None`: until something else is said about the same thing.
+    pub from: f64,
+    pub until: Option<f64>,
+    /// Index in [`Bodies::links`].
+    pub link: usize,
+    pub deed: Deed,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Deed {
+    Hold,
+    LetGo,
+    /// N m about the axis of the joint, or N along it.
+    Twist(f64),
+    /// N along the world at a point of the link, m.
+    Push {
+        force: V3,
+        point: V3,
+    },
+}
+
+impl Moving {
+    /// The base stands still in the world and its z points up. `rotor` knows the moment of inertia of what turns with the shaft of a drive,
+    /// kg m2, usually [`rotor`]; the machine itself does not say it. Without it a gear is as good as stiff, and that is said (B009).
+    pub fn new(m: &Machine, rotor: impl Fn(&Drive) -> Option<f64>) -> (Moving, Diags) {
+        let mut said = Diags::default();
+        let mut out = Moving { links: vec![usize::MAX; m.links.len()], ..Moving::default() };
+        out.bodies = Bodies { name: m.name.clone(), gravity: [0.0, 0.0, -9.81], ..Bodies::default() };
+        // From the base outwards, children in the order of the source.
+        let mut open: Vec<LinkId> = m.base().into_iter().collect();
+        while !open.is_empty() {
+            let mut next = Vec::new();
+            for id in open {
+                let place = out.bodies.links.len();
+                out.links[id] = place;
+                out.bodies.links.push(link(m, id, &out.links, &rotor, &mut said));
+                next.extend(m.joints.iter().filter(|j| j.parent == id).map(|j| j.child));
+            }
+            open = next;
+        }
+        out.joints = m.joints.iter().map(|j| out.links[j.child]).collect();
+        out.stiffen();
+        for u in &m.units {
+            if let Some((on, at)) = u.mount {
+                out.bodies.frames.push(Frame { name: u.name.clone(), link: Some(out.links[on]), pose: at.into() });
+            }
+        }
+        (out, said)
     }
+
+    /// Gears with a rotor behind them: what nobody has said about them follows from what they carry.
+    fn stiffen(&mut self) {
+        let felt = self.bodies.felt(&self.bodies.at_start());
+        for (l, felt) in self.bodies.links.iter_mut().zip(felt) {
+            let Some(m) = l.joint.axis_mut().and_then(|a| a.motor.as_mut()) else { continue };
+            let rotor = m.rotor * m.ratio * m.ratio;
+            let Some(g) = &mut m.gear else { continue };
+            // The two sides swing against each other.
+            let swings = rotor * (felt - rotor).max(0.0) / felt;
+            if g.stiffness == 0.0 {
+                g.stiffness = STIFF * swings;
+            }
+            g.damping = 2.0 * GEAR_DAMPING * (g.stiffness * swings).sqrt();
+        }
+    }
+
+    /// Where the joints stand when a scenario begins, one number for each link of the bodies.
+    pub fn start(&self, s: &MachineScenario) -> Vec<f64> {
+        let mut angles = self.bodies.at_start();
+        s.pose.iter().for_each(|(&j, &angle)| angles[self.joints[j]] = angle);
+        angles
+    }
+
+    /// The machine as it moved. For each joint its angle and what its gear gave it, at moments `every` seconds apart; a joint
+    /// that does not move has no angles. The curves of the torques show the most that the source allows.
+    pub fn film(&self, m: &Machine, every: f64, angles: &[Vec<f64>], torques: &[Vec<f64>]) -> Film {
+        let count = angles.iter().map(Vec::len).max().unwrap_or(0);
+        let pictures: Vec<Vec<Pose>> = (0..count)
+            .map(|i| {
+                let mut all = vec![0.0; self.bodies.links.len()];
+                self.joints.iter().zip(angles).for_each(|(&link, a)| all[link] = a.get(i).copied().unwrap_or(0.0));
+                self.bodies.poses(&all)
+            })
+            .collect();
+        let mut film = Film::new(&self.bodies, every, &pictures);
+        for ((j, &link), torque) in m.joints.iter().zip(&self.joints).zip(torques) {
+            let what = if j.kind == JointKind::Slide { Quantity::Force } else { Quantity::Torque };
+            if j.drive.is_some() && !torque.is_empty() {
+                film.curve(link, what, torque, j.max_torque);
+            }
+        }
+        film
+    }
+
+    /// What a scenario does to joints and links. Everything else it does is no matter of the bodies.
+    pub fn acts(&self, s: &MachineScenario) -> Vec<Act> {
+        let mut out: Vec<Act> = Vec::new();
+        for step in &s.steps {
+            let of = |joint: JointId, deed: Deed, hold: Option<f64>| (self.joints[joint], deed, hold);
+            let (link, deed, hold) = match &step.action {
+                MachineAction::Block { joint, hold } => of(*joint, Deed::Hold, *hold),
+                MachineAction::Release { joint } => of(*joint, Deed::LetGo, None),
+                MachineAction::Load { joint, torque, hold } => of(*joint, Deed::Twist(*torque), *hold),
+                MachineAction::Push { link, newtons, at_mm, hold } => {
+                    // The world of the bodies is the frame of the base.
+                    let point = scale(*at_mm, 1e-3);
+                    (self.links[*link], Deed::Push { force: *newtons, point }, *hold)
+                }
+                MachineAction::Unit { .. } | MachineAction::Ambient { .. } | MachineAction::Cut { .. } | MachineAction::Stop { .. } => {
+                    continue;
+                }
+            };
+            out.push(Act { from: step.at, until: hold.map(|h| step.at + h), link, deed });
+        }
+        out
+    }
+}
+
+/// Moment of inertia of what turns with the shaft of a drive, kg m2: the sum of the parameters `inertia` of all parts on it.
+/// `None` if none has one. What stands for the load on the bench, and is not there in the machine, does not count.
+pub fn rotor(m: &Machine, d: &Drive) -> Option<f64> {
+    let design = m.design(d.unit);
+    let own = PinRef { part: d.part, pin: d.pin };
+    let net = design.parts[d.part].pins[d.pin].map(|n| &design.nets[n].pins[..]);
+    let mut parts: Vec<usize> = net.unwrap_or(&[own]).iter().map(|p| p.part).collect();
+    parts.sort_unstable();
+    parts.dedup();
+    parts.retain(|p| !m.units[d.unit].replaced.contains(p));
+    let each: Vec<f64> = parts.iter().filter_map(|&p| design.parts[p].params.get("inertia")).map(|q| q.value).collect();
+    (!each.is_empty()).then(|| each.iter().sum())
+}
+
+fn link(m: &Machine, id: LinkId, places: &[usize], rotor: &impl Fn(&Drive) -> Option<f64>, said: &mut Diags) -> Link {
+    let l = &m.links[id];
+    let shapes = l.shapes.iter().filter_map(|s| {
+        let (shape, middle) = match &s.form {
+            Form::Box { low, high } => (Shape::Box { half: scale(sub(*high, *low), 0.5e-3) }, scale(add(*high, *low), 0.5e-3)),
+            Form::Cylinder { radius, height } => {
+                (Shape::Cylinder { radius: radius * 1e-3, half: height * 0.5e-3 }, [0.0, 0.0, height * 0.5e-3])
+            }
+            // The language has no words for these in a link.
+            Form::Prism { .. } | Form::Turned { .. } => return None,
+        };
+        Some((shape, Pose::from(s.at).carry(Pose::NONE.moved(middle))))
+    });
+    let solids = shapes.enumerate().map(|(i, (shape, pose))| Solid { name: format!("{}/{i}", l.name), pose, shape, hard: true });
+    let mut out = Link {
+        name: l.name.clone(),
+        parent: None,
+        pose: Pose::NONE,
+        joint: Joint::Fixed,
+        mass: m.mass(id).into(),
+        solids: solids.collect(),
+    };
+    let Some(j) = m.holds(id).map(|j| &m.joints[j]) else { return out };
+    out.parent = Some(places[j.parent]);
+    out.pose = j.at.into();
+    if j.kind == JointKind::Fixed {
+        return out;
+    }
+    let mut a = Axis::new(&j.name, j.axis);
+    // Only a hinge without end has none; an end that is open alone is farther than anything goes.
+    a.range = (j.range.min.is_finite() || j.range.max.is_finite()).then(|| (j.range.min.max(-1e6), j.range.max.min(1e6)));
+    a.friction = j.friction;
+    a.damping = j.damping;
+    a.motor = j.drive.as_ref().map(|d| {
+        let turns = rotor(d);
+        let gives = d.stiffness.is_some() || d.backlash > 0.0;
+        if turns.is_none() {
+            let without = if gives { ", so its gear neither gives way nor has play" } else { "" };
+            let text = format!("nobody says how heavy the rotor of {} is to turn{without}", m.part_name(d.unit, d.part));
+            let help = "give its moment of inertia in the package of the motor";
+            said.push(Diag::warning("B009", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));
+        }
+        Motor {
+            ratio: d.ratio,
+            rotor: turns.unwrap_or(0.0),
+            efficiency: d.efficiency,
+            // What is lost is taken for dry friction between the teeth: that takes as much on the way back.
+            efficiency_back: 2.0 - 1.0 / d.efficiency,
+            gear: (gives && turns.is_some_and(|t| t > 0.0)).then(|| Gear {
+                stiffness: d.stiffness.unwrap_or(0.0),
+                damping: 0.0,
+                backlash: d.backlash,
+                friction: 0.0,
+                rotor_damping: 0.0,
+            }),
+            ..Motor::default()
+        }
+    });
+    out.joint = if j.kind == JointKind::Slide { Joint::Slide(a) } else { Joint::Hinge(a) };
     out
 }
 
-/// The machine without its circuits: each link weighs what is mounted on it as well. Every unit
-/// is a frame by its name, so that one can ask where a board is. A drive that does not say what its
-/// rotor weighs gets a rigid gear and a rotor without mass (B007).
-pub fn bodies(m: &Machine) -> (Bodies, Diags) {
-    let order = order(m);
-    let place = |link: LinkId| order.iter().position(|l| *l == link);
-    let links = order.iter().map(|&id| {
-        let link = &m.links[id];
-        let held = m.joints.iter().find(|j| j.child == id);
-        let whole = m.mass(id);
-        let solids = link.shapes.iter().enumerate().filter_map(|(i, s)| {
-            // A box may stand beside its place, a cylinder stands on it.
-            let (shape, middle) = match &s.form {
-                Form::Box { low, high } => {
-                    let half = [0, 1, 2].map(|k| (high[k] - low[k]) / 2.0 * MM);
-                    (Shape::Box { half }, [0, 1, 2].map(|k| (high[k] + low[k]) / 2.0 * MM))
-                }
-                Form::Cylinder { radius, height } => {
-                    (Shape::Cylinder { radius: radius * MM, half: height / 2.0 * MM }, [0.0, 0.0, height / 2.0 * MM])
-                }
-                Form::Prism { .. } | Form::Turned { .. } => return None,
-            };
-            let at = pose(&s.at).then(Pose { at: middle, turn: Turn::NONE });
-            Some(Solid { name: format!("{}{}", link.name, i + 1), pose: at, shape, hard: true })
-        });
-        Link {
-            name: link.name.clone(),
-            parent: held.and_then(|j| place(j.parent)),
-            pose: held.map_or(Pose::NONE, |j| pose(&j.at)),
-            joint: held.map_or(Joint::Fixed, joint),
-            mass: Mass { kg: whole.kg, centre: whole.centre_mm.map(|v| v * MM), inertia: whole.inertia },
-            solids: solids.collect(),
-        }
-    });
-    let links = links.collect();
-    let mounted = m.units.iter().filter_map(|u| Some((u, u.mount.as_ref()?)));
-    let frames = mounted.map(|(u, (link, at))| Frame { name: u.name.clone(), link: place(*link), pose: pose(at) }).collect();
-    let light = m.joints.iter().filter(|j| j.drive.as_ref().is_some_and(|d| d.rotor.is_none()));
-    let said = light.map(|j| {
-        let lost = if j.drive.as_ref().is_some_and(|d| d.stiffness.is_some()) { ", and its gear became rigid without play" } else { "" };
-        Diag::warning("B007", format!("the rotor that drives {} weighs nothing{lost}: the source does not say its inertia", j.name))
-            .at_opt(j.origin.as_ref())
-            .about(&j.name)
-            .help("write it behind the shaft, from the datasheet of the motor: `drive elbow/motor.shaft ratio 15 rotor 35gcm2`")
-    });
-    let said = Diags(said.collect());
-    (Bodies { name: m.name.clone(), gravity: [0.0, 0.0, -GRAVITY], links, frames, ..Bodies::default() }, said)
-}
-
-fn joint(j: &nihilo_ir::machine::Joint) -> Joint {
-    let motor = j.drive.as_ref().map(|d| Motor {
-        ratio: d.ratio,
-        rotor: d.rotor.unwrap_or(0.0),
-        // The limit of the source is that of the joint.
-        torque: j.max_torque.map(|t| t / (d.ratio.abs() * d.efficiency)),
-        lasting: None,
-        efficiency: d.efficiency,
-        // As if all losses were friction, which takes the same share either way.
-        efficiency_back: 2.0 - 1.0 / d.efficiency,
-        gear: d.stiffness.filter(|_| d.rotor.is_some()).map(|stiffness| Gear {
-            stiffness,
-            damping: 0.0,
-            backlash: d.backlash,
-            friction: 0.0,
-            rotor_damping: 0.0,
-        }),
-        servo: None,
-        delay: 0.0,
-    });
-    let axis = Axis {
-        range: (j.range.min.is_finite() && j.range.max.is_finite()).then_some((j.range.min, j.range.max)),
-        damping: j.damping,
-        friction: j.friction,
-        motor,
-        ..Axis::new(&j.name, j.axis)
-    };
-    match j.kind {
-        JointKind::Fixed => Joint::Fixed,
-        JointKind::Hinge => Joint::Hinge(axis),
-        JointKind::Slide => Joint::Slide(axis),
+/// C text that defines `const nh_act <symbol>[]`, sorted by time, and `const int <symbol>_count`.
+pub fn acts_table(acts: &[Act], symbol: &str) -> String {
+    let picoseconds = |t: f64| (t.max(0.0) * 1e12).round() as u64;
+    let mut sorted: Vec<&Act> = acts.iter().collect();
+    sorted.sort_by_key(|a| picoseconds(a.from));
+    let list = |v: V3| format!("{{{:e}, {:e}, {:e}}}", v[0], v[1], v[2]);
+    let mut out = format!("#include \"nh_acts.h\"\n\nconst int {symbol}_count = {};\nconst nh_act {symbol}[] = {{\n", acts.len());
+    for a in &sorted {
+        let until = a.until.map_or("UINT64_MAX".into(), |t| picoseconds(t).to_string());
+        let deed = match a.deed {
+            Deed::Hold => "NH_HOLD, .link = ".into(),
+            Deed::LetGo => "NH_LET_GO, .link = ".into(),
+            Deed::Twist(torque) => format!("NH_TWIST, .torque = {torque:e}, .link = "),
+            Deed::Push { force, point } => format!("NH_PUSH, .force = {}, .point = {}, .link = ", list(force), list(point)),
+        };
+        let _ = writeln!(out, "    {{.from = {}, .until = {until}, .deed = {deed}{}}},", picoseconds(a.from), a.link);
     }
+    if acts.is_empty() {
+        out.push_str("    {0},\n"); // C has no empty table
+    }
+    out + "};\n"
 }

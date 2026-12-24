@@ -114,7 +114,7 @@ impl Film {
         for (i, l) in b.links.iter().enumerate() {
             let within = |poses: &Vec<Pose>| {
                 let carrier = l.parent.map_or(Pose::NONE, |p| poses[p]);
-                l.pose.back().then(carrier.back().then(poses[i]))
+                l.pose.back().carry(carrier.back().carry(poses[i]))
             };
             let (moves, values) = match &l.joint {
                 Joint::Fixed => (Moves::Not, Vec::new()),
@@ -199,8 +199,8 @@ impl Film {
                     continue;
                 }
             };
-            let inside = l.pose.then(moved);
-            out.push(l.parent.map_or(inside, |p| out[p].then(inside)));
+            let inside = l.pose.carry(moved);
+            out.push(l.parent.map_or(inside, |p| out[p].carry(inside)));
         }
         out
     }

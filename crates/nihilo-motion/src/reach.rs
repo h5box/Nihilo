@@ -73,7 +73,7 @@ impl Bodies {
         self.frames.iter().find(|f| f.name == name)
     }
     pub fn frame_at(&self, frame: &Frame, poses: &[Pose]) -> Pose {
-        frame.link.map_or(frame.pose, |l| poses[l].then(frame.pose))
+        frame.link.map_or(frame.pose, |l| poses[l].carry(frame.pose))
     }
     /// The same with something more on a link, in the frame of the link: a tool, a load.
     pub fn loaded(&self, link: usize, load: Mass) -> Bodies {
@@ -285,7 +285,7 @@ impl Bodies {
                 }
             }
             Way::As(wanted) => {
-                let [w, x, y, z] = wanted.then(now.turn.back()).0;
+                let [w, x, y, z] = wanted.carry(now.turn.back()).0;
                 let (w, v) = if w < 0.0 { (-w, [-x, -y, -z]) } else { (w, [x, y, z]) };
                 unit(v).map_or([0.0; 3], |axis| scale(axis, 2.0 * norm(v).atan2(w)))
             }

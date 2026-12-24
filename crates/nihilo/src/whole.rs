@@ -8,6 +8,7 @@ use crate::{Context, Done, Outcome};
 use nihilo_ir::machine::{Cable, Machine, Wire};
 use nihilo_ir::*;
 use nihilo_lang::{MANIFEST_FILE, MachineProject, Project, Used, read_file};
+use nihilo_motion::machine::{Moving, rotor};
 use nihilo_native::build_firmware;
 use serde_json::json;
 use std::fmt::Write as _;
@@ -67,7 +68,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     p.add("cables.csv", "every wire of every cable, to cut and crimp", cables(m).into_bytes());
     p.add("purchase.csv", "all parts of all boards", purchase(m).into_bytes());
     if !m.joints.is_empty() {
-        let (bodies, light) = nihilo_motion::machine::bodies(m);
+        let (Moving { bodies, .. }, light) = Moving::new(m, |d| rotor(m, d));
         out.diags.extend(light);
         for (end, (xml, said)) in [("xml", nihilo_motion::mjcf::write(&bodies)), ("urdf", nihilo_motion::urdf::write(&bodies))] {
             let name = format!("motion/{}.{end}", m.name);

@@ -161,7 +161,7 @@ fn a_drive_holds_what_hangs_on_it() {
         told(found("held", HUB, LEAF, &machine))
     };
     assert_eq!(level("torque 0.99Nm"), [""; 0]);
-    assert_eq!(level("torque 0.97Nm"), ["J014! turn has to hold 980.7mNm against gravity, and its torque ends at 970mNm"]);
+    assert_eq!(level("torque 0.97Nm"), ["J014! turn has to hold 981mNm against gravity, and its torque ends at 970mNm"]);
     // An axis that stands upright holds nothing.
     assert_eq!(told(found("upright", HUB, LEAF, &GOOD.replace(arm, far).replace("torque 1Nm", "torque 1mNm"))), [""; 0]);
 }

@@ -19,6 +19,19 @@ def place(m, d, q):
         d.xfrc_applied[m.body(body).id] = wrench
 
 
+def apply(m, d, acts):
+    # Forces on a point of a body, along the world, and torques about an axis that turns with it.
+    d.qfrc_applied[:] = 0
+    mujoco.mj_forward(m, d)
+    for a in acts:
+        if a["from"] <= d.time + 1e-9 < a["until"]:
+            body = m.body(a["body"]).id
+            turn = d.xmat[body].reshape(3, 3)
+            point = d.xpos[body] + turn @ np.array(a["point"], float)
+            force, torque = np.array(a["force"], float), turn @ np.array(a["torque"], float)
+            mujoco.mj_applyFT(m, d, force, torque, point, body, d.qfrc_applied)
+
+
 def answer(m, d, q):
     what = q["what"]
     if what == "model":
@@ -61,8 +74,12 @@ def answer(m, d, q):
         if "ctrl" in q:
             d.ctrl[:] = q["ctrl"]
         out = []
-        for _ in range(q["points"]):
+        for point in range(q["points"]):
+            if "commands" in q:
+                d.ctrl[:] = q["commands"][point]
             for _ in range(q["every"]):
+                if "acts" in q:
+                    apply(m, d, q["acts"])
                 mujoco.mj_step(m, d)
             out.append(d.qpos.tolist())
         return out

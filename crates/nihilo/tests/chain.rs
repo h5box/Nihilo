@@ -152,8 +152,8 @@ fn a_machine_is_packed_with_all_its_devices() {
     let alone = std::fs::read(project.join("tip/build/fab/order.md")).unwrap();
     assert_eq!(read("devices/tip/order.md"), alone);
     // The hub has no macros of its own, the tip has a number.
-    assert_eq!(read("firmware/hub.bin"), read("devices/hub/firmware/hub.bin"));
-    assert_ne!(read("firmware/tip.bin"), read("devices/tip/firmware/tip.bin"));
+    assert_eq!(read("firmware/hub.bin"), read("devices/hub/firmware/lever-hub.bin"));
+    assert_ne!(read("firmware/tip.bin"), read("devices/tip/firmware/lever-tip.bin"));
     assert!(text("order.md").contains("| tip | `firmware/tip.bin` | NUMBER=7 |"), "{}", text("order.md"));
     let cables = text("cables.csv");
     let wires: Vec<&str> = cables.lines().skip(1).collect();

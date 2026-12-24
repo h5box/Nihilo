@@ -91,8 +91,8 @@ fn a_page_shows_the_film() {
                         continue;
                     }
                 };
-                let inside = l.pose.then(moved);
-                out.push(l.parent.map_or(inside, |p| out[p].then(inside)));
+                let inside = l.pose.carry(moved);
+                out.push(l.parent.map_or(inside, |p| out[p].carry(inside)));
             }
             out
         };
@@ -120,7 +120,7 @@ fn a_page_shows_the_film() {
                     if name == "odd" && l.name == "egg" {
                         return [[0.0; 3], [0.06, 0.0, 0.0], [0.0, 0.04, 0.0], [0.0, 0.0, 0.09]].map(|c| p.apply(c)).into();
                     }
-                    l.solids.iter().flat_map(|s| corners(s.shape).into_iter().map(move |c| p.then(s.pose).apply(c))).collect()
+                    l.solids.iter().flat_map(|s| corners(s.shape).into_iter().map(move |c| p.carry(s.pose).apply(c))).collect()
                 };
                 b.links.iter().zip(p).map(of).collect()
             })

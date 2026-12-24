@@ -17,7 +17,7 @@ const PARTS: &str = "package \"1.0.0\"\n\
 
 const HEAD: &str = "use hub drives/one\n";
 const ARM: &str = "link base { box 100mm x 100mm x 50mm; material steel }\nlink arm { box 20mm x 20mm x 200mm; material aluminium }\n\
-    joint turn from base to arm { hinge y; at 0mm 0mm 50mm; range -90deg..90deg; drive m/motor.SHAFT ratio 15 efficiency 90% stiffness 500Nm/rad backlash 0.2deg rotor 35gcm2; safe brake; speed 60rpm; torque 20Nm; friction 0.1Nm; damping 0.01Nms/rad }\n\
+    joint turn from base to arm { hinge y; at 0mm 0mm 50mm; range -90deg..90deg; drive m/motor.SHAFT ratio 15 efficiency 90% stiffness 500Nm/rad backlash 0.2deg; safe brake; speed 60rpm; torque 20Nm; friction 0.1Nm; damping 0.01Nms/rad }\n\
     hub: Hub\nm: Drive { on base at 0mm 0mm 10mm turn z 90deg; mass 200g; without b }\n\
     cable bus from hub/out to m/in { length 1000mm; section 0.5mm2; over turn }\n\
     stop off { press hub/key; cuts m/V ..1V; within 50ms }\n";
@@ -99,7 +99,6 @@ fn a_whole_machine() {
     near(j.max_speed.unwrap(), std::f64::consts::TAU);
     let d = j.drive.as_ref().unwrap();
     near(d.backlash, 0.2f64.to_radians());
-    assert!((d.rotor.unwrap() - 3.5e-6).abs() < 1e-18);
     assert_eq!((d.ratio, d.efficiency, d.stiffness, j.safe, j.axis), (15.0, 0.9, Some(500.0), Safe::Brake, [0.0, 1.0, 0.0]));
     assert_eq!((m.units[1].name.as_str(), m.design(1).def(d.part).pins[d.pin].name.as_str()), ("m", "SHAFT"));
 
@@ -173,7 +172,6 @@ fn what_people_get_wrong() {
         ("m/motor.SHAFT", "motor.SHAFT", "E021 expected a unit, found `motor.SHAFT`"),
         ("m/motor.SHAFT", "m/motor.AXLE", "E040 motor has no pin `AXLE`; it has A, B, SHAFT"),
         ("efficiency 90%", "efficiency 110%", "a percentage above 0% and up to 100%"),
-        ("stiffness 500Nm/rad ", "", "E022 a gear with backlash hits the other side: how stiff is it there?"),
         ("torque 20Nm", "force 20N", "E020 a hinge has a torque; `torque 20Nm`"),
         ("material steel", "material wood", "one of aluminium, steel, PLA"),
         ("; material steel", "", "E022 nobody knows what `base` is made of"),

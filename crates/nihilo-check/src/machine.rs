@@ -8,6 +8,7 @@ use nihilo_ir::machine::*;
 use nihilo_ir::*;
 // The physical one, not a device of a machine.
 use nihilo_ir::Unit;
+use nihilo_motion::machine::{Moving, rotor};
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -635,7 +636,7 @@ fn bodies(m: &Machine, out: &mut Diags) {
 
 /// Whether each drive can hold what hangs on its joint, in the pose in which that is hardest.
 fn held(m: &Machine, out: &mut Diags) {
-    let (bodies, _) = nihilo_motion::machine::bodies(m);
+    let (Moving { bodies, .. }, _) = Moving::new(m, |d| rotor(m, d));
     for h in bodies.hardest() {
         let Some(j) = bodies.links[h.joint].joint.axis().and_then(|a| m.joints.iter().find(|j| j.name == a.name)) else { continue };
         let (Some(_), Some(most)) = (&j.drive, j.max_torque) else { continue };
