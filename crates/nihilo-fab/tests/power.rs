@@ -143,6 +143,22 @@ fn places_leave_room_for_copper() {
     });
 }
 
+/// What is plugged in from outside has no pads, though it takes the current in the end.
+#[test]
+fn what_is_plugged_in_has_no_copper() {
+    let mut d = bridge(2, 1, 3.0, false);
+    let net = d.nets.iter().position(|n| n.name == "PH0").unwrap();
+    let fet = d.nets[net].pins[0];
+    let mut def = d.def(fet.part).clone();
+    (def.class, def.footprints) = (PartClass::Harness, Vec::new());
+    d.defs.push(def);
+    let motor = Part { path: "motor".into(), def: d.defs.len() - 1, ..d.parts[fet.part].clone() };
+    d.nets[net].pins.push(PinRef { part: d.parts.len(), pin: fet.pin });
+    d.parts.push(motor);
+    let l = layout(&d, &LayoutOptions { seed: 0, effort: 1 }).unwrap_or_else(|e| panic!("{}", e.0[0].message));
+    assert!(l.unrouted.is_empty() && remarks(&d, &l).0.iter().all(|f| f.code != "F029"));
+}
+
 /// More than there is room for: it is told why the search goes on, and in the end that it was in
 /// vain. A net that carries little is no reason for either.
 #[test]
