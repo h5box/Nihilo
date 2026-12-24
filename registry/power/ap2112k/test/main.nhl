@@ -1,0 +1,56 @@
+// AP2112K-3.3, datasheet DS35387 of Diodes Incorporated, "Electrical characteristics".
+use power/ap2112k
+use world/bench-supply
+use world/bench-load
+
+device Ap2112k {
+    net VIN 5V
+    net VOUT 3.3V
+    net GND ground
+    reg: Ap2112k33
+    reg.VIN -- VIN
+    reg.EN -- VIN
+    reg.GND -- GND
+    reg.VOUT -- VOUT
+
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        VOUT -- load: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+// 3.3 V within 1.5 %, from nothing to 600 mA, up to 6 V. At 6 V and 600 mA it would get too
+// hot for good, so the load comes at 4.3 V.
+scenario regulates for 100ms {
+    at 0s set supply.volts 4.3V
+    at 20ms set load.amps 600mA over 1ms
+    at 50ms set load.amps 0A over 1ms
+    at 60ms set supply.volts 6V over 5ms
+    expect volts VOUT 3.2505V..3.3495V from 5ms
+    expect current reg ..80uA from 80ms                // quiescent current, 80 uA at most
+}
+
+// At 600 mA it needs 250 mV more than it gives, 400 mV at most.
+scenario dropout for 40ms {
+    at 0s set supply.volts 3.3V
+    at 5ms set load.amps 600mA over 1ms
+    expect volts VOUT 2.9V..3.1V from 20ms
+}
+
+// It folds back: with a load that draws a constant current it does not start.
+scenario starts-into-a-load for 20ms {
+    at 0s set load.amps 600mA
+    expect volts VOUT 0V..0.5V from 10ms
+}
+
+// Into 0.1 ohm it folds back to 73 mA, and comes back when the short has gone.
+scenario shorted for 20ms {
+    at 0s set supply.volts 4.3V
+    at 5ms set load.shorted 1
+    at 10ms set load.shorted 0
+    expect volts VOUT 6.5mV..8mV from 7ms to 9ms
+    expect volts VOUT 3.25V..3.35V from 12ms
+}

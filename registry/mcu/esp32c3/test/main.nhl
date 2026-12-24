@@ -1,0 +1,171 @@
+// The module on a serial line, with a lamp and a button: what the first program of a new chip does.
+
+use mcu/esp32c3
+use connector/header
+use diode/1n4148w
+use diode/esd5z5v0
+use led/indicator
+use sensor/sht40
+use switch/ts1187a
+use power/usb-c-3v3
+use world/terminal
+use world/usb-host
+
+device Esp32c3Test {
+    brief "ESP32-C3-MINI-1 with a serial line, a lamp and a button"
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+    // Whoever is at the other end of the wires feeds the board through its pins. Without this VBUS would not
+    // fall below the 0.8 V that a USB-C source wants to see before it starts.
+    V3V3 -- rbleed: Res(1k) -- GND
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+
+    mcu.in(button) -- sw: Button -- GND
+    mcu.out(lamp) -- rled: Res(1k) -- dled: Led(green) -- GND
+
+    // Outputs of the PWM; the program puts the last one on the timer of the first.
+    mcu.pwm(tone) -- t1: TestPoint
+    mcu.pwm(second) -- t2: TestPoint
+    mcu.pwm(third) -- t3: TestPoint
+    net MEAN
+    mcu.pwm(partner) -- rmean: Res(10k) -- MEAN
+    MEAN -- cmean: Cap(1uF) -- GND
+    MEAN -- t5: TestPoint
+    mcu.adc(level) -- MEAN
+
+    air: Sht40
+    air.VDD -- V3V3
+    air.VSS -- GND
+    mcu.i2c(climate) -- air.i2c
+
+    link: Header4
+    link.P1 -- GND
+    link.P4 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- link.P2
+    mcu.uart(serial).rx -- rrx: Res(4.7k) -- link.P3
+    link.P2 -- dtx: Esd5z5v0 -- GND
+    link.P3 -- drx: Esd5z5v0 -- GND
+
+    // One wire on which the chip and somebody else take turns, as bus servos want it.
+    bus: Header4
+    bus.P1 -- GND
+    // What is out there only pulls down, so it does not feed a board that is off through the wire.
+    bus.P2 -- donly: Diode4148 -- bus.P4
+    mcu.half(wire) -- rbus: Res(100ohm) -- bus.P2
+    V3V3 -- rrest: Res(2.2k) -- bus.P2
+    mcu.out(direction) -- rdir: Res(1k) -- bus.P3
+    bus.P2 -- dbus: Esd5z5v0 -- GND
+    bus.P3 -- ddir: Esd5z5v0 -- GND
+
+    board {
+        size 40mm x 45mm
+        rules { edge 0.3mm } // the module's own pads come that close when its antenna looks over the edge
+        place mcu edge top at 20mm
+        place usb.j edge bottom at 20mm
+        place tboot bottom
+    }
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- link.P2
+        term.TX -- link.P3
+        // Like a servo it lets go of the wire when it has nothing to say. It hears everything, itself too.
+        servo: Terminal(1000000baud)
+        servo.GND -- GND
+        servo.RX -- bus.P2
+        servo.TX -- bus.P4
+    }
+}
+
+// The ROM greets, then the program does. The time is that of the crystal.
+scenario starts for 1s {
+    expect volts V3V3 3.2V..3.4V from 400ms
+    expect term "ESP-ROM:esp32c3-api1-20210207" by 300ms
+    expect term "rst:0x1 (POWERON),boot:0xc (SPI_FAST_FLASH_BOOT)" by 300ms
+    expect term "hello, reset 0" by 400ms
+    expect term "tick 5" by 900ms
+    expect frequency lamp 4.9Hz..5.1Hz from 500ms
+}
+
+// Every byte comes back, also when they follow each other without a gap.
+scenario echoes for 1s {
+    at 500ms send term "the quick brown fox jumps over the lazy dog\n"
+    expect term "the quick brown fox jumps over the lazy dog" by 700ms
+}
+
+scenario button for 1s {
+    at 500ms press sw for 80ms
+    expect term "pressed" by 600ms
+}
+
+// 80 MHz / 4096 / 1.953 is 10 kHz to 0.03 %, and so on.
+scenario pulses for 1s {
+    expect frequency tone 9.98kHz..10.02kHz from 300ms
+    expect frequency partner 9.98kHz..10.02kHz from 300ms
+    expect volts MEAN 0.32V..0.34V from 400ms // 10 % of 3.3 V
+    expect frequency second 49.9Hz..50.1Hz from 300ms
+    expect frequency third 99.8kHz..100.2kHz from 300ms
+}
+
+// The same voltage by the simulator's meter and by the chip, low and high. The
+// program allows for the 35 mV of the chip and the tolerance of the supply behind the PWM. The tone is
+// turned up to a duty of one, which is no pulse any more. After eight ticks all is as before.
+scenario level for 1500ms {
+    expect term "low, as it should be" by 500ms
+    at 600ms send term "+"
+    expect volts MEAN 2.24V..2.38V from 1s to 1.3s
+    expect frequency tone 0Hz..0Hz from 800ms to 1.3s
+    expect term "high, as it should be" by 1.2s
+}
+
+scenario weather for 1s {
+    set air.temperature 31C
+    expect term "31 C" by 500ms
+}
+
+// Shorter than the program looks at the pin: only an interrupt sees it.
+scenario bump for 1s {
+    at 500ms press sw for 200us
+    expect term "touched" by 505ms
+}
+
+// Every 100 ms the program asks on the wire. What it sent does not come back to it, the answer does,
+// and between messages the wire is free.
+scenario one-wire for 1s {
+    at 450ms send servo "pong\n"
+    expect servo "ping" by 500ms
+    expect term "heard pong" by 460ms
+    expect term never "heard ping"
+    expect term never "late"
+    expect frequency direction 9.9Hz..10.1Hz from 300ms
+}
+
+// The program stops feeding its watchdog and comes back.
+scenario watchdog for 2s {
+    at 500ms send term "!"
+    expect term "rst:0x10 (RTCWDT_RTC_RST)" by 1.4s
+    expect term "hello, reset 2" by 1.5s
+}
+
+// The supply goes and comes back.
+scenario dip for 3s {
+    at 1s pulse host.volts 0V for 500ms
+    expect term "tick 5" by 1s
+    expect term never "reset 2"
+}

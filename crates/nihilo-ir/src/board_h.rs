@@ -23,7 +23,9 @@ pub fn macro_name(s: &str) -> String {
 }
 
 impl Design {
-    pub fn defines(&self) -> Vec<Define> {
+    /// What the firmware of this controller is told: its own functions and buses, and what is
+    /// the same for everybody on the board.
+    pub fn defines(&self, chip: PartId) -> Vec<Define> {
         let mut out = Vec::new();
         let mut add = |name: &str, value: String, about: &str, origin: Option<&Span>| {
             out.push(Define { name: macro_name(name), value, about: about.into(), origin: origin.cloned() });
@@ -32,7 +34,7 @@ impl Design {
         add("version", quoted(&self.version), "device", None);
 
         let mut remaps = std::collections::BTreeMap::new();
-        for f in &self.functions {
+        for f in self.functions.iter().filter(|f| f.part == chip) {
             let part = &self.parts[f.part];
             let pins: Vec<&str> = f.pins.iter().map(|(_, p)| self.def(f.part).pins[*p].name.as_str()).collect();
             let (pins, peripheral) = (pins.join(", "), &f.peripheral);
@@ -43,7 +45,11 @@ impl Design {
                 Interface::I2c => format!("HAL_I2C({pins}, {peripheral})"),
                 Interface::Uart => format!("HAL_UART({pins}, {peripheral})"),
                 Interface::Adc => format!("HAL_ADC({pins}, {})", f.channel.unwrap_or(0)),
-                Interface::Swio | Interface::Usb => continue,
+                Interface::Dac => format!("HAL_DAC({pins}, {peripheral}, {})", f.channel.unwrap_or(0)),
+                Interface::Swio | Interface::Swd => continue,
+                i if i.is_between_parts() => continue,
+                // The header that a chip has for it says what these mean, such as hal_spi.h.
+                i => format!("HAL_{}({pins}, {peripheral})", macro_name(i.name())),
             };
             let about = format!("{}.{}({})", part.path, f.interface.name(), f.label);
             add(&f.label, value, &about, f.origin.as_ref());
@@ -52,7 +58,7 @@ impl Design {
         for (field, value) in remaps {
             add(&format!("remap_{field}"), value.to_string(), "pin-mux field", None);
         }
-        for b in &self.buses {
+        for b in self.buses.iter().filter(|b| b.chip == chip) {
             if let Some(hertz) = b.hertz {
                 add(&format!("{}_hertz", b.name), format!("{hertz:.0}"), "what its members and pull-ups allow", None);
             }
@@ -126,7 +132,23 @@ fn whole(q: Quantity) -> Option<(&'static str, f64)> {
         Unit::Metre => ("micrometres", 1e6),
         Unit::Celsius => ("millicelsius", 1e3),
         Unit::Percent => ("ppm", 1e6),
-        Unit::Usd | Unit::Gram | Unit::Joule | Unit::Byte | Unit::Degree | Unit::CelsiusPerWatt | Unit::Decibel => return None,
+        Unit::Usd
+        | Unit::Gram
+        | Unit::Joule
+        | Unit::Byte
+        | Unit::Degree
+        | Unit::CelsiusPerWatt
+        | Unit::Decibel
+        | Unit::Newton
+        | Unit::NewtonMetre
+        | Unit::RadianPerSecond
+        | Unit::MetrePerSecond
+        | Unit::KilogramSquareMetre
+        | Unit::SquareMetre
+        | Unit::NewtonPerMetre
+        | Unit::NewtonMetrePerRadian
+        | Unit::NewtonSecondPerMetre
+        | Unit::NewtonMetreSecond => return None,
     };
     // Adding zero takes the sign off a zero.
     Some((unit, (q.value * scale).round() + 0.0))

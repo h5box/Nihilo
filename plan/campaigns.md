@@ -19,3 +19,5 @@ this project sees at any time.
   chains of commands on the examples, the same bytes twice.
 
 Report every three hours: what is in the main line, what waits and for whom, what is red.
+
+`tools/train.py` does the mechanical part: `look`, `show`, `board`, `check`, `push`, `ci`.

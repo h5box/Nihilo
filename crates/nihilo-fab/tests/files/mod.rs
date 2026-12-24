@@ -4,7 +4,7 @@
 #![allow(dead_code)]
 
 use nihilo_geom::copper::{Origin, holes, pieces};
-use nihilo_geom::place::{Footing, fixed, layer, outline};
+use nihilo_geom::place::{Footing, face, fixed, outline};
 use nihilo_geom::{Point, Shape, TOLERANCE_MM, distance, grow, intersect, subtract, surface};
 use nihilo_ir::*;
 use serde_json::{Value, json};
@@ -104,7 +104,7 @@ pub fn crowd(count: usize) -> (Design, Layout) {
         x_mm: 5.0 + (i % columns) as f64 * 4.7,
         y_mm: 5.0 + (i / columns) as f64 * 4.7,
         rot_deg: i as f64 * 7.0,
-        layer: layer(&d, part),
+        face: face(&d, part),
     });
     let mut l = Layout { placements: placements.collect(), ..Layout::default() };
     pour(&d, &mut l);
@@ -121,7 +121,7 @@ pub fn sieve(columns: usize) -> (Design, Layout) {
     let net = d.net_by_name("V5").expect("the supply is there");
     let mut l = Layout::default();
     let part = d.part_by_path("c").expect("the capacitor is there");
-    l.placements.push(Placement { part, x_mm: 25.0, y_mm: 2.0, rot_deg: 0.0, layer: Layer::Top });
+    l.placements.push(Placement { part, x_mm: 25.0, y_mm: 2.0, rot_deg: 0.0, face: Face::Top });
     l.vias.push(Via { net: d.ground, x_mm: 27.0, y_mm: 2.0, drill_mm: 0.3, diameter_mm: 0.6 });
     for i in 0..columns * columns {
         let at = |n: usize| 5.0 + n as f64 * 40.0 / (columns - 1) as f64;
@@ -166,7 +166,7 @@ pub fn place(d: &Design, seed: u64, angles: &[f64]) -> Vec<Placement> {
         for _ in 0..tries {
             let at = fixed(d, part).unwrap_or_else(|| {
                 let (x_mm, y_mm) = (random.within(0.0, d.board.width_mm), random.within(0.0, d.board.height_mm));
-                Placement { part, x_mm, y_mm, rot_deg: angles[random.below(angles.len())], layer: layer(d, part) }
+                Placement { part, x_mm, y_mm, rot_deg: angles[random.below(angles.len())], face: face(d, part) }
             });
             let here = Footing::new(d, &at);
             let blocked = here.clash_with_board(d).is_some() || standing.iter().any(|s| here.clash(s).is_some());
@@ -231,8 +231,8 @@ impl<'a> Maze<'a> {
                 }
             }
         }
-        for layer in Layer::ALL {
-            for p in pieces(d, l, layer) {
+        for layer in Face::ALL {
+            for p in pieces(d, l, d.board.copper(layer)) {
                 m.add(&p.shape, p.net, layer);
                 m.mark(2, &p.shape, r.clearance_mm + r.via_mm / 2.0, None);
             }
@@ -261,7 +261,7 @@ impl<'a> Maze<'a> {
     }
 
     /// Keeps others away from new copper.
-    fn add(&mut self, shape: &Shape, net: Option<NetId>, layer: Layer) {
+    fn add(&mut self, shape: &Shape, net: Option<NetId>, layer: Face) {
         let r = self.d.board.rules;
         self.mark(layer.index(), shape, r.clearance_mm + r.track_mm / 2.0, net);
         self.mark(2, shape, r.clearance_mm + r.via_mm / 2.0, net);
@@ -341,9 +341,9 @@ impl<'a> Maze<'a> {
 /// with the net that failed before.
 pub fn route(d: &Design, placements: Vec<Placement>) -> Layout {
     let bare = Layout { placements, ..Layout::default() };
-    let pads: Vec<(NetId, usize, Layer, Shape)> = Layer::ALL
+    let pads: Vec<(NetId, usize, Face, Shape)> = Face::ALL
         .into_iter()
-        .flat_map(|layer| pieces(d, &bare, layer).into_iter().map(move |p| (p, layer)))
+        .flat_map(|layer| pieces(d, &bare, d.board.copper(layer)).into_iter().map(move |p| (p, layer)))
         .filter_map(|(p, layer)| match p.origin {
             Origin::Pad(part, i) => Some((p.net?, part * 1000 + i, layer, p.shape)),
             _ => None,
@@ -370,7 +370,7 @@ pub fn route(d: &Design, placements: Vec<Placement>) -> Layout {
 }
 
 /// Joins the pads of a net one by one.
-fn connect(d: &Design, l: &mut Layout, maze: &mut Maze, net: NetId, pads: &[(NetId, usize, Layer, Shape)]) {
+fn connect(d: &Design, l: &mut Layout, maze: &mut Maze, net: NetId, pads: &[(NetId, usize, Face, Shape)]) {
     let n = maze.columns * maze.rows;
     let r = d.board.rules;
     let mut left: Vec<(usize, Vec<usize>)> = Vec::new();
@@ -396,12 +396,12 @@ fn connect(d: &Design, l: &mut Layout, maze: &mut Maze, net: NetId, pads: &[(Net
         tree.extend(&way);
         let mut start = 0;
         for i in 1..way.len() {
-            let layer = Layer::ALL[way[i] / n];
+            let layer = Face::ALL[way[i] / n];
             if way[i] / n != way[i - 1] / n {
                 let (x_mm, y_mm) = maze.point(way[i] % n);
                 l.vias.push(Via { net, x_mm, y_mm, drill_mm: r.via_drill_mm, diameter_mm: r.via_mm });
                 let disc = Shape::disc((x_mm, y_mm), r.via_mm);
-                Layer::ALL.iter().for_each(|layer| maze.add(&disc, Some(net), *layer));
+                Face::ALL.iter().for_each(|layer| maze.add(&disc, Some(net), *layer));
                 maze.mark(2, &Shape::disc((x_mm, y_mm), r.via_drill_mm), r.hole_to_hole_mm + r.via_drill_mm / 2.0, None);
                 start = i;
                 continue;
@@ -409,7 +409,7 @@ fn connect(d: &Design, l: &mut Layout, maze: &mut Maze, net: NetId, pads: &[(Net
             let bends = way.get(i + 1).is_none_or(|next| *next as isize - way[i] as isize != way[i] as isize - way[i - 1] as isize);
             if bends {
                 let (from, to) = (maze.point(way[start] % n), maze.point(way[i] % n));
-                l.tracks.push(Track { net, layer, width_mm: r.track_mm, from, to });
+                l.tracks.push(Track { net, layer: d.board.copper(layer), width_mm: r.track_mm, from, to });
                 maze.add(&Shape::stroke(from, to, r.track_mm), Some(net), layer);
                 start = i;
             }
@@ -420,7 +420,7 @@ fn connect(d: &Design, l: &mut Layout, maze: &mut Maze, net: NetId, pads: &[(Net
 /// Fills both layers with ground, as wide as the rules want it.
 pub fn pour(d: &Design, l: &mut Layout) {
     let r = d.board.rules;
-    for layer in Layer::ALL {
+    for layer in d.board.coppers() {
         let board = outline(&d.board, r.edge_mm).polygon(TOLERANCE_MM).into();
         let foreign = pieces(d, l, layer).into_iter().filter(|p| p.net != Some(d.ground)).map(|p| p.shape.grown(r.clearance_mm));
         let bare = holes(d, l).into_iter().filter(|h| !h.plated).map(|h| h.shape.grown(r.hole_clearance_mm));
@@ -440,8 +440,21 @@ pub fn letter(d: &Design, l: &mut Layout) {
     for p in &l.placements {
         let c = &d.footprint(p.part).courtyard;
         let (x_mm, y_mm) = p.apply(((c.x0 + c.x1) / 2.0, c.y1 + 0.7));
-        l.texts.push(SilkText { text: d.parts[p.part].refdes.clone(), layer: p.layer, x_mm, y_mm, rot_deg: p.rot_deg });
+        l.texts.push(SilkText { text: d.parts[p.part].refdes.clone(), face: p.face, x_mm, y_mm, rot_deg: p.rot_deg });
     }
+}
+
+/// The same with ground on `layers - 2` layers inside.
+pub fn pressed(d: &Design, l: &Layout, layers: u8) -> (Design, Layout) {
+    let (mut d, mut l) = (d.clone(), l.clone());
+    (d.board.layers, d.board.thickness_mm) = (layers, 1.6);
+    if layers >= 6 {
+        d.board.finish = Finish::Enig;
+    }
+    l.tracks.iter_mut().filter(|t| t.layer == Copper(1)).for_each(|t| t.layer = Copper(layers - 1));
+    l.pours.clear();
+    pour(&d, &mut l);
+    (d, l)
 }
 
 /// Everything at once.
@@ -476,6 +489,15 @@ pub fn lantern_board() -> &'static (Design, Layout) {
 
 /// What the files of a board must show, as polygons 0.05 um from the true shape: the
 /// geometry crate is the author, the files are what is examined.
+/// What the file of a layer of copper ends with.
+pub fn copper_kind(d: &Design, layer: Copper) -> String {
+    match layer.0 {
+        0 => "GTL".into(),
+        n if n + 1 == d.board.layers => "GBL".into(),
+        n => format!("G{n}"),
+    }
+}
+
 pub fn expected(d: &Design, l: &Layout) -> Value {
     fn ring(points: &[Point]) -> Vec<[f64; 2]> {
         points.iter().map(|p| [p.0, p.1]).collect()
@@ -483,11 +505,13 @@ pub fn expected(d: &Design, l: &Layout) -> Value {
     let one = |s: Shape| vec![ring(&s.polygon(5e-5))];
     let name = nihilo_fab::file_name(d);
     let mut files = serde_json::Map::new();
-    for (layer, letter) in [(Layer::Top, 'T'), (Layer::Bottom, 'B')] {
+    for layer in d.board.coppers() {
         let poured = l.pours.iter().filter(|p| p.layer == layer).flat_map(|p| &p.polygons);
         let poured = poured.map(|p| [&p.outer].into_iter().chain(&p.holes).map(|r| ring(r)).collect::<Vec<_>>());
         let copper: Vec<_> = poured.chain(pieces(d, l, layer).into_iter().map(|p| one(p.shape))).collect();
-        files.insert(format!("{name}.G{letter}L"), json!(copper));
+        files.insert(format!("{name}.{}", copper_kind(d, layer)), json!(copper));
+    }
+    for (layer, letter) in [(Face::Top, 'T'), (Face::Bottom, 'B')] {
         let shown = |openings: Vec<surface::Opening>| openings.into_iter().map(|o| one(o.shape)).collect::<Vec<_>>();
         files.insert(format!("{name}.G{letter}S"), json!(shown(surface::openings(d, l, layer))));
         files.insert(format!("{name}.G{letter}P"), json!(shown(surface::paste(d, l, layer))));

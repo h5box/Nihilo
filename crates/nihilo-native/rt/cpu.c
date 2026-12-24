@@ -11,7 +11,7 @@
 
 /* ------------------------------------------------------------- measurements */
 
-/* How far below the RAM x[2] still is a stack pointer. */
+/* How far below the RAM it still is a stack pointer. */
 #define BELOW 0x10000u
 
 void nh_core_stack(nh_device *d, uint32_t sp) {
@@ -24,7 +24,7 @@ void nh_core_stack(nh_device *d, uint32_t sp) {
     if (sp < f->stack_limit && !d->stack_told) {
         static const char text[] = "the stack reaches static data";
         d->stack_told = true;
-        nh_log(d, d->acted, nh_board.mcu, true, text, sizeof text - 1);
+        nh_write_line(d, d->acted, nh_board.mcu, true, text, sizeof text - 1);
     }
 }
 
@@ -54,7 +54,7 @@ void nh_core_run(nh_device *d, nh_time stop) {
     int64_t start = nh_cycle_of(c);
     c->sp_min = UINT32_MAX;
     c->retired = 0;
-    nh_core_stack(d, c->x[2]);
+    nh_core_stack(d, c->x[nh_program->stack]);
     nh_core_stop(d, stop);
     nh_enter(nh_board.mcu, "the firmware");
     d->running = true;
@@ -173,6 +173,7 @@ void nh_core_hides(nh_part *p) {
     for (int i = 0; i < NH_KNOWN; i++) {
         c->shown[i].access = 0;
     }
+    c->showed = 0;
 }
 
 void nh_core_lags(nh_part *p) {

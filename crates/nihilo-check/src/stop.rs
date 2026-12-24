@@ -1,0 +1,697 @@
+//! Whether a stop cuts what it says, whatever firmware does.
+//!
+//! For each net the highest voltage is sought that it can have for good after the press, with
+//! everything at its worst: a pin of a controller or of any other chip has the voltage that
+//! hurts most, other contacts are open or closed, and a transistor conducts until its gate is
+//! proved to be too low, and stays proved for all the others. Resistors are the only thing that
+//! divides a voltage. So a net that is found dead is dead, while one that is found alive may
+//! need several things to come together.
+//!
+//! Voltages are those that stay: what capacitors still hold and how long that takes, and what a
+//! motor feeds back while something turns it, is for the simulation. What leaks through open
+//! contacts and transistors that are off is left out.
+
+use crate::machine::{Wiring, contact};
+use nihilo_ir::Unit;
+use nihilo_ir::machine::{Machine, Stop, UnitId};
+use nihilo_ir::*;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// A transistor is off below this share of the threshold in its model, which is a typical one:
+/// it scatters and falls with heat. Our own choice.
+const SURELY_OFF: f64 = 0.5;
+/// Volts below which no chip does anything. Our own choice, below the threshold of silicon.
+const ASLEEP: f64 = 0.5;
+/// A resistance above it holds no gate against leakage. Our own choice.
+const HOLDS_OHMS: f64 = 5e6;
+/// Volts that count as the same.
+const SAME: f64 = 1e-6;
+
+const GROUND: usize = 0;
+
+/// A node that is no net.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Spot<'a> {
+    /// A pin that is connected with nothing.
+    Pin(UnitId, PartId, usize),
+    Inside(UnitId, PartId, &'a str),
+}
+
+/// Current can go this way: `to` has at least the voltage of `from` plus `add`.
+struct Way {
+    from: usize,
+    to: usize,
+    add: f64,
+    part: (UnitId, PartId),
+    /// Conducts only if this valve does.
+    valve: Option<usize>,
+    /// Conducts only if one of these has a voltage.
+    fed: Vec<usize>,
+}
+
+/// A pin that a chip can put at any voltage up to that of its supply.
+struct Source {
+    at: usize,
+    pin: (UnitId, PinRef),
+    /// Without anything that feeds it: what comes from outside.
+    volts: f64,
+    fed: Vec<usize>,
+}
+
+/// What a voltage opens and closes.
+struct Valve {
+    part: (UnitId, PartId),
+    kind: ElementKind,
+    gate: usize,
+    source: usize,
+    /// Below it nothing conducts.
+    threshold: f64,
+}
+
+struct Resistor {
+    ends: [usize; 2],
+    ohms: f64,
+    part: (UnitId, PartId),
+}
+
+/// One thing that does not work.
+#[derive(Clone, Copy, PartialEq)]
+enum Fault {
+    /// The contacts of the button stay as they were.
+    Button,
+    Wire(usize, usize),
+    /// It conducts whatever its gate says.
+    Valve(usize),
+}
+
+struct Circuit {
+    names: Vec<String>,
+    ways: Vec<Way>,
+    sources: Vec<Source>,
+    valves: Vec<Valve>,
+    resistors: Vec<Resistor>,
+    /// Where each net is.
+    nets: BTreeMap<(UnitId, NetId), usize>,
+    /// Nothing can have more.
+    most: f64,
+}
+
+/// Why a node has its voltage.
+#[derive(Clone, Copy)]
+enum Cause {
+    Nothing,
+    Way(usize),
+    Source(usize),
+    Resistor(usize),
+}
+
+struct Levels {
+    volts: Vec<f64>,
+    causes: Vec<Cause>,
+}
+
+pub fn stops(m: &Machine, out: &mut Diags) {
+    for s in &m.stops {
+        let c = Circuit::new(m, s, None);
+        let (levels, open) = c.settle(None);
+        let mut proved = true;
+        for cut in &s.cuts {
+            let at = c.nets[&(cut.unit, cut.net)];
+            let net = m.net_name(cut.unit, cut.net);
+            if cut.range.min > SAME {
+                let text = format!("nothing says that {net} still has {} after {}", format_si(cut.range.min, Unit::Volt), s.name);
+                out.push(
+                    told(m, s, Diag::error("J020", text)).help("a stop takes power away: `cuts` takes ranges that begin at 0V or below"),
+                );
+                proved = false;
+            } else if levels.volts[at] > cut.range.max + SAME {
+                proved = false;
+                let (way, start) = c.trace(m, &levels, at);
+                let text = format!("{net} can still have {} after {}, from {way}", format_si(levels.volts[at], Unit::Volt), s.name);
+                out.push(told(m, s, Diag::error("J020", text)).about(net).help(c.advice(m, &levels, &open, at, start)));
+            }
+        }
+        if proved {
+            out.push(rests_on(m, s, &c, &open));
+        }
+    }
+}
+
+fn told(m: &Machine, s: &Stop, d: Diag) -> Diag {
+    d.at_opt(s.origin.as_ref()).about(&s.name).about(m.part_name(s.unit, s.part))
+}
+
+/// The proof says on what it rests: everything that by failing alone keeps something alive.
+fn rests_on(m: &Machine, s: &Stop, c: &Circuit, open: &[bool]) -> Diag {
+    let fails = |f: Fault| {
+        let of_circuit = matches!(f, Fault::Valve(_)).then_some(c);
+        let other;
+        let c = match of_circuit {
+            Some(c) => c,
+            None => {
+                other = Circuit::new(m, s, Some(f));
+                &other
+            }
+        };
+        let (levels, _) = c.settle(Some(f));
+        s.cuts.iter().any(|x| levels.volts[c.nets[&(x.unit, x.net)]] > x.range.max + SAME)
+    };
+    let mut rests = Vec::new();
+    if fails(Fault::Button) {
+        rests.push(format!("the contacts of {}", m.part_name(s.unit, s.part)));
+    }
+    let shut = (0..c.valves.len()).filter(|v| !open[*v]);
+    let parts: BTreeSet<String> = shut.filter(|v| fails(Fault::Valve(*v))).map(|v| c.valves[v].name(m)).collect();
+    rests.extend(parts);
+    for (i, cable) in m.cables.iter().enumerate() {
+        let broken = (0..cable.wires.len()).filter(|w| fails(Fault::Wire(i, *w)));
+        rests.extend(broken.map(|w| format!("the wire of {} at {}", cable.name, contact(m, cable.from, cable.wires[w].from))));
+    }
+    let cuts: Vec<String> = s.cuts.iter().map(|x| m.net_name(x.unit, x.net)).collect();
+    let text = format!("{} cuts {} whatever firmware does", s.name, cuts.join(", "));
+    let help = match rests.is_empty() {
+        true => "no single part has to work for that: neither a contact, a transistor nor a wire".to_string(),
+        false => format!("this rests on {}; if one of them fails, the stop does", rests.join(", ")),
+    };
+    told(m, s, Diag::note("J021", text)).help(help)
+}
+
+impl Valve {
+    fn name(&self, m: &Machine) -> String {
+        m.part_name(self.part.0, self.part.1)
+    }
+}
+
+impl Circuit {
+    fn new<'a>(m: &'a Machine, stop: &Stop, fault: Option<Fault>) -> Circuit {
+        let mut c = Circuit {
+            names: vec!["ground".into()],
+            ways: Vec::new(),
+            sources: Vec::new(),
+            valves: Vec::new(),
+            resistors: Vec::new(),
+            nets: BTreeMap::new(),
+            most: 0.0,
+        };
+        let without = match fault {
+            Some(Fault::Wire(cable, wire)) => Some((cable, wire)),
+            _ => None,
+        };
+        for g in &Wiring::new(m, without).groups {
+            let grounded = g.iter().any(|(u, n)| m.design(*u).nets[*n].kind == NetKind::Ground);
+            let node = if grounded { GROUND } else { c.names.len() };
+            if !grounded {
+                c.names.extend(g.iter().next().map(|(u, n)| m.net_name(*u, *n)));
+            }
+            c.nets.extend(g.iter().map(|p| (*p, node)));
+        }
+        let mut spots: BTreeMap<Spot<'a>, usize> = BTreeMap::new();
+        for unit in 0..m.units.len() {
+            let d = m.design(unit);
+            for (n, net) in d.nets.iter().enumerate() {
+                let next = c.names.len();
+                let node = *c.nets.entry((unit, n)).or_insert(if net.kind == NetKind::Ground { GROUND } else { next });
+                if node == next {
+                    c.names.push(m.net_name(unit, n));
+                }
+            }
+        }
+        for unit in 0..m.units.len() {
+            for part in 0..m.design(unit).parts.len() {
+                if !m.units[unit].replaced.contains(&part) {
+                    c.part(m, (unit, part), stop, fault, &mut spots);
+                }
+            }
+        }
+        // As if all supplies were on top of each other.
+        let supplies = c.ways.iter().map(|w| w.add.max(0.0)).chain(c.sources.iter().map(|s| s.volts));
+        c.most = supplies.sum::<f64>().max(1.0);
+        c
+    }
+
+    fn part<'a>(&mut self, m: &'a Machine, id: (UnitId, PartId), stop: &Stop, fault: Option<Fault>, spots: &mut BTreeMap<Spot<'a>, usize>) {
+        let (unit, part) = id;
+        let d = m.design(unit);
+        let (p, def) = (&d.parts[part], d.def(part));
+        let pins: Vec<usize> = (0..def.pins.len())
+            .map(|i| match p.pins[i] {
+                Some(net) => self.nets[&(unit, net)],
+                None => self.node(spots, Spot::Pin(unit, part, i), contact(m, id, i)),
+            })
+            .collect();
+        let fed: Vec<usize> = (0..pins.len()).filter(|i| def.pins[*i].kind == PinKind::PowerIn).map(|i| pins[i]).collect();
+        let mut touched = BTreeSet::new();
+        for e in &p.elements {
+            let ends: Vec<usize> = (e.nodes.iter())
+                .map(|n| match n {
+                    Node::Pin(i) => {
+                        // What only holds charge does not say what a pin does.
+                        if e.kind != ElementKind::Capacitor {
+                            touched.insert(*i);
+                        }
+                        pins[*i]
+                    }
+                    Node::Internal(x) => self.node(spots, Spot::Inside(unit, part, x), format!("{} in {}", x, m.part_name(unit, part))),
+                })
+                .collect();
+            self.element(e, &ends, id, &fed, (id == (stop.unit, stop.part)).then_some(fault == Some(Fault::Button)));
+        }
+        for (i, pin) in def.pins.iter().enumerate() {
+            let r = PinRef { part, pin: i };
+            let own = d.supply_net(r).map(|n| self.nets[&(unit, n)]);
+            let gives = match pin.kind {
+                PinKind::Output | PinKind::Bidir | PinKind::OpenDrain => true,
+                PinKind::Analog | PinKind::PowerOut => !touched.contains(&i),
+                _ => false,
+            };
+            if gives {
+                let said = p.params.get("volts").filter(|q| q.unit == Unit::Volt).map(|q| q.value);
+                let nominal = p.pins[i].and_then(|n| d.nets[n].volts);
+                let volts = match pin.kind {
+                    PinKind::PowerOut => nominal.or(said),
+                    _ if own.is_some() || !fed.is_empty() => None,
+                    _ => said.or(nominal),
+                };
+                let fed = if pin.kind == PinKind::PowerOut { fed.clone() } else { own.map_or_else(|| fed.clone(), |n| vec![n]) };
+                self.sources.push(Source { at: pins[i], pin: (unit, r), volts: volts.unwrap_or(0.0), fed });
+            }
+            // The clamp in the chip feeds it from any pin.
+            if let (true, Some(to)) = (pin.kind.is_digital(), own) {
+                self.way(pins[i], to, 0.0, id, None);
+            }
+            // Nobody has told what is in it, so it may be a piece of wire.
+            if pin.kind == PinKind::Passive && !touched.contains(&i) && !matches!(def.class, PartClass::Connector | PartClass::Mcu) {
+                for (j, _) in def.pins.iter().enumerate().filter(|(j, x)| *j != i && x.kind == PinKind::Passive) {
+                    self.both(pins[i], pins[j], id, None);
+                }
+            }
+        }
+    }
+
+    fn node<'a>(&mut self, spots: &mut BTreeMap<Spot<'a>, usize>, s: Spot<'a>, name: String) -> usize {
+        *spots.entry(s).or_insert_with(|| {
+            self.names.push(name);
+            self.names.len() - 1
+        })
+    }
+
+    /// `pressed` for a contact of the button that is pressed, and whether that is stuck.
+    fn element(&mut self, e: &Element, ends: &[usize], id: (UnitId, PartId), fed: &[usize], pressed: Option<bool>) {
+        let value = |name: &str| e.params.get(name).copied().unwrap_or(0.0);
+        match e.kind {
+            ElementKind::Capacitor => {}
+            ElementKind::Resistor => self.resistor(ends, value("ohms"), id),
+            ElementKind::Inductor => self.resistor(ends, value("dcr"), id),
+            ElementKind::Diode => {
+                self.way(ends[0], ends[1], 0.0, id, None);
+                if value("bv") > 0.0 {
+                    self.way(ends[1], ends[0], -value("bv"), id, None);
+                }
+            }
+            ElementKind::Nmos | ElementKind::Pmos => {
+                let [drain, gate, source] = [ends[0], ends[1], ends[2]];
+                let valve = self.valves.len();
+                self.valves.push(Valve { part: id, kind: e.kind, gate, source, threshold: SURELY_OFF * value("vto") });
+                self.both(drain, source, id, Some(valve));
+                let body = if e.kind == ElementKind::Nmos { (source, drain) } else { (drain, source) };
+                self.way(body.0, body.1, 0.0, id, None);
+            }
+            ElementKind::Ldo => {
+                let valve = self.valves.len();
+                self.valves.push(Valve {
+                    part: id,
+                    kind: e.kind,
+                    gate: ends[3],
+                    source: ends[2],
+                    threshold: SURELY_OFF * value("en_volts"),
+                });
+                self.way(ends[0], ends[1], 0.0, id, Some(valve));
+            }
+            ElementKind::Switch => match pressed {
+                // A contact of a button is in its other place while somebody presses it.
+                Some(stuck) => {
+                    if (value("closed") >= 0.5) == stuck {
+                        self.resistor(ends, value("ron"), id);
+                    }
+                }
+                None => self.both(ends[0], ends[1], id, None),
+            },
+            ElementKind::Supply | ElementKind::Battery => {
+                let volts = value(if e.kind == ElementKind::Supply { "volts" } else { "v100" });
+                for (from, to, add) in [(ends[1], ends[0], volts), (ends[0], ends[1], -volts)] {
+                    self.ways.push(Way { from, to, add, part: id, valve: None, fed: fed.to_vec() });
+                }
+            }
+            ElementKind::Load => self.way(ends[0], ends[1], 0.0, id, None),
+            // Nobody has looked at what holds these open, so they count as closed.
+            ElementKind::Npn | ElementKind::Pnp => {
+                let [collector, base, emitter] = [ends[0], ends[1], ends[2]];
+                self.both(collector, emitter, id, None);
+                for other in [collector, emitter] {
+                    let (from, to) = if e.kind == ElementKind::Npn { (base, other) } else { (other, base) };
+                    self.way(from, to, 0.0, id, None);
+                }
+            }
+            ElementKind::Opamp | ElementKind::Sense => {
+                for rail in &ends[ends.len() - 2..] {
+                    self.both(*rail, ends[2], id, None);
+                }
+            }
+            ElementKind::Bridge => {
+                for (a, b) in e.kind.ways() {
+                    self.both(ends[*a], ends[*b], id, None);
+                }
+            }
+            ElementKind::Dcmotor => self.resistor(ends, value("ohms"), id),
+            ElementKind::Pmsm => {
+                for (a, b) in e.kind.ways() {
+                    self.resistor(&[ends[*a], ends[*b]], 2.0 * value("ohms"), id);
+                }
+            }
+        }
+    }
+
+    fn way(&mut self, from: usize, to: usize, add: f64, part: (UnitId, PartId), valve: Option<usize>) {
+        if from != to {
+            self.ways.push(Way { from, to, add, part, valve, fed: Vec::new() });
+        }
+    }
+
+    fn both(&mut self, a: usize, b: usize, part: (UnitId, PartId), valve: Option<usize>) {
+        self.way(a, b, 0.0, part, valve);
+        self.way(b, a, 0.0, part, valve);
+    }
+
+    fn resistor(&mut self, ends: &[usize], ohms: f64, part: (UnitId, PartId)) {
+        if ends[0] != ends[1] {
+            // Even a wire has some, and nothing here divides by less.
+            self.resistors.push(Resistor { ends: [ends[0], ends[1]], ohms: ohms.max(1e-3), part });
+        }
+    }
+
+    /// Voltages with every valve open that is not proved to be shut, and which are open.
+    fn settle(&self, fault: Option<Fault>) -> (Levels, Vec<bool>) {
+        let mut open = vec![true; self.valves.len()];
+        loop {
+            let levels = self.highest(&open);
+            let mut shut = false;
+            for (i, v) in self.valves.iter().enumerate() {
+                if open[i] && fault != Some(Fault::Valve(i)) && self.is_shut(v, &levels, &open) {
+                    open[i] = false;
+                    shut = true;
+                }
+            }
+            if !shut {
+                return (levels, open);
+            }
+        }
+    }
+
+    fn is_shut(&self, v: &Valve, levels: &Levels, open: &[bool]) -> bool {
+        match v.kind {
+            // The source is never below ground.
+            ElementKind::Pmos => self.holds(v.gate, v.source) && self.below(v, levels, open).volts[v.gate] < v.threshold,
+            _ => self.holds(v.gate, GROUND) && levels.volts[v.gate] < v.threshold,
+        }
+    }
+
+    /// Whether resistors keep a node at the voltage of another one while nothing else does.
+    fn holds(&self, node: usize, to: usize) -> bool {
+        let mut seen = BTreeSet::from([node]);
+        let mut queue = vec![node];
+        while let Some(n) = queue.pop() {
+            for r in self.resistors.iter().filter(|r| r.ohms <= HOLDS_OHMS && r.ends.contains(&n)) {
+                let other = r.ends[usize::from(r.ends[0] == n)];
+                if other != GROUND && seen.insert(other) {
+                    queue.push(other);
+                }
+                if other == to {
+                    return true;
+                }
+            }
+        }
+        node == to
+    }
+
+    fn conducts(&self, w: &Way, open: &[bool], volts: &[f64]) -> bool {
+        w.valve.is_none_or(|v| open[v]) && awake(&w.fed, volts)
+    }
+
+    /// The highest voltage of every node.
+    fn highest(&self, open: &[bool]) -> Levels {
+        self.solve(BTreeMap::from([(GROUND, 0.0)]), |volts| {
+            let ways = self.ways.iter().enumerate().filter(|(_, w)| self.conducts(w, open, volts));
+            let mut floors: Vec<(usize, f64, Cause)> = ways.map(|(i, w)| (w.to, volts[w.from] + w.add, Cause::Way(i))).collect();
+            for (i, s) in self.sources.iter().enumerate().filter(|(_, s)| awake(&s.fed, volts)) {
+                let supply = s.fed.iter().map(|n| volts[*n]).fold(0.0, f64::max);
+                floors.push((s.at, supply.max(s.volts), Cause::Source(i)));
+            }
+            floors
+        })
+    }
+
+    /// How far every node can be below the source of a transistor. What may be low is as low as
+    /// ground, for nobody knows how high a supply is at that moment.
+    fn below(&self, v: &Valve, levels: &Levels, open: &[bool]) -> Levels {
+        let most = levels.volts[v.source];
+        self.solve(BTreeMap::from([(v.source, 0.0)]), |sag| {
+            let mut floors = vec![(GROUND, most, Cause::Nothing)];
+            for (i, w) in self.ways.iter().enumerate().filter(|(_, w)| self.conducts(w, open, &levels.volts)) {
+                floors.push((w.from, if w.add > 0.0 { most } else { sag[w.to] + w.add }, Cause::Way(i)));
+                if w.add > 0.0 {
+                    floors.push((w.to, most, Cause::Way(i)));
+                }
+            }
+            floors.extend(self.sources.iter().enumerate().map(|(i, s)| (s.at, most, Cause::Source(i))));
+            floors
+        })
+    }
+
+    /// The lowest voltages that are not below any floor and that resistors agree with. Floors
+    /// follow the voltages, and both only rise.
+    fn solve(&self, fixed: BTreeMap<usize, f64>, floors: impl Fn(&[f64]) -> Vec<(usize, f64, Cause)>) -> Levels {
+        let n = self.names.len();
+        let mut volts = vec![0.0; n];
+        let mut causes = vec![Cause::Nothing; n];
+        fixed.iter().for_each(|(k, v)| volts[*k] = *v);
+        let mut joined: Vec<Vec<(usize, usize)>> = vec![Vec::new(); n];
+        for (i, r) in self.resistors.iter().enumerate() {
+            joined[r.ends[0]].push((r.ends[1], i));
+            joined[r.ends[1]].push((r.ends[0], i));
+        }
+        let mut floor = volts.clone();
+        loop {
+            let mut rose = false;
+            for (node, v, cause) in floors(&volts) {
+                let v = v.min(self.most);
+                if !fixed.contains_key(&node) && v > floor[node] + SAME {
+                    floor[node] = v;
+                    causes[node] = cause;
+                    rose = true;
+                }
+            }
+            if !rose {
+                break;
+            }
+            self.divide(&fixed, &floor, &joined, &mut volts);
+        }
+        for node in (0..n).filter(|k| volts[*k] > floor[*k] + SAME) {
+            let higher = joined[node].iter().max_by(|a, b| volts[a.0].total_cmp(&volts[b.0]));
+            causes[node] = higher.map_or(Cause::Nothing, |(_, r)| Cause::Resistor(*r));
+        }
+        Levels { volts, causes }
+    }
+
+    /// Voltages of the resistors between nodes that have a floor.
+    fn divide(&self, fixed: &BTreeMap<usize, f64>, floor: &[f64], joined: &[Vec<(usize, usize)>], volts: &mut [f64]) {
+        let mut seen = vec![false; volts.len()];
+        for start in 0..volts.len() {
+            if seen[start] || fixed.contains_key(&start) {
+                continue;
+            }
+            // Nodes with a fixed voltage part the network into small ones.
+            let mut group = vec![start];
+            seen[start] = true;
+            let mut next = 0;
+            while next < group.len() {
+                for (other, _) in &joined[group[next]] {
+                    if !fixed.contains_key(other) && !std::mem::replace(&mut seen[*other], true) {
+                        group.push(*other);
+                    }
+                }
+                next += 1;
+            }
+            // Whoever would fall below its floor is held there, and let go once the others lift it.
+            let mut held: Vec<bool> = group.iter().map(|k| floor[*k] > 0.0).collect();
+            for _ in 0..=group.len() {
+                let found = self.linear(&group, &held, floor, joined, volts);
+                let mut changed = false;
+                for (i, k) in group.iter().enumerate() {
+                    volts[*k] = found[i].max(floor[*k]);
+                }
+                for (i, k) in group.iter().enumerate() {
+                    let (sum, all) = self.around(*k, joined, volts);
+                    let lifted = all > 0.0 && sum / all > floor[*k] + SAME;
+                    if held[i] == lifted && (lifted || found[i] < floor[*k] - SAME) {
+                        held[i] = !lifted;
+                        changed = true;
+                    }
+                }
+                if !changed {
+                    break;
+                }
+            }
+        }
+    }
+
+    /// Current into a node at 0 V and what it is divided by to have none.
+    fn around(&self, node: usize, joined: &[Vec<(usize, usize)>], volts: &[f64]) -> (f64, f64) {
+        joined[node].iter().fold((0.0, 0.0), |(sum, all), (other, r)| {
+            let g = 1.0 / self.resistors[*r].ohms;
+            (sum + g * volts[*other], all + g)
+        })
+    }
+
+    /// Gauss's elimination; the matrix is dominated by its diagonal and needs no pivots.
+    fn linear(&self, group: &[usize], held: &[bool], floor: &[f64], joined: &[Vec<(usize, usize)>], volts: &[f64]) -> Vec<f64> {
+        let place: BTreeMap<usize, usize> = group.iter().enumerate().map(|(i, k)| (*k, i)).collect();
+        let n = group.len();
+        let mut rows = vec![vec![0.0; n + 1]; n];
+        for (i, k) in group.iter().enumerate() {
+            let row = &mut rows[i];
+            if held[i] || joined[*k].is_empty() {
+                row[i] = 1.0;
+                row[n] = floor[*k];
+                continue;
+            }
+            // Far less than any resistor: what hangs on nothing is at 0 V.
+            row[i] = 1e-15;
+            for (other, r) in &joined[*k] {
+                let g = 1.0 / self.resistors[*r].ohms;
+                row[i] += g;
+                match place.get(other) {
+                    Some(j) => row[*j] -= g,
+                    None => row[n] += g * volts[*other],
+                }
+            }
+        }
+        for i in 0..n {
+            let (above, rest) = rows.split_at_mut(i + 1);
+            let pivot = &above[i];
+            for row in rest.iter_mut().filter(|r| r[i] != 0.0) {
+                let f = row[i] / pivot[i];
+                (i..=n).for_each(|j| row[j] -= f * pivot[j]);
+            }
+        }
+        let mut x = vec![0.0; n];
+        for i in (0..n).rev() {
+            x[i] = (rows[i][n] - (i + 1..n).map(|j| rows[i][j] * x[j]).sum::<f64>()) / rows[i][i];
+        }
+        x
+    }
+
+    /// The parts on the way to a node, from where the voltage comes, and that source if it is
+    /// the pin of a chip.
+    fn trace(&self, m: &Machine, levels: &Levels, node: usize) -> (String, Option<usize>) {
+        let mut names: Vec<String> = Vec::new();
+        let mut seen = BTreeSet::new();
+        let (mut at, mut start) = (node, None);
+        while seen.insert(at) {
+            let (part, next) = match levels.causes[at] {
+                Cause::Nothing => break,
+                Cause::Way(w) => (self.ways[w].part, self.ways[w].from),
+                Cause::Resistor(r) => {
+                    let r = &self.resistors[r];
+                    (r.part, r.ends[usize::from(r.ends[0] == at)])
+                }
+                Cause::Source(s) => {
+                    let (unit, pin) = self.sources[s].pin;
+                    names.push(contact(m, (unit, pin.part), pin.pin));
+                    start = Some(s);
+                    break;
+                }
+            };
+            names.push(m.part_name(part.0, part.1));
+            at = next;
+        }
+        names.reverse();
+        names.dedup();
+        (names.join(" through "), start)
+    }
+
+    /// What to do about a way that is still there.
+    fn advice(&self, m: &Machine, levels: &Levels, open: &[bool], node: usize, start: Option<usize>) -> String {
+        // The valves on this way, and what keeps each of them open.
+        let (mut at, mut seen) = (node, BTreeSet::new());
+        while seen.insert(at) {
+            at = match levels.causes[at] {
+                Cause::Way(w) => {
+                    let w = &self.ways[w];
+                    if let Some(v) = w.valve {
+                        let v = &self.valves[v];
+                        return format!("{} may stay on: {}", v.name(m), self.why_open(m, v, levels, open));
+                    }
+                    w.from
+                }
+                Cause::Resistor(r) => {
+                    let r = &self.resistors[r];
+                    r.ends[usize::from(r.ends[0] == at)]
+                }
+                Cause::Source(_) | Cause::Nothing => break,
+            };
+        }
+        match start {
+            Some(s) => {
+                let (unit, pin) = self.sources[s].pin;
+                format!(
+                    "{} may put it there: a resistor to ground holds it down, or allow that voltage",
+                    contact(m, (unit, pin.part), pin.pin)
+                )
+            }
+            None => "the button interrupts nothing on this way: put its contact or a transistor that it turns off into it".into(),
+        }
+    }
+
+    fn why_open(&self, m: &Machine, v: &Valve, levels: &Levels, open: &[bool]) -> String {
+        let gate = if v.kind == ElementKind::Ldo { "enable" } else { "gate" };
+        let to = if v.kind == ElementKind::Pmos { v.source } else { GROUND };
+        if !self.holds(v.gate, to) {
+            return format!("no resistor holds its {gate} at {} when nothing else does", self.names[to]);
+        }
+        let sag;
+        let (levels, does) = if v.kind == ElementKind::Pmos {
+            sag = self.below(v, levels, open);
+            (&sag, "pull down")
+        } else {
+            (levels, "lift")
+        };
+        // In the other direction the way ends at whatever pulls.
+        let (mut at, mut seen, mut who) = (v.gate, BTreeSet::new(), String::new());
+        while seen.insert(at) {
+            let (name, next) = match levels.causes[at] {
+                Cause::Nothing => break,
+                Cause::Way(w) => {
+                    let w = &self.ways[w];
+                    (m.part_name(w.part.0, w.part.1), if w.from == at { w.to } else { w.from })
+                }
+                Cause::Resistor(r) => {
+                    let r = &self.resistors[r];
+                    (m.part_name(r.part.0, r.part.1), r.ends[usize::from(r.ends[0] == at)])
+                }
+                Cause::Source(s) => {
+                    let (unit, pin) = self.sources[s].pin;
+                    who = contact(m, (unit, pin.part), pin.pin);
+                    break;
+                }
+            };
+            who = name;
+            at = next;
+        }
+        format!("{who} can {does} its {gate}, and the button does not prevent it")
+    }
+}
+
+/// Whether a part has a supply, or needs none.
+fn awake(fed: &[usize], volts: &[f64]) -> bool {
+    fed.is_empty() || fed.iter().any(|n| volts[*n] > ASLEEP)
+}

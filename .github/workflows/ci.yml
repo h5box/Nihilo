@@ -36,8 +36,8 @@ jobs:
       - run: rustup toolchain install 1.89.0 --profile minimal
       - run: cargo +1.89.0 check --workspace --locked
 
-  # Many branches at a time share the machines, so each tests what it can have broken. The
-  # merge train tests everything, and nothing gets into the main line without it.
+  # Many branches at a time share the machines, so each tests what it touched. The merge train
+  # tests everything, and nothing gets into the main line without it.
   parts:
     if: ${{ !startsWith(github.event.head_commit.message, 'WIP') }}
     runs-on: ubuntu-24.04
@@ -54,11 +54,13 @@ jobs:
           BRANCH: ${{ github.event_name == 'pull_request' && 'main' || github.ref_name }}
         run: |
           matrix=$(python3 .github/parts.py "$BRANCH" origin/claude/trusting-ride-beymu0)
-          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=claude/nihilo-campaigns&status=success&head_sha=$GITHUB_SHA"
-          if [ "$(gh api "$runs" --jq .total_count)" -gt 0 ]; then
-            echo "The merge train has tested this very commit."
-            matrix='{"include": []}'
-          fi
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=claude/nihilo-campaigns&status=success"
+          for commit in $(git rev-list --no-walk HEAD HEAD^@); do
+            if git diff --quiet "$commit" HEAD -- . ':!plan' && [ "$(gh api "$runs&head_sha=$commit" --jq .total_count)" -gt 0 ]; then
+              echo "The merge train has tested $commit, and nothing else has changed but the plan."
+              matrix='{"include": []}'
+            fi
+          done
           echo "$matrix"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
@@ -97,7 +99,9 @@ jobs:
           sudo apt-get update
           # llvm-18 has the disassembler: without it nothing is compared with QEMU either.
           sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 \
-            ngspice qemu-user qemu-system-misc qemu-system-arm kicad kicad-demos gerbv poppler-utils
+            ngspice qemu-user qemu-system-misc qemu-system-arm kicad kicad-demos gerbv poppler-utils \
+            libsdl2-2.0-0 libslirp0 libpixman-1-0
+          sudo tools/qemu-esp.sh
           python3 -m venv .venv
           .venv/bin/pip install -r tools/python.txt
           sudo npm install --global playwright@1.63.0
@@ -105,6 +109,17 @@ jobs:
           echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
           # For whoever puts them away.
           sudo chown -R "$USER" ~/packages
+      # Large, and only the tests of the simulator ask them.
+      - name: LeRobot for the bus servo, and GCC for images by others
+        if: ${{ contains(matrix.run, 'nihilo-native') }}
+        run: |
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi
+          sudo chown -R "$USER" ~/packages
+          arm-none-eabi-gcc --version
+          python3 -m venv .venv-lerobot
+          .venv-lerobot/bin/pip install --no-cache-dir -r tools/lerobot.txt
+          .venv-lerobot/bin/python -c 'import bam.actuators, lerobot.motors.feetech'
+          echo "NIHILO_LEROBOT=$PWD/.venv-lerobot/bin/python" >> "$GITHUB_ENV"
       # A test whose referee is missing says so and passes, but nobody reads that here.
       - name: No referee is missing
         run: |
@@ -112,6 +127,7 @@ jobs:
             qemu-system-riscv32 qemu-arm qemu-system-arm kicad-cli gerbv sha256sum unzip taskset node; do
             command -v "$program"
           done
+          /opt/nihilo-qemu-esp/bin/qemu-system-riscv32 --version
           ls -d /usr/share/kicad/demos
           /usr/bin/python3 -c 'import pcbnew'
           .venv/bin/python -c 'import gerbonara, mujoco, networkx, numpy, OCP, PIL, scipy, skfem, trimesh'
@@ -120,4 +136,4 @@ jobs:
         with:
           path: ~/.cargo/registry
           key: cargo-${{ hashFiles('Cargo.lock') }}
-      - run: cargo test --locked --no-fail-fast ${{ matrix.crates }}
+      - run: ${{ matrix.run }}

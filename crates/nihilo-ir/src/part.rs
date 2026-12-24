@@ -27,6 +27,18 @@ pub enum PartClass {
     Switch,
     Sounder,
     TestPoint,
+    Motor,
+    /// A motor with its gear and its controller in one case, moved by commands.
+    Servo,
+    Battery,
+    Gear,
+    Bearing,
+    Cable,
+    Relay,
+    /// Crystals and resonators, which need capacitors around them.
+    Crystal,
+    /// A board of somebody else's that is soldered to this one.
+    Module,
     /// Exists only in the simulated outside world: a USB host, a serial
     /// terminal. Never bought, never placed.
     Harness,
@@ -43,11 +55,23 @@ impl PartClass {
             PartClass::Fuse => "F",
             PartClass::Diode | PartClass::Led => "D",
             PartClass::Transistor => "Q",
-            PartClass::Regulator | PartClass::Mcu | PartClass::Sensor | PartClass::Display | PartClass::Logic | PartClass::Other => "U",
+            PartClass::Regulator
+            | PartClass::Mcu
+            | PartClass::Sensor
+            | PartClass::Display
+            | PartClass::Logic
+            | PartClass::Module
+            | PartClass::Other => "U",
             PartClass::Connector => "J",
             PartClass::Switch => "SW",
             PartClass::Sounder => "BZ",
             PartClass::TestPoint => "TP",
+            PartClass::Motor | PartClass::Servo => "M",
+            PartClass::Battery => "BT",
+            PartClass::Gear | PartClass::Bearing => "MP",
+            PartClass::Cable => "W",
+            PartClass::Relay => "K",
+            PartClass::Crystal => "Y",
             PartClass::Harness => "X",
         }
     }
@@ -185,33 +209,107 @@ pub struct PortDef {
     pub pullup_ohms: Option<f64>,
 }
 
+/// What the two sides of a connection agree on. Roles are named as the chip that leads
+/// the conversation sees them: `tx` of a port goes to `tx` of the chip, whatever the pin
+/// of the part is called.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Interface {
     I2c,
     Uart,
+    Spi,
+    /// One wire on which both sides send, in turns: the bus of servos.
+    Half,
+    /// Between a chip and its CAN transceiver.
+    Can,
+    /// The pair between CAN transceivers.
+    Canbus,
+    /// The pair between RS-485 transceivers.
+    Rs485,
     /// Digital input of a microcontroller.
     Input,
     /// Push-pull output of a microcontroller.
     Output,
     Pwm,
+    /// Six switches of three half bridges: `uh` is the upper one of phase u.
+    Bridge,
+    /// The three wires of a motor.
+    Phases,
+    /// Two square waves a quarter apart, and one pulse per turn.
+    Encoder,
     Adc,
+    Dac,
+    /// Digital sound.
+    I2s,
+    /// One edge per step, and a level for the direction.
+    Step,
     /// Single-wire programming and debug port.
     Swio,
+    /// The same for Arm cores.
+    Swd,
     /// A USB cable: supply, configuration channels, data pair.
     Usb,
+    /// The data pair of a chip that speaks USB at full speed.
+    Usbfs,
+    /// Things that turn together. Not a wire, but joined like one.
+    Shaft,
+}
+
+/// What the leading side of an interface does with one of its wires.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Flow {
+    /// Pushes high and low.
+    Drives,
+    /// Pulls low or lets go, and listens.
+    Sinks,
+    Reads,
+    /// Drives or listens, by turns.
+    Both,
+    /// Not a level but a voltage, a current or an angle.
+    Analog,
+}
+
+/// One signal of an [`Interface`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RoleDef {
+    pub name: &'static str,
+    pub flow: Flow,
+    /// Without it a connection makes no sense. A sensor may leave the data pair of a USB
+    /// cable open, but not half of an I2C bus.
+    pub needed: bool,
+}
+
+const fn must(name: &'static str, flow: Flow) -> RoleDef {
+    RoleDef { name, flow, needed: true }
+}
+const fn may(name: &'static str, flow: Flow) -> RoleDef {
+    RoleDef { name, flow, needed: false }
 }
 
 impl Interface {
-    pub const ALL: [Interface; 8] = [
+    pub const ALL: [Interface; 22] = [
         Interface::I2c,
         Interface::Uart,
+        Interface::Spi,
+        Interface::Half,
+        Interface::Can,
+        Interface::Canbus,
+        Interface::Rs485,
         Interface::Input,
         Interface::Output,
         Interface::Pwm,
+        Interface::Bridge,
+        Interface::Phases,
+        Interface::Encoder,
         Interface::Adc,
+        Interface::Dac,
+        Interface::I2s,
+        Interface::Step,
         Interface::Swio,
+        Interface::Swd,
         Interface::Usb,
+        Interface::Usbfs,
+        Interface::Shaft,
     ];
 
     /// Name used in source: `mcu.pwm(buzz)`, `port i2c I2C { .. }`.
@@ -222,22 +320,82 @@ impl Interface {
         match self {
             Interface::I2c => "i2c",
             Interface::Uart => "uart",
+            Interface::Spi => "spi",
+            Interface::Half => "half",
+            Interface::Can => "can",
+            Interface::Canbus => "canbus",
+            Interface::Rs485 => "rs485",
             Interface::Input => "in",
             Interface::Output => "out",
             Interface::Pwm => "pwm",
+            Interface::Bridge => "bridge",
+            Interface::Phases => "phases",
+            Interface::Encoder => "encoder",
             Interface::Adc => "adc",
+            Interface::Dac => "dac",
+            Interface::I2s => "i2s",
+            Interface::Step => "step",
             Interface::Swio => "swio",
+            Interface::Swd => "swd",
             Interface::Usb => "usb",
+            Interface::Usbfs => "usbfs",
+            Interface::Shaft => "shaft",
         }
     }
-    /// Signals without which a connection makes no sense. A sensor may leave the
-    /// data pair of a USB cable open, but not half of an I2C bus.
-    pub fn indispensable(self) -> &'static [&'static str] {
+    /// Every signal that it has, in the order in which they are written.
+    pub fn roles(self) -> &'static [RoleDef] {
+        use Flow::*;
         match self {
-            Interface::I2c => &["sda", "scl"],
-            Interface::Usb => &["vbus", "gnd"],
-            _ => &[],
+            Interface::I2c => const { &[must("sda", Sinks), must("scl", Sinks)] },
+            // Swapped names are found when nothing is in common; one direction alone is a use.
+            Interface::Uart => const { &[may("tx", Drives), may("rx", Reads), may("cts", Reads), may("rts", Drives)] },
+            // A display needs no `miso`, a converter no `mosi`.
+            Interface::Spi => const { &[must("sck", Drives), may("mosi", Drives), may("miso", Reads), may("cs", Drives)] },
+            Interface::Half => const { &[must("data", Both)] },
+            Interface::Can => const { &[must("tx", Drives), must("rx", Reads)] },
+            Interface::Canbus => const { &[must("h", Analog), must("l", Analog)] },
+            Interface::Rs485 => const { &[must("a", Analog), must("b", Analog)] },
+            Interface::Input => const { &[must("pin", Reads)] },
+            Interface::Output => const { &[must("pin", Drives)] },
+            Interface::Pwm => const { &[must("out", Drives)] },
+            // A driver with one input per phase has the upper ones only.
+            Interface::Bridge => {
+                const { &[must("uh", Drives), may("ul", Drives), may("vh", Drives), may("vl", Drives), may("wh", Drives), may("wl", Drives)] }
+            }
+            Interface::Phases => const { &[must("u", Analog), must("v", Analog), must("w", Analog)] },
+            Interface::Encoder => const { &[must("a", Reads), must("b", Reads), may("z", Reads)] },
+            Interface::Adc => const { &[must("in", Analog)] },
+            Interface::Dac => const { &[must("out", Analog)] },
+            Interface::I2s => const { &[must("bck", Drives), must("ws", Drives), must("sd", Both)] },
+            Interface::Step => const { &[must("step", Drives), may("dir", Drives)] },
+            Interface::Swio => const { &[must("swio", Both)] },
+            Interface::Swd => const { &[must("swdio", Both), must("swclk", Reads)] },
+            Interface::Usb => {
+                const { &[must("vbus", Analog), must("gnd", Analog), may("cc1", Analog), may("cc2", Analog), may("dp", Both), may("dm", Both)] }
+            }
+            Interface::Usbfs => const { &[must("dp", Both), must("dm", Both)] },
+            Interface::Shaft => const { &[must("shaft", Analog)] },
         }
+    }
+    pub fn role(self, name: &str) -> Option<&'static RoleDef> {
+        self.roles().iter().find(|r| r.name == name)
+    }
+    pub fn flow(self, role: &str) -> Option<Flow> {
+        self.role(role).map(|r| r.flow)
+    }
+    /// Several parts may hang on the same wires of one controller.
+    pub fn is_shared(self) -> bool {
+        matches!(self, Interface::I2c | Interface::Spi | Interface::Half)
+    }
+    /// Bits go over it one after another.
+    pub fn is_serial(self) -> bool {
+        use Interface::*;
+        matches!(self, I2c | Uart | Spi | Half | Can | Canbus | Rs485 | I2s | Swio | Swd | Usbfs)
+    }
+    /// It joins parts with each other, and no pin of a controller can be it.
+    pub fn is_between_parts(self) -> bool {
+        use Interface::*;
+        matches!(self, Canbus | Rs485 | Phases | Usb | Shaft)
     }
 }
 
@@ -251,8 +409,9 @@ pub struct FunctionDef {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FunctionMap {
-    /// Pin index per role, parallel to [`FunctionDef::roles`].
-    pub pins: Vec<usize>,
+    /// For each role, parallel to [`FunctionDef::roles`], the pins it can have: indices,
+    /// the one to prefer first. The choice for one role does not bind another.
+    pub pins: Vec<Vec<usize>>,
     /// Peripheral instance, e.g. `TIM1`. Two functions may share a peripheral
     /// only when their `channel` differs.
     pub peripheral: String,
@@ -263,6 +422,14 @@ pub struct FunctionMap {
     /// What firmware has to know besides: `complementary` is 1 for the inverted
     /// output of a timer channel.
     pub attrs: BTreeMap<String, i64>,
+}
+
+impl FunctionMap {
+    /// `PA9|PB6/PA10`: the pins of each role, `between` one role and the next.
+    pub fn show_pins(&self, def: &PartDef, between: &str) -> String {
+        let role = |pins: &Vec<usize>| pins.iter().map(|&p| def.pins[p].name.as_str()).collect::<Vec<_>>().join("|");
+        self.pins.iter().map(role).collect::<Vec<_>>().join(between)
+    }
 }
 
 /// Something the part's datasheet requires around it. Inference satisfies
@@ -305,6 +472,10 @@ pub struct Ratings {
     pub peak_amps: Option<f64>,
     /// Junction-to-ambient thermal resistance on a typical board, °C/W.
     pub theta_ja: Option<f64>,
+    /// Junction to the copper below the pads, °C/W: theta-JB of a datasheet, or theta-JC of the side
+    /// with a die pad that is soldered down.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theta_jb: Option<f64>,
     pub junction_c: Option<Range>,
     pub ambient_c: Option<Range>,
     /// Human-body-model ESD rating, volts.
@@ -363,7 +534,16 @@ pub struct Behavior {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum BehaviorKind {
     Device,
-    Mcu(McuInfo),
+    Mcu(Box<McuInfo>),
+}
+
+/// A part of flash or RAM that a processor sees a second time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MemoryWindow {
+    pub base: u32,
+    pub bytes: u32,
+    /// The address in `flash` or `ram` of its first byte.
+    pub of: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -374,6 +554,9 @@ pub struct McuInfo {
     pub flash_bytes: u32,
     pub ram_base: u32,
     pub ram_bytes: u32,
+    /// Other addresses at which the same bytes are seen.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub windows: Vec<MemoryWindow>,
     /// Files compiled into every firmware for this chip.
     pub startup: Vec<String>,
     pub linker_script: String,
@@ -421,6 +604,14 @@ pub struct Keepout {
     pub tracks: bool,
     pub vias: bool,
     pub pour: bool,
+}
+
+impl Keepout {
+    /// Whether it means the layers inside of the board, too: no copper at all may be there,
+    /// so what the part minds is copper, and not what touches its underside.
+    pub fn goes_inside(&self) -> bool {
+        self.tracks && self.vias && self.pour
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -662,6 +853,18 @@ impl Sourcing {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Both sides of a connection, `board.h` and the checks go by the name of a role.
+    #[test]
+    fn roles_of_interfaces() {
+        for i in Interface::ALL {
+            assert_eq!(Interface::parse(&i.name().to_uppercase()), Some(i));
+            let names: Vec<&str> = i.roles().iter().map(|r| r.name).collect();
+            assert!(!names.is_empty() && names.iter().enumerate().all(|(k, n)| !names[..k].contains(n)), "{names:?}");
+            assert!(i.roles().iter().any(|r| r.needed) || i == Interface::Uart, "{}", i.name());
+        }
+        assert_eq!((Interface::Spi.flow("miso"), Interface::Spi.flow("mi")), (Some(Flow::Reads), None));
+    }
 
     #[test]
     fn price_breaks() {

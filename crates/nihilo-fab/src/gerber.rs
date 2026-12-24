@@ -13,12 +13,20 @@ use std::collections::BTreeMap;
 use std::f64::consts::SQRT_2;
 use std::fmt::Write;
 
-/// The nine files that describe a board, by extension.
-pub fn gerber_files(d: &Design, l: &Layout) -> Vec<(&'static str, String)> {
-    let [top, bottom] = Layer::ALL;
-    vec![
-        ("GTL", copper(d, l, top)),
-        ("GBL", copper(d, l, bottom)),
+/// The files that describe a board, by extension: one for each layer of copper, and seven
+/// more. Layers inside are called as the factory calls them, the first one `G1`,
+/// <https://jlcpcb.com/help/article/Suggested-Naming-Patterns>.
+pub fn gerber_files(d: &Design, l: &Layout) -> Vec<(String, String)> {
+    let [top, bottom] = Face::ALL;
+    let layers = d.board.coppers().map(|layer| {
+        let kind = match d.board.face(layer) {
+            Some(Face::Top) => "GTL".into(),
+            Some(Face::Bottom) => "GBL".into(),
+            None => format!("G{}", layer.index()),
+        };
+        (kind, copper(d, l, layer))
+    });
+    let others = [
         ("GTS", mask(d, l, top)),
         ("GBS", mask(d, l, bottom)),
         ("GTO", legend(d, l, top)),
@@ -26,17 +34,18 @@ pub fn gerber_files(d: &Design, l: &Layout) -> Vec<(&'static str, String)> {
         ("GTP", stencil(d, l, top)),
         ("GBP", stencil(d, l, bottom)),
         ("GKO", profile(d)),
-    ]
+    ];
+    layers.chain(others.map(|(kind, file)| (kind.into(), file))).collect()
 }
 
-fn side(layer: Layer) -> &'static str {
+fn side(layer: Face) -> &'static str {
     match layer {
-        Layer::Top => "Top",
-        Layer::Bottom => "Bot",
+        Face::Top => "Top",
+        Face::Bottom => "Bot",
     }
 }
 
-fn copper(d: &Design, l: &Layout, layer: Layer) -> String {
+fn copper(d: &Design, l: &Layout, layer: Copper) -> String {
     let mut image = Image::default();
     pours(&mut image, d, l, layer);
     let (pads, rest): (Vec<_>, Vec<_>) = pieces(d, l, layer).into_iter().partition(|p| matches!(p.origin, Origin::Pad(..)));
@@ -44,7 +53,7 @@ fn copper(d: &Design, l: &Layout, layer: Layer) -> String {
         image.about(".N", piece.net.map(|n| text(&d.nets[n].name)));
         match piece.origin {
             Origin::Track(i) => image.draw(l.tracks[i].from, l.tracks[i].to, l.tracks[i].width_mm, "Conductor"),
-            _ => image.flash(&Blank::of(d, l, layer, piece.origin, &piece.shape), "ViaPad"),
+            _ => image.flash(&Blank::of(d, l, piece.origin, &piece.shape, |p, pad| p.has_copper(pad, &d.board, layer)), "ViaPad"),
         }
     }
     // Pads come last, so that nothing else inherits what is said about their pins.
@@ -64,15 +73,15 @@ fn copper(d: &Design, l: &Layout, layer: Layer) -> String {
             PadKind::Smd => "SMDPad,CuDef",
             PadKind::Tht | PadKind::Npth => "ComponentPad",
         };
-        image.flash(&Blank::of(d, l, layer, piece.origin, &piece.shape), function);
+        image.flash(&Blank::of(d, l, piece.origin, &piece.shape, |p, pad| p.has_copper(pad, &d.board, layer)), function);
     }
-    image.file(d, &format!("Copper,L{},{}", layer.index() + 1, side(layer)), Some("Positive"))
+    image.file(d, &format!("Copper,L{},{}", layer.index() + 1, d.board.face(layer).map_or("Inr", side)), Some("Positive"))
 }
 
 /// Areas of copper. Each is filled first, then its holes are taken out (4.10.5). What
 /// lies inside a hole is smaller than the area around it, so nothing is erased that was
 /// meant to stay when large areas come first.
-fn pours(image: &mut Image, d: &Design, l: &Layout, layer: Layer) {
+fn pours(image: &mut Image, d: &Design, l: &Layout, layer: Copper) {
     let mut nets: BTreeMap<NetId, Vec<Polygon>> = BTreeMap::new();
     for p in l.pours.iter().filter(|p| p.layer == layer) {
         nets.entry(p.net).or_default().extend(p.polygons.iter().map(directed));
@@ -134,24 +143,24 @@ impl Area {
     }
 }
 
-fn mask(d: &Design, l: &Layout, layer: Layer) -> String {
+fn mask(d: &Design, l: &Layout, layer: Face) -> String {
     openings_file(d, l, layer, openings(d, l, layer)).file(d, &format!("Soldermask,{}", side(layer)), Some("Negative"))
 }
 
-fn stencil(d: &Design, l: &Layout, layer: Layer) -> String {
+fn stencil(d: &Design, l: &Layout, layer: Face) -> String {
     openings_file(d, l, layer, paste(d, l, layer)).file(d, &format!("Paste,{}", side(layer)), Some("Positive"))
 }
 
-fn openings_file(d: &Design, l: &Layout, layer: Layer, openings: Vec<Opening>) -> Image {
+fn openings_file(d: &Design, l: &Layout, layer: Face, openings: Vec<Opening>) -> Image {
     let mut image = Image::default();
     for o in openings {
         // The functions of pads are reserved for copper (5.6.10).
-        image.flash(&Blank::of(d, l, layer, o.origin, &o.shape), "Material");
+        image.flash(&Blank::of(d, l, o.origin, &o.shape, |p, pad| p.pad_faces(pad).contains(&layer)), "Material");
     }
     image
 }
 
-fn legend(d: &Design, l: &Layout, layer: Layer) -> String {
+fn legend(d: &Design, l: &Layout, layer: Face) -> String {
     let mut image = Image::default();
     for ink in printed(d, l, layer) {
         let part = match ink.mark {
@@ -211,13 +220,14 @@ impl Blank {
 
     /// A piece of copper or an opening. Its sides and its angle come from what it
     /// belongs to, all else is measured: how much larger an opening is and how round
-    /// its corners are has been decided where the shape was made.
-    fn of(d: &Design, l: &Layout, layer: Layer, origin: Origin, shape: &Shape) -> Blank {
+    /// its corners are has been decided where the shape was made. `lands` tells whether
+    /// the pad itself is there, or only its hole.
+    fn of(d: &Design, l: &Layout, origin: Origin, shape: &Shape, lands: impl Fn(&Placement, &Pad) -> bool) -> Blank {
         let upright = Blank::upright(shape);
         let Origin::Pad(part, i) = origin else { return upright };
         let (Some(p), pad) = (l.placement(part), &d.footprint(part).pads[i]) else { return upright };
         let own = match place::hole(p, pad) {
-            Some(hole) if !p.pad_layers(pad).contains(&layer) => (pad.drill.unwrap_or_default(), hole),
+            Some(hole) if !lands(p, pad) => (pad.drill.unwrap_or_default(), hole),
             _ => ((pad.w, pad.h), place::pad(p, pad)),
         };
         let margin = own.1.bounds().min.0 - shape.bounds().min.0;

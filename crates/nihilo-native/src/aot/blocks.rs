@@ -3,9 +3,9 @@
 //! What is found decides about speed only. Whatever stands at an address, a
 //! block that starts there does what the chip would do, and what no block covers
 //! is interpreted. Code that the program copies to RAM is found where it runs. It
-//! may change, so each instruction is a block that looks whether it is still there.
+//! may change, so each of its blocks looks whether it is still there.
 
-use crate::rv32::{Isa, Kind, Math, Op, decode};
+use crate::ops::{Class, Costs, Event, Inst, InstructionSet, Math, Op, Reg, Roles, Table, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Instructions that are always carried out one after the other, up to the
@@ -13,33 +13,41 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Clone, Debug)]
 pub struct Block {
     pub start: u32,
-    pub ops: Vec<Op>,
-    /// x8 points into the stack here.
+    pub insts: Vec<Inst>,
+    /// The frame register points into the stack here.
     pub framed: bool,
-    /// In RAM: the bits of its only instruction.
-    pub copied: Option<u32>,
+    /// In RAM: the bits of its instructions.
+    pub copied: Option<Vec<u32>>,
 }
 
 impl Block {
     pub fn end(&self) -> u32 {
-        self.start.wrapping_add(self.ops.iter().map(|o| o.length).sum())
+        self.start.wrapping_add(self.insts.iter().map(|i| i.length).sum())
     }
     /// Whether the program can go on behind it.
     pub fn falls(&self) -> bool {
-        self.ops.last().is_none_or(|op| !matches!(op.kind, Kind::Jal | Kind::Jalr))
+        self.insts.last().is_none_or(Inst::falls)
     }
     /// The instructions with their addresses.
-    pub fn each(&self) -> impl Iterator<Item = (u32, Op)> {
-        self.ops.iter().scan(self.start, |at, op| {
+    pub fn each(&self) -> impl Iterator<Item = (u32, &Inst)> {
+        self.insts.iter().scan(self.start, |at, inst| {
             let here = *at;
-            *at = at.wrapping_add(op.length);
-            Some((here, *op))
+            *at = at.wrapping_add(inst.length);
+            Some((here, inst))
         })
     }
 }
 
-/// Every instruction that is translated, by address, and its bits if it stands in RAM.
-pub type Ops = BTreeMap<u32, (Op, Option<u32>)>;
+/// An instruction that is translated.
+pub struct Code {
+    pub inst: Inst,
+    /// [`Inst::context`] of the one before, for which it was decoded.
+    pub context: u8,
+    /// Its bits if it stands in RAM.
+    pub copied: Option<u32>,
+}
+/// All of them by address.
+pub type Insts = BTreeMap<u32, Code>;
 
 /// Cycles without wait states, and how often these come on top.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -49,89 +57,112 @@ pub struct Cost {
 }
 
 impl Cost {
-    /// By the table in `nh_cpu.h`. `taken` counts for branches only, and nobody waits
-    /// for the RAM.
-    pub fn of(op: &Op, taken: bool, ram: bool) -> Cost {
-        let access = matches!(op.kind, Kind::Load { .. } | Kind::Store { .. });
-        let jump = matches!(op.kind, Kind::Jal | Kind::Jalr) || taken;
-        let waits = u32::from(op.length == 4) + u32::from(jump);
-        Cost { cycles: 1 + u32::from(access) + if jump { 2 } else { 0 }, waits: if ram { 0 } else { waits } }
+    /// `does`: whether its guard holds, if it has one. Nobody waits for the RAM.
+    pub fn of(inst: &Inst, costs: &Costs, does: bool, ram: bool) -> Cost {
+        let does = does || inst.guard().is_none();
+        let jump = u32::from(does && (inst.jump().is_some() || inst.event() == Some(Event::Return)));
+        let cycles = if does { costs.of(inst.class) + costs.jump * jump } else { costs.skipped };
+        Cost { cycles, waits: if ram { 0 } else { u32::from(inst.length == 4) + jump } }
     }
     pub fn plus(self, other: Cost) -> Cost {
         Cost { cycles: self.cycles + other.cycles, waits: self.waits + other.waits }
+    }
+    pub fn minus(self, other: Cost) -> Cost {
+        Cost { cycles: self.cycles - other.cycles, waits: self.waits - other.waits }
     }
 }
 
 /// The core may run ahead by so many cycles, with so many wait states.
 const AHEAD: u32 = 64;
-const WAITS: u32 = 3;
+const WAITS: u32 = 4;
 
-/// Always raises an event, so the interpreter carries it out.
-fn is_event(op: &Op) -> bool {
-    matches!(op.kind, Kind::Ecall | Kind::Ebreak | Kind::Mret | Kind::Wfi)
-}
+/// Entries of a table of jumps that are looked at.
+const ENTRIES: u32 = 1024;
 
-fn ends_block(op: &Op) -> bool {
-    matches!(op.kind, Kind::Jal | Kind::Jalr | Kind::Branch(_)) || is_event(op)
-}
-
-pub fn target(at: u32, op: &Op) -> Option<u32> {
-    matches!(op.kind, Kind::Jal | Kind::Branch(_)).then(|| at.wrapping_add_signed(op.imm))
-}
-
-/// Where the program goes on after an instruction without jumping. A call
-/// returns.
-fn next(at: u32, op: &Op) -> Option<u32> {
-    let leaves = op.kind == Kind::Mret || matches!(op.kind, Kind::Jal | Kind::Jalr) && op.rd == 0;
-    (!leaves).then(|| at.wrapping_add(op.length))
+/// Behind a barrier, too: what was written before it, such as a mask of interrupts, has to have its
+/// effect there, and a run can end only between two blocks.
+fn ends_block(inst: &Inst) -> bool {
+    inst.jump().is_some() || inst.event().is_some() || inst.class == Class::Barrier
 }
 
 pub struct Finder<'a> {
     pub image: &'a [u8],
     pub base: u32,
-    pub isa: Isa,
-    ops: BTreeMap<u32, Op>,
+    pub isa: &'a dyn InstructionSet,
+    insts: BTreeMap<u32, Inst>,
+    /// What the instruction before says of those of which it says anything.
+    contexts: BTreeMap<u32, u8>,
     starts: BTreeSet<u32>,
+    /// Tables of jumps within the code: from where to where.
+    tables: BTreeMap<u32, u32>,
 }
 
 impl<'a> Finder<'a> {
-    pub fn new(image: &'a [u8], base: u32, isa: Isa) -> Self {
-        Finder { image, base, isa, ops: BTreeMap::new(), starts: BTreeSet::new() }
+    pub fn new(image: &'a [u8], base: u32, isa: &'a dyn InstructionSet) -> Self {
+        Finder { image, base, isa, insts: BTreeMap::new(), contexts: BTreeMap::new(), starts: BTreeSet::new(), tables: BTreeMap::new() }
     }
 
     /// Whether an instruction can stand there.
     fn aligned(&self, at: u32) -> bool {
-        at.is_multiple_of(if self.isa.compressed { 2 } else { 4 })
+        at.is_multiple_of(self.isa.alignment())
     }
 
-    fn decode(&self, at: u32) -> Option<Op> {
+    fn decode(&self, at: u32, context: u8) -> Option<Inst> {
         let code = self.image.get(at.checked_sub(self.base)? as usize..)?;
-        if self.aligned(at) { decode(code, self.isa) } else { None }
+        if self.aligned(at) { self.isa.decode(code, at, context) } else { None }
     }
 
     /// False for a jump that raises an event if it is taken.
-    fn hits(&self, at: u32, op: &Op) -> bool {
-        target(at, op).is_none_or(|to| self.aligned(to))
+    fn hits(&self, inst: &Inst) -> bool {
+        inst.target().is_none_or(|to| self.aligned(to))
     }
 
     /// Everything that can be reached from `root` without a jump to an address
     /// from a register.
     pub fn follow(&mut self, root: u32) {
-        let mut roots = vec![root];
-        while let Some(mut at) = roots.pop() {
+        let mut roots = vec![(root, 0)];
+        while let Some((mut at, mut context)) = roots.pop() {
             self.starts.insert(at);
-            while !self.ops.contains_key(&at) {
-                let Some(op) = self.decode(at) else { break };
-                self.ops.insert(at, op);
-                roots.extend(target(at, &op));
-                let Some(after) = next(at, &op) else { break };
-                if ends_block(&op) {
-                    roots.push(after);
+            while !self.insts.contains_key(&at) {
+                let Some(inst) = self.decode(at, context) else { break };
+                roots.extend(inst.target().map(|to| (to, 0)));
+                roots.extend(inst.table.iter().flat_map(|t| self.entries(t)).map(|to| (to, 0)));
+                let after = at.wrapping_add(inst.length);
+                let (goes_on, ends) = (inst.goes_on(), ends_block(&inst));
+                if context != 0 {
+                    self.contexts.insert(at, context);
+                }
+                context = inst.context;
+                self.insts.insert(at, inst);
+                if !goes_on {
+                    break;
+                }
+                if ends {
+                    roots.push((after, context));
                     break;
                 }
                 at = after;
             }
         }
+    }
+
+    /// Where the entries of a table lead to. Nobody says how many there are, but what they lead to
+    /// lies behind them.
+    fn entries(&mut self, table: &Table) -> Vec<u32> {
+        let (mut found, mut end) = (Vec::new(), u32::MAX);
+        for i in 0..ENTRIES {
+            let Some(at) = table.base.checked_add(i * table.bytes).filter(|at| *at < end) else { break };
+            let from = at.wrapping_sub(self.base) as usize;
+            let Some(entry) = self.image.get(from..from + table.bytes as usize) else { break };
+            let entry = entry.iter().rev().fold(0, |v, b| v << 8 | u32::from(*b));
+            let to = table.base.wrapping_add(2 * entry);
+            end = end.min(to);
+            found.push(to);
+        }
+        if let Some(end) = found.iter().min().filter(|end| **end > table.base) {
+            self.tables.insert(table.base, *end);
+        }
+        found
     }
 
     /// A function: every instruction in it, those behind a jump table too.
@@ -143,10 +174,14 @@ impl<'a> Finder<'a> {
         let mut at = offset;
         while at < end {
             let address = self.base + at;
-            if !self.ops.contains_key(&address) {
+            if let Some(behind) = self.tables.get(&address) {
+                at = behind - self.base;
+                continue;
+            }
+            if !self.insts.contains_key(&address) {
                 self.follow(address);
             }
-            at += self.ops.get(&address).map_or(2, |op| op.length);
+            at += self.insts.get(&address).map_or(2, |i| i.length);
         }
     }
 
@@ -154,51 +189,82 @@ impl<'a> Finder<'a> {
     /// `switch`, of handlers.
     fn mark_addresses_in_data(&mut self) {
         let words = self.image.as_chunks().0.iter().map(|w| u32::from_le_bytes(*w) & !1);
-        let found: Vec<u32> = words.filter(|w| self.ops.contains_key(w)).collect();
+        let found: Vec<u32> = words.filter(|w| self.insts.contains_key(w)).collect();
         self.starts.extend(found);
     }
 
     /// The code in blocks, by address. No instruction inside of a block is the
-    /// start of another one.
-    pub fn blocks(mut self) -> Vec<Block> {
+    /// start of another one. `copied`: it runs in RAM.
+    pub fn blocks(&mut self, copied: bool) -> Vec<Block> {
         self.mark_addresses_in_data();
+        // Whoever comes to an instruction by a jump does not come from the one before it, so no block
+        // starts where that one has a say. The next one starts behind.
+        for start in std::mem::take(&mut self.starts) {
+            let mut at = start;
+            while let Some(inst) = self.insts.get(&at).filter(|_| self.context(at) != 0) {
+                at = at.wrapping_add(inst.length);
+            }
+            self.starts.insert(at);
+        }
         let mut left = self.starts.clone();
         while let Some(start) = left.pop_first() {
-            if let Some(cut) = self.block(start).1 {
+            if let Some(cut) = self.block(start, copied).1 {
                 self.starts.insert(cut);
                 left.insert(cut);
             }
         }
-        self.starts.iter().map(|s| self.block(*s).0).filter(|b| !b.ops.is_empty()).collect()
+        self.starts.iter().map(|s| self.block(*s, copied).0).filter(|b| !b.insts.is_empty()).collect()
     }
 
-    /// The code where the program copies it to, by address.
-    pub fn copied(self) -> Vec<Block> {
-        let bits = |at: u32, op: &Op| {
-            let from = (at - self.base) as usize;
-            self.image[from..from + op.length as usize].iter().rev().fold(0, |v, b| v << 8 | u32::from(*b))
-        };
-        let ops = self.ops.iter().filter(|(at, op)| !is_event(op) && self.hits(**at, op));
-        ops.map(|(at, op)| Block { start: *at, ops: vec![*op], framed: false, copied: Some(bits(*at, op)) }).collect()
+    /// Every instruction that was found, by address.
+    pub fn instructions(&self) -> &BTreeMap<u32, Inst> {
+        &self.insts
+    }
+
+    /// What the one before it says of the instruction at `at`, see [`Inst::context`].
+    pub fn context(&self, at: u32) -> u8 {
+        self.contexts.get(&at).copied().unwrap_or(0)
+    }
+
+    fn bits(&self, at: u32, inst: &Inst) -> u32 {
+        let from = (at - self.base) as usize;
+        self.image[from..from + inst.length as usize].iter().rev().fold(0, |v, b| v << 8 | u32::from(*b))
     }
 
     /// The block at `start`, and the address at which it has to be cut because it
     /// would take too long.
-    fn block(&self, start: u32) -> (Block, Option<u32>) {
-        let mut block = Block { start, ops: Vec::new(), framed: false, copied: None };
-        let mut cost = Cost::default();
-        let mut at = start;
-        while let Some(op) = self.ops.get(&at).filter(|op| !is_event(op) && self.hits(at, op)) {
-            if at != start && self.starts.contains(&at) {
+    fn block(&self, start: u32, copied: bool) -> (Block, Option<u32>) {
+        let mut block = Block { start, insts: Vec::new(), framed: false, copied: copied.then(Vec::new) };
+        let (mut cost, costs, stack) = (Cost::default(), self.isa.costs(), self.isa.roles().stack);
+        let (mut at, mut context) = (start, 0);
+        // Where it can be cut: not between an instruction and one of which that has said something.
+        let mut whole = (start, 0);
+        // An event is always for the interpreter.
+        while let Some(inst) = self.insts.get(&at).filter(|i| i.event().is_none() && self.hits(i)) {
+            // Data may look like an instruction that says something of the one behind it.
+            if (at != start && self.starts.contains(&at)) || self.context(at) != context {
                 break;
             }
-            cost = cost.plus(Cost::of(op, matches!(op.kind, Kind::Branch(_)), false));
-            if cost.cycles + cost.waits * WAITS > AHEAD {
-                return (block, Some(at));
+            if context == 0 {
+                whole = (at, block.insts.len());
             }
-            block.ops.push(*op);
-            at = at.wrapping_add(op.length);
-            if ends_block(op) {
+            cost = cost.plus(Cost::of(inst, &costs, true, copied));
+            if cost.cycles + cost.waits * WAITS > AHEAD && whole.1 > 0 {
+                block.insts.truncate(whole.1);
+                block.copied.iter_mut().for_each(|bits| bits.truncate(whole.1));
+                return (block, Some(whole.0));
+            }
+            block.insts.push(inst.clone());
+            let bits = self.bits(at, inst);
+            block.copied.iter_mut().for_each(|all| all.push(bits));
+            at = at.wrapping_add(inst.length);
+            context = inst.context;
+            // Behind a store that may have changed the code itself another block looks again.
+            let elsewhere = |op: &Op| matches!(op, Op::Store { at, .. } if at.base != Value::Reg(stack));
+            if copied && context == 0 && inst.ops.iter().any(elsewhere) && self.insts.contains_key(&at) {
+                return (block, (!self.starts.contains(&at) && !ends_block(inst)).then_some(at));
+            }
+            if ends_block(inst) {
                 break;
             }
         }
@@ -206,14 +272,31 @@ impl<'a> Finder<'a> {
     }
 }
 
-/// Finds out whether a function has x8 point into the stack: compilers then set it
-/// from x2 at the start and restore it from the stack at the end.
-pub fn mark_frame(function: &mut [Block]) {
-    let writes: Vec<&Op> = function.iter().flat_map(|b| &b.ops).filter(|o| o.rd == 8).collect();
-    let sets = |o: &&Op| o.kind == Kind::MathImm(Math::Add) && o.rs1 == 2;
-    let restores = |o: &&Op| matches!(o.kind, Kind::Load { .. }) && o.rs1 == 2;
-    let framed = writes.iter().any(sets) && writes.iter().all(|o| sets(o) || restores(o));
-    function.iter_mut().for_each(|b| b.framed = framed);
+/// Finds out whether a function has the frame register point into the stack: compilers then set it
+/// from the stack pointer at the start and restore it from the stack at the end.
+pub fn mark_frame(function: &mut [Block], roles: Roles) {
+    let (mut set, mut other) = (false, false);
+    for inst in function.iter().flat_map(|b| &b.insts) {
+        // Temporaries that come from the stack.
+        let mut restored: Vec<Reg> = Vec::new();
+        for op in &inst.ops {
+            let loaded = matches!(op, Op::Load { at, .. } if at.base == Value::Reg(roles.stack));
+            if loaded {
+                restored.extend(op.writes());
+            }
+            if !op.writes().contains(&roles.frame) {
+                continue;
+            }
+            match *op {
+                Op::Math { math: Math::Add, a: Value::Reg(a), b: Value::Const(_), .. } if a == roles.stack => set = true,
+                Op::Set { from: Value::Reg(r), .. } if r == roles.stack => set = true,
+                Op::Set { from: Value::Reg(r), .. } if restored.contains(&r) => {}
+                Op::Load { .. } if loaded => {}
+                _ => other = true,
+            }
+        }
+    }
+    function.iter_mut().for_each(|b| b.framed = set && !other);
 }
 
 #[cfg(test)]
@@ -225,11 +308,12 @@ mod tests {
         // c.li a0, 1; c.jr ra
         let image = [0x05, 0x45, 0x82, 0x80];
         let base = 0xffff_fffc;
-        let mut finder = Finder::new(&image, base, Isa::parse("rv32ec").unwrap());
+        let isa = crate::rv32::Isa::parse("rv32ec").unwrap();
+        let mut finder = Finder::new(&image, base, &isa);
         for size in [4, 5, u32::MAX] {
             finder.function(base, size);
         }
-        let blocks = finder.blocks();
-        assert!(blocks.len() == 1 && blocks[0].start == base && blocks[0].ops.len() == 2 && blocks[0].end() == 0, "{blocks:?}");
+        let blocks = finder.blocks(false);
+        assert!(blocks.len() == 1 && blocks[0].start == base && blocks[0].insts.len() == 2 && blocks[0].end() == 0, "{blocks:?}");
     }
 }

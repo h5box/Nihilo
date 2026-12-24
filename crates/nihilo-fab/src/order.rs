@@ -35,7 +35,7 @@ pub struct Assembly<'a> {
     pub service: Service,
     /// Why it is this service, to be put in brackets.
     pub why: Both,
-    pub sides: Vec<Layer>,
+    pub sides: Vec<Face>,
     /// Boards that get parts.
     pub boards: u32,
     pub placed: Vec<Placed<'a>>,
@@ -72,6 +72,9 @@ const ECONOMIC: &[Taken] = &[
     (1.6, &["blue", "purple"], TIN, 5..=30),
     (1.6, &["red", "white"], &[Finish::LeadedHasl], 5..=30),
 ];
+/// The last row of the factory's table. It stands behind those of two and of four layers,
+/// and is the only one with gold alone, which six layers need.
+const ECONOMIC_OF_SIX: &[Taken] = &[(1.6, &["green"], &[Finish::Enig], 2..=30)];
 /// Shorter and longer side of the smallest and the largest board, in millimetres.
 const ECONOMIC_MM: [(f64, f64); 2] = [(10.0, 10.0), (470.0, 500.0)];
 /// The Standard service brings smaller boards to this size with its rails.
@@ -82,7 +85,7 @@ const LEAST_ASSEMBLED: u32 = 2;
 impl<'a> Assembly<'a> {
     fn new(d: &Design, placed: Vec<Placed<'a>>, devices: u32) -> Assembly<'a> {
         let b = &d.board;
-        let sides: Vec<Layer> = Layer::ALL.into_iter().filter(|s| placed.iter().any(|p| p.at.layer == *s)).collect();
+        let sides: Vec<Face> = Face::ALL.into_iter().filter(|s| placed.iter().any(|p| p.at.face == *s)).collect();
         let mut against = Vec::new();
         if sides.len() > 1 {
             against.push(both("parts on both sides", "两面都有元件"));
@@ -92,10 +95,20 @@ impl<'a> Assembly<'a> {
             let names = designators(&special, ", ");
             against.push(both(format!("only this service places {names}"), format!("只有这种服务能贴 {names}")));
         }
+        if !b.is_usual_build() {
+            let name = b.pressed().map_or("", |s| s.name);
+            against.push(both(
+                format!("the Economic one takes no other build than the usual one, and this is {name}"),
+                format!("经济型只接常规叠层，这里是 {name}"),
+            ));
+        }
         let mm = number(b.thickness_mm);
-        let look = format!("{} boards of {mm} mm with {}", b.color, finish(b.finish).en);
-        let look_zh = format!("{mm} mm 厚的{}{}板", colour_zh(&b.color), finish(b.finish).zh);
-        let taken = ECONOMIC.iter().find(|(mm, colors, finishes, _)| {
+        let (many, many_zh) =
+            if b.layers > 2 { (format!(" of {} layers", b.layers), format!("{} 层", b.layers)) } else { (String::new(), String::new()) };
+        let look = format!("{} boards{many} of {mm} mm with {}", b.color, finish(b.finish).en);
+        let look_zh = format!("{mm} mm 厚的{many_zh}{}{}板", colour_zh(&b.color), finish(b.finish).zh);
+        let table = if b.layers >= 6 { ECONOMIC_OF_SIX } else { ECONOMIC };
+        let taken = table.iter().find(|(mm, colors, finishes, _)| {
             (mm - b.thickness_mm).abs() < 1e-6 && colors.contains(&b.color.as_str()) && finishes.contains(&b.finish)
         });
         let boards = devices.max(LEAST_ASSEMBLED);

@@ -37,6 +37,7 @@ enum {
     ALLOW,
     WORKED,
     COUNTS,
+    HEAR,
     REQUESTS
 };
 enum { DONE, BUSY, REFUSED, UNSOLVED, STUCK };
@@ -675,6 +676,7 @@ static bool inject(reader *r) {
     for (int i = first; i <= last; i++) {
         nh_device *d = nh_device_at(i);
         nh_circuit_inject(nh_circuit_at(d), d->now, net, &what);
+        nh_talk_touch(d, net, &what);
         nh_disturbed(d);
         d->acted = d->now;
     }
@@ -809,6 +811,23 @@ static bool worked(reader *r) {
     return true;
 }
 
+/* Notes and what terminals have received since the last time, and forgets them: for runs without
+ * an end. */
+static bool hear(reader *r) {
+    if (!complete(r)) {
+        return false;
+    }
+    for (int i = 0; i < nh_nodes; i++) {
+        nh_device *d = nh_device_at(i);
+        put_log(d);
+        for (int part = 0; part < nh_board.parts; part++) {
+            put_text(nh_console_at(d, part)->bytes, nh_console_at(d, part)->length);
+        }
+        nh_forget_words(d);
+    }
+    return true;
+}
+
 /* -------------------------------------------------------------------- main */
 
 /* Who is speaking: protocol, design, sizes, and what each part can do. */
@@ -833,9 +852,10 @@ static void greet(void) {
 
 static void serve(void) {
     static bool (*const handlers[REQUESTS])(reader *) = {
-        [START] = start,   [RUN] = run,       [BEGIN] = begin, [FINISH] = finish,     [ACT] = act,
-        [INJECT] = inject, [HOLD] = hold,     [VOLTS] = volts, [SNAPSHOT] = snapshot, [RESTORE] = restore,
-        [REPORT] = report, [FORGET] = forget, [ALLOW] = allow, [WORKED] = worked,     [COUNTS] = counts,
+        [START] = start,       [RUN] = run,         [BEGIN] = begin,   [FINISH] = finish,
+        [ACT] = act,           [INJECT] = inject,   [HOLD] = hold,     [VOLTS] = volts,
+        [SNAPSHOT] = snapshot, [RESTORE] = restore, [REPORT] = report, [FORGET] = forget,
+        [ALLOW] = allow,       [WORKED] = worked,   [COUNTS] = counts, [HEAR] = hear,
     };
     uint32_t length;
     receive((uint8_t *)&length, sizeof length);

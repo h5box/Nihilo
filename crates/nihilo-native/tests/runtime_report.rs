@@ -57,7 +57,7 @@ fn from_a_text_to_a_report() {
     assert_eq!(n.lines, ends.into());
     assert!(n.log.is_empty() && n.frames.is_empty() && n.waves.is_empty());
     assert_eq!((n.parts.len(), n.nets.len()), (d.parts.len(), d.nets.len()));
-    let f = n.firmware.unwrap();
+    let f = n.firmware[0];
     assert_eq!((f.flash_bytes, f.flash_total, f.ram_total), (1024, 16384, 2048));
     // It survives its own file format.
     let text = serde_json::to_string(&r).unwrap();

@@ -20,7 +20,7 @@ fn booting(d: &Design, image: &Image) -> Session {
 fn an_image_without_sources() {
     let Some((d, image)) = fake::example() else { return };
     let mut p = fake::example_project();
-    let bytes = nihilo_native::build_firmware(&p, &d).unwrap().unwrap().image;
+    let bytes = nihilo_native::build_firmware(&p, &d).unwrap().remove(0).image;
     std::fs::write(p.root.join("fw/found.bin"), bytes).unwrap();
     p.manifest.device.firmware = vec!["fw/found.bin".into()];
     let alone = nihilo_native::build(&p, &fake::compile(&p)).unwrap();

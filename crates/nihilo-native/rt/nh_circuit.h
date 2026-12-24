@@ -96,6 +96,10 @@ double nh_circuit_ambient_now(const nh_circuit *c, nh_time t);
 double nh_circuit_charge(const nh_circuit *c, nh_time t, int param);
 /* What a motor applies to its shaft, N m. */
 double nh_circuit_torque(const nh_circuit *c, nh_time t, int param);
+/* What an element parameter is at the moment, tuned or not. */
+double nh_circuit_param_now(const nh_circuit *c, nh_time t, int param);
+/* Current through the element that this parameter belongs to, see nh_amps(). */
+double nh_circuit_amps(const nh_circuit *c, nh_time t, int param);
 
 /* -------------------------------------------------------- measurements */
 

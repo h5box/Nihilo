@@ -24,6 +24,36 @@ fn track_rise(width: f64, amps: f64, expected: f64) -> f64 {
     heat(&d, &l, &watts, 25.0).parts[0].board_c - 25.0
 }
 
+/// The current itself warms the track: as much as its resistance says at the temperature that it
+/// gets, and as if a land gave that heat to the copper evenly.
+#[test]
+fn a_track_warmed_by_its_current() {
+    for (width, amps) in [(0.5, 2.0), (2.0, 5.0)] {
+        let small = lug("Lug", 0.5, 0.5);
+        let mut d = design(&format!("{small}device T {{ net V 3.3V; net GND ground; a: Lug; b: Lug; a.P -- V; b.P -- V }}"));
+        (d.board.width_mm, d.board.height_mm) = (110.0, 60.0);
+        let mut l = Layout::default();
+        put(&d, &mut l, &[("a", 5.0, 30.0, 0.0), ("b", 105.0, 30.0, 0.0)]);
+        l.pours.push(Pour { net: net(&d, "V"), layer: Copper::TOP, polygons: vec![rectangle(5.0, 30.0 - width / 2.0, 100.0, width)] });
+        let copper = copper_heat_at(&d, &l, net(&d, "V"), &[(pin(&d, "a.P"), -amps), (pin(&d, "b.P"), amps)]);
+        let r = heat_with(&d, &l, &vec![0.0; d.parts.len()], &copper, 25.0);
+        // The same heat by way of a land as long as the track.
+        let mut land = design(&format!("{}device T {{ net V 3.3V; net GND ground; a: Lug; a.P -- V }}", lug("Lug", 100.0, width)));
+        (land.board.width_mm, land.board.height_mm) = (110.0, 60.0);
+        let mut under = Layout::default();
+        put(&land, &mut under, &[("a", 55.0, 30.0, 0.0)]);
+        let mut watts = vec![0.0; land.parts.len()];
+        watts[part(&land, "a")] = r.copper_watts;
+        let even = heat(&land, &under, &watts, 25.0);
+        let middle = 30 * r.columns + 55;
+        let [ours, theirs] = [&r, &even].map(|r| f64::from(r.board_c[middle]) - 25.0);
+        let warm = 1.0 + 3.93e-3 * (even.parts[0].board_c - 20.0);
+        let exact = amps * amps * 1.724e-8 * warm / 35e-6 * 100.0 / width;
+        println!("{width} mm, {amps} A: {:.3} W of {exact:.3}, {ours:.2} K of {theirs:.2}, {:.1e}", r.copper_watts, r.imbalance);
+        assert!((r.copper_watts / exact - 1.0).abs() < 0.02 && (ours / theirs - 1.0).abs() < 0.02 && r.imbalance < 1e-3);
+    }
+}
+
 /// IPC-2221 for outer layers: amperes = 0.048 K^0.44 (square mils)^0.725. The chart
 /// of IPC-2152 for tracks in general: square mils = (117.555 K^-0.913 + 1.15) x
 /// amperes^(0.84 K^-0.108 + 1.159), after a fit published by smps.us.
@@ -64,7 +94,7 @@ fn resistors_on_their_makers_board() {
         for (net, side) in [(net(&d, "V"), -1.0), (net(&d, "GND"), 1.0)] {
             let track = |from: f64, to: f64| Track {
                 net,
-                layer: Layer::Top,
+                layer: Copper(0),
                 width_mm: 2.0,
                 from: (50.0 + side * from, 32.5),
                 to: (50.0 + side * to, 32.5),
@@ -93,11 +123,32 @@ fn transistor_on_its_makers_board() {
     (d.board.width_mm, d.board.height_mm, d.board.corner_mm, d.board.copper_um) = (25.4, 25.4, 0.0, 70.0);
     let mut l = Layout::default();
     put(&d, &mut l, &[("q", 12.7, 12.7, 0.0)]);
-    l.pours = vec![Pour { net: net(&d, "V"), layer: Layer::Top, polygons: vec![rectangle(0.0, 0.0, 25.4, 25.4)] }];
+    l.pours = vec![Pour { net: net(&d, "V"), layer: Copper(0), polygons: vec![rectangle(0.0, 0.0, 25.4, 25.4)] }];
     let mut watts = vec![0.0; d.parts.len()];
     watts[part(&d, "q")] = 1.0;
     let r = heat(&d, &l, &watts, 25.0);
     within("junction to air of AO3400A, K/W", r.parts[0].junction_c - 25.0, 0.75 * 100.0, 1.25 * 100.0);
+}
+
+/// A transistor with a die pad, 5 x 6 mm (Infineon BSC014N06NS): 0.8 K/W at most from junction to
+/// the pad below, and 50 K/W at most to still air on 40 x 40 x 1.5 mm of FR4 with 6 cm2 of 70 um
+/// copper on one side, a board that the datasheet of its sister BSC014N06NSSC describes. Six tenths of the latter would lie inside the package by the general rule.
+#[test]
+fn transistor_with_a_die_pad() {
+    let mut d = design(
+        "part Fet { class transistor; pin 1 S passive; pin 2 D passive; rating { theta-ja 50C/W; theta-jb 0.8C/W }
+            footprint \"F\" { pad 1 rect 4mm x 1mm at 0mm -2.6mm; pad 2 rect 4.6mm x 4.2mm at 0mm 1mm }
+            body 5mm x 6mm x 1mm }
+        device T { net V 3.3V; net GND ground; q: Fet; q.D -- V; q.S -- GND }",
+    );
+    (d.board.width_mm, d.board.height_mm, d.board.thickness_mm, d.board.corner_mm, d.board.copper_um) = (40.0, 40.0, 1.5, 0.0, 70.0);
+    let mut l = Layout::default();
+    put(&d, &mut l, &[("q", 20.0, 9.0, 0.0)]);
+    l.pours = vec![Pour { net: net(&d, "V"), layer: Copper(0), polygons: vec![rectangle(7.75, 8.0, 24.5, 24.5)] }];
+    let r = heat(&d, &l, &[1.0], 25.0);
+    let p = r.parts[0];
+    within("junction to air with a die pad, K/W", p.junction_c - 25.0, 0.75 * 50.0, 1.1 * 50.0);
+    assert!((p.junction_c - p.board_c - 0.8).abs() < 1e-6);
 }
 
 /// AP2112K, SOT-25: 184 K/W from junction to air without a heatsink, by its

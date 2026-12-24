@@ -7,6 +7,12 @@
 #include "chip_registers.h"
 #include "nh_cpu.h"
 
+/* 1 if the core is one by Arm, of which this chip has only the instructions: neither its interrupts nor
+ * its registers. */
+#ifndef ARM
+#define ARM 0
+#endif
+
 /* FLASH_BASE, FLASH_SIZE, RAM_BASE and RAM_SIZE come with the compiler flags. */
 
 typedef struct chip {

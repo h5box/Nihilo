@@ -3,7 +3,7 @@
 use crate::known::{Known, printed, take};
 use crate::package::{DIR, Package, Source, changed, source_state};
 use crate::stages::{Sound, attacked, sound};
-use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, view};
+use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, solids, view};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
 use nihilo_lab::{RedteamOptions, Watch, coverage, sheet, test_plan};
@@ -43,7 +43,7 @@ fn seed() -> u64 {
 pub struct Results {
     pub layout: Layout,
     pub enclosure: Option<Enclosure>,
-    pub firmware: Option<Firmware>,
+    pub firmware: Vec<Firmware>,
     pub runs: Vec<SimReport>,
     pub physics: PhysicsReport,
     pub cost: CostReport,
@@ -91,10 +91,10 @@ impl Fab {
         let source = source_state(&s.project)?;
         let mut k = Known::new(&s.design);
         // It would hold its promises as well as one whose firmware stands still.
-        if let Some(chip) = s.design.mcu().filter(|_| s.design.firmware.sources.is_empty()) {
+        for chip in s.design.mcus().filter(|chip| s.design.firmware_of(*chip).is_none()) {
             let path = &s.design.parts[chip].path;
             let text = format!("{path} has no firmware: the factory would get a device with an empty chip");
-            k.found.push(Diag::error("C050", text).about(path).help("list its C files under `firmware` in nihilo.toml"));
+            k.found.push(Diag::error("C050", text).about(path).help("list its C files in nihilo.toml: `nihilo explain C050` shows how"));
         }
         let done = stages(&s, &options, &mut k, &mut ctx.watch()).is_some();
         s.answered(&k.runs, k.physics.is_some());
@@ -151,12 +151,14 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     if k.found.has_errors() {
         return None;
     }
-    let firmware = k.firmware.as_ref();
+    let firmware = &k.firmware[..];
     let mut plan = take(test_plan(&s.project, d, layout, firmware, w), &mut k.found)?;
     plan.notes.iter().for_each(|n| k.found.push(n.clone()));
     for step in &mut plan.steps {
-        if let TestAction::Flash { image, .. } = &mut step.action {
-            *image = image_path(d);
+        if let TestAction::Flash { image, sha256, .. } = &mut step.action
+            && let Some(f) = firmware.iter().find(|f| f.sha256 == *sha256)
+        {
+            *image = format!("firmware/{}.bin", firmware_name(d, f.chip));
         }
     }
     let plan = &*k.plan.insert(plan);
@@ -218,7 +220,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
 fn board(d: &Design, l: &Layout) -> Value {
     let um = |mm: f64| (mm * 1000.0).round() / 1000.0;
     let length: f64 = l.tracks.iter().map(|t| (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1)).sum();
-    let place = |p: &Placement| json!({ "part": d.parts[p.part].path, "refdes": d.parts[p.part].refdes, "x_mm": um(p.x_mm), "y_mm": um(p.y_mm), "rot_deg": p.rot_deg, "layer": p.layer });
+    let place = |p: &Placement| json!({ "part": d.parts[p.part].path, "refdes": d.parts[p.part].refdes, "x_mm": um(p.x_mm), "y_mm": um(p.y_mm), "rot_deg": p.rot_deg, "layer": p.face });
     let outer = d.outer_mm().map(|(x, y, z)| [x, y, z].map(um));
     let window = |(p, deep): (PartId, f64)| (d.parts[p].path.clone(), json!(um(deep)));
     let light = |(p, deep, hole): (PartId, f64, f64)| (d.parts[p].path.clone(), json!({ "deep": um(deep), "hole": hole }));
@@ -232,17 +234,20 @@ fn board(d: &Design, l: &Layout) -> Value {
 }
 
 /// Both sides as pictures: as they come from the factory, or with the outlines of the
-/// parts that will stand there.
+/// parts that will stand there. Between them the copper inside, seen from the top.
 fn pictures(d: &Design, l: &Layout, parts: bool) -> Vec<(String, Vec<u8>)> {
     let scale = board_picture::scale_for(d, PICTURE_PIXELS);
-    [("board-top.png", Layer::Top), ("board-bottom.png", Layer::Bottom)]
-        .map(|(name, side)| (name.to_string(), board_picture::board(d, l, side, scale, parts)))
-        .to_vec()
+    let one = |layer| match d.board.face(layer) {
+        Some(side) => board_picture::board(d, l, side, scale, parts),
+        None => board_picture::inside(d, l, layer, scale),
+    };
+    d.board.coppers().map(|layer| (format!("board-{}.png", String::from(d.board.copper_name(layer))), one(layer))).collect()
 }
 
-/// Where the package keeps the firmware.
-fn image_path(d: &Design) -> String {
-    format!("firmware/{}.bin", nihilo_fab::file_name(d))
+/// What the files of a firmware are called: like the device, and with several like the chip too.
+fn firmware_name(d: &Design, chip: PartId) -> String {
+    let device = nihilo_fab::file_name(d);
+    if d.firmware.len() > 1 { format!("{device}-{}", d.parts[chip].path) } else { device }
 }
 
 /// Without the time that the computer took: the same source makes the same package.
@@ -267,11 +272,17 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
     for solid in r.enclosure.iter().flat_map(printed) {
         p.solid("mechanics", "printed part", solid);
     }
-    let name = nihilo_fab::file_name(d);
-    if let Some(f) = &r.firmware {
+    for solid in &s.solids {
+        let what = solids::how(solid);
+        for (name, bytes) in solids::files(solid)? {
+            p.add(&format!("mechanics/solids/{name}"), &what, bytes);
+        }
+    }
+    for f in &r.firmware {
+        let name = firmware_name(d, f.chip);
         let elf = std::fs::read(&f.elf).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", f.elf.display())))?;
-        p.add(&image_path(d), "what is flashed, as it was simulated", f.image.clone());
-        if d.firmware.image().is_none() {
+        p.add(&format!("firmware/{name}.bin"), "what is flashed, as it was simulated", f.image.clone());
+        if d.firmware_of(f.chip).is_some_and(|spec| spec.image().is_none()) {
             p.add(&format!("firmware/{name}.elf"), "the same with symbols, for a debugger", elf);
         }
     }

@@ -68,7 +68,7 @@ fn sources(d: &Design, l: &Layout, signals: &[Signal]) -> Vec<Source> {
                 track_mm: track_width(l, s.net),
                 leaves: leaves.filter(|_| driven).map(|p| if has_ground(d, p) { Wire::Paired } else { Wire::Alone }),
                 shares: shares((d.board.width_mm, d.board.height_mm), course.ends, &places),
-                board: (d.board.width_mm * 1e-3, d.board.height_mm * 1e-3, d.board.thickness_mm * 1e-3),
+                board: (d.board.width_mm * 1e-3, d.board.height_mm * 1e-3),
             }
         })
         .collect()
@@ -122,7 +122,7 @@ struct Source {
     /// See [`shares`].
     shares: Option<(f64, f64)>,
     /// Metres.
-    board: (f64, f64, f64),
+    board: (f64, f64),
 }
 
 /// A signal along its track, per volt that its pins would have if the track had no
@@ -203,7 +203,7 @@ impl Source {
     /// fields, from its mean voltage and from what the way there and back loses.
     fn coupled(&self, step: &Step, mean: f64, drop: f64) -> f64 {
         let Some((single, pair)) = self.shares.filter(|_| self.course.length > 0.0) else { return 0.0 };
-        let (c, (w, h, _)) = (&self.course, self.board);
+        let (c, (w, h)) = (&self.course, self.board);
         // The charge of the track faces the same amount on the board, which lifts the
         // whole board by the voltage that a charged plate has between it and the track.
         let electric = MU0 / 4.0 * c.lift / (w * h) * c.length / self.henry() * mean;
@@ -216,9 +216,9 @@ impl Source {
     }
 
     /// Inductance of the way there and back. The track's part is that above a wide
-    /// ground on the other side.
+    /// ground in the nearest layer that has any.
     fn henry(&self) -> f64 {
-        let x = self.board.2 / (self.track_mm * 1e-3);
+        let x = self.course.height / self.track_mm;
         MU0 / (2.0 * PI) * (8.0 * x + 0.25 / x).ln() * self.course.length + self.course.henry
     }
 }
@@ -251,7 +251,7 @@ fn limit(f: f64) -> f64 {
 mod tests {
     use super::*;
     use crate::support::{decibels, design, lug, net, put, rectangle, spread};
-    use nihilo_ir::{Layer, Pour, Track};
+    use nihilo_ir::{Copper, PinRef, Pour, Track, Via};
 
     fn close(a: f64, b: f64, share: f64) {
         assert!((a / b - 1.0).abs() < share, "{a} instead of {b}");
@@ -284,8 +284,8 @@ mod tests {
         let sockets = ["w0", "w1"].into_iter().zip(cables).map(|(name, p)| (name, p.0, p.1, 0.0));
         put(&d, &mut l, &[("a", from.0, from.1, 0.0), ("b", to.0, to.1, 0.0)].into_iter().chain(sockets).collect::<Vec<_>>());
         let net = net(&d, "S");
-        l.tracks.push(Track { net, layer: Layer::Top, width_mm: 0.25, from, to });
-        l.pours.push(Pour { net: d.ground, layer: Layer::Bottom, polygons: ground.to_vec() });
+        l.tracks.push(Track { net, layer: Copper(0), width_mm: 0.25, from, to });
+        l.pours.push(Pour { net: d.ground, layer: Copper(1), polygons: ground.to_vec() });
         let signal = Signal { net, volts: 1.0, amps: 0.0, edges: 1e6, ramp: 1e-9 };
         sources(&d, &l, &[signal]).remove(0)
     }
@@ -295,6 +295,62 @@ mod tests {
     fn per_volt(s: &Source, mhz: f64) -> f64 {
         let f = mhz * 1e6;
         s.field(&Step::new(f, s.plate())) / s.line(1.0, f) / (2.0 * PI * f * s.ohms * s.farads).hypot(1.0)
+    }
+
+    /// A track on the solder side is found there, however many layers the board has.
+    #[test]
+    fn the_last_layer_is_the_solder_side() {
+        let field = |layers: u8| {
+            let mut d = design("use passive\ndevice T { net GND ground; net S; a: Res(1k); b: Res(1k); S -- a -- GND; S -- b -- GND }");
+            d.board.layers = layers;
+            // As far apart as the outer layers of the build with four are.
+            d.board.thickness_mm = 0.2104 + 1.065 + 0.2104;
+            let mut l = Layout::default();
+            put(&d, &mut l, &[("a", 10.0, 20.0, 0.0), ("b", 40.0, 20.0, 0.0)]);
+            let net = net(&d, "S");
+            l.tracks.push(Track { net, layer: Copper(layers - 1), width_mm: 0.25, from: (10.0, 20.0), to: (40.0, 20.0) });
+            let ends: Vec<_> = d.pins_on(net).map(|(r, _)| r).collect();
+            format!("{:?}", Returns::new(&d, &l).of(net, &ends))
+        };
+        assert_eq!(field(2), field(4));
+    }
+
+    /// A track 60 mm long above the middle of a plane: the loop is as high as the laminate between
+    /// them, 0.2104 mm to the first layer inside, and what the plane adds is M. Leone's formula.
+    #[test]
+    fn a_plane_inside_is_the_way_back() {
+        for (layers, plane, gap) in [(2, 1, 1.6), (4, 1, 0.2104), (4, 2, 1.2754)] {
+            let mut d = design("use passive\ndevice T { net GND ground; net S; a: Res(1k); b: Res(1k); S -- a -- GND; S -- b -- GND }");
+            (d.board.layers, d.board.width_mm, d.board.height_mm) = (layers, 100.0, 60.0);
+            let mut l = Layout::default();
+            put(&d, &mut l, &[("a", 20.0, 30.0, 0.0), ("b", 80.0, 30.0, 0.0)]);
+            let s = net(&d, "S");
+            let ends: Vec<_> = d.pins_on(s).map(|(r, _)| r).collect();
+            let placed = l.clone();
+            let at = |r: &PinRef, pin| {
+                let part = placed.placement(r.part).unwrap();
+                let pad = d.footprint(r.part).pads.iter().find(|p| d.pad_pin(r.part, p) == Some(PinRef { pin, ..*r })).unwrap();
+                let b = nihilo_geom::place::pad(part, pad).bounds();
+                ((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0)
+            };
+            let [from, to] = [&ends[0], &ends[1]].map(|r| at(r, r.pin));
+            // Both ground pads go down to the plane.
+            for r in &ends {
+                let (x_mm, y_mm) = at(r, 1 - r.pin);
+                l.vias.push(Via { net: d.ground, x_mm, y_mm, drill_mm: 0.3, diameter_mm: 0.6 });
+            }
+            l.tracks.push(Track { net: s, layer: Copper(0), width_mm: 0.25, from, to });
+            l.pours.push(Pour { net: d.ground, layer: Copper(plane), polygons: vec![rectangle(0.0, 0.0, 100.0, 60.0)] });
+            let c = Returns::new(&d, &l).of(s, &ends);
+            let long = (to.0 - from.0).abs() * 1e-3;
+            let henry = MU0 / PI * gap * 1e-3 * long / 60e-3;
+            println!("{layers} {plane}: {c:?}, {:.3e} m2, {henry:.3e} H", gap * 1e-3 * long);
+            // The rings of the two vias are ground, too, in the layer between.
+            assert!((c.height / gap - 1.0).abs() < 0.02);
+            for (ours, exact) in [(c.area, gap * 1e-3 * long), (c.lift, gap * 1e-3 * long), (c.henry, henry)] {
+                assert!((ours / exact - 1.0).abs() < 0.08, "{ours:e} {exact:e}");
+            }
+        }
     }
 
     /// NEC2, a full-wave program for wires, tests/antenna.py: random tracks above boards
@@ -351,8 +407,8 @@ mod tests {
     fn envelope_of_a_trapezoid() {
         let (hertz, ramp) = (10e6, 5e-9);
         let signal = Signal { net: 0, volts: 3.3, amps: 0.0, edges: 2.0 * hertz, ramp };
-        let course = Course { area: 0.0, length: 0.05, henry: 0.0, lift: 0.0, ends: ((0.0, 0.0), (0.0, 0.0)) };
-        let board = (0.05, 0.04, 0.0016);
+        let course = Course { area: 0.0, length: 0.05, henry: 0.0, lift: 0.0, height: 1.6, ends: ((0.0, 0.0), (0.0, 0.0)) };
+        let board = (0.05, 0.04);
         let source = Source { signal, farads: 0.0, ohms: USUAL_OHMS, course, track_mm: 0.25, leaves: None, shares: None, board };
         let wave = |t: f64| {
             let t = t.rem_euclid(1.0 / hertz);

@@ -1,0 +1,44 @@
+use passive
+use monitor/tlv803
+use world/bench-supply
+
+device Tlv803Test {
+    net V3V3 3.3V
+    net V5 5V
+    net GND ground
+    net RESET
+
+    dut: Tlv803s
+    dut.VDD -- V3V3
+    dut.GND -- GND
+    dut.RESET -- RESET
+    V5 -- up: Res(10k) -- RESET
+
+    harness {
+        bench: BenchSupply
+        bench.P -- V3V3
+        bench.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+    }
+}
+
+// Pulled up to another supply than the one it watches.
+scenario start for 500ms {
+    set bench.volts 0V
+    set five.volts 5V
+    at 10ms set bench.volts 3.3V over 100ms
+    expect volts RESET 0V..0.4V to 300ms
+    expect volts RESET 4.9V..5.1V from 312ms
+}
+
+scenario dips for 900ms {
+    set bench.volts 3.3V
+    set five.volts 5V
+    at 300ms pulse bench.volts 3.0V for 1ms
+    at 400ms pulse bench.volts 2.9V for 1ms
+    expect volts RESET 4.9V..5.1V from 210ms to 399ms
+    expect volts RESET 0V..0.4V from 401ms to 600ms
+    expect volts RESET 4.9V..5.1V from 605ms
+}

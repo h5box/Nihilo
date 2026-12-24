@@ -9,8 +9,8 @@ use std::fmt::Write;
 
 /// Protection conducts this far below ground and above the supply, V.
 const GUARD_VOLTS: f64 = 0.65;
-const DRIVE_OHMS: f64 = 40.0;
-const PULL_OHMS: f64 = 45e3;
+pub(crate) const DRIVE_OHMS: f64 = 40.0;
+pub(crate) const PULL_OHMS: f64 = 45e3;
 /// Share of the nominal voltage from which on a supply is there.
 const STEADY: f64 = 0.9;
 /// Lowest resistance of anything, ohms.

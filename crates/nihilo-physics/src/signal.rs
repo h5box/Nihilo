@@ -101,15 +101,17 @@ fn role(d: &Design, r: PinRef) -> Option<(Interface, &str)> {
     all.find_map(|f| f.pins.iter().find(|(_, pin)| *pin == r.pin).map(|(role, _)| (f.interface, role.as_str())))
 }
 
+fn flow(d: &Design, r: PinRef) -> Option<Flow> {
+    role(d, r).and_then(|(i, role)| i.flow(role))
+}
+
 fn listens(d: &Design, r: PinRef) -> bool {
-    !matches!(role(d, r), Some((Interface::Output | Interface::Pwm | Interface::Adc, _) | (Interface::Uart, "tx")))
+    !matches!(flow(d, r), Some(Flow::Drives | Flow::Analog))
 }
 
 fn talks(d: &Design, r: PinRef) -> bool {
     let kind = d.def(r.part).pins[r.pin].kind;
-    kind.is_digital()
-        && kind != PinKind::Input
-        && !matches!(role(d, r), Some((Interface::Input | Interface::Adc, _) | (Interface::Uart, "rx")))
+    kind.is_digital() && kind != PinKind::Input && !matches!(flow(d, r), Some(Flow::Reads | Flow::Analog))
 }
 
 /// A signal as a source of radiation: the worst of what the runs have shown.
@@ -158,7 +160,7 @@ fn lag(d: &Design, net: NetId, ohms: f64) -> f64 {
 /// for nets that have none. Resistors and transistors pass them on.
 fn bursts(d: &Design, links: &[Link]) -> Vec<f64> {
     let own = |net: NetId| {
-        let busy = |r: PinRef| matches!(role(d, r), Some((Interface::Uart | Interface::I2c | Interface::Swio, _)));
+        let busy = |r: PinRef| role(d, r).is_some_and(|(i, _)| i.is_serial());
         let clock = bus_of(d, net).and_then(|b| b.hertz).unwrap_or(0.0);
         if d.pins_on(net).any(|(r, _)| busy(r)) { TALKING.max(2.0 * clock) } else { 0.0 }
     };

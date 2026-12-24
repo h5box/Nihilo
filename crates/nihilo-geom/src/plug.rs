@@ -3,7 +3,7 @@
 //! from needing the same one.
 
 use crate::Point;
-use nihilo_ir::{Design, Layer, Opening, OpeningKind, PartId, Placement, Side};
+use nihilo_ir::{Design, Face, Opening, OpeningKind, PartId, Placement, Side};
 
 /// How a plug gets to its socket.
 #[derive(Clone, Copy, Debug)]
@@ -107,7 +107,7 @@ pub fn faces(d: &Design, at: &Placement) -> Option<Side> {
 pub fn way(d: &Design, at: &Placement, o: &Opening) -> Option<Way> {
     let side = side(direction(d, at, o)?)?;
     let (middle, mouth) = local(d, side, at.apply((o.at_mm.0, o.at_mm.1)));
-    let z = |height: f64| if at.layer == Layer::Bottom { -d.board.thickness_mm - height } else { height };
+    let z = |height: f64| if at.face == Face::Bottom { -d.board.thickness_mm - height } else { height };
     let (a, b) = (z(o.at_mm.2 - o.size_mm.1 / 2.0), z(o.at_mm.2 + o.size_mm.1 / 2.0));
     let half = o.size_mm.0 / 2.0;
     Some(Way { part: at.part, side, along: (middle - half, middle + half), mouth, z: (a.min(b), a.max(b)) })
