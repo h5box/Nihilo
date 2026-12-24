@@ -574,7 +574,7 @@ fn headers_are_explained_by_name() {
         }
     }
     // Drivers keep this one to themselves.
-    assert_eq!(codes(&nihilo(&dir.0, &["explain", "font8x8.h"])), ["E010"]);
+    assert_eq!(codes(&nihilo(&dir.0, &["explain", "irq.h"])), ["E010"]);
 
     let v = nihilo(&dir.0, &["explain", "board.h"]);
     assert_eq!(codes(&v), ["E001"]);
