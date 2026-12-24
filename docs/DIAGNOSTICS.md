@@ -823,6 +823,9 @@ Supplies that a scenario sets have the highest voltage that any scenario gives t
   hundredth are estimates of ours and no rule of any standard. A rail that jumps when a short on it opens can take the gate of a
   P channel along.
 - A note: the highest voltage that the net had. If it was as low before the button was pressed, the message says that this shows nothing.
+  Else it says what happens once the button is let go of: the net comes back by itself while all pins are low, it comes back if
+  firmware wants it, or it stays off. A button that locks holds a net off that would come back; one that springs back does not, and
+  then only a circuit that stays off keeps the machine still. Whether it locks stands in no source, so this is no warning.
 
 J023 is the same thing seen in a scenario that presses the button.
 

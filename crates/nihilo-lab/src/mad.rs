@@ -394,10 +394,20 @@ fn pressed(stand: &Stand, mad: &Mad, stop: StopId, cancel: &AtomicBool, seconds:
         fed.extend(doubtful.iter().zip(&nets).filter(|(_, n)| n.beyond.is_some()).map(|((net, _), _)| *net));
         loaded = Some(rest);
     }
+    // Nobody presses any more: first the pins rest, then they move all together.
+    run.back(&rest)?;
+    run.s.stimulus(None, button, "pressed", 0.0, 0.0)?;
+    let itself = run.round(&[(Pattern::All(Does::Low), halt.within.max(LONG))], &cuts, 1, 0)?;
+    let moved = run.round(&all[..TOGETHER], &cuts, 0, 0)?;
+    let let_go = |i: usize| match (itself.nets[i].beyond, moved.nets[i].beyond) {
+        (Some(_), _) => LetGo::Itself,
+        (None, Some(_)) => LetGo::Firmware,
+        (None, None) => LetGo::Off,
+    };
     let mut found = Vec::new();
     for (i, cut) in halt.cuts.iter().enumerate() {
         let (net, seen) = (m.net_name(cut.unit, cut.net), &after.nets[i]);
-        let data = json!({ "net": net, "stop": halt.name, "low": seen.low, "high": seen.high, "before": [before.nets[i].low, before.nets[i].high], "untouched": untouched });
+        let data = json!({ "net": net, "stop": halt.name, "low": seen.low, "high": seen.high, "before": [before.nets[i].low, before.nets[i].high], "let_go": let_go(i).word(), "untouched": untouched });
         let finding = if let Some((first, worst)) = seen.beyond {
             let strong = fed.contains(&cuts[i].0);
             let rest = loaded.as_ref().filter(|_| strong).unwrap_or(&rest);
@@ -416,7 +426,7 @@ fn pressed(stand: &Stand, mad: &Mad, stop: StopId, cancel: &AtomicBool, seconds:
         } else {
             let (low, high) = (before.nets[i].low, before.nets[i].high);
             let alive_before = !cut.range.contains(low) || !cut.range.contains(high);
-            dead(&halt.name, &net, seen, alive_before, (before.ran.union(&after.ran).count(), count))
+            dead(&halt.name, &net, seen, alive_before, (before.ran.union(&after.ran).count(), count), let_go(i))
         };
         found.push(finding.at_opt(halt.origin.as_ref()).about(net).data(data));
     }
@@ -539,16 +549,37 @@ fn pieces(stop: &str, net: &str, range: Range, v: f64, parts: &[String]) -> Diag
     Diag::error("J025", text).help(help)
 }
 
+/// What brings a net back once nobody presses any more.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum LetGo {
+    Itself,
+    Firmware,
+    Off,
+}
+
+impl LetGo {
+    fn word(self) -> &'static str {
+        match self {
+            LetGo::Itself => "comes back by itself",
+            LetGo::Firmware => "comes back if firmware wants it",
+            LetGo::Off => "stays off",
+        }
+    }
+}
+
 /// `ran`: so many controllers of so many ran at all.
-fn dead(stop: &str, net: &str, seen: &Extremes, alive_before: bool, ran: (usize, usize)) -> Diag {
+fn dead(stop: &str, net: &str, seen: &Extremes, alive_before: bool, ran: (usize, usize), let_go: LetGo) -> Diag {
     let whose = match ran {
         (_, 0) => "in a machine without firmware".to_string(),
         (n, all) if n == all => "whatever the pins of all controllers do".to_string(),
         (n, all) => format!("whatever the pins of {n} of {all} controllers do; the others never ran"),
     };
-    let nothing = if alive_before { "" } else { "; it was within that before, too, so this shows nothing" };
+    let more = match alive_before {
+        true => format!("; once the button is let go of, it {}", let_go.word()),
+        false => "; it was within that before, too, so this shows nothing".into(),
+    };
     let most = if seen.high.abs() >= seen.low.abs() { seen.high } else { seen.low };
-    Diag::note("J025", format!("after `{stop}` {net} has at most {}, {whose}{nothing}", volts(most)))
+    Diag::note("J025", format!("after `{stop}` {net} has at most {}, {whose}{more}", volts(most)))
 }
 
 /// "b/mcu.PC1 at 25 kHz with all other pins low"

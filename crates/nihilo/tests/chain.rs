@@ -192,7 +192,7 @@ fn a_machine_is_packed_with_all_its_devices() {
     assert_ne!(read("firmware/tip.bin"), read("devices/tip/firmware/lever-tip.bin"));
     assert!(text("order.md").contains("| tip | `firmware/tip.bin` | NUMBER=7 |"), "{}", text("order.md"));
     assert!(text("order.md").contains("- `touched` passed\n- `falls` passed\n"), "{}", text("order.md"));
-    let pressed = ["\n## The stops\n", "- after `held` tip/KEY has at most ", "mV, whatever the pins of all controllers do\n"];
+    let pressed = ["\n## The stops\n", "- after `held` tip/KEY has at most ", "mV, whatever the pins of all controllers do; "];
     assert!(pressed.iter().all(|x| text("order.md").contains(x)), "{}", text("order.md"));
     assert!(text("order.md").contains("- on `tip` set `touch` ("), "{}", text("order.md"));
     let cables = text("cables.csv");

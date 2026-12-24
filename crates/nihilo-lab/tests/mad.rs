@@ -142,8 +142,34 @@ fn a_line_that_the_button_opens() {
     let r = attacked(&machine("good", "", "L"), &[]);
     let (verdict, said) = halt(&r);
     assert_eq!((verdict, said.len(), said[0].severity), (Verdict::Unharmed, 1, Severity::Note));
-    assert!(said[0].message.ends_with(", whatever the pins of all controllers do"), "{}", said[0].message);
+    assert!(said[0].message.contains(", whatever the pins of all controllers do"), "{}", said[0].message);
     assert!(said[0].data["high"].as_f64().unwrap() < 0.05 && said[0].data["before"][1].as_f64().unwrap() > 4.9);
+}
+
+/// The contact in the line: a pin has to be high again. With a pull-up there: it comes back alone. And a switch that holds
+/// itself on through the button stays off.
+#[test]
+fn a_button_that_is_let_go_of() {
+    let told = |root: &Path| {
+        let r = attacked(root, &[]);
+        let (verdict, said) = halt(&r);
+        assert_eq!(verdict, Verdict::Unharmed, "{}", said[0].message);
+        (said[0].data["let_go"].as_str().unwrap().to_string(), said[0].message.clone())
+    };
+    let (what, message) = told(&machine("line", "", "L"));
+    assert_eq!(what, "comes back if firmware wants it");
+    assert!(message.ends_with("; once the button is let go of, it comes back if firmware wants it"), "{message}");
+    // A pull-up at the far end of the line does what the pin did.
+    assert_eq!(told(&machine("pulled", "V5 -- r8: Res(1k) -- plug.L", "L")).0, "comes back by itself");
+    // What is switched on feeds the line itself. The kick of a capacitor starts it when the supply comes, and nothing after that.
+    let root = machine("holds", "V5 -- c9: Cap(100nF) -- q2.G", "L");
+    let board = root.join("board/hw/main.nhl");
+    let text = std::fs::read_to_string(&board).unwrap();
+    assert!(text.contains("mcu.out(on) -- r2"));
+    std::fs::write(&board, text.replace("mcu.out(on) -- r2", "OUT -- r2")).unwrap();
+    let (what, message) = told(&root);
+    assert_eq!(what, "stays off", "{message}");
+    assert!(message.ends_with("it stays off"), "{message}");
 }
 
 /// 10k from a pin of the other board that is meant to see whether the button is pressed, against 100k that hold the gate.
