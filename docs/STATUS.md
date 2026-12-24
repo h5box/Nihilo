@@ -250,8 +250,8 @@ that out: see on the first boards by how much.
 ## Brushless joints
 
 `firmware/foc` is a library for firmware that nobody has run on a chip or with a motor. It closes its loops
-in tests around a motor that is calculated, with an average bridge. What that leaves out stands
-with the documents in the repository of Nihilo, at the end of the one about joints.
+in tests around a motor that is calculated, with an average bridge. What that leaves out stands at the
+end of the document about the joint in the repository of Nihilo.
 
 ## The page for people
 
