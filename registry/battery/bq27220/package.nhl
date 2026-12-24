@@ -44,18 +44,19 @@ part Bq27220 {
         price 0.4054USD from 100; price 0.3477USD from 500; price 0.3362USD from 1000
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq27220.pdf"
     }
-    // The maker's land pattern: nine balls 0.5 mm apart. The one in the middle needs a via in its pad, or
+    // The maker's land pattern: nine balls 0.5 mm apart; its pads of 0.245 mm are made
+    // 0.25 mm here, the least that the factory promises without gold. The one in the middle needs a via in its pad, or
     // finer tracks than usual.
     footprint "DSBGA-9" {
-        pad A1 circle 0.245mm x 0.245mm at -0.5mm 0.5mm
-        pad A2 circle 0.245mm x 0.245mm at 0mm 0.5mm
-        pad A3 circle 0.245mm x 0.245mm at 0.5mm 0.5mm
-        pad B1 circle 0.245mm x 0.245mm at -0.5mm 0mm
-        pad B2 circle 0.245mm x 0.245mm at 0mm 0mm
-        pad B3 circle 0.245mm x 0.245mm at 0.5mm 0mm
-        pad C1 circle 0.245mm x 0.245mm at -0.5mm -0.5mm
-        pad C2 circle 0.245mm x 0.245mm at 0mm -0.5mm
-        pad C3 circle 0.245mm x 0.245mm at 0.5mm -0.5mm
+        pad A1 circle 0.25mm x 0.25mm at -0.5mm 0.5mm
+        pad A2 circle 0.25mm x 0.25mm at 0mm 0.5mm
+        pad A3 circle 0.25mm x 0.25mm at 0.5mm 0.5mm
+        pad B1 circle 0.25mm x 0.25mm at -0.5mm 0mm
+        pad B2 circle 0.25mm x 0.25mm at 0mm 0mm
+        pad B3 circle 0.25mm x 0.25mm at 0.5mm 0mm
+        pad C1 circle 0.25mm x 0.25mm at -0.5mm -0.5mm
+        pad C2 circle 0.25mm x 0.25mm at 0mm -0.5mm
+        pad C3 circle 0.25mm x 0.25mm at 0.5mm -0.5mm
         pin1 -0.95mm 0.95mm
     }
     body 1.58mm x 1.62mm x 0.625mm color "#202020"

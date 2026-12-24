@@ -11,3 +11,5 @@ Tlv62569,amps,,,2A,4
 Tlv62569,theta-ja,,,188.2C/W,4
 Tlv62569,junction,,-40C,125C,4
 Tlv62569,esd-hbm,,,2kV,4
+# SW for less than 10 ns; otherwise -0.3 V to VIN + 0.3 V.
+Tlv62569,absolute,SW,-3V,9V,3

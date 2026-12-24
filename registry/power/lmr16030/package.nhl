@@ -40,7 +40,7 @@ part Lmr16030 {
         resistor boot BOOT SW ohms 1Mohm
     }
     behavior "buck.c" { symbol buck; supply VIN on 4V off 3.715V }
-    rating { amps 3A; theta-ja 42.5C/W; junction -40C..150C; esd-hbm 2kV }
+    rating { amps 3A; theta-ja 42.5C/W; theta-jb 3.8C/W; junction -40C..150C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "LMR16030PDDAR"; lcsc "C90665"
         cpl 270deg

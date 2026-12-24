@@ -13,3 +13,8 @@ Xl150950,theta-ja,,,100C/W,5
 Xl150950,junction,,-40C,125C,5
 Xl150950,ambient,,-40C,85C,4
 Xl150950,esd-hbm,,,2kV,5
+# FEEDBACK, ON_OFF and OUTPUT: up to the input, which bears 45 V.
+Xl150950,absolute,FEEDBACK ON_OFF,-0.3V,-,5
+Xl150950,over-supply,FEEDBACK ON_OFF,,0V,5
+# The document allows OUTPUT -0.3 V; the diode that it asks for pulls it to -0.5 V.
+Xl150950,absolute,OUTPUT,,,-

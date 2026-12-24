@@ -18,10 +18,10 @@ part Lm317 {
     pin 3 VIN power-in operating 4.25V..40V
     need decoupling VIN 100nF within 6mm
     model { ldo reg VIN made ADJ VIN volts 1.25V dropout_volts 1.5V dropout_ohms 0.35ohm limit 2.2A iq 50uA out_ohms 1.3mohm line 0.0001; resistor lead made VOUT ohms 2mohm }
-    rating { amps 1.5A; watts 0.97W; theta-ja 103C/W; junction -40C..125C; ambient -40C..85C }
+    rating { amps 1.5A; watts 0.97W; theta-ja 103C/W; theta-jb 12C/W; junction -40C..125C; ambient -40C..85C }
     source {
         maker "UTC"; mpn "LM317AG-TN3-R"; lcsc "C75510"
-        cpl 0deg
+        cpl 0deg at -0.88mm 0mm
         price 0.2155USD from 5; price 0.1721USD from 50; price 0.1535USD from 150
         price 0.1303USD from 500; price 0.1164USD from 2500; price 0.1102USD from 5000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/403eebc816c5445dbecaf518385ec6c4.pdf"

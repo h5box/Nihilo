@@ -16,3 +16,5 @@ Tps54202,amps,,,2A,1
 Tps54202,theta-ja,,,89.2C/W,4
 Tps54202,junction,,-40C,125C,4
 Tps54202,esd-hbm,,,4kV,4
+# BOOT: SW + 7 V, so 37 V.
+Tps54202,absolute,BOOT,,,-

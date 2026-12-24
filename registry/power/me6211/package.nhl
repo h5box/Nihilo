@@ -23,7 +23,7 @@ part Me6211c33 {
     rating { amps 500mA; watts 0.3W; theta-ja 333C/W; junction -40C..125C; ambient -40C..85C }
     source {
         maker "MICRONE"; mpn "ME6211C33M5G-N"; lcsc "C82942"
-        cpl 180deg
+        cpl 270deg
         price 0.0542USD from 10; price 0.0424USD from 100; price 0.0363USD from 300
         price 0.0313USD from 3000; price 0.0295USD from 6000; price 0.0284USD from 9000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/d15331d096a848ac81a26b001a32d4e3.pdf"

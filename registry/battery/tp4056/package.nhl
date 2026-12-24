@@ -31,6 +31,7 @@ part Tp4056 {
         load leak BAT GND amps 2.5uA volts_min 0.5V
     }
     behavior "tp4056.c" { symbol tp4056; supply VCC on 3.7V off 3.5V }
+    // The document has no resistance from the chip to the pad below, so heat is computed too high.
     rating { amps 1A; theta-ja 85C/W; junction -40C..145C; ambient -40C..85C }
     source {
         maker "Top Power ASIC"; mpn "TP4056-42-ESOP8"; lcsc "C16581"

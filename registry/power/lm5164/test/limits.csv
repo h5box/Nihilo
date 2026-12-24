@@ -11,10 +11,11 @@ Lm5164,absolute,EN,-0.3V,100V,4
 Lm5164,absolute,FB,-0.3V,5.5V,4
 Lm5164,absolute,RON,-0.3V,5.5V,4
 Lm5164,absolute,BST,-0.3V,105.5V,4
-Lm5164,absolute,SW,-1.5V,100V,4
 Lm5164,absolute,PGOOD,-0.3V,14V,4
 Lm5164,operating,VIN,6V,100V,4
 Lm5164,amps,,,1.25A,4
 Lm5164,theta-ja,,,41.1C/W,5
 Lm5164,junction,,-40C,150C,4
 Lm5164,esd-hbm,,,2kV,4
+# SW: -1.5 V, for 20 ns -3 V.
+Lm5164,absolute,SW,-3V,100V,4

@@ -7,6 +7,7 @@ part Ap2112k33 {
     brief "AP2112K-3.3, 3.3 V, 600 mA, SOT-23-5"
     pin 1 VIN power-in operating 2.5V..6V absolute -0.3V..6.5V
     pin 2 GND ground
+    // The document has no absolute limit of EN: that of the supply is an estimate.
     // On above 1.5 V, off below 0.4 V; pulled down by 3 Mohm inside.
     pin 3 EN input vih 1.5V vil 0.4V absolute -0.3V..6.5V required
     pin 4 NC no-connect

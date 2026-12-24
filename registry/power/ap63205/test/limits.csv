@@ -10,6 +10,11 @@ Ap63205,absolute,EN,-0.3V,35.0V,4
 Ap63205,operating,VIN,3.8V,32V,4
 Ap63205,amps,,,2A,1
 Ap63205,theta-ja,,,89C/W,4
-Ap63205,junction,,,160C,4
 Ap63205,ambient,,-40C,85C,4
 Ap63205,esd-hbm,,,2kV,4
+# The table has no lower end of the junction.
+Ap63205,junction,,-,160C,4
+# The upper end of SW is VIN + 0.3 V, that of BST is SW + 6 V: 35 V and 41 V follow from them.
+Ap63205,absolute,SW,-1V,-,4
+Ap63205,over-supply,SW,,0.3V,4
+Ap63205,absolute,BST,,,-

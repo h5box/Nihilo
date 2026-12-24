@@ -4,7 +4,6 @@
 part,what,pin,low,high,page
 Tps54560b,absolute,VIN,-0.3V,65V,4
 Tps54560b,absolute,EN,-0.3V,8.4V,4
-Tps54560b,absolute,BOOT,,73V,4
 Tps54560b,absolute,FB,-0.3V,3V,4
 Tps54560b,absolute,COMP,-0.3V,3V,4
 Tps54560b,absolute,RT_CLK,-0.3V,3.6V,4
@@ -14,3 +13,4 @@ Tps54560b,amps,,,5A,4
 Tps54560b,theta-ja,,,42C/W,4
 Tps54560b,junction,,-40C,150C,4
 Tps54560b,esd-hbm,,,2kV,4
+Tps54560b,absolute,BOOT,-,73V,4

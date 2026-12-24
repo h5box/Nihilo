@@ -18,3 +18,11 @@ Lmr33630,amps,,,3A,5
 Lmr33630,theta-ja,,,42.9C/W,6
 Lmr33630,junction,,-40C,125C,6
 Lmr33630,esd-hbm,,,2.5kV,5
+# SW for less than 100 ns; otherwise -0.3 V to VIN + 0.3 V.
+Lmr33630,absolute,SW,-3.5V,38V,5
+# EN has no number above, only VIN + 0.3 V; VIN bears 38 V.
+Lmr33630,absolute,EN,-0.3V,-,5
+Lmr33630,over-supply,EN,,0.3V,5
+# BOOT: SW + 5.5 V, so 43.5 V.
+Lmr33630,absolute,BOOT,,,-
+Lmr33630,operating,VCC,,,-

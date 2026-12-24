@@ -9,6 +9,7 @@ Mt3608l,absolute,FB,-0.3V,6V,2
 Mt3608l,absolute,SW,-0.3V,22V,2
 Mt3608l,operating,VIN,2.2V,16V,3
 Mt3608l,theta-ja,,,250C/W,2
-Mt3608l,junction,,,160C,2
 Mt3608l,ambient,,-40C,85C,2
 Mt3608l,esd-hbm,,,2kV,2
+# The table has no lower end of the junction.
+Mt3608l,junction,,-,160C,2

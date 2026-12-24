@@ -39,7 +39,7 @@ part Lm5164 {
         resistor boot BST SW ohms 1Mohm
     }
     behavior "buck.c" { symbol buck; supply VIN on 5.5V off 5V }
-    rating { amps 1.25A; theta-ja 41.1C/W; junction -40C..150C; esd-hbm 2kV }
+    rating { amps 1.25A; theta-ja 41.1C/W; theta-jb 2.4C/W; junction -40C..150C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "LM5164DDAR"; lcsc "C477928"
         cpl 270deg

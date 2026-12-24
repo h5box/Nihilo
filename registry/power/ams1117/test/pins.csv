@@ -1,4 +1,4 @@
-# AMS, AMS1117 datasheet, page 2; the 1.8 V part after the same table
+# AMS, AMS1117 datasheet, page 2; all versions have the same table
 part,pad,name,kind
 Ams1117_33,1,Ground,ground
 Ams1117_33,2,VOUT,power-out

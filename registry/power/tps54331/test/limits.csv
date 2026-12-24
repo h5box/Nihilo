@@ -4,7 +4,6 @@
 part,what,pin,low,high,page
 Tps54331,absolute,VIN,-0.3V,30V,2
 Tps54331,absolute,EN,-0.3V,5V,2
-Tps54331,absolute,BOOT,,38V,2
 Tps54331,absolute,VSENSE,-0.3V,3V,2
 Tps54331,absolute,COMP,-0.3V,3V,2
 Tps54331,absolute,SS,-0.3V,3V,2
@@ -14,3 +13,4 @@ Tps54331,amps,,,3A,1
 Tps54331,theta-ja,,,100C/W,2
 Tps54331,junction,,-40C,150C,3
 Tps54331,esd-hbm,,,2kV,2
+Tps54331,absolute,BOOT,-,38V,2

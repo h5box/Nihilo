@@ -13,3 +13,5 @@ Tps5430,amps,,,3A,1
 Tps5430,theta-ja,,,42.3C/W,5
 Tps5430,junction,,-40C,125C,4
 Tps5430,esd-hbm,,,2kV,4
+# BOOT: PH + 10 V, so 50 V.
+Tps5430,absolute,BOOT,,,-

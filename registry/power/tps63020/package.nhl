@@ -41,7 +41,7 @@ part Tps63020 {
         load held VOUT PGND amps 0A volts_min 0.5V
     }
     behavior "buckboost.c" { symbol buckboost; supply VINA on 1.8V off 1.5V }
-    rating { amps 3A; theta-ja 41.8C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 3kV }
+    rating { amps 3A; theta-ja 41.8C/W; theta-jb 3.6C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 3kV }
     source {
         maker "Texas Instruments"; mpn "TPS63020DSJR"; lcsc "C15483"
         cpl 270deg

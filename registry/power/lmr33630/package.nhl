@@ -36,7 +36,7 @@ part Lmr33630 {
         resistor boot BOOT SW ohms 1Mohm
     }
     behavior "buck.c" { symbol buck; supply VIN on 3.6V off 3V }
-    rating { amps 3A; theta-ja 42.9C/W; junction -40C..125C; esd-hbm 2.5kV }
+    rating { amps 3A; theta-ja 42.9C/W; theta-jb 4.3C/W; junction -40C..125C; esd-hbm 2.5kV }
     source {
         maker "Texas Instruments"; mpn "LMR33630ADDAR"; lcsc "C841384"
         cpl 270deg

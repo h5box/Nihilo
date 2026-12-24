@@ -10,9 +10,10 @@ Tps563201,absolute,VIN,-0.3V,19V,3
 Tps563201,absolute,EN,-0.3V,19V,3
 Tps563201,absolute,VBST,-0.3V,25V,3
 Tps563201,absolute,VFB,-0.3V,6.5V,3
-Tps563201,absolute,SW,-2V,19V,3
 Tps563201,operating,VIN,4.5V,17V,4
 Tps563201,amps,,,3A,1
 Tps563201,theta-ja,,,92.6C/W,4
 Tps563201,junction,,-40C,125C,4
 Tps563201,esd-hbm,,,3kV,3
+# SW for 10 ns; otherwise -2 V to 19 V.
+Tps563201,absolute,SW,-3.5V,21V,3
