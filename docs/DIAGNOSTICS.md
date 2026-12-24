@@ -699,6 +699,9 @@ device says on its console. What parts, and the world around the device, remarke
 scenario stands with the first expectation it broke, and often is the reason. Change the
 expectation only when it is wrong, and say so.
 
+When the firmware has driven pins high to which nothing is connected, the first broken promise of a run names them:
+the wire is missing, or the program uses another pin than the device.
+
 ### S002 - A part reports a fault
 
 The model of a part saw something its datasheet forbids: a bus clocked too fast, a

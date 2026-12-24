@@ -95,9 +95,14 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
             let mut broken = missed(d, r, c);
             // Often it is the reason, and once is enough.
             if told.insert(c.node)
-                && let Some(remarks) = r.nodes.get(c.node).and_then(remarks)
+                && let Some(n) = r.nodes.get(c.node)
             {
-                broken.help = broken.help.map(|help| format!("{help}; {remarks}"));
+                if let Some(lost) = into_nowhere(d, n) {
+                    broken.message += &lost;
+                }
+                if let Some(remarks) = remarks(n) {
+                    broken.help = broken.help.map(|help| format!("{help}; {remarks}"));
+                }
             }
             out.push(broken);
         }
@@ -167,6 +172,15 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
         .at_opt(c.span.as_ref())
         .help(help)
         .data(serde_json::json!({ "scenario": r.scenario, "node": c.node, "at": c.at }))
+}
+
+/// Outputs of the firmware that nothing receives.
+fn into_nowhere(d: &Design, n: &NodeReport) -> Option<String> {
+    const MOST: usize = 3;
+    let names: Vec<String> = n.nowhere.iter().take(MOST).map(|p| d.pin_path(*p)).collect();
+    let more = if n.nowhere.len() > MOST { ", .." } else { "" };
+    let leads = if names.len() == 1 { "which leads" } else { "which lead" };
+    (!names.is_empty()).then(|| format!("; the firmware drives {}{more}, {leads} nowhere", names.join(", ")))
 }
 
 /// What parts, and the world around the device, said that is no fault: the first few.

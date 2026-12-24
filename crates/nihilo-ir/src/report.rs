@@ -66,6 +66,9 @@ pub struct NodeReport {
     pub busy: Vec<Vec<f64>>,
     /// Every digital, analog and supply pin of real parts that is on a net.
     pub pins: Vec<PinStress>,
+    /// Pins of controllers which the firmware has driven high and to which nothing is connected.
+    #[serde(default)]
+    pub nowhere: Vec<PinRef>,
     /// Per net, parallel to `Design::nets`.
     pub nets: Vec<NetStress>,
     pub frames: Vec<Frame>,

@@ -215,3 +215,38 @@ fn a_button_that_floats() {
     // A resistor that leads to nothing holds nothing.
     assert_eq!(found("net FAR\n    FAR -- up: Res(10k) -- BTN", "HAL_IN").len(), 1);
 }
+
+/// The first promise that breaks says that the firmware drives a pin without a wire; a pin that is kept low because nobody
+/// uses it is no news.
+#[test]
+fn an_output_that_leads_nowhere() {
+    let source = PRESSED.replace("mcu.in(button) -- BTN", "mcu.out(lamp) -- BTN\n    mcu.out(spare) -- x: Res(1k) -- GND");
+    let source = source.replace("at 20ms press sw for 10ms", "expect volts BTN 3V..3.4V from 40ms\n    expect volts V 1V..2V from 40ms");
+    let mut p = fake::project(&source);
+    p.manifest.device.firmware = vec!["main.c".into()];
+    let main = r#"
+#include "hal.h"
+int main(void) {
+    hal_init();
+    hal_pin_mode(HAL_PC3, HAL_OUT);
+    hal_pin_write(HAL_PC3, true);
+    hal_pin_mode(HAL_PC4, HAL_OUT);
+    hal_pin_write(HAL_PC4, false);
+    for (;;)
+        hal_sleep_ms(1);
+}
+"#;
+    p.overlay.insert("main.c".into(), main.into());
+    let d = fake::compile(&p);
+    let mcu = d.part_by_path("mcu").unwrap();
+    for name in ["PC3", "PC4"] {
+        let pin = d.def(mcu).pins.iter().position(|x| x.name == name).unwrap();
+        assert_eq!(d.parts[mcu].pins[pin], None, "{name} was to be free");
+    }
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let sc = &d.scenarios[0];
+    let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+    let broken: Vec<String> = findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S001").map(|x| x.message).collect();
+    let nowhere: Vec<bool> = broken.iter().map(|m| m.ends_with("; the firmware drives mcu.PC3, which leads nowhere")).collect();
+    assert_eq!(nowhere, [true, false], "{broken:?}");
+}

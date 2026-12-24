@@ -2098,6 +2098,9 @@ static void pulse(nh_part *p, const char *service, int pin, double hertz, double
         return;
     }
     int n = info->first_pin + pin;
+    if (duty > 0) {
+        nh_raises(d, n);
+    }
     nh_time now = nh_time_of(d), period = (nh_time)((double)NH_S / hertz + 0.5);
     nh_train *t = train_of(d, n);
     if (!t) {

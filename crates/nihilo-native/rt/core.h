@@ -305,6 +305,10 @@ void nh_bus_alarm(nh_device *d, int port, nh_time t);
 void nh_put(nh_device *d, int pin, nh_out out);
 /* It has ever driven or pulled its net. */
 bool nh_has_held(nh_device *d, int pin);
+/* It has ever driven its net high, by itself or in a train of pulses. */
+bool nh_has_raised(nh_device *d, int pin);
+/* A train of pulses does so. */
+void nh_raises(nh_device *d, int pin);
 /* A change that the circuit heard of. */
 void nh_disturbed(nh_device *d);
 
