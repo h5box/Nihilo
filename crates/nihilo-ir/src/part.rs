@@ -563,6 +563,39 @@ pub struct MemoryCache {
     pub ways: u32,
 }
 
+/// What the instructions of a RISC-V core take, in cycles without waiting for memory. Those that are
+/// not named here take one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CoreCycles {
+    pub load: u8,
+    /// On top of it if the next instruction needs what was read.
+    pub load_use: u8,
+    pub store: u8,
+    /// The same where neither flash nor RAM is, but the registers of a unit of the chip.
+    pub unit_load: u8,
+    pub unit_store: u8,
+    pub jump: u8,
+    /// One that is taken.
+    pub branch: u8,
+    /// The upper half of a product.
+    pub multiply_high: u8,
+    pub divide: u8,
+    /// A register of the core that the standard knows; those of the maker take one.
+    pub csr: u8,
+}
+
+impl CoreCycles {
+    /// With more, a core would get too far ahead of the rest of its chip.
+    pub const MOST: u8 = 40;
+}
+
+impl Default for CoreCycles {
+    /// Taken for granted where nobody says anything; `rt/nh_cpu.h` compares them with a chip.
+    fn default() -> Self {
+        CoreCycles { load: 2, load_use: 0, store: 2, unit_load: 2, unit_store: 2, jump: 3, branch: 3, multiply_high: 1, divide: 1, csr: 1 }
+    }
+}
+
 fn is_zero(n: &u32) -> bool {
     *n == 0
 }
@@ -596,6 +629,9 @@ pub struct McuInfo {
     /// Only beside `cache`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub data_cache: Option<MemoryCache>,
+    /// Of a RISC-V core, if the package says it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cycles: Option<CoreCycles>,
     /// Files compiled into every firmware for this chip.
     pub startup: Vec<String>,
     pub linker_script: String,

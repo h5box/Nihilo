@@ -323,7 +323,7 @@ impl Round {
         }
         let _ = write!(
             out,
-            "        if ({holds}NH_WORTH({again})) {{\n            nh_wait w = nh_ahead(c, left, {cycles}, {waits});\n            \
+            "        if ({holds}NH_WORTH({again})) {{\n            nh_wait w = nh_ahead(c, left, {cycles}, {waits}, {again});\n            \
              {declared}{body}            NH_SKIP({n}, {cycles}, {waits}, {}, {again})\n",
             u32::from(leave.is_none()),
             again = self.again()

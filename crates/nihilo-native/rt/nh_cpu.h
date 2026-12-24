@@ -122,9 +122,10 @@ static inline uint64_t nh_access(uint32_t address, int bytes) {
 
 /* Costs in cycles, the same for translated and interpreted code:
  *
- *   1  every instruction
- * + 1  a load or store
- * + 2  a taken branch, jal, jalr, mret
+ *   1  every instruction, or what the package of a RISC-V chip says in `cycles`; without that
+ *      a load or store takes 2, a taken branch, jal, jalr and mret 3. A load may take more if
+ *      the instruction behind it needs what was read, and a load or store more if it finds no
+ *      memory but a register of the chip. src/thumb.rs has the tables of Arm's cores
  * + wait  each 4-byte instruction and each taken jump, unless it runs from RAM
  * + fill  in front of an instruction in flash for each line of the cache in which it stands
  *         and that is not there, see nh_core_cache()
@@ -137,7 +138,8 @@ static inline uint64_t nh_access(uint32_t address, int bytes) {
  * An instruction that calls the SoC model pays them after the call, with the wait
  * states that are in force then. One that raises ECALL, EBREAK, ILLEGAL or a
  * MISALIGNED counts as one without access and jump, a BAD_FETCH as one of 2
- * bytes, or as the jump that stands at pc without its access and jump. */
+ * bytes, or as the jump that stands at pc without its access and jump. What a register of the
+ * chip takes longer than the RAM is paid behind the call, too. */
 
 /* With more, a block of translated code would take more than 64 cycles. */
 #define NH_WAIT_MAX 4

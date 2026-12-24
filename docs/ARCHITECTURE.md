@@ -413,7 +413,9 @@ table in `nh_cpu.h`. It does not know which processor it translates for: an
 instruction set (the trait `InstructionSet` in `ops.rs`; `rv32.rs` is the one for RV32 with
 E or I, C, M, Zicsr) turns the bytes at an address into a list of operations - registers
 by number, loads, stores, arithmetic, flags, a guard, jumps, events - and says what classes
-of instructions cost and which registers are the stack pointer and its companions. The rules for such
+of instructions cost and which registers are the stack pointer and its companions. For RISC-V the package gives the numbers (`McuInfo.cycles`): the decoder looks at the instruction behind a load,
+and what a register of the chip takes longer than the RAM is charged where the address is known, at run time.
+A loop that waits learns from the first look ahead how many of its loads go to such registers. The rules for such
 lists stand at the head of `ops.rs`, and `Inst::check` tests them. Code it did not find ahead of time is interpreted by the
 same rules, one instruction at a time: `aot/table.rs` writes the same operations as numbers, for every
 halfword of the image, and `interp.c` carries them out, so there is one decoder for both ways. Code
