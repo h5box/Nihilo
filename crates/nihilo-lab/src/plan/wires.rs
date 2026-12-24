@@ -1,7 +1,7 @@
 //! What the jig can be connected to on this board.
 
 use super::bench::{Bench, Reading, Room, Stand};
-use super::draft::Wires;
+use super::draft::{ToolLines, Wires};
 use super::probes;
 use nihilo_ir::*;
 use nihilo_lang::Project;
@@ -26,7 +26,10 @@ pub fn wires(d: &Design, l: &Layout, f: Option<&Firmware>, notes: &mut Vec<Diag>
     // about a board than what it sends.
     let supplies = wanted.iter().copied().filter(|n| d.nets[*n].kind != NetKind::Signal);
     let speaks = terminal(d).map(|part| lines(d, part)).unwrap_or_default();
-    let first: Vec<NetId> = supplies.chain(f.and_then(|_| program_net(d))).chain(speaks.iter().map(|line| line.0)).collect();
+    let first: Vec<NetId> = supplies
+        .chain(f.and_then(|_| tool_lines(d)).into_iter().flat_map(|l| std::iter::once(l.data).chain(l.clock)))
+        .chain(speaks.iter().map(|line| line.0))
+        .collect();
     let mut nets: Vec<NetId> = probes::probes(d, l, &wanted, &first).into_iter().map(|p| p.net).collect();
     for net in wanted.iter().filter(|n| !nets.contains(n)) {
         let text = format!("no room for a contact on {}: it would stand less than 2.4 mm from another", d.nets[*net].name);
@@ -106,9 +109,8 @@ fn lives(d: &Design, good: &Stand, wires: &Wires, net: NetId) -> Result<bool, Di
     if enough(&mut b)? {
         return Ok(true);
     }
-    let flash = |net| TestAction::Flash { net, image: String::new(), sha256: String::new() };
     match wires.program {
-        Some(pin) if b.step(&flash(pin)) == Reading::Done => enough(&mut b),
+        Some(lines) if b.step(&lines.write(String::new(), String::new())) == Reading::Done => enough(&mut b),
         _ => Ok(false),
     }
 }
@@ -174,24 +176,33 @@ fn serial(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<SerialPor
     Some(SerialPort { tx: *tx, rx: rx.filter(reached), baud })
 }
 
-/// The net through which the chip gets its firmware.
-fn program_net(d: &Design) -> Option<NetId> {
+/// The nets through which the chip gets its firmware.
+fn tool_lines(d: &Design) -> Option<ToolLines> {
     let mcu = d.mcu()?;
     let def = d.def(mcu);
-    let port = def.ports.iter().find(|p| p.interface == Interface::Swio).and_then(|p| p.roles.first()).map(|r| r.1);
+    let net = |pin: usize| d.parts[mcu].pins[pin];
+    let of = |interface| def.ports.iter().find(|p| p.interface == interface);
+    let role = |port: &PortDef, name: &str| port.roles.iter().find(|r| r.0 == name).and_then(|r| net(r.1));
+    if let Some(swd) = of(Interface::Swd) {
+        return Some(ToolLines { data: role(swd, "swdio")?, clock: Some(role(swd, "swclk")?) });
+    }
+    let port = of(Interface::Swio).and_then(|p| p.roles.first()).map(|r| r.1);
     let access = def.needs.iter().find_map(|n| if let Need::Access { pin } = n { Some(*pin) } else { None });
-    port.or(access).and_then(|pin| d.parts[mcu].pins[pin])
+    Some(ToolLines { data: net(port.or(access)?)?, clock: None })
 }
 
-/// The same if a contact reaches it.
-fn program(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<NetId> {
+/// The same if a contact reaches each of them.
+fn program(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<ToolLines> {
     d.mcu()?;
-    let net = program_net(d).filter(|n| nets.contains(n));
-    if net.is_none() {
-        let text = "no contact reaches the programming pin: the jig cannot write the firmware, and nothing that needs it is tested";
-        notes.push(Diag::warning("Q004", text).help("add a test point to it, or order chips that are programmed already"));
+    let lines = tool_lines(d).filter(|l| nets.contains(&l.data) && l.clock.is_none_or(|c| nets.contains(&c)));
+    if lines.is_none() {
+        let two = d.mcu().is_some_and(|m| d.def(m).ports.iter().any(|p| p.interface == Interface::Swd));
+        let what = if two { "both programming pins, SWDIO and SWCLK" } else { "the programming pin" };
+        let text = format!("no contact reaches {what}: the jig cannot write the firmware, and nothing that needs it is tested");
+        let help = format!("add a test point to {}, or order chips that are programmed already", if two { "each" } else { "it" });
+        notes.push(Diag::warning("Q004", text).help(help));
     }
-    net
+    lines
 }
 
 /// A line that one device sends to the next in a scenario with several of them,

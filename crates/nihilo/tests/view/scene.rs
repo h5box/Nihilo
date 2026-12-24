@@ -701,7 +701,10 @@ pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
     ];
     if thinks(d) {
         steps.extend([
-            step("firmware", TestAction::Flash { net: net("mcu.PD1"), image: format!("{}.bin", d.name), sha256: "00".repeat(32) }),
+            step(
+                "firmware",
+                TestAction::Flash { net: net("mcu.PD1"), clock: None, image: format!("{}.bin", d.name), sha256: "00".repeat(32) },
+            ),
             step("greeting", expect(format!("{} {}", d.name, d.version), 2.0)),
             step("sensor", expect("T=".into(), 1.5)),
         ]);

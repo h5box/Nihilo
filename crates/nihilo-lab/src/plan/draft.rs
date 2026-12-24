@@ -47,10 +47,25 @@ pub struct Wires {
     /// A supply may give this much, in amperes.
     pub limit: f64,
     pub serial: Option<SerialPort>,
-    pub program: Option<NetId>,
+    pub program: Option<ToolLines>,
     /// Nets that get a contact before others where there is no room for all, the most
     /// important one first.
     pub first: Vec<NetId>,
+}
+
+/// The nets over which a programming tool talks to the chip.
+#[derive(Clone, Copy, Debug)]
+pub struct ToolLines {
+    /// SWIO, or SWDIO.
+    pub data: NetId,
+    /// SWCLK, if the chip has one.
+    pub clock: Option<NetId>,
+}
+
+impl ToolLines {
+    pub fn write(self, image: String, sha256: String) -> TestAction {
+        TestAction::Flash { net: self.data, clock: self.clock, image, sha256 }
+    }
 }
 
 /// Limit of the supply over what a nominal board takes when it takes most. Chips and
@@ -112,8 +127,8 @@ fn powered(
     let blank = if d.mcu().is_some() { ", chip still empty" } else { "" };
     all.extend(meters(d, wires, blank));
     let written = match (wires.program, f) {
-        (Some(net), Some(f)) => {
-            let flash = TestAction::Flash { net, image: format!("firmware/{}.bin", d.name), sha256: f.sha256.clone() };
+        (Some(lines), Some(f)) => {
+            let flash = lines.write(format!("firmware/{}.bin", d.name), f.sha256.clone());
             let r = b.step(&flash);
             if r != Reading::Done {
                 let text = format!("the jig cannot write the firmware of a good board: {}", r.show(&flash));

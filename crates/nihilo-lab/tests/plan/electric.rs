@@ -138,7 +138,7 @@ fn a_problem_at_the_end_of_the_line() {
         let stand = Stand::new(&p, &d, Some(serial), f.as_ref()).unwrap();
         let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
         b.step(&TestAction::Power { net: net("V3V3"), volts: 3.3, limit_amps: 0.2 });
-        b.step(&TestAction::Flash { net: net("mcu.PD1"), image: String::new(), sha256: String::new() });
+        b.step(&TestAction::Flash { net: net("mcu.PD1"), clock: None, image: String::new(), sha256: String::new() });
         b.step(&TestAction::Expect { text: "T=22".into(), within_seconds: 0.5, numbers: vec![], never: vec!["ERR".into()] })
     };
     assert!(matches!(says(" ERR 7"), Reading::Wrong(why) if why.contains("ERR 7")));
