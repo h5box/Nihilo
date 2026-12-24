@@ -112,9 +112,19 @@ How even a beat of 20 kHz is, in cycles between two calls of `hal_every()`; 4000
 **A second fault, this time in both worlds:** with SCL held low a transfer gives `HAL_ETIMEOUT` after 1.17 s and not after the
 5 ms that the driver means. It counts them with `hal_cycles()`, which stand still in `hal_idle()`.
 
+## Third round: a CAN controller alone, and the signal for lamps
+
+`third/`, 15:13 UTC, `records/third-revision-0.4.txt`.
+
+- **CAN with nobody else on the bus** (TX and RX on one pin): the counter for errors while sending grows by 8 with every attempt, stays at 128,
+  the controller is "error passive", goes on trying for ever and never leaves the bus, as ISO 11898 wants it. In the simulation the
+  controller does not hear its own pin, takes that for wrong bits and leaves the bus: the model leads no pin back to its own unit yet.
+- **`hal_pulses()`**, looked at with SPI2 on the same pin 40 million times a second: 300 and 900 ns of 1250, 400 and 800 of 1250, 250 and
+  600 of 900 are what was asked for, each of them, to one look of 25 ns. 480 pulses take 1 % longer than in the simulation.
+
 `soak/` works for hours: a megabyte of flash read every ten seconds, settings written every five minutes, a beat of 1 kHz counted
 against the clock, a kilobyte echoed after each line. What it finds is written here when it ends.
 
 ## Not asked yet
 
-Lamps at IO8 or IO10, trains of pulses, I2C with a partner, CAN, the converter against a known voltage, the radio, currents, heat.
+Lamps at IO8 or IO10, I2C and CAN with a partner, the converter against a known voltage, the radio, currents, heat.
