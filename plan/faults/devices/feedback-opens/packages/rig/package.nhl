@@ -1,0 +1,11 @@
+package "1.0.0"
+brief "Something that wants 5 V"
+
+part Reader {
+    class harness
+    brief "Card reader at 5 V, 100 mA; its data sheet allows 5.5 V"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    model { resistor r P N ohms 50ohm }
+}
