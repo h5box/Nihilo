@@ -30,7 +30,7 @@ sha256 = "9f9f25bf24d31e51a1621fb8e57f4dc69a8260d62bc07a90f734f7fa2ae1f73c"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "bd7367fba97e1d655c41ba79cd44119c9ebe795895a33b1133b0ad8dac1146ef"
+sha256 = "61ff667510c455ddf37c5f05178f8e7201c3ab771c167509d371d37a1f6f5bbb"
 
 [packages.passive]
 version = "1.0.0"
@@ -66,7 +66,7 @@ sha256 = "39b716be2864011573320350f68a557e287aa44c8a8e3f6a09e5cd693dd43272"
 
 [packages."world/usb-host"]
 version = "1.0.0"
-sha256 = "d38bede2f131a6939953c0cff194fa96fa2ce95e6b5afeeea4aeeef19d0a8402"
+sha256 = "a166e96c680ddbd374e9c7490dfcab331787c2e91ff13513c6596681b929bdaf"
 
 [pins]
 "mcu.bus" = ["PC1", "PC2"]

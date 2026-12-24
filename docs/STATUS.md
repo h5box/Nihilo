@@ -47,13 +47,14 @@ way there:
 
 - Tracks are ideal while the device runs: no resistance, no inductance, no reflections, no
   coupling from one to the next. Each pin adds 2 pF for its share of the trace.
-- A cable has resistance but no inductance. The moment of plugging in shows as more than ten
+- A cable has resistance but no inductance. The moment of plugging in shows as several
   amperes for a few microseconds, while the capacitors behind the plug fill; a real cable makes
   the peak lower and longer.
 - Every part has the temperature of the room. Its own heat does not change what it does.
 - A regulator has no thermal shutdown and no undershoot beyond its output resistance.
 - Capacitors do not age. How a ceramic one shrinks under voltage comes from typical curves.
-- `sim` uses nominal values. Tolerances are varied by `evolve` and `redteam`.
+- `sim` uses nominal values. Tolerances are varied by `evolve` and `redteam`, but not those of
+  diodes, light-emitting diodes and transistors, which are as typical as their package says.
 
 **Processor.** WCH does not publish how long an instruction takes. The simulator counts one
 cycle, one more for an access to memory, two more for a jump, and the wait states of the
@@ -112,6 +113,10 @@ joint that still conducts.
 - Heat, voltage drop, edges and emissions are steady-state estimates.
   docs/PHYSICS.md says how far each of them can be trusted; where a model is coarse it
   warns too early. Passing P005 is no proof of passing a test laboratory.
+- Heat and voltage drop take the current of a whole scenario on average. An alarm that sounds
+  for one second out of five counts with a fifth of its power, even if in the field it sounds
+  until somebody comes. Write a scenario in which it does so from start to end, at the highest
+  `ambient`: only then `P001` sees it.
 - The compiler does not know the laws for selling a device: safety, radio, waste, batteries.
 
 ## Reading boards back

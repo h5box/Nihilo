@@ -186,7 +186,9 @@ For each supply net and for ground: the potential `V` in its copper on both side
 `worst_volts` is the highest voltage at a feeding pin less that at the pin that gets the least.
 A pin that no copper connects with a source loses the whole supply. Pins feed a net when their
 current is negative; if there is none, the output of a regulator does, or the connector by which
-power comes in.
+power comes in, or else the strongest of the transistors, diodes, resistors and inductors that
+lead to a net which is no supply by name. That net itself is not solved: give it a voltage,
+`net SWITCHED 5V`, if it carries much.
 
 The currents are averages over one scenario and add up to zero in every net: what the parts take
 comes out of the regulator or the connector that feeds them. Of all scenarios each net is
