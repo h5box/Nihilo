@@ -44,6 +44,9 @@ pub struct Cycloid {
     /// Where discs slide on rollers and output pins, or these in their seats.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub friction: Option<f64>,
+    /// What turns the crank without a load: seals and grease, Nm.
+    #[serde(default)]
+    pub drag_nm: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub span: Option<Span>,
 }
@@ -396,6 +399,7 @@ mod tests {
             play_mm: 0.1,
             torque_nm: None,
             friction: None,
+            drag_nm: 0.0,
             span: None,
         }
     }

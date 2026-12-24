@@ -14,6 +14,11 @@ brief "Drive of a robot joint: cycloidal gear 15:1 with its housing, for the mot
 // 61800 (10 x 19 x 5) holds the far end of the crank in the output. Threaded inserts M3 sit in
 // holes of 4 mm, M4 in holes of 5.6 mm; both are usual sizes and an estimate until the insert is chosen.
 //
+// Take the 61805 with shields or with seals that do not touch, 2Z or 2RZ. By the formula of SKF ("The SKF model
+// for calculating the frictional moment", table 3) seals that do, 2RS1, hold each of them back with 0.04 to 0.05 Nm, both
+// together with a sixth of what 8 Nm at the output ask of the motor. The same seals in the two 61811 take
+// about 0.4 Nm from the output, which nobody counts here.
+//
 // Printed bores come out smaller by up to 0.3 mm: ream the seats, or print a gauge first.
 //
 // From the back: BackPlate, motor, Crank with Housing around it, disc, CrankCap, disc, Output, Cover. Three screws
@@ -25,11 +30,12 @@ gear Reducer {
     rollers 8mm x 28mm across 80mm
     offset 1.4mm
     discs 2 x 10mm gap 1mm
-    bearing 25mm x 37mm x 7mm rated 4300N        // FAG 61805-2RSR, data sheet of 2022-11-28
+    bearing 25mm x 37mm x 7mm rated 4300N        // FAG 61805, data sheet of 2022-11-28
     outputs 8 x 6mm x 30mm across 54mm
     screws 3 x 3.6mm across 16.5mm
     play 0.05mm
-    friction 0.1                                 // greased steel on nylon: an estimate, measure it
+    // Greased steel on nylon, and two bearings that roll in grease: both an estimate, measure them.
+    friction 0.1 drag 0.02Nm
     torque 8Nm                                   // 20 A into 0.0273 Nm/A, 15:1, if nothing were lost
 }
 
