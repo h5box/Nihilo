@@ -228,7 +228,8 @@ gives its values back within 1 % of the formulas, and the reduced one stays with
 solids agree to 2e-10 m, the links that touch in 400 poses of the SO-101 are the same, holding torques agree to
 1e-14 N m, and 20 000 random poses never ask for more than the hardest one. A brick of 1 kg stays on a slope up to the angle
 of its friction and slides down a steeper one with the acceleration of the formula within 1 %, a ball comes back from the floor as
-fast as a damped spring throws it within 0.2 %, and two jaws hold a box from the force on that friction needs. A step of the SO-101 takes
+fast as a damped spring throws it within 0.2 %, and two jaws hold a box from the force on that friction needs. The SO-101 finds its
+angles, takes a cube from the table, carries it aside and puts it down within half a millimetre. A step of the SO-101 takes
 2 us, so with 1 ms steps the arm runs some 500 times faster than the clock.
 
 ### Firmware

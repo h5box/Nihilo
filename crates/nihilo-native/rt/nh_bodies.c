@@ -605,6 +605,18 @@ static double depth(const nh_machine *m, const moment *n, int pad, int block, do
     return deep;
 }
 
+/* Adds the speed of a point of a link. */
+static void point_speed(const moment *n, int link, const double where[3], double sign, double out[3]) {
+    if (link < 0)
+        return;
+    double arm[3], w[3];
+    for (int i = 0; i < 3; i++)
+        arm[i] = where[i] - n->origin[link][i];
+    cross(w, n->speed[link], arm);
+    for (int i = 0; i < 3; i++)
+        out[i] += sign * (w[i] + n->speed[link][i + 3]);
+}
+
 /* Adds what each joint that carries a link does to the speed of a point of it. */
 static void carried(const moment *n, int link, double sign, const double where[3], contact *c) {
     if (link < 0)
@@ -631,8 +643,10 @@ static bool touch(const nh_machine *m, const nh_bodies *b, const moment *n, doub
             if (pad->link == m->block[q].link)
                 continue;
             double out[3], where[3], deep = depth(m, n, p, q, out, where);
-            /* No pad gets nearer in a step than its own speed takes it: rough, and only to skip the rest. */
-            if (deep < -1e-3 - h * 100)
+            double v[3] = {0};
+            point_speed(n, pad->link, where, 1, v);
+            point_speed(n, m->block[q].link, where, -1, v);
+            if (deep < 0 && deep - h * dot(v, out) < 0)
                 continue;
             if (*touching == NH_TOUCHING)
                 return false;
@@ -648,14 +662,10 @@ static bool touch(const nh_machine *m, const nh_bodies *b, const moment *n, doub
             cross(c->axis[2], out, c->axis[1]);
             carried(n, pad->link, 1, where, c);
             carried(n, m->block[q].link, -1, where, c);
-            double v[3] = {0};
-            for (int i = 0; i < 3; i++)
-                for (int d = 0; d < n->dofs; d++)
-                    v[i] += c->way[i][d] * n->v[d];
             bool fixed = true;
             for (int d = 0; d < n->dofs; d++)
                 fixed = fixed && c->way[0][d] == 0 && c->way[1][d] == 0 && c->way[2][d] == 0;
-            if (fixed || (deep < 0 && deep - h * v[0] < 0))
+            if (fixed)
                 continue;
             double slope = h * pad->stiffness + (deep > 0 ? pad->damping : 0);
             rows[(*count)++] = (row){NH_WALL, 0, -1, 0, 0, pad->stiffness * deep, slope, 1, &c->way[0]};

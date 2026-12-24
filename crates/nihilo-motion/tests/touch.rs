@@ -3,6 +3,7 @@
 mod common;
 
 use common::*;
+use nihilo_motion::space::*;
 use nihilo_motion::*;
 use std::f64::consts::PI;
 
@@ -213,4 +214,70 @@ fn sanitized() {
     };
     let said = engine.play(&format!("start\nstep 500 0.001\n{}touch 0\nenergy\nposes\n", link(0)));
     assert!(said.iter().flatten().all(|x| x.is_finite()));
+}
+
+/// Everything together: the SO-101 finds the angles, its servos go there, the jaws close on a cube on the
+/// table, lift it, carry it aside and put it down.
+#[test]
+fn the_so101_moves_a_cube() {
+    const HALF: f64 = 0.0125;
+    let mut b = read(SO101);
+    let (hand, jaw) = (b.link("gripper").unwrap(), b.link("moving_jaw_so101_v1").unwrap());
+    let skin = Rubber { friction: 0.6, stiffness: 2e4, damping: 20.0 };
+    b.pad(hand, skin);
+    b.pad(jaw, skin);
+    let cube = b.links.len();
+    let shape = Shape::Box { half: [HALF; 3] };
+    // Without a hard solid: the arm shall not go around it.
+    let solid = Solid { name: "cube".into(), pose: Pose::NONE, shape, hard: true };
+    let pose = Pose::NONE.moved([0.22, 0.0, HALF]);
+    b.links.push(Link { name: "cube".into(), parent: None, pose, joint: Joint::Free, mass: shape.weighing(0.05), solids: vec![solid] });
+    b.pad(cube, skin);
+    b.links[cube].solids.clear();
+    b.blocks.push(Block { link: None, pose: Pose::NONE, half: None });
+    b.blocks.push(Block { link: Some(cube), pose: Pose::NONE, half: Some([HALF; 3]) });
+
+    let tip = b.frame("gripperframe").unwrap().clone();
+    // The hand looks down and closes along y. The fixed jaw is 19 mm beside the frame.
+    let turn = Turn::from_columns([0.0, 0.0, -1.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0]);
+    let beside = 0.0065;
+    let mut angles = b.at_start();
+    let mut script = String::from("start\n");
+    let servo = |i: usize, to: f64, most: f64| format!("servo {i} 998.22 2.731 {to} {most}\n");
+    let mut at = [0.22, beside, 0.06];
+    let mut go = |script: &mut String, to: V3, grip: f64| {
+        const PARTS: usize = 50;
+        let from = at;
+        for i in 1..=PARTS {
+            at = add(from, scale(sub(to, from), i as f64 / PARTS as f64));
+            let found = b.bring(&tip, &Goal { at, turn: Way::As(turn) }, &angles);
+            assert!(found.there(), "{at:?}: {found:?}");
+            angles = found.angles;
+            for (k, _) in b.axes().filter(|(k, _)| *k != jaw) {
+                *script += &servo(k, angles[k], 2.94);
+            }
+            // The jaw is told to close further than it can, with a part of its torque.
+            *script += &servo(jaw, grip, 0.6);
+            *script += "step 20 0.001\n";
+        }
+    };
+    let (open, shut) = (0.6, -0.17);
+    go(&mut script, [0.22, beside, 0.06], open);
+    go(&mut script, [0.22, beside, 0.015], open);
+    script += "poses\n";
+    go(&mut script, [0.22, beside, 0.015], shut);
+    go(&mut script, [0.22, beside, 0.06], shut);
+    script += "poses\n";
+    go(&mut script, [0.2, 0.08 + beside, 0.06], shut);
+    go(&mut script, [0.2, 0.08 + beside, 0.0155], shut);
+    go(&mut script, [0.2, 0.08 + beside, 0.0155], open);
+    go(&mut script, [0.2, 0.08 + beside, 0.06], open);
+    script += "poses\nunsolved\n";
+    let said = Engine::new(&b).play(&script);
+    let place = |i: usize| -> V3 { std::array::from_fn(|k| said[i][7 * cube + k]) };
+    println!("before {:.4?}, lifted {:.4?}, put down {:.4?}", place(0), place(1), place(2));
+    assert!(norm(sub(place(0), [0.22, 0.0, HALF])) < 1e-3, "touched too early");
+    assert!((place(1)[2] - HALF - 0.045).abs() < 3e-3, "not lifted");
+    assert!((place(2)[2] - HALF).abs() < 1e-4 && norm(sub(place(2), [0.2, 0.08, HALF])) < 5e-4, "not put down there");
+    assert_eq!(said[3], [0.0]);
 }
