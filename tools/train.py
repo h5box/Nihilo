@@ -243,6 +243,9 @@ def check():
         if r.returncode:
             bad += 1
             print("\n".join((r.stdout + r.stderr).split("\n")[-40:]))
+    for line in git("grep", "-nE", "^(<{7}|>{7}) ", check=False).splitlines():
+        bad += 1
+        print(f"left over from a merge: {line}")
     codes = re.findall(r"^### ([A-Z]\d{3})\b", pathlib.Path("docs/DIAGNOSTICS.md").read_text(), re.M)
     for code, n in collections.Counter(codes).items():
         if n > 1:
