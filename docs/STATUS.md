@@ -300,7 +300,8 @@ feel each other a millisecond late. That a servo and its joint count in the same
 calibrates an arm; no document of the arm says it. The arm touches nothing: not itself, not the table.
 
 There is an engine for links and joints, and robot descriptions in MJCF and URDF can be read and written,
-and the motors of a machine move them, see "Machines".
+and the motors of a machine move them, see "Machines". What the servos and the electronics of an
+SO-101 make of a controller that was tuned on ideal joints is in [CONTROLLER.md](CONTROLLER.md).
 
 - Reduced joints have been fitted to servos computed in tests, not to a board with its firmware; `nihilo fit` has, see there. They know no
   dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond
@@ -317,8 +318,7 @@ and the motors of a machine move them, see "Machines".
   millisecond, and their rotors came out 14 to 20 % too light, their torques 2 to 13 % too small. In a test with motors that give out one
   value was 0.7 % off and claimed to be five times better. A joint that carries nothing shows neither what its gear loses nor how
   strong it is. A search takes two to four minutes on four cores.
-- A film of the poses, torques, currents and temperatures over time plays in a page of its own. Who makes the film has to
-  hand over all of it: no simulation writes one yet, and `nihilo view` does not show it yet.
+- `nihilo sim` writes a film of the poses and torques of a machine, a page of its own. `nihilo view` does not show it.
 - Links pass through each other, the table and the floor, except where pads and blocks were given: balls and corners
   against boxes and the ground, at most 32 contacts at a time. Edges do not meet edges, two round things do not meet, and a
   corner beside a block does not see it. No robot description brings pads along, and none is written out with them.
