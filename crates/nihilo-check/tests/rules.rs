@@ -494,6 +494,12 @@ fn a_supply_has_one_source() {
     assert_eq!(sockets(&["a", "b"]), ["C016"]);
 }
 
+/// It uses the element of a regulator and makes no voltage of its own.
+#[test]
+fn an_electronic_fuse_is_no_regulator() {
+    assert_eq!(with("net SAFE 5V\nb: Breaker\nb.IN -- VIN\nb.OUT -- SAFE\nb.GND -- GND\nSAFE -- r: Res(10k) -- GND"), [""; 0]);
+}
+
 #[test]
 fn regulator() {
     // Whether all of the budget passes through it is not known here.

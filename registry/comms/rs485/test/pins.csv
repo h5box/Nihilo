@@ -17,6 +17,15 @@ Thvd1450,5,GND,ground
 Thvd1450,6,A,analog
 Thvd1450,7,B,analog
 Thvd1450,8,VCC,power-in
+# Thvd2450: TI SLLSF20B (October 2021), page 3, D SOIC-8
+Thvd2450,1,R,output
+Thvd2450,2,RE,input
+Thvd2450,3,DE,input
+Thvd2450,4,D,input
+Thvd2450,5,GND,ground
+Thvd2450,6,A,analog
+Thvd2450,7,B,analog
+Thvd2450,8,VCC,power-in
 # Sp485e: MaxLinear SP481E / SP485E, REV 1.0.5, page 4, SOIC-8
 Sp485e,1,RO,output
 Sp485e,2,RE,input

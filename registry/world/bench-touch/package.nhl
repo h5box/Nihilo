@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "Supplies for the bench that go wrong: touch a wire, come reversed, leave under load"
+
+// While `touching` is 1 it connects `volts` with the wire, behind the resistance of a cable.
+part Touch {
+    class harness
+    brief "Voltage behind a contact"
+    param ohms resistance 0.1ohm
+    pin 1 P passive
+    pin 2 N ground
+    stimulus volts 24V -1000V..1000V "voltage behind the contact"
+    stimulus touching 0 0..1 "whether the contact is closed"
+    model {
+        supply s inner N volts volts ohms ohms
+        switch contact inner P ron 1mohm roff 1Gohm closed touching
+    }
+}
+
+// The same as what feeds a net: a plug that goes in and out, a supply that is reversed or fails.
+part Source {
+    class harness
+    brief "Supply behind a plug"
+    param ohms resistance 0.1ohm
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 24V -1000V..1000V "voltage behind the plug"
+    stimulus plugged 1 0..1 "whether the plug is in"
+    model {
+        supply s inner N volts volts ohms ohms
+        switch contact inner P ron 1mohm roff 1Gohm closed plugged
+    }
+}

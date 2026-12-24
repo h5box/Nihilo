@@ -128,6 +128,11 @@ impl PartDef {
     pub fn pin(&self, name: &str) -> Option<usize> {
         self.pins.iter().position(|p| p.name == name)
     }
+    /// Whether an `ldo` that aims at so many volts at this pin only passes its input on, as an
+    /// electronic fuse does: the output can never have that much.
+    pub fn passes_on(&self, output: usize, volts: f64) -> bool {
+        self.pins[output].operating.is_some_and(|range| volts > range.max)
+    }
     pub fn is_virtual(&self) -> bool {
         self.class == PartClass::Harness
     }
