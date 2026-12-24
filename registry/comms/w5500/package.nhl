@@ -17,7 +17,7 @@ part W5500 {
     // Inputs bear 5 V whatever the supply is. 77 kohm are typical, 50 to 112 kohm the range.
     cell in { vih 2V; vil 0.8V; absolute -0.5V..6V; leakage 1uA }
     // At 8 mA no more than 0.4 V low, no less than 2.4 V high: the worse of both, at 3.3 V.
-    cell out { supply VDD; drive 112ohm; max 8mA }
+    cell out { supply VDD; drive 112ohm; max 8mA; absolute -0.5V..4.6V }
     pin 1 TXN analog
     pin 2 TXP analog
     pin 5 RXN analog
