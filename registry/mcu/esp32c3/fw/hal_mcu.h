@@ -39,6 +39,10 @@
  * 64 and 1 to 16. How fast it may be depends on how late the answers come, and no document says how
  * much of that is lost in the chip. After 64 bytes the clock rests for some 10 us.
  *
+ * hal_i2s.h: one bus on any pins, from 2452 to 156 250 frames in a second. All usual rates from 8 to 96 kHz are exact,
+ * others are HAL_ERANGE. The buffers take 16 KiB of RAM. While hal_store.h writes, which stops all interrupts for
+ * 70 ms, what was to be played is repeated and what is recorded is lost, and hal_i2s_lost() does not count it.
+ *
  * PWM: six outputs on any pins, from 10 Hz to 5 MHz. 0 and 4 share a timer, so do 1 and 5. The duty
  * is right to 1/4096 up to 9.7 kHz and to frequency / 80 MHz above. A new duty begins with a
  * period; if another frequency comes with it, one period may have the old duty at the new one.
@@ -129,6 +133,12 @@ typedef struct {
 typedef struct {
     hal_pin sck, mosi, miso;
 } hal_spi;
+#define HAL_HAS_I2S
+#define HAL_I2S_WAIT 768
+#define HAL_I2S_LATE 256
+typedef struct {
+    hal_pin bck, ws, play, record;
+} hal_i2s;
 typedef struct {
     hal_pin dp, dm;
 } hal_usb;
@@ -160,6 +170,7 @@ bool hal_flash_is_fast(void);
 #define HAL_USBFS(dp, dm, unit) ((hal_usb){HAL_##dp, HAL_##dm})
 #define HAL_CAN(tx, rx, unit) ((hal_can){HAL_##tx, HAL_##rx})
 #define HAL_SPI(sck, mosi, miso, unit) ((hal_spi){HAL_##sck, HAL_##mosi, HAL_##miso})
+#define HAL_I2S(bck, ws, play, record, unit) ((hal_i2s){HAL_##bck, HAL_##ws, HAL_##play, HAL_##record})
 #define HAL_ADC(pin, channel) ((hal_adc){HAL_##pin, channel})
 #define HAL_HALF(data, unit) ((hal_half){HAL_##data, HAL_##data, HAL_##unit})
 #define HAL_HALF_OF(port) (port)

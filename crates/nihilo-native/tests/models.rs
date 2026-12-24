@@ -184,8 +184,30 @@ fn amplifiers() {
     let tone = |_: &Rig, _| vec![("tone.h".into(), include_str!("models/tone.h").into())];
     check_with("loud", "pam8302a.c", include_str!("models/pam8302a.c"), tone);
     check_with("old", "lm386.c", include_str!("models/lm386.c"), tone);
+    check_with("clear", "max98357a.c", include_str!("models/max98357a.c"), tone);
+    fuzz("clear", 1, 3, 200);
     fuzz("loud", 1, 3, 200);
     fuzz("old", 1, 3, 200);
+}
+
+#[test]
+fn ekmc1601() {
+    check("walker", "ekmc1601.c", include_str!("models/ekmc1601.c"));
+    fuzz("walker", 1, 3, 200);
+}
+
+#[test]
+fn converter_of_sound() {
+    let tone = |_: &Rig, _| vec![("tone.h".into(), include_str!("models/tone.h").into())];
+    check_with("line", "pcm5100a.c", include_str!("models/pcm5100a.c"), tone);
+    fuzz("line", 1, 3, 200);
+}
+
+#[test]
+fn microphone() {
+    let tone = |_: &Rig, _| vec![("tone.h".into(), include_str!("models/tone.h").into())];
+    check_with("microphone", "ics43434.c", include_str!("models/ics43434.c"), tone);
+    fuzz("microphone", 1, 3, 200);
 }
 
 #[test]
@@ -626,6 +648,10 @@ const FUZZED: &[Fuzzed] = &[
         volts: &[3.3],
         words: &[0x1d, 0x2c, 0x5a, 0x64, 0x59, 0x70, 0x71, 0x20, 0x72, 0x74, 0x25, 0x75, 0xe0, 0xb6],
     },
+    Fuzzed { part: "walker", times: &[0.1, 0.5, 30.0], volts: &[0.0, 3.3], words: &[] },
+    Fuzzed { part: "clear", times: &[20.8e-6, 100e-6, 1e-3], volts: &[0.0, 0.45, 1.06, 3.3, 5.0], words: &[] },
+    Fuzzed { part: "line", times: &[20.8e-6, 100e-6, 1.0], volts: &[0.0, 3.3], words: &[] },
+    Fuzzed { part: "microphone", times: &[20.8e-6, 100e-6], volts: &[0.0, 3.3], words: &[] },
     Fuzzed { part: "remote", times: &[5e-4, 9e-3, 108e-3], volts: &[3.3, 5.0], words: &[] },
     Fuzzed {
         part: "summit",

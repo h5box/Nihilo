@@ -971,7 +971,7 @@ part is called. A port may leave out roles in parentheses:
 | `encoder` | `a b (z)` | sensor of an angle and chip |
 | `adc` | `in` | |
 | `dac` | `out` | |
-| `i2s` | `bck ws sd` | chip and sound |
+| `i2s` | `bck ws (play record)` | chip and sound; `play` leads to an amplifier, `record` comes from a microphone |
 | `step` | `step (dir)` | chip and motor driver |
 | `swio` | `swio` | programmer and chip |
 | `swd` | `swdio swclk` | programmer and Arm chip |
@@ -979,7 +979,7 @@ part is called. A port may leave out roles in parentheses:
 | `usbfs` | `dp dm` | chip and socket |
 | `shaft` | `shaft` | things that turn together |
 
-Several parts share one `spi` or `half` as they share an `i2c`: `mcu.spi(bus) -- flash.spi`,
+Several parts share one `spi`, `i2s` or `half` as they share an `i2c`: `mcu.spi(bus) -- flash.spi`,
 `mcu.spi(bus) -- imu.spi`, `mcu.out(imu_cs) -- imu.CS`. An output that lets go while its
 chip is not selected is `bidir`: two of kind `output` on one wire are an error. For I2C a port also states the
 `address`, the highest clock `max` and any `pull-up` the part brings along. A port of one role is wired like a

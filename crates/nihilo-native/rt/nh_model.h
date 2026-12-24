@@ -63,15 +63,15 @@ typedef struct nh_font {
     bool smooth;
 } nh_font;
 
-/* A transfer: one character of a serial line, one word over SPI, one frame of CAN, one packet of USB. It is one
- * event with the time that it takes on the wire, not its edges. The wires count all the same,
- * see "transfers" below. */
+/* A transfer: one character of a serial line, one word over SPI, one frame of CAN or of I2S, one packet of USB. It is
+ * one event with the time that it takes on the wire, not its edges. The wires count all the same, see "transfers"
+ * below. */
 typedef struct nh_msg {
     uint32_t id;      /* CAN identifier; USB: see NH_USB_OUT */
     uint32_t bit_ps;  /* length of a bit; of CAN FD in the slow phase; see NH_BAD */
     uint32_t fast_ps; /* in the fast one, or 0 */
     uint8_t flags;
-    uint8_t bits;     /* of a serial character, 5 to 9, or of an SPI word, 1 to 32; 0 means 8 */
+    uint8_t bits;     /* of a serial character, 5 to 9, of an SPI word, 1 to 32, or of each half of a frame of I2S */
     uint8_t length;   /* bytes in data; for characters and words the runtime fills it in */
     uint8_t data[64]; /* of a character or a word the lowest byte first */
 } nh_msg;
@@ -98,6 +98,12 @@ typedef struct nh_msg {
 #define NH_CPHA 0x02
 #define NH_CPOL 0x04
 #define NH_LSB 0x08
+
+/* I2S. The first half of a frame, with `ws` low, is the left channel. `data` has two numbers of 32 bits, see
+ * nh_sample(): in the uppermost `bits` of each what goes over the wire, the highest bit first. That it comes one
+ * clock later than the change of `ws`, as Philips wants it, needs nobody's care here. */
+#define NH_LEFT 1u
+#define NH_RIGHT 2u
 
 /* USB. `id` is the identifier of a packet as it goes over the wire, one of these, and from bit 8 on the
  * 11 bits of a token: address and endpoint << 7, or the number of the frame. Data has 0 to 64 bytes.
@@ -185,6 +191,11 @@ typedef struct nh_model {
      * edge(). A word is as long as nh_listen() says, 8 bits if it says nothing, however long
      * those of the controller are. */
     uint32_t (*spi)(nh_part *p, void *state, int port, uint32_t in, int bits);
+    /* I2S target. A frame is over: `in` has what was on `play`, all ones or zeros if nobody puts anything there. The
+     * part puts what `out` says for the left and the right channel on `record` during the next frame, in the channels
+     * that it returns, NH_LEFT | NH_RIGHT, and lets go of the wire in the other. Nothing comes while there is no clock
+     * at `bck` or `ws`. */
+    unsigned (*sound)(nh_part *p, void *state, int port, const nh_msg *in, uint32_t out[2]);
     /* An input is given a pulse train by nh_pwm(), at the start of the first period that is as `pulses`
      * says. All that change at one moment are told one after the other before any wake() of that
      * moment. hertz 0: it has ended. False: this part wants to see the edges, now and until it calls
@@ -250,6 +261,7 @@ void nh_load(nh_part *p, int pin, double amps);
  *   canbus     h l            both, by nh_pass()    both
  *   usbfs      dp dm          both                  both
  *   spi        sck mosi miso cs
+ *   i2s        bck play record ws
  *
  * Resistors that pull at DP or DM, a reset, which is both of them low, and what a hub or a
  * suspended device does are not messages: nh_drive(), nh_tune() and nh_level() are for that.
@@ -293,9 +305,10 @@ void nh_pass(nh_part *p, int from, int to, nh_time delay, bool on);
 /* The peripherals of a microcontroller are ports whose pins the firmware chooses. Their numbers
  * are NH_CHIP_PORT and those behind it, which their model gives out itself. `pins` are in
  * the order of the roles above, NH_NOWHERE for one that is not connected; a controller of SPI
- * leaves out cs, which is an ordinary output. NH_NO_PORT takes a port away, with what it
+ * leaves out cs, which is an ordinary output. On I2S that is
+ * the controller, and so is a port in a package whose bck is an output. NH_NO_PORT takes a port away, with what it
  * was sending. */
-typedef enum { NH_NO_PORT, NH_UART, NH_HALF, NH_RS485, NH_CAN, NH_CANBUS, NH_SPI, NH_USBFS } nh_wire;
+typedef enum { NH_NO_PORT, NH_UART, NH_HALF, NH_RS485, NH_CAN, NH_CANBUS, NH_SPI, NH_USBFS, NH_I2S } nh_wire;
 #define NH_CHIP_PORT 64
 #define NH_CHIP_PORTS 32
 #define NH_NOWHERE (-1)
@@ -304,6 +317,19 @@ void nh_attach(nh_part *p, int port, nh_wire kind, const int pins[4]);
 /* A character at 8N1, and a word of SPI, as messages; and the number in one of them. */
 static inline uint32_t nh_value(const nh_msg *m) {
     return m->data[0] | (uint32_t)m->data[1] << 8 | (uint32_t)m->data[2] << 16 | (uint32_t)m->data[3] << 24;
+}
+/* The left (0) or right (1) half of a frame of I2S, and a frame with these two. */
+static inline uint32_t nh_sample(const nh_msg *m, int right) {
+    const uint8_t *d = m->data + 4 * right;
+    return d[0] | (uint32_t)d[1] << 8 | (uint32_t)d[2] << 16 | (uint32_t)d[3] << 24;
+}
+static inline nh_msg nh_sound_frame(uint32_t left, uint32_t right, int bits, uint32_t bit_ps) {
+    nh_msg m = {.bit_ps = bit_ps, .bits = (uint8_t)bits, .length = 8};
+    for (int i = 0; i < 4; i++) {
+        m.data[i] = (uint8_t)(left >> 8 * i);
+        m.data[4 + i] = (uint8_t)(right >> 8 * i);
+    }
+    return m;
 }
 static inline nh_msg nh_spi_word(uint32_t value, int bits, uint32_t bit_ps, uint8_t flags) {
     return (nh_msg){.bit_ps = bit_ps,

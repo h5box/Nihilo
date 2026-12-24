@@ -1,0 +1,69 @@
+package "1.0.0"
+brief "Amplifier for a loudspeaker that takes numbers over I2S, 3 W"
+use passive
+
+part Max98357a {
+    class sounder
+    brief "Maxim MAX98357A, I2S, class D, mono, 1.4 W into 8 ohm at 5 V, TQFN-16"
+    // Datasheet 19-6779, revision 11. It understands 8, 16, 32, 44.1, 48, 88.2 and 96 kHz and no other rate: 11.025,
+    // 12, 22.05 and 24 kHz are named as not supported (page 16). The clock of the bits is 32, 48 or 64 times that.
+    // SD_MODE says which channel it plays. High: the left one. Through 210 kohm to 3.3 V: the right one. Through
+    // 634 kohm to 3.3 V: the mean of both. Low, as it is by itself: off. Where VDD may be lower than what drives it,
+    // 2 kohm belong before the pin (page 17).
+    // GAIN_SLOT to ground through 100 kohm: 15 dB. To ground: 12. Open: 9. To VDD: 6. To VDD through 100 kohm: 3. The loudest
+    // tone that numbers can say has 1.27 V then, times the gain, as long as the supply is enough.
+    // The loudspeaker hangs between the outputs, never at ground, and has 10 uH at least (page 33).
+    cell in { vih 1.3V; vil 0.6V; absolute -0.3V..6V; leakage 1uA; capacitance 3pF; max 20mA }
+    cell own { supply VDD1; over-supply 0.3V; absolute -0.3V.. }
+    pin 1 DIN input cell in
+    pin 2 GAIN_SLOT analog cell own max 20mA
+    pin 3 GND1 ground max 1.6A
+    pin 4 SD_MODE analog cell own max 20mA
+    pin 5 NC1 no-connect
+    pin 6 NC2 no-connect
+    pin 7 VDD1 power-in operating 2.5V..5.5V absolute -0.3V..6V max 1.6A
+    pin 8 VDD2 power-in operating 2.5V..5.5V absolute -0.3V..6V max 1.6A
+    // 1.6 A may flow into or out of an output for good (page 4): while the chip is off, through the diodes of its transistors.
+    pin 9 OUTP output cell own max 1.6A clamp-max 1.6A
+    pin 10 OUTN output cell own max 1.6A clamp-max 1.6A
+    pin 11 GND2 ground max 1.6A
+    pin 12 NC3 no-connect
+    pin 13 NC4 no-connect
+    pin 14 LRCLK input cell in
+    pin 15 GND3 ground max 1.6A
+    pin 16 BCLK input cell in
+    pin EP PAD ground
+    port sound i2s { bck BCLK; ws LRCLK; play DIN; max 25.804MHz }
+    need decoupling VDD1 100nF within 5mm
+    need decoupling VDD1 10uF within 15mm
+    model {
+        // Each output in the mean over a period of its pulses, behind its transistors. 1.4 W into 8 ohm and 2.5 W into 4
+        // ohm at 5 V, hardly distorted (page 5), leave 0.47 ohm for both outputs.
+        supply halfp XP GND1 volts 0V ohms 0.22ohm
+        supply halfn XN GND1 volts 0V ohms 0.22ohm
+        switch onp XP OUTP ron 15mohm roff 10Mohm closed 0
+        switch onn XN OUTN ron 15mohm roff 10Mohm closed 0
+        resistor rsd SD_MODE GND1 ohms 100k
+        // The sheet does not show what holds an open GAIN_SLOT in the middle. With these, 100 kohm to ground or to VDD
+        // make a quarter and three quarters of VDD, in the middle of the ranges that it gives.
+        resistor rgh VDD1 GAIN_SLOT ohms 200k
+        resistor rgl GAIN_SLOT GND1 ohms 200k
+    }
+    behavior "max98357a.c" { symbol max98357a; supply VDD1 on 1.8V off 1.7V }
+    rating { watts 1666mW; theta-ja 48C/W; junction ..150C; ambient -40C..85C }
+    source {
+        maker "Maxim Integrated"; mpn "MAX98357AETE+T"; lcsc "C910544"
+        cpl 0deg; look-for "the dot at pin 1"
+        price 1.2585USD; price 1.0917USD from 10; price 0.9348USD from 30
+        price 0.8176USD from 100; price 0.7697USD from 500; price 0.7465USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/9dd365a93d191d8d6f09766b0e3ea172.pdf"
+    }
+    // The sheet names land pattern 90-0031 and does not show it. These follow from the drawing 21-0136: leads of
+    // 0.25 mm x 0.4 mm that end with the body of 3 mm.
+    footprint "TQFN-16-3X3-MAX98357A" {
+        quad 16 pitch 0.5mm span 2.9mm..3.1mm flat 0.3mm..0.5mm x 0.2mm..0.3mm
+        thermal EP 1.1mm x 1.1mm vias 1 x 1
+        pin1 -2.1mm 1.4mm
+    }
+    body 3mm x 3mm x 0.75mm color "#202020"
+}

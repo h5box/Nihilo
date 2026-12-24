@@ -1,0 +1,26 @@
+# Texas Instruments, PCM510xA, ZHCSA60C, revision C, May 2015 (C131154.pdf); absolute maximum, ESD, recommended conditions, thermal data PDF page 6
+# DVDD at 3.3V only. Digital inputs: fixed 3.9V, not tied to the supply; only XSMT has DVDD + 0.3V, in a note on page 30
+# LDOO: no row. Its -0.3 to 2.25V is given only for DVDD at 1.8V. "Analog input voltage" -0.3 to 3.9V: the part has no analog input, no row. No limits for CAPP, CAPM, VNEG, OUTL, OUTR
+# operating AVDD: VREF mode 3.2V, VCOM mode 3V. Page 9 gives 3 to 3.6V for all three supplies, against page 6
+# ambient: -25 to 85C is "Op Temp" of PCM5100APW in the package addendum, page 37; the body gives none for the consumer grade
+# ESD HBM +-2000V, CDM +-750V, whole part. No pin current, no maximum power
+part,what,pin,low,high,page
+Pcm5100a,absolute,AVDD,-0.3V,3.9V,6
+Pcm5100a,absolute,CPVDD,-0.3V,3.9V,6
+Pcm5100a,absolute,DVDD,-0.3V,3.9V,6
+Pcm5100a,absolute,DEMP,-0.3V,3.9V,6
+Pcm5100a,absolute,FLT,-0.3V,3.9V,6
+Pcm5100a,absolute,SCK,-0.3V,3.9V,6
+Pcm5100a,absolute,BCK,-0.3V,3.9V,6
+Pcm5100a,absolute,DIN,-0.3V,3.9V,6
+Pcm5100a,absolute,LRCK,-0.3V,3.9V,6
+Pcm5100a,absolute,FMT,-0.3V,3.9V,6
+Pcm5100a,absolute,XSMT,-0.3V,3.9V,6
+Pcm5100a,over-supply,XSMT,,0.3V,30
+Pcm5100a,operating,AVDD,3.2V,3.46V,6
+Pcm5100a,operating,CPVDD,3.1V,3.46V,6
+Pcm5100a,operating,DVDD,3.1V,3.46V,6
+Pcm5100a,theta-ja,,,91.2C/W,6
+Pcm5100a,junction,,-40C,130C,6
+Pcm5100a,ambient,,-25C,85C,37
+Pcm5100a,esd-hbm,,,2kV,6

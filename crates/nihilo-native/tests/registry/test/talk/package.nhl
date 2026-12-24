@@ -235,6 +235,47 @@ part SpiPart {
     behavior "talk.c" { symbol spipart }
 }
 
+part SoundHost {
+    class harness
+    brief "A controller of I2S"
+    param frames frequency 50kHz
+    param bits number 32
+    param volts voltage 3.3V
+    pin 1 BCK output drive 50ohm
+    pin 2 WS output drive 50ohm
+    pin 3 PLAY output drive 50ohm
+    pin 4 RECORD input vih 2V vil 0.8V pull 45kohm
+    pin 5 GND ground
+    port sound i2s { bck BCK; ws WS; play PLAY; record RECORD }
+    behavior "talk.c" { symbol soundhost }
+}
+
+part SoundPart {
+    class harness
+    brief "Says each frame upside down during the next, in the channels that it is given: 1 left, 2 right, 3 both"
+    param channels number 3
+    param volts voltage 3.3V
+    pin 1 BCK input vih 2V vil 0.8V
+    pin 2 WS input vih 2V vil 0.8V
+    pin 3 PLAY input vih 2V vil 0.8V
+    pin 4 RECORD bidir vih 2V vil 0.8V drive 50ohm
+    pin 5 GND ground
+    port sound i2s { bck BCK; ws WS; play PLAY; record RECORD; max 5MHz }
+    behavior "talk.c" { symbol soundpart }
+}
+
+part SoundEdges {
+    class harness
+    brief "Puts channels together from the edges of the clock"
+    param slot number 0
+    param volts voltage 3.3V
+    pin 1 BCK input vih 2V vil 0.8V
+    pin 2 WS input vih 2V vil 0.8V
+    pin 3 PLAY input vih 2V vil 0.8V
+    pin 4 GND ground
+    behavior "talk.c" { symbol soundedges }
+}
+
 // The same answers from a part whose model knows nothing of messages.
 part SpiEdges {
     class harness
