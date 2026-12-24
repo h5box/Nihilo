@@ -119,7 +119,7 @@ enum { BLOCK_LIST(BLOCK_NUMBER) BLOCKS };
     W(PWM4, pwm_due, 4)                                                                                                \
     W(PWM5, pwm_due, 5)                                                                                                \
     W(PWM6, pwm_due, 6) W(PWM7, pwm_due, 7) W(PWM8, pwm_due, 8) W(PWM9, pwm_due, 9) W(PWM10, pwm_due, 10)              \
-        W(PWM11, pwm_due, 11) W(I2C0, i2c_due, 0) W(I2C1, i2c_due, 1) W(PIO, pio_due, 0) W(DMA, dma_due, 0)
+        W(PWM11, pwm_due, 11) W(I2C0, i2c_due, 0) W(I2C1, i2c_due, 1) W(PIO, pio_due, 0) W(DMA, dma_due, 0) W(ROM, rom_due, 0)
 #define TIMED_LIST(W)                                                                                                  \
     W(START, start_due, 0)                                                                                             \
     W(REGULATOR, regulator_due, 0)                                                                                     \
@@ -412,6 +412,7 @@ struct chip {
     struct {
         uint32_t at, back; /* the function that takes longer, and where to it returns; 0: none */
         bool inside;       /* the core is there and not at an interrupt */
+        uint64_t left;     /* cycles that it still takes after an interrupt; 0 if the flash says when it is ready */
     } rom;
 
     struct {
@@ -552,6 +553,7 @@ static bool redundancy_does(nh_part *p, chip *c, uint32_t w);
 /* ESTIMATE: what a call takes, for a walk through a table and for little else */
 enum { LOOKUP_CYCLES = 200, CALL_CYCLES = 50 };
 static void rom_done(nh_part *p, chip *c); /* the function that takes longer is ready */
+static void rom_due(nh_part *p, chip *c, int n);
 
 /* rp2350.c: the bus, and which block lies at an address, or -1 */
 static uint32_t bus_read(nh_part *p, void *state, uint32_t addr, int bytes);

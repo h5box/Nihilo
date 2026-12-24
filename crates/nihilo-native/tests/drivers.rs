@@ -66,7 +66,7 @@ const CHIPS: &[Chip] = &[
                  mcu.VREG_VIN -- V3V3\nmcu.VREG_AVDD -- QUIET -- filter: Res(47ohm) -- V3V3
                  mcu.VREG_LX -- coil: Coil3u3 -- V1V1\nmcu.VREG_FB -- V1V1
                  mcu.DVDD_6 -- V1V1\nmcu.DVDD_23 -- V1V1\nmcu.DVDD_39 -- V1V1\nmcu.VREG_PGND -- GND\nmcu.GND -- GND
-                 mcu.XIN -- c1: Cap(33pF) -- GND\nmcu.XOUT -- c2: Cap(33pF) -- GND
+                 mcu.XIN -- cx1: Cap(33pF) -- GND\nmcu.XOUT -- cx2: Cap(33pF) -- GND
                  y: Crystal3225(12MHz)\ny.X1 -- mcu.XIN\ny.X2 -- mcu.XOUT\ny.GND -- GND\n",
         trip: "",
         // Of that the ROM takes 3 ms, clearing the RAM and the crystal the rest.

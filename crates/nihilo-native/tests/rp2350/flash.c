@@ -114,14 +114,17 @@ TEST(refuses) {
 }
 
 /* An interrupt comes while the ROM erases, and goes back there. */
-static uint32_t alarm_soon(void) {
+static uint32_t alarm_in(uint32_t microseconds) {
     for (uint32_t n = 0; n < 68; n++)
         set(HANDLER - 0x1000 + 4 * n, (HANDLER + 4 * n) | 1);
     set(VTOR, HANDLER - 0x1000);
-    set(ALARMS + 0x40, 1);                         /* INTE */
-    set(ALARMS + 0x10, get(ALARMS + 0x28) + 1000); /* ALARM0 in 1 ms */
+    set(ALARMS + 0x40, 1);                                 /* INTE */
+    set(ALARMS + 0x10, get(ALARMS + 0x28) + microseconds); /* ALARM0 */
     enable(0);
     return HANDLER + 4 * 16;
+}
+static uint32_t alarm_soon(void) {
+    return alarm_in(1000);
 }
 static uint32_t handler;
 /* The core comes back from it, and executes where it was. */
@@ -165,6 +168,29 @@ TEST(long_interrupt) {
     run_for(60 * NH_MS);
     leave_to(erase);
     CHECK(run_until(is_back, NH_MS));
+}
+/* varm_generic_flash.c: flash_exit_xip() waits 50 us twice. An interrupt comes in between and takes its time on top. */
+TEST(interrupt_while_the_rom_waits) {
+    rig_start();
+    rig_fast();
+    double alone = (2 * 50 * 92 + 84 * 12) / 150e6 * NH_S;
+    uint32_t disconnect = look_up("EX");
+    nh_time from = now();
+    call(disconnect, 0, 0, 0, 0);
+    CHECK(!rig_runs());
+    CHECK(run_until(is_back, NH_MS));
+    CHECK(near((double)(now() - from), alone));
+    handler = alarm_in(30);
+    from = now();
+    call(disconnect, 0, 0, 0, 0);
+    CHECK(run_until(in_handler, NH_MS));
+    CHECK(now() - from < 32 * NH_US);
+    set(ALARMS + 0x3c, 1);
+    run_for(200 * NH_US);
+    leave_to(disconnect);
+    CHECK(!rig_runs());
+    CHECK(run_until(is_back, NH_MS));
+    CHECK(near((double)(now() - from), alone + 200 * NH_US));
 }
 /* What the runtime says when the handler needs the flash, see nh_flash_waits() */
 TEST(interrupt_from_flash) {
@@ -263,6 +289,7 @@ int main(void) {
     RUN(refuses);
     RUN(interrupt_from_ram);
     RUN(long_interrupt);
+    RUN(interrupt_while_the_rom_waits);
     RUN(interrupt_from_flash);
     RUN(vectors_in_flash);
     RUN(supply_fails);

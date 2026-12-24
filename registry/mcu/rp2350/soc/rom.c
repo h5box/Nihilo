@@ -7,7 +7,8 @@
 
 /* DS table 464; the version is that of the silicon A4. */
 #define ROM_MAGIC 0x0402754du
-enum { LATER = 0 }; /* a function says so that is ready when it calls rom_done() */
+enum { LATER = 0 };     /* a function says so that is ready when it calls rom_done() */
+enum { AT_ONCE = 200 }; /* cycles after which others may want to know what the core does meanwhile */
 /* Within the part of the ROM for Arm; that is all that these addresses have to do with the real ones. */
 enum { ROM_TABLE = 0x3000, ROM_LOOKUP = 0x4000, ROM_FUNCTIONS = 0x4010, ROM_DEVINFO = 0x4100 };
 #define BOOTRAM_BASE 0x400e0000u
@@ -208,17 +209,26 @@ static void rom_keeps(nh_part *p, chip *c) {
 }
 static void rom_returns(nh_part *p, chip *c, uint32_t cycles) {
     memset(&c->rom, 0, sizeof c->rom);
+    wait_cycle(c, WAIT_ROM, NEVER);
     nh_cortex_returns(p, c, cycles);
 }
 static void rom_done(nh_part *p, chip *c) {
     if (c->rom.inside)
         rom_returns(p, c, 1);
 }
+static void rom_due(nh_part *p, chip *c, int n) {
+    (void)n;
+    rom_done(p, c);
+}
 /* After nh_cortex_look(), which may have begun an interrupt */
 static void rom_left(nh_part *p, chip *c) {
     if (!c->rom.inside || c->core.cpu.asleep)
         return;
     c->rom.inside = false;
+    if (c->due[WAIT_ROM] != NEVER) {
+        c->rom.left = c->due[WAIT_ROM] - c->cycle + 1;
+        wait_cycle(c, WAIT_ROM, NEVER);
+    }
     flash_watches(p, c);
 }
 
@@ -233,10 +243,14 @@ static bool rom_called(nh_part *p, chip *c, uint32_t at) {
     if (at < ROM_FUNCTIONS || at % 4 || n >= FUNCTIONS)
         return false;
     if (c->rom.at == at && c->rom.back == r[14]) { /* an interrupt is over */
-        if (c->flash.now)
-            rom_keeps(p, c);
-        else
+        if (!c->flash.now && !c->rom.left) {
             rom_returns(p, c, CALL_CYCLES);
+            return true;
+        }
+        rom_keeps(p, c);
+        if (c->rom.left)
+            wait_cycle(c, WAIT_ROM, c->cycle + c->rom.left);
+        c->rom.left = 0;
         return true;
     }
     uint32_t cycles = CALL_CYCLES;
@@ -246,9 +260,11 @@ static bool rom_called(nh_part *p, chip *c, uint32_t at) {
         nh_fault(p, "%s() of the ROM is not modelled", functions[n].name);
         r[0] = ~0u; /* most of them say with a negative number that they failed */
     }
-    if (cycles == LATER) {
+    if (cycles == LATER || cycles > AT_ONCE) {
         c->rom.at = at, c->rom.back = r[14];
         rom_keeps(p, c);
+        if (cycles != LATER)
+            wait_cycle(c, WAIT_ROM, c->cycle + cycles);
     } else {
         nh_cortex_returns(p, c, cycles);
     }

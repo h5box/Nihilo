@@ -265,6 +265,7 @@ static void watchdog_bites(nh_part *p, chip *c, uint32_t reason) {
         }
     }
     if (cause) {
+        c->core.cpu.bitten = reason == REASON_TIMER;
         ask_reset(c, cause);
     } else if (c->resets_wdsel) {
         uint32_t held = c->held_blocks;
