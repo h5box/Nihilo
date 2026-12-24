@@ -392,6 +392,10 @@ the material, and for prints also against that between the layers, which lie fla
 `solids` and `check` say how many times the load the solid holds, and warn below twice (`M007`). That takes
 some seconds for each load. A side is called as at an edge; `foot` alone means all its sides.
 
+`hold screws with "M4" "8.8" into "6061" 8mm` says that screws of this size and class sit in the holes `screws`, 8 mm deep in a
+thread in that material; without `into` they have nuts. Then you also hear how many times the load they hold (`M008`). The
+classes are 8.8, 10.9, 12.9 and A2-70, the sizes "M2" to "M12".
+
 **From a package.** A package may hold solids and gears of its own, and `use` adds them to those of the
 device: `use gear/cycloid-mj5208` brings a whole drive with its housing.
 
@@ -409,11 +413,12 @@ gear Reducer {
     rollers 8mm x 28mm across 80mm    // steel pins, one more than lobes, on a circle
     offset 1.5mm                      // from the axis to the middle of a disc
     discs 2 x 10mm gap 1mm            // gap below, between and above them
-    bearing 25mm x 37mm x 7mm         // in each disc, on the crank: 61805
+    bearing 25mm x 37mm x 7mm rated 4300N // in each disc, on the crank: 61805 with its load rating
     outputs 8 x 6mm x 30mm across 54mm // steel pins that take the slow turning out
     screws 4 x 3.4mm across 16mm      // hold the crank together
     play 0.05mm                       // by which a disc is smaller all around
     torque 10Nm                       // that the output has to hold
+    friction 0.1                      // of the discs on rollers and output pins
 }
 solid Disc { material "PA12"; gear cam disc of Reducer }
 solid Crank {
@@ -442,7 +447,9 @@ ring is where the crank begins, and the output lies on the rim. `at` and `turn` 
 they do a bought one. Numbers with which the gear cannot turn are refused as
 M004. `check` tells the backlash, and with `torque` how far the output gives way and
 how many times that torque the discs hold; below twice it warns. `play` decides both: a smaller one brings more
-rollers to bear, and how small a printer can keep it only a test print tells.
+rollers to bear, and how small a printer can keep it only a test print tells. With `friction` it says how much of the
+work at the crank comes out, and with the bearing's basic dynamic load rating, `rated 4300N`, how many turns of the output nine of ten
+bearings outlive at that torque.
 
 ## Scenarios
 

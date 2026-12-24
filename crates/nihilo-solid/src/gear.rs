@@ -22,6 +22,10 @@ pub struct Load {
     pub safety: f64,
     /// By which the output turns under the torque, the play not counted, in degrees.
     pub twist_deg: f64,
+    /// Of the work at the crank, what comes out: the mean over a turn. Known with a coefficient of friction.
+    pub efficiency: Option<f64>,
+    /// Turns of the output that nine of ten bearings in the discs outlive, by ISO 281. Known with a load rating.
+    pub turns: Option<f64>,
 }
 
 /// Steel of pins: modulus in MPa and Poisson's ratio, as in EN 1993-1-1, 3.2.6.
@@ -31,6 +35,8 @@ const STEEL: (f64, f64) = (210e3, 0.3);
 const YIELD: f64 = 1.67;
 /// Of the crank, within a turn.
 const POSITIONS: u32 = 144;
+/// Of a deep groove ball bearing, at half its bore: SKF, Rolling bearings, "Estimating the frictional moment".
+const BALLS: f64 = 0.0015;
 
 /// One contact: how far from the middle of the disc its force passes, the way that it is open
 /// for, and the curvature of both sides together.
@@ -39,6 +45,8 @@ struct Contact {
     open_mm: f64,
     direction: [f64; 2],
     curvature: f64,
+    /// How far the disc slides along it while the crank turns by a radian, mm.
+    slip_mm: f64,
 }
 
 impl Contact {
@@ -79,22 +87,27 @@ fn zero(high: f64, f: impl Fn(f64) -> f64) -> f64 {
 
 /// The contacts of a disc that keep it from turning one way (`way` 1 or -1), at rollers and at pins.
 fn contacts(g: &Cycloid, crank: f64, way: f64, play_mm: f64) -> [Vec<Contact>; 2] {
+    // Seen from the disc the direction of the crank turns back with it.
+    let seen = crank * (1.0 + 1.0 / f64::from(g.lobes));
     let useful = |c: &Contact| c.lever_mm > 1e-6 * g.ring_mm;
     let roller = |i: u32| {
         let t = crank / f64::from(g.lobes) + TAU * f64::from(i) / f64::from(g.rollers());
         // Of the flank, which runs counter-clockwise: the force on it points to its left.
         let (on, d) = (g.flank(t), g.slope(t));
         let push = [-d[1], d[0]];
+        // The disc turns back by one lobe in a turn while its middle goes round with the crank. The rollers stand.
+        let back = -1.0 / f64::from(g.lobes);
+        let moves = [-back * on[1] - g.offset_mm * seen.sin(), back * on[0] + g.offset_mm * seen.cos()];
         Contact {
             lever_mm: way * (on[1] * push[0] - on[0] * push[1]),
             open_mm: play_mm,
             direction: push,
             curvature: 2.0 / g.roller_mm + g.curvature(t),
+            slip_mm: (moves[0] * d[0] + moves[1] * d[1]).abs(),
         }
     };
     // The pins stand off the middles of their holes by the offset, all in the direction of the
-    // crank. Seen from the disc that direction turns back with it.
-    let seen = crank * (1.0 + 1.0 / f64::from(g.lobes));
+    // crank. They turn as fast as the disc, so it goes round them in a circle.
     let pin = |i: u32| {
         let at = TAU * f64::from(i) / f64::from(g.outputs);
         Contact {
@@ -102,6 +115,7 @@ fn contacts(g: &Cycloid, crank: f64, way: f64, play_mm: f64) -> [Vec<Contact>; 2
             open_mm: play_mm,
             direction: [-seen.cos(), -seen.sin()],
             curvature: 2.0 / g.output_mm - 2.0 / g.window_mm(),
+            slip_mm: g.offset_mm,
         }
     };
     let mut both = [(0..g.rollers()).map(roller).filter(useful).collect(), (0..g.outputs).map(pin).filter(useful).collect::<Vec<_>>()];
@@ -138,7 +152,18 @@ pub fn load(g: &Cycloid, disc: &Material, torque_nm: f64) -> Load {
     let modulus = 1.0 / (of((disc.modulus_mpa, disc.poisson)) + of(STEEL));
     let stiffness = PI / 4.0 * modulus * g.thick_mm;
     let torque = torque_nm.abs() * 1e3;
-    let mut worst = Load { roller_n: 0.0, pin_n: 0.0, bearing_n: 0.0, pressure_mpa: 0.0, safety: f64::INFINITY, twist_deg: 0.0 };
+    let mut worst = Load {
+        roller_n: 0.0,
+        pin_n: 0.0,
+        bearing_n: 0.0,
+        pressure_mpa: 0.0,
+        safety: f64::INFINITY,
+        twist_deg: 0.0,
+        efficiency: None,
+        turns: None,
+    };
+    // Sums over all positions: force times way at the contacts, and force on the bearings of each disc, plain and cubed.
+    let (mut rubbed, mut pushed, mut cubed) = (0.0, [0.0; 2], [0.0; 2]);
     let discs = g.discs as usize;
     for cranks in positions(g) {
         for way in [1.0, -1.0] {
@@ -159,21 +184,38 @@ pub fn load(g: &Cycloid, disc: &Material, torque_nm: f64) -> Load {
             };
             let held = sets.iter().zip(&shares).filter(|(_, t)| **t > 0.0).map(|(s, t)| angle(s, *t)).fold(0.0, f64::max);
             worst.twist_deg = worst.twist_deg.max((held - first).to_degrees());
-            for (set, torque) in sets.iter().zip(&shares) {
+            for (disc, (set, torque)) in sets.iter().zip(&shares).enumerate() {
                 let mut sum = [0.0, 0.0];
                 for (c, most) in set.iter().zip([&mut worst.roller_n, &mut worst.pin_n]) {
                     let angle = turned(c, stiffness, *torque);
                     for one in c {
                         let f = force(one, stiffness, angle);
                         *most = most.max(f);
+                        rubbed += f * one.slip_mm;
                         sum = [sum[0] + f * one.direction[0], sum[1] + f * one.direction[1]];
                         let pressure = (f / g.thick_mm * modulus * one.curvature / PI).sqrt();
                         worst.pressure_mpa = worst.pressure_mpa.max(pressure);
                     }
                 }
-                worst.bearing_n = worst.bearing_n.max(sum[0].hypot(sum[1]));
+                let bearing = sum[0].hypot(sum[1]);
+                worst.bearing_n = worst.bearing_n.max(bearing);
+                pushed[disc] += bearing;
+                cubed[disc] += bearing.powi(3);
             }
         }
+    }
+    // Both ways count alike.
+    let mean = |sum: f64| sum / f64::from(2 * POSITIONS);
+    // The rings of these bearings turn against each other by a little more than the crank does.
+    let rolls = 1.0 + 1.0 / f64::from(g.lobes);
+    if let Some(friction) = g.friction {
+        let useful = torque / f64::from(g.lobes);
+        let balls = BALLS * mean(pushed[0] + pushed[1]) * g.bearing_mm[0] / 2.0 * rolls;
+        worst.efficiency = Some(useful / (useful + friction * mean(rubbed) + balls));
+    }
+    if let Some(rated) = g.bearing_n {
+        let equal = mean(cubed[0].max(cubed[1])).cbrt();
+        worst.turns = Some(1e6 * (rated / equal).powi(3) / rolls / f64::from(g.lobes));
     }
     worst.safety = (YIELD * disc.strength_mpa / worst.pressure_mpa).powi(2);
     worst
@@ -195,6 +237,7 @@ mod tests {
             thick_mm: 8.0,
             gap_mm: 1.0,
             bearing_mm: [25.0, 37.0, 7.0],
+            bearing_n: None,
             outputs: 6,
             output_mm: 6.0,
             output_length_mm: 26.0,
@@ -202,6 +245,7 @@ mod tests {
             screws: None,
             play_mm: 0.1,
             torque_nm: None,
+            friction: None,
             span: None,
         }
     }
@@ -234,6 +278,64 @@ mod tests {
         assert!(most < 1.12 * best, "{most} {best}");
         let twice = backlash_deg(&reducer(), 0.2);
         assert!((twice[1] / most - 2.0).abs() < 1e-9);
+    }
+
+    /// The flank follows its rollers, so the disc moves along them and never into them. That also proves which way
+    /// it turns.
+    #[test]
+    fn a_disc_slides_and_does_not_dig() {
+        let g = Cycloid { play_mm: 1e-9, ..reducer() };
+        for crank in [0.0, 0.4, 2.0, 5.0] {
+            let seen = crank * (1.0 + 1.0 / 15.0);
+            for i in 0..16 {
+                let t = crank / 15.0 + TAU * f64::from(i) / 16.0;
+                let (on, d) = (g.flank(t), g.slope(t));
+                let moves = [on[1] / 15.0 - 1.5 * seen.sin(), -on[0] / 15.0 + 1.5 * seen.cos()];
+                assert!((moves[0] * d[1] - moves[1] * d[0]).abs() < 1e-9, "{i}: {moves:?} {d:?}");
+            }
+        }
+    }
+
+    /// Without play, by hand. Many output pins share like the sine of their place, so their forces add up to
+    /// 4 T / (pi R), and each slides by the offset. The disc rolls about a pole at offset times lobes from its
+    /// middle, through which the forces of all rollers pass: that gives lever and speed at each of them.
+    #[test]
+    fn friction_costs_what_the_formula_says() {
+        let g = Cycloid { play_mm: 1e-9, outputs: 24, ..reducer() };
+        let lost = |friction: f64| {
+            let e = load(&Cycloid { friction: Some(friction), ..g.clone() }, &pa12(), 10.0).efficiency.unwrap();
+            (1.0 / e - 1.0) * 10e3 / 15.0
+        };
+        let (rubs, balls) = (lost(0.1) - lost(0.0), lost(0.0));
+        let pins = 0.1 * 1.5 * 4.0 * 10e3 / (PI * 27.0);
+        let (k, r, z) = (1.5 * 16.0 / 40.0, 40.0, 15.0);
+        let steps = 20_000;
+        let (mut work, mut torque) = (0.0, 0.0);
+        for i in 0..steps {
+            let b = PI * (f64::from(i) + 0.5) / f64::from(steps);
+            let s = (1.0 + k * k - 2.0 * k * b.cos()).sqrt();
+            // Lever of the force about the middle of the disc; the force grows with it.
+            let lever = 1.5 * z * b.sin() / s;
+            // From the pole to the middle of the roller; its flank is 3 mm nearer.
+            let pole = r * s;
+            work += lever * (pole - 3.0).abs() / z;
+            torque += lever * lever;
+        }
+        let rollers = 0.1 * 10e3 * work / torque;
+        assert!((rubs / (pins + rollers) - 1.0).abs() < 0.03, "{rubs} {pins} {rollers}");
+        assert!(balls > 0.0 && balls < 0.02 * 10e3 / 15.0, "{balls}");
+    }
+
+    /// Twice the torque is an eighth of the life, near enough, when all contacts carry.
+    #[test]
+    fn bearings_live_by_the_cube() {
+        let g = Cycloid { play_mm: 1e-9, bearing_n: Some(4300.0), ..reducer() };
+        let (one, two) = (load(&g, &pa12(), 5.0), load(&g, &pa12(), 10.0));
+        let (a, b) = (one.turns.unwrap(), two.turns.unwrap());
+        assert!((a / b / 8.0 - 1.0).abs() < 1e-3, "{a} {b}");
+        // At the hardest force all the time it would be the formula itself.
+        let least = 1e6 * (4300.0 / two.bearing_n).powi(3) / 16.0;
+        assert!(b >= least && b < 2.0 * least, "{b} {least}");
     }
 
     /// Two discs share, play makes few carry many, and more torque brings more of them in.

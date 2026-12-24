@@ -3,7 +3,7 @@
 use nihilo_ir::Diag;
 use nihilo_ir::solid::{Form, Made, Pose, SolidSpec};
 use nihilo_lang::{Compiled, Project, compile};
-use nihilo_solid::{Solid, build, judge};
+use nihilo_solid::{Solid, build, judge, strength};
 use std::f64::consts::PI;
 
 const DEVICE: &str = "
@@ -218,6 +218,15 @@ fn mistakes_in_a_gear_are_answered() {
     assert!(first(play("3mm", "")).starts_with("M004 G has lobes with loops in them; an offset below 2.50 mm"));
     assert!(first(play("1.5mm", "gear r ring of H in b.top")).ends_with("there is no such gear; defined are G"));
     assert!(first(play("1.5mm", "gear r ring of G")).contains("say in which side"));
+    for wrong in ["friction 2", "friction 1mm", "friction little"] {
+        assert!(
+            first(play("1.5mm", "").replace("play", &format!("{wrong}\nplay"))).contains("a coefficient of friction from 0 to 1"),
+            "{wrong}"
+        );
+    }
+    let rated = |by: &str| play("1.5mm", "").replace("x 7mm", &format!("x 7mm rated {by}"));
+    assert!(first(rated("4300mm")).starts_with("E021"));
+    assert_eq!(compiled(&rated("4300N")).gears[0].bearing_n, Some(4300.0));
     let thin = first(play("1.5mm", "gear r ring of G in b.top"));
     assert_eq!(thin, "E021 r goes 24.0 mm deep and b.top is only 10.0 mm thick; make the form thicker, or the pins in the gear shorter");
 }
@@ -280,4 +289,43 @@ fn what_is_wrong_with_a_flange() {
     // At an edge that lies askew nobody can say where along x, y or z.
     let askew = "solid A { box a 20mm x 20mm x 2mm turn z 30deg; flange b 10mm on a.left up wide 5mm at 3mm }";
     assert!(compiled(askew).diags.0.iter().any(|d| d.message.contains("along none of the axes")));
+}
+
+const SHELF: &str = "
+solid Shelf {
+    material \"6061\"; made milled
+    box back from 0mm 0mm 0mm to 6mm 60mm 60mm
+    box board from 0mm 0mm 0mm to 80mm 60mm 6mm
+    hole screws 4.5mm in back.right through grid 2 x 2 by 40mm x 30mm at 30mm 35mm
+    hold screws with \"M4\" \"8.8\" into \"PA12\" 8mm
+    load weight 200N along back z on board.right
+}
+";
+
+/// The weight at the front edge of a shelf on a wall, 77 mm from the middle of its holes.
+#[test]
+fn screws_that_hold_a_shelf() {
+    let c = compiled(SHELF);
+    assert!(!c.diags.has_errors(), "{:#?}", c.diags.0);
+    let (holds, diags) = strength(&c.solids[0], &solid(SHELF)).unwrap();
+    let s = &holds[0].screws[0];
+    // 50 N down at each; M z / sum z2 with M = 200 N x 80 mm and four at 15 mm. The holes begin at x = 6 and
+    // the pattern counts from there: 74 mm.
+    assert!((s.across_n - 50.0).abs() < 1e-6 && (s.along_n - 200.0 * 74.0 / 60.0).abs() < 0.01, "{s:?}");
+    // Thread M4 in nylon, by FED-STD-H28/2: 0.577 x 48 MPa on 0.875 pi d L.
+    let thread = 0.577 * 48.0 * 0.875 * PI * 4.0 * 8.0;
+    assert!((s.safety / (thread / s.along_n) - 1.0).abs() < 0.01, "{s:?} {thread}");
+    assert!(diags.0.iter().all(|d| d.code != "M008"));
+    for (from, to, says) in [("200N", "2000N", "a thread is torn out"), ("into \"PA12\" 8mm", "", "")] {
+        let text = SHELF.replace(from, to);
+        let (_, diags) = strength(&compiled(&text).solids[0], &solid(&text)).unwrap();
+        assert_eq!(diags.0.iter().any(|d| d.code == "M008" && d.message.contains(says)), !says.is_empty(), "{to}: {:#?}", diags.0);
+    }
+    let row = SHELF.replace("grid 2 x 2 by 40mm x 30mm", "grid 2 x 1 by 40mm x 30mm");
+    let (_, diags) = strength(&compiled(&row).solids[0], &solid(&row)).unwrap();
+    assert!(diags.0.iter().any(|d| d.code == "M008" && d.message.contains("do not keep it from turning")), "{:#?}", diags.0);
+    for (from, to, says) in [("M4", "M7", "\"M2\", \"M2.5\""), ("8.8", "9.9", "\"A2-70\""), ("PA12", "oak", "\"PA12\"")] {
+        let first = compiled(&SHELF.replace(from, to)).diags.0.into_iter().find(Diag::is_error).unwrap();
+        assert!(first.help.as_deref().unwrap_or_default().contains(says), "{first:#?}");
+    }
 }

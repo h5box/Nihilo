@@ -99,6 +99,13 @@ pub fn list(all: &[Made]) -> String {
         }
         for h in &m.holds {
             let _ = writeln!(out, "    holds {:.1} times the load {}, which moves it by {:.3} mm", h.safety, h.load, h.moves_mm);
+            for s in &h.screws {
+                let _ = writeln!(
+                    out,
+                    "      its screws {} hold {:.1} times that: {:.0} N along one and {:.0} N across one",
+                    s.on, s.safety, s.along_n, s.across_n
+                );
+            }
         }
     }
     out
@@ -119,6 +126,10 @@ pub fn numbers(all: &[Made]) -> Value {
             "loads": m.holds.iter().map(|h| json!({
                 "name": h.load, "safety": h.safety, "stress_mpa": h.stress_mpa, "at_mm": h.at_mm,
                 "between_layers": h.between_layers, "moves_mm": h.moves_mm, "unsettled": h.unsettled,
+                "screws": h.screws.iter().map(|s| json!({
+                    "on": s.on, "safety": s.safety, "along_n": s.along_n, "across_n": s.across_n,
+                    "weakest": format!("{:?}", s.weakest).to_lowercase(),
+                })).collect::<Vec<_>>(),
             })).collect::<Vec<_>>(),
             "strength_from": Material::named(&m.spec.material).map(|of| of.source),
         })
@@ -144,13 +155,20 @@ pub fn gears(gears: &[Cycloid], solids: &[SolidSpec]) -> (String, Value, Diags) 
                 diags.push(d);
             }
         }
+        let load = load.map(|(_, _, l)| l);
+        if let Some(e) = load.and_then(|l| l.efficiency) {
+            let _ = write!(text, "\n    {:.0} % of the work at the crank comes out", e * 100.0);
+        }
+        if let Some(turns) = load.and_then(|l| l.turns) {
+            let _ = write!(text, "\n    its bearings last {:.1} million turns of the output at that torque", turns / 1e6);
+        }
         text.push('\n');
         all.push(json!({
             "name": g.name, "ratio": g.lobes, "backlash_deg": [least, most], "torque_nm": g.torque_nm,
             "disc": material.map(|m| m.name), "strength_from": material.map(|m| m.source),
-            "load": load.map(|(_, _, l)| json!({
+            "load": load.map(|l| json!({
                 "roller_n": l.roller_n, "pin_n": l.pin_n, "bearing_n": l.bearing_n, "pressure_mpa": l.pressure_mpa,
-                "safety": l.safety, "twist_deg": l.twist_deg,
+                "safety": l.safety, "twist_deg": l.twist_deg, "efficiency": l.efficiency, "bearing_turns": l.turns,
             })),
         }));
     }

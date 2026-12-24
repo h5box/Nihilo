@@ -338,8 +338,12 @@ that out: see on the first boards by how much.
 
 - A `gear` is a cycloidal one; there are no planetary gears and no belts. Its strength is that of the
   discs under rollers and pins, at room temperature and for one load, not for thousands of hours. Not
-  computed: friction and efficiency, wear, the pins themselves, their seats, the bearings, and what
+  computed: wear, the pins themselves, their seats, and what
   the errors of a printer add to the backlash, which is that of the `play` alone.
+- The efficiency of a `gear` is the mean over a turn at its torque, from the coefficient of friction that the source gives; for the motor that
+  drives, not for a load that turns it back. The friction is not fed back into the forces, that of grease and seals is
+  not in it, and with a small torque, where these count most, less comes out. The life of the bearings is the basic one of
+  ISO 281, without heat, dirt or the weight of the discs. Neither has been held against a measured gear.
 - The drive `gear/cycloid-mj5208` is a drawing that fits together. Nobody has built it. How deep the threads in the
   rotor of its motor are, and the holes for threaded inserts, are assumed.
 - The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against
@@ -347,7 +351,9 @@ that out: see on the first boards by how much.
   block is clamped, threads, tolerances of fits, warping. Nobody quotes a price for it, and what it costs is not in
   the cost of the device. 
 - Whether a `solid` holds is computed for loads that rest, in material that springs back, at room temperature. Within 5 %
-  of the formulas for beams, shafts, tubes and a plate with a hole. Not computed: buckling, fatigue, creep of plastics,
+  of the formulas for beams, shafts, tubes and a plate with a hole. Screws are reckoned as EN 1993-1-8 does, without its safety factors,
+  each group as if it held the solid alone and the solid were stiff; whether they are tight enough not to slip or to come loose,
+  what a threaded insert holds, and what pushes on a plate from its edge is not computed. Not computed: buckling, fatigue, creep of plastics,
   impact, what screws and bearings press on their holes (a force spreads evenly over a whole side), the solid's own
   weight, and prints that are hollow inside. The loads are those that you write; none comes from a scenario yet.
 - Sheet metal: the size of the flat sheet is that of the usual tables for where the neutral layer lies, and the maker corrects it.

@@ -27,6 +27,9 @@ pub struct Cycloid {
     pub gap_mm: f64,
     /// Bore, outer diameter and width of the bearing in the middle of each disc.
     pub bearing_mm: [f64; 3],
+    /// Its basic dynamic load rating.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bearing_n: Option<f64>,
     pub outputs: u32,
     pub output_mm: f64,
     pub output_length_mm: f64,
@@ -38,6 +41,9 @@ pub struct Cycloid {
     /// What the output has to hold, newton metres.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub torque_nm: Option<f64>,
+    /// Where discs slide on rollers and output pins, or these in their seats.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub friction: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub span: Option<Span>,
 }
@@ -381,6 +387,7 @@ mod tests {
             thick_mm: 8.0,
             gap_mm: 1.0,
             bearing_mm: [25.0, 37.0, 7.0],
+            bearing_n: None,
             outputs: 6,
             output_mm: 6.0,
             output_length_mm: 26.0,
@@ -388,6 +395,7 @@ mod tests {
             screws: Some((3, 3.4, 14.0)),
             play_mm: 0.1,
             torque_nm: None,
+            friction: None,
             span: None,
         }
     }

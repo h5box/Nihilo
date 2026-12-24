@@ -8,7 +8,9 @@ use crate::partdef::PartTemplate;
 use crate::read::{Args, Words, each_node, once, quantity, unknown, wrong};
 use nihilo_ir::gear::{Cycloid, GearPart};
 use nihilo_ir::sheet::Flange;
-use nihilo_ir::solid::{Between, Bought, Feature, Flat, Form, Geared, Load, Loop, MATERIALS, Made, Material, Pose, Push, SolidSpec, Work};
+use nihilo_ir::solid::{
+    Between, Bought, Feature, Flat, Form, Geared, Load, Loop, MATERIALS, Made, Material, Pose, Push, Screwed, SolidSpec, THREADS, Work,
+};
 use nihilo_ir::{Diag, Diags, Span, Unit};
 use std::rc::Rc;
 
@@ -22,6 +24,8 @@ const FORMS: &[&str] = &["box", "cylinder", "plate", "turned"];
 const MADE: &Words<Made> = &[("printed", Made::Printed), ("milled", Made::Milled), ("sheet", Made::Sheet)];
 const GEAR_PARTS: &Words<GearPart> =
     &[("disc", GearPart::Disc), ("ring", GearPart::Ring), ("crank", GearPart::Crank), ("cap", GearPart::Cap), ("output", GearPart::Output)];
+/// Of screws, as their heads say.
+const CLASSES: [&str; 4] = ["8.8", "10.9", "12.9", "A2-70"];
 const AXES: &Words<(usize, bool)> = &[("x", (0, true)), ("y", (1, true)), ("z", (2, true))];
 
 type Read<T> = Result<T, Diag>;
@@ -101,12 +105,7 @@ impl Reader<'_> {
             "made" => self.solid.made = a.one_of("a way to make it", MADE)?,
             "color" => self.solid.color = a.colour()?,
             "material" => {
-                let at = a.next("a material in quotes")?;
-                let known = at.str().and_then(Material::named).ok_or_else(|| {
-                    let names = MATERIALS.map(|m| format!("{:?}", m.name));
-                    wrong(at, "a material").help(format!("one of {}", names.join(", ")))
-                })?;
-                self.solid.material = known.name.into();
+                self.solid.material = material(a.next("a material in quotes")?)?.name.into();
             }
             _ => return Ok(false),
         }
@@ -556,7 +555,35 @@ impl Reader<'_> {
     /// `hold foot.bottom screws.side`
     fn hold(&mut self, n: &Node) -> Read<()> {
         let mut a = Args::new(n);
-        let held = sides(&mut a)?;
+        let mut held = Vec::new();
+        while held.is_empty() || a.peek().is_some_and(|p| p.word() != Some("with")) {
+            held.push(side_of(a.next("a side of a feature")?)?);
+        }
+        if a.eat("with") {
+            let at = a.next("a screw in quotes")?;
+            let wide = at.str().and_then(|w| w.strip_prefix('M')).and_then(|w| w.parse::<f64>().ok());
+            let wide_mm = wide.filter(|w| THREADS.iter().any(|t| t.wide_mm == *w)).ok_or_else(|| {
+                let known: Vec<String> = THREADS.iter().map(|t| format!("\"M{}\"", t.wide_mm)).collect();
+                wrong(at, "a screw in quotes").help(format!("one of {}", known.join(", ")))
+            })?;
+            let at = a.next("the class of the screws in quotes")?;
+            let class = at.str().filter(|c| CLASSES.contains(c)).ok_or_else(|| {
+                wrong(at, "the class of the screws in quotes")
+                    .help(format!("one of {}; it stands on the head", CLASSES.map(|c| format!("{c:?}")).join(", ")))
+            })?;
+            let (mut into, mut deep_mm) = (None, 0.0);
+            if a.eat("into") {
+                into = Some(material(a.next("a material in quotes")?)?.name.to_string());
+                deep_mm = a.size()?;
+            }
+            self.solid.screwed.extend(held.iter().map(|on| Screwed {
+                on: on.clone(),
+                wide_mm,
+                class: class.into(),
+                into: into.clone(),
+                deep_mm,
+            }));
+        }
         self.solid.held.extend(held);
         a.done()
     }
@@ -584,10 +611,20 @@ impl Reader<'_> {
 fn sides(a: &mut Args) -> Read<Vec<String>> {
     let mut out = Vec::new();
     while out.is_empty() || a.peek().is_some() {
-        let one = a.next("a side of a feature")?;
-        out.push(path(one).ok_or_else(|| wrong(one, "a side of a feature").help("for example `foot.bottom`"))?);
+        out.push(side_of(a.next("a side of a feature")?)?);
     }
     Ok(out)
+}
+
+fn side_of(one: &Arg) -> Read<String> {
+    path(one).ok_or_else(|| wrong(one, "a side of a feature").help("for example `foot.bottom`"))
+}
+
+fn material(at: &Arg) -> Read<Material> {
+    at.str().and_then(Material::named).ok_or_else(|| {
+        let names = MATERIALS.map(|m| format!("{:?}", m.name));
+        wrong(at, "a material").help(format!("one of {}", names.join(", ")))
+    })
 }
 
 /// `foot.top`, or `front.seat`.
