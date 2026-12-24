@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = a supply counts with the voltage at which its stimulus starts, 5 V for every BenchSupply, whatever its net is called and its range allows
