@@ -11,9 +11,9 @@ part Me6211c33 {
     brief "ME6211C33M5G, 3.3 V, 500 mA, SOT-23-5"
     pin 1 VIN power-in operating 2V..6V absolute -0.3V..6.5V
     pin 2 VSS ground
-    pin 3 CE input vih 1V vil 0.5V absolute -0.3V..6.5V required
+    pin 3 CE input vih 1V vil 0.5V supply VIN over-supply 0.3V required
     pin 4 NC no-connect
-    pin 5 VOUT power-out operating 3.234V..3.366V
+    pin 5 VOUT power-out supply VIN over-supply 0.3V operating 3.234V..3.366V
     need decoupling VIN 1uF within 4mm
     need decoupling VOUT 1uF within 4mm
     model {

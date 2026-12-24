@@ -11,7 +11,7 @@ use passive
 part Tps3823_33 {
     class logic
     brief "TPS3823-33, 2.93 V, watchdog 1.6 s, SOT-23-5"
-    pin 1 RESET output supply VDD drive 8k absolute -0.3V..6V
+    pin 1 RESET output supply VDD drive 8k over-supply 0.3V
     pin 2 GND ground
     pin 3 MR input supply VDD vih 0.7 vil 0.3 over-supply 0.3V
     pin 4 WDI input supply VDD vih 0.7 vil 0.3 over-supply 0.3V pull 40k
