@@ -19,7 +19,7 @@ pub fn run(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn(u
 }
 
 /// The same, and the [pace](Bench::pace) of the board.
-fn tried(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn(usize) -> f64) -> Result<(Vec<Reading>, f64), Diag> {
+pub fn tried(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn(usize) -> f64) -> Result<(Vec<Reading>, f64), Diag> {
     let rests = |s: &&TestAction| matches!(s, TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. });
     let (still, room) = spread::board(&good.design, factors, true, &at);
     let mut b = Bench::new(good, &still, room)?;
@@ -73,7 +73,7 @@ enum Board {
 type Ranges = (Vec<Vec<Spread>>, Vec<Vec<Option<Near>>>);
 
 /// What good boards read at each candidate, one spread for each number, and how it follows
-/// what is around them, with the [pace](Bench::pace) of the busiest. Steps that a good board
+/// what is around them; and the [pace](Bench::pace) of the busiest. Steps that a good board
 /// may fail go.
 pub fn ranges(
     good: &Stand,
@@ -95,8 +95,8 @@ pub fn ranges(
         let board = match board {
             Board::Unhurried => return unhurried(good, all),
             Board::Placed(place) => {
-                let readings = around.run(good, &steps, place)?;
-                return Ok((readings.into_iter().map(|r| vec![r]).collect(), 0.0));
+                let (readings, pace) = around.run(good, &steps, place)?;
+                return Ok((readings.into_iter().map(|r| vec![r]).collect(), pace));
             }
             Board::Run(board) => *board,
         };

@@ -44,6 +44,7 @@ fn best(d: &Device, script: &Script, fidelity: &str, until: [f64; 2]) -> [Time; 
     rest.seconds -= start.seconds;
     rest.events -= start.events;
     rest.solves -= start.solves;
+    rest.work -= start.work;
     [start, rest]
 }
 
@@ -53,10 +54,11 @@ fn time(name: &str, bench: &Bench, script: &Script, skipped: f64, seconds: f64) 
     for fidelity in ["fast", "exact"] {
         let [_, run] = best(&d, script, fidelity, [skipped, seconds]);
         println!(
-            "{name:>8} {fidelity:>5}: {:7.2} x real time; {:.0} events, {:.0} ns each; {:.0} calls of a solver, {:.0} ns each",
+            "{name:>8} {fidelity:>5}: {:7.2} x real time; {:.0} events, {:.0} ns and {:.0} units of work each; {:.0} calls of a solver, {:.0} ns each",
             (seconds - skipped) / run.seconds,
             run.events,
             run.seconds / run.events * 1e9,
+            run.work / run.events,
             run.solves,
             run.seconds / run.solves * 1e9
         );
@@ -96,7 +98,7 @@ fn speed() {
 #[test]
 #[ignore = "measures time"]
 fn among_quiet_nets() {
-    for nets in [0, 30, 100, 300, 1000] {
+    for nets in [0, 30, 100, 300] {
         let c = cases::bus_among(nets);
         time(&format!("{nets} nets"), &c.bench, &c.script, 100e-6, 10e-3);
     }

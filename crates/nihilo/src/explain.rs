@@ -69,7 +69,7 @@ const TOPICS: &[Topic] = &[
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Explain {
-    /// A code (C013), the beginning of codes (C), a package (sensor/sht40), a type (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a header firmware includes (board.h as this project generates it, hal_mcu.h, button.h), or a topic (workflow, language, hal, model, circuit, fab, physics, diagnostics, status); nothing lists what there is
+    /// A code (C013), the beginning of codes (C), a package (sensor/sht40), a type (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a header firmware includes (board.h as this project generates it, hal_mcu.h, button.h), or a topic (workflow, language, hal, model, circuit, fab, physics, diagnostics, status); nothing lists what there is
     #[serde(default)]
     what: Option<String>,
 }
@@ -109,6 +109,9 @@ impl Explain {
             if let Some(why) = missing.filter(|why| !is_outside(why)) {
                 return Err(why);
             }
+            if let Some(text) = command(what) {
+                return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
+            }
             let help = "run `nihilo explain` without arguments for a list";
             return fail(Diag::error("E010", format!("nothing is known about `{what}`")).help(help));
         };
@@ -116,6 +119,13 @@ impl Explain {
         let text = card::package(&info, &project.registry);
         Ok(Outcome { text, result: json!(info), ..Outcome::default() })
     }
+}
+
+/// What `--help` says of a command.
+fn command(name: &str) -> Option<String> {
+    let mut all = <crate::Command as clap::Subcommand>::augment_subcommands(clap::Command::new("nihilo"));
+    all.build();
+    all.find_subcommand_mut(name).filter(|_| name != "help").map(|c| c.render_long_help().to_string())
 }
 
 /// Whether there is no project at all, as against one with a mistake.
@@ -403,8 +413,10 @@ mod tests {
         assert!(found("hal_millis").contains("from `nihilo explain hal`"));
         assert!(found("nh_wake_at").contains("from `nihilo explain model`"));
         for none in ["lorem", "", " ", "`"] {
-            assert_eq!(passages(&project, none), None, "{none:?}");
+            assert_eq!((passages(&project, none), command(none)), (None, None), "{none:?}");
         }
+        assert!(command("deploy").is_some_and(|text| text.contains("Usage: nihilo deploy")));
+        assert_eq!(command("help"), None);
     }
 
     /// Whatever a text tells somebody to run can be run.

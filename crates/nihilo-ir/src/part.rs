@@ -382,6 +382,8 @@ pub struct McuInfo {
     pub cflags: Vec<String>,
     /// Command that writes `{image}` into the chip, for a tool that everybody can get.
     pub program: Option<String>,
+    /// What that tool needs beside a computer, by the name under which it is sold.
+    pub programmer: Option<String>,
 }
 
 // ---------------------------------------------------------------------------

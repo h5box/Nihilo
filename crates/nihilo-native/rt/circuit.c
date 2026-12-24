@@ -2273,15 +2273,20 @@ static void follow_net(nh_circuit *c, int k, int p, int net, nh_time from, nh_ti
         trace_to(c, k, p, net, to);
 }
 
-/* The net starts to move. Remembers where, for the worst levels between edges. */
+/* The net starts to move. Remembers where, for the worst levels between edges. A level also
+ * ends when something is changed at once and the net goes on the way it went, even if that
+ * hardly shows at first. */
 static void leave_level(nh_circuit *c, int p, double v, int way, bool jumped) {
     int net = nh_design.net_of[p], cell = net < 0 ? -1 : nh_design.net[net].cell;
-    if (cell < 0 || way == 0)
+    if (cell < 0)
         return;
     net_state *n = &net_of(c)[net];
     const watch_state *w = &watch_of(c)[cell];
-    if (way != n->way || (jumped && (w->high ? v >= w->up : v <= w->down)))
-        n->level = is_steady(c, cell) ? v : NAN;
+    if (jumped && (w->high ? v >= w->up : v <= w->down))
+        n->way = 0;
+    if (way == 0 || way == n->way)
+        return;
+    n->level = is_steady(c, cell) ? v : NAN;
     n->way = (int8_t)way;
 }
 
@@ -5017,8 +5022,9 @@ static void accept(nh_circuit *c, int k) {
     for (int p = d->at; p < d->at + d->nodes; p++) {
         double move = y[p] - x[p];
         s->still &= fabs(move) < NH_STILL;
-        leave_level(c, p, x[p], move > NH_STILL ? 1 : move < -NH_STILL ? -1 : 0, s->fresh == 0);
+        leave_level(c, p, x[p], move > NH_STILL ? 1 : move < -NH_STILL ? -1 : 0, s->jumped);
     }
+    s->jumped = false;
     for (int p = d->at + d->nodes; p < d->at + unknown; p++)
         s->still &= fabs(y[p] - x[p]) * coil_ohms(c, p) < NH_STILL;
     shift(unknown + d->rails, x2_of(c) + d->at, x1_of(c) + d->at, x_of(c) + d->at, y + d->at);
@@ -5308,7 +5314,6 @@ static void bring(nh_circuit *c, int k, nh_time t) {
 static void start_anew(cluster_state *s) {
     s->order = s->fresh = 0;
     s->patience = s->skipped = 0;
-    s->jumped = true;
     s->rest = s->still = false;
 }
 
@@ -5329,6 +5334,7 @@ static void leave(nh_circuit *c, int k) {
 /* Something in the cluster changes at once. */
 static void jump(nh_circuit *c, int k) {
     start_anew(&cluster_of(c)[k]);
+    cluster_of(c)[k].jumped = true;
     if (k == 0)
         c->eased = false;
     if (cluster_of(c)[k].joined)
@@ -5958,7 +5964,6 @@ static void plan_supply(nh_circuit *c) {
     choose_members(c);
     if (c->stale_count)
         return; /* who goes his own way first tells what he is going to draw */
-    s->jumped = false;
     if (nh_design.cluster[0].nodes == 0) {
         s->stale = false;
         return;
@@ -5993,7 +5998,7 @@ static void plan_supply(nh_circuit *c) {
     for (int i = 0; i < c->joined; i++) {
         int k = member_of(c)[i];
         cluster_state *q = &cluster_of(c)[k];
-        q->stale = q->jumped = false;
+        q->stale = false;
         q->rest = s->rest;
         q->shy = 0;
         bound_steps(c, k);
@@ -6196,7 +6201,6 @@ static void plan_steps(nh_circuit *c, int k) {
     cluster_state *s = &cluster_of(c)[k];
     const cluster_state *supply = &cluster_of(c)[0];
     s->end = NH_NEVER;
-    s->jumped = false;
     s->rest = rests(c, k);
     if (s->rest) {
         flatten(c, k);

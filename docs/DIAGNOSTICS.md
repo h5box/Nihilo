@@ -1094,7 +1094,10 @@ the CH32V003 up to 1.3 s in a minute: let the scenario look that much earlier an
 
 What a device does on purpose when its sensor reads far more than usual is no failure. Write a
 scenario that sets the sensor so far and tells what comes of it: promises that break there do
-not count in the attacks on this sensor.
+not count in the attacks on this sensor. One kind counts all the same: the voltage of a net that
+the source declares as a supply (`net VOUT 5V`) has to hold whatever a sensor reads. If the
+device may switch that output off, promise something else about it, such as the voltage at the
+gate of the transistor that switches it.
 
 ### R006 - An attack brings an input to a level nobody guarantees
 
@@ -1115,6 +1118,11 @@ scenario promises anything that a dead device, or one whose firmware stands stil
 to do when it begins while the device is at work: there is none, or it only holds right after
 power-up. Write one about what the device does all the time: what it says, shows, switches.
 Until then the attacks tell what is damaged and nothing else, and none counts as survived.
+
+`redteam` and `fab` say which scenario they judge by: the one that promises most, of those the
+shortest. A promise that a dead device keeps as well (`volts q.G ..1V`, `current d1 ..1uA`) counts
+for nothing there. A scenario that would come first with these promises is named together with
+them.
 
 ### R009 - Contacts that were not struck
 
@@ -1167,11 +1175,19 @@ measure nothing and feed nothing, and the test is empty. Add a test point
 
 ### Q002 - A supply cannot be fed
 
-Every supply that no part of the board makes has to come from the jig. This one has no
+Every supply that the board gets from outside has to come from the jig. This one has no
 contact, or the source gives it no voltage (`net VBUS 5V`). Without power only the
 resistances and capacitances of the resting board are measured: neither the regulator nor
 the firmware is tested, and most sensors and chips could be missing without anybody
 noticing.
+
+As a note: the jig feeds a supply that the board should make by itself. It feeds what the parts
+of `harness` feed, and measures every other supply that has its voltage then, so that a missing
+diode between two of them is found. This one stays without, because a switch in between is off,
+or because the net that `harness` feeds has no voltage in the source. All that it needs to work
+is tested, but not the parts through which it gets its voltage. Give the net that comes
+first a voltage (`net BATTERY 3.7V`); behind a switch look yourself whether the finished device
+comes on.
 
 ### Q003 - The jig does not hear the firmware
 

@@ -28,7 +28,7 @@ use lists::{CATEGORIES, Facts};
 use nihilo_ir::*;
 use nihilo_lang::{Project, closest, describe};
 use nihilo_native::{Firmware, build_firmware, build_with};
-use proof::{OFFSETS, Proof, edges, subject};
+use proof::{OFFSETS, Proof, about, edges, subject};
 use serde_json::Value;
 use stand::{BRIEF, Stand};
 use std::collections::BTreeSet;
@@ -76,7 +76,13 @@ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Re
     };
     let recorded = attacks.len() <= RECORDED;
     let results = w.each(&attacks, |a| crew.judge(a, recorded), news)?;
-    let mut report = RedteamReport { attacks: Vec::new(), seconds: 0.0, host_seconds: 0.0 };
+    let mut report = RedteamReport {
+        attacks: Vec::new(),
+        seconds: 0.0,
+        host_seconds: 0.0,
+        judged_by: crew.mute.is_none().then(|| crew.scenario.name.clone()),
+        passed_over: std::mem::take(&mut crew.passed_over),
+    };
     for r in results {
         let (result, seconds) = r?;
         report.attacks.push(result);
@@ -127,6 +133,8 @@ struct Crew<'a> {
     crossed: Option<Stand<'a>>,
     /// The one that most attacks are judged by.
     scenario: Scenario,
+    /// Those that say more and are not that one.
+    passed_over: Vec<PassedOver>,
     /// Why nobody can say whether the device works.
     mute: Option<Diag>,
 }
@@ -142,13 +150,14 @@ impl<'a> Crew<'a> {
         w: &mut Watch,
     ) -> Result<Crew<'a>, Diags> {
         let ranked = ranking(d);
-        let (mut main, mut mute) = (None, None);
+        let (mut main, mut mute, mut useless) = (None, None, Vec::new());
         for sc in &ranked {
             let stand = first_look(d, &surface, bench, sc, w)?;
             if stand.proof.tells(&stand.proof.again) && (firmware.is_none() || stand.notices_firmware()?) {
                 main = Some(stand);
                 break;
             }
+            useless.push(sc.name.as_str());
         }
         if main.is_none() {
             mute = Some(explain::mute(d));
@@ -157,6 +166,7 @@ impl<'a> Crew<'a> {
         }
         let Some(main) = main else { return Err(Diag::error("S020", "no device").into()) };
         let scenario = d.scenarios.iter().find(|s| s.name == main.proof.scenario.name).cloned().unwrap_or_else(|| silent(d));
+        let passed_over = if mute.is_none() { passed_over(d, &scenario, &useless) } else { Vec::new() };
         let facts = Facts {
             d,
             seconds: main.proof.seconds(),
@@ -173,7 +183,7 @@ impl<'a> Crew<'a> {
             surface: surface.found_by(d, &scenario),
             seed,
         };
-        let mut crew = Crew { facts, main, more: Vec::new(), others: Vec::new(), crossed: None, scenario, mute };
+        let mut crew = Crew { facts, main, more: Vec::new(), others: Vec::new(), crossed: None, scenario, passed_over, mute };
         crew.choose_more(&ranked);
         crew.observe()?;
         Ok(crew)
@@ -458,18 +468,45 @@ fn first_look<'a>(
 
 /// Scenarios by how much they say, then by how little they cost.
 fn ranking(d: &Design) -> Vec<&Scenario> {
+    ranked(d, subject)
+}
+
+/// The same, where a promise is about what `counts` says.
+fn ranked(d: &Design, counts: fn(&Expectation) -> Option<String>) -> Vec<&Scenario> {
     let mut all: Vec<&Scenario> = d.scenarios.iter().collect();
     all.sort_by(|a, b| {
-        let says = |s: &Scenario| subjects(d, s).len();
+        let says = |s: &Scenario| all_of(d, s, counts).len();
         let costs = |s: &Scenario| s.duration * s.nodes as f64;
         says(b).cmp(&says(a)).then(costs(a).total_cmp(&costs(b)))
     });
     all
 }
 
+/// Scenarios that came before `chosen` and turned out `useless`, and those that would come
+/// before it if every promise counted: whoever wrote one expects to be judged by it.
+fn passed_over(d: &Design, chosen: &Scenario, useless: &[&str]) -> Vec<PassedOver> {
+    let one = |sc: &Scenario| {
+        let kept_by_the_dead = if useless.contains(&sc.name.as_str()) {
+            Vec::new()
+        } else {
+            let dead = sc.expects.iter().filter(|e| about(&e.check).is_some() && e.check.suits_the_dead());
+            dead.map(|e| e.text.clone()).collect()
+        };
+        PassedOver { scenario: sc.name.clone(), kept_by_the_dead }
+    };
+    let ahead = ranked(d, about).into_iter().take_while(|sc| sc.name != chosen.name);
+    let mut all: Vec<PassedOver> = ahead.map(one).filter(|p| !p.kept_by_the_dead.is_empty()).collect();
+    all.extend(d.scenarios.iter().filter(|sc| useless.contains(&sc.name.as_str())).map(one));
+    all
+}
+
 /// What a scenario looks at, and what it does to the device.
 fn subjects(d: &Design, sc: &Scenario) -> Vec<String> {
-    let mut out: Vec<String> = sc.expects.iter().filter_map(|e| subject(&e.check)).collect();
+    all_of(d, sc, subject)
+}
+
+fn all_of(d: &Design, sc: &Scenario, counts: fn(&Expectation) -> Option<String>) -> Vec<String> {
+    let mut out: Vec<String> = sc.expects.iter().filter_map(|e| counts(&e.check)).collect();
     // A device that passes something on has to listen as well.
     out.extend(sc.chain.filter(|_| sc.nodes > 1).map(|c| format!("listens {c}")));
     for s in &sc.steps {

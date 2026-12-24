@@ -113,6 +113,7 @@ impl Fab {
             k.found.push(Diag::note("F040", "build/fab still holds an earlier package").help(help));
         }
         let mut text = "no package: a factory gets nothing that is known to fail\n".to_string();
+        text += &k.attacks.as_ref().map(redteam::judged).unwrap_or_default();
         let mut result = Value::Null;
         // What ran is worth a look, unless the source is another one by now.
         if touched.is_empty() && !k.runs.is_empty() && !ctx.cancelled() {
@@ -294,7 +295,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
         p.solid("test", "part of the jig, printed", solid);
     }
     if !r.jig.is_empty() {
-        p.add("test/jig.md", "how the jig is printed, put together and wired", jig_sheet::sheet(d, &r.plan, &r.jig).into_bytes());
+        p.add("test/jig.md", "how the jig is printed, put together and wired", jig_sheet::sheet(d, l, &r.plan, &r.jig).into_bytes());
     }
     p.add("order.md", "how to order", nihilo_fab::order_sheet_with(d, l, d.limits.quantity, &beside).into_bytes());
     Ok(p)

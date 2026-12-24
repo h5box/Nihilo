@@ -1,7 +1,7 @@
 //! Devices that lack something, or have more of it than usual.
 
 use crate::devices::{Case, HEALTHY, LAMP, alarms, attack, bad, tell};
-use nihilo_ir::{RedteamReport, Verdict};
+use nihilo_ir::{PassedOver, RedteamReport, Verdict};
 
 const fn lamp(changes: &'static [(&'static str, &'static str)]) -> Case {
     Case { hardware: LAMP, changes, defines: &[] }
@@ -55,6 +55,35 @@ fn a_scenario_that_does_not_look_at_the_firmware() {
     let r = Case { hardware: HEALTHY, changes, defines: &[] }.attacked(&["bus BUS_SDA low for 1ms"]);
     assert_eq!(r.attacks[0].verdict, Verdict::Unknown);
     assert!(r.attacks[0].findings.iter().any(|f| f.code == "R008"), "{}", tell(&bad(&r)));
+    assert_eq!((r.judged_by, r.passed_over), (None, vec![]));
+}
+
+/// Whoever changes a promise so that a dead device keeps it hears that another scenario
+/// judges now, and why.
+#[test]
+fn a_scenario_that_no_longer_judges() {
+    const SHINE: &str = "    expect current dled 0.3mA..2mA from 50ms\n}";
+    macro_rules! and_long {
+        ($current:literal) => {
+            &[(
+                SHINE,
+                concat!(
+                    "    expect current dled 0.3mA..2mA from 50ms\n}\n\nscenario long for 300ms {\n    expect volts V3V3 3.2V..3.4V from 50ms\n",
+                    "    expect volts VIN 3.5V..5V from 50ms\n    expect current dled ",
+                    $current,
+                    " from 50ms\n}"
+                ),
+            )]
+        };
+    }
+    let judged = |changes| {
+        let r = lamp(changes).attacked(&["supply power at 12V"]);
+        (r.judged_by.unwrap(), r.passed_over)
+    };
+    assert_eq!(judged(&[]), ("shine".into(), vec![]));
+    assert_eq!(judged(and_long!("0.3mA..2mA")), ("long".into(), vec![]));
+    let over = PassedOver { scenario: "long".into(), kept_by_the_dead: vec!["expect current dled ..2mA from 50ms".into()] };
+    assert_eq!(judged(and_long!("..2mA")), ("shine".into(), vec![over]));
 }
 
 /// It fails its own scenario, so attacks prove nothing about this promise.

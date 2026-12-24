@@ -94,7 +94,9 @@ impl Jig<'_> {
         let (w, h) = (self.d.board.width_mm, self.d.board.height_mm);
         for corner in [(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)] {
             let within = 0.2 * w.hypot(h);
-            if self.bed.hold(corner) < within {
+            // On a narrow board one place would do for both corners of an end, and two of
+            // them hold no more than a line.
+            if self.bed.hold(corner) < within.min(0.5 * w.min(h)) {
                 continue;
             }
             if let Some(p) = free(&[&self.bed, &self.clamp], corner, within) {
