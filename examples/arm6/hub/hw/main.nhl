@@ -16,6 +16,8 @@ use diode/1n4148w
 use diode/schottky
 use diode/tvs
 use diode/smbj
+use diode/tvs-both
+use diode/zener
 use diode/bus-clamp
 use diode/esd5z12
 use diode/smf5v0a
@@ -35,6 +37,33 @@ use world/usb-host
 use world/computer
 use hub-bench
 use stop-button
+
+// What the plug asks of the resistor before the hub's own supply: 26 W at once, gone after some 0.1 ms. A small one opens
+// after some of that. The maker names no single pulse; that
+// this size bears it is judged by a like part of Vishay (plan/reviews/boards.md, H4).
+part PlugResistor {
+    class resistor
+    brief "RC2512JK-0722RL, 22 ohm, 5 %, 1 W, 2512"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms 22ohm }
+    rating { watts 1W; volts 200V; ambient -55C..155C }
+    source {
+        maker "YAGEO"; mpn "RC2512JK-0722RL"; lcsc "C137007"
+        cpl 0deg
+        price 0.0568USD from 10; price 0.0468USD from 100; price 0.0418USD from 300
+        price 0.038USD from 1000; price 0.0302USD from 4000; price 0.0288USD from 8000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b426be3ce22c6de3e0c3a2248e49159e.pdf"
+    }
+    // The document has the body, 6.35 mm x 3.1 mm with 0.6 mm of metal at each end, and no pads: these are chosen,
+    // 0.4 mm wider and 0.7 mm longer at each end.
+    footprint "2512" {
+        pad 1 rect 1.6mm x 3.4mm at -3.1mm 0mm
+        pad 2 rect 1.6mm x 3.4mm at 3.1mm 0mm
+    }
+    body 6.35mm x 3.1mm x 0.55mm color "#1c1c20"
+}
 
 // 24 V to less, up to 3 A, after figure 22 of the LMR16030's datasheet. The output is 0.75 V times
 // (upper + more) / 10 kohm + 1.
@@ -96,7 +125,8 @@ device Arm6Hub {
     supply: Xt30Plug
     supply.PLUS -- INPUT -- fuse: Fuse0451015 -- VIN
     supply.MINUS -- GND
-    VIN -- tcable: Smbj24ca -- GND
+    // Conducts from 36.7 V on, above what braking joints make of the supply.
+    VIN -- tcable: TvsBoth33 -- GND
     VIN -- cin1: Cap(10uF, volts: 50V) { near qswitch.D within 8mm } -- GND
     VIN -- cin2: Cap(10uF, volts: 50V) { near qswitch.D within 8mm } -- GND
     qswitch: Bsc014n06ns
@@ -117,8 +147,12 @@ device Arm6Hub {
     high.VCAP -- cpump2: Cap(100nF, volts: 50V) -- VIN
     GATE -- rslope: Res(10k) -- cslope1: Cap(10nF, volts: 50V) -- GND
     rslope.B -- cslope2: Cap(10nF, volts: 50V) -- GND
-    // Opens by itself above 31 V: joints that brake may lift the supply to 27 V.
-    VIN -- rhigh1: Res(100k) -- rhigh2: Res(22k) -- high.OV -- rhigh3: Res(5.1k) -- GND
+    // When a short pulls the output down, those capacitors would hold the gates up where they were, and the driver bears
+    // 15 V above its source. LM74502, page 18, asks for the diode.
+    rslope.B -- hold: Zener(12V) -- SOURCES
+    // Opens by itself at 34 V to 40 V, by the tolerances of the driver and the resistors: joints that brake may lift the
+    // supply to 32 V.
+    VIN -- rhigh1: Res(100k) -- rhigh2: Res(47k) -- high.OV -- rhigh3: Res(5.1k) -- GND
     joints: Xt30Socket
     joints.PLUS -- V24
     joints.MINUS -- GND
@@ -169,7 +203,7 @@ device Arm6Hub {
 
     // Before the switch, so that the hub can tell why it stopped.
     // 22 ohm: whoever plugs the cable in fills these capacitors at once, and that would be 70 A.
-    VIN -- din: Schottky(2A, 100V) -- FEED -- rin: Res(22) -- LOGIC
+    VIN -- din: Schottky(2A, 100V) -- FEED -- rin: PlugResistor -- LOGIC
     buck5: Buck(upper: 47k, more: 10k, coil: 22uH, coil_amps: 2A)
     buck5.vin -- LOGIC
     buck5.vout -- V5
@@ -347,6 +381,16 @@ scenario moves for 3s {
     expect shoulder "at -20.0" by 2700ms
     expect elbow "at 30.0" by 2700ms
     expect pc never "stopped"
+}
+
+// Joints that brake lift their supply to 32 V, and nothing on the rail minds up to 33 V: no switch opens, no clamp conducts.
+scenario braked for 600ms {
+    set source.volts 24V
+    at 400ms set source.volts 33V over 1ms
+    expect volts V24 32.5V..33.1V from 402ms
+    expect volts VSERVO 11.3V..12.3V from 100ms
+    expect volts V3V3 3.2V..3.4V from 50ms
+    expect current source ..200mA from 410ms
 }
 
 // The stop cuts both supplies and reaches the joints by its own wire. Nothing moves again without a word.

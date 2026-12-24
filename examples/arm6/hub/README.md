@@ -1,5 +1,9 @@
 # The hub of the arm with six joints
 
+**Never on a battery without a fuse of its own.** Nothing on the hub limits the current when its switch closes into a short
+of the cable to the joints, and it closes by itself at power-up and when the button is let go. The transistor may die with
+a short then, and from that moment on the button no longer cuts the 24 V, and nobody notices.
+
 Three brushless joints on CAN FD (base, shoulder, elbow) and three bus servos STS3215 (the wrist) as
 one arm, for a computer that writes lines of text.
 

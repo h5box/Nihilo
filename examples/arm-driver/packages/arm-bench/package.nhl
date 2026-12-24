@@ -11,6 +11,15 @@ part Contact {
     model { switch s A B ron 50mohm roff 100Mohm closed closed }
 }
 
+part Touch {
+    class harness
+    brief "Two wires that lie beside each other and may touch"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 0 0..1 "1 while they do"
+    model { switch s A B ron 50mohm roff 10Gohm closed closed }
+}
+
 part Mains {
     class harness
     brief "Power supply of the arm, 12 V 5 A in the usual kits; can be connected the wrong way round"
