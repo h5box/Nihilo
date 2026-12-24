@@ -2,6 +2,7 @@
 //! copper through it. Tracks run along the raster and across its cells; what it
 //! allows keeps every distance exactly.
 
+use super::lines::Lines;
 use super::scene::{CLEAR_OF_KEEPOUT, Kind, Role, Scene, Sheets, VIA_TO_OWN_PAD};
 use nihilo_geom::{Point, Shape};
 use nihilo_ir::NetId;
@@ -10,8 +11,6 @@ use nihilo_ir::NetId;
 pub const FREE: u16 = 0;
 /// Nobody may.
 pub const CLOSED: u16 = u16::MAX;
-/// Largest distance between two lines of the raster.
-const PITCH_MM: f64 = 0.1;
 /// Per layer of the board. A larger board gets a coarser raster.
 const MOST_NODES: f64 = 4e6;
 /// Distances that are exactly kept must not fail by rounding.
@@ -42,6 +41,8 @@ pub struct Raster {
     pub layers: usize,
     pub shut: Vec<bool>,
     pub pitch: f64,
+    /// Where the second column and the second row are; the first ones lie beyond the board.
+    pub first: [f64; 2],
     /// Half the width of a thin and of a wide track, and of a via as others see it.
     pub half: [f64; 3],
     /// Between the middles of two vias, for the sake of their holes.
@@ -62,9 +63,7 @@ type Reach = [Option<f64>; 3];
 impl Raster {
     pub fn new(s: &Scene) -> Raster {
         let (b, r) = (s.board, &s.board.rules);
-        let lane = r.track_mm + r.clearance_mm;
-        let fine = lane / (lane / PITCH_MM - ROUNDING).ceil().max(1.0);
-        let pitch = fine.max((b.width_mm * b.height_mm / MOST_NODES).sqrt());
+        let Lines { pitch, first } = Lines::new(s, (b.width_mm * b.height_mm / MOST_NODES).sqrt());
         // One line beyond the board on each side, so that neighbours always exist.
         let lines = |size: f64| (size.max(0.0) / pitch).ceil() as usize + 3;
         let (nx, ny) = (lines(b.width_mm), lines(b.height_mm));
@@ -76,6 +75,7 @@ impl Raster {
             layers,
             shut: s.roles.iter().map(|r| *r == Role::Ground).collect(),
             pitch,
+            first,
             half: [r.track_mm / 2.0, r.power_track_mm.max(r.track_mm) / 2.0, s.via_reach()],
             via_apart: r.via_drill_mm + r.hole_to_hole_mm,
             tracks: [vec![Spot::default(); nodes], vec![Spot::default(); nodes]],
@@ -138,32 +138,33 @@ impl Raster {
 
     /// The node of the first layer next to a point.
     pub fn nearest(&self, p: Point) -> Option<usize> {
-        let line =
-            |x: f64, count: usize| Some((x / self.pitch + 1.0).round()).filter(|i| (0.0..count as f64).contains(i)).map(|i| i as usize);
-        Some(line(p.1, self.ny)? * self.nx + line(p.0, self.nx)?)
+        let line = |x: f64, axis: usize, count: usize| {
+            Some(((x - self.first[axis]) / self.pitch + 1.0).round()).filter(|i| (0.0..count as f64).contains(i)).map(|i| i as usize)
+        };
+        Some(line(p.1, 1, self.ny)? * self.nx + line(p.0, 0, self.nx)?)
     }
 
     pub fn point(&self, node: usize) -> Point {
         let k = node % self.side();
-        (self.at(k % self.nx), self.at(k / self.nx))
+        (self.at(k % self.nx, 0), self.at(k / self.nx, 1))
     }
 
-    fn at(&self, line: usize) -> f64 {
-        ((line as f64 - 1.0) * self.pitch / ROUNDING).round() * ROUNDING
+    fn at(&self, line: usize, axis: usize) -> f64 {
+        (((line as f64 - 1.0) * self.pitch + self.first[axis]) / ROUNDING).round() * ROUNDING
     }
 
     /// Lines that lie between two coordinates.
-    fn lines(&self, from: f64, to: f64, count: usize) -> std::ops::Range<usize> {
-        let first = (from / self.pitch).ceil() + 1.0;
-        let last = (to / self.pitch).floor() + 1.0;
+    fn lines(&self, axis: usize, (from, to): (f64, f64), count: usize) -> std::ops::Range<usize> {
+        let first = ((from - self.first[axis]) / self.pitch).ceil() + 1.0;
+        let last = ((to - self.first[axis]) / self.pitch).floor() + 1.0;
         (first.max(0.0) as usize).min(count)..((last + 1.0).max(0.0) as usize).min(count)
     }
 
     /// Nodes of one layer within the bounds of a shape grown by `by`.
     pub fn around(&self, shape: &Shape, by: f64) -> impl Iterator<Item = usize> + use<> {
         let b = shape.bounds().grown(by);
-        let (nx, columns) = (self.nx, self.lines(b.min.0, b.max.0, self.nx));
-        self.lines(b.min.1, b.max.1, self.ny).flat_map(move |j| columns.clone().map(move |i| j * nx + i))
+        let (nx, columns) = (self.nx, self.lines(0, (b.min.0, b.max.0), self.nx));
+        self.lines(1, (b.min.1, b.max.1), self.ny).flat_map(move |j| columns.clone().map(move |i| j * nx + i))
     }
 
     fn edge(&mut self, s: &Scene) {
