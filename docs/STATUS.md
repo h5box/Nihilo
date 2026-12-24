@@ -212,6 +212,9 @@ that out: see on the first boards by how much.
   of the formulas for beams, shafts, tubes and a plate with a hole. Not computed: buckling, fatigue, creep of plastics,
   impact, what screws and bearings press on their holes (a force spreads evenly over a whole side), the solid's own
   weight, and prints that are hollow inside. The loads are those that you write; none comes from a scenario yet.
+- Sheet metal: the size of the flat sheet is that of the usual tables for where the neutral layer lies, and the maker corrects it.
+  Whether the tool of the press gets between two flanges, how large a sheet the press takes, and that a bend springs back
+  or hardens the metal is not looked at. Flanges begin at straight edges of a flat box; there are no hems, louvres or welds.
 - What is bought and sits in a solid is not in its mass. Fits are yours: a hole is as wide as you write it.
 - One radius or bevel for all edges of a feature. No threads, no bends of sheet metal.
 - Mass and inertia count the solid as full. Printed parts are mostly hollow inside.

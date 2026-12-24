@@ -237,8 +237,8 @@ mass, and `fab` puts them into the package.
 
 ```
 solid Shoulder {
-    material "6061"                  // PLA, PETG, ABS, ASA, PA12, 6061 or 7075
-    made milled                      // or printed, which it is without a word
+    material "6061"                  // PLA, PETG, ABS, ASA, PA12, 6061, 7075, 5052, 304 or DC01
+    made milled                      // or sheet, or printed, which it is without a word
     color "#a0a0a0"
 
     box foot from 0mm 0mm 0mm to 60mm 40mm 8mm         // two corners
@@ -286,6 +286,25 @@ behind. `head 10mm depth 4mm` sinks the head of a screw, `cone 6mm` one with a c
 1mm bore.side boss.top`. `side` means all the sides around, so `foot.side foot.side` are the upright
 edges of the foot. Features are made in the order in which they stand; round first and drill
 afterwards.
+
+**Sheet metal** is a flat `box` with flanges, which a maker cuts out with a laser and bends:
+
+```
+solid Clip {
+    material "5052"; made sheet
+    box base from 0mm 0mm 0mm to 60mm 40mm 2mm
+    flange wall 30mm on base.right up
+    flange tab 20mm on base.back down radius 3mm turn 45deg wide 20mm at 15mm
+    hole screws 4mm in wall.top through at 10mm 18mm, 30mm 18mm
+}
+```
+
+A flange begins to bend at the side it is `on`, `up` towards the top of the sheet or `down` towards the bottom, by 90
+degrees or what `turn` says. Its length counts from where the outer faces of both would meet, `radius` is that inside of the
+bend, as large as the sheet is thick unless you say so. It is as wide as the side, or `wide 20mm` in the
+middle of it, or with `at` in the place along x, y or z; slots beside a narrower one keep the sheet from tearing. Its sides
+are those it had while it lay flat: `wall.back` is the free end, and `wall.top` goes on from
+`base.top`. So another flange can begin there. `solids` tells how large a sheet it takes.
 
 **Loads.** `load NAME` puts a force in `N` or a torque in `Nm` on one side or more, `along [back] x`, y
 or z of the solid; a torque turns about an axis through the middle of these sides. Loads with the same name act

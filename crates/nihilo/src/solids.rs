@@ -72,6 +72,7 @@ pub fn how(m: &Made) -> String {
     let way = match m.spec.made {
         Way::Printed => "printed",
         Way::Milled => "milled",
+        Way::Sheet => "cut from a sheet",
     };
     if m.spec.material.is_empty() { way.into() } else { format!("{way}, {}", m.spec.material) }
 }
@@ -91,11 +92,20 @@ pub fn list(all: &[Made]) -> String {
             let _ = write!(out, ", {:.1} g", m.solid.mass(of.density).kg * 1000.0);
         }
         let _ = writeln!(out, ", {}", how(m));
+        if let Some(b) = blank(m) {
+            let [w, h] = b.size_mm;
+            let bends = if b.bends == 1 { "1 bend".into() } else { format!("{} bends", b.bends) };
+            let _ = writeln!(out, "    from a sheet of about {w:.1} x {h:.1} x {} mm, {bends}", b.thick_mm);
+        }
         for h in &m.holds {
             let _ = writeln!(out, "    holds {:.1} times the load {}, which moves it by {:.3} mm", h.safety, h.load, h.moves_mm);
         }
     }
     out
+}
+
+fn blank(m: &Made) -> Option<nihilo_solid::Blank> {
+    if m.spec.made == Way::Sheet { nihilo_solid::blank(&m.spec) } else { None }
 }
 
 pub fn numbers(all: &[Made]) -> Value {
@@ -105,6 +115,7 @@ pub fn numbers(all: &[Made]) -> Value {
             "name": m.solid.name, "size_mm": size(m), "volume_mm3": m.solid.volume(), "area_mm2": m.solid.area(),
             "centre_mm": m.solid.centre(), "material": m.spec.material, "made": m.spec.made,
             "kg": mass.map(|x| x.kg), "inertia_kgm2": mass.map(|x| x.inertia), "bought": m.spec.bought,
+            "blank": blank(m).map(|b| json!({ "size_mm": b.size_mm, "thick_mm": b.thick_mm, "bends": b.bends })),
             "loads": m.holds.iter().map(|h| json!({
                 "name": h.load, "safety": h.safety, "stress_mpa": h.stress_mpa, "at_mm": h.at_mm,
                 "between_layers": h.between_layers, "moves_mm": h.moves_mm, "unsettled": h.unsettled,

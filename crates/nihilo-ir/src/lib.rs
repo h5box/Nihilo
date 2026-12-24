@@ -20,6 +20,7 @@ mod plastic;
 mod report;
 mod scenario;
 pub mod series;
+pub mod sheet;
 pub mod solid;
 mod units;
 

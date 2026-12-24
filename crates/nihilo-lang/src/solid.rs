@@ -7,16 +7,19 @@ use crate::parser::{Arg, Instance, Node, Path, Stmt, StmtKind, Value, Word};
 use crate::partdef::PartTemplate;
 use crate::read::{Args, Words, each_node, once, quantity, unknown, wrong};
 use nihilo_ir::gear::{Cycloid, GearPart};
+use nihilo_ir::sheet::Flange;
 use nihilo_ir::solid::{Between, Bought, Feature, Flat, Form, Geared, Load, Loop, MATERIALS, Made, Material, Pose, Push, SolidSpec, Work};
 use nihilo_ir::{Diag, Diags, Span, Unit};
 use std::rc::Rc;
 
-pub(crate) const SOLID_WORDS: &[&str] =
-    &["brief", "material", "made", "color", "box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel", "gear", "hold", "load"];
+pub(crate) const SOLID_WORDS: &[&str] = &[
+    "brief", "material", "made", "color", "box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel", "gear", "hold", "load",
+    "flange",
+];
 /// What the `mount` of a part may ask of the solid it is put into.
 const MOUNT_WORDS: &[&str] = &["box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel"];
 const FORMS: &[&str] = &["box", "cylinder", "plate", "turned"];
-const MADE: &Words<Made> = &[("printed", Made::Printed), ("milled", Made::Milled)];
+const MADE: &Words<Made> = &[("printed", Made::Printed), ("milled", Made::Milled), ("sheet", Made::Sheet)];
 const GEAR_PARTS: &Words<GearPart> =
     &[("disc", GearPart::Disc), ("ring", GearPart::Ring), ("crank", GearPart::Crank), ("cap", GearPart::Cap), ("output", GearPart::Output)];
 const AXES: &Words<(usize, bool)> = &[("x", (0, true)), ("y", (1, true)), ("z", (2, true))];
@@ -60,6 +63,7 @@ pub(crate) fn solid(n: &Node, find: &FindPart, gears: &[Cycloid], diags: &mut Di
             StmtKind::Node(n) => match r.setting(n) {
                 Ok(true) => Ok(()),
                 Ok(false) if n.head.text == "gear" => r.gear(n, &s.span),
+                Ok(false) if n.head.text == "flange" => r.flange(n, &s.span),
                 Ok(false) if n.head.text == "hold" => r.hold(n),
                 Ok(false) if n.head.text == "load" => r.load(n, &s.span),
                 Ok(false) => r.feature(n, &s.span, &whole, "a solid", SOLID_WORDS),
@@ -258,6 +262,82 @@ impl Reader<'_> {
                 .at(corners[i].2)
                 .help("its arc would begin beyond the next corner: make the radius smaller")
         })
+    }
+
+    /// `flange wall 30mm on base.right up radius 2mm turn 60deg wide 20mm at 12mm`
+    fn flange(&mut self, n: &Node, span: &Span) -> Read<()> {
+        let mut a = Args::new(n);
+        let name = a.word("a name")?;
+        let length_mm = a.size()?;
+        a.expect("on")?;
+        let at = a.next("a side of a sheet")?;
+        let example = "for example `flange wall 30mm on base.right up`";
+        let (on, side) = path(at)
+            .as_deref()
+            .and_then(|p| p.rsplit_once('.'))
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .ok_or_else(|| wrong(at, "a side of a sheet").help(example))?;
+        let up = a.one_of("which way it is bent", &[("up", true), ("down", false)])?;
+        let mut f = Flange {
+            name: name.into(),
+            on,
+            side,
+            length_mm,
+            up,
+            angle_deg: 90.0,
+            radius_mm: 0.0,
+            thick_mm: 0.0,
+            wide_mm: 0.0,
+            beside_mm: 0.0,
+        };
+        let Some(edge) = self.solid.edge_of(&f) else {
+            return Err(Diag::error("E021", format!("{}.{} is no edge of a sheet", f.on, f.side))
+                .at(&at.span)
+                .help("a flange begins at `left`, `right`, `front` or `back` of an earlier `box` that lies flat, or of another flange"));
+        };
+        (f.thick_mm, f.radius_mm, f.wide_mm) = (edge.thick_mm, edge.thick_mm, edge.long_mm);
+        if a.eat("radius") {
+            f.radius_mm = a.size()?;
+        }
+        if a.eat("turn") {
+            let angle = a.next("an angle")?;
+            f.angle_deg = quantity(angle, Unit::Degree)?;
+            if !(1.0..=135.0).contains(&f.angle_deg) {
+                return Err(Diag::error("E021", "a flange is turned by 1 to 135 degrees")
+                    .at(&angle.span)
+                    .help("with `up` or `down` the angle has no sign; 90deg stands upright"));
+            }
+        }
+        if a.eat("wide") {
+            f.wide_mm = a.size()?;
+        }
+        if a.eat("at") {
+            let place = a.peek();
+            let to = a.mm()?;
+            let right = edge.at.direction([1.0, 0.0, 0.0]);
+            let Some(axis) = (0..3).find(|i| right[*i].abs() == 1.0) else {
+                return Err(Diag::error("E021", "this edge runs along none of the axes x, y and z")
+                    .at_opt(place.map(|p| &p.span))
+                    .help("leave out `at`: the flange is in the middle"));
+            };
+            f.beside_mm = (to - edge.at.at_mm[axis]) * right[axis];
+        }
+        a.done()?;
+        if f.beside_mm.abs() + f.wide_mm / 2.0 > edge.long_mm / 2.0 + 1e-9 {
+            let what = format!("the flange reaches beyond the edge, which is {} mm long", edge.long_mm);
+            return Err(Diag::error("E021", what)
+                .at(span)
+                .help("make it less `wide`, or move it with `at`, the middle of the flange along x, y or z"));
+        }
+        if f.straight_mm() < 1e-3 {
+            let what = format!("nothing of this flange is left beyond its bend, which takes {:.2} mm", f.setback_mm());
+            return Err(Diag::error("E021", what).at(span).help("make the flange longer or the radius smaller"));
+        }
+        for (name, work) in f.features(&edge) {
+            self.solid.features.push(Feature { name, work, span: Some(span.clone()) });
+        }
+        self.solid.flanges.push(f);
+        Ok(())
     }
 
     /// `hole mount 5.5mm in foot.top through at 30mm 8mm, 52mm 8mm`

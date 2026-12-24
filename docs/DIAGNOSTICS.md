@@ -868,7 +868,8 @@ rollers that are reached first carry.
 ### M006 - A maker would send the solid back
 
 Measured on the finished solid and held against what makers publish: JLC3DP for what is
-`printed` (PA12 in powder, the others from filament), JLCCNC for what is `milled`.
+`printed` (PA12 in powder, the others from filament), JLCCNC for what is `milled`
+or made from a `sheet`.
 
 - It is larger than the machine.
 - A wall is thinner than a part of this size needs: for prints 1 to 2.5 mm, for metal 0.8 mm (an
@@ -877,6 +878,11 @@ Measured on the finished solid and held against what makers publish: JLC3DP for 
   and an end mill is round: a corner so deep needs a tenth of its depth plus 0.5 mm as radius.
 - Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be
   meant.
+
+- From a sheet, which is as thick as t: it is thinner than 0.5 mm or thicker than 6; a bend is tighter than t, or than 3 t for 6061,
+  which cracks; a flange is shorter than 3 t; a hole is narrower than t, nearer than 1.5 t to an edge or than 2 t to a bend; a cut
+  goes only half through, along the sheet or shapes its edge. As errors: a form is no part of
+  the sheet, or two flanges need the same place, bent or while the sheet is flat.
 
 The place is given in the axes of the solid.
 

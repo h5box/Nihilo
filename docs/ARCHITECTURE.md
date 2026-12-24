@@ -466,6 +466,8 @@ libraries for matrices contain `unsafe`, as `serde_json` does.
 `nihilo_lang/src/solid.rs` reads `solid` from the source. It finds the flat side that a hole starts
 in, and puts the `mount` of a part there; the rest is names and numbers.
 `nihilo_solid::judge` holds the finished surface against the rules of makers, with rays from many points of it.
+A `flange` becomes a bend and a flat box (`nihilo_ir::sheet`), so everything else sees ordinary features; the list of flanges
+stays beside them, and `judge` unfolds the sheet with it.
 `nihilo_solid::strength` puts the loads on it. No mesh is made: cells with 20 nodes stand on a regular grid, and
 only what lies in the solid counts, summed up along rays (the finite cell method). A box around the worst places
 is solved again in finer cells, twice, with the movements of the coarser grid at its sides; what the last step
