@@ -97,7 +97,6 @@ fn run(program: &str, scenario: Option<&str>) -> Option<SimReport> {
         source += scenario;
     }
     let mut p = fake::project(&source);
-    p.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/rp2350/test/packages"));
     p.root = built.clone();
     p.manifest.device.firmware = vec![format!("{program}.bin")];
     let d = fake::compile(&p);
@@ -149,7 +148,6 @@ fn usb() {
     let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/rp2350/test");
     let board = std::fs::read_to_string(package.join("usb/main.nhl")).unwrap();
     let mut p = fake::project(&(board[..board.find("\nscenario ").unwrap()].to_string() + USB));
-    p.registry.add_dir(&package.join("packages"));
     p.root = built.clone();
     p.manifest.device.firmware = vec!["usb.bin".into()];
     let d = fake::compile(&p);

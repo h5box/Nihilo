@@ -177,6 +177,9 @@ part Rp2354a {
     model {
         supply buck VREG_LX VREG_PGND volts 0V ohms 1e6ohm
         load buck_in VREG_VIN VREG_PGND amps 0
+        // The diodes of its two transistors, in which the current of the coil goes on when it stops. ESTIMATE: 0.75 V at 1 A.
+        diode freewheel VREG_PGND VREG_LX is 1e-12 n 1 rs 0.03
+        diode flyback VREG_LX VREG_VIN is 1e-12 n 1 rs 0.03
         resistor run_up IOVDD_1 RUN ohms 50k
         resistor swclk_up IOVDD_1 SWCLK ohms 50k
         resistor swdio_up IOVDD_1 SWDIO ohms 50k
@@ -290,4 +293,107 @@ part Rp2354a {
         pin1 -3.9mm 3.4mm
     }
     body 7mm x 7mm x 0.85mm color "#202020"
+}
+
+// Abracon, AOTA-B201610S3R3-101-T, revision A of 13 September 2024, pages 1, 4 and 6. The coil that the RP2350
+// datasheet asks for in 6.3.8.2, made for this regulator: which way round its field lies matters, so the current
+// has to go in at the white dot.
+part Rp2350Coil {
+    class inductor
+    brief "3.3 uH for the regulator of the RP2350, shielded, with a mark for its direction"
+    pin 1 DOT passive
+    pin 2 OUT passive
+    through DOT OUT
+    model { inductor coil DOT OUT henries 3.3uH dcr 140mohm }
+    rating { amps 2.1A; peak-amps 2.4A; volts 20V; ambient -40C..125C }
+    source {
+        maker "Abracon"; mpn "AOTA-B201610S3R3-101-T"; lcsc "C42411119"
+        // The angle is calculated from the tape on page 6. JLCPCB had none on 13 December 2026.
+        cpl 0deg; look-for "the white dot has to lie at the chip's VREG_LX"
+        price 0.2853USD
+        as-of "2026-12-13"; datasheet "https://abracon.com/datasheets/AOTA-B201610S3R3-101-T.pdf"
+    }
+    footprint "0806-AOTA" {
+        pad 1 rect 1mm x 1.6mm at -1mm 0mm
+        pad 2 rect 1mm x 1.6mm at 1mm 0mm
+        pin1 -2mm 0.6mm
+    }
+    body 2mm x 1.6mm x 1mm color "#303034"
+}
+
+// Abracon, drawing 456603, revision B of 16 September 2024, pages 2 and 4. The oscillator of the chip is tuned to it
+// (RP2350 datasheet, 8.2.1.1). The pads are those of the terminals, 0.35 mm longer outwards.
+part Rp2350Crystal {
+    class crystal
+    brief "12 MHz, 10 pF, 50 ohm at most, 30 ppm and 30 ppm more over temperature"
+    pin 1 X1 passive
+    pin 3 X2 passive
+    pin 2 4 GND ground
+    need load X1 X2 10pF
+    // It does not swing in the simulation, see registry/crystal/yxc-3225.
+    model { capacitor c0 X1 X2 farads 3pF }
+    rating { ambient -40C..85C }
+    source {
+        maker "Abracon"; mpn "ABM8-272-T3"; lcsc "C20625731"
+        cpl 0deg; look-for "half a turn does no harm"
+        price 0.6245USD
+        as-of "2026-12-22"; datasheet "https://abracon.com/datasheets/ABM8-272-T3.pdf"
+    }
+    footprint "3225-ABM8" {
+        pad 1 rect 1.25mm x 1.15mm at -1.225mm -0.925mm
+        pad 2 rect 1.25mm x 1.15mm at 1.225mm -0.925mm
+        pad 3 rect 1.25mm x 1.15mm at 1.225mm 0.925mm
+        pad 4 rect 1.25mm x 1.15mm at -1.225mm 0.925mm
+        pin1 -2.2mm -1.6mm
+    }
+    body 3.2mm x 2.5mm x 0.8mm color "#c8ccd0"
+}
+
+// The chip with all that it cannot do without, after figures 22 and 25 of its datasheet. `brain: Rp2354aCore`, and
+// then `brain.mcu.out(lamp)`, `brain.mcu.uart(serial)` as ever.
+module Rp2354aCore {
+    brief "RP2354A with the coil and filter of its regulator, its crystal and pads for the debugger"
+    port v3v3 3.3V
+    port gnd ground
+
+    mcu: Rp2354a(crystal: 12MHz)
+    mcu.IOVDD_1 -- v3v3
+    mcu.IOVDD_11 -- v3v3
+    mcu.IOVDD_20 -- v3v3
+    mcu.IOVDD_30 -- v3v3
+    mcu.IOVDD_38 -- v3v3
+    mcu.IOVDD_45 -- v3v3
+    mcu.QSPI_IOVDD -- v3v3
+    mcu.USB_OTP_VDD -- v3v3
+    mcu.ADC_AVDD -- v3v3
+    mcu.VREG_VIN -- v3v3
+    mcu.GND -- gnd
+    mcu.VREG_PGND -- gnd
+
+    net core 1.1V
+    mcu.VREG_LX -- coil: Rp2350Coil -- core
+    mcu.VREG_FB -- core
+    mcu.DVDD_6 -- core
+    mcu.DVDD_23 -- core
+    mcu.DVDD_39 -- core
+    // The datasheet has 33 ohm here; the next that the registry has loses 10 mV.
+    net quiet 3.3V
+    v3v3 -- filter: Res(47ohm) -- quiet
+    mcu.VREG_AVDD -- quiet
+
+    // 15 pF each and what the copper has make the 10 pF of the crystal.
+    y: Rp2350Crystal
+    y.GND -- gnd
+    y.X1 -- mcu.XIN
+    y.X2 -- mcu.XOUT
+    y.X1 -- c1: Cap(15pF) -- gnd
+    y.X2 -- c2: Cap(15pF) -- gnd
+
+    layout {
+        place coil near mcu.VREG_LX within 4mm
+        place filter near mcu.VREG_AVDD within 6mm
+        place y near mcu.XIN within 8mm
+        place c1 near y.X1 within 5mm
+        place c2 near y.X2 within 5mm
+    }
 }

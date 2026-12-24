@@ -4,7 +4,6 @@ use led/indicator
 use led/ws2812b
 use passive
 use memory/spi-flash
-use rig
 use sensor/max31865
 use sensor/tmp112
 use world/bench-supply
@@ -33,7 +32,7 @@ device Sdk {
     mcu.VREG_VIN -- V3V3
     // The datasheet has 33 ohm here; the next that the registry has loses 10 mV.
     mcu.VREG_AVDD -- QUIET -- filter: Res(47ohm) -- V3V3
-    mcu.VREG_LX -- coil: Coil3u3 -- V1V1
+    mcu.VREG_LX -- coil: Rp2350Coil -- V1V1
     mcu.VREG_FB -- V1V1
     mcu.DVDD_6 -- V1V1
     mcu.DVDD_23 -- V1V1

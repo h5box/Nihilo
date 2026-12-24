@@ -127,6 +127,7 @@ int main(void) {
     hal_uart_puts(BOARD_SERIAL, memory_is_good() ? "memory good\r\n" : "memory bad\r\n");
     hal_uart_puts(BOARD_SERIAL, chain_is_good() ? "chain good\r\n" : "chain bad\r\n");
     hal_pwm_set(BOARD_TONE, 1000, 250);
+    hal_pulses(BOARD_LIGHTS, (const uint8_t[]){0x0a, 0x20, 0x03}, 3, 350, 650, 1300);
     if (hal_every(1000, beat, NULL) != HAL_OK)
         hal_uart_puts(BOARD_SERIAL, "no beat\r\n");
     hal_watchdog_start(50);

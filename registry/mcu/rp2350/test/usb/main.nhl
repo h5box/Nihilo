@@ -5,7 +5,6 @@ use mcu/rp2350
 use led/indicator
 use passive
 use power/usb-c-3v3
-use rig
 use world/computer
 use world/usb-host
 
@@ -37,7 +36,7 @@ device Rp2350Usb {
     mcu.ADC_AVDD -- V3V3
     mcu.VREG_VIN -- V3V3
     mcu.VREG_AVDD -- QUIET -- filter: Res(47ohm) -- V3V3
-    mcu.VREG_LX -- coil: Coil3u3 -- V1V1
+    mcu.VREG_LX -- coil: Rp2350Coil -- V1V1
     mcu.VREG_FB -- V1V1
     mcu.DVDD_6 -- V1V1
     mcu.DVDD_23 -- V1V1

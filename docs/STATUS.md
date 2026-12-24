@@ -351,6 +351,10 @@ the way its FIFO is joined, is reported and does nothing. The manual leaves open
 when a forced instruction that stalls is tried again (with the ticks of the divider), whether a stalled
 instruction asserts its side-set again (no), and whether a PULL takes a word when the OSR is partly empty and autopull is on (yes). Programs of the maker's assembler, with
 the driver of its SDK, write and read a register over SPI, talk to each other at 3 Mbaud and set a lamp.
+`Rp2354aCore` is the chip with the coil, the crystal and the capacitors of its datasheet. A board of it with a USB socket and a lamp goes through
+`fab`: routed on two layers, with 132 attacks survived. Nobody has built one. Its maker wants the layout of figure 26 around the regulator to
+be followed strictly; the program only keeps the distances, and what noise another layout makes is not computed. The assembler had no
+stock of the coil, for which no other is allowed, on 13 December 2026.
 The coprocessor for redundancy has the same salt after each start, where a chip has one by chance. What it stands for is checked with every macro of the
 SDK; an assertion that fails is a fault of the scenario, the NMI comes, and the next such instruction stops the core.
 DMA has its sixteen channels with chains, rings, pacing timers and the sniffer, whose checksums are compared with published ones. It moves an item in
