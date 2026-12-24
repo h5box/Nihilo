@@ -105,13 +105,13 @@ struct Search<'a> {
 impl Search<'_> {
     fn shortest(insts: &Insts, about: About, head: u32, last: u32) -> Option<Vec<Step>> {
         let mut search = Search { insts, about, head, last, way: Vec::new(), found: None, patience: PATIENCE };
-        search.follow(head, Known::default());
+        search.follow(head, 0, Known::default());
         search.found
     }
 
-    fn follow(&mut self, mut at: u32, mut known: Known) {
+    fn follow(&mut self, mut at: u32, mut context: u8, mut known: Known) {
         let (start, insts) = (self.way.len(), self.insts);
-        while let Some(code) = insts.get(&at).filter(|c| self.goes_on(at, &c.inst)) {
+        while let Some(code) = insts.get(&at).filter(|c| c.context == context && self.goes_on(at, &c.inst)) {
             self.patience -= 1;
             let inst = &code.inst;
             let step = |does| Step { at, inst: inst.clone(), copied: code.copied, does };
@@ -128,14 +128,16 @@ impl Search<'_> {
             let next = to.unwrap_or(Some(after));
             if inst.guard().is_some() {
                 self.way.push(step(true));
-                next.into_iter().for_each(|next| self.follow(next, then));
+                let there = if to.is_some() { 0 } else { inst.context };
+                next.into_iter().for_each(|next| self.follow(next, there, then));
                 self.way.pop();
                 self.way.push(step(false));
-                at = after;
+                (at, context) = (after, inst.context);
                 continue;
             }
             self.way.push(step(true));
             known = then;
+            context = if to.is_some() { 0 } else { inst.context };
             match next {
                 Some(next) => at = next,
                 None => break,
@@ -154,7 +156,8 @@ impl Search<'_> {
         });
         // The stack pointer is under observation.
         let still = inst.ops.iter().all(|op| op.result() != Some(self.about.roles.stack));
-        calm && still && self.patience > 0 && self.way.len() < longest && self.way.iter().all(|s| s.at != at)
+        // Nor may the floating-point unit be asked for without a look whether it is there.
+        calm && still && !inst.floats() && self.patience > 0 && self.way.len() < longest && self.way.iter().all(|s| s.at != at)
     }
 }
 
@@ -354,7 +357,7 @@ fn foresee(op: &Op, line: &dyn Fn(Value) -> String, needed: bool, does: bool, co
             format!("nh_if_{test}(&w, {}, {}, {as_is})", line(a), line(b))
         }
         Op::Choose { ref when, yes, no, .. } => format!("nh_fixed({})", choose_text(when, &only, yes, no)),
-        Op::Pure { name, of: [a, b, c], .. } => format!("nh_fixed(nh_{name}({}, {}, {}))", only(a), only(b), only(c)),
+        Op::Pure { name, of: [a, b, c], .. } => format!("nh_fixed({name}({}, {}, {}))", only(a), only(b), only(c)),
         Op::Jump { .. } | Op::Store { .. } | Op::Special { .. } | Op::Event { .. } => return None,
     };
     op.result().map(|to| format!("r_{} = {value};", name(to)))

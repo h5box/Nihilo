@@ -91,7 +91,7 @@ fn starts_and_calculates() {
 /// The runner of `cpu/` with a chip that has a core by Arm.
 fn simulator(part: &str, f: &Firmware, define: Option<&str>) -> PathBuf {
     let (kind, ram) = if part == "Large" { ("NH_CORTEX_M4F", 0x1_0000) } else { ("NH_CORTEX_M0PLUS", 0x4000) };
-    let mut mcu = cpu::mcu(if part == "Large" { "thumbv7em" } else { "thumbv6m" });
+    let mut mcu = cpu::mcu(if part == "Large" { "cortex-m4" } else { "cortex-m0plus" });
     (mcu.flash_base, mcu.flash_bytes, mcu.ram_bytes) = (0, 0x4_0000, ram);
     let cc = cpu::cc();
     let headers = [HEADERS, aot::FILES, &[("chip.h", include_str!("thumb/chip.h"))]].concat();
@@ -202,6 +202,8 @@ fn floating_point_is_instructions() {
     for name in ["__aeabi_f", "sf3>:", "<fmaf>:"] {
         assert!(!text.contains(name), "{name} in\n{text}");
     }
+    // A chip that brings its own start-up code
+    assert!(!build("arm-alone", "Alone", &[("main.c", main)]).image.is_empty());
     // The same program without such a unit
     let f = build("arm-calls", "Little", &[("main.c", main)]);
     let text = String::from_utf8(run(&objdump, &["-d", "--mcpu=cortex-m0plus", f.elf.to_str().unwrap()]).stdout).unwrap();

@@ -60,6 +60,9 @@ typedef struct nh_cpu {
     uint32_t asleep; /* set by the SoC on WFI; cleared by nh_core_resume() */
     uint32_t s[32];  /* of a floating-point unit, by their bits */
     uint32_t flags[NH_FLAGS];
+    uint32_t within;   /* what an instruction has said of those behind it, 0 for nothing: on Arm the state of
+                          an IT block, bits as in EPSR.IT. A SoC keeps it over an interrupt and clears it for the
+                          handler, and in a reset */
     uint32_t no_float; /* while it is not 0, the first floating-point instruction of a block raises
                           NH_CPU_FLOAT instead; set by a SoC whose unit is off or has registers to save */
 
@@ -135,13 +138,10 @@ typedef enum {
      * to an address that is no multiple of 4, on a chip without compressed
      * instructions, stands itself at pc and has written no register. */
     NH_CPU_BAD_FETCH,
-    NH_CPU_WFE,
-    /* What the instruction set has agreed on with the model of its core: arg says what. pc points
-     * behind it. */
-    NH_CPU_CORE,
-    /* The first floating-point instruction of a block while no_float is not 0. The SoC clears
-     * that, and it is carried out at no cost but what the SoC adds, or has pc go elsewhere. */
-    NH_CPU_FLOAT,
+    /* Of cores by Arm; rt/nh_cortex.c answers them. */
+    NH_CPU_WFE,   /* pc points behind it, as for WFI */
+    NH_CPU_CORE,  /* Event::Core of src/ops.rs; pc points behind it */
+    NH_CPU_FLOAT, /* a floating-point instruction, see no_float; it is looked at again if pc stays */
 } nh_cpu_event;
 
 /* Implemented by the SoC model, called by translated code:

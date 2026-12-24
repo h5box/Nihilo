@@ -39,6 +39,9 @@ const OF_ARM: &[(&str, &str)] = &[
 ];
 /// Linked where it is missing.
 const MATH: &str = "math.c";
+/// Linked only for what nobody else defines: a package may bring start-up code of its own, and
+/// firmware its own `sqrtf`.
+const SPARE: &[&str] = &[MATH, "cortex.c"];
 
 pub struct Packages {
     /// By `<package>/<file>`, so that the files of a package find each other.
@@ -169,7 +172,9 @@ impl Packages {
         let unit = |name: &str, file: PathBuf, spare: bool| Unit { name: name.into(), file, of_user: false, spare };
         let spare = |package: &Option<String>| package.as_ref().is_some_and(|p| !self.asked_for(p, texts));
         let mut units: Vec<Unit> = self.units.iter().map(|(u, package)| unit(u, dir.join(u), spare(package))).collect();
-        units.extend(all.iter().filter(|(name, _)| name.ends_with(".c")).map(|(name, _)| unit(name, routines.join(name), *name == MATH)));
+        units.extend(
+            all.iter().filter(|(name, _)| name.ends_with(".c")).map(|(name, _)| unit(name, routines.join(name), SPARE.contains(name))),
+        );
         Ok(Placed { units, script: dir.join(&self.script_file), routines, dir })
     }
 

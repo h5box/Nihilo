@@ -497,8 +497,8 @@ of pins, elements and stimuli that its own part has. **`mcu { .. }`** makes the 
 `isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup "a.c" "b.c";
 linker-script "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}" "programmer"`,
 the last one for whoever tests the finished boards: a command that everybody can get, and
-what one has to buy for it. `isa` is `rv32i` or `rv32e` with extensions, `thumbv6m` for a Cortex-M0+
-or `thumbv7em` for a Cortex-M4 with floating point. With those two, start-up code includes
+what one has to buy for it. `isa` is `rv32i` or `rv32e` with extensions, `cortex-m0plus`, or
+`cortex-m4`, with floating point. With those two, start-up code includes
 `cortex.h`, and the linker script ends with `INCLUDE cortex.ld`; both say in their first lines what
 the package has to add.
 

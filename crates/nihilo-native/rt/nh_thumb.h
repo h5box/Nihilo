@@ -260,7 +260,7 @@ NH_GE16(sub16, 0, 0)
 NH_GE16(asx, 0, 0x10000)
 NH_GE16(sax, 0x10000, 0)
 
-#define NH_LANES(name, type, op, result)                                                                               \
+#define NH_BYTES(name, type, op, result)                                                                               \
     NH_PURE nh_##name(uint32_t n, uint32_t m, uint32_t c) {                                                            \
         (void)c;                                                                                                       \
         uint32_t all = 0;                                                                                              \
@@ -272,14 +272,14 @@ NH_GE16(sax, 0x10000, 0)
     }
 #define NH_BYTE(v) (((uint32_t)(v) & 0xff) << 8 * i)
 #define NH_PARALLEL8(what, op, carry)                                                                                  \
-    NH_LANES(s##what, int8_t, op, NH_BYTE(r))                                                                          \
-    NH_LANES(q##what, int8_t, op, NH_BYTE(nh_clamp(r, 8)))                                                             \
-    NH_LANES(sh##what, int8_t, op, NH_BYTE(r >> 1))                                                                    \
-    NH_LANES(u##what, uint8_t, op, NH_BYTE(r))                                                                         \
-    NH_LANES(uq##what, uint8_t, op, NH_BYTE(nh_clampu(r, 8)))                                                          \
-    NH_LANES(uh##what, uint8_t, op, NH_BYTE(r >> 1))                                                                   \
-    NH_LANES(s##what##_ge, int8_t, op, (uint32_t)(r >= 0) << i)                                                        \
-    NH_LANES(u##what##_ge, uint8_t, op, (uint32_t)(r >= carry) << i)
+    NH_BYTES(s##what, int8_t, op, NH_BYTE(r))                                                                          \
+    NH_BYTES(q##what, int8_t, op, NH_BYTE(nh_clamp(r, 8)))                                                             \
+    NH_BYTES(sh##what, int8_t, op, NH_BYTE(r >> 1))                                                                    \
+    NH_BYTES(u##what, uint8_t, op, NH_BYTE(r))                                                                         \
+    NH_BYTES(uq##what, uint8_t, op, NH_BYTE(nh_clampu(r, 8)))                                                          \
+    NH_BYTES(uh##what, uint8_t, op, NH_BYTE(r >> 1))                                                                   \
+    NH_BYTES(s##what##_ge, int8_t, op, (uint32_t)(r >= 0) << i)                                                        \
+    NH_BYTES(u##what##_ge, uint8_t, op, (uint32_t)(r >= carry) << i)
 NH_PARALLEL8(add8, +, 0x100)
 NH_PARALLEL8(sub8, -, 0)
 

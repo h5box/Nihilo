@@ -2,6 +2,8 @@
 //! instructions, and all registers and flags compared after each of them.
 
 mod cpu;
+#[path = "thumb/translated.rs"]
+mod translated;
 
 use cpu::{Random, clang, directory, limited, referee, run};
 use nihilo_native::ops::{self, Condition, InstructionSet, Op, TEMP, TEMPS, Value};
@@ -459,7 +461,7 @@ fn c(at: u32, inst: &ops::Inst) -> String {
                 format!("{} = {} ? {} : {};", value(Value::Reg(*to)), condition(when), value(*yes), value(*no))
             }
             Op::Pure { to, name, of: [a, b, c] } => {
-                format!("{} = nh_{name}({}, {}, {});", value(Value::Reg(*to)), value(*a), value(*b), value(*c))
+                format!("{} = {name}({}, {}, {});", value(Value::Reg(*to)), value(*a), value(*b), value(*c))
             }
             Op::Load { to, bytes, signed, at, aligned } => {
                 let at = format!("{} + {:#x}u", value(at.base), at.plus as u32);

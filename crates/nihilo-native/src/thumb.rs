@@ -18,11 +18,11 @@ pub enum Core {
 }
 
 impl Core {
-    /// By the names of clang.
-    pub fn parse(isa: &str) -> Option<Core> {
-        match isa {
-            "thumbv6m" => Some(Core::M0Plus),
-            "thumbv7em" => Some(Core::M4F),
+    /// By the name that clang takes for `-mcpu`.
+    pub fn parse(name: &str) -> Option<Core> {
+        match name {
+            "cortex-m0plus" => Some(Core::M0Plus),
+            "cortex-m4" => Some(Core::M4F),
             _ => None,
         }
     }
