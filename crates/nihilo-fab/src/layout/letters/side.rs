@@ -109,15 +109,15 @@ pub struct Side {
 }
 
 impl Side {
-    pub fn new(d: &Design, l: &Layout, layer: Layer) -> Side {
+    pub fn new(d: &Design, l: &Layout, layer: Face) -> Side {
         let bare = Layout { texts: Vec::new(), ..l.clone() };
         let open = openings(d, l, layer).into_iter().map(|o| Thing::new(o.shape));
         let marks = ink(d, &bare, layer).into_iter().map(|i| Thing::new(i.shape()));
-        let seen = l.placements.iter().filter(|p| p.layer == layer).map(|p| Seen::new(d, p)).collect();
+        let seen = l.placements.iter().filter(|p| p.face == layer).map(|p| Seen::new(d, p)).collect();
         let screws = d.board.holes.iter().map(|h| Thing::new(Shape::disc((h.x_mm, h.y_mm), h.keepout_mm)));
         let vias = l.vias.iter().map(|v| Thing::new(Shape::disc((v.x_mm, v.y_mm), v.diameter_mm)));
         let pins = l.placements.iter().flat_map(|p| {
-            let pads = d.footprint(p.part).pads.iter().enumerate().filter(|(_, pad)| p.pad_layers(pad).contains(&layer));
+            let pads = d.footprint(p.part).pads.iter().enumerate().filter(|(_, pad)| p.pad_faces(pad).contains(&layer));
             pads.map(|(i, pad)| Pin { part: p.part, pad: i, copper: Thing::new(place::pad(p, pad)) })
         });
         Side {
@@ -131,7 +131,7 @@ impl Side {
     }
 
     /// The pads of a part on a board without end, and nothing else.
-    pub fn of_pads(d: &Design, at: &Placement, layer: Layer) -> Side {
+    pub fn of_pads(d: &Design, at: &Placement, layer: Face) -> Side {
         const ENDLESS_MM: f64 = 1e4;
         let alone = Side::new(d, &Layout { placements: vec![*at], ..Layout::default() }, layer);
         let inside = Shape::rect((at.x_mm, at.y_mm), (ENDLESS_MM, ENDLESS_MM), 0.0, 0.0);

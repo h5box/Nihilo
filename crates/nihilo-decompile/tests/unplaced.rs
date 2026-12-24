@@ -8,7 +8,7 @@ use common::devices::{design, sentinel, source};
 use common::factory::{Labels, PLAIN, Style, files};
 use common::layout::{Wish, lay_out, real};
 use nihilo_decompile::{Recovered, decompile};
-use nihilo_ir::{Design, Layer, Layout, Placement};
+use nihilo_ir::{Design, Face, Layout, Placement};
 use nihilo_lang::Registry;
 use std::collections::BTreeMap;
 
@@ -42,7 +42,7 @@ fn boards() -> Vec<(String, Design, Layout)> {
     // From below, the holes of a header look the same: the reader says so (D014) and
     // takes it for one on top.
     let header = |d: &Design, p: &Placement| d.def(p.part).package == "connector/header";
-    all.filter(|(_, d, l)| !l.placements.iter().any(|p| p.layer == Layer::Bottom && header(d, p))).take(4).collect()
+    all.filter(|(_, d, l)| !l.placements.iter().any(|p| p.face == Face::Bottom && header(d, p))).take(4).collect()
 }
 
 #[test]
@@ -59,7 +59,7 @@ fn designators_beside_the_pads() {
 }
 
 /// Numbers of parts, by place and side, that a source or a layout has.
-fn numbers(parts: impl Iterator<Item = ((f64, f64, Layer), String)>) -> BTreeMap<(i64, i64, usize), String> {
+fn numbers(parts: impl Iterator<Item = ((f64, f64, Face), String)>) -> BTreeMap<(i64, i64, usize), String> {
     parts.map(|((x, y, side), number)| (((x * 50.0).round() as i64, (y * 50.0).round() as i64, side as usize), number)).collect()
 }
 
@@ -81,7 +81,7 @@ fn a_board_without_designators() {
     files.retain(|(n, _)| !n.ends_with("GTO") && !n.ends_with("GBO"));
     let found = read("unplaced-blank", &files);
     let new = known(&found);
-    let there = layout.placements.iter().filter_map(|p| Some(((p.x_mm, p.y_mm, p.layer), old.parts[p.part].source.lcsc.clone()?)));
+    let there = layout.placements.iter().filter_map(|p| Some(((p.x_mm, p.y_mm, p.face), old.parts[p.part].source.lcsc.clone()?)));
     let there = numbers(there);
     // Buzzer, diodes, transistor, sockets, button and chips fit on one place each.
     assert!(new.len() >= 9, "{new:?}");

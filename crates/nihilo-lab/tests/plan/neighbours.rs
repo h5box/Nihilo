@@ -52,8 +52,8 @@ fn leads_beside_each_other() {
         if part == "mcu" {
             wanted.extend(drawn(part, SECOND_ROW));
         }
-        for (rot_deg, layer) in [(0.0, Layer::Top), (30.0, Layer::Top), (90.0, Layer::Bottom)] {
-            let own = found(&d, vec![Placement { part: id, x_mm: 20.0, y_mm: 20.0, rot_deg, layer }]);
+        for (rot_deg, layer) in [(0.0, Face::Top), (30.0, Face::Top), (90.0, Face::Bottom)] {
+            let own = found(&d, vec![Placement { part: id, x_mm: 20.0, y_mm: 20.0, rot_deg, face: layer }]);
             assert_eq!(own, wanted, "{part} at {rot_deg} degrees");
         }
     }
@@ -65,13 +65,13 @@ fn leads_beside_each_other() {
 fn parts_beside_each_other() {
     let (_, d) = device("sentinel");
     let [a, b] = ["usb.rcc1", "usb.rcc2"].map(|p| d.part_by_path(p).unwrap());
-    let at = |part, y_mm, layer| Placement { part, x_mm: 10.0, y_mm, rot_deg: 0.0, layer };
+    let at = |part, y_mm, layer| Placement { part, x_mm: 10.0, y_mm, rot_deg: 0.0, face: layer };
     let own: BTreeSet<_> = drawn("usb.rcc1", "A-B").union(&drawn("usb.rcc2", "A-B")).cloned().collect();
     let mut close = own.clone();
     close.extend(["A", "B"].map(|p| (format!("usb.rcc1.{p}"), format!("usb.rcc2.{p}"))));
-    assert_eq!(found(&d, vec![at(a, 10.0, Layer::Top), at(b, 11.3, Layer::Top)]), close);
-    assert_eq!(found(&d, vec![at(a, 10.0, Layer::Top), at(b, 13.0, Layer::Top)]), own, "2.2 mm of bare board");
-    assert_eq!(found(&d, vec![at(a, 10.0, Layer::Top), at(b, 11.3, Layer::Bottom)]), own, "the board is between them");
+    assert_eq!(found(&d, vec![at(a, 10.0, Face::Top), at(b, 11.3, Face::Top)]), close);
+    assert_eq!(found(&d, vec![at(a, 10.0, Face::Top), at(b, 13.0, Face::Top)]), own, "2.2 mm of bare board");
+    assert_eq!(found(&d, vec![at(a, 10.0, Face::Top), at(b, 11.3, Face::Bottom)]), own, "the board is between them");
 }
 
 /// Of all that can go wrong on the sentinel only this leaves a device that is as good as

@@ -9,9 +9,12 @@ mod emissions;
 mod heat;
 mod judge;
 mod load;
+pub mod losses;
 mod network;
+pub mod pulse;
 mod returns;
 mod sheet;
+mod shunt;
 mod signal;
 
 #[cfg(test)]
@@ -25,4 +28,5 @@ pub use emissions::emissions;
 pub use heat::{heat, heat_at};
 pub use judge::findings;
 pub use load::{lasting_watts, watts};
+pub use shunt::shunts;
 pub use signal::edges;

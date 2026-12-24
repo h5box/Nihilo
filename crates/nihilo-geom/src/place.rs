@@ -59,14 +59,14 @@ fn outline_open_at(b: &BoardSpec, inset: f64, open: Option<Side>) -> Shape {
     Shape::rect(((x0 + x1) / 2.0, (y0 + y1) / 2.0), (x1 - x0, y1 - y0), 0.0, b.corner_mm - inset)
 }
 
-pub fn layer(d: &Design, part: PartId) -> Layer {
-    if d.is_below(part) { Layer::Bottom } else { Layer::Top }
+pub fn face(d: &Design, part: PartId) -> Face {
+    if d.is_below(part) { Face::Bottom } else { Face::Top }
 }
 
 /// The place that the source fixes for a part, if it does.
 pub fn fixed(d: &Design, part: PartId) -> Option<Placement> {
     d.parts[part].hints.iter().find_map(|h| match *h {
-        PlacementHint::At { x_mm, y_mm, rot_deg } => Some(Placement { part, x_mm, y_mm, rot_deg, layer: layer(d, part) }),
+        PlacementHint::At { x_mm, y_mm, rot_deg } => Some(Placement { part, x_mm, y_mm, rot_deg, face: face(d, part) }),
         PlacementHint::Edge { side, at_mm: Some(along) } => Some(at_edge(d, part, side, along)),
         _ => None,
     })
@@ -84,12 +84,12 @@ pub fn rim(d: &Design) -> f64 {
 /// let its pads come.
 pub fn at_edge(d: &Design, part: PartId, side: Side, along: f64) -> Placement {
     let fp = d.footprint(part);
-    let mut p = Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, layer: layer(d, part) };
+    let mut p = Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, face: face(d, part) };
     let reach = match fp.edge {
         Some(e) => {
-            let faces = match (e.faces, p.layer) {
-                (Side::Left, Layer::Bottom) => Side::Right,
-                (Side::Right, Layer::Bottom) => Side::Left,
+            let faces = match (e.faces, p.face) {
+                (Side::Left, Face::Bottom) => Side::Right,
+                (Side::Right, Face::Bottom) => Side::Left,
                 (side, _) => side,
             };
             p.rot_deg = (direction(side) - direction(faces)).rem_euclid(360.0);
@@ -250,7 +250,7 @@ impl Footing {
         let n = needs(d, at.part);
         let claimed = |all: &[Claim]| all.iter().map(|c| shape(&c.area, c.corner_mm)).collect();
         let mut floor = [claimed(&n.own), claimed(&n.other)];
-        if at.layer == Layer::Bottom {
+        if at.face == Face::Bottom {
             floor.reverse();
         }
         let body = n.body.map(|(plan, low, top)| (shape(&plan, 0.0), low, top));
@@ -264,7 +264,7 @@ impl Footing {
             (w, Shape::rect(((from.0 + to.0) / 2.0, (from.1 + to.1) / 2.0), size, 0.0, 0.0))
         });
         let ways = ways.collect();
-        let stands = body.as_ref().map_or((0.0, 0.0), |(_, low, top)| standing(at.layer, d.board.thickness_mm, (*low, *top)));
+        let stands = body.as_ref().map_or((0.0, 0.0), |(_, low, top)| standing(at.face, d.board.thickness_mm, (*low, *top)));
         Footing { at: *at, floor, body, open, ways, stands, bounds }
     }
 
@@ -291,7 +291,7 @@ impl Footing {
         if self.floor.iter().zip(&other.floor).any(|(a, b)| a.iter().any(|a| b.iter().any(|b| meet(a, b)))) {
             return Some(Clash::Floor);
         }
-        if self.at.layer != other.at.layer {
+        if self.at.face != other.at.face {
             return None;
         }
         if let (Some((a, a0, a1)), Some((b, b0, b1))) = (&self.body, &other.body)
@@ -344,8 +344,8 @@ impl Footing {
 
 /// From and to where a body reaches, counted from the upper side of the board. `body` counts
 /// from the side it stands on.
-pub fn standing(layer: Layer, thickness_mm: f64, body: (f64, f64)) -> (f64, f64) {
-    if layer == Layer::Bottom { (-thickness_mm - body.1, -thickness_mm - body.0) } else { body }
+pub fn standing(face: Face, thickness_mm: f64, body: (f64, f64)) -> (f64, f64) {
+    if face == Face::Bottom { (-thickness_mm - body.1, -thickness_mm - body.0) } else { body }
 }
 
 /// How far apart two bodies have to stand that reach from and to these heights: not at all
@@ -406,9 +406,9 @@ pub fn miss(d: &Design, p: &Placement, hint: &PlacementHint, other: impl Fn(Part
             Some(o) => (at_least_mm - yard(p).distance(&yard(&o))).max(0.0),
             None => 0.0,
         },
-        PlacementHint::Bottom => match p.layer {
-            Layer::Bottom => 0.0,
-            Layer::Top => d.board.thickness_mm,
+        PlacementHint::Bottom => match p.face {
+            Face::Bottom => 0.0,
+            Face::Top => d.board.thickness_mm,
         },
     }
 }
