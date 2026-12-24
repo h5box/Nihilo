@@ -232,6 +232,7 @@ part Stm32f405rg {
     need decoupling VCAP_2 2.2uF within 5mm
     // Figure 38; the pin has its own pull-up resistor.
     need decoupling NRST 100nF within 8mm
+    need crystal PH0 PH1 hse
     // A high level here at a reset starts the loader of the maker instead of the program (RM0090, 2.4).
     need pull-down BOOT0 10k
     need access PA13

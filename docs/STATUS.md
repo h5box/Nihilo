@@ -271,8 +271,8 @@ trigger TRC; of DMA the flow control by a peripheral; of the converters those th
 their common data register. A transfer of DMA takes five cycles, which is an estimate, and does not slow the core down. A
 converter is exact: its errors, noise and the resistance of the source are left out. The manual does not say
 whether channel 4 of TIM8 starts converters while the outputs are off; the model says no, and hal_motor.h therefore
-takes TIM1 only. Settings (`hal_store.h`) take the last 256 KiB of the flash, because its sectors there are that large. The frequency of a crystal is a number in the source, `hse 8MHz`: whether the
-crystal starts with its capacitors is not computed. The current of the chip is interpolated between typical
+takes TIM1 only. Settings (`hal_store.h`) take the last 256 KiB of the flash, because its sectors there are that large. The frequency of a crystal is a number in the source, `hse: 8MHz`: whether the
+chip is strong enough to start it is not computed. The current of the chip is interpolated between typical
 values with all peripherals off. How strongly it pulls NRST low is an estimate.
 
 **ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a chip. The
@@ -378,9 +378,9 @@ that touches them is told so. CORDIC counts step by step as the chip does, but w
 the last bits of its results differ, by some 2^-20; and a core that reads one too early waits up to
 15 cycles in the chip, but not here. The STM32G474RB has 128 KiB of flash in two banks that lie
 apart; model and linker script know the first one, and its last 4 KiB are for settings, which leaves
-60 KiB for a program. The crystal is the parameter `hse`: whether there is one at PF0 and PF1, and
-with the right capacitors, nobody checks; a program that puts something out there while the crystal
-runs is told so. A source too weak for the sampling time of the converter goes unnoticed. A break
+60 KiB for a program. The crystal is the parameter `hse`: that there is one of this frequency at PF0 and PF1, with
+the right capacitors, is checked (C065, C061); whether the chip is strong enough to start it is not. A program that puts
+something out there while the crystal runs is told so. A source too weak for the sampling time of the converter goes unnoticed. A break
 takes effect after the time of its filter; what its path through the chip takes beside that is left
 out.
 

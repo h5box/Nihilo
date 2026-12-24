@@ -382,7 +382,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 return Ok(true);
             }
             "need" => {
-                let need = need(&mut a, def)?;
+                let need = need(&mut a, def, &t.params)?;
                 def.needs.push(need);
             }
             "rating" => {
@@ -1200,7 +1200,7 @@ fn function(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Resul
     Ok(FunctionDef { interface, roles, maps })
 }
 
-fn need(a: &mut Args, def: &PartDef) -> Result<Need, Diag> {
+fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
     let arg = a.next("what is needed")?;
     let what = arg.word().unwrap_or("");
     Ok(match what {
@@ -1239,6 +1239,17 @@ fn need(a: &mut Args, def: &PartDef) -> Result<Need, Diag> {
         "pull-down" => Need::PullDown { pin: pin_arg(a.next("a pin")?, &def.pins)?, ohms: a.positive(Unit::Ohm)? },
         // need load X1 X2 12pF
         "load" => Need::Load { pins: two_pins(a, def)?, farads: a.positive(Unit::Farad)? },
+        // need crystal XI XO hse
+        "crystal" => {
+            let pins = two_pins(a, def)?;
+            let arg = a.next("the parameter that holds its frequency")?;
+            let known = |p: &Param| p.unit == Some(Unit::Hertz) && arg.word() == Some(&p.name);
+            let param = params.iter().position(known).ok_or_else(|| {
+                wrong(arg, "the parameter that holds its frequency")
+                    .help("a line above it such as `param hse frequency 0Hz`, and its name here")
+            })?;
+            Need::Crystal { pins, param }
+        }
         // need polarity PLUS MINUS 1V
         "polarity" => {
             let pins = two_pins(a, def)?;
@@ -1250,7 +1261,7 @@ fn need(a: &mut Args, def: &PartDef) -> Result<Need, Diag> {
             Need::Tie { pin, to }
         }
         "access" => Need::Access { pin: pin_arg(a.next("a pin")?, &def.pins)? },
-        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, polarity, tie or access")),
+        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, crystal, polarity, tie or access")),
     })
 }
 

@@ -205,6 +205,7 @@ part Stm32g431cb {
     need decoupling VREF 100nF within 3mm
     // Reset, with its own pull-up resistor; the capacitor keeps sparks from resetting the chip.
     need decoupling PG10 100nF within 8mm
+    need crystal PF0 PF1 hse
     // As shipped, a high level here at reset starts the loader of the maker instead of the
     // program, so the pin is kept for that and never assigned.
     need pull-down PB8 10k
@@ -565,6 +566,7 @@ part Stm32g474rb {
     need decoupling VREF 100nF within 3mm
     // Reset, with its own pull-up resistor; the capacitor keeps sparks from resetting the chip.
     need decoupling PG10 100nF within 8mm
+    need crystal PF0 PF1 hse
     // As shipped, a high level here at reset starts the loader of the maker instead of the
     // program, so the pin is kept for that and never assigned.
     need pull-down PB8 10k

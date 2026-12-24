@@ -215,6 +215,26 @@ fn a_crystal_gets_the_load_it_is_made_for() {
     assert_eq!(quartz("XI -- ca: Small(8.2pF) -- XO"), [""; 0]);
 }
 
+/// RM0440, 7.2.1: software that has set HSEON waits for HSERDY, and without a crystal that never comes.
+#[test]
+fn a_chip_and_its_crystal_know_each_other() {
+    let on = |chip: &str, wires: &str| {
+        let found = with(&format!("m: Clocked{chip}\nm.VCC -- V3\nm.GND -- GND\nnet XI\nnet XO\nm.XI -- XI\n{wires}"));
+        found.into_iter().filter(|c| c == "C065").collect::<Vec<_>>()
+    };
+    let loads = "XI -- ca: Small(15pF) -- GND\nXO -- cb: Small(15pF) -- GND";
+    let straight = format!("m.XO -- XO\nXI -- y: Quartz -- XO\n{loads}");
+    let spared = format!("m.XO -- rx: Res(1k) -- XO\nXI -- y: Quartz -- XO\n{loads}");
+    assert_eq!(on("(hse: 8MHz)", &straight), [""; 0]);
+    assert_eq!(on("(hse: 8MHz)", &spared), [""; 0]);
+    assert_eq!(on("", &format!("m.XO -- XO\n{loads}")), [""; 0]);
+    // Not told, told of another one, not there, and with only one end at the chip
+    assert_eq!(on("", &straight), ["C065"]);
+    assert_eq!(on("(hse: 16MHz)", &straight), ["C065"]);
+    assert_eq!(on("(hse: 8MHz)", &format!("m.XO -- XO\n{loads}")), ["C065"]);
+    assert_eq!(on("(hse: 8MHz)", &format!("XI -- y: Quartz -- XO\n{loads}")), ["C065"]);
+}
+
 #[test]
 fn signals() {
     assert_eq!(with("g2: Gate\ng2.VCC -- V3\ng2.GND -- GND\ng2.EN -- V3\ng2.A -- V3\ng.Y -- g2.Y"), ["C007"]);

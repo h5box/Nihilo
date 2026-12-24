@@ -10,6 +10,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
     unfed(f, out);
     decoupled(f, out);
     loaded(f, out);
+    clocked(f, out);
     contacts(f, out);
     turned(f, out);
     tied(f, out);
@@ -256,6 +257,53 @@ fn loaded(f: &Facts, out: &mut Diags) {
             );
             let d = Diag::warning("C061", text);
             let help = if each > 0.0 { format!("about {} from each end to ground", show(each)) } else { "take them away".into() };
+            out.push(f.about(d.help(help), id));
+        }
+    }
+}
+
+/// A chip told to run from a crystal waits for it for ever where there is none, and one that runs otherwise
+/// has every baud rate and every delay wrong.
+fn clocked(f: &Facts, out: &mut Diags) {
+    let show = |x| format_si(x, Unit::Hertz);
+    for (id, p) in f.d.real_parts() {
+        let def = f.d.def(id);
+        for need in &def.needs {
+            let Need::Crystal { pins: (a, b), param } = *need else { continue };
+            let name = &def.params[param];
+            let wanted = p.params.get(name).map_or(0.0, |q| q.value);
+            // One of the two ends may have a resistor in between, which spares the crystal.
+            let near = |pin: usize| -> Vec<NetId> {
+                let signal = |n: &NetId| f.d.nets[*n].kind == NetKind::Signal;
+                p.pins[pin].iter().flat_map(|&n| f.resistors(n).map(|(_, _, far)| far).chain([n])).filter(signal).collect()
+            };
+            let (one, other) = (near(a), near(b));
+            let between = |x: &Part| {
+                let on = |side: &[NetId], pin: &Option<NetId>| pin.is_some_and(|n| side.contains(&n));
+                x.pins
+                    .iter()
+                    .enumerate()
+                    .any(|(i, u)| on(&one, u) && x.pins.iter().enumerate().any(|(k, v)| k != i && u != v && on(&other, v)))
+            };
+            let crystal = f.d.real_parts().find(|(c, x)| f.d.def(*c).class == PartClass::Crystal && between(x));
+            let ends = format!("{} and {}", def.pins[a].name, def.pins[b].name);
+            let hertz = crystal.and_then(|(_, x)| x.value).filter(|v| v.unit == Unit::Hertz).map(|v| v.value);
+            let (text, help) = match (crystal, hertz) {
+                (None, _) if wanted > 0.0 => (
+                    format!("{} is to run from a crystal of {}, and there is none between {ends}", f.path(id), show(wanted)),
+                    format!("put one there with a capacitor at each end, or leave `{name}` out: the chip has a clock of its own"),
+                ),
+                (Some((c, _)), _) if wanted == 0.0 => (
+                    format!("{} does not know of the crystal {} between {ends} and runs from its own clock", f.path(id), f.path(c)),
+                    format!("say its frequency: `{name}: {}`", hertz.map_or("8MHz".into(), |h| format_si(h, Unit::Hertz).replace(' ', ""))),
+                ),
+                (Some((c, _)), Some(there)) if (there / wanted - 1.0).abs() > 1e-6 => (
+                    format!("{} is told of {}, and its crystal {} has {}", f.path(id), show(wanted), f.path(c), show(there)),
+                    format!("`{name}: {}`", show(there).replace(' ', "")),
+                ),
+                _ => continue,
+            };
+            let d = if wanted > 0.0 { Diag::error("C065", text) } else { Diag::warning("C065", text) };
             out.push(f.about(d.help(help), id));
         }
     }
