@@ -97,3 +97,19 @@ fn a_spark_into_the_supply() {
         }
     }
 }
+
+/// Until the USB source has seen the device it gives what flows through 22 kohm on CC,
+/// and nothing for itself: `peak_amps` is what the device takes.
+#[test]
+fn a_source_that_waits_gives_nothing() {
+    let Some((d, image)) = fake::example() else { return };
+    let mut s = booting(&d, &image);
+    s.run_until(0.14).unwrap();
+    let waiting = s.report().unwrap()[0].supply.peak_amps;
+    assert!(waiting < 1e-3, "{waiting} A before the source switches on");
+    // From nothing, ngspice gives 8.64 A behind the low-pass of 1 us. The terminal has
+    // charged the board a little by then.
+    s.run_until(0.2).unwrap();
+    let plugged = s.report().unwrap()[0].supply.peak_amps;
+    assert!((3.0..8.7).contains(&plugged), "{plugged} A into the capacitors behind the plug");
+}
