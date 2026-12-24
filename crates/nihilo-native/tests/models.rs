@@ -47,7 +47,18 @@ impl Rig {
         assert_eq!(behavior.kind, BehaviorKind::Device);
         let package = self.project.registry.get(&def.package).unwrap();
         let mut files = [owned(HEADERS), owned(BENCH)].concat();
-        files.push((behavior.file.clone(), package.text(&behavior.file).unwrap().into()));
+        for (from, name) in self.project.registry.with_includes(package, &behavior.file) {
+            let shown = if from.path == package.path { name.clone() } else { format!("{}/{name}", from.path) };
+            files.push((shown, from.text(&name).unwrap().into()));
+        }
+        // What a shared header includes by a name that is not its own package's.
+        files.extend(
+            package
+                .files
+                .iter()
+                .filter(|(name, _)| name.ends_with(".csv"))
+                .map(|(name, _)| (name.clone(), package.text(name).unwrap().into())),
+        );
         files.push(("names.h".into(), model_header(&self.design, part)));
         files
     }
@@ -178,6 +189,34 @@ fn sht40() {
 }
 
 #[test]
+fn tmp117() {
+    check("body", "tmp117.c", include_str!("models/tmp117.c"));
+    fuzz("body", 1, 10, 1000);
+}
+
+#[test]
+fn tmp117_driver() {
+    let driver = ["tmp117_drv.c", "tmp117_drv.h"];
+    check_with("body", "tmp117_drv.c", include_str!("models/tmp117_drv.c"), |rig, part| rig.driver(part, &driver));
+}
+
+/// The shared table of registers with what the chips of the registry do not use together.
+#[test]
+fn regmap() {
+    let rig = Rig::new();
+    let header = rig.project.registry.get("model/regmap").unwrap().text("regmap.h").unwrap();
+    for (variant, table) in [
+        ("REGMAP_BYTES", include_str!("models/regmap_bytes.csv")),
+        ("REGMAP_PAIRED", include_str!("models/regmap_bytes.csv")),
+        ("REGMAP_WORDS", include_str!("models/regmap_words.csv")),
+    ] {
+        let program = format!("#define {variant}\n{}", include_str!("models/regmap.c"));
+        let own = [("names.h", ""), ("model/regmap/regmap.h", header), ("registers.csv", table), ("test_regmap.c", &program)];
+        rig.check(&[owned(HEADERS), owned(BENCH), owned(&own)].concat());
+    }
+}
+
+#[test]
 fn ap2112k() {
     check("reg", "ap2112k.c", include_str!("models/ap2112k.c"));
     fuzz("reg", 1, 10, 1000);
@@ -261,6 +300,12 @@ const FUZZED: &[Fuzzed] = &[
         times: &[10e-6, 1e-3, 8.3e-3, 0.11, 1.1],
         volts: &[3.3],
         words: &[0xfd, 0xf6, 0xe0, 0x89, 0x94, 0x39, 0x32, 0x2f, 0x24, 0x1e, 0x15],
+    },
+    Fuzzed {
+        part: "body",
+        times: &[1.5e-3, 2e-3, 7e-3, 15.5e-3, 0.124, 1.0],
+        volts: &[1.6, 3.3],
+        words: &[0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x0f, 0x0c, 0x20, 0x22, 0x80, 0x10, 0x7f],
     },
     Fuzzed {
         part: "oled",
