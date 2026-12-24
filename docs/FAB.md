@@ -221,8 +221,9 @@ Beyond the tables:
   of this pin than to any other pad of the part.
 - A part that is soldered by hand has its designator printed on its side. Where there is no room
   for it, `drc` says so as a note, F021.
-- Letters give way in this order: first the designators of parts that a machine solders, then those
-  of parts soldered by hand, last the texts of the source. `fab` names the parts whose designator
+- Letters give way in this order: first the designators of parts with two contacts that a machine
+  solders, then those of its larger parts, then those of parts soldered by hand, last the texts of
+  the source. The placement leaves room for the names of connectors. `fab` names the parts whose designator
   found no room; the machine goes by the placement list and does not miss it. Letters never get
   smaller than `silk-text`.
 - The dot beside pin 1 and letters are never cut, and letters lie over nothing else that

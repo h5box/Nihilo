@@ -665,7 +665,7 @@ impl Stance {
 }
 
 /// Letters that have to find room: texts of the source, and the designators of
-/// what is soldered by hand.
+/// connectors and of what is soldered by hand. The others are too many for a search.
 fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) -> Vec<Item> {
     let mut out = Vec::new();
     let mut add = |freedom: Freedom, layer: Face, home: Pose, stances: Vec<Stance>, asked: bool| {
@@ -721,7 +721,8 @@ fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) 
     }
     for (i, item) in parts.iter().enumerate() {
         let part = &d.parts[item.part.expect("only parts so far")];
-        if part.source.by_hand {
+        let is_sought = part.source.by_hand || d.def(item.part.expect("only parts so far")).class == PartClass::Connector;
+        if is_sought {
             add(Freedom::Beside(i), item.layer, nowhere, name(item, size(&part.refdes), item.layer), false);
         }
     }
@@ -873,6 +874,7 @@ fn ties(d: &Design, parts: &[PartId], index: &dyn Fn(PartId) -> Option<usize>) -
             }
         }
     }
+    out.extend(clamps(d, index));
     /// Of the way around, against a millimetre of any other track.
     const RINGS: f64 = 2.0;
     for ring in rings(d, parts) {
@@ -881,6 +883,30 @@ fn ties(d: &Design, parts: &[PartId], index: &dyn Fn(PartId) -> Option<usize>) -
         // The upper switch leads the others.
         let (a, b) = (stops[0].0, stops[1].0);
         out.push(Tie { a, b, others: stops[2..].iter().map(|s| s.0).collect(), kind: TieKind::Ring { stops, weight: RINGS } });
+    }
+    out
+}
+
+/// What takes sparks, each tied to a plug. Where several plugs share one, it is tied to all; where
+/// there are more of them than plugs, all are used.
+fn clamps(d: &Design, index: &dyn Fn(PartId) -> Option<usize>) -> Vec<Tie> {
+    /// Of the way there and back, against a millimetre of any other track.
+    const SPARKS: f64 = 3.0;
+    let mut out = Vec::new();
+    for s in place::struck(d) {
+        for k in 0..s.plugs.len().max(s.clamps.len()) {
+            let (clamp, plug) = (s.clamps[k % s.clamps.len()], s.plugs[k % s.plugs.len()]);
+            let said = |h: &PlacementHint| matches!(h, PlacementHint::Near { part, pin: Some(pin), .. } if *part == plug && d.parts[plug].pins[*pin] == Some(s.net));
+            if d.parts[clamp].hints.iter().any(said) {
+                continue;
+            }
+            let (Some(a), Some(b)) = (index(clamp), index(plug)) else { continue };
+            let ends = |net: NetId| (pads_on(d, clamp, Some(net)), pads_on(d, plug, Some(net)));
+            let (there, home) = (ends(s.net), ends(d.ground));
+            // Some plugs have no ground of their own.
+            let back = if home.0.is_empty() || home.1.is_empty() { there.clone() } else { home };
+            out.push(Tie { a, b, others: Vec::new(), kind: TieKind::Loop { out: there, back, weight: SPARKS } });
+        }
     }
     out
 }

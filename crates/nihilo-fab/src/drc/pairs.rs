@@ -2,7 +2,7 @@
 //! have the form that their impedance asks for, are equally long, change the layer together and
 //! always have a plane next to them.
 
-mod way;
+pub(super) mod way;
 
 use super::fault::{short, side};
 use super::scene::{Form, Scene, What};
