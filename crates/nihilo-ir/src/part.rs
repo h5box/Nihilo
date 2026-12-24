@@ -547,6 +547,18 @@ pub struct StimulusDef {
     /// It is the same for every board on the bench, and a person can tell what it is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ask: Option<Ask>,
+    /// A person at a test bench can bring it about, and so.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hand: Option<Hand>,
+}
+
+/// What a person at a test bench is told to do. `{}` stands for the value, with its unit.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Hand {
+    /// "Hold the magnet {} away from the sensor."
+    pub does: String,
+    /// The same in Chinese.
+    pub does_zh: String,
 }
 
 /// What a person at a test bench is asked to measure.

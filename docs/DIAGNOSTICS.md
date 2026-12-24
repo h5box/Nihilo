@@ -1853,7 +1853,8 @@ brings.
 ### Q011 - A scenario that the jig cannot play to its end
 
 The steps of the test come from the scenarios. At the jig there is a person and a terminal: they
-type a line, press a button, blow hot air or breath on a sensor. At the first thing that is none of
+type a line, press a button, blow hot air or breath on a sensor, and do what a package says that a hand
+can do: `stimulus gap .. hand "Hold the magnet at {}." "把磁铁放在 {} 处。"`. At the first thing that is none of
 that, a light set to 200 lx, a supply that sags, a cable that is pulled, the test leaves the scenario,
 for what comes later may depend on it. The message names it. If commands or touches follow,
 give them a scenario of their own:

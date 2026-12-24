@@ -442,7 +442,14 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 } else {
                     None
                 };
-                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, brief, ask });
+                let hand = if a.eat("hand") {
+                    let does = a.string("what a person does, in English")?.to_string();
+                    let does_zh = a.string("the same in Chinese")?.to_string();
+                    Some(Hand { does, does_zh })
+                } else {
+                    None
+                };
+                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, brief, ask, hand });
             }
             "off-board" => def.off_board = true,
             "mass" => def.mass_g = Some(a.positive(Unit::Gram)?),
@@ -2272,6 +2279,9 @@ mod tests {
         ] {
             assert_eq!(read(&format!("lux 0 0..65535 \"light on it\" {wrong}")).unwrap_err().code, "E021", "{wrong}");
         }
+        let held = read(r#"gap 60 5..100 "to the magnet" hand "Hold the magnet at {}." "把磁铁放在 {} 处。""#).unwrap().hand.unwrap();
+        assert_eq!((&held.does[..], &held.does_zh[..]), ("Hold the magnet at {}.", "把磁铁放在 {} 处。"));
+        assert_eq!(read(r#"gap 60 5..100 "to the magnet" hand "Hold it.""#).unwrap_err().code, "E021");
         assert!(!light.passing);
         assert_eq!(read(r#"lux 0 0..1 passing "a hand over it""#).unwrap_err().code, "E021");
         let (host, _) = template(r#"part Host { class harness; pin 1 A passive; stimulus open 1 0..1 passing "its program runs" }"#, &[]);

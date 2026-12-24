@@ -998,7 +998,7 @@ model {
 A value is a number, a parameter, a catalog column, or a stimulus of the part, in
 which case it follows the stimulus while the simulation runs.
 
-**`stimulus NAME START MIN..MAX [bench MIN..MAX] [passing] "what it means" [ask "what" "the same in Chinese" within ERROR]`**
+**`stimulus NAME START MIN..MAX [bench MIN..MAX] [passing] "what it means" [ask "what" "the same in Chinese" within ERROR] [hand "what a person does" "the same in Chinese"]`**
 is what the world does to the part, or how one piece differs from the next. Scenarios set it,
 and the red team turns it to both ends of the range. A sensor it turns back after a while. On any
 other part the value stays from the first moment to the last, and the device has to keep all its
@@ -1025,6 +1025,10 @@ answer may be from what the part gets, for the instruments people have and for w
 between them and the jig: more of it saves good boards, less finds sensors that are a little off.
 All parts of a device that ask for the same name share one answer, and all that ask in degrees
 share the warmth of the room.
+
+`hand` is for what a person at the test bench can bring about: `hand "Hold the magnet {} away." "把磁铁放在
+{} 外。"`. Where a scenario sets this stimulus, the operator reads these sentences, with the value for
+`{}`, and the test goes on with what the scenario expects then. Without it the test ends there (`Q011`).
 
 **`behavior "file.c"`** adds what circuit elements cannot express, written in C
 against `nh_model.h`. **`driver`** lists the C files compiled into every firmware that has

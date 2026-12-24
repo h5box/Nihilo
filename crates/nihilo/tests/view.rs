@@ -182,6 +182,7 @@ fn sentences_fit_a_small_device() {
         passing: false,
         brief: "light on it, in lux".into(),
         ask: None,
+        hand: None,
     };
     let def = open.design.parts[source].def;
     open.design.defs[def].stimuli.push(glow);
