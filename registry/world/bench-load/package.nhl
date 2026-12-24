@@ -1,0 +1,12 @@
+package "1.0.0"
+brief "Electronic load: draws the current it is told to"
+
+part BenchLoad {
+    class harness
+    brief "Adjustable load"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    stimulus amps 0A 0A..100A "current from P to N"
+    model { load l P N amps amps }
+}

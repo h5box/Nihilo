@@ -323,7 +323,8 @@ packages/sensor/bh1750/bh1750.c        the files it names, beside it
 hw/main.nhl                            says: use sensor/bh1750
 ```
 
-A package of the project replaces one of the registry that has the same name.
+A package of the project replaces one of the registry that has the same name. What stands in its
+directory `test` is a device that tries the part out; it does not belong to the package.
 
 ```
 package "1.0.0"
@@ -363,8 +364,9 @@ part Sht40 {
 
 **`class`** sets the letter of the designator and what the checks expect: `resistor`,
 `capacitor`, `inductor`, `fuse`, `diode`, `led`, `transistor`, `regulator`, `mcu`,
-`sensor`, `display`, `logic`, `connector`, `switch`, `sounder`, `test-point`, `harness`
-or `other`. A `fuse` has a small `resistor` in its `model` and the current it carries
+`sensor`, `display`, `logic`, `connector`, `switch`, `sounder`, `test-point`, `motor`,
+`servo`, `battery`, `gear`, `bearing`, `cable`, `relay`, `crystal`, `module` (a board of
+somebody else's that is soldered to this one), `harness` or `other`. A `fuse` has a small `resistor` in its `model` and the current it carries
 for good in `rating { amps 500mA }`.
 
 **`pin <pads..> NAME <kind> <attributes..>`** Several pads may carry one pin. Kinds:
@@ -389,11 +391,39 @@ Whatever reads a level needs a `supply`, or `vih` and `vil` in volts.
 `pin 5 PA1 bidir cell io` uses it. **`through A B`** lets the part stand in a chain,
 entered at A and left at B.
 
-**`port NAME I2C { role PIN; .. }`** joins pins to an interface: `i2c uart in out pwm adc
-swio usb`. For I2C it also states the `address`, the highest clock `max` and any `pull-up`
-the part brings along. A port of one role is wired like a pin: `port data PWM { out DIN }`
-takes `mcu.pwm(strip) -- lamp.data`, also through a resistor. Wiring another function
-straight to it is an error.
+**`port NAME I2C { role PIN; .. }`** joins pins to an interface. The roles are named as the
+controller sees them: `tx` of a port is wired to `tx` of the chip, whatever the pin of the
+part is called. A port may leave out roles in parentheses:
+
+| interface | roles | joins |
+|---|---|---|
+| `i2c` | `sda scl` | chip and parts |
+| `uart` | `(tx rx cts rts)` | chip and part |
+| `spi` | `sck (mosi miso cs)` | chip and parts; each part is selected by an `out` of its own |
+| `half` | `data` | chip and servos: one wire on which both sides send |
+| `can` | `tx rx` | chip and transceiver |
+| `canbus` | `h l` | transceivers |
+| `rs485` | `a b` | transceivers |
+| `in` `out` | `pin` | |
+| `pwm` | `out` | |
+| `bridge` | `uh (ul vh vl wh wl)` | timer of a chip and gate driver |
+| `phases` | `u v w` | power stage and motor |
+| `encoder` | `a b (z)` | sensor of an angle and chip |
+| `adc` | `in` | |
+| `dac` | `out` | |
+| `i2s` | `bck ws sd` | chip and sound |
+| `step` | `step (dir)` | chip and motor driver |
+| `swio` | `swio` | programmer and chip |
+| `swd` | `swdio swclk` | programmer and Arm chip |
+| `usb` | `vbus gnd (cc1 cc2 dp dm)` | the cable |
+| `usbfs` | `dp dm` | chip and socket |
+| `shaft` | `shaft` | things that turn together |
+
+Several parts share one `spi` or `half` as they share an `i2c`: `mcu.spi(bus) -- flash.spi`,
+`mcu.spi(bus) -- imu.spi`, `mcu.out(imu_cs) -- imu.CS`. For I2C a port also states the
+`address`, the highest clock `max` and any `pull-up` the part brings along. A port of one role is wired like a
+pin: `port data PWM { out DIN }` takes `mcu.pwm(strip) -- lamp.data`, also through a resistor.
+Wiring another function straight to it is an error.
 
 **Parameters and catalogs** make one part stand for a series:
 
