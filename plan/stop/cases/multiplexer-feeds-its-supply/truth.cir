@@ -1,0 +1,15 @@
+multiplexer-feeds-its-supply: after the press
+* Every channel of a CD4051B has a diode to VDD and one from VEE: "VEE - 0.5 V to VDD + 0.5 V" in its datasheet.
+v5 v5 0 5
+r v5 sense 1k
+.model esd d is=1e-14 n=1
+d1 sense out esd
+d2 0 sense esd
+* The contact is open.
+rl out 0 10k
+.control
+op
+print v(sense) v(out)
+quit
+.endc
+.end

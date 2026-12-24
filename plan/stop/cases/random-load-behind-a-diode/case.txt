@@ -1,0 +1,4 @@
+kind = alarm
+net = b/OUT
+limit = 1V
+why = what a diode passes on counts as firm as soon as anything firm hangs on the same net
