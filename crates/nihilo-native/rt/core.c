@@ -717,7 +717,8 @@ static struct {
     bool waits;
     nh_event event;
 } aside;
-static nh_time limit; /* of the run under way */
+static nh_time limit; /* of the run under way: before this a core has to stop, */
+static nh_time last;  /* and up to this everything else may happen */
 
 /* Whether a chip can be told of an event now. Nobody looks on when an edge may come again. */
 static bool chip_hears(nh_device *d, int core, const nh_event *e) {
@@ -957,10 +958,14 @@ static inline nh_time sooner(nh_time a, nh_time b) {
 
 /* Lets a core go up to `stop` while that of `waiting` has nothing to do before `end`. */
 static void between(nh_device *d, int core, int waiting, nh_time end, nh_time stop) {
-    nh_time outer = limit;
+    nh_time outer = limit, before = last;
     limit = sooner(outer, turn_until(core, waiting, end));
+    /* That may be a picosecond later, for its turn at this very moment, but the other one has its
+     * own then, and time does not go back. */
+    last = sooner(before, end);
     nh_core_run(d, core, sooner(sooner(stop, others_turn(d, core)), limit));
     limit = outer;
+    last = before;
     if (aside.waits) {
         listen_again(d);
     }
@@ -1010,8 +1015,11 @@ void nh_core_more(nh_part *p, uint64_t quiet, bool looks) {
         if (aside.waits) {
             listen_again(d);
         }
-        stop = aside.waits ? stop : meanwhile(d, sooner(reach, limit), core);
+        stop = aside.waits ? stop : meanwhile(d, sooner(reach, last), core);
         places[core] = HERE;
+    }
+    if (!aside.waits && d->now > nh_time_at(c, cycle + (int64_t)quiet)) {
+        nh_die("the runtime went past the moment at which `%s` goes on", nh_parts[nh_chips[core]].path);
     }
     d->running = true;
     d->core = core;
@@ -1021,7 +1029,7 @@ void nh_core_more(nh_part *p, uint64_t quiet, bool looks) {
 }
 
 static void run_device(nh_device *d, nh_time until) {
-    limit = until;
+    limit = last = until;
     for (;; nh_breathe()) {
         if (aside.waits) {
             listen_again(d);
