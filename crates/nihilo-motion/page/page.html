@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{title}}</title>
+<link rel="icon" href="data:,">
+<style>{{style}}</style>
+</head>
+<body>
+<h1>{{title}}</h1>
+<noscript>This page needs scripts to show the machine. 本页需要脚本才能显示机器。</noscript>
+<main id="film"></main>
+<script type="application/json" id="data">{{data}}</script>
+<script>{{script}}
+document.getElementById("film").replaceChildren(filmPlayer(JSON.parse(document.getElementById("data").textContent)).node);</script>
+</body>
+</html>

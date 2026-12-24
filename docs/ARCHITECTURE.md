@@ -217,6 +217,9 @@ that used it. The Rust that is fitted and the C that runs give the same bits.
 `Film` is what a page needs to show a machine at any moment: the links with their solids once, and per joint only the
 moments between which its value does not change evenly, as differences of whole numbers. Ten seconds of an SO-101 that never
 rests are 13 kB of JSON and put no link off by more than 0.2 mm. A page multiplies the poses along the tree as `Film::poses` does.
+`Film::page` is a file that plays it (`crates/nihilo-motion/page/film.js`, WebGL, nothing loaded); `film::PLAYER` and `film::STYLE`
+put the same player into another page. In Chromium its poses agree with those of `Film::poses` to 1e-12, and every link drawn alone
+fills the box that its solids should fill to a pixel.
 
 The judge is MuJoCo 4.2.0 (`crates/nihilo-motion/tests`). Accelerations of 300 random states of the SO-101
 agree to 8e-16 of the largest, of 24 random trees with several joints per body, slides and free bodies to 3e-13. Seven

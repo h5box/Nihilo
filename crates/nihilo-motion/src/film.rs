@@ -55,6 +55,11 @@ pub const STEP: f64 = 1e-4;
 /// What leaving out may cost, besides half a step: half a millimetre at the end of an arm of 1 m.
 const NEAR: f64 = 5e-4;
 
+const HTML: &str = include_str!("../page/page.html");
+/// What shows a film in any page: `filmPlayer(film).node` is an element.
+pub const PLAYER: &str = include_str!("../page/film.js");
+pub const STYLE: &str = include_str!("../page/film.css");
+
 impl Film {
     /// From the poses of all links in the world, evenly spaced in time, such as `nh_bodies_poses` gives
     /// them. No hinge may turn by half a turn or more between two pictures: nobody could tell which way.
@@ -120,6 +125,27 @@ impl Film {
             };
             let inside = l.pose.then(moved);
             out.push(l.parent.map_or(inside, |p| out[p].then(inside)));
+        }
+        out
+    }
+
+    /// A page of its own in which one plays the film and turns the machine. It loads nothing.
+    pub fn page(&self, title: &str) -> String {
+        let title = title.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+        // Inside a script element only `<` could end it.
+        let data = serde_json::to_string(self).expect("a film is plain data").replace('<', "\\u003c");
+        let mut parts = HTML.split("{{");
+        let mut out = parts.next().unwrap_or_default().to_string();
+        for part in parts {
+            let (name, rest) = part.split_once("}}").unwrap_or((part, ""));
+            out += match name {
+                "title" => &title,
+                "style" => STYLE,
+                "data" => &data,
+                "script" => PLAYER,
+                _ => "",
+            };
+            out += rest;
         }
         out
     }
