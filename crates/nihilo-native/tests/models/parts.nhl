@@ -34,6 +34,8 @@ use sensor/mlx90614
 use sensor/max31865
 use display/tsc2046
 use radio/ra-01sh
+use comms/w5500
+use world/lan
 use world/lora-node
 use switch/ec11e
 use relay/hf2150
@@ -206,6 +208,13 @@ device Parts {
     small.COIL1 -- V5
     small.COIL2 -- GND
 
+    ether: W5500
+    ether.VDD -- V3
+    ether.AVDD -- V3
+    ether.GND -- GND
+    ether.AGND -- GND
+    ether.RSVD -- GND
+
     reg: Ap2112k33
     reg.VIN -- V5
     reg.GND -- GND
@@ -222,6 +231,8 @@ device Parts {
     harness {
         ear: Speaker
         far: LoraNode
+        lan: Lan
+        caller: LanClient
         host: UsbHost
         term: Terminal(115200baud)
         term.GND -- GND

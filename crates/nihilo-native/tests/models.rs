@@ -406,6 +406,21 @@ fn ra_01sh() {
 }
 
 #[test]
+fn w5500() {
+    let driver = |rig: &Rig, part| by_hand(rig, part, &["w5500_drv.c", "w5500_drv.h"]);
+    check_with("ether", "w5500.c", include_str!("models/w5500.c"), driver);
+    fuzz("ether", 1, 10, 1000);
+}
+
+#[test]
+fn wired_network() {
+    check("lan", "lan.c", include_str!("models/lan.c"));
+    check("caller", "lan_client.c", include_str!("models/lan_client.c"));
+    fuzz("lan", 1, 10, 1000);
+    fuzz("caller", 1, 10, 1000);
+}
+
+#[test]
 fn lora_node() {
     check("far", "lora_node.c", include_str!("models/lora_node.c"));
     fuzz("far", 1, 10, 1000);
@@ -605,6 +620,14 @@ const FUZZED: &[Fuzzed] = &[
         words: &[6, 7, 0x22, 0x24, 0x2e, 0xf0, 0xff, 0x07, 0xc8, 0x48, 0xe8, 0],
     },
     Fuzzed { part: "kiln", times: &[1e-6, 1e-3, 0.1], volts: &[0.0, 0.6, 0.62, 3.3], words: &[] },
+    Fuzzed {
+        part: "ether",
+        times: &[1e-6, 500e-6, 1e-3, 0.1, 1.8],
+        volts: &[0.0, 3.3],
+        words: &[0x00, 0x01, 0x02, 0x03, 0x04, 0x08, 0x0c, 0x0f, 0x10, 0x20, 0x24, 0x28, 0x2e, 0x40, 0x80],
+    },
+    Fuzzed { part: "lan", times: &[1e-3, 0.1024], volts: &[], words: &[] },
+    Fuzzed { part: "caller", times: &[5e-3, 0.2, 1.0], volts: &[], words: &[] },
     Fuzzed { part: "far", times: &[1e-3, 40e-3, 1.0], volts: &[], words: &[] },
     Fuzzed { part: "lora", times: &[1e-6, 100e-6, 4e-3, 40e-3], volts: &[-0.5, 0.0, 1.8, 3.3], words: &[] },
     Fuzzed { part: "screen", times: &[1e-6, 100e-6, 1e-3], volts: &[-0.5, 0.0, 0.5, 1.0, 2.0, 3.3, 5.0], words: &[] },
