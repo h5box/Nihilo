@@ -310,7 +310,7 @@ TEST(complains) {
     expect_fault("do not fit items of 4 bytes");
     begin(3, RAM, RAM + 0x100, 0, WORD | UNPACED | CHAIN(4));
     expect_fault("RP2350-E8");
-    begin(5, RAM, RAM + 0x100, 1, TREQ(3) | CHAIN(5));
+    begin(5, RAM, RAM + 0x100, 1, TREQ(52) | CHAIN(5)); /* HSTX */
     expect_fault("TREQ_SEL");
     begin(6, RAM, RAM + 0x100, 4, TREQ(30) | CHAIN(7));
     set(CHAN_ABORT, BIT(6));

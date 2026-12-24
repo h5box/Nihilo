@@ -331,8 +331,8 @@ never compared with a chip. The model has one of the two Cortex-M33, the RAM, th
 regulator for the core voltage with its coil and capacitors, brown-out, RUN, the ring oscillator, the crystal, both PLLs,
 the clocks with their limits and the frequency counter, the ticks, both timers, the watchdog, pins with their latches,
 overrides and interrupts, SIO without its interpolators, both UARTs, both units of SPI and of I2C as
-controllers, all slices of PWM, the converter, DMA and USB as a device. Everything
-else is refused with a message: the second core, PIO, USB as a host, HSTX,
+controllers, all slices of PWM, the converter, DMA, the twelve state machines of PIO and USB as a device. Everything
+else is refused with a message: the second core, USB as a host, HSTX,
 the direct mode and the address translation of the flash interface, OTP, the random numbers, SHA-256, the coprocessor for redundancy, the RISC-V cores, the states of low
 power, and an image that the ROM would have to copy or that is not for the Arm cores. The ROM itself does not run: the model looks for the
 block that it looks for, says so when there is none, and starts the program after 3 ms. That time, the lock time
@@ -346,6 +346,11 @@ seven bits and all its edges on the wires; being a target, ten bits, the general
 How long SPI raises its select line between two words, and when I2C counts a bus as free, are estimates.
 The I2C of hal.h works the pins by software and leaves the units alone: they cannot send an address without data nor free a bus that a
 target holds. A program with the SDK of the maker reads a thermometer and the identity of a flash memory through the units.
+PIO executes to a cycle what the manual says, with the synchronisers of its inputs. An instruction that is reserved, or undefined for
+the way its FIFO is joined, is reported and does nothing. The manual leaves open when a restarted divider ticks first (here: at once),
+when a forced instruction that stalls is tried again (with the ticks of the divider), whether a stalled
+instruction asserts its side-set again (no), and whether a PULL takes a word when the OSR is partly empty and autopull is on (yes). Programs of the maker's assembler, with
+the driver of its SDK, write and read a register over SPI, talk to each other at 3 Mbaud and set a lamp.
 DMA has its sixteen channels with chains, rings, pacing timers and the sniffer, whose checksums are compared with published ones. It moves an item in
 each cycle and does not slow the core down; that the first one takes four cycles is an estimate, and those that wait for nothing
 arrive up to 32 at a time. Its memory protection unit and channels that are not secure are refused.

@@ -1,9 +1,11 @@
 // The pins of main.c, which the SDK of the maker is built with.
 use mcu/rp2350
 use led/indicator
+use led/ws2812b
 use passive
 use memory/spi-flash
 use rig
+use sensor/max31865
 use sensor/tmp112
 use world/bench-supply
 use world/terminal
@@ -54,6 +56,25 @@ device Sdk {
     mcu.GPIO21 -- SCL -- up2: Res(4.7k) -- V3V3
     probe.SDA -- SDA
     probe.SCL -- SCL
+    lamp: Ws2812b
+    lamp.VDD -- V3V3
+    lamp.VSS -- GND
+    mcu.GPIO17 -- lamp.DIN
+    // It hears single edges of a clock; the memory below only whole words.
+    warmth: Max31865
+    warmth.VDD -- V3V3
+    warmth.DVDD -- V3V3
+    warmth.GND1 -- GND
+    warmth.GND2 -- GND
+    warmth.DGND -- GND
+    warmth.PAD -- GND
+    mcu.GPIO4 -- warmth.SCLK
+    mcu.GPIO5 -- warmth.SDI
+    mcu.GPIO6 -- warmth.SDO
+    mcu.GPIO7 -- warmth.CS
+    warmth.BIAS -- warmth.REFINP -- reference: Res(1k) -- warmth.REFINM -- warmth.ISENSOR
+    warmth.FORCEP -- warmth.RTDINP -- sensor: Res(100) -- warmth.RTDINM -- warmth.FORCEM
+    warmth.FORCE2 -- GND
     memory: W25q16
     memory.VCC -- V3V3
     memory.GND -- GND

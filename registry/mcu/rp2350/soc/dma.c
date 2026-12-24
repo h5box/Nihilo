@@ -92,6 +92,8 @@ static uint32_t dma_credits(const chip *c, const channel *h) {
     uint32_t request = dma_request(h);
     if (request == DREQ_ALWAYS)
         return 63;
+    if (request < DREQ_PIO_END)
+        return pio_credits(c, request);
     if (request >= DREQ_SPI0_TX && request < DREQ_UART0_TX) {
         const spi *s = &c->spi[(request - DREQ_SPI0_TX) / 2];
         return request % 2 ? (s->dma & 1 ? s->rx.filled : 0) : s->dma & 2 ? SPI_DEEP - s->tx.filled : 0;
@@ -278,7 +280,7 @@ static void dma_start(nh_part *p, chip *c, int i) {
                  "the addresses 0x%08x and 0x%08x of channel %d of the DMA do not fit items of %u bytes (DS "
                  "12.6.2.1.1)",
                  (unsigned)h->from, (unsigned)h->to, i, 1u << size);
-    if (request < DREQ_SPI0_TX || (request > DREQ_ADC && request < DREQ_TIMER0))
+    if (request > DREQ_ADC && request < DREQ_TIMER0)
         refuse(p, "the peripheral behind a request that a channel of the DMA waits for (TREQ_SEL)");
     if (request < DREQ_TIMER0 && dma_waits_for(c, request))
         nh_fault(p, "channel %d of the DMA waits for the request %u like another one: neither gets all (DS 12.6.4.2)",
@@ -303,6 +305,10 @@ static void dma_start(nh_part *p, chip *c, int i) {
         return;
     }
     c->dma.busy |= BIT(i);
+    if (request < DREQ_PIO_END) {
+        pio_look(p, c);
+        pio_plan(c);
+    }
     if (request >= DREQ_PWM_WRAP0 && request < DREQ_I2C0_TX)
         slice_looks(p, c, (int)(request - DREQ_PWM_WRAP0));
 }

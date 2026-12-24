@@ -80,7 +80,8 @@ enum {
     SIG_I2C0_SDA = SIG_SPI0_RX + 8, /* then SCL, and the same of I2C1 */
     SIG_PWM = SIG_I2C0_SDA + 4,     /* slice * 2, and 1 for its output B */
     SIG_USB_VBUS = SIG_PWM + 16,
-    SIGNALS,
+    SIG_PIO0, /* and one for each block: any of its 32 outputs, by the number of the pad */
+    SIGNALS = SIG_PIO0 + 3,
     SIG_SIO = SIGNALS,
     SIG_NONE,
     SIG_OTHER,
@@ -118,7 +119,7 @@ enum { BLOCK_LIST(BLOCK_NUMBER) BLOCKS };
     W(PWM4, pwm_due, 4)                                                                                                \
     W(PWM5, pwm_due, 5)                                                                                                \
     W(PWM6, pwm_due, 6) W(PWM7, pwm_due, 7) W(PWM8, pwm_due, 8) W(PWM9, pwm_due, 9) W(PWM10, pwm_due, 10)              \
-        W(PWM11, pwm_due, 11) W(I2C0, i2c_due, 0) W(I2C1, i2c_due, 1) W(DMA, dma_due, 0)
+        W(PWM11, pwm_due, 11) W(I2C0, i2c_due, 0) W(I2C1, i2c_due, 1) W(PIO, pio_due, 0) W(DMA, dma_due, 0)
 #define TIMED_LIST(W)                                                                                                  \
     W(START, start_due, 0)                                                                                             \
     W(REGULATOR, regulator_due, 0)                                                                                     \
@@ -247,6 +248,7 @@ typedef struct channel {
 } channel;
 /* Who asks for a transfer, DS table 1254 */
 enum {
+    DREQ_PIO_END = 24, /* four to send and four to receive for each block */
     DREQ_SPI0_TX = 24,
     DREQ_UART0_TX = 28,
     DREQ_PWM_WRAP0 = 32,
@@ -255,6 +257,35 @@ enum {
     DREQ_TIMER0 = 59,
     DREQ_ALWAYS = 63,
 };
+
+/* PIO, see pio.c */
+enum { PIOS = 3, MACHINES_EACH = 4, MACHINES = PIOS * MACHINES_EACH };
+typedef struct machine {
+    uint32_t wait; /* until it executes, in 1/256 cycles; while it sleeps: until the tick of its divider, at `slept` */
+    uint8_t pc, in_count, out_count, delay; /* delay: ticks that were left when it was put to sleep */
+    uint32_t x, y, in, out;
+    uint8_t tx_first, tx, rx_first, rx;
+    uint16_t latch;                        /* an instruction from elsewhere than the memory, if `latched` */
+    bool latched, forced, raised, stalled; /* forced: it came through INSTR; raised: IRQ WAIT has set its flag */
+    uint32_t fifo[8];
+    uint32_t stuck[4]; /* OUT_STICKY: masks and values for levels and directions */
+    uint64_t slept;
+} machine;
+typedef struct pio_state {
+    machine machine[MACHINES];
+    uint64_t at;            /* the cycles before this one are done */
+    uint32_t in, coming[2]; /* what the pads bring behind their synchronisers, and before */
+    uint32_t out[PIOS], oe[PIOS], debug[PIOS];
+    uint32_t odd;   /* an instruction that means nothing has been executed */
+    uint16_t awake; /* machines that execute with the next tick of their divider */
+    uint8_t flags[PIOS];
+    bool stirred;
+} pio_state;
+typedef struct pio_registers {
+    uint16_t code[32];
+    uint32_t enabled, bypass, base, div[MACHINES_EACH], exec[MACHINES_EACH], shift[MACHINES_EACH], pins[MACHINES_EACH];
+    uint32_t inte[2], intf[2];
+} pio_registers;
 
 /* The coprocessor for doubles, see coprocessor.c */
 typedef struct unpacked {
@@ -414,6 +445,19 @@ struct chip {
         uint8_t now, bunch;      /* the channel at work, and how many items it moves together */
         uint8_t last;            /* the one that has written last */
     } dma;
+    struct {
+        pio_registers block[PIOS];
+        pio_state now, ahead, mark;          /* ahead: what will be; mark: to recognise a loop */
+        uint64_t loop;                       /* cycles after which the state of `ahead` comes back, or 0 */
+        uint32_t patience;                   /* steps */
+        bool tired;                          /* it ended for lack of that */
+        bool polled, asked;                  /* somebody reads registers of state; and has since the last wake-up */
+        uint32_t minded;                     /* machines whose FIFOs somebody looks at */
+        uint32_t lines, out[PIOS], oe[PIOS]; /* what the core and the pads have been told */
+        uint32_t eyes;                       /* pads that a program looks at */
+        uint64_t moved;                      /* the cycle in which a pad last had another level */
+        uint32_t inverted, low, high;        /* INOVER */
+    } pio;
     usb usb;
     doubler doubler[2];
 };
@@ -470,6 +514,15 @@ static wire i2c_out(const chip *c, int n, int signal);
 static void i2c_in(nh_part *p, chip *c, int n);
 static wire pwm_out(const chip *c, int signal);
 static void pwm_in(nh_part *p, chip *c, int slice);
+
+/* pio.c: something has become of a pad that it looks at, or of its INOVER; the cycles up to now are done; what the
+ * others want to know has changed */
+static wire pio_out(const chip *c, int block, int pad);
+static void pio_in(nh_part *p, chip *c);
+static void pio_overrides(nh_part *p, chip *c, int pad, uint32_t how);
+static void pio_look(nh_part *p, chip *c);
+static void pio_plan(chip *c);
+static uint32_t pio_credits(const chip *c, uint32_t request);
 
 /* usb.c: VBUS may be there or have gone. And its memory, by address */
 static void usb_wires(nh_part *p, chip *c);

@@ -31,10 +31,10 @@ The core of STM32H5, U5, G5 and RP2350. Its instructions are compared with LLVM'
 `qemu-arm -cpu cortex-m33`, its exceptions with the machine `mps2-an505`: 45 programs that let them nest and fail in random
 order, and the limits of the stacks around every instruction that moves the pointer. A core without the Security
 Extension returns from exceptions with other values; no machine of QEMU has one, so that stands on the manual alone. The first
-chip with it is `registry/mcu/rp2350`, an RP2354A with 2 MiB of flash inside: one core, clocks, pins, UART, SPI, I2C, DMA, PWM, converter,
+chip with it is `registry/mcu/rp2350`, an RP2354A with 2 MiB of flash inside: one core, clocks, pins, UART, SPI, I2C, DMA, PWM, PIO, converter,
 USB as a device, timers, watchdog, the regulator that feeds its core and the coprocessors for GPIO and doubles. docs/STATUS.md says what it
 refuses. Programs built with the maker's SDK, unchanged, run on it (`tests/pico.rs`), its serial port over USB with TinyUSB
-among them. All of hal.h, `hal_spi.h`, `hal_store.h`, `hal_timer.h` and `hal_usb.h` pass the common suite of `tests/drivers.rs`. Next: PIO, the second core and the coprocessor for redundancy.
+among them. All of hal.h, `hal_spi.h`, `hal_store.h`, `hal_timer.h` and `hal_usb.h` pass the common suite of `tests/drivers.rs`. Next: the second core and the coprocessor for redundancy.
 
 ## The firmware of others, unchanged
 

@@ -70,9 +70,9 @@ enum { IRQS = 52 };
     B(DMA, 0x50000000, R_DMA, dma_kind, 0)                                                                             \
     B(USBCTRL_DPRAM, 0x50100000, R_USBCTRL, usb_memory_kind, 0)                                                                 \
     B(USBCTRL, 0x50110000, R_USBCTRL, usb_kind, 0)                                                                     \
-    B(PIO0, 0x50200000, R_PIO0, absent, 0)                                                                             \
-    B(PIO1, 0x50300000, R_PIO1, absent, 0)                                                                             \
-    B(PIO2, 0x50400000, R_PIO2, absent, 0)                                                                             \
+    B(PIO0, 0x50200000, R_PIO0, pio_kind, 0)                                                                           \
+    B(PIO1, 0x50300000, R_PIO1, pio_kind, 1)                                                                           \
+    B(PIO2, 0x50400000, R_PIO2, pio_kind, 2)                                                                           \
     B(XIP_AUX, 0x50500000, FREE, absent, 0)                                                                            \
     B(HSTX_FIFO, 0x50600000, R_HSTX, absent, 0)                                                                        \
     B(CORESIGHT_TRACE, 0x50700000, FREE, absent, 0)                                                                    \
@@ -102,6 +102,7 @@ static uint32_t assemble(const uint8_t *from, int bytes) {
 #include "soc/pwm.c"
 #include "soc/adc.c"
 #include "soc/dma.c"
+#include "soc/pio.c"
 #include "soc/power.c"
 #include "soc/flash.c"
 #include "soc/coprocessor.c"

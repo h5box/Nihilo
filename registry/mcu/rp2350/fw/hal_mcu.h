@@ -38,8 +38,8 @@
  * number of the chip. The pull-up stands whether the cable has its 5 V or not: a device with a supply of its own
  * that must not feed a computer that is off calls hal_usb_init() once it sees them.
  *
- * Without drivers so far: USB as a host, PIO, DMA, hal_pulses(). A program that calls their functions is not
- * linked.
+ * Without drivers so far: USB as a host, PIO, DMA, hal_pulses(). A program works PIO and DMA by their registers;
+ * one that calls hal_pulses() is not linked.
  */
 #ifndef HAL_MCU_H
 #define HAL_MCU_H

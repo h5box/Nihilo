@@ -34,6 +34,18 @@ scenario replugged for 2.6s {
 }
 "##;
 
+const PIO: &str = r##"
+scenario runs for 30ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 0V
+    at 0s set source.volts 0V
+    expect term "converter 5aa4\r\nheard 43 \"Two machines talk to each other at 3 Mbaud.\", broken 1\r\ndone" by 29ms
+    expect color lamp "#c80a03" from 12ms to 14ms
+    expect color lamp "#010203" from 25ms to 29ms
+    expect frequency TONE 999kHz..1001kHz from 13ms to 29ms
+}
+"##;
+
 fn done(command: &mut Command) -> String {
     let out = command.output().unwrap_or_else(|e| panic!("{command:?}: {e}"));
     let said = String::from_utf8_lossy(&out.stdout).into_owned();
@@ -68,14 +80,21 @@ static BUILT: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
     Some(to)
 });
 
-/// Runs `program` until it has said `text`, or through the scenario of main.nhl.
-fn run(program: &str, says: Option<(&str, &str)>) -> Option<SimReport> {
+/// A scenario in which the program says `text`
+fn says(text: &str, time: &str) -> String {
+    format!(
+        "\nscenario runs for {time} {{\n    at 0s set supply.volts 3.3V\n    at 0s set hand.volts 0V\n    \
+         at 0s set source.volts 0V\n    expect term {text:?}\n}}\n"
+    )
+}
+
+/// Runs `program` through `scenario`, or that of main.nhl.
+fn run(program: &str, scenario: Option<&str>) -> Option<SimReport> {
     let built = BUILT.as_ref()?;
     let mut source = std::fs::read_to_string(Path::new(HERE).join("main.nhl")).unwrap();
-    if let Some((text, time)) = says {
+    if let Some(scenario) = scenario {
         source.truncate(source.find("\nscenario ").unwrap());
-        source += &format!("\nscenario runs for {time} {{\n    at 0s set supply.volts 3.3V\n    at 0s set hand.volts 0V\n");
-        source += &format!("    at 0s set source.volts 0V\n    expect term {text:?}\n}}\n");
+        source += scenario;
     }
     let mut p = fake::project(&source);
     p.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/rp2350/test/packages"));
@@ -86,13 +105,14 @@ fn run(program: &str, says: Option<(&str, &str)>) -> Option<SimReport> {
     let sc = fake::scenario(&d, "runs");
     let report = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
     for c in &report.checks {
-        assert!(c.passed, "{program}: {} but {}\n{:#?}", c.text, c.measured, fake::log(&report.nodes[0]));
+        let node = &report.nodes[0];
+        assert!(c.passed, "{program}: {} but {}\n{:#?}\n{:#?}", c.text, c.measured, node.consoles, fake::log(node));
     }
     Some(report)
 }
 
-fn passes(program: &str, says: Option<(&str, &str)>) {
-    if let Some(report) = run(program, says) {
+fn passes(program: &str, scenario: Option<&str>) {
+    if let Some(report) = run(program, scenario) {
         assert!(report.passed, "{program}: {:#?}", fake::log(&report.nodes[0]));
     }
 }
@@ -101,6 +121,12 @@ fn passes(program: &str, says: Option<(&str, &str)>) {
 #[test]
 fn drivers() {
     passes("sdk", None);
+}
+
+/// The state machines of PIO, with programs of its assembler: a converter and a lamp hear what they do.
+#[test]
+fn pio() {
+    passes("pio", Some(PIO));
 }
 
 /// A serial port over USB by the driver of TinyUSB, on the board and at the computer of our own driver's test
@@ -139,14 +165,14 @@ fn doubles() {
             .args([&format!("{HERE}/here.c"), "-lm"]),
     );
     let wanted = done(&mut Command::new(own));
-    passes("numbers", Some((wanted.trim(), "1s")));
+    passes("numbers", Some(&says(wanted.trim(), "1s")));
 }
 
 /// What the SDK itself asks of the unit. Each ends in `_exit`, which is a BKPT, so the core stops for good.
 #[test]
 fn its_own_tests() {
     for (name, time) in [("custom_double_funcs_test", "100ms"), ("pico_double_test", "3s")] {
-        let Some(report) = run(name, Some(("PASSED", time))) else {
+        let Some(report) = run(name, Some(&says("PASSED", time))) else {
             return;
         };
         for fault in fake::faults(&report.nodes[0]) {
