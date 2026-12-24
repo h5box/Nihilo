@@ -2,7 +2,7 @@
 
 use super::around::{Near, Surroundings};
 use super::bad::resolution;
-use super::bench::{Bench, Reading, Room, Stand};
+use super::bench::{Bench, Reading, Room, Stand, volts_text};
 use super::draft::Candidate;
 use super::limits::{self, passes};
 use super::spread::{self, Factor, Spread};
@@ -10,6 +10,10 @@ use super::station;
 use crate::Watch;
 use crate::crew::Clock;
 use nihilo_ir::*;
+
+/// What to do about a device that needs a while between two steps.
+const TOO_SOON: &str = "let the device answer only once it has settled, or `expect` something after the step before, so that the jig waits \
+                        for its answer";
 
 /// Extreme boards on which an operator tries everything, at least.
 const FEW: usize = 4;
@@ -126,8 +130,10 @@ pub fn ranges(
         let action = &c.step.action;
         let (tried, readings): (Vec<usize>, Vec<&Reading>) =
             readings.iter().enumerate().filter_map(|(run, r)| Some((run, r.get(i)?))).unzip();
-        let mut leave_out =
-            |why: String| notes.push(Diag::note("Q005", format!("good boards differ too much for `{}`: {why}", c.step.name)));
+        let mut leave_out = |why: String, help: &str| {
+            let note = Diag::note("Q005", format!("good boards differ too much for `{}`: {why}", c.step.name));
+            notes.push(if help.is_empty() { note } else { note.help(help) });
+        };
         let blamed = |fails: &dyn Fn(usize) -> bool| {
             let boards: Vec<(usize, bool)> = tried.iter().enumerate().map(|(k, run)| (*run, fails(k))).collect();
             spread::culprit(&good.design, factors, &boards)
@@ -136,11 +142,17 @@ pub fn ranges(
             Ok(numbers) => numbers,
             Err(r) if essential(action) => return Err(stops_at(c, r).into()),
             Err(r) => {
-                let who = blamed(&|k| !passes(action, readings[k]));
-                leave_out(match who {
-                    Some(who) => format!("those with {who} read {}", r.show(action)),
-                    None => format!("one reads {}", r.show(action)),
-                });
+                let fails = readings.iter().filter(|r| !passes(action, r)).count();
+                let read = r.show(action);
+                match blamed(&|k| !passes(action, readings[k])) {
+                    Some(who) => leave_out(format!("those with {who} read {read}"), ""),
+                    None => {
+                        let who = if fails == readings.len() { "those".into() } else { format!("{fails} of {}", readings.len()) };
+                        let patient = slow[i].iter().all(|r| passes(action, r));
+                        let help = if patient && matches!(action, TestAction::Expect { .. }) { TOO_SOON } else { "" };
+                        leave_out(format!("{who} that go from step to step without a pause read {read}"), help);
+                    }
+                }
                 continue;
             }
         };
@@ -153,11 +165,12 @@ pub fn ranges(
             Ok(later) => later,
             Err(r) if essential(action) => return Err(stops_at(c, r).into()),
             Err(r) => {
-                leave_out(format!("for an operator who takes his time, one reads {}", r.show(action)));
+                leave_out(format!("for an operator who takes his time, one reads {}", r.show(action)), "");
                 continue;
             }
         };
         let column = |k: usize, rows: &[Vec<f64>]| rows.iter().map(|x| x[k]).collect::<Vec<_>>();
+        let factors_of_all = factors;
         let factors = if i < quick { factors.len() } else { 0 };
         let digits = resolution(c);
         let digit = |k: usize| digits.get(k).copied().unwrap_or(0.0);
@@ -168,11 +181,22 @@ pub fn ranges(
         let spreads: Vec<Spread> = (0..count).map(one).collect();
         if c.signs.iter().zip(&spreads).any(|((_, sign), s)| !sign.holds(s.low, s.high)) {
             let who = blamed(&|k| c.signs.iter().zip(&numbers[k]).any(|((_, sign), v)| !sign.holds(*v, *v)));
-            leave_out(match who {
+            let why = match who {
                 Some(who) => format!("those with {who} do not look like that"),
                 None => "not all of them look like that".into(),
-            });
+            };
+            leave_out(why, "");
             continue;
+        }
+        if let TestAction::MeasureVolts { net, .. } = action {
+            let (min, max) = limits::ranges(&limits::limited(action, &spreads, &digits, &[]))[0];
+            if limits::says_nothing(good.design.nets[*net].volts.unwrap_or(0.0), (min, max)) {
+                let read: Vec<(usize, f64)> = tried.iter().copied().zip(column(0, &numbers)).collect();
+                let why = spread::mover(&good.design, factors_of_all, &read);
+                let most = why.map_or(String::new(), |why| format!(", and those with {why} read the most"));
+                leave_out(format!("anything from {} to {} would have to pass{most}", volts_text(min), volts_text(max)), "");
+                continue;
+            }
         }
         // What they say in other places, if they say it everywhere.
         let elsewhere: Option<Vec<Vec<f64>>> =
@@ -315,8 +339,13 @@ pub fn extremes(
                 return Err(stops_at(&all[*step], r).into());
             }
             let name = &all[*step].step.name;
-            let why = format!("good boards differ too much for `{name}`: one with all tolerances to one side reads {}", r.show(action));
-            notes.push(Diag::note("Q005", why));
+            let why = format!(
+                "good boards differ too much for `{name}`: one with all tolerances to one side, which goes through the chosen steps \
+                 without a pause, reads {}",
+                r.show(action)
+            );
+            let note = Diag::note("Q005", why);
+            notes.push(if matches!(action, TestAction::Expect { .. }) { note.help(TOO_SOON) } else { note });
         }
     }
     let failed: Vec<usize> = failed.into_iter().map(|(step, _)| step).collect();

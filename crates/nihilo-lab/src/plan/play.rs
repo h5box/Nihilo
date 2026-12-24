@@ -163,6 +163,7 @@ impl<'a, 'n> Player<'a, 'n> {
 
     /// What people do to the device in the scenarios.
     pub fn play(&mut self) -> Result<(), Diag> {
+        self.tell_what_stays_out();
         for stages in self.stories() {
             let mut after = None;
             for stage in stages.into_iter().skip(1) {
@@ -181,6 +182,22 @@ impl<'a, 'n> Player<'a, 'n> {
             }
         }
         Ok(())
+    }
+
+    fn tell_what_stays_out(&mut self) {
+        let d = self.d;
+        let terminal = wires::terminal(d);
+        for sc in d.scenarios.iter().filter(|s| s.nodes == 1) {
+            let Some((step, more)) = story::blocked(d, terminal, sc) else { continue };
+            let (at, does) = (format_si(step.at, Unit::Second), story::written(d, &step.action));
+            let text = format!("the test follows scenario `{}` no further than {at}: nobody at the jig can do `{does}`", sc.name);
+            let help = if more {
+                "put the commands and touches that come after it into a scenario of its own, without this"
+            } else {
+                "what only comes of this is not tested on finished boards: try it by hand on some of them"
+            };
+            self.notes.push(Diag::note("Q011", text).help(help));
+        }
     }
 
     /// Types a line into the terminal, and asks what comes of it if that lasts: who reads

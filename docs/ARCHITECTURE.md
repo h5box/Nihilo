@@ -546,6 +546,8 @@ of simulations:
    sounders before and after, and whether connectors and other big parts are there (`fitted`): of a connector
    the jig feels nothing. From a scenario with several devices comes one line that the first sends and
    what the second makes of it. Texts that the source forbids fail the board at any time.
+   A scenario is followed up to the first thing that nobody at a jig can do (`Q011`). Commands come
+   without a pause, but a person lets go of a button before he does the next thing.
 2. **Limits.** Good boards differ in every value of every part (`plan/spread.rs` has the
    shares), in the room (15 to 35 °C), in the supply of the jig (±2 %) and in what else the
    world does to them: anything within `StimulusDef::bench`, or where a package does not say
@@ -559,7 +561,8 @@ of simulations:
    values also goes through everything at the pace of somebody who takes his time, and each
    instrument is read at every moment of the first 10 s: a bus carries a picture now and then,
    a light flashes. What then does not come is no step (`Q005`), and a number in a text that is
-   another one, for it counts seconds, may be any. Around all that come
+   another one, for it counts seconds, may be any. A voltage that would be allowed to be nearly
+   anything, nothing as well as all of it or a range of twice what the net has, is no step either. Around all that come
    the error of a meter of the 3 1/2 digit class and a quarter of the spread, for what the
    models leave out, but never more than half the way to the reading of the nearest board with
    a fault.

@@ -205,45 +205,158 @@ int main(void) {
 }
 "#;
 
-/// One of the chosen steps needs another that was not chosen, and disturbs the next. It
-/// goes, what is left is tried again, and a good board passes that.
-#[test]
-fn a_step_that_a_good_board_fails_in_the_finished_plan() {
+/// The sensor node without its sensor: `hardware` in its place, what stands after the device
+/// is `scenarios`, and `firmware` runs on it.
+fn chip(hardware: &str, scenarios: &str, firmware: &str) -> (Design, TestPlan, Coverage) {
     let (mut p, _) = device("node");
     let file = p.manifest.device.hardware.clone();
     let mut text = std::fs::read_to_string(p.root.join(&file)).unwrap();
     text.truncate(text.find("scenario ").unwrap());
     let sensor = "    env: Sht40\n    env.VDD -- V3V3\n    env.VSS -- GND\n    mcu.i2c(bus) -- env.i2c\n";
-    let resistors = "    net DRIVE\n    mcu.out(drive) -- DRIVE -- r1: Res(1k) -- mcu.in(one)\n    DRIVE -- r2: Res(1k) -- mcu.in(two)\n";
-    for (from, to) in [(sensor, resistors), ("        place env bottom\n", ""), ("use sensor/sht40\n", "")] {
+    let uses = "use switch/ts1187a\nuse test/eye\n";
+    for (from, to) in [(sensor, hardware), ("        place env bottom\n", ""), ("use sensor/sht40\n", uses)] {
         assert!(text.contains(from), "`{from}`");
         text = text.replace(from, to);
     }
-    text += "scenario slow for 2s {\n    at 0s set bench.volts 3.3V\n    expect term \"hello\" by 200ms\n    at 300ms send term \"arm\\n\"\n    expect term \"armed\" by 1s\n}\n";
-    for word in ["one", "two"] {
-        text += &format!(
-            "scenario {word} for 2s {{\n    at 0s set bench.volts 3.3V\n    at 300ms send term \"{word}\\n\"\n    expect term \"{word} is there\" by 400ms\n}}\n"
-        );
-    }
-    p.overlay.insert(file, text);
-    p.overlay.insert("fw/main.c".into(), ASKED_TOO_EARLY.into());
+    p.registry.insert(nihilo_lang::Package { path: "test/eye".into(), files: [("package.nhl".into(), EYE.as_bytes().into())].into() });
+    p.overlay.insert(file, text + scenarios);
+    p.overlay.insert("fw/main.c".into(), firmware.into());
     let c = compile(&p);
     let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
     let f = build_firmware(&p, &d).unwrap_or_else(|e| panic!("{e:?}"));
     let l = rows(&d);
     let plan = watched(|w| test_plan(&p, &d, &l, f.as_ref(), w)).unwrap_or_else(|e| panic!("{e:?}"));
+    let coverage = watched(|w| coverage(&p, &d, &l, &plan, f.as_ref(), w)).unwrap_or_else(|e| panic!("{e:?}"));
+    (d, plan, coverage)
+}
+
+/// Lets through more in the light, and nobody says how light it is where boards are tested.
+const EYE: &str = r#"
+package "1.0.0"
+brief "Resistor that light changes"
+part Eye {
+    class sensor
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    stimulus ohms 1000 100..1000000 "darkness"
+    model { resistor r A B ohms ohms }
+    footprint "0603" {
+        pad 1 rect 0.65mm x 0.8mm at -0.75mm 0mm
+        pad 2 rect 0.65mm x 0.8mm at 0.75mm 0mm
+    }
+    body 1.6mm x 0.8mm x 0.55mm
+}
+"#;
+
+/// Notes of one kind.
+fn notes<'a>(plan: &'a TestPlan, code: &str) -> Vec<&'a Diag> {
+    plan.notes.iter().filter(|n| n.code == code).collect()
+}
+
+/// One of the chosen steps needs another that was not chosen, and disturbs the next. It
+/// goes, what is left is tried again, and a good board passes that.
+#[test]
+fn a_step_that_a_good_board_fails_in_the_finished_plan() {
+    let resistors = "    net DRIVE\n    mcu.out(drive) -- DRIVE -- r1: Res(1k) -- mcu.in(one)\n    DRIVE -- r2: Res(1k) -- mcu.in(two)\n";
+    let mut scenarios = String::from(
+        "scenario slow for 2s {\n    expect term \"hello\" by 200ms\n    at 300ms send term \"arm\\n\"\n    expect term \"armed\" by 1s\n}\n",
+    );
+    for word in ["one", "two"] {
+        scenarios +=
+            &format!("scenario {word} for 2s {{\n    at 300ms send term \"{word}\\n\"\n    expect term \"{word} is there\" by 400ms\n}}\n");
+    }
+    let (d, plan, coverage) = chip(resistors, &scenarios, ASKED_TOO_EARLY);
     let names: Vec<&str> = plan.steps.iter().map(|s| s.name.as_str()).collect();
     assert!(names.contains(&"says `two is there`") && !names.iter().any(|n| n.contains("one")), "{names:?}");
-    assert!(plan.notes.iter().any(|n| n.code == "Q005" && n.message.contains("`says `one is there``")), "{:?}", plan.notes);
-    let coverage = watched(|w| coverage(&p, &d, &l, &plan, f.as_ref(), w)).unwrap_or_else(|e| panic!("{e:?}"));
+    let why = notes(&plan, "Q005");
+    assert!(matches!(why[..], [n] if n.message.contains("`says `one is there``") && n.message.contains("without a pause")), "{why:?}");
+    assert!(why[0].help.as_ref().unwrap().contains("waits for its answer"), "{why:?}");
     let missing = |path: &str| {
         let wanted = Fault::Missing { part: d.part_by_path(path).unwrap() };
         coverage.faults.iter().find(|f| f.0 == wanted).unwrap().1.is_some()
     };
-    for (f, r) in coverage.faults.iter().zip(&coverage.reasons) {
-        println!("{f:?} {r}");
-    }
     assert!(missing("r2") && !missing("r1"));
+}
+
+/// Says which press it was. A contact counts as open once it was so for 20 ms.
+const COUNTS: &str = r#"
+#include "board.h"
+#include "hal.h"
+
+int main(void) {
+    static const char *const words[] = {"first\n", "second\n"};
+    unsigned count = 0, open = 0;
+    hal_pin_mode(BOARD_KEY, HAL_IN_PULLUP);
+    hal_uart_init(BOARD_SERIAL, 115200);
+    hal_uart_puts(BOARD_SERIAL, "hello\n");
+    for (;;) {
+        if (hal_pin_read(BOARD_KEY)) {
+            open++;
+        } else {
+            if (open >= 20)
+                hal_uart_puts(BOARD_SERIAL, count < 2 ? words[count++] : "more\n");
+            open = 0;
+        }
+        hal_sleep_ms(1);
+    }
+}
+"#;
+
+/// Nobody presses a button again before he has let go of it.
+#[test]
+fn a_button_that_is_pressed_twice() {
+    let scenario = "scenario twice for 2s {\n    expect term \"hello\" by 200ms\n    at 500ms press sw for 80ms\n    \
+                    expect term \"first\" by 700ms\n    at 1s press sw for 80ms\n    expect term \"second\" by 1.2s\n}\n";
+    let (_, plan, _) = chip("    mcu.in(key) -- sw: Button -- GND\n", scenario, COUNTS);
+    assert_eq!(notes(&plan, "Q005"), Vec::<&Diag>::new());
+    assert!(plan.steps.iter().any(|s| matches!(s.action, TestAction::Operator { ref acts, .. } if !acts.is_empty())), "{:?}", plan.steps);
+}
+
+/// Answers every line with itself.
+const ECHO: &str = r#"
+#include "board.h"
+#include "hal.h"
+
+int main(void) {
+    hal_uart_init(BOARD_SERIAL, 115200);
+    hal_uart_puts(BOARD_SERIAL, "hello\n");
+    for (;;) {
+        int c = hal_uart_get(BOARD_SERIAL);
+        if (c >= 0)
+            hal_uart_write(BOARD_SERIAL, &(char){(char)c}, 1);
+    }
+}
+"#;
+
+/// Nobody at a jig can make it as dark as a scenario wants it. What comes after that is lost,
+/// and the source could have it otherwise.
+#[test]
+fn scenarios_that_no_jig_can_play() {
+    let eye = "    net SENSE\n    V3V3 -- eye: Eye -- SENSE -- rs: Res(1k) -- GND\n";
+    let (_, plan, _) = chip(
+        eye,
+        "scenario works for 1s {\n    expect term \"hello\" by 200ms\n    at 300ms send term \"a\\n\"\n    expect term \"a\" by 400ms\n}\n\
+         scenario commands for 2s {\n    at 0s set eye.ohms 200\n    at 1s send term \"go\\n\"\n    expect term \"go\" by 1.1s\n}\n\
+         scenario night for 2s {\n    at 1s set eye.ohms 900000\n    expect volts SENSE ..0.1V from 1.5s\n}\n",
+        ECHO,
+    );
+    let told: Vec<(&str, &str)> = notes(&plan, "Q011").iter().map(|n| (n.message.as_str(), n.help.as_deref().unwrap_or(""))).collect();
+    let [commands, night] = told[..] else { panic!("{told:?}") };
+    assert!(commands.0.contains("`commands`") && commands.0.contains("`set eye.ohms 200`"), "{commands:?}");
+    assert!(commands.1.contains("scenario of its own"), "{commands:?}");
+    assert!(night.0.contains("`night`") && night.0.contains("further than 1s") && !night.1.contains("scenario of its own"), "{night:?}");
+}
+
+/// Good boards read anything between nothing and all of it, so the step says nothing.
+#[test]
+fn a_voltage_that_may_be_anything() {
+    let eye = "    net VOUT 3V\n    V3V3 -- eye: Eye -- VOUT -- rs: Res(10k) -- GND\n";
+    let (d, plan, _) = chip(eye, "scenario start for 1s {\n    expect term \"hello\" by 200ms\n}\n", ECHO);
+    let out = d.net_by_name("VOUT").unwrap();
+    assert!(!plan.steps.iter().any(|s| matches!(s.action, TestAction::MeasureVolts { net, .. } if net == out)), "{:?}", plan.steps);
+    let why = notes(&plan, "Q005");
+    assert!(why.len() == 2 && why.iter().all(|n| n.message.contains("`VOUT") && n.message.contains("`eye.ohms`")), "{why:#?}");
 }
 
 /// What two runs have to agree on to the last digit.

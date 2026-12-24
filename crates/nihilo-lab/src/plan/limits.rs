@@ -99,6 +99,13 @@ pub fn asleep(d: &Design, action: &TestAction, good: Spread) -> Spread {
     Spread { low, high: if good.high >= station::LEAKY { OPEN_OHMS } else { good.high }, ..good }
 }
 
+/// Whether a net of so many `volts` may read nearly anything: nothing at all as well as all
+/// of it, or a range of twice its voltage.
+pub fn says_nothing(volts: f64, (min, max): (f64, f64)) -> bool {
+    const NOTHING: f64 = 0.2;
+    volts > 0.0 && (max - min > 2.0 * volts || (min < NOTHING * volts && max >= volts))
+}
+
 /// The step with limits around what good boards read, `good`, one range for each
 /// number, and between them and what boards with a fault read, `bad`.
 pub fn limited(action: &TestAction, good: &[Spread], resolution: &[f64], bad: &[Vec<f64>]) -> TestAction {
@@ -260,6 +267,14 @@ impl Reading {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_range_that_lets_everything_pass() {
+        let of_five = |min, max| says_nothing(5.0, (min, max));
+        // What a rail that nothing drives reads, and what it reads at work and switched off.
+        assert!(of_five(0.593, 7.75) && of_five(1.5, 12.0));
+        assert!(!of_five(4.8, 5.2) && !of_five(-0.01, 0.02) && !of_five(-0.1, 1.8));
+    }
 
     #[test]
     fn both_limits_count() {

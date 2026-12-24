@@ -420,9 +420,7 @@ impl<'a> Bench<'a> {
                 continue;
             }
             if self.s.now() - start >= within {
-                let said = fresh.trim().lines().last().unwrap_or("");
-                let instead = if said.is_empty() { "nothing".into() } else { format!("only `{}`", short(said)) };
-                return Ok(Reading::Wrong(format!("{instead} in {}", seconds_text(within))));
+                return Ok(Reading::Wrong(format!("{} in {}", instead(wanted, fresh), seconds_text(within))));
             }
             self.go(POLL.min(within - (self.s.now() - start)).max(1e-6))?;
         }
@@ -441,6 +439,9 @@ impl<'a> Bench<'a> {
     /// as soon as all of it is so: the windows of `sees` are tried earlier than the
     /// source has them, too.
     fn operate(&mut self, acts: &[(f64, Action)], sees: &[Expectation]) -> Result<Reading, Diag> {
+        if !acts.is_empty() {
+            self.go(REACTION)?;
+        }
         self.heard = self.listen()?;
         if !acts.is_empty() {
             self.read = self.heard.len();
@@ -497,14 +498,19 @@ fn earlier(e: &Expectation, by: f64) -> Expectation {
     e
 }
 
-/// How long a simulated operator takes: until the last thing there is to see.
+/// Nobody does something sooner after the step before, nor goes on sooner once he has, s.
+const REACTION: f64 = 0.2;
+
+/// How long a simulated operator takes: until the last thing there is to see, and until
+/// his hands are free again.
 pub fn span(acts: &[(f64, Action)], sees: &[Expectation]) -> f64 {
     let done = acts.iter().map(|(at, action)| {
-        at + match action {
+        let lasts = match action {
             Action::Set { over, .. } | Action::Ambient { over, .. } => *over,
             Action::Pulse { hold, .. } => *hold,
             Action::Send { .. } => 0.0,
-        }
+        };
+        at + lasts + REACTION
     });
     let seen = sees.iter().filter_map(|e| match e {
         Expectation::Received { by, .. } => Some(*by),
@@ -546,6 +552,27 @@ fn line_with<'t>(all: &'t str, part: &str) -> &'t str {
     all.lines().find(|l| l.contains(part)).unwrap_or(all).trim()
 }
 
+/// What came in place of a text: every line once, those that are most like it first, and
+/// of those the last.
+fn instead(wanted: &str, heard: &str) -> String {
+    const MOST: usize = 3;
+    let mut lines: Vec<&str> = Vec::new();
+    for line in heard.lines().rev().map(str::trim).filter(|l| !l.is_empty()) {
+        if !lines.contains(&line) {
+            lines.push(line);
+        }
+    }
+    if lines.is_empty() {
+        return "nothing".into();
+    }
+    let words: Vec<&str> = wanted.split_whitespace().collect();
+    lines.sort_by_key(|l| std::cmp::Reverse(words.iter().filter(|w| l.split_whitespace().any(|x| x == **w)).count()));
+    let shown: Vec<String> = lines.iter().take(MOST).map(|l| format!("`{}`", short(l))).collect();
+    let more = lines.len() - shown.len();
+    let rest = if more > 0 { format!(" and {more} more") } else { String::new() };
+    format!("only {}{rest}", shown.join(", "))
+}
+
 /// As much of a line as somebody needs to know it again: a board that starts over and
 /// over never ends its line.
 fn short(line: &str) -> String {
@@ -566,6 +593,15 @@ fn seconds_text(s: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The line that nearly was the answer tells more than the one that happened to be last.
+    #[test]
+    fn what_came_in_place_of_a_text() {
+        let heard = "ready\nTEST ok, strip off\nON 80.1lx\nON 80.1lx\nON 80.3lx\n";
+        assert_eq!(instead("TEST ok, strip on", heard), "only `TEST ok, strip off`, `ON 80.3lx`, `ON 80.1lx` and 1 more");
+        assert_eq!(instead("x", " \n"), "nothing");
+        assert_eq!(instead("T={}", "boot\n"), "only `boot`");
+    }
 
     /// A package may start with something else than there is where boards are tested.
     #[test]
