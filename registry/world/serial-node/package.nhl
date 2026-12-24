@@ -1,0 +1,59 @@
+package "1.0.0"
+brief "The other end of a serial line whose characters are one event each: RS-485, one wire, or TX and RX"
+
+// For parts that pass on or answer whole characters, such as transceivers. `world/terminal` works bit by bit
+// and does not understand them. What a scenario sends goes out as it is, one character after the other;
+// what comes in is shown as it is. With `hex: 1` a line such as "FF 01 02\n" is sent as three bytes, and
+// each byte that comes is shown as "FF ". One that comes in damaged is shown as `?`.
+
+part PairNode {
+    class harness
+    brief "A node at the two wires of RS-485, which it drives only while it talks"
+    param baud baud 115200baud
+    param hex number 0
+    param volts voltage 3.3V
+    pin 1 A analog
+    pin 2 B analog
+    pin 3 GND ground
+    // Inside, between the controller and its transceiver; nothing is connected here.
+    pin 4 TX output drive 50ohm
+    pin 5 RX input vih 2V vil 0.8V
+    pin 6 D input vih 2V vil 0.8V
+    pin 7 R output drive 50ohm
+    port line uart { tx TX; rx RX }
+    port inside uart { tx D; rx R }
+    port wires rs485 { a A; b B }
+    model {
+        resistor out TX D ohms 1ohm
+        resistor back R RX ohms 1ohm
+        resistor in_a A GND ohms 12kohm
+        resistor in_b B GND ohms 12kohm
+    }
+    behavior "serial_node.c" { symbol serial_node }
+}
+
+part WireNode {
+    class harness
+    brief "A node on one wire that all share, as bus servos do; the wire needs a resistor to the supply"
+    param baud baud 1000000baud
+    param hex number 1
+    param volts voltage 3.3V
+    pin 1 DATA bidir vih 2V vil 0.8V drive 50ohm
+    pin 2 GND ground
+    port line half { data DATA }
+    behavior "serial_node.c" { symbol serial_node }
+}
+
+part SerialNode {
+    class harness
+    brief "A controller with TX and RX"
+    param baud baud 115200baud
+    param hex number 0
+    param volts voltage 3.3V
+    pin 1 TX output drive 50ohm
+    pin 2 RX input vih 2V vil 0.8V
+    pin 3 GND ground
+    // Seen from the device: what it sends arrives at RX.
+    port line uart { tx TX; rx RX }
+    behavior "serial_node.c" { symbol serial_node }
+}
