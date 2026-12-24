@@ -118,7 +118,7 @@ impl Finder<'_> {
                     continue;
                 }
                 let told = around.promise.is_some_and(|p| p.sure);
-                let kept = around.promise.is_none_or(|p| p.pads == candidate.pads.len());
+                let kept = around.promise.is_none_or(|p| p.kept(candidate.pads.len()));
                 let doubtful = !kept || candidate.against >= DOUBTFUL || missed > 0.0 && !told;
                 best = Some(Guess { cost, sure: told && !doubtful, doubtful, claims, seen: BTreeSet::new() });
             }

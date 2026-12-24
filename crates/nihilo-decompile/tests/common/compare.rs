@@ -123,7 +123,9 @@ pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String>
         if old.def(part).name != new.def(q).name && !same_product {
             return Some(format!("{name} is a {}, not a {}", old.def(part).name, new.def(q).name));
         }
-        if a.source.lcsc != b.source.lcsc || a.source.mpn != b.source.mpn || a.value != b.value || a.footprint != b.footprint {
+        // Where two packages have one product, only one of them may call something in it a value.
+        let same_value = a.value == b.value || same_product && old.def(part).name != new.def(q).name;
+        if a.source.lcsc != b.source.lcsc || a.source.mpn != b.source.mpn || !same_value || a.footprint != b.footprint {
             return Some(format!("{name}: {:?} {:?} became {:?} {:?}", a.value, a.source.lcsc, b.value, b.source.lcsc));
         }
         let turned = (place(new, q).unwrap().2 - p.rot_deg + 180.0).rem_euclid(360.0) - 180.0;
