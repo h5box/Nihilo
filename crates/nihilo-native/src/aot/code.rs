@@ -5,6 +5,7 @@ use super::blocks::{Block, Cost, Insts};
 use super::calm::{Calm, Place};
 use super::known::Known;
 use super::rounds::Loops;
+use super::table::whole;
 use crate::ops::{Access, Address, C, Condition, FLAG, FLOAT, Flags, Inst, Math, N, Op, Reg, TEMP, Test, V, Value, Z};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
@@ -345,6 +346,9 @@ impl<'a> Chunk<'a> {
         }
         rest.reverse();
         let count = b.insts.len();
+        if b.insts.iter().any(Inst::floats) {
+            let _ = writeln!(out, "        NH_FLOATS({:#x}u)", b.start);
+        }
         if let Some(round) = self.from.loops.starting(b.start) {
             round.write(out);
         }
@@ -371,7 +375,8 @@ impl<'a> Chunk<'a> {
             }
             let mut here = known;
             let (mut follows, mut open) = (false, 0);
-            let checks = self.checks(inst);
+            // Blocks have no jumps to a constant that is not good.
+            let checks = whole(inst, self.from.about.alignment).filter(|_| inst.target().is_none());
             for (n, op) in inst.ops.iter().enumerate() {
                 if checks == Some(n)
                     && let Some((to, _)) = inst.jump()
@@ -416,14 +421,6 @@ impl<'a> Chunk<'a> {
         } else if b.falls() {
             out.push_str("        __attribute__((fallthrough));\n");
         }
-    }
-
-    /// The operation before which the target of a jump has to be looked at, on a chip where not
-    /// every even address is good: nothing is written yet.
-    fn checks(&self, inst: &Inst) -> Option<usize> {
-        let (to, _) = inst.jump().filter(|_| self.from.about.alignment == 4)?;
-        let first = inst.ops.iter().position(|op| matches!(op, Op::Jump { .. }) || op.writes().any(|r| r < TEMP));
-        first.filter(|_| matches!(to, Value::Reg(_)))
     }
 
     /// What an operation leaves in its register, if that is certain.
@@ -538,9 +535,9 @@ impl<'a> Chunk<'a> {
             }
             Op::Load { to, bytes, signed, ref at, aligned } => {
                 let kind = if signed { format!("int{}_t", 8 * bytes) } else { "uint32_t".into() };
-                let sure = self.address(at, known).is_some() || self.awaited.contains(&asked(at));
-                let how = if sure { "POLL" } else { "LOAD" };
-                let how_much = Self::manner(bytes, aligned, here);
+                let awaited = self.awaited.contains(&asked(at));
+                let how = if awaited || self.address(at, known).is_some() { "POLL" } else { "LOAD" };
+                let how_much = Self::manner(bytes, aligned, here).to_string() + if awaited { " | NH_AWAITED" } else { "" };
                 let address = plus(&value(at.base), at.plus);
                 format!("NH_{how}({}, {kind}, {bytes}, {address}, {place}{how_much}){}", name(to), self.stack(to))
             }

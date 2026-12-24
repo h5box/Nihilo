@@ -199,11 +199,11 @@ impl Packages {
     }
 
     /// Names of the headers beside `hal.h`.
-    pub fn more_headers(&self) -> impl Iterator<Item = &'static str> {
+    pub fn more_headers(&self) -> impl Iterator<Item = &'static str> + use<> {
         self.more().map(|(name, _)| name)
     }
 
-    fn more(&self) -> impl Iterator<Item = (&'static str, &'static str)> {
+    fn more(&self) -> impl Iterator<Item = (&'static str, &'static str)> + use<> {
         MORE.iter().copied().chain(self.core.map(|_| CORTEX))
     }
 

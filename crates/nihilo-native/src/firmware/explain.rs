@@ -70,7 +70,7 @@ fn missing_header(name: &str, job: &Job) -> String {
     }
     let mut there: Vec<&str> = vec!["board.h", "hal.h"];
     if name.starts_with("hal_") {
-        there.extend(job.packages.more_headers());
+        there.extend(job.packages.more_headers().map(|name| -> &str { name }));
     }
     there.extend(job.packages.driver_headers());
     format!("there are {}, and your own files relative to the one that includes them", there.join(", "))

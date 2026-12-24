@@ -5,7 +5,7 @@
 //! is interpreted. Code that the program copies to RAM is found where it runs. It
 //! may change, so each instruction is a block that looks whether it is still there.
 
-use crate::ops::{Costs, Inst, InstructionSet, Math, Op, Reg, Roles, Table, Value};
+use crate::ops::{Class, Costs, Event, Inst, InstructionSet, Math, Op, Reg, Roles, Table, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Instructions that are always carried out one after the other, up to the
@@ -58,7 +58,7 @@ impl Cost {
     /// `does`: whether its guard holds, if it has one. Nobody waits for the RAM.
     pub fn of(inst: &Inst, costs: &Costs, does: bool, ram: bool) -> Cost {
         let does = does || inst.guard().is_none();
-        let jump = u32::from(does && inst.jump().is_some());
+        let jump = u32::from(does && (inst.jump().is_some() || inst.event() == Some(Event::Return)));
         let cycles = if does { costs.of(inst.class) + costs.jump * jump } else { costs.skipped };
         Cost { cycles, waits: if ram { 0 } else { u32::from(inst.length == 4) + jump } }
     }
@@ -77,8 +77,10 @@ const WAITS: u32 = 3;
 /// Entries of a table of jumps that are looked at.
 const ENTRIES: u32 = 1024;
 
+/// Behind a barrier, too: what was written before it, such as a mask of interrupts, has to have its
+/// effect there, and a run can end only between two blocks.
 fn ends_block(inst: &Inst) -> bool {
-    inst.jump().is_some() || inst.event().is_some()
+    inst.jump().is_some() || inst.event().is_some() || inst.class == Class::Barrier
 }
 
 pub struct Finder<'a> {
@@ -186,7 +188,7 @@ impl<'a> Finder<'a> {
 
     /// The code in blocks, by address. No instruction inside of a block is the
     /// start of another one.
-    pub fn blocks(mut self) -> Vec<Block> {
+    pub fn blocks(&mut self) -> Vec<Block> {
         self.mark_addresses_in_data();
         let mut left = self.starts.clone();
         while let Some(start) = left.pop_first() {
@@ -198,8 +200,13 @@ impl<'a> Finder<'a> {
         self.starts.iter().map(|s| self.block(*s).0).filter(|b| !b.insts.is_empty()).collect()
     }
 
+    /// Every instruction that was found, by address.
+    pub fn instructions(&self) -> &BTreeMap<u32, Inst> {
+        &self.insts
+    }
+
     /// The code where the program copies it to, by address.
-    pub fn copied(self) -> Vec<Block> {
+    pub fn copied(&self) -> Vec<Block> {
         let bits = |at: u32, inst: &Inst| {
             let from = (at - self.base) as usize;
             self.image[from..from + inst.length as usize].iter().rev().fold(0, |v, b| v << 8 | u32::from(*b))

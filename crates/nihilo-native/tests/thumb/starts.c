@@ -45,6 +45,12 @@ void Last_IRQHandler(void) {
     last++;
 }
 
+/* From outside, at any moment: whatever it interrupts must not notice. */
+static volatile float outside = 1;
+void Line_IRQHandler(void) {
+    outside = outside * 1.5f + 0.25f;
+}
+
 static uint32_t begun = 0x11223344;
 static uint32_t nothing[4];
 CORTEX_FAST_DATA static uint32_t quick[3] = {1, 2, 3};
@@ -94,6 +100,7 @@ int main(void) {
     cortex_irq_priority(31, 0x80);
     cortex_irq_enable(0);
     cortex_irq_enable(31);
+    cortex_irq_enable(5);
     uint32_t was = cortex_lock();
     cortex_irq_pend(0);
     cortex_sync();

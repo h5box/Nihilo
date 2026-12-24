@@ -109,7 +109,7 @@ impl InstructionSet for Core {
     fn alignment(&self) -> u32 {
         2
     }
-    fn headers(&self) -> &'static [(&'static str, &'static str)] {
-        &[("nh_thumb.h", include_str!("../rt/nh_thumb.h"))]
+    fn headers(&self) -> &'static [&'static str] {
+        &["nh_thumb.h"]
     }
 }

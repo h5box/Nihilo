@@ -2,116 +2,6 @@
  * one instruction at a time. See interp.h. */
 #include "interp.h"
 
-/* ---------------------------------------------------------------- decoding */
-
-/* Bits `high` to `low` of v, moved to `to`. */
-static uint32_t bits(uint32_t v, int high, int low, int to) {
-    return (v >> low & ((2u << (high - low)) - 1)) << to;
-}
-/* The lowest `width` bits as a signed number. */
-static uint32_t extend(uint32_t v, int width) {
-    return (uint32_t)((int32_t)(v << (32 - width)) >> (32 - width));
-}
-
-/* Opcodes, with the lowest two bits that all 4-byte instructions have set. */
-enum {
-    LOAD = 0x03,
-    FENCE = 0x0f,
-    MATH_IMM = 0x13,
-    AUIPC = 0x17,
-    STORE = 0x23,
-    MATH = 0x33,
-    LUI = 0x37,
-    BRANCH = 0x63,
-    JALR = 0x67,
-    JAL = 0x6f,
-    SYSTEM = 0x73,
-    EBREAK_WORD = 0x00100073,
-};
-enum { ADD = 0, SLL = 1, SLT = 2, SLTU = 3, XOR = 4, SR = 5, OR = 6, AND = 7 };
-
-static uint32_t type_i(uint32_t opcode, uint32_t function, uint32_t rd, uint32_t rs1, uint32_t imm) {
-    return imm << 20 | rs1 << 15 | function << 12 | rd << 7 | opcode;
-}
-static uint32_t type_r(uint32_t function, uint32_t rd, uint32_t rs1, uint32_t rs2) {
-    return rs2 << 20 | rs1 << 15 | function << 12 | rd << 7 | MATH;
-}
-static uint32_t store_word(uint32_t rs2, uint32_t rs1, uint32_t imm) {
-    return bits(imm, 11, 5, 25) | rs2 << 20 | rs1 << 15 | 2 << 12 | bits(imm, 4, 0, 7) | STORE;
-}
-static uint32_t branch_zero(uint32_t function, uint32_t rs1, uint32_t imm) {
-    uint32_t high = bits(imm, 12, 12, 31) | bits(imm, 10, 5, 25);
-    return high | rs1 << 15 | function << 12 | bits(imm, 4, 1, 8) | bits(imm, 11, 11, 7) | BRANCH;
-}
-static uint32_t jump(uint32_t rd, uint32_t imm) {
-    uint32_t high = bits(imm, 20, 20, 31) | bits(imm, 10, 1, 21);
-    return high | bits(imm, 11, 11, 20) | bits(imm, 19, 12, 12) | rd << 7 | JAL;
-}
-
-/* c.srli, c.srai, c.andi and the four with two registers. */
-static uint32_t expand_math(uint32_t h, uint32_t rd, uint32_t rs2) {
-    static const uint8_t function[4] = {ADD, XOR, OR, AND};
-    uint32_t high = bits(h, 12, 12, 0), amount = bits(h, 6, 2, 0), which = bits(h, 11, 10, 0);
-    if (which == 2)
-        return type_i(MATH_IMM, AND, rd, rd, extend(high << 5 | amount, 6));
-    if (high)
-        return 0;
-    if (which < 2)
-        return type_i(MATH_IMM, SR, rd, rd, amount | which << 10);
-    which = bits(h, 6, 5, 0);
-    return type_r(function[which], rd, rd, rs2) | (which == 0 ? 1u << 30 : 0);
-}
-
-/* The 4-byte instruction that a 2-byte one stands for, 0 if there is none. */
-static uint32_t expand(uint32_t h) {
-    uint32_t x = 8 + bits(h, 4, 2, 0), y = 8 + bits(h, 9, 7, 0), d = bits(h, 11, 7, 0), s = bits(h, 6, 2, 0);
-    uint32_t imm6 = extend(bits(h, 12, 12, 5) | s, 6), imm;
-    switch ((h & 3) << 3 | h >> 13) {
-    case 000: /* c.addi4spn */
-        imm = bits(h, 12, 11, 4) | bits(h, 10, 7, 6) | bits(h, 6, 6, 2) | bits(h, 5, 5, 3);
-        return imm ? type_i(MATH_IMM, ADD, x, 2, imm) : 0;
-    case 002: /* c.lw */
-    case 006: /* c.sw */
-        imm = bits(h, 12, 10, 3) | bits(h, 6, 6, 2) | bits(h, 5, 5, 6);
-        return h >> 13 == 2 ? type_i(LOAD, 2, x, y, imm) : store_word(x, y, imm);
-    case 010: /* c.addi */
-        return type_i(MATH_IMM, ADD, d, d, imm6);
-    case 011: /* c.jal */
-    case 015: /* c.j */
-        imm = bits(h, 12, 12, 11) | bits(h, 11, 11, 4) | bits(h, 10, 9, 8) | bits(h, 8, 8, 10);
-        imm |= bits(h, 7, 7, 6) | bits(h, 6, 6, 7) | bits(h, 5, 3, 1) | bits(h, 2, 2, 5);
-        return jump(h >> 13 == 1, extend(imm, 12));
-    case 012: /* c.li */
-        return type_i(MATH_IMM, ADD, d, 0, imm6);
-    case 013: /* c.addi16sp, c.lui */
-        if (imm6 == 0)
-            return 0;
-        imm = bits(h, 12, 12, 9) | bits(h, 6, 6, 4) | bits(h, 5, 5, 6) | bits(h, 4, 3, 7) | bits(h, 2, 2, 5);
-        return d == 2 ? type_i(MATH_IMM, ADD, 2, 2, extend(imm, 10)) : imm6 << 12 | d << 7 | LUI;
-    case 014:
-        return expand_math(h, y, x);
-    case 016: /* c.beqz */
-    case 017: /* c.bnez */
-        imm = bits(h, 12, 12, 8) | bits(h, 11, 10, 3) | bits(h, 6, 5, 6) | bits(h, 4, 3, 1) | bits(h, 2, 2, 5);
-        return branch_zero(h >> 13 & 1, y, extend(imm, 9));
-    case 020: /* c.slli */
-        return h >> 12 & 1 ? 0 : type_i(MATH_IMM, SLL, d, d, s);
-    case 022: /* c.lwsp */
-        imm = bits(h, 12, 12, 5) | bits(h, 6, 4, 2) | bits(h, 3, 2, 6);
-        return d ? type_i(LOAD, 2, d, 2, imm) : 0;
-    case 024: /* c.jr, c.mv, c.ebreak, c.jalr, c.add */
-        if (s)
-            return type_r(ADD, d, h >> 12 & 1 ? d : 0, s);
-        if (d)
-            return type_i(JALR, 0, h >> 12 & 1, d, 0);
-        return h >> 12 & 1 ? EBREAK_WORD : 0;
-    case 026: /* c.swsp */
-        return store_word(s, 2, bits(h, 12, 9, 2) | bits(h, 8, 7, 6));
-    default:
-        return 0;
-    }
-}
-
 /* ------------------------------------------------------------------ memory */
 
 static bool in_flash(uint32_t address) {
@@ -177,6 +67,7 @@ static void remember(nh_cpu *c, uint32_t address, int bytes, uint32_t value) {
         uint32_t size = (uint32_t)bytes, width = c->showing.width < size ? c->showing.width : size;
         c->shown[c->shows] = (struct nh_shown){nh_access(address, bytes), c->showing.from, width};
         c->shows = (c->shows + 1) % NH_KNOWN;
+        c->showed = 1;
     } else if (c->stays) {
         keep_steady(c, nh_access(address, bytes), value);
     }
@@ -291,7 +182,7 @@ static nh_got done(nh_cpu *c, uint64_t value) {
 
 /* The functions that follow are in two parts: what happens most often calls nothing, or only once,
  * so that few registers have to be kept. */
-static NH_RARE nh_got load_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how) {
+static inline nh_got load_out_now(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how) {
     uint32_t value;
     int bytes = NH_BYTES(how);
     bool now = !NH_ASK && NH_LEFT(left);
@@ -304,15 +195,33 @@ static NH_RARE nh_got load_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t pla
     return done(c, now ? ask_anew(p, c, address, bytes) : ask(p, c, address, bytes));
 }
 
-NH_RARE nh_got nh_image_load(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how) {
+static NH_RARE nh_got load_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how) {
+    return load_out_now(p, c, left, place, address, how);
+}
+
+/* What can be answered without a call of the model. */
+static inline bool at_hand(const nh_cpu *c, int64_t left, uint32_t address, uint32_t how, uint32_t *value) {
     int bytes = NH_BYTES(how);
     if (in_flash(address) &&
-        (aligned(address, bytes) || (how & NH_ANYWHERE && in_flash(address + (uint32_t)bytes - 1))))
-        return (nh_got){left, nh_peek(nh_image_flash + (address - NH_FLASH_BASE), (uint32_t)bytes)};
+        (aligned(address, bytes) || (how & NH_ANYWHERE && in_flash(address + (uint32_t)bytes - 1)))) {
+        *value = nh_peek(nh_image_flash + (address - NH_FLASH_BASE), (uint32_t)bytes);
+        return true;
+    }
     const struct nh_shown *shown = nh_shown(c, nh_access(address, bytes));
-    if (!NH_ASK && NH_LEFT(left) && shown)
-        return (nh_got){left, nh_show(c, shown)};
-    return load_out(p, c, left, place, address, how);
+    if (!NH_ASK && NH_LEFT(left) && shown) {
+        *value = nh_show(c, shown);
+        return true;
+    }
+    return false;
+}
+NH_RARE nh_got nh_image_load(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how) {
+    uint32_t value;
+    return at_hand(c, left, address, how, &value) ? (nh_got){left, value} : load_out(p, c, left, place, address, how);
+}
+nh_got nh_image_poll(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how) {
+    uint32_t value;
+    return at_hand(c, left, address, how, &value) ? (nh_got){left, value}
+                                                  : load_out_now(p, c, left, place, address, how);
 }
 
 /* What a store does at c->budget, and what others have to do then. */
@@ -376,36 +285,24 @@ typedef struct {
     bool waits;      /* comes from flash */
 } fetched;
 
-static fetched fetch(nh_cpu *c) {
-    fetched f = {0};
-    uint32_t flash = c->pc - NH_FLASH_BASE, ram = c->pc - NH_RAM_BASE, room;
-    const uint8_t *from;
-    if (flash < NH_FLASH_SIZE) {
-        from = nh_image_flash + flash;
-        room = NH_FLASH_SIZE - flash;
-        f.waits = true;
-    } else if (ram < NH_RAM_SIZE) {
-        from = NH_CALL(ram)(c) + ram;
-        room = NH_RAM_SIZE - ram;
-    } else {
-        return f;
-    }
-    if (c->pc % (NH_COMPRESSED ? 2 : 4) != 0 || room < 2)
-        return f;
-    uint32_t length = NH_COMPRESSED && (from[0] & 3) != 3 ? 2 : 4;
-    if (room < length)
-        return f;
-    f.length = length;
-    f.raw = get(from, (int)length);
-    f.word = length == 2 ? expand(f.raw) : (f.raw & 3) == 3 ? f.raw : 0;
-    return f;
-}
-
 /* Wait states of the instruction itself, and of a jump on top. */
 static uint32_t waits(const nh_cpu *c, fetched f, bool jump) {
     return f.waits ? c->wait * ((f.length == 4) + (uint32_t)jump) : 0;
 }
 
+/* The one that an instruction is there for. */
+static outcome raise(nh_part *p, nh_cpu *c, const nh_entry *f, bool waits_too, nh_cpu_event e, uint32_t arg) {
+    if (c->budget <= 0)
+        return STAY;
+    bool behind = e == NH_CPU_WFI || e == NH_CPU_WFE || e == NH_CPU_CORE;
+    c->pc += behind ? f->length : 0;
+    c->steady = 0;
+    NH_CALL(event)(p, c, e, arg);
+    c->budget -= f->cycles_does + (waits_too ? f->waits_does * c->wait : 0);
+    c->retired += behind || e == NH_CPU_MRET;
+    return JUMPED;
+}
+/* One that comes in between. */
 static outcome event(nh_part *p, nh_cpu *c, fetched f, nh_cpu_event e, uint32_t arg) {
     if (c->budget <= 0)
         return STAY;
@@ -413,213 +310,259 @@ static outcome event(nh_part *p, nh_cpu *c, fetched f, nh_cpu_event e, uint32_t 
     c->pc += e == NH_CPU_WFI ? f.length : 0;
     c->steady = 0;
     NH_CALL(event)(p, c, e, arg);
-    c->budget -= 1 + (e == NH_CPU_MRET ? 2 : 0) + waits(c, f, e == NH_CPU_MRET);
+    if (e != NH_CPU_FLOAT)
+        c->budget -= 1 + (e == NH_CPU_MRET ? 2 : 0) + waits(c, f, e == NH_CPU_MRET);
     c->retired += completes;
     return JUMPED;
 }
 
-static uint32_t math(uint32_t function, bool other, uint32_t a, uint32_t b) {
-    switch (function) {
-    case ADD:
-        return other ? a - b : a + b;
-    case SLL:
-        return a << (b & 31);
-    case SLT:
-        return nh_slt(a, b);
-    case SLTU:
-        return a < b;
-    case XOR:
-        return a ^ b;
-    case SR:
-        return other ? nh_sra(a, b) : a >> (b & 31);
-    case OR:
-        return a | b;
-    default:
-        return a & b;
-    }
+/* The values of the registers for one instruction. */
+typedef struct {
+    nh_cpu *c;
+    uint32_t pc;
+    uint32_t temporary[NH_TEMPORARIES];
+} hand;
+
+static uint32_t *place_of(hand *h, uint32_t r) {
+    return r < 32             ? &h->c->x[r]
+           : r < 64           ? &h->c->s[r - 32]
+           : r < NH_TEMPORARY ? &h->c->flags[r - 64]
+                              : &h->temporary[r - NH_TEMPORARY];
+}
+static uint32_t value_of(hand *h, const nh_step *s, int i) {
+    uint32_t v = s->value[i], how = s->how >> 2 * i & 3;
+    return how == 0 ? *place_of(h, v) : how == 1 ? v : h->pc + v;
 }
 
-static uint32_t multiply(uint32_t function, uint32_t a, uint32_t b) {
-    switch (function) {
+static uint32_t math(uint32_t which, uint32_t a, uint32_t b) {
+    switch (which) {
     case 0:
-        return a * b;
+        return a + b;
     case 1:
-        return nh_mulh(a, b);
+        return a - b;
     case 2:
-        return nh_mulhsu(a, b);
+        return a & b;
     case 3:
-        return nh_mulhu(a, b);
+        return a | b;
     case 4:
-        return nh_div(a, b);
+        return a ^ b;
     case 5:
-        return nh_divu(a, b);
+        return a << (b & 31);
     case 6:
+        return a >> (b & 31);
+    case 7:
+        return nh_sra(a, b);
+    case 8:
+        return a * b;
+    case 9:
+        return nh_mulh(a, b);
+    case 10:
+        return nh_mulhsu(a, b);
+    case 11:
+        return nh_mulhu(a, b);
+    case 12:
+        return nh_div(a, b);
+    case 13:
+        return nh_divu(a, b);
+    case 14:
         return nh_rem(a, b);
     default:
         return nh_remu(a, b);
     }
 }
 
-static bool holds(uint32_t function, uint32_t a, uint32_t b) {
-    switch (function >> 1) {
+static bool test(uint32_t which, uint32_t a, uint32_t b) {
+    switch (which >> 1) {
     case 0:
-        return (a == b) != (function & 1);
-    case 2:
-        return nh_slt(a, b) != (function & 1);
+        return (a == b) != (which & 1);
+    case 1:
+        return nh_slt(a, b) != (which & 1);
     default:
-        return (a < b) != (function & 1);
+        return (a < b) != (which & 1);
     }
 }
 
-/* Carries out the instruction at c->pc. */
-static outcome step(nh_part *p, nh_cpu *c) {
-    fetched f = fetch(c);
-    if (f.length == 0) {
-        f.waits = false;
-        return event(p, c, f, NH_CPU_BAD_FETCH, c->pc);
-    }
-    uint32_t w = f.word, opcode = w & 0x7f, function = bits(w, 14, 12, 0), upper = bits(w, 31, 25, 0);
-    uint32_t rd = bits(w, 11, 7, 0), rs1 = bits(w, 19, 15, 0), rs2 = bits(w, 24, 20, 0);
-    uint32_t imm = extend(w >> 20, 12), next = c->pc + f.length, value = 0;
-    uint32_t cycles = 1; /* without jumping and wait states */
-    bool jumped = false;
-    /* Which registers it names decides about RV32E, so fields it does not have
-     * must not count. */
-    bool has_rd = true, has_rs1 = true, has_rs2 = false, legal = true;
-    switch (opcode) {
-    case LUI:
-    case AUIPC:
-    case JAL:
-        has_rs1 = false;
-        break;
-    case JALR:
-        legal = function == 0;
-        break;
-    case BRANCH:
-        has_rd = false;
-        has_rs2 = true;
-        legal = function >> 1 != 1;
-        break;
-    case LOAD:
-        legal = function < 3 || function == 4 || function == 5;
-        break;
-    case STORE:
-        has_rd = false;
-        has_rs2 = true;
-        legal = function < 3;
-        break;
-    case MATH_IMM:
-        legal = function == SLL ? upper == 0 : function == SR ? upper == 0 || upper == 0x20 : true;
-        break;
-    case MATH:
-        has_rs2 = true;
-        legal = upper == 0 || (upper == 0x20 && (function == ADD || function == SR)) || (NH_MULTIPLY && upper == 1);
-        break;
-    case FENCE:
-        has_rd = has_rs1 = false;
-        legal = function < 2;
-        break;
-    case SYSTEM:
-        has_rd = function != 0;
-        has_rs1 = function != 0 && function < 4;
-        legal = function != 4;
-        break;
-    default:
-        legal = false;
-    }
-    if (NH_REGISTERS < 32)
-        legal = legal && !((has_rd && rd >= 16) || (has_rs1 && rs1 >= 16) || (has_rs2 && rs2 >= 16));
-    if (!legal)
-        return event(p, c, f, NH_CPU_ILLEGAL, f.raw);
+static bool flags(uint32_t which, const uint32_t *f) {
+    uint32_t n = f[NH_FLAG_N], z = f[NH_FLAG_Z], c = f[NH_FLAG_C], v = f[NH_FLAG_V];
+    uint32_t is[] = {z, c, n, v, c & (z ^ 1), n ^ v ^ 1, (z | (n ^ v)) ^ 1};
+    return is[which >> 1] != (which & 1);
+}
 
-    uint32_t a = has_rs1 ? c->x[rs1] : 0, b = has_rs2 ? c->x[rs2] : 0;
-    switch (opcode) {
-    case LUI:
-        value = w & 0xfffff000;
-        break;
-    case AUIPC:
-        value = c->pc + (w & 0xfffff000);
-        break;
-    case JAL:
-        value = next;
-        imm = bits(w, 31, 31, 20) | bits(w, 19, 12, 12) | bits(w, 20, 20, 11) | bits(w, 30, 21, 1);
-        next = c->pc + extend(imm, 21);
-        jumped = true;
-        break;
-    case JALR:
-        value = next;
-        next = (a + imm) & ~1u;
-        jumped = true;
-        break;
-    case BRANCH:
-        jumped = holds(function, a, b);
-        imm = bits(w, 31, 31, 12) | bits(w, 7, 7, 11) | bits(w, 30, 25, 5) | bits(w, 11, 8, 1);
-        next = jumped ? c->pc + extend(imm, 13) : next;
-        break;
-    case LOAD: {
-        int bytes = 1 << (function & 3);
-        uint32_t address = a + imm;
-        if (!aligned(address, bytes))
-            return event(p, c, f, NH_CPU_LOAD_MISALIGNED, address);
-        if (!in_ram(address) && !in_flash(address) && c->budget <= 0)
-            return STAY;
-        value = load(p, c, address, bytes);
-        value = function < 2 ? extend(value, 8 * bytes) : value;
-        cycles++;
-        break;
-    }
-    case STORE: {
-        int bytes = 1 << function;
-        uint32_t address = a + extend(upper << 5 | rd, 12);
-        if (!aligned(address, bytes))
-            return event(p, c, f, NH_CPU_STORE_MISALIGNED, address);
-        if (!in_ram(address) && c->budget <= 0)
-            return STAY;
-        store(p, c, address, bytes, b);
-        cycles++;
-        break;
-    }
-    case MATH_IMM:
-        value = math(function, function == SR && upper, a, imm);
-        break;
-    case MATH:
-        value = upper == 1 ? multiply(function, a, b) : math(function, upper != 0, a, b);
-        break;
-    case FENCE:
-        break;
-    default:
-        if (function == 0) {
-            switch (w) {
-            case 0x00000073:
-                return event(p, c, f, NH_CPU_ECALL, 0);
-            case EBREAK_WORD:
-                return event(p, c, f, NH_CPU_EBREAK, 0);
-            case 0x30200073:
-                return event(p, c, f, NH_CPU_MRET, 0);
-            case 0x10500073:
-                return event(p, c, f, NH_CPU_WFI, 0);
-            default:
-                return event(p, c, f, NH_CPU_ILLEGAL, f.raw);
+static void compare(uint32_t *f, uint32_t a, uint32_t b) {
+    f[NH_FLAG_N] = (a - b) >> 31;
+    f[NH_FLAG_Z] = a == b;
+    f[NH_FLAG_C] = a >= b;
+    f[NH_FLAG_V] = ((a ^ b) & (a ^ (a - b))) >> 31;
+}
+
+/* An access as a step describes it. Whole memory only: what crosses its border is none. */
+static bool reachable(const nh_step *s, uint32_t address, int bytes) {
+    if (aligned(address, bytes))
+        return true;
+    uint32_t last = address + (uint32_t)bytes - 1;
+    return s->sub & 16 &&
+           ((in_ram(address) && in_ram(last)) || (s->kind == NH_STEP_LOAD && in_flash(address) && in_flash(last)));
+}
+
+/* Carries out the instruction at c->pc, which has an entry. */
+static outcome carry_out(nh_part *p, nh_cpu *c, const nh_entry *e, bool waits_too) {
+    hand h = {.c = c, .pc = c->pc};
+    fetched f = {.raw = e->raw, .length = e->length, .waits = waits_too};
+    if (e->floats && c->no_float)
+        return event(p, c, f, NH_CPU_FLOAT, c->pc);
+    uint32_t next = c->pc + e->length, cycles = e->cycles_does, waited = e->waits_does;
+    bool jumped = false, began = false;
+    const nh_step *s = (const nh_step *)(e + 1);
+    for (const nh_step *end = s + e->steps, *first = s; s < end; s++) {
+        uint32_t a = value_of(&h, s, 0), b = value_of(&h, s, 1), result;
+        switch ((nh_step_kind)s->kind) {
+        case NH_STEP_SET:
+            result = a;
+            break;
+        case NH_STEP_MATH:
+            result = math(s->sub, a, b);
+            break;
+        case NH_STEP_TEST:
+            result = test(s->sub, a, b);
+            break;
+        case NH_STEP_COMPARE:
+            compare(c->flags, a, b);
+            continue;
+        case NH_STEP_FLAGS:
+            result = flags(s->sub, c->flags);
+            break;
+        case NH_STEP_CHOOSE:
+            result = a ? b : value_of(&h, s, 2);
+            break;
+        case NH_STEP_PURE:
+            result = nh_image_pure[s->sub](a, b, value_of(&h, s, 2));
+            break;
+        case NH_STEP_LOAD:
+        case NH_STEP_STORE: {
+            uint32_t address = a + b;
+            int bytes = s->sub & 7;
+            bool loads = s->kind == NH_STEP_LOAD;
+            if (!reachable(s, address, bytes))
+                return event(p, c, f, loads ? NH_CPU_LOAD_MISALIGNED : NH_CPU_STORE_MISALIGNED, address);
+            if (!in_ram(address) && !(loads && in_flash(address))) {
+                if (c->budget <= 0 && !began)
+                    return STAY;
+                began = true;
             }
+            if (!loads) {
+                store(p, c, address, bytes, value_of(&h, s, 2));
+                continue;
+            }
+            result = load(p, c, address, bytes);
+            if (s->sub & 8)
+                result = (uint32_t)((int32_t)(result << (32 - 8 * bytes)) >> (32 - 8 * bytes));
+            break;
         }
-        static const nh_csr_op does[4] = {0, NH_CSR_WRITE, NH_CSR_SET, NH_CSR_CLEAR};
-        nh_csr_op op = does[function & 3];
-        bool write = op == NH_CSR_WRITE || rs1 != 0;
-        if (c->budget <= 0)
-            return STAY;
-        value = control(p, c, (int)(w >> 20), op, function < 4 ? a : rs1, write);
+        case NH_STEP_SPECIAL:
+            if (c->budget <= 0 && !began)
+                return STAY;
+            began = true;
+            result = control(p, c, (int)b, (nh_csr_op)(s->sub & 3), a, s->sub & 4);
+            break;
+        case NH_STEP_WHEN:
+            if (a)
+                continue;
+            if (s - first == 1) { /* the condition, and this */
+                cycles = e->cycles;
+                waited = e->waits;
+            }
+            goto done;
+        case NH_STEP_WHOLE:
+            if (a % 4 != 0)
+                return event(p, c, f, NH_CPU_BAD_FETCH, a);
+            continue;
+        case NH_STEP_JUMP:
+            next = a;
+            jumped = true;
+            continue;
+        case NH_STEP_EVENT:
+            return raise(p, c, e, waits_too, (nh_cpu_event)s->sub, a);
+        }
+        if (s->to == NH_NO_REGISTER)
+            continue;
+        *place_of(&h, s->to) = result;
+        bool half = s->kind == NH_STEP_SET && s->how & 3; /* of an address, not a stack pointer */
+        if (s->to == NH_STACK_REGISTER && !half && result < c->sp_min)
+            c->sp_min = result;
     }
-    if (!NH_COMPRESSED && jumped && next % 4 != 0)
-        return event(p, c, f, NH_CPU_BAD_FETCH, next);
-    if (has_rd && rd != 0) {
-        c->x[rd] = value;
-        if (rd == 2 && opcode != LUI && opcode != AUIPC && value < c->sp_min)
-            c->sp_min = value;
-    }
-    c->budget -= cycles + (jumped ? 2 : 0) + waits(c, f, jumped);
+done:
+    c->budget -= cycles + (waits_too ? waited * c->wait : 0);
     c->retired++;
     c->pc = next;
     return jumped ? JUMPED : GO_ON;
+}
+
+static const nh_entry *entry_at(uint32_t place) {
+    return place ? (const nh_entry *)(nh_image_words + place) : NULL;
+}
+
+/* What stands in RAM at c->pc, if it is the same as it was ahead of time or stands anywhere in the
+ * image. */
+static const nh_entry *in_ram_now(nh_cpu *c) {
+    uint32_t at = c->pc - NH_RAM_BASE, room = NH_RAM_SIZE - at, copied = c->pc - nh_image_copied_base;
+    const uint8_t *from = NH_CALL(ram)(c) + at;
+    const nh_entry *e = copied < nh_image_copied_size ? entry_at(nh_image_copied_entries[copied / 2]) : NULL;
+    if (e && e->length <= room && get(from, e->length) == e->raw)
+        return e;
+    for (uint32_t length = 2; length <= 4 && length <= room; length += 2) {
+        uint32_t raw = get(from, (int)length), low_ = 0, high = nh_image_movable_count;
+        uint64_t key = (uint64_t)raw << 1 | (c->pc % 4 == 0);
+        while (low_ < high) {
+            uint32_t middle = (low_ + high) / 2;
+            const uint32_t *m = nh_image_movable + (size_t)3 * middle;
+            uint64_t is = (uint64_t)m[0] << 1 | m[1];
+            if (is == key && (e = entry_at(m[2]))->length == length)
+                return e;
+            if (is < key)
+                low_ = middle + 1;
+            else
+                high = middle;
+        }
+    }
+    return NULL;
+}
+
+#if NH_RV32
+#include "interp_rv32.h"
+#else
+/* An instruction of which nobody knows what it does. */
+static outcome step_unknown(nh_part *p, nh_cpu *c) {
+    bool flash = in_flash(c->pc), ram = in_ram(c->pc);
+    fetched f = {.waits = false};
+    if (c->pc % 2 != 0 || !(flash || ram))
+        return event(p, c, f, NH_CPU_BAD_FETCH, c->pc);
+    if (c->budget <= 0)
+        return STAY;
+    f.length = 2;
+    f.waits = flash;
+    f.raw = get(flash ? nh_image_flash + (c->pc - NH_FLASH_BASE) : NH_CALL(ram)(c) + (c->pc - NH_RAM_BASE), 2);
+    if (ram)
+        nh_fault(
+            p,
+            "0x%08x: 0x%04x stands in RAM but nowhere in the firmware; code that is made at run time is not modelled",
+            c->pc, f.raw);
+    return event(p, c, f, NH_CPU_ILLEGAL, f.raw);
+}
+#endif
+
+/* Carries out the instruction at c->pc. */
+static outcome step(nh_part *p, nh_cpu *c) {
+    uint32_t at = c->pc - NH_FLASH_BASE;
+    const nh_entry *e = NULL;
+    if (c->pc % 2 == 0)
+        e = at < nh_image_size ? entry_at(nh_image_entries[at / 2]) : in_ram(c->pc) ? in_ram_now(c) : NULL;
+    if (e)
+        return carry_out(p, c, e, at < NH_FLASH_SIZE);
+#if NH_RV32
+    return step_rv32(p, c);
+#else
+    return step_unknown(p, c);
+#endif
 }
 
 /* ----------------------------------------------------------------- running */
