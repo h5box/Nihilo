@@ -456,8 +456,10 @@ impl<'a> Stand<'a> {
                 None => seen.doubts.push((p.pin, p.doubtful)),
             }
         }
-        if let Some(f) = n.firmware.filter(|f| f.ram_bytes > f.ram_total && seen.memory.is_none_or(|m| f.ram_bytes > m.ram_bytes)) {
-            seen.memory = Some(f);
+        for f in n.firmware.iter().filter(|f| f.ram_bytes > f.ram_total) {
+            if seen.memory.is_none_or(|m| f.ram_bytes > m.ram_bytes) {
+                seen.memory = Some(*f);
+            }
         }
         Ok(())
     }
@@ -480,11 +482,13 @@ impl<'a> Stand<'a> {
                 }
             }
         }
-        if let Some(f) = last.nodes[0].firmware {
+        let all = &last.nodes[0].firmware;
+        for f in all {
+            let whose = if all.len() > 1 { format!("the firmware of {}", d.parts[f.chip].path) } else { "the firmware".into() };
             out.push(match f.instructions {
-                0 => "the firmware does not run".into(),
-                _ if f.busy > 0.99 => "the firmware is busy all the time".into(),
-                _ => "the firmware runs".to_string(),
+                0 => format!("{whose} does not run"),
+                _ if f.busy > 0.99 => format!("{whose} is busy all the time"),
+                _ => format!("{whose} runs"),
             });
         }
         Ok(out)

@@ -79,8 +79,8 @@ pub struct FunctionRequest {
     pub fixed: BTreeMap<String, (usize, Span)>,
     pub span: Span,
     pub first_terminal: usize,
-    /// Set once pins are assigned: index into the function's maps.
-    pub choice: Option<usize>,
+    /// Set once pins are assigned: index into the function's maps, and the pin of each role.
+    pub choice: Option<(usize, Vec<usize>)>,
     /// Clock of an I2C bus, set by inference.
     pub hertz: Option<f64>,
 }
@@ -152,6 +152,8 @@ pub struct Elab<'p> {
     /// Statements of the `device` block that need the finished netlist.
     pub deferred: Vec<Syntax>,
     pub scenarios: Vec<Syntax>,
+    solids: Vec<Syntax>,
+    gears: Vec<Syntax>,
     pub brief: String,
     pub device_name: Option<Word>,
     /// Where `board` and `limits` say what they say, see [`Design::stated`].
@@ -193,6 +195,8 @@ impl<'p> Elab<'p> {
             requests: Vec::new(),
             deferred: Vec::new(),
             scenarios: Vec::new(),
+            solids: Vec::new(),
+            gears: Vec::new(),
             brief: String::new(),
             device_name: None,
             stated: BTreeMap::new(),
@@ -237,11 +241,13 @@ impl<'p> Elab<'p> {
                 "use" => self.use_statement(&n),
                 "part" | "module" => self.define(&n, "", "0"),
                 "scenario" => self.scenarios.push(n),
+                "solid" => self.solids.push(n),
+                "gear" => self.gears.push(n),
                 "device" if device.is_some() => {
                     self.diags.push(Diag::error("E041", "a project has exactly one `device`").at(&n.head.span));
                 }
                 "device" => device = Some(n),
-                _ => self.diags.push(unknown(&n.head, &file, &["use", "device", "scenario", "part", "module"])),
+                _ => self.diags.push(unknown(&n.head, &file, &["use", "device", "solid", "gear", "scenario", "part", "module"])),
             }
         }
         let Some(device) = device else {
@@ -342,6 +348,40 @@ impl<'p> Elab<'p> {
             );
         }
         self.locked.insert(path.to_string(), LockedPackage { version, sha256 });
+    }
+
+    pub fn gears(&mut self) -> Vec<nihilo_ir::gear::Cycloid> {
+        let mut out: Vec<nihilo_ir::gear::Cycloid> = Vec::new();
+        for n in std::mem::take(&mut self.gears) {
+            let Some(g) = crate::gear::gear(&n, &mut self.diags) else { continue };
+            if out.iter().any(|x| x.name == g.name) {
+                self.diags.push(Diag::error("E041", format!("gear {} is defined twice", g.name)).at(&n.head.span));
+            }
+            out.push(g);
+        }
+        out
+    }
+
+    /// The solids beside the device.
+    pub fn solids(&mut self, gears: &[nihilo_ir::gear::Cycloid]) -> Vec<nihilo_ir::solid::SolidSpec> {
+        let mut out: Vec<nihilo_ir::solid::SolidSpec> = Vec::new();
+        for n in std::mem::take(&mut self.solids) {
+            let mut diags = Diags::default();
+            let find = |name: &Word| match self.find_type(name)? {
+                TypeDef::Part(t) => Ok(t),
+                TypeDef::Module(_) => {
+                    Err(Diag::error("E021", format!("{} is a circuit, and no part to put into a solid", name.text)).at(&name.span))
+                }
+            };
+            if let Some(s) = crate::solid::solid(&n, &find, gears, &mut diags) {
+                if out.iter().any(|x| x.name == s.name) {
+                    diags.push(Diag::error("E041", format!("solid {} is defined twice", s.name)).at(&n.head.span));
+                }
+                out.push(s);
+            }
+            self.diags.extend(diags);
+        }
+        out
     }
 
     fn only_a_name(&mut self, n: &Syntax) {
@@ -713,6 +753,7 @@ impl<'p> Elab<'p> {
             let StmtKind::Node(r) = &s.kind else {
                 return Err(Diag::error("E020", "expected `role pin`").at(&s.span));
             };
+            crate::partdef::known_role(interface, &r.head)?;
             let mut a = Args::new(r);
             let arg = a.next("a pin")?;
             let Value::Path(p) = &arg.value else { return Err(wrong(arg, "a pin")) };
@@ -764,14 +805,21 @@ impl<'p> Elab<'p> {
                     return Err(Diag::error("E042", format!("cannot connect {} to {}", a.interface.name(), b.interface.name())).at(span));
                 }
                 let has = |x: &Bundle, role: &str| x.roles.iter().find(|(r, _)| r == role).map(|(_, t)| *t);
-                for role in a.interface.indispensable() {
+                for role in a.interface.roles().iter().filter(|r| r.needed).map(|r| r.name) {
                     if has(a, role).is_none() || has(b, role).is_none() {
                         let side = if has(a, role).is_none() { "left" } else { "right" };
                         return Err(Diag::error("E042", format!("the {side} side has no `{role}`")).at(span));
                     }
                 }
                 // What one side does not offer stays open.
-                let common: Vec<(usize, usize)> = a.roles.iter().filter_map(|(r, t)| Some((*t, has(b, r)?))).collect();
+                // Two controllers call the wire they send on `tx`, both of them.
+                let crossed = a.interface == Interface::Uart && self.of_two_chips(a, b);
+                let there = |role: &str| match role {
+                    "tx" if crossed => has(b, "rx"),
+                    "rx" if crossed => has(b, "tx"),
+                    role => has(b, role),
+                };
+                let common: Vec<(usize, usize)> = a.roles.iter().filter_map(|(r, t)| Some((*t, there(r)?))).collect();
                 if common.is_empty() {
                     let names = |x: &Bundle| x.roles.iter().map(|(r, _)| r.as_str()).collect::<Vec<_>>().join(", ");
                     return Err(
@@ -802,6 +850,15 @@ impl<'p> Elab<'p> {
             }
         }
         Ok(())
+    }
+
+    /// Whether these are functions of two different controllers.
+    fn of_two_chips(&self, a: &Bundle, b: &Bundle) -> bool {
+        let chip = |x: &Bundle| match self.terminals[x.roles.first()?.1] {
+            Terminal::Role { request, .. } => Some(self.requests[request].part),
+            _ => None,
+        };
+        matches!((chip(a), chip(b)), (Some(x), Some(y)) if x != y)
     }
 
     /// Left and right ends of a part inside a chain. One with a single pin is like a net.
@@ -1246,7 +1303,7 @@ impl<'p> Elab<'p> {
                     let f = pins::function(def, r.interface).unwrap();
                     // The highest level that reaches this function from outside.
                     let volts = (0..f.roles.len())
-                        .filter(|&k| infer::reads(r.interface, &f.roles[k]) || r.interface == Interface::Adc)
+                        .filter(|&k| infer::feels(r.interface, &f.roles[k]))
                         .filter_map(|k| Some(infer::level(self, &g, &resolved, g.of[r.first_terminal + k]?)?.0))
                         .fold(0.0, f64::max);
                     let weak = |p: &usize| infer::survives(self, &g, part, *p) < volts;
@@ -1266,7 +1323,7 @@ impl<'p> Elab<'p> {
                     let mut notes = Vec::new();
                     let names = |pins: &[usize]| pins.iter().map(|p| def.pins[*p].name.as_str()).collect::<Vec<_>>().join("+");
                     for &i in &a.moved {
-                        let new = &pins::function(def, requests[i].interface).unwrap().maps[a.choices[i]].pins;
+                        let new = &a.pins[i];
                         let old = requests[i].locked.as_deref().unwrap_or(&[]);
                         notes.push(
                             Diag::warning("E062", format!("{} moves from {} to {}", show(i), names(old), names(new)))
@@ -1288,12 +1345,11 @@ impl<'p> Elab<'p> {
                     for n in notes {
                         self.diags.push(n);
                     }
-                    for (&i, c) in ids.iter().zip(a.choices) {
+                    for (&i, routed) in ids.iter().zip(a.choices.into_iter().zip(a.pins)) {
                         let r = &mut self.requests[i];
-                        r.choice = Some(c);
-                        let f = pins::function(def, r.interface).unwrap();
                         let (first, span) = (r.first_terminal, r.span.clone());
-                        for (role, &pin) in f.maps[c].pins.iter().enumerate() {
+                        let (_, pins) = r.choice.insert(routed).clone();
+                        for (role, pin) in pins.into_iter().enumerate() {
                             let t = self.pin_terminal(part, pin);
                             self.connect(first + role, t, &span);
                         }
@@ -1314,14 +1370,14 @@ impl<'p> Elab<'p> {
             Failure::BadPins { request } => {
                 let r = &requests[request];
                 let f = pins::function(def, r.interface).unwrap();
-                let names = |m: &FunctionMap| m.pins.iter().map(|p| def.pins[*p].name.as_str()).collect::<Vec<_>>().join("+");
+                let names = |m: &FunctionMap| m.show_pins(def, "+");
                 let mut ways: Vec<String> = Vec::new();
                 let mut blocked: BTreeMap<usize, &Span> = BTreeMap::new();
                 for m in f.maps.iter().filter(|m| pins::obeys(f, m, &r.fixed)) {
                     if !ways.contains(&names(m)) {
                         ways.push(names(m));
                     }
-                    blocked.extend(m.pins.iter().filter_map(|p| Some((*p, *wired.get(p)?))));
+                    blocked.extend(m.pins.iter().flatten().filter_map(|p| Some((*p, *wired.get(p)?))));
                 }
                 if ways.is_empty() {
                     let mut all: Vec<String> = f.maps.iter().map(names).collect();

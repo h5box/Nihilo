@@ -31,7 +31,7 @@ fn places(d: &Design, l: &Layout) -> Vec<Place> {
         for pad in &d.footprint(p.part).pads {
             let Some(net) = d.pad_net(p.part, pad) else { continue };
             let round = pad.kind == PadKind::Tht && pad.drill.is_some_and(|(w, h)| w == h);
-            let on_top = p.layer == Layer::Top;
+            let on_top = p.face == Face::Top;
             let below = match pad.kind {
                 PadKind::Smd if test_point => !on_top,
                 PadKind::Tht if round => on_top,
@@ -107,7 +107,7 @@ pub fn both_sides(d: &Design, l: &Layout, probes: &[Probe]) -> Option<Diag> {
         return None;
     }
     let names: Vec<&str> = above.iter().map(|p| d.nets[p.net].name.as_str()).collect();
-    let on_top = |r: &PinRef| d.def(r.part).class == PartClass::TestPoint && l.placement(r.part).is_some_and(|p| p.layer == Layer::Top);
+    let on_top = |r: &PinRef| d.def(r.part).class == PartClass::TestPoint && l.placement(r.part).is_some_and(|p| p.face == Face::Top);
     let point = above.iter().find_map(|p| d.pins_on(p.net).map(|(r, _)| r).find(on_top)).map(|r| &d.parts[r.part].path);
     let help = match point {
         Some(path) => format!("`place {path} bottom` puts the test point on the solder side, where the others are"),
@@ -131,18 +131,19 @@ mod tests {
          tpa: TestPoint\n tpa.P -- A\n tpb: TestPoint\n tpb.P -- B\n board { size 40mm x 20mm; test-points none }\n}\n";
 
     /// A header at (10, 10), turned by 90°, and two test points, each with its side.
-    fn board(plug: Layer, tpa: (f64, f64), tpb: (f64, f64), points: Layer) -> (Design, Layout) {
+    fn board(plug: Face, tpa: (f64, f64), tpb: (f64, f64), points: Face) -> (Design, Layout) {
         let mut p = Project::detached();
         p.overlay.insert(p.manifest.device.hardware.clone(), BOARD.into());
         let compiled = compile(&p);
         let d = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags));
-        let at = |path: &str, (x_mm, y_mm), rot_deg, layer| Placement { part: d.part_by_path(path).unwrap(), x_mm, y_mm, rot_deg, layer };
+        let at =
+            |path: &str, (x_mm, y_mm), rot_deg, layer| Placement { part: d.part_by_path(path).unwrap(), x_mm, y_mm, rot_deg, face: layer };
         let placements = vec![at("plug", (10.0, 10.0), 90.0, plug), at("tpa", tpa, 0.0, points), at("tpb", tpb, 0.0, points)];
         (d, Layout { placements, ..Layout::default() })
     }
 
     /// Net, place and side of the contacts for it.
-    fn contacts(plug: Layer, tpa: (f64, f64), tpb: (f64, f64), points: Layer) -> Vec<(String, (f64, f64), bool)> {
+    fn contacts(plug: Face, tpa: (f64, f64), tpb: (f64, f64), points: Face) -> Vec<(String, (f64, f64), bool)> {
         let (d, l) = board(plug, tpa, tpb, points);
         let round = |v: f64| (v * 1000.0).round() / 1000.0;
         let one = |p: Probe| (d.nets[p.net].name.clone(), (round(p.at_mm.0), round(p.at_mm.1)), p.from_below);
@@ -156,24 +157,24 @@ mod tests {
         let (tpa, tpb) = ((20.0, 5.0), (25.0, 5.0));
         let ground = on("GND", 13.81, 10.0, true);
         assert_eq!(
-            contacts(Layer::Top, tpa, tpb, Layer::Bottom),
+            contacts(Face::Top, tpa, tpb, Face::Bottom),
             [ground.clone(), on("V", 6.19, 10.0, true), on("A", 20.0, 5.0, true), on("B", 25.0, 5.0, true)],
             "all from below"
         );
         assert_eq!(
-            contacts(Layer::Bottom, tpa, tpb, Layer::Top),
+            contacts(Face::Bottom, tpa, tpb, Face::Top),
             [on("GND", 13.81, 10.0, false), on("V", 6.19, 10.0, false), on("A", 20.0, 5.0, false), on("B", 25.0, 5.0, false)],
             "all from above, for there is no contact below"
         );
         // Only the upper side has a contact for B, and only the lower one for V.
         assert_eq!(
-            contacts(Layer::Top, tpa, tpb, Layer::Top),
+            contacts(Face::Top, tpa, tpb, Face::Top),
             [ground.clone(), on("V", 6.19, 10.0, true), on("A", 11.27, 10.0, true), on("B", 25.0, 5.0, false)],
             "from both sides"
         );
         // Two contacts do not fit 2 mm from each other, and A has another place.
         assert_eq!(
-            contacts(Layer::Top, tpa, (22.0, 5.0), Layer::Bottom),
+            contacts(Face::Top, tpa, (22.0, 5.0), Face::Bottom),
             [ground, on("V", 6.19, 10.0, true), on("A", 11.27, 10.0, true), on("B", 22.0, 5.0, true)],
             "too close"
         );
@@ -192,7 +193,7 @@ mod tests {
         let compiled = compile(&p);
         let d = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags));
         let part = |path: &str| d.part_by_path(path).unwrap();
-        let at = |path: &str, (x_mm, y_mm), rot_deg| Placement { part: part(path), x_mm, y_mm, rot_deg, layer: Layer::Top };
+        let at = |path: &str, (x_mm, y_mm), rot_deg| Placement { part: part(path), x_mm, y_mm, rot_deg, face: Face::Top };
         let (plug, oled) = (at("plug", (10.0, 5.0), 90.0), at("oled", (25.0, 25.0), 0.0));
         // Whichever of them comes first.
         for placements in [vec![plug, oled], vec![oled, plug]] {
@@ -207,14 +208,14 @@ mod tests {
 
     #[test]
     fn a_jig_with_two_plates_is_mentioned() {
-        let of = |plug: Layer, points: Layer| {
+        let of = |plug: Face, points: Face| {
             let (d, l) = board(plug, (20.0, 5.0), (30.0, 5.0), points);
             both_sides(&d, &l, &probes(&d, &l, &reachable(&d, &l).0, &[]))
         };
-        assert_eq!(of(Layer::Top, Layer::Bottom), None);
-        assert_eq!(of(Layer::Bottom, Layer::Top), None);
+        assert_eq!(of(Face::Top, Face::Bottom), None);
+        assert_eq!(of(Face::Bottom, Face::Top), None);
         // The header is touched from below, its fourth signal only at a test point above.
-        let note = of(Layer::Top, Layer::Top).unwrap();
+        let note = of(Face::Top, Face::Top).unwrap();
         assert!(note.code == "Q009" && note.message.ends_with("a contact on B"), "{note:?}");
         assert!(note.help.unwrap().starts_with("`place tpb bottom`"));
     }
@@ -222,9 +223,9 @@ mod tests {
     #[test]
     fn a_net_without_room_for_a_contact_is_named() {
         let of = |tpb: (f64, f64)| {
-            let (d, l) = board(Layer::Top, (20.0, 5.0), tpb, Layer::Bottom);
+            let (d, l) = board(Face::Top, (20.0, 5.0), tpb, Face::Bottom);
             let mut notes = Vec::new();
-            let nets = super::super::wires::wires(&d, &l, None, &mut notes).nets;
+            let nets = super::super::wires::wires(&d, &l, &[], &mut notes).nets;
             let nets: Vec<&str> = nets.iter().map(|n| d.nets[*n].name.as_str()).collect();
             assert_eq!(nets, ["GND", "V", "A"], "{tpb:?}: {notes:?}");
             let note = notes.into_iter().find(|n| n.code == "Q008").expect("a note about the contact");
@@ -240,7 +241,7 @@ mod tests {
         assert!(text.starts_with("no contact gets to B: the contact is right beside plug"), "{text}");
         assert!(help.starts_with("move tpb "), "{help}");
         // Those that matter most come first.
-        let (d, l) = board(Layer::Top, (20.0, 5.0), (6.19, 8.0), Layer::Bottom);
+        let (d, l) = board(Face::Top, (20.0, 5.0), (6.19, 8.0), Face::Bottom);
         let b = d.net_by_name("B").unwrap();
         let of = |first: &[NetId]| probes(&d, &l, &reachable(&d, &l).0, first).iter().any(|p| p.net == b);
         assert!(!of(&[]) && of(&[b]));

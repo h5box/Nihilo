@@ -1,0 +1,169 @@
+//! Several controllers of a real kind on one board, with firmware of their own that talks
+//! through the wires between them.
+
+mod fake;
+
+use nihilo_ir::{Design, SimReport};
+use nihilo_lang::{FirmwareSection, Project};
+use nihilo_native::{Image, RunOptions, build, run_scenario};
+use std::path::PathBuf;
+
+/// Says a letter and, whenever one comes, the letter behind it.
+const HUB: &str = r#"
+#include "board.h"
+#include "hal.h"
+int main(void) {
+    hal_uart_init(BOARD_LINK, 115200);
+    char letter = 'a';
+    for (;;) {
+        hal_uart_write(BOARD_LINK, &letter, 1);
+        int got;
+        while ((got = hal_uart_get(BOARD_LINK)) < 0) {
+        }
+        letter = (char)(got == 'z' ? 'a' : got + 1);
+    }
+}
+"#;
+const RADIO: &str = r#"
+#include "board.h"
+#include "hal.h"
+int main(void) {
+    hal_uart_init(BOARD_LINK, 115200);
+    for (;;) {
+        int got = hal_uart_get(BOARD_LINK);
+        if (got >= 0) {
+            char letter = (char)(got == 'z' ? 'a' : got + STEP);
+            hal_uart_write(BOARD_LINK, &letter, 1);
+        }
+    }
+}
+"#;
+
+/// `radio` is of the type `kind`.
+fn board(name: &str, kind: &str, wires: &str) -> Project {
+    let mut p = Project::detached();
+    p.root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
+    p.manifest.device.name = "pair".into();
+    p.manifest.device.firmware.clear();
+    // Another type whose model lies in the same file, as with sizes of one chip.
+    let mut package = p.registry.get("mcu/ch32v003").unwrap().clone();
+    let text = package.text("package.nhl").unwrap();
+    let from = text.find("part Ch32v003 {").unwrap();
+    let twin = text.replace("part Ch32v003 {", "part Twin {\n    param size resistance 1ohm");
+    let text = format!("{text}\n{}", &twin[from..]);
+    package.files.insert("package.nhl".into(), text.into_bytes().into());
+    p.registry.insert(package);
+    for (chip, text) in [("hub", HUB), ("radio", RADIO)] {
+        let file = format!("fw/{chip}.c");
+        std::fs::create_dir_all(p.root.join("fw")).unwrap();
+        std::fs::write(p.root.join(&file), text).unwrap();
+        let defines = [("STEP".to_string(), "1".to_string())].into();
+        p.manifest.firmware.insert(chip.into(), FirmwareSection { sources: vec![file], defines });
+    }
+    let hardware = format!(
+        "use mcu/ch32v003, world/bench-supply, world/terminal
+device Pair {{
+    net VDD 5V
+    net GND ground
+    hub: Ch32v003
+    hub.VDD -- VDD
+    hub.VSS -- GND
+    VDD -- c1: Cap(100nF) -- GND
+    radio: {kind}
+    radio.VDD -- VDD
+    radio.VSS -- GND
+    VDD -- c2: Cap(100nF) -- GND
+    {wires}
+    harness {{
+        power: BenchSupply
+        power.P -- VDD
+        power.N -- GND
+        x: Terminal
+        x.GND -- GND
+        x.RX -- hub.uart(link).tx
+        y: Terminal
+        y.GND -- GND
+        y.RX -- radio.uart(link).tx
+    }}
+}}
+scenario talk for 30ms {{ }}
+"
+    );
+    p.overlay.insert(p.manifest.device.hardware.clone(), hardware);
+    p
+}
+
+fn made(p: &Project) -> (Design, Image) {
+    let d = fake::compile(p);
+    let image = build(p, &d).unwrap_or_else(|e| panic!("{:#?}", e.0));
+    (d, image)
+}
+
+fn said(r: &SimReport, who: &str) -> String {
+    r.nodes[0].consoles[who].clone()
+}
+
+const CROSSED: &str = "hub.uart(link).tx -- radio.uart(link).rx\nhub.uart(link).rx -- radio.uart(link).tx";
+
+#[test]
+fn two_controllers_talk() {
+    let p = board("cores", "Ch32v003", CROSSED);
+    let (d, image) = made(&p);
+    let sc = fake::scenario(&d, "talk");
+    let options = RunOptions { waves: (0..d.nets.len()).filter(|n| d.nets[*n].name == "LINK_TX").collect(), ..RunOptions::default() };
+    let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &options).unwrap();
+    println!("{} s for {} s", r.host_seconds, sc.duration);
+    let (x, y) = (said(&r, "x"), said(&r, "y"));
+    let letters =
+        |first: u8, count: usize| (0..count).map(|i| (b'a' + (usize::from(first) + 2 * i) as u8 % 26) as char).collect::<String>();
+    assert_eq!((&x, &y), (&letters(0, x.len()), &letters(1, y.len())));
+    // Ten bits each, and never two at a time: no more than one in 86.8 us from the first start bit
+    // on. A few instructions at 48 MHz and up to half a bit until the next one begins come on top.
+    let wave = &r.nodes[0].waves[0].points;
+    let first = wave.windows(2).find(|p| p[0].1 > 2.5 && p[1].1 < 2.5).unwrap()[1].0;
+    let each = (sc.duration - first) / (x.len() + y.len()) as f64;
+    assert!((86.8e-6..86.8e-6 * 1.05).contains(&each), "{each} s for a letter");
+    let firmware = &r.nodes[0].firmware;
+    assert_eq!(firmware.iter().map(|f| d.parts[f.chip].path.as_str()).collect::<Vec<_>>(), ["hub", "radio"]);
+    assert!(firmware.iter().all(|f| f.busy > 0.5 && f.instructions > 100_000), "{firmware:?}");
+}
+
+/// Sizes of one chip share the file of their model. Each has its own functions in there.
+#[test]
+fn two_types_with_one_model() {
+    let (one, other) = (board("cores-same", "Ch32v003", CROSSED), board("cores-twin", "Twin", CROSSED));
+    let [same, twin] = [one, other].map(|p| {
+        let (d, image) = made(&p);
+        let r = fake::run(&image, &d, "talk");
+        (said(&r, "x"), said(&r, "y"))
+    });
+    assert!(twin.0.len() > 80);
+    assert_eq!(same, twin);
+}
+
+#[test]
+fn wires_that_are_not_crossed() {
+    let (d, image) =
+        made(&board("cores-straight", "Ch32v003", "hub.uart(link).tx -- radio.uart(link).tx\nhub.uart(link).rx -- radio.uart(link).rx"));
+    let r = fake::run(&image, &d, "talk");
+    // The hub still says its first letter, or the two outputs fight for the wire; nobody answers.
+    assert!(said(&r, "x").len() <= 1, "{:?}", said(&r, "x"));
+}
+
+/// What lies erased behind two images is not written as C; the names in both are still different.
+#[test]
+fn two_large_flashes() {
+    let mut p = board("cores-large", "Ch32v003", CROSSED);
+    let mut package = p.registry.get("mcu/ch32v003").unwrap().clone();
+    let text = package.text("package.nhl").unwrap();
+    let large = text.replace("flash 16KiB", "flash 1024KiB");
+    assert_ne!(text, large);
+    package.files.insert("package.nhl".into(), large.into_bytes().into());
+    p.registry.insert(package);
+    let (d, image) = made(&p);
+    let r = fake::run(&image, &d, "talk");
+    let (d, image) = made(&board("cores-small", "Ch32v003", CROSSED));
+    let small = fake::run(&image, &d, "talk");
+    assert!(said(&r, "x").len() > 80);
+    assert_eq!([said(&r, "x"), said(&r, "y")], [said(&small, "x"), said(&small, "y")]);
+}

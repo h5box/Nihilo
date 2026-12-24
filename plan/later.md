@@ -21,7 +21,24 @@ Nihilo runs on Linux with an x86-64 processor. Whoever builds machines often sit
 - A release: one archive for each system, made by a workflow when a tag is pushed, tried there by the
   workflow from unpacking to `nihilo sim` on a fresh project. The tag itself is the user's to push.
 
-## 2. What happens in the field comes back (`field`)
+## 2. A policy in the loop (`policy`)
+
+People train arms and walking machines in simulators that know bodies and nothing else: no bus that takes
+time, no supply that sags, no firmware that limits a current. Ours knows these. Let policies meet them.
+
+- The simulated machine as an environment of Gymnasium: a small Python package without anything compiled that
+  speaks to `nihilo sim --live` or steps the simulation as fast as it goes. Observations and actions go over the real
+  wires of the machine: packets on its bus, its firmware, its latency. The same script moves the real one.
+- `reset` from a snapshot in milliseconds, many copies side by side, the same seed gives the same run; what is drawn
+  anew each time comes from the tolerances of the parts: friction, inertia, resistances, latency, supply.
+- What an episode tells beside the reward: current, heat, voltage at each joint, lost packets, every limit
+  that the firmware put in the way. That is what such a policy fails at later, on the table.
+- Proof with machine A: a published LeRobot policy or a plain controller that reaches a point in MuJoCo is run
+  against both; the report says what the electronics change, and by how much. Speed is measured, whatever it is.
+- `nihilo fit <record>`: parameters of friction, inertia, resistance and delay from a record of a real machine, with
+  their uncertainty. Tried on records of a simulated one whose parameters are hidden.
+
+## 3. What happens in the field comes back (`field`)
 
 Section 1.4 of CHARTER.md, the part of it that nothing does yet.
 
@@ -38,7 +55,7 @@ Section 1.4 of CHARTER.md, the part of it that nothing does yet.
   the right part. Ten defects, five of them of machine B.
 - The scenario stays in the project as a test: what happened once is checked for ever.
 
-## 3. The way in (`shell`)
+## 4. The way in (`shell`)
 
 - `nihilo init --from <name>`: templates that build and pass at once, taken from the examples: battery sensor,
   bus servo controller, motor joint, machine of several units. Each holds an AGENTS.md that is right for it.
@@ -49,6 +66,13 @@ Section 1.4 of CHARTER.md, the part of it that nothing does yet.
 - The page of the finished device shows a machine moving: bodies, joints, torques over time, beside the
   boards; read only like all of it.
 
-## 4. Radio (`network`)
+## 5. More Arm chips (`chips`)
+
+When the STM32 of the plan run and pass the suite of driver tests: those that others build robots with. First
+STM32F405 (Cortex-M4F, common in published motor controllers), then STM32H743 (M7), RP2350 (two M33 and
+programmable pins). Each the way of the first ones: pins from the data of the maker, model, drivers, QEMU or the
+example programs of the maker as judge. One that is whole is worth more than three that begin.
+
+## 6. Radio (`network`)
 
 After the ESP32-C3 is done, see `esp32.md`, number 5.

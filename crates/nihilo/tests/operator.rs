@@ -21,7 +21,7 @@ fn here(path: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
 }
 
-fn node() -> (Project, Design, Option<Firmware>) {
+fn node() -> (Project, Design, Vec<Firmware>) {
     let p = Project::load(&here("../nihilo-lab/tests/plan/node")).unwrap();
     let c = compile(&p);
     let d = c.design.unwrap_or_else(|| panic!("{:?}", c.diags));
@@ -30,7 +30,7 @@ fn node() -> (Project, Design, Option<Firmware>) {
 }
 
 /// What the person at the jig gets to see of one board, up to the step it fails.
-fn board(p: &Project, d: &Design, f: Option<&Firmware>, plan: &TestPlan, fault: Option<Fault>, name: &str) -> Value {
+fn board(p: &Project, d: &Design, f: &[Firmware], plan: &TestPlan, fault: Option<Fault>, name: &str) -> Value {
     let design = fault.map_or_else(|| d.clone(), |f| faults::damaged(d, f));
     let stand = Stand::new(p, &design, plan.serial, f).unwrap();
     let mut bench = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
@@ -62,7 +62,7 @@ fn shown(action: &TestAction, r: &Reading) -> Value {
 }
 
 /// The good board, and for each step that finds something the first board it finds.
-fn boards(p: &Project, d: &Design, f: Option<&Firmware>, plan: &TestPlan, sheet: &Value) -> Vec<Value> {
+fn boards(p: &Project, d: &Design, f: &[Firmware], plan: &TestPlan, sheet: &Value) -> Vec<Value> {
     let mut all = vec![board(p, d, f, plan, None, "a good board")];
     let mut seen = Vec::new();
     for known in sheet["faults"].as_array().unwrap() {
@@ -88,7 +88,7 @@ fn an_operator_at_the_jig() {
     let sheet: Value = serde_json::from_str(&text).unwrap();
     let plan: TestPlan = serde_json::from_str(&text).unwrap();
     let (p, d, f) = node();
-    let boards = boards(&p, &d, f.as_ref(), &plan, &sheet);
+    let boards = boards(&p, &d, &f, &plan, &sheet);
     assert!(boards.len() > 4, "only {} boards", boards.len());
     assert_eq!(boards[0]["step"], Value::Null, "a good board fails: the stored plan is out of date");
 
@@ -124,17 +124,17 @@ fn parts_of_the_script() {
 fn write_the_plan() {
     let (p, d, f) = node();
     let mut placements = Vec::new();
-    for layer in Layer::ALL {
+    for layer in Face::ALL {
         let (mut x, mut y, mut high) = (1.0, 1.0, 0.0f64);
-        for (part, _) in d.real_parts().filter(|(id, _)| d.is_below(*id) == (layer == Layer::Bottom)) {
+        for (part, _) in d.real_parts().filter(|(id, _)| d.is_below(*id) == (layer == Face::Bottom)) {
             let c = d.footprint(part).courtyard;
             // The contacts of a jig need 2.4 mm from middle to middle.
             let air = if d.def(part).class == PartClass::TestPoint { 0.5 } else { 0.1 };
             if x + c.width() > d.board.width_mm {
                 (x, y, high) = (1.0, y + high, 0.0);
             }
-            let left = if layer == Layer::Bottom { c.x1 } else { -c.x0 };
-            placements.push(Placement { part, x_mm: x + left, y_mm: y - c.y0, rot_deg: 0.0, layer });
+            let left = if layer == Face::Bottom { c.x1 } else { -c.x0 };
+            placements.push(Placement { part, x_mm: x + left, y_mm: y - c.y0, rot_deg: 0.0, face: layer });
             x += c.width() + air;
             high = high.max(c.height() + air);
         }
@@ -143,8 +143,8 @@ fn write_the_plan() {
     let l = Layout { placements, ..Layout::default() };
     let mut say = |_: &str| {};
     let mut w = Watch { progress: &mut say, cancel: &AtomicBool::new(false) };
-    let plan = test_plan(&p, &d, &l, f.as_ref(), &mut w).unwrap();
-    let c = coverage(&p, &d, &l, &plan, f.as_ref(), &mut w).unwrap();
+    let plan = test_plan(&p, &d, &l, &f, &mut w).unwrap();
+    let c = coverage(&p, &d, &l, &plan, &f, &mut w).unwrap();
     let text = serde_json::to_string_pretty(&sheet(&d, &l, &plan, &c)).unwrap();
     std::fs::write(here("tests/operator/plan.json"), text + "\n").unwrap();
 }

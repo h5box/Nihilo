@@ -7,7 +7,7 @@ use nihilo_geom::exact::{self, Area, polygon, rounded_rect};
 use nihilo_geom::plug;
 pub use nihilo_geom::plug::{Way, local};
 use nihilo_geom::{Point, Rect, TOLERANCE_MM, contains, edges, grow};
-use nihilo_ir::{BoardHole, Body, Design, Diag, Diags, Layer, Layout, Opening, OpeningKind, PartId, Placement, Polygon, Side};
+use nihilo_ir::{BoardHole, Body, Design, Diag, Diags, Face, Layout, Opening, OpeningKind, PartId, Placement, Polygon, Side};
 
 /// The next tenth of a millimetre, and never none: what is too much by a hair is
 /// too much.
@@ -278,7 +278,7 @@ pub fn meets(s: &Solid, b: &Block) -> Option<Point> {
 
 impl Item<'_> {
     pub fn is_below(&self) -> bool {
-        self.at.layer == Layer::Bottom
+        self.at.face == Face::Bottom
     }
 
     pub fn path(&self) -> &str {

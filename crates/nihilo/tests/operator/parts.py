@@ -5,6 +5,7 @@ come in pieces, lists that a spreadsheet has saved in its own way.
 """
 
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
@@ -326,6 +327,32 @@ class Parts(unittest.TestCase):
         self.assertIn("  - J2 (link): P1, P4\n", reminded([link]))
         self.assertNotIn("both ways", reminded([link]))
         self.assertIn("Into J1 (usb.j) both ways round", reminded([link, usb]))
+
+    def test_one_firmware_for_each_controller(self):
+        os.makedirs(os.path.join(self.folder.name, "firmware"))
+        test = os.path.join(self.folder.name, "test")
+        os.makedirs(test)
+        steps = []
+        for chip, tool in (("hub", None), ("radio", "other --chip radio {image}")):
+            image = "firmware/%s.bin" % chip
+            with open(os.path.join(self.folder.name, image), "wb") as f:
+                f.write(chip.encode())
+            steps.append({"action": {"do": "flash", "net": 0, "image": image, "sha256": hashlib.sha256(chip.encode()).hexdigest()}})
+            if tool:
+                steps[-1]["action"]["tool"] = tool
+        text = {"format": script.FORMAT, "steps": steps, "nets": ["SWIO"], "probes": [], "ground": 0, "tool": "wlink flash {image}"}
+        with open(os.path.join(test, "plan.json"), "w") as f:
+            json.dump(text, f)
+        plan = script.Plan(test)
+        self.assertEqual([os.path.basename(plan.images[a["image"]]) for a in plan.actions], ["hub.bin", "radio.bin"])
+        # A station remembers a tool of its own for the chip that needs another.
+        self.assertEqual(plan.command(plan.actions[0]), ("wlink flash {image}", "flash"))
+        self.assertEqual(plan.command(plan.actions[1]), ("other --chip radio {image}", "flash other"))
+        # Swapped files are noticed.
+        with open(plan.images["firmware/radio.bin"], "wb") as f:
+            f.write(b"hub")
+        with self.assertRaises(script.Problem):
+            script.Plan(test)
 
 
 if __name__ == "__main__":

@@ -39,7 +39,7 @@ pub fn cases(d: &Design, faults: &[Fault]) -> Vec<Case> {
 /// Everything it takes to try the candidates on faulty boards, and what came of it.
 pub struct Shop<'a> {
     pub p: &'a Project,
-    pub f: Option<&'a Firmware>,
+    pub f: &'a [Firmware],
     pub serial: Option<SerialPort>,
     pub all: &'a [Candidate],
     pub faults: &'a [Fault],

@@ -29,7 +29,7 @@ const ODD: f64 = 0.6;
 
 struct Label {
     text: String,
-    layer: Layer,
+    layer: Face,
     worth: f64,
     /// Where it can stand, the best one first.
     choices: Vec<Choice>,
@@ -57,13 +57,13 @@ pub struct Letters {
 
 /// The texts of a finished layout.
 pub fn letters(d: &Design, l: &Layout) -> Letters {
-    let sides = Layer::ALL.map(|layer| Side::new(d, l, layer));
+    let sides = Face::ALL.map(|layer| Side::new(d, l, layer));
     let mut labels = texts(d, l, &sides);
     labels.extend(designators(d, l, &sides, labels.len()));
     let chosen = assign(&labels);
     let print = |(l, c): (&Label, Option<usize>)| {
         let c = &l.choices[c?];
-        Some(SilkText { text: l.text.clone(), layer: l.layer, x_mm: c.at.0, y_mm: c.at.1, rot_deg: c.rot_deg })
+        Some(SilkText { text: l.text.clone(), face: l.layer, x_mm: c.at.0, y_mm: c.at.1, rot_deg: c.rot_deg })
     };
     let nowhere = labels.iter().zip(&chosen).filter(|(l, c)| l.worth > WORTH[2] && c.is_none()).count();
     let lost = nowhere + d.board.texts.iter().filter(|t| is_lost(d, t, &sides)).count();
@@ -90,7 +90,7 @@ fn size(text: &str, rules: &DesignRules) -> ((f64, f64), f64) {
 /// The room of a text whose capital letters are centred there.
 fn there(d: &Design, text: &str, at: (f64, f64), rot_deg: f64) -> Text<'static> {
     let (size, above) = size(text, &d.board.rules);
-    let (dx, dy) = Placement { part: 0, x_mm: 0.0, y_mm: 0.0, rot_deg, layer: Layer::Top }.apply((0.0, above));
+    let (dx, dy) = Placement { part: 0, x_mm: 0.0, y_mm: 0.0, rot_deg, face: Face::Top }.apply((0.0, above));
     Text::turned((at.0 + dx, at.1 + dy), size, rot_deg)
 }
 
@@ -105,7 +105,7 @@ fn is_lost(d: &Design, t: &BoardText, sides: &[Side; 2]) -> bool {
 /// Texts of the source.
 fn texts(d: &Design, l: &Layout, sides: &[Side; 2]) -> Vec<Label> {
     let one = |t: &BoardText| {
-        let layer = surface::text_layer(d, l, t);
+        let layer = surface::text_face(d, l, t);
         let mut label = Label { text: t.text.clone(), layer, worth: WORTH[0], choices: Vec::new(), home: (0.0, 0.0), row: Vec::new() };
         match t.place {
             TextPlace::At { x_mm, y_mm, rot_deg } => {
@@ -118,7 +118,7 @@ fn texts(d: &Design, l: &Layout, sides: &[Side; 2]) -> Vec<Label> {
                 let names = if pads.is_empty() { Names::Part(part) } else { Names::Pads(part, &pads) };
                 let spots = |size: (f64, f64)| match &pads[..] {
                     [] => {
-                        let plan = sides[at.layer.index()].plan(part).expect("the part is on this side");
+                        let plan = sides[at.face.index()].plan(part).expect("the part is on this side");
                         along((plan.min, plan.max), size, GAP_MM)
                     }
                     _ => pads.iter().flat_map(|i| field(middle(d, at, *i), size, REACH_MM)).collect(),
@@ -130,10 +130,10 @@ fn texts(d: &Design, l: &Layout, sides: &[Side; 2]) -> Vec<Label> {
     };
     let mut labels: Vec<Label> = d.board.texts.iter().map(one).collect();
     let at_pins = |t: &BoardText| match t.place {
-        TextPlace::Near { part, pin: Some(_) } => Some((part, surface::text_layer(d, l, t))),
+        TextPlace::Near { part, pin: Some(_) } => Some((part, surface::text_face(d, l, t))),
         _ => None,
     };
-    for (part, layer) in d.board.texts.iter().filter_map(at_pins).collect::<BTreeSet<(PartId, Layer)>>() {
+    for (part, layer) in d.board.texts.iter().filter_map(at_pins).collect::<BTreeSet<(PartId, Face)>>() {
         if let Some(at) = l.placement(part) {
             line_up(d, at, layer, sides, &mut labels);
         }
@@ -153,12 +153,12 @@ fn middle(d: &Design, at: &Placement, pad: usize) -> (f64, f64) {
 
 /// Gives the names of several pins of a part on one side of the board a common side, distance and
 /// direction, if there is one where all can be printed.
-fn line_up(d: &Design, at: &Placement, layer: Layer, sides: &[Side; 2], labels: &mut [Label]) {
+fn line_up(d: &Design, at: &Placement, layer: Face, sides: &[Side; 2], labels: &mut [Label]) {
     /// Of [`beside`].
     const WAYS: usize = 8;
     const STEP: f64 = 0.1;
     const STEPS: usize = 20;
-    let plan = sides[at.layer.index()].plan(at.part).expect("the part is on this side");
+    let plan = sides[at.face.index()].plan(at.part).expect("the part is on this side");
     let named = |t: &BoardText| match t.place {
         TextPlace::Near { part, pin: Some(pin) } if part == at.part => Some(pads_of(d, PinRef { part, pin })),
         _ => None,
@@ -200,10 +200,10 @@ fn designators(d: &Design, l: &Layout, sides: &[Side; 2], first: usize) -> Vec<L
     let rows = rows(d, &l.placements);
     let one = |(k, p): (usize, &Placement)| {
         let part = &d.parts[p.part];
-        let side = &sides[p.layer.index()];
+        let side = &sides[p.face.index()];
         let plan = side.plan(p.part).expect("the part is on this side");
         let around = |b: Rect| move |size: (f64, f64)| along((b.min, b.max), size, GAP_MM);
-        let print = |under: bool| Print { text: &part.refdes, layer: p.layer, names: Names::Part(p.part), under };
+        let print = |under: bool| Print { text: &part.refdes, layer: p.face, names: Names::Part(p.part), under };
         let worth = if part.source.by_hand { WORTH[1] } else { WORTH[2] };
         let mut choices = choices(d, side, &print(false), around(plan));
         if choices.is_empty() && part.source.by_hand {
@@ -213,7 +213,7 @@ fn designators(d: &Design, l: &Layout, sides: &[Side; 2], first: usize) -> Vec<L
         }
         let home = ((plan.min.0 + plan.max.0) / 2.0, (plan.min.1 + plan.max.1) / 2.0);
         let row = rows[k].iter().map(|n| first + n).collect();
-        Label { text: part.refdes.clone(), layer: p.layer, worth, choices, home, row }
+        Label { text: part.refdes.clone(), layer: p.face, worth, choices, home, row }
     };
     l.placements.iter().enumerate().map(one).collect()
 }
@@ -223,7 +223,7 @@ fn rows(d: &Design, all: &[Placement]) -> Vec<Vec<usize>> {
     /// Farther apart nobody sees a row.
     const FAR_MM: f64 = 15.0;
     const EXACT_MM: f64 = 0.01;
-    let kind = |p: &Placement| (d.parts[p.part].def, d.parts[p.part].footprint, p.layer);
+    let kind = |p: &Placement| (d.parts[p.part].def, d.parts[p.part].footprint, p.face);
     let next = |p: &Placement, (x, y): (f64, f64)| {
         let ahead = |q: &Placement| {
             let (dx, dy) = (q.x_mm - p.x_mm, q.y_mm - p.y_mm);
@@ -242,7 +242,7 @@ fn rows(d: &Design, all: &[Placement]) -> Vec<Vec<usize>> {
 pub fn names_pin(
     d: &Design,
     at: &Placement,
-    layer: Layer,
+    layer: Face,
     pads: &[usize],
     text: &str,
     spots: impl Fn((f64, f64)) -> Vec<Spot>,
@@ -256,7 +256,7 @@ pub fn names_pin(
 /// A text that looks for a place.
 struct Print<'a> {
     text: &'a str,
-    layer: Layer,
+    layer: Face,
     names: Names<'a>,
     /// It may stand below the body of its part.
     under: bool,
@@ -270,12 +270,12 @@ fn choices(d: &Design, side: &Side, p: &Print, spots: impl Fn((f64, f64)) -> Vec
     // with a tail are off the middle of the capitals.
     let laid = |upright: bool| match (upright, p.layer) {
         (false, _) => (0.0, (0.0, -above)),
-        (true, Layer::Top) => (90.0, (above, 0.0)),
-        (true, Layer::Bottom) => (-90.0, (-above, 0.0)),
+        (true, Face::Top) => (90.0, (above, 0.0)),
+        (true, Face::Bottom) => (-90.0, (-above, 0.0)),
     };
     let strokes = [false, true].map(|upright| {
         let (rot_deg, (x_mm, y_mm)) = laid(upright);
-        surface::letters(&SilkText { text: p.text.into(), layer: p.layer, x_mm, y_mm, rot_deg }, &d.board.rules)
+        surface::letters(&SilkText { text: p.text.into(), face: p.layer, x_mm, y_mm, rot_deg }, &d.board.rules)
     });
     let one = |s: &Spot| {
         let round = |v: f64| (v * 100.0).round() / 100.0;
