@@ -574,6 +574,7 @@ impl Whole {
         match &mut check {
             Expectation::Received { part, .. }
             | Expectation::NotReceived { part, .. }
+            | Expectation::Fault { part, .. }
             | Expectation::Amps { part, .. }
             | Expectation::Lit { part, .. }
             | Expectation::LitThroughout { part, .. }
