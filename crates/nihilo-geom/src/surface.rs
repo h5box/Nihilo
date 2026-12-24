@@ -19,11 +19,12 @@ pub struct Opening {
     pub origin: Origin,
 }
 
-/// Openings of the solder mask on one side. Vias stay covered.
+/// Openings of the solder mask on one side. Vias stay covered; those of a pad open into it
+/// and are covered on the other side.
 pub fn openings(d: &Design, l: &Layout, face: Face) -> Vec<Opening> {
     let mut out = Vec::new();
     for p in &l.placements {
-        for (i, pad) in d.footprint(p.part).pads.iter().enumerate() {
+        for (i, pad) in d.footprint(p.part).pads.iter().enumerate().filter(|(_, pad)| pad.kind != PadKind::Via) {
             let shape = if p.pad_faces(pad).contains(&face) {
                 Some(place::pad(p, pad).grown(d.board.rules.mask_margin_mm))
             } else {
@@ -43,9 +44,13 @@ pub fn openings(d: &Design, l: &Layout, face: Face) -> Vec<Opening> {
 pub fn paste(d: &Design, l: &Layout, face: Face) -> Vec<Opening> {
     let mut out = Vec::new();
     for p in l.placements.iter().filter(|p| p.face == face) {
-        for (i, pad) in d.footprint(p.part).pads.iter().enumerate().filter(|(_, pad)| pad.paste) {
+        let fp = d.footprint(p.part);
+        for (i, pad) in fp.pads.iter().enumerate().filter(|(_, pad)| pad.paste) {
             out.push(Opening { shape: place::pad(p, pad), origin: Origin::Pad(p.part, i) });
         }
+        out.extend(
+            fp.windows.iter().enumerate().map(|(i, w)| Opening { shape: place::rect(p, &w.area), origin: Origin::Window(p.part, i) }),
+        );
     }
     out
 }
@@ -137,7 +142,7 @@ pub fn text_face(d: &Design, l: &Layout, t: &BoardText) -> Face {
 /// The side for the name of a pin whose part is on this one.
 pub fn pin_face(d: &Design, pin: PinRef, part: Face) -> Face {
     let own = |pad: &&Pad| d.pad_pin(pin.part, pad) == Some(pin);
-    let through = d.footprint(pin.part).pads.iter().filter(own).any(|pad| pad.kind != PadKind::Smd);
+    let through = d.footprint(pin.part).pads.iter().filter(own).any(|pad| pad.kind == PadKind::Tht);
     if through { Face::Top } else { part }
 }
 

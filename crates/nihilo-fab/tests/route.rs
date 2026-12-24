@@ -294,6 +294,24 @@ fn pads_that_lie_on_each_other_are_connected() {
     assert!(l.tracks.iter().all(|t| t.net != supply), "{:?}", l.tracks);
 }
 
+/// Pads below a case: their holes are the way to the area on the other side, and the router
+/// adds none of its own there.
+#[test]
+fn heat_goes_through_the_board() {
+    let dir = fresh("route-cooled");
+    for (k, place) in ["", "place q bottom"].into_iter().enumerate() {
+        let d = boards::device(&include_str!("cooled.nhl").replace("PLACE", place));
+        let p = (1..20).find_map(|seed| placed(&d, seed, Turns::Quarter, 100_000)).expect("room for a few parts");
+        let l = routed(&format!("cooled{k}"), &d, p, 1);
+        assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
+        let found = nihilo_fab::drc(&d, &l);
+        // The router alone prints no designators.
+        assert!(found.0.iter().all(|f| f.code == "F021"), "{found:#?}");
+        std::fs::write(dir.join(format!("cooled{k}.json")), paper::numbers(&d, &l).to_string()).unwrap();
+    }
+    ask_kicad(&dir);
+}
+
 /// The boards of the campaign: from roomy to more than full.
 fn wanted(seed: u64) -> Wanted {
     let i = seed as usize;

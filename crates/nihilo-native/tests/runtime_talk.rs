@@ -495,6 +495,9 @@ fn a_shaft_adds_up_what_hangs_on_it() {
     let speed = |n: &str| heard[n][0].split(' ').nth(3).unwrap().parse::<f64>().unwrap();
     close(speed("m"), 0.08 / 0.004 * 0.01, 1e-9);
     close(speed("n"), 0.08 / 0.004 * 0.01, 1e-9);
+    // Each can ask what the other does.
+    assert!(heard["m"][0].contains("others 0.05 0.003"), "{heard:?}");
+    assert!(heard["n"][0].contains("others 0.03 0.001"), "{heard:?}");
 }
 
 /// 5 V through 100 ohm into 10 ohm, a coil of 1 H with 100 ohm and a diode, all side by side.

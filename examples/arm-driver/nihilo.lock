@@ -1,0 +1,128 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages.arm-bench]
+version = "1.0.0"
+sha256 = "fd02897bd1337a0d7ac76690d36e8b2e2fbe6e06d9ab414f81ce244cf9d9e8bc"
+
+[packages."connector/amass"]
+version = "1.0.0"
+sha256 = "204221ac01b3a620150ccf63b7beb12b6721975912be18a9164674cbcf038714"
+
+[packages."connector/jst-xh"]
+version = "1.0.0"
+sha256 = "c9e5d816056f9d739283a3af892423046caaa5090fdcd1b166569b154dfcd03d"
+
+[packages."connector/spox"]
+version = "1.0.0"
+sha256 = "5af297a2c7cf1d770e6ff73a8e8da54925dbc6fd924fc7ec54f7ebe9e21bab73"
+
+[packages."connector/usb-c"]
+version = "1.0.0"
+sha256 = "066c9652077f66ef5cf0d8cada0712288b3c5004aff1e6114d8a8f876b159b62"
+
+[packages."diode/1n4148w"]
+version = "1.0.0"
+sha256 = "5f314117c23836fa53e88a5808461ee9e54bc3df6b3d3a1639ea0ba14c6d9433"
+
+[packages."diode/b5819w"]
+version = "1.0.0"
+sha256 = "4eda251c7cea6e5d71d81aa395cdc3a94f9cae6a195f9174af97474f1097ad61"
+
+[packages."diode/esd5z5v0"]
+version = "1.0.0"
+sha256 = "dbb0426d079038384d9b538e5975713b3ff3487aff7eea3790623c8d7b7a4df8"
+
+[packages."diode/smbj"]
+version = "1.0.0"
+sha256 = "4580b39d9fa4054b0b27ea8f2188c4c46b2dc22965e4019c94ce9d73a8cf7d51"
+
+[packages."diode/smf5v0a"]
+version = "1.0.0"
+sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
+
+[packages."firmware/sts-servo"]
+version = "1.0.0"
+sha256 = "23242211075c74a44f74b9e44f7d971befb1869f6ab31e57c4e3317b545281fb"
+
+[packages."led/indicator"]
+version = "1.0.0"
+sha256 = "4f077223952c0b8e149126aa7cdd2e49492f607427277703699fe7034759b552"
+
+[packages."logic/gate"]
+version = "1.0.0"
+sha256 = "092e49c346bb87d7a96228a03889b6b5de77dbf2f65bca81f3a5388318c50201"
+
+[packages."mcu/esp32c3"]
+version = "1.0.0"
+sha256 = "d01f1f2787ee6bea8518acd49ec6a7ffa1493869f10ba0eb1a7516bb6e055c40"
+
+[packages."model/regmap"]
+version = "1.0.0"
+sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
+
+[packages."monitor/ina226"]
+version = "1.0.0"
+sha256 = "921651af27bae63e145c324b2f27d788e09c9226770225c05923fb1e306082d7"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "b070c255da05d61d2d408b6558abbd4b651c5f479367a2bd4d07e484413cb4ba"
+
+[packages."passive/electrolytic"]
+version = "1.0.0"
+sha256 = "d1ea7774b5bf1c90e4fa6300ea50fb26db9e3263adcd20908eae5fd29e59a59a"
+
+[packages."passive/shunt"]
+version = "1.0.0"
+sha256 = "2dbce187d2e67411337786b3e9468ad589bcdae8c6839efaf2b0979fb845aad8"
+
+[packages."power/ap2112k"]
+version = "1.0.0"
+sha256 = "9eb85c169ca38ff1128770a0b754ad2c1acc2c0a4781f7d6ec22c36c6db602ff"
+
+[packages."power/l78m05"]
+version = "1.0.0"
+sha256 = "51dd2dbd1faf717d4fc862b6ffdb8ad9f8399112ff0deb54f709efdbe08209da"
+
+[packages."power/lm74502"]
+version = "1.0.0"
+sha256 = "3dcc32b1900d5d2da76f37790659e0f636d434d2c945ea54b80f53a0d1d0a052"
+
+[packages."servo/sts3215"]
+version = "1.0.0"
+sha256 = "d10b064c7762728dac2da2f01ae00467c51c5096854ce321454093e5e9ca8d2a"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "3ec13c5f003db5358beaed11367d49d1caac7f25c1a9affbe2356266c573eed6"
+
+[packages."transistor/mosfet"]
+version = "1.0.0"
+sha256 = "8a643d3b4e6b3343838a0cd505d87686c89a2fc12d9233854858b5b163ef5e5c"
+
+[packages."world/bench-load"]
+version = "1.0.0"
+sha256 = "8a0b8cbe56ecb19e3986af88a8d3143f46c36914fd490a88b0eda640e670d439"
+
+[packages."world/computer"]
+version = "1.0.0"
+sha256 = "88e4b82563ce9d6548c11aa34da581b1b1bdf7c1dbf765778efde3544681670f"
+
+[packages."world/so101"]
+version = "1.0.0"
+sha256 = "d8977457bd4860d4172238c48a167c60a93cf6b125b6d4450ec668757f08cd1b"
+
+[packages."world/usb-host"]
+version = "1.0.0"
+sha256 = "ab40c0474633f7072c6b3c831d353178817ace034d590792f5f49c499f2c38b3"
+
+[pins]
+"mcu.allowed" = ["IO6"]
+"mcu.bus" = ["IO21", "IO20"]
+"mcu.button" = ["IO1"]
+"mcu.closed" = ["IO4"]
+"mcu.computer" = ["IO19", "IO18"]
+"mcu.sends" = ["IO7"]
+"mcu.sense" = ["IO10", "IO3"]
+"mcu.status" = ["IO0"]
+"mcu.supply" = ["IO5"]

@@ -303,6 +303,12 @@ void nh_inertia(nh_part *p, int pin, double kgm2);
 void nh_friction(nh_part *p, int pin, double dry, double viscous);
 /* It cannot turn further than this. Whatever runs into a stop stays there without a bounce. */
 void nh_stops(nh_part *p, int pin, double lowest, double highest);
+/* What all others on this shaft have said last. For a gear, which loses a share of what it passes
+ * on, and for a servo that is asked what it would do. Their friction still comes on top. */
+typedef struct nh_shaft_load {
+    double torque, inertia;
+} nh_shaft_load;
+nh_shaft_load nh_on_shaft(nh_part *p, int pin);
 
 /* Current through one of this part's own circuit elements, from its first terminal to its second,
  * of a transistor from drain to source, of a regulator out of its output. `element` is

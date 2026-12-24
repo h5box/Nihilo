@@ -311,7 +311,7 @@ impl Tables<'_, '_> {
         for (i, x) in p.pins.iter().enumerate() {
             let q = p.pin_def(x.r);
             let part = &p.design.parts[x.r.part];
-            let virt = p.design.def(x.r.part).is_virtual();
+            let virt = !p.design.def(x.r.part).on_board();
             let home = p.home(x.net).map(|(k, _)| k);
             let cell = has_cell(q) && home.is_some();
             let place = |n: usize| if let (true, Some(k)) = (cell, home) { p.position(k, n) } else { 0 };

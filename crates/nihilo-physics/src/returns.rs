@@ -3,7 +3,7 @@
 
 use crate::sheet::{Adjacent, Lattice, Sheet};
 use nihilo_geom::{Point, Rect, copper, place, point_segment};
-use nihilo_ir::{Design, Face, Layout, NetId, PadKind, PinKind, PinRef};
+use nihilo_ir::{Design, Face, Layout, NetId, PinKind, PinRef};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -121,7 +121,7 @@ impl<'a> Returns<'a> {
         let own = self.d.footprint(r.part).pads.iter().filter(|p| self.d.pad_pin(r.part, p) == Some(r));
         own.map(|pad| {
             let b = place::pad(at, pad).bounds();
-            let through = pad.kind == PadKind::Tht;
+            let through = pad.kind.is_plated();
             let on = Face::ALL.map(|layer| through || at.pad_faces(pad).contains(&layer));
             (on, ((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0))
         })

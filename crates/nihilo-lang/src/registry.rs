@@ -129,6 +129,23 @@ impl Registry {
         // The nearest package above a file, as everywhere.
         has(package, name).or_else(|| name.rmatch_indices('/').find_map(|(i, _)| has(&name[..i], &name[i + 1..])))
     }
+    /// A file and what it includes in turn, of its package by the name there and of
+    /// others by the full one: `#include "model/regmap/regmap.h"`. What is nowhere is left out.
+    pub fn with_includes<'a>(&'a self, package: &'a Package, file: &str) -> Vec<(&'a Package, String)> {
+        let mut files = vec![(package, file.to_string())];
+        let mut at = 0;
+        while let Some((of, file)) = files.get(at).cloned() {
+            at += 1;
+            for line in of.text(&file).unwrap_or_default().lines() {
+                let name = line.trim_start().strip_prefix("#include").and_then(|l| l.split('"').nth(1));
+                let Some((of, name)) = name.and_then(|n| self.file(&of.path, n)) else { continue };
+                if !files.iter().any(|(p, f)| p.path == of.path && f == name) {
+                    files.push((of, name.to_string()));
+                }
+            }
+        }
+        files
+    }
     pub fn paths(&self) -> impl Iterator<Item = &str> {
         self.packages.keys().map(String::as_str)
     }

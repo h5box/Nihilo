@@ -47,7 +47,18 @@ impl Rig {
         assert_eq!(behavior.kind, BehaviorKind::Device);
         let package = self.project.registry.get(&def.package).unwrap();
         let mut files = [owned(HEADERS), owned(BENCH)].concat();
-        files.push((behavior.file.clone(), package.text(&behavior.file).unwrap().into()));
+        for (from, name) in self.project.registry.with_includes(package, &behavior.file) {
+            let shown = if from.path == package.path { name.clone() } else { format!("{}/{name}", from.path) };
+            files.push((shown, from.text(&name).unwrap().into()));
+        }
+        // What a shared header includes by a name that is not its own package's.
+        files.extend(
+            package
+                .files
+                .iter()
+                .filter(|(name, _)| name.ends_with(".csv"))
+                .map(|(name, _)| (name.clone(), package.text(name).unwrap().into())),
+        );
         files.push(("names.h".into(), model_header(&self.design, part)));
         files
     }
@@ -154,6 +165,28 @@ fn button() {
 }
 
 #[test]
+fn relays() {
+    check("strong", "relay.c", include_str!("models/relay.c"));
+    check("small", "relay.c", &["#define CHANGES_OVER\n", include_str!("models/relay.c")].concat());
+    fuzz("strong", 1, 10, 1000);
+    fuzz("small", 1, 10, 1000);
+}
+
+#[test]
+fn slide_switch() {
+    check("slide", "slide.c", include_str!("models/slide.c"));
+    fuzz("slide", 1, 10, 1000);
+}
+
+#[test]
+fn encoder() {
+    let driver = ["encoder_drv.c", "encoder_drv.h"];
+    let hal = |rig: &Rig, part| rig.driver(part, &driver).into_iter().filter(|(n, _)| !n.starts_with("bus.")).collect();
+    check_with("knob", "encoder.c", include_str!("models/encoder.c"), hal);
+    fuzz("knob", 1, 10, 1000);
+}
+
+#[test]
 fn buffer() {
     check("shift", "buffer.c", include_str!("models/buffer.c"));
     fuzz("shift", 1, 10, 1000);
@@ -175,6 +208,90 @@ fn usb_host() {
 fn sht40() {
     check("env", "sht40.c", include_str!("models/sht40.c"));
     fuzz("env", 1, 10, 1000);
+}
+
+#[test]
+fn tmp117() {
+    check("body", "tmp117.c", include_str!("models/tmp117.c"));
+    fuzz("body", 1, 10, 1000);
+}
+
+#[test]
+fn tmp117_driver() {
+    let driver = ["tmp117_drv.c", "tmp117_drv.h"];
+    check_with("body", "tmp117_drv.c", include_str!("models/tmp117_drv.c"), |rig, part| rig.driver(part, &driver));
+}
+
+/// One of the drivers that ask a sensor for one number.
+fn check_reading(part: &str, driver: &str) {
+    let program = format!("#define DRIVER_{}\n{}", driver.to_uppercase(), include_str!("models/read_drv.c"));
+    let files = [format!("{driver}_drv.c"), format!("{driver}_drv.h")];
+    let files = [files[0].as_str(), files[1].as_str()];
+    check_with(part, "read_drv.c", &program, |rig, part| rig.driver(part, &files));
+}
+
+#[test]
+fn tmp112() {
+    let program = include_str!("models/tmp112.c");
+    check("board", "tmp112.c", program);
+    check("coarse", "tmp112.c", &format!("#define COARSE\n{program}"));
+    fuzz("board", 1, 10, 1000);
+}
+
+#[test]
+fn bme280() {
+    check("weather", "bme280.c", include_str!("models/bme280.c"));
+    fuzz("weather", 1, 10, 1000);
+}
+
+#[test]
+fn bme280_driver() {
+    let driver = ["bme280_drv.c", "bme280_drv.h"];
+    check_with("weather", "bme280_drv.c", include_str!("models/bme280_drv.c"), |rig, part| rig.driver(part, &driver));
+}
+
+#[test]
+fn bmp581() {
+    check("baro", "bmp581.c", include_str!("models/bmp581.c"));
+    fuzz("baro", 1, 10, 1000);
+}
+
+#[test]
+fn bmp581_driver() {
+    let driver = ["bmp581_drv.c", "bmp581_drv.h"];
+    check_with("baro", "bmp581_drv.c", include_str!("models/bmp581_drv.c"), |rig, part| rig.driver(part, &driver));
+}
+
+#[test]
+fn light_sensors() {
+    let program = include_str!("models/light.c");
+    check("sun", "light.c", &format!("#define VISHAY\n{program}"));
+    check("sky", "light.c", program);
+    fuzz("sun", 1, 10, 1000);
+    fuzz("sky", 1, 10, 1000);
+}
+
+#[test]
+fn reading_drivers() {
+    check_reading("board", "tmp112");
+    check_reading("sun", "veml7700");
+    check_reading("sky", "ltr303");
+}
+
+/// The shared table of registers with what the chips of the registry do not use together.
+#[test]
+fn regmap() {
+    let rig = Rig::new();
+    let header = rig.project.registry.get("model/regmap").unwrap().text("regmap.h").unwrap();
+    for (variant, table) in [
+        ("REGMAP_BYTES", include_str!("models/regmap_bytes.csv")),
+        ("REGMAP_PAIRED", include_str!("models/regmap_bytes.csv")),
+        ("REGMAP_WORDS", include_str!("models/regmap_words.csv")),
+    ] {
+        let program = format!("#define {variant}\n{}", include_str!("models/regmap.c"));
+        let own = [("names.h", ""), ("model/regmap/regmap.h", header), ("registers.csv", table), ("test_regmap.c", &program)];
+        rig.check(&[owned(HEADERS), owned(BENCH), owned(&own)].concat());
+    }
 }
 
 #[test]
@@ -250,6 +367,30 @@ struct Fuzzed {
 const FUZZED: &[Fuzzed] = &[
     Fuzzed { part: "term", times: &[8.68e-6, 86.8e-6], volts: &[3.3], words: b"\r\n~" },
     Fuzzed { part: "sw", times: &[1e-3, 10e-3], volts: &[3.3], words: &[0] },
+    Fuzzed { part: "strong", times: &[250e-6, 5e-3, 10e-3, 15e-3], volts: &[0.0, 0.5, 2.0, 18.5, 24.0], words: &[0] },
+    Fuzzed { part: "small", times: &[250e-6, 5e-3, 10e-3], volts: &[0.0, 0.4, 3.8, 5.0], words: &[0] },
+    Fuzzed { part: "board", times: &[10.25e-3, 0.125, 0.25], volts: &[3.3], words: &[0, 1, 2, 3, 0x60, 0x61, 0xe1, 0xa0, 0xb0, 0x06] },
+    Fuzzed { part: "sun", times: &[2.5e-3, 25e-3, 0.1, 0.6], volts: &[3.3], words: &[0, 1, 2, 3, 4, 6, 0x08, 0x10, 0xc0, 0x02] },
+    Fuzzed {
+        part: "sky",
+        times: &[10e-3, 50e-3, 0.1, 0.5],
+        volts: &[3.3],
+        words: &[0x80, 0x85, 0x88, 0x8b, 0x8c, 0x8f, 0x97, 0x9e, 1, 0x1d, 2, 0x0a],
+    },
+    Fuzzed {
+        part: "weather",
+        times: &[0.5e-3, 2e-3, 8e-3, 98e-3],
+        volts: &[3.3],
+        words: &[0x88, 0xd0, 0xe0, 0xb6, 0xf2, 0xf3, 0xf4, 0xf5, 0xf7, 0x27, 0x25, 5],
+    },
+    Fuzzed {
+        part: "baro",
+        times: &[0.105e-3, 2e-3, 2.5e-3, 4e-3, 15e-3],
+        volts: &[3.3],
+        words: &[1, 0x14, 0x15, 0x3b, 0x3c, 0x1d, 0x27, 0x30, 0x31, 0x36, 0x37, 0x40, 0x70, 0x71, 0x72, 0x73, 0x7e, 0xb6],
+    },
+    Fuzzed { part: "slide", times: &[1e-3, 5e-3, 10e-3], volts: &[3.3], words: &[0] },
+    Fuzzed { part: "knob", times: &[1e-3, 2.8e-3, 14e-3, 28e-3, 0.3], volts: &[3.3], words: &[0] },
     Fuzzed { part: "shift", times: &[2e-9, 3e-9], volts: &[2.4, 3.3, 5.0], words: &[0] },
     Fuzzed { part: "light", times: &[300e-9, 480e-9, 800e-9, 280e-6], volts: &[5.0], words: &[0] },
     Fuzzed { part: "reg", times: &[10e-3], volts: &[0.0, 2.5, 5.0], words: &[0] },
@@ -261,6 +402,12 @@ const FUZZED: &[Fuzzed] = &[
         times: &[10e-6, 1e-3, 8.3e-3, 0.11, 1.1],
         volts: &[3.3],
         words: &[0xfd, 0xf6, 0xe0, 0x89, 0x94, 0x39, 0x32, 0x2f, 0x24, 0x1e, 0x15],
+    },
+    Fuzzed {
+        part: "body",
+        times: &[1.5e-3, 2e-3, 7e-3, 15.5e-3, 0.124, 1.0],
+        volts: &[1.6, 3.3],
+        words: &[0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x0f, 0x0c, 0x20, 0x22, 0x80, 0x10, 0x7f],
     },
     Fuzzed {
         part: "oled",

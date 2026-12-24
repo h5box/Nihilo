@@ -10,9 +10,11 @@
 
 mod device;
 mod elab;
+mod family;
 mod gear;
 mod infer;
 mod inspect;
+mod lands;
 mod machine;
 mod netlist;
 pub mod parser;

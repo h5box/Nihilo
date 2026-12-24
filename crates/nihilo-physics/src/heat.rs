@@ -288,7 +288,8 @@ impl<'a> Model<'a> {
             if let [Some(top), Some(bottom)] = ends {
                 let area = |s: &Shape| nihilo_geom::area(&[s.polygon(TOLERANCE_MM / 10.0).into()]);
                 let (hollow, whole) = (area(&hole.shape), area(&hole.shape.grown(PLATING_MM)));
-                let filling = if matches!(hole.origin, copper::Origin::Pad(..)) { SOLDER * hollow } else { 0.0 };
+                let soldered = matches!(hole.origin, copper::Origin::Pad(part, i) if self.d.footprint(part).pads[i].kind == PadKind::Tht);
+                let filling = if soldered { SOLDER * hollow } else { 0.0 };
                 let conductance = (COPPER * (whole - hollow) + filling) * SQUARE_MM / (self.d.board.thickness_mm * 1e-3);
                 links.push((top, bottom, conductance));
             }
@@ -370,7 +371,7 @@ impl<'a> Model<'a> {
     /// Copper under the pads of a part.
     fn lands(&self, at: &Placement) -> Vec<(usize, f64)> {
         let mut lands: Vec<(usize, f64)> = Vec::new();
-        for pad in &self.d.footprint(at.part).pads {
+        for pad in self.d.footprint(at.part).pads.iter().filter(|p| p.kind.is_land()) {
             let ring = place::pad(at, pad).polygon(TOLERANCE_MM);
             for side in at.pad_faces(pad) {
                 for (_, (area, middle)) in self.lattice.overlaps(&ring) {

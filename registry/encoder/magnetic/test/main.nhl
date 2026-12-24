@@ -1,0 +1,135 @@
+// Three encoders below one shaft each, asked by a model of a controller. Datasheets as in
+// pins.csv.
+use passive
+use encoder/magnetic
+use world/bench-supply
+use rig
+
+device Magnetic {
+    net VDD 3.3V
+    net V5 5V
+    net GND ground
+
+    a: As5047p
+    a.VDD -- V5
+    a.GND -- GND
+    a.Test -- GND
+    a.VDD3V3 -- creg: Cap(1uF) -- GND
+    V5 -- ca: Cap(100nF) -- GND
+
+    // At 3.3 V.
+    low: As5047p
+    low.VDD -- VDD
+    low.VDD3V3 -- VDD
+    low.GND -- GND
+    low.Test -- GND
+    low.CSn -- VDD
+    low.CLK -- GND
+    low.MOSI -- GND
+    low.MISO -- rm: Res(10k) -- GND
+    VDD -- cl: Cap(100nF) -- GND
+
+    b: Mt6701(1000)
+    b.VDD -- VDD
+    b.MODE -- VDD
+    b.GND -- GND
+    VDD -- cb: Cap(100nF) -- GND
+
+    c: Mt6816(1024)
+    c.VDD -- VDD
+    c.HVPP -- VDD
+    c.GND -- GND
+    VDD -- cc: Cap(100nF) -- GND
+
+    pulses: Mt6701(1000)
+    pulses.VDD -- VDD
+    pulses.MODE -- GND
+    pulses.GND -- GND
+    VDD -- cp: Cap(100nF) -- GND
+
+    harness {
+        main: BenchSupply
+        main.P -- V5
+        main.N -- GND
+        logic: BenchSupply
+        logic.P -- VDD
+        logic.N -- GND
+        r: Reader
+        r.VCC -- VDD
+        r.GND -- GND
+        r.CLK_A -- a.CLK
+        r.CS_A -- a.CSn
+        r.MOSI_A -- a.MOSI
+        r.MISO_A -- a.MISO
+        r.CLK_B -- b.B
+        r.CS_B -- b.Z
+        r.MISO_B -- b.A
+        r.CLK_C -- c."Z/W"
+        r.CS_C -- c.CSN
+        r.MOSI_C -- c."A/U"
+        r.MISO_C -- c."B/V"
+        s1: Scope
+        s1.X -- a.A
+        s1.Y -- a.B
+        s1.Z -- a.I
+        s2: Scope
+        s2.X -- pulses.A
+        s2.Y -- pulses.B
+        s2.Z -- pulses.Z
+    }
+    board { test-points none }
+}
+
+// 60.05 degrees: half a turn of the error of a piece is where it is largest, so all are made
+// perfect here. The AS5047P counts clockwise, 299.95 degrees. Its noise is 0.07 degree.
+scenario tells-the-angle for 45ms {
+    set main.volts 5V
+    set logic.volts 3.3V
+    set a.linearity 0
+    set b.linearity 0
+    set c.linearity 0
+    set a.angle 60.5deg
+    set b.angle 60.05deg
+    set c.angle 60.05deg
+    expect r "A=0 " by 5ms                   // not awake before 10 ms
+    expect r "A=299" from 12ms to 20ms
+    expect r "B=0 " from 12ms to 20ms        // 32 ms
+    expect r "B=600 " from 35ms
+    expect r "C=600 " from 20ms
+    expect volts a.VDD3V3 3.2V..3.6V from 5ms
+    expect r never " parity"
+    expect r never " crc"
+    expect r never " field"
+}
+
+// 10 turns in a second, counter-clockwise: 1000 pulses in each, and one that marks the turn.
+scenario turns for 260ms {
+    set main.volts 5V
+    set logic.volts 3.3V
+    set r.read 0
+    set a.speed 10Hz
+    set pulses.speed 10Hz
+    at 160ms set a.speed -10Hz
+    expect frequency a.A 9.8kHz..10.2kHz from 60ms to 159ms
+    expect pulses a.B 990..1010 from 59ms to 159ms
+    expect pulses a.I 1 from 59.5ms to 159ms
+    expect pulses a.I 1 from 160ms to 259.5ms
+    expect pulses pulses.A 990..1010 from 60ms to 160ms
+    expect pulses pulses.Z 1 from 60ms to 159.5ms
+    expect pulses pulses.B 0 from 1ms to 49ms            // nothing in the first 50 ms
+}
+
+// A magnet that is too far away, and a word with a wrong parity.
+scenario warns for 60ms {
+    set main.volts 5V
+    set logic.volts 3.3V
+    at 30ms set a.field 20
+    at 30ms set b.field 10
+    at 30ms set c.field 10
+    expect r "E=0 told" by 20ms
+    expect r never "missed" from 12ms
+    expect r never "weak" to 29ms
+    expect r "W=0 weak" from 32ms
+    expect r " field C=" from 36ms
+    expect r "C=0 field" from 32ms
+}

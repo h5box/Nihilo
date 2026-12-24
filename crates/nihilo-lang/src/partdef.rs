@@ -1,11 +1,14 @@
 //! `part` blocks: from syntax to [`PartDef`] plus the templates that turn
 //! instance arguments into a concrete orderable component.
 
+use crate::family::Family;
+use crate::lands::PAD_SHAPES;
 use crate::parser::{Arg, Node as Syntax, Stmt, StmtKind, Value, Word};
 use crate::read::{Args, Words, closest, each_node, interface, listed, lookup, mm, once, quantity, unit_ok, unknown, wrong};
 use crate::registry::{Package, Registry};
 use nihilo_ir::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 #[derive(Clone, Debug)]
 pub struct PartTemplate {
@@ -14,6 +17,11 @@ pub struct PartTemplate {
     pub catalog: Catalog,
     pub elements: Vec<ElementTemplate>,
     pub source: Sourcing,
+    /// The definition for each row of the catalog, if it names columns; `def` is then that of
+    /// the first row, or of the one that was picked.
+    pub variants: Rc<Vec<PartDef>>,
+    /// The columns that it names.
+    pub differ_in: Rc<BTreeSet<String>>,
     /// What a solid must look like where the part sits, see `solid.rs`.
     pub mount: Option<Vec<Stmt>>,
     /// There are complaints about its definition: what uses it adds none.
@@ -34,9 +42,9 @@ pub struct Catalog {
 
 /// Columns that hold names. `0805` is one, not eight hundred and five. An
 /// instance may ask for the first four: `Cap(100nF, footprint: "0805")`.
-const NAMES: &[&str] = &["footprint", "maker", "mpn", "lcsc", "datasheet", "as_of", "lifecycle"];
+pub const NAMES: &[&str] = &["footprint", "maker", "mpn", "lcsc", "supplier", "datasheet", "as_of", "lifecycle"];
 /// Columns that say how to order a row, whatever the part is, see [`row_source`].
-const ORDERING: &[&str] = &["mpn", "maker", "lcsc", "usd", "basic", "footprint", "lifecycle", "datasheet", "as_of", "cpl"];
+pub const ORDERING: &[&str] = &["mpn", "maker", "lcsc", "supplier", "usd", "basic", "footprint", "lifecycle", "datasheet", "as_of", "cpl"];
 const SELECTABLE: &[&str] = &["footprint", "maker", "mpn", "lcsc"];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -96,14 +104,19 @@ pub struct Resolved {
     pub source: Sourcing,
     pub footprint: usize,
     pub elements: Vec<Element>,
+    /// Which row of the catalog it is.
+    pub row: Option<usize>,
 }
 
 /// Those of which a part has one.
-const PART_ONCE: &[&str] = &["brief", "class", "catalog", "source", "rating", "model", "behavior", "mcu", "body", "through", "mount"];
+const PART_ONCE: &[&str] =
+    &["brief", "class", "off-board", "mass", "catalog", "source", "rating", "model", "behavior", "mcu", "body", "through", "mount"];
 
 const PART_WORDS: &[&str] = &[
     "brief",
     "class",
+    "off-board",
+    "mass",
     "param",
     "catalog",
     "source",
@@ -132,6 +145,8 @@ pub struct PackageFiles<'a> {
     pub registry: &'a Registry,
     /// Packages that lend it theirs.
     pub uses: &'a [String],
+    /// Footprints that stand beside the parts of each package, by name.
+    pub footprints: &'a BTreeMap<String, BTreeMap<String, Footprint>>,
 }
 
 impl PackageFiles<'_> {
@@ -148,9 +163,96 @@ impl PackageFiles<'_> {
             None => Err(missing_file(file, arg, self.own)),
         }
     }
+
+    /// A model with what it includes. A package it takes something from has to be used,
+    /// or the lock file would not know it.
+    fn model_text(&self, of: &Package, file: &str, arg: &Arg) -> Result<String, Diag> {
+        let mut text = String::new();
+        for (from, name) in self.registry.with_includes(of, file) {
+            if ![&of.path, &self.own.path].contains(&&from.path) && !self.uses.contains(&from.path) {
+                let d = Diag::error("E010", format!("{file} includes {name} of package {}, which is not used here", from.path));
+                return Err(d.at(&arg.span).help(format!("write `use {}` above the part", from.path)));
+            }
+            text += from.text(&name).unwrap_or_default();
+        }
+        Ok(text)
+    }
+
+    /// A footprint that several parts share, of the package itself or of one that it uses.
+    fn shared(&self, name: &str, arg: &Arg) -> Result<Footprint, Diag> {
+        let mut places: Vec<&str> = vec![&self.own.path];
+        places.extend(self.uses.iter().map(String::as_str).filter(|p| *p != self.own.path));
+        let of = |p: &&str| self.footprints.get(*p);
+        let found: Vec<(&str, &Footprint)> = places.iter().filter_map(|p| Some((*p, of(p)?.get(name)?))).collect();
+        match found[..] {
+            [(_, one)] => return Ok(one.clone()),
+            [(a, _), (b, _), ..] => {
+                let place = |p: &str| if p.is_empty() { "this project".to_string() } else { p.to_string() };
+                return Err(Diag::error("E041", format!("footprint \"{name}\" is defined in {} and in {}", place(a), place(b)))
+                    .at(&arg.span)
+                    .help("use only one of the two packages here, or draw it in a block of its own"));
+            }
+            [] => {}
+        }
+        let d = Diag::error("E040", format!("there is no footprint \"{name}\" to share")).at(&arg.span);
+        let names = places.iter().filter_map(of).flat_map(|f| f.keys().map(String::as_str));
+        Err(d.help(match closest(name, names) {
+            Some(c) => format!("did you mean \"{c}\"?"),
+            None => "draw it in a block `{ .. }` here, or `use` the package that has it".into(),
+        }))
+    }
 }
 
 pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, diags: &mut Diags) -> PartTemplate {
+    let table = block.iter().find_map(|s| match &s.kind {
+        StmtKind::Node(n) if n.head.text == "catalog" => {
+            let file = n.args.first()?.str()?;
+            catalog(file, files.own.text(file)?).ok()
+        }
+        _ => None,
+    });
+    let Some(family) = table.and_then(|t| Family::new(block, t)) else {
+        return read_part(name, block, files, version, None, diags);
+    };
+    let read = |row: Option<usize>| {
+        let mut own = Diags::default();
+        let filled = family.of_row(row.map(|i| &family.catalog.rows[i]), &mut own);
+        let as_one = OfFamily { family: &family, only_def: row != Some(0) && row.is_some() };
+        let t = read_part(name, &filled, files, version, Some(as_one), &mut own);
+        (t, own.0)
+    };
+    let rows = family.catalog.rows.len();
+    if rows == 0 {
+        let (t, said) = read(None);
+        diags.0.extend(said);
+        return t;
+    }
+    let mut all: Vec<(PartTemplate, Vec<Diag>)> = (0..rows).map(|i| read(Some(i))).collect();
+    // What is wrong with every row is wrong with the definition, and is said once.
+    let (file, lines) = (&family.catalog.file, &family.catalog.lines);
+    let common = |d: &Diag, all: &[(PartTemplate, Vec<Diag>)]| rows > 1 && all.iter().all(|(_, said)| said.contains(d));
+    for (i, (_, said)) in all.iter().enumerate() {
+        for d in said {
+            match common(d, &all) {
+                true if i > 0 => {}
+                true => diags.push(d.clone()),
+                false => diags.push(Diag { message: format!("{file}, line {}: {}", lines[i], d.message), ..d.clone() }),
+            }
+        }
+    }
+    let broken = all.iter().any(|(t, _)| t.broken);
+    let variants: Vec<PartDef> = all.iter().map(|(t, _)| t.def.clone()).collect();
+    PartTemplate { variants: Rc::new(variants), differ_in: Rc::new(family.used), broken, ..all.swap_remove(0).0 }
+}
+
+/// One row of a family.
+struct OfFamily<'a> {
+    family: &'a Family<'a>,
+    /// The catalog has been looked at with another row.
+    only_def: bool,
+}
+
+fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, row: Option<OfFamily>, diags: &mut Diags) -> PartTemplate {
     let pkg = files.own;
     let mut t = PartTemplate {
         def: PartDef {
@@ -172,12 +274,16 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
             through: None,
             drivers: Vec::new(),
             accessories: Vec::new(),
+            off_board: false,
+            mass_g: None,
             span: Some(name.span.clone()),
         },
         params: Vec::new(),
         catalog: Catalog::default(),
         elements: Vec::new(),
         source: Sourcing::default(),
+        variants: Rc::default(),
+        differ_in: Rc::default(),
         mount: None,
         broken: false,
     };
@@ -242,7 +348,10 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                 let arg = a.next("a CSV file name")?;
                 let file = arg.str().ok_or_else(|| wrong(arg, "a CSV file name in quotes"))?;
                 let text = pkg.text(file).ok_or_else(|| missing_file(file, arg, pkg))?;
-                t.catalog = catalog(file, text).map_err(|e| Diag::error("E023", format!("{file}: {e}")).at(&arg.span))?;
+                t.catalog = match &row {
+                    Some(f) if f.only_def => Catalog { columns: f.family.catalog.columns.clone(), ..Catalog::default() },
+                    _ => catalog(file, text).map_err(|e| Diag::error("E023", format!("{file}: {e}")).at(&arg.span))?,
+                };
                 catalog_at = Some(arg.span.clone());
             }
             "source" => {
@@ -329,6 +438,8 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                 };
                 def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, brief, ask });
             }
+            "off-board" => def.off_board = true,
+            "mass" => def.mass_g = Some(a.positive(Unit::Gram)?),
             "model" => {
                 for s in n.block.iter().flatten() {
                     let StmtKind::Node(e) = &s.kind else {
@@ -344,7 +455,7 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                 if of.text(&name).is_none() {
                     return Err(missing_file(file, arg, pkg));
                 }
-                program = model_text(of, &name);
+                program = files.model_text(of, &name, arg)?;
                 def.behavior = Some(behavior(n, file, &program, def)?);
             }
             "mcu" => mcu = Some(mcu_info(n, pkg, diags)),
@@ -354,9 +465,12 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                 t.mount = Some(block.to_vec());
             }
             "footprint" => {
-                let name = a.string("a footprint name in quotes")?.to_string();
-                let fp = footprint(name, n.block.as_deref().unwrap_or(&[]), diags);
-                def.footprints.push(fp);
+                let arg = a.first("a footprint name in quotes")?;
+                let name = a.string("a footprint name in quotes")?;
+                def.footprints.push(match &n.block {
+                    Some(block) => footprint(name.into(), block, diags),
+                    None => files.shared(name, arg)?,
+                });
             }
             "body" => {
                 let openings = std::mem::take(&mut def.body.openings);
@@ -416,7 +530,11 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
     if !wrong(diags) {
         finish(&mut t, name, &pins_at, diags);
         if let Some(at) = catalog_at {
-            t.check_catalog(&at, &program, diags);
+            match &row {
+                Some(f) if f.only_def => {}
+                Some(f) => t.check_catalog(&at, &program, &f.family.used, diags),
+                None => t.check_catalog(&at, &program, &BTreeSet::new(), diags),
+            }
         }
     }
     t.broken = wrong(diags);
@@ -510,6 +628,21 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
         return;
     }
     let mut complain = |m: String| diags.push(Diag::error("E022", m).at(&name.span));
+    if def.off_board {
+        if !def.footprints.is_empty() {
+            complain(format!("part {} is off-board, so it has no footprint", def.name));
+        }
+        if t.source.supplier.is_none() && !t.catalog.columns.iter().any(|c| c == "supplier") {
+            complain(format!("part {} is off-board, so its source needs the `supplier` that sells it", def.name));
+        }
+        if def.needs.iter().any(|n| matches!(n, Need::Decoupling { .. } | Need::Access { .. })) {
+            complain(format!("part {} is off-board: nothing on the board can lie near it", def.name));
+        }
+        if !def.body.openings.is_empty() {
+            complain(format!("part {} is off-board: the enclosure opens for what is on the board", def.name));
+        }
+        return;
+    }
     if def.footprints.is_empty() {
         complain(format!("part {} has no footprint", def.name));
     }
@@ -629,7 +762,7 @@ const CLASSES: &Words<PartClass> = &[
 
 // ------------------------------------------------------------------- pins
 
-const PIN_ATTRS: &[&str] = &[
+pub const PIN_ATTRS: &[&str] = &[
     "cell",
     "supply",
     "operating",
@@ -655,7 +788,7 @@ const OPENINGS: &Words<OpeningKind> = &[
     ("sound", OpeningKind::Sound),
 ];
 
-const PIN_KINDS: &Words<PinKind> = &[
+pub const PIN_KINDS: &Words<PinKind> = &[
     ("power-in", PinKind::PowerIn),
     ("power-out", PinKind::PowerOut),
     ("ground", PinKind::Ground),
@@ -860,6 +993,7 @@ const SOURCE_WORDS: &[&str] = &[
     "maker",
     "mpn",
     "lcsc",
+    "supplier",
     "cpl",
     "look-for",
     "price",
@@ -874,7 +1008,7 @@ const SOURCE_WORDS: &[&str] = &[
 ];
 
 /// All but the price, which may fall with the quantity.
-const SOURCE_ONCE: &[&str] = &["maker", "mpn", "lcsc", "cpl", "look-for", "lifecycle", "datasheet", "as-of", "fitting"];
+const SOURCE_ONCE: &[&str] = &["maker", "mpn", "lcsc", "supplier", "cpl", "look-for", "lifecycle", "datasheet", "as-of", "fitting"];
 
 fn source_statement(n: &Syntax, s: &mut Sourcing) -> Result<bool, Diag> {
     let mut a = Args::new(n);
@@ -882,6 +1016,7 @@ fn source_statement(n: &Syntax, s: &mut Sourcing) -> Result<bool, Diag> {
         "maker" => s.maker = a.string("a manufacturer")?.into(),
         "mpn" => s.mpn = a.string("a part number")?.into(),
         "lcsc" => s.lcsc = Some(a.string("an LCSC number")?.into()),
+        "supplier" => s.supplier = Some(a.string("the name of a shop")?.into()),
         // `price 0.12USD` or `price 0.10USD from 100`
         "price" => {
             let usd = a.positive(Unit::Usd)?;
@@ -1170,24 +1305,6 @@ fn element(n: &Syntax, def: &PartDef) -> Result<ElementTemplate, Diag> {
     Ok(ElementTemplate { name, kind, nodes, params, span: n.head.span.clone() })
 }
 
-/// A model and what it includes of its own package.
-fn model_text(pkg: &Package, file: &str) -> String {
-    let (mut files, mut text) = (vec![file.to_string()], String::new());
-    let mut at = 0;
-    while let Some(file) = files.get(at).cloned() {
-        at += 1;
-        let more = pkg.text(&file).unwrap_or_default();
-        for line in more.lines() {
-            let name = line.trim_start().strip_prefix("#include").and_then(|l| l.split('"').nth(1));
-            if let Some(name) = name.filter(|n| pkg.files.contains_key(*n) && !files.iter().any(|f| f == n)) {
-                files.push(name.to_string());
-            }
-        }
-        text += more;
-    }
-    text
-}
-
 /// Whether this name stands in a program, not only as a part of longer ones.
 fn names(text: &str, name: &str) -> bool {
     let is_part = |c: char| c.is_ascii_alphanumeric() || c == '_';
@@ -1338,9 +1455,10 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
 
 // ------------------------------------------------------------------- geometry
 
-const FOOTPRINT_WORDS: &[&str] = &["pad", "hole", "dual", "body", "courtyard", "silk", "pin1", "edge", "keepout"];
+const FOOTPRINT_WORDS: &[&str] =
+    &["pad", "hole", "dual", "quad", "sot", "grid", "thermal", "body", "courtyard", "silk", "pin1", "edge", "keepout"];
 
-fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
+pub fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
     let mut fp = Footprint { name, ..Default::default() };
     once(block, &["courtyard", "body", "pin1", "edge"], diags);
     each_node(block, "a footprint", FOOTPRINT_WORDS, diags, |n, _, _| {
@@ -1385,40 +1503,6 @@ fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
                     paste: false,
                 });
             }
-            // dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.4mm [roundrect]:
-            // pins 1..n/2 down the left side, the rest up the right side.
-            "dual" => {
-                let arg = a.peek();
-                let count = a.some("a pin count")?;
-                if count % 2 != 0 {
-                    return Err(wrong(arg.unwrap(), "an even pin count").help("draw this footprint with `pad` lines"));
-                }
-                a.eat("pitch");
-                let pitch = a.size()?;
-                a.eat("span");
-                let span = a.size()?;
-                a.eat("pad");
-                let (w, h) = a.size2()?;
-                let shape = if a.peek().is_some() { a.one_of("a pad shape", PAD_SHAPES)? } else { PadShape::RoundRect };
-                round(shape, w, h, n)?;
-                let half = count / 2;
-                for i in 0..count {
-                    let left = i < half;
-                    let row = if left { i } else { count - 1 - i } as f64;
-                    let y = ((half as f64 - 1.0) / 2.0 - row) * pitch;
-                    fp.pads.push(Pad {
-                        num: (i + 1).to_string(),
-                        kind: PadKind::Smd,
-                        shape,
-                        x: mm(if left { -span / 2.0 } else { span / 2.0 } / 1e3),
-                        y: mm(y / 1e3),
-                        w,
-                        h,
-                        drill: None,
-                        paste: true,
-                    });
-                }
-            }
             // courtyard 3mm x 1.5mm [at 0mm 0.2mm]
             "courtyard" => {
                 fp.courtyard = area(&mut a)?;
@@ -1447,7 +1531,11 @@ fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
                 let faces = a.one_of("a side", SIDES)?;
                 fp.edge = Some(EdgeMount { faces, offset_mm: a.mm()? });
             }
-            _ => return Ok(false),
+            word => {
+                if !crate::lands::generate(word, &mut a, &mut fp)? {
+                    return Ok(false);
+                }
+            }
         }
         a.done()?;
         Ok(true)
@@ -1483,9 +1571,6 @@ pub fn no_arguments(what: &str, name: &str) -> Diag {
     Diag::error("E031", format!("{what} takes no arguments")).help(format!("write `{name}` alone"))
 }
 
-const PAD_SHAPES: &Words<PadShape> =
-    &[("rect", PadShape::Rect), ("roundrect", PadShape::RoundRect), ("oval", PadShape::Oval), ("circle", PadShape::Circle)];
-
 // ------------------------------------------------------------------- instantiation
 
 impl PartTemplate {
@@ -1497,14 +1582,17 @@ impl PartTemplate {
 
     /// What the CSV file has to say: a value for every parameter it lists, and at
     /// least the principal one. A gap would match any request.
-    fn check_catalog(&self, at: &Span, program: &str, diags: &mut Diags) {
+    fn check_catalog(&self, at: &Span, program: &str, in_definition: &BTreeSet<String>, diags: &mut Diags) {
         let c = &self.catalog;
         let mut complain = |m: String| diags.push(Diag::error("E023", format!("{}: {m}", c.file)).at(at));
-        let Some(first) = self.params.first() else {
-            return complain("a part with a catalog needs a `param` to choose by".into());
-        };
-        if !c.columns.contains(&first.name) {
-            return complain(format!("there is no column `{}`; it has {}", first.name, c.columns.join(", ")));
+        match self.params.first() {
+            Some(first) if !c.columns.contains(&first.name) => {
+                return complain(format!("there is no column `{}`; it has {}", first.name, c.columns.join(", ")));
+            }
+            None if !c.columns.iter().any(|x| x == "mpn") => {
+                return complain("a part with a catalog needs a `param` or a column `mpn` to choose by".into());
+            }
+            _ => {}
         }
         if c.rows.is_empty() {
             complain("it has a header and no line below, so there is nothing to order".into());
@@ -1513,6 +1601,7 @@ impl PartTemplate {
         let used = |name: &str| {
             let in_model = |e: &ElementTemplate| e.params.iter().any(|(_, x, _)| matches!(x, Expr::Name(n) if n == name));
             ORDERING.contains(&name)
+                || in_definition.contains(name)
                 || self.params.iter().any(|p| p.name == name)
                 || self.elements.iter().any(in_model)
                 || names(program, &format!("PARAM_{}", macro_name(name)))
@@ -1542,6 +1631,9 @@ impl PartTemplate {
                 && !self.def.footprints.iter().any(|x| x.name == *f)
             {
                 complain(format!("line {line} names the unknown footprint {f}"));
+            }
+            if self.params.is_empty() && !row.contains_key("mpn") {
+                complain(format!("line {line} needs a name in the column `mpn`"));
             }
             if let Err(e) = row_source(row, &mut Sourcing::default()) {
                 complain(format!("line {line}: {e}"));
@@ -1576,6 +1668,8 @@ impl PartTemplate {
                     })?;
                     (p.name.as_str(), p.unit)
                 }
+                // Without parameters the number of the product is what tells the rows apart.
+                (None, None) if i == 0 && self.params.is_empty() && self.selectable().any(|c| c == "mpn") => ("mpn", None),
                 (None, None) => {
                     let p = self.params.get(i).ok_or_else(|| {
                         Diag::error("E031", format!("{} takes {} argument(s)", self.def.name, self.params.len())).at(&arg.span)
@@ -1589,6 +1683,14 @@ impl PartTemplate {
         }
         if let Some(p) = self.params.iter().find(|p| p.default.is_none() && !given.contains_key(&p.name)) {
             return Err(Diag::error("E031", format!("{} needs `{}`", self.def.name, p.name)).at(at));
+        }
+        if self.params.is_empty() && self.catalog.rows.len() > 1 && !given.contains_key("mpn") && !given.contains_key("lcsc") {
+            let all: Vec<String> = self.catalog.rows.iter().filter_map(|r| r.get("mpn")).map(|v| format!("\"{v}\"")).collect();
+            let help = match all.len() {
+                ..=12 => format!("one of {}", all.join(", ")),
+                n => format!("there are {n}, for example {}", all[..12].join(", ")),
+            };
+            return Err(Diag::error("E031", format!("{} is a family: which one?", self.def.name)).at(at).help(help));
         }
         Ok(given)
     }
@@ -1620,6 +1722,7 @@ impl PartTemplate {
         }
         let mut source = self.source.clone();
         let mut footprint = 0;
+        let mut picked = None;
         if !self.catalog.rows.is_empty() {
             // What the catalog does not list is the same for every row, namely
             // what the package says.
@@ -1631,15 +1734,11 @@ impl PartTemplate {
                     .at(at)
                     .help(format!("add a column `{}` to the catalog", p.name)));
             }
-            let row = self.pick(&env, at)?;
+            let i = self.pick(&env, at)?;
+            let row = &self.catalog.rows[i];
+            picked = Some(i);
             for (k, v) in row {
-                // The row's own unit-less number inherits the parameter's unit.
-                let unit = self.params.iter().find(|p| p.name == *k).and_then(|p| p.unit);
-                let v = match (v, unit) {
-                    (ParamValue::Num(q), Some(u)) => ParamValue::Num(Quantity::new(q.value, u)),
-                    (v, _) => v.clone(),
-                };
-                env.insert(k.clone(), v);
+                env.insert(k.clone(), self.in_unit(k, v));
             }
             // `check_catalog` has been through every row.
             let _ = row_source(row, &mut source);
@@ -1659,12 +1758,21 @@ impl PartTemplate {
             source,
             footprint,
             elements,
+            row: picked,
         })
+    }
+
+    /// The same part with the definition of one row.
+    pub fn as_row(self: &Rc<Self>, row: Option<usize>) -> Rc<Self> {
+        match row.and_then(|i| self.variants.get(i)) {
+            Some(def) if *def != self.def => Rc::new(PartTemplate { def: def.clone(), ..PartTemplate::clone(self) }),
+            _ => self.clone(),
+        }
     }
 
     /// The best row that satisfies every parameter: one still recommended by its
     /// maker, stocked on the assembly line, cheap - in this order.
-    fn pick(&self, env: &Row, at: &Span) -> Result<&Row, Diag> {
+    fn pick(&self, env: &Row, at: &Span) -> Result<usize, Diag> {
         let at_least = |k: &str| self.params.iter().any(|p| p.name == k && p.at_least);
         let fits = |row: &Row| {
             env.iter().filter(|(k, _)| self.catalog.columns.contains(k)).all(|(k, wanted)| match (row.get(k), wanted) {
@@ -1681,11 +1789,11 @@ impl PartTemplate {
         };
         let aged = |r: &Row| matches!(r.get("lifecycle"), Some(ParamValue::Text(t)) if t != "active");
         let stocked = |r: &Row| matches!(r.get("basic"), Some(ParamValue::Num(q)) if q.value != 0.0);
-        let best = self.catalog.rows.iter().filter(|r| fits(r)).min_by(|a, b| {
+        let best = self.catalog.rows.iter().enumerate().filter(|(_, r)| fits(r)).min_by(|(_, a), (_, b)| {
             let class = |r: &Row| (aged(r), !stocked(r));
             class(a).cmp(&class(b)).then(price(a).total_cmp(&price(b)))
         });
-        best.ok_or_else(|| {
+        best.map(|(i, _)| i).ok_or_else(|| {
             let wanted: Vec<String> = env
                 .iter()
                 .filter(|(k, _)| self.catalog.columns.contains(k))
@@ -1725,6 +1833,25 @@ impl PartTemplate {
             (*line, s)
         };
         self.catalog.rows.iter().zip(&self.catalog.lines).map(of).collect()
+    }
+
+    /// Each product of a family with the numbers by which it differs from the others.
+    pub fn products(&self) -> Vec<String> {
+        let one = |row: &Row| {
+            let name = row.get("mpn").map_or(String::new(), |v| format!("{v}: "));
+            let told = |c: &String| row.get(c).map(|v| format!("{c} {}", self.in_unit(c, v)));
+            name + &self.catalog.columns.iter().filter(|c| self.differ_in.contains(*c)).filter_map(told).collect::<Vec<_>>().join(", ")
+        };
+        if self.differ_in.is_empty() { Vec::new() } else { self.catalog.rows.iter().map(one).collect() }
+    }
+
+    /// The row's own unit-less number inherits the parameter's unit.
+    fn in_unit(&self, column: &str, v: &ParamValue) -> ParamValue {
+        let unit = self.params.iter().find(|p| p.name == *column).and_then(|p| p.unit);
+        match (v, unit) {
+            (ParamValue::Num(q), Some(u)) => ParamValue::Num(Quantity::new(q.value, u)),
+            (v, _) => v.clone(),
+        }
     }
 
     /// Distinct catalog values of the principal parameter, ascending.
@@ -1807,6 +1934,7 @@ fn row_source(row: &Row, s: &mut Sourcing) -> Result<(), String> {
         s.mpn = v;
     }
     s.lcsc = text("lcsc").or(s.lcsc.take());
+    s.supplier = text("supplier").or(s.supplier.take());
     s.datasheet = text("datasheet").or(s.datasheet.take());
     s.as_of = text("as_of").or(s.as_of.take());
     match row.get("usd") {
@@ -1853,7 +1981,7 @@ mod tests {
         let t = part_template(
             &name,
             n.block.as_ref().unwrap(),
-            &PackageFiles { own: &pkg, registry: &Registry::default(), uses: &[] },
+            &PackageFiles { own: &pkg, registry: &Registry::default(), uses: &[], footprints: &BTreeMap::new() },
             "1.0.0",
             &mut d,
         );

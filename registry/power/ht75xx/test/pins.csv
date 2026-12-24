@@ -1,0 +1,8 @@
+# Holtek HT75xx-1 V2.81, page 4
+part,pad,name,kind
+Ht7533,1,GND,ground
+Ht7533,2,VIN,power-in
+Ht7533,3,VOUT,power-out
+Ht7550,1,GND,ground
+Ht7550,2,VIN,power-in
+Ht7550,3,VOUT,power-out

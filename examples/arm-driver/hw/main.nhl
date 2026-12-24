@@ -1,0 +1,408 @@
+// Arm driver: stands between a computer and the bus servos of an arm such as the SO-101. It passes
+// on what they say to each other, gives the servos their supply and takes it away again when something
+// is wrong or somebody presses the emergency stop.
+
+use passive
+use mcu/esp32c3
+use firmware/sts-servo
+use connector/usb-c
+use connector/amass
+use connector/spox
+use connector/jst-xh
+use diode/1n4148w
+use diode/b5819w
+use diode/esd5z5v0
+use diode/smbj
+use diode/smf5v0a
+use led/indicator
+use logic/gate
+use monitor/ina226
+use passive/electrolytic
+use passive/shunt
+use power/ap2112k
+use power/l78m05
+use power/lm74502
+use switch/ts1187a
+use transistor/mosfet
+use servo/sts3215
+use world/bench-load
+use world/so101
+use world/usb-host
+use world/computer
+use arm-bench
+
+device ArmDriver {
+    brief "Supply, bus and guard for the eight bus servos of a robot arm"
+
+    net VIN 12V
+    net VBUS 5V
+    net V5 5V
+    net V3V3 3.3V
+    net VSERVO 12V
+    net GND ground
+    net SERVO
+
+    // ------------------------------------------------------------ the supply of the servos
+
+    // Two transistors back to back. The first is the switch, the second lets nothing flow while the
+    // supply is the wrong way round. Without a word from the board both stay off, so no servo has a
+    // supply then.
+    power: Xt30Plug
+    power.PLUS -- VIN
+    power.MINUS -- GND
+    // What the cable stores in its inductance when the switch opens ends here. A supply of 24 V does it no harm.
+    VIN -- tcable: Smbj24ca -- GND
+    net SOURCES
+    qpolarity: Bsc014n04ls
+    qpolarity.S -- SOURCES
+    qpolarity.D -- SWITCHED
+    qswitch: Bsc014n04ls
+    qswitch.D -- VIN
+    qswitch.S -- SOURCES
+    net SWITCHED 12V
+    net GATE
+    qpolarity.G -- GATE
+    qswitch.G -- GATE
+    high: Lm74502
+    high.VS -- VIN
+    high.GND -- GND
+    high.SRC -- SOURCES
+    high.GATE -- GATE
+    high.VCAP -- cpump: Cap(100nF, volts: 25V) -- VIN
+    // Lets the servos' supply rise by 6 V in a millisecond, so that 3 A fill the capacitors. The
+    // resistor leaves the way free when the gate has to go down at once.
+    GATE -- rslope: Res(10k) -- cslope: Cap(10nF, volts: 50V) -- GND
+    // Above 15.2 V the switch opens by itself.
+    net TOO_HIGH
+    VIN -- rhigh_top: Res(47k) -- rhigh_more: Res(10k) -- TOO_HIGH -- rhigh_low: Res(5.1k) -- GND
+    high.OV -- TOO_HIGH
+
+    // What flows into the servos. ALERT opens the switch at 20 A within half a millisecond, whatever
+    // the firmware does; it lasts until the firmware takes it back.
+    SWITCHED -- shunt: Shunt2m -- VSERVO
+    monitor: Ina226
+    monitor.VS -- V3V3
+    monitor.GND -- GND
+    monitor.A0 -- GND
+    monitor.A1 -- GND
+    monitor.IN_P -- SWITCHED
+    monitor.IN_N -- VSERVO
+    monitor.VBUS -- LOGIC
+    mcu.i2c(sense) -- monitor.i2c
+
+    // Servos that brake feed their supply; when the switch is open, the arm falls into these.
+    VSERVO -- bulk: Bulk470u25 -- GND
+    VSERVO -- tservo: Smbj14a -- GND
+    // Takes away what is left, so that the servos are off soon after a stop.
+    VSERVO -- rempty_servos: Res(4.7k) -- GND
+
+    // The emergency stop is a contact that opens. Without it, or with its cable off, the switch stays
+    // open whatever the firmware says; the firmware reads the same line.
+    stop: Xh2
+    V3V3 -- rstop: Res(1k) -- stop.P1
+    net CLOSED
+    stop.P2 -- CLOSED
+    CLOSED -- rclosed: Res(10k) -- GND
+    CLOSED -- dstop: Esd5z5v0 -- GND
+    mcu.in(closed) -- CLOSED
+    net ALLOWED
+    mcu.out(supply) -- rsupply: Res(1k) -- ALLOWED
+    ALLOWED -- roff: Res(10k) -- GND
+    monitor.ALERT -- ALLOWED
+    mcu.in(allowed) -- ALLOWED
+    both: And2
+    both.VCC -- V3V3
+    both.GND -- GND
+    both.A -- CLOSED
+    both.B -- ALLOWED
+    both.Y -- high.EN_UVLO
+
+    // ------------------------------------------------------------ the board's own supply
+
+    // From the computer or from the supply of the servos, whichever is there. A linear regulator does:
+    // 30 mA at 12 V are a third of a watt.
+    ldo5: L78m05
+    net VLOGIC 12V
+    // The supply as the monitor sees it: never the wrong way round, and one diode lower.
+    net LOGIC 12V
+    VIN -- din: Diode4148 -- LOGIC
+    // Plugged into a live supply, the capacitor would draw 3.6 A through the diode.
+    LOGIC -- rdamp: Res(22ohm) -- VLOGIC
+    ldo5.INPUT -- VLOGIC
+    ldo5.GND -- GND
+    ldo5.OUTPUT -- dvin: B5819w -- V5
+    VBUS -- dusb: B5819w -- V5
+    ldo3: Ap2112k33
+    ldo3.VIN -- V5
+    ldo3.EN -- V5
+    ldo3.GND -- GND
+    ldo3.VOUT -- V3V3
+
+    usb: UsbC
+    usb.VBUS -- VBUS
+    usb.GND -- GND
+    usb.SHELL -- GND
+    usb.CC1 -- rcc1: Res(5.1k) -- GND
+    usb.CC2 -- rcc2: Res(5.1k) -- GND
+    // A source switches on only when it finds nothing on the cable.
+    VBUS -- rempty: Res(10k) -- GND
+    VBUS -- tusb: Smf5v0a -- GND
+    mcu.usbfs(computer).dp -- usb.DP1 -- usb.DP2
+    mcu.usbfs(computer).dm -- usb.DN1 -- usb.DN2
+
+    // --------------------------------------------------------------------- controller and bus
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    mcu.IO9 -- tboot: TestPoint
+
+    // The bus is one wire for both directions. While the chip sends it does not listen.
+    buffer: DualBuffer241
+    buffer.VCC -- V3V3
+    buffer.GND -- GND
+    mcu.out(sends) -- buffer.1OE
+    mcu.out(sends) -- buffer.2OE
+    mcu.out(sends) -- rsends: Res(10k) -- GND
+    mcu.uart(bus).tx -- buffer.2A
+    buffer.2Y -- rbus: Res(47ohm) -- SERVO
+    SERVO -- buffer.1A
+    buffer.1Y -- mcu.uart(bus).rx
+    V3V3 -- rquiet: Res(10k) -- buffer.1Y
+    V3V3 -- rrest: Res(10k) -- SERVO
+    SERVO -- dbus: Esd5z5v0 -- GND
+
+    // Datasheet of the socket: the signal is at the bevelled corner, contact 1.
+    j1: Spox3
+    j2: Spox3
+    j3: Spox3
+    j4: Spox3
+    j5: Spox3
+    j6: Spox3
+    j7: Spox3
+    j8: Spox3
+    j1.P1 -- SERVO; j1.P2 -- VSERVO; j1.P3 -- GND
+    j2.P1 -- SERVO; j2.P2 -- VSERVO; j2.P3 -- GND
+    j3.P1 -- SERVO; j3.P2 -- VSERVO; j3.P3 -- GND
+    j4.P1 -- SERVO; j4.P2 -- VSERVO; j4.P3 -- GND
+    j5.P1 -- SERVO; j5.P2 -- VSERVO; j5.P3 -- GND
+    j6.P1 -- SERVO; j6.P2 -- VSERVO; j6.P3 -- GND
+    j7.P1 -- SERVO; j7.P2 -- VSERVO; j7.P3 -- GND
+    j8.P1 -- SERVO; j8.P2 -- VSERVO; j8.P3 -- GND
+
+    mcu.in(button) -- sw: Button -- GND
+    mcu.out(status) -- rled: Res(1k) -- dled: Led(green) -- GND
+
+    // The follower of an SO-101, plugged into any of the sockets: numbers from the base to the gripper.
+    // It lies folded on its own stops, where it stays without a supply.
+    pan: Sts3215C018(id: 1)
+    pan.VCC -- VSERVO; pan.GND -- GND; pan.SIGNAL -- SERVO
+    lift: Sts3215C018(id: 2, angle: -100)
+    lift.VCC -- VSERVO; lift.GND -- GND; lift.SIGNAL -- SERVO
+    elbow: Sts3215C018(id: 3, angle: 96.8)
+    elbow.VCC -- VSERVO; elbow.GND -- GND
+    wrist: Sts3215C018(id: 4, angle: 50)
+    wrist.VCC -- VSERVO; wrist.GND -- GND; wrist.SIGNAL -- SERVO
+    roll: Sts3215C018(id: 5)
+    roll.VCC -- VSERVO; roll.GND -- GND; roll.SIGNAL -- SERVO
+    gripper: Sts3215C018(id: 6)
+    gripper.VCC -- VSERVO; gripper.GND -- GND; gripper.SIGNAL -- SERVO
+
+    harness {
+        host: UsbHost
+        host.VBUS -- VBUS
+        host.GND -- GND
+        host.CC1 -- usb.CC1
+        host.CC2 -- usb.CC2
+        pc: Leader
+        pc.GND -- GND
+        pc.DP -- usb.DP1
+        pc.DM -- usb.DN1
+        // Its bodies.
+        arm: So101(lift: -100, elbow: 96.8, wrist: 50)
+        pan.out -- arm.pan
+        lift.out -- arm.lift
+        elbow.SIGNAL -- wire.A; wire.B -- SERVO; elbow.out -- arm.elbow
+        wrist.out -- arm.wrist
+        roll.out -- arm.roll
+        gripper.out -- arm.grip
+        wire: Contact
+        // Somebody's screwdriver.
+        accident: BenchLoad
+        accident.P -- VSERVO
+        accident.N -- GND
+        supply: Mains
+        supply.P -- VIN
+        supply.N -- GND
+        estop: Contact
+        stop.P1 -- estop.A
+        estop.B -- stop.P2
+    }
+
+    board {
+        size 90mm x 62mm
+        corner 3mm
+        screws "M3" inset 4mm
+        color black
+        rules { edge 0.3mm } // the module's own pads come that close when its antenna looks over the edge
+        place j1 edge top at 20mm
+        place j2 edge top at 32mm
+        place j3 edge top at 44mm
+        place j4 edge top at 56mm
+        place j5 edge bottom at 20mm
+        place j6 edge bottom at 32mm
+        place j7 edge bottom at 44mm
+        place j8 edge bottom at 56mm
+        place power edge right at 40mm
+        place stop edge right at 20mm
+        place usb edge left at 18mm
+        place mcu edge left at 42mm
+    }
+
+    enclosure { material "PETG" }
+}
+
+// Between the housing and the back of the arm's base. The holes are those that the base of the SO-101 has
+// in its wings (Base_SO101.stl of github.com/TheRobotStudio/SO-ARM100), 5 mm wide: M4 with a cone head,
+// 25 mm long, and nuts. Two cable ties, at most 4.8 mm wide, hold the housing.
+solid ArmPlate {
+    material "PETG"
+    box plate 100mm x 86mm x 4mm at 0mm 0mm 0mm
+    // The housing is 94.8 mm wide and 66.8 mm high.
+    box corners 2mm x 10mm x 10mm at -48.8mm -27mm 0mm, -48.8mm 27mm 0mm, 48.8mm -27mm 0mm, 48.8mm 27mm 0mm
+    hole lower 4.5mm in plate.top through cone 9mm at -31.75mm -34.9mm, 31.75mm -34.9mm
+    hole upper 4.5mm in plate.top through cone 9mm at -27.78mm 34.9mm, 27.78mm 34.9mm
+    cut box slots 5.2mm x 2mm x 4mm at -40mm -34.6mm 0mm, 40mm -34.6mm 0mm, -40mm 34.6mm 0mm, 40mm 34.6mm 0mm
+    cut box groove 5.2mm x 71.2mm x 1.6mm at -40mm 0mm 0mm, 40mm 0mm 0mm
+}
+
+// The supply comes on; the computer reads where the arm lies and lifts it. The arm follows within 10 degrees.
+scenario starts for 3500ms {
+    at 0s set supply.volts 12V
+    at 1s set pc.go 1
+    expect volts V3V3 3.2V..3.4V from 300ms
+    expect volts VSERVO 0V..0.1V to 200ms
+    expect volts VSERVO 11.5V..12V from 700ms
+    expect pc "board running" by 1s
+    expect pc "round followed" by 3100ms
+    expect pc never "silent"
+}
+
+// What crates/nihilo/tests/arm.rs compares with MuJoCo: the goals and where the joints really are.
+scenario path for 5s {
+    at 0s set supply.volts 12V
+    at 800ms set arm.report 10
+    at 800ms set pc.tell 1
+    at 1s set pc.go 1
+    expect pc "round followed" by 4s
+}
+
+// For `nihilo sim lerobot --live`: the serial port belongs to a program of yours.
+scenario lerobot for 2s {
+    at 0s set pc.program 0
+    at 0s set supply.volts 12V
+    expect volts VSERVO 11.5V..12V from 1s
+}
+
+// The emergency stop is pressed in motion. What the falling arm feeds back does no harm.
+scenario stops for 2500ms {
+    at 0s set supply.volts 12V
+    at 1s set pc.go 1
+    at 1500ms set estop.closed 0
+    expect volts VSERVO 0V..4V from 1600ms // below what a servo runs at
+    expect volts VSERVO 0V..24V
+    expect pc "board off: emergency stop" by 1700ms
+}
+
+// Letting go of it is not enough: somebody has to say that all is well.
+scenario released for 3s {
+    at 0s set estop.closed 0
+    at 0s set supply.volts 12V
+    at 1s set estop.closed 1
+    at 2s press sw for 100ms
+    expect volts VSERVO 0V..0.1V to 2s
+    expect pc "board off: emergency stop" by 1s
+    expect volts VSERVO 11.5V..12V from 2500ms
+    expect pc "board running" from 2s to 2500ms
+}
+
+// The elbow runs against something at 80 degrees; its goal is far behind that.
+scenario blocked for 4s {
+    at 0s set elbow.low 80
+    at 0s set supply.volts 12V
+    at 1s set pc.go 1
+    expect pc "servo 3 is blocked" by 3500ms
+    expect current elbow ..1A from 3700ms
+}
+
+// All six at once ask for more than the supply was bought for.
+scenario all-blocked for 4s {
+    at 0s set pan.high 5
+    at 0s set lift.high -95
+    at 0s set elbow.low 90
+    at 0s set wrist.low 45
+    at 0s set roll.high 5
+    at 0s set gripper.high 5
+    at 0s set supply.volts 12V
+    at 1s set pc.go 1
+    expect pc "board holding" by 3500ms
+    expect volts VSERVO 10V..12V from 700ms
+}
+
+scenario wire-cut for 3s {
+    at 0s set supply.volts 12V
+    at 1s set pc.go 1
+    at 1500ms set wire.closed 0
+    expect pc "board holding: servo 3 answers no more" by 2500ms
+}
+
+// The wrong way round nothing happens, however long.
+scenario reversed for 300ms {
+    at 0s set supply.volts -12V
+    expect volts VSERVO -0.3V..0.1V
+    expect volts V3V3 -0.3V..3.5V
+}
+
+// 9 V are enough, 8 V are not.
+scenario sags for 3s {
+    at 0s set supply.volts 12V
+    at 1s set pc.go 1
+    at 1500ms set supply.volts 9.2V over 100ms
+    at 2300ms set supply.volts 8V over 100ms
+    expect pc never "board holding" to 2300ms
+    expect pc "board holding: supply too low" by 2800ms
+}
+
+// Somebody plugs in a supply of 24 V in the middle of it.
+scenario too-high for 2s {
+    at 0s set supply.volts 12V
+    at 1500ms set supply.volts 24V over 1ms
+    expect volts VSERVO 0V..16V
+    expect volts VSERVO 0V..12V from 1700ms
+}
+
+scenario hot for 2s {
+    at 0s set lift.temperature 68C
+    at 0s set supply.volts 12V
+    at 1s set pc.go 1
+    expect pc "board holding: servo 2 is hot" by 1900ms
+}
+
+// The cable to the computer comes out in motion: the arm stays where it is, and goes on afterwards.
+scenario unplugged for 3s {
+    at 0s set supply.volts 12V
+    at 1s set pc.go 1
+    at 1500ms set pc.connected 0
+    at 2s set pc.connected 1
+    expect volts VSERVO 11.5V..12.2V from 700ms // braking servos lift it
+    expect pc "board running" from 2s
+}
+
+// 0.1 ohm between the contacts of a socket.
+scenario shorted for 2s {
+    at 0s set supply.volts 12V
+    at 1200ms set accident.shorted 1
+    at 1400ms set accident.shorted 0
+    expect volts VSERVO 0V..1V from 1202ms
+    expect pc "board off: short circuit" by 1500ms
+}

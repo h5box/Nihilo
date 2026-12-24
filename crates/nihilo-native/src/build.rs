@@ -20,6 +20,8 @@ pub const FILES: &[(&str, &str)] = &[
     ("bus.c", include_str!("../rt/bus.c")),
     ("talk.c", include_str!("../rt/talk.c")),
     ("shaft.c", include_str!("../rt/shaft.c")),
+    // For the bodies of a machine, and for models that have some of their own.
+    ("nh_bodies.c", include_str!("../rt/nh_bodies.c")),
     // Of the circuit too, which is another one in some tests.
     ("nh_math.h", include_str!("../rt/nh_math.h")),
     ("nh_math.c", include_str!("../rt/nh_math.c")),
@@ -156,8 +158,8 @@ pub fn units(p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Un
     let own = cc.directory([("board.c", board::source(d)?), ("wires.c", pieces.circuit.clone())])?;
     units.extend(["board.c", "wires.c"].map(|name| (own.join(name), flags.clone())));
     if let Some(tables) = &pieces.bodies {
-        // Beside the runtime, whose objects are the same without them.
-        let mut files: Vec<(&str, &str)> = body::files().collect();
+        // Beside the runtime, whose objects are the same without them and hold the engine already.
+        let mut files: Vec<(&str, &str)> = body::files().filter(|(name, _)| !FILES.iter().any(|(there, _)| there == name)).collect();
         files.push(("tables.c", tables));
         let dir = cc.directory(files.iter().copied())?;
         let here: Vec<String> = flags.iter().cloned().chain([format!("-I{}", dir.display())]).collect();
@@ -215,16 +217,27 @@ fn program(images: &[&Code], chips: &[Option<Code>], bodies: bool) -> String {
     format!("#include \"core.h\"\n\n{programs}const nh_mover *const nh_moves = {bodies};\n")
 }
 
-/// A model sees the files of the package it lies in and the names of its part type.
+/// A model sees the files of the package it lies in, those of packages it includes
+/// something of, and the names of its part type.
 /// `package.nhl` is left out: a new price does not change how a part behaves.
 fn model_unit(p: &Project, d: &Design, cc: &Cc, m: &Model, flags: &[String]) -> Result<Unit, Diag> {
     let missing = || Diag::error("S010", format!("package `{}` has no file `{}`", m.package, m.file)).about(&m.package);
     let (package, file) = p.registry.file(&m.package, &m.file).ok_or_else(missing)?;
-    let files = package.files.iter().filter(|(name, _)| *name != "package.nhl");
-    let dir = cc.directory(files.map(|(name, text)| (format!("{}/{name}", package.path), text)))?;
+    let mut packages = vec![package];
+    for (of, _) in p.registry.with_includes(package, file) {
+        if !packages.iter().any(|p| p.path == of.path) {
+            packages.push(of);
+        }
+    }
+    let files = packages.iter().flat_map(|p| p.files.iter().map(move |(name, text)| (p, name, text)));
+    let files = files.filter(|(_, name, _)| *name != "package.nhl");
+    let dir = cc.directory(files.map(|(p, name, text)| (format!("{}/{name}", p.path), text)))?;
     let names = cc.directory([("names.h", m.names.clone() + &board::soc_names(d, m))])?.join("names.h");
     let mut flags = flags.to_vec();
     flags.push(format!("-I{}", dir.join(&package.path).display()));
+    if packages.len() > 1 {
+        flags.push(format!("-I{}", dir.display()));
+    }
     flags.extend(["-include".to_string(), names.display().to_string()]);
     Ok((dir.join(&package.path).join(file), flags))
 }

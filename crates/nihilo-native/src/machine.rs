@@ -255,6 +255,8 @@ impl Builder<'_> {
             brief: "A cable between two units".into(),
             // Nothing that lies on a board.
             class: PartClass::Harness,
+            off_board: false,
+            mass_g: None,
             pins,
             ports: Vec::new(),
             functions: Vec::new(),
