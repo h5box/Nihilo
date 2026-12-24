@@ -211,9 +211,6 @@ Ao3415a,watts,,,,-
 # Ao4606: N: 30 V; P: 30 V
 # Ao4606: only N: 2 W; P: 2 W at TA = 25 C (p1); based on t <= 10 s theta-ja (p2 note B); no steady-state value
 Ao4606,ambient,,,,-
-Ao4606,amps,,,6A,1
-Ao4606,peak-amps,,,30A,1
-Ao4606,volts,,,30V,1
 Ao4606,watts,,,,-
 # Aod403: only junction and storage temperature
 Aod403,ambient,,,,-

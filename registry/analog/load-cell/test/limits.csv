@@ -1,6 +1,7 @@
 # Read from the datasheets by a second reader who did not see the package.
 #
 # Nau7802: NAU7802, Revision 1.7, January 2012 (Nuvoton)
+# Hx711: HX711, no revision or date in the document (Avia)
 # Cs1237: CS1237, Rev 1.1, 2014-10-17 (Chipsea)
 #
 # What the words in brackets below mean:
@@ -38,3 +39,9 @@ Cs1237,over-supply,DRDY/DOUT SCLK,,0.3V,7
 Nau7802,operating,AVDD/LDO,-,5.5V,6
 Nau7802,over-supply,DRDY SCLK SDIO,,0.3V,7
 Nau7802,over-supply,REFN REFP VIN1N VIN1P VIN2N VIN2P,,0.3V,7
+# Hx711: no absolute maximum ratings in the document
+Hx711,operating,DVDD,2.6V,5.5V,3
+Hx711,operating,AVDD,2.6V,5.5V,3
+# Hx711: 2.6 V in table 2, 2.7 V in table 1 on page 2
+Hx711,operating,VSUP,2.6V,5.5V,3
+Hx711,ambient,,-40C,85C,1

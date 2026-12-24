@@ -45,6 +45,22 @@ device LoadCell {
     EXCITE -- r10: Res(1k) -- cs1237.AINN -- r11: Res(1k) -- GND
     cs1237.AINN -- r12: Res(1M) -- GND
 
+    hx711: Hx711
+    hx711.DVDD -- VDD
+    hx711.AVDD -- VDD
+    hx711.VSUP -- VDD
+    hx711.AGND -- GND
+    hx711.VFB -- GND
+    hx711.XI -- GND
+    hx711.RATE -- VDD
+    mcu.out(hx_sck) -- hx711.PD_SCK
+    mcu.in(hx_dout) -- hx711.DOUT
+    VDD -- r13: Res(1k) -- hx711.INPA -- r14: Res(1k) -- GND
+    VDD -- r15: Res(1k) -- hx711.INNA -- r16: Res(1k) -- GND
+    hx711.INNA -- r17: Res(1M) -- GND
+    hx711.INPB -- hx711.INNA
+    hx711.INNB -- hx711.INPA
+
     harness {
         supply: BenchSupply
         supply.P -- VDD
@@ -77,6 +93,23 @@ scenario weighs for 1200ms {
     expect term never "ERR"
 }
 
+// The same bridge, half of a per mille for the noise of 90 nV. The second input is wired the other way round and has a
+// gain of 32, then the first has one of 64. After a rest it begins with 128 again.
+scenario hx711 for 1s {
+    set supply.volts 5V
+    expect term "HX711 536"
+    expect term "B 32 -134"
+    expect term "A 64 268"
+    expect term "rested 536"
+}
+
+// 0.1 mV more: 42950 steps of 2.5 V divided by 128 and 8388608.
+scenario another-hx711 for 1s {
+    set supply.volts 5V
+    set hx711.offset 0.1mV
+    expect term "HX711 579"
+}
+
 // 1.4 uV and half a per cent. The other chip has taken the offset of its first input away and not
 // that of the second: 20 uV with a gain of 128 are 9500 steps.
 scenario another-piece for 500ms {
@@ -93,7 +126,7 @@ scenario another-piece for 500ms {
 }
 
 // Forty values of each spread by what the datasheets call typical.
-scenario as-quiet-as-promised for 1500ms {
+scenario as-quiet-as-promised for 1800ms {
     set supply.volts 5V
     expect term "NAU7802 spreads as promised"
     expect term "CS1237 spreads as promised"
