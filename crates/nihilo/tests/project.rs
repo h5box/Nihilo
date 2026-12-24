@@ -391,7 +391,8 @@ fn only_files_of_the_project() {
     };
     // Whoever opens a pipe waits until somebody writes into it.
     if pipe("packages/a/package.nhl") {
-        assert_eq!(nihilo(&dir.0, &["check"])["ok"], true);
+        assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["T001"]);
+        std::fs::remove_file(dir.0.join("packages/a/package.nhl")).unwrap();
         assert!(pipe("hw/main.nhl"));
         assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["T001"]);
     }
