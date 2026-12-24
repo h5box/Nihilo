@@ -2,7 +2,7 @@
 
 use super::acts::What;
 use super::attack::{Attack, CONNECTED, Cause, During, Move, Start, time, volts};
-use super::cable::{exchange, pairs};
+use super::cable::{exchange, inductance, pairs};
 use super::device::{Button, Contact, Feed, Serial, Surface, is_usb, rails};
 use super::moments::Moment;
 use super::random::Random;
@@ -119,6 +119,10 @@ impl Facts<'_> {
                 out.push(a.at(0.0, f.cable(ohms)).at(self.seconds, f.cable(0.0)));
             }
             out.push(self.bouncing_plug(f, new("bounces while it is plugged in".into())));
+            if f.contact.is_some() {
+                let a = self.hot_plug(f, new("plugged in under voltage".into()));
+                out.push(Attack { rewires: true, ..a });
+            }
             for hertz in [100.0, 1e3, 1e4, 1e5, 1e6] {
                 let a = new(format!("with ripple of {}", format_si(hertz, Unit::Hertz))).owes(During::Everything);
                 let amplitude = (range.max - f.volts).min(f.volts - range.min).max(0.0);
@@ -144,6 +148,14 @@ impl Facts<'_> {
         for v in common.into_iter().filter(|v| *v > 1.2 * f.volts).take(2) {
             out.push(new(format!("at {}", volts(v))).at(0.0, f.volts(v, 0.0)).at(1.0, f.volts(f.volts, 0.0)));
         }
+    }
+
+    /// The voltage is there before the contact is made: the coil of the cable and the capacitors
+    /// at the inlet swing.
+    fn hot_plug(&self, f: &Feed, a: Attack) -> Attack {
+        let coil = |there| inductance(self.d, f.pin, there);
+        let a = a.all_at(0.0, self.surface.unplug(self.d, true)).at(0.5, coil(true)).at(1.0, f.plug());
+        a.at(1.0 + SWINGS, coil(false)).all_at(1.0 + SWINGS, self.surface.unplug(self.d, false))
     }
 
     /// Finds the device without supply for a second, and so without any cable that could
@@ -208,7 +220,7 @@ impl Facts<'_> {
                 let cause = Cause::Exchange { contacts: format!("{} and {}", p.names.0, p.names.1) };
                 let a = Attack::new("miswire", format!("{} and {} exchanged {how}", p.names.0, p.names.1), cause);
                 let a = a.all_at(0.0, exchange(self.d, &p, true)).all_at(seconds, exchange(self.d, &p, false));
-                out.push(Attack { crossed: true, ..a });
+                out.push(Attack { rewires: true, ..a });
             }
         }
     }
@@ -530,6 +542,8 @@ pub const HARDEST_SPARK: f64 = 8e3;
 const SLOWLY: f64 = 2.0;
 /// USB Type-C allows 250 mV in the ground and 500 mV in VBUS at 3 A.
 const USB_CABLE_OHMS: f64 = 0.25;
+/// A cable and the capacitors of a device have calmed down.
+const SWINGS: f64 = 0.02;
 const RIPPLE_PERIODS: f64 = 2000.0;
 /// Stronger than any driver on the board, and still nothing that a chip drives
 /// against at more than its rating: only low levels are forced on open drains.

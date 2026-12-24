@@ -799,7 +799,9 @@ because of that are tried with all cables out, and so is a plug that bounces. Th
 design has a switch behind the pin of every supply of the harness, and in the wires at each of two
 contacts that are exchanged, so that a plug is pulled without touching the source behind it. A wire
 belongs to a contact: a load on the net of a supply stays with the device when the supply is
-pulled, and `Design::plugs` tells what is plugged into which connector. Contacts on ground
+pulled, and `Design::plugs` tells what is plugged into which connector. Two more things
+are in a second design that only the attacks get which need them: the wires that change places, and
+1 uH in each supply cable for the moment at which it is plugged in under voltage. Contacts on ground
 are not struck and are listed as not tested. What could not be simulated is `Unknown`.
 
 *Whether the device works* is judged by its own scenarios, begun again on the living device.

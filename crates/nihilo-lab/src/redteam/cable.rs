@@ -8,6 +8,8 @@ use std::collections::BTreeMap;
 /// Metal on metal.
 const CLOSED_OHMS: f64 = 0.01;
 const OPEN_OHMS: f64 = 1e9;
+/// Of the two wires of a cable of one to two metres.
+const CABLE_HENRIES: f64 = 1e-6;
 
 /// The switch in one wire: from the end of the harness to the contact of the device.
 #[derive(Clone, Debug, PartialEq)]
@@ -41,8 +43,8 @@ struct Lead {
 
 /// Puts a switch between each lead and the net that it is on. Parts, nets and definitions
 /// that were there keep their numbers. Besides, `more` are pairs of leads whose ends can be
-/// connected crosswise.
-fn cut(d: &Design, path: &str, leads: &[Lead], more: &[(usize, usize)]) -> Design {
+/// connected crosswise. With `henries` each closed switch bridges a coil.
+fn cut(d: &Design, path: &str, leads: &[Lead], more: &[(usize, usize)], henries: Option<f64>) -> Design {
     let mut design = d.clone();
     let Some(model) = d.parts.iter().find(|p| d.defs[p.def].is_virtual()).filter(|_| !leads.is_empty()) else { return design };
     let (part, def) = (d.parts.len(), d.defs.len());
@@ -68,8 +70,9 @@ fn cut(d: &Design, path: &str, leads: &[Lead], more: &[(usize, usize)]) -> Desig
     design.plugs.dedup();
     let straight = (0..leads.len()).map(|i| (i, i));
     let crossed = more.iter().flat_map(|(a, b)| [(*a, *b), (*b, *a)]);
-    let elements =
-        straight.chain(crossed).map(|(a, b)| switch(between(&leads[a].name, &leads[b].name), 2 * a, 2 * b + 1, a == b)).collect();
+    let switches = straight.chain(crossed).map(|(a, b)| switch(between(&leads[a].name, &leads[b].name), 2 * a, 2 * b + 1, a == b));
+    let coils = henries.into_iter().flat_map(|h| (0..leads.len()).map(move |i| coil(format!("l{i}"), 2 * i, 2 * i + 1, h)));
+    let elements = switches.chain(coils).collect();
     let mut cable = PartDef { name: "Cable".into(), pins: ends(leads.len()), behavior: None, through: None, ..d.defs[model.def].clone() };
     cable.ports.clear();
     cable.stimuli.clear();
@@ -108,6 +111,16 @@ fn switch(name: String, a: usize, b: usize, closed: bool) -> Element {
     }
 }
 
+fn coil(name: String, a: usize, b: usize, henries: f64) -> Element {
+    Element {
+        name,
+        kind: ElementKind::Inductor,
+        nodes: vec![Node::Pin(a), Node::Pin(b)],
+        params: [("henries", henries), ("dcr", 0.0)].map(|(k, v)| (k.to_string(), v)).into(),
+        bind: BTreeMap::new(),
+    }
+}
+
 /// Two for each lead: the harness end and the device end.
 fn ends(leads: usize) -> Vec<PinDef> {
     let pin = |name: String| PinDef {
@@ -134,6 +147,7 @@ fn ends(leads: usize) -> Vec<PinDef> {
 /// Paths no part of a source file can have.
 const PLUGS: &str = "(plug)";
 const CROSSING: &str = "(crossing)";
+const COILS: &str = "(coil)";
 
 /// The switch that `with_plugs` puts behind a pin of the harness.
 pub fn plug(d: &Design, pin: PinRef) -> Wire {
@@ -151,8 +165,26 @@ pub fn with_plugs(d: &Design, pins: impl IntoIterator<Item = PinRef>) -> Design 
     let mut pins: Vec<PinRef> = pins.into_iter().collect();
     pins.sort_unstable();
     pins.dedup();
+    cut(d, PLUGS, &one_by_one(d, pins), &[], None)
+}
+
+fn one_by_one(d: &Design, pins: impl IntoIterator<Item = PinRef>) -> Vec<Lead> {
     let lead = |r: PinRef| Some(Lead { name: wire(r), net: d.parts[r.part].pins[r.pin]?, pins: vec![r] });
-    cut(d, PLUGS, &pins.into_iter().filter_map(lead).collect::<Vec<_>>(), &[])
+    pins.into_iter().filter_map(lead).collect()
+}
+
+/// The design with what the attacks need that rewire the harness: switches that exchange
+/// wires, and the inductance of the supply cables. No other attack pays for them.
+pub fn rewired(d: &Design, feeds: impl IntoIterator<Item = PinRef>) -> Design {
+    let crossed = with_crossing(d);
+    cut(&crossed, COILS, &one_by_one(&crossed, feeds), &[], Some(CABLE_HENRIES))
+}
+
+/// Gives the cable behind this pin its inductance in the design `rewired(d, ..)`, or takes it
+/// away. That takes a cable without current.
+pub fn inductance(d: &Design, pin: PinRef, there: bool) -> Move {
+    let crossing = usize::from(!pairs(d).is_empty());
+    Wire { part: d.parts.len() + crossing, element: wire(pin) }.close(!there)
 }
 
 /// The pins of the harness that are plugged into a connector and are on this net. Of one that
@@ -168,7 +200,7 @@ fn plugged_into(d: &Design, connector: PartId, net: NetId) -> Vec<PinRef> {
 
 /// Whether a net is not one of the device but the other end of a cable.
 pub fn is_outside(n: &Net) -> bool {
-    n.name.starts_with(PLUGS) || n.name.starts_with(CROSSING)
+    [PLUGS, CROSSING, COILS].iter().any(|path| n.name.starts_with(path))
 }
 
 /// Two contacts of one connector that may be mixed up.
@@ -206,7 +238,7 @@ fn bundle(connector: PartId, net: NetId) -> String {
 }
 
 /// The design with switches that can exchange the wires of every pair.
-pub fn with_crossing(d: &Design) -> Design {
+fn with_crossing(d: &Design) -> Design {
     let pairs = pairs(d);
     let mut bundles: Vec<(PartId, NetId)> = pairs.iter().flat_map(|p| [(p.connector, p.nets.0), (p.connector, p.nets.1)]).collect();
     bundles.sort_unstable();
@@ -215,10 +247,10 @@ pub fn with_crossing(d: &Design) -> Design {
     let leads: Vec<Lead> = bundles.iter().map(lead).collect();
     let place = |p: &Pair, net| bundles.iter().position(|b| *b == (p.connector, net));
     let crossed: Vec<(usize, usize)> = pairs.iter().filter_map(|p| Some((place(p, p.nets.0)?, place(p, p.nets.1)?))).collect();
-    cut(d, CROSSING, &leads, &crossed)
+    cut(d, CROSSING, &leads, &crossed, None)
 }
 
-/// What makes the wires of a pair change places in the design `with_crossing(d)`, or
+/// What makes the wires of a pair change places in the design `rewired(d, ..)`, or
 /// go back.
 pub fn exchange(d: &Design, p: &Pair, crossed: bool) -> Vec<Move> {
     let (a, b) = p.nets;
@@ -283,6 +315,11 @@ mod tests {
         assert!(pairs(&pulled).iter().any(|p| p.names == ("out.P1".into(), "out.P2".into())));
         assert_eq!(on(&crossed, host), Some(d.nets.len()));
         assert!(on(&crossed, load) > Some(d.nets.len()));
+        // The coil is where the attack looks for it.
+        let all = rewired(&pulled, [host]);
+        assert_consistent(&all);
+        let Move::Param { part, element, .. } = inductance(&pulled, host, true) else { panic!() };
+        assert!(all.parts[part].path == COILS && all.parts[part].elements.iter().any(|e| e.name == element));
         // The switch of the supply stays on the device, since nothing at the socket is exchanged.
         assert_eq!(on(&crossed, PinRef { part: d.parts.len(), pin: 1 }), Some(vbus));
     }

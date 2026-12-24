@@ -318,6 +318,12 @@ fn cure(facts: &Facts, a: &Attack, o: &Overload) -> String {
         (Cause::Supply { feed }, "voltage") => {
             let net = facts.surface.feeds.iter().find(|f| f.name == *feed).map(|f| f.net);
             let clamp = net.map_or("a TVS diode".to_string(), |net| clamp(facts, net));
+            if a.rewires {
+                return format!(
+                    "the cable and the ceramic capacitors swing: put an electrolytic capacitor of several times their capacitance and \
+                     about 0.5 ohm beside them, or clamp the supply behind {feed} with {clamp}"
+                );
+            }
             format!(
                 "clamp the supply behind {feed} with {clamp}, or keep the wrong one away with a P-channel transistor \
                  (`transistor/ao3401a`)"

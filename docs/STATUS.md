@@ -247,8 +247,10 @@ What it does not do:
   no attacks yet.
 - One thing at a time, to a device with nominal values. Devices at the edges of their
   tolerance have to work, but nobody strikes them as well.
-- Cables have resistance and no inductance. What rings when a live cable is plugged in has to be
-  taken out by the package of the supply; `power/usb-c-3v3` does, held against ngspice. With 5.5 V
+- Cables have an inductance only while they are plugged in under voltage: 1 uH, as of one to two
+  metres, an estimate. With 1 uH and 10 uF the crest comes out 5 % lower than in ngspice, 12.0 V instead
+  of 12.7 V at 5 V. A computer or charger with USB-C that is connected in `sim` switches on without it, and
+  what rings then has to be taken out by the package of the supply; `power/usb-c-3v3` does, held against ngspice. With 5.5 V
   and capacitors at the unlucky ends of their tolerance its regulator may still see 6.7 V for a
   moment, 0.2 V more than it stands. What pulses its damping resistor stands is not verified.
 - Where no package says how much pieces differ, it takes 20 % for capacitors, 4.75 V to 5.5 V for
