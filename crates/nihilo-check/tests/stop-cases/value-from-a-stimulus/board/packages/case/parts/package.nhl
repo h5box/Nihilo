@@ -1,0 +1,10 @@
+package "1.0.0"
+part Ntc {
+    class sensor
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    stimulus ohms 100kohm 100ohm..300kohm "what the warmth makes of it"
+    model { resistor r A B ohms ohms }
+    footprint "F" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm }
+}

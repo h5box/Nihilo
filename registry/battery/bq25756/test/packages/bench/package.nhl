@@ -1,0 +1,98 @@
+package "1.0.0"
+brief "What the charger is tried with"
+
+part BenchCoil {
+    class harness
+    brief "Coil"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param henries inductance
+    param ohms resistance 50mohm
+    model { inductor l A B henries henries dcr ohms }
+}
+
+// Values the maker's example has and no catalog here.
+part BenchOhms {
+    class harness
+    brief "Resistor"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param ohms resistance
+    model { resistor r A B ohms ohms }
+}
+
+part BenchFarads {
+    class harness
+    brief "Capacitor without losses"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param farads capacitance
+    model { capacitor c A B farads farads }
+}
+
+part BenchCan {
+    class harness
+    brief "Capacitor with the losses of a can"
+    pin 1 A passive
+    pin 2 B passive
+    param farads capacitance
+    param ohms resistance
+    model { capacitor c A B farads farads esr ohms }
+}
+
+part BenchMotor {
+    class harness
+    brief "Pushes current into the battery"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    stimulus amps 0A 0A..20A "current out of P"
+    model {
+        supply volts INNER N volts 40V ohms 1mohm
+        load push INNER P amps amps volts_min 0.1V
+    }
+}
+
+part BenchSource {
+    class harness
+    brief "Supply behind a cable"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 5V 0V..100V "without a load"
+    stimulus ohms 0.02 0.02..100 "of it and the cable"
+    model { supply s P N volts volts ohms ohms }
+}
+
+part BenchResistor {
+    class harness
+    brief "A resistor that can be turned; 10 kohm stand for the thermistor in the pack"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus ohms 10000 100..100000 "between the ends"
+    model { supply s A B volts 0V ohms ohms }
+}
+
+part BenchPlug {
+    class harness
+    brief "Plug"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus there 1 0..1 "plugged in"
+    model { switch k A B ron 1mohm roff 1e9ohm closed there }
+}
+
+part BenchPack {
+    class harness
+    brief "Battery behind 50 mohm"
+    pin 1 P passive
+    pin 2 N passive
+    stimulus volts 24V 0V..60V "voltage without a current"
+    stimulus there 1 0..1 "whether it is plugged in"
+    model {
+        supply s inner N volts volts ohms 0.04ohm
+        switch k inner P ron 0.01ohm roff 1e9ohm closed there
+    }
+}

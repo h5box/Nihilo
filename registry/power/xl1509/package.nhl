@@ -1,15 +1,16 @@
 package "1.0.0"
-brief "Step-down converter 7 to 40 V to 5 V, 2 A, 150 kHz, diode outside, SOIC-8"
+brief "Step-down converters to 5 V and adjustable, up to 40 V, 2 A, 150 kHz, diode outside, SOIC-8"
 use passive
 use model/converter
 
 // XLSEMI XL1509, Rev 2.0, pages 1 to 11. Typical values. The switch is a bipolar transistor that keeps 1.2 V at 2 A:
 // here 0.9 V and 150 mohm, the split an estimate. The edges cost 140 ns times input voltage and current, from the
-// 82 % that the maker names. Nothing is said of the loop, which here ends at 10 kHz with the maker's 180 uF, nor of a
+// 82 % that the maker names for 5 V. Nothing is said of the loop, which here ends at 10 kHz with the maker's 180 uF at 5 V, nor of a
 // soft start: there is none. Nor is said below which voltage at FEEDBACK the frequency falls to 50 kHz; half is an
 // estimate, as is the smallest pulse. In `fast` the current of the diode on the board flows in the part, through a
 // Schottky diode of 0.33 V and 35 mohm, an estimate; its own ratings and heat are checked in `exact` alone, where it
 // carries the current itself.
+// The adjustable one needs a capacitor beside the upper resistor for more than some 10 V.
 // Left out: the thermal shutdown.
 part Xl150950 {
     class regulator
@@ -44,6 +45,48 @@ part Xl150950 {
         cpl 270deg
         price 0.2483USD from 5; price 0.1924USD from 50; price 0.1651USD from 150
         price 0.1407USD from 500; price 0.1225USD from 2500; price 0.1185USD from 4000
+        as-of "2026-12-24"; datasheet "https://www.xlsemi.com/datasheet/XL1509-EN.pdf"
+    }
+    // Eight leads 1.27 mm apart, 5.8 to 6.2 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm rect
+        pin1 -2.5mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+part Xl1509Adj {
+    class regulator
+    brief "XL1509-ADJE1, 1.23 to 37 V, 2 A, SOIC-8"
+    pin 1 VIN power-in operating 4.5V..40V absolute -0.3V..45V
+    // It needs the cathode of a Schottky diode from ground. The table says -0.3 V, which the diode of the maker's own
+    // circuit does not keep; -0.6 V is an estimate.
+    pin 2 OUTPUT power-out absolute -0.6V..45V required
+    pin 3 FEEDBACK analog absolute -0.3V..45V over-supply 0V supply VIN required
+    // Low or open: on.
+    pin 4 ON_OFF input vih 1.4V vil 0.8V pull 1Mohm absolute -0.3V..45V over-supply 0V supply VIN
+    pin 5 6 7 8 GND ground
+    need decoupling VIN 1uF within 5mm
+    model {
+        supply saturation VIN TOP volts 0.9V ohms 1mohm
+        bridge stage TOP HALF FOOT hertz 150kHz ron_high 145mohm ron_low 35mohm vf 3V on 0
+        // The diode on the board, for `fast`.
+        supply catch GND FOOT volts 0.33V ohms 1mohm
+        // Part of the switch: what flows through it is the current of the coil.
+        resistor sense HALF OUTPUT ohms 5mohm
+        // Of the switch, an estimate.
+        capacitor node OUTPUT GND farads 100pF esr 300ohm
+        load self VIN GND amps 80uA volts_min 1V
+        // 5 uA at 2.5 V.
+        resistor enable_pull ON_OFF GND ohms 0.5Mohm
+    }
+    behavior "adjustable.c" { symbol adjustable; supply VIN on 4.5V off 4.3V }
+    rating { amps 2A; theta-ja 100C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "XLSEMI"; mpn "XL1509-ADJE1"; lcsc "C74192"
+        cpl 270deg
+        price 0.268USD from 5; price 0.2127USD from 50; price 0.1856USD from 150
+        price 0.1615USD from 500; price 0.1247USD from 2500; price 0.1208USD from 4000
         as-of "2026-12-24"; datasheet "https://www.xlsemi.com/datasheet/XL1509-EN.pdf"
     }
     // Eight leads 1.27 mm apart, 5.8 to 6.2 mm from tip to tip; IPC-7351, nominal.

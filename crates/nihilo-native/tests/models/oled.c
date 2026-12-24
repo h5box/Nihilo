@@ -2,6 +2,7 @@
  * argument it prints a picture instead of checking anything. */
 #include "oled.h"
 #include "bus.h"
+#include "eye.h"
 #include "font8x8.h"
 
 #include <stdio.h>
@@ -474,6 +475,47 @@ static void print_sizes(void) {
     bench_free(b);
 }
 
+/* ------------------------------------------------------------------- reading */
+
+/* What the driver writes, in any size and place, the runtime reads again, below each other two different ones. */
+static void is_read_as_it_was_written(void) {
+    bench *b = started();
+    unsigned seed = 3;
+    for (int round = 0; round < 600; round++) {
+        char want[64] = "";
+        CHECK(oled_fill(0, ADDRESS, 0, 0, W, OLED_PAGES, round % 2 ? 0xff : 0) == HAL_OK);
+        for (unsigned page = 0, lines = 0; lines < 2; lines++) {
+            unsigned scale = 1 + pick(&seed, 4), most = W / (8 * scale), length = 1 + pick(&seed, most);
+            char text[17] = "";
+            for (unsigned i = 0; i < length; i++)
+                text[i] = (char)(32 + pick(&seed, 96));
+            /* An underscore just above a bright area is a part of that. */
+            for (unsigned i = 0; round % 2 && i < length; i++)
+                text[i] = text[i] == '_' ? '-' : text[i];
+            /* Alone on a display an apostrophe is a comma. */
+            if (strspn(text, " .,'`") == length)
+                text[0] = 'a';
+            /* Nobody sees where a space at an end begins. */
+            text[0] = text[0] == ' ' ? 'a' : text[0];
+            text[length - 1] = text[length - 1] == ' ' ? 'z' : text[length - 1];
+            unsigned x = pick(&seed, W - 8 * scale * length + scale);
+            page += pick(&seed, 4 - scale + 1);
+            CHECK(oled_text(0, ADDRESS, (uint8_t)x, (uint8_t)page, (uint8_t)scale, text) == HAL_OK);
+            page = 4;
+            if (lines)
+                strcat(want, "\n");
+            for (unsigned i = 0; i < length; i++)
+                strncat(want, text[i] == 0x7f ? "\xc2\xb0" : (char[]){text[i], 0}, 2);
+        }
+        nh_frame f = bench_frame(b);
+        const char *read = nh_read_picture(&f, ssd1306.font);
+        if (strcmp(read, want))
+            printf("round %d: `%s` and not `%s`\n", round, read, want);
+        CHECK(!strcmp(read, want));
+    }
+    bench_free(b);
+}
+
 int main(int argc, char **argv) {
     if (argc > 1) {
         if (strcmp(argv[1], "characters") == 0)
@@ -484,6 +526,7 @@ int main(int argc, char **argv) {
     }
     prints_all_characters();
     clips_at_the_edges();
+    is_read_as_it_was_written();
     fills_rectangles();
     draws_pictures();
     goes_dark_and_keeps_its_picture();

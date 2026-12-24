@@ -1,0 +1,68 @@
+package "1.0.0"
+brief "Step-down converter to 5 V, up to 40 V, 3 A, 150 kHz, diode outside, TO-263-5"
+use passive
+use model/converter
+
+// Texas Instruments SNVS124C (LM2596), pages 1 to 9 and 39. Typical values. The switch is a bipolar transistor that keeps
+// 1.16 V at 3 A: after figure 6 0.74 V and 140 mohm. The edges cost 150 ns times input voltage and current, from the 80 %
+// that the maker names for 5 V. Nothing is said of the loop, which here ends at 8 kHz with the maker's 220 uF, nor is there
+// a soft start. The document says that the frequency falls once a second limit of the current is reached, but gives no
+// numbers: 50 kHz below half of the output are an estimate, as is the smallest pulse. In `fast` the current of the diode
+// on the board flows in the part, through a Schottky diode of 0.33 V and 35 mohm, an estimate; its own ratings and heat
+// are checked in `exact` alone, where it carries the current itself.
+// Left out: the thermal shutdown; the 11 mA more that it draws while the switch is closed.
+part Lm259650 {
+    class regulator
+    brief "LM2596SX-5.0, 5 V, 3 A, TO-263-5"
+    // The version for 5 V is specified from 7 V on.
+    pin 1 VIN power-in operating 7V..40V absolute ..45V
+    // It needs the cathode of a Schottky diode from ground.
+    pin 2 OUTPUT power-out absolute -1V..45V required
+    pin 3 GND ground
+    pin 4 FEEDBACK analog absolute -0.3V..25V required
+    // Low or open: on.
+    pin 5 ON_OFF input vih 2V vil 0.6V pull 1Mohm absolute -0.3V..25V
+    pin 6 TAB ground
+    need decoupling VIN 1uF within 10mm
+    model {
+        supply saturation VIN TOP volts 0.74V ohms 1mohm
+        bridge stage TOP HALF FOOT hertz 150kHz ron_high 135mohm ron_low 35mohm vf 3V on 0
+        // The diode on the board, for `fast`.
+        supply catch GND FOOT volts 0.33V ohms 1mohm
+        // Part of the switch: what flows through it is the current of the coil.
+        resistor sense HALF OUTPUT ohms 5mohm
+        // Of the switch, an estimate.
+        capacitor node OUTPUT GND farads 100pF esr 300ohm
+        load self VIN GND amps 80uA volts_min 1V
+        // 4 to 5 uA from 2 V on, figure 13.
+        load enable_pull ON_OFF GND amps 4.5uA volts_min 1.3V
+    }
+    behavior "buck.c" { symbol buck; supply VIN on 4.5V off 4.3V }
+    // On 2.5 square inches of copper on one side.
+    rating { amps 3A; theta-ja 30C/W; theta-jb 2C/W; junction -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "LM2596SX-5.0/NOPB"; lcsc "C10002"
+        cpl 0deg
+        price 1.0374USD; price 0.905USD from 10; price 0.7809USD from 30
+        price 0.6883USD from 100; price 0.6502USD from 500; price 0.6304USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lm2596.pdf"
+    }
+    // The land pattern of the document, page 39. The windows in the paste are ours: 60 % of the tab.
+    footprint "TO-263-5" {
+        pad 1 rect 1.07mm x 2.16mm at -3.4mm -6.545mm
+        pad 2 rect 1.07mm x 2.16mm at -1.7mm -6.545mm
+        pad 3 rect 1.07mm x 2.16mm at 0mm -6.545mm
+        pad 4 rect 1.07mm x 2.16mm at 1.7mm -6.545mm
+        pad 5 rect 1.07mm x 2.16mm at 3.4mm -6.545mm
+        pad 6 rect 8.33mm x 6.99mm at 0mm 4.13mm no-paste
+        pad 6 rect 10.8mm x 1.91mm at 0mm 6.67mm no-paste
+        pad 6 rect 2.2mm x 2.6mm at -2.7mm 5.8mm
+        pad 6 rect 2.2mm x 2.6mm at 0mm 5.8mm
+        pad 6 rect 2.2mm x 2.6mm at 2.7mm 5.8mm
+        pad 6 rect 2.2mm x 2.6mm at -2.7mm 2.4mm
+        pad 6 rect 2.2mm x 2.6mm at 0mm 2.4mm
+        pad 6 rect 2.2mm x 2.6mm at 2.7mm 2.4mm
+        pin1 -4.6mm -6.5mm
+    }
+    body 10.2mm x 15mm x 4.6mm color "#202020"
+}

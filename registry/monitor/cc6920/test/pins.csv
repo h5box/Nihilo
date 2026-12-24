@@ -1,0 +1,10 @@
+# DS-CC6920B-EN rev 2.2, page 3: IP_P and IP_N are printed IP+ and IP-
+pad,name,kind
+1,IP_P,passive
+2,IP_P,passive
+3,IP_N,passive
+4,IP_N,passive
+5,GND,ground
+6,VZCR,analog
+7,OUT,analog
+8,VCC,power-in

@@ -1,6 +1,7 @@
 //! What an arrangement is worth, and what it is worth after a step. Everything
 //! is counted in millimetres of track.
 
+use super::lanes::Piece;
 use super::model::{Contact, Freedom, Item, Model, Pose, ROW_REACH_MM, Stance, TieKind};
 use super::near::{Grid, Set};
 use super::room::Block;
@@ -89,6 +90,9 @@ pub struct Arrangement<'m, 'd> {
     ties: Vec<Cost>,
     /// How far parts reach into the places where the test jig holds the board.
     taken: Taken,
+    /// The ways of large currents, what their lengths cost, and what every item takes of them.
+    ways: Vec<(Vec<Piece>, f64)>,
+    narrowed: Vec<f64>,
     pub wiring: Wiring<'m>,
     trial: Trial,
 }
@@ -103,6 +107,8 @@ struct Trial {
     shifts: Vec<Option<Point>>,
     pairs: Vec<(usize, Cost)>,
     ties: Vec<(usize, Cost)>,
+    ways: Vec<(usize, (Vec<Piece>, f64))>,
+    narrowed: Vec<(usize, f64)>,
     taken: Taken,
     /// Those that may matter to the item that is looked at.
     near: Set,
@@ -131,6 +137,8 @@ impl<'m, 'd> Arrangement<'m, 'd> {
             paid: vec![Set::new(items); items],
             grid: Grid::new(items, m.board.width, m.board.height),
             ties: vec![Cost::default(); m.ties.len()],
+            ways: Vec::new(),
+            narrowed: Vec::new(),
             taken: Taken::default(),
             trial: Trial { moved: vec![0; items], near: Set::new(items), ..Trial::default() },
         };
@@ -143,6 +151,11 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         for t in 0..m.ties.len() {
             a.ties[t] = a.tie(t);
         }
+        for l in 0..m.lanes.len() {
+            let way = m.lanes.way(l, &a.poses);
+            a.narrowed.extend((0..items).map(|i| m.lanes.taken(l, &way.0, i, &a.poses[i], &a.hulls[i])));
+            a.ways.push(way);
+        }
         for i in 0..items {
             a.take(i, 1.0, a.poses[i]);
         }
@@ -152,7 +165,7 @@ impl<'m, 'd> Arrangement<'m, 'd> {
 
     pub fn total(&self) -> Cost {
         let items = self.poses.len();
-        let mut c = Cost { hard: 0.0, soft: self.wiring.cost() + self.m.board.supports.cost(&self.taken) };
+        let mut c = Cost { hard: 0.0, soft: self.wiring.cost() + self.m.board.supports.cost(&self.taken) + self.currents() };
         for i in 0..items {
             for j in i..items {
                 c += self.pairs[i * items + j];
@@ -162,6 +175,38 @@ impl<'m, 'd> Arrangement<'m, 'd> {
             c += *t;
         }
         c
+    }
+
+    /// What the ways of large currents cost.
+    fn currents(&self) -> f64 {
+        self.ways.iter().map(|(_, long)| long).chain(&self.narrowed).sum()
+    }
+
+    /// What a step changes of that.
+    fn divert(&mut self, moves: &[(usize, Pose)]) -> f64 {
+        let (lanes, items) = (&self.m.lanes, self.poses.len());
+        self.trial.ways.clear();
+        self.trial.narrowed.clear();
+        let mut more = 0.0;
+        for l in 0..lanes.len() {
+            let mut offer = |i: usize, way: &[Piece]| {
+                let new = lanes.taken(l, way, i, &self.poses[i], &self.hulls[i]);
+                let old = self.narrowed[l * items + i];
+                if new != old {
+                    self.trial.narrowed.push((l * items + i, new));
+                    more += new - old;
+                }
+            };
+            if moves.iter().any(|(i, _)| lanes.is_stop(l, *i)) {
+                let way = lanes.way(l, &self.poses);
+                (0..items).for_each(|i| offer(i, &way.0));
+                more += way.1 - self.ways[l].1;
+                self.trial.ways.push((l, way));
+            } else {
+                moves.iter().for_each(|(i, _)| offer(*i, &self.ways[l].0));
+            }
+        }
+        more
     }
 
     /// What an item contributes to clashes and missed wishes.
@@ -233,6 +278,8 @@ impl<'m, 'd> Arrangement<'m, 'd> {
             more -= self.paid[moves[k].0].iter().filter(later).map(|j| price(row[j])).sum::<f64>();
             more -= self.ties_from(moves, k).map(|t| price(self.ties[t])).sum::<f64>();
         }
+        let currents = if m.lanes.len() > 0 { self.currents() } else { 0.0 };
+        more -= currents;
         // From here on it only grows, but for rows of small parts.
         let hopeless = limit + 2.0 * ROW * moves.len() as f64;
         let mut near = std::mem::take(&mut self.trial.near);
@@ -265,6 +312,9 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         self.trial.near = near;
         if !good {
             return false;
+        }
+        if m.lanes.len() > 0 {
+            more += currents + self.divert(moves);
         }
         let poses = &self.poses;
         self.wiring.weigh(more, limit, |item, contact| on_board(m, poses, item, contact)).is_some()
@@ -315,6 +365,12 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         self.trial.pairs = pairs;
         for (t, c) in &self.trial.ties {
             self.ties[*t] = *c;
+        }
+        for (at, new) in &self.trial.narrowed {
+            self.narrowed[*at] = *new;
+        }
+        for (l, way) in self.trial.ways.drain(..) {
+            self.ways[l] = way;
         }
         self.taken = self.trial.taken;
         self.wiring.accept();

@@ -84,7 +84,14 @@ static void motor_step(const motor_kind *k, motor *m, const shaft_load *l, bridg
     way = way > 0 ? 1 : -1;
     m->drive = drive;
     m->viscous = drag;
-    m->speed = moves(k, m, l, drive, drag, way, dt);
+    double speed = moves(k, m, l, drive, drag, way, dt);
+    /* It comes to a stand on the way: then it stays there, or turns round. */
+    if (speed == 0) {
+        double dry = m->dry;
+        speed = moves(k, m, l, drive, drag, -way, dt);
+        m->dry = speed == 0 ? fmax(dry, m->dry) : m->dry;
+    }
+    m->speed = speed;
     m->angle += m->speed * dt;
     if (m->angle < l->low || m->angle > l->high) {
         m->angle = m->angle < l->low ? l->low : l->high;

@@ -32,8 +32,9 @@ part Sts3215C018 {
     pin 1 GND ground
     pin 2 VCC power-in operating 4V..14V
     // 2 V to 5 V is high, 0 V to 0.45 V low. How strongly it drives is not published: that of a
-    // small controller at 3.3 V, estimated.
-    pin 3 SIGNAL bidir vih 2V vil 0.45V drive 50ohm
+    // small controller at 3.3 V, estimated. So is its pull-up: without one a servo at the end of a
+    // cut wire would hear whatever its cable catches.
+    pin 3 SIGNAL bidir vih 2V vil 0.45V drive 50ohm pull 45kohm
     port bus HALF { data SIGNAL }
     pin 4 OUT passive // the shaft; one turn of the arm is one turn of it
     port out SHAFT { shaft OUT }
@@ -81,8 +82,9 @@ part Sts3215C001 {
     pin 1 GND ground
     pin 2 VCC power-in operating 4V..7.4V
     // 2 V to 5 V is high, 0 V to 0.45 V low. How strongly it drives is not published: that of a
-    // small controller at 3.3 V, estimated.
-    pin 3 SIGNAL bidir vih 2V vil 0.45V drive 50ohm
+    // small controller at 3.3 V, estimated. So is its pull-up: without one a servo at the end of a
+    // cut wire would hear whatever its cable catches.
+    pin 3 SIGNAL bidir vih 2V vil 0.45V drive 50ohm pull 45kohm
     port bus HALF { data SIGNAL }
     pin 4 OUT passive // the shaft; one turn of the arm is one turn of it
     port out SHAFT { shaft OUT }

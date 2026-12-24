@@ -54,6 +54,15 @@ typedef struct nh_frame {
 } nh_frame;
 #define NH_FRAME_BYTES (320 * 240 * 3)
 
+/* The letters of a driver for a display: 0x20 to 0x7f, each 8 pixels wide and high, one byte for each column from
+ * left to right, bit 0 at the top. The last column is empty but for the lowest row, and 0x7f is a degree sign. */
+typedef struct nh_font {
+    const uint8_t (*glyphs)[8];
+    /* Where larger letters have slopes and not stairs: a corner of a pixel that has become many takes the other
+     * colour if both neighbours that it touches have it and the two across have not. */
+    bool smooth;
+} nh_font;
+
 /* A transfer: one character of a serial line, one word over SPI, one frame of CAN, one packet of USB. It is one
  * event with the time that it takes on the wire, not its edges. The wires count all the same,
  * see "transfers" below. */
@@ -195,6 +204,9 @@ typedef struct nh_model {
      * asked for once at power-up, and a display that is off is black. All pixels are
      * black to begin with. */
     void (*frame)(nh_part *p, const void *state, nh_frame *out);
+    /* What its driver writes with. A scenario can `expect` a text of a display that has this: the runtime finds
+     * the letters among the pixels, at any place and in any size. */
+    const nh_font *font;
 } nh_model;
 
 /* ---------------------------------------------------------------- services */
@@ -319,6 +331,40 @@ bool nh_pulses_heard(nh_part *p, int pin);
 /* Something has changed for the part that hears a pulse train at this input: its pwm() is asked anew
  * when the next period begins. */
 void nh_pulses_again(nh_part *p, int pin);
+
+/* Two n-channel transistors between a supply and something, with a coil or a motor at their middle,
+ * whose gates this part drives. Where nobody has to see every edge the circuit takes the mean over a
+ * period and needs to be told only how they switch. First the upper one, then the lower one. */
+typedef struct nh_half {
+    double hertz;                    /* 0: that is over, and the voltages at the gates count again */
+    double on[2];                    /* share of a period for which each gate is driven high: that of the
+                                      * upper one in the middle, that of the lower one around both ends */
+    double volts[2];                 /* between gate and source while it is driven high */
+    double up_amps[2], down_amps[2]; /* the most that the driver gives and takes; 0: no such limit */
+    double up_ohms[2], down_ohms[2]; /* in series with that, in the driver */
+} nh_half;
+
+/* `high` and `low` are the pins that lead to the gates, directly or through one resistor. What is
+ * left of the period is the time for which both are low, half of it at each edge. Meanwhile this
+ * part keeps both gates low, and draws nh_half_now.coulombs for each period from what feeds
+ * them. A call with other values counts at once. It ends with the supply of the part.
+ *
+ * False: nothing has changed, both have to be switched edge by edge. It is so in `exact`, where the
+ * middle leads to no coil or to two, has a capacitor or a digital input, where a gate meets something
+ * else than resistors, where only one of the two switches, and where both would conduct at once.
+ * With hertz 0 it only ends, and says whether the circuit knows the two as a pair. */
+bool nh_half_bridge(nh_part *p, int high, int low, const nh_half *how);
+
+/* What is to be seen in the middle of the pulses, where the ripple is zero. The voltages of the
+ * pins are means over the period. */
+typedef struct nh_half_now {
+    double amps;        /* out of the middle */
+    double drop[2];     /* from drain to source of each one while it conducts */
+    double source;      /* of the lower one above ground while it conducts */
+    double coulombs[2]; /* that each gate takes in a period */
+} nh_half_now;
+/* Of a pair that nh_half_bridge() has accepted. */
+void nh_half_bridge_now(nh_part *p, int high, nh_half_now *now);
 
 /* ----------------------------------------------------------------- shafts
  *

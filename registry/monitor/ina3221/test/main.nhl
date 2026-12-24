@@ -1,0 +1,152 @@
+// Three rails feed three loads through 0.56 ohm each; a small processor says what flows.
+use mcu/ch32v003
+use monitor/ina3221
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use world/bench-supply
+use world/bench-load
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    net RAIL1 12V
+    net RAIL2 12V
+    net RAIL3 12V
+    net OUT1
+    net OUT2
+    net OUT3
+    net CRIT
+    net WARN
+    net GOOD
+    net ORDER
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    d: Ina3221
+    d.VS -- V3
+    d.VPU -- V3
+    d.GND -- GND
+    d.EP -- GND
+    d.A0 -- GND
+    d.IN1_P -- RAIL1 -- shunt1: PowerRes(0.56) -- OUT1 -- d.IN1_N
+    d.IN2_P -- RAIL2 -- shunt2: PowerRes(0.56) -- OUT2 -- d.IN2_N
+    d.IN3_P -- RAIL3 -- shunt3: PowerRes(0.56) -- OUT3 -- d.IN3_N
+    d.CRITICAL -- CRIT -- up1: Res(10k) -- V3
+    d.WARNING -- WARN -- up2: Res(10k) -- V3
+    d.TC -- ORDER -- up3: Res(10k) -- V3
+    d.PV -- GOOD -- good: TestPoint
+    mcu.i2c(bus) -- d.i2c
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+        one: BenchSupply
+        one.P -- RAIL1
+        one.N -- GND
+        two: BenchSupply
+        two.P -- RAIL2
+        two.N -- GND
+        three: BenchSupply
+        three.P -- RAIL3
+        three.N -- GND
+        load1: BenchLoad
+        load1.P -- OUT1
+        load1.N -- GND
+        load2: BenchLoad
+        load2.P -- OUT2
+        load2.N -- GND
+        load3: BenchLoad
+        load3.P -- OUT3
+        load3.N -- GND
+    }
+    board {
+        size 60mm x 40mm
+        place usb.j edge bottom
+        place j edge right
+        place dtx near j.P2 within 6mm
+    }
+}
+
+// The host gives power after 0.15 s. 50 mA are 28.0 mV or 700 steps
+// of 40 uV, 20 mA 280, 100 mA 1400. The 18 uA into IN- are 10 uV, less than a step. The bus is what the bench of
+// 50 mohm and the shunt leave: 11.97 V are 1496 steps of 8 mV, 11.988 V 1498, 11.939 V 1492.
+scenario measures for 1s {
+    set one.volts 12V
+    set two.volts 12V
+    set three.volts 12V
+    set load1.amps 50mA
+    set load2.amps 20mA
+    set load3.amps 100mA
+    expect term "1 mV=11968 uV=280" by 0.7s
+    expect term "2 mV=11984 uV=112" by 0.7s
+    expect term "3 mV=11936 uV=560" by 0.7s
+    expect term never "ERR"
+    expect term never "ALERT"
+    expect volts CRIT 3.2V..3.4V from 0.16s
+    expect volts WARN 3.2V..3.4V from 0.16s
+    expect volts ORDER 3.2V..3.4V from 0.16s
+}
+
+// The registers as table 3 gives them after a reset, but for number 0f: PV is high and a round is over by then.
+scenario registers for 0.4s {
+    set one.volts 12V
+    set two.volts 12V
+    set three.volts 12V
+    expect term "reset 7127 7ff8 7ff8 7ffe 0007 2710 2328 5449 3220" by 0.35s
+}
+
+// 100 mA are more than the 80 mA of the limit: CRITICAL falls within a round of 6.6 ms and stays low until it is read.
+scenario overload for 1.4s {
+    set one.volts 12V
+    set two.volts 12V
+    set three.volts 12V
+    at 0.6s set load1.amps 100mA
+    at 0.61s set load1.amps 10mA
+    expect volts CRIT 3.2V..3.4V from 0.16s to 0.6s
+    expect volts CRIT -10mV..0.4V from 0.609s to 0.612s
+    expect term "ALERT 1" by 1.2s
+    expect term never "ERR"
+    expect volts CRIT 3.2V..3.4V from 1.2s
+}
+
+// Without firmware having set anything PV rises when all are above 10 V and falls when one is below 9 V.
+scenario power-valid for 0.26s {
+    set one.volts 12V
+    set two.volts 9.5V
+    set three.volts 12V
+    at 0.18s set two.volts 11V
+    at 0.2s set two.volts 9.5V
+    at 0.22s set two.volts 8.5V
+    expect volts GOOD -10mV..0.4V from 0.16s to 0.18s
+    expect volts GOOD 3.1V..3.4V from 0.195s to 0.22s
+    expect volts GOOD -10mV..0.4V from 0.235s
+}
+
+// The second rail is late: 28.6 ms after the first TC falls. In the scenarios above it does not.
+scenario late-rail for 0.28s {
+    set one.volts 12V
+    set two.volts 0V
+    set three.volts 12V
+    expect volts ORDER 3.2V..3.4V from 0.156s to 0.178s
+    expect volts ORDER -10mV..0.4V from 0.185s
+}

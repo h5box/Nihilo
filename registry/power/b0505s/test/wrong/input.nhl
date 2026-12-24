@@ -1,0 +1,39 @@
+// C004
+// 12 V at a module for 5 V.
+use passive
+use power/b0505s
+use bench
+use world/bench-supply
+use world/bench-load
+
+// The circuit of page 4. The load knows nothing of the ground at the input.
+device Wrong {
+    net MAIN 12V
+    net VOUT 5V
+    net GND ground
+    net FAR
+    net SEEN
+    u: B0505s
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.VOUT -- VOUT
+    u.GND_OUT -- FAR
+    MAIN -- cin: Cap(4.7uF, volts: 25V) -- GND
+    VOUT -- cout: Cap(10uF, volts: 25V) -- FAR
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- FAR
+        meter: BenchMeter
+        meter.A -- VOUT
+        meter.B -- FAR
+        meter.OUT -- SEEN
+        meter.GND -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- FAR
+    }
+}

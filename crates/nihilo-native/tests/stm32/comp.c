@@ -83,6 +83,34 @@ static void output(int pin, bool high) {
     if (pin == PIN_PA6 && high)
         turned = bench_now(b);
 }
+/* RM table 287: a pulse of a comparator, measured by TIM2 with both edges */
+TEST(timed) {
+    start();
+    set_bits(RCC_APB1ENR, 1);
+    set(TIM2 + 0x5c, 1 | 1 << 8);
+    set(CCMR(TIM2, 1), 1 | 1 << 8);
+    set(CCER(TIM2), 1 | 3 << 4);
+    set(CR1(TIM2), CEN);
+    bench_volts(b, PIN_PA1, 1.0);
+    set(COMP(1), EN | INMSEL(4));
+    run_for(10 * NH_US);
+    CHECK(!(get(SR(TIM2)) & 6));
+    bench_volts(b, PIN_PA1, 2.0);
+    run_for(100 * NH_US);
+    CHECK((get(SR(TIM2)) & 6) == 2);
+    bench_volts(b, PIN_PA1, 1.0);
+    run_for(100 * NH_US);
+    CHECK(get(SR(TIM2)) & 4);
+    CHECK_NEAR(get(CCR(TIM2, 2)) - get(CCR(TIM2, 1)), 17000, 170); /* it looks every microsecond */
+    /* Of a chip with four, the fifth is none. */
+    set(TIM2 + 0x5c, 7);
+#ifdef BIG
+    no_fault();
+#else
+    expect_fault("reserved");
+#endif
+}
+
 /* 0.1 V in each microsecond */
 static double ramp;
 static void climb(void *unused) {
@@ -205,6 +233,7 @@ TEST(blanking) {
 int main(void) {
     RUN(thresholds);
     RUN(outputs);
+    RUN(timed);
     RUN(trips_a_timer);
     RUN(blanking);
     return verdict();

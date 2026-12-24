@@ -1,0 +1,140 @@
+use passive
+use power/tps7a4700
+use world/bench-supply
+use world/bench-load
+
+// 5 V from two pins at ground, and as much as can be had, 20.5 V from all eight.
+device Tps7a4700Test {
+    net INA 6V
+    net OUTA 5V
+    net INB 24V
+    net OUTB 20.5V
+    net EN
+    net GND ground
+    a: Tps7a4700
+    a.IN_A -- INA -- a.IN_B
+    INA -- ca1: Cap(10uF, volts: 25V) -- GND
+    a.EN -- EN
+    a.GND -- GND
+    a.EP -- GND
+    a.P0V4 -- GND
+    a.P3V2 -- GND
+    a.NR -- ca2: Cap(1uF, volts: 50V, footprint: "0805") -- GND
+    a.OUT_A -- OUTA -- a.OUT_B
+    a.SENSE -- OUTA
+    OUTA -- ca3: Cap(22uF, volts: 25V) -- GND
+    OUTA -- ca4: Cap(22uF, volts: 25V) -- GND
+
+    b: Tps7a4700
+    b.IN_A -- INB -- b.IN_B
+    INB -- cb1: Cap(10uF, volts: 50V) -- GND
+    b.EN -- INB
+    b.GND -- GND
+    b.EP -- GND
+    b.P0V1 -- GND
+    b.P0V2 -- GND
+    b.P0V4 -- GND
+    b.P0V8 -- GND
+    b.P1V6 -- GND
+    b.P3V2 -- GND
+    b.P6V4_1 -- GND
+    b.P6V4_2 -- GND
+    b.NR -- cb2: Cap(100nF, volts: 50V) -- GND
+    b.OUT_A -- OUTB -- b.OUT_B
+    b.SENSE -- OUTB
+    OUTB -- cb3: Cap(10uF, volts: 50V) -- GND
+    OUTB -- cb4: Cap(10uF, volts: 50V) -- GND
+    harness {
+        bench_a: BenchSupply
+        bench_a.P -- INA
+        bench_a.N -- GND
+        enable: BenchSupply
+        enable.P -- EN
+        enable.N -- GND
+        bench_b: BenchSupply
+        bench_b.P -- INB
+        bench_b.N -- GND
+        load_a: BenchLoad
+        load_a.P -- OUTA
+        load_a.N -- GND
+        load_b: BenchLoad
+        load_b.P -- OUTB
+        load_b.N -- GND
+    }
+}
+
+// Figure 21: 65 ms to 5 V with 0.5 A, 2 V after 20 ms and 3.6 V after 40. Then 0.58 mA without a load, 1 % at 25 C.
+scenario started for 0.2s {
+    set bench_a.volts 6V
+    set enable.volts 0V
+    set bench_b.volts 0V
+    expect volts OUTA -10mV..10mV to 10ms
+    expect current a 2uA..3uA from 8ms to 10ms
+    at 10ms set enable.volts 3V
+    set load_a.amps 0.5A
+    expect volts OUTA 1.6V..2.1V from 30ms to 31ms
+    expect volts OUTA 4.8V..5.05V from 75ms
+    expect volts OUTA 4.95V..5.05V from 0.12s
+    at 0.12s set load_a.amps 0A
+    expect current a 0.5mA..0.65mA from 0.15s
+}
+
+// NR keeps most of its charge for 50 ms, so that the second start is a fast one.
+scenario enabled-off for 0.3s {
+    set bench_a.volts 6V
+    set enable.volts 3V
+    set bench_b.volts 0V
+    set load_a.amps 0.1A
+    at 0.1s set enable.volts 0V
+    expect volts OUTA -10mV..50mV from 0.13s to 0.15s
+    at 0.15s set enable.volts 3V
+    expect volts OUTA 4.8V..5.05V from 0.2s
+}
+
+// 1 A at 20.5 V, 0.3 % less than without.
+scenario highest for 0.15s {
+    set bench_a.volts 0V
+    set enable.volts 0V
+    set bench_b.volts 0V
+    at 0ms set bench_b.volts 24V over 20ms
+    expect volts OUTB 20.3V..20.7V from 80ms
+    at 0.1s set load_b.amps 1A
+    at 0.12s set load_b.amps 10mA
+}
+
+// 307 mV at 1 A and 216 mV at 0.5 A, and the 50 mohm of the supply.
+scenario dropout for 0.2s {
+    set bench_a.volts 5V
+    set enable.volts 3V
+    set bench_b.volts 0V
+    set load_a.amps 0.5A
+    expect volts OUTA 4.74V..4.78V from 0.1s to 0.14s
+    at 0.15s set load_a.amps 1A
+    expect volts OUTA 4.62V..4.66V from 0.18s
+}
+
+// 1.26 A into 0.1 ohm. Then the input at half: 2.5 V is where it switches off.
+scenario shorted for 0.4s {
+    set bench_a.volts 6V
+    set enable.volts 3V
+    set bench_b.volts 0V
+    set load_a.amps 0.1A
+    at 0.1s pulse load_a.shorted 1 for 5ms
+    expect volts OUTA 0.11V..0.13V from 0.103s to 0.104s
+    expect volts OUTA 4.95V..5.05V from 0.12s to 0.2s
+    at 0.2s set bench_a.volts 2.4V
+    expect volts OUTA -10mV..0.1V from 0.22s to 0.25s
+    at 0.25s set bench_a.volts 6V
+    expect volts OUTA 4.9V..5.05V from 0.35s
+}
+
+// A supply that takes its time: nothing below 2.67 V.
+scenario slow-rise for 0.4s {
+    set bench_a.volts 0V
+    set enable.volts 0V
+    set bench_b.volts 0V
+    at 0ms set bench_a.volts 6V over 0.2s
+    at 10ms set enable.volts 3V over 90ms
+    expect volts OUTA -10mV..10mV to 85ms
+    expect volts OUTA 4.95V..5.05V from 0.3s
+}

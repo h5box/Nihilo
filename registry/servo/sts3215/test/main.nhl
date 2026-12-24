@@ -1,6 +1,7 @@
 // Two servos on one wire, led by a small controller with nothing but a resistor between: it sends
-// through 1 kohm, against which a servo that answers wins. The servos pass over what is no packet, so
-// the same wire carries the words of the test to a terminal.
+// through 470 ohm, against which a servo that answers wins, and the pull-ups do not lift its low.
+// The servos pass over what is no packet, so the same wire carries the words of the test to a
+// terminal.
 use passive
 use mcu/ch32v003
 use firmware/sts-servo
@@ -16,7 +17,7 @@ device Sts3215Test {
     mcu: Ch32v003
     mcu.VDD -- V3V3
     mcu.VSS -- GND
-    mcu.uart(bus).tx -- rbus: Res(1k) -- DATA
+    mcu.uart(bus).tx -- rbus: Res(470) -- DATA
     mcu.uart(bus).rx -- DATA
     V3V3 -- rup: Res(10k) -- DATA
 

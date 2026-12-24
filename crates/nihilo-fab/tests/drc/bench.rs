@@ -111,7 +111,12 @@ impl Bench {
 
     pub fn keepout(&mut self, (x0, y0, x1, y1): (f64, f64, f64, f64), tracks: bool, vias: bool, pour: bool) {
         let area = RectMm { x0: x0 - 10.0, y0: y0 - V, x1: x1 - 10.0, y1: y1 - V };
-        self.comb(0).keepouts.push(Keepout { area, tracks, vias, pour });
+        self.comb(0).keepouts.push(Keepout { area, tracks, vias, pour, through: false });
+    }
+
+    /// The last one goes through to the other side.
+    pub fn through(&mut self) {
+        self.comb(0).keepouts.last_mut().unwrap().through = true;
     }
 
     pub fn screw(&mut self, x_mm: f64, y_mm: f64) {

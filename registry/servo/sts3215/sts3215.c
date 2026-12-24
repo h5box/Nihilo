@@ -100,6 +100,7 @@ static void look_at_supply(nh_part *p, servo *v, const sts_kind *k, double volts
         return;
     v->alive = !v->alive;
     v->receiving = v->sending = false;
+    nh_pull(p, PIN_SIGNAL, v->alive ? NH_HIGH : NH_Z);
     if (v->alive)
         sts_wakes(&v->s, k);
     else

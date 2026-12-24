@@ -67,6 +67,11 @@ static void power(nh_part *p, void *state, bool on) {
     bridge_off(p, &KIND, &s->b);
     if (!on)
         return;
+    nh_pull(p, PIN_IN1, NH_LOW);
+    nh_pull(p, PIN_IN2, NH_LOW);
+#ifdef PIN_NSLEEP
+    nh_pull(p, PIN_NSLEEP, NH_LOW);
+#endif
     nh_load(p, SUPPLY, ASLEEP);
     go_on(p, s);
 }

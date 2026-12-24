@@ -27,6 +27,15 @@ SMBJ14A,junction,,-55C,150C,1
 SMBJ14A,ambient,,,,-
 SMBJ14A,esd-contact,,,30kV,1
 SMBJ14A,esd-hbm,,,,-
+SMBJ26A,amps,,,,-
+SMBJ26A,peak-amps,,,14.25A,3
+SMBJ26A,volts,,,,-
+SMBJ26A,watts,,,,-
+SMBJ26A,theta-ja,,,100C/W,1
+SMBJ26A,junction,,-55C,150C,1
+SMBJ26A,ambient,,,,-
+SMBJ26A,esd-contact,,,30kV,1
+SMBJ26A,esd-hbm,,,,-
 SMBJ33A,amps,,,,-
 SMBJ33A,peak-amps,,,11.26A,3
 SMBJ33A,volts,,,,-

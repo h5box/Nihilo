@@ -262,17 +262,27 @@ spoke, there is none; a via of the net less than 0.12 mm beside such a pad gets 
 own. Curves become polygons that err by at most 0.005 mm, away from other
 copper.
 
-**High currents.** A net whose `amps` need more than one supply track gets an area on the layers
-outside. Before anything is routed, room is set aside for it along the ways between its contacts
+**High currents.** A net whose `amps`, stated or found in the scenarios, need more than one supply
+track gets an area on the layers outside. Before anything is routed, room is set aside for it along the ways between its contacts
 that get least warm: parts with at least 1.5 mm2 of pads on the net. The room is a tenth wider
-than IPC-2221 asks for 10 K, up to 10 mm, and goes to both sides where one is too narrow, with
+than IPC-2221 asks for 10 K, up to 10 mm, for all of `amps` or for what the contacts beyond it are
+made for (`max` of their pins), and goes to both sides where one is too narrow, with
 as many vias as the current needs around the pads where it changes the side. Tracks of others may
-cross it, for a price. Its pads with a hole are joined solidly, as a spoke would be the
-narrowest place. Where the current has to change the side at the tab of a transistor, by far the
+cross it, for a price. Tracks of the net that only close a ring with its areas are taken away: a
+narrow piece of copper that is the shortest way gets more current than it stands. Its pads with a
+hole are joined solidly, as a spoke would be the narrowest place. Where the current has to change the side at the tab of a transistor, by far the
 largest pad of its part, vias with holes of up to 0.3 mm go into the tab itself: beside it there is
 seldom room for enough of them. Opinions differ about that. TI does it (SLVA959B) and ST warns only
 of large holes (AN6217); Wolfspeed advises against it for D2PAK, as solder runs into the holes.
-Whether the copper suffices is told by the computed temperature, P003.
+Whether the copper suffices is told by the computed temperature, P003. The best layout is judged
+the same way before it is final, with all of `amps` going from each contact of the net to every
+other but capacitors, as far as the contacts are made for it and the runs have shown. Where the
+formula for a track by itself says more than 25 K, the temperature of this copper on this board is
+solved, as it is for P003. While it stays above that, the same places are
+routed again, four attempts at a time and at most five times: tracks of others pay more within
+2 mm of a hot place, nets that got hot have their room planned first, and a piece of an area
+narrower than 1.5 mm there is taken out if everything stays connected without it. What is cooler,
+with no more missing and no more wrong, stays. If that does not help, the parts get other places.
 
 **Pins that measure** (`sense`) are nets of their own while tracks are laid: each ends in a short
 track that leaves the pad named after `at`, on the side of the other pads of that part if there is
@@ -339,6 +349,7 @@ firmware and of a person comes from the scenarios, and only from these:
 | `at .. send term "..."` | the jig types it, to the terminal that the scenarios have most to do with |
 | `at .. press sw`, `set sw.pressed` | the operator does it |
 | `set` of a temperature above 35 °C, of a humidity above the usual | hot air, or a breath, on that sensor |
+| `set` of a stimulus whose package says `hand "Hold the magnet at {}." "..."` | the operator does that |
 | `expect term "..."` between one act and the next | the jig waits for it, one and a half times as long; of several lines only for those that have not come before |
 | `expect` of a current through, or the light of, a LED or a sounder; `frequency`; `lit` of a display | the operator is asked what is to be seen or heard |
 
@@ -394,8 +405,8 @@ written, without a jig.
   of 35 um copper outside. What takes many millimetres is a matter for areas.
 - **Vias by current**: Texas Instruments, SLVA959B: 0.55 A for a hole of 8 mil, 0.81 for 10,
   0.84 for 12, 1.1 for 16 and more.
-- **Distance by voltage**: nothing beyond `clearance` up to 30 V. Then table 6-1 of IPC-2221, as an
-  [open program](https://docs.rs/crate/pcb-toolkit/latest/source/src/spacing.rs) has it. Copies of
+- **Distance by voltage**: nothing beyond `clearance` up to 30 V. Then table 6-1 of IPC-2221, as
+  [pcb-toolkit](https://docs.rs/crate/pcb-toolkit/latest/source/src/spacing.rs) has it. Copies of
   the table differ; these are the wider numbers, and bare pads never get less than covered copper.
 
   | up to | inside | under the mask | between bare pads |
@@ -568,8 +579,10 @@ JLCPCB: [capabilities](https://jlcpcb.com/capabilities/pcb-capabilities),
 [quote page](https://cart.jlcpcb.com/quote).
 Ucamco: [Gerber format 2026.05](https://www.ucamco.com/files/downloads/file_en/554/gerber-layer-format-specification-revision-2026-05_en.pdf),
 [XNC drill format 2021.11](https://www.ucamco.com/files/downloads/file_en/452/xnc-format-specification-revision-2021-11_en.pdf).
-Placement angles: the drawings of the part numbers in the library of EasyEDA, compared
-with previews published by
-[kicad-jlcpcb-tools](https://github.com/Bouni/kicad-jlcpcb-tools).
+Placement angles: worked out in December 2026 from the drawings of the part numbers in the library
+of EasyEDA, and unconfirmed. Those marked `seen` were compared with previews published by
+[kicad-jlcpcb-tools](https://github.com/Bouni/kicad-jlcpcb-tools). EasyEDA's terms do not allow
+programs to read its library: the angle of a new part comes from the assembler's preview, looked at
+by a person.
 Filament: [MH Build Series](https://www.matterhackers.com/store/c/1kg-filament-spools).
 Screws: LCSC C39675880.

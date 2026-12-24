@@ -75,7 +75,8 @@ static void heard(nh_part *p, void *state, int port, const nh_msg *message) {
     master *m = state;
     uint64_t byte = (uint64_t)(nh_value(message) & 0xff) << 1;
     (void)port;
-    if (m->at < m->bits || m->heard >= 80)
+    /* While it speaks it hears itself. */
+    if (m->at < m->bits || m->listens || m->heard >= 80)
         return;
     if (m->heard < 40)
         m->low |= byte << m->heard;
@@ -102,25 +103,6 @@ static void wake(nh_part *p, void *state) {
         nh_wake_at(p, NH_NEVER);
         return;
     }
-    if (m->heard < 80) {
-        uint64_t bit = nh_level(p, PIN_WIRE);
-        if (m->heard < 40)
-            m->low |= bit << m->heard;
-        else
-            m->high |= bit << (m->heard - 40);
-        if (++m->heard < 80) {
-            nh_wake_at(p, now + BIT);
-            return;
-        }
-        show(p, m);
-    }
-}
-
-static void edge(nh_part *p, void *state, int pin, bool high) {
-    master *m = state;
-    (void)pin;
-    if (!high && m->bits && m->at == m->bits && !m->listens && m->heard == 0)
-        nh_wake_at(p, nh_now(p) + BIT / 2);
 }
 
 static void stimulus(nh_part *p, void *state, int index, double value) {
@@ -137,7 +119,10 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
 }
 
 static void power(nh_part *p, void *state, bool on) {
-    (void)state, (void)on, (void)p;
+    (void)state;
+    nh_msg as = nh_character(0, BIT);
+    if (on)
+        nh_listen(p, PORT_BUS, &as);
 }
 
 const nh_model master_model = {
@@ -145,7 +130,6 @@ const nh_model master_model = {
     .state_size = sizeof(master),
     .power = power,
     .wake = wake,
-    .edge = edge,
     .stimulus = stimulus,
     .heard = heard,
     .sent = sent,

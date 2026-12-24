@@ -1,0 +1,21 @@
+// C020 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// 21 mA through a lamp that bears 20 mA.
+use passive
+use led/lamp-5mm
+use world/bench-supply
+
+device Wrong {
+    net VIN 5V
+    net GND ground
+    VIN -- r: Res(120) -- it: LampRed -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+}
+
+scenario on for 50ms {
+    at 0s set s.volts 5V
+}

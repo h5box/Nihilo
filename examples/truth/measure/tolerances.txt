@@ -1,0 +1,5 @@
+# What the simulation may be off by from the record of a real chip. Whatever else `nihilo compare` lists is a difference.
+*              3%      # our choice: a loop that waits for a pin sees it some cycles late, and the crystals differ
+Build:Feb      ignore  # the greeting of the ROM
+efuse_*        ignore  # calibration, another one in each chip
+main_at_micros 2       # whole microseconds

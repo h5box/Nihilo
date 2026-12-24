@@ -43,6 +43,13 @@ pub fn openings(d: &Design, l: &Layout, face: Face) -> Vec<Opening> {
     out
 }
 
+/// Where nothing can be printed on one side: at the openings of the mask, and where an outline
+/// leaves no board within the rectangle around it.
+pub fn unprintable(d: &Design, l: &Layout, face: Face) -> Vec<Opening> {
+    let beyond = crate::edge::missing(&d.board).into_iter().enumerate().map(|(i, shape)| Opening { shape, origin: Origin::Beyond(i) });
+    openings(d, l, face).into_iter().chain(beyond).collect()
+}
+
 /// Solder paste on one side.
 pub fn paste(d: &Design, l: &Layout, face: Face) -> Vec<Opening> {
     let mut out = Vec::new();
@@ -168,7 +175,7 @@ pub fn letters(t: &SilkText, rules: &DesignRules) -> Vec<(Point, Point)> {
 /// outline. Dots are never cut; one that would have to be is a mistake of the
 /// footprint or of the placer, which the rule check reports.
 pub fn printed(d: &Design, l: &Layout, face: Face) -> Vec<Ink> {
-    let openings = openings(d, l, face);
+    let openings = unprintable(d, l, face);
     let mut out = Vec::new();
     for line in ink(d, l, face) {
         if matches!(line.mark, Mark::Pin1(_)) {
@@ -188,7 +195,7 @@ pub fn printed(d: &Design, l: &Layout, face: Face) -> Vec<Ink> {
                 left = left.into_iter().flat_map(|span| without(span, cut)).collect();
             }
         }
-        let length = (line.to.0 - line.from.0).hypot(line.to.1 - line.from.1);
+        let length = crate::length((line.to.0 - line.from.0, line.to.1 - line.from.1));
         for (a, b) in left {
             if (a, b) == (0.0, 1.0) {
                 out.push(line);

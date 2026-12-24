@@ -1,0 +1,190 @@
+use passive
+use power/tps63802
+use bench
+use world/bench-load
+
+// The maker's circuit, figure 10-1, with 511 kohm above 91 kohm: a lithium cell makes 3.31 V.
+device Tps63802Test {
+    net CELL 3.6V
+    net VOUT 3.3V
+    net L1
+    net L2
+    net FB
+    net EN 3.6V
+    net PS 3.6V
+    net PG
+    net GND ground
+
+    u: Tps63802
+    u.VIN -- CELL
+    u.GND -- GND
+    u.AGND -- GND
+    u.L1 -- L1
+    u.L2 -- L2
+    u.VOUT -- VOUT
+    u.FB -- FB
+    u.EN -- EN
+    u.MODE -- PS
+    u.PG -- PG
+    VOUT -- rpg: Res(1M) -- PG
+
+    harness {
+        coil: BenchCoil(0.47uH, ohms: 7.6mohm)
+        coil.A -- L1
+        coil.B -- L2
+        upper: BenchOhms(511k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(91k)
+        lower.A -- FB
+        lower.B -- GND
+        cell: BenchCell
+        cell.P -- meter: BenchOhms(1mohm) -- CELL
+        cell.N -- GND
+        enable: BenchCell
+        enable.P -- EN
+        enable.N -- GND
+        mode: BenchCell
+        mode.P -- PS
+        mode.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+
+// Pulse by pulse the output has a spike of 0.1 V for less than a nanosecond at an edge of L2; the lower limits leave
+// room for it.
+
+// 321 us from EN to the first pulse, and then the current allowed grows for 224 us.
+scenario start for 3ms {
+    set cell.volts 3.6V
+    set enable.volts 0V
+    at 1ms set enable.volts 3.6V
+    at 1.7ms set load.amps 1A
+    expect volts VOUT -20mV..20mV to 1.32ms
+    expect volts VOUT 3.24V..3.36V from 1.56ms to 1.7ms
+    expect volts VOUT ..3.47V from 0ms
+    expect volts VOUT 3.2V..3.34V from 2ms
+    expect volts PG -20mV..0.4V to 1.33ms
+    expect volts PG 3V..3.4V from 1.6ms
+}
+
+// Figures 10-24 and 10-26: 0.1 to 1 A, a little more than 0.1 V down and up, from 2.5 V and from 5 V.
+scenario stepped for 7ms {
+    set cell.volts 2.5V
+    at 1ms set load.amps 0.1A
+    at 2ms set load.amps 1A over 1us
+    at 3ms set load.amps 0.1A over 1us
+    at 4ms set cell.volts 5V over 100us
+    at 5ms set load.amps 1A over 1us
+    at 6ms set load.amps 0.1A over 1us
+    expect volts VOUT 3.2V..3.34V from 1.7ms to 2ms
+    expect volts VOUT 3.13V..3.34V from 2ms to 3ms
+    expect volts VOUT 3.2V..3.34V from 2.3ms to 3ms
+    expect volts VOUT 3.2V..3.48V from 3ms to 4ms
+    expect volts VOUT 3.13V..3.34V from 5ms to 6ms
+    expect volts VOUT 3.2V..3.34V from 5.3ms to 6ms
+    expect volts VOUT 3.2V..3.48V from 6ms
+    expect volts VOUT 3.2V..3.34V from 6.3ms
+}
+
+// In both directions through the voltage of the output.
+scenario across for 6ms {
+    set cell.volts 4.2V
+    at 1ms set load.amps 1A
+    at 2ms set cell.volts 2.8V over 1ms
+    at 4ms set cell.volts 4.2V over 1ms
+    expect volts VOUT 3.18V..3.37V from 1.7ms
+}
+
+// Figures 10-5 and 10-7: from 5 V 93 % at 1 A and 91 % at 2 A, from 2.5 V 92 % at 1 A. Two per cent.
+scenario efficient for 8ms {
+    set cell.volts 5V
+    at 1ms set load.amps 1A
+    at 3ms set load.amps 2A
+    at 5ms set load.amps 1A
+    at 5ms set cell.volts 2.5V over 100us
+    expect current meter 698mA..726mA from 2ms to 3ms
+    expect current meter 1.425A..1.484A from 4ms to 5ms
+    expect current meter 1.41A..1.47A from 7ms
+}
+
+// With MODE low: figure 10-5 has 93 % at 10 mA from 4.2 V, and the 12 000 bursts in a second of figure 10-4 lift the
+// 8 uF of page 5 by 0.1 V each time. Without a load 11 uA and what divider and pull-up take.
+scenario little for 60ms {
+    set mode.volts 0V
+    set cell.volts 4.2V
+    at 40ms set load.amps 10mA
+    at 55ms set load.amps 0.5A
+    expect volts VOUT 3.2V..3.45V from 3ms to 42ms
+    expect volts VOUT 3.2V..3.45V from 42ms to 55ms
+    expect current meter 11uA..40uA from 10ms to 40ms
+    expect current meter 8.2mA..8.9mA from 42ms to 55ms
+    expect volts VOUT 3.2V..3.34V from 57ms
+}
+
+// It behaves like a source of current: 3.2 A in the coil, and PG is low.
+scenario shorted for 7ms {
+    set cell.volts 4.2V
+    at 1ms set load.amps 1A
+    at 2ms set load.shorted 1
+    at 2ms set load.amps 0A
+    at 4ms set load.shorted 0
+    at 4ms set load.amps 0.1A
+    expect volts VOUT 0.29V..0.34V from 2.5ms to 4ms
+    expect volts PG -20mV..0.4V from 2.2ms to 4ms
+    expect volts VOUT ..3.75V from 0ms
+    expect volts VOUT 3.2V..3.34V from 5.5ms
+    expect volts PG 3V..3.4V from 6ms
+}
+
+// Figure 10-2: 1.7 A from 2 V and 1.2 A from 1.8 V are all there is.
+scenario heavy for 10ms {
+    set cell.volts 2V
+    at 1ms set load.amps 1.4A
+    at 3ms set load.amps 2.1A
+    at 5ms set load.amps 0.9A
+    at 5ms set cell.volts 1.8V over 100us
+    at 8ms set load.amps 1.5A
+    expect volts VOUT 3.18V..3.34V from 2ms to 3ms
+    expect volts VOUT 1V..3.1V from 4ms to 5ms
+    expect volts VOUT 3.18V..3.34V from 7ms to 8ms
+    expect volts VOUT 0.5V..3.1V from 9ms
+}
+
+// It starts at 1.7 V and goes on down to 1.25 V.
+scenario empty for 30ms {
+    set cell.volts 0V
+    at 1ms set cell.volts 3V over 10ms
+    at 13ms set load.amps 0.1A
+    at 14ms set cell.volts 1.4V over 5ms
+    at 20ms set cell.volts 1.1V over 1ms
+    expect volts VOUT -20mV..20mV to 6.5ms
+    expect volts VOUT 3.2V..3.34V from 9ms to 20ms
+    expect volts VOUT -20mV..0.3V from 27ms
+}
+
+// The cell sags to half while 0.5 A flow.
+scenario sag for 5ms {
+    set cell.volts 4.2V
+    at 1ms set load.amps 0.5A
+    at 2ms set cell.volts 2.1V over 20us
+    at 3ms set cell.volts 4.2V over 20us
+    expect volts VOUT 3.1V..3.5V from 1.5ms
+    expect volts VOUT 3.2V..3.34V from 4ms
+}
+
+// Energy that comes back: with MODE high it goes on to the cell; with it low the output rises.
+scenario fed-back for 6ms {
+    at 1ms set motor.amps 0.2A
+    at 3ms set mode.volts 0V
+    at 3ms set motor.amps 5mA
+    at 4ms set motor.amps 0A
+    expect volts VOUT 3.25V..3.4V from 1.5ms to 3ms
+    expect current meter 140mA..200mA from 1.5ms to 3ms
+    expect volts VOUT 3.25V..4.2V from 3ms
+}

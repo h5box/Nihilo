@@ -1012,6 +1012,36 @@ fn a_library_comes_with_its_package() {
     assert!(built(&p).flash_bytes > 0);
 }
 
+/// The part is on another board, or only the driver is wanted: to `use` its package is enough, and nothing changes for
+/// firmware that does not include it.
+#[test]
+fn a_driver_without_its_part() {
+    let main = "#include \"board.h\"\n#include \"hal.h\"\n#include \"thermo.h\"\nint main(void) { return thermo_read((hal_i2c){0}, 1); }\n";
+    let mut p = project("firmware-without", &[("fw/main.c", main)]);
+    let with = |p: &mut Project, uses: &str| {
+        p.overlay.insert("hw/main.nhl".into(), format!("use chip/small\n{uses}device Tester {{\n{CHIP}}}\n"));
+    };
+    with(&mut p, "");
+    let missing = complaints(&p);
+    assert!(missing.len() == 1 && missing[0].contains("`use sensor/thermo` in the hardware source brings it"), "{missing:#?}");
+    with(&mut p, "use sensor/thermo\n");
+    assert!(built(&p).flash_bytes > 0);
+
+    // A package without any part.
+    let thermo = p.registry.get("sensor/thermo").unwrap();
+    let mut files = thermo.files.clone();
+    files.insert("package.nhl".into(), b"package \"1.0.0\"\nbrief \"only a driver\"\n".to_vec().into());
+    p.registry.insert(nihilo_lang::Package { path: "firmware/thermo".into(), files });
+    let of_a_part = built(&p).image;
+    with(&mut p, "use firmware/thermo\n");
+    assert!(built(&p).image == of_a_part);
+
+    write(&p, "fw/main.c", MAIN);
+    let plain = built(&p).image;
+    with(&mut p, "");
+    assert!(built(&p).image == plain);
+}
+
 #[test]
 fn a_driver_takes_no_names_from_firmware() {
     let own = "int thermo_read(void);\nint thermo_read(void) { return 4; }\nint main(void) { return thermo_read(); }\n";

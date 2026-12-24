@@ -21,11 +21,11 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
 | `nihilo-motion` | links and joints: robot descriptions in and out, kinematics, tables for the engine `rt/nh_bodies.c` | ir |
 | `nihilo-check` | static laws, milliseconds | ir, geom, mech |
-| `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
+| `nihilo-fab` | placement, routing, design rules, factory files | ir, geom, physics |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
 | `nihilo-solid` | parts that carry load: exact solids from named features, mass, STEP and STL | ir |
 | `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir, geom |
-| `nihilo-lab` | whatever needs many simulations: evolve, redteam, test plan and its coverage | ir, geom, lang, native, check, mech |
+| `nihilo-lab` | whatever needs many simulations: evolve, redteam, replay, test plan and its coverage | ir, geom, lang, native, check, mech |
 | `nihilo-decompile` | factory files → source | ir, geom, lang |
 | `nihilo` | the CLI, the MCP server, the viewer, order packages, `init` | all |
 
@@ -91,6 +91,15 @@ that went into them, so an edit recompiles only what it touches:
 Part *values* are data, not code: a `Session` takes them from the `Design` it is
 started with. Changing a resistor recompiles nothing, unless the firmware uses its
 value.
+
+### The system below
+
+The process of a session asks the system for five things: bytes from and to the other side, a cry on
+standard error, a tick for each quarter of a second it has computed, and a word before it dies of a crash.
+`rt/host.h` names them; `host_posix.c` and `host_windows.c` do them, and nothing else in `rt/` knows a system.
+`session/line.rs` is the other end. On Windows clang has no C library. `src/host.rs` therefore brings the
+declarations that models may use (`rt/windows/*.h`), links with `ucrtbase.dll`, which belongs to the system,
+and adds what that has not (`rt/windows/base.c`). A model that includes another header does not compile there.
 
 ### Device state
 
@@ -209,6 +218,11 @@ a computer behind it have agreed on: it stands for a finished network stack, who
 there or not, that a password is wrong, that bytes come in order or a connection ends, and no frames of
 802.11 or segments of TCP. Models that want to be told apart in the air bring a number of their own, for a
 model cannot know which part it is.
+
+A gate driver that knows how its two transistors switch says so with `nh_half_bridge`, and the
+circuit takes their mean over a period instead of a dozen edges. It answers false where that would
+not be the same, and the driver makes the edges. `gate-driver/drv8323` is the example: how it finds the
+beat of the pulses, when it begins and what ends it.
 
 ### Shafts
 
@@ -464,7 +478,7 @@ A model is not asked about addresses in windows. Of the flash only the image has
 tables; what is erased behind it is one directive for the assembler, so that 4 MiB cost no time.
 
 With `McuInfo.cache` each line of flash from which code is fetched goes through a cache that replaces the
-line used least recently, translated and interpreted alike: `NH_LINE` stands in a block where a line
+line used least recently, or the one that came first, translated and interpreted alike: `NH_LINE` stands in a block where a line
 begins, `through_cache()` in front of an interpreted instruction. A line that is not there costs what
 the model has said; a run may end there, or the core would get further ahead than 64 cycles. Loops
 that only wait are left out only while all their lines are there. What is read from flash as data is paid
@@ -745,7 +759,21 @@ of its own if there are enough that the source puts nowhere else.
 net, and regulators and transistors 10 mm away from a part with a stimulus `temperature`, where
 there is room; analog nets count more than others, those of a shunt still more
 and those of a crystal most, so that it gets the place at its pins. These distances are
-taste, no rule: nothing reports when they are not kept.
+taste, no rule: nothing reports when they are not kept. Around a chip with a pitch of 0.5 mm or
+less and a pad for the heat below it, room for a row of vias stays free, because its tracks leave
+it only outwards. Large ceramic capacitors keep away from edge and screws (F028). The ways of
+nets whose `amps` need an area cost more by the millimetre, and so does what the pads of others
+take from their width. Whether the copper is wide enough shows only once it is there: `layout`
+sends the stated current from every contact of such a net to every other but capacitors and asks the
+rule of P003 (`layout/warm.rs`). While a place gets too warm it routes the same arrangement again
+with that in mind (`layout/cool.rs`), and then tries twelve others at most.
+Where the source states less, the runs count: `nihilo_physics::demands` finds what flows
+in them, `Shown` turns it into `amps` of the net and the most that each part gives or takes, and
+the rules, KiCad and the report judge the design with these currents, as the router did. The device
+itself stays what the source says, so that attacks and test plans need not run again (F031 tells
+the difference). The amperes are rounded up to two digits: a run that differs a little gives the
+same board. `fab --draft` runs nothing; it takes the currents that `fab` has found for the same
+source, and says so if there are none.
 
 If the best attempt leaves a few connections open, `layout` searches again with two, three and
 four and a half times the room between parts until none is open. Such a board takes several times
@@ -777,8 +805,10 @@ a layer of the board is for, `Prices` in `search.rs` what a step on it and a via
 ground is shut for tracks. Tracks of different nets may first run over each other for a price
 that grows, until none does. `layout/route/rooms.rs` sets places aside for nets that carry
 much; others pay to pass. `layout/route/taps.rs` makes nets of
-their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then computes the areas from exact shapes, not
-from the grid.
+their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then
+computes the areas from exact shapes, not from the grid. `layout/route/missing.rs` reads from the
+finished copper what is connected, and `layout/route/blame.rs` asks the grid what is in the way of
+what is not.
 
 Before all others `layout/pairs.rs` lays the pairs of the source, and the router finds their tracks
 as copper that is there. `search` looks for one line in the middle, on a grid of 0.1 mm that begins
@@ -904,6 +934,8 @@ pub fn evolve(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Resu
 /// `evolve`, with an account of what was left out.
 pub fn explore(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Result<Evolution, Diags>;
 pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags>;
+pub fn replay(p: &Project, d: &Design, record: &str, o: &ReplayOptions, w: &mut Watch) -> Result<ReplayReport, Diags>;
+pub fn assault(s: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags>;   // on a machine
 pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<TestPlan, Diags>;
 pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: &[Firmware], w: &mut Watch) -> Result<Coverage, Diags>;
 ```
@@ -956,7 +988,11 @@ first one, with their own values from `Session::start`. Runs at the ends of a to
 always keep the image, because that is what will be flashed. Verdicts without findings
 are kept.
 
-**redteam** derives its attacks from the device: every connector is touched, reversed and
+**redteam** makes first what is cheap and often deadly (`Attack::first`: a spark into each contact, a
+wire that slips to the contact beside, a supply the wrong way round) and `fab` makes these even for a board
+with errors of its own. A second blow (`twice.rs`) falls while the device deals with the first, and no
+scenario plays meanwhile, for it might take the device out of the state in which the blow has to find it.
+It derives its attacks from the device: every connector is touched, reversed and
 hit by sparks, every supply sags, every bus is disturbed, power fails at every moment of
 the start. An undisturbed run tells which moments hurt: the bits of a transfer, the voltages
 at which parts wake up, how long a supply takes to fall to each of them, and when to cut it so
@@ -973,6 +1009,27 @@ contact meets more volts than the plug brings. Where a source of the harness sta
 than ground, as a cell behind its protection, that contact is only touched with ground: any voltage
 there is a short of the source. Contacts on ground are not struck and are listed
 as not tested. What could not be simulated is `Unknown`.
+
+**replay** holds a record of a real device against the simulated one. Both run the same firmware with the same black box, so
+the two records are made by the same lines of C: what is noted, when, and what is left out as too small. Inputs
+and commands of the record become stimuli. The firmware notices them a little after they happen, and how
+much later depends on where its loop is; so the script is played up to six times, each input moved by what the last
+run was late. Contacts do not bounce by themselves, as every bounce that was seen is in the record.
+Measured values are equal if they are within two steps of what the other had within the slack around that moment,
+states if the other had the same one, events if they come in order; of a count, which goes on over a reset, only
+how far it has gone since the record began. Then:
+
+1. Another piece of the same design? Each value with a tolerance, and each supply, is moved alone and the record of
+   that kept. Least squares within the tolerances give the one set of deviations that comes closest
+   for the whole record, and a device with it is simulated. If it agrees, that is all (H026). The corners of the
+   tolerances would not do: between them lies much that no single piece does.
+2. One number that is wrong? Every candidate is tried at values far from its own, over the record up to two seconds
+   after the parting, and judged by what the least squares of step 1 leave of the difference. The best eight are narrowed down
+   in five rounds. Named are those that leave at most twice as much as the best, and none that leaves 30 % of the
+   difference. If some agree until the end of the record, only those are named.
+3. A joint or a bridge? Only if no number explains all: each joint is a resistor in a circuit of its own, all bridges are
+   resistors in one circuit, and the search is that of step 2. A device that takes ten times the work of the sound one is
+   given up, and the report has the number of those.
 
 *Whether the device works* is judged by its own scenarios, begun again on the living device.
 Before any attack one of them is tried on an undisturbed one, at four moments that have nothing
@@ -1052,6 +1109,11 @@ in between. Every result can be repeated alone, with the command line the report
 Where no package says how much pieces differ, redteam assumes: capacitors 20 %, USB sources
 4.75 V to 5.5 V at the plug, other supplies 5 %. A connector that is no USB socket lets people
 plug in the next common voltages (5, 9, 12, 24 V) and exchange neighbouring wires.
+
+**assault** is the same for a machine. An undisturbed run of each scenario tells when each joint is fastest; the attacks are steps
+(`MachineAction`) put into the scenario at that moment, which then goes on for 0.3 s at least, and 1.1 s while a joint is held, since currents that heat
+count over a second. Only a loose plug leaves the promises of the scenario standing, moved to 110 ms after it. The work that a gear does to
+its joint tells a drive that pushes from one that brakes. A finding that the undisturbed run has as well is not the attack's.
 
 ### Steps from outside
 

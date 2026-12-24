@@ -84,8 +84,11 @@ fn build_one(p: &Project, d: &Design, spec: &FirmwareSpec) -> Result<Firmware, D
     let mut made = if let Some(file) = spec.image() {
         finished(&sources::image(p, file)?, mcu, &*isa, &cc?)?
     } else {
-        let packages = Packages::of(p, d, chip, mcu);
+        let mut packages = Packages::of(p, d, chip, mcu);
         let sources = Sources::of(p, &spec.sources, packages.as_ref().ok());
+        if let (Ok(packages), Ok(sources)) = (&mut packages, &sources) {
+            packages.lend(p, &d.used, sources)?;
+        }
         let macros = sources::macros(&spec.defines);
         let (packages, sources, macros) = all(packages, sources, macros)?;
         Job { p, mcu, cc: cc?, header: Header::of(d, spec.chip), packages, sources, macros }.run()?

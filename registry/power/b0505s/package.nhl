@@ -1,0 +1,52 @@
+package "1.0.0"
+brief "Isolated 5 V from 5 V, 1 W, not regulated, 1500 V, SIP-4"
+
+// EVISUN B_S-1WR3, V1.0, pages 1 to 5. A transformer and rectifiers: the output follows the input, and it falls by 5 %
+// from a tenth of the load to all of it. 5 V at 200 mA; the input takes 6 mA without a load and gives 86 % of itself at
+// full load. Estimates: the capacitors of 2.2 uF inside, the 400 mA that it gives into a short circuit, for which the
+// page only says that it bears it for ever, the volts from which it starts, and how its resistance is shared between
+// the rectifier and the rest.
+// Left out: the ripple of 30 mV at 200 to 340 kHz; that a load of more than 2400 uF may keep it from starting.
+part B0505s {
+    class regulator
+    brief "B0505S-1WR3, 5 V, 200 mA, isolated"
+    // It bears -0.7 to 9 V for a moment.
+    pin 1 GND ground
+    pin 2 VIN power-in operating 4.5V..5.5V absolute -0.7V..9V
+    // A ground of its own: 1 Gohm and 20 pF to the other one.
+    pin 3 GND_OUT ground
+    // The page has no rating for it: 9 V are an estimate.
+    pin 4 VOUT power-out absolute -0.3V..9V
+    need decoupling VIN 4.7uF within 10mm
+    model {
+        load take VIN GND amps 0A volts_min 1V
+        capacitor input VIN GND farads 2.2uF esr 10mohm
+        supply turns TOP GND_OUT volts 0V ohms 1mohm
+        // It takes 50 mV to begin with and ends at the 400 mA.
+        load most TOP MID amps 0.4A volts_min 0.1V
+        resistor winding MID UP ohms 0.9ohm
+        diode rectifier UP VOUT is 1uA n 1.05 rs 1mohm tc_v 0
+        capacitor output VOUT GND_OUT farads 2.2uF esr 10mohm
+        resistor leak GND GND_OUT ohms 1Gohm
+        capacitor gap GND GND_OUT farads 20pF
+    }
+    behavior "b0505s.c" { symbol b0505s; supply VIN on 3V off 2.5V }
+    // 25 C at the case with the 0.163 W that are lost at full load.
+    rating { amps 0.2A; theta-ja 153C/W; ambient -40C..105C }
+    source {
+        maker "EVISUN"; mpn "B0505S-1WR3"; lcsc "C7465178"
+        cpl 0deg; look-for "the round mark on its face must lie at the square hole"
+        price 0.7574USD; price 0.6507USD from 10; price 0.4831USD from 34
+        price 0.4206USD from 102; price 0.4009USD from 493; price 0.3878USD from 1003
+        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C7465178.pdf"
+    }
+    // Pins of 0.5 by 0.3 mm, 2.54 mm apart in holes of 1 mm, 0.9 mm behind the face with the letters.
+    footprint "SIP-4" {
+        pad 1 tht rect 1.7mm x 1.7mm at -3.81mm 0mm drill 1mm
+        pad 2 tht circle 1.7mm x 1.7mm at -1.27mm 0mm drill 1mm
+        pad 3 tht circle 1.7mm x 1.7mm at 1.27mm 0mm drill 1mm
+        pad 4 tht circle 1.7mm x 1.7mm at 3.81mm 0mm drill 1mm
+        pin1 -5.2mm -0.6mm
+    }
+    body 11.68mm x 6mm x 10.2mm at 0mm 2.1mm 0mm leads 4.1mm color "#202020"
+}

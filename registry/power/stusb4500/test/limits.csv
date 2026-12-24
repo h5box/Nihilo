@@ -1,0 +1,31 @@
+# STUSB4500, DS12499 Rev 5, July 2020
+# The junction row is the maximum; no lower end is given for it, -40 C is that of the ambient. 5 C/W go to the case, and
+# the document does not say to which side. VREG_1V2 and VREG_2V7 have no rating.
+part,what,pin,low,high,page
+Stusb4500,absolute,VDD,,28V,27
+Stusb4500,absolute,CC1,,22V,27
+Stusb4500,absolute,CC2,,22V,27
+Stusb4500,absolute,CC1DB,,22V,27
+Stusb4500,absolute,CC2DB,,22V,27
+Stusb4500,absolute,VBUS_EN_SNK,,28V,27
+Stusb4500,absolute,VBUS_VS_DISCH,,28V,27
+Stusb4500,absolute,DISCH,,28V,27
+Stusb4500,absolute,POWER_OK2,,28V,27
+Stusb4500,absolute,VSYS,,6V,27
+Stusb4500,absolute,SCL,-0.3V,6V,27
+Stusb4500,absolute,SDA,-0.3V,6V,27
+Stusb4500,absolute,ALERT,-0.3V,6V,27
+Stusb4500,absolute,RESET,-0.3V,6V,27
+Stusb4500,absolute,ATTACH,-0.3V,6V,27
+Stusb4500,absolute,A_B_SIDE,-0.3V,6V,27
+Stusb4500,absolute,POWER_OK3,-0.3V,6V,27
+Stusb4500,absolute,GPIO,-0.3V,6V,27
+Stusb4500,absolute,ADDR0,-0.3V,6V,27
+Stusb4500,absolute,ADDR1,-0.3V,6V,27
+Stusb4500,max,DISCH,,500mA,30
+Stusb4500,max,VBUS_VS_DISCH,,50mA,29
+Stusb4500,operating,VDD,4.1V,22V,28
+Stusb4500,theta-ja,,,37C/W,35
+Stusb4500,junction,,-40C,145C,27
+Stusb4500,ambient,,-40C,105C,28
+Stusb4500,esd-hbm,,,3kV,27
