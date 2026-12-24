@@ -99,4 +99,4 @@ macro_rules! model {
         })*
     };
 }
-model!(adc can clock dma hal hal_buses hal_i2c hal_motor i2c pins spi timer usart watchdog);
+model!(adc can clock dma hal hal_buses hal_i2c hal_motor hal_usb i2c pins spi timer usart usb watchdog);

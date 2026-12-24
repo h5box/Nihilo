@@ -20,6 +20,8 @@
 #include "soc/can.c"
 #include "soc/i2c.c"
 #include "soc/watchdog.c"
+#include "soc/crs.c"
+#include "soc/usb.c"
 #include "soc/comms.c"
 /* clang-format on */
 

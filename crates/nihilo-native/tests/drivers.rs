@@ -188,11 +188,6 @@ fn every_function_has_a_case() {
         "hal_motor_tripped",
         "hal_store_read",
         "hal_store_write",
-        "hal_usb_connected",
-        "hal_usb_get",
-        "hal_usb_init",
-        "hal_usb_puts",
-        "hal_usb_write",
     ];
     let named: BTreeSet<String> =
         cases().iter().flat_map(|(_, text)| text.lines().filter(|l| l.starts_with("//!"))).flat_map(words).collect();

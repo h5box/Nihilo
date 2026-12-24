@@ -216,7 +216,7 @@ static const char *range_name(const chip *c) {
 static void clocks_update(nh_part *p, chip *c) {
     double error = 1 + nh_stimulus(p, STIM_CLOCK_ERROR);
     c->rcc.period[O_HSI] = period_of(16e6 * error);
-    c->rcc.period[O_HSI48] = period_of(48e6 * error);
+    c->rcc.period[O_HSI48] = period_of(48e6 * error * (1 + crs_trim(c)));
     c->rcc.period[O_HSE] = period_of(crystal(p, O_HSE));
     c->rcc.period[O_LSI] = period_of(nh_stimulus(p, STIM_SLOW_CLOCK));
     c->rcc.period[O_LSE] = period_of(crystal(p, O_LSE));

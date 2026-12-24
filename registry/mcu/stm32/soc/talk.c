@@ -1,7 +1,7 @@
 /* talk.c - how serial ports and buses reach the wires: as messages, see "transfers" in nh_model.h. */
 
 /* Numbers of the ports */
-enum { TALK_USART = 0, TALK_SPI = 8, TALK_CAN = 16 };
+enum { TALK_USART = 0, TALK_SPI = 8, TALK_CAN = 16, TALK_USB = 17 };
 
 /* The pin that a signal is on, or NH_NOWHERE. Outputs may be on two; a message goes over the first. */
 static int pin_with(const chip *c, int block, int signal) {

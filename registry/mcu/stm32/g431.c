@@ -73,7 +73,7 @@ enum { IRQS = 102 };
     B(LPTIM1, 0x40007c00, 0x400, APB1, 31, absent, 0)                                                                  \
     B(SAI1, 0x40015400, 0x400, APB2, 21, absent, 0)                                                                    \
     B(UCPD1, 0x4000a000, 0x400, APB1_2, 8, absent, 0)                                                                  \
-    B(CRS, 0x40002000, 0x400, APB1, 8, absent, 0)                                                                      \
+    B(CRS, 0x40002000, 0x400, APB1, 8, crs_kind, 0)                                                                    \
     B(TAMP, 0x40002400, 0x400, APB1, 10, absent, 0)                                                                    \
     B(RTC, 0x40002800, 0x400, APB1, 10, absent, 0)
 

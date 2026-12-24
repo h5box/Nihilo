@@ -305,6 +305,12 @@ static uint32_t adc_listens(const chip *c, int timer);
 static void adc_line(nh_part *p, chip *c, int line);
 static void adc_moved(nh_part *p, chip *c, int request);
 
+/* usb.c and crs.c: whether USB has this pad, a new level at one of its pads, and the part by which HSI48 is
+ * trimmed */
+static bool usb_has(const chip *c, int pad);
+static void usb_line(nh_part *p, chip *c);
+static double crs_trim(const chip *c);
+
 /* power.c */
 static void ask_reset(nh_part *p, chip *c, uint32_t cause);
 static void chip_reset(nh_part *p, chip *c, uint32_t cause);

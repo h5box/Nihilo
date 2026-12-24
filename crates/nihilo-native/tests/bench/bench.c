@@ -245,7 +245,7 @@ static bool spi_step(bench *b, talker *t, const nh_msg *m) {
 }
 
 static nh_time send_due(const talker *t) {
-    if (!t->queued || !t->kind || t->kind == NH_CAN)
+    if (!t->queued || !t->kind || t->kind == NH_CAN || t->kind == NH_USBFS)
         return NH_NEVER;
     return t->sending ? t->begun + (nh_time)t->step * t->queue[0].bit_ps / (t->kind == NH_SPI ? 2 : 1) : t->begun;
 }

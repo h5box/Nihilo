@@ -201,7 +201,7 @@ instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` r
 **STM32.** Pins, supplies and footprints of three chips are there. For one of them, the STM32G431,
 firmware is compiled and runs in the simulation, on models of clocks, power scales, flash with wait
 states, pins, external interrupts, DMA, all timers but LPTIM1, ADC1 and ADC2, the serial ports, SPI,
-I2C, FDCAN1 and both watchdogs, written from RM0440. For the STM32G474 and the STM32G031 there is neither, and a device
+I2C, FDCAN1, the USB device with its clock recovery and both watchdogs, written from RM0440. For the STM32G474 and the STM32G031 there is neither, and a device
 with one of them says so. Most tests of the drivers run on the computer that tests them, where their
 accesses to registers reach the model; that shows whether they do what `hal.h` promises, not how long
 they take. `hse: 8MHz` tells the chip of a crystal, and nobody checks that one is on the board. Its
@@ -211,7 +211,7 @@ there all the same is told so by the simulation.
 What the G431 model lacks it refuses with a message, among it: Stop and Standby, MCO, writing flash,
 two converters that work together, oversampling, retriggerable pulses, dithering, the index of
 an encoder, comparators as break inputs, bursts of a timer's DMA. Its amplifiers, comparators,
-converters to analog, CORDIC and FMAC, USB and clock calendar are missing altogether; firmware that
+converters to analog, CORDIC and FMAC and clock calendar are missing altogether; firmware that
 touches them is told so. A source too weak for the sampling time of the converter goes unnoticed. A
 break takes effect after the time of its filter; what its path through the chip takes beside that is
 left out.
@@ -227,8 +227,15 @@ bits, SMBus and its timeouts are refused. Its filter for spikes always takes 70 
 stamps, the timeout counter, internal loop-back and the restricted mode are refused, and the delay of
 the transceiver is missing from what TDCV shows.
 
+USB sends and hears whole packets. The serial port over it has been tried with `world/computer` alone,
+which is written after the standard but is ours too, and no program of others for this block has been.
+Isochronous and double-buffered endpoints, link power management, charger detection and waking up the
+computer are refused. The manual contradicts itself on a request that comes to an endpoint which is not
+ready for it: the model leaves it without an answer. The manual does not say how long the transceiver
+takes to start; the driver gives it 1 us. A step of the oscillator's trim is the typical one, 0.11 %.
+
 `hal_motor.h`, `hal_encoder.h` and `hal_timer.h` are there for the G4, and `hal.h` without
-pulses for lamps, and with them `hal_spi.h`, `hal_half.h` and `hal_can.h`. CAN needs a
+pulses for lamps, and with them `hal_spi.h`, `hal_half.h`, `hal_can.h` and `hal_usb.h`. CAN needs a
 crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE without one.
 Of the driver for motors this is measured on the model: pulses with one middle for
 1.4 to 100 kHz and dead times up to 5.9 us, two currents sampled at once 0.33 us behind the middle

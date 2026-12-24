@@ -26,6 +26,12 @@
  *
  * Watchdog: 30 s at the most, and up to 16 % later than asked for. It counts on while hal_idle() sleeps.
  *
+ * USB (hal_usb.h): a serial port (CDC-ACM), for which computers have a driver already. PA11 and PA12 go
+ * straight to the socket, the pull-up is inside; no crystal is needed. It says that it is ST's (0x0483,
+ * 0x5740), with the number of the chip as its serial number: a device that is sold needs an identifier of
+ * its own, VENDOR and PRODUCT in hal_usb.c. One packet of 64 bytes waits in each direction, so a write
+ * returns when its last packet waits. `connected` is false while the computer sleeps.
+ *
  * PWM: changes take effect when the running period ends, without a broken pulse in between. The
  * inactive level is low, also for complementary outputs. From 1 Hz to 85 MHz.
  *
@@ -63,6 +69,7 @@
 #define HAL_HAS_SPI
 #define HAL_HAS_CAN
 #define HAL_HAS_HALF
+#define HAL_HAS_USB
 #define HAL_HAS_MOTOR
 #define HAL_HAS_ENCODER
 #define HAL_HAS_TIMER
@@ -121,6 +128,9 @@ typedef struct {
     uint8_t unit;
 } hal_can;
 typedef struct {
+    hal_pin dp, dm;
+} hal_usb;
+typedef struct {
     hal_signal out;
     uint8_t timer, channel, complementary;
 } hal_pwm;
@@ -146,6 +156,7 @@ typedef struct {
 #define HAL_SPI(sck, mosi, miso, unit)                                                                                 \
     ((hal_spi){HAL_SIGNAL(sck, unit##_SCK), HAL_SIGNAL(mosi, unit##_MOSI), HAL_SIGNAL(miso, unit##_MISO), HAL_##unit})
 #define HAL_CAN(tx, rx, unit) ((hal_can){HAL_SIGNAL(tx, unit##_TX), HAL_SIGNAL(rx, unit##_RX), HAL_##unit})
+#define HAL_USBFS(dp, dm, unit) ((hal_usb){HAL_##dp, HAL_##dm})
 /* The name of the timer is joined here and not one macro deeper: a program may have a macro of that name. */
 #define HAL_PICK_0(straight, complementary) straight
 #define HAL_PICK_1(straight, complementary) complementary

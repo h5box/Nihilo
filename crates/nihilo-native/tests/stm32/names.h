@@ -49,6 +49,7 @@
 #define PIN_VSS_47 46
 #define PIN_VDD_48 47
 #define PINS 48
+#define ELEM_USB_PULL_CLOSED 0
 #define STIM_CLOCK_ERROR 0
 #define STIM_SLOW_CLOCK 1
 #define STIM_REFERENCE 2

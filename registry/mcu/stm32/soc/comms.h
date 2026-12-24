@@ -97,6 +97,31 @@ typedef struct wwdg {
     uint64_t from, step;
 } wwdg;
 
+enum { USB_EPS = 8, USB_RAM_HALVES = 512 }; /* RM table 422 */
+
+typedef struct usb {
+    uint16_t ep[USB_EPS], ram[USB_RAM_HALVES];
+    uint32_t cntr, istr, fnr, btable, bcdr; /* istr: without CTR and what comes with it */
+    uint8_t daddr;
+    uint8_t token, sends, takes; /* endpoint registers, and one: data for it are to come, its data await
+                                  * the answer, its acknowledge is on the way */
+    bool token_setup, takes_setup;
+    uint8_t locks;   /* frames since the reset, up to two */
+    nh_time traffic; /* the last sign of life of the computer */
+    bool suspends;   /* the silence has been told */
+    bool armed;      /* a reset has started the count of the frames */
+    bool pulls, calls;
+} usb;
+
+enum { CRS_WAITS, CRS_EXPECTS, CRS_MISSES }; /* what its counter comes to next */
+
+typedef struct crs {
+    uint32_t cr, cfgr, isr;
+    nh_time from; /* the last SYNC */
+    uint8_t divided, next;
+    bool started, calls;
+} crs;
+
 typedef struct comms {
     usart usart[USARTS];
     spi spi[SPIS];
@@ -104,6 +129,8 @@ typedef struct comms {
     i2c i2c[I2CS];
     iwdg iwdg;
     wwdg wwdg;
+    usb usb;
+    crs crs;
 } comms;
 
 #define COMMS_BLOCKS(B)                                                                                                \
@@ -120,8 +147,8 @@ typedef struct comms {
     B(SPI3, 0x40003c00, 0x400, APB1, 15, spi_kind, 2)                                                                  \
     B(FDCAN1, 0x40006400, 0x400, APB1, 25, can_kind, 0)                                                                \
     B(CANRAM, 0x4000a400, 0x400, APB1, 25, canram_kind, 0)                                                             \
-    B(USB, 0x40005c00, 0x400, APB1, 23, absent, 0)                                                                     \
-    B(USBRAM, 0x40006000, 0x400, APB1, 23, absent, 0)                                                                  \
+    B(USB, 0x40005c00, 0x400, APB1, 23, usb_kind, 0)                                                                   \
+    B(USBRAM, 0x40006000, 0x400, APB1, 23, usbram_kind, 0)                                                             \
     B(IWDG, 0x40003000, 0x400, FREE, 0, iwdg_kind, 0)                                                                  \
     B(WWDG, 0x40002c00, 0x400, APB1, 11, wwdg_kind, 0)
 
@@ -139,6 +166,8 @@ typedef struct comms {
     W(UART4_RX, usart_receive_due, 3)                                                                                  \
     W(LPUART1_RX, usart_receive_due, 4)                                                                                \
     W(CAN1, can_due, 0)                                                                                                \
-    W(I2C1, i2c_due, 0) W(I2C2, i2c_due, 1) W(I2C3, i2c_due, 2) W(IWDG, iwdg_due, 0) W(IWDG_UPDATE, iwdg_updated, 0)
+    W(I2C1, i2c_due, 0)                                                                                                \
+    W(I2C2, i2c_due, 1) W(I2C3, i2c_due, 2) W(IWDG, iwdg_due, 0) W(IWDG_UPDATE, iwdg_updated, 0)                       \
+        W(USB_FRAME, usb_frame_missed, 0) W(USB_RESET, usb_reset_due, 0) W(CRS, crs_due, 0)
 
 #endif
