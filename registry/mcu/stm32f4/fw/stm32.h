@@ -139,6 +139,7 @@ bool turns(uint32_t address, uint32_t mask, uint32_t value, uint32_t us);
 #define TIM_EGR(tim) ((tim) + 0x14)
 #define TIM_UG BIT(0)
 #define TIM_CCMR(tim, channel) ((tim) + 0x18 + 4 * (((channel) - 1) / 2))
+#define TIM_PWM1_PRELOADED 0x68u
 #define TIM_CCER(tim) ((tim) + 0x20)
 #define TIM_CNT(tim) ((tim) + 0x24)
 #define TIM_PSC(tim) ((tim) + 0x28)
@@ -154,6 +155,10 @@ bool turns(uint32_t address, uint32_t mask, uint32_t value, uint32_t us);
 
 /* Switches the clock of a timer on and returns its address. */
 uint32_t timer_on(uint8_t timer);
+/* What it counts per second */
+uint32_t timer_hertz(uint8_t timer);
+/* Lets the outputs of a timer that has a break input out. */
+void timer_drives(uint8_t timer);
 /* The same, and everything in it as after a reset. */
 uint32_t timer_fresh(uint8_t timer);
 

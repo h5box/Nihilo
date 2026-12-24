@@ -1348,7 +1348,9 @@ static uint32_t timer_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) 
     timer *t = &c->tim[n];
     uint32_t word = reg & ~3u;
     if (!timer_has(&traits[n], word)) {
-        no_register(p, traits[n].name, reg);
+        /* ST's library looks at SMCR of every timer whose TRGO it sets, and writes it only where there is one. */
+        if (word != TIM_SMCR)
+            no_register(p, traits[n].name, reg);
         return 0;
     }
     bool calm = count_at(t, counts_to_event(t)) > c->cycle; /* nothing happens in timer_sync() */

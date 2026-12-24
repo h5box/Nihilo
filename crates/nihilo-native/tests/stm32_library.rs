@@ -35,7 +35,7 @@ const F4: Family = Family {
     name: "f4",
     hal: "hal-f4",
     device: "device-f4",
-    modules: "- cortex rcc rcc_ex gpio pwr pwr_ex flash flash_ex uart spi i2c can adc adc_ex tim tim_ex dma dma_ex iwdg wwdg",
+    modules: "- cortex rcc rcc_ex gpio pwr pwr_ex flash flash_ex uart spi i2c can adc adc_ex dac dac_ex tim tim_ex dma dma_ex iwdg wwdg",
     own: "stm32f4_library",
     flags: &["-DHSE_VALUE=8000000"],
 };
@@ -254,10 +254,10 @@ device Library {
         memory.SCL -- SCL
         echo: SpiPart
         echo.GND -- GND
-        echo.SCK -- mcu.PA5
-        echo.MISO -- mcu.PA6
-        echo.MOSI -- mcu.PA7
-        echo.CS -- mcu.PA4
+        echo.SCK -- mcu.PB3
+        echo.MISO -- mcu.PB4
+        echo.MOSI -- mcu.PB5
+        echo.CS -- mcu.PB0
     }
 }
 scenario it for 1500ms {
@@ -285,6 +285,12 @@ scenario it for 1500ms {
         ("scan", volts(1.21), 2), // DS8626 table 75; the supply gives 3 mV less than 3.3 V under load
         ("scan", volts(1.0), 2),
         ("scan", volts(1.21), 2),
+        ("dac", 1000, 1),
+        ("wave", 0x200, 1),
+        ("wave", 0x600, 1),
+        ("wave", 0xa00, 1),
+        ("wave", 0xe00, 1),
+        ("dac-error", 0, 0),
         ("period", 4200, 1), // 84 MHz / 20 kHz
         ("high", 1700, 1),
         ("flash", 1, 0),

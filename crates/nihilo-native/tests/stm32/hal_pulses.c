@@ -8,11 +8,20 @@
 #ifdef STM32G031
 #define HERTZ 64e6   /* of a timer */
 enum { SHORT = 16 }; /* ns, one cycle */
+#elif defined STM32F405
+#define HERTZ 84e6 /* of TIM2 to TIM5 */
+enum { SHORT = 12 }; /* ns, one cycle */
+#define CORE_HERTZ 168e6
+/* TIM1 and TIM8 count twice as fast. */
+#define HERTZ_AT(pin) ((pin) == PIN_PA8 || (pin) == PIN_PB13 || (pin) == PIN_PC8 ? CORE_HERTZ : HERTZ)
 #else
 #define HERTZ 170e6 /* of a timer */
 enum { SHORT = 6 }; /* ns, one cycle */
 #endif
-#define STEP (1e12 / HERTZ) /* ps */
+#ifndef CORE_HERTZ
+#define CORE_HERTZ HERTZ
+#define HERTZ_AT(pin) HERTZ
+#endif
 
 typedef struct {
     uint32_t zero, one, period; /* ns */
@@ -39,7 +48,8 @@ static bool reads(output o, const uint8_t *bytes, size_t n, times t) {
     const bench_edge *e;
     int all = bench_edges(b, &e);
     size_t bit = 0;
-    double divider = ceil((t.period * (HERTZ / 1e9) + 0.5 - 1) / 65535), step = STEP * (divider < 1 ? 1 : divider);
+    double hertz = HERTZ_AT(o.pin), divider = ceil((t.period * (hertz / 1e9) + 0.5 - 1) / 65535);
+    double step = 1e12 / hertz * (divider < 1 ? 1 : divider);
     double period = round(t.period * 1e3 / step) * step;
     nh_time first = 0, rise = 0;
     bool same = true;
@@ -80,6 +90,10 @@ static void every_timer(void) {
 #ifdef STM32G031
         {HAL_PWM(PA8, TIM1, 1, 0), PIN_PA8},  {HAL_PWM(PA1, TIM2, 2, 0), PIN_PA1},  {HAL_PWM(PB4, TIM3, 1, 0), PIN_PB4},
         {HAL_PWM(PA6, TIM16, 1, 0), PIN_PA6}, {HAL_PWM(PA7, TIM17, 1, 0), PIN_PA7}, {HAL_PWM(PA7, TIM1, 1, 1), PIN_PA7},
+#elif defined STM32F405
+        {HAL_PWM(PA8, TIM1, 1, 0), PIN_PA8},   {HAL_PWM(PA1, TIM2, 2, 0), PIN_PA1}, {HAL_PWM(PB4, TIM3, 1, 0), PIN_PB4},
+        {HAL_PWM(PB6, TIM4, 1, 0), PIN_PB6},   {HAL_PWM(PA3, TIM5, 4, 0), PIN_PA3}, {HAL_PWM(PC8, TIM8, 3, 0), PIN_PC8},
+        {HAL_PWM(PB13, TIM1, 1, 1), PIN_PB13},
 #else
         {HAL_PWM(PA8, TIM1, 1, 0), PIN_PA8},   {HAL_PWM(PA1, TIM2, 2, 0), PIN_PA1},
         {HAL_PWM(PB4, TIM3, 1, 0), PIN_PB4},   {HAL_PWM(PB6, TIM4, 1, 0), PIN_PB6},
@@ -130,6 +144,10 @@ static void impossible(void) {
     for (size_t i = 0; i < sizeof list / sizeof *list; i++)
         CHECK(sends(strip, bytes, 3, list[i]) == HAL_ERANGE);
     CHECK(sends(strip, bytes, (size_t)1 << 28, lamps) == HAL_ERANGE);
+#ifdef STM32F405 /* a timer without DMA */
+    CHECK(sends((output){HAL_PWM(PB8, TIM10, 1, 0), PIN_PB8}, bytes, 3, lamps) == HAL_ERANGE);
+    CHECK(sends((output){HAL_PWM(PB15, TIM12, 2, 0), PIN_PB15}, bytes, 3, lamps) == HAL_ERANGE);
+#endif
     CHECK(bench_drives(b, strip.pin) == NH_Z);
     CHECK(sends(strip, bytes, 0, lamps) == HAL_OK);
     CHECK(bench_drives(b, strip.pin) == NH_LOW);
@@ -166,7 +184,7 @@ static struct {
 static uint8_t slowly(void *state) {
     int i = (*(int *)state)++;
     if (i == slow.taken)
-        program_works((uint32_t)((double)slow.away / STEP));
+        program_works((uint32_t)((double)slow.away * CORE_HERTZ / 1e12));
     return bytes[i];
 }
 

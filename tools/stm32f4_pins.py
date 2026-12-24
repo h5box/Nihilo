@@ -150,6 +150,9 @@ def package_text(pins, functions):
         # All inputs of this package are on ADC1.
         if inputs := [m[1] for s in free[n] if (m := re.fullmatch(r"ADC1_IN(\d+)", s))]:
             lines.append(f"    map {n} ADC1 channel {inputs[0]}")
+    lines += ["}", "function dac out {"]
+    for channel in (1, 2):
+        lines += [f"    map {n} DAC channel {channel}" for n, s in free.items() if f"DAC_OUT{channel}" in s]
     lines.append("}")
     ranked = sorted(free, key=lambda n: (worth(n), order(n)))
     slow = [n for n in ranked if CELL[n] == "slow"]

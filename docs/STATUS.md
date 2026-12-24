@@ -253,12 +253,13 @@ SoftUART does just that, so here it sends only its first byte; whether the chip 
 **STM32F405.** Written from the manual and the datasheet and never compared with a chip. One finished image
 that asks registers, both memories, floating point and nested interrupts says the same here and on the two
 boards with this chip that QEMU plays; QEMU knows neither clocks nor pins. ST's own library, HAL 1.8.6, runs on the model
-in a test: SPI, I2C as controller and as target, both also by DMA, CAN, a converter, timers, the flash and both watchdogs. The model has the supply and its reset,
+in a test: SPI, I2C as controller and as target, both also by DMA, CAN, converters both ways, timers, the flash and both watchdogs. The model has the supply and its reset,
 NRST, BOOT0, the clock tree with its limits and wait states, pins with their interrupts, bit banding, CCM RAM,
 the six serial ports, all fourteen timers, both DMA controllers, the three converters with regular and injected
-groups, SPI as a controller, the three I2C units as controller and as target, both CAN controllers with their filters,
+groups, the two to analog, SPI as a controller, the three I2C units as controller and as target, both CAN controllers with their filters,
 both watchdogs, and erasing and programming the flash. Everything else is refused with a message:
-USB, the DAC, option bytes and the loader of the maker. Of I2C the SMBus mode is left out; how long the chip
+USB, option bytes, the loader of the maker, and noise and triangles of the DAC. Its output wakes up after the typical
+6.5 us and then follows at once, without its settling time of 3 us, and the 50 ohm behind its buffer are an estimate. Of I2C the SMBus mode is left out; how long the chip
 holds SDA behind the edge of SCL no document says, the model takes some 300 ns. The flash takes the typical times of the datasheet; what
 a loss of the supply leaves half erased or half programmed is made up. SPI has two data lines and no CRC, and
 its frame arrives with the last edge of the clock. Of CAN it leaves out the time triggered mode with its time stamps
@@ -368,7 +369,8 @@ The converters to analog have an output resistance of 50 ohm through their buffe
 noise and triangles, sawtooth, sample and hold, calibration by software and double requests for DMA.
 
 What the models lack they refuse with a message, among it: Stop and Standby, MCO, fast
-programming of the flash and its option bytes, two converters that work together, oversampling,
+programming of the flash and writing its option bytes (as they leave the factory, PB8 decides whether the G4 starts
+its boot loader, and the package asks for a resistor there), two converters that work together, oversampling,
 retriggerable pulses, dithering, the index of an encoder, comparators as inputs of a timer or to clear OCxREF, bursts of a
 timer's DMA. Amplifiers, FMAC and clock calendar are missing
 altogether, and on the G474 HRTIM1, SPI4, FMC and QUADSPI too; firmware

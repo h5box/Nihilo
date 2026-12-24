@@ -104,7 +104,7 @@ enum {
     W(UART4_TX, usart_send_due, 3) W(UART5_TX, usart_send_due, 4) W(USART6_TX, usart_send_due, 5) \
     W(USART1_RX, usart_receive_due, 0) W(USART2_RX, usart_receive_due, 1) W(USART3_RX, usart_receive_due, 2) \
     W(UART4_RX, usart_receive_due, 3) W(UART5_RX, usart_receive_due, 4) W(USART6_RX, usart_receive_due, 5) \
-    W(CAN1, can_due, 0) W(CAN2, can_due, 1) \
+    W(CAN1, can_due, 0) W(CAN2, can_due, 1) W(DAC1, dac_due, 0) W(DAC2, dac_due, 1) \
     W(FLASH, flash_due, 0) W(IWDG, iwdg_due, 0) W(IWDG_UPDATE, iwdg_updated, 0)
 /* clang-format on */
 #define WAIT_NUMBER(name, ...) WAIT_##name,
@@ -172,7 +172,9 @@ enum {
     REQ_SPI1_RX = REQ_SPI1_TX + 3,
     REQ_I2C1_TX = REQ_SPI1_RX + 3,
     REQ_I2C1_RX = REQ_I2C1_TX + 3,
-    REQ_OTHER = REQ_I2C1_RX + 3, /* of a peripheral that is not modelled */
+    REQ_DAC1 = REQ_I2C1_RX + 3,
+    REQ_DAC2,
+    REQ_OTHER, /* of a peripheral that is not modelled */
     REQUESTS,
 };
 
@@ -199,6 +201,14 @@ typedef struct adc {
     uint64_t begun, period;   /* the cycle in which its present step ends; its clock, in fs */
     uint64_t checked;         /* the clock that has been compared with its limits */
 } adc;
+
+enum { DAC_CHANNELS = 2 };
+typedef struct dac {
+    uint32_t cr;
+    uint16_t dhr[DAC_CHANNELS], dor[DAC_CHANNELS];
+    bool late[DAC_CHANNELS];     /* DMAUDRx */
+    nh_time ready[DAC_CHANNELS]; /* when it is awake after ENx */
+} dac;
 
 enum { USARTS = 6 };
 typedef struct usart {
@@ -321,6 +331,7 @@ struct chip {
     uint64_t clocked_with; /* what the core has been told: the period of HCLK and the wait states */
     uint32_t waits_with;
     double amps;
+    bool dac_shown[DAC_CHANNELS]; /* the pad is connected to its source, which a reset does not undo itself */
 
     /* Everything from here on returns to its initial value on a reset. */
     uint64_t due[WAITS];
@@ -370,6 +381,7 @@ struct chip {
     } dma;
     adc adc[ADCS];
     uint32_t adc_ccr;
+    dac dac;
     uint32_t shares[IRQS]; /* who asks for an interrupt that several have */
 };
 
@@ -434,7 +446,10 @@ static uint32_t dma_left(const chip *c, int request);
  * has made the last transfer of a block for a request. */
 static void adc_hears(nh_part *p, chip *c, int timer, int what, uint32_t edges);
 static uint32_t adc_listens(const chip *c, int timer);
+static void dac_hears(nh_part *p, chip *c, int timer, int what, uint32_t edges);
+static uint32_t dac_listens(const chip *c, int timer);
 static void adc_line(nh_part *p, chip *c, int line);
+static void dac_line(nh_part *p, chip *c, int line);
 static void adc_moved(nh_part *p, chip *c, int request);
 
 #endif

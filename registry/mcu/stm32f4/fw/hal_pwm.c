@@ -32,7 +32,15 @@ uint32_t timer_fresh(uint8_t timer) {
     return timer_on(timer);
 }
 
-#define PWM1_PRELOADED 0x68u
+/* RM 7.2: a timer runs twice as fast as its bus. */
+uint32_t timer_hertz(uint8_t timer) {
+    return 2 * (timers[timer].fast_bus ? APB2_HERTZ : APB1_HERTZ);
+}
+
+void timer_drives(uint8_t timer) {
+    if (timers[timer].breaks)
+        io_set(TIM_BDTR(timers[timer].base), TIM_MOE);
+}
 
 void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t permille) {
     uint32_t tim = timer_on(out.timer), n = out.channel;
@@ -44,15 +52,14 @@ void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t permille) {
     io_set(TIM_CR1(tim), TIM_ARPE | TIM_UDIS | TIM_URS);
     uint32_t steps = 0; /* high */
     if (hertz && permille) {
-        /* RM 7.2: a timer runs twice as fast as its bus. */
-        uint32_t clock = 2 * (timers[out.timer].fast_bus ? APB2_HERTZ : APB1_HERTZ);
+        uint32_t clock = timer_hertz(out.timer);
         uint32_t cycles = (clock + hertz / 2) / hertz, divider = cycles / 65536;
         uint32_t period = (cycles + divider / 2) / (divider + 1);
         steps = permille >= 1000 ? period : (uint32_t)(((uint64_t)period * permille + 500) / 1000);
         io_put(TIM_PSC(tim), divider);
         io_put(TIM_ARR(tim), period - 1);
     }
-    io_change(TIM_CCMR(tim, n), 0xffu << shift, PWM1_PRELOADED << shift);
+    io_change(TIM_CCMR(tim, n), 0xffu << shift, TIM_PWM1_PRELOADED << shift);
     if (!(io_get(TIM_CCER(tim)) & enable)) { /* low at first, as nothing has been compared with yet */
         io_set(TIM_CCER(tim), enable);
         pin_signal(out.out, PUSH_PULL, NO_PULL);
@@ -60,8 +67,7 @@ void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t permille) {
     if (!runs) { /* A first period without a pulse; then the first one is whole. */
         io_clear(TIM_CR1(tim), TIM_UDIS);
         io_put(TIM_EGR(tim), TIM_UG);
-        if (timers[out.timer].breaks)
-            io_set(TIM_BDTR(tim), TIM_MOE);
+        timer_drives(out.timer);
     }
     io_put(TIM_CCR(tim, n), steps);
     io_change(TIM_CR1(tim), TIM_UDIS, TIM_CEN);

@@ -60,7 +60,7 @@ impl Lab {
         ];
         sources.iter().for_each(|(from, prefix)| files(&Path::new(ROOT).join(from), prefix, &mut list));
         // What the bus and the drivers have to do is the same for every STM32.
-        for name in ["hal_i2c.c", "i2c_target.h"] {
+        for name in ["hal_i2c.c", "hal_pulses.c", "i2c_target.h"] {
             list.push((
                 format!("tests/{name}"),
                 std::fs::read(Path::new(ROOT).join("crates/nihilo-native/tests/stm32").join(name)).unwrap(),
@@ -111,4 +111,4 @@ macro_rules! model {
         }
     };
 }
-model!(stm32f405 F405: adc can clock dma flash hal hal_buses hal_i2c hal_motor hal_store i2c pins spi timer usart watchdog);
+model!(stm32f405 F405: adc can clock dac dma flash hal hal_buses hal_i2c hal_motor hal_pulses hal_store i2c pins spi timer usart watchdog);

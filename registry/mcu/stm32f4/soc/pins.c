@@ -505,6 +505,7 @@ static void exti_edge(nh_part *p, chip *c, int line, bool high) {
         return;
     exti_happens(p, c, line);
     adc_line(p, c, line);
+    dac_line(p, c, line);
 }
 
 static void exti_reset(nh_part *p, chip *c, int n) {

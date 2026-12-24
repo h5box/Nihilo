@@ -11,6 +11,7 @@ uint32_t io_get16(uint32_t address);
 void io_put16(uint32_t address, uint32_t value);
 uint32_t io_get8(uint32_t address);
 void io_put8(uint32_t address, uint32_t value);
+uint32_t io_address(const volatile void *variable);
 uint32_t io_irq_off(void);
 void io_irq_restore(uint32_t old);
 void io_sleep(void);

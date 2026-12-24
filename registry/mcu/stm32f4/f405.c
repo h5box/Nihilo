@@ -72,7 +72,7 @@ enum { IRQS = 82 };
     B(CAN1, 0x40006400, 0x400, APB1, 25, can_kind, 0)                                                                  \
     B(CAN2, 0x40006800, 0x400, APB1, 26, can_kind, 1)                                                                  \
     B(PWR, 0x40007000, 0x400, APB1, 28, pwr_kind, 0)                                                                   \
-    B(DAC, 0x40007400, 0x400, APB1, 29, absent, 0)                                                                     \
+    B(DAC, 0x40007400, 0x400, APB1, 29, dac_kind, 0)                                                                   \
     B(TIM1, 0x40010000, 0x400, APB2, 0, timer_kind, 0)                                                                 \
     B(TIM8, 0x40010400, 0x400, APB2, 1, timer_kind, 7)                                                                 \
     B(USART1, 0x40011000, 0x400, APB2, 4, usart_kind, 0)                                                               \

@@ -21,8 +21,17 @@
  * level is low, also for complementary outputs. From 1 Hz to 84 MHz with TIM1 and TIM8 to TIM11, to 42 MHz
  * with the others.
  *
+ * Pulses: on outputs of TIM1 to TIM5 and TIM8; those of TIM9 to TIM14 return HAL_ERANGE. Periods from 800 ns to
+ * 100 ms and pulses from nothing to a whole period. Lengths are right to 6 ns with TIM2 to TIM5 and to 3 ns with the
+ * others up to a period of 0.7 ms and 0.3 ms, and beyond to 1/65535 of the period. An interrupt may take as long as
+ * 100 pulses. The streams for the updates of these timers belong to it: 0, 1, 2 and 6 of DMA1, 1 and 5 of DMA2.
+ *
  * ADC: 12 bits. The pin is connected for 1.3 us, for which it needs a source below some 25 kOhm (DS8626
  * table 67), or a capacitor beside it. hal_adc_read() is for main(), not for callbacks.
+ *
+ * DAC (hal_dac.h): 12 bits, a part of VDDA, through the buffer of the chip: from 0.2 V to 0.2 V below the supply,
+ * with 5 kOhm and more behind it and no more than 50 pF (DS8626 table 74). The first hal_dac_write() waits 10 us
+ * for the output to wake up; after each the output needs up to 6 us to settle.
  *
  * Motor (hal_motor.h): TIM1, u v w on its channels 1, 2 and 3. Two inputs are sampled at a time; three, if
  * one of three currents is on PA0 to PA3 or PC0 to PC3, which the third converter reaches, and otherwise w
@@ -67,6 +76,8 @@
 #define HAL_HAS_TIMER
 #define HAL_HAS_SPI
 #define HAL_HAS_HALF
+#define HAL_HAS_DAC
+#define HAL_HAS_PULSES
 #define HAL_HAS_SUPPLY
 #define HAL_HAS_STORE
 #define HAL_STORE_BYTES 2040
@@ -138,6 +149,10 @@ typedef struct {
     hal_pin pin;
     uint8_t channel;
 } hal_adc;
+typedef struct {
+    hal_pin pin;
+    uint8_t channel;
+} hal_dac;
 
 typedef struct {
     hal_signal out[6]; /* uh ul vh vl wh wl */
@@ -168,6 +183,7 @@ typedef struct {
                channel,                                                                                                \
                complementary})
 #define HAL_ADC(pin, channel) ((hal_adc){HAL_##pin, channel})
+#define HAL_DAC(pin, unit, channel) ((hal_dac){HAL_##pin, channel})
 #define HAL_BRIDGE(uh, ul, vh, vl, wh, wl, timer)                                                                      \
     ((hal_motor){{{HAL_##uh, HAL_AF_##timer##_CH1_##uh},                                                               \
                   {HAL_##ul, HAL_AF_##timer##_CH1N_##ul},                                                              \

@@ -11,10 +11,11 @@ static SPI_HandleTypeDef spi;
 static I2C_HandleTypeDef i2c, target;
 static CAN_HandleTypeDef left, right;
 static ADC_HandleTypeDef adc;
-static TIM_HandleTypeDef tim, meter;
+static DAC_HandleTypeDef dac;
+static TIM_HandleTypeDef tim, meter, beat;
 static IWDG_HandleTypeDef dog;
 static WWDG_HandleTypeDef window;
-static DMA_HandleTypeDef spi_out, spi_in, i2c_out, i2c_in, target_out, adc_in;
+static DMA_HandleTypeDef spi_out, spi_in, i2c_out, i2c_in, target_out, adc_in, dac_out;
 static volatile bool spi_done, i2c_done, target_done;
 static volatile int wakes;
 
@@ -172,9 +173,9 @@ static void serial(void) {
 static void spi_works(void) {
     static uint8_t send[6] = {0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc}, got[8];
     __HAL_RCC_SPI1_CLK_ENABLE();
-    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_4, GPIO_PIN_SET);
-    pin(GPIOA, GPIO_PIN_4, GPIO_MODE_OUTPUT_PP, 0);
-    pin(GPIOA, GPIO_PIN_5 | GPIO_PIN_6 | GPIO_PIN_7, GPIO_MODE_AF_PP, GPIO_AF5_SPI1);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, GPIO_PIN_SET);
+    pin(GPIOB, GPIO_PIN_0, GPIO_MODE_OUTPUT_PP, 0);
+    pin(GPIOB, GPIO_PIN_3 | GPIO_PIN_4 | GPIO_PIN_5, GPIO_MODE_AF_PP, GPIO_AF5_SPI1);
     spi.Instance = SPI1;
     spi.Init.Mode = SPI_MODE_MASTER;
     spi.Init.Direction = SPI_DIRECTION_2LINES;
@@ -184,9 +185,9 @@ static void spi_works(void) {
     spi.Init.NSS = SPI_NSS_SOFT;
     spi.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_128;
     TRY(HAL_SPI_Init(&spi));
-    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_4, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, GPIO_PIN_RESET);
     TRY(HAL_SPI_TransmitReceive(&spi, send, got, sizeof send, 10));
-    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_4, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, GPIO_PIN_SET);
     num("spi", same(got + 1, send, 5));
     dma(&spi_out, DMA2_Stream3, DMA_CHANNEL_3, DMA_MEMORY_TO_PERIPH, false);
     dma(&spi_in, DMA2_Stream0, DMA_CHANNEL_3, DMA_PERIPH_TO_MEMORY, false);
@@ -195,10 +196,10 @@ static void spi_works(void) {
     HAL_NVIC_EnableIRQ(DMA2_Stream0_IRQn);
     HAL_NVIC_EnableIRQ(DMA2_Stream3_IRQn);
     clear(got);
-    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_4, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, GPIO_PIN_RESET);
     TRY(HAL_SPI_TransmitReceive_DMA(&spi, send, got, sizeof send));
     bool all = comes(&spi_done);
-    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_4, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, GPIO_PIN_SET);
     num("spi-dma", all && same(got + 1, send, 5));
 }
 
@@ -341,6 +342,62 @@ static void adc_works(void) {
         num("scan", scan[i]);
 }
 
+/* The converter to analog at PA4, which the other one reads there: a single value, and a table by DMA that TIM6 puts
+ * out in steps of a millisecond. */
+static uint32_t level(void) {
+    TRY(HAL_ADC_Start(&adc));
+    TRY(HAL_ADC_PollForConversion(&adc, 10));
+    return HAL_ADC_GetValue(&adc);
+}
+static void dac_works(void) {
+    static const uint16_t steps[4] = {0x200, 0x600, 0xa00, 0xe00};
+    __HAL_RCC_DAC_CLK_ENABLE();
+    __HAL_RCC_TIM6_CLK_ENABLE();
+    pin(GPIOA, GPIO_PIN_4, GPIO_MODE_ANALOG, 0);
+    TRY(HAL_ADC_Stop_DMA(&adc));
+    adc.Init.ScanConvMode = DISABLE;
+    adc.Init.ContinuousConvMode = DISABLE;
+    adc.Init.NbrOfConversion = 1;
+    TRY(HAL_ADC_Init(&adc));
+    ADC_ChannelConfTypeDef ch = {ADC_CHANNEL_4, 1, ADC_SAMPLETIME_480CYCLES, 0};
+    TRY(HAL_ADC_ConfigChannel(&adc, &ch));
+    dac.Instance = DAC;
+    TRY(HAL_DAC_Init(&dac));
+    DAC_ChannelConfTypeDef way = {DAC_TRIGGER_NONE, DAC_OUTPUTBUFFER_ENABLE};
+    TRY(HAL_DAC_ConfigChannel(&dac, &way, DAC_CHANNEL_1));
+    TRY(HAL_DAC_Start(&dac, DAC_CHANNEL_1));
+    TRY(HAL_DAC_SetValue(&dac, DAC_CHANNEL_1, DAC_ALIGN_12B_R, 1000));
+    HAL_Delay(1);
+    num("dac", level());
+    TRY(HAL_DAC_Stop(&dac, DAC_CHANNEL_1));
+    way.DAC_Trigger = DAC_TRIGGER_T6_TRGO;
+    TRY(HAL_DAC_ConfigChannel(&dac, &way, DAC_CHANNEL_1));
+    beat.Instance = TIM6;
+    beat.Init.Prescaler = 83;
+    beat.Init.Period = 999;
+    TRY(HAL_TIM_Base_Init(&beat));
+    TIM_MasterConfigTypeDef tells = {TIM_TRGO_UPDATE, TIM_MASTERSLAVEMODE_DISABLE};
+    TRY(HAL_TIMEx_MasterConfigSynchronization(&beat, &tells));
+    dac_out.Init.Mode = DMA_CIRCULAR;
+    dma(&dac_out, DMA1_Stream5, DMA_CHANNEL_7, DMA_MEMORY_TO_PERIPH, true);
+    __HAL_LINKDMA(&dac, DMA_Handle1, dac_out);
+    TRY(HAL_DAC_Start_DMA(&dac, DAC_CHANNEL_1, (const uint32_t *)steps, 4, DAC_ALIGN_12B_R));
+    TRY(HAL_TIM_Base_Start(&beat));
+    HAL_Delay(4);
+    uint32_t got[4], first = 0;
+    for (int i = 0; i < 4; i++) {
+        for (uint32_t now = HAL_GetTick(); HAL_GetTick() == now;) {
+        }
+        got[i] = level();
+    }
+    for (uint32_t i = 1; i < 4; i++)
+        first = got[i] < got[first] ? i : first;
+    for (uint32_t i = 0; i < 4; i++)
+        num("wave", got[(first + i) % 4]);
+    num("dac-error", HAL_DAC_GetError(&dac));
+    TRY(HAL_DAC_Stop_DMA(&dac, DAC_CHANNEL_1));
+}
+
 /* TIM1 makes 20 kHz in the middle of its period, and TIM2 measures them in cycles of 84 MHz. */
 static void timers_work(void) {
     __HAL_RCC_TIM1_CLK_ENABLE();
@@ -404,6 +461,7 @@ int main(void) {
         i2c_works();
         can_works();
         adc_works();
+        dac_works();
         timers_work();
         flash_works();
         /* 40 periods of 32 / 32 kHz; it is fed three times before they are over. */

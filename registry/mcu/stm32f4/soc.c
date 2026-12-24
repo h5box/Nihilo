@@ -19,6 +19,7 @@
 #include "soc/i2c.c"
 #include "soc/timer.c"
 #include "soc/adc.c"
+#include "soc/dac.c"
 #include "soc/spi.c"
 #include "soc/can.c"
 /* clang-format on */
@@ -410,8 +411,10 @@ static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) 
 
 static void power(nh_part *p, void *state, bool on) {
     chip *c = state;
-    if (!on)
+    if (!on) {
+        dac_power_off(p, c);
         return;
+    }
     nh_core_lags(p);
     c->now = nh_now(p);
     c->asked = NEVER;

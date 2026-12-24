@@ -8,9 +8,15 @@
 typedef void handler(void);
 #define HANDLER_OF(name) handler name __attribute__((weak));
 #define HANDLERS(H)                                                                                                    \
+    H(DMA1_Stream0_IRQHandler, 11)                                                                                     \
+    H(DMA1_Stream1_IRQHandler, 12)                                                                                     \
+    H(DMA1_Stream2_IRQHandler, 13)                                                                                     \
+    H(DMA1_Stream6_IRQHandler, 17)                                                                                     \
     H(ADC_IRQHandler, 18)                                                                                              \
     H(CAN1_RX0_IRQHandler, 20)                                                                                         \
     H(CAN1_SCE_IRQHandler, 22)                                                                                         \
+    H(DMA2_Stream1_IRQHandler, 57)                                                                                     \
+    H(DMA2_Stream5_IRQHandler, 68)                                                                                     \
     H(CAN2_RX0_IRQHandler, 64)                                                                                         \
     H(CAN2_SCE_IRQHandler, 66)                                                                                         \
     H(TIM7_IRQHandler, 55)                                                                                             \
@@ -113,6 +119,14 @@ uint32_t io_get8(uint32_t address) {
 void io_put8(uint32_t address, uint32_t value) {
     set8(address, value);
     takes_time();
+}
+
+/* The one driver whose variable the DMA reads, hal_pulses.c, fills it by io_put() alone and finds it here. */
+uint32_t io_address(const volatile void *variable) {
+    static const volatile void *driver;
+    CHECK(!driver || driver == variable);
+    driver = variable;
+    return 0x20000000u;
 }
 
 uint32_t io_irq_off(void) {
