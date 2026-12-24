@@ -193,6 +193,7 @@ typedef struct adc {
     nh_time steady;           /* when it is awake after ADON */
     uint64_t begun, period;   /* the cycle in which its present step ends; its clock, in fs */
     uint64_t checked;         /* the clock that has been compared with its limits */
+    uint32_t digital;         /* channels whose pins are not analog, which has been told */
 } adc;
 
 enum { USARTS = 6 };

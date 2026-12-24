@@ -42,7 +42,8 @@ repository. The board: the one of `registry/mcu/stm32f4/test/usb` without the la
 
 This does not run on this branch alone. It needs 9f10541d of the runtime (the core "stands still" after floating-point
 registers were saved) and the CCM RAM as a second memory of the translator, for which a trial had a window wired in by
-hand. One fault stays and is right: the firmware converts PA0 without analog mode, against RM 8.3.12.
+hand. The model notes that the firmware converts PA0 without analog mode: the manual
+nowhere forbids it (RM 8.3.12 says only what that mode switches off).
 
 Next: DRV8301, bridges and a motor, so that `axis0.error` becomes 0; then a test that fetches the file and says so when
 it cannot.
