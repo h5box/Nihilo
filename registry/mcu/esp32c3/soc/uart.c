@@ -1,8 +1,9 @@
 /* uart.c - both UARTs, asynchronous (TRM chapter 26).
  *
- * The transmitter has an alarm for each change of its level and for the end of a frame. The
- * receiver puts a frame together from the times at which its line has changed and has one alarm,
- * in the middle of the stop bit or when the line has been quiet for long enough. */
+ * A character is a message. So the receiver learns of it when its stop bit is over, half a bit later than from
+ * samples in the middle; a time-out comes later by the length of a character, for one may be under way; and the
+ * receiver never shows that it is busy. Of 1.5 stop bits the half belongs to the gap behind the frame. Lines that rest
+ * at low are refused. */
 
 /* Offsets / 4 */
 enum {
@@ -82,9 +83,18 @@ static uint32_t data_bits(const uart *u) {
     return 5 + (u->conf0 >> 2 & 3);
 }
 
-/* A frame without its stop bits */
-static uint32_t frame_bits(const uart *u) {
-    return 1 + data_bits(u) + (u->conf0 & PARITY_EN ? 1 : 0);
+/* What a message carries: the parity bit is the highest */
+static uint32_t word_bits(const uart *u) {
+    return data_bits(u) + (u->conf0 & PARITY_EN ? 1 : 0);
+}
+/* TRM register 26.6: 1, 1.5 or 2 */
+static uint32_t half_stops(const uart *u) {
+    uint32_t stop = u->conf0 >> 4 & 3;
+    return stop ? stop + 1 : 2;
+}
+static nh_msg uart_word(const uart *u, uint32_t word) {
+    return nh_spi_word(word, (int)word_bits(u), (uint32_t)((u->bit_fs + 500) / 1000),
+                       half_stops(u) == 4 ? NH_STOP2 : 0);
 }
 
 /* TRM 26.4.7: odd parity means an odd number of ones, the parity bit among them. */
@@ -92,9 +102,10 @@ static uint32_t parity_of(const uart *u, uint32_t byte) {
     return (uint32_t)__builtin_parity(byte) ^ (u->conf0 & PARITY_ODD);
 }
 
+/* The level at rest; the runtime makes the others. */
 static output uart_output(const chip *c, int n) {
-    const uart *u = &c->uarts[n];
-    return (output){true, true, (u->sending ? u->high : true) != ((u->conf0 & TXD_INV) != 0)};
+    (void)c, (void)n;
+    return (output){true, true, true};
 }
 
 /* The fill of the FIFOs raises its interrupts again as long as it lasts. */
@@ -113,15 +124,73 @@ static bool uart_sends(const uart *u) {
     return u->bit_fs && bit_of(u, UART_CLK, TX_SCLK_EN) && !bit_of(u, UART_CLK, RST_CORE);
 }
 
-static void send_level(nh_part *p, chip *c, int n, bool high) {
-    if (high == c->uarts[n].high)
+/* The pad that puts out what is sent, the first if there are several, or NO_PAD */
+static int tx_pad(const chip *c, int n) {
+    for (int pad = 0; pad < PADS; pad++) {
+        bool direct = pad == 21 && !n && function_of(c, pad) == 0;
+        uint32_t signal = c->gpio[GPIO_OUT_SEL + pad] & 0xff;
+        if (BONDED & BIT(pad) &&
+            (direct || (pad_in_matrix(c, pad) && signal == (n ? (uint32_t)SIGNAL_U1TXD : (uint32_t)SIGNAL_U0TXD))))
+            return pad;
+    }
+    return NO_PAD;
+}
+static int rx_pad(const chip *c, int n) {
+    bool level;
+    int pad = input_pad(c, &listeners[n], &level);
+    return pad != NO_PAD && BONDED & BIT(pad) && c->mux[MUX_PAD + pad] & FUN_IE ? pad : NO_PAD;
+}
+static bool uart_receives(const uart *u) {
+    return u->bit_fs && bit_of(u, UART_CLK, RX_SCLK_EN) && !bit_of(u, UART_CLK, RST_CORE);
+}
+
+/* What is under way goes on without anybody hearing it. */
+static void uart_cut(nh_part *p, chip *c, int n) {
+    static const int none[4] = {NH_NOWHERE, NH_NOWHERE, NH_NOWHERE, NH_NOWHERE};
+    uart *u = &c->uarts[n];
+    if (u->kind)
+        nh_attach(p, UART_PORT + n, NH_NO_PORT, none);
+    u->kind = NH_NO_PORT;
+    u->listens = (nh_msg){0};
+    if (u->on_wire)
+        wait_for(c, WAIT_SEND + n, u->ends > c->now ? u->ends : c->now);
+    u->on_wire = false;
+}
+
+/* Tells the runtime the pads and what the receiver is set to. A pad for both is one wire; so is one that is left alone
+ * when the program takes the other away, as it does to turn a line round. */
+static void uart_wire(nh_part *p, chip *c, int n) {
+    uart *u = &c->uarts[n];
+    int tx = tx_pad(c, n), rx = rx_pad(c, n), alone = tx == NO_PAD ? rx : rx == NO_PAD ? tx : tx == rx ? tx : NO_PAD;
+    nh_wire kind = tx == NO_PAD && rx == NO_PAD ? NH_NO_PORT : alone != NO_PAD ? NH_HALF : NH_UART;
+    int first = alone != NO_PAD ? alone : tx, second = alone != NO_PAD ? NO_PAD : rx;
+    bool drives = tx != NO_PAD && c->drive[tx] != NH_Z;
+    if (kind != u->kind || (kind && (first != u->pads[0] || second != u->pads[1])) || (u->on_wire && !drives)) {
+        uart_cut(p, c, n);
+        if (kind) {
+            const int pins[4] = {pin_of_pad[first], second == NO_PAD ? NH_NOWHERE : pin_of_pad[second], NH_NOWHERE,
+                                 NH_NOWHERE};
+            nh_attach(p, UART_PORT + n, kind, pins);
+            nh_listen(p, UART_PORT + n, NULL);
+        }
+        u->kind = kind;
+        u->pads[0] = (uint8_t)first, u->pads[1] = (uint8_t)second;
+    }
+    if (!kind)
         return;
-    c->uarts[n].high = high;
-    signal_changed(p, c, n ? SIGNAL_U1TXD : SIGNAL_U0TXD);
+    nh_msg as = rx != NO_PAD && uart_receives(u) ? uart_word(u, 0) : (nh_msg){0};
+    if (as.bit_ps == u->listens.bit_ps && as.bits == u->listens.bits && as.flags == u->listens.flags)
+        return;
+    u->listens = as;
+    nh_listen(p, UART_PORT + n, as.bit_ps ? &as : NULL);
+}
+static void uarts_wire(nh_part *p, chip *c) {
+    uart_wire(p, c, 0);
+    uart_wire(p, c, 1);
 }
 
 /* Begins the next frame if there is something to send and the last one is over. */
-static void send_next(chip *c, int n) {
+static void send_next(nh_part *p, chip *c, int n) {
     uart *u = &c->uarts[n];
     if (u->sending || !u->tx_count || !uart_sends(u))
         return;
@@ -129,95 +198,68 @@ static void send_next(chip *c, int n) {
         wait_for(c, WAIT_SEND + n, u->sent_until);
         return;
     }
-    uint32_t byte = u->tx[u->tx_first] & (BIT(data_bits(u)) - 1), stop = u->conf0 >> 4 & 3;
+    uint32_t word = u->tx[u->tx_first] & (BIT(data_bits(u)) - 1);
+    if (u->conf0 & PARITY_EN)
+        word |= parity_of(u, word) << data_bits(u);
     u->tx_first = (u->tx_first + 1) % FIFO_BYTES;
     u->tx_count--;
-    uint32_t bits = frame_bits(u);
-    u->frame = byte << 1 | ~0u << bits;
-    if (u->conf0 & PARITY_EN)
-        u->frame |= parity_of(u, byte) << (bits - 1);
-    u->halves = 2 * bits + (stop ? stop + 1 : 2);
-    u->sent_from = c->now;
     u->sending = true;
-    wait_for(c, WAIT_SEND + n, c->now);
+    u->ends = c->now + bits_time(u, 2 * (1 + word_bits(u)) + (half_stops(u) & ~1u));
+    int pad = tx_pad(c, n);
+    u->on_wire = pad != NO_PAD && c->drive[pad] != NH_Z && u->kind;
+    nh_msg m = uart_word(u, word);
+    if (u->on_wire)
+        nh_send(p, UART_PORT + n, &m); /* and uart_sent() */
+    wait_for(c, WAIT_SEND + n, u->on_wire ? NEVER : u->ends);
 }
 
-/* A frame begins, changes its level or ends, or the gap after it does. */
+/* A frame ends, or the gap after it does. */
 static void send_due(nh_part *p, chip *c, int n) {
     uart *u = &c->uarts[n];
     if (u->sending) {
-        nh_time gone = c->now - u->sent_from, length = bits_time(u, u->halves);
-        if (gone >= length) {
-            u->sending = false;
-            u->sent_until = c->now + bits_time(u, 2 * (u->r[UART_IDLE] >> 10 & 0x3ff));
-            if (!u->tx_count)
-                u->r[UART_RAW] |= TX_DONE;
-        } else {
-            uint32_t bit = 0, bits = (u->halves + 1) / 2;
-            while (bits_time(u, 2 * (bit + 1)) <= gone)
-                bit++;
-            bool high = u->frame >> bit & 1;
-            while (bit < bits && (u->frame >> bit & 1) == high)
-                bit++;
-            nh_time change = bits_time(u, 2 * bit);
-            send_level(p, c, n, high);
-            wait_for(c, WAIT_SEND + n, u->sent_from + (change < length ? change : length));
-        }
+        u->sending = u->on_wire = false;
+        u->sent_until = c->now + bits_time(u, 2 * (u->r[UART_IDLE] >> 10 & 0x3ff) + (half_stops(u) & 1));
+        if (!u->tx_count)
+            u->r[UART_RAW] |= TX_DONE;
     }
-    send_next(c, n);
+    send_next(p, c, n);
     uart_irqs(c, n);
 }
 
 /* -------------------------------------------------------------- receiving */
 
-static bool uart_receives(const uart *u) {
-    return u->bit_fs && bit_of(u, UART_CLK, RX_SCLK_EN) && !bit_of(u, UART_CLK, RST_CORE);
+static nh_time silence(const uart *u) {
+    return bits_time(u, 2 * (u->r[UART_MEM] >> 16 & 0x3ff));
 }
-
-/* The line has had its present level since the last change. Takes over all bits whose middle
- * lies before now. The manual does not say when a bit is sampled; the middle is usual. */
-static void take_bits(chip *c, uart *u) {
-    while (u->taken <= frame_bits(u) && c->now >= u->start + bits_time(u, 2 * u->taken + 1))
-        u->got |= (uint32_t)u->line << u->taken++;
+static nh_time frame_time(const uart *u) {
+    return bits_time(u, 2 * (1 + word_bits(u)) + (half_stops(u) & ~1u));
+}
+static bool awaits_silence(const uart *u) {
+    return u->may_tell && u->rx_count && bit_of(u, UART_CONF1, RX_TOUT_EN) && uart_receives(u);
 }
 
 static void receive_plan(chip *c, int n) {
+    const uart *u = &c->uarts[n];
+    wait_for(c, WAIT_RECEIVE + n, awaits_silence(u) ? u->quiet + silence(u) + frame_time(u) : NEVER);
+}
+
+static void receive_due(chip *c, int n) {
     uart *u = &c->uarts[n];
-    nh_time when = NEVER;
-    if (u->receiving)
-        when = u->start + bits_time(u, 2 * frame_bits(u) + 1);
-    else if (u->may_tell && u->rx_count && bit_of(u, UART_CONF1, RX_TOUT_EN) && uart_receives(u))
-        when = u->quiet + bits_time(u, 2 * (u->r[UART_MEM] >> 16 & 0x3ff));
-    wait_for(c, WAIT_RECEIVE + n, when);
+    u->may_tell = false;
+    u->r[UART_RAW] |= RXFIFO_TOUT;
+    uart_irqs(c, n);
 }
 
 static void uart_line(nh_part *p, chip *c, int n, bool high) {
     (void)p;
-    uart *u = &c->uarts[n];
-    high = high != ((u->conf0 & RXD_INV) != 0);
-    if (high == u->line)
-        return;
-    if (uart_receives(u) && u->receiving) {
-        take_bits(c, u);
-        /* A start bit that does not reach its middle was none. */
-        if (high && !u->taken)
-            u->receiving = false;
-    } else if (uart_receives(u) && !high) {
-        u->receiving = true;
-        u->got = u->taken = 0;
-        u->start = c->now;
-    }
-    u->line = high;
-    receive_plan(c, n);
+    c->uarts[n].line = high;
 }
 
-/* A whole frame has been seen, up to the middle of its first stop bit. */
-static void frame_received(uart *u) {
-    uint32_t bits = frame_bits(u), byte = u->got >> 1 & (BIT(data_bits(u)) - 1), errors = 0;
-    u->receiving = false;
-    if (!(u->got >> bits & 1))
-        errors |= u->got ? FRM_ERR : FRM_ERR | BRK_DET;
-    else if ((u->conf0 & PARITY_EN) && (u->got >> (bits - 1) & 1) != parity_of(u, byte))
+static void take_character(uart *u, const nh_msg *m) {
+    uint32_t word = nh_value(m), byte = word & (BIT(data_bits(u)) - 1), errors = 0;
+    if (m->flags & NH_BAD)
+        errors |= m->flags & NH_BREAK ? FRM_ERR | BRK_DET : FRM_ERR;
+    else if ((u->conf0 & PARITY_EN) && (word >> data_bits(u) & 1) != parity_of(u, byte))
         errors |= PARITY_ERR;
     u->r[UART_RAW] |= errors;
     if (errors && bit_of(u, UART_CONF0, ERR_WR_MASK))
@@ -232,21 +274,39 @@ static void frame_received(uart *u) {
     u->may_tell = true;
 }
 
-static void receive_due(chip *c, int n) {
+static void uart_heard(chip *c, int n, const nh_msg *m) {
     uart *u = &c->uarts[n];
-    if (u->receiving) {
-        take_bits(c, u);
-        frame_received(u);
-        u->quiet = c->now + bits_time(u, 1);
-    } else {
-        u->may_tell = false;
+    if (!uart_receives(u))
+        return;
+    /* The line was quiet for long enough before this one began. */
+    if (awaits_silence(u) && c->now >= u->quiet + silence(u) + frame_time(u))
         u->r[UART_RAW] |= RXFIFO_TOUT;
-    }
+    take_character(u, m);
+    u->quiet = c->now;
     receive_plan(c, n);
     uart_irqs(c, n);
 }
 
+/* On one wire the receiver hears its own transmitter, if the program lets it. */
+static void uart_sent(nh_part *p, chip *c, int n, const nh_msg *m) {
+    const uart *u = &c->uarts[n];
+    if (!u->on_wire)
+        return;
+    if (u->kind == NH_HALF && rx_pad(c, n) != NO_PAD)
+        uart_heard(c, n, m);
+    send_due(p, c, n);
+}
+
 /* -------------------------------------------------------------- registers */
+
+/* What is being sent breaks off. */
+static void uart_quiet(nh_part *p, chip *c, int n) {
+    uart *u = &c->uarts[n];
+    if (u->on_wire)
+        uart_cut(p, c, n);
+    u->sending = u->on_wire = u->may_tell = false;
+    wait_for(c, WAIT_SEND + n, NEVER);
+}
 
 /* The length of a bit has to be found out again. TRM 26.4.3 */
 static void uart_clock(nh_part *p, chip *c, int n) {
@@ -260,11 +320,10 @@ static void uart_clock(nh_part *p, chip *c, int n) {
     if (bit != u->bit_fs && u->sending)
         nh_fault(p, "the clock of UART%d changes while it is sending, which spoils the byte", n);
     u->bit_fs = bit;
-    if (!bit && u->sending) {
-        u->sending = false;
-        wait_for(c, WAIT_SEND + n, NEVER);
-    }
+    if (!bit && u->sending)
+        uart_quiet(p, c, n);
     receive_plan(c, n);
+    uart_wire(p, c, n);
 }
 
 static void uart_init(chip *c, int n) {
@@ -272,28 +331,25 @@ static void uart_init(chip *c, int n) {
     u->clkdiv = u->r[UART_CLKDIV];
     u->conf0 = u->r[UART_CONF0];
     u->line = true;
-    u->high = true;
 }
 
 /* The line may be low already. */
 static void uart_start(nh_part *p, chip *c, int n) {
     uart_clock(p, c, n);
-    signal_changed(p, c, n ? SIGNAL_U1TXD : SIGNAL_U0TXD);
     uart_line(p, c, n, input_level(c, &listeners[n]));
     uart_irqs(c, n);
 }
 
 static uint32_t uart_reads(nh_part *p, chip *c, int n, uint32_t at) {
     uart *u = &c->uarts[n];
-    bool rxd = u->line != ((u->conf0 & RXD_INV) != 0);
     switch (at) {
     case UART_STATUS:
-        return 0x60004000 | u->rx_count | (uint32_t)rxd << 15 | (uint32_t)u->tx_count << 16 |
+        return 0x60004000 | u->rx_count | (uint32_t)u->line << 15 | (uint32_t)u->tx_count << 16 |
                (uint32_t)uart_output(c, n).high << 31;
     case UART_ST:
         return u->r[UART_RAW] & u->r[UART_ENA];
     case UART_FSM: /* only that 0 means idle is known */
-        return (uint32_t)u->receiving | (uint32_t)u->sending << 4;
+        return (uint32_t)u->sending << 4;
     }
     if (!u->rx_count) {
         nh_fault(p, "the receive FIFO of UART%d is read while it is empty", n);
@@ -315,7 +371,7 @@ static void uart_puts(nh_part *p, chip *c, int n, uint32_t byte) {
     if (bit_of(u, UART_CONF0, TXFIFO_RST))
         return;
     u->tx[(u->tx_first + u->tx_count++) % FIFO_BYTES] = (uint8_t)byte;
-    send_next(c, n);
+    send_next(p, c, n);
 }
 
 /* TRM 26.5.1.1 */
@@ -328,6 +384,8 @@ static void uart_update(nh_part *p, chip *c, int n, uint32_t value) {
         nh_fault(p, "UART_UPDATE_CTRL has to be 0 when UART_REG_UPDATE is written (TRM 26.5.1.1)");
         return;
     }
+    if (u->r[UART_CONF0] & (RXD_INV | TXD_INV))
+        refuse(p, "a serial line that rests at low (UART_RXD_INV, UART_TXD_INV)");
     if (u->sending && ((u->conf0 ^ u->r[UART_CONF0]) & CONF0_FORMAT))
         nh_fault(p, "the format of UART%d changes while it is sending, which spoils the byte", n);
     u->conf0 = u->r[UART_CONF0];
@@ -351,17 +409,14 @@ static void uart_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t value) 
             u->tx_first = u->tx_count = 0;
         break;
     case UART_CLK:
-        if (value & RST_CORE) {
-            u->sending = u->receiving = u->may_tell = false;
-            u->high = true;
-            wait_for(c, WAIT_SEND + n, NEVER);
-        }
+        if (value & RST_CORE)
+            uart_quiet(p, c, n);
         uart_start(p, c, n);
-        send_next(c, n);
+        send_next(p, c, n);
         break;
     case UART_ID:
         uart_update(p, c, n, value);
-        send_next(c, n);
+        send_next(p, c, n);
         break;
     }
     receive_plan(c, n);

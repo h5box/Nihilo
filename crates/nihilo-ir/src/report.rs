@@ -179,6 +179,9 @@ pub struct NetStress {
     pub settled_at: Option<f64>,
     pub settled_min_volts: f64,
     pub settled_max_volts: f64,
+    /// Of a shaft: its highest speed in either direction, rad/s. 0 for what does not turn.
+    #[serde(default)]
+    pub fastest: f64,
 }
 
 /// Picture on a display.

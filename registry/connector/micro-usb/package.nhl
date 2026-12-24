@@ -36,7 +36,7 @@ part MicroUsb {
         pad SH rect 1.2mm x 0.8mm at 1.6mm -1.4mm
         // 0.3 mm farther out than drawn, so that 0.5 mm of board stay in front of the pads there.
         edge bottom 2.3mm
-        pin1 -1.9mm 3.7mm
+        pin1 -1.9mm 3.9mm
     }
     body 7.5mm x 5.9mm x 2.9mm at 0mm 0.18mm 0mm leads 0.8mm color "#c8ccd0"
     // Room for the largest plug that the standard allows, 10.6 x 8.5 mm.

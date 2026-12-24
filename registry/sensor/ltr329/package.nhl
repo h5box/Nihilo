@@ -7,7 +7,7 @@ use sensor/ltr303
 part Ltr329 {
     class sensor
     brief "Lite-On LTR-329ALS-01, light and infrared, I2C"
-    pin 1 VDD power-in operating 2.4V..3.6V absolute 0V..3.8V
+    pin 1 VDD power-in operating 2.4V..3.6V absolute ..3.8V
     pin 2 GND ground
     // How low it gets is not in the sheet: 100 ohm is an estimate, 0.3 V at 3 mA.
     pin 3 SDA open-drain vih 1.2V vil 0.6V drive 100ohm max 20mA absolute -0.5V..3.8V
