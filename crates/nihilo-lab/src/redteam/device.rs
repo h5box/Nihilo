@@ -1,5 +1,6 @@
 //! What of a device the world can reach.
 
+use super::attack::CONNECTED;
 use super::cable::{self, Wire};
 use nihilo_ir::*;
 use std::collections::BTreeSet;
@@ -172,6 +173,10 @@ impl Surface {
             }
         }
         for k in &mut out.knobs {
+            // What a proof leaves out of the scenario: a feed that it plugs in is plugged in all along.
+            if k.stimulus == CONNECTED && out.feeds.iter().any(|f| f.part == k.part) {
+                continue;
+            }
             k.default = at_start(d, sc, k.part, &k.stimulus);
         }
         out

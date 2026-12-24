@@ -409,6 +409,36 @@ scenario rest for 100ms {
     }
 }
 
+/// The scenario begins without cells and shows how they are put in. After an attack they are in, and nobody has taken
+/// them out for good.
+#[test]
+fn a_scenario_that_puts_the_cells_in() {
+    const HARDWARE: &str = "use passive\nuse world/aaa-cells\n
+device Lantern {
+    net BAT 4.5V
+    net GND ground
+    BAT -- r: Res(10k) -- GND
+    harness {
+        cells: AaaCells(3)
+        cells.P -- BAT
+        cells.N -- GND
+    }
+}
+
+scenario handled for 100ms {
+    set cells.connected 0
+    at 20ms set cells.connected 1
+    expect volts BAT 4.4V..4.6V from 40ms
+}
+";
+    let r = Case { hardware: HARDWARE, changes: &[], defines: &[] }.attacked(&["stimulus"]);
+    let names: Vec<&str> = r.attacks.iter().map(|a| a.name.as_str()).collect();
+    for name in ["stimulus cells.connected at 0", "stimulus cells.turned at 1", "stimulus cells.charge at 0"] {
+        assert!(names.contains(&name), "{names:?}");
+    }
+    assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
+}
+
 /// Two supplies, each through a diode: what happens to one of them does not matter.
 #[test]
 fn with_two_supplies() {
