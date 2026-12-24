@@ -39,6 +39,7 @@ before you run it, like any other program. `check` runs nothing of it.
 
 - An enclosure is a box of two halves with openings. It has no clear pane over a display or a
   lamp, no text, no feet, no hooks and no place for a magnet. Its holes stay open to water.
+  A module such as a display is held by its soldered pins alone, so a push on it bends them.
 - A promise looks at a fixed stretch of its story, not at one that begins with an event, and it
   counts pulses, not bursts or pauses. `sim` and `fab` can differ by milliseconds, so leave
   some room at both ends.
@@ -122,6 +123,8 @@ joint that still conducts.
   `order.md` lists them, those that nobody has seen first. Look at them before you pay.
 - Prices come from published lists and from quotes for bare boards. No quote for an assembled
   board of ours exists.
+- Nothing tells the worker what must be kept from a part while others are soldered by hand,
+  such as flux and cleaner from a humidity sensor. Its data sheet does.
 - No one has printed an enclosure or a jig, or put a board into one. Gaps, and the holes for
   screws and contacts, come from data sheets and geometry. Print the base, the lid, a plunger
   and the bed of the jig once before you print more.
