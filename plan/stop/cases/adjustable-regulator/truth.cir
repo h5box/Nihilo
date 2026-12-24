@@ -1,0 +1,14 @@
+adjustable-regulator: after the press
+* 1.25 V from ADJ to the output, whatever ADJ has. The contact is open.
+.model m7 d is=1.2e-11 n=1.577 rs=0.03
+breg v19 0 v=v(adj)+1.25
+r1 v19 adj 330
+r2 adj 0 4.7k
+d1 v19 out m7
+rl out 0 10k
+.control
+op
+print v(out)
+quit
+.endc
+.end

@@ -1,0 +1,11 @@
+relay-that-holds-itself: after the press
+* Without current in the coils the contacts are open.
+v12 v12 0 12
+rk v12 out 100meg
+rl out 0 10k
+.control
+op
+print v(out)
+quit
+.endc
+.end
