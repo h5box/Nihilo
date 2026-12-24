@@ -8,7 +8,7 @@ use nihilo_mech::Solid;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub const DIR: &str = "fab";
 pub const MANIFEST: &str = "manifest.json";
@@ -80,26 +80,36 @@ impl Package {
         }
         clear(&fresh).and_then(|()| clear(&old)).map_err(|e| failed(&fresh, e))?;
         self.manifest.seal = self.manifest.sum();
-        let manifest = serde_json::to_vec_pretty(&self.manifest).unwrap_or_default();
-        let files = std::mem::take(&mut self.manifest.files);
-        let named = files.iter().map(|f| f.path.as_str()).zip(&self.contents).chain([(MANIFEST, &manifest)]);
-        for (name, bytes) in named {
-            let path = fresh.join(name);
-            let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, bytes));
-            made.map_err(|e| failed(&path, e))?;
-        }
-        for name in foreign(&dir) {
-            let path = fresh.join(&name);
-            if !path.exists() {
-                let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::copy(dir.join(&name), &path));
-                made.map_err(|e| failed(&path, e))?;
-            }
+        let written = self.fill(&fresh, &dir);
+        if let Err((path, e)) = written {
+            // Most likely the disk is full: half a package would keep it so.
+            let _ = clear(&fresh);
+            return Err(failed(&path, e));
         }
         if dir.exists() {
             std::fs::rename(&dir, &old).map_err(|e| failed(&old, e))?;
         }
         std::fs::rename(&fresh, &dir).and_then(|()| clear(&old)).map_err(|e| failed(&dir, e))?;
-        Ok(files)
+        Ok(self.manifest.files)
+    }
+
+    /// All files, and those that somebody put into the old package.
+    fn fill(&self, fresh: &Path, old: &Path) -> Result<(), (PathBuf, std::io::Error)> {
+        let manifest = serde_json::to_vec_pretty(&self.manifest).unwrap_or_default();
+        let named = self.manifest.files.iter().map(|f| f.path.as_str()).zip(&self.contents).chain([(MANIFEST, &manifest)]);
+        for (name, bytes) in named {
+            let path = fresh.join(name);
+            let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, bytes));
+            made.map_err(|e| (path, e))?;
+        }
+        for name in foreign(old) {
+            let path = fresh.join(&name);
+            if !path.exists() {
+                let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::copy(old.join(&name), &path));
+                made.map_err(|e| (path, e))?;
+            }
+        }
+        Ok(())
     }
 }
 

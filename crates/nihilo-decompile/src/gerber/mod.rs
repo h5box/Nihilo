@@ -891,7 +891,7 @@ fn unescaped(text: &str) -> String {
     for part in parts {
         let hex = part.get(..4).and_then(|h| u32::from_str_radix(h, 16).ok()).and_then(char::from_u32);
         match hex {
-            Some(c) => out.extend(std::iter::once(c).chain(part[4..].chars())),
+            Some(c) => out.extend(std::iter::once(if c.is_control() { ' ' } else { c }).chain(part[4..].chars())),
             None => out.extend(["\\u", part]),
         }
     }
