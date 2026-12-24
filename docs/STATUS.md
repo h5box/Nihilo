@@ -924,6 +924,8 @@ the package.
 | TS-1187A | the contact bounces for up to 10 ms, as in a comparable switch of another maker |
 | TS-1088, MSK12C02, SK12D07 | as the TS-1187A; the MSK12C02 joins nothing for 5 ms while it moves, the SK12D07 all three contacts, both estimates of the time. More than 20 mA between the outer contacts then are a fault |
 | TTP223-BA6 | 0.5 s from the supply to the first measurement, and that a finger that is there in that moment is no touch, are estimates. Left out: how electrode, capacitor and cover share the sensitivity |
+| Pololu 4743 and 4753 | inductance and the weight of the rotor; that the gear loses the same share either way; which of A and B is first; that more than 2.45 Nm is too much after 100 ms. Its copper stays cold: a motor under much load turns up to a fifth faster than the maker measured it, and takes a fifth more current when it stalls. Left out: play in the teeth, and that it burns when it stalls for seconds |
+| ATO-POB-S040 | inductance, the current that draws the spring off (0.6 of the usual) and the one that no longer holds it (0.2); that the page means milliseconds where it writes "m/s"; that it brakes a turning shaft with the 0.32 Nm of a standing one. Left out: its heat when it does |
 | EC11E18 | turns at 36 detents in a second, whoever turns it; which level signal B has in a detent is left to chance, as its maker leaves it open |
 | HF2150, HF49FD, SRD-05 | the slowest and least willing relay that the datasheet allows, at room temperature: a warm coil needs more voltage. The inductance of the coil is an estimate, for the SRD-05 the limits for direct current as well. Left out: bouncing and welding contacts, and that the armature changes the inductance |
 | SN74LV1T34 | its delay at 5 V holds at every supply |
