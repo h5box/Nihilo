@@ -1,0 +1,4 @@
+# Datasheet version 1.6, page 5. The maker calls I2C and SSI what the first is for; the others have them, too.
+pulses,index,maker,mpn,lcsc,usd,basic,footprint,as_of
+1,1,MagnTek (Novosense),MT6701CT-STD-R,C3003196,1:1.6427 10:1.3246 30:1.1883 100:1.0182 1000:0.8970 3000:0.8819,0,SOIC-8,2026-12-24
+1000,4,MagnTek (Novosense),MT6701CT-AKD-R,C19711153,1:1.9489 10:1.6235 30:1.4204 100:1.2123 500:1.1181 1000:1.0785,0,SOIC-8,2026-12-24

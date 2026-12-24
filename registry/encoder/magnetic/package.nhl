@@ -1,0 +1,133 @@
+package "1.0.0"
+brief "Chips that tell the angle of a magnet above them, on the end of a shaft"
+
+// After the ams datasheet v2-00 of 21 July 2021.
+part As5047p {
+    class sensor
+    brief "ams AS5047P, 14 bits over SPI, A B I or U V W, TSSOP-14"
+
+    cell in { supply VDD; vih 0.7; vil 0.3; over-supply 0.3V }
+    cell out { supply VDD; drive 100ohm; max 1mA; over-supply 0.3V }
+    pin 1 CSn input cell in required
+    pin 2 CLK input cell in
+    pin 3 MISO output supply VDD drive 100ohm max 4mA over-supply 0.3V
+    pin 4 MOSI input cell in
+    pin 5 Test ground
+    pin 6 B output cell out
+    pin 7 A output cell out
+    pin 8 "W/PWM" output cell out
+    pin 9 V output cell out
+    pin 10 U output cell out
+    pin 11 VDD power-in operating 3V..5.5V absolute -0.3V..7V
+    // Tied to VDD at 3.3 V, for the regulator needs more. At 5 V a regulator for the chip alone, which wants its capacitor.
+    pin 12 VDD3V3 power-out operating 3V..3.6V
+    pin 13 GND ground
+    pin 14 I output cell out
+    port spi SPI { sck CLK; mosi MOSI; miso MISO; cs CSn }
+    need decoupling VDD 100nF within 3mm
+
+    stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
+    stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
+    stimulus field 50 0..150 bench 0..150 "field of the magnet at the chip in mT"
+    stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip"
+    stimulus linearity 0.5 -1..1 bench -1..1 "error of this very chip, as a share of what its datasheet allows"
+    // Two diodes stand for the regulator: 3.4 V from 5 V, and nothing at work when both are tied.
+    model {
+        diode reg1 VDD middle is 3e-18A rs 5ohm
+        diode reg2 middle VDD3V3 is 3e-18A rs 5ohm
+        resistor bleed VDD3V3 GND ohms 100k
+        resistor draw VDD GND ohms 330ohm
+    }
+    behavior "as5047p.c" { symbol as5047p_model; supply VDD on 2.9V off 2.8V }
+    // Its thermal resistance is an estimate from others in this package.
+    rating { theta-ja 114C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "ams"; mpn "AS5047P-ATSM"; lcsc "C962063"
+        cpl 270deg
+        price 4.8895USD; price 4.2783USD from 10; price 3.6047USD from 30
+        price 3.1874USD from 100; price 3.0362USD from 500; price 2.9721USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/776f6a6e308f70089cb2114042c7e177.pdf"
+    }
+    footprint "TSSOP-14" {
+        dual 14 pitch 0.65mm span 5.75mm pad 1.55mm x 0.4mm
+        pin1 -3.9mm 2.4mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}
+
+// After MagnTek's datasheet, version 1.6 of May 2022.
+part Mt6701 {
+    class sensor
+    brief "MagnTek MT6701CT, 14 bits over SSI, or A B Z, SOP-8"
+    // Pulses on A and on B in one turn, and the width of Z in steps, as they come from the maker.
+    param pulses number at-least 1
+    catalog "mt6701.csv"
+
+    cell io { supply VDD; vih 0.7; vil 0.3; drive 200ohm; max 2mA; over-supply 0.3V }
+    pin 1 VDD power-in operating 3V..5.5V absolute -0.5V..7V
+    // Low for A, B and Z. High, or open, for SSI, with Z as its select line, and for I2C, which
+    // the model does not have: the chip answers at 0x06, an address that the bus reserves.
+    pin 2 MODE input supply VDD vih 0.7 vil 0.3 pull 200k over-supply 0.3V
+    pin 3 OUT analog
+    pin 4 GND ground
+    pin 5 PUSH output cell io
+    pin 6 A bidir cell io
+    pin 7 B bidir cell io
+    pin 8 Z bidir cell io pull 200k
+    port ssi SPI { sck B; miso A; cs Z }
+    need decoupling VDD 100nF within 3mm
+
+    stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
+    stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
+    stimulus field 50 0..150 bench 0..150 "field of the magnet at the chip in mT"
+    stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip"
+    stimulus linearity 0.5 -1..1 bench -1..1 "error of this very chip, as a share of what its datasheet allows"
+    model {
+        supply level OUT GND volts 0V ohms 15ohm
+        resistor draw VDD GND ohms 330ohm
+    }
+    behavior "mt6701.c" { symbol mt6701_model; supply VDD on 2.9V off 2.8V }
+    rating { junction -40C..150C; ambient -40C..125C; esd-hbm 6kV }
+    source { cpl 270deg; datasheet "https://datasheet.lcsc.com/datasheet/pdf/65963bfeba229ba76186662bb29cdc3b.pdf" }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
+        pin1 -3.4mm 2.7mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// After MagnTek's datasheet, version 2.1 of December 2022.
+part Mt6816 {
+    class sensor
+    brief "MagnTek MT6816CT, 14 bits over SPI, or A B Z, SOP-8"
+    param pulses number at-least 1
+    catalog "mt6816.csv"
+
+    cell io { supply VDD; vih 0.7; vil 0.3; drive 100ohm; max 2mA; over-supply 0.3V }
+    pin 1 CSN input supply VDD vih 0.7 vil 0.3 pull 50k over-supply 0.3V
+    // High for SPI, low for A, B and Z. More than VDD only to burn its memory.
+    pin 2 HVPP input supply VDD vih 0.7 vil 0.3 pull 150k absolute -0.5V..8V
+    pin 3 OUT output cell io
+    pin 4 VDD power-in operating 3V..5.5V absolute -0.5V..6.5V
+    pin 5 "A/U" bidir cell io
+    pin 6 "B/V" bidir cell io
+    pin 7 "Z/W" bidir cell io
+    pin 8 GND ground
+    port spi SPI { sck "Z/W"; mosi "A/U"; miso "B/V"; cs CSN }
+    need decoupling VDD 100nF within 3mm
+
+    stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
+    stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
+    stimulus field 100 0..1200 bench 0..1200 "field of the magnet at the chip in mT"
+    stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip"
+    stimulus linearity 0.5 -1..1 bench -1..1 "error of this very chip, as a share of what its datasheet allows"
+    model { resistor draw VDD GND ohms 330ohm }
+    behavior "mt6816.c" { symbol mt6816_model; supply VDD on 2.9V off 2.8V }
+    rating { junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    source { cpl 270deg; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6dc34c198f172fbc81f2088c2213293d.pdf" }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
+        pin1 -3.4mm 2.7mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
