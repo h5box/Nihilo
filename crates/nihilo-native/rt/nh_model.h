@@ -345,9 +345,9 @@ nh_shaft_load nh_on_shaft(nh_part *p, int pin);
 void nh_radio(nh_part *p, const void *bytes, size_t length);
 
 /* Current through one of this part's own circuit elements, from its first terminal to its second,
- * of a transistor from drain to source, of a regulator out of its output. `element` is
- * ELEMENT_<name>. Not of capacitors, bipolar transistors, amplifiers, bridges, batteries and motors with three
- * windings: a small resistor in the wire says it. */
+ * of a transistor from drain to source or collector to emitter,
+ * of a regulator, an amplifier and the middle of a bridge out of it, of a motor into phase u. `element` is
+ * ELEMENT_<name>. */
 double nh_amps(nh_part *p, int element);
 
 /* Current value of a knob, an instance parameter, or the air temperature. A
