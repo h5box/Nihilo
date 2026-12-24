@@ -21,7 +21,7 @@ const ESCAPE_MM: f64 = 1.4;
 const FAINT: f64 = 1.5;
 const TINY: f64 = 3.0;
 /// The same of a net of a crystal. Its place is at the pins, before that of anything else.
-const CLOCK: f64 = 6.0;
+const CLOCK: f64 = 12.0;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 struct Manners {
@@ -60,7 +60,12 @@ impl<'d> Society<'d> {
         Society { d, all }
     }
 
-    /// How far apart two parts had better stand.
+    /// Room for tracks and vias of a chip without leads.
+    pub fn escape(&self, a: PartId, b: PartId) -> f64 {
+        if self.all[a].is_dense || self.all[b].is_dense { ESCAPE_MM } else { 0.0 }
+    }
+
+    /// How far apart two parts had better stand because one disturbs the other.
     pub fn distance(&self, a: PartId, b: PartId) -> f64 {
         let (p, q) = (self.all[a], self.all[b]);
         let heat = (p.is_hot && q.feels_heat) || (q.is_hot && p.feels_heat);
@@ -70,8 +75,7 @@ impl<'d> Society<'d> {
             let signal = |n: NetId| is_signal(self.d, n);
             self.d.parts[a].pins.iter().flatten().any(|n| signal(*n) && self.d.parts[b].pins.contains(&Some(*n)))
         };
-        let room = if p.is_dense || q.is_dense { ESCAPE_MM } else { 0.0 };
-        let heat = if heat { COOL_MM } else { room };
+        let heat = if heat { COOL_MM } else { 0.0 };
         if noise && !together() { heat.max(QUIET_MM) } else { heat }
     }
 }
@@ -82,7 +86,7 @@ fn is_dense(f: &Footprint) -> bool {
     const PITCH_MM: f64 = 0.5;
     /// Smaller pads leave room for vias beside them.
     const FILLS_MM: f64 = 1.5;
-    let apart = |a: &Pad, b: &Pad| (a.x - b.x).hypot(a.y - b.y);
+    let apart = |a: &Pad, b: &Pad| nihilo_geom::length((a.x - b.x, a.y - b.y));
     let close = |a: &&Pad| f.pads.iter().any(|b| a.num != b.num && apart(a, b) < PITCH_MM + 0.01);
     f.pads.iter().any(|p| p.w.min(p.h) > FILLS_MM) && f.pads.iter().filter(close).count() >= 12
 }

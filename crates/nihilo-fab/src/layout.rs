@@ -1,6 +1,7 @@
 //! Places parts, routes connections, pours ground, puts letters where there is
 //! room.
 
+mod cool;
 mod demands;
 mod letters;
 mod pairs;
@@ -16,8 +17,9 @@ pub use route::route;
 
 use crate::drc::drc;
 use demands::Most;
-use nihilo_ir::{Design, Diags, Layout, Track, Unit, format_si};
+use nihilo_ir::{Design, Diags, Layout, Placement, Track, Unit, format_si};
 use place::{Found, Placer, Random};
+use route::{Care, route_with};
 use std::num::NonZero;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -43,13 +45,12 @@ pub fn layout(d: &Design, o: &LayoutOptions) -> Result<Layout, Diags> {
 /// The same with room for currents that a run has shown where the source states
 /// none. `say` hears of them, and why it takes longer than usual.
 pub fn layout_for(d: &Design, shown: &Shown, o: &LayoutOptions, say: &mut dyn FnMut(&str)) -> Result<Layout, Diags> {
-    let threads = std::thread::available_parallelism().map_or(1, NonZero::get);
     let with = shown.stated(d);
     if !shown.nets.is_empty() {
         let each = shown.nets.iter().map(|(n, amps)| format!("{} {}", d.nets[*n].name, format_si(*amps, Unit::Ampere)));
         say(&format!("room for currents that the scenarios showed: {}", each.collect::<Vec<_>>().join(", ")));
     }
-    layout_on(&with, &shown.most, o, threads, say)
+    layout_on(&with, &shown.most, o, threads(), say)
 }
 
 /// So many times the usual room between parts, tried one after the other while connections
@@ -105,6 +106,9 @@ fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, threads: usize, say: 
         }
     }
     // Which arrangement leaves room for the copper of a large current shows only afterwards.
+    if best.score.unrouted == 0 {
+        best = best.cooler(d, most, threads);
+    }
     for k in 0..COOLER {
         if best.score.unrouted > 0 || best.score.warm == 0.0 {
             break;
@@ -113,11 +117,26 @@ fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, threads: usize, say: 
         say(&format!("{}; trying other places, {first} to {last} of {all}", best.warmest.as_deref().unwrap_or_default()));
         let own = |i: usize| seed(effort * (ROOMIER.len() + 2) + k * BATCH + i);
         let found = side_by_side(threads, BATCH, |i| placer.search(own(i)));
-        best = race(d, most, threads, Some(best), &found).expect("there is one already");
+        if let Some(other) =
+            race(d, most, threads, None, &found).map(|other| other.cooler(d, most, threads)).filter(|other| other.score < best.score)
+        {
+            best = other;
+        }
     }
     // The others start from what came out best.
     let again = side_by_side(threads, effort.saturating_sub(first.len()), |k| placer.improve(&best.found, seed(first.len() + k)));
-    Ok(race(d, most, threads, Some(best), &again).expect("there is one already").layout)
+    Ok(race(d, most, threads, Some(best), &again).expect("there is one already").cooler(d, most, threads).layout)
+}
+
+/// Routes parts that have their places, and goes on where much flows until the copper stays
+/// cool or no attempt helps. Without letters.
+pub fn route_cool(d: &Design, placements: Vec<Placement>, seed: u64) -> Layout {
+    let first = route(d, placements, seed);
+    cool::cooled(d, &[], &first, seed, threads()).unwrap_or(first)
+}
+
+fn threads() -> usize {
+    std::thread::available_parallelism().map_or(1, NonZero::get)
 }
 
 /// Searches from scratch: half of all attempts, or all of them and some more if none of
@@ -207,9 +226,21 @@ impl Score {
 impl Attempt {
     /// Routes and letters an arrangement.
     fn finish(d: &Design, most: &[Most], found: &Found) -> Attempt {
+        let care = Care { seed: found.seed, most: most.to_vec(), ..Care::default() };
+        Attempt::new(d, most, found.clone(), route_with(d, found.placements.clone(), &care))
+    }
+
+    /// The same arrangement with other tracks, if large currents warm its copper less then.
+    fn cooler(self, d: &Design, most: &[Most], threads: usize) -> Attempt {
+        let what_counts = |s: &Score| (s.unrouted, s.warm, s.faults, s.missed);
+        let other = cool::cooled(d, most, &self.layout, self.found.seed, threads).map(|l| Attempt::new(d, most, self.found.clone(), l));
+        other.filter(|other| what_counts(&other.score) <= what_counts(&self.score)).unwrap_or(self)
+    }
+
+    /// Letters and judges what is routed.
+    fn new(d: &Design, most: &[Most], found: Found, mut layout: Layout) -> Attempt {
         /// Connections that are missing, and wishes.
         const COUNTED: [&str; 2] = ["F002", "F021"];
-        let mut layout = route(d, found.placements.clone(), found.seed);
         let letters = letters::letters(d, &layout);
         layout.texts = letters.texts;
         let warm = warm::too_warm(d, most, &layout);
@@ -221,7 +252,7 @@ impl Attempt {
             untidy: found.untidy,
             length: length(d, &layout) + letters.cost + found.looks,
         };
-        Attempt { found: found.clone(), layout, score, warmest: warm.into_iter().next().map(|f| f.message) }
+        Attempt { found, layout, score, warmest: warm.into_iter().next().map(|f| f.message) }
     }
 }
 

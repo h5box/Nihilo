@@ -1,0 +1,23 @@
+// S002
+// A PNP transistor put where an NPN belongs: its base, on ground to switch it off, is 12 V below what is the emitter.
+use passive
+use transistor/bipolar
+use world/bench-supply
+
+device Backwards {
+    net V12 12V
+    net GND ground
+    q: Mmbt3904
+    q.C -- GND
+    q.E -- V12
+    q.B -- r1: Res(10k) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V12
+        supply.N -- GND
+    }
+}
+
+scenario it-shows for 20ms {
+    set supply.volts 12V
+}

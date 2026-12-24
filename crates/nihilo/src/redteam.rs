@@ -1,9 +1,12 @@
 //! `nihilo redteam`
 
+use crate::check::checked_machine;
+use crate::sim::{stand, told_from_here};
 use crate::stages::{attacked, built, sound, write_all};
 use crate::{Context, Done, Outcome, picture};
 use nihilo_ir::*;
-use nihilo_lab::RedteamOptions;
+use nihilo_lab::{RedteamOptions, assault};
+use nihilo_lang::{Found, MachineProject};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
 
@@ -14,6 +17,8 @@ const NAMED: usize = 6;
 #[serde(deny_unknown_fields)]
 pub struct Redteam {
     /// Attacks or kinds of attacks to run, by the names an earlier run printed; everything when nothing is named.
+    /// `first` stands for those that are cheap and often deadly and are always made first: a spark into each
+    /// contact, wires that slip to the contact beside, a supply the wrong way round.
     /// Up to three attacks show waves, which are in build/redteam as tables
     #[serde(default)]
     attacks: Vec<String>,
@@ -29,6 +34,9 @@ fn one() -> u64 {
 
 impl Redteam {
     pub fn run(&self, ctx: &mut Context) -> Done {
+        if let Found::Machine(m) = Found::load(&ctx.dir)? {
+            return self.machine(&m, ctx);
+        }
         let s = match sound(ctx)? {
             Ok(s) => s,
             Err(outcome) => return Ok(outcome),
@@ -50,6 +58,46 @@ impl Redteam {
         }
         let (result, found) = (digest(&s.design, &report), findings(&report));
         Ok(Outcome { text, result, ..s.outcome(found) })
+    }
+
+    /// Cables, joints and stops of a machine; its devices have attacks of their own.
+    fn machine(&self, project: &MachineProject, ctx: &mut Context) -> Done {
+        let (c, mut diags) = checked_machine(project, false)?;
+        diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
+        let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
+        let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {
+            out.text = "nothing is built from a machine with errors\n".into();
+            return Ok(out);
+        };
+        if m.scenarios.is_empty() {
+            let help = "write a `scenario` in which it moves; `nihilo explain language`, Machines, shows how";
+            return Err(Diag::error("E040", "the machine has no scenario, so there is nothing to attack").help(help).into());
+        }
+        let options = RedteamOptions { seed: self.seed, only: self.attacks.clone() };
+        let stand = match stand(&project.root, &c, m, ctx) {
+            Ok(stand) => stand,
+            Err(wrong) => {
+                out.diags.extend(wrong);
+                return Ok(out);
+            }
+        };
+        out.diags.extend(stand.notes.clone());
+        match assault(&stand, &options, &mut ctx.watch()) {
+            Ok(report) => {
+                out.text = text(&report, !self.attacks.is_empty());
+                out.result = digest(&stand.whole.design, &report);
+                let mut found = findings(&report);
+                for x in &mut found.0 {
+                    told_from_here(&c, m, &stand.whole.design, x);
+                }
+                out.diags.extend(found);
+            }
+            Err(wrong) => {
+                out.diags.extend(wrong);
+                out.refused = true;
+            }
+        }
+        Ok(out)
     }
 }
 

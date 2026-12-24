@@ -472,6 +472,7 @@ fn c(at: u32, inst: &ops::Inst) -> String {
             }
             // Nobody sets the trap here.
             Op::Divisor(_) => String::new(),
+            Op::Zeros { .. } => panic!("no core by Arm says so: {op:?}"),
             Op::When(c) => {
                 open += 1;
                 format!("if ({}) {{", condition(c))

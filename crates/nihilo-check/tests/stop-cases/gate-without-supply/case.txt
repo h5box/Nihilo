@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = low-while-low puts the output's resistance to ground as soon as an input is low, and nobody asks whether the chip still has its supply

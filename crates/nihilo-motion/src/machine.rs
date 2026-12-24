@@ -216,8 +216,6 @@ fn link(m: &Machine, id: LinkId, places: &[usize], rotor: &impl Fn(&Drive) -> Op
                 stiffness: d.stiffness.unwrap_or(0.0),
                 damping: 0.0,
                 backlash: d.backlash,
-                friction: 0.0,
-                rotor_damping: 0.0,
             }),
             ..Motor::default()
         }

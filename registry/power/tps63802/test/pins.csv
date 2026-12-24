@@ -1,0 +1,12 @@
+# TI SLVSEU9D, page 4
+pad,name,kind
+1,EN,input
+2,MODE,input
+3,AGND,ground
+4,FB,analog
+5,PG,open-drain
+6,VOUT,power-out
+7,L2,analog
+8,GND,ground
+9,L1,analog
+10,VIN,power-in

@@ -1,0 +1,17 @@
+# TPS60403, SLVS324, July 2001
+# OUT: the document allows -5 V, but also 5.25 V at the input, of which it makes -5.25 V.
+# CFLY-: 0.3 V to VO - 0.3 V. CFLY+: up to 0.3 V above the input.
+# 80 mA of continuous output current are the absolute limit; it is meant for 60 mA.
+# 437 mW at 25 C and 3.5 mW less for each degree, which are 286 C/W; the ambient range is that of the table on page 6.
+part,what,pin,low,high,page
+Tps60403,absolute,IN,-0.3V,5.5V,5
+Tps60403,absolute,OUT,,,-
+Tps60403,absolute,CFLY_N,,,-
+Tps60403,absolute,CFLY_P,-0.3V,5.8V,5
+Tps60403,over-supply,CFLY_P,,0.3V,5
+Tps60403,operating,IN,1.8V,5.25V,6
+Tps60403,amps,,,60mA,6
+Tps60403,watts,,,437mW,5
+Tps60403,theta-ja,,,286C/W,5
+Tps60403,junction,,-40C,150C,5
+Tps60403,ambient,,-40C,85C,6

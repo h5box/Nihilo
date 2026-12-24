@@ -1,0 +1,59 @@
+use passive
+use power/ams1117-umw
+use world/bench-supply
+use world/bench-load
+
+device UmwAms1117Test {
+    net IN 5V
+    net OUT 1.8V
+    net GND ground
+    u: UmwAms1117_18
+    u.VIN -- IN
+    u.GROUND -- GND
+    u.VOUT -- OUT
+    harness {
+        bench: BenchSupply
+        bench.P -- IN
+        bench.N -- GND
+        load: BenchLoad
+        load.P -- OUT
+        load.N -- GND
+    }
+}
+
+// 1.8 V within 2 %, and 10 mV less at 1 A.
+scenario loaded for 40ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 3.8V over 5ms
+    set load.amps 10mA
+    expect volts OUT 1.79V..1.81V from 10ms to 15ms
+    at 15ms set load.amps 1A
+    expect volts OUT 1.764V..1.836V from 15ms to 25ms
+    expect volts OUT 1.782V..1.796V from 20ms to 25ms
+    // 9 mV more from 3.8 to 12 V.
+    at 25ms set load.amps 10mA
+    at 27ms set bench.volts 12V over 1ms
+    expect volts OUT 1.8V..1.82V from 30ms
+}
+
+// The dropout, 1.05 V at 0.5 A and 1.2 V at 1 A, behind the 50 mohm of the supply: 1.525 V and 1.35 V are left of 2.6 V.
+scenario dropout for 30ms {
+    set bench.volts 2.6V
+    set load.amps 0.5A
+    expect volts OUT 1.49V..1.56V from 5ms to 14ms
+    at 15ms set load.amps 1A
+    expect volts OUT 1.32V..1.4V from 20ms
+}
+
+// Into 0.1 ohm: 2.1 A, and back to work after it. The input sags to half and comes back.
+scenario shorted for 80ms {
+    set bench.volts 5V
+    set load.amps 0.1A
+    at 10ms pulse load.shorted 1 for 5ms
+    expect volts OUT 0.195V..0.22V from 13ms to 14ms
+    expect volts OUT 1.782V..1.82V from 40ms to 50ms
+    at 50ms set bench.volts 2.5V
+    expect volts OUT 1.3V..1.6V from 55ms to 60ms
+    at 60ms set bench.volts 5V
+    expect volts OUT 1.782V..1.82V from 70ms
+}

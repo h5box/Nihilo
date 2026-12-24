@@ -20,7 +20,9 @@ const EXACT_MM: f64 = 0.0005;
 /// Per millimetre that is missing of the wished gap.
 pub const TIGHT: f64 = 1.0;
 /// The same between two of which one disturbs the other.
-const DISTURBED: f64 = 8.0;
+const DISTURBED: f64 = 4.0;
+/// The same where vias around the pins of a chip need the room.
+const ENCLOSED: f64 = 8.0;
 /// Two small parts in line.
 const ROW: f64 = 0.8;
 /// How far neighbours may be off a common line to be worth something.
@@ -467,9 +469,10 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         if let (Some(layer), Some(dot)) = (pair.dots[1], &t.dot) {
             c += self.marked(dot, s, layer, (-dx, -dy));
         }
-        if pair.apart > 0.0 || pair.aloof > 0.0 || pair.row {
+        if pair.apart > 0.0 || pair.aloof > 0.0 || pair.escape > 0.0 || pair.row {
             let between = gap(&s.yard, &t.yard).max(0.0);
             c.soft += self.m.tight * (pair.apart - between).max(0.0) + DISTURBED * (pair.aloof - between).max(0.0);
+            c.soft += ENCLOSED * (pair.escape - between).max(0.0);
             if pair.row && between < ROW_REACH_MM && (p.turn + q.turn) % 2 == 0 {
                 let off = dx.abs().min(dy.abs());
                 c.soft -= ROW * (1.0 - off / ROW_WIDTH_MM).max(0.0);

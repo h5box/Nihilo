@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Hybrid electrolytic capacitor for the input of a supply, 56 uF, 63 V, 30 mohm, 10 x 10 mm"
+
+// Panasonic, series ZC, 5 November 2016, pages 1 and 2. Its resistance hardly rises in the cold, which is why it stands
+// where a cable is plugged in live: it has 0.3 ohm at most at -40 C and at the end of its life.
+part Hybrid {
+    class capacitor
+    brief "Conductive polymer hybrid aluminium electrolytic capacitor, 20 %, 4000 h at 125 C"
+    param value capacitance
+    param volts voltage at-least 63V
+    param tolerance ratio 20%
+    catalog "hybrid.csv"
+    // Written from the supply to ground: `V24 -- bulk: Hybrid(56uF) -- GND`.
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    through PLUS MINUS
+    // The resistance at 100 kHz and 20 C, at most.
+    model { capacitor c PLUS MINUS farads value esr esr }
+    // The ripple current from 100 kHz on, at 125 C; at 1 kHz it is 0.4 times that, at 120 Hz 0.15 times.
+    rating { volts volts; amps amps; ambient -55C..125C }
+    need polarity PLUS MINUS
+    source { maker "Panasonic"; cpl 0deg; look-for "the dark part of the top, which is minus, away from the end with the dot"; as-of "2026-12-24" }
+    // Page 1, size G: leads 0.9 mm wide from 2.3 mm to 5.8 mm. The document has no lands; these are 0.5 mm longer
+    // at the outer end and 0.3 mm at the inner one.
+    footprint "CAP-10x10.2" {
+        pad 1 rect 4.3mm x 2mm at -4.15mm 0mm
+        pad 2 rect 4.3mm x 2mm at 4.15mm 0mm
+        pin1 -6.9mm 0mm
+    }
+    body 10.3mm x 10.3mm x 10.5mm color "#c8ccd0"
+}

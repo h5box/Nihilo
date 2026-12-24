@@ -30,6 +30,8 @@ pub struct Known {
     pub physics: Option<PhysicsReport>,
     pub cost: Option<CostReport>,
     pub attacks: Option<RedteamReport>,
+    /// Those that are made before all others, if there were no more.
+    pub first: Option<RedteamReport>,
     pub plan: Option<TestPlan>,
     pub jig: Vec<Solid>,
     pub coverage: Option<Coverage>,
@@ -90,39 +92,14 @@ impl Known {
             // What the source says itself. The rest is judged by the runs, below.
             self.found.extend(nihilo_fab::remarks(d, l));
             self.enclosure = take(enclosure(d, l), &mut self.found).flatten();
-            let cost = nihilo_fab::cost(d, l, plastic_cm3(self.enclosure.as_ref()), d.limits.quantity);
+            let cost = priced(d, l, plastic_cm3(self.enclosure.as_ref()));
             self.found.extend(too_dear(d, &cost).map(Diags::from).unwrap_or_default());
             self.cost = Some(cost);
         }
         if self.runs.is_empty() {
             return;
         }
-        let runs = &self.runs;
-        let copper = |lasting| layout.map(|l| nihilo_physics::copper_heat(d, l, runs, lasting)).unwrap_or_default();
-        let (usual, late) = (copper(false), copper(true));
-        let all = |c: &[nihilo_physics::CopperHeat]| c.iter().map(|c| c.watts).sum::<f64>();
-        let growing = [false, true].map(|lasting| nihilo_physics::growing(d, runs, lasting));
-        let watts = nihilo_physics::watts(d, runs);
-        let before = nihilo_physics::Heats { watts: &watts, growing: &growing[0], copper: &usual };
-        let heat = |l, heats| nihilo_physics::heat_with(d, l, heats, d.limits.ambient_c.max);
-        // Copper may be the only thing that a busy second warms more.
-        let late_watts = nihilo_physics::lasting_watts(d, runs).or_else(|| (all(&late) > 1.02 * all(&usual)).then(|| watts.clone()));
-        let then = late_watts.as_ref().map(|watts| nihilo_physics::Heats { watts, growing: &growing[1], copper: &late });
-        let lasting = layout.and_then(|l| Some(heat(l, then.as_ref()?)));
-        let physics = PhysicsReport {
-            thermal: layout.map(|l| heat(l, &before)),
-            endurance: layout.and_then(|l| Some(nihilo_physics::endurance(d, l, &before, then.as_ref()?, lasting.as_ref()?))),
-            ten_minutes: layout
-                .and_then(|l| Some(nihilo_physics::heat_after(d, l, &before, then.as_ref()?, d.limits.ambient_c.max, TEN_MINUTES))),
-            lasting,
-            rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
-            shunts: layout.map(|l| nihilo_physics::shunts(d, l, runs)).unwrap_or_default(),
-            hot_loops: layout.map(|l| nihilo_physics::hot_loops(d, l, runs)).unwrap_or_default(),
-            spacings: layout.map(|l| nihilo_physics::spacings(d, l, runs)).unwrap_or_default(),
-            contacts: nihilo_physics::contacts(d, runs),
-            edges: nihilo_physics::edges(d, runs),
-            emissions: layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default(),
-        };
+        let physics = physics(d, layout, &self.runs);
         self.found.extend(nihilo_physics::findings(d, &physics));
         self.physics = Some(physics);
     }
@@ -142,6 +119,36 @@ impl Known {
             found,
             package,
         }
+    }
+}
+
+/// What the runs mean for a board: heat, copper, contacts, edges.
+pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> PhysicsReport {
+    let copper = |lasting| layout.map(|l| nihilo_physics::copper_heat(d, l, runs, lasting)).unwrap_or_default();
+    let (usual, late) = (copper(false), copper(true));
+    let all = |c: &[nihilo_physics::CopperHeat]| c.iter().map(|c| c.watts).sum::<f64>();
+    let growing = [false, true].map(|lasting| nihilo_physics::growing(d, runs, lasting));
+    let watts = nihilo_physics::watts(d, runs);
+    let before = nihilo_physics::Heats { watts: &watts, growing: &growing[0], copper: &usual };
+    let heat = |l, heats| nihilo_physics::heat_with(d, l, heats, d.limits.ambient_c.max);
+    // Copper may be the only thing that a busy second warms more.
+    let late_watts = nihilo_physics::lasting_watts(d, runs).or_else(|| (all(&late) > 1.02 * all(&usual)).then(|| watts.clone()));
+    let then = late_watts.as_ref().map(|watts| nihilo_physics::Heats { watts, growing: &growing[1], copper: &late });
+    let lasting = layout.and_then(|l| Some(heat(l, then.as_ref()?)));
+    PhysicsReport {
+        thermal: layout.map(|l| heat(l, &before)),
+        endurance: layout.and_then(|l| Some(nihilo_physics::endurance(d, l, &before, then.as_ref()?, lasting.as_ref()?))),
+        ten_minutes: layout
+            .and_then(|l| Some(nihilo_physics::heat_after(d, l, &before, then.as_ref()?, d.limits.ambient_c.max, TEN_MINUTES))),
+        lasting,
+        rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
+        stated: nihilo_physics::stated(d, runs),
+        shunts: layout.map(|l| nihilo_physics::shunts(d, l, runs)).unwrap_or_default(),
+        hot_loops: layout.map(|l| nihilo_physics::hot_loops(d, l, runs)).unwrap_or_default(),
+        spacings: layout.map(|l| nihilo_physics::spacings(d, l, runs)).unwrap_or_default(),
+        contacts: nihilo_physics::contacts(d, runs),
+        edges: nihilo_physics::edges(d, runs),
+        emissions: layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default(),
     }
 }
 
@@ -188,13 +195,53 @@ pub fn printed(e: &Enclosure) -> impl Iterator<Item = &Solid> {
     [&e.base, &e.lid].into_iter().chain(&e.plungers)
 }
 
+/// The price of one device at the quantity to order, and at that for which the limit is meant.
+fn priced(d: &Design, l: &Layout, plastic_cm3: f64) -> CostReport {
+    let mut cost = nihilo_fab::cost(d, l, plastic_cm3, d.limits.quantity);
+    let judged = d.limits.cost_usd.map(|_| d.limits.judged_pieces()).filter(|n| *n != cost.quantity);
+    cost.judged = judged.map(|n| (n, nihilo_fab::cost(d, l, plastic_cm3, n).total_usd));
+    cost
+}
+
 fn too_dear(d: &Design, cost: &CostReport) -> Option<Diag> {
-    let limit = d.limits.cost_usd.filter(|l| cost.total_usd > *l)?;
-    let text = format!("one device costs {:.2} USD at {} pieces; `limits` allows {limit:.2}", cost.total_usd, cost.quantity);
+    let (pieces, usd) = cost.judged.unwrap_or((cost.quantity, cost.total_usd));
+    let limit = d.limits.cost_usd.filter(|l| usd > *l)?;
+    let text = format!("one device costs {usd:.2} USD at {pieces} pieces; `limits` allows {limit:.2}");
     let mut items: Vec<(f64, String)> = cost.extras.iter().map(|x| (x.usd, x.what.clone())).collect();
     items.push((cost.parts_usd, "parts".into()));
     items.sort_by(|a, b| b.0.total_cmp(&a.0));
     let largest: Vec<String> = items.iter().take(3).map(|(usd, what)| format!("{what} {usd:.2}")).collect();
-    let help = format!("the largest items are {}; more pieces share the cost of setting up", largest.join(", "));
-    Some(Diag::error("F030", text).help(help).data(json!({ "usd": cost.total_usd, "limit": limit })))
+    let help = format!(
+        "the largest items are {} at {} pieces; more pieces share the cost of setting up. If the limit is meant for a series say so: `cost {limit}USD from 100`",
+        largest.join(", "),
+        cost.quantity
+    );
+    Some(Diag::error("F030", text).help(help).data(json!({ "usd": usd, "pieces": pieces, "limit": limit })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_lang::{Project, compile};
+
+    /// The limit of the example is meant for a hundred. Five of them cost more each, and are
+    /// refused unless the source says for how many it is meant.
+    #[test]
+    fn a_limit_for_a_series_lets_five_be_ordered() {
+        let sample = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel");
+        let mut d = compile(&Project::load(sample.as_ref()).unwrap()).design.unwrap();
+        let l = nihilo_fab::layout(&d, &LayoutOptions { seed: 1, effort: 1 }).unwrap();
+        assert!(too_dear(&d, &priced(&d, &l, 0.0)).is_none());
+        d.limits.quantity = 5;
+        let told = too_dear(&d, &priced(&d, &l, 0.0)).expect("five are dearer");
+        assert!(told.help.unwrap().ends_with("`cost 8USD from 100`"));
+        d.limits.cost_pieces = Some(100);
+        let cost = priced(&d, &l, 0.0);
+        let hundred = nihilo_fab::cost(&d, &l, 0.0, 100).total_usd;
+        assert_eq!((cost.quantity, cost.judged), (5, Some((100, hundred))));
+        assert!(too_dear(&d, &cost).is_none());
+        // And one that is too low for a hundred is still too low.
+        d.limits.cost_usd = Some(hundred - 0.01);
+        assert_eq!(too_dear(&d, &cost).unwrap().data["pieces"], 100);
+    }
 }

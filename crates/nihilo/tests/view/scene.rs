@@ -350,6 +350,7 @@ pub fn run(d: &Design, sc: &Scenario) -> SimReport {
             Expectation::Received { by, .. } if !passed => (format!("only at {:.2}s", by * 0.1), Some(*by)),
             Expectation::Received { by, .. } => (format!("at {:.2}s", by * 0.6), Some(by * 0.6)),
             Expectation::NotReceived { .. } => ("not received".to_string(), None),
+            Expectation::Fault { by, .. } => (format!("reported at {:.2}s", by * 0.6), Some(by * 0.6)),
             Expectation::Volts { range, to, .. } => {
                 (format!("{:.2}V..{:.2}V", range.min.max(-9.0) + 0.08, range.min.max(-9.0) + 0.11), Some(*to))
             }
@@ -383,6 +384,8 @@ fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
             .mcus()
             .map(|chip| FirmwareUse {
                 watched: true,
+                bites: 0,
+                bitten: Default::default(),
                 chip,
                 busy: 0.183,
                 instructions: 21_000_000,
@@ -625,6 +628,7 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         ten_minutes: None,
         rails: rails.collect(),
         shunts: Vec::new(),
+        stated: Vec::new(),
         hot_loops: Vec::new(),
         spacings: Vec::new(),
         contacts: Vec::new(),
@@ -650,7 +654,7 @@ pub fn cost(d: &Design) -> CostReport {
         item("x-ray pictures", 0.0033, "one kind of part whose joints nobody can see; prices of 2026-12-23"),
     ];
     let total_usd = parts_usd + extras.iter().map(|x| x.usd).sum::<f64>();
-    CostReport { quantity, lines, parts_usd, extras, total_usd, as_of: Some("2026-12-23".into()) }
+    CostReport { quantity, lines, parts_usd, extras, total_usd, judged: None, as_of: Some("2026-12-23".into()) }
 }
 
 pub fn attacks(d: &Design) -> RedteamReport {

@@ -329,7 +329,7 @@ pub struct Claim {
 pub struct Needs {
     /// Of the surface on its own side of the board.
     pub own: Vec<Claim>,
-    /// Of the surface on the other side: where its holes come out.
+    /// Of the surface on the other side: where its holes come out, and where it bears no copper.
     pub other: Vec<Claim>,
     /// Body in plan, its lower and its upper face, counted from the board.
     pub body: Option<(RectMm, f64, f64)>,
@@ -349,6 +349,8 @@ pub fn needs(d: &Design, part: PartId) -> Needs {
         n.own.extend((!inside).then_some(room));
         n.other.extend((x.kind != PadKind::Smd).then_some(room));
     }
+    // Where no copper may be on the other side, no part has a pad.
+    n.other.extend(fp.keepouts.iter().filter(|k| k.through).map(|k| Claim { area: k.area, corner_mm: 0.0 }));
     // Nothing may hide the mark, wherever it went.
     if let Some(dot) = surface::pin1_dot(d, part) {
         let area = around(dot, (PIN1_DOT_MM, PIN1_DOT_MM));
@@ -538,7 +540,7 @@ pub fn miss(d: &Design, p: &Placement, hint: &PlacementHint, other: impl Fn(Part
     let off = |to: Placement| {
         let c = &d.footprint(p.part).courtyard;
         let corners = [(c.x0, c.y0), (c.x1, c.y0), (c.x1, c.y1), (c.x0, c.y1)];
-        let far = corners.map(|q| (p.apply(q), to.apply(q))).map(|(a, b)| (a.0 - b.0).hypot(a.1 - b.1));
+        let far = corners.map(|q| (p.apply(q), to.apply(q))).map(|(a, b)| crate::length((a.0 - b.0, a.1 - b.1)));
         far.into_iter().fold(0.0, f64::max)
     };
     let yard = |p: &Placement| rect(p, &d.footprint(p.part).courtyard);
@@ -581,7 +583,7 @@ fn pin_distance(d: &Design, p: &Placement, pin: PinRef, there: &Placement) -> f6
     if from.is_empty() {
         from = centres(p, &|_| true);
     }
-    let pairs = from.iter().flat_map(|a| to.iter().map(move |b| (a.0 - b.0).hypot(a.1 - b.1)));
+    let pairs = from.iter().flat_map(|a| to.iter().map(move |b| crate::length((a.0 - b.0, a.1 - b.1))));
     pairs.reduce(f64::min).unwrap_or(0.0)
 }
 

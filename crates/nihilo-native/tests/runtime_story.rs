@@ -251,6 +251,65 @@ fn pixels() {
     );
 }
 
+const PAGE: &str = r#"
+use test/display, passive, world/bench-supply
+device Stage {
+    net VDD 5V
+    net GND ground
+    page: Page
+    page.VDD -- VDD
+    page.VSS -- GND
+    harness {
+        power: BenchSupply
+        power.P -- VDD
+        power.N -- GND
+    }
+}
+scenario stage for 100ms {
+    at 20ms set page.sheet 1
+    at 42ms pulse page.sheet 2 for 6ms
+    at 60ms set page.sheet 3
+    at 80ms set page.sheet 4
+    at 90ms set page.sheet 0
+}
+"#;
+
+/// Somebody looks every 10 ms and at the ends of the window, and reads what stands there: in any
+/// size and any two colours, but only letters that are whole.
+#[test]
+fn texts_on_a_display() {
+    let (d, image) = fake::bench(PAGE, None);
+    let page = part(&d, "page");
+    let shows = |text: &str, from: f64, by: f64| Expectation::Received { part: page, text: text.into(), from, by };
+    let never = |text: &str, from: f64, to: f64| Expectation::NotReceived { part: page, text: text.into(), from, to };
+    let r = judge(
+        &d,
+        &image,
+        0.1,
+        vec![
+            (shows("To Lo", 0.0, 0.1), (true, "at 20ms", Some(20.0 * MS))),
+            (shows("o L", 0.0, 20.0 * MS), (true, "at 20ms", Some(20.0 * MS))),
+            (shows("To Lo", 0.0, 20.0 * MS - PS), (false, "at 30ms", Some(20.0 * MS - PS))),
+            // Whoever comes later finds it still there.
+            (shows("To Lo", 33.0 * MS, 35.0 * MS), (true, "at 33ms", Some(33.0 * MS))),
+            // Between two looks another one stands there; a T with a broken arm is none.
+            (never("To Lo", 45.0 * MS, 46.0 * MS), (true, "not received", None)),
+            (shows("o", 45.0 * MS, 46.0 * MS), (true, "at 45ms", Some(45.0 * MS))),
+            (shows("Li", 0.0, 0.1), (true, "at 60ms", Some(60.0 * MS))),
+            // Somebody who holds the display upright reads it as well.
+            (shows("To", 70.0 * MS, 0.1), (true, "at 80ms", Some(80.0 * MS))),
+            (never(".", 0.0, 0.1), (true, "not received", None)),
+            (never("Li", 0.0, 60.0 * MS - PS), (true, "not received", None)),
+            (never("Li", 0.0, 60.0 * MS), (false, "at 60ms", Some(60.0 * MS))),
+            (never("Li", 90.0 * MS, 0.1), (true, "not received", None)),
+            (shows("Lo", 60.0 * MS, 0.1), (false, "not received", Some(0.1))),
+        ],
+    );
+    // What was read, line by line, once each: after 45 ms came the first again.
+    assert_eq!(r.nodes[0].consoles["page"], "To Lo\no\nTo Lo\nLi\nTo\n\n");
+    assert_eq!(r.nodes[0].lines["page"].len(), 6);
+}
+
 fn colors(min: &str, max: &str) -> Colors {
     let [min, max] = [min, max].map(|c| Rgb::parse(c).unwrap());
     Colors { min, max }
@@ -291,6 +350,47 @@ fn colours() {
             (all("#000000", "#ff8000", 5.0 * MS, 0.1), (false, "#0000ff at 65ms", Some(65.0 * MS))),
         ],
     );
+}
+
+/// The terminal holds 256 letters and complains once of those beyond.
+#[test]
+fn faults_that_are_expected() {
+    let (d, image) = stage("idle");
+    let term = part(&d, "term");
+    let run = |expects: &[(&str, f64, f64)]| {
+        let mut sc = fake::scenario(&d, "stage").clone();
+        sc.steps = vec![Step { at: 10.0 * MS, node: None, action: Action::Send { part: term, bytes: vec![b'x'; 300] } }];
+        let expect = |(text, from, by): &(&str, f64, f64)| Expect {
+            node: None,
+            check: Expectation::Fault { part: term, text: text.to_string(), from: *from, by: *by },
+            text: format!("expect fault term \"{text}\""),
+            origin: None,
+        };
+        sc.expects = expects.iter().map(expect).collect();
+        let mut s = fake::start(&image, &d, &sc);
+        s.begin(&d, &sc, &RunOptions::default()).unwrap();
+        s.run_until(0.1).unwrap();
+        s.finish().unwrap()
+    };
+    let faults = |r: &SimReport| r.nodes[0].log.iter().filter(|l| l.fault).count();
+    let bare = run(&[]);
+    assert_eq!((bare.passed, faults(&bare)), (false, 1));
+    let one = |text, from, by, passed: bool, measured: &str, left| {
+        let r = run(&[(text, from, by)]);
+        let c = &r.checks[0];
+        assert_eq!((r.passed, c.passed, c.measured.as_str(), faults(&r)), (passed, passed, measured, left), "{text} {from} {by}");
+        // It stands in the log all the same.
+        assert_eq!(r.nodes[0].log.len(), bare.nodes[0].log.len());
+        c.at
+    };
+    assert_eq!(one("typed faster", 0.0, 20.0 * MS, true, "reported at 10ms", 0), Some(10.0 * MS));
+    one("typed faster", 10.0 * MS, 10.0 * MS, true, "reported at 10ms", 0);
+    one("typed faster", 0.0, 9.0 * MS, false, "only at 10ms", 0);
+    one("typed faster", 20.0 * MS, 0.1, false, "only at 10ms", 1);
+    one("burns", 0.0, 0.1, false, "no such fault", 1);
+    // One of two that did not come fails the scenario.
+    let r = run(&[("burns", 0.0, 0.1), ("than it can send", 0.0, 0.1)]);
+    assert_eq!((r.passed, r.checks[0].passed, r.checks[1].passed, faults(&r)), (false, false, true, 0));
 }
 
 /// Picoseconds from typing a text until its letter `k` has arrived: ten bits of

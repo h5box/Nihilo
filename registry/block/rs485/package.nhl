@@ -1,18 +1,23 @@
-package "1.0.0"
+package "2.0.0"
 brief "RS-485 for a controller of 3.3 V: a node, and one with the resistor for the end of the bus"
 use passive
 use comms/rs485
 
 // TI SLLSF20B (THVD2450), sections 6 and 9. Its wires bear 70 V either way for good and sparks of 12 kV after
-// IEC 61000-4-2 without a clamp. So a wire that touches a supply of 24 V or 48 V does no harm, which any clamp for this
-// bus would end. A bus at rest reads as high without resistors to the supply.
+// IEC 61000-4-2 without a clamp. The maker's circuit (figure 9-6) has SMAJ30CA from each wire to ground besides, for surges
+// of 1 kV on cables outdoors: the bare chip has no rating for those. A clamp for less than 30 V would burn when a wire
+// touches 24 V. A bus at rest reads as high without resistors to the supply (page 13).
+//
+// The slower THVD2410 of the same document would allow stubs of 5 m, but could not be bought on 24 December 2026.
 module Rs485 {
-    brief "One node, up to 50 Mbit/s; both wires bear 70 V either way and 12 kV of sparks"
-    port v3v3 3.3V
+    brief "One node of a bus of two wires and ground, for wires within one machine: no surges of lightning. Edges of 5 ns whatever the bit rate: lead the bus through each node and keep stubs below 0.1 m. Exactly two nodes of the bus are Rs485End, the ones at its ends. The grounds of all nodes are joined by a wire and stay within 25 V. A and B bear 70 V to ground and between them, and 12 kV of sparks. Takes 67 mA of v3v3 while it talks"
+    port v3v3 3.3V amps 70mA
     port gnd ground
     port line uart { tx phy.D; rx phy.R }
+    // A is the wire that is high while nobody talks. Some makers call that one B.
     port bus rs485 { a phy.A; b phy.B }
-    // High: talks, and does not hear itself. Left alone it listens.
+    // High: talks, and does not hear itself. Raise it before the first character and hold it until the last stop bit is out:
+    // the DE output of a UART does. Low or open: listens.
     port talk
 
     // The compiler puts 100 nF at its supply.
@@ -21,7 +26,8 @@ module Rs485 {
     phy.GND -- gnd
     phy.DE -- talk
     phy.RE -- talk
-    // While the controller starts its pins are open, and a node that talks then blocks everybody.
+    // While the controller starts its pins are open, and a node that talks then blocks everybody. The chip pulls DE down
+    // with 2 Mohm only (page 21 has this resistor, too).
     talk -- r_listen: Res(10k) -- gnd
     // While it talks nobody drives R, and an open line looks like a character.
     phy.R -- r_rest: Res(10k) -- v3v3
@@ -32,11 +38,13 @@ module Rs485 {
     }
 }
 
-// The two ends of the bus need 120 ohm between the wires, and nobody else. At 60 ohm in all the 3.3 V of the
-// driver, more than it makes of a supply of 3.3 V, are 91 mW in it.
+// The two ends of the bus need 120 ohm between the wires, and nobody else. The 3.3 V of the driver make 91 mW in it at
+// most. It has 1 W for the wire that touches 24 V while somebody talks: the driver holds the other wire low
+// with up to 250 mA, and each 120 ohm gets 1.9 W for as long as it talks. That is arithmetic: the simulated driver has
+// no limit of its current, and a simulated chip is ended by such a wire while it talks.
 module Rs485End {
-    brief "The node at the end of the bus, with its 120 ohm"
-    port v3v3 3.3V
+    brief "The node at one end of the bus, with its 120 ohm; a bus has exactly two. As Rs485. One wire may touch 24 V as long as the bus talks less than half of the time; 24 V between the two wires burn the 120 ohm, not the chip"
+    port v3v3 3.3V amps 70mA
     port gnd ground
     port line uart { tx node.phy.D; rx node.phy.R }
     port bus rs485 { a node.phy.A; b node.phy.B }
@@ -46,7 +54,7 @@ module Rs485End {
     node.v3v3 -- v3v3
     node.gnd -- gnd
     node.talk -- talk
-    node.phy.A -- r_end: Res(120) -- node.phy.B
+    node.phy.A -- r_end: PowerRes(120, bears: 1W) -- node.phy.B
 
     layout {
         place r_end near node.phy within 10mm

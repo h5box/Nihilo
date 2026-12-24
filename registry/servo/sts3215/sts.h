@@ -425,10 +425,16 @@ static void sts_answer_with(const sts *s, sts_answer *a, int first, int bytes) {
     a->length = (uint16_t)(6 + bytes);
 }
 
+/* An estimate, measured on no servo: LeRobot 0.3.3 took the 0 in the register for "the minimum of 2 us", as
+ * long as 1 is (lerobot/motors/feetech/feetech.py). */
+#define STS_LEAST_DELAY 1
+
 /* When this one answers a question to several: each in its own place, as if all that are asked
  * before it were there. The manual only says that they answer in turn. */
 static uint64_t sts_place(const sts *s, int place, int bytes) {
-    uint64_t frame = 10 * 1000000000000ull / sts_baud(s), pause = s->reg[STS_RETURN_DELAY] * 2000000ull;
+    int delay = s->reg[STS_RETURN_DELAY];
+    uint64_t frame = 10 * 1000000000000ull / sts_baud(s);
+    uint64_t pause = (uint64_t)(delay ? delay : STS_LEAST_DELAY) * 2000000ull;
     return pause + (uint64_t)place * (pause + (uint64_t)(bytes + 6) * frame);
 }
 

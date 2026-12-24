@@ -6,7 +6,7 @@ use crate::stages::{Sound, attacked, covered, planned, sound};
 use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, solids, view, whole};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
-use nihilo_lab::{RedteamOptions, Watch, sheet};
+use nihilo_lab::{FIRST, RedteamOptions, Watch, sheet};
 use nihilo_lang::Found;
 use nihilo_mech::{Enclosure, Solid, jig};
 use nihilo_native::Firmware;
@@ -19,7 +19,8 @@ const PICTURE_PIXELS: f64 = 1200.0;
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Fab {
-    /// Only lay out the board, check it and show it: quick, and nothing is written for the factory
+    /// Only lay out the board, check it, show it and say what a test of finished boards would find:
+    /// a minute or two, and nothing is written for the factory
     #[arg(long)]
     #[serde(default)]
     pub draft: bool,
@@ -131,12 +132,24 @@ impl Fab {
         }
         let mut text = "no package: a factory gets nothing that is known to fail\n".to_string();
         text += &k.attacks.as_ref().map(redteam::judged).unwrap_or_default();
+        if let Some(r) = &k.first {
+            let bad = r.attacks.iter().filter(|a| a.verdict > a.tolerated).count();
+            let _ = writeln!(
+                text,
+                "attacked so far only with the {} that are cheapest, {bad} of them do harm: all others wait for a board without errors",
+                r.attacks.len()
+            );
+        }
         let mut result = Value::Null;
         // What ran is worth a look, unless the source is another one by now.
         if touched.is_empty() && !k.runs.is_empty() && !ctx.cancelled() {
             let (words, page) = view::drawn(&s.project, &k.scene(&s.design, &s.remarks(&k.found), false))?;
             text.push_str(&words);
             result = page;
+            if let Some(r) = &k.first {
+                let bad = r.attacks.iter().filter(|a| a.verdict > a.tolerated).count();
+                result["attacked_first"] = json!({ "attacks": r.attacks.len(), "harmful": bad });
+            }
         }
         Ok(Outcome { text, result, ..s.outcome(k.found) })
     }
@@ -152,8 +165,16 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     if k.runs.is_empty() {
         return None;
     }
+    let works = !k.found.has_errors();
     k.lay_out(s, o, w);
     if k.found.has_errors() {
+        // Whoever has to change the board hears at once what destroys the circuit on it.
+        if works && k.layout.is_some() {
+            let only = vec![FIRST.to_string()];
+            let attacks = take(attacked(s, k.image.as_ref()?, &RedteamOptions { only, ..RedteamOptions::default() }, w), &mut k.found)?;
+            k.found.extend(redteam::findings(&attacks));
+            k.first = Some(attacks);
+        }
         return None;
     }
 
@@ -230,6 +251,19 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     );
     text.push_str(&unnamed_text(&s.design, l));
     text.push_str(&report::size_and_cost(&s.design, cost, k.enclosure.is_some()));
+    match worth(&s, l, &mut k.found, w) {
+        Ok(c) => {
+            text.push_str(&report::found_by_test(&s.design, &c));
+            b["coverage"] = json!(c.share());
+        }
+        Err(why) => {
+            let _ = writeln!(text, "test      not looked at: {why}");
+            b["no_coverage"] = json!(why);
+        }
+    }
+    text.push_str(
+        "a draft: no promise was held against the device, nothing was attacked or packed, and heat, voltage drop and radiation of the copper are not looked at\n",
+    );
     if !known {
         text.push_str(
             "no scenario of this source has run yet: large currents have room only where `amps` states them, and `nihilo fab` may place parts otherwise\n",
@@ -255,6 +289,22 @@ fn unnamed_text(d: &Design, l: &Layout) -> String {
     let all = unnamed(d, l);
     let more = if all.len() > SHOWN { format!(" and {} more", all.len() - SHOWN) } else { String::new() };
     if all.is_empty() { String::new() } else { format!("no room for the names of {}{more}\n", all[..all.len().min(SHOWN)].join(", ")) }
+}
+
+/// What the test of finished boards would find on this one, or why nobody can say. Who hears
+/// it here can still give the test more to go by.
+fn worth(s: &Sound, l: &Layout, found: &mut Diags, w: &mut Watch) -> Result<Coverage, String> {
+    let d = &s.design;
+    if let Some(chip) = d.mcus().find(|chip| d.firmware_of(*chip).is_none()) {
+        return Err(format!("{} has no firmware yet", d.parts[chip].path));
+    }
+    // The board is no worse for it, and `nihilo fab` says it as an error.
+    let first = |why: Diags| why.0.first().map_or(String::new(), |x| x.message.clone());
+    let (firmware, image) = crate::stages::built(s, found).map_err(first)?;
+    let plan = planned(s, &image, l, &firmware, w).map_err(first)?;
+    let c = covered(s, &image, l, &plan, &firmware, w).map_err(first)?;
+    found.extend(Diags(plan.notes));
+    Ok(c)
 }
 
 fn board(d: &Design, l: &Layout) -> Value {
@@ -285,7 +335,7 @@ fn pictures(d: &Design, l: &Layout, parts: bool) -> Vec<(String, Vec<u8>)> {
 }
 
 /// What the files of a firmware are called: like the device, and with several like the chip too.
-fn firmware_name(d: &Design, chip: PartId) -> String {
+pub fn firmware_name(d: &Design, chip: PartId) -> String {
     let device = nihilo_fab::file_name(d);
     if d.firmware.len() > 1 { format!("{device}-{}", d.parts[chip].path) } else { device }
 }

@@ -1,0 +1,256 @@
+// The circuit of figure 47 of the datasheet, with 120 ohm at ILIM for 2.96 A.
+use passive
+use mcu/ch32v003
+use battery/bq25895
+use bench
+use world/bench-load
+use world/bench-supply
+use world/terminal
+
+device TestBq25895 {
+    // It keeps its own die below 120 C whatever the room; the check would add the difference to that.
+    limits { ambient 10C..25C }
+    net VBUS
+    net PMID
+    net SW
+    net SYS
+    net BAT
+    net REGN
+    net TS
+    net ILIM
+    net BTST
+    net QON
+    net STAT
+    net INT
+    net DSEL
+    net OTG
+    net TERM
+    net IN
+    net V3 3.3V
+    net GND ground
+
+    u: Bq25895
+    u.VBUS -- VBUS -- c1: Cap(1uF, volts: 50V) -- GND
+    u.PMID -- PMID -- c2: Cap(10uF, volts: 50V) -- GND
+    PMID -- c3: Cap(10uF, volts: 50V) -- GND
+    PMID -- c4: Cap(10uF, volts: 50V) -- GND
+    PMID -- c5: Cap(10uF, volts: 50V) -- GND
+    u.SW -- SW
+    u.BTST -- BTST -- c6: Cap(47nF) -- SW
+    u.SYS -- SYS -- c7: Cap(22uF, volts: 25V) -- GND
+    SYS -- c8: Cap(22uF, volts: 25V) -- GND
+    u.BAT -- BAT -- c9: Cap(10uF, volts: 25V) -- GND
+    u.REGN -- REGN -- c10: Cap(4.7uF, volts: 25V) -- GND
+    u.PGND -- GND
+    u.ILIM -- ILIM -- r1: Res(120) -- GND
+    REGN -- r2: Res(5.1k) -- TS -- u.TS
+    u.CE -- GND
+    u.OTG -- OTG
+    u.QON -- QON
+    V3 -- r3: Res(10k) -- OTG
+    V3 -- r4: Res(10k) -- STAT -- u.STAT
+    V3 -- r5: Res(10k) -- INT -- u.INT
+    V3 -- r6: Res(10k) -- DSEL -- u.DSEL
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- c11: Cap(100nF) -- GND
+    mcu.i2c(bus) -- u.i2c
+    mcu.uart(serial).tx -- r7: Res(1k) -- TERM
+    IN -- r8: Res(1k) -- mcu.uart(serial).rx
+
+    harness {
+        coil: BenchCoil(2.2uH)
+        coil.A -- SW
+        coil.B -- SYS
+        port: BenchPort
+        port.VBUS -- VBUS
+        port.GND -- GND
+        port.DP -- u.DP
+        port.DM -- u.DM
+        cell: BenchCell
+        cell.P -- BAT
+        cell.N -- GND
+        load: BenchLoad
+        load.P -- SYS
+        load.N -- GND
+        phone: BenchLoad
+        phone.P -- VBUS
+        phone.N -- GND
+        warm: BenchResistor
+        warm.A -- TS
+        warm.B -- GND
+        key: BenchKey
+        key.A -- QON
+        key.B -- GND
+        logic: BenchSupply
+        logic.P -- V3
+        logic.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- TERM
+        term.TX -- IN
+    }
+}
+
+// Nobody talks to it: 2.048 A up to 4.208 V. A charger with both lines joined is known 220 + 30 + 80 ms after it was
+// plugged in, and only then does the converter start. Below 3 V 128 mA, below 2 V 100 mA; over 50 mohm of the cell.
+scenario charges for 540ms {
+    set logic.volts 0V
+    set port.joined 1
+    set cell.volts 1.8V
+    expect volts SYS 3.6V..3.7V from 352ms to 379ms
+    expect volts BAT 1.8045V..1.8055V from 352ms to 359ms
+    at 360ms set cell.volts 2.5V
+    expect volts BAT 2.506V..2.507V from 372ms to 379ms
+    at 380ms set cell.volts 3.7V
+    expect volts BAT 3.80V..3.804V from 390ms to 399ms
+    expect volts SYS 3.84V..3.87V from 390ms to 399ms
+    // 3.25 A behind 2 ohm cannot be: it takes what leaves 4.4 V, 0.6 V below what there was without a load.
+    at 400ms set port.ohms 2 over 5ms
+    expect volts VBUS 4.36V..4.46V from 410ms to 419ms
+    // 4.208 V at the cell: 1.16 A at 4.15 V.
+    at 420ms { set port.ohms 0.05; set cell.volts 4.15V }
+    expect volts BAT 4.2V..4.209V from 434ms to 439ms
+    // Less than 256 mA: it ends, and SYS stays 50 mV above.
+    at 440ms set cell.volts 4.2V
+    expect volts BAT 4.1995V..4.2005V from 500ms to 509ms
+    expect volts SYS 4.23V..4.29V from 500ms to 509ms
+    at 510ms set cell.volts 4.08V
+    expect volts BAT 4.17V..4.21V from 535ms
+}
+
+// A computer with 15 kohm at each line: 0.5 A, of which the device takes its part first. Then more than that: the
+// cell gives the rest over 11 mohm.
+scenario computer for 410ms {
+    set logic.volts 0V
+    set port.hosts 1
+    set cell.volts 3.7V
+    expect volts BAT 3.725V..3.735V from 355ms to 359ms
+    expect volts VBUS 4.968V..4.982V from 355ms to 359ms
+    at 360ms set load.amps 0.4A
+    expect volts BAT 3.705V..3.715V from 370ms to 379ms
+    expect volts VBUS 4.968V..4.982V from 370ms to 379ms
+    at 380ms set load.amps 3A
+    expect volts SYS 3.4V..3.65V from 380.1ms to 400ms
+    expect volts BAT 3.57V..3.6V from 390ms to 400ms
+    expect volts VBUS 4.968V..4.982V from 390ms to 400ms
+    at 400ms set load.amps 0.1A
+    expect volts SYS 3.7V..3.95V from 402ms
+}
+
+// The input comes slowly, sags to half, is too high, goes. The device hardly notices.
+scenario supply for 690ms {
+    set logic.volts 0V
+    set port.joined 1
+    set port.volts 0V
+    set cell.volts 3.8V
+    set load.amps 0.5A
+    at 10ms set port.volts 9V over 200ms
+    expect volts BAT 3.89V..3.91V from 530ms to 539ms
+    at 540ms set port.volts 4.5V over 1ms
+    expect volts VBUS 4.4V..4.6V from 550ms to 559ms
+    at 560ms set port.volts 9V
+    expect volts BAT 3.89V..3.91V from 595ms to 599ms
+    at 600ms set port.volts 16V
+    expect volts BAT 3.77V..3.78V from 605ms to 619ms
+    at 620ms set port.volts 9V
+    expect volts BAT 3.89V..3.91V from 655ms to 659ms
+    at 660ms set port.volts 0V
+    expect volts VBUS ..0.1V from 680ms
+    expect volts BAT 3.77V..3.78V from 665ms
+    expect volts SYS 3.7V..4.05V from 1ms
+}
+
+// SYS to ground: 9 A are too many for the cell, which is cut off until a charger is plugged in. Meanwhile the converter
+// gives what 200 mA of the input are.
+scenario shorted for 520ms {
+    set logic.volts 0V
+    set port.volts 0V
+    set cell.volts 3.8V
+    expect volts SYS 3.75V.. from 5ms to 49ms
+    at 50ms set load.shorted 1
+    at 60ms set load.shorted 0
+    expect volts SYS ..0.4V from 51ms to 100ms
+    at 100ms { set port.volts 5V; set port.joined 1 }
+    expect volts SYS 3.65V..4V from 110ms to 469ms
+    at 470ms set load.shorted 1
+    expect volts SYS ..0.5V from 472ms to 490ms
+    at 490ms set load.shorted 0
+    expect volts SYS 3.6V..4V from 510ms
+}
+
+// Below 0 C and above 45 C no charge: 28 and 3 kohm. The light at STAT blinks. Without a cell the device lives on.
+scenario warmth for 1220ms {
+    set logic.volts 3.3V
+    set port.connected 0
+    set port.joined 1
+    set cell.volts 3.7V
+    set warm.ohms 28000
+    at 740ms set port.connected 1
+    expect volts BAT 3.699V..3.701V from 1095ms to 1119ms
+    at 1120ms set warm.ohms 10000
+    expect volts BAT 3.74V.. from 1130ms to 1139ms
+    expect volts STAT ..0.2V from 1130ms to 1139ms
+    at 1140ms set warm.ohms 3000
+    expect volts BAT 3.699V..3.701V from 1145ms to 1184ms
+    expect term " faults 130 " by 1220ms
+    at 1185ms set warm.ohms 10000
+    expect volts BAT 3.74V.. from 1195ms to 1199ms
+    at 1200ms set cell.there 0
+    expect volts SYS 3.6V..4.4V from 1ms
+}
+
+// The registers as the pages have them after a reset, with 4.4 V as limit of the input, then 1.024 A from an old
+// charger whose dividers promise 2.1 A. It is there just before the chip has measured for a second.
+scenario told for 2500ms {
+    set logic.volts 3.3V
+    set port.connected 0
+    set port.divides 1
+    set cell.volts 3.7V
+    expect term "regs 48 06 3d 1a 20 13 5e 9d 03 44 93 12 00 00 00 00 00 " by 100ms
+    expect term "in 0 charge 0 faults 128 limit 500" by 1200ms
+    at 1220ms set port.connected 1
+    expect term "in 6 charge 2 faults 0 limit 2100 free 0 vin 5000 sys 3804 bat 3744 mA 1000 ts 661" by 2500ms
+    expect volts BAT 3.75V..3.7515V from 2150ms
+    expect term never "ERR"
+}
+
+// 5 V out of the cell, and what is too much for it: after 30 ms it tries again.
+scenario boosts for 1900ms {
+    set logic.volts 3.3V
+    set port.connected 0
+    set cell.volts 3.7V
+    at 980ms send term "b"
+    expect volts VBUS 5.05V..5.2V from 1040ms to 1059ms
+    expect volts VBUS 4.5V..5.7V from 1040ms to 1099ms
+    at 1060ms set phone.amps 2A
+    expect volts VBUS 5V..5.2V from 1061ms to 1079ms
+    at 1080ms set phone.amps 0A
+    expect volts VBUS 5.05V..5.2V from 1082ms to 1099ms
+    expect term "in 7 charge 0 faults 192 " by 1300ms
+    at 1100ms set phone.shorted 1
+    expect volts VBUS ..0.8V from 1101ms to 1125ms
+    expect volts SYS 2.7V..4.3V from 1ms
+    at 1140ms set phone.shorted 0
+    expect volts VBUS 5.05V..5.2V from 1200ms to 1230ms
+    at 1230ms send term "c"
+    expect volts PMID ..3.8V from 1800ms
+}
+
+// Cut off for storage, and back with two seconds of the key. Then nobody talks to it for 40 s: its own values again.
+scenario stored for 50s {
+    set logic.volts 3.3V
+    set port.volts 0V
+    set cell.volts 3.7V
+    at 1.5s send term "s"
+    set load.amps 1mA
+    expect volts SYS 3.6V.. from 1ms to 1.4s
+    expect volts SYS ..0.3V from 4s to 5s
+    at 5s set key.pressed 1
+    at 8s set key.pressed 0
+    expect volts SYS 3.6V.. from 7.5s
+    at 8s send term "q"
+    expect term "faults 128" by 49.9s
+}

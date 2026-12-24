@@ -1,0 +1,19 @@
+# TI SBOS576B, page 4
+pad,name,kind
+1,IN3_N,analog
+2,IN3_P,analog
+3,GND,ground
+4,VS,power-in
+5,A0,input
+6,SCL,input
+7,SDA,bidir
+8,WARNING,open-drain
+9,CRITICAL,open-drain
+10,PV,open-drain
+11,IN1_N,analog
+12,IN1_P,analog
+13,TC,open-drain
+14,IN2_N,analog
+15,IN2_P,analog
+16,VPU,analog
+17,EP,ground

@@ -1,0 +1,95 @@
+// One cell at each charger: 1.67 kohm for 400 mA, 1 kohm for as much as it can.
+use passive
+use battery/tp4054
+use bench/cell
+use bench/plug
+
+device TestTp4054 {
+    net VIN 5V
+    net BAT
+    net CHRG
+    net PROG
+    net HOT 5V
+    net HOTBAT
+    net HOTPROG
+    net GND ground
+    d: Tp4054
+    d.VCC -- VIN -- cin: Cap(1uF) -- GND
+    d.GND -- GND
+    d.BAT -- BAT -- cbat: Cap(10uF) -- GND
+    d.PROG -- PROG -- set: Res(1.5k) -- more: Res(120) -- last: Res(47) -- GND
+    VIN -- r1: Res(10k) -- CHRG -- d.CHRG
+    h: Tp4054
+    h.VCC -- HOT -- cin2: Cap(1uF) -- GND
+    h.GND -- GND
+    h.BAT -- HOTBAT
+    h.PROG -- HOTPROG -- set2: Res(1k) -- GND
+    harness {
+        bench: BenchPlug
+        bench.P -- VIN
+        bench.N -- GND
+        cell: BenchCell
+        cell.P -- BAT
+        cell.N -- GND
+        other: BenchPlug
+        other.P -- HOT
+        other.N -- GND
+        flat: BenchCell
+        flat.P -- HOTBAT
+        flat.N -- GND
+    }
+}
+
+// 0.4 A with 1.67 kohm; below 2.9 V 66 mA. Behind 0.1 ohm and the charger's own 24 mohm a cell of 4.17 V takes 0.24 A.
+scenario charges for 700ms {
+    set cell.volts 2.5V
+    expect current d 62mA..70mA from 50ms to 90ms
+    at 100ms set cell.volts 3.8V
+    expect volts PROG 0.99V..1.01V from 120ms to 190ms
+    expect current d 390mA..410mA from 120ms to 190ms
+    at 200ms set cell.volts 4.17V
+    expect current d 0.22A..0.26A from 220ms to 390ms
+    expect volts CHRG ..0.1V from 10ms to 390ms
+    // Full: 20 uA are left at CHRG, 0.2 V in 10 kohm. And again when 0.15 V are lost.
+    at 400ms set cell.volts 4.197V
+    expect current d ..1mA from 420ms to 490ms
+    expect volts CHRG 4.77V..4.83V from 420ms to 490ms
+    at 500ms set cell.volts 4.1V
+    expect current d ..1mA from 520ms to 590ms
+    at 600ms set cell.volts 4.0V
+    expect volts CHRG ..0.1V from 620ms
+}
+
+// 514 mA are set. With 1.65 V over it and 125 C/W the 120 C are reached at 95 / 1.65 / 125 = 0.46 A: the maker's board gives
+// 450 mA "because of heat". Near the end of the charge it stays cool.
+scenario hot for 300ms {
+    set flat.volts 3.3V
+    expect current h 0.44A..0.48A from 50ms to 140ms
+    at 150ms set flat.volts 3.9V
+    expect current h 0.505A..0.525A from 200ms
+}
+
+// The input comes slowly, sags, and goes: nothing flows back out of the cell, and CHRG is let go.
+scenario supply for 500ms {
+    set bench.volts 0V
+    at 10ms set bench.volts 5V over 100ms
+    expect volts PROG ..25mV to 70ms
+    expect volts PROG 0.99V..1.01V from 130ms to 190ms
+    at 200ms set bench.volts 3.72V
+    expect volts PROG ..25mV from 210ms to 290ms
+    expect volts CHRG 3.7V.. from 220ms to 290ms
+    at 300ms set bench.volts 5V
+    expect volts PROG 0.99V..1.01V from 320ms to 390ms
+    at 400ms set bench.volts 0V
+    expect volts VIN ..0.1V from 450ms
+    expect volts BAT 3.69V..3.71V from 450ms
+}
+
+// Pulled out in the middle of the charge, and plugged in again.
+scenario pulled for 1200ms {
+    set cell.volts 3.7V
+    at 100ms set bench.connected 0
+    expect volts VIN ..0.8V from 900ms to 1000ms
+    at 1000ms set bench.connected 1
+    expect volts PROG 0.99V..1.01V from 1050ms
+}

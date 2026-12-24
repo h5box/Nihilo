@@ -1,0 +1,10 @@
+# IP5306 V1.10, 2016
+part,what,pin,low,high,page
+Ip5306,absolute,VIN,-0.3V,5.5V,4
+Ip5306,operating,VIN,4.75V,5.5V,4
+Ip5306,operating,BAT,3V,4.4V,5
+Ip5306,amps,,,2.1A,5
+Ip5306,theta-ja,,,40C/W,4
+Ip5306,junction,,-40C,150C,4
+Ip5306,ambient,,0C,70C,4
+Ip5306,esd-hbm,,,4kV,4

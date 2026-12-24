@@ -23,7 +23,7 @@ pub fn listing(objdump: &str, elf: &Path) -> Listing {
     Listing(found)
 }
 
-/// The lines of a cache by the rule of its sets, each with the last used at the end.
+/// The lines of a cache by the rule of its sets, each with the one at the front that goes first.
 struct Lines {
     shape: MemoryCache,
     sets: Vec<Vec<u32>>,
@@ -40,10 +40,16 @@ impl Lines {
             let count = self.sets.len();
             let set = &mut self.sets[line as usize % count];
             match set.iter().position(|l| *l == line) {
-                Some(i) => drop(set.remove(i)),
-                None => missing += 1,
+                Some(_) if self.shape.oldest => {}
+                Some(i) => {
+                    set.remove(i);
+                    set.push(line);
+                }
+                None => {
+                    missing += 1;
+                    set.push(line);
+                }
             }
-            set.push(line);
             if set.len() > self.shape.ways as usize {
                 set.remove(0);
             }
@@ -73,12 +79,15 @@ const REGISTERS: [&str; 32] = [
 ];
 
 impl Ran {
+    fn register(&self, name: &str) -> u32 {
+        self.registers[REGISTERS.iter().position(|r| *r == name).unwrap()]
+    }
     /// The address in operands such as `a5, -0x4(a4)`.
     fn address(&self, operands: &str) -> u32 {
         let (by, base) = operands.rsplit(' ').next().and_then(|o| o.trim_end_matches(')').split_once('(')).expect("a load has an address");
         let (digits, minus) = (by.trim_start_matches('-'), by.starts_with('-'));
         let by = digits.strip_prefix("0x").map_or_else(|| digits.parse(), |d| u32::from_str_radix(d, 16)).unwrap();
-        let base = self.registers[REGISTERS.iter().position(|r| *r == base).unwrap()];
+        let base = self.register(base);
         if minus { base.wrapping_sub(by) } else { base.wrapping_add(by) }
     }
 }
@@ -124,12 +133,21 @@ pub fn cycles(listing: &Listing, trace: &[Ran], wait: u64, caches: Option<&Cache
                 };
             }
         }
+        let store = [("sb", 1), ("sh", 2), ("sw", 4), ("c.sw", 4), ("c.swsp", 4)];
+        if let Some((_, bytes)) = LOADS.iter().chain(&store).find(|(access, _)| takes.unaligned > 0 && *access == name) {
+            total += if ran.address(operands) % 4 + bytes > 4 { u64::from(takes.unaligned) } else { 0 };
+        }
         if name == "ecall" {
             calls.push(total);
         }
         let taken = BRANCHES.contains(&name) && trace.get(i + 1).map(|next| next.at) != Some(at + length);
         let jumps = JUMPS.contains(&name);
         total += if *length == 4 { wait } else { 0 } + if taken || jumps { wait } else { 0 };
+        if taken || jumps {
+            let to = trace.get(i + 1).map_or(0, |next| next.at);
+            let whole = to.is_multiple_of(4) || listing.0.get(&to).is_none_or(|(length, ..)| *length == 2);
+            total += if whole { 0 } else { takes.across.into() };
+        }
         total += u64::from(match name {
             _ if taken => takes.branch,
             _ if jumps => takes.jump,
@@ -141,6 +159,11 @@ pub fn cycles(listing: &Listing, trace: &[Ran], wait: u64, caches: Option<&Cache
                 takes.load + if into != "zero" && next.contains(&into) { takes.load_use } else { 0 }
             }
             "mulh" | "mulhsu" | "mulhu" => takes.multiply_high,
+            "div" | "rem" | "divu" | "remu" if takes.divisor_zeros > 0 => {
+                let divisor = ran.register(operands.rsplit(' ').next().unwrap());
+                let amount = if name.ends_with('u') { divisor } else { (divisor as i32).unsigned_abs() };
+                takes.divide + takes.divisor_zeros * amount.leading_zeros() as u8
+            }
             "div" | "divu" | "rem" | "remu" => takes.divide,
             _ => 1,
         });

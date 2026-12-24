@@ -53,6 +53,15 @@ impl Shown {
     }
 }
 
+/// The most that goes from a net through a part: what its pins are made for (`max`), and what the
+/// runs have shown if they tell of this net.
+pub fn takes(d: &Design, most: &[Most], net: NetId, part: PartId) -> f64 {
+    let pins = d.def(part).pins.iter().zip(&d.parts[part].pins).filter(|(_, n)| **n == Some(net));
+    let made_for = pins.map(|(pin, _)| pin.max_amps.unwrap_or(f64::INFINITY)).sum::<f64>();
+    let shown = || most.iter().find(|m| (m.net, m.part) == (net, part)).map_or(0.0, |m| m.amps);
+    if most.iter().any(|m| m.net == net) { made_for.min(shown()) } else { made_for }
+}
+
 /// What a track of this width carries for good. A current of a second counts as the smaller one that
 /// asks for as much copper.
 fn amps(d: &Design, width_mm: f64) -> f64 {
@@ -62,4 +71,30 @@ fn amps(d: &Design, width_mm: f64) -> f64 {
     // they are.
     let steps = (exact / digit - 1e-3).ceil();
     if digit < 1.0 { steps / (1.0 / digit).round() } else { steps * digit }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_lang::{Project, compile};
+
+    #[test]
+    fn a_part_takes_what_it_is_made_for_and_what_was_seen() {
+        let mut project = Project::detached();
+        let source = "use passive\ndevice Two { net GND ground\n net A\n A -- a: Res(1k) -- GND\n A -- b: Res(1k) -- GND\n\
+                      board { size 30mm x 30mm; test-points none } }";
+        project.overlay.insert("hw/main.nhl".into(), source.into());
+        let mut d = compile(&project).design.unwrap();
+        let [a, b] = ["a", "b"].map(|p| d.part_by_path(p).unwrap());
+        let net = d.net_by_name("A").unwrap();
+        assert_eq!(takes(&d, &[], net, a), f64::INFINITY);
+        let def = d.parts[a].def;
+        d.defs[def].pins.iter_mut().for_each(|p| p.max_amps = Some(3.0));
+        assert_eq!(takes(&d, &[], net, a), 3.0);
+        // Of what the runs tell of this net, a part that they do not name takes nothing.
+        let most = |amps| [Most { net, part: a, amps }];
+        assert_eq!([2.0, 5.0].map(|x| takes(&d, &most(x), net, a)), [2.0, 3.0]);
+        assert_eq!(takes(&d, &most(2.0), net, b), 0.0);
+        assert_eq!(takes(&d, &most(2.0), d.ground, b), 3.0);
+    }
 }
