@@ -1019,5 +1019,5 @@ pub fn lower(core: Core, insn: &Insn, length: u32, at: u32, state: u8) -> Inst {
     }
     let (class, table) = l.one(insn);
     let context = if let Insn::It { state } = insn { *state } else { advanced(state) };
-    Inst { length, class, ops: l.ops, context, table }
+    Inst { length, class, ops: l.ops, context, table, across: 0 }
 }

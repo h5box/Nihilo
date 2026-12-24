@@ -95,6 +95,7 @@ pub const C3: CoreCycles = CoreCycles {
     divide: 3,
     divisor_zeros: 1,
     unaligned: 1,
+    across: 1,
     csr: 4,
 };
 /// Each number another one.
@@ -110,6 +111,7 @@ pub const ODD: CoreCycles = CoreCycles {
     divide: 2,
     divisor_zeros: 1,
     unaligned: 5,
+    across: 6,
     csr: 8,
 };
 
@@ -245,9 +247,15 @@ pub fn simulator_for(mcu: &McuInfo, f: &Firmware, defines: &[&str]) -> PathBuf {
 /// The same bytes for QEMU: the image as one segment, and empty RAM.
 pub fn for_qemu(isa: &str, f: &Firmware) -> PathBuf {
     let dir = cc().directory([("image.bin", &f.image)]).unwrap();
-    let wrapped = dir.join("wrapped.elf");
+    // Not in there: whoever asks for that directory next throws out what does not belong to it.
+    let beside = Path::new(env!("CARGO_TARGET_TMPDIR")).join("for-qemu");
+    std::fs::create_dir_all(&beside).unwrap();
+    let wrapped = beside.join(dir.file_name().unwrap()).with_extension("elf");
     if !wrapped.is_file() {
-        let source = dir.join("wrapped.s");
+        // Another test may want the same one now: it must not find half of it.
+        static NUMBER: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let own = format!("{}-{}", std::process::id(), NUMBER.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+        let (source, made) = (beside.join(format!("{own}.s")), beside.join(format!("{own}.elf")));
         let text = format!(
             ".text\n.globl _start\n.equ _start, {entry}\n.incbin \"{}\"\n.section .ram, \"awx\"\n.zero 0x8000\n",
             dir.join("image.bin").display(),
@@ -257,8 +265,9 @@ pub fn for_qemu(isa: &str, f: &Firmware) -> PathBuf {
         let mut flags = target(isa);
         let addresses = "-fuse-ld=lld -Wl,--section-start=.text=0x10000 -Wl,--section-start=.ram=0x20000000 -Wl,-z,separate-code";
         flags.extend(addresses.split(' ').map(String::from));
-        flags.extend([source.to_str().unwrap().to_string(), "-o".into(), wrapped.to_str().unwrap().into()]);
+        flags.extend([source.to_str().unwrap().to_string(), "-o".into(), made.to_str().unwrap().into()]);
         run(&clang(), &flags.iter().map(String::as_str).collect::<Vec<_>>());
+        std::fs::rename(made, &wrapped).unwrap();
     }
     wrapped
 }

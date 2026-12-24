@@ -1049,10 +1049,10 @@ recently makes room for a new one; `oldest-first` behind the numbers says that i
 program reads from the flash both go through it, unless `data-cache 256B line 32 ways 8` names another one
 for what is read. The model of the chip then says what a line costs that is not there (`nh_core_cache()`
 and `nh_core_data_cache()` in `nh_cpu.h`). `cycles load 1 load-use 1 store 1 unit-load 4 unit-store 5 jump 2 branch 3 multiply-high 5
-divide 3 divisor-zeros 1 unaligned 1 csr 4` says what the instructions of a RISC-V core take, measured on the chip or from its manual: `load` and
+divide 3 divisor-zeros 1 unaligned 1 across 1 csr 4` says what the instructions of a RISC-V core take, measured on the chip or from its manual: `load` and
 `store` in RAM, `unit-load` and `unit-store` at a register of the chip, `load-use` on top of a load if the next
 instruction needs what was read, `divisor-zeros` on top of a division for every zero bit in front of the first one of
-the divisor (without its sign), `unaligned` on top of a load or store in memory that reaches into a second word, `branch` for one that is taken, `csr` for a register of the core that the
+the divisor (without its sign), `unaligned` on top of a load or store in memory that reaches into a second word, `across` on top of a jump, a taken branch or a return to an instruction of 4 bytes that begins in the middle of a word, `branch` for one that is taken, `csr` for a register of the core that the
 standard names. What is not said there takes 2 cycles if it is a load or store, 3 if it is a jump or a taken
 branch, and 1 otherwise; so do all instructions without `cycles`. Without `unaligned` an access at an address
 that is no multiple of its bytes raises an exception. `rewritable 8KiB`
