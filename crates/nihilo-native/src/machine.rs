@@ -5,9 +5,11 @@
 //! what gets lost in the ground wires of a cable is taken from its supply wires instead, so the voltage
 //! that a unit sees is right, and the shift between two grounds is not there.
 
-use crate::build::{Image, build_with};
+use crate::body::{Driven, Motion, Moves};
+use crate::build::{Image, build_driven};
 use crate::firmware::{Firmware, build_firmware};
-use crate::run::run_scenario;
+use crate::number::Numbers;
+use crate::run::run_moving;
 use crate::session::{RunOptions, Session, SessionOptions};
 use nihilo_ir::machine::{Cable, CableId, Machine, MachineAction, MachineExpectation, MachineScenario, UnitId, Wire};
 use nihilo_ir::{
@@ -16,6 +18,7 @@ use nihilo_ir::{
     Scenario, SearchSpace, SimReport, Sourcing, Step, StimulusDef, Unit,
 };
 use nihilo_lang::{Project, Registry};
+use nihilo_motion::machine::{Moving, rotor};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -40,12 +43,17 @@ pub struct Played {
     pub report: SimReport,
     /// For each expectation of the scenario; `None` for what is about joints and temperatures.
     pub checks: Vec<Option<CheckResult>>,
+    /// What the link of each joint did; [`Moving::joints`] says which it is.
+    pub motion: Motion,
 }
 
 /// A [`Whole`] that is ready to run.
 pub struct Stand {
     pub whole: Whole,
+    pub moving: Moving,
     pub image: Image,
+    /// What could be better about the machine.
+    pub notes: Diags,
 }
 
 /// The insulation of a wire, mm: UL 1007, and with it how far two that lie side by side are apart.
@@ -370,6 +378,22 @@ impl Whole {
         })
     }
 
+    /// The link and the pin of each drive.
+    fn shafts(&self, moving: &Moving) -> Result<Vec<(usize, PinRef)>, Diag> {
+        let numbers = Numbers::of(&self.design);
+        let (mut out, mut used) = (Vec::new(), BTreeSet::new());
+        for (j, link) in self.machine.joints.iter().zip(&moving.joints) {
+            let Some(drive) = &j.drive else { continue };
+            let pin = PinRef { part: self.there(drive.unit, drive.part)?, pin: drive.pin };
+            if !used.insert(numbers.net(pin)) {
+                let text = format!("the shaft of {} moves two joints", self.machine.part_name(drive.unit, drive.part));
+                return Err(wrong(text).at_opt(j.origin.as_ref()).about(&j.name));
+            }
+            out.push((*link, pin));
+        }
+        Ok(out)
+    }
+
     fn there(&self, unit: UnitId, part: PartId) -> Result<PartId, Diag> {
         self.parts[unit][part].ok_or_else(|| wrong(format!("`{}` is not in the machine", self.machine.part_name(unit, part))))
     }
@@ -468,8 +492,11 @@ impl Stand {
     pub fn build(m: &Machine, root: &Path, projects: &[&Project]) -> Result<Stand, Diags> {
         let whole = Whole::of(m, root, projects)?;
         let firmware = whole.firmware(projects)?;
-        let image = build_with(&whole.project, &whole.design, &firmware)?;
-        Ok(Stand { whole, image })
+        let (moving, notes) = Moving::new(m, |d| rotor(m, d));
+        let shafts = whole.shafts(&moving)?;
+        let driven = Driven { bodies: moving.bodies.clone(), shafts };
+        let image = build_driven(&whole.project, &whole.design, &firmware, Some(&driven))?;
+        Ok(Stand { whole, moving, image, notes })
     }
 
     /// Everything is off and stands still. The session is that of [`Whole::design`].
@@ -479,10 +506,23 @@ impl Stand {
 
     /// Plays a scenario to its end.
     pub fn play(&self, s: &mut Session, sc: &MachineScenario, o: &RunOptions) -> Result<Played, Diag> {
-        let report = run_scenario(s, &self.whole.design, &self.whole.scenario(sc)?, o)?;
+        let report = run_moving(s, &self.whole.design, &self.whole.scenario(sc)?, o, &self.moves(sc))?;
+        let motion = self.motion(s)?;
         let mut told = report.checks.iter().cloned();
         let of_unit = |e: &nihilo_ir::machine::MachineExpect| matches!(e.check, MachineExpectation::Unit { .. });
         let checks = sc.expects.iter().map(|e| if of_unit(e) { told.next() } else { None }).collect();
-        Ok(Played { report, checks })
+        Ok(Played { report, checks, motion })
+    }
+
+    /// How everything moved since the scenario began.
+    pub fn motion(&self, s: &mut Session) -> Result<Motion, Diag> {
+        s.motion(self.moving.bodies.links.len())
+    }
+
+    /// Where joints stand at the beginning of a scenario, and what it does to them, for [`Session::begin_moving`].
+    pub fn moves(&self, sc: &MachineScenario) -> Moves {
+        let moves = |l: &usize| self.moving.bodies.links[*l].joint.axis().is_some();
+        let pose = self.moving.start(sc).into_iter().enumerate().filter(|(l, _)| moves(l)).collect();
+        Moves { pose, acts: self.moving.acts(sc) }
     }
 }

@@ -156,6 +156,7 @@ void nh_lay_out(void) {
     nh_at.trains = take(&end, NH_TRAINS, sizeof(nh_train));
     nh_at.shafts = take(&end, (size_t)nh_board.nets, sizeof(nh_shaft));
     nh_at.turners = take(&end, (size_t)nh_board.pins, sizeof(nh_turner));
+    nh_at.bodies = take(&end, 1, nh_moves ? nh_moves->size() : 0);
     nh_at.circuit = take(&end, 1, nh_circuit_size());
     nh_at.states = need(calloc((size_t)nh_board.parts + 1, sizeof(size_t)));
     for (int part = 0; part < nh_board.parts; part++) {
@@ -751,11 +752,12 @@ HOT outcome circuit_due(nh_device *d, nh_circuit *circuit) {
 
 /* One thing that is due. False if it is one too many. */
 static bool handled(nh_device *d, nh_due due) {
-    static void (*const others[NH_DUES])(nh_device *) = {[NH_CLOSE] = nh_check_close,
-                                                         [NH_STORY] = nh_story_due,
-                                                         [NH_TALK] = nh_talk_due,
-                                                         [NH_WAKE] = wake,
-                                                         [NH_OPEN] = nh_check_open};
+    void (*const others[NH_DUES])(nh_device *) = {[NH_CLOSE] = nh_check_close,
+                                                  [NH_STORY] = nh_story_due,
+                                                  [NH_TALK] = nh_talk_due,
+                                                  [NH_WAKE] = wake,
+                                                  [NH_BODIES] = nh_moves ? nh_moves->due : NULL,
+                                                  [NH_OPEN] = nh_check_open};
     if (!goes_on(d, due, d->due[due])) {
         return false;
     }
@@ -990,6 +992,9 @@ void nh_start(nh_device *d, const nh_setup *s) {
     }
     nh_talk_start(d);
     nh_shaft_start(d);
+    if (nh_moves) {
+        nh_moves->start(d);
+    }
     nh_enter(-1, "the circuit");
     d->exact = s->fidelity == NH_EXACT;
     nh_circuit_start(nh_circuit_at(d), s->fidelity, params, s->ambient);

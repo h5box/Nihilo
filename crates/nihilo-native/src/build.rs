@@ -1,6 +1,7 @@
 //! From a design to an executable.
 
 use crate::board::{self, Model};
+use crate::body::{self, Driven};
 use crate::cc::{Cc, HOST_FLAGS, Key};
 use crate::firmware::Firmware;
 use crate::{HEADERS, aot, circuit};
@@ -45,12 +46,22 @@ pub fn build(p: &Project, d: &Design) -> Result<Image, Diags> {
 /// changed together. Dangling nets and unpowered parts are fine here, and only
 /// the board object is new.
 pub fn build_with(p: &Project, d: &Design, firmware: &[Firmware]) -> Result<Image, Diags> {
+    build_driven(p, d, firmware, None)
+}
+
+/// With bodies that the shafts on `d` move.
+pub(crate) fn build_driven(p: &Project, d: &Design, firmware: &[Firmware], bodies: Option<&Driven>) -> Result<Image, Diags> {
+    let bodies = bodies.map(|b| b.source(d));
+    assemble(p, d, &Pieces { circuit_files: circuit::FILES, circuit: circuit::source(d)?, code: translated(d, firmware)?, bodies })
+}
+
+fn translated(d: &Design, firmware: &[Firmware]) -> Result<Vec<Option<Code>>, Diags> {
     let code = std::thread::scope(|scope| {
         let of = |chip| firmware.iter().find(|f| f.chip == chip);
         let threads: Vec<_> = d.mcus().map(|chip| of(chip).map(|f| scope.spawn(move || translate(d, f)))).collect();
         threads.into_iter().map(|t| t.map(|t| t.join().expect("a translation does not panic")).transpose()).collect::<Result<_, _>>()
     })?;
-    assemble(p, d, &Pieces { circuit_files: circuit::FILES, circuit: circuit::source(d)?, code })
+    Ok(code)
 }
 
 fn translate(d: &Design, f: &Firmware) -> Result<Code, Diags> {
@@ -70,6 +81,8 @@ pub struct Pieces<'a> {
     pub circuit: String,
     /// For each controller, in the order of the parts, if it is flashed.
     pub code: Vec<Option<Code>>,
+    /// Tables for `rt/body.h`.
+    pub bodies: Option<String>,
 }
 
 /// What a chip is flashed with, translated: C files that define `nh_image`.
@@ -120,7 +133,9 @@ pub fn compiler(p: &Project) -> Result<Cc, Diag> {
 /// Everything an image consists of.
 #[doc(hidden)]
 pub fn units(p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Unit>, Diags> {
-    let runtime: BTreeMap<&str, &str> = [HEADERS, FILES, pieces.circuit_files, aot::FILES].into_iter().flatten().copied().collect();
+    let bodies: Vec<(&str, &str)> = body::headers().collect();
+    let runtime: BTreeMap<&str, &str> =
+        [HEADERS, FILES, pieces.circuit_files, aot::FILES, &bodies].into_iter().flatten().copied().collect();
     let rt = cc.directory(&runtime)?;
     let flags: Vec<String> = HOST_FLAGS.iter().map(|f| f.to_string()).chain([format!("-I{}", rt.display())]).collect();
     let mut units: Vec<Unit> = Vec::new();
@@ -134,6 +149,15 @@ pub fn units(p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Un
     }
     let own = cc.directory([("board.c", board::source(d)?), ("wires.c", pieces.circuit.clone())])?;
     units.extend(["board.c", "wires.c"].map(|name| (own.join(name), flags.clone())));
+    if let Some(tables) = &pieces.bodies {
+        // Beside the runtime, whose objects are the same without them.
+        let mut files: Vec<(&str, &str)> = body::files().collect();
+        files.push(("tables.c", tables));
+        let dir = cc.directory(files.iter().copied())?;
+        let here: Vec<String> = flags.iter().cloned().chain([format!("-I{}", dir.display())]).collect();
+        let compiled = files.iter().map(|(name, _)| name).filter(|name| name.ends_with(".c"));
+        units.extend(compiled.map(|name| (dir.join(name), here.clone())));
+    }
     let mut images: Vec<&Code> = Vec::new();
     for code in pieces.code.iter().flatten() {
         // Two that are flashed with the same have one in common.
@@ -148,7 +172,7 @@ pub fn units(p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Un
         units.extend(files.iter().filter(|(name, _)| name.ends_with(".c")).map(|(name, _)| (dir.join(name), flags.clone())));
         images.push(code);
     }
-    let dir = cc.directory([("program.c", program(&images, &pieces.code))])?;
+    let dir = cc.directory([("program.c", program(&images, &pieces.code, pieces.bodies.is_some()))])?;
     units.push((dir.join("program.c"), flags));
     Ok(units)
 }
@@ -168,9 +192,9 @@ fn numbered(text: &str, number: usize) -> String {
     names + &text.replace("nh_image_code_", &format!("nh_image{number}_code_"))
 }
 
-/// Neither the board nor the code changes when the other does, so this stands
+/// Neither the board, the code nor the bodies change when another does, so this stands
 /// between them.
-fn program(images: &[&Code], chips: &[Option<Code>]) -> String {
+fn program(images: &[&Code], chips: &[Option<Code>], bodies: bool) -> String {
     let name = |i: usize| if i == 0 { "nh_image".to_string() } else { format!("nh_image{i}") };
     let others: String = (1..images.len()).map(|i| format!("extern const nh_firmware {};\n", name(i))).collect();
     let row = |chip: &Option<Code>| {
@@ -178,7 +202,9 @@ fn program(images: &[&Code], chips: &[Option<Code>]) -> String {
         image.map_or("    {0, 0},\n".to_string(), |(name, bytes)| format!("    {{&{name}, {bytes}}},\n"))
     };
     let rows: String = chips.iter().map(row).collect();
-    format!("#include \"board.h\"\n\n{others}const nh_program nh_programs[] = {{\n{rows}    {{0, 0}},\n}};\n")
+    let bodies = if bodies { "&nh_body" } else { "NULL" };
+    let programs = format!("{others}const nh_program nh_programs[] = {{\n{rows}    {{0, 0}},\n}};\n");
+    format!("#include \"core.h\"\n\n{programs}const nh_mover *const nh_moves = {bodies};\n")
 }
 
 /// A model sees the files of the package it lies in and the names of its part type.
