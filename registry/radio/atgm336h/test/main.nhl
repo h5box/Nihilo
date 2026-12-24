@@ -1,0 +1,70 @@
+// A receiver without an antenna, read by a small processor.
+use mcu/ch32v003
+use radio/atgm336h
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    t: Atgm336h
+    t.VCC -- V3
+    t.VBAT -- V3
+    t.GND -- GND
+    t.GND2 -- GND
+    t.GND3 -- GND
+    t.RF_IN -- coax: TestPoint
+    t.VCC_RF -- feed: TestPoint
+    // Nothing is sent to it.
+    t.RXD -- V3
+    t.TXD -- mcu.uart(serial).rx
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(9600baud)
+        term.GND -- GND
+        term.RX -- j.P2
+    }
+    board {
+        size 55mm x 40mm
+        place usb.j edge bottom
+        place j edge right
+        place t away usb.ldo 12mm
+        place dtx near j.P2 within 6mm
+    }
+    limits { quantity 100 }
+}
+
+// First without a view of the sky, then two seconds under it, then below a roof again.
+scenario finds-itself for 6.5s {
+    at 0s set t.sky 0
+    at 0s set t.first-fix 1.5s
+    at 0s set t.latitude -33.9
+    at 0s set t.longitude 151.2
+    expect term "ready" by 1s
+    at 1.5s set t.sky 1
+    expect term "south" from 2.5s to 5s
+    at 5s set t.sky 0
+    expect term "lost" from 5s to 6.5s
+}

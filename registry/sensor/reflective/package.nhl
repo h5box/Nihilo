@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "Light barrier that looks at what is in front of it: TCRT5000L"
+
+part Tcrt5000l {
+    class sensor
+    brief "Vishay TCRT5000L, infrared emitter and phototransistor side by side, for 0.2 mm to 15 mm, leads of 15 mm"
+    // The datasheet has no numbers for its leads, only their names, seen from above: C and A, below them E and K.
+    pin C C passive
+    pin E E passive
+    pin A A passive
+    pin K K passive
+
+    stimulus reflect 0 0..1 bench 0..1 "light that comes back: 1 is the mirror of the datasheet, 0 nothing there"
+    stimulus distance 5mm 0.2mm..50mm bench 0.2mm..50mm "from the top of the sensor to what is in front of it"
+    stimulus temperature 25C -25C..85C "of the sensor"
+    // Page 2: 0.5 mA to 2.1 mA where 1 mA is typical.
+    stimulus gain 1 0.5..2.1 bench 0.5..2.1 "current of this very piece, 1 is the typical one"
+    // Figure 4 below 10 mA and the 1.25 V at 60 mA of the table. The collector needs 0.3 V (figure 7).
+    model {
+        diode led A K is 3.97e-17A n 1.27 rs 1.8ohm cj 17pF
+        load detector C E amps 10nA volts_min 0.3V
+    }
+    behavior "tcrt5000.c" { symbol tcrt5000_model }
+    rating { watts 200mW; junction -25C..100C; ambient -25C..85C }
+    source {
+        maker "Vishay"; mpn "TCRT5000L"; lcsc "C24085"
+        cpl 0deg; look-for "the peg beside E must lie on its hole, and the lenses must look up"
+        price 1.3713USD; price 1.151USD from 10; price 0.952USD from 50
+        price 0.8156USD from 100; price 0.7547USD from 450; price 0.7268USD from 900
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/219beec426f54c0592ef72355728eea4.pdf"
+    }
+    // Page 5: holes of 1 mm for the leads and one peg, two of 2.5 mm for the clips.
+    footprint "TCRT5000L" {
+        pad C tht circle 1.8mm x 1.8mm at -2.75mm 1.27mm drill 1mm
+        pad A tht circle 1.8mm x 1.8mm at 2.75mm 1.27mm drill 1mm
+        pad E tht circle 1.8mm x 1.8mm at -2.75mm -1.27mm drill 1mm
+        pad K tht circle 1.8mm x 1.8mm at 2.75mm -1.27mm drill 1mm
+        hole 2.5mm at 0mm 1.9mm
+        hole 2.5mm at 0mm -1.9mm
+        hole 1mm at -4.65mm -2.45mm
+    }
+    body 10.2mm x 5.8mm x 7mm leads 15mm color "#202020"
+}

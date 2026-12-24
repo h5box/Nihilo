@@ -171,8 +171,12 @@ fn leads_to(d: &Design, plan: &TestPlan, net: NetId) -> Vec<String> {
         out.extend((s.tx == net).then(|| "RX of the serial adapter".into()));
         out.extend((s.rx == Some(net)).then(|| "TX of the serial adapter".into()));
     }
-    if actions().any(|a| matches!(a, TestAction::Flash { net: n, .. } if *n == net)) {
-        out.push("the tool that writes the firmware".into());
+    for a in actions() {
+        if let TestAction::Flash { net: data, clock, .. } = a {
+            let two = if clock.is_some() { "SWDIO of " } else { "" };
+            out.extend((*data == net).then(|| format!("{two}the tool that writes the firmware")));
+            out.extend((*clock == Some(net)).then(|| "SWCLK of the tool that writes the firmware".into()));
+        }
     }
     if out.is_empty() {
         out.push("the meter, when the script asks for it".into());
@@ -211,7 +215,7 @@ mod tests {
             steps: vec![
                 step(TestAction::Power { net: nets[1], volts: 5.0, limit_amps: 0.2 }),
                 step(TestAction::MeasureVolts { net: nets[2], min: 3.2, max: 3.4 }),
-                step(TestAction::Flash { net: program, image: "sentinel.bin".into(), sha256: String::new() }),
+                step(TestAction::Flash { net: program, clock: None, image: "sentinel.bin".into(), sha256: String::new() }),
             ],
             ..TestPlan::default()
         };

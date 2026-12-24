@@ -2,6 +2,7 @@
 #   CS1237: page 9.
 #   Pin 14 of the NAU7802 only pulls down, says its table; pin 16 is the output of the regulator, or
 #   an input when that is off.
+#   HX711: page 2; the names of the inputs are those of the drawing, the table has INA- for INNA.
 part,pad,name,kind
 Nau7802,1,REFP,analog
 Nau7802,2,VIN1N,analog
@@ -27,3 +28,19 @@ Cs1237,5,SCLK,input
 Cs1237,6,DRDY/DOUT,bidir
 Cs1237,7,VDD,power-in
 Cs1237,8,REFOUT,analog
+Hx711,1,VSUP,power-in
+Hx711,2,BASE,analog
+Hx711,3,AVDD,power-in
+Hx711,4,VFB,analog
+Hx711,5,AGND,ground
+Hx711,6,VBG,analog
+Hx711,7,INNA,analog
+Hx711,8,INPA,analog
+Hx711,9,INNB,analog
+Hx711,10,INPB,analog
+Hx711,11,PD_SCK,input
+Hx711,12,DOUT,output
+Hx711,13,XO,analog
+Hx711,14,XI,input
+Hx711,15,RATE,input
+Hx711,16,DVDD,power-in

@@ -1,0 +1,82 @@
+// A clock is told to live on a cell, set shortly before a new year, rings at midnight, notes when a door opens
+// while the board has no power, and goes on. A second one has no cell.
+use passive
+use mcu/ch32v003
+use clock/rv3028
+use world/bench-supply
+use world/terminal
+
+device Rv3028Test {
+    net V3V3 3.3V
+    net VCELL 3V
+    net GND ground
+    net INT
+    net WAVE
+    net DOOR 3V
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    u: Rv3028
+    u.VDD -- V3V3
+    u.VBACKUP -- VCELL
+    u.VSS -- GND
+    mcu.i2c(bus) -- u.i2c
+    u.SDA -- rd: Res(2.2k) -- V3V3
+    u.SCL -- rc: Res(2.2k) -- V3V3
+    u.INT -- INT -- ri: Res(10k) -- V3V3
+    mcu.in(bell) -- INT
+    u.CLKOUT -- WAVE
+    mcu.in(wave) -- WAVE
+    u.EVI -- DOOR -- re: Res(100k) -- GND
+
+    // Without a cell.
+    v: Rv3028
+    v.VDD -- V3V3
+    v.VBACKUP -- GND
+    v.VSS -- GND
+    v.SDA -- rs: Res(2.2k) -- V3V3
+    v.SCL -- rt: Res(2.2k) -- V3V3
+    v.INT -- t1: TestPoint
+    v.CLKOUT -- t2: TestPoint
+    v.EVI -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        cell: BenchSupply
+        cell.P -- VCELL
+        cell.N -- GND
+        door: BenchSupply
+        door.P -- DOOR
+        door.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario newyear for 9s {
+    at 0s { set supply.volts 3.3V; set cell.volts 3V; set door.volts 0V }
+    expect term "never set" from 200ms to 300ms
+    expect term "2027-01-01 00:00:00 1798761600" by 2.6s
+    expect term "alarm" by 2.6s
+    // The settings hold beyond midnight, when the clock has read its EEPROM again.
+    expect frequency WAVE 1023Hz..1025Hz from 3s to 3.9s
+    at 4s { set term.connected 0; set supply.volts 0V }
+    at 5.5s { set door.volts 2.9V }
+    expect volts INT -0.1V..0.1V from 4.1s to 6.9s
+    at 7s { set door.volts 0V; set supply.volts 3.3V; set term.connected 1 }
+    // Set to 23:59:58 at about 0.35 s.
+    expect term "event 2027-01-01 00:00:03" by 7.2s
+    expect term "2027-01-01 00:00:04 1798761604" by 7.2s
+    expect term "2027-01-01 00:00:05 1798761605" by 7.6s
+}
+
+scenario forgetful for 3s {
+    at 0s { set supply.volts 3.3V; set cell.volts 0V; set door.volts 0V }
+    expect term "never set" by 300ms
+    at 1s { set term.connected 0; set supply.volts 0V }
+    at 2s { set supply.volts 3.3V; set term.connected 1 }
+    expect term "never set" from 2s to 2.4s
+}

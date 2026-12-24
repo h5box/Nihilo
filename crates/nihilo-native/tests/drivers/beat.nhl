@@ -1,0 +1,19 @@
+//! hal_every, hal_cycles, hal_cycles_hertz
+//! needs HAL_HAS_TIMER
+device Beat {
+    @chip
+    mcu.out(beat) -- load: Res(10k) -- GND
+}
+scenario it for 200ms {
+    @on
+    // 5 kHz, a change of the pin at each
+    expect term "start 0\n" by 20ms
+    expect frequency beat 2.45kHz..2.55kHz from 30ms to 50ms
+    expect term "beats ok\n"
+    // 1 kHz in its place, and none
+    expect frequency beat 490Hz..510Hz from 90ms to 110ms
+    expect term "stopped 0 ok\n"
+    expect term "impossible -5\n"
+    expect term "cycles ok\n"
+    expect term "done"
+}

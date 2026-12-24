@@ -1,0 +1,18 @@
+//! hal_supply_mv, and hal_adc_read when the supply changes
+//! needs HAL_HAS_SUPPLY
+device Supply {
+    @chip
+    net low
+    net high
+    V3V3 -- r1: Res(10k) -- high -- r2: Res(10k) -- low -- r3: Res(10k) -- GND
+    mcu.adc(third) -- low
+    mcu.adc(rest) -- high
+}
+scenario it for 130ms {
+    @on
+    // Thirds of the supply, whatever that is
+    expect term "third ok\nrest ok\nsupply ok" by 40ms
+    at 50ms set supply.volts 3.0V
+    expect term "third ok\nrest ok\nsupply ok" from 60ms
+    expect term "done"
+}

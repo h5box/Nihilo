@@ -1,0 +1,84 @@
+// Two ends and a node between them at 1 Mbit/s, each in front of a controller.
+use passive
+use block/rs485
+use world/bench-supply
+use world/bench-touch
+use world/serial-node
+
+device Rs485Test {
+    net V3V3 3.3V
+    net GND ground
+    net BUS_A
+    net BUS_B
+    net TALK
+    net RX
+    a: Rs485End
+    a.v3v3 -- V3V3
+    a.gnd -- GND
+    a.talk -- TALK
+    b: Rs485
+    b.v3v3 -- V3V3
+    b.gnd -- GND
+    c: Rs485End
+    c.v3v3 -- V3V3
+    c.gnd -- GND
+    a.bus -- b.bus
+    a.bus -- c.bus
+    a.node.phy.A -- BUS_A
+    a.node.phy.B -- BUS_B
+    a.node.phy.R -- RX
+    harness {
+        wrong_a: Touch
+        wrong_a.P -- BUS_A
+        wrong_a.N -- GND
+        wrong_b: Touch
+        wrong_b.P -- BUS_B
+        wrong_b.N -- GND
+        s3: BenchSupply
+        s3.P -- V3V3
+        s3.N -- GND
+        // The pin of a controller: open until it is told what to do.
+        t: Touch(100ohm)
+        t.P -- TALK
+        t.N -- GND
+        far: PairNode(1000000baud)
+        far.A -- BUS_A
+        far.B -- BUS_B
+        far.GND -- GND
+        na: SerialNode(1000000baud)
+        na.GND -- GND
+        na.line -- a.line
+        nb: SerialNode(1000000baud)
+        nb.GND -- GND
+        nb.line -- b.line
+        nc: SerialNode(1000000baud)
+        nc.GND -- GND
+        nc.line -- c.line
+    }
+    board { test-points none }
+}
+
+// A wire of the bus lies on the 24 V of the robot for 200 ms while node a talks.
+scenario wire-on-24V-while-talking for 300ms {
+    at 0s { set s3.volts 3.3V; set t.volts 3.3V; set t.touching 1 }
+    at 10ms { set wrong_a.volts 24V; set wrong_a.touching 1 }
+    at 210ms set wrong_a.touching 0
+    at 250ms send na "still here"
+    expect far "still here" by 250.2ms
+}
+// The same while it listens.
+scenario wire-on-24V-while-listening for 300ms {
+    at 0s { set s3.volts 3.3V }
+    at 10ms { set wrong_a.volts 24V; set wrong_a.touching 1 }
+    at 210ms set wrong_a.touching 0
+    at 250ms send far "still here"
+    expect na "still here" by 250.2ms
+}
+// 24 V on one wire and ground on the other: the plug of a supply in the socket of the bus.
+scenario supply-on-the-pair for 300ms {
+    at 0s { set s3.volts 3.3V }
+    at 10ms { set wrong_a.volts 24V; set wrong_a.touching 1; set wrong_b.volts 0V; set wrong_b.touching 1 }
+    at 210ms { set wrong_a.touching 0; set wrong_b.touching 0 }
+    at 250ms send far "still here"
+    expect na "still here" by 250.2ms
+}

@@ -72,7 +72,7 @@ fn every_number_in_its_place() {
     let p = fake::project(DEVICE);
     let d = fake::compile(&p);
     let circuit = fake::circuit(&d).replace("fake_labelled = false", "fake_labelled = true");
-    let image = assemble(&p, &d, &Pieces { circuit_files: fake::CIRCUIT, circuit, code: None }).unwrap();
+    let image = assemble(&p, &d, &Pieces { circuit_files: fake::CIRCUIT, circuit, code: Vec::new(), bodies: None }).unwrap();
     let mut s = alone(&d, &image);
     s.run_until(0.25).unwrap();
     s.begin(&d, &d.scenarios[0], &RunOptions::default()).unwrap();
@@ -113,6 +113,7 @@ fn every_number_in_its_place() {
             clamp_sustained_amps: at(6),
             clamp_coulombs: at(7),
             doubtful: at(8) as u64,
+            held: p.held,
         };
         assert_eq!(*p, expected);
     }
@@ -134,6 +135,7 @@ fn every_number_in_its_place() {
             rise_seconds: at(10),
             fall_seconds: at(11),
             edges: (at(12) + at(13)) as u64,
+            fastest: 0.0,
         };
         assert_eq!(*net, expected);
     }

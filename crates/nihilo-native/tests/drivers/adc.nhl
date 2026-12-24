@@ -1,0 +1,14 @@
+//! hal_adc_read
+device Adc {
+    @chip
+    net low
+    net high
+    V3V3 -- r1: Res(10k) -- high -- r2: Res(10k) -- low -- r3: Res(10k) -- GND
+    mcu.adc(third) -- low
+    mcu.adc(rest) -- high
+}
+scenario it for 60ms {
+    @on
+    // Thirds of the supply
+    expect term "third ok\nrest ok\ndone" by 40ms
+}

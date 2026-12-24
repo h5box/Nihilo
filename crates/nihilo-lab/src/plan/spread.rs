@@ -204,7 +204,7 @@ fn is_given(s: &StimulusDef) -> bool {
 pub fn taken_for_granted(d: &Design) -> Option<Diag> {
     let one = |(part, name): (PartId, &str)| {
         let s = d.def(part).stimuli.iter().find(|s| s.name == name)?;
-        let silent = !d.def(part).is_virtual() && !is_given(s) && s.bench.is_none();
+        let silent = d.def(part).on_board() && !is_given(s) && s.bench.is_none();
         silent.then(|| format!("`{}.{name}` is {}", d.parts[part].path, format_si(s.default.value, s.default.unit)))
     };
     let all: Vec<String> = acted_on(d).into_iter().filter_map(one).collect();

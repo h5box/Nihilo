@@ -398,14 +398,17 @@ static void clock(nh_part *p, chip *c, bool high) {
     take(p, c, c->in);
 }
 
-static void pwm(nh_part *p, void *state, int pin, double hertz_there, double duty) {
-    chip *c = state;
-    (void)duty;
-    if (pin != PIN_CLK)
-        return;
+static void clock_runs(nh_part *p, chip *c, double hertz_there) {
     c->hertz = hertz_there;
     if (hertz_there > 0 && (hertz_there < 0.5e6 || hertz_there > 4.5e6))
         nh_fault(p, "CLK has %.3f MHz: 0.5 MHz to 4.5 MHz are allowed", hertz_there / 1e6);
+}
+
+static bool pwm(nh_part *p, void *state, int pin, const nh_pulses *pulses) {
+    if (pin != PIN_CLK)
+        return false;
+    clock_runs(p, state, pulses->hertz);
+    return true;
 }
 
 /* A clock that comes edge by edge counts once two periods in a row are the same. */
@@ -415,7 +418,7 @@ static void tick(nh_part *p, chip *c) {
     c->rose = now;
     double hertz = c->period ? (double)NH_S / (double)c->period : 0;
     if (before && fabs((double)before * hertz / (double)NH_S - 1) < 0.01 && fabs(hertz - c->hertz) > 0.01 * hertz)
-        pwm(p, c, PIN_CLK, hertz, 0.5);
+        clock_runs(p, c, hertz);
 }
 
 static void edge(nh_part *p, void *state, int pin, bool high) {

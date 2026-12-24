@@ -15,8 +15,8 @@ device Wrong {
     ic.AGND -- GND
     ic.PGND -- GND
     ic.PAD -- GND
-    ic.CPL -- c1: Cap(100nF) -- ic.CPH
-    ic.CP -- c2: Cap(1uF, volts: 16V) -- VM
+    ic.CPL -- c1: Cap(100nF) { near ic.CPH within 5mm } -- ic.CPH
+    ic.CP -- c2: Cap(1uF, volts: 16V) { near ic.CP within 5mm } -- VM
     VM -- c3: Cap(100nF) -- GND
     VM -- c4: Cap(100nF) -- GND
     ic.AVDD -- c5: Cap(4.7uF) -- GND
@@ -33,7 +33,7 @@ device Wrong {
     }
     board {
         test-points none
-        rules { clearance 0.17mm }
+        rules { clearance 0.15mm }
     }
 }
 

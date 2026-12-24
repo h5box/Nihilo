@@ -8,11 +8,14 @@
 //! }
 //! ```
 
+mod assembly;
 mod device;
 mod elab;
+mod family;
 mod gear;
 mod infer;
 mod inspect;
+mod lands;
 mod machine;
 mod netlist;
 pub mod parser;
@@ -24,7 +27,7 @@ mod registry;
 mod scenario;
 mod solid;
 
-pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, brief, describe};
+pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, RowInfo, brief, describe};
 pub use machine::{CompiledMachine, Used, compile_machine};
 pub use project::{
     DeviceSection, FirmwareSection, Found, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, MachineProject, MachineSection, Manifest,
@@ -42,6 +45,8 @@ pub struct Compiled {
     /// The parts that carry load, as the source describes them. `nihilo-solid` makes them.
     pub solids: Vec<nihilo_ir::solid::SolidSpec>,
     pub gears: Vec<nihilo_ir::gear::Cycloid>,
+    /// How the solids go together; each comes after those that are put into it.
+    pub assemblies: Vec<nihilo_ir::assembly::AssemblySpec>,
     /// What the device is called in its source.
     pub device: Option<String>,
     pub diags: Diags,
@@ -58,6 +63,7 @@ pub fn compile(project: &Project) -> Compiled {
     e.run();
     let gears = e.gears();
     let solids = e.solids(&gears);
+    let assemblies = e.assemblies(&solids);
     device::finish_board(&mut e.board, &e.stated, &mut e.diags);
 
     let mut design = None;
@@ -115,5 +121,5 @@ pub fn compile(project: &Project) -> Compiled {
         }
     }
     let device = e.device_name.map(|w| w.text);
-    Compiled { design, solids, gears, device, diags: e.diags, sources: e.sources, lock }
+    Compiled { design, solids, gears, assemblies, device, diags: e.diags, sources: e.sources, lock }
 }

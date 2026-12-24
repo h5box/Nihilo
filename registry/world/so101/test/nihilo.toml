@@ -1,0 +1,3 @@
+[device]
+name = "so101"
+hardware = "main.nhl"

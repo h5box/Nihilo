@@ -1,0 +1,36 @@
+// C003
+// Fed from the 5 V of a board without a battery: the levels of the wire hold from 5.5 V on.
+use passive
+use mcu/ch32v003
+use comms/lin
+use world/bench-supply
+
+device Wrong {
+    net BATTERY 5V
+    net V3V3 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    u: Tja1021t
+    u.VBAT -- BATTERY
+    u.GND -- GND
+    u.WAKE_N -- BATTERY
+    u.SLP_N -- V3V3
+    mcu.uart(lin) -- u.line
+    u.RXD -- r: Res(4.7k) -- V3V3
+    u.LIN -- t1: TestPoint
+    u.INH -- t2: TestPoint
+    harness {
+        s: BenchSupply
+        s.P -- BATTERY
+        s.N -- GND
+        t: BenchSupply
+        t.P -- V3V3
+        t.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s { set s.volts 5V; set t.volts 3.3V }
+}

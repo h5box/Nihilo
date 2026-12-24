@@ -77,6 +77,7 @@ scenario measures for 1.6s {
     expect term "mV=23987 uA=200" by 1.5s
     expect term never "ERR"
     expect term never "ALERT"
+    expect term never "FORGOTTEN"
     expect volts OVER 3.2V..3.4V from 0.25s
 }
 

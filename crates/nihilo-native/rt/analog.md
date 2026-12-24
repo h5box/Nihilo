@@ -152,8 +152,10 @@ At angle 0 the magnets lie along phase u. Current across them, of amplitude `I`,
 
 **dcmotor** `L di/dt = v - R · i - kt · w`, `torque = kt · i`.
 
-A shaft stands still at 0 until `nh_circuit_turn` says how it goes on. While a motor turns, its
-cluster never rests, and a step is at most 1/16 of an electrical turn.
+A shaft stands still at 0 until `nh_circuit_turn` says how it goes on: angle, speed and acceleration, so that
+what is induced has no steps. While a motor turns, its cluster never rests, and a step is at most 1/16 of an
+electrical turn. `nh_circuit_impulse` is the integral of the torque since the last question, by Simpson's rule over
+every step.
 
 ## Pins
 
@@ -240,6 +242,8 @@ How the others learn of a supply net that moves:
 - Closed forms and loads see it in stairs. They are told a voltage 0.9 `band` ahead, and
   the next one when the supply is off by `band` from that. So they are at most `band` off,
   as long on one side as on the other, and charges do not add up to an error.
+  A net at rest through which no current flows to or from that supply, and whose level all its
+  inputs still see in the same way, sleeps on: nothing about it changes (`sleeps_on()`).
 - Solvers follow it in every step. When it takes another way than was foreseen, by more
   than `band`, they are solved again.
 

@@ -1,0 +1,5 @@
+# Hongfa HF49FD, 2024, revision 1.00
+# 5 A at 250 V AC or 30 V DC; the package has no word for two voltages.
+part,what,pin,low,high,page
+Hf49fd05,amps,,,5A,1
+Hf49fd05,ambient,,-40C,85C,1

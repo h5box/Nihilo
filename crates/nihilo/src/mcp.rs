@@ -23,7 +23,8 @@ const LEGACY: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"
 const INSTRUCTIONS: &str = "Nihilo turns a text project into a working device: circuit, board, enclosure and \
 firmware, simulated together and written out for the factory. Read `explain` with what=\"workflow\" first, then \
 what=\"language\". Start an empty directory with `init`, bring parts in with `add`, edit hw/main.nhl and fw/*.c, and \
-run `check` after every edit.";
+run `check` after every edit. Several devices with cables, joints and motors between them are a machine, a project of its \
+own with [machine] in its nihilo.toml: `check`, `sim`, `fab` and `view` take it as a whole.";
 
 const PARSE_ERROR: i32 = -32700;
 const INVALID_REQUEST: i32 = -32600;

@@ -10,29 +10,32 @@
 
 #define AT_LEAST_NS(ns) (((ns) * 80u + 999) / 1000)
 #define PER_US 80u
-#define PER_MS 80000u
 
 static struct {
     uint32_t low, high;
 } i2c;
 #define SDA_HOLD AT_LEAST_NS(400) /* SCL itself takes time to fall, and displays need 300 ns */
 #define AROUND 40                 /* cycles that a clock takes in addition to its phases, or more */
-#define STRETCH_MS 5
+#define STRETCH_US 5000u
 
 static inline void pause(uint32_t since, uint32_t cycles) {
-    while (hal_cycles() - since < cycles) {
+    while (cycles_now() - since < cycles) {
     }
+}
+
+/* The cycles stand still while the core sleeps, so another clock counts here. */
+static int scl_rises_late(hal_i2c bus) {
+    for (uint32_t since = hal_micros(); !hal_pin_read(bus.scl); hal_idle())
+        if (hal_micros() - since > STRETCH_US)
+            return HAL_ETIMEOUT;
+    return HAL_OK;
 }
 
 /* Waits until SCL is up, which a target may delay. */
 static int scl_rises(hal_i2c bus) {
-    for (uint32_t since = hal_cycles(); !hal_pin_read(bus.scl);) {
-        uint32_t waited = hal_cycles() - since;
-        if (waited > STRETCH_MS * PER_MS)
-            return HAL_ETIMEOUT;
-        if (waited > 50 * PER_US)
-            hal_idle();
-    }
+    for (uint32_t since = cycles_now(); !hal_pin_read(bus.scl);)
+        if (cycles_now() - since > 50 * PER_US)
+            return scl_rises_late(bus);
     return HAL_OK;
 }
 
@@ -41,7 +44,7 @@ static int scl_rises(hal_i2c bus) {
 static int i2c_shift(hal_i2c bus, uint32_t word) {
     const uint32_t scl = BIT(bus.scl), sda = BIT(bus.sda);
     const uint32_t low = i2c.low, high = i2c.high;
-    uint32_t fell = hal_cycles();
+    uint32_t fell = cycles_now();
     word |= 1u << 22; /* nine shifts take this mark to the top */
     do {
         pause(fell, SDA_HOLD);
@@ -49,15 +52,15 @@ static int i2c_shift(hal_i2c bus, uint32_t word) {
             GPIO_OUT_W1TS = sda;
         else
             GPIO_OUT_W1TC = sda;
-        pause(hal_cycles(), low);
+        pause(cycles_now(), low);
         GPIO_OUT_W1TS = scl;
-        for (uint32_t since = hal_cycles(); !(GPIO_IN & scl);)
-            if (__builtin_expect(hal_cycles() - since > 2 * PER_US, 0) && scl_rises(bus))
+        for (uint32_t since = cycles_now(); !(GPIO_IN & scl);)
+            if (__builtin_expect(cycles_now() - since > 2 * PER_US, 0) && scl_rises(bus))
                 return HAL_ETIMEOUT;
-        pause(hal_cycles(), high);
+        pause(cycles_now(), high);
         uint32_t seen = GPIO_IN;
         GPIO_OUT_W1TC = scl;
-        fell = hal_cycles();
+        fell = cycles_now();
         word = word << 1 | ((seen & sda) != 0);
     } while (!(word >> 31));
     return word & 0x1ff;
@@ -82,16 +85,16 @@ static int i2c_get(hal_i2c bus, bool last) {
 static int i2c_stop(hal_i2c bus) {
     for (int clock = 0; clock < 9; clock++) {
         hal_pin_write(bus.scl, false);
-        pause(hal_cycles(), SDA_HOLD);
+        pause(cycles_now(), SDA_HOLD);
         hal_pin_write(bus.sda, false);
-        pause(hal_cycles(), i2c.low);
+        pause(cycles_now(), i2c.low);
         hal_pin_write(bus.scl, true);
         int e = scl_rises(bus);
-        pause(hal_cycles(), i2c.high);
+        pause(cycles_now(), i2c.high);
         hal_pin_write(bus.sda, true);
         if (e)
             return e;
-        pause(hal_cycles(), SDA_HOLD + i2c.low); /* free for a whole low phase before the next START */
+        pause(cycles_now(), SDA_HOLD + i2c.low); /* free for a whole low phase before the next START */
         if (hal_pin_read(bus.sda))
             return HAL_OK;
     }
@@ -106,9 +109,9 @@ static int i2c_start(hal_i2c bus, uint32_t address) {
         e = i2c_stop(bus);
     if (e)
         return e;
-    pause(hal_cycles(), SDA_HOLD + i2c.low);
+    pause(cycles_now(), SDA_HOLD + i2c.low);
     hal_pin_write(bus.sda, false);
-    pause(hal_cycles(), i2c.high);
+    pause(cycles_now(), i2c.high);
     hal_pin_write(bus.scl, false);
     return i2c_put(bus, address);
 }
@@ -169,7 +172,7 @@ int hal_i2c_write_read(hal_i2c bus, uint8_t address, const uint8_t *out, size_t 
         return i2c_end(bus, e);
     /* Another START needs both lines up. This chip has let go of SDA for the last acknowledge,
      * and hal_i2c_read() waits for SCL. */
-    pause(hal_cycles(), SDA_HOLD + i2c.low);
+    pause(cycles_now(), SDA_HOLD + i2c.low);
     if (!hal_pin_read(bus.sda))
         return i2c_end(bus, HAL_EBUS);
     hal_pin_write(bus.scl, true);

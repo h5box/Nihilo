@@ -2,13 +2,15 @@
 //! that ends at a computer ends at a pseudo terminal of this one. Programs of others open it like
 //! the port of a USB adapter.
 
+use nihilo_ir::machine::MachineScenario;
 use nihilo_ir::*;
 use nihilo_lab::Watch;
-use nihilo_native::{Image, RunOptions, Session, SessionOptions};
+use nihilo_native::{Image, RunOptions, Session, SessionOptions, Stand};
 use rustix::fs::{Mode, OFlags, fcntl_getfl, fcntl_setfl, open};
 use rustix::io::{Errno, read, write};
 use rustix::pty::{OpenptFlags, grantpt, openpt, ptsname, unlockpt};
 use rustix::termios::{OptionalActions, tcgetattr, tcsetattr};
+use std::collections::BTreeMap;
 use std::os::fd::OwnedFd;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
@@ -145,11 +147,12 @@ impl Port {
     }
 }
 
-/// A name that is the same the next time: `build/live/term` for the terminal `term`.
+/// A name that is the same the next time: `build/live/term` for the terminal `term`, and `build/live/hub/term`
+/// for that of the unit `hub`.
 fn link(folder: &Path, port: &Port) -> Result<PathBuf, Diag> {
     let at = folder.join(&port.path);
     let cannot = |e: std::io::Error| Diag::error("T001", format!("cannot write {}: {e}", at.display()));
-    std::fs::create_dir_all(folder).map_err(cannot)?;
+    std::fs::create_dir_all(at.parent().unwrap_or(folder)).map_err(cannot)?;
     match std::fs::remove_file(&at) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(cannot(e)),
         _ => std::os::unix::fs::symlink(&port.theirs, &at).map_err(cannot)?,
@@ -157,17 +160,8 @@ fn link(folder: &Path, port: &Port) -> Result<PathBuf, Diag> {
     Ok(at)
 }
 
-/// Runs until it is cancelled, or for so many seconds by the clock. The steps of `sc` happen,
-/// but nothing is expected. `folder` gets a link to each pseudo terminal.
-pub fn live(
-    image: &Image,
-    d: &Design,
-    sc: Option<&Scenario>,
-    fidelity: Fidelity,
-    seconds: Option<f64>,
-    folder: &Path,
-    w: &mut Watch,
-) -> Result<Lived, Diag> {
+/// A device whose clock has begun to run. The steps of `sc` happen, but nothing is expected.
+pub fn device(image: &Image, d: &Design, sc: Option<&Scenario>, fidelity: Fidelity) -> Result<Session, Diag> {
     let still = Scenario {
         name: "live".into(),
         duration: LONGEST,
@@ -185,6 +179,36 @@ pub fn live(
     }
     let mut s = Session::start(image, d, &SessionOptions { fidelity, nodes: 1, chain: None })?;
     s.begin(d, &sc, &RunOptions::default())?;
+    Ok(s)
+}
+
+/// The same for a machine.
+pub fn machine(stand: &Stand, sc: Option<&MachineScenario>, fidelity: Fidelity) -> Result<Session, Diag> {
+    let still = MachineScenario {
+        name: "live".into(),
+        duration: LONGEST,
+        ambient_c: 25.0,
+        pose: BTreeMap::new(),
+        steps: Vec::new(),
+        expects: Vec::new(),
+        origin: None,
+    };
+    let sc = MachineScenario { duration: LONGEST, expects: Vec::new(), ..sc.unwrap_or(&still).clone() };
+    let mut s = stand.start(fidelity)?;
+    s.begin_moving(&stand.whole.design, &stand.whole.scenario(&sc)?, &RunOptions::default(), &stand.moves(&sc))?;
+    Ok(s)
+}
+
+/// Runs until it is cancelled, or for so many seconds by the clock. `folder` gets a link to each pseudo
+/// terminal. `look` is called now and then, to take what the session has written down.
+pub fn live(
+    s: &mut Session,
+    d: &Design,
+    seconds: Option<f64>,
+    folder: &Path,
+    look: &mut dyn FnMut(&mut Session) -> Result<(), Diag>,
+    w: &mut Watch,
+) -> Result<Lived, Diag> {
     let mut ports = s.terminals().into_iter().map(|p| Port::open(d, p)).collect::<Result<Vec<_>, _>>()?;
     let mut lived = Lived { seconds: 0.0, on_the_wall: 0.0, ports: Vec::new() };
     for p in &ports {
@@ -193,7 +217,7 @@ pub fn live(
         lived.ports.push((p.path.clone(), at));
     }
     if ports.is_empty() {
-        w.say("the device has no serial cable to a computer; its notes come here");
+        w.say("there is no serial cable to a computer; notes come here");
     }
 
     let begun = Instant::now();
@@ -243,6 +267,7 @@ pub fn live(
         }
         if wall - asked >= ASK {
             asked = wall;
+            look(s)?;
             ports.iter_mut().filter_map(Port::complaint).for_each(|text| w.say(&text));
         }
     }

@@ -6,3 +6,4 @@ Bh1750,operating,DVI,1.65V,,1
 Bh1750,max,SDA,,3mA,2
 Bh1750,watts,,,260mW,1
 Bh1750,ambient,,-40C,85C,1
+Bh1750,absolute,DVI SDA SCL,,,-

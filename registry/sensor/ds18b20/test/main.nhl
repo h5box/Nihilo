@@ -1,0 +1,65 @@
+// Temperature on one wire, asked by a small processor.
+use mcu/ch32v003
+use sensor/ds18b20
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    t: Ds18b20
+    t.VDD -- V3
+    t.GND -- GND
+    mcu.in(wire) -- t.DQ
+    t.DQ -- up: Res(4.7k) -- V3
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+    }
+    board {
+        size 50mm x 35mm
+        place usb.j edge bottom
+        place j edge right
+        place t away usb.ldo 12mm
+        place dtx near j.P2 within 6mm
+    }
+    limits { quantity 100 }
+}
+
+// Three temperatures that lie further apart than any tolerance of the sensor.
+scenario measures for 4.2s {
+    at 0s set t.temperature 23C
+    expect term "mild" by 1.4s
+    at 1.6s set t.temperature 60C
+    expect term "hot" by 4s
+    expect term never "ERR"
+}
+scenario below-zero for 1.6s {
+    at 0s set t.temperature -10C
+    expect term "frost" by 1.4s
+    expect term never "ERR"
+}

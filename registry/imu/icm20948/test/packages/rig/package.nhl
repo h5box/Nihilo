@@ -1,0 +1,25 @@
+package "1.0.0"
+brief "A controller with SPI for the tests of the ICM-20948"
+
+part Reader {
+    class harness
+    brief "Starts the chip over SPI and prints what comes back"
+    cell io { supply VCC; vih 0.7; vil 0.3; drive 50ohm }
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 SCK output cell io
+    pin 4 MOSI output cell io
+    pin 5 MISO input cell io pull 100k
+    pin 6 CS output cell io
+    port bus SPI { sck SCK; mosi MOSI; miso MISO }
+    stimulus words 0 0..1 "bytes instead of edges"
+    stimulus mode 0 0..1 "clock that rests low, or high"
+    stimulus period 200ns 40ns..10us "of the clock"
+    behavior "reader.c" { symbol reader_model; supply VCC on 1.6V off 1.5V }
+}
+
+part Scope {
+    class harness
+    brief "Counts pulses"
+    pin 1 X input vih 1.2V vil 0.5V
+}

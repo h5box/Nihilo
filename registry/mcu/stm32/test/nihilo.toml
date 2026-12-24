@@ -1,0 +1,9 @@
+[device]
+name = "stm32"
+hardware = "main.nhl"
+
+[firmware.mcu]
+sources = ["small.c"]
+
+[firmware.big]
+sources = ["big.c"]

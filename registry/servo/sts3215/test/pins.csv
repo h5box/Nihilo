@@ -1,0 +1,10 @@
+# Feetech, STS3215 datasheet, pin definition of the plug; pad 4 is the shaft, which no plug has
+part,pad,name,kind
+Sts3215C018,1,GND,ground
+Sts3215C018,2,VCC,power-in
+Sts3215C018,3,SIGNAL,bidir
+Sts3215C018,4,OUT,passive
+Sts3215C001,1,GND,ground
+Sts3215C001,2,VCC,power-in
+Sts3215C001,3,SIGNAL,bidir
+Sts3215C001,4,OUT,passive

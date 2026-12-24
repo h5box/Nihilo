@@ -1,0 +1,63 @@
+// The measurements of the paper that package.nhl names, repeated with the model.
+use gear/reducer
+use rig
+
+device Reducer {
+    net GND ground
+    net IN_TORQUE
+    net IN_ANGLE
+    net OUT_TORQUE
+    net OUT_ANGLE
+    harness {
+        motor: End
+        motor.GND -- GND
+        motor.TORQUE -- IN_TORQUE
+        motor.ANGLE -- IN_ANGLE
+        g: Cycloid15
+        g.IN -- motor.SHAFT
+        load: End
+        load.GND -- GND
+        load.TORQUE -- OUT_TORQUE
+        load.ANGLE -- OUT_ANGLE
+        load.SHAFT -- g.OUT
+    }
+}
+
+// The output is held, and the motor turns until there are 4 and then 10 Nm. In between it turns by
+// 6 / 319.49 rad x 15 = 0.2817 rad; before, by half the backlash and 4 Nm, 15 x (0.01145 + 0.01252) = 0.3595.
+scenario stiffness for 700ms {
+    set load.hold 1
+    set motor.hold 1
+    set motor.angle 0.3595 over 200ms
+    at 400ms set motor.angle 0.6412 over 100ms
+    expect volts OUT_TORQUE -4.04V..-3.96V from 350ms to 399ms
+    expect volts OUT_TORQUE -10.1V..-9.9V from 650ms
+}
+
+// 10 rad/s against 10 Nm: with 90 % the motor has to give 10 / (15 x 0.9) = 0.741 Nm.
+scenario drives for 700ms {
+    set motor.turn 1
+    set motor.speed 150 over 200ms
+    at 200ms set load.push 10 over 200ms
+    expect volts IN_TORQUE -0.745V..-0.737V from 600ms
+}
+
+// The other way round the output turns the motor, with 10 / 15 x (2 - 1 / 0.9) = 0.5926 Nm.
+scenario driven for 700ms {
+    set motor.turn 1
+    set motor.speed 150 over 200ms
+    at 200ms set load.push -10 over 200ms
+    expect volts IN_TORQUE 0.589V..0.597V from 600ms
+}
+
+// The motor goes from 1 rad to -1 rad. The output, held only by 0.5 Nm of friction, lags by half the backlash and
+// 0.5 / 319.49 rad on either side: 1 / 15 - 0.01145 - 0.00157 = 0.05365 rad.
+// It arrives with 0.111 rad/s and swings on by at most 0.111 / sqrt(319.49 / 0.0102) = 0.00063 rad.
+scenario backlash for 2.1s {
+    set load.rubs 0.5
+    set motor.hold 1
+    set motor.angle 1 over 600ms
+    at 700ms set motor.angle -1 over 1.2s
+    expect volts OUT_ANGLE -0.543V..-0.536V from 650ms to 700ms
+    expect volts OUT_ANGLE 0.536V..0.543V from 2s
+}

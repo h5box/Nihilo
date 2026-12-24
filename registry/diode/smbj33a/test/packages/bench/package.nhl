@@ -1,0 +1,11 @@
+package "1.0.0"
+brief "A supply that stands on another"
+
+part Above {
+    class harness
+    brief "Adjustable, behind 1 ohm"
+    pin 1 P power-out
+    pin 2 N passive
+    stimulus volts 0V 0V..30V "voltage at the terminals"
+    model { supply s P N volts volts ohms 1ohm }
+}

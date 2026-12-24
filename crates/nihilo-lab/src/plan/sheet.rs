@@ -40,7 +40,7 @@ pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage) -> Value {
     for step in sheet["steps"].as_array_mut().into_iter().flatten() {
         let action = &mut step["action"];
         let net = action["net"].as_u64().filter(|_| action["do"] == "flash");
-        let chip = net.and_then(|net| d.mcus().find(|chip| super::wires::program_net(d, *chip) == Some(net as NetId)));
+        let chip = net.and_then(|net| d.mcus().find(|chip| super::wires::tool_pins(d, *chip).0 == Some(net as NetId)));
         let own = chip.and_then(|chip| tool_for(d, chip)).filter(|own| Some(*own) != tool(d));
         if let Some((command, _)) = own {
             action["tool"] = json!(command);

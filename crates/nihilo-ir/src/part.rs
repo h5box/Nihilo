@@ -108,16 +108,37 @@ pub struct PartDef {
     /// What has to be bought with every piece: the pin header of a module that
     /// comes without one.
     pub accessories: Vec<Accessory>,
+    /// Delivered with the device and wired to it, but not soldered to the board: a motor, a
+    /// battery, a cable.
+    #[serde(default)]
+    pub off_board: bool,
+    /// What one piece weighs.
+    #[serde(default)]
+    pub mass_g: Option<f64>,
     #[serde(default)]
     pub span: Option<Span>,
 }
 
 impl PartDef {
+    /// Whether a pin is a shaft: turned, not wired.
+    pub fn turns(&self, pin: usize) -> bool {
+        self.ports.iter().any(|p| p.interface == Interface::Shaft && p.roles.iter().any(|(_, i)| *i == pin))
+    }
+
     pub fn pin(&self, name: &str) -> Option<usize> {
         self.pins.iter().position(|p| p.name == name)
     }
+    /// Whether an `ldo` that aims at so many volts at this pin only passes its input on, as an
+    /// electronic fuse does: the output can never have that much.
+    pub fn passes_on(&self, output: usize, volts: f64) -> bool {
+        self.pins[output].operating.is_some_and(|range| volts > range.max)
+    }
     pub fn is_virtual(&self) -> bool {
         self.class == PartClass::Harness
+    }
+    /// It has a footprint and a place in the layout.
+    pub fn on_board(&self) -> bool {
+        !self.is_virtual() && !self.off_board
     }
 }
 
@@ -442,8 +463,17 @@ pub enum Need {
     /// [`PlacementHint::Near`]: crate::PlacementHint::Near
     Decoupling {
         pin: usize,
+        /// The other end, if it is not ground: charge pumps and bootstrap supplies.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        to: Option<usize>,
         farads: f64,
         within_mm: f64,
+        /// All capacitors between the two ends together may not have more.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        at_most: Option<f64>,
+        /// Series resistance with which the part is stable, ohms.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        esr: Option<Range>,
     },
     /// Resistor from `pin` to its supply.
     PullUp {
@@ -453,6 +483,22 @@ pub enum Need {
     PullDown {
         pin: usize,
         ohms: f64,
+    },
+    /// A crystal swings at its frequency with this capacitance between its ends, farads.
+    Load {
+        pins: (usize, usize),
+        farads: f64,
+    },
+    /// The first pin never lies more than `reverse` volts below the second: electrolytics, cells.
+    Polarity {
+        pins: (usize, usize),
+        reverse: f64,
+    },
+    /// The maker says on which net this pin has to lie: that of the other one, straight or
+    /// through a resistor.
+    Tie {
+        pin: usize,
+        to: usize,
     },
     /// The factory must be able to touch this pin: programming, test.
     Access {
@@ -494,6 +540,9 @@ pub struct StimulusDef {
     /// What it may be where finished boards are tested, if the package says so.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bench: Option<Range>,
+    /// Somebody at the harness does it now and then, and undoes it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub passing: bool,
     pub brief: String,
     /// It is the same for every board on the bench, and a person can tell what it is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -537,7 +586,7 @@ pub enum BehaviorKind {
     Mcu(Box<McuInfo>),
 }
 
-/// A cache for instructions that replaces the line used least recently.
+/// A cache of the flash that replaces the line used least recently.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MemoryCache {
     pub bytes: u32,
@@ -545,6 +594,43 @@ pub struct MemoryCache {
     pub line: u32,
     /// In how many places a line can stand.
     pub ways: u32,
+}
+
+/// What the instructions of a RISC-V core take, in cycles without waiting for memory. Those that are
+/// not named here take one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CoreCycles {
+    pub load: u8,
+    /// On top of it if the next instruction needs what was read.
+    pub load_use: u8,
+    pub store: u8,
+    /// The same where neither flash nor RAM is, but the registers of a unit of the chip.
+    pub unit_load: u8,
+    pub unit_store: u8,
+    pub jump: u8,
+    /// One that is taken.
+    pub branch: u8,
+    /// The upper half of a product.
+    pub multiply_high: u8,
+    pub divide: u8,
+    /// A register of the core that the standard knows; those of the maker take one.
+    pub csr: u8,
+}
+
+impl CoreCycles {
+    /// With more, a core would get too far ahead of the rest of its chip.
+    pub const MOST: u8 = 40;
+}
+
+impl Default for CoreCycles {
+    /// Taken for granted where nobody says anything; `rt/nh_cpu.h` compares them with a chip.
+    fn default() -> Self {
+        CoreCycles { load: 2, load_use: 0, store: 2, unit_load: 2, unit_store: 2, jump: 3, branch: 3, multiply_high: 1, divide: 1, csr: 1 }
+    }
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
 }
 
 /// A part of flash or RAM that a processor sees a second time.
@@ -567,9 +653,18 @@ pub struct McuInfo {
     /// Other addresses at which the same bytes are seen.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub windows: Vec<MemoryWindow>,
-    /// Between the flash and the core, for instructions.
+    /// So many bytes of the flash behind the program can be changed by the program itself.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub rewritable: u32,
+    /// Between the flash and the core, for instructions, and for data too unless there is another one for that.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cache: Option<MemoryCache>,
+    /// Only beside `cache`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_cache: Option<MemoryCache>,
+    /// Of a RISC-V core, if the package says it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cycles: Option<CoreCycles>,
     /// Files compiled into every firmware for this chip.
     pub startup: Vec<String>,
     pub linker_script: String,
@@ -590,6 +685,9 @@ pub struct McuInfo {
 pub struct Footprint {
     pub name: String,
     pub pads: Vec<Pad>,
+    /// Paste on pads that are not [`Pad::paste`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub windows: Vec<PasteWindow>,
     /// Area this part needs on the surface of the board, the pin-1 mark
     /// included. A module that stands above the board needs only its feet.
     pub courtyard: RectMm,
@@ -612,15 +710,20 @@ pub struct Footprint {
 pub const THERMAL_DRILL_MM: f64 = 0.3;
 
 impl Footprint {
-    /// Whether a pad lies below the chip to lead its heat away: on the surface, more than
-    /// twice as large as every other one, with pins on two opposite sides of it.
+    /// Whether a pad is by far the largest of its part: on the surface, and more than twice as
+    /// large as every other one.
+    pub fn is_tab(&self, pad: &Pad) -> bool {
+        let mut others = self.pads.iter().filter(|p| p.kind == PadKind::Smd && p.num != pad.num).peekable();
+        pad.kind == PadKind::Smd && others.peek().is_some() && others.all(|p| 2.0 * p.w * p.h < pad.w * pad.h)
+    }
+
+    /// Whether a pad lies below the chip to lead its heat away: a tab with pins on two opposite
+    /// sides of it.
     pub fn is_thermal(&self, pad: &Pad) -> bool {
         let others = || self.pads.iter().filter(|p| p.kind == PadKind::Smd && p.num != pad.num);
         let beyond = |side: f64, at: fn(&Pad) -> f64, half: f64| others().any(|p| side * (at(p) - at(pad)) > half);
         let between = |at: fn(&Pad) -> f64, half: f64| beyond(1.0, at, half) && beyond(-1.0, at, half);
-        pad.kind == PadKind::Smd
-            && others().all(|p| 2.0 * p.w * p.h < pad.w * pad.h)
-            && (between(|p| p.x, pad.w / 2.0) || between(|p| p.y, pad.h / 2.0))
+        self.is_tab(pad) && (between(|p| p.x, pad.w / 2.0) || between(|p| p.y, pad.h / 2.0))
     }
 }
 
@@ -677,8 +780,22 @@ pub enum PadKind {
     Smd,
     /// Plated through hole.
     Tht,
+    /// Plated hole in a surface pad with the same number that leads heat and current
+    /// through the board. No wire goes in, and the mask covers it on the other side.
+    Via,
     /// Unplated hole, no copper.
     Npth,
+}
+
+impl PadKind {
+    /// The part itself is soldered to it.
+    pub fn is_land(self) -> bool {
+        matches!(self, PadKind::Smd | PadKind::Tht)
+    }
+    /// A hole with copper on its wall.
+    pub fn is_plated(self) -> bool {
+        matches!(self, PadKind::Tht | PadKind::Via)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -703,8 +820,17 @@ pub struct Pad {
     pub h: f64,
     /// Drill size; the two values differ for a slot.
     pub drill: Option<(f64, f64)>,
-    /// Solder paste is printed on this pad.
+    /// Solder paste is printed on this pad, as large as the pad is.
     pub paste: bool,
+}
+
+/// An opening of the stencil that is smaller than its pad. On one large opening the part
+/// would float, and what evaporates from the paste would find no way out.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PasteWindow {
+    /// Index in [`Footprint::pads`].
+    pub pad: usize,
+    pub area: RectMm,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -816,6 +942,9 @@ pub struct Sourcing {
     pub mpn: String,
     /// LCSC catalog number, e.g. `C165948`.
     pub lcsc: Option<String>,
+    /// The shop that sells it, if it is none of the assembler's parts.
+    #[serde(default)]
+    pub supplier: Option<String>,
     /// `(minimum quantity, unit price in USD)`, ascending by quantity.
     pub price_usd: Vec<(u32, f64)>,
     pub lifecycle: Lifecycle,

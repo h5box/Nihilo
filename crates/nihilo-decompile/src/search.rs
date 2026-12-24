@@ -43,7 +43,7 @@ pub struct Fit {
 impl Fit {
     /// Turned a little around the middle of its pads.
     pub fn turned_to(mut self, rot: f64, pattern: &Footprint) -> Fit {
-        let pads: Vec<Point> = pattern.pads.iter().filter(|p| p.kind != PadKind::Npth).map(|p| (p.x, p.y)).collect();
+        let pads: Vec<Point> = pattern.pads.iter().filter(|p| p.kind.is_land()).map(|p| (p.x, p.y)).collect();
         let n = pads.len().max(1) as f64;
         let middle = pads.iter().fold((0.0, 0.0), |a, p| (a.0 + p.0 / n, a.1 + p.1 / n));
         let on_board = placed(self.at, self.rot, self.layer, middle);
@@ -98,7 +98,7 @@ impl<'a> Field<'a> {
 
     /// Every way the pattern lies on pads that `free` allows.
     pub fn fits(&self, pattern: &Footprint, slack: Slack, place: Where, free: &dyn Fn(usize) -> bool) -> Vec<Fit> {
-        let pads: Vec<(usize, &Pad)> = pattern.pads.iter().enumerate().filter(|(_, p)| p.kind != PadKind::Npth).collect();
+        let pads: Vec<(usize, &Pad)> = pattern.pads.iter().enumerate().filter(|(_, p)| p.kind.is_land()).collect();
         // The pad furthest out and the one furthest from it: that fixes the angle best.
         let Some((first, second)) = anchors(&pads) else { return Vec::new() };
         let mut out: Vec<Fit> = Vec::new();
@@ -176,7 +176,7 @@ impl<'a> Field<'a> {
         let mut lands: Vec<Option<usize>> = Vec::with_capacity(pattern.pads.len());
         let mut pairs = Vec::new();
         for p in &pattern.pads {
-            if p.kind == PadKind::Npth {
+            if !p.kind.is_land() {
                 lands.push(None);
                 continue;
             }
@@ -340,10 +340,10 @@ mod tests {
                 let (long, d) = ((w - h).abs() / 2.0, w.min(h));
                 let (x, y) = if w > h { (long, 0.0) } else { (0.0, long) };
                 let end = |s: f64| placed(at, rot, layer, (p.x + s * x, p.y + s * y));
-                holes.push(Hole { from: end(-1.0), to: end(1.0), diameter: d, plated: Some(p.kind == PadKind::Tht), function: None });
+                holes.push(Hole { from: end(-1.0), to: end(1.0), diameter: d, plated: Some(p.kind.is_plated()), function: None });
                 holes.len() - 1
             });
-            if p.kind == PadKind::Npth {
+            if !p.kind.is_land() {
                 continue;
             }
             let ring = drawn(p.shape, q, p.w, p.h, spin).polygon(0.001);

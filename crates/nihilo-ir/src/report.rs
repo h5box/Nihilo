@@ -66,9 +66,15 @@ pub struct NodeReport {
     pub busy: Vec<Vec<f64>>,
     /// Every digital, analog and supply pin of real parts that is on a net.
     pub pins: Vec<PinStress>,
+    /// Pins of controllers which the firmware has driven high and to which nothing is connected.
+    #[serde(default)]
+    pub nowhere: Vec<PinRef>,
     /// Per net, parallel to `Design::nets`.
     pub nets: Vec<NetStress>,
     pub frames: Vec<Frame>,
+    /// Of the parts whose models say how warm they are, in the order of the parts.
+    #[serde(default)]
+    pub warmth: Vec<Warmth>,
     /// One for each controller that has firmware, in the order of the parts.
     pub firmware: Vec<FirmwareUse>,
     pub waves: Vec<Wave>,
@@ -82,6 +88,16 @@ pub struct LogLine {
     pub text: String,
     /// Something the real part would not forgive.
     pub fault: bool,
+}
+
+/// Temperature that the model of a part has told, C.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Warmth {
+    pub part: PartId,
+    /// The last one.
+    pub now_c: f64,
+    pub min_c: f64,
+    pub max_c: f64,
 }
 
 /// Sum over every simulated power source.
@@ -122,6 +138,8 @@ pub struct PartStress {
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PinStress {
     pub pin: PinRef,
+    /// From the ground of the part, as its datasheet counts. If that is not the ground of the device,
+    /// this is what the extremes of both nets prove, and there may have been more between them.
     pub min_volts: f64,
     pub max_volts: f64,
     /// Largest excursion above the pin's own supply (negative: stayed below).
@@ -137,6 +155,9 @@ pub struct PinStress {
     /// input read high or above `vil` while it read low, and came back without the
     /// input switching.
     pub doubtful: u64,
+    /// Whether the part ever drove its net here or pulled it to a side.
+    #[serde(default)]
+    pub held: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -158,6 +179,9 @@ pub struct NetStress {
     pub settled_at: Option<f64>,
     pub settled_min_volts: f64,
     pub settled_max_volts: f64,
+    /// Of a shaft: its highest speed in either direction, rad/s. 0 for what does not turn.
+    #[serde(default)]
+    pub fastest: f64,
 }
 
 /// Picture on a display.
@@ -193,6 +217,9 @@ pub struct FirmwareUse {
     pub ram_bytes: u32,
     pub ram_total: u32,
     pub stack_bytes: u32,
+    /// Whether it ever started a watchdog of the chip.
+    #[serde(default)]
+    pub watched: bool,
 }
 
 /// Voltage over time, thinned out so that connecting the points stays within a
@@ -369,6 +396,13 @@ pub struct RailDrop {
     pub via: Option<ViaLoad>,
     #[serde(default)]
     pub second_via: Option<ViaLoad>,
+    /// Kelvin above the room where the copper of this net gets warmest by all currents of the board, if
+    /// that has been solved: only where the net by itself, on bare laminate, would get warm. The parts
+    /// give no heat then. And the same if the worst second lasted.
+    #[serde(default)]
+    pub solved_kelvin: Option<f64>,
+    #[serde(default)]
+    pub second_solved_kelvin: Option<f64>,
     #[serde(default)]
     pub paths: Paths,
 }
@@ -479,6 +513,9 @@ pub struct PhysicsReport {
     /// How soon that is too hot.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub endurance: Option<Endurance>,
+    /// Ten minutes after the load of `lasting` came to a board at rest under the usual one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ten_minutes: Option<ThermalReport>,
     pub rails: Vec<RailDrop>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shunts: Vec<ShuntReport>,
@@ -676,7 +713,11 @@ pub enum TestAction {
     /// Writes the firmware image through the programming probe. Until then the
     /// chip is blank.
     Flash {
+        /// SWIO, or SWDIO.
         net: NetId,
+        /// SWCLK, for chips that are written over two wires.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        clock: Option<NetId>,
         image: String,
         sha256: String,
     },

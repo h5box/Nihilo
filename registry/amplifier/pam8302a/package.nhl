@@ -1,0 +1,49 @@
+package "1.0.0"
+brief "Amplifier for a loudspeaker, 2 W, hardly any heat"
+use passive
+
+part Pam8302a {
+    class sounder
+    brief "Diodes PAM8302A, class D, mono, 1.3 W into 8 ohm at 5 V, MSOP-8"
+    // Datasheet DS41333, revision 6. The gain is 150 kohm / (10 kohm + what stands before each input),
+    // so 23.5 dB at most. Both inputs go through a capacitor, 0.1 to 1 uF, the one without a signal to ground.
+    // The loudspeaker hangs between the outputs, never at ground: they switch 250 000 times in a
+    // second, so keep its wires below 20 cm or put a ferrite bead into each (page 8).
+    // Low: off, below 1 uA. Let it go high 10 ms after the supply has come (page 8).
+    pin 1 SD input supply VDD vih 1.2V vil 0.4V absolute -0.3V.. over-supply 0.3V required
+    pin 2 NC no-connect
+    pin 3 INP analog supply VDD absolute -0.3V.. over-supply 0.3V
+    pin 4 INN analog supply VDD absolute -0.3V.. over-supply 0.3V
+    pin 5 VOP power-out
+    pin 6 VDD power-in operating 2V..5.5V absolute ..6V
+    pin 7 GND ground
+    pin 8 VON power-out
+    need decoupling VDD 1uF within 4mm
+    need decoupling VDD 10uF within 15mm
+    model {
+        // Each output in the mean over a period of its pulses, behind the mean of its two transistors.
+        supply halfp XP GND volts 0V ohms 0.31ohm
+        supply halfn XN GND volts 0V ohms 0.31ohm
+        switch onp XP VOP ron 15mohm roff 10Mohm closed 0
+        switch onn XN VON ron 15mohm roff 10Mohm closed 0
+        // The amplifier holds the inner ends of its input resistors at half the supply.
+        supply half MID GND volts 0V ohms 1ohm
+        resistor rip INP MID ohms 10k
+        resistor rin INN MID ohms 10k
+    }
+    // It stops at 2.1 V; that it starts again at 2.2 V is an estimate.
+    behavior "pam8302a.c" { symbol pam8302a; supply VDD on 2.2V off 2.1V }
+    rating { theta-ja 180C/W; junction ..150C; ambient -40C..85C }
+    source {
+        maker "Diodes"; mpn "PAM8302AASCR"; lcsc "C113367"
+        cpl 0deg
+        price 0.3949USD; price 0.3123USD from 10; price 0.271USD from 30
+        price 0.2347USD from 100; price 0.2247USD from 500; price 0.2115USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f2301bec36461d1ce751d45a4a680a5d.pdf"
+    }
+    footprint "MSOP-8" {
+        dual 8 pitch 0.65mm span 3.95mm pad 1.35mm x 0.45mm
+        pin1 -2.3mm 1.6mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

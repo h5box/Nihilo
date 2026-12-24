@@ -895,6 +895,48 @@ fn a_supply_at_rest_gets_a_load() {
     }
 }
 
+/// Behind a transistor that is still off a supply gives way at once, behind one that is on it hardly
+/// does. What was found out at rest before the switch must not be believed after it.
+#[test]
+fn a_supply_at_rest_behind_a_switch() {
+    let mut b = Bench::new();
+    b.supply("VIN", 12.0);
+    b.supply("RAIL", 12.0);
+    b.source("host", "VIN", 12.0, 0.05);
+    b.supply("V3V3", 3.3);
+    b.source("logic", "V3V3", 3.3, 0.05);
+    b.resistor("off", "G", "VIN", 10e3);
+    b.resistor("on", "G", "D", 1e3);
+    b.element("qon", Nmos, &["D", "K", "GND"], &[("vto", 1.7), ("kp", 0.8), ("cgs", 42.5e-12)]);
+    b.capacitor("cg", "G", "RAIL", 100e-9);
+    b.element("q", Pmos, &["RAIL", "G", "VIN"], &[("vto", 2.766), ("kp", 73.6), ("rds", 4.31e-3), ("cgs", 2.43e-9)]);
+    b.resistor("empty", "RAIL", "GND", 4.7e3);
+    let pins = [(pin("VDD", PinKind::PowerIn), Some("RAIL")), (pin("GND", PinKind::Ground), Some("GND"))];
+    b.chip("u", Some("VDD"), 4.0, 3.5, &pins);
+    let pins =
+        [(pin("VDD", PinKind::PowerIn), Some("V3V3")), (pin("GND", PinKind::Ground), Some("GND")), (io("P1", PinKind::Output), Some("K"))];
+    b.chip("mcu", Some("VDD"), 2.5, 2.4, &pins);
+    let d = Device::of(&b);
+    let (vcc, net) = (d.pin("u.VDD"), d.net("RAIL"));
+    let mut s = Script::default();
+    s.at(1e-6, Change::Drive(d.pin("mcu.P1"), Out::Low)).at(50e-3, Change::Drive(d.pin("mcu.P1"), Out::High));
+    let amps = |i: usize| 35e-3 + 0.1e-3 * (i * 7 % 11) as f64;
+    let mut questions = String::new();
+    for i in 0..200 {
+        let t = 60e-3 + i as f64 * 1e-3;
+        s.at(t, Change::Load(vcc, amps(i)));
+        questions += &format!("{} volts {net}\n", ps(t + 0.9e-3));
+    }
+    for fidelity in BOTH {
+        let run = d.run(&format!("{}{questions}{} end\n", s.text(), ps(300e-3)), &[fidelity]);
+        assert_eq!(run.volts().len(), 200);
+        for (i, (t, v)) in run.volts().into_iter().enumerate() {
+            // The source and some milliohms of the transistor.
+            near(&format!("{fidelity} at {t}"), v[0], 12.0 - 0.055 * (amps(i) + 12.0 / 4.7e3 + 12.0 / 11e3), 2e-3);
+        }
+    }
+}
+
 /// A supply on which a load comes and goes from the start never stands still. If that moves it
 /// by less than the band it rests nevertheless, and what the load does costs next to nothing.
 #[test]
@@ -2083,6 +2125,45 @@ fn quiet_nets_cost_nothing() {
             assert!(large <= 1.02 * small + 10.0, "{fidelity}: {what} {small} on the small board, {large} on the large one");
         }
         assert!(small[0] > 1000.0, "{fidelity}: {small:?}");
+    }
+}
+
+/// Nets that rest at ground hear nothing from a supply that sags and recovers, and what is measured
+/// about them is the same: how far they stay below it.
+#[test]
+fn nets_at_rest_sleep_while_a_supply_moves() {
+    for fidelity in BOTH {
+        let [small, large] = [2, 60].map(|nets| {
+            let mut b = Bench::new();
+            b.supply("VDD", 3.3);
+            b.source("bench", "VDD", 3.3, 0.5);
+            b.capacitor("bulk", "VDD", "GND", 1e-6);
+            b.resistor("load", "VDD", "LOW", 100.0);
+            b.outside("sw", Switch, &["LOW", "GND"], &[("ron", 0.1), ("closed", 0.0)]);
+            let names: Vec<String> = (0..nets).map(|i| format!("Q{i}")).collect();
+            let mut pins = vec![(pin("VDD", PinKind::PowerIn), Some("VDD")), (pin("VSS", PinKind::Ground), Some("GND"))];
+            pins.extend(names.iter().map(|n| (io(n, PinKind::Input), Some(n.as_str()))));
+            b.chip("u", Some("VDD"), 1.0, 0.9, &pins);
+            for n in &names {
+                b.resistor(&format!("down.{n}"), n, "GND", 10e3);
+            }
+            let d = Device::of(&b);
+            let (switch, mut s) = (d.param("sw.e.closed"), Script::default());
+            for i in 0..40 {
+                s.at(1e-3 + f64::from(i) * 20e-6, at_once(switch, f64::from(i % 2 == 0)));
+            }
+            let work = |seconds: f64| d.run(&format!("{}{} end\n", s.text(), ps(seconds)), &[fidelity, "time"]).time().work;
+            // Without the way up.
+            let text = measured(&s, 2e-3);
+            let (before, after) = text.split_at(text.find(&format!("{} ", ps(1e-3))).unwrap());
+            let run = d.run(&format!("{before}{} reset\n{after}", ps(0.9e-3)), &[fidelity]);
+            assert_eq!(edges(&run), []);
+            // 100 ohm behind 0.5 ohm take 16.3 mV from the supply.
+            near("above the supply", run.pin(d.pin("u.Q1")).over_supply, -3.3 * 100.1 / 100.6, 3e-3);
+            work(2e-3) - work(0.9e-3)
+        });
+        assert!(large < 1.05 * small, "{fidelity}: work {small} with 2 nets, {large} with 60");
+        assert!(small > 1000.0, "{fidelity}: {small}");
     }
 }
 

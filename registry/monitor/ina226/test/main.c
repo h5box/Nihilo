@@ -61,6 +61,9 @@ int main(void) {
         hal_uart_puts(BOARD_SERIAL, "\n");
         if (ina226_alerted(BOARD_BUS, BOARD_D_ADDRESS) == 1)
             hal_uart_puts(BOARD_SERIAL, "ALERT\n");
+        if (ina226_guards(BOARD_BUS, BOARD_D_ADDRESS, ALERT_NANOVOLTS) != 1 ||
+            ina226_guards(BOARD_BUS, BOARD_D_ADDRESS, ALERT_NANOVOLTS / 2) != 0)
+            hal_uart_puts(BOARD_SERIAL, "FORGOTTEN\n");
         hal_uart_puts(BOARD_SERIAL, "raw");
         hal_uart_puts(BOARD_SERIAL, " 01=");
         say_register(0x01, 2);

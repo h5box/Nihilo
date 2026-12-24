@@ -39,7 +39,7 @@ async function open(browser, file, o = {}) {
   page.on("pageerror", (e) => wrong(name, "error:", e.message));
   page.on("request", (r) => r.url() === `file://${file}` || /^(data|blob):/.test(r.url()) || wrong(name, "requests", r.url()));
   await page.goto(`file://${file}`);
-  if (o.script !== false) {
+  if (o.script !== false && !o.films) {
     await page.waitForFunction(() => stage === false || !DATA.model || (stage && stage.painted === 2));
     // Nor until a resting picture has become as fine as it gets.
     if (!o.moves) await page.evaluate(() => stage && Object.defineProperty(stage, "unhurried", { get: () => -Infinity, set() {} }));
@@ -695,13 +695,19 @@ checks.looks = async (browser) => {
 // ---------------------------------------------------------------------------
 // Rest and hands
 
-/** Counts whatever a page does by itself. */
+/** Counts whatever a page does by itself, and knows which timers are still to come. */
 const WATCH = () => {
-  window.done = 0;
+  [window.done, window.due] = [0, new Set()];
   for (const name of ["requestAnimationFrame", "setTimeout", "setInterval"]) {
     const real = window[name];
-    window[name] = (f, ...rest) => real((...a) => (window.done++, f(...a)), ...rest);
+    window[name] = (f, ...rest) => {
+      const id = real((...a) => (window.done++, window.due.delete(id), f(...a)), ...rest);
+      if (name === "setTimeout") window.due.add(id);
+      return id;
+    };
   }
+  const clear = window.clearTimeout;
+  window.clearTimeout = (id) => (window.due.delete(id), clear(id));
 };
 
 checks.rest = async (browser) => {
@@ -715,12 +721,13 @@ checks.rest = async (browser) => {
   const state = async () => page.evaluate(() => [stage.frames, window.done, stage.waiting]);
   const spent = async () => (await session.send("Performance.getMetrics")).metrics.find((m) => m.name === "ScriptDuration").value;
   const rests = async (where) => {
-    // The picture may become finer for a while.
+    // The picture may become finer for a while. It begins with that a moment after the last change, and on a busy
+    // machine that moment is long: nothing rests while a timer is still to come.
     let before = await state();
     for (let i = 0; i < 40; i++) {
       await page.waitForTimeout(400);
       const now = await state();
-      if (String(now) === String(before)) break;
+      if (String(now) === String(before) && !(await page.evaluate(() => window.due.size))) break;
       before = now;
     }
     const busy = await spent();
@@ -982,6 +989,33 @@ checks.hands = async (browser) => {
   await touch("touchEnd");
   if (!((await seen()).near < turned.near * 0.8)) wrong("two fingers zoom from", turned.near, "to", (await seen()).near);
   await phone.context().close();
+};
+
+/** The page of a machine: a player for every scenario, and words in the language of the reader. */
+checks.machine = async (browser) => {
+  for (const [locale, words, others] of [["en-US", "not judged", "未判定"], ["zh-CN", "未判定", "not judged"]]) {
+    const page = await open(browser, job.page, { films: true, locale });
+    const text = await page.locator("body").innerText();
+    for (const w of [words, ...job.says]) if (!text.includes(w)) wrong(locale, "does not say", w);
+    if (text.includes(others)) wrong(locale, "says", others);
+    const bars = page.locator(".film input[type=range]");
+    if ((await bars.count()) !== job.ends.length) wrong(await bars.count(), "films, not", job.ends.length);
+    for (const [i, end] of job.ends.entries()) {
+      const film = page.locator(".film").nth(i);
+      await bars.nth(i).evaluate((e) => {
+        e.value = e.max;
+        e.dispatchEvent(new Event("input"));
+      });
+      const shown = (await film.locator("tbody td").first().innerText()).trim();
+      if (!near(parseFloat(shown), end, 0.15)) wrong("film", i, "ends at", shown, "not", end);
+      const blank = await film.locator("canvas").evaluate((c) => c.width === 0 || c.height === 0);
+      if (blank) wrong("film", i, "has no picture");
+    }
+    await page.context().close();
+  }
+  const phone = await open(browser, job.page, { films: true, phone: true });
+  const [wide, seen] = await phone.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+  if (wide > seen) wrong("on a phone the page is", wide, "wide, the window", seen);
 };
 
 // ---------------------------------------------------------------------------

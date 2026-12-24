@@ -1,0 +1,41 @@
+// A relay with a coil of 5 V that switches 12 V.
+use passive
+use relay/hf49fd
+use world/bench-supply
+
+device Test {
+    net V5 5V
+    net V12 12V
+    net GND ground
+    k: Hf49fd05
+    k.COIL1 -- V5
+    k.COIL2 -- GND
+    k.COM -- V12
+    k.NO -- a: Res(10k) -- GND
+
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        t: BenchSupply
+        t.P -- V12
+        t.N -- GND
+    }
+    board { size 50mm x 40mm }
+}
+
+scenario closes for 200ms {
+    at 0s set s.volts 0V
+    at 0s set t.volts 12V
+    expect volts k.NO 0V..10mV from 10ms to 50ms
+    at 50ms set s.volts 5V
+    expect volts k.NO 11V..13V from 61ms to 120ms
+    at 120ms set s.volts 0V
+    expect volts k.NO 0V..10mV from 145ms
+}
+
+scenario holds for 200ms {
+    at 0s set s.volts 5V
+    at 0s set t.volts 12V
+    expect volts k.NO 11V..13V from 20ms
+}

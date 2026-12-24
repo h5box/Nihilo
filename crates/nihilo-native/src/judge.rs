@@ -6,6 +6,14 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// What a pin's protection may carry for good where the datasheet is silent.
 const CLAMP_AMPS: f64 = 5e-3;
+/// A signal feeds a part from there on. Less is what a few kiloohms in series let through, which somebody has
+/// put there for that.
+const FEEDS_AMPS: f64 = 1e-3;
+/// And that long. A supply that comes a little later than the signals of others is no news, nor is what a
+/// capacitor at a button holds.
+const FEEDS_SECONDS: f64 = 0.1;
+/// By so much a signal is above the supply when the upper protection conducts, and not the lower one.
+const CONDUCTS_VOLTS: f64 = 0.2;
 /// Solvers and models are not exact to the last digit; ratings are not either.
 const SLACK: f64 = 1.001;
 
@@ -33,40 +41,25 @@ impl Overload {
     }
 }
 
-/// How far the ground pin of a part went from the ground of the device: a datasheet counts from
-/// there, and in a stack of cells that is far away. When a pin was highest its ground was at
-/// `max` at most, so the pin was certainly `max_volts - max` above it, and in the same way below.
-/// A part whose grounds lie on several nets is taken from the ground of the device.
-fn ground(d: &Design, n: &NodeReport, part: PartId) -> (f64, f64) {
-    let pins = d.def(part).pins.iter().zip(&d.parts[part].pins);
-    let nets: BTreeSet<NetId> = pins.filter(|(p, _)| p.kind == PinKind::Ground).filter_map(|(_, net)| *net).collect();
-    match nets.first().filter(|net| nets.len() == 1 && d.nets[**net].kind != NetKind::Ground) {
-        Some(net) => n.nets.get(*net).map_or((0.0, 0.0), |s| (s.min_volts, s.max_volts)),
-        None => (0.0, 0.0),
-    }
-}
-
 /// Everything beyond a rating in one device, protection of pins included. What
 /// lasts only as long as a spark is judged elsewhere.
 pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
     let mut out = Vec::new();
     for s in &n.pins {
         let pin = &d.def(s.pin.part).pins[s.pin.pin];
-        let (ground_min, ground_max) = ground(d, n, s.pin.part);
-        let (min_volts, max_volts) = (s.min_volts - ground_min, s.max_volts - ground_max);
         let mut above = |what, value: f64, limit: Option<f64>, unit| {
             if let Some(limit) = limit.filter(|l| value > l * SLACK) {
                 out.push(Overload { part: s.pin.part, subject: d.pin_path(s.pin), what, value, limit, unit });
             }
         };
-        above("voltage", max_volts, pin.absolute.map(|r| r.max), Unit::Volt);
+        above("voltage", s.max_volts, pin.absolute.map(|r| r.max), Unit::Volt);
         // Below its minimum a protected pin conducts, and the current decides.
         let protected = pin.kind.is_digital() || pin.kind == PinKind::Analog;
         above("driven current", s.drive_amps, pin.max_amps, Unit::Ampere);
         above("current through the protection", s.clamp_sustained_amps, Some(pin.clamp_max_amps.unwrap_or(CLAMP_AMPS)), Unit::Ampere);
-        if let Some(low) = pin.absolute.map(|r| r.min).filter(|&low| !protected && min_volts < low - 1e-3) {
+        if let Some(low) = pin.absolute.map(|r| r.min).filter(|&low| !protected && s.min_volts < low - 1e-3) {
             let subject = d.pin_path(s.pin);
-            out.push(Overload { part: s.pin.part, subject, what: "voltage", value: min_volts, limit: low, unit: Unit::Volt });
+            out.push(Overload { part: s.pin.part, subject, what: "voltage", value: s.min_volts, limit: low, unit: Unit::Volt });
         }
     }
     for ((id, p), s) in d.parts.iter().enumerate().zip(&n.parts) {
@@ -104,9 +97,14 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
             let mut broken = missed(d, r, c);
             // Often it is the reason, and once is enough.
             if told.insert(c.node)
-                && let Some(remarks) = r.nodes.get(c.node).and_then(remarks)
+                && let Some(n) = r.nodes.get(c.node)
             {
-                broken.help = broken.help.map(|help| format!("{help}; {remarks}"));
+                if let Some(lost) = into_nowhere(d, n) {
+                    broken.message += &lost;
+                }
+                if let Some(remarks) = remarks(n) {
+                    broken.help = broken.help.map(|help| format!("{help}; {remarks}"));
+                }
             }
             out.push(broken);
         }
@@ -129,6 +127,9 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     budget(d, runs, &mut out);
     memory(runs, &mut out);
     doubts(d, runs, &mut out);
+    fed_through_signals(d, runs, &mut out);
+    floating(d, runs, &mut out);
+    unwatched(d, runs, &mut out);
     out
 }
 
@@ -174,6 +175,15 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
         .at_opt(c.span.as_ref())
         .help(help)
         .data(serde_json::json!({ "scenario": r.scenario, "node": c.node, "at": c.at }))
+}
+
+/// Outputs of the firmware that nothing receives.
+fn into_nowhere(d: &Design, n: &NodeReport) -> Option<String> {
+    const MOST: usize = 3;
+    let names: Vec<String> = n.nowhere.iter().take(MOST).map(|p| d.pin_path(*p)).collect();
+    let more = if n.nowhere.len() > MOST { ", .." } else { "" };
+    let leads = if names.len() == 1 { "which leads" } else { "which lead" };
+    (!names.is_empty()).then(|| format!("; the firmware drives {}{more}, {leads} nowhere", names.join(", ")))
 }
 
 /// What parts, and the world around the device, said that is no fault: the first few.
@@ -241,6 +251,176 @@ fn memory(runs: &[SimReport], out: &mut Diags) {
     );
 }
 
+/// Parts that get current from a signal that is above their supply. A part that seems to be off may live on that.
+fn fed_through_signals(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    let mut worst: BTreeMap<PinRef, (f64, &SimReport)> = BTreeMap::new();
+    for (s, r) in runs.iter().flat_map(|r| r.nodes.iter().flat_map(move |n| n.pins.iter().map(move |s| (s, r)))) {
+        let amps = s.clamp_sustained_amps;
+        let feeds = s.over_supply_volts > CONDUCTS_VOLTS && amps > FEEDS_AMPS && s.clamp_coulombs > amps * FEEDS_SECONDS;
+        if feeds && worst.get(&s.pin).is_none_or(|w| amps > w.0) {
+            worst.insert(s.pin, (amps, r));
+        }
+    }
+    for (pin, (amps, r)) in worst {
+        let (path, part) = (d.pin_path(pin), &d.parts[pin.part]);
+        let text = format!(
+            "{} flow into `{}` through the protection of {path} in `{}`: the signal is above the supply of the part",
+            format_si(amps, Unit::Ampere),
+            part.path,
+            r.scenario
+        );
+        out.push(
+            Diag::warning("S016", text)
+                .at_opt(part.origin.as_ref())
+                .about(path)
+                .help("without its supply the part may live on that, half awake: switch the signal off with the supply, or put a resistor in series")
+                .data(serde_json::json!({ "scenario": r.scenario, "amps": amps })),
+        );
+    }
+}
+
+/// Pins of controllers whose net nothing has held in any run: no resistor, no output, and no pull-up or
+/// pull-down that the firmware switched on. What does so without it is the business of `check`.
+fn floating(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    let pins = || runs.iter().flat_map(|r| &r.nodes).flat_map(|n| &n.pins);
+    let held: BTreeSet<PinRef> = pins().filter(|s| s.held).map(|s| s.pin).collect();
+    let seen: BTreeSet<PinRef> = pins().map(|s| s.pin).collect();
+    let ways = steady_ways(d);
+    let holds = |net: NetId| {
+        d.nets[net].kind != NetKind::Signal
+            || d.pins_on(net).any(|(r, p)| {
+                let def = d.def(r.part);
+                // What the ends of a circuit do is known; other pins without a direction may hold the net.
+                let unknown = matches!(p.kind, PinKind::Passive | PinKind::Analog) && d.parts[r.part].elements.is_empty();
+                held.contains(&r)
+                    || matches!(p.kind, PinKind::Output | PinKind::PowerOut)
+                    || (unknown && def.class != PartClass::Mcu)
+                    || def.class == PartClass::Connector
+                    || !def.on_board()
+            })
+    };
+    for &pin in &seen {
+        let def = d.def(pin.part);
+        let Some(net) = d.parts[pin.part].pins[pin.pin] else { continue };
+        if def.class != PartClass::Mcu || !def.pins[pin.pin].kind.has_input() {
+            continue;
+        }
+        let (mut reached, mut todo) = (BTreeSet::from([net]), vec![net]);
+        while let Some(n) = todo.pop() {
+            if holds(n) {
+                reached.clear();
+                break;
+            }
+            todo.extend(ways.get(&n).into_iter().flatten().filter(|n| reached.insert(**n)));
+        }
+        if reached.is_empty() {
+            continue;
+        }
+        let path = d.pin_path(pin);
+        let text = format!("nothing has held the level of {} at {path} in any scenario", d.nets[net].name);
+        out.push(
+            Diag::warning("S017", text)
+                .at_opt(d.parts[pin.part].origin.as_ref())
+                .about(path)
+                .help("add a pull-up or pull-down resistor, or let the firmware switch on its own: hal_pin_mode(.., HAL_IN_PULLUP)"),
+        );
+    }
+}
+
+/// The mean over a second from which on a switched current counts as one that heats something.
+const HEATS_AMPS: f64 = 0.5;
+
+/// A device that moves or heats something, and no watchdog that ends it when the firmware hangs.
+fn unwatched(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    let nodes = || runs.iter().flat_map(|r| &r.nodes);
+    let mut firmware = nodes().flat_map(|n| &n.firmware).peekable();
+    if firmware.peek().is_none() || firmware.any(|f| f.watched) {
+        return;
+    }
+    // A chip that wants to hear from the program again and again has a pin of this name.
+    let supervised = |p: &Part| d.defs[p.def].pins.iter().zip(&p.pins).any(|(x, net)| x.name == "WDI" && net.is_some());
+    if d.parts.iter().any(supervised) {
+        return;
+    }
+    let held: BTreeSet<NetId> = nodes()
+        .flat_map(|n| &n.pins)
+        .filter(|s| s.held && d.def(s.pin.part).class == PartClass::Mcu)
+        .filter_map(|s| d.parts[s.pin.part].pins[s.pin.pin])
+        .collect();
+    let ways = steady_ways(d);
+    let ordered = |net: NetId| {
+        let (mut reached, mut todo) = (BTreeSet::from([net]), vec![net]);
+        while let Some(n) = todo.pop() {
+            if held.contains(&n) {
+                return true;
+            }
+            // What is beyond a supply is not steered through it.
+            if d.nets[n].kind == NetKind::Signal {
+                todo.extend(ways.get(&n).into_iter().flatten().filter(|n| reached.insert(**n)));
+            }
+        }
+        false
+    };
+    let amps = |id: PartId| {
+        let of = |n: &NodeReport| n.busy.iter().map(|b| b[id]).fold(n.parts[id].avg_amps, f64::max);
+        nodes().map(of).fold(0.0, f64::max)
+    };
+    let does = |id: PartId, p: &Part| -> Option<String> {
+        use ElementKind::*;
+        let has = |kinds: &[ElementKind]| p.elements.iter().any(|e| kinds.contains(&e.kind));
+        let def = d.def(id);
+        if matches!(def.class, PartClass::Motor | PartClass::Servo) || has(&[Dcmotor, Pmsm]) {
+            return Some("moves".into());
+        }
+        if def.class == PartClass::Relay || has(&[Switch]) && has(&[Inductor]) && def.class == PartClass::Switch {
+            return Some("switches a load".into());
+        }
+        let gates = p.elements.iter().filter(|e| matches!(e.kind, Nmos | Pmos | Npn | Pnp)).map(|e| &e.nodes[1]);
+        let mut gates = gates.filter_map(|n| if let Node::Pin(i) = n { p.pins[*i] } else { None });
+        let most = amps(id);
+        (def.class == PartClass::Transistor && most >= HEATS_AMPS && gates.any(ordered))
+            .then(|| format!("switches {}", format_si(most, Unit::Ampere)))
+    };
+    let Some((part, what)) = d.parts.iter().enumerate().find_map(|(id, p)| Some((p, does(id, p)?))) else { return };
+    out.push(
+        Diag::note("S018", format!("no watchdog runs, and `{}` {what}: it goes on when the firmware hangs", part.path))
+            .at_opt(part.origin.as_ref())
+            .about(part.path.clone())
+            .help("call `hal_watchdog_start(ms)` once and `hal_watchdog_feed()` where the main loop comes by"),
+    );
+}
+
+/// Nets that a steady current can join, whatever switches and transistors do. Nodes inside parts are left
+/// out, and what leads there counts as leading from pin to pin.
+fn steady_ways(d: &Design) -> BTreeMap<NetId, BTreeSet<NetId>> {
+    let mut ways: BTreeMap<NetId, BTreeSet<NetId>> = BTreeMap::new();
+    for p in &d.parts {
+        let mut groups: Vec<Vec<&Node>> = Vec::new();
+        for e in &p.elements {
+            use ElementKind::*;
+            if matches!(e.kind, Capacitor | Switch | Nmos | Pmos | Npn | Pnp) {
+                continue;
+            }
+            let mut joined: Vec<&Node> = e.nodes.iter().collect();
+            groups.retain(|g| {
+                let apart = !g.iter().any(|n| joined.contains(n));
+                if !apart {
+                    joined.extend(g);
+                }
+                apart
+            });
+            groups.push(joined);
+        }
+        for g in groups {
+            let nets: BTreeSet<NetId> = g.iter().filter_map(|n| if let Node::Pin(i) = n { p.pins[*i] } else { None }).collect();
+            for &a in &nets {
+                ways.entry(a).or_default().extend(nets.iter().filter(|b| **b != a));
+            }
+        }
+    }
+    ways
+}
+
 /// Inputs whose level nothing guarantees.
 fn doubts(d: &Design, runs: &[SimReport], out: &mut Diags) {
     let mut worst: BTreeMap<PinRef, (u64, &SimReport)> = BTreeMap::new();
@@ -287,6 +467,7 @@ mod tests {
                 clamp_coulombs: 0.0,
                 clamp_sustained_amps: 0.0,
                 doubtful: 0,
+                held: true,
             })
             .collect();
         let node = NodeReport { pins, parts: vec![PartStress::default(); d.parts.len()], ..NodeReport::default() };
@@ -410,6 +591,17 @@ mod tests {
         assert_eq!(try_pin("env.SDA", &|s| s.clamp_sustained_amps = 0.0049), [""; 0]);
         assert_eq!(try_pin("env.SDA", &|s| s.clamp_sustained_amps = 0.2), ["S003 env.SDA"]);
 
+        // From above the supply it feeds the part.
+        let above = |amps: f64, seconds: f64| {
+            move |s: &mut PinStress| {
+                (s.clamp_sustained_amps, s.clamp_coulombs, s.over_supply_volts) = (amps, amps * seconds, 0.5);
+            }
+        };
+        assert_eq!(try_pin("env.SDA", &above(9e-4, 1.0)), [""; 0]);
+        assert_eq!(try_pin("env.SDA", &above(2e-3, 0.01)), [""; 0]);
+        assert_eq!(try_pin("env.SDA", &above(4e-3, 0.09)), [""; 0]);
+        assert_eq!(try_pin("env.SDA", &above(2e-3, 0.11)), ["S016 env.SDA"]);
+
         let try_part = |path: &str, change: &dyn Fn(&mut PartStress)| {
             let mut r = quiet(&d, "boot", 1);
             change(&mut r.nodes[0].parts[part(path)]);
@@ -427,33 +619,6 @@ mod tests {
         let hot = (r.junction_c.unwrap().max - 50.0) / r.theta_ja.unwrap();
         assert_eq!(try_part("usb.ldo", &|s| s.avg_watts = hot), [""; 0]);
         assert_eq!(try_part("usb.ldo", &|s| s.avg_watts = hot * 1.01), ["S003 usb.ldo"]);
-    }
-
-    /// A datasheet counts from the ground pin of the chip, which in a stack is a cell higher or ten.
-    #[test]
-    fn ratings_count_from_the_ground_of_the_part() {
-        let mut d = sample();
-        let mcu = d.part_by_path("mcu").unwrap();
-        let pins = &d.def(mcu).pins;
-        let vdd = pins[d.def(mcu).pin("VDD").unwrap()].absolute.unwrap();
-        let grounds: Vec<usize> = (0..pins.len()).filter(|p| pins[*p].kind == PinKind::Ground).collect();
-        let net = d.nets.len();
-        d.nets.push(Net { name: "CELL3".into(), kind: NetKind::Signal, ..d.nets[0].clone() });
-        for p in grounds {
-            d.parts[mcu].pins[p] = Some(net);
-        }
-        let with = |low: f64, high: f64, change: &dyn Fn(&mut PinStress)| {
-            let mut r = quiet(&d, "boot", 1);
-            r.nodes[0].nets.resize(net + 1, NetStress::default());
-            (r.nodes[0].nets[net].min_volts, r.nodes[0].nets[net].max_volts) = (low, high);
-            change(pin(&d, &mut r, "mcu.VDD"));
-            codes(&d, &[r])
-        };
-        assert_eq!(with(12.0, 12.0, &|s| (s.min_volts, s.max_volts) = (12.0, 12.0 + vdd.max)), [""; 0]);
-        assert_eq!(with(12.0, 12.0, &|s| (s.min_volts, s.max_volts) = (12.0, 12.05 + vdd.max)), ["S003 mcu.VDD"]);
-        assert_eq!(with(12.0, 12.0, &|s| (s.min_volts, s.max_volts) = (11.95 + vdd.min, 12.0)), ["S003 mcu.VDD"]);
-        // When both move, only what they cannot have been apart is certain.
-        assert_eq!(with(9.0, 12.0, &|s| (s.min_volts, s.max_volts) = (9.0, 12.0 + vdd.max)), [""; 0]);
     }
 
     /// The same mistake in two runs is one finding, about the worse of them.

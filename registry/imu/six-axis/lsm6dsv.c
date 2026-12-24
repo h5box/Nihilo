@@ -249,6 +249,8 @@ static const wires WIRES = {0, PIN_SCL, PIN_SDA, PIN_SDO_SA0, 0, 100 * NH_NS};
 static void power(nh_part *p, void *state, bool on) {
     if (!on)
         return;
+    nh_pull(p, PIN_CS, NH_HIGH);
+    nh_pull(p, PIN_OCS_AUX, NH_HIGH);
     reset(p, state, START_UP, true);
     go_on(p, state);
 }

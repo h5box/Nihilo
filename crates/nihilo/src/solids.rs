@@ -2,10 +2,11 @@
 
 use crate::check::checked;
 use crate::{Context, Done, Outcome};
+use nihilo_ir::assembly::{AssemblySpec, Step};
 use nihilo_ir::gear::{Cycloid, GearPart};
 use nihilo_ir::solid::{Made as Way, Material, SolidSpec};
 use nihilo_ir::{Diag, Diags};
-use nihilo_solid::{Holds, Solid, gear};
+use nihilo_solid::{Assembled, Holds, Mass, Solid, gear};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
 
@@ -59,16 +60,83 @@ pub fn made(specs: &[SolidSpec]) -> (Vec<Made>, Diags) {
     (out, diags)
 }
 
-/// Its files by name.
-pub fn files(m: &Made) -> Result<[(String, Vec<u8>); 2], Diags> {
+/// The assemblies of the source, step by step, and what is wrong with them.
+pub fn assembled(specs: &[AssemblySpec], all: &[Made]) -> (Vec<Assembled>, Diags) {
+    // One whose solids could not be made cannot be looked at, nor what it is put into.
+    let mut can: Vec<AssemblySpec> = Vec::new();
+    for a in specs {
+        let there = |what: &str| all.iter().any(|m| m.spec.name == what) || can.iter().any(|a| a.name == what);
+        if a.steps.iter().all(|s| if let Step::Put(p) = s { there(&p.what) } else { true }) {
+            can.push(a.clone());
+        }
+    }
+    let parts: Vec<(&SolidSpec, &Solid)> = all.iter().map(|m| (&m.spec, &m.solid)).collect();
+    nihilo_solid::assemble(&can, &parts)
+}
+
+fn grams(a: &Assembled) -> String {
+    a.mass.as_ref().map_or("of unknown mass".into(), |m| format!("{:.1} g", m.kg * 1000.0))
+}
+
+/// A line for each, and its steps.
+pub fn steps(all: &[Assembled]) -> String {
+    let mut out = String::new();
+    for a in all {
+        let _ = writeln!(out, "  {}  {}, put together in {} steps:", a.name, grams(a), a.steps.len());
+        for (i, s) in a.steps.iter().enumerate() {
+            let _ = writeln!(out, "    {}. {}", i + 1, s.text);
+        }
+    }
+    out
+}
+
+pub fn assembled_numbers(all: &[Assembled]) -> Value {
+    let list = |l: &[(String, usize)]| l.iter().map(|(name, count)| json!({ "name": name, "count": count })).collect::<Vec<_>>();
+    all.iter()
+        .map(|a| {
+            json!({
+                "name": a.name, "kg": a.mass.map(|m| m.kg), "centre_mm": a.mass.map(|m| m.centre_mm),
+                "inertia_kgm2": a.mass.map(|m| m.inertia), "made": list(&a.made), "bought": list(&a.bought),
+                "steps": a.steps.iter().map(|s| json!({ "name": s.name, "text": s.text })).collect::<Vec<_>>(),
+            })
+        })
+        .collect()
+}
+
+/// For whoever puts it together: what to have at hand, and the steps.
+pub fn sheet(a: &Assembled) -> String {
+    let mut out = format!("# {}\n\n{} together. Directions are the axes of the assembly.\n", a.name, grams(a));
+    for (title, list) in [("Made", &a.made), ("Bought", &a.bought)] {
+        if !list.is_empty() {
+            let _ = write!(out, "\n## {title}\n\n| pieces | what |\n| ---: | --- |\n");
+            for (name, count) in list {
+                let _ = writeln!(out, "| {count} | {name} |");
+            }
+        }
+    }
+    out.push_str("\n## Steps\n\n");
+    for (i, s) in a.steps.iter().enumerate() {
+        let _ = writeln!(out, "{}. {}", i + 1, s.text);
+    }
+    out
+}
+
+/// Its files by name; what is bought has none.
+pub fn files(m: &Made) -> Result<Vec<(String, Vec<u8>)>, Diags> {
+    if m.spec.stock.is_some() {
+        return Ok(Vec::new());
+    }
     let name = &m.solid.name;
     let step = m.solid.step()?.into_bytes();
     let stl = m.solid.mesh(ERROR_MM)?.stl(name);
-    Ok([(format!("{name}.step"), step), (format!("{name}.stl"), stl)])
+    Ok(vec![(format!("{name}.step"), step), (format!("{name}.stl"), stl)])
 }
 
 /// `printed, PLA`
 pub fn how(m: &Made) -> String {
+    if let Some(stock) = &m.spec.stock {
+        return format!("bought: {}", stock.what);
+    }
     let way = match m.spec.made {
         Way::Printed => "printed",
         Way::Milled => "milled",
@@ -88,8 +156,8 @@ pub fn list(all: &[Made]) -> String {
     for m in all {
         let [x, y, z] = size(m);
         let _ = write!(out, "  {}  {x} x {y} x {z} mm, {:.2} cm3", m.solid.name, m.solid.volume() / 1000.0);
-        if let Some(of) = Material::named(&m.spec.material) {
-            let _ = write!(out, ", {:.1} g", m.solid.mass(of.density).kg * 1000.0);
+        if let Some(mass) = mass(m) {
+            let _ = write!(out, ", {:.1} g", mass.kg * 1000.0);
         }
         let _ = writeln!(out, ", {}", how(m));
         if let Some(b) = blank(m) {
@@ -115,12 +183,21 @@ fn blank(m: &Made) -> Option<nihilo_solid::Blank> {
     if m.spec.made == Way::Sheet { nihilo_solid::blank(&m.spec) } else { None }
 }
 
+/// What is bought is taken as equally heavy throughout.
+fn mass(m: &Made) -> Option<Mass> {
+    let density = match &m.spec.stock {
+        Some(stock) => Some(stock.kg / (m.solid.volume() * 1e-6)),
+        None => Material::named(&m.spec.material).map(|of| of.density),
+    };
+    density.map(|d| m.solid.mass(d))
+}
+
 pub fn numbers(all: &[Made]) -> Value {
     let one = |m: &Made| {
-        let mass = Material::named(&m.spec.material).map(|of| m.solid.mass(of.density));
+        let mass = mass(m);
         json!({
             "name": m.solid.name, "size_mm": size(m), "volume_mm3": m.solid.volume(), "area_mm2": m.solid.area(),
-            "centre_mm": m.solid.centre(), "material": m.spec.material, "made": m.spec.made,
+            "centre_mm": m.solid.centre(), "material": m.spec.material, "made": m.spec.made, "stock": m.spec.stock,
             "kg": mass.map(|x| x.kg), "inertia_kgm2": mass.map(|x| x.inertia), "bought": m.spec.bought,
             "blank": blank(m).map(|b| json!({ "size_mm": b.size_mm, "thick_mm": b.thick_mm, "bends": b.bends })),
             "loads": m.holds.iter().map(|h| json!({
@@ -224,7 +301,14 @@ impl Solids {
         }
         let (gears, gear_numbers, weak) = gears(&compiled.gears, &compiled.solids);
         diags.extend(weak);
-        let mut text = list(&all) + &gears;
+        let (together, wrong) = assembled(&compiled.assemblies, &all);
+        diags.extend(wrong);
+        for a in &together {
+            let name = format!("{}.md", a.name);
+            std::fs::write(dir.join(&name), sheet(a)).map_err(failed)?;
+            written.push(format!("build/solids/{name}"));
+        }
+        let mut text = list(&all) + &gears + &steps(&together);
         if compiled.solids.is_empty() && !diags.has_errors() {
             text = "the source has no `solid`; `nihilo explain language` says how to write one\n".into();
         }
@@ -235,7 +319,7 @@ impl Solids {
             diags,
             sources: compiled.sources,
             text,
-            result: json!({ "solids": numbers(&all), "gears": gear_numbers, "files": written }),
+            result: json!({ "solids": numbers(&all), "gears": gear_numbers, "assemblies": assembled_numbers(&together), "files": written }),
             ..Outcome::default()
         })
     }

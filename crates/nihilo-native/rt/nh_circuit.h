@@ -73,9 +73,10 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
 void nh_circuit_ambient(nh_circuit *c, nh_time t, double celsius, nh_time end);
 
 /* A motor stands at angle 0 until this says how its shaft turns from t on: at `angle` then, rad,
- * and with this speed, rad/s. It goes on like that until it is told again; whoever moves the
- * shaft does so every few dozen microseconds. `param` is any parameter of the motor. */
-void nh_circuit_turn(nh_circuit *c, nh_time t, int param, double angle, double speed);
+ * with this speed, rad/s, and getting faster by so many rad/s2. It goes on like that until it is told
+ * again; whoever moves the shaft does so every few dozen microseconds. `param` is any parameter of the
+ * motor. */
+void nh_circuit_turn(nh_circuit *c, nh_time t, int param, double angle, double speed, double acceleration);
 
 typedef struct nh_injection {
     enum { NH_INJ_NONE, NH_INJ_SOURCE, NH_INJ_SINE, NH_INJ_DISCHARGE } kind;
@@ -94,12 +95,14 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net);
 double nh_circuit_ambient_now(const nh_circuit *c, nh_time t);
 /* Share of its charge that a battery has left. `param` is any parameter of it. */
 double nh_circuit_charge(const nh_circuit *c, nh_time t, int param);
-/* What a motor applies to its shaft, N m. */
-double nh_circuit_torque(const nh_circuit *c, nh_time t, int param);
 /* What an element parameter is at the moment, tuned or not. */
 double nh_circuit_param_now(const nh_circuit *c, nh_time t, int param);
 /* Current through the element that this parameter belongs to, see nh_amps(). */
 double nh_circuit_amps(const nh_circuit *c, nh_time t, int param);
+/* What a motor applies to its shaft, N m. */
+double nh_circuit_torque(const nh_circuit *c, nh_time t, int param);
+/* The integral of that since the last question, N m s: what switches do between two questions is in it. */
+double nh_circuit_impulse(nh_circuit *c, nh_time t, int param);
 
 /* -------------------------------------------------------- measurements */
 

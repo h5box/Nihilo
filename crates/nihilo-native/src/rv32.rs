@@ -2,6 +2,7 @@
 //! what vendors add included, is no instruction.
 
 use crate::ops::{self, Access, Address, Class, Condition, Costs, Event, Inst, InstructionSet, JumpKind, Reg, Roles, TEMP, Value};
+use nihilo_ir::CoreCycles;
 
 /// What a chip understands beyond the basic instructions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -335,41 +336,113 @@ fn compressed(h: u16) -> Option<Op> {
     }
 }
 
-/// The cycles of the CH32V003, which no document gives: `rt/nh_cpu.h` says what is taken for granted.
-const COSTS: Costs = Costs {
-    skipped: 1,
-    simple: 1,
-    multiply: 1,
-    multiply_long: 1,
-    divide: 1,
-    load: [2, 1],
-    store: [2, 1],
-    special: 1,
-    barrier: 1,
-    event: 1,
-    float: 1,
-    float_multiply: 1,
-    float_chain: 1,
-    float_divide: 1,
-    jump: 2,
-};
+/// Instructions, and what they take.
+#[derive(Clone, Copy, Debug)]
+pub struct Core {
+    pub isa: Isa,
+    cycles: CoreCycles,
+}
+
+impl Core {
+    /// `Err` with what is wrong with the cycles.
+    pub fn new(isa: Isa, cycles: CoreCycles) -> Result<Core, String> {
+        let CoreCycles { load, load_use, store, unit_load, unit_store, jump, branch, multiply_high, divide, csr } = cycles;
+        let all = [load, store, unit_load, unit_store, jump, branch, multiply_high, divide, csr, load.saturating_add(load_use)];
+        let most = CoreCycles::MOST;
+        if all.iter().any(|n| !(1..=most).contains(n)) {
+            return Err(format!("each instruction takes 1 to {most} cycles"));
+        }
+        for (what, unit, ram) in [("load", unit_load, load), ("store", unit_store, store)] {
+            if unit < ram {
+                return Err(format!("a {what} takes {unit} at a unit of the chip and {ram} in RAM, the wrong way round"));
+            }
+        }
+        if branch < jump {
+            return Err(format!("a taken branch takes {branch} and a jump {jump}, the wrong way round"));
+        }
+        Ok(Core { isa, cycles })
+    }
+
+    /// What the interpreter has to know of instructions that nobody has seen ahead of time, beside
+    /// the cycles of a jump.
+    pub fn defines(&self) -> [(&'static str, u8); 7] {
+        let c = &self.cycles;
+        [
+            ("NH_TAKES_LOAD", c.load),
+            ("NH_TAKES_LOAD_USE", c.load_use),
+            ("NH_TAKES_STORE", c.store),
+            ("NH_TAKES_BRANCH", c.branch),
+            ("NH_TAKES_MULTIPLY_HIGH", c.multiply_high),
+            ("NH_TAKES_DIVIDE", c.divide),
+            ("NH_TAKES_CSR", c.csr),
+        ]
+    }
+
+    /// The class of what differs from instruction to instruction. What a load takes more if its
+    /// result is needed at once is counted for the load, wherever the next one is reached from.
+    fn class(&self, op: &Op, usual: Class, next: Option<&Op>) -> Class {
+        let c = &self.cycles;
+        match op.kind {
+            // On top of it comes what each jump takes.
+            Kind::Branch(_) => Class::Cycles(c.branch - c.jump + 1),
+            Kind::Load { .. } if op.rd != 0 && next.is_some_and(|n| n.needs(op.rd)) => Class::Cycles(c.load + c.load_use),
+            Kind::Csr(_) | Kind::CsrImm(_) if OF_THE_MAKER.contains(&op.imm) => Class::Cycles(1),
+            _ => usual,
+        }
+    }
+}
+
+/// Registers of a core that the standard leaves to its maker, for reading and writing.
+const OF_THE_MAKER: std::ops::Range<i32> = 0x7c0..0x800;
+
+impl Op {
+    fn needs(&self, register: u8) -> bool {
+        let first = if matches!(self.kind, Kind::CsrImm(_)) { 0 } else { self.rs1 };
+        first == register || self.rs2 == register
+    }
+}
+
 const STACK: Reg = 2;
 
-impl InstructionSet for Isa {
+impl InstructionSet for Core {
     fn decode(&self, code: &[u8], at: u32, _: u8) -> Option<Inst> {
-        decode(code, *self).map(|op| lower(at, &op))
+        let op = decode(code, self.isa)?;
+        let next = code.get(op.length as usize..).and_then(|code| decode(code, self.isa));
+        let mut inst = lower(at, &op);
+        inst.class = self.class(&op, inst.class, next.as_ref());
+        Some(inst)
     }
     fn roles(&self) -> Roles {
         Roles { stack: STACK, frame: 8, link: 1 }
     }
     fn costs(&self) -> Costs {
-        COSTS
+        let c = self.cycles;
+        let words = |first: u8| [u32::from(first), 1];
+        Costs {
+            skipped: 1,
+            simple: 1,
+            multiply: 1,
+            multiply_long: c.multiply_high.into(),
+            divide: c.divide.into(),
+            load: words(c.load),
+            store: words(c.store),
+            unit_load: (c.unit_load - c.load).into(),
+            unit_store: (c.unit_store - c.store).into(),
+            special: c.csr.into(),
+            barrier: 1,
+            event: 1,
+            float: 1,
+            float_multiply: 1,
+            float_chain: 1,
+            float_divide: 1,
+            jump: u32::from(c.jump) - 1,
+        }
     }
     fn elf(&self) -> (u32, u32) {
-        (crate::elf::RISC_V, u32::from(self.compressed) | u32::from(self.embedded) << 3)
+        (crate::elf::RISC_V, u32::from(self.isa.compressed) | u32::from(self.isa.embedded) << 3)
     }
     fn alignment(&self) -> u32 {
-        if self.compressed { 2 } else { 4 }
+        if self.isa.compressed { 2 } else { 4 }
     }
 }
 
@@ -507,7 +580,7 @@ mod tests {
     /// Every halfword, and every pattern with all bits set and cleared that it leaves open.
     #[test]
     fn what_becomes_of_instructions_keeps_the_rules() {
-        let all = Isa { embedded: false, multiply: true, compressed: true };
+        let all = Core::new(Isa { embedded: false, multiply: true, compressed: true }, CoreCycles::default()).unwrap();
         let long = TABLE.iter().flat_map(|p| [0, !0, 0x5a5a_5a5a, 0xa5a5_a5a5].map(|r| p.bits | r & !p.mask));
         let mut seen = 0;
         for word in (0..=0xffff).chain(long) {

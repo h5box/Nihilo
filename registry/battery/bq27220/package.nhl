@@ -47,6 +47,7 @@ part Bq27220 {
     // The maker's land pattern: nine balls 0.5 mm apart; its pads of 0.245 mm are made
     // 0.25 mm here, the least that the factory promises without gold. The one in the middle needs a via in its pad, or
     // finer tracks than usual.
+    // The maker draws 0.245 mm; the factory makes no pad below 0.25 mm.
     footprint "DSBGA-9" {
         pad A1 circle 0.25mm x 0.25mm at -0.5mm 0.5mm
         pad A2 circle 0.25mm x 0.25mm at 0mm 0.5mm

@@ -59,7 +59,7 @@ typedef struct nh_frame {
  * see "transfers" below. */
 typedef struct nh_msg {
     uint32_t id;      /* CAN identifier; USB: see NH_USB_OUT */
-    uint32_t bit_ps;  /* length of a bit; of CAN FD in the slow phase */
+    uint32_t bit_ps;  /* length of a bit; of CAN FD in the slow phase; see NH_BAD */
     uint32_t fast_ps; /* in the fast one, or 0 */
     uint8_t flags;
     uint8_t bits;     /* of a serial character, 5 to 9, or of an SPI word, 1 to 32; 0 means 8 */
@@ -67,7 +67,9 @@ typedef struct nh_msg {
     uint8_t data[64]; /* of a character or a word the lowest byte first */
 } nh_msg;
 
-/* `flags`. What came over the wire is not what was sent, or nothing that makes sense: */
+/* `flags`. What came over the wire is not what was sent, or nothing that makes sense. bit_ps of a serial
+ * character is then that of who sent it, for a word to the user: a real receiver does not know it. Where
+ * somebody made it bit by bit, and in a line that is held low, it is the receiver's own. */
 #define NH_BAD 0x01
 /* Serial characters. BREAK: the line is low for a whole character or longer. Without EVEN and
  * ODD there is no parity bit, without STOP2 one stop bit. */
@@ -104,10 +106,19 @@ enum {
 };
 #define NH_USB_BIT_PS 83333u /* 12 Mbit/s */
 
+/* A pulse train. Its periods begin at `start` and every 1 / hertz s after it; the output is high for the share
+ * `duty` of each, in the middle, or at both ends if it is `around`. */
+typedef struct nh_pulses {
+    nh_time start;
+    double hertz, duty;
+    bool around;
+} nh_pulses;
+
 typedef struct nh_model {
     const char *name;
-    /* Bytes of state. Zeroed before every power-up. */
-    size_t state_size;
+    /* Bytes of state. Zeroed before every power-up, but for the first `keeps` of them: those are zero
+     * when the simulation begins and stay as they are while the part is off, as a flash does. Not for a controller. */
+    size_t state_size, keeps;
 
     /* The supply rose above the `on` voltage, or fell below `off`. While off, a
      * model gets no other callback, drives nothing and draws nothing. A part
@@ -150,7 +161,9 @@ typedef struct nh_model {
     bool (*i2c_general)(nh_part *p, void *state, int port, uint8_t byte);
 
     /* A transfer has reached this port, at the moment its last bit has come. On `spi` that is
-     * for the controller what the target has answered meanwhile. */
+     * for the controller what the target has answered meanwhile. A serial port of a model with edge()
+     * that has never called nh_listen() puts characters together itself when somebody makes them bit
+     * by bit: it gets those by edge() and whole ones by heard(), and none by both. */
     void (*heard)(nh_part *p, void *state, int port, const nh_msg *m);
     /* What this port has sent is over, and the next may follow. `good` is false on CAN if nobody
      * acknowledged it, or if it was damaged, and then it has NH_BAD; sending it again is up to
@@ -163,14 +176,20 @@ typedef struct nh_model {
      * edge(). A word is as long as nh_listen() says, 8 bits if it says nothing, however long
      * those of the controller are. */
     uint32_t (*spi)(nh_part *p, void *state, int port, uint32_t in, int bits);
-    /* An input is given a pulse train by nh_pwm(). hertz 0: it has ended. If one of those who
-     * hear it has no such function, there are edges on the wire instead. */
-    void (*pwm)(nh_part *p, void *state, int pin, double hertz, double duty);
+    /* An input is given a pulse train by nh_pwm(), at the start of the first period that is as `pulses`
+     * says. All that change at one moment are told one after the other before any wake() of that
+     * moment. hertz 0: it has ended. False: this part wants to see the edges, now and until it calls
+     * nh_pulses_again(). They are on the wire anyway in `exact`, and if one of those who hear it has no
+     * such function. */
+    bool (*pwm)(nh_part *p, void *state, int pin, const nh_pulses *pulses);
 
     /* The outside world types into a terminal. All bytes of a text come at the
      * same moment; how fast they go on is up to the model. A scenario can `send`
      * to parts of the harness whose model has this, and to no others. */
     void (*console)(nh_part *p, void *state, uint8_t byte);
+
+    /* A packet has come through the air, see nh_radio(). */
+    void (*radio)(nh_part *p, void *state, const uint8_t *bytes, size_t length);
 
     /* What a person would see on this display now. The size may not change: it is
      * asked for once at power-up, and a display that is off is black. All pixels are
@@ -214,14 +233,18 @@ void nh_load(nh_part *p, int pin, double amps);
  *   interface  roles          one end sends at      hears at
  *   uart       tx rx          tx                    rx
  *   half       data           data                  data
- *   rs485      a b            both                  both
+ *   rs485      a b            both, by nh_pass()    both
  *   can        tx rx          tx; a transceiver rx  rx; a transceiver tx
- *   canbus     h l            both                  both
+ *   canbus     h l            both, by nh_pass()    both
  *   usbfs      dp dm          both                  both
  *   spi        sck mosi miso cs
  *
  * Resistors that pull at DP or DM, a reset, which is both of them low, and what a hub or a
  * suspended device does are not messages: nh_drive(), nh_tune() and nh_level() are for that.
+ *
+ * A transceiver may have an output stage of switches in its `model`, so that the pair has its voltage while it
+ * rests. For what a message meets on its way the runtime puts a stage of its own in place of the switches at a pair
+ * that the part drives.
  *
  * `uart` and `half` understand each other. A pin declared as input never sends and one declared
  * as output never hears, whatever its role is called.
@@ -234,6 +257,12 @@ void nh_load(nh_part *p, int pin, double amps);
 void nh_send(nh_part *p, int port, const nh_msg *m);
 /* Whether another nh_send() would find room. */
 bool nh_can_send(nh_part *p, int port);
+/* Whether what is sent here would come to a port that takes messages or passes them on, switched off or not. For what
+ * may stand opposite a model that knows edges only, and then has to make them. */
+bool nh_hearing(nh_part *p, int port);
+/* Whether a transceiver or the like would pass on what is sent here: those take messages only. For a
+ * model that makes its edges itself wherever it can. */
+bool nh_passed_on(nh_part *p, int port);
 
 /* What the receiver of a port is set to: bit_ps, fast_ps, bits and flags. NULL: it is off.
  * Until this is called it takes what comes, whatever its rate. On CAN one that is set to another
@@ -245,7 +274,8 @@ void nh_listen(nh_part *p, int port, const nh_msg *as);
 /* For what joins two wires: a transceiver, a buffer, an isolator. As long as this is on, what
  * comes in at port `from` goes out at port `to`, `delay` later and without waiting for its end;
  * nothing is heard of it here. An rs485 port drives its wires, and so hinders others, as long as
- * something is passed on to it. Off after power-up. */
+ * something is passed on to it. Off after power-up. A change leaves the pin of `to` free or at rest; to
+ * say the same again changes nothing, whatever the model has driven there since. */
 void nh_pass(nh_part *p, int from, int to, nh_time delay, bool on);
 
 /* The peripherals of a microcontroller are ports whose pins the firmware chooses. Their numbers
@@ -275,10 +305,20 @@ static inline nh_msg nh_character(uint8_t byte, uint32_t bit_ps) {
 
 /* From now on this output is high for the share `duty`, 0 to 1, of each period, in its middle, as
  * a timer does that counts up and down. Another duty at the same frequency counts from the next
- * period on; outputs that begin at the same moment stay in step. nh_drive() on the pin ends it.
+ * period on, or from this one if it has just begun; outputs that begin at the same moment stay in step.
+ * nh_drive() on the pin ends it.
  * Where everybody on the wire has pwm(), they are told, and the net rests at low, or at high with
  * a duty of 1; elsewhere there are edges. */
 void nh_pwm(nh_part *p, int pin, double hertz, double duty);
+/* The same with the pulse at both ends of the period and the pause in its middle: with 1 - duty this is
+ * the opposite of nh_pwm(), for the lower switch of a half bridge. */
+void nh_pwm_around(nh_part *p, int pin, double hertz, double duty);
+/* Whether they would be told, so that a model whose own edges are better than these can put them out
+ * itself. It stays so as long as the device is the same. */
+bool nh_pulses_heard(nh_part *p, int pin);
+/* Something has changed for the part that hears a pulse train at this input: its pwm() is asked anew
+ * when the next period begins. */
+void nh_pulses_again(nh_part *p, int pin);
 
 /* ----------------------------------------------------------------- shafts
  *
@@ -295,6 +335,21 @@ void nh_inertia(nh_part *p, int pin, double kgm2);
 void nh_friction(nh_part *p, int pin, double dry, double viscous);
 /* It cannot turn further than this. Whatever runs into a stop stays there without a bounce. */
 void nh_stops(nh_part *p, int pin, double lowest, double highest);
+/* What all others on this shaft have said last. For a gear, which loses a share of what it passes
+ * on, and for a servo that is asked what it would do. Their friction still comes on top. */
+typedef struct nh_shaft_load {
+    double torque, inertia;
+} nh_shaft_load;
+nh_shaft_load nh_on_shaft(nh_part *p, int pin);
+
+/* ------------------------------------------------------------------ radio
+ *
+ * A packet goes to every other part of the device whose model has radio(), and which is on when it
+ * comes, NH_LINK_DELAY later; whoever is off then never hears of it. The air has no distances,
+ * no walls and no collisions, and it loses nothing: what of that a model needs, it does itself. The
+ * devices of a chain do not hear each other. nh_net.h says what the packets of a network look like. */
+#define NH_RADIO_BYTES 2048
+void nh_radio(nh_part *p, const void *bytes, size_t length);
 
 /* Current through one of this part's own circuit elements, from its first terminal to its second,
  * of a transistor from drain to source or collector to emitter,
@@ -307,6 +362,11 @@ double nh_amps(nh_part *p, int element);
 double nh_stimulus(nh_part *p, int index);
 double nh_param(nh_part *p, int index);
 double nh_ambient(nh_part *p);
+/* What a part knows of itself and no circuit shows: how warm the mat of a heater is, C. It holds until
+ * the next one. Reports have the last, the lowest and the highest, for a list of faults to compare them
+ * with what the source promises. */
+typedef enum { NH_TEMPERATURE } nh_quantity;
+void nh_tell(nh_part *p, nh_quantity what, double value);
 /* Which device of a chain this is, from 0. For what the factory writes into every
  * chip differently; nothing on a board can know its place. */
 int nh_node(const nh_part *p);

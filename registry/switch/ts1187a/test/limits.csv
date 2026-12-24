@@ -1,0 +1,12 @@
+# XKB Connection, TS-1187A-B-A-B, SP-A0162-41, rev 01, 2024-08-19
+part,what,pin,low,high,page
+Button,amps,,,50mA,2
+Button,peak-amps,,,,-
+# DC.
+Button,volts,,,12V,2
+Button,watts,,,,-
+Button,theta-ja,,,,-
+Button,junction,,,,-
+Button,ambient,,-20C,70C,2
+Button,esd-hbm,,,,-
+Button,esd-contact,,,,-

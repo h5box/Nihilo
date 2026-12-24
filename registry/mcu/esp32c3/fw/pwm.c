@@ -48,7 +48,9 @@ void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t duty_permille) {
     }
     if (!hertz)
         duty_permille = 0;
-    hertz = !hertz && timers[out.timer].hertz ? timers[out.timer].hertz : hertz;
+    /* If nobody has said one yet, a high one: the next frequency waits until a period of this is over. */
+    if (!hertz)
+        hertz = timers[out.timer].hertz ? timers[out.timer].hertz : 10000;
     hertz = hertz < 10 ? 10 : hertz > 5000000 ? 5000000 : hertz;
     channels[n].permille = (uint16_t)(duty_permille > 1000 ? 1000 : duty_permille);
     channels[n].timer = out.timer;
@@ -64,4 +66,9 @@ void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t duty_permille) {
     if (!channels[n].used)
         hal_pin_output(out.pin, SIGNAL_LEDC + n);
     channels[n].used = true;
+}
+
+void pwm_begin(hal_pwm out) {
+    if (out.channel < CHANNELS && !channels[out.channel].used)
+        hal_pwm_set(out, 0, 0);
 }
