@@ -244,13 +244,15 @@ that out: see on the first boards by how much.
 
 `firmware/foc` is a library for firmware that nobody has run on a chip or with a motor. It closes its loops
 in tests around a motor that is calculated, with an average bridge and in some with one that switches. Cogging,
-losses in the iron and the way from the winding to the housing are estimates in the motor's package. What that leaves out stands at the
-end of docs/JOINT.md in the repository of Nihilo.
+losses in the iron and the way from the winding to the housing are estimates in the motor's package. Left out are
+saturation, field weakening and compensation of cogging in the control, and motors whose inductance differs along
+and across the magnets. An encoder that keeps saying the same valid angle looks like a blocked rotor.
 
-`examples/joint24` does not compile yet. Its source names parts that the registry does not have: shunts,
-an electrolytic capacitor and a thermistor, a surge clamp for 33 V, a buck converter, a CAN transceiver and
-a slide switch, and functions `bridge`, `spi` and `can` of the STM32G431. Its board is round and has four layers, which
-the compiler cannot lay out yet; the source says a square of 60 mm.
+The example of such a joint in the repository of Nihilo does not compile yet. Its source names parts that
+the registry does not have: shunts, an electrolytic capacitor and a thermistor, a surge clamp for 33 V, a
+buck converter, a CAN transceiver and a slide switch, and the functions `bridge`, `spi` and `can` of the
+STM32G431. Its board is round and has four layers, which the compiler cannot lay out yet; the source says
+a square of 60 mm.
 
 ## The page for people
 
