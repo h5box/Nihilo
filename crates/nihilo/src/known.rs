@@ -86,33 +86,7 @@ impl Known {
         if self.runs.is_empty() {
             return;
         }
-        let runs = &self.runs;
-        let copper = |lasting| layout.map(|l| nihilo_physics::copper_heat(d, l, runs, lasting)).unwrap_or_default();
-        let (usual, late) = (copper(false), copper(true));
-        let all = |c: &[nihilo_physics::CopperHeat]| c.iter().map(|c| c.watts).sum::<f64>();
-        let growing = [false, true].map(|lasting| nihilo_physics::growing(d, runs, lasting));
-        let watts = nihilo_physics::watts(d, runs);
-        let before = nihilo_physics::Heats { watts: &watts, growing: &growing[0], copper: &usual };
-        let heat = |l, heats| nihilo_physics::heat_with(d, l, heats, d.limits.ambient_c.max);
-        // Copper may be the only thing that a busy second warms more.
-        let late_watts = nihilo_physics::lasting_watts(d, runs).or_else(|| (all(&late) > 1.02 * all(&usual)).then(|| watts.clone()));
-        let then = late_watts.as_ref().map(|watts| nihilo_physics::Heats { watts, growing: &growing[1], copper: &late });
-        let lasting = layout.and_then(|l| Some(heat(l, then.as_ref()?)));
-        let physics = PhysicsReport {
-            thermal: layout.map(|l| heat(l, &before)),
-            endurance: layout.and_then(|l| Some(nihilo_physics::endurance(d, l, &before, then.as_ref()?, lasting.as_ref()?))),
-            ten_minutes: layout
-                .and_then(|l| Some(nihilo_physics::heat_after(d, l, &before, then.as_ref()?, d.limits.ambient_c.max, TEN_MINUTES))),
-            lasting,
-            rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
-            stated: nihilo_physics::stated(d, runs),
-            shunts: layout.map(|l| nihilo_physics::shunts(d, l, runs)).unwrap_or_default(),
-            hot_loops: layout.map(|l| nihilo_physics::hot_loops(d, l, runs)).unwrap_or_default(),
-            spacings: layout.map(|l| nihilo_physics::spacings(d, l, runs)).unwrap_or_default(),
-            contacts: nihilo_physics::contacts(d, runs),
-            edges: nihilo_physics::edges(d, runs),
-            emissions: layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default(),
-        };
+        let physics = physics(d, layout, &self.runs);
         self.found.extend(nihilo_physics::findings(d, &physics));
         self.physics = Some(physics);
     }
@@ -132,6 +106,36 @@ impl Known {
             found,
             package,
         }
+    }
+}
+
+/// What the runs mean for a board: heat, copper, contacts, edges.
+pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> PhysicsReport {
+    let copper = |lasting| layout.map(|l| nihilo_physics::copper_heat(d, l, runs, lasting)).unwrap_or_default();
+    let (usual, late) = (copper(false), copper(true));
+    let all = |c: &[nihilo_physics::CopperHeat]| c.iter().map(|c| c.watts).sum::<f64>();
+    let growing = [false, true].map(|lasting| nihilo_physics::growing(d, runs, lasting));
+    let watts = nihilo_physics::watts(d, runs);
+    let before = nihilo_physics::Heats { watts: &watts, growing: &growing[0], copper: &usual };
+    let heat = |l, heats| nihilo_physics::heat_with(d, l, heats, d.limits.ambient_c.max);
+    // Copper may be the only thing that a busy second warms more.
+    let late_watts = nihilo_physics::lasting_watts(d, runs).or_else(|| (all(&late) > 1.02 * all(&usual)).then(|| watts.clone()));
+    let then = late_watts.as_ref().map(|watts| nihilo_physics::Heats { watts, growing: &growing[1], copper: &late });
+    let lasting = layout.and_then(|l| Some(heat(l, then.as_ref()?)));
+    PhysicsReport {
+        thermal: layout.map(|l| heat(l, &before)),
+        endurance: layout.and_then(|l| Some(nihilo_physics::endurance(d, l, &before, then.as_ref()?, lasting.as_ref()?))),
+        ten_minutes: layout
+            .and_then(|l| Some(nihilo_physics::heat_after(d, l, &before, then.as_ref()?, d.limits.ambient_c.max, TEN_MINUTES))),
+        lasting,
+        rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
+        stated: nihilo_physics::stated(d, runs),
+        shunts: layout.map(|l| nihilo_physics::shunts(d, l, runs)).unwrap_or_default(),
+        hot_loops: layout.map(|l| nihilo_physics::hot_loops(d, l, runs)).unwrap_or_default(),
+        spacings: layout.map(|l| nihilo_physics::spacings(d, l, runs)).unwrap_or_default(),
+        contacts: nihilo_physics::contacts(d, runs),
+        edges: nihilo_physics::edges(d, runs),
+        emissions: layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default(),
     }
 }
 

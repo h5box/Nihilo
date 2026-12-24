@@ -740,8 +740,9 @@ faster than 1 mrad/s or 1 mm/s.
 `nihilo check` looks at each device and then at the whole. `nihilo sim` plays the scenarios with the
 firmware of all units, their cables and what the motors move; nets and terminals have the name of
 their unit in front, as in `--wave tip/V5`. It writes what the joints did to
-`build/sim/SCENARIO/motion.csv`, with angles in radians, and an expectation that nothing can judge yet
-makes a scenario `NOT JUDGED`. `nihilo view` shows every scenario as a film in `build/view.html`.
+`build/sim/SCENARIO/motion.csv`, with angles in radians, and an expectation that nothing can judge
+makes a scenario `NOT JUDGED`. `expect temperature` lays out the board of the part, and tells how hot
+the part gets if the scenario goes on for good. `nihilo view` shows every scenario as a film in `build/view.html`.
 
 ## What the compiler adds
 

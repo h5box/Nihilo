@@ -712,9 +712,20 @@ fn a_machine_is_played_as_a_whole() {
     let table = std::fs::read_to_string(dir.0.join("build/sim/falls/motion.csv")).unwrap();
     assert!(table.starts_with("time,pivot.angle,pivot.speed,pivot.torque\n0.000000,0.174533,"), "{}", &table[..200]);
 
-    // What nobody has looked at is not said to be good.
+    // The controller turns some milliwatts into heat on its small board, in a room of 25 C.
+    let warm = &runs[1]["checks"][1];
+    let celsius: f64 = warm["measured"].as_str().unwrap().split('C').next().unwrap().parse().unwrap();
+    assert!(warm["passed"] == true && (25.1..45.0).contains(&celsius), "{warm:#}");
+    assert!(codes(&v).is_empty() && runs[1]["not_judged"].as_array().unwrap().is_empty(), "{v:#}");
+    change("tip/mcu 0C..90C from 1s to 2s", "tip/mcu ..25C");
+    let v = nihilo(&dir.0, &["sim", "falls"]);
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(false), vec!["S001"]), "{v:#}");
+    // What nobody can look at is not said to be good: this terminal is not on the board.
+    change("tip/mcu ..25C", "hub/term 0C..90C");
+    let v = nihilo(&dir.0, &["sim", "falls"]);
     assert_eq!(codes(&v), ["S007"], "{v:#}");
-    assert_eq!(runs[1]["not_judged"], serde_json::json!(["expect temperature tip/mcu 0C..90C from 1s to 2s"]));
+    assert_eq!(v["result"]["runs"][0]["not_judged"], serde_json::json!(["expect temperature hub/term 0C..90C"]));
+    change("hub/term 0C..90C", "tip/mcu 0C..90C");
     assert!(runs[1]["checks"][0]["text"] == "expect angle pivot 55deg..60deg by 2s" && runs[1]["checks"][0]["passed"] == true);
 
     // A scenario says itself what it cut.

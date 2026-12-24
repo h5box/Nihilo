@@ -839,9 +839,9 @@ input comes up or goes down.
 
 ### S007 - An expectation that nothing judges yet
 
-The scenario of a machine says something that the simulation does not look at, today the
-temperature of a part. Nobody knows whether it came true, and the scenario is `NOT JUDGED` even if
-all else held. How warm a part gets is computed for its device alone: `nihilo fab` there does it.
+The scenario of a machine expects a temperature that nobody can tell: the part is not on a board and
+its model does not say how warm it is, or the board cannot be laid out. Nobody knows whether it came
+true, and the scenario is `NOT JUDGED` even if all else held.
 
 ### S008 - A motion that was not solved to the end
 
