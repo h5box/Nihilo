@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = an element whose value a stimulus gives counts with the value at the start
