@@ -4,13 +4,14 @@ mod link;
 mod report;
 mod snapshot;
 mod story;
-mod wire;
+pub(crate) mod wire;
 
 use crate::board;
+use crate::body::{Motion, Moves};
 use crate::build::Image;
 use crate::number::{Numbers, all_values};
 use link::{Link, Request};
-use nihilo_ir::{Action, Design, Diag, Fidelity, NetId, NodeReport, PartId, Scenario, SimReport, Unit, format_si};
+use nihilo_ir::{Action, Design, Diag, Fidelity, LogLine, NetId, NodeReport, PartId, Scenario, SimReport, Unit, format_si};
 use report::Layout;
 pub use report::Seen;
 pub use snapshot::Snapshot;
@@ -61,6 +62,15 @@ pub enum Injection {
     },
 }
 
+/// What one device has said since the last [`Session::hear`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct Heard {
+    /// Times count from the start of the session.
+    pub log: Vec<LogLine>,
+    /// Bytes that terminals have received, those that have any.
+    pub text: Vec<(PartId, Vec<u8>)>,
+}
+
 /// What only tests change.
 #[doc(hidden)]
 #[derive(Clone, Copy, Debug)]
@@ -91,7 +101,7 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 1;
+const PROTOCOL: u32 = 2;
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
@@ -313,6 +323,11 @@ impl Session {
     /// Scenario time 0 is now. Sets the ambient, forgets statistics, consoles, log
     /// and waves, arms steps and expectations.
     pub fn begin(&mut self, d: &Design, sc: &Scenario, o: &RunOptions) -> Result<(), Diag> {
+        self.begin_moving(d, sc, o, &Moves::default())
+    }
+
+    /// The same with bodies, which a session of a [`crate::Stand`] has.
+    pub fn begin_moving(&mut self, d: &Design, sc: &Scenario, o: &RunOptions, moves: &Moves) -> Result<(), Diag> {
         let mine = &self.known.design;
         if d.parts.len() != mine.parts.len()
             || d.nets.len() != mine.nets.len()
@@ -328,7 +343,7 @@ impl Session {
             None => 0,
             Some(s) => picoseconds(s).filter(|t| *t > 0).ok_or_else(|| wrong(format!("a picture every {s} s")))?,
         };
-        let request = self.known.scenario(sc, &o.waves, look_every)?;
+        let request = self.known.scenario(sc, &o.waves, look_every, moves)?;
         let origin = self.now;
         let end = origin + picoseconds(sc.duration).unwrap_or(0);
         // The scenario before is over, whatever becomes of this one.
@@ -507,6 +522,30 @@ impl Session {
     fn whole_report(&mut self) -> Result<Vec<(NodeReport, Vec<Seen>)>, Diag> {
         let answer = self.ask(Request::Report, &Writer::default())?;
         self.read_nodes(Reader(&answer)).ok_or_else(|| self.link.distrust())
+    }
+
+    /// Notes and texts since the last time, by device, and forgets them. For a run without an end,
+    /// which would otherwise keep all of it. A window that waits for a text sees only what has come
+    /// since.
+    pub fn hear(&mut self) -> Result<Vec<Heard>, Diag> {
+        let answer = self.ask(Request::Hear, &Writer::default())?;
+        let mut r = Reader(&answer);
+        let Known { design, numbers, nodes, consoles, .. } = &self.known;
+        let layout = Layout { d: design, numbers, consoles, now: self.now };
+        let all: Option<Vec<_>> = (0..*nodes).map(|_| layout.heard(&mut r)).collect();
+        all.filter(|_| r.0.is_empty()).ok_or_else(|| self.link.distrust())
+    }
+
+    /// How bodies moved since the scenario began. `links`: how many there are.
+    pub(crate) fn motion(&mut self, links: usize) -> Result<Motion, Diag> {
+        let answer = self.ask(Request::Motion, &Writer::default())?;
+        Motion::read(&mut Reader(&answer), links).ok_or_else(|| self.link.distrust())
+    }
+
+    /// Parts at which a person or a program outside can type and read: the far ends of serial
+    /// cables.
+    pub fn terminals(&self) -> Vec<PartId> {
+        (0..self.known.design.parts.len()).filter(|&p| self.known.consoles[p] && self.known.readers[p]).collect()
     }
 
     pub fn reset_stats(&mut self) -> Result<(), Diag> {

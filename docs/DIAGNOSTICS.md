@@ -535,9 +535,6 @@ With several controllers `firmware` below `[device]` does not say whose it is: g
 own `sources` below `[firmware.<path of the part>]` in `nihilo.toml`. The path must be that of a
 microcontroller, and nobody gets firmware from both places.
 
-The simulator runs one controller per device so far. `check` takes a device with more, but
-`sim` and what needs it (`evolve`, `redteam`, `fab`) refuse it with this code. Until then test each half as a device of its own.
-
 ## Static laws: machines
 
 ### J001 - A cable that does not fit its ends
@@ -701,6 +698,13 @@ switching. The simulated chip took it well; the datasheet does not promise that 
 piece does. Typical causes are slow edges, noise coupled into a long wire, a weak driver.
 Inputs that measure a voltage are left out, and so is the time in which the supply of the
 input comes up or goes down.
+
+### S007 - An expectation that nothing judges yet
+
+The scenario of a machine says something that the simulation does not look at, so nobody knows
+whether it came true, and the scenario is `NOT JUDGED` even if all else held. `nihilo sim` writes
+what the joints did to `build/sim/NAME/motion.csv`: time in seconds, angles in radians or
+positions in metres, speeds and torques.
 
 ### S010 - C code does not compile or link
 
@@ -1559,6 +1563,12 @@ in the package of the motor, `param inertia number 0.000056` in kg m2; data shee
 ### T001 - A file could not be read or written
 
 The message carries the reason given by the operating system.
+
+### T002 - The device cannot run live
+
+`nihilo sim --live` opens a pseudo terminal for every serial cable that ends at a computer, and
+runs one device at a time. The message says what is in the way: this computer has no pseudo
+terminals, or the scenario has several devices.
 
 ### T010 - clang is missing
 

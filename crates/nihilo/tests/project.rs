@@ -447,7 +447,8 @@ fn a_program_for_each_controller() {
     let v = nihilo(&dir.0, &["explain", "board.h"]);
     let text = v["result"]["text"].as_str().unwrap_or_else(|| panic!("{v:#}"));
     assert!(text.contains("BOARD_LINK") && text.contains("BOARD_HOST") && text.contains("radio"), "{text}");
-    assert_eq!(codes(&nihilo(&dir.0, &["sim"])), ["C050"]);
+    let v = nihilo(&dir.0, &["sim"]);
+    assert_eq!(v["ok"], true, "{v:#}");
 }
 
 /// A project whose hardware is this text.
@@ -612,10 +613,8 @@ fn copy(from: &std::path::Path, to: &std::path::Path) {
     }
 }
 
-/// The sample with two boards, a joint and a cable, and what is said of it when it is changed.
-#[test]
-fn a_machine_is_checked_as_a_whole() {
-    let dir = Dir::new("machine");
+fn lever(name: &str) -> Dir {
+    let dir = Dir::new(name);
     for part in ["nihilo.toml", "hw", "hub/nihilo.toml", "hub/hw", "hub/fw", "tip/nihilo.toml", "tip/hw", "tip/fw"] {
         let from = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/lever")).join(part);
         if from.is_dir() {
@@ -625,6 +624,62 @@ fn a_machine_is_checked_as_a_whole() {
             std::fs::copy(from, dir.0.join(part)).unwrap();
         }
     }
+    dir
+}
+
+/// Both boards with their firmware, the cable and the arm.
+#[test]
+fn a_machine_is_played_as_a_whole() {
+    let dir = lever("machine-sim");
+    let change = |old: &str, new: &str| {
+        let path = dir.0.join("hw/main.nhl");
+        let before = std::fs::read_to_string(&path).unwrap();
+        assert!(before.contains(old), "{old}");
+        std::fs::write(&path, before.replacen(old, new, 1)).unwrap();
+    };
+    change("    expect rest by 2.8s\n", "    expect temperature tip/mcu 0C..90C from 1s to 2s\n");
+    let v = nihilo(&dir.0, &["sim", "--wave", "tip/V5"]);
+    let runs = v["result"]["runs"].as_array().unwrap();
+    assert_eq!((v["ok"].as_bool(), runs.len()), (Some(true), 2), "{v:#}");
+    let touched = &runs[0];
+    assert_eq!((touched["passed"].as_bool(), touched["not_judged"].as_array().unwrap().len()), (Some(true), 0), "{touched:#}");
+    assert_eq!(touched["nodes"][0]["consoles"]["hub/term"], "tip 7 touched\n");
+    assert!(dir.0.join("build/sim/touched/tip/V5.csv").is_file() && dir.0.join("build/sim/touched/hub/term.txt").is_file());
+
+    // It falls from 10 degrees on its stop at 60. Friction and stop take some of the speed that a rod has whose
+    // weight went down so far: w2 = 3 g / l (cos 10 - cos 60).
+    let falls = &runs[1]["joints"][0];
+    let of = |what: &str| falls[what].as_f64().unwrap();
+    assert!((of("from").to_degrees() - 10.0).abs() < 0.01 && (of("to").to_degrees() - 60.0).abs() < 1.0, "{falls:#}");
+    let free = (3.0 * 9.81 / 0.2 * (10f64.to_radians().cos() - 60f64.to_radians().cos())).sqrt();
+    assert!(of("speed") > 0.8 * free && of("speed") < free, "{} of {free}", of("speed"));
+    let table = std::fs::read_to_string(dir.0.join("build/sim/falls/motion.csv")).unwrap();
+    assert!(table.starts_with("time,pivot.angle,pivot.speed,pivot.torque\n0.000000,0.174533,"), "{}", &table[..200]);
+
+    // What nobody has looked at is not said to be good.
+    assert!(codes(&v).iter().all(|c| *c == "S007") && !codes(&v).is_empty(), "{v:#}");
+    let open = runs[1]["not_judged"].as_array().unwrap();
+    assert!(open.iter().any(|t| t.as_str().unwrap().contains("temperature tip/mcu")), "{open:?}");
+
+    // A wire that does not reach the hub.
+    change("wire P2 to P2", "wire P2 to P3");
+    let v = nihilo(&dir.0, &["sim", "touched"]);
+    assert_eq!((v["ok"].as_bool(), v["result"]["runs"][0]["passed"].as_bool()), (Some(false), Some(false)), "{v:#}");
+    assert!(codes(&v).contains(&"S001") || codes(&v).contains(&"J002"), "{v:#}");
+
+    assert_eq!(codes(&nihilo(&dir.0, &["sim", "nowhere"])), ["E040"]);
+    assert_eq!(codes(&nihilo(&dir.0, &["sim", "--live=1"])), ["E002"]);
+    // Its firmware is that of a device, and is named from here.
+    change("wire P2 to P3", "wire P2 to P2");
+    std::fs::write(dir.0.join("tip/fw/main.c"), "int main(void) { return nothing; }\n").unwrap();
+    let v = nihilo(&dir.0, &["sim"]);
+    assert_eq!((codes(&v), v["diagnostics"][0]["span"]["file"].as_str()), (vec!["S010"], Some("tip/fw/main.c")), "{v:#}");
+}
+
+/// The sample with two boards, a joint and a cable, and what is said of it when it is changed.
+#[test]
+fn a_machine_is_checked_as_a_whole() {
+    let dir = lever("machine");
     // The first check writes the lock file of each device, the next one agrees with them.
     for args in [&["check"][..], &["check", "--locked"]] {
         let v = nihilo(&dir.0, args);
@@ -639,7 +694,7 @@ fn a_machine_is_checked_as_a_whole() {
 
     // Both boards have what a device has, and the whole has not.
     assert_eq!(nihilo(&dir.0.join("tip"), &["check"])["ok"], true);
-    assert_eq!(codes(&nihilo(&dir.0, &["sim"])), ["E002"]);
+    assert_eq!(codes(&nihilo(&dir.0, &["redteam"])), ["E002"]);
 
     // 141.6 g of arm with their middle at 100 mm and a board at 180 mm, in the range up to 60 degrees.
     let v = nihilo(&dir.0, &["motion"]);

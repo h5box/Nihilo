@@ -103,6 +103,34 @@ fn every_datasheet_need_is_met_once() {
     assert_eq!(serde_json::from_str::<Design>(&text).unwrap(), d);
 }
 
+/// Memory that a processor sees at more than one address, in the order in which it is said.
+#[test]
+fn windows_to_memory() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/registry/chip/tiny");
+    let mut project = Project::detached();
+    let mut files = std::collections::BTreeMap::new();
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        let mut bytes = std::fs::read(&path).unwrap();
+        if path.ends_with("package.nhl") {
+            let text = String::from_utf8(bytes).unwrap();
+            let ram = "ram 2KiB at 0x20000000;";
+            let more = "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4;";
+            assert!(text.contains(ram));
+            bytes = text.replace(ram, &format!("{ram} {more}")).into_bytes();
+        }
+        files.insert(path.file_name().unwrap().to_str().unwrap().to_string(), bytes.into());
+    }
+    project.registry.insert(Package { path: "chip/tiny".into(), files });
+    project.overlay.insert("hw/main.nhl".into(), "use chip/tiny\ndevice T { net GND ground; mcu: Tiny }".into());
+    let c = compile(&project);
+    let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    let BehaviorKind::Mcu(mcu) = &d.def(d.mcus().next().unwrap()).behavior.as_ref().unwrap().kind else { panic!("it is a processor") };
+    let window = |base, bytes, of| MemoryWindow { base, bytes, of };
+    assert_eq!(mcu.cache, Some(MemoryCache { bytes: 1024, line: 32, ways: 4 }));
+    assert_eq!(mcu.windows, [window(0x1000_0000, 0x400, 0x2000_0400), window(0x800_0000, 0x4000, 0)]);
+}
+
 /// Compiles a package with this part, and the file it names.
 fn package(text: &str, file: (&str, &str)) -> Vec<Diag> {
     let mut project = Project::detached();
@@ -1289,4 +1317,32 @@ fn firmware_of_the_only_controller() {
         ["C050 nihilo.toml has firmware for `mcu` twice"]
     );
     assert_eq!(errors(of("firmware = [\"a.c\"]", "V3 -- r: Res(1k) -- GND")), ["C050 there is firmware but no microcontroller to run it"]);
+}
+
+/// Signals that choose their pins one by one, and those for which any pin will do.
+#[test]
+fn a_map_may_leave_each_role_its_choice() {
+    let chip = |functions: &str| {
+        let pins: String = (1..=6).map(|i| format!("pin {i} P{i} bidir vih 2V vil 1V\n")).collect();
+        format!("part Chip {{\nclass mcu\n{pins}{functions}\nfootprint \"F\" {{ dual 6 pitch 1mm span 2mm pad 1mm x 0.5mm }}\n}}\n")
+    };
+    let ports =
+        "function i2c sda scl { map I2C1 { sda P1 P2; scl any; remap X 1; attr speed 3 } }\nfunction out pin { map { pin P3 P2 P1 } }";
+    let d = design(&format!(
+        "{}{}",
+        chip(ports),
+        device("u: Chip\nu.out(led, pin: P1) -- r: Res(1k) -- GND\nu.i2c(bus).sda -- s: Res(1k) -- V3")
+    ));
+    let bus = d.functions.iter().find(|f| f.label == "bus").unwrap();
+    let names: Vec<&str> = bus.pins.iter().map(|(_, p)| d.def(bus.part).pins[*p].name.as_str()).collect();
+    assert_eq!((names, bus.remap["X"], bus.attrs["speed"]), (vec!["P2", "P3"], 1, 3));
+
+    let wrong = |functions: &str, code: &str| error(&format!("{}{}", chip(functions), device("u: Chip")), code);
+    let none = "function i2c sda scl { map I2C1 { sda P1; scl any } }";
+    assert!(wrong(none, "E022").starts_with("`any` means the pins that `function out` lists"));
+    assert!(wrong("function uart tx rx { map U1 { tx P1 } }", "E022").starts_with("`map` names no pins for rx"));
+    assert!(wrong("function uart tx rx { map U1 { tx P1; rx P2; tx P3 } }", "E041").starts_with("`tx` is given twice"));
+    assert!(wrong("function uart tx rx { map U1 { tx P1; rx P2 P3 P2 } }", "E041").starts_with("P2 is given twice"));
+    wrong("function uart tx rx { map U1 { tx P1; rx } }", "E021");
+    wrong("function uart tx rx { map U1 { tx P1; rx P9 } }", "E040");
 }

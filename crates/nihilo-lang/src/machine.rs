@@ -120,7 +120,8 @@ impl Used {
         Diags(diags.0.iter().map(one).collect())
     }
 
-    fn owns(&self, file: &str) -> bool {
+    /// Whether a place in this file is one of the device, not of a package that comes with the program.
+    pub fn owns(&self, file: &str) -> bool {
         *file == self.project.manifest.device.hardware || self.project.owns(package(file))
     }
 

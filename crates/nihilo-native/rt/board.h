@@ -12,7 +12,31 @@ typedef struct nh_pin_info {
     int part, net;
     bool input; /* tells high from low */
     bool open_drain;
+    bool sends; /* has an output stage */
+    int supply; /* net, or -1: then high means `ideal` volts */
+    double ideal;
+    double drive, pull;                                /* S */
+    double farads;                                     /* with its share of the trace */
+    double up_ratio, up_volts, down_ratio, down_volts; /* levels, of the supply */
 } nh_pin_info;
+
+/* A port that carries messages. */
+typedef struct nh_talker_info {
+    int part, port;
+    nh_wire kind; /* NH_NO_PORT: one that a chip gives its pins to */
+    int pins[4];  /* in the order of the roles, or -1 */
+    double max_hertz;
+} nh_talker_info;
+
+/* What lets a direct current through from net to net, or changes that. A node is a net or, behind
+ * them, lies inside a part; -1 is ground. */
+typedef enum { NH_J_RESISTOR, NH_J_COIL, NH_J_SWITCH, NH_J_SUPPLY, NH_J_DIODE, NH_J_NMOS, NH_J_PMOS } nh_joint_kind;
+typedef struct nh_joint_info {
+    nh_joint_kind kind;
+    int part;
+    int at[3]; /* its terminals */
+    int param, params;
+} nh_joint_info;
 
 /* A stimulus. */
 typedef struct nh_knob_info {
@@ -38,13 +62,16 @@ typedef struct nh_part_info {
     int first_knob, knobs;
     int first_value, values;
     int first_port, ports;
+    int first_talker, talkers;
+    int core; /* its number in nh_chips[], or -1: no microcontroller */
 } nh_part_info;
 
 typedef struct nh_board_info {
     const char *identity; /* of the design without its values */
     int parts, pins, params, knobs, values, ports;
     int nets; /* those of loose pins included */
-    int mcu;  /* a part, or -1 */
+    int talkers, joints, nodes;
+    int cores;
 } nh_board_info;
 
 /* Every table ends with an entry that is not counted: C has no empty arrays. */
@@ -53,11 +80,19 @@ extern const nh_part_info nh_parts[];
 extern const nh_pin_info nh_pins[];
 extern const nh_knob_info nh_knobs[];
 extern const nh_port_info nh_ports[];
-extern const int nh_binds[]; /* element parameters that move with a stimulus */
+extern const nh_talker_info nh_talkers[];
+extern const nh_joint_info nh_joints[];
+extern const bool nh_fixed[];  /* by net: a supply or ground */
+extern const bool nh_loaded[]; /* by node: something else than joints and pins hangs on it */
+extern const int nh_chips[];   /* by core: the part it is in, in the order of the parts */
+extern const int nh_binds[];   /* element parameters that move with a stimulus */
 
-/* What the chip is flashed with. In an object of its own, so that neither
+/* What the chips are flashed with, by core. In an object of its own, so that neither
  * depends on the other. */
-extern const nh_firmware *const nh_program; /* NULL: nothing */
-extern const uint32_t nh_program_bytes;
+typedef struct nh_program {
+    const nh_firmware *firmware; /* NULL: nothing */
+    uint32_t bytes;
+} nh_program;
+extern const nh_program nh_programs[];
 
 #endif

@@ -33,6 +33,8 @@ pub enum Request {
     Allow,
     Worked,
     Counts,
+    Hear,
+    Motion,
 }
 
 /// First byte of an answer.

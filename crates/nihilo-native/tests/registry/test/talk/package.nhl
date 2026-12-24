@@ -1,0 +1,218 @@
+package "1.0.0"
+brief "Parts that say what they are told to and write down what they hear"
+
+// What is typed goes over the wire, one message for each character.
+part Serial {
+    class harness
+    brief "A serial port of 8 bits"
+    param baud baud 115200baud
+    param own baud 0baud // rate of the receiver; 0: takes what comes
+    param mode number 0  // flags of both
+    param volts voltage 3.3V
+    pin 1 TX output drive 50ohm
+    pin 2 RX input vih 2V vil 0.8V
+    pin 3 GND ground
+    port uart UART { tx TX; rx RX }
+    behavior "talk.c" { symbol serial }
+}
+
+part OneWire {
+    class harness
+    brief "The same on one wire"
+    param baud baud 1000000baud
+    param own baud 0baud
+    param mode number 0
+    param volts voltage 3.3V
+    pin 1 DATA bidir vih 2V vil 0.8V drive 50ohm pull 45kohm
+    pin 2 GND ground
+    port bus half { data DATA }
+    behavior "talk.c" { symbol onewire }
+}
+
+part CanNode {
+    class harness
+    brief "A CAN controller; each character is a frame of one byte or more"
+    param id number 0x100
+    param length number 1
+    param tries number 1
+    param rate frequency 1MHz
+    param fast frequency 0Hz
+    param mode number 0
+    param volts voltage 3.3V
+    pin 1 TX output drive 50ohm
+    pin 2 RX input vih 2V vil 0.8V
+    pin 3 GND ground
+    port can can { tx TX; rx RX }
+    behavior "talk.c" { symbol cannode }
+}
+
+part CanDriver {
+    class logic
+    brief "A CAN transceiver that is on as long as S is low"
+    pin 1 D input supply VCC vih 2V vil 0.8V
+    pin 2 R output supply VCC drive 50ohm
+    pin 3 S input supply VCC vih 2V vil 0.8V pull 45kohm
+    pin 4 VCC power-in operating 3V..5.5V
+    pin 5 GND ground
+    pin 6 H analog
+    pin 7 L analog
+    pin 8 NC no-connect
+    port can can { tx D; rx R }
+    port bus canbus { h H; l L }
+    behavior "talk.c" { symbol candriver; supply VCC on 2.8V off 2.5V }
+    source {
+        maker "None"; mpn "CAN"; by-hand
+        price 1USD; as-of "2026-12-24"; datasheet "https://example.com/can.pdf"
+    }
+    footprint "CAN" { dual 8 pitch 1mm span 4mm pad 1mm x 0.6mm }
+    body 3mm x 3mm x 1mm
+}
+
+part PairDriver {
+    class logic
+    brief "An RS-485 transceiver that sends while DE is high and hears while NRE is low"
+    pin 1 D input supply VCC vih 2V vil 0.8V
+    pin 2 R output supply VCC drive 50ohm
+    pin 3 DE input supply VCC vih 2V vil 0.8V
+    pin 4 NRE input supply VCC vih 2V vil 0.8V
+    pin 5 VCC power-in operating 3V..5.5V
+    pin 6 GND ground
+    pin 7 A analog
+    pin 8 B analog
+    port uart UART { tx D; rx R }
+    port bus rs485 { a A; b B }
+    behavior "talk.c" { symbol pairdriver; supply VCC on 2.8V off 2.5V }
+    source {
+        maker "None"; mpn "PAIR"; by-hand
+        price 1USD; as-of "2026-12-24"; datasheet "https://example.com/pair.pdf"
+    }
+    footprint "PAIR" { dual 8 pitch 1mm span 4mm pad 1mm x 0.6mm }
+    body 3mm x 3mm x 1mm
+}
+
+part StagedDriver {
+    class logic
+    brief "The same with an output stage that holds the pair while the line rests"
+    pin 1 D input supply VCC vih 2V vil 0.8V
+    pin 2 R output supply VCC drive 50ohm
+    pin 3 DE input supply VCC vih 2V vil 0.8V
+    pin 4 NRE input supply VCC vih 2V vil 0.8V
+    pin 5 VCC power-in operating 3V..5.5V
+    pin 6 GND ground
+    pin 7 A analog
+    pin 8 B analog
+    port uart UART { tx D; rx R }
+    port bus rs485 { a A; b B }
+    model {
+        switch ah VCC A ron 18ohm closed 0
+        switch bl B GND ron 18ohm closed 0
+    }
+    behavior "talk.c" { symbol pairdriver; supply VCC on 2.8V off 2.5V }
+    source {
+        maker "None"; mpn "STAGE"; by-hand
+        price 1USD; as-of "2026-12-24"; datasheet "https://example.com/pair.pdf"
+    }
+    footprint "PAIR" { dual 8 pitch 1mm span 4mm pad 1mm x 0.6mm }
+    body 3mm x 3mm x 1mm
+}
+
+part Diary {
+    class harness
+    brief "Counts how often it was switched on, in a flash and in a RAM"
+    pin 1 VCC power-in operating 3V..5.5V
+    pin 2 GND ground
+    behavior "talk.c" { symbol diary_model; supply VCC on 2.8V off 2.5V }
+}
+
+part UsbEnd {
+    class harness
+    brief "Says packets of USB; each character fills one"
+    param pid number 0xc3
+    param token number 0
+    param length number 1
+    param volts voltage 3.3V
+    pin 1 DP bidir vih 2V vil 0.8V drive 36ohm
+    pin 2 DM bidir vih 2V vil 0.8V drive 36ohm
+    pin 3 GND ground
+    port usb usbfs { dp DP; dm DM }
+    behavior "talk.c" { symbol usbend }
+}
+
+// Selects with CS, sends what is typed as one word after the other, and lets go.
+part SpiHost {
+    class harness
+    brief "A controller of SPI"
+    param rate frequency 1MHz
+    param bits number 8
+    param mode number 0
+    param volts voltage 3.3V
+    pin 1 SCK output drive 50ohm
+    pin 2 MOSI output drive 50ohm
+    pin 3 MISO input vih 2V vil 0.8V
+    pin 4 CS output drive 50ohm
+    pin 5 GND ground
+    port spi spi { sck SCK; mosi MOSI; miso MISO }
+    behavior "talk.c" { symbol spihost }
+}
+
+part SpiPart {
+    class harness
+    brief "Answers each word with the one before it, the first with 0xa5.."
+    param bits number 8
+    param mode number 0
+    param volts voltage 3.3V
+    pin 1 SCK input vih 2V vil 0.8V
+    pin 2 MOSI input vih 2V vil 0.8V
+    pin 3 MISO output drive 50ohm
+    pin 4 CS input vih 2V vil 0.8V pull 45kohm
+    pin 5 GND ground
+    port spi spi { sck SCK; mosi MOSI; miso MISO; cs CS; max 10MHz }
+    behavior "talk.c" { symbol spipart }
+}
+
+part Pulser {
+    class harness
+    brief "A timer output"
+    param volts voltage 3.3V
+    stimulus duty 0 0..1 "of the pulses"
+    stimulus hertz 20000 0..1000000 "of the pulses; 0 ends them"
+    pin 1 OUT output drive 50ohm
+    pin 2 GND ground
+    behavior "talk.c" { symbol pulser }
+}
+
+part Follower {
+    class harness
+    brief "Hears of pulse trains"
+    param volts voltage 3.3V
+    pin 1 IN input vih 2V vil 0.8V
+    pin 2 GND ground
+    behavior "talk.c" { symbol follower }
+}
+
+part Watcher {
+    class harness
+    brief "Counts edges"
+    param volts voltage 3.3V
+    pin 1 IN input vih 2V vil 0.8V
+    pin 2 GND ground
+    behavior "talk.c" { symbol watcher }
+}
+
+part Motor {
+    class harness
+    brief "Turns a shaft"
+    param inertia number 0.001
+    param dry number 0
+    param viscous number 0
+    param volts voltage 3.3V
+    stimulus torque 0 -100..100 "N m"
+    stimulus stop 1000 0..1000 "rad, both ways"
+    stimulus look 0 0..1000 "says where it is"
+    pin 1 SHAFT analog
+    pin 2 GND ground
+    pin 3 P passive
+    pin 4 N passive
+    model { resistor r P N ohms 10ohm; inductor l P N henries 1H dcr 100ohm; diode d P N is 1e-12 }
+    behavior "talk.c" { symbol motor }
+}

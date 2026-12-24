@@ -14,6 +14,7 @@ mod fit;
 mod init;
 mod jig_sheet;
 mod known;
+mod live;
 pub mod mcp;
 mod motion;
 mod package;

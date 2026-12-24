@@ -4,7 +4,7 @@ mod fake;
 mod logged;
 
 use logged::with_logged_clang;
-use nihilo_native::build::{Code, Pieces, assemble};
+use nihilo_native::build::{Pieces, assemble};
 use nihilo_native::{Image, RunOptions, run_scenario};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -63,7 +63,21 @@ fn only_what_changed_is_compiled() {
         || fresh(test),
         |mut clang| {
             let blink = || Some(fake::program("blink", &[]));
-            let everything = ["core.c", "cpu.c", "nh_cortex.c", "bus.c", "story.c", "tape.c", "serve.c", "circuit.c", "board.c", "wires.c"];
+            let everything = [
+                "core.c",
+                "cpu.c",
+                "nh_cortex.c",
+                "bus.c",
+                "story.c",
+                "tape.c",
+                "serve.c",
+                "circuit.c",
+                "board.c",
+                "wires.c",
+                "talk.c",
+                "shaft.c",
+                "nh_math.c",
+            ];
             let of_parts = ["chip.c", "terminal.c", "program.c", "? firmware.c", "firmware.c", "link"];
             let mut all: Vec<&str> = everything.into_iter().chain(of_parts).collect();
             all.sort();
@@ -95,7 +109,7 @@ fn only_what_changed_is_compiled() {
 
             // Other firmware for the same board.
             let (_, image) = fake::bench(DEVICE, Some(fake::program("idle", &[])));
-            assert_eq!(clang.news(), ["? firmware.c", "firmware.c", "link", "program.c"]);
+            assert_eq!(clang.news(), ["? firmware.c", "firmware.c", "link"]);
             assert_ne!(image.hash, first.hash);
             // And back again.
             assert_eq!(fake::bench(DEVICE, blink()).1.hash, first.hash);
@@ -110,17 +124,17 @@ fn only_what_changed_is_compiled() {
                 Some(code)
             };
             fake::bench(DEVICE, two(1));
-            assert_eq!(clang.news(), ["? firmware.c", "? more.c", "link", "more.c", "program.c"]);
+            assert_eq!(clang.news(), ["? firmware.c", "? more.c", "link", "more.c"]);
             fake::bench(DEVICE, two(2));
-            assert_eq!(clang.news(), ["? firmware.c", "? more.c", "link", "more.c", "program.c"]);
+            assert_eq!(clang.news(), ["? firmware.c", "? more.c", "link", "more.c"]);
             assert_eq!(clang.versions(), 1);
         },
     );
 }
 
 fn pieces(d: &nihilo_ir::Design) -> Pieces<'static> {
-    let code: Option<Code> = Some(fake::program("blink", &[]));
-    Pieces { circuit_files: fake::CIRCUIT, circuit: fake::circuit(d), code }
+    let code = vec![Some(fake::program("blink", &[]))];
+    Pieces { circuit_files: fake::CIRCUIT, circuit: fake::circuit(d), code, bodies: None }
 }
 
 /// Nobody ever starts half a program, whoever builds what at the same time.
@@ -136,14 +150,6 @@ fn several_builds_at_a_time() {
         assert_eq!(try_out(DEVICE, &images[0]), (5.0, BLINKS));
     });
     std::fs::remove_dir_all(&p.root).unwrap();
-}
-
-#[test]
-fn two_microcontrollers() {
-    let p = fake::project(&DEVICE.replace("harness {", "other: Chip\n other.VDD -- VDD\n other.VSS -- GND\n harness {"));
-    let d = fake::compile(&p);
-    let e = assemble(&p, &d, &pieces(&d)).unwrap_err();
-    assert_eq!((e.0[0].code.as_str(), &e.0[0].subject), ("C050", &vec!["other".to_string()]));
 }
 
 #[test]

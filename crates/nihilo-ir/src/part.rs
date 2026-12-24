@@ -409,8 +409,9 @@ pub struct FunctionDef {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FunctionMap {
-    /// Pin index per role, parallel to [`FunctionDef::roles`].
-    pub pins: Vec<usize>,
+    /// For each role, parallel to [`FunctionDef::roles`], the pins it can have: indices,
+    /// the one to prefer first. The choice for one role does not bind another.
+    pub pins: Vec<Vec<usize>>,
     /// Peripheral instance, e.g. `TIM1`. Two functions may share a peripheral
     /// only when their `channel` differs.
     pub peripheral: String,
@@ -421,6 +422,14 @@ pub struct FunctionMap {
     /// What firmware has to know besides: `complementary` is 1 for the inverted
     /// output of a timer channel.
     pub attrs: BTreeMap<String, i64>,
+}
+
+impl FunctionMap {
+    /// `PA9|PB6/PA10`: the pins of each role, `between` one role and the next.
+    pub fn show_pins(&self, def: &PartDef, between: &str) -> String {
+        let role = |pins: &Vec<usize>| pins.iter().map(|&p| def.pins[p].name.as_str()).collect::<Vec<_>>().join("|");
+        self.pins.iter().map(role).collect::<Vec<_>>().join(between)
+    }
 }
 
 /// Something the part's datasheet requires around it. Inference satisfies
@@ -521,7 +530,26 @@ pub struct Behavior {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum BehaviorKind {
     Device,
-    Mcu(McuInfo),
+    Mcu(Box<McuInfo>),
+}
+
+/// A cache for instructions that replaces the line used least recently.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MemoryCache {
+    pub bytes: u32,
+    /// Bytes of a line.
+    pub line: u32,
+    /// In how many places a line can stand.
+    pub ways: u32,
+}
+
+/// A part of flash or RAM that a processor sees a second time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MemoryWindow {
+    pub base: u32,
+    pub bytes: u32,
+    /// The address in `flash` or `ram` of its first byte.
+    pub of: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -532,6 +560,12 @@ pub struct McuInfo {
     pub flash_bytes: u32,
     pub ram_base: u32,
     pub ram_bytes: u32,
+    /// Other addresses at which the same bytes are seen.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub windows: Vec<MemoryWindow>,
+    /// Between the flash and the core, for instructions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cache: Option<MemoryCache>,
     /// Files compiled into every firmware for this chip.
     pub startup: Vec<String>,
     pub linker_script: String,

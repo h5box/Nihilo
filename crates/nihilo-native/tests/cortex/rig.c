@@ -190,10 +190,15 @@ void line(int irq, bool on) {
     plan();
     due();
 }
+void core(uint32_t what, uint32_t number, uint32_t reg) {
+    event(NH_CPU_CORE, what | number << 8 | reg << 16);
+}
+void bx(uint32_t to) {
+    PC = to ^ 1;
+    event(NH_CPU_BAD_FETCH, to ^ 1);
+}
 void bx_lr(void) {
-    uint32_t to = X[14] & ~1u;
-    PC = to;
-    event(NH_CPU_BAD_FETCH, to);
+    bx(X[14]);
 }
 
 /* ----------------------------------------------------------------- verdict */

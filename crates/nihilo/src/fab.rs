@@ -219,7 +219,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     );
     text.push_str(&report::size_and_cost(&s.design, cost, k.enclosure.is_some()));
     let images = pictures(&s.design, l, true);
-    if let Some(paths) = take(crate::stages::write_all(&s.project, "draft", &images), &mut k.found) {
+    if let Some(paths) = take(crate::stages::write_all(&s.project.build_dir(), "draft", &images), &mut k.found) {
         let paths: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
         let _ = writeln!(text, "{}", paths.join("  "));
     }

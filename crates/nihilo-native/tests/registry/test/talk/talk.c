@@ -1,0 +1,336 @@
+/* Models of test/talk: one file, of which each part takes what its names allow. */
+#include "nh_model.h"
+
+#define ROOM 64
+
+typedef struct queue {
+    uint8_t text[ROOM];
+    int first, count, tries;
+} queue;
+
+static inline void put(nh_part *p, queue *q, uint8_t byte) {
+    if (q->count == ROOM) {
+        nh_fault(p, "too much to say");
+        return;
+    }
+    q->text[(q->first + q->count++) % ROOM] = byte;
+}
+static inline void taken(queue *q) {
+    q->first = (q->first + 1) % ROOM;
+    q->count--;
+}
+
+static inline void write_down(nh_part *p, const nh_msg *m) {
+    nh_note(p, "heard %02x%s%s at %.3f us", (unsigned)nh_value(m), m->flags & NH_BAD ? " bad" : "",
+            m->flags & NH_BREAK && m->flags & NH_BAD ? " break" : "", (double)nh_now(p) / NH_US);
+}
+
+#if defined PARAM_BAUD
+#ifdef PORT_BUS
+#define PORT PORT_BUS
+#else
+#define PORT PORT_UART
+#endif
+
+static void say(nh_part *p, queue *q) {
+    if (q->count) {
+        nh_msg m = nh_character(q->text[q->first], (uint32_t)(1e12 / nh_param(p, PARAM_BAUD) + 0.5));
+        m.flags = (uint8_t)nh_param(p, PARAM_MODE);
+        taken(q);
+        nh_send(p, PORT, &m);
+    }
+}
+static void on(nh_part *p, void *state, bool on) {
+    (void)state;
+#ifdef PIN_TX
+    nh_drive(p, PIN_TX, NH_HIGH);
+#else
+    nh_pull(p, PIN_DATA, NH_HIGH);
+#endif
+    if (on && nh_param(p, PARAM_OWN) > 0) {
+        nh_msg as = nh_character(0, (uint32_t)(1e12 / nh_param(p, PARAM_OWN) + 0.5));
+        as.flags = (uint8_t)nh_param(p, PARAM_MODE);
+        nh_listen(p, PORT, &as);
+    }
+}
+static void typed(nh_part *p, void *state, uint8_t byte) {
+    queue *q = state;
+    put(p, q, byte);
+    if (nh_can_send(p, PORT)) {
+        say(p, q);
+    }
+}
+static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) {
+    (void)port, (void)m, (void)good;
+    say(p, state);
+}
+static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
+    (void)state, (void)port;
+    write_down(p, m);
+    nh_console(p, m->data[0]);
+}
+#ifdef PIN_TX
+#define NAME serial
+#else
+#define NAME onewire
+#endif
+const nh_model NAME = {
+    .name = "talk", .state_size = sizeof(queue), .power = on, .console = typed, .sent = sent, .heard = heard};
+
+#elif defined PARAM_ID
+
+static void say(nh_part *p, queue *q) {
+    if (!q->count || !nh_can_send(p, PORT_CAN) || q->tries) {
+        return;
+    }
+    nh_msg m = {.id = (uint32_t)nh_param(p, PARAM_ID),
+                .bit_ps = (uint32_t)(1e12 / nh_param(p, PARAM_RATE) + 0.5),
+                .flags = (uint8_t)nh_param(p, PARAM_MODE),
+                .length = (uint8_t)nh_param(p, PARAM_LENGTH)};
+    m.fast_ps = nh_param(p, PARAM_FAST) > 0 ? (uint32_t)(1e12 / nh_param(p, PARAM_FAST) + 0.5) : 0;
+    for (int i = 0; i < m.length; i++) {
+        m.data[i] = q->text[q->first];
+    }
+    q->tries = 1;
+    nh_send(p, PORT_CAN, &m);
+}
+static void on(nh_part *p, void *state, bool on) {
+    (void)state;
+    nh_msg as = {.bit_ps = (uint32_t)(1e12 / nh_param(p, PARAM_RATE) + 0.5), .flags = (uint8_t)nh_param(p, PARAM_MODE)};
+    as.fast_ps = nh_param(p, PARAM_FAST) > 0 ? (uint32_t)(1e12 / nh_param(p, PARAM_FAST) + 0.5) : 0;
+    if (on) {
+        nh_drive(p, PIN_TX, NH_HIGH);
+        nh_listen(p, PORT_CAN, &as);
+    }
+}
+static void typed(nh_part *p, void *state, uint8_t byte) {
+    put(p, state, byte);
+    say(p, state);
+}
+static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) {
+    queue *q = state;
+    nh_note(p, "sent %02x%s at %.3f us", m->data[0],
+            good                ? ""
+            : m->flags & NH_BAD ? " broken"
+                                : " unheard",
+            (double)nh_now(p) / NH_US);
+    if (good || q->tries >= nh_param(p, PARAM_TRIES)) {
+        taken(q);
+        q->tries = 0;
+        say(p, q);
+        return;
+    }
+    q->tries++;
+    nh_msg again = *m;
+    again.flags &= (uint8_t)~NH_BAD;
+    nh_send(p, port, &again);
+}
+static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
+    (void)state, (void)port;
+    nh_note(p, "heard %02x from %x%s at %.3f us", m->data[0], m->id, m->flags & NH_BAD ? " bad" : "",
+            (double)nh_now(p) / NH_US);
+}
+const nh_model cannode = {
+    .name = "can", .state_size = sizeof(queue), .power = on, .console = typed, .sent = sent, .heard = heard};
+
+#elif defined PARAM_PID
+
+static void typed(nh_part *p, void *state, uint8_t byte) {
+    (void)state;
+    nh_msg m = {.id = (uint32_t)nh_param(p, PARAM_PID) | (uint32_t)nh_param(p, PARAM_TOKEN) << 8,
+                .bit_ps = NH_USB_BIT_PS,
+                .length = (uint8_t)nh_param(p, PARAM_LENGTH)};
+    for (int i = 0; i < m.length; i++) {
+        m.data[i] = byte;
+    }
+    nh_send(p, PORT_USB, &m);
+}
+static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
+    (void)state, (void)port;
+    nh_note(p, "heard %05x and %d times %02x%s at %.3f us", m->id, m->length, m->data[0],
+            m->flags & NH_BAD ? " bad" : "", (double)nh_now(p) / NH_US);
+}
+const nh_model usbend = {.name = "usb", .console = typed, .heard = heard};
+
+#elif defined PIN_H
+
+static void follow(nh_part *p) {
+    bool on = !nh_level(p, PIN_S);
+    nh_pass(p, PORT_CAN, PORT_BUS, 60 * NH_NS, on);
+    nh_pass(p, PORT_BUS, PORT_CAN, 60 * NH_NS, on);
+}
+static void power(nh_part *p, void *state, bool on) {
+    (void)state;
+    if (on) {
+        nh_pull(p, PIN_S, NH_HIGH);
+        follow(p);
+    }
+}
+static void edge(nh_part *p, void *state, int pin, bool high) {
+    (void)state, (void)high;
+    if (pin == PIN_S) {
+        follow(p);
+    }
+}
+const nh_model candriver = {.name = "can driver", .power = power, .edge = edge};
+
+#elif defined PIN_VCC && !defined PIN_DE
+
+typedef struct diary {
+    int flash, ram;
+} diary;
+
+static void power(nh_part *p, void *state, bool on) {
+    diary *s = state;
+    if (on) {
+        nh_note(p, "on %d %d", ++s->flash, ++s->ram);
+    }
+}
+const nh_model diary_model = {
+    .name = "diary", .state_size = sizeof(diary), .keeps = offsetof(diary, ram), .power = power};
+
+#elif defined PIN_NRE
+
+static void follow(nh_part *p) {
+    nh_pass(p, PORT_UART, PORT_BUS, 20 * NH_NS, nh_level(p, PIN_DE));
+    nh_pass(p, PORT_BUS, PORT_UART, 30 * NH_NS, !nh_level(p, PIN_NRE));
+#ifdef ELEM_AH_CLOSED
+    nh_tune(p, ELEM_AH_CLOSED, nh_level(p, PIN_DE));
+    nh_tune(p, ELEM_BL_CLOSED, nh_level(p, PIN_DE));
+#endif
+}
+static void power(nh_part *p, void *state, bool on) {
+    (void)state;
+    if (on) {
+        follow(p);
+    }
+}
+static void edge(nh_part *p, void *state, int pin, bool high) {
+    (void)state, (void)high;
+    if (pin == PIN_DE || pin == PIN_NRE) {
+        follow(p);
+    }
+}
+const nh_model pairdriver = {.name = "pair driver", .power = power, .edge = edge};
+
+#elif defined PARAM_RATE
+
+static void say(nh_part *p, queue *q) {
+    if (!q->count) {
+        nh_drive(p, PIN_CS, NH_HIGH);
+        return;
+    }
+    int bytes = ((int)nh_param(p, PARAM_BITS) + 7) / 8;
+    uint32_t word = 0;
+    for (int i = 0; i < bytes && q->count; i++) {
+        word = word << 8 | q->text[q->first];
+        taken(q);
+    }
+    nh_msg m = nh_spi_word(word, (int)nh_param(p, PARAM_BITS), (uint32_t)(1e12 / nh_param(p, PARAM_RATE) + 0.5),
+                           (uint8_t)nh_param(p, PARAM_MODE));
+    nh_send(p, PORT_SPI, &m);
+}
+static void power(nh_part *p, void *state, bool on) {
+    (void)state;
+    if (on) {
+        nh_drive(p, PIN_CS, NH_HIGH);
+        nh_drive(p, PIN_SCK, NH_LOW);
+        nh_drive(p, PIN_MOSI, NH_LOW);
+    }
+}
+static void typed(nh_part *p, void *state, uint8_t byte) {
+    queue *q = state;
+    if (!q->count) {
+        nh_drive(p, PIN_CS, NH_LOW);
+        nh_wake_at(p, nh_now(p) + NH_US);
+    }
+    put(p, q, byte);
+}
+static void wake(nh_part *p, void *state) {
+    say(p, state);
+}
+static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
+    (void)port;
+    nh_note(p, "got %0*x at %.3f us", (m->bits + 3) / 4, (unsigned)nh_value(m), (double)nh_now(p) / NH_US);
+    say(p, state);
+}
+const nh_model spihost = {
+    .name = "spi", .state_size = sizeof(queue), .power = power, .console = typed, .wake = wake, .heard = heard};
+
+#elif defined PIN_MISO
+
+static void power(nh_part *p, void *state, bool on) {
+    (void)state;
+    if (on) {
+        nh_pull(p, PIN_CS, NH_HIGH);
+        nh_msg as = nh_spi_word(0, (int)nh_param(p, PARAM_BITS), 0, (uint8_t)nh_param(p, PARAM_MODE));
+        nh_listen(p, PORT_SPI, &as);
+    }
+}
+static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
+    (void)state, (void)port;
+    if (!bits) {
+        return 0xa5a5a5a5;
+    }
+    nh_note(p, "word %0*x at %.3f us", (bits + 3) / 4, in, (double)nh_now(p) / NH_US);
+    return in;
+}
+static void edge(nh_part *p, void *state, int pin, bool high) {
+    bool *selected = state;
+    if (pin == PIN_CS) {
+        if (high && *selected) {
+            nh_note(p, "let go");
+        }
+        *selected = !high;
+    }
+}
+const nh_model spipart = {.name = "spi part", .state_size = sizeof(bool), .power = power, .spi = spi, .edge = edge};
+
+#elif defined STIM_DUTY
+
+static void turned(nh_part *p, void *state, int index, double value) {
+    (void)state, (void)index, (void)value;
+    if (nh_stimulus(p, STIM_HERTZ) > 0) {
+        nh_pwm(p, PIN_OUT, nh_stimulus(p, STIM_HERTZ), nh_stimulus(p, STIM_DUTY));
+    } else {
+        nh_drive(p, PIN_OUT, NH_LOW);
+    }
+}
+const nh_model pulser = {.name = "pulser", .stimulus = turned};
+
+#elif defined STIM_TORQUE
+
+static void power(nh_part *p, void *state, bool on) {
+    (void)state;
+    if (on) {
+        nh_inertia(p, PIN_SHAFT, nh_param(p, PARAM_INERTIA));
+        nh_friction(p, PIN_SHAFT, nh_param(p, PARAM_DRY), nh_param(p, PARAM_VISCOUS));
+    }
+}
+static void turned(nh_part *p, void *state, int index, double value) {
+    (void)state;
+    if (index == STIM_TORQUE) {
+        nh_torque(p, PIN_SHAFT, value);
+    } else if (index == STIM_STOP) {
+        nh_stops(p, PIN_SHAFT, -value, value);
+    } else {
+        nh_note(p, "angle %.12g speed %.12g amps %.9g %.9g %.9g", nh_angle(p, PIN_SHAFT), nh_speed(p, PIN_SHAFT),
+                nh_amps(p, ELEMENT_R), nh_amps(p, ELEMENT_L), nh_amps(p, ELEMENT_D));
+    }
+}
+const nh_model motor = {.name = "motor", .power = power, .stimulus = turned};
+
+#else
+
+/* Follower and Watcher. */
+static void pwm(nh_part *p, void *state, int pin, double hertz, double duty) {
+    (void)state, (void)pin;
+    nh_note(p, "%.1f Hz %.4f at %.3f us", hertz, duty, (double)nh_now(p) / NH_US);
+}
+static void edge(nh_part *p, void *state, int pin, bool high) {
+    (void)state, (void)pin;
+    nh_note(p, "%s at %.3f us", high ? "up" : "down", (double)nh_now(p) / NH_US);
+}
+const nh_model follower = {.name = "follower", .pwm = pwm, .edge = edge};
+const nh_model watcher = {.name = "watcher", .edge = edge};
+#endif
