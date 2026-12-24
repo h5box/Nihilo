@@ -48,6 +48,16 @@ scenario charges for 700ms {
     expect volts STAT ..0.1V from 620ms
 }
 
+// It ends at 7.5 % of 500 mA: 50 mA still flow into a cell of 4.1924 V behind 0.1 ohm and its own 52 mohm,
+// 30 mA into one of 4.1955 V do not.
+scenario ends for 400ms {
+    set cell.volts 4.1924V
+    expect current d 45mA..56mA from 20ms to 190ms
+    at 200ms set cell.volts 4.1955V
+    expect current d ..1mA from 220ms
+    expect volts STAT 4.9V.. from 220ms
+}
+
 // With 0.4 V over it, it stays cool: 1000 V over 2 kohm.
 scenario cool for 300ms {
     set bench.volts 4.4V

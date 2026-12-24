@@ -4,6 +4,7 @@ use mcu/ch32v003
 use battery/bq76930
 use connector/header
 use diode/esd5z5v0
+use bench/rectifier
 use power/usb-c-3v3
 use bench/stack
 use bench/shunt
@@ -74,6 +75,13 @@ device Test {
     j.P4 -- GND
 
     harness {
+        // From the top input of every set, behind its filter, to its supply.
+        df1: BenchRectifier
+        df1.A -- d.VC5
+        df1.K -- FIVEF
+        df2: BenchRectifier
+        df2.A -- d.VC10
+        df2.K -- BATF
         host: UsbHost
         host.cable -- usb.cable
         term: Terminal(115200baud)

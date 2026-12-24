@@ -17,6 +17,7 @@ static const charger_kind KIND = {
     .amp_ohms = 1000,
     .prog_volts = 1,
     .most_ohms = 100e3, /* the part leaves off between 70 and 200 kohm */
+    .least_ohms = 1900, /* 2 kohm less its tolerance */
     .out_ohms = 0.052,
     .theta = 230,
     /* read from figure 4-2 */

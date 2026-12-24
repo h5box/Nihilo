@@ -17,6 +17,7 @@ static const charger_kind KIND = {
     .amp_ohms = 1100,
     .prog_volts = 1,
     .most_ohms = 100e3, /* an estimate: the table of resistors ends at 30 kohm */
+    .least_ohms = 1000, /* the least of the maker is 1.1 kohm */
     .out_ohms = 0.024,
     .theta = 85,
     .hot = {{140, 1}, {150, 0}},
