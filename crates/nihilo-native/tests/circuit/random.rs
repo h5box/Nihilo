@@ -4,7 +4,7 @@ use crate::bench::*;
 use crate::compare::Case;
 use crate::script::*;
 use nihilo_ir::ElementKind::*;
-use nihilo_ir::{PinKind, Range, Threshold};
+use nihilo_ir::{PartId, PinKind, Range, Threshold};
 
 /// Numbers that look random and are the same every time (splitmix64).
 pub struct Dice {
@@ -102,7 +102,97 @@ pub fn circuit(seed: u64) -> Case {
     Case { celsius, slack: 20e-9, ..Case::new(m.b, m.s, seconds) }
 }
 
+/// Nothing in it lifts anything: no coil, and every capacitor stands on the ground. So all of it
+/// stays between the lowest and the highest of its sources, which are returned as well. Its chip
+/// falls asleep and wakes up, so that its supplies come to rest again and again.
+pub fn level_circuit(seed: u64) -> (Case, Range) {
+    let mut d = Dice::new(seed);
+    let signals = &SIGNALS[..1 + d.below(5)];
+    let seconds = d.decade(1e-3, 50e-3);
+    let mut m = Maker { d, b: Bench::new(), s: Script::default(), signals, bulk: (100e-9, 22e-6), chain: false, seconds, made: 0 };
+    m.supplies();
+    for _ in 0..1 + m.d.below(8) {
+        m.level_element();
+    }
+    let chip = m.chip();
+    let supply = m.b.numbers().first_pin(chip);
+    let (asleep, awake) = (m.d.decade(1e-6, 1e-3), m.d.decade(1e-3, 50e-3));
+    let count = 3 + m.d.below(60);
+    let share = m.d.between(0.05, 0.6);
+    for i in 0..count {
+        let start = (i as f64 + 0.5) * seconds / count as f64;
+        m.s.at(start, Change::Load(supply, awake));
+        m.s.at(start + share * seconds / count as f64, Change::Load(supply, asleep));
+    }
+    let given = m.b.design.parts.iter().flat_map(|p| &p.elements).filter(|e| e.kind == Supply).map(|e| e.params["volts"]);
+    let host = m.b.design.part_by_path("host").unwrap();
+    let volts = m.number(host, "volts");
+    let set = m.s.changes.iter().filter_map(|(_, c)| match c {
+        Change::Param { param, value, .. } if *param == volts => Some(*value),
+        _ => None,
+    });
+    let all = given.chain(set).chain([0.0]);
+    let range = all.fold(Range { min: 0.0, max: 0.0 }, |r, v| Range { min: r.min.min(v), max: r.max.max(v) });
+    (Case::new(m.b, m.s, seconds), range)
+}
+
 impl Maker {
+    fn level_element(&mut self) {
+        let kind = *self.d.pick(&[Resistor, Resistor, Resistor, Capacitor, Diode, Diode, Nmos, Pmos, Switch, Supply, Load, Load]);
+        let name = self.name(kind.name());
+        let [a, b] = self.two();
+        match kind {
+            Capacitor => {
+                let signal = self.signal();
+                let farads = self.d.decade(10e-12, 1e-6);
+                let esr = if self.d.chance(0.5) { self.d.decade(1e-3, 10.0) } else { 0.0 };
+                self.b.element(&name, kind, &[signal, "GND"], &[("farads", farads), ("esr", esr)]);
+            }
+            Diode => {
+                let params = [("is", self.d.decade(1e-14, 1e-7)), ("n", 1.05), ("rs", self.d.decade(0.05, 10.0))];
+                self.b.element(&name, kind, &[a, b], &params);
+            }
+            Nmos | Pmos => {
+                let params = [("vto", 1.2), ("kp", self.d.decade(0.1, 100.0)), ("lambda", 0.02), ("rds", self.d.decade(0.01, 1.0))];
+                let body = [("cgs", 0.0), ("cgd", 0.0), ("cds", 0.0), ("body_is", 1e-10), ("body_n", 1.2), ("body_rs", 0.05)];
+                let gate = self.net();
+                self.b.element(&name, kind, &[a, gate, b], &params.into_iter().chain(body).collect::<Vec<_>>());
+            }
+            Load => {
+                let (amps, least) = (self.d.decade(1e-5, 10e-3), self.d.between(0.1, 1.0));
+                let (from, to) = (*self.d.pick(&["V5", "V3V3", a]), *self.d.pick(&["V3V3", "GND", b]));
+                let to = if from == to { "GND" } else { to };
+                let from = if from == "GND" { "V5" } else { from };
+                let part = self.b.element(&name, kind, &[from, to], &[("amps", amps), ("volts_min", least)]);
+                let param = self.number(part, "amps");
+                for _ in 0..self.d.below(4) {
+                    // Early, too: supplies that come up are the hardest.
+                    let at = if self.d.chance(0.5) { self.d.decade(1e-6, 1e-3) } else { self.moment() };
+                    let value = self.d.decade(1e-5, 10e-3);
+                    self.s.at(at, Change::Param { param, value, until: 0.0, tuned: false });
+                }
+            }
+            Resistor => {
+                let ohms = self.d.decade(10.0, 1e6);
+                self.b.resistor(&name, a, b, ohms);
+            }
+            Switch => {
+                let (ron, closed) = (self.d.decade(0.01, 100.0), self.d.below(2) as f64);
+                let part = self.b.element(&name, kind, &[a, b], &[("ron", ron), ("roff", 1e9), ("closed", closed)]);
+                let param = self.number(part, "closed");
+                for i in 0..self.d.below(4) {
+                    let at = self.moment();
+                    self.s.at(at, Change::Param { param, value: (i % 2) as f64, until: 0.0, tuned: false });
+                }
+            }
+            _ => {
+                let (volts, ohms) = (self.d.between(-1.0, 5.0), self.d.decade(1.0, 10e3));
+                let signal = self.signal();
+                self.b.element(&name, Supply, &[signal, "GND"], &[("volts", volts), ("ohms", ohms)]);
+            }
+        }
+    }
+
     fn moment(&mut self) -> f64 {
         self.seconds * self.d.between(0.05, 0.95)
     }
@@ -275,10 +365,11 @@ impl Maker {
                 }
             }
             Ldo => unreachable!("the only one is among the supplies"),
+            _ => unreachable!("not among those above"),
         }
     }
 
-    fn chip(&mut self) {
+    fn chip(&mut self) -> PartId {
         let mut pins = vec![(pin("VDD", PinKind::PowerIn), Some("V3V3")), (pin("VSS", PinKind::Ground), Some("GND"))];
         for i in 0..2 + self.d.below(5) {
             let net = if self.d.chance(0.9) { Some(self.signal()) } else { None };
@@ -319,6 +410,7 @@ impl Maker {
             let (at, amps) = (self.moment(), self.d.decade(1e-5, 0.1));
             self.s.at(at, Change::Load(first, amps));
         }
+        chip
     }
 
     fn injection(&mut self) {

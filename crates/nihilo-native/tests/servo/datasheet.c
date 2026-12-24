@@ -257,6 +257,23 @@ static void the_middle_can_be_anywhere(void) {
     CHECK(get(&c, STS_POSITION) == 1948);
 }
 
+/* [M]: behind the open lock the registers in front of 40 outlast a loss of supply, the others never do. */
+static void keeps_its_settings(void) {
+    bench b = fresh(0);
+    put(&b, STS_P, 1, 16);
+    put(&b, STS_LOCK, 1, 0);
+    put(&b, STS_MAX_ANGLE, 2, 2500);
+    put(&b, STS_ID, 1, 9);
+    put(&b, STS_TORQUE, 1, 1);
+    b.s.m.angle = 0.5;
+    sts_wakes(&b.s, b.k);
+    CHECK(b.s.reg[STS_ID] == 9 && get(&b, STS_MAX_ANGLE) == 2500);
+    CHECK(b.s.reg[STS_P] == 32 && b.s.reg[STS_TORQUE] == 0 && b.s.reg[STS_LOCK] == 1);
+    CHECK(get(&b, STS_POSITION) == 2048 + 326); /* 0.5 rad; and it stays there */
+    run(&b, 100);
+    CHECK(get(&b, STS_POSITION) == 2048 + 326);
+}
+
 static void stays_within_its_limits(void) {
     bench b = fresh(0);
     put(&b, STS_MAX_ANGLE, 2, 2500);
@@ -393,6 +410,7 @@ int main(void) {
     answers_in_its_turn();
     another_number_counts_after_the_answer();
     the_middle_can_be_anywhere();
+    keeps_its_settings();
     stays_within_its_limits();
     counts_turns_when_told();
     torque_switch();

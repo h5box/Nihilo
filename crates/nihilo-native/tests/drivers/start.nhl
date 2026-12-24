@@ -1,0 +1,24 @@
+//! hal_init (before main), hal_reset_reason, hal_watchdog_start, hal_watchdog_feed
+device Start {
+    @chip
+}
+scenario it for 500ms {
+    @on
+    expect term "start 0\n" by 30ms
+    // Fed for 200 ms, which is four times what it waits
+    expect term "fed" from 200ms to 240ms
+    expect term never "start 2" to 250ms
+    expect term "start 2\n" from 250ms to 340ms
+    // Another program would start the watchdog again; this one tells and rests.
+    expect term "over"
+}
+scenario unplugged for 200ms {
+    @on
+    expect term "start 0\n" by 30ms
+    // A device on this wire would feed the chip through its protection.
+    at 49ms set term.connected 0
+    at 50ms set supply.volts 0V
+    at 100ms set supply.volts 3.3V
+    at 101ms set term.connected 1
+    expect term "start 0\n" from 100ms to 140ms
+}

@@ -1,0 +1,39 @@
+package "1.0.0"
+brief "Two diodes in series: clamps a signal between ground and a supply"
+
+// BAV99, Nexperia, 1 July 2022, pages 2 to 7. BAT54S, Zhuhai Hongjiacheng, Rev 2.0, pages 1 to 3.
+part SeriesPair {
+    class diode
+    // `SeriesPair("BAV99,215")` is fast and leaks little. `SeriesPair("BAT54S")`, a Schottky, conducts earlier.
+    brief "Two diodes in series, SOT-23"
+    catalog "pairs.csv"
+    // `A` to ground, `K` to the supply, `AK` to the signal.
+    pin 1 A passive
+    pin 2 K passive
+    pin 3 AK passive
+    // Through the highest forward voltages of the table: BAV99 at 1 mA to 150 mA, BAT54S at 10 mA
+    // and 30 mA, above which it is allowed more than this. Highest capacitance. They break down
+    // at 1.2 times the rated voltage, an estimate.
+    model {
+        diode low A AK is is n n rs rs cj cj bv bv rbv 1ohm
+        diode high AK K is is n n rs rs cj cj bv bv rbv 1ohm
+    }
+    // Heat is judged of both together, current and voltage of the lower one alone. BAV99 bears 215 mA
+    // in one of them, 125 mA in each if both conduct; its surge is that of 1 ms.
+    rating { amps amps; peak-amps surge; volts volts; watts watts; theta-ja theta; junction junction; ambient ambient }
+    source { cpl 180deg; look-for "the single leg lies on the pad that stands alone"; as-of "2026-12-24" }
+    footprint "SOT-23" {
+        pad 1 rect 0.9mm x 0.8mm at -1mm 0.95mm
+        pad 2 rect 0.9mm x 0.8mm at -1mm -0.95mm
+        pad 3 rect 0.9mm x 0.8mm at 1mm 0mm
+        pin1 -1.75mm 1.6mm
+    }
+    // The maker's own, page 7.
+    footprint "SOT-23 fine" {
+        pad 1 rect 0.7mm x 0.6mm at -1mm 0.95mm
+        pad 2 rect 0.7mm x 0.6mm at -1mm -0.95mm
+        pad 3 rect 0.7mm x 0.6mm at 1mm 0mm
+        pin1 -1.75mm 1.6mm
+    }
+    body 1.4mm x 3mm x height color "#202020"
+}

@@ -212,9 +212,8 @@ fn carries(d: &Design, r: PinRef) -> bool {
     let Some(e) = d.parts[r.part].elements.first() else { return false };
     let at = |i: usize| e.nodes.get(i) == Some(&Node::Pin(r.pin));
     match e.kind {
-        ElementKind::Resistor | ElementKind::Inductor | ElementKind::Diode | ElementKind::Switch => at(0) || at(1),
-        ElementKind::Nmos | ElementKind::Pmos => at(0) || at(2),
-        _ => false,
+        ElementKind::Ldo | ElementKind::Supply | ElementKind::Load => false,
+        kind => kind.ways().first().is_some_and(|(a, b)| at(*a) || at(*b)),
     }
 }
 
@@ -252,7 +251,7 @@ fn links(d: &Design) -> Vec<Link> {
 
 /// Pins, tracks and capacitors that a signal has to charge.
 pub(crate) fn farads(d: &Design, net: NetId) -> f64 {
-    let placed = d.pins_on(net).filter(|(r, _)| !d.def(r.part).is_virtual()).flat_map(|(r, _)| {
+    let placed = d.pins_on(net).filter(|(r, _)| d.def(r.part).on_board()).flat_map(|(r, _)| {
         let on = move |n: &Node| *n == Node::Pin(r.pin);
         d.parts[r.part].elements.iter().filter(move |e| e.kind == ElementKind::Capacitor && e.nodes.iter().any(on))
     });
@@ -264,7 +263,7 @@ pub(crate) fn farads(d: &Design, net: NetId) -> f64 {
 pub(crate) fn source_ohms(d: &Design) -> Vec<f64> {
     let mut out = vec![f64::INFINITY; d.nets.len()];
     for (net, ohms) in out.iter_mut().enumerate().filter(|(n, _)| d.nets[*n].kind == NetKind::Signal) {
-        let own = d.pins_on(net).filter(|(r, _)| !d.def(r.part).is_virtual() && talks(d, *r));
+        let own = d.pins_on(net).filter(|(r, _)| d.def(r.part).on_board() && talks(d, *r));
         *ohms = own.map(|(_, p)| p.drive_ohms.unwrap_or(USUAL_OHMS)).fold(f64::INFINITY, f64::min);
     }
     let transistors = d.real_parts().filter(|(_, p)| p.elements.iter().any(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos)));
@@ -292,7 +291,7 @@ pub(crate) fn source_ohms(d: &Design) -> Vec<f64> {
 
 /// Pins of a net on the board: first those that drive it.
 pub(crate) fn drivers_first(d: &Design, net: NetId) -> Vec<PinRef> {
-    let mut pins: Vec<PinRef> = d.pins_on(net).map(|(r, _)| r).filter(|r| !d.def(r.part).is_virtual()).collect();
+    let mut pins: Vec<PinRef> = d.pins_on(net).map(|(r, _)| r).filter(|r| d.def(r.part).on_board()).collect();
     pins.sort_by_key(|r| (!talks(d, *r), *r));
     pins
 }

@@ -51,6 +51,9 @@ typedef struct nh_step {
 typedef int nh_solver(const nh_step *s);
 
 #define NH_ROUNDS 20
+/* Every so many rounds one goes half its way: two points on both sides of a bend could send it to
+ * each other for ever. Few steps take that long. */
+#define NH_PATIENCE 6
 /* Solved when no node moves by more than this. */
 #define NH_STILL 10e-6
 /* The curvature of a junction is 1/(2 n Vt), so after a move below 400 uV the next
@@ -129,6 +132,10 @@ typedef struct nh_fet {
     double cgs, cgd, cds;
     nh_junction body;
 } nh_fet;
+typedef struct nh_bjt {
+    double is, bf, br, per_vaf, rb;
+    double cbe, cbc;
+} nh_bjt;
 typedef struct nh_ldo {
     double volts, line;
     double per_out, per_drop; /* 1 / out_ohms, 1 / dropout_ohms */
@@ -149,11 +156,42 @@ typedef struct nh_supply {
 typedef struct nh_sink {
     double amps, per_volt;
 } nh_sink;
+typedef struct nh_leg {
+    double even;            /* 1: the mean over a period, 0: what is closed at the moment */
+    double high, low, dead; /* shares of a period: closed, closed, neither */
+    double ohms;            /* the mean of the resistances */
+    double rest;            /* share of the voltage at which the middle floats without a current */
+    double swing;           /* half of the ripple for each volt between high and low, A */
+    double slip;            /* by how much the current changes while neither is closed, the same */
+    double per_high, per_low;
+    nh_junction body_high, body_low;
+} nh_leg;
+typedef struct nh_cell {
+    double volts[6]; /* empty to full */
+    double charge, coulombs;
+    double ohms, r1, c1;
+    double both; /* 0: it takes no current */
+} nh_cell;
+typedef struct nh_amp {
+    double fast, leak;                /* rad/s: of the bandwidth at gain 1, and of the pole */
+    double slew, vos, sinks, sources; /* currents of the inputs into it and out of it */
+    double per_ohm, low, high, amps, iq;
+    double half; /* share of its supply at which it rests, where nothing refers it */
+} nh_amp;
+typedef struct nh_rotor {
+    double henries, ohms;
+    double volts; /* that turning induces, set for every step */
+} nh_rotor;
+typedef struct nh_star {
+    double henries, ohms;
+    double volts[3];
+} nh_star;
 
 #define NH_VT 25.69e-3
 #define NH_BREAKDOWN 50e-3
 #define NH_CHANNEL 39e-3
-#define NH_IQ_VOLTS 0.5
+/* From here on a regulator works and draws its own current. */
+#define NH_IQ_VOLTS 1.0
 
 /* i = is (exp((v - rs i) / (n Vt)) - 1) */
 static inline nh_line nh_forward(const nh_junction *d, double v) {
@@ -248,9 +286,10 @@ static inline nh_plane nh_regulate(const nh_ldo *l, double vin, double vout, nh_
     int z = nh_regulator_zone(l, vin, vout);
     if (at->zone >= 0 && z != at->zone) {
         /* Newton would jump to and fro over a short piece for ever, so it goes on
-         * with the first one that is found on the way. */
+         * with the first one that is found on the way. Where nothing else takes the current
+         * the way leads over 1e10 V, and the piece is some millivolts long. */
         double from = 0, to = 1, in = at->vin, out = at->vout;
-        for (int i = 0; i < 30; i++) {
+        for (int i = 0; i < 60; i++) {
             double half = (from + to) / 2, vin_half = in + half * (vin - in), vout_half = out + half * (vout - out);
             int between = nh_regulator_zone(l, vin_half, vout_half);
             if (between == at->zone) {
@@ -282,10 +321,125 @@ static inline nh_plane nh_regulate(const nh_ldo *l, double vin, double vout, nh_
     }
 }
 
-/* amps clamp(v per_volt, 0, 1) */
+/* Currents through the two switches of a bridge into its middle, over the voltages of `high` and
+ * of the middle above `low`. */
+typedef struct nh_twin {
+    nh_plane high, low;
+} nh_twin;
+/* What a round goes out from: at first a guess of the current out of the middle, then the
+ * plane of the round before. A coil lets the current change little and the voltage much. */
+typedef struct nh_tread {
+    double amps;
+    nh_plane mean;
+    int zone; /* -1 before the first round */
+} nh_tread;
+static inline double nh_trod(const nh_tread *at, double high, double middle) {
+    return at->zone < 0 ? at->amps : at->mean.g1 * high + at->mean.g2 * middle + at->mean.k;
+}
+
+/* Where the middle is while both switches are open and `amps` flow out of it: above `low` by
+ * the share `at` of the voltage of `high`, and `more` volts. With much of it the lower diode
+ * conducts, with much into it the upper one. In between the coil brings it to zero before the next
+ * switch closes, and then the middle is where the coil has no voltage. */
+typedef struct nh_gap {
+    double at, more; /* and how both change, 1/A and ohms: */
+    double steep, rises;
+    int zone;
+} nh_gap;
+static inline double nh_rise(const nh_junction *d, double i) {
+    return nh_log(1 + i / d->is) / d->per_volt + i / d->per_rs;
+}
+static inline nh_gap nh_open(const nh_leg *l, double high, double amps) {
+    bool out = amps > 0;
+    double i = fabs(amps), wide = high > 0 ? high * l->slip * (out ? l->rest : 1 - l->rest) : 0, sign = out ? -1 : 1;
+    const nh_junction *d = out ? &l->body_low : &l->body_high;
+    if (i >= wide)
+        return (nh_gap){.at = !out,
+                        .more = sign * nh_rise(d, i),
+                        .rises = -(1 / (d->per_volt * (d->is + i)) + 1 / d->per_rs),
+                        .zone = out ? 3 : 0};
+    double way = i / wide, volts = nh_rise(d, wide);
+    return (nh_gap){.at = l->rest + way * (!out - l->rest),
+                    .more = sign * way * volts,
+                    .steep = -fabs(!out - l->rest) / wide,
+                    .rises = -volts / wide,
+                    .zone = out ? 2 : 1};
+}
+
+/* Both switches are open twice in a period: at the lowest and at the highest point of the
+ * ripple. The current out of `high` is what makes the energies agree. */
+static inline int nh_leg_zone(const nh_leg *l, double high, double middle, const nh_tread *at) {
+    if (l->even == 0 || l->dead == 0)
+        return 0;
+    double amps = nh_trod(at, high, middle), half = high > 0 ? high * l->swing : 0;
+    return 4 * nh_open(l, high, amps - half).zone + nh_open(l, high, amps + half).zone;
+}
+/* A round goes no further than to the next bend of the curve. Otherwise two rounds could throw
+ * each other from one side of a steep piece to the other for ever. */
+static inline double nh_next_tread(const nh_leg *l, double high, double half, double from, double to) {
+    double wide = high > 0 ? high * l->slip : 0, way = to > from ? 1 : -1, least = way * (to - from);
+    for (int edge = 0; edge < 2; edge++) {
+        double at = edge ? -half : half;
+        const double bends[] = {at - wide * (1 - l->rest), at, at + wide * l->rest};
+        for (int i = 0; i < 3; i++) {
+            /* A little behind it, so that it is not met again. */
+            double far = way * (bends[i] - from) + 1e-9;
+            if (far > 1e-9 && far < least)
+                least = far;
+        }
+    }
+    return from + way * least;
+}
+
+static inline nh_twin nh_share(const nh_leg *l, double high, double middle, nh_tread *at) {
+    double amps = nh_trod(at, high, middle), half = high > 0 ? high * l->swing : 0;
+    if (l->dead > 0 && at->zone >= 0)
+        amps = nh_next_tread(l, high, half, at->amps, amps);
+    double share = l->high, bends = 0, volts = 0, slope = l->ohms, lost = l->ohms * half * half / 3;
+    int zone = 0;
+    if (l->dead > 0) {
+        nh_gap a = nh_open(l, high, amps - half), b = nh_open(l, high, amps + half);
+        double each = l->dead / 2;
+        share += each * (a.at + b.at);
+        bends = each * (a.steep + b.steep);
+        volts = each * (a.more + b.more);
+        slope -= high * bends + each * (a.rises + b.rises);
+        lost += each * half * (a.more - b.more);
+        zone = 4 * a.zone + b.zone;
+    }
+    double g = 1 / slope;
+    nh_plane i = {g * share, -g, amps + g * (volts - l->ohms * amps)};
+    double grows = share + bends * amps, from = -bends * amps * amps, more = high > NH_NEAR ? lost / high : 0;
+    *at = (nh_tread){amps, i, zone};
+    return (nh_twin){.high = {grows * i.g1, grows * i.g2, grows * i.k + from + more},
+                     .low = {(1 - grows) * i.g1, (1 - grows) * i.g2, (1 - grows) * i.k - from - more}};
+}
+
+static inline nh_twin nh_switch(const nh_leg *l, double high, double middle, nh_tread *at) {
+    nh_twin t;
+    if (l->even != 0)
+        t = nh_share(l, high, middle, at);
+    else
+        t = (nh_twin){{l->per_high, -l->per_high, 0}, {0, -l->per_low, 0}};
+    nh_line up = nh_forward(&l->body_high, middle - high), down = nh_forward(&l->body_low, -middle);
+    t.high.g1 += up.g;
+    t.high.g2 -= up.g;
+    t.high.k -= up.k;
+    t.low.g2 -= down.g;
+    t.low.k += down.k;
+    return t;
+}
+
+/* Share of its current that a load draws at v: all of it from 1 / per_volt on, nothing up to
+ * half of that. No chip conducts at the 0.2 V of a meter. */
+static inline double nh_awake(double per_volt, double v) {
+    return 2 * v * per_volt - 1;
+}
+
+/* amps clamp(nh_awake(per_volt, v), 0, 1) */
 enum { NH_SINK_NONE, NH_SINK_SLOPE, NH_SINK_FULL };
 static inline int nh_sink_zone(double per_volt, double v) {
-    double share = v * per_volt;
+    double share = nh_awake(per_volt, v);
     return share <= 0 ? NH_SINK_NONE : share < 1 ? NH_SINK_SLOPE : NH_SINK_FULL;
 }
 static inline nh_line nh_fade(double amps, double per_volt, double v, int *zone) {
@@ -293,7 +447,132 @@ static inline nh_line nh_fade(double amps, double per_volt, double v, int *zone)
     if (*zone >= 0 && z + *zone == NH_SINK_FULL && z != *zone)
         z = NH_SINK_SLOPE;
     *zone = z;
-    return z == NH_SINK_SLOPE ? (nh_line){amps * per_volt, 0} : (nh_line){0, z == NH_SINK_FULL ? amps : 0};
+    return z == NH_SINK_SLOPE ? (nh_line){2 * amps * per_volt, -amps} : (nh_line){0, z == NH_SINK_FULL ? amps : 0};
+}
+
+/* Collector and base current of an npn transistor over vbe and vce, after Ebers and Moll. Both
+ * junctions share the inner base, so together they are one exponential of its voltage, and the
+ * resistance before it leads to the omega function as in a diode. */
+typedef struct nh_two {
+    nh_plane c, b;
+} nh_two;
+static inline nh_two nh_transport(const nh_bjt *q, double vb, double vc) {
+    double least = vc < 0 ? vc : 0, per = 1 / NH_VT;
+    double fe = q->is / q->bf * nh_exp(least * per), fc = q->is / q->br * nh_exp((least - vc) * per);
+    double all = fe + fc, idle = q->is / q->bf + q->is / q->br;
+    fe /= all;
+    fc /= all;
+    /* w: base current without the constant part of the junctions; it and its slope */
+    double w = nh_omega(nh_log(all * q->rb * per) + (vb - least + q->rb * idle) * per) * NH_VT / q->rb;
+    double g = w / (NH_VT + q->rb * w), shifts = fe * fc * w * per;
+    double u = vb - q->rb * (w - idle);
+    double f = q->bf * fe * w, r = q->br * fc * w;
+    double f_b = q->bf * fe * g, r_b = q->br * fc * g;
+    double f_c = q->bf * (shifts - fe * fc * g), r_c = -q->br * (shifts + fc * fc * g);
+    double early = 1 - (u - vc) * q->per_vaf;
+    double early_b = -(1 - q->rb * g) * q->per_vaf, early_c = (1 - q->rb * fc * g) * q->per_vaf;
+    double ic = (f - r) * early - (r - q->is) / q->br, ib = w - idle;
+    double c_b = (f_b - r_b) * early + (f - r) * early_b - r_b / q->br;
+    double c_c = (f_c - r_c) * early + (f - r) * early_c - r_c / q->br;
+    return (nh_two){.c = {c_b, c_c, ic - c_b * vb - c_c * vc}, .b = {g, -fc * g, ib - g * vb + fc * g * vc}};
+}
+
+/* Without load a battery has k - g used volts after `used` coulombs, around there. One that is
+ * more than empty loses the rest within a hundredth of what it held. */
+static inline nh_line nh_hold(const nh_cell *b, double used) {
+    double share = b->charge - used / b->coulombs;
+    if (share < 0)
+        return (nh_line){100 * b->volts[0] / b->coulombs, b->volts[0] * (1 + 100 * b->charge)};
+    int i = share < 0.8 ? (int)(share * 5) : 4;
+    double slope = (b->volts[i + 1] - b->volts[i]) * 5;
+    return (nh_line){slope / b->coulombs, b->volts[i] + slope * (b->charge - i * 0.2)};
+}
+static inline int nh_blocks(const nh_cell *b, nh_line l, double v) {
+    return b->both == 0 && l.g * v + l.k > 0;
+}
+
+/* A sum over the voltages of an amplifier: between its inputs, of its supply, its output and its
+ * reference, the last three above vee. */
+typedef struct nh_sum {
+    double g[4], k;
+} nh_sum;
+static inline double nh_total(const nh_sum *s, const double v[4]) {
+    return s->g[0] * v[0] + s->g[1] * v[1] + s->g[2] * v[2] + s->g[3] * v[3] + s->k;
+}
+typedef struct nh_push {
+    nh_sum inner;    /* what it wants to put out */
+    nh_sum up, down; /* currents from vcc and from vee into the output */
+    int zone;
+} nh_push;
+typedef struct nh_stand {
+    int zone; /* -1 before the first round */
+    double v[4];
+} nh_stand;
+
+/* A step of an amplifier: `rate` y - `past` is how fast the inner voltage changes. */
+static inline nh_push nh_amplify(const nh_amp *a, double rate, double past, const double v[4]) {
+    double whole = 1 / (rate + a->leak);
+    nh_push p = {
+        .inner = {{a->fast * whole, a->half * a->leak * whole, 0, a->leak * whole}, (past + a->fast * a->vos) * whole}};
+    double x = nh_total(&p.inner, v), moves = rate * x - past, most = v[1] - a->high;
+    if (fabs(moves) > a->slew) {
+        x = (past + (moves > 0 ? a->slew : -a->slew)) / rate;
+        p.inner = (nh_sum){{0}, x};
+        p.zone = moves > 0 ? 1 : 2;
+    }
+    if (x < a->low || most < a->low) {
+        x = a->low;
+        p.inner = (nh_sum){{0}, x};
+        p.zone = 3;
+    } else if (x > most) {
+        x = most;
+        p.inner = (nh_sum){{0, 1, 0, 0}, -a->high};
+        p.zone = 4;
+    }
+    nh_sum i = p.inner;
+    double amps = (x - v[2]) * a->per_ohm;
+    if (fabs(amps) > a->amps) {
+        p.zone += 8;
+        i = (nh_sum){{0}, amps > 0 ? a->amps : -a->amps};
+    } else {
+        i.g[2] -= 1;
+        for (int j = 0; j < 4; j++)
+            i.g[j] *= a->per_ohm;
+        i.k *= a->per_ohm;
+    }
+    p.zone += amps > 0 ? 16 : 0;
+    *(amps > 0 ? &p.up : &p.down) = i;
+    return p;
+}
+static inline int nh_amp_zone(const nh_amp *a, double rate, double past, const double v[4]) {
+    return nh_amplify(a, rate, past, v).zone;
+}
+/* With large gain the straight pieces are short, and Newton would jump across them for ever. So
+ * it goes on with the first other one that it meets on its way. */
+static inline nh_push nh_push_on(const nh_amp *a, double rate, double past, const double v[4], nh_stand *at) {
+    nh_push p = nh_amplify(a, rate, past, v);
+    double to[4] = {v[0], v[1], v[2], v[3]};
+    if (at->zone >= 0 && p.zone != at->zone) {
+        double near = 0, far = 1;
+        for (int i = 0; i < 40; i++) {
+            double way = (near + far) / 2, w[4];
+            for (int j = 0; j < 4; j++)
+                w[j] = at->v[j] + way * (v[j] - at->v[j]);
+            nh_push q = nh_amplify(a, rate, past, w);
+            if (q.zone == at->zone) {
+                near = way;
+            } else {
+                far = way;
+                if (q.zone != p.zone) {
+                    p = q;
+                    memcpy(to, w, sizeof to);
+                }
+            }
+        }
+    }
+    at->zone = p.zone;
+    memcpy(at->v, to, sizeof to);
+    return p;
 }
 
 /* Charge that flows into a capacitor while the voltage inside it goes from `from`
@@ -327,7 +606,15 @@ typedef enum {
     NH_LDO,
     NH_SWITCH,
     NH_SUPPLY,
-    NH_LOAD
+    NH_LOAD,
+    NH_NPN,
+    NH_PNP,
+    NH_OPAMP,
+    NH_SENSE,
+    NH_BRIDGE,
+    NH_BATTERY,
+    NH_PMSM,
+    NH_DCMOTOR
 } nh_element_kind;
 
 typedef struct nh_element_def {
@@ -337,8 +624,12 @@ typedef struct nh_element_def {
     int param;   /* number of its first parameter */
     int card;    /* first of its constants */
     int cluster; /* -1: between fixed nodes, never used */
-    int at[4];   /* positions of its nodes */
-    int slot;    /* number among the capacitors or among the regulators, or -1 */
+    int at[6];   /* positions of its nodes */
+    int slot;    /* number among the capacitors, the regulators, the bridges, the motors or the batteries, or -1 */
+    int coil;    /* position of its first current, or -1 */
+    int choke;   /* of a bridge: element that keeps its current flowing, of that: one of its
+                  * bridges, or -1 */
+    int mate;    /* of a bridge: the next one with the same choke, round in a ring */
     /* For clusters in closed form: meters for its current, the voltage across it
      * and its heat, or -1. */
     int amps, volts, heat;
@@ -472,7 +763,7 @@ typedef struct nh_tap_def {
 
 typedef struct nh_circuit_def {
     int positions, clusters, elements, cards, stores, meters, gauges, ties, watches, pins, loads, nets, parts, taps;
-    int params, regulators, modals, terms;
+    int params, regulators, legs, motors, batteries, modals, terms;
     const nh_cluster_def *cluster;
     const nh_element_def *element;
     const nh_meter_def *meter;

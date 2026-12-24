@@ -12,7 +12,7 @@ part Led {
     // Fitted to the makers' typical curves between 1 mA and 25 mA. A single
     // exponential follows the green one only with an odd ideality factor.
     model { diode d A K is is n n rs rs }
-    rating { amps 20mA; peak-amps 60mA; volts 5V; ambient -40C..85C }
+    rating { watts watts; amps 20mA; peak-amps 60mA; volts 5V; ambient -40C..85C }
     source { cpl 0deg seen }
     footprint "LED-0603" {
         pad 1 roundrect 0.875mm x 0.95mm at -0.7875mm 0mm

@@ -1,5 +1,8 @@
 /* A serial terminal on a USB adapter: 8N1, one byte at a time in each direction.
- * It is powered by its own computer, so it is there before the device is. */
+ * It is powered by its own computer, so it is there before the device is.
+ *
+ * Opposite some chips a character is a message, opposite others ten bits on the wire. The runtime makes a
+ * message of those that come, but for the slowest rates, and this sends what the other side can hear. */
 #include "nh_model.h"
 
 enum { START_BIT = 0, STOP_BIT = 9, QUEUE_SIZE = 4096 };
@@ -7,7 +10,7 @@ enum { START_BIT = 0, STOP_BIT = 9, QUEUE_SIZE = 4096 };
 typedef struct adapter {
     bool plugged;
 
-    /* Receiver: waits for a falling edge, then looks at the middle of every bit. */
+    /* Receiver of what does not fit a message: waits for a falling edge, then looks at the middle of every bit. */
     bool receiving;
     uint8_t rx_bit; /* to be looked at next */
     uint8_t rx_byte;
@@ -16,7 +19,9 @@ typedef struct adapter {
 
     /* Sender. */
     bool sending;
-    uint8_t tx_bit; /* on the wire now */
+    bool as_message; /* what is being sent; sent() tells when it is over */
+    bool given_up;   /* a message of before the plug was pulled is still under way */
+    uint8_t tx_bit;  /* on the wire now */
     uint16_t first, waiting;
     nh_time tx_start;
     uint8_t queue[QUEUE_SIZE];
@@ -36,7 +41,7 @@ static nh_time bits_after(nh_part *p, nh_time start, double bits) {
 
 static void plan(nh_part *p, const adapter *t) {
     nh_time rx = t->receiving ? bits_after(p, t->rx_start, t->rx_bit + 0.5) : NH_NEVER;
-    nh_time tx = t->sending ? bits_after(p, t->tx_start, t->tx_bit + 1.0) : NH_NEVER;
+    nh_time tx = t->sending && !t->as_message ? bits_after(p, t->tx_start, t->tx_bit + 1.0) : NH_NEVER;
     nh_wake_at(p, rx < tx ? rx : tx);
 }
 
@@ -46,14 +51,14 @@ static bool worth_a_note(uint32_t count) {
     return (count & (count - 1)) == 0;
 }
 
-static void framing_error(nh_part *p, adapter *t) {
+static void framing_error(nh_part *p, adapter *t, uint8_t byte) {
     t->rx_errors++;
     if (!worth_a_note(t->rx_errors))
         return;
-    if (t->rx_byte == 0)
+    if (byte == 0)
         nh_note(p, "framing error %u: the line stays low, a break or a sender without power", (unsigned)t->rx_errors);
     else
-        nh_note(p, "framing error %u: no stop bit after 0x%02x at %.0f baud", (unsigned)t->rx_errors, t->rx_byte,
+        nh_note(p, "framing error %u: no stop bit after 0x%02x at %.0f baud", (unsigned)t->rx_errors, byte,
                 nh_param(p, PARAM_BAUD));
 }
 
@@ -69,7 +74,7 @@ static void look_at_bit(nh_part *p, adapter *t) {
         if (high)
             nh_console(p, t->rx_byte);
         else
-            framing_error(p, t);
+            framing_error(p, t, t->rx_byte);
     }
     t->rx_bit++;
 }
@@ -79,30 +84,74 @@ static void put_bit(nh_part *p, const adapter *t) {
     nh_drive(p, PIN_TX, high ? NH_HIGH : NH_LOW);
 }
 
-static void send_next(nh_part *p, adapter *t) {
-    t->sending = t->waiting > 0;
-    t->tx_bit = START_BIT;
-    t->tx_start = nh_now(p);
-    if (t->sending)
-        put_bit(p, t);
+/* The bits of a message last 4.29 ms at most. */
+static bool fits_a_message(nh_part *p) {
+    return baud_is_possible(p) && 1e12 / nh_param(p, PARAM_BAUD) < 4.29e9;
 }
 
-static void bit_sent(nh_part *p, adapter *t) {
-    if (t->tx_bit < STOP_BIT) {
-        t->tx_bit++;
-        put_bit(p, t);
+static nh_msg character(nh_part *p, uint8_t byte) {
+    return (nh_msg){.bit_ps = (uint32_t)(1e12 / nh_param(p, PARAM_BAUD) + 0.5), .bits = 8, .length = 1, .data = {byte}};
+}
+
+static void send_next(nh_part *p, adapter *t) {
+    t->sending = t->waiting > 0 && !t->given_up;
+    if (!t->sending)
+        return;
+    t->as_message = fits_a_message(p) && nh_hearing(p, PORT_UART);
+    if (t->as_message) {
+        nh_msg m = character(p, t->queue[t->first]);
+        nh_send(p, PORT_UART, &m);
         return;
     }
+    t->tx_bit = START_BIT;
+    t->tx_start = nh_now(p);
+    put_bit(p, t);
+}
+
+static void byte_sent(nh_part *p, adapter *t) {
     t->first = (t->first + 1) % QUEUE_SIZE;
     t->waiting--;
     send_next(p, t);
 }
 
+static void bit_sent(nh_part *p, adapter *t) {
+    if (t->tx_bit == STOP_BIT) {
+        byte_sent(p, t);
+        return;
+    }
+    t->tx_bit++;
+    put_bit(p, t);
+}
+
+static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) {
+    (void)port, (void)m, (void)good;
+    adapter *t = state;
+    if (t->given_up) {
+        t->given_up = false;
+        send_next(p, t);
+    } else {
+        byte_sent(p, t);
+    }
+    plan(p, t);
+}
+
+static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
+    (void)port;
+    if (m->flags & NH_BAD)
+        framing_error(p, state, m->data[0]);
+    else
+        nh_console(p, m->data[0]);
+}
+
 static void set_plugged(nh_part *p, adapter *t, bool plugged) {
+    t->given_up |= t->sending && t->as_message;
     t->plugged = plugged;
     t->receiving = t->sending = false;
     t->waiting = 0;
     nh_drive(p, PIN_TX, plugged ? NH_HIGH : NH_Z);
+    bool listens = plugged && fits_a_message(p);
+    nh_msg as = listens ? character(p, 0) : (nh_msg){0};
+    nh_listen(p, PORT_UART, listens ? &as : NULL);
     plan(p, t);
 }
 
@@ -119,14 +168,14 @@ static void wake(nh_part *p, void *state) {
     nh_time now = nh_now(p);
     if (t->receiving && bits_after(p, t->rx_start, t->rx_bit + 0.5) <= now)
         look_at_bit(p, t);
-    if (t->sending && bits_after(p, t->tx_start, t->tx_bit + 1.0) <= now)
+    if (t->sending && !t->as_message && bits_after(p, t->tx_start, t->tx_bit + 1.0) <= now)
         bit_sent(p, t);
     plan(p, t);
 }
 
 static void edge(nh_part *p, void *state, int pin, bool high) {
     adapter *t = state;
-    if (pin != PIN_RX || high || !t->plugged || t->receiving)
+    if (pin != PIN_RX || high || !t->plugged || t->receiving || fits_a_message(p))
         return;
     t->receiving = true;
     t->rx_bit = START_BIT;
@@ -166,4 +215,6 @@ const nh_model terminal = {
     .edge = edge,
     .stimulus = stimulus,
     .console = console,
+    .heard = heard,
+    .sent = sent,
 };

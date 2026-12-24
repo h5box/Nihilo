@@ -1,0 +1,56 @@
+// S001 S006
+// The module draws 350 mA whenever it sends, more than three times what this regulator can carry. It starts, answers,
+// and falls over its own first packet, again and again.
+use mcu/stm32
+use passive
+use power/ht75xx
+use radio/esp-at
+use world/bench-supply
+use world/terminal
+use world/wlan
+
+device WeakSupply {
+    net VIN 5V
+    net V3V3 3.3V
+    net GND ground
+    reg: Ht7533
+    reg.VIN -- VIN
+    reg.GND -- GND
+    reg.VOUT -- V3V3
+    VIN -- cin: Cap(10uF) -- GND
+    V3V3 -- cout: Cap(10uF) -- GND
+    mcu: Stm32g431cb
+    mcu.VDD_24 -- V3V3
+    mcu.VDD_36 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VREF -- V3V3
+    mcu.VBAT -- V3V3
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSSA -- GND
+    mcu.uart(radio) -- radio.at
+
+    radio: EspAtC3Mini1
+    radio.3V3 -- V3V3
+    radio.GND -- GND
+    V3V3 -- ren: Res(10k) -- radio.EN
+    radio.EN -- cen: Cap(1uF) -- GND
+    V3V3 -- r8: Res(10k) -- radio.IO8
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+        home: Wlan(2)
+    }
+    board { place radio edge top; test-points none }
+}
+
+scenario joins for 4s {
+    at 50ms send term "sj"
+    expect term "in" by 4s
+}

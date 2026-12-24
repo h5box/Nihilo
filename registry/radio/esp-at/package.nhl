@@ -1,0 +1,150 @@
+package "1.0.0"
+// The module of mcu/esp32c3 with firmware that Espressif has written and gives away, so that any
+// controller with a serial port gets into a wireless network. Pins, ratings and land pattern: ESP32-C3-MINI-1
+// datasheet V2.3. Which pins the firmware uses, its commands and answers: ESP-AT user guide, "Hardware
+// Connection", "ESP32-C3 Series", and "AT Command Set". The model is a station with one TCP connection; no
+// access point, no UDP, TLS, MQTT, HTTP and Bluetooth, no passthrough, none of the commands that put it to sleep.
+// Nothing of this has been compared with a module on a table.
+//
+// The firmware is not on a module that comes from the shop. Version 5.1.0.0 for the "ESP32-C3-MINI-1 Series" is had
+// from Espressif, for a production by a form; see "Released Firmware" of the guide. To write it, as "Downloading Guide" says:
+//   1. A serial adapter of 3.3 V, never 5 V: its TX to IO20, its RX to IO21, ground to ground. The board has its own supply.
+//   2. Hold IO9 at ground while the supply comes on; that makes the module wait for a program.
+//   3. In the directory of the firmware, with the port of the adapter:
+//      esptool --chip auto --port PORT --baud 115200 --before no-reset --after no-reset write-flash -z
+//      --flash-mode dio --flash-freq 40m --flash-size 4MB 0x0 factory/factory_MINI-1_unfilled.bin
+//      (the guide has default-reset and hard-reset there, for boards whose adapter also drives EN and IO9)
+//   4. Let go of IO9 and switch the supply off and on.
+// Nobody has done it on a board of Nihilo.
+brief "Module that joins a wireless network and opens TCP connections, by AT commands on a serial port"
+use passive
+
+part EspAtC3Mini1 {
+    class module
+    brief "Espressif ESP32-C3-MINI-1-N4 with the firmware ESP-AT"
+    // Tells the modules of one device apart in the simulated network, where real ones have an address
+    // from the factory.
+    param station number 1
+
+    // As in mcu/esp32c3.
+    cell io {
+        supply 3V3; vih 0.75; vil 0.25; over-supply 0.3V
+        drive 33ohm; pull 45k; max 20mA; leakage 50nA; capacitance 2pF
+    }
+
+    // The current is that at 100 % transmission; the datasheet wants a supply of 0.5 A.
+    pin 3 3V3 power-in operating 3V..3.6V absolute -0.3V..3.6V
+    pin 1 2 11 14 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 GND ground
+    pin 4 7 9 10 15 17 24 25 28 29 32 33 34 35 NC no-connect
+    pin 8 EN input supply 3V3 vih 0.75 vil 0.25 over-supply 0.3V leakage 50nA capacitance 2pF required
+    // The firmware listens at IO6 and answers at IO7. IO5 and IO4 are its CTS and RTS when flow
+    // control has been switched on, which it is not by itself. New firmware comes in at IO20 and goes out at IO21.
+    pin 20 IO6 input supply 3V3 vih 0.75 vil 0.25 over-supply 0.3V leakage 50nA capacitance 2pF required
+    pin 21 IO7 output supply 3V3 drive 33ohm max 20mA
+    pin 5 IO2 bidir cell io
+    pin 6 IO3 bidir cell io
+    pin 12 IO0 bidir cell io
+    pin 13 IO1 bidir cell io
+    pin 16 IO10 bidir cell io
+    pin 18 IO4 bidir cell io
+    pin 19 IO5 bidir cell io
+    pin 22 IO8 bidir cell io
+    pin 23 IO9 bidir cell io
+    pin 26 IO18 bidir cell io
+    pin 27 IO19 bidir cell io
+    pin 30 IO20 bidir cell io
+    pin 31 IO21 bidir cell io
+    // Named as the controller sees it: what that one sends arrives at IO6.
+    port at uart { tx IO6; rx IO7 }
+
+    need decoupling 3V3 10uF within 8mm
+    need decoupling 3V3 100nF within 5mm
+    need pull-up EN 10k
+    need decoupling EN 1uF within 10mm
+    need pull-up IO8 10k
+    // It comes from the factory without this firmware, and has to be reached once to get it.
+    need access IO9
+    need access IO20
+    need access IO21
+
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    behavior "esp_at.c" { symbol esp_at; supply 3V3 on 2.8V off 2.7V }
+    driver "esp_at_drv.c" "esp_at_drv.h"
+    source {
+        // Page 3 of the datasheet: not recommended for new designs. Its successor ESP32-C3-MINI-1-N4X has the same
+        // pins, pads and limits, with revision 1.1 of the chip, for which the firmware is made, too (user guide,
+        // "Released Firmware"). Nothing here has been compared with either.
+        maker "Espressif Systems"; mpn "ESP32-C3-MINI-1-N4"; lcsc "C2838502"
+        cpl 0deg
+        price 3.11USD; price 2.75USD from 10; price 2.2USD from 100
+        look-for "the antenna has to look over the edge of the board; the firmware ESP-AT for the ESP32-C3-MINI-1 has to be written into it before it can do anything"
+        as-of "2026-12-24"; datasheet "https://www.espressif.com/sites/default/files/documentation/esp32-c3-mini-1_datasheet_en.pdf"
+    }
+    // Datasheet figure 11-3; the middle is that of the pads. The antenna hangs over the edge.
+    footprint "ESP32-C3-MINI-1" {
+        pad 1 rect 0.8mm x 0.4mm at -5.9mm 4mm
+        pad 2 rect 0.8mm x 0.4mm at -5.9mm 3.2mm
+        pad 3 rect 0.8mm x 0.4mm at -5.9mm 2.4mm
+        pad 4 rect 0.8mm x 0.4mm at -5.9mm 1.6mm
+        pad 5 rect 0.8mm x 0.4mm at -5.9mm 0.8mm
+        pad 6 rect 0.8mm x 0.4mm at -5.9mm 0mm
+        pad 7 rect 0.8mm x 0.4mm at -5.9mm -0.8mm
+        pad 8 rect 0.8mm x 0.4mm at -5.9mm -1.6mm
+        pad 9 rect 0.8mm x 0.4mm at -5.9mm -2.4mm
+        pad 10 rect 0.8mm x 0.4mm at -5.9mm -3.2mm
+        pad 11 rect 0.8mm x 0.4mm at -5.9mm -4mm
+        pad 12 rect 0.4mm x 0.8mm at -4.8mm -4.9mm
+        pad 13 rect 0.4mm x 0.8mm at -4mm -4.9mm
+        pad 14 rect 0.4mm x 0.8mm at -3.2mm -4.9mm
+        pad 15 rect 0.4mm x 0.8mm at -2.4mm -4.9mm
+        pad 16 rect 0.4mm x 0.8mm at -1.6mm -4.9mm
+        pad 17 rect 0.4mm x 0.8mm at -0.8mm -4.9mm
+        pad 18 rect 0.4mm x 0.8mm at 0mm -4.9mm
+        pad 19 rect 0.4mm x 0.8mm at 0.8mm -4.9mm
+        pad 20 rect 0.4mm x 0.8mm at 1.6mm -4.9mm
+        pad 21 rect 0.4mm x 0.8mm at 2.4mm -4.9mm
+        pad 22 rect 0.4mm x 0.8mm at 3.2mm -4.9mm
+        pad 23 rect 0.4mm x 0.8mm at 4mm -4.9mm
+        pad 24 rect 0.4mm x 0.8mm at 4.8mm -4.9mm
+        pad 25 rect 0.8mm x 0.4mm at 5.9mm -4mm
+        pad 26 rect 0.8mm x 0.4mm at 5.9mm -3.2mm
+        pad 27 rect 0.8mm x 0.4mm at 5.9mm -2.4mm
+        pad 28 rect 0.8mm x 0.4mm at 5.9mm -1.6mm
+        pad 29 rect 0.8mm x 0.4mm at 5.9mm -0.8mm
+        pad 30 rect 0.8mm x 0.4mm at 5.9mm 0mm
+        pad 31 rect 0.8mm x 0.4mm at 5.9mm 0.8mm
+        pad 32 rect 0.8mm x 0.4mm at 5.9mm 1.6mm
+        pad 33 rect 0.8mm x 0.4mm at 5.9mm 2.4mm
+        pad 34 rect 0.8mm x 0.4mm at 5.9mm 3.2mm
+        pad 35 rect 0.8mm x 0.4mm at 5.9mm 4mm
+        pad 36 rect 0.4mm x 0.8mm at 4.8mm 4.9mm
+        pad 37 rect 0.4mm x 0.8mm at 4mm 4.9mm
+        pad 38 rect 0.4mm x 0.8mm at 3.2mm 4.9mm
+        pad 39 rect 0.4mm x 0.8mm at 2.4mm 4.9mm
+        pad 40 rect 0.4mm x 0.8mm at 1.6mm 4.9mm
+        pad 41 rect 0.4mm x 0.8mm at 0.8mm 4.9mm
+        pad 42 rect 0.4mm x 0.8mm at -0mm 4.9mm
+        pad 43 rect 0.4mm x 0.8mm at -0.8mm 4.9mm
+        pad 44 rect 0.4mm x 0.8mm at -1.6mm 4.9mm
+        pad 45 rect 0.4mm x 0.8mm at -2.4mm 4.9mm
+        pad 46 rect 0.4mm x 0.8mm at -3.2mm 4.9mm
+        pad 47 rect 0.4mm x 0.8mm at -4mm 4.9mm
+        pad 48 rect 0.4mm x 0.8mm at -4.8mm 4.9mm
+        pad 49 rect 1.45mm x 1.45mm at -1.975mm 1.975mm
+        pad 49 rect 1.45mm x 1.45mm at 0mm 1.975mm
+        pad 49 rect 1.45mm x 1.45mm at 1.975mm 1.975mm
+        pad 49 rect 1.45mm x 1.45mm at -1.975mm 0mm
+        pad 49 rect 1.45mm x 1.45mm at 0mm 0mm
+        pad 49 rect 1.45mm x 1.45mm at 1.975mm 0mm
+        pad 49 rect 1.45mm x 1.45mm at -1.975mm -1.975mm
+        pad 49 rect 1.45mm x 1.45mm at 0mm -1.975mm
+        pad 49 rect 1.45mm x 1.45mm at 1.975mm -1.975mm
+        pad 50 rect 0.7mm x 0.7mm at 5.95mm 4.95mm
+        pad 51 rect 0.7mm x 0.7mm at 5.95mm -4.95mm
+        pad 52 rect 0.7mm x 0.7mm at -5.95mm -4.95mm
+        pad 53 rect 0.7mm x 0.7mm at -5.95mm 4.95mm
+        edge top 5.6mm
+        pin1 -7mm 4mm
+    }
+    body 13.2mm x 16.6mm x 2.4mm at 0mm 2.7mm 0mm color "#303030"
+}

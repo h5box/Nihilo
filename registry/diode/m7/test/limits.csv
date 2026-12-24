@@ -1,0 +1,11 @@
+# MDD, M1 to M7, Rev 2025A5
+part,what,pin,low,high,page
+M7,amps,,,1A,1
+M7,peak-amps,,,30A,1
+M7,volts,,,1000V,1
+M7,watts,,,,-
+M7,theta-ja,,,75C/W,1
+M7,junction,,-55C,150C,1
+M7,ambient,,,,-
+M7,esd-contact,,,,-
+M7,esd-hbm,,,,-

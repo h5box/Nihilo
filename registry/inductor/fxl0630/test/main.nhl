@@ -1,0 +1,25 @@
+// 10 uH and 2 A: 68 mohm lose 136 mV.
+use inductor/fxl0630
+use world/bench-supply
+use world/bench-load
+
+device Chokes {
+    net VIN 5V
+    net OUT 5V
+    net GND ground
+    VIN -- l: PowerInductor(10uH) -- OUT
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        OUT -- load: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 100ms {
+    at 0s set supply.volts 5.1V
+    at 1ms set load.amps 2A over 10ms
+    expect volts OUT 4.86V..4.87V from 50ms
+    expect current l 1.99A..2.01A from 50ms
+}

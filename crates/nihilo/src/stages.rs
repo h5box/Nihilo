@@ -242,9 +242,9 @@ pub fn turn(build: &Path) -> (MutexGuard<'static, ()>, Option<File>) {
 
 /// Writes generated files below `dir`, which is emptied first so that nothing
 /// old is taken for new. Returns their paths relative to the project.
-pub fn write_all(project: &Project, dir: &str, files: &[(String, Vec<u8>)]) -> Result<Vec<PathBuf>, Diags> {
-    let _turn = turn(&project.build_dir());
-    let root = project.build_dir().join(dir);
+pub fn write_all(build: &Path, dir: &str, files: &[(String, Vec<u8>)]) -> Result<Vec<PathBuf>, Diags> {
+    let _turn = turn(build);
+    let root = build.join(dir);
     let failed = |path: &Path, e: std::io::Error| Diags::from(Diag::error("T001", format!("cannot write {}: {e}", path.display())));
     if root.exists() {
         std::fs::remove_dir_all(&root).map_err(|e| failed(&root, e))?;
@@ -254,7 +254,7 @@ pub fn write_all(project: &Project, dir: &str, files: &[(String, Vec<u8>)]) -> R
         let path = root.join(name);
         let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, bytes));
         made.map_err(|e| failed(&path, e))?;
-        out.push(path.strip_prefix(&project.root).unwrap_or(&path).to_path_buf());
+        out.push(path.strip_prefix(build.parent().unwrap_or(build)).unwrap_or(&path).to_path_buf());
     }
     Ok(out)
 }

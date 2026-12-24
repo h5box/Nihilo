@@ -1,0 +1,56 @@
+// Every clamp gets the largest pulse of its table, page 2: the voltage may not rise above the
+// highest clamping voltage, and at its stand-off voltage it lets nothing through.
+use diode/tvs
+use world/bench-source
+
+device Clamps {
+    net V5 5V
+    net V24 24V
+    net V33 33V
+    net V58 58V
+    net GND ground
+    V5 -- t5: Tvs(5V) -- GND
+    V24 -- t24: Tvs(24V) -- GND
+    V33 -- t33: Tvs(33V) -- GND
+    V58 -- t58: Tvs(58V) -- GND
+    harness {
+        s5: BenchSource(10ohm)
+        s5.P -- V5
+        s5.N -- GND
+        s24: BenchSource(10ohm)
+        s24.P -- V24
+        s24.N -- GND
+        s33: BenchSource(10ohm)
+        s33.P -- V33
+        s33.N -- GND
+        s58: BenchSource(10ohm)
+        s58.P -- V58
+        s58.N -- GND
+    }
+    board { test-points none }
+}
+
+// The heat of a part is judged by the average, and one pulse is little of a second.
+// Through 10 ohm: 9.2 V + 43.5 A, 38.9 V + 15.42 A, 53.3 V + 11.26 A, 93.6 V + 6.41 A.
+scenario surge for 1s {
+    at 0s set s5.volts 5V
+    at 0s set s24.volts 24V
+    at 0s set s33.volts 33V
+    at 0s set s58.volts 58V
+    expect volts V5 4.99V..5.01V from 0.5ms to 1ms
+    expect volts V24 23.99V..24.01V from 0.5ms to 1ms
+    expect volts V33 32.99V..33.01V from 0.5ms to 1ms
+    expect volts V58 57.99V..58.01V from 0.5ms to 1ms
+    at 1ms set s5.volts 444.2V over 10us
+    at 1ms set s24.volts 193.1V over 10us
+    at 1ms set s33.volts 165.9V over 10us
+    at 1ms set s58.volts 157.7V over 10us
+    expect volts V5 9V..9.3V from 1.02ms to 1.1ms
+    expect volts V24 38.5V..39.1V from 1.02ms to 1.1ms
+    expect volts V33 53V..53.6V from 1.02ms to 1.1ms
+    expect volts V58 93V..94V from 1.02ms to 1.1ms
+    at 1.1ms set s5.volts 5V over 1ms
+    at 1.1ms set s24.volts 24V over 1ms
+    at 1.1ms set s33.volts 33V over 1ms
+    at 1.1ms set s58.volts 58V over 1ms
+}

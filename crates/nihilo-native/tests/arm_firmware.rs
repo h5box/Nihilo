@@ -229,6 +229,19 @@ fn interrupts_between_conditional_instructions() {
     }
 }
 
+/// Divisions by zero and addresses that are not aligned: results, traps, and where they stand.
+#[test]
+fn traps_for_divisions_and_addresses() {
+    let Some(qemu) = referee(&["qemu-system-arm"]) else { return };
+    let f = build("arm-traps", "Large", &[("traps.c", include_str!("thumb/traps.c"))]);
+    let theirs = String::from_utf8(on_qemu(&qemu, "mps2-an386", &f.elf)).unwrap();
+    assert!(theirs.matches("!02000000").count() > 4 && theirs.matches("!01000000").count() > 20, "{theirs}");
+    for define in [None, Some(INTERPRETED), Some(MIXED)] {
+        let ours = limited(&mut Command::new(simulator("Large", &f, define)), 60);
+        same(&ours.stdout, &theirs, &format!("traps {define:?}"));
+    }
+}
+
 /// The bytes alone, as somebody else hands them over: nobody says where code begins, which of it
 /// runs in RAM, and what is a table.
 #[test]

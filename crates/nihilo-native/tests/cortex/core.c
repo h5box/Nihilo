@@ -470,9 +470,11 @@ static void tells_faults(void) {
 
     start(NH_CORTEX_M4F);
     set(SHCSR, 7 << 16);
-    set(CCR, 0x210);
-    CHECK(said("divisions by zero"));
-    EQUAL(get(CCR), 0x200);
+    set(CCR, 0x218);
+    EQUAL(get(CCR), 0x218);
+    EQUAL(it.core.cpu.traps, NH_TRAP_DIVISION | NH_TRAP_UNALIGNED);
+    set(CCR, 0x200);
+    EQUAL(it.core.cpu.traps, 0);
     bx(HANDLER(3));
     CHECK(said("without bit 0"));
     EQUAL(it.core.ipsr, NH_CORTEX_USAGEFAULT);
@@ -511,6 +513,23 @@ static void tells_faults(void) {
     EQUAL(get(CFSR), 1 << 18);
 }
 
+/* Armv7-M, B3.4: bits of lines that do not exist read as 0 and ignore what is written. Clearing them all is
+ * how many programs begin; to enable one is a mistake. */
+static void lines_that_do_not_exist(void) {
+    start(NH_CORTEX_M4F);
+    set(ISER, 2);
+    for (uint32_t word = 0; word < 8; word++) {
+        set(ICER + 4 * word, ~0u);
+        set(0xe000e280u + 4 * word, ~0u);
+    }
+    EQUAL(faults(), 0);
+    EQUAL(get(ISER), 0);
+    set(ISER + 12, 1u << 6);
+    CHECK(said("no line 102"));
+    set(0xe000e200u + 12, 1u << 7);
+    CHECK(said("no line 103"));
+}
+
 static void keeps_users_out(void) {
     start(NH_CORTEX_M4F);
     X[0] = 1;
@@ -539,6 +558,7 @@ int main(void) {
     counts_cycles();
     sleeps_and_wakes();
     tells_faults();
+    lines_that_do_not_exist();
     keeps_users_out();
     puts("ok");
 }

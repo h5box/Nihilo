@@ -230,10 +230,10 @@ impl Run {
         let n = self.numbers("part", index);
         PartStats { coulombs: n[0], peak_amps: n[1], peak_volts: n[2], joules: n[3], peak_watts: n[4] }
     }
-    /// Coulombs, peak amperes and joules.
-    pub fn supply(&self) -> [f64; 3] {
+    /// Coulombs, peak amperes, joules, and the seconds at which the peak was.
+    pub fn supply(&self) -> [f64; 4] {
         let l = self.starting("supply").last().unwrap();
-        [1, 2, 3].map(|i| l[i].parse().unwrap())
+        [1, 2, 3, 4].map(|i| l[i].parse().unwrap())
     }
     pub fn time(&self) -> Time {
         let l = self.starting("time").last().unwrap();

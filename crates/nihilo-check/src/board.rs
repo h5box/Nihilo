@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 const EPS_MM: f64 = 0.0005;
 
 pub fn check(f: &Facts, out: &mut Diags) {
+    loose(f, out);
     rules(f.d, out);
     outline(f.d, out);
     cutouts(f.d, out);
@@ -30,6 +31,18 @@ pub fn check(f: &Facts, out: &mut Diags) {
             );
         }
     }
+}
+
+/// Cables pull at a board. One plug may hold it, as in a stick; with two it has to be held itself.
+fn loose(f: &Facts, out: &mut Diags) {
+    let d = f.d;
+    let at_edge = |id: &PartId| d.def(*id).class == PartClass::Connector && d.footprint(*id).edge.is_some();
+    let plugs: Vec<PartId> = d.real_parts().map(|(id, _)| id).filter(at_edge).collect();
+    if plugs.len() < 2 || !d.board.holes.is_empty() || d.enclosure.is_some() {
+        return;
+    }
+    let text = format!("nothing holds the board: {} plugs for cables, no hole and no enclosure", plugs.len());
+    out.push(Diag::note("C064", text).help("for example `screws \"M3\" inset 4mm` in `board`"));
 }
 
 /// An outline that cannot be drawn or milled, and holes and letters outside of it.

@@ -1,0 +1,4 @@
+# 1N4148W, Semtech. 1 = Cathode (band), 2 = Anode; top view p1.
+pad,name,kind
+1,K,passive
+2,A,passive
