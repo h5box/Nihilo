@@ -15,6 +15,8 @@
 //! motor feeds back while something turns it, is for the simulation. What leaks through open
 //! contacts and transistors that are off is left out.
 
+mod witness;
+
 use crate::machine::{Wiring, contact};
 use nihilo_ir::Unit;
 use nihilo_ir::machine::{Machine, Stop, UnitId};
@@ -424,9 +426,13 @@ pub fn stops(m: &Machine, out: &mut Diags) {
             let any = too_far(cut, node(every), &settled.high, &settled.low);
             let strong = any.map(|_| &*ordinary.entry(cut.unit).or_insert_with(|| judged(cut.unit, false)));
             let strong = strong.and_then(|of| too_far(cut, node(&of.0), &of.1.high, &of.1.low).map(|side| (of, side)));
+            // The bounds count every way as firm. In a small circuit it can be seen whether so much gets there.
+            let seen = strong.and_then(|(of, side)| of.0.reached_by(m, node(&of.0), side));
+            let least = if cut.range.min.is_finite() { cut.range.min } else { -cut.range.max };
+            let stays = seen.filter(|volts| (least - SAME..=cut.range.max + SAME).contains(volts));
             // An error only where ordinary parts lead to the net.
             let ((c, settled), any, small) = match strong {
-                Some((of, side)) => (of, Some(side), false),
+                Some((of, side)) => (of, Some(side), stays.is_some()),
                 None => (&circuits[&cut.unit], any, true),
             };
             let at = c.nets[&(cut.unit, cut.net)];
@@ -464,8 +470,16 @@ pub fn stops(m: &Machine, out: &mut Diags) {
                     }
                     true => {
                         let text = format!("not proved that {} cuts {net}: {text}", s.name);
-                        let help = "only through what is inside of chips, what leaks or what somebody moves; so it may well cut it, and \
-                                    nothing is stopped. Look at it with whoever knows safety";
+                        let help = match stays {
+                            Some(volts) => format!(
+                                "with every contact, pin and supply on or off it comes no further than {}, but nobody has looked at \
+                                 what is between; nothing is stopped. Look at it with whoever knows safety",
+                                format_si(volts, Unit::Volt)
+                            ),
+                            None => "only through what is inside of chips, what leaks or what somebody moves; so it may well cut it, and \
+                                    nothing is stopped. Look at it with whoever knows safety"
+                                .into(),
+                        };
                         told(m, s, Diag::warning("J024", text)).about(net).help(format!("{advice}; {help}"))
                     }
                 });

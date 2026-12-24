@@ -564,6 +564,23 @@ fn three_answers() {
     assert_eq!(severity("coil-dead", relay), "J021");
 }
 
+/// The bounds count a pin and a transistor as firm whatever hangs behind them. What hangs there divides: 3.3 V behind 10 kohm at
+/// 1 kohm are 0.299 V, in ngspice too. Where so little gets there for every place of pins and contacts it is no error, and with less load it is.
+#[test]
+fn a_load_behind_a_transistor() {
+    let board = |name: &str, load: &str| {
+        let circuit = format!(
+            "net F\nstop: Nc\nstop.A -- V\nstop.B -- OUT\nmcu.out(on) -- r1: Res(10k) -- F\nq: Nfet\nq.D -- F\nq.G -- V\nq.S -- OUT\n\
+             OUT -- r2: Res({load}) -- GND\n"
+        );
+        alone(name, &circuit)
+    };
+    let much = board("load-much", "1k");
+    assert!(much.starts_with("J024") && much.contains("on or off it comes no further than 298.9mV,"), "{much}");
+    let little = board("load-little", "10k");
+    assert!(little.starts_with("J020 b/OUT can still have"), "{little}");
+}
+
 /// What the button does here is all the same: it is about how high something comes that it does not touch.
 const ASIDE: &str = "stop: Nc\nstop.A -- V3\nstop.B -- key: Res(10k) -- GND\n";
 

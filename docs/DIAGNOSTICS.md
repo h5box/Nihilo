@@ -849,6 +849,10 @@ No way through ordinary parts leads to the net after the press, but a small one 
 - a capacitor or a coil that something moves, which is every kind of pump;
 - what a diode or a zener lets back;
 - a gate or an input that no resistor holds: it keeps what it had.
+- a way through ordinary parts of which only the bounds say that so much gets through. They count a pin, a transistor and a diode as
+  firm whatever hangs behind them. Where at most some dozen parts have a say, the circuit is solved as it is for every place of its
+  contacts, pins and supplies, each on or off, with the resistance that the package of a chip gives for its outputs. If the net stays
+  within `cuts` each time, nobody can say that the stop fails, and nobody has looked at what lies between on and off.
 
 The message names the source, the way and the highest voltage, the help what would end it. The net may well be dead, and often is:
 these are the worst numbers of parts that mostly do better. Nothing is stopped by it, and nothing is promised: `order.md` and the
