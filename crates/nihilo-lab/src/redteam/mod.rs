@@ -21,6 +21,7 @@ mod stop;
 
 use crate::Watch;
 use crate::crew::Clock;
+use crate::kept::{self, Kept};
 use acts::there_and_back;
 use attack::{Attack, Cause, Move, Start};
 use bench::{Bench, INTERRUPTED};
@@ -34,6 +35,7 @@ use proof::{OFFSETS, Proof, about, edges, subject};
 use serde_json::Value;
 use stand::{BRIEF, Stand};
 use std::collections::BTreeSet;
+use std::thread;
 use std::time::Instant;
 use stop::Cut;
 
@@ -51,6 +53,11 @@ impl Default for RedteamOptions {
 }
 
 pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
+    redteam_kept(p, d, o, &Kept::nowhere(), w)
+}
+
+/// The same, but what single attacks showed goes into `store` at once and is taken from there.
+pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watch) -> Result<RedteamReport, Diags> {
     let started = Instant::now();
     let cancel = w.cancel;
     w.say("building the device");
@@ -61,13 +68,22 @@ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Re
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
     let crew = Crew::gather(p, &wired, surface, &bench, &firmware, o.seed, w)?;
     let attacks = select(crew.facts.attacks(), &o.only)?;
-    let mut crew = crew.ready(&bench, &attacks, w)?;
-    if attacks.iter().any(|a| a.rewires) {
-        let wired = rewired(&wired, crew.facts.surface.feeds.iter().map(|f| f.pin));
-        let image = build_with(p, &wired, &firmware)?;
-        let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
-        crew.rewired = Some(first_look(&wired, &crew.facts.surface, &bench, &crew.scenario, w)?);
-    }
+    let other = attacks.iter().any(|a| a.rewires).then(|| (crew.facts.surface.clone(), crew.scenario.clone()));
+    let mut crew = thread::scope(|s| {
+        // That is another device, and neither has to wait for the other.
+        let other = other.map(|(surface, scenario)| {
+            let (firmware, wired) = (&firmware, rewired(&wired, surface.feeds.iter().map(|f| f.pin)));
+            s.spawn(move || {
+                let image = build_with(p, &wired, firmware)?;
+                let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
+                first_look(&wired, &surface, &bench, &scenario, &mut Watch { progress: &mut |_| {}, cancel })
+            })
+        });
+        let crew = crew.ready(&bench, &attacks, w);
+        let other = other.map(|c| c.join().expect("a run does not panic")).transpose();
+        let crew = crew?;
+        Ok::<_, Diags>(Crew { rewired: other?, ..crew })
+    })?;
 
     let total = attacks.len();
     let sc = &crew.scenario;
@@ -83,7 +99,19 @@ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Re
         (clock.strikes(done, 20) || bad).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done), r.name))
     };
     let recorded = attacks.len() <= RECORDED;
-    let results = w.each(&attacks, |a| crew.judge(a, recorded), news)?;
+    // Whoever was interrupted goes on there, and one attack is one attack in every list.
+    let device = kept::device(&kept::circuit(d));
+    let judged = |a: &Attack| {
+        let name = kept::name(&[&image.hash, &device, &format!("{} {recorded} {a:?}", o.seed)]);
+        if let Some((mut r, seconds, whose)) = store.get::<(AttackResult, f64, Vec<Option<PartId>>)>(&name) {
+            kept::put_back(d, &mut r.findings, &whose);
+            return Ok((r, seconds));
+        }
+        let (r, seconds) = crew.judge(a, recorded)?;
+        store.put(&name, &(&r, seconds, kept::whose(d, &r.findings)));
+        Ok((r, seconds))
+    };
+    let results = w.each(&attacks, judged, news)?;
     let mut report = RedteamReport {
         attacks: Vec::new(),
         seconds: 0.0,
@@ -251,25 +279,31 @@ impl<'a> Crew<'a> {
         Ok(())
     }
 
-    /// Finds the moments that hurt.
+    /// Finds the moments that hurt. Runs that do not follow from each other are made side by side.
     fn observe(&mut self) -> Result<(), Diags> {
-        let (d, facts) = (self.facts.d, &mut self.facts);
-        let mut nets: Vec<NetId> = facts.surface.buses.iter().flat_map(|b| [b.sda, b.scl]).collect();
+        let (d, main, facts) = (self.facts.d, &self.main, &mut self.facts);
+        let nets: Vec<NetId> = facts.surface.buses.iter().flat_map(|b| [b.sda, b.scl]).collect();
         let rails: Vec<NetId> = device::rails(d).map(|(net, ..)| net).collect();
-        let traffic = self.main.watch(Start::Working(0.0), facts.seconds, &nets, &[])?;
+        let (seconds, every) = (facts.seconds, [&nets[..], &rails[..]].concat());
+        let (traffic, start) = thread::scope(|s| {
+            let start = s.spawn(|| main.watch(Start::Starting(0.0), seconds, &every, &[]));
+            (main.watch(Start::Working(0.0), seconds, &nets, &[]), start.join().expect("a run does not panic"))
+        });
+        let (traffic, start) = (traffic?, start?);
         facts.idle = moments::quiet(&facts.surface.buses, &traffic, facts.seconds);
         facts.moments = facts.surface.buses.iter().map(|b| moments::hurts(b, &traffic)).collect();
         // Best while a part talks: it may be left holding the line.
         let data = || facts.moments.iter().flatten().filter(|m| m.phase == "data");
         facts.busy = data().find(|m| m.what.ends_with("read")).or_else(|| data().next()).map(|m| m.at);
 
-        nets.extend(&rails);
-        let start = self.main.watch(Start::Starting(0.0), facts.seconds, &nets, &[])?;
         facts.events = moments::events(d, &start, &rails);
         facts.events.extend(facts.surface.buses.iter().filter_map(|b| Some(moments::hurts(b, &start).first()?.at)));
         let start = Start::Working(facts.busy.unwrap_or(facts.idle));
-        let cut = |out: Vec<Move>, known: &[Cut]| Cut::of(&self.main, &facts.surface, out, start, &traffic, known);
-        let cuts = facts.surface.feeds.iter().map(|f| cut(vec![f.pull()], &[])).collect::<Result<Vec<_>, _>>()?;
+        let cut = |out: Vec<Move>, known: &[Cut]| Cut::of(main, &facts.surface, out, start, &traffic, known);
+        let cuts = thread::scope(|s| {
+            let runs: Vec<_> = facts.surface.feeds.iter().map(|f| s.spawn(|| cut(vec![f.pull()], &[]))).collect();
+            runs.into_iter().map(|r| r.join().expect("a run does not panic")).collect::<Result<Vec<_>, _>>()
+        })?;
         let all = facts.surface.unplug(d, true);
         // One cable is dealt with already.
         let blackout = if cuts.is_empty() || all.len() == 1 { Cut::default() } else { cut(all, &cuts)? };

@@ -111,6 +111,15 @@ fn a_promise_that_is_broken_without_any_attack() {
     assert!(r.attacks[0].findings[0].message.contains("pulses"));
 }
 
+/// Who promises of a supply what the datasheet of its regulator says keeps that with every piece:
+/// input and load are in those numbers already.
+#[test]
+fn a_promise_from_the_datasheet() {
+    let r = lamp(&[("3.2V..3.4V from 50ms", "3.25V..3.35V from 50ms")]).attacked(&["tolerance"]);
+    let of_chips = r.attacks.iter().filter(|a| a.name.contains("chips")).count();
+    assert!(of_chips >= 8 && alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+}
+
 /// It never says the same again, and it has gone on counting when the attack is over.
 #[test]
 fn a_device_that_counts() {
