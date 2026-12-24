@@ -162,6 +162,24 @@ TEST(receives) {
 }
 
 /* Setting a register and reading it back, without letting go of the bus */
+/* RM 27.3.3, "For 2-byte reception": everything is said before ADDR goes, and the first byte is taken all the same. */
+TEST(two_bytes) {
+    start();
+    target.gives[0] = 0x35, target.gives[1] = 0x71;
+    nh_time from = bench_now(b);
+    one(ACK, 0);
+    address(0x89);
+    one(POS, ACK);
+    flags();
+    get16(I2C1_SR2);
+    await(BTF);
+    one(STOP, 0);
+    CHECK(get16(I2C1_DR) == 0x35);
+    CHECK(get16(I2C1_DR) == 0x71);
+    await_free();
+    bus_saw(from, "S 89+ 35+ 71- P");
+}
+
 TEST(repeated_start) {
     start();
     target.gives[0] = 0x3c;
@@ -842,6 +860,7 @@ TEST(wake_ups) {
 int main(void) {
     RUN(sends);
     RUN(receives);
+    RUN(two_bytes);
     RUN(repeated_start);
     RUN(speeds);
     RUN(nobody_answers);

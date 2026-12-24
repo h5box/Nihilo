@@ -252,7 +252,8 @@ SoftUART does just that, so here it sends only its first byte; whether the chip 
 
 **STM32F405.** Written from the manual and the datasheet and never compared with a chip. One finished image
 that asks registers, both memories, floating point and nested interrupts says the same here and on the two
-boards with this chip that QEMU plays; QEMU knows neither clocks nor pins. The model has the supply and its reset,
+boards with this chip that QEMU plays; QEMU knows neither clocks nor pins. ST's own library, HAL 1.8.6, runs on the model
+in a test: SPI, I2C as controller and as target, both also by DMA, CAN, a converter, timers, the flash and both watchdogs. The model has the supply and its reset,
 NRST, BOOT0, the clock tree with its limits and wait states, pins with their interrupts, bit banding, CCM RAM,
 the six serial ports, all fourteen timers, both DMA controllers, the three converters with regular and injected
 groups, SPI as a controller, the three I2C units as controller and as target, both CAN controllers with their filters,

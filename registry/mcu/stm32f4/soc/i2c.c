@@ -287,6 +287,9 @@ static void master_byte_over(nh_part *p, chip *c, int n) {
     } else if (stage != DATA_OUT) {
         bool reads = stage != ADDRESS_LOW && (b->shift & 1);
         b->sr1 |= ADDR | (reads ? 0 : TxE);
+        /* With POS the first byte goes by what ACK is now. RM 27.3.3 sets ACK low before ADDR goes and
+         * receives two bytes; hal_i2c.c does it behind that. */
+        b->next_ack = b->cr1 & ACK;
         b->sr2 = (b->sr2 & ~TRA) | (reads ? 0 : TRA);
     }
     master_next(p, c, n);
@@ -659,7 +662,6 @@ static uint32_t read_sr2(nh_part *p, chip *c, int n) {
         b->sr1 &= ~ADDR;
         b->read_flags &= ~ADDR;
         b->stage = b->stage == DATA_OUT ? ADDRESS : b->stage;
-        b->next_ack = b->cr1 & ACK; /* with POS, for the first byte */
         master_next(p, c, n);
         slave_next(p, c, n);
     }

@@ -1,9 +1,9 @@
 #!/bin/bash
-# ST's own library for the STM32G4 and the headers by ST and Arm that it needs, to /opt/nihilo-st; as root.
+# ST's own library for the STM32G4 and STM32F4 and the headers by ST and Arm that it needs, to /opt/nihilo-st; as root.
 # BSD-3-Clause and Apache-2.0: only a referee for tests, nothing of it gets into a device.
 set -e
 to=/opt/nihilo-st
-rm -rf $to && mkdir -p $to/hal $to/device $to/core
+rm -rf $to && mkdir -p $to/hal $to/device $to/hal-f4 $to/device-f4 $to/core
 fetch() { # directory, address, checksum
   archive=$(mktemp)
   curl -sSfL --retry 3 -o "$archive" "$2"
@@ -15,6 +15,10 @@ fetch $to/hal https://codeload.github.com/STMicroelectronics/stm32g4xx-hal-drive
   a1129cebc41e1edda1ba81cd3a43d91fcc8b508a1c318cde9f9f136aba50909f
 fetch $to/device https://codeload.github.com/STMicroelectronics/cmsis-device-g4/tar.gz/refs/tags/v1.2.6 \
   a150d4b334610d8d8445385e9104d08aa7ae8c4e443b2a7dc6f19c9711d8bb4c
+fetch $to/hal-f4 https://codeload.github.com/STMicroelectronics/stm32f4xx-hal-driver/tar.gz/refs/tags/v1.8.6 \
+  cecb60c0d8897bba1fb782401c7736b060ba5814379c8b03dfca593805111edc
+fetch $to/device-f4 https://codeload.github.com/STMicroelectronics/cmsis-device-f4/tar.gz/refs/tags/v2.6.9 \
+  d2b27381f48802a1bc84dc2a88a4f80898a6fd13626316b8cfe3700fac7f4a02
 cd $to/core
 for file in core_cm4.h cmsis_compiler.h cmsis_gcc.h cmsis_version.h mpu_armv7.h; do
   curl -sSfL --retry 3 -O "https://raw.githubusercontent.com/ARM-software/CMSIS_5/5.9.0/CMSIS/Core/Include/$file"
