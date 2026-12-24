@@ -52,6 +52,7 @@ const START: u8 = 7;
 const WRITE: u8 = 8;
 const READ: u8 = 9;
 const STOP: u8 = 10;
+const GENERAL: u8 = 15;
 
 /// Picoseconds until a change shows on a wire of tests/fake, and until a target
 /// changes SDA.
@@ -91,6 +92,14 @@ impl Kind {
         }
         true
     }
+    /// A call to all: 6 brings the slow memory back to its first byte.
+    fn general(&mut self, byte: u8) -> bool {
+        let Kind::Memory { at, .. } = self else { panic!("a display does not listen to a call to all") };
+        if byte == 6 {
+            *at = 0;
+        }
+        byte == 6
+    }
     fn read(&mut self) -> u8 {
         let Kind::Memory { bytes, at, room, .. } = self else { panic!("a display is not read") };
         if *at >= *room {
@@ -111,6 +120,9 @@ struct Target {
     bits: Option<Vec<bool>>,
     /// It has acknowledged its address and hears of the STOP.
     addressed: bool,
+    /// It listens to address 0, and hears one now.
+    listens: bool,
+    called: bool,
     /// It has not taken a byte and goes after the clock that says so.
     leaves: bool,
     /// Rising edges of SCL since the START.
@@ -139,6 +151,8 @@ impl Target {
             kind: fresh(),
             bits: None,
             addressed: false,
+            listens: name == "slow",
+            called: false,
             leaves: false,
             rises: Vec::new(),
             shifting: 0,
@@ -173,14 +187,14 @@ impl Target {
         if high && self.addressed {
             self.heard.push((t, STOP, 0));
         }
-        (self.addressed, self.leaves) = (false, false);
+        (self.addressed, self.called, self.leaves) = (false, false, false);
     }
 
     fn scl_rises(&mut self, t: u64, sda: bool) {
         let Some(bits) = &mut self.bits else { return };
         bits.push(sda);
         self.rises.push(t);
-        if self.addressed {
+        if self.addressed || self.called {
             self.too_fast(t);
         }
     }
@@ -216,6 +230,12 @@ impl Target {
         let reads = bits.len() >= 8 && bits[7];
         let yes = match (byte, bit) {
             // The address is complete.
+            (0, 8) if value(0) == 0 && self.listens => {
+                self.too_fast(t);
+                self.called = true;
+                self.reaches("call to all");
+                true
+            }
             (0, 8) => {
                 if value(0) >> 1 != self.address || self.address == 0 {
                     self.bits = None;
@@ -235,9 +255,14 @@ impl Target {
             // A byte is complete; whoever reads acknowledges it himself.
             (i, 8) if !reads => {
                 let v = value(i);
-                self.heard.push((t, WRITE, v as i32));
-                let taken = self.kind.write(v);
-                self.reaches(if taken { "byte taken" } else { "byte refused" });
+                self.heard.push((t, if self.called { GENERAL } else { WRITE }, v as i32));
+                let taken = if self.called { self.kind.general(v) } else { self.kind.write(v) };
+                self.reaches(match (self.called, taken) {
+                    (true, true) => "call taken",
+                    (true, false) => "call refused",
+                    (_, true) => "byte taken",
+                    (_, false) => "byte refused",
+                });
                 self.leaves = !taken;
                 return taken;
             }
@@ -270,7 +295,7 @@ impl Target {
             self.reaches("supply lost before SDA was changed");
         }
         self.kind = (self.fresh)();
-        (self.bits, self.addressed, self.leaves, self.low, self.plan) = (None, false, false, false, None);
+        (self.bits, self.addressed, self.called, self.leaves, self.low, self.plan) = (None, false, false, false, false, None);
         self.rises.clear();
     }
 }
@@ -421,12 +446,12 @@ impl Controller<'_> {
         const SPEEDS: [u64; 11] = [2_500_000, 2_640_000, 2_375_000, 2_374_000, 625_000, 250_000, 237_500, 237_000, 40_000, 20_000, 9_000];
         self.quarter = *self.r.pick(&SPEEDS);
         self.start();
-        let address = *self.r.pick(&[0x50, 0x50, 0x50, 0x51, 0x51, 0x3c, 0x3c, 0x00, 0x52, 0x28]);
+        let address = *self.r.pick(&[0x50, 0x50, 0x50, 0x51, 0x51, 0x3c, 0x3c, 0x00, 0x00, 0x52, 0x28]);
         let reads = self.r.below(3) == 0;
         self.byte(address << 1 | reads as u8, false);
         for _ in 0..self.r.below(7) {
             // Addresses in the memories that are often near the end of their room.
-            let byte = *self.r.pick(&[0, 3, 14, 15, 16, 98, 99, 100, 0xff, 0x5a]) ^ (self.r.below(4) == 0) as u8;
+            let byte = *self.r.pick(&[0, 3, 6, 14, 15, 16, 98, 99, 100, 0xff, 0x5a]) ^ (self.r.below(4) == 0) as u8;
             let last = self.r.below(6) == 0;
             self.byte(if reads { 0xff } else { byte }, reads && !last);
         }
@@ -484,7 +509,7 @@ fn attack(d: &Design, image: &nihilo_native::Image, r: &mut Random, transfers: u
     let course = referee(&mut targets, &moves, &off, end);
     for (target, all) in targets.iter().zip(all) {
         let me = part(target.name) as u16;
-        let bus = |e: &&Seen| e.part == me && (START..=STOP).contains(&e.what);
+        let bus = |e: &&Seen| e.part == me && ((START..=STOP).contains(&e.what) || e.what == GENERAL);
         let heard: Vec<Heard> = seen.iter().filter(bus).map(|e| (e.at, e.what, e.detail)).collect();
         let differs = heard.iter().zip(&target.heard).position(|(a, b)| a != b);
         assert!(heard == target.heard, "{}: {differs:?} of {} and {}", target.name, heard.len(), target.heard.len());
@@ -547,6 +572,9 @@ fn targets_under_attack() {
     for way in ways {
         assert!(all[0].get(way).is_some_and(|n| *n > 1), "never reached: {way}");
     }
+    for way in ["call to all", "call taken", "call refused"] {
+        assert!(all[1].get(way).is_some_and(|n| *n > 1), "never reached: {way}");
+    }
 }
 
 const BANGED: &str = r#"
@@ -606,10 +634,13 @@ fn a_controller_made_of_instructions() {
     assert_eq!(banged(0x51, 20).1, Vec::<String>::new());
 }
 
-/// Address 0 calls everybody, and a part that claims it for itself does not get it.
+/// Address 0 calls everybody. A part that claims it for itself does not get it, nor does one
+/// whose model does not listen.
 #[test]
 fn nobody_has_address_0() {
-    let p = fake::project(BANGED);
+    // The slow memory listens.
+    let alone: Vec<&str> = BANGED.lines().filter(|l| !l.contains("slow")).collect();
+    let p = fake::project(&alone.join("\n"));
     let mut d = fake::compile(&p);
     let memory = d.parts[d.part_by_path("mem").unwrap()].def;
     d.defs[memory].ports[0].address = Some(0);
