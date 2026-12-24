@@ -712,6 +712,10 @@ pub enum TestAction {
         to: NetId,
         min: f64,
         max: f64,
+        /// The reading climbs, for something behind a diode fills: it counts so many seconds after the
+        /// contact is made, and at any moment after that. 0 where it stands still at once.
+        #[serde(default, skip_serializing_if = "nothing")]
+        after_seconds: f64,
     },
     /// Capacitance between a net of the unpowered board and ground, by the time
     /// the net takes to charge from 0.2 V behind 1 kOhm.
@@ -776,6 +780,10 @@ pub enum TestAction {
         fitted: Vec<PartId>,
         seconds: f64,
     },
+}
+
+fn nothing(seconds: &f64) -> bool {
+    *seconds == 0.0
 }
 
 /// What a meter calls open, in ohms.

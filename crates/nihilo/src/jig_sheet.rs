@@ -255,7 +255,7 @@ mod tests {
         assert!(!flat.contains("resistances with less than"), "nobody measures any here: {text}");
         // One that is reached from above only needs no bed with contacts, and who only measures
         // resistances needs a meter for that and nothing else.
-        let ohms = step(TestAction::MeasureOhms { from: nets[1], to: nets[0], min: 1e3, max: 1e6 });
+        let ohms = step(TestAction::MeasureOhms { from: nets[1], to: nets[0], min: 1e3, max: 1e6, after_seconds: 0.0 });
         let above = TestPlan { probes: plan.probes[3..4].to_vec(), steps: vec![ohms], serial: None, ..plan };
         let text = sheet(&d, &l, &above, &c, &[]);
         assert!(text.contains("Lay the bed into the foot."));

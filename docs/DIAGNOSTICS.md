@@ -1687,7 +1687,7 @@ attack and shows its waves.
 
 What is cheap, common and often deadly is made before everything else: a spark of 8 kV into each
 contact, wires that slip to the contact beside, a supply the wrong way round. `nihilo redteam first`
-makes only these. `nihilo fab` makes them even when the board has errors of its own, such as copper that
+makes only these, and `nihilo redteam --list` names all that can be asked for. `nihilo fab` makes them even when the board has errors of its own, such as copper that
 gets too hot, so that whoever changes the board hears of all that has to change; the other attacks
 wait until the board has none.
 
@@ -1715,6 +1715,10 @@ A cable that is plugged in with the voltage already on it swings against ceramic
 twice the supply. The cable is taken for 1 uH, an estimate. From 12 V on this counts as damage. At 5 V
 it is a warning: it lasts microseconds, no datasheet says what that does, and many boards are
 built that way.
+
+A regulator may only be the victim: a load that takes its current at any voltage can hold a supply down
+that comes back from 0 V, and the regulator then turns all it can give into heat. Then the finding says
+where the supply has hung since, and the advice is about the load.
 
 ### R004 - The device does not find back to work
 
@@ -1947,6 +1951,13 @@ A motor, a servo or a part that tells its temperature is in the device, and noth
 hold even when a part of it is broken. It is a note: not every motor can hurt somebody. One line of
 `safety { .. }` answers it.
 
+### R015 - What no scenario asks for
+
+An instrument of the harness, such as `BenchLoad`, can do more than anybody wants of the device: draw
+100 A, short its output. The attacks turn a stimulus that its package calls `instrument` only as far as
+the scenarios of the source do, and one that no scenario sets not at all. It is named here. If the
+device has to live with it, a short circuit of its output for instance, say so in a scenario.
+
 ## Production test
 
 `nihilo fab` works the test out and tries it on simulated boards: good ones that differ as
@@ -2077,6 +2088,14 @@ scenario commands for 2s {
 
 What a voltage of the harness is from the start, `at 0s`, does not matter: the jig feeds the board
 as the source says. `nihilo explain fab` has all of it under "Production test".
+
+### Q012 - The current asleep is not tested
+
+A scenario promises that the device takes less than 1 mA from its supply for a while, and no step of
+the test tells a board that keeps this from one that does not: the supply of the jig shows tenths of a
+milliampere, and nobody waits there until the device sleeps. A capacitor that leaks or a chip that is
+damaged can empty the cells in weeks and pass. Read the current on some boards of every batch with a
+meter for microamperes in the lead of the supply, or on all of them if a year on batteries is promised.
 
 ## Bodies and joints
 
