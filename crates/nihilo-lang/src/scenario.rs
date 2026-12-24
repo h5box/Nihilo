@@ -71,7 +71,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
         origin: Some(n.head.span.clone()),
     };
     once(n.block.as_deref().unwrap_or(&[]), &["ambient", "nodes"], diags);
-    const WORDS: &[&str] = &["ambient", "nodes", "at", "set", "pulse", "press", "send", "expect"];
+    const WORDS: &[&str] = &["before", "ambient", "nodes", "at", "set", "pulse", "press", "send", "expect"];
     each_node(n.block.as_deref().unwrap_or(&[]), "a scenario", WORDS, diags, |x, span, _| {
         match x.head.text.as_str() {
             // Sets the starting temperature; later changes use `at`.

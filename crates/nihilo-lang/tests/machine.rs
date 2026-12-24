@@ -221,6 +221,9 @@ fn scenarios_that_make_no_sense() {
         ("push arm 1N 0N 0N 5mm", "`push` takes no further argument here"),
         ("jump arm", "E020 `jump` means nothing in a scenario of a machine"),
     ];
+    let shared = "before up { ambient 30C\npress hub/key for 10ms }\nscenario a for 1s { before up }\nscenario b for 2s { before up }\n";
+    let m = machine(&dir.0, &whole(ARM, shared));
+    assert_eq!(m.scenarios.iter().map(|s| (s.ambient_c, s.steps.len())).collect::<Vec<_>>(), [(30.0, 1), (30.0, 1)]);
     let story = |line: &str| error(&dir.0, &whole(ARM, &format!("scenario s for 1s {{\n{line}\n}}\n")));
     compare(&table.map(|(line, says)| (line.to_string(), story(line), says)));
 }

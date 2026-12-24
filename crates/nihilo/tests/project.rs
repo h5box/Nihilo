@@ -191,6 +191,13 @@ fn loads_are_judged() {
     assert!((7.2..9.0).contains(&safety), "{safety}");
     let broken = check("hold bar.left\nload tip 1200N along z on bar.right");
     assert_eq!((broken["ok"].as_bool(), codes(&broken)), (Some(false), vec!["M007"]), "{broken:#}");
+    // A bracket that breaks does not stop the circuit from running, only the package.
+    let runs = nihilo(&dir.0, &["sim"]);
+    let said = &runs["diagnostics"][0];
+    assert_eq!((runs["ok"].as_bool(), codes(&runs), said["severity"].as_str()), (Some(true), vec!["M007"], Some("warning")), "{runs:#}");
+    assert!(said["help"].as_str().unwrap().ends_with("the circuit runs without it, `nihilo fab` does not"), "{said:#}");
+    assert!(!runs["result"]["runs"].as_array().unwrap().is_empty(), "{runs:#}");
+    assert_eq!(codes(&nihilo(&dir.0, &["fab"])), ["M007"]);
     let loose = check("load tip 100N along z on bar.right");
     assert_eq!((loose["ok"].as_bool(), codes(&loose)), (Some(false), vec!["M007"]), "{loose:#}");
 }

@@ -592,6 +592,21 @@ dead. With 4.7 k in the line to the input and 3.3 k from the 3.3 V supply to gro
 `sentinel`, it starts. For a real start from nothing pull both cables,
 `at 1s set host.connected 0` and `at 1s set term.connected 0`.
 
+What several scenarios begin with is written once, beside them, and stands in each one that names it, as if it were written there.
+So its times count from the beginning of the scenario too:
+
+```
+before calibrated {
+    at 100ms press zero
+    at 3s set cell.load 500g
+    expect scale "calibrated" by 6s
+}
+scenario weighs for 8s {
+    before calibrated
+    at 6s set cell.load 200g
+}
+```
+
 For several devices at once, up to 64:
 
 ```
@@ -780,7 +795,7 @@ scenario reach for 3s {
 }
 ```
 
-`set`, `pulse`, `press`, `send` and `ambient` are those of a device. `block` holds a joint where it
+`set`, `pulse`, `press`, `send`, `ambient` and `before` are those of a device. `block` holds a joint where it
 is until `release`, or `for` some time. `push` acts on a point of a link, in directions of the base;
 without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of a slide
 `position`), `speed` and `torque` (of a slide `force`) hold throughout, `from .. to ..` in a window,

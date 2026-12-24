@@ -2,7 +2,7 @@
 
 use crate::parser::{Arg, Node, Stmt, StmtKind, Value, Word, takes_block};
 use nihilo_ir::{Diag, Diags, Interface, Quantity, Range, Rgb, Span, Unit};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Millimetres from metres without binary dust (0.0318 m is 31.8 mm, not
 /// 31.799999999999997).
@@ -252,6 +252,88 @@ pub fn once(block: &[Stmt], words: &[&str], diags: &mut Diags) {
             diags.push(Diag::error("E041", format!("`{}` is given twice", head.text)).at(&head.span).help("keep one of them"));
         }
     }
+}
+
+/// Puts what stands in `before NAME { .. }` into each scenario that says `before NAME`, at that place.
+pub fn with_beginnings(scenarios: Vec<Node>, beginnings: Vec<Node>, diags: &mut Diags) -> Vec<Node> {
+    let mut known: BTreeMap<String, Vec<Stmt>> = BTreeMap::new();
+    for n in beginnings {
+        let mut a = Args::new(&n);
+        let name = a.word("a name").map(str::to_string).and_then(|name| match a.peek() {
+            Some(more) => Err(wrong(more, "`{`")),
+            None => Ok(name),
+        });
+        let name = match name {
+            Ok(name) => name,
+            Err(d) => {
+                diags.push(d.help("`before calibrated { at 100ms press zero }`, and in a scenario `before calibrated`"));
+                continue;
+            }
+        };
+        let Some(block) = n.block else {
+            let d = Diag::error("E021", format!("nothing says what comes `before {name}`")).at(&n.head.span);
+            diags.push(d.help("write it in braces; a scenario that begins with it says `before` in its own"));
+            continue;
+        };
+        let (nested, block): (Vec<Stmt>, _) =
+            block.into_iter().partition(|s| matches!(&s.kind, StmtKind::Node(inner) if inner.head.text == "before"));
+        for s in &nested {
+            let d = Diag::error("E020", "one beginning cannot begin with another").at(&s.span);
+            diags.push(d.help("a scenario may name several, one after the other"));
+        }
+        if known.insert(name.clone(), block).is_some() {
+            diags.push(Diag::error("E041", format!("`before {name}` is defined twice")).at(&n.head.span));
+        }
+    }
+    let mut out = Vec::new();
+    for mut n in scenarios {
+        for s in n.block.replace(Vec::new()).unwrap_or_default() {
+            let block = n.block.get_or_insert_default();
+            let StmtKind::Node(x) = &s.kind else {
+                block.push(s);
+                continue;
+            };
+            if x.head.text != "before" {
+                block.push(s);
+                continue;
+            }
+            let mut a = Args::new(x);
+            let found = a.next("a name").and_then(|arg| {
+                let name = arg.word().ok_or_else(|| wrong(arg, "a name"))?;
+                known.get(name).ok_or_else(|| {
+                    let e = Diag::error("E040", format!("there is no `before {name}`")).at(&arg.span);
+                    match closest(name, known.keys().map(String::as_str)) {
+                        Some(c) => e.help(format!("did you mean `{c}`?")),
+                        None => e.help(format!("write `before {name} {{ .. }}` beside the scenarios")),
+                    }
+                })
+            });
+            match found.and_then(|block| a.done().map(|()| block)) {
+                // Its own block would say something that no other scenario hears.
+                Ok(_) if x.block.is_some() => {
+                    let d = Diag::error("E020", "`before` with a block stands beside the scenarios").at(&x.head.span);
+                    diags.push(d.help("in a scenario it only names the one that is meant"));
+                }
+                Ok(shared) => block.extend(shared.iter().cloned()),
+                Err(d) => diags.push(d),
+            }
+        }
+        out.push(n);
+    }
+    out
+}
+
+/// What several scenarios share is wrong once.
+pub fn said_once(diags: &mut Diags) {
+    let mut seen: Vec<(String, String, Option<Span>)> = Vec::new();
+    diags.0.retain(|d| {
+        let key = (d.code.to_string(), d.message.clone(), d.span.clone());
+        let new = key.2.is_none() || !seen.contains(&key);
+        if new {
+            seen.push(key);
+        }
+        new
+    });
 }
 
 pub fn unknown(head: &Word, place: &str, known: &[&str]) -> Diag {

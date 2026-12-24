@@ -2,7 +2,7 @@
 
 use crate::check::checked_machine;
 use crate::live::{self, Lived, live};
-use crate::stages::{Played, built, by_name, played, sound, write_all};
+use crate::stages::{Played, built, by_name, played, running, write_all};
 use crate::{Context, Done, picture};
 use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineScenario, MachineStep};
 use nihilo_ir::*;
@@ -80,7 +80,7 @@ impl Sim {
         if let Found::Machine(m) = Found::load(&ctx.dir)? {
             return self.machine(&m, ctx);
         }
-        let mut s = match sound(ctx)? {
+        let mut s = match running(ctx)? {
             Ok(s) => s,
             Err(outcome) => return Ok(outcome),
         };
