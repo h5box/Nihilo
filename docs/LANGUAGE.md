@@ -459,7 +459,7 @@ a solid that was bought.
 `check` and `solids` go through the steps. Whatever would be in something else or finds its way barred is `M009`; screws
 that are too long or too short, that hit nothing with a thread, or that no key can reach are `M010`; what nothing holds is `M011`. You
 get the steps in words, with what each part comes to rest on and how deep every screw goes, the mass and inertia of all, and the lists of what to make and what
-to buy: `solids` and `fab` write them to `Hub.md`.
+to buy: `solids` and `fab` write them as a text with the name of the assembly.
 
 ### Gears
 
