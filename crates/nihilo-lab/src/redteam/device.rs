@@ -29,8 +29,9 @@ pub struct Feed {
     /// The pin of the harness through which it comes, and the net of the device.
     pub pin: PinRef,
     pub net: NetId,
-    /// The source inside the harness part, and its stimulus for the voltage.
-    pub element: String,
+    /// The source inside the harness part, and its stimulus for the voltage. A battery has none: its voltage
+    /// is that of its charge.
+    pub element: Option<String>,
     pub knob: Option<String>,
     pub volts: f64,
     pub ohms: f64,
@@ -48,7 +49,13 @@ impl Feed {
     /// What the device has to work with.
     pub fn range(&self) -> Range {
         let around = |v: f64| Range::new(v * (1.0 - SUPPLY_TOLERANCE), v * (1.0 + SUPPLY_TOLERANCE));
-        if self.usb && USB_VOLTS.contains(self.volts) { USB_VOLTS } else { around(self.volts) }
+        if self.element.is_none() {
+            Range::new(self.volts, self.volts)
+        } else if self.usb && USB_VOLTS.contains(self.volts) {
+            USB_VOLTS
+        } else {
+            around(self.volts)
+        }
     }
 }
 
@@ -258,11 +265,19 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
             let direct = |e: &&Element| e.nodes.first() == Some(&Node::Pin(pin));
             // Something may lie between a source and the only pin that it can feed.
             let only = || sources().find(|e| outputs.len() == 1 && e.bind.contains_key("volts"));
-            let Some(e) = only().or_else(|| sources().find(direct)) else {
-                fixed.push(name);
-                continue;
+            let battery = p.elements.iter().find(|e| e.kind == ElementKind::Battery && outputs.len() == 1);
+            let source = only().or_else(|| sources().find(direct));
+            let knob = source.and_then(|e| e.bind.get("volts")).cloned();
+            // A model may give a battery another number of cells than stands in its circuit. The net knows.
+            let full = |e: &Element| d.nets[net].volts.unwrap_or(e.params["v100"]);
+            let (volts, ohms) = match (source, battery) {
+                (Some(e), _) => (knob.as_ref().map_or(e.params["volts"], |k| untouched(d, part, k)), e.params["ohms"]),
+                (None, Some(e)) => (full(e), e.params["ohms"]),
+                (None, None) => {
+                    fixed.push(name);
+                    continue;
+                }
             };
-            let knob = e.bind.get("volts").cloned();
             let pin = PinRef { part, pin };
             let is_contact = |r: &PinRef| d.def(r.part).class == PartClass::Connector;
             let said = d.plugged(pin).find(is_contact);
@@ -274,10 +289,10 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
                 part,
                 pin,
                 net,
-                element: e.name.clone(),
-                volts: knob.as_ref().map_or(e.params["volts"], |k| untouched(d, part, k)),
+                element: source.map(|e| e.name.clone()),
+                volts,
                 knob,
-                ohms: e.params["ohms"],
+                ohms,
                 plug: cable::plug(d, pin),
                 usb: is_usb(d, part),
                 contact,

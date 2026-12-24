@@ -1081,7 +1081,11 @@ if somebody can turn it round: what lies beyond is never tried, and an attack th
 `R007`. One called `connected` on a part of the harness is a plug: that is pulled and
 put back in, and nothing is asked of the device in between. So is every other one of the harness that is
 `passing`, which means that somebody does it now and then and undoes it: closes the program at the other
-end of a cable, or holds a button there. Afterwards the device has to work again.
+end of a cable, or holds a button there. Afterwards the device has to work again. An `off-board` battery is
+treated in the same way, for people plug, turn round, empty and fill it.
+
+START is a number, or a `param` with a number of its own that stands above the stimulus: `stimulus level volts 0V..100V`
+begins at 24 V in `Adapter(24V)`, and at what `param volts voltage 12V` says where nothing is given.
 
 `bench` is what there is where finished boards are tested, for somebody may hold a light sensor
 into the dark at home, but in a factory it lies under a lamp:
