@@ -1,8 +1,9 @@
 # What blind designers stumbled over, and what their judges found
 
 A calling freezer door on three AAA cells and a kitchen scale for jars of honey (both with the third train), and a bar of twelve lamps
-for the top of a monitor with an ESP32-C3-MINI-1 (rows 40 to 66, fourth train), each made by somebody who had one wish of a few
-sentences and the program, and nothing else. Below is what got in their way, sorted by whose it is.
+for the top of a monitor with an ESP32-C3-MINI-1 (rows 40 to 66, fourth train), and a board for a gripper of two bus servos with an
+emergency stop (rows 67 to 86, fourth train, source in `gripper/`), each made by somebody who had one wish of a few sentences and the
+program, and nothing else. The gripper is finished in three hours but for its package: row 67. Below is what got in their way, sorted by whose it is.
 
 - **A**: the program says something that is not so, or is content with something wrong. By the sixth train.
 - **B**: it cost ten minutes or more. By 08:00 UTC on 25 December.
@@ -82,10 +83,40 @@ The letters that the eye in `world/honey-bench` reads by, `face.h`, are drawn fr
 | 64 | **B** | 8 kV into CC1 are "unharmed", though the table beside it shows 7.27 kV on a resistor that its own package rates 75 V. | A part whose limit is exceeded in the table is named in the verdict; what resistors bear for nanoseconds comes from a maker's paper or is called unknown. | `power-physics` |
 | 65 | **C** | The heat of "next year's radio" is missing from the housing, because the designer could make it only as a load of the harness: 59 C inside instead of about 70, where PETG gives way at 69. | A load that stands for something on the board says where its heat goes. | |
 | 66 | **C** | A terminal that echoes sends the answers of the device back as lines, and the bar stays lit: no line of `hal_usb.h`, no template says "open the port raw". | One sentence in the header and in the page of the computer. | `parts-io` |
+| 67 | **A** | **`redteam` gives up on a harmless circuit, so there is no package**: "operator load hammered: the circuit around rover2.B, lead1.VCC_B, lead2.VCC_B, (plug).V12 and 11 more has no solution after 1.97201265 s", always the same instant, whatever capacitor is changed. | `nihilo -C plan/reviews/blind/gripper redteam "operator load hammered"`. It is solved; and when something is not, the message names the parts whose currents did not settle. | `reader-sim` |
+| 68 | **A** | A resting STS3215 does not start upwards while another part pulls its shaft down, however little: with 0.05 Nm it stands for two seconds at 2.8 A, and `sim` says "passed". With both signs turned round it starts, and so it does against its own stimulus. | A harness part that calls `nh_torque(p, PIN_SHAFT, -0.05)` every 0.5 ms; goal from 2603 to 2900. | `arm` |
+| 69 | **A** | `world/adapter` is offered for a wall adapter and makes `fab` impossible: R007, "it has no source whose voltage could be changed", after the whole red team. An adapter of the designer's own found real damage: 29 V at a capacitor of 25 V. | The adapter gets `volts`, and is attacked in the test of its own. | `parts-power` |
+| 70 | **A** | One complaint hides another under the same code: R010, "BOOT0 is high at the end of a reset (also `tolerance resistors low ..` and 11 more)"; alone the tolerance attack says "the clock of USB is -0.76 % off, but 0.25 % are the most". | Only the same message is folded. | `power-physics` |
+| 71 | **A** | That clock: the firmware only calls `hal_usb_init()`, whose comment promises that the CRS makes the oscillator exact enough. | `redteam "tolerance chips low"` in the gripper; either the driver or the model is wrong. | `stm32-comms` |
+| 72 | **A** | The spark clamp of USB lay 34 mm away from its socket, and no check said a word, though `explain R002` writes "right at the connector" and the red team counts on it. | What clamps a contact of a connector is drawn to it; beyond 10 mm a warning. | `placer` |
+| 73 | **B** | **`redteam` tells nothing until its end.** `fab` took 22 min 41 s to name a failure that it had played after five minutes: "the main reason why there is no package". Who stops a run has nothing. | Each finding when it is found, with what is left to play; a run goes on where it was stopped. | `power-physics` |
+| 74 | **B** | What it judges by is not what `explain R008` says: a scenario of 22 promises lost to one of 10 that lasts four times as long, because answers to texts count for nothing there. | The page says what counts; `check` or `sim` names the judge. | `power-physics` |
+| 75 | **B** | `fab` plays every story again that `sim` has just passed; that it does so with finer steps, and that `sim --exact` keeps what `fab` needs, stands nowhere. | One line in the help and at the start of `fab`. | `cpu` |
+| 76 | **B** | "Even when the program is dead", the most important sentence of the wish, cannot be asked: the designer built a command `hang` into the product. | `at 1s hang mcu`. | `runtime`, the word: `machine` |
+| 77 | **B** | `button.h` counts a button that is down at the start as a press. Its comment says so; for whatever moves this is the accident. | The safe way is the usual one, the other has to be asked for. | `parts-io` |
+| 78 | **B** | "The customer already owns this part" cannot be said (row 59 again): two servos of 58 USD in a limit of 17. | `owned` beside a part: in the circuit and in the drawing, not in the price nor in the order. | `layers` |
+| 79 | **B** | `net V12E 12V` is refused with C009, because the overvoltage input at a divider "needs 1.2 V": it must not trip at 12 V. | No C009 for an input whose level means "too much". | `parts-base` |
+| 80 | **B** | S002 "feeds VBUS from behind" speaks of diodes in the supply; the current came from the pull-up of D+ through the clamp. | "through mcu, clamp" in the message. | `runtime` |
+| 81 | **B** | `use firmware/sts-servo` is accepted and its header not found; the way out is a driver line in a package of one's own. | It works, or `check` refuses it. | `arm`, `machine` |
+| 82 | **B** | P005 stops the package because of a net that stands still: a clamp's rail with a capacitor of its own "radiates 65 dBuV/m". P004 and P005 come in `fab` only, after everything else, and `--draft` is silent. | Charge that goes in once is no clock; both checks in `--draft` where the source alone tells enough. | `power-physics` |
+| 83 | **B** | No emergency stop in the registry, no fuse between 0.5 and 5 A, no socket for more than 3 A; and C063 asks for a fuse behind a screw terminal that leads only to the contact of the red button. | | `parts-io`, `parts-base` |
+| 84 | **B** | `nh_angle()` begins at 0, whatever `angle` the servo is given; what a program says on USB before the computer has found it is lost without a word; `string.h` is missing and the message names only the file. | A sentence each where one looks for it. | `arm`, `stm32-comms`, `cortex` |
+| 85 | **C** | The simulated STS3215 goes on with its inner goal while something holds the finger, and squeezes for two seconds after "open". Whether the real one does so stands nowhere. | Into its package as an assumption. | `arm` |
+| 86 | **C** | `stop .. cuts ..`, `expect angle` and cut cables exist for machines, `redteam` for devices: an emergency stop cannot be proved and attacked in one project. | | |
+| 87 | **A** | "Letters are never cut", "all rules in the package's KiCad project hold", and KiCad counts 21 errors in the delivered scale: seven names of parts run into the slot of the board, of four of them three quarters are gone. | Row 10 says repaired: this very board once more with the new program, KiCad with it, as a test. | `placer` |
+| 88 | **A** | A part of class `test-point` loses its price without a word: `check` says 3.30 USD though one part alone costs 9.30; the same part as `other` is refused (12.80 over 12). `ir/src/bom.rs:21`, `check/src/commerce.rs:10`. | What has a price or a number is paid for and ordered, whatever its class. | `parts-base` |
+| 89 | **A** | `explain circuit` promises "Results are never silently wrong". At microvolts they are (row 1): a scale that really shows 511 g for 500 g passes, the right one fails, ngspice says 499.9; `--exact` misses a step of 2 g. | The warning of row 1, and a sentence that says what is known. | `reader-sim` |
+| 90 | **B** | The hand-over's own test ("press, put 500 g on") fails on every scale: the firmware takes a weight that is set on for a hand. No scenario played what the page asks the person to do. | `AGENTS.md` asks for it: every instruction in the hand-over is a scenario. | me |
+| 91 | **B** | S002 fails a scenario in which the firmware names the broken wire rightly, when the open input goes to 0 V. | `nihilo -C .. sim` with one wire of a bridge cut. | `runtime` |
+| 92 | **C** | Bare test pads of 3.3 V and of ground lie half a millimetre above an aluminium bar, and nobody says so: a solid of metal has no place in the device. | Later, with solids that have a place. | `solids` |
 
 The light bar was judged by somebody who had written none of it: fit, all nine lines that must hold do, no false green on it. Rows 40 and 41
 become one on a copy that is changed a little: with `size 114mm` the bar of 117.0 mm (119.8 with its cap) passes, and without the capacitors
 at the lamps "3.3V..5.3V" is kept where ngspice has 2.4 to 2.8 V. The judge met rows 40, 44, 45 and 56 again without having read them.
+
+The scale for honey was judged with the program of the third train: honey that runs in is right to the gram, but a weight that is set on
+shows `HANDS OFF!` for as long as it lies there, so by the letter the device is unfit; a few lines of firmware cure it. The program was not
+honest by the rule, three times: rows 87, 88 and 89. Only the first is in the delivered package, none of them spoils the device.
 
 What both praise: `check` in milliseconds and `fab --draft` in a minute, "what was seen" at every broken promise, models that name the
 paragraph of the manual that a program breaks, attacks at the ends of what datasheets allow, and an order sheet that says what nobody
