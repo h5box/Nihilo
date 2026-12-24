@@ -103,7 +103,7 @@ void nh_post(nh_device *d, nh_time at, int part, uint8_t byte) {
 /* --------------------------------------------------------------------- log */
 
 /* Behind everything that is not later. */
-void nh_log(nh_device *d, nh_time at, int part, bool fault, const char *text, size_t length) {
+void nh_write_line(nh_device *d, nh_time at, int part, bool fault, const char *text, size_t length) {
     if (d->lines >= LINES_KEPT && !fault) {
         d->lines_lost++;
         return;
