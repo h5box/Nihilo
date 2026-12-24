@@ -152,10 +152,15 @@ impl Facts<'_> {
     }
 
     /// The voltage is there before the contact is made: the coil of the cable and the capacitors
-    /// at the inlet swing.
+    /// at the inlet swing. They are empty, as after a night without supply: what a second leaves in them
+    /// would take from the swing.
     fn hot_plug(&self, f: &Feed, a: Attack) -> Attack {
         let coil = |there| inductance(self.d, f.pin, there);
-        let a = a.all_at(0.0, self.surface.unplug(self.d, true)).at(0.5, coil(true)).at(1.0, f.plug());
+        let a = a.all_at(0.0, self.surface.unplug(self.d, true)).at(0.5, coil(true));
+        let has_a_cell = |net| self.d.pins_on(net).any(|(r, _)| self.d.def(r.part).class == PartClass::Battery);
+        let supplies = rails(self.d).map(|(net, ..)| net).filter(|net| *net != f.net && !has_a_cell(*net));
+        let empties = supplies.chain([f.net]).fold(a, |a, net| a.hold(0.5, 0.49, net, 0.0, EMPTIES_OHMS));
+        let a = empties.at(1.0, f.plug());
         a.at(1.0 + SWINGS, coil(false)).all_at(1.0 + SWINGS, self.surface.unplug(self.d, false))
     }
 
@@ -564,6 +569,8 @@ const SLOWLY: f64 = 2.0;
 const USB_CABLE_OHMS: f64 = 0.25;
 /// A cable and the capacitors of a device have calmed down.
 const SWINGS: f64 = 0.02;
+/// Empties a capacitor of 1000 uF in 0.05 s.
+const EMPTIES_OHMS: f64 = 10.0;
 const RIPPLE_PERIODS: f64 = 2000.0;
 /// Stronger than any driver on the board, and still nothing that a chip drives
 /// against at more than its rating: only low levels are forced on open drains.
