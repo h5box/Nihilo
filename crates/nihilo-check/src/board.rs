@@ -8,6 +8,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
     rules(&f.d.board, out);
     fill(f, out);
     fixed(f, out);
+    size(f, out);
     enclosure(f, out);
     for (id, p) in f.d.real_parts() {
         let placed = p.hints.iter().any(|h| matches!(h, PlacementHint::Edge { .. } | PlacementHint::At { .. }));
@@ -111,22 +112,24 @@ fn board(d: &Design, clash: place::Clash, data: &mut serde_json::Map<String, ser
     format!("each screw a circle of {across} mm, at {} mm", all.join(", "))
 }
 
+fn size(f: &Facts, out: &mut Diags) {
+    let Some(limit) = f.d.limits.size_mm.filter(|_| f.d.is_too_large()) else { return };
+    let (outer, what) = (f.d.size_mm(), if f.d.enclosure.is_some() { "enclosure" } else { "board with its parts" });
+    // Rounded to a tenth, a little too much would look like enough.
+    let show = |(x, y, z): (f64, f64, f64)| [x, y, z].map(|v| format!("{}", (v * 1000.0).round() / 1000.0)).join(" x ");
+    let mut d = Diag::error("C032", format!("the {what} becomes {} mm, the limit is {} mm", show(outer), show(limit)));
+    if let Some(id) = f.d.tallest().filter(|_| outer.2 > limit.2) {
+        d = f.about(d.help(format!("nothing stands higher than {}", f.path(id))), id);
+    }
+    out.push(d);
+}
+
 fn enclosure(f: &Facts, out: &mut Diags) {
     let (d, b) = (f.d, &f.d.board);
-    let (Some(e), Some(outer)) = (&d.enclosure, d.outer_mm()) else { return };
+    let Some(e) = &d.enclosure else { return };
     if b.holes.len() < 2 {
         let n = if b.holes.is_empty() { "no screw holds" } else { "one screw alone does not hold" };
         out.push(Diag::error("C036", format!("{n} board and enclosure together")).help("add `screws \"M2.5\" inset 3.5mm` to `board`"));
-    }
-    if let Some(limit) = d.limits.size_mm
-        && (outer.0 > limit.0 || outer.1 > limit.1 || outer.2 > limit.2)
-    {
-        let show = |(x, y, z): (f64, f64, f64)| format!("{x:.1} x {y:.1} x {z:.1} mm");
-        let mut d = Diag::error("C032", format!("the enclosure becomes {}, the limit is {}", show(outer), show(limit)));
-        if let Some(id) = f.d.tallest().filter(|_| outer.2 > limit.2) {
-            d = f.about(d.help(format!("nothing stands higher than {}", f.path(id))), id);
-        }
-        out.push(d);
     }
     let reach = |id: PartId| if d.is_below(id) { d.body(id).top_mm() } else { d.body(id).leads_mm - b.thickness_mm };
     let deepest = d.real_parts().map(|(id, _)| (id, reach(id))).max_by(|a, b| a.1.total_cmp(&b.1));
