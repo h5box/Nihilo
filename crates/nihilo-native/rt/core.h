@@ -19,6 +19,7 @@
 #include <signal.h>
 
 #include "board.h"
+#include "eye.h"
 #include "nh_circuit.h"
 
 /* What can be due. Of things due at the same time the first in this list comes
@@ -74,6 +75,7 @@ struct nh_part {
     uint16_t width, height; /* 0: nothing is known about a picture */
     uint64_t picture;       /* place of the last one on its tape, counted from 1 */
     nh_time heard;          /* last byte of its console */
+    uint64_t read;          /* which text of a display went to its console last; 0: none */
 };
 
 /* A stimulus: a base and at most one pulse on top. */

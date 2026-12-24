@@ -4,7 +4,8 @@ use super::Heard;
 use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
-    Design, FirmwareUse, Frame, LogLine, NetStress, NodeReport, PartId, PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse, Wave,
+    Design, FirmwareUse, Frame, LogLine, NetStress, NodeReport, PartClass, PartId, PartStress, PinKind, PinRef, PinStress, Pulses,
+    SupplyUse, Wave,
 };
 use std::ops::Range;
 
@@ -40,7 +41,9 @@ impl Layout<'_> {
         let mut n = NodeReport { log: self.log(r, seconds)?, ..NodeReport::default() };
         for (part, shows) in self.d.parts.iter().zip(self.consoles) {
             let (text, last, mut ends) = (r.text()?, seconds(r.u64()?), Reader(r.text()?));
-            if *shows {
+            // A display is read only if somebody expects a text of it.
+            let unread = text.is_empty() && self.d.defs[part.def].class == PartClass::Display;
+            if *shows && !unread {
                 let mut lines: Vec<f64> = std::iter::from_fn(|| ends.u64().map(seconds)).collect();
                 lines.extend(text.last().filter(|b| **b != b'\n').map(|_| last));
                 n.consoles.insert(part.path.clone(), String::from_utf8_lossy(text).into_owned());

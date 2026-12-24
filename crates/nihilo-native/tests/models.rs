@@ -27,6 +27,9 @@ const HAL: &[(&str, &str)] = &[
     ("bus.c", include_str!("models/bus.c")),
 ];
 
+/// What reads displays in a finished program.
+const EYE: &[(&str, &str)] = &[("eye.h", include_str!("../rt/eye.h")), ("eye.c", include_str!("../rt/eye.c"))];
+
 struct Rig {
     project: Project,
     design: Design,
@@ -525,7 +528,8 @@ fn buzzer_driver() {
 #[test]
 fn oled_driver() {
     let driver = ["oled.c", "oled.h", "font8x8.h"];
-    let exe = check_with("oled", "oled.c", include_str!("models/oled.c"), |rig, part| rig.driver(part, &driver));
+    let files = |rig: &Rig, part| [rig.driver(part, &driver), owned(EYE)].concat();
+    let exe = check_with("oled", "oled.c", include_str!("models/oled.c"), files);
     let known = [("characters", include_str!("models/characters.txt")), ("sizes", include_str!("models/sizes.txt"))];
     for (name, picture) in known {
         let shown = String::from_utf8(succeed(&exe, &[name]).stdout).unwrap();

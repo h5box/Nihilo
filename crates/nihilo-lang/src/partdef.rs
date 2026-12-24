@@ -1138,7 +1138,8 @@ fn behavior(n: &Syntax, file: &str, text: &str, def: &PartDef) -> Result<Behavio
         kind: BehaviorKind::Device,
         file: file.into(),
         symbol: String::new(),
-        shows_text: names(text, "nh_console"),
+        // A terminal says it letter by letter, a display lets it be read.
+        shows_text: names(text, "nh_console") || names(text, ".font"),
         takes_text: names(text, ".console"),
         supply: None,
         supply_on: 0.0,

@@ -125,6 +125,11 @@ point. Closed chains and a base that moves cannot be said.
 - Light does not travel. What a lamp or a display gives off does not reach a light sensor, not
   even one beside it in the same device: the sensor sees what its stimulus says, and a scenario
   has to change that by itself. Heat and sound of the device reach no sensor either.
+- `expect DISPLAY "text"` finds the letters of the package's own driver, whole and with every pixel
+  where it belongs. A comma and an apostrophe look alike where nothing stands beside them. Letters
+  that something else covers, those cut off at the edge and
+  letters of another font are not read. The production test asks a person only whether the display
+  shows anything at that time, not what stands there.
 - Capacitors do not age. How a ceramic one shrinks under voltage comes from typical curves.
 - `sim` uses nominal values. Tolerances are varied by `evolve`, which gives every part the
   spread of the production test, and by `redteam`, but there not those of diodes,
@@ -422,6 +427,8 @@ the package.
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
 | ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, spread of the slow oscillator (30 %), current at 20 MHz, output resistance, bytes sampled in the middle of a bit |
 | MLT-8530 | inductance 500 uH |
+| LoudPiezo | the pump and drivers of its MAX3232: 5.5 V behind 30 ohm, switches of 120 ohm, and the voltages from which on it works. RS-232 does not pass through it. The piezo is a capacitor with 50 ohm; how loud it is nobody computes |
+| Lamps of 5 mm | 10 ohm in the curve of either; how much they bear the wrong way round is not in their sheets |
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
 | SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms; a supply that changes faster than 20 V/ms is noted when it comes up, not later |
 | TMP117 | writing the configuration starts the cycle of conversions anew; the contents of EEPROM1 to EEPROM3 are made up; what a read beyond a register brings is 0xff. Left out: the SMBus alert response, and an EEPROM that keeps its contents without supply |
