@@ -1,0 +1,190 @@
+package "1.0.0"
+brief "Analog multiplexers and a change-over switch"
+use passive
+
+// Signals up to the supply go both ways through the switch that the address closes. The resistance
+// goes with the supply; that it goes with the signal as well, with a hump in the middle, is left out:
+// the CD74HC4067 has its value over the whole range, the others that of the table.
+// Pads: SO-16 and SSOP-24 (JEDEC MS-012 and MO-150) as common land patterns; SC-70-6 from the
+// drawing DCK, leads 1.8 mm to 2.4 mm over all with feet of 0.26 mm to 0.46 mm.
+
+part Mux4051 {
+    class logic
+    brief "CD4051B, 1 of 8, VDD - VEE of 3 V to 18 V, SO-16"
+    param family text cd4000
+    catalog "mux-4051.csv"
+    cell in { supply VDD; vih 0.7; vil 0.3; over-supply 0.5V; clamp-max 10mA; capacitance 5pF; leakage 0.1uA; required }
+    // The true limits are 0.5 V beyond VDD and VEE: the model watches them.
+    cell way { absolute -20V..20V; capacitance 5pF; leakage 0.1uA }
+    cell com { absolute -20V..20V; capacitance 30pF; leakage 0.1uA }
+    pin 1 CH4 analog cell way
+    pin 2 CH6 analog cell way
+    pin 3 COM analog cell com
+    pin 4 CH7 analog cell way
+    pin 5 CH5 analog cell way
+    pin 6 INH input cell in
+    pin 7 VEE power-in operating -15V..0V absolute -20V..0.5V
+    pin 8 VSS ground
+    pin 9 C input cell in
+    pin 10 B input cell in
+    pin 11 A input cell in
+    pin 12 CH3 analog cell way
+    pin 13 CH0 analog cell way
+    pin 14 CH1 analog cell way
+    pin 15 CH2 analog cell way
+    pin 16 VDD power-in operating 3V..18V absolute -0.5V..20V
+    need decoupling VDD 100nF within 5mm
+    model {
+        switch x0 CH0 COM ron 470ohm roff 1Gohm
+        switch x1 CH1 COM ron 470ohm roff 1Gohm
+        switch x2 CH2 COM ron 470ohm roff 1Gohm
+        switch x3 CH3 COM ron 470ohm roff 1Gohm
+        switch x4 CH4 COM ron 470ohm roff 1Gohm
+        switch x5 CH5 COM ron 470ohm roff 1Gohm
+        switch x6 CH6 COM ron 470ohm roff 1Gohm
+        switch x7 CH7 COM ron 470ohm roff 1Gohm
+    }
+    rating { theta-ja 73C/W; junction ..150C; ambient -55C..125C; esd-hbm 3kV }
+    behavior "multiplexer.c" { symbol multiplexer_model; supply VDD on 1.5V off 1.3V }
+    source { cpl 270deg alike }
+    footprint "SOIC-16" {
+        dual 16 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
+        pin1 -3.6mm 5mm
+    }
+    body 3.9mm x 9.9mm x 1.75mm color "#202020"
+}
+
+part Mux4052 {
+    class logic
+    brief "CD4052B, 2 times 1 of 4, VDD - VEE of 3 V to 18 V, SO-16"
+    param family text cd4000
+    catalog "mux-4052.csv"
+    cell in { supply VDD; vih 0.7; vil 0.3; over-supply 0.5V; clamp-max 10mA; capacitance 5pF; leakage 0.1uA; required }
+    // The true limits are 0.5 V beyond VDD and VEE: the model watches them.
+    cell way { absolute -20V..20V; capacitance 5pF; leakage 0.1uA }
+    cell com { absolute -20V..20V; capacitance 18pF; leakage 0.1uA }
+    pin 1 YCH0 analog cell way
+    pin 2 YCH2 analog cell way
+    pin 3 YCOM analog cell com
+    pin 4 YCH3 analog cell way
+    pin 5 YCH1 analog cell way
+    pin 6 INH input cell in
+    pin 7 VEE power-in operating -15V..0V absolute -20V..0.5V
+    pin 8 VSS ground
+    pin 9 B input cell in
+    pin 10 A input cell in
+    pin 11 XCH3 analog cell way
+    pin 12 XCH0 analog cell way
+    pin 13 XCOM analog cell com
+    pin 14 XCH1 analog cell way
+    pin 15 XCH2 analog cell way
+    pin 16 VDD power-in operating 3V..18V absolute -0.5V..20V
+    need decoupling VDD 100nF within 5mm
+    model {
+        switch x0 XCH0 XCOM ron 470ohm roff 1Gohm
+        switch x1 XCH1 XCOM ron 470ohm roff 1Gohm
+        switch x2 XCH2 XCOM ron 470ohm roff 1Gohm
+        switch x3 XCH3 XCOM ron 470ohm roff 1Gohm
+        switch y0 YCH0 YCOM ron 470ohm roff 1Gohm
+        switch y1 YCH1 YCOM ron 470ohm roff 1Gohm
+        switch y2 YCH2 YCOM ron 470ohm roff 1Gohm
+        switch y3 YCH3 YCOM ron 470ohm roff 1Gohm
+    }
+    rating { theta-ja 73C/W; junction ..150C; ambient -55C..125C }
+    behavior "multiplexer.c" { symbol multiplexer_model; supply VDD on 1.5V off 1.3V }
+    source { cpl 270deg alike }
+    footprint "SOIC-16" {
+        dual 16 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
+        pin1 -3.6mm 5mm
+    }
+    body 3.9mm x 9.9mm x 1.75mm color "#202020"
+}
+
+part Mux4067 {
+    class logic
+    brief "CD74HC4067, 1 of 16, 2 V to 6 V, SSOP-24"
+    param family text hc
+    catalog "mux-4067.csv"
+    cell in { supply VCC; vih 0.675 0.15V; vil 0.325 -0.15V; over-supply 0.5V; clamp-max 20mA; capacitance 10pF; leakage 0.1uA; required }
+    cell way { supply VCC; over-supply 0.5V; clamp-max 20mA; capacitance 5pF; leakage 0.8uA }
+    cell com { supply VCC; over-supply 0.5V; clamp-max 20mA; capacitance 50pF; leakage 0.8uA }
+    pin 1 COM analog cell com
+    pin 2 I7 analog cell way
+    pin 3 I6 analog cell way
+    pin 4 I5 analog cell way
+    pin 5 I4 analog cell way
+    pin 6 I3 analog cell way
+    pin 7 I2 analog cell way
+    pin 8 I1 analog cell way
+    pin 9 I0 analog cell way
+    pin 10 S0 input cell in
+    pin 11 S1 input cell in
+    pin 12 GND ground
+    pin 13 S3 input cell in
+    pin 14 S2 input cell in
+    pin 15 E input cell in
+    pin 16 I15 analog cell way
+    pin 17 I14 analog cell way
+    pin 18 I13 analog cell way
+    pin 19 I12 analog cell way
+    pin 20 I11 analog cell way
+    pin 21 I10 analog cell way
+    pin 22 I9 analog cell way
+    pin 23 I8 analog cell way
+    pin 24 VCC power-in operating 2V..6V absolute -0.5V..7V
+    need decoupling VCC 100nF within 5mm
+    model {
+        switch x0 I0 COM ron 90ohm roff 1Gohm
+        switch x1 I1 COM ron 90ohm roff 1Gohm
+        switch x2 I2 COM ron 90ohm roff 1Gohm
+        switch x3 I3 COM ron 90ohm roff 1Gohm
+        switch x4 I4 COM ron 90ohm roff 1Gohm
+        switch x5 I5 COM ron 90ohm roff 1Gohm
+        switch x6 I6 COM ron 90ohm roff 1Gohm
+        switch x7 I7 COM ron 90ohm roff 1Gohm
+        switch x8 I8 COM ron 90ohm roff 1Gohm
+        switch x9 I9 COM ron 90ohm roff 1Gohm
+        switch x10 I10 COM ron 90ohm roff 1Gohm
+        switch x11 I11 COM ron 90ohm roff 1Gohm
+        switch x12 I12 COM ron 90ohm roff 1Gohm
+        switch x13 I13 COM ron 90ohm roff 1Gohm
+        switch x14 I14 COM ron 90ohm roff 1Gohm
+        switch x15 I15 COM ron 90ohm roff 1Gohm
+    }
+    rating { theta-ja 63C/W; junction ..150C; ambient -55C..125C }
+    behavior "multiplexer.c" { symbol multiplexer_model; supply VCC on 1.5V off 1.3V }
+    source { cpl 270deg alike }
+    footprint "SSOP-24" {
+        dual 24 pitch 0.65mm span 7.2mm pad 1.75mm x 0.45mm
+        pin1 -4.5mm 4.3mm
+    }
+    body 5.3mm x 8.2mm x 2mm color "#202020"
+}
+
+part Switch3157 {
+    class logic
+    brief "SN74LVC1G3157, A to B1 or B2, 1.65 V to 5.5 V, SC-70-6"
+    param family text lvc
+    catalog "switch-3157.csv"
+    cell in { supply VCC; vih 0.75; vil 0.25; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 2.7pF; leakage 1uA; required }
+    cell way { supply VCC; over-supply 0.5V; clamp-max 50mA; capacitance 5.2pF; leakage 1uA }
+    pin 1 B2 analog cell way
+    pin 2 GND ground
+    pin 3 B1 analog cell way
+    pin 4 A analog cell way
+    pin 5 VCC power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 6 S input cell in
+    need decoupling VCC 100nF within 5mm
+    model {
+        switch x0 B1 A ron 9ohm roff 1Gohm
+        switch x1 B2 A ron 9ohm roff 1Gohm
+    }
+    rating { theta-ja 259C/W; junction ..150C; ambient -40C..85C; esd-hbm 2kV }
+    behavior "multiplexer.c" { symbol multiplexer_model; supply VCC on 1.5V off 1.3V }
+    source { cpl 180deg alike }
+    footprint "SC-70-6" {
+        dual 6 pitch 0.65mm span 2.1mm pad 0.85mm x 0.4mm
+        pin1 -1.75mm 1.1mm
+    }
+    body 1.25mm x 2mm x 1mm color "#202020"
+}
