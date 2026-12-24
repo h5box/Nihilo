@@ -266,8 +266,29 @@ E or I, C, M, Zicsr) turns the bytes at an address into a list of operations - r
 by number, loads, stores, arithmetic, flags, a guard, jumps, events - and says what classes
 of instructions cost and which registers are the stack pointer and its companions. The rules for such
 lists stand at the head of `ops.rs`, and `Inst::check` tests them. Code it did not find ahead of time is interpreted by the
-same rules. Code that the program copies to RAM is translated, too: each instruction is
-compared with what stands in RAM before it runs, and what has changed is interpreted.
+same rules, one instruction at a time: `aot/table.rs` writes the same operations as numbers, for every
+halfword of the image, and `interp.c` carries them out, so there is one decoder for both ways. Code
+that the program copies to RAM is translated, too: each block is
+compared with what stands in RAM before it runs, and what has changed is interpreted. If it is an
+instruction that stands anywhere in the image, that has an entry already. For RISC-V
+`interp_rv32.h` decodes what does not; on other processors code that is made at run time is a fault
+that is told.
+
+A chip has one flash and one RAM; `McuInfo.windows` names the other addresses at which parts of them
+are seen: tightly coupled RAM, flash that is mapped twice. `aot/memory.rs` turns an address into a place
+in one of the two, for the translator, and `place_at()` does it in `interp.c`. A constant address in a
+window costs nothing, one that is computed goes the slow way behind the comparison with the RAM itself.
+A model is not asked about addresses in windows. Of the flash only the image has entries in the
+tables; what is erased behind it is one directive for the assembler, so that 4 MiB cost no time.
+
+With `McuInfo.cache` each line of flash from which code is fetched goes through a cache that replaces the
+line used least recently, translated and interpreted alike: `NH_LINE` stands in a block where a line
+begins, `through_cache()` in front of an interpreted instruction. A line that is not there costs what
+the model has said; a run may end there, or the core would get further ahead than 64 cycles. Loops
+that only wait are left out only while all their lines are there. The cycles are compared with a count
+of our own over QEMU's list of executed instructions (`tests/aot_qemu.rs`, `tests/cpu/count.rs`).
+Compiler and library decide where a loop crosses a line, so times change with every build as they do in
+the chip.
 
 ### Cores by Arm
 
@@ -285,6 +306,21 @@ instructions late. Entering a handler takes the cycles Arm names for memory with
 wait states: 12 (M4), 15 (M0+), 6 from one handler into the next, 29 when floating-point
 registers are stored at once; the way back takes 8, which is an estimate. The memory protection
 unit, trace and debugging are not modelled, and firmware that switches them on is told.
+
+`src/thumb.rs` decodes Armv6-M and Armv7E-M with single precision floating point, and
+`src/thumb/lower.rs` says what each instruction does in the operations of `src/ops.rs`. What an
+encoding must not be by Arm's manual (UNPREDICTABLE) is no instruction here. An IT hands its
+conditions on as the context of the next instruction. Data that looks like an IT may stand in front of
+code, and a program may jump between an IT and what follows it: so no block starts behind an IT, the
+interpreter keeps in `nh_cpu.within` what is left of one, and the table has an entry for each context
+in which an instruction can stand. Bit 0 of a jump's target is turned round, so
+that a jump into the Arm state, which these cores do not have, goes to an odd address and is a fault.
+What takes more than a few operations - saturation, parallel arithmetic, floating point - is a pure
+function in `rt/nh_thumb.h`. The decoder is compared with LLVM's disassembler
+(`tests/thumb_decode.rs`), and all registers after each instruction with QEMU's
+(`tests/thumb_steps.rs`); whole programs of random instructions, as finished images, and programs in C
+have the same output as under QEMU, translated and interpreted (`tests/thumb/translated.rs`,
+`tests/aot_arm.rs`).
 
 ### Rust interface
 

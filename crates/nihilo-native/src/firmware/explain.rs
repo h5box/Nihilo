@@ -176,7 +176,12 @@ fn too_small(name: &str, over: u64, job: &Job) -> Diag {
     let mcu = job.mcu;
     let (start, length) = region(job.packages.text(&job.packages.script_file).unwrap_or_default(), name);
     let is_ram = match start {
-        Some(at) => at >= mcu.ram_base.into() && at - u64::from(mcu.ram_base) < mcu.ram_bytes.into(),
+        Some(at) => {
+            let in_ram = |at: u64| at >= mcu.ram_base.into() && at - u64::from(mcu.ram_base) < mcu.ram_bytes.into();
+            // Through a window it may have another address.
+            let shown = mcu.windows.iter().filter(|w| at >= w.base.into() && at - u64::from(w.base) < w.bytes.into());
+            in_ram(at) || shown.into_iter().any(|w| in_ram(w.of.into()))
+        }
         None => name.to_uppercase().contains("RAM"),
     };
     let (memory, whole) = if is_ram { ("RAM", mcu.ram_bytes) } else { ("flash", mcu.flash_bytes) };

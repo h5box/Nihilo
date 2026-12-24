@@ -15,6 +15,7 @@ pub mod ops;
 pub mod run;
 pub mod rv32;
 pub mod session;
+pub mod thumb;
 
 pub use build::{Image, build, build_with};
 pub use firmware::{Firmware, board_header, build_firmware, firmware_files, headers};

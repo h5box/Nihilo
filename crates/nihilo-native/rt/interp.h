@@ -12,10 +12,16 @@
  *   NH_SOC                           symbol of the SoC model
  *   NH_FLASH_BASE, NH_FLASH_SIZE     memory of the chip
  *   NH_RAM_BASE, NH_RAM_SIZE
+ *   NH_WINDOWS                       how many windows there are to the same bytes at other addresses,
+ *   NH_WINDOW_LIST                   and if any, nh_window for each
+ *   NH_CACHE_LINES, NH_CACHE_LINE, NH_CACHE_WAYS  of the cache for instructions: how many lines
+ *                                    or 0, bytes of each, and in how many places one can stand
+ *   NH_MAP_SIZE                      bytes from the start of the flash that hold anything
  *   NH_STACK_REGISTER                number of the stack pointer
  *
- * and for RISC-V, whose instructions interp.c decodes:
+ * and for RISC-V, whose instructions interp_rv32.h decodes in RAM:
  *
+ *   NH_RV32                          1
  *   NH_REGISTERS                     16 or 32
  *   NH_MULTIPLY, NH_COMPRESSED       1 if it has the extension M, C
  *
@@ -26,8 +32,7 @@
  *  - in front of an instruction that calls the SoC model,
  *  - at the target of a jump that was taken,
  *  - at the start of a translated block,
- *  - in front of every instruction that belongs to no translated block of the
- *    flash.
+ *  - in front of every instruction that belongs to no translated block.
  */
 #ifndef INTERP_H
 #define INTERP_H
@@ -59,9 +64,19 @@ enum {
     /* Anything above: a block starts here. Bits 16 and up are the number of its
      * function plus one, the others the number of the block in there. */
 };
-extern const uint32_t nh_image_map[NH_FLASH_SIZE / 2];
-/* The same for the part of the RAM to which the program copies code. */
-extern const uint32_t nh_image_copied_map[], nh_image_copied_base, nh_image_copied_size;
+extern const uint32_t nh_image_map[NH_MAP_SIZE / 2];
+/* The same for the parts of the RAM to which the program copies code: those of all parts are one after
+ * the other, `first` is where those of a part begin. */
+typedef struct nh_piece {
+    uint32_t base, size, first;
+} nh_piece;
+extern const nh_piece nh_image_pieces[];
+extern const uint32_t nh_image_pieces_count, nh_image_copied_map[];
+/* A window through which a part of the flash or of the RAM is seen: `from` counts from its start. */
+typedef struct nh_window {
+    uint32_t base, size, from;
+    bool ram;
+} nh_window;
 /* Tests that want everything interpreted define it as NH_UNKNOWN. */
 #ifndef NH_START
 #define NH_START(function, block) (((function) + 1u) << 16 | (block))
@@ -71,6 +86,60 @@ extern const uint32_t nh_image_copied_map[], nh_image_copied_base, nh_image_copi
 #ifndef NH_ASK
 #define NH_ASK 0
 #endif
+
+/* What each instruction does, for the interpreter. src/aot/table.rs writes it from the same operations
+ * that the translated functions are made of, for all halfwords of the image and for the code
+ * that the program copies to RAM.
+ *
+ * An entry is a head and so many steps. */
+typedef struct nh_entry {
+    uint8_t length; /* in bytes */
+    uint8_t steps;
+    uint8_t within;                  /* for which `within` of nh_cpu it is, */
+    uint8_t after;                   /* and what that is behind it */
+    uint8_t cycles, waits;           /* if its guard does not hold */
+    uint8_t cycles_does, waits_does; /* and if it does, or if there is none */
+    uint32_t raw;                    /* the instruction itself */
+} nh_entry;
+typedef struct nh_step {
+    uint32_t kind : 8; /* nh_step_kind */
+    uint32_t to : 8;   /* a register as in src/ops.rs, or NH_NO_REGISTER */
+    uint32_t sub : 10; /* which one of its kind */
+    uint32_t how : 6;  /* two bits for each value: 0 register, 1 constant, 2 so far behind the instruction */
+    uint32_t value[3];
+} nh_step;
+_Static_assert(sizeof(nh_entry) == 12 && sizeof(nh_step) == 16, "as src/aot/table.rs lays them out");
+#define NH_NO_REGISTER 0xffu
+/* Where temporaries begin in there, and how many there are, one for conditions included. */
+enum { NH_TEMPORARY = 72, NH_TEMPORARIES = 25 };
+typedef enum {
+    NH_STEP_SET,
+    NH_STEP_MATH,    /* sub: the number in ops::Math */
+    NH_STEP_TEST,    /* sub: == != < >= and the last two without signs */
+    NH_STEP_COMPARE, /* N Z C V */
+    NH_STEP_FLAGS,   /* sub: eq hs mi vs hi ge gt, and in bit 0 whether the opposite is meant */
+    NH_STEP_CHOOSE,  /* value: a condition, then what for 1 and what for 0 */
+    NH_STEP_PURE,    /* sub: which function of nh_image_pure */
+    NH_STEP_LOAD,    /* value: base and distance; sub: bytes, 8 if signed, 16 if it need not be aligned */
+    NH_STEP_STORE,   /* the same, and then what is stored */
+    NH_STEP_SPECIAL, /* value: value, number; sub: nh_csr_op, and 4 if it writes */
+    NH_STEP_WHEN,    /* value: a condition for all that follows */
+    NH_STEP_WHOLE,   /* value: an address that has to be a multiple of 4 */
+    NH_STEP_UNIT,    /* the floating-point unit has to be there, see no_float */
+    NH_STEP_JUMP,
+    NH_STEP_EVENT, /* sub: nh_cpu_event */
+} nh_step_kind;
+extern const uint32_t nh_image_words[];   /* all entries, one after the other */
+extern const uint32_t nh_image_entries[]; /* by halfwords of the image, where in there; 0 for none */
+extern const uint32_t nh_image_size;      /* bytes of the image */
+extern const uint32_t nh_image_copied_entries[];
+/* What else an instruction may be, by what the one before it says: address, `within`, entry. In order. */
+extern const uint32_t nh_image_others[], nh_image_others_count;
+/* The entries of instructions that do the same wherever they stand, for code that comes to RAM in
+ * another way: bits, 1 if at a multiple of 4 and twice `within`, entry. In order. */
+extern const uint32_t nh_image_movable[], nh_image_movable_count;
+typedef uint32_t nh_pure(uint32_t a, uint32_t b, uint32_t c);
+extern nh_pure *const nh_image_pure[];
 
 /* What translated functions count with: cycles until something else is due, less
  * one, in the upper half, and instructions in the lower one, so that one addition
@@ -102,21 +171,6 @@ void nh_image_run(nh_part *p, void *state);
  * up to date, and c->retired counts the rest of a block already. */
 void nh_core_more(nh_part *p, uint64_t quiet, bool looks);
 
-static inline uint32_t nh_at(uint32_t pc) {
-    uint32_t at = pc - NH_FLASH_BASE, copied = pc - nh_image_copied_base;
-    if (pc % 2)
-        return NH_UNKNOWN;
-    if (NH_LIKELY(at < NH_FLASH_SIZE))
-        return nh_image_map[at / 2];
-    return copied < nh_image_copied_size ? nh_image_copied_map[copied / 2] : (uint32_t)NH_UNKNOWN;
-}
-
-/* Where in a block an instruction stands: its address, how many instructions of
- * the block are left, itself included, and what they cost: cycles, and how
- * often wait states come on top. */
-#define NH_PLACE(at, n, cycles, waits)                                                                                 \
-    ((uint64_t)(at) | (uint64_t)(n) << 32 | (uint64_t)(cycles) << 40 | (uint64_t)(waits) << 48)
-
 /* Loads and stores with everything that is not aligned RAM, and control
  * registers. A block is charged for as a whole at its start, so the caller takes back
  * what the rest of it costs before (NH_THERE) and pays for it after (NH_REST), when the
@@ -136,12 +190,29 @@ typedef struct nh_got {
 #else
 #define NH_RARE __attribute__((noinline))
 #endif
+
+/* The same as nh_at() for code outside of the flash. */
+NH_RARE uint32_t nh_image_elsewhere(uint32_t pc);
+static inline uint32_t nh_at(uint32_t pc) {
+    uint32_t at = pc - NH_FLASH_BASE;
+    return NH_LIKELY(at < NH_MAP_SIZE && pc % 2 == 0) ? nh_image_map[at / 2] : nh_image_elsewhere(pc);
+}
+
+/* Where in a block an instruction stands: its address, how many instructions of
+ * the block are left, itself included, and what they cost: cycles, and how
+ * often wait states come on top. */
+#define NH_PLACE(at, n, cycles, waits)                                                                                 \
+    ((uint64_t)(at) | (uint64_t)(n) << 32 | (uint64_t)(cycles) << 40 | (uint64_t)(waits) << 48)
+
 /* The manner of an access, as part of `how`: it need not be aligned; another one of the same
  * instruction came before, so that this one takes place whatever else is due. */
 #define NH_ANYWHERE 0x40u
 #define NH_FOLLOWS 0x80u
 /* `how`: the number of bytes, and the manner. */
 NH_RARE nh_got nh_image_load(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how);
+/* The same in a loop that does little else than ask: its caller has hardly any registers to lose. */
+#define NH_AWAITED 0x20u
+nh_got nh_image_poll(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how);
 /* `how`: NH_CALM too. `value` has no bits beyond the bytes. */
 NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how,
                               uint32_t value);
@@ -166,6 +237,9 @@ typedef struct __attribute__((packed, may_alias)) nh_half {
 typedef struct __attribute__((packed, may_alias)) nh_word {
     uint32_t v;
 } nh_word;
+typedef struct __attribute__((packed, may_alias)) nh_words {
+    uint64_t v;
+} nh_words;
 #define NH_RAM1(at) (*(uint8_t *)(at))
 #define NH_RAM2(at) (((nh_half *)(at))->v)
 #define NH_RAM4(at) (((nh_word *)(at))->v)
@@ -189,6 +263,8 @@ static inline const struct nh_known *nh_known(const nh_cpu *c, uint64_t access) 
 }
 /* The same if it shows bytes of the state, which stand at the end of the result. */
 static inline const struct nh_shown *nh_shown(const nh_cpu *c, uint64_t access) {
+    if (!c->showed)
+        return NULL;
     for (const struct nh_shown *s = c->shown, *end = s + NH_KNOWN; s < end; s++)
         if (s->access == access)
             return s;
@@ -237,19 +313,73 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
  *
  * They hold registers, `left` and `pc` in variables of their own.
  */
+#if NH_CACHE_LINES
+typedef NH_CACHE(NH_CACHE_LINES) nh_lines;
+static inline nh_lines *nh_lines_of(nh_cpu *c) {
+    return (nh_lines *)(void *)((uint8_t *)c + c->cache);
+}
+static inline bool nh_holds(const nh_lines *all, uint32_t n) {
+    return all->holds[all->likely[n % (4 * NH_CACHE_LINES)]] == n + 1;
+}
+static inline void nh_use(nh_lines *all, uint32_t n) {
+    all->used[all->likely[n % (4 * NH_CACHE_LINES)]] = ++all->turn;
+}
+/* Puts a line where one goes: what that costs, 0 if it was there. If it was not and nothing is `left`,
+ * it does not come yet. */
+#define NH_NOT_YET UINT32_MAX
+NH_RARE uint32_t nh_image_fill(const nh_cpu *c, nh_lines *all, uint32_t n, bool left);
+
+/* A function whose code is all in RAM needs none. `line` is the one that was used last, unless the model
+ * has had a turn since. */
+#define NH_LINES                                                                                                       \
+    nh_lines *const lines = nh_lines_of(c);                                                                            \
+    uint32_t line = UINT32_MAX;                                                                                        \
+    (void)lines, (void)line;
+#define NH_LINES_ANEW line = UINT32_MAX;
+#define NH_USE(n)                                                                                                      \
+    nh_use(lines, n);                                                                                                  \
+    line = n;
+/* The instruction at `at` is fetched from this line. A run may end in front of it if the line has to
+ * come, so that the core does not get far ahead. */
+#define NH_LINE(n, at)                                                                                                 \
+    if (line != (n)) {                                                                                                 \
+        if (NH_LIKELY(nh_holds(lines, n))) {                                                                           \
+            nh_use(lines, n);                                                                                          \
+        } else {                                                                                                       \
+            uint32_t cost_ = nh_image_fill(c, lines, n, NH_LEFT(NH_THERE(at)));                                        \
+            left -= cost_ == NH_NOT_YET ? 0 : (int64_t)cost_ * NH_CYCLE;                                               \
+            if (cost_ && !NH_LEFT(NH_THERE(at))) {                                                                     \
+                place = at;                                                                                            \
+                goto missed;                                                                                           \
+            }                                                                                                          \
+        }                                                                                                              \
+        line = n;                                                                                                      \
+    }
+#else
+#define NH_LINES
+#define NH_LINES_ANEW
+#endif
+
 #define NH_ENTER                                                                                                       \
     uint8_t *const ram = NH_CALL(ram)(c);                                                                              \
     uint8_t *f0, *f1;                                                                                                  \
     uint64_t place;                                                                                                    \
     uint32_t pc = c->pc, none;                                                                                         \
     bool interpret = false;                                                                                            \
-    (void)p, (void)ram, (void)f0, (void)f1, (void)place, (void)none;
+    NH_LINES(void) p, (void)ram, (void)f0, (void)f1, (void)place, (void)none;
 
 #define NH_COST(n, cycles, waits) ((cycles) * NH_CYCLE - (n) + (waits) * c->charge)
 /* What the block costs from the instruction at `place` on, and what is left in front of that. */
 #define NH_REST(place) ((int64_t)((place) >> 40 & 0xff) * NH_CYCLE + (int64_t)((place) >> 48 & 0xff) * c->charge)
 #define NH_THERE(place) (left + NH_REST(place))
 
+/* In front of an instruction of which the one before says something, for which nothing is translated. */
+#define NH_LEAVE_WITHIN(at, says)                                                                                      \
+    {                                                                                                                  \
+        c->within = says;                                                                                              \
+        interpret = nh_at(at) == NH_INSIDE;                                                                            \
+        NH_LEAVE(at)                                                                                                   \
+    }
 #define NH_LEAVE(at)                                                                                                   \
     {                                                                                                                  \
         pc = at;                                                                                                       \
@@ -266,7 +396,9 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
 #define NH_FIND(function)                                                                                              \
     if (!NH_LEFT(left) && !NH_LEFT(left = nh_image_more(p, c, left)))                                                  \
         goto leave;                                                                                                    \
-    where = nh_at(pc);                                                                                                 \
+    if (pc - NH_FLASH_BASE >= NH_MAP_SIZE || pc % 2)                                                                   \
+        goto leave; /* what called this looks further */                                                               \
+    where = nh_image_map[(pc - NH_FLASH_BASE) / 2];                                                                    \
     if (nh_function_of(where) != (function))                                                                           \
         goto leave;
 
@@ -277,22 +409,40 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
         goto strange;                                                                                                  \
     }
 
+/* A floating-point instruction while the unit is off or has registers to save. */
+#define NH_UNIT(at)                                                                                                    \
+    if (__builtin_expect(c->no_float != 0, 0)) {                                                                       \
+        place = at;                                                                                                    \
+        goto strange;                                                                                                  \
+    }
+
 #define NH_BLOCK(at, n, cycles, waits)                                                                                 \
     if (__builtin_expect(!NH_LEFT(left), 0))                                                                           \
         NH_GO(at)                                                                                                      \
     left -= NH_COST(n, cycles, waits);
 
-/* One instruction in RAM. If something else stands there by now, it is for the interpreter. */
-#define NH_COPIED(at, bytes, was, cycles)                                                                              \
+/* A block in RAM. If it is not `still` what it was, it is for the interpreter. */
+#define NH_COPIED(at, still)                                                                                           \
     if (__builtin_expect(!NH_LEFT(left), 0))                                                                           \
         NH_GO(at)                                                                                                      \
-    if (__builtin_expect(NH_COPY##bytes(at) != (was), 0)) {                                                            \
+    if (__builtin_expect(!(still), 0)) {                                                                               \
         interpret = true;                                                                                              \
         NH_LEAVE(at)                                                                                                   \
-    }                                                                                                                  \
-    left -= NH_COST(1, cycles, 0);
-#define NH_COPY2(at) (uint32_t) NH_RAM2(ram + ((at) - NH_RAM_BASE))
-#define NH_COPY4(at) NH_RAM4(ram + ((at) - NH_RAM_BASE))
+    }
+/* What stands so far into the RAM */
+#define NH_COPY8(at) (((nh_words *)(ram + (at)))->v)
+/* One of its instructions that may change those behind it: also for the interpreter. */
+#define NH_ALONE(at)                                                                                                   \
+    {                                                                                                                  \
+        place = at;                                                                                                    \
+        goto strange;                                                                                                  \
+    }
+/* The same if so many bytes from an address on belong to the block. */
+#define NH_APART(address, span, start, end, at)                                                                        \
+    if (__builtin_expect((address) - (start) + (span) - 1 < (end) - (start) + (span) - 1, 0))                          \
+    NH_ALONE(at)
+#define NH_COPY2(at) (uint32_t) NH_RAM2(ram + (at))
+#define NH_COPY4(at) NH_RAM4(ram + (at))
 
 /* The guard of an instruction holds, and it takes so much longer. */
 #define NH_TAKEN(cycles, waits) left -= NH_COST(0, cycles, waits);
@@ -324,13 +474,16 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
 
 #define NH_OUT(call, place)                                                                                            \
     nh_got got_ = call;                                                                                                \
+    NH_LINES_ANEW                                                                                                      \
     left = got_.left;                                                                                                  \
     if (got_.value & NH_REFUSED)                                                                                       \
         goto refused;                                                                                                  \
     left -= NH_REST(place);
 #define NH_OUT_LOAD(to, type, bytes, address, place, manner)                                                           \
     {                                                                                                                  \
-        NH_OUT(nh_image_load(p, c, NH_THERE(place), place, address, (bytes) | (manner)), place)                        \
+        NH_OUT((manner) & NH_AWAITED ? nh_image_poll(p, c, NH_THERE(place), place, address, (bytes) | (manner))        \
+                                     : nh_image_load(p, c, NH_THERE(place), place, address, (bytes) | (manner)),       \
+               place)                                                                                                  \
         to = (uint32_t)(type)got_.value;                                                                               \
     }
 /* Whether it is the word that counts, and the model need not be asked for it. */

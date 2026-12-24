@@ -103,6 +103,34 @@ fn every_datasheet_need_is_met_once() {
     assert_eq!(serde_json::from_str::<Design>(&text).unwrap(), d);
 }
 
+/// Memory that a processor sees at more than one address, in the order in which it is said.
+#[test]
+fn windows_to_memory() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/registry/chip/tiny");
+    let mut project = Project::detached();
+    let mut files = std::collections::BTreeMap::new();
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        let mut bytes = std::fs::read(&path).unwrap();
+        if path.ends_with("package.nhl") {
+            let text = String::from_utf8(bytes).unwrap();
+            let ram = "ram 2KiB at 0x20000000;";
+            let more = "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4;";
+            assert!(text.contains(ram));
+            bytes = text.replace(ram, &format!("{ram} {more}")).into_bytes();
+        }
+        files.insert(path.file_name().unwrap().to_str().unwrap().to_string(), bytes.into());
+    }
+    project.registry.insert(Package { path: "chip/tiny".into(), files });
+    project.overlay.insert("hw/main.nhl".into(), "use chip/tiny\ndevice T { net GND ground; mcu: Tiny }".into());
+    let c = compile(&project);
+    let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    let BehaviorKind::Mcu(mcu) = &d.def(d.mcu().unwrap()).behavior.as_ref().unwrap().kind else { panic!("it is a processor") };
+    let window = |base, bytes, of| MemoryWindow { base, bytes, of };
+    assert_eq!(mcu.cache, Some(MemoryCache { bytes: 1024, line: 32, ways: 4 }));
+    assert_eq!(mcu.windows, [window(0x1000_0000, 0x400, 0x2000_0400), window(0x800_0000, 0x4000, 0)]);
+}
+
 /// Compiles a package with this part, and the file it names.
 fn package(text: &str, file: (&str, &str)) -> Vec<Diag> {
     let mut project = Project::detached();

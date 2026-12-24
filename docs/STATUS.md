@@ -113,6 +113,18 @@ rest and in motion.
 cycle, one more for an access to memory, two more for a jump, and the wait states of the
 flash. A delay made of counted instructions will differ on the real chip, so let a timer
 decide wherever time matters. Firmware that rewrites its own flash is not supported.
+A cache for instructions is computed line by line if the package of the chip names one. A line that is
+missing costs the time for all of it, although a core goes on with the first word it gets, and
+prefetching counts for nothing: both make the simulated chip slower than the real one. Constants
+that are read from flash cost no wait states, which makes it faster.
+
+**Cores by Arm.** The decoder, what each instruction does, and the model of the core exist and are
+tested by themselves, firmware for them is translated; no package of a chip uses them yet. Left out:
+code that a program makes at run time in RAM and that stands nowhere in its image, which is told; exceptions that floating point
+collects in `FPSCR` (`IXC` and its like stay 0) and all rounding but to the nearest, with subnormals,
+which firmware is told of when it asks for another mode; the memory protection unit; trace and
+debugging; the traps for divisions by zero and for accesses that are not aligned (`CCR`). An exclusive store fails only if an exception came between, and not because the address is
+another one than that of the load. A division counts the 12 cycles it takes at the most.
 
 **CH32V003.** The model refuses, with a message, what it does not have: external crystal, MCO,
 SPI, the operational amplifier, one timer triggering the other, timer DMA bursts, writing
