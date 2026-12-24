@@ -7,15 +7,17 @@
  *   times   how often the handler ran; 77 if the chip hung
  *   read    what a load gave, 0x5a5a5a5a if it left the register alone
  * Then `starts`, and why each of the last ones was. `0`, `1` and `2` break the program with the handler of the driver,
- * which has to start it anew: a store to address 0, a jump there, an instruction that is none.
+ * which has to start it anew: a store to address 0, a jump there, an instruction that is none. `h`
+ * hangs until the watchdog bites, `x` hangs with the clock of that watchdog switched off. Reasons: 0 power, 1 computer,
+ * 2 watchdog, 3 software.
  *
  * Nothing is driven but the pins of the USB port. It reads where no unit is and never writes there; the stores go to
  * address 0, to the ROM and to where the flash is read, none of which can be written that way. */
 #include "board.h"
 #include "esp32c3.h"
 #include "hal.h"
-#include "irq.h"
 #include "hal_usb.h"
+#include "irq.h"
 
 /* What the handler finds; the assembler below counts on this order. */
 static struct {
@@ -190,6 +192,15 @@ int main(void) {
         case '1':
             __asm__ volatile("jr %0" : : "r"(0));
             break;
+        case 'h': /* the watchdog bites after 1 s; does the port stay? */
+            say("hangs\r\n");
+            for (;;) {
+            }
+        case 'x': /* the same without the clock of the timer groups: only the one that stands behind is left */
+            say("hangs without clock\r\n");
+            SYSTEM_PERIP_CLK_EN0 &= ~(BIT(13) | BIT(15));
+            for (;;) {
+            }
         case '2':
             __asm__ volatile(".word 0");
             break;
