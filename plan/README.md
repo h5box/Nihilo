@@ -55,8 +55,9 @@ Each of these states can be used and is described: whoever comes later can go on
   what you touched, push. The merge train takes every tip that merges and compiles, without waiting for
   the tests of the branch: it tests everything together and hands the result to the main line. What makes
   it red is taken out again and its owner told. No letter is needed for that; the commit messages say what
-  came. You need something that is pushed but not in the main line yet? Merge that branch into yours and go
-  on; the train takes both. A tip whose message begins with `WIP` is neither tested nor taken; push
+  came. You need something that is pushed but not in the main line yet? If your next step cannot do without it,
+  merge the one commit of which its owner says that it is tested, not whatever is newest there: a bad commit that
+  four branches have merged holds up five. Everything else waits for the main line. A tip whose message begins with `WIP` is neither tested nor taken; push
   such ones at least once an hour, since a container can vanish. Resolve conflicts in your own
   branch; never rewrite pushed history.
 - Whoever changes a type that others use tells in the commit message how to follow, in two lines.
