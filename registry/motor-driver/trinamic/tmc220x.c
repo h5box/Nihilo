@@ -412,6 +412,9 @@ static void wire_write(nh_part *p, void *state, uint8_t reg, uint32_t value) {
 static void power(nh_part *p, void *state, bool on) {
     chip *s = state;
     s->live = false;
+    static const int DOWN[] = {PULLED_DOWN};
+    for (unsigned i = 0; i < sizeof DOWN / sizeof *DOWN; i++)
+        nh_pull(p, DOWN[i], NH_LOW);
     if (on)
         go_on(p, s);
 }

@@ -143,6 +143,9 @@ static void power(nh_part *p, void *state, bool on) {
     nh_drive(p, PIN_NFAULT, NH_Z);
     if (!on)
         return;
+    static const int DOWN[] = {PIN_NSLEEP, PIN_EN_IN1, PIN_PH_IN2};
+    for (unsigned i = 0; i < sizeof DOWN / sizeof *DOWN; i++)
+        nh_pull(p, DOWN[i], NH_LOW);
     rails(p, false);
     go_on(p, s);
 }
