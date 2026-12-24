@@ -57,8 +57,8 @@
  * period must be twice as long as all of that takes. 1300 Hz and more; the dead time is 5.9 us at the
  * most, in steps of 5.9 ns that grow with it. The trip input has no resistor inside. A callback
  * that takes longer than a millisecond makes `missed` too small. hal_supply_mv() needs 9 us between
- * the conversions of two periods: up to 65 kHz it has them with any inputs. Beyond, call it before
- * hal_motor_init(), for later it finds no end and the device starts anew.
+ * the conversions of two periods: up to 65 kHz it has them with any inputs. Where it does not find
+ * them it returns 0 after a millisecond; call it before hal_motor_init() then.
  *
  * Encoder (hal_encoder.h): two pins on channels 1 and 2 of a timer. Edges closer together than 47 ns
  * are taken for noise. 65536 counts in a turn at the most, 4294967295 with TIM2 and TIM5.
@@ -71,6 +71,19 @@
  * write erases one of them, which bears 10000 times (DS12589 table 47): 20000 writes. The supply has
  * to stay above 1.71 V. NMI_Handler() belongs to it: a write that lost its supply can leave words that
  * raise an NMI when they are read.
+ *
+ * First switch-on of a board with a G4. This follows the manual; no real chip has run this package yet.
+ * Connect SWDIO (PA13), SWCLK (PA14), NRST, ground and the supply of the board as the reference of the
+ * probe. PB8 is BOOT0: if it is high when a reset ends, the boot loader of ST runs and not the program,
+ * hence its pull-down (RM0440 2.6.1). The option bytes have to be those with which ST delivers the chip, 0xffeff8aa
+ * (RM0440 5.4.1): start from the flash as PB8 says, no protection against reading, watchdogs that
+ * only the program starts, and on the STM32G474 two banks (DBANK), without which hal_store.h would erase
+ * the wrong pages. If the debugger does not get through, connect under reset, for which the probe has to
+ * have NRST: `st-flash --connect-under-reset write IMAGE 0x08000000`. That works whatever the program does,
+ * for the core has not begun it; a program that sleeps, uses PA13 or PA14, or clears DBG_SWEN in
+ * FLASH_ACR shuts the debugger out. Without NRST at the probe, hold PB8 high during a reset: the
+ * boot loader does not start the program either. Try a bridge for a motor first with a supply that
+ * limits its current.
  */
 #ifndef HAL_MCU_H
 #define HAL_MCU_H

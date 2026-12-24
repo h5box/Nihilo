@@ -203,6 +203,7 @@ void timer_drives(uint8_t timer);
 #define ADEN BIT(0)
 #define ADSTART BIT(2)
 #define JADSTART BIT(3)
+#define ADSTP BIT(4)
 #define JADSTP BIT(5)
 
 /* Their clock is SYSCLK divided by 6, 28.3 MHz; hal_adc.c says why. A trigger waits for it up to one of its
