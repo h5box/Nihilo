@@ -375,6 +375,13 @@ void bench_tell(bench *b, int port, const nh_msg *m) {
     told(b, port, m);
     settle(b);
 }
+
+uint32_t bench_spi(bench *b, int port, uint32_t in, int bits) {
+    bench_check(b->on && b->m->spi, "the model answers on SPI", __FILE__, __LINE__);
+    uint32_t out = b->m->spi(&b->part, moved(b), port, in, bits);
+    settle(b);
+    return out;
+}
 const nh_msg *bench_listens(const bench *b, int port) {
     return b->talker[port].listens ? &b->talker[port].as : NULL;
 }

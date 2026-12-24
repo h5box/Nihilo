@@ -1,0 +1,93 @@
+// Both screens on one bus, each with a light that the firmware dims.
+use mcu/esp32c3
+use display/tft
+use transistor/ao3400a
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    mcu.EN -- cen: Cap(1uF) -- GND
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+    V3V3 -- bulk: Cap(10uF) -- GND
+
+    large: Tft114
+    small: Tft096
+    large.VDD -- V3V3
+    small.VDD -- V3V3
+    large.GND -- GND
+    small.GND -- GND
+    mcu.spi(bus).sck -- large.SCL
+    mcu.spi(bus).mosi -- large.SDA
+    mcu.spi(bus).cs -- large.CS
+    mcu.spi(bus).sck -- small.SCL
+    mcu.spi(bus).mosi -- small.SDA
+    mcu.spi(bus).miso -- tm: TestPoint
+    mcu.out(small_cs) -- small.CS
+    mcu.out(rs) -- large.RS
+    mcu.out(rs) -- small.RS
+    mcu.out(large_reset) -- large.RESET
+    mcu.out(small_reset) -- small.RESET
+
+    V3V3 -- r1: Res(22) -- large.LEDA
+    V3V3 -- r2: Res(22) -- small.LEDA
+    q: Ao3400a
+    q.S -- GND
+    large.LEDK -- q.D
+    small.LEDK -- q.D
+    mcu.pwm(light) -- q.G
+    q.G -- rg: Res(100k) -- GND
+
+    mcu.uart(serial).tx -- tx: TestPoint
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- mcu.uart(serial).tx
+    }
+    board {
+        size 70mm x 60mm
+        rules { edge 0.3mm }
+        place mcu edge bottom
+        place usb.j edge left
+    }
+}
+
+// Dark until there is a picture; then white on black, all red and all green, and dark again while both sleep. The
+// light is 15 mA of 20 at the most, and fewer with less supply.
+scenario colours for 2200ms {
+    expect lit large 0 to 400ms
+    expect lit small 0 to 400ms
+    expect term "text" by 1s
+    expect lit large 400.. from 850ms to 1s
+    expect lit small 400.. from 850ms to 1s
+    expect term "colours" by 1400ms
+    // The order of the colours and the negative are right.
+    expect color large "#a00000".."#ff0000" by 1600ms
+    expect color small "#00a000".."#00ff00" by 1600ms
+    expect term "asleep" by 1900ms
+    expect lit large 0 from 2s to 2100ms
+    expect lit small 0 from 2s to 2100ms
+}
+
+// One keeps its picture while the other draws.
+scenario at-work for 4s {
+    expect color large "#0000a0".."#0000ff" from 3s to 4s
+    expect lit small 9000.. from 3s to 4s
+    expect term "0123456789" by 4s
+}

@@ -1,0 +1,19 @@
+# Shenzhen Ai-Thinker, Ra-02 specification V1.1, June 2026, pages 10 to 12. A second reader saw the DIO as
+# bidirectional, which they are in FSK mode only: in LoRa mode, table 18 of Semtech's datasheet, all send
+pad,name,kind
+1,GND,ground
+2,GND,ground
+3,3V3,power-in
+4,RESET,input
+5,DIO0,output
+6,DIO1,output
+7,DIO2,output
+8,DIO3,output
+9,GND,ground
+10,DIO4,output
+11,DIO5,output
+12,SCK,input
+13,MISO,output
+14,MOSI,input
+15,NSS,input
+16,GND,ground
