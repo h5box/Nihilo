@@ -1,4 +1,5 @@
-# The makers rate the green one at 20 mA and the red one at 25 mA; the package allows both 20 mA.
-color,is,n,rs,watts,maker,mpn,lcsc,usd,basic,datasheet,as_of
-green,2.935e-10A,6.0058,14.682ohm,70mW,Hubei KENTO Elec,KT-0603G,C12624,50:0.012 500:0.0094 1500:0.0079 4000:0.007 24000:0.0062 48000:0.0058,0,https://datasheet.lcsc.com/datasheet/pdf/8d9a5978c65a41f9aa8608494a1f3063.pdf,2026-12-23
-red,1.807e-22A,1.6599,5.693ohm,40mW,Hubei KENTO Elec,KT-0603R,C2286,100:0.0077 1000:0.0059 4000:0.0046 8000:0.004 48000:0.0038 100000:0.0036,1,https://datasheet.lcsc.com/datasheet/pdf/011ec3e8cb1e825f6961d29bc4db4c7a.pdf,2026-12-23
+# The makers rate the green one at 20 mA and the red one at 25 mA, the white one at 30 mA; the package allows both 20 mA.
+color,is,n,rs,watts,maker,mpn,lcsc,usd,basic,datasheet,as_of,cpl
+green,2.935e-10A,6.0058,14.682ohm,70mW,Hubei KENTO Elec,KT-0603G,C12624,50:0.012 500:0.0094 1500:0.0079 4000:0.007 24000:0.0062 48000:0.0058,0,https://datasheet.lcsc.com/datasheet/pdf/8d9a5978c65a41f9aa8608494a1f3063.pdf,2026-12-23,0deg seen
+red,1.807e-22A,1.6599,5.693ohm,40mW,Hubei KENTO Elec,KT-0603R,C2286,100:0.0077 1000:0.0059 4000:0.0046 8000:0.004 48000:0.0038 100000:0.0036,1,https://datasheet.lcsc.com/datasheet/pdf/011ec3e8cb1e825f6961d29bc4db4c7a.pdf,2026-12-23,0deg seen
+white,8e-15A,4.01,7.68ohm,100mW,Hubei KENTO Elec,KT-0603W,C2290,50:0.0123 500:0.0095 1500:0.0083 4000:0.0066 24000:0.0062 48000:0.006,0,https://datasheet.lcsc.com/datasheet/pdf/8238ae278d43fbd59fd57ef71ae67c27.pdf,2026-12-24,0deg

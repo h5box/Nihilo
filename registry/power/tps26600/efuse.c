@@ -60,7 +60,9 @@ typedef struct efuse_state {
     nh_time begun;    /* when the output began to rise, */
     double slope;     /* V/s, as fast as DVDT lets it */
     nh_time good;     /* when the output counts as good, or NH_NEVER */
+    nh_time begun;    /* when the output began to rise */
     double farads;
+    double slope; /* V/s at the output */
     double amps;  /* the limit */
     bool outside; /* a capacitor sits at DVDT */
     bool under, over, reversed, limited;

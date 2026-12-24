@@ -1,0 +1,67 @@
+// The table of page 8 and the figures 4, 5 and 10.
+use isolator/ltv817s
+use passive
+use world/bench-supply
+
+device Couplers {
+    net V5 5V
+    net GND ground
+    net LAMP 5V
+    net OUT
+    net SLOW
+    net WEAK
+    // 5 V less 1.13 V over 680 ohm: 5.7 mA. 100 ohm at the transistor: a tenth of a volt for each milliampere.
+    fast: Ltv817s
+    V5 -- r1: Res(680) -- fast.A
+    fast.K -- GND
+    V5 -- r2: Res(100) -- OUT
+    fast.C -- OUT
+    fast.E -- GND
+    // As for an input: 10 kohm. Its light has a supply of its own.
+    input: Ltv817s
+    LAMP -- r6: Res(680) -- input.A
+    input.K -- GND
+    V5 -- r3: Res(10k) -- SLOW
+    input.C -- SLOW
+    input.E -- GND
+    // 1.2 mA in the light.
+    weak: Ltv817s
+    V5 -- r4: Res(3.3k) -- weak.A
+    weak.K -- GND
+    V5 -- r5: Res(100) -- WEAK
+    weak.C -- WEAK
+    weak.E -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+        lamp: BenchSupply
+        lamp.P -- LAMP
+        lamp.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario what-comes-over for 12ms {
+    set supply.volts 5V
+    set lamp.volts 5V
+    // Figure 4 at 25 C: 1.1 V at 5 mA, 1.05 V at 1 mA, as well as one can read it.
+    expect volts fast.A 1.08V..1.18V from 1ms
+    expect volts weak.A 1V..1.08V from 1ms
+    // 5.7 mA x 3 x 120/118 = 17.4 mA.
+    expect volts OUT 3.2V..3.32V from 1ms to 2ms
+    // 1.2 mA x 3 x 80/118 = 2.4 mA.
+    expect volts WEAK 4.72V..4.8V from 1ms to 2ms
+    // Far beyond what 10 kohm lets through: 0.1 V is typical, 0.2 V the most.
+    expect volts SLOW 0.02V..0.2V from 1ms to 8ms
+    // The worst pieces of the rank.
+    at 2ms set fast.ratio 2
+    expect volts OUT 3.8V..3.88V from 3ms to 4ms
+    at 4ms set fast.ratio 4
+    expect volts OUT 2.62V..2.74V from 5ms to 6ms
+    // Dark: figure 10 has 0.1 ms and a little more from 10 % to 90 % at 10 kohm. The middle is reached in a third of it.
+    at 8ms set lamp.volts 0V
+    expect volts SLOW ..1.5V from 8.01ms to 8.015ms
+    expect volts SLOW 1.8V..3.2V from 8.035ms to 8.045ms
+    expect volts SLOW 4.5V.. from 8.16ms
+}

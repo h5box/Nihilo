@@ -1,0 +1,99 @@
+package "1.0.0"
+brief "Steps 24 V down to 5 V or 12 V at 3 A, with an enable that a stop line can hold off"
+use inductor/fxl0630
+use passive
+use power/lmr33630
+
+// Figure 9-1 of Texas Instruments SNVSAN3 (LMR33630) at 400 kHz. `Buck5` and `Buck12` are this circuit with their
+// dividers; another voltage from 1 V to 15 V is
+//     volts = 1 V * (1 + (high + trim) / low).
+// The coil swings by volts * (1 - volts / vin) / (10 uH * 400 kHz), 1 A for 5 V and 1.5 A for 12 V, half of which comes on top
+// of the load; the coil bears 3.8 A for good and 4.9 A for a moment. Table 9-2 has 8 uH for 5 V and 15 uH for 12 V: this
+// coil swings half more at 12 V, and is still above the 8.4 uH that the regulation needs (0.28 * volts / 400 kHz).
+module Buck3a {
+    brief "Step-down converter, on 40 cm2 of copper for each 3 A for good in a room of 25 C and 2.5 A in one of 40 C, 4 A for a moment. vin up to 33 V, which is what the coil bears, from a wire of the same machine; behind a plug block/input-24v goes before it. enable high is on, low or open is off. good needs a pull-up and is high while the output is right. No plug at vout without protection: a voltage from outside above its own ends it"
+    param high resistance 47k
+    param trim resistance 1k
+    param low resistance 12k
+    // Up to 33 V: the chip works to 36 V and lives with 38 V, but the coil is rated for 30 V between its ends. For what comes in through a plug `block/input-24v` belongs in front of it: against surges,
+    // and because a supply that sags would draw the charge of the output back through the coil, 9 A of it.
+    port vin 24V amps 3A
+    port gnd ground
+    // For the board itself. It does not bear a voltage above its own, so a plug behind it needs protection.
+    port vout amps 4A
+    // On above 1.36 V, off below 1.24 V or open; bears what `vin` does, also while that is not there. To `vin` if it is always
+    // to be on.
+    port enable
+    // Open drain for up to 22 V: low while the output is more than 6 % too low or 7 % too high.
+    port good
+
+    // With its voltage it is laid as an area: a pin of 0.9 mm2 alone does not ask for one.
+    net sw 24V amps 4A
+    net feedback
+    net allowed
+    chip: Lmr33630
+    chip.VIN -- vin
+    chip.PGND -- gnd
+    chip.AGND -- gnd
+    chip.EN -- allowed
+    enable -- r_allow: Res(10k) -- allowed
+    allowed -- r_off: Res(100k) -- gnd
+    chip.PG -- good
+    chip.SW -- sw
+    chip.BOOT -- c_boot: Cap(100nF) -- sw
+    sw -- coil: PowerInductor(10uH) -- vout
+    chip.FB -- feedback
+    vout -- r_high: Res(high) -- r_trim: Res(trim) -- feedback
+    feedback -- r_low: Res(low) -- gnd
+
+    // Half of 10 uF is left at 7 V.
+    vin -- c_fast: Cap(220nF, volts: 50V) -- gnd
+    vin -- c_in: Cap(10uF, volts: 50V) -- gnd
+    vin -- c_in2: Cap(10uF, volts: 50V) -- gnd
+    vout -- c_out: Cap(22uF, volts: 25V) -- gnd
+    vout -- c_out2: Cap(22uF, volts: 25V) -- gnd
+    vout -- c_out3: Cap(22uF, volts: 25V) -- gnd
+    vout -- c_out4: Cap(22uF, volts: 25V) -- gnd
+
+    layout {
+        place c_fast near chip.VIN within 4mm
+        place c_in near chip.VIN within 6mm
+        place c_in2 near chip.VIN within 10mm
+        place coil near chip.SW within 7mm
+        place c_boot near chip.BOOT within 5mm
+        place r_low near chip.FB within 5mm
+        place r_trim near chip.FB within 8mm
+        place c_out near coil within 12mm
+        place c_out2 near coil within 12mm
+    }
+}
+
+module Buck5 {
+    brief "5.0 V, 3 A, from 7 V on, 89 % of 24 V; as Buck3a. A step of 2 A moves it by 5 %"
+    port vin 24V amps 3A
+    port gnd ground
+    port vout 5V amps 4A
+    port enable
+    port good
+    b: Buck3a
+    b.vin -- vin
+    b.gnd -- gnd
+    b.vout -- vout
+    b.enable -- enable
+    b.good -- good
+}
+
+module Buck12 {
+    brief "12.0 V, 3 A, from 18 V on; as Buck3a. A step of 2 A moves it by 8 %"
+    port vin 24V amps 3A
+    port gnd ground
+    port vout 12V amps 4A
+    port enable
+    port good
+    b: Buck3a(high: 100k, trim: 10k, low: 10k)
+    b.vin -- vin
+    b.gnd -- gnd
+    b.vout -- vout
+    b.enable -- enable
+    b.good -- good
+}
