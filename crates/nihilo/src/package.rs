@@ -77,7 +77,7 @@ impl Package {
             let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, bytes));
             made.map_err(|e| failed(&path, e))?;
         }
-        for name in foreign(&dir) {
+        for name in foreign(&dir)? {
             let path = fresh.join(&name);
             if !path.exists() {
                 let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::copy(dir.join(&name), &path));
@@ -95,20 +95,28 @@ impl Package {
 /// Files in a package that its manifest does not know. If nobody can read the manifest,
 /// what the test station keeps: board files of an earlier name must not get into a new
 /// package.
-fn foreign(dir: &Path) -> Vec<String> {
+fn foreign(dir: &Path) -> Result<Vec<String>, Diag> {
     let manifest = std::fs::read(dir.join(MANIFEST)).ok().and_then(|text| serde_json::from_slice::<Manifest>(&text).ok());
     let own: Option<BTreeSet<String>> = manifest.map(|m| m.files.into_iter().map(|f| f.path).collect());
     let of_station = |name: &str| name.starts_with("test/") && (name.ends_with(".csv") || name.ends_with(".json"));
     let is_foreign = |name: &String| name != MANIFEST && own.as_ref().map_or_else(|| of_station(name), |own| !own.contains(name));
-    files_below(dir, vec![String::new()]).into_iter().filter(is_foreign).collect()
+    Ok(files_below(dir, vec![String::new()])?.into_iter().filter(is_foreign).collect())
 }
 
 /// Every file in these directories below `root` and in theirs, except what an editor
 /// keeps beside a file it has open.
-fn files_below(root: &Path, mut dirs: Vec<String>) -> Vec<String> {
+/// One that is not there has none.
+fn files_below(root: &Path, mut dirs: Vec<String>) -> Result<Vec<String>, Diag> {
     let mut names = Vec::new();
     while let Some(dir) = dirs.pop() {
-        for e in std::fs::read_dir(root.join(&dir)).into_iter().flatten().flatten() {
+        let path = root.join(&dir);
+        let unread = |e: std::io::Error| Diag::error("T001", format!("cannot read {}: {e}", path.display()));
+        let entries = match std::fs::read_dir(&path) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            other => other.map_err(unread)?,
+        };
+        for e in entries {
+            let e = e.map_err(unread)?;
             let file = e.file_name().to_string_lossy().into_owned();
             if file.starts_with('.') {
                 continue;
@@ -118,7 +126,7 @@ fn files_below(root: &Path, mut dirs: Vec<String>) -> Vec<String> {
         }
     }
     names.sort();
-    names
+    Ok(names)
 }
 
 fn by_ending(path: &str) -> &'static str {
@@ -152,7 +160,7 @@ pub fn source_state(p: &Project) -> Result<Source, Diags> {
     }
     dirs.sort();
     dirs.dedup();
-    names.extend(files_below(&p.root, dirs));
+    names.extend(files_below(&p.root, dirs)?);
     // What is wrong with the firmware is said where it is built.
     names.extend(nihilo_native::firmware_files(p).unwrap_or_default());
     names.sort();
@@ -177,6 +185,15 @@ pub fn changed<'a>(then: &'a Source, now: &'a Source) -> Vec<&'a str> {
 mod tests {
     use super::*;
     use crate::{Context, stages::sound};
+
+    #[test]
+    fn a_directory_that_cannot_be_read_is_no_empty_one() {
+        let p = project("unread", &[("nihilo.toml", ""), ("hw/main.nhl", ""), ("build/fab", "a file")]);
+        let below = |name: &str| files_below(&p.root, vec![name.into()]).map_err(|d| d.code);
+        assert_eq!(below("nowhere"), Ok(vec![]));
+        assert_eq!(below("build/fab"), Err("T001".into()));
+        std::fs::remove_dir_all(&p.root).unwrap();
+    }
 
     /// A project of these files, in a directory of its own.
     fn project(name: &str, files: &[(&str, &str)]) -> Project {
@@ -295,7 +312,7 @@ mod tests {
         let mut package = Package::new(&d, &source);
         package.add("order.md", "how to order", b"2. pay\n".to_vec());
         package.write(&p).unwrap();
-        let below = files_below(&root.join("build"), vec![String::new()]);
+        let below = files_below(&root.join("build"), vec![String::new()]).unwrap();
         assert_eq!(below, ["fab/manifest.json", "fab/order.md", "fab/test/results-x.csv", "turn"]);
         assert_eq!(std::fs::read(root.join("build/fab/order.md")).unwrap(), b"2. pay\n");
 
@@ -307,7 +324,7 @@ mod tests {
         let mut package = Package::new(&d, &source);
         package.add("order.md", "how to order", b"3. wait\n".to_vec());
         package.write(&p).unwrap();
-        assert_eq!(files_below(&root.join("build"), vec![String::new()]), below);
+        assert_eq!(files_below(&root.join("build"), vec![String::new()]).unwrap(), below);
         std::fs::remove_dir_all(root).unwrap();
     }
 }

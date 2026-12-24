@@ -2,9 +2,11 @@
 //! refers to (models, drivers, catalogs). The standard registry is compiled
 //! into the binary; a project may add its own under `packages/`.
 
+use nihilo_ir::{Diag, Diags};
 use sha2::{Digest, Sha256};
 use std::borrow::Cow;
 use std::collections::BTreeMap;
+use std::fmt::Display;
 use std::path::{Path, PathBuf};
 
 mod embedded {
@@ -38,6 +40,9 @@ impl Package {
 #[derive(Clone, Debug, Default)]
 pub struct Registry {
     packages: BTreeMap<String, Package>,
+    /// What could not be read. A package without one of its files would fail for a reason
+    /// that nobody sees.
+    pub problems: Diags,
 }
 
 impl Registry {
@@ -46,7 +51,11 @@ impl Registry {
     pub fn standard() -> Registry {
         let mut r = Registry::default();
         if let Some(dir) = std::env::var_os("NIHILO_REGISTRY") {
-            r.add_dir(&PathBuf::from(dir));
+            let dir = PathBuf::from(dir);
+            r.add_dir(&dir);
+            if !dir.is_dir() {
+                r.problems.push(Diag::error("T001", format!("NIHILO_REGISTRY: {} is no directory", dir.display())));
+            }
             return r;
         }
         for (path, data) in embedded::FILES {
@@ -59,20 +68,39 @@ impl Registry {
     /// earlier one.
     pub fn add_dir(&mut self, dir: &Path) {
         let mut files = Vec::new();
-        walk(dir, &mut files);
+        let unread = |path: &Path, why: &dyn Display| {
+            let shown = dir.parent().and_then(|above| path.strip_prefix(above).ok()).unwrap_or(path);
+            Diag::error("T001", format!("cannot read {}: {why}", shown.display()))
+        };
+        // A project need not have packages of its own.
+        if dir.exists() {
+            walk(dir, &mut files, &mut |path, e| self.problems.push(unread(path, &e)));
+        }
         let roots: Vec<PathBuf> = files
             .iter()
             .filter(|f| f.file_name().is_some_and(|n| n == "package.nhl"))
             .filter_map(|f| f.parent().map(Path::to_path_buf))
             .collect();
         for root in &roots {
-            let Some(path) = relative(root, dir) else { continue };
+            let Some(path) = relative(root, dir) else {
+                self.problems.push(unread(root, &NOT_TEXT));
+                continue;
+            };
+            if path.is_empty() {
+                let base = dir.file_name().unwrap_or_default().to_string_lossy().into_owned();
+                let text = format!("{base}/package.nhl is in no package: its name is that of the directories below {base}");
+                let help = format!("move it to a directory of its own, such as {base}/sensor/bh1750/package.nhl for `use sensor/bh1750`");
+                self.problems.push(Diag::error("E010", text).help(help));
+                continue;
+            }
             let mut pkg = Package { path: path.clone(), files: BTreeMap::new() };
             // The nearest package above a file, as in the standard registry.
             let own = |f: &&PathBuf| f.ancestors().skip(1).find(|a| roots.iter().any(|r| r == a)) == Some(root.as_path());
             for f in files.iter().filter(own) {
-                if let (Some(rel), Ok(data)) = (relative(f, root), std::fs::read(f)) {
-                    pkg.files.insert(rel, Cow::Owned(data));
+                match (relative(f, root), std::fs::read(f)) {
+                    (Some(rel), Ok(data)) => _ = pkg.files.insert(rel, Cow::Owned(data)),
+                    (None, _) => self.problems.push(unread(f, &NOT_TEXT)),
+                    (_, Err(e)) => self.problems.push(unread(f, &e)),
                 }
             }
             self.insert(pkg);
@@ -126,15 +154,20 @@ fn relative(path: &Path, base: &Path) -> Option<String> {
     Some(parts?.join("/"))
 }
 
-fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else { return };
-    let mut paths: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+const NOT_TEXT: &str = "its name is no text in UTF-8";
+
+fn walk(dir: &Path, out: &mut Vec<PathBuf>, unread: &mut dyn FnMut(&Path, std::io::Error)) {
+    let entries = std::fs::read_dir(dir).and_then(|all| all.map(|e| Ok(e?.path())).collect::<std::io::Result<Vec<PathBuf>>>());
+    let mut paths = match entries {
+        Ok(paths) => paths,
+        Err(e) => return unread(dir, e),
+    };
     paths.sort();
     for p in paths {
         if p.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.')) {
             continue;
         }
-        if p.is_dir() { walk(&p, out) } else { out.push(p) }
+        if p.is_dir() { walk(&p, out, unread) } else { out.push(p) }
     }
 }
 
@@ -154,7 +187,30 @@ mod tests {
         r.add_dir(&dir);
         let files = |p: &str| r.get(p).unwrap().files.keys().cloned().collect::<Vec<_>>();
         assert_eq!(r.paths().collect::<Vec<_>>(), ["a", "a/b"]);
+        assert!(r.problems.0.is_empty(), "{:?}", r.problems);
         assert_eq!((files("a"), files("a/b")), (vec!["models/x.c".into(), "package.nhl".into()], vec!["package.nhl".into(), "y.c".into()]));
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn what_cannot_be_read_is_told() {
+        let dir = std::env::temp_dir().join(format!("nihilo-unread-{}", std::process::id())).join("packages");
+        let mut none = Registry::default();
+        none.add_dir(&dir);
+        assert!(none.problems.0.is_empty(), "a project without packages");
+        std::fs::create_dir_all(dir.join("a")).unwrap();
+        for file in ["package.nhl", "a/package.nhl"] {
+            std::fs::write(dir.join(file), "").unwrap();
+        }
+        #[cfg(unix)]
+        std::os::unix::fs::symlink("nowhere", dir.join("a/model.c")).unwrap();
+        let mut r = Registry::default();
+        r.add_dir(&dir);
+        let mut said: Vec<&str> = r.problems.0.iter().map(|d| &d.message[..]).collect();
+        #[cfg(unix)]
+        assert!(said.remove(0).starts_with("cannot read packages/a/model.c: "), "{said:?}");
+        assert!(said.remove(0).starts_with("packages/package.nhl is in no package"), "{said:?}");
+        assert_eq!((said, r.paths().collect::<Vec<_>>()), (vec![], vec!["a"]));
+        std::fs::remove_dir_all(dir.parent().unwrap()).unwrap();
     }
 }

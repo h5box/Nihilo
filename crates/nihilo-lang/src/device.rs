@@ -147,19 +147,29 @@ pub fn finish_board(b: &mut BoardSpec, diags: &mut Diags) {
         diags.push(Diag::error("C030", format!("corners of {} mm do not fit on a board of {size}", b.corner_mm)).help(help));
         return;
     }
-    for h in &b.holes {
-        if to_edge(b, h.x_mm, h.y_mm) < h.drill_mm / 2.0 + b.rules.edge_mm {
-            diags.push(Diag::error("C030", format!("the hole at {:.2}, {:.2} mm breaks through the board edge", h.x_mm, h.y_mm)));
+    const ROUNDING_MM: f64 = 1e-6;
+    let short = |mm: f64| (mm * 100.0).round() / 100.0;
+    let spot = |h: &BoardHole| format!("{}, {} mm", short(h.x_mm), short(h.y_mm));
+    let rim = b.rules.edge_mm.max(BoardSpec::HOLE_TO_EDGE_MM);
+    let web = b.rules.hole_to_hole_mm.max(b.finest().hole_to_hole_mm);
+    for (i, h) in b.holes.iter().enumerate() {
+        let left = b.depth_mm(h.x_mm, h.y_mm) - h.drill_mm / 2.0;
+        if left < rim - ROUNDING_MM {
+            let what =
+                if left <= 0.0 { "breaks through the edge of the board".into() } else { format!("is {} mm from the edge", short(left)) };
+            let help =
+                format!("{rim} mm of the board have to stay beside it: move it {} mm inwards", ((rim - left) * 100.0).ceil() / 100.0);
+            diags.push(Diag::error("C030", format!("the hole at {} {what}", spot(h))).help(help));
+        }
+        for other in &b.holes[i + 1..] {
+            let left = (h.x_mm - other.x_mm).hypot(h.y_mm - other.y_mm) - (h.drill_mm + other.drill_mm) / 2.0;
+            if left < web - ROUNDING_MM {
+                let what = if left <= 0.0 { "run into each other".into() } else { format!("are {} mm apart", short(left)) };
+                let help = format!("the wall between them needs {web} mm: leave one of them out, or move it");
+                diags.push(Diag::error("C030", format!("the holes at {} and {} {what}", spot(h), spot(other))).help(help));
+            }
         }
     }
-}
-
-/// How far inside the board a point lies, its round corners included.
-fn to_edge(b: &BoardSpec, x: f64, y: f64) -> f64 {
-    let r = b.corner_mm;
-    // From the centre of the nearest corner towards the outside.
-    let (dx, dy) = (r - x.min(b.width_mm - x), r - y.min(b.height_mm - y));
-    if dx > 0.0 && dy > 0.0 { r - dx.hypot(dy) } else { r - dx.max(dy) }
 }
 
 pub fn deferred(e: &mut Elab, d: &mut Design) {
