@@ -154,6 +154,9 @@ fn relative(path: &Path, base: &Path) -> Option<String> {
     Some(parts?.join("/"))
 }
 
+/// Directory of a package with the device that tests it.
+pub const TESTS: &str = "test";
+
 const NOT_TEXT: &str = "its name is no text in UTF-8";
 
 /// `above` has the real paths of the directories that lead to this one: a link back to
@@ -174,7 +177,10 @@ fn walk(dir: &Path, above: &mut Vec<PathBuf>, out: &mut Vec<PathBuf>, unread: &m
     paths.sort();
     above.push(real);
     for p in paths {
-        if p.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.')) {
+        // Beside a package lies the device that tests it. It changes nothing for whoever uses
+        // the package, so it is neither embedded nor part of the hash in the lock file.
+        let tests = p.file_name().is_some_and(|n| n == TESTS) && dir.join("package.nhl").is_file();
+        if tests || p.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.')) {
             continue;
         }
         if p.is_dir() { walk(&p, above, out, unread) } else { out.push(p) }
@@ -200,7 +206,16 @@ mod tests {
     #[test]
     fn a_file_belongs_to_the_nearest_package() {
         let dir = std::env::temp_dir().join(format!("nihilo-registry-{}", std::process::id()));
-        for file in ["a/package.nhl", "a/models/x.c", "a/b/package.nhl", "a/b/y.c", "loose.txt"] {
+        for file in [
+            "a/package.nhl",
+            "a/models/x.c",
+            "a/b/package.nhl",
+            "a/b/y.c",
+            "a/test/main.nhl",
+            "a/test/packages/c/package.nhl",
+            "test/d/package.nhl",
+            "loose.txt",
+        ] {
             let path = dir.join(file);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
             std::fs::write(path, file).unwrap();
@@ -208,7 +223,7 @@ mod tests {
         let mut r = Registry::default();
         r.add_dir(&dir);
         let files = |p: &str| r.get(p).unwrap().files.keys().cloned().collect::<Vec<_>>();
-        assert_eq!(r.paths().collect::<Vec<_>>(), ["a", "a/b"]);
+        assert_eq!(r.paths().collect::<Vec<_>>(), ["a", "a/b", "test/d"], "the device in a/test is no part of a");
         assert!(r.problems.0.is_empty(), "{:?}", r.problems);
         assert_eq!((files("a"), files("a/b")), (vec!["models/x.c".into(), "package.nhl".into()], vec!["package.nhl".into(), "y.c".into()]));
         std::fs::remove_dir_all(dir).unwrap();

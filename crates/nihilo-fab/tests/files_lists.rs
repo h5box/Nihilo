@@ -127,12 +127,12 @@ fn for_assembler(d: &Design) -> Vec<(PartId, &Part, &str)> {
 /// Position and angle after the formulas of the facts. For the solder side they are in
 /// the angle of KiCad, which turns a part over the other way.
 fn listed(p: &Placement, turn: f64, (cx, cy): (f64, f64)) -> (f64, f64, f64) {
-    match p.layer {
-        Layer::Top => {
+    match p.face {
+        Face::Top => {
             let (s, c) = p.rot_deg.to_radians().sin_cos();
             (p.x_mm + cx * c - cy * s, p.y_mm + cx * s + cy * c, p.rot_deg + turn)
         }
-        Layer::Bottom => {
+        Face::Bottom => {
             let a = p.rot_deg - 180.0;
             let (s, c) = a.to_radians().sin_cos();
             (p.x_mm + cx * c + cy * s, p.y_mm + cx * s - cy * c, 180.0 - a + turn)
@@ -172,7 +172,7 @@ fn check_lists(d: &Design, l: &Layout, lists: &Lists) {
         assert!((number(&row[1]) - x).abs() < 5.1e-5 && (number(&row[2]) - y).abs() < 5.1e-5, "{row:?}: {x} {y}");
         let off = (number(&row[4]) - angle).rem_euclid(360.0);
         assert!(off.min(360.0 - off) < 1e-3 && (0.0..360.0).contains(&number(&row[4])), "{row:?}: {angle}");
-        assert_eq!(row[3], if at.layer == Layer::Top { "T" } else { "B" });
+        assert_eq!(row[3], if at.face == Face::Top { "T" } else { "B" });
         assert!(row[1..3].iter().all(|c| c.split('.').nth(1).is_some_and(|digits| digits.len() == 4)), "{row:?}");
     }
     assert!(left.is_empty(), "{left:?}");
@@ -252,7 +252,7 @@ fn whole_library() {
             x_mm: 10.0 + (n % 5) as f64 * 20.0,
             y_mm: 10.0 + (n / 5) as f64 * 20.0,
             rot_deg: angle,
-            layer: Layer::ALL[(n + i) % 2],
+            face: Face::ALL[(n + i) % 2],
         });
         let l = Layout { placements: placements.collect(), ..Layout::default() };
         let all = lists(&d, &l);
@@ -281,7 +281,7 @@ fn row_of_four() -> (Design, Layout) {
         x_mm: 5.0 + 10.0 * i as f64,
         y_mm: 20.0,
         rot_deg: 0.0,
-        layer: Layer::Top,
+        face: Face::Top,
     });
     let l = Layout { placements: placements.collect(), ..Layout::default() };
     (d, l)
@@ -377,7 +377,7 @@ fn long_rows_are_split() {
         x_mm: 3.0 + (i % 25) as f64 * 3.5,
         y_mm: 3.0 + (i / 25) as f64 * 3.5,
         rot_deg: 0.0,
-        layer: Layer::Top,
+        face: Face::Top,
     });
     let l = Layout { placements: placements.collect(), ..Layout::default() };
     let all = lists(&d, &l);

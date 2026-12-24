@@ -1,5 +1,6 @@
 //! What the numbers mean for the device.
 
+use crate::pulse::Strip;
 use crate::signal::{strictest, weakest};
 use nihilo_ir::*;
 use serde_json::json;
@@ -32,6 +33,10 @@ const LOST_ALL: f64 = 0.99;
 pub(crate) const WARM_K: f64 = 10.0;
 const HOT_K: f64 = 30.0;
 
+/// Share of a measured current by which copper may falsify it. Shunts are sold with 1 %.
+const SENSE_NEAR: f64 = 0.01;
+const SENSE_FAR: f64 = 0.1;
+
 /// Edges that take more than this share of the time allowed are close to it.
 const EDGE_NEAR: f64 = 0.8;
 /// No I2C line may fall slower than this, seconds.
@@ -48,6 +53,7 @@ pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     out.0.extend(warm(d, r.thermal.as_ref(), r.lasting.as_ref()));
     out.0.extend(r.rails.iter().filter_map(|x| lost_voltage(d, &r.rails, x)));
     out.0.extend(r.rails.iter().filter_map(|x| dense_current(d, x)));
+    out.0.extend(r.shunts.iter().filter_map(|x| wrong_current(d, x)));
     for e in &r.edges {
         out.0.extend(slow_edge(d, e));
         out.0.extend(weak_levels(d, e));
@@ -253,27 +259,47 @@ fn rise(d: &Design, amps: f64, amps_per_mm: f64) -> f64 {
     if amps_per_mm <= 0.0 { 0.0 } else { warmth_in(d, amps, amps / amps_per_mm) }
 }
 
+/// Kelvin by which the densest copper gets warmer in the worst second alone. Its current is at
+/// least the average of that second, and pulses of the same average warm it more.
+fn second_rise(d: &Design, r: &RailDrop) -> f64 {
+    let start = d.limits.ambient_c.max;
+    let strip = Strip { width_mm: r.second_amps / r.second_per_mm, copper_um: d.board.copper_um, board_mm: d.board.thickness_mm };
+    strip.after(r.second_amps, 1.0, start) - start
+}
+
 fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
     let (usual, brief) = (warmth(d, r), brief_warmth(d, r));
     // A track in laminate needs far more than a second to get as warm as it ever does.
     let lasting = usual <= HOT_K && brief > HOT_K;
+    // Unless the current is so large that the second itself is enough.
+    let at_once = if lasting { second_rise(d, r) } else { 0.0 };
     let (rise, amps, per_mm, at) = match lasting {
         true => (brief, r.second_amps, r.second_per_mm, r.second_at),
         false => (usual, r.dense_amps, r.amps_per_mm, r.dense_at),
     };
     let (net, dense) = (&d.nets[r.net].name, format_si(per_mm, Unit::Ampere));
     let place = at.map_or(String::new(), |(layer, x, y)| {
-        let side = if layer == Layer::Top { "component" } else { "solder" };
+        let side = if layer == CopperName::Top { "component" } else { "solder" };
         format!(" at ({x:.1}, {y:.1}) on the {side} side")
     });
-    let diag = graded("P003", rise > HOT_K && !lasting && r.paths != Paths::Assumed, rise > WARM_K, |_| match lasting {
-        true => {
-            format!(
-                "in its worst second copper of {net} carries {dense} per mm of width{place}; if that lasted, it would get {rise:.0} K warmer than the board"
-            )
-        }
-        false => format!("copper of {net} carries {dense} per mm of width{place} and gets {rise:.0} K warmer than the board"),
-    })?;
+    let diag = graded(
+        "P003",
+        (at_once > HOT_K || rise > HOT_K && !lasting) && r.paths != Paths::Assumed,
+        rise > WARM_K,
+        |_| match lasting {
+            true if at_once > HOT_K => {
+                format!(
+                    "copper of {net} carries {dense} per mm of width{place} in its worst second and gets {at_once:.0} K warmer within it"
+                )
+            }
+            true => {
+                format!(
+                    "in its worst second copper of {net} carries {dense} per mm of width{place}; if that lasted, it would get {rise:.0} K warmer than the board"
+                )
+            }
+            false => format!("copper of {net} carries {dense} per mm of width{place} and gets {rise:.0} K warmer than the board"),
+        },
+    )?;
     let numbers = json!({ "amps_per_mm": per_mm, "amps": amps, "at": at, "rise_kelvin": rise, "copper_um": d.board.copper_um });
     let mut help = String::from("make the narrowest part of its tracks wider; `nihilo explain physics` has the formula");
     if d.nets[r.net].kind == NetKind::Signal {
@@ -332,6 +358,25 @@ fn weak_levels(d: &Design, e: &EdgeReport) -> Option<Diag> {
         "high_margin_volts": e.high_margin_volts, "low_margin_volts": e.low_margin_volts,
     });
     Some(diag.about(net).about(&pin).help(help).data(numbers))
+}
+
+fn wrong_current(d: &Design, s: &ShuntReport) -> Option<Diag> {
+    let error = s.error();
+    let path = &d.parts[s.shunt].path;
+    let taps = s.taps.map(|t| d.pin_path(t));
+    let (volts, own) = (format_si(s.extra_volts.abs(), Unit::Volt), format_si(s.amps * s.ohms, Unit::Volt));
+    let wrong = if error < 0.0 { "small" } else { "large" };
+    let diag = graded("P008", error.abs() > SENSE_FAR, error.abs() > SENSE_NEAR, |_| {
+        format!(
+            "the current through {path} is measured {:.1} % too {wrong}: copper between it and {} and {} makes {volts} beside its own {own}",
+            error.abs() * 100.0,
+            taps[0],
+            taps[1]
+        )
+    })?;
+    let help = "take the voltage at the inner edges of its two pads, with a thin track of its own for each side that carries nothing else";
+    let numbers = json!({ "error": error, "amps": s.amps, "ohms": s.ohms, "extra_volts": s.extra_volts });
+    Some(diag.about(path).about(&taps[0]).about(&taps[1]).help(help).data(numbers))
 }
 
 fn radiation(d: &Design, e: &EmissionReport) -> Option<Diag> {
