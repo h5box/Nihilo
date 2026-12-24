@@ -556,11 +556,14 @@ body that stands 0.5 mm or more above the board leaves room for flat parts below
 
 **Mechanics:** `body W x D x H [at x y z] [leads L] [color "#rrggbb"]`, where z is the gap
 between board and body and `leads` how far its wires reach down from the surface it stands
-on, required for plated holes; and `opening plug|window|button|light|vent|sound W x H [at x
-y z]`, what the enclosure must leave open. Holes for buttons, lights and sound are round, as
-wide as the smaller of W and H. Except below a `plug`, no other part may stand under the
-opening that is higher than its z: it would hide what looks out there. A wide opening
-therefore pushes even the capacitor of the part itself away.
+on, required for plated holes; and `opening plug|window|button|light|vent|sound W x H [at x y
+z]`, what the enclosure must leave open. Its middle is given like that of a pad, with z above
+the surface that the part stands on. That of a `plug` is in the wall, H high and z its
+middle; all others are in the lid, seen from above, and z is the height of what lies below
+them. Holes for buttons, lights and sound are round, as wide as the smaller of W and H.
+Except below a `plug`, no other part may stand under the opening that is higher than its z:
+it would hide what looks out there. A wide opening therefore pushes even the capacitor of the
+part itself away.
 
 **Modules** bundle parts, wiring and layout knowledge:
 
