@@ -2033,6 +2033,12 @@ A motor, a servo or a part that tells its temperature is in the device, and noth
 hold even when a part of it is broken. It is a note: not every motor can hurt somebody. One line of
 `safety { .. }` answers it.
 
+### H014 - Neither `check` nor `sim` tries `safety`
+
+The block is read and its names are checked, no more: a scenario may pass while a single broken part does what the block forbids.
+`nihilo faults` breaks every part once and judges by the block. The note stays after that, since `check` does not know
+which source was tried; a run says in build/faults/faults.md what it found.
+
 ## Production test
 
 `nihilo fab` works the test out and tries it on simulated boards: good ones that differ as

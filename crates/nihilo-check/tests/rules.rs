@@ -997,6 +997,9 @@ fn nobody_said_what_must_hold() {
     let found = check(&motor.replace("SAFETY", ""));
     let note = found.0.iter().find(|d| d.code == "H013").unwrap();
     assert_eq!((note.severity, &note.subject[..]), (nihilo_ir::Severity::Note, &["m".to_string()][..]));
-    assert!(!codes(&motor.replace("SAFETY", "safety { volts V3 ..4V }")).contains(&"H013".into()));
-    assert!(!with("").contains(&"H013".into()));
+    let said = codes(&motor.replace("SAFETY", "safety { volts V3 ..4V }"));
+    // And that a sentence in the source is no proof.
+    assert!(!said.contains(&"H013".into()) && said.contains(&"H014".into()), "{said:?}");
+    let without = with("");
+    assert!(!without.contains(&"H013".into()) && !without.contains(&"H014".into()));
 }
