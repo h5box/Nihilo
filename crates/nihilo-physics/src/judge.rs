@@ -91,14 +91,22 @@ fn against(celsius: f64, ambient: f64, limit: f64) -> (bool, bool) {
     (celsius > limit, celsius + HEAT_ERROR * (celsius - ambient).max(0.0) > limit)
 }
 
+/// Two temperatures with as many digits as it takes to tell them apart: `85.3 C` of `85.0 C`,
+/// where `85 C` of `85 C` would say nothing.
+fn apart(a: f64, b: f64) -> (String, String) {
+    let round = |digits: usize| (format!("{a:.digits$} C"), format!("{b:.digits$} C"));
+    (0..3).map(round).find(|(a, b)| a != b).unwrap_or_else(|| round(0))
+}
+
 fn hot_part(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
     let limit = p.limit_c?;
     let path = &d.parts[p.part].path;
     let (broken, near) = against(p.junction_c, t.ambient_c, limit);
     let (hot, room) = (p.junction_c, t.ambient_c);
+    let (says, of) = apart(hot, limit);
     let diag = graded("P001", broken, near, |broken| match broken {
-        true => format!("{path} gets {hot:.0} C hot in a room of {room:.0} C, its limit is {limit:.0} C"),
-        false => format!("{path} comes close to its limit: {hot:.0} C of {limit:.0} C in a room of {room:.0} C"),
+        true => format!("{path} gets {says} hot in a room of {room:.0} C, its limit is {of}"),
+        false => format!("{path} comes close to its limit: {says} of {of} in a room of {room:.0} C"),
     })?;
     let own = p.watts * d.def(p.part).ratings.theta_ja.unwrap_or(ALONE_K_PER_W);
     let help = if own > OWN_SHARE * (hot - room) {
@@ -131,9 +139,10 @@ fn hot_board(d: &Design, t: &ThermalReport) -> Option<Diag> {
     let (broken, near) = against(hot, t.ambient_c, limit);
     let place = |i: usize| (i as f64 + 0.5) * t.cell_mm;
     let (x, y) = (place(at % t.columns), place(at / t.columns));
+    let (says, of) = apart(hot, limit);
     let diag = graded("P001", broken, near, |broken| match broken {
-        true => format!("the board gets {hot:.0} C hot at {x:.0} mm {y:.0} mm, its limit is {limit:.0} C"),
-        false => format!("the board comes close to its limit at {x:.0} mm {y:.0} mm: {hot:.0} C of {limit:.0} C"),
+        true => format!("the board gets {says} hot at {x:.0} mm {y:.0} mm, its limit is {of}"),
+        false => format!("the board comes close to its limit at {x:.0} mm {y:.0} mm: {says} of {of}"),
     })?;
     let help = "spread the heat: more copper around the hottest parts, or more room between them";
     let numbers = json!({ "board_c": hot, "limit_c": limit, "ambient_c": t.ambient_c, "x_mm": x, "y_mm": y });
@@ -143,11 +152,10 @@ fn hot_board(d: &Design, t: &ThermalReport) -> Option<Diag> {
 fn soft_case(d: &Design, t: &ThermalReport) -> Option<Diag> {
     let Plastic { name, soft_c: soft, .. } = Plastic::named(&d.enclosure.as_ref()?.material)?;
     let (inside, room) = (t.inside_c, t.ambient_c);
+    let (says, of) = apart(inside, soft);
     let diag = graded("P006", inside >= soft, inside > soft - SOFT_NEAR_K, |broken| match broken {
-        true => format!("the enclosure goes soft: {inside:.0} C inside in a room of {room:.0} C, and {name} gives way at {soft:.0} C"),
-        false => format!(
-            "the enclosure comes close to going soft: {inside:.0} C inside in a room of {room:.0} C, {name} gives way at {soft:.0} C"
-        ),
+        true => format!("the enclosure goes soft: {says} inside in a room of {room:.0} C, and {name} gives way at {of}"),
+        false => format!("the enclosure comes close to going soft: {says} inside in a room of {room:.0} C, {name} gives way at {of}"),
     })?;
     let harder = PLASTICS.iter().find(|p| p.soft_c - SOFT_NEAR_K >= inside);
     let help = match harder {
