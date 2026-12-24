@@ -1,0 +1,10 @@
+# HGSEMI LM386M-1 (SOP-8), VER V1.3, 2025-12
+# The input voltage is printed as 0.4 V, without a sign. 172 C/W stand in the table, 170 in note 3.
+part,what,pin,low,high,page
+Lm386,absolute,VS,,15V,2
+Lm386,absolute,INN,-0.4V,0.4V,2
+Lm386,absolute,INP,-0.4V,0.4V,2
+Lm386,operating,VS,4V,12V,3
+Lm386,ambient,,0C,70C,2
+Lm386,junction,,,150C,2
+Lm386,theta-ja,,,172C/W,2

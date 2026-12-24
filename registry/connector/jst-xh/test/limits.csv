@@ -1,11 +1,15 @@
 # JST XH CONNECTOR catalogue sheet, no revision printed
+# The current of a contact is the one that the sheets give for the connector.
 part,what,pin,low,high,page
 Xh2,amps,,,3A,1
+Xh2,max,P1 P2,,3A,1
 Xh2,volts,,,250V,1
 Xh2,ambient,,-25C,85C,1
 Xh3,amps,,,3A,1
+Xh3,max,P1 P2 P3,,3A,1
 Xh3,volts,,,250V,1
 Xh3,ambient,,-25C,85C,1
 Xh4,amps,,,3A,1
+Xh4,max,P1 P2 P3 P4,,3A,1
 Xh4,volts,,,250V,1
 Xh4,ambient,,-25C,85C,1

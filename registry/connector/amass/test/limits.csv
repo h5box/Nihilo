@@ -3,22 +3,30 @@
 # Amass XT60PW-M30.G.Y.T product specification, Version 2025V0
 # Amass MR30PW20-M/MR30PW30-M product specification (Chinese), no revision printed
 # Amass XT30PW(2+2)-M product specification, no revision printed
+# The current of a contact is the one that the sheets give for the connector.
 part,what,pin,low,high,page
 Xt30Plug,amps,,,15A,2
+Xt30Plug,max,PLUS MINUS,,15A,2
 Xt30Plug,peak-amps,,,30A,2
 Xt30Plug,volts,,,500V,2
 Xt30Plug,ambient,,-20C,120C,2
 Xt30Socket,amps,,,15A,2
+Xt30Socket,max,PLUS MINUS,,15A,2
 Xt30Socket,peak-amps,,,30A,2
 Xt30Socket,volts,,,500V,2
 Xt30Socket,ambient,,-20C,120C,2
 Xt60Plug,amps,,,35A,2
+Xt60Plug,max,PLUS MINUS,,35A,2
 Xt60Plug,volts,,,80V,2
 Xt60Plug,ambient,,-20C,120C,2
 Mr30Plug,amps,,,15A,1
+Mr30Plug,max,P1 P2 P3,,15A,1
 Mr30Plug,peak-amps,,,30A,1
 Mr30Plug,ambient,,-20C,120C,1
 Xt30Signal,amps,,,15A,2
+Xt30Signal,max,PLUS MINUS,,15A,2
+Xt30Signal,max,S1,,,-
+Xt30Signal,max,S2,,,-
 Xt30Signal,peak-amps,,,30A,2
 Xt30Signal,volts,,,500V,2
 Xt30Signal,ambient,,-20C,120C,2

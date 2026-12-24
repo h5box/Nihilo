@@ -2,6 +2,8 @@
  * It is powered by its own computer, so it is there before the device is. */
 #include "nh_model.h"
 
+#include <math.h>
+
 enum { START_BIT = 0, STOP_BIT = 9, QUEUE_SIZE = 4096 };
 
 typedef struct adapter {
@@ -13,6 +15,11 @@ typedef struct adapter {
     uint8_t rx_byte;
     uint32_t rx_errors;
     nh_time rx_start;
+    nh_time rx_edge;     /* the last one, of either direction */
+    nh_time rx_shortest; /* between two of the last ones */
+    uint32_t rx_edges;   /* how many those are */
+    uint32_t rx_alike;   /* and how often they were as close together as that */
+    nh_time rx_length;   /* of one bit, when that was seen often enough; else 0 */
 
     /* Sender. */
     bool sending;
@@ -46,12 +53,36 @@ static bool worth_a_note(uint32_t count) {
     return (count & (count - 1)) == 0;
 }
 
+/* The usual rate that is nearest to bits of this length, or 0 if none is near. */
+static double usual_rate(double baud) {
+    static const double RATES[] = {300,    1200,   2400,   4800,   9600,   14400,  19200,   38400, 57600,
+                                   115200, 230400, 250000, 460800, 500000, 921600, 1000000, 2e6,   3e6};
+    for (unsigned i = 0; i < sizeof RATES / sizeof RATES[0]; i++)
+        if (fabs(baud / RATES[i] - 1) < 0.04)
+            return RATES[i];
+    return 0;
+}
+
+/* Text has single bits in nearly every byte, so the shortest time between two edges is
+ * the length of one bit; once may be a spike. Says so if that is another one than here. */
+static bool other_speed(nh_part *p, const adapter *t) {
+    if (t->rx_length == 0)
+        return false;
+    double baud = (double)NH_S / (double)t->rx_length, own = nh_param(p, PARAM_BAUD), usual = usual_rate(baud);
+    if (fabs(baud / own - 1) < 0.04)
+        return false;
+    nh_note(p, "framing error %u: the device sends %.0f baud%s, this terminal listens at %.0f", (unsigned)t->rx_errors,
+            usual > 0 ? usual : baud, usual > 0 ? "" : ", which is no usual rate", own);
+    return true;
+}
+
 static void framing_error(nh_part *p, adapter *t) {
     t->rx_errors++;
-    if (!worth_a_note(t->rx_errors))
+    if (!worth_a_note(t->rx_errors) || other_speed(p, t))
         return;
     if (t->rx_byte == 0)
-        nh_note(p, "framing error %u: the line stays low, a break or a sender without power", (unsigned)t->rx_errors);
+        nh_note(p, "framing error %u: the line stays low, a break, a sender without power or a much slower one",
+                (unsigned)t->rx_errors);
     else
         nh_note(p, "framing error %u: no stop bit after 0x%02x at %.0f baud", (unsigned)t->rx_errors, t->rx_byte,
                 nh_param(p, PARAM_BAUD));
@@ -124,8 +155,26 @@ static void wake(nh_part *p, void *state) {
     plan(p, t);
 }
 
+static void measure(nh_part *p, adapter *t) {
+    nh_time length = nh_now(p) - t->rx_edge;
+    t->rx_edge = nh_now(p);
+    if (t->rx_edges++ % 64 == 0) { /* anew, or a spike would count for ever */
+        t->rx_shortest = NH_NEVER;
+        t->rx_alike = 0;
+    } else if ((double)length < 0.9 * (double)t->rx_shortest) {
+        t->rx_shortest = length;
+        t->rx_alike = 1;
+    } else if ((double)length < 1.1 * (double)t->rx_shortest) {
+        t->rx_alike++;
+    }
+    if (t->rx_alike >= 4)
+        t->rx_length = t->rx_shortest;
+}
+
 static void edge(nh_part *p, void *state, int pin, bool high) {
     adapter *t = state;
+    if (pin == PIN_RX)
+        measure(p, t);
     if (pin != PIN_RX || high || !t->plugged || t->receiving)
         return;
     t->receiving = true;

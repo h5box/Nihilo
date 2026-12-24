@@ -6,7 +6,7 @@ A project is a directory:
 nihilo.toml        name, version, which files belong to it
 hw/main.nhl        the hardware, as text
 fw/*.c             the firmware
-packages/          the project's own packages (optional), such as packages/sensor/my-light/package.nhl
+packages/          the project's own packages (optional), such as packages/my/level/package.nhl
 nihilo.lock        package hashes and pin assignments; commit it
 build/             everything generated; do not commit it
 ```
@@ -677,9 +677,9 @@ plus the files they refer to. Its name is the path of that directory. A project 
 own packages below `packages/`:
 
 ```
-packages/sensor/my-light/package.nhl     its parts, as in the example below
-packages/sensor/my-light/my-light.c        the files it names, beside it
-hw/main.nhl                            says: use sensor/my-light
+packages/my/level/package.nhl          its parts, as in the example below
+packages/my/level/level.c              the files it names, beside it
+hw/main.nhl                            says: use my/level
 ```
 
 A package of the project replaces one of the registry that has the same name. What stands in its

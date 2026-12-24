@@ -1,0 +1,7 @@
+# SHOU HAN SK12D07VG4, version 2, 17 June 2020, page 4: the document has no numbers at the pins
+pad,name,kind
+1,ONE,passive
+2,COM,passive
+3,THREE,passive
+4,FRAME,passive
+5,FRAME,passive

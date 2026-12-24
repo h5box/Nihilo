@@ -1,0 +1,88 @@
+// A PT100 that a small processor asks for its temperature.
+// Nothing protects the terminal: sparks there, and 5 V while the supply is off, go on to REFINM and
+// ISENSOR, which bear less than the pins for the sensor.
+use mcu/ch32v003
+use sensor/max31865
+use connector/screw-terminal
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    t: Max31865
+    t.VDD -- V3
+    t.DVDD -- V3
+    t.GND1 -- GND
+    t.GND2 -- GND
+    t.DGND -- GND
+    t.PAD -- GND
+    mcu.out(cs) -- t.CS
+    mcu.out(sclk) -- t.SCLK
+    mcu.out(sdi) -- t.SDI
+    mcu.in(sdo) -- t.SDO
+    t.DRDY -- ready: TestPoint
+    // 400 ohm, four times what a PT100 has at 0 C.
+    t.BIAS -- t.REFINP -- ref1: Res(100) -- ref2: Res(100) -- ref3: Res(100) -- ref4: Res(100) -- t.REFINM
+    t.REFINM -- t.ISENSOR
+    // Two wires.
+    k: Screw2
+    k.P1 -- t.FORCEP -- t.RTDINP
+    k.P2 -- t.FORCEM -- t.RTDINM
+    t.FORCE2 -- GND
+    t.RTDINP -- ci: Cap(100nF) -- t.RTDINM
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+        hot: Platinum(100ohm)
+        hot.P -- k.P1
+        hot.N -- k.P2
+    }
+    board {
+        size 60mm x 40mm
+        place usb.j edge bottom
+        place j edge right
+        place k edge left
+        place t near k within 25mm
+        place t away usb.ldo 12mm
+        place dtx near j.P2 within 6mm
+    }
+    limits { quantity 100 }
+}
+
+// From end to end of what a sensor of platinum stands, and the wire pulled out.
+scenario measures for 2.4s {
+    at 0s set hot.celsius 25C
+    expect term "mild" by 600ms
+    at 600ms set hot.celsius 850C
+    expect term "hot" by 1.2s
+    at 1.2s set hot.celsius -200C
+    expect term "frost" by 1.8s
+    at 1.8s set hot.connected 0
+    expect term "OPEN" by 2.4s
+    expect term never "ERR"
+}

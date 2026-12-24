@@ -8,16 +8,24 @@ use led/ws2812b
 use logic/level-shift
 use switch/ts1187a
 use switch/msk12c02
+use switch/sk12d07
+use sensor/ttp223
 use sensor/tmp112
 use sensor/veml7700
 use sensor/ltr303
+use sensor/ltr329
 use sensor/bh1750
+use radio/atgm336h
 use sensor/bme280
 use sensor/scd40
 use sensor/sgp40
 use sensor/sht30
 use sensor/shtc3
 use sensor/bmp581
+use sensor/ds18b20
+use sensor/max31855
+use sensor/mlx90614
+use sensor/max31865
 use switch/ec11e
 use relay/hf2150
 use relay/srd
@@ -73,6 +81,27 @@ device Parts {
     sky: Ltr303
     sky.VDD -- V3
     sky.GND -- GND
+    skin: Mlx90614
+    skin.VDD -- V3
+    skin.VSS -- GND
+    kiln: Max31855K
+    kiln.VCC -- V3
+    kiln.GND -- GND
+    oven: Max31865
+    oven.VDD -- V3
+    oven.DVDD -- V3
+    oven.DGND -- GND
+    oven.GND1 -- GND
+    oven.GND2 -- GND
+    boiler: Ds18b20
+    boiler.VDD -- V3
+    boiler.GND -- GND
+    ship: Atgm336h
+    ship.VCC -- V3
+    ship.VBAT -- V3
+    ship.GND -- GND
+    ship.GND2 -- GND
+    ship.GND3 -- GND
     window: Bh1750
     window.VCC -- V3
     window.DVI -- V3
@@ -116,6 +145,14 @@ device Parts {
     baro.VSS -- GND
     baro.VSS2 -- GND
     baro.VSS3 -- GND
+    small_sky: Ltr329
+    small_sky.VDD -- V3
+    small_sky.GND -- GND
+    big: SlideSwitchBig
+    big.COM -- GND
+    key: TouchKey
+    key.VDD -- V3
+    key.GND -- GND
     slide: SlideSwitch
     slide.COM -- GND
     knob: Knob

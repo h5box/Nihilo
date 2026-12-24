@@ -154,7 +154,6 @@ fn devices_do_what_their_datasheets_say() {
 /// Packages from the time before there were two readers. The list only gets shorter.
 const READ_ONCE: &[&str] = &[
     "connector/header",
-    "connector/usb-c",
     "display/oled-096",
     "led/ws2812b",
     "logic/level-shift",
