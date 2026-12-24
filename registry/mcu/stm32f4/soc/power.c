@@ -157,6 +157,8 @@ static void stop(nh_part *p, chip *c) {
     }
     if (c->flash.busy > c->now)
         refuse(p, "a Stop mode while the flash is written");
+    if (c->usb.attached)
+        refuse(p, "USB in a Stop mode");
     c->stopped = true;
     c->stopped_at = rtc_count(c);
     oscillator_switch(p, c, O_PLL, false);

@@ -455,7 +455,17 @@ TEST(as_the_library_of_the_maker) {
     expect_fault("DSPD in OTG_FS_DCFG");
 }
 
+/* RM 5.3.4: the clock of 48 MHz stands still then, and what the computer says would be lost. */
+TEST(no_stop) {
+    connect();
+    set_bits(RCC_APB1ENR, BIT(28));
+    set(0xe000ed10u, 4); /* SLEEPDEEP */
+    wfi();
+    expect_fault("USB in a Stop mode");
+}
+
 int main(void) {
+    RUN(no_stop);
     RUN(as_the_library_of_the_maker);
     RUN(states);
     RUN(control);
