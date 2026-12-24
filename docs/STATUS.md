@@ -310,9 +310,17 @@ the package.
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
 | SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms; a supply that changes faster than 20 V/ms is noted when it comes up, not later |
 | TMP117 | writing the configuration starts the cycle of conversions anew; the contents of EEPROM1 to EEPROM3 are made up; what a read beyond a register brings is 0xff. Left out: the SMBus alert response, and an EEPROM that keeps its contents without supply |
+| TMP112, TMP102 | the voltages from which on they work are estimates; writing the configuration while a conversion runs lets that one finish. Left out: the SMBus alert response, the timeout of a held bus, and the warming by its own current |
+| BME280 | the trimming of the humidity is made up, that of the rest is an example of Bosch's; what it draws is the largest value of its datasheet for the whole of a measurement; the voltage at which it stops is an estimate. Left out: SPI, noise, and the second in which humidity follows |
+| BMP581 | the voltages at which it starts and stops are estimates; what it draws while it measures is its published peak; `STATUS` never shows the ready core. Left out: SPI, I3C, noise, the FIFO and the memory for users, and who turns one of those two on is told |
+| VEML7700 | the light is that of the white LED with which its maker calibrates; the white channel shows the same as the other one; a change of the configuration starts the measurement anew, and reading the flags clears them: neither is published. The formula of the application note is taken for every gain |
+| LTR-303ALS-01 | the light is that of the cold white LED of its datasheet, with a fixed share of infrared; what is written in the first 100 ms is ignored; the interrupt follows the last measurement. The driver's formula is that of an appendix which the published datasheet names and does not contain |
 | AP2112K | the 60 ohm that discharge its output need 2.5 V at the input, and take up to 10 ms to notice that it has gone |
 | WS2812B | pulses between the limits of the datasheet are decided at 480 ns |
 | TS-1187A | the contact bounces for up to 10 ms, as in a comparable switch of another maker |
+| TS-1088, MSK12C02 | as the TS-1187A; the slide switch joins nothing for 5 ms while it moves, an estimate |
+| EC11E18 | turns at 36 detents in a second, whoever turns it; which level signal B has in a detent is left to chance, as its maker leaves it open |
+| HF2150, SRD-05 | the slowest and least willing relay that the datasheet allows, at room temperature: a warm coil needs more voltage. The inductance of the coil is an estimate, for the SRD-05 the limits for direct current as well. Left out: bouncing and welding contacts, and that the armature changes the inductance |
 | SN74LV1T34 | its delay at 5 V holds at every supply |
 | STS3215 | how winding and case warm up; the resistance and voltage with which it drives its wire; that it forgets half a packet after 5 ms; that after a question to several each answers at the time it would if all before it were there; that writing a goal switches the torque on, as the maker's examples expect; registers 80, 85 and 86 as they leave the factory |
 

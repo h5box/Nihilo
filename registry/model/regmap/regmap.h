@@ -54,6 +54,7 @@
  *                      in which a bit of a register or the first byte (m->first) decides
  *     REGMAP_LAST      with REGMAP_NEXT: after this address comes REGMAP_WRAP (or 0)
  *     REGMAP_PAIRS 1   a write is address, byte, address, byte
+ *     REGMAP_PARTS 1   a register takes each byte that has come, though the last ones never do
  *     REGMAP_POINTER   bytes of the address, 1 or 2, the most significant first
  *     REGMAP_ADDRESS(first)  the address in the first bytes, where not all bits count
  */
@@ -79,6 +80,9 @@
 #endif
 #ifndef REGMAP_PAIRS
 #define REGMAP_PAIRS 0
+#endif
+#ifndef REGMAP_PARTS
+#define REGMAP_PARTS 0
 #endif
 #ifndef REGMAP_POINTER
 #define REGMAP_POINTER 1
@@ -220,6 +224,8 @@ static inline void regmap_stop(nh_part *p, void *state, regmap *m) {
     unsigned last = m->pointer - 1;
     if (m->came && REGMAP_NEXT)
         regmap_commit(p, state, m, regmap_find(last, true));
+    else if (m->came && REGMAP_PARTS)
+        regmap_commit(p, state, m, regmap_find(m->pointer, false));
     else if (m->came && regmap_first(m, REGMAP_CUT))
         nh_note(p, "a write ended within register 0x%02x, which keeps what it had", m->pointer);
     m->moving = m->came = 0;
