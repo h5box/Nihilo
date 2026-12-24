@@ -170,9 +170,9 @@ def package_text(chip, pins, functions):
         lines.extend("    " + m for m in maps)
         lines.append("}")
 
-    def together(kind, pattern, roles, fixed=""):
+    def together(kind, pattern, roles, fixed="", first=()):
         maps = []
-        for unit in units(pattern):
+        for unit in sorted(units(pattern), key=lambda u: u not in first):
             ways = {role: on(f"{unit}_{signal}") for role, signal in roles.items()}
             if all(ways.values()):
                 inside = "; ".join(f"{role} {' '.join(p)}" for role, p in ways.items())
@@ -182,6 +182,16 @@ def package_text(chip, pins, functions):
 
     together("i2c", r"(I2C\d)_", {"sda": "SDA", "scl": "SCL"})
     together("uart", r"((?:LP)?US?ART\d)_", {"tx": "TX", "rx": "RX"})
+    # The wire is that of the transmitter, which also listens.
+    together("half", r"((?:LP)?US?ART\d)_", {"data": "TX"})
+    # A select line is an ordinary output.
+    together("spi", r"(SPI\d)_", {"sck": "SCK", "mosi": "MOSI", "miso": "MISO"})
+    together("can", r"(FDCAN\d)_", {"tx": "TX", "rx": "RX"})
+    # Timers with three complementary outputs, a dead time and a break.
+    phases = {f"{phase}{side}": f"CH{i}{n}" for i, phase in enumerate("uvw", 1) for side, n in (("h", ""), ("l", "N"))}
+    together("bridge", r"(TIM[18])_CH", phases)
+    # TIM2 first: it counts to 2^32, the others to 65536.
+    together("encoder", r"(TIM[12348])_CH", {"a": "CH1", "b": "CH2"}, first=["TIM2"])
 
     maps = []
     for unit in units(r"(TIM\d+)_CH"):

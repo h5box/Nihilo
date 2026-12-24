@@ -28,15 +28,15 @@ device Stm32g431Test {
     net U
     net V
     net W
-    mcu.bridge(drive).uh -- ru: Res(1k) -- U -- cu: Cap(100nF) -- GND
-    mcu.bridge(drive).vh -- rv: Res(1k) -- V -- cv: Cap(100nF) -- GND
-    mcu.bridge(drive).wh -- rw: Res(1k) -- W -- cw: Cap(100nF) -- GND
+    mcu.bridge(drive).uh -- ru: Res(1k) -- U -- cu: Cap(1uF) -- GND
+    mcu.bridge(drive).vh -- rv: Res(1k) -- V -- cv: Cap(1uF) -- GND
+    mcu.bridge(drive).wh -- rw: Res(1k) -- W -- cw: Cap(1uF) -- GND
     net UL
     net VL
     net WL
-    mcu.bridge(drive).ul -- rul: Res(1k) -- UL -- cul: Cap(100nF) -- GND
-    mcu.bridge(drive).vl -- rvl: Res(1k) -- VL -- cvl: Cap(100nF) -- GND
-    mcu.bridge(drive).wl -- rwl: Res(1k) -- WL -- cwl: Cap(100nF) -- GND
+    mcu.bridge(drive).ul -- rul: Res(1k) -- UL -- cul: Cap(1uF) -- GND
+    mcu.bridge(drive).vl -- rvl: Res(1k) -- VL -- cvl: Cap(1uF) -- GND
+    mcu.bridge(drive).wl -- rwl: Res(1k) -- WL -- cwl: Cap(1uF) -- GND
     U -- mcu.adc(amps_u)
     V -- mcu.adc(amps_v)
     mcu.out(beat) -- r: Res(1k) -- d: Led(red) -- GND
@@ -59,13 +59,15 @@ scenario copies for 120ms {
     expect volts COPY 0.98V..1.02V from 30ms to 60ms
     expect volts COPY 2.47V..2.53V from 90ms
     expect frequency pulses 19.7kHz..20.3kHz from 20ms
-    // 25 %, 50 % and what the converter saw of u, half of it; the lower ones without 2 x 500 ns of 50 us
-    expect volts U 0.80V..0.85V from 30ms
-    expect volts V 1.62V..1.68V from 30ms
-    expect volts W 0.39V..0.43V from 30ms
-    expect volts UL 2.39V..2.45V from 30ms
-    expect volts VL 1.55V..1.62V from 30ms
-    expect volts WL 2.80V..2.86V from 30ms
+    // 25 %, 50 % and half of what the converter saw of u, which is 12 %. In each period of 50 us the
+    // dead time takes 500 ns from the upper and the lower output alike, 1 %. What is left of the
+    // pulses behind the filter is 3.3 V d (1 - d) 50 us / 1 ms, 41 mV at the most.
+    expect volts U 0.76V..0.82V from 30ms
+    expect volts V 1.59V..1.65V from 30ms
+    expect volts W 0.33V..0.39V from 30ms
+    expect volts UL 2.41V..2.47V from 30ms
+    expect volts VL 1.59V..1.65V from 30ms
+    expect volts WL 2.84V..2.90V from 30ms
     expect frequency drive.uh 19.99kHz..20.01kHz from 30ms
     expect frequency beat 495Hz..505Hz from 20ms
     expect frequency second 99Hz..101Hz from 20ms

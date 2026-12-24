@@ -105,7 +105,7 @@ flash. A delay made of counted instructions will differ on the real chip, so let
 decide wherever time matters. Firmware that rewrites its own flash is not supported.
 
 **Cores by Arm.** The decoder, what each instruction does, and the model of the core exist and are
-tested by themselves, and so is firmware for made-up chips with them; no package of a chip uses them yet. Left out:
+tested by themselves, and so is firmware for made-up chips with them; the package of the STM32G431 uses them. Left out:
 code that a program makes at run time in RAM and that stands nowhere in its image, which is told; exceptions that floating point
 collects in `FPSCR` (`IXC` and its like stay 0) and all rounding but to the nearest, with subnormals,
 which firmware is told of when it asks for another mode; the memory protection unit; trace and
@@ -127,17 +127,19 @@ and DMA. That interrupts of up to 52 us do not spoil a frame rests on the assume
 instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` returns
 `HAL_ELATE`. No lamp has been driven by a real chip.
 
-**STM32.** Pins, supplies and footprints of three chips are there, and of one of them, the
-STM32G431, models of clocks, power scales, flash with wait states, pins, external interrupts, DMA,
-all timers but LPTIM1, ADC1 and ADC2, the serial ports, SPI and FDCAN1, written from RM0440. No program runs on it yet: the
-instructions of Arm cores are not translated, so a device with such a chip does not simulate its
-firmware. Until then drivers and models are tested against each other: the drivers are compiled for
-the computer that tests them, and their accesses to registers reach the model. That shows whether
-they do what `hal.h` promises, not how long they take.
+**STM32.** Pins, supplies and footprints of three chips are there, and one of them, the STM32G431,
+runs firmware: models of clocks, power scales, flash with wait states, pins, external interrupts,
+DMA, all timers but LPTIM1, ADC1 and ADC2, the serial ports, SPI and FDCAN1, written from RM0440. A
+device with one of the other two does not simulate its firmware. Most drivers are tested against the
+models in another way still: compiled for the computer that tests them, their accesses to registers
+reach the model. That shows whether they do what `hal.h` promises, not how long they take. In
+`registry/mcu/stm32/test` the real instructions convert, put out pulses, keep time and drive a
+bridge. Firmware that erases or programs its flash, as `hal_store.h` does, stops with a message: the
+translated program cannot change its image yet.
 
 What the G431 model lacks it refuses with a message, among it: Stop and Standby, MCO, fast
-programming of the flash and its option bytes, two converters that work together, oversampling, retriggerable pulses, dithering, the index of
-an encoder, comparators as break inputs, bursts of a timer's DMA. Its amplifiers, comparators,
+programming of the flash and its option bytes, two converters that work together, oversampling,
+retriggerable pulses, dithering, the index of an encoder, comparators as break inputs, bursts of a timer's DMA. Its amplifiers, comparators,
 converters to analog, CORDIC and FMAC, I2C, USB, watchdogs and clock calendar are missing
 altogether; firmware that touches them is told so. A source too weak for the sampling time of the
 converter goes unnoticed. A break takes effect after the time of its filter; what its path through
@@ -152,8 +154,8 @@ overtaken any more, and which kind of error the chip reports is a guess: that so
 is all the wire tells. Time stamps, the timeout counter, internal loop-back and the restricted mode
 are refused, and the delay of the transceiver is missing from what TDCV shows.
 
-`hal_motor.h`, `hal_encoder.h`, `hal_timer.h` and, on the G431, `hal_store.h` are there for the G4, and `hal.h` without I2C,
-pulses for lamps and watchdog, and with them `hal_spi.h`, `hal_half.h` and `hal_can.h`. CAN needs a
+`hal_motor.h`, `hal_encoder.h`, `hal_timer.h` and, on the G431, `hal_store.h` are there for the G4,
+and `hal.h` without I2C, pulses for lamps and watchdog, and with them `hal_spi.h`, `hal_half.h` and `hal_can.h`. CAN needs a
 crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE without one.
 Of the driver for motors this is measured on the model: pulses with one middle for
 1.4 to 100 kHz and dead times up to 5.9 us, two currents sampled at once 0.33 us behind the middle
