@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "Micro-USB socket, for 5 V and USB 2.0"
+
+part MicroUsb {
+    class connector
+    brief "SHOU HAN MicroXNJ, Micro-USB type B, contacts on the surface, legs through the board, 1.8 A"
+    // The drawing numbers the contacts; what they are for says the USB specification.
+    pin 1 VBUS passive max 1.8A
+    pin 2 DN passive max 1.8A
+    pin 3 DP passive max 1.8A
+    pin 4 ID passive max 1.8A
+    pin 5 GND ground
+    pin SH SHELL passive
+    rating { amps 1.8A; volts 30V; ambient -30C..80C }
+    source {
+        maker "SHOU HAN"; mpn "MicroXNJ"; lcsc "C404969"
+        cpl 0deg
+        price 0.0403USD from 10; price 0.0323USD from 100; price 0.0283USD from 300
+        price 0.0242USD from 1000; price 0.023USD from 5000; price 0.0222USD from 10000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0f7c26967406a0a8af9ec0be0f7db719.pdf"
+    }
+    // The layout of drawing A067, revision A, with the mouth down. It gives neither the size of the two
+    // pads in front, nor the width of the long holes, nor the edge of the board: those were measured in it.
+    // Its long holes of 1.1 mm are 1.4 mm here, twice their width, which is what factories mill.
+    footprint "MICRO-USB-XNJ" {
+        pad 1 rect 0.4mm x 1.6mm at -1.3mm 3.2mm
+        pad 2 rect 0.4mm x 1.6mm at -0.65mm 3.2mm
+        pad 3 rect 0.4mm x 1.6mm at 0mm 3.2mm
+        pad 4 rect 0.4mm x 1.6mm at 0.65mm 3.2mm
+        pad 5 rect 0.4mm x 1.6mm at 1.3mm 3.2mm
+        pad SH tht oval 1.25mm x 1.95mm at -3.625mm 0mm drill 0.7mm x 1.4mm
+        pad SH tht circle 1.25mm x 1.25mm at -2.425mm 2.68mm drill 0.7mm
+        pad SH rect 1.2mm x 0.8mm at -1.6mm -1.4mm
+        pad SH tht oval 1.25mm x 1.95mm at 3.625mm 0mm drill 0.7mm x 1.4mm
+        pad SH tht circle 1.25mm x 1.25mm at 2.425mm 2.68mm drill 0.7mm
+        pad SH rect 1.2mm x 0.8mm at 1.6mm -1.4mm
+        // 0.3 mm farther out than drawn, so that 0.5 mm of board stay in front of the pads there.
+        edge bottom 2.3mm
+        pin1 -1.9mm 3.7mm
+    }
+    body 7.5mm x 5.9mm x 2.9mm at 0mm 0.18mm 0mm leads 0.8mm color "#c8ccd0"
+    // Room for the largest plug that the standard allows, 10.6 x 8.5 mm.
+    opening plug 12mm x 9.5mm at 0mm -2.77mm 1.45mm
+}

@@ -12,7 +12,17 @@ device Test {
     j2: Pluggable2
     V2 -- j2.P1
     j2.P2 -- GND
+    net V3 24V
+    j3: Screw2Wide
+    V3 -- j3.P1
+    j3.P2 -- GND
     harness {
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+        l3: Drain10
+        l3.P -- V3
+        l3.N -- GND
         s1: BenchSupply
         s1.P -- V1
         s1.N -- GND
@@ -30,6 +40,7 @@ device Test {
         size 90mm x 70mm
         screws "M2.5" inset 3.5mm
         place j1 edge bottom
+        place j3 edge right
     }
     enclosure { above 2mm }
 }
@@ -39,6 +50,13 @@ part Drain7 {
     pin 1 P passive
     pin 2 N passive
     model { load draw P N amps 7 }
+}
+
+part Drain10 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 10 }
 }
 
 part Drain16 {
@@ -52,6 +70,8 @@ part Drain16 {
 scenario loaded for 50ms {
     at 0s set s1.volts 24V
     at 0s set s2.volts 24V
+    at 0s set s3.volts 24V
+    expect volts V3 21V..26.4V from 10ms
     expect volts V1 20.7V..26.4V from 10ms
     expect volts V2 21.2V..26.4V from 10ms
 }

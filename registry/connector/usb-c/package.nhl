@@ -110,3 +110,40 @@ part UsbC5V {
     // Room for the thickest plug the standard allows.
     opening plug 13mm x 7.2mm at 0mm -3.675mm 1.6mm
 }
+
+part UsbC6 {
+    class connector
+    brief "HRO TYPE-C-31-M-17, USB-C socket with 6 contacts, for power alone, 5 A"
+    pin A9 B9 VBUS passive max 5A
+    pin A12 B12 GND ground
+    pin A5 CC1 passive
+    pin B5 CC2 passive
+    pin SH SHELL passive
+    port usb USB { vbus VBUS; gnd GND; cc1 CC1; cc2 CC2 }
+    rating { amps 5A; volts 20V; ambient -30C..80C }
+    source {
+        maker "Korean Hroparts Elec"; mpn "TYPE-C-31-M-17"; lcsc "C283540"
+        cpl 0deg
+        price 0.1997USD from 5; price 0.1625USD from 50; price 0.1465USD from 150
+        price 0.1118USD from 1000; price 0.1029USD from 2000; price 0.0976USD from 5000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/26d9c5bff410f020782d77a1fd4062b2.pdf"
+    }
+    // Layout of the drawing, "component side"; its lower line is the edge of the board.
+    footprint "TYPE-C-31-M-17" {
+        pad B12 rect 0.9mm x 1.6mm at -2.75mm 3.18mm
+        pad B9 rect 0.8mm x 1.6mm at -1.52mm 3.18mm
+        pad A5 rect 0.7mm x 1.6mm at -0.5mm 3.18mm
+        pad B5 rect 0.7mm x 1.6mm at 0.5mm 3.18mm
+        pad A9 rect 0.8mm x 1.6mm at 1.52mm 3.18mm
+        pad A12 rect 0.9mm x 1.6mm at 2.75mm 3.18mm
+        pad SH tht oval 1mm x 1.7mm at -4.32mm 3mm drill 0.5mm x 1.2mm
+        pad SH tht oval 1mm x 1.7mm at 4.32mm 3mm drill 0.5mm x 1.2mm
+        pad SH tht oval 1mm x 1.7mm at -4.32mm -0.8mm drill 0.5mm x 1.2mm
+        pad SH tht oval 1mm x 1.7mm at 4.32mm -0.8mm drill 0.5mm x 1.2mm
+        edge bottom 3.4mm
+        pin1 -3.6mm 4.4mm
+    }
+    body 8.94mm x 6.8mm x 3.16mm leads 0.8mm color "#c8ccd0"
+    // Room for the thickest plug the standard allows.
+    opening plug 13mm x 7.2mm at 0mm -3.4mm 1.6mm
+}

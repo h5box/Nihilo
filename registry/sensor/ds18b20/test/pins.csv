@@ -1,0 +1,5 @@
+# Maxim DS18B20, 19-7487 Rev 6, 7/19, TO-92, page 4
+pad,name,kind
+1,GND,ground
+2,DQ,open-drain
+3,VDD,power-in
