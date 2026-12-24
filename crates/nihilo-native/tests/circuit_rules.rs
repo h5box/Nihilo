@@ -249,6 +249,49 @@ fn levels_while_a_supply_comes_up() {
 }
 
 /// Two chips on 3.3 V. One drives a line, the other listens; both have pull-ups.
+/// A net that goes down with the supply of its driver leaves its level where that switches,
+/// not where the way down began. Whoever reads it has a supply of his own.
+#[test]
+fn levels_of_a_driver_whose_supply_sinks() {
+    for (way, kind) in WAYS {
+        let mut b = stiff();
+        b.supply("V3V3", 3.3);
+        b.source("sinks", "V3V3", 3.3, 0.01);
+        b.capacitor("bulk33", "V3V3", "GND", 1e-6);
+        let pins = [
+            (pin("VDD", PinKind::PowerIn), Some("V3V3")),
+            (pin("VSS", PinKind::Ground), Some("GND")),
+            (io("P1", PinKind::Bidir), Some("NEAR")),
+        ];
+        let driver = b.chip("u1", Some("VDD"), 2.0, 1.8, &pins);
+        b.resistor("r", "NEAR", "FAR", 1e3);
+        b.resistor("down", "FAR", "GND", 1e6);
+        b.element("c", Capacitor, &["FAR", "GND"], &[("farads", 1e-9), kind[0], kind[1]]);
+        b.chip(
+            "u2",
+            Some("VDD"),
+            2.0,
+            1.8,
+            &[(pin("VDD", PinKind::PowerIn), Some("V5")), (pin("VSS", PinKind::Ground), Some("GND")), (input("P"), Some("FAR"))],
+        );
+        let d = Device::of(&b);
+        let (p1, volts) = (d.pin("u1.P1"), d.param("sinks.e.volts"));
+        // It pulls the net down at once, or lets go and leaves that to the resistor, which
+        // hardly moves it in the first step.
+        for end in [Out::Low, Out::Z] {
+            let mut s = Script::default();
+            s.when_on(driver, Change::Drive(p1, Out::High));
+            s.at(1e-3, ramp(volts, 1.9, 3e-3)).at(2e-3, Change::Drive(p1, end));
+            for fidelity in BOTH {
+                let run = d.run(&measured(&s, 5e-3), &[fidelity]);
+                let (far, what) = (run.net(d.net("FAR")), format!("{way} {fidelity} {end:?}"));
+                assert_eq!((far.rises, far.falls), (1.0, 1.0), "{what}");
+                near(&what, far.lowest_high, 2.6 * 1e3 / 1001.04, 2e-3);
+            }
+        }
+    }
+}
+
 fn two_chips() -> Bench {
     let mut b = Bench::new();
     b.supply("V3V3", 3.3);
