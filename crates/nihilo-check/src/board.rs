@@ -231,6 +231,7 @@ fn texts(b: &BoardSpec, out: &mut Diags) {
 /// What a footprint leaves between its own pads and holes is less than `rules` ask for, or
 /// the factory: wherever the part goes, it breaks the rule.
 fn footprints(f: &Facts, out: &mut Diags) {
+    pads(f, out);
     let (b, asked, least) = (&f.d.board, f.d.board.rules, f.d.board.finest());
     let mut found: BTreeMap<(&str, &str), (Vec<PartId>, Tight)> = BTreeMap::new();
     for (id, _) in f.d.real_parts() {
@@ -269,6 +270,36 @@ fn footprints(f: &Facts, out: &mut Diags) {
     }
 }
 
+/// Pads and holes that the factory cannot make: said before there is a layout, once for all
+/// parts of a kind and all pads that lack the same.
+fn pads(f: &Facts, out: &mut Diags) {
+    let mut kinds: BTreeMap<(&str, &str), PartId> = BTreeMap::new();
+    for (id, _) in f.d.real_parts() {
+        kinds.entry((&f.d.def(id).name, &f.d.footprint(id).name)).or_insert(id);
+    }
+    let mut found: BTreeMap<(PartId, String), (String, usize, f64)> = BTreeMap::new();
+    for id in kinds.into_values() {
+        for pad in &f.d.footprint(id).pads {
+            let Some(fault) = nihilo_geom::pads::fault(pad, &f.d.board) else { continue };
+            found.entry((id, fault.what)).or_insert_with(|| (pad_name(pad), 0, fault.must)).1 += 1;
+        }
+    }
+    for ((id, what), (name, count, must)) in found {
+        let more = if count > 1 { format!(", and {} more like it", count - 1) } else { String::new() };
+        let text = format!("in {} {name}{what}{more}; the factory needs {} mm", f.path(id), short(must));
+        let help = "correct the footprint in its package; thinner boards and thinner copper allow finer holes and rings";
+        out.push(f.about(Diag::error("C037", text).help(help), id));
+    }
+}
+
+fn pad_name(p: &Pad) -> String {
+    match (&p.num[..], p.kind) {
+        ("", PadKind::Npth) => "a hole".to_string(),
+        ("", _) => "a pad without number".to_string(),
+        (n, _) => format!("pad {n}"),
+    }
+}
+
 fn short(mm: f64) -> f64 {
     (mm * 1000.0).round() / 1000.0
 }
@@ -288,11 +319,6 @@ fn tightest(d: &Design, id: PartId) -> BTreeMap<&'static str, Tight> {
     let (asked, least) = (d.board.rules, d.board.finest());
     let here = Placement { part: id, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, face: Face::Top };
     let pads = &d.footprint(id).pads;
-    let name = |p: &Pad| match (&p.num[..], p.kind) {
-        ("", PadKind::Npth) => "a hole".to_string(),
-        ("", _) => "a pad without number".to_string(),
-        (n, _) => format!("pad {n}"),
-    };
     let copper: Vec<Option<Shape>> = pads.iter().map(|p| (p.kind != PadKind::Npth).then(|| place::pad(&here, p))).collect();
     let holes: Vec<Option<Shape>> = pads.iter().map(|p| place::hole(&here, p)).collect();
     let related = |a: &Pad, b: &Pad| {
@@ -310,7 +336,7 @@ fn tightest(d: &Design, id: PartId) -> BTreeMap<&'static str, Tight> {
         for (k, b) in pads.iter().enumerate().skip(i + 1) {
             if let (Some(x), Some(y)) = (&holes[i], &holes[k]) {
                 let rule = (asked.hole_to_hole_mm, least.hole_to_hole_mm);
-                add("hole-to-hole", x.distance(y), rule, name(a), name(b));
+                add("hole-to-hole", x.distance(y), rule, pad_name(a), pad_name(b));
             }
             if related(a, b) {
                 continue;
@@ -318,13 +344,13 @@ fn tightest(d: &Design, id: PartId) -> BTreeMap<&'static str, Tight> {
             let surface = a.kind == PadKind::Smd && b.kind == PadKind::Smd;
             let factory = if surface { least.clearance_mm.max(DesignRules::PAD_TO_PAD_MM) } else { least.clearance_mm };
             if let (Some(x), Some(y)) = (&copper[i], &copper[k]) {
-                add("clearance", x.distance(y), (asked.clearance_mm, factory), name(a), name(b));
+                add("clearance", x.distance(y), (asked.clearance_mm, factory), pad_name(a), pad_name(b));
             }
             // A plated hole has its pad around it, which has been looked at.
             for ((p, shape), (q, hole)) in [((a, &copper[i]), (b, &holes[k])), ((b, &copper[k]), (a, &holes[i]))] {
                 if let (Some(x), Some(y), PadKind::Npth) = (shape, hole, q.kind) {
                     let rule = (asked.hole_clearance_mm, least.hole_clearance_mm);
-                    add("hole-clearance", x.distance(y), rule, name(p), name(q));
+                    add("hole-clearance", x.distance(y), rule, pad_name(p), pad_name(q));
                 }
             }
         }

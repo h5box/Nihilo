@@ -4,7 +4,7 @@ use super::raster::{Raster, owner};
 use super::scene::Scene;
 use super::search::{DIRECTIONS, End, Errand, Field, Path};
 use super::zone::Zone;
-use nihilo_geom::Shape;
+use nihilo_geom::{Point, Shape};
 use nihilo_ir::{NetId, NetKind};
 
 /// Supply tracks may be thin this close to a pad.
@@ -21,6 +21,8 @@ pub struct Net {
     pub pads: Vec<usize>,
     /// Nodes at which a track may end in each pad.
     pub inner: Vec<Vec<u32>>,
+    /// Directions in which a track may leave each pad.
+    ways: Vec<u8>,
     /// The same, ascending by node, with the number of the pad among `pads`.
     pub at: Vec<(u32, u32)>,
     near: Vec<u32>,
@@ -60,6 +62,7 @@ impl Net {
         }
         near.sort_unstable();
         near.dedup();
+        let ways = pads.iter().map(|p| s.pads[*p].arm.map_or(ANY, |arm| away_from(s.pads[*p].at, arm))).collect();
         let mut at: Vec<(u32, u32)> = inner.iter().enumerate().flat_map(|(i, nodes)| nodes.iter().map(move |n| (*n, i as u32))).collect();
         at.sort_unstable();
         Net {
@@ -68,6 +71,7 @@ impl Net {
             plane: s.poured == Some(id),
             pads,
             inner,
+            ways,
             at,
             near,
             chains: Vec::new(),
@@ -200,10 +204,20 @@ impl Net {
             }
             same
         });
-        let pads = (0..pads).filter(|i| wanted(groups[*i])).flat_map(|i| &self.inner[i]);
-        ends.extend(pads.map(|node| End { node: *node, ways: ANY }));
+        let pads = (0..pads).filter(|i| wanted(groups[*i])).flat_map(|i| self.inner[i].iter().map(move |node| (*node, self.ways[i])));
+        ends.extend(pads.map(|(node, ways)| End { node, ways }));
         ends
     }
+}
+
+/// Directions at a right angle or more to a track that comes from `arm`.
+fn away_from(at: Point, arm: Point) -> u8 {
+    let (dx, dy) = (arm.0 - at.0, arm.1 - at.1);
+    let along = |d: usize| {
+        let (s, c) = nihilo_ir::sin_cos_deg(45.0 * d as f64);
+        (dx * c + dy * s) / dx.hypot(dy)
+    };
+    (0..DIRECTIONS).filter(|d| along(*d) < 1e-6).fold(0, |ways, d| ways | 1 << d)
 }
 
 /// Directions at a right angle or more to an arm of copper. A via, which is no

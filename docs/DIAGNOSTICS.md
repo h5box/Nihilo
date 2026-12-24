@@ -195,6 +195,11 @@ with ground. The place shown is the wire that brought them together.
 `pair` takes two signals that swing against each other, such as the two data wires of USB. A net
 is no pair with itself or with a supply, and it can be in one pair only.
 
+### E052 - No place to take a voltage
+
+`sense u.SN at shunt.B` takes two pins of different parts on the board that are connected: the one
+that measures and the one where it measures. A pin takes its voltage at one place only.
+
 ### E060 - The microcontroller cannot do this
 
 No assignment of pins and peripherals satisfies all functions at once. The message
@@ -512,6 +517,10 @@ in [FAB.md](FAB.md).
 
 Or the pads and holes of a footprint are closer to each other than `rules` or the copper
 allow. No layout can change that: ask for less, take thinner copper, or another part.
+
+Or a pad, its hole or the ring around it is narrower than the factory makes them. Land patterns
+of chips with 0.5 mm from pin to pin are often drawn with pads narrower than the 0.25 mm it asks
+for: make them wider in the package, and say there why they differ from the datasheet.
 
 ### C038 - A text that cannot be printed
 
@@ -945,6 +954,13 @@ from the head of a screw. Boards bend there, when they are broken out of the pan
 down. The capacitor cracks, nobody sees it, and later it is a short circuit. The compiler keeps
 away where it can. The distance is an estimate, and only capacitors whose model says that they
 lose capacitance under voltage are known to be ceramic.
+
+### F025 - A voltage taken at the wrong place
+
+`sense u.SN at shunt.B` says that `u.SN` measures at the pad of the shunt. Its copper reaches other
+pads on a way that does not lead over that pad, so the current of others flows through it and their
+voltage drop counts as measured. It needs a track of its own to the pad; areas of the net, ground
+included, keep away from the pin and the track.
 
 ### F030 - Dearer than the limit
 

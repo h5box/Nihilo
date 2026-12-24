@@ -238,6 +238,9 @@ fn classes(d: &Design, s: &mut String) {
             p.ohms
         ));
     }
+    for t in &d.taps {
+        lines.push(format!("{} takes its voltage at {} alone", d.pin_path(t.pin), d.pin_path(t.at)));
+    }
     if !lines.is_empty() {
         let _ = writeln!(s, "\nWhat nets ask of their copper:\n\n- {}", lines.join("\n- "));
     }

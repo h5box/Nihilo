@@ -20,19 +20,19 @@ impl Grid {
         Grid { cell, boxes: Vec::new(), cells: HashMap::new(), large: Vec::new() }
     }
 
-    /// The cells under a box, unless there are too many.
-    fn cells(&self, r: &Rect) -> Option<impl Iterator<Item = (i32, i32)> + use<>> {
+    /// The cells under a box, unless there are more than `most`.
+    fn cells(&self, r: &Rect, most: i64) -> Option<impl Iterator<Item = (i32, i32)> + use<>> {
         let at = |v: f64| (v / self.cell).floor() as i32;
         let (x, y) = (at(r.min.0)..=at(r.max.0), at(r.min.1)..=at(r.max.1));
         let steps = |from: i32, to: i32| i64::from(to) - i64::from(from) + 1;
-        let few = steps(*x.start(), *x.end()).saturating_mul(steps(*y.start(), *y.end())) <= MOST_CELLS;
+        let few = steps(*x.start(), *x.end()).saturating_mul(steps(*y.start(), *y.end())) <= most;
         few.then(|| x.flat_map(move |x| y.clone().map(move |y| (x, y))))
     }
 
     /// Adds a box and returns its number, counting from 0.
     pub fn insert(&mut self, r: Rect) -> usize {
         let id = self.boxes.len();
-        match self.cells(&r) {
+        match self.cells(&r, MOST_CELLS) {
             Some(cells) => cells.for_each(|c| self.cells.entry(c).or_default().push(id)),
             None => self.large.push(id),
         }
@@ -42,7 +42,9 @@ impl Grid {
 
     /// Numbers of the boxes that touch `r`, ascending.
     pub fn near(&self, r: &Rect) -> Vec<usize> {
-        let mut found: Vec<usize> = match self.cells(r) {
+        // To go through all boxes is quicker than to go through more cells than there are boxes.
+        let most = MOST_CELLS.min(self.boxes.len() as i64);
+        let mut found: Vec<usize> = match self.cells(r, most) {
             Some(cells) => cells.filter_map(|c| self.cells.get(&c)).flatten().chain(&self.large).copied().collect(),
             None => (0..self.boxes.len()).collect(),
         };
@@ -72,8 +74,9 @@ mod tests {
         for b in &boxes {
             g.insert(*b);
         }
-        for _ in 0..200 {
-            let q = some();
+        for i in 0..200 {
+            // Over more cells than there are boxes as well.
+            let q = some().grown(if i % 2 == 0 { 0.0 } else { 30.0 });
             let all: Vec<usize> = (0..boxes.len()).filter(|i| boxes[*i].touches(&q)).collect();
             assert_eq!(g.near(&q), all);
         }

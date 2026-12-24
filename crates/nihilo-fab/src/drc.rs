@@ -38,6 +38,7 @@ pub fn drc(d: &Design, l: &Layout) -> Diags {
     let mut faults = Faults::default();
     gaps::copper(&s, &mut faults);
     nets::check(&s, &mut faults, &mut out);
+    nets::taps(&s, &mut out);
     gaps::holes(&s, &mut faults);
     gaps::edge(&s, &mut faults);
     gaps::holes_at_the_edge(&s, &mut faults);

@@ -18,3 +18,4 @@ serde_json.workspace = true
 [dev-dependencies]
 nihilo-lang.workspace = true
 nihilo-mech.workspace = true
+nihilo-physics.workspace = true

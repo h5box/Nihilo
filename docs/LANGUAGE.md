@@ -139,12 +139,18 @@ A net may say what its copper has to stand, and two of them that they belong tog
 net MOTOR 24V amps 10A               // carries 10 A for good
 net PHASE_A amps 20A volts 30V       // a signal that reaches 30 V
 pair USB_DP USB_DM 90ohm             // laid side by side, 90 ohm between them
+sense amp.INP at shunt.A             // measures at this end of the shunt
 ```
 
 `amps` comes before `volts`. What follows for width, vias and distance is told in
 `report.md`, and docs/FAB.md has the formulas. The rule check holds the distances and says
 whether a pair is one; whether the copper is wide enough for its current is judged by the
 physics from the current of the scenarios.
+
+`sense PIN at PIN` is for whatever measures millivolts: a milliohm of copper counts like a
+milliohm of the shunt. Both pins are connected as usual, with `--`; `sense` says that the copper of
+the first goes to the pad of the second and touches nothing else of the net on the way, not even the
+ground area. A layout in which it does is refused (F025).
 
 **What can end a wire:** a net; `part.PIN`; `part.port` or `part.port.role`; a
 part with an obvious way through it (resistor, capacitor, diode, LED, switch), in
@@ -195,13 +201,6 @@ board {
 }
 ```
 
-**`heatsink`** is anything that takes heat out of a side of the board: fins, the housing, the
-structure of a machine. It states the area that touches the board and its middle, its resistance
-to the air around the device (also where the board sits in an `enclosure`), and behind `through`
-that of the pad between the two: thickness / (conductivity x area). `with 8W` adds what others heat
-it with, such as a motor in the same housing. Nothing may stand in this area on that side (P010).
-It counts for the heat only: order it and fix it yourself, with a pad that insulates.
-
 Round boards and pieces that are cut out:
 
 ```
@@ -233,6 +232,13 @@ The smallest coordinates are 0. `edge left` and its like mean the sides of the r
 Copper stays as far from a cut-out as from the edge, and no part reaches over it. A circle has its
 lower left corner where the square around it has one, and `edge bottom` is the lower side of that
 square: on a round board only a narrow part fits there, others get `at`.
+
+**`heatsink`** is anything that takes heat out of a side of the board: fins, the housing, the
+structure of a machine. It states the area that touches the board and its middle, its resistance
+to the air around the device (also where the board sits in an `enclosure`), and behind `through`
+that of the pad between the two: thickness / (conductivity x area). `with 8W` adds what others heat
+it with, such as a motor in the same housing. Nothing may stand in this area on that side (P010).
+It counts for the heat only: order it and fix it yourself, with a pad that insulates.
 
 Coordinates are millimetres from the lower left corner, y up. Each `place` gives one hint,
 and several for one part add up. Everything not placed is placed by the compiler, a display
