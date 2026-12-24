@@ -90,7 +90,7 @@ impl Factor {
         self.low + (self.high - self.low) * at
     }
     /// `eye.lux at 100`
-    fn at(&self, d: &Design, high: bool) -> String {
+    pub fn at(&self, d: &Design, high: bool) -> String {
         let value = if high { self.high } else { self.low };
         match &self.knob {
             Knob::Param { part, element, param } => {
@@ -186,6 +186,11 @@ pub fn around(d: &Design) -> Vec<Around> {
         }
     }
     all
+}
+
+/// What one good board may be in and another not, each piece like the next: how full a cell is.
+pub fn states(factors: &[Factor]) -> Vec<Factor> {
+    factors.iter().filter(|f| matches!(f.knob, Knob::Stimulus { .. })).cloned().collect()
 }
 
 /// What is not the same from one piece of a part to the next. Weather, supply and

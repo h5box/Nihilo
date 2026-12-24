@@ -181,6 +181,8 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     // The long ones, once everything else is fine.
     let d = &s.design;
     let layout = k.layout.as_ref()?;
+    // Seconds, and without it all the minutes of the attacks would lead to no package.
+    take(nihilo_lab::starts(&s.project, d, layout, &k.firmware, w), &mut k.found)?;
     let attacks = take(attacked(s, k.image.as_ref()?, &RedteamOptions::default(), w), &mut k.found)?;
     k.found.extend(redteam::findings(&attacks));
     k.attacks = Some(attacks);

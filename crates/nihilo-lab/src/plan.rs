@@ -33,6 +33,16 @@ pub use around::agrees;
 pub use limits::passes;
 pub use sheet::{Unfelt, serial_volts, sheet, to_people, tool, unfelt};
 
+/// Whether good boards start in the jig and take their firmware, in every state they may be in. Takes seconds, and
+/// without it there is no test.
+pub fn starts(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<(), Diags> {
+    w.say("a good board in the jig");
+    let mut wires = wires::wires(d, l, f, &mut Vec::new());
+    let good = Stand::new(p, d, wires.serial, f)?;
+    wires::feed(d, &good, &mut wires, &mut Vec::new())?;
+    draft::hungriest(d, &good, &spread::factors(d), &wires, f, w).map(|_| ())
+}
+
 /// Works out the test of a finished board.
 pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<TestPlan, Diags> {
     w.say("test plan: contacts and good boards");
@@ -41,8 +51,9 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
     let good = Stand::new(p, d, wires.serial, f)?;
     wires::feed(d, &good, &mut wires, &mut notes)?;
     let relay = wires::relay(p, d, f, wires.serial)?;
-    let mut all = candidates(d, &good, &wires, f, relay, &mut notes)?;
     let factors = spread::factors(d);
+    let states = draft::hungriest(d, &good, &factors, &wires, f, w)?;
+    let mut all = candidates(d, &good, &wires, f, relay, states, &mut notes)?;
     notes.extend(spread::taken_for_granted(d));
     let around = around::Surroundings::new(spread::around(&good.design), &factors);
     let (mut found, pace) = good::ranges(&good, &around, &mut all, &mut notes, w)?;
@@ -74,7 +85,7 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
                 compared.extend(range.zip(near.as_ref()).map(|(range, near)| around.compared(near, range, place, number)));
             }
         });
-        draft::spare(&good, &mut steps)?;
+        draft::spare(&good, &mut steps, states)?;
         let (around, compared) = around::used(around.all.clone(), compared);
         let draft = TestPlan { serial: wires.serial, steps, around, compared, ..TestPlan::default() };
         let Some((step, why)) = refused(&draft, &readings(&mut Bench::new(&good, &good.design, Room::USUAL)?, &draft)) else {

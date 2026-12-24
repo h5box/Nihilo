@@ -2034,7 +2034,10 @@ reads the question before listening.
 The jig does to the device what no scenario does: it feeds the supplies directly, holds the
 chip empty until it writes it, and measures. The simulated good board does not get through
 that. Most often a supply rises too slowly behind the current limit, or the chip holds its
-programming pin. The message names the step and what was read there. No plan is written,
+programming pin. The message names the step and what was read there; for a supply also the limit and
+the part that takes most of the current. The jig gives 3 A at most. It gives twice of what a good board takes in the state in
+which it takes most: a stimulus of a part on the board with `bench MIN..MAX`, such as how full its cell is,
+is tried at both ends. `fab` looks for this before the attacks. No plan is written,
 because without power or firmware nothing is tested. Any other step that a good board fails is
 left out, see Q005.
 

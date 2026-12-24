@@ -189,3 +189,31 @@ fn a_reading_that_climbs() {
     println!("{min:.3e}..{max:.3e} ohm after {after_seconds} s: {seen:.0?}");
     assert!(seen.iter().all(|r| (min..=max).contains(r)), "{min:.3e}..{max:.3e} ohm after {after_seconds} s: {seen:.0?}");
 }
+
+/// A cell that is full takes nothing, and one that is not a third of an ampere: both are on good
+/// boards, and the supply of the jig feeds both. More than twice of what they take it does not give.
+#[test]
+fn a_charger_starts_with_any_cell() {
+    let (p, d) = device("charger");
+    let l = rows(&d);
+    let plan = watched(|w| test_plan(&p, &d, &l, &[], w)).unwrap_or_else(|e| panic!("{e:?}"));
+    let power = plan.steps.iter().find(|s| matches!(s.action, TestAction::Power { .. })).unwrap();
+    let TestAction::Power { limit_amps, .. } = power.action else { unreachable!() };
+    assert!((0.5..=1.0).contains(&limit_amps), "the supply is set to {limit_amps} A");
+    let cell = d.part_by_path("cell").unwrap();
+    let stand = Stand::new(&p, &d, None, &[]).unwrap();
+    for charge in [0.3, 0.5, 1.0] {
+        let mut board = stand.design.clone();
+        let def = board.parts[cell].def;
+        board.defs[def].stimuli[0].default.value = charge;
+        let mut b = Bench::new(&stand, &board, Room::USUAL).unwrap();
+        let r = b.step(&power.action);
+        assert_eq!(r, Reading::Done, "a cell that is {charge} full");
+        if charge < 0.5 {
+            let TestAction::Power { net, volts, .. } = power.action else { unreachable!() };
+            let mut b = Bench::new(&stand, &board, Room::USUAL).unwrap();
+            let Reading::Refused(why) = b.step(&TestAction::Power { net, volts, limit_amps: 0.005 }) else { panic!("5 mA are enough") };
+            assert!(why.contains("gives 5mA") && why.contains("`chip`"), "{why}");
+        }
+    }
+}
