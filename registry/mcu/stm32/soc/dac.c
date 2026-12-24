@@ -236,6 +236,11 @@ static uint32_t dac_data(const dac *d, uint32_t reg) {
     return word;
 }
 
+/* What stands in the registers of the functions that are left out, after a reset: RM 22.7.17 to 22.7.23 */
+static uint32_t dac_unused(uint32_t reg) {
+    return reg == DAC_SHHR || reg == DAC_SHRR ? 0x00010001 : 0;
+}
+
 static uint32_t dac_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
     const dac *d = &c->dac[n];
     uint32_t value = 0, word = reg & ~3u;
@@ -271,7 +276,7 @@ static uint32_t dac_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
         case DAC_STR1:
         case DAC_STR2:
         case DAC_STMODR:
-            refuse(p, "sample and hold, and the sawtooth of the DAC");
+            value = dac_unused(word);
             break;
         default:
             no_register(p, dac_has[n].name, reg);
@@ -380,7 +385,8 @@ static void dac_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     case DAC_STR1:
     case DAC_STR2:
     case DAC_STMODR:
-        refuse(p, "sample and hold, and the sawtooth of the DAC");
+        if (value != dac_unused(reg)) /* ST's library writes back what it reads */
+            refuse(p, "sample and hold, and the sawtooth of the DAC");
         break;
     default:
         no_register(p, dac_has[n].name, reg);

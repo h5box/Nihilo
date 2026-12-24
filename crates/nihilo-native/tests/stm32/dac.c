@@ -171,6 +171,18 @@ TEST(resets) {
     shows(0, false, 0, 0);
 }
 
+/* ST's library writes registers of functions that nobody has asked for, with what stands there. */
+TEST(left_out) {
+    start();
+    for (uint32_t at = 0x40; at <= 0x60; at += 4)
+        if (at < 0x50 || at > 0x54)
+            set(DAC1 + at, get(DAC1 + at));
+    CHECK(get(DAC1 + 0x48) == 0x00010001);
+    no_fault();
+    set(DAC1 + 0x60, 1);
+    expect_fault("sawtooth");
+}
+
 int main(void) {
     RUN(values);
     RUN(signed_values);
@@ -178,5 +190,6 @@ int main(void) {
     RUN(waves);
     RUN(mistakes);
     RUN(resets);
+    RUN(left_out);
     return verdict();
 }
