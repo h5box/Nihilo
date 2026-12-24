@@ -1,6 +1,7 @@
 //! Says what to do about the usual mistakes, which clang and the linker only
 //! describe.
 
+use super::packages::Packages;
 use super::{Job, Unit, place, too_large};
 use crate::elf::Elf;
 use nihilo_ir::{Diag, Diags, Span};
@@ -47,6 +48,9 @@ fn advice(message: &str, job: &Job) -> Option<String> {
         if all.contains(name) {
             return Some("include \"hal.h\"".into());
         }
+        if let Some(header) = Packages::beside_hal(name) {
+            return Some(format!("include \"{header}\""));
+        }
         let near = similar(name, &all.into_iter().collect::<Vec<_>>());
         return Some(if near.is_empty() { "hal.h has no such thing".into() } else { format!("hal.h has {}", near.join(", ")) });
     }
@@ -64,7 +68,11 @@ fn missing_header(name: &str, job: &Job) -> String {
             format!("it belongs to package `{package}`, of which the device has no part")
         };
     }
-    let there: Vec<&str> = ["board.h", "hal.h"].into_iter().chain(job.packages.driver_headers()).collect();
+    let mut there: Vec<&str> = vec!["board.h", "hal.h"];
+    if name.starts_with("hal_") {
+        there.extend(Packages::more_headers());
+    }
+    there.extend(job.packages.driver_headers());
     format!("there are {}, and your own files relative to the one that includes them", there.join(", "))
 }
 
@@ -234,7 +242,10 @@ fn undefined(name: &str, job: &Job, units: &[Unit], objects: &[PathBuf]) -> Diag
     let help = match name {
         "main" => "one of the sources has to define `int main(void)`".to_string(),
         _ if FUNCTIONS.contains(&name) => NO_LIBRARY.into(),
-        _ if name.starts_with("hal_") => format!("hal.h declares it, but package `{}` does not have it", job.packages.chip),
+        _ if name.starts_with("hal_") => {
+            let header = Packages::beside_hal(name).unwrap_or("hal.h");
+            format!("{header} declares it, but package `{}` does not have it", job.packages.chip)
+        }
         _ if name.starts_with("__") => "clang calls it for something the processor cannot do; there is no long double, half \
                                         precision, complex or atomic type"
             .into(),
