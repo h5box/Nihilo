@@ -163,6 +163,8 @@ impl Search<'_> {
         };
         match state.place(op) {
             Some(Place::At(a)) if self.in_memory(a, bytes, reads) => None,
+            // The word that counts does not lie on the stack.
+            Some(Place::Behind(2, _)) => Some(None),
             Some(p) if reads && bytes == 4 => (self.counter != Some(p)).then_some(Some(p)),
             _ => Some(None),
         }

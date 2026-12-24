@@ -300,7 +300,7 @@ NH_RARE nh_got nh_image_load(nh_part *p, nh_cpu *c, int64_t left, uint64_t place
 static inline void put_out(nh_part *p, nh_cpu *c, uint32_t address, uint32_t how, uint32_t value) {
     c->steady = 0;
     NH_CALL(write)(p, c, address, value, (int)(how & 0xff));
-    if (c->budget > 0)
+    if (c->budget > 0 || how >> 8 == 0)
         return;
     uint64_t calm = (how >> 8 & 0xff) + (uint64_t)(how >> 16) * c->wait;
     /* Nothing is known of the word that counts, maybe since this store, which itself takes two cycles. */
@@ -606,15 +606,14 @@ static outcome step(nh_part *p, nh_cpu *c) {
 /* ----------------------------------------------------------------- running */
 
 /* Carries out at least one instruction, and goes on to the next place where
- * run() may end or where there is translated code. */
+ * run() may end or a translated block begins. */
 static void interpret(nh_part *p, nh_cpu *c) {
     for (;;) {
         outcome o = step(p, c);
         if (o == STAY)
             return;
         uint32_t there = nh_at(c->pc);
-        /* In a block, a run ends only where it would have ended if all of it were translated. */
-        if (o == GO_ON && (there == NH_INSIDE || (there & NH_WITHIN && c->budget <= 0)))
+        if (o == GO_ON && there == NH_INSIDE)
             continue;
         if (there > NH_INSIDE || c->budget <= 0 || c->asleep)
             return;

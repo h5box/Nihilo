@@ -207,6 +207,9 @@ void test_chip_write(nh_part *p, void *state, uint32_t address, uint32_t value, 
         s->shut = value & 1;
         nh_core_hides(p);
         break;
+    case REG_PIN:
+        disturb(p);
+        break;
     case REG_RESET:
         s->reset = true;
         break;

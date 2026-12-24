@@ -150,10 +150,14 @@ void trace_registers(nh_part *p, const nh_cpu *c) {
 }
 void noticed(nh_part *p) {
     if (!NH_ASK && nh_now(p) < p->calm) {
-        fprintf(stderr, "the core does something at %" PRIu64 " ps and was to be calm until %" PRIu64 "\n", nh_now(p),
-                p->calm);
+        fprintf(stderr, "the core does something before %" PRIu64 " ps and was to be calm until %" PRIu64 "\n",
+                nh_now(p), p->calm);
         exit(1);
     }
+}
+void disturb(nh_part *p) {
+    p->other = p->due = nh_now(p);
+    aim(&p->s->cpu, p->due);
 }
 void say(nh_part *p, const uint8_t *bytes, uint32_t n) {
     if (!p->quiet && !p->rehearsal)
@@ -177,9 +181,11 @@ static void other(nh_part *p) {
     p->other += next(&p->others) % (2 * NH_US);
 }
 
-/* What the core has done since the last time. */
+/* What the core has done since the last time. The stack has not grown while the core was calm. */
 static void take_stock(nh_part *p) {
     nh_cpu *c = &p->s->cpu;
+    if (c->sp_min < p->sp_min)
+        noticed(p);
     p->sp_min = c->sp_min < p->sp_min ? c->sp_min : p->sp_min;
     p->retired += (uint64_t)(int32_t)c->retired;
     c->sp_min = UINT32_MAX;
@@ -218,10 +224,10 @@ static void run(nh_part *p, int64_t piece) {
     c->retired = 0;
     p->running = true;
     nh_image.run(p, p->s);
+    take_stock(p);
     p->running = false;
     c = &p->s->cpu;
     p->ahead = -c->budget > p->ahead ? -c->budget : p->ahead;
-    take_stock(p);
     p->runs++;
 }
 
@@ -265,11 +271,11 @@ int main(int argc, char **argv) {
     }
     p.s = calloc(1, sizeof *p.s);
     p.s->cpu.asleep = 1;
+    p.others = lines + 1;
     test_chip.power(&p, p.s, true);
     if (lines) {
         p.line = 50 * NH_US;
         p.other = 30 * NH_US;
-        p.others = lines + 1;
     }
     clock_t begun = clock();
     while (!p.s->finished) {
