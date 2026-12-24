@@ -47,6 +47,99 @@ fn the_bench_is_right() {
     bench().is_right();
 }
 
+/// A cut-out is an edge: for tracks, for areas and for parts.
+#[test]
+fn copper_to_cutouts() {
+    let cut = |b: &mut Bench, y_mm: f64| {
+        b.d.board.cutouts.push(Cutout { x_mm: 20.0, y_mm, w_mm: 6.0, h_mm: 2.0, corner_mm: 1.0, rot_deg: 0.0 });
+    };
+    limit("F012", 0.5, |b, gap| cut(b, S + 0.1 + gap + 1.0));
+    limit("F012", 0.5, |b, gap| {
+        b.via(T, 20.0, T);
+        b.pour(T, Face::Bottom, vec![rect(15.0, 20.5, 25.0, 24.0)]);
+        cut(b, 24.0 + gap + 1.0);
+    });
+    let mut b = bench();
+    b.d.board.cutouts.push(Cutout { x_mm: 12.5, y_mm: 15.0, w_mm: 4.0, h_mm: 1.0, corner_mm: 0.5, rot_deg: 0.0 });
+    assert!(b.codes().contains(&"F020".to_string()), "{:?}", b.codes());
+}
+
+/// The same for an outline with a notch.
+#[test]
+fn copper_and_holes_to_an_outline() {
+    // From below a notch reaches up to `y` in the middle of the board.
+    let notch = |b: &mut Bench, y: f64| {
+        let corners = [(0.0, 0.0), (14.0, 0.0), (16.0, y), (24.0, y), (26.0, 0.0), (40.0, 0.0), (40.0, 30.0), (0.0, 30.0)];
+        b.d.board.outline = corners.map(|(x_mm, y_mm)| Corner { x_mm, y_mm, r_mm: 0.0 }).to_vec();
+    };
+    limit("F012", 0.5, |b, gap| notch(b, V - 0.1 - gap));
+    limit("F012", 0.5, |b, gap| {
+        b.via(V, 20.0, V);
+        b.pour(V, Face::Bottom, vec![rect(15.0, 6.0, 25.0, 9.5)]);
+        notch(b, 6.0 - gap);
+    });
+    limit("F012", 0.3, |b, gap| {
+        b.screw(20.0, 6.0);
+        notch(b, 6.0 - 1.1 - gap);
+    });
+}
+
+/// Volts between two nets ask for more than the rules do: by table 6-1 of IPC-2221.
+#[test]
+fn copper_by_voltage() {
+    let volts = |b: &mut Bench, net: f64, volts: f64| {
+        let id = b.net(net);
+        b.d.nets[id].class.peak_volts = Some(volts);
+    };
+    limit("F010", 0.3, |b, gap| {
+        volts(b, S, 48.0);
+        b.detour(S, G + 0.2 + gap);
+    });
+    // Both sides of ground add up: 60 V, still the same row; 160 V are more.
+    limit("F010", 0.8, |b, gap| {
+        volts(b, S, 80.0);
+        volts(b, T, -80.0);
+        b.detour(S, T - 0.2 - gap);
+    });
+    // Up to 30 V nothing changes.
+    limit("F010", 0.2, |b, gap| {
+        volts(b, S, 30.0);
+        b.detour(S, G + 0.2 + gap);
+    });
+    let mut b = bench();
+    volts(&mut b, S, 48.0);
+    b.detour(S, G + 0.2 + 0.25);
+    let found = b.is_wrong("F010");
+    assert!(found.help.as_deref().unwrap_or_default().contains("48 V between them; with `clearance 0.3mm`"), "{found:?}");
+}
+
+/// Two tracks as wide and as close as their impedance asks for are a pair.
+#[test]
+fn pairs_side_by_side() {
+    let laid = |more: f64, ohms: f64| {
+        let mut b = bench();
+        let nets = [b.net(S), b.net(T)];
+        b.d.pairs.push(NetPair { nets, ohms, origin: None });
+        let form = nihilo_geom::classes::pair_form(&b.d.board, ohms);
+        b.l.tracks.retain(|t| !nets.contains(&t.net));
+        let y = [S + 2.0 - (form.width_mm + form.gap_mm + more) / 2.0, S + 2.0 + (form.width_mm + form.gap_mm + more) / 2.0];
+        for ((net, end), y) in [(S, S), (T, T)].into_iter().zip(y) {
+            b.lay(net, Face::Top, &[(10.0, end), (11.0, y), (29.0, y), (30.0, end)]);
+        }
+        b.l.tracks.iter_mut().filter(|t| nets.contains(&t.net)).for_each(|t| t.width_mm = form.width_mm);
+        let found = b.found().0.into_iter().find(|x| x.code == "F023");
+        (found, b)
+    };
+    let (none, b) = laid(0.0, 90.0);
+    assert!(none.is_none(), "{none:?}");
+    b.is_right();
+    let (found, _) = laid(0.1, 90.0);
+    let found = found.expect("0.1 mm more between them is another impedance");
+    assert_eq!((found.severity, found.data["paired_mm"].as_f64()), (Severity::Warning, Some(0.0)), "{found:?}");
+    // No track that fits between plugs has so few.
+    assert!(laid(0.0, 20.0).0.unwrap().message.contains("cannot get 20 ohm"));
+}
+
 #[test]
 fn copper_to_copper() {
     // Track to track, to a pad without a net, to a via, to an area.

@@ -1,0 +1,10 @@
+# TI ZHCSFN9G (SBOS448), page 3
+pad,name,kind
+1,IN_P,analog
+2,IN_N,analog
+3,GND,ground
+4,VS,power-in
+5,SCL,input
+6,SDA,bidir
+7,A0,input
+8,A1,input

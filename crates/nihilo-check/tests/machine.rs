@@ -1,6 +1,7 @@
 //! What is wrong with a machine, on two boards of made-up parts and a cable between them.
 
-use nihilo_check::check_machine;
+use nihilo_check::{check_machine, numbers};
+use nihilo_ir::machine::Machine;
 use nihilo_ir::{Diag, Severity};
 use nihilo_lang::{Found, compile_machine};
 use std::path::PathBuf;
@@ -8,18 +9,22 @@ use std::path::PathBuf;
 const PARTS: &str = "package \"1.0.0\"\n\
     part Bench { class harness; pin 1 P power-out; pin 2 N ground; stimulus volts 12V 0V..30V \"supply\"; model { supply s P N volts volts } }\n\
     part Probe { class harness; pin 1 D passive; pin 2 G ground }\n\
+    part Turner { class harness; pin 1 S passive; port shaft SHAFT { shaft S } }\n\
+    part Load { class harness; pin 1 S passive; port shaft SHAFT { shaft S } }\n\
+    part Brake { class harness; pin 1 S passive; port shaft SHAFT { shaft S }; param holds number 0.05 }\n\
+    part Gears { class harness; pin 1 I passive; pin 2 O passive; port in SHAFT { shaft I }; port out SHAFT { shaft O }; param ratio number -15 }\n\
     part Lamp { class other; pin 1 D passive; pin 2 G passive\nfootprint \"L\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
     part Plug { class connector; pin 1 V passive max 3A; pin 2 D passive max 3A; pin 3 G passive max 3A; pin 4 N passive\n\
     footprint \"P\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm } }\n";
 const HUB: &str = "use a/parts\ndevice Hub {\nnet V 12V\nnet GND ground\nnet D\nharness { b: Bench\nb.P -- V\nb.N -- GND }\n\
     a: Plug\na.V -- V\na.D -- D\na.G -- GND\nc: Plug\nc.V -- V\nc.D -- D\nc.G -- GND\nl: Lamp\nl.D -- D\nl.G -- GND\nlimits { supply-current 5A }\n}\n";
-const LEAF: &str = "use a/parts\ndevice Leaf {\nnet V 12V\nnet GND ground\nnet D\nharness { b: Bench\nb.P -- V\nb.N -- GND\np: Probe\np.D -- D\np.G -- GND }\n\
+const LEAF: &str = "use a/parts\ndevice Leaf {\nnet V 12V\nnet GND ground\nnet D\nharness { b: Bench\nb.P -- V\nb.N -- GND\np: Probe\np.D -- D\np.G -- GND\nt: Turner\nt.S -- AXLE }\nnet AXLE\n\
     a: Plug\na.V -- V\na.D -- D\na.G -- GND\nc: Plug\nc.V -- V\nc.D -- D\nc.G -- GND\nl: Lamp\nl.D -- D\nl.G -- GND\nlimits { supply-current 1A }\n}\n";
 
 /// Two leaves one behind the other on a hub: nothing is wrong with it.
 const GOOD: &str = "use hub leaf\nmachine M {\n\
     link base { mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }\nlink arm { mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }\n\
-    joint turn from base to arm { hinge z; range -90deg..90deg; drive x/l.D ratio 10; safe damp; speed 60rpm; torque 1Nm }\n\
+    joint turn from base to arm { hinge z; range -90deg..90deg; drive x/t.S ratio 10; safe damp; speed 60rpm; torque 1Nm }\n\
     hub: Hub { on base }\nx: Leaf { on arm; mass 10g; without b p }\ny: Leaf { on arm; mass 10g; without b p }\n\
     cable one from hub/a to x/a { length 1000mm; section 1mm2; over turn; wire V to V; wire D to D; wire G to G }\n\
     cable two from x/c to y/a { length 1000mm; section 1mm2; wire V to V; wire D to D; wire G to G }\n}\n";
@@ -33,6 +38,14 @@ impl Drop for Dir {
 }
 
 fn found(name: &str, hub: &str, leaf: &str, machine: &str) -> Vec<Diag> {
+    found_in(name, PARTS, &[("hub", hub), ("leaf", leaf)], machine)
+}
+
+fn found_in(name: &str, parts: &str, devices: &[(&str, &str)], machine: &str) -> Vec<Diag> {
+    of_machine(name, parts, devices, machine, |m| check_machine(m).0)
+}
+
+fn of_machine<R>(name: &str, parts: &str, devices: &[(&str, &str)], machine: &str, ask: impl Fn(&Machine) -> R) -> R {
     let dir = Dir(std::env::temp_dir().join(format!("nihilo-check-machine-{name}-{}", std::process::id())));
     let write = |path: &str, text: &str| {
         let path = dir.0.join(path);
@@ -41,16 +54,16 @@ fn found(name: &str, hub: &str, leaf: &str, machine: &str) -> Vec<Diag> {
     };
     write("nihilo.toml", "[machine]\nname = \"m\"\n");
     write("hw/main.nhl", machine);
-    for (place, text) in [("hub", hub), ("leaf", leaf)] {
+    for (place, text) in devices {
         write(&format!("{place}/nihilo.toml"), &format!("[device]\nname = \"{place}\"\n"));
         write(&format!("{place}/hw/main.nhl"), text);
-        write(&format!("{place}/packages/a/parts/package.nhl"), PARTS);
+        write(&format!("{place}/packages/a/parts/package.nhl"), parts);
     }
     let Ok(Found::Machine(p)) = Found::load(&dir.0) else { panic!("this is a machine") };
     let c = compile_machine(&p);
     let of_devices: Vec<&Diag> = c.devices.iter().flat_map(|u| u.compiled.diags.0.iter().filter(|d| d.is_error())).collect();
     let m = c.machine.as_ref().unwrap_or_else(|| panic!("{:#?}\n{of_devices:#?}", c.diags.0));
-    check_machine(m).0
+    ask(m)
 }
 
 /// Codes and messages after one change of the machine.
@@ -145,4 +158,164 @@ fn bodies_and_joints() {
     assert_eq!(after("endless", "range -90deg..90deg", "endless"), ["J012! cable one goes over turn, which turns without end"]);
     let heavy = after("heavy", "machine M {\n", "machine M {\nlimits { mass 2.01kg }\n");
     assert!(matches!(&heavy[..], [one] if one.starts_with("J013! ")), "{heavy:?}");
+}
+
+/// 1 kg level at the end of 100 mm pulls with 0.98 N m, whatever the units on the arm add.
+#[test]
+fn a_drive_holds_what_hangs_on_it() {
+    let arm = "link arm { mass 1kg; inertia";
+    let far = "link arm { mass 1kg; centre 100mm 0mm 0mm; inertia";
+    let level = |torque: &str| {
+        let machine = GOOD.replace(arm, far).replace("hinge z", "hinge y").replace("torque 1Nm", torque);
+        told(found("held", HUB, LEAF, &machine))
+    };
+    assert_eq!(level("torque 0.99Nm"), [""; 0]);
+    assert_eq!(level("torque 0.97Nm"), ["J014! turn has to hold 981mNm against gravity, and its torque ends at 970mNm"]);
+    // An axis that stands upright holds nothing.
+    assert_eq!(told(found("upright", HUB, LEAF, &GOOD.replace(arm, far).replace("torque 1Nm", "torque 1mNm"))), [""; 0]);
+}
+
+/// What turns about its own axis pulls at nothing, however that axis leans: no crumbs of sines and cosines.
+#[test]
+fn a_drive_that_holds_nothing() {
+    let mid = "link mid { mass 1kg; centre 0mm 0mm 50mm; inertia 1gcm2 1gcm2 1gcm2 }\n\
+        joint lean from base to mid { hinge y; range -100deg..100deg; drive y/t.S ratio 10; safe damp; speed 60rpm; torque 9Nm }\n";
+    let machine = GOOD
+        .replace("link arm { mass 1kg; inertia", "link arm { mass 1kg; centre 0mm 0mm 20mm; inertia")
+        .replace("joint turn from base", &format!("{mid}joint turn from mid"));
+    let holds = |m: &Machine| numbers(m).holds.iter().map(|h| (h.joint.clone(), h.torque)).collect::<Vec<_>>();
+    let holds = of_machine("nothing", PARTS, &[("hub", HUB), ("leaf", LEAF)], &machine, holds);
+    // 1 kg at 50 mm and 1 kg at 20 mm.
+    assert!(holds.iter().any(|(n, t)| n == "lean" && (t - 0.07 * 9.81).abs() < 1e-6), "{holds:?}");
+    assert!(holds.iter().any(|(n, t)| n == "turn" && *t == 0.0), "{holds:?}");
+}
+
+const MORE: &str = "part Fuse { class other; param ohms resistance 20mohm; pin 1 A passive; pin 2 B passive; through A B; rating { amps 2A }; model { resistor r A B ohms ohms }\n\
+    footprint \"F\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
+    part Chip { class regulator; pin 1 IN power-in operating 3V..30V; pin 2 OUT power-out max 1.9A; pin 3 G ground\n\
+    footprint \"C\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n";
+
+/// A battery board, a hub that passes its supply on, and two leaves behind that.
+fn passed_on(name: &str, hub: &str, leaf_amps: &str, limits: &str) -> Vec<String> {
+    let parts = format!("{PARTS}{MORE}");
+    let hub = format!(
+        "use a/parts\ndevice Hub {{\nnet V 12V\nnet W 12V\nnet GND ground\nnet D\nharness {{ b: Bench\nb.P -- V\nb.N -- GND }}\n\
+        i: Plug\ni.V -- V\ni.G -- GND\na: Plug\na.V -- W\na.D -- D\na.G -- GND\nl: Lamp\nl.D -- D\nl.G -- GND\n{hub}\nlimits {{ supply-current 1mA }}\n}}\n"
+    );
+    let battery = "use a/parts\ndevice Battery {\nnet V 12V\nnet GND ground\nharness { b: Bench\nb.P -- V\nb.N -- GND }\n\
+        o: Plug\no.V -- V\no.G -- GND\nl: Lamp\nl.D -- V\nl.G -- GND\n}\n";
+    let machine = GOOD
+        .replace("machine M {\n", &format!("machine M {{\n{limits}"))
+        .replace("use hub leaf\n", "use hub leaf battery\n")
+        .replace("hub: Hub { on base }", "bat: Battery { on base }\nhub: Hub { on base; without b }")
+        .replace("\ncable one", "\ncable zero from bat/o to hub/i { length 1000mm; section 1mm2; wire V to V; wire G to G }\ncable one");
+    assert!(machine.contains("cable zero"));
+    let leaf = LEAF.replace("supply-current 1A", &format!("supply-current {leaf_amps}"));
+    told(found_in(name, &parts, &[("hub", &hub), ("leaf", &leaf), ("battery", battery)], &machine))
+}
+
+/// The contacts bear 3 A, the fuse 2 A, the chip 1.9 A.
+#[test]
+fn a_board_passes_its_supply_on() {
+    assert_eq!(passed_on("fuse", "V -- f: Fuse -- W", "0.99A", ""), [""; 0]);
+    assert_eq!(
+        passed_on("fuse-blows", "V -- f: Fuse -- W", "1.01A", ""),
+        ["J008! hub/f may have to carry 2.02A for the other units of the machine, and bears 2A"]
+    );
+    // Side by side they share.
+    assert_eq!(passed_on("fuses", "V -- f: Fuse -- W\nV -- g: Fuse -- W", "1.4A", ""), [""; 0]);
+    let chip = "c: Chip\nc.IN -- V\nc.OUT -- W\nc.G -- GND";
+    assert_eq!(passed_on("chip", chip, "0.94A", ""), [""; 0]);
+    let said = passed_on("chip-dies", chip, "0.96A", "");
+    assert_eq!(said, ["J008! hub/c may have to carry 1.92A for the other units of the machine, and bears 1.9A"]);
+    // What the chip gives has to come in, by the fuse before it and by the cable from the battery.
+    let both = "V -- f: Fuse -- X\nnet X 12V\nc: Chip\nc.IN -- X\nc.OUT -- W\nc.G -- GND";
+    let said = passed_on("both", both, "1.6A", "");
+    assert!(said.iter().any(|x| x.starts_with("J008! hub/f may have to carry 3.2A")), "{said:?}");
+    assert_eq!(said.iter().filter(|x| x.starts_with("J006!") && x.contains("behind cable zero")).count(), 2, "{said:?}");
+    assert_eq!(passed_on("nothing", "", "1A", "")[0], "J004! nothing in the machine feeds hub/W and what is joined to it");
+}
+
+/// 2 A through the metre from the battery, 2 A through the next and 1 A through the last, there and back.
+#[test]
+fn copper_costs_voltage_through_a_board() {
+    let millivolts = 2.0 * 17.24 * (2.0 + 2.0 + 1.0);
+    let said = passed_on("far", "V -- f: Fuse -- W", "1A", "limits { cable-drop 1% }\n");
+    let y = said.iter().find(|x| x.starts_with("J006! y gets ")).unwrap_or_else(|| panic!("{said:?}"));
+    let told: f64 = y["J006! y gets ".len()..].split("mV").next().unwrap().parse().unwrap();
+    assert!((told - millivolts).abs() < 0.5, "{y}");
+}
+
+/// A converter from 12 V to 5 V takes less than it gives: 2 x 3 A x 5/12, and a quarter more for its losses.
+#[test]
+fn a_converter_takes_its_share() {
+    let hub = "V -- f: Fuse -- X\nnet X 12V\nc: Chip\nc.IN -- X\nc.OUT -- U\nc.G -- GND\nnet U 5V\nU -- g: Fuse -- W";
+    let said = passed_on("converts", hub, "3A", "");
+    assert!(said.iter().any(|x| x.starts_with("J008! hub/f may have to carry 3.125A")), "{said:?}");
+    assert!(said.iter().any(|x| x.starts_with("J008! hub/g may have to carry 6A")), "{said:?}");
+}
+
+#[test]
+fn boards_that_feed_each_other_have_no_source() {
+    let relay = "use a/parts\ndevice Relay {\nnet V 12V\nnet W 12V\nnet GND ground\nc: Chip\nc.IN -- V\nc.OUT -- W\nc.G -- GND\n\
+        i: Plug\ni.V -- V\ni.G -- GND\na: Plug\na.V -- W\na.G -- GND\nlimits { supply-current 1mA }\n}\n";
+    let wires = "length 100mm; section 1mm2; wire V to V; wire G to G";
+    let machine = format!(
+        "use relay\nmachine M {{\nlink base {{ mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }}\np: Relay {{ on base }}\nq: Relay {{ on base }}\n\
+        cable there from p/a to q/i {{ {wires} }}\ncable back from q/a to p/i {{ {wires} }}\n}}\n"
+    );
+    let said = told(found_in("ring", &format!("{PARTS}{MORE}"), &[("relay", relay)], &machine));
+    assert_eq!(said, ["J004! what feeds p/V is fed by it in the end", "J004! what feeds p/W is fed by it in the end"]);
+}
+
+/// What `after` tells of a leaf with more on its shaft.
+fn on_the_shaft(name: &str, more: &str, change: &[(&str, &str)]) -> Vec<String> {
+    let leaf = LEAF.replace("t.S -- AXLE }\n", &format!("t.S -- AXLE\n{more} }}\n"));
+    let machine = change.iter().fold(GOOD.to_string(), |text, (old, new)| {
+        assert!(text.contains(old), "{old}");
+        text.replace(old, new)
+    });
+    told(found(name, HUB, &leaf, &machine))
+}
+
+#[test]
+fn a_brake_is_a_part_that_holds() {
+    let brake = ("safe damp", "safe brake");
+    let none = "J016! joint turn is to brake without supply, and nothing on x/t.S does";
+    assert_eq!(on_the_shaft("no-brake", "", &[brake]), [none]);
+    assert_eq!(on_the_shaft("brake", "k: Brake\nk.S -- AXLE", &[brake]), [""; 0]);
+    assert_eq!(
+        on_the_shaft("brake-gone", "k: Brake\nk.S -- AXLE", &[brake, ("mass 10g; without b p }\ny", "mass 10g; without b p k }\ny")]),
+        [none]
+    );
+
+    // 1 kg 100 mm beside the axis are 0.981 Nm; the brake holds 0.05 Nm times the ratio.
+    let heavy = [brake, ("hinge z", "hinge y"), ("link arm { mass 1kg;", "link arm { mass 1kg; centre 100mm 0mm 0mm;")];
+    let weak = on_the_shaft("weak-brake", "k: Brake\nk.S -- AXLE", &heavy);
+    assert_eq!(weak, ["J016! without supply turn has to hold 981mNm against gravity, and its brake holds 500mNm"]);
+    let more = [&heavy[..], &[("ratio 10", "ratio -20"), ("torque 1Nm", "torque 2Nm")]].concat();
+    assert_eq!(on_the_shaft("more-turns", "k: Brake\nk.S -- AXLE", &more), [""; 0]);
+    // Before a gear of 15:1 it holds 0.75 Nm behind it.
+    let geared = "net SLOW\ng: Gears\ng.I -- AXLE\ng.O -- SLOW\nk: Brake\nk.S -- AXLE\ns: Turner\ns.S -- SLOW";
+    let slow = [&heavy[..], &[("x/t.S ratio 10", "x/s.S"), ("torque 1Nm", "torque 2Nm")]].concat();
+    let said = on_the_shaft("behind-a-gear", geared, &slow);
+    assert_eq!(said, ["J016! without supply turn has to hold 981mNm against gravity, and its brake holds 750mNm"]);
+}
+
+#[test]
+fn what_the_bench_left_on_a_shaft() {
+    let load = "l2: Load\nl2.S -- AXLE";
+    assert_eq!(on_the_shaft("load", load, &[]), ["J007 x/l2 is still on x/t.S, which moves joint turn now"]);
+    assert_eq!(on_the_shaft("load-gone", load, &[("mass 10g; without b p }\ny", "mass 10g; without b p l2 }\ny")]), [""; 0]);
+}
+
+#[test]
+fn one_gear_said_twice() {
+    let gears = "net SLOW\ng: Gears\ng.I -- AXLE\ng.O -- SLOW";
+    assert_eq!(
+        on_the_shaft("twice", gears, &[("x/t.S ratio 10", "x/g.O ratio 15")]),
+        ["J017 between the motor and joint turn are two gears: x/g with 15:1 and the `drive` with 15:1, together 225:1"]
+    );
+    assert_eq!(on_the_shaft("once", gears, &[("x/t.S ratio 10", "x/g.O")]), [""; 0]);
+    assert_eq!(on_the_shaft("idle", gears, &[]), ["J007 x/g is still on x/t.S, which moves joint turn now"]);
 }

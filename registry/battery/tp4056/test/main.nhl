@@ -1,0 +1,105 @@
+// One cell at the charger, 1100 V / 1.1 kohm = 1 A.
+use passive
+use battery/tp4056
+use bench/cell
+use bench/eye
+use world/bench-supply
+use world/bench-load
+
+device TestTp4056 {
+    net VIN 5V
+    net BAT
+    net CHRG
+    net STDBY
+    net TEMP
+    net PROG
+    net WARM
+    net GND ground
+    d: Tp4056
+    d.VCC -- VIN -- cin: Cap(10uF) -- GND
+    d.GND -- GND
+    d.EP -- GND
+    d.CE -- VIN
+    d.BAT -- BAT -- cbat: Cap(10uF) -- GND
+    d.PROG -- PROG -- set: Res(1k) -- more: Res(100) -- GND
+    VIN -- r1: Res(10k) -- CHRG -- d.CHRG
+    VIN -- r2: Res(10k) -- STDBY -- d.STDBY
+    d.TEMP -- TEMP -- r3: Res(10k) -- GND
+    VIN -- r4: Res(6.8k) -- TEMP
+    // Shorts the lower part of the thermistor.
+    TEMP -- r5: Res(1k) -- WARM
+    harness {
+        eye: BenchEye
+        eye.A -- CHRG
+        warm: BenchLoad
+        warm.P -- WARM
+        warm.N -- GND
+        bench: BenchSupply
+        bench.P -- VIN
+        bench.N -- GND
+        cell: BenchCell
+        cell.P -- BAT
+        cell.N -- GND
+    }
+}
+
+// 13 % into an empty cell, 1 A into a good one. At 3.2 V 1.7 W at 85 C/W would be too warm: 0.8 A.
+// Behind 0.1 ohm and the charger's own 24 mohm a cell of 4.15 V takes 0.4 A.
+scenario charges for 700ms {
+    set cell.volts 2.5V
+    expect volts PROG 0.125V..0.135V from 50ms to 90ms
+    expect current d 125mA..135mA from 50ms to 90ms
+    at 100ms set cell.volts 3.7V
+    expect volts PROG 0.99V..1.01V from 120ms to 190ms
+    expect current d 0.99A..1.01A from 120ms to 190ms
+    at 200ms set cell.volts 3.2V
+    expect current d 0.8A..0.84A from 220ms to 290ms
+    at 300ms set cell.volts 4.15V
+    expect current d 0.39A..0.42A from 320ms to 390ms
+    expect volts BAT 4.185V..4.195V from 320ms to 390ms
+    expect volts CHRG ..0.1V from 10ms to 390ms
+    expect volts STDBY 4.9V.. from 10ms to 390ms
+    // Full; and again when 0.15 V are lost.
+    at 400ms set cell.volts 4.195V
+    expect current d ..1mA from 420ms to 490ms
+    expect volts CHRG 4.9V.. from 420ms to 490ms
+    expect volts STDBY ..0.1V from 420ms to 490ms
+    at 500ms set cell.volts 4.1V
+    expect current d ..1mA from 520ms to 590ms
+    at 600ms set cell.volts 4.0V
+    expect volts CHRG ..0.1V from 620ms
+}
+
+// The input comes slowly, sags, and goes: nothing flows back out of the cell.
+scenario supply for 500ms {
+    set bench.volts 0V
+    at 10ms set bench.volts 5V over 100ms
+    expect volts PROG ..15mV to 70ms
+    expect volts PROG 0.99V..1.01V from 130ms to 190ms
+    at 200ms set bench.volts 3.72V
+    expect volts PROG ..15mV from 210ms to 290ms
+    at 300ms set bench.volts 5V
+    expect volts PROG 0.99V..1.01V from 320ms to 390ms
+    at 400ms set bench.volts 0V
+    expect volts VIN ..0.1V from 450ms
+    expect volts BAT 3.69V..3.71V from 450ms
+}
+
+// The divider at TEMP: 10 kohm are fit, 2 kohm too warm.
+scenario hot for 300ms {
+    at 100ms set warm.shorted 1
+    expect volts CHRG ..0.1V from 10ms to 90ms
+    expect volts CHRG 4.9V.. from 110ms to 190ms
+    expect volts STDBY 4.9V.. from 110ms to 190ms
+    expect current d ..1mA from 110ms to 190ms
+    at 200ms set warm.shorted 0
+    expect volts CHRG ..0.1V from 210ms
+}
+
+// Without a cell CHRG flickers. 10 uF lose 0.15 V to the 2.5 uA of BAT in 0.6 s; the maker says a period
+// of 1 to 4 s, which its smallest leakage would make.
+scenario empty for 9s {
+    set cell.there 0
+    expect volts BAT 4V..4.25V from 1s
+    expect pulses CHRG 8..14 from 1s to 9s
+}

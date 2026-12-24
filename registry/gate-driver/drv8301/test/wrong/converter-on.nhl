@@ -1,0 +1,26 @@
+// S002
+// The buck converter in the chip is not in the model, and a device that starts it is told so.
+use rig
+use world/bench-supply
+
+device ConverterOn {
+    net VBUS 24V
+    net V3V3 3.3V
+    net GND ground
+    alone: Alone
+    alone.vbus -- VBUS
+    alone.v3v3 -- V3V3
+    alone.gnd -- GND
+    alone.buck -- V3V3
+    harness {
+        logic: BenchSupply
+        logic.P -- V3V3
+        logic.N -- GND
+    }
+    board { size 60mm x 60mm; test-points none }
+}
+
+scenario on for 2ms {
+    set logic.volts 3.3V
+    at 0ms set alone.bench.volts 24V over 500us
+}

@@ -1,0 +1,106 @@
+// A capacitor that charges reaches half of its supply after ln 2 times R C. Four comparators make a bar of
+// a voltage, and one with feedback changes its mind at two voltages.
+use passive
+use analog/comparator
+use world/bench-supply
+
+device ComparatorTest {
+    net V5 5V
+    net V12 12V
+    net GND ground
+    net STEP
+    net HALF
+    net LATE
+    net LOW12
+    net IN
+    net BACK
+
+    a: Lm393
+    a.VCC -- V12
+    a.GND -- GND
+    V5 -- r1: Res(10k) -- HALF -- r2: Res(10k) -- GND
+    STEP -- rc: Res(10k) -- a.INAP -- cc: Cap(10nF) -- GND
+    a.INAN -- HALF
+    a.OUTA -- LATE -- ra: Res(4.7k) -- V5
+    // The other half looks at 12 V: high while 10 of 32 parts of it are above 2.5 V.
+    V12 -- r3: Res(22k) -- a.INBP -- r4: Res(10k) -- GND
+    a.INBN -- HALF
+    a.OUTB -- LOW12 -- rb: Res(4.7k) -- V5
+
+    bar: Lm339
+    bar.VCC -- V5
+    bar.GND -- GND
+    V5 -- b5: Res(1k) -- b6: Res(1k) -- bar.IN4N -- b4: Res(1k) -- bar.IN3N -- b3: Res(1k) -- bar.IN2N -- b2: Res(1k) -- bar.IN1N -- b1: Res(1k) -- GND
+    IN -- bar.IN1P
+    IN -- bar.IN2P
+    IN -- bar.IN3P
+    IN -- bar.IN4P
+    bar.OUT1 -- B1 -- o1: Res(10k) -- V5
+    bar.OUT2 -- B2 -- o2: Res(10k) -- V5
+    bar.OUT3 -- B3 -- o3: Res(10k) -- V5
+    bar.OUT4 -- B4 -- o4: Res(10k) -- V5
+    net B1
+    net B2
+    net B3
+    net B4
+
+    // Upper threshold 2.5 V * 11/10 and lower one 2.5 V * 11/10 - 5 V / 10, but for the 2.2 kohm at the output.
+    h: Lmv331
+    h.VCC -- V5
+    h.GND -- GND
+    h.IN1N -- HALF
+    IN -- hi: Res(10k) -- h.IN1P -- hf: Res(100k) -- BACK
+    h.OUT1 -- BACK -- ho: Res(2.2k) -- V5
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+        step: BenchSupply
+        step.P -- STEP
+        step.N -- GND
+        in: BenchSupply
+        in.P -- IN
+        in.N -- GND
+    }
+}
+
+// 100 us * ln(3.3 / (3.3 - 2.5)) = 141.7 us and the delay of up to 1.3 us.
+scenario charge for 4ms {
+    at 0s { set s5.volts 5V; set s12.volts 12V; set step.volts 0V; set in.volts 0V }
+    at 2ms set step.volts 3.3V
+    expect volts LATE 0V..0.2V from 1ms to 2.14ms
+    expect volts LATE 4.9V..5V from 2.155ms to 4ms
+    expect volts LOW12 4.9V..5V from 1ms to 3ms
+    at 3ms set s12.volts 6V
+    expect volts LOW12 0V..0.2V from 3.5ms to 4ms
+}
+
+// 0.83 V for each step of the bar.
+scenario bar for 6ms {
+    at 0s { set s5.volts 5V; set s12.volts 12V; set step.volts 0V; set in.volts 0.5V }
+    expect volts B1 0V..0.2V from 1ms to 2ms
+    at 2ms set in.volts 1.2V
+    expect volts B1 4.9V..5V from 2.2ms to 6ms
+    expect volts B2 0V..0.2V from 2.2ms to 3ms
+    at 3ms set in.volts 2.9V
+    expect volts B3 4.9V..5V from 3.2ms to 4ms
+    expect volts B4 0V..0.2V from 1ms to 4ms
+    at 4ms set in.volts 3.6V
+    expect volts B4 4.9V..5V from 4.2ms to 6ms
+}
+
+// Up at 2.75 V; down at (2.5 V * 110 - 4.98 V * 10) / 100 = 2.25 V.
+scenario twice for 7ms {
+    at 0s { set s5.volts 5V; set s12.volts 12V; set step.volts 0V; set in.volts 0V }
+    at 0.5ms set in.volts 2.7V
+    expect volts BACK 0V..0.2V from 1ms to 2ms
+    at 2ms set in.volts 2.8V
+    expect volts BACK 4.8V..5V from 2.1ms to 5ms
+    at 3ms set in.volts 2.3V
+    at 5ms set in.volts 2.2V
+    expect volts BACK 0V..0.2V from 5.1ms to 7ms
+}

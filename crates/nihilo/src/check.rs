@@ -2,7 +2,7 @@
 
 use crate::{Context, Done, Outcome, solids};
 use nihilo_ir::*;
-use nihilo_lang::{Compiled, Found, MachineProject, Project, compile, compile_machine};
+use nihilo_lang::{Compiled, CompiledMachine, Found, MachineProject, Project, compile, compile_machine};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
 
@@ -78,29 +78,8 @@ impl Check {
 
     /// Each device once, as if it were alone, and then what they are together.
     fn machine(&self, project: &MachineProject) -> Done {
-        let mut c = compile_machine(project);
-        let mut diags = Diags::default();
-        for used in &mut c.devices {
-            let mut found = std::mem::take(&mut used.compiled.diags);
-            if let Some(d) = &used.compiled.design {
-                found.extend(nihilo_check::check(d));
-            }
-            found.0.retain(|x| x.severity > Severity::Note || !x.code.starts_with('I'));
-            if used.compiled.design.is_some() && !found.has_errors() && used.project.lock != used.compiled.lock {
-                if self.locked {
-                    let text = format!("{}/{} is out of date", used.place, nihilo_lang::LOCK_FILE);
-                    diags.push(Diag::error("E013", text).help("run `nihilo check` without --locked and commit the file"));
-                } else {
-                    used.project.lock = used.compiled.lock.clone();
-                    save_lock(&used.project)?;
-                }
-            }
-            diags.extend(used.told(&found));
-            c.sources.extend(used.sources());
-        }
-        diags.extend(c.diags);
+        let (c, diags) = checked_machine(project, self.locked)?;
         let Some(m) = &c.machine else { return Ok(Outcome { diags, sources: c.sources, ..Outcome::default() }) };
-        diags.extend(nihilo_check::check_machine(m));
         let mut result = json!({
             "machine": m.name,
             "version": m.version,
@@ -110,7 +89,17 @@ impl Check {
             "cables": m.cables.iter().map(|c| &c.name).collect::<Vec<_>>(),
             "mass_kg": (0..m.links.len()).map(|l| m.mass(l).kg).sum::<f64>(),
         });
+        let numbers = nihilo_check::numbers(m);
+        result["feeds"] =
+            (numbers.feeds.iter()).map(|f| json!({ "from": f.from, "amps": f.amps, "units": f.units, "silent": f.silent })).collect();
+        result["holds"] = numbers
+            .holds
+            .iter()
+            .map(|h| json!({ "joint": h.joint, "torque": h.torque, "most": h.most, "unit": h.unit.symbol() }))
+            .collect();
+        result["buses"] = numbers.buses.iter().map(|b| json!({ "name": b.name, "share": b.share, "most": b.most })).collect();
         let mut text = machine_summary(m);
+        text.push_str(&told(&numbers));
         if self.netlist {
             let devices = m.designs.iter().zip(&m.places);
             result["netlist"] =
@@ -121,6 +110,36 @@ impl Check {
         }
         Ok(Outcome { diags, sources: c.sources, text, result, ..Outcome::default() })
     }
+}
+
+/// Each device as if it were alone, and then what they are together. Brings the lock files up to
+/// date, or with `locked` says which are not.
+pub fn checked_machine(project: &MachineProject, locked: bool) -> Result<(CompiledMachine, Diags), Diags> {
+    let mut c = compile_machine(project);
+    let mut diags = Diags::default();
+    for used in &mut c.devices {
+        let mut found = std::mem::take(&mut used.compiled.diags);
+        if let Some(d) = &used.compiled.design {
+            found.extend(nihilo_check::check(d));
+        }
+        found.0.retain(|x| x.severity > Severity::Note || !x.code.starts_with('I'));
+        if used.compiled.design.is_some() && !found.has_errors() && used.project.lock != used.compiled.lock {
+            if locked {
+                let text = format!("{}/{} is out of date", used.place, nihilo_lang::LOCK_FILE);
+                diags.push(Diag::error("E013", text).help("run `nihilo check` without --locked and commit the file"));
+            } else {
+                used.project.lock = used.compiled.lock.clone();
+                save_lock(&used.project)?;
+            }
+        }
+        diags.extend(used.told(&found));
+        c.sources.extend(used.sources());
+    }
+    diags.extend(std::mem::take(&mut c.diags));
+    if let Some(m) = &c.machine {
+        diags.extend(nihilo_check::check_machine(m));
+    }
+    Ok((c, diags))
 }
 
 /// `arm6 0.1.0: 8 units of 3 devices, 7 links, 6 joints, 7 cables, 4.2 kg`
@@ -135,6 +154,35 @@ fn machine_summary(m: &nihilo_ir::machine::Machine) -> String {
     for u in m.units.iter() {
         let on = u.mount.as_ref().map(|(l, _)| format!(" on {}", m.links[*l].name)).unwrap_or_default();
         let _ = writeln!(s, "  {}: {}{on}", u.name, m.places[u.design]);
+    }
+    s
+}
+
+/// What the parts of a machine ask of each other, and what they bear.
+fn told(n: &nihilo_check::Numbers) -> String {
+    let mut s = String::new();
+    for f in &n.feeds {
+        let _ = write!(s, "  {} gives at most {} to {}", f.from, format_si(f.amps, Unit::Ampere), f.units.join(", "));
+        let _ = match f.silent.is_empty() {
+            true => writeln!(s),
+            false => writeln!(s, ", not counting {}", f.silent.join(", ")),
+        };
+    }
+    for h in &n.holds {
+        let _ = write!(s, "  {} has to hold {} in its hardest pose", h.joint, format_si(h.torque, h.unit));
+        let _ = match h.most {
+            Some(most) => writeln!(s, " and may {}", format_si(most, h.unit)),
+            None => writeln!(s),
+        };
+    }
+    for b in &n.buses {
+        let _ = writeln!(
+            s,
+            "  bus {} is taken {} of the time, {} allowed",
+            b.name,
+            format_si(b.share, Unit::Percent),
+            format_si(b.most, Unit::Percent)
+        );
     }
     s
 }

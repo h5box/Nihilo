@@ -1,0 +1,30 @@
+// S003
+// 88 V are fine for the transistors of a DRV8353S and for VDRAIN; its own supply bears 80 V.
+use rig
+use world/bench-supply
+
+device DriverOnTheMotorSupply {
+    net VBUS 60V
+    net V12 12V
+    net V3V3 3.3V
+    net GND ground
+    net FAULT
+    stage: Stage100
+    stage.vbus -- VBUS
+    stage.vm -- V12
+    stage.v3v3 -- V3V3
+    stage.gnd -- GND
+    stage.fault -- FAULT
+    harness {
+        logic: BenchSupply
+        logic.P -- V3V3
+        logic.N -- GND
+    }
+    board { size 80mm x 60mm; test-points none }
+}
+
+scenario too-much for 2ms {
+    set logic.volts 3.3V
+    at 0ms set stage.bench.volts 88V over 500us
+    at 0ms set stage.own.volts 88V over 500us
+}

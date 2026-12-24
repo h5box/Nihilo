@@ -177,22 +177,22 @@ pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> 
 }
 
 /// The layout of the device, unless it was made before.
-pub fn laid_out(s: &Sound, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, Diags> {
-    let store = Kept::new(&s.project, "layout");
+pub fn laid_out(p: &Project, design: &Design, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, Diags> {
+    let store = Kept::new(p, "layout");
     let d = Design {
         scenarios: Vec::new(),
         notes: Vec::new(),
         search: SearchSpace::default(),
         firmware: Vec::new(),
         limits: Limits::default(),
-        ..s.design.clone()
+        ..design.clone()
     };
     let name = kept::name(&[&kept::device(&d), &format!("{o:?}")]);
     if let Some(l) = store.get(&name) {
         return Ok(l);
     }
     w.say("placing and routing the board");
-    let l = nihilo_fab::layout(&s.design, o)?;
+    let l = nihilo_fab::layout(design, o)?;
     store.put(&name, &l);
     Ok(l)
 }
@@ -224,13 +224,13 @@ pub fn by_name(what: &str, wanted: &[String], there: &[&str]) -> Result<Vec<usiz
 
 /// Commands that replace a directory take turns: the MCP server runs them side by side,
 /// and nothing keeps people from starting two. It ends with the value.
-pub fn turn(p: &Project) -> (MutexGuard<'static, ()>, Option<File>) {
+pub fn turn(build: &Path) -> (MutexGuard<'static, ()>, Option<File>) {
     static TURN: Mutex<()> = Mutex::new(());
     let ours = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     // Where files cannot be locked there is no turn among programs.
     let open = || {
-        std::fs::create_dir_all(p.build_dir()).ok()?;
-        let file = File::create(p.build_dir().join("turn")).ok()?;
+        std::fs::create_dir_all(build).ok()?;
+        let file = File::create(build.join("turn")).ok()?;
         file.lock().ok().map(|()| file)
     };
     (ours, open())
@@ -238,9 +238,9 @@ pub fn turn(p: &Project) -> (MutexGuard<'static, ()>, Option<File>) {
 
 /// Writes generated files below `dir`, which is emptied first so that nothing
 /// old is taken for new. Returns their paths relative to the project.
-pub fn write_all(project: &Project, dir: &str, files: &[(String, Vec<u8>)]) -> Result<Vec<PathBuf>, Diags> {
-    let _turn = turn(project);
-    let root = project.build_dir().join(dir);
+pub fn write_all(build: &Path, dir: &str, files: &[(String, Vec<u8>)]) -> Result<Vec<PathBuf>, Diags> {
+    let _turn = turn(build);
+    let root = build.join(dir);
     let failed = |path: &Path, e: std::io::Error| Diags::from(Diag::error("T001", format!("cannot write {}: {e}", path.display())));
     if root.exists() {
         std::fs::remove_dir_all(&root).map_err(|e| failed(&root, e))?;
@@ -250,7 +250,7 @@ pub fn write_all(project: &Project, dir: &str, files: &[(String, Vec<u8>)]) -> R
         let path = root.join(name);
         let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, bytes));
         made.map_err(|e| failed(&path, e))?;
-        out.push(path.strip_prefix(&project.root).unwrap_or(&path).to_path_buf());
+        out.push(path.strip_prefix(build.parent().unwrap_or(build)).unwrap_or(&path).to_path_buf());
     }
     Ok(out)
 }
@@ -267,7 +267,7 @@ mod tests {
             std::fs::write(root.join(name), text).unwrap();
         }
         let p = Project::load(&root).unwrap();
-        let ours = turn(&p);
+        let ours = turn(&p.build_dir());
         let another = File::open(p.build_dir().join("turn")).unwrap();
         assert!(another.try_lock().is_err());
         drop(ours);

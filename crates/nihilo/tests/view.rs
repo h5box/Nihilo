@@ -124,6 +124,42 @@ fn tables_are_those_of_the_reports() {
     browse("tables", &dir, &json!({ "page": whole(&dir), "wanted": expected::tables(&WHOLE.0) }));
 }
 
+/// The lever of the examples, from its source to the films of both scenarios.
+#[test]
+fn a_machine_moves() {
+    let dir = Dir::new("machine");
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever");
+    for file in [
+        "nihilo.toml",
+        "hw/main.nhl",
+        "hub/nihilo.toml",
+        "hub/hw/main.nhl",
+        "hub/fw/main.c",
+        "tip/nihilo.toml",
+        "tip/hw/main.nhl",
+        "tip/fw/main.c",
+    ] {
+        dir.write(file, &std::fs::read_to_string(source.join(file)).unwrap());
+    }
+    // Names of people in a page are text and nothing else.
+    let hardware = std::fs::read_to_string(source.join("hw/main.nhl")).unwrap();
+    let brief = "A lever that says when somebody touches its tip";
+    assert!(hardware.contains(brief) && hardware.contains("    expect rest by 2.8s\n"));
+    let hardware = hardware.replace(brief, "<b>{{data}}</b></script>");
+    dir.write("hw/main.nhl", &hardware.replace("    expect rest by 2.8s\n", "    expect temperature tip/mcu 0C..90C\n"));
+    let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).args(["--json", "view"]).current_dir(&dir.0).output().unwrap();
+    let said: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!((said["ok"].as_bool(), said["result"]["package"].as_bool()), (Some(true), Some(false)), "{said:#}");
+    let page = dir.0.join("build/view.html");
+    let films = data(&std::fs::read_to_string(&page).unwrap());
+    assert_eq!(films.as_array().unwrap().len(), 2);
+    // Both links, and the board of its unit on each.
+    let solids: Vec<&str> = films[1]["links"].as_array().unwrap().iter().filter_map(|l| l["solids"][1]["name"].as_str()).collect();
+    assert_eq!(solids, ["hub", "tip"]);
+    let says = ["<b>{{data}}</b></script>", "tip 7 touched", "temperature tip/mcu 0C..90C", "NUMBER=7"];
+    browse("machine", &dir, &json!({ "page": page, "says": says, "ends": [0.0, 60.0] }));
+}
+
 /// A lamp has no case, no program, and little that one could do to it.
 #[test]
 fn sentences_fit_a_small_device() {

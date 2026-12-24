@@ -1,0 +1,8 @@
+# PUOLOP DW01A Rev B 2016-4-12, page 2; the circuit on page 3 leaves TD open, so it is no plain input
+pad,name,kind
+1,OD,output
+2,VM,analog
+3,OC,output
+4,TD,analog
+5,VCC,power-in
+6,GND,ground

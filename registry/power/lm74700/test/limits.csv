@@ -1,0 +1,17 @@
+# LM74700-Q1, ZHCSHV4G, December 2020
+# EN row is for ANODE > 0 V; for ANODE <= 0 V it is ANODE to ANODE+65V.
+# The recommended range of ANODE is -60 V to 60 V; the characteristics (page 6) say operating input voltage 4 V to 60 V. theta-JA is that of DBV.
+# Limits that hang on another pin, or that the package has no word for:
+# Lm74700 absolute GATE: ANODE-0.3V to ANODE+15V, page 5
+# Lm74700 absolute VCAP: ANODE-0.3V to ANODE+15V, page 5
+# Lm74700 absolute CATHODE: ANODE-5V to ANODE+75V, page 5
+# Lm74700 operating EN: -60V to 60V, page 5
+# Lm74700 operating CATHODE:  to 60V, page 5
+part,what,pin,low,high,page
+Lm74700,absolute,ANODE,-65V,65V,5
+Lm74700,absolute,EN,-65V,65V,5
+Lm74700,operating,ANODE,4V,60V,6
+Lm74700,theta-ja,,,189.8C/W,6
+Lm74700,junction,,-40C,150C,5
+Lm74700,ambient,,-40C,125C,1
+Lm74700,esd-hbm,,,2kV,5

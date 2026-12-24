@@ -1,0 +1,14 @@
+# Texas Instruments TMP117, SNOSD82D, June 2018, revised September 2022; DRV package (WSON-6)
+part,what,pin,low,high,page
+Tmp117,absolute,VDD,-0.3V,6V,5
+Tmp117,absolute,SCL,-0.3V,6V,5
+Tmp117,absolute,SDA,-0.3V,6V,5
+Tmp117,absolute,ALERT,-0.3V,6V,5
+Tmp117,absolute,ADD0,-0.3V,6V,5
+Tmp117,operating,VDD,1.8V,5.5V,5
+Tmp117,max,SDA,,3mA,6
+Tmp117,max,ALERT,,3mA,6
+Tmp117,theta-ja,,,70.7C/W,5
+Tmp117,junction,,,155C,5
+Tmp117,ambient,,-55C,150C,5
+Tmp117,esd-hbm,,,2kV,5

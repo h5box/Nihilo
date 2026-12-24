@@ -1,7 +1,7 @@
 //! Many jobs, few processors.
 
 use nihilo_ir::*;
-use nihilo_native::{Image, RunOptions, Seconds, Session, SessionOptions};
+use nihilo_native::{At, Image, Moves, RunOptions, Session, SessionOptions, run_while};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
@@ -9,8 +9,6 @@ use std::time::{Duration, Instant};
 
 /// Nobody waits longer than this without a word.
 const PATIENCE: Duration = Duration::from_secs(5);
-/// Simulated seconds after which a run looks whether anybody still waits for it.
-const STRIDE: f64 = 0.25;
 
 /// The line to whoever waits for a long command.
 pub struct Watch<'a> {
@@ -169,39 +167,49 @@ pub fn play(
     o: &RunOptions,
     w: &mut Watch,
 ) -> Result<Vec<Result<SimReport, Diag>>, Diags> {
+    let long: Vec<_> = scenarios.iter().map(|sc| (sc.name.as_str(), sc.duration)).collect();
+    let run = |i: usize, at: At| {
+        let sc = scenarios[i];
+        let mut s = Session::start(image, d, &SessionOptions { fidelity, nodes: sc.nodes, chain: sc.chain })?;
+        run_while(&mut s, d, sc, o, &Moves::default(), at)
+    };
+    side_by_side(&long, run, |r| if r.passed { "passed" } else { "failed" }, w)
+}
+
+/// Runs scenarios, each with its name and its seconds, side by side: `run` one by its number, and tell
+/// where it is. Says what became of each and how far the others are, and ends all when nobody waits.
+pub fn side_by_side<R: Send>(
+    scenarios: &[(&str, f64)],
+    run: impl Fn(usize, At) -> Result<R, Diag> + Sync,
+    verdict: impl Fn(&R) -> &'static str,
+    w: &mut Watch,
+) -> Result<Vec<Result<R, Diag>>, Diags> {
     // Where each one is, in simulated milliseconds.
     let reached: Vec<AtomicU64> = scenarios.iter().map(|_| AtomicU64::new(0)).collect();
     let cancel = w.cancel;
-    let run = |i: &usize| {
-        let sc = scenarios[*i];
-        let mut s = Session::start(image, d, &SessionOptions { fidelity, nodes: sc.nodes, chain: sc.chain })?;
-        s.begin(d, sc, o)?;
-        let (start, mut seconds) = (s.now(), Seconds::default());
-        let strides = (sc.duration / STRIDE).ceil().max(1.0) as u64;
-        for n in 1..=strides {
-            if cancel.load(Ordering::Relaxed) {
-                return Err(interrupted());
-            }
-            seconds.run_until(&mut s, start, if n == strides { sc.duration } else { n as f64 * STRIDE })?;
-            reached[*i].store(((s.now() - start) * 1000.0) as u64, Ordering::Relaxed);
-        }
-        let mut r = s.finish()?;
-        seconds.note(&mut r);
-        Ok(r)
+    let one = |i: &usize| {
+        run(*i, &|seconds| {
+            reached[*i].store((seconds * 1000.0) as u64, Ordering::Relaxed);
+            if cancel.load(Ordering::Relaxed) { Err(interrupted()) } else { Ok(()) }
+        })
+        .map(|r| (*i, r))
     };
-    let news = |done, r: &Result<SimReport, Diag>| {
-        let r = r.as_ref().ok()?;
-        let verdict = if r.passed { "passed" } else { "failed" };
-        Some(format!("{done}/{}: {} {verdict}", scenarios.len(), r.scenario))
+    let news = |done, r: &Result<(usize, R), Diag>| {
+        let (i, r) = r.as_ref().ok()?;
+        // It is over, and no longer under way.
+        reached[*i].store(0, Ordering::Relaxed);
+        Some(format!("{done}/{}: {} {}", scenarios.len(), scenarios[*i].0, verdict(r)))
     };
     let under_way = || {
         let all = scenarios.iter().zip(&reached).map(|(sc, at)| (sc, at.load(Ordering::Relaxed) as f64 / 1000.0));
-        let some = all.filter(|(sc, at)| *at > 0.0 && *at < sc.duration - 0.001);
-        let words: Vec<String> = some.map(|(sc, at)| format!("{} {at:.0} of {:.0} s", sc.name, sc.duration)).collect();
+        let words: Vec<String> = all.filter(|(_, at)| *at > 0.0).map(|((name, of), at)| format!("{name} {at:.1} of {of:.1} s")).collect();
         (!words.is_empty()).then(|| words.join(", "))
     };
-    let done = w.each_meanwhile(&(0..scenarios.len()).collect::<Vec<_>>(), run, news, PATIENCE, under_way)?;
-    if cancel.load(Ordering::Relaxed) { Err(interrupted().into()) } else { Ok(done) }
+    let done = w.each_meanwhile(&(0..scenarios.len()).collect::<Vec<_>>(), one, news, PATIENCE, under_way)?;
+    if cancel.load(Ordering::Relaxed) {
+        return Err(interrupted().into());
+    }
+    Ok(done.into_iter().map(|r| r.map(|(_, r)| r)).collect())
 }
 
 #[cfg(test)]

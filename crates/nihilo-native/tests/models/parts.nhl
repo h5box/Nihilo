@@ -2,10 +2,25 @@
 // numbers of its pins, knobs and parameters from here.
 
 use sensor/sht40
+use sensor/tmp117
 use display/oled-096
 use led/ws2812b
 use logic/level-shift
 use switch/ts1187a
+use switch/msk12c02
+use sensor/tmp112
+use sensor/veml7700
+use sensor/ltr303
+use sensor/bh1750
+use sensor/bme280
+use sensor/scd40
+use sensor/sgp40
+use sensor/sht30
+use sensor/shtc3
+use sensor/bmp581
+use switch/ec11e
+use relay/hf2150
+use relay/srd
 use power/ap2112k
 use transistor/ao3400a
 use transistor/ao3401a
@@ -20,6 +35,12 @@ device Parts {
     env: Sht40
     env.VDD -- V3
     env.VSS -- GND
+    body: Tmp117
+    body.VDD -- V3
+    body.GND -- GND
+    body.ADD0 -- GND
+    body.i2c.sda -- env.i2c.sda
+    body.i2c.scl -- env.i2c.scl
     oled: Oled096
     oled.VCC -- V3
     oled.GND -- GND
@@ -37,6 +58,74 @@ device Parts {
     sw: Button
     sw.A -- GND
     sw.B -- shift.A
+
+    board: Tmp112
+    board.VDD -- V3
+    board.GND -- GND
+    board.ADD0 -- GND
+    coarse: Tmp102
+    coarse.VDD -- V3
+    coarse.GND -- GND
+    coarse.ADD0 -- GND
+    sun: Veml7700
+    sun.VDD -- V3
+    sun.GND -- GND
+    sky: Ltr303
+    sky.VDD -- V3
+    sky.GND -- GND
+    window: Bh1750
+    window.VCC -- V3
+    window.DVI -- V3
+    window.GND -- GND
+    window.ADDR -- GND
+    hall: Sht30
+    hall.VDD -- V3
+    hall.VSS -- GND
+    hall.R -- GND
+    hall.EP -- GND
+    hall.ADDR -- GND
+    room: Shtc3
+    room.VDD -- V3
+    room.VSS -- GND
+    room.EP -- GND
+    nose: Sgp40
+    nose.VDD -- V3
+    nose.VDDH -- V3
+    nose.VSS -- GND
+    nose.NC -- GND
+    nose.EP -- GND
+    breath: Scd40
+    breath.VDD -- V3
+    breath.VDDH -- V3
+    breath.GND -- GND
+    breath.GND2 -- GND
+    breath.EP -- GND
+    weather: Bme280
+    weather.VDD -- V3
+    weather.VDDIO -- V3
+    weather.CSB -- V3
+    weather.SDO -- GND
+    weather.GND -- GND
+    weather.GND2 -- GND
+    baro: Bmp581
+    baro.VDD -- V3
+    baro.VDDIO -- V3
+    baro.CSB -- V3
+    baro.SDO -- GND
+    baro.INT -- GND
+    baro.VSS -- GND
+    baro.VSS2 -- GND
+    baro.VSS3 -- GND
+    slide: SlideSwitch
+    slide.COM -- GND
+    knob: Knob
+    knob.C -- GND
+    strong: Hf2150
+    strong.COIL1 -- V5
+    strong.COIL2 -- GND
+    small: Srd05
+    small.COIL1 -- V5
+    small.COIL2 -- GND
 
     reg: Ap2112k33
     reg.VIN -- V5

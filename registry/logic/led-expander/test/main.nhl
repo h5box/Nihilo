@@ -1,0 +1,63 @@
+// Two LEDs without resistors, a key with an interrupt, an output.
+use passive
+use led/indicator
+use mcu/ch32v003
+use logic/led-expander
+use world/bench-supply
+use world/terminal
+
+device LedExpanderTest {
+    net V3V3 3.3V
+    net GND ground
+    net KEY
+    net INT
+    net OUT
+    net FULL
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    u: Aw9523b
+    u.VCC -- V3V3
+    u.GND -- GND
+    u.AD0 -- V3V3
+    u.AD1 -- V3V3
+    u.RSTN -- V3V3
+    mcu.i2c(bus) -- u.i2c
+    u.SDA -- rd: Res(4.7k) -- V3V3
+    u.SCL -- rc: Res(4.7k) -- V3V3
+    u.INTN -- INT -- ri: Res(10k) -- V3V3
+    mcu.in(irq) -- INT
+    V3V3 -- half: Led -- u.P1_0
+    // The current is measured in a resistor: 3.3 V - 37 mA * 22 ohm = 2.49 V.
+    V3V3 -- rf: Res(22) -- FULL
+    u.P0_7 -- FULL
+    u.P1_7 -- KEY
+    u.P1_6 -- OUT -- ro: Res(10k) -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        key: BenchSupply
+        key.P -- KEY
+        key.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario lamps for 200ms {
+    at 0s { set supply.volts 3.3V; set key.volts 3.3V }
+    // Dark until the firmware says so.
+    expect volts FULL 3.25V..3.35V from 5ms to 14ms
+    expect term "ready" by 40ms
+    expect volts FULL 2.42V..2.56V from 60ms to 100ms
+    expect volts OUT 3.2V..3.4V from 60ms to 100ms
+    expect volts INT 3.2V..3.4V from 60ms to 100ms
+    at 101ms set key.volts 0V
+    expect term "key down" from 101ms to 130ms
+    // Half of the current in the other setting.
+    expect volts FULL 2.85V..2.95V from 140ms to 200ms
+    expect volts OUT -0.1V..0.1V from 140ms to 200ms
+}

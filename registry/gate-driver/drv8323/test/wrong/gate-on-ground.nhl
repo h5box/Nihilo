@@ -1,0 +1,27 @@
+// S001
+// A bridge of solder from a gate to ground: the gate does not rise within tDRIVE, and the chip
+// switches everything off with a gate drive fault.
+use rig
+
+device GateOnGround {
+    net VBUS 24V
+    net V3V3 3.3V
+    net GND ground
+    net FAULT
+    stage: Stage
+    stage.vbus -- VBUS
+    stage.v3v3 -- V3V3
+    stage.gnd -- GND
+    stage.fault -- FAULT
+    stage.idrive -- V3V3
+    stage.u.GLA -- GND
+    board { size 60mm x 40mm; test-points none }
+}
+
+scenario runs for 3ms {
+    set stage.bench.volts 24V
+    set stage.logic.volts 3.3V
+    set stage.cmd.enable 1
+    at 2ms set stage.cmd.run 1
+    expect volts FAULT 3.2V..3.4V from 1.2ms
+}

@@ -1,0 +1,82 @@
+# PCF8574; PCF8574A (NXP), Rev. 5, 27 May 2013
+part,what,pin,low,high,page
+Pcf8574,absolute,VCC,-0.5V,7V,15
+# "input voltage" VI, VSS - 0.5 V to VDD + 0.5 V, no pin excepted (not 5 V tolerant above VDD). The pin is VDD in the document. INT has no rating of its own.
+Pcf8574,absolute,P0 P1 P2 P3 P4 P5 P6 P7,-0.5V,,15
+Pcf8574,over-supply,P0 P1 P2 P3 P4 P5 P6 P7,,0.5V,15
+Pcf8574,absolute,A0 A1 A2,-0.5V,,15
+Pcf8574,over-supply,A0 A1 A2,,0.5V,15
+Pcf8574,absolute,SCL,-0.5V,,15
+Pcf8574,over-supply,SCL,,0.5V,15
+Pcf8574,absolute,SDA INT,-0.5V,,15
+Pcf8574,over-supply,SDA INT,,0.5V,15
+Pcf8574,operating,VCC,2.5V,6V,16
+# there is no recommended current; IOL at VOL = 1 V, VDD = 5 V, guaranteed 10 mA (typical 25 mA), page 16; the high side is only a current source of 30 uA to 300 uA; absolute maximum 25 mA (page 15)
+Pcf8574,max,P0 P1 P2 P3 P4 P5 P6 P7,,10mA,16
+# IOL at VOL = 0.4 V, guaranteed, page 16
+Pcf8574,max,SDA,,3mA,16
+# IOL at VOL = 0.4 V, guaranteed, page 16
+Pcf8574,max,INT,,1.6mA,16
+Pcf8574,junction,,,125C,15
+Pcf8574,ambient,,-40C,85C,15
+Pcf8574,theta-ja,,,115C/W,15
+# "exceeds 2000 V HBM per JESD22-A114"
+Pcf8574,esd-hbm,,,2kV,1
+# TCA9535, SCPS201F, September 2026
+Tca9535,absolute,VCC,-0.5V,6V,5
+Tca9535,absolute,P00 P01 P02 P03 P04 P05 P06 P07 P10 P11 P12 P13 P14 P15 P16 P17,-0.5V,6V,5
+Tca9535,absolute,A0 A1 A2,-0.5V,6V,5
+Tca9535,absolute,SCL,-0.5V,6V,5
+Tca9535,absolute,SDA,-0.5V,6V,5
+Tca9535,absolute,INT,-0.5V,6V,5
+Tca9535,operating,VCC,1.65V,5.5V,6
+# recommended IOL, P port, Tj <= 65 C, page 6 (18 mA at 85 C, 11 mA at 100 C, 5 mA at 130 C); recommended IOH 10 mA; absolute maximum 50 mA (page 5)
+Tca9535,max,P00 P01 P02 P03 P04 P05 P06 P07 P10 P11 P12 P13 P14 P15 P16 P17,,25mA,6
+# recommended IOL, INT and SDA, Tj <= 85 C, page 6; absolute maximum 50 mA (page 5)
+Tca9535,max,SDA,,6mA,6
+Tca9535,max,INT,,6mA,6
+Tca9535,junction,,,130C,5
+Tca9535,ambient,,-40C,125C,6
+Tca9535,theta-ja,,,108.8C/W,6
+Tca9535,esd-hbm,,,2kV,5
+# TCA9555, SCPS200E, April 2019
+Tca9555,absolute,VCC,-0.5V,6V,5
+Tca9555,absolute,P00 P01 P02 P03 P04 P05 P06 P07 P10 P11 P12 P13 P14 P15 P16 P17,-0.5V,6V,5
+Tca9555,absolute,A0 A1 A2,-0.5V,6V,5
+Tca9555,absolute,SCL,-0.5V,6V,5
+Tca9555,absolute,SDA,-0.5V,6V,5
+Tca9555,absolute,INT,-0.5V,6V,5
+Tca9555,operating,VCC,1.65V,5.5V,5
+# recommended IOL, P port, Tj <= 65 C, page 5 (18 mA at 85 C, 11 mA at 100 C); recommended IOH 10 mA; absolute maximum 50 mA (page 5)
+Tca9555,max,P00 P01 P02 P03 P04 P05 P06 P07 P10 P11 P12 P13 P14 P15 P16 P17,,25mA,5
+# recommended IOL, INT and SDA, Tj <= 85 C, page 5; absolute maximum 50 mA (page 5)
+Tca9555,max,SDA,,6mA,5
+Tca9555,max,INT,,6mA,5
+Tca9555,junction,,,100C,5
+Tca9555,ambient,,-40C,85C,5
+Tca9555,theta-ja,,,108.8C/W,6
+Tca9555,esd-hbm,,,2kV,5
+# MCP23017/MCP23S17, DS20001952C, 2016. No junction temperature and no thermal resistance in the document.
+Mcp23017,absolute,VDD,-0.3V,5.5V,3
+Mcp23017,absolute,GPA0 GPB0 GPB1 GPB2 GPB3 GPB4 GPB5 GPB6 GPB7 GPA1 GPA2 GPA3 GPA4 GPA5 GPA6 GPA7,-0.6V,,3
+Mcp23017,over-supply,GPA0 GPB0 GPB1 GPB2 GPB3 GPB4 GPB5 GPB6 GPB7 GPA1 GPA2 GPA3 GPA4 GPA5 GPA6 GPA7,,0.6V,3
+Mcp23017,absolute,A0 A1 A2,-0.6V,,3
+Mcp23017,over-supply,A0 A1 A2,,0.6V,3
+Mcp23017,absolute,SCL,-0.6V,,3
+Mcp23017,over-supply,SCL,,0.6V,3
+Mcp23017,absolute,SDA,-0.6V,,3
+Mcp23017,over-supply,SDA,,0.6V,3
+Mcp23017,absolute,RESET,-0.6V,,3
+Mcp23017,over-supply,RESET,,0.6V,3
+Mcp23017,absolute,INTA INTB,-0.6V,,3
+Mcp23017,over-supply,INTA INTB,,0.6V,3
+Mcp23017,operating,VDD,1.8V,5.5V,4
+# no recommended current; test current D080, VOL <= 0.6 V at IOL = 8.0 mA, VDD = 4.5 V, page 4 (D090, VOH: 3.0 mA); absolute maximum 25 mA (page 3)
+Mcp23017,max,GPA0 GPB0 GPB1 GPB2 GPB3 GPB4 GPB5 GPB6 GPB7 GPA1 GPA2 GPA3 GPA4 GPA5 GPA6 GPA7,,8mA,4
+# no recommended current; test current D080, VOL at IOL = 3.0 mA, VDD = 1.8 V and 4.5 V, page 4
+Mcp23017,max,SDA,,3mA,4
+# no recommended current; test current D090, VOH at IOH = -3.0 mA, VDD = 4.5 V, page 4; sinking only 1.6 mA (D080)
+Mcp23017,max,INTA INTB,,3mA,4
+# "ambient temperature under bias" of the absolute maximum ratings; the DC table (page 4) has the same range
+Mcp23017,ambient,,-40C,125C,3
+Mcp23017,esd-hbm,,,4kV,3

@@ -22,11 +22,11 @@ machine Lever {
 
     // Alone on the bench each board has a supply and a terminal of its own.
     hub: Hub {
-        on stand at 0mm 0mm 5mm
+        on stand at 0mm -40mm 30mm turn x 90deg
         without tip
     }
     tip: Tip(NUMBER: 7) {
-        on arm at 0mm 8mm 180mm turn x 90deg
+        on arm at 0mm 7mm 180mm turn x -90deg
         mass 12g
         without bench term
     }

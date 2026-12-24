@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "What stands around a bridge on the bench"
+
+part Hands {
+    class harness
+    brief "Two pulse trains that begin together, and a level"
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 IN1 output supply VCC drive 50ohm
+    pin 4 IN2 output supply VCC drive 50ohm
+    pin 5 EN output supply VCC drive 50ohm
+    stimulus one 0% 0%..100% "share of the period that IN1 is high"
+    stimulus two 0% 0%..100% "share of the period that IN2 is high"
+    stimulus on 0 0..1 "EN"
+    stimulus hertz 20kHz 1kHz..100kHz "of both"
+    behavior "hands.c" { symbol hands_model; supply VCC on 2.5V off 2V }
+}
+
+part Coil {
+    class harness
+    brief "The winding of a motor that stands still, and a volt at AMPS for each ampere from P to N"
+    pin 1 P passive
+    pin 2 N passive
+    pin 3 AMPS power-out
+    pin 4 GND ground
+    pin 5 INSIDE passive
+    stimulus ohms 10ohm 1mohm..1k "of the winding"
+    stimulus henries 1mH 1uH..100mH "of the winding"
+    model {
+        inductor l P INSIDE henries henries
+        resistor r INSIDE N ohms ohms
+        supply amps AMPS GND volts 0V ohms 1ohm
+    }
+    behavior "coil.c" { symbol coil_model }
+}
+
+part Meter {
+    class harness
+    brief "Reads a voltage"
+    pin 1 X analog
+}
+
+part Shunt {
+    class harness
+    brief "A resistor of whatever value"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus ohms 1ohm 1mohm..1M "its value"
+    model { resistor r A B ohms ohms }
+}
+
+part Counter {
+    class harness
+    brief "Sees a voltage as high or low"
+    pin 1 X input vih 2.5V vil 1V absolute -2V..60V
+}

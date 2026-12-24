@@ -8,14 +8,15 @@
 use crate::body::{Driven, Motion, Moves, Track};
 use crate::build::{Image, build_driven};
 use crate::firmware::{Firmware, build_firmware};
+use crate::joints;
 use crate::number::Numbers;
-use crate::run::run_moving;
+use crate::run::{At, run_while};
 use crate::session::{RunOptions, Session, SessionOptions};
 use nihilo_ir::machine::{Cable, CableId, Machine, MachineAction, MachineExpectation, MachineScenario, UnitId, Wire};
 use nihilo_ir::{
-    Action, BoardSpec, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, Expect, Expectation, Fidelity, FirmwareSpec,
-    Limits, Net, NetId, NetKind, Node, Part, PartClass, PartDef, PartId, PinDef, PinFunction, PinKind, PinRef, Quantity, Range, Ratings,
-    Scenario, SearchSpace, SimReport, Sourcing, Step, StimulusDef, Unit,
+    Action, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, Expect, Expectation, Fidelity, FirmwareSpec, Limits, Net,
+    NetId, NetKind, Node, Part, PartClass, PartDef, PartId, PinDef, PinFunction, PinKind, PinRef, Quantity, Range, Ratings, Scenario,
+    SimReport, Sourcing, Step, StimulusDef, Unit,
 };
 use nihilo_lang::{Project, Registry};
 use nihilo_motion::film::Film;
@@ -40,9 +41,10 @@ pub struct Whole {
 /// What became of a scenario.
 #[derive(Clone, Debug)]
 pub struct Played {
-    /// Of the whole machine as one node, about [`Whole::design`]. Its checks are those of the units.
+    /// Of the whole machine as one node, about [`Whole::design`]. Its checks are those of the units,
+    /// but it passes only if what is expected of joints came true too.
     pub report: SimReport,
-    /// For each expectation of the scenario; `None` for what is about joints and temperatures.
+    /// For each expectation of the scenario; `None` for what is about temperatures.
     pub checks: Vec<Option<CheckResult>>,
     /// What the link of each joint did; [`Moving::joints`] says which it is.
     pub motion: Motion,
@@ -165,7 +167,15 @@ impl Builder<'_> {
         let parts: Vec<Option<PartId>> = (d.parts.iter().enumerate())
             .map(|(p, part)| {
                 let pins = part.pins.iter().map(|n| n.map(|n| nets[n])).collect();
-                let part = Part { path: name(&part.path), refdes: name(&part.refdes), def: defs[part.def], pins, ..part.clone() };
+                let mut def = defs[part.def];
+                if unit.set.iter().any(|s| s.part == p) {
+                    let mut own = self.d.defs[def].clone();
+                    for s in unit.set.iter().filter(|s| s.part == p) {
+                        own.stimuli.iter_mut().filter(|x| x.name == s.stimulus).for_each(|x| x.default.value = s.value);
+                    }
+                    def = self.def(own);
+                }
+                let part = Part { path: name(&part.path), refdes: name(&part.refdes), def, pins, ..part.clone() };
                 (!unit.replaced.contains(&p)).then(|| self.part(part))
             })
             .collect();
@@ -302,25 +312,15 @@ impl Whole {
         if projects.len() != m.designs.len() {
             return Err(wrong(format!("{} projects for {} devices", projects.len(), m.designs.len())));
         }
-        let ground = Net { name: "GND".into(), kind: NetKind::Ground, volts: None, pins: Vec::new(), origin: None };
+        let ground = Net { name: "GND".into(), kind: NetKind::Ground, ..Net::default() };
         let d = Design {
             name: m.name.clone(),
             version: m.version.clone(),
             brief: m.brief.clone(),
-            defs: Vec::new(),
-            parts: Vec::new(),
             nets: vec![ground],
-            ground: 0,
-            functions: Vec::new(),
-            buses: Vec::new(),
-            board: BoardSpec::default(),
-            stated: BTreeMap::new(),
-            enclosure: None,
             limits: Limits { quantity: m.limits.quantity, ambient_c: m.limits.ambient, ..Limits::default() },
-            firmware: Vec::new(),
-            scenarios: Vec::new(),
-            search: SearchSpace::default(),
-            notes: Vec::new(),
+            // What else a design says is about one board: its copper, its case, its layout.
+            ..Design::default()
         };
         let mut b = Builder { m, projects, d, registry: Registry::default(), parts: Vec::new(), nets: Vec::new() };
         (0..m.units.len()).for_each(|id| b.unit(id));
@@ -510,12 +510,19 @@ impl Stand {
 
     /// Plays a scenario to its end.
     pub fn play(&self, s: &mut Session, sc: &MachineScenario, o: &RunOptions) -> Result<Played, Diag> {
-        let report = run_moving(s, &self.whole.design, &self.whole.scenario(sc)?, o, &self.moves(sc))?;
+        self.play_while(s, sc, o, &|_| Ok(()))
+    }
+
+    /// The same, with somebody who hears how far it is and may end it; see [`run_while`].
+    pub fn play_while(&self, s: &mut Session, sc: &MachineScenario, o: &RunOptions, at: At) -> Result<Played, Diag> {
+        let report = run_while(s, &self.whole.design, &self.whole.scenario(sc)?, o, &self.moves(sc), at)?;
         let motion = self.motion(s)?;
         let mut told = report.checks.iter().cloned();
         let of_unit = |e: &nihilo_ir::machine::MachineExpect| matches!(e.check, MachineExpectation::Unit { .. });
-        let checks = sc.expects.iter().map(|e| if of_unit(e) { told.next() } else { None }).collect();
-        Ok(Played { report, checks, motion })
+        let of_joint = |e| joints::judge(&self.whole.machine, &self.moving.joints, &motion, e);
+        let checks: Vec<_> = sc.expects.iter().map(|e| if of_unit(e) { told.next() } else { of_joint(e) }).collect();
+        let passed = report.passed && checks.iter().flatten().all(|c| c.passed);
+        Ok(Played { report: SimReport { passed, ..report }, checks, motion })
     }
 
     /// How everything moved since the scenario began.

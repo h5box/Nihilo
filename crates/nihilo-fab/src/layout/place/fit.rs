@@ -100,8 +100,9 @@ fn alone(m: &Model) -> Diags {
             }
             None => ("on the board".to_string(), "make the board larger, or move what is fixed"),
         };
+        let cut = if m.d.board.cutouts.is_empty() { "" } else { " what is cut out of it," };
         let text = format!(
-            "{} does not fit {place}: it takes {} x {}, and the board of {} x {} has no such place clear of its edge, its screws and what the source fixes",
+            "{} does not fit {place}: it takes {} x {}, and the board of {} x {} has no such place clear of its edge,{cut} its screws and what the source fixes",
             m.d.parts[part].path,
             mm(w),
             mm(h),

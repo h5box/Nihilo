@@ -30,6 +30,7 @@ part Brushed {
     pin 1 P passive
     pin 2 N passive
     pin 3 SHAFT analog
+    port out shaft { shaft SHAFT }
     model { resistor r P A ohms 2ohm; supply e A N volts 0V ohms 0.05ohm }
     behavior "brushed.c" { symbol brushed }
 }
@@ -91,10 +92,8 @@ scenario swings for 400ms {
 ";
 
 /// The same motor as an element of the circuit.
-const ELEMENT: (&str, &str) = (
-    "model { resistor r P A ohms 2ohm; supply e A N volts 0V ohms 0.05ohm }",
-    "port out shaft { shaft SHAFT }\n    model { dcmotor m P N ohms 2.05ohm henries 50uH kt 0.02 }",
-);
+const ELEMENT: (&str, &str) =
+    ("model { resistor r P A ohms 2ohm; supply e A N volts 0V ohms 0.05ohm }", "model { dcmotor m P N ohms 2.05ohm henries 50uH kt 0.02 }");
 const WEIGHS: &str = r#"#include "nh_model.h"
 static void power(nh_part *p, void *state, bool on) {
     (void)state;
@@ -168,6 +167,17 @@ fn compared(p: &Played, load: impl Fn(f64) -> f64) {
 #[test]
 fn a_motor_swings_an_arm() {
     compared(&play(&[]), |_| 0.0);
+}
+
+/// What the source says of a unit is there from the start: with the 12 V that the supply has by itself the arm would
+/// have moved in the first 50 ms.
+#[test]
+fn a_unit_as_somebody_set_it() {
+    let set = MACHINE
+        .replace("on stand at 0mm 0mm 5mm }", "on stand at 0mm 0mm 5mm; set bench.volts 0V }")
+        .replace("    at 0ms set drive/bench.volts 0V\n", "");
+    let made = swing("set", &set, PACKAGE, MODEL);
+    compared(&made.play(&made.with("swings", &[]), Fidelity::Fast, &[]), |_| 0.0);
 }
 
 #[test]

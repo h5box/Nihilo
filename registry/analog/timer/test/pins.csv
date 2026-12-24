@@ -1,0 +1,11 @@
+part,pad,name,kind
+# Ne555: TI SLFS022H (Rev. H, June 2010), page 1 (drawing), D SOIC-8 (DISCH is an open collector)
+Ne555,1,GND,ground
+Ne555,2,TRIG,analog
+Ne555,3,OUT,output
+Ne555,4,RESET,input
+Ne555,5,CONT,analog
+Ne555,6,THRES,analog
+# the open collector is a switch among the elements
+Ne555,7,DISCH,passive
+Ne555,8,VCC,power-in

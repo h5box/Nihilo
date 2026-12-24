@@ -524,7 +524,7 @@ mod tests {
             behavior: None,
             through: None,
             drivers: vec![],
-            accessories: vec![],
+            accessories: Vec::new(),
             span: None,
         }
     }

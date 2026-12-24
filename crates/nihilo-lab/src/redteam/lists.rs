@@ -2,8 +2,8 @@
 
 use super::acts::What;
 use super::attack::{Attack, CONNECTED, Cause, During, Move, Start, time, volts};
-use super::cable::{exchange, pairs};
-use super::device::{Button, Contact, Feed, Serial, Surface, rails};
+use super::cable::{exchange, inductance, pairs};
+use super::device::{Button, Contact, Feed, Serial, Surface, is_usb, rails};
 use super::moments::Moment;
 use super::random::Random;
 use super::stop::Cut;
@@ -119,6 +119,10 @@ impl Facts<'_> {
                 out.push(a.at(0.0, f.cable(ohms)).at(self.seconds, f.cable(0.0)));
             }
             out.push(self.bouncing_plug(f, new("bounces while it is plugged in".into())));
+            if f.contact.is_some() {
+                let a = self.hot_plug(f, new("plugged in under voltage".into()));
+                out.push(Attack { rewires: true, ..a });
+            }
             for hertz in [100.0, 1e3, 1e4, 1e5, 1e6] {
                 let a = new(format!("with ripple of {}", format_si(hertz, Unit::Hertz))).owes(During::Everything);
                 let amplitude = (range.max - f.volts).min(f.volts - range.min).max(0.0);
@@ -144,6 +148,14 @@ impl Facts<'_> {
         for v in common.into_iter().filter(|v| *v > 1.2 * f.volts).take(2) {
             out.push(new(format!("at {}", volts(v))).at(0.0, f.volts(v, 0.0)).at(1.0, f.volts(f.volts, 0.0)));
         }
+    }
+
+    /// The voltage is there before the contact is made: the coil of the cable and the capacitors
+    /// at the inlet swing.
+    fn hot_plug(&self, f: &Feed, a: Attack) -> Attack {
+        let coil = |there| inductance(self.d, f.pin, there);
+        let a = a.all_at(0.0, self.surface.unplug(self.d, true)).at(0.5, coil(true)).at(1.0, f.plug());
+        a.at(1.0 + SWINGS, coil(false)).all_at(1.0 + SWINGS, self.surface.unplug(self.d, false))
     }
 
     /// Finds the device without supply for a second, and so without any cable that could
@@ -181,7 +193,12 @@ impl Facts<'_> {
         // A short of the supply itself is a loss of power, and has its own attacks.
         for c in self.surface.contacts.iter().filter(|c| !fed(c.net)) {
             let mut targets = vec![(self.d.nets[self.d.ground].name.as_str(), 0.0)];
-            targets.extend(rails(self.d).filter(|(net, ..)| *net != c.net).map(|(_, name, v)| (name, v)));
+            for (_, name, v) in rails(self.d).filter(|(net, ..)| *net != c.net) {
+                // A wire has a voltage and no name.
+                if targets.iter().all(|(_, t)| *t != v) {
+                    targets.push((name, v));
+                }
+            }
             for (name, v) in targets {
                 let to = if v == 0.0 { name.to_string() } else { format!("{name} ({})", volts(v)) };
                 for (how, seconds) in [("for 1s", 1.0), ("for good", self.for_good())] {
@@ -203,7 +220,7 @@ impl Facts<'_> {
                 let cause = Cause::Exchange { contacts: format!("{} and {}", p.names.0, p.names.1) };
                 let a = Attack::new("miswire", format!("{} and {} exchanged {how}", p.names.0, p.names.1), cause);
                 let a = a.all_at(0.0, exchange(self.d, &p, true)).all_at(seconds, exchange(self.d, &p, false));
-                out.push(Attack { crossed: true, ..a });
+                out.push(Attack { rewires: true, ..a });
             }
         }
     }
@@ -478,7 +495,12 @@ impl Facts<'_> {
             let passes = is_plug || def.stimuli.iter().any(|s| s.name == k.stimulus && s.passing);
             let owed = match def.class {
                 _ if passes => During::Nothing,
-                PartClass::Sensor => During::Calm,
+                // Either way round.
+                PartClass::Harness if is_usb(self.d, k.part) => During::Everything,
+                // A load may be told to take more than anybody promised.
+                PartClass::Harness if matches!(k.unit, Unit::Ampere | Unit::Volt | Unit::Ohm | Unit::Watt) => During::Nothing,
+                // What the device is told by the world, it need not hold against.
+                PartClass::Sensor | PartClass::Harness | PartClass::Switch => During::Calm,
                 _ => During::Everything,
             };
             // How a piece differs from others is so from its first moment to its last.
@@ -522,6 +544,8 @@ pub const HARDEST_SPARK: f64 = 8e3;
 const SLOWLY: f64 = 2.0;
 /// USB Type-C allows 250 mV in the ground and 500 mV in VBUS at 3 A.
 const USB_CABLE_OHMS: f64 = 0.25;
+/// A cable and the capacitors of a device have calmed down.
+const SWINGS: f64 = 0.02;
 const RIPPLE_PERIODS: f64 = 2000.0;
 /// Stronger than any driver on the board, and still nothing that a chip drives
 /// against at more than its rating: only low levels are forced on open drains.

@@ -1,0 +1,8 @@
+# WCH CH224 V2.1 (Chinese), page 4
+pad,name,kind
+1,VDD,power-out
+2,GND,ground
+3,PG,open-drain
+4,CC1,bidir
+5,CC2,bidir
+6,CFG,analog

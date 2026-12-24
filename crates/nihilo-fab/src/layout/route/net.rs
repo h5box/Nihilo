@@ -45,8 +45,8 @@ impl Net {
         for pad in pads.iter().map(|p| &s.pads[*p]) {
             let nodes = |shape: &Shape, by: f64| -> Vec<u32> {
                 let close: Vec<usize> = r.around(shape, by).filter(|k| shape.distance_to(r.point(*k)) <= by).collect();
-                let sides = (0..2).filter(|l| pad.on[*l]).map(|l| l * r.side());
-                sides.flat_map(|first| close.iter().map(move |k| (first + k) as u32)).collect()
+                let layers = (0..r.layers).filter(|l| pad.on.has(*l)).map(|l| l * r.side());
+                layers.flat_map(|first| close.iter().map(move |k| (first + k) as u32)).collect()
             };
             let usable = |shape: &Shape| -> Vec<u32> {
                 nodes(shape, 0.0).into_iter().filter(|node| r.may_pass(*node as usize, owner(Some(id)))).collect()
@@ -106,7 +106,7 @@ impl Net {
         self.at[first..].iter().take_while(move |(n, _)| *n == node).map(|(_, i)| *i as usize)
     }
 
-    /// Vias of the net, as nodes of the upper side.
+    /// Vias of the net, as nodes of the first layer; one for each layer that they pass.
     pub fn vias(&self, r: &Raster) -> Vec<u32> {
         let side = r.side() as u32;
         let steps = self.paths().flat_map(|c| c.nodes.windows(2));
@@ -115,15 +115,23 @@ impl Net {
 
     /// Adds a path and cuts all chains anew: at pads and where they meet. What
     /// leads nowhere goes.
-    pub fn add(&mut self, path: Path, side: usize) {
+    pub fn add(&mut self, path: Path, r: &Raster) {
         self.chains.push(path);
-        self.tidy(side);
+        self.tidy(r);
     }
 
-    pub fn tidy(&mut self, side: usize) {
+    pub fn tidy(&mut self, r: &Raster) {
+        let side = r.side();
         let mut steps: Vec<(u32, u32, bool)> = Vec::new();
         for c in &self.chains {
             for (w, wide) in c.nodes.windows(2).zip(&c.wide) {
+                if r.layers > 2 && w[0] % side as u32 == w[1] % side as u32 {
+                    // It goes through all layers, whoever joins it in which; what nobody
+                    // needs of it hangs loose.
+                    let column: Vec<u32> = r.column(w[0] as usize).map(|k| k as u32).collect();
+                    steps.extend(column.windows(2).map(|w| (w[0], w[1], false)));
+                    continue;
+                }
                 // The copper of a pad connects what lies in it.
                 if !self.pads_at(w[0]).any(|p| self.pads_at(w[1]).any(|q| p == q)) {
                     steps.push((w[0].min(w[1]), w[0].max(w[1]), *wide));
@@ -176,7 +184,12 @@ impl Net {
             for (i, node) in c.nodes.iter().enumerate() {
                 let back = i.checked_sub(1).map(|i| steps[i].map(|d| (d + 4) % DIRECTIONS));
                 let on = steps.get(i).copied();
-                ends.push(End { node: *node, ways: back.map_or(ANY, room_beside) & on.map_or(ANY, room_beside) });
+                let ways = back.map_or(ANY, room_beside) & on.map_or(ANY, room_beside);
+                ends.push(End { node: *node, ways });
+                if r.layers > 2 && (back == Some(None) || on == Some(None)) {
+                    let others = r.column(*node as usize).filter(|k| !r.shut[k / r.side()] && *k != *node as usize);
+                    ends.extend(others.map(|k| End { node: k as u32, ways: ANY }));
+                }
             }
         }
         ends.sort_unstable_by_key(|e| e.node);

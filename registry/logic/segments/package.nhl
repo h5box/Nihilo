@@ -1,0 +1,159 @@
+package "1.0.0"
+brief "Digits of seven segments and a few keys on two wires, one digit after the other"
+use passive
+
+// Titan Micro TM1637 V2.6 (Chinese): pages 2 (pins, keys), 3 to 5 (wires, commands), 8 (circuit), 9 and 10
+// (limits, currents, times), 12 (package). For displays with common anodes. It answers at DIO and speaks
+// neither I2C nor SPI: no address, and the lowest bit comes first. The currents need no resistors.
+part Tm1637 {
+    class display
+    brief "TM1637, 6 digits of 8 LEDs with common anodes, 16 keys, 5 V, SOP-20"
+    cell in { supply VDD; vih 0.7; vil 0.3; over-supply 0.5V; absolute -0.5V..; leakage 1uA; capacitance 15pF }
+    // While the keys are looked at one segment after the other goes low.
+    cell seg { supply VDD; max 20mA }
+    cell grid { supply VDD; max 80mA }
+    pin 1 GND ground
+    pin 2 SEG1 passive cell seg
+    pin 3 SEG2 passive cell seg
+    pin 4 SEG3 passive cell seg
+    pin 5 SEG4 passive cell seg
+    pin 6 SEG5 passive cell seg
+    pin 7 SEG6 passive cell seg
+    pin 8 SEG7 passive cell seg
+    pin 9 SEG8 passive cell seg
+    pin 10 GRID6 passive cell grid
+    pin 11 GRID5 passive cell grid
+    pin 12 GRID4 passive cell grid
+    pin 13 GRID3 passive cell grid
+    pin 14 GRID2 passive cell grid
+    pin 15 GRID1 passive cell grid
+    pin 16 VDD power-in operating 4.5V..5.5V absolute -0.5V..7V
+    // The maker's circuit has 10 kohm to VDD at both.
+    pin 17 DIO open-drain cell in drive 100ohm max 4mA required
+    pin 18 CLK input cell in required
+    pin 19 K1 input cell in
+    pin 20 K2 input cell in
+    need decoupling VDD 100nF within 5mm
+    // The maker's circuit has 100 uF here; the largest ceramic one of the catalog, the rest comes from the supply.
+    need decoupling VDD 22uF within 20mm
+    model {
+        // 30 mA at 0.3 V, typical; that it does not become more above is an estimate, 50 mA is the limit.
+        load seg1 SEG1 GND amps 0A volts_min 0.3V
+        load seg2 SEG2 GND amps 0A volts_min 0.3V
+        load seg3 SEG3 GND amps 0A volts_min 0.3V
+        load seg4 SEG4 GND amps 0A volts_min 0.3V
+        load seg5 SEG5 GND amps 0A volts_min 0.3V
+        load seg6 SEG6 GND amps 0A volts_min 0.3V
+        load seg7 SEG7 GND amps 0A volts_min 0.3V
+        load seg8 SEG8 GND amps 0A volts_min 0.3V
+        // 120 mA with 2 V and 140 mA with 3 V between VDD and the pin, typical.
+        switch grid1 VDD GRID1 ron 17ohm
+        switch grid2 VDD GRID2 ron 17ohm
+        switch grid3 VDD GRID3 ron 17ohm
+        switch grid4 VDD GRID4 ron 17ohm
+        switch grid5 VDD GRID5 ron 17ohm
+        switch grid6 VDD GRID6 ron 17ohm
+        resistor up1 VDD K1 ohms 10kohm
+        resistor up2 VDD K2 ohms 10kohm
+    }
+    rating { watts 0.4W; ambient -40C..85C }
+    behavior "tm1637.c" { symbol tm1637; supply VDD on 3.5V off 2V }
+    driver "tm1637_drv.c" "tm1637_drv.h"
+    source {
+        maker "Titan Micro Electronics"; mpn "TM1637"; lcsc "C5337160"; cpl 270deg
+        price 0.2482USD from 6; price 0.1909USD from 60; price 0.1663USD from 180
+        price 0.1357USD from 612; price 0.122USD from 2988; price 0.1138USD from 6012
+        datasheet "http://www.titanmec.com/index.php/en/product/view/id/265.html"
+        as-of "2026-12-24"
+    }
+    // The common land pattern of SO-20 in the wide body (JEDEC MS-013).
+    footprint "SOIC-20-7.5" {
+        dual 20 pitch 1.27mm span 9.3mm pad 2.05mm x 0.6mm
+        pin1 -5.3mm 6.7mm
+    }
+    body 7.5mm x 12.6mm x 2.55mm color "#202020"
+}
+
+// Holtek HT16K33A Rev. 1.11: pages 5 to 9 (pins, limits, currents, times), 10 to 21 (functions), 25 to 29
+// (address, commands). For displays with common cathodes. This one of 20 pins has a single address.
+part Ht16k33a {
+    class display
+    brief "HT16K33A-20, 8 digits of 8 LEDs with common cathodes, 24 keys, 5 V, I2C, SOP-20"
+    cell bus { supply VDD; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..; leakage 1uA }
+    cell row { supply VDD; over-supply 0.3V; absolute -0.3V..; max 25mA }
+    cell com { supply VDD; max 160mA }
+    pin 1 VSS ground
+    pin 2 COM0 passive cell com
+    pin 3 COM1 passive cell com
+    pin 4 COM2 passive cell com
+    pin 5 COM3 passive cell com
+    pin 6 COM4 passive cell com
+    pin 7 COM5 passive cell com
+    pin 8 COM6 passive cell com
+    pin 9 COM7 passive cell com
+    // Can be told to call the processor for keys instead.
+    pin 10 ROW7 passive cell row
+    pin 11 ROW6 passive cell row
+    pin 12 ROW5 passive cell row
+    pin 13 ROW4 passive cell row
+    pin 14 ROW3 passive cell row
+    pin 15 ROW2 passive cell row
+    pin 16 ROW1 passive cell row
+    pin 17 ROW0 passive cell row
+    pin 18 SCL input cell bus
+    pin 19 SDA open-drain cell bus drive 67ohm max 6mA
+    pin 20 VDD power-in operating 4.5V..5.5V absolute -0.3V..6.5V
+    port i2c I2C { sda SDA; scl SCL; address 0x70; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+    need decoupling VDD 10uF within 20mm
+    model {
+        // 200 mA at 0.3 V, typical. For the keys COM0 to COM3 give 25 mA at VDD - 2 V.
+        switch com0_low COM0 VSS ron 1.5ohm
+        switch com1_low COM1 VSS ron 1.5ohm
+        switch com2_low COM2 VSS ron 1.5ohm
+        switch com3_low COM3 VSS ron 1.5ohm
+        switch com4_low COM4 VSS ron 1.5ohm
+        switch com5_low COM5 VSS ron 1.5ohm
+        switch com6_low COM6 VSS ron 1.5ohm
+        switch com7_low COM7 VSS ron 1.5ohm
+        switch com0_high VDD COM0 ron 80ohm
+        switch com1_high VDD COM1 ron 80ohm
+        switch com2_high VDD COM2 ron 80ohm
+        switch com3_high VDD COM3 ron 80ohm
+        // 25 mA with 2 V and 30 mA with 3 V between VDD and the pin, typical: 30 mA from 2.4 V on.
+        load row0 VDD ROW0 amps 0A volts_min 2.4V
+        load row1 VDD ROW1 amps 0A volts_min 2.4V
+        load row2 VDD ROW2 amps 0A volts_min 2.4V
+        load row3 VDD ROW3 amps 0A volts_min 2.4V
+        load row4 VDD ROW4 amps 0A volts_min 2.4V
+        load row5 VDD ROW5 amps 0A volts_min 2.4V
+        load row6 VDD ROW6 amps 0A volts_min 2.4V
+        load row7 VDD ROW7 amps 0A volts_min 2.4V
+        // 250 kohm at least, and only while the keys are looked at.
+        resistor down0 ROW0 VSS ohms 1Gohm
+        resistor down1 ROW1 VSS ohms 1Gohm
+        resistor down2 ROW2 VSS ohms 1Gohm
+        resistor down3 ROW3 VSS ohms 1Gohm
+        resistor down4 ROW4 VSS ohms 1Gohm
+        resistor down5 ROW5 VSS ohms 1Gohm
+        resistor down6 ROW6 VSS ohms 1Gohm
+        resistor down7 ROW7 VSS ohms 1Gohm
+        switch int_low ROW7 VSS ron 67ohm
+    }
+    rating { ambient -40C..85C }
+    stimulus tempo 0 -0.16..0.25 "how much faster its clock is"
+    behavior "ht16k33.c" { symbol ht16k33; supply VDD on 3.5V off 2V }
+    driver "ht16k33_drv.c" "ht16k33_drv.h"
+    source {
+        maker "Holtek Semicon"; mpn "HT16K33A-20SOP"; lcsc "C5444733"; cpl 270deg
+        price 0.5666USD; price 0.4549USD from 10; price 0.4073USD from 38
+        price 0.3482USD from 114; price 0.3219USD from 494; price 0.3055USD from 988
+        datasheet "https://www.holtek.com/webapi/116711/HT16K33Av111.pdf"
+        as-of "2026-12-24"
+    }
+    footprint "SOIC-20-7.5" {
+        dual 20 pitch 1.27mm span 9.3mm pad 2.05mm x 0.6mm
+        pin1 -5.3mm 6.7mm
+    }
+    body 7.5mm x 12.8mm x 2.65mm color "#202020"
+}

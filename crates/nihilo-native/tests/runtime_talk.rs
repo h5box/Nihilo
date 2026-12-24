@@ -307,6 +307,25 @@ fn frames_have_the_lengths_of_the_standard() {
     }
 }
 
+/// What `nihilo check` counts for a frame of CAN FD is the longest that one here can take.
+#[test]
+fn no_frame_is_longer_than_the_checks_count() {
+    for letter in ["x", "U", "?", "@", "p"] {
+        for (length, fast) in [(8, 5e6), (16, 5e6), (20, 2e6), (64, 5e6)] {
+            let node = |id: &str| format!("{id}, mode: 4, fast: {}MHz", fast / 1e6);
+            let story = format!("at 1ms send a \"{letter}\"");
+            let first = format!("{}, length: {length}", node("0x078"));
+            let heard = can([&first, &node("0x200"), &node("0x300")], &format!("{LINE}{ENDS}"), &story);
+            assert!(heard["a"][0].contains("sent"), "{heard:?}");
+            // The checks count the three bits after it as well.
+            let (took, most) = (time(&heard["a"][0]) - 1000.0 + 3.0, nihilo_ir::machine::can_seconds(length, 1e6, Some(fast)) * 1e6);
+            // At the most four bits are stuffed before the rate changes and one for every four of the rest.
+            let least = most - 4.0 - (2 * length + 1) as f64 / (fast / 1e6);
+            assert!((least - 0.001..=most + 0.001).contains(&took), "{letter} {length}: {took} us of {least} to {most}");
+        }
+    }
+}
+
 /// Masters `a` and `b`, listener `c` on a pair of RS-485; `de` says whose driver is on.
 fn pair(de: [bool; 3], bus: &str, story: &str) -> BTreeMap<String, Vec<String>> {
     pair_of("PairDriver", de, bus, story)
@@ -365,6 +384,20 @@ fn a_part_that_keeps_something() {
     let story = "at 10ms set power.volts 0V\nat 100ms set power.volts 5V\nat 200ms set power.volts 0V\nat 300ms set power.volts 5V";
     let heard = play("", "x: Diary\nx.VCC -- VDD\nx.GND -- GND\n", story);
     assert_eq!(heard["x"], ["on 1 1", "on 2 1", "on 3 1"]);
+}
+
+/// A driver whose output stage is in the circuit does not hold the line at rest against its own message;
+/// another that is on does.
+#[test]
+fn a_driver_does_not_fight_itself() {
+    let line = "ta.A -- tb.A -- tc.A\nta.B -- tb.B -- tc.B\nta.A -- r1: Res(100ohm) -- ta.B\ntc.A -- r2: Res(100ohm) -- tc.B\n";
+    let story = "at 1ms send a \"A\"";
+    let heard = pair_of("PairStages", [true, false, false], line, story);
+    for n in ["a", "b", "c"] {
+        assert_eq!(of(&heard, n), ["heard 41"], "{n}");
+    }
+    let fight = pair_of("PairStages", [true, true, false], line, story);
+    assert_ne!(of(&fight, "c"), ["heard 41"], "{fight:?}");
 }
 
 fn spi(host: &str, part: &str, wires: &str, text: &str) -> BTreeMap<String, Vec<String>> {

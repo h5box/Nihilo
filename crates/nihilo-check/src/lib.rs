@@ -8,14 +8,17 @@ mod board;
 mod bus;
 mod commerce;
 mod facts;
+mod labels;
 mod load;
 mod machine;
 mod power;
 mod signal;
 mod stop;
+mod traffic;
 
-pub use machine::check_machine;
+pub use machine::{Feed, Hold, Numbers, check_machine, numbers};
 use nihilo_ir::{Design, Diags};
+pub use traffic::Busy;
 
 /// Runs every rule. An empty result means: no reason found why this cannot work.
 pub fn check(d: &Design) -> Diags {
@@ -25,6 +28,7 @@ pub fn check(d: &Design) -> Diags {
     signal::check(&f, &mut out);
     load::check(&f, &mut out);
     board::check(&f, &mut out);
+    labels::check(&f, &mut out);
     commerce::check(&f, &mut out);
     out.0.sort_by_key(|d| std::cmp::Reverse(d.severity));
     out

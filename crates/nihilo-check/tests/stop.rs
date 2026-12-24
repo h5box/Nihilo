@@ -18,6 +18,14 @@ const PARTS: &str = "package \"1.0.0\"\n\
     footprint \"T\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n\
     part Rect { class diode; pin 1 A passive; pin 2 B passive; model { diode d A B is 1e-14A }\n\
     footprint \"D\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
+    part And { class logic; param low-while-low text \"Y: A B\"; pin 1 A input vih 2V vil 0.8V; pin 2 B input vih 2V vil 0.8V; pin 3 G ground\n\
+    pin 4 Y output drive 23ohm; pin 5 VCC power-in operating 1.6V..5.5V\n\
+    footprint \"A\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm\n\
+    pad 4 circle 1mm x 1mm at 6mm 0mm; pad 5 circle 1mm x 1mm at 8mm 0mm } }\n\
+    part Drain { class logic; pin 1 Q open-drain vih 2V vil 0.8V; pin 2 G ground; pin 3 VCC power-in operating 1.6V..5.5V\n\
+    footprint \"D\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n\
+    part Pump { class other; pin 1 VM power-in operating 5V..60V; pin 2 G ground; pin 3 VCP power-out; model { supply s VCP VM volts 11V }\n\
+    footprint \"U\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n\
     part Motor { class other; pin 1 A passive; pin 2 B passive\n\
     footprint \"M\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
 
@@ -264,4 +272,62 @@ fn a_proof_holds_in_ngspice() {
         found.iter().filter(|x| x.is_none()).count()
     );
     assert!(cut > 60 && alive > 60 && doubted < 30 && found.iter().flatten().count() > 285, "{cut} {alive} {doubted}");
+}
+
+/// Two have to agree: a line that the button interrupts, and the controller.
+#[test]
+fn a_gate_that_takes_the_enable_away() {
+    let gate = |name: &str, more: &str| {
+        let line = "net LINE\nstop: Nc\nstop.A -- V3\nstop.B -- LINE\nu: And\nu.VCC -- V3\nu.G -- GND\nmcu.out(on) -- u.A\nu.B -- LINE\n";
+        alone(name, &format!("{line}u.Y -- OUT\n{more}"))
+    };
+    let good = gate("gate", "LINE -- r: Res(10k) -- GND");
+    let rests = "this rests on the contacts of b/stop, b/u and its supply; if one of them fails, the stop does";
+    assert_eq!(good, format!("J021 halt cuts b/OUT whatever firmware does; {rests}"));
+    let open = gate("gate-open", "");
+    assert!(
+        open.starts_with("J020 b/OUT can still have 3.3V after halt, from b/u.Y; an input of b/u may be high: no resistor holds"),
+        "{open}"
+    );
+    // The controller listens to the line and can hold it up, unless a resistor lies in between.
+    let heard = gate("gate-heard", "LINE -- r: Res(10k) -- GND\nmcu.in(told) -- LINE");
+    assert!(heard.starts_with("J020 b/OUT can still have 3.3V") && heard.contains("can lift its input"), "{heard}");
+    let apart = gate("gate-apart", "LINE -- r: Res(10k) -- GND\nmcu.in(told) -- s: Res(100k) -- LINE");
+    assert!(apart.starts_with("J021"), "{apart}");
+    // Against a pull-up the output of the chip wins, against another chip it does not: 23 ohms share the 3.3 V with 22.
+    let pulled = gate("gate-pulled", "LINE -- r: Res(10k) -- GND\nV3 -- p: Res(10k) -- OUT");
+    assert!(pulled.starts_with("J021"), "{pulled}");
+    // One that can only pull down lifts nothing.
+    let drain = gate("gate-drain", "LINE -- r: Res(10k) -- GND\nd: Drain\nd.VCC -- V3\nd.G -- GND\nd.Q -- OUT");
+    assert!(drain.starts_with("J021"), "{drain}");
+    let fought = gate("gate-fought", "LINE -- r: Res(10k) -- GND\nmcu.out(other) -- p: Res(22ohm) -- OUT");
+    assert!(fought.starts_with("J020 b/OUT can still have 1.68"), "{fought}");
+}
+
+/// A pin gives no more than the rail of its chip has, and the source says how much that is, even where a charge
+/// pump and a way back to its supply let nobody say how high a voltage gets.
+#[test]
+fn a_pin_beside_a_charge_pump() {
+    let pump = "stop: Nc\nstop.A -- V3\nstop.B -- key: Res(10k) -- GND\nV -- a: Res(100k) -- mcu.in(sense)\nu: Pump\nu.VM -- V\nu.G -- GND\nback: Rect\nback.A -- u.VCP\nback.B -- V\n";
+    let driven = alone("pump", &format!("{pump}mcu.out(on) -- p: Res(1k) -- OUT\nOUT -- r: Res(100) -- GND"));
+    assert!(driven.starts_with("J021"), "{driven}");
+    let free = alone("pump-free", &format!("{pump}V -- p: Res(1k) -- OUT"));
+    assert!(free.starts_with("J020 nothing limits how high b/OUT is after halt, from b/u"), "{free}");
+}
+
+/// What comes through resistors and diodes is shared with what hangs behind them.
+#[test]
+fn a_diode_that_has_little_to_give() {
+    let button = "stop: Nc\nstop.A -- V3\nstop.B -- key: Res(10k) -- GND\n";
+    let ways = "d1: Rect\nV -- r1: Res(10k) -- d1.A\nd1.B -- OUT\nd2: Rect\nV3 -- r2: Res(1k) -- d2.A\nd2.B -- OUT\n";
+    // (12 V / 10k + 3.3 V / 1k) / (1/10k + 1/1k + 1/100) are 0.405 V.
+    let good = alone("shared", &format!("{button}{ways}OUT -- r3: Res(100) -- GND"));
+    assert!(good.starts_with("J021"), "{good}");
+    // With 1k instead of 100 ohm it is 2.143 V.
+    let much = alone("shared-less", &format!("{button}{ways}OUT -- r3: Res(1k) -- GND"));
+    assert!(much.starts_with("J020 b/OUT can still have 2.143V after halt"), "{much}");
+    // With 10k both give: 3.3 V through 1k and 12 V through 10k, 3.75 V, more than the second has. It is blocked then:
+    // 12 V are halved to 6 V.
+    let one = alone("shared-one", &format!("{button}{ways}OUT -- r3: Res(10k) -- GND"));
+    assert!(one.starts_with("J020 b/OUT can still have 6V after halt"), "{one}");
 }
