@@ -1,6 +1,6 @@
 //! The constant tables behind `nh_design`, see `rt/circuit_tables.h`.
 
-use super::plan::{Guard, Load, MeterKind, Plan, STATES, TieKind, WatchKind, has_cell};
+use super::plan::{Guard, Load, MeterKind, Plan, STATES, TieKind, WatchKind, compares, has_cell};
 use super::solver::{body, card_size};
 use crate::number::values;
 use nihilo_ir::{ElementKind, NetKind, PinKind, Threshold};
@@ -421,9 +421,10 @@ impl Tables<'_, '_> {
         }
         let mut rows = Vec::new();
         for (n, pins) in on.iter().enumerate() {
-            let mut inputs = pins.iter().filter(|i| p.pin_def(p.pins[**i].r).kind.has_input());
-            // An instrument of the bench without a supply knows nothing of the levels here, nor when they count.
-            let cell = inputs.clone().find(|i| p.pins[**i].high.is_some()).or_else(|| inputs.next());
+            // An instrument of the bench without a supply knows nothing of the levels here, nor when they count,
+            // and a comparator has levels of its own.
+            let doubt = |i: &&usize| (compares(p.pin_def(p.pins[**i].r)), p.pins[**i].high.is_none());
+            let cell = pins.iter().filter(|i| p.pin_def(p.pins[**i].r).kind.has_input()).min_by_key(doubt);
             let nominal = p.design.nets.get(n).filter(|n| n.kind == NetKind::Power).and_then(|n| n.volts).unwrap_or(0.0);
             rows.push(format!(
                 "{{{}, {}, {}, {nominal:?}, {}, {:?}}}",

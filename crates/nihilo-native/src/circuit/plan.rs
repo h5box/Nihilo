@@ -1169,6 +1169,11 @@ fn ground_net(d: &Design, numbers: &Numbers, part: PartId) -> NodeId {
     wired.or_else(|| grounds().next()).map_or(d.ground, |pin| numbers.net(PinRef { part, pin }))
 }
 
+/// Whether a pin is the input of a comparator: its low level lies no lower than what it is supplied with.
+pub fn compares(pin: &PinDef) -> bool {
+    pin.vil.is_some_and(|low| low.ratio >= 1.0)
+}
+
 /// Pins that see levels in between without anybody's fault: the acknowledge on a bus
 /// makes some, and whoever measures a voltage expects any. So does a comparator: no output on its
 /// supply gives the level of an input that is still low at that supply.
@@ -1179,7 +1184,6 @@ fn lenient_pins(d: &Design) -> BTreeSet<PinRef> {
     });
     let functions = d.functions.iter().filter(|f| matches!(f.interface, Interface::I2c | Interface::Adc));
     let of_functions = functions.flat_map(|f| f.pins.iter().map(|(_, pin)| PinRef { part: f.part, pin: *pin }));
-    let compares = |pin: &PinDef| pin.vil.is_some_and(|low| low.ratio >= 1.0);
     let of_comparators = (0..d.parts.len()).flat_map(|part| {
         let pins = d.def(part).pins.iter().enumerate().filter(|(_, pin)| compares(pin));
         pins.map(move |(pin, _)| PinRef { part, pin })
