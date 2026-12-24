@@ -6,8 +6,11 @@ tell anybody that a device is finished, and pass on what concerns yours.
 
 ## Nothing has been built yet
 
-No board made by this compiler has been through a factory, and no firmware built by it
-has run on a real chip. What stands behind the results are referees on a computer:
+No board made by this compiler has been through a factory. Firmware built by it has run on one
+real chip, an ESP32-C3 on a board from a shop: `plan/truth` in the repository lays what was measured
+beside what the simulator says, line by line. It found a driver that failed there each time and had
+passed every test here, so expect the like of the chips that nobody has tried, the CH32V003 among
+them. What stands behind all other results are referees on a computer:
 ngspice for the circuit, QEMU for the instructions, the manual, the datasheet and the
 example programs of the manufacturer for the microcontroller. Order a few pieces
 first, whatever the simulation says.
