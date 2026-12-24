@@ -106,9 +106,9 @@ impl Lanes {
 }
 
 /// Copper through which a large current gets from a part into the board, if there is enough. What
-/// stands beside the board in a simulation has none.
+/// is wired to the board, or stands beside it in a simulation, has none.
 pub fn contact_mm2(d: &Design, part: PartId, net: NetId) -> Option<f64> {
-    if d.def(part).is_virtual() {
+    if !d.def(part).on_board() {
         return None;
     }
     let pads = d.footprint(part).pads.iter().filter(|p| d.pad_net(part, p) == Some(net));
@@ -131,7 +131,8 @@ impl Lane {
         };
         let stops: Vec<Stop> = items.iter().enumerate().filter_map(stop).collect();
         let others = |i: &Item| {
-            let Some(part) = i.part else { return Vec::new() };
+            // Letters lie on the solder mask and take no copper.
+            let Some(part) = i.part else { return turns(i).map(|_| Default::default()).collect() };
             let on = |turn: usize, face: Face| {
                 let pads = d.footprint(part).pads.iter().filter(|p| d.pad_net(part, p) != Some(net));
                 let pads = pads.filter(|p| p.kind != PadKind::Smd || face == i.layer);

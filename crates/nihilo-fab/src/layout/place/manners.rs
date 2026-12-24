@@ -102,7 +102,7 @@ pub fn weight(d: &Design, net: NetId) -> f64 {
     if !is_signal(d, net) {
         return 1.0;
     }
-    let on = |r: &PinRef| !d.def(r.part).is_virtual();
+    let on = |r: &PinRef| d.def(r.part).on_board();
     if d.pins_on(net).any(|(r, _)| on(&r) && d.def(r.part).class == PartClass::Crystal) {
         return CLOCK;
     }
