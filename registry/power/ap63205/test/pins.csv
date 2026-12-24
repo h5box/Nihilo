@@ -1,0 +1,8 @@
+# Diodes DS41326 Rev. 3 - 2, page 2
+pad,name,kind
+1,FB,analog
+2,EN,input
+3,VIN,power-in
+4,GND,ground
+5,SW,power-out
+6,BST,analog

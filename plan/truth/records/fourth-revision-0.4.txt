@@ -1,0 +1,603 @@
+fourth/ (17222936) on a real ESP32-C3, revision 0.4, on a bought board that brings out IO0 to IO10, IO20 and IO21. Nothing was connected but
+its USB cable. Played twice, on 24 December 2026; flashed as the package says, with a reset by the watchdog; the bench sent steps.json.
+IO2 has a resistor to 3.3 V on that board: read it so.
+
+== first ==
+ESP-ROM:esp32c3-api1-20210207
+Build:Feb  7 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0xd (SPI_FAST_FLASH_BOOT)
+Saved PC:0x403804d2
+ram_branch_even_2 5001
+ram_branch_even_4 5001
+ram_branch_odd_2 5001
+ram_branch_odd_4 6001
+ram_jump_even_2 7999
+ram_jump_even_4 7999
+ram_jump_odd_2 7999
+ram_jump_odd_4 8999
+ram_jump_register_even_2 8001
+ram_jump_register_even_4 8001
+ram_jump_register_odd_2 8001
+ram_jump_register_odd_4 9001
+ram_return_even_2 11001
+ram_return_even_4 10001
+ram_return_odd_2 11001
+ram_return_odd_4 13001
+ram_mret_even_2 15003
+ram_mret_even_4 15003
+ram_mret_odd_2 15003
+ram_mret_odd_4 16003
+flash_branch_even_2 5002
+flash_branch_even_4 5002
+flash_branch_odd_2 5002
+flash_branch_odd_4 6001
+flash_jump_even_2 8000
+flash_jump_even_4 8000
+flash_jump_odd_2 8000
+flash_jump_odd_4 9006
+flash_branch_to_28_4 5003
+flash_branch_to_30_2 5003
+flash_branch_to_30_4 6001
+ram_branch_to_30_4 6001
+ram_32_even 36001
+ram_32_odd 37001
+ram_16_of_2_16_of_4 36001
+ram_16_of_4_16_of_2 36001
+ram_branch_odd_load 6001
+ram_branch_odd_load_use 8001
+done
+adc_pin 0
+ open_mv 173
+ cycles_for_100 147499
+ open 79
+ pulled_down 4
+ pulled_up 4095
+ driven_low 4
+ driven_high 4095
+adc_pin 1
+ open_mv 1010
+ cycles_for_100 147334
+ open 189
+ pulled_down 4
+ pulled_up 4095
+ driven_low 5
+ driven_high 4095
+adc_pin 2
+ open_mv 2876
+ cycles_for_100 147334
+ open 4095
+ pulled_down 3516
+ pulled_up 4095
+ driven_low 25
+ driven_high 4095
+adc_pin 3
+ open_mv 699
+ cycles_for_100 147336
+ open 102
+ pulled_down 3
+ pulled_up 4095
+ driven_low 4
+ driven_high 4095
+adc_pin 4
+ open_mv 823
+ cycles_for_100 147348
+ open 91
+ pulled_down 1
+ pulled_up 4095
+ driven_low 2
+ driven_high 4095
+done
+greeting_bytes_behind_init 0
+greeting_first_byte 0
+uart 0
+ baud 9600
+ got_of_200 200
+ wrong 0
+ cycles_until_last 16805097
+ cycles_for_one 246289
+uart 0
+ baud 115200
+ got_of_200 200
+ wrong 0
+ cycles_until_last 1401460
+ cycles_for_one 20809
+uart 0
+ baud 1000000
+ got_of_200 200
+ wrong 0
+ cycles_until_last 161939
+ cycles_for_one 2689
+uart 0
+ baud 5000000
+ got_of_200 200
+ wrong 0
+ cycles_until_last 36116
+ cycles_for_one 799
+uart 1
+ baud 9600
+ got_of_200 200
+ wrong 0
+ cycles_until_last 16805039
+ cycles_for_one 246170
+uart 1
+ baud 115200
+ got_of_200 200
+ wrong 0
+ cycles_until_last 1401499
+ cycles_for_one 20810
+uart 1
+ baud 1000000
+ got_of_200 200
+ wrong 0
+ cycles_until_last 161939
+ cycles_for_one 2690
+uart 1
+ baud 5000000
+ got_of_200 200
+ wrong 0
+ cycles_until_last 36475
+ cycles_for_one 1014
+done
+spi_mode 0
+ init 0
+ hertz 100000
+ wrong_of_130 0
+ cycles 838381
+ word 42300
+ cycles_for_word 15056
+spi_mode 0
+ init 0
+ hertz 1000000
+ wrong_of_130 0
+ cycles 85457
+ word 42300
+ cycles_for_word 2261
+spi_mode 0
+ init 0
+ hertz 10000000
+ wrong_of_130 0
+ cycles 10131
+ word 42300
+ cycles_for_word 322
+spi_mode 0
+ init 0
+ hertz 40000000
+ wrong_of_130 0
+ cycles 3868
+ word 42300
+ cycles_for_word 218
+spi_mode 1
+ init 0
+ hertz 100000
+ wrong_of_130 0
+ cycles 838165
+ word 42300
+ cycles_for_word 14972
+spi_mode 1
+ init 0
+ hertz 1000000
+ wrong_of_130 0
+ cycles 85984
+ word 42300
+ cycles_for_word 1652
+spi_mode 1
+ init 0
+ hertz 10000000
+ wrong_of_130 0
+ cycles 10131
+ word 42300
+ cycles_for_word 322
+spi_mode 1
+ init 0
+ hertz 40000000
+ wrong_of_130 0
+ cycles 3985
+ word 42300
+ cycles_for_word 218
+spi_mode 2
+ init 0
+ hertz 100000
+ wrong_of_130 0
+ cycles 838165
+ word 42300
+ cycles_for_word 14972
+spi_mode 2
+ init 0
+ hertz 1000000
+ wrong_of_130 0
+ cycles 88703
+ word 42300
+ cycles_for_word 1652
+spi_mode 2
+ init 0
+ hertz 10000000
+ wrong_of_130 0
+ cycles 10670
+ word 42300
+ cycles_for_word 322
+spi_mode 2
+ init 0
+ hertz 40000000
+ wrong_of_130 0
+ cycles 3871
+ word 42300
+ cycles_for_word 218
+spi_mode 3
+ init 0
+ hertz 100000
+ wrong_of_130 0
+ cycles 838165
+ word 42300
+ cycles_for_word 14972
+spi_mode 3
+ init 0
+ hertz 1000000
+ wrong_of_130 0
+ cycles 88703
+ word 42300
+ cycles_for_word 1652
+spi_mode 3
+ init 0
+ hertz 10000000
+ wrong_of_130 0
+ cycles 10667
+ word 42300
+ cycles_for_word 322
+spi_mode 3
+ init 0
+ hertz 40000000
+ wrong_of_130 0
+ cycles 3871
+ word 42300
+ cycles_for_word 218
+done
+i2c_nobody -1
+ hertz 100000
+ cycles 10456
+i2c_sda_low -3
+ hertz 100000
+ cycles 24943
+i2c_scl_low -2
+ hertz 100000
+ cycles 6262
+i2c_nobody -1
+ hertz 400000
+ cycles 3127
+i2c_sda_low -3
+ hertz 400000
+ cycles 8203
+i2c_scl_low -2
+ hertz 400000
+ cycles 6271
+done
+first_pulse_after_cycles 650
+pwm_1k_250 +19993 -59993 +20009 -59993 +20009 -59993 +20009
+pwm_4k_by_the_other +5001 -15001 +5001 -15001 +5001 -15001 +4985 -15001 +5001 -15001 +5001 -15001 +5001 -15001 +5001 -15001 +5001 -15001 +5001 -15001 +5001 -15001 +4985
+pwm_20k_250 +1001 -3001 +1001 -3001 +1001 -3001 +1001 -3001 +1001 -3001 +1001 -3001 +985 -3001 +1001 -3001 +1001 -3001 +1001 -3001 +1001 -3001 +1001
+pwm_20k_750 -3001 +3001 -1001 +3001 -1001 +3001 -1001 +3001 -1001 +3001 -985 +3001 -1001 +3001 -1001 +3001 -1001 +3001 -1001 +3001 -1001 +3001 -1001
+pwm_10_500 -1001 +4000009 -3999993 +3999993
+pwm_5M_500
+off_level 0
+done
+store_bytes 8
+ kept_of_4 4
+ refused 0
+ lost 0
+ longest_us 40836
+store_bytes 200
+ kept_of_4 4
+ refused 0
+ lost 0
+ longest_us 40549
+store_bytes 2040
+ kept_of_4 4
+ refused 0
+ lost 0
+ longest_us 56340
+done
+pulled_both_ways 2107
+pulled_both_ways 2076
+pulled_both_ways 4095
+pulled_both_ways 2042
+pulled_both_ways 2040
+done
+
+== second ==
+ESP-ROM:esp32c3-api1-20210207
+Build:Feb  7 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0xd (SPI_FAST_FLASH_BOOT)
+Saved PC:0x403804d2
+ram_branch_even_2 5001
+ram_branch_even_4 5001
+ram_branch_odd_2 5001
+ram_branch_odd_4 6001
+ram_jump_even_2 7999
+ram_jump_even_4 7999
+ram_jump_odd_2 7999
+ram_jump_odd_4 8999
+ram_jump_register_even_2 8001
+ram_jump_register_even_4 8001
+ram_jump_register_odd_2 8001
+ram_jump_register_odd_4 9001
+ram_return_even_2 11001
+ram_return_even_4 10001
+ram_return_odd_2 11001
+ram_return_odd_4 13001
+ram_mret_even_2 15003
+ram_mret_even_4 15003
+ram_mret_odd_2 15003
+ram_mret_odd_4 16003
+flash_branch_even_2 5002
+flash_branch_even_4 5002
+flash_branch_odd_2 5002
+flash_branch_odd_4 6001
+flash_jump_even_2 8000
+flash_jump_even_4 8000
+flash_jump_odd_2 8000
+flash_jump_odd_4 9006
+flash_branch_to_28_4 5003
+flash_branch_to_30_2 5003
+flash_branch_to_30_4 6001
+ram_branch_to_30_4 6001
+ram_32_even 36001
+ram_32_odd 37001
+ram_16_of_2_16_of_4 36001
+ram_16_of_4_16_of_2 36001
+ram_branch_odd_load 6001
+ram_branch_odd_load_use 8001
+done
+adc_pin 0
+ open_mv 201
+ cycles_for_100 147499
+ open 74
+ pulled_down 5
+ pulled_up 4095
+ driven_low 5
+ driven_high 4095
+adc_pin 1
+ open_mv 974
+ cycles_for_100 147337
+ open 169
+ pulled_down 3
+ pulled_up 4095
+ driven_low 5
+ driven_high 4095
+adc_pin 2
+ open_mv 2876
+ cycles_for_100 147342
+ open 4095
+ pulled_down 3529
+ pulled_up 4095
+ driven_low 25
+ driven_high 4095
+adc_pin 3
+ open_mv 732
+ cycles_for_100 147336
+ open 106
+ pulled_down 4
+ pulled_up 4095
+ driven_low 2
+ driven_high 4095
+adc_pin 4
+ open_mv 857
+ cycles_for_100 147340
+ open 78
+ pulled_down 0
+ pulled_up 4095
+ driven_low 1
+ driven_high 4095
+done
+greeting_bytes_behind_init 0
+greeting_first_byte 0
+uart 0
+ baud 9600
+ got_of_200 200
+ wrong 0
+ cycles_until_last 16805100
+ cycles_for_one 246289
+uart 0
+ baud 115200
+ got_of_200 200
+ wrong 0
+ cycles_until_last 1401460
+ cycles_for_one 20811
+uart 0
+ baud 1000000
+ got_of_200 200
+ wrong 0
+ cycles_until_last 161939
+ cycles_for_one 2689
+uart 0
+ baud 5000000
+ got_of_200 200
+ wrong 0
+ cycles_until_last 36116
+ cycles_for_one 799
+uart 1
+ baud 9600
+ got_of_200 200
+ wrong 0
+ cycles_until_last 16805039
+ cycles_for_one 246170
+uart 1
+ baud 115200
+ got_of_200 200
+ wrong 0
+ cycles_until_last 1401499
+ cycles_for_one 20810
+uart 1
+ baud 1000000
+ got_of_200 200
+ wrong 0
+ cycles_until_last 161940
+ cycles_for_one 2690
+uart 1
+ baud 5000000
+ got_of_200 200
+ wrong 0
+ cycles_until_last 36475
+ cycles_for_one 1014
+done
+spi_mode 0
+ init 0
+ hertz 100000
+ wrong_of_130 0
+ cycles 838379
+ word 42300
+ cycles_for_word 15056
+spi_mode 0
+ init 0
+ hertz 1000000
+ wrong_of_130 0
+ cycles 85458
+ word 42300
+ cycles_for_word 2261
+spi_mode 0
+ init 0
+ hertz 10000000
+ wrong_of_130 0
+ cycles 10131
+ word 42300
+ cycles_for_word 322
+spi_mode 0
+ init 0
+ hertz 40000000
+ wrong_of_130 0
+ cycles 3868
+ word 42300
+ cycles_for_word 218
+spi_mode 1
+ init 0
+ hertz 100000
+ wrong_of_130 0
+ cycles 838165
+ word 42300
+ cycles_for_word 14972
+spi_mode 1
+ init 0
+ hertz 1000000
+ wrong_of_130 0
+ cycles 85984
+ word 42300
+ cycles_for_word 1652
+spi_mode 1
+ init 0
+ hertz 10000000
+ wrong_of_130 0
+ cycles 10131
+ word 42300
+ cycles_for_word 322
+spi_mode 1
+ init 0
+ hertz 40000000
+ wrong_of_130 0
+ cycles 3976
+ word 42300
+ cycles_for_word 218
+spi_mode 2
+ init 0
+ hertz 100000
+ wrong_of_130 0
+ cycles 838165
+ word 42300
+ cycles_for_word 14972
+spi_mode 2
+ init 0
+ hertz 1000000
+ wrong_of_130 0
+ cycles 88703
+ word 42300
+ cycles_for_word 1652
+spi_mode 2
+ init 0
+ hertz 10000000
+ wrong_of_130 0
+ cycles 10670
+ word 42300
+ cycles_for_word 322
+spi_mode 2
+ init 0
+ hertz 40000000
+ wrong_of_130 0
+ cycles 3871
+ word 42300
+ cycles_for_word 218
+spi_mode 3
+ init 0
+ hertz 100000
+ wrong_of_130 0
+ cycles 838165
+ word 42300
+ cycles_for_word 14972
+spi_mode 3
+ init 0
+ hertz 1000000
+ wrong_of_130 0
+ cycles 88703
+ word 42300
+ cycles_for_word 1652
+spi_mode 3
+ init 0
+ hertz 10000000
+ wrong_of_130 0
+ cycles 10667
+ word 42300
+ cycles_for_word 322
+spi_mode 3
+ init 0
+ hertz 40000000
+ wrong_of_130 0
+ cycles 3871
+ word 42300
+ cycles_for_word 218
+done
+i2c_nobody -1
+ hertz 100000
+ cycles 10456
+i2c_sda_low -3
+ hertz 100000
+ cycles 24943
+i2c_scl_low -2
+ hertz 100000
+ cycles 6271
+i2c_nobody -1
+ hertz 400000
+ cycles 3127
+i2c_sda_low -3
+ hertz 400000
+ cycles 8203
+i2c_scl_low -2
+ hertz 400000
+ cycles 6262
+done
+first_pulse_after_cycles 650
+pwm_1k_250 +19993 -59993 +20009 -59993 +20009 -59993 +20009
+pwm_4k_by_the_other +5001 -15001 +5001 -15001 +5001 -15001 +5001 -15001 +5001 -15001 +5001 -15001 +5001 -15001 +5001 -14985 +5001 -15001 +5001 -15001 +5001 -15001 +5001
+pwm_20k_250 +1001 -3001 +1001 -3001 +1001 -3001 +1001 -3001 +1001 -3001 +1001 -3001 +985 -3001 +1001 -3001 +1001 -3001 +1001 -3001 +1001 -3001 +1001
+pwm_20k_750 -3001 +3001 -1001 +2985 -1001 +3001 -1001 +3001 -1001 +3001 -1001 +3001 -1001 +3001 -1001 +3001 -1001 +3001 -1001 +2985 -1001 +3001 -1001
+pwm_10_500 -1001 +4000009 -3999993 +4000009
+pwm_5M_500 +25 -25
+off_level 0
+done
+store_bytes 8
+ kept_of_4 4
+ refused 0
+ lost 0
+ longest_us 45368
+store_bytes 200
+ kept_of_4 4
+ refused 0
+ lost 0
+ longest_us 42115
+store_bytes 2040
+ kept_of_4 4
+ refused 0
+ lost 0
+ longest_us 57913
+done
+pulled_both_ways 2107
+pulled_both_ways 2078
+pulled_both_ways 4095
+pulled_both_ways 2043
+pulled_both_ways 2039
+done

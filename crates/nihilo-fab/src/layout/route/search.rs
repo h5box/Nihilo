@@ -684,6 +684,7 @@ mod tests {
             layers,
             shut: (0..layers).map(|l| layers > 2 && l == 1).collect(),
             pitch: 0.1,
+            first: [0.0; 2],
             half: [0.1, 0.2, 0.3],
             via_apart: 0.45,
             tracks: [vec![Spot::default(); layers * nx * ny], vec![Spot::default(); layers * nx * ny]],

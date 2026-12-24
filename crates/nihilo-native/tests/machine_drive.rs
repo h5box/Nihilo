@@ -169,6 +169,17 @@ fn a_motor_swings_an_arm() {
     compared(&play(&[]), |_| 0.0);
 }
 
+/// What the source says of a unit is there from the start: with the 12 V that the supply has by itself the arm would
+/// have moved in the first 50 ms.
+#[test]
+fn a_unit_as_somebody_set_it() {
+    let set = MACHINE
+        .replace("on stand at 0mm 0mm 5mm }", "on stand at 0mm 0mm 5mm; set bench.volts 0V }")
+        .replace("    at 0ms set drive/bench.volts 0V\n", "");
+    let made = swing("set", &set, PACKAGE, MODEL);
+    compared(&made.play(&made.with("swings", &[]), Fidelity::Fast, &[]), |_| 0.0);
+}
+
 #[test]
 fn a_motor_that_is_an_element() {
     let load = MachineAction::Load { joint: 0, torque: -0.5, hold: Some(0.1) };

@@ -450,6 +450,7 @@ void nh_forget(nh_device *d) {
     nh_circuit_reset_stats(c, d->now);
     resume_totals(d);
     nh_core_reset_stats(d);
+    nh_shaft_reset_stats(d);
     nh_reset_tellings(d);
     d->counted_from = d->now;
 }

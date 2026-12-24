@@ -26,7 +26,7 @@ device T78l05Test {
 // Full load: the output stays within what the maker allows.
 scenario loaded for 30ms {
     set bench_a.volts 9V
-    at 15ms set load_a.amps 0.08A
+    at 15ms set load_a.amps 0.1A
     expect volts OUT_A 4.75V..5.25V from 14ms
 }
 

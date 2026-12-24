@@ -5,6 +5,8 @@ use model/regmap
 
 // Texas Instruments SBOS547A (INA226), pages 3 to 6 and 10 to 27. Current is the voltage across a
 // shunt outside, 81.92 mV at most.
+// Where a short circuit of the load draws a large current, its edge can destroy the inputs: 10 ohm in series with each
+// protect them up to 40 V and hardly change the result (page 14).
 part Ina226 {
     class sensor
     brief "INA226AIDGSR, 16 bits, VSSOP-10"
@@ -14,7 +16,7 @@ part Ina226 {
     // 0.4 V at 3 mA at most.
     pin 3 ALERT open-drain supply VS drive 133ohm max 3mA absolute -0.3V..6V
     pin 4 SDA bidir supply VS vih 0.7 vil 0.3 drive 133ohm max 3mA absolute -0.3V..6V
-    pin 5 SCL input supply VS vih 0.7 vil 0.3
+    pin 5 SCL input supply VS vih 0.7 vil 0.3 over-supply 0.3V
     pin 6 VS power-in operating 2.7V..5.5V absolute -0.3V..6V
     pin 7 GND ground
     pin 8 VBUS analog absolute -0.3V..40V

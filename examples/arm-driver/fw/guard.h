@@ -11,7 +11,8 @@
  *     sink     the torque goes down within SINK_MS, so that the arm sinks instead of falling
  *     off      the servos have no supply
  *
- * and stays there until somebody presses the button or a program writes COMMAND_CLEAR.
+ * and stays there until somebody presses the button or a program writes COMMAND_CLEAR. The program may
+ * be far ahead by then: the arm follows its goals at WALK_STEPS until it has caught up.
  *
  * The board itself is on the bus as number GUARD_ID: with the same READ and WRITE a program learns
  * why the arm stopped. A ping to all does not reach it, so nobody takes it for a servo.
@@ -42,12 +43,19 @@ typedef enum {
     WHY_LOST = 8,      /* one servo answers no more */
     WHY_GARBLED = 9,   /* answers arrive damaged: two servos with one number, or a bad cable */
     WHY_FAULT = 10,    /* one servo reports a fault of its own */
-    WHY_COMPUTER = 11, /* USB was pulled while the arm moved; ends when it is back */
+    WHY_COMPUTER = 11, /* USB was pulled while the arm moved */
     WHY_ASKED = 12,    /* the button, or a program */
     WHY_BUS = 13,      /* the monitor of the supply does not answer */
+    WHY_RESTART = 14,  /* the board has started anew without losing its supply */
+    WHY_GAVE_UP = 15,  /* the supply broke down under what the servos took */
+    WHY_STUCK = 16,    /* the servos have a supply although the switch is open: nothing here can stop the arm.
+                          Ends only with the supply of the board */
+    WHY_RATING = 17,   /* one servo is made for less than this supply */
+    WHY_WEAK = 18,     /* the supply is none of 9 V to 12.6 V; ends when it is */
+    WHY_CONTACT = 19,  /* for too long more than the contacts of a socket bear */
 } guard_why;
 
-/* Registers of the board; words with the low byte first. Only GUARD_REG_COMMAND can be written. */
+/* Registers of the board; words with the low byte first. Only the last two can be written. */
 enum {
     GUARD_REG_MODEL = 3,     /* 2 */
     GUARD_REG_NUMBER = 5,    /* GUARD_ID */
@@ -59,42 +67,66 @@ enum {
     GUARD_REG_SERVOS = 21,     /* how many it knows */
     GUARD_REG_MILLIVOLTS = 22, /* 2 */
     GUARD_REG_CURRENT = 24,    /* 2; 10 mA */
+    GUARD_REG_BEHIND = 26,     /* how many servos are still on their way to where the program is */
     GUARD_REG_COMMAND = 32,
-    GUARD_REGISTERS = 33,
+    GUARD_REG_SOCKETS = 33, /* over so many sockets the servos are spread; 1 when the board starts */
+    GUARD_REGISTERS = 34,
 };
 enum { COMMAND_NOTHING = 0, COMMAND_CLEAR = 1, COMMAND_STOP = 2, COMMAND_SINK = 3 };
 
 /* Limits of the board and of an arm of STS3215 at 12 V. */
 enum {
     SUPPLY_LOW_MV = 8500,   /* 9 V may sag a little on the way */
-    SUPPLY_GONE_MV = 5000,  /* nobody has a supply like that: the plug is out */
+    SUPPLY_GONE_MV = 4000,  /* the plug is out */
     SUPPLY_BACK_MV = 8800,  /* and has to be above this to start */
     SUPPLY_HIGH_MV = 14000, /* the servos bear no more */
-    RAIL_MA = 13000,        /* the connector bears 15 A for good */
-    RAIL_SHORT_MA = 20000,  /* six blocked servos take 17 A; the monitor opens the switch by itself */
+    RAIL_MA = 8000,         /* an arm that moves takes 3 A */
+    CONTACT_MA = 3000,      /* one contact of a socket, and of each servo in a chain */
+    BREAKS_DOWN_MA = 4000,  /* from here on a small supply may */
+    LEAK_MA = 50,           /* two servos at rest take 60 mA; what the monitor is off by is 5 mA */
+    RAIL_SHORT_MA = 20000,  /* six blocked servos take 16 A; the monitor opens the switch by itself */
     SERVO_MA = 2000,        /* a blocked one takes 2.7 A */
     SERVO_HOT = 65,         /* degrees C; at 70 the servo lets go by itself, and the arm falls */
     SUPPLY_LOW_MS = 100,
     SUPPLY_HIGH_MS = 5,
     RAIL_MS = 500,
+    CONTACT_MS = 10000, /* time constant of the mean square */
+    LEAK_MS = 100,
+    BREAKS_DOWN_MS = 5,
+    CLOSED_MS = 500, /* a supply that breaks down so soon after the switch has closed did so because of that */
     SERVO_MS = 1000,
-    SETTLE_MS = 200, /* the supply has to be good for so long before the servos get it */
-    HOLD_MS = 3000,  /* a servo that is too hot or takes too much may cool down in rest for so long */
+    SETTLE_MS = 200,       /* the supply has to be good for so long before the servos get it */
+    HOLD_MS = 3000,        /* a servo that is too hot or takes too much may cool down in rest for so long */
+    HOLD_MOST_MS = 600000, /* nobody comes */
     SINK_MS = 3000,
+    WALK_MS = 20,
+    WALK_STEPS = 7,   /* each time: 31 degrees/s, 0.2 m/s at the end of an arm of 0.4 m */
+    WALK_NEAR = 28,   /* so close it has caught up */
     POLL_MS = 15,     /* from one question of the guard to the next */
     ANSWER_US = 3000, /* the slowest servo begins after 510 us, a computer's program waits longer */
-    BROKEN = 5,       /* so many questions in a row without a good answer */
+    FIND_MS = 300,    /* after the servos got their supply it looks for the numbers up to FIND_LAST */
+    FIND_LAST = 9,
+    BROKEN = 5, /* so many questions in a row without a good answer */
     GUARD_SERVOS = 32,
 };
 
 typedef struct {
     uint8_t id;
     uint8_t missed, damaged;
+    bool seen;   /* has answered; before that nobody misses it */
+    bool polled; /* what follows is known */
+    bool rated;  /* it was asked what supply it bears */
+    uint8_t mode;
     bool torque, moving;
     bool to_hold;      /* has not been told yet to stay where it is */
     uint16_t position; /* as in the register */
     uint16_t ma;
     uint8_t temperature, faults;
+    uint16_t limit;        /* of its torque, 0.1 % */
+    uint16_t strength;     /* that, when the arm began to sink */
+    bool behind;           /* goes slowly to where the program is */
+    bool wanted;           /* which is known: */
+    int32_t target, sent;  /* steps */
     uint32_t strong_since; /* when the current rose above SERVO_MA; 0: it did not */
 } guard_servo;
 
@@ -114,6 +146,13 @@ typedef struct {
     uint16_t mv;
     int32_t ma; /* negative: braking servos feed the supply */
     bool measured, stop_ok, computer;
+    bool stopped; /* once: whoever is met has to catch up with the program */
+    uint8_t sockets;
+    uint32_t measured_at;
+    int64_t square; /* mean of the current's square, mA2 */
+    uint32_t supplied_at, drew_at, leaks_since, weak_since;
+    uint8_t find; /* the next number to look for, 0: none */
+    uint32_t walked;
     uint32_t low_since, high_since, strong_since, good_since, gone_since; /* 0: not so now */
     uint32_t entered;                                                     /* the state */
     uint32_t stepped;                                                     /* the last step while sinking */
@@ -138,7 +177,8 @@ void board_to_bus(const uint8_t *bytes, size_t n); /* returns when the wire is f
 void board_to_computer(const uint8_t *bytes, size_t n);
 void board_servo_supply(bool on);
 
-void guard_start(guard *g, uint32_t now);
+/* `again`: a start that was no first one. Nobody knows what the arm was doing. */
+void guard_start(guard *g, bool again, uint32_t now);
 /* Before every byte: is there room for it? */
 bool guard_has_room(const guard *g);
 void guard_from_computer(guard *g, uint8_t byte, uint32_t now);

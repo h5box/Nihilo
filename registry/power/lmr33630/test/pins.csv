@@ -1,0 +1,11 @@
+# TI ZHCSHQ3F (SNVSAN3), page 2
+pad,name,kind
+1,PGND,ground
+2,VIN,power-in
+3,EN,input
+4,PG,open-drain
+5,FB,analog
+6,VCC,power-out
+7,BOOT,analog
+8,SW,power-out
+9,AGND,ground

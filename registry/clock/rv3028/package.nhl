@@ -1,0 +1,53 @@
+package "1.0.0"
+brief "Very small clock that lives on 45 nA, with its crystal inside and a second supply"
+use passive
+
+// Micro Crystal RV-3028-C7 application manual rev. 1.1 (2019): pages 9 (pins), 10 (protection), 11 to 42 (registers), 43 to 90
+// (functions), 96 to 102 (limits, currents, times), 103 (circuit), 104 (land pattern).
+//
+// VBACKUP is a cell or a large capacitor. Without one it goes to ground; the manual wants 10 kohm in between,
+// which the check of supplies (C006) does not take, so that the charger has to stay off then. As it comes from the
+// factory the clock does not use it: firmware has to choose a mode, which rv3028_configure() of the driver
+// does. EVI may not be left open. SCL and SDA may not be higher than VDD: their
+// resistors go to the supply that feeds VDD. The one of INT goes to VBACKUP if INT has to work without VDD.
+part Rv3028 {
+    class other
+    brief "RV-3028-C7, clock and calendar on I2C, 1 ppm at 25 C, 45 nA, 1.2 V to 5.5 V and a cell, 3.2 mm x 1.5 mm"
+    cell bus { supply VDD; vih 0.8; vil 0.2; over-supply 0.3V; absolute -0.3V..; capacitance 7pF; leakage 0.5uA }
+    // These two also work from VBACKUP. The limit is 0.3 V above the supply, and there is no diode to it: this is
+    // the limit at 5.5 V, the highest supply, for any.
+    cell awake { supply VDD; vih 0.8; vil 0.2; absolute -0.3V..5.8V; capacitance 7pF; leakage 0.5uA }
+    // 0.3 V at 1 mA.
+    pin 1 CLKOUT output supply VDD over-supply 0.3V absolute -0.3V.. drive 300ohm max 1mA
+    // 0.4 V at 3 mA.
+    pin 2 INT open-drain cell awake drive 133ohm max 3mA
+    pin 3 SCL input cell bus
+    pin 4 SDA open-drain cell bus drive 133ohm max 3mA
+    pin 5 VSS ground
+    // From 1.1 V on it is a supply; ground is allowed too, page 46.
+    pin 6 VBACKUP power-in operating 0V..5.5V
+    // 400 kHz; at 100 kHz from 1.2 V on, and the time goes on down to 1.1 V.
+    pin 7 VDD power-in operating 2V..5.5V absolute -0.3V..6V
+    pin 8 EVI input cell awake required
+    port i2c I2C { sda SDA; scl SCL; address 0x52; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+    need decoupling VBACKUP 100nF within 5mm
+    model {
+        // The charger: 0.25 V at 0.6 mA, and one of four resistors.
+        switch charger VDD charge ron 3kohm
+        diode schottky charge VBACKUP is 40nA
+    }
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    stimulus drift 0 -150..20 "how much faster its crystal runs than when it was calibrated, in ppm"
+    behavior "rv3028.c" { symbol rv3028 }
+    driver "rv3028_drv.c" "rv3028_drv.h"
+    source {
+        maker "Micro Crystal"; mpn "RV-3028-C7-32.768kHz-1ppm-TA-QC"; lcsc "C3019759"; cpl 270deg
+        price 3.6338USD from 1; price 3.2711USD from 10; price 3.0429USD from 30; price 2.8099USD from 100
+        price 2.7048USD from 500; price 2.6605USD from 1000
+        datasheet "https://www.microcrystal.com/fileadmin/Media/Products/RTC/App.Manual/RV-3028-C7_App-Manual.pdf"
+        as-of "2026-12-24"
+    }
+    footprint "C7 3.2x1.5" { dual 8 pitch 0.9mm span 1.2mm pad 0.8mm x 0.5mm; pin1 -1.2mm 1.35mm }
+    body 1.5mm x 3.2mm x 0.8mm color "#c8b48c"
+}

@@ -100,7 +100,7 @@ static void show_output(nh_part *p, as5600 *a) {
     if (how < 2) {
         double share = LOW[how] + (HIGH[how] - LOW[how]) * code / 4095;
         nh_tune(p, ELEM_LEVEL_VOLTS, there ? supply * share : 0);
-        a->output_at = a->magnet.hertz != 0 ? nh_now(p) + ANALOG_LOOK : NH_NEVER;
+        a->output_at = nh_now(p) + ANALOG_LOOK;
         return;
     }
     a->pwm.clock = 1 / (115.0 * (1 << (a->own[CONF + 1] >> 6)) * PWM_ALL);

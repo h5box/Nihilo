@@ -1,0 +1,42 @@
+package "1.0.0"
+brief "Temperature on one wire, many sensors on the same"
+use passive
+
+part Ds18b20 {
+    class sensor
+    brief "Maxim DS18B20, 0.5 C from -10 to 85 C, 1-Wire"
+    // Datasheet 19-7487, Rev 6. It can live from its data wire alone, with VDD on ground; that
+    // needs a transistor which holds the wire up while it measures, and is not offered here.
+    pin 1 GND ground
+    // Needs a resistor of 4.7 kohm to VDD, one for all sensors on the wire. Its thresholds are
+    // 0.8 V and 2.2 V with any supply: at 3.0 V these are 0.27 and 0.73 of it.
+    pin 2 DQ open-drain supply VDD vih 0.73 vil 0.26 absolute -0.5V..6V drive 100ohm max 4mA leakage 5uA capacitance 25pF
+    pin 3 VDD power-in operating 3V..5.5V absolute -0.5V..6V
+
+    rating { ambient -55C..125C }
+    stimulus temperature 25C -55C..125C "temperature of the sensor" ask "temperature beside the jig" "治具旁的温度" within 2C
+    stimulus serial 1 0..999999999 "number in its memory: no two are alike"
+    // What one sensor differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: reads 0.5 C too high, which is allowed from -10 to 85 C"
+    stimulus slowness 0 0..1 bench 0..1 "0: takes the shortest times, 1: the longest ones"
+    // From which voltage on it works is an estimate.
+    behavior "ds18b20.c" { symbol ds18b20; supply VDD on 2.8V off 2.5V }
+    driver "ds18b20_drv.c" "ds18b20_drv.h"
+    source {
+        maker "Analog Devices"; mpn "DS18B20+"; lcsc "C9753"
+        cpl 0deg; look-for "the flat side with the letters is in front when pin 1 is on the left"
+        price 1.1519USD; price 1.004USD from 10; price 0.8644USD from 30
+        price 0.7592USD from 100; price 0.7165USD from 500; price 0.6951USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/22fb43f920ff16a594b4be5dee55a953.pdf"
+    }
+    // The leads come straight, 1.27 mm apart and up to 0.56 mm wide: JEDEC TO-226AA, which the
+    // sheet names as TO-92 and does not draw. The outer ones are bent to 2.54 mm, for with less
+    // there is no room for holes, rings and gaps. From above, the flat side in front: 1, 2, 3.
+    footprint "TO-92-WIDE" {
+        pad 1 tht rect 1.5mm x 1.5mm at -2.54mm 0mm drill 0.9mm
+        pad 2 tht oval 1.5mm x 1.5mm at 0mm 0mm drill 0.9mm
+        pad 3 tht oval 1.5mm x 1.5mm at 2.54mm 0mm drill 0.9mm
+        pin1 -3.7mm 0mm
+    }
+    body 5.2mm x 4.2mm x 10mm at 0mm 0.35mm 0mm leads 3mm color "#202020"
+}

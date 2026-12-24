@@ -26,7 +26,7 @@ device TXc6206Test {
 // Full load: the output stays within what the maker allows.
 scenario loaded for 30ms {
     set bench_a.volts 4.3V
-    at 15ms set load_a.amps 0.15A
+    at 15ms set load_a.amps 0.2A
     expect volts OUT_A 3.234V..3.366V from 14ms
 }
 

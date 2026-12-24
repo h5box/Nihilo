@@ -1,0 +1,136 @@
+use passive
+use power/tps5430
+use bench
+use world/bench-supply
+use world/bench-load
+
+// Figure 9 of the maker: 5 V, with 220 uF of 25 mohm.
+device Tps5430Test {
+    net MAIN 12V
+    net VOUT 5V
+    net SW
+    net BOOT
+    net FB
+    net GND ground
+
+    u: Tps5430
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.EP -- GND
+    u.PH -- SW
+    u.BOOT -- BOOT
+    BOOT -- cboot: Cap(100nF) -- SW
+    u.VSENSE -- FB
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(100nF) -- GND
+
+    harness {
+        coil: BenchCoil(15uH, ohms: 20mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(10k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(3.24k)
+        lower.A -- FB
+        lower.B -- GND
+        d: BenchSchottky
+        d.K -- SW
+        d.A -- GND
+        can: BenchCan(220uF, 25mohm)
+        can.A -- VOUT
+        can.B -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+
+// Figure 15: 35 mV down and up.
+scenario stepped for 18ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 12ms set load.amps 0.75A
+    at 14ms set load.amps 2.25A over 60us
+    at 16ms set load.amps 0.75A over 60us
+    expect volts VOUT 4.96V..5.019V from 13ms to 14ms
+    expect volts VOUT 4.929V..5.019V from 14ms to 16ms
+    expect volts VOUT 4.96V..5.019V from 15ms to 16ms
+    expect volts VOUT 4.94V..5.049V from 16ms
+    expect volts VOUT 4.96V..5.019V from 17ms
+}
+
+// Figure 10: 92 % at 1 A and 89.5 % at 3 A from 12 V, 90 % and 89 % from 18 V.
+scenario efficient for 32ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 12ms set load.amps 1A
+    at 17ms set load.amps 3A
+    at 22ms set main.volts 18V over 1ms
+    at 22ms set load.amps 1A
+    at 27ms set load.amps 3A
+    expect current u 434mA..470mA from 15ms to 17ms
+    expect current u 1338mA..1449mA from 20ms to 22ms
+    expect current u 296mA..320mA from 25ms to 27ms
+    expect current u 897mA..972mA from 30ms to 32ms
+}
+
+// 3 mA are drawn without any load.
+scenario little for 20ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 12ms set load.amps 10mA
+    expect volts VOUT 4.93V..5.069V from 13ms
+    expect current u ..16mA from 13ms
+}
+
+// After a moment at 5 A it rests for 16 ms, begins anew and rests again.
+scenario shorted for 80ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    set load.amps 0.5A
+    at 14ms set load.shorted 1
+    at 36ms set load.shorted 0
+    expect volts VOUT -20mV..0.2V from 15ms to 29ms
+    expect current u ..10mA from 15ms to 29ms
+    expect volts VOUT ..5.4V from 0ms
+    expect volts VOUT 4.96V..5.019V from 65ms
+}
+
+// It begins at 5.3 V and follows the input until that is above the output.
+scenario slow-rise for 50ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 30ms
+    set load.amps 0.2A
+    expect volts VOUT -20mV..20mV to 13ms
+    expect volts VOUT 4.96V..5.019V from 30ms
+}
+
+// At 5.6 V the high side stays closed for 89 % of the time: what is left is 4.8 V less the drops.
+scenario sag for 30ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    set load.amps 0.5A
+    at 14ms set main.volts 5.6V over 100us
+    at 20ms set main.volts 12V over 100us
+    expect volts VOUT 4.6V..5V from 17ms to 20ms
+    expect volts VOUT 4.6V..5.6V from 14ms
+    expect volts VOUT 4.96V..5.019V from 26ms
+}
+
+// Energy that comes back lifts the output; nothing takes it.
+scenario fed-back for 40ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 14ms set motor.amps 0.1A
+    at 16ms set motor.amps 0A
+    at 16ms set load.amps 0.1A
+    expect volts VOUT 4.9V..8V from 12ms
+    expect volts VOUT 4.93V..5.069V from 30ms
+}

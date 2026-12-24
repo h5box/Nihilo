@@ -1,0 +1,14 @@
+# TPS61023, SLVSF14B, August 2020
+# SW may go from -0.7 V to 8 V for 10 ns and to 9 V for 1 ns. VIN: 1.8 V is needed to start.
+# No output current is specified, only the valley switch current limit of 3.7 A typical (2.7 A minimum), so no amps row.
+# Theta-JA is the "Standard" column; on the evaluation board it is 91.4 C/W.
+part,what,pin,low,high,page
+Tps61023,absolute,VIN,-0.3V,7V,4
+Tps61023,absolute,EN,-0.3V,7V,4
+Tps61023,absolute,FB,-0.3V,7V,4
+Tps61023,absolute,SW,-0.3V,7V,4
+Tps61023,absolute,VOUT,-0.3V,7V,4
+Tps61023,operating,VIN,0.5V,5.5V,4
+Tps61023,theta-ja,,,142.7C/W,4
+Tps61023,junction,,-40C,125C,4
+Tps61023,esd-hbm,,,2kV,4

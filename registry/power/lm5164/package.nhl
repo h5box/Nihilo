@@ -1,0 +1,57 @@
+package "1.0.0"
+brief "Synchronous step-down converter 6 to 100 V, 1 A, HSOIC-8"
+use passive
+use model/converter
+
+// Texas Instruments SNVSAU4A (LM5164), pages 3 to 6 and 10 to 21. Typical values. The chip closes its high side for a
+// time that RON and the input set, whenever FB falls to 1.2 V; in the steady state that makes 2500 kohm times the
+// output voltage over RON. The model has that frequency, but never less than 100 kHz while the coil is busy, and
+// decides once in a period, where the chip compares at every moment: with the 47 uF of figure 12 a step of 0.75 A moves
+// 12 V by 0.16 V, against 0.1 V in figure 16. It looks at FB between two pulses, not at the lowest point as the chip
+// does, and so lacks the 0.1 V by which the ripple at FB lifts the output in figure 15. The edges cost 33 ns times
+// input voltage and current and 10 nC in each period, from figure 14 with 0.1 ohm in the coil; at 10 mA that leaves 87
+// % where the figure has 91 %.
+// Left out: the thermal shutdown and the standby between 1.1 and 1.5 V at EN, which draws a little more. What the pin
+// RON does to a resistor is an estimate.
+part Lm5164 {
+    class regulator
+    brief "LM5164DDAR, 1 A, HSOIC-8"
+    pin 1 GND ground
+    pin 9 EP ground
+    pin 2 VIN power-in operating 6V..100V absolute -0.3V..100V
+    pin 3 EN input vih 1.5V vil 1.4V absolute -0.3V..100V required
+    // 1 Mohm at most; the shortest time is 50 ns.
+    pin 4 RON analog absolute -0.3V..5.5V required
+    pin 5 FB analog absolute -0.3V..5.5V required
+    pin 6 PGOOD open-drain vih 1.4V vil 0.4V drive 30ohm absolute -0.3V..14V
+    pin 7 BST analog absolute -0.3V..105.5V required
+    // For 20 ns; -1.5 V otherwise.
+    pin 8 SW power-out absolute -3V..100V required
+    need decoupling VIN 2.2uF within 5mm
+    model {
+        bridge stage VIN HALF GND hertz 300kHz ron_high 720mohm ron_low 335mohm vf 0.8V on 0
+        // Part of both switches: what flows through it is the current of the coil.
+        resistor sense HALF SW ohms 5mohm
+        // Of both switches, an estimate.
+        capacitor node SW GND farads 60pF esr 500ohm
+        load self VIN GND amps 3uA volts_min 1V
+        supply timer RON GND volts 1V ohms 100kohm
+        resistor boot BST SW ohms 1Mohm
+    }
+    behavior "buck.c" { symbol buck; supply VIN on 5.5V off 5V }
+    rating { amps 1.25A; theta-ja 41.1C/W; theta-jb 2.4C/W; junction -40C..150C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "LM5164DDAR"; lcsc "C477928"
+        cpl 270deg
+        price 6.0123USD; price 5.3767USD from 10; price 4.999USD from 30
+        price 4.6164USD from 100; price 4.4406USD from 500; price 4.3618USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lm5164.pdf"
+    }
+    // The maker's land pattern: rows 5.4 mm apart. The metal below is 2.6 by 3.1 mm where solder comes.
+    footprint "HSOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pad 9 rect 2.6mm x 3.1mm at 0mm 0mm
+        pin1 -2.6mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.7mm color "#202020"
+}

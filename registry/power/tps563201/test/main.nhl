@@ -1,0 +1,140 @@
+use passive
+use power/tps563201
+use bench
+use world/bench-supply
+use world/bench-load
+
+// The maker's values for 5 V, with the coil of figure 13.
+device Tps563201Test {
+    net MAIN 12V
+    net VOUT 5V
+    net SW
+    net BOOT
+    net FB
+    net EN
+    net GND ground
+
+    u: Tps563201
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.SW -- SW
+    u.VBST -- BOOT
+    BOOT -- cboot: Cap(100nF) -- SW
+    u.VFB -- FB
+    MAIN -- up: Res(100k) -- EN
+    u.EN -- EN
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c2: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(3.3uH, ohms: 20mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(54.9k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(10k)
+        lower.A -- FB
+        lower.B -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+
+// One and a half amperes more and less. The maker shows this at 1.05 V only, with 20 mV, which are 0.1 V here;
+// the model, which looks once in a period, needs 0.23 V.
+scenario stepped for 11ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 5ms set load.amps 1A
+    at 7ms set load.amps 2.5A over 2us
+    at 9ms set load.amps 1A over 2us
+    expect volts VOUT 4.954V..5.014V from 6ms to 7ms
+    expect volts VOUT 4.734V..5.014V from 7ms to 9ms
+    expect volts VOUT 4.954V..5.014V from 8ms to 9ms
+    expect volts VOUT 4.934V..5.234V from 9ms
+    expect volts VOUT 4.954V..5.014V from 10ms
+}
+
+// Figure 13: 94 % at 1 A and 90 % at 3 A from 12 V, 93 % at 1 A from 15 V.
+scenario efficient for 20ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 5ms set load.amps 1A
+    at 10ms set load.amps 3A
+    at 15ms set main.volts 15V over 1ms
+    at 15ms set load.amps 1A
+    expect current u 429mA..455mA from 8ms to 10ms
+    expect current u 1343mA..1426mA from 13ms to 15ms
+    expect current u 347mA..368mA from 18ms to 20ms
+}
+
+// A tenth of the load at which the current of the coil no longer reaches zero, and far less. The
+// pulses of the model are as long as those at that border, so 1.4 % of ripple remain; those of the chip are shorter.
+scenario little for 13ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 5ms set load.amps 10mA
+    expect volts VOUT 4.894V..5.074V from 6ms
+    expect current u ..6mA from 6ms
+}
+
+// FB falls below 65 % and stays there: it stops after 24 us and tries again every 15 ms.
+scenario shorted for 60ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    set load.amps 1A
+    at 5ms set load.shorted 1
+    at 30ms set load.shorted 0
+    expect volts VOUT -20mV..20mV from 6ms to 20ms
+    expect current main ..40mA from 6ms to 30ms
+    expect volts VOUT 4.954V..5.014V from 50ms
+}
+
+// More than the limit lets through, though the output does not vanish.
+scenario heavy for 50ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 5ms set load.amps 6A
+    at 20ms set load.amps 1A
+    expect volts VOUT -20mV..3.3V from 6ms to 20ms
+    expect volts VOUT 4.954V..5.014V from 42ms
+}
+
+// The lockout lets go at 4 V. EN has passed its threshold before.
+scenario slow-rise for 40ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 30ms
+    set load.amps 0.5A
+    expect volts VOUT -20mV..20mV to 9.9ms
+    expect volts VOUT 4.894V..5.074V from 20ms
+}
+
+// With 6 V at the input 5 V at 1 A are just possible.
+scenario sag for 20ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    set load.amps 1A
+    at 6ms set main.volts 6V over 100us
+    at 12ms set main.volts 12V over 100us
+    expect volts VOUT 4.8V..5.15V from 5ms
+}
+
+// A motor behind the converter pushes 0.2 A for 1 ms into 22 uF.
+scenario fed-back for 20ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 5ms set motor.amps 0.2A
+    at 6ms set motor.amps 0A
+    at 6ms set load.amps 50mA
+    expect volts VOUT 4.93V..18V from 5ms
+    expect volts VOUT 4.894V..5.074V from 18ms
+}

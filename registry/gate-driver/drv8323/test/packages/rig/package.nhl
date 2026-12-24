@@ -81,8 +81,21 @@ module Stage {
     port gnd ground
     port fault
     port idrive
+    // The motor of the tests takes 2.4 A at the most.
+    net SHA amps 3A
+    net SHB amps 3A
+    net SHC amps 3A
+    net SPA amps 3A
+    net SPB amps 3A
+    net SPC amps 3A
 
     u: Drv8323h
+    SHA -- u.SHA
+    SHB -- u.SHB
+    SHC -- u.SHC
+    SPA -- u.SPA
+    SPB -- u.SPB
+    SPC -- u.SPC
     u.VM -- vbus
     u.VDRAIN -- vbus
     u.PGND -- gnd
@@ -231,8 +244,21 @@ module Stage100 {
     port v3v3 3.3V // which somebody else supplies
     port gnd ground
     port fault
+    // The motor of the tests takes 2.4 A at the most.
+    net SHA amps 3A
+    net SHB amps 3A
+    net SHC amps 3A
+    net SPA amps 3A
+    net SPB amps 3A
+    net SPC amps 3A
 
     u: Drv8353s
+    SHA -- u.SHA
+    SHB -- u.SHB
+    SHC -- u.SHC
+    SPA -- u.SPA
+    SPB -- u.SPB
+    SPC -- u.SPC
     u.VM -- vm
     u.VDRAIN -- vbus
     u.GND -- gnd

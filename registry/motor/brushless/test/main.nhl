@@ -1,0 +1,100 @@
+// The motor between a spring that measures its torque and three voltages. Numbers as in package.nhl.
+use motor/brushless
+use passive
+use world/bench-supply
+use world/bench-load
+use rig
+
+device Motor {
+    net GND ground
+    net V3V3 3.3V
+    net TEMP
+    net TORQUE
+    net SPEED
+    net WAVE
+    net PEAK
+    // Two inputs of the scope count apart only on nets of their own.
+    WAVE -- apart: Res(1k) -- PEAK
+    V3V3 -- top: Res(10k) -- TEMP
+    m: Mj5208
+    m.U -- WAVE
+    // The same motor with a hundredth of its capacity for heat: six seconds are ten minutes. Its
+    // rotor lies along the field and stands.
+    hot: Mj5208(j-k: 1.6459, winding-s: 0.2)
+    hot.V -- hot.W
+    hot.T1 -- TEMP
+    hot.T2 -- GND
+    harness {
+        logic: BenchSupply
+        logic.P -- V3V3
+        logic.N -- GND
+        src: Source
+        src.GND -- GND
+        src.U -- WAVE
+        m.V -- src.V
+        m.W -- src.W
+        d: Dynamometer
+        d.SHAFT -- m.SHAFT
+        d.GND -- GND
+        d.TORQUE -- TORQUE
+        d.SPEED -- SPEED
+        s: Scope
+        s.X -- WAVE
+        s.Y -- PEAK
+
+        oven: BenchSupply
+        oven.P -- hot.U
+        oven.N -- GND
+        hot.V -- way: BenchLoad -- GND
+    }
+}
+
+// The rotor stands a quarter of a period before the field and pushes with kt times the current that comes
+// in through u and leaves through v and w. Friction holds up to 0.013 Nm of it back.
+// 10 A x 0.0273 Nm/A = 0.273 Nm.
+scenario stall for 60ms {
+    set d.angle -12.857deg
+    at 30ms set src.u 0.737V
+    expect volts TORQUE -0.14V..0.14V from 25ms to 30ms
+    expect volts TORQUE 2.55V..2.78V from 50ms
+}
+
+// 40 A x 0.0273 Nm/A would be 1.09 Nm; the formula of the maker says 0.961.
+scenario saturates for 40ms {
+    set d.angle -12.857deg
+    at 10ms set src.u 2.955V
+    expect volts TORQUE 9.4V..9.7V from 30ms
+}
+
+// The maker: 304 rpm for each volt between two wires, at its peak. 50 turns
+// in a second make 9.87 V; there are seven waves in each turn.
+scenario generates for 300ms {
+    set src.closed 0
+    set d.hold 0
+    set d.turn 1
+    set d.hertz 50
+    expect frequency WAVE 349Hz..351Hz from 200ms
+    expect pulses PEAK 0 from 200ms
+}
+
+// What the maker measured without a load slows it down: from 20 to 12.2 turns in a second in 0.5 s, with 1e-4
+// kg m2 more on the shaft.
+scenario runs-down for 700ms {
+    set src.closed 0
+    set d.hold 0
+    set d.turn 1
+    set d.hertz 20
+    at 200ms set d.turn 0
+    expect volts SPEED 1.95V..2.05V from 150ms to 200ms
+    expect volts SPEED 1.21V..1.24V from 699ms
+}
+
+// Ten minutes at 10 A in air of 25 C: 18.9 K more in the iron, calculated apart from this model
+// with 4.55 K/W, 164.59 J/K and copper that gains 0.393 % for each K.
+scenario ten-minutes for 6s {
+    set d.hold 0
+    set logic.volts 3.3V
+    set way.amps 10A
+    expect volts TEMP 1.64V..1.66V from 10us to 1ms
+    expect volts TEMP 1.015V..1.035V from 5.99s
+}

@@ -45,19 +45,19 @@ def goals(random, n):
     return random.uniform(0.2, 1.2) * np.sin(2 * np.pi * random.uniform(0.2, 2) * t)
 
 
-def compare(program, volts, random):
+def compare(program, volts, random, acceleration):
     log = {"mass": random.uniform(0.05, 0.6), "arm_mass": 0.05, "length": random.uniform(0.1, 0.2)}
     start = random.uniform(-0.5, 0.5)
     model = load_model(motor_name=FIT[volts][0], model="m1")
     model.actuator.testbench = Pendulum(log)
     model.actuator.vin = supply = float(volts[:-1])
-    model.actuator.profile_acceleration = model.actuator.register_acceleration(0, 254, 1)
+    model.actuator.profile_acceleration = model.actuator.register_acceleration(0, acceleration, 1)
     model.q_offset.value = 0.0
     kt, gain = model.kt.value, model.error_gain_ratio.value * model.actuator.error_gain
     first = [kt, model.R.value, model.armature.value, model.friction_base.value, model.friction_viscous.value, gain]
     first += [model.max_velocity.value, supply, log["mass"], log["arm_mass"], log["length"], start]
     wanted = goals(random, 3000)
-    text = " ".join(repr(float(x)) for x in first) + "\n" + "\n".join(repr(float(x)) for x in wanted)
+    text = " ".join(repr(float(x)) for x in first) + f" {acceleration}\n" + "\n".join(repr(float(x)) for x in wanted)
     ours = np.array(subprocess.run([program], input=text, capture_output=True, text=True, check=True).stdout.split(), float)
     sim = Simulator(model)
     sim.reset(start, 0.0)
@@ -74,9 +74,10 @@ def main(program, table):
         servos = json.load(f)
     for volts, row in servos.items():
         is_the_fit(volts, row)
-        errors = [compare(program, volts, random) for _ in range(15)]
+        # Register 85: as LeRobot sets it, and as the factory does.
+        errors = [compare(program, volts, random, a) for a in [254] * 15 + [50] * 5]
         most, mean = max(e.max() for e in errors), np.mean(errors)
-        print(f"{volts}: 15 runs of 3 s, {mean:.3f} deg apart on the average, {most:.3f} deg at most")
+        print(f"{volts}: {len(errors)} runs of 3 s, {mean:.3f} deg apart on the average, {most:.3f} deg at most")
         # A step of the encoder, which BAM does not have, is 0.088 deg.
         assert most < 1.0 and mean < 0.1
 

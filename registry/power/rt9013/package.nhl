@@ -24,7 +24,7 @@ part Rt901333 {
     rating { amps 500mA; watts 0.4W; theta-ja 250C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "Richtek"; mpn "RT9013-33GB"; lcsc "C47773"
-        cpl 180deg
+        cpl 270deg
         price 0.1372USD from 5; price 0.1108USD from 50; price 0.0972USD from 150
         price 0.086USD from 500; price 0.0704USD from 3000; price 0.0677USD from 6000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3e4c0e97f96a4457b99f132edf047652.pdf"
@@ -57,7 +57,7 @@ part Rt919333 {
     rating { amps 300mA; watts 0.4W; theta-ja 250C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "Richtek"; mpn "RT9193-33GB"; lcsc "C15651"
-        cpl 180deg
+        cpl 270deg
         price 0.1254USD from 5; price 0.1015USD from 50; price 0.0891USD from 150
         price 0.0789USD from 500; price 0.0619USD from 3000; price 0.0595USD from 6000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/48528b639bd4406887c19b7ef6c39ed5.pdf"

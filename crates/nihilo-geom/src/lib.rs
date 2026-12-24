@@ -12,6 +12,7 @@ pub mod exact;
 pub mod font;
 mod grid;
 pub mod impedance;
+pub mod pads;
 pub mod place;
 pub mod plug;
 pub mod plunger;
@@ -43,6 +44,9 @@ impl Rect {
             let r = r.unwrap_or(Rect { min: p, max: p });
             Some(Rect { min: (r.min.0.min(p.0), r.min.1.min(p.1)), max: (r.max.0.max(p.0), r.max.1.max(p.1)) })
         })
+    }
+    pub fn middle(&self) -> Point {
+        ((self.min.0 + self.max.0) / 2.0, (self.min.1 + self.max.1) / 2.0)
     }
     pub fn grown(self, by: f64) -> Rect {
         Rect { min: (self.min.0 - by, self.min.1 - by), max: (self.max.0 + by, self.max.1 + by) }

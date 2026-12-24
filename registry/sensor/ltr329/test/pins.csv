@@ -1,0 +1,6 @@
+# Lite-On LTR-329ALS-01, DS86-2014-0006, revision B, 4 September 2014, page 5
+pad,name,kind
+1,VDD,power-in
+2,GND,ground
+3,SDA,open-drain
+4,SCL,input

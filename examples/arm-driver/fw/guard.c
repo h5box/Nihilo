@@ -31,9 +31,30 @@ static void forget(guard *g, uint8_t id) {
         *s = g->servos[--g->known];
 }
 
-static void meet(guard *g, uint8_t id) {
-    if (id < SERVO_EVERYBODY && id != GUARD_ID && !find(g, id) && g->known < GUARD_SERVOS)
-        g->servos[g->known++] = (guard_servo){.id = id};
+static guard_servo *meet(guard *g, uint8_t id) {
+    guard_servo *s = find(g, id);
+    if (s || id >= SERVO_EVERYBODY || id == GUARD_ID || g->known >= GUARD_SERVOS)
+        return s;
+    s = &g->servos[g->known++];
+    *s = (guard_servo){.id = id, .behind = g->stopped};
+    return s;
+}
+
+/* It has answered somebody. */
+static void see(guard *g, uint8_t id) {
+    guard_servo *s = meet(g, id);
+    if (s && !s->seen) {
+        s->seen = true;
+        s->missed = s->damaged = 0;
+    }
+}
+
+static bool silent(const guard_servo *s) {
+    return s->missed + s->damaged >= BROKEN;
+}
+
+static uint16_t as_word(int32_t steps) {
+    return (uint16_t)(steps < 0 ? 0x8000 | -steps : steps);
 }
 
 /* ---------------------------------------------------------------- the bus */
@@ -52,12 +73,17 @@ static void ask(guard *g, const uint8_t *packet, size_t n, int who, uint8_t answ
 /* ----------------------------------------------------------- the states */
 
 static void enter(guard *g, guard_state state, uint32_t now) {
+    if (g->state != GUARD_OFF && state != GUARD_RUN)
+        g->stopped = true;
     g->state = state;
     g->entered = g->stepped = now;
+    if (state == GUARD_SINK)
+        for (uint8_t i = 0; i < g->known; i++)
+            g->servos[i].strength = g->servos[i].limit;
     if (state == GUARD_OFF) {
         board_servo_supply(false);
-        g->known = 0;
-        g->good_since = 0;
+        g->known = g->find = 0;
+        g->good_since = g->leaks_since = 0;
     }
 }
 
@@ -65,7 +91,7 @@ static void blame(guard *g, guard_why why, uint8_t who) {
     g->why = why;
     g->who = who;
     /* A missing supply is no event: that is how the board starts, and how it ends. */
-    if (why != WHY_NOTHING && (g->state != GUARD_OFF || why != WHY_LOW)) {
+    if (why != WHY_NOTHING && (g->state != GUARD_OFF || (why != WHY_LOW && why != WHY_WEAK))) {
         g->last_why = why;
         g->last_who = who;
     }
@@ -77,12 +103,20 @@ static void tell(uint8_t id, uint8_t at, uint16_t word) {
     board_to_bus(packet, servo_sync_write(packet, &id, 1, at, data, 2));
 }
 
+static void loosen(uint8_t id) {
+    static const uint8_t OFF = 0;
+    uint8_t packet[SERVO_PACKET];
+    board_to_bus(packet, servo_sync_write(packet, &id, 1, SERVO_REG_TORQUE, &OFF, 1));
+}
+
+/* A program may have made it weaker than it could be, so that a gripper crushes nothing. */
+
 static void weaken(guard *g, uint32_t now) {
     uint32_t gone = (now - g->entered) / 1000;
-    uint16_t left = gone >= SINK_MS ? 0 : (uint16_t)(1000 - gone * 1000 / SINK_MS);
+    uint32_t left = gone >= SINK_MS ? 0 : SINK_MS - gone;
     for (uint8_t i = 0; i < g->known; i++)
         if (g->servos[i].torque)
-            tell(g->servos[i].id, SERVO_REG_TORQUE_LIMIT, left);
+            tell(g->servos[i].id, SERVO_REG_TORQUE_LIMIT, (uint16_t)(g->servos[i].strength * left / SINK_MS));
 }
 
 /* Where a servo is it has to be asked first, for the last answer is up to a round of questions old,
@@ -103,24 +137,49 @@ static void cut(guard *g, guard_why why, uint8_t who, uint32_t now) {
 
 /* --------------------------------------------------------- what is wrong */
 
+/* A supply that is too small for a short circuit or for six blocked servos goes down with them, and
+ * comes back as if it had been unplugged. */
+static bool broke_down(const guard *g, uint32_t now) {
+    return past(g->gone_since, BREAKS_DOWN_MS, now) &&
+           ((g->drew_at && g->gone_since - g->drew_at < SUPPLY_LOW_MS * 1000u) ||
+            g->gone_since - g->supplied_at < CLOSED_MS * 1000u);
+}
+
 static void about_supply(guard *g, bool on, uint32_t now) {
-    if (past(g->gone_since, SUPPLY_LOW_MS, now) && (g->why == WHY_LOW || (on && g->why == WHY_NOTHING))) {
+    if (on && g->ma >= RAIL_SHORT_MA) {
+        cut(g, WHY_SHORT, 0, now); /* had the monitor been awake it would be open already */
+    } else if (on && broke_down(g, now)) {
+        cut(g, WHY_GAVE_UP, 0, now);
+    } else if (past(g->gone_since, SUPPLY_LOW_MS, now) && (g->why == WHY_LOW || (on && g->why == WHY_NOTHING))) {
         /* Unplugged. Plugged in again it starts again, as if USB did not keep the board awake. */
         enter(g, GUARD_OFF, now);
         g->why = WHY_NOTHING;
-    } else if (past(g->high_since, SUPPLY_HIGH_MS, now) && (on || g->why == WHY_NOTHING))
+    } else if (past(g->high_since, SUPPLY_HIGH_MS, now) && (on || g->why == WHY_NOTHING || g->why == WHY_WEAK)) {
         cut(g, WHY_HIGH, 0, now);
-    else if (g->state == GUARD_RUN && past(g->strong_since, RAIL_MS, now))
+    } else if (g->state == GUARD_RUN && past(g->strong_since, RAIL_MS, now)) {
         hold(g, WHY_CURRENT, 0, now);
-    else if (g->state == GUARD_RUN && past(g->low_since, SUPPLY_LOW_MS, now))
+    } else if (g->state == GUARD_RUN && past(g->low_since, SUPPLY_LOW_MS, now)) {
         hold(g, WHY_LOW, 0, now);
+    } else if (g->state == GUARD_RUN && g->square > (int64_t)CONTACT_MA * CONTACT_MA * g->sockets * g->sockets) {
+        hold(g, WHY_CONTACT, 0, now);
+    } else if (!on && g->why != WHY_STUCK && past(g->leaks_since, LEAK_MS, now)) {
+        blame(g, WHY_STUCK, 0);
+    } else if (!on && g->why == WHY_NOTHING && past(g->weak_since, CLOSED_MS, now)) {
+        blame(g, WHY_WEAK, 0);
+    } else if (!on && g->why == WHY_WEAK && !g->weak_since) {
+        g->why = WHY_NOTHING;
+    }
 }
 
 static void about_servo(guard *g, const guard_servo *s, uint32_t now) {
     /* Without a good supply they say all sorts of things: that is judged by itself. */
-    if (g->state != GUARD_RUN || g->low_since || g->high_since)
+    if (g->state == GUARD_OFF || !s->seen || g->low_since || g->high_since)
         return;
-    if (s->missed + s->damaged >= BROKEN)
+    if ((s->faults & SERVO_FAULT_VOLTS) && past(g->good_since, SETTLE_MS, now))
+        cut(g, WHY_RATING, s->id, now);
+    else if (g->state != GUARD_RUN)
+        return;
+    else if (silent(s))
         hold(g, s->damaged > s->missed ? WHY_GARBLED : WHY_LOST, s->id, now);
     else if (s->temperature >= SERVO_HOT)
         hold(g, WHY_HOT, s->id, now);
@@ -132,15 +191,14 @@ static void about_servo(guard *g, const guard_servo *s, uint32_t now) {
 
 /* Rest alone does not help: whoever goes on in GUARD_HOLD gets warmer or takes the supply down. */
 static bool gets_worse(const guard *g) {
-    if (g->why == WHY_CURRENT || g->why == WHY_LOW || g->why == WHY_HOT || g->why == WHY_BLOCKED)
-        for (uint8_t i = 0; i < g->known; i++)
-            if (g->servos[i].temperature >= SERVO_HOT || g->servos[i].strong_since)
-                return true;
-    return (g->why == WHY_CURRENT && g->strong_since) || (g->why == WHY_LOW && g->low_since);
+    for (uint8_t i = 0; i < g->known; i++)
+        if (!silent(&g->servos[i]) && (g->servos[i].temperature >= SERVO_HOT || g->servos[i].strong_since))
+            return true;
+    return g->strong_since || g->low_since || g->ma > CONTACT_MA * g->sockets;
 }
 
 static void clear(guard *g, uint32_t now) {
-    if (g->state == GUARD_SINK)
+    if (g->state == GUARD_SINK || g->state == GUARD_RUN || g->why == WHY_STUCK)
         return; /* first it comes to rest */
     if (g->state == GUARD_HOLD)
         enter(g, GUARD_RUN, now);
@@ -149,10 +207,15 @@ static void clear(guard *g, uint32_t now) {
     for (uint8_t i = g->known; i--;) {
         guard_servo *s = &g->servos[i];
         /* If it is there after all, it is met again when the computer talks to it. */
-        if (s->missed + s->damaged >= BROKEN)
+        if (silent(s)) {
             forget(g, s->id);
-        else
-            *s = (guard_servo){.id = s->id, .torque = s->torque, .position = s->position};
+            continue;
+        }
+        s->missed = s->damaged = 0;
+        s->temperature = s->faults = 0;
+        s->strong_since = 0;
+        s->to_hold = s->wanted = false;
+        s->behind = true;
     }
 }
 
@@ -175,6 +238,8 @@ static void answer(guard *g, const uint8_t *packet, uint32_t now) {
     uint8_t code = servo_code(packet);
     if (code == SERVO_WRITE && bytes == 2 && data[0] == GUARD_REG_COMMAND)
         obey(g, data[1], now);
+    else if (code == SERVO_WRITE && bytes == 2 && data[0] == GUARD_REG_SOCKETS && data[1] >= 1 && data[1] <= 8)
+        g->sockets = data[1];
     else if (code == SERVO_READ && bytes == 2)
         at = data[0], n = data[1];
     else if (code != SERVO_PING)
@@ -189,7 +254,11 @@ static void answer(guard *g, const uint8_t *packet, uint32_t now) {
     reg[GUARD_REG_SERVO] = g->who;
     reg[GUARD_REG_LAST_WHY] = g->last_why;
     reg[GUARD_REG_LAST_SERVO] = g->last_who;
-    reg[GUARD_REG_SERVOS] = g->known;
+    for (uint8_t i = 0; i < g->known; i++) {
+        reg[GUARD_REG_SERVOS] = (uint8_t)(reg[GUARD_REG_SERVOS] + g->servos[i].seen);
+        reg[GUARD_REG_BEHIND] = (uint8_t)(reg[GUARD_REG_BEHIND] + (g->servos[i].behind && g->servos[i].wanted));
+    }
+    reg[GUARD_REG_SOCKETS] = g->sockets;
     reg[GUARD_REG_MILLIVOLTS] = (uint8_t)g->mv;
     reg[GUARD_REG_MILLIVOLTS + 1] = (uint8_t)(g->mv >> 8);
     uint16_t amps = g->ma > 0 ? (uint16_t)(g->ma / 10) : 0;
@@ -224,6 +293,104 @@ static size_t packet_at_head(const guard *g, uint32_t now) {
     return late ? g->queued : 0;
 }
 
+/* Part of a packet that writes: `data` goes into the registers of `id` from `at` on. */
+typedef struct {
+    uint8_t id, at, bytes;
+    uint8_t *data;
+} written;
+
+/* Those of the packet `q`, one after the other; `next` is 0 at the beginning. */
+static bool writes(uint8_t *q, size_t n, size_t *next, written *w) {
+    if ((q[4] == SERVO_WRITE || q[4] == SERVO_WRITE_LATER) && n > 7 && !*next) {
+        *w = (written){q[2], q[5], (uint8_t)(n - 7), q + 6};
+        *next = n;
+        return true;
+    }
+    if (!*next)
+        *next = 7;
+    if (q[4] != SERVO_SYNC_WRITE || n < 9 || !q[6] || *next + 1 + q[6] > n - 1)
+        return false;
+    *w = (written){q[*next], q[5], q[6], q + *next + 1};
+    *next += 1u + q[6];
+    return true;
+}
+
+static bool covers(const written *w, uint8_t reg, uint8_t bytes) {
+    return w->at <= reg && w->at + w->bytes >= reg + bytes;
+}
+
+static uint8_t sum_of(const uint8_t *q, size_t n) {
+    uint8_t sum = 0;
+    for (size_t i = 2; i < n - 1; i++)
+        sum = (uint8_t)(sum + q[i]);
+    return (uint8_t)~sum;
+}
+
+/* Puts the place that a servo may go to by now over the one that the program wants. False: not
+ * known yet where it is, and the packet has to wait for the next one. */
+static bool catches_up(guard *g, const written *w) {
+    guard_servo *s = find(g, w->id);
+    if (w->id == SERVO_EVERYBODY) {
+        for (uint8_t i = 0; i < g->known; i++)
+            if (g->servos[i].behind)
+                return false;
+        return true;
+    }
+    if (!s || !s->behind)
+        return true;
+    if (covers(w, SERVO_REG_TORQUE, 1) && w->data[SERVO_REG_TORQUE - w->at] != 1)
+        s->wanted = false; /* a goal would switch it on again */
+    if (!covers(w, SERVO_REG_GOAL, 2))
+        return true;
+    if (!s->polled)
+        return false;
+    uint8_t *goal = w->data + SERVO_REG_GOAL - w->at;
+    s->target = servo_signed(servo_word(goal));
+    const int32_t way = s->target - s->sent;
+    if (s->mode != SERVO_MODE_POSITION || (way <= WALK_NEAR && way >= -WALK_NEAR)) {
+        s->behind = s->wanted = false;
+        return true;
+    }
+    s->wanted = true;
+    goal[0] = (uint8_t)as_word(s->sent);
+    goal[1] = (uint8_t)(as_word(s->sent) >> 8);
+    return true;
+}
+
+/* False: it must not reach the servos. */
+static bool may_pass(guard *g, uint8_t *q, size_t n) {
+    written w;
+    if (q[n - 1] != sum_of(q, n))
+        return true; /* no servo listens to it */
+    for (size_t next = 0; writes(q, n, &next, &w);)
+        if (covers(&w, SERVO_REG_BAUD, 1) && w.data[SERVO_REG_BAUD - w.at] != 0)
+            return false; /* the board would never hear it again */
+    bool may = true;
+    for (size_t next = 0; writes(q, n, &next, &w);) {
+        if (!covers(&w, SERVO_REG_ID, 1))
+            meet(g, w.id); /* also of a program that only writes the servos are watched */
+        may = catches_up(g, &w) && may;
+    }
+    q[n - 1] = sum_of(q, n);
+    return may;
+}
+
+/* Those that are behind go on also if the program says nothing more. */
+static void walk(guard *g, uint32_t now) {
+    if (g->state != GUARD_RUN || g->asked != NOBODY || now - g->walked < WALK_MS * 1000u)
+        return;
+    g->walked = now;
+    for (uint8_t i = 0; i < g->known; i++) {
+        guard_servo *s = &g->servos[i];
+        if (!s->behind || !s->wanted)
+            continue;
+        const int32_t way = s->target - s->sent;
+        s->sent += way > WALK_STEPS ? WALK_STEPS : way < -WALK_STEPS ? -WALK_STEPS : way;
+        s->behind = s->wanted = s->sent != s->target;
+        tell(s->id, SERVO_REG_GOAL, as_word(s->sent));
+    }
+}
+
 static bool moves_something(uint8_t code) {
     return code != SERVO_PING && code != SERVO_READ && code != SERVO_SYNC_READ;
 }
@@ -234,7 +401,7 @@ static void forward(guard *g, uint32_t now) {
     size_t n = packet_at_head(g, now);
     if (!n)
         return;
-    const uint8_t *q = g->queue;
+    uint8_t *q = g->queue;
     bool packet = n >= 6 && q[0] == 0xff && q[1] == 0xff && n == q[3] + 4u;
     uint8_t id = q[2], code = q[4], answers = 0;
     if (packet && id == GUARD_ID) {
@@ -247,6 +414,10 @@ static void forward(guard *g, uint32_t now) {
         return;
     }
     if (g->state != GUARD_RUN && (!packet || moves_something(code) || g->state == GUARD_OFF)) {
+        take(g, n);
+        return;
+    }
+    if (packet && !may_pass(g, q, n)) {
         take(g, n);
         return;
     }
@@ -267,10 +438,15 @@ static void forward(guard *g, uint32_t now) {
 
 /* ------------------------------------------------- questions of our own */
 
-enum { POLL_AT = SERVO_REG_TORQUE, POLL_BYTES = SERVO_REG_CURRENT + 2 - SERVO_REG_TORQUE };
+enum { POLL_AT = SERVO_REG_MODE, POLL_BYTES = SERVO_REG_CURRENT + 2 - SERVO_REG_MODE };
+
+/* One that never answered is not asked for ever. */
+static bool worth_asking(const guard_servo *s) {
+    return s->seen || !silent(s);
+}
 
 static void poll(guard *g, uint32_t now) {
-    if (g->asked != NOBODY || !g->known || g->state == GUARD_OFF)
+    if (g->asked != NOBODY || g->state == GUARD_OFF)
         return;
     uint8_t packet[8];
     for (uint8_t i = 0; i < g->known; i++)
@@ -280,29 +456,76 @@ static void poll(guard *g, uint32_t now) {
         }
     if (now - g->polled < POLL_MS * 1000u)
         return;
-    g->polled = now;
+    /* Who is there, also before a program asks, and whether it bears this supply. */
+    if (g->find && now - g->supplied_at >= FIND_MS * 1000u) {
+        g->polled = now;
+        ask(g, packet, servo_read(packet, g->find, SERVO_REG_MOST_VOLTS, 1), OURSELVES, 1, now);
+        g->find = g->find < FIND_LAST ? g->find + 1 : 0;
+        return;
+    }
+    if (!g->known)
+        return;
     /* One that did not answer is asked again at once. */
-    if (g->next >= g->known || !(g->servos[g->next].missed + g->servos[g->next].damaged) ||
-        g->servos[g->next].missed + g->servos[g->next].damaged >= BROKEN)
-        g->next = (uint8_t)(g->next + 1 < g->known ? g->next + 1 : 0);
-    ask(g, packet, servo_read(packet, g->servos[g->next].id, POLL_AT, POLL_BYTES), OURSELVES, 1, now);
+    guard_servo *s = &g->servos[g->next < g->known ? g->next : 0];
+    if (g->next >= g->known || !(s->missed + s->damaged) || silent(s)) {
+        for (uint8_t i = 0; i < g->known; i++) {
+            g->next = (uint8_t)(g->next + 1 < g->known ? g->next + 1 : 0);
+            if (worth_asking(&g->servos[g->next]))
+                break;
+        }
+        s = &g->servos[g->next];
+    }
+    if (!worth_asking(s))
+        return;
+    g->polled = now;
+    if (s->polled && !s->rated)
+        ask(g, packet, servo_read(packet, s->id, SERVO_REG_MOST_VOLTS, 1), OURSELVES, 1, now);
+    else
+        ask(g, packet, servo_read(packet, s->id, POLL_AT, POLL_BYTES), OURSELVES, 1, now);
+}
+
+/* It holds what it held, or stops turning. In the other modes a goal is a distance or a voltage. */
+static void rest(const guard_servo *s) {
+    if (s->mode == SERVO_MODE_POSITION)
+        tell(s->id, SERVO_REG_GOAL, s->position);
+    else if (s->mode == SERVO_MODE_SPEED)
+        tell(s->id, SERVO_REG_GOAL_SPEED, 0);
+    else
+        loosen(s->id);
 }
 
 static void learn(guard *g, const uint8_t *packet, uint32_t now) {
-    guard_servo *s = find(g, servo_id(packet));
-    if (!s || servo_id(packet) != g->asked_id || servo_bytes(packet) != POLL_BYTES)
+    if (servo_id(packet) != g->asked_id)
+        return;
+    see(g, g->asked_id);
+    guard_servo *s = find(g, g->asked_id);
+    if (!s)
+        return;
+    if (servo_bytes(packet) == 1) {
+        s->rated = true;
+        s->missed = s->damaged = 0;
+        if (servo_data(packet)[0] * 100 < g->mv && !g->high_since)
+            cut(g, WHY_RATING, s->id, now);
+        return;
+    }
+    if (servo_bytes(packet) != POLL_BYTES)
         return;
     const uint8_t *reg = servo_data(packet) - POLL_AT;
     int32_t amps = servo_signed(servo_word(reg + SERVO_REG_CURRENT));
+    s->polled = true;
+    s->mode = reg[SERVO_REG_MODE];
     s->torque = reg[SERVO_REG_TORQUE] == 1;
+    s->limit = servo_word(reg + SERVO_REG_TORQUE_LIMIT);
     s->position = servo_word(reg + SERVO_REG_POSITION);
+    if (!s->wanted)
+        s->sent = servo_signed(s->position);
     s->temperature = reg[SERVO_REG_TEMPERATURE];
     s->faults = servo_code(packet);
     s->moving = reg[SERVO_REG_MOVING];
     s->ma = (uint16_t)((amps < 0 ? -amps : amps) * 13 / 2);
     s->missed = s->damaged = 0;
     if (s->to_hold && s->torque)
-        tell(s->id, SERVO_REG_GOAL, s->position);
+        rest(s);
     s->to_hold = false;
     since(&s->strong_since, s->ma > SERVO_MA, now);
     about_servo(g, s, now);
@@ -324,9 +547,11 @@ static void give_up(guard *g, uint32_t now) {
 
 /* --------------------------------------------------------- what is called */
 
-void guard_start(guard *g, uint32_t now) {
-    *g = (guard){.polled = now};
+void guard_start(guard *g, bool again, uint32_t now) {
+    *g = (guard){.polled = now, .walked = now, .sockets = 1, .stopped = again};
     enter(g, GUARD_OFF, now);
+    if (again)
+        blame(g, WHY_RESTART, 0);
 }
 
 bool guard_has_room(const guard *g) {
@@ -352,12 +577,17 @@ void guard_from_bus(guard *g, uint8_t byte, uint32_t now) {
     if (g->asked == OURSELVES)
         learn(g, g->reader.bytes, now);
     else if (!g->renames)
-        meet(g, servo_id(g->reader.bytes));
+        see(g, servo_id(g->reader.bytes));
     if (g->answers != 255 && --g->answers == 0)
         g->asked = NOBODY;
 }
 
 void guard_supply(guard *g, uint32_t mv, int32_t ma, uint32_t now) {
+    static const int64_t WINDOW_US = CONTACT_MS * 1000;
+    const uint32_t gap = now - g->measured_at;
+    if (g->measured && gap < 100000)
+        g->square += ((int64_t)ma * ma - g->square) * gap / WINDOW_US;
+    g->measured_at = now;
     g->measured = true;
     g->mv = (uint16_t)(mv < 65535 ? mv : 65535);
     g->ma = ma;
@@ -366,6 +596,12 @@ void guard_supply(guard *g, uint32_t mv, int32_t ma, uint32_t now) {
     since(&g->strong_since, ma > RAIL_MA, now);
     since(&g->good_since, mv >= SUPPLY_BACK_MV && mv <= SUPPLY_HIGH_MV, now);
     since(&g->gone_since, mv < SUPPLY_GONE_MV, now);
+    since(&g->weak_since, mv >= SUPPLY_GONE_MV && mv < SUPPLY_BACK_MV, now);
+    since(&g->leaks_since, g->state == GUARD_OFF && ma > LEAK_MA && past(stamp(g->entered), LEAK_MS / 2, now), now);
+    if (ma > BREAKS_DOWN_MA)
+        g->drew_at = stamp(now);
+    else if (past(g->drew_at, 1000, now))
+        g->drew_at = 0;
     about_supply(g, g->state != GUARD_OFF, now);
 }
 
@@ -393,22 +629,24 @@ void guard_button(guard *g, uint32_t now) {
 void guard_step(guard *g, bool stop_ok, bool computer, uint32_t now) {
     g->stop_ok = stop_ok;
     /* The hardware has taken the supply away already. */
-    if (!stop_ok && (g->state != GUARD_OFF || g->why != WHY_STOP))
+    if (!stop_ok && (g->state != GUARD_OFF || (g->why != WHY_STOP && g->why != WHY_STUCK)))
         cut(g, WHY_STOP, 0, now);
 
     if (g->computer && !computer && g->state == GUARD_RUN)
         for (uint8_t i = 0; i < g->known; i++)
             if (g->servos[i].moving && g->state == GUARD_RUN)
                 hold(g, WHY_COMPUTER, 0, now);
-    if (computer && g->state == GUARD_HOLD && g->why == WHY_COMPUTER)
-        clear(g, now);
     g->computer = computer;
 
-    if (g->state == GUARD_OFF && g->why == WHY_NOTHING && stop_ok && past(g->good_since, SETTLE_MS, now)) {
+    if (g->state == GUARD_OFF && g->why == WHY_NOTHING && stop_ok && !g->leaks_since &&
+        past(g->good_since, SETTLE_MS, now)) {
         enter(g, GUARD_RUN, now);
         board_servo_supply(true);
+        g->supplied_at = now;
+        g->find = 1;
     }
-    if (g->state == GUARD_HOLD && past(stamp(g->entered), HOLD_MS, now) && gets_worse(g))
+    if (g->state == GUARD_HOLD &&
+        ((past(stamp(g->entered), HOLD_MS, now) && gets_worse(g)) || past(stamp(g->entered), HOLD_MOST_MS, now)))
         enter(g, GUARD_SINK, now);
     if (g->state == GUARD_SINK && g->asked == NOBODY && now - g->stepped >= 50000) {
         g->stepped = now;
@@ -421,6 +659,7 @@ void guard_step(guard *g, bool stop_ok, bool computer, uint32_t now) {
     uint32_t patience = g->queued ? ANSWER_US : g->patience;
     if (g->asked != NOBODY && (int32_t)(now - g->asked_at - patience) > 0)
         give_up(g, now);
+    walk(g, now);
     forward(g, now);
     poll(g, now);
 }
