@@ -252,8 +252,10 @@ I2C port, whose acknowledge causes such bumps, nor for those of an analog conver
 its supply pin: `nh_load`, output stages, pull-ups. Any other part is measured at its
 first element; a part without elements reports zeros. Averages are of the
 magnitude, also those that `expect current` compares: what flows into a capacitor and out
-again counts twice and does not cancel. Power is heat: what elements, output stages, pulls, protection and loads
-of the part dissipate, not what they store or pass on.
+again counts twice and does not cancel. That is seen as far as the voltage of its net is
+known: for every change of a load up to `band` + 0.3 mV times the capacitance, and 0.2 % of
+what flows, may be missing or be too much. Power is heat: what elements, output stages,
+pulls, protection and loads of the part dissipate, not what they store or pass on.
 
 **Supply.** Sum over all `supply` elements of harness parts and every injected `Source`,
 counted positive when they deliver.
