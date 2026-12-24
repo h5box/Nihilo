@@ -379,7 +379,9 @@ its inductance answers with a voltage that comes on top of the supply.
 A stage is two switches in series from a net with a voltage to ground, or to a shunt of 0.1 ohm at
 most that leads there: transistors, or one of them and a diode. Each is paired with the nearest
 partner. The capacitors are all between the same supply and ground that are no more than some 10 mm
-farther than the nearest one.
+farther than the nearest one. A stage is passed over if a current that stops at once in the longest
+possible loop of its size, 1.5 nH for each millimetre around it, could not bring a transistor to its
+limit: what drives a buzzer or a relay.
 
 - **Inductance.** Within nanoseconds a current takes the way of the least magnetic energy, whatever
   its resistance. All copper within 3 mm of the parts, in every layer and of every net, is cut into

@@ -25,6 +25,9 @@ const MOST_CELLS: f64 = 800.0;
 /// by a tenth; the mean of these four is good to half of that.
 const SHIFTS: [(f64, f64); 4] = [(0.0, 0.0), (0.5, 0.25), (0.25, 0.75), (0.75, 0.5)];
 const LEAST_CELL_MM: f64 = 0.25;
+/// No loop on a board has more nanohenries for each millimetre around it: a square of track 0.1 mm
+/// wide and 100 mm long on each side has as many (Grover).
+const MOST_NH_PER_MM: f64 = 1.5;
 /// Where the current of a part runs if it could not lie lower, millimetres above the board.
 const FLAT_MM: f64 = 0.05;
 /// Radius of the tube that acts on itself like a square bar, as a share of its side: the
@@ -52,7 +55,8 @@ struct Bridge {
     nets: [NetId; 2],
 }
 
-/// Every power stage whose parts are placed, once per pair of switches.
+/// Every power stage whose parts are placed, once per pair of switches. Those are left out in
+/// which so little current stops that no loop of their size could harm a transistor.
 pub fn hot_loops(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<HotLoop> {
     let all = switches(d, l);
     let mut out = Vec::new();
@@ -68,10 +72,13 @@ pub fn hot_loops(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<HotLoop> {
         let capacitors = capacitors(d, l, high, ground, low.part);
         ways.extend(capacitors.iter().map(|part| Bridge { part: *part, nets: [high.upper, ground] }));
         let inductance = |flat: bool| if capacitors.is_empty() { None } else { inductance(d, l, &ways, flat, MOST_CELLS) };
-        let henries = inductance(false);
         let most = |s: &Switch| runs.iter().flat_map(|r| &r.nodes).map(|n| n.parts[s.part].peak_amps).fold(0.0, f64::max);
         let amps = [high, low].iter().filter(|s| s.is_transistor()).map(most).fold(0.0, f64::max);
         let volts = d.nets[high.upper].volts.unwrap_or(0.0);
+        if [high, low].iter().filter(|s| s.is_transistor()).all(|s| harmless(d, s, volts, amps, around(d, l, &ways))) {
+            continue;
+        }
+        let henries = inductance(false);
         let over = |henries: f64| -> Option<PeakVolts> {
             let each = [(high, low), (low, high)].into_iter().filter(|(s, _)| s.is_transistor());
             // The one that comes closest to what it bears.
@@ -179,6 +186,20 @@ fn capacitors(d: &Design, l: &Layout, high: Switch, ground: NetId, low: PartId) 
     let nearest = all.iter().map(|x| x.1).fold(f64::INFINITY, f64::min);
     // Both legs of the way grow with the distance.
     all.into_iter().filter(|x| x.1 <= nearest + 2.0 * REACH_MM).map(|x| x.0).collect()
+}
+
+/// Millimetres around all these parts, the largest of them laid beside each of the four sides.
+fn around(d: &Design, l: &Layout, ways: &[Bridge]) -> f64 {
+    let largest = ways.iter().map(|w| d.body(w.part).size_mm).map(|(w, h, _)| w.max(h)).fold(0.0, f64::max);
+    let places = ways.iter().filter_map(|w| l.placement(w.part)).map(|p| (p.x_mm, p.y_mm));
+    Rect::around(places).map_or(0.0, |r| 2.0 * (r.max.0 - r.min.0 + r.max.1 - r.min.1) + 8.0 * largest)
+}
+
+/// Whether even a current that stops at once could not push the drain to its limit, with the most
+/// inductance that a loop of this length can have: all of its energy goes into the capacitance.
+fn harmless(d: &Design, s: &Switch, volts: f64, amps: f64, around_mm: f64) -> bool {
+    let (Some(f), Some(limit)) = (Fet::new(s.element), d.def(s.part).ratings.volts) else { return amps == 0.0 };
+    volts + amps * (MOST_NH_PER_MM * around_mm * 1e-9 / (f.cds + f.cgd)).sqrt() < limit
 }
 
 /// What this transistor bears when it stops `amps` that then take the way through `henries` and
