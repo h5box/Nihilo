@@ -3,6 +3,7 @@
 use passive
 use mcu/ch32v003
 use imu/six-axis
+use imu/lsm6dsv16x
 use world/bench-supply
 use world/terminal
 use rig
@@ -80,6 +81,13 @@ device SixAxis {
     qmi.GND -- GND
     qmi."RESV-NC" -- GND
 
+    dsv: Lsm6dsv16x
+    dsv.Vdd -- VDD
+    dsv.Vdd_IO -- VDD
+    dsv.GND -- GND
+    dsv."SDx/AH1/Qvar1" -- GND
+    dsv."SCx/AH2/Qvar2" -- GND
+
     lis: Lis2dw12
     lis.VDD -- VDD
     lis.VDD_IO -- VDD
@@ -147,6 +155,17 @@ device SixAxis {
         r2dw.CS_1 -- lis.CS
         s2dw: Scope
         s2dw.X -- lis.INT1
+
+        rdsv: Reader
+        rdsv.VCC -- VDD
+        rdsv.GND -- GND
+        rdsv.SCK -- dsv.SCL
+        rdsv.MOSI -- dsv.SDA
+        rdsv.MISO_1 -- dsv."SDO/SA0"
+        rdsv.CS_1 -- dsv.CS
+        sdsv: Scope
+        sdsv.X -- dsv.INT1
+        sdsv.Y -- dsv.INT2
     }
     board { test-points none }
 }
@@ -244,6 +263,19 @@ scenario tells-how-it-moves for 420ms {
     expect r2dw "I44 T0a a -250 500 1999 " by 100ms
     expect frequency lis.INT1 98Hz..102Hz from 100ms
 
+    set rdsv.chip 5
+    set dsv.noise 0
+    set dsv.accel_x -0.25
+    set dsv.accel_y 0.5
+    set dsv.accel_z 4
+    set dsv.gyro_x 100
+    set dsv.gyro_y -250.5
+    set dsv.gyro_z 499
+    expect rdsv "I70 " by 60ms
+    expect rdsv "g 1000 -2505 4990 a -250 500 1999 " by 100ms
+    expect frequency dsv.INT1 118Hz..122Hz from 100ms
+    expect frequency dsv.INT2 235Hz..245Hz from 100ms
+
     // A pulse for each sample: the accelerometer on one pin and the gyroscope on the other.
     expect frequency lsm.INT1 102Hz..106Hz from 100ms
     expect frequency lsm.INT2 204Hz..212Hz from 100ms
@@ -286,4 +318,12 @@ scenario another-clock for 300ms {
     set lis.noise 0
     set lis.accel_bias 1
     expect r2dw "I44 T00 a 20 20 1020 " by 100ms
+
+    set rdsv.chip 5
+    set rdsv.mode 1
+    set dsv.noise 0
+    set dsv.accel_bias 1
+    set dsv.gyro_bias -1
+    // -57 steps of 17.5 thousandths of a degree a second.
+    expect rdsv "g -10 -10 -10 a 12 12 1012 " by 100ms
 }

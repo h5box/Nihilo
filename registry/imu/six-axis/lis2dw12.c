@@ -26,7 +26,7 @@ typedef struct lis2dw12 {
     int16_t data[3], temperature;
     double hertz, band, density;
     bool ready, pulse;
-    uint8_t held[3], half; /* BDU: the other byte of a word of which one has been read */
+    halves words;
     nh_time ready_at, pulse_ends, next;
     uint64_t dice;
 } lis2dw12;
@@ -131,10 +131,8 @@ static uint8_t read_register(nh_part *p, void *state, int die, uint8_t reg) {
     if (reg == STATUS || reg == STATUS_DUP)
         return b->ready;
     if (reg >= OUT && reg < OUT_END) {
-        int axis = (reg - OUT) / 2;
-        if (b->half >> axis & 1)
-            return b->held[axis];
-        return (uint8_t)(reg & 1 ? b->data[axis] >> 8 : b->data[axis]);
+        int16_t x = b->data[(reg - OUT) / 2];
+        return halves_read(&b->words, (reg - OUT) / 2, (uint8_t)(reg & 1 ? x >> 8 : x));
     }
     return b->own[reg];
 }
@@ -143,13 +141,7 @@ static void taken(nh_part *p, void *state, int die, uint8_t reg) {
     lis2dw12 *b = state;
     if (reg < OUT || reg >= OUT_END || nh_now(p) < b->ready_at)
         return;
-    int axis = (reg - OUT) / 2;
-    if (b->half >> axis & 1) {
-        b->half &= (uint8_t) ~(1 << axis);
-    } else if (b->own[CTRL2] & BDU) {
-        b->held[axis] = read_register(p, b, die, reg ^ 1);
-        b->half |= (uint8_t)(1 << axis);
-    }
+    halves_taken(&b->words, (reg - OUT) / 2, b->own[CTRL2] & BDU, read_register(p, b, die, reg ^ 1));
     if (reg & 1)
         b->ready = false;
     pins(p, b);
