@@ -1,4 +1,4 @@
-/* Converts, puts out pulses, keeps time in main() and in an interrupt, and drives a bridge. */
+/* Converts, puts out pulses, keeps time and answers in main() and in an interrupt, and drives a bridge. */
 #include "board.h"
 #include "hal.h"
 #include "hal_motor.h"
@@ -30,10 +30,25 @@ int main(void) {
         for (;;)
             hal_idle();
     hal_motor_on(BOARD_DRIVE, true);
+    hal_uart_init(BOARD_SERIAL, 115200);
+    hal_uart_puts(BOARD_SERIAL, "ready\r\n");
+    char line[16];
+    uint32_t length = 0;
     for (uint32_t next = hal_millis();; next += 5) {
         hal_pwm_set(BOARD_PULSES, 20000, (hal_adc_read(BOARD_KNOB) * 1000u + 32767) / 65535);
-        while ((int32_t)(hal_millis() - next) < 0)
-            hal_idle();
+        while ((int32_t)(hal_millis() - next) < 0) {
+            int got = hal_uart_get(BOARD_SERIAL);
+            if (got == '\r') {
+                line[length] = 0;
+                hal_uart_puts(BOARD_SERIAL, "heard ");
+                hal_uart_puts(BOARD_SERIAL, line);
+                length = 0;
+            } else if (got >= 0 && length < sizeof line - 1) {
+                line[length++] = (char)got;
+            } else {
+                hal_idle();
+            }
+        }
         hal_pin_write(BOARD_SECOND, !hal_pin_read(BOARD_SECOND));
     }
 }

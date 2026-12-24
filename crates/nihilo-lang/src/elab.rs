@@ -772,7 +772,14 @@ impl<'p> Elab<'p> {
                     }
                 }
                 // What one side does not offer stays open.
-                let common: Vec<(usize, usize)> = a.roles.iter().filter_map(|(r, t)| Some((*t, has(b, r)?))).collect();
+                // Two controllers call the wire they send on `tx`, both of them.
+                let crossed = a.interface == Interface::Uart && self.of_two_chips(a, b);
+                let there = |role: &str| match role {
+                    "tx" if crossed => has(b, "rx"),
+                    "rx" if crossed => has(b, "tx"),
+                    role => has(b, role),
+                };
+                let common: Vec<(usize, usize)> = a.roles.iter().filter_map(|(r, t)| Some((*t, there(r)?))).collect();
                 if common.is_empty() {
                     let names = |x: &Bundle| x.roles.iter().map(|(r, _)| r.as_str()).collect::<Vec<_>>().join(", ");
                     return Err(
@@ -803,6 +810,15 @@ impl<'p> Elab<'p> {
             }
         }
         Ok(())
+    }
+
+    /// Whether these are functions of two different controllers.
+    fn of_two_chips(&self, a: &Bundle, b: &Bundle) -> bool {
+        let chip = |x: &Bundle| match self.terminals[x.roles.first()?.1] {
+            Terminal::Role { request, .. } => Some(self.requests[request].part),
+            _ => None,
+        };
+        matches!((chip(a), chip(b)), (Some(x), Some(y)) if x != y)
     }
 
     /// Left and right ends of a part inside a chain. One with a single pin is like a net.

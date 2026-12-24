@@ -17,8 +17,14 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- One microcontroller per device, and one type of it: the CH32V003. No FPGA, no logic of one's
-  own, no radio, no mains voltage.
+- One type of microcontroller, the CH32V003. A device may have several, each with firmware of its
+  own, which the simulator runs side by side. Two that both work all the time and never wait take
+  turns every few instructions, which costs more than the instructions: two at 48 MHz that ask
+  each other through a serial line without a pause ran 1.6 times as fast as real time on one core
+  of a server. What happens to the firmware as a whole, such as holding the controllers in reset,
+  happens to all of them at once. The steps of the production test of such a device are there and
+  have not been played. No FPGA, no
+  logic of one's own, no radio, no mains voltage.
 - Two copper layers on a flat board. No tracks within the enclosure.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
@@ -37,6 +43,16 @@ way there:
 The models in a project's own packages are C. Whatever simulates a device compiles them and runs
 them on this machine, with the rights of whoever calls `nihilo`. Read a project of somebody else
 before you run it, like any other program. `check` runs nothing of it.
+
+## A device among programs
+
+`nihilo sim --live` keeps pace with the clock as well as this computer allows, and says when it
+does not. What it is more than 0.1 s behind it does not catch up. What others type arrives at the
+device at a moment that depends on them and on this computer, so no two live runs are the same,
+and nothing is expected of one. Every part of the harness that a person can type into and that
+shows text is a pseudo terminal, `build/live/NAME`; it runs at the rate that the source gives it,
+and a program that sets another is told of, but not obeyed. A pseudo terminal has no lines like
+DTR and RTS. One device at a time.
 
 ## What the source cannot say
 
@@ -75,15 +91,17 @@ before you run it, like any other program. `check` runs nothing of it.
   spread of the production test, and by `redteam`, but there not those of diodes,
   light-emitting diodes and transistors, which are as typical as their package says.
 
-**Messages.** Characters, words of SPI and frames of CAN are one event each, in `exact` as in
-`fast`; I2C has all its edges.
+**Messages.** Characters, words of SPI and frames of CAN are one event each; I2C has all its edges.
 
-- The voltage of the net stays that of the line at rest while a message goes over it. An
-  oscilloscope, `volts` and `pulses` do not see the message, and neither does an input that
-  belongs to no port. The current that the bits cost is missing too.
-- A model that sends messages is not understood by one that reads the edges of its wire, nor the
-  other way round. That is a fault in the name of the one that should have heard it. The serial
-  port of the CH32V003 and `world/terminal` read and make edges.
+- In `fast` the voltage of the net stays that of the line at rest while a message goes over it. An
+  oscilloscope, `volts` and `pulses` do not see the message, and the current that its bits cost is
+  missing. In `exact`, and wherever a part reads the edges of its wire, serial characters are
+  made bit by bit, by the last digital output in front of the reader and without the delay of the
+  transceivers before it. Words of SPI, frames of CAN and the wires of an RS-485 pair stay at rest
+  in `exact` too.
+- `world/terminal` and the serial port of the CH32V003 read and make edges. A port that takes
+  messages samples such characters, if nh_listen() has said at which rate. A transceiver does not
+  pass them on and says so. SPI that is made with single edges reaches no model that takes words.
 - A line is judged by its levels at rest and active and by one time constant. There are no
   reflections, so a missing resistor at the end of an RS-485 line shows only where levels or
   time constants suffer from it.

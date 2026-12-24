@@ -23,7 +23,9 @@ pub fn macro_name(s: &str) -> String {
 }
 
 impl Design {
-    pub fn defines(&self) -> Vec<Define> {
+    /// What the firmware of this controller is told: its own functions and buses, and what is
+    /// the same for everybody on the board.
+    pub fn defines(&self, chip: PartId) -> Vec<Define> {
         let mut out = Vec::new();
         let mut add = |name: &str, value: String, about: &str, origin: Option<&Span>| {
             out.push(Define { name: macro_name(name), value, about: about.into(), origin: origin.cloned() });
@@ -32,7 +34,7 @@ impl Design {
         add("version", quoted(&self.version), "device", None);
 
         let mut remaps = std::collections::BTreeMap::new();
-        for f in &self.functions {
+        for f in self.functions.iter().filter(|f| f.part == chip) {
             let part = &self.parts[f.part];
             let pins: Vec<&str> = f.pins.iter().map(|(_, p)| self.def(f.part).pins[*p].name.as_str()).collect();
             let (pins, peripheral) = (pins.join(", "), &f.peripheral);
@@ -56,7 +58,7 @@ impl Design {
         for (field, value) in remaps {
             add(&format!("remap_{field}"), value.to_string(), "pin-mux field", None);
         }
-        for b in &self.buses {
+        for b in self.buses.iter().filter(|b| b.chip == chip) {
             if let Some(hertz) = b.hertz {
                 add(&format!("{}_hertz", b.name), format!("{hertz:.0}"), "what its members and pull-ups allow", None);
             }
@@ -71,7 +73,7 @@ impl Design {
             for (param, q) in self.told(id) {
                 let Some((unit, value)) = whole(q) else { continue };
                 let about = joined([&p.path, param, &q.to_string()], " ");
-                for path in self.paths(id) {
+                for path in self.paths(chip, id) {
                     add(&joined([path, param, unit], "_"), format!("{value}"), &about, p.origin.as_ref());
                 }
             }
@@ -97,14 +99,14 @@ impl Design {
 
     /// What the macros of a part begin with. The drivers of a microcontroller cannot know how the
     /// source calls it, so its parameters are there as those of `chip` too.
-    fn paths(&self, id: PartId) -> Vec<&str> {
+    fn paths(&self, chip: PartId, id: PartId) -> Vec<&str> {
         let own = self.parts[id].path.as_str();
-        let chip = self.mcu() == Some(id) && macro_name(own) != "CHIP";
-        [own].into_iter().chain(chip.then_some("chip")).collect()
+        [own].into_iter().chain((chip == id && macro_name(own) != "CHIP").then_some("chip")).collect()
     }
 
-    /// All macros that follow from the values of this part, whatever these are.
-    pub fn value_macros(&self, id: PartId) -> Vec<String> {
+    /// All macros that follow from the values of this part in what `chip` is told, whatever
+    /// these are.
+    pub fn value_macros(&self, chip: PartId, id: PartId) -> Vec<String> {
         let units = |q: Quantity| match q.unit {
             Unit::Ohm => vec!["ohms", "milliohms"],
             Unit::One => vec!["", "milli"],
@@ -117,7 +119,7 @@ impl Design {
                 .flat_map(|(param, q)| units(q).into_iter().map(|u| name(param, u)).collect::<Vec<_>>())
                 .collect::<Vec<_>>()
         };
-        self.paths(id).into_iter().flat_map(of).collect()
+        self.paths(chip, id).into_iter().flat_map(of).collect()
     }
 }
 

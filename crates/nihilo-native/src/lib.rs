@@ -21,7 +21,7 @@ pub use build::{Image, build, build_with};
 pub use firmware::{Firmware, board_header, build_firmware, firmware_files, headers};
 pub use judge::{Overload, findings, overloads};
 pub use run::{Seconds, run_scenario};
-pub use session::{Injection, RunOptions, Session, SessionOptions, Snapshot};
+pub use session::{Heard, Injection, RunOptions, Session, SessionOptions, Snapshot};
 
 /// Files of the interfaces in `rt/`; every object of an executable sees them.
 pub const HEADERS: &[(&str, &str)] = &[

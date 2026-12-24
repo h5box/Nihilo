@@ -224,7 +224,7 @@ mod tests {
         let of = |tpb: (f64, f64)| {
             let (d, l) = board(Layer::Top, (20.0, 5.0), tpb, Layer::Bottom);
             let mut notes = Vec::new();
-            let nets = super::super::wires::wires(&d, &l, None, &mut notes).nets;
+            let nets = super::super::wires::wires(&d, &l, &[], &mut notes).nets;
             let nets: Vec<&str> = nets.iter().map(|n| d.nets[*n].name.as_str()).collect();
             assert_eq!(nets, ["GND", "V", "A"], "{tpb:?}: {notes:?}");
             let note = notes.into_iter().find(|n| n.code == "Q008").expect("a note about the contact");

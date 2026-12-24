@@ -16,7 +16,7 @@ pub struct Bench {
     p: Project,
     /// What the source says now, and its firmware.
     d: Design,
-    firmware: Option<Firmware>,
+    firmware: Vec<Firmware>,
     /// Macros that follow from values and that the firmware does not use.
     unread: BTreeSet<String>,
     /// By [`Bench::key`].
@@ -42,7 +42,7 @@ impl Bench {
         w.say("building the device as it is");
         let (q, e) = (p.clone(), d.clone());
         let firmware = aside(w.cancel, move || build_firmware(&q, &e))?;
-        let unread = unread(d, firmware.as_ref());
+        let unread = unread(d, &firmware);
         let mut b = Bench { p: p.clone(), d: d.clone(), firmware, unread, images: BTreeMap::new(), cache: Cache::new(p), pace: None };
         b.prepare(&[d], w)?;
         Ok(b)
@@ -55,12 +55,12 @@ impl Bench {
         let jobs: Vec<(String, &Design)> = missing.into_iter().collect();
         let cancel = w.cancel;
         let build = |(key, d): &(String, &Design)| {
-            let (p, d, firmware) = (self.p.clone(), (*d).clone(), self.firmware.clone());
+            let (p, d, firmware) = (self.p.clone(), (*d).clone(), self.firmware_for(d));
             // Behind the first line stands what this firmware would not know.
             let anew = key.contains('\n');
             aside(cancel, move || {
                 let firmware = if anew { build_firmware(&p, &d)? } else { firmware };
-                build_with(&p, &d, firmware.as_ref())
+                build_with(&p, &d, &firmware)
             })
         };
         let total = jobs.len();
@@ -71,10 +71,19 @@ impl Bench {
         Ok(())
     }
 
+    /// What was built for the device as it is, for a variant whose parts may have other numbers.
+    fn firmware_for(&self, d: &Design) -> Vec<Firmware> {
+        let there = |chip: PartId| d.part_by_path(&self.d.parts[chip].path);
+        self.firmware.iter().filter_map(|f| Some(Firmware { chip: there(f.chip)?, ..f.clone() })).collect()
+    }
+
     /// Names an image: the design apart from its values, and a line for each thing
     /// the firmware is told that it is not told now.
     fn key(&self, d: &Design) -> String {
-        let told = |d: &Design| -> BTreeMap<String, String> { d.defines().into_iter().map(|m| (m.name, m.value)).collect() };
+        let told = |d: &Design| -> BTreeMap<String, String> {
+            let of = |chip| d.defines(chip).into_iter().map(move |m| (told_as(d, chip, &m.name), m.value));
+            d.mcus().flat_map(of).collect()
+        };
         let (now, then) = (told(&self.d), told(d));
         let names: BTreeSet<&String> = now.keys().chain(then.keys()).filter(|n| !self.unread.contains(*n)).collect();
         let changed = names.into_iter().filter(|n| now.get(*n) != then.get(*n));
@@ -230,16 +239,26 @@ impl Pace<'_> {
     }
 }
 
-fn unread(d: &Design, f: Option<&Firmware>) -> BTreeSet<String> {
+/// Each controller has a `board.h` of its own.
+fn told_as(d: &Design, chip: PartId, name: &str) -> String {
+    format!("{} {name}", d.parts[chip].path)
+}
+
+fn unread(d: &Design, all: &[Firmware]) -> BTreeSet<String> {
     let mut unread = BTreeSet::new();
-    let read = |id: PartId| f.is_some_and(|f| f.value_parts.contains(&id));
-    for (id, _) in d.real_parts().filter(|(id, _)| !read(*id)) {
-        unread.extend(d.value_macros(id));
-    }
-    for bus in &d.buses {
-        let on_bus = |net: &Option<NetId>| bus.nets.iter().any(|(_, n)| Some(*n) == *net);
-        if !d.real_parts().any(|(id, p)| read(id) && p.pins.iter().any(on_bus)) {
-            unread.insert(macro_name(&format!("{}_hertz", bus.name)));
+    for chip in d.mcus() {
+        let read = |id: PartId| all.iter().any(|f| f.chip == chip && f.value_parts.contains(&id));
+        let mut add = |name: String| unread.insert(told_as(d, chip, &name));
+        for (id, _) in d.real_parts().filter(|(id, _)| !read(*id)) {
+            d.value_macros(chip, id).into_iter().for_each(|name| {
+                add(name);
+            });
+        }
+        for bus in d.buses.iter().filter(|b| b.chip == chip) {
+            let on_bus = |net: &Option<NetId>| bus.nets.iter().any(|(_, n)| Some(*n) == *net);
+            if !d.real_parts().any(|(id, p)| read(id) && p.pins.iter().any(on_bus)) {
+                add(macro_name(&format!("{}_hertz", bus.name)));
+            }
         }
     }
     unread

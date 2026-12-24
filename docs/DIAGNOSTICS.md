@@ -526,10 +526,12 @@ usually a different part is needed.
 
 ### C050 - Firmware and microcontroller do not match
 
-A microcontroller without firmware, firmware without a microcontroller, or more than
-one microcontroller in a device. Split the latter into devices and simulate them
-together with `nodes`. An empty microcontroller is a warning until `nihilo fab` is to make a
-package of it, which it refuses.
+A microcontroller without firmware, or firmware without a microcontroller. An empty
+microcontroller is a warning until `nihilo fab` is to make a package of it, which it refuses.
+
+With several controllers `firmware` below `[device]` does not say whose it is: give each its
+own `sources` below `[firmware.<path of the part>]` in `nihilo.toml`. The path must be that of a
+microcontroller, and nobody gets firmware from both places.
 
 ## Firmware and simulation
 
@@ -1305,6 +1307,12 @@ as the source says. `nihilo explain fab` has all of it under "Production test".
 ### T001 - A file could not be read or written
 
 The message carries the reason given by the operating system.
+
+### T002 - The device cannot run live
+
+`nihilo sim --live` opens a pseudo terminal for every serial cable that ends at a computer, and
+runs one device at a time. The message says what is in the way: this computer has no pseudo
+terminals, or the scenario has several devices.
 
 ### T010 - clang is missing
 

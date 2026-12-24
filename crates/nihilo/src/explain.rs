@@ -158,7 +158,19 @@ fn board(project: &Project) -> Done {
     let (compiled, found) = check::checked(project);
     let mut diags = compiled.diags;
     diags.extend(found);
-    let text = compiled.design.as_ref().map(nihilo_native::board_header).unwrap_or_default();
+    let text = match &compiled.design {
+        None => String::new(),
+        // One without firmware may get some.
+        Some(d) => {
+            let chips: Vec<_> = d.mcus().collect();
+            let one = |chip: &usize| {
+                let whose =
+                    if chips.len() > 1 { format!("/* ---- for the firmware of {} ---- */\n", d.parts[*chip].path) } else { String::new() };
+                whose + &nihilo_native::board_header(d, *chip)
+            };
+            chips.iter().map(one).collect::<Vec<_>>().join("\n")
+        }
+    };
     // Everything else about a device that has a `board.h` is for `check` to say.
     diags.0.retain(|d| d.is_error());
     Ok(Outcome { result: json!({ "text": text }), text, diags, sources: compiled.sources, ..Outcome::default() })

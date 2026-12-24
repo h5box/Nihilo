@@ -24,6 +24,23 @@ Firmware whose sources are lost, or that somebody else has built, is one file
 `["fw/old.bin"]` with the bytes of the flash. It is flashed and simulated as it is, and
 does not follow when the hardware changes.
 
+**Several controllers.** With more than one microcontroller on the board each has firmware
+of its own, below its path instead of below `[device]`:
+
+```toml
+[firmware.hub]
+sources = ["fw/hub.c", "fw/protocol.c"]
+
+[firmware.radio]                  # of a controller in a module: [firmware."wireless.mcu"]
+sources = ["fw/radio.c", "fw/protocol.c"]
+defines = { CHANNEL = "7" }       # these beside those of [device], which all are given
+```
+
+Each is compiled, linked and flashed by itself, and hears in its `board.h` of all parts, but
+only of its own functions. Two controllers may have a function of the same label: `led` of the
+one is `hub.led` wherever a scenario or a command names it, that of the other `radio.led`.
+In the simulator each runs its own program, all by the same clock.
+
 ## Statements
 
 There are three kinds of statement, separated by line ends or `;`.
@@ -127,7 +144,9 @@ choice to `nihilo.lock`, keeps it stable from then on, and tells the firmware th
 `board.h` (`BOARD_BUS`); `nihilo explain board.h` prints it. Kinds: `out` and `in` (role
 `pin`), `pwm` (role `out`), `adc` (role `in`), `i2c` (`sda`, `scl`), `uart` (`tx`,
 `rx`). Wires are named from the microcontroller's side on both ends: `tx` is the one it
-sends on, so whole interfaces connect without crossing. The same label always means the
+sends on, so whole interfaces connect without crossing. Where both ends are microcontrollers,
+`hub.uart(link) -- radio.uart(host)`, each sends on its own `tx`, which leads to the `rx` of
+the other. The same label always means the
 same function. `role: PIN` fixes a pin: `mcu.in(key, pin: PC5)`. A pin wired by name
 (`mcu.PD4 -- ..`) is taken and will not be assigned. Several `pwm` outputs get timers of
 their own as long as there are any; those that share one share its frequency.
@@ -228,7 +247,8 @@ explain world` lists what else there is.
 
 ## Scenarios
 
-A scenario is a story and what must hold. `sim` runs them all, `evolve` uses them
+A scenario is a story and what must hold. `sim` runs them all (`sim NAME --live` plays one by the clock on the wall, with
+its serial cables as ports of this computer), `evolve` uses them
 to judge variants, `redteam` to judge damage.
 
 ```

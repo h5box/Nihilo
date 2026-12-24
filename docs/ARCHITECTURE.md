@@ -116,6 +116,12 @@ loop
     handle what is due at t
 ```
 
+With several controllers the core that is furthest behind goes on, at equal times the first in
+the order of the parts, and only until another one is. What they do outside of themselves
+therefore happens in the order of time. While one waits in a loop, or is known not to touch
+anything outside for some cycles, the others have their turns until then without bringing it back.
+Each has its image; two with the same firmware share one.
+
 An access to a peripheral happens at the start of its instruction. If something
 else is due before that, the core returns with the instruction still ahead of it.
 Interrupts are taken where the core stands when the SoC model finds them, at most one
@@ -162,6 +168,10 @@ lower identifier, and fails if nobody acknowledges it, if its sender does not se
 if a node that is set to another rate disturbs it. The answer is `sent(.., good)`; counting errors
 as the standard says is up to the model of the controller.
 
+Not everybody knows messages. If somebody on the way reads edges, and always in `exact`, a serial
+character is made of edges as well, and a port that hears messages samples characters that others
+make bit by bit.
+
 A pulse train (`nh_pwm`) is told to those who hear it if all of them take it as a message, and
 otherwise makes edges on the wire.
 
@@ -183,7 +193,8 @@ searching, `Exact` for attacks and the final word. Both are checked against ngsp
 ### Firmware
 
 `fw/hal.h` is what portable firmware sees; every microcontroller package
-implements it. `board.h` is generated from the `Design`:
+implements it. `board.h` is generated from the `Design` for each controller (`Design::mcus`),
+with its own functions and all parts:
 
 ```c
 #define BOARD_NAME "sentinel"
@@ -294,16 +305,18 @@ model, with nested interrupts as the core takes them (`tests/stm32/program.h`).
 ### Rust interface
 
 ```rust
-pub fn build_firmware(p: &Project, d: &Design) -> Result<Option<Firmware>, Diags>;
+/// One for each entry of `Design::firmware`, in the order of the parts.
+pub fn build_firmware(p: &Project, d: &Design) -> Result<Vec<Firmware>, Diags>;
 /// `d` may be a damaged copy of the design the firmware was built for: a pin
 /// without a net is an open joint, a part without any a missing part, an added
 /// harness resistor of 50 mΩ a solder bridge. `Part::pins` and `Net::pins` are
 /// changed together. Dangling nets and unpowered parts are fine here, and only the
 /// board object is new.
-pub fn build_with(p: &Project, d: &Design, f: Option<&Firmware>) -> Result<Image, Diags>;
+pub fn build_with(p: &Project, d: &Design, f: &[Firmware]) -> Result<Image, Diags>;
 pub fn build(p: &Project, d: &Design) -> Result<Image, Diags>;       // both in one
 
 pub struct Firmware {
+    pub chip: PartId,                    // the controller that runs it
     pub image: Vec<u8>,                  // what is flashed, from `base` on
     pub base: u32,
     pub elf: PathBuf,
@@ -494,8 +507,8 @@ pub fn evolve(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Resu
 /// `evolve`, with an account of what was left out.
 pub fn explore(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Result<Evolution, Diags>;
 pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags>;
-pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &mut Watch) -> Result<TestPlan, Diags>;
-pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<&Firmware>, w: &mut Watch) -> Result<Coverage, Diags>;
+pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<TestPlan, Diags>;
+pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: &[Firmware], w: &mut Watch) -> Result<Coverage, Diags>;
 ```
 
 What a run says about the device is decided in one place for all of them,
@@ -628,7 +641,9 @@ cut by hand, and what is left of it may not reach the contact. Contacts of one s
 2.4 mm apart. Where there is no room for all, ground comes first, then the supplies, the
 programming pin and the line on which the board sends (`Q008` names the net that goes
 without). `SerialPort::rx` is empty if no contact reaches the line on which the board listens:
-then the jig hears the firmware and does not talk to it.
+then the jig hears the firmware and does not talk to it. With several controllers each needs the
+programming tool on a contact of its own; the jig writes one after the other, and the board runs
+only when the last has its firmware. The line it listens to is the one that leads to a terminal.
 
 `TestPlan` says what happens, in the order that protects the board: resistances and
 capacitances while it is off, power with a current limit, voltages, supply current, firmware,
