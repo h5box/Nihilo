@@ -267,6 +267,21 @@ fn text(insn: &Insn, at: u32) -> String {
         Insn::Udf(n) => format!("udf #{n}"),
         Insn::Cps { enable, i, f } => format!("cpsi{} {}{}", sign(*enable, "e", "d"), sign(*i, "i", ""), sign(*f, "f", "")),
         Insn::Mrs { d, from } => format!("mrs {}, {}", reg(*d), special(*from)),
+        Insn::TestTarget { d, n, user, other } => format!("tt{}{} {}, {}", sign(*other, "a", ""), sign(*user, "t", ""), reg(*d), reg(*n)),
+        Insn::Coprocessor(w) => {
+            let field = |by: u32| w >> by & 15;
+            let (two, p, m) = (sign(w >> 28 & 1 != 0, "2", ""), field(8), field(0));
+            let t = if field(12) == 15 { "apsr_nzcv".into() } else { reg(field(12) as Reg) };
+            let to = w >> 20 & 1 == 0;
+            if w >> 25 & 1 == 0 {
+                let name = sign(to, "mcrr", "mrrc");
+                format!("{name}{two} p{p}, #{}, {t}, {}, c{m}", field(4), reg(field(16) as Reg))
+            } else if w >> 4 & 1 != 0 {
+                format!("{}{two} p{p}, #{}, {t}, c{}, c{m}, #{}", sign(to, "mcr", "mrc"), w >> 21 & 7, field(16), w >> 5 & 7)
+            } else {
+                format!("cdp{two} p{p}, #{}, c{}, c{}, c{m}, #{}", field(20), field(12), field(16), w >> 5 & 7)
+            }
+        }
         Insn::Msr { to, mask, n } => {
             let part = if *to < 4 { ["", "_g", "_nzcvq", "_nzcvqg"][usize::from(*mask)] } else { "" };
             format!("msr {}{part}, {}", special(*to), reg(*n))
@@ -430,7 +445,18 @@ fn is_undefined(core: Core, word: u32, long: bool, said: &str) -> bool {
     let loads = word >> 20 & 1 != 0;
     let special = has("sp") || has("pc");
     match word >> 25 {
-        // Other coprocessors, double precision and its upper sixteen registers.
+        // Coprocessors that are not for the maker of the chip, and how they would speak to the memory.
+        _ if word >> 26 & 3 == 3 && !matches!(d, 10 | 11) => {
+            let pair = word >> 21 & 0x7f == 0b1100010;
+            core != Core::M33
+                || d > 7
+                || name.starts_with("ldc")
+                || name.starts_with("stc")
+                || special
+                || pair && loads && n == t
+                || pair && (t == 15 || n == 15)
+        }
+        // Double precision and its upper sixteen registers.
         _ if word >> 28 == 0xf && word >> 26 & 3 == 3 => true,
         0b1110110 | 0b1110111 if !matches!(d, 10 | 11) => true,
         0b1110110 | 0b1110111 => {
@@ -455,8 +481,7 @@ fn is_undefined(core: Core, word: u32, long: bool, said: &str) -> bool {
             let inside = word >> 21 & 1 != 0 && list >> n & 1 != 0;
             n == 15 || inside || list.count_ones() < 2 || list >> 13 & 1 != 0 || if loads { list >> 14 == 3 } else { list >> 15 != 0 }
         }
-        // TT asks the Security Extension and the MPU, and we have no such core.
-        0b1110100 if is(&["tt", "ttt", "tta", "ttat"]) => true,
+        0b1110100 if is(&["tt", "ttt", "tta", "ttat"]) => special || word & 0x3f != 0,
         0b1110100 => {
             let back = word >> 21 & 1 != 0;
             special

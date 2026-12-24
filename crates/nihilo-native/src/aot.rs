@@ -383,6 +383,7 @@ impl Tables {
     fn of(about: &About, found: &Finder, in_ram: &[(&Segment, Finder)]) -> Result<Tables, Diag> {
         let mut table = Table::new(about, !decodes(about.mcu));
         let flash = table.read(found, true);
+        table.expect(found.isa);
         let (mut pieces, mut copied) = (Vec::new(), Vec::new());
         for (segment, finder) in in_ram {
             let entries = table.read(finder, false);

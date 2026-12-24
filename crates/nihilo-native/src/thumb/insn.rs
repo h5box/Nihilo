@@ -538,6 +538,16 @@ pub enum Insn {
         d: Reg,
         from: u8,
     },
+    /// CDP, MCR, MRC, MCRR and MRRC with their second forms, for the coprocessors 0 to 7: the instruction itself.
+    /// What it means the maker of the chip has decided.
+    Coprocessor(u32),
+    /// TT, TTT, TTA and TTAT: what the memory at an address allows. `user` is T, `other` is A.
+    TestTarget {
+        d: Reg,
+        n: Reg,
+        user: bool,
+        other: bool,
+    },
     /// `mask`: 2 for N Z C V Q, 1 for GE
     Msr {
         to: u8,

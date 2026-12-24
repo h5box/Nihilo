@@ -364,8 +364,16 @@ static void cyccnt_set(nh_part *p, nh_cortex *c, uint32_t value) {
 
 /* -------------------------------------------------- floating-point context */
 
+/* CPACR. On the M4 the manual wants the same access for CP10 and CP11 (B3.2.20); the M33 ignores
+ * the second, as the datasheet of the RP2350 says of it in table 236, and its SDK sets only the first. */
+static bool float_on(const nh_cortex_chip *k, const nh_cortex *c) {
+    uint32_t first = c->cpacr >> 20 & 3, second = c->cpacr >> 22 & 3;
+    bool user = c->control & NPRIV && !c->ipsr;
+    return !small(k) && (first == 3 || (first == 1 && !user)) && (first == second || later(k));
+}
+
 static void float_ready(const nh_cortex_chip *k, nh_cortex *c) {
-    bool on = !small(k) && (c->cpacr >> 20 & 0xf) >= (c->control & NPRIV && !c->ipsr ? 0xfu : 5u);
+    bool on = float_on(k, c);
     uint32_t used = FPCA | (secure(k) ? SFPA : 0);
     c->cpu.no_float = !small(k) && (!on || c->fpccr & LSPACT || ((c->control & used) != used && c->fpccr & ASPEN));
 }
@@ -855,8 +863,7 @@ static void bad_fetch(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_
 }
 
 static void float_starts(nh_part *p, const nh_cortex_chip *k, nh_cortex *c) {
-    uint32_t access = c->cpacr >> 20 & 0xf;
-    if (small(k) || access != (access & 3) * 5 || access < (c->control & NPRIV && !c->ipsr ? 0xfu : 5u)) {
+    if (!float_on(k, c)) {
         nh_fault(p, "a floating-point instruction at 0x%08x while the unit is off (CPACR)", (unsigned)c->cpu.pc);
         raise(p, k, c, NH_CORTEX_USAGEFAULT, NOCP);
         return;
@@ -877,9 +884,62 @@ static void float_starts(nh_part *p, const nh_cortex_chip *k, nh_cortex *c) {
     float_ready(k, c);
 }
 
+void nh_cortex_flags(void *state, uint32_t value) {
+    uint32_t *f = ((nh_cortex *)state)->cpu.flags;
+    f[NH_FLAG_N] = value >> 31;
+    f[NH_FLAG_Z] = value >> 30 & 1;
+    f[NH_FLAG_C] = value >> 29 & 1;
+    f[NH_FLAG_V] = value >> 28 & 1;
+}
+
+void nh_cortex_returns(nh_part *p, void *state, uint32_t cycles) {
+    nh_cortex *c = state;
+    uint64_t cycle = nh_cortex_cycle(p, c);
+    /* Without bit 0 or into nothing: as after BX LR, the next fetch says so. */
+    c->cpu.pc = c->cpu.x[14] ^ 1;
+    nh_core_resume(p, nh_cortex_time(c, cycle + cycles) - nh_cortex_time(c, cycle));
+}
+
+/* C2.4.40 of the Armv8-M manual; pc is behind the instruction. Whether it is conditional has been looked at. */
+static void coprocessor(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t arg) {
+    uint32_t insn = 0xeu << 28 | (arg & 1) << 28 | (arg & 2 ? 0xcu : 0xeu) << 24 | arg >> 8;
+    uint32_t which = insn >> 8 & 7, access = c->cpacr >> 2 * which & 3;
+    bool user = c->control & NPRIV && !c->ipsr;
+    if (access == 3 || (access == 1 && !user)) {
+        if (k->coprocessor(p, c, insn))
+            return;
+        c->cpu.pc -= 4;
+        nh_fault(p, "instruction 0x%08x at 0x%08x, which coprocessor %u does not have", (unsigned)insn,
+                 (unsigned)c->cpu.pc, (unsigned)which);
+        raise(p, k, c, NH_CORTEX_USAGEFAULT, UNDEFINSTR);
+        return;
+    }
+    c->cpu.pc -= 4;
+    if (k->coprocessors >> which & 1)
+        nh_fault(p, "an instruction for coprocessor %u at 0x%08x while it is off (CPACR)", (unsigned)which,
+                 (unsigned)c->cpu.pc);
+    else
+        nh_fault(p, "an instruction at 0x%08x for coprocessor %u, which this chip does not have", (unsigned)c->cpu.pc,
+                 (unsigned)which);
+    raise(p, k, c, NH_CORTEX_USAGEFAULT, NOCP);
+}
+
+/* TT_RESP, D1.2.268 of the Armv8-M manual, with the MPU off, as it always is, and everything in the secure state. A
+ * chip may number the regions of its own map, which IREGION would tell; that is left out and IRVALID says so. */
+static uint32_t test_target(nh_part *p, const nh_cortex_chip *k, uint32_t form) {
+    enum { R = 1 << 18, RW = 1 << 19, S = 1 << 22 };
+    if (form & 2 && !secure(k))
+        nh_fault(p, "TTA on a core without the Security Extension");
+    return R | RW | (secure(k) ? S : 0);
+}
+
 /* What the instructions agree on with this model. pc is behind the instruction. */
 static void core(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t arg) {
     uint32_t number = arg >> 8 & 0xff, reg = arg >> 16 & 0xf;
+    if (arg & NH_CORTEX_COPROCESSOR) {
+        coprocessor(p, k, c, arg);
+        return;
+    }
     switch (arg & 0xff) {
     case NH_CORTEX_SEV:
         c->event = 1;
@@ -889,6 +949,9 @@ static void core(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t arg
         break;
     case NH_CORTEX_MSR:
         msr(p, k, c, number, c->cpu.x[reg]);
+        break;
+    case NH_CORTEX_TEST_TARGET:
+        c->cpu.x[reg] = test_target(p, k, number);
         break;
     case NH_CORTEX_FLOAT_MODE:
         nh_fault(p, "FPSCR asks for a way to calculate that is not modelled: only rounding to the nearest, with "
@@ -1210,10 +1273,15 @@ static void scs_write(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_
     case 0xd38:
         c->bfar = value;
         return;
-    case 0xd88:
-        c->cpacr = value & 0x00f00000;
+    case 0xd88: {
+        uint32_t fields = 0x00f00000;
+        for (uint32_t n = 0; n < 8; n++)
+            if (k->coprocessors >> n & 1)
+                fields |= 3u << 2 * n;
+        c->cpacr = value & fields;
         float_ready(k, c);
         return;
+    }
     case 0xdfc: {
         uint32_t count = cyccnt(p, c);
         c->demcr = value & 0x010f07f1;

@@ -435,7 +435,8 @@ that the program copies to RAM is translated, too: each block is
 compared with what stands in RAM before it runs, and what has changed is interpreted. If it is an
 instruction that stands anywhere in the image, that has an entry already. For RISC-V
 `interp_rv32.h` decodes what does not; on other processors code that is made at run time is a fault
-that is told.
+that is told, apart from the few instructions that `InstructionSet::composed` names because a known library makes
+them: the SDK of the RP2350 writes jumps into RAM to chain the handlers of an interrupt.
 
 A chip has one flash and one RAM; `McuInfo.windows` names the other addresses at which parts of them
 are seen: tightly coupled RAM, flash that is mapped twice. `aot/memory.rs` turns an address into a place

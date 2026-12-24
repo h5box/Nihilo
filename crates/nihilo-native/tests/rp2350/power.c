@@ -68,11 +68,30 @@ TEST(needs_a_block) {
     expect_fault("the ROM finds no image");
 }
 
+/* DS 5.9.5.2: a second block at the end of the program, as the maker's own tools write it */
+TEST(finds_a_loop_of_two_blocks) {
+    enum { FIRST = 4 * RIG_VECTORS, LAST = 0x12340 };
+    rig_new();
+    uint8_t *flash = (uint8_t *)(uintptr_t)nh_firmware_of(NULL)->flash;
+    const uint32_t first[] = {0xffffded3, 0x10210142, 0x000001ff, LAST - FIRST, 0xab123579};
+    const uint32_t last[] = {0xffffded3, 0x000001fe, 0x000001ff, (uint32_t)(FIRST - LAST), 0xab123579};
+    memcpy(flash + FIRST, first, sizeof first);
+    memcpy(flash + LAST, last, sizeof last);
+    rig_on();
+    rig_new(); /* the same with a loop that does not close */
+    flash = (uint8_t *)(uintptr_t)nh_firmware_of(NULL)->flash;
+    memcpy(flash + FIRST, first, sizeof first);
+    bench_power(b, true);
+    run_for(20 * NH_MS);
+    expect_fault("the ROM finds no image");
+}
+
 int main(void) {
     RUN(power_on);
     RUN(run_pin);
     RUN(core_voltage);
     RUN(core_resets_itself);
     RUN(needs_a_block);
+    RUN(finds_a_loop_of_two_blocks);
     return verdict();
 }

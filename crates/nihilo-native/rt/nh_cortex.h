@@ -92,6 +92,13 @@ typedef struct nh_cortex_chip {
      * What it returns when waking is the time until the core runs. In deep sleep the chip stops
      * and starts the clock with nh_cortex_clock(). */
     nh_time (*sleep)(nh_part *p, void *state, bool on, bool deep);
+
+    /* Only for a Cortex-M33: bit n for each of the coprocessors 0 to 7 that the chip has; and an
+     * instruction for one of them, which CPACR has switched on. CDP, MCR, MRC, MCRR or MRRC with its second form, the
+     * first half in the upper bits. It does what the instruction does, with nh_cortex_flags() for one that writes the
+     * flags, and returns false if there is no such instruction. */
+    uint32_t coprocessors;
+    bool (*coprocessor)(nh_part *p, void *state, uint32_t instruction);
 } nh_cortex_chip;
 
 #define NH_CORTEX_IRQS 240
@@ -204,6 +211,14 @@ uint32_t nh_cortex_csr(nh_part *p, const nh_cortex_chip *k, void *state, int csr
                        bool write);
 void nh_cortex_event(nh_part *p, const nh_cortex_chip *k, void *state, nh_cpu_event event, uint32_t arg);
 
+/* N, Z, C and V from bits 31 to 28, as an MRC to APSR_nzcv has it. For nh_cortex_chip.coprocessor. */
+void nh_cortex_flags(void *state, uint32_t value);
+
+/* A function of a ROM for which the model stands in. While the core wants to execute at `pc`, which is
+ * inside of it, this takes the call back: the core goes on at LR after so many cycles. For
+ * <soc>_event, before nh_cortex_event(). */
+void nh_cortex_returns(nh_part *p, void *state, uint32_t cycles);
+
 /* ------------------------------------------------- for the translated code */
 
 /* What _csr knows, by the number SYSm of MRS and MSR. CPS sets and clears bit 0 of the first two.
@@ -223,9 +238,12 @@ enum {
  * address from 0xf0000000 on. */
 enum {
     NH_CORTEX_SEV = 1,
-    NH_CORTEX_MRS,        /* | SYSm << 8 | register << 16, for all but the four above and APSR */
-    NH_CORTEX_MSR,        /* likewise */
-    NH_CORTEX_FLOAT_MODE, /* VMSR asks for another rounding, or for subnormals or NaNs to be dropped */
+    NH_CORTEX_MRS,         /* | SYSm << 8 | register << 16, for all but the four above and APSR */
+    NH_CORTEX_MSR,         /* likewise */
+    NH_CORTEX_FLOAT_MODE,  /* VMSR asks for another rounding, or for subnormals or NaNs to be dropped */
+    NH_CORTEX_TEST_TARGET, /* TT and its kin | T << 8 | A << 9 | destination << 16 | address << 20 */
+    /* | 1 for a second form | 2 for MCRR and MRRC | the lower 24 bits of the instruction << 8 */
+    NH_CORTEX_COPROCESSOR = 0x80,
 };
 
 #endif
