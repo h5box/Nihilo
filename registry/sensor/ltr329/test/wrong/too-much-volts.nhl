@@ -1,4 +1,4 @@
-// C004 C050
+// C004 C010 C050
 // C050 because the firmware of the test beside it finds no controller here.
 // The sensor bears 3.8 V, and gets a tenth more.
 use sensor/ltr329

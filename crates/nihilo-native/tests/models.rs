@@ -10,7 +10,14 @@ use nihilo_native::number::values;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const BENCH: &[(&str, &str)] = &[("bench.h", include_str!("bench/bench.h")), ("bench.c", include_str!("bench/bench.c"))];
+const BENCH: &[(&str, &str)] = &[
+    ("bench.h", include_str!("bench/bench.h")),
+    ("bench.c", include_str!("bench/bench.c")),
+    ("listen.c", include_str!("models/listen.c")),
+];
+
+/// The same for a driver that moves the pins itself.
+const PINS: &[(&str, &str)] = &[("pins.h", include_str!("models/pins.h")), ("pins.c", include_str!("models/pins.c"))];
 
 /// What a driver needs to run on the bench as if on a microcontroller.
 const HAL: &[(&str, &str)] = &[
@@ -309,6 +316,29 @@ fn ds18b20() {
     fuzz("boiler", 1, 10, 1000);
 }
 
+/// The driver of a part on SPI, which moves the pins itself.
+fn by_hand(rig: &Rig, part: PartId, names: &[&str]) -> Vec<(String, String)> {
+    let mut files = rig.driver(part, names);
+    files.retain(|(name, _)| !name.starts_with("bus."));
+    let shared = rig.project.registry.get("model/spi").unwrap();
+    files.extend(["spi_hand.c", "spi_hand.h"].map(|n| (n.to_string(), shared.text(n).unwrap().into())));
+    [files, owned(PINS)].concat()
+}
+
+#[test]
+fn max31855() {
+    let driver = |rig: &Rig, part| by_hand(rig, part, &["max31855_drv.c", "max31855_drv.h"]);
+    check_with("kiln", "max31855.c", include_str!("models/max31855.c"), driver);
+    fuzz("kiln", 1, 10, 1000);
+}
+
+#[test]
+fn max31865() {
+    let driver = |rig: &Rig, part| by_hand(rig, part, &["max31865_drv.c", "max31865_drv.h"]);
+    check_with("oven", "max31865.c", include_str!("models/max31865.c"), driver);
+    fuzz("oven", 1, 10, 1000);
+}
+
 #[test]
 fn bh1750() {
     check("window", "bh1750.c", include_str!("models/bh1750.c"));
@@ -473,6 +503,8 @@ const FUZZED: &[Fuzzed] = &[
         words: &[1, 0x14, 0x15, 0x3b, 0x3c, 0x1d, 0x27, 0x30, 0x31, 0x36, 0x37, 0x40, 0x70, 0x71, 0x72, 0x73, 0x7e, 0xb6],
     },
     Fuzzed { part: "ship", times: &[1e-4, 50e-3, 1.0], volts: &[3.3], words: &[] },
+    Fuzzed { part: "kiln", times: &[1e-6, 1e-3, 0.1], volts: &[0.0, 0.6, 0.62, 3.3], words: &[] },
+    Fuzzed { part: "oven", times: &[1e-6, 100e-6, 1e-3, 21e-3], volts: &[-0.5, 0.0, 0.5, 1.0, 2.0, 3.3, 5.0], words: &[] },
     Fuzzed { part: "boiler", times: &[1e-6, 15e-6, 60e-6, 480e-6, 10e-3], volts: &[3.3], words: &[] },
     Fuzzed {
         part: "window",

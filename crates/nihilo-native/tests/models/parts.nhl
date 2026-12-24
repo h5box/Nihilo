@@ -23,6 +23,8 @@ use sensor/sht30
 use sensor/shtc3
 use sensor/bmp581
 use sensor/ds18b20
+use sensor/max31855
+use sensor/max31865
 use switch/ec11e
 use relay/hf2150
 use relay/srd
@@ -78,6 +80,15 @@ device Parts {
     sky: Ltr303
     sky.VDD -- V3
     sky.GND -- GND
+    kiln: Max31855K
+    kiln.VCC -- V3
+    kiln.GND -- GND
+    oven: Max31865
+    oven.VDD -- V3
+    oven.DVDD -- V3
+    oven.DGND -- GND
+    oven.GND1 -- GND
+    oven.GND2 -- GND
     boiler: Ds18b20
     boiler.VDD -- V3
     boiler.GND -- GND

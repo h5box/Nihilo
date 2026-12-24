@@ -1,0 +1,68 @@
+// Each socket with its two resistors gets its 5 V from a cable.
+use connector/usb-c
+use world/usb-host
+
+device Test {
+    net GND ground
+    net VBUS1 5V
+    j1: UsbC
+    j1.VBUS -- VBUS1
+    j1.GND -- GND
+    j1.SHELL -- GND
+    j1.CC1 -- r11: Res(5.1k) -- GND
+    j1.CC2 -- r12: Res(5.1k) -- GND
+    VBUS1 -- c1: Cap(1uF, volts: 25V) -- GND
+    net VBUS2 5V
+    j2: UsbC5V
+    j2.VBUS -- VBUS2
+    j2.GND -- GND
+    j2.SHELL -- GND
+    j2.CC1 -- r21: Res(5.1k) -- GND
+    j2.CC2 -- r22: Res(5.1k) -- GND
+    VBUS2 -- c2: Cap(1uF, volts: 25V) -- GND
+    net VBUS3 5V
+    j3: UsbC6
+    j3.VBUS -- VBUS3
+    j3.GND -- GND
+    j3.SHELL -- GND
+    j3.CC1 -- r31: Res(5.1k) -- GND
+    j3.CC2 -- r32: Res(5.1k) -- GND
+    VBUS3 -- c3: Cap(1uF, volts: 25V) -- GND
+    harness {
+        host1: UsbHost
+        host1.VBUS -- VBUS1
+        host1.GND -- GND
+        host1.CC1 -- j1.CC1
+        host1.CC2 -- j1.CC2
+        host2: UsbHost
+        host2.VBUS -- VBUS2
+        host2.GND -- GND
+        host2.CC1 -- j2.CC1
+        host2.CC2 -- j2.CC2
+        host3: UsbHost
+        host3.VBUS -- VBUS3
+        host3.GND -- GND
+        host3.CC1 -- j3.CC1
+        host3.CC2 -- j3.CC2
+    }
+    board {
+        size 70mm x 35mm
+        place j1 edge bottom
+        place j2 edge bottom
+        place j3 edge bottom
+    }
+}
+
+scenario powered for 500ms {
+    expect volts VBUS1 4.4V..5.6V from 200ms
+    expect volts VBUS2 4.4V..5.6V from 200ms
+    expect volts VBUS3 4.4V..5.6V from 200ms
+}
+scenario turned-over for 500ms {
+    at 0s set host1.flipped 1
+    expect volts VBUS1 4.4V..5.6V from 200ms
+    at 0s set host2.flipped 1
+    expect volts VBUS2 4.4V..5.6V from 200ms
+    at 0s set host3.flipped 1
+    expect volts VBUS3 4.4V..5.6V from 200ms
+}

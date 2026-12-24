@@ -6,7 +6,7 @@ sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
-sha256 = "066c9652077f66ef5cf0d8cada0712288b3c5004aff1e6114d8a8f876b159b62"
+sha256 = "8a0958fda1ee8dbf781b96e4b392b2f0caf1af66cc3f22c9395165c7e6a9d9f7"
 
 [packages."diode/1n4148w"]
 version = "1.0.0"
@@ -62,11 +62,11 @@ sha256 = "09567f59c6eb7195e1d6a9b03b7fb99ce4fe3b7b333f8dc679305e9f61ff63e2"
 
 [packages."world/terminal"]
 version = "1.0.0"
-sha256 = "39b716be2864011573320350f68a557e287aa44c8a8e3f6a09e5cd693dd43272"
+sha256 = "95fe430aee4170713708f6152210e0142e36135687e7256e7dd37eaff0631e3f"
 
 [packages."world/usb-host"]
 version = "1.0.0"
-sha256 = "ab40c0474633f7072c6b3c831d353178817ace034d590792f5f49c499f2c38b3"
+sha256 = "e3ffd13c3d000b75c31c0baba8d54af0b4225e80bd6d8930cc2c03e49012720c"
 
 [pins]
 "mcu.bus" = ["PC1", "PC2"]
