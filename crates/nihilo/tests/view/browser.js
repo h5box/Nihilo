@@ -750,7 +750,8 @@ checks.rest = async (browser) => {
   // Whoever left a picture that was still coarse, and comes back much later, sees it
   // become fine: the time for that begins anew.
   await page.evaluate(() => document.getElementById("cost").scrollIntoView({ behavior: "instant" }));
-  await page.waitForFunction(() => !stage.inSight);
+  // Nor may a frame from before still be under way: it would pass for the one after coming back.
+  await page.waitForFunction(() => !stage.inSight && !stage.waiting);
   const left = await page.evaluate(() => ((stage.round = 1), (stage.unhurried = -1e6), stage.frames));
   await page.locator(".stage canvas").scrollIntoViewIfNeeded();
   await page.waitForFunction((n) => stage.frames > n, left);
