@@ -17,14 +17,19 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- Two types of microcontroller, the CH32V003 and the ESP32-C3. A device may have several, each with firmware of its
+- Three types of microcontroller, the CH32V003, the ESP32-C3 and the beginning of an STM32F405. A device may have several, each with firmware of its
   own, which the simulator runs side by side. Two that both work all the time and never wait take
   turns every few instructions, which costs more than the instructions: two at 48 MHz that ask
   each other through a serial line without a pause ran 1.6 times as fast as real time on one core
   of a server. What happens to the firmware as a whole, such as holding the controllers in reset,
   happens to all of them at once. The steps of the production test of such a device are there and
   have not been played. No FPGA, no logic of one's own, no radio, no mains voltage.
-- Two copper layers on a flat board. No tracks within the enclosure.
+- A flat board. No tracks within the enclosure.
+- Four and six layers: tracks run outside only, and every layer inside is ground. No supply
+  areas, no buried vias. Nobody has ordered such a board
+  with our files; KiCad and gerbonara read them. The factory publishes its builds for 35 um
+  outside only; with 70 um the layers are taken to be as far apart. The prices are estimates,
+  see "Cost" in docs/FAB.md.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
 - No field solver: heat, edges and emissions are estimates with their basis, see below.
@@ -217,8 +222,8 @@ but no command, no source and no scenario uses them yet.
 - The bodies of a machine take a gear that gives way as damped by a twentieth of the critical value, which is an estimate. What is lost
   in a gear is taken as dry friction, so one with less than half its power left locks itself. Links of a machine pass
   through each other.
-- Joints can be found from a record of angles by the library, not yet by a command. It has only been tried on records of simulated
-  machines. It believes the masses of the description, sees neither currents nor limits of the torque, and its
+- `nihilo fit` finds the joints of a robot from a record of commands and angles. It has only been tried on records of simulated
+  machines. It believes the masses of the description, does not see limits of the torque, and its
   uncertainty is that of the scatter: what the model leaves out comes on top.
 - A film of the poses, torques, currents and temperatures over time plays in a page of its own. Who makes the film has to
   hand over all of it: no simulation writes one yet, and `nihilo view` does not show it yet.
@@ -300,6 +305,10 @@ that out: see on the first boards by how much.
 - The assembler places its own drawing of a part. Whether that lies right at our angle is
   known for the parts that somebody has seen in its preview, and calculated for the others.
   `order.md` lists them, those that nobody has seen first. Look at them before you pay.
+- The placer keeps loops of power stages small if their switches are transistors or diodes with a
+  model. The switches inside a converter chip it does not see: say with `place .. near` where its
+  capacitor belongs. What has to stay away from noise and heat it guesses from the kinds of pins,
+  and it does not know how many watts a part turns into heat.
 - Prices come from published lists and from quotes for bare boards. No quote for an assembled
   board of ours exists.
 - Nothing tells the worker what must be kept from a part while others are soldered by hand,
@@ -318,8 +327,16 @@ that out: see on the first boards by how much.
   if its worst second lasted. Write a scenario in which it sounds from start to end; then it
   is an error. Lost volts (`P002`) count in every second. Seconds are counted from the start
   of the scenario, so a load that is on for less than two may be seen in part only.
+- Distances by voltage are judged (`P011`), not made: the router keeps the one `clearance` of the board
+  and does not know which nets carry 48 V.
+- A `heatsink` counts for the heat only. It is in no drawing, list of parts or enclosure, nothing
+  keeps parts away from it (`P010` finds them), and whether its pad insulates is up to you. Heat that
+  goes through the upper side of a package into a heat sink on top of it is not known.
 - Shunts are judged (`P008`) by the average of their current. One in the phase of a motor has none
   and is passed over.
+- The overshoot of a power stage (`P009`) takes the largest current of the runs over 1 us, and knows
+  how fast a transistor turns off only from a resistor at its gate or a driver whose pin states its
+  resistance. Drivers with a set current state none.
 - What a switching power stage loses at its edges is known as a formula for whoever calls
   `nihilo_physics::losses`; no command prints it. It knows neither the inductance of the
   board nor how a real driver sags. Recovery of the body diode counts only if somebody states
@@ -332,6 +349,8 @@ that out: see on the first boards by how much.
   discs under rollers and pins, at room temperature and for one load, not for thousands of hours. Not
   computed: friction and efficiency, wear, the pins themselves, their seats, the bearings, and what
   the errors of a printer add to the backlash, which is that of the `play` alone.
+- The drive `gear/cycloid-m6c12` is a drawing that fits together. Nobody has built it. How deep the threads in the
+  rotor of its motor are, and the holes for threaded inserts, are assumed.
 - The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against
   the walls, sizes and corners that two makers publish. Not looked at: how thin and long the tool has to be, how the
   block is clamped, threads, tolerances of fits, warping. Nobody quotes a price for it, and what it costs is not in

@@ -127,10 +127,7 @@ fn bodies(d: &Design, l: &Layout, side: Face) -> Vec<Shape> {
 /// One side of the board as a PNG file, `scale` pixels per millimetre; with `parts` also
 /// where their bodies will be.
 pub fn board(d: &Design, l: &Layout, side: Face, scale: f64, parts: bool) -> Vec<u8> {
-    let view = View { scale, board: (d.board.width_mm, d.board.height_mm), from: side };
-    let size = |mm: f64| ((mm + 2.0 * MARGIN_MM) * scale).ceil() as usize;
-    let (width, height) = (size(d.board.width_mm), size(d.board.height_mm));
-    let mut c = Canvas { width, height, pixels: vec![[1.0; 3]; width * height] };
+    let (view, mut c) = canvas(d, side, scale);
     let (bare, over_copper, ink) = colours(&d.board.color);
 
     c.shapes(&view, [place::outline(&d.board, 0.0)], bare);
@@ -153,16 +150,47 @@ pub fn board(d: &Design, l: &Layout, side: Face, scale: f64, parts: bool) -> Vec
         c.shapes(&view, bodies(d, l, side), PART);
     }
 
-    let bytes: Vec<u8> = c.pixels.iter().flatten().map(|v| (v * 255.0).round().clamp(0.0, 255.0) as u8).collect();
-    let mut out = Vec::new();
-    let mut e = png::Encoder::new(&mut out, width as u32, height as u32);
-    e.set_color(png::ColorType::Rgb);
-    e.set_depth(png::BitDepth::Eight);
-    // Writing to memory does not fail.
-    let mut writer = e.write_header().expect("a valid header");
-    writer.write_image_data(&bytes).expect("as many pixels as announced");
-    writer.finish().expect("the end of the file");
-    out
+    c.png()
+}
+
+/// Bare laminate, and copper before anything covers it.
+const LAMINATE: Rgb = [0.86, 0.82, 0.66];
+const COPPER: Rgb = [0.72, 0.45, 0.2];
+
+/// A layer of copper inside of the board, seen from the component side.
+pub fn inside(d: &Design, l: &Layout, layer: Copper, scale: f64) -> Vec<u8> {
+    let (view, mut c) = canvas(d, Face::Top, scale);
+    c.shapes(&view, [place::outline(&d.board, 0.0)], LAMINATE);
+    c.shapes(&view, copper::pieces(d, l, layer).into_iter().map(|p| p.shape), COPPER);
+    for p in l.pours.iter().filter(|p| p.layer == layer) {
+        c.fill(&view, &p.polygons, COPPER, 1.0);
+    }
+    c.shapes(&view, copper::holes(d, l).into_iter().map(|h| h.shape), [0.15; 3]);
+    c.png()
+}
+
+impl Canvas {
+    fn png(self) -> Vec<u8> {
+        let (width, height) = (self.width, self.height);
+        let c = self;
+        let bytes: Vec<u8> = c.pixels.iter().flatten().map(|v| (v * 255.0).round().clamp(0.0, 255.0) as u8).collect();
+        let mut out = Vec::new();
+        let mut e = png::Encoder::new(&mut out, width as u32, height as u32);
+        e.set_color(png::ColorType::Rgb);
+        e.set_depth(png::BitDepth::Eight);
+        // Writing to memory does not fail.
+        let mut writer = e.write_header().expect("a valid header");
+        writer.write_image_data(&bytes).expect("as many pixels as announced");
+        writer.finish().expect("the end of the file");
+        out
+    }
+}
+
+fn canvas(d: &Design, from: Face, scale: f64) -> (View, Canvas) {
+    let view = View { scale, board: (d.board.width_mm, d.board.height_mm), from };
+    let size = |mm: f64| ((mm + 2.0 * MARGIN_MM) * scale).ceil() as usize;
+    let (width, height) = (size(d.board.width_mm), size(d.board.height_mm));
+    (view, Canvas { width, height, pixels: vec![[1.0; 3]; width * height] })
 }
 
 /// As many pixels per millimetre as make a picture of about `pixels` in width.
@@ -233,6 +261,15 @@ mod tests {
         let hole = d.footprint(d.part_by_path("link").unwrap()).pads[0].clone();
         assert_eq!(pixel(&top, 8.0 + hole.x, 10.0 + hole.y), [38; 3]);
         assert_eq!(pixel(&bottom, 30.0 - (8.0 + hole.x), 10.0 + hole.y), [38; 3]);
+
+        // Inside there is copper where it is drawn, and no mask.
+        let mut thick = d.clone();
+        thick.board.layers = 4;
+        let l = Layout { pours: vec![Pour { layer: Copper(2), ..l.pours[0].clone() }], ..l };
+        let [one, two] = [1, 2].map(|c| read(&inside(&thick, &l, Copper(c), 10.0)));
+        assert_eq!((pixel(&one, 20.0, 4.0), pixel(&two, 20.0, 4.0)), ([219, 209, 168], [184, 115, 51]));
+        assert_eq!(pixel(&one, 8.0 + hole.x, 10.0 + hole.y), [38; 3]);
+        let l = Layout { pours: Vec::new(), ..l };
 
         // With the parts there is a line around the resistor, on its side only.
         let edge = 22.0 + d.def(d.part_by_path("r").unwrap()).body.size_mm.0 / 2.0;

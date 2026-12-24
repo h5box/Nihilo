@@ -22,6 +22,7 @@ mod report;
 mod scenario;
 pub mod series;
 pub mod solid;
+mod stackup;
 mod units;
 
 pub use board_h::*;
@@ -34,4 +35,5 @@ pub use part::*;
 pub use plastic::*;
 pub use report::*;
 pub use scenario::*;
+pub use stackup::*;
 pub use units::*;

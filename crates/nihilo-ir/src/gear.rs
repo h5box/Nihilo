@@ -226,13 +226,21 @@ impl Cycloid {
                 ),
             );
         }
-        if let Some((_, hole, across)) = self.screws
-            && across / 2.0 + hole / 2.0 >= bore / 2.0 - self.offset_mm
-        {
-            return say(
-                "has screws that break out of the crank".into(),
-                format!("put them on a circle below {:.1} mm, or take a wider bearing", bore - 2.0 * self.offset_mm - hole),
-            );
+        if let Some((count, hole, _)) = self.screws {
+            let room = |across: f64| {
+                let one = |i: u32| {
+                    let at = screw(i, count, across);
+                    bore / 2.0 - hole / 2.0 - (at[0].abs() + self.offset_mm).hypot(at[1])
+                };
+                (0..count).map(one).fold(f64::INFINITY, f64::min)
+            };
+            if self.screws.is_some_and(|s| room(s.2) <= 0.0) {
+                let fits = (1..=1000).map(|i| f64::from(i) * bore / 1000.0).take_while(|d| room(*d) > 0.0).last().unwrap_or(0.0);
+                return say(
+                    "has screws that break out of the crank".into(),
+                    format!("put them on a circle below {fits:.1} mm, or take a wider bearing"),
+                );
+            }
         }
         // The second disc stands half a turn of the crank ahead, which is half a lobe. The same part
         // fits there if turning it by some of its holes makes up for that.
@@ -284,7 +292,8 @@ impl Cycloid {
         const OVER: f64 = 1.0;
         let screws = |low: f64, high: f64| {
             let (count, hole, across) = self.screws?;
-            Some(("screws", cut(cylinder(hole, high - low + OVER), ring(count, across, low))))
+            let places = (0..count).map(|i| screw(i, count, across)).map(|[x, y]| Pose::at(x, y, low)).collect();
+            Some(("screws", cut(cylinder(hole, high - low + OVER), places)))
         };
         match part {
             GearPart::Disc => {
@@ -330,6 +339,13 @@ impl Cycloid {
             }
         }
     }
+}
+
+/// Middle of a screw of the crank. The first one stands half a step from the direction of the
+/// eccentric, where there is more around it.
+fn screw(i: u32, count: u32, across: f64) -> [f64; 2] {
+    let (s, c) = (TAU * (f64::from(i) + 0.5) / f64::from(count)).sin_cos();
+    [across / 2.0 * c, across / 2.0 * s]
 }
 
 fn lcm(a: u32, b: u32) -> u32 {

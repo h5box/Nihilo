@@ -1,5 +1,6 @@
 //! From a machine as its source describes it to bodies on joints, and from its scenarios to what acts on them.
 
+use crate::film::{Film, Quantity};
 use crate::model::*;
 use crate::space::*;
 use nihilo_ir::machine::{Drive, JointId, JointKind, LinkId, Machine, MachineAction, MachineScenario};
@@ -102,6 +103,27 @@ impl Moving {
         let mut angles = self.bodies.at_start();
         s.pose.iter().for_each(|(&j, &angle)| angles[self.joints[j]] = angle);
         angles
+    }
+
+    /// The machine as it moved. For each joint its angle and what its gear gave it, at moments `every` seconds apart; a joint
+    /// that does not move has no angles. The curves of the torques show the most that the source allows.
+    pub fn film(&self, m: &Machine, every: f64, angles: &[Vec<f64>], torques: &[Vec<f64>]) -> Film {
+        let count = angles.iter().map(Vec::len).max().unwrap_or(0);
+        let pictures: Vec<Vec<Pose>> = (0..count)
+            .map(|i| {
+                let mut all = vec![0.0; self.bodies.links.len()];
+                self.joints.iter().zip(angles).for_each(|(&link, a)| all[link] = a.get(i).copied().unwrap_or(0.0));
+                self.bodies.poses(&all)
+            })
+            .collect();
+        let mut film = Film::new(&self.bodies, every, &pictures);
+        for ((j, &link), torque) in m.joints.iter().zip(&self.joints).zip(torques) {
+            let what = if j.kind == JointKind::Slide { Quantity::Force } else { Quantity::Torque };
+            if j.drive.is_some() && !torque.is_empty() {
+                film.curve(link, what, torque, j.max_torque);
+            }
+        }
+        film
     }
 
     /// What a scenario does to joints and links. Everything else it does is no matter of the bodies.

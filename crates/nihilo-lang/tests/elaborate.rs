@@ -880,6 +880,30 @@ fn holes_keep_their_distance() {
 }
 
 #[test]
+fn heat_sinks_touch_the_board_and_not_each_other() {
+    let sinks = |board: &str| {
+        let c = run(&device(&format!("board {{ size 40mm x 30mm; {board} }}")));
+        let wrong: Vec<String> = c.diags.0.iter().filter(|d| d.severity == Severity::Error).map(|d| d.message.clone()).collect();
+        (wrong, c.design.map(|d| d.board.heatsinks))
+    };
+    let (wrong, found) = sinks("heatsink bottom 20mm x 10mm at 10mm 15mm 4C/W through 0.5C/W with 8W");
+    let expected =
+        HeatSink { side: Face::Bottom, x_mm: 10.0, y_mm: 15.0, width_mm: 20.0, height_mm: 10.0, to_air: 4.0, through: 0.5, watts: 8.0 };
+    assert_eq!((wrong, found), (vec![], Some(vec![expected])));
+    let two = |side: &str, x: u32| {
+        format!("heatsink bottom 10mm x 10mm at 10mm 15mm 4C/W through 1C/W; heatsink {side} 10mm x 10mm at {x}mm 15mm 4C/W through 1C/W")
+    };
+    assert_eq!(sinks(&two("bottom", 20)).0, [""; 0]);
+    assert_eq!(sinks(&two("top", 10)).0, [""; 0]);
+    assert_eq!(sinks(&two("bottom", 19)).0, ["the heat sinks at 10, 15 mm and 19, 15 mm overlap"]);
+    assert_eq!(
+        sinks("heatsink top 20mm x 10mm at 9mm 15mm 4C/W through 1C/W").0,
+        ["the area of the heat sink at 9, 15 mm goes beyond the board"]
+    );
+    assert_eq!(sinks("heatsink top 20mm x 10mm at 10mm 15mm 4C/W").0, ["a heat sink says what lies between it and the board"]);
+}
+
+#[test]
 fn what_is_wrong_with_a_board_has_a_place() {
     let line = |board: &str| {
         let c = run(&device(&format!("board {{\nthickness 1.6mm\n{board}\n}}")));
@@ -925,6 +949,37 @@ fn boards_are_cut_from_what_is_sold() {
         said("copper 105um"),
         ["no factory sells boards of `copper 105um`; the nearest is `copper 87.5um`; there are 35, 70, 87.5, 122.5, 157.5 um"]
     );
+}
+
+/// Layers, thickness, copper and finish are read in any order and judged together.
+#[test]
+fn builds_are_what_is_pressed() {
+    let board = |line: &str| {
+        let c = run(&device(&format!("board {{ size 44mm x 30mm; {line} }}")));
+        let said: Vec<String> = c.diags.0.iter().filter(|d| d.code == "C060").map(|d| format!("{}: {}", d.code, d.message)).collect();
+        (said, c.design.map(|d| d.board))
+    };
+    for (fine, layers, name) in [
+        ("layers 2; thickness 0.8mm; copper 122.5um", 2, None),
+        ("layers 4", 4, Some("JLC04161H-7628")),
+        ("stackup \"JLC04161H-3313\"; copper 70um; layers 4", 4, Some("JLC04161H-3313")),
+        ("finish enig; layers 6", 6, Some("JLC06161H-3313")),
+    ] {
+        let (said, b) = board(fine);
+        let b = b.unwrap_or_else(|| panic!("{fine}: {said:?}"));
+        assert_eq!((said, b.layers, b.pressed().map(|s| s.name)), (vec![], layers, name), "{fine}");
+    }
+    for (wrong, text) in [
+        ("thickness 1mm; layers 4", "of a board with 4 layers and 1 mm nobody here knows how far its layers are apart"),
+        ("layers 4; copper 87.5um", "boards with 4 layers are not sold with 87.5 um of copper outside"),
+        ("layers 6", "no factory puts tin on boards with 6 layers"),
+        ("layers 4; stackup \"JLC06161H-3313\"", "JLC06161H-3313 is no build of 4 layers"),
+        ("stackup \"JLC04161H-3313\"", "JLC04161H-3313 is no build of 2 layers"),
+    ] {
+        assert_eq!(board(wrong).0, [format!("C060: {text}")], "{wrong}");
+    }
+    assert!(error(&device("board { layers 3 }"), "E021").contains("2, 4 or 6"));
+    assert!(error(&device("board { layers 4; stackup \"JLC\" }"), "E021").contains("JLC04161H-7628"));
 }
 
 #[test]

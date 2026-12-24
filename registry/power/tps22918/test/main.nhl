@@ -1,0 +1,79 @@
+use passive
+use power/tps22918
+use world/bench-supply
+use world/bench-load
+
+device Tps22918Test {
+    net VIN 5V
+    net VOUT
+    net CT
+    net ON
+    net GND ground
+
+    sw: Tps22918
+    sw.VIN -- VIN
+    sw.GND -- GND
+    sw.ON -- ON
+    sw.CT -- CT
+    sw.VOUT -- VOUT
+    sw.QOD -- VOUT
+    VIN -- input: Cap(10uF, volts: 16V) -- GND
+    CT -- slope: Cap(1nF) -- GND
+    VOUT -- held: Cap(1uF, volts: 25V) -- GND
+
+    harness {
+        bench: BenchSupply
+        bench.P -- VIN
+        bench.N -- GND
+        enable: BenchSupply
+        enable.P -- ON
+        enable.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+}
+
+// With 1 nF the table promises 10 % after 690 us and 90 % after 2.54 ms more.
+scenario slope for 10ms {
+    set bench.volts 5V
+    set enable.volts 0V
+    at 2ms set enable.volts 1.8V
+    expect volts VOUT 0V..0.5V to 2.58ms
+    expect volts VOUT 0.5V..4.5V from 2.8ms to 5.0ms
+    expect volts VOUT 4.5V..5V from 5.5ms
+}
+
+// 52 mohm at 5 V, and 50 of the bench.
+scenario loaded for 20ms {
+    set bench.volts 5V
+    set enable.volts 1.8V
+    at 10ms set load.amps 1A
+    expect volts VOUT 4.89V..4.902V from 12ms
+}
+
+// 24 ohm empty 1 uF in a tenth of a millisecond.
+scenario switched-off for 12ms {
+    set bench.volts 3.3V
+    set enable.volts 1.8V
+    at 10ms set enable.volts 0V
+    expect volts VOUT 3.25V..3.31V from 8ms to 10ms
+    expect volts VOUT -1mV..50mV from 10.3ms
+}
+
+// The supply sags to half and comes back; the output goes with it.
+scenario sag for 20ms {
+    set bench.volts 5V
+    set enable.volts 1.8V
+    at 10ms pulse bench.volts 2.5V for 2ms
+    expect volts VOUT 2.45V..5V from 8ms
+    expect volts VOUT 4.95V..5V from 16ms
+}
+
+// A supply that takes 10 ms to come up.
+scenario slow-rise for 30ms {
+    set bench.volts 0V
+    set enable.volts 1.8V
+    at 1ms set bench.volts 5V over 10ms
+    expect volts VOUT 4.95V..5V from 20ms
+}

@@ -31,7 +31,7 @@ fn project(name: &str, part: &str, files: &[(&str, &str)]) -> Project {
 fn built(p: &Project) -> Firmware {
     let c = nihilo_lang::compile(p);
     let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
-    let f = build_firmware(p, &d).unwrap_or_else(|e| panic!("{:#?}", e.0)).remove(0);
+    let f = build_firmware(p, &d).unwrap_or_else(|e| panic!("{:#?}", e.0)).pop().expect("there is firmware");
     assert!(f.warnings.0.is_empty(), "{:#?}", f.warnings.0);
     f
 }

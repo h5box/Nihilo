@@ -97,11 +97,17 @@ fn order(c: &Copper) -> u8 {
 /// Copper keeps away from holes that are not its own: the drill wanders.
 pub fn holes(s: &Scene, out: &mut Faults) {
     let r = &s.d.board.rules;
-    let must = r.hole_clearance_mm;
     let grid = grid(s.holes.iter().map(|h| h.shape.bounds()));
     for layer in s.d.board.coppers() {
+        let inside = s.d.board.face(layer).is_none();
+        let around = |h: &Hole| match h.origin {
+            Origin::Pad(..) if inside && h.plated => r.hole_clearance_mm.max(DesignRules::INNER_TO_PAD_HOLE_MM),
+            _ => r.hole_clearance_mm,
+        };
+        let widest = if inside { r.hole_clearance_mm.max(DesignRules::INNER_TO_PAD_HOLE_MM) } else { r.hole_clearance_mm };
         for c in &s.copper[layer.index()] {
-            for h in grid.near(&c.bounds.grown(must)).into_iter().map(|i| &s.holes[i]) {
+            for h in grid.near(&c.bounds.grown(widest)).into_iter().map(|i| &s.holes[i]) {
+                let must = around(h);
                 if own(s, h, c) {
                     continue;
                 }

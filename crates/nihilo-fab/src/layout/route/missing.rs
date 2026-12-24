@@ -72,7 +72,7 @@ impl<'a> Copper<'a> {
         let (first_via, first_track) = (self.pads.len(), self.pads.len() + self.vias.len());
         for j in 0..self.pads.len() {
             let p = &self.s.pads[self.pads[j]];
-            if p.on[t.layer.index()] && self.ends_in(t, p, rim) {
+            if p.is_on(self.s.board.face(t.layer)) && self.ends_in(t, p, rim) {
                 self.sets.join(first_track + i, j);
             }
         }
