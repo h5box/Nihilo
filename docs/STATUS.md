@@ -77,7 +77,7 @@ DTR and RTS. One device at a time.
 
 Machines are read, checked, simulated and packed. `nihilo sim` runs the devices of a machine with their
 firmware, the cables between them and the bodies that their motors move. `--live` works on one of its
-devices, as do `redteam` and `evolve`. `nihilo view` shows links as boxes and cylinders and units as bare
+devices, as does `evolve`. `nihilo view` shows links as boxes and cylinders and units as bare
 boards: no cables, parts or enclosures. `expect temperature` in a machine is not judged (S007).
 
 `nihilo motion` writes the bodies for other programs; what a motor can do without getting too hot is
@@ -85,10 +85,20 @@ not in them. `nihilo fab` packs what the devices need and what joins them. It ma
 links and does not price links, cables and the plugs at their ends. It plays the scenarios of the
 machine before it packs, but attacks each device alone: `order.md` says so to whoever orders.
 
+`redteam` plays each scenario of a machine again with every cable and every wire cut for good, every cable loose for 10 ms, every
+joint that moves held for good and every stop pressed, each at the moment at which a joint is fastest, one thing at a time. Limits
+of joints, ratings of parts and what the stops promise decide. Shorts between wires, a joint that somebody throws, values at the ends of their
+tolerance and other moments are not tried; what connectors and supplies of a device have to bear is tried on the device alone.
+A machine that stands still after a cut cable counts as well behaved, even if it needs a person to go on. The runs are those of
+plain `sim`: an overload of less than about 5 % may be missed.
+
 Two and six boards with an STM32G431 each, firmware of their own and one pair of RS-485 have been tried, with a motor and a
 joint behind each but the first, and two on CAN, whose counters of errors follow ISO 11898-1 when a wire is cut or
 shorted. The CH32V003 cannot take part in that: its serial port makes edges, and a transceiver
 passes on whole characters.
+
+What the source of a machine says is believed: that a motor can give the `torque` of its joint, that a cable is long enough for its way, that a
+unit lies where its link has room for it, that nothing touches. `sim` shows what the motor really gave; look at `nihilo view` for the rest.
 
 In that simulation the grounds of all units are one point. What the ground wires of a cable lose is taken
 from its supply wires, so a unit sees the right voltage, but nothing sees that one ground lies higher than the other. That sum is

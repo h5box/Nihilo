@@ -399,6 +399,42 @@ pub struct Together {
     pub diags: Diags,
 }
 
+/// Of a unit, what the source of its device says is told from the directory of the machine.
+fn from_here(c: &CompiledMachine, m: &Machine, unit: &str, span: &mut Option<Span>) {
+    if let (Some(u), Some(s)) = (m.units.iter().find(|u| u.name == unit), span) {
+        let used = &c.devices[u.design];
+        if used.owns(&s.file) || used.project.root.join(&s.file).is_file() {
+            s.file = format!("{}/{}", used.place, s.file);
+        }
+    }
+}
+
+/// The same for a finding about parts or pins of the whole.
+pub fn told_from_here(c: &CompiledMachine, m: &Machine, whole: &Design, x: &mut Diag) {
+    // Only parts have their place in the source of a device; joints, stops and scenarios have it in that of the machine.
+    let of_a_part = x
+        .subject
+        .first()
+        .is_some_and(|s| whole.parts.iter().any(|p| s.strip_prefix(&p.path).is_some_and(|r| r.is_empty() || r.starts_with('.'))));
+    if let Some((unit, _)) = x.subject.first().filter(|_| of_a_part).and_then(|s| s.split_once('/')) {
+        let unit = unit.to_string();
+        from_here(c, m, &unit, &mut x.span);
+    }
+}
+
+/// The simulator of a machine, or what is wrong with its firmware.
+pub fn stand(root: &Path, c: &CompiledMachine, m: &Machine, ctx: &mut Context) -> Result<Stand, Diags> {
+    ctx.watch().say("building the simulator");
+    let projects: Vec<&Project> = c.devices.iter().map(|u| &u.project).collect();
+    Stand::build(m, root, &projects).map_err(|mut wrong| {
+        for d in &mut wrong.0 {
+            let unit = d.subject.first().cloned().unwrap_or_default();
+            from_here(c, m, &unit, &mut d.span);
+        }
+        wrong
+    })
+}
+
 /// Plays scenarios of a machine side by side. The inner `Err` is what is wrong with its firmware.
 #[allow(clippy::too_many_arguments)]
 pub fn together(
@@ -411,34 +447,16 @@ pub fn together(
     fidelity: Fidelity,
     ctx: &mut Context,
 ) -> Result<Result<Together, Diags>, Diags> {
-    let mut diags = Diags::default();
-    // Of a unit, what the source of its device says is told from here.
-    let from_here = |unit: &str, span: &mut Option<Span>| {
-        if let (Some(u), Some(s)) = (m.units.iter().find(|u| u.name == unit), span) {
-            let used = &c.devices[u.design];
-            if used.owns(&s.file) || used.project.root.join(&s.file).is_file() {
-                s.file = format!("{}/{}", used.place, s.file);
-            }
-        }
-    };
-    ctx.watch().say("building the simulator");
-    let projects: Vec<&Project> = c.devices.iter().map(|u| &u.project).collect();
-    let stand = match Stand::build(m, root, &projects) {
+    let stand = match stand(root, c, m, ctx) {
         Ok(stand) => stand,
-        Err(mut wrong) => {
-            for d in &mut wrong.0 {
-                let unit = d.subject.first().cloned().unwrap_or_default();
-                from_here(&unit, &mut d.span);
-            }
-            diags.extend(wrong);
-            return Ok(Err(diags));
-        }
+        Err(wrong) => return Ok(Err(wrong)),
     };
+    let mut diags = Diags::default();
     diags.extend(stand.notes.clone());
     let mut d = stand.whole.design.clone();
     for p in &mut d.parts {
         let unit = p.path.split_once('/').map_or(String::new(), |(unit, _)| unit.into());
-        from_here(&unit, &mut p.origin);
+        from_here(c, m, &unit, &mut p.origin);
     }
     let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
     let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());

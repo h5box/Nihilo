@@ -137,7 +137,7 @@ impl Watch<'_> {
     }
 }
 
-fn interrupted() -> Diag {
+pub fn interrupted() -> Diag {
     Diag::error("T011", "interrupted")
 }
 
