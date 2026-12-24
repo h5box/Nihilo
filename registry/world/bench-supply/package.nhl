@@ -4,7 +4,7 @@ brief "Laboratory power supply"
 // Ideal: whatever the current, in both directions, there are 50 mohm behind the knob and no cable. That
 // is right for testing one part. A device should hang on `Adapter` of `world/adapter` or on a
 // `LithiumPack` of `world/battery-pack`, which end somewhere, have a cable, and in the case of the
-// adapter take nothing back from a motor. It says so when more than 10 A flow for 3 ms.
+// adapter take nothing back from a motor.
 part BenchSupply {
     class harness
     brief "Adjustable supply"
@@ -12,7 +12,6 @@ part BenchSupply {
     pin 2 N ground
     stimulus volts 5V 0V..30V "voltage at the terminals"
     model { supply s P N volts volts ohms 0.05ohm }
-    behavior "bench_supply.c" { symbol bench_supply }
 }
 
 part NegativeSupply {

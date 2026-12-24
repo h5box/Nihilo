@@ -1,11 +1,12 @@
 /* A module that runs Espressif's ESP-AT firmware, as whoever is at its serial port gets to know it.
  *
  * What it says and when follows the ESP-AT user guide (https://docs.espressif.com/projects/esp-at): the commands
- * below as a station with one TCP connection. The guide has no times and does not show empty lines; those of
- * the times that are not in the package are estimates here and marked. Every other command ends in a fault, for the
- * firmware may well know it. */
+ * below as a station with one TCP connection or one to a broker of MQTT. The guide has no times and does not show empty
+ * lines; those of the times that are not in the package are estimates here and marked. Every other command ends in a
+ * fault, for the firmware may well know it. */
 #include "nh_net.h"
 
+#include <assert.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,6 +18,8 @@ enum {
     REPORT = 2920,  /* same place: most bytes behind one +IPD */
     SENDING = 8192, /* guide, AT+CIPSEND */
     ARGS = 10,
+    MQTT_TOPICS = 10,    /* guide, AT+MQTTSUB */
+    MQTT_LONGEST = 1024, /* bytes of a message; the firmware has more */
 };
 
 #define BOOT (600 * NH_MS)      /* estimate: from EN to `ready` */
@@ -37,7 +40,31 @@ enum {
 #define AMPS_IDLE 0.021
 
 typedef enum { DOWN, SEEKS, SHAKEN, JOINED } wifi_phase;
-typedef enum { FREE, JOINING, OPENING, COLLECTING } job;
+typedef enum { FREE, JOINING, OPENING, COLLECTING, MQTT_CONNECTING, MQTT_WAITING } job;
+
+/* See mqtt.c. */
+typedef struct mqtt_client {
+    enum { NO_CLIENT, KNOWS_USER, HAS_CONNECTED } phase;
+    enum { CUT, REACHES, GREETS, TALKS } line;
+    char id[257], user[65], password[65];
+    char will_topic[129], will[129], host[65];
+    uint16_t port, keepalive; /* s */
+    uint8_t will_quality;
+    bool will_stays, reconnect;
+    struct {
+        char topic[129];
+        uint8_t quality;
+    } subscribed[MQTT_TOPICS];
+    int topics;
+    /* The command under way. */
+    char topic[129];
+    uint8_t quality, awaits; /* the kind of packet that ends it */
+    bool stays, raw;
+    nh_time patience;
+    uint16_t number; /* of the last packet that wants an answer */
+    bool unanswered; /* a PINGREQ */
+    nh_time pings, retries, gives_up, clean;
+} mqtt_client;
 
 typedef struct modem {
     /* What the flash keeps. */
@@ -76,6 +103,7 @@ typedef struct modem {
     uint16_t got;
     uint8_t window[WINDOW];
 
+    mqtt_client mqtt;
     nh_time sends_until, listens_until;
 } modem;
 
@@ -176,6 +204,8 @@ static void connection_over(nh_part *p, modem *m) {
     }
 }
 
+static void mqtt_over(nh_part *p, modem *m, int refusal);
+
 /* A job that needed the network ends with it. */
 static void network_gone(nh_part *p, modem *m, bool wants_back) {
     bool was = m->wifi == JOINED;
@@ -184,7 +214,8 @@ static void network_gone(nh_part *p, modem *m, bool wants_back) {
     if (was)
         say(p, m, "WIFI DISCONNECT\r\n");
     connection_over(p, m);
-    if (m->doing == OPENING || m->doing == COLLECTING) {
+    mqtt_over(p, m, 0);
+    if (m->doing == OPENING || (m->doing == COLLECTING && !m->mqtt.raw)) {
         m->doing = FREE;
         bad(p, m);
     }
@@ -218,7 +249,7 @@ static void joined(nh_part *p, modem *m) {
 
 /* The other side may go on as soon as another packet fits. */
 static void make_room(nh_part *p, modem *m) {
-    if (m->owes && m->open && WINDOW - m->got >= NH_NET_BYTES) {
+    if (m->owes && (m->open || m->mqtt.line != CUT) && WINDOW - m->got >= NH_NET_BYTES) {
         m->owes = false;
         tell(p, m, NH_NET_TAKEN);
     }
@@ -231,6 +262,10 @@ static void take(modem *m, uint16_t count) {
 
 /* In the active mode bytes go out as they come, but not into the middle of an answer. */
 static void hand_over(nh_part *p, modem *m) {
+    if (m->mqtt.line != CUT) {
+        make_room(p, m); /* these bytes are the client's */
+        return;
+    }
     if (m->passive) {
         if (m->got && !m->reported) {
             m->reported = true;
@@ -383,6 +418,10 @@ static bool open_connection(nh_part *p, modem *m, args *a) {
     }
     if (m->wifi != JOINED || m->open || m->ended)
         return false;
+    if (m->mqtt.line != CUT) {
+        nh_fault(p, "AT+CIPSTART while the client of MQTT is connected: this model has one connection for both");
+        return false;
+    }
     strcpy(m->remote, a->text[1]);
     m->port = (uint16_t)port;
     nh_packet packet = {.kind = NH_NET_OPEN, .port = m->port, .address = address(m->remote)};
@@ -470,6 +509,8 @@ static void version(nh_part *p, modem *m) {
         "Bin version:v4.1.1.0(MINI-1)\r\n");
     good(p, m);
 }
+
+#include "mqtt.c"
 
 /* 0, 1 or a list of settings that hold on until the next start. False: ERROR. */
 static bool setting(nh_part *p, modem *m, args *a, uint8_t *what, long long most) {
@@ -601,6 +642,9 @@ static bool obey(nh_part *p, modem *m, char *line) {
         network_gone(p, m, false);
         return true;
     }
+    bool fine;
+    if (sets && mqtt_command(p, m, name, &a, &fine))
+        return fine;
     return unknown(p, copy);
 }
 
@@ -618,6 +662,10 @@ static void line_came(nh_part *p, modem *m) {
 
 /* Guide, AT+CIPSEND: SEND OK says that the stack has the bytes, not that the other side has them. */
 static void data_complete(nh_part *p, modem *m) {
+    if (m->mqtt.raw) {
+        mqtt_collected(p, m);
+        return;
+    }
     m->doing = FREE;
     say(p, m, "\r\nRecv %d bytes\r\n", m->collected);
     for (uint16_t from = 0; from < m->collected; from += NH_NET_BYTES) {
@@ -649,7 +697,7 @@ static void byte_came(nh_part *p, modem *m, char c) {
 /* ------------------------------------------------------------------ callbacks */
 
 static void plan(nh_part *p, modem *m) {
-    nh_time now = nh_now(p), t = NH_NEVER;
+    nh_time now = nh_now(p), t = mqtt_next(m);
     const nh_time all[] = {m->looks,
                            m->boots,
                            m->joins,
@@ -672,6 +720,7 @@ static void reset(nh_part *p, modem *m, bool runs) {
     memset((char *)m + sizeof m->saved, 0, sizeof *m - sizeof m->saved);
     m->under_way = under_way;
     m->looks = m->boots = m->joins = m->hears = m->retries = m->shows = NH_NEVER;
+    m->mqtt.pings = m->mqtt.retries = m->mqtt.gives_up = NH_NEVER;
     m->runs = runs;
     m->bit_ps = 8680556; /* 115200 baud */
     listens(p, m);
@@ -774,10 +823,18 @@ static void wake(nh_part *p, void *state) {
         m->doing = FREE;
         bad(p, m);
     }
+    mqtt_wake(p, m);
     plan(p, m);
 }
 
 static void opening_over(nh_part *p, modem *m, bool opened) {
+    if (m->mqtt.line == REACHES) {
+        if (opened)
+            mqtt_opened(p, m);
+        else
+            mqtt_over(p, m, 0);
+        return;
+    }
     if (m->doing != OPENING)
         return;
     m->doing = FREE;
@@ -827,14 +884,18 @@ static void radio(nh_part *p, void *state, const uint8_t *bytes, size_t length) 
         opening_over(p, m, true);
     } else if (n.kind == NH_NET_REFUSED || n.kind == NH_NET_NO_HOST) {
         opening_over(p, m, false);
-    } else if (n.kind == NH_NET_DATA && m->open && n.length <= WINDOW - m->got) {
+    } else if (n.kind == NH_NET_DATA && (m->open || m->mqtt.line != CUT) && n.length <= WINDOW - m->got) {
         memcpy(m->window + m->got, n.data, n.length);
         m->got += n.length;
         m->owes = true;
+        if (m->mqtt.line != CUT)
+            mqtt_read(p, m);
         make_room(p, m);
-        hand_over(p, m);
+        if (m->open)
+            hand_over(p, m);
     } else if (n.kind == NH_NET_CLOSE) {
         connection_over(p, m);
+        mqtt_over(p, m, 0);
     }
     plan(p, m);
 }
