@@ -292,7 +292,7 @@ the material, and for prints also against that between the layers, which lie fla
 some seconds for each load. A side is called as at an edge; `foot` alone means all its sides.
 
 **From a package.** A package may hold solids and gears of its own, and `use` adds them to those of the
-device: `use gear/cycloid-m6c12` brings a whole drive with its housing.
+device: `use gear/cycloid-mj5208` brings a whole drive with its housing.
 
 **What is bought** and sits in a solid, such as a motor or a bearing, brings its holes along if its package
 has a `mount`: `motor: Motor { in wall.left at 20mm 36mm turn 45deg }`. Its features are called

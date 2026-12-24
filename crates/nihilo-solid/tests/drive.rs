@@ -1,4 +1,4 @@
-//! The drive of `gear/cycloid-m6c12` with everything bought in its place.
+//! The drive of `gear/cycloid-mj5208` with everything bought in its place.
 
 mod common;
 
@@ -11,7 +11,7 @@ use std::f64::consts::PI;
 
 #[test]
 fn everything_fits_and_can_be_made() {
-    let c = compiled("use gear/cycloid-m6c12");
+    let c = compiled("use gear/cycloid-mj5208");
     let g = &c.gears[0];
     let bodies = Bodies::new("drive");
     std::thread::scope(|s| {
@@ -36,8 +36,10 @@ fn everything_fits_and_can_be_made() {
     let gear_bearing = g.bearing_mm;
     for s in [
         // Without the threads that the screws go into.
-        pin("motor", 72.0, 33.4 - 4.0),
+        pin("motor", 63.0, 25.0 - 4.0),
         pin("rotor", 6.0, 4.0),
+        // Its shaft with the magnet, through the plate.
+        pin("magnet", 6.0, 4.5),
         bearing("front", [55.0, 72.0, 9.0]),
         bearing("cam", gear_bearing),
         bearing("end", [10.0, 19.0, 5.0]),
@@ -71,7 +73,8 @@ fn everything_fits_and_can_be_made() {
             bodies.at("BackPlate", &Pose::at(0.0, 0.0, back - 5.0)),
             bodies.at("Cover", &Pose::at(0.0, 0.0, rim)),
             bodies.at("motor", &Pose::at(0.0, 0.0, back)),
-            bodies.at("rotor", &Pose::at(0.0, 0.0, back + 33.4 - 4.0)),
+            bodies.at("magnet", &Pose::at(0.0, 0.0, back - 4.5)),
+            bodies.at("rotor", &Pose::at(0.0, 0.0, back + 25.0 - 4.0)),
             at(GearPart::Crank, &about_z(crank)),
             at(GearPart::Cap, &Pose::at(0.0, 0.0, g.gap_mm + g.thick_mm).then(&about_z(crank))),
             at(GearPart::Disc, &g.disc_pose(0, crank)),
@@ -86,7 +89,7 @@ fn everything_fits_and_can_be_made() {
             bodies.at("roller", &on_ring(g.rollers(), g.ring_mm, 1, 0.0, -floor)),
             bodies.at("output-pin", &on_ring(g.outputs, g.output_ring_mm, 2, slow, rim + 0.5 + seat - g.output_length_mm)),
         ];
-        all.extend((0..4).map(|i| bodies.at("long", &on_ring(4, 18.0, i, PI / 4.0 + crank, rim - g.gap_mm))));
+        all.extend((0..3).map(|i| bodies.at("long", &on_ring(3, 16.5, i, PI / 3.0 + crank, rim - g.gap_mm))));
         for (i, a) in all.iter().enumerate() {
             pairs.extend(all[..i].iter().map(|b| json!([a, b])));
         }
