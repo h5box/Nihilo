@@ -2,6 +2,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#ifndef static_assert
+#define static_assert _Static_assert
+#endif
+
 #undef assert
 #ifdef NDEBUG
 #define assert(x) ((void)0)
