@@ -101,6 +101,18 @@ TEST(bus_reset) {
     leave();
 }
 
+/* RM 45.5.2: "When the STAT_RX bits are set to '01 (STALL) or '10 (NAK) and a SETUP token is received, the
+ * USB accepts the data". RM 45.6.1 says otherwise of NAK, but TinyUSB lives on it. */
+TEST(setup_at_nak) {
+    starts(0);
+    endpoint(0, CONTROL | RX_NAK | TX_NAK);
+    set(DADDR, 0x85);
+    CHECK(gives(NH_USB_OUT, 0, true, "", 0) == NH_USB_NAK);
+    CHECK(gives(NH_USB_SETUP, 0, false, "12345678", 8) == NH_USB_ACK);
+    CHECK(get(EPR(0)) == (CTR | DTOG_RX | RX_NAK | SETUP | CONTROL | DTOG_TX | TX_NAK));
+    CHECK(get(PMA + 0x180) == 0x34333231 && get16(PMA + 0x46) == 0x8408);
+}
+
 /* RM 45.5.2, "Control transfers" */
 TEST(setup) {
     starts(0);
@@ -296,6 +308,7 @@ TEST(mistakes) {
 
 int main(void) {
     RUN(bus_reset);
+    RUN(setup_at_nak);
     RUN(setup);
     RUN(in);
     RUN(out);

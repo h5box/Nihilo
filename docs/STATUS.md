@@ -261,10 +261,14 @@ stamps, the timeout counter, internal loop-back and the restricted mode are refu
 the transceiver is missing from what TDCV shows.
 
 USB sends and hears whole packets. The serial port over it has been tried with `world/computer` alone,
-which is written after the standard but is ours too, and no program of others for this block has been.
+which is written after the standard but is ours too. Once, by hand, a program of others ran on the
+STM32G431: TinyUSB (commit 2d09fd9b, its example `cdc_dual_ports` at 170 MHz) was found as a serial port,
+echoed text and was found again after the plug had been out. With the core at 16 MHz it lost a request,
+because `world/computer` asks the next one some 13 µs after the last; with 1 ms between them it did not.
+No test repeats this.
 Isochronous and double-buffered endpoints, link power management, charger detection and waking up the
 computer are refused. The manual contradicts itself on a request that comes to an endpoint which is not
-ready for it: the model leaves it without an answer. The manual does not say how long the transceiver
+ready for it: the model takes it, for TinyUSB counts on that. The manual does not say how long the transceiver
 takes to start; the driver gives it 1 us. A step of the oscillator's trim is the typical one, 0.11 %.
 
 `hal_motor.h`, `hal_encoder.h`, `hal_timer.h` and `hal_store.h` are there for the G4, and all of

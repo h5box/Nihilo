@@ -238,9 +238,9 @@ static void usb_out(nh_part *p, chip *c, int n, bool setup, const nh_msg *m) {
     uint16_t *ep = &u->ep[n];
     uint32_t stat = ep_stat(*ep, false);
     if (setup) {
-        /* RM 45.5.2 lets one pass while an endpoint is at NAK, RM 45.6.1 says that it gets no answer then.
-         * The program must not count on the first. */
-        if (*ep & EP_CTR_RX || stat == STAT_NAK)
+        /* RM 45.6.1 says that one gets no answer while the endpoint is at NAK, RM 45.5.2 that it passes. The
+         * second is so: TinyUSB, which runs on boards with this chip, leaves the endpoint at NAK for good. */
+        if (*ep & EP_CTR_RX)
             return;
     } else if (stat != STAT_VALID) {
         usb_says(p, c, stat == STAT_STALL ? NH_USB_STALL : NH_USB_NAK, NULL, 0);
