@@ -8,6 +8,7 @@
 use crate::body::{Driven, Motion, Moves, Track};
 use crate::build::{Image, build_driven};
 use crate::firmware::{Firmware, build_firmware};
+use crate::joints;
 use crate::number::Numbers;
 use crate::run::run_moving;
 use crate::session::{RunOptions, Session, SessionOptions};
@@ -40,9 +41,10 @@ pub struct Whole {
 /// What became of a scenario.
 #[derive(Clone, Debug)]
 pub struct Played {
-    /// Of the whole machine as one node, about [`Whole::design`]. Its checks are those of the units.
+    /// Of the whole machine as one node, about [`Whole::design`]. Its checks are those of the units,
+    /// but it passes only if what is expected of joints came true too.
     pub report: SimReport,
-    /// For each expectation of the scenario; `None` for what is about joints and temperatures.
+    /// For each expectation of the scenario; `None` for what is about temperatures.
     pub checks: Vec<Option<CheckResult>>,
     /// What the link of each joint did; [`Moving::joints`] says which it is.
     pub motion: Motion,
@@ -515,8 +517,10 @@ impl Stand {
         let motion = self.motion(s)?;
         let mut told = report.checks.iter().cloned();
         let of_unit = |e: &nihilo_ir::machine::MachineExpect| matches!(e.check, MachineExpectation::Unit { .. });
-        let checks = sc.expects.iter().map(|e| if of_unit(e) { told.next() } else { None }).collect();
-        Ok(Played { report, checks, motion })
+        let of_joint = |e| joints::judge(&self.whole.machine, &self.moving.joints, &motion, e);
+        let checks: Vec<_> = sc.expects.iter().map(|e| if of_unit(e) { told.next() } else { of_joint(e) }).collect();
+        let passed = report.passed && checks.iter().flatten().all(|c| c.passed);
+        Ok(Played { report: SimReport { passed, ..report }, checks, motion })
     }
 
     /// How everything moved since the scenario began.

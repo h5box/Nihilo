@@ -590,7 +590,8 @@ connector says, and several contacts share their current evenly.
 ### J007 - The world of a test is still there
 
 A part of the `harness` of a device is on a net where a cable comes to. It stood for what is now at
-the other end: `without term` in the unit takes it away. A bench supply may stay where the machine
+the other end: `without term` in the unit takes it away. Or it is on the shaft of a motor that moves a joint now,
+such as the load of a test bench. A bench supply may stay where the machine
 is fed from outside; J004 tells when there are two.
 
 ### J008 - A source, fuse or switch for too much current
@@ -623,6 +624,25 @@ What hangs on the joint pulls harder than the `torque` or `force` of the joint i
 within all ranges; the hint names one. Counted are the links and the units with their mass, without
 the help of friction and without anything that the machine carries: a load comes on top. Poses in
 which links would touch count too.
+
+### J015 - A drive that nothing turns
+
+`drive` takes the pin of a `port` of the kind `SHAFT`, such as that of a motor. A contact, or the
+signal of a servo, turns nothing. The hint names the shafts of the unit.
+
+### J016 - A brake that does not hold
+
+`safe brake` promises that the joint stays where it is without any supply. That takes a brake that a
+spring closes, on the shaft of the drive or behind a gear on it: a part with `param holds`, the Nm that it
+holds without supply. A motor whose wires are shorted is no brake: it slows a fall down and holds
+nothing, which is `safe damp`. The brake also has to hold the arm in its hardest pose, see J014; the
+friction of the gear is not counted.
+
+### J017 - Two gears where there may be one
+
+The shaft that a `drive` takes is the slow side of a gear in the device, a part with `param ratio` between
+the ports `in` and `out`, and the `drive` has a `ratio` of its own. Both count. That is right for a belt
+behind a gearbox, and wrong if both say the same gear.
 
 ### J020 - A stop that is not proved to cut
 
@@ -708,6 +728,18 @@ switching. The simulated chip took it well; the datasheet does not promise that 
 piece does. Typical causes are slow edges, noise coupled into a long wire, a weak driver.
 Inputs that measure a voltage are left out, and so is the time in which the supply of the
 input comes up or goes down.
+
+### S007 - An expectation that nothing judges yet
+
+The scenario of a machine says something that the simulation does not look at, today the
+temperature of a part. Nobody knows whether it came true, and the scenario is `NOT JUDGED` even if
+all else held. How warm a part gets is computed for its device alone: `nihilo fab` there does it.
+
+### S008 - A motion that was not solved to the end
+
+In some steps of a machine's scenario the forces between its bodies were not found as exactly as asked for, and
+the motion after them may be off. Joints that are driven far beyond their range and links that weigh
+almost nothing beside their neighbours do that.
 
 ### S010 - C code does not compile or link
 

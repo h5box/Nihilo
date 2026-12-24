@@ -491,8 +491,8 @@ machine Arm {
 **Units.** `drive1: Joint24(NODE: 1)` is one use of the device whose source begins with
 `device Joint24`; use it as often as needed. Each unit is a circuit of its own. What stands in
 parentheses are macros for its firmware beside the `defines` of its project: numbers, words and
-texts, in the units that the firmware takes them for. `on` says on which link it sits and where,
-`mass` what it weighs there. `without bench` leaves out a part of the `harness` that stood for the
+texts, in the units that the firmware takes them for. `on` says on which link it sits and where the
+middle of the underside of its board is, `mass` what it weighs there. `without bench` leaves out a part of the `harness` that stood for the
 world while the device was tested alone, and that the machine now has for real.
 
 Everything in a unit has the name of the unit in front, in the source and in every report:
@@ -510,7 +510,8 @@ where the child lies in the parent while the joint is at 0. A joint is `hinge`, 
 axis is `x`, `y`, `z` or three numbers, in the frame of the child. Every joint that moves has a
 `range`, or is a hinge that is `endless`. A slide has `force 200N` in place of `torque`, friction in N,
 damping in Ns/m, stiffness in N/m, and `lead 8mm` in place of `ratio`: how far one turn of the shaft
-moves it. How heavy the rotor is to turn says the
+moves it. `ratio 15` are 15 turns of the shaft for one of the joint; `ratio -15` the same where the joint
+turns the other way round, as behind a cycloidal gear whose ring stands still. How heavy the rotor is to turn says the
 package of the motor. A joint with a `drive` says what it does when that gets no orders, has no supply or
 finds a fault: `safe coast` turns freely, `safe damp` is slowed by the shorted motor, `safe hold` keeps
 its place and needs supply, `safe brake` has a brake.
@@ -519,7 +520,7 @@ its place and needs supply, `safe brake` has a brake.
 pose in which that is hardest. `nihilo motion` tells these numbers and writes the machine to
 `build/motion` as MJCF and URDF, for MuJoCo and other programs that train and plan.
 
-`nihilo fab` makes the package of every device, unless the one it has still belongs to its source, and
+`nihilo fab` plays the scenarios of the machine and makes the package of every device, unless the one it has still belongs to its source, and
 puts all of them into `build/fab` with what makes a machine of them: the firmware of each unit with
 its macros, `units.csv`, `cables.csv` with every wire to cut, `purchase.csv` for the `quantity` of
 machines, and `order.md`. `nihilo deploy` makes sure that nothing has changed since.
@@ -562,8 +563,11 @@ without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of
 or `by` at some moment until then. `rest` means that from then on no joint, or not the one named, is
 faster than 1 mrad/s or 1 mm/s.
 
-`nihilo check` looks at each device and then at the whole. Machines cannot be simulated yet, and
-their scenarios are read but not played.
+`nihilo check` looks at each device and then at the whole. `nihilo sim` plays the scenarios with the
+firmware of all units, their cables and what the motors move; nets and terminals have the name of
+their unit in front, as in `--wave tip/V5`. It writes what the joints did to
+`build/sim/SCENARIO/motion.csv`, with angles in radians, and an expectation that nothing can judge yet
+makes a scenario `NOT JUDGED`. `nihilo view` shows every scenario as a film in `build/view.html`.
 
 ## What the compiler adds
 
