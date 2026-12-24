@@ -253,7 +253,7 @@ fn fed_through_signals(d: &Design, runs: &[SimReport], out: &mut Diags) {
             r.scenario
         );
         out.push(
-            Diag::warning("S007", text)
+            Diag::warning("S016", text)
                 .at_opt(part.origin.as_ref())
                 .about(path)
                 .help("without its supply the part may live on that, half awake: switch the signal off with the supply, or put a resistor in series")
@@ -302,7 +302,7 @@ fn floating(d: &Design, runs: &[SimReport], out: &mut Diags) {
         let path = d.pin_path(pin);
         let text = format!("nothing has held the level of {} at {path} in any scenario", d.nets[net].name);
         out.push(
-            Diag::warning("S008", text)
+            Diag::warning("S017", text)
                 .at_opt(d.parts[pin.part].origin.as_ref())
                 .about(path)
                 .help("add a pull-up or pull-down resistor, or let the firmware switch on its own: hal_pin_mode(.., HAL_IN_PULLUP)"),
@@ -519,7 +519,7 @@ mod tests {
         };
         assert_eq!(try_pin("env.SDA", &above(9e-5, 1.0)), [""; 0]);
         assert_eq!(try_pin("env.SDA", &above(2e-4, 0.01)), [""; 0]);
-        assert_eq!(try_pin("env.SDA", &above(2e-4, 0.1)), ["S007 env.SDA"]);
+        assert_eq!(try_pin("env.SDA", &above(2e-4, 0.1)), ["S016 env.SDA"]);
 
         let try_part = |path: &str, change: &dyn Fn(&mut PartStress)| {
             let mut r = quiet(&d, "boot", 1);

@@ -709,22 +709,6 @@ piece does. Typical causes are slow edges, noise coupled into a long wire, a wea
 Inputs that measure a voltage are left out, and so is the time in which the supply of the
 input comes up or goes down.
 
-### S007 - A signal feeds a part
-
-More than 0.1 mA went into a part through the protection of a signal pin, and in all at least as much as that current
-brings in 0.1 s, because the signal was above the supply of the part. Typically the part is switched off, or its supply comes later, while others
-go on talking to it. The current then raises its supply: it may stay half awake, not reset when its
-supply returns, and draw from a battery that should rest. Switch the signals off together with the supply, use a part whose
-data sheet allows inputs without a supply, or limit the current with resistors in series.
-
-### S008 - A pin of a controller floats
-
-In none of the scenarios anything held the level of this net: there is no resistor to a supply or to ground, nobody drove it, and the
-firmware switched on neither the pull-up nor the pull-down of the pin. A button to ground is the usual case: while nobody presses
-it, the input reads what the last charge or the nearest radio leaves there. The simulation shows a steady level
-then, which is luck. Add a resistor, or use `hal_pin_mode(PIN, HAL_IN_PULLUP)`. A pin that the firmware does not use should
-be driven low, or not be wired.
-
 ### S010 - C code does not compile or link
 
 Message and place come from clang. Firmware may use the freestanding headers (`stdint.h`,
@@ -763,6 +747,22 @@ the solver. docs/STATUS.md lists them. Everything that needs no simulation works
 
 An element `pmsm` or `dcmotor` turns the shaft of its part, so the part has exactly one pin that turns,
 `port out shaft { shaft PIN }`, and no second motor. Two motors on one shaft are two parts whose pins are joined.
+
+### S016 - A signal feeds a part
+
+More than 0.1 mA went into a part through the protection of a signal pin, and in all at least as much as that current
+brings in 0.1 s, because the signal was above the supply of the part. Typically the part is switched off, or its supply comes later, while others
+go on talking to it. The current then raises its supply: it may stay half awake, not reset when its
+supply returns, and draw from a battery that should rest. Switch the signals off together with the supply, use a part whose
+data sheet allows inputs without a supply, or limit the current with resistors in series.
+
+### S017 - A pin of a controller floats
+
+In none of the scenarios anything held the level of this net: there is no resistor to a supply or to ground, nobody drove it, and the
+firmware switched on neither the pull-up nor the pull-down of the pin. A button to ground is the usual case: while nobody presses
+it, the input reads what the last charge or the nearest radio leaves there. The simulation shows a steady level
+then, which is luck. Add a resistor, or use `hal_pin_mode(PIN, HAL_IN_PULLUP)`. A pin that the firmware does not use should
+be driven low, or not be wired.
 
 ### S020 - The simulation cannot go on
 

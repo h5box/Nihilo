@@ -153,7 +153,7 @@ scenario off for 300ms {
 #[test]
 fn a_sensor_fed_by_its_bus() {
     let found = findings_of(&GATED.replace("VOLTS", "0V"));
-    assert!(found.len() == 2 && found.iter().all(|f| f.starts_with("S007")), "{found:?}");
+    assert!(found.len() == 2 && found.iter().all(|f| f.starts_with("S016")), "{found:?}");
     let amps: f64 = found[0].split("uA").next().unwrap().rsplit(' ').next().unwrap().parse().unwrap();
     assert!((500.0..650.0).contains(&amps), "{found:?}");
     assert_eq!(findings_of(&GATED.replace("VOLTS", "3.3V")), [""; 0]);
@@ -209,7 +209,7 @@ fn a_button_that_floats() {
         findings(&d, &[r]).0.into_iter().map(|x| format!("{}: {}", x.code, x.message)).collect::<Vec<_>>()
     };
     let bare = found("", "HAL_IN");
-    assert!(bare.len() == 1 && bare[0].starts_with("S008: nothing has held the level of BTN at mcu."), "{bare:?}");
+    assert!(bare.len() == 1 && bare[0].starts_with("S017: nothing has held the level of BTN at mcu."), "{bare:?}");
     assert_eq!(found("", "HAL_IN_PULLUP"), [""; 0]);
     assert_eq!(found("V -- up: Res(10k) -- BTN", "HAL_IN"), [""; 0]);
     // A resistor that leads to nothing holds nothing.
