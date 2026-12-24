@@ -118,11 +118,11 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina228"]
 version = "1.0.0"
-sha256 = "58171b57ca8b290dd894265916bf079b7243c4378bcaa1110e9c0c8d1b42924b"
+sha256 = "7db3bcb128510c744a6e1b5ac001b736a06e2f8df06a2c513f4fbc0669b4ecfd"
 
 [packages."monitor/ina237"]
 version = "1.0.0"
-sha256 = "54900ee903d32cd8e37eea3ee982aeddd7d8ab36df7f37ff48858abf4776b74b"
+sha256 = "7b5efe180839c654028ae293eab10f9eaec28260e2aa834d32cb3048d9948075"
 
 [packages.passive]
 version = "1.0.0"
