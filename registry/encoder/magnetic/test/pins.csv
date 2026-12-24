@@ -58,3 +58,21 @@ Mt6835,13,TEST_EN,input
 Mt6835,14,Z,output
 Mt6835,15,B,output
 Mt6835,16,A,output
+# KTH7812: neither version nor date, page 3 of 29.
+Kth7812,1,V,output
+Kth7812,2,A,output
+Kth7812,3,Z,output
+Kth7812,4,MOSI,input
+Kth7812,5,CS,input
+Kth7812,6,B,output
+Kth7812,7,MISO,output
+Kth7812,8,GND,ground
+Kth7812,9,W,output
+Kth7812,10,TEST,analog
+Kth7812,11,MGL,output
+Kth7812,12,SCLK,input
+Kth7812,13,VDD,power-in
+Kth7812,14,NC,no-connect
+Kth7812,15,U,output
+Kth7812,16,MGH,output
+Kth7812,17,EP,passive

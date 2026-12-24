@@ -3,7 +3,7 @@ brief "A controller for the test of the encoders"
 
 part Reader {
     class harness
-    brief "Asks four encoders and prints what they answer"
+    brief "Asks five encoders and prints what they answer"
     cell io { supply VCC; vih 0.7; vil 0.3; drive 50ohm }
     pin 1 VCC power-in
     pin 2 GND ground
@@ -23,8 +23,12 @@ part Reader {
     pin 16 CS_D output cell io
     pin 17 MOSI_D output cell io
     pin 18 MISO_D input cell io
+    pin 19 CLK_K output cell io
+    pin 20 CS_K output cell io
+    pin 21 MOSI_K output cell io
+    pin 22 MISO_K input cell io
     stimulus read 1 0..1 "it asks"
-    stimulus setup 0 0..1 "it writes the pulses of the fourth into its registers"
+    stimulus setup 0 0..1 "it writes the pulses of the fourth into its registers, and the sense of turning into those of the fifth"
     behavior "reader.c" { symbol reader_model; supply VCC on 2.5V off 2V }
 }
 

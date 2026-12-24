@@ -49,6 +49,13 @@ device Magnetic {
     d.VSS -- GND
     VDD -- cd: Cap(100nF) -- GND
 
+    k: Kth7812
+    k.VDD -- VDD
+    k.TEST -- GND
+    k.GND -- GND
+    k.EP -- GND
+    VDD -- ck: Cap(100nF) -- GND
+
     mcu: Ch32v003
     mcu.VDD -- VDD
     mcu.VSS -- GND
@@ -99,6 +106,21 @@ device Magnetic {
         r.CS_C -- c.CSN
         r.MOSI_C -- c."A/U"
         r.MISO_C -- c."B/V"
+        r.CLK_K -- k.SCLK
+        r.CS_K -- k.CS
+        r.MOSI_K -- k.MOSI
+        r.MISO_K -- k.MISO
+        s5: Scope
+        s5.X -- k.A
+        s5.Y -- k.B
+        s5.Z -- k.Z
+        s6: Scope
+        s6.X -- k.U
+        s6.Y -- k.V
+        s6.Z -- k.W
+        s7: Scope
+        s7.X -- k.MGL
+        s7.Y -- k.MGH
         r.CLK_D -- d.SCK
         r.CS_D -- d.CSN
         r.MOSI_D -- d.MOSI
@@ -141,6 +163,13 @@ scenario tells-the-angle for 45ms {
     set c.angle 60.05deg
     set d.linearity 0
     set d.angle 60.05deg
+    set k.linearity 0
+    set k.angle 60.05deg
+    // It counts clockwise, until register 9 is written, which takes 20 ms.
+    at 12ms set r.setup 1
+    expect r "K=2999 " from 3ms to 12ms
+    expect r "K=2999 " from 14ms to 30ms
+    expect r "K=600 " from 35ms
     set e.linearity 0
     set e.angle 60deg
     set level.linearity 0
@@ -170,6 +199,12 @@ scenario turns for 260ms {
     set a.speed 10Hz
     set pulses.speed 10Hz
     set d.speed 10Hz
+    set k.speed -10Hz
+    // 1024 pulses, A before B when it turns clockwise, and U V W once.
+    expect pulses k.A 1014..1034 from 50ms to 150ms
+    expect pulses k.Z 1 from 50ms to 149.5ms
+    expect pulses k.U 1 from 50ms to 149.5ms
+    expect pulses k.W 1 from 50ms to 149.5ms
     set r.setup 1
     at 160ms set a.speed -10Hz
     expect frequency a.A 9.8kHz..10.2kHz from 60ms to 159ms
@@ -195,6 +230,18 @@ scenario warns for 60ms {
     at 30ms set b.field 10
     at 30ms set c.field 10
     at 30ms set d.field 10
+    at 20ms set k.field 104
+    at 25ms set k.field 98
+    at 30ms set k.field 96
+    at 35ms set k.field 17
+    at 40ms set k.field 23
+    at 45ms set k.field 25
+    expect volts k.MGH 0V..0.3V from 1.5ms to 20ms
+    expect volts k.MGH 3V..3.4V from 20.1ms to 30ms
+    expect volts k.MGH 0V..0.3V from 30.1ms
+    expect volts k.MGL 0V..0.3V from 1.5ms to 35ms
+    expect volts k.MGL 3V..3.4V from 35.1ms to 45ms
+    expect volts k.MGL 0V..0.3V from 45.1ms
     at 35ms set e.field 5
     expect r "E=0 told" by 20ms
     expect r never "missed" from 12ms
