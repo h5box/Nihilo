@@ -203,6 +203,7 @@ typedef struct nh_shaft {
     /* It belongs to bodies: then all that hangs on it has this inertia, with the rotor, and this torque. */
     bool lent;
     double lent_inertia, lent_torque;
+    double load_inertia, load; /* the same without the stops of the link */
 } nh_shaft;
 /* What one pin adds to its shaft. */
 typedef struct nh_turner {
@@ -629,7 +630,7 @@ void nh_shaft_start(nh_device *d);
 nh_shaft nh_shaft_look(const nh_device *d, int net); /* as it is now */
 void nh_shaft_reset_stats(nh_device *d);
 /* From now on it goes on from here, with this inertia, and with this torque besides that of the parts. */
-void nh_shaft_lend(nh_device *d, int net, double angle, double speed, double inertia, double torque);
+void nh_shaft_lend(nh_device *d, int net, const nh_lent *lent);
 /* What a part has said about its shafts is gone with its supply. */
 void nh_shaft_power(nh_device *d, int part);
 /* Motors and shafts tell each other what they do. */
