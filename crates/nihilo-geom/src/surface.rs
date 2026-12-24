@@ -123,12 +123,22 @@ pub fn pin1_dot(d: &Design, part: PartId) -> Option<Point> {
 }
 
 /// The side where a text of the source is printed: beside a part on that of the part,
-/// anywhere else on the component side.
+/// beside a pin where its pads are, anywhere else on the component side. So is the name of
+/// a pin with a hole, whose pads are on both.
 pub fn text_layer(d: &Design, l: &Layout, t: &BoardText) -> Layer {
-    match t.place {
-        TextPlace::Near { part, .. } => l.placement(part).map_or_else(|| place::layer(d, part), |p| p.layer),
-        TextPlace::At { .. } => Layer::Top,
+    let TextPlace::Near { part, pin } = t.place else { return Layer::Top };
+    let layer = l.placement(part).map_or_else(|| place::layer(d, part), |p| p.layer);
+    match pin {
+        Some(pin) => pin_layer(d, PinRef { part, pin }, layer),
+        None => layer,
     }
+}
+
+/// The side for the name of a pin whose part is on this one.
+pub fn pin_layer(d: &Design, pin: PinRef, part: Layer) -> Layer {
+    let own = |pad: &&Pad| d.pad_pin(pin.part, pad) == Some(pin);
+    let through = d.footprint(pin.part).pads.iter().filter(own).any(|pad| pad.kind != PadKind::Smd);
+    if through { Layer::Top } else { part }
 }
 
 /// The strokes of a text on the board, seen from the component side.

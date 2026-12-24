@@ -938,7 +938,8 @@ fn parts_soldered_by_hand_are_named() {
     let mut b = bench();
     b.d.parts[0].source.by_hand = true;
     let name = b.d.parts[0].refdes.clone();
-    assert!(b.is_wrong("F021").message.contains(&name));
+    let found = b.is_wrong("F021");
+    assert!(found.message.contains(&name) && found.severity == Severity::Note);
     let text = |layer| SilkText { text: name.clone(), layer, x_mm: 8.0, y_mm: S - 1.5, rot_deg: 0.0 };
     b.l.texts = vec![text(Layer::Top)];
     b.is_right();
