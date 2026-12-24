@@ -51,7 +51,7 @@ struct bench {
     bench_train train[MAX_PINS];
     bool pulled_up[MAX_PINS], level[MAX_PINS], told[MAX_PINS];
     double volts[MAX_PINS], load[MAX_PINS];
-    double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES];
+    double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES], amps[MAX_VALUES];
     bench_shaft shaft[MAX_PINS];
     double ambient;
     bool settling;
@@ -200,6 +200,10 @@ void bench_pull_up(bench *b, int pin) {
 
 void bench_volts(bench *b, int pin, double volts) {
     b->volts[pin] = volts;
+}
+
+void bench_amps(bench *b, int element, double amps) {
+    b->amps[element] = amps;
 }
 
 void bench_console(bench *b, uint8_t byte) {
@@ -536,6 +540,9 @@ bool nh_level(nh_part *p, int pin) {
 double nh_volts(nh_part *p, int pin) {
     double v = p->b->volts[pin];
     return isnan(v) ? (p->b->level[pin] ? 3.3 : 0) : v;
+}
+double nh_amps(nh_part *p, int element) {
+    return p->b->amps[element];
 }
 void nh_load(nh_part *p, int pin, double amps) {
     p->b->load[pin] = amps;
