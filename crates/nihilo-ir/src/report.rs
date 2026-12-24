@@ -66,6 +66,9 @@ pub struct NodeReport {
     pub busy: Vec<Vec<f64>>,
     /// Every digital, analog and supply pin of real parts that is on a net.
     pub pins: Vec<PinStress>,
+    /// Pins of controllers which the firmware has driven high and to which nothing is connected.
+    #[serde(default)]
+    pub nowhere: Vec<PinRef>,
     /// Per net, parallel to `Design::nets`.
     pub nets: Vec<NetStress>,
     pub frames: Vec<Frame>,
@@ -196,6 +199,9 @@ pub struct FirmwareUse {
     pub ram_bytes: u32,
     pub ram_total: u32,
     pub stack_bytes: u32,
+    /// Whether it ever started a watchdog of the chip.
+    #[serde(default)]
+    pub watched: bool,
 }
 
 /// Voltage over time, thinned out so that connecting the points stays within a

@@ -6,10 +6,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// What a pin's protection may carry for good where the datasheet is silent.
 const CLAMP_AMPS: f64 = 5e-3;
-/// A signal feeds a part from there on: small controllers run at 1 MHz with this current.
-const FEEDS_AMPS: f64 = 1e-4;
-/// That current for 0.1 s. What a capacitor at a button holds is less, and gone at once.
-const FEEDS_COULOMBS: f64 = 1e-5;
+/// A signal feeds a part from there on. Less is what a few kiloohms in series let through, which somebody has
+/// put there for that.
+const FEEDS_AMPS: f64 = 1e-3;
+/// And that long. A supply that comes a little later than the signals of others is no news, nor is what a
+/// capacitor at a button holds.
+const FEEDS_SECONDS: f64 = 0.1;
 /// By so much a signal is above the supply when the upper protection conducts, and not the lower one.
 const CONDUCTS_VOLTS: f64 = 0.2;
 /// Solvers and models are not exact to the last digit; ratings are not either.
@@ -95,9 +97,14 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
             let mut broken = missed(d, r, c);
             // Often it is the reason, and once is enough.
             if told.insert(c.node)
-                && let Some(remarks) = r.nodes.get(c.node).and_then(remarks)
+                && let Some(n) = r.nodes.get(c.node)
             {
-                broken.help = broken.help.map(|help| format!("{help}; {remarks}"));
+                if let Some(lost) = into_nowhere(d, n) {
+                    broken.message += &lost;
+                }
+                if let Some(remarks) = remarks(n) {
+                    broken.help = broken.help.map(|help| format!("{help}; {remarks}"));
+                }
             }
             out.push(broken);
         }
@@ -122,6 +129,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     doubts(d, runs, &mut out);
     fed_through_signals(d, runs, &mut out);
     floating(d, runs, &mut out);
+    unwatched(d, runs, &mut out);
     out
 }
 
@@ -167,6 +175,15 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
         .at_opt(c.span.as_ref())
         .help(help)
         .data(serde_json::json!({ "scenario": r.scenario, "node": c.node, "at": c.at }))
+}
+
+/// Outputs of the firmware that nothing receives.
+fn into_nowhere(d: &Design, n: &NodeReport) -> Option<String> {
+    const MOST: usize = 3;
+    let names: Vec<String> = n.nowhere.iter().take(MOST).map(|p| d.pin_path(*p)).collect();
+    let more = if n.nowhere.len() > MOST { ", .." } else { "" };
+    let leads = if names.len() == 1 { "which leads" } else { "which lead" };
+    (!names.is_empty()).then(|| format!("; the firmware drives {}{more}, {leads} nowhere", names.join(", ")))
 }
 
 /// What parts, and the world around the device, said that is no fault: the first few.
@@ -239,7 +256,7 @@ fn fed_through_signals(d: &Design, runs: &[SimReport], out: &mut Diags) {
     let mut worst: BTreeMap<PinRef, (f64, &SimReport)> = BTreeMap::new();
     for (s, r) in runs.iter().flat_map(|r| r.nodes.iter().flat_map(move |n| n.pins.iter().map(move |s| (s, r)))) {
         let amps = s.clamp_sustained_amps;
-        let feeds = s.over_supply_volts > CONDUCTS_VOLTS && amps > FEEDS_AMPS && s.clamp_coulombs > FEEDS_COULOMBS;
+        let feeds = s.over_supply_volts > CONDUCTS_VOLTS && amps > FEEDS_AMPS && s.clamp_coulombs > amps * FEEDS_SECONDS;
         if feeds && worst.get(&s.pin).is_none_or(|w| amps > w.0) {
             worst.insert(s.pin, (amps, r));
         }
@@ -308,6 +325,69 @@ fn floating(d: &Design, runs: &[SimReport], out: &mut Diags) {
                 .help("add a pull-up or pull-down resistor, or let the firmware switch on its own: hal_pin_mode(.., HAL_IN_PULLUP)"),
         );
     }
+}
+
+/// The mean over a second from which on a switched current counts as one that heats something.
+const HEATS_AMPS: f64 = 0.5;
+
+/// A device that moves or heats something, and no watchdog that ends it when the firmware hangs.
+fn unwatched(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    let nodes = || runs.iter().flat_map(|r| &r.nodes);
+    let mut firmware = nodes().flat_map(|n| &n.firmware).peekable();
+    if firmware.peek().is_none() || firmware.any(|f| f.watched) {
+        return;
+    }
+    // A chip that wants to hear from the program again and again has a pin of this name.
+    let supervised = |p: &Part| d.defs[p.def].pins.iter().zip(&p.pins).any(|(x, net)| x.name == "WDI" && net.is_some());
+    if d.parts.iter().any(supervised) {
+        return;
+    }
+    let held: BTreeSet<NetId> = nodes()
+        .flat_map(|n| &n.pins)
+        .filter(|s| s.held && d.def(s.pin.part).class == PartClass::Mcu)
+        .filter_map(|s| d.parts[s.pin.part].pins[s.pin.pin])
+        .collect();
+    let ways = steady_ways(d);
+    let ordered = |net: NetId| {
+        let (mut reached, mut todo) = (BTreeSet::from([net]), vec![net]);
+        while let Some(n) = todo.pop() {
+            if held.contains(&n) {
+                return true;
+            }
+            // What is beyond a supply is not steered through it.
+            if d.nets[n].kind == NetKind::Signal {
+                todo.extend(ways.get(&n).into_iter().flatten().filter(|n| reached.insert(**n)));
+            }
+        }
+        false
+    };
+    let amps = |id: PartId| {
+        let of = |n: &NodeReport| n.busy.iter().map(|b| b[id]).fold(n.parts[id].avg_amps, f64::max);
+        nodes().map(of).fold(0.0, f64::max)
+    };
+    let does = |id: PartId, p: &Part| -> Option<String> {
+        use ElementKind::*;
+        let has = |kinds: &[ElementKind]| p.elements.iter().any(|e| kinds.contains(&e.kind));
+        let def = d.def(id);
+        if matches!(def.class, PartClass::Motor | PartClass::Servo) || has(&[Dcmotor, Pmsm]) {
+            return Some("moves".into());
+        }
+        if def.class == PartClass::Relay || has(&[Switch]) && has(&[Inductor]) && def.class == PartClass::Switch {
+            return Some("switches a load".into());
+        }
+        let gates = p.elements.iter().filter(|e| matches!(e.kind, Nmos | Pmos | Npn | Pnp)).map(|e| &e.nodes[1]);
+        let mut gates = gates.filter_map(|n| if let Node::Pin(i) = n { p.pins[*i] } else { None });
+        let most = amps(id);
+        (def.class == PartClass::Transistor && most >= HEATS_AMPS && gates.any(ordered))
+            .then(|| format!("switches {}", format_si(most, Unit::Ampere)))
+    };
+    let Some((part, what)) = d.parts.iter().enumerate().find_map(|(id, p)| Some((p, does(id, p)?))) else { return };
+    out.push(
+        Diag::note("S018", format!("no watchdog runs, and `{}` {what}: it goes on when the firmware hangs", part.path))
+            .at_opt(part.origin.as_ref())
+            .about(part.path.clone())
+            .help("call `hal_watchdog_start(ms)` once and `hal_watchdog_feed()` where the main loop comes by"),
+    );
 }
 
 /// Nets that a steady current can join, whatever switches and transistors do. Nodes inside parts are left
@@ -387,7 +467,7 @@ mod tests {
                 clamp_coulombs: 0.0,
                 clamp_sustained_amps: 0.0,
                 doubtful: 0,
-                held: false,
+                held: true,
             })
             .collect();
         let node = NodeReport { pins, parts: vec![PartStress::default(); d.parts.len()], ..NodeReport::default() };
@@ -517,9 +597,10 @@ mod tests {
                 (s.clamp_sustained_amps, s.clamp_coulombs, s.over_supply_volts) = (amps, amps * seconds, 0.5);
             }
         };
-        assert_eq!(try_pin("env.SDA", &above(9e-5, 1.0)), [""; 0]);
-        assert_eq!(try_pin("env.SDA", &above(2e-4, 0.01)), [""; 0]);
-        assert_eq!(try_pin("env.SDA", &above(2e-4, 0.1)), ["S016 env.SDA"]);
+        assert_eq!(try_pin("env.SDA", &above(9e-4, 1.0)), [""; 0]);
+        assert_eq!(try_pin("env.SDA", &above(2e-3, 0.01)), [""; 0]);
+        assert_eq!(try_pin("env.SDA", &above(4e-3, 0.09)), [""; 0]);
+        assert_eq!(try_pin("env.SDA", &above(2e-3, 0.11)), ["S016 env.SDA"]);
 
         let try_part = |path: &str, change: &dyn Fn(&mut PartStress)| {
             let mut r = quiet(&d, "boot", 1);

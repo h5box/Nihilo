@@ -382,6 +382,7 @@ fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
         firmware: d
             .mcus()
             .map(|chip| FirmwareUse {
+                watched: true,
                 chip,
                 busy: 0.183,
                 instructions: 21_000_000,

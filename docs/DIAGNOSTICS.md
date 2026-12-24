@@ -699,6 +699,9 @@ device says on its console. What parts, and the world around the device, remarke
 scenario stands with the first expectation it broke, and often is the reason. Change the
 expectation only when it is wrong, and say so.
 
+When the firmware has driven pins high to which nothing is connected, the first broken promise of a run names them:
+the wire is missing, or the program uses another pin than the device.
+
 ### S002 - A part reports a fault
 
 The model of a part saw something its datasheet forbids: a bus clocked too fast, a
@@ -782,11 +785,11 @@ An element `pmsm` or `dcmotor` turns the shaft of its part, so the part has exac
 
 ### S016 - A signal feeds a part
 
-More than 0.1 mA went into a part through the protection of a signal pin, and in all at least as much as that current
-brings in 0.1 s, because the signal was above the supply of the part. Typically the part is switched off, or its supply comes later, while others
+More than 1 mA went into a part through the protection of a signal pin, for more than 0.1 s, because the signal was above the supply of the part. Typically the part is switched off, or its supply comes later, while others
 go on talking to it. The current then raises its supply: it may stay half awake, not reset when its
 supply returns, and draw from a battery that should rest. Switch the signals off together with the supply, use a part whose
-data sheet allows inputs without a supply, or limit the current with resistors in series.
+data sheet allows inputs without a supply, or limit the current with resistors in series. Less than 1 mA is not reported, though a controller that sleeps
+can live on that.
 
 ### S017 - A pin of a controller floats
 
@@ -795,6 +798,14 @@ firmware switched on neither the pull-up nor the pull-down of the pin. A button 
 it, the input reads what the last charge or the nearest radio leaves there. The simulation shows a steady level
 then, which is luck. Add a resistor, or use `hal_pin_mode(PIN, HAL_IN_PULLUP)`. A pin that the firmware does not use should
 be driven low, or not be wired.
+
+### S018 - Nothing ends what a hung program goes on doing
+
+The device moves something, works a relay, or switches half an ampere and more through a transistor that the firmware
+steers, and in no scenario a watchdog ran: neither one of the controller nor a chip with a pin `WDI`. A program that hangs, by a
+mistake or by a spark, leaves the motor running and the heater on until somebody pulls the plug. Start the watchdog
+when the program has started, and feed it at one place in the main loop, not in an interrupt: that goes on when the loop
+hangs. This is a note; a relay on a module or a transistor behind another one is not recognised.
 
 ### S020 - The simulation cannot go on
 

@@ -4,7 +4,7 @@ use super::Heard;
 use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
-    Design, FirmwareUse, Frame, LogLine, NetStress, NodeReport, PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse, Wave,
+    Design, FirmwareUse, Frame, LogLine, NetStress, NodeReport, PartClass, PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse, Wave,
 };
 use std::ops::Range;
 
@@ -59,7 +59,7 @@ impl Layout<'_> {
         for _ in &self.d.parts {
             n.parts.push(part(r, mean)?);
         }
-        n.pins = self.pins(r)?;
+        (n.pins, n.nowhere) = self.pins(r)?;
         for net in 0..self.numbers.net_count() {
             let stress = net_stress(r, span, origin)?;
             if net < self.d.nets.len() {
@@ -109,24 +109,28 @@ impl Layout<'_> {
         Some(lines)
     }
 
-    /// Every digital, analog and supply pin of real parts that is on a net.
-    fn pins(&self, r: &mut Reader) -> Option<Vec<PinStress>> {
+    /// Every digital, analog and supply pin of real parts that is on a net, and `NodeReport::nowhere`.
+    fn pins(&self, r: &mut Reader) -> Option<(Vec<PinStress>, Vec<PinRef>)> {
         let count = self.d.parts.iter().map(|p| p.pins.len()).sum();
-        let held: Vec<bool> = (0..count).map(|_| Some(r.u32()? != 0)).collect::<Option<_>>()?;
-        let mut held = held.into_iter();
-        let mut all = Vec::new();
+        let told: Vec<u32> = (0..count).map(|_| r.u32()).collect::<Option<_>>()?;
+        let mut told = told.into_iter();
+        let (mut all, mut nowhere) = (Vec::new(), Vec::new());
         for (id, part) in self.d.parts.iter().enumerate() {
             let def = self.d.def(id);
             for (pin, net) in part.pins.iter().enumerate() {
                 let kind = def.pins[pin].kind;
-                let stress = PinStress { held: held.next()?, ..pin_stress(r, PinRef { part: id, pin })? };
+                let (at, told) = (PinRef { part: id, pin }, told.next()?);
+                let stress = PinStress { held: told & 1 != 0, ..pin_stress(r, at)? };
+                if told & 2 != 0 && def.class == PartClass::Mcu && net.is_none_or(|n| self.d.nets[n].pins.len() < 2) {
+                    nowhere.push(at);
+                }
                 let counts = kind.is_digital() || matches!(kind, PinKind::Analog | PinKind::PowerIn | PinKind::PowerOut);
                 if net.is_some() && counts && !def.is_virtual() {
                     all.push(stress);
                 }
             }
         }
-        Some(all)
+        Some((all, nowhere))
     }
 }
 
@@ -179,11 +183,12 @@ fn net_stress(r: &mut Reader, span: f64, origin: u64) -> Option<NetStress> {
 fn firmware(r: &mut Reader, mean: impl Fn(f64) -> f64) -> Option<FirmwareUse> {
     let chip = r.u32()? as usize;
     let (busy, instructions) = (mean(r.u64()? as f64 / PICOSECOND), r.u64()?);
-    let (lowest, flash_bytes, flash_total) = (r.u32()?, r.u32()?, r.u32()?);
+    let (lowest, watched) = (r.u32()?, r.u32()? != 0);
+    let (flash_bytes, flash_total) = (r.u32()?, r.u32()?);
     let (ram_base, ram_total, stack_limit) = (r.u32()?, r.u32()?, r.u32()?);
     let stack_bytes = if lowest == u32::MAX { 0 } else { (ram_base.wrapping_add(ram_total)).wrapping_sub(lowest) };
     let ram_bytes = stack_limit.wrapping_sub(ram_base).wrapping_add(stack_bytes);
-    Some(FirmwareUse { chip, busy, instructions, flash_bytes, flash_total, ram_bytes, ram_total, stack_bytes })
+    Some(FirmwareUse { chip, busy, instructions, flash_bytes, flash_total, ram_bytes, ram_total, stack_bytes, watched })
 }
 
 fn frame(r: &mut Reader, seconds: impl Fn(u64) -> f64) -> Option<Frame> {
