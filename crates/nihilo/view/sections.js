@@ -121,7 +121,7 @@ function findings(path, which = [...at(path).keys()]) {
 
 function overview() {
   const { verdict, found, device, facts, runs, unplayed } = DATA;
-  const [kind, key] = verdict.ready ? ["good", "ready"] : device.package ? ["bad", "not_ready"] : ["warning", "draft"];
+  const [kind, key] = verdict.ready ? ["good", "ready"] : verdict.board_ready ? ["warning", "board_ready"] : device.package ? ["bad", "not_ready"] : ["warning", "draft"];
   const list = (severity, text) => {
     const which = [...found.keys()].filter((i) => found[i].severity === severity);
     return which.length > 0 && fold(`found-${severity}`, many(text, which.length, { n: num(`verdict.${text}`, "count") }), findings("found", which));
@@ -1005,7 +1005,7 @@ function gapsSection() {
   const item = (g, i) => {
     const path = `gaps.${i}`;
     const n = g.count != null && num(`${path}.count`, "count");
-    const what = g.gap === "stage" ? say("gap_stage", { stage: el("span", null, say(`stage_${g.stage}`)) }) : say(`gap_${g.gap}`);
+    const what = ["stage", "later"].includes(g.gap) ? say("gap_stage", { stage: el("span", null, say(`stage_${g.stage}`)) }) : say(`gap_${g.gap}`);
     const text = g.gap === "prices" ? (g.as_of ? say("gap_prices_do", { day: num(`${path}.as_of`, "day") }) : say("gap_prices_undated"))
       : many(g.attacked === false ? "gap_situations_only" : `gap_${g.gap}_do`, g.count, { n });
     return el("li", null, el("strong", null, what), el("p", null, text));

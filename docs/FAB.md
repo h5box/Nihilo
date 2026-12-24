@@ -26,8 +26,10 @@ build/fab/
   test/                 test plan, script for the operator, jig: .step and .stl, jig.md
 ```
 
-It is written completely or not at all. An error at any stage, a scenario that
-fails, an attack that is not tolerated: no package.
+An error at any stage, a scenario that fails, an attack that is not tolerated: no package.
+It is written as soon as the board has passed all of this. What is in `test/` and the share of mistakes that
+the test finds take longest, and the board does not depend on them: they are added when they are done, and
+until then the report, the page, `manifest.json` and `nihilo deploy` say what is lacking.
 
 ## Board files
 

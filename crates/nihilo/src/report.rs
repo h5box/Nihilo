@@ -22,7 +22,10 @@ pub fn short(d: &Design, r: &Results) -> String {
         let _ = writeln!(s, "          {l}");
     });
     s.push_str(&warmest(d, &r.physics));
-    s += &found_by_test(d, &r.coverage);
+    match &r.test {
+        Some(t) => s += &found_by_test(d, &t.coverage),
+        None => s += "test      not worked out yet\n",
+    }
     s + &size_and_cost(d, &r.cost, r.enclosure.is_some())
 }
 
@@ -382,24 +385,31 @@ fn cost(c: &CostReport, s: &mut String) {
 }
 
 fn test(d: &Design, r: &Results, s: &mut String) {
-    let steps = r.plan.steps.len();
-    let share = 100.0 * r.coverage.share();
+    let Some(t) = &r.test else {
+        s.push_str(
+            "\n## Production test\n\nNot worked out yet, and what it finds is not counted yet: this was written as soon as the board had passed \
+             everything. `nihilo fab` adds the test when it is run to its end.\n",
+        );
+        return;
+    };
+    let (steps, coverage) = (t.plan.steps.len(), &t.coverage);
+    let share = 100.0 * coverage.share();
     let _ = writeln!(
         s,
         "\n## Production test\n\n{steps} steps, {} contacts. The test finds {share:.0} % of {} mistakes of an assembly line.",
-        r.plan.probes.len(),
-        r.coverage.faults.len()
+        t.plan.probes.len(),
+        coverage.faults.len()
     );
-    if let Some(line) = unnoticed(d, &r.coverage) {
+    if let Some(line) = unnoticed(d, coverage) {
         let _ = writeln!(s, "\nWhole parts are among the rest: {line}.");
     }
-    let missed = r.coverage.faults.iter().enumerate().filter(|(_, (_, step))| step.is_none());
-    let (idle, passes): (Vec<_>, Vec<_>) = missed.partition(|(i, _)| r.coverage.harmless.contains(i));
+    let missed = coverage.faults.iter().enumerate().filter(|(_, (_, step))| step.is_none());
+    let (idle, passes): (Vec<_>, Vec<_>) = missed.partition(|(i, _)| coverage.harmless.contains(i));
     if !passes.is_empty() {
         s.push_str("\nA board with one of these passes:\n\n");
     }
     for (i, (f, _)) in passes {
-        let why = r.coverage.reasons.get(i).filter(|why| !why.is_empty()).map_or(String::new(), |why| format!(": {why}"));
+        let why = coverage.reasons.get(i).filter(|why| !why.is_empty()).map_or(String::new(), |why| format!(": {why}"));
         let _ = writeln!(s, "- {}{why}", fault(d, f));
     }
     if !idle.is_empty() {
@@ -419,6 +429,7 @@ pub fn fault(d: &Design, f: &Fault) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fab::Tested;
     use nihilo_lang::{Project, compile};
 
     /// A board that only carries a computer has none that could have run.
@@ -572,17 +583,19 @@ mod tests {
                 judged_seconds: 1.0,
                 passed_over: Vec::new(),
             },
-            plan: TestPlan::default(),
-            coverage: Coverage {
-                faults: vec![
-                    (Fault::Missing { part: part("mcu") }, Some(1)),
-                    (Fault::Open { pin }, None),
-                    (Fault::Bridge { a: pin, b: PinRef { pin: 1, ..pin } }, None),
-                ],
-                reasons: vec!["no text".into(), "every step reads the same".into(), "nothing is connected there".into()],
-                harmless: vec![2],
-            },
-            jig: Vec::new(),
+            test: Some(Tested {
+                plan: TestPlan::default(),
+                coverage: Coverage {
+                    faults: vec![
+                        (Fault::Missing { part: part("mcu") }, Some(1)),
+                        (Fault::Open { pin }, None),
+                        (Fault::Bridge { a: pin, b: PinRef { pin: 1, ..pin } }, None),
+                    ],
+                    reasons: vec!["no text".into(), "every step reads the same".into(), "nothing is connected there".into()],
+                    harmless: vec![2],
+                },
+                jig: Vec::new(),
+            }),
         }
     }
 

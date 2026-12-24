@@ -21,26 +21,34 @@ mod wires;
 mod words;
 
 use crate::Watch;
-use crate::crew::Clock;
+use crate::crew::{self, Clock};
 use bad::{Shop, cases};
 use bench::{Bench, Reading, Room, Stand};
 use draft::{Candidate, candidates};
 use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::Firmware;
+use std::time::Instant;
 
 pub use around::agrees;
 pub use limits::passes;
 pub use sheet::{Unfelt, serial_volts, sheet, to_people, tool, unfelt};
 
 /// Whether good boards start in the jig and take their firmware, in every state they may be in. Takes seconds, and
-/// without it there is no test.
-pub fn starts(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<(), Diags> {
+/// without it there is no test. Says how much work the test will be.
+pub fn starts(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<String, Diags> {
     w.say("a good board in the jig");
     let mut wires = wires::wires(d, l, f, &mut Vec::new());
     let good = Stand::new(p, d, wires.serial, f)?;
     wires::feed(d, &good, &mut wires, &mut Vec::new())?;
-    draft::hungriest(d, &good, &spread::factors(d), &wires, f, w).map(|_| ())
+    let factors = spread::factors(d);
+    let begun = Instant::now();
+    let tried = draft::states_tried(&factors).1.len();
+    draft::hungriest(d, &good, &factors, &wires, f, w)?;
+    let (good, bad) = (spread::runs(factors.len()), cases(d, &faults::faults(d, l)).len());
+    // The bad ones are tried to choose the steps, and again with the finished plan.
+    let time = crew::ahead(begun.elapsed(), tried, good + 2 * bad).map_or(String::new(), |t| format!(", roughly {t}"));
+    Ok(format!("{good} good boards and {bad} with a mistake each, those twice{time}"))
 }
 
 /// Works out the test of a finished board.

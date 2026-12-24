@@ -64,7 +64,16 @@ fn left(gone: Duration, done: usize, total: usize, crowd: usize) -> Option<Strin
         return None;
     }
     let begun = crowd.min(rest) as f64 / 2.0;
-    let seconds = gone.as_secs_f64() * (rest as f64 - begun) / (done as f64 + begun);
+    said(gone.as_secs_f64() * (rest as f64 - begun) / (done as f64 + begun))
+}
+
+/// What `jobs` will take if each is like one of the few that took `gone` together.
+pub fn ahead(gone: Duration, few: usize, jobs: usize) -> Option<String> {
+    let rounds = |n: usize| n.div_ceil(crowd(usize::MAX)) as f64;
+    said(gone.as_secs_f64() * rounds(jobs) / rounds(few.max(1)))
+}
+
+fn said(seconds: f64) -> Option<String> {
     match seconds {
         ..10.0 => None,
         ..90.0 => Some(format!("{:.0} s", (seconds / 10.0).round() * 10.0)),

@@ -226,10 +226,12 @@ fn five_of_the_example() {
     assert!(own.contains("No more than 2.5 mm may stand out there"), "{own}");
     // The module rests on its pin header, whose plastic is higher than that.
     assert!(!own.contains("stands 1.5 mm"), "{own}");
-    let with = Read::new(order_sheet_with(d, l, 5, &Beside { screw_mm: Some(10.0), jig: true }));
+    let with = Read::new(order_sheet_with(d, l, 5, &Beside { screw_mm: Some(10.0), jig: true, untested: false }));
     assert!(with.flat("What you buy and solder yourself").contains("M2.5 x 10 mm"));
     assert!(!with.flat("What nobody has verified").contains("length of the screws"));
     assert!(with.text.contains("`test/jig.md`") && !s.text.contains("jig.md"));
+    let early = order_sheet_with(d, l, 5, &Beside { untested: true, ..Beside::default() });
+    assert!(s.text.contains("test/test.py") && !early.contains("test/test.py") && early.contains("not worked out yet"), "{early}");
     assert!(own.contains("the lid turned over, what presses a button"), "{own}");
     assert_eq!(order_sheet(d, l, 5), s.text, "two runs differ");
 }
@@ -239,7 +241,7 @@ fn five_of_the_example() {
 fn screws_have_a_length() {
     let (d, l) = sentinel_board();
     let list = |screw_mm: Option<f64>| {
-        let files = nihilo_fab::factory_files_with(d, l, &Beside { screw_mm, jig: false });
+        let files = nihilo_fab::factory_files_with(d, l, &Beside { screw_mm, ..Beside::default() });
         String::from_utf8(files.into_iter().find(|(name, _)| name == "purchase.csv").unwrap().1).unwrap()
     };
     let known = list(Some(12.0));

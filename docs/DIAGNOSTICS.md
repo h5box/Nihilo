@@ -1235,6 +1235,11 @@ does not throw away what it has not made.
 one and some the new one. As a note it tells that a run made no package and that `build/fab`
 still holds an earlier one.
 
+`nihilo fab` writes the package as soon as the board has passed everything, and adds the test of
+finished boards when it is worked out, which can take longer than all the rest. Whoever interrupts it
+meanwhile has a package without `test/`: the board can be ordered, and the same command goes on
+where it was. `nihilo deploy` warns of it.
+
 ### M001 - The enclosure cannot be made as described
 
 The message names the place, the help says what to change and by how much. The reasons:
