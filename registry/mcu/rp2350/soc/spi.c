@@ -296,7 +296,7 @@ static void spi_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         break;
     case SSPDMACR:
         s->dma = put(s->dma, value, how) & 3;
-        return;
+        break;
     case SSPSR:
     case SSPRIS:
     case SSPMIS:

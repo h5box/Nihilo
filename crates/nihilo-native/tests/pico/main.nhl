@@ -89,7 +89,7 @@ scenario runs for 400ms {
     at 140ms set hand.volts 0V
     at 160ms set hand.volts 3.3V
     at 200ms send term "?"
-    expect term "2 presses, 1.500 V, -12.5625 C, memory ef4015, nobody, 0." from 200ms to 210ms
+    expect term "2 presses, 1.500 V, -12.5625 C, memory ef4015, crc cbf43926, nobody, 0." from 200ms to 212ms
     expect frequency LAMP 99.9Hz..100.1Hz from 100ms to 230ms
     expect frequency TONE 999Hz..1001Hz from 100ms to 230ms
     at 240ms send term "!"

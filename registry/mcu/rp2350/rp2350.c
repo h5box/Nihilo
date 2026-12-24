@@ -67,7 +67,7 @@ enum { IRQS = 52 };
     B(CORESIGHT, 0x40140000, FREE, absent, 0)                                                                          \
     B(GLITCH_DETECTOR, 0x40158000, FREE, absent, 0)                                                                    \
     B(TBMAN, 0x40160000, R_TBMAN, absent, 0)                                                                           \
-    B(DMA, 0x50000000, R_DMA, absent, 0)                                                                               \
+    B(DMA, 0x50000000, R_DMA, dma_kind, 0)                                                                             \
     B(USBCTRL_DPRAM, 0x50100000, R_USBCTRL, absent, 0)                                                                 \
     B(USBCTRL, 0x50110000, R_USBCTRL, usb_kind, 0)                                                                     \
     B(PIO0, 0x50200000, R_PIO0, absent, 0)                                                                             \
@@ -95,6 +95,7 @@ enum { IRQS = 52 };
 #include "soc/i2c.c"
 #include "soc/pwm.c"
 #include "soc/adc.c"
+#include "soc/dma.c"
 #include "soc/power.c"
 #include "soc/coprocessor.c"
 #include "soc/usb.c"
@@ -155,6 +156,8 @@ static void wait_time(chip *c, int what, nh_time when) {
 
 /* A part has a single wake-up, so the earliest of all is asked for. */
 static __attribute__((noinline)) void plan(nh_part *p, chip *c) {
+    if (c->dma.busy)
+        dma_look(c);
     c->replan = false;
     uint64_t cycle = NEVER;
     for (int i = 0; i < CLOCKED; i++)
@@ -336,7 +339,7 @@ uint32_t rp2350_read(nh_part *p, void *state, uint32_t addr, int bytes) {
         return value;
     }
     uint32_t value = bus_read(p, c, addr, bytes);
-    if (c->replan)
+    if (c->replan || c->dma.busy)
         plan(p, c);
     return value;
 }
@@ -350,7 +353,7 @@ void rp2350_write(nh_part *p, void *state, uint32_t addr, uint32_t value, int by
         return;
     }
     bus_write(p, c, addr, value, bytes);
-    if (c->replan)
+    if (c->replan || c->dma.busy)
         plan(p, c);
 }
 

@@ -236,8 +236,8 @@ never compared with a chip. The model has one of the two Cortex-M33, the RAM, th
 regulator for the core voltage with its coil and capacitors, brown-out, RUN, the ring oscillator, the crystal, both PLLs,
 the clocks with their limits and the frequency counter, the ticks, both timers, the watchdog, pins with their latches,
 overrides and interrupts, SIO without its interpolators, both UARTs, both units of SPI and of I2C as
-controllers, all slices of PWM and the converter. Everything
-else is refused with a message: the second core, PIO, DMA, USB (whose transceiver may be switched off), HSTX,
+controllers, all slices of PWM, the converter and DMA. Everything
+else is refused with a message: the second core, PIO, USB (whose transceiver may be switched off), HSTX,
 writing the flash, OTP, the random numbers, SHA-256, the coprocessor for redundancy, the RISC-V cores, the states of low
 power, and an image that the ROM would have to copy or that is not for the Arm cores. The ROM itself does not run: the model looks for the
 block that it looks for, says so when there is none, and starts the program after 3 ms. That time, the lock time
@@ -251,6 +251,9 @@ seven bits and all its edges on the wires; being a target, ten bits, the general
 How long SPI raises its select line between two words, and when I2C counts a bus as free, are estimates.
 The I2C of hal.h works the pins by software and leaves the units alone: they cannot send an address without data nor free a bus that a
 target holds. A program with the SDK of the maker reads a thermometer and the identity of a flash memory through the units.
+DMA has its sixteen channels with chains, rings, pacing timers and the sniffer, whose checksums are compared with published ones. It moves an item in
+each cycle and does not slow the core down; that the first one takes four cycles is an estimate, and those that wait for nothing
+arrive up to 32 at a time. Its memory protection unit and channels that are not secure are refused.
 Of the functions that the ROM offers two work, `bootrom_state_reset` and of `get_sys_info` the core and the way of the last
 start; the others are found and refused when they are called, those for the flash among them. What a call takes is an
 estimate.

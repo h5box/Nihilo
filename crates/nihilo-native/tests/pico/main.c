@@ -1,6 +1,7 @@
 /* What an example for the SDK looks like: it knows nothing of Nihilo. */
 #include "hardware/adc.h"
 #include "hardware/clocks.h"
+#include "hardware/dma.h"
 #include "hardware/i2c.h"
 #include "hardware/pwm.h"
 #include "hardware/spi.h"
@@ -37,14 +38,58 @@ static double temperature(void) {
     return (int16_t)(raw[0] << 8 | raw[1]) / 256.0;
 }
 
-/* The three bytes with which a flash memory says what it is */
+static volatile bool answered;
+static void received(void) {
+    dma_hw->ints0 = dma_hw->ints0;
+    answered = true;
+}
+
+/* The three bytes with which a flash memory says what it is; one channel asks, the other one takes the answer. */
 static unsigned memory(void) {
-    const uint8_t ask[4] = {0x9f};
-    uint8_t got[4];
+    static const uint8_t ask[4] = {0x9f};
+    static uint8_t got[4];
+    static int in = -1, out;
+    if (in < 0) {
+        in = dma_claim_unused_channel(true);
+        out = dma_claim_unused_channel(true);
+        dma_channel_set_irq0_enabled(in, true);
+        irq_set_exclusive_handler(DMA_IRQ_0, received);
+        irq_set_enabled(DMA_IRQ_0, true);
+    }
+    dma_channel_config to = dma_channel_get_default_config(out), from = dma_channel_get_default_config(in);
+    channel_config_set_transfer_data_size(&to, DMA_SIZE_8);
+    channel_config_set_transfer_data_size(&from, DMA_SIZE_8);
+    channel_config_set_dreq(&to, spi_get_dreq(spi1, true));
+    channel_config_set_dreq(&from, spi_get_dreq(spi1, false));
+    channel_config_set_read_increment(&from, false);
+    channel_config_set_write_increment(&from, true);
+    dma_channel_configure(out, &to, &spi_get_hw(spi1)->dr, ask, 4, false);
+    dma_channel_configure(in, &from, got, &spi_get_hw(spi1)->dr, 4, false);
+    answered = false;
     gpio_put(MEMORY, false);
-    spi_write_read_blocking(spi1, ask, got, 4);
+    dma_start_channel_mask(1u << in | 1u << out);
+    while (!answered)
+        tight_loop_contents();
     gpio_put(MEMORY, true);
     return (unsigned)got[1] << 16 | (unsigned)got[2] << 8 | got[3];
+}
+
+/* The CRC-32 of Ethernet, by the hardware */
+static unsigned checksum(const char *text, uint length) {
+    static char copy[16];
+    int channel = dma_claim_unused_channel(true);
+    dma_channel_config how = dma_channel_get_default_config(channel);
+    channel_config_set_transfer_data_size(&how, DMA_SIZE_8);
+    channel_config_set_write_increment(&how, true);
+    channel_config_set_sniff_enable(&how, true);
+    dma_sniffer_enable(channel, DMA_SNIFF_CTRL_CALC_VALUE_CRC32R, true);
+    dma_sniffer_set_output_reverse_enabled(true);
+    dma_sniffer_set_output_invert_enabled(true);
+    dma_sniffer_set_data_accumulator(~0u);
+    dma_channel_configure(channel, &how, copy, text, length, true);
+    dma_channel_wait_for_finish_blocking(channel);
+    dma_channel_unclaim(channel);
+    return dma_sniffer_get_data_accumulator();
 }
 
 int main(void) {
@@ -80,8 +125,9 @@ int main(void) {
     for (;;) {
         int got = getchar_timeout_us(0);
         if (got == '?')
-            printf("%d presses, %.3f V, %.4f C, memory %06x, %s, %.6f s\n", presses, adc_read() * (3.3 / 4096),
-                   temperature(), memory(), nobody ? "nobody" : "somebody", time_us_64() / 1e6);
+            printf("%d presses, %.3f V, %.4f C, memory %06x, crc %08x, %s, %.6f s\n", presses,
+                   adc_read() * (3.3 / 4096), temperature(), memory(), checksum("123456789", 9),
+                   nobody ? "nobody" : "somebody", time_us_64() / 1e6);
         else if (got == '!')
             watchdog_reboot(0, 0, 10);
         sleep_ms(1);

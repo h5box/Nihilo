@@ -117,7 +117,7 @@ enum { BLOCK_LIST(BLOCK_NUMBER) BLOCKS };
     W(PWM4, pwm_due, 4)                                                                                                \
     W(PWM5, pwm_due, 5)                                                                                                \
     W(PWM6, pwm_due, 6) W(PWM7, pwm_due, 7) W(PWM8, pwm_due, 8) W(PWM9, pwm_due, 9) W(PWM10, pwm_due, 10)              \
-        W(PWM11, pwm_due, 11) W(I2C0, i2c_due, 0) W(I2C1, i2c_due, 1)
+        W(PWM11, pwm_due, 11) W(I2C0, i2c_due, 0) W(I2C1, i2c_due, 1) W(DMA, dma_due, 0)
 #define TIMED_LIST(W)                                                                                                  \
     W(START, start_due, 0)                                                                                             \
     W(REGULATOR, regulator_due, 0)                                                                                     \
@@ -235,6 +235,25 @@ typedef struct adc {
     uint32_t part;                  /* of the pacing timer, 1/256 */
 } adc;
 
+enum { CHANNELS = 16 };
+typedef struct channel {
+    uint32_t from, to, count; /* count: what TRANS_COUNT was last set to */
+    uint32_t ctrl, errors;    /* CTRL without its flags, and those of errors */
+    uint32_t left;
+    uint64_t ticks; /* of its pacing timer that have been counted */
+    uint8_t mode, credits;
+} channel;
+/* Who asks for a transfer, DS table 1254 */
+enum {
+    DREQ_SPI0_TX = 24,
+    DREQ_UART0_TX = 28,
+    DREQ_PWM_WRAP0 = 32,
+    DREQ_I2C0_TX = 44,
+    DREQ_ADC = 48,
+    DREQ_TIMER0 = 59,
+    DREQ_ALWAYS = 63,
+};
+
 /* The coprocessor for doubles, see coprocessor.c */
 typedef struct unpacked {
     uint64_t mantissa; /* Q62 */
@@ -351,6 +370,15 @@ struct chip {
         uint32_t raw, inte[2], intf[2];
     } pwm;
     adc adc;
+    struct {
+        channel channel[CHANNELS];
+        uint32_t busy, raw, inte[4], intf[4], locked; /* a bit for each channel */
+        uint32_t pace[4], sniff, sum;
+        uint64_t paced_since[4]; /* the cycle in which a timer was set */
+        uint64_t until;          /* the cycle in which the last item was through */
+        uint8_t now, bunch;      /* the channel at work, and how many items it moves together */
+        uint8_t last;            /* the one that has written last */
+    } dma;
     uint32_t usb_sie; /* SIE_CTRL of USB, whose other registers are missing */
     doubler doubler[2];
 };
@@ -406,5 +434,16 @@ static wire i2c_out(const chip *c, int n, int signal);
 static void i2c_in(nh_part *p, chip *c, int n);
 static wire pwm_out(const chip *c, int signal);
 static void pwm_in(nh_part *p, chip *c, int slice);
+
+/* rp2350.c: the bus, and which block lies at an address, or -1 */
+static uint32_t bus_read(nh_part *p, void *state, uint32_t addr, int bytes);
+static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, int bytes);
+static int block_at(uint32_t addr);
+static uint32_t lanes(int bytes); /* a mask of so many bytes */
+
+/* dma.c */
+static bool dma_waits_for(const chip *c, uint32_t request); /* some channel does */
+static void dma_pulse(chip *c, uint32_t request);           /* it has happened once more */
+static void dma_look(chip *c);                              /* something may have to be moved */
 
 #endif

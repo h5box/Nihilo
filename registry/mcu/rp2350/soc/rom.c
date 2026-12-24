@@ -14,8 +14,6 @@ enum { ROM_TABLE = 0x3000, ROM_LOOKUP = 0x4000, ROM_FUNCTIONS = 0x4010 };
 /* DS 5.4.1 and boot/bootrom_constants.h of the SDK: whose functions are asked for */
 enum { FOR_ARM_SECURE = 4, FOR_ARM_OTHER = 16, FOR_DATA = 64 };
 
-static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, int bytes);
-
 static uint32_t rom_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
     static const uint32_t start[] = {ROM_MAGIC, ROM_TABLE | (ROM_LOOKUP | 1) << 16};
     if (addr >= 0x10 && addr + (uint32_t)bytes <= 0x18)

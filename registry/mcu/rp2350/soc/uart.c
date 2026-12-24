@@ -1,7 +1,7 @@
 /* uart.c - UART0 and UART1, the PL011 by Arm (DS 12.1).
  *
  * A character is a message, so the receiver learns of it when its stop bits are over, half a bit later than
- * on the chip. Left out and refused: DMA, IrDA, the loop inside and breaks that it sends. */
+ * on the chip. Left out and refused: IrDA, the loop inside and breaks that it sends. */
 
 enum {
     UARTDR = 0x00,
@@ -406,9 +406,9 @@ static void uart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value,
     case UARTICR:
         u->raw &= ~value;
         break;
-    case UARTDMACR: /* only asks; who answers is refused */
+    case UARTDMACR:
         u->dma = put(u->dma, value, how) & 7;
-        return;
+        break;
     case UARTILPR:
         refuse(p, "IrDA (UARTILPR)");
         return;
