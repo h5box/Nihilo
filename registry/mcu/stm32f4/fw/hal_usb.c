@@ -477,7 +477,7 @@ int hal_usb_write(hal_usb port, const void *data, size_t n) {
     const uint8_t *bytes = data;
     uint32_t since = hal_micros(), fetched = to_host.tail;
     for (size_t i = 0; i < n;) {
-        if (to_host.head - to_host.tail < sizeof to_host.bytes) {
+        if (open && to_host.head - to_host.tail < sizeof to_host.bytes) {
             to_host.bytes[to_host.head % sizeof to_host.bytes] = bytes[i++];
             io_barrier(); /* the byte before the count that tells of it */
             to_host.head++;

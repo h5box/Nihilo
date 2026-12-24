@@ -155,6 +155,17 @@ static bool fetch(nh_time late) {
     return true;
 }
 
+/* Without a computer nothing is taken: 20 ms, and then at once, as if it did not fetch. */
+static void before_a_computer(void) {
+    program_start();
+    hal_usb_init(port);
+    nh_time from = bench_now(b);
+    CHECK(hal_usb_puts(port, "nobody") == HAL_ETIMEOUT);
+    CHECK_NEAR((double)(bench_now(b) - from), 20e9, 1e9);
+    from = bench_now(b);
+    CHECK(hal_usb_puts(port, "nobody") == HAL_ETIMEOUT && bench_now(b) - from < 10 * NH_US);
+}
+
 /* The computer agrees at every moment of the interrupt that the next text wakes. */
 static void says_each_byte_once(void) {
     plug();
@@ -235,6 +246,7 @@ static void sends_and_receives(void) {
 
 int main(void) {
     RUN(tells_who_it_is);
+    RUN(before_a_computer);
     RUN(says_each_byte_once);
     RUN(sends_and_receives);
     return verdict();
