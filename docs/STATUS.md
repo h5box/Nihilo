@@ -55,10 +55,15 @@ DTR and RTS. One device at a time.
 
 ## Machines
 
-Machines are read and checked. `nihilo check` takes them, and their scenarios are read with every name and unit
-looked up. The simulator runs the devices of a machine with their firmware, the cables between them and the bodies that
-their motors move, so far only for programs (`nihilo_native::Stand`) and not for `nihilo sim`. All other commands work on one of
-its devices.
+Machines are read, checked and packed, and their scenarios are read with every name and unit looked up. The simulator
+runs the devices of a machine with their firmware, the cables between them and the bodies that their motors move, so
+far only for programs (`nihilo_native::Stand`) and not for `nihilo sim`.
+
+`nihilo motion` writes the bodies for other programs; what a motor can do without getting too hot is
+not in them. `nihilo fab` packs what the devices need and what joins them. It makes no drawings of
+links, does not price links, cables and the plugs at their ends, and firmware with macros of its own
+is compiled, not simulated: `order.md` says so to whoever orders. `sim`, `view`, `redteam` and
+`evolve` work on one of its devices.
 
 Two and six boards with an STM32G431 each, firmware of their own and one pair of RS-485 have been tried, with a motor and a
 joint behind each but the first, and two on CAN, whose counters of errors follow ISO 11898-1 when a wire is cut or
@@ -78,8 +83,8 @@ the parts on a shaft say about where they are.
 
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; how full a
 bus is, its rate and the length of its line; how warm a wire gets; tracks and contacts on the way of
-a supply; whether bodies hit each other. The mass of a unit is that of a point. Closed chains and a
-base that moves cannot be said.
+a supply, and parts in its ground; whether bodies hit each other. The mass of a unit is that of a
+point. Closed chains and a base that moves cannot be said.
 
 ## What the source cannot say
 
