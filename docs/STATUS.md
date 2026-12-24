@@ -396,10 +396,11 @@ and across the magnets. An encoder that keeps saying the same valid angle looks 
 Of the gear, damping and moments of inertia are estimates; its stiffness is the same at every load, and nothing wears.
 
 The example of such a joint in the repository of Nihilo does not compile yet. The registry lacks its
-buck converter and its shunts of 2 mohm, the encoder has no shaft that a motor could turn, and the STM32G431 lacks the
-functions `bridge`, `spi` and `can`. With stand-ins for these the firmware runs on the simulated chip, calibrates
-itself, holds torque at stall with 5, 10 and 20 A, does in seven attacks what its scenarios say and still knows its
-calibration after a loss of the supply; that is a trial and no test repeats it. A short in the cable that several joints share
+buck converter and its shunts of 2 mohm, and the STM32G431 lacks the functions `bridge`, `spi` and `can`. With a
+stand-in for the converter and with the work that is under way for the rest, the firmware runs on the simulated chip,
+holds torque at stall with 5, 10 and 20 A, does in seven attacks what its scenarios say and still knows its
+calibration after a loss of the supply; earlier it has also calibrated itself there. That is a trial and no test
+repeats it. A short in the cable that several joints share
 is not covered: the capacitors of each feed it, and what the input switch does to such a current is not known. The
 source asks for a round board, which the compiler cannot lay out yet. The line of the emergency stop is a single
 one: it takes the gates away without firmware, but nothing watches whether the chip behind it still works.

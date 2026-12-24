@@ -75,6 +75,11 @@ device Foc {
     u.SPC -- sw: Shunt -- GND
     u.SNC -- GND
 
+    m: Mj5208
+    m.U -- u.SHA
+    m.V -- u.SHB
+    m.W -- u.SHC
+
     harness {
         bench: BenchSupply
         bench.P -- VBUS
@@ -106,11 +111,7 @@ device Foc {
         ground: Short
         ground.A -- u.SHB
         ground.B -- GND
-        m: Mj5208
-        m.U -- u.SHA
-        m.V -- u.SHB
-        m.W -- u.SHC
-        m.SHAFT -- c.SHAFT
+        c.SHAFT -- m.SHAFT
         b: Brake
         b.SHAFT -- m.SHAFT
         b.GND -- GND

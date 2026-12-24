@@ -54,6 +54,7 @@ typedef struct {
     double i[3], angle, speed, bus, bus_seen, warm[3], housing;
     double late[AGES];
     unsigned at;
+    bool rests; /* the firmware calls joint_rest() after its duties */
     joint_drive next, now;
     double torque; /* of the magnets, motor side */
     double highest_bus, highest_amps, hottest;

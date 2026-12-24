@@ -80,6 +80,7 @@ tests! {
     braking_does_not_drive_the_supply_up "braking"
     a_weak_supply_does_not_collapse "weak-supply"
     silence_has_the_reaction_that_was_chosen "silence"
+    what_can_wait_changes_nothing "rest"
     a_fast_motor_brakes_without_too_much_current "fast-brake"
     a_short_of_the_motor_does_not_pump_the_supply_up "brake-pumps-nothing"
     a_stop_from_full_speed_stays_below_the_limit "full-stop"

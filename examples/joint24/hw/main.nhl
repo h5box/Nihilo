@@ -89,10 +89,10 @@ device Joint24 {
     pass.S -- let_in.SRC
     pass.G -- let_in.GATE
     pass.D -- VBUS
-    // While the supply falls away, that capacitor holds the gates up where they were: 20.6 V above their sources,
-    // where they bear 20. The pump can feed the 60 uA that flow through it for good.
-    let_in.GATE -- hold: Zener(12V) -- let_in.SRC
     let_in.GATE -- rslow: Res(1k) -- cslow: Cap(22nF, volts: 50V) -- GND
+    // While the supply falls away, that capacitor would hold the gates up where they were: 20.6 V above their
+    // sources, where they bear 20. The pump can feed the 60 uA that flow here for good.
+    cslow.A -- hold: Zener(12V) -- let_in.SRC
 
     // What a braking motor gives back lifts the supply where nothing takes it. The firmware stops giving at 27 V;
     // this is for the case that it does not.

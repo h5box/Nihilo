@@ -217,6 +217,9 @@ void bench_step(bench *b, joint *j) {
     joint_sense in;
     bench_sense(b, &in);
     joint_step(j, &in, &b->next);
+    if (b->rests) {
+        joint_rest(j);
+    }
     bench_turn(b);
 }
 

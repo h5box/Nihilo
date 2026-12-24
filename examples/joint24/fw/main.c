@@ -58,9 +58,9 @@ static const joint_config CONFIG = {
     .winding_k_w = 0.5f,
     .winding_s = 20,
     .copper_ohms = 0.047f,
-    /* The encoder makes up for its own delay. The angle is that of the period before, taken 8 us after its
-     * currents: read_encoder(). */
-    .encoder_age_s = 42e-6f,
+    /* The encoder makes up for its own delay. The angle is that of the period before, taken by
+     * read_encoder() 28 us after its currents. */
+    .encoder_age_s = 22e-6f,
     .encoder_hertz = 300,
     .ratio = 15,
     .torque_max = 8,
@@ -97,26 +97,27 @@ static bool whole(uint16_t frame) {
     return !(frame & FRAME_ERROR) && !(__builtin_popcount(frame) & 1);
 }
 
-/* A period has two frames. The first, always at the same moment, makes the chip take its angle and brings
- * the state that was asked for before. The second brings that angle, and it is sent when the bridge has
- * its orders: a period in which everything is long has no time to wait for it. So the next one uses it.
- * A wire that is cut reads as ones because of its pull-up, one on ground as zeros: the state then has the
- * bit for an error, or lacks the one for being ready. */
+/* Two frames, when the bridge has its orders: a period in which everything is long has no time to wait for
+ * them before. The first makes the chip take its angle and brings the state that was asked for in the period
+ * before; the second brings that angle, and the next period uses both. A wire that is cut reads as ones
+ * because of its pull-up, one on ground as zeros: the state then has the bit for an error, or lacks the one
+ * for being ready. */
 static struct {
-    uint16_t asked, angle;
+    uint32_t turn;
+    uint16_t asked;
+    bool fine;
 } encoder;
 
-static bool read_encoder(uint32_t *turn) {
+/* From here to the end of period() the code stands in RAM, as that of the joint: no wait states. */
+#pragma clang section text = ".ramcode"
+static void read_encoder(void) {
     uint16_t state = hal_spi_exchange16(BOARD_ENC, BOARD_ENC_CS, READ_ANGLE);
     bool fine = encoder.asked == READ_DIAGNOSE && whole(state) && (state & OFFSETS_READY) &&
                 !(state & (FIELD_WEAK | CORDIC_OVERFLOW));
     encoder.asked = encoder.asked == READ_DIAGNOSE && !whole(state) ? READ_ERRORS : READ_DIAGNOSE;
-    *turn = (uint32_t)(encoder.angle & 0x3fffu) << 18;
-    return fine && whole(encoder.angle);
-}
-
-static void fetch_angle(void) {
-    encoder.angle = hal_spi_exchange16(BOARD_ENC, BOARD_ENC_CS, encoder.asked);
+    uint16_t angle = hal_spi_exchange16(BOARD_ENC, BOARD_ENC_CS, encoder.asked);
+    encoder.turn = (uint32_t)(angle & 0x3fffu) << 18;
+    encoder.fine = fine && whole(angle);
 }
 
 /* ------------------------------------------------- between main() and period() */
@@ -180,6 +181,8 @@ static void period(void *context, const hal_motor_sample *now) {
         .bus = (float)now->input[0] / 65535.0f * BUS_FULL,
         .tripped = tripped,
         .asleep = rest > 0,
+        .encoder_ok = encoder.fine,
+        .encoder = encoder.turn,
     };
     if (rest > 0) {
         rest--;
@@ -188,7 +191,6 @@ static void period(void *context, const hal_motor_sample *now) {
     for (int i = 0; i < 3; i++) {
         in.amps[i] = ((float)now->current[i] / 65535.0f - 0.5f) * AMPS_FULL;
     }
-    in.encoder_ok = read_encoder(&in.encoder);
     board_code += ((float)now->input[1] / 65535.0f - board_code) / 256.0f;
     motor_code += ((float)now->input[2] / 65535.0f - motor_code) / 256.0f;
 
@@ -200,10 +202,12 @@ static void period(void *context, const hal_motor_sample *now) {
         on = out.on;
         hal_motor_on(BOARD_DRIVE, on);
     }
-    fetch_angle();
+    read_encoder();
+    joint_rest(&the_joint);
     run_errand();
     __atomic_store_n(&periods, periods + 1, __ATOMIC_RELEASE);
 }
+#pragma clang section text = ""
 
 /* --------------------------------------------------------------------- main */
 

@@ -630,6 +630,31 @@ static void test_silence(void) {
     silence_with(JOINT_COAST, 1);
 }
 
+/* What waits until the duties are written changes nothing but the moment of its faults. */
+static void test_rest(void) {
+    double at[2], amps[2], angle[2], warm[2];
+    for (int rests = 0; rests < 2; rests++) {
+        start(false);
+        B.rests = rests;
+        B.load_torque = 1;
+        wake();
+        place(0.3, 60, 1.5);
+        bench_run(&B, &J, 1);
+        amps[rests] = J.amps.q;
+        angle[rests] = B.angle;
+        warm[rests] = J.warm[0];
+        while (J.state == JOINT_RUNNING && B.seconds < 5) {
+            bench_step(&B, &J);
+        }
+        at[rests] = B.seconds * B.hertz;
+        IS("fault", J.fault, JOINT_SILENCE);
+    }
+    IS("current", amps[0] == amps[1] && amps[0] != 0, true);
+    IS("angle", angle[0] == angle[1], true);
+    IS("heat", warm[0] == warm[1] && warm[0] > 0, true);
+    BETWEEN("periods earlier", at[0] - at[1], -0.01, 1.01);
+}
+
 /* The short of a fast motor would carry flux * w / sqrt(R^2 + (w L)^2) = 80 A. */
 static void test_fast_brake(void) {
     start(false);
@@ -914,6 +939,7 @@ int main(int count, char **names) {
         {"braking", test_braking},
         {"weak-supply", test_weak_supply},
         {"silence", test_silence},
+        {"rest", test_rest},
         {"fast-brake", test_fast_brake},
         {"brake-pumps-nothing", test_brake_pumps_nothing},
         {"full-stop", test_full_stop},

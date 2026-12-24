@@ -1,5 +1,11 @@
 #include "joint.h"
 
+/* All of it runs in every period. Behind a flash with wait states the core would spend half of the period waiting:
+ * these functions stand in RAM where the linker script knows `.ramcode`. */
+#if defined(__clang__) && defined(__arm__)
+#pragma clang section text = ".ramcode"
+#endif
+
 #define COPPER 0.00393f /* 1/K, of the resistance of copper at 20 C */
 
 /* For so many periods the angle may be missing or wrong. The rotor goes on as before. */
@@ -235,8 +241,8 @@ static bool astray(joint *j) {
     float w = j->rotor.speed * (float)j->motor.poles;
     float induced = w * j->flux;
     foc_dq stray = {
-        j->volts.d - j->motor.ohms * j->amps.d + w * j->motor.henries * j->amps.q,
-        j->volts.q - j->motor.ohms * j->amps.q - w * j->motor.henries * j->amps.d - induced,
+        j->stood.d - j->motor.ohms * j->amps.d + w * j->motor.henries * j->amps.q,
+        j->stood.q - j->motor.ohms * j->amps.q - w * j->motor.henries * j->amps.d - induced,
     };
     float part = j->period / 0.002f;
     j->stray.d += part * (stray.d - j->stray.d);
@@ -535,9 +541,27 @@ static void react(joint *j, const float phases[3], foc_ab amps, joint_drive *out
     }
 }
 
+void joint_rest(joint *j) {
+    if (!j->owes) {
+        return;
+    }
+    j->owes = false;
+    heat(j, j->phases);
+    if (j->state != JOINT_RUNNING) {
+        return;
+    }
+    if (astray(j)) {
+        fail(j, JOINT_ANGLE);
+    } else if (j->config.patience_s > 0 && ++j->silence > periods(j, j->config.patience_s)) {
+        fail(j, JOINT_SILENCE);
+    }
+}
+
 void joint_step(joint *j, const joint_sense *in, joint_drive *out) {
     const joint_config *c = &j->config;
     *out = (joint_drive){0};
+    joint_rest(j);
+    j->stood = j->volts;
 
     /* At full power the capacitors move by a volt in a period or two, so there is little time to smooth. */
     j->bus = j->bus > 0 ? j->bus + j->period / (j->period + 0.00002f) * (in->bus - j->bus) : in->bus;
@@ -578,13 +602,15 @@ void joint_step(joint *j, const joint_sense *in, joint_drive *out) {
             }
         }
     }
-    float phases[3];
+    float *phases = j->phases;
     for (int i = 0; i < 3; i++) {
         phases[i] = in->amps[i] - j->zero[i];
     }
+    j->owes = true;
     foc_ab amps = foc_clarke(phases[0], phases[1], phases[2]);
-    j->amps = foc_park(amps, foc_sincos(electrical(j, c->encoder_age_s)));
-    heat(j, phases);
+    if (j->state != JOINT_RUNNING) { /* there regulate() does it */
+        j->amps = foc_park(amps, foc_sincos(electrical(j, c->encoder_age_s)));
+    }
 
     if (in->tripped) {
         j->cut = true;
@@ -620,10 +646,6 @@ void joint_step(joint *j, const joint_sense *in, joint_drive *out) {
     if (j->state == JOINT_RUNNING) {
         if (!j->seen) {
             fail(j, JOINT_ENCODER);
-        } else if (astray(j)) {
-            fail(j, JOINT_ANGLE);
-        } else if (c->patience_s > 0 && ++j->silence > periods(j, c->patience_s)) {
-            fail(j, JOINT_SILENCE);
         }
     } else if (j->state == JOINT_FAULT && !j->seen && j->fault != JOINT_ENCODER && reaction(j) != JOINT_COAST) {
         /* Now it is this one that decides what is still possible. */

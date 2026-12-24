@@ -11,8 +11,8 @@ on the computer that tests it.
 | `gear/reducer` | gears between two shafts: a printed cycloidal gear 15:1 with the efficiency, stiffness and backlash that were measured on one |
 
 The firmware of a board calls it in two places. The interrupt that comes when the three currents
-have been converted fills a `joint_sense`, calls `joint_step()` and writes duties and enable of the
-`joint_drive`. The main loop brings temperatures and commands: `joint_temperatures()`,
+have been converted fills a `joint_sense`, calls `joint_step()`, writes duties and enable of the
+`joint_drive` and then calls `joint_rest()`, which does what can wait. The main loop brings temperatures and commands: `joint_temperatures()`,
 `joint_order()`, `joint_reference()`, `joint_calibrate()`, `joint_clear()`.
 
 ## What it expects of a board
@@ -169,10 +169,14 @@ board stands now, with a calibration given over the bus, a brake that feels 0.01
 | plug pulled at 240 rad/s of the motor, then a stop | supply below 34 V | 30.6 V |
 
 The same control, built for a Cortex-M4F and run by QEMU, comes to the same bits over some hundred
-thousand periods. A period takes 1440 instructions, 1800 at most. `hal_motor.h` leaves 4250 cycles at 170 MHz and
-20 kHz, of which the converter, the way into the interrupt and one frame of the encoder take about 1600: a period in which
-everything is long comes close to the end. Duties that come late count one period later, which makes the current
-overshoot and nothing worse.
+thousand periods. A period takes 1440 instructions, 1800 at most. `hal_motor.h` leaves 25 us at 20 kHz from the middle
+of a period until the duties have to be written. On the simulated STM32G431 at 170 MHz the firmware of `examples/joint24` begins
+6.6 us behind the middle, has written them after 22.2 us and reads the encoder afterwards; interrupts keep the core busy for
+30 us of each 50. That holds with the code of the loop in RAM: from the flash of this chip, with its wait states and 1 KiB
+of cache, the interrupt took 48 us, the main loop starved and the joint took its hub for silent. So `foc.c` and `joint.c` ask for
+the section `.ramcode` when clang builds them for an Arm core, some 11 KiB together with the interrupt of the example; for
+another compiler or chip that is up to whoever uses them. Duties that come late count one period later: the current then
+overshoots.
 
 ## The board
 

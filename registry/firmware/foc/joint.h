@@ -2,7 +2,7 @@
  * PWM period, with everything that keeps motor, board and supply alive. Portable C; what
  * touches the chip stands in the firmware that calls it:
  *
- *     period():  read the shunts and the encoder, joint_step(), write duties and enable
+ *     period():  read the shunts and the encoder, joint_step(), write duties and enable, joint_rest()
  *     main():    voltages, temperatures and commands from the bus into joint_*()
  *
  * joint_step() belongs into the interrupt of the converter. Everything else writes state that
@@ -151,9 +151,11 @@ typedef struct {
     float flux;            /* of the magnets through one phase, Vs */
     foc_tuning tuning;
     foc_loop loop;
-    foc_dq volts; /* since the last joint_step() */
-    bool cut;     /* nothing may switch any more */
-    bool pumps;   /* the short of the motor has been too much once */
+    foc_dq volts, stood; /* since the last joint_step(), and before it */
+    float phases[3];     /* A, of this period */
+    bool owes;           /* joint_rest() */
+    bool cut;            /* nothing may switch any more */
+    bool pumps;          /* the short of the motor has been too much once */
     float zero[3];
     float warm[3]; /* phases above the housing, K */
     float housing; /* above the air, K */
@@ -188,6 +190,9 @@ bool joint_sane(const joint_config *c);
 /* `motor` from an earlier calibration, or 0. The configuration has to be sane. */
 void joint_init(joint *j, const joint_config *config, const joint_calibration *motor);
 void joint_step(joint *j, const joint_sense *in, joint_drive *out);
+/* What can wait until the duties are written: heat, whether the angle fits, how long nobody has spoken. Call it
+ * after them; otherwise the next joint_step() does it first, and its duties come later. */
+void joint_rest(joint *j);
 /* Refused in a fault, during calibration, without calibration, and with a position (kp above
  * 0) before joint_reference(). JOINT_COMMAND_OFF is always taken and ends a calibration. */
 bool joint_order(joint *j, const joint_command *c);
