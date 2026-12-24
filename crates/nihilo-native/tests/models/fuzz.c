@@ -182,7 +182,7 @@ static void act(twins *t) {
         e = some_transfer();
     else if (what < 50)
         return wiggle(t);
-    else if (what < 60 && STIMULI)
+    else if (what < 60 && STIMULI > 0)
         e = some_setting();
     else if (what < 65)
         e = some_voltage();
