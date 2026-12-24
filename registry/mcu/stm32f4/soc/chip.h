@@ -55,6 +55,7 @@ enum { SIG_CH1, SIG_CH2, SIG_CH3, SIG_CH4, SIG_CH1N, SIG_CH2N, SIG_CH3N, SIG_ETR
 enum { SIG_TX, SIG_RX, SIG_CTS, SIG_RTS };
 enum { SIG_SCK, SIG_MISO, SIG_MOSI, SIG_NSS };
 enum { SIG_SCL, SIG_SDA, SIG_SMBA };
+enum { SIG_DP, SIG_DM, SIG_ID };
 /* Debuggers are not modelled, but their pins are set up after a reset. */
 enum { SIG_JTMS_SWDIO, SIG_JTCK_SWCLK, SIG_JTDI, SIG_JTDO_SWO, SIG_JTRST };
 
@@ -103,7 +104,7 @@ enum {
     W(UART4_TX, usart_send_due, 3) W(UART5_TX, usart_send_due, 4) W(USART6_TX, usart_send_due, 5) \
     W(USART1_RX, usart_receive_due, 0) W(USART2_RX, usart_receive_due, 1) W(USART3_RX, usart_receive_due, 2) \
     W(UART4_RX, usart_receive_due, 3) W(UART5_RX, usart_receive_due, 4) W(USART6_RX, usart_receive_due, 5) \
-    W(CAN1, can_due, 0) W(CAN2, can_due, 1)
+    W(CAN1, can_due, 0) W(CAN2, can_due, 1) W(USB_RESET, usb_reset_due, 0) W(USB_QUIET, usb_quiet_due, 0)
 /* clang-format on */
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum { CLOCKED_LIST(WAIT_NUMBER) CLOCKED, BEFORE_TIMED = CLOCKED - 1, TIMED_LIST(WAIT_NUMBER) WAITS };
@@ -250,8 +251,46 @@ typedef struct can_filters {
     uint32_t fmr, fm, fs, ffa, fa, bank[CAN_BANKS][2];
 } can_filters;
 
+/* OTG_FS as a device: four endpoints each way, and RAM for all FIFOs */
+enum { USB_ENDS = 4, USB_WORDS = 320 };
+typedef struct usb_end {
+    uint32_t ctl, flags; /* DxEPCTL without what acts at once, and DxEPINT without TXFE */
+    uint32_t left;       /* XFRSIZ: what the program still has to put into the FIFO, or to fetch */
+    uint32_t unsent;     /* what the host has not acknowledged */
+    uint16_t count;      /* PKTCNT */
+    uint16_t part;       /* bytes of a packet that is not complete in the FIFO */
+    uint8_t packets;     /* complete ones there */
+    uint8_t setups;      /* STUPCNT */
+} usb_end;
+typedef struct usb_fifo {
+    uint16_t first, filled; /* words */
+} usb_fifo;
+typedef struct usb {
+    uint32_t gotgint, gahbcfg, gusbcfg, gintsts, gintmsk, gccfg, cid; /* of gintsts what software clears */
+    uint32_t dcfg, dctl, diepmsk, doepmsk, daintmsk, diepempmsk, pcgcctl;
+    uint32_t size[1 + USB_ENDS]; /* registers with the places of the FIFOs: receiving, then each endpoint's */
+    usb_fifo fifo[1 + USB_ENDS];
+    uint32_t ram[USB_WORDS];
+    usb_end in[USB_ENDS], out[USB_ENDS];
+    uint32_t frame;
+    uint16_t unread;              /* words of the packet that GRXSTSP told of */
+    uint8_t flushed;              /* TXFNUM in GRSTCTL */
+    uint8_t token, endpoint;      /* the last token, if it was for this device */
+    uint8_t answered;             /* the IN endpoint, from 1 on, that waits for its acknowledge */
+    bool setup_open;              /* the end of the SETUP stage has not been told */
+    bool control_in, control_out; /* the data of the control transfer go to the host; or from it, so far */
+    bool controls;                /* a control transfer from the host is under way: DAD does not count yet */
+    uint8_t address;
+    bool nak_told;           /* the program has read that the global OUT NAK counts */
+    bool supplied, attached; /* VBUS is there; the pull-up is on */
+    bool low, resets;        /* both wires are low, and have been for long enough */
+    bool quiet, suspended;   /* nothing heard for 3 ms, and for 6 ms */
+    bool hurried;            /* complained about TRDT */
+    bool calls;              /* its interrupt */
+} usb;
+
 /* Numbers of the ports for messages, see talk.c */
-enum { TALK_SPI = USARTS, TALK_CAN = TALK_SPI + SPIS, TALKS = TALK_CAN + CANS };
+enum { TALK_SPI = USARTS, TALK_CAN = TALK_SPI + SPIS, TALK_USB = TALK_CAN + CANS, TALKS };
 
 struct chip {
     nh_cortex core; /* has to be first */
@@ -303,6 +342,7 @@ struct chip {
     spi spi[SPIS];
     bxcan can[CANS];
     can_filters filters; /* of both */
+    usb usb;
     timer tim[TIMERS];
     struct {
         uint32_t isr[2][2];                    /* LISR and HISR of each controller */
@@ -377,5 +417,9 @@ static void adc_hears(nh_part *p, chip *c, int timer, int what, uint32_t edges);
 static uint32_t adc_listens(const chip *c, int timer);
 static void adc_line(nh_part *p, chip *c, int line);
 static void adc_moved(nh_part *p, chip *c, int request);
+
+/* usb.c: PA9, where VBUS may be, has another level. */
+static bool usb_listens(const chip *c);
+static void usb_wires(nh_part *p, chip *c);
 
 #endif

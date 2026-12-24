@@ -12,6 +12,7 @@ typedef void handler(void);
     H(CAN1_SCE_IRQHandler, 22)                                                                                         \
     H(CAN2_RX0_IRQHandler, 64)                                                                                         \
     H(CAN2_SCE_IRQHandler, 66)                                                                                         \
+    H(OTG_FS_IRQHandler, 67)                                                                                           \
     H(TIM7_IRQHandler, 55)                                                                                             \
     H(USART1_IRQHandler, 37)                                                                                           \
     H(USART2_IRQHandler, 38)                                                                                           \
@@ -103,11 +104,14 @@ void io_give_up(void) {
     exit(1);
 }
 
+static bool called(void) {
+    return entered() != running;
+}
+
 void program_runs_to(nh_time t) {
     /* Time goes on during a handler, so the end is looked at again after each. */
     while (bench_now(b) < t) {
-        nh_time step = bench_now(b) + cycles(ACCESS);
-        run_to(step < t ? step : t);
+        run_until(called, t - bench_now(b));
         serve();
     }
 }

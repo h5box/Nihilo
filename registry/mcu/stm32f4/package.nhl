@@ -12,6 +12,10 @@ part Stm32f405rg {
     // The crystal at PH0 and PH1, which the source connects itself with its two capacitors: 4 to 26 MHz.
     // Without one the clock comes from the oscillator inside, which is up to 4 % off.
     param hse frequency 0Hz
+    // What a computer knows the device by, with `usbfs`. These numbers are for trials only
+    // (https://pid.codes/1209/0001/): whoever sells a device needs numbers of their own.
+    param usb-vendor number 4617
+    param usb-product number 1
 
     // Tables 11, 12, 48 and 49. 5 V are only allowed while the chip has its supply: without one a pin stands
     // 4 V. The output resistance is what the greatest loss at 8 mA comes to.
@@ -126,6 +130,9 @@ part Stm32f405rg {
         map CAN1 { tx PA12 PB9; rx PA11 PB8 }
         map CAN2 { tx PB13 PB6; rx PB12 PB5 }
     }
+    function usbfs dp dm {
+        map OTG_FS { dp PA12; dm PA11 }
+    }
     function pwm out {
         map TIM1 channel 1 { out PA8 }
         map TIM1 channel 1 { out PB13 PA7; attr complementary 1 }
@@ -223,6 +230,9 @@ part Stm32f405rg {
 
     rating { theta-ja 46C/W; junction -40C..105C; ambient -40C..85C; esd-hbm 2kV }
 
+    // Table 58; OTG_FS switches it on.
+    model { switch usb-pull VDD_19 PA12 ron 1.8kohm roff 10M }
+
     // Tables 34 (from -10 to 85 C) and 35
     stimulus clock-error 0% -4%..4% bench -1%..1% "deviation of the internal oscillator"
     stimulus slow-clock 32kHz 17kHz..47kHz bench 17kHz..47kHz "low-speed oscillator, which clocks the watchdog"
@@ -236,7 +246,7 @@ part Stm32f405rg {
         ram 128KiB at 0x20000000
         // RM0090 table 3. The 64 KiB of CCM RAM at 0x10000000 are no place for code and belong to the model.
         window 1024KiB at 0x0 of 0x08000000
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_spi.c" "fw/hal_can.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
         linker-script "fw/f405xg.ld"
         include "fw"
         cflags "-Os" "-DSTM32F405"

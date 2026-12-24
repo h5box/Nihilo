@@ -177,12 +177,16 @@ that asks registers, both memories, floating point and nested interrupts says th
 boards with this chip that QEMU plays; QEMU knows neither clocks nor pins. The model has the supply and its reset,
 NRST, BOOT0, the clock tree with its limits and wait states, pins with their interrupts, bit banding, CCM RAM,
 the six serial ports, all fourteen timers, both DMA controllers, the three converters with regular and injected
-groups, SPI as a controller and both CAN controllers with their filters. Everything else is refused with a message:
-I2C, USB, the DAC, the watchdogs, writing flash and the loader of the maker. SPI has two data lines and no CRC, and
+groups, SPI as a controller, both CAN controllers with their filters and OTG_FS as a device. Everything else is refused with a message:
+I2C, OTG_HS, the DAC, the watchdogs, writing flash and the loader of the maker. SPI has two data lines and no CRC, and
 its frame arrives with the last edge of the clock. Of CAN it leaves out the time triggered mode with its time stamps
 and a lost arbitration (ALST); a node that sleeps is woken by the end of a frame, not by its first bit, and since
 nobody tells what was wrong with a frame, the code of the last error is the likeliest one. Where CAN2 begins to count
-its filters the manual does not say; the model says at its own first bank. Of the serial ports it leaves out LIN, IrDA, smart
+its filters the manual does not say; the model says at its own first bank. USB has only
+met our own `world/computer`, which stands for Linux with a serial port, never another host. OTG_FS leaves out the host,
+isochronous endpoints, the change of roles, waking the computer, the way out of stop mode by EXTI, and the current of
+its transceiver; VBUS counts from the level that a digital input takes for high. Its driver needs a crystal and stays
+silent without one, and its numbers 1209:0001 are for trials only. Of the serial ports it leaves out LIN, IrDA, smart
 cards, the synchronous mode and mute mode; of the timers DMA bursts, clearing an output by ETR, TIMx_OR and the
 trigger TRC; of DMA the flow control by a peripheral; of the converters those that work together (MULTI) and with it
 their common data register. A transfer of DMA takes five cycles, which is an estimate, and does not slow the core down. A

@@ -42,6 +42,11 @@
  * Of the usual rates all from 10 kbit/s to 1 Mbit/s but 800. Each bus has 14 filters for identifiers of either
  * length and room for 3 frames to be sent and HAL_CAN_BUFFER received ones to be fetched.
  *
+ * USB (hal_usb.h): needs a crystal, `hse`; without one the port stays silent and hal_usb_connected() is false.
+ * hal_usb_init() takes 25 ms. 512 bytes wait in each direction. The computer knows the device by the name of the
+ * source, by the number that each chip has, and by `usb-vendor` and `usb-product`: the numbers that stand there
+ * already are for trials only, whoever sells a device needs their own (https://pid.codes, or usb.org).
+ *
  * Without drivers so far: I2C and the watchdog. A program that calls their functions is not linked.
  */
 #ifndef HAL_MCU_H
@@ -59,6 +64,7 @@
 #define HAL_HAS_TIMER
 #define HAL_HAS_SPI
 #define HAL_HAS_CAN
+#define HAL_HAS_USB
 
 /* The port, 0 for A, times 16 plus the number of the pin. PA13 and PA14 are for the debugger. */
 typedef uint8_t hal_pin;
@@ -136,6 +142,10 @@ typedef struct {
     uint8_t unit;
 } hal_can;
 
+typedef struct {
+    hal_signal dp, dm;
+} hal_usb;
+
 #define HAL_PIN(pin) ((hal_pin)HAL_##pin)
 #define HAL_UART(tx, rx, unit) ((hal_uart){HAL_SIGNAL(tx, unit##_TX), HAL_SIGNAL(rx, unit##_RX), HAL_##unit})
 /* The name of the timer is joined here and not one macro deeper: a program may have a macro of that name. */
@@ -161,5 +171,6 @@ typedef struct {
 #define HAL_SPI(sck, mosi, miso, unit)                                                                                 \
     ((hal_spi){HAL_SIGNAL(sck, unit##_SCK), HAL_SIGNAL(mosi, unit##_MOSI), HAL_SIGNAL(miso, unit##_MISO), HAL_##unit})
 #define HAL_CAN(tx, rx, unit) ((hal_can){HAL_SIGNAL(tx, unit##_TX), HAL_SIGNAL(rx, unit##_RX), HAL_##unit})
+#define HAL_USBFS(dp, dm, unit) ((hal_usb){HAL_SIGNAL(dp, unit##_DP), HAL_SIGNAL(dm, unit##_DM)})
 
 #endif

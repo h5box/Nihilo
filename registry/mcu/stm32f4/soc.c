@@ -18,6 +18,7 @@
 #include "soc/adc.c"
 #include "soc/spi.c"
 #include "soc/can.c"
+#include "soc/usb.c"
 /* clang-format on */
 
 static void refuse(nh_part *p, const char *what) {
@@ -386,8 +387,10 @@ static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
         usart_heard(p, c, talk, m);
     else if (talk < TALK_CAN)
         spi_heard(p, c, talk - TALK_SPI, m);
-    else
+    else if (talk < TALK_USB)
         can_heard(p, c, talk - TALK_CAN, m);
+    else
+        usb_heard(p, c, m);
     settle(p, c);
 }
 
@@ -397,7 +400,7 @@ static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) 
     int talk = port - NH_CHIP_PORT;
     if (talk < TALK_SPI)
         usart_sent(p, c, talk, m);
-    else if (talk >= TALK_CAN)
+    else if (talk >= TALK_CAN && talk < TALK_USB)
         can_sent(p, c, talk - TALK_CAN, m, good);
     settle(p, c);
 }

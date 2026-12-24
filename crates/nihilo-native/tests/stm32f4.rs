@@ -2,8 +2,10 @@
 //! play the firmware; rig.h there says how they work. They need no translator. Those that are
 //! called `hal..` run the drivers of the package on this computer, see program.h.
 
-use nihilo_native::HEADERS;
+mod fake;
+
 use nihilo_native::cc::{Cc, HOST_FLAGS, Key};
+use nihilo_native::{HEADERS, RunOptions, run_scenario};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{LazyLock, OnceLock};
@@ -104,4 +106,22 @@ macro_rules! model {
         }
     };
 }
-model!(stm32f405 F405: adc can clock dma hal hal_buses hal_motor pins spi timer usart);
+model!(stm32f405 F405: adc can clock dma hal hal_buses hal_motor hal_usb pins spi timer usart usb);
+
+/// The second device beside the package; the first is played with those of all packages.
+#[test]
+fn a_computer_finds_a_serial_port() {
+    let from = Path::new(ROOT).join("registry/mcu/stm32f4/test/usb");
+    let mut p = fake::project(&std::fs::read_to_string(from.join("main.nhl")).unwrap());
+    p.root = fake::own_file("stm32f4-usb");
+    std::fs::create_dir_all(&p.root).unwrap();
+    std::fs::copy(from.join("main.c"), p.root.join("main.c")).unwrap();
+    p.manifest.device.firmware = vec!["main.c".into()];
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+    assert_eq!(d.scenarios.len(), 6);
+    for sc in &d.scenarios {
+        let report = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        assert!(report.passed, "{}: {:#?} {:#?}", sc.name, report.checks, fake::log(&report.nodes[0]));
+    }
+}
