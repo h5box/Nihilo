@@ -1,0 +1,198 @@
+// What the datasheets promise of the parts of logic/gate, in a circuit. Delays and the current of
+// inputs that are half high: bench/.
+use passive
+use logic/gate
+use world/bench-supply
+
+device GateTest {
+    net V3V3 3.3V
+    net V5 5V
+    net GND ground
+    net A                       // 3.3 V logic from outside
+    net B
+    net A5                      // 5 V logic
+    net B5
+    net NOT_A
+    net NOT_SLOW
+    net BOTH
+    net SLOW
+    net LIFTED
+    net HELD
+
+    inv: Inverter
+    inv.VCC -- V3V3
+    inv.GND -- GND
+    inv.A -- A
+    inv.Y -- NOT_A -- t1: TestPoint
+
+    // Behind 10 k and 100 nF a normal gate would chatter.
+    A -- rs: Res(10k) -- SLOW -- cs: Cap(100nF) -- GND
+    sch: SchmittInverter
+    sch.VCC -- V3V3
+    sch.GND -- GND
+    sch.A -- SLOW
+    sch.Y -- NOT_SLOW -- t2: TestPoint
+
+    and: And2
+    and.VCC -- V3V3
+    and.GND -- GND
+    and.A -- A
+    and.B -- B
+    and.Y -- BOTH -- t3: TestPoint
+
+    // 3.3 V in, 5 V out; let go when B is high.
+    lift: Buffer125
+    lift.VCC -- V5
+    lift.GND -- GND
+    lift.A -- A
+    lift.OE -- B
+    lift.Y -- LIFTED -- rl: Res(10k) -- GND
+
+    // A serial port on one wire: DIR high sends TX, DIR low listens.
+    net DIR
+    net TX
+    net RX
+    net WIRE
+    half: DualBuffer241
+    half.VCC -- V3V3
+    half.GND -- GND
+    half."1OE" -- DIR
+    half."2OE" -- DIR
+    half."2A" -- TX
+    half."2Y" -- WIRE
+    half."1A" -- WIRE
+    half."1Y" -- RX
+    WIRE -- rw: Res(10k) -- V3V3
+    RX -- rr: Res(10k) -- V3V3
+
+    quad: QuadBuffer125
+    quad.VCC -- V5
+    quad.GND -- GND
+    quad."1OE" -- GND
+    quad."1A" -- A
+    quad."1Y" -- quad."2A"
+    quad."2OE" -- GND
+    quad."2Y" -- quad."3A"
+    quad."3OE" -- GND
+    quad."3Y" -- quad."4A"
+    quad."4OE" -- B
+    quad."4Y" -- HELD -- rh: Res(10k) -- V5
+
+    net SIX
+    hex: HexInverter
+    hex.VCC -- V5
+    hex.GND -- GND
+    hex."1A" -- A5
+    hex."1Y" -- hex."2A"
+    hex."2Y" -- hex."3A"
+    hex."3Y" -- hex."4A"
+    hex."4Y" -- hex."5A"
+    hex."5Y" -- hex."6A"
+    hex."6Y" -- SIX -- t4: TestPoint
+
+    // The oscillator that everybody builds from one Schmitt inverter.
+    net OSC
+    net RAMP
+    osc: HexSchmittInverter
+    osc.VCC -- V5
+    osc.GND -- GND
+    osc."1A" -- RAMP -- co: Cap(10nF) -- GND
+    osc."1Y" -- OSC -- ro: Res(10k) -- RAMP
+    osc."2A" -- OSC
+    osc."2Y" -- osc."3A"
+    osc."3Y" -- osc."4A"
+    osc."4Y" -- osc."5A"
+    osc."5Y" -- osc."6A"
+    osc."6Y" -- t5: TestPoint
+
+    net ALL
+    ands: QuadAnd2
+    ands.VCC -- V5
+    ands.GND -- GND
+    ands."1A" -- A5
+    ands."1B" -- B5
+    ands."1Y" -- ands."2A"
+    ands."2B" -- V5
+    ands."2Y" -- ands."3A"
+    ands."3B" -- V5
+    ands."3Y" -- ands."4A"
+    ands."4B" -- V5
+    ands."4Y" -- ALL -- t6: TestPoint
+
+    harness {
+        v3: BenchSupply
+        v3.P -- V3V3
+        v3.N -- GND
+        v5: BenchSupply
+        v5.P -- V5
+        v5.N -- GND
+        a: BenchSupply
+        a.P -- A
+        a.N -- GND
+        b: BenchSupply
+        b.P -- B
+        b.N -- GND
+        a5: BenchSupply
+        a5.P -- A5
+        a5.N -- GND
+        b5: BenchSupply
+        b5.P -- B5
+        b5.N -- GND
+        dir: BenchSupply
+        dir.P -- DIR
+        dir.N -- GND
+        tx: BenchSupply
+        tx.P -- TX
+        tx.N -- GND
+    }
+}
+
+scenario all-rows for 8ms {
+    at 0s { set v3.volts 3.3V; set a.volts 0V; set b.volts 0V; set a5.volts 0V; set b5.volts 0V; set dir.volts 0V; set tx.volts 0V }
+    at 2ms { set a.volts 3.3V; set a5.volts 5V }
+    at 4ms { set b.volts 3.3V; set b5.volts 5V }
+    at 6ms { set a.volts 0V; set a5.volts 0V }
+    expect volts NOT_A 3.29V.. from 0.1ms to 2ms
+    expect volts NOT_A ..0.01V from 2.1ms to 6ms
+    expect volts BOTH ..0.01V from 0.1ms to 4ms
+    expect volts BOTH 3.29V.. from 4.1ms to 6ms
+    expect volts BOTH ..0.01V from 6.1ms
+    expect volts LIFTED ..0.01V from 0.1ms to 2ms
+    expect volts LIFTED 4.9V.. from 2.1ms to 4ms          // 5 V from 3.3 V
+    expect volts LIFTED ..0.01V from 4.1ms                // B holds it off
+    expect volts HELD ..0.05V from 0.1ms to 2ms
+    expect volts HELD 4.9V.. from 2.1ms
+    expect volts SIX ..0.01V from 0.1ms to 2ms            // six inversions
+    expect volts SIX 4.9V.. from 2.1ms to 6ms
+    expect volts ALL ..0.01V from 0.1ms to 4ms
+    expect volts ALL 4.9V.. from 4.1ms to 6ms
+    expect volts ALL ..0.01V from 6.1ms
+}
+
+// The slow edge takes 1 ms per time constant: upper threshold at most 1.87 V of 3 V, lower one at
+// least 0.84 V, so 0.87 and 1.37 time constants at the most.
+scenario one-edge-from-a-slow-input for 20ms {
+    at 0s { set v3.volts 3V; set a.volts 0V; set b.volts 0V; set a5.volts 0V; set b5.volts 0V; set dir.volts 0V; set tx.volts 0V }
+    at 5ms set a.volts 3V
+    at 12ms set a.volts 0V
+    expect volts NOT_SLOW 2.9V.. from 1ms to 5ms
+    expect volts NOT_SLOW ..0.1V from 6.2ms to 12ms
+    expect volts NOT_SLOW 2.9V.. from 13.6ms
+}
+
+// Up at 3.525 V, down at 0.975 V in the simulation: ln(4.025 / 1.475) + ln(3.525 / 0.975) of 0.1 ms, 4.37 kHz.
+scenario oscillator for 20ms {
+    at 0s { set v3.volts 3.3V; set a.volts 0V; set b.volts 0V; set a5.volts 0V; set b5.volts 0V; set dir.volts 0V; set tx.volts 0V }
+    expect frequency OSC 4.3kHz..4.4kHz from 5ms
+}
+
+scenario one-wire-bus for 4ms {
+    at 0s { set v3.volts 3.3V; set a.volts 0V; set b.volts 0V; set a5.volts 0V; set b5.volts 0V; set dir.volts 0V; set tx.volts 0V }
+    at 2ms set dir.volts 3.3V
+    at 3ms set dir.volts 0V
+    expect volts WIRE 3.2V.. from 0.1ms to 2ms            // TX is low, and nobody hears it
+    expect volts RX 3.2V.. from 0.1ms to 2ms
+    expect volts WIRE ..0.05V from 2.01ms to 3ms
+    expect volts RX 3.2V.. from 2.01ms to 3ms             // it does not hear itself
+    expect volts WIRE 3.2V.. from 3.01ms
+}

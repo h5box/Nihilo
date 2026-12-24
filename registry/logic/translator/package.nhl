@@ -1,0 +1,237 @@
+package "1.0.0"
+brief "Signals between two supplies: with a direction pin, for open drains, for outputs"
+use passive
+
+// Which one? A direction that is known: Translator1T45, Translator8T245. Open drains such as I2C:
+// Txs0102, Txs0108e. Outputs in both directions, 4 kohm weak in between: Txb0104.
+//
+// Levels are lines inside what the datasheets guarantee at any supply. For LVC 0.7 and 0.22 times the
+// supply. The outputs of LVC have their highest guaranteed VOL divided by its current, 0.55 V at 24 mA.
+// Pads: the drawings DBV0006A, DCU0008A, PW0014A, PW0020A and PW0024A of TI, "example board layout",
+// and Nexperia's SOT163-1 on the common land pattern of SO-20.
+
+part Transceiver245 {
+    class logic
+    brief "74HC245, 8 lines in both directions, one supply of 2 V to 6 V, SO-20"
+    param family text hc
+    catalog "transceiver-245.csv"
+    cell in { supply VCC; vih 0.675 0.15V; vil 0.325 -0.15V; over-supply 0.5V; clamp-max 20mA; capacitance 3.5pF; leakage 1uA; required }
+    // 0.15 V at 6 mA is typical.
+    cell port { supply VCC; vih 0.675 0.15V; vil 0.325 -0.15V; over-supply 0.5V; clamp-max 20mA; capacitance 10pF; leakage 5uA; drive 25ohm; max 7.8mA }
+    pin 1 DIR input cell in
+    pin 2 A0 bidir cell port
+    pin 3 A1 bidir cell port
+    pin 4 A2 bidir cell port
+    pin 5 A3 bidir cell port
+    pin 6 A4 bidir cell port
+    pin 7 A5 bidir cell port
+    pin 8 A6 bidir cell port
+    pin 9 A7 bidir cell port
+    pin 10 GND ground
+    pin 11 B7 bidir cell port
+    pin 12 B6 bidir cell port
+    pin 13 B5 bidir cell port
+    pin 14 B4 bidir cell port
+    pin 15 B3 bidir cell port
+    pin 16 B2 bidir cell port
+    pin 17 B1 bidir cell port
+    pin 18 B0 bidir cell port
+    pin 19 OE input cell in
+    pin 20 VCC power-in operating 2V..6V absolute -0.5V..7V
+    need decoupling VCC 100nF within 5mm
+    rating { theta-ja 81C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    behavior "transceiver.c" { symbol transceiver_model; supply VCC on 1.5V off 1.3V }
+    source { cpl 270deg alike }
+    footprint "SOIC-20W" {
+        dual 20 pitch 1.27mm span 9.3mm pad 2mm x 0.6mm
+        pin1 -5.8mm 6.3mm
+    }
+    body 7.5mm x 12.8mm x 2.65mm color "#202020"
+}
+
+part Translator1T45 {
+    class logic
+    brief "SN74LVC1T45, one line, DIR says from which side, 1.65 V to 5.5 V each, SOT-23-6"
+    param family text lvc
+    catalog "translator-1t45.csv"
+    cell in { supply VCCA; vih 0.7; vil 0.22; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 4pF; leakage 2uA; required }
+    cell a { supply VCCA; vih 0.7; vil 0.22; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 6pF; leakage 2uA; drive 23ohm; max 24mA }
+    cell b { supply VCCB; vih 0.7; vil 0.22; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 6pF; leakage 2uA; drive 23ohm; max 24mA }
+    pin 1 VCCA power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 2 GND ground
+    pin 3 A bidir cell a
+    pin 4 B bidir cell b
+    pin 5 DIR input cell in
+    pin 6 VCCB power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    need decoupling VCCA 100nF within 5mm
+    need decoupling VCCB 100nF within 5mm
+    rating { theta-ja 215.1C/W; junction ..150C; ambient -40C..85C; esd-hbm 2kV }
+    behavior "transceiver.c" { symbol transceiver_model; supply VCCA on 1.5V off 1.3V }
+    source { cpl 180deg alike }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm
+        pin1 -2.1mm 1.5mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}
+
+part Translator8T245 {
+    class logic
+    brief "SN74LVC8T245, 8 lines, DIR says from which side, 1.65 V to 5.5 V each, TSSOP-24"
+    param family text lvc
+    catalog "translator-8t245.csv"
+    cell in { supply VCCA; vih 0.7; vil 0.22; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 4pF; leakage 2uA; required }
+    cell a { supply VCCA; vih 0.7; vil 0.22; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 10pF; leakage 2uA; drive 23ohm; max 24mA }
+    cell b { supply VCCB; vih 0.7; vil 0.22; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 10pF; leakage 2uA; drive 23ohm; max 24mA }
+    pin 1 VCCA power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 2 DIR input cell in
+    pin 3 A1 bidir cell a
+    pin 4 A2 bidir cell a
+    pin 5 A3 bidir cell a
+    pin 6 A4 bidir cell a
+    pin 7 A5 bidir cell a
+    pin 8 A6 bidir cell a
+    pin 9 A7 bidir cell a
+    pin 10 A8 bidir cell a
+    pin 11 12 13 GND ground
+    pin 14 B8 bidir cell b
+    pin 15 B7 bidir cell b
+    pin 16 B6 bidir cell b
+    pin 17 B5 bidir cell b
+    pin 18 B4 bidir cell b
+    pin 19 B3 bidir cell b
+    pin 20 B2 bidir cell b
+    pin 21 B1 bidir cell b
+    pin 22 OE input cell in
+    pin 23 24 VCCB power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    need decoupling VCCA 100nF within 5mm
+    need decoupling VCCB 100nF within 5mm
+    rating { theta-ja 100.6C/W; junction ..150C; ambient -40C..85C; esd-hbm 4kV }
+    behavior "transceiver.c" { symbol transceiver_model; supply VCCA on 1.5V off 1.3V }
+    source { cpl 270deg alike }
+    footprint "TSSOP-24" {
+        dual 24 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm
+        pin1 -3.2mm 4.2mm
+    }
+    body 4.4mm x 7.8mm x 1.2mm color "#202020"
+}
+
+// Inputs of the TXS are guaranteed to be high only within 0.4 V of the supply: a line that a divider or
+// a light holds below that does not get through. The guaranteed low, 0.15 V, is what the other side
+// needs to stay below its 0.4 V, and not where the input switches; no document says where that is.
+// 0.2 times the supply is an estimate, above what the part itself lets stand on a low line.
+part Txs0102 {
+    class logic
+    brief "TXS0102, 2 lines for open drains, 1.65 V to 3.6 V and 2.3 V to 5.5 V, VSSOP-8"
+    param family text txs
+    catalog "txs0102.csv"
+    cell oe { supply VCCA; vih 0.65; vil 0.35; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 3pF; leakage 2uA; required }
+    cell a { supply VCCA; vih 1 -0.4V; vil 0.2; absolute -0.5V..4.6V; clamp-max 50mA; capacitance 6pF; leakage 2uA; drive 60ohm; pull 10kohm; max 50mA }
+    cell b { supply VCCB; vih 1 -0.4V; vil 0.2; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 7.5pF; leakage 2uA; drive 60ohm; pull 10kohm; max 50mA }
+    pin 1 B2 bidir cell b
+    pin 2 GND ground
+    pin 3 VCCA power-in operating 1.65V..3.6V absolute -0.5V..4.6V
+    pin 4 A2 bidir cell a
+    pin 5 A1 bidir cell a
+    pin 6 OE input cell oe
+    pin 7 VCCB power-in operating 2.3V..5.5V absolute -0.5V..6.5V
+    pin 8 B1 bidir cell b
+    need decoupling VCCA 100nF within 5mm
+    need decoupling VCCB 100nF within 5mm
+    model {
+        switch pass1 A1 B1 ron 250ohm roff 100Mohm
+        switch pass2 A2 B2 ron 250ohm roff 100Mohm
+    }
+    rating { theta-ja 239.8C/W; junction ..150C; ambient -40C..85C; esd-hbm 2.5kV }
+    behavior "pass_gate.c" { symbol pass_gate; supply VCCA on 1.5V off 1.3V }
+    source { cpl 270deg alike }
+    // Not the wider DGK that is sold as VSSOP-8 as well.
+    footprint "VSSOP-8-DCU" {
+        dual 8 pitch 0.5mm span 3.1mm pad 0.85mm x 0.3mm
+        pin1 -2mm 1.2mm
+    }
+    body 2.3mm x 2mm x 0.9mm color "#202020"
+}
+
+part Txs0108e {
+    class logic
+    brief "TXS0108E, 8 lines for open drains and outputs, 1.4 V to 3.6 V and 1.65 V to 5.5 V, TSSOP-20"
+    param family text txs
+    catalog "txs0108e.csv"
+    cell oe { supply VCCA; vih 0.65; vil 0.35; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 3pF; leakage 2uA; required }
+    cell a { supply VCCA; vih 1 -0.4V; vil 0.2; absolute -0.5V..4.6V; clamp-max 50mA; capacitance 7pF; leakage 2uA; drive 60ohm; pull 4kohm; max 50mA }
+    cell b { supply VCCB; vih 1 -0.4V; vil 0.2; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 6pF; leakage 2uA; drive 60ohm; pull 4kohm; max 50mA }
+    pin 1 A1 bidir cell a
+    pin 2 VCCA power-in operating 1.4V..3.6V absolute -0.5V..4.6V
+    pin 3 A2 bidir cell a
+    pin 4 A3 bidir cell a
+    pin 5 A4 bidir cell a
+    pin 6 A5 bidir cell a
+    pin 7 A6 bidir cell a
+    pin 8 A7 bidir cell a
+    pin 9 A8 bidir cell a
+    pin 10 OE input cell oe
+    pin 11 GND ground
+    pin 12 B8 bidir cell b
+    pin 13 B7 bidir cell b
+    pin 14 B6 bidir cell b
+    pin 15 B5 bidir cell b
+    pin 16 B4 bidir cell b
+    pin 17 B3 bidir cell b
+    pin 18 B2 bidir cell b
+    pin 19 VCCB power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 20 B1 bidir cell b
+    need decoupling VCCA 100nF within 5mm
+    need decoupling VCCB 100nF within 5mm
+    model {
+        switch pass1 A1 B1 ron 400ohm roff 100Mohm
+        switch pass2 A2 B2 ron 400ohm roff 100Mohm
+        switch pass3 A3 B3 ron 400ohm roff 100Mohm
+        switch pass4 A4 B4 ron 400ohm roff 100Mohm
+        switch pass5 A5 B5 ron 400ohm roff 100Mohm
+        switch pass6 A6 B6 ron 400ohm roff 100Mohm
+        switch pass7 A7 B7 ron 400ohm roff 100Mohm
+        switch pass8 A8 B8 ron 400ohm roff 100Mohm
+    }
+    rating { theta-ja 88.9C/W; junction ..150C; ambient -40C..85C; esd-hbm 2kV }
+    behavior "pass_gate.c" { symbol pass_gate; supply VCCA on 1.3V off 1.1V }
+    source { cpl 270deg alike }
+    footprint "TSSOP-20" {
+        dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm
+        pin1 -3.2mm 3.55mm
+    }
+    body 4.4mm x 6.5mm x 1.2mm color "#202020"
+}
+
+part Txb0104 {
+    class logic
+    brief "TXB0104, 4 lines between outputs, 1.2 V to 3.6 V and 1.65 V to 5.5 V, not for open drains, TSSOP-14"
+    param family text txb
+    catalog "txb0104.csv"
+    cell oe { supply VCCA; vih 0.65; vil 0.35; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 3pF; leakage 2uA; required }
+    cell a { supply VCCA; vih 0.65; vil 0.35; absolute -0.5V..4.6V; clamp-max 50mA; capacitance 6pF; leakage 2uA; drive 50ohm; pull 4kohm; max 50mA }
+    cell b { supply VCCB; vih 0.65; vil 0.35; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 14pF; leakage 2uA; drive 50ohm; pull 4kohm; max 50mA }
+    pin 1 VCCA power-in operating 1.2V..3.6V absolute -0.5V..4.6V
+    pin 2 A1 bidir cell a
+    pin 3 A2 bidir cell a
+    pin 4 A3 bidir cell a
+    pin 5 A4 bidir cell a
+    pin 6 9 NC no-connect
+    pin 7 GND ground
+    pin 8 OE input cell oe
+    pin 10 B4 bidir cell b
+    pin 11 B3 bidir cell b
+    pin 12 B2 bidir cell b
+    pin 13 B1 bidir cell b
+    pin 14 VCCB power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    need decoupling VCCA 100nF within 5mm
+    need decoupling VCCB 100nF within 5mm
+    rating { theta-ja 121C/W; junction ..150C; ambient -40C..85C; esd-hbm 2.5kV }
+    behavior "weak_buffer.c" { symbol weak_buffer; supply VCCA on 1.1V off 0.9V }
+    source { cpl 270deg alike }
+    footprint "TSSOP-14" {
+        dual 14 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm
+        pin1 -3.2mm 2.8mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}
