@@ -137,4 +137,17 @@ jobs:
         with:
           path: ~/.cargo/registry
           key: cargo-${{ hashFiles('Cargo.lock') }}
-      - run: ${{ matrix.run }}
+      # The log keeps everything, the page what is worth reading: not what passing tests say.
+      - name: Tests
+        shell: bash
+        run: |
+          (${{ matrix.run }}) 2>&1 | tee tests.log |
+            awk '/^successes:$/ { quiet = 1 } /^(failures:$|test result:)/ { quiet = 0 } !quiet { print; fflush() }'
+      # A test that lacks its referee says so and passes. Where everything is tested nobody may.
+      - name: No test went without its referee
+        if: ${{ !cancelled() && matrix.part != 'what it touched' }}
+        shell: bash
+        run: |
+          if grep -aE '^skipped: |(is|are) not installed' tests.log | sort | uniq -c; then
+            echo "::warning::${{ matrix.part }}: tests went without what they compare with"
+          fi

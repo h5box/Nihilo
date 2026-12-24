@@ -27,6 +27,8 @@ CHAIN = ["chain", "operator"]
 PACKAGES = "packages"
 
 TEST = "cargo test --locked --no-fail-fast"
+# What a test that passes has said: ci.yml looks whether it had what it compares with.
+SAY = " -- --show-output"
 
 
 def crates():
@@ -43,8 +45,8 @@ def named(some):
     return " ".join(f"-p nihilo-{c}" for c in some)
 
 
-def of_program(tests):
-    return f"{TEST} -p nihilo " + " ".join(f"--test {t}" for t in tests)
+def of_program(tests, more=""):
+    return f"{TEST} -p nihilo{more} " + " ".join(f"--test {t}" for t in tests) + SAY
 
 
 def everything():
@@ -52,11 +54,11 @@ def everything():
     placed = {c for part in PARTS.values() for c in part}
     parts = {k: list(v) for k, v in PARTS.items()}
     parts["case and bodies"] += [c for c in known if c not in placed]
-    include = [{"part": name, "run": f"{TEST} {named(members)}"} for name, members in parts.items()]
+    include = [{"part": name, "run": f"{TEST} {named(members)}{SAY}"} for name, members in parts.items()]
     chain = [t for t in programs() if t in CHAIN]
     rest = [t for t in programs() if t not in CHAIN and t != PACKAGES]
     include.append({"part": "whole chain", "run": of_program(chain)})
-    include.append({"part": "program", "run": both([of_program(rest) + " --lib --bins", f"{TEST} -p nihilo --doc"])})
+    include.append({"part": "program", "run": both([of_program(rest, " --lib --bins"), f"{TEST} -p nihilo --doc{SAY}"])})
     if PACKAGES in programs():
         include.append({"part": "packages", "run": of_program([PACKAGES])})
     return include
@@ -85,15 +87,15 @@ def touched(files):
                 packages.add(path)
     commands = []
     if some := sorted((own - {""}) & set(known)):
-        commands.append(f"{TEST} {named(some)}")
+        commands.append(f"{TEST} {named(some)}{SAY}")
     if "" in own:
         quick = [t for t in programs() if t in tests or t not in CHAIN + [PACKAGES, "view"]]
-        commands.append(of_program(quick) + " --lib --bins")
+        commands.append(of_program(quick, " --lib --bins"))
     if packages and PACKAGES in programs():
         commands.append(f"NIHILO_PACKAGES={','.join(sorted(packages))} {of_program([PACKAGES])}")
     # The one that reads all packages and all examples of the documents.
     if "lang" not in own and (packages or any(f.startswith(("docs/", "examples/")) for f in files)):
-        commands.append(f"{TEST} -p nihilo-lang --test guide")
+        commands.append(f"{TEST} -p nihilo-lang --test guide{SAY}")
     return commands
 
 
