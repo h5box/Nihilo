@@ -370,6 +370,12 @@ fn enough_copper_and_no_more() {
         let rails: Vec<RailDrop> = rails(&d, &l, &run).into_iter().filter(|r| r.net == need.net).collect();
         let found = findings(&d, &PhysicsReport { rails, ..PhysicsReport::default() }).0;
         assert_eq!(of(&found, "P003"), Vec::from_iter(wanted), "{share}: {found:?}");
+        // The finding names the same width, rounded up.
+        for f in found.iter().filter(|f| f.code == "P003") {
+            let wide = f.data["wide_mm"].as_f64().unwrap();
+            assert!(wide >= need.width_mm && wide < need.width_mm + 0.1 + 1e-9, "{wide} {need:?}");
+            assert!(f.help.as_ref().unwrap().starts_with(&format!("3A takes copper {wide:.1} mm wide")), "{f:?}");
+        }
     }
     assert_eq!(demands(&d, &[carrying(&d, &[("q", 0.3)])]), []);
 
@@ -379,6 +385,20 @@ fn enough_copper_and_no_more() {
     assert!((ten[0].width_mm / (283.0 * 0.0254) - 1.0).abs() < 0.01);
     // One via of 0.3 mm is a track of 1.0 mm and 18 um: 0.048 x 10^0.44 x 27.9^0.725 = 1.48 A.
     assert_eq!(ten[0].vias, 7);
+}
+
+/// Whoever has laid a motor's current through a thin track does not move the parts around.
+#[test]
+fn hot_copper_is_not_blamed_on_the_parts() {
+    let (d, l) = beside_a_heater(0.3, 3.0);
+    for (copper_watts, wanted) in [(0.1, false), (50.0, true)] {
+        let mut thermal = nihilo_physics::heat(&d, &l, &watts(&d, &[on_for(&d, 2.0, 5)]), d.limits.ambient_c.max);
+        thermal.copper_watts = copper_watts;
+        let found = findings(&d, &PhysicsReport { thermal: Some(thermal), ..PhysicsReport::default() }).0;
+        let help: Vec<bool> =
+            found.iter().filter(|f| f.code == "P001").map(|f| f.help.as_ref().unwrap().contains("widen what `P003`")).collect();
+        assert!(!help.is_empty() && help.iter().all(|h| *h == wanted), "{copper_watts}: {found:?}");
+    }
 }
 
 /// Header4 states 3 A for each contact.

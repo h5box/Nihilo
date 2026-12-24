@@ -37,6 +37,8 @@ const LOST_ALL: f64 = 0.99;
 
 /// How much warmer than the board copper may get, kelvin.
 pub(crate) const WARM_K: f64 = 10.0;
+/// Wider copper than this is drawn as an area.
+const AREA_MM: f64 = 3.0;
 const HOT_K: f64 = 30.0;
 /// Copper that has not melted by then has come to rest, or the board has long burnt.
 const LONG_S: f64 = 100.0;
@@ -152,6 +154,14 @@ fn apart(a: f64, b: f64) -> (String, String) {
     (0..3).map(round).find(|(a, b)| a != b).unwrap_or_else(|| round(0))
 }
 
+/// What to do where [`by_copper`] holds.
+const BY_COPPER: &str = "most of the heat comes from currents in thin copper, not from the parts: first widen what `P003` names";
+
+/// Whether the copper makes more heat than all parts together.
+fn by_copper(t: &ThermalReport) -> bool {
+    t.copper_watts > t.parts.iter().map(|p| p.watts).sum()
+}
+
 fn hot_part(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
     let limit = p.limit_c?;
     let path = &d.parts[p.part].path;
@@ -163,7 +173,9 @@ fn hot_part(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
         false => format!("{path} comes close to its limit: {says} of {of} in a room of {room:.0} C"),
     })?;
     let own = p.watts * d.def(p.part).ratings.theta_ja.unwrap_or(ALONE_K_PER_W);
-    let help = if own > OWN_SHARE * (hot - room) {
+    let help = if by_copper(t) {
+        BY_COPPER
+    } else if own > OWN_SHARE * (hot - room) {
         "let it turn less power into heat, give its pads more copper, or take a larger package"
     } else {
         "it is heated by its surroundings: move it away from what gets hot, or let the heat out"
@@ -202,7 +214,7 @@ fn hot_board(d: &Design, t: &ThermalReport) -> Option<Diag> {
         true => format!("the board gets {says} hot at {x:.0} mm {y:.0} mm, its limit is {of}"),
         false => format!("the board comes close to its limit at {x:.0} mm {y:.0} mm: {says} of {of}"),
     })?;
-    let help = "spread the heat: more copper around the hottest parts, or more room between them";
+    let help = if by_copper(t) { BY_COPPER } else { "spread the heat: more copper around the hottest parts, or more room between them" };
     let numbers = json!({ "board_c": hot, "limit_c": limit, "ambient_c": t.ambient_c, "x_mm": x, "y_mm": y });
     Some(diag.about("board").help(help).data(numbers))
 }
@@ -443,9 +455,17 @@ fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
             (None, false) => format!("{carries} and gets {rise:.0} K warmer than the board"),
         }
     })?;
-    let numbers =
-        json!({ "amps_per_mm": per_mm, "amps": amps, "at": at, "rise_kelvin": rise, "copper_um": foil(d, at).um, "melts_seconds": melts });
-    let mut help = String::from("make the narrowest part of its tracks wider; `nihilo explain physics` has the formula");
+    // In tenths of a millimetre, rounded up.
+    let wide = (width_for(amps, if lasting { HOT_K } else { WARM_K }, foil(d, at).mm()) * 10.0).ceil() / 10.0;
+    let numbers = json!({
+        "amps_per_mm": per_mm, "amps": amps, "at": at, "rise_kelvin": rise, "copper_um": foil(d, at).um, "melts_seconds": melts,
+        "wide_mm": wide,
+    });
+    let mut help = format!(
+        "{} takes copper {wide:.1} mm wide in this layer: make the narrowest part of the way as wide{}; `nihilo explain physics` has the formula",
+        format_si(amps, Unit::Ampere),
+        if wide > AREA_MM { ", with areas instead of tracks" } else { "" }
+    );
     if d.nets[r.net].kind == NetKind::Signal {
         help += &format!(
             ". The router lays signals thin: with its voltage in the source, for example `net {} 5V`, it is laid like a supply, as wide as `power-track` in `rules` says",
