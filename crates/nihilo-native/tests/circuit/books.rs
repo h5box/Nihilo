@@ -236,12 +236,13 @@ impl Books<'_> {
         if self.fast { 1e-3 } else { 1e-4 }
     }
 
-    /// Voltages that are as likely as v: signals see a supply up to a band away and a
-    /// picosecond later, and nothing is known better than to 10 uV. `sign` is 1 or -1.
+    /// Voltages that are as likely as v: signals see a supply up to two bands away, which is
+    /// what `rt/analog.md` grants to supply voltages under "Clusters", and a picosecond
+    /// later, and nothing is known better than to 10 uV. `sign` is 1 or -1.
     fn shifted(&self, v: &[f64], sign: f64, later: &[f64]) -> Vec<f64> {
         let design = &self.device.design;
         let is_signal = |n: usize| design.nets.get(n).is_none_or(|n| n.kind == NetKind::Signal);
-        let off = |n: usize| if is_signal(n) { self.band() + later[n] } else { 0.0 } + NOBODY_KNOWS * (1 + n % 3) as f64;
+        let off = |n: usize| if is_signal(n) { 2.0 * self.band() + later[n] } else { 0.0 } + NOBODY_KNOWS * (1 + n % 3) as f64;
         v.iter().enumerate().map(|(n, v)| if n == design.ground { *v } else { v + sign * off(n) }).collect()
     }
 

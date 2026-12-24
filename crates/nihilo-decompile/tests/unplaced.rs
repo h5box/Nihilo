@@ -88,7 +88,7 @@ fn a_board_without_designators() {
     let missing = told(&found, "D010");
     assert_eq!(missing.len(), 1, "{missing:?}");
     // Parts of other values have the same pads; all 100 nF have pads of their own.
-    for (name, lacks) in [("R1 (220", true), ("R3 (47k", true), ("C6 (4.7uF", true), ("C2 (100nF", false)] {
+    for (name, lacks) in [("R1 (220", true), ("R4 (47k", true), ("C6 (4.7uF", true), ("C2 (100nF", false)] {
         assert_eq!(missing[0].contains(name), lacks, "{name}: {missing:?}");
     }
 }
