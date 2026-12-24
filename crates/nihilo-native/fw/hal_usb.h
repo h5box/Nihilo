@@ -13,7 +13,8 @@
 void hal_usb_init(hal_usb port);
 /* Both wait while the buffer is full. If the computer fetches nothing for 20 ms the rest is
  * dropped: HAL_ETIMEOUT, and from then on at once, until it fetches again. A device must not hang
- * because it is plugged into a charger. */
+ * because it is plugged into a charger. So what is said before a computer has found the device is lost: a greeting
+ * waits for hal_usb_connected(). */
 int hal_usb_write(hal_usb port, const void *data, size_t n);
 int hal_usb_puts(hal_usb port, const char *text);
 /* Next received byte, or -1. Nothing is lost: while the buffer is full the computer has to wait. */

@@ -19,6 +19,7 @@ typedef void handler(void);
 #define HANDLERS(H)                                                                                                    \
     H(ADC1_2_IRQHandler, 18)                                                                                           \
     H(USB_HP_IRQHandler, 19)                                                                                           \
+    H(CRS_IRQHandler, 75)                                                                                              \
     H(USB_LP_IRQHandler, 20)                                                                                           \
     H(FDCAN1_IT0_IRQHandler, 21)                                                                                       \
     H(FDCAN1_IT1_IRQHandler, 22)                                                                                       \
