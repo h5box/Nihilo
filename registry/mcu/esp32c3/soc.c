@@ -17,6 +17,7 @@ enum {
     U_TIMG1,
     U_USB,
     U_LEDC,
+    U_SPI,
     U_ADC,
     U_ANALOG,
     U_EFUSE,
@@ -36,6 +37,7 @@ static void watchdogs_silence(chip *c);
 #include "soc/uart.c"
 #include "soc/time.c"
 #include "soc/ledc.c"
+#include "soc/spi.c"
 #include "soc/adc.c"
 #include "soc/power.c"
 /* clang-format on */
@@ -148,6 +150,7 @@ static const unit units[UNITS] = {
     [U_TIMG1] = UNIT(0x60020000, timg_regs, timg[1], BIT(15), "timer group 1"),
     [U_USB] = UNIT(0x60043000, usb_regs, usb, BIT(23), "the USB port"),
     [U_LEDC] = UNIT(0x60019000, ledc_regs, ledc.r, BIT(11), "the LEDC"),
+    [U_SPI] = UNIT(0x60024000, spi_regs, spi.r, BIT(6), "SPI2"),
     [U_ADC] = UNIT(0x60040000, adc_regs, adc, BIT(28), "the ADC"),
     [U_ANALOG] = UNIT(0x6000e000, analog_regs, analog, 0, "the bus to the analog registers"),
     [U_EFUSE] = UNIT(0x60008800, efuse_regs, efuse, 0, "the eFuses"),
@@ -204,6 +207,9 @@ static void unit_reset(nh_part *p, chip *c, int n) {
     case U_LEDC:
         ledc_reset(p, c);
         break;
+    case U_SPI:
+        spi_reset(p, c);
+        break;
     case U_ADC:
         adc_reset(c);
         break;
@@ -257,6 +263,8 @@ static uint32_t unit_shows(nh_part *p, chip *c, int n, uint32_t at) {
         return rtc_reads(c, at);
     case U_LEDC:
         return ledc_reads(c, at);
+    case U_SPI:
+        return c->spi.r[SPI_RAW] & c->spi.r[SPI_ENA];
     case U_ADC:
         return adc_reads(c);
     case U_USB:
@@ -298,6 +306,9 @@ static void unit_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
         break;
     case U_LEDC:
         ledc_wrote(p, c, at, old, value);
+        break;
+    case U_SPI:
+        spi_wrote(p, c, at, old, value);
         break;
     case U_ADC:
         adc_wrote(p, c, at, old, value);
@@ -516,9 +527,21 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
 
 static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
     chip *c = state;
-    (void)port;
     begin(p, c);
-    usb_heard(p, c, m);
+    if (port == USB_PORT)
+        usb_heard(p, c, m);
+    else
+        spi_heard(c, m);
+    settle(p, c);
+}
+
+static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) {
+    chip *c = state;
+    (void)m, (void)good;
+    if (port != SPI_PORT)
+        return;
+    begin(p, c);
+    spi_sent(p, c);
     settle(p, c);
 }
 
@@ -543,4 +566,5 @@ const nh_model esp32c3 = {
     .edge = edge,
     .stimulus = stimulus,
     .heard = heard,
+    .sent = sent,
 };

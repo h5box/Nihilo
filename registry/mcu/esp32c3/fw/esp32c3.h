@@ -143,9 +143,9 @@ enum {
     SIGNAL_RMT = 51,
     SIGNAL_I2C_SCL = 53,
     SIGNAL_I2C_SDA = 54,
-    SIGNAL_FSPICLK = 63,
-    SIGNAL_FSPIQ = 64,
-    SIGNAL_FSPID = 65,
+    SIGNAL_FSPICLK_OUT = 63,
+    SIGNAL_FSPIQ_IN = 64,
+    SIGNAL_FSPID_OUT = 65,
     SIGNAL_TWAI = 74,
     SIGNAL_GPIO_OUT = 128,
 };
@@ -248,5 +248,24 @@ enum {
 #define UART_ID(n) REG(UART_BASE(n) + 0x80)
 #define UPDATE_CTRL BIT(30) /* has to be 0 when REG_UPDATE is written */
 #define REG_UPDATE BIT(31)
+
+/* GP-SPI2, chapter 27 */
+#define SPI2_CMD REG(0x60024000)
+#define SPI_UPDATE BIT(23)
+#define SPI_USR BIT(24)
+#define SPI2_CLOCK REG(0x6002400c)
+#define SPI2_USER REG(0x60024010)
+#define SPI_DOUTDIN BIT(0)
+#define SPI_CK_OUT_EDGE BIT(9)
+#define SPI_USR_MOSI BIT(27)
+#define SPI_USR_MISO BIT(28)
+#define SPI2_MS_DLEN REG(0x6002401c)
+#define SPI2_MISC REG(0x60024020)
+#define SPI_CK_IDLE_EDGE BIT(29)
+#define SPI2_W(n) REG(0x60024098 + 4 * (n))
+#define SPI2_CLK_GATE REG(0x600240e8)
+#define SPI_CLK_EN BIT(0)
+#define SPI_MST_CLK_ACTIVE BIT(1)
+#define SPI_MST_CLK_PLL BIT(2)
 
 #endif

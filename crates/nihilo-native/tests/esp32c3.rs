@@ -53,23 +53,21 @@ fn emulated(image: &[u8]) -> String {
     text
 }
 
-/// The board of the package's own test with another program and one scenario.
-fn simulated(program: &str) -> (String, Vec<u8>) {
-    let board = include_str!("../../../registry/mcu/esp32c3/test/main.nhl");
-    let device = &board[..board.find("\nscenario ").unwrap()];
-    let scenario = format!("\nscenario talks for 2s {{\n    at 1s send term {TYPED:?}\n    expect term \"done\" by 2s\n}}\n");
-    let mut p = fake::project(&format!("{device}{scenario}"));
-    p.root = fake::own_file("esp32c3");
+/// What a device says on its serial port in the scenario `talks`, what its parts note, and the image.
+fn simulated(name: &str, device: &str, program: &str) -> (String, Vec<String>, Vec<u8>) {
+    let mut p = fake::project(device);
+    p.root = fake::own_file(name);
     std::fs::create_dir_all(&p.root).unwrap();
-    std::fs::write(p.root.join("start.c"), program).unwrap();
-    p.manifest.device.firmware = vec!["start.c".into()];
+    std::fs::write(p.root.join("main.c"), program).unwrap();
+    p.manifest.device.firmware = vec!["main.c".into()];
     let d = fake::compile(&p);
     let image = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
     let sc = fake::scenario(&d, "talks");
     let report = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
     let said = report.nodes[0].consoles["term"].clone();
-    assert!(report.passed, "{said}\n{:#?} {:#?}", report.checks, fake::log(&report.nodes[0]));
-    (said, nihilo_native::build_firmware(&p, &d).unwrap().unwrap().image)
+    let log = fake::log(&report.nodes[0]);
+    assert!(report.passed, "{said}\n{:#?} {log:#?}", report.checks);
+    (said, log, nihilo_native::build_firmware(&p, &d).unwrap().unwrap().image)
 }
 
 /// The mode of the start is another: nothing in the emulator pulls IO8 up.
@@ -79,7 +77,11 @@ fn comparable(said: &str) -> String {
 
 #[test]
 fn starts_as_in_the_emulator() {
-    let (ours, image) = simulated(include_str!("esp32c3/start.c"));
+    // The board of the package's own test
+    let board = include_str!("../../../registry/mcu/esp32c3/test/main.nhl");
+    let device = &board[..board.find("\nscenario ").unwrap()];
+    let scenario = format!("\nscenario talks for 2s {{\n    at 1s send term {TYPED:?}\n    expect term \"done\" by 2s\n}}\n");
+    let (ours, _, image) = simulated("start", &format!("{device}{scenario}"), include_str!("esp32c3/start.c"));
     for what in ["memory", "delay", "sleep", "idle", "clocks"] {
         assert!(ours.contains(&format!("{what} right\r\n")), "{ours}");
     }
@@ -88,6 +90,15 @@ fn starts_as_in_the_emulator() {
         return;
     }
     assert_eq!(comparable(&ours), emulated(&image));
+}
+
+#[test]
+fn exchanges_words_over_spi() {
+    let (said, log, _) = simulated("spi", include_str!("esp32c3/spi.nhl"), include_str!("esp32c3/spi.c"));
+    for what in ["range", "mode 0", "length", "mode 1", "gap", "mode 2", "mode 3", "pieces"] {
+        assert!(said.contains(&format!("{what} right\r\n")), "{said}\n{log:#?}");
+    }
+    assert!(log.iter().any(|l| l.contains("word 1234 ")), "{log:#?}");
 }
 
 /// Every scenario of a device in registry/mcu/esp32c3.

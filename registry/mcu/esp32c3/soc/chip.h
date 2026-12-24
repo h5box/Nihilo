@@ -58,6 +58,9 @@ enum {
     SIGNAL_U1RXD = 9,
     SIGNAL_U1TXD = 9,
     SIGNAL_LEDC = 45, /* the first of six */
+    SIGNAL_SPI_CLK = 63,
+    SIGNAL_SPI_Q = 64,
+    SIGNAL_SPI_D = 65,
     SIGNAL_GPIO = 128,
     INPUTS = 128,
 };
@@ -124,7 +127,11 @@ enum { SYSTEM_WORDS = 0x5c / 4, MATRIX_WORDS = 0x198 / 4, RTC_WORDS = 0x130 / 4 
 enum { SYSTIMER_WORDS = 0x74 / 4, TIMG_WORDS = 0x100 / 4, USB_WORDS = 0x4c / 4 };
 enum { LEDC_WORDS = 0xd4 / 4, LEDC_TIMERS = 4, LEDC_CHANNELS = 6 };
 enum { ADC_WORDS = 0x58 / 4, ANALOG_WORDS = 0x4c / 4, EFUSE_WORDS = 0x7c / 4 };
+enum { SPI_WORDS = 0xec / 4 };
 enum { FIFO_BYTES = 128 };
+
+/* Ports of the runtime */
+enum { USB_PORT = NH_CHIP_PORT, SPI_PORT };
 
 typedef struct uart {
     uint32_t r[UART_WORDS];
@@ -239,6 +246,15 @@ typedef struct chip {
         bool high[LEDC_CHANNELS];
         nh_time tick; /* of the clock of all timers */
     } ledc;
+    struct {
+        uint32_t r[SPI_WORDS];
+        bool stale;    /* settings wait for SPI_UPDATE */
+        bool attached; /* to these pins */
+        int pins[4];
+        uint8_t flags; /* of the transfer under way: mode and order of bits */
+        uint32_t bit_ps;
+        uint32_t bytes, said, got; /* all, given to the wire, and answered */
+    } spi;
     uint32_t adc[ADC_WORDS], analog[ANALOG_WORDS], efuse[EFUSE_WORDS];
     uint8_t sar[8];    /* analog registers of the converter */
     uint32_t adc_code; /* of the conversion under way */
