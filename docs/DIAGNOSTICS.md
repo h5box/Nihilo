@@ -894,7 +894,8 @@ less than 0.2 mm from where a plug passes the edge.
 The source says where a part or a text goes, and the layout does not do it; `misses_by_mm`
 tells by how much. A part on the solder side that nobody sent there counts as well: it costs a
 second pass at the factory. So does a socket that does not reach through the edge of the
-board, because no plug goes in. Relax the wish, or make room for it.
+board, because no plug goes in; a round edge is taken as the chord over the width of the socket.
+Relax the wish, or make room for it.
 
 As a note it names a part that is soldered by hand and has no designator on its side: whoever
 fits it cannot find its place on the board.

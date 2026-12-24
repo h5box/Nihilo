@@ -522,6 +522,21 @@ fn chips_that_nobody_listens_to() {
     assert_eq!(said(""), ["m has power, but nothing is wired to its signals: SDA"]);
     assert_eq!(said("V3 -- r: Res(10k) -- m.SCL"), ["only a part of m.i2c is wired: SDA leads nowhere"]);
     assert_eq!(said("V3 -- r: Res(10k) -- m.SCL\nV3 -- s: Res(10k) -- m.SDA"), [""; 0]);
+    // A socket and a module of which only a pair is used, and a chip of which only a corner is.
+    let half = |class: &str, wires: &str| {
+        let part = format!(
+            "part Half {{\nclass {class}\nbrief \"Half\"\npin 1 GND ground\npin 2 READY output\npin 3 DP passive\n\
+             source {{ mpn \"any\"; by-hand; price 0.1USD; as-of \"2026-12-24\" }}\nfootprint \"HALF\" {{ pad 1 rect 1mm x 1mm at 0mm 0mm\n\
+             pad 2 rect 1mm x 1mm at 2mm 0mm\npad 3 rect 1mm x 1mm at 4mm 0mm }}\nbody 5mm x 1mm x 1mm\n}}"
+        );
+        let found = check(&format!("use checked\n{part}\ndevice T {{ {BASE}\nh: Half\nh.GND -- GND\n{wires}\n}}"));
+        found.0.into_iter().filter(|d| d.code == "C002").map(|d| d.message).collect::<Vec<_>>()
+    };
+    let nothing = "h has power, but nothing is wired to its signals: READY";
+    assert_eq!(half("connector", ""), [nothing]);
+    assert_eq!(half("connector", "h.DP -- r: Res(1k) -- GND"), [""; 0]);
+    assert_eq!(half("module", "h.DP -- r: Res(1k) -- GND"), [""; 0]);
+    assert_eq!(half("logic", "h.DP -- r: Res(1k) -- GND"), [nothing]);
 }
 
 /// The same as the rule check of the finished board says, only earlier.

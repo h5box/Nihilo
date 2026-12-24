@@ -56,7 +56,7 @@ pub fn fault(pad: &Pad, b: &BoardSpec) -> Option<PadFault> {
         _ if pad.shape == PadShape::Circle => vec![(" is {} mm wide", pad.w, SURFACE_PAD_MM)],
         _ => {
             let (short, long) = (pad.w.min(pad.h), pad.w.max(pad.h));
-            let least = SURFACE_PAD_MM * SURFACE_PAD_MM / short.max(NARROW_PAD_MM);
+            let least = if short > SURFACE_PAD_MM - EPS_MM { short } else { SURFACE_PAD_MM * SURFACE_PAD_MM / short.max(NARROW_PAD_MM) };
             vec![(" is {} mm wide", short, NARROW_PAD_MM), (" is {} mm long, too short for so narrow a pad", long, least)]
         }
     };

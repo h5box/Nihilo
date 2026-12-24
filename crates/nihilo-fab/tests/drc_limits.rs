@@ -559,7 +559,7 @@ fn what_the_factory_cannot_make_of_a_package() {
     limit("F014", 0.2, |b, width| b.extra(PadKind::Smd, place, (width, 1.0), None));
     // As much copper as a square of 0.25 mm has.
     limit("F014", 0.3125, |b, long| b.extra(PadKind::Smd, place, (0.2, long), None));
-    limit("F014", 0.25, |b, side| b.extra(PadKind::Smd, place, (side, side), None));
+    border("F014", |b, less| b.extra(PadKind::Smd, place, (0.25 - less, 0.25 - less), None));
     limit("F014", 0.5, |b, hole| {
         b.screw(20.0, 5.0);
         b.d.board.holes[0].drill_mm = hole;
