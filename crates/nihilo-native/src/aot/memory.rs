@@ -22,13 +22,19 @@ pub struct Memory {
     ram: (u32, u32),
     windows: Vec<Window>,
     cache: Option<MemoryCache>,
+    data_cache: Option<MemoryCache>,
 }
 
 impl Memory {
     /// What is wrong with the memories of a chip otherwise.
     pub fn of(mcu: &McuInfo) -> Result<Memory, Diag> {
-        let mut memory =
-            Memory { flash: (mcu.flash_base, mcu.flash_bytes), ram: (mcu.ram_base, mcu.ram_bytes), windows: Vec::new(), cache: mcu.cache };
+        let mut memory = Memory {
+            flash: (mcu.flash_base, mcu.flash_bytes),
+            ram: (mcu.ram_base, mcu.ram_bytes),
+            windows: Vec::new(),
+            cache: mcu.cache,
+            data_cache: mcu.data_cache,
+        };
         let windows = mcu.windows.iter().map(|w| ("a window", w.base, w.bytes));
         let all: Vec<_> =
             [("flash", mcu.flash_base, mcu.flash_bytes), ("RAM", mcu.ram_base, mcu.ram_bytes)].into_iter().chain(windows).collect();
@@ -45,12 +51,15 @@ impl Memory {
                 return Err(refused(format!("{} and {name} overlap{at}", other.0)));
             }
         }
-        if let Some(MemoryCache { bytes, line, ways }) = mcu.cache {
+        for MemoryCache { bytes, line, ways } in mcu.cache.into_iter().chain(mcu.data_cache) {
             let whole = line.is_power_of_two() && (4..=256).contains(&line) && ways > 0;
             let lines = if whole && bytes % line == 0 { bytes / line } else { 0 };
             if !(1..=4096).contains(&lines) || !lines.is_multiple_of(ways) {
                 return Err(refused(format!("no cache has {bytes} bytes in lines of {line} and {ways} places for each")));
             }
+        }
+        if mcu.data_cache.is_some() && mcu.cache.is_none() {
+            return Err(refused("there is a cache for data but none for instructions".into()));
         }
         if mcu.rewritable > mcu.flash_bytes {
             return Err(refused(format!("{} bytes of {} in the flash are rewritable", mcu.rewritable, mcu.flash_bytes)));
@@ -89,7 +98,14 @@ impl Memory {
 
     /// The lines of the cache, if there is one, through which so many bytes of the flash come.
     pub fn lines(&self, address: u32, bytes: u32) -> std::ops::Range<u32> {
-        match (self.cache, self.flash(address, bytes)) {
+        self.lines_of(self.cache, address, bytes)
+    }
+    /// The same for what is read as data.
+    pub fn data_lines(&self, address: u32, bytes: u32) -> std::ops::Range<u32> {
+        self.lines_of(self.data_cache.or(self.cache), address, bytes)
+    }
+    fn lines_of(&self, cache: Option<MemoryCache>, address: u32, bytes: u32) -> std::ops::Range<u32> {
+        match (cache, self.flash(address, bytes)) {
             (Some(cache), Some(at)) => at / cache.line..(at + bytes - 1) / cache.line + 1,
             _ => 0..0,
         }

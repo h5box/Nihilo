@@ -1367,6 +1367,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         windows: Vec::new(),
         rewritable: 0,
         cache: None,
+        data_cache: None,
         startup: Vec::new(),
         linker_script: String::new(),
         include: String::new(),
@@ -1375,7 +1376,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         programmer: None,
     };
     const WORDS: &[&str] =
-        &["isa", "flash", "ram", "window", "rewritable", "cache", "startup", "linker-script", "include", "cflags", "program"];
+        &["isa", "flash", "ram", "window", "rewritable", "cache", "data-cache", "startup", "linker-script", "include", "cflags", "program"];
     let block = n.block.as_deref().unwrap_or(&[]);
     let single: Vec<&str> = WORDS.iter().copied().filter(|w| *w != "window").collect();
     once(block, &single, diags);
@@ -1411,12 +1412,13 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
                 m.windows.push(MemoryWindow { base, bytes, of: a.count("the address of the bytes it shows")? });
             }
             "rewritable" => m.rewritable = a.positive(Unit::Byte)? as u32,
-            "cache" => {
+            "cache" | "data-cache" => {
                 let bytes = a.positive(Unit::Byte)? as u32;
                 a.eat("line");
                 let line = a.count("the bytes of a line")?;
                 a.eat("ways");
-                m.cache = Some(MemoryCache { bytes, line, ways: a.count("a number of places")? });
+                let cache = Some(MemoryCache { bytes, line, ways: a.count("a number of places")? });
+                *(if x.head.text == "cache" { &mut m.cache } else { &mut m.data_cache }) = cache;
             }
             "startup" => {
                 while a.peek().is_some() {

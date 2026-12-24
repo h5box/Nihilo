@@ -103,8 +103,10 @@ typedef struct nh_cpu {
         uint32_t from, width;   /* from: where in the state */
     } shown[NH_KNOWN], showing; /* showing: the _read under way, if it has a width */
 
-    uint32_t cache; /* where in the state, see nh_core_cache(); 0 for nowhere */
-    uint32_t fill;  /* cycles for a line that is not in there */
+    uint32_t cache;                            /* where in the state, see nh_core_cache(); 0 for nowhere */
+    uint32_t fill;                             /* cycles for a line that is not in there */
+    uint32_t data_cache, data_fill, data_wait; /* the same of nh_core_data_cache(), and its `wait` */
+    int64_t bare; /* what translated code takes for a read of the flash that goes through no cache */
 
     /* See nh_flash_store() and nh_flash_waits(). */
     int64_t own;         /* from here to the pages of the flash that the program has changed; 0 if there are none */
@@ -125,6 +127,8 @@ static inline uint64_t nh_access(uint32_t address, int bytes) {
  * + wait  each 4-byte instruction and each taken jump, unless it runs from RAM
  * + fill  in front of an instruction in flash for each line of the cache in which it stands
  *         and that is not there, see nh_core_cache()
+ * + fill  behind a load from flash, for each line that is not there either; on a chip without a
+ *         cache such a load costs what one from RAM costs
  *
  * An instruction that calls the SoC model pays them after the call, with the wait
  * states that are in force then. One that raises ECALL, EBREAK, ILLEGAL or a
@@ -192,6 +196,7 @@ typedef struct nh_firmware {
     size_t cache;        /* the size of its NH_CACHE, 0 if the chip has none */
     uint32_t image_size; /* so many bytes of the flash are the image, and never change */
     uint32_t pages;      /* and so many NH_PAGE_BYTES of the others can */
+    size_t data_cache;   /* the size of the second NH_CACHE, 0 if the chip has none */
 } nh_firmware;
 #define NH_PAGE_BYTES 1024
 extern const nh_firmware nh_image;
@@ -219,7 +224,7 @@ void nh_core_awaits_flash(nh_part *p);
  * most NH_WAIT_MAX. nh_now() does not move. Has to be called once in power(). */
 void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait);
 
-/* The cache for instructions that the package of the chip names with `cache`: a model keeps an
+/* The cache of the flash that the package of the chip names with `cache`: a model keeps an
  * NH_CACHE(lines) in its state, says so in power(), and again when `fill` changes, the cycles that
  * the core waits for a line that is not there. The first time comes before nh_core_resume(). With
  * all bytes 0 it is empty. While the hardware has it switched off, `fill` is 0, and wait states
@@ -228,8 +233,9 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait);
  * What stands in the cache is computed line by line, as the reference manuals say: sets of `ways`
  * lines, of which the one used least recently goes. With `fill` being the time for a whole line
  * the result is on the slow side, because a core goes on as soon as it has the word that it wants,
- * and a prefetch brings lines earlier. Data that is read from flash costs nothing here, which is
- * on the fast side. */
+ * and a prefetch brings lines earlier. What a program reads from the flash as data goes the same
+ * way, unless the package has a `data-cache` for that. While `fill` is 0, it costs the wait states
+ * of nh_core_clock() for each read. */
 #define NH_CACHE(lines)                                                                                                \
     struct {                                                                                                           \
         uint64_t turn, used[lines];   /* counts, when each was used */                                                 \
@@ -238,6 +244,9 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait);
     }
 #define NH_FILL_MAX 4096
 void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill);
+/* The same for a `data-cache`, which has its own switch: while that is off, `fill` is 0 and each read
+ * costs `wait` more cycles, at most NH_WAIT_MAX. */
+void nh_core_data_cache(nh_part *p, void *cache, size_t size, uint32_t fill, uint32_t wait);
 
 /* Ends sleep. The core goes on at cpu->pc, `delay` after now or after the point
  * it has already reached, whichever is later: start-up, wake-up and interrupt

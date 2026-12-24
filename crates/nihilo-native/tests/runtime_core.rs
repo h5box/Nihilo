@@ -573,6 +573,8 @@ fn a_processor_that_breaks_down() {
     assert_eq!(with(text.into()), "the simulation died: `chip`: the translated firmware stands still at 0x00000040");
     let cached = text.replace(".run = run", ".run = run, .cache = 64");
     assert_eq!(with(cached), "the simulation died: `chip`: nh_core_resume() before nh_core_cache()");
+    let cached = text.replace(".run = run", ".run = run, .data_cache = 64");
+    assert_eq!(with(cached), "the simulation died: `chip`: nh_core_resume() before nh_core_data_cache()");
 }
 
 #[test]

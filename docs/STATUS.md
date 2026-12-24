@@ -167,10 +167,11 @@ flash. A delay made of counted instructions will differ on the real chip, so let
 decide wherever time matters. Firmware can write
 the flash behind itself, as for settings, if the model of the chip and its package provide for it; firmware
 that replaces a part of itself, as an update does, is not supported.
-A cache for instructions is computed line by line if the package of the chip names one. A line that is
-missing costs the time for all of it, although a core goes on with the first word it gets, and
-prefetching counts for nothing: both make the simulated chip slower than the real one. Constants
-that are read from flash cost no wait states, which makes it faster.
+Caches of the flash, for instructions and for constants, are computed line by line if the package of the
+chip names them. A line that is missing costs the time for all of it, although a core goes on with the
+first word it gets, and prefetching counts for nothing: both make the simulated chip slower than the real
+one. The address of a handler that a Cortex-M reads from its vector table when an interrupt comes costs no
+wait states, which makes it faster. On a chip whose package names no cache, neither do constants.
 
 **Cores by Arm.** The decoder, what each instruction does, and the model of the core exist and are
 tested by themselves, firmware for them is translated; no package of a chip uses them yet. Left out:
