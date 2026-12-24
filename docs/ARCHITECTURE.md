@@ -162,6 +162,10 @@ lower identifier, and fails if nobody acknowledges it, if its sender does not se
 if a node that is set to another rate disturbs it. The answer is `sent(.., good)`; counting errors
 as the standard says is up to the model of the controller.
 
+Not everybody knows messages. If somebody on the way reads edges, and always in `exact`, a serial
+character is made of edges as well, and a port that hears messages samples characters that others
+make bit by bit.
+
 A pulse train (`nh_pwm`) is told to those who hear it if all of them take it as a message, and
 otherwise makes edges on the wire.
 

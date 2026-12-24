@@ -34,6 +34,7 @@ typedef struct nh_ramp {
 typedef struct nh_device {
     int32_t node;
     bool stale;    /* due[NH_CIRCUIT] has to be asked for again */
+    bool exact;    /* the fidelity: messages are made of edges too */
     bool running;  /* inside translated code, whose clock counts then */
     nh_time now;   /* of the event being handled, else the end of the last run */
     nh_time acted; /* when something last happened */
@@ -103,6 +104,8 @@ typedef struct nh_bus {
  * and to a space arrive there, ps. */
 typedef struct nh_way {
     uint32_t how, mark, space;
+    /* The second port has to say it with edges, see "edges" in talk.c: as CLEAN or FLIPPED. */
+    uint32_t aloud;
 } nh_way;
 
 /* A port that carries messages. */
@@ -125,6 +128,18 @@ typedef struct nh_talker {
     nh_time known;            /* and hold until then */
     int32_t fed, got;         /* target: bits of the word under way, bits of its own word */
     uint32_t in, out, answer; /* `answer` is that of the targets to a controller */
+    /* Serial. A character that this port makes as edges: its bits from the start on, and what the
+     * pin did before. */
+    bool aloud;
+    uint8_t said, says; /* bits so far, of so many */
+    uint8_t rests;
+    uint32_t levels, says_ps;
+    nh_time says_from, says_next;
+    /* A character that comes as edges from somebody who does not send messages. */
+    bool taking;
+    uint8_t taken; /* samples */
+    uint32_t samples;
+    nh_time takes_from, takes_until;
 } nh_talker;
 
 /* A net that somebody holds from outside. */

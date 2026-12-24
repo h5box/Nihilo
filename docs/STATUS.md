@@ -85,15 +85,17 @@ DTR and RTS. One device at a time.
   spread of the production test, and by `redteam`, but there not those of diodes,
   light-emitting diodes and transistors, which are as typical as their package says.
 
-**Messages.** Characters, words of SPI and frames of CAN are one event each, in `exact` as in
-`fast`; I2C has all its edges.
+**Messages.** Characters, words of SPI and frames of CAN are one event each; I2C has all its edges.
 
-- The voltage of the net stays that of the line at rest while a message goes over it. An
-  oscilloscope, `volts` and `pulses` do not see the message, and neither does an input that
-  belongs to no port. The current that the bits cost is missing too.
-- A model that sends messages is not understood by one that reads the edges of its wire, nor the
-  other way round. That is a fault in the name of the one that should have heard it. The serial
-  port of the CH32V003 and `world/terminal` read and make edges.
+- In `fast` the voltage of the net stays that of the line at rest while a message goes over it. An
+  oscilloscope, `volts` and `pulses` do not see the message, and the current that its bits cost is
+  missing. In `exact`, and wherever a part reads the edges of its wire, serial characters are
+  made bit by bit, by the last digital output in front of the reader and without the delay of the
+  transceivers before it. Words of SPI, frames of CAN and the wires of an RS-485 pair stay at rest
+  in `exact` too.
+- `world/terminal` and the serial port of the CH32V003 read and make edges. A port that takes
+  messages samples such characters, if nh_listen() has said at which rate. A transceiver does not
+  pass them on and says so. SPI that is made with single edges reaches no model that takes words.
 - A line is judged by its levels at rest and active and by one time constant. There are no
   reflections, so a missing resistor at the end of an RS-485 line shows only where levels or
   time constants suffer from it.

@@ -898,6 +898,7 @@ void nh_start(nh_device *d, const nh_setup *s) {
     nh_talk_start(d);
     nh_shaft_start(d);
     nh_enter(-1, "the circuit");
+    d->exact = s->fidelity == NH_EXACT;
     nh_circuit_start(nh_circuit_at(d), s->fidelity, params, s->ambient);
     d->stale = true;
     free(params);
