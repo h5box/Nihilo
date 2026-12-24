@@ -8,6 +8,8 @@ pub fn check(f: &Facts, out: &mut Diags) {
     unconnected(f, out);
     voltages(f, out);
     unfed(f, out);
+    decoupled(f, out);
+    doubled(f, out);
 }
 
 fn unconnected(f: &Facts, out: &mut Diags) {
@@ -21,11 +23,14 @@ fn unconnected(f: &Facts, out: &mut Diags) {
         for (pin, net) in def.pins.iter().zip(&p.pins) {
             let name = format!("{}.{}", p.path, pin.name);
             match (pin.kind, net) {
-                (PinKind::PowerIn | PinKind::Ground, None) => out.push(
-                    f.about(Diag::error("C001", format!("{name} has no supply")), id)
-                        .about(name)
-                        .help("wire it, even if another pin of the same part is wired already"),
-                ),
+                (PinKind::PowerIn | PinKind::Ground, None) => {
+                    let lacks = if pin.kind == PinKind::Ground { "is not wired to ground" } else { "has no supply" };
+                    out.push(
+                        f.about(Diag::error("C001", format!("{name} {lacks}")), id)
+                            .about(name)
+                            .help("wire it, even if another pin of the same part is wired already"),
+                    );
+                }
                 (_, None) if pin.required => out.push(
                     f.about(Diag::error("C001", format!("{name} must be connected")), id)
                         .about(name)
@@ -46,10 +51,11 @@ fn unconnected(f: &Facts, out: &mut Diags) {
         }
     }
     for n in &f.d.nets {
-        if let ([only], NetKind::Signal) = (n.pins.as_slice(), n.kind)
-            && !f.d.def(only.part).is_virtual()
-            && f.d.def(only.part).class != PartClass::TestPoint
-        {
+        let ([only], NetKind::Signal) = (n.pins.as_slice(), n.kind) else { continue };
+        let def = f.d.def(only.part);
+        // The last in a row of modules has an output to spare.
+        let spare = n.name.contains('.') && def.pins[only.pin].kind == PinKind::Output;
+        if !def.is_virtual() && def.class != PartClass::TestPoint && !spare {
             out.push(
                 Diag::warning("C002", format!("net {} ends at {}", n.name, f.d.pin_path(*only)))
                     .at_opt(n.origin.as_ref())
@@ -60,8 +66,17 @@ fn unconnected(f: &Facts, out: &mut Diags) {
     }
 }
 
+/// What the one regulator of a net promises to keep it at.
+fn kept_at(f: &Facts, net: &Net) -> Option<(PinRef, Range)> {
+    let pin = |r: &PinRef| &f.d.def(r.part).pins[r.pin];
+    let mut makers = net.pins.iter().filter(|r| pin(r).kind == PinKind::PowerOut);
+    let one = *makers.next().filter(|_| makers.next().is_none())?;
+    Some((one, pin(&one).operating?))
+}
+
 fn voltages(f: &Facts, out: &mut Diags) {
     for net in &f.d.nets {
+        let maker = kept_at(f, net);
         for r in &net.pins {
             let def = &f.d.def(r.part).pins[r.pin];
             let name = f.d.pin_path(*r);
@@ -81,7 +96,17 @@ fn voltages(f: &Facts, out: &mut Diags) {
                 .into_iter()
                 .flatten()
                 .fold(f64::INFINITY, f64::min);
-            if v > ceiling || def.absolute.is_some_and(|a| v < a.min) {
+            let most = maker.map_or(v, |(_, made)| made.max.max(v));
+            if v <= ceiling && most > ceiling {
+                let (from, _) = maker.expect("it is what makes more than the nominal voltage");
+                let text = format!("{name} may get {} from {} and does not survive that", show(most), f.d.pin_path(from));
+                out.push(
+                    f.about(Diag::error("C004", text), r.part)
+                        .about(name)
+                        .about(&net.name)
+                        .help(format!("its absolute maximum is {}", show(ceiling))),
+                );
+            } else if v > ceiling || def.absolute.is_some_and(|a| v < a.min) {
                 out.push(
                     f.about(Diag::error("C004", format!("{} on {name} destroys it", show(v))), r.part)
                         .about(name)
@@ -97,8 +122,67 @@ fn voltages(f: &Facts, out: &mut Diags) {
                         .about(name)
                         .about(&net.name),
                 );
+            } else if def.kind == PinKind::PowerIn
+                && let (Some(range), Some((from, made))) = (def.operating, maker)
+                && !(range.contains(made.min) && range.contains(made.max))
+            {
+                let (from, made, range) = (f.d.pin_path(from), made.show(Unit::Volt), range.show(Unit::Volt));
+                out.push(
+                    f.about(Diag::warning("C003", format!("{from} makes {made}, and {name} needs {range}")), r.part)
+                        .about(name)
+                        .about(&net.name)
+                        .help("not every device made will work as its datasheet says; feed it from another supply"),
+                );
             }
         }
+    }
+}
+
+/// The capacitors that datasheets ask for. The compiler adds those that are missing, but
+/// a search or a `value` can make one too small.
+fn decoupled(f: &Facts, out: &mut Diags) {
+    for (id, p) in f.d.real_parts() {
+        for need in &f.d.def(id).needs {
+            if let Need::Decoupling { pin, farads, .. } = *need
+                && let Some(net) = p.pins[pin]
+                && let Some((c, there)) = capacitor_at(f, id, pin, net)
+                // The compiler takes half of it for enough, too.
+                && there < 0.5 * farads
+            {
+                let (name, show) = (f.d.pin_path(PinRef { part: id, pin }), |x| format_si(x, Unit::Farad));
+                let text = format!("{} has {}, but {name} asks for {}", f.path(c), show(there), show(farads));
+                out.push(f.about(Diag::error("C015", text), c).about(name).help(format!("give {} {} or more", f.path(c), show(farads))));
+            }
+        }
+    }
+}
+
+/// The largest capacitor from this net to ground that belongs to the pin, and its farads.
+fn capacitor_at(f: &Facts, part: PartId, pin: usize, net: NetId) -> Option<(PartId, f64)> {
+    let near = |h: &PlacementHint| matches!(h, PlacementHint::Near { part: p, pin: q, .. } if *p == part && q.is_none_or(|q| q == pin));
+    let ground = |n: &NetId| f.d.nets[*n].kind == NetKind::Ground;
+    f.d.real_parts()
+        .filter(|(c, x)| f.d.def(*c).class == PartClass::Capacitor && x.hints.iter().any(near))
+        .filter(|(_, x)| x.pins.contains(&Some(net)) && x.pins.iter().flatten().any(ground))
+        .filter_map(|(c, x)| Some((c, x.value?.value)))
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+}
+
+/// Two that deliver into one net drive their currents into each other.
+fn doubled(f: &Facts, out: &mut Diags) {
+    let delivers = |r: &&PinRef| {
+        let def = f.d.def(r.part);
+        let host = |p: &PortDef| p.interface == Interface::Usb && p.roles.iter().any(|(role, pin)| role == "vbus" && *pin == r.pin);
+        let is_source = def.pins[r.pin].kind == PinKind::PowerOut || (def.class == PartClass::Connector && def.ports.iter().any(host));
+        is_source && !def.is_virtual()
+    };
+    for net in f.d.nets.iter().filter(|n| n.kind != NetKind::Ground) {
+        let mut parts: BTreeSet<PartId> = net.pins.iter().filter(delivers).map(|r| r.part).collect();
+        let Some(last) = parts.pop_last().filter(|_| !parts.is_empty()) else { continue };
+        let others: Vec<&str> = parts.iter().map(|&p| f.path(p)).collect();
+        let text = format!("{} and {} both feed {}", others.join(", "), f.path(last), net.name);
+        let help = "the stronger one feeds the other; join them through diodes or a switch, or use only one";
+        out.push(f.about(Diag::warning("C016", text).help(help), last).about(&net.name));
     }
 }
 

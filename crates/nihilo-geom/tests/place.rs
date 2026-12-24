@@ -165,7 +165,7 @@ fn aligned_parts_that_overlap() {
     let half = |path: &str, turn: usize| {
         let c = d.footprint(d.part_by_path(path).unwrap()).courtyard;
         let (w, h) = (c.width() / 2.0, c.height() / 2.0);
-        if turn % 2 == 0 { (w, h) } else { (h, w) }
+        if turn.is_multiple_of(2) { (w, h) } else { (h, w) }
     };
     for (a, b) in [("c", "c"), ("c", "r"), ("buzzer.bz", "sw"), ("buzzer.bz", "buzzer.bz")] {
         for (i, j) in (0..16).map(|k| (k / 4, k % 4)) {

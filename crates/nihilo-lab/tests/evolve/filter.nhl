@@ -1,5 +1,5 @@
 // A load that comes and goes behind a filter: how large a capacitor keeps the
-// voltage steady?
+// voltage steady, and at what price?
 use world/bench-supply switch/ts1187a
 
 device Filter {
@@ -12,14 +12,16 @@ device Filter {
     limits { quantity 100 }
     evolve {
         vary c in 1nF..22uF
-        vary r in [22ohm, 47ohm, 100ohm, 220ohm]
+        vary r in [22ohm, 47ohm, 100ohm]
+        vary load in [330ohm, 470ohm, 680ohm, 1k, 1.5k, 2.2k]
         minimize cost
-        maximize current r
+        maximize current load
         require ripple CLEAN ..60mV
     }
 }
 
-scenario on for 100ms {
+// The contact does not bounce: pen and paper have to follow.
+scenario on for 30ms {
     at 0s set sw.bounce 0ms
-    at 60ms press sw for 50us
+    at 20ms press sw for 50us
 }

@@ -83,36 +83,41 @@ fn all_kinds_of_boards_are_held() {
     assert_eq!(names, ["row of lights 0"], "{refused:?}");
 }
 
-/// A referee that finds nothing wrong with broken parts would be worth nothing.
+/// A referee that finds nothing wrong with broken parts would be worth nothing. Faults
+/// that do not hide each other share a jig.
 #[test]
 fn the_referee_sees_faults() {
     let (_, d) = devices().into_iter().find(|d| d.0 == "tiny").unwrap();
     let l = scatter(&d, 0).unwrap();
     let plan = plan(&d, &l);
     let contact = plan.probes.iter().find(|p| p.from_below).unwrap().at_mm;
-    let button = (11.0, 5.0);
+    let (button, led) = ((11.0, 5.0), (11.0, 12.0));
     // The part, whether something is put there or taken away, from and to in z, where.
-    let faults = [
-        ("loose", "jig-bed", false, (-1.6, 5.0), rounded_rect((-0.7, -0.7), (22.7, 16.7), 0.0), "the board lies loose"),
-        ("bump", "jig-clamp", true, (1.0, 6.0), circle(button, 1.0), "sw and jig-clamp share"),
-        ("hole", "jig-bed", false, (-20.0, 0.0), circle(contact, 1.1), "is too wide"),
-        // What keeps the button out of the clamp when the board lies turned.
-        ("turned", "jig-clamp", false, (0.0, 2.0), rounded_rect((6.5, 7.5), (15.5, 15.5), 0.0), "goes in turned by 180"),
+    let one = [
+        ("jig-bed", false, (-1.6, 5.0), rounded_rect((-0.7, -0.7), (22.7, 16.7), 0.0), "the board lies loose"),
+        ("jig-bed", false, (-20.0, 0.0), circle(contact, 1.1), "is too wide"),
+        ("jig-clamp", true, (2.0, 12.0), circle(led, 1.7), "of the light of led"),
     ];
+    let other = [
+        ("jig-clamp", true, (1.0, 6.0), circle(button, 1.0), "sw and jig-clamp share"),
+        ("jig-bed", false, (-1.6, 5.0), circle((2.5, 2.5), 1.5), "no pin fills the screw hole at 2.5 2.5"),
+        // What keeps the button out of the clamp when the board lies turned.
+        ("jig-clamp", false, (0.0, 2.0), rounded_rect((6.5, 7.5), (15.5, 15.5), 0.0), "goes in turned by 180"),
+    ];
+    let faults = [one.to_vec(), other.to_vec()];
     let dir = Dir::new("jig-faults");
-    let cases = faults.clone().map(|(name, part, more, (from, to), area, _)| {
+    let cases = faults.iter().enumerate().map(|(k, faults)| {
         let mut solids = jig(&d, &l, &plan).unwrap();
-        let s = solids.iter_mut().find(|s| s.name == part).unwrap();
-        if more {
-            s.add(from, to, &[area])
-        } else {
-            s.cut(from, to, &[area])
+        for (part, more, (from, to), area, _) in faults {
+            let s = solids.iter_mut().find(|s| s.name == *part).unwrap();
+            let area = std::slice::from_ref(area);
+            if *more { s.add(*from, *to, area) } else { s.cut(*from, *to, area) }
         }
-        hand_over(dir.0.join(name), &d, &l, &plan, &solids)
+        hand_over(dir.0.join(k.to_string()), &d, &l, &plan, &solids)
     });
-    let found = common::referee("jig.py", &cases).unwrap_or_default();
-    for (f, (name, .., says)) in found.iter().zip(faults) {
-        assert!(f["wrong"].to_string().contains(says), "{name}: {f:#}");
+    let found = common::referee("jig.py", &cases.collect::<Vec<_>>()).unwrap_or_default();
+    for (f, says) in found.iter().zip(&faults).flat_map(|(f, faults)| faults.iter().map(move |x| (f, x.4))) {
+        assert!(f["wrong"].to_string().contains(says), "{says}, not {f:#}");
     }
 }
 
@@ -122,8 +127,7 @@ fn the_referee_sees_faults() {
 fn campaign() {
     let some = common::campaign(devices());
     let refused = try_out("jig-campaign", &some, &[""]);
-    refused.iter().for_each(|(name, e)| println!("refused: {name}: {}", e.render(&Default::default())));
-    println!("{} devices, {} refused", some.len(), refused.len());
+    common::print_refused(&some, &refused);
 }
 
 /// Everything that cannot be made is refused, and what the help says helps.
@@ -184,6 +188,13 @@ fn a_refusal_says_what_to_do() {
             (0.0, 0.0),
             "the plug of u comes at a slant",
             "place u edge bottom at 25mm; place t at 25mm 18mm",
+        ),
+        (
+            "t: TestPoint",
+            format!("{three}; place t at 25mm 18mm; hole \"M2.5\" at 30mm 10mm; hole \"M2.5\" at 33.2mm 10mm"),
+            (0.0, 0.0),
+            "the screw holes at 30.0 mm 10.0 mm and 33.2 mm 10.0 mm are 3.2 mm apart, the pins of the jig need 3.6 mm",
+            "place t at 25mm 18mm",
         ),
         (
             "t: TestPoint; l: Led(red)",
@@ -248,6 +259,27 @@ fn a_light_stays_in_sight() {
     }
 }
 
+/// Parts may come up to the edge of what the board keeps free around a screw.
+#[test]
+fn a_part_may_stand_beside_a_screw() {
+    for (thread, keepout) in [("M2", 4.4), ("M2.5", 5.4), ("M3", 6.4)] {
+        for side in ["", "; place o bottom"] {
+            // The body of the display ends 13.9 mm beside its middle.
+            let x = 18.0 + 13.9 + keepout / 2.0;
+            let holes = [(4.0, 4.0), (56.0, 4.0), (45.0, 46.0), (x, 25.0)].map(|(x, y)| format!("hole \"{thread}\" at {x}mm {y}mm"));
+            let board =
+                format!("size 60mm x 50mm; corner 2mm; {}; place o at 18mm 25mm rot 90deg{side}; place t at 45mm 25mm", holes.join("; "));
+            let d = common::device("o: Oled096; t: TestPoint", &board, "below 8mm; above 3mm");
+            let fixed = d.real_parts().map(|(id, _)| nihilo_geom::place::fixed(&d, id).expect("both have their place"));
+            let l = Layout { placements: fixed.collect(), ..Layout::default() };
+            let gap = l.placements.iter().map(|p| nihilo_geom::place::Footing::new(&d, p)).find_map(|f| f.clash_with_board(&d));
+            assert!(gap.is_none(), "{thread}{side}");
+            let made = [jig(&d, &l, &plan(&d, &l)).map(|_| ()), nihilo_mech::enclosure(&d, &l).map(|_| ())];
+            assert!(made.iter().all(|m| m.is_ok()), "{thread}{side}: {made:?}");
+        }
+    }
+}
+
 #[test]
 fn no_probes_no_jig() {
     let d = sentinel();
@@ -274,4 +306,54 @@ fn the_same_input_gives_the_same_bytes() {
     let l = scatter(&d, 1).unwrap();
     let bytes = || jig(&d, &l, &plan(&d, &l)).unwrap().iter().map(|s| (s.name.clone(), s.step(), s.stl())).collect::<Vec<_>>();
     assert!(bytes() == bytes());
+}
+
+/// Nothing says that packages look like those of the registry.
+#[test]
+#[ignore = "takes minutes"]
+fn odd_packages() {
+    // On a narrow board the rests around two screws are one, and count as one place.
+    let some: Vec<_> = common::odd(150).into_iter().filter(|(_, d, _)| d.board.width_mm.min(d.board.height_mm) >= 20.0).collect();
+    let refused = try_out("jig-odd", &some, &["odd"]);
+    common::print_refused(&some, &refused);
+    assert!(refused.len() < some.len() * 9 / 10);
+}
+
+/// Where a large part leaves no place close to a contact for what holds the board against
+/// it, the closest place farther away will do. The corners alone would let it bend.
+#[test]
+fn a_contact_under_a_display_has_something_against_it() {
+    let places = "place o at 45mm 30mm; place t at 45mm 30mm; place t bottom; place l at 10mm 12mm";
+    let board = format!("size 90mm x 60mm; corner 2mm; thickness 0.8mm; screws \"M3\" inset 4mm; {places}");
+    let d = common::device("o: Oled096; t: TestPoint; l: Led(red)", &board, "");
+    let l = Layout { placements: d.real_parts().map(|p| nihilo_geom::place::fixed(&d, p.0).unwrap()).collect(), ..Layout::default() };
+    let mut plan = plan(&d, &l);
+    plan.probes.retain(|p| p.at_mm == (45.0, 30.0));
+    let solids = jig(&d, &l, &plan).unwrap();
+    let clamp = solids.iter().find(|s| s.name == "jig-clamp").unwrap();
+    let presses = clamp.section(0.05);
+    let near = presses.iter().map(nihilo_geom::exact::Area::bounds).map(|b| {
+        let (x, y) = ((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0);
+        (x - 45.0).hypot(y - 30.0)
+    });
+    let near = near.fold(f64::INFINITY, f64::min);
+    assert!(near < 20.0, "nothing presses closer than {near:.1} mm to the contact");
+    let dir = Dir::new("jig-display");
+    let found = common::referee("jig.py", &[hand_over(dir.0.join("all"), &d, &l, &plan, &solids)]).unwrap_or_default();
+    assert!(found.iter().all(|f| f["wrong"] == serde_json::json!([])), "{found:#?}");
+}
+
+/// Three places below the board and three above it are not enough when only two of them
+/// face each other: contacts push from both sides.
+#[test]
+fn a_board_held_from_one_side_only_tilts() {
+    let parts = "h: Header4; a: Button; g: Header4; b: Button; c: Button; e: Sht40; x: Ws2812b; s: TestPoint; t: TestPoint";
+    let places = "place h at 22.25mm 10.85mm; place a at 15.25mm 4.8mm rot 270deg; place g at 11.9mm 16.95mm rot 90deg; place g bottom; \
+                  place b at 10.55mm 5.85mm rot 90deg; place b bottom; place c at 9.25mm 11.8mm; place e at 1.9mm 9.4mm rot 90deg; \
+                  place x at 9.25mm 4.4mm rot 90deg; place s at 2.05mm 4.8mm; place s bottom; place t at 2.35mm 2.25mm";
+    let board = format!("size 26mm x 19mm; corner 1mm; thickness 1mm; hole \"M2.5\" at 15.75mm 11.7mm; {places}");
+    let d = common::device(parts, &board, "");
+    let l = Layout { placements: d.real_parts().map(|p| nihilo_geom::place::fixed(&d, p.0).unwrap()).collect(), ..Layout::default() };
+    let Err(refused) = jig(&d, &l, &plan(&d, &l)) else { panic!("only two places are free on both sides") };
+    assert!(refused.0.iter().any(|x| x.code == "M002" && x.message.contains("the board would tilt")), "{refused:?}");
 }

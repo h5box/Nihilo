@@ -6,6 +6,8 @@ mod packages;
 mod place;
 mod sources;
 
+pub use packages::headers;
+
 use crate::aot;
 use crate::cc::{Built, Cc, Key, parallel};
 use crate::elf::{Elf, Section};
@@ -35,6 +37,16 @@ pub struct Firmware {
     pub value_parts: Vec<PartId>,
     /// What clang has to say about the sources.
     pub warnings: Diags,
+}
+
+/// The files of the project that its firmware is compiled from, headers included.
+pub fn firmware_files(p: &Project) -> Result<Vec<String>, Diags> {
+    Ok(Sources::of(p, &p.manifest.device.firmware, None)?.files.into_keys().collect())
+}
+
+/// The text firmware includes as `board.h`.
+pub fn board_header(d: &Design) -> String {
+    Header::of(d).text(false)
 }
 
 /// None for a device without a microcontroller or without sources.
@@ -87,6 +99,9 @@ struct Unit {
     file: PathBuf,
     /// Not from a package.
     of_user: bool,
+    /// Nobody asks for it: it is linked only where something it defines is missing, and
+    /// firmware can use its names for functions of its own.
+    spare: bool,
 }
 
 struct Job<'a> {
@@ -103,8 +118,9 @@ struct Job<'a> {
 impl Job<'_> {
     fn run(&self) -> Result<Firmware, Diags> {
         let own = self.cc.directory(&self.sources.files)?;
-        let others = self.packages.place(&self.cc)?;
-        let user = self.sources.units.iter().map(|u| Unit { name: u.clone(), file: own.join(u), of_user: true });
+        let texts: Vec<&str> = self.sources.texts().chain(self.macros.iter().map(String::as_str)).collect();
+        let others = self.packages.place(&self.cc, &texts)?;
+        let user = self.sources.units.iter().map(|u| Unit { name: u.clone(), file: own.join(u), of_user: true, spare: false });
         // The user's files last: what does not change keeps its address then, and
         // its translation.
         let units: Vec<Unit> = others.units.into_iter().chain(user).collect();
@@ -113,7 +129,8 @@ impl Job<'_> {
 
         let built = self.compile(&units, &flags)?;
         let objects: Vec<PathBuf> = built.iter().map(|b| b.path.clone()).collect();
-        let elf = self.cc.program(&objects, &self.link_flags(&others.script), "elf");
+        let some = |spare: bool| units.iter().zip(&objects).filter(move |(u, _)| u.spare == spare).map(|(_, o)| o.clone());
+        let elf = self.cc.program(&Vec::from_iter(some(false)), &self.link_flags(&others.script, some(true)), "elf");
         let elf = elf.map_err(|e| explain::linking(e, self, &units, &objects))?;
         let mut f = Firmware::read(&elf.path, self.mcu)?;
         if f.image.is_empty() {
@@ -151,7 +168,7 @@ impl Job<'_> {
         Ok(flags)
     }
 
-    fn link_flags(&self, script: &Path) -> Vec<String> {
+    fn link_flags(&self, script: &Path, spare: impl Iterator<Item = PathBuf>) -> Vec<String> {
         let mut flags = target(self.mcu);
         flags.extend(["-nostdlib", "-fuse-ld=lld", "-Wl,--gc-sections"].map(String::from));
         flags.extend(self.mcu.cflags.iter().cloned());
@@ -160,6 +177,9 @@ impl Job<'_> {
             flags.push(format!("-L{}", dir.display()));
         }
         flags.push(format!("-T{}", script.display()));
+        flags.push("-Wl,--start-lib".into());
+        flags.extend(spare.map(|o| o.display().to_string()));
+        flags.push("-Wl,--end-lib".into());
         flags
     }
 

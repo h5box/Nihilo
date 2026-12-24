@@ -1,7 +1,6 @@
 //! What goes through floor and lid.
 
 use super::Case;
-use super::screws::foot;
 use crate::device::{Taken, away, bar, gap, show, spot, tenth, webs};
 use crate::print::WALL_MM;
 use nihilo_geom::Point;
@@ -21,6 +20,8 @@ pub(super) struct Hole {
     pub kind: OpeningKind,
     /// Through the floor.
     pub below: bool,
+    /// Its middle in the frame of the footprint, and on the board.
+    at: Point,
     pub centre: Point,
     pub size: (f64, f64),
     /// Height that the opening of the part is at.
@@ -58,17 +59,18 @@ impl Case<'_> {
                     continue;
                 }
                 let centre = item.opening_centre(o);
-                let (w, h) = o.size_mm;
+                let (w, h) = o.clear_mm();
                 let outline = |by: f64| match o.kind {
-                    OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound => circle(centre, w.min(h) / 2.0 + by),
+                    OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound => circle(centre, w / 2.0 + by),
                     _ => item.rect((o.at_mm.0, o.at_mm.1), (w + 2.0 * by, h + 2.0 * by)),
                 };
                 holes.push(Hole {
                     part: item.part,
                     kind: o.kind,
                     below: item.is_below(),
+                    at: (o.at_mm.0, o.at_mm.1),
                     centre,
-                    size: o.size_mm,
+                    size: (w, h),
                     height: o.at_mm.2,
                     whole: outline(0.0),
                     around: outline(WALL_MM),
@@ -97,8 +99,8 @@ impl Case<'_> {
 
     /// What a screw needs of floor or lid.
     fn screw(&self, h: &BoardHole, below: bool) -> Area {
-        let foot = if below { foot(h, self.spec.wall_mm).0 } else { 0.0 };
-        circle(spot(h), foot.max(h.keepout_mm / 2.0))
+        let wall = if below { self.well.radius } else { 0.0 };
+        circle(spot(h), wall.max(h.keepout_mm / 2.0))
     }
 
     fn check_place(&mut self, h: &Hole) {
@@ -140,7 +142,12 @@ impl Case<'_> {
             let names = [a, b].map(|h| self.d.parts[h.part].path.clone());
             let message = format!("only {web:.1} mm would be left between the openings for {} and {}", names[0], names[1]);
             let by = tenth(away(&b.around, b.centre, &a.whole, a.centre));
-            self.refuse(Some(b.part), message, format!("move {} {by} mm away from {}", names[1], names[0]));
+            let help = if a.part == b.part {
+                format!("in the package of {} put them {by} mm farther apart", names[0])
+            } else {
+                format!("move {} {by} mm away from {}", names[1], names[0])
+            };
+            self.refuse(Some(b.part), message, help);
         }
     }
 
@@ -167,20 +174,19 @@ impl Case<'_> {
                 (if r > 0.0 { vec![circle(h.centre, r)] } else { Vec::new() }, h.whole.size())
             }
             OpeningKind::Sound => {
-                let all = pattern(h.centre, w.min(l) / 2.0 - SOUND_MM.0 / 2.0);
+                let all = pattern(h.centre, w / 2.0 - SOUND_MM.0 / 2.0);
                 let hole = |p: &Point| circle(*p, SOUND_MM.0 / 2.0);
                 let free = all.iter().filter(|p| room(**p) >= SOUND_MM.0 / 2.0).map(hole).collect();
                 (free, all.iter().map(hole).map(|a| a.size()).sum())
             }
             _ => {
                 let item = self.items.iter().find(|i| i.part == h.part).expect("every hole belongs to a part");
-                let middle = item.body.openings.iter().find(|o| o.kind == h.kind).expect("this one").at_mm;
                 let n = ((w + SLOT_MM) / (2.0 * SLOT_MM) + 1e-9).floor().max(1.0);
                 let width = SLOT_MM.min(w);
-                let across = (0..n as usize).map(|k| middle.0 + (2.0 * k as f64 + 1.0 - n) * SLOT_MM);
+                let across = (0..n as usize).map(|k| h.at.0 + (2.0 * k as f64 + 1.0 - n) * SLOT_MM);
                 let slots = across.flat_map(|x| {
                     let free = |y: f64| [-0.5, 0.0, 0.5].iter().all(|s| room(item.at.apply((x + s * width, y))) > 0.05);
-                    runs(middle.1 - l / 2.0, middle.1 + l / 2.0, free).into_iter().map(move |(a, b)| ((x, (a + b) / 2.0), (width, b - a)))
+                    runs(h.at.1 - l / 2.0, h.at.1 + l / 2.0, free).into_iter().map(move |(a, b)| ((x, (a + b) / 2.0), (width, b - a)))
                 });
                 (slots.map(|(at, size)| item.rect(at, size)).collect(), n * width * l)
             }
@@ -210,18 +216,41 @@ fn pattern(centre: Point, reach: f64) -> Vec<Point> {
     all.filter(|p| p.0.hypot(p.1) <= reach.max(0.0) + 1e-9).map(|p| (centre.0 + p.0, centre.1 + p.1)).collect()
 }
 
-/// The stretches between two values that are free, those too short for a hole left
-/// out.
+/// The stretches between two values that are free, with a wall between them. Those
+/// too short for a hole are left out.
 fn runs(from: f64, to: f64, free: impl Fn(f64) -> bool) -> Vec<(f64, f64)> {
     const STEP: f64 = 0.1;
     let n = ((to - from) / STEP).round().max(1.0) as usize;
     let at = |k: usize| from + (to - from) * k as f64 / n as f64;
-    let mut out: Vec<(usize, usize)> = Vec::new();
+    let mut whole: Vec<(usize, usize)> = Vec::new();
     for k in (0..=n).filter(|k| free(at(*k))) {
-        match out.last_mut() {
+        match whole.last_mut() {
             Some((_, end)) if *end + 1 == k => *end = k,
-            _ => out.push((k, k)),
+            _ => whole.push((k, k)),
         }
     }
-    out.iter().map(|(a, b)| (at(*a), at(*b))).filter(|(a, b)| b - a >= SLOT_MM - 1e-9).collect()
+    let mut out: Vec<(f64, f64)> = Vec::new();
+    for (a, b) in whole {
+        let start = out.last().map_or(at(a), |before| at(a).max(before.1 + WALL_MM));
+        if at(b) - start >= SLOT_MM - 1e-9 {
+            out.push((start, at(b)));
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A screw that a slot only grazes interrupts it by a wall, too, not by a hair.
+    #[test]
+    fn a_slot_is_parted_by_a_wall_or_not_at_all() {
+        for (from, to, pieces) in [(3.0, 3.2, 2), (2.0, 5.0, 1), (5.0, 5.1, 1), (0.3, 0.4, 1), (9.0, 9.0, 1)] {
+            let left = runs(0.0, 6.0, |y| !(from..to).contains(&y));
+            assert_eq!(left.len(), pieces, "{from} to {to}: {left:?}");
+            assert!(left.windows(2).all(|w| w[1].0 - w[0].1 >= WALL_MM - 1e-9), "{from} to {to}: {left:?}");
+            assert!(left.iter().all(|r| r.1 - r.0 >= SLOT_MM - 1e-9), "{from} to {to}: {left:?}");
+        }
+    }
 }

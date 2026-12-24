@@ -145,6 +145,25 @@ TEST(calibration) {
     fault("while the ADC is calibrated");
 }
 
+/* RM 9.3.2: the voltage it is done at has two valid codes. Who writes the rest of ADC_CTLR1 easily
+ * loses the one that is there after a reset. */
+TEST(calibration_voltage) {
+    for (uint32_t code = 0; code < 4; code++) {
+        start();
+        bench_volts(b, PIN_PA2, 1.65);
+        set(ADC_CTLR2, ON | RSTCAL);
+        run_for(NH_MS);
+        set(ADC_CTLR1, code << 25);
+        set(ADC_CTLR2, ON | CAL);
+        if (code == 0 || code == 3)
+            fault("invalid CALVOL");
+        run_for(NH_MS);
+        CHECK(!(get(ADC_CTLR2) & CAL));
+        CHECK((convert(0) == 512) == (code == 1 || code == 2));
+        rig_end();
+    }
+}
+
 /* RM 9.2.2: ADON has to be set for two clocks of the ADC, not for the 7 us that a conversion needs.
  * WCH's examples calibrate this way. */
 TEST(calibration_right_after_switching_on) {
@@ -589,6 +608,7 @@ int main(void) {
     RUN(values);
     RUN(sample_and_hold);
     RUN(calibration);
+    RUN(calibration_voltage);
     RUN(calibration_right_after_switching_on);
     RUN(adon);
     RUN(scan);

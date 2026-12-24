@@ -1,9 +1,11 @@
 //! Voltage lost in the copper of supply nets.
 
+use crate::judge;
+use crate::load::{Currents, currents};
 use crate::network::Network;
 use crate::sheet::{Groups, Lattice, Sheet};
 use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, copper, place, point_segment};
-use nihilo_ir::{Design, Layer, Layout, NetId, NetKind, PartClass, PartId, PinKind, PinRef, RailDrop};
+use nihilo_ir::{Design, Layer, Layout, NetId, NetKind, PartClass, PartId, PinKind, PinRef, RailDrop, SimReport};
 
 /// Annealed copper at 20 C, ohm metres, and what a kelvin adds to it.
 const RESISTIVITY: f64 = 1.724e-8;
@@ -20,6 +22,31 @@ const SMOOTH_MM: f64 = 0.5;
 /// Closer to a pad or to a hole than this, the current has not spread yet.
 const NEAR_PAD_MM: f64 = 1.0;
 const NEAR_HOLE_MM: f64 = 0.5;
+
+/// What the copper of every supply and of ground loses in the scenario in which it
+/// loses most. The currents of a net are those of that one scenario, so what goes
+/// into a regulator and what comes out of it belong together. The tightest pin and the
+/// densest copper may be those of another scenario: each limit has its own worst case.
+pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop> {
+    let worst = |(net, scenarios): (NetId, Vec<Currents>)| {
+        let one = |c: &Currents| Some(Rail::new(d, l, net, &c.iter().map(|(p, a)| (*p, *a)).collect::<Vec<_>>())?.report(CELL_MM));
+        scenarios.iter().filter_map(one).reduce(|a, b| {
+            let mut worst = if b.worst_volts > a.worst_volts { b } else { a };
+            worst.tightest = [a, b].into_iter().filter_map(|r| r.tightest).min_by(|x, y| spare(d, net, x).total_cmp(&spare(d, net, y)));
+            let dense = if judge::warmth(d, &b) > judge::warmth(d, &a) { b } else { a };
+            (worst.amps_per_mm, worst.dense_amps) = (dense.amps_per_mm, dense.dense_amps);
+            worst
+        })
+    };
+    currents(d, runs).into_iter().filter_map(worst).collect()
+}
+
+/// Volts that a pin gets beyond the least it works with, if the source is exact and
+/// ground loses nothing. Endless where the package does not say.
+fn spare(d: &Design, net: NetId, (pin, lost): &(PinRef, f64)) -> f64 {
+    let least = judge::least(d, *pin).zip(d.nets[net].volts);
+    least.map_or(f64::INFINITY, |(min, volts)| volts.abs() - lost - min)
+}
 
 /// `amps` into pins of supply nets and of ground, positive where a pin takes
 /// current out of the net. One report per net that carries any.
@@ -83,7 +110,10 @@ impl<'a> Rail<'a> {
             _ => Some(x),
         });
         let (worst_volts, at) = worst.expect("a rail has a pin that uses it");
-        RailDrop { net: self.net, amps: used.map(|(_, a)| a).sum(), worst_volts, at, amps_per_mm: mesh.densest(&flows) }
+        let tightest = used.clone().map(|(r, _)| (*r, drop(*r))).filter(|x| spare(self.d, self.net, x).is_finite());
+        let tightest = tightest.min_by(|a, b| spare(self.d, self.net, a).total_cmp(&spare(self.d, self.net, b)));
+        let amps = used.map(|(_, a)| a).sum();
+        RailDrop { net: self.net, amps, worst_volts, at, tightest, amps_per_mm: mesh.densest(&flows), dense_amps: amps }
     }
 
     /// What a pin loses that no copper connects with the source.

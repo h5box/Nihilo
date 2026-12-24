@@ -30,9 +30,12 @@ pub struct SessionOptions {
 
 #[derive(Clone, Debug, Default)]
 pub struct RunOptions {
+    /// Together they have at most four million points on each device. What a long run has
+    /// more of is thinned out, see `Wave::pulses`.
     pub waves: Vec<NetId>,
     /// Seconds between two looks at each display; one at the end in any case. A
-    /// picture that has not changed is not recorded again.
+    /// picture that has not changed is not recorded again. When there are more than 32 MB
+    /// of them, only every second look counts, again and again.
     pub frames_every: Option<f64>,
 }
 
@@ -66,6 +69,8 @@ pub struct Tweaks {
     pub backwards: bool,
     /// Records every event; see [`Session::seen`].
     pub witness: bool,
+    /// Curves and pictures have only this part of the room they usually have.
+    pub tight: usize,
     /// Seconds of computing after which something that does not come back is
     /// taken for an endless loop.
     pub patience: f64,
@@ -75,7 +80,7 @@ pub struct Tweaks {
 
 impl Default for Tweaks {
     fn default() -> Tweaks {
-        Tweaks { backwards: false, witness: false, patience: 10.0, silence: 60.0 }
+        Tweaks { backwards: false, witness: false, tight: 1, patience: 10.0, silence: 60.0 }
     }
 }
 
@@ -108,8 +113,9 @@ struct Known {
     design: Design,
     numbers: Numbers,
     nodes: usize,
-    /// Parts that show and take text, and parts that show pictures.
+    /// Parts that show text, parts that take text, and parts that show pictures.
     consoles: Vec<bool>,
+    readers: Vec<bool>,
     displays: Vec<bool>,
 }
 
@@ -155,8 +161,12 @@ impl Known {
         if has[part] { Ok(part) } else { Err(wrong(format!("`{path}` is no {what}")).about(path)) }
     }
 
-    fn terminal(&self, part: PartId) -> Result<PartId, Diag> {
+    fn console(&self, part: PartId) -> Result<PartId, Diag> {
         self.talks(part, &self.consoles, "terminal")
+    }
+
+    fn reader(&self, part: PartId) -> Result<PartId, Diag> {
+        self.talks(part, &self.readers, "terminal that takes text")
     }
 
     fn display(&self, part: PartId) -> Result<PartId, Diag> {
@@ -226,9 +236,17 @@ impl Session {
             return Err(wrong("the image was built from another design"));
         }
         let talent = |bit: u8| talents.iter().map(|t| t & bit != 0).collect();
-        let known = Known { numbers: Numbers::of(d), design: d.clone(), nodes: o.nodes, consoles: talent(1), displays: talent(2) };
+        let shows_text = |part| d.def(part).behavior.as_ref().is_some_and(|b| b.shows_text);
+        let known = Known {
+            numbers: Numbers::of(d),
+            design: d.clone(),
+            nodes: o.nodes,
+            consoles: (0..d.parts.len()).map(shows_text).collect(),
+            readers: talent(1),
+            displays: talent(2),
+        };
         if let Some(part) = o.chain {
-            known.terminal(part)?;
+            known.console(part).and_then(|part| known.reader(part))?;
         }
         let image = image.hash.clone();
         let mut s = Session { link, known, image, fidelity: o.fidelity, chain: o.chain, now: 0, story: None, spent: Duration::ZERO };
@@ -507,6 +525,7 @@ fn first_request(d: &Design, o: &SessionOptions, tweaks: &Tweaks) -> Writer {
     w.index(o.chain);
     w.u8(tweaks.backwards as u8);
     w.u8(tweaks.witness as u8);
+    w.u32(tweaks.tight);
     w.u32((tweaks.patience * 4.0).ceil() as usize);
     w.f64(AMBIENT);
     all_values(d).into_iter().for_each(|v| w.f64(v));

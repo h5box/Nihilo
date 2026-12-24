@@ -1,0 +1,231 @@
+//! Everything a jig could do to this board. What of it is worth its time comes
+//! out later.
+
+use super::bench::{Bench, Reading, Room, Stand};
+use super::play::Player;
+use super::story::Line;
+use super::words::{self, Words};
+use super::{station, text};
+use nihilo_ir::*;
+use nihilo_native::Firmware;
+
+/// A step that may become part of the plan. Its limits are still open.
+#[derive(Clone, Debug)]
+pub struct Candidate {
+    pub step: TestStep,
+    /// Working time of the operator.
+    pub seconds: f64,
+    /// Nothing behind it works without it.
+    pub needed: bool,
+    /// Another candidate without which it makes no sense.
+    pub after: Option<usize>,
+    /// What is done and asked, before it is one sentence.
+    pub acts: Vec<Words>,
+    pub signs: Vec<(PartId, words::Sign)>,
+    /// The line a good board sends, for a step that waits for text.
+    pub line: Option<Line>,
+}
+
+impl Candidate {
+    pub fn new(name: String, action: TestAction, seconds: f64) -> Candidate {
+        Candidate { step: TestStep { name, action }, seconds, needed: false, after: None, acts: Vec::new(), signs: Vec::new(), line: None }
+    }
+    fn needed(self) -> Candidate {
+        Candidate { needed: true, ..self }
+    }
+}
+
+/// What feeds the board: net and voltage.
+pub type Feed = (NetId, f64);
+
+/// What the jig is connected to.
+pub struct Wires {
+    /// Nets with a contact; ground first.
+    pub nets: Vec<NetId>,
+    pub feeds: Vec<Feed>,
+    /// A supply may give this much, in amperes.
+    pub limit: f64,
+    pub serial: Option<SerialPort>,
+    pub program: Option<NetId>,
+    /// Nets that get a contact before others where there is no room for all, the most
+    /// important one first.
+    pub first: Vec<NetId>,
+}
+
+/// Limit of the supply over what a nominal board takes when it takes most. Chips and
+/// coils differ by a third, and what is left charges the capacitors.
+const HEADROOM: f64 = 2.0;
+/// Knobs of a bench supply cannot be set any finer, A.
+const LEAST_LIMIT: f64 = 0.05;
+
+/// Steps with open limits, in the order in which they happen. `good` is a board
+/// with nominal values.
+pub fn candidates(
+    d: &Design,
+    good: &Stand,
+    wires: &Wires,
+    f: Option<&Firmware>,
+    relay: Option<(String, String)>,
+    notes: &mut Vec<Diag>,
+) -> Result<Vec<Candidate>, Diag> {
+    let mut all = at_rest(d, wires);
+    if wires.feeds.is_empty() {
+        all.extend(fitted(d).into_iter().filter(|_| !wires.nets.is_empty()));
+        return Ok(all);
+    }
+    let first = all.len();
+    let b = Bench::new(good, &good.design, Room::USUAL)?;
+    let (powered, amps) = powered(d, b, wires, f, relay, notes)?;
+    let limit = fitting(amps);
+    for mut c in powered {
+        c.after = c.after.map(|step| step + first);
+        if let TestAction::Power { limit_amps, .. } = &mut c.step.action {
+            *limit_amps = limit;
+        }
+        all.push(c);
+    }
+    Ok(all)
+}
+
+/// What happens once the board has power, and the largest supply current of it.
+fn powered(
+    d: &Design,
+    mut b: Bench,
+    wires: &Wires,
+    f: Option<&Firmware>,
+    relay: Option<(String, String)>,
+    notes: &mut Vec<Diag>,
+) -> Result<(Vec<Candidate>, f64), Diag> {
+    let mut all = Vec::new();
+    for (net, volts) in &wires.feeds {
+        let power = TestAction::Power { net: *net, volts: *volts, limit_amps: wires.limit };
+        let r = b.step(&power);
+        if r != Reading::Done {
+            let text = format!("a good board does not start in the jig: {} {}", d.nets[*net].name, r.show(&power));
+            return Err(Diag::error("Q007", text));
+        }
+        all.push(Candidate::new(format!("{} on", d.nets[*net].name), power, station::time::POWER).needed());
+    }
+    b.step(&TestAction::MeasureSupplyAmps { min: 0.0, max: f64::MAX });
+    // The script leaves these out on a board that has been tested and has its firmware.
+    let blank = if d.mcu().is_some() { ", chip still empty" } else { "" };
+    all.extend(meters(d, wires, blank));
+    let written = match (wires.program, f) {
+        (Some(net), Some(f)) => {
+            let flash = TestAction::Flash { net, image: format!("firmware/{}.bin", d.name), sha256: f.sha256.clone() };
+            let r = b.step(&flash);
+            if r != Reading::Done {
+                let text = format!("the jig cannot write the firmware of a good board: {}", r.show(&flash));
+                return Err(Diag::error("Q007", text));
+            }
+            all.push(Candidate::new("firmware".into(), flash, station::time::FLASH).needed());
+            true
+        }
+        // An empty chip does nothing that a scenario tells of.
+        _ if d.mcu().is_some() => {
+            all.extend(fitted(d));
+            return Ok((all, b.most_amps));
+        }
+        _ => false,
+    };
+    let mut player = Player::new(d, b, all, wires.serial.is_some(), notes);
+    player.start()?;
+    player.look()?;
+    player.all.extend(fitted(d));
+    if written {
+        player.all.extend(meters(d, wires, ", running"));
+    }
+    if let Some((line, answer)) = relay {
+        player.relay(line, answer);
+    }
+    player.play()?;
+    Ok((player.all, player.b.most_amps))
+}
+
+/// Whether everything that a person sees from afar is there. Of a connector the jig
+/// feels nothing.
+fn fitted(d: &Design) -> Vec<Candidate> {
+    let seen = |id: &PartId| matches!(d.def(*id).class, PartClass::Connector | PartClass::Switch | PartClass::Display | PartClass::Sounder);
+    let one = |id: PartId| {
+        let signs = vec![(id, words::Sign::Fitted)];
+        let prompt = words::prompt(d, &[], &signs);
+        let action = TestAction::Operator {
+            prompt: prompt.en,
+            prompt_zh: prompt.zh,
+            acts: Vec::new(),
+            sees: Vec::new(),
+            fitted: vec![id],
+            seconds: station::time::GLANCE,
+        };
+        let mut c = Candidate::new(format!("look for {}", d.parts[id].refdes), action, station::time::GLANCE);
+        c.signs = signs;
+        c
+    };
+    d.real_parts().map(|(id, _)| id).filter(seen).map(one).collect()
+}
+
+/// Lowers the current limit to what these steps take: a fault that shows only under
+/// power gets no more.
+pub fn spare(good: &Stand, steps: &mut [TestStep]) -> Result<(), Diag> {
+    let mut b = Bench::new(good, &good.design, Room::USUAL)?;
+    for s in steps.iter() {
+        b.step(&s.action);
+        if let TestAction::Operator { .. } = s.action {
+            b.idle(station::GAZE);
+        }
+    }
+    for s in steps {
+        if let TestAction::Power { limit_amps, .. } = &mut s.action {
+            *limit_amps = fitting(b.most_amps);
+        }
+    }
+    Ok(())
+}
+
+/// Setting of the supply for a board that takes `amps` at most, averaged over half a
+/// second: enough for every good one, and no more than a short can bear.
+fn fitting(amps: f64) -> f64 {
+    let wanted = amps * HEADROOM;
+    let steps = (-2..2).flat_map(|decade| [1.0, 2.0, 5.0].map(|s| s * 10f64.powi(decade)));
+    steps.filter(|a| *a >= LEAST_LIMIT).find(|a| *a >= wanted).unwrap_or(wanted)
+}
+
+/// Resistance and capacitance of every contact against ground. Between two other
+/// nets a meter in the hand and one that shares its ground with the jig read
+/// different things. What the jig feeds is looked at first, whatever that finds. The serial
+/// lines have the adapter on them: it holds one low, and has a pull-up at the other.
+fn at_rest(d: &Design, wires: &Wires) -> Vec<Candidate> {
+    let name = |n: NetId| &d.nets[n].name;
+    let mut all = Vec::new();
+    let adapter: Vec<NetId> = wires.serial.iter().flat_map(|s| [Some(s.tx), s.rx]).flatten().collect();
+    let nets = || wires.nets.iter().filter(|n| **n != d.ground && !adapter.contains(n));
+    for net in nets() {
+        let action = TestAction::MeasureOhms { from: *net, to: d.ground, min: 0.0, max: OPEN_OHMS };
+        let c = Candidate::new(format!("{} to {}", name(*net), name(d.ground)), action, station::time::READING);
+        all.push(Candidate { needed: wires.feeds.iter().any(|f| f.0 == *net), ..c });
+    }
+    for net in nets() {
+        let action = TestAction::MeasureFarads { net: *net, min: 0.0, max: 1.0 };
+        all.push(Candidate::new(format!("capacitance of {}", name(*net)), action, station::time::READING));
+    }
+    all
+}
+
+/// Volts of every contact and the current of the supply.
+fn meters(d: &Design, wires: &Wires, when: &str) -> Vec<Candidate> {
+    let mut all = Vec::new();
+    for net in wires.nets.iter().filter(|n| **n != d.ground && wires.feeds.iter().all(|f| f.0 != **n)) {
+        let action = TestAction::MeasureVolts { net: *net, min: f64::MIN, max: f64::MAX };
+        all.push(Candidate::new(format!("{}{when}", d.nets[*net].name), action, station::time::READING));
+    }
+    let amps = TestAction::MeasureSupplyAmps { min: 0.0, max: f64::MAX };
+    all.push(Candidate::new(format!("supply current{when}"), amps, station::time::READING));
+    all
+}
+
+/// The number at the start of what the simulator says it measured.
+pub fn value(measured: &str) -> f64 {
+    let first = measured.split_whitespace().next().unwrap_or("").split("..").next().unwrap_or("");
+    let plain = || text::number_length(first).and_then(|n| first[..n].parse().ok());
+    Quantity::parse(first).ok().map(|q| q.value).or_else(plain).unwrap_or(0.0)
+}

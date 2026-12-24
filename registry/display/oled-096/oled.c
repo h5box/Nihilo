@@ -37,8 +37,12 @@ static const uint8_t START[] = {
 };
 /* clang-format on */
 
+int oled_power(hal_i2c bus, uint8_t address, bool on) {
+    uint8_t set[] = {COMMANDS, on ? 0xaf : 0xae};
+    return hal_i2c_write(bus, address, set, sizeof set);
+}
+
 int oled_init(hal_i2c bus, uint8_t address) {
-    static const uint8_t on[] = {COMMANDS, 0xaf};
     int e = hal_i2c_write(bus, address, START, sizeof START);
     if (e) /* a bus that was held since a reset is free now */
         e = hal_i2c_write(bus, address, START, sizeof START);
@@ -49,7 +53,7 @@ int oled_init(hal_i2c bus, uint8_t address) {
     }
     if (!e)
         e = oled_fill(bus, address, 0, 0, OLED_WIDTH, OLED_PAGES, 0);
-    return e ? e : hal_i2c_write(bus, address, on, sizeof on);
+    return e ? e : oled_power(bus, address, true);
 }
 
 int oled_contrast(hal_i2c bus, uint8_t address, uint8_t level) {
@@ -65,6 +69,22 @@ int oled_fill(hal_i2c bus, uint8_t address, uint8_t x, uint8_t page, uint8_t wid
     for (int p = page; p < page + pages && p < OLED_PAGES; p++)
         for (int at = x; at < right; at += MOST) {
             int e = put(bus, address, at, p, frame, right - at < MOST ? right - at : MOST);
+            if (e)
+                return e;
+        }
+    return HAL_OK;
+}
+
+int oled_draw(hal_i2c bus, uint8_t address, uint8_t x, uint8_t page, uint8_t width, uint8_t pages,
+              const uint8_t *columns) {
+    uint8_t frame[HEAD + MOST];
+    int shown = x + width < OLED_WIDTH ? width : OLED_WIDTH - x;
+    for (int p = page; p < page + pages && p < OLED_PAGES; p++, columns += width)
+        for (int at = 0; at < shown; at += MOST) {
+            int n = shown - at < MOST ? shown - at : MOST;
+            for (int i = 0; i < n; i++)
+                frame[HEAD + i] = columns[at + i];
+            int e = put(bus, address, x + at, p, frame, n);
             if (e)
                 return e;
         }

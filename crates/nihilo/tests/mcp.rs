@@ -95,6 +95,17 @@ fn a_modern_client_builds_a_device() {
 }
 
 #[test]
+fn no_call_lands_in_another_project() {
+    let mut c = Client::new("directories");
+    assert_eq!(c.call(1, "init", json!({ "path": "one" }))["isError"], false);
+    assert_eq!(c.call(2, "check", json!({ "dir": "one/hw" }))["isError"], false);
+    for dir in [json!("one/../two"), json!("one/typo"), json!(["one"]), json!(2)] {
+        let answer = c.call(3, "check", json!({ "dir": dir }));
+        assert_eq!(answer["isError"], true, "{dir}: {answer}");
+    }
+}
+
+#[test]
 fn mistakes_are_answered_as_the_protocol_wants() {
     let mut c = Client::new("mistakes");
     c.send("not json");
@@ -121,4 +132,8 @@ fn an_older_client_starts_with_a_handshake() {
     let answer = c.ask(3, "tools/call", json!({ "name": "explain", "arguments": { "what": "C013" } }));
     assert_eq!(answer["result"]["isError"], false);
     assert!(answer["result"].get("resultType").is_none());
+    // Several at once, as version 2025-03-26 had it.
+    let ping = |id: u32| json!({ "jsonrpc": "2.0", "id": id, "method": "ping" });
+    c.send(&json!([ping(4), ping(5)]).to_string());
+    assert_eq!([c.receive()["id"].clone(), c.receive()["id"].clone()], [4, 5]);
 }

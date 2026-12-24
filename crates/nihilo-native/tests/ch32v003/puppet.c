@@ -7,12 +7,17 @@
 
 volatile uint32_t order, argument[ARGUMENTS], result;
 uint8_t data[DATA];
-uint32_t rounds;      /* of main() */
-uint32_t starts = 41; /* 42 when main() has begun, whatever was before */
+uint32_t rounds;        /* of main() */
+uint32_t starts = 41;   /* 42 when main() has begun, whatever was before */
+volatile uint32_t busy; /* us that the interrupt of the SPI takes, which nobody else uses */
+
+__attribute__((interrupt)) void SPI1_IRQHandler(void) {
+    hal_delay_us(busy);
+}
 
 static uint32_t masked(uint32_t times, uint32_t us) {
     uint32_t start = hal_millis();
-    __asm__ volatile("csrci mstatus, 8" : : : "memory");
+    __asm__ volatile(".option push\n.option arch, +zifencei\ncsrci mstatus, 8\nfence.i\n.option pop" : : : "memory");
     for (; us; us -= us < 1000 ? us : 1000) {
         hal_delay_us(us < 1000 ? us : 1000);
         hal_millis();
@@ -24,9 +29,23 @@ static uint32_t masked(uint32_t times, uint32_t us) {
     return end - start;
 }
 
+static uint8_t complement(void *state) {
+    const uint8_t **at = state;
+    return (uint8_t) ~*(*at)++;
+}
+
+static int pulses(uint32_t what, hal_pwm out, uint32_t n) {
+    uint32_t zero = argument[3], one = argument[4], period = argument[5];
+    const uint8_t *from = data;
+    if (what == CALL_PULSES)
+        return hal_pulses(out, data, n, zero, one, period);
+    return hal_pulses_from(out, complement, &from, n, zero, one, period);
+}
+
 static uint32_t perform(uint32_t what, uint32_t a, uint32_t b, uint32_t c, uint32_t d) {
     hal_i2c bus = {(hal_pin)a, (hal_pin)b};
     hal_uart port = {(hal_pin)a, (hal_pin)b};
+    hal_pwm out = {(hal_pin)a, (uint8_t)(b >> 8), (uint8_t)(b >> 4 & 15), (uint8_t)(b & 15)};
     switch (what) {
     case CALL_MILLIS:
         return hal_millis();
@@ -53,6 +72,8 @@ static uint32_t perform(uint32_t what, uint32_t a, uint32_t b, uint32_t c, uint3
         return (uint32_t)hal_i2c_write(bus, (uint8_t)c, data, d);
     case CALL_I2C_READ:
         return (uint32_t)hal_i2c_read(bus, (uint8_t)c, data, d);
+    case CALL_I2C_WRITE_READ:
+        return (uint32_t)hal_i2c_write_read(bus, (uint8_t)c, data, d, data + d, argument[4]);
     case CALL_UART_INIT:
         hal_uart_init(port, c);
         break;
@@ -71,8 +92,11 @@ static uint32_t perform(uint32_t what, uint32_t a, uint32_t b, uint32_t c, uint3
         return n;
     }
     case CALL_PWM_SET:
-        hal_pwm_set((hal_pwm){(hal_pin)a, (uint8_t)(b >> 8), (uint8_t)(b >> 4 & 15), (uint8_t)(b & 15)}, c, d);
+        hal_pwm_set(out, c, d);
         break;
+    case CALL_PULSES:
+    case CALL_PULSES_FROM:
+        return (uint32_t)pulses(what, out, c);
     case CALL_ADC_READ:
         return hal_adc_read((hal_adc){(hal_pin)a, (uint8_t)b});
     case CALL_SUPPLY_MV:

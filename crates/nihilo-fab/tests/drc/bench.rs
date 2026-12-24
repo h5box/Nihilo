@@ -44,8 +44,8 @@ pub fn bench() -> Bench {
     let def = d.parts[0].def;
     let first = d.defs[def].footprints.len();
     d.defs[def].footprints.extend([comb.clone(), comb]);
-    for i in 0..2 {
-        d.parts[i].footprint = first + i;
+    for (i, part) in d.parts.iter_mut().enumerate().take(2) {
+        part.footprint = first + i;
     }
     let at = |part: PartId, x_mm: f64| Placement { part, x_mm, y_mm: V, rot_deg: 0.0, layer: Layer::Top };
     let l = Layout { placements: vec![at(0, 10.0), at(1, 30.0)], ..Layout::default() };

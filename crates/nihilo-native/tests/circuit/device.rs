@@ -13,8 +13,9 @@ use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-/// No run takes longer, unless it hangs.
-const PATIENCE: Duration = Duration::from_secs(10);
+/// No run takes longer, however busy the machine is: the driver limits the time of the
+/// processor itself.
+const PATIENCE: Duration = Duration::from_secs(600);
 
 pub struct Device {
     pub numbers: Numbers,

@@ -4,7 +4,7 @@
 
 mod common;
 
-use common::compare::{compiled, difference, keep, missing_text, rendered, text};
+use common::compare::{compiled, difference, keep, keep_files, other_error, other_text, rendered, text};
 use common::devices::{design, sentinel, source};
 use common::kicad::{SETTINGS, plot};
 use common::scratch;
@@ -29,14 +29,16 @@ fn laid_out(d: &Design) -> Option<Layout> {
     Some(l)
 }
 
-/// Reads files back and returns the device, or what differs.
+/// Reads files back and returns the device, or what differs. NIHILO_OUT names a
+/// directory in which to leave the files and the project.
 fn back(name: &str, old: &Design, l: &Layout, files: &Files) -> Result<Design, String> {
+    keep_files(files, &format!("{name}-files"));
     let found = nihilo_decompile::decompile(files, &Registry::standard()).map_err(|e| rendered(&e))?;
     keep(&found, name);
     let new = compiled(&found);
     let told = || format!("{}\n{}\n{}", text(&found, "hw/main.nhl"), rendered(&found.notes), new.diags.render(&new.sources));
     let design = new.design.as_ref().ok_or_else(told)?;
-    match difference(old, l, design).or_else(|| missing_text(old, l, design)) {
+    match difference(old, l, design).or_else(|| other_text(old, l, design)).or_else(|| other_error(old, design, &[])) {
         Some(what) => Err(format!("{what}\n{}", told())),
         None => Ok(design.clone()),
     }
@@ -54,6 +56,37 @@ fn the_sentinel() {
     let Some(l) = laid_out(&old) else { return };
     let new = back("sentinel", &old, &l, &factory_files(&old, &l)).unwrap_or_else(|e| panic!("{e}"));
     once_more("sentinel", &new).unwrap_or_else(|e| panic!("{e}"));
+}
+
+/// Texts of a single sign, which could be any line in the files of others.
+#[test]
+fn signs_beside_a_connector() {
+    let source = r#"
+use connector/header
+use led/indicator
+use passive
+
+device Lamp {
+    net VIN 5V
+    net GND ground
+    j: Header4
+    j.P1 -- VIN
+    j.P2 -- GND
+    j.P3 -- VIN
+    j.P4 -- GND
+    VIN -- r: Res(1k) -- d: Led(green) -- GND
+    board {
+        size 30mm x 20mm
+        text "+" near j.P1
+        text "-" near j.P2
+        text "1" at 25mm 16mm
+    }
+}
+"#;
+    let old = design(source);
+    let Some(l) = laid_out(&old) else { return };
+    assert_eq!(l.texts.iter().filter(|t| ["+", "-", "1"].contains(&t.text.as_str())).count(), 3, "{:?}", l.texts);
+    back("signs", &old, &l, &factory_files(&old, &l)).unwrap_or_else(|e| panic!("{e}"));
 }
 
 /// Plots of KiCad, from the project that Nihilo writes for it. Its lists have no

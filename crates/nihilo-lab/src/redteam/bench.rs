@@ -1,0 +1,117 @@
+//! Devices that wait for the next attack.
+
+use super::attack::Move;
+use nihilo_ir::*;
+use nihilo_native::{Image, Session, SessionOptions, Snapshot};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// Simulated seconds between two looks at whether anybody still waits: less than a
+/// tenth of a second of real time even for fine runs of several devices.
+const LOOK_EVERY: f64 = 0.02;
+
+pub struct Bench<'a> {
+    pub d: Design,
+    image: Image,
+    pub nodes: usize,
+    pub chain: Option<PartId>,
+    /// Sessions nobody uses. What they did before does not matter: whoever takes one
+    /// gives it a new state.
+    idle: Mutex<Vec<Session>>,
+    cancel: &'a AtomicBool,
+}
+
+impl<'a> Bench<'a> {
+    pub fn new(d: Design, image: Image, nodes: usize, chain: Option<PartId>, cancel: &'a AtomicBool) -> Bench<'a> {
+        Bench { d, image, nodes, chain, idle: Mutex::new(Vec::new()), cancel }
+    }
+
+    /// Runs `f` on devices without any charge, before the supply comes.
+    pub fn fresh<R>(&self, fidelity: Fidelity, f: impl FnOnce(&mut Run) -> Result<R, Diag>) -> Result<R, Diag> {
+        self.keep(Session::start(&self.image, &self.d, &SessionOptions { fidelity, nodes: self.nodes, chain: self.chain })?, f)
+    }
+
+    /// Runs `f` on devices in the state `from`.
+    pub fn on<R>(&self, from: &Snapshot, f: impl FnOnce(&mut Run) -> Result<R, Diag>) -> Result<R, Diag> {
+        let waiting = self.idle.lock().unwrap_or_else(|e| e.into_inner()).pop();
+        let options = SessionOptions { fidelity: Fidelity::Fast, nodes: self.nodes, chain: self.chain };
+        let s = match waiting {
+            Some(s) => s,
+            None => Session::start(&self.image, &self.d, &options)?,
+        };
+        self.keep(s, |run| {
+            run.s.restore(from)?;
+            f(run)
+        })
+    }
+
+    fn keep<R>(&self, mut s: Session, f: impl FnOnce(&mut Run) -> Result<R, Diag>) -> Result<R, Diag> {
+        let result = f(&mut Run { s: &mut s, cancel: self.cancel, simulated: 0.0 });
+        if result.as_ref().err().is_none_or(still_sound) {
+            self.idle.lock().unwrap_or_else(|e| e.into_inner()).push(s);
+        }
+        result
+    }
+}
+
+/// After these the process can go on from a snapshot.
+fn still_sound(d: &Diag) -> bool {
+    d.code == INTERRUPTED || d.code == "S020" || d.code == "S022" || (d.code == "S021" && d.message.contains("a million events"))
+}
+
+pub const INTERRUPTED: &str = "T011";
+
+/// A session under an attack.
+pub struct Run<'s> {
+    pub s: &'s mut Session,
+    cancel: &'s AtomicBool,
+    /// Seconds so far.
+    pub simulated: f64,
+}
+
+impl Run<'_> {
+    pub fn until(&mut self, seconds: f64) -> Result<(), Diag> {
+        loop {
+            if self.cancel.load(Ordering::Relaxed) {
+                return Err(Diag::error(INTERRUPTED, "interrupted"));
+            }
+            // The clock counts picoseconds, so it may stand beside the moment asked for
+            // by the last bit of the number.
+            let now = self.s.now();
+            let next = seconds.min(now + LOOK_EVERY);
+            if next > now {
+                self.s.run_until(next)?;
+                self.simulated += next - now;
+            }
+            if next >= seconds {
+                return Ok(());
+            }
+        }
+    }
+
+    pub fn wait(&mut self, seconds: f64) -> Result<(), Diag> {
+        self.until(self.s.now() + seconds)
+    }
+
+    pub fn act(&mut self, m: &Move) -> Result<(), Diag> {
+        match m {
+            Move::Inject(net, what) => self.s.inject(None, *net, *what),
+            Move::Set { part, stimulus, value, over } => self.s.stimulus(None, *part, stimulus, *value, *over),
+            Move::Param { part, element, param, value } => self.s.param(None, *part, element, param, *value),
+            Move::Send(part, bytes) => self.s.send(None, *part, bytes),
+            Move::Ambient { celsius, over } => self.s.ambient(None, *celsius, *over),
+        }
+    }
+
+    /// Makes the moves that are due until `end`, seconds after `origin`, and goes
+    /// there. Returns those that are left.
+    pub fn play<'m>(&mut self, origin: f64, moves: &'m [(f64, Move)], end: f64) -> Result<&'m [(f64, Move)], Diag> {
+        let due = moves.iter().take_while(|(at, _)| *at <= end).count();
+        for (at, m) in &moves[..due] {
+            self.until(origin + at)?;
+            self.act(m)?;
+        }
+        self.until(origin + end)?;
+        Ok(&moves[due..])
+    }
+}

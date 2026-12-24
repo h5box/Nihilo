@@ -71,11 +71,14 @@ fn layers(thickness: f64) -> usize {
     (thickness / (3.0 * LAMINATE_ACROSS / LAMINATE_ALONG).sqrt()).round().clamp(2.0, 8.0) as usize
 }
 
-/// Conductivity of the walls of an enclosure, printed solid.
+/// Conductivity of the walls of an enclosure.
 fn wall_conductivity(material: &str) -> f64 {
-    let m = material.to_ascii_uppercase();
-    let known = [("PLA", 0.13), ("PETG", 0.20), ("ABS", 0.17), ("ASA", 0.17), ("PC", 0.20), ("PA", 0.25), ("NYLON", 0.25), ("ALU", 150.0)];
-    known.iter().find(|(name, _)| m.starts_with(name)).map_or(0.15, |k| k.1)
+    match material {
+        // Housings that one buys, for comparison with what their makers publish.
+        "PC" => 0.20,
+        "ALU" => 150.0,
+        _ => Plastic::named(material).map_or(0.15, |p| p.conductivity),
+    }
 }
 
 /// Where heat passes on in a way that depends on the temperatures.

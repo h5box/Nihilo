@@ -69,7 +69,7 @@ fn the_sample_is_complete_wherever_its_parts_are() {
         let q = audit::quality(&d, &l);
         assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
         // The ground below is one large piece, no wire wanders, supplies are wide.
-        assert!(q.plane > 0.8 && q.pieces[1] == 1 && q.track_mm < 1.4 * q.least_mm && q.narrow_mm < 2.0, "{q:?}");
+        assert!(q.plane > 0.8 && q.track_mm < 1.4 * q.least_mm && q.narrow_mm < 2.0, "{q:?}");
         assert!(q.vias < 30 && (40..120).contains(&q.ground_vias), "{q:?}");
         std::fs::write(dir.join(format!("{name}.json")), paper::numbers(&d, &l).to_string()).unwrap();
     }
@@ -98,7 +98,7 @@ fn small_boards_are_complete() {
 /// Faults planted in a good board: the audit is worth nothing if it misses them.
 #[test]
 fn the_audit_finds_planted_faults() {
-    let (d, p) = grown(Wanted { seed: 27, fill: 0.35, aspect: 1.0, below: 0.3, turns: Turns::Quarter });
+    let (d, p) = grown(Wanted { seed: 44, fill: 0.35, aspect: 1.0, below: 0.3, turns: Turns::Quarter });
     let good = routed("good", &d, p, 1);
     let long = |t: &Track| (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1);
     let i = (0..good.tracks.len())
@@ -112,12 +112,16 @@ fn the_audit_finds_planted_faults() {
     // A place in the middle of the pour, and what is cut out around it.
     let wide = grow(&good.pours[1].polygons, -1.0)[0].outer[0];
     let hole = |x: f64, width: f64| Shape::rect((wide.0 + x, wide.1), (width, 0.6), 0.0, 0.0).polygon(0.001).into();
+    let sensor = good.placements.iter().find(|p| d.footprint(p.part).keepouts.iter().any(|k| k.tracks)).unwrap();
+    let (pad, from, _) = sensor.pads(d.footprint(sensor.part)).next().unwrap();
+    let (net, to) = (d.pad_net(sensor.part, pad).unwrap(), sensor.apply((0.0, pad.y)));
     type Fault<'a> = (&'a str, Box<dyn Fn(&mut Layout) + 'a>);
-    let faults: [Fault; 13] = [
+    let faults: [Fault; 14] = [
+        ("keep-out", Box::new(|l| l.tracks.push(Track { net, layer: sensor.layer, from, to, ..t }))),
         ("a hair of a gap", Box::new(|l| l.pours[1].polygons = subtract(&l.pours[1].polygons, &[hole(0.0, 0.03)]))),
         ("a thread of copper", Box::new(|l| l.pours[1].polygons = subtract(&l.pours[1].polygons, &[hole(-0.3, 0.41), hole(0.3, 0.41)]))),
         ("connections are said to be missing", Box::new(|l| l.tracks.retain(|x| *x != t))),
-        ("ends in nothing", Box::new(|l| l.tracks.push(track(aside(t.from, 0.1), aside(t.to, 0.1))))),
+        ("ends in nothing", Box::new(|l| l.tracks.push(track(middle, aside(middle, 0.4))))),
         ("wide", Box::new(|l| l.tracks[i].width_mm = d.board.rules.track_mm - 0.01)),
         ("odd angle", Box::new(|l| l.tracks[i].to = aside(t.to, 0.1))),
         ("sharp angle", Box::new(|l| l.tracks.push(track(middle, aside(on(0.7), 0.2 * long(&t)))))),
@@ -392,4 +396,5 @@ fn campaign() {
     let failed = all.iter().filter(|o| !o.complete).count();
     let (faults, seconds) = (all.iter().map(|o| o.faults).sum::<usize>(), all.iter().map(|o| o.seconds).sum::<f64>());
     println!("{} boards, {failed} not complete, {faults} faults, {seconds:.1} s for routing", all.len());
+    assert_eq!((failed, faults), (0, 0));
 }

@@ -104,14 +104,44 @@ pub fn reflected(area: &[Polygon], f: impl Fn(Point) -> Point) -> Vec<Polygon> {
 }
 
 /// A closed line as an area. It may run either way and touch itself.
-pub fn filled(ring: Vec<Point>) -> Vec<Polygon> {
-    if ring.len() < 3 { Vec::new() } else { union(&[ring.into()], &[]) }
+pub fn filled(ring: Vec<Point>) -> Result<Vec<Polygon>, String> {
+    // Every crossing becomes a corner: a line drawn at random needs more memory than there is.
+    const MAX_CROSSINGS: usize = 1_000_000;
+    if crossings(&ring).take(MAX_CROSSINGS).count() == MAX_CROSSINGS {
+        return Err(format!("an outline that crosses itself {MAX_CROSSINGS} times"));
+    }
+    Ok(if ring.len() < 3 { Vec::new() } else { union(&[ring.into()], &[]) })
+}
+
+/// Pairs of sides of a closed line that cross.
+fn crossings(ring: &[Point]) -> impl Iterator<Item = ()> {
+    let next = ring.iter().cycle().skip(1);
+    let mut sides: Vec<(Point, Point)> = ring.iter().zip(next).map(|(a, b)| if a.0 <= b.0 { (*a, *b) } else { (*b, *a) }).collect();
+    sides.sort_by(|(a, _), (b, _)| a.0.total_cmp(&b.0));
+    let left = |a: Point, b: Point, p: Point| (b.0 - a.0) * (p.1 - a.1) - (b.1 - a.1) * (p.0 - a.0);
+    let cross =
+        move |(a, b): (Point, Point), (c, d): (Point, Point)| left(a, b, c) * left(a, b, d) < 0.0 && left(c, d, a) * left(c, d, b) < 0.0;
+    (0..sides.len()).flat_map(move |i| {
+        let side = sides[i];
+        let beside = sides[i + 1..].iter().take_while(|o| o.0.0 <= side.1.0);
+        std::iter::repeat_n((), beside.filter(|o| cross(side, **o)).count())
+    })
 }
 
 /// Positive for a ring that runs counter-clockwise.
 pub fn signed_area(ring: &[Point]) -> f64 {
     let Some(o) = ring.first() else { return 0.0 };
     ring.windows(2).map(|w| (w[0].0 - o.0) * (w[1].1 - o.1) - (w[1].0 - o.0) * (w[0].1 - o.1)).sum::<f64>() / 2.0
+}
+
+/// Points along a closed line, no further apart than `step`.
+pub fn along(ring: &[Point], step: f64) -> Vec<Point> {
+    let points = |(a, b): (&Point, &Point)| {
+        let ((x, y), steps) = (*a, (distance(*a, *b) / step).ceil().max(1.0));
+        let by = ((b.0 - x) / steps, (b.1 - y) / steps);
+        (0..steps as usize).map(move |k| (x + k as f64 * by.0, y + k as f64 * by.1))
+    };
+    ring.iter().zip(ring.iter().skip(1).chain(ring.first())).flat_map(points).collect()
 }
 
 /// Distance of a point from a closed line.
@@ -149,7 +179,7 @@ mod tests {
 
     #[test]
     fn sweeps() {
-        let square = filled(vec![(0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)]);
+        let square = filled(vec![(0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)]).unwrap();
         assert!((area(&sweep(&square, (0.0, 0.0), (3.0, 0.0))) - 4.0).abs() < 1e-6);
         assert!((area(&sweep(&square, (0.0, 0.0), (1.0, 1.0))) - 3.0).abs() < 1e-6);
         assert!((area(&sweep(&square, (5.0, 5.0), (5.0, 5.0))) - 1.0).abs() < 1e-6);

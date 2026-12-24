@@ -29,7 +29,7 @@ function render() {
   const main = el("main", null, SECTIONS.map(([id, make]) => safely(id, make)));
   document.getElementById("page").replaceChildren(header, main,
     el("footer", null, say("footer", { version: raw("device.nihilo") })), tip.node);
-  moveTo(state.time ?? DATA.runs[state.run]?.seconds);
+  moveTo(state.time ?? firstLook());
   if (stage) stage.redraw();
   follow(links);
 }

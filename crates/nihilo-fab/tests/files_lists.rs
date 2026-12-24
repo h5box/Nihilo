@@ -85,6 +85,7 @@ const DRAWN: &[(&str, f64, (f64, f64))] = &[
     ("C25804", 0.0, (0.0, 0.0)),
     ("C2909890", 0.0, (0.0, 0.0)),
     ("C151296", 0.0, (0.0, 0.0)),
+    ("C82044", 0.0, (0.0, 0.0)),
     ("C100024", 180.0, (0.0, 0.0)),
     ("C318884", 0.0, (0.0, 0.0)),
     ("C165948", 0.0, (0.0, 1.4)),
@@ -98,6 +99,7 @@ const PIN_1: &[(&str, (f64, f64))] = &[
     ("C12624", (-1.0, 0.0)),
     ("C2286", (-1.0, 0.0)),
     ("C151296", (-1.0, 0.0)),
+    ("C82044", (-1.0, 0.0)),
     ("C20917", (1.0, -1.0)),
     ("C15127", (1.0, -1.0)),
     ("C100024", (1.0, -1.0)),
@@ -205,7 +207,7 @@ fn real_boards() {
     let (d, l) = sentinel_board();
     let all = lists(d, l);
     check_lists(d, l, &all);
-    assert_eq!(check_directions(d, l, &all), 8);
+    assert_eq!(check_directions(d, l, &all), 10);
     let row = |cells: [&str; 4]| cells.map(String::from).to_vec();
     assert!(all.bom.contains(&row(["100nF", "C2,C3,C4,C5", "C0603", "C14663"])), "{:?}", all.bom);
     assert!(all.bom.contains(&row(["220R", "R1", "R0603", "C22962"])));
@@ -231,10 +233,10 @@ fn real_boards() {
 /// Every part of the library on both sides and at many angles.
 #[test]
 fn whole_library() {
-    let parts =
-        "Header4 UsbC Diode4148 Smf5v0a Ws2812b LevelShift Ch32v003 Ap2112k33 Sht40 Mlt8530 Button Ao3400a Ao3401a Led(green) Led(red)";
-    let uses = "connector/header connector/usb-c diode/1n4148w diode/smf5v0a led/ws2812b led/indicator logic/level-shift mcu/ch32v003 \
-                power/ap2112k sensor/sht40 sounder/mlt8530 switch/ts1187a transistor/ao3400a transistor/ao3401a";
+    let parts = "Header4 UsbC Diode4148 Esd5z5v0 Smf5v0a Ws2812b LevelShift Ch32v003 Ap2112k33 Sht40 Mlt8530 Button Ao3400a Ao3401a Led(green) \
+         Led(red)";
+    let uses = "connector/header connector/usb-c diode/1n4148w diode/esd5z5v0 diode/smf5v0a led/ws2812b led/indicator logic/level-shift \
+                mcu/ch32v003 power/ap2112k sensor/sht40 sounder/mlt8530 switch/ts1187a transistor/ao3400a transistor/ao3401a";
     let mut source: String = uses.split(' ').map(|u| format!("use {u}\n")).collect();
     source += "device All { net GND ground\n board { size 100mm x 100mm }\n";
     source.extend(parts.split(' ').enumerate().map(|(i, p)| format!("p{i}: {p}\n")));
@@ -257,7 +259,7 @@ fn whole_library() {
         check_lists(&d, &l, &all);
         examined += check_directions(&d, &l, &all);
     }
-    assert_eq!(examined, 6 * 12);
+    assert_eq!(examined, 6 * 13);
 }
 
 /// Maker, number and price of a part changed by hand.

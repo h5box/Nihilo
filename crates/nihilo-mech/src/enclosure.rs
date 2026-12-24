@@ -9,18 +9,20 @@ mod plugs;
 mod screws;
 
 use crate::Solid;
-use crate::device::{self, Item, away, meets, show, spot, tenth};
+use crate::device::{self, Block, Item, away, meets, show, spot, tenth};
 use crate::half::Half;
 use crate::print::{self, Bed, WALL_MM};
 use nihilo_geom::Point;
 use nihilo_geom::exact::{self, Area, circle, rounded_rect};
 use nihilo_ir::{BoardHole, Design, Diag, Diags, EnclosureSpec, Layout, PartId};
+use screws::Well;
 
 #[derive(Clone, Debug)]
 pub struct Enclosure {
     pub base: Solid,
     pub lid: Solid,
-    /// `button-<refdes>`, one for every button below the lid.
+    /// `button-<refdes>`, one for every button below the lid. That of the second button of
+    /// a part is `button-<refdes>-2`.
     pub plungers: Vec<Solid>,
     pub screws: Screws,
 }
@@ -65,8 +67,13 @@ struct Case<'a> {
     lid: Half,
     /// Cross-section of the walls, before anything is cut out.
     ring: Vec<Area>,
+    /// The same around every screw.
+    well: Well,
     found: Diags,
 }
+
+/// The part it is about, the message and the help.
+type Complaint = (Option<PartId>, String, String);
 
 /// A plunger and the part it presses on.
 struct Plunger {
@@ -86,10 +93,12 @@ impl<'a> Case<'a> {
             inside,
             outside: inside + spec.wall_mm,
         };
+        let thread = d.board.holes.first().map_or(0.0, |h| h.thread_mm);
         let mut case = Case {
             d,
             spec,
             items,
+            well: Well::flush(thread, -t - spec.below_mm - spec.wall_mm),
             base: half("base", true, spec.below_mm),
             lid: half("lid", false, stack.above_mm + spec.above_mm),
             ring: Vec::new(),
@@ -158,6 +167,11 @@ impl<'a> Case<'a> {
                 format!("the lid is closed with one kind of screw, the board has holes for M{one} and M{other}"),
                 "use the same screw for all holes of the board".into(),
             );
+            return;
+        }
+        let apart = b.holes.first().map_or(0.0, screws::apart);
+        if let Some((message, help)) = device::crowded(&b.holes, apart) {
+            self.refuse(None, format!("the screws {message}, their heads need {apart:.1} mm"), help);
         }
     }
 
@@ -204,8 +218,9 @@ impl<'a> Case<'a> {
     /// spreads there, and it is pleasant to the hand. Two steps of a layer each.
     fn break_edges(&mut self) {
         let steps = [1.0, 2.0].map(|k| k * print::STEP_MM);
-        if self.spec.corner_mm < steps[1] {
-            // Across a sharp corner the steps would be too wide.
+        // Across a sharp corner the steps would be too wide, and an opening may lie
+        // right at the inside of a wall that has nothing to give away.
+        if self.spec.corner_mm < steps[1] || self.spec.wall_mm < WALL_MM + steps[1] {
             return;
         }
         let rims = steps.map(|inset| exact::subtract(&[self.outline(0.0)], &[self.outline(inset)]));
@@ -220,24 +235,33 @@ impl<'a> Case<'a> {
         }
     }
 
-    /// Looks for everything that the steps before could not foresee.
-    fn inspect(&mut self, plungers: &[Plunger]) {
+    /// The parts that stand where a screw goes, or the ring around its head.
+    fn beside_screws(&self) -> Vec<Complaint> {
+        let (holes, well) = (&self.d.board.holes, self.well);
         let mut found = Vec::new();
         for item in &self.items {
+            let (part, name) = (Some(item.part), item.path());
             let blocks = item.blocks(0.75 * AIR_MM);
-            let holes = self.d.board.holes.iter();
-            if let Some((h, plan)) =
-                holes.flat_map(|h| blocks.iter().map(move |b| (h, &b.plan))).find(|(h, p)| !exact::intersect(p, &[post(h)]).is_empty())
-            {
-                let r = plan[0].bounds();
-                let at = ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0);
-                found.push((
-                    Some(item.part),
-                    format!("{} stands where the screw post at {} goes", item.path(), show(spot(h))),
-                    format!("move {} {} mm away from the screw, or the screw", item.path(), tenth(away(&plan[0], at, &post(h), spot(h)))),
-                ));
+            let pairs = || holes.iter().flat_map(|h| blocks.iter().map(move |b| (h, b)));
+            let meet = |b: &Block, a: Area| !exact::intersect(&b.plan, &[a]).is_empty();
+            if let Some((h, b)) = pairs().find(|(h, b)| meet(b, post(h))) {
+                let r = b.plan[0].bounds();
+                let middle = ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0);
+                let by = tenth(away(&b.plan[0], middle, &post(h), spot(h)));
+                let message = format!("{name} stands where the screw post at {} goes", show(spot(h)));
+                found.push((part, message, format!("move {name} {by} mm away from the screw, or the screw")));
+            } else if let Some((h, b)) = pairs().find(|(h, b)| b.low < well.top && meet(b, circle(spot(h), well.radius))) {
+                let below = tenth(self.spec.below_mm + well.top - b.low);
+                let message = format!("{name} reaches into the ring around the head of the screw at {}", show(spot(h)));
+                found.push((part, message, format!("write `below {below}mm` in `enclosure`")));
             }
         }
+        found
+    }
+
+    /// Looks for everything that the steps before could not foresee.
+    fn inspect(&mut self, plungers: &[Plunger]) {
+        let mut found = self.beside_screws();
         if !found.is_empty() {
             found.into_iter().for_each(|(part, what, help)| self.refuse(part, what, help));
             return;
@@ -249,11 +273,15 @@ impl<'a> Case<'a> {
                 // A plunger is meant to come close to its own button.
                 let air = if part == Some(item.part) { 0.0 } else { 0.75 * AIR_MM };
                 if let Some(at) = item.blocks(air).iter().find_map(|b| meets(solid, b)) {
-                    found.push((
-                        Some(item.part),
-                        format!("{} and the {} need the same place at {}", item.path(), solid.name, show(at)),
-                        format!("move {} away from there", item.path()),
-                    ));
+                    let path = item.path();
+                    let help = if part == Some(item.part) {
+                        format!(
+                            "the button lies inside of {path}: in its package raise the z of `opening button` to the top of what is pressed"
+                        )
+                    } else {
+                        format!("move {path} away from there")
+                    };
+                    found.push((Some(item.part), format!("{path} and the {} need the same place at {}", solid.name, show(at)), help));
                     break;
                 }
             }
@@ -263,7 +291,7 @@ impl<'a> Case<'a> {
             let at = (f.at[0], f.at[1]);
             let near = part.or_else(|| self.nearest(at));
             let what = f.about(&solid.name);
-            let help = near.map_or("make the walls thicker".into(), |p| format!("move {} a little", self.d.parts[p].path));
+            let help = near.map_or("make `wall` in `enclosure` larger".into(), |p| format!("move {} a little", self.d.parts[p].path));
             found.push((near, what, help));
         }
         for (part, what, help) in found {
@@ -271,11 +299,13 @@ impl<'a> Case<'a> {
         }
     }
 
-    /// The part with an opening, or else any, that is closest to a point.
+    /// The part with an opening, or else any, that is closest to a point, unless it
+    /// is so far away that it cannot have to do with it.
     fn nearest(&self, at: Point) -> Option<PartId> {
-        let gap = |i: &Item| (i.at.x_mm - at.0).hypot(i.at.y_mm - at.1);
+        const FAR_MM: f64 = 10.0;
+        let gap = |i: &Item| (i.at.x_mm - at.0).hypot(i.at.y_mm - at.1) - i.body.size_mm.0.hypot(i.body.size_mm.1) / 2.0;
         let closest = |open: bool| {
-            let some = self.items.iter().filter(|i| i.body.openings.is_empty() != open);
+            let some = self.items.iter().filter(|i| i.body.openings.is_empty() != open && gap(i) < FAR_MM);
             some.min_by(|a, b| gap(a).total_cmp(&gap(b))).map(|i| i.part)
         };
         closest(true).or(closest(false))

@@ -27,7 +27,10 @@ pub fn certain(m: &Model) -> Result<(), Diags> {
 /// misses wishes that could be kept on a larger board.
 pub fn excuse(m: &Model, found: &[Placement]) -> Option<Diags> {
     let clashes = place::clashes(m.d, found);
-    if clashes.is_empty() { contradiction(m.d, found) } else { Some(crowded(m, found, &clashes)) }
+    if clashes.is_empty() {
+        return contradiction(m.d, found);
+    }
+    Some(shaded_wish(m.d, found, &clashes).unwrap_or_else(|| crowded(m, found, &clashes)))
 }
 
 /// The parts whose places the source gives, among themselves.
@@ -82,8 +85,15 @@ fn alone(m: &Model) -> Diags {
     for i in 0..m.items.len() {
         let Some(part) = m.items[i].part.filter(|_| !m.items[i].is_fixed() && !s.finds_room(i)) else { continue };
         let (w, h) = extent(m.d, part);
+        let edge = m.d.parts[part].hints.iter().position(|h| matches!(h, PlacementHint::Edge { .. }));
+        let (place, help) = match edge {
+            Some(h) => {
+                (format!("where `{}` wants it", wish(m.d, part, h)), "make the board larger, move what is fixed, or choose another edge")
+            }
+            None => ("on the board".to_string(), "make the board larger, or move what is fixed"),
+        };
         let text = format!(
-            "{} does not fit on the board: it takes {} x {}, and the board of {} x {} has no such place clear of its edge, its screws and what the source fixes",
+            "{} does not fit {place}: it takes {} x {}, and the board of {} x {} has no such place clear of its edge, its screws and what the source fixes",
             m.d.parts[part].path,
             mm(w),
             mm(h),
@@ -91,7 +101,7 @@ fn alone(m: &Model) -> Diags {
             mm(m.board.height)
         );
         let data = json!({ "part_mm": [w, h], "board_mm": [m.board.width, m.board.height] });
-        out.push(about(m.d, part, None, text).data(data).help("make the board larger, or move what is fixed"));
+        out.push(about(m.d, part, None, text).data(data).help(help));
     }
     out
 }
@@ -134,14 +144,51 @@ fn crowded(m: &Model, found: &[Placement], clashes: &[(PartId, Option<PartId>, C
     diag.into()
 }
 
+/// A wish that ties a part to another one so closely that it stands below the opening in
+/// the lid, which no larger board can change.
+fn shaded_wish(d: &Design, found: &[Placement], clashes: &[(PartId, Option<PartId>, Clash)]) -> Option<Diags> {
+    let covered = clashes.iter().filter(|c| c.2 == Clash::Covered).filter_map(|c| Some((c.0, c.1?)));
+    let mut out = Diags::default();
+    for (part, other) in covered.flat_map(|(a, b)| [(a, b), (b, a)]) {
+        let Some(hint) = d.parts[part].hints.iter().position(|h| matches!(h, PlacementHint::Near { part, .. } if *part == other)) else {
+            continue;
+        };
+        let parts = tied(d, [part, other].into());
+        let Some(shaded) = (!keeps_all(d, &parts, 0)).then(|| shaded(d, &parts)).flatten() else { continue };
+        let (whose, there) = (whose(d, part), at(d, found, &[part, other]));
+        let text = format!("no place keeps the wish{whose} `{}`: there it covers the opening in the lid", wish(d, part, hint));
+        out.push(about(d, part, Some(other), text).data(json!({ "at_mm": there })).help(smaller_opening(d, shaded)));
+    }
+    out.has_errors().then_some(out)
+}
+
+/// The author of the source has not written every wish.
+fn whose(d: &Design, part: PartId) -> String {
+    d.parts[part].inferred.as_ref().map(|code| format!(" of the compiler ({code})")).unwrap_or_default()
+}
+
+/// Where parts stand, by their names.
+fn at(d: &Design, placed: &[Placement], parts: &[PartId]) -> serde_json::Map<String, serde_json::Value> {
+    let place = |p: &PartId| placed.iter().find(|x| x.part == *p).map(|x| (d.parts[*p].path.clone(), json!([x.x_mm, x.y_mm])));
+    parts.iter().filter_map(place).collect()
+}
+
+fn smaller_opening(d: &Design, (above, from): (PartId, f64)) -> String {
+    format!(
+        "the opening in the lid above {} is in the way, since nothing higher than {} may stand below it: make it smaller, or relax the wish",
+        d.parts[above].path,
+        mm(from)
+    )
+}
+
 /// Whether wishes stay unkept with nothing on the board but the parts they are
 /// about.
 fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
     let l = Layout { placements: found.to_vec(), ..Layout::default() };
     let missed = place::misses(d, &l);
-    let parts = tied(d, missed.iter().map(|m| m.0).collect());
+    let parts = tied(d, concerned(d, &missed));
     let m = Model::of(d, &parts);
-    let mut least = missed;
+    let (mut least, mut best) = (missed, l);
     for seed in 0..3 {
         let l = Layout { placements: thorough(&m, seed), ..Layout::default() };
         let still = place::misses(d, &l);
@@ -149,7 +196,7 @@ fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
             return None;
         }
         if !still.is_empty() && still.len() < least.len() {
-            least = still;
+            (least, best) = (still, l);
         }
     }
     let guilty = guilty(d, &parts, &least);
@@ -164,34 +211,73 @@ fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
         out.push(e.data(json!({ "misses_by_mm": least.iter().map(|x| x.2).sum::<f64>() })).help("relax one of them"));
         return Some(out);
     }
+    let shaded = shaded(d, &parts);
     for (part, hint, by) in least {
-        let text = format!("no place keeps the wish `{}`: the best one misses it by {}", wish(d, part, hint), mm(by));
-        let help = "relax it, or what else ties these parts, or make the board larger";
-        out.push(about(d, part, None, text).data(json!({ "misses_by_mm": by })).help(help));
+        let concerned: Vec<PartId> = [Some(part), partner(&d.parts[part].hints[hint])].into_iter().flatten().collect();
+        let placed = concerned.iter().filter_map(|p| Some((p, best.placement(*p)?)));
+        let places: Vec<String> =
+            placed.map(|(p, at)| format!("{} at {}mm {}mm", d.parts[*p].path, short(at.x_mm), short(at.y_mm))).collect();
+        let text = format!(
+            "no place keeps the wish{} `{}`: the best has {} and misses it by {}",
+            whose(d, part),
+            wish(d, part, hint),
+            places.join(", "),
+            mm(by)
+        );
+        let relax = || "relax it, or what else ties these parts, or make the board larger".into();
+        let help = shaded.map_or_else(relax, |s| smaller_opening(d, s));
+        let data = json!({ "misses_by_mm": by, "at_mm": at(d, &best.placements, &concerned) });
+        out.push(about(d, part, None, text).data(data).help(help));
     }
     Some(out)
 }
 
+/// The part without whose opening in the lid all wishes could be kept, and how high
+/// others may be below it.
+fn shaded(d: &Design, parts: &[PartId]) -> Option<(PartId, f64)> {
+    parts.iter().find_map(|&p| {
+        let from = place::needs(d, p).open.iter().map(|o| o.1).reduce(f64::min)?;
+        let mut without = d.clone();
+        let def = &mut without.defs[d.parts[p].def];
+        for body in def.footprints[d.parts[p].footprint].body.iter_mut().chain([&mut def.body]) {
+            body.openings.retain(|o| o.kind == OpeningKind::Plug);
+        }
+        keeps_all(&without, parts, 0).then_some((p, from))
+    })
+}
+
 /// The wishes about the parts of the missed ones without any of which all others
-/// could be kept. None if it would take too long to find out.
+/// of them could be kept: as many as contradict each other, and not one more. None if it
+/// would take too long to find out.
 fn guilty(d: &Design, parts: &[PartId], missed: &[(PartId, usize, f64)]) -> Vec<(PartId, usize)> {
     /// Searches times parts.
-    const MOST: usize = 240;
-    let about = |p: PartId, h: usize| [Some(p), partner(&d.parts[p].hints[h])].into_iter().flatten();
-    let concerned: BTreeSet<PartId> = missed.iter().flat_map(|(p, h, _)| about(*p, *h)).collect();
-    let all = parts.iter().flat_map(|p| (0..d.parts[*p].hints.len()).map(move |h| (*p, h)));
-    let mut near: Vec<(PartId, usize)> = all.filter(|(p, h)| about(*p, *h).any(|x| concerned.contains(&x))).collect();
-    // Those of the missed parts first.
-    near.sort_by_key(|(p, h)| (!missed.iter().any(|m| m.0 == *p), *p, *h));
-    if near.len() * parts.len() > MOST {
+    const MOST: usize = 400;
+    let (from, was_missed) = (concerned(d, missed), |w: &(PartId, usize)| missed.iter().any(|m| (m.0, m.1) == *w));
+    let mut needed: Vec<(PartId, usize)> = parts.iter().flat_map(|p| (0..d.parts[*p].hints.len()).map(move |h| (*p, h))).collect();
+    if needed.len() * parts.len() > MOST {
         return Vec::new();
     }
-    near.retain(|(p, h)| {
-        let mut without = d.clone();
-        without.parts[*p].hints.remove(*h);
-        keeps_all(&without, parts, 0)
-    });
-    near
+    // The last to be left out are the first to stay.
+    needed.sort_by_key(|w| (was_missed(w), *w));
+    for w in needed.clone() {
+        let others: Vec<(PartId, usize)> = needed.iter().copied().filter(|x| *x != w).collect();
+        let less = with_only(d, parts, &others);
+        if !keeps_all(&less, &tied(&less, from.clone()), 0) {
+            needed = others;
+        }
+    }
+    needed.sort_by_key(|w| (!was_missed(w), *w));
+    needed
+}
+
+/// The design without any other wish of these parts.
+fn with_only(d: &Design, parts: &[PartId], wishes: &[(PartId, usize)]) -> Design {
+    let mut d = d.clone();
+    for &p in parts {
+        let mut hint = 0..;
+        d.parts[p].hints.retain(|_| wishes.contains(&(p, hint.next().unwrap())));
+    }
+    d
 }
 
 fn keeps_all(d: &Design, parts: &[PartId], seed: u64) -> bool {
@@ -222,6 +308,11 @@ fn tied(d: &Design, from: BTreeSet<PartId>) -> Vec<PartId> {
     }
 }
 
+/// The parts of these wishes, both of each: what is fixed ties nothing further.
+fn concerned(d: &Design, missed: &[(PartId, usize, f64)]) -> BTreeSet<PartId> {
+    missed.iter().flat_map(|(part, hint, _)| [Some(*part), partner(&d.parts[*part].hints[*hint])]).flatten().collect()
+}
+
 fn partner(h: &PlacementHint) -> Option<PartId> {
     match *h {
         PlacementHint::Near { part, .. } | PlacementHint::Away { part, .. } => Some(part),
@@ -234,8 +325,14 @@ fn wish(d: &Design, part: PartId, hint: usize) -> String {
     let name = |part: PartId, pin: Option<usize>| pin.map_or(d.parts[part].path.clone(), |pin| d.pin_path(PinRef { part, pin }));
     let own = name(part, None);
     match d.parts[part].hints[hint] {
-        PlacementHint::At { x_mm, y_mm, .. } => format!("place {own} at {}mm {}mm", short(x_mm), short(y_mm)),
-        PlacementHint::Edge { side, .. } => format!("place {own} edge {}", format!("{side:?}").to_lowercase()),
+        PlacementHint::At { x_mm, y_mm, rot_deg } => {
+            let turned = if rot_deg == 0.0 { String::new() } else { format!(" rot {}deg", short(rot_deg)) };
+            format!("place {own} at {}mm {}mm{turned}", short(x_mm), short(y_mm))
+        }
+        PlacementHint::Edge { side, at_mm } => {
+            let along = at_mm.map_or(String::new(), |v| format!(" at {}mm", short(v)));
+            format!("place {own} edge {}{along}", format!("{side:?}").to_lowercase())
+        }
         PlacementHint::Near { part, pin, within_mm } => format!("place {own} near {} within {}mm", name(part, pin), short(within_mm)),
         PlacementHint::Away { part, at_least_mm } => format!("place {own} away {} {}mm", name(part, None), short(at_least_mm)),
         PlacementHint::Bottom => format!("place {own} bottom"),

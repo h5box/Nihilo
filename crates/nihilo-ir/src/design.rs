@@ -1,9 +1,9 @@
 //! The elaborated device: a flat list of parts and nets plus every constraint
 //! the source put on it. This is what all back ends compile from.
 
-use crate::{Body, Diag, Interface, PartClass, PartDef, PinDef, PinKind, Quantity, Range, Scenario, Side, Sourcing, Span};
+use crate::{Body, Diag, Interface, OpeningKind, PartClass, PartDef, PinDef, PinKind, Quantity, Range, Scenario, Side, Sourcing, Span};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub type PartId = usize;
 pub type NetId = usize;
@@ -45,6 +45,25 @@ impl Design {
     pub fn net_of(&self, part: PartId, pin: &str) -> Option<NetId> {
         self.parts[part].pins[self.def(part).pin(pin)?]
     }
+    /// The net that a person means: by its name (`V3V3`), by the label of a function
+    /// (`led`, `bus.sda`) or by a pin (`mcu.VDD`).
+    pub fn net_called(&self, name: &str) -> Option<NetId> {
+        let by_label = || {
+            let (label, role) = name.split_once('.').map_or((name, None), |(l, r)| (l, Some(r)));
+            let f = self.functions.iter().find(|f| f.label == label)?;
+            let (_, pin) = match role {
+                Some(r) => f.pins.iter().find(|(x, _)| x == r)?,
+                None if f.pins.len() == 1 => &f.pins[0],
+                None => return None,
+            };
+            self.parts[f.part].pins[*pin]
+        };
+        let by_pin = || {
+            let (part, pin) = name.rsplit_once('.')?;
+            self.net_of(self.part_by_path(part)?, pin)
+        };
+        self.net_by_name(name).or_else(by_label).or_else(by_pin)
+    }
     /// Land pattern of a real part; parts of the harness have none.
     pub fn footprint(&self, part: PartId) -> &crate::Footprint {
         &self.def(part).footprints[self.parts[part].footprint]
@@ -57,7 +76,8 @@ impl Design {
         self.parts[part].hints.contains(&PlacementHint::Bottom)
     }
     /// How far parts and leads stand off the two faces of the board. Parts that
-    /// reach through the lid do not count.
+    /// reach through the lid do not count, nor does the room that a plug needs around its
+    /// socket: M001 says what `above` has to be for it.
     pub fn stack(&self) -> Stack {
         let mut s = Stack::default();
         for (id, _) in self.real_parts() {
@@ -70,12 +90,55 @@ impl Design {
         }
         s
     }
+    /// The part without which the enclosure could be lower.
+    pub fn tallest(&self) -> Option<PartId> {
+        let counts = |id: &PartId| !self.is_below(*id) && !self.body(*id).reaches_through_lid();
+        let parts = self.real_parts().map(|(id, _)| id).filter(counts);
+        parts.max_by(|a, b| self.body(*a).top_mm().total_cmp(&self.body(*b).top_mm())).filter(|_| self.enclosure.is_some())
+    }
+    /// How far behind the outside of the lid lies what each window shows.
+    pub fn windows_mm(&self) -> Vec<(PartId, f64)> {
+        self.behind_the_lid(OpeningKind::Window).map(|(id, deep, _)| (id, deep)).collect()
+    }
+    /// How deep in its hole each light lies, and how wide the hole is.
+    pub fn lights_mm(&self) -> Vec<(PartId, f64, f64)> {
+        self.behind_the_lid(OpeningKind::Light).map(|(id, deep, (w, h))| (id, deep, w.min(h))).collect()
+    }
+    fn behind_the_lid(&self, kind: OpeningKind) -> impl Iterator<Item = (PartId, f64, (f64, f64))> {
+        let outside = self.enclosure.as_ref().map(|e| self.stack().above_mm + e.above_mm + e.wall_mm);
+        let above = self.real_parts().map(|(id, _)| id).filter(|id| !self.is_below(*id));
+        above.filter_map(move |id| {
+            let o = self.body(id).openings.iter().find(|o| o.kind == kind)?;
+            Some((id, outside? - o.at_mm.2, o.size_mm))
+        })
+    }
     /// Outside of the enclosure (x, y, z).
     pub fn outer_mm(&self) -> Option<(f64, f64, f64)> {
         let (b, e) = (&self.board, self.enclosure.as_ref()?);
         let around = 2.0 * (e.gap_mm + e.wall_mm);
         let inside = e.below_mm + b.thickness_mm + self.stack().above_mm + e.above_mm;
         Some((b.width_mm + around, b.height_mm + around, inside + 2.0 * e.wall_mm))
+    }
+    /// Outside of what is delivered (x, y, z): the enclosure, or the bare board with
+    /// everything that stands on it.
+    pub fn size_mm(&self) -> (f64, f64, f64) {
+        self.outer_mm().unwrap_or_else(|| {
+            let b = &self.board;
+            let (mut above, mut below) = (0.0f64, 0.0f64);
+            for (id, _) in self.real_parts() {
+                let body = self.body(id);
+                let (own, other) = if self.is_below(id) { (&mut below, &mut above) } else { (&mut above, &mut below) };
+                *own = own.max(body.top_mm());
+                *other = other.max(body.leads_mm - b.thickness_mm);
+            }
+            (b.width_mm, b.height_mm, b.thickness_mm + above + below)
+        })
+    }
+    /// Whether what is delivered is larger than `limits` allow.
+    pub fn is_too_large(&self) -> bool {
+        const ROUNDING_MM: f64 = 1e-9;
+        let ((x, y, z), limit) = (self.size_mm(), self.limits.size_mm);
+        limit.is_some_and(|l| x > l.0 + ROUNDING_MM || y > l.1 + ROUNDING_MM || z > l.2 + ROUNDING_MM)
     }
     /// Parts that exist on the board: everything except the simulated harness.
     pub fn real_parts(&self) -> impl Iterator<Item = (PartId, &Part)> {
@@ -104,6 +167,20 @@ impl Design {
         let def = self.def(r.part);
         let supply = def.pin(def.pins[r.pin].supply.as_deref()?)?;
         self.parts[r.part].pins[supply]
+    }
+
+    /// The nets that power what drives or hears a net, be it that a resistor stands between.
+    pub fn supplies_of(&self, net: NetId) -> BTreeSet<NetId> {
+        let resistors = self.pins_on(net).map(|(r, _)| r.part).filter(|p| self.def(*p).class == PartClass::Resistor);
+        let behind = resistors.flat_map(|p| self.parts[p].pins.iter().flatten().copied()).filter(|n| self.nets[*n].kind == NetKind::Signal);
+        behind.chain([net]).flat_map(|n| self.pins_on(n)).filter_map(|(r, _)| self.supply_net(r)).collect()
+    }
+
+    /// Whether the factory can solder a part: it knows it by its number, somebody told how
+    /// it lies in its frame, and it is not meant for a pair of hands.
+    pub fn fitted_by_factory(&self, part: PartId) -> bool {
+        let s = &self.parts[part].source;
+        self.def(part).class != PartClass::TestPoint && !s.by_hand && s.lcsc.is_some() && s.cpl.is_some()
     }
 }
 
@@ -310,6 +387,19 @@ impl ElementKind {
             Self::Load => &[("amps", None), ("volts_min", Some(0.5))],
         }
     }
+    /// What a parameter has to be where `value` describes nothing that exists.
+    pub fn impossible(self, param: &str, value: f64) -> Option<&'static str> {
+        match param {
+            // Which way a voltage or a drift goes is up to the source.
+            "tc" | "tc_v" | "volts" | "volts_min" => (!value.is_finite()).then_some("a number"),
+            // Some N-channel transistors conduct until their gate is negative.
+            "vto" if self == Self::Nmos => (!value.is_finite()).then_some("a number"),
+            "ohms" | "farads" | "henries" | "is" | "kp" | "limit" | "roff" => {
+                (!(value > 0.0 && value.is_finite())).then_some("greater than zero")
+            }
+            _ => (!(value >= 0.0 && value.is_finite())).then_some("zero or more"),
+        }
+    }
     /// SI unit of a parameter, for display and type checking.
     pub fn param_unit(self, param: &str) -> crate::Unit {
         use crate::Unit::*;
@@ -400,6 +490,11 @@ pub struct BoardSpec {
 }
 
 pub const MASK_COLORS: &[&str] = &["green", "red", "yellow", "blue", "purple", "black", "white"];
+/// What the reference factory sells with two layers, see docs/FAB.md.
+pub const BOARD_THICKNESSES_MM: &[f64] = &[0.4, 0.6, 0.8, 1.0, 1.2, 1.6, 2.0];
+/// The same for copper, in micrometres, each with the narrowest track and gap that can
+/// be etched into it.
+pub const COPPERS_UM: [(f64, f64); 5] = [(35.0, 0.1), (70.0, 0.16), (87.5, 0.2), (122.5, 0.25), (157.5, 0.3)];
 
 /// What covers the pads.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -428,6 +523,30 @@ impl Default for BoardSpec {
             color: "green".into(),
             finish: Finish::default(),
             rules: DesignRules::default(),
+        }
+    }
+}
+
+impl BoardSpec {
+    /// The finest that the reference factory makes on this board: the thicker the copper,
+    /// the less finely it is etched, and into a hole that is more than ten times deeper
+    /// than wide no copper gets.
+    pub fn finest(&self) -> DesignRules {
+        const LIMIT: DesignRules = DesignRules::LIMIT;
+        // The thickness is a number with a unit in the source; so much is rounding.
+        const ROUNDING_UM: f64 = 0.01;
+        let (thickest, widest) = COPPERS_UM[COPPERS_UM.len() - 1];
+        let fits = COPPERS_UM.iter().find(|(um, _)| self.copper_um <= um + ROUNDING_UM);
+        // Nobody sells thicker copper. It would need more in proportion.
+        let etched = fits.map_or(widest * self.copper_um / thickest, |(_, mm)| *mm);
+        let via_drill_mm = LIMIT.via_drill_mm.max(self.thickness_mm / 10.0);
+        DesignRules {
+            track_mm: etched,
+            power_track_mm: etched,
+            clearance_mm: etched,
+            via_drill_mm,
+            via_mm: via_drill_mm + LIMIT.via_mm - LIMIT.via_drill_mm,
+            ..LIMIT
         }
     }
 }
@@ -504,7 +623,8 @@ impl Default for DesignRules {
 }
 
 impl DesignRules {
-    /// The finest that the reference factory makes.
+    /// The finest that the reference factory makes of thin copper; [`BoardSpec::finest`] knows
+    /// the others.
     pub const LIMIT: DesignRules = DesignRules {
         track_mm: 0.1,
         power_track_mm: 0.1,
@@ -567,6 +687,7 @@ pub struct EnclosureSpec {
     /// Air above the tallest part.
     pub above_mm: f64,
     pub corner_mm: f64,
+    /// One of [`PLASTICS`](crate::PLASTICS).
     pub material: String,
     pub color: String,
 }

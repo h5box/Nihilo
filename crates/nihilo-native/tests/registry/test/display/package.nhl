@@ -27,6 +27,7 @@ part Sign {
     stimulus turned 0 0..1 "hangs on its side"
     stimulus grey 0 0..1 "has no colours"
     stimulus numbered 0 0..1 "shows the number of its device, from 1"
+    stimulus color 0 0..16777215 "all lamps have this one, 0xrrggbb"
     behavior "sign.c" { symbol sign; supply VDD on 1.5V off 1.4V }
     source {
         maker "None"; mpn "SIGN"; by-hand

@@ -1,7 +1,8 @@
 //! Small helpers that turn syntax into checked values with useful complaints.
 
-use crate::parser::{Arg, Node, Stmt, StmtKind, Value, Word};
-use nihilo_ir::{Diag, Diags, Interface, Quantity, Range, Span, Unit};
+use crate::parser::{Arg, Node, Stmt, StmtKind, Value, Word, takes_block};
+use nihilo_ir::{Diag, Diags, Interface, Quantity, Range, Rgb, Span, Unit};
+use std::collections::BTreeSet;
 
 /// Millimetres from metres without binary dust (0.0318 m is 31.8 mm, not
 /// 31.799999999999997).
@@ -11,18 +12,25 @@ pub fn mm(metres: f64) -> f64 {
 
 pub fn wrong(arg: &Arg, wanted: &str) -> Diag {
     let got = match &arg.value {
-        Value::Num(q) if q.unit == Unit::One => format!("the bare number {q}"),
+        // Not as 100m, which would be metres.
+        Value::Num(q) if q.unit == Unit::One => format!("the bare number {}", q.value),
         Value::Num(q) => format!("{q}, {}", q.unit.noun()),
-        Value::Str(_) => "a string".into(),
+        Value::Str(s) => format!("the text {s:?}"),
         Value::Path(p) => match p.dotted() {
             Some(d) => format!("`{d}`"),
             None => "a call".into(),
         },
         Value::Range(..) => "a range".into(),
+        Value::Between(..) => "a range of texts".into(),
         Value::List(_) => "a list".into(),
         Value::Sym(s) => format!("`{s}`"),
     };
     Diag::error("E021", format!("expected {wanted}, found {got}")).at(&arg.span)
+}
+
+/// For a quantity of the right kind that is too small.
+fn too_small(arg: &Arg, wanted: &str, value: f64, unit: Unit) -> Diag {
+    Diag::error("E021", format!("expected {wanted}, found {}", Quantity::new(value, unit))).at(&arg.span)
 }
 
 /// Checks the unit. A bare number is accepted only for resistances, where
@@ -80,16 +88,16 @@ pub fn range(arg: &Arg, unit: Unit) -> Result<Range, Diag> {
 
 /// Reads a node's arguments from left to right.
 pub struct Args<'a> {
-    head: &'a Word,
+    node: &'a Node,
     rest: std::slice::Iter<'a, Arg>,
 }
 
 impl<'a> Args<'a> {
     pub fn new(node: &'a Node) -> Self {
-        Args { head: &node.head, rest: node.args.iter() }
+        Args { node, rest: node.args.iter() }
     }
     pub fn next(&mut self, what: &str) -> Result<&'a Arg, Diag> {
-        self.rest.next().ok_or_else(|| Diag::error("E021", format!("`{}` needs {what}", self.head.text)).at(&self.head.span))
+        self.rest.next().ok_or_else(|| Diag::error("E021", format!("`{}` needs {what}", self.node.head.text)).at(&self.node.head.span))
     }
     pub fn peek(&self) -> Option<&'a Arg> {
         self.rest.as_slice().first()
@@ -102,7 +110,7 @@ impl<'a> Args<'a> {
         let a = self.next(unit.noun())?;
         match quantity(a, unit)? {
             v if v > 0.0 => Ok(v),
-            _ => Err(wrong(a, &format!("{} greater than zero", unit.noun()))),
+            v => Err(too_small(a, &format!("{} greater than zero", unit.noun()), v, unit)),
         }
     }
     /// A length, returned in millimetres.
@@ -118,7 +126,7 @@ impl<'a> Args<'a> {
         let a = self.next(Unit::Metre.noun())?;
         match quantity(a, Unit::Metre)? {
             v if v >= 0.0 => Ok(mm(v)),
-            _ => Err(wrong(a, "a length that is not negative")),
+            v => Err(too_small(a, "a length that is not negative", v, Unit::Metre)),
         }
     }
     /// `3mm x 1.5mm`
@@ -161,6 +169,11 @@ impl<'a> Args<'a> {
         let a = self.next(what)?;
         a.str().ok_or_else(|| wrong(a, what))
     }
+    /// `"#202020"`
+    pub fn colour(&mut self) -> Result<String, Diag> {
+        let a = self.next("a colour")?;
+        a.str().filter(|c| Rgb::parse(c).is_some()).map(String::from).ok_or_else(|| wrong(a, "a colour such as \"#202020\""))
+    }
     /// Consumes the next argument if it is exactly this word.
     pub fn eat(&mut self, word: &str) -> bool {
         let hit = self.peek().and_then(Arg::word) == Some(word);
@@ -170,11 +183,22 @@ impl<'a> Args<'a> {
         hit
     }
     pub fn done(&self) -> Result<(), Diag> {
+        let head = &self.node.head;
         match self.peek() {
-            None => Ok(()),
-            Some(a) => Err(Diag::error("E021", format!("`{}` takes no further argument here", self.head.text)).at(&a.span)),
+            Some(a) => Err(Diag::error("E021", format!("`{}` takes no further argument here", head.text)).at(&a.span)),
+            None => no_block(self.node),
         }
     }
+}
+
+/// Nobody would read what stands in it, except where the statement has a block.
+pub fn no_block(node: &Node) -> Result<(), Diag> {
+    let head = &node.head;
+    if node.block.is_none() || takes_block(&head.text) {
+        return Ok(());
+    }
+    let d = Diag::error("E020", format!("`{}` takes no block", head.text)).at(&head.span);
+    Err(d.help("write what is in it as statements of their own"))
 }
 
 /// Runs `f` for each plain statement in a block, turning errors into
@@ -195,6 +219,17 @@ pub fn each_node<'a>(
             Ok(true) => {}
             Ok(false) => diags.push(unknown(&n.head, place, known)),
             Err(d) => diags.push(d),
+        }
+    }
+}
+
+/// For statements that say one thing: a second one would replace the first without a word.
+pub fn once(block: &[Stmt], words: &[&str], diags: &mut Diags) {
+    let mut seen = BTreeSet::new();
+    for s in block {
+        let StmtKind::Node(Node { head, .. }) = &s.kind else { continue };
+        if words.contains(&head.text.as_str()) && !seen.insert(&head.text) {
+            diags.push(Diag::error("E041", format!("`{}` is given twice", head.text)).at(&head.span).help("keep one of them"));
         }
     }
 }

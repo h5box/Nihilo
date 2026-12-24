@@ -1,15 +1,18 @@
 //! What many commands begin with: a device without errors.
 
 use crate::check::{checked, save_lock};
+use crate::package::{Source, sha256};
 use crate::{Context, Outcome};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
-use nihilo_lab::Watch;
+use nihilo_lab::kept::{self, Kept};
+use nihilo_lab::{RedteamOptions, Watch, play};
 use nihilo_lang::{Project, closest};
-use nihilo_native::{Firmware, Image, build_firmware, build_with};
-use sha2::{Digest, Sha256};
+use nihilo_native::{Firmware, Image, RunOptions, build_firmware, build_with};
 use std::collections::BTreeMap;
+use std::fs::File;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// A device that `check` has nothing against.
 pub struct Sound {
@@ -27,7 +30,8 @@ pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
     let (compiled, found) = checked(&project);
     let (mut diags, sources) = (compiled.diags, compiled.sources);
     diags.extend(found);
-    diags.0.retain(|x| x.severity > Severity::Note);
+    // What updates the lock file is said, all other notes are for `check`.
+    diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
     let design = match compiled.design {
         Some(d) if !diags.has_errors() => d,
         _ => return Ok(Err(Outcome { diags, sources, text: "nothing is built from a device with errors\n".into(), ..Outcome::default() })),
@@ -40,6 +44,13 @@ pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
 }
 
 impl Sound {
+    /// The warnings of `check`, and what was found later.
+    pub fn remarks(&self, found: &Diags) -> Diags {
+        let mut all = self.diags.clone();
+        all.extend(found.clone());
+        all
+    }
+
     /// Everything found, with the lines of source it points to.
     pub fn outcome(self, found: Diags) -> Outcome {
         let Sound { project, mut diags, mut sources, .. } = self;
@@ -53,6 +64,14 @@ impl Sound {
         }
         Outcome { diags, sources, ..Outcome::default() }
     }
+
+    /// Files that say something else by now than what this device was compiled from.
+    pub fn outdated<'a>(&self, now: &'a Source) -> Vec<&'a str> {
+        // The compiler names the files of a package without the directory `packages`.
+        let read = |file: &str| self.sources.get(file.strip_prefix("packages/").unwrap_or(file));
+        let differs = |file: &str, hash: &str| read(file).is_some_and(|text| sha256(text.as_bytes()) != hash);
+        now.iter().filter(|(file, hash)| differs(file, hash)).map(|(file, _)| file.as_str()).collect()
+    }
 }
 
 /// Firmware and simulator. What the compiler warns of goes to `found`.
@@ -65,42 +84,101 @@ pub fn built(s: &Sound, found: &mut Diags) -> Result<(Option<Firmware>, Image), 
     Ok((firmware, image))
 }
 
-/// The layout of the device; from the cache when nothing it depends on changed.
+/// What scenarios showed, and which of them did not have to run again.
+pub struct Played {
+    pub runs: Vec<SimReport>,
+    pub kept: Vec<String>,
+}
+
+/// Plays scenarios side by side, unless nothing they depend on has changed since they were
+/// played. A simulation that breaks down does not take away what the others have shown.
+pub fn played(
+    s: &Sound,
+    image: &Image,
+    scenarios: &[&Scenario],
+    fidelity: Fidelity,
+    o: &RunOptions,
+    found: &mut Diags,
+    w: &mut Watch,
+) -> Played {
+    let store = Kept::new(&s.project, "runs");
+    let name = |sc: &&Scenario| kept::name(&[&image.hash, &kept::device(&circuit(&s.design, sc)), &format!("{fidelity:?} {o:?}")]);
+    let names: Vec<String> = scenarios.iter().map(name).collect();
+    let mut all: Vec<Option<SimReport>> = names.iter().map(|n| store.get(n)).collect();
+    let mut kept = Vec::new();
+    for (sc, r) in scenarios.iter().zip(&mut all).filter_map(|(sc, r)| Some((sc, r.as_mut()?))) {
+        kept.push(sc.name.clone());
+        // Its lines may stand elsewhere by now.
+        for c in &mut r.checks {
+            c.span = sc.expects.iter().find(|e| e.text == c.text).and_then(|e| e.origin.clone());
+        }
+    }
+    let new: Vec<usize> = (0..scenarios.len()).filter(|&i| all[i].is_none()).collect();
+    let fresh = if new.is_empty() {
+        Vec::new()
+    } else {
+        match play(image, &s.design, &new.iter().map(|&i| scenarios[i]).collect::<Vec<_>>(), fidelity, o, w) {
+            Ok(fresh) => fresh,
+            Err(diags) => {
+                found.extend(diags);
+                return Played { runs: Vec::new(), kept: Vec::new() };
+            }
+        }
+    };
+    for (i, r) in new.into_iter().zip(fresh) {
+        match r {
+            Ok(r) => {
+                store.put(&names[i], &r);
+                all[i] = Some(r);
+            }
+            Err(e) => found.push(Diag { message: format!("scenario `{}`: {}", scenarios[i].name, e.message), ..e }),
+        }
+    }
+    Played { runs: all.into_iter().flatten().collect(), kept }
+}
+
+/// All that a run of one scenario reads of a design.
+fn circuit(d: &Design, sc: &Scenario) -> Design {
+    let (board, enclosure) = (BoardSpec::default(), None);
+    let (limits, search, notes) = (Limits::default(), SearchSpace::default(), Vec::new());
+    let mut d = Design { scenarios: vec![sc.clone()], board, enclosure, limits, search, notes, ..d.clone() };
+    d.parts.iter_mut().for_each(|p| p.hints.clear());
+    d
+}
+
+/// What the attacks did, unless they were made before.
+pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
+    let store = Kept::new(&s.project, "redteam");
+    // With the places in the source, because findings point to them.
+    let design = serde_json::to_string(&s.design).expect("a design is plain data");
+    let name = kept::name(&[&image.hash, &design, &format!("{o:?}")]);
+    if let Some(r) = store.get(&name) {
+        return Ok(r);
+    }
+    let r = nihilo_lab::redteam(&s.project, &s.design, o, w)?;
+    store.put(&name, &r);
+    Ok(r)
+}
+
+/// The layout of the device, unless it was made before.
 pub fn laid_out(s: &Sound, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, Diags> {
-    let key = layout_key(&s.design, o);
-    let file = s.project.build_dir().join("cache/layout").join(format!("{key}.json"));
-    let kept = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice(&b).ok());
-    if let Some(l) = kept {
+    let store = Kept::new(&s.project, "layout");
+    let d = Design {
+        scenarios: Vec::new(),
+        notes: Vec::new(),
+        search: SearchSpace::default(),
+        firmware: FirmwareSpec::default(),
+        limits: Limits::default(),
+        ..s.design.clone()
+    };
+    let name = kept::name(&[&kept::device(&d), &format!("{o:?}")]);
+    if let Some(l) = store.get(&name) {
         return Ok(l);
     }
     w.say("placing and routing the board");
     let l = nihilo_fab::layout(&s.design, o)?;
-    // A cache that cannot be written costs time, nothing else.
-    if let Some(dir) = file.parent()
-        && std::fs::create_dir_all(dir).is_ok()
-    {
-        let _ = std::fs::write(&file, serde_json::to_vec(&l).unwrap_or_default());
-    }
+    store.put(&name, &l);
     Ok(l)
-}
-
-/// Hash over everything a layout can depend on: the design without what only
-/// other stages read, the options, and this very program.
-fn layout_key(d: &Design, o: &LayoutOptions) -> String {
-    let mut d = d.clone();
-    d.scenarios.clear();
-    d.notes.clear();
-    d.search = SearchSpace::default();
-    d.firmware = FirmwareSpec::default();
-    d.limits = Limits::default();
-    d.defs.iter_mut().for_each(|x| x.span = None);
-    d.nets.iter_mut().for_each(|x| x.origin = None);
-    d.parts.iter_mut().for_each(|x| x.origin = None);
-    let program = std::env::current_exe().and_then(std::fs::metadata).ok().and_then(|m| Some((m.len(), m.modified().ok()?)));
-    let mut hash = Sha256::new();
-    hash.update(serde_json::to_vec(&d).unwrap_or_default());
-    hash.update(format!("{o:?} {program:?}"));
-    hex(&hash.finalize())
 }
 
 pub fn hex(bytes: &[u8]) -> String {
@@ -128,9 +206,24 @@ pub fn by_name(what: &str, wanted: &[String], there: &[&str]) -> Result<Vec<usiz
     if diags.0.is_empty() { Ok(found) } else { Err(diags) }
 }
 
+/// Commands that replace a directory take turns: the MCP server runs them side by side,
+/// and nothing keeps people from starting two. It ends with the value.
+pub fn turn(p: &Project) -> (MutexGuard<'static, ()>, Option<File>) {
+    static TURN: Mutex<()> = Mutex::new(());
+    let ours = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    // Where files cannot be locked there is no turn among programs.
+    let open = || {
+        std::fs::create_dir_all(p.build_dir()).ok()?;
+        let file = File::create(p.build_dir().join("turn")).ok()?;
+        file.lock().ok().map(|()| file)
+    };
+    (ours, open())
+}
+
 /// Writes generated files below `dir`, which is emptied first so that nothing
 /// old is taken for new. Returns their paths relative to the project.
 pub fn write_all(project: &Project, dir: &str, files: &[(String, Vec<u8>)]) -> Result<Vec<PathBuf>, Diags> {
+    let _turn = turn(project);
     let root = project.build_dir().join(dir);
     let failed = |path: &Path, e: std::io::Error| Diags::from(Diag::error("T001", format!("cannot write {}: {e}", path.display())));
     if root.exists() {
@@ -149,6 +242,22 @@ pub fn write_all(project: &Project, dir: &str, files: &[(String, Vec<u8>)]) -> R
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn programs_take_turns() {
+        let root = std::env::temp_dir().join(format!("nihilo-turn-{}", std::process::id()));
+        for (name, text) in [("nihilo.toml", "[device]\nname = \"x\"\n"), ("hw/main.nhl", "device X { net GND ground }")] {
+            std::fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
+            std::fs::write(root.join(name), text).unwrap();
+        }
+        let p = Project::load(&root).unwrap();
+        let ours = turn(&p);
+        let another = File::open(p.build_dir().join("turn")).unwrap();
+        assert!(another.try_lock().is_err());
+        drop(ours);
+        assert!(another.try_lock().is_ok());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 
     #[test]
     fn names() {

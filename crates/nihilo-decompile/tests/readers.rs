@@ -88,7 +88,7 @@ fn drills() -> Vec<(&'static str, String)> {
 }
 
 /// Every file below the directory NIHILO_GERBERS, on a grid of 10 um or as fine as
-/// 25 million pixels allow. Prints what differs; people have to look at that, as the
+/// 30 million pixels allow. Prints what differs; people have to look at that, as the
 /// referees are wrong, too.
 #[test]
 #[ignore = "a campaign over files that are not part of this repository"]
@@ -125,7 +125,7 @@ fn files_of_a_directory() {
         let b = b.grown(1.0);
         let window = [b.min.0, b.min.1, b.max.0, b.max.1];
         // Drawings may be metres large. gerbv wants whole dots per inch.
-        let step = ((b.max.0 - b.min.0) * (b.max.1 - b.min.1) / 3e7).sqrt().max(0.02);
+        let step = ((b.max.0 - b.min.0) * (b.max.1 - b.min.1) / 3e7).sqrt().max(0.01);
         let step = 25.4 / (25.4 / step + 1e-6).floor();
         let picture = dir.join(name.replace(['/', ' '], "_"));
         jobs.push(
@@ -152,6 +152,10 @@ fn compare(name: &str, jobs: Vec<Value>, exceptions: &[(&str, &str, &str)]) {
         let name = r["name"].as_str().unwrap();
         assert!(r["covered_mm2"].as_f64().unwrap() > 0.1, "{name} is empty");
         for referee in ["gerbonara", "gerbv"] {
+            if r[referee].is_null() {
+                println!("{referee} is not installed: {name} is not compared with it");
+                continue;
+            }
             let excused = exceptions.iter().any(|(n, who, _)| (*n, *who) == (name, referee));
             if (r[referee][1] == 0) == excused {
                 wrong.push(format!("{name}: {referee} {}", r[referee]));
@@ -215,6 +219,15 @@ fn blocks_and_transformations() {
         let differs = area(&subtract(&a, &b)) + area(&subtract(&b, &a));
         assert!(area(&a) > 5.0 && differs < 0.05, "{name}: {differs} mm2 of {}", area(&a));
     }
+}
+
+/// Where the end of a line got lost, no hole and no track may get lost with it.
+#[test]
+fn two_places_in_one_line() {
+    let drill = excellon::read("M48\nMETRIC\nT1C0.8\n%\nT1\nX1.0Y2.0X3.0Y2.0\nM30\n");
+    assert!(drill.problems.iter().any(|p| p.fatal && p.line == 6), "{:?}", drill.problems);
+    let image = gerber::read(&format!("{HEAD}%ADD10C,0.2*%\nD10*\nX0Y0D02*\nX1000000Y0D01X2000000Y0D01*\nM02*\n"));
+    assert!(image.problems.iter().any(|p| p.fatal), "{:?}", image.problems);
 }
 
 #[test]

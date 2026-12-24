@@ -85,6 +85,9 @@ impl Init {
                 continue; // Such as a .gitignore the repository already has.
             }
             let text = text.replace("{{name}}", &name).replace("{{Name}}", &type_name(&name));
+            // In the sample: its manifest, and what it says when it starts.
+            let text =
+                text.replace("\"sentinel", &format!("\"{name}")).replace("device Sentinel ", &format!("device {} ", type_name(&name)));
             let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, text));
             if let Err(e) = made {
                 return fail(io(&path, e));
@@ -97,15 +100,18 @@ impl Init {
     }
 }
 
-/// `My Thing 2` to `my-thing-2`.
+/// `My Thing 2` to `my-thing-2`. Letters of all scripts are letters.
 fn slug(name: &str) -> String {
-    let words = name.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty());
-    let s = words.map(str::to_ascii_lowercase).collect::<Vec<_>>().join("-");
-    s.trim_start_matches(|c: char| !c.is_ascii_alphabetic()).to_string()
+    let words = name.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty());
+    let s = words.map(str::to_lowercase).collect::<Vec<_>>().join("-");
+    s.trim_start_matches(|c: char| !c.is_alphabetic()).to_string()
 }
 
 /// `my-thing-2` to `MyThing2`.
 fn type_name(slug: &str) -> String {
-    let capital = |w: &str| w[..1].to_ascii_uppercase() + &w[1..];
+    let capital = |w: &str| {
+        let mut letters = w.chars();
+        letters.next().into_iter().flat_map(char::to_uppercase).chain(letters).collect::<String>()
+    };
     slug.split('-').map(capital).collect()
 }

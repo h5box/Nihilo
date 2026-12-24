@@ -1,5 +1,6 @@
 use super::*;
 use crate::layout::devices::{Recipe, design_of};
+use crate::layout::legible;
 use crate::layout::place::Random;
 
 /// A few labels with a few places each, close enough to be in each other's way.
@@ -116,4 +117,125 @@ fn the_names_of_a_row_stand_alike() {
     let free = alike(Vec::new());
     // On its own the second one would avoid it.
     alike(vec![Via { net: d.ground, x_mm: free[1].x_mm, y_mm: free[1].y_mm, drill_mm: 0.3, diameter_mm: 0.6 }]);
+}
+
+/// Parts of a design wherever there is room, without any sense.
+fn scattered(d: &Design, r: &mut Random) -> Vec<Placement> {
+    let mut out: Vec<Placement> = Vec::new();
+    for (part, _) in d.real_parts() {
+        for _ in 0..30 {
+            let share = |r: &mut Random, most: f64| (r.share() * most * 4.0).round() / 4.0;
+            let (x_mm, y_mm) = (share(r, d.board.width_mm), share(r, d.board.height_mm));
+            out.push(Placement { part, x_mm, y_mm, rot_deg: 90.0 * r.below(4) as f64, layer: Layer::Top });
+            if place::clashes(d, &out).is_empty() {
+                break;
+            }
+            out.pop();
+        }
+    }
+    out
+}
+
+/// Where a label can stand.
+fn offered(label: &Label) -> impl Iterator<Item = SilkText> + '_ {
+    let there = |c: &Choice| SilkText { text: label.text.clone(), layer: label.layer, x_mm: c.at.0, y_mm: c.at.1, rot_deg: c.rot_deg };
+    label.choices.iter().map(there)
+}
+
+#[test]
+fn designators_are_closest_to_their_parts() {
+    let d = design_of(&Recipe { dividers: 6, lights: 4, links: 1, ..Recipe::default() }.source((34.0, 26.0)));
+    let mut r = Random::new(3);
+    let (mut count, mut wrong) = (0, Vec::new());
+    for _ in 0..5 {
+        let l = Layout { placements: scattered(&d, &mut r), ..Layout::default() };
+        let sides = Layer::ALL.map(|layer| Side::new(&d, &l, layer));
+        for label in designators(&d, &l, &sides, 0) {
+            for t in offered(&label) {
+                count += 1;
+                wrong.extend(legible::rivals(&d, &l, &t).into_iter().map(|r| format!("{} {r}", t.text)));
+            }
+        }
+    }
+    assert!(count > 1000 && wrong.is_empty(), "{} of {count}: {:?}", wrong.len(), &wrong[..wrong.len().min(9)]);
+}
+
+#[test]
+fn a_name_is_as_visible_as_its_part() {
+    let d = design_of(&Recipe { display: true, lights: 1, ..Recipe::default() }.source((60.0, 40.0)));
+    let part = |path: &str| d.part_by_path(path).unwrap();
+    let at = |part: PartId, x_mm: f64| Placement { part, x_mm, y_mm: 20.0, rot_deg: 0.0, layer: Layer::Top };
+    let display = at(part("oled"), 30.0);
+    let (plan, low, _) = place::needs(&d, display.part).body.unwrap();
+    let body = place::rect(&display, &plan);
+    assert!(low >= place::AIR_MM, "something fits below it");
+    let mut below = 0;
+    // A resistor comes out from below it, a tenth of a millimetre at a time.
+    for k in -20..=20 {
+        let r = at(part("rl0"), body.bounds().max.0 + 0.1 * f64::from(k));
+        let l = Layout { placements: vec![display, r], ..Layout::default() };
+        let sides = Layer::ALL.map(|layer| Side::new(&d, &l, layer));
+        let covered = offered(&designators(&d, &l, &sides, 0)[1]).filter(|t| legible::is_below(&d, t, &body)).count();
+        assert!(k <= 0 || covered == 0, "{covered} places below the display for the name of what stands beside it, step {k}");
+        below += covered;
+    }
+    assert!(below > 0, "what is below it is named there");
+}
+
+#[test]
+fn names_of_pins_are_closest_to_their_pads() {
+    let board = "text \"GND\" near link0.P1\n text \"TX\" near link0.P2\n text \"7V\" near link0.P3\n text \"L\" near link0.P4";
+    let d = design_of(&Recipe { dividers: 6, lights: 4, links: 1, board, ..Recipe::default() }.source((34.0, 26.0)));
+    let mut r = Random::new(4);
+    let (mut count, mut wrong) = (0, 0);
+    for _ in 0..5 {
+        let l = Layout { placements: scattered(&d, &mut r), ..Layout::default() };
+        let sides = Layer::ALL.map(|layer| Side::new(&d, &l, layer));
+        for (label, t) in texts(&d, &l, &sides).iter().zip(&d.board.texts) {
+            let TextPlace::Near { part, pin: Some(pin) } = t.place else { panic!("{t:?} names a pin") };
+            // The best ones: farther away there are hundreds.
+            for t in offered(label).take(300) {
+                count += 1;
+                wrong += usize::from(legible::misnames(&d, &l, &t, PinRef { part, pin }));
+            }
+        }
+    }
+    assert!(count > 500 && wrong == 0, "{wrong} of {count}");
+}
+
+#[test]
+fn a_word_can_stand_at_two_pins() {
+    let board = "place link0 at 20mm 15mm\n text \"GND\" near link0.P1\n text \"GND\" near link0.P4";
+    let d = design_of(&Recipe { links: 1, board, ..Recipe::default() }.source((40.0, 30.0)));
+    let header = place::fixed(&d, d.part_by_path("link0").unwrap()).unwrap();
+    let mut l = Layout { placements: vec![header], ..Layout::default() };
+    l.texts = letters(&d, &l).texts;
+    assert_eq!(legible::faults(&d, &l), [""; 0]);
+    // Whoever judges them notices when one is lost, or at the pin of the other.
+    let [first, second] = [0, 1].map(|n| l.texts.iter().enumerate().filter(|(_, t)| t.text == "GND").nth(n).unwrap().0);
+    let with = |change: &dyn Fn(&mut Vec<SilkText>)| {
+        let mut l = l.clone();
+        change(&mut l.texts);
+        legible::faults(&d, &l)
+    };
+    assert_eq!(with(&|t| drop(t.remove(second))), ["\"GND\" is missing"]);
+    let twice = with(&|t| t[second] = SilkText { x_mm: t[first].x_mm - 5.0, ..t[first].clone() });
+    assert_eq!(twice, ["\"GND\" is closer to another pad"]);
+}
+
+#[test]
+fn the_name_of_a_pad_on_the_other_side_finds_a_place() {
+    let d = design_of(&Recipe { board: "text \"N97\" near tp.pd1.P", ..Recipe::default() }.source((40.0, 30.0)));
+    let at = |path: &str, x_mm: f64, y_mm: f64, layer: Layer| Placement {
+        part: d.part_by_path(path).expect("there is such a part"),
+        x_mm,
+        y_mm,
+        rot_deg: 0.0,
+        layer,
+    };
+    // Below a pad of the chip, which is closer to all there is room for.
+    let placements = vec![at("mcu0", 20.0, 15.0, Layer::Top), at("tp.pd1", 23.0, 16.75, Layer::Bottom)];
+    let found = letters(&d, &Layout { placements, ..Layout::default() });
+    let text = found.texts.iter().find(|t| t.text == "N97").expect("it is printed");
+    assert!(found.lost == 0 && (text.x_mm - 23.0).abs() < 4.0 && (text.y_mm - 16.75).abs() < 4.0, "{text:?}");
 }

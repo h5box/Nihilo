@@ -208,10 +208,15 @@ fn scattered(d: &Design, seed: u64) -> Layout {
         let (x_mm, y_mm, rot_deg) = (r.within(0.0, w), r.within(0.0, h), r.within(-400.0, 400.0));
         l.placements.push(Placement { part, x_mm, y_mm, rot_deg, layer: layers[r.below(2)] });
     }
-    for _ in 0..100 {
+    // KiCad gives a track that ends on a pad the net of it, so none does.
+    let pads = layers.map(|layer| copper::pieces(d, &l, layer));
+    while l.tracks.len() < 100 {
         let from = (r.within(0.0, w), r.within(0.0, h));
         let to = (from.0 + r.within(-3.0, 3.0), from.1 + r.within(-3.0, 3.0));
-        l.tracks.push(Track { net: r.below(d.nets.len()), layer: layers[r.below(2)], width_mm: r.within(0.1, 1.0), from, to });
+        let ends = [from, to].map(|p| Shape::disc(p, 0.01));
+        if pads.iter().flatten().all(|p| ends.iter().all(|end| p.shape.distance(end) > 0.01)) {
+            l.tracks.push(Track { net: r.below(d.nets.len()), layer: layers[r.below(2)], width_mm: r.within(0.1, 1.0), from, to });
+        }
     }
     // Areas with holes in them, and others inside two of the holes.
     let middles: Vec<Point> = (0..40).map(|i| (3.0 + 5.0 * f64::from(i % 8), 4.0 + 6.0 * f64::from(i / 8))).collect();

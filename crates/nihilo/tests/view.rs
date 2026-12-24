@@ -22,10 +22,18 @@ const ZOO: &str = include_str!("view/zoo.nhl");
 
 /// The example with everything there is to show, and its page.
 static WHOLE: LazyLock<(Show, String)> = LazyLock::new(|| {
-    let show = Show::whole(sentinel());
+    let show = everything();
     let text = page(&show.scene());
     (show, text)
 });
+
+fn everything() -> Show {
+    let mut design = sentinel();
+    // The factory cannot fit what comes without an angle.
+    let q = design.part_by_path("buzzer.q").unwrap();
+    design.parts[q].source.cpl = None;
+    Show::whole(design)
+}
 
 /// A directory that goes away with the test, unless the test fails: then one
 /// wants to look at the page.
@@ -102,6 +110,14 @@ fn numbers_are_those_of_the_data() {
     browse("numbers", &dir, &json!({ "page": whole(&dir) }));
 }
 
+/// The zoo has every kind of promise, too.
+#[test]
+fn numbers_of_the_zoo() {
+    let dir = Dir::new("numbers-of-the-zoo");
+    let page = dir.write("zoo.html", &page(&Show::whole(device("百宝箱", ZOO)).scene()));
+    browse("numbers", &dir, &json!({ "page": page }));
+}
+
 #[test]
 fn tables_are_those_of_the_reports() {
     let dir = Dir::new("tables");
@@ -117,10 +133,49 @@ fn sentences_fit_a_small_device() {
     s.plan.as_mut().unwrap().probes.clear();
     s.physics.as_mut().unwrap().emissions.clear();
     let small = dir.write("small.html", &page(&s.scene()));
+    let mut open = open_board();
+    unplayed(&mut open, "on a hill");
+    unplayed(&mut open, "在海边");
+    let source = open.design.part_by_path("host").unwrap();
+    let glow = StimulusDef {
+        name: "glow".into(),
+        default: Quantity::new(0.0, Unit::One),
+        range: None,
+        bench: None,
+        brief: "light on it, in lux".into(),
+    };
+    let def = open.design.parts[source].def;
+    open.design.defs[def].stimuli.push(glow);
+    let set = |stimulus: &str, value| Action::Set { part: source, stimulus: stimulus.into(), value, over: 0.0 };
+    let steps = [(0.1, "glow", 150.0), (0.2, "volts", 4.5), (0.3, "glow", 0.0)];
+    open.design.scenarios[0].steps = steps.map(|(at, name, value)| Step { at, node: None, action: set(name, value) }).into();
+    let holey = dir.write("holey.html", &page(&open.scene()));
     s.attacks = None;
     let spared = dir.write("spared.html", &page(&s.scene()));
     s.runs.clear();
     let never_tried = dir.write("never.html", &page(&s.scene()));
+    // What a plan can hold besides that of the example. Nobody has thought of the
+    // last step yet.
+    let plan = json!({
+        "steps": [
+            { "name": "short", "do": "measure_ohms", "from": 0, "to": 0, "min": 4100.0, "max": 1e9 },
+            { "name": "capacitors", "do": "measure_farads", "net": 0, "min": 11.2e-6, "max": 21.6e-6 },
+            { "name": "report", "do": "expect", "text": "T={} H={}\tV={} 5\n", "within_seconds": 1.5, "never": ["ERR", "LOW 1"],
+              "numbers": [{ "min": -3.25, "max": 35.75 }, { "min": 8, "max": null }, { "min": null, "max": 5.3 }] },
+            { "name": "braces", "do": "expect", "text": "{}", "within_seconds": 2.0 },
+            { "name": "button", "do": "operator", "prompt": "Press button SW1. Is light D2 lit?", "prompt_zh": "短按按键 SW1。指示灯 D2 是否亮着？" },
+            { "name": "smell of smoke", "do": "sniff" },
+            { "name": "exact", "do": "measure_volts", "net": 0, "min": 3.3, "max": 3.3 },
+        ],
+        "seconds": 46.8,
+        "notes": [{ "severity": "note", "code": "Q006", "message": "`light` would take 71 s", "place": null, "help": null }],
+        "missed": [
+            { "kind": "missing", "at": "C1", "and": null, "harmless": false, "why": "14.1 uF is good, too" },
+            { "kind": "bridge", "at": "u.1", "and": "u.2", "harmless": true, "why": "nothing is connected there" },
+            { "kind": "bridge", "at": "u.3", "and": "u.4", "harmless": true, "why": null },
+        ],
+    });
+    let net = s.design.nets[0].name.clone();
     let looks = json!([
         { "page": small, "locale": "en-US", "wanted": {
             "does": ["Every situation was played through on a simulated copy of the device. Choose one, then move through time and watch."],
@@ -143,7 +198,33 @@ fn sentences_fit_a_small_device() {
             ],
             "nameless": [],
             "spaces": ["term never receives ERR", "电脑 never receives ERR"],
+            "steps": [
+                format!("Without power: measure the resistance from {net} to {net}. It must be at least 4.1 kΩ."),
+                format!("Without power: measure the capacitance from {net} to ground. It must be between 11.2 µF and 21.6 µF."),
+                "Wait until the device says “T=-3.25 … 35.75 H=≥ 8␉V=≤ 5.3 5␊”, for 1.5 s at most. \
+                 Where a range stands, any number within it is right. It must not have said “ERR”, “LOW 1” by then.",
+                "Wait until the device says “{}”, for 2 s at most.",
+                "A person does this: Press button SW1. Is light D2 lit?",
+                "smell of smoke",
+                format!("Measure the voltage of {net}. It must be exactly 3.3 V."),
+            ],
+            "slips": [
+                "Every finished board goes through these steps. A board that fails one of them is set aside. A good one takes about 47 s.",
+                "Each possible mistake was built into the simulated device, one at a time, and the test was run on it.",
+                "What the test leaves out", "Which mistakes it finds", "What would slip through",
+                "2 others would slip through, too, but do no harm",
+                "a part is missing: C1", "14.1 uF is good, too",
+                "two neighbouring joints are connected: u.1 and u.2", "nothing is connected there",
+                "two neighbouring joints are connected: u.3 and u.4",
+                "Note: `light` would take 71 s",
+            ],
+            "harmless": [
+                "two neighbouring joints are connected: u.3 and u.4",
+                "No mistake that does harm slips through.",
+                "One other would slip through, too, but does no harm",
+            ],
             "situations": ["The device was tried in the one situation above, and in the attacks. In any other situation nobody knows what it does."],
+            "marks": ["good", "good"],
         } },
         { "page": small, "locale": "zh-CN", "wanted": {
             "attacks": ["像日常生活中会发生的那样，有意粗暴对待仿真的设备：共 1 类、1 次攻击。"],
@@ -155,13 +236,47 @@ fn sentences_fit_a_small_device() {
             ],
             // A space beside a Latin name, none between Chinese words.
             "spaces": ["term 始终不会收到 ERR", "电脑始终不会收到 ERR"],
+            "steps": [
+                format!("不通电，测量 {net} 到 {net} 的电阻，必须不低于 4.1 kΩ。"),
+                format!("不通电，测量 {net} 对地的电容，必须在 11.2 µF 与 21.6 µF 之间。"),
+                "等待设备发出 “T=-3.25 … 35.75 H=≥ 8␉V=≤ 5.3 5␊”，最多 1.5 s。标出范围的地方，数值落在范围之内即可。在此之前不得发出 “ERR”、“LOW 1”。",
+                "等待设备发出 “{}”，最多 2 s。",
+                "由人来做：短按按键 SW1。指示灯 D2 是否亮着？",
+                "smell of smoke",
+                format!("测量 {net} 的电压，必须正好为 3.3 V。"),
+            ],
+            "slips": [
+                "每块做好的电路板都要依次完成以下步骤。任何一步不合格，这块板就会被挑出。一块合格的板大约需要 47 s。",
+                "把每种可能的错误逐一放进仿真的设备，然后对它进行这套测试。",
+                "测试没有做的事", "能查出哪些错误", "查不出来的错误",
+                "另有 2 种也查不出，但不影响使用",
+                "漏装元件：C1", "14.1 uF is good, too",
+                "相邻焊点连在一起：u.1 与 u.2", "nothing is connected there",
+                "相邻焊点连在一起：u.3 与 u.4",
+                "说明：`light` would take 71 s",
+            ],
+            "harmless": ["相邻焊点连在一起：u.3 与 u.4", "凡是有害的错误都能查出。", "另有 1 种也查不出，但不影响使用"],
         } },
         { "page": spared, "locale": "en-US", "wanted": {
             "situations": ["The device was tried in the one situation above. In any other situation nobody knows what it does."],
         } },
         { "page": never_tried, "locale": "en-US", "wanted": { "situations": [] } },
+        { "page": holey, "locale": "en-US", "wanted": {
+            "holes": [
+                "Not worked out yet: some of the situations.",
+                "in one simulated situation; 2 others could not be simulated",
+                "Not simulated: on a hill, 在海边",
+                "Not worked out: some of the situations",
+            ],
+            "marks": ["warning", "good"],
+            "events": ["0.10 s", "glow of host goes to 150 light on it, in lux", "0.20 s", "The voltage from host goes to 4.5 V", "0.30 s", "glow of host goes to 0"],
+        } },
+        { "page": holey, "locale": "zh-CN", "wanted": {
+            "holes": ["尚未得出：部分情境的仿真结果。", "在 1 个仿真情境中，另有 2 个未能仿真", "未能仿真：on a hill、在海边", "尚未得出：部分情境的仿真结果"],
+            "events": ["0.10 s", "host 的 glow 变为 150light on it, in lux", "0.20 s", "host 提供的电压变为 4.5 V", "0.30 s", "host 的 glow 变为 0"],
+        } },
     ]);
-    browse("sentences", &dir, &json!({ "looks": looks }));
+    browse("sentences", &dir, &json!({ "looks": looks, "plan": plan }));
 }
 
 #[test]
@@ -178,13 +293,34 @@ fn waves_and_pictures_are_those_that_were_recorded() {
         })
     });
     let films = nodes().flat_map(|(run, device, n)| {
-        n.frames.iter().skip(1).step_by(3).map(
+        n.frames.iter().step_by(2).map(
             move |f| json!({ "run": run, "device": device, "part": f.part, "at": f.at, "pixels": f.pixels, "width": f.width, "height": f.height }),
         )
     });
-    // Black pictures before anything is drawn say little.
-    let films: Vec<Value> = films.filter(|f| base64::decode(f["pixels"].as_str().unwrap()).unwrap().iter().any(|v| *v > 0)).collect();
-    browse("samples", &dir, &json!({ "page": whole(&dir), "volts": volts.collect::<Vec<_>>(), "films": films }));
+    let lit = |f: &Value| base64::decode(f["pixels"].as_str().unwrap()).unwrap().iter().any(|v| *v > 0);
+    let (films, dark): (Vec<Value>, Vec<Value>) = films.partition(lit);
+    assert!(!dark.is_empty());
+    browse("samples", &dir, &json!({ "page": whole(&dir), "volts": volts.collect::<Vec<_>>(), "films": films, "dark": dark }));
+}
+
+/// A device that has gone to sleep is not shown asleep.
+#[test]
+fn a_run_opens_where_something_can_be_seen() {
+    let dir = Dir::new("first");
+    let mut s = Show::whole(sentinel());
+    s.runs.truncate(1);
+    let end = s.runs[0].seconds;
+    let awake = dir.write("awake.html", &page(&s.scene()));
+    let part = s.runs[0].nodes[0].frames[0].part;
+    let frame = |at: f64, shade: u8| Frame { part, at, width: 128, height: 64, channels: 1, pixels: base64::encode(&[shade; 128 * 64]) };
+    let n = &mut s.runs[0].nodes[0];
+    n.frames = vec![frame(0.0, 0), frame(0.2, 90), frame(0.3, 200), frame(0.7, 0)];
+    // Its lights do not count either: nobody knows when they were on.
+    n.waves.clear();
+    let asleep = dir.write("asleep.html", &page(&s.scene()));
+    s.runs[0].nodes[0].frames = vec![frame(0.0, 0)];
+    let never = dir.write("never.html", &page(&s.scene()));
+    browse("first", &dir, &json!({ "opens": [(awake, end), (asleep, 0.3), (never, end)] }));
 }
 
 /// The last thing that a display showed.
@@ -220,7 +356,8 @@ fn every_size_language_and_light() {
 #[test]
 fn rests_when_nobody_moves_it() {
     let dir = Dir::new("rest");
-    browse("rest", &dir, &json!({ "page": whole(&dir) }));
+    let open = dir.write("open.html", &page(&open_board().scene()));
+    browse("rest", &dir, &json!({ "page": whole(&dir), "open": open }));
 }
 
 #[test]
@@ -260,10 +397,18 @@ fn open_board() -> Show {
     ))
 }
 
+type Change = fn(&mut Show);
+
+/// One more situation, of which no run tells.
+fn unplayed(s: &mut Show, name: &str) {
+    let more = Scenario { name: name.into(), ..s.design.scenarios[0].clone() };
+    s.design.scenarios.push(more);
+}
+
 /// Whatever does not hold is named and keeps the device from being ordered.
 #[test]
 fn only_what_holds_is_ready() {
-    let told = |change: fn(&mut Show)| {
+    let told = |change: Change| {
         let mut s = open_board();
         change(&mut s);
         let verdict = data(&page(&s.scene()))["verdict"].clone();
@@ -275,7 +420,9 @@ fn only_what_holds_is_ready() {
     assert_eq!(told(|s| s.design.limits.cost_usd = Some(s.cost.as_ref().unwrap().total_usd)), is(true, &[]));
     assert_eq!(told(|s| s.found.push(Diag::error("P001", "two tracks touch"))), is(false, &[]));
     assert_eq!(told(|s| s.package = false), is(false, &[]));
-    let cases: [(&str, fn(&mut Show)); 7] = [
+    // However well the others went.
+    assert_eq!(told(|s| unplayed(s, "on a hill")), is(false, &[]));
+    let cases: [(&str, Change); 7] = [
         ("promises", |s| s.runs[0].checks[0].passed = false),
         ("attacks", |s| s.attacks.as_mut().unwrap().attacks[0].verdict = Verdict::Damaged),
         ("cost", |s| s.design.limits.cost_usd = Some(s.cost.as_ref().unwrap().total_usd - 0.01)),
@@ -366,7 +513,7 @@ fn large() -> Show {
 /// The same reports give the same bytes, however long the computer took.
 #[test]
 fn reproducible() {
-    let mut again = Show::whole(sentinel());
+    let mut again = everything();
     again.runs.iter_mut().for_each(|r| r.host_seconds *= 7.0);
     again.attacks.as_mut().unwrap().host_seconds = 0.5;
     assert!(page(&again.scene()) == WHOLE.1);
@@ -398,8 +545,9 @@ fn eyes_wait_for_the_supply() {
         let eyes = data(&page(&s.scene()))["signals"]["eyes"].clone();
         eyes.as_array().unwrap().iter().map(|e| (e["net"].as_u64().unwrap(), e["edges"].as_u64().unwrap())).collect()
     };
-    let wave = |s: &mut Show, net: NetId, change: &dyn Fn(&mut Vec<(f64, f64)>)| {
-        s.runs[0].nodes[0].waves.iter_mut().filter(|w| w.net == net).for_each(|w| change(&mut w.points));
+    let wave = |s: &mut Show, net: NetId, change: fn(&mut Wave)| {
+        let waves = s.runs[0].nodes[0].waves.iter_mut();
+        waves.filter(|w| w.net == net).for_each(change);
     };
     // The chip that drives the second one is behind a resistor.
     for name in ["BUS_SCL", "link.P2"] {
@@ -407,11 +555,11 @@ fn eyes_wait_for_the_supply() {
         s.runs.truncate(1);
         let before = seen(&s);
         let (line, supply) = (net(&s, name), net(&s, "V3V3"));
-        wave(&mut s, line, &|p| drop(p.splice(..1, [(0.0, 0.0), (0.0006, 0.3), (0.0022, 3.1), (0.0028, 3.3)])));
+        wave(&mut s, line, |w| drop(w.points.splice(..1, [(0.0, 0.0), (0.0006, 0.3), (0.0022, 3.1), (0.0028, 3.3)])));
         assert!(before.iter().any(|e| e.0 == line as u64 && e.1 > 100), "{before:?}");
         assert_eq!(seen(&s), before, "{name}");
         // With the supply there from the beginning somebody has pulled the line up.
-        wave(&mut s, supply, &|p| p.iter_mut().take_while(|x| x.0 < 0.01).for_each(|x| x.1 = 3.3));
+        wave(&mut s, supply, |w| w.points.iter_mut().take_while(|x| x.0 < 0.01).for_each(|x| x.1 = 3.3));
         let one_more: Vec<(u64, u64)> = before.iter().map(|e| (e.0, e.1 + u64::from(e.0 == line as u64))).collect();
         assert_eq!(seen(&s), one_more, "{name}");
     }

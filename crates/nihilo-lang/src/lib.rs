@@ -22,7 +22,7 @@ mod registry;
 mod scenario;
 
 pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, brief, describe};
-pub use project::{DeviceSection, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, Manifest, Project};
+pub use project::{DeviceSection, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, Manifest, Project, replace_file};
 pub use read::{closest, distance};
 pub use registry::{Package, Registry};
 
@@ -61,7 +61,9 @@ pub fn compile(project: &Project) -> Compiled {
         let ok = !shorts.has_errors();
         e.diags.extend(shorts);
         if ok {
-            let inferred = infer::infer(&mut e);
+            let mut inferred = infer::infer(&mut e);
+            e.apply_values(true);
+            e.say_changes(&mut inferred.notes);
             e.apply_places(true);
             let g = netlist::group(&e, None);
             if let Some(mut d) = netlist::build(&mut e, g) {

@@ -15,21 +15,24 @@ use nihilo_geom::{Rect, place};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
-/// `order.md`: what to upload, what to choose, what to look at before paying.
-pub fn order_sheet(d: &Design, l: &Layout, devices: u32) -> String {
-    sheet(d, l, devices, None)
+/// What else is in the package.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Beside {
+    /// Length of the screws that close the enclosure.
+    pub screw_mm: Option<f64>,
+    /// `test/jig.md` tells about the jig.
+    pub jig: bool,
 }
 
-/// The same for a device whose enclosure is closed with screws of a known length.
-pub fn order_sheet_with_screws(d: &Design, l: &Layout, devices: u32, length_mm: f64) -> String {
-    sheet(d, l, devices, Some(length_mm))
+/// `order.md`: what to upload, what to choose, what to look at before paying.
+pub fn order_sheet(d: &Design, l: &Layout, devices: u32) -> String {
+    order_sheet_with(d, l, devices, &Beside::default())
 }
 
 /// Narrower webs of solder mask are only made when the order says so.
 const PLAIN_WEB_MM: f64 = 0.2;
 /// The factory contradicts itself about plated slots between 0.5 mm and this.
 const PLAIN_SLOT_MM: f64 = 0.65;
-const THICKNESSES_MM: [f64; 7] = [0.4, 0.6, 0.8, 1.0, 1.2, 1.6, 2.0];
 /// Nobody can measure less.
 const HAIR_MM: f64 = 5e-4;
 
@@ -38,11 +41,12 @@ struct Sheet<'a> {
     l: &'a Layout,
     o: Order<'a>,
     file: String,
-    screw_mm: Option<f64>,
+    beside: Beside,
 }
 
-fn sheet(d: &Design, l: &Layout, devices: u32, screw_mm: Option<f64>) -> String {
-    let s = Sheet { d, l, o: Order::new(d, l, devices), file: crate::file_name(d), screw_mm };
+/// The same with what is known only where the whole package is made.
+pub fn order_sheet_with(d: &Design, l: &Layout, devices: u32, beside: &Beside) -> String {
+    let s = Sheet { d, l, o: Order::new(d, l, devices), file: crate::file_name(d), beside: *beside };
     let mut p = Page::default();
     s.head(&mut p);
     let mut count = 0;
@@ -116,7 +120,7 @@ impl<'a> Sheet<'a> {
             let side = if let [one] = a.sides[..] { format!("the {}", side_name(one)) } else { "both sides".into() };
             let kinds = kinds(d, &a.placed).len();
             rows.push(["parts".into(), format!("{} on each board, of {kinds} kinds, on {side}", a.placed.len())]);
-            rows.push(["service".into(), format!("{} ({})", a.service.name(), a.why)]);
+            rows.push(["service".into(), format!("{} ({})", a.service.name(), a.why.en)]);
         }
         if !own.is_empty() {
             let own: Vec<&str> = own.iter().map(|(id, _)| d.parts[*id].refdes.as_str()).collect();
@@ -136,7 +140,13 @@ impl<'a> Sheet<'a> {
             number(b.height_mm)
         ));
         let mut rows: Vec<[String; 2]> = Vec::new();
-        let words: Vec<String> = b.texts.iter().map(|t| format!("\"{}\"", t.text)).collect();
+        let mut words: Vec<String> = Vec::new();
+        for text in &b.texts {
+            let word = format!("\"{}\"", text.text);
+            if !words.contains(&word) {
+                words.push(word);
+            }
+        }
         if !words.is_empty() {
             rows.push([side_name(Layer::Top).into(), format!("the words {} can be read, they are not mirrored", words.join(", "))]);
         }
@@ -397,7 +407,7 @@ impl<'a> Sheet<'a> {
     }
 
     fn has_no_direction(&self, p: &Placed) -> bool {
-        matches!(self.d.def(p.id).class, PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor)
+        matches!(self.d.def(p.id).class, PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor | PartClass::Fuse)
             && self.d.footprint(p.id).pin1_mark.is_none()
     }
 
@@ -452,7 +462,7 @@ impl<'a> Sheet<'a> {
 
     /// The factory's bill: its sum, and its positions.
     fn bill(&self) -> (f64, Vec<[String; 3]>) {
-        let mut rows: Vec<(String, f64, String)> = charges(&self.o).into_iter().map(|c| (c.what.into(), c.usd, c.basis)).collect();
+        let mut rows: Vec<(String, f64, String)> = charges(&self.o).into_iter().map(|c| (c.what.into(), c.usd, c.basis.en)).collect();
         let lines: Vec<BomLine> = parts(&self.o).into_iter().filter(|p| p.by_assembler).map(|p| p.line).collect();
         if !lines.is_empty() {
             let unknown: Vec<&str> = lines.iter().filter(|b| b.usd.is_none()).map(|b| b.refdes[0].as_str()).collect();
@@ -514,7 +524,11 @@ impl<'a> Sheet<'a> {
         }
         let load = if d.mcu().is_some() { "Load the program from `firmware/` and test" } else { "Test" };
         let before = if d.enclosure.is_some() { ", before you close the enclosure" } else { "" };
-        todo.push(format!("{load} every board as the plan in `test/` says{before}."));
+        todo.push(format!(
+            "{load} every board{before}: `python3 test/test.py` leads through it and keeps the list. With `--practise` it shows how, without \
+             any board.{}",
+            if self.beside.jig { " `test/jig.md` tells how the jig for it is printed, put together and wired." } else { "" }
+        ));
         p.list(todo);
     }
 
@@ -535,7 +549,7 @@ impl<'a> Sheet<'a> {
     }
 
     fn by_hand(&self, p: &mut Page) {
-        let screws = screws(self.d, self.o.devices);
+        let screws = screws(self.d, self.o.devices, self.beside.screw_mm);
         let own = self.own_parts();
         if own.is_empty() && screws.is_empty() {
             return;
@@ -556,14 +570,7 @@ impl<'a> Sheet<'a> {
             ]);
         }
         for b in &screws {
-            let length = self.screw_mm.map_or(String::new(), |mm| format!(" x {} mm", number(mm)));
-            rows.push([
-                "enclosure".into(),
-                format!("{}, {}{length}", b.description, b.source.mpn),
-                String::new(),
-                b.buy.to_string(),
-                price(b),
-            ]);
+            rows.push(["enclosure".into(), format!("{}, {}", b.description, b.source.mpn), String::new(), b.buy.to_string(), price(b)]);
         }
         p.table(["for", "what", "number at lcsc.com", "pieces", "USD"], rows);
         p.say(format!("That is for {}. Any shop will do.", many(self.o.devices, "device")));
@@ -573,13 +580,24 @@ impl<'a> Sheet<'a> {
         }
         if !screws.is_empty() {
             let count: u32 = screws.iter().map(|b| b.count).sum();
-            let length = match self.screw_mm {
+            let length = match self.beside.screw_mm {
                 Some(mm) => format!("They are {} mm long, without the head: longer ones come out of the lid.", number(mm)),
                 None => "How long they must be is said where the enclosure was built, not here.".into(),
             };
+            let plastic = self.d.enclosure.as_ref().map_or(String::new(), |e| format!(" in {}", e.material));
             p.say(format!(
-                "The enclosure is printed from the files in `mechanics/` and closed from below with {}. {length}",
+                "The enclosure is printed{plastic} from the files in `mechanics/` and closed from below with {}. {length}",
                 many(count, "screw")
+            ));
+            let pressed = |id| self.d.body(id).openings.iter().any(|o| o.kind == OpeningKind::Button);
+            let plungers = if self.d.real_parts().any(|(id, _)| pressed(id)) {
+                ", what presses a button standing on the end that touches it"
+            } else {
+                ""
+            };
+            p.say(format!(
+                "On the printer the base lies as in its file and the lid turned over{plungers}: with a nozzle of 0.4 mm and layers of 0.2 mm \
+                 nothing needs supports. Nobody has printed this enclosure yet. Try it with one board before you print them all."
             ));
         }
     }
@@ -596,7 +614,7 @@ impl<'a> Sheet<'a> {
             out += &format!(" It needs {} x {}.", a.count, a.brief);
         }
         if body.offset_mm.2 > 0.0 {
-            out += &format!(" It stands {} mm above the board.", number(body.offset_mm.2));
+            out += &format!(" Its lowest point is {} mm above the board.", number(body.offset_mm.2));
         }
         let count = |kind: PadKind| f.pads.iter().filter(|p| p.kind == kind).count() as u32;
         let (flat, through) = (count(PadKind::Smd), count(PadKind::Tht));
@@ -633,13 +651,7 @@ impl<'a> Sheet<'a> {
         if !unlike.is_empty() {
             open.push(format!(
                 "Whether the boards cost more with {}. The prices that were read are for green boards of 1.6 mm.",
-                unlike.join(", ")
-            ));
-        }
-        if !THICKNESSES_MM.iter().any(|mm| (mm - b.thickness_mm).abs() < 1e-6) {
-            open.push(format!(
-                "Whether there are boards of {} mm: the factory lists 0.4, 0.6, 0.8, 1, 1.2, 1.6 and 2 mm.",
-                number(b.thickness_mm)
+                unlike.into_iter().map(|x| x.en).collect::<Vec<_>>().join(", ")
             ));
         }
         let least_web = if ["black", "white"].contains(&b.color.as_str()) { 0.13 } else { 0.1 };
@@ -667,7 +679,7 @@ impl<'a> Sheet<'a> {
         if let Some(a) = &o.assembly {
             self.unverified_assembly(a, &mut open);
         }
-        if !screws(d, o.devices).is_empty() && self.screw_mm.is_none() {
+        if self.beside.screw_mm.is_none() && !screws(d, o.devices, None).is_empty() {
             open.push("The length of the screws: this sheet does not know it.".into());
         }
         open.push("That the finished board works. It was calculated and simulated; the first one in your hands is the first proof.".into());

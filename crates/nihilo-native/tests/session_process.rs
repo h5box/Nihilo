@@ -118,7 +118,7 @@ fn models_that_break_something() {
     says(1.0, "the simulation died: wake() of `rogue`: does not come to an end");
     says(3.0, "the simulation died: wake() of `rogue`: access to memory that is not there");
     let e = says(4.0, "the simulation died (exit code 7)");
-    assert_eq!(e.data["exit"], "exit code 7");
+    assert_eq!((e.data["exit"].as_str(), e.help), (Some("exit code 7"), None));
     says(6.0, "the simulation died: `rogue`: nh_drive() for number 99 of 2");
     says(7.0, "the simulation died: `rogue`: nh_load() with a value that is not a number");
     let e = says(9.0, "the simulation died: last word");
@@ -264,6 +264,7 @@ fn killed_from_outside() {
     assert!(Command::new("kill").args(["-9", &s.process().to_string()]).status().unwrap().success());
     let e = refused(s.run_until(2e-3));
     assert_eq!((e.code.as_str(), e.message.as_str()), ("S021", "the simulation died (signal 9)"));
+    assert!(e.help.as_ref().unwrap().contains("memory ran out"));
     assert_eq!(refused(s.volts(0, 0)), e);
 
     // In the middle of a long run.
@@ -463,8 +464,8 @@ fn wrong_requests() {
     begin(&expect(Expectation::Pulses { net: 0, range: any, from: 0.0, to: 1.0 }), plain(), "1 s is not within the scenario");
     begin(&expect(Expectation::Amps { part: parts, range: any, from: 0.0, to: 1e-3 }), plain(), "there is no part");
     begin(&expect(Expectation::Lit { part: part("chip"), range: any, by: None }), plain(), "`chip` is no display");
-    begin(&expect(Expectation::Received { part: part("sign"), text: "x".into(), by: 0.0 }), plain(), "`sign` is no terminal");
-    begin(&expect(Expectation::NotReceived { part: part("term"), text: String::new() }), plain(), "an empty text");
+    begin(&expect(Expectation::Received { part: part("sign"), text: "x".into(), from: 0.0, by: 0.0 }), plain(), "`sign` is no terminal");
+    begin(&expect(Expectation::NotReceived { part: part("term"), text: String::new(), from: 0.0, to: 0.0 }), plain(), "an empty text");
     let mut absent = sc.clone();
     expect(Expectation::Volts { net: nets, range: any, from: 0.0, to: 1e-3 })(&mut absent);
     let origin = sc.expects[0].origin.clone();
@@ -666,6 +667,7 @@ impl Raw {
         start.extend(1u32.to_ne_bytes());
         start.extend((-1i32).to_ne_bytes());
         start.extend([0, 0]);
+        start.extend(1u32.to_ne_bytes());
         start.extend(8u32.to_ne_bytes());
         start.resize(start.len() + 8 * (1 + values as usize), 0);
         (raw, start)
@@ -705,6 +707,9 @@ impl Drop for Raw {
 fn stories_out_of_order() {
     let (_, image) = den();
     let (mut raw, blank) = Raw::open(&image);
+    let mut cramped = blank.clone();
+    cramped[11..15].fill(0);
+    assert_eq!(raw.ask(0, &cramped).unwrap(), (2, 0, b"no room for recordings".to_vec()));
     assert_eq!(raw.ask(0, &blank).unwrap().0, 0);
     let begin = |steps: &[u64], windows: &[(u64, u64)]| {
         let mut w = [1_000_000u64.to_ne_bytes(), 25f64.to_ne_bytes(), [0; 8]].concat();

@@ -4,114 +4,68 @@
 
 use nihilo_ir::{Diag, Diags, Quantity, Span, Unit};
 use nihilo_lang::Project;
-use nihilo_lang::parser::{Elem, Instance, Node, Stmt, StmtKind, parse};
-use std::collections::BTreeMap;
+use nihilo_lang::parser::{Elem, Instance, Node, Stmt, StmtKind, Value, parse};
 
 /// Text that takes the place of what a span covers.
 type Edit = (Span, String);
 
-/// Where values belong: names from the present block down.
-type Wanted<'a> = Vec<(Vec<&'a str>, Quantity)>;
-
-/// The project with these principal values, by path of the part. Parts that
-/// inference adds are not in the source and cannot be named.
+/// The project with these principal values, by path of the part. Those of parts that
+/// the device does not declare itself, but a module or inference, get a `value`
+/// statement, as they would from a person.
 pub fn written(p: &Project, values: &[(&str, Quantity)]) -> Result<Project, Diag> {
     let file = p.manifest.device.hardware.clone();
     let text = p.source(&file)?;
     let stmts = parse(&file, &text, &mut Diags::default());
-    let device = stmts.iter().find_map(|s| node(s, "device")).and_then(|n| n.block.as_deref()).unwrap_or_default();
-    let wanted = values.iter().map(|(path, v)| (path.split('.').collect(), *v)).collect();
-    let mut w = Writer { p: p.clone(), added: BTreeMap::new(), copies: 0 };
-    let edits = w.block(&file, &text, device, wanted)?;
-    let text = edited(&text, &edits) + &w.added.remove(&file).unwrap_or_default();
-    w.p.overlay.insert(file, text);
-    for (file, more) in std::mem::take(&mut w.added) {
-        w.extend_package(&file, &more)?;
+    let device = stmts.iter().find_map(|s| Some((node(s, "device")?, &s.span)));
+    let (device, span) = device.ok_or_else(|| Diag::error("E022", format!("{file} has no `device {{ .. }}` block")))?;
+    let block = device.block.as_deref().unwrap_or_default();
+    let mut edits = Vec::new();
+    let mut more = String::new();
+    for (path, value) in values {
+        let given = block.iter().filter_map(|s| node(s, "value")).find(|n| names(n, path));
+        if let Some(i) = instances(block).find(|i| i.name.text == *path) {
+            edits.push(argument(i, &text, principal(&definition(p, &file, &i.ty.text)?), *value));
+        } else if let Some(old) = given.and_then(|n| n.args.get(1)) {
+            edits.push((old.span.clone(), exact(*value)));
+        } else {
+            more += &format!("\nvalue {path} {}", exact(*value));
+        }
     }
-    Ok(w.p)
+    // In front of the brace that closes the device.
+    let end = span.end_col - 1;
+    edits.push((Span { line: span.end_line, col: end, end_col: end, ..span.clone() }, more + "\n"));
+    let mut out = p.clone();
+    out.overlay.insert(file, edited(&text, &edits));
+    Ok(out)
 }
 
-struct Writer {
-    p: Project,
-    /// Modules to put at the end of each file.
-    added: BTreeMap<String, String>,
-    copies: usize,
+/// Whether a statement is about this part.
+fn names(n: &Node, path: &str) -> bool {
+    n.args.first().is_some_and(|a| matches!(&a.value, Value::Path(p) if p.dotted().as_deref() == Some(path)))
 }
 
-impl Writer {
-    /// Edits in a file that bring the values to the parts of this block of it.
-    fn block(&mut self, file: &str, text: &str, block: &[Stmt], wanted: Wanted) -> Result<Vec<Edit>, Diag> {
-        let mut by_name: BTreeMap<&str, Wanted> = BTreeMap::new();
-        for (path, value) in wanted {
-            by_name.entry(path[0]).or_default().push((path[1..].to_vec(), value));
-        }
-        let mut edits = Vec::new();
-        for (name, inner) in by_name {
-            let i = instances(block).find(|i| i.name.text == name);
-            let i = i.ok_or_else(|| Diag::error("E040", format!("{file} has no `{name}` whose value could be changed")))?;
-            match inner[..] {
-                [(ref rest, value)] if rest.is_empty() => {
-                    let (.., part) = self.definition(file, "part", &i.ty.text)?;
-                    edits.push(argument(i, text, principal(&part), value));
-                }
-                _ => edits.push((i.ty.span.clone(), self.copy(file, i, inner)?)),
-            }
-        }
-        Ok(edits)
+/// The statement that defines a type for this file.
+fn definition(p: &Project, file: &str, name: &str) -> Result<Stmt, Diag> {
+    let own = p.source(file)?;
+    let mut homes = vec![file.to_string()];
+    for n in parse(file, &own, &mut Diags::default()).iter().filter_map(|s| node(s, "use")) {
+        homes.extend(n.package_paths(|_| {}).into_iter().map(|(path, _)| path + PACKAGE));
     }
+    homes.push(format!("passive{PACKAGE}"));
+    for home in homes {
+        let text = if home == file { own.clone() } else { package(p, &home)? };
+        let is_it = |s: &Stmt| node(s, "part").and_then(|n| n.args.first()?.word()) == Some(name);
+        if let Some(found) = parse(&home, &text, &mut Diags::default()).into_iter().find(is_it) {
+            return Ok(found);
+        }
+    }
+    Err(Diag::error("E030", format!("{file} knows no part `{name}`")))
+}
 
-    /// Other instances of a module keep their values, so this one gets a module of
-    /// its own. Returns its name.
-    fn copy(&mut self, file: &str, i: &Instance, inner: Wanted) -> Result<String, Diag> {
-        let (home, text, module) = self.definition(file, "module", &i.ty.text)?;
-        self.copies += 1;
-        let name = format!("{}-{}", i.ty.text, self.copies);
-        let block = node(&module, "module").and_then(|n| n.block.as_deref()).unwrap_or_default();
-        let mut edits = self.block(&home, &text, block, inner)?;
-        edits.extend(node(&module, "module").and_then(|n| n.args.first()).map(|a| (a.span.clone(), name.clone())));
-        let (start, end) = extent(&text, &module.span);
-        let after = edited(&text, &edits);
-        // The edits lie within the module, so what follows it is as long as before.
-        let body = &after[start..after.len() - (text.len() - end)];
-        *self.added.entry(home).or_default() += &format!("\n{body}\n");
-        Ok(name)
-    }
-
-    /// The file in which `file` finds a type, its text, and the statement there.
-    fn definition(&self, file: &str, word: &str, name: &str) -> Result<(String, String, Stmt), Diag> {
-        let own = self.text(file)?;
-        let mut homes = vec![file.to_string()];
-        for n in parse(file, &own, &mut Diags::default()).iter().filter_map(|s| node(s, "use")) {
-            homes.extend(n.package_paths(|_| {}).into_iter().map(|(path, _)| path + PACKAGE));
-        }
-        homes.push(format!("passive{PACKAGE}"));
-        for home in homes {
-            let text = self.text(&home)?;
-            let is_it = |s: &Stmt| node(s, word).and_then(|n| n.args.first()?.word()) == Some(name);
-            if let Some(found) = parse(&home, &text, &mut Diags::default()).into_iter().find(is_it) {
-                return Ok((home, text, found));
-            }
-        }
-        Err(Diag::error("E030", format!("{file} knows no {word} `{name}`")))
-    }
-
-    fn text(&self, file: &str) -> Result<String, Diag> {
-        if file == self.p.manifest.device.hardware {
-            return self.p.source(file);
-        }
-        let package = file.strip_suffix(PACKAGE).and_then(|path| self.p.registry.get(path));
-        let text = package.and_then(|p| p.text("package.nhl"));
-        text.map(String::from).ok_or_else(|| Diag::error("E010", format!("there is no `{file}`")))
-    }
-
-    fn extend_package(&mut self, file: &str, more: &str) -> Result<(), Diag> {
-        let text = self.text(file)? + more;
-        if let Some(mut package) = file.strip_suffix(PACKAGE).and_then(|path| self.p.registry.get(path)).cloned() {
-            package.files.insert("package.nhl".into(), text.into_bytes().into());
-            self.p.registry.insert(package);
-        }
-        Ok(())
-    }
+fn package(p: &Project, file: &str) -> Result<String, Diag> {
+    let package = file.strip_suffix(PACKAGE).and_then(|path| p.registry.get(path));
+    let text = package.and_then(|p| p.text("package.nhl"));
+    text.map(String::from).ok_or_else(|| Diag::error("E010", format!("there is no `{file}`")))
 }
 
 /// Spans call the file of a package by its path and this.
@@ -199,6 +153,7 @@ fn edited(text: &str, edits: &[Edit]) -> String {
 mod tests {
     use super::*;
     use nihilo_lang::compile;
+    use std::collections::BTreeMap;
 
     const DEVICE: &str = "module Pair {
     param top resistance 1k
@@ -242,31 +197,39 @@ device T {
         let before = values(&project());
         let ohms = |v| Quantity::new(v, Unit::Ohm);
         let new = [("r", ohms(2200.0)), ("one.x", ohms(220.0)), ("two.mid", ohms(10e3)), ("one.inner.c", Quantity::new(1e-6, Unit::Farad))];
-        let after = values(&written(&project(), &new).unwrap());
+        let once = written(&project(), &new).unwrap();
         let mut expected = before.clone();
         for (path, q) in new {
             assert_ne!(expected.insert(path.into(), q.to_string()).unwrap(), q.to_string());
         }
-        assert_eq!(after, expected);
+        assert_eq!(values(&once), expected);
         assert_eq!((before["one.x"].as_str(), before["two.x"].as_str()), ("4.7kΩ", "1kΩ"));
+        // Statements that are there already are changed, not repeated.
+        let back =
+            [("r", ohms(1000.0)), ("one.x", ohms(4700.0)), ("two.mid", ohms(2200.0)), ("one.inner.c", Quantity::new(1e-7, Unit::Farad))];
+        assert_eq!(values(&written(&once, &back).unwrap()), before);
     }
 
-    /// Module and part from packages, and the package itself as it was.
+    /// Module and part from a package, and a part that inference adds.
     #[test]
-    fn packages_are_copied() {
+    fn parts_that_the_device_does_not_declare() {
         let mut p = Project::detached();
         p.manifest.device.name = "t".into();
-        let device = "use power/usb-c-3v3\ndevice T { net V 3.3V; net GND ground; usb: UsbPower; usb.v3v3 -- V; usb.gnd -- GND }\n";
+        let device = "use power/usb-c-3v3 sensor/sht40\ndevice T { net V 3.3V; net GND ground; usb: UsbPower; usb.v3v3 -- V; usb.gnd -- GND\n\
+                      s: Sht40; s.VDD -- V; s.VSS -- GND }\n";
         p.overlay.insert("hw/main.nhl".into(), device.into());
-        let changed = written(&p, &[("usb.cout", Quantity::new(22e-6, Unit::Farad))]).unwrap();
+        let farads = |v| Quantity::new(v, Unit::Farad);
+        let changed = written(&p, &[("usb.cout", farads(22e-6)), ("s.c_vdd", farads(1e-6))]).unwrap();
         let (before, after) = (values(&p), values(&changed));
         assert_eq!((before["usb.cout"].as_str(), after["usb.cout"].as_str()), ("10uF", "22uF"));
+        assert_eq!((before["s.c_vdd"].as_str(), after["s.c_vdd"].as_str()), ("100nF", "1uF"));
         assert_eq!(before.len(), after.len());
     }
 
     #[test]
     fn a_part_nobody_wrote() {
-        assert_eq!(written(&project(), &[("two.y", Quantity::new(1.0, Unit::Ohm))]).unwrap_err().code, "E040");
+        let c = compile(&written(&project(), &[("two.y", Quantity::new(1.0, Unit::Ohm))]).unwrap());
+        assert_eq!(c.diags.0.iter().find(|d| d.is_error()).unwrap().code, "E040");
     }
 
     #[test]

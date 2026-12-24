@@ -293,14 +293,15 @@ typedef struct nh_element_def {
 } nh_element_def;
 
 /* What is measured in a cluster. The meters of a cluster stand in this order; the
- * first six kinds are added up over time. */
+ * first seven kinds are added up over time. */
 typedef enum {
     NH_THROUGH, /* A, magnitude of the current through the first element of the part */
     NH_AMPS,    /* A, all that enters the supply pin of the part */
-    NH_HEAT,    /* W, in the part */
     NH_STAGE,   /* A, through the output stage of a pin into its net */
     NH_SOURCE,  /* A, delivered by supplies */
-    NH_POWER,   /* W, delivered by supplies */
+    NH_POWER,   /* W, delivered by supplies: such a current times their voltage */
+    NH_HEAT,    /* W, in the part */
+    NH_STEEP,   /* A, magnitude of the current through a diode or a transistor */
     NH_VOLTS,   /* V, across the first element of the part, or its supply */
     NH_DRAW     /* A, leaves a supply node into this cluster; one for each of its rails */
 } nh_meter_kind;
@@ -319,6 +320,9 @@ typedef struct nh_gauge_def {
     int meters, meter_count; /* in nh_design.gauge_meters */
 } nh_gauge_def;
 
+/* Most voltages that have a closed solution together. */
+#define NH_STATES 4
+
 typedef struct nh_cluster_def {
     nh_solver *solve;
     int at, nodes, coils, rails; /* first position, and how many of each */
@@ -326,13 +330,18 @@ typedef struct nh_cluster_def {
     int elements, element_count;
     int stores, store_count;
     int meters, meter_count;
-    int magnitudes, summed;   /* the first are NH_THROUGH, so many are added up over time */
+    int magnitudes;           /* the first are NH_THROUGH, */
+    int currents, powers;     /* so many come before NH_HEAT, so many before NH_STEEP, */
+    int summed;               /* so many are added up over time */
     int shared, shared_count; /* in nh_design.shared_meters: those of them whose gauge has others */
     int ties, tie_count;
     int watches, watch_count;
     int pins, pin_count; /* in nh_design.cluster_pins */
     int guarded;         /* the first so many of them have protection */
     bool simple;         /* one net whose equation has a closed solution */
+    int states;          /* several voltages that have one together, at most so many, or 0 */
+    int modal;           /* its number among those of this kind */
+    int terms;           /* and the first entry for its meters, see terms_of() */
 } nh_cluster_def;
 
 /* Something that switches when a voltage crosses a level: an input cell, the
@@ -410,7 +419,7 @@ typedef struct nh_tap_def {
 
 typedef struct nh_circuit_def {
     int positions, clusters, elements, cards, stores, meters, gauges, ties, watches, pins, loads, nets, parts, taps;
-    int params, regulators;
+    int params, regulators, modals, terms;
     const nh_cluster_def *cluster;
     const nh_element_def *element;
     const nh_meter_def *meter;

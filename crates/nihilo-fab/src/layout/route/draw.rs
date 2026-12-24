@@ -260,17 +260,18 @@ impl Sheet<'_> {
         let (s, r, half, side) = (self.scene, &self.scene.board.rules, width / 2.0, run.layer.index());
         let far = |gap: f64, least: f64| gap >= least - ROUNDING;
         let pads = || s.pads.iter().filter(|p| p.on[side] && p.net != Some(run.net));
+        let holes = || s.holes.iter().filter(|h| !h.plated || h.net != Some(run.net)).filter_map(|h| Some((h, h.keep?)));
         let closed = || s.closed.iter().filter(|k| k.on[side] && k.tracks);
         s.inside(a, half)
             && s.inside(b, half)
             && pads().all(|p| far(p.shape.distance_to_segment(a, b), half + r.clearance_mm))
-            && s.holes.iter().all(|h| h.plated || far(h.shape.distance_to_segment(a, b), half + r.hole_clearance_mm))
+            && holes().all(|(h, keep)| far(h.shape.distance_to_segment(a, b), half + keep))
             && closed().all(|k| far(k.area.distance_to_segment(a, b), half + CLEAR_OF_KEEPOUT))
             && s.gaps.iter().all(|(layer, gap)| *layer != run.layer || gap.distance_to_segment(a, b) > 0.0)
             && self
                 .vias
                 .iter()
-                .all(|v| v.net == run.net || far(point_segment((v.x_mm, v.y_mm), a, b), half + v.diameter_mm / 2.0 + r.clearance_mm))
+                .all(|v| v.net == run.net || far(point_segment((v.x_mm, v.y_mm), a, b), half + s.via_reach() + r.clearance_mm))
             && self.runs.iter().filter(|o| o.net != run.net && o.layer == run.layer).all(|o| {
                 let pieces = o.points.windows(2).zip(&o.widths);
                 pieces.into_iter().all(|(p, w)| far(segments(p[0], p[1], a, b), half + w / 2.0 + r.clearance_mm))
@@ -354,6 +355,7 @@ mod tests {
             }
         }
     }
+
     /// Two tracks that leave a pad side by side do not end up on each other.
     #[test]
     fn neighbours_stay_apart() {

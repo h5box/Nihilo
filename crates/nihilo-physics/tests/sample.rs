@@ -76,6 +76,37 @@ fn a_regulator_without_copper() {
     }
 }
 
+/// What turns no power into heat cannot turn less. Every part leaks a little.
+#[test]
+fn advice_for_what_others_heat() {
+    let mut s = Sample::new();
+    let (ldo, cout) = (part(&s.d, "usb.ldo"), part(&s.d, "usb.cout"));
+    (s.watts[ldo], s.watts[cout]) = (1.0, 2e-8);
+    let found = findings(&s.d, &s.report()).0;
+    let help = |about: &str| {
+        let hot = found.iter().find(|f| f.code == "P001" && f.subject == [about]);
+        hot.and_then(|f| f.help.as_deref()).unwrap_or_else(|| panic!("{about}: {found:?}"))
+    };
+    assert!(help("usb.ldo").starts_with("let it turn less power into heat"), "{}", help("usb.ldo"));
+    assert!(help("usb.cout").starts_with("it is heated by its surroundings"), "{}", help("usb.cout"));
+}
+
+/// What the case is printed from matters in a warm room.
+#[test]
+fn a_case_that_goes_soft() {
+    let warning = Some(Severity::Warning);
+    for (plastic, room, severity) in
+        [("PLA", 40.0, None), ("PLA", 50.0, warning), ("PLA", 55.0, Some(Severity::Error)), ("PETG", 50.0, None)]
+    {
+        let mut s = Sample::new();
+        s.d.enclosure.as_mut().unwrap().material = plastic.into();
+        s.d.limits.ambient_c.max = room;
+        let found: Vec<_> = s.findings().into_iter().filter(|f| f.0 == "P006").collect();
+        let wanted: Vec<_> = severity.map(|x| ("P006".to_string(), x, "enclosure".to_string())).into_iter().collect();
+        assert_eq!(found, wanted, "{plastic} in a room of {room} C");
+    }
+}
+
 /// One ampere to the display.
 #[test]
 fn a_thin_supply_track() {
@@ -124,6 +155,38 @@ fn weak_levels() {
     }
 }
 
+/// Who asks for what, and who does not manage it.
+#[test]
+fn levels_say_whose_they_are() {
+    let said = |change: fn(&mut NetStress)| {
+        let mut s = Sample::new();
+        let sda = net(&s.d, "BUS_SDA");
+        change(&mut s.run.nodes[0].nets[sda]);
+        let mut found = findings(&s.d, &s.report()).0;
+        assert_eq!(found.len(), 1, "{found:?}");
+        let f = found.remove(0);
+        (f.message, f.help.unwrap())
+    };
+    let (message, help) = said(|n| n.lowest_high = Some(2.8));
+    assert_eq!(message, "the high level of BUS_SDA is 2.8V, only 160mV above the 2.64V that oled.SDA asks for at least");
+    assert!(help.contains("a driver at a lower supply"), "{help}");
+    let (message, help) = said(|n| n.highest_low = Some(0.7));
+    assert_eq!(message, "the low level of BUS_SDA is 700mV, oled.SDA asks for 660mV at most");
+    assert!(help.contains("a weaker pull-up") && help.contains("weakest driver is"), "{help}");
+}
+
+/// No contact and no output is as fast as its model.
+#[test]
+fn edges_take_their_time() {
+    let mut s = Sample::new();
+    let sda = net(&s.d, "BUS_SDA");
+    let n = &mut s.run.nodes[0].nets[sda];
+    (n.rise_seconds, n.fall_seconds) = (0.76e-12, 0.0);
+    let r = s.report();
+    let e = r.edges.iter().find(|e| e.net == sda).unwrap();
+    assert_eq!((e.rise_seconds, e.fall_seconds), (1e-9, 0.0));
+}
+
 /// A clock of 8 MHz with quick edges on the track to the sounder: something to look
 /// at above ground, too loud where the ground has gone.
 #[test]
@@ -151,8 +214,8 @@ fn takes_less_than_a_second() {
     s.report();
     let taken = busy().unwrap() - start;
     println!("{taken:.3} s");
-    // Unoptimised builds take four times as long.
-    assert!(taken < if cfg!(debug_assertions) { 5.0 } else { 1.0 }, "{taken:.3} s");
+    // Builds for tests are optimised less.
+    assert!(taken < if cfg!(debug_assertions) { 2.0 } else { 1.0 }, "{taken:.3} s");
 }
 
 /// The same bytes every time.

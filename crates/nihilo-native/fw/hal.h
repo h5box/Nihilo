@@ -23,6 +23,8 @@ enum {
     HAL_ETIMEOUT = -2, /* the clock line is stuck */
     HAL_EBUS = -3,     /* the bus is not free, or somebody else drives it */
     HAL_EDATA = -4,    /* a checksum is wrong */
+    HAL_ERANGE = -5,   /* this chip cannot do it with these numbers */
+    HAL_ELATE = -6,    /* an interrupt kept the core away for too long */
 };
 
 /* Clocks, time base, pin remapping. main() is entered after this ran. */
@@ -59,6 +61,9 @@ bool hal_pin_read(hal_pin pin);
 void hal_i2c_init(hal_i2c bus, uint32_t hertz);
 int hal_i2c_write(hal_i2c bus, uint8_t address, const uint8_t *data, size_t n);
 int hal_i2c_read(hal_i2c bus, uint8_t address, uint8_t *data, size_t n);
+/* Writes `out` and then reads `in` with a repeated START, so nobody comes in between. This is
+ * how most sensors are asked for the contents of a register. */
+int hal_i2c_write_read(hal_i2c bus, uint8_t address, const uint8_t *out, size_t n, uint8_t *in, size_t m);
 
 /* Receiving is interrupt driven with a small ring buffer; sending waits. */
 void hal_uart_init(hal_uart port, uint32_t baud);
@@ -71,6 +76,28 @@ int hal_uart_get(hal_uart port);
  * its inactive level. Outputs on one timer share the frequency of the latest
  * call. */
 void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t duty_permille);
+
+/* Sends bytes as pulses, the way addressable lamps want them: every bit, the most
+ * significant of a byte first, takes `period_ns` and begins with a pulse of `zero_ns` or
+ * `one_ns`. Before the first and after the last one the output has its inactive level.
+ * Returns when the last period is over.
+ *
+ * The hardware measures the times, so interrupts may stay on and never change a pulse. But
+ * after one that takes longer than hal_mcu.h says, pulses for the wrong bits have been sent:
+ * HAL_ELATE, and everything has to be sent again. With HAL_ERANGE nothing was sent.
+ *
+ * Other outputs on the same timer finish the period they are in and stay at their inactive
+ * level meanwhile; then all of them, `out` too, go on with what hal_pwm_set() told them last.
+ * With n = 0 the others notice nothing, and an `out` that nobody has used yet gets its
+ * inactive level.
+ *
+ * A chip whose hardware cannot do this has neither of these functions, and firmware that
+ * calls one does not build for it. */
+int hal_pulses(hal_pwm out, const uint8_t *data, size_t n, uint32_t zero_ns, uint32_t one_ns, uint32_t period_ns);
+/* The same for bytes that need not lie in memory: next(state) returns one after the other,
+ * always some ahead of the pulses, and must on average be faster than those of a byte. */
+int hal_pulses_from(hal_pwm out, uint8_t (*next)(void *state), void *state, size_t n, uint32_t zero_ns, uint32_t one_ns,
+                    uint32_t period_ns);
 
 /* One conversion against the supply, scaled to 0..65535. */
 uint16_t hal_adc_read(hal_adc in);

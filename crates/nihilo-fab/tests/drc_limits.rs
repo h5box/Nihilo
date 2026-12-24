@@ -104,9 +104,7 @@ fn the_project_asks_for_what_the_factory_wants() {
 fn pads_of_one_pin_may_touch() {
     let mut b = bench();
     // Two pads of pin 4, which leads nowhere, overlap. A third without a pin is too much.
-    for part in 0..2 {
-        b.d.parts[part].pins[3] = None;
-    }
+    b.d.parts.iter_mut().take(2).for_each(|part| part.pins[3] = None);
     let t = b.net(T);
     b.cut(T);
     b.d.nets[t].pins.clear();
@@ -293,6 +291,105 @@ fn holes_too_deep_to_plate() {
     assert_eq!(project["board"]["design_settings"]["rules"]["min_through_hole_diameter"], 0.2);
 }
 
+/// Thicker copper is etched less finely, and needs more around its holes and between its pads.
+#[test]
+fn thick_copper() {
+    let finest = |b: &mut Bench, um: f64| {
+        b.d.board.copper_um = um;
+        (b.d.board.rules.track_mm, b.d.board.rules.clearance_mm) = (0.1, 0.1);
+    };
+    for (um, must) in [(35.0, 0.1), (70.0, 0.16), (87.5, 0.2), (122.5, 0.25), (157.5, 0.3)] {
+        limit("F010", must, |b, gap| {
+            finest(b, um);
+            b.detour(S, G + 0.4 + gap);
+            b.l.tracks.iter_mut().for_each(|t| t.width_mm = 0.4);
+        });
+        limit("F014", must, |b, width| {
+            finest(b, um);
+            b.l.tracks.iter_mut().for_each(|t| t.width_mm = if t.from.1 == S { width } else { 0.4 });
+        });
+    }
+    limit("F014", 0.25, |b, ring| {
+        b.d.board.copper_um = 70.0;
+        b.extra(PadKind::Tht, (15.0, 25.0), (1.6, 1.6), Some((1.6 - 2.0 * ring, 1.6 - 2.0 * ring)));
+    });
+    for color in ["green", "black"] {
+        limit("F018", 0.2, |b, web| {
+            (b.d.board.copper_um, b.d.board.color) = (70.0, color.into());
+            b.d.board.rules.clearance_mm = 0.16;
+            b.extra(PadKind::Smd, (11.0 + web, G), (1.0, 1.0), None);
+            b.cut(G);
+            b.lay(G, Layer::Top, &[(10.0, G), (10.0, 14.5), (14.0, 14.5), (14.0, G), (30.0, G)]);
+        });
+    }
+    // KiCad hears of it too.
+    let mut b = bench();
+    finest(&mut b, 70.0);
+    let files = nihilo_fab::kicad_project(&b.d, &b.l);
+    let project: serde_json::Value = serde_json::from_slice(&files[1].1).unwrap();
+    let rules = &project["board"]["design_settings"]["rules"];
+    assert_eq!([&rules["min_clearance"], &rules["min_track_width"]], [0.16, 0.16]);
+    assert!(String::from_utf8_lossy(&files[0].1).contains("(solder_mask_min_width 0.2)"));
+}
+
+/// A rule that nobody can keep is one cause, however many tracks keep to it.
+#[test]
+fn rules_that_nobody_can_keep() {
+    type Case<'a> = (&'a str, &'a str, &'a dyn Fn(&mut Bench));
+    let cases: [Case; 6] = [
+        // Tracks and a neck in an area.
+        ("F014", "`track 0.25mm`", &|b| {
+            b.d.board.copper_um = 122.5;
+            bridge(b, 0.22, 0.5);
+        }),
+        ("F010", "`clearance 0.25mm`", &|b| {
+            b.d.board.copper_um = 122.5;
+            b.l.tracks.iter_mut().for_each(|t| t.width_mm = 0.3);
+            // Beside pads of two parts and beside each other.
+            b.extra(PadKind::Smd, (15.0, V + 0.15 + 0.2 + 0.5), (1.0, 1.0), None);
+            b.extra(PadKind::Smd, (17.0, G + 0.15 + 0.2 + 0.5), (1.0, 1.0), None);
+            b.extra(PadKind::Smd, (19.0, S + 0.15 + 0.2 + 0.5), (1.0, 1.0), None);
+        }),
+        ("F014", "`via 0.3mm drill 0.2mm`", &|b| {
+            b.d.board.thickness_mm = 2.0;
+            (b.d.board.rules.via_mm, b.d.board.rules.via_drill_mm) = (0.25, 0.15);
+            for y in [V, G, S, T] {
+                let v = b.via(y, 20.0, y);
+                (v.diameter_mm, v.drill_mm) = (0.25, 0.15);
+            }
+        }),
+        ("F011", "`hole-clearance 0.2mm`", &|b| {
+            b.d.board.rules.hole_clearance_mm = 0.1;
+            b.extra(PadKind::Npth, (15.0, V + 0.1 + 0.1 + 0.5), (1.0, 1.0), Some((1.0, 1.0)));
+            b.extra(PadKind::Npth, (17.0, G + 0.1 + 0.1 + 0.5), (1.0, 1.0), Some((1.0, 1.0)));
+        }),
+        ("F012", "`edge 0.2mm`", &|b| {
+            b.d.board.rules.edge_mm = 0.1;
+            b.detour(V, 0.2);
+            b.detour(T, 29.8);
+        }),
+        ("F013", "`hole-to-hole 0.45mm`", &|b| {
+            b.d.board.rules.hole_to_hole_mm = 0.3;
+            for y in [V, G] {
+                b.via(y, 18.0, y);
+                b.via(y, 18.62, y);
+            }
+        }),
+    ];
+    for (code, words, make) in cases {
+        let mut b = bench();
+        make(&mut b);
+        let found = b.is_wrong(code);
+        assert!(found.help.as_ref().is_some_and(|h| h.contains(words) && h.contains("in `rules`")), "{found:?}");
+        assert!(found.data["places"].as_array().unwrap().len() > 1, "{found:?}");
+    }
+    // What does not even keep to such a rule is told as ever.
+    let mut b = bench();
+    b.d.board.copper_um = 122.5;
+    b.l.tracks.iter_mut().for_each(|t| t.width_mm = if t.from.1 == S { 0.15 } else { 0.3 });
+    assert!(b.is_wrong("F014").help.as_ref().is_some_and(|h| h == "make it wider"));
+}
+
 /// Two fields of an area of ground with a bridge between them.
 fn bridge(b: &mut Bench, width: f64, long: f64) {
     b.via(G, 12.0, G);
@@ -378,7 +475,7 @@ fn an_area_that_ends_in_a_finger() {
 /// Beside a hole so small that nobody misses the copper around it, an area may be thin.
 #[test]
 fn pinholes_make_no_necks() {
-    for (size, right) in [(0.1, true), (0.19, true), (0.2, false), (0.5, false)] {
+    for (size, right) in [(0.05, true), (0.138, true), (0.139, false), (0.5, false)] {
         let mut b = bench();
         b.via(G, 20.0, G);
         let hole = rect(19.0, 14.95 - size, 19.0 + size, 14.95);
@@ -389,22 +486,15 @@ fn pinholes_make_no_necks() {
             assert!((b.is_wrong("F014").data["is_mm"].as_f64().unwrap() - 0.05).abs() < 1e-6);
         }
     }
-    // A track and a via of one net brush against each other, with a gap between them that
-    // ends where both leave another track: small, wide, and long.
-    for (width, long, right) in [(0.4, 0.5, true), (0.2, 0.7, false), (0.4, 0.9, false)] {
-        let mut b = bench();
-        b.lay(G, Layer::Top, &[(20.0, G), (20.0, G + long)]);
-        b.lay(G, Layer::Top, &[(20.394, G), (20.394, G + long)]);
-        b.l.tracks.last_mut().unwrap().width_mm = width;
-        b.via(G, 20.394, G + long);
-        if right {
-            b.is_right();
-        } else {
-            // Where round rims cross at a flat angle, corners instead of arcs tell.
-            let found = b.is_wrong("F014");
-            assert!((found.data["is_mm"].as_f64().unwrap() - 0.0894).abs() < 0.003, "{found:?}");
-        }
-    }
+    // A track and a via of one net brush against each other, with a slit between them that
+    // ends where both leave another track.
+    let mut b = bench();
+    b.lay(G, Layer::Top, &[(20.0, G), (20.0, G + 0.5)]);
+    b.lay(G, Layer::Top, &[(20.394, G), (20.394, G + 0.5)]);
+    b.via(G, 20.394, G + 0.5);
+    // Where round rims cross at a flat angle, corners instead of arcs tell.
+    let found = b.is_wrong("F014");
+    assert!((found.data["is_mm"].as_f64().unwrap() - 0.0894).abs() < 0.003, "{found:?}");
 }
 
 /// Two round ends touch each other and the edge of a pad around a pinhole. Each neck is
@@ -568,6 +658,34 @@ fn room_for_the_heads_of_screws() {
     }
 }
 
+/// Whoever solders a pad with a hole needs the heat that solid copper would take away.
+#[test]
+fn gaps_around_pads_with_holes() {
+    // The middle of the gap is a circle of 1.8 mm. Six times 0.4 mm of it may be covered,
+    // by four spokes 0.6 mm each: these are chords of 0.589 mm.
+    let chord = 1.8 * (0.6f64 / 1.8).sin();
+    let board = |spoke: f64, gap: f64| {
+        let mut b = bench();
+        let hole = Some((0.9, 0.9));
+        b.comb(0).pads.push(pad("2", PadKind::Tht, (10.0, G - V), (1.6, 1.6), hole));
+        let ring = Polygon::from(Shape::disc((20.0, G), 1.6 + 2.0 * gap).polygon(1e-4));
+        let free = nihilo_geom::subtract(&[rect(17.0, 10.0, 23.0, 16.0)], &[ring]);
+        let half = spoke / 2.0;
+        let cross = [rect(18.0, G - half, 22.0, G + half), rect(20.0 - half, G - 2.0, 20.0 + half, G + 2.0)];
+        b.pour(G, Layer::Bottom, nihilo_geom::union(&free, &cross));
+        b
+    };
+    for (spoke, gap) in [(0.4, 0.2), (chord - 0.001, 0.2)] {
+        board(spoke, gap).is_right();
+    }
+    // Spokes too wide, no gap, and hardly one. Corners stand for the circle.
+    for (spoke, gap) in [(chord + 0.001, 0.2), (4.0, 0.2), (0.4, 0.05)] {
+        let found = board(spoke, gap).is_wrong("F017");
+        assert!((found.data["must_mm"].as_f64().unwrap() - (1.8 * std::f64::consts::PI - 2.4)).abs() < 0.005, "{found:?}");
+        assert!(found.message.starts_with("the gap between pad 2 of a.P2 and the area of G is open along only"), "{}", found.message);
+    }
+}
+
 #[test]
 fn webs_of_solder_mask() {
     for (color, must) in [("green", 0.1), ("blue", 0.1), ("white", 0.13), ("black", 0.13)] {
@@ -673,9 +791,7 @@ fn parts_and_wishes() {
     for (x, right) in [(12.001, true), (11.99, false)] {
         let mut b = bench();
         b.l.tracks.clear();
-        for part in 0..2 {
-            b.d.parts[part].pins.fill(None);
-        }
+        b.d.parts.iter_mut().take(2).for_each(|part| part.pins.fill(None));
         b.l.placements[1].x_mm = x;
         if right { b.is_right() } else { drop(b.is_wrong("F020")) }
     }

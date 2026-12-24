@@ -1,9 +1,9 @@
 //! What lies on the copper: webs of solder mask between pads, and silkscreen that can
 //! be read.
 
+use super::factory;
 use super::fault::{Fault, Faults, Owner, short};
 use super::scene::{Copper, EPS_MM, Scene, What, depth, grid, pad_name, pad_path, shape_gap};
-use crate::kicad::mask_web_mm;
 use nihilo_geom::copper::Origin;
 use nihilo_geom::surface::{INK_GAP_MM, Ink, Mark, Opening, ink, openings, printed};
 use nihilo_geom::{Grid, Point, Shape};
@@ -14,7 +14,7 @@ const COVER_MM: f64 = 0.09;
 const CELL_MM: f64 = 2.0;
 
 pub fn mask(s: &Scene, out: &mut Faults) {
-    let must = mask_web_mm(&s.d.board.color);
+    let (must, beside_hole) = (factory::web_mm(&s.d.board), factory::line_of_mask_mm(&s.d.board));
     for layer in Layer::ALL {
         let all = openings(s.d, s.l, layer);
         let mut grid = Grid::new(CELL_MM);
@@ -26,8 +26,8 @@ pub fn mask(s: &Scene, out: &mut Faults) {
         }
         for v in &s.l.vias {
             let hole = Shape::disc((v.x_mm, v.y_mm), v.drill_mm);
-            for i in grid.near(&hole.bounds().grown(must)) {
-                open_via(s, layer, &all[i], (v, &hole), must, out);
+            for i in grid.near(&hole.bounds().grown(beside_hole)) {
+                open_via(s, layer, &all[i], (v, &hole), beside_hole, out);
             }
         }
         for c in s.copper[layer.index()].iter().filter(|c| !matches!(c.what, What::Pad(..))) {
@@ -76,7 +76,7 @@ fn web(s: &Scene, layer: Layer, a: &Opening, b: &Opening, must: f64, out: &mut F
         mm: Some((gap.mm, must)),
         help: match (p.0 == q.0, r.mask_margin_mm > 0.0) {
             (_, true) => "make `mask-margin` smaller, or move the parts apart; solder would flow from pad to pad".into(),
-            (true, _) => "choose a colour that allows finer webs (all but white and black), or another package".into(),
+            (true, _) => "choose another package; colours but white and black and copper of 35 um allow finer webs".into(),
             (false, _) => format!("move the parts {} mm apart; solder would flow from pad to pad", short(must - gap.mm)),
         },
         subject: vec![pad_path(s.d, p.0, p.1), pad_path(s.d, q.0, q.1)],

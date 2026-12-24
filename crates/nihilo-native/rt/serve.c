@@ -227,8 +227,10 @@ static void put_log(nh_device *d) {
 
 static void put_consoles(nh_device *d) {
     for (int part = 0; part < nh_board.parts; part++) {
-        const nh_tape *t = nh_console_at(d, part);
+        const nh_tape *t = nh_console_at(d, part), *lines = nh_lines_at(d, part);
         put_text(t->bytes, t->length);
+        put_u64(nh_part_at(d, part)->heard);
+        put_text(lines->bytes, lines->length);
     }
 }
 
@@ -266,7 +268,7 @@ static void put_core(nh_device *d) {
     }
 }
 
-static void put_shot(const nh_shot *s, const uint8_t *pixels) {
+static void put_picture(const nh_shot *s, const uint8_t *pixels) {
     put(s, sizeof *s);
     put_text(pixels, (size_t)s->width * s->height * s->channels);
 }
@@ -279,7 +281,7 @@ static void put_pictures(nh_device *d) {
         memcpy(&s, t->bytes + i, sizeof s);
         size = (size_t)s.width * s.height * s.channels;
         put_u32(1);
-        put_shot(&s, t->bytes + i + sizeof s);
+        put_picture(&s, t->bytes + i + sizeof s);
     }
     for (int part = 0; part < nh_board.parts; part++) {
         nh_frame f;
@@ -290,7 +292,7 @@ static void put_pictures(nh_device *d) {
         }
         s = (nh_shot){d->now, part, f.width, f.height, f.rgb ? 3 : 1};
         put_u32(1);
-        put_shot(&s, f.pixels);
+        put_picture(&s, f.pixels);
     }
     put_u32(0);
 }
@@ -299,6 +301,7 @@ static void put_pictures(nh_device *d) {
 static void put_curves(nh_device *d) {
     const nh_tape *traced = nh_tape_at(d, NH_TRACED);
     put_u32((uint32_t)(traced->length / sizeof(int32_t)));
+    put_u64(d->curve_step);
     for (size_t i = 0; i < traced->length; i += sizeof(int32_t)) {
         int32_t net;
         memcpy(&net, traced->bytes + i, sizeof net);
@@ -394,6 +397,7 @@ static bool start(reader *r) {
     int chain = get_i32(r);
     nh_backwards = get_u8(r);
     nh_witness = get_u8(r);
+    nh_tight = get_u32(r);
     patience = (int)get_u32(r);
     s.ambient = get_f64(r);
     double *params, *knobs, *values;
@@ -401,6 +405,7 @@ static bool start(reader *r) {
     s.knobs = get_values(r, nh_board.knobs, &knobs);
     s.values = get_values(r, nh_board.values, &values);
     bool good = complete(r) && (nodes >= 1 && nodes <= 64 ? true : refuse("%u devices", nodes)) &&
+                (nh_tight ? true : refuse("no room for recordings")) &&
                 (chain < 0 || in_range("part", chain, nh_board.parts));
     if (good && chain >= 0 && !(nh_parts[chain].model && nh_parts[chain].model->console)) {
         good = refuse("`%s` is not a terminal", nh_parts[chain].path);
@@ -514,7 +519,7 @@ static bool get_steps(reader *r, nh_time origin) {
 }
 
 static bool sensible(const nh_check *k) {
-    if (k->kind < NH_RECEIVED || k->kind > NH_LIT) {
+    if (k->kind < NH_RECEIVED || k->kind > NH_COLOR_THROUGHOUT) {
         return refuse("there is no expectation %d", k->kind);
     }
     if (k->kind == NH_VOLTS || k->kind == NH_EDGES) {
@@ -523,8 +528,11 @@ static bool sensible(const nh_check *k) {
     if (!in_range("part", k->index, nh_board.parts)) {
         return false;
     }
-    if (k->kind == NH_LIT && !(nh_parts[k->index].model && nh_parts[k->index].model->frame)) {
+    if (nh_of_pixels(k) && !(nh_parts[k->index].model && nh_parts[k->index].model->frame)) {
         return refuse("`%s` is not a display", nh_parts[k->index].path);
+    }
+    if (nh_of_colors(k) && !(k->low >= 0 && k->low <= 0xffffff && k->high >= 0 && k->high <= 0xffffff)) {
+        return refuse("a colour that is none");
     }
     return true;
 }
@@ -555,7 +563,7 @@ static bool get_checks(reader *r, nh_time origin) {
         if (!thinkable(to)) {
             return false;
         }
-        if (k.kind == NH_LIT) {
+        if (nh_of_pixels(&k)) {
             k.a = INFINITY;
             k.b = -INFINITY;
         }

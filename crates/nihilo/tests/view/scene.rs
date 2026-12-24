@@ -347,15 +347,19 @@ pub fn run(d: &Design, sc: &Scenario) -> SimReport {
     let checks = |e: &Expect| {
         let passed = !e.text.contains("FAIL");
         let (measured, at) = match &e.check {
+            Expectation::Received { by, .. } if !passed => (format!("only at {:.2}s", by * 0.1), Some(*by)),
             Expectation::Received { by, .. } => (format!("at {:.2}s", by * 0.6), Some(by * 0.6)),
-            Expectation::NotReceived { .. } => ("never".to_string(), None),
+            Expectation::NotReceived { .. } => ("not received".to_string(), None),
             Expectation::Volts { range, to, .. } => {
                 (format!("{:.2}V..{:.2}V", range.min.max(-9.0) + 0.08, range.min.max(-9.0) + 0.11), Some(*to))
             }
             Expectation::Amps { to, .. } => ("12.1mA".to_string(), Some(*to)),
             Expectation::Frequency { range, to, .. } => (if range.min > 0.0 { "2.7kHz".into() } else { "0Hz".to_string() }, Some(*to)),
             Expectation::Pulses { to, .. } => ("3".to_string(), Some(*to)),
-            Expectation::Lit { .. } => ("611 pixels".to_string(), None),
+            Expectation::Lit { by: Some(by), .. } => (format!("611 pixels at {:.2}s", by * 0.4), Some(by * 0.4)),
+            Expectation::Lit { .. } | Expectation::LitThroughout { .. } => ("611 pixels".to_string(), None),
+            Expectation::Color { range, by: Some(by), .. } => (format!("{} at {:.2}s", range.max, by * 0.4), Some(by * 0.4)),
+            Expectation::Color { range, .. } | Expectation::ColorThroughout { range, .. } => (range.to_string(), None),
         };
         CheckResult { text: e.text.clone(), node: e.node.unwrap_or(0), passed, measured, at, span: None }
     };
@@ -388,7 +392,7 @@ fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
     };
     let mut wave = |net: Option<NetId>, points: Points| {
         if let Some(net) = net {
-            out.waves.push(Wave { net, points });
+            out.waves.push(Wave::new(net, points));
         }
     };
     // The supply comes, and goes where the scenario pulls the plug.
@@ -446,6 +450,8 @@ fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
         wave(d.net_by_name("SERIAL_TX"), points);
         let text: String = said.iter().map(|s| s.1.as_str()).collect();
         out.consoles.insert(d.parts[term].path.clone(), text);
+        let complete = |(t, text): &(f64, String)| t + 10.0 * text.len() as f64 / baud;
+        out.lines.insert(d.parts[term].path.clone(), said.iter().map(complete).collect());
     }
     if let (Some(scl), Some(sda)) = (d.net_by_name("BUS_SCL"), d.net_by_name("BUS_SDA")) {
         let (mut c, mut a) = (Line::new(high, 0.22e-6, 0.03e-6), Line::new(high, 0.24e-6, 0.03e-6));
@@ -455,10 +461,10 @@ fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
             let picture: Vec<u8> = (0..260usize).map(|i| (i * 37 + k * 11) as u8 & (i as u8 ^ 0x5a)).collect();
             transfer(&mut c, &mut a, &picture, t + 0.011, high);
         }
-        out.waves.push(Wave { net: scl, points: c.done(end) });
-        out.waves.push(Wave { net: sda, points: a.done(end) });
+        out.waves.push(Wave::new(scl, c.done(end)));
+        out.waves.push(Wave::new(sda, a.done(end)));
     }
-    let mut wave = |net: Option<NetId>, points: Points| out.waves.extend(net.map(|net| Wave { net, points }));
+    let mut wave = |net: Option<NetId>, points: Points| out.waves.extend(net.map(|net| Wave::new(net, points)));
     let mut tone = Line::new(0.0, 0.05e-6, 0.05e-6);
     if let Some(from) = beats.iter().find(|t| hot(**t)) {
         let to = muted.unwrap_or(end);
@@ -552,7 +558,8 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
     };
     let pin = |net: NetId| d.nets[net].pins.iter().copied().find(|r| !d.def(r.part).is_virtual());
     let rails = (0..d.nets.len()).filter(|n| d.nets[*n].is_supply()).filter_map(|net| {
-        Some(RailDrop { net, amps: 0.0184, worst_volts: 0.0021 + 0.0004 * net as f64, at: pin(net)?, amps_per_mm: 0.046 })
+        let (at, worst_volts) = (pin(net)?, 0.0021 + 0.0004 * net as f64);
+        Some(RailDrop { net, amps: 0.0184, worst_volts, at, tightest: Some((at, worst_volts)), amps_per_mm: 0.046, dense_amps: 0.0184 })
     });
     let signal = |name: &str| d.net_by_name(name);
     let edge = |net, rise, fall, limit, high, low| EdgeReport {
@@ -599,15 +606,16 @@ pub fn cost(d: &Design) -> CostReport {
     let quantity = d.limits.quantity;
     let lines = d.bom(quantity);
     let parts_usd = lines.iter().filter_map(|l| l.usd).sum::<f64>() / f64::from(quantity.max(1));
-    let item = |what: &str, usd: f64, basis: &str| CostItem { what: what.into(), usd, basis: basis.into() };
+    let item = |what: &str, usd: f64, basis: &str| CostItem { what: what.into(), usd, basis: basis.into(), basis_zh: String::new() };
+    let boards = item("bare boards", 0.4168, "100 boards of 50 x 38 mm: 8.00 engineering, 14.17 area; prices of 2026-12-23");
     let extras = vec![
-        item("bare boards", 0.4168, "100 boards of 50 x 38 mm: 8.00 engineering, 14.17 area; prices of 2026-12-23"),
+        CostItem { basis_zh: "100 块 50 x 38 mm 的板：工程费 8.00，板费 14.17；2026-12-23 的价格".into(), ..boards },
         item("set-up and stencil", 0.3377, "Standard service, 25.56 + 8.21; prices of 2026-12-23"),
         item("feeders", 0.2142, "14 part numbers at 1.53; prices of 2026-12-23"),
         item("surface joints", 0.4800, "131 joints on 100 boards at 0.0016; prices of 2026-12-23"),
         item("joints by hand", 0.2325, "12 joints on 100 boards at 0.0164, and 3.58 once: J2, U3; prices of 2026-12-23"),
         item("printed plastic", 0.3520, "14.2 cm3 of PLA, printed solid: 18 g a device at 19.99 per kg; prices of 2026-12-23"),
-        item("screws", 0.0480, "4 x M2.5 x 10 a device, 400 pieces at 0.012; prices of 2026-12-23"),
+        item("screws", 0.0480, "4 x M2.5 x 10 a device, 400 pieces at 0.012; prices of 2026-11-02"),
         item("x-ray pictures", 0.0033, "one kind of part whose joints nobody can see; prices of 2026-12-23"),
     ];
     let total_usd = parts_usd + extras.iter().map(|x| x.usd).sum::<f64>();
@@ -667,6 +675,7 @@ pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
         p.name = format!("P{}", i + 1);
     }
     let step = |name: &str, action| TestStep { name: name.into(), action };
+    let expect = |text: String, within_seconds| TestAction::Expect { text, within_seconds, numbers: vec![], never: vec![] };
     let volts = |n: &NetId| d.nets[*n].volts.unwrap_or(0.0);
     let plug = (0..d.nets.len()).max_by(|a, b| volts(a).total_cmp(&volts(b))).unwrap_or(d.ground);
     let button = (0..d.parts.len()).find(|p| d.def(*p).class == PartClass::Switch);
@@ -679,8 +688,8 @@ pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
     if thinks(d) {
         steps.extend([
             step("firmware", TestAction::Flash { net: net("mcu.PD1"), image: format!("{}.bin", d.name), sha256: "00".repeat(32) }),
-            step("greeting", TestAction::Expect { text: format!("{} {}", d.name, d.version), within_seconds: 2.0 }),
-            step("sensor", TestAction::Expect { text: "T=".into(), within_seconds: 1.5 }),
+            step("greeting", expect(format!("{} {}", d.name, d.version), 2.0)),
+            step("sensor", expect("T=".into(), 1.5)),
         ]);
     }
     if let Some(part) = button {
@@ -689,8 +698,10 @@ pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
             "button",
             TestAction::Operator {
                 prompt: "Press the button. Does the display change?".into(),
+                prompt_zh: "按一下按键。屏幕有变化吗？".into(),
                 acts: vec![(0.5, press)],
                 sees: vec![],
+                fitted: vec![],
                 seconds: 5.0,
             },
         ));
@@ -713,6 +724,6 @@ pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
             faults.push((Fault::Bridge { a: PinRef { part, pin: 0 }, b: PinRef { part, pin: 1 } }, Some(0)));
         }
     }
-    let serial = d.net_by_name("SERIAL_TX").zip(d.net_by_name("SERIAL_RX")).map(|(tx, rx)| SerialPort { tx, rx, baud: 115_200 });
-    (TestPlan { probes, serial, steps }, Coverage { faults })
+    let serial = d.net_by_name("SERIAL_TX").zip(d.net_by_name("SERIAL_RX")).map(|(tx, rx)| SerialPort { tx, rx: Some(rx), baud: 115_200 });
+    (TestPlan { probes, serial, steps, ..TestPlan::default() }, Coverage { faults, ..Coverage::default() })
 }

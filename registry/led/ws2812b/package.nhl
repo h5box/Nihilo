@@ -9,9 +9,11 @@ part Ws2812b {
     pin 2 DOUT output supply VDD drive 100ohm
     pin 3 VSS ground
     pin 4 DIN input supply VDD vih 0.55 vil 0.7V over-supply 0.7V capacitance 15pF leakage 1uA
+    port data PWM { out DIN }
     need decoupling VDD 100nF within 5mm
     rating { ambient -40C..85C }
-    behavior "ws2812b.c" { symbol ws2812b; supply VDD on 3V off 2.8V }
+    behavior "pixel.c" { symbol ws2812b; supply VDD on 3V off 2.8V }
+    driver "ws2812b.c" "ws2812b.h"
     source {
         maker "Worldsemi"; mpn "WS2812B-V6"; lcsc "C52917433"
         cpl 0deg; look-for "turned wrongly, supply and ground are swapped: look at every single one"

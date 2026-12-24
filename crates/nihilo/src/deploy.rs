@@ -1,7 +1,7 @@
 //! `nihilo deploy`: makes sure that what is about to be ordered is what was
 //! verified, and tells a person what is left to do. It orders nothing.
 
-use crate::package::{DIR, MANIFEST, Manifest, sha256, source_state};
+use crate::package::{DIR, MANIFEST, Manifest, changed, sha256, source_state};
 use crate::{Context, Done, Outcome};
 use nihilo_ir::*;
 use serde_json::json;
@@ -21,10 +21,7 @@ impl Deploy {
         };
         let mut diags = damaged(&dir, &m);
         let now = source_state(&project)?;
-        let names = now.keys().chain(m.source.keys());
-        let mut changed: Vec<&str> = names.filter(|n| now.get(*n) != m.source.get(*n)).map(String::as_str).collect();
-        changed.sort_unstable();
-        changed.dedup();
+        let changed = changed(&m.source, &now);
         if !changed.is_empty() {
             let text = format!("the source changed after the package was made: {}", changed.join(", "));
             diags.push(Diag::error("F040", text).help("run `nihilo fab` again, so that what is ordered is what was verified"));

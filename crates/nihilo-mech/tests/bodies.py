@@ -273,12 +273,15 @@ def rasters(mesh, pixel):
     """Cross-sections between all heights at which something changes, from the triangles."""
     z = np.unique(np.round(mesh.vertices[:, 2], 4))
     lo, hi = mesh.bounds
-    origin = lo[:2] - 4 * pixel
+    # Two sides meet in a corner that each of them knows with an error of its own. If a row of
+    # pixels ran right through it, both or none of them could count there and the row would be
+    # lost: corners are rounded, and rows run beside all that is round.
+    origin = lo[:2] - 4 * pixel - 3.7e-5
     shape = tuple(int(math.ceil((hi[i] - lo[i]) / pixel)) + 8 for i in (0, 1))
     layers = []
     for a, b in zip(z[:-1], z[1:]):
         lines = trimesh.intersections.mesh_plane(mesh, (0, 0, 1), (0, 0, (a + b) / 2))
-        layers.append((a, b, fill(lines[:, :, :2], origin, shape, pixel)))
+        layers.append((a, b, fill(np.round(lines[:, :, :2], 4), origin, shape, pixel)))
     return origin, layers
 
 

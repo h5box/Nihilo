@@ -199,10 +199,16 @@ impl Writer<'_, '_> {
             }
         }
     }
-    /// The element's own current and voltage when its part is measured there.
-    fn stress(&mut self, e: &PlacedElement, amps: &str, volts: &str) {
-        if e.measured {
+    /// The own current and voltage of the i-th element, when its part is measured there. A
+    /// steep current is watched in any case.
+    fn stress(&mut self, i: usize, e: &PlacedElement, amps: &str, volts: &str) {
+        let first = self.plan.clusters[self.cluster].elements.start;
+        if e.is_steep() {
+            self.measure(MeterKind::Steep(first + i), true, amps);
+        } else if e.measured {
             self.measure(MeterKind::Through(e.part), true, amps);
+        }
+        if e.measured {
             self.measure(MeterKind::Volts(e.part), true, volts);
         }
     }
@@ -269,7 +275,7 @@ impl Writer<'_, '_> {
                 self.straight.line(a, b, &format!("g{i}"), None);
                 let _ = write!(self.finish, "const double d{i} = {};\nconst double i{i} = g{i} * d{i};\n", across(a, b));
                 self.flow(e, 0, 1, &format!("i{i}"));
-                self.stress(e, &format!("i{i}"), &format!("d{i}"));
+                self.stress(i, e, &format!("i{i}"), &format!("d{i}"));
                 self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * d{i}"));
             }
             Inductor => {
@@ -280,7 +286,7 @@ impl Writer<'_, '_> {
                 let _ = write!(self.finish, "const double d{i} = {};\nconst double i{i} = g{i} * d{i} + k{i};\n", across(a, b));
                 let _ = writeln!(self.finish, "s->y[{coil}] = i{i};");
                 self.flow(e, 0, 1, &format!("i{i}"));
-                self.stress(e, &format!("i{i}"), &format!("d{i}"));
+                self.stress(i, e, &format!("i{i}"), &format!("d{i}"));
                 self.measure(MeterKind::Heat(e.part), true, &format!("e{i}->dcr * i{i} * i{i}"));
             }
             Supply => {
@@ -289,7 +295,7 @@ impl Writer<'_, '_> {
                 self.straight.line(a, b, &format!("g{i}"), Some(&format!("k{i}")));
                 let _ = write!(self.finish, "const double d{i} = {};\nconst double i{i} = g{i} * d{i} + k{i};\n", across(a, b));
                 self.flow(e, 0, 1, &format!("i{i}"));
-                self.stress(e, &format!("i{i}"), &format!("d{i}"));
+                self.stress(i, e, &format!("i{i}"), &format!("d{i}"));
                 self.measure(MeterKind::Heat(e.part), true, &format!("(e{i}->volts - d{i}) * -i{i}"));
                 if e.harness {
                     self.measure(MeterKind::Source, false, &format!("i{i}"));
@@ -304,7 +310,7 @@ impl Writer<'_, '_> {
                 self.bent.line(a, b, &format!("l{i}.g"), Some(&format!("l{i}.k")));
                 let _ = write!(self.finish, "const double d{i} = {};\nconst double i{i} = l{i}.g * d{i} + l{i}.k;\n", across(a, b));
                 self.flow(e, 0, 1, &format!("i{i}"));
-                self.stress(e, &format!("i{i}"), &format!("d{i}"));
+                self.stress(i, e, &format!("i{i}"), &format!("d{i}"));
                 self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * d{i}"));
             }
             Capacitor => {
@@ -335,7 +341,7 @@ impl Writer<'_, '_> {
                     across(a, b)
                 );
                 self.flow(e, 0, 1, &format!("i{i}"));
-                self.stress(e, &format!("i{i}"), &format!("d{i}"));
+                self.stress(i, e, &format!("i{i}"), &format!("d{i}"));
                 self.measure(MeterKind::Heat(e.part), true, &format!("e{i}->esr * i{i} * i{i}"));
             }
             Diode => {
@@ -346,7 +352,7 @@ impl Writer<'_, '_> {
                 self.bent.line(a, b, &format!("l{i}.g"), Some(&format!("l{i}.k")));
                 let _ = write!(self.finish, "const double d{i} = {};\nconst double i{i} = l{i}.g * d{i} + l{i}.k;\n", across(a, b));
                 self.flow(e, 0, 1, &format!("(i{i} + g{i}c * d{i} + k{i}c)"));
-                self.stress(e, &format!("i{i}"), &format!("d{i}"));
+                self.stress(i, e, &format!("i{i}"), &format!("d{i}"));
                 self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * d{i}"));
             }
             Nmos | Pmos => self.transistor(i, e, &ends, &typed("fet")),
@@ -370,7 +376,7 @@ impl Writer<'_, '_> {
                 );
                 self.flow(e, 0, 1, &format!("i{i}"));
                 self.flow(e, 0, 2, &format!("j{i}"));
-                self.stress(e, &format!("i{i}"), &format!("(d{i} - o{i})"));
+                self.stress(i, e, &format!("i{i}"), &format!("(d{i} - o{i})"));
                 self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * (d{i} - o{i}) + j{i} * d{i}"));
             }
         }
@@ -411,7 +417,7 @@ impl Writer<'_, '_> {
         for (a, b, c) in [(1, 2, "gs"), (1, 0, "gd"), (0, 2, "ds")] {
             self.flow(e, a, b, &format!("(g{i}{c} * {} + k{i}{c})", drop(ends[a], ends[b])));
         }
-        self.stress(e, &through, &format!("d{i}"));
+        self.stress(i, e, &through, &format!("d{i}"));
         self.measure(MeterKind::Heat(e.part), true, &format!("{through} * d{i}"));
     }
 

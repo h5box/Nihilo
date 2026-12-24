@@ -697,6 +697,16 @@ fn values_in_use() {
     let glue = "#define GLUE(a, b) GLUE_(a, b)\n#define GLUE_(a, b) a##_##b\n";
     let files = [("fw/main.c", main), ("fw/glue.h", glue), ("fw/part.h", "#define PART BOARD_RUP\n")];
     assert_eq!(values(&project("firmware-values", &files)), ["rup"]);
+    // A parameter of the device's own part, which may also have no unit.
+    let eye = "part Eye {\nclass sensor\nparam window ratio 100%\nparam lamps number 3\npin 1 A passive\npin 2 B passive\n\
+               footprint \"F\" { dual 2 pitch 1mm span 2mm pad 1mm x 1mm }\n}\n";
+    for (used, expected) in [("WINDOW_PPM / 10000", vec!["eye"]), ("LAMPS", vec!["eye"]), ("LAMPS_ > 0", vec![])] {
+        let main = format!("#define BOARD_EYE_LAMPS_ 1\n#include \"board.h\"\nint main(void) {{ return BOARD_EYE_{used}; }}\n");
+        let mut p = project("firmware-values", &[("fw/main.c", &main)]);
+        hardware(&mut p, &format!("{CHIP}{PARTS}eye: Eye\nV3 -- eye.A\neye.B -- GND\n"));
+        p.overlay.get_mut("hw/main.nhl").unwrap().push_str(eye);
+        assert_eq!(values(&p), expected, "{used}");
+    }
     // The package of a chip that wants to hear no warnings.
     let p = project("firmware-values", &[("fw/main.c", "#include \"board.h\"\nint main(void) { return BOARD_RLED_OHMS; }\n")]);
     let mut d = design(&p);
@@ -884,10 +894,52 @@ fn mistakes_in_packages() {
     let text = thermo.text("package.nhl").unwrap().replace("part Thermo", "part Other");
     thermo.files.insert("package.nhl".into(), text.into_bytes().into());
     thermo.path = "sensor/other".into();
-    two.registry.insert(thermo);
+    two.registry.insert(thermo.clone());
     let body = "o: Other\nV3 -- o.VDD\nGND -- o.VSS\n";
     two.overlay
         .insert("hw/main.nhl".into(), format!("use chip/small\nuse sensor/thermo\nuse sensor/other\ndevice T {{\n{CHIP}{PARTS}{body}}}\n"));
+    let main = "#include \"board.h\"\n#include \"hal.h\"\n#include \"thermo.h\"\nint main(void) { return thermo_read(BOARD_BUS, 1); }\n";
+    write(&two, "fw/main.c", main);
+    built(&two);
+    // Not the same driver.
+    thermo.files.insert("thermo.h".into(), (thermo.text("thermo.h").unwrap().to_string() + "\n").into_bytes().into());
+    two.registry.insert(thermo);
     let expected = "S010 `thermo.h` comes from package `sensor/thermo` and from a package, as `sensor/other/thermo.h`, so firmware cannot tell them apart";
     assert_eq!(complaints(&two), [expected]);
+}
+
+/// A package that takes the driver of another one, alone and beside it.
+#[test]
+fn a_driver_may_lie_in_another_package() {
+    let main = "#include \"board.h\"\n#include \"hal.h\"\n#include \"thermo.h\"\nint main(void) { return thermo_read(BOARD_BUS, 1); }\n";
+    let mut p = project("firmware-lent", &[("fw/main.c", main)]);
+    let thermo = p.registry.get("sensor/thermo").unwrap().clone();
+    let of_thermo = built(&p);
+    let text = thermo.text("package.nhl").unwrap().replace("part Thermo", "use sensor/thermo\npart Other");
+    let text = text.replace("\"thermo.c\"", "\"sensor/thermo/thermo.c\"").replace("\"thermo.h\"", "\"sensor/thermo/thermo.h\"");
+    let files = [("package.nhl".to_string(), text.into_bytes().into())].into();
+    p.registry.insert(nihilo_lang::Package { path: "sensor/other".into(), files });
+    let mut with = |parts: &str| {
+        let head = "use chip/small\nuse sensor/thermo\nuse sensor/other\n";
+        p.overlay.insert("hw/main.nhl".into(), format!("{head}device Tester {{\n{CHIP}{parts}}}\n"));
+        built(&p).image
+    };
+    assert!(with(&PARTS.replace("Thermo", "Other")) == of_thermo.image, "the same program");
+    assert!(with(&format!("{PARTS}o: Other\nV3 -- o.VDD\nGND -- o.VSS\n")) == of_thermo.image, "one driver for both");
+}
+
+#[test]
+fn a_driver_takes_no_names_from_firmware() {
+    let own = "int thermo_read(void);\nint thermo_read(void) { return 4; }\nint main(void) { return thermo_read(); }\n";
+    let with = |text: &str| project("firmware-names", &[("fw/main.c", text)]);
+    built(&with(own));
+    let found = complaints(&with(&format!("//\n{own}// see thermo.h\n")));
+    assert!(found.len() == 1 && found[0].starts_with("S010 fw/main.c:3:5: `thermo_read` is defined more than once"), "{found:#?}");
+    // Asked for by its name, and by its header.
+    let uses = "#include \"board.h\"\n#include \"hal.h\"\nint thermo_read(hal_i2c bus, uint8_t address);\n\
+                int main(void) { return thermo_read(BOARD_BUS, BOARD_ENV_ADDRESS); }\n";
+    let size = |text: &str| built(&with(text)).flash_bytes;
+    let by_header = uses.replace("int thermo_read(hal_i2c bus, uint8_t address);", "#include \"thermo.h\"");
+    assert_eq!(size(uses), size(&by_header));
+    assert!(size(uses) > size(MAIN));
 }

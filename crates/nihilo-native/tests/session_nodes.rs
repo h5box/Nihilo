@@ -88,6 +88,11 @@ fn three_devices_pass_on_text() {
     ];
     assert_eq!(results[5..], rest);
 
+    // Each line has the moment in which it was complete.
+    let lines: Vec<&[f64]> = r.nodes.iter().map(|n| &n.lines["term"][..]).collect();
+    let decided = |i: usize| r.checks[i].at.unwrap();
+    assert_eq!(lines, [&[decided(0)][..], &[decided(1), decided(3)], &[decided(2), decided(4)]]);
+
     // What one terminal shows, the next one types 100 us later.
     let seen = s.seen().unwrap();
     let typed: Vec<Vec<u64>> = seen.iter().map(|n| n.iter().filter(|e| e.what == TYPE).map(|e| e.at).collect()).collect();

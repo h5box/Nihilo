@@ -3,6 +3,7 @@
 //! rests.
 
 mod air;
+mod antenna;
 mod copper;
 mod emissions;
 mod heat;
@@ -19,9 +20,9 @@ extern crate self as nihilo_physics;
 #[path = "../tests/support/mod.rs"]
 mod support;
 
-pub use copper::{rail_drop, rail_drop_at};
+pub use copper::{rail_drop, rail_drop_at, rails};
 pub use emissions::emissions;
 pub use heat::{heat, heat_at};
 pub use judge::findings;
-pub use load::{supply_amps, watts};
+pub use load::watts;
 pub use signal::edges;

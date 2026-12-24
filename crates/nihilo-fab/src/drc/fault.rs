@@ -1,5 +1,6 @@
 //! Collects what is wrong and says it once for each cause.
 
+use super::scene::EPS_MM;
 use nihilo_geom::Point;
 use nihilo_ir::*;
 use serde_json::json;
@@ -17,6 +18,8 @@ pub enum Owner {
     Edge,
     /// Index in the texts of the layout.
     Text(usize),
+    /// What the source asks for.
+    Rules,
 }
 
 impl Owner {
@@ -28,6 +31,7 @@ impl Owner {
             Owner::Screw(_) => "a screw".into(),
             Owner::Edge => "the edge".into(),
             Owner::Text(_) => "a text".into(),
+            Owner::Rules => "the rules".into(),
         }
     }
 }
@@ -54,6 +58,35 @@ impl Fault {
     fn lack(&self) -> f64 {
         self.mm.map_or(0.0, |(is, must)| must - is)
     }
+
+    /// Whoever keeps a rule that is finer than the factory can make does nothing wrong. The
+    /// rule is the cause, and the only one, of all that follows it.
+    fn blame_the_rule(&mut self, asked: &DesignRules, b: &BoardSpec) {
+        let must = &b.rules;
+        let ring = |r: &DesignRules| (r.via_mm - r.via_drill_mm) / 2.0;
+        let (word, asked, needed) = match (self.code, self.rule) {
+            ("F010", _) => ("clearance", asked.clearance_mm, must.clearance_mm),
+            ("F011", _) => ("hole-clearance", asked.hole_clearance_mm, must.hole_clearance_mm),
+            ("F012", "copper") => ("edge", asked.edge_mm, must.edge_mm),
+            ("F013", _) => ("hole-to-hole", asked.hole_to_hole_mm, must.hole_to_hole_mm),
+            ("F014", "track" | "neck") => ("track", asked.track_mm, must.track_mm),
+            ("F014", "via") => ("via", asked.via_mm, must.via_mm),
+            ("F014", "via hole") => ("via", asked.via_drill_mm, must.via_drill_mm),
+            ("F014", "via ring") => ("via", ring(asked), ring(must)),
+            _ => return,
+        };
+        let kept = self.mm.is_some_and(|(is, _)| is > asked - EPS_MM);
+        if !kept || asked > needed - EPS_MM {
+            return;
+        }
+        let line = match word {
+            "via" => format!("via {}mm drill {}mm", short(must.via_mm), short(must.via_drill_mm)),
+            _ => format!("{word} {}mm", short(needed)),
+        };
+        let board = format!("a board {} mm thick with copper of {} um", short(b.thickness_mm), short(b.copper_um));
+        (self.rule, self.owners) = (word, vec![Owner::Rules]);
+        self.help = format!("write `{line}` in `rules`: the factory makes nothing finer on {board}");
+    }
 }
 
 /// So many partners of one culprit are named one by one.
@@ -79,7 +112,9 @@ impl Faults {
         self.0.push(f);
     }
 
-    pub fn findings(self, d: &Design) -> Diags {
+    /// `asked` are the rules as they stand in the source; those of `d` can be kept.
+    pub fn findings(mut self, d: &Design, asked: &DesignRules) -> Diags {
+        self.0.iter_mut().for_each(|f| f.blame_the_rule(asked, &d.board));
         let mut out = Diags::default();
         for groups in by_rule(self.0) {
             for group in blame(groups) {

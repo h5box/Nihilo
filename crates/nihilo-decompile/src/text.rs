@@ -34,7 +34,7 @@ pub fn decode(data: &[u8]) -> Option<String> {
 }
 
 fn utf16(data: &[u8], number: fn([u8; 2]) -> u16) -> String {
-    let units = data.chunks_exact(2).map(|c| number([c[0], c[1]]));
+    let units = data.as_chunks().0.iter().map(|c| number(*c));
     char::decode_utf16(units).map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER)).collect()
 }
 

@@ -1,21 +1,196 @@
-//! The production test: what it does, and which mistakes it finds.
+//! The production test: what it does, and which mistakes it finds. "Production
+//! test" in docs/ARCHITECTURE.md says how the numbers in it come about.
+
+mod bad;
+pub mod bench;
+mod choose;
+mod draft;
+pub mod faults;
+pub mod good;
+mod limits;
+mod play;
+mod probes;
+mod sheet;
+pub mod spread;
+mod station;
+mod story;
+mod text;
+mod why;
+mod wires;
+mod words;
 
 use crate::Watch;
-use nihilo_ir::{Coverage, Design, Diag, Diags, Layout, TestPlan};
+use bad::{Shop, cases};
+use bench::{Bench, Reading, Room, Stand};
+use draft::{Candidate, candidates};
+use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::Firmware;
 
-pub fn test_plan(_p: &Project, _d: &Design, _l: &Layout, _f: Option<&Firmware>, _w: &mut Watch) -> Result<TestPlan, Diags> {
-    Err(Diag::error("S020", "the production test is not built yet").into())
+pub use limits::passes;
+pub use sheet::sheet;
+
+/// Works out the test of a finished board.
+pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &mut Watch) -> Result<TestPlan, Diags> {
+    w.say("test plan: contacts and good boards");
+    let mut notes = Vec::new();
+    let wires = wires::wires(d, l, f, &mut notes);
+    let good = Stand::new(p, d, wires.serial, f)?;
+    let relay = wires::relay(p, d, f, wires.serial)?;
+    let mut all = candidates(d, &good, &wires, f, relay, &mut notes)?;
+    let factors = spread::factors(d);
+    notes.extend(spread::taken_for_granted(d));
+    let mut ranges = good::ranges(&good, &factors, &mut all, &mut notes, w)?;
+
+    let faults = faults::faults(d, l);
+    let cases = cases(d, &faults);
+    let readings = vec![Vec::new(); cases.len()];
+    let mut shop = Shop { p, f, serial: wires.serial, all: &all, faults: &faults, cases, readings };
+    let budget = choose::BUDGET - station::time::LOAD - station::time::UNLOAD;
+    let quick = good::quick(&all);
+    shop.test(quick, &ranges, &vec![true; shop.cases.len()], w)?;
+    let known = shop.verdicts(quick, &ranges).1;
+    let boards: Vec<Vec<usize>> = shop.cases.iter().map(|c| c.faults.clone()).collect();
+    let mut choice = choose::in_rounds(&all, known, budget, &boards, |boards| {
+        shop.test(all.len(), &ranges, boards, w)?;
+        Ok::<_, Diags>(shop.verdicts(all.len(), &ranges).1)
+    })?;
+
+    good::extremes(&good, &factors, &all, &mut choice.steps, &mut ranges, &mut notes, w)?;
+    let (steps, _) = shop.verdicts(all.len(), &ranges);
+    for (step, only) in &choice.dropped {
+        let text = format!("no time for `{}`, which would find {only} more", all[*step].step.name);
+        notes.push(Diag::note("Q006", text));
+    }
+    let seconds = station::time::LOAD + station::time::UNLOAD + choice.steps.iter().map(|s| all[*s].seconds).sum::<f64>();
+    let mut steps = joined(d, &all, &steps, &choice.steps);
+    draft::spare(&good, &mut steps)?;
+    let used = nets_of(&steps, &wires);
+    let probes = probes::some(d, l, &wires.nets, &used, &wires.first);
+    notes.extend(probes::both_sides(d, l, &probes));
+    Ok(TestPlan { probes, serial: wires.serial, steps, seconds, notes })
 }
 
-pub fn coverage(
-    _p: &Project,
-    _d: &Design,
-    _l: &Layout,
-    _plan: &TestPlan,
-    _f: Option<&Firmware>,
-    _w: &mut Watch,
-) -> Result<Coverage, Diags> {
-    Err(Diag::error("S020", "the production test is not built yet").into())
+/// Runs the plan against boards with one fault each.
+pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<&Firmware>, w: &mut Watch) -> Result<Coverage, Diags> {
+    let good = readings(&Stand::new(p, d, plan.serial, f)?, plan)?;
+    if let Some((step, r)) = failure(plan, &good) {
+        let text = format!("a good board fails at `{}`: {}", plan.steps[step].name, r.show(&plan.steps[step].action));
+        return Err(Diag::error("Q007", text).into());
+    }
+    let faults = faults::faults(d, l);
+    let cases = cases(d, &faults);
+    let same = faults::wiring(d);
+    let one = |c: &bad::Case| {
+        if plan.steps.is_empty() || faults::wiring(&c.design) == same {
+            return Ok(good.clone());
+        }
+        readings(&Stand::new(p, &c.design, plan.serial, f).map_err(first)?, plan)
+    };
+    let done = w.each(&cases, one, |n, _| (n % 10 == 0).then(|| format!("test plan: {n} of {} faulty boards", cases.len())))?;
+    let mut all = Coverage {
+        faults: faults.iter().map(|f| (*f, None)).collect(),
+        reasons: vec![String::new(); faults.len()],
+        harmless: (0..faults.len()).filter(|i| !faults::matters(d, faults[*i])).collect(),
+    };
+    for (case, r) in cases.iter().zip(done) {
+        for &fault in &case.faults {
+            all.reasons[fault] = match &r {
+                Err(e) => format!("could not be simulated: {}", e.message),
+                Ok(r) => match failure(plan, r) {
+                    Some((step, r)) => {
+                        all.faults[fault].1 = Some(step);
+                        r.show(&plan.steps[step].action)
+                    }
+                    None => why::why(d, faults[fault], plan, &good, r),
+                },
+            };
+        }
+    }
+    // What is not there is seen, whatever the instruments say.
+    for (i, fault) in faults.iter().enumerate() {
+        let looked = plan.steps.iter().position(|s| faults::absent(&s.action, *fault));
+        if looked.is_some_and(|step| all.faults[i].1.is_none_or(|known| step < known)) {
+            all.faults[i].1 = looked;
+            all.reasons[i] = "it is not there".into();
+        }
+    }
+    Ok(all)
+}
+
+fn first(d: Diags) -> Diag {
+    d.0.into_iter().next().unwrap_or_else(|| Diag::error("S020", "the simulator gives no reason"))
+}
+
+/// What a board reads up to the first step that it fails.
+fn readings(stand: &Stand, plan: &TestPlan) -> Result<Vec<Reading>, Diag> {
+    let mut b = Bench::new(stand, &stand.design, Room::USUAL)?;
+    let mut all = Vec::new();
+    for step in &plan.steps {
+        all.push(b.step(&step.action));
+        if failure(plan, &all).is_some() {
+            break;
+        }
+    }
+    Ok(all)
+}
+
+/// The last step, if the board fails it.
+fn failure<'r>(plan: &TestPlan, readings: &'r [Reading]) -> Option<(usize, &'r Reading)> {
+    let step = readings.len().checked_sub(1)?;
+    (!passes(&plan.steps[step].action, &readings[step])).then_some((step, &readings[step]))
+}
+
+/// The chosen steps; what can be looked at together is asked in one question.
+fn joined(d: &Design, all: &[Candidate], steps: &[TestAction], chosen: &[usize]) -> Vec<TestStep> {
+    let mut plan: Vec<TestStep> = Vec::new();
+    let mut before: Option<usize> = None;
+    for &i in chosen {
+        // What is seen after a command waits for it.
+        let looks = |i: usize| all[i].acts.is_empty() && !all[i].signs.is_empty() && all[i].after.is_none();
+        let mut step = TestStep { name: all[i].step.name.clone(), action: steps[i].clone() };
+        if let (Some(c), TestAction::Expect { text, numbers, .. }) = (&all[i].line, &mut step.action) {
+            let varies: Vec<bool> = numbers.iter().map(|r| r.min < r.max).collect();
+            *text = c.pattern(|k| varies[k]);
+            *numbers = numbers.iter().filter(|r| r.min < r.max).copied().collect();
+            step.name = format!("says `{text}`");
+        }
+        match (plan.last_mut(), before) {
+            (Some(TestStep { name, action: TestAction::Operator { sees, fitted, seconds, prompt, prompt_zh, .. } }), Some(b))
+                if looks(b) && looks(i) =>
+            {
+                let TestAction::Operator { sees: more, fitted: others, seconds: longer, .. } = &step.action else {
+                    unreachable!("it is looked at")
+                };
+                sees.extend(more.iter().cloned());
+                fitted.extend(others);
+                *seconds += longer;
+                let signs: Vec<_> = chosen.iter().filter(|c| **c <= i && looks(**c)).flat_map(|c| all[*c].signs.clone()).collect();
+                let words = words::prompt(d, &[], &signs);
+                (*prompt, *prompt_zh) = (words.en, words.zh);
+                *name = "look at the board".into();
+            }
+            _ => plan.push(step),
+        }
+        before = Some(i);
+    }
+    plan
+}
+
+/// Nets that the plan touches. The serial lines are among them whatever the steps are:
+/// every board has been tried with the adapter on them.
+fn nets_of(steps: &[TestStep], wires: &draft::Wires) -> Vec<NetId> {
+    let mut used: Vec<NetId> = wires.nets.first().copied().into_iter().collect();
+    used.extend(wires.serial.iter().flat_map(|s| [Some(s.tx), s.rx]).flatten());
+    for s in steps {
+        match &s.action {
+            TestAction::MeasureOhms { from, to, .. } => used.extend([*from, *to]),
+            TestAction::MeasureFarads { net, .. }
+            | TestAction::Power { net, .. }
+            | TestAction::MeasureVolts { net, .. }
+            | TestAction::Flash { net, .. } => used.push(*net),
+            TestAction::Send { .. } | TestAction::Expect { .. } | TestAction::MeasureSupplyAmps { .. } | TestAction::Operator { .. } => {}
+        }
+    }
+    wires.nets.iter().filter(|n| used.contains(n)).copied().collect()
 }

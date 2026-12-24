@@ -1,13 +1,13 @@
 //! The production package: files, their hashes, and the state of the source they
 //! were made from.
 
-use crate::stages::hex;
+use crate::stages::{hex, turn};
 use nihilo_ir::*;
 use nihilo_lang::{LOCK_FILE, MANIFEST_FILE, Project};
 use nihilo_mech::Solid;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub const DIR: &str = "fab";
@@ -57,12 +57,18 @@ impl Package {
         self.add(&format!("{dir}/{}.stl", s.name), &format!("{what}, for a printer"), s.stl());
     }
 
-    /// Writes everything beside the old package and then takes its place.
+    /// Writes everything beside the old package and then takes its place. A file that
+    /// somebody put into the old one, such as the results of a production test, moves on.
     pub fn write(mut self, p: &Project) -> Result<Vec<Artifact>, Diags> {
-        let (dir, fresh) = (p.build_dir().join(DIR), p.build_dir().join("fab.new"));
+        let _turn = turn(p);
+        let [dir, fresh, old] = [DIR, "fab.new", "fab.old"].map(|name| p.build_dir().join(name));
         let failed = |path: &Path, e: std::io::Error| Diags::from(Diag::error("T001", format!("cannot write {}: {e}", path.display())));
         let clear = |path: &Path| if path.exists() { std::fs::remove_dir_all(path) } else { Ok(()) };
-        clear(&fresh).map_err(|e| failed(&fresh, e))?;
+        // Interrupted between the last two steps, the time before.
+        if old.exists() && !dir.exists() {
+            std::fs::rename(&old, &dir).map_err(|e| failed(&dir, e))?;
+        }
+        clear(&fresh).and_then(|()| clear(&old)).map_err(|e| failed(&fresh, e))?;
         let manifest = serde_json::to_vec_pretty(&self.manifest).unwrap_or_default();
         let files = std::mem::take(&mut self.manifest.files);
         let named = files.iter().map(|f| f.path.as_str()).zip(&self.contents).chain([(MANIFEST, &manifest)]);
@@ -71,9 +77,48 @@ impl Package {
             let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, bytes));
             made.map_err(|e| failed(&path, e))?;
         }
-        clear(&dir).and_then(|()| std::fs::rename(&fresh, &dir)).map_err(|e| failed(&dir, e))?;
+        for name in foreign(&dir) {
+            let path = fresh.join(&name);
+            if !path.exists() {
+                let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::copy(dir.join(&name), &path));
+                made.map_err(|e| failed(&path, e))?;
+            }
+        }
+        if dir.exists() {
+            std::fs::rename(&dir, &old).map_err(|e| failed(&old, e))?;
+        }
+        std::fs::rename(&fresh, &dir).and_then(|()| clear(&old)).map_err(|e| failed(&dir, e))?;
         Ok(files)
     }
+}
+
+/// Files in a package that its manifest does not know. If nobody can read the manifest,
+/// what the test station keeps: board files of an earlier name must not get into a new
+/// package.
+fn foreign(dir: &Path) -> Vec<String> {
+    let manifest = std::fs::read(dir.join(MANIFEST)).ok().and_then(|text| serde_json::from_slice::<Manifest>(&text).ok());
+    let own: Option<BTreeSet<String>> = manifest.map(|m| m.files.into_iter().map(|f| f.path).collect());
+    let of_station = |name: &str| name.starts_with("test/") && (name.ends_with(".csv") || name.ends_with(".json"));
+    let is_foreign = |name: &String| name != MANIFEST && own.as_ref().map_or_else(|| of_station(name), |own| !own.contains(name));
+    files_below(dir, vec![String::new()]).into_iter().filter(is_foreign).collect()
+}
+
+/// Every file in these directories below `root` and in theirs, except what an editor
+/// keeps beside a file it has open.
+fn files_below(root: &Path, mut dirs: Vec<String>) -> Vec<String> {
+    let mut names = Vec::new();
+    while let Some(dir) = dirs.pop() {
+        for e in std::fs::read_dir(root.join(&dir)).into_iter().flatten().flatten() {
+            let file = e.file_name().to_string_lossy().into_owned();
+            if file.starts_with('.') {
+                continue;
+            }
+            let name = if dir.is_empty() { file } else { format!("{dir}/{file}") };
+            if e.path().is_dir() { dirs.push(name) } else { names.push(name) }
+        }
+    }
+    names.sort();
+    names
 }
 
 fn by_ending(path: &str) -> &'static str {
@@ -95,7 +140,8 @@ pub fn sha256(bytes: &[u8]) -> String {
 }
 
 /// The files that decide what is built: manifest, lock, everything beside the
-/// hardware and firmware sources, and the project's own packages.
+/// hardware and firmware sources, what the firmware includes from elsewhere, and
+/// the project's own packages.
 pub fn source_state(p: &Project) -> Result<Source, Diags> {
     let device = &p.manifest.device;
     let mut names: Vec<String> = vec![MANIFEST_FILE.into(), LOCK_FILE.into()];
@@ -106,12 +152,9 @@ pub fn source_state(p: &Project) -> Result<Source, Diags> {
     }
     dirs.sort();
     dirs.dedup();
-    while let Some(dir) = dirs.pop() {
-        for e in std::fs::read_dir(p.root.join(&dir)).into_iter().flatten().flatten() {
-            let name = format!("{dir}/{}", e.file_name().to_string_lossy());
-            if e.path().is_dir() { dirs.push(name) } else { names.push(name) }
-        }
-    }
+    names.extend(files_below(&p.root, dirs));
+    // What is wrong with the firmware is said where it is built.
+    names.extend(nihilo_native::firmware_files(p).unwrap_or_default());
     names.sort();
     names.dedup();
     let mut out = Source::new();
@@ -124,9 +167,94 @@ pub fn source_state(p: &Project) -> Result<Source, Diags> {
     Ok(out)
 }
 
+/// Files that are not the same in two states of the source.
+pub fn changed<'a>(then: &'a Source, now: &'a Source) -> Vec<&'a str> {
+    let names: BTreeSet<&str> = then.keys().chain(now.keys()).map(String::as_str).collect();
+    names.into_iter().filter(|n| then.get(*n) != now.get(*n)).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{Context, stages::sound};
+
+    /// A project of these files, in a directory of its own.
+    fn project(name: &str, files: &[(&str, &str)]) -> Project {
+        let root = std::env::temp_dir().join(format!("nihilo-{name}-{}", std::process::id()));
+        for (name, text) in files {
+            std::fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
+            std::fs::write(root.join(name), text).unwrap();
+        }
+        Project::load(&root).unwrap()
+    }
+
+    #[test]
+    fn the_state_covers_every_file_of_the_firmware() {
+        let p = project(
+            "state",
+            &[
+                ("nihilo.toml", "[device]\nname = \"x\"\nfirmware = [\"main.c\", \"fw/a.c\"]\n"),
+                ("nihilo.lock", ""),
+                ("hw/main.nhl", "device X { net GND ground }"),
+                ("main.c", "#include \"limits.h\"\nint main(void) { }"),
+                ("limits.h", "#define HOT 30"),
+                ("fw/a.c", "#include \"../common/table.h\""),
+                ("common/table.h", "1"),
+                ("fw/.a.c.swp", "an editor has the file open"),
+                ("notes.txt", "not part of the device"),
+            ],
+        );
+        let source = source_state(&p).unwrap();
+        let names: Vec<&str> = source.keys().map(String::as_str).collect();
+        assert_eq!(names, ["common/table.h", "fw/a.c", "hw/main.nhl", "limits.h", "main.c", "nihilo.lock", "nihilo.toml"]);
+        std::fs::write(p.root.join("limits.h"), "#define HOT 40").unwrap();
+        std::fs::write(p.root.join("fw/b.h"), "").unwrap();
+        assert_eq!(changed(&source, &source_state(&p).unwrap()), ["fw/b.h", "limits.h"]);
+        assert_eq!(changed(&source, &source), [""; 0]);
+        std::fs::remove_dir_all(&p.root).unwrap();
+    }
+
+    #[test]
+    fn an_edit_behind_the_back_of_the_compiler_is_noticed() {
+        let p = project(
+            "edit",
+            &[
+                ("nihilo.toml", "[device]\nname = \"x\"\n"),
+                ("hw/main.nhl", "use my/chip\ndevice X { net GND ground }"),
+                ("packages/my/chip/package.nhl", "package \"1.0.0\"\n"),
+            ],
+        );
+        let ctx = Context { dir: p.root.clone(), progress: &mut |_| {}, cancel: Default::default() };
+        let Ok(Ok(s)) = sound(&ctx) else { panic!("nothing is wrong with it") };
+        assert_eq!(s.outdated(&source_state(&p).unwrap()), [""; 0]);
+        for file in ["hw/main.nhl", "packages/my/chip/package.nhl"] {
+            std::fs::write(p.root.join(file), "// Something else.").unwrap();
+        }
+        assert_eq!(s.outdated(&source_state(&p).unwrap()), ["hw/main.nhl", "packages/my/chip/package.nhl"]);
+        std::fs::remove_dir_all(&p.root).unwrap();
+    }
+
+    /// The MCP server runs commands side by side.
+    #[test]
+    fn packages_are_written_one_after_the_other() {
+        let p = project("turns", &[("nihilo.toml", "[device]\nname = \"x\"\n"), ("hw/main.nhl", "device X { net GND ground }")]);
+        let d = nihilo_lang::compile(&p).design.unwrap();
+        let write = |mark: u8| {
+            for _ in 0..20 {
+                let mut package = Package::new(&d, &Source::new());
+                (0..20).for_each(|i| package.add(&format!("electronics/{i}"), "x", vec![mark; 1000]));
+                package.write(&p).unwrap();
+            }
+        };
+        std::thread::scope(|s| {
+            s.spawn(|| write(1));
+            s.spawn(|| write(2));
+        });
+        let dir = p.build_dir().join(DIR);
+        let m: Manifest = serde_json::from_slice(&std::fs::read(dir.join(MANIFEST)).unwrap()).unwrap();
+        assert!(m.files.iter().all(|f| sha256(&std::fs::read(dir.join(&f.path)).unwrap()) == f.sha256));
+        std::fs::remove_dir_all(&p.root).unwrap();
+    }
 
     #[test]
     fn a_package_replaces_the_old_one() {
@@ -158,7 +286,28 @@ mod tests {
         assert!(!root.join("build/fab/old").exists() && !root.join("build/fab.new").exists());
         let text = std::fs::read(root.join("build/fab/manifest.json")).unwrap();
         let m: Manifest = serde_json::from_slice(&text).unwrap();
-        assert_eq!((m.files, m.source), (files, source));
+        assert_eq!((m.files, &m.source), (files, &source));
+
+        // Results of tested boards survive, what the package brought itself does not.
+        std::fs::create_dir_all(root.join("build/fab/test")).unwrap();
+        std::fs::write(root.join("build/fab/test/results-x.csv"), "1,PASS\n").unwrap();
+        std::fs::write(root.join("build/fab/order.md"), "changed by hand").unwrap();
+        let mut package = Package::new(&d, &source);
+        package.add("order.md", "how to order", b"2. pay\n".to_vec());
+        package.write(&p).unwrap();
+        let below = files_below(&root.join("build"), vec![String::new()]);
+        assert_eq!(below, ["fab/manifest.json", "fab/order.md", "fab/test/results-x.csv", "turn"]);
+        assert_eq!(std::fs::read(root.join("build/fab/order.md")).unwrap(), b"2. pay\n");
+
+        // Nobody knows any more what belonged to the old package, which had another name.
+        std::fs::create_dir_all(root.join("build/fab/electronics")).unwrap();
+        std::fs::write(root.join("build/fab/electronics/y-gerber.zip"), "another board").unwrap();
+        std::fs::write(root.join("build/fab/test/jig-key-2.stl"), "of another jig").unwrap();
+        std::fs::write(root.join("build/fab/manifest.json"), "{}").unwrap();
+        let mut package = Package::new(&d, &source);
+        package.add("order.md", "how to order", b"3. wait\n".to_vec());
+        package.write(&p).unwrap();
+        assert_eq!(files_below(&root.join("build"), vec![String::new()]), below);
         std::fs::remove_dir_all(root).unwrap();
     }
 }

@@ -1,5 +1,6 @@
 //! Runs variants, each on an image that was made for it.
 
+use super::cache::{Cache, key};
 use super::score::{Verdict, judge, lost};
 use crate::Watch;
 use nihilo_ir::*;
@@ -19,6 +20,7 @@ pub struct Bench {
     unread: BTreeSet<String>,
     /// By [`Bench::key`].
     images: BTreeMap<String, Image>,
+    cache: Cache,
 }
 
 pub struct Job<'a> {
@@ -38,7 +40,7 @@ impl Bench {
         let (q, e) = (p.clone(), d.clone());
         let firmware = aside(w.cancel, move || build_firmware(&q, &e))?;
         let unread = unread(d, firmware.as_ref());
-        let mut b = Bench { p: p.clone(), d: d.clone(), firmware, unread, images: BTreeMap::new() };
+        let mut b = Bench { p: p.clone(), d: d.clone(), firmware, unread, images: BTreeMap::new(), cache: Cache::new(p) };
         b.prepare(&[d], w)?;
         Ok(b)
     }
@@ -77,8 +79,24 @@ impl Bench {
         board::identity(d) + &changed.map(line).collect::<String>()
     }
 
+    fn image(&self, d: &Design) -> Result<&Image, Diag> {
+        self.images.get(&self.key(d)).ok_or_else(|| Diag::error("S010", "no image was built for this variant"))
+    }
+
     /// Runs all scenarios of each job and judges them, in the order of the jobs.
-    pub fn run(&self, jobs: &[Job], w: &mut Watch, news: impl Fn(usize) -> Option<String>) -> Result<Vec<Verdict>, Diags> {
+    pub fn run(&self, jobs: &[Job], w: &mut Watch) -> Result<Vec<Verdict>, Diags> {
+        let name = |j: &Job| self.image(j.design).map(|image| key(&image.hash, j.design, j.fidelity, j.short));
+        let names: Vec<String> = w.each(jobs, name, |_, _| None)?.into_iter().collect::<Result<_, _>>()?;
+        let mut verdicts: Vec<Option<Verdict>> = names.iter().map(|name| self.cache.get(name)).collect();
+        let new: Vec<usize> = (0..jobs.len()).filter(|&i| verdicts[i].is_none()).collect();
+        for (i, v) in new.iter().zip(self.simulate(&new.iter().map(|&i| &jobs[i]).collect::<Vec<_>>(), w)?) {
+            self.cache.put(&names[*i], &v);
+            verdicts[*i] = Some(v);
+        }
+        Ok(verdicts.into_iter().flatten().collect())
+    }
+
+    fn simulate(&self, jobs: &[&Job], w: &mut Watch) -> Result<Vec<Verdict>, Diags> {
         let cancel = w.cancel;
         let mut tasks: Vec<(usize, Vec<&Scenario>)> = Vec::new();
         for (i, j) in jobs.iter().enumerate() {
@@ -87,11 +105,12 @@ impl Bench {
             scenarios.sort_by(|a, b| (a.duration * a.nodes as f64).total_cmp(&(b.duration * b.nodes as f64)));
             match j.short {
                 true => tasks.push((i, scenarios)),
-                // Nothing to spare: side by side.
-                false => tasks.extend(scenarios.into_iter().map(|s| (i, vec![s]))),
+                // Nothing to spare: side by side, the long ones first so that nobody
+                // waits for them at the end.
+                false => tasks.extend(scenarios.into_iter().rev().map(|s| (i, vec![s]))),
             }
         }
-        let done = w.each(&tasks, |(i, scenarios)| self.trial(&jobs[*i], scenarios, cancel), |n, _| news(n))?;
+        let done = w.each(&tasks, |(i, scenarios)| self.trial(jobs[*i], scenarios, cancel), |_, _| None)?;
         let mut parts: Vec<Vec<Ran>> = jobs.iter().map(|_| Vec::new()).collect();
         for ((i, _), ran) in tasks.iter().zip(done) {
             parts[*i].push(ran.ok_or_else(interrupted)?);
@@ -107,7 +126,7 @@ impl Bench {
 
     fn scenarios(&self, j: &Job, scenarios: &[&Scenario], cancel: &AtomicBool) -> Result<Option<Ran>, Diag> {
         let d = j.design;
-        let image = self.images.get(&self.key(d)).ok_or_else(|| Diag::error("S010", "no image was built for this variant"))?;
+        let image = self.image(d)?;
         let mut whole: Vec<SimReport> = Vec::new();
         for (i, sc) in scenarios.iter().enumerate() {
             let mut s = Session::start(image, d, &SessionOptions { fidelity: j.fidelity, nodes: sc.nodes, chain: sc.chain })?;
@@ -150,7 +169,7 @@ fn together(d: &Design, ran: Vec<Ran>) -> Verdict {
         match r {
             Ran::Whole(more) => whole.extend(more),
             Ran::Lost(v) => return v,
-            Ran::Broken(e) => return Verdict { scores: vec![None; d.search.goals.len()], broken: Vec::new(), findings: vec![e] },
+            Ran::Broken(e) => return Verdict::failed(d, e),
         }
     }
     // As the source has them, for messages.
@@ -190,10 +209,8 @@ impl Pace<'_> {
 fn unread(d: &Design, f: Option<&Firmware>) -> BTreeSet<String> {
     let mut unread = BTreeSet::new();
     let read = |id: PartId| f.is_some_and(|f| f.value_parts.contains(&id));
-    for (_, p) in d.real_parts().filter(|(id, _)| !read(*id)) {
-        for unit in ["ohms", "milliohms", "picofarads"] {
-            unread.insert(macro_name(&format!("{}_{unit}", p.path)));
-        }
+    for (id, _) in d.real_parts().filter(|(id, _)| !read(*id)) {
+        unread.extend(d.value_macros(id));
     }
     for bus in &d.buses {
         let on_bus = |net: &Option<NetId>| bus.nets.iter().any(|(_, n)| Some(*n) == *net);

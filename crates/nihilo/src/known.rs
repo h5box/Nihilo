@@ -1,0 +1,126 @@
+//! What `fab` and `view` find out about a device, stage by stage.
+
+use crate::stages::{Sound, built, laid_out, played};
+use crate::view;
+use nihilo_fab::LayoutOptions;
+use nihilo_ir::*;
+use nihilo_lab::Watch;
+use nihilo_mech::{Enclosure, Solid, enclosure};
+use nihilo_native::{Firmware, Image};
+use serde_json::json;
+
+/// Plastic is modelled in cubic millimetres and paid by weight.
+pub const MM3_PER_CM3: f64 = 1000.0;
+
+/// What is known so far. A stage that fails leaves a gap.
+#[derive(Default)]
+pub struct Known {
+    pub firmware: Option<Firmware>,
+    /// The simulator.
+    pub image: Option<Image>,
+    pub runs: Vec<SimReport>,
+    pub layout: Option<Layout>,
+    pub enclosure: Option<Enclosure>,
+    pub physics: Option<PhysicsReport>,
+    pub cost: Option<CostReport>,
+    pub attacks: Option<RedteamReport>,
+    pub plan: Option<TestPlan>,
+    pub jig: Vec<Solid>,
+    pub coverage: Option<Coverage>,
+    /// What any stage had to say.
+    pub found: Diags,
+}
+
+impl Known {
+    /// Nothing but whether the device promises something.
+    pub fn new(d: &Design) -> Known {
+        let mut k = Known::default();
+        if d.scenarios.iter().all(|s| s.expects.is_empty()) {
+            let none = if d.scenarios.is_empty() { "the device has no scenario" } else { "no scenario expects anything" };
+            let help = "write down what the device must do; `nihilo explain language` shows how";
+            k.found.push(Diag::error("E040", format!("{none}, so nothing shows that the device works")).help(help));
+        }
+        k
+    }
+
+    /// All scenarios, recorded for the page.
+    pub fn simulate(&mut self, s: &Sound, fidelity: Fidelity, w: &mut Watch) {
+        let d = &s.design;
+        if d.scenarios.is_empty() {
+            return;
+        }
+        w.say("building firmware and simulator");
+        let made = built(s, &mut self.found);
+        let Some((firmware, image)) = take(made, &mut self.found) else { return };
+        self.firmware = firmware;
+        let all: Vec<&Scenario> = d.scenarios.iter().collect();
+        self.runs = played(s, &image, &all, fidelity, &view::recording(d), &mut self.found, w).runs;
+        self.found.extend(nihilo_native::findings(d, &self.runs));
+        self.image = Some(image);
+    }
+
+    /// The board, what is made of plastic, what one device costs, and what the runs mean
+    /// for this board.
+    pub fn lay_out(&mut self, s: &Sound, o: &LayoutOptions, w: &mut Watch) {
+        let d = &s.design;
+        self.layout = take(laid_out(s, o, w), &mut self.found);
+        let layout = self.layout.as_ref();
+        if let Some(l) = layout {
+            w.say("checking the board");
+            self.found.extend(nihilo_fab::drc(d, l));
+            self.enclosure = take(enclosure(d, l), &mut self.found).flatten();
+            let plastic = self.enclosure.iter().flat_map(printed).map(Solid::volume).sum::<f64>() / MM3_PER_CM3;
+            let cost = nihilo_fab::cost(d, l, plastic, d.limits.quantity);
+            self.found.extend(too_dear(d, &cost).map(Diags::from).unwrap_or_default());
+            self.cost = Some(cost);
+        }
+        if self.runs.is_empty() {
+            return;
+        }
+        let runs = &self.runs;
+        let physics = PhysicsReport {
+            thermal: layout.map(|l| nihilo_physics::heat(d, l, &nihilo_physics::watts(d, runs), d.limits.ambient_c.max)),
+            rails: layout.map(|l| nihilo_physics::rails(d, l, runs)).unwrap_or_default(),
+            edges: nihilo_physics::edges(d, runs),
+            emissions: layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default(),
+        };
+        self.found.extend(nihilo_physics::findings(d, &physics));
+        self.physics = Some(physics);
+    }
+
+    /// `found` holds the warnings of `check`, too.
+    pub fn scene<'a>(&'a self, d: &'a Design, found: &'a Diags, package: bool) -> view::Scene<'a> {
+        view::Scene {
+            design: d,
+            layout: self.layout.as_ref(),
+            enclosure: self.enclosure.as_ref(),
+            runs: &self.runs,
+            physics: self.physics.as_ref(),
+            cost: self.cost.as_ref(),
+            attacks: self.attacks.as_ref(),
+            plan: self.plan.as_ref(),
+            coverage: self.coverage.as_ref(),
+            found,
+            package,
+        }
+    }
+}
+
+pub fn take<T>(r: Result<T, Diags>, found: &mut Diags) -> Option<T> {
+    r.map_err(|diags| found.extend(diags)).ok()
+}
+
+pub fn printed(e: &Enclosure) -> impl Iterator<Item = &Solid> {
+    [&e.base, &e.lid].into_iter().chain(&e.plungers)
+}
+
+fn too_dear(d: &Design, cost: &CostReport) -> Option<Diag> {
+    let limit = d.limits.cost_usd.filter(|l| cost.total_usd > *l)?;
+    let text = format!("one device costs {:.2} USD at {} pieces; `limits` allows {limit:.2}", cost.total_usd, cost.quantity);
+    let mut items: Vec<(f64, String)> = cost.extras.iter().map(|x| (x.usd, x.what.clone())).collect();
+    items.push((cost.parts_usd, "parts".into()));
+    items.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let largest: Vec<String> = items.iter().take(3).map(|(usd, what)| format!("{what} {usd:.2}")).collect();
+    let help = format!("the largest items are {}; more pieces share the cost of setting up", largest.join(", "));
+    Some(Diag::error("F030", text).help(help).data(json!({ "usd": cost.total_usd, "limit": limit })))
+}

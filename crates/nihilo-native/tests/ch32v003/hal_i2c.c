@@ -1,5 +1,5 @@
-/* hal_i2c_init(), hal_i2c_write() and hal_i2c_read() on a bus as UM10204 describes it, with
- * targets that misbehave. */
+/* hal_i2c_init(), hal_i2c_write(), hal_i2c_read() and hal_i2c_write_read() on a bus as UM10204
+ * describes it, with targets that misbehave. */
 #include "bus.h"
 #include "calls.h"
 
@@ -9,6 +9,7 @@
 enum { OK = 0, ENACK = -1, ETIMEOUT = -2, EBUS = -3 }; /* hal.h */
 
 static uint32_t sda, scl; /* the pins for the firmware */
+static nh_time asked;     /* when a transfer began */
 static int lines[2];      /* and for the bench */
 static double clock_error;
 
@@ -39,6 +40,33 @@ static int send(uint32_t address, const char *text) {
 }
 static int ask(uint32_t address, uint32_t n) {
     return transfer(CALL_I2C_READ, address, n);
+}
+static void n_to_read(uint32_t n) {
+    set(symbol("argument") + 4 * 4, n);
+}
+static int exchange(uint32_t address, const char *text, uint32_t n) {
+    put_data(text, (int)strlen(text));
+    n_to_read(n);
+    return transfer(CALL_I2C_WRITE_READ, address, (uint32_t)strlen(text));
+}
+
+/* The three ways to talk to the target, with three bytes in each direction */
+enum { READ, WRITE, WRITE_READ, WAYS };
+/* The longest of them takes `nanoseconds[way]`. */
+static const uint32_t nanoseconds[WAYS] = {90000, 90000, 200000};
+/* Orders one and waits until it begins. */
+static nh_time begin(int way) {
+    static const struct {
+        int function;
+        const char *name;
+    } list[WAYS] = {
+        {CALL_I2C_READ, "hal_i2c_read"},
+        {CALL_I2C_WRITE, "hal_i2c_write"},
+        {CALL_I2C_WRITE_READ, "hal_i2c_write_read"},
+    };
+    n_to_read(3);
+    order(list[way].function, sda, scl, 0x44, 3);
+    return reaches(list[way].name);
 }
 
 /* The bus is free, and the chip holds nothing. */
@@ -91,6 +119,9 @@ TEST(timing) {
             CHECK(ask(0x44, 24) == OK);
             get_data(back, 24);
             CHECK(!memcmp(target.gives, back, 24));
+            put_data(bytes, 24);
+            n_to_read(8);
+            CHECK(transfer(CALL_I2C_WRITE_READ, 0x44, 24) == OK && !memcmp(target.taken, bytes, 24));
             bus_check(from, list[i].khz);
             bus_times m = bus_measure(from);
             CHECK(m.hold >= 300 && m.period >= 1e9 / list[i].hertz);
@@ -120,18 +151,23 @@ TEST(interrupts) {
         int khz = i % 4 ? 400 : 100;
         board_with_bus(PIN_PC2, PIN_PC1, (uint32_t)khz * 1000, khz == 400 ? 300 * NH_NS : NH_US);
         call(CALL_UART_INIT, pin_code(PIN_PD5), pin_code(PIN_PD6), 115200, 0);
-        uint8_t noise[60], bytes[24], back[24];
-        for (int k = 0; k < 60; k++)
+        uint8_t noise[100], bytes[24], back[24];
+        for (int k = 0; k < 100; k++)
             noise[k] = (uint8_t)random_below(&seed, 256);
         for (int k = 0; k < 24; k++)
             bytes[k] = target.gives[k] = (uint8_t)random_below(&seed, 256);
         put_data(bytes, 24);
         nh_time from = bench_now(b);
-        line_sends(PIN_PD6, 1e12 / 115200, noise, 60);
+        line_sends(PIN_PD6, 1e12 / 115200, noise, 100);
         CHECK(transfer(CALL_I2C_WRITE, 0x44, 24) == OK && !memcmp(target.taken, bytes, 24));
         CHECK(ask(0x44, 24) == OK);
         get_data(back, 24);
         CHECK(!memcmp(target.gives, back, 24));
+        n_to_read(16);
+        put_data(bytes, 8);
+        CHECK(transfer(CALL_I2C_WRITE_READ, 0x44, 8) == OK && !memcmp(target.taken, bytes, 8));
+        get_data(back, 24);
+        CHECK(!memcmp(target.gives, back + 8, 16));
         bus_check(from, khz);
         CHECK(bus_measure(from).hold >= 300);
         CHECK(run_until(line_is_idle, 10 * NH_MS));
@@ -154,6 +190,25 @@ TEST(interrupt_at_any_cycle) {
         bus_check(from, 400);
         CHECK(bus_measure(from).hold >= 300);
     }
+    /* And from the last clock before a repeated START to the first after it */
+    nh_time low = 0, high = 0;
+    for (uint32_t cycle = 0; cycle < 700; cycle += 3) {
+        put_data("\x55", 1);
+        n_to_read(1);
+        order(CALL_I2C_WRITE_READ, sda, scl, 0x44, 1);
+        nh_time from = reaches("hal_i2c_write_read");
+        set(STK_CMPLR, get(STK_CNTL) + 2850 + cycle);
+        CHECK(run_until(is_done, 2 * NH_MS));
+        run_for(NH_US);
+        CHECK(word_of("result", 0) == OK && target.taken[0] == 0x55);
+        bus_saw(from, "S 88+ 55+ S 89+ 00- P");
+        bus_check(from, 400);
+        nh_time fell = edge_of(PIN_PC2, false, from, 18), rose = edge_of(PIN_PC2, true, fell, 0);
+        nh_time fell_again = edge_of(PIN_PC2, false, rose, 0);
+        low = rose - fell > low ? rose - fell : low;
+        high = fell_again - rose > high ? fell_again - rose : high;
+    }
+    CHECK(low > 5 * NH_US && high > 5 * NH_US); /* it has come in both halves of it */
 }
 
 /* The other pins of the hardware unit, and any others, on one port or on two */
@@ -204,6 +259,60 @@ TEST(no_bytes_at_all) {
     works();
 }
 
+/* Nobody else can take the bus between the two halves. */
+TEST(writes_and_reads) {
+    board();
+    target.gives[0] = 0x5a, target.gives[1] = 0x00, target.gives[2] = 0xff;
+    nh_time from = bench_now(b);
+    CHECK(exchange(0x44, "\x2c\x06", 3) == OK);
+    bus_saw(from, "S 88+ 2c+ 06+ S 89+ 5a+ 00+ ff- P");
+    uint8_t got[5];
+    get_data(got, 5);
+    CHECK(!memcmp(got, "\x2c\x06\x5a\x00\xff", 5));
+    is_free();
+    static const uint8_t first[] = {0xff, 0x00, 0x7f, 0x01};
+    for (unsigned i = 0; i < sizeof first; i++) {
+        target.gives[0] = first[i];
+        from = bench_now(b);
+        CHECK(exchange(0x44, "\x2c", 0) == OK);
+        CHECK(!strncmp(bus_text(from), "S 88+ 2c+ S 89+", 15));
+        is_free();
+    }
+    target.gives[0] = 0x81;
+    from = bench_now(b);
+    CHECK(exchange(0x44, "", 1) == OK);
+    bus_saw(from, "S 88+ S 89+ 81- P");
+    works();
+}
+
+static bool second_start(void) {
+    return edges_of(lines[BUS_SCL], asked, NH_NEVER) == 2 * 18 + 2;
+}
+/* Neither half is refused without a word. */
+TEST(half_of_it_is_refused) {
+    board();
+    nh_time from = bench_now(b);
+    CHECK(exchange(0x45, "\x01", 1) == ENACK);
+    bus_saw(from, "S 8a- P");
+    target.accepts = 1;
+    from = bench_now(b);
+    CHECK(exchange(0x44, "\x01\x02", 1) == ENACK);
+    bus_saw(from, "S 88+ 01+ 02- P");
+    target.accepts = -1;
+    /* A memory that is busy with what it has got does not answer the second time. */
+    put_data("\x01", 1);
+    n_to_read(1);
+    order(CALL_I2C_WRITE_READ, sda, scl, 0x44, 1);
+    asked = reaches("hal_i2c_write_read");
+    CHECK(run_until(second_start, NH_MS));
+    target.address = 0x45;
+    CHECK(run_until(is_done, 2 * NH_MS) && (int32_t)word_of("result", 0) == ENACK);
+    bus_saw(asked, "S 88+ 01+ S 89- P");
+    target.address = 0x44;
+    run_for(NH_US);
+    works();
+}
+
 /* A transfer as long as the buffer. */
 TEST(long_transfers) {
     board();
@@ -247,16 +356,15 @@ static void stick_later(void *line) {
 TEST(clock_is_stuck) {
     board();
     uint32_t seed = 3;
-    for (int n = 0; n < 40; n++) {
+    for (int n = 0; n < 60; n++) {
         put_data("\x01\x02\x03", 3);
-        order(n & 1 ? CALL_I2C_WRITE : CALL_I2C_READ, sda, scl, 0x44, 3);
-        reaches(n & 1 ? "hal_i2c_write" : "hal_i2c_read");
-        nh_time when = n < 2 ? 0 : random_below(&seed, 90000) * NH_NS, from = bench_now(b);
+        nh_time from = begin(n % WAYS);
+        nh_time when = n < WAYS ? 0 : random_below(&seed, nanoseconds[n % WAYS]) * NH_NS;
         at(from + when, stick_later, (void *)BUS_SCL);
         uint64_t before = instructions();
         CHECK(run_until(is_done, 20 * NH_MS));
         CHECK((int32_t)word_of("result", 0) == ETIMEOUT);
-        CHECK(bench_now(b) - from < 8 * NH_MS && instructions() - before < 12000);
+        CHECK(bench_now(b) - from < 8 * NH_MS && instructions() - before < 16000);
         CHECK(bench_drives(b, PIN_PC1) == NH_Z && bench_drives(b, PIN_PC2) == NH_Z);
         loose(BUS_SCL);
         run_for(10 * NH_US);
@@ -287,11 +395,10 @@ TEST(clock_is_held_before_a_start) {
 TEST(data_is_stuck) {
     board();
     uint32_t seed = 4;
-    for (int n = 0; n < 40; n++) {
+    for (int n = 0; n < 60; n++) {
         put_data("\x81\xfe\x03", 3);
-        order(n & 1 ? CALL_I2C_WRITE : CALL_I2C_READ, sda, scl, 0x44, 3);
-        reaches(n & 1 ? "hal_i2c_write" : "hal_i2c_read");
-        nh_time when = n < 2 ? 0 : random_below(&seed, 90000) * NH_NS, from = bench_now(b);
+        nh_time from = begin(n % WAYS);
+        nh_time when = n < WAYS ? 0 : random_below(&seed, nanoseconds[n % WAYS]) * NH_NS;
         target.gives[0] = target.gives[1] = target.gives[2] = 0;
         at(from + when, stick_later, (void *)BUS_SDA);
         CHECK(run_until(is_done, 20 * NH_MS));
@@ -318,14 +425,14 @@ TEST(reset_in_the_middle) {
     board();
     uint32_t seed = 9;
     int held = 0;
-    for (int n = 0; n < 60; n++) {
+    for (int n = 0; n < 80; n++) {
         target.gives[0] = 0x00, target.gives[1] = 0x80, target.gives[2] = 0x01;
         put_data("\x01\x02\x03", 3);
-        order(n % 4 ? CALL_I2C_READ : CALL_I2C_WRITE, sda, scl, 0x44, 3);
-        nh_time from = reaches(n % 4 ? "hal_i2c_read" : "hal_i2c_write");
-        at(from + random_below(&seed, 100000) * NH_NS, press, NULL);
-        at(from + 110 * NH_US, let_go, NULL);
-        run_for(111 * NH_US);
+        int way = n % 4 == 3 ? READ : n % 4;
+        nh_time from = begin(way), latest = nanoseconds[way] * NH_NS;
+        at(from + random_below(&seed, nanoseconds[way]) * NH_NS, press, NULL);
+        at(from + latest + 20 * NH_US, let_go, NULL);
+        run_for(latest + 21 * NH_US);
         held += !bus_level(BUS_SDA);
         reaches("main");
         run_for(3 * NH_MS);
@@ -348,20 +455,20 @@ TEST(target_disappears) {
     board();
     uint32_t seed = 11;
     int noticed = 0;
-    for (int n = 0; n < 60; n++) {
+    for (int n = 0; n < 90; n++) {
         put_data("\x01\x02\x03", 3);
         target.gives[0] = 0x12, target.gives[1] = 0x34, target.gives[2] = 0x56;
-        target.stretch = n % 3 ? 0 : 20 * NH_US;
-        order(n & 1 ? CALL_I2C_WRITE : CALL_I2C_READ, sda, scl, 0x44, 3);
-        nh_time from = reaches(n & 1 ? "hal_i2c_write" : "hal_i2c_read");
-        at(from + random_below(&seed, 100000) * NH_NS, vanish, NULL);
+        target.stretch = n % 4 ? 0 : 20 * NH_US;
+        int way = n % WAYS;
+        nh_time from = begin(way);
+        at(from + random_below(&seed, nanoseconds[way] + 10000) * NH_NS, vanish, NULL);
         CHECK(run_until(is_done, 2 * NH_MS));
         run_for(NH_US);
         int e = (int32_t)word_of("result", 0);
         CHECK(e == OK || e == ENACK);
-        uint8_t got[3];
-        get_data(got, 3);
-        CHECK(n & 1 || e || got[2] == 0x56 || (got[2] | 0x56) == 0xff || got[2] > 0x56);
+        uint8_t got[6], *last = got + (way == WRITE_READ ? 5 : 2);
+        get_data(got, 6);
+        CHECK(way == WRITE || e || *last == 0x56 || (*last | 0x56) == 0xff || *last > 0x56);
         noticed += e == ENACK;
         is_free();
         const char *seen = bus_text(from);
@@ -392,7 +499,6 @@ TEST(a_one_becomes_a_zero) {
 }
 
 /* The one is that with which the chip refuses the last byte. */
-static nh_time asked;
 static bool last_bit_is_next(void) {
     return edges_of(lines[BUS_SCL], asked, NH_NEVER) == 2 * 17 + 1;
 }
@@ -411,6 +517,28 @@ TEST(a_refusal_is_not_heard) {
     works();
 }
 
+/* After the address and two bytes the second START is due. With SDA low it cannot be given,
+ * and to free the bus first would end what the caller wants in one piece. */
+static bool another_start_is_next(void) {
+    return edges_of(lines[BUS_SCL], asked, NH_NEVER) == 2 * 27 + 1;
+}
+TEST(data_is_held_before_a_repeated_start) {
+    board();
+    put_data("\x2c\x06", 2);
+    n_to_read(3);
+    order(CALL_I2C_WRITE_READ, sda, scl, 0x44, 2);
+    asked = reaches("hal_i2c_write_read");
+    CHECK(run_until(another_start_is_next, NH_MS));
+    stuck(BUS_SDA);
+    run_for(4 * NH_US);
+    loose(BUS_SDA);
+    CHECK(run_until(is_done, 2 * NH_MS) && (int32_t)word_of("result", 0) == EBUS);
+    run_for(NH_US);
+    is_free();
+    CHECK(!strstr(bus_text(asked), "89"));
+    works();
+}
+
 int main(int argc, char **argv) {
     calls_begin(argc, argv);
     RUN(timing);
@@ -420,6 +548,8 @@ int main(int argc, char **argv) {
     RUN(nobody_answers);
     RUN(a_byte_is_refused);
     RUN(no_bytes_at_all);
+    RUN(writes_and_reads);
+    RUN(half_of_it_is_refused);
     RUN(long_transfers);
     for (int lag = 0; lag < 2; lag++) {
         rig_lag(lag);
@@ -431,6 +561,7 @@ int main(int argc, char **argv) {
         RUN(target_disappears);
         RUN(a_one_becomes_a_zero);
         RUN(a_refusal_is_not_heard);
+        RUN(data_is_held_before_a_repeated_start);
     }
     puts("ok");
 }

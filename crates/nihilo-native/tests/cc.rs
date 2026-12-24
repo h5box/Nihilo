@@ -87,6 +87,55 @@ fn a_cache_anywhere() {
     assert_eq!(std::process::Command::new(exe).status().unwrap().code(), Some(7));
 }
 
+/// After a crash of the machine files that were just written may be empty or full of zeros,
+/// and nobody should have to know where they are.
+#[test]
+fn damaged_files_are_made_again() {
+    let dir = cache("cc-damaged");
+    let cc = || Cc::new(&dir).unwrap();
+    let files = [("m.c", "#include \"m.h\"\nint main(void) { int odd; return CODE; }\n"), ("m.h", "#define CODE 7\n")];
+    let build = || {
+        let cc = cc();
+        let src = cc.directory(files).unwrap();
+        let flags = [HOST_FLAGS, &["-I", src.to_str().unwrap()]].concat();
+        let objects = [Key::Path, Key::Text].map(|key| cc.object(&src.join("m.c"), &flags, key).unwrap());
+        assert!(objects.iter().all(|o| o.warnings.0.len() == 1), "{objects:?}");
+        let exe = cc.link(&[objects[1].path.clone()], &["-fuse-ld=lld"], "exe").unwrap();
+        assert_eq!(Command::new(&exe).status().unwrap().code(), Some(7));
+        exe
+    };
+    let exe = build();
+    let mut all: Vec<PathBuf> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).collect();
+    all.extend(files.map(|(name, _)| cc().directory(files).unwrap().join(name)));
+    all.retain(|p| p.is_file());
+    assert!(all.len() >= 9, "{all:?}");
+    type Damage = fn(&Path, Vec<u8>);
+    let ways: [Damage; 3] = [
+        |p, _| std::fs::write(p, "").unwrap(),
+        |p, was| std::fs::write(p, vec![0; was.len()]).unwrap(),
+        |p, _| std::fs::remove_file(p).unwrap(),
+    ];
+    for way in ways {
+        // One at a time, for whatever else is still good, and then all of them.
+        for some in all.chunks(1).chain([&all[..]]) {
+            some.iter().for_each(|p| way(p, std::fs::read(p).unwrap()));
+            assert_eq!(build(), exe, "{some:?}");
+        }
+    }
+}
+
+/// On a full disk the halves of files would take what little room is left.
+#[test]
+fn what_fails_leaves_nothing_behind() {
+    let dir = cache("cc-left");
+    let cc = Cc::new(&dir).unwrap();
+    let count = || std::fs::read_dir(&dir).unwrap().count();
+    let before = count();
+    let impossible = "n".repeat(300);
+    assert_eq!(cc.directory([("a.c", "int a;\n"), (impossible.as_str(), "")]).unwrap_err().code, "T001");
+    assert_eq!(count(), before);
+}
+
 #[test]
 fn many_at_a_time_in_order() {
     let items: Vec<usize> = (0..1000).collect();

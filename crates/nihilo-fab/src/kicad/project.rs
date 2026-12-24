@@ -61,11 +61,6 @@ const SEVERITIES: &[(&str, &str)] = &[
 /// that much comes and goes.
 pub const NECK_MM: f64 = 0.002;
 
-/// Web of solder mask that the factory still makes in this colour.
-pub fn mask_web_mm(color: &str) -> f64 {
-    if matches!(color, "white" | "black") { 0.13 } else { 0.1 }
-}
-
 pub fn project(d: &Design, file: &str) -> Value {
     let r = &d.board.rules;
     let severities: serde_json::Map<String, Value> = SEVERITIES.iter().map(|(k, v)| (k.to_string(), json!(v))).collect();

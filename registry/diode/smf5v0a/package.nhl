@@ -7,6 +7,8 @@ part Smf5v0a {
     pin 2 A passive
     pin 1 K passive
     // Written from the protected line to ground: `VBUS -- tvs: Smf5v0a -- GND`.
+    // For supplies: at 0 V it has 1200 pF, too much for a signal, which
+    // `diode/esd5z5v0` is for.
     through K A
     // Reverse: 6.7 V nominal breakdown plus the slope that meets the guaranteed
     // 9.2 V at 21.7 A. Capacitance at 5 V bias.

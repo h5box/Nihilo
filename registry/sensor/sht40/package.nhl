@@ -14,11 +14,11 @@ part Sht40 {
 
     rating { theta-ja 297C/W; ambient -40C..125C; esd-hbm 2kV }
     stimulus temperature 25C -40C..125C "air temperature at the sensor"
-    stimulus humidity 45% 0%..100% "relative humidity"
+    stimulus humidity 45% 0%..100% bench 10%..95% "relative humidity"
     // What one sensor differs from another in.
-    stimulus deviation 0 -1..1 "1: reads high by the typical accuracy, 0.2 C and 1.8 % RH"
-    stimulus noise 1 0..3 "1: as much as the repeatability allows"
-    stimulus slowness 0 0..1 "0: takes the typical times, 1: the longest ones"
+    stimulus deviation 0 -1..1 bench -1..1 "1: reads high by the typical accuracy, 0.2 C and 1.8 % RH"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the repeatability allows"
+    stimulus slowness 0 0..1 bench 0..1 "0: takes the typical times, 1: the longest ones"
     behavior "sht40.c" { symbol sht40; supply VDD on 1V off 0.9V }
     driver "sht40_drv.c" "sht40_drv.h"
     source {

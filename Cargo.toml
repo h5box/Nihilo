@@ -5,7 +5,7 @@ members = ["crates/*"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.89"
 publish = false
 
 [workspace.dependencies]
@@ -20,7 +20,7 @@ nihilo-lang = { path = "crates/nihilo-lang" }
 nihilo-check = { path = "crates/nihilo-check" }
 nihilo-native = { path = "crates/nihilo-native" }
 serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["preserve_order"] }
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 sha2 = "0.10"
 toml = "0.9"
 png = "0.18"
@@ -36,6 +36,8 @@ result_large_err = "allow"
 
 [profile.dev]
 opt-level = 1
+# Backtraces with lines. Variables would triple the size of eighty test programs.
+debug = "line-tables-only"
 
 [profile.release]
 debug = 1

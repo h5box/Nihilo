@@ -1,0 +1,52 @@
+// Switches 12 V with a 5 V signal: a board with two supplies.
+
+use passive
+use led/indicator
+use switch/ts1187a
+use transistor/ao3400a
+use logic/level-shift
+use connector/header
+use world/bench-supply
+
+device Valve {
+    brief "Switches 12 V with a 5 V signal"
+
+    net VIN 12V
+    net VCC 5V
+    net GND ground
+    net KEY
+
+    plug: Header4
+    plug.P1 -- GND
+    plug.P2 -- VCC
+    plug.P3 -- VIN
+    plug.P4 -- KEY
+
+    VCC -- sw: Button -- KEY -- rk: Res(100k) -- GND
+    buf: LevelShift
+    buf.VCC -- VCC
+    buf.GND -- GND
+    buf.A -- KEY
+    buf.Y -- q.G
+    q: Ao3400a
+    q.S -- GND
+    VIN -- r1: Res(1k) -- d1: Led(green) -- d2: Led(green) -- q.D
+    VIN -- cin: Cap(10uF, volts: 25V) -- GND
+
+    harness {
+        logic: BenchSupply
+        logic.P -- VCC
+        logic.N -- GND
+        load: BenchSupply
+        load.P -- VIN
+        load.N -- GND
+    }
+
+    board { size 40mm x 25mm }
+}
+
+scenario switches for 1s {
+    at 0s set load.volts 12V
+    at 300ms press sw for 200ms
+    expect current d1 3mA..15mA from 350ms to 450ms
+}

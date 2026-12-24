@@ -1,11 +1,13 @@
 //! Which way round a part stands whose pads look the same after a turn.
 
 use super::{Finder, own};
+use crate::lands::Land;
 use crate::layers::side_name;
 use crate::library::Library;
-use crate::locate::Locator;
+use crate::locate::Ink;
 use crate::search::{Fit, placed, turn};
 use nihilo_ir::{Diag, Diags, Footprint, Layer, Pad, PartClass, SilkLine};
+use std::collections::BTreeMap;
 
 /// How the angles of a list are to be read on one side.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -84,12 +86,13 @@ impl Finder<'_> {
     }
 
     pub(super) fn turn(&mut self, library: &Library, notes: &mut Diags) {
-        let silk = [0, 1].map(|s| self.board.layers.silk[s].as_ref().map(|i| Locator::new(&i.area())));
+        let silk = [0, 1].map(|s| self.board.layers.silk[s].as_ref().map(Ink::new));
         for n in 0..self.parts.len() {
             self.settle_side(library, n, &silk, notes);
         }
         let conventions = Layer::ALL.map(|side| self.convention(library, side));
         let mut assumed: [Vec<String>; 2] = Default::default();
+        let sizes = Sizes::new(self.field.lands);
         for n in 0..self.parts.len() {
             let part = &self.parts[n];
             let side = part.fit.layer as usize;
@@ -114,7 +117,7 @@ impl Finder<'_> {
                 continue;
             }
             let marked = |f: &Fit| {
-                let at = |p| silk[side].as_ref().is_some_and(|s| s.find(placed(f.at, f.rot, f.layer, p)).is_some());
+                let at = |p| silk[side].as_ref().is_some_and(|s| s.is_at(placed(f.at, f.rot, f.layer, p)));
                 pattern.pin1_mark.is_some_and(at)
             };
             // What is certain comes first.
@@ -124,10 +127,18 @@ impl Finder<'_> {
             narrow(&mut poses, |f| self.sensible(library, part.ty, part.footprint, f));
             let polar = !matches!(
                 t.def.class,
-                PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor | PartClass::Switch | PartClass::TestPoint
+                PartClass::Resistor
+                    | PartClass::Capacitor
+                    | PartClass::Inductor
+                    | PartClass::Fuse
+                    | PartClass::Switch
+                    | PartClass::TestPoint
             );
             if narrow(&mut poses, by_list) && polar {
                 assumed[side].push(part.designator.clone());
+            }
+            if !polar {
+                poses.sort_by_key(|f| sizes.is_uphill(f, self.field.lands));
             }
             let unsure = polar && poses.len() > 1;
             if unsure {
@@ -154,7 +165,7 @@ impl Finder<'_> {
 
     /// Plated holes look the same from both sides. The list tells on which one the
     /// part is, else its drawing on the silkscreen.
-    fn settle_side(&mut self, library: &Library, n: usize, silk: &[Option<Locator>; 2], notes: &mut Diags) {
+    fn settle_side(&mut self, library: &Library, n: usize, silk: &[Option<Ink>; 2], notes: &mut Diags) {
         let part = &self.parts[n];
         let told = part.listed.and_then(|i| self.list[i].side);
         let has = |side: Layer| self.poses[n].iter().any(|f| f.layer == side);
@@ -203,6 +214,32 @@ impl Finder<'_> {
     }
 }
 
+/// How many pads each net has.
+struct Sizes {
+    pads: BTreeMap<usize, usize>,
+    /// The net with the most, nearly always the ground.
+    largest: Option<usize>,
+}
+
+impl Sizes {
+    fn new(lands: &[Land]) -> Sizes {
+        let mut pads = BTreeMap::new();
+        for net in lands.iter().filter_map(|l| l.net) {
+            *pads.entry(net).or_insert(0) += 1;
+        }
+        let largest = pads.iter().rev().max_by_key(|(_, count)| **count).map(|(net, _)| *net);
+        Sizes { pads, largest }
+    }
+
+    /// Whether somebody would write a part with two pads the other way round, if that
+    /// makes no difference: from a supply to what it feeds, and to ground last.
+    fn is_uphill(&self, fit: &Fit, lands: &[Land]) -> bool {
+        let nets: Vec<Option<usize>> = fit.lands.iter().flatten().map(|l| lands[*l].net).collect();
+        let [Some(first), Some(last)] = nets[..] else { return false };
+        Some(first) == self.largest || Some(last) != self.largest && self.pads[&first] < self.pads[&last]
+    }
+}
+
 /// Keeps the poses for which something holds, if it holds for some and not for
 /// others. True if that left fewer.
 fn narrow(poses: &mut Vec<Fit>, holds: impl Fn(&Fit) -> bool) -> bool {
@@ -215,7 +252,7 @@ fn narrow(poses: &mut Vec<Fit>, holds: impl Fn(&Fit) -> bool) -> bool {
 }
 
 /// The share of a pattern's drawing that is on the silkscreen.
-fn covered(lines: &[SilkLine], fit: &Fit, silk: Option<&Locator>) -> f64 {
+fn covered(lines: &[SilkLine], fit: &Fit, silk: Option<&Ink>) -> f64 {
     let Some(silk) = silk else { return 0.0 };
     let mut count = [0, 0];
     for l in lines {
@@ -223,7 +260,7 @@ fn covered(lines: &[SilkLine], fit: &Fit, silk: Option<&Locator>) -> f64 {
         for k in 0..=steps as usize {
             let t = k as f64 / steps;
             let p = (l.from.0 + t * (l.to.0 - l.from.0), l.from.1 + t * (l.to.1 - l.from.1));
-            count[usize::from(silk.find(placed(fit.at, fit.rot, fit.layer, p)).is_some())] += 1;
+            count[usize::from(silk.is_at(placed(fit.at, fit.rot, fit.layer, p)))] += 1;
         }
     }
     count[1] as f64 / (count[0] + count[1]).max(1) as f64

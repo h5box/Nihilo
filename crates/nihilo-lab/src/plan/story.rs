@@ -1,0 +1,272 @@
+//! What the scenarios of the source say about a test: which texts come, what a
+//! person does, what there is to see afterwards.
+
+use super::text;
+use super::words::{self, Words};
+use nihilo_ir::*;
+
+/// Something happens, and then something is to be seen.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Stage {
+    pub acts: Vec<(f64, Action)>,
+    pub words: Vec<Words>,
+    /// Typed into the terminal.
+    pub sends: Option<String>,
+    /// How long the acts take a person.
+    pub seconds: f64,
+    /// Texts and the time each may take, as the source has them.
+    pub texts: Vec<(String, f64)>,
+    /// Pictures and tones; times count from the first act.
+    pub sees: Vec<Expectation>,
+    /// Lights and sounders whose current the source checks, and when.
+    pub lights: Vec<(PartId, (f64, f64))>,
+}
+
+/// The part of a scenario that a person at a jig can repeat, where the station stands in
+/// for this terminal. The first stage is the start of the device, in which nobody does
+/// anything.
+pub fn stages(d: &Design, terminal: Option<PartId>, sc: &Scenario) -> Vec<Stage> {
+    let mut stages = vec![Stage::default()];
+    let mut starts = vec![0.0];
+    let mut end = sc.duration;
+    let mut steps: Vec<&Step> = sc.steps.iter().collect();
+    steps.sort_by(|a, b| a.at.total_cmp(&b.at));
+    for step in steps {
+        // What the world is like from the start is up to the jig.
+        if step.at == 0.0 && of_the_world(d, &step.action) {
+            continue;
+        }
+        let Some(mut stage) = stage(d, terminal, &step.action) else {
+            end = step.at;
+            break;
+        };
+        if starts.last() == Some(&step.at) && stages.len() > 1 && stage.sends.is_none() {
+            let last = stages.last_mut().expect("never empty");
+            last.acts.append(&mut stage.acts);
+            last.words.append(&mut stage.words);
+            last.seconds += stage.seconds;
+        } else {
+            stages.push(stage);
+            starts.push(step.at);
+        }
+    }
+    for e in &sc.expects {
+        let (from, to) = window(&e.check, sc.duration);
+        let Some(i) = starts.iter().rposition(|s| *s < to) else { continue };
+        let next = starts.get(i + 1).copied().unwrap_or(end);
+        // What holds across two stages belongs to neither.
+        if to > next + 1e-9 || (i > 0 && from < starts[i]) {
+            continue;
+        }
+        match &e.check {
+            Expectation::Received { part, text, .. } if Some(*part) == terminal => {
+                stages[i].texts.push((text.clone(), to - starts[i]));
+            }
+            Expectation::Frequency { .. } => stages[i].sees.push(moved(&e.check, starts[i])),
+            Expectation::Amps { part, .. }
+            | Expectation::Lit { part, .. }
+            | Expectation::LitThroughout { part, .. }
+            | Expectation::Color { part, .. }
+            | Expectation::ColorThroughout { part, .. }
+                if matches!(d.def(*part).class, PartClass::Led | PartClass::Sounder) =>
+            {
+                stages[i].lights.push((*part, (from - starts[i], to - starts[i])));
+            }
+            // A person is asked whether a display shows anything, not whether it is dark.
+            Expectation::Lit { .. } if !e.check.suits_the_dead() => stages[i].sees.push(moved(&e.check, starts[i])),
+            Expectation::LitThroughout { part, range, to, .. } if !e.check.suits_the_dead() => {
+                stages[i].sees.push(Expectation::Lit { part: *part, range: *range, by: Some(to - starts[i]) });
+            }
+            // Contacts measure volts, and nobody measures the current of a part.
+            _ => {}
+        }
+    }
+    for s in &mut stages {
+        s.texts.sort_by(|a, b| a.1.total_cmp(&b.1));
+    }
+    stages
+}
+
+/// The jig stands in for the parts of the harness.
+fn of_the_world(d: &Design, action: &Action) -> bool {
+    match action {
+        Action::Set { part, .. } | Action::Pulse { part, .. } => d.def(*part).is_virtual(),
+        Action::Ambient { .. } => true,
+        Action::Send { .. } => false,
+    }
+}
+
+fn stage(d: &Design, terminal: Option<PartId>, action: &Action) -> Option<Stage> {
+    if let Action::Send { part, bytes } = action {
+        if Some(*part) != terminal {
+            return None;
+        }
+        let sends = String::from_utf8(bytes.clone()).ok()?.trim_end().to_string();
+        return Some(Stage { sends: Some(sends), ..Stage::default() });
+    }
+    let (words, seconds) = words::act(d, action)?;
+    Some(Stage { acts: vec![(0.0, action.clone())], words: vec![words], seconds, ..Stage::default() })
+}
+
+fn window(e: &Expectation, end: f64) -> (f64, f64) {
+    match e {
+        Expectation::Received { from, by, .. } => (if *from > 0.0 { *from } else { *by }, *by),
+        Expectation::Lit { by, .. } | Expectation::Color { by, .. } => (by.unwrap_or(end), by.unwrap_or(end)),
+        _ => e.window().unwrap_or((0.0, end)),
+    }
+}
+
+/// The same with times that count from `start`.
+fn moved(e: &Expectation, start: f64) -> Expectation {
+    let mut e = e.clone();
+    if let Some((from, to)) = e.window_mut() {
+        (*from, *to) = (*from - start, *to - start);
+    }
+    if let Expectation::Lit { by: Some(by), .. } = &mut e {
+        *by -= start;
+    }
+    e
+}
+
+/// Texts that must not come from this terminal in any scenario that mentions them.
+pub fn forbidden(d: &Design, terminal: Option<PartId>) -> Vec<String> {
+    let texts = |wanted: bool| {
+        let all = d.scenarios.iter().flat_map(|s| s.expects.iter().map(|e| (e, s.duration)));
+        all.filter_map(move |(e, end)| match &e.check {
+            Expectation::Received { part, text, .. } if wanted && Some(*part) == terminal => Some(text.clone()),
+            // At some other time it may be right.
+            Expectation::NotReceived { part, text, from, to } => {
+                let whole = *from == 0.0 && *to >= end;
+                (wanted != whole && Some(*part) == terminal).then(|| text.clone())
+            }
+            _ => None,
+        })
+    };
+    let wanted: Vec<String> = texts(true).collect();
+    let mut never: Vec<String> = texts(false).filter(|n| !wanted.iter().any(|w| w.contains(n.as_str()))).collect();
+    never.sort();
+    never.dedup();
+    never
+}
+
+/// A line of text cut into numbers and what is between them.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Line {
+    /// Text and whether it is a number.
+    pub pieces: Vec<(String, bool)>,
+}
+
+impl Line {
+    pub fn of(line: &str) -> Line {
+        let mut pieces: Vec<(String, bool)> = Vec::new();
+        let mut rest = line;
+        while let Some(c) = rest.chars().next() {
+            // A digit inside a word is part of its name.
+            let after_letter = pieces.last().is_some_and(|(t, number)| !number && t.ends_with(|c: char| c.is_ascii_alphanumeric()));
+            let number = if after_letter { None } else { text::number_length(rest) };
+            let len = number.unwrap_or(c.len_utf8());
+            match pieces.last_mut() {
+                Some((t, false)) if number.is_none() => t.push(c),
+                _ => pieces.push((rest[..len].to_string(), number.is_some())),
+            }
+            rest = &rest[len..];
+        }
+        Line { pieces }
+    }
+
+    /// The text with `{}` for every number that `varies` says does.
+    pub fn pattern(&self, varies: impl Fn(usize) -> bool) -> String {
+        let mut count = 0;
+        let pieces = self.pieces.iter().map(|(t, number)| {
+            count += usize::from(*number);
+            if *number && varies(count - 1) { text::NUMBER } else { t.as_str() }
+        });
+        pieces.collect()
+    }
+
+    /// Worth of the last digit of every number.
+    pub fn resolution(&self) -> Vec<f64> {
+        let last = |t: &str| 10f64.powi(-(t.split_once('.').map_or(0, |(_, decimals)| decimals.len()) as i32));
+        self.pieces.iter().filter(|p| p.1).map(|p| last(&p.0)).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lines_are_cut_at_numbers() {
+        let line = Line::of("T=-3.5 H=45 CO2=410 at 0.1.0");
+        assert_eq!(line.pattern(|_| true), "T={} H={} CO2={} at {}.{}");
+        assert_eq!(line.pattern(|i| i == 1), "T=-3.5 H={} CO2=410 at 0.1.0");
+        assert_eq!(line.resolution(), [0.1, 1.0, 1.0, 0.1, 1.0]);
+        assert_eq!(Line::of("ALARM").pattern(|_| true), "ALARM");
+    }
+
+    /// The station hears one terminal and knows nothing of what others are told.
+    #[test]
+    fn only_the_texts_of_the_station() {
+        let mut p = nihilo_lang::Project::detached();
+        let source = "use world/terminal\nuse passive\ndevice X {\n net V 3.3V\n net GND ground\n net A\n net B\n A -- r: Res(1k) -- GND\n \
+             B -- s: Res(1k) -- V\n harness { log: Terminal; term: Terminal; log.GND -- GND; term.GND -- GND; B -- log.RX; A -- term.RX }\n}\n\
+             scenario one for 9s {\n at 1s send term \"go\"\n at 5s send log \"stop\"\n at 6s send term \"more\"\n \
+             expect term \"ready\" by 0.5s\n expect log \"boot\" by 0.5s\n expect term \"going\" from 1.5s to 3s\n \
+             expect term \"done\" from 0.5s to 3s\n expect term \"more\" by 7s\n \
+             expect term never \"ERR\"\n expect term never \"early\" from 0s to 2s\n expect log never \"lost\"\n}\n\
+             scenario two for 1s {\n expect term never \"early\"\n expect term never \"ready!\"\n}\n";
+        p.overlay.insert(p.manifest.device.hardware.clone(), source.into());
+        let compiled = nihilo_lang::compile(&p);
+        let d = compiled.design.unwrap_or_else(|| panic!("{}", compiled.diags.render(&compiled.sources)));
+        let [log, term] = ["log", "term"].map(|path| d.part_by_path(path));
+        let texts = |terminal| stages(&d, terminal, &d.scenarios[0]).into_iter().map(|s| (s.sends, s.texts)).collect::<Vec<_>>();
+        // What spans two stages belongs to none, and after a word to the other nobody
+        // can go on.
+        let go = (Some("go".to_string()), vec![("going".to_string(), 2.0)]);
+        assert_eq!(texts(term), [(None, vec![("ready".to_string(), 0.5)]), go]);
+        assert_eq!(texts(log), [(None, vec![("boot".to_string(), 0.5)])]);
+        // `early` is right after two seconds.
+        assert_eq!((forbidden(&d, term), forbidden(&d, log)), (vec!["ERR".to_string(), "ready!".to_string()], vec!["lost".to_string()]));
+    }
+
+    /// What a scenario of 9 s expects of such a part, with two touches of a button.
+    fn touched(package: &str, part: &str, expects: &[&str]) -> (PartId, Vec<Stage>) {
+        let mut p = nihilo_lang::Project::detached();
+        let expects: String = expects.iter().map(|e| format!(" expect {e}\n")).collect();
+        let source = format!(
+            "use {package}\nuse switch/ts1187a\ndevice X {{\n net V 5V\n net V3 3.3V\n net GND ground\n net A\n net B\n net K\n \
+             {part}\n K -- key: Button -- GND\n}}\n\
+             scenario touch for 9s {{\n at 1s press key for 100ms\n at 2s press key for 100ms\n{expects}}}\n"
+        );
+        p.overlay.insert(p.manifest.device.hardware.clone(), source);
+        let compiled = nihilo_lang::compile(&p);
+        let d = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags));
+        (d.part_by_path("it").unwrap(), stages(&d, None, &d.scenarios[0]))
+    }
+
+    #[test]
+    fn a_dark_display_is_no_question() {
+        let (part, stages) = touched(
+            "display/oled-096",
+            "it: Oled096\n it.VCC -- V3\n it.GND -- GND\n it.SDA -- A\n it.SCL -- B",
+            &["lit it 0 from 1.2s to 1.8s", "lit it 50.. by 3s", "lit it 100..200 from 4s to 5s"],
+        );
+        let sees: Vec<Vec<Expectation>> = stages.into_iter().map(|s| s.sees).collect();
+        let lit = |min: f64, max: f64, by: f64| Expectation::Lit { part, range: Range::new(min, max), by: Some(by) };
+        assert_eq!(sees, [vec![], vec![], vec![lit(50.0, f64::INFINITY, 1.0), lit(100.0, 200.0, 3.0)]]);
+    }
+
+    /// When to look at a light, whatever is expected of it.
+    #[test]
+    fn a_coloured_light_is_a_light() {
+        let (part, stages) = touched(
+            "led/ws2812b",
+            "it: Ws2812b\n it.VDD -- V\n it.VSS -- GND\n it.DIN -- A\n it.DOUT -- B",
+            &["color it \"#ff0000\" by 1.5s", "lit it 1 from 3s to 4s", "color it \"#000000\" from 5s to 6s", "current it 1mA.. from 7s"],
+        );
+        let lights: Vec<_> = stages.iter().map(|s| s.lights.clone()).collect();
+        let after = [(1.0, 2.0), (3.0, 4.0), (5.0, 7.0)].map(|window| (part, window));
+        assert_eq!(lights, [vec![], vec![(part, (0.5, 0.5))], after.to_vec()]);
+        assert!(stages.iter().all(|s| s.sees.is_empty()));
+    }
+}

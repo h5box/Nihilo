@@ -96,7 +96,8 @@ typedef struct nh_model {
     void (*i2c_stop)(nh_part *p, void *state, int port);
 
     /* The outside world types into a terminal. All bytes of a text come at the
-     * same moment; how fast they go on is up to the model. */
+     * same moment; how fast they go on is up to the model. A scenario can `send`
+     * to parts of the harness whose model has this, and to no others. */
     void (*console)(nh_part *p, void *state, uint8_t byte);
 
     /* What a person would see on this display now. The size may not change: it is
@@ -141,8 +142,10 @@ int nh_node(const nh_part *p);
  * switch: nh_tune(p, ELEM_SW_CLOSED, 1). */
 void nh_tune(nh_part *p, int param, double value);
 
-/* A terminal shows one received byte to the outside world. In a chain of
- * devices the byte reaches the next one's console() NH_LINK_DELAY later. */
+/* A terminal shows one received byte to the outside world. A scenario can
+ * `expect` a text from parts of the harness whose model calls this, in its own
+ * file or in one that it includes. In a chain of devices the byte reaches the next
+ * one's console() NH_LINK_DELAY later. */
 void nh_console(nh_part *p, uint8_t byte);
 #define NH_LINK_DELAY (100 * NH_US)
 

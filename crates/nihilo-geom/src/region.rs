@@ -148,9 +148,9 @@ pub fn distance(a: &[Polygon], s: &Shape) -> f64 {
 
 /// Gap between two areas, 0 where they touch or overlap.
 pub fn gap(a: &[Polygon], b: &[Polygon]) -> f64 {
-    let first = |p: &[Polygon]| p.first().and_then(|p| p.outer.first()).copied();
-    let (Some(pa), Some(pb)) = (first(a), first(b)) else { return f64::INFINITY };
-    if contains(a, pb) || contains(b, pa) {
+    // One of them can lie inside of the other without touching its rim.
+    let holds = |a: &[Polygon], b: &[Polygon]| b.iter().filter_map(|p| p.outer.first()).any(|p| contains(a, *p));
+    if holds(a, b) || holds(b, a) {
         return 0.0;
     }
     let mut best = f64::INFINITY;
@@ -166,11 +166,12 @@ pub fn bounds(a: &[Polygon]) -> Option<Rect> {
     Rect::around(a.iter().flat_map(|p| p.outer.iter().copied()))
 }
 
-/// Cuts a polygon into triangles, counter-clockwise, without adding points.
+/// Cuts a polygon into triangles, counter-clockwise, without adding points. Those in the
+/// middle of a straight side are left out.
 pub fn triangulate(p: &Polygon) -> (Vec<Point>, Vec<[u32; 3]>) {
     let t = rings(std::slice::from_ref(p)).triangulate().into_triangulation::<u32>();
     let points = t.points.into_iter().map(from_grid).collect();
-    (points, t.indices.chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect())
+    (points, t.indices.as_chunks().0.to_vec())
 }
 
 #[cfg(test)]
@@ -181,6 +182,13 @@ mod tests {
 
     fn square(x: f64, y: f64, size: f64) -> Polygon {
         vec![(x, y), (x + size, y), (x + size, y + size), (x, y + size)].into()
+    }
+
+    #[test]
+    fn no_gap_to_what_lies_inside() {
+        let (a, b) = ([square(0.0, 0.0, 4.0)], [square(9.0, 0.0, 1.0), square(1.0, 1.0, 1.0)]);
+        assert_eq!((gap(&a, &b), gap(&b, &a)), (0.0, 0.0));
+        assert_eq!((gap(&a, &b[..1]), gap(&a, &[])), (5.0, f64::INFINITY));
     }
 
     #[test]

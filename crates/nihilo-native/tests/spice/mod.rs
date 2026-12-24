@@ -9,10 +9,10 @@ use std::collections::BTreeMap;
 use std::collections::hash_map::DefaultHasher;
 use std::fmt::Write;
 use std::hash::{Hash, Hasher};
+use std::os::unix::process::ExitStatusExt;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::OnceLock;
-use std::time::{Duration, Instant};
 
 /// Voltages of all nets at the times the referee chose.
 pub struct Waves {
@@ -70,6 +70,7 @@ struct Netlist<'d> {
     injections: Vec<(u64, u64, usize, Injected)>,
     /// Harness parts on a net are cut off while this is 0.
     present: BTreeMap<usize, Course>,
+    style: Style,
     text: String,
     count: usize,
 }
@@ -78,9 +79,23 @@ fn node(n: &str) -> String {
     format!("n{n}")
 }
 
-/// `ln(1 + exp u)`
-fn softplus(u: &str) -> String {
-    format!("(({u}) > 0 ? ({u}) + ln(1 + exp(-({u}))) : ln(1 + exp({u})))")
+/// Ways of writing the same down. What stops the referee in one may not in another.
+#[derive(Clone, Copy, PartialEq)]
+enum Style {
+    /// One expression for both sides of a corner.
+    Whole,
+    /// The same, and it does not try voltages out of all reason at a transistor.
+    Gentle,
+    /// An expression for each side of a corner.
+    Split,
+}
+
+/// `ln(1 + exp u)`, for any u.
+fn softplus(u: &str, style: Style) -> String {
+    match style {
+        Style::Split => format!("(({u}) > 0 ? ({u}) + ln(1 + exp(-({u}))) : ln(1 + exp({u})))"),
+        _ => format!("(max({u}, 0) + ln(1 + exp(-abs({u}))))"),
+    }
 }
 
 impl<'d> Netlist<'d> {
@@ -93,6 +108,7 @@ impl<'d> Netlist<'d> {
             ambient: Course::constant(celsius),
             injections: Vec::new(),
             present: BTreeMap::new(),
+            style: Style::Whole,
             text: String::new(),
             count: 0,
         };
@@ -237,6 +253,14 @@ impl<'d> Netlist<'d> {
         Some(self.over_time(&c))
     }
 
+    /// The other side of a contact that is closed while a part is there.
+    fn contact(&mut self, at: &str, ohms: f64, there: &str) -> String {
+        let x = self.name("x");
+        self.current(at, &x, &format!("(V({at}) - V({x})) / {ohms:e} * {there}"));
+        self.resistor(&x, "0", 1e12);
+        x
+    }
+
     fn element(&mut self, part: PartId, index: usize) {
         let e: &Element = &self.design.parts[part].elements[index];
         let mut inner = |n: &Node| match n {
@@ -259,7 +283,8 @@ impl<'d> Netlist<'d> {
         let course = |name: &str| self.params[self.numbers.param(self.design, part, &e.name, name).unwrap()].clone();
         let c: BTreeMap<&str, Course> = e.kind.params().iter().map(|(p, _)| (*p, course(p))).collect();
         let first = |name: &str| c[name].0[0].1;
-        let gate = self.presence(part, &nets).map_or(String::new(), |g| format!(" * {g}"));
+        let presence = self.presence(part, &nets);
+        let gate = presence.as_ref().map_or(String::new(), |g| format!(" * {g}"));
         match e.kind {
             ElementKind::Resistor => {
                 let (ohms, tc) = (self.over_time(&c["ohms"]), self.over_time(&c["tc"]));
@@ -273,7 +298,9 @@ impl<'d> Netlist<'d> {
             ElementKind::Capacitor => {
                 let (farads, esr, half) = (first("farads"), first("esr"), first("v_half"));
                 let mut from = at[0].clone();
-                if esr > 0.0 {
+                if let Some(g) = &presence {
+                    from = self.contact(&at[0], esr.max(1e-5), g);
+                } else if esr > 0.0 {
                     from = self.name("x");
                     self.resistor(&at[0], &from, esr);
                 }
@@ -284,12 +311,24 @@ impl<'d> Netlist<'d> {
                     self.line(&format!("{name} {from} {b} Q = '{farads:e} * {half:e} * atan(V({from}, {b}) / {half:e})'", b = at[1]));
                 }
             }
+            ElementKind::Inductor if presence.is_some() => {
+                // Nobody knows where its energy goes when the connector opens: the current
+                // is over at once.
+                let (x, g) = (self.name("x"), presence.unwrap());
+                let (volts, dcr) = (format!("(V({}) - V({}))", at[0], at[1]), first("dcr").max(1e-9));
+                self.capacitor(&x, "0", 1.0);
+                self.current("0", &x, &format!("({volts} * {g} - V({x}) * {dcr:e}) / {:e} - (1 - {g}) * V({x}) * 1e12", first("henries")));
+                self.current(&at[0], &at[1], &format!("V({x}) * {g}"));
+            }
             ElementKind::Inductor => {
                 let (x, name) = (self.name("x"), self.name("L"));
                 self.line(&format!("{name} {} {x} {:e}", at[0], first("henries")));
                 self.resistor(&x, &at[1], first("dcr").max(1e-9));
             }
-            ElementKind::Diode => self.diode(&at[0], &at[1], &c),
+            ElementKind::Diode => self.diode(&at[0], &at[1], &c, presence.as_deref()),
+            ElementKind::Nmos | ElementKind::Pmos | ElementKind::Ldo if presence.is_some() => {
+                unimplemented!("{} is no part of a harness that sparks hit", e.kind.name())
+            }
             ElementKind::Nmos => self.transistor(&at, &c, 1.0),
             ElementKind::Pmos => self.transistor(&at, &c, -1.0),
             ElementKind::Ldo => self.regulator(&at, &c),
@@ -324,16 +363,21 @@ impl<'d> Netlist<'d> {
         self.line(&format!("{name} {a} {k} {model}"));
     }
 
-    fn diode(&mut self, a: &str, k: &str, c: &BTreeMap<&str, Course>) {
+    fn diode(&mut self, a: &str, k: &str, c: &BTreeMap<&str, Course>, presence: Option<&str>) {
         let first = |name: &str| c[name].0[0].1;
-        let (is, n, rs) = (first("is"), first("n"), first("rs"));
+        let (is, n, mut rs) = (first("is"), first("n"), first("rs"));
+        let mut from = a.to_string();
+        if let Some(g) = presence {
+            from = self.contact(a, rs.max(LEAST_OHMS), g);
+            rs = 0.0;
+        }
         if self.ambient.0.len() == 1 {
             let warm = is * (-first("tc_v") * (self.ambient.last() - 25.0) / (n * VT)).exp();
-            self.junction(a, k, warm, n, rs);
+            self.junction(&from, k, warm, n, rs);
         } else {
             // The temperature moves, so the junction is written out.
             let (t, x) = (self.over_time(&self.ambient.clone()), self.name("x"));
-            self.resistor(a, &x, rs.max(LEAST_OHMS));
+            self.resistor(&from, &x, rs.max(LEAST_OHMS));
             let nvt = n * VT;
             self.current(
                 &x,
@@ -343,7 +387,8 @@ impl<'d> Netlist<'d> {
         }
         if first("bv") != 0.0 {
             let u = format!("((-V({a}) + V({k}) - {:e}) / 50e-3)", first("bv"));
-            self.current(k, a, &format!("50e-3 / {:e} * {}", first("rbv").max(LEAST_OHMS), softplus(&u)));
+            let gate = presence.map_or(String::new(), |g| format!(" * {g}"));
+            self.current(k, a, &format!("50e-3 / {:e} * {}{gate}", first("rbv").max(LEAST_OHMS), softplus(&u, self.style)));
         }
         self.capacitor(a, k, first("cj"));
     }
@@ -355,7 +400,8 @@ impl<'d> Netlist<'d> {
         let low = if sign > 0.0 { format!("min(V({d}), V({s}))") } else { format!("(-max(V({d}), V({s})))") };
         let vds = self.value(&format!("abs(V({d}) - V({s}))"));
         let u = self.value(&format!("({sign} * V({g}) - {low} - {:e}) / 78e-3", p("vto")));
-        let vov = self.value(&format!("78e-3 * {}", softplus(&u)));
+        let u = if self.style == Style::Gentle { format!("min({u}, 1e3)") } else { u };
+        let vov = self.value(&format!("78e-3 * {}", softplus(&u, self.style)));
         let (kp, lambda) = (p("kp"), p("lambda"));
         let linear = format!("{kp:e} * ({vov} - {vds} / 2) * (1 + {lambda:e} * {vds})");
         let flat = format!("{kp:e} / 2 * {vov} * {vov} * (1 + {lambda:e} * {vds}) / max({vds}, 1e-9)");
@@ -420,13 +466,15 @@ impl<'d> Netlist<'d> {
         }
         let own = q.farads.unwrap_or(if cell { 5e-12 } else { 0.0 });
         let trace = if self.design.parts[r.part].pins[r.pin].is_some() { 2e-12 } else { 0.0 };
+        let presence = self.presence(r.part, &[self.numbers.net(r)]);
         if net != "0" {
-            self.capacitor(&net, "0", own + trace);
+            let at = presence.as_ref().map_or(net.clone(), |g| self.contact(&net, 0.1, g));
+            self.capacitor(&at, "0", own + trace);
         }
         if !cell || net == "0" {
             return;
         }
-        let gate = self.presence(r.part, &[self.numbers.net(r)]).map_or(String::new(), |g| format!(" * {g}"));
+        let gate = presence.map_or(String::new(), |g| format!(" * {g}"));
         let supply = q.supply.as_deref().and_then(|s| def.pin(s));
         let high = match supply {
             Some(pin) => format!("V({})", self.net(PinRef { part: r.part, pin })),
@@ -511,43 +559,39 @@ pub struct Trial<'d> {
     pub reltol: f64,
 }
 
-/// Longer than that nobody waits for an answer.
-const PATIENCE: Duration = Duration::from_secs(60);
+/// Processor time for an answer, s. The clock on the wall says little on a busy machine.
+const PATIENCE: u32 = 60;
+const TOO_LONG: &str = "it takes too long";
+
+/// Methods of integration and tolerances, as multiples of the one asked for.
+const WAYS: [(&str, f64); 6] = [("gear", 1.0), ("trap", 1.0), ("gear", 0.2), ("gear", 3.0), ("trap", 3.0), ("gear", 10.0)];
 
 /// Runs the referee. When it does not get to the end it tries again in another
-/// way. The error is what it said last.
+/// way, unless it was too slow. The error is what it said last.
 pub fn judge(trial: &Trial, dir: &Path) -> Result<Waves, String> {
-    let strict = trial.reltol;
-    let ways = [
-        ("gear", strict),
-        ("trap", strict),
-        ("gear", strict / 5.0),
-        ("gear", 3.0 * strict),
-        ("trap", 3.0 * strict),
-        ("gear", 10.0 * strict),
-    ];
-    let (mut last, begun) = (String::new(), Instant::now());
-    for (method, reltol) in ways {
-        if begun.elapsed() > PATIENCE {
-            break;
-        }
-        match judge_by(trial, dir, method, reltol) {
-            Ok(waves) => return Ok(waves),
-            Err(e) => last = e,
+    let mut last = String::new();
+    for style in [Style::Whole, Style::Gentle, Style::Split] {
+        for (method, share) in WAYS {
+            match judge_by(trial, dir, method, share * trial.reltol, style) {
+                Err(e) if e != TOO_LONG => last = e,
+                other => return other,
+            }
         }
     }
     Err(last)
 }
 
-fn netlist(trial: &Trial, shown: &[usize], method: &str, reltol: f64) -> String {
+fn netlist(trial: &Trial, shown: &[usize], method: &str, reltol: f64, style: Style) -> String {
     let mut n = Netlist::new(trial.design, trial.celsius, &trial.course);
+    n.style = style;
     n.write();
     let mut text = format!("nihilo\n{}", n.text);
     let _ = writeln!(text, ".options reltol={reltol:e} vntol=1e-6 abstol=1e-11 chgtol=1e-17 trtol=1 gmin=1e-15");
     let _ = writeln!(text, ".options method={method} maxord=2 itl4=200 temp={CELSIUS} tnom={CELSIUS}");
     let _ = writeln!(text, ".control\nset wr_singlescale\nset numdgt=12\nset filetype=ascii");
     // Its first step is a tenth of the first number.
-    let _ = writeln!(text, "tran 1e-11 {:e} 0 {:e} uic", trial.seconds, trial.step);
+    let first = if style == Style::Gentle { "1e-14" } else { "1e-11" };
+    let _ = writeln!(text, "tran {first} {:e} 0 {:e} uic", trial.seconds, trial.step);
     let list: Vec<String> = shown.iter().map(|i| format!("v({})", node(&i.to_string()))).collect();
     let _ = writeln!(text, "wrdata out.txt {}\nquit\n.endc\n.end", list.join(" "));
     text
@@ -557,31 +601,26 @@ fn netlist(trial: &Trial, shown: &[usize], method: &str, reltol: f64) -> String 
 fn run(dir: &Path, words: &Path) -> Result<(), String> {
     let draft = dir.join("saying.txt");
     let file = std::fs::File::create(&draft).unwrap();
-    let mut child = Command::new("ngspice")
-        .args(["-b", "circuit.cir"])
+    let status = Command::new("sh")
+        .args(["-c", &format!("ulimit -t {PATIENCE} && exec ngspice -b circuit.cir")])
         .current_dir(dir)
         .stdin(Stdio::null())
         .stdout(file.try_clone().unwrap())
         .stderr(file)
-        .spawn()
+        .status()
         .unwrap();
-    let begun = Instant::now();
-    while child.try_wait().unwrap().is_none() {
-        if begun.elapsed() > PATIENCE {
-            child.kill().unwrap();
-            child.wait().unwrap();
-            return Err(format!("no answer within {PATIENCE:?}"));
-        }
-        std::thread::sleep(Duration::from_millis(2));
+    const KILL: i32 = 9;
+    if status.signal() == Some(KILL) {
+        return Err(TOO_LONG.into());
     }
     std::fs::rename(draft, words).unwrap();
     Ok(())
 }
 
-fn judge_by(trial: &Trial, dir: &Path, method: &str, reltol: f64) -> Result<Waves, String> {
+fn judge_by(trial: &Trial, dir: &Path, method: &str, reltol: f64, style: Style) -> Result<Waves, String> {
     let nets = Numbers::of(trial.design).net_count();
     let shown: Vec<usize> = (0..nets).filter(|i| *i != trial.design.ground).collect();
-    let text = netlist(trial, &shown, method, reltol);
+    let text = netlist(trial, &shown, method, reltol, style);
     // The same question has the same answer.
     let mut key = DefaultHasher::new();
     (version(), &text).hash(&mut key);

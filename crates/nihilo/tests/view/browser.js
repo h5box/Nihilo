@@ -114,16 +114,17 @@ function compare(data, [place, scale, text], where) {
 /** Inside the page: all that shows data, and digits that do not say where they
  *  come from. */
 function collect(root) {
-  const all = (name) => [...root.querySelectorAll(`[${name}]`)].map((e) => [e.getAttribute(name), Number(e.dataset.scale ?? 0), e.textContent]);
+  const all = (name) => [...root.querySelectorAll(`[${name}]`)].map((e) => [e.getAttribute(name), Number(e.dataset.scale ?? 0), e.textContent, e.dataset.piece]);
   const loose = [];
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const { data, parentElement } = walk.currentNode;
-    if (/\d/.test(data) && !parentElement.closest("[data-from],[data-tick],[data-live],[data-text],[data-count],[data-lines]")) loose.push(data);
+    if (/\d/.test(data) && !parentElement.closest("[data-from],[data-tick],[data-live],[data-text],[data-count],[data-lines],[data-pattern]")) loose.push(data);
   }
   const place = (e) => `${e.closest("section")?.id}: ${e.textContent.slice(0, 40)}`;
   const broken = [...root.querySelectorAll("*")].filter((e) => !e.children.length && /undefined|NaN|\[object|null|Infinity|\{\w+\}/.test(e.textContent) && !e.closest("[data-text],[data-lines],[data-live]")).map(place);
-  return { from: all("data-from"), text: all("data-text"), count: all("data-count"), loose, broken };
+  const patterns = [...root.querySelectorAll("[data-pattern]")].map((e) => [e.dataset.pattern, 0, [...e.childNodes].map((c) => (c.className === "range" ? "{}" : c.textContent)).join("")]);
+  return { from: all("data-from"), text: all("data-text").concat(patterns), count: all("data-count"), loose, broken };
 }
 
 /** Controls that would do something to the terminal of a person or to the order
@@ -133,7 +134,11 @@ const shownText = (t) => t.replace(/[\u2400-\u2421\ufffd\n\t]/g, "");
 
 function judge(data, seen, where) {
   seen.from.forEach((x) => compare(data, x, where));
-  for (const [place, , text] of seen.text) if (shownText(text) !== plainText(at(data, place))) wrong(where, place, JSON.stringify(at(data, place)), "shown as", JSON.stringify(text));
+  for (const [place, , text, piece] of seen.text) {
+    const whole = at(data, place);
+    const told = piece === undefined ? whole : whole.split(" ")[piece];
+    if (shownText(text) !== plainText(told)) wrong(where, place, JSON.stringify(told), "shown as", JSON.stringify(text));
+  }
   for (const [place, , text] of seen.count) if (Number(text) !== at(data, place).length) wrong(where, place, "has", at(data, place).length, "shown as", text);
   for (const text of seen.loose) wrong(where, "a number without origin:", JSON.stringify(text));
   for (const text of seen.broken) wrong(where, "broken text in", text);
@@ -239,13 +244,16 @@ checks.tables = async (browser) => {
       edges: all("#signals .card", rows).at(-1),
       attacks: all("#attacks .kinds > details", (d) => [...d.querySelectorAll("summary strong, summary .cell > :last-child")].map(text)),
       bearable: all("#attacks .attacks > li > p:first-child", text).filter((t) => t.includes("tolerated:")).sort(),
-      findings: all("#attacks .findings li", (li) => text(li.querySelector("p"))).sort(),
+      findings: [all("#attacks .findings li", (li) => text(li.querySelector("p"))).sort(), all("#attacks .again").sort()],
       bars: all("#cost .bars li", (li) => ["label", "value", "share", "basis"].map((c) => li.querySelector(`.${c}`)?.textContent ?? "")),
       bom: all("#cost .card", rows)[1],
       steps: all("#test .steps li", (li) => text(li.querySelector("p"))),
       faults: all("#test .found li", (li) => ["label", "value"].map((c) => text(li.querySelector(`.${c}`)))),
       missed: all("#test .missed li"),
-      gaps: all("#gaps li strong"),
+      gaps: all("#gaps li", (li) => {
+        const many = /(\d+|one) (?=(parts?|slots?|possible|situations?)\b)/i.exec(text(li.querySelector("p")));
+        return [text(li.querySelector("strong")), many?.[1].toLowerCase() ?? ""];
+      }),
     };
   });
   for (const [name, wanted] of Object.entries(job.wanted)) {
@@ -259,7 +267,7 @@ checks.tables = async (browser) => {
 checks.sentences = async (browser) => {
   for (const { page: file, locale, wanted } of job.looks) {
     const page = await open(browser, file, { locale });
-    const seen = await page.evaluate(() => {
+    const seen = await page.evaluate((plan) => {
       const intros = [...document.querySelectorAll("#page main > section")].map((s) => [s.id, [...s.querySelectorAll(":scope > .intro")].map((e) => e.textContent)]);
       const tried = (...names) => {
         const all = DATA.attacks;
@@ -268,15 +276,28 @@ checks.sentences = async (browser) => {
         DATA.attacks = all;
         return told;
       };
+      const planned = (test, ...queries) => {
+        const all = DATA.test;
+        DATA.test = { ...all, ...test };
+        const section = testSection();
+        DATA.test = all;
+        return queries.flatMap((q) => [...section.querySelectorAll(q)].map((e) => e.textContent));
+      };
       const received = (part) => words("promise_not_received", { part, text: "ERR" });
       return {
         ...Object.fromEntries(intros),
         kinds: [tried("esd"), tried("power-loss", "esd"), tried("miswire", "bus", "esd", "temperature"), tried("meteor")],
         nameless: KINDS.filter((k) => !has(`kind_${keyOf(k)}`) || !has(`short_${keyOf(k)}`)),
         spaces: [received("term"), received("\u7535\u8111")],
+        steps: planned(plan, ".steps li p:first-child"),
+        slips: planned(plan, ":scope > .intro", "h3", "summary", ".missed p", ".findings p:first-child"),
+        events: [...document.querySelectorAll(".events li button > span")].map((e) => e.textContent.trim()),
+        holes: [".verdict h2 ~ p:nth-of-type(2)", ".tile[href='#does'] .value:has(.icon) ~ .note", "#does .unplayed", "#gaps li:first-child strong"].flatMap((q) => [...document.querySelectorAll(q)].map((e) => e.textContent)),
+        marks: [...document.querySelectorAll(".tile .value .icon")].map((e) => e.classList[1]),
+        harmless: planned({ missed: plan.missed.filter((m) => m.harmless).slice(1) }, ".missed", "h3 + .muted", "summary"),
         situations: [...document.querySelectorAll("#gaps li p")].filter((_, i) => DATA.gaps[i].gap === "situations").map((e) => e.textContent),
       };
-    });
+    }, job.plan);
     for (const [name, texts] of Object.entries(wanted)) {
       texts.forEach((text, i) => tidy(seen[name][i] ?? "") !== tidy(text) && wrong(locale, name, "should be", text, "but is", seen[name][i]));
       if (seen[name].length !== texts.length) wrong(locale, name, "has", seen[name].length, "sentences");
@@ -287,6 +308,16 @@ checks.sentences = async (browser) => {
 
 // ---------------------------------------------------------------------------
 // Waves, pictures of displays
+
+/** The moment at which a page shows its first run. */
+checks.first = async (browser) => {
+  for (const [file, wanted] of job.opens) {
+    const page = await open(browser, file);
+    const [time, slider, step] = await page.evaluate(() => [state.time, Number(document.querySelector(".track input").value), run().seconds / 1000]);
+    if (!near(time, wanted, 1e-9) || !near(slider, wanted, step)) wrong(file, "opens at", time, "with the slider at", slider, "instead of", wanted);
+    await page.context().close();
+  }
+};
 
 /** Unpacked in the page is what was recorded. */
 checks.samples = async (browser) => {
@@ -319,6 +350,16 @@ checks.samples = async (browser) => {
     if (off || !pixels.some((v) => v)) wrong("picture of part", f.part, "at", f.at, "has", off, "wrong pixels");
   });
   numbers.pictures = films.length;
+  // Whoever sees nothing is told that there is nothing to see.
+  const told = await page.evaluate((list) =>
+    list.map((f) => {
+      if (state.run !== f.run || state.device !== f.device) chooseRun(f.run, f.device);
+      moveTo(f.at);
+      const i = deviceRun().films.findIndex((x) => x.part === f.part);
+      return getComputedStyle(document.querySelectorAll("#does .screen + figcaption")[i]).visibility === "visible";
+    }), [...job.films, ...job.dark]);
+  told.forEach((dark, i) => dark !== i >= films.length && wrong("picture", i, "is", dark ? "said" : "not said", "to be dark"));
+  numbers.dark = job.dark.length;
 };
 
 // ---------------------------------------------------------------------------
@@ -454,8 +495,8 @@ checks.places = async (browser) => {
     if (!(right > 0.75)) wrong(side, "at", turn, tilt, "is drawn unlike its picture:", right.toFixed(3));
     if (!(off < right - 0.2)) wrong(side, "shifted it looks as good:", off, "against", right);
 
-    // Every pad that no part covers is metal in both.
-    const seen = await page.evaluate((all) => all.map((p) => stage.pick(...stage.project(p)) === null), pads);
+    // Every pad that no part covers, not even the pixels beside it, is metal in both.
+    const seen = await page.evaluate((all) => all.map((p) => stage.pick(...stage.project(p), 2) === null), pads);
     const [now, was] = [drawn.slice(free.length), await page.evaluate(`(${painted})(${JSON.stringify(pads)}, ${top})`)];
     let bare = 0;
     pads.forEach((p, i) => {
@@ -589,15 +630,20 @@ async function sound(page, name, o) {
   return about;
 }
 
-/** A window as it is dragged smaller: down to the smallest phone. */
+/** A window as it is dragged smaller: down to the smallest phone, and there with letters
+ *  as wide as those of another system. */
 async function narrowed(page, name) {
   const usual = page.viewportSize();
-  for (const width of [1024, 768, 360, 320]) {
+  for (const [width, spacing] of [[1024, ""], [768, ""], [360, ""], [320, ""], [320, "0.06em"]]) {
     await page.setViewportSize({ width, height: 800 });
     // Charts follow the window before the next frame is over.
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    for (const c of await page.evaluate(crowded)) wrong(name, "in a window of", width, c);
+    await page.evaluate((s) => new Promise((done) => {
+      document.body.style.letterSpacing = s;
+      requestAnimationFrame(() => requestAnimationFrame(done));
+    }), spacing);
+    for (const c of await page.evaluate(crowded)) wrong(name, "in a window of", width, spacing && "with wide letters", c);
   }
+  await page.evaluate(() => (document.body.style.letterSpacing = ""));
   await page.setViewportSize(usual);
 }
 
@@ -701,7 +747,51 @@ checks.rest = async (browser) => {
   if ((await frames()) !== unseen) wrong("the device is drawn where nobody sees it");
   await page.locator(".stage canvas").scrollIntoViewIfNeeded();
   await page.waitForFunction((n) => stage.frames > n && stage.motions.size === 0, unseen);
+  // Whoever left a picture that was still coarse, and comes back much later, sees it
+  // become fine: the time for that begins anew.
+  await page.evaluate(() => document.getElementById("cost").scrollIntoView({ behavior: "instant" }));
+  await page.waitForFunction(() => !stage.inSight);
+  const left = await page.evaluate(() => ((stage.round = 1), (stage.unhurried = -1e6), stage.frames));
+  await page.locator(".stage canvas").scrollIntoViewIfNeeded();
+  await page.waitForFunction((n) => stage.frames > n, left);
+  if (await page.evaluate(() => stage.unhurried < 0)) wrong("whoever comes back late sees a coarse picture");
+  await page.context().close();
+  for (const name of ["page", "open"]) await waitsBelow(browser, name);
 };
+
+/** On a phone the device lies below the first screen. Whoever jumps there finds it
+ *  drawn at once: what waits there is what one sees after scrolling. */
+async function waitsBelow(browser, name) {
+  const page = await open(browser, job[name], { phone: true });
+  // Taking a picture may change the size of the window; no slow machine is to
+  // draw the device in fewer pixels because of that.
+  await page.waitForFunction(() => stage.ready);
+  await page.evaluate(() => (stage.fit = () => Stage.prototype.fit.call(stage, false)));
+  const place = await page.locator(".stage").boundingBox();
+  const shot = async () => (await page.screenshot({ fullPage: true, clip: place })).toString("base64");
+  const waiting = await shot();
+  if (await page.evaluate(() => stage.inSight)) wrong(name, "is seen on this phone without scrolling");
+  await seeDevice(page);
+  await page.waitForFunction(() => stage.frames > 1 && !stage.waiting);
+  await page.evaluate(() => {
+    stage.fit();
+    for (let round = 0; round < 8; round++) stage.draw(round);
+  });
+  const apart = await page.evaluate(async (pictures) => {
+    const [a, b] = await Promise.all(pictures.map(async (png) => {
+      const image = Object.assign(new Image(), { src: `data:image/png;base64,${png}` });
+      await image.decode();
+      const { width, height } = image;
+      const c = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d", { willReadFrequently: true });
+      c.drawImage(image, 0, 0);
+      return c.getImageData(0, 0, width, height).data;
+    }));
+    return a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
+  }, [waiting, await shot()]);
+  numbers[`waiting ${name}`] = apart;
+  if (!(apart < 0.8)) wrong(name, "waits below the first screen with another picture:", apart);
+  await page.context().close();
+}
 
 checks.hands = async (browser) => {
   const page = await openDevice(browser, job.page, { coarse: true });
@@ -780,15 +870,17 @@ checks.hands = async (browser) => {
   await page.emulateMedia({ colorScheme: "dark" });
   const paper = await page.evaluate(() => {
     dispatchEvent(new Event("beforeprint"));
-    const { canvas } = stage;
-    const copy = canvas.nextElementSibling;
-    const at = (x, y) => [...copy.getContext("2d").getImageData(x * canvas.width, y * canvas.height, 1, 1).data];
-    const seen = copy.matches("canvas") ? [at(0.02, 0.02), at(0.5, 0.5)] : [];
+    const copies = document.querySelectorAll("canvas.paper");
+    const seen = [...copies].map((copy) => {
+      const { width, height, data } = copy.getContext("2d").getImageData(0, 0, copy.width, copy.height);
+      const at = (x, y) => [...data.subarray(4 * (width * y + x)).subarray(0, 3)];
+      return [at(9, 9), at(width >> 1, height >> 1)];
+    });
     dispatchEvent(new Event("afterprint"));
     return { seen, left: document.querySelectorAll("canvas.paper").length };
   });
   await page.emulateMedia({ colorScheme: "light" });
-  const [around, board] = paper.seen.map(light);
+  const [around, board] = (paper.seen[0] ?? []).map(light);
   if (!(around > 750 && board < 600) || paper.left) wrong("the device on paper looks like", JSON.stringify(paper));
 
   // Another language keeps what one has chosen.

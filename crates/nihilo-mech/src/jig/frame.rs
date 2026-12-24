@@ -199,17 +199,22 @@ pub(super) fn pin(h: &BoardHole) -> f64 {
     (h.drill_mm - PIN_MM.0) / 2.0
 }
 
+/// From one such pin to the next: the clamp needs a wall between their holes.
+pub(super) fn apart(h: &BoardHole) -> f64 {
+    2.0 * (pin(h) + PIN_MM.2) + WALL_MM
+}
+
 /// What has to stay open in the clamp for an opening of the case, `by` larger all
 /// round than it has to be. The opening over a button is `finger` wide, unless a
 /// contact stands beside it.
 fn view(item: &Item, o: &Opening, by: f64, finger: f64, contacts: &[Contact]) -> Option<Area> {
-    let (at, (w, h), by) = (item.opening_centre(o), o.size_mm, by + AIR_MM);
+    let (at, (w, h), by) = (item.opening_centre(o), o.clear_mm(), by + AIR_MM);
     let room = || contacts.iter().filter(|c| !c.below).map(|c| between(c.at, at) - contacts::RING_MM - 2.0 * WALL_MM);
     match o.kind {
         // A plug without a direction comes from above.
         OpeningKind::Plug if item.plug_direction(o).is_some() => None,
         OpeningKind::Window | OpeningKind::Plug => Some(item.rect((o.at_mm.0, o.at_mm.1), (w + 2.0 * by, h + 2.0 * by))),
-        OpeningKind::Light => Some(circle(at, w.max(h) / 2.0 + by)),
+        OpeningKind::Light => Some(circle(at, w / 2.0 + by)),
         OpeningKind::Button => Some(circle(at, room().fold(finger / 2.0, f64::min).max(w / 2.0) + by)),
         OpeningKind::Vent | OpeningKind::Sound => None,
     }

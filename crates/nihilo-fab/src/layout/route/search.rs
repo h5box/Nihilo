@@ -21,7 +21,9 @@ const BENDS: u32 = 60;
 pub struct Prices {
     /// Straight and diagonal step, by side.
     pub step: [[u32; 2]; 2],
-    pub via: u32,
+    /// Of a signal and of a supply: the wall of a hole is thin, and a wide track cuts
+    /// more out of the ground below.
+    pub via: [u32; 2],
     /// A bend by 45 and by 90 degrees.
     pub bend: [u32; 2],
     /// What a thin supply track costs more near a pad and elsewhere, in percent.
@@ -203,7 +205,7 @@ impl Search {
         for step in nodes.windows(2) {
             let (a, b) = (step[0] as usize, step[1] as usize);
             let Some(d) = r.direction(a, b) else {
-                price += w.drop(a)? + prices.via;
+                price += w.drop(a)? + w.via();
                 path.wide.push(false);
                 came = DROP;
                 continue;
@@ -293,7 +295,7 @@ impl Search {
         }
         let other = w.raster.across(node);
         if let Some(drop) = w.drop(other) {
-            self.offer_before(w, other, price + drop + w.prices.via);
+            self.offer_before(w, other, price + drop + w.via());
         }
     }
 
@@ -385,7 +387,7 @@ impl Search {
             && came != DROP
             && let Some(drop) = w.drop(node)
         {
-            self.offer(w, labels, (w.raster.across(node), DROP), came, price + drop + w.prices.via, false);
+            self.offer(w, labels, (w.raster.across(node), DROP), came, price + drop + w.via(), false);
         }
     }
 
@@ -461,13 +463,17 @@ impl<'a, const EXACT: bool> Walk<'a, EXACT> {
         }
     }
 
+    fn via(&self) -> u32 {
+        self.prices.via[usize::from(self.errand.supply)]
+    }
+
     /// At least so much is to be paid from a node to the target.
     fn ahead(&self, known: &mut [u64], round: u32, node: usize) -> u32 {
         if self.errand.to_plane.is_some() {
             return 0;
         }
         if known[node] >> 32 != u64::from(round) {
-            known[node] = u64::from(round) << 32 | u64::from(self.target.ahead(self.raster, self.prices, node));
+            known[node] = u64::from(round) << 32 | u64::from(self.target.ahead(self.raster, self.prices, self.via(), node));
         }
         known[node] as u32
     }
@@ -592,12 +598,12 @@ impl Target {
     }
 
     /// Never more than what is really still to be paid.
-    fn ahead(&self, r: &Raster, p: &Prices, node: usize) -> u32 {
+    fn ahead(&self, r: &Raster, p: &Prices, via: u32, node: usize) -> u32 {
         let (side, place) = (node / r.side(), r.place(node));
         let price = |(field, on): &(Field, [bool; 2])| {
             let (straight, diagonal) = field.steps_to(place);
             let along = |side: usize| straight * p.step[side][0] + diagonal * p.step[side][1];
-            let cheap = along(0).min(along(1)) + p.via;
+            let cheap = along(0).min(along(1)) + via;
             if on[side] { along(side).min(cheap) } else { cheap }
         };
         self.fields.iter().map(price).min().unwrap_or(0)
@@ -631,8 +637,8 @@ mod tests {
             for j in y..(y + h).min(ny) {
                 for i in x..(x + w).min(nx) {
                     let k = side * nx * ny + j * nx + i;
-                    for class in 0..2 {
-                        let s = &mut r.tracks[class][k];
+                    for (class, tracks) in r.tracks.iter_mut().enumerate() {
+                        let s = &mut tracks[k];
                         match what {
                             0 => (s.owner, s.cell_owner) = (CLOSED, CLOSED),
                             1 => (s.owner, s.cell_owner) = (ME, ME),
@@ -701,7 +707,7 @@ mod tests {
             let apart = e.vias.iter().all(|v| !r.too_close(*v as usize, k));
             if came != DROP && apart && mine(r.vias[k].owner) && mine(r.tracks[0][other].owner) {
                 let there = u32::from(extra[node]) + u32::from(extra[other]);
-                open.insert((price + p.via + u32::from(r.vias[k].busy) * e.pressure + there, other, DROP));
+                open.insert((price + p.via[usize::from(e.supply)] + u32::from(r.vias[k].busy) * e.pressure + there, other, DROP));
             }
         }
         None
@@ -710,7 +716,7 @@ mod tests {
     #[test]
     fn finds_the_cheapest_way() {
         let mut rng = Random(4);
-        let prices = Prices { step: [[10, 14], [15, 21]], via: 60, bend: [8, 40], thin: [30, 300], tight: 20 };
+        let prices = Prices { step: [[10, 14], [15, 21]], via: [60, 90], bend: [8, 40], thin: [30, 300], tight: 20 };
         let (mut found, mut same) = (0, 0);
         for round in 0..150 {
             let r = random(&mut rng);

@@ -1,4 +1,4 @@
-// How dark may a lamp be, and which resistor makes it so?
+// How dim may a lamp be, and which resistor makes it so?
 use world/bench-supply led/indicator
 
 device Lamp {

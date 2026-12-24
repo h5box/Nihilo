@@ -64,6 +64,8 @@ function longTable(id, heads, rows) {
 /** Between parts of a sentence, and before what explains the first of them. */
 const comma = () => (lang === "zh" ? "\uff0c" : ", ");
 const colon = () => (lang === "zh" ? "\uff1a" : ": ");
+/** Before what goes further. */
+const semicolon = () => (lang === "zh" ? "\uff0c" : "; ");
 /** Between things of the same kind. */
 const enumeration = () => (lang === "zh" ? "\u3001" : ", ");
 /** Between sentences; Chinese marks bring their own room. */
@@ -71,25 +73,42 @@ const space = () => (lang === "zh" ? "" : " ");
 
 const brackets = (...content) => (lang === "zh" ? ["\uff08", content, "\uff09"] : ["(", content, ")"]);
 
+/** How many things a list of the data has. */
+const count = (path) => el("span", { class: "n", "data-count": path }, plain(at(path).length));
+
 const partName = (id) => raw(`parts.${id}.path`, { class: "name" });
 const netName = (id) => raw(`nets.${id}.name`, { class: "name" });
 
+const oneLine = (text) => visible(text ?? "").replace(/\n/g, "\u240a").replace(/\t/g, "\u2409");
+const quoted = (code) => ["\u201c", code, "\u201d"];
+
 /** Text of the device in quotes, on one line. */
-function quote(path) {
-  const text = visible(at(path) ?? "").replace(/\n/g, "\u240a").replace(/\t/g, "\u2409");
-  return ["\u201c", el("code", { "data-text": path }, text), "\u201d"];
+const quote = (path) => quoted(el("code", { "data-text": path }, oneLine(at(path))));
+
+/** The same with a range in the place of every `{}`, which stands for a number. */
+function quoteRanges(path, ranges) {
+  const range = (i) => {
+    const { min, max } = at(ranges)[i] ?? {};
+    const [low, high] = ["min", "max"].map((end) => num(`${ranges}.${i}.${end}`, "count"));
+    return el("span", { class: "range" }, min == null ? (max == null ? "\u2026" : ["\u2264\u00a0", high]) : max == null ? ["\u2265\u00a0", low] : [low, "\u00a0\u2026\u00a0", high]);
+  };
+  return quoted(el("code", { "data-pattern": path }, oneLine(at(path)).split("{}").map((text, i) => [i > 0 && range(i - 1), text])));
 }
 
-/** "between 3.2 V and 3.4 V" */
+/** What a meter calls open. */
+const OPEN_OHMS = 1e9;
+
+/** "between 3.2 V and 3.4 V", "exactly 0" */
 function within(path, how) {
-  const { min, max } = at(path);
-  const key = min == null ? (max == null ? "any" : "at_most") : max == null ? "at_least" : "between";
+  const { min, max: most } = at(path);
+  const max = how === "ohms" && most >= OPEN_OHMS ? null : most;
+  const key = min == null ? (max == null ? "any" : "at_most") : max == null ? "at_least" : min === max ? "exactly" : "between";
   return say(key, { min: num(`${path}.min`, how), max: num(`${path}.max`, how) });
 }
 
 /** What a stage found. */
-function findings(path) {
-  return el("ul", { class: "findings" }, at(path).map((f, i) =>
+function findings(path, which = [...at(path).keys()]) {
+  return el("ul", { class: "findings" }, which.map((i) => [at(path)[i], i]).map(([f, i]) =>
     el("li", null, icon({ error: "bad", warning: "warning", note: "note" }[f.severity]),
       el("div", null,
         el("p", null, el("span", { class: "sr" }, say(`severity_${f.severity}`), colon()), raw(`${path}.${i}.message`)),
@@ -101,15 +120,13 @@ function findings(path) {
 // Verdict and key figures
 
 function overview() {
-  const { verdict, found, device, facts, runs } = DATA;
+  const { verdict, found, device, facts, runs, unplayed } = DATA;
   const [kind, key] = verdict.ready ? ["good", "ready"] : device.package ? ["bad", "not_ready"] : ["warning", "draft"];
-  const errors = found.filter((f) => f.severity === "error").length;
   const list = (severity, text) => {
-    const n = found.filter((f) => f.severity === severity).length;
-    // Errors come first in the list, warnings after them.
-    return n > 0 && fold(`found-${severity}`, many(text, n, { n: num(`verdict.${text}`, "count") }), findingsBetween(severity === "error" ? 0 : errors, n));
+    const which = [...found.keys()].filter((i) => found[i].severity === severity);
+    return which.length > 0 && fold(`found-${severity}`, many(text, which.length, { n: num(`verdict.${text}`, "count") }), findings("found", which));
   };
-  if (errors) state.open.add("found-error");
+  if (verdict.errors) state.open.add("found-error");
   /** "Not worked out yet: the enclosure, the test at the factory." */
   const listed = (list, key, prefix) => list.length > 0 &&
     el("p", null, say(key), colon(), list.map((m, i) => [i ? enumeration() : "", say(`${prefix}_${m}`)]), lang === "zh" ? "。" : ".");
@@ -148,20 +165,15 @@ function overview() {
         ],
       }),
       tile("does", "promises", "promises", facts.promises && {
-        value: share("facts.promises"), all: true,
-        notes: [note(many("promises_note", runs.length, { n: el("span", { class: "n", "data-count": "runs" }, plain(runs.length)) }))],
+        value: share("facts.promises"), all: true, short: unplayed.length > 0,
+        notes: [note([many("promises_note", runs.length, { n: count("runs") }),
+          unplayed.length > 0 && [semicolon(), many("promises_unplayed", unplayed.length, { n: count("unplayed") })]])],
       }),
       tile("attacks", "attacks", "attacks", facts.attacks && { value: share("facts.attacks"), all: true, notes: [note(attacksTold())] }),
       tile("test", "mistakes", "mistakes", facts.test && {
         value: num("facts.test.percent", "percent"),
         notes: [note(say("mistakes_note", { good: num("facts.test.good", "count"), all: num("facts.test.all", "count") }))],
       })));
-}
-
-/** Some of the findings, by their places in the list. */
-function findingsBetween(from, count) {
-  const all = findings("found");
-  return el("ul", { class: "findings" }, [...all.children].slice(from, from + count));
 }
 
 const limit = (path, how) => (at(path) == null ? say("no_limit") : say("limit", { limit: num(path, how) }));
@@ -190,7 +202,7 @@ const unpriced = (path) => at(path) > 0 && el("span", { class: "note" }, icon("w
 function tile(target, name, title, fact) {
   return el("a", { class: `tile${fact?.wide ? " wide" : ""}${name === "size" ? " long" : ""}`, href: `#${target}` },
     el("span", { class: "label" }, say(title)),
-    el("span", { class: "value" }, fact ? fact.value : "\u2013", fact?.all && icon(broken(name) ? "bad" : "good")),
+    el("span", { class: "value" }, fact ? fact.value : "\u2013", fact?.all && icon(broken(name) ? "bad" : fact.short ? "warning" : "good")),
     fact?.bar && meter(...fact.bar),
     fact ? fact.notes : note(say("unknown")));
 }
@@ -333,7 +345,7 @@ function partCard(id) {
       !bare && p.mpn && row("number", raw(`${path}.maker`), " ", raw(`${path}.mpn`, { class: "whole" })),
       row("side", say(p.below ? "side_below" : "side_above"))),
     p.heat && el("p", { class: "muted small" }, say("heat_room", { ambient: num("heat.ambient_c", "celsius") })),
-    p.by_hand && el("p", { class: "hand" }, el("strong", null, say("by_hand")), colon(), say("by_hand_note")),
+    p.own && el("p", { class: "own" }, el("strong", null, say("own")), colon(), say("own_note")),
     bare && el("p", { class: "muted small" }, say("bare_copper")),
   ];
 }
@@ -380,7 +392,9 @@ function doesSection() {
       icon(r.passed ? "good" : "bad"), raw(`runs.${i}.name`), el("span", { class: "sr" }, " (", say(r.passed ? "all_kept" : "not_all_kept"), ")"))));
   const body = el("div", { id: "run", role: "tabpanel" });
   const thinks = DATA.runs.some((r) => r.devices.some((d) => d.firmware));
-  const node = section("does", "does_title", say(thinks ? "does_intro" : "does_intro_plain"), tabs, body);
+  const left = DATA.unplayed.length > 0 && el("p", { class: "unplayed note" }, icon("warning"), " ", say("unplayed"), colon(),
+    DATA.unplayed.map((_, i) => [i ? enumeration() : "", raw(`unplayed.${i}`, { class: "name" })]));
+  const node = section("does", "does_title", say(thinks ? "does_intro" : "does_intro_plain"), tabs, left, body);
   put(body, runView());
   return node;
 }
@@ -391,7 +405,20 @@ function chooseRun(i, device = 0) {
   document.querySelectorAll("#does .tabs button").forEach((b, k) => b.setAttribute("aria-selected", String(k === i)));
   put(document.getElementById("run"), runView());
   renew("signals", signalsSection);
-  moveTo(state.time ?? run().seconds);
+  moveTo(firstLook());
+}
+
+/** Where a run is shown first: at its end or, when everything is dark by then, where one
+ *  picture or light was to be seen the longest. */
+function firstLook() {
+  if (!DATA.runs.length) return 0;
+  const { films, lights } = deviceRun();
+  const spans = (at, lit) => at.map((from, i) => ({ from, to: at[i + 1] ?? Infinity, lit: lit(i) })).filter((x) => x.lit);
+  const seen = [
+    ...films.flatMap((film) => spans(film.at, (i) => pictures(film)[i].some((v) => v !== 0))),
+    ...lights.flatMap((l) => spans(l.at, (i) => l.colours[i] !== "#000000"))];
+  if (!seen.length || seen.some((x) => x.to === Infinity)) return run().seconds;
+  return seen.reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a)).from;
 }
 
 function runView() {
@@ -418,7 +445,7 @@ function timeline() {
     type: "range", min: 0, max: r.seconds, step: r.seconds / 1000, "aria-label": words("time"),
     on: { input: (e) => (pause(), moveTo(Number(e.target.value))) },
   });
-  slider.value = state.time ?? r.seconds;
+  slider.value = state.time ?? firstLook();
   const clock = el("span", { class: "clock" });
   const button = el("button", { type: "button", class: "play", on: { click: () => (playing ? pause() : play()) } });
   const events = r.events.map((e, i) => ({ ...e, i })).sort((a, b) => a.at - b.at);
@@ -453,8 +480,10 @@ function eventText(e, path) {
   // A finger, a plug: things that are one way or the other.
   const turned = `event_${e.stimulus}_${e.value ? "on" : "off"}`;
   if (has(turned) && [0, 1].includes(e.value)) return [say(turned, { part, time }), to()];
-  const what = has(`what_${e.stimulus}`) ? `what_${e.stimulus}` : "what_other";
-  return [say("event_set", { what: say(what, { part, name: raw(`${path}.stimulus`) }), value: num(`${path}.value`, "quantity", e.unit), time }), to()];
+  const known = has(`what_${e.stimulus}`);
+  const what = say(known ? `what_${e.stimulus}` : "what_other", { part, name: raw(`${path}.stimulus`) });
+  return [say("event_set", { what, value: num(`${path}.value`, "quantity", e.unit), time }), to(),
+    !known && e.brief && el("small", null, raw(`${path}.brief`))];
 }
 
 /** The pictures of a display, each as its bytes. */
@@ -465,6 +494,8 @@ const pictures = once((film) => {
   for (let i = size; i < all.length; i++) all[i] ^= all[i - size];
   return film.at.map((_, k) => all.subarray(k * size, (k + 1) * size));
 });
+
+const isDark = (film, t) => pictures(film)[Math.max(after(film.at, t) - 1, 0)].every((v) => v === 0);
 
 /** Colour of displays that know only one. */
 const PALE = [214, 238, 255];
@@ -494,13 +525,14 @@ function displayCard() {
   const shows = films.map((film) => filmCanvas(film));
   const lamps = lights.map((l) => el("i", { class: "lamp" }));
   onTime.push((t) => {
-    films.forEach((film, i) => showFilm(film, t, shows[i]));
+    films.forEach((film, i) => showFilm(film, t, shows[i]) && dark[i].classList.toggle("unseen", !isDark(film, t)));
     lights.forEach((l, i) => lamps[i].style.setProperty("--light", colourAt(l, t)));
   });
   const display = DATA.parts.some((p) => p.class === "display");
+  const dark = films.map(() => el("figcaption", { class: "muted small" }, say("display_off")));
   return card(
     el("h3", null, say("display")),
-    films.map((film, i) => el("figure", null, el("div", { class: "screen", style: { "--wide": film.width, "--high": film.height } }, shows[i]),
+    films.map((film, i) => el("figure", null, el("div", { class: "screen", style: { "--wide": film.width, "--high": film.height } }, shows[i]), dark[i],
       film.every > 1 && el("figcaption", { class: "muted small" }, say("every_shown", { n: num(`${path}.films.${i}.every`, "count") })))),
     !films.length && el("p", { class: "muted" }, say(display ? "display_dark" : "display_none")),
     lights.length > 0 && el("h3", null, say("lights")),
@@ -544,7 +576,7 @@ function promisesCard() {
       if (mark.dataset.now === now) return;
       mark.dataset.now = now;
       put(mark, icon(now), el("span", { class: "sr" }, say(open ? "open" : p.passed ? "kept" : "broken")));
-      put(result, open ? say("open") : [say(p.passed ? "kept" : "broken"), p.measured && [comma(), say("measured", { value: raw(`${path}.promises.${p.i}.measured`) })]]);
+      put(result, open ? say("open") : [say(p.passed ? "kept" : "broken"), p.measured && [comma(), say("measured", { value: measured(`${path}.promises.${p.i}.measured`) })]]);
     });
     return el("li", null, mark, el("div", null,
       el("p", null, promiseText(p, `${path}.promises.${p.i}`), r.devices.length > 1 && [space(), say("promise_on", { n: live(plain(p.device + 1)) })]), result));
@@ -554,15 +586,41 @@ function promisesCard() {
     rows.length > 0 && fold("source", say("as_written"), el("ul", { class: "source" }, items.map((p) => el("li", null, raw(`${path}.promises.${p.i}.text`))))));
 }
 
+/** What the simulator saw. Its words are told in the language of the reader. */
+function measured(path) {
+  const text = at(path);
+  const seen = `seen_${keyOf(text)}`;
+  if (has(seen)) return say(seen);
+  if (/^at \S+$/.test(text)) return say("seen_at", { at: piece(path, 1) });
+  if (/^only at \S+$/.test(text)) return say("seen_only_at", { at: piece(path, 2) });
+  if (/^\S+ pixels$/.test(text)) return say("seen_pixels", { n: piece(path, 0) });
+  if (/^\S+ pixels at \S+$/.test(text)) return say("seen_pixels_at", { n: piece(path, 0), at: piece(path, 3) });
+  const colors = () => [text.split(" ")[0].split("..").map(patch), piece(path, 0)];
+  if (/^#\S+$/.test(text)) return colors();
+  if (/^#\S+ at \S+$/.test(text)) return say("seen_color_at", { color: colors(), at: piece(path, 2) });
+  return raw(path);
+}
+
+/** Beside the name of a colour: what it looks like. */
+const patch = (color) => svg("svg", { class: "patch", viewBox: "0 0 10 10", "aria-hidden": "true" }, svg("circle", { cx: 5, cy: 5, r: 4.5, fill: color }));
+
+function colorsWithin(path) {
+  const { min, max } = at(path);
+  const color = (end) => [patch(at(`${path}.${end}`)), raw(`${path}.${end}`)];
+  return min === max ? color("min") : say("color_between", { min: color("min"), max: color("max") });
+}
+
 function promiseText(p, path) {
   const w = p.what;
   if (!w) return raw(`${path}.text`);
+  const ofColor = w.kind.startsWith("color"), endsWithBy = w.by != null && ["lit", "color"].includes(w.kind);
+  const between = (w.kind === "received" && w.from > 0) || (w.kind === "not_received" && (w.from > 0 || w.to < run().seconds));
   const parts = {
     part: w.part != null && partName(w.part), net: w.net != null && netName(w.net), text: w.text != null && quote(`${path}.what.text`),
     by: w.by != null && num(`${path}.what.by`, "seconds"), from: w.from != null && num(`${path}.what.from`, "seconds"), to: w.to != null && num(`${path}.what.to`, "seconds"),
-    range: w.range && el("span", null, within(`${path}.what.range`, { volts: "volts", amps: "amps", frequency: "hertz" }[w.kind] ?? "count")),
+    range: w.range && el("span", null, ofColor ? colorsWithin(`${path}.what.range`) : within(`${path}.what.range`, { volts: "volts", amps: "amps", frequency: "hertz" }[w.kind] ?? "count")),
   };
-  return say(`promise_${w.kind}${w.kind === "lit" && w.by != null ? "_by" : ""}`, parts);
+  return say(`promise_${w.kind}${endsWithBy ? "_by" : between ? "_between" : ""}`, parts);
 }
 
 function energyCard() {
@@ -771,7 +829,8 @@ function emissionsView() {
 // ---------------------------------------------------------------------------
 // Attacks
 
-const VERDICT_ICONS = { unharmed: "good", recovered: "good", stuck: "warning", damaged: "bad" };
+// From best to worst.
+const VERDICT_ICONS = { unharmed: "good", recovered: "good", unknown: "warning", stuck: "warning", damaged: "bad" };
 
 /** The kinds of attacks that have a name in words, those first that need the least
  *  explanation. */
@@ -801,6 +860,8 @@ function attacksSection() {
     const known = KINDS.includes(k.name);
     const all = k.survived.good === k.survived.all;
     if (!all) state.open.add(path);
+    /** Where each finding is shown in full. */
+    const first = new Map();
     return fold(path, el("span", { class: "kind" },
       el("span", { class: "title" }, el("strong", null, known ? say(`kind_${keyOf(k.name)}`) : raw(`${path}.name`)), known && el("span", { class: "muted small" }, raw(`${path}.name`))),
       el("span", { class: "cell" }, el("span", { class: "muted small" }, say("survived")), el("span", null, icon(all ? "good" : "bad"), share(`${path}.survived`))),
@@ -808,22 +869,31 @@ function attacksSection() {
       el("span", { class: "cell" }, el("span", { class: "muted small" }, say("tolerated")), el("span", null, say(k.tolerated ? `verdict_${k.tolerated}` : "tolerated_varies")))),
     el("ul", { class: "attacks" }, k.attacks.map((a, j) => {
       const at_ = `${path}.attacks.${j}`;
+      const [fresh, again] = [[], new Set()];
+      a.findings.forEach((f, n) => {
+        const key = JSON.stringify(f);
+        if (first.has(key)) return again.add(first.get(key));
+        first.set(key, at_);
+        fresh.push(n);
+      });
       return el("li", null,
         el("p", null, el("span", null, raw(`${at_}.name`), bearable(a, k)), " ", verdict(a.verdict, !worse(a.verdict, a.tolerated))),
-        a.findings.length > 0 && findings(`${at_}.findings`),
-        (a.findings.length > 0 || worse(a.verdict, a.tolerated)) && el("p", { class: "muted small" }, say("repeat"), space(), raw(`${at_}.reproduce`, { class: "name" })));
+        fresh.length > 0 && findings(`${at_}.findings`, fresh),
+        [...again].map((p) => el("p", { class: "again muted small" }, say("found_again", { name: raw(`${p}.name`, { class: "name" }) }))),
+        (fresh.length > 0 || worse(a.verdict, a.tolerated)) && el("p", { class: "muted small" }, say("repeat"), space(), raw(`${at_}.reproduce`, { class: "name" })));
     })));
   });
   const intro = say("attacks_intro", {
     attacks: many("n_attacks", facts.attacks.all, { n: num("facts.attacks.all", "count") }),
-    kinds: many("n_kinds", attacks.length, { n: el("span", { class: "n", "data-count": "attacks" }, plain(attacks.length)) }),
+    kinds: many("n_kinds", attacks.length, { n: count("attacks") }),
   });
+  const seen = (v) => v !== "unknown" || attacks.some((k) => k.attacks.some((a) => a.verdict === v));
   return section("attacks", "attacks_title", intro,
-    el("dl", { class: "meanings" }, ["unharmed", "recovered", "stuck", "damaged"].map((v) => el("div", null, el("dt", null, icon(VERDICT_ICONS[v]), say(`verdict_${v}`)), el("dd", null, say(`verdict_${v}_means`))))),
+    el("dl", { class: "meanings" }, Object.keys(VERDICT_ICONS).filter(seen).map((v) => el("div", null, el("dt", null, icon(VERDICT_ICONS[v]), say(`verdict_${v}`)), el("dd", null, say(`verdict_${v}_means`))))),
     el("div", { class: "card kinds" }, kinds));
 }
 
-const worse = (a, b) => ["unharmed", "recovered", "stuck", "damaged"].indexOf(a) > ["unharmed", "recovered", "stuck", "damaged"].indexOf(b);
+const worse = (a, b) => Object.keys(VERDICT_ICONS).indexOf(a) > Object.keys(VERDICT_ICONS).indexOf(b);
 
 // ---------------------------------------------------------------------------
 // Cost
@@ -844,12 +914,15 @@ function costSection() {
     el("span", { class: "bar-track" }, el("i", { style: { width: `${(100 * x.usd) / most}%` } })),
     el("span", { class: "value" }, num(`cost.items.${i}.usd`, "usd")),
     el("span", { class: "muted share" }, num(`cost.items.${i}.percent`, "percent")),
-    x.basis && el("span", { class: "muted small basis" }, raw(`cost.items.${i}.basis`)));
+    x.basis && el("span", { class: "muted small basis" }, raw(`cost.items.${i}.${lang === "zh" && x.basis_zh ? "basis_zh" : "basis"}`)));
+  /** Names the designators if the factory fits the others of the line. */
+  const mark = (l, path) => l.own.length > 0 && [" ", el("span", { class: "badge" },
+    l.own.length < l.refdes.length && [l.own.map((_, k) => [k ? ", " : "", raw(`${path}.own.${k}`)]), colon()], say("own_mark"))];
   const line = (l, i) => {
     const path = `cost.lines.${i}`;
     return { cells: [
       l.refdes.map((_, k) => [k ? ", " : "", raw(`${path}.refdes.${k}`)]),
-      [raw(`${path}.description`), l.text && [" ", el("strong", null, raw(`${path}.text`))], l.source.by_hand && [" ", el("span", { class: "badge" }, say("hand_mark"))]],
+      [raw(`${path}.description`), l.text && [" ", el("strong", null, raw(`${path}.text`))], mark(l, path)],
       [raw(`${path}.source.maker`), " ", raw(`${path}.source.mpn`, { class: "whole" })],
       l.source.lcsc ? raw(`${path}.source.lcsc`, { class: "whole" }) : "\u2013",
       num(`${path}.count`, "count"), num(`${path}.buy`, "count"),
@@ -876,34 +949,44 @@ function testSection() {
   const step = (s, i) => {
     const path = `test.steps.${i}`;
     const range = (how) => el("span", null, within(path, how));
+    const all = (key) => s[key].map((_, k) => [k ? enumeration() : "", quote(`${path}.${key}.${k}`)]);
     const parts = {
       measure_ohms: () => ({ from: netName(s.from), to: netName(s.to), range: range("ohms") }),
+      measure_farads: () => ({ net: netName(s.net), range: range("farads") }),
       power: () => ({ net: netName(s.net), volts: num(`${path}.volts`, "volts"), amps: num(`${path}.limit_amps`, "amps") }),
       measure_volts: () => ({ net: netName(s.net), range: range("volts") }),
       measure_supply_amps: () => ({ range: range("amps") }),
       flash: () => ({ image: raw(`${path}.image`, { class: "name" }) }),
-      expect: () => ({ text: quote(`${path}.text`), seconds: num(`${path}.within_seconds`, "seconds") }),
+      expect: () => ({ text: s.numbers?.length ? quoteRanges(`${path}.text`, `${path}.numbers`) : quote(`${path}.text`), seconds: num(`${path}.within_seconds`, "seconds") }),
       send: () => ({ text: quote(`${path}.text`) }),
-      operator: () => ({ prompt: raw(`${path}.prompt`) }),
-    }[s.do]();
-    return el("li", null, el("p", null, say(`step_${s.do}`, parts)),
+      operator: () => ({ prompt: raw(`${path}.${lang === "zh" && s.prompt_zh ? "prompt_zh" : "prompt"}`) }),
+    }[s.do];
+    return el("li", null,
+      el("p", null, parts ? say(`step_${s.do}`, parts()) : raw(`${path}.name`),
+        s.numbers?.length > 0 && [space(), say("step_numbers")], s.never?.length > 0 && [space(), say("step_never", { texts: all("never") })]),
       s.finds > 0 && el("p", { class: "muted small" }, many("step_finds", s.finds, { n: num(`${path}.finds`, "count") })));
   };
   const kind = (f, i) => el("li", null,
     el("span", { class: "label" }, say(`fault_${f.kind}`)),
     el("span", { class: "bar-track whole" }, el("i", { style: { width: `${f.percent}%` } })),
     el("span", { class: "value" }, share(`test.faults.${i}`)));
-  const missed = (m, i) => el("li", null, say(`fault_${m.kind}`), colon(), m.and
+  const missed = (m, i) => el("li", null, el("p", null, say(`fault_${m.kind}`), colon(), m.and
     ? say("missed_and", { a: raw(`test.missed.${i}.at`, { class: "name" }), b: raw(`test.missed.${i}.and`, { class: "name" }) })
-    : raw(`test.missed.${i}.at`, { class: "name" }));
-  const intro = test.contacts > 0 ? many("test_intro", test.contacts, { n: num("test.contacts", "count") }) : say("test_intro_none");
+    : raw(`test.missed.${i}.at`, { class: "name" })), m.why && el("p", { class: "muted small" }, raw(`test.missed.${i}.why`)));
+  const slips = (harmless) => test.missed.map((m, i) => !m.harmless === !harmless && missed(m, i)).filter(Boolean);
+  const [bad, idle] = [slips(false), slips(true)];
+  const intro = [
+    test.contacts > 0 ? many("test_intro", test.contacts, { n: num("test.contacts", "count") }) : say("test_intro_none"),
+    test.seconds > 0 && [space(), say("test_seconds", { time: num("test.seconds", "seconds", 2) })]];
   return section("test", "test_title", intro,
     card(el("ol", { class: "steps" }, test.steps.map(step))),
+    test.notes?.length > 0 && [el("h3", null, say("test_notes")), card(findings("test.notes"))],
     test.faults.length > 0 && [
       el("h3", null, say("found_title")), el("p", { class: "intro" }, say("found_intro")),
       card(el("ul", { class: "bars found" }, test.faults.map(kind)),
         el("h3", null, say("missed_title")),
-        test.missed.length ? missedList(test.missed.map(missed)) : el("p", { class: "muted" }, say("missed_none")))]);
+        bad.length ? missedList(bad) : el("p", { class: "muted" }, say(idle.length ? "missed_none_bad" : "missed_none")),
+        idle.length > 0 && fold("harmless", many("missed_harmless", idle.length, { n: live(plain(idle.length)) }), el("ul", { class: "missed" }, idle)))]);
 }
 
 function missedList(items) {

@@ -2,17 +2,15 @@
 //! return, and from cables that they or their fields drive. Upper estimates in
 //! closed form; docs/PHYSICS.md says how far to trust them.
 
+use crate::antenna::{DISTANCE_M, LIGHT, Plate, apart};
 use crate::returns::{Course, MU0, Returns};
 use crate::signal::{Signal, USUAL_OHMS, drivers_first, farads, signals, source_ohms};
 use nihilo_geom::Point;
 use nihilo_ir::{Design, EmissionReport, Layout, NetId, PartClass, PartId, PinKind, SimReport};
 use std::f64::consts::{PI, SQRT_2};
 
-/// Speed of light, m/s.
-const LIGHT: f64 = 299_792_458.0;
 /// Of empty space, ohms.
 const WAVE_OHMS: f64 = 376.73;
-const DISTANCE_M: f64 = 3.0;
 /// Effective permittivity around a track with laminate below and air above.
 const TRACK_PERMITTIVITY: f64 = 3.0;
 /// Losses in tracks and capacitors end every resonance, however strong the driver.
@@ -23,17 +21,29 @@ const LOWEST_HERTZ: f64 = 30e6;
 const HIGHEST_HERTZ: f64 = 1e9;
 /// Frequencies looked at, evenly spaced on a logarithmic scale.
 const STEPS: usize = 200;
-/// Every connector is taken to have a cable that hangs down to the floor.
-const CABLE_M: f64 = 1.0;
-/// How much a quarter of a wave above a floor concentrates what it radiates.
-const MONOPOLE_GAIN: f64 = 3.28;
-/// Euler's constant.
-const EULER: f64 = 0.5772;
 
 /// Every signal that switches, at the frequency where it comes closest to the
 /// limit or exceeds it most.
 pub fn emissions(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<EmissionReport> {
-    sources(d, l, &signals(d, runs)).iter().map(Source::report).collect()
+    let sources = sources(d, l, &signals(d, runs));
+    let Some(plate) = sources.first().map(Source::plate) else { return Vec::new() };
+    let hertz = |i: usize| LOWEST_HERTZ * (HIGHEST_HERTZ / LOWEST_HERTZ).powf(i as f64 / STEPS as f64);
+    let steps: Vec<Step> = (0..=STEPS).map(|i| Step::new(hertz(i), plate)).collect();
+    sources.iter().map(|s| s.report(&steps)).collect()
+}
+
+/// A frequency, and how many volts per metre cables make there of a volt between one
+/// of them and the board, and of a volt between two.
+struct Step {
+    hertz: f64,
+    hanging: f64,
+    apart: f64,
+}
+
+impl Step {
+    fn new(hertz: f64, plate: Plate) -> Step {
+        Step { hertz, hanging: plate.hanging(hertz, 0.0), apart: apart(hertz) }
+    }
 }
 
 fn sources(d: &Design, l: &Layout, signals: &[Signal]) -> Vec<Source> {
@@ -126,20 +136,22 @@ struct Wave {
 }
 
 impl Source {
-    fn report(&self) -> EmissionReport {
-        let hertz = |i: usize| LOWEST_HERTZ * (HIGHEST_HERTZ / LOWEST_HERTZ).powf(i as f64 / STEPS as f64);
-        let at = |i: usize| {
-            let f = hertz(i);
-            let dbuv_per_m = 20.0 * (self.field(f).max(1e-12) * 1e6).log10();
-            EmissionReport { net: self.signal.net, hertz: f, dbuv_per_m, limit_dbuv_per_m: limit(f) }
-        };
-        let over = |r: &EmissionReport| r.dbuv_per_m - r.limit_dbuv_per_m;
-        let all = (0..=STEPS).map(at);
-        all.reduce(|worst, r| if over(&r) > over(&worst) { r } else { worst }).expect("there are steps")
+    fn plate(&self) -> Plate {
+        Plate::new(self.board.0, self.board.1)
     }
 
-    /// Volts per metre.
-    fn field(&self, f: f64) -> f64 {
+    fn report(&self, steps: &[Step]) -> EmissionReport {
+        let at = |step: &Step| {
+            let dbuv_per_m = 20.0 * (self.field(step).max(1e-12) * 1e6).log10();
+            EmissionReport { net: self.signal.net, hertz: step.hertz, dbuv_per_m, limit_dbuv_per_m: limit(step.hertz) }
+        };
+        let over = |r: &EmissionReport| r.dbuv_per_m - r.limit_dbuv_per_m;
+        steps.iter().map(at).reduce(|worst, r| if over(&r) > over(&worst) { r } else { worst }).expect("there are steps")
+    }
+
+    /// Volts per metre. The phase between the parts is unknown, so they add as squares.
+    fn field(&self, step: &Step) -> f64 {
+        let f = step.hertz;
         let volts = self.line(self.signal.volts, f);
         // Loads take their share of the current for as long as a level lasts, pins
         // and tracks take theirs during the edges.
@@ -149,9 +161,11 @@ impl Source {
         let c = &self.course;
         // Currents along a track longer than a sixth of a wave are no longer in step.
         let area = c.area * (LIGHT / f / 6.0 / c.length.max(1e-6)).min(1.0);
+        let ohms = self.ohms.max(LEAST_OHMS);
         let cable = match self.leaves {
-            Some(wire) => self.driven(f, wire) * volts,
-            None => self.coupled(f, volts * wave.mean, volts * wave.drop + 2.0 * PI * f * self.henry() * load),
+            Some(Wire::Paired) => self.plate().paired(f, ohms) * volts,
+            Some(Wire::Alone) => self.plate().hanging(f, ohms) * volts,
+            None => self.coupled(step, volts * wave.mean, volts * wave.drop + 2.0 * PI * f * self.henry() * load),
         };
         loop_field(f, area, amps).hypot(cable)
     }
@@ -185,29 +199,9 @@ impl Source {
         size * s.edges.max(RECEIVER_HERTZ) / (SQRT_2 * PI * f) * (1.0 / (PI * f * s.ramp)).min(1.0) * weight(s.edges)
     }
 
-    /// Volts per metre for each volt of a signal that goes out into a cable.
-    fn driven(&self, f: f64, wire: Wire) -> f64 {
-        let ohms = self.ohms.max(LEAST_OHMS);
-        // Whatever the cable does, the driver delivers no more than U^2 / 4R.
-        let most = (30.0 * MONOPOLE_GAIN / (4.0 * ohms)).sqrt() / DISTANCE_M;
-        match wire {
-            // Two wires whose far end is open are in resonance at some length and pass
-            // on almost all of it.
-            Wire::Paired => most,
-            Wire::Alone => most.min(cable_field(f) / (ohms + resonant_ohms(f) / (self.half(f) * reach(f, CABLE_M)))),
-        }
-    }
-
-    /// How well the board serves as the other half of the antenna: CVEL-13-045.
-    fn half(&self, f: f64) -> f64 {
-        let (w, h, _) = self.board;
-        let slender = 2.0 * w.max(h) / w.min(h);
-        reach(f, (1.0 + slender) / slender * w.hypot(h))
-    }
-
     /// Volts per metre of the cables that a signal on the board drives through its
     /// fields, from its mean voltage and from what the way there and back loses.
-    fn coupled(&self, f: f64, mean: f64, drop: f64) -> f64 {
+    fn coupled(&self, step: &Step, mean: f64, drop: f64) -> f64 {
         let Some((single, pair)) = self.shares.filter(|_| self.course.length > 0.0) else { return 0.0 };
         let (c, (w, h, _)) = (&self.course, self.board);
         // The charge of the track faces the same amount on the board, which lifts the
@@ -216,9 +210,9 @@ impl Source {
         // The ground's part of what is lost lies between one side of the board and the
         // other.
         let magnetic = c.henry / self.henry() * drop;
-        let (board, cable) = (self.half(f), reach(f, CABLE_M));
-        let volts = board * electric + magnetic * (board * single).max(cable * pair);
-        volts * cable / resonant_ohms(f) * cable_field(f)
+        // Two cables that lead away from each other take the board's voltage alike,
+        // and what one of them radiates of it the other takes back.
+        (step.hanging * electric.hypot(magnetic * single)).max(step.apart * magnetic * pair)
     }
 
     /// Inductance of the way there and back. The track's part is that above a wide
@@ -229,31 +223,9 @@ impl Source {
     }
 }
 
-/// How well a conductor of this length serves as one half of an antenna: fully from
-/// a quarter of a wave on.
-fn reach(f: f64, metres: f64) -> f64 {
-    (2.0 * PI * (metres * f / LIGHT).min(0.25)).sin()
-}
-
 /// Field of a small loop above a floor that reflects.
 fn loop_field(f: f64, square_metres: f64, amps: f64) -> f64 {
     2.0 * WAVE_OHMS * PI * (f / LIGHT).powi(2) * square_metres * amps / DISTANCE_M
-}
-
-/// Volts per metre for each ampere of the largest current on a cable that ends on the
-/// floor. Up to half a wave: CVEL-13-045, equation 30. The lobes of long ones pass above
-/// an antenna that is never higher than four metres; what reaches it is no more than
-/// 60 I / r.
-fn cable_field(f: f64) -> f64 {
-    let waves = CABLE_M * f / LIGHT;
-    (120.0 / SQRT_2.sin() * (0.5 / waves).min(1.0)).max(60.0) / DISTANCE_M
-}
-
-/// Resistance that a cable above a floor has in resonance, at its largest current: that
-/// of a quarter of a wave, or of as many quarters as fit.
-fn resonant_ohms(f: f64) -> f64 {
-    let quarters = (4.0 * CABLE_M * f / LIGHT).max(1.0);
-    15.0 * (EULER + (2.0 * PI * quarters).ln())
 }
 
 /// How much less than the peak a quasi-peak receiver shows of pulses that come
@@ -278,7 +250,7 @@ fn limit(f: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::support::{design, lug, net, put, rectangle};
+    use crate::support::{decibels, design, lug, net, put, rectangle, spread};
     use nihilo_ir::{Layer, Pour, Track};
 
     fn close(a: f64, b: f64, share: f64) {
@@ -292,85 +264,6 @@ mod tests {
     fn loop_of_the_textbook() {
         close(loop_field(30e6, 1.0 * 1.27e-3, 19.95e-3), 200e-6, 0.005);
     }
-
-    /// Largest field of a standing wave of one ampere on an upright wire of a metre
-    /// whose lower end is `foot` metres above a floor, seen `distance` metres away at
-    /// the given heights: Hertz's dipoles, near field included, and their images. The
-    /// current is largest at the lower end, or anywhere: as many places are tried as
-    /// `peaks` says.
-    fn upright_wire(f: f64, (foot, peaks): (f64, usize), distance: f64, heights: impl Iterator<Item = f64>) -> f64 {
-        const PARTS: usize = 100;
-        let (k, step) = (2.0 * PI * f / LIGHT, CABLE_M / PARTS as f64);
-        // Upward field of a dipole of one ampere metre, as real and imaginary part.
-        let dipole = |up: f64| {
-            let r = distance.hypot(up);
-            let (cos, sin, x) = (up / r, distance / r, k * r);
-            let radial = (2.0 * cos / (x * x), -2.0 * cos / (x * x * x));
-            let across = (sin / (x * x), sin / x - sin / (x * x * x));
-            let (re, im) = (radial.0 * cos - across.0 * sin, radial.1 * cos - across.1 * sin);
-            let (s, c) = (-x).sin_cos();
-            let size = WAVE_OHMS * k * k / (4.0 * PI);
-            (size * (re * c - im * s), size * (re * s + im * c))
-        };
-        let mut most = 0.0f64;
-        for height in heights {
-            let fields: Vec<(f64, (f64, f64))> = (0..PARTS)
-                .map(|i| {
-                    let z = (i as f64 + 0.5) * step;
-                    let (a, b) = (dipole(height - foot - z), dipole(height + foot + z));
-                    (z, (a.0 + b.0, a.1 + b.1))
-                })
-                .collect();
-            for phase in (0..peaks).map(|i| i as f64 * PI / peaks as f64) {
-                let (mut re, mut im, mut peak) = (0.0, 0.0, 0.0f64);
-                for (z, field) in &fields {
-                    let amps = (k * z + phase).cos();
-                    (re, im, peak) = (re + amps * field.0 * step, im + amps * field.1 * step, peak.max(amps.abs()));
-                }
-                most = most.max(re.hypot(im) / peak);
-            }
-        }
-        most
-    }
-
-    /// C. R. Paul's cable: 7.96 uA in each of two wires, a metre long, make 100 uV/m
-    /// at 3 m and 30 MHz in free space, far field only. At 30 m the near field is
-    /// gone, and a floor far below does nothing.
-    #[test]
-    fn wire_of_the_textbook() {
-        let height = 1e4;
-        let field = upright_wire(30e6, (height, 18), 30.0, std::iter::once(height + 0.5));
-        close(field * 2.0 * 7.96e-6, 10e-6, 0.03);
-    }
-
-    /// The power that an upright wire of whole quarter waves sends into the half space
-    /// above a floor, by the integral of its far field.
-    #[test]
-    fn resistance_of_long_wires() {
-        for quarters in [1, 3, 5, 9, 13] {
-            const STEPS: usize = 100_000;
-            let angle = |i: usize| (i as f64 + 0.5) / STEPS as f64 * PI / 2.0;
-            let beam = |a: f64| (f64::from(quarters) * PI / 2.0 * a.cos()).cos().powi(2) / a.sin();
-            let exact = 60.0 * (0..STEPS).map(|i| beam(angle(i))).sum::<f64>() * PI / 2.0 / STEPS as f64;
-            close(resonant_ohms(f64::from(quarters) * LIGHT / 4.0), exact, 0.02);
-        }
-    }
-
-    /// What the estimate takes per ampere lies above the field of a wire that ends on
-    /// the floor, where its current is largest, with the antenna at 1 to 4 m as the
-    /// standards want it.
-    #[test]
-    fn cable_above_a_floor() {
-        for mhz in (30..=1000).step_by(10) {
-            let f = f64::from(mhz) * 1e6;
-            let exact = upright_wire(f, (0.0, 1), DISTANCE_M, (0..=20).map(|i| 1.0 + 0.15 * f64::from(i)));
-            let over = 20.0 * (cable_field(f) / exact).log10();
-            assert!((0.0..15.0).contains(&over), "{mhz} MHz: {over:.1} dB");
-        }
-    }
-
-    /// How much the estimate may lie below an exact solution, and above it, dB.
-    const HONEST: std::ops::Range<f64> = -6.0..20.0;
 
     /// A board of the given size with ground on its lower side, a track from a driver to
     /// a load on the upper one, and sockets for cables.
@@ -401,74 +294,28 @@ mod tests {
     /// from a volt at the pins.
     fn per_volt(s: &Source, mhz: f64) -> f64 {
         let f = mhz * 1e6;
-        s.field(f) / s.line(1.0, f) / (2.0 * PI * f * s.ohms * s.farads).hypot(1.0)
+        s.field(&Step::new(f, s.plate())) / s.line(1.0, f) / (2.0 * PI * f * s.ohms * s.farads).hypot(1.0)
     }
 
-    fn judge(what: &str, mhz: f64, estimate: f64, exact: f64) -> f64 {
-        let over = 20.0 * (estimate / exact).log10();
-        println!("{what}, {mhz} MHz: {estimate:.2} mV/m instead of {exact}, {over:+.1} dB");
-        assert!(HONEST.contains(&over), "{what}");
-        over
-    }
-
-    /// NEC2, a full-wave program for wires, tests/antenna.py: a volt behind 25 ohms that
-    /// leaves boards of 60 x 40, 100 x 60 and 150 x 100 mm on a single wire, and a volt
-    /// behind 25 and 100 ohms that leaves the first with a ground wire beside it and
-    /// nothing at the far end. MHz, and mV/m three metres away with the worst cable
-    /// of 0.6 to 1.4 m.
-    #[test]
-    fn cables_of_an_antenna_program() {
-        const FIELDS: [(f64, [f64; 5]); 12] = [
-            (40.0, [29.0, 81.0, 185.0, 107.0, 50.0]),
-            (50.0, [104.0, 157.0, 215.0, 125.0, 67.0]),
-            (65.0, [131.0, 191.0, 244.0, 159.0, 67.0]),
-            (80.0, [158.0, 215.0, 105.0, 159.0, 64.0]),
-            (130.0, [40.0, 119.0, 193.0, 159.0, 54.0]),
-            (170.0, [163.0, 191.0, 197.0, 129.0, 46.0]),
-            (230.0, [175.0, 191.0, 179.0, 135.0, 46.0]),
-            (300.0, [197.0, 160.0, 160.0, 139.0, 79.0]),
-            (400.0, [168.0, 150.0, 187.0, 121.0, 106.0]),
-            (550.0, [170.0, 184.0, 256.0, 111.0, 102.0]),
-            (700.0, [142.0, 235.0, 266.0, 130.0, 94.0]),
-            (1000.0, [179.0, 263.0, 223.0, 105.0, 94.0]),
-        ];
-        let cases = [
-            ((60.0, 40.0), 25.0, Wire::Alone),
-            ((100.0, 60.0), 25.0, Wire::Alone),
-            ((150.0, 100.0), 25.0, Wire::Alone),
-            ((60.0, 40.0), 25.0, Wire::Paired),
-            ((60.0, 40.0), 100.0, Wire::Paired),
-        ];
-        let mut s = board((60.0, 40.0), ((10.0, 20.0), (50.0, 20.0)), &[(0.0, 20.0)], &[rectangle(0.0, 0.0, 60.0, 40.0)]);
-        for (mhz, exact) in FIELDS {
-            for (((w, h), ohms, wire), exact) in cases.into_iter().zip(exact) {
-                (s.board, s.ohms) = ((w * 1e-3, h * 1e-3, 1.6e-3), ohms);
-                judge(&format!("{w} x {h} mm, {ohms} ohms, {wire:?}"), mhz, s.driven(mhz * 1e6, wire) * 1e3, exact);
-            }
-        }
-    }
-
-    /// The same program: random tracks above boards with one cable or with two that
-    /// lead away from each other, at frequencies at which the cables radiate best.
+    /// NEC2, a full-wave program for wires, tests/antenna.py: random tracks above boards
+    /// with one cable or with two that lead away from each other, at frequencies at
+    /// which the cables radiate best, and below 50 MHz, where slow signals are loudest.
     #[test]
     fn tracks_of_an_antenna_program() {
-        let mut over = Vec::new();
+        let (mut low, mut resonant) = (Vec::new(), Vec::new());
         for line in include_str!("../tests/support/antenna.txt").lines() {
             let v: Vec<f64> = line.split(' ').map(|w| w.parse().unwrap()).collect();
             let cables = [(v[7], v[8]), (v[9], v[10])];
             let cables = &cables[..if v[9] < 0.0 { 1 } else { 2 }];
             let mut s = board((v[0], v[1]), ((v[3], v[4]), (v[5], v[6])), cables, &[rectangle(0.0, 0.0, v[0], v[1])]);
             (s.ohms, s.farads) = (v[11], v[12] * 1e-12);
-            over.push(judge(line, v[2], per_volt(&s, v[2]) * 1e3, v[13]));
+            let over = decibels(line, per_volt(&s, v[2]) * 1e3, v[13]);
+            if v[2] < 50.0 { &mut low } else { &mut resonant }.push(over);
         }
-        let count = over.len() as f64;
-        let mean = over.iter().sum::<f64>() / count;
-        let spread = (over.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / count).sqrt();
-        println!("{count} tracks: {mean:+.1} dB on average, with a standard deviation of {spread:.1} dB");
-        assert!((4.0..8.0).contains(&mean) && spread < 5.0);
-        // More than this above the limit is called an error.
-        let beyond = over.iter().filter(|x| **x > crate::judge::EMISSION_ERROR_DB).count();
-        assert!(beyond as f64 <= 0.02 * count, "{beyond}");
+        let (mean, deviation) = spread("tracks in resonance", &resonant);
+        assert!((4.0..8.0).contains(&mean) && deviation < 5.0);
+        let (mean, deviation) = spread("tracks below 50 MHz", &low);
+        assert!((2.0..7.0).contains(&mean) && deviation < 4.0);
     }
 
     /// The same program: a track of 40 mm along the middle of a board of 60 x 40 mm, a
@@ -494,8 +341,8 @@ mod tests {
             s
         });
         for (mhz, with_slot, without) in FIELDS {
-            judge("slot", mhz, per_volt(&slot, mhz) * 1e3, with_slot);
-            judge("no slot", mhz, per_volt(&plain, mhz) * 1e3, without);
+            decibels(&format!("slot, {mhz} MHz"), per_volt(&slot, mhz) * 1e3, with_slot);
+            decibels(&format!("no slot, {mhz} MHz"), per_volt(&plain, mhz) * 1e3, without);
         }
     }
 

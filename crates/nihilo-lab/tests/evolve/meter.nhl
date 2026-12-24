@@ -1,0 +1,30 @@
+// A voltmeter whose firmware knows its divider: other resistors need another image.
+use world/bench-supply world/terminal mcu/ch32v003
+
+device Meter {
+    net V 5V
+    net GND ground
+    harness {
+        bench: BenchSupply
+        bench.P -- V
+        bench.N -- GND
+        term: Terminal(115200baud, volts: 5V)
+        term.GND -- GND
+    }
+    mcu: Ch32v003
+    mcu.VDD -- V
+    mcu.VSS -- GND
+    V -- top: Res(22k) -- mcu.adc(sense) -- bottom: Res(47k) -- GND
+    mcu.adc(sense) -- c: Cap(10nF) -- GND
+    mcu.uart(serial).tx -- term.RX
+    limits { quantity 100 }
+    evolve {
+        vary top in [22k, 100k]
+        vary bottom in [47k, 100k]
+        minimize current top
+    }
+}
+
+scenario on for 60ms {
+    expect term "V=5.0" by 50ms
+}

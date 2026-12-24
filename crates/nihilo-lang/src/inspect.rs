@@ -5,7 +5,7 @@ use crate::elab::{Elab, TypeDef};
 use crate::parser::{Arg, Node as Syntax, StmtKind, parse};
 use crate::partdef::{Param, ParamValue};
 use crate::project::Project;
-use nihilo_ir::{Diags, NetKind, PartDef, Sourcing, Unit, format_si};
+use nihilo_ir::{Diags, NetKind, PartDef, Sourcing, Span, Unit, format_si};
 use serde::Serialize;
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -48,6 +48,8 @@ pub struct ModuleInfo {
     pub ports: Vec<ModulePort>,
     /// Names and types of the parts inside.
     pub parts: Vec<(String, String)>,
+    /// What it asks of the layout, as the package writes it: `cin near ldo.VIN within 3mm`.
+    pub places: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -103,11 +105,18 @@ pub fn describe(project: &Project, path: &str) -> Result<PackageInfo, Diags> {
                     params: m.params.iter().map(param).collect(),
                     ports: Vec::new(),
                     parts: Vec::new(),
+                    places: Vec::new(),
                 };
                 for s in &m.block {
                     match &s.kind {
                         StmtKind::Node(n) if n.head.text == "brief" => module.brief = first_text(n),
                         StmtKind::Node(n) if n.head.text == "port" => module.ports.extend(port(n)),
+                        StmtKind::Node(n) if n.head.text == "layout" => {
+                            let source = package.text("package.nhl").unwrap_or_default();
+                            let places =
+                                n.block.iter().flatten().filter(|p| matches!(&p.kind, StmtKind::Node(p) if p.head.text == "place"));
+                            module.places.extend(places.map(|p| written(source, &p.span).trim_start_matches("place").trim().to_string()));
+                        }
                         StmtKind::Instance(i) => module.parts.push((i.name.text.clone(), i.ty.text.clone())),
                         StmtKind::Chain(elems) => module.parts.extend(elems.iter().filter_map(|e| match e {
                             crate::parser::Elem::Instance(i) => Some((i.name.text.clone(), i.ty.text.clone())),
@@ -131,6 +140,14 @@ pub fn brief(text: &str) -> String {
         _ => None,
     });
     found.unwrap_or_default()
+}
+
+/// What stands at a place that does not go over several lines.
+fn written(text: &str, at: &Span) -> String {
+    let line = text.trim_start_matches('\u{feff}').lines().nth(at.line as usize - 1).unwrap_or_default();
+    let from = at.col as usize - 1;
+    let to = if at.end_line == at.line { at.end_col as usize - 1 } else { usize::MAX };
+    line.chars().take(to).skip(from).collect()
 }
 
 fn first_text(n: &Syntax) -> String {

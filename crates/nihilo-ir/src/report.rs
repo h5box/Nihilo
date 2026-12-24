@@ -2,7 +2,7 @@
 //! agents read it as JSON. Part, pin and net references are indices into the
 //! [`Design`](crate::Design) the report was made from.
 
-use crate::{Action, Diag, Expectation, NetId, PartId, PinRef, Quantity, Severity, Sourcing, Span};
+use crate::{Action, Diag, Expectation, NetId, PartId, PinRef, Quantity, Range, Severity, Sourcing, Span};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -52,6 +52,10 @@ pub struct CheckResult {
 pub struct NodeReport {
     /// Text each terminal received, by part path.
     pub consoles: BTreeMap<String, String>,
+    /// When each line of that was complete. Without an end the last one counts from
+    /// its last letter on.
+    #[serde(default)]
+    pub lines: BTreeMap<String, Vec<f64>>,
     pub log: Vec<LogLine>,
     pub supply: SupplyUse,
     /// Per part, parallel to `Design::parts`.
@@ -95,6 +99,12 @@ pub struct PartStress {
     pub avg_watts: f64,
     /// Over 1 us.
     pub peak_watts: f64,
+    /// Averages over the worst second of a whole scenario: what the part has to bear, however
+    /// quiet the rest was. 0 where nobody looked second by second.
+    #[serde(default)]
+    pub second_amps: f64,
+    #[serde(default)]
+    pub second_watts: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -178,6 +188,43 @@ pub struct Wave {
     pub net: NetId,
     /// `(seconds, volts)`
     pub points: Vec<(f64, f64)>,
+    /// Where a long recording had to be thinned out much more.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pulses: Option<Pulses>,
+}
+
+/// Stretches of a wave of which little is left: for every step of time one pulse with
+/// the lowest, the highest and the mean voltage of the truth. They lie away from the
+/// beginning, from steps of the scenario, from faults and from verdicts.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Pulses {
+    /// Seconds a pulse stands for at most.
+    pub step: f64,
+    /// Number of the first point of every stretch and of the one behind its last.
+    pub stretches: Vec<(usize, usize)>,
+}
+
+impl Wave {
+    pub fn new(net: NetId, points: Vec<(f64, f64)>) -> Wave {
+        Wave { net, points, pulses: None }
+    }
+
+    fn stretches(&self) -> &[(usize, usize)] {
+        self.pulses.as_ref().map_or(&[], |p| &p.stretches)
+    }
+
+    /// What is as good as the truth: everything but the stretches of pulses. Each piece
+    /// comes with the number of its first point.
+    pub fn pieces(&self) -> impl Iterator<Item = (usize, &[(f64, f64)])> {
+        let from = std::iter::once(0).chain(self.stretches().iter().map(|s| s.1));
+        let to = self.stretches().iter().map(|s| s.0).chain([self.points.len()]);
+        from.zip(to).map(|(from, to)| (from, &self.points[from..to]))
+    }
+
+    /// First and last moment of every stretch of pulses.
+    pub fn gaps(&self) -> impl Iterator<Item = (f64, f64)> {
+        self.stretches().iter().map(|(from, to)| (self.points[*from].0, self.points[to - 1].0))
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -219,8 +266,13 @@ pub struct RailDrop {
     pub worst_volts: f64,
     /// The pin that sees it.
     pub at: PinRef,
-    /// Highest current per track width, A/mm.
+    /// Of the pins that state a least `operating` voltage the one that keeps least
+    /// above it, and the volts lost on the way there.
+    pub tightest: Option<(PinRef, f64)>,
+    /// Highest current per track width, A/mm, and all current of the net in the
+    /// scenario that brings it about.
     pub amps_per_mm: f64,
+    pub dense_amps: f64,
 }
 
 /// Edge quality of a digital net, measured in simulation, 30 % to 70 %.
@@ -237,8 +289,8 @@ pub struct EdgeReport {
     pub low_margin_volts: f64,
 }
 
-/// Rough far-field estimate from loop area and edge rate. An early warning, not
-/// a measurement.
+/// Rough estimate of the far field at 3 m from loop area and edge rate. An early
+/// warning, not a measurement.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct EmissionReport {
     pub net: NetId,
@@ -299,6 +351,9 @@ pub struct CostItem {
     pub usd: f64,
     /// How the number came about, and from which day it is.
     pub basis: String,
+    /// The same in Chinese.
+    #[serde(default)]
+    pub basis_zh: String,
 }
 
 /// A file of the production package.
@@ -322,6 +377,12 @@ pub struct TestPlan {
     pub probes: Vec<Probe>,
     pub serial: Option<SerialPort>,
     pub steps: Vec<TestStep>,
+    /// What one good board costs a person who reads the meters by eye.
+    #[serde(default)]
+    pub seconds: f64,
+    /// What this board does not let the jig do, and what that costs (`Q` codes).
+    #[serde(default)]
+    pub notes: Vec<Diag>,
 }
 
 /// Where the jig listens to and talks to the firmware, from `Power` on.
@@ -329,8 +390,8 @@ pub struct TestPlan {
 pub struct SerialPort {
     /// Net on which the board sends.
     pub tx: NetId,
-    /// Net on which the board receives.
-    pub rx: NetId,
+    /// Net on which the board receives, if a contact reaches it.
+    pub rx: Option<NetId>,
     pub baud: u32,
 }
 
@@ -339,7 +400,7 @@ pub struct SerialPort {
 pub struct Probe {
     pub name: String,
     pub net: NetId,
-    /// Position on the board, component-side coordinates.
+    /// Middle of the pad it touches, in the coordinates of the board.
     pub at_mm: (f64, f64),
     /// Touches the solder side.
     pub from_below: bool,
@@ -355,10 +416,18 @@ pub struct TestStep {
 #[serde(tag = "do", rename_all = "snake_case")]
 pub enum TestAction {
     /// Resistance between two nets of the unpowered board: `to` is held at 0 V,
-    /// `from` is fed from 0.2 V behind 1 kOhm, too little for any junction.
+    /// `from` is fed from 0.2 V behind 1 kOhm, too little for any junction. A
+    /// `max` of [`OPEN_OHMS`] lets everything above `min` pass.
     MeasureOhms {
         from: NetId,
         to: NetId,
+        min: f64,
+        max: f64,
+    },
+    /// Capacitance between a net of the unpowered board and ground, by the time
+    /// the net takes to charge from 0.2 V behind 1 kOhm.
+    MeasureFarads {
+        net: NetId,
         min: f64,
         max: f64,
     },
@@ -384,10 +453,17 @@ pub enum TestAction {
         image: String,
         sha256: String,
     },
-    /// Waits for text on the board's serial port.
+    /// Waits for text on the board's serial port, after what earlier steps have
+    /// read. Each `{}` in it stands for a number, which has to lie in the range of
+    /// the same place in `numbers`; without `numbers` the text is meant literally.
     Expect {
         text: String,
         within_seconds: f64,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        numbers: Vec<Range>,
+        /// Texts that fail the board if they have come up by then.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        never: Vec<String>,
     },
     Send {
         text: String,
@@ -396,11 +472,21 @@ pub enum TestAction {
     /// operator does and sees, times counted from the start of the step.
     Operator {
         prompt: String,
+        /// The same in Chinese.
+        #[serde(default)]
+        prompt_zh: String,
         acts: Vec<(f64, Action)>,
         sees: Vec<Expectation>,
+        /// Parts that have to be in their places, such as a connector that carries
+        /// nothing while the board is in the jig.
+        #[serde(default)]
+        fitted: Vec<PartId>,
         seconds: f64,
     },
 }
+
+/// What a meter calls open, in ohms.
+pub const OPEN_OHMS: f64 = 1e9;
 
 /// Mistakes of an assembly line, one at a time.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -429,6 +515,14 @@ pub enum Fault {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Coverage {
     pub faults: Vec<(Fault, Option<usize>)>,
+    /// For every fault what the failing step reads, or why the board passes.
+    #[serde(default)]
+    pub reasons: Vec<String>,
+    /// Numbers of the faults that leave a device as good as any: solder between two
+    /// free pins of chips, or at a pin that ends inside its package. Nothing at a
+    /// connector is among them, for whatever is plugged in may need it.
+    #[serde(default)]
+    pub harmless: Vec<usize>,
 }
 
 impl Coverage {
@@ -449,6 +543,8 @@ pub enum Verdict {
     Unharmed,
     /// Misbehaved during the attack and recovered by itself.
     Recovered,
+    /// Nobody could judge it: it could not be simulated, or no scenario would notice.
+    Unknown,
     /// Needs a person: power cycle, reflash.
     Stuck,
     /// Something was driven beyond what its datasheet says it survives.
@@ -459,10 +555,11 @@ pub enum Verdict {
 pub struct AttackResult {
     /// `esd +8kV on link.P2`
     pub name: String,
-    /// `reverse-polarity`, `esd`, `ripple`, `temperature`, `bus`, `power-loss`..
+    /// `supply`, `esd`, `miswire`, `bus`, `serial`, `power-loss`, `temperature`,
+    /// `operator`, `tolerance` or `stimulus`.
     pub category: String,
     pub verdict: Verdict,
-    /// Worst verdict this category may have without failing the run.
+    /// Worst verdict that this attack may have without failing the run.
     pub tolerated: Verdict,
     /// What broke and by how much.
     pub findings: Vec<Diag>,

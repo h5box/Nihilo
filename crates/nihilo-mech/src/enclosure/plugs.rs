@@ -1,6 +1,5 @@
 //! What goes through the side walls.
 
-use super::screws::foot;
 use super::{AIR_MM, Case};
 use crate::device::{self, Way, show, spot, tenth};
 use crate::print::WALL_MM;
@@ -44,6 +43,7 @@ impl Case<'_> {
                 ways.extend(self.checked(way));
             }
         }
+        self.check_neighbours(&ways);
         let through = |w: &Way| Notch { side: w.side, along: w.along, out: (w.mouth.min(0.0), f64::INFINITY), z: w.z };
         let mut notches: Vec<Notch> = ways.iter().map(through).collect();
         notches.extend(self.pockets());
@@ -58,6 +58,23 @@ impl Case<'_> {
         notches.iter().chain(&webs).for_each(|n| self.cut_wall(n));
     }
 
+    /// Two cables have to be plugged in at the same time: their openings include the
+    /// grips, so these must not share any room.
+    fn check_neighbours(&mut self, ways: &[Way]) {
+        for (k, b) in ways.iter().enumerate() {
+            let shared = |p: (f64, f64), q: (f64, f64)| p.1.min(q.1) - p.0.max(q.0);
+            let meets = |a: &&Way| a.part != b.part && a.side == b.side && shared(a.z, b.z) > 1e-9 && shared(a.along, b.along) > 1e-9;
+            for a in ways[..k].iter().filter(meets) {
+                let [first, second] = [a, b].map(|w| self.d.parts[w.part].path.clone());
+                let middle = |w: &Way| (w.along.0 + w.along.1) / 2.0;
+                let needed = (a.along.1 - a.along.0 + b.along.1 - b.along.0) / 2.0;
+                let by = tenth(needed - (middle(a) - middle(b)).abs());
+                let message = format!("the plugs of {first} and {second} do not fit side by side");
+                self.refuse(Some(b.part), message, format!("move {second} {by} mm away from {first} along the edge"));
+            }
+        }
+    }
+
     fn length_of(&self, side: Side) -> f64 {
         match side {
             Side::Left | Side::Right => self.d.board.height_mm,
@@ -65,7 +82,7 @@ impl Case<'_> {
         }
     }
 
-    fn patch(&self, side: Side, along: (f64, f64), out: (f64, f64)) -> Area {
+    pub(super) fn patch(&self, side: Side, along: (f64, f64), out: (f64, f64)) -> Area {
         device::patch(self.d, side, along, (out.0, out.1.min(self.spec.gap_mm + self.spec.wall_mm + 1.0)))
     }
 
@@ -107,9 +124,8 @@ impl Case<'_> {
         }
         let patch = [self.patch(w.side, w.along, (w.mouth.min(0.0), f64::INFINITY))];
         for h in self.d.board.holes.clone() {
-            let (wide, high) = foot(&h, s.wall_mm);
-            let deep = w.z.0 < self.base.z(self.base.inside - high);
-            let r = if deep { wide.max(h.keepout_mm / 2.0) } else { h.keepout_mm / 2.0 };
+            let post = h.keepout_mm / 2.0;
+            let r = if w.z.0 < self.well.top { self.well.radius.max(post) } else { post };
             if !exact::intersect(&patch, &[circle(spot(&h), r)]).is_empty() {
                 let (at, _) = device::local(self.d, w.side, spot(&h));
                 let middle = (w.along.0 + w.along.1) / 2.0;

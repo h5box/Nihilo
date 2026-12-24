@@ -29,8 +29,46 @@ pub fn short(d: &Design, r: &Results) -> String {
         }
     }
     let _ = writeln!(s, "test      finds {:.0} % of {} assembly mistakes", 100.0 * r.coverage.share(), r.coverage.faults.len());
-    let _ = writeln!(s, "cost      {:.2} USD per device at {} pieces, shipping and taxes not included", r.cost.total_usd, r.cost.quantity);
+    s + &size_and_cost(d, &r.cost, r.enclosure.is_some())
+}
+
+/// Outer size, where there is an enclosure, and price. `housed`: the enclosure could be
+/// made, so its price is in it.
+pub fn size_and_cost(d: &Design, c: &CostReport, housed: bool) -> String {
+    let mut s = String::new();
+    if let Some((x, y, z)) = d.outer_mm() {
+        let _ = write!(s, "outside   {x:.1} x {y:.1} x {z:.1} mm");
+        if let Some(p) = d.tallest() {
+            let _ = write!(s, ", no lower because of {}", d.parts[p].path);
+        }
+        for (p, deep) in d.windows_mm() {
+            let path = &d.parts[p].path;
+            let _ = match deep {
+                0.0.. => write!(s, "; {path} lies {deep:.1} mm deep in its window"),
+                _ => write!(s, "; {path} stands {:.1} mm out of its window", -deep),
+            };
+        }
+        s += &hidden_lights(d).unwrap_or_default();
+        s.push('\n');
+    }
+    let missing = if d.enclosure.is_some() && !housed { "its enclosure, " } else { "" };
+    let _ = writeln!(s, "cost      {:.2} USD per device at {} pieces, {missing}shipping and taxes not included", c.total_usd, c.quantity);
+    let items = std::iter::once(("parts", c.parts_usd)).chain(c.extras.iter().map(|x| (x.what.as_str(), x.usd)));
+    let worth_a_word = items.filter(|(_, usd)| *usd >= 0.01).map(|(what, usd)| format!("{what} {usd:.2}"));
+    let _ = writeln!(s, "          {}", worth_a_word.collect::<Vec<_>>().join(", "));
     s
+}
+
+/// Who looks from the side at a light at the bottom of a hole does not see it. About the
+/// lights that hide first.
+fn hidden_lights(d: &Design) -> Option<String> {
+    let lights: Vec<(PartId, f64, f64)> = d.lights_mm().into_iter().filter(|l| l.1 > 0.0).collect();
+    let steep = |l: &(PartId, f64, f64)| (l.2 / 2.0 / l.1).atan().to_degrees();
+    let (part, deep, hole) = *lights.iter().min_by(|a, b| steep(a).total_cmp(&steep(b)))?;
+    let degrees = steep(&(part, deep, hole));
+    let alike = lights.iter().filter(|l| steep(l) < degrees + 0.5).count() - 1;
+    let who = if alike > 0 { format!("{} and {alike} more lie", d.parts[part].path) } else { format!("{} lies", d.parts[part].path) };
+    Some(format!("; {who} {deep:.1} mm deep in a hole of {hole} mm: out of sight from {degrees:.0} degrees aside"))
 }
 
 /// The document in the package. `remarks` are the warnings of all stages: nothing
@@ -55,7 +93,9 @@ fn scenarios(r: &Results, s: &mut String) {
     s.push_str("| scenario | expected | seen |\n|---|---|---|\n");
     for run in &r.runs {
         for c in &run.checks {
-            let _ = writeln!(s, "| {} | `{}` | {} |", run.scenario, c.text, c.measured);
+            // A bar in a text that the terminal shows would begin another cell.
+            let [text, seen] = [&c.text, &c.measured].map(|t| t.replace('|', "\\|"));
+            let _ = writeln!(s, "| {} | `{text}` | {seen} |", run.scenario);
         }
     }
     let supply = r.runs.iter().flat_map(|r| &r.nodes).map(|n| n.supply);
@@ -171,10 +211,17 @@ fn test(d: &Design, r: &Results, s: &mut String) {
         r.plan.probes.len(),
         r.coverage.faults.len()
     );
-    let missed: Vec<String> = r.coverage.faults.iter().filter(|(_, step)| step.is_none()).map(|(f, _)| fault(d, f)).collect();
-    if !missed.is_empty() {
+    let missed = r.coverage.faults.iter().enumerate().filter(|(_, (_, step))| step.is_none());
+    let (idle, passes): (Vec<_>, Vec<_>) = missed.partition(|(i, _)| r.coverage.harmless.contains(i));
+    if !passes.is_empty() {
         s.push_str("\nA board with one of these passes:\n\n");
-        s.extend(missed.iter().map(|m| format!("- {m}\n")));
+    }
+    for (i, (f, _)) in passes {
+        let why = r.coverage.reasons.get(i).filter(|why| !why.is_empty()).map_or(String::new(), |why| format!(": {why}"));
+        let _ = writeln!(s, "- {}{why}", fault(d, f));
+    }
+    if !idle.is_empty() {
+        let _ = writeln!(s, "\n{} more would pass, too, without harm: nothing that works is connected there.", idle.len());
     }
 }
 
@@ -203,6 +250,8 @@ mod tests {
             at: Some(2.5),
             span: None,
         };
+        let bar =
+            CheckResult { text: "term \"T | RH\"".into(), measured: "after 1.2s".into(), node: 0, passed: true, at: Some(1.2), span: None };
         let node = NodeReport {
             supply: SupplyUse { avg_amps: 0.0213, peak_amps: 0.18, joules: 0.27 },
             firmware: Some(FirmwareUse { flash_bytes: 9123, flash_total: 16384, ram_bytes: 811, ram_total: 2048, ..Default::default() }),
@@ -214,7 +263,7 @@ mod tests {
             passed: true,
             seconds: 2.5,
             host_seconds: 0.4,
-            checks: vec![check],
+            checks: vec![check, bar],
             nodes: vec![node],
         };
         let heat = |path: &str, watts, junction_c| PartHeat { part: part(path), watts, board_c: 55.0, junction_c, limit_c: Some(125.0) };
@@ -245,7 +294,15 @@ mod tests {
                     parts: vec![heat("mcu", 0.03, 60.1), heat("usb.ldo", 0.043, 68.9)],
                     imbalance: 0.0,
                 }),
-                rails: vec![RailDrop { net: v3, amps: 0.09, worst_volts: 0.0021, at: pin, amps_per_mm: 0.31 }],
+                rails: vec![RailDrop {
+                    net: v3,
+                    amps: 0.09,
+                    worst_volts: 0.0021,
+                    at: pin,
+                    tightest: Some((pin, 0.0021)),
+                    amps_per_mm: 0.31,
+                    dense_amps: 0.09,
+                }],
                 edges: vec![EdgeReport {
                     net: sda,
                     rise_seconds: 210e-9,
@@ -259,16 +316,53 @@ mod tests {
             cost: CostReport {
                 quantity: 100,
                 parts_usd: 4.1,
-                extras: vec![CostItem { what: "bare board".into(), usd: 0.5, basis: "price list of 2026-12-23".into() }],
+                extras: vec![CostItem {
+                    what: "bare board".into(),
+                    usd: 0.5,
+                    basis: "price list of 2026-12-23".into(),
+                    basis_zh: String::new(),
+                }],
                 total_usd: 4.6,
                 as_of: Some("2026-12-23".into()),
                 ..CostReport::default()
             },
             attacks: RedteamReport { attacks: vec![attack], seconds: 5.0, host_seconds: 1.0 },
             plan: TestPlan::default(),
-            coverage: Coverage { faults: vec![(Fault::Missing { part: part("mcu") }, Some(1)), (Fault::Open { pin }, None)] },
+            coverage: Coverage {
+                faults: vec![
+                    (Fault::Missing { part: part("mcu") }, Some(1)),
+                    (Fault::Open { pin }, None),
+                    (Fault::Bridge { a: pin, b: PinRef { pin: 1, ..pin } }, None),
+                ],
+                reasons: vec!["no text".into(), "every step reads the same".into(), "nothing is connected there".into()],
+                harmless: vec![2],
+            },
             jig: Vec::new(),
         }
+    }
+
+    #[test]
+    fn lights_in_deep_holes() {
+        let seen = |lamps: usize, below: &str| {
+            let mut p = Project::detached();
+            let row = |i| format!("d{i}: Ws2812b\nd{i}.VDD -- V\nd{i}.VSS -- GND\n");
+            let source = format!(
+                "use led/ws2812b\nuse sounder/mlt8530\ndevice X {{\nnet V 5V\nnet GND ground\nV -- bz: Mlt8530 -- GND\n{}
+                 board {{ size 60mm x 40mm; {below} }}\nenclosure {{ }}\n}}",
+                (1..=lamps).map(row).collect::<String>()
+            );
+            p.overlay.insert(p.manifest.device.hardware.clone(), source);
+            let c = compile(&p);
+            let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+            hidden_lights(&d)
+        };
+        // Sounder 3.3 mm, 0.8 mm of air and 2 mm of lid, and the light 1.62 mm above the board.
+        assert_eq!(seen(0, ""), None);
+        assert_eq!(seen(1, "").unwrap(), "; d1 lies 4.5 mm deep in a hole of 5 mm: out of sight from 29 degrees aside");
+        assert_eq!(seen(8, "").unwrap(), "; d1 and 7 more lie 4.5 mm deep in a hole of 5 mm: out of sight from 29 degrees aside");
+        // Without the sounder they are the tallest.
+        assert_eq!(seen(1, "place bz bottom").unwrap(), "; d1 lies 2.8 mm deep in a hole of 5 mm: out of sight from 42 degrees aside");
+        assert_eq!(seen(1, "place d1 bottom"), None);
     }
 
     #[test]
@@ -283,22 +377,34 @@ mod tests {
         }
         for line in [
             "| boot | `volts V3V3 3.2V..3.4V from 400ms` | 3.297V..3.303V |",
+            "| boot | `term \"T \\| RH\"` | after 1.2s |",
             "| esd | 1 | recovered | recovered |",
             "Steady state with 50 C around the device: 54 C air inside, 58 C at the hottest spot of the board.",
             "| usb.ldo | 43mW | 55 C | 69 C | 125 C |",
             "| V3V3 | 90mA | 2.1mV | mcu.PD4 | 310mA per mm |",
             "| BUS_SDA | 210ns | 12ns | 300ns | 900mV | 700mV |",
             "| **total** | **4.60** | without shipping, customs and taxes |",
-            "- mcu.PD4 is not soldered",
+            "- mcu.PD4 is not soldered: every step reads the same\n",
+            "\n1 more would pass, too, without harm: nothing that works is connected there.\n",
             "- S006: sw.A left the guaranteed level 2 times in `boot` without switching",
         ] {
             assert!(text.contains(line), "{line}\n{text}");
         }
-        assert!(short(&d, &r).contains("heat      usb.ldo at 69 C inside, with 50 C around the device"));
+        assert!(!text.contains("solder between"), "what does no harm is only counted: {text}");
+        for line in [
+            "heat      usb.ldo at 69 C inside, with 50 C around the device",
+            "cost      4.60 USD per device at 100 pieces, its enclosure, shipping and taxes not included\n",
+            "\n          parts 4.10, bare board 0.50\n",
+            "outside   ",
+            " mm, no lower because of ",
+            "; oled lies ",
+        ] {
+            assert!(short(&d, &r).contains(line), "{line}");
+        }
         // Tables have as many cells in every row as in the head.
         let mut width = None;
         for line in text.lines() {
-            let cells = line.starts_with('|').then(|| line.matches('|').count());
+            let cells = line.starts_with('|').then(|| line.replace("\\|", "").matches('|').count());
             assert!(width.is_none() || cells.is_none() || width == cells, "{line}");
             width = cells;
         }

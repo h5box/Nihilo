@@ -1,6 +1,6 @@
 //! The constant tables behind `nh_design`, see `rt/circuit_tables.h`.
 
-use super::plan::{Guard, Load, MeterKind, Plan, TieKind, WatchKind, has_cell};
+use super::plan::{Guard, Load, MeterKind, Plan, STATES, TieKind, WatchKind, has_cell};
 use super::solver::{body, card_size};
 use crate::number::values;
 use nihilo_ir::{ElementKind, NetKind, PinKind, Threshold};
@@ -19,6 +19,7 @@ const LEAST_OHMS: f64 = 1e-3;
 /// The whole generated file.
 pub fn source(plan: &Plan) -> String {
     let mut out = String::from("/* Tables and solvers of one circuit, made by Nihilo. */\n#include \"circuit_tables.h\"\n\n");
+    let _ = writeln!(out, "_Static_assert(NH_STATES == {STATES}, \"circuit.c counts on other tables\");\n");
     let solvers = solvers(plan, &mut out);
     let mut t = Tables { plan, out, first: First::of(plan) };
     t.elements();
@@ -169,13 +170,13 @@ impl Tables<'_, '_> {
 
     fn meters(&mut self) {
         let p = self.plan;
-        let parts = p.design.parts.len();
         let mut rows = Vec::new();
         for m in &p.meters {
             let (kind, part) = match m.kind {
                 MeterKind::Through(part) => ("THROUGH", part),
                 MeterKind::Amps(part) => ("AMPS", part),
                 MeterKind::Heat(part) => ("HEAT", part),
+                MeterKind::Steep(element) => ("STEEP", p.elements[element].part),
                 MeterKind::Stage(pin) => ("STAGE", p.pins[pin].r.part),
                 MeterKind::Source => ("SOURCE", 0),
                 MeterKind::Power => ("POWER", 0),
@@ -183,7 +184,7 @@ impl Tables<'_, '_> {
                 MeterKind::Draw(_) => ("DRAW", 0),
             };
             let shared = self.is_shared(m.kind);
-            let gauge = number(gauge(parts, m.kind));
+            let gauge = number(gauge(p, m.kind));
             rows.push(format!("{{NH_{kind}, {shared}, {part}, {gauge}, {}}}", number(m.cluster)));
         }
         self.table("nh_meter_def", "meters", &rows);
@@ -193,17 +194,16 @@ impl Tables<'_, '_> {
     /// supply always does.
     fn is_shared(&self, kind: MeterKind) -> bool {
         let p = self.plan;
-        let of = |kind| gauge(p.design.parts.len(), kind);
+        let of = |kind| gauge(p, kind);
         kind == MeterKind::Source || of(kind).is_some() && p.meters.iter().filter(|m| of(m.kind) == of(kind)).count() > 1
     }
 
     fn gauges(&mut self) {
         let p = self.plan;
-        let parts = p.design.parts.len();
         let (mut rows, mut list) = (Vec::new(), Vec::new());
         for g in 0..gauge_count(p) {
             let first = list.len();
-            list.extend((0..p.meters.len()).filter(|m| gauge(parts, p.meters[*m].kind) == Some(g)).map(|m| m as i64));
+            list.extend((0..p.meters.len()).filter(|m| gauge(p, p.meters[*m].kind) == Some(g)).map(|m| m as i64));
             rows.push(format!("{{{first}, {}}}", list.len() - first));
         }
         self.table("nh_gauge_def", "gauges", &rows);
@@ -437,13 +437,14 @@ impl Tables<'_, '_> {
     fn clusters(&mut self, solvers: &[String]) {
         let p = self.plan;
         let (mut rows, mut pins, mut shared) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut modal, mut terms) = (0, 0);
         for (k, c) in p.clusters.iter().enumerate() {
             let (first, first_shared) = (pins.len(), shared.len());
             pins.extend(c.pins.iter().map(|i| *i as i64));
             shared.extend(c.meters.clone().filter(|m| self.is_shared(p.meters[*m].kind)).map(|m| m as i64));
             let count = |fits: fn(MeterKind) -> bool| p.meters[c.meters.clone()].iter().filter(|m| fits(m.kind)).count();
             rows.push(format!(
-                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}}}",
+                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}}}",
                 solvers[k],
                 c.at,
                 c.nodes.len(),
@@ -457,6 +458,8 @@ impl Tables<'_, '_> {
                 c.meters.start,
                 c.meters.len(),
                 count(|kind| matches!(kind, MeterKind::Through(_))),
+                count(MeterKind::is_current),
+                count(MeterKind::is_gentle),
                 count(MeterKind::is_summed),
                 shared.len() - first_shared,
                 c.ties.start,
@@ -465,8 +468,11 @@ impl Tables<'_, '_> {
                 c.watches.len(),
                 c.pins.len(),
                 c.pins.iter().filter(|i| p.pins[**i].guard != Guard::None).count(),
-                c.simple
+                c.simple,
+                c.states
             ));
+            modal += (c.states > 0) as usize;
+            terms += c.terms();
         }
         self.table("nh_cluster_def", "clusters", &rows);
         self.numbers("cluster_pins", &pins);
@@ -494,6 +500,8 @@ impl Tables<'_, '_> {
             ("taps", p.taps.len()),
             ("params", p.numbers.param_count()),
             ("regulators", self.first.regulators),
+            ("modals", p.clusters.iter().filter(|c| c.states > 0).count()),
+            ("terms", p.clusters.iter().map(|c| c.terms()).sum()),
         ];
         let tables = [
             ("cluster", "clusters"),
@@ -533,8 +541,10 @@ impl Tables<'_, '_> {
 }
 
 /// Number of the quantity whose peak a meter is part of.
-fn gauge(parts: usize, kind: MeterKind) -> Option<usize> {
+fn gauge(plan: &Plan, kind: MeterKind) -> Option<usize> {
+    let parts = plan.design.parts.len();
     match kind {
+        MeterKind::Steep(element) => plan.elements[element].measured.then_some(2 * plan.elements[element].part),
         MeterKind::Through(part) | MeterKind::Amps(part) => Some(2 * part),
         MeterKind::Heat(part) => Some(2 * part + 1),
         MeterKind::Source => Some(2 * parts),

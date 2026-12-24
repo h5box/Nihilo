@@ -62,6 +62,13 @@ impl<'a> Facts<'a> {
         }
     }
 
+    /// Whether firmware could take this pin for a voltage rather than for a level: it is
+    /// free to, and the pin leads to a converter.
+    pub fn may_measure(&self, r: PinRef) -> bool {
+        let mut maps = self.d.def(r.part).functions.iter().filter(|f| f.interface == Interface::Adc).flat_map(|f| &f.maps);
+        self.role(r) == Role::Free && maps.any(|m| m.pins.contains(&r.pin))
+    }
+
     /// `(pin, definition, role)` of every digital pin on a net.
     pub fn digital(&self, net: NetId) -> impl Iterator<Item = (PinRef, &'a PinDef, Role)> + '_ {
         self.d.pins_on(net).filter(|(_, p)| p.kind.is_digital()).map(|(r, p)| (r, p, self.role(r)))

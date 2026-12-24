@@ -5,6 +5,7 @@ use super::scene::Show;
 use nihilo_geom::copper;
 use nihilo_ir::*;
 use serde_json::{Value, json};
+use std::cmp::Reverse;
 use std::path::Path;
 
 // ---------------------------------------------------------------------------
@@ -119,6 +120,7 @@ fn verdict(v: Verdict) -> &'static str {
     match v {
         Verdict::Unharmed => "unharmed",
         Verdict::Recovered => "recovered by itself",
+        Verdict::Unknown => "not judged",
         Verdict::Stuck => "needed help",
         Verdict::Damaged => "damaged",
     }
@@ -192,7 +194,7 @@ pub fn tables(s: &Show) -> Value {
         "steps": s.plan.as_ref().unwrap().steps.iter().map(|x| step(d, &x.action)).collect::<Vec<_>>(),
         "faults": faults(s.coverage.as_ref().unwrap()),
         "missed": missed(d, s.coverage.as_ref().unwrap()),
-        "gaps": gaps(d),
+        "gaps": gaps(s),
     })
 }
 
@@ -289,15 +291,33 @@ fn bearable(r: &RedteamReport) -> Vec<String> {
     all
 }
 
-fn findings(r: &RedteamReport) -> Vec<String> {
-    let word = |s: Severity| match s {
+/// Each finding in full where a kind of attack shows it first, and after that
+/// only where that was.
+fn findings(r: &RedteamReport) -> (Vec<String>, Vec<String>) {
+    // A kind begins with what went worst.
+    let mut all: Vec<&AttackResult> = r.attacks.iter().collect();
+    all.sort_by_key(|a| (a.verdict <= a.tolerated, Reverse(a.verdict)));
+    let (mut told, mut again) = (Vec::new(), Vec::new());
+    for (i, a) in all.iter().enumerate() {
+        for f in &a.findings {
+            match all[..i].iter().find(|b| b.category == a.category && b.findings.contains(f)) {
+                Some(first) => again.push(format!("The same was found at {}.", first.name)),
+                None => told.push(said(f)),
+            }
+        }
+    }
+    told.sort();
+    again.sort();
+    (told, again)
+}
+
+fn said(f: &Diag) -> String {
+    let word = match f.severity {
         Severity::Error => "Error",
         Severity::Warning => "Warning",
         Severity::Note => "Note",
     };
-    let mut all: Vec<String> = r.attacks.iter().flat_map(|a| &a.findings).map(|f| format!("{}: {}", word(f.severity), f.message)).collect();
-    all.sort();
-    all
+    format!("{word}: {}", f.message)
 }
 
 fn bars(c: &CostReport) -> Vec<Value> {
@@ -307,15 +327,21 @@ fn bars(c: &CostReport) -> Vec<Value> {
         "set-up and stencil" => "setting up the machines",
         "feeders" => "loading the parts into the machine",
         "surface joints" => "soldering by machine",
-        "joints by hand" => "soldering by hand",
+        "joints by hand" => "soldering by hand at the factory",
         "printed plastic" => "plastic for the enclosure",
         other => other,
     };
     let mut all: Vec<(&str, f64, &str)> = c.extras.iter().map(|x| (plain(x.what.as_str()), x.usd, x.basis.as_str())).collect();
     all.push(("parts", c.parts_usd, ""));
     all.sort_by(|a, b| b.1.total_cmp(&a.1));
-    all.into_iter().map(|(what, each, basis)| json!([what, usd(each), percent(each, c.total_usd), basis])).collect()
+    // The day most prices are of stands below them, once.
+    let basis = |text: &str| text.replace("; prices of 2026-12-23", "");
+    all.into_iter().map(|(what, each, text)| json!([what, usd(each), percent(each, c.total_usd), basis(text)])).collect()
 }
+
+/// What the factory leaves to whoever orders: the transistor of which nobody knows
+/// how it lies, the display and its pins.
+const OWN: [&str; 3] = ["Q1", "U3", "U3-1"];
 
 fn bom(c: &CostReport) -> Vec<Value> {
     let mut lines: Vec<&BomLine> = c.lines.iter().collect();
@@ -325,8 +351,12 @@ fn bom(c: &CostReport) -> Vec<Value> {
         if let Some(v) = l.value {
             what = format!("{what} {v}");
         }
-        if l.source.by_hand {
-            what += " by hand";
+        // Equal parts share a line even if the factory fits only some of them.
+        let own: Vec<&str> = l.refdes.iter().map(String::as_str).filter(|r| OWN.contains(r)).collect();
+        match own.len() {
+            0 => {}
+            n if n == l.refdes.len() => what += " solder it yourself",
+            _ => what += &format!(" {}: solder it yourself", own.join(", ")),
         }
         json!([
             l.refdes.join(", "),
@@ -348,6 +378,9 @@ fn step(d: &Design, a: &TestAction) -> String {
         TestAction::MeasureOhms { from, to, min, max } => {
             format!("Without power: measure the resistance from {} to {}. It must be {}.", net(from), net(to), between(*min, *max, "Ω"))
         }
+        TestAction::MeasureFarads { net: n, min, max } => {
+            format!("Without power: measure the capacitance from {} to ground. It must be {}.", net(n), between(*min, *max, "F"))
+        }
         TestAction::Power { net: n, volts, limit_amps } => {
             format!("Switch on {} at {}, limited to {}.", si(*volts, "V"), net(n), si(*limit_amps, "A"))
         }
@@ -356,7 +389,7 @@ fn step(d: &Design, a: &TestAction) -> String {
         }
         TestAction::MeasureSupplyAmps { min, max } => format!("Measure the supply current. It must be {}.", between(*min, *max, "A")),
         TestAction::Flash { image, .. } => format!("Write the program {image} into the device."),
-        TestAction::Expect { text, within_seconds } => {
+        TestAction::Expect { text, within_seconds, .. } => {
             format!("Wait until the device says “{text}”, for {} at most.", si(*within_seconds, "s"))
         }
         TestAction::Send { text } => format!("Send “{text}” to the device."),
@@ -396,27 +429,35 @@ fn missed(d: &Design, c: &Coverage) -> Vec<String> {
     c.faults.iter().filter(|f| f.1.is_none()).map(|f| row(&f.0)).collect()
 }
 
-fn gaps(d: &Design) -> Vec<&'static str> {
+/// Titles, and how many of what the sentence below speaks of.
+fn gaps(s: &Show) -> Vec<(&'static str, String)> {
+    let d = &s.design;
+    let placed = d.real_parts().filter(|(id, p)| d.def(*id).class != PartClass::TestPoint && !OWN.contains(&p.refdes.as_str()));
     // The slots of the socket are 0.6 mm wide, where pages of the factory disagree.
-    let narrow = d.real_parts().flat_map(|(id, _)| &d.footprint(id).pads).any(|p| p.drill.is_some_and(|(w, h)| w != h && w.min(h) == 0.6));
-    let by_hand = d.real_parts().any(|(_, p)| p.source.by_hand);
+    let slots =
+        d.real_parts().flat_map(|(id, _)| &d.footprint(id).pads).filter(|p| p.drill.is_some_and(|(w, h)| w != h && w.min(h) == 0.6));
+    let missed = s.coverage.as_ref().unwrap().faults.iter().filter(|f| f.1.is_none()).count();
+    let counted = |title, n: usize| (n > 0).then(|| (title, if n == 1 { "one".to_string() } else { n.to_string() }));
+    let always = |title| Some((title, String::new()));
     [
-        ("Situations nobody described", true),
-        ("Real parts", true),
-        ("How the machine turns the parts", true),
-        ("Narrow slots", narrow),
-        ("Work by hand", by_hand),
-        ("Mistakes the factory test misses", true),
-        ("Real temperatures", true),
-        ("Radio emissions", true),
-        ("Sparks into ground contacts", true),
-        ("How the enclosure fits", true),
-        ("Years of use", true),
-        ("Permission to sell it", true),
-        ("Prices", true),
+        always("Nothing has been built yet"),
+        counted("Situations nobody described", s.runs.len()),
+        always("Real parts"),
+        counted("How the machine turns the parts", placed.count()),
+        counted("Narrow slots", slots.count()),
+        counted("What you solder yourself", OWN.len()),
+        counted("Mistakes the factory test misses", missed),
+        always("Other mistakes in assembly"),
+        always("Real temperatures"),
+        always("Radio emissions"),
+        always("Sparks beside the contacts"),
+        always("How the enclosure fits"),
+        always("Wear and accidents"),
+        always("Permission to sell it"),
+        always("Prices"),
     ]
     .into_iter()
-    .filter_map(|(text, there)| there.then_some(text))
+    .flatten()
     .collect()
 }
 

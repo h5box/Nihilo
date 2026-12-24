@@ -10,6 +10,18 @@ part Jack {
     body 10mm x 10mm x 5mm leads 3mm
 }
 
+part Socket {
+    class connector
+    pin 1 VBUS passive
+    pin 2 GND ground
+    pin 3 CC1 passive
+    pin 4 CC2 passive
+    port usb USB { vbus VBUS; gnd GND; cc1 CC1; cc2 CC2 }
+    source { mpn "SOCKET"; price 0.1USD }
+    footprint "socket" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm; edge bottom 3mm }
+    body 8mm x 6mm x 3mm
+}
+
 part Reg33 {
     class regulator
     pin 1 IN power-in operating 2.5V..6V absolute -0.3V..6.5V
@@ -19,6 +31,19 @@ part Reg33 {
     rating { theta-ja 180C/W; junction -40C..125C; ambient -40C..85C }
     source { mpn "REG33"; price 0.1USD }
     footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+    body 1mm x 1mm x 1mm
+}
+
+part Fuse {
+    class fuse
+    param hold current 100mA
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor wire A B ohms 100mohm }
+    rating { amps 100mA }
+    source { mpn "FUSE"; price 0.05USD }
+    footprint "fuse" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
 }
 
 part Gate {
@@ -31,7 +56,25 @@ part Gate {
     pin 5 NC no-connect
     source { mpn "GATE"; price 0.05USD }
     footprint "gate" { dual 6 pitch 1mm span 4mm pad 1mm x 0.5mm }
+    body 3mm x 2mm x 1mm
     pin 6 EN input cell io required
+}
+
+// Content with 3.3 V as it is written, and not with what a regulator makes of it.
+part Fussy {
+    class logic
+    pin 1 VCC power-in operating 3.3V..3.6V absolute -0.3V..4V
+    pin 2 GND ground
+    source { mpn "FUSSY"; price 0.05USD }
+    footprint "fussy" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm }
+}
+
+part Frail {
+    class logic
+    pin 1 VCC power-in operating 3V..3.32V absolute -0.3V..3.32V
+    pin 2 GND ground
+    source { mpn "FRAIL"; price 0.05USD }
+    footprint "fussy" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm }
 }
 
 part Glow {
@@ -43,6 +86,46 @@ part Glow {
     rating { amps 20mA }
     source { mpn "GLOW"; price 0.01USD }
     footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
+part Clamp {
+    class diode
+    pin 1 K passive
+    pin 2 A passive
+    through K A
+    model { diode d A K is 1e-11A n 1.4 rs 0.06ohm bv 6.7V }
+    source { mpn "CLAMP"; price 0.1USD }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
+part Key {
+    class switch
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { switch s A B ron 0.1ohm roff 50Mohm }
+    source { mpn "KEY"; price 0.1USD }
+    footprint "key" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
+part Low {
+    class transistor
+    pin 1 G passive
+    pin 2 S passive
+    pin 3 D passive
+    model { nmos m D G S vto 1.4V kp 140 }
+    source { mpn "LOW"; price 0.1USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+}
+
+part High {
+    class transistor
+    pin 1 G passive
+    pin 2 S passive
+    pin 3 D passive
+    model { pmos m D G S vto 1.2V kp 37 }
+    source { mpn "HIGH"; price 0.1USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
 }
 
 part Meter {

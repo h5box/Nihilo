@@ -65,11 +65,13 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
             }
         };
         above("voltage", s.peak_volts, p.params.get("volts").map(|q| q.value).filter(|_| r.volts.is_none()).or(r.volts), Unit::Volt);
-        above("average current", s.avg_amps, r.amps, Unit::Ampere);
+        // A part has got hot within a second.
+        let watts = s.avg_watts.max(s.second_watts);
+        above("average current", s.avg_amps.max(s.second_amps), r.amps, Unit::Ampere);
         above("peak current", s.peak_amps, r.peak_amps, Unit::Ampere);
-        above("heat", s.avg_watts, r.watts, Unit::Watt);
+        above("heat", watts, r.watts, Unit::Watt);
         if let (Some(theta), Some(junction)) = (r.theta_ja, r.junction_c) {
-            let hot = d.limits.ambient_c.max + s.avg_watts * theta;
+            let hot = d.limits.ambient_c.max + watts * theta;
             above("chip temperature on the hottest day", hot, Some(junction.max), Unit::Celsius);
         }
     }
@@ -83,7 +85,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     let mut worst: BTreeMap<(String, &str), (&SimReport, Overload)> = BTreeMap::new();
     for r in runs {
         for c in r.checks.iter().filter(|c| !c.passed) {
-            out.push(missed(r, c));
+            out.push(missed(d, r, c));
         }
         for (i, n) in r.nodes.iter().enumerate() {
             faults(d, r, i, n, &mut out);
@@ -112,15 +114,42 @@ fn place(r: &SimReport, node: usize) -> String {
     if r.nodes.len() > 1 { format!("`{}`, node {node}", r.scenario) } else { format!("`{}`", r.scenario) }
 }
 
-fn missed(r: &SimReport, c: &CheckResult) -> Diag {
-    let text = format!("{}: expected {}; seen: {}", place(r, c.node), c.text, c.measured);
-    let watch = match r.fidelity {
-        Fidelity::Fast => format!("`nihilo sim {} --wave NET` shows what a net does", r.scenario),
-        Fidelity::Exact => format!("`nihilo sim {} --exact --wave NET` shows what a net does", r.scenario),
+/// A line may be as long as the run.
+fn ending(line: &str) -> String {
+    match line.char_indices().rev().nth(99) {
+        Some((start, _)) if start > 0 => format!("..{}", line[start..].escape_debug()),
+        _ => line.escape_debug().to_string(),
+    }
+}
+
+fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
+    let wanted = c.text.strip_prefix("expect ").unwrap_or(&c.text);
+    let text = format!("{}: expected {wanted}; seen: {}", place(r, c.node), c.measured);
+    let sim = format!("nihilo sim {}{}", r.scenario, if r.fidelity == Fidelity::Exact { " --exact" } else { "" });
+    let checks = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
+    let help = match checks.filter(|e| e.text == c.text).map(|e| &e.check).next() {
+        Some(Expectation::Received { part, .. } | Expectation::NotReceived { part, .. }) => {
+            let path = &d.parts[*part].path;
+            let said = r.nodes.get(c.node).and_then(|n| n.consoles.get(path)).map_or("", String::as_str);
+            match said.lines().rfind(|l| !l.trim().is_empty()) {
+                Some(line) => format!("the last that `{path}` received is `{}`; `{sim}` shows what came before", ending(line.trim())),
+                None => format!("`{path}` received nothing at all"),
+            }
+        }
+        Some(
+            Expectation::Lit { part, .. }
+            | Expectation::LitThroughout { part, .. }
+            | Expectation::Color { part, .. }
+            | Expectation::ColorThroughout { part, .. },
+        ) => format!("`{sim} --frames` shows what `{}` looks like whenever it changes", d.parts[*part].path),
+        Some(Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. }) => {
+            format!("`{sim} --wave {}` shows what it does, and when", d.nets[*net].name)
+        }
+        _ => format!("`{sim} --wave NET` shows what a net does"),
     };
     Diag::error("S001", text)
         .at_opt(c.span.as_ref())
-        .help(watch)
+        .help(help)
         .data(serde_json::json!({ "scenario": r.scenario, "node": c.node, "at": c.at }))
 }
 
@@ -245,6 +274,42 @@ mod tests {
     fn quiet_runs_have_no_findings() {
         let d = sample();
         assert_eq!(codes(&d, &[quiet(&d, "boot", 1), quiet(&d, "relay", 3)]), [""; 0]);
+    }
+
+    /// What was there instead, or how to see it.
+    #[test]
+    fn what_to_look_at() {
+        let mut p = nihilo_lang::Project::detached();
+        let wanted = ["term \"T=\" by 1s", "term never \"T\"", "color rgb \"#ff0000\"", "volts V 1V..2V"];
+        let expects: String = wanted.iter().map(|e| format!("expect {e}\n")).collect();
+        let source = format!(
+            "use led/ws2812b\nuse world/terminal\ndevice X {{\nnet V 5V\nnet GND ground\nrgb: Ws2812b\nrgb.VDD -- V\nrgb.VSS -- GND
+             harness {{ term: Terminal }}\n}}\nscenario s for 2s {{\n{expects}}}\n"
+        );
+        p.overlay.insert(p.manifest.device.hardware.clone(), source);
+        let c = nihilo_lang::compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let mut r = quiet(&d, "s", 1);
+        let missed = |e: &Expect| {
+            let text = e.text.clone();
+            CheckResult { text, node: 0, passed: false, measured: "nothing".into(), at: None, span: None }
+        };
+        r.checks = d.scenarios[0].expects.iter().map(missed).collect();
+        let told = |r: &SimReport| findings(&d, std::slice::from_ref(r)).0.into_iter().map(|x| (x.message, x.help.unwrap())).collect();
+        let all: Vec<(String, String)> = told(&r);
+        assert_eq!(all[0], ("`s`: expected term \"T=\" by 1s; seen: nothing".to_string(), "`term` received nothing at all".to_string()));
+        r.nodes[0].consoles.insert("term".into(), "boot\r\n\tH=4\u{1}\r\n\r\n".into());
+        r.fidelity = Fidelity::Exact;
+        let helps: Vec<String> = told(&r).into_iter().map(|(_, help): (String, String)| help).collect();
+        let line = "the last that `term` received is `H=4\\u{1}`; `nihilo sim s --exact` shows what came before";
+        let light = "`nihilo sim s --exact --frames` shows what `rgb` looks like whenever it changes";
+        assert_eq!(helps, [line, line, light, "`nihilo sim s --exact --wave V` shows what it does, and when"]);
+    }
+
+    #[test]
+    fn ends_of_lines() {
+        assert_eq!(ending(&"é".repeat(100)), "é".repeat(100));
+        assert_eq!(ending(&format!("x{}", "é".repeat(100))), format!("..{}", "é".repeat(100)));
     }
 
     #[test]

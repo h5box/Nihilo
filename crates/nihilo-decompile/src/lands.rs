@@ -1,23 +1,28 @@
 //! Pads: copper that the solder mask leaves open, with the holes in it.
 
 use crate::excellon::Hole;
-use crate::geometry::{distance, to_ring};
+use crate::geometry::{along, distance, to_ring};
 use crate::gerber::{Form, Image, Label};
 use crate::layers::{Layers, SIDES};
 use crate::locate::Locator;
 use crate::nets::Nets;
-use nihilo_geom::{Grid, Point, Rect, Shape, area, bounds, intersect, union};
+use nihilo_geom::{Grid, Point, Rect, Shape, area, bounds, grow, intersect, union};
 use nihilo_ir::{Layer, PadShape, Polygon};
 
 /// Part of a flash that has to be free of solder mask to be a pad. Some pads are
 /// larger than their opening.
 const OPEN: f64 = 0.4;
-/// The same for an area drawn as a region, which is more often a pour.
+/// The same for an area drawn as a region, which is more often a pour, and for a ring
+/// with other pads in it.
 const OPEN_REGION: f64 = 0.85;
 /// Copper beyond this is a pour, not a pad.
 const LARGEST_PAD_MM: f64 = 30.0;
 /// Without a solder mask, plated holes up to this size are taken for vias.
 const LARGEST_VIA_MM: f64 = 0.5;
+/// Holes that are wider are for screws, unless copper goes around them.
+pub const SCREW_MM: f64 = 1.5;
+/// How far a hole may be from the middle of its ring.
+const CENTRED_MM: f64 = 0.03;
 
 /// A place where something can be soldered.
 #[derive(Clone, Debug)]
@@ -53,14 +58,18 @@ pub struct Lands {
     pub vias: Vec<usize>,
 }
 
-pub fn find(layers: &Layers, holes: &[Hole], nets: &Nets) -> Lands {
-    let sides = SIDES.map(|s| side(layers, s, holes));
+/// `copper` is the area of both layers.
+pub fn find(layers: &Layers, copper: &[Vec<Polygon>; 2], holes: &[Hole], nets: &Nets) -> Lands {
+    let middles = Middles::new(holes);
+    let sides = SIDES.map(|s| side(layers, s, &copper[s as usize], holes, &middles));
     let mut out = Lands::default();
     // Pads of surface parts come first: a hole inside of one is a via.
     let mut on_side = [flat(&sides[0], holes), flat(&sides[1], holes)];
     for (i, h) in holes.iter().enumerate() {
         let found = [ring_of(&sides[0], h), ring_of(&sides[1], h)];
-        if h.plated == Some(false) || h.plated.is_none() && found.iter().all(Option::is_none) {
+        // Tracks may meet in a hole that has no ring.
+        let joins = || h.diameter <= SCREW_MM && !nets.of_hole(h).is_empty();
+        if h.plated == Some(false) || h.plated.is_none() && found.iter().all(Option::is_none) && !joins() {
             continue;
         }
         if is_via(h, &sides, &found, &on_side) {
@@ -98,7 +107,7 @@ pub fn find(layers: &Layers, holes: &[Hole], nets: &Nets) -> Lands {
 }
 
 /// Copper objects that may be pads, on one side.
-struct Side {
+struct Side<'a> {
     layer: Layer,
     objects: Vec<Object>,
     grid: Grid,
@@ -106,7 +115,7 @@ struct Side {
     mask: Option<Locator>,
     openings: Vec<Polygon>,
     paste: Option<Locator>,
-    copper: Vec<Polygon>,
+    copper: &'a [Polygon],
 }
 
 struct Object {
@@ -115,44 +124,156 @@ struct Object {
     flash: bool,
     label: Label,
     open: f64,
+    /// It goes around a hole.
+    ring: bool,
 }
 
-fn side(layers: &Layers, s: Layer, holes: &[Hole]) -> Side {
+impl Object {
+    fn new(area: Vec<Polygon>, flash: bool, label: Label, open: f64) -> Object {
+        Object { area, flash, label, open, ring: false }
+    }
+
+    /// Whether it is the ring of a hole in it, and not a large pad with a via.
+    fn goes_around(&self, h: &Hole) -> bool {
+        let own = bounds(&self.area).map_or(0.0, |r| (r.max.0 - r.min.0).min(r.max.1 - r.min.1));
+        centred_on(&self.area, h) || own < h.diameter + 1.5
+    }
+}
+
+/// Where holes have their middle.
+struct Middles {
+    at: Vec<Point>,
+    grid: Grid,
+}
+
+impl Middles {
+    fn new(holes: &[Hole]) -> Middles {
+        let at: Vec<Point> = holes.iter().map(middle).collect();
+        let mut grid = Grid::new(2.0);
+        for p in &at {
+            grid.insert(Rect { min: *p, max: *p });
+        }
+        Middles { at, grid }
+    }
+
+    /// Whether one is in the middle of `r`.
+    fn on(&self, r: &Rect) -> bool {
+        let p = ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0);
+        self.grid.near(&Rect { min: p, max: p }.grown(CENTRED_MM)).iter().any(|i| distance(self.at[*i], p) < CENTRED_MM)
+    }
+}
+
+fn side<'a>(layers: &Layers, s: Layer, copper: &'a [Polygon], holes: &[Hole], middles: &Middles) -> Side<'a> {
     let i = s as usize;
     let image: &Image = &layers.copper[i];
     let openings = layers.mask[i].as_ref().map(Image::area);
     let mask = openings.as_ref().map(|m| Locator::new(m));
     let paste = layers.paste[i].as_ref().filter(|p| !p.objects.is_empty()).map(|p| Locator::new(&p.area()));
-    let mut side = Side {
-        layer: s,
-        objects: Vec::new(),
-        grid: Grid::new(2.0),
-        mask,
-        openings: openings.unwrap_or_default(),
-        paste,
-        copper: Vec::new(),
-    };
+    let mut side =
+        Side { layer: s, objects: Vec::new(), grid: Grid::new(2.0), mask, openings: openings.unwrap_or_default(), paste, copper };
     for o in image.objects.iter().filter(|o| o.dark) {
         let flash = match &o.form {
             Form::Flash(_) | Form::Region(_) => true,
             Form::Stroke(e, _) => e.from == e.to && e.arc.is_none(),
         };
-        let small = |r: &Rect| (r.max.0 - r.min.0).max(r.max.1 - r.min.1) <= LARGEST_PAD_MM;
-        let Some(r) = bounds(&o.area).filter(small) else { continue };
+        let Some(r) = bounds(&o.area).filter(is_small) else { continue };
         let open = side.mask.as_ref().map_or(f64::from(u8::from(matches!(o.form, Form::Flash(_)))), |m| exposed(&o.area, m));
-        if open < OPEN && !flash || open < OPEN_REGION && matches!(o.form, Form::Region(_)) && !around_a_hole(&o.area, holes) {
+        let enough = match o.form {
+            Form::Flash(_) => true,
+            Form::Region(_) => open >= OPEN_REGION,
+            Form::Stroke(..) => open >= OPEN || flash,
+        };
+        // Programs without apertures for it draw the ring of a hole as a region, or as
+        // a short line. A line that the mask covers is a track.
+        let ring = || (side.mask.is_none() || matches!(o.form, Form::Region(_))) && middles.on(&r);
+        if !enough && !ring() {
             continue;
         }
         side.grid.insert(r);
-        side.objects.push(Object { area: o.area.clone(), flash, label: image.label(o).clone(), open });
+        side.objects.push(Object::new(o.area.clone(), flash, image.label(o).clone(), open));
     }
-    side.copper = image.area();
+    for area in painted(&side, holes) {
+        side.grid.insert(bounds(&area).expect("a pad has points"));
+        side.objects.push(Object::new(area, true, Label::default(), 1.0));
+    }
+    for h in holes {
+        if let Some(o) = ring_of(&side, h).map(|i| &mut side.objects[i]) {
+            let flat = |f: &str| ["SMDPad", "BGAPad", "HeatsinkPad"].iter().any(|p| f.starts_with(p));
+            o.ring |= !o.label.function.as_deref().is_some_and(flat) && o.goes_around(h);
+        }
+    }
     side
 }
 
-/// Programs without apertures for it draw the ring of a hole as a region.
-fn around_a_hole(area: &[Polygon], holes: &[Hole]) -> bool {
-    holes.iter().any(|h| centred_on(area, h))
+/// Open rings of holes that a point is in.
+fn rings_at<'a>(side: &'a Side, p: Point) -> impl Iterator<Item = &'a Object> {
+    let near = side.grid.near(&Rect { min: p, max: p }).into_iter().map(|i| &side.objects[i]);
+    near.filter(move |o| o.ring && o.open >= OPEN_REGION && nihilo_geom::contains(&o.area, p))
+}
+
+/// Pads around holes that are filled with many lines: what the mask shows of the
+/// copper around them.
+fn painted(side: &Side, holes: &[Hole]) -> Vec<Vec<Polygon>> {
+    let Some(mask) = &side.mask else { return Vec::new() };
+    let ringless = holes.iter().filter(|h| h.plated != Some(false) && ring_of(side, h).is_none());
+    let open: Vec<(&Hole, usize)> = ringless.filter_map(|h| Some((h, mask.find(middle(h))?))).collect();
+    let mut openings: Vec<usize> = open.iter().map(|(_, o)| *o).collect();
+    openings.sort_unstable();
+    openings.dedup();
+    let shown = shown(side, openings.into_iter().map(|i| &side.openings[i]));
+    let around = |h: &Hole| shown.iter().find(|p| nihilo_geom::contains(&[p.outer.clone().into()], middle(h)));
+    open.iter().filter_map(|(h, _)| Some(vec![around(h)?.clone()]).filter(|pad| surrounds(pad, h))).collect()
+}
+
+/// The copper in some openings of the mask. All at once, as a pour may reach into many
+/// of them.
+fn shown<'a>(side: &Side, openings: impl Iterator<Item = &'a Polygon>) -> Vec<Polygon> {
+    let openings: Vec<Polygon> = openings.filter(|o| bounds(std::slice::from_ref(*o)).is_some_and(|r| is_small(&r))).cloned().collect();
+    if openings.is_empty() {
+        return Vec::new();
+    }
+    let opening = Locator::new(&openings);
+    let mut pieces: Vec<Vec<Polygon>> = vec![Vec::new(); openings.len()];
+    for p in intersect(side.copper, &openings) {
+        if let Some(i) = inside(&p.outer).and_then(|at| opening.find(at)) {
+            pieces[i].push(p);
+        }
+    }
+    let single = |(mut pieces, opening): (Vec<Polygon>, &Polygon)| {
+        if let [one] = pieces.as_mut_slice() {
+            without_tracks(one, opening);
+        }
+        pieces
+    };
+    pieces.into_iter().zip(&openings).flat_map(single).collect()
+}
+
+/// An opening also shows how the tracks of its pad begin. The edge of the pad itself is
+/// as far from that of the opening everywhere.
+fn without_tracks(piece: &mut Polygon, opening: &Polygon) {
+    const STEP_MM: f64 = 0.05;
+    // Lines side by side leave a wavy edge.
+    const SAME_MM: f64 = 0.03;
+    let gap = |p: &Point| to_ring(*p, &opening.outer);
+    let (cut, mut own): (Vec<f64>, Vec<f64>) = along(&piece.outer, STEP_MM).iter().map(gap).partition(|d| *d < 0.005);
+    own.sort_by(f64::total_cmp);
+    // Few points are on the sides of tracks, which are nearer.
+    let Some(by) = own.get(own.len() / 5).copied().filter(|_| !cut.is_empty()) else { return };
+    if own.iter().filter(|d| (**d - by).abs() < SAME_MM).count() * 4 < 3 * own.len() {
+        return;
+    }
+    let pad = intersect(std::slice::from_ref(piece), &grow(std::slice::from_ref(opening), -by));
+    if let [one] = pad.as_slice() {
+        *piece = one.clone();
+    }
+}
+
+fn is_small(r: &Rect) -> bool {
+    (r.max.0 - r.min.0).max(r.max.1 - r.min.1) <= LARGEST_PAD_MM
+}
+
+fn middle(h: &Hole) -> Point {
+    ((h.from.0 + h.to.0) / 2.0, (h.from.1 + h.to.1) / 2.0)
 }
 
 /// Share of an area that the mask leaves open, by samples.
@@ -171,21 +292,21 @@ fn exposed(area: &[Polygon], mask: &Locator) -> f64 {
 }
 
 /// The copper around a hole that belongs to it: the smallest that is centred on it,
-/// else the smallest that holds it.
+/// else the smallest that holds it. A line, which some draw a long pad with, has to be
+/// centred.
 fn ring_of(side: &Side, h: &Hole) -> Option<usize> {
-    let p = ((h.from.0 + h.to.0) / 2.0, (h.from.1 + h.to.1) / 2.0);
+    let p = middle(h);
     let near = side.grid.near(&Rect { min: p, max: p });
     let holds = |i: &usize| {
-        let o = &side.objects[*i];
-        o.flash && surrounds(&o.area, h) && o.area.iter().any(|a| nihilo_geom::contains(&[a.outer.clone().into()], p))
+        let a = &side.objects[*i].area;
+        surrounds(a, h) && a.iter().any(|a| nihilo_geom::contains(&[a.outer.clone().into()], p))
     };
-    let centred = |i: &usize| {
-        bounds(&side.objects[*i].area).is_some_and(|r| distance(((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0), p) < 0.03)
-    };
-    let size = |i: &usize| area(&side.objects[*i].area);
     let holders: Vec<usize> = near.into_iter().filter(holds).collect();
-    let smallest = |of: Vec<usize>| of.into_iter().min_by(|a, b| size(a).total_cmp(&size(b)));
-    smallest(holders.iter().copied().filter(centred).collect()).or_else(|| smallest(holders))
+    let flash = |i: &usize| side.objects[*i].flash;
+    let centred = |i: &usize| centred_on(&side.objects[*i].area, h);
+    let size = |i: &usize| area(&side.objects[*i].area);
+    let smallest = |of: &dyn Fn(&usize) -> bool| holders.iter().copied().filter(|i| of(i)).min_by(|a, b| size(a).total_cmp(&size(b)));
+    smallest(&|i| flash(i) && centred(i)).or_else(|| smallest(&flash)).or_else(|| smallest(&centred))
 }
 
 /// Whether an area is wide enough to go all the way around a hole. A small pad with a
@@ -208,31 +329,29 @@ fn is_via(h: &Hole, sides: &[Side; 2], found: &[Option<usize>; 2], flat: &[Vec<L
     if flat.iter().flatten().any(inside) {
         return true;
     }
+    // Around the hole for a screw, in its pad.
+    if sides.iter().any(|s| rings_at(s, middle(h)).any(|o| !o.goes_around(h))) {
+        return true;
+    }
     if sides.iter().all(|s| s.mask.is_none()) {
         return h.from == h.to && h.diameter <= LARGEST_VIA_MM;
     }
-    !objects().any(|o| o.open >= OPEN)
+    // Solder reaches a lead from all around. A ring that only reaches into the opening of
+    // the pad beside it is that of a via.
+    let rim = Shape::stroke(h.from, h.to, h.diameter).polygon(0.02);
+    let open = |s: &Side| s.mask.as_ref().is_none_or(|m| rim.iter().all(|p| m.find(*p).is_some()));
+    !found.iter().zip(sides).any(|(f, s)| f.is_some_and(|f| s.objects[f].open >= OPEN) && open(s))
 }
 
 /// Pads without holes.
 fn flat(side: &Side, holes: &[Hole]) -> Vec<Land> {
+    // A slot may have a flash at each end, inside of its pad.
+    let in_ring = |o: &Object| {
+        let middle = o.area.first().map(|p| centroid(&p.outer));
+        side.mask.is_some() && middle.is_some_and(|p| rings_at(side, p).any(|r| area(&r.area) > area(&o.area)))
+    };
     // Rings around holes are dealt with there.
-    let mut around = vec![false; side.objects.len()];
-    for h in holes {
-        if let Some(i) = ring_of(side, h) {
-            let o = &side.objects[i];
-            let own = bounds(&o.area).map_or(0.0, |r| (r.max.0 - r.min.0).min(r.max.1 - r.min.1));
-            // A via in a large pad does not make a ring of it.
-            let centred = centred_on(&o.area, h);
-            let says_flat = o
-                .label
-                .function
-                .as_deref()
-                .is_some_and(|f| f.starts_with("SMDPad") || f.starts_with("BGAPad") || f.starts_with("HeatsinkPad"));
-            around[i] |= !says_flat && (centred || own < h.diameter + 1.5);
-        }
-    }
-    let open = |i: &usize| side.objects[*i].open >= OPEN && !around[*i];
+    let open = |i: &usize| Some(&side.objects[*i]).is_some_and(|o| o.open >= OPEN && !o.ring && !in_ring(o));
     let mut lands: Vec<Land> = Vec::new();
     let candidates: Vec<usize> = (0..side.objects.len()).filter(open).collect();
     // Some programs put a pad together from several pieces, one in the middle of
@@ -277,8 +396,7 @@ fn one_pad(area: &[Polygon], label: &Label, o: &Object) -> bool {
 }
 
 fn centred_on(area: &[Polygon], h: &Hole) -> bool {
-    let middle = ((h.from.0 + h.to.0) / 2.0, (h.from.1 + h.to.1) / 2.0);
-    bounds(area).is_some_and(|r| distance(((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0), middle) < 0.03)
+    bounds(area).is_some_and(|r| distance(((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0), middle(h)) < CENTRED_MM)
 }
 
 /// Openings of the mask that show copper which is no pad by itself: windows in a
@@ -288,28 +406,19 @@ fn bare_openings(side: &Side, pads: &[Land], holes: &[Hole]) -> Vec<Land> {
     for p in pads {
         grid.insert(Rect::around(p.ring.iter().copied()).expect("a ring has points"));
     }
-    let mut out = Vec::new();
-    for opening in &side.openings {
-        let Some(r) = Rect::around(opening.outer.iter().copied()) else { continue };
-        if (r.max.0 - r.min.0).max(r.max.1 - r.min.1) > LARGEST_PAD_MM {
-            continue;
-        }
-        let own = std::slice::from_ref(opening);
-        let used = grid.near(&r).iter().any(|i| {
-            nihilo_geom::contains(own, pads[*i].at) || nihilo_geom::contains(&[pads[*i].ring.clone().into()], centroid(&opening.outer))
-        });
-        if used || holes.iter().any(|h| nihilo_geom::contains(own, h.from)) {
-            continue;
-        }
-        let near: Vec<Polygon> =
-            side.copper.iter().filter(|p| Rect::around(p.outer.iter().copied()).is_some_and(|b| b.touches(&r))).cloned().collect();
-        for piece in intersect(&near, own) {
-            if area(std::slice::from_ref(&piece)) > 0.1 {
-                out.extend(land(&[piece], side.layer, None, Label::default()));
-            }
-        }
+    let mut free: Vec<bool> = vec![true; side.openings.len()];
+    for i in holes.iter().filter_map(|h| side.mask.as_ref()?.find(h.from)) {
+        free[i] = false;
     }
-    out
+    let bare = side.openings.iter().zip(free).filter(|(opening, free)| {
+        let own = std::slice::from_ref(*opening);
+        let holds = |i: &usize| {
+            nihilo_geom::contains(own, pads[*i].at) || nihilo_geom::contains(&[pads[*i].ring.clone().into()], centroid(&opening.outer))
+        };
+        *free && bounds(own).is_some_and(|r| !grid.near(&r).iter().any(holds))
+    });
+    let pieces = shown(side, bare.map(|(opening, _)| opening)).into_iter().filter(|p| area(std::slice::from_ref(p)) > 0.1);
+    pieces.filter_map(|p| land(&[p], side.layer, None, Label::default())).collect()
 }
 
 fn land(area: &[Polygon], layer: Layer, hole: Option<usize>, label: Label) -> Option<Land> {
@@ -438,13 +547,16 @@ mod tests {
     use super::*;
     use crate::gerber;
 
+    fn at(x: f64, y: f64) -> String {
+        format!("X{:.0}Y{:.0}", x * 1e6, y * 1e6)
+    }
+
     /// Flashes of rectangles and discs (no height) as a layer.
     fn layer(flashes: &[(Point, f64, Option<f64>)]) -> Image {
         let mut text = String::from("%FSLAX46Y46*%\n%MOMM*%\n");
-        for (i, (at, w, h)) in flashes.iter().enumerate() {
+        for (i, (p, w, h)) in flashes.iter().enumerate() {
             let shape = h.map_or(format!("C,{w}"), |h| format!("R,{w}X{h}"));
-            let at = format!("X{:.0}Y{:.0}", at.0 * 1e6, at.1 * 1e6);
-            text += &format!("%ADD{n}{shape}*%\nD{n}*\n{at}D03*\n", n = 10 + i);
+            text += &format!("%ADD{n}{shape}*%\nD{n}*\n{}D03*\n", at(p.0, p.1), n = 10 + i);
         }
         gerber::read(&(text + "M02*\n"))
     }
@@ -453,7 +565,7 @@ mod tests {
         let ring: Vec<_> = holes.iter().map(|h| (h.from, h.diameter + 0.3, None)).collect();
         let layers = Layers { copper: [layer(top), layer(&ring)], mask: [Some(layer(mask)), Some(layer(&[]))], ..Default::default() };
         let copper = [layers.copper[0].area(), layers.copper[1].area()];
-        find(&layers, holes, &Nets::new([&copper[0], &copper[1]], holes))
+        find(&layers, &copper, holes, &Nets::new([&copper[0], &copper[1]], holes))
     }
 
     #[test]
@@ -470,11 +582,72 @@ mod tests {
         let four: Vec<Hole> = [(-0.7, -0.7), (0.7, -0.7), (0.7, 0.7), (-0.7, 0.7)].map(|at| hole(at, 0.3)).into();
         let heat = found(&[pad], &[pad], &four);
         assert_eq!((heat.pads.len(), heat.vias.len()), (1, 4), "{heat:?}");
+        // Beside a pad, half of its ring in the opening.
+        let (pad, opening) = (((0.0, 0.0), 1.0, Some(1.0)), ((0.0, 0.0), 1.1, Some(1.1)));
+        let beside = found(&[pad, ((0.55, 0.1), 0.6, None)], &[opening], &[hole((0.55, 0.1), 0.3)]);
+        assert_eq!((beside.pads.len(), beside.vias.len()), (1, 1), "{beside:?}");
         // A hole for a lead, with its ring open.
         let ring = ((5.0, 5.0), 1.7, None);
         let lead = found(&[ring], &[ring], &[hole((5.0, 5.0), 1.0)]);
         assert_eq!((lead.pads.len(), lead.vias.len()), (1, 0), "{lead:?}");
         assert_eq!(lead.pads[0].hole, Some(0));
+    }
+
+    #[test]
+    fn several_flashes_or_holes_in_one_pad() {
+        let hole = |from: Point, to: Point, diameter: f64| Hole { from, to, diameter, plated: None, function: None };
+        // A slot whose ends have rings of their own: Eagle makes it of three holes.
+        let flashes = [((0.0, 0.0), 4.0, None), ((0.0, -0.76), 1.95, None), ((0.0, 0.76), 1.95, None)];
+        let slot = found(&flashes, &flashes, &[hole((0.0, -0.76), (0.0, 0.76), 1.3)]);
+        assert_eq!((slot.pads.len(), slot.vias.len()), (1, 0), "{slot:?}");
+        assert!((slot.pads[0].form.w - 4.0).abs() < 0.01, "{slot:?}");
+        // A plated hole for a screw with vias around it, with and without rings of their own.
+        let screw = ((0.0, 0.0), 6.4, None);
+        let around = [(2.4, 0.0), (0.0, 2.4), (-2.4, 0.0), (0.0, -2.4)];
+        let holes: Vec<Hole> = std::iter::once(hole(screw.0, screw.0, 3.2)).chain(around.map(|p| hole(p, p, 0.5))).collect();
+        let rings: Vec<_> = std::iter::once(screw).chain(around.map(|p| (p, 0.8, None))).collect();
+        for top in [&rings[..1], &rings] {
+            let lands = found(top, &[screw], &holes);
+            assert_eq!((lands.pads.len(), lands.vias.len()), (1, 4), "{lands:?}");
+            assert_eq!(lands.pads[0].hole, Some(0));
+        }
+    }
+
+    #[test]
+    fn pads_that_are_no_flashes() {
+        // Pads as old programs write them: a long one as one line, a square one as many
+        // beside each other. A track leaves each of them, and two tracks meet in a hole
+        // that has no ring at all.
+        let square = |x: f64, y: f64| -> String {
+            let rows = (0..=8).map(|k| y - 0.7 + 0.175 * f64::from(k));
+            rows.map(|y| format!("{}D02*\n{}D01*\n", at(x - 0.7, y), at(x + 0.7, y))).collect()
+        };
+        let line = |a: Point, b: Point| format!("{}D02*\n{}D01*\n", at(a.0, a.1), at(b.0, b.1));
+        let head = "%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,0.2*%\n%ADD11C,1.3*%\n%ADD12C,1.5*%\n%ADD13R,1.8X1.8*%\n";
+        let long = line((0.0, -0.4), (0.0, 0.4));
+        let (squares, tracks) = (square(5.0, 5.0) + &square(5.0, 9.0), line((0.0, 0.0), (9.0, 0.0)) + &line((5.0, 5.0), (9.0, 5.0)));
+        let copper = gerber::read(&format!("{head}D11*\n{long}D10*\n{squares}{tracks}M02*\n"));
+        let below = gerber::read(&format!("{head}D10*\n{}M02*\n", line((9.0, 0.0), (9.0, 5.0))));
+        let mask = gerber::read(&format!("{head}D12*\n{long}D13*\n{}D03*\n{}D03*\nM02*\n", at(5.0, 5.0), at(5.0, 9.0)));
+        let hole = |p: Point, diameter: f64| Hole { from: p, to: p, diameter, plated: None, function: None };
+        let holes = [hole((0.0, 0.0), 0.8), hole((5.0, 5.0), 0.9), hole((9.0, 0.0), 0.4), hole((9.0, 5.0), 0.4), hole((20.0, 5.0), 0.4)];
+        let areas = [copper.area(), below.area()];
+        let layers = Layers { copper: [copper, below], mask: [Some(mask), Some(layer(&[]))], ..Default::default() };
+        let lands = find(&layers, &areas, &holes, &Nets::new([&areas[0], &areas[1]], &holes));
+        assert_eq!(lands.vias, [2, 3], "{lands:?}");
+        let pads: Vec<_> = lands.pads.iter().map(|p| (p.hole, p.form.shape, p.form.w, p.form.h, p.at)).collect();
+        let expected = [
+            (Some(0), PadShape::Oval, 1.3, 2.1, (0.0, 0.0)),
+            (Some(1), PadShape::Rect, 1.6, 1.6, (5.0, 5.0)),
+            (None, PadShape::Rect, 1.6, 1.6, (5.0, 9.0)),
+        ];
+        assert_eq!(pads.len(), expected.len(), "{pads:?}");
+        for (p, e) in pads.iter().zip(&expected) {
+            assert!((p.0, p.1) == (e.0, e.1) || e.1 == PadShape::Rect && p.1 == PadShape::RoundRect, "{p:?} is not {e:?}");
+            assert!((p.2 - e.2).abs() < 0.01 && (p.3 - e.3).abs() < 0.01 && distance(p.4, e.4) < 0.005, "{p:?} is not {e:?}");
+        }
+        assert_eq!(lands.pads[0].net, lands.pads[1].net);
+        assert_ne!(lands.pads[0].net, lands.pads[2].net);
     }
 
     #[test]

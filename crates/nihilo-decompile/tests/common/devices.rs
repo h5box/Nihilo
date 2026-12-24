@@ -95,6 +95,9 @@ pub fn source(seed: u64) -> String {
         line(&mut body, format!("net MID{k}"));
         line(&mut body, format!("V3V3 -- rt{k}: Res({a}) -- MID{k} -- rb{k}: Res({b}) -- GND"));
         line(&mut body, format!("MID{k} -- cm{k}: Cap({}) -- GND", dice.pick(&CAPACITORS)));
+        if mcu {
+            line(&mut body, format!("mcu.adc(level{k}) -- MID{k}"));
+        }
     }
     if dice.roll(4) == 0 {
         uses.extend(["transistor/ao3400a", "transistor/ao3401a", "diode/1n4148w"]);

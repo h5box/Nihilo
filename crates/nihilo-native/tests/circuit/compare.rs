@@ -8,6 +8,26 @@ use nihilo_ir::{PinRef, Threshold};
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
+/// How long a part stays off at least when it has lost its supply, ps, and for how long it has
+/// to be on so that this does not grow.
+pub const PAUSE: u64 = 10_000_000;
+pub const LASTING: u64 = 1_000_000_000;
+
+/// From when to when a part stays off whatever its supply does, by the times at which it came on
+/// and went off.
+pub fn pauses(turns: &[(u64, bool)]) -> Vec<(u64, u64)> {
+    let (mut since, mut pause, mut all) = (0, 0, Vec::new());
+    for (at, on) in turns {
+        if *on {
+            since = *at;
+            continue;
+        }
+        pause = if pause == 0 || at - since >= LASTING { PAUSE } else { LASTING.min(2 * pause) };
+        all.push((*at, at + pause));
+    }
+    all
+}
+
 pub struct Case {
     pub bench: Bench,
     pub celsius: f64,
@@ -194,10 +214,13 @@ struct Watch {
     above_on: Vec<f64>,
     above_off: Vec<f64>,
     /// When we saw it switch. The flag tells whether a level was passed: an input
-    /// also takes the level of its net when its part comes on.
+    /// also takes the level of its net when its part comes on, and that comes on when
+    /// it has paused.
     turns: Vec<(u64, bool, bool)>,
     /// While it was awake, ps.
     awake: Vec<(u64, u64)>,
+    /// While it stays off whatever its supply does, ps.
+    pauses: Vec<(u64, u64)>,
 }
 
 impl Watch {
@@ -216,6 +239,9 @@ impl Watch {
         for (from, to) in &self.awake {
             let inside = times.partition_point(|t| t * 1e12 < *from as f64)..times.partition_point(|t| t * 1e12 < *to as f64);
             for i in inside {
+                if self.pauses.iter().any(|(from, to)| (*from as f64..*to as f64).contains(&(times[i] * 1e12))) {
+                    continue;
+                }
                 let on = self.turns.iter().rfind(|(at, _, _)| *at as f64 <= times[i] * 1e12).is_some_and(|t| t.1);
                 let (low, _) = window(times, &self.above_on, times[i], case.slack);
                 let (_, high) = window(times, &self.above_off, times[i], case.slack);
@@ -236,11 +262,13 @@ fn watches(device: &Device, waves: &Waves, events: &[Event]) -> Vec<Watch> {
         let wave = |pin: usize| &waves.volts[device.numbers.net(PinRef { part: id, pin })];
         let mut awake = vec![(0, u64::MAX)];
         if let Some(supply) = b.supply {
-            let turns: Vec<_> = events.iter().filter(|e| e.power && e.index == id).map(|e| (e.at, e.high, true)).collect();
+            let mine: Vec<_> = events.iter().filter(|e| e.power && e.index == id).collect();
+            let pauses = pauses(&mine.iter().map(|e| (e.at, e.high)).collect::<Vec<_>>());
+            let turns: Vec<_> = mine.iter().map(|e| (e.at, e.high, pauses.iter().all(|p| e.at != p.1))).collect();
             awake = turns.chunks(2).map(|t| (t[0].0, t.get(1).map_or(u64::MAX, |off| off.0))).collect();
             let above = |level: f64| wave(supply).iter().map(|v| v - level).collect();
             let (above_on, above_off) = (above(b.supply_on), above(b.supply_off));
-            all.push(Watch { what: format!("{} on", part.path), above_on, above_off, turns, awake: vec![(0, u64::MAX)] });
+            all.push(Watch { what: format!("{} on", part.path), above_on, above_off, turns, awake: vec![(0, u64::MAX)], pauses });
         }
         for (i, pin) in def.pins.iter().enumerate().filter(|(_, p)| p.kind.has_input()) {
             let fed = pin.supply.as_ref().and_then(|s| def.pins.iter().position(|p| p.name == *s));
@@ -255,7 +283,7 @@ fn watches(device: &Device, waves: &Waves, events: &[Event]) -> Vec<Watch> {
             turns.extend(mine.map(|e| (e.at, e.high, awake.iter().all(|(from, _)| e.at != *from))));
             turns.sort_by_key(|t| t.0);
             let what = format!("{}.{} high", part.path, pin.name);
-            all.push(Watch { what, above_on: above(high), above_off: above(low), turns, awake: awake.clone() });
+            all.push(Watch { what, above_on: above(high), above_off: above(low), turns, awake: awake.clone(), pauses: Vec::new() });
         }
     }
     all
