@@ -136,11 +136,26 @@ pub fn width(text: &str) -> f64 {
     (letters - GAP).max(0.0) / CAPITAL
 }
 
+/// Whether a character comes out as itself.
+pub fn has(c: char) -> bool {
+    c == ' ' || find(c).is_some()
+}
+
+fn find(c: char) -> Option<&'static str> {
+    // The micro sign and the Greek letter look the same, as do ohm and omega.
+    let c = match c {
+        '\u{3bc}' => '\u{b5}',
+        '\u{2126}' => '\u{3a9}',
+        _ => c,
+    };
+    GLYPHS.iter().find(|(g, _)| *g == c).map(|g| g.1)
+}
+
 fn glyph(c: char) -> Vec<Vec<Point>> {
     if c == ' ' {
         return Vec::new();
     }
-    let lines = GLYPHS.iter().find(|(g, _)| *g == c).map_or(BOX, |g| g.1);
+    let lines = find(c).unwrap_or(BOX);
     let point = |p: &str| {
         let mut digits = p.bytes().map(|b| f64::from(b - b'0'));
         (digits.next().unwrap_or(0.0), digits.next().unwrap_or(0.0))
@@ -160,6 +175,7 @@ mod tests {
     fn every_printable_character_is_drawn() {
         for c in ' '..='~' {
             assert!(c == ' ' || GLYPHS.iter().filter(|g| g.0 == c).count() == 1, "{c}");
+            assert!(has(c), "{c}");
         }
         for (c, lines) in GLYPHS {
             for line in lines.split(", ") {
@@ -177,6 +193,8 @@ mod tests {
         let (low, high) = all.iter().fold((9.0f64, -9.0f64), |(a, b), p| (a.min(p.0), b.max(p.0)));
         assert_eq!((low, high), (-0.5 * width("HI"), 0.5 * width("HI")));
         assert!(all.iter().all(|p| p.1.abs() <= 0.5));
+        assert!(!has('\u{4e2d}'));
         assert_eq!(strokes("\u{4e2d}").concat().len(), 5);
+        assert_eq!(strokes("\u{3bc}\u{2126}"), strokes("\u{b5}\u{3a9}"));
     }
 }

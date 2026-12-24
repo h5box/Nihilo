@@ -1,14 +1,16 @@
 //! Space: does everything fit on the board, and the board into its enclosure?
 
 use crate::facts::Facts;
-use nihilo_geom::place;
+use nihilo_geom::{font, place};
 use nihilo_ir::*;
 
 pub fn check(f: &Facts, out: &mut Diags) {
     rules(&f.d.board, out);
+    texts(&f.d.board, out);
     fill(f, out);
     fixed(f, out);
     enclosure(f, out);
+    heights(f, out);
     for (id, p) in f.d.real_parts() {
         let placed = p.hints.iter().any(|h| matches!(h, PlacementHint::Edge { .. } | PlacementHint::At { .. }));
         if f.d.footprint(id).edge.is_some() && !placed {
@@ -44,6 +46,26 @@ fn rules(b: &BoardSpec, out: &mut Diags) {
             Diag::error("C037", format!("`{word} {ours}mm` is finer than a factory can make it{of}, {limit} mm at best"))
                 .help(format!("write `rules {{ {rule} }}` in `board`")),
         );
+    }
+}
+
+/// Characters that the font of the silkscreen lacks would come back from the factory as
+/// empty boxes.
+fn texts(b: &BoardSpec, out: &mut Diags) {
+    for t in &b.texts {
+        let mut missing: Vec<String> = Vec::new();
+        for c in t.text.chars().filter(|c| !font::has(*c)).map(|c| c.escape_debug().to_string()) {
+            if !missing.contains(&c) {
+                missing.push(c);
+            }
+        }
+        if !missing.is_empty() {
+            let text = t.text.escape_debug();
+            out.push(
+                Diag::error("C038", format!("the text `{text}` cannot be printed: the font lacks {}", missing.join(" ")))
+                    .help("it has the letters, digits and signs of ASCII, and \u{b5} \u{3a9} \u{b0} \u{b1}"),
+            );
+        }
     }
 }
 
@@ -109,6 +131,17 @@ fn board(d: &Design, clash: place::Clash, data: &mut serde_json::Map<String, ser
     let all: Vec<String> = b.holes.iter().map(|h| format!("({}, {})", h.x_mm, h.y_mm)).collect();
     let across = b.holes.iter().map(|h| h.keepout_mm).fold(0.0, f64::max);
     format!("each screw a circle of {across} mm, at {} mm", all.join(", "))
+}
+
+/// A part without a `body` counts as flat, and the enclosure is as high as its parts.
+fn heights(f: &Facts, out: &mut Diags) {
+    let unknown = |id: &PartId| f.d.body(*id).size_mm.2 <= 0.0 && f.d.def(*id).class != PartClass::TestPoint;
+    let parts: Vec<PartId> = f.d.real_parts().map(|(id, _)| id).filter(unknown).collect();
+    let (Some(first), true) = (parts.first(), f.d.enclosure.is_some()) else { return };
+    let names: Vec<&str> = parts.iter().map(|id| f.path(*id)).collect();
+    let text = format!("the height of {} is not known, so the enclosure may be too low", names.join(", "));
+    let help = "add `body WIDTH x DEPTH x HEIGHT` to the part in its package, as its datasheet draws it";
+    out.push(f.about(Diag::warning("C039", text).help(help), *first));
 }
 
 fn enclosure(f: &Facts, out: &mut Diags) {
