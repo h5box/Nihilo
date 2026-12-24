@@ -133,7 +133,7 @@ the supply nets as fixed voltages.
 - One free net with nothing but pins, resistors, capacitors without `esr` and
   `v_half`, and at most a `Source` on it is solved in closed form, piecewise
   between the levels where its protection starts to conduct. Threshold crossings
-  are computed, not searched.
+  are computed, not searched. It has arrived when 10 µV are left.
 - Up to four voltages between which there are only resistors, switches and capacitors
   without `v_half` are solved in the same way: each is a sum of as many exponentials.
   What is inside a capacitor with `esr` counts as a voltage of its own.
@@ -172,7 +172,8 @@ there is an exchange. In a rest
 - charges are exact: what was drawn is made up for at the next exchange. Heat of what lies
   between a source and its loads is that of the mean current of the rest, off by at most
   `band` times the current,
-- peaks of the currents out of the supplies count when they have lasted 3 µs,
+- a current out of the supplies counts for their peaks when it has lasted 3 µs. What a
+  shorter pulse adds may be missing, which is less than what moves the supplies by `band`,
 - a question for the voltage of a supply is answered with what is drawn at that moment.
 
 Supplies whose loads come and go so often that they never stand still rest under the same
@@ -198,10 +199,14 @@ last three points misses the new one tells how wrong that is. The errors may add
 (`Fast`). Within a step the current of a diode or a transistor may differ from a straight
 line by 2 % (`Exact`) or 4 % (`Fast`), because it can follow a voltage exponentially that
 goes in a straight line itself. Steps are whole picoseconds, and the test never asks for
-less than one. A step ends where protection starts or stops to conduct. A step ends early where a voltage crosses an input threshold, so that
-edges are reported within 20 ns of the truth or 1 % of the transition time, whichever
-is larger; and with the same precision where a supply crosses `supply_on`, `supply_off`
-or the level of an `en`.
+less than one.
+
+A step ends early where a voltage crosses an input threshold, so that edges are reported
+within 20 ns of the truth or 1 % of the transition time, whichever is larger; and with the
+same precision where a supply crosses `supply_on`, `supply_off` or the level of an `en`.
+One of more than 10 ns also ends where protection starts or stops to conduct, because
+no parabola goes round such a corner. The rule for diodes and transistors, too, is for
+steps of more than 10 ns.
 
 Newton iterates until every node moves by less than 10 µV; a step that does not
 converge in 20 iterations is halved. If it still fails at 1 ps the run stops with

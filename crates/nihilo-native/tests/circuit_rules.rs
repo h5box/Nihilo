@@ -682,6 +682,41 @@ fn a_supply_rests_while_its_load_changes() {
     }
 }
 
+/// What a load draws for a moment, and what for longer, on a supply at rest that it moves by less
+/// than the band: a short pulse may be missing in the peak of the source, a long one is not.
+#[test]
+fn pulses_on_a_supply_at_rest() {
+    let (volts, ohms, farads, always) = (3.3, 0.1, 10e-6, 5e-3);
+    let mut b = Bench::new();
+    b.supply("V3V3", volts);
+    b.source("host", "V3V3", volts, ohms);
+    b.capacitor("bulk", "V3V3", "GND", farads);
+    let pins = [(pin("VDD", PinKind::PowerIn), Some("V3V3")), (pin("VSS", PinKind::Ground), Some("GND"))];
+    b.chip("u", Some("VDD"), 2.5, 2.4, &pins);
+    let d = Device::of(&b);
+    let vdd = d.pin("u.VDD");
+    for (fidelity, band) in [("fast", 1e-3), ("exact", 0.1e-3)] {
+        let more = 0.8 * band / ohms;
+        for long in [1e-6, 2.5e-6, 10e-6, 100e-6] {
+            let mut s = Script::default();
+            s.at(1e-3, Change::Load(vdd, always));
+            s.at(3e-3, Change::Load(vdd, always + more)).at(3e-3 + long, Change::Load(vdd, always));
+            let run = d.run(&format!("{}{} reset\n{2} stats\n{2} end\n", s.text(), ps(2e-3), ps(4e-3)), &[fidelity]);
+            // The capacitor and the low-pass of the meter have the same time constant.
+            let n = long / (ohms * farads);
+            let there = 1.0 - (-n).exp();
+            let peak = always + more * there * (-n * (-n).exp() / there).exp();
+            let what = format!("{fidelity}, {long:e} s");
+            let missing = if long < 3e-6 { band / ohms } else { 0.01 * more };
+            let got = run.supply()[1];
+            assert!(got > peak - missing && got < peak + 0.01 * more, "{what}: {got:.6e} instead of {peak:.6e}");
+            // The rest of the charge is still in the capacitor.
+            let charge = always * 2e-3 + more * long;
+            near(&format!("{what}, charge"), run.supply()[0], charge, farads * band + 1e-4 * charge);
+        }
+    }
+}
+
 /// A load comes on a supply at rest. Whoever asks at that very moment hears that the capacitor
 /// still holds the voltage, whether or not anybody else has looked before.
 #[test]
@@ -757,6 +792,13 @@ fn a_supply_that_never_stands_still() {
         near(&format!("{fidelity} charge of the source"), run.supply()[0], all, farads * band / 2.0);
         let work = run.time().work / count as f64;
         assert!(work < 30.0, "{fidelity}: {work} for each change");
+
+        // In the end it stays for longer. That is a higher peak than all the pulses made.
+        s.at(at(count), Change::Load(d.pin("u.VDD"), amps(0)));
+        s.at(at(count) + 10.0 * every, Change::Load(d.pin("u.VDD"), 0.0));
+        let reset = format!("{} reset\n", ps(at(up)));
+        let run = d.run(&format!("{}{reset}{1} stats\n{1} end\n", s.text(), ps(at(count + 1000))), &[fidelity]);
+        close(&format!("{fidelity} peak of the source"), run.supply()[1], amps(0), 0.01);
     }
 }
 
