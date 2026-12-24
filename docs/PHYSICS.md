@@ -189,7 +189,7 @@ board.
 
 Solder mask and silkscreen, heat that leaves through cables, screws and the floor, the breeze of
 a fan, the sun, neighbours of the device; heat that runs directly from the body of a part into
-the air or, under it, into the board; the time it takes. All but the sun and the neighbours make
+the air or, under it, into the board. All but the sun and the neighbours make
 the result too hot.
 
 The watts are averages over a scenario: a load that is on for a tenth of it counts with a tenth
@@ -200,6 +200,20 @@ breaks a limit only there is a warning: nobody can tell from a run whether it la
 in which it does turns the warning into an error. A load that is on for less than two seconds may
 be cut in two by the seconds, which are counted from the start of the scenario, and then counts
 with a part of its power.
+
+### While a load lasts
+
+How soon is it too hot? From the temperatures at rest under the average, the same network goes on in
+time under the heat of the worst second (`endurance`, `heat_after`): laminate with 1.9 MJ/m3K, an
+estimate good to some 15 %, and copper with 3.45 MJ/m3K store heat, each where it lies. Bodies of
+parts, heat sinks and the enclosure store none, because no package states what they weigh: whatever
+is large warms later than said, never sooner. Steps by the method of Alexander (SDIRK2), each 1.25
+times longer than the last one, up to a day. P001 says the seconds, for what would get too hot.
+
+A strip heated at its end agrees with the series of cosines along it and across the laminate within
+1 % from three seconds on and within 6 % after one second, when the few slices of laminate are too
+coarse. AO3400A on its square inch of copper [3] is stated with 70 K/W for ten seconds and 100 at
+rest; computed 76 and 118.
 
 ## Voltage lost in copper
 

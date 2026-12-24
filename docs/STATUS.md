@@ -151,7 +151,8 @@ that out: see on the first boards by how much.
 - A board that is turned by half may go into the bed of the jig if its outline and its screw
   holes look the same then. The clamp does not go down on it: do not force it.
 - Heat, voltage drop, edges and emissions are steady-state estimates. Only copper is followed
-  through the worst second of a scenario (`P003`).
+  through the worst second of a scenario (`P003`), and a board that this second would make too hot
+  until it is (`P001`). Parts, heat sinks and enclosures count as if they stored no heat: they last longer.
   docs/PHYSICS.md says how far each of them can be trusted; where a model is coarse it
   warns too early. Passing P005 is no proof of passing a test laboratory.
 - Heat is judged by the average over a scenario. An alarm that sounds for one second out of

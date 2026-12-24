@@ -58,7 +58,7 @@ pub(crate) const EMISSION_ERROR_DB: f64 = 20.0;
 /// Errors where a limit is broken, warnings where it is close.
 pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     let mut out = Diags::default();
-    out.0.extend(warm(d, r.thermal.as_ref(), r.lasting.as_ref()));
+    out.0.extend(warm(d, r.thermal.as_ref(), r.lasting.as_ref(), r.endurance.as_ref()));
     out.0.extend(r.thermal.iter().flat_map(|t| held_off(d, t)));
     out.0.extend(r.rails.iter().filter_map(|x| lost_voltage(d, &r.rails, x)));
     out.0.extend(r.rails.iter().filter_map(|x| dense_current(d, x)));
@@ -77,7 +77,12 @@ pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
 
 /// What gets too hot. If it only would when the worst second went on for good, that is a
 /// warning, and it takes the place of the one that the limit is close.
-fn warm(d: &Design, usual: Option<&ThermalReport>, lasting: Option<&ThermalReport>) -> Vec<Diag> {
+fn warm(d: &Design, usual: Option<&ThermalReport>, lasting: Option<&ThermalReport>, endurance: Option<&Endurance>) -> Vec<Diag> {
+    let seconds = |x: &Diag| {
+        let subject = x.subject.first().filter(|_| x.code == "P001")?;
+        let part = |p: &&(PartId, f64)| d.parts[p.0].path == *subject;
+        if subject == "board" { endurance?.board } else { Some(endurance?.parts.iter().find(part)?.1) }
+    };
     let all = |t: &ThermalReport| -> Vec<Diag> {
         t.parts.iter().filter_map(|p| hot_part(d, t, p)).chain(hot_board(d, t)).chain(soft_case(d, t)).collect()
     };
@@ -91,7 +96,17 @@ fn warm(d: &Design, usual: Option<&ThermalReport>, lasting: Option<&ThermalRepor
         }
         out.retain(|x| !same(x));
         late.severity = Severity::Warning;
-        late.message = format!("if the worst second of a scenario lasted: {}", late.message);
+        let seconds = seconds(&late);
+        // Bodies of parts count as if they stored no heat: less than a second says nothing exact.
+        let soon = match seconds {
+            Some(s) if s >= 1.0 => format!(", too hot after {s:.0} s"),
+            Some(_) => ", too hot within a second".into(),
+            None => String::new(),
+        };
+        late.message = format!("if the worst second of a scenario lasted: {}{soon}", late.message);
+        if let (Some(s), Some(numbers)) = (seconds, late.data.as_object_mut()) {
+            numbers.insert("seconds".into(), json!(s));
+        }
         late.help = late.help.map(|h| format!("{h}; if it can last, write a scenario in which it does, else this is harmless"));
         out.push(late);
     }
@@ -172,9 +187,13 @@ fn warmed_sensor(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
     Some(Diag::warning("P007", text).about(path).help(help).data(numbers))
 }
 
+pub(crate) fn board_limit_c(d: &Design) -> f64 {
+    d.limits.board_c.unwrap_or(LAMINATE_C)
+}
+
 fn hot_board(d: &Design, t: &ThermalReport) -> Option<Diag> {
     let (at, hot) = t.board_c.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1))?;
-    let (hot, limit) = (f64::from(*hot), d.limits.board_c.unwrap_or(LAMINATE_C));
+    let (hot, limit) = (f64::from(*hot), board_limit_c(d));
     let (broken, near) = against(hot, t.ambient_c, limit);
     let place = |i: usize| (i as f64 + 0.5) * t.cell_mm;
     let (x, y) = (place(at % t.columns), place(at / t.columns));

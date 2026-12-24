@@ -842,7 +842,8 @@ part named is the one whose pad a contact touches. The reasons:
 A part or the board gets hotter than its limit in the warmest room that `ambient` in
 `limits` allows, with every part turning as much power into heat as in the hottest run, on
 average. As a warning: it would with a rise that is a quarter larger, and the estimate can be
-that wrong; or it would if the worst second of a scenario lasted. If it can last, like an alarm
+that wrong; or it would if the worst second of a scenario lasted, and then it says after how many
+seconds that is too hot. If it can last, like an alarm
 that sounds until somebody comes, write a scenario in which it does.
 Parts that heat themselves want more copper around their pads, less power, or a larger
 package. Parts that heat nothing are warmed by their neighbours or by the air in the

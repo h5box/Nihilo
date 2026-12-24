@@ -167,9 +167,12 @@ fn on_for(d: &Design, amps: f64, seconds: usize) -> SimReport {
 }
 
 fn judged(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<Diag> {
-    let heat = |watts: Vec<f64>| nihilo_physics::heat(d, l, &watts, d.limits.ambient_c.max);
-    let (thermal, lasting) = (Some(heat(watts(d, runs))), lasting_watts(d, runs).map(heat));
-    findings(d, &PhysicsReport { thermal, lasting, rails: rails(d, l, runs), ..PhysicsReport::default() }).0
+    let heat = |watts: &Vec<f64>| nihilo_physics::heat(d, l, watts, d.limits.ambient_c.max);
+    let (usual, late) = (watts(d, runs), lasting_watts(d, runs));
+    let (thermal, lasting) = (Some(heat(&usual)), late.as_ref().map(heat));
+    let of = |watts| Heats { watts, ..Heats::default() };
+    let endurance = late.as_ref().map(|late| endurance(d, l, &of(&usual), &of(late), lasting.as_ref().unwrap()));
+    findings(d, &PhysicsReport { thermal, lasting, endurance, rails: rails(d, l, runs), ..PhysicsReport::default() }).0
 }
 
 /// Whether a pin or a net gets too little for sure.
@@ -224,6 +227,23 @@ fn heat_that_may_last_is_a_warning() {
         assert_eq!(board.iter().map(|f| f.severity).collect::<Vec<_>>(), Vec::from_iter(part), "{seconds}: {found:?}");
         let said = found.iter().filter(|f| f.code != "P002" && f.message.contains("if ") && f.message.contains("lasted")).count();
         assert_eq!(said, found.iter().filter(|f| f.code != "P002" && seconds == 1).count(), "{found:?}");
+        // The seconds that are said are those after which it is that hot.
+        for f in found.iter().filter(|f| f.code == "P001" && seconds == 1) {
+            let after = f.data["seconds"].as_f64().unwrap();
+            let said = if after < 1.0 { ", too hot within a second".into() } else { format!(", too hot after {after:.0} s") };
+            assert!(f.message.ends_with(&said), "{f:?}");
+            let runs = [on_for(&d, 2.0, 1)];
+            let (usual, late) = (watts(&d, &runs), lasting_watts(&d, &runs).unwrap());
+            let of = |watts| Heats { watts, ..Heats::default() };
+            let r = heat_after(&d, &l, &of(&usual), &of(&late), d.limits.ambient_c.max, after);
+            let hot = match f.subject[0].as_str() {
+                "board" => f64::from(r.board_c.iter().copied().fold(f32::MIN, f32::max)),
+                path => r.parts.iter().find(|p| p.part == d.part_by_path(path).unwrap()).unwrap().junction_c,
+            };
+            let limit = f.data["limit_c"].as_f64().unwrap();
+            println!("{}: {hot:.1} C after {after:.1} s, limit {limit}", f.subject[0]);
+            assert!((hot - limit).abs() < 0.02 * (limit - r.ambient_c), "{hot} {limit}");
+        }
     }
     // A scenario in which it stays on says it for good, whatever the others say.
     let found = judged(&d, &l, &[on_for(&d, 2.0, 1), on_for(&d, 2.0, 5)]);

@@ -408,6 +408,7 @@ mod tests {
                     imbalance: 0.0,
                 }),
                 lasting: None,
+                endurance: None,
                 rails: vec![RailDrop {
                     net: v3,
                     amps: 0.09,

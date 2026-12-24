@@ -1,5 +1,9 @@
 //! Temperatures of board and parts.
 
+mod later;
+
+pub use later::{endurance, heat_after};
+
 use crate::air::{self, Cuboid, EMISSIVITY};
 use crate::copper::{CopperHeat, PLATING_MM, warmer};
 use crate::load::Growing;
@@ -54,9 +58,14 @@ pub struct Heats<'a> {
 
 /// The same with all that is known about the heat.
 pub fn heat_with(d: &Design, l: &Layout, heats: &Heats, ambient_c: f64) -> ThermalReport {
+    solved(d, l, heats, ambient_c, cell(d))
+}
+
+/// Millimetres of a cell of the report.
+fn cell(d: &Design) -> f64 {
     let size = d.board.width_mm * d.board.height_mm;
     let coarser = (4.0 * (size / MOST_CELLS).sqrt()).ceil() / 4.0;
-    solved(d, l, heats, ambient_c, CELL_MM.max(coarser))
+    CELL_MM.max(coarser)
 }
 
 /// [`heat`] with cells of another size, to see what they do to the result.
@@ -66,8 +75,7 @@ pub fn heat_at(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64, cell_mm: f
 
 fn solved(d: &Design, l: &Layout, heats: &Heats, ambient_c: f64, cell_mm: f64) -> ThermalReport {
     let mut model = Model::new(d, l, heats.watts, ambient_c + KELVIN, cell_mm / 2.0);
-    model.parts.iter_mut().for_each(|p| p.growing = heats.growing.get(p.part).copied().unwrap_or_default());
-    model.add_currents(heats.copper);
+    model.load(heats);
     let imbalance = model.settle();
     model.report(ambient_c, cell_mm, imbalance)
 }
@@ -250,6 +258,14 @@ impl<'a> Model<'a> {
         Face::ALL.into_iter().for_each(|side| m.add_surface(side, &covers[side.index()], &taken[side.index()], body));
         m.add_rim(body);
         m
+    }
+
+    fn load(&mut self, heats: &Heats) {
+        for p in &mut self.parts {
+            p.watts = heats.watts.get(p.part).copied().filter(|w| w.is_finite()).unwrap_or(0.0);
+            p.growing = heats.growing.get(p.part).copied().unwrap_or_default();
+        }
+        self.add_currents(heats.copper);
     }
 
     /// Each into the copper at its place, or into the laminate where a cell holds none of it.
@@ -601,6 +617,23 @@ impl<'a> Model<'a> {
         2.0 * air::layer(inside.height, self.room + board, self.room + self.rise[inside.inner])
     }
 
+    /// Everything that conducts and feeds at the present temperatures, and the conductances of the
+    /// exchanges in it.
+    fn network(&self) -> (Network, Vec<f64>) {
+        let film = self.film();
+        let mut net = Network::new(self.nodes);
+        self.links.iter().for_each(|(a, b, g)| net.link(*a, *b, *g));
+        let through: Vec<f64> = self.exchanges.iter().map(|e| self.conductance(e, film)).collect();
+        for (e, g) in self.exchanges.iter().zip(&through) {
+            match e.to {
+                Some(to) => net.link(e.from, to, *g),
+                None => net.hold(e.from, *g, 0.0),
+            }
+        }
+        self.fed().iter().for_each(|(node, watts)| net.feed(*node, *watts));
+        (net, through)
+    }
+
     /// Finds the temperatures at which everything gives off what it takes in, and
     /// returns the share of the heat for which that is not so.
     fn settle(&mut self) -> f64 {
@@ -612,18 +645,8 @@ impl<'a> Model<'a> {
         }
         let mut off = 1.0f64;
         for _ in 0..MOST_ROUNDS {
-            let film = self.film();
-            let mut net = Network::new(self.nodes);
-            self.links.iter().for_each(|(a, b, g)| net.link(*a, *b, *g));
-            let before: Vec<f64> = self.exchanges.iter().map(|e| self.conductance(e, film)).collect();
-            for (e, g) in self.exchanges.iter().zip(&before) {
-                match e.to {
-                    Some(to) => net.link(e.from, to, *g),
-                    None => net.hold(e.from, *g, 0.0),
-                }
-            }
+            let (net, before) = self.network();
             let fed = self.fed();
-            fed.iter().for_each(|(node, watts)| net.feed(*node, *watts));
             net.solve(&mut self.rise, (0.01 * off).clamp(1e-6, 1e-3) * produced);
             // What flows at the new temperatures, against what was assumed.
             let film = self.film();
