@@ -1,4 +1,5 @@
-// 0.4 A through the outer contacts of each socket, which lie farthest from everything.
+// 0.4 A on the nets of the outer contacts, which lie farthest from everything. Nothing measures
+// what goes through a contact.
 use connector/fpc-05
 use world/bench-supply
 

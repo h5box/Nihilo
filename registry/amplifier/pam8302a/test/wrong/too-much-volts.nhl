@@ -1,0 +1,27 @@
+// C004 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// The amplifier bears 6 V, and gets a tenth more.
+use amplifier/pam8302a
+use passive
+use world/bench-supply
+use world/speaker
+
+device Wrong {
+    net VIN 6.6V
+    net GND ground
+    amp: Pam8302a
+    amp.VDD -- VIN
+    amp.GND -- GND
+    amp.SD -- VIN
+    amp.INP -- cp: Cap(1uF) -- GND
+    amp.INN -- cn: Cap(1uF) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        ls: Speaker
+        ls.P -- amp.VOP
+        ls.N -- amp.VON
+    }
+    board { test-points none }
+}

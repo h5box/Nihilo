@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "The small amplifier of radios and intercoms"
+use passive
+
+part Lm386 {
+    class sounder
+    brief "HGSEMI LM386M-1/TR, 0.3 W into 8 ohm at 6 V, amplifies 20 to 200 times, SOP-8"
+    // HGSEMI's sheet, V1.3, whose headings of two circuits on page 6 are exchanged: with nothing
+    // between 1 and 8 it amplifies 20 times, with 10 uF there 200 times, with a resistor in
+    // series something between. The input without a signal goes to ground.
+    pin 1 GAIN1 analog
+    pin 2 INN analog absolute -0.4V..0.4V
+    pin 3 INP analog absolute -0.4V..0.4V
+    pin 4 GND ground
+    // Rests at half the supply: the loudspeaker needs a capacitor in front, 250 uF for low tones,
+    // and the pin 47 nF with 10 ohm in series to ground.
+    pin 5 VOUT power-out
+    pin 6 VS power-in operating 4V..12V absolute 0V..15V
+    // 10 uF to ground keep the hum of the supply away.
+    pin 7 BYPASS analog
+    pin 8 GAIN8 analog
+    // The resistors that its equivalent circuit shows.
+    model {
+        resistor rin INN GND ohms 50k
+        resistor rip INP GND ohms 50k
+        resistor r1 VS BYPASS ohms 15k
+        resistor r2 BYPASS EL ohms 15k
+        resistor r3 EL GAIN8 ohms 150ohm
+        resistor r4 GAIN8 GAIN1 ohms 1.35k
+        resistor r5 VOUT GAIN1 ohms 15k
+        // The emitters of both inputs: two diodes above them.
+        supply left EL GND volts 0V ohms 1ohm
+        supply right GAIN1 GND volts 0V ohms 1ohm
+        supply out X GND volts 0V ohms 1.09ohm
+        switch on X VOUT ron 10mohm roff 10Mohm closed 0
+    }
+    // Where it stops is an estimate.
+    behavior "lm386.c" { symbol lm386; supply VS on 3V off 2.5V }
+    rating { theta-ja 172C/W; junction 0C..150C; ambient 0C..70C }
+    source {
+        maker "HGSEMI"; mpn "LM386M-1/TR"; lcsc "C383071"
+        cpl 0deg
+        price 0.1108USD from 5; price 0.087USD from 50; price 0.0752USD from 150
+        price 0.0663USD from 500; price 0.0591USD from 2500; price 0.0556USD from 5000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/1f4eca1bc7d21ec1058d6fde8c74aaec.pdf"
+    }
+    // The sheet has no pattern. Leads 0.35 to 0.45 mm wide, 5.8 to 6.2 mm from tip to tip, 0.4 to
+    // 0.8 mm of them on the board; IPC-7351, nominal.
+    footprint "SOP-8" {
+        dual 8 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
+        pin1 -2.5mm 2.8mm
+    }
+    body 3.9mm x 5mm x 1.7mm color "#202020"
+}

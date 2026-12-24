@@ -1,4 +1,4 @@
-// JST PH at 2 A.
+// Headers of JST PH, 2 A from the battery at the one to the load at the other.
 use connector/jst-ph
 use world/bench-supply
 
@@ -8,6 +8,9 @@ device Test {
     j1: PhSide2
     V1 -- j1.P1
     j1.P2 -- GND
+    j2: PhSmd2
+    V1 -- j2.P1
+    j2.P2 -- GND
     harness {
         s1: BenchSupply
         s1.P -- V1
@@ -20,6 +23,7 @@ device Test {
         size 90mm x 70mm
         screws "M2.5" inset 3.5mm
         place j1 edge bottom
+        place j2 edge right
     }
     enclosure { above 2mm }
 }
@@ -31,7 +35,8 @@ part Drain2 {
     model { load draw P N amps 2 }
 }
 
-// The rated current on each pair of contacts; the supply has 0.05 ohm and may be 10 % off.
+// The rated current flows on the nets of the contacts. Nothing measures what goes through a contact,
+// so more of it would pass as well. The supply has 0.05 ohm and may be 10 % off.
 scenario loaded for 50ms {
     at 0s set s1.volts 4V
     expect volts V1 3.5V..4.4V from 10ms

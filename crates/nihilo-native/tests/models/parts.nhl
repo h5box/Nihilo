@@ -24,6 +24,7 @@ use sensor/shtc3
 use sensor/bmp581
 use sensor/ds18b20
 use sensor/max31855
+use sensor/mlx90614
 use sensor/max31865
 use switch/ec11e
 use relay/hf2150
@@ -80,6 +81,9 @@ device Parts {
     sky: Ltr303
     sky.VDD -- V3
     sky.GND -- GND
+    skin: Mlx90614
+    skin.VDD -- V3
+    skin.VSS -- GND
     kiln: Max31855K
     kiln.VCC -- V3
     kiln.GND -- GND
