@@ -497,7 +497,7 @@ fn outlines_that_cannot_be_made() {
         (
             "at 0mm 0mm; at 60mm 60mm; at 60mm 0mm; at 0mm 50mm",
             "",
-            "the outline crosses itself: the side from 0, 0 mm and the one from 60, 0 mm",
+            "the outline crosses itself: the side between (0, 50) and (60, 0) and the one between (60, 60) and (0, 0)",
         ),
         (
             "at 0mm 0mm; at 30mm 0mm; at 60mm 0mm; at 60mm 60mm; at 0mm 60mm",

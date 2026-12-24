@@ -40,6 +40,10 @@ fn outline(d: &Design, out: &mut Diags) {
     }
     let short = |mm: f64| (mm * 100.0).round() / 100.0;
     let at = |i: usize| format!("{}, {} mm", b.outline[i].x_mm, b.outline[i].y_mm);
+    let side = |i: usize| {
+        let (a, b) = (&b.outline[i], &b.outline[(i + 1) % b.outline.len()]);
+        format!("({}, {}) and ({}, {})", a.x_mm, a.y_mm, b.x_mm, b.y_mm)
+    };
     let mut wrong = |text: String, help: String| out.push(Diag::error("C030", text).at_opt(d.said(&["outline", "board"])).help(help));
     match edge::fault(&b.outline) {
         None => {}
@@ -56,7 +60,7 @@ fn outline(d: &Design, out: &mut Diags) {
         }
         Some(Fault::Crossing(i, k)) => {
             return wrong(
-                format!("the outline crosses itself: the side from {} and the one from {}", at(i), at(k)),
+                format!("the outline crosses itself: the side between {} and the one between {}", side(i), side(k)),
                 "write the corners in the order in which one passes them on the way around the board".into(),
             );
         }
