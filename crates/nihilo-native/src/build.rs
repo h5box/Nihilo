@@ -39,12 +39,18 @@ pub fn build(p: &Project, d: &Design) -> Result<Image, Diags> {
     build_with(p, d, &crate::build_firmware(p, d)?)
 }
 
+const NOTHING_RUNS_IT: &str = "there is firmware but no microcontroller to run it";
+
 /// `d` may be a damaged copy of the design the firmware was built for: a pin
 /// without a net is an open joint, a part without any a missing part, an added
 /// harness resistor of 50 mΩ a solder bridge. `Part::pins` and `Net::pins` are
 /// changed together. Dangling nets and unpowered parts are fine here, and only
 /// the board object is new.
 pub fn build_with(p: &Project, d: &Design, firmware: &[Firmware]) -> Result<Image, Diags> {
+    // Such as when it was built for another design, in which the parts have other numbers.
+    if firmware.iter().any(|f| !d.is_mcu(f.chip)) {
+        return Err(Diag::error("C050", NOTHING_RUNS_IT).into());
+    }
     let code = std::thread::scope(|scope| {
         let of = |chip| firmware.iter().find(|f| f.chip == chip);
         let threads: Vec<_> = d.mcus().map(|chip| of(chip).map(|f| scope.spawn(move || translate(d, f)))).collect();
@@ -57,7 +63,7 @@ fn translate(d: &Design, f: &Firmware) -> Result<Code, Diags> {
     let kind = d.def(f.chip).behavior.as_ref().map(|b| &b.kind);
     match (kind, board::soc(d, f.chip)) {
         (Some(BehaviorKind::Mcu(info)), Some(soc)) => Ok(Code { files: aot::translate(f, info, &soc)?, flash_bytes: f.flash_bytes }),
-        _ => Err(Diag::error("C050", "there is firmware but no microcontroller to run it").into()),
+        _ => Err(Diag::error("C050", NOTHING_RUNS_IT).into()),
     }
 }
 
