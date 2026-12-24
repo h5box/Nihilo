@@ -1,0 +1,51 @@
+// S001
+// Nothing holds the floating supply up: the upper transistor never closes.
+use passive
+use gate-driver/half-bridge
+use world/bench-supply
+use rig
+
+device Wrong {
+    net V24 24V
+    net V12 12V
+    net V33 3.3V
+    net GND ground
+    ic: Ucc27211a
+    ic.VDD -- V12
+    ic.VSS -- GND
+    ic.PAD -- GND
+    V12 -- c1: Cap(1uF, volts: 50V) -- GND
+    harness {
+        supply24: BenchSupply
+        supply24.P -- V24
+        supply24.N -- GND
+        supply12: BenchSupply
+        supply12.P -- V12
+        supply12.N -- GND
+        supply33: BenchSupply
+        supply33.P -- V33
+        supply33.N -- GND
+        pulses: Pulses
+        pulses.VCC -- V33
+        pulses.GND -- GND
+        stage: Stage
+        stage.VM -- V24
+        stage.GH -- ic.HO
+        stage.SH -- ic.HS
+        stage.GL -- ic.LO
+        stage.GND -- GND
+        meter: Meter
+        meter.X -- stage.AMPS
+        pulses.HI -- ic.HI
+        pulses.LI -- ic.LI
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 8ms {
+    set supply24.volts 24V
+    set supply12.volts 12V
+    set supply33.volts 3.3V
+    set pulses.duty 60%
+    expect volts stage.AMPS 1.3V..1.5V from 6ms
+}
