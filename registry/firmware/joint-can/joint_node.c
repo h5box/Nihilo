@@ -5,7 +5,7 @@
 /* ------------------------------------------------------------- parameters */
 
 /* The first five can be written. */
-typedef enum { FLOAT, BOOL, CHOICE, NODE, REST, LIVE, SHORT, SIGN, ANGLE } place;
+typedef enum { FLOAT, BOOL, CHOICE, NODE, REST, LIVE, SHORT, SIGN, ANGLE, TIMES } place;
 
 typedef struct {
     uint16_t index;
@@ -60,6 +60,9 @@ static const parameter ALL[] = {
     {81, LIVE, NOW(amps.d), 0, 0, "A", "amps_along"},
     {82, LIVE, NOW(amps_allowed), 0, 0, "A", "amps_allowed"},
     {83, LIVE, NOW(motor_c), 0, 0, "C", "motor"},
+    /* Since the start. */
+    {84, TIMES, IN(saved), 0, 0, "", "saved"},
+    {85, TIMES, IN(unsaved), 0, 0, "", "not_saved"},
 };
 #define COUNT (sizeof ALL / sizeof *ALL)
 
@@ -73,7 +76,8 @@ static const parameter *find(uint16_t index) {
 }
 
 static bool is_whole(const parameter *p) {
-    return p->where == BOOL || p->where == CHOICE || p->where == SHORT || p->where == ANGLE || p->where == NODE;
+    return p->where == BOOL || p->where == CHOICE || p->where == SHORT || p->where == ANGLE || p->where == NODE ||
+           p->where == TIMES;
 }
 
 static float highest(const joint_node *n, const parameter *p) {
@@ -92,6 +96,7 @@ static uint32_t value(const joint_node *n, const parameter *p) {
     case CHOICE:
         return (uint32_t) * (const joint_reaction *)config;
     case NODE:
+    case TIMES:
         return *(const uint32_t *)((const char *)n + p->offset);
     case REST:
         return joint_can_bits(n->rest);

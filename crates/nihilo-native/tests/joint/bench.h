@@ -54,7 +54,7 @@ typedef struct {
     joint_drive next, now;
     double torque; /* of the magnets, motor side */
     double highest_bus, highest_amps, hottest;
-    bool tripped;
+    bool tripped, asleep;
     uint64_t dice;
     double seconds;
 } bench;
@@ -69,6 +69,8 @@ joint_calibration bench_truth(const bench *b);
 void bench_sense(bench *b, joint_sense *in);
 /* One period of the PWM: sense, the firmware, and the motor until the next one. */
 void bench_step(bench *b, joint *j);
+/* The motor alone, with what `next` says. */
+void bench_turn(bench *b);
 void bench_run(bench *b, joint *j, double seconds);
 /* Joint side. */
 double bench_position(const bench *b);

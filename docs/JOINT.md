@@ -26,6 +26,9 @@ have been converted fills a `joint_sense`, calls `joint_step()` and writes dutie
   carries its current past the shunts below the low sides: only a driver that watches the voltage across
   the high side can see it.
 
+- `asleep` when something other than the firmware has taken the gate driver's enable away, such as the
+  line of an emergency stop: the joint is then `STOPPED`, and does nothing when it wakes up until it is told to.
+
 ## How it behaves
 
 **Command.** `torque = kp (position - p) + kd (speed - v) + torque`, at the joint, within `limit`. A
@@ -129,7 +132,11 @@ there against formulas: step of the current within 1 %, at 500 rad/s within 5 %;
 speed within 5 % of kt times current; stiffness and damping within 3 % of the pendulum of second order. And
 against the state of the simulated motor: what every fault and limit above does.
 
-The same firmware, built for a Cortex-M4F and run by QEMU, comes to the same bits over some hundred
+`examples/joint24/fw/main.c` runs there as well, between a played chip and a played hub on the bus
+(`crates/nihilo-native/tests/joint/host`): set-up of a new board, torque, the line of the emergency stop, a broken
+wire of the encoder, faults of the gate driver, a hub that falls silent, thermometers.
+
+The same control, built for a Cortex-M4F and run by QEMU, comes to the same bits over some hundred
 thousand periods. A period takes 1440 instructions, 1800 at most, of the 4250 cycles that `hal_motor.h` leaves
 at 170 MHz and 20 kHz.
 

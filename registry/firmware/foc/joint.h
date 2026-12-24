@@ -41,7 +41,7 @@ typedef enum {
     JOINT_TOO_HOT,        /* a sensor or the calculated winding is above its limit */
     JOINT_NO_THERMOMETER, /* a sensor says what cannot be */
     JOINT_SILENCE,        /* no command for `patience_s` */
-    JOINT_STOPPED,        /* joint_stop() */
+    JOINT_STOPPED,        /* joint_stop(), or `asleep` while in use */
     JOINT_OFFSETS,        /* calibration: current without voltage */
     JOINT_NO_MOTOR,       /* calibration: a phase is open, or the resistance cannot be */
     JOINT_NO_TURN,        /* calibration: the rotor did not follow the field */
@@ -119,6 +119,8 @@ typedef struct {
     uint32_t encoder; /* fraction of a turn */
     bool encoder_ok;
     bool tripped; /* the gate driver has switched off by itself */
+    bool asleep;  /* something else, such as an emergency stop, has taken the gate driver's enable
+                   * or its supply away, or it is waking up: `amps` say nothing */
 } joint_sense;
 
 typedef struct {

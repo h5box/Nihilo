@@ -681,6 +681,47 @@ static void test_shorts(void) {
     IS("amplifiers", J.fault, JOINT_SHUNTS);
 }
 
+/* The hardware takes the gate driver's enable away and gives it back. */
+static void test_asleep(void) {
+    start(false);
+    B.asleep = true;
+    bench_run(&B, &J, 0.1);
+    IS("asleep from the start", J.state, JOINT_OFF);
+    IS("no commands", joint_order(&J, &(joint_command){.kind = JOINT_COMMAND_TORQUE, .limit = 1}), false);
+    B.asleep = false;
+    wake();
+    NEAR("zero of u, A", J.zero[0], 0.7, 0.05);
+    torque(2);
+    bench_run(&B, &J, 0.02);
+    IS("runs", J.state, JOINT_RUNNING);
+    B.asleep = true;
+    bench_step(&B, &J);
+    IS("stopped within a period", J.fault, JOINT_STOPPED);
+    IS("bridge", B.next.on, false);
+    B.asleep = false;
+    J.config.failed = JOINT_HOLD;
+    J.config.silent = JOINT_HOLD;
+    bench_run(&B, &J, 0.1);
+    IS("still stopped when it is back", J.state, JOINT_FAULT);
+    IS("bridge stays off", B.next.on, false);
+    joint_clear(&J);
+    wake();
+    torque(2);
+    bench_run(&B, &J, 0.01);
+    IS("goes on when it is told to", J.state, JOINT_RUNNING);
+
+    /* A joint that holds after silence lets go, and does not begin again by itself. */
+    J.silence = 1000000;
+    bench_step(&B, &J);
+    IS("silence", J.fault, JOINT_SILENCE);
+    IS("holds", B.next.on, true);
+    B.asleep = true;
+    bench_step(&B, &J);
+    B.asleep = false;
+    bench_run(&B, &J, 0.05);
+    IS("holds no more", B.next.on, false);
+}
+
 static void test_reference(void) {
     /* The rotor alone does not know which of 15 turns it is in. */
     start(false);
@@ -781,6 +822,7 @@ int main(int count, char **names) {
         {"silence", test_silence},
         {"fast-brake", test_fast_brake},
         {"shorts", test_shorts},
+        {"asleep", test_asleep},
         {"reference", test_reference},
         {"anything", test_anything},
         {"wire", test_wire},

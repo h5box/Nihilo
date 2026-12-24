@@ -33,7 +33,8 @@ typedef struct {
      * can be told so once: with `wakes_at_rest` it takes `rest` as its reference. */
     uint32_t wakes_at_rest;
     float rest;
-    bool save; /* somebody wants joint_node_store() in flash */
+    bool save;               /* somebody wants joint_node_store() in flash */
+    uint32_t saved, unsaved; /* how often that went well, and how often not: main() counts */
     uint8_t counter;
     bool heard, refused, told, rested, calibrating;
 } joint_node;

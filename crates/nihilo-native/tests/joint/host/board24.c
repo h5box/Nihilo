@@ -1,0 +1,537 @@
+/* board24.c - the board of examples/joint24 as its firmware sees it: gate driver, converter,
+ * encoder, bus and flash, around the motor of bench.c. The firmware's main() is called
+ * joint24_main() here and has a stack of its own; whenever it sleeps, the test goes on, which plays
+ * the hub at the other end of the bus and lets the time pass. */
+#include "bench.h"
+#include "board.h"
+#include "hal_can.h"
+#include "hal_motor.h"
+#include "hal_spi.h"
+#include "hal_store.h"
+#include "joint_node.h"
+#include <ucontext.h>
+
+int joint24_main(void);
+
+#define NODE 1
+
+static bench B;
+static ucontext_t test, firmware;
+
+static struct {
+    bool level[PINS];
+    hal_motor_setup setup;
+    void (*step)(void *, const hal_motor_sample *);
+    bool on, latched; /* of the timer */
+    int waking;       /* periods until the gate driver is ready */
+    int asleep;       /* periods since its enable went */
+    bool broken;      /* it has seen a fault, and says so until it has slept */
+    int miso;         /* 0 in order, 1 cut, 2 on ground */
+    bool no_magnet;
+    uint16_t answer, errors;
+    double board_c, motor_c;
+    bool ntc_open;
+    joint_can_frame to[64], from;
+    unsigned put, got; /* `to` */
+    bool answered;
+    unsigned unasked; /* frames that nobody asked for */
+    joint_can_answer told;
+    uint8_t flash[HAL_STORE_BYTES];
+    size_t written;
+    bool flash_broken;
+    uint64_t periods, fed, patience;
+} H;
+
+/* ---------------------------------------------------------- what is on the board */
+
+static bool awake(void) {
+    return H.level[PIN_ENABLE] && H.level[PIN_PERMIT] && H.waking == 0;
+}
+
+static void driver(void) {
+    if (!H.level[PIN_ENABLE] || !H.level[PIN_PERMIT]) {
+        /* All gates are low at once; after 1 ms the driver forgets. */
+        B.next.on = false;
+        if (++H.asleep >= 20) {
+            H.broken = false;
+        }
+        H.waking = 20;
+    } else {
+        H.asleep = 0;
+        H.waking -= H.waking > 0;
+    }
+    H.broken = H.broken || B.tripped;
+    B.tripped = false;
+    H.level[PIN_FAULT] = !H.broken && H.waking == 0;
+    if (!H.level[PIN_FAULT]) {
+        H.latched = true;
+        H.on = false;
+    }
+}
+
+static uint16_t code(double volts) {
+    double share = volts / 3.3;
+    share = share < 0 ? 0 : share > 1 ? 1 : share;
+    return (uint16_t)(((uint32_t)(share * 4095 + 0.5)) << 4 | (uint32_t)(share * 15));
+}
+
+static double ntc(double celsius) {
+    double ohms = 10000 * exp(3380 * (1 / (celsius + 273.15) - 1 / 298.15));
+    return H.ntc_open ? 3.3 : 3.3 * ohms / (ohms + 10000);
+}
+
+/* One period: the converter, the interrupt, the motor. */
+static void pass(void) {
+    driver();
+    joint_sense in;
+    bench_sense(&B, &in);
+    hal_motor_sample s = {0};
+    for (int k = 0; k < 3; k++) {
+        double out = 1.65 + 0.040 * (double)in.amps[k];
+        out = out < 0.25 ? 0.25 : out > 3.05 ? 3.05 : out; /* the amplifiers do not reach further */
+        s.current[k] = code(awake() ? out : 0);
+    }
+    s.input[0] = code(B.bus * 6800 / 106800);
+    s.input[1] = code(ntc(H.board_c));
+    s.input[2] = code(ntc(H.motor_c));
+    if (H.step) {
+        H.step(NULL, &s);
+    }
+    B.next.on = H.on && awake();
+    bench_turn(&B);
+    H.periods++;
+    if (H.patience && H.periods - H.fed > H.patience) {
+        printf("FAIL the watchdog bites\n");
+        exit(1);
+    }
+}
+
+/* ------------------------------------------------------------------------- hal.h */
+
+void hal_init(void) {}
+uint32_t hal_millis(void) {
+    return (uint32_t)(H.periods / 20);
+}
+void hal_pin_mode(hal_pin pin, hal_mode mode) {
+    (void)pin;
+    (void)mode;
+}
+void hal_pin_write(hal_pin pin, bool high) {
+    H.level[pin] = high;
+}
+bool hal_pin_read(hal_pin pin) {
+    return H.level[pin];
+}
+void hal_watchdog_start(uint32_t ms) {
+    H.patience = ms * 20;
+    H.fed = H.periods;
+}
+void hal_watchdog_feed(void) {
+    H.fed = H.periods;
+}
+
+void hal_idle(void) {
+    swapcontext(&firmware, &test);
+}
+
+int hal_motor_init(hal_motor m, const hal_motor_setup *setup, void (*step)(void *, const hal_motor_sample *),
+                   void *context) {
+    (void)m;
+    (void)context;
+    H.setup = *setup;
+    H.step = step;
+    return setup->pwm_hertz == 20000 && setup->currents == 3 && setup->trip == PIN_FAULT ? HAL_OK : HAL_ERANGE;
+}
+void hal_motor_duty(hal_motor m, uint16_t u, uint16_t v, uint16_t w) {
+    (void)m;
+    B.next.duty[0] = (float)u / 65535.0f;
+    B.next.duty[1] = (float)v / 65535.0f;
+    B.next.duty[2] = (float)w / 65535.0f;
+}
+void hal_motor_on(hal_motor m, bool on) {
+    (void)m;
+    H.on = on && !H.latched;
+}
+bool hal_motor_tripped(hal_motor m) {
+    (void)m;
+    return H.latched;
+}
+void hal_motor_clear(hal_motor m) {
+    (void)m;
+    H.latched = !H.level[PIN_FAULT];
+}
+
+int hal_spi_init(hal_spi bus, uint32_t hertz, int mode) {
+    (void)bus;
+    return hertz <= 10000000 && mode == 1 ? HAL_OK : HAL_ERANGE;
+}
+void hal_spi_gap(hal_spi bus, uint32_t ns) {
+    (void)bus;
+    if (ns < 350) {
+        printf("FAIL the encoder needs 350 ns\n");
+        exit(1);
+    }
+}
+
+static uint16_t with_parity(uint32_t value) {
+    value &= 0x3fff;
+    value |= H.errors ? 0x4000 : 0;
+    return (uint16_t)(value | (uint32_t)(__builtin_popcount(value) & 1) << 15);
+}
+
+/* AS5047P: what a frame asks for comes with the next one. */
+uint16_t hal_spi_exchange16(hal_spi bus, hal_pin select, uint16_t out) {
+    (void)bus;
+    (void)select;
+    uint16_t said = H.answer;
+    uint32_t reg = out & 0x3fff;
+    if (__builtin_popcount(out) & 1) {
+        H.errors |= 4;
+        H.answer = with_parity(0);
+    } else if (!(out & 0x4000)) {
+        printf("FAIL the firmware writes to the encoder\n");
+        exit(1);
+    } else if (reg == 0x3fff) {
+        joint_sense in;
+        bench now = B;
+        bench_sense(&now, &in);
+        H.answer = with_parity(in.encoder >> 18);
+    } else if (reg == 0x3ffc) {
+        H.answer = with_parity(H.no_magnet ? 0x09ff : 0x0180);
+    } else if (reg == 0x0001) {
+        uint32_t e = H.errors;
+        H.errors = 0;
+        H.answer = with_parity(e);
+    } else {
+        H.errors |= 2;
+        H.answer = with_parity(0);
+    }
+    return H.miso == 1 ? 0xffff : H.miso == 2 ? 0 : said;
+}
+
+int hal_can_init(hal_can bus, uint32_t rate, uint32_t fast) {
+    (void)bus;
+    return rate == 1000000 && fast == 5000000 ? HAL_OK : HAL_ERANGE;
+}
+int hal_can_accept(hal_can bus, uint32_t id, uint32_t mask, bool extended) {
+    (void)bus;
+    return id == 0 && mask == 0 && !extended ? HAL_OK : HAL_ERANGE;
+}
+int hal_can_send(hal_can bus, const hal_can_frame *f) {
+    (void)bus;
+    IS("a frame of FD", f->fd && f->fast && !f->extended, true);
+    H.from.id = (uint16_t)f->id;
+    H.from.length = f->length;
+    memcpy(H.from.data, f->data, f->length);
+    H.unasked += H.answered;
+    H.answered = true;
+    if (f->id == JOINT_CAN_ANSWER + NODE) {
+        IS("an answer", joint_can_get_answer(&H.from, &H.told), true);
+    }
+    return HAL_OK;
+}
+bool hal_can_get(hal_can bus, hal_can_frame *f) {
+    (void)bus;
+    if (H.got == H.put) {
+        return false;
+    }
+    const joint_can_frame *t = &H.to[H.got++ % 64];
+    *f = (hal_can_frame){.id = t->id, .fd = true, .fast = true, .length = t->length};
+    memcpy(f->data, t->data, t->length);
+    return true;
+}
+
+int hal_store_read(void *to, size_t n) {
+    if (H.written != n) {
+        return HAL_EDATA;
+    }
+    memcpy(to, H.flash, n);
+    return HAL_OK;
+}
+int hal_store_write(const void *from, size_t n) {
+    IS("the bridge is off while flash is written", H.on, false);
+    if (H.flash_broken) {
+        return HAL_EDATA;
+    }
+    memcpy(H.flash, from, n);
+    H.written = n;
+    return HAL_OK;
+}
+
+/* ------------------------------------------------------------------------- the hub */
+
+static void wait(double seconds) {
+    for (long n = lround(seconds * 20000); n > 0; n--) {
+        pass();
+        swapcontext(&test, &firmware);
+    }
+}
+
+static void hear(const joint_can_frame *f) {
+    H.answered = false;
+    H.to[H.put++ % 64] = *f;
+}
+
+static uint32_t request(uint8_t operation, uint16_t index, float value) {
+    uint32_t bits = joint_can_bits(value);
+    joint_can_frame f = {.id = JOINT_CAN_REQUEST + NODE, .length = 8};
+    f.data[0] = operation;
+    f.data[1] = (uint8_t)H.put;
+    f.data[2] = (uint8_t)index;
+    for (int i = 0; i < 4; i++) {
+        f.data[4 + i] = (uint8_t)(bits >> 8 * i);
+    }
+    hear(&f);
+    for (int i = 0; i < 400 && !(H.answered && H.from.id == JOINT_CAN_REPLY + NODE); i++) {
+        wait(1.0 / 20000);
+    }
+    IS("reply", H.from.id, JOINT_CAN_REPLY + NODE);
+    IS("reply to this request", H.from.data[1], f.data[1]);
+    IS("accepted", H.from.data[0], operation);
+    bits = 0;
+    for (int i = 0; i < 4; i++) {
+        bits |= (uint32_t)H.from.data[4 + i] << 8 * i;
+    }
+    return bits;
+}
+
+static joint_can_command ORDER;
+/* Says ORDER once per millisecond. */
+static void move(double seconds) {
+    for (long n = lround(seconds * 1000); n > 0; n--) {
+        ORDER.counter = (ORDER.counter + 1) & 15;
+        joint_can_frame f;
+        joint_can_put_command(&f, NODE, &ORDER);
+        hear(&f);
+        wait(0.001);
+    }
+}
+
+/* ------------------------------------------------------------------------- stories */
+
+static void torque(float nm) {
+    ORDER = (joint_can_command){.kind = JOINT_CAN_MOVE, .torque = nm, .limit = 8, .counter = ORDER.counter};
+}
+
+/* Calibrated over the bus, 0 where it stands, and awake. */
+static void ready(void) {
+    wait(0.2);
+    request(JOINT_CAN_DO, JOINT_CAN_CALIBRATE, 0);
+    wait(8);
+    request(JOINT_CAN_DO, JOINT_CAN_ZERO_HERE, 0);
+    wait(0.01);
+}
+
+static void test_new_board(void) {
+    wait(0.2);
+    torque(1);
+    move(0.01);
+    IS("refused without calibration", H.told.refused, true);
+    ready();
+    torque(0);
+    move(0.002);
+    IS("calibrated", H.told.calibrated, true);
+    IS("no fault", H.told.fault, JOINT_FINE);
+    NEAR("resistance, ohm", joint_can_number(request(JOINT_CAN_READ, 64, 0)), 0.051, 0.05);
+    torque(0);
+    ORDER.kind = JOINT_CAN_OFF;
+    move(0.01);
+    IS("saved: calibration and zero", joint_can_bits(0) + request(JOINT_CAN_READ, 84, 0), 2);
+    IS("in flash", H.written, sizeof(joint_stored));
+    double zero = bench_position(&B);
+    ORDER = (joint_can_command){
+        .kind = JOINT_CAN_MOVE, .position = 0.5f, .kp = 80, .kd = 2, .limit = 6, .counter = ORDER.counter};
+    move(1.5);
+    /* Friction and cogging of the motor, 0.018 Nm times 15, against 80 Nm/rad: 3.4 mrad. */
+    BETWEEN("position, rad", bench_position(&B) - zero, 0.496, 0.504);
+    BETWEEN("as the joint says", H.told.position - (bench_position(&B) - zero), -0.001, 0.001);
+    BETWEEN("supply, V", H.told.bus, 23.7, 24.3);
+    BETWEEN("board, C", H.told.board, 39, 41);
+    IS("frames nobody asked for", H.unasked, 0);
+
+    H.flash_broken = true;
+    ORDER.kind = JOINT_CAN_OFF;
+    move(0.01);
+    request(JOINT_CAN_DO, JOINT_CAN_SAVE, 0);
+    wait(0.01);
+    IS("flash that is worn out", request(JOINT_CAN_READ, 85, 0), 1);
+}
+
+static void test_stall_on_board(void) {
+    ready();
+    B.blocked = true;
+    torque(4);
+    move(0.05);
+    NEAR("torque at stall, Nm", B.torque * 15, 4, 0.05);
+    NEAR("as the joint says", H.told.torque, 4, 0.05);
+    torque(-4);
+    move(0.05);
+    NEAR("the other way, Nm", B.torque * 15, -4, 0.05);
+}
+
+/* Somebody opens the loop of the emergency stop. */
+static void test_stop_line(void) {
+    ready();
+    torque(1);
+    move(0.05);
+    IS("bridge", B.now.on, true);
+    H.unasked = 0;
+    H.level[PIN_PERMIT] = false;
+    wait(2.0 / 20000);
+    IS("off within two periods", B.now.on, false);
+    wait(0.005);
+    IS("the joint says so by itself", H.unasked, 1);
+    IS("why", H.told.fault, JOINT_STOPPED);
+    H.level[PIN_PERMIT] = true;
+    move(0.1);
+    IS("still off with the loop closed and commands coming", B.now.on, false);
+    IS("fault", H.told.fault, JOINT_STOPPED);
+    request(JOINT_CAN_DO, JOINT_CAN_CLEAR, 0);
+    wait(0.07);
+    move(0.05);
+    IS("runs after a clear", B.now.on, true);
+    IS("no fault", H.told.fault, JOINT_FINE);
+    /* Told to run while the loop is open. */
+    ORDER.kind = JOINT_CAN_OFF;
+    move(0.01);
+    H.level[PIN_PERMIT] = false;
+    wait(0.1);
+    torque(1);
+    move(0.05);
+    IS("bridge", B.now.on, false);
+    IS("refused", H.told.refused, true);
+}
+
+/* 1: cut, reads as ones; 2: on ground, reads as zeros; 3: the magnet falls off. */
+static void test_encoder_wire(void) {
+    ready();
+    for (int how = 1; how <= 3; how++) {
+        torque(1);
+        move(0.05);
+        IS("runs", H.told.state, JOINT_RUNNING);
+        double before = B.speed;
+        H.miso = how < 3 ? how : 0;
+        H.no_magnet = how == 3;
+        move(0.02);
+        IS("encoder", H.told.fault, JOINT_ENCODER);
+        move(0.3);
+        BETWEEN("comes to rest, rad/s", fabs(B.speed), 0, fabs(before) * 0.1 + 5);
+        H.miso = 0;
+        H.no_magnet = false;
+        wait(0.05);
+        request(JOINT_CAN_DO, JOINT_CAN_CLEAR, 0);
+        wait(0.07);
+        torque(0);
+        move(0.002);
+        IS("knows no position any more", H.told.referenced, false);
+        ORDER.kind = JOINT_CAN_OFF;
+        move(0.01);
+    }
+    /* One bad frame in a while is none. */
+    torque(1);
+    for (int i = 0; i < 20; i++) {
+        H.answer ^= 0x0010;
+        move(0.01);
+    }
+    IS("runs through single errors", H.told.state, JOINT_RUNNING);
+}
+
+static void test_gate_driver(void) {
+    ready();
+    torque(1);
+    move(0.05);
+    B.ground = true;
+    move(0.01);
+    IS("phase to ground", H.told.fault, JOINT_OVERCURRENT);
+    IS("bridge", B.now.on, false);
+    /* It stays: whoever clears is told again. */
+    B.ground = false;
+    B.tripped = true;
+    request(JOINT_CAN_DO, JOINT_CAN_CLEAR, 0);
+    wait(0.005);
+    B.tripped = true;
+    move(0.1);
+    IS("still there", H.told.fault, JOINT_OVERCURRENT);
+    request(JOINT_CAN_DO, JOINT_CAN_CLEAR, 0);
+    wait(0.08);
+    move(0.05);
+    IS("over after a sleep of the driver", H.told.state, JOINT_RUNNING);
+    IS("bridge", B.now.on, true);
+}
+
+static void test_hub_is_gone(void) {
+    ready();
+    torque(1);
+    move(0.05);
+    IS("runs", H.told.state, JOINT_RUNNING);
+    H.unasked = 0;
+    wait(0.09);
+    IS("not yet", H.unasked, 0);
+    wait(0.02);
+    IS("silence", H.told.fault, JOINT_SILENCE);
+    IS("told once", H.unasked, 1);
+}
+
+static void test_thermometers(void) {
+    ready();
+    double most = 0;
+    for (double c = -20; c <= 80; c += 5) {
+        H.motor_c = c;
+        wait(0.4);
+        most = fmax(most, fabs(joint_can_number(request(JOINT_CAN_READ, 83, 0)) - c));
+    }
+    BETWEEN("motor, error in K", most, 0, 0.2);
+    H.motor_c = 40;
+    wait(0.4);
+    torque(1);
+    move(0.05);
+    IS("runs", H.told.state, JOINT_RUNNING);
+    H.motor_c = 85;
+    move(0.4);
+    IS("too hot", H.told.fault, JOINT_TOO_HOT);
+    H.motor_c = 40;
+    wait(0.4);
+    request(JOINT_CAN_DO, JOINT_CAN_CLEAR, 0);
+    wait(0.07);
+    move(0.05);
+    IS("runs again", H.told.state, JOINT_RUNNING);
+    H.ntc_open = true;
+    move(0.4);
+    IS("wire of a thermometer is cut", H.told.fault, JOINT_NO_THERMOMETER);
+}
+
+static char stack[1 << 20];
+
+static void run_firmware(void) {
+    joint24_main();
+}
+
+int main(int count, char **names) {
+    static const struct {
+        const char *name;
+        void (*run)(void);
+    } all[] = {
+        {"new-board", test_new_board},       {"stall", test_stall_on_board},    {"stop-line", test_stop_line},
+        {"encoder-wire", test_encoder_wire}, {"gate-driver", test_gate_driver}, {"hub-is-gone", test_hub_is_gone},
+        {"thermometers", test_thermometers},
+    };
+    for (size_t i = 0; count == 2 && i < sizeof all / sizeof *all; i++) {
+        if (strcmp(names[1], all[i].name) == 0) {
+            bench_init(&B, false);
+            B.encoder_age = 0; /* ANGLECOM */
+            H.level[PIN_PERMIT] = true;
+            H.waking = 20;
+            H.board_c = 40;
+            H.motor_c = 30;
+            H.answered = true;
+            getcontext(&firmware);
+            firmware.uc_stack.ss_sp = stack;
+            firmware.uc_stack.ss_size = sizeof stack;
+            makecontext(&firmware, run_firmware, 0);
+            swapcontext(&test, &firmware);
+            all[i].run();
+            return failures > 0;
+        }
+    }
+    return 2;
+}

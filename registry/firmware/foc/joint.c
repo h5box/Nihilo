@@ -528,6 +528,19 @@ void joint_step(joint *j, const joint_sense *in, joint_drive *out) {
     j->speed = j->rotor.speed * j->joint_per_motor;
     j->position = foc_turns(j->rotor.at - j->home) * FOC_TAU * j->joint_per_motor;
 
+    if (in->asleep) {
+        /* Nothing moves by itself when it wakes up: that takes a joint_clear(). */
+        j->cut = j->state != JOINT_OFF;
+        j->settled = 0;
+        j->amps = (foc_dq){0, 0};
+        j->torque = 0;
+        heat(j, (const float[3]){0, 0, 0});
+        if (j->state == JOINT_RUNNING || j->state == JOINT_CALIBRATING) {
+            fail(j, JOINT_STOPPED);
+        }
+        return;
+    }
+
     /* With all gates off no current flows through the shunts, so that is what 0 looks like. */
     bool idle = j->state == JOINT_OFF || (j->state == JOINT_CALIBRATING && j->stage == ZERO);
     if (idle) {

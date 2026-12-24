@@ -129,6 +129,11 @@ void bench_sense(bench *b, joint_sense *in) {
         in->encoder = 0xffffffffu;
     }
     in->tripped = b->tripped;
+    in->asleep = b->asleep;
+    for (int k = 0; b->asleep && k < 3; k++) {
+        /* An amplifier without supply says 0 V, which is the lowest number. */
+        in->amps[k] = -41;
+    }
 }
 
 static double clip(double x, double low, double high) {
@@ -208,6 +213,10 @@ void bench_step(bench *b, joint *j) {
     joint_sense in;
     bench_sense(b, &in);
     joint_step(j, &in, &b->next);
+    bench_turn(b);
+}
+
+void bench_turn(bench *b) {
     /* Off is off at once: that does not wait for the timer. */
     if (!b->next.on) {
         b->now = b->next;

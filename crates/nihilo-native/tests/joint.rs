@@ -82,6 +82,7 @@ tests! {
     silence_has_the_reaction_that_was_chosen "silence"
     a_fast_motor_brakes_without_too_much_current "fast-brake"
     shorts_switch_the_bridge_off "shorts"
+    nothing_moves_after_an_emergency_stop "asleep"
     positions_need_a_reference "reference"
     anything_at_any_time "anything"
     the_frames_are_what_the_document_says "wire"
@@ -115,6 +116,56 @@ fn nothing_is_undefined() {
     for test in ["anything", "calibration-faults", "encoder", "limits", "reference", "flash", "any-frame"] {
         succeed(&exe, test);
     }
+}
+
+/// `examples/joint24/fw/main.c` with a chip, a board and a hub played by `joint/host`: what stands
+/// between the control and the pins.
+fn board24() -> &'static Path {
+    static BUILT: OnceLock<PathBuf> = OnceLock::new();
+    BUILT.get_or_init(|| {
+        const HOST: &[(&str, &str)] = &[
+            ("host/hal_mcu.h", include_str!("joint/host/hal_mcu.h")),
+            ("host/board.h", include_str!("joint/host/board.h")),
+            ("host/board24.c", include_str!("joint/host/board24.c")),
+            ("host/hal.h", include_str!("../fw/hal.h")),
+            ("host/hal_can.h", include_str!("../fw/hal_can.h")),
+            ("host/hal_motor.h", include_str!("../fw/hal_motor.h")),
+            ("host/hal_spi.h", include_str!("../fw/hal_spi.h")),
+            ("host/hal_store.h", include_str!("../fw/hal_store.h")),
+            ("main.c", include_str!("../../../examples/joint24/fw/main.c")),
+        ];
+        let cc = cc();
+        let dir = cc.directory(FILES.iter().chain(HOST).copied()).unwrap();
+        let host = format!("-I{}", dir.join("host").display());
+        // The firmware's main() beside that of the test.
+        let more = [host, "-D_GNU_SOURCE".into(), "-Dmain=joint24_main".into()];
+        let flags: Vec<String> = HOST_FLAGS.iter().map(|f| f.to_string()).chain(includes(&dir)).chain(more).collect();
+        let own = |f: &str| f.ends_with(".c") && (f.starts_with("firmware/") || f == "bench.c");
+        let mut units: Vec<_> =
+            sources(&dir).filter(|f| own(f.strip_prefix(&dir).unwrap().to_str().unwrap())).map(|f| (f, flags.clone())).collect();
+        units.push((dir.join("main.c"), flags.clone()));
+        units.push((dir.join("host/board24.c"), flags[..flags.len() - 1].to_vec()));
+        let built = cc.objects(&units, Key::Path).unwrap();
+        for b in &built {
+            assert!(b.warnings.0.is_empty(), "{:?}", b.warnings);
+        }
+        let objects: Vec<PathBuf> = built.into_iter().map(|b| b.path).collect();
+        cc.link(&objects, &["-lm"], "exe").unwrap()
+    })
+}
+
+macro_rules! boards {
+    ($($name:ident $test:literal)*) => { $(#[test] fn $name() { succeed(board24(), $test); })* };
+}
+
+boards! {
+    the_board_is_set_up_over_the_bus "new-board"
+    the_board_gives_the_torque_it_says "stall"
+    the_stop_line_needs_no_firmware_and_no_second_try "stop-line"
+    the_board_notices_a_broken_encoder "encoder-wire"
+    a_fault_of_the_gate_driver_ends_with_a_sleep "gate-driver"
+    the_board_stops_when_the_hub_is_gone "hub-is-gone"
+    the_board_reads_its_thermometers "thermometers"
 }
 
 /// The firmware needs no library beside what every firmware gets, no heap and no variable of
