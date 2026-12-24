@@ -1,8 +1,9 @@
 # Jobs without an owner yet
 
 Whoever has finished the own page writes to the coordinator, who hands out the next one from here, in
-this order: 9, 3, 1, 4. Do not begin one without that letter: two would do it at once. Taken already: 2 by
-`dynamics`, 5 by `cortex`, 7 by `layers`, 8 by `cpu`, 11 by `parts-signal`; 6 is for `esp32`, 10 for `dynamics`.
+this order: 3, 4. Do not begin one without that letter: two would do it at once. Taken already: 1 by `solids`,
+2 by `dynamics`, 5 by `cortex`, 7 by `layers`, 8 by `cpu`, 9 by `reader-sim`, 11 by `parts-signal`; 6 is for `esp32`,
+10 for `dynamics`.
 
 ## 1. Other computers (`platforms`)
 
