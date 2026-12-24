@@ -1,10 +1,18 @@
 # XLSEMI XL1509 Rev 2.0, page 2
-pad,name,kind
-1,VIN,power-in
-2,OUTPUT,power-out
-3,FEEDBACK,analog
-4,ON_OFF,input
-5,GND,ground
-6,GND,ground
-7,GND,ground
-8,GND,ground
+part,pad,name,kind
+Xl150950,1,VIN,power-in
+Xl150950,2,OUTPUT,power-out
+Xl150950,3,FEEDBACK,analog
+Xl150950,4,ON_OFF,input
+Xl150950,5,GND,ground
+Xl150950,6,GND,ground
+Xl150950,7,GND,ground
+Xl150950,8,GND,ground
+Xl1509Adj,1,VIN,power-in
+Xl1509Adj,2,OUTPUT,power-out
+Xl1509Adj,3,FEEDBACK,analog
+Xl1509Adj,4,ON_OFF,input
+Xl1509Adj,5,GND,ground
+Xl1509Adj,6,GND,ground
+Xl1509Adj,7,GND,ground
+Xl1509Adj,8,GND,ground

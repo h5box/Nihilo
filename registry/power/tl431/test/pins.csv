@@ -1,0 +1,5 @@
+# TL431, SLVS543P, page 4, DBZ
+pad,name,kind
+1,CATHODE,analog
+2,REF,analog
+3,ANODE,analog

@@ -1,0 +1,60 @@
+package "1.0.0"
+brief "Step-down converter 4 to 40 V, 5 A, 0.2 to 2.5 MHz, diode outside, HSOIC-8"
+use passive
+use model/converter
+
+// Texas Instruments SNVSAA6A (LMR14050), pages 3 to 5 and 9 to 20. Typical values. In `fast` the current of the diode on
+// the board flows in the part, through a Schottky diode for 5 A with 0.42 V and 25 mohm, an estimate; its own ratings and
+// heat are checked in `exact` alone, where it carries the current itself. How the loop inside is made is not said: what one
+// volt at FB asks for is such that the step of figure 27 comes out, and the edges cost 5 ns times input voltage and current
+// and 15 nC in each period, from figure 1.
+// Left out: the clock at RT/SYNC, the thermal shutdown, the pauses in which BOOT is charged again, and that the soft start
+// begins again after a short (figure 29). The voltage at RT/SYNC and what empties SS are estimates.
+part Lmr14050 {
+    class regulator
+    brief "LMR14050SDDAR, 40 V, 5 A, HSOIC-8"
+    pin 1 BOOT analog absolute -0.3V..49V required
+    pin 2 VIN power-in operating 4V..40V absolute -0.3V..44V
+    pin 3 EN input vih 1.2V vil 1.2V pull 1Mohm absolute -0.3V..44V
+    // Neither open nor at ground: a resistor of 9.2 to 130 kohm to ground sets the frequency.
+    pin 4 RT_SYNC analog absolute -0.3V..3.6V required
+    pin 5 FB analog absolute -0.3V..7V required
+    pin 6 SS analog absolute -0.3V..5V required
+    pin 7 GND ground
+    pin 9 EP ground
+    // It needs the cathode of a Schottky diode from ground that bears a quarter more than the input.
+    pin 8 SW power-out absolute -3V..44V required
+    need decoupling VIN 4.7uF within 5mm
+    model {
+        bridge stage VIN HALF FOOT hertz 300kHz ron_high 90mohm ron_low 25mohm vf 3V on 0
+        // The diode on the board, for `fast`.
+        supply catch GND FOOT volts 0.42V ohms 1mohm
+        // Part of the switch: what flows through it is the current of the coil.
+        resistor sense HALF SW ohms 5mohm
+        // Of the switch, an estimate.
+        capacitor node SW GND farads 100pF esr 300ohm
+        load self VIN GND amps 1uA volts_min 1V
+        // 1 uA out of EN, 4.6 uA once it is on.
+        supply enable_pull EN GND volts 0V ohms 2.8Mohm
+        load slow VIN SS amps 0A volts_min 1V
+        resistor slow_drain SS GND ohms 2kohm
+        supply timer RT_SYNC GND volts 0.5V ohms 1kohm
+        resistor boot BOOT SW ohms 1Mohm
+    }
+    behavior "buck.c" { symbol buck; supply VIN on 3.7V off 3.415V }
+    rating { amps 5A; theta-ja 42.5C/W; theta-jb 3.8C/W; junction -40C..150C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "LMR14050SDDAR"; lcsc "C155484"
+        cpl 270deg
+        price 1.2486USD; price 1.1049USD from 10; price 0.9678USD from 30
+        price 0.8671USD from 100; price 0.7812USD from 500; price 0.7598USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lmr14050.pdf"
+    }
+    // The maker's land pattern: rows 5.4 mm apart. The metal below is 2.6 by 3.1 mm where solder comes.
+    footprint "HSOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pad 9 rect 2.6mm x 3.1mm at 0mm 0mm
+        pin1 -2.6mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.7mm color "#202020"
+}

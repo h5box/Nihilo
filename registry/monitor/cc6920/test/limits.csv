@@ -1,0 +1,13 @@
+# CC6920B, DS-CC6920B-EN rev 2.2
+# OUT gives 6 mA and takes 30 mA. Isolation: 3500 V for a minute, 424 V for good. The peak is for 3 s. No thermal resistance.
+part,what,pin,low,high,page
+Cc6920x5,absolute,VCC,,7V,3
+Cc6920x5,over-supply,OUT,,0.3V,3
+Cc6920x5,over-supply,VZCR,,,-
+Cc6920x5,operating,VCC,3V,3.6V,4
+Cc6920x5,peak-amps,,,100A,3
+Cc6920x5,amps,,,40A,3
+Cc6920x5,theta-ja,,,,-
+Cc6920x5,junction,,,165C,3
+Cc6920x5,ambient,,-40C,125C,3
+Cc6920x5,esd-hbm,,,4kV,3

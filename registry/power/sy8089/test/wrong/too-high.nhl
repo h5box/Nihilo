@@ -1,0 +1,47 @@
+// C004
+use passive
+use power/sy8089
+use bench
+use world/bench-supply
+use world/bench-load
+
+// A tenth more than IN bears.
+device Wrong {
+    net MAIN 6.6V
+    net VOUT 1.8V
+    net SW
+    net FB
+    net EN
+    net GND ground
+
+    u: Sy8089a
+    u.IN -- MAIN
+    u.GND -- GND
+    u.LX -- SW
+    u.FB -- FB
+    MAIN -- up: Res(100k) -- EN
+    u.EN -- EN
+    MAIN -- cin: Cap(10uF, volts: 25V) -- GND
+    VOUT -- c1: Cap(10uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(2.2uH, ohms: 40mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(200k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(100k)
+        lower.A -- FB
+        lower.B -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}

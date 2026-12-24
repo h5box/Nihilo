@@ -1,4 +1,4 @@
-# What the first two blind designers stumbled over
+# What the first two blind designers stumbled over, and what the first judge found
 
 A calling freezer door on three AAA cells and a kitchen scale for jars of honey, each made by somebody who had one wish of a few
 sentences and the program of the third train, and nothing else. Below is what got in their way, sorted by whose it is.
@@ -8,6 +8,8 @@ sentences and the program of the third train, and nothing else. Below is what go
 - **C**: later, and into docs/STATUS.md if it is a gap.
 
 Whoever repairs a line writes a test that fails without it, and strikes the line here or tells me that it holds no longer.
+Rows 35 to 39 come from somebody who judged the freezer door without having written any of it: the device is fit, all 14 lines of
+its sheet hold, and no promise of the program was false for it.
 `packages/` holds what the designers had to make themselves: take what is useful, after a second reading of the datasheet it names.
 The letters that the eye in `world/honey-bench` reads by, `face.h`, are drawn from DejaVu Sans and left out here.
 
@@ -42,11 +44,16 @@ The letters that the eye in `world/honey-bench` reads by, `face.h`, are drawn fr
 | 27 | **B** | `keepout` says "no copper at all", but the copper of the other side stays. | Say which sides, or let one choose. | `layers` |
 | 28 | **B** | `check` takes 24 to 43 s with two solids under load, each time, and so does everything that calls it. | Keep the result in the cache. | `solids` |
 | 29 | **B** | The holes for the sounder lie 6.8 mm above it, over a wide cavity: 9 to 19 dB less, by the designer's own arithmetic. | A hint, as a button that lies too deep gets a plunger. | `solids` |
-| 30 | **B** | No cells and no holder, no bare piezo and no way to drive it loudly, no Hall switch with its magnet, no lamp that reaches the lid, no bridge to weigh with. | `packages/` has one of each. | `parts-power` cells, `parts-io` piezo and lamp, `parts-motion` Hall switch and bridge |
+| 30 | **B** | No cells and no holder, no bare piezo and no way to drive it loudly, no Hall switch with its magnet, no lamp that reaches the lid, no bridge to weigh with. | `packages/` has one of each. | ~~`parts-power` cells~~ (`battery/aaa-holder`, `world/aaa-cells`), `parts-io` piezo and lamp, `parts-motion` Hall switch and bridge |
 | 31 | **B** | The model of the CS1237 leaves out that its filter needs three results to settle, 75 ms at 40 a second. | | `parts-motion` |
 | 32 | **C** | "5.349 A at most", printed without a word: the capacitors behind the socket at plug-in. | Say when, and what it was. | `runtime` |
 | 33 | **C** | No door for the cells, no pocket for a magnet, no mark on the outside of the case ("plus", "magnet here"), nothing but a board inside it. | | `solids` |
 | 34 | **C** | "Stuck" for a promise that was written too tight. | | `power-physics` |
+| 35 | **A** | **The test of the finished board puts good boards with the bad ones.** Its first step wants 504 to 643 kohm; in the program's own simulator a good board reads 276 kohm after 1 s, 1.1 Mohm after 5 s, 3.46 Mohm at rest: 22 uF fill through the diode of a transistor. `explain fab` says "a step stays only if all good boards pass it". | A step whose reading still climbs says when to read, and its limits hold from then on; if that takes too long, the step goes. Test: a diode, a capacitor, a contact. | `power-physics` |
+| 36 | **B** | Pins that float in deep sleep cost nothing: with `HAL_IN` for `HAL_IN_PULLDOWN` on every free pin of the CH32V003 the simulation still says 16.37 uA. The project ch32fun measured some 100 uA. | An input that hangs between the levels takes current, asleep as well, and `sim` names the pin. First the CH32V003, together with row 11. | `cortex` |
+| 37 | **B** | No step of that test measures what the device draws asleep, on which a year on batteries depends, and nobody says so. | A step where a scenario promises less than 1 mA, or a line "not tested: the current asleep". | `power-physics` |
+| 38 | **B** | A printed `solid` is missing from the cost, which only docs/STATUS.md says: with a block of 484 g the device still costs 3.82 USD and `limits cost` holds. | Count it as base and lid are counted. | `solids` |
+| 39 | **C** | In the model the wake-up timer of the CH32V003 counts while the core is awake; the manual does not say whether it does. | Into docs/STATUS.md, among what is assumed. | `cortex` |
 
 What both praise: `check` in milliseconds and `fab --draft` in a minute, "what was seen" at every broken promise, models that name the
 paragraph of the manual that a program breaks, attacks at the ends of what datasheets allow, and an order sheet that says what nobody

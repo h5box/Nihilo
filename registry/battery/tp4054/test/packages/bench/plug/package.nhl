@@ -1,0 +1,15 @@
+package "1.0.0"
+brief "A supply that can be pulled out, so that nothing holds the wire any more"
+
+part BenchPlug {
+    class harness
+    brief "Adjustable supply with a plug"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 5V 0V..8V "before the plug"
+    stimulus connected 1 0..1 "plugged in"
+    model {
+        supply s RAW N volts volts ohms 0.05ohm
+        switch plug RAW P ron 1mohm roff 1e9ohm closed connected
+    }
+}

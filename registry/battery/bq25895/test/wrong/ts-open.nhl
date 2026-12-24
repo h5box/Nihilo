@@ -11,7 +11,7 @@ use world/terminal
 device WrongBq25895 {
     // It keeps its own die below 120 C whatever the room; the check would add the difference to that.
     limits { ambient 10C..25C }
-    net VBUS
+    net VBUS 5V
     net PMID
     net SW
     net SYS

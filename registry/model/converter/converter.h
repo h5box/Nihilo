@@ -32,12 +32,16 @@
  * is the peak in the coil, and `gain` and `lag` have no meaning.
  *
  * CONVERTER_SS is the pin whose capacitor sets the soft start in place of `rise`: `load slow VIN SS`
- * charges it and `resistor slow_drain SS GND` empties it. */
+ * charges it and `resistor slow_drain SS GND` empties it. FB follows CONVERTER_SS_SHARE of the voltage there, all of
+ * it if nothing is said. */
 #ifndef CONVERTER_FB
 #define CONVERTER_FB PIN_FB
 #endif
 #ifndef CONVERTER_EN
 #define CONVERTER_EN PIN_EN
+#endif
+#ifndef CONVERTER_SS_SHARE
+#define CONVERTER_SS_SHARE 1.0
 #endif
 #ifndef CONVERTER_EN_LEVEL
 #define CONVERTER_EN_LEVEL true
@@ -250,7 +254,7 @@ static inline void converter_pull(nh_part *p, double ohms) {
 /* Volts that FB shall have now. */
 static inline double converter_aim(nh_part *p, const converter_numbers *k, const converter_state *s) {
 #ifdef CONVERTER_SS
-    double slow = nh_volts(p, CONVERTER_SS);
+    double slow = CONVERTER_SS_SHARE * nh_volts(p, CONVERTER_SS);
     /* Its current ends above what counts, or it would go on to the voltage of VIN. */
     nh_tune(p, ELEM_SLOW_AMPS, slow < 1.5 * k->volts ? k->slow : 0);
     return slow < k->volts ? slow : k->volts;

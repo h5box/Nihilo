@@ -1,0 +1,27 @@
+// C001
+// SENSE forgotten.
+use passive
+use power/tps7a4700
+use world/bench-supply
+
+device WrongTps7a4700 {
+    net IN 12V
+    net OUT 5V
+    net GND ground
+    u: Tps7a4700
+    u.IN_A -- IN -- u.IN_B
+    IN -- c1: Cap(10uF, volts: 50V) -- GND
+    u.EN -- IN
+    u.GND -- GND
+    u.EP -- GND
+    u.P0V4 -- GND
+    u.P3V2 -- GND
+    u.NR -- c2: Cap(1uF, volts: 50V, footprint: "0805") -- GND
+    u.OUT_A -- OUT -- u.OUT_B
+    OUT -- c3: Cap(22uF, volts: 25V) -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- IN
+        bench.N -- GND
+    }
+}

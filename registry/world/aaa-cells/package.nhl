@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "Alkaline cells of size AAA in series: they empty, can be put in the wrong way round, and must not be charged"
+
+// The cells that a person puts into a holder, `AaaCells(3)`. Fresh ones rest at 1.52 V each and not at 1.5 V.
+//
+// Energizer EN92 (form EN92EU0126), page 1: 0.3 ohm for a cell, the upper end of what is said of a fresh one; the voltage
+// at rest from the curve at 75 mA, on which 1.11 Ah come out until 0.9 V is left. With 250 mA it then keeps to the
+// other curve of that page within 4 %.
+// It says so when charge flows back into the cells: real ones leak then.
+// Left out: that the resistance grows as they empty and in the cold; that they recover when they rest; contacts and
+// leads; that one cell alone lies the wrong way round.
+part AaaCells {
+    class harness
+    brief "Alkaline cells of size AAA in series"
+    param cells number 3
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus connected 1 0..1 "put the cells in"
+    stimulus turned 0 0..1 "put them in the wrong way round"
+    stimulus charge 1 0..1 "how full they are at the start"
+    model {
+        // Of three cells; cells.c puts in what the parameter says.
+        battery pile PLUS MINUS v0 2.769V v20 3.36V v40 3.642V v60 3.801V v80 3.96V v100 4.56V ohms 0.9ohm coulombs 4000 charge charge
+        switch right_p PLUS P ron 1mohm roff 1Gohm
+        switch right_n MINUS N ron 1mohm roff 1Gohm
+        switch wrong_p PLUS N ron 1mohm roff 1Gohm
+        switch wrong_n MINUS P ron 1mohm roff 1Gohm
+    }
+    behavior "cells.c" { symbol aaa_cells }
+}
