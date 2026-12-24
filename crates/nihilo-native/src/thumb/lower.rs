@@ -269,10 +269,10 @@ impl Lower {
 
     fn shift(&mut self, shift: Shift, s: bool, d: Reg, n: Reg, m: Reg) {
         let (value, carry) = match shift {
-            Shift::Lsl => ("nh_lsl", "nh_lsl_carry"),
-            Shift::Lsr => ("nh_lsr", "nh_lsr_carry"),
-            Shift::Asr => ("nh_asr", "nh_asr_carry"),
-            Shift::Ror | Shift::Rrx => ("nh_ror", "nh_ror_carry"),
+            Shift::Lsl => ("lsl", "lsl_carry"),
+            Shift::Lsr => ("lsr", "lsr_carry"),
+            Shift::Asr => ("asr", "asr_carry"),
+            Shift::Ror | Shift::Rrx => ("ror", "ror_carry"),
         };
         let r = self.pure2(value, R(n), R(m));
         if s {
@@ -321,12 +321,12 @@ impl Lower {
                     }
                 }
             }
-            Product::Dual(x) => dual(self, x, "nh_smlad", "nh_smlad_over"),
-            Product::DualSub(x) => dual(self, x, "nh_smlsd", "nh_smlsd_over"),
+            Product::Dual(x) => dual(self, x, "smlad", "smlad_over"),
+            Product::DualSub(x) => dual(self, x, "smlsd", "smlsd_over"),
             Product::Top(false) if a.is_none() => self.math(Math::Mulh, R(n), R(m)),
-            Product::Top(round) => self.pure(if round { "nh_smmlar" } else { "nh_smmla" }, [R(n), R(m), zero]),
-            Product::TopSub(round) => self.pure(if round { "nh_smmlsr" } else { "nh_smmls" }, [R(n), R(m), zero]),
-            Product::Differences => self.pure("nh_usada8", [R(n), R(m), zero]),
+            Product::Top(round) => self.pure(if round { "smmlar" } else { "smmla" }, [R(n), R(m), zero]),
+            Product::TopSub(round) => self.pure(if round { "smmlsr" } else { "smmls" }, [R(n), R(m), zero]),
+            Product::Differences => self.pure("usada8", [R(n), R(m), zero]),
         };
         self.set(d, r);
     }
@@ -388,7 +388,7 @@ impl Lower {
             (Extend::Byte, false) => self.math(Math::And, m, Const(0xff)),
             (Extend::Half, false) => self.math(Math::And, m, Const(0xffff)),
             (Extend::Bytes, false) => self.math(Math::And, m, Const(0x00ff_00ff)),
-            (Extend::Bytes, true) => self.pure("nh_sxtb16", [m, Const(0), Const(0)]),
+            (Extend::Bytes, true) => self.pure("sxtb16", [m, Const(0), Const(0)]),
             (_, true) => {
                 let by = Const(if what == Extend::Byte { 24 } else { 16 });
                 let up = self.math(Math::Sll, m, by);
@@ -397,7 +397,7 @@ impl Lower {
         };
         let r = match (n, what) {
             (None, _) => r,
-            (Some(n), Extend::Bytes) => self.pure2("nh_sadd16", R(n), r),
+            (Some(n), Extend::Bytes) => self.pure2("sadd16", R(n), r),
             (Some(n), _) => self.add(R(n), r),
         };
         self.set(d, r);
@@ -408,12 +408,12 @@ impl Lower {
             ($($lanes:ident $name:literal)*) => {
                 match (lanes, how) {
                     $(
-                        (Lanes::$lanes, How::S) => (concat!("nh_s", $name), Some(concat!("nh_s", $name, "_ge"))),
-                        (Lanes::$lanes, How::Q) => (concat!("nh_q", $name), None),
-                        (Lanes::$lanes, How::Sh) => (concat!("nh_sh", $name), None),
-                        (Lanes::$lanes, How::U) => (concat!("nh_u", $name), Some(concat!("nh_u", $name, "_ge"))),
-                        (Lanes::$lanes, How::Uq) => (concat!("nh_uq", $name), None),
-                        (Lanes::$lanes, How::Uh) => (concat!("nh_uh", $name), None),
+                        (Lanes::$lanes, How::S) => (concat!("s", $name), Some(concat!("s", $name, "_ge"))),
+                        (Lanes::$lanes, How::Q) => (concat!("q", $name), None),
+                        (Lanes::$lanes, How::Sh) => (concat!("sh", $name), None),
+                        (Lanes::$lanes, How::U) => (concat!("u", $name), Some(concat!("u", $name, "_ge"))),
+                        (Lanes::$lanes, How::Uq) => (concat!("uq", $name), None),
+                        (Lanes::$lanes, How::Uh) => (concat!("uh", $name), None),
                     )*
                 }
             };
@@ -430,13 +430,13 @@ impl Lower {
     fn saturating(&mut self, what: Saturating, d: Reg, m: Reg, n: Reg) {
         let mut b = R(n);
         if matches!(what, Saturating::Qdadd | Saturating::Qdsub) {
-            b = self.pure2("nh_qadd", R(n), R(n));
+            b = self.pure2("qadd", R(n), R(n));
             let plain = self.add(R(n), R(n));
             let over = self.test(Test::Ne, b, plain);
             self.saturated(over);
         }
         let less = matches!(what, Saturating::Qsub | Saturating::Qdsub);
-        let r = self.pure2(if less { "nh_qsub" } else { "nh_qadd" }, R(m), b);
+        let r = self.pure2(if less { "qsub" } else { "qadd" }, R(m), b);
         let plain = self.math(if less { Math::Sub } else { Math::Add }, R(m), b);
         let over = self.test(Test::Ne, r, plain);
         self.saturated(over);
@@ -668,24 +668,24 @@ impl Lower {
             }
             Insn::Saturate { signed, d, bits, n, shift, by } => {
                 let (v, _) = self.shifted(R(n), shift, by, false);
-                let r = self.pure2(if signed { "nh_ssat" } else { "nh_usat" }, v, Const(bits.into()));
+                let r = self.pure2(if signed { "ssat" } else { "usat" }, v, Const(bits.into()));
                 let over = self.test(Test::Ne, r, v);
                 self.saturated(over);
                 self.set(d, r);
             }
             Insn::Saturate16 { signed, d, bits, n } => {
-                let r = self.pure2(if signed { "nh_ssat16" } else { "nh_usat16" }, R(n), Const(bits.into()));
+                let r = self.pure2(if signed { "ssat16" } else { "usat16" }, R(n), Const(bits.into()));
                 let over = self.test(Test::Ne, r, R(n));
                 self.saturated(over);
                 self.set(d, r);
             }
             Insn::Bits { what, d, m } => {
                 let name = match what {
-                    Bits::Clz => "nh_clz",
-                    Bits::Rbit => "nh_rbit",
-                    Bits::Rev => "nh_rev",
-                    Bits::Rev16 => "nh_rev16",
-                    Bits::Revsh => "nh_revsh",
+                    Bits::Clz => "clz",
+                    Bits::Rbit => "rbit",
+                    Bits::Rev => "rev",
+                    Bits::Rev16 => "rev16",
+                    Bits::Revsh => "revsh",
                 };
                 let r = self.pure2(name, R(m), Const(0));
                 self.set(d, r);
@@ -693,7 +693,7 @@ impl Lower {
             Insn::Parallel { how, lanes, d, n, m } => self.parallel(how, lanes, d, n, m),
             Insn::Saturating { what, d, m, n } => self.saturating(what, d, m, n),
             Insn::Sel { d, n, m } => {
-                let r = self.pure("nh_sel", [R(n), R(m), R(GE)]);
+                let r = self.pure("sel", [R(n), R(m), R(GE)]);
                 self.set(d, r);
             }
             Insn::Pack { top, d, n, m, by } => {
@@ -864,27 +864,27 @@ impl Lower {
     fn float3(&mut self, op: Float3, d: Single, n: Single, m: Single) -> Class {
         let [d0, n, m] = [d, n, m].map(|s| R(FLOAT + s));
         let (r, class) = match op {
-            Float3::Add => (self.pure2("nh_fadd", n, m), Class::Float),
-            Float3::Sub => (self.pure2("nh_fsub", n, m), Class::Float),
-            Float3::Mul => (self.pure2("nh_fmul", n, m), Class::FloatMultiply),
+            Float3::Add => (self.pure2("fadd", n, m), Class::Float),
+            Float3::Sub => (self.pure2("fsub", n, m), Class::Float),
+            Float3::Mul => (self.pure2("fmul", n, m), Class::FloatMultiply),
             Float3::Nmul => {
-                let p = self.pure2("nh_fmul", n, m);
+                let p = self.pure2("fmul", n, m);
                 (self.negated(p), Class::FloatMultiply)
             }
-            Float3::Div => (self.pure2("nh_fdiv", n, m), Class::FloatDivide),
+            Float3::Div => (self.pure2("fdiv", n, m), Class::FloatDivide),
             // Rounded after the product and after the sum.
             Float3::Mla | Float3::Mls | Float3::Nmla | Float3::Nmls => {
-                let mut p = self.pure2("nh_fmul", n, m);
+                let mut p = self.pure2("fmul", n, m);
                 if matches!(op, Float3::Mls | Float3::Nmla) {
                     p = self.negated(p);
                 }
                 let d0 = if matches!(op, Float3::Nmla | Float3::Nmls) { self.negated(d0) } else { d0 };
-                (self.pure2("nh_fadd", d0, p), Class::FloatChain)
+                (self.pure2("fadd", d0, p), Class::FloatChain)
             }
             Float3::Fma | Float3::Fms | Float3::Fnma | Float3::Fnms => {
                 let n = if matches!(op, Float3::Fms | Float3::Fnma) { self.negated(n) } else { n };
                 let d0 = if matches!(op, Float3::Fnma | Float3::Fnms) { self.negated(d0) } else { d0 };
-                (self.pure("nh_ffma", [d0, n, m]), Class::FloatChain)
+                (self.pure("ffma", [d0, n, m]), Class::FloatChain)
             }
         };
         self.set(FLOAT + d, r);
@@ -896,22 +896,22 @@ impl Lower {
         let half = |l: &mut Lower, top: bool, v| if top { l.math(Math::Srl, v, Const(16)) } else { l.math(Math::And, v, Const(0xffff)) };
         let fixed = |l: &mut Lower, name, bits: u8, fraction: u8| l.pure(name, [m, Const(bits.into()), Const(fraction.into())]);
         let r = match what {
-            Convert::FromInt { signed: true } => self.pure2("nh_from_signed", m, Const(0)),
-            Convert::FromInt { signed: false } => self.pure2("nh_from_unsigned", m, Const(0)),
-            Convert::ToInt { signed: true, zero: true } => self.pure2("nh_to_signed", m, Const(0)),
-            Convert::ToInt { signed: false, zero: true } => self.pure2("nh_to_unsigned", m, Const(0)),
-            Convert::ToInt { signed: true, zero: false } => self.pure2("nh_round_signed", m, Const(0)),
-            Convert::ToInt { signed: false, zero: false } => self.pure2("nh_round_unsigned", m, Const(0)),
-            Convert::FromFixed { signed: true, bits, fraction } => fixed(self, "nh_from_fixed", bits, fraction),
-            Convert::FromFixed { signed: false, bits, fraction } => fixed(self, "nh_from_fixed_unsigned", bits, fraction),
-            Convert::ToFixed { signed: true, bits, fraction } => fixed(self, "nh_to_fixed", bits, fraction),
-            Convert::ToFixed { signed: false, bits, fraction } => fixed(self, "nh_to_fixed_unsigned", bits, fraction),
+            Convert::FromInt { signed: true } => self.pure2("from_signed", m, Const(0)),
+            Convert::FromInt { signed: false } => self.pure2("from_unsigned", m, Const(0)),
+            Convert::ToInt { signed: true, zero: true } => self.pure2("to_signed", m, Const(0)),
+            Convert::ToInt { signed: false, zero: true } => self.pure2("to_unsigned", m, Const(0)),
+            Convert::ToInt { signed: true, zero: false } => self.pure2("round_signed", m, Const(0)),
+            Convert::ToInt { signed: false, zero: false } => self.pure2("round_unsigned", m, Const(0)),
+            Convert::FromFixed { signed: true, bits, fraction } => fixed(self, "from_fixed", bits, fraction),
+            Convert::FromFixed { signed: false, bits, fraction } => fixed(self, "from_fixed_unsigned", bits, fraction),
+            Convert::ToFixed { signed: true, bits, fraction } => fixed(self, "to_fixed", bits, fraction),
+            Convert::ToFixed { signed: false, bits, fraction } => fixed(self, "to_fixed_unsigned", bits, fraction),
             Convert::FromHalf { top } => {
                 let v = half(self, top, m);
-                self.pure2("nh_from_half", v, Const(0))
+                self.pure2("from_half", v, Const(0))
             }
             Convert::ToHalf { top } => {
-                let mut v = self.pure2("nh_to_half", m, Const(0));
+                let mut v = self.pure2("to_half", m, Const(0));
                 if top {
                     v = self.math(Math::Sll, v, Const(16));
                 }
@@ -938,14 +938,14 @@ impl Lower {
                     Float2::Mov => v,
                     Float2::Abs => self.math(Math::And, v, Const(0x7fff_ffff)),
                     Float2::Neg => self.negated(v),
-                    Float2::Sqrt => self.pure2("nh_fsqrt", v, Const(0)),
+                    Float2::Sqrt => self.pure2("fsqrt", v, Const(0)),
                 };
                 self.set(FLOAT + d, r);
                 return if op == Float2::Sqrt { Class::FloatDivide } else { Class::Float };
             }
             Insn::FloatImm { d, bits } => self.set(FLOAT + d, Const(bits)),
             Insn::FloatCompare { d, m, .. } => {
-                let flags = self.pure2("nh_fcmp", R(FLOAT + d), m.map_or(Const(0), |m| R(FLOAT + m)));
+                let flags = self.pure2("fcmp", R(FLOAT + d), m.map_or(Const(0), |m| R(FLOAT + m)));
                 let rest = self.math(Math::And, R(FPSCR), Const(0x0fff_ffff));
                 let all = self.math(Math::Or, rest, flags);
                 self.set(FPSCR, all);

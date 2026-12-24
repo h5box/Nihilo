@@ -17,6 +17,26 @@ pub enum Core {
     M4F,
 }
 
+impl Core {
+    /// By the names of clang.
+    pub fn parse(isa: &str) -> Option<Core> {
+        match isa {
+            "thumbv6m" => Some(Core::M0Plus),
+            "thumbv7em" => Some(Core::M4F),
+            _ => None,
+        }
+    }
+
+    /// What clang is told to compile for it.
+    pub fn flags(self) -> &'static str {
+        match self {
+            Core::M0Plus => "--target=thumbv6m-none-eabi -mcpu=cortex-m0plus -mfloat-abi=soft",
+            // errno: nobody reads it, and a root would be a call instead of an instruction.
+            Core::M4F => "--target=thumbv7em-none-eabihf -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -fno-math-errno",
+        }
+    }
+}
+
 /// The conditions that an IT hands out, B1.4.2: the condition of the next instruction in the upper four
 /// bits, and what is left of the mask below. 0 when nobody waits for one.
 pub fn advanced(state: u8) -> u8 {

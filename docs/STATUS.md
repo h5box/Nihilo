@@ -81,7 +81,7 @@ flash. A delay made of counted instructions will differ on the real chip, so let
 decide wherever time matters. Firmware that rewrites its own flash is not supported.
 
 **Cores by Arm.** The decoder, what each instruction does, and the model of the core exist and are
-tested by themselves; no package of a chip uses them yet. Left out: exceptions that floating point
+tested by themselves, and firmware is compiled for these cores; the simulator does not carry it out yet. Left out: exceptions that floating point
 collects in `FPSCR` (`IXC` and its like stay 0) and all rounding but to the nearest, with subnormals,
 which firmware is told of when it asks for another mode; the memory protection unit; trace and
 debugging; the traps for divisions by zero and for accesses that are not aligned (`CCR`). An exclusive store fails only if an exception came between, and not because the address is

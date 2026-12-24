@@ -10,6 +10,7 @@ use crate::elf::{Elf, Segment};
 use crate::firmware::Firmware;
 use crate::ops::{Costs, InstructionSet, Roles};
 use crate::rv32;
+use crate::thumb::Core;
 use blocks::{Block, Code, Finder, Insts};
 use code::{Chunk, Source};
 use nihilo_ir::{Diag, Diags, McuInfo};
@@ -85,13 +86,18 @@ fn refused(why: String) -> Diag {
 /// Refuses chips whose instructions nobody here understands.
 pub fn instruction_set(mcu: &McuInfo) -> Result<Box<dyn InstructionSet>, Diag> {
     let unknown = || refused(format!("the instruction set `{}` is not known", mcu.isa));
-    let isa = rv32::Isa::parse(&mcu.isa).map(|isa| Box::new(isa) as Box<dyn InstructionSet>);
-    isa.ok_or_else(|| unknown().help("known are rv32i and rv32e with the extensions m, c, zicsr and zifencei"))
+    let arm = Core::parse(&mcu.isa).map(|core| Box::new(core) as Box<dyn InstructionSet>);
+    let isa = arm.or_else(|| rv32::Isa::parse(&mcu.isa).map(|isa| Box::new(isa) as Box<dyn InstructionSet>));
+    let known = "known are thumbv6m, thumbv7em, and rv32i and rv32e with the extensions m, c, zicsr and zifencei";
+    isa.ok_or_else(|| unknown().help(known))
 }
 
 /// What the translation takes for granted.
 fn check(f: &Firmware, mcu: &McuInfo) -> Result<Box<dyn InstructionSet>, Diag> {
     let isa = instruction_set(mcu)?;
+    if Core::parse(&mcu.isa).is_some() {
+        return Err(refused(format!("the simulator does not carry out `{}` yet", mcu.isa)));
+    }
     let memories = [("flash", mcu.flash_base, mcu.flash_bytes), ("RAM", mcu.ram_base, mcu.ram_bytes)];
     for (name, base, bytes) in memories {
         if !base.is_multiple_of(4) || !bytes.is_multiple_of(4) || bytes == 0 {

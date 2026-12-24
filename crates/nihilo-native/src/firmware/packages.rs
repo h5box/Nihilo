@@ -4,6 +4,7 @@
 use super::sources::hidden_file;
 use super::{Unit, place};
 use crate::cc::Cc;
+use crate::thumb::Core;
 use nihilo_ir::{BehaviorKind, Design, Diag, Diags, McuInfo, PartDef};
 use nihilo_lang::Project;
 use std::collections::{BTreeMap, BTreeSet};
@@ -22,12 +23,22 @@ const MORE: &[(&str, &str)] = &[
     ("hal_timer.h", include_str!("../../fw/hal_timer.h")),
     ("hal_usb.h", include_str!("../../fw/hal_usb.h")),
 ];
+/// Only chips with a Cortex-M have it.
+const CORTEX: (&str, &str) = ("cortex.h", include_str!("../../fw/cortex.h"));
 /// Compiled into every firmware.
 const ROUTINES: &[(&str, &str)] = &[
     ("builtins.c", include_str!("../../fw/builtins.c")),
     ("softfloat.c", include_str!("../../fw/softfloat.c")),
     ("softfloat.h", include_str!("../../fw/softfloat.h")),
 ];
+/// The same for a Cortex-M. Its script is included by those of the chips.
+const OF_ARM: &[(&str, &str)] = &[
+    ("arm.c", include_str!("../../fw/arm.c")),
+    ("cortex.c", include_str!("../../fw/cortex.c")),
+    ("cortex.ld", include_str!("../../fw/cortex.ld")),
+];
+/// Linked where it is missing.
+const MATH: &str = "math.c";
 
 pub struct Packages {
     /// By `<package>/<file>`, so that the files of a package find each other.
@@ -40,6 +51,7 @@ pub struct Packages {
     pub chip: String,
     pub include: String,
     pub script_file: String,
+    core: Option<Core>,
 }
 
 /// All of it on disk.
@@ -47,6 +59,8 @@ pub struct Placed {
     pub dir: PathBuf,
     pub units: Vec<Unit>,
     pub script: PathBuf,
+    /// The directory of what does not come from a package.
+    pub routines: PathBuf,
 }
 
 /// `.` in the name of a directory does nothing.
@@ -65,6 +79,7 @@ impl Packages {
             chip: chip.package.clone(),
             include: join(&chip.package, &mcu.include),
             script_file: join(&chip.package, &mcu.linker_script),
+            core: Core::parse(&mcu.isa),
         };
         let mut with_drivers: Vec<&PartDef> = d.defs.iter().filter(|def| !def.drivers.is_empty()).collect();
         with_drivers.sort_by_key(|def| &def.package);
@@ -118,7 +133,7 @@ impl Packages {
 
     /// Where a header comes from that firmware gets without having written it.
     pub fn owner(&self, name: &str) -> Option<String> {
-        if ["board.h", "hal.h"].contains(&name) || MORE.iter().any(|(more, _)| *more == name) {
+        if ["board.h", "hal.h"].contains(&name) || self.more_headers().any(|more| more == name) {
             return Some("Nihilo".into());
         }
         let path = self.drivers.get(name).cloned().unwrap_or_else(|| join(&self.include, name));
@@ -147,12 +162,15 @@ impl Packages {
     /// `texts` are those of the user.
     pub fn place(&self, cc: &Cc, texts: &[&str]) -> Result<Placed, Diag> {
         let dir = cc.directory(&self.files)?;
-        let routines = cc.directory(ROUTINES.iter().copied())?;
+        let of_core = if self.core.is_some() { OF_ARM } else { &[] };
+        let math = [(MATH, include_str!("../../fw/math.c"))];
+        let all = [ROUTINES, of_core, &math].concat();
+        let routines = cc.directory(all.iter().copied())?;
         let unit = |name: &str, file: PathBuf, spare: bool| Unit { name: name.into(), file, of_user: false, spare };
         let spare = |package: &Option<String>| package.as_ref().is_some_and(|p| !self.asked_for(p, texts));
         let mut units: Vec<Unit> = self.units.iter().map(|(u, package)| unit(u, dir.join(u), spare(package))).collect();
-        units.extend(ROUTINES.iter().filter(|(name, _)| name.ends_with(".c")).map(|(name, _)| unit(name, routines.join(name), false)));
-        Ok(Placed { units, script: dir.join(&self.script_file), dir })
+        units.extend(all.iter().filter(|(name, _)| name.ends_with(".c")).map(|(name, _)| unit(name, routines.join(name), *name == MATH)));
+        Ok(Placed { units, script: dir.join(&self.script_file), routines, dir })
     }
 
     /// What firmware can include besides `board.h`. A driver is included where it
@@ -164,7 +182,7 @@ impl Packages {
             if path.contains('"') { format!("#include <{path}>\n") } else { format!("#include \"{path}\"\n") }
         };
         let drivers = self.drivers.iter().map(|(name, path)| (name.clone(), there(path)));
-        let own = [("hal.h", HAL)].into_iter().chain(MORE.iter().copied()).map(|(name, text)| (name.to_string(), text.to_string()));
+        let own = [("hal.h", HAL)].into_iter().chain(self.more()).map(|(name, text)| (name.to_string(), text.to_string()));
         drivers.chain(own).collect()
     }
 
@@ -181,8 +199,12 @@ impl Packages {
     }
 
     /// Names of the headers beside `hal.h`.
-    pub fn more_headers<'a>() -> impl Iterator<Item = &'a str> {
-        MORE.iter().map(|(name, _)| *name)
+    pub fn more_headers(&self) -> impl Iterator<Item = &'static str> {
+        self.more().map(|(name, _)| name)
+    }
+
+    fn more(&self) -> impl Iterator<Item = (&'static str, &'static str)> {
+        MORE.iter().copied().chain(self.core.map(|_| CORTEX))
     }
 
     /// Names of the headers of drivers.
