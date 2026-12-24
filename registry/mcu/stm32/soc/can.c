@@ -802,7 +802,8 @@ static void can_write_free(nh_part *p, chip *c, uint32_t reg, uint32_t value) {
         break;
     case CAN_TEST:
         if (!(f->cccr & CAN_TESTS)) {
-            nh_fault(p, "FDCAN_TEST can only be written while TEST = 1 (RM 44.4.4)");
+            if ((value & 0x70) != f->test)
+                nh_fault(p, "FDCAN_TEST can only be written while TEST = 1 (RM 44.4.4)");
             break;
         }
         if ((value >> 5 & 3) == 1 || ((value & CAN_LBCK) && (f->cccr & CAN_MON)))

@@ -141,7 +141,8 @@ What the G431 model lacks it refuses with a message, among it: Stop and Standby,
 programming of the flash and its option bytes, two converters that work together, oversampling,
 retriggerable pulses, dithering, the index of an encoder, comparators as break inputs, bursts of a timer's DMA. Its amplifiers, comparators,
 converters to analog, CORDIC and FMAC, I2C, USB, watchdogs and clock calendar are missing
-altogether; firmware that touches them is told so. A source too weak for the sampling time of the
+altogether; firmware that touches them is told so. The crystal is the parameter `hse`: whether
+there is one at PF0 and PF1, and with the right capacitors, nobody checks. A source too weak for the sampling time of the
 converter goes unnoticed. A break takes effect after the time of its filter; what its path through
 the chip takes beside that is left out.
 

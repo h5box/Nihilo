@@ -9,6 +9,9 @@ use passive
 part Stm32g431cb {
     class mcu
     brief "STM32G431CBT6: Cortex-M4F, 170 MHz, 128 KiB flash, 32 KiB RAM, for a motor and CAN FD, LQFP-48"
+    // The crystal at PF0 and PF1, which the source connects itself with its two capacitors. Without one
+    // the clock comes from the oscillator inside, and CAN is too inexact.
+    param hse frequency 0Hz
 
     // DS12589 Rev 6, "I/O port characteristics" and "Voltage characteristics". 5 V are only allowed while the
     // chip has its supply: without one a pin stands 4 V. The output resistance is what the

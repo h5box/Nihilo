@@ -517,6 +517,9 @@ TEST(misuse) {
     put(CCCR, INIT | CCE);
     put(TXBAR, 1);
     expect_fault("CCE = 1");
+    /* What changes nothing is no mistake: so ST's library leaves loop-back at every start. */
+    put(TEST_, reg(TEST_));
+    no_fault();
     put(TEST_, 1 << 4);
     expect_fault("TEST = 1");
     put(TSCC, 1);
