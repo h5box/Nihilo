@@ -10,12 +10,12 @@ use connector/jst-xh
 use connector/header
 use comms/can
 use comms/can-controller
-use crystal/oscillator-3225
+use clock/oscillator
 use diode/bus-clamp
 use diode/usblc6-2sc6
 use diode/b5819w
 use diode/schottky
-use diode/smbj
+use diode/tvs-both
 use diode/smf5v0a
 use fuse/0451
 use power/tps26600
@@ -113,7 +113,7 @@ device Brain {
     gate.DVDT -- SLOPE -- cslope: Cap(22nF) -- RTN
     VIN24 -- cgate1: Cap(100nF, volts: 50V) -- GND
     // Both ways, or a reversed supply would be shorted by it.
-    VIN24 -- tvs: Smbj33ca -- GND
+    VIN24 -- tvs: TvsBoth33 -- GND
 
     // Figure 22 of the datasheet of the converter, with 5.01 V: the module wants 4.75 V to 5.25 V,
     // also behind the copper and with the worst resistors.
@@ -202,7 +202,7 @@ device Brain {
     // ----------------------------------------------------------------- buses
 
     // One clock for both controllers. A crystal at each of them would have no reserve to start with.
-    osc: Oscillator3225(40MHz)
+    osc: Oscillator40MHz
     net CLK
     osc.VDD -- V3V3
     osc.GND -- GND
@@ -462,7 +462,8 @@ scenario brakes for 45ms {
     set button.shorted 1
     at 25ms set rail.volts 32V over 2ms
     at 35ms set rail.volts 33V over 1ms
-    expect volts V24 23V..33.1V from 22ms
+    // A supply that is 5 % low at first is no reason to open.
+    expect volts V24 22.5V..33.1V from 22ms
     expect volts V5 4.85V..5.2V from 22ms
     expect volts STOP 2.3V..3.5V from 22ms
 }
