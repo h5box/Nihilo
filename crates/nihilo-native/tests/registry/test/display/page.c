@@ -14,6 +14,7 @@ static const nh_font FONT = {GLYPHS, .smooth = false};
 /* A sign for a dot, and each dot as large as the sheet says. */
 typedef struct sheet {
     int x, y, scale;
+    bool aside; /* a quarter turn to the left */
     uint32_t behind, ink;
     const char *rows[7];
 } sheet;
@@ -39,6 +40,13 @@ static const sheet SHEETS[] = {
      .ink = 0x000040,
      .rows = {" #         ##", " #         ##", " #", " #         ##", " #         ##", " #         ##",
               " ####      ##"}},
+    /* "To" on a display that lies on its side: the letters go up. */
+    {.x = 6,
+     .y = 9,
+     .scale = 2,
+     .aside = true,
+     .ink = 0x00ff00,
+     .rows = {" #####", "   #", "   #      ##", "   #     #  #", "   #     #  #", "   #     #  #", "   #      ##"}},
 };
 
 static void frame(nh_part *p, const void *memory, nh_frame *out) {
@@ -48,7 +56,8 @@ static void frame(nh_part *p, const void *memory, nh_frame *out) {
     out->height = HEIGHT;
     out->rgb = true;
     for (int i = 0; i < WIDTH * HEIGHT; i++) {
-        int x = i % WIDTH - s->x, y = i / WIDTH - s->y;
+        int column = i % WIDTH, line = i / WIDTH;
+        int x = (s->aside ? HEIGHT - 1 - line : column) - s->x, y = (s->aside ? column : line) - s->y;
         bool wet = false;
         if (s->scale && x >= 0 && y >= 0 && y < 7 * s->scale) {
             const char *c = s->rows[y / s->scale];

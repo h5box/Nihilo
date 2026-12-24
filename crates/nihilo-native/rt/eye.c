@@ -1,9 +1,10 @@
 /* eye.c - reads what stands on a display.
  *
  * It knows the letters that the driver writes with, and finds those among the pixels: at any place, in any
- * whole size, in any two colours, each pixel of a letter where it has to be. Pictures and other alphabets are
- * nothing to it. The dot of an i looks like a full stop: where two readings cover the same place, that holds which
- * explains more. A bar that is six times as wide as high in an empty place is a minus to it, as it is to people. */
+ * whole size, in any two colours, however the display is turned, each pixel of a letter where it has to be. Pictures
+ * and other alphabets are nothing to it. The dot of an i looks like a full stop: where two readings cover the same
+ * place, that holds which explains more. A bar that is six times as wide as high in an empty place is a minus to it, as
+ * it is to people. */
 #include "eye.h"
 
 #include <stdlib.h>
@@ -13,7 +14,7 @@
 enum { WIDEST = NH_FRAME_BYTES + NH_FRAME_BYTES / 8, CORNERS = 2 * WIDEST + 2, GLYPHS = 96, LETTERS = 8192 };
 
 typedef struct letter {
-    int x, y, size, glyph, spaces; /* spaces before it */
+    int x, y, size, glyph, ink, spaces; /* spaces before it */
 } letter;
 /* Letters of one size side by side. */
 typedef struct row {
@@ -23,7 +24,8 @@ typedef struct row {
 
 /* Nothing in here outlives a call but `seen`, which only saves work: the same pixels are the same words. */
 static struct {
-    uint32_t pixels[WIDEST];
+    uint32_t picture[NH_FRAME_BYTES]; /* as it was given */
+    uint32_t pixels[WIDEST];          /* as it is held at the moment */
     /* How many pixels above and to the left of a corner differ from their left neighbour, and from the upper. The
      * picture has one corner more than pixels in each direction. */
     int32_t sideways[CORNERS], upright[CORNERS];
@@ -37,7 +39,7 @@ static struct {
 static struct {
     const nh_font *font;
     int width, height;
-    uint32_t pixels[WIDEST];
+    uint32_t picture[NH_FRAME_BYTES];
     char text[NH_READ_BYTES];
 } seen;
 
@@ -160,7 +162,7 @@ static void find(const nh_frame *f, const nh_font *font, int scale, int right) {
         for (int x = r.x, spaces = 0; x + size <= right && E.count < LETTERS; x += size) {
             int here = r.y * w + x;
             if (E.found[here]) {
-                E.letters[E.count++] = (letter){x, r.y, size, E.found[here], spaces};
+                E.letters[E.count++] = (letter){x, r.y, size, E.found[here], wet[here], spaces};
                 r.ink += wet[here];
                 r.count++;
                 E.found[here] = 0;
@@ -219,6 +221,7 @@ static int settle(const nh_frame *f, row *lines) {
                 *open = (row){k, 0, l->x, l->y, l->size, 0};
             }
             open->count++;
+            open->ink += l->ink;
         }
     }
     return count;
@@ -245,25 +248,34 @@ static size_t write_line(const row *l, char *out, size_t room) {
     return used;
 }
 
-const char *nh_read_picture(const nh_frame *picture, const nh_font *font) {
+/* Where the picture has what is at x and y after so many quarter turns. */
+static int place(int w, int h, int turns, int x, int y) {
+    switch (turns) {
+    case 0:
+        return y * w + x;
+    case 1:
+        return (h - 1 - x) * w + y;
+    case 2:
+        return (h - 1 - y) * w + w - 1 - x;
+    default:
+        return x * w + w - 1 - y;
+    }
+}
+
+/* What stands there when the display is held like this, and how many pixels that explains. */
+static long read_turned(const nh_font *font, int width, int height, int turns, char *text) {
     static row lines[LETTERS];
-    int w = picture->width, h = picture->height, largest = (w < h ? w : h) / 8;
+    int w = turns % 2 ? height : width, h = turns % 2 ? width : height, largest = (w < h ? w : h) / 8;
     /* Of the last letter in a line the edge may cut off some of the empty column. The pixels at the edge go on
      * behind it for as long as that can be. */
     int more = largest ? largest - 1 : 0, count = 0;
     for (int y = 0; y < h; y++) {
         for (int x = 0; x < w + more; x++) {
-            int i = y * w + (x < w ? x : w - 1);
-            const uint8_t *p = picture->pixels + (picture->rgb ? 3 * i : i);
-            E.pixels[count++] = picture->rgb ? (uint32_t)(p[0] << 16 | p[1] << 8 | p[2]) : p[0];
+            E.pixels[count++] = E.picture[place(width, height, turns, x < w ? x : w - 1, y)];
         }
     }
     w += more;
-    const nh_frame wider = {.width = (uint16_t)w, .height = (uint16_t)h}, *f = &wider;
-    size_t bytes = (size_t)count * sizeof *E.pixels;
-    if (seen.font == font && seen.width == w && seen.height == h && !memcmp(seen.pixels, E.pixels, bytes)) {
-        return seen.text;
-    }
+    const nh_frame held = {.width = (uint16_t)w, .height = (uint16_t)h}, *f = &held;
     add_up(f);
     memset(E.taken, 0, (size_t)count);
     E.count = E.rows_used = 0;
@@ -274,16 +286,43 @@ const char *nh_read_picture(const nh_frame *picture, const nh_font *font) {
     int left = settle(f, lines);
     qsort(lines, (size_t)left, sizeof *lines, top_first);
     size_t length = 0;
-    for (int i = 0; i < left && length + 2 < sizeof seen.text; i++) {
+    long ink = 0;
+    for (int i = 0; i < left && length + 2 < NH_READ_BYTES; i++) {
         if (length) {
-            seen.text[length++] = '\n';
+            text[length++] = '\n';
         }
-        length += write_line(&lines[i], seen.text + length, sizeof seen.text - length - 1);
+        length += write_line(&lines[i], text + length, NH_READ_BYTES - length - 1);
+        ink += lines[i].ink;
     }
-    seen.text[length] = 0;
+    text[length] = 0;
+    return ink;
+}
+
+const char *nh_read_picture(const nh_frame *f, const nh_font *font) {
+    static char text[NH_READ_BYTES];
+    int count = f->width * f->height;
+    for (int i = 0; i < count; i++) {
+        const uint8_t *p = f->pixels + (f->rgb ? 3 * i : i);
+        E.picture[i] = f->rgb ? (uint32_t)(p[0] << 16 | p[1] << 8 | p[2]) : p[0];
+    }
+    size_t bytes = (size_t)count * sizeof *E.picture;
+    if (seen.font == font && seen.width == f->width && seen.height == f->height &&
+        !memcmp(seen.picture, E.picture, bytes)) {
+        return seen.text;
+    }
     seen.font = font;
-    seen.width = w;
-    seen.height = h;
-    memcpy(seen.pixels, E.pixels, bytes);
+    seen.width = f->width;
+    seen.height = f->height;
+    memcpy(seen.picture, E.picture, bytes);
+    /* A display may lie on its side in its device, or stand on its head. If it is as good either way it stands
+     * as its datasheet has it. */
+    long best = -1;
+    for (int turns = 0; turns < 4; turns++) {
+        long ink = read_turned(font, f->width, f->height, turns, text);
+        if (ink > best) {
+            best = ink;
+            memcpy(seen.text, text, sizeof text);
+        }
+    }
     return seen.text;
 }
