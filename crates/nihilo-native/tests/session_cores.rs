@@ -178,3 +178,14 @@ fn two_large_flashes() {
     assert!(said(&r, "x").len() > 80);
     assert_eq!([said(&r, "x"), said(&r, "y")], [said(&small, "x"), said(&small, "y")]);
 }
+
+/// Firmware that was built for another design must not be left out in silence.
+#[test]
+fn firmware_for_what_is_no_controller() {
+    let p = board("cores-other", "Ch32v003", "hub.uart(link) -- radio.uart(link)");
+    let d = nihilo_lang::compile(&p).design.unwrap();
+    let mut firmware = nihilo_native::build_firmware(&p, &d).unwrap();
+    firmware[1].chip = d.part_by_path("x").unwrap();
+    let e = nihilo_native::build_with(&p, &d, &firmware).unwrap_err();
+    assert_eq!(e.0.iter().map(|d| d.code.as_str()).collect::<Vec<_>>(), ["C050"], "{:?}", e.0);
+}

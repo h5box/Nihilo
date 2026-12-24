@@ -17,7 +17,7 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- Four types of microcontroller, the CH32V003, the ESP32-C3, the STM32G431 and the STM32G474. A device may have
+- Five types of microcontroller, the CH32V003, the ESP32-C3, the STM32G431, the STM32G474 and the STM32F405. A device may have
   several, each with firmware of its own, which the simulator runs side by side. Two that both work all the time and never wait take
   turns every few instructions, which costs more than the instructions: two at 48 MHz that ask
   each other through a serial line without a pause ran 1.6 times as fast as real time on one core
@@ -204,7 +204,7 @@ tested by themselves, and so is firmware for made-up chips with them; the packag
 code that a program makes at run time in RAM and that stands nowhere in its image, which is told; exceptions that floating point
 collects in `FPSCR` (`IXC` and its like stay 0) and all rounding but to the nearest, with subnormals,
 which firmware is told of when it asks for another mode; the memory protection unit; trace and
-debugging; the traps for divisions by zero and for accesses that are not aligned (`CCR`). An exclusive store fails only if an exception came between, and not because the address is
+debugging. An exclusive store fails only if an exception came between, and not because the address is
 another one than that of the load.
 
 Cycles of these cores follow the tables of Arm's manuals and, for the M4, what they say of loads and stores
@@ -222,6 +222,26 @@ the converter; the HAL's 60 us is enough up to about 2 Mohm. The speed setting o
 does not change its edges. Address and count of a DMA channel that is written while the channel
 is enabled are a fault and stay as they were, as the manual has it (RM 8.3.4). WCH's own example
 SoftUART does just that, so here it sends only its first byte; whether the chip takes it is open.
+
+**STM32F405.** Written from the manual and the datasheet and never compared with a chip. One finished image
+that asks registers, both memories, floating point and nested interrupts says the same here and on the two
+boards with this chip that QEMU plays; QEMU knows neither clocks nor pins. The model has the supply and its reset,
+NRST, BOOT0, the clock tree with its limits and wait states, pins with their interrupts, bit banding, CCM RAM,
+the six serial ports, all fourteen timers, both DMA controllers, the three converters with regular and injected
+groups, SPI as a controller and both CAN controllers with their filters. Everything else is refused with a message:
+I2C, USB, the DAC, the watchdogs, writing flash and the loader of the maker. SPI has two data lines and no CRC, and
+its frame arrives with the last edge of the clock. Of CAN it leaves out the time triggered mode with its time stamps
+and a lost arbitration (ALST); a node that sleeps is woken by the end of a frame, not by its first bit, and since
+nobody tells what was wrong with a frame, the code of the last error is the likeliest one. Where CAN2 begins to count
+its filters the manual does not say; the model says at its own first bank. Of the serial ports it leaves out LIN, IrDA, smart
+cards, the synchronous mode and mute mode; of the timers DMA bursts, clearing an output by ETR, TIMx_OR and the
+trigger TRC; of DMA the flow control by a peripheral; of the converters those that work together (MULTI) and with it
+their common data register. A transfer of DMA takes five cycles, which is an estimate, and does not slow the core down. A
+converter is exact: its errors, noise and the resistance of the source are left out. The manual does not say
+whether channel 4 of TIM8 starts converters while the outputs are off; the model says no, and hal_motor.h therefore
+takes TIM1 only. There are no drivers for I2C and the watchdogs. The frequency of a crystal is a number in the source, `hse 8MHz`: whether the
+crystal starts with its capacitors is not computed. The current of the chip is interpolated between typical
+values with all peripherals off. How strongly it pulls NRST low is an estimate.
 
 **ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a
 chip. The radio is not there. The model has the core at 80 MHz or less, interrupts, both UARTs, the

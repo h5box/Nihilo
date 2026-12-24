@@ -158,7 +158,7 @@ impl Search<'_> {
             Op::Set { .. } | Op::Math { .. } | Op::Test { .. } | Op::Compare { .. } | Op::Choose { .. } => true,
             Op::Pure { .. } | Op::Load { .. } | Op::Jump { .. } => true,
             Op::When(_) => i == 0,
-            Op::Store { .. } | Op::Special { .. } | Op::Event { .. } => false,
+            Op::Store { .. } | Op::Special { .. } | Op::Divisor(_) | Op::Event { .. } => false,
         });
         // The stack pointer is under observation.
         let still = inst.ops.iter().all(|op| op.result() != Some(self.about.roles.stack));
@@ -393,7 +393,7 @@ fn foresee(op: &Op, line: &dyn Fn(Value) -> String, needed: bool, does: bool, co
         }
         Op::Choose { ref when, yes, no, .. } => format!("nh_fixed({})", choose_text(when, &only, yes, no)),
         Op::Pure { name, of: [a, b, c], .. } => format!("nh_fixed({name}({}, {}, {}))", only(a), only(b), only(c)),
-        Op::Jump { .. } | Op::Store { .. } | Op::Special { .. } | Op::Event { .. } => return None,
+        Op::Jump { .. } | Op::Store { .. } | Op::Special { .. } | Op::Divisor(_) | Op::Event { .. } => return None,
     };
     op.result().map(|to| format!("r_{} = {value};", name(to)))
 }
