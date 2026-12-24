@@ -326,8 +326,12 @@ static uint32_t pixel(const nh_frame *f, int i) {
 }
 
 int nh_lit(const nh_frame *f) {
-    int lit = 0;
-    for (int i = 0; i < f->width * f->height; i++) {
+    int lit = 0, count = f->width * f->height;
+    const uint8_t *grey = f->pixels;
+    for (int i = 0; !f->rgb && i < count; i++) {
+        lit += grey[i] != 0;
+    }
+    for (int i = 0; f->rgb && i < count; i++) {
         lit += pixel(f, i) != 0;
     }
     return lit;
