@@ -42,6 +42,10 @@
 #define ROOT3_HALF 0.8660254037844386
 /* V: by so much another speed than the one foretold may change what a motor induces. */
 #define SLIGHT_JUMP 0.01
+/* A supply behind a coil jumps, as that of a motor's model does: the steps go on with one in which the
+ * current of the coil changes by no more than this, and that is no longer than this. */
+#define STAIR_AMPS 0.01
+#define STAIR_SECONDS 5e-7
 #define GUARD_VOLTS 0.65
 #define GUARD_SIEMENS 0.5
 #define LOAD_VOLTS 1.0
@@ -958,16 +962,16 @@ static double centre_of(const nh_circuit *c, const nh_element_def *e, nh_time t)
 
 /* What the coil or the motor behind some bridges makes of their switching. It is taken as a star
  * whose arms have the voltages of the bridges, which all close their high side around the middle
- * of a period: a coil has two arms, each with half of it. An arm without a bridge has a constant
- * voltage, one whose bridge is off has no current. The current in an arm is the integral of its
- * voltage less the mean of all, so the bridges take ripple from each other. */
+ * of a period: a coil has two arms, each with half of it, unless it is an arm itself. An arm without a bridge has a
+ * constant voltage, one whose bridge is off has no current. The current in an arm is the integral of its voltage less
+ * the mean of all, so the bridges take ripple from each other. */
 static void find_ripple(const nh_circuit *c, const nh_element_def *e, nh_time t, double duty, double hertz, nh_leg *l) {
     const nh_element_def *choke = &nh_design.element[e->choke];
     bool motor = choke->kind == NH_PMSM;
     double henries = at_least(param_at(c, choke->param + (choke->kind == NH_INDUCTOR ? 0 : 1), t), 1e-15);
-    if (!motor)
+    if (!motor && !e->arms)
         henries /= 2;
-    int arms = motor ? 3 : 2, bridges = 1;
+    int arms = e->arms ? e->arms : motor ? 3 : 2, bridges = 1;
     /* The integral up to the edge of this bridge, in volts and periods, and of the mean. */
     double own = duty * (1 - duty) / 2, all = own, rest = 0;
     for (int i = e->mate; &nh_design.element[i] != e; i = nh_design.element[i].mate) {
@@ -1054,11 +1058,11 @@ static double coil_amps(const nh_circuit *c, nh_time t, int position);
 static double value_at(const nh_circuit *c, int k, int p, nh_time t);
 static double choke_amps(const nh_circuit *c, nh_time t, const nh_element_def *e) {
     const nh_element_def *choke = e->choke < 0 ? 0 : &nh_design.element[e->choke];
-    double amps = 0;
-    for (int i = 0; choke && i < (choke->kind == NH_PMSM ? 3 : 2); i++)
-        if (choke->at[i] == e->at[1])
-            amps = i && choke->kind != NH_PMSM ? -coil_amps(c, t, choke->coil) : coil_amps(c, t, choke->coil + i);
-    return amps;
+    if (!choke)
+        return 0;
+    if (choke->kind == NH_PMSM)
+        return coil_amps(c, t, choke->coil + e->near);
+    return e->near ? -coil_amps(c, t, choke->coil) : coil_amps(c, t, choke->coil);
 }
 
 static bool lies_open(const nh_circuit *c, const nh_pair_def *d) {
@@ -1941,7 +1945,7 @@ static course course_of(const nh_circuit *c, const cluster_state *s, int m, nh_t
         return (course){a, a, a};
     double h = seconds(s->at, s->end), mean = (a + b) / 2;
     int kind = m < nh_design.meters ? nh_design.meter[m].kind : NH_SOURCE;
-    if (kind == NH_HEAT)
+    if (kind == NH_HEAT || kind == NH_IDLE)
         mean = mean_power(curve_of(s, h), last_of(c)[m], a, b);
     else if (kind == NH_STEEP)
         mean = mean_current(curve_of(s, h), last_of(c)[m], a, b);
@@ -2433,7 +2437,7 @@ static bool is_magnitude(int m) {
 
 /* Its mean over a step is that of a curve, not a charge. */
 static bool is_curved(int m) {
-    return m < nh_design.meters && (nh_design.meter[m].kind == NH_HEAT || nh_design.meter[m].kind == NH_STEEP);
+    return m < nh_design.meters && nh_design.meter[m].kind >= NH_HEAT && nh_design.meter[m].kind <= NH_STEEP;
 }
 
 /* Meter m follows a course between two moments. */
@@ -6990,18 +6994,24 @@ static void disturb(nh_circuit *c, int k, nh_time t) {
     jump(c, k);
 }
 
-/* A mean over periods of `hertz` has changed. Whatever follows within a hundredth of a period is
- * no part of that, and the damped formula goes to where it ends. Unless something else in the
- * cluster is still on its way. */
-static void glide(nh_circuit *c, int k, nh_time t, double hertz) {
+/* Something has changed of which whatever follows within `most` seconds is no part, such as a mean
+ * over periods within a hundredth of one: the damped formula goes to where it ends. Unless
+ * something else in the cluster is still on its way. */
+static void glide(nh_circuit *c, int k, nh_time t, double most) {
     cluster_state *s = &cluster_of(c)[k];
     interrupt(c, k, t);
-    double h = smaller(s->order ? s->step : s->glide, 0.01 / hertz);
+    double h = smaller(s->order ? s->step : s->glide, most);
     jump(c, k);
     if (h > TICK && !s->joined) {
         s->glide = h;
         s->glides = 2;
     }
+}
+
+/* For so long nobody beyond its coil sees that a supply has jumped by so many volts. */
+static double unseen(const nh_circuit *c, const nh_element_def *e, nh_time t, double volts) {
+    double henries = param_at(c, nh_design.element[e->behind].param, t);
+    return smaller(STAIR_SECONDS, STAIR_AMPS * henries / at_least(fabs(volts), 1e-9));
 }
 
 static void set_part_load(nh_circuit *c, int i, nh_time t, double amps) {
@@ -7048,14 +7058,35 @@ static void change_element(nh_circuit *c, int element, nh_time t) {
     examine(c, k);
 }
 
+/* A mean begins with its middle where it belongs, and the upper gate as far above it as before. Else
+ * whatever has a capacitance there would be charged at once, with hundreds of amperes through the
+ * shunt for a picosecond, which are of no bridge. */
+static void begin_even(nh_circuit *c, const nh_pair_def *d, const nh_half *how) {
+    const nh_element_def *e = &nh_design.element[d->bridge], *high = &nh_design.element[d->fet[0]];
+    double share = (1 + how->on[0] - how->on[1]) / 2, *x = x_of(c);
+    double by = share * x[e->at[0]] + (1 - share) * x[e->at[2]] - x[e->at[1]];
+    int gate = high->at[1], pin = -1;
+    if (d->resistor[0] >= 0) {
+        const nh_element_def *r = &nh_design.element[d->resistor[0]];
+        pin = r->at[0] == gate ? r->at[1] : r->at[0];
+    }
+    const nh_cluster_def *own = &nh_design.cluster[e->cluster];
+    const int moves[] = {e->at[1], gate, pin};
+    for (int i = 0; i < 3; i++)
+        if (moves[i] >= own->at && moves[i] < own->at + own->nodes)
+            x[moves[i]] += by;
+}
+
 static void set_pair(nh_circuit *c, int pair, const nh_half *how, nh_time t) {
     int element = nh_design.pair[pair].bridge, k = nh_design.element[element].cluster;
     if (!memcmp(&pair_of(c)[pair], how, sizeof *how))
         return;
     if (how->hertz > 0 && pair_of(c)[pair].hertz > 0)
-        glide(c, k, t, how->hertz);
+        glide(c, k, t, 0.01 / how->hertz);
     else
         disturb(c, k, t);
+    if (how->hertz > 0 && pair_of(c)[pair].hertz == 0)
+        begin_even(c, &nh_design.pair[pair], how);
     pair_of(c)[pair] = *how;
     for (int side = 0; side < 2; side++)
         refresh(c, nh_design.pair[pair].fet[side], t);
@@ -7481,6 +7512,8 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
     if (!hidden && !same && e->cluster >= 0) {
         if (waits)
             interrupt(c, e->cluster, t);
+        else if (c->averaged && e->behind >= 0 && param == e->param && end <= t)
+            glide(c, e->cluster, t, unseen(c, e, t, next.to - next.from));
         else
             disturb(c, e->cluster, t);
     }
@@ -7542,6 +7575,11 @@ bool nh_circuit_half(nh_circuit *c, nh_time t, int high, int low, const nh_half 
     const nh_element_def *e = &nh_design.element[element];
     double both = how->on[0] + how->on[1];
     bool still = how->on[0] == 0 || how->on[1] == 0;
+    for (int i = 0; i < 2 && how->hertz > 0; i++) {
+        int contact = nh_design.pair[pair].contact[i];
+        if (contact >= 0 && param_at(c, nh_design.element[contact].param + 2, t) >= 0.5)
+            return false; /* two coils: no single ripple is right */
+    }
     if (how->hertz > 0 && (both > 1 + 1e-9 || (still && both > 0 && both < 1)))
         return false;
     catch_up(c, t);
@@ -8010,6 +8048,12 @@ static double total(const nh_circuit *c, int gauge, bool ever) {
     for (int i = d->meters; i < d->meters + d->meter_count; i++) {
         int m = nh_design.gauge_meters[i];
         sum += ever_of(c)[m] - (ever ? 0 : before_of(c)[m]);
+    }
+    /* In a mean a transistor shows the most that it carries, for its peak, but carries it in its pulse only. */
+    for (int i = 0; i < 2 * nh_design.pairs; i++) {
+        const nh_pair_def *pair = &nh_design.pair[i / 2];
+        if (pair->idle[i % 2] >= 0 && gauge == 2 * nh_design.element[pair->fet[i % 2]].part)
+            sum -= ever_of(c)[pair->idle[i % 2]] - (ever ? 0 : before_of(c)[pair->idle[i % 2]]);
     }
     return sum;
 }

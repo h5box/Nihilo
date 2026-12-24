@@ -537,12 +537,11 @@ impl Writer<'_, '_> {
         let Some(place) = e.choke.and_then(|x| c.coils.iter().position(|i| *i == x)) else { return "0".into() };
         let first = c.nodes.len() + place;
         let choke = &self.plan.elements[e.choke.unwrap()];
-        match (choke.kind, choke.nodes.iter().position(|n| *n == e.nodes[1])) {
-            (ElementKind::Pmsm, Some(phase)) => format!("s->y[{}]", first + phase),
-            (ElementKind::Inductor | ElementKind::Dcmotor, Some(0)) => format!("s->y[{first}]"),
-            (ElementKind::Inductor | ElementKind::Dcmotor, Some(1)) => format!("-s->y[{first}]"),
-            // Behind a resistor. The first round finds out.
-            _ => "0".into(),
+        match (choke.kind, e.choke_end) {
+            (ElementKind::Pmsm, phase) => format!("s->y[{}]", first + phase),
+            (ElementKind::Inductor | ElementKind::Dcmotor, 0) => format!("s->y[{first}]"),
+            (ElementKind::Inductor | ElementKind::Dcmotor, _) => format!("-s->y[{first}]"),
+            _ => unreachable!("only these keep a current flowing"),
         }
     }
 
@@ -555,6 +554,7 @@ impl Writer<'_, '_> {
             let part = self.plan.elements[fet].part;
             self.measure(MeterKind::Heat(part), true, &format!("h{i}.{name}"));
             self.measure(MeterKind::Steep(fet), true, &format!("h{i}.{name}_amps"));
+            self.measure(MeterKind::Idle(fet), true, &format!("h{i}.{name}_idle"));
             if self.plan.elements[fet].measured {
                 self.measure(MeterKind::Volts(part), true, &format!("h{i}.{name}_volts"));
             }

@@ -164,6 +164,8 @@ fn as_if_switched() {
         // A rating is held against the highest current. With the ripple it is a little more here.
         for name in ["high", "low"] {
             let [want, got] = [&exact, &fast].map(|r| r.part(d.part(name)));
+            let [flows, shown] = [want, got].map(|p| p.coulombs / (to - from));
+            close(&format!("{c:?}: A on the average in {name}"), shown, flows, 0.03 * flows + 0.05);
             assert!(got.peak_amps >= want.peak_amps - 0.02 && got.peak_amps < 1.1 * want.peak_amps + 1.2, "{c:?}: {got:?} {want:?}");
             close(&format!("{c:?}: V across {name}"), got.peak_volts, want.peak_volts, 0.9);
         }
@@ -359,6 +361,15 @@ fn what_has_to_be_switched() {
         answer(&b, &c, "fast")
     };
     assert!(with(|b| _ = b.resistor("bleeder", "G2", "GND", 10e3)));
+    // A wire that may touch the middle, and one that does; and somebody who counts its edges.
+    fn wire(b: &mut Bench, closed: f64) {
+        b.element("wire", Inductor, &["SH", "W"], &[("henries", 2e-6)]);
+        b.element("touch", Switch, &["W", "GND"], &[("ron", 5e-3), ("roff", 1e9), ("closed", closed)]);
+    }
+    assert!(with(|b| wire(b, 0.0)));
+    assert!(!with(|b| wire(b, 1.0)));
+    assert!(!with(|b| _ = b.element("second", Inductor, &["SH", "GND"], &[("henries", 50e-6)])));
+    assert!(!with(|b| _ = b.modelled("counter", PartClass::Other, None, 4.0, 3.0, &[(pin("X", PinKind::Input), Some("SH"))])));
     assert!(!with(|b| _ = b.element("faster", Diode, &["G1", "GH"], &[("is", 1e-9)])));
     assert!(!with(|b| _ = b.capacitor("slower", "G1", "SH", 1e-9)));
     assert!(!with(|b| _ = b.capacitor("bootstrap", "SH", "VCP", 100e-9)));
@@ -367,4 +378,43 @@ fn what_has_to_be_switched() {
         b.resistor("snubs", "SH", "Y", 2.2);
         b.capacitor("snubber", "Y", "GND", 1e-9);
     }));
+}
+
+/// What the magnets of a motor induce comes from its model in steps of 10 us. The circuit goes on
+/// over them and does not begin anew at each.
+#[test]
+fn stairs_behind_a_coil() {
+    let mut b = Bench::new();
+    b.supply("VM", 24.0).source("source", "VM", 24.0, 5e-3);
+    b.capacitor("bulk", "VM", "GND", 10e-6);
+    let pins: Vec<_> = ["VM", "OUT"].map(|n| (pin(n, PinKind::Passive), Some(n))).into();
+    let motor = b.modelled("motor", PartClass::Other, Some("VM"), 4.0, 3.0, &pins);
+    b.inside(motor, "l", Inductor, &["VM", ".a"], &[("henries", 28.6e-6)]);
+    b.inside(motor, "iron", Resistor, &["VM", ".a"], &[("ohms", 150.0)]);
+    b.inside(motor, "e", Supply, &[".a", "OUT"], &[("volts", 24.0), ("ohms", 0.05)]);
+    b.resistor("shunt", "OUT", "GND", 0.1);
+    b.capacitor("filter", "OUT", "GND", 100e-9);
+    let d = Device::of(&b);
+    let (volts, out) = (d.param("motor.e.volts"), d.net("OUT"));
+    let mut text = String::new();
+    let steps = 700;
+    for n in 0..steps {
+        let t = f64::from(n) * 10e-6;
+        let induced = 23.0 + 7.0 * (2.0 * std::f64::consts::PI * 280.0 * t).sin();
+        text += &format!("{} param {volts} {induced:?} 0 1\n{} volts {out}\n", ps(t), ps(t + 9.9e-6));
+    }
+    text += &format!("{t} stats\n{t} end\n", t = ps(f64::from(steps) * 10e-6));
+    let (exact, fast) = (d.run(&text, &["exact"]), d.run(&text, &["fast", "time"]));
+    assert_eq!((exact.error(), fast.error()), (None, None));
+    let mut most = 0f64;
+    for ((t, want), (_, got)) in exact.volts().iter().zip(fast.volts()) {
+        most = most.max(want[0].abs());
+        close(&format!("V at {t}"), got[0], want[0], 5e-3);
+    }
+    assert!(most > 2.0, "{most} V at most");
+    let watts = |r: &Run| r.part(motor).joules;
+    close("J in the motor", watts(&fast), watts(&exact), 0.01 * watts(&exact));
+    let solves = fast.time().solves / f64::from(steps);
+    println!("{solves:.1} steps for each");
+    assert!(solves < 8.0, "{solves} steps for each");
 }

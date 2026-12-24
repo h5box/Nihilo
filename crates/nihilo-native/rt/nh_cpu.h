@@ -91,6 +91,7 @@ typedef struct nh_cpu {
                          than WFI, WFE, CORE and MRET */
 
     bool watched;   /* the model sets it when a watchdog that the program has started counts */
+    bool bitten;    /* the model sets it when it resets the chip because a watchdog was not fed */
     uint32_t lags;  /* see nh_core_lags() */
     int64_t charge; /* what translated code takes for a wait state */
     uint32_t last;  /* what the word that counts is in the last cycle of what is left for it */
@@ -119,7 +120,6 @@ typedef struct nh_cpu {
     /* See nh_flash_store() and nh_flash_waits(). */
     int64_t own;         /* from here to the pages of the flash that the program has changed; 0 if there are none */
     nh_time flash_until; /* the core has not waited for the flash yet, which is busy until then; else 0 */
-    uint32_t in_ram;     /* whether the store that the model is told of stands in RAM */
 } nh_cpu;
 
 /* `access` of these: so many bytes at an address. */
@@ -231,8 +231,9 @@ const nh_firmware *nh_firmware_of(const nh_part *p);
  * allows (`rewritable`). */
 void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes);
 void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes);
-/* The flash is busy until `until`. The core waits as soon as it needs code or data from it: at once, if
- * the store that the SoC is told of stands in flash itself. nh_cpu.flash_until is 0 from then on: at
+/* The flash is busy until `until`. The core waits as soon as it needs code or data from it: as soon as _write
+ * returns, if the store that the SoC is told of stands in flash itself. nh_now() does not move, so the rest of
+ * the callback and its alarms are as ever. nh_cpu.flash_until is 0 once the core waits: at
  * `until` it tells the model of a chip that gets nonsense instead whether that would have happened. */
 void nh_flash_waits(nh_part *p, nh_time until);
 /* For translated code: it needs the flash now. */
@@ -273,7 +274,9 @@ void nh_core_reset(nh_part *p);
 
 /* Ends sleep. The core goes on at cpu->pc, `delay` after now or after the point
  * it has already reached, whichever is later: start-up, wake-up and interrupt
- * entry take time. After power-up the core stands still until the first call. */
+ * entry take time. After power-up the core stands still until the first call. While the
+ * program runs, as in _event, nh_now() moves along: only the few cycles of an exception
+ * may pass there. */
 void nh_core_resume(nh_part *p, nh_time delay);
 
 /* Firmware waits by reading a register again and again. A model that says, within

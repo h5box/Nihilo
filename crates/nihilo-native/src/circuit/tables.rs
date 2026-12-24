@@ -187,13 +187,16 @@ impl Tables<'_, '_> {
                 meters = [number(amps), number(measured(MeterKind::Volts(e.part))), number(p.meter(k, MeterKind::Heat(e.part)))];
             }
             rows.push(format!(
-                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {coil}, {}, {}, {}, {}}}",
+                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {coil}, {}, {}, {}, {}, {}, {}, {}}}",
                 e.kind.name().to_uppercase(),
                 e.harness,
                 e.part,
                 number(e.cluster),
                 join(&at),
                 number(e.choke),
+                e.choke_end,
+                e.arms,
+                number(e.behind),
                 number(e.mate),
                 number(e.pair.or_else(|| p.pairs.iter().position(|x| x.fets.contains(&i)))),
                 join(&meters)
@@ -222,14 +225,21 @@ impl Tables<'_, '_> {
     fn pairs(&mut self) {
         let p = self.plan;
         let pin = |r| p.pins.iter().position(|q| q.r == r);
+        // Only the current of a measured element is that of its part.
+        let idle = |fet: usize| {
+            let e = &p.elements[fet];
+            e.measured.then(|| p.meter(e.cluster.expect("a pair is solved"), MeterKind::Idle(fet))).flatten()
+        };
         let rows = p.pairs.iter().map(|x| {
             format!(
-                "{{{}, {{{}}}, {{{}}}, {{{}}}, {}}}",
+                "{{{}, {{{}}}, {{{}}}, {{{}}}, {}, {{{}}}, {{{}}}}}",
                 x.bridge,
                 join(&x.fets),
                 join(&x.pins.map(|r| number(pin(r)))),
                 join(&x.resistors.map(number)),
-                number(x.shunt)
+                number(x.shunt),
+                join(&x.contacts.map(number)),
+                join(&x.fets.map(|fet| number(idle(fet))))
             )
         });
         let rows: Vec<String> = rows.collect();
@@ -244,6 +254,7 @@ impl Tables<'_, '_> {
                 MeterKind::Through(part) => ("THROUGH", part),
                 MeterKind::Amps(part) => ("AMPS", part),
                 MeterKind::Heat(part) => ("HEAT", part),
+                MeterKind::Idle(element) => ("IDLE", p.elements[element].part),
                 MeterKind::Steep(element) => ("STEEP", p.elements[element].part),
                 MeterKind::Stage(pin) => ("STAGE", p.pins[pin].r.part),
                 MeterKind::Source => ("SOURCE", 0),

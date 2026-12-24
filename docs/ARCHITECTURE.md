@@ -221,7 +221,8 @@ model cannot know which part it is.
 
 A gate driver that knows how its two transistors switch says so with `nh_half_bridge`, and the
 circuit takes their mean over a period instead of a dozen edges. It answers false where that would
-not be the same, and the driver makes the edges.
+not be the same, and the driver makes the edges. `gate-driver/drv8323` is the example: how it finds the
+beat of the pulses, when it begins and what ends it.
 
 ### Shafts
 
