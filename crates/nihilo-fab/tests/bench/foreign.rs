@@ -118,7 +118,7 @@ pub fn foreign(v: &Value) -> Result<Foreign, String> {
             x_mm: x - outline.x0,
             y_mm: y - outline.y0,
             rot_deg: number(&p["turn"]),
-            layer: if below { Layer::Bottom } else { Layer::Top },
+            face: if below { Face::Bottom } else { Face::Top },
         };
         let hints = if below { vec![PlacementHint::Bottom] } else { Vec::new() };
         parts.push((PlainPart { refdes, footprint, class, nets, hints }, placement));
@@ -207,9 +207,9 @@ fn reach_out(board: &BoardSpec, p: &mut PlainPart, at: &Placement) {
         Side::Bottom => 270.0,
     };
     let faces = |s: &Side| {
-        let s = match (s, at.layer) {
-            (Side::Left, Layer::Bottom) => Side::Right,
-            (Side::Right, Layer::Bottom) => Side::Left,
+        let s = match (s, at.face) {
+            (Side::Left, Face::Bottom) => Side::Right,
+            (Side::Right, Face::Bottom) => Side::Left,
             (s, _) => *s,
         };
         (angle(s) + at.rot_deg - angle(side)).rem_euclid(360.0) == 0.0

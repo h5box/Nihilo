@@ -17,7 +17,7 @@ fn some(r: &mut Random) -> Vec<Label> {
         let mut choices: Vec<Choice> = (0..r.below(5)).map(|_| choice(r, home)).collect();
         choices.sort_by(|a, b| a.cost.total_cmp(&b.cost));
         let row = if k < in_row { (0..in_row).filter(|n| n.abs_diff(k) == 1).collect() } else { Vec::new() };
-        let layer = if k < in_row { Layer::Top } else { Layer::ALL[r.below(2)] };
+        let layer = if k < in_row { Face::Top } else { Face::ALL[r.below(2)] };
         Label { text: String::new(), layer, worth: WORTH[1 + r.below(2)], choices, home, row }
     };
     (0..6).map(|k| label(k, r)).collect()
@@ -25,8 +25,8 @@ fn some(r: &mut Random) -> Vec<Label> {
 
 /// What an assignment costs; `None` if two texts run into each other.
 fn price(labels: &[Label], chosen: &[Option<usize>]) -> Option<f64> {
-    let taken: Vec<(Layer, &Rect)> = labels.iter().zip(chosen).filter_map(|(l, c)| Some((l.layer, &l.choices[(*c)?].bounds))).collect();
-    let apart = |(i, a): (usize, &(Layer, &Rect))| taken[..i].iter().all(|b| a.0 != b.0 || !a.1.grown(TEXT_GAP_MM).touches(b.1));
+    let taken: Vec<(Face, &Rect)> = labels.iter().zip(chosen).filter_map(|(l, c)| Some((l.layer, &l.choices[(*c)?].bounds))).collect();
+    let apart = |(i, a): (usize, &(Face, &Rect))| taken[..i].iter().all(|b| a.0 != b.0 || !a.1.grown(TEXT_GAP_MM).touches(b.1));
     let cost = |(l, c): (&Label, &Option<usize>)| c.map_or(l.worth, |c| l.choices[c].cost);
     let from_home = |k: usize| chosen[k].map(|c| (labels[k].choices[c].at.0 - labels[k].home.0, labels[k].choices[c].at.1));
     let odd = |k: usize| {
@@ -71,7 +71,7 @@ fn a_text_is_as_large_as_its_ink() {
     for text in ["R1", "SW12", "Sentinel", "(gjpqy)", "3V3", "-", "."] {
         let ((w, h), above) = size(text, &rules);
         let half = rules.silk_width_mm / 2.0;
-        let t = SilkText { text: text.into(), layer: Layer::Top, x_mm: 0.0, y_mm: -above, rot_deg: 0.0 };
+        let t = SilkText { text: text.into(), face: Face::Top, x_mm: 0.0, y_mm: -above, rot_deg: 0.0 };
         for (a, b) in nihilo_geom::surface::letters(&t, &rules) {
             for (x, y) in [a, b] {
                 assert!(x.abs() + half <= w / 2.0 + 1e-9 && y.abs() + half <= h / 2.0 + 1e-9, "{text} {x} {y} {w} {h}");
@@ -126,7 +126,7 @@ fn scattered(d: &Design, r: &mut Random) -> Vec<Placement> {
         for _ in 0..30 {
             let share = |r: &mut Random, most: f64| (r.share() * most * 4.0).round() / 4.0;
             let (x_mm, y_mm) = (share(r, d.board.width_mm), share(r, d.board.height_mm));
-            out.push(Placement { part, x_mm, y_mm, rot_deg: 90.0 * r.below(4) as f64, layer: Layer::Top });
+            out.push(Placement { part, x_mm, y_mm, rot_deg: 90.0 * r.below(4) as f64, face: Face::Top });
             if place::clashes(d, &out).is_empty() {
                 break;
             }
@@ -138,7 +138,7 @@ fn scattered(d: &Design, r: &mut Random) -> Vec<Placement> {
 
 /// Where a label can stand.
 fn offered(label: &Label) -> impl Iterator<Item = SilkText> + '_ {
-    let there = |c: &Choice| SilkText { text: label.text.clone(), layer: label.layer, x_mm: c.at.0, y_mm: c.at.1, rot_deg: c.rot_deg };
+    let there = |c: &Choice| SilkText { text: label.text.clone(), face: label.layer, x_mm: c.at.0, y_mm: c.at.1, rot_deg: c.rot_deg };
     label.choices.iter().map(there)
 }
 
@@ -149,7 +149,7 @@ fn designators_are_closest_to_their_parts() {
     let (mut count, mut wrong) = (0, Vec::new());
     for _ in 0..5 {
         let l = Layout { placements: scattered(&d, &mut r), ..Layout::default() };
-        let sides = Layer::ALL.map(|layer| Side::new(&d, &l, layer));
+        let sides = Face::ALL.map(|layer| Side::new(&d, &l, layer));
         for label in designators(&d, &l, &sides, 0) {
             for t in offered(&label) {
                 count += 1;
@@ -164,7 +164,7 @@ fn designators_are_closest_to_their_parts() {
 fn a_name_is_as_visible_as_its_part() {
     let d = design_of(&Recipe { display: true, lights: 1, ..Recipe::default() }.source((60.0, 40.0)));
     let part = |path: &str| d.part_by_path(path).unwrap();
-    let at = |part: PartId, x_mm: f64| Placement { part, x_mm, y_mm: 20.0, rot_deg: 0.0, layer: Layer::Top };
+    let at = |part: PartId, x_mm: f64| Placement { part, x_mm, y_mm: 20.0, rot_deg: 0.0, face: Face::Top };
     let display = at(part("oled"), 30.0);
     let (plan, low, _) = place::needs(&d, display.part).body.unwrap();
     let body = place::rect(&display, &plan);
@@ -174,7 +174,7 @@ fn a_name_is_as_visible_as_its_part() {
     for k in -20..=20 {
         let r = at(part("rl0"), body.bounds().max.0 + 0.1 * f64::from(k));
         let l = Layout { placements: vec![display, r], ..Layout::default() };
-        let sides = Layer::ALL.map(|layer| Side::new(&d, &l, layer));
+        let sides = Face::ALL.map(|layer| Side::new(&d, &l, layer));
         let covered = offered(&designators(&d, &l, &sides, 0)[1]).filter(|t| legible::is_below(&d, t, &body)).count();
         assert!(k <= 0 || covered == 0, "{covered} places below the display for the name of what stands beside it, step {k}");
         below += covered;
@@ -190,7 +190,7 @@ fn names_of_pins_are_closest_to_their_pads() {
     let (mut count, mut wrong) = (0, 0);
     for _ in 0..5 {
         let l = Layout { placements: scattered(&d, &mut r), ..Layout::default() };
-        let sides = Layer::ALL.map(|layer| Side::new(&d, &l, layer));
+        let sides = Face::ALL.map(|layer| Side::new(&d, &l, layer));
         for (label, t) in texts(&d, &l, &sides).iter().zip(&d.board.texts) {
             let TextPlace::Near { part, pin: Some(pin) } = t.place else { panic!("{t:?} names a pin") };
             // The best ones: farther away there are hundreds.
@@ -226,15 +226,15 @@ fn a_word_can_stand_at_two_pins() {
 #[test]
 fn the_name_of_a_pad_on_the_other_side_finds_a_place() {
     let d = design_of(&Recipe { board: "text \"N97\" near tp.pd1.P", ..Recipe::default() }.source((40.0, 30.0)));
-    let at = |path: &str, x_mm: f64, y_mm: f64, layer: Layer| Placement {
+    let at = |path: &str, x_mm: f64, y_mm: f64, layer: Face| Placement {
         part: d.part_by_path(path).expect("there is such a part"),
         x_mm,
         y_mm,
         rot_deg: 0.0,
-        layer,
+        face: layer,
     };
     // Below a pad of the chip, which is closer to all there is room for.
-    let placements = vec![at("mcu0", 20.0, 15.0, Layer::Top), at("tp.pd1", 23.0, 16.75, Layer::Bottom)];
+    let placements = vec![at("mcu0", 20.0, 15.0, Face::Top), at("tp.pd1", 23.0, 16.75, Face::Bottom)];
     let found = letters(&d, &Layout { placements, ..Layout::default() });
     let text = found.texts.iter().find(|t| t.text == "N97").expect("it is printed");
     assert!(found.lost == 0 && (text.x_mm - 23.0).abs() < 4.0 && (text.y_mm - 16.75).abs() < 4.0, "{text:?}");

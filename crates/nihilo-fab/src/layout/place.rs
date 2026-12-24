@@ -116,7 +116,7 @@ fn placements(a: &Arrangement) -> Vec<Placement> {
     let place = |(i, p): (&model::Item, &Pose)| {
         let part = i.part?;
         let fixed = place::fixed(a.m.d, part).filter(|_| matches!(i.freedom, Freedom::Fixed));
-        Some(fixed.unwrap_or(Placement { part, x_mm: p.x, y_mm: p.y, rot_deg: 90.0 * p.turn as f64, layer: i.layer }))
+        Some(fixed.unwrap_or(Placement { part, x_mm: p.x, y_mm: p.y, rot_deg: 90.0 * p.turn as f64, face: i.layer }))
     };
     a.m.items.iter().zip(&a.poses).filter_map(place).collect()
 }

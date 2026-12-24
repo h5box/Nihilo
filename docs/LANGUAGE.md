@@ -226,6 +226,106 @@ A `UsbHost` offers 1.5 A. `UsbHost(500mA)` is the port of a computer, `UsbHost(3
 charger: each says so with its resistor on CC and switches off when a device takes more. `nihilo
 explain world` lists what else there is.
 
+## Parts that carry load
+
+Brackets, links and housings stand beside `device`, each a `solid` made of features that have
+names. `nihilo solids` writes them to `build/solids` as STEP and STL, `check` tells their size and
+mass, and `fab` puts them into the package.
+
+```
+solid Shoulder {
+    material "6061"                  // PLA, PETG, ABS, ASA, PA12, 6061 or 7075
+    made milled                      // or printed, which it is without a word
+    color "#a0a0a0"
+
+    box foot from 0mm 0mm 0mm to 60mm 40mm 8mm         // two corners
+    box wall 8mm x 40mm x 60mm at 4mm 20mm 0mm         // or a size; it stands on its middle
+    cylinder boss 30mm x 6mm at 8mm 20mm 36mm along x  // width across and length
+    plate rib 6mm at 20mm 23mm 0mm along back y {      // an outline with a thickness
+        point -18mm 0mm
+        point 30mm 0mm
+        point -18mm 20mm
+    }
+    cut plate slot 8mm { circle 6mm at 44mm 14mm; circle 6mm at 44mm 26mm }
+
+    hole screws 5.5mm in foot.top through head 10mm depth 4mm at 54mm 6mm, 54mm 34mm
+    hole bore 12mm in boss.top depth 14mm
+    hole pins 3.2mm in wall.left through ring 4 across 36mm start 45deg at 20mm 36mm
+
+    bevel lead-in 1mm bore.side boss.top
+    round corners 4mm foot.right foot.front, foot.right foot.back
+}
+```
+
+**Place.** All numbers are in the axes of the solid; what is printed lies with z up. `at X Y Z`
+is where the middle of the underside comes, several places give several copies. `along x` lays
+a form down so that its length runs along x, `along back x` the other way, and
+`turn z 30deg` turns it in place. An outline is drawn as somebody sees it who looks at
+the top of the form: along x to the right is y and up is z, along y to the left is x and up is z.
+
+**Forms.** `box`, `cylinder` and `plate` add material, `turned` adds an outline of radius and height
+turned round z, and `cut box`, `cut cylinder`, `cut plate`, `cut turned` take it away. An
+outline is a list of `point X Y [round R]`, or a list of `circle D [at X Y]` around which the
+shortest line is drawn: two make a link or a slot, four a plate with round corners.
+
+**Holes** start in a flat side of a form that was added: `top` and `bottom`, of a box also
+`left` and `right` (low and high x), `front` and `back` (low and high y). `at` has the two
+numbers that the side leaves open, so `x y` in the top and `y z` in the left; without it the hole is in
+the middle of the side. `through` goes as far as the form does, `depth 10mm` on into whatever lies
+behind. `head 10mm depth 4mm` sinks the head of a screw, `cone 6mm` one with a cone of 90 degrees.
+`ring 6 across 48mm [start 30deg]` and `grid 2 x 3 by 31mm x 20mm` make a pattern around each place.
+
+**Edges** are named by the two sides that meet there: `round bend 3mm wall.right foot.top`, `bevel rim
+1mm bore.side boss.top`. `side` means all the sides around, so `foot.side foot.side` are the upright
+edges of the foot. Features are made in the order in which they stand; round first and drill
+afterwards.
+
+**What is bought** and sits in a solid, such as a motor or a bearing, brings its holes along if its package
+has a `mount`: `motor: Motor { in wall.left at 20mm 36mm turn 45deg }`. Its features are called
+`motor.screws` and the like.
+
+### Gears
+
+`gear` holds the numbers of a cycloidal gear once, and solids take from it what has to fit:
+
+```
+gear Reducer {
+    lobes 15                          // so many turns of the crank make one of the output
+    rollers 6mm x 24mm across 80mm    // steel pins, one more than lobes, on a circle
+    offset 1.5mm                      // from the axis to the middle of a disc
+    discs 2 x 8mm gap 1mm             // gap below, between and above them
+    bearing 25mm x 37mm x 7mm         // in each disc, on the crank: 61805
+    outputs 6 x 6mm x 26mm across 54mm // steel pins that take the slow turning out
+    screws 4 x 3.4mm across 16mm      // hold the crank together
+    play 0.1mm                        // by which a disc is smaller all around
+}
+solid Disc { material "PA12"; gear cam disc of Reducer }
+solid Crank {
+    material "6061"; made milled
+    cylinder flange 30mm x 5mm
+    gear drive crank of Reducer in flange.top
+}
+solid CrankCap { material "6061"; made milled; gear drive cap of Reducer }
+solid Housing {
+    material "PA12"
+    cylinder body 96mm x 28mm
+    gear reducer ring of Reducer in body.top
+    hole motor 32mm in body.bottom depth 20mm
+}
+solid Output {
+    material "6061"; made milled
+    cylinder carrier 72mm x 12mm
+    gear pins output of Reducer in carrier.top
+}
+```
+
+`disc` is a whole disc, and all of them are equal. `ring` cuts the room for the discs and the seats of
+the rollers into a housing, `crank` stands on what the motor turns, `cap` is the second eccentric,
+without which no bearing would pass, and `output` cuts the seats of the pins. The floor of the
+ring is where the crank begins, and the output lies on the rim. `at` and `turn` move a part in its side as
+they do a bought one. Numbers with which the gear cannot turn are refused as
+M004.
+
 ## Scenarios
 
 A scenario is a story and what must hold. `sim` runs them all, `evolve` uses them
@@ -323,7 +423,8 @@ packages/sensor/bh1750/bh1750.c        the files it names, beside it
 hw/main.nhl                            says: use sensor/bh1750
 ```
 
-A package of the project replaces one of the registry that has the same name.
+A package of the project replaces one of the registry that has the same name. What stands in its
+directory `test` is a device that tries it out and no part of the package.
 
 ```
 package "1.0.0"
@@ -363,8 +464,9 @@ part Sht40 {
 
 **`class`** sets the letter of the designator and what the checks expect: `resistor`,
 `capacitor`, `inductor`, `fuse`, `diode`, `led`, `transistor`, `regulator`, `mcu`,
-`sensor`, `display`, `logic`, `connector`, `switch`, `sounder`, `test-point`, `harness`
-or `other`. A `fuse` has a small `resistor` in its `model` and the current it carries
+`sensor`, `display`, `logic`, `connector`, `switch`, `sounder`, `test-point`, `motor`,
+`servo`, `battery`, `gear`, `bearing`, `cable`, `relay`, `crystal`, `module` (a board of
+somebody else's that is soldered to this one), `harness` or `other`. A `fuse` has a small `resistor` in its `model` and the current it carries
 for good in `rating { amps 500mA }`.
 
 **`pin <pads..> NAME <kind> <attributes..>`** Several pads may carry one pin. Kinds:
@@ -389,11 +491,39 @@ Whatever reads a level needs a `supply`, or `vih` and `vil` in volts.
 `pin 5 PA1 bidir cell io` uses it. **`through A B`** lets the part stand in a chain,
 entered at A and left at B.
 
-**`port NAME I2C { role PIN; .. }`** joins pins to an interface: `i2c uart in out pwm adc
-swio usb`. For I2C it also states the `address`, the highest clock `max` and any `pull-up`
-the part brings along. A port of one role is wired like a pin: `port data PWM { out DIN }`
-takes `mcu.pwm(strip) -- lamp.data`, also through a resistor. Wiring another function
-straight to it is an error.
+**`port NAME I2C { role PIN; .. }`** joins pins to an interface. The roles are named as the
+controller sees them: `tx` of a port is wired to `tx` of the chip, whatever the pin of the
+part is called. A port may leave out roles in parentheses:
+
+| interface | roles | joins |
+|---|---|---|
+| `i2c` | `sda scl` | chip and parts |
+| `uart` | `(tx rx cts rts)` | chip and part |
+| `spi` | `sck (mosi miso cs)` | chip and parts; each part is selected by an `out` of its own |
+| `half` | `data` | chip and servos: one wire on which both sides send |
+| `can` | `tx rx` | chip and transceiver |
+| `canbus` | `h l` | transceivers |
+| `rs485` | `a b` | transceivers |
+| `in` `out` | `pin` | |
+| `pwm` | `out` | |
+| `bridge` | `uh (ul vh vl wh wl)` | timer of a chip and gate driver |
+| `phases` | `u v w` | power stage and motor |
+| `encoder` | `a b (z)` | sensor of an angle and chip |
+| `adc` | `in` | |
+| `dac` | `out` | |
+| `i2s` | `bck ws sd` | chip and sound |
+| `step` | `step (dir)` | chip and motor driver |
+| `swio` | `swio` | programmer and chip |
+| `swd` | `swdio swclk` | programmer and Arm chip |
+| `usb` | `vbus gnd (cc1 cc2 dp dm)` | the cable |
+| `usbfs` | `dp dm` | chip and socket |
+| `shaft` | `shaft` | things that turn together |
+
+Several parts share one `spi` or `half` as they share an `i2c`: `mcu.spi(bus) -- flash.spi`,
+`mcu.spi(bus) -- imu.spi`, `mcu.out(imu_cs) -- imu.CS`. For I2C a port also states the
+`address`, the highest clock `max` and any `pull-up` the part brings along. A port of one role is wired like a
+pin: `port data PWM { out DIN }` takes `mcu.pwm(strip) -- lamp.data`, also through a resistor.
+Wiring another function straight to it is an error.
 
 **Parameters and catalogs** make one part stand for a series:
 
@@ -561,6 +691,10 @@ it ends with a `width 0.2mm` of its own.
 counting counter-clockwise; `span` is between the pad centres. Another shape than `roundrect`
 stands at the end. Without `courtyard` it is the pads and the body with 0.25 mm around them; a
 body that stands 0.5 mm or more above the board leaves room for flat parts below it.
+
+**`mount { .. }`** says what a solid must look like where the part sits: holes and forms as in
+"Parts that carry load", without `in`, seen from outside with the middle of the part at 0 0 and z
+pointing out of the material: `mount { hole collar 22mm depth 2mm; hole screws 3.2mm through grid 2 x 2 by 16mm x 19mm }`.
 
 **Mechanics:** `body W x D x H [at x y z] [leads L] [color "#rrggbb"]`, where z is the gap
 between board and body and `leads` how far its wires reach down from the surface it stands

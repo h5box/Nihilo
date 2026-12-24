@@ -14,6 +14,8 @@ pub struct PartTemplate {
     pub catalog: Catalog,
     pub elements: Vec<ElementTemplate>,
     pub source: Sourcing,
+    /// What a solid must look like where the part sits, see `solid.rs`.
+    pub mount: Option<Vec<Stmt>>,
     /// There are complaints about its definition: what uses it adds none.
     pub broken: bool,
 }
@@ -97,7 +99,7 @@ pub struct Resolved {
 }
 
 /// Those of which a part has one.
-const PART_ONCE: &[&str] = &["brief", "class", "catalog", "source", "rating", "model", "behavior", "mcu", "body", "through"];
+const PART_ONCE: &[&str] = &["brief", "class", "catalog", "source", "rating", "model", "behavior", "mcu", "body", "through", "mount"];
 
 const PART_WORDS: &[&str] = &[
     "brief",
@@ -106,6 +108,7 @@ const PART_WORDS: &[&str] = &[
     "catalog",
     "source",
     "accessory",
+    "mount",
     "cell",
     "pin",
     "port",
@@ -175,6 +178,7 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
         catalog: Catalog::default(),
         elements: Vec::new(),
         source: Sourcing::default(),
+        mount: None,
         broken: false,
     };
     let before = diags.0.len();
@@ -344,6 +348,11 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                 def.behavior = Some(behavior(n, file, &program, def)?);
             }
             "mcu" => mcu = Some(mcu_info(n, pkg, diags)),
+            "mount" => {
+                let block = n.block.as_deref().unwrap_or(&[]);
+                crate::solid::mount(&def.name, block, diags);
+                t.mount = Some(block.to_vec());
+            }
             "footprint" => {
                 let name = a.string("a footprint name in quotes")?.to_string();
                 let fp = footprint(name, n.block.as_deref().unwrap_or(&[]), diags);
@@ -595,6 +604,15 @@ const CLASSES: &Words<PartClass> = &[
     ("switch", PartClass::Switch),
     ("sounder", PartClass::Sounder),
     ("test-point", PartClass::TestPoint),
+    ("motor", PartClass::Motor),
+    ("servo", PartClass::Servo),
+    ("battery", PartClass::Battery),
+    ("gear", PartClass::Gear),
+    ("bearing", PartClass::Bearing),
+    ("cable", PartClass::Cable),
+    ("relay", PartClass::Relay),
+    ("crystal", PartClass::Crystal),
+    ("module", PartClass::Module),
     ("harness", PartClass::Harness),
     ("other", PartClass::Other),
 ];
@@ -916,11 +934,31 @@ fn port(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Result<Po
             }
             "max" => port.max_hertz = Some(a.positive(Unit::Hertz)?),
             "pull-up" => port.pullup_ohms = Some(a.positive(Unit::Ohm)?),
-            role => port.roles.push((role.to_string(), pin_arg(a.next("a pin")?, &def.pins)?)),
+            role => {
+                known_role(interface, &m.head)?;
+                if port.roles.iter().any(|(r, _)| r == role) {
+                    return Err(Diag::error("E041", format!("`{role}` is given twice")).at(&m.head.span));
+                }
+                port.roles.push((role.to_string(), pin_arg(a.next("a pin")?, &def.pins)?));
+            }
         }
         a.done()?;
     }
     Ok(port)
+}
+
+/// Complains about a role that the interface does not have: whatever is joined by it would
+/// stay open without a word.
+pub fn known_role(interface: Interface, role: &Word) -> Result<(), Diag> {
+    if interface.role(&role.text).is_some() {
+        return Ok(());
+    }
+    let names: Vec<&str> = interface.roles().iter().map(|r| r.name).collect();
+    let d = Diag::error("E040", format!("{} has no role `{}`", interface.name(), role.text)).at(&role.span);
+    Err(match closest(&role.text, names.iter().copied()) {
+        Some(c) => d.help(format!("did you mean `{c}`?")),
+        None => d.help(format!("its roles: {}", names.join(", "))),
+    })
 }
 
 /// ```text
@@ -933,7 +971,10 @@ fn function(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Resul
     let interface = interface(a.next("a function")?, "a function")?;
     let mut roles = Vec::new();
     while a.peek().is_some() {
-        roles.push(a.word("a role name")?.to_string());
+        let arg = a.next("a role name")?;
+        let role = arg.word().ok_or_else(|| wrong(arg, "a role name"))?;
+        known_role(interface, &Word { text: role.into(), span: arg.span.clone() })?;
+        roles.push(role.to_string());
     }
     if roles.is_empty() {
         return Err(Diag::error("E021", "a function needs at least one role, for example `function pwm out`").at(&n.head.span));
@@ -1590,6 +1631,17 @@ impl PartTemplate {
             (Some(x), None) | (None, Some(x)) => Some(format!("the nearest stocked value is {}", show(x))),
             (None, None) => None,
         }
+    }
+
+    /// How to order each row of the catalog, and its line.
+    pub fn row_sources(&self) -> Vec<(usize, Sourcing)> {
+        let of = |(row, line): (&Row, &usize)| {
+            let mut s = self.source.clone();
+            // `check_catalog` has complained about what cannot be read.
+            let _ = row_source(row, &mut s);
+            (*line, s)
+        };
+        self.catalog.rows.iter().zip(&self.catalog.lines).map(of).collect()
     }
 
     /// Distinct catalog values of the principal parameter, ascending.

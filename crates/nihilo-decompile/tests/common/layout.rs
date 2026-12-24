@@ -1,7 +1,7 @@
 //! A crude placer and router. The boards it makes have to be right, not good.
 
 use nihilo_geom::{Point, Shape, contains, grow, subtract, union};
-use nihilo_ir::{BoardHole, Design, Layer, Layout, PadKind, Placement, Polygon, Pour, Track, Via};
+use nihilo_ir::{BoardHole, Copper, Design, Face, Layout, PadKind, Placement, Polygon, Pour, Track, Via};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -97,10 +97,10 @@ fn place(design: &Design, wish: &Wish, dice: &mut Dice) -> Option<Vec<Placement>
         let r = design.footprint(part).courtyard;
         let placed = (0..600).find_map(|_| {
             let rot = if wish.odd_angles && dice.roll(3) == 0 { dice.roll(3600) as f64 / 10.0 } else { 90.0 * dice.roll(4) as f64 };
-            let layer = if wish.both_sides && dice.roll(3) == 0 { Layer::Bottom } else { Layer::Top };
+            let layer = if wish.both_sides && dice.roll(3) == 0 { Face::Bottom } else { Face::Top };
             let micron = |v: f64| (v * 1000.0).round() / 1000.0;
             let (x, y) = (micron(dice.within(1.0, design.board.width_mm - 1.0)), micron(dice.within(1.0, design.board.height_mm - 1.0)));
-            let p = Placement { part, x_mm: x, y_mm: y, rot_deg: rot, layer };
+            let p = Placement { part, x_mm: x, y_mm: y, rot_deg: rot, face: layer };
             let middle = p.apply(((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0));
             // The screws of a display stand far outside of its courtyard.
             let mut own: Vec<Shape> = part_holes(design, &p).map(|(a, b, d)| Shape::stroke(a, b, d)).collect();
@@ -125,7 +125,7 @@ pub struct Contact {
     pub num: String,
     pub shape: Shape,
     pub at: Point,
-    pub layer: Option<Layer>,
+    pub layer: Option<Face>,
     pub net: Option<usize>,
 }
 
@@ -146,7 +146,7 @@ pub fn contacts(design: &Design, layout: &Layout) -> Vec<Contact> {
                 num: pad.num.clone(),
                 shape: Shape::rect(at, (pad.w, pad.h), p.rot_deg, corner),
                 at,
-                layer: (pad.kind == PadKind::Smd).then_some(p.layer),
+                layer: (pad.kind == PadKind::Smd).then_some(p.face),
                 net: pin.and_then(|q| design.parts[p.part].pins[q]),
             });
         }
@@ -216,7 +216,7 @@ impl Maze {
         }
         out
     }
-    fn claim(&mut self, s: &Shape, layers: &[Layer], net: u32) {
+    fn claim(&mut self, s: &Shape, layers: &[Face], net: u32) {
         let mark = |cell: &mut u32| *cell = if *cell == FREE || *cell == net { net } else { WALL };
         for i in self.cells(s, CLEARANCE + TRACK / 2.0) {
             layers.iter().for_each(|l| mark(&mut self.owner[*l as usize][i]));
@@ -290,16 +290,16 @@ fn route(design: &Design, layout: &mut Layout) -> bool {
         let mut maze = Maze::new(design);
         for (i, c) in contacts.iter().enumerate() {
             let net = c.net.map_or(WALL - 1 - i as u32, |n| n as u32);
-            let layers: &[Layer] = match c.layer {
-                Some(Layer::Top) => &[Layer::Top],
-                Some(Layer::Bottom) => &[Layer::Bottom],
-                None => &Layer::ALL,
+            let layers: &[Face] = match c.layer {
+                Some(Face::Top) => &[Face::Top],
+                Some(Face::Bottom) => &[Face::Bottom],
+                None => &Face::ALL,
             };
             maze.claim(&c.shape, layers, net);
         }
         for (a, b, d) in bare_holes(design, layout) {
             let s = Shape::stroke(a, b, d + 0.3);
-            maze.claim(&s, &Layer::ALL, WALL);
+            maze.claim(&s, &Face::ALL, WALL);
         }
         let failed = order.iter().position(|net| !connect(&mut maze, &contacts, *net, layout));
         let Some(k) = failed else { return true };
@@ -316,8 +316,8 @@ fn connect(maze: &mut Maze, contacts: &[Contact], net: usize, layout: &mut Layou
     let cells = |maze: &Maze, c: &Contact| -> Vec<usize> {
         let inside: Vec<usize> = maze.cells(&c.shape.grown(-0.06), 1e-9);
         let layers: &[usize] = match c.layer {
-            Some(Layer::Top) => &[0],
-            Some(Layer::Bottom) => &[1],
+            Some(Face::Top) => &[0],
+            Some(Face::Bottom) => &[1],
             None => &[0, 1],
         };
         layers.iter().flat_map(|l| inside.iter().map(move |i| l * n + i)).filter(|i| maze.owner[i / n][i % n] == net as u32).collect()
@@ -354,8 +354,8 @@ fn connect(maze: &mut Maze, contacts: &[Contact], net: usize, layout: &mut Layou
 }
 
 fn track(maze: &mut Maze, layout: &mut Layout, net: usize, from: Point, to: Point, layer: usize) {
-    let layer = Layer::ALL[layer];
-    layout.tracks.push(Track { net, layer, width_mm: TRACK, from, to });
+    let layer = Face::ALL[layer];
+    layout.tracks.push(Track { net, layer: Copper(layer as u8), width_mm: TRACK, from, to });
     maze.claim(&Shape::stroke(from, to, TRACK), &[layer], net as u32);
 }
 
@@ -367,7 +367,7 @@ fn draw(maze: &mut Maze, layout: &mut Layout, net: usize, path: &[usize]) {
         if a % n == b % n {
             let at = maze.at(a % n);
             layout.vias.push(Via { net, x_mm: at.0, y_mm: at.1, drill_mm: VIA.1, diameter_mm: VIA.0 });
-            maze.claim(&Shape::disc(at, VIA.0), &Layer::ALL, net as u32);
+            maze.claim(&Shape::disc(at, VIA.0), &Face::ALL, net as u32);
             k += 1;
             continue;
         }
@@ -384,15 +384,15 @@ fn draw(maze: &mut Maze, layout: &mut Layout, net: usize, path: &[usize]) {
 /// Ground on the solder side, wherever there is room.
 fn pour(design: &Design, layout: &mut Layout) {
     let net = design.ground;
-    let layer = Layer::Bottom;
+    let layer = Face::Bottom;
     let (w, h) = (design.board.width_mm, design.board.height_mm);
     let all: Vec<Polygon> = vec![vec![(0.6, 0.6), (w - 0.6, 0.6), (w - 0.6, h - 0.6), (0.6, h - 0.6)].into()];
     let copper = |own: bool| {
         let mut out: Vec<Polygon> = Vec::new();
-        for c in contacts(design, layout).iter().filter(|c| (c.net == Some(net)) == own && c.layer != Some(Layer::Top)) {
+        for c in contacts(design, layout).iter().filter(|c| (c.net == Some(net)) == own && c.layer != Some(Face::Top)) {
             out.push(c.shape.polygon(0.005).into());
         }
-        for t in layout.tracks.iter().filter(|t| (t.net == net) == own && t.layer == layer) {
+        for t in layout.tracks.iter().filter(|t| (t.net == net) == own && t.layer == Copper(layer as u8)) {
             out.push(Shape::stroke(t.from, t.to, t.width_mm).polygon(0.005).into());
         }
         for v in layout.vias.iter().filter(|v| (v.net == net) == own) {
@@ -407,5 +407,5 @@ fn pour(design: &Design, layout: &mut Layout) {
     let own = copper(true);
     let joined = |p: &Polygon| own.iter().any(|o| o.outer.iter().any(|q| contains(std::slice::from_ref(p), *q)));
     let polygons: Vec<Polygon> = area.into_iter().filter(joined).collect();
-    layout.pours.push(Pour { net, layer, polygons });
+    layout.pours.push(Pour { net, layer: Copper(layer as u8), polygons });
 }

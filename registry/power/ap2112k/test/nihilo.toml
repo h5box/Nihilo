@@ -1,0 +1,3 @@
+[device]
+name = "ap2112k"
+hardware = "main.nhl"
