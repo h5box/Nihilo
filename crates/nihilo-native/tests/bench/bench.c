@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { MAX_PINS = 64, MAX_VALUES = 128, MAX_TEXT = 65536 };
+enum { MAX_PINS = 64, MAX_VALUES = 512, MAX_TEXT = 65536 };
 
 struct nh_part {
     bench *b;

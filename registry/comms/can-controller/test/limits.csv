@@ -1,0 +1,31 @@
+# MCP2518FD, Microchip DS20006027B, 2020.
+part,what,pin,low,high,page
+Mcp2518fd,absolute,VDD,-0.3V,6V,77
+Mcp2518fd,absolute,TXCAN RXCAN CLKO INT OSC1 OSC2 INT0 INT1 SCK SDI SDO CS,-0.3V,,77
+Mcp2518fd,over-supply,TXCAN RXCAN CLKO INT OSC1 OSC2 INT0 INT1 SCK SDI SDO CS,,0.3V,77
+Mcp2518fd,operating,VDD,2.7V,5.5V,78
+# no recommended current; those at which 0.6 V are guaranteed
+Mcp2518fd,max,TXCAN,,8mA,78
+Mcp2518fd,max,CLKO INT INT0 INT1 SDO,,2mA,78
+Mcp2518fd,max,OSC2,,,-
+Mcp2518fd,junction,,,165C,77
+# grade E, which is the one that is bought here
+Mcp2518fd,ambient,,-40C,125C,78
+Mcp2518fd,theta-ja,,,110C/W,81
+Mcp2518fd,esd-hbm,,,4kV,77
+# MCP2515, Microchip DS20001801J, 2019.
+Mcp2515,absolute,VDD,,7V,73
+Mcp2515,absolute,TXCAN RXCAN CLKOUT TX0RTS TX1RTS TX2RTS OSC2 OSC1 RX1BF RX0BF INT SCK SI SO CS RESET,-0.6V,,73
+Mcp2515,over-supply,TXCAN RXCAN CLKOUT TX0RTS TX1RTS TX2RTS OSC2 OSC1 RX1BF RX0BF INT SCK SI SO CS RESET,,1V,73
+Mcp2515,operating,VDD,2.7V,5.5V,74
+# no recommended current; those at which 0.6 V are guaranteed at 4.5 V
+Mcp2515,max,TXCAN,,6mA,74
+Mcp2515,max,RX1BF RX0BF,,8.5mA,74
+Mcp2515,max,CLKOUT SO,,2.1mA,74
+Mcp2515,max,INT,,1.6mA,74
+Mcp2515,max,OSC2,,,-
+Mcp2515,junction,,,,-
+# grade I, which is the one that is bought here
+Mcp2515,ambient,,-40C,85C,74
+Mcp2515,theta-ja,,,,-
+Mcp2515,esd-hbm,,,,-

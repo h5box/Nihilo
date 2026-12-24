@@ -10,7 +10,7 @@ typedef struct chip {
     double supply;
 } chip;
 
-static const channel OUT = {PIN_VOUT, ELEM_AMPLIFIER_VOLTS, ELEM_GROUND_OHMS};
+static const channel OUT = {PIN_VOUT, ELEM_AMPLIFIER_VOLTS, ELEM_FLOOR_VOLTS, ELEM_FLOOR_OHMS, ELEM_GROUND_OHMS};
 enum { FACTORY = 0x800 };
 
 static void reload(chip *c) {

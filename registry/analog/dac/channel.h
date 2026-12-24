@@ -5,17 +5,18 @@
  * `supply` in its `behavior`, so the model runs all the time and looks at the voltage itself.
  *
  * An amplifier takes its current from the supply and never gets above it, not even while the supply
- * goes away. That is what the element of a regulator does; here it follows the code.
+ * goes away. That is what the element of a regulator does; here it follows the code. What it sinks
+ * runs through a diode of next to no voltage into a source at the same voltage.
  *
- * Left out: the 6 us until the output is there, errors of offset and scale, the 1 V/ms that the
- * supply has to rise with at least, and that the amplifier pulls down as well: the model says so if
- * somebody else holds the output up. */
+ * Left out: the 6 us until the output is there, errors of offset and scale, and the 1 V/ms that the
+ * supply has to rise with at least. */
 #include "nh_model.h"
 
 #define AWAKE 2.0 /* V, power-on reset, typical */
 #define LOOK (200 * NH_US)
 #define FULL 4096
-#define ASTRAY 0.05 /* V: at 24 mA its resistance makes half of that */
+#define ASTRAY 0.05  /* V: at 24 mA its resistance makes half of that */
+#define RAISED 0.027 /* V: what 24 mA into the output make of its diode and 1 ohm */
 
 typedef struct setting {
     uint16_t code;
@@ -24,7 +25,7 @@ typedef struct setting {
 } setting;
 
 typedef struct channel {
-    int pin, volts, ground; /* the parameters of its elements */
+    int pin, volts, floor, sink, ground; /* the parameters of its elements */
 } channel;
 
 /* What came of the last looks at an output. */
@@ -41,7 +42,10 @@ static double target(const setting *s, double supply) {
 /* `supply` is 0 while the chip is off: the pin floats. */
 static void show(nh_part *p, const channel *c, const setting *s, double supply) {
     static const double GROUND[4] = {1e9, 1e3, 100e3, 500e3};
-    nh_tune(p, c->volts, supply > 0 && !s->off ? target(s, supply) : 0);
+    bool on = supply > 0 && !s->off;
+    nh_tune(p, c->volts, on ? target(s, supply) : 0);
+    nh_tune(p, c->floor, on ? target(s, supply) : 0);
+    nh_tune(p, c->sink, on ? 1 : 1e9);
     nh_tune(p, c->ground, supply > 0 ? GROUND[s->off] : GROUND[0]);
 }
 
@@ -49,11 +53,11 @@ static void show(nh_part *p, const channel *c, const setting *s, double supply) 
 static void observe(nh_part *p, const channel *c, const setting *s, double supply, watch *w) {
     bool on = supply > 0 && !s->off;
     double off = on ? nh_volts(p, c->pin) - target(s, supply) : 0;
-    bool high = off > ASTRAY, much = off < -ASTRAY;
+    bool high = off > RAISED, much = off < -ASTRAY;
     w->high = high ? (uint8_t)(w->high + (w->high < 3)) : 0;
     w->much = much ? (uint8_t)(w->much + (w->much < 3)) : 0;
     if (w->high == 2)
-        nh_fault(p, "an output is held above what it should give; that it pulls down is not computed");
+        nh_fault(p, "an output takes all it can, 24 mA, and is still held above what the code says");
     if (w->much == 2)
         nh_fault(p, "an output gives all it can, 24 mA: its voltage is lower than the code says");
 }

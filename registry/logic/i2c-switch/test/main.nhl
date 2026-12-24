@@ -60,7 +60,7 @@ scenario branches for 100ms {
     at 0s set supply.volts 3.3V
     at 0s set five.volts 5V
     // With no branch nobody answers at 0x50.
-    expect term "none nobody 0 A 7 B" by 60ms
+    expect term "none nobody 0 A 7 B both @" by 60ms
     // The branch rises to its own supply and does not lift the other side.
     expect volts b.SDA 4.9V..5.1V from 80ms to 90ms
     expect volts sw.SDA 3.2V..3.4V from 80ms to 90ms

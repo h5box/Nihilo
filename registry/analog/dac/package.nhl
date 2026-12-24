@@ -24,6 +24,8 @@ part Mcp4725 {
     need decoupling VDD 100nF within 5mm
     model {
         ldo amplifier VDD VOUT VSS VDD volts 0V dropout_ohms 1ohm limit 24mA out_ohms 1ohm line 0
+        supply floor low VSS volts 0V ohms 1Gohm
+        diode sink VOUT low is 100uA n 0.02 tc_v 0
         resistor ground VOUT VSS ohms 1Gohm
     }
     rating { theta-ja 190.5C/W; junction ..150C; ambient -40C..125C; esd-hbm 6kV }
@@ -68,12 +70,20 @@ part Mcp4728 {
     need decoupling VDD 100nF within 5mm
     model {
         ldo amplifiera VDD VOUTA VSS VDD volts 0V dropout_ohms 1ohm limit 24mA out_ohms 1ohm line 0
+        supply floora lowa VSS volts 0V ohms 1Gohm
+        diode sinka VOUTA lowa is 100uA n 0.02 tc_v 0
         resistor grounda VOUTA VSS ohms 1Gohm
         ldo amplifierb VDD VOUTB VSS VDD volts 0V dropout_ohms 1ohm limit 24mA out_ohms 1ohm line 0
+        supply floorb lowb VSS volts 0V ohms 1Gohm
+        diode sinkb VOUTB lowb is 100uA n 0.02 tc_v 0
         resistor groundb VOUTB VSS ohms 1Gohm
         ldo amplifierc VDD VOUTC VSS VDD volts 0V dropout_ohms 1ohm limit 24mA out_ohms 1ohm line 0
+        supply floorc lowc VSS volts 0V ohms 1Gohm
+        diode sinkc VOUTC lowc is 100uA n 0.02 tc_v 0
         resistor groundc VOUTC VSS ohms 1Gohm
         ldo amplifierd VDD VOUTD VSS VDD volts 0V dropout_ohms 1ohm limit 24mA out_ohms 1ohm line 0
+        supply floord lowd VSS volts 0V ohms 1Gohm
+        diode sinkd VOUTD lowd is 100uA n 0.02 tc_v 0
         resistor groundd VOUTD VSS ohms 1Gohm
     }
     rating { theta-ja 202C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }

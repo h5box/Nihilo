@@ -18,7 +18,7 @@ Ads1256,14,SYNC,input
 Ads1256,15,RESET,input
 Ads1256,16,DVDD,power-in
 Ads1256,17,GND,ground
-Ads1256,18,XTAL2,analog
+Ads1256,18,XTAL2,output
 Ads1256,19,XTAL1,input
 Ads1256,20,CS,input
 Ads1256,21,DRDY,output

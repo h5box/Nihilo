@@ -1,0 +1,35 @@
+# Microchip DS20006027B (2020), table 1-1. CS is nCS, CLKO is CLKO/SOF, INT1 is INT1/GPIO1, INT0 is INT0/GPIO0/XSTBY.
+part,pad,name,kind
+Mcp2518fd,1,TXCAN,output
+Mcp2518fd,2,RXCAN,input
+Mcp2518fd,3,CLKO,output
+Mcp2518fd,4,INT,output
+Mcp2518fd,5,OSC2,output
+Mcp2518fd,6,OSC1,input
+Mcp2518fd,7,VSS,ground
+Mcp2518fd,8,INT1,bidir
+Mcp2518fd,9,INT0,bidir
+Mcp2518fd,10,SCK,input
+Mcp2518fd,11,SDI,input
+Mcp2518fd,12,SDO,output
+Mcp2518fd,13,CS,input
+Mcp2518fd,14,VDD,power-in
+# Microchip DS20001801J (2019), table 1-1, column SOIC. The low active pins are nTX0RTS, nRX0BF, nINT, nCS, nRESET.
+Mcp2515,1,TXCAN,output
+Mcp2515,2,RXCAN,input
+Mcp2515,3,CLKOUT,output
+Mcp2515,4,TX0RTS,input
+Mcp2515,5,TX1RTS,input
+Mcp2515,6,TX2RTS,input
+Mcp2515,7,OSC2,output
+Mcp2515,8,OSC1,input
+Mcp2515,9,VSS,ground
+Mcp2515,10,RX1BF,output
+Mcp2515,11,RX0BF,output
+Mcp2515,12,INT,output
+Mcp2515,13,SCK,input
+Mcp2515,14,SI,input
+Mcp2515,15,SO,output
+Mcp2515,16,CS,input
+Mcp2515,17,RESET,input
+Mcp2515,18,VDD,power-in

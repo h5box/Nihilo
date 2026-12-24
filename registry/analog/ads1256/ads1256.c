@@ -529,6 +529,7 @@ static void power(nh_part *p, void *state, bool on) {
     c->due = NH_NEVER;
     reset(p, c, true);
     nh_drive(p, PIN_DOUT, NH_Z);
+    nh_drive(p, PIN_XTAL2, NH_LOW);
     if (!nh_level(p, PIN_RESET))
         begin(p, c, SYNCING, NH_NEVER);
 }

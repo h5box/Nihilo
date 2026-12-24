@@ -26,7 +26,6 @@ int main(void) {
     int32_t r = 0;
     hal_init();
     hal_uart_init(BOARD_SERIAL, 115200);
-    hal_pwm_set(BOARD_CLOCK, 8000000, 500);
     hal_sleep_ms(2);
     int e = ads1256_start(&adc);
     if (!e)
