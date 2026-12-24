@@ -22,9 +22,12 @@ static void drive(bench *b, double volts) {
     bench_volts(b, PIN_G, HIGH_SIDE ? 5 - volts : 1 + volts);
 }
 
-static int faults_at(double volts) {
+/* With so many volts between drain and source, and so much current from one to the other. */
+static int faults_with(double volts, double across, double amps) {
     bench *b = bench_new(&MODEL, 3);
     drive(b, 0);
+    bench_volts(b, PIN_D, HIGH_SIDE ? 5 - across : 1 + across);
+    bench_amps(b, ELEMENT_M, amps);
     bench_power(b, true);
     bench_run(b, 95 * NH_MS);
     drive(b, volts);
@@ -35,6 +38,10 @@ static int faults_at(double volts) {
     CHECK(!faults || strstr(bench_log(b), "the gate rests at ") != NULL);
     bench_free(b);
     return faults;
+}
+
+static int faults_at(double volts) {
+    return faults_with(volts, 1, 0);
 }
 
 /* From off to on in 200 ms. */
@@ -56,6 +63,10 @@ int main(void) {
     CHECK(faults_at(MOST - 0.01) > 0);
     CHECK(faults_at(MOST + 0.01) == 0);
     CHECK(faults_at(0) == 0 && faults_at(3.3) == 0);
+    /* Conducting it holds hardly a voltage, but carries a load; in the line of a signal neither. */
+    double between = (LEAST + MOST) / 2;
+    CHECK(faults_with(between, 0.01, 1e-3) > 0 && faults_with(between, 0.01, -1e-3) > 0);
+    CHECK(faults_with(between, 0.01, 1e-6) == 0);
     an_edge_is_no_rest();
     return 0;
 }
