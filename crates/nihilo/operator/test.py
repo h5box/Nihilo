@@ -30,6 +30,10 @@ those it does not define you are asked. A contact is the name of a probe, "P1",
     def power_on(contact, volts, limit): ...   # True if it holds its voltage
     def power_off(): ...
 
+If the board tells something about the air around it, you are asked once what that is.
+Whoever cannot measure it presses Enter: the board is then only held against what it may
+be anywhere, and the list says "not compared".
+
 What lies outside the limits is read a second time. If a function fails, or returns
 no number, you are asked after all, and told to switch the supply off yourself.
 
@@ -85,6 +89,26 @@ TEXT = {
     "need_serial_volts": ("a USB-serial adapter for {volts} ({baud} baud)", "{volts} 电平的 USB 转串口线（{baud} 波特）"),
     "need_tool": ("the programming tool", "烧录器"),
     "need_hot": ("a hair dryer", "电吹风"),
+    "need_around": (
+        "something that measures the {what} to within {within} (without it a sensor that is far off passes)",
+        "能测{what}的仪表，误差不超过 {within}（没有的话，偏差很大的传感器也会通过）",
+    ),
+    "ask_around": ("What is the {what}{unit}? {within} more or less do not matter. ", "{what}是多少{unit}？相差 {within} 以内没有关系。"),
+    "around_skip": ("(Enter if you cannot measure it): ", "（没法测就直接回车）："),
+    "around_same": ("(Enter if it still is {now}): ", "（仍是 {now} 就直接回车）："),
+    "around_none": (
+        "Not compared, then: a sensor that is far off may pass. The list says so.",
+        "那就不作对照：偏差很大的传感器也可能通过。记录里会写明。",
+    ),
+    "around_outside": ("You typed {value}, and this test holds for {range} only.", "您输入的是 {value}，而本测试只适用于 {range}。"),
+    "around_changed": (
+        "{name} is {value}; with {around} beside the jig good is {range}. Has that changed? Measure once more.",
+        "{name} 为 {value}；治具旁为 {around} 时，正常范围是 {range}。环境是不是变了？请再测一次。",
+    ),
+    "help_around": (
+        "Lay the instrument beside the jig, wait until it shows the same for a minute, and type that number.",
+        "把仪表放在治具旁，等读数稳定一分钟，再输入这个数字。",
+    ),
     "picture": ("The board in the jig, seen from above:", "板子在治具中的位置（俯视）："),
     "picture_below": ("P1, P2.. are spring contacts under the board. Parts face up.", "P1、P2……是板子下方的探针。元件面朝上。"),
     "picture_above": ("P1, P2.. are spring contacts on top of the board.", "P1、P2……是板子上方的探针。"),
@@ -163,6 +187,7 @@ TEXT = {
     "expect_other": ("the board does not say `{text}`; the last it said was: {line}", "没有收到“{text}”；最后收到的是：{line}"),
     "expect_never": ("the board reports a problem: {line}", "板子报告错误：{line}"),
     "expect_number": ("{name} is {value}; good is {range}", "{name} 为 {value}；正常范围 {range}"),
+    "expect_around": ("{name} is {value}; with {around} beside the jig good is {range}", "{name} 为 {value}；治具旁为 {around} 时，正常范围 {range}"),
     "send": ("Talking to the board.", "正在向板子发送信息。"),
     "yes_no": (" (y/n): ", "(y/n)："),
     "said_no": ("you answered no", "操作员回答“否”"),
@@ -200,6 +225,7 @@ TEXT = {
         "PRACTICE. No hardware is needed: lines that start with >> say what you would see. Some boards are bad.",
         "练习模式。不需要任何硬件：以 >> 开头的行就是您会看到的现象。有些板子是坏的。",
     ),
+    "practise_around": (">> Beside the jig there are {around}", ">> 治具旁为 {around}"),
     "practise_meter": (">> The meter shows {value}", ">> 万用表显示 {value}"),
     "practise_supply": (">> The supply shows {value}", ">> 电源显示 {value}"),
     "practise_steady": ("{volts} and stays there", "{volts}，并保持稳定"),
@@ -329,6 +355,9 @@ class Plan:
             self.contacts = {p["net"]: p["name"] for p in self.data["probes"]}
             self.ground = self.data["ground"]
             self.actions = [s["action"] for s in self.steps]
+            # What somebody measures beside the jig, and the numbers that have to agree with it.
+            self.around = self.data.get("around", [])
+            self.compared = {(c["step"], c["number"]): c for c in self.data.get("compared", [])}
             self.flash_step = next((i for i, a in enumerate(self.actions) if a["do"] == "flash"), None)
         except (ValueError, KeyError, TypeError) as e:
             raise Problem(say("plan_bad", why=e))
@@ -371,8 +400,33 @@ class Plan:
         net = a.get("from", a.get("net"))
         return say("name_" + a["do"], net="" if net is None else self.nets[net])
 
+    def near(self, step, k, around):
+        """Where number `k` of a step has to lie with this around the board, and which of it
+        that depends on. None if nobody has measured it, or it does not depend on any."""
+        c = self.compared.get((step, k))
+        if c is None:
+            return None
+        on = [i for i, slope in enumerate(c["slopes"]) if slope]
+        if any(around[i] is None for i in on):
+            return None
+        shift = sum(c["slopes"][i] * (around[i] - self.around[i]["usual"]) for i in on)
+        return {"min": c["range"]["min"] + shift, "max": c["range"]["max"] + shift}, on
+
     def faults(self, step):
         return [f for f in self.data.get("faults", []) if f["step"] == step]
+
+
+def around_text(a, value):
+    """`23.5 °C`"""
+    return ("%.3g %s" % (value * a["scale"], a["symbol"])).strip()
+
+
+def around_words(plan, values, on):
+    return ", ".join(around_text(plan.around[i], values[i]) for i in on)
+
+
+def around_what(a):
+    return a["ask"]["what_zh" if LANG == 1 else "what"]
 
 
 def fault_words(f):
@@ -714,6 +768,41 @@ class Bench:
         self.line = None
         # Whether somebody has switched a supply on.
         self.by_hand = False
+        # What there is beside the jig, None where nobody knows.
+        self.around = [None] * len(plan.around)
+
+    def look_around(self):
+        """Before the first board."""
+        for i, a in enumerate(self.plan.around):
+            print()
+            self.around[i] = self.measure_around(a, None)
+            if self.around[i] is None:
+                print("    " + say("around_none"))
+
+    def measure_around(self, a, now):
+        unit = {0: ", in %s", 1: "（%s）"}[LANG] % a["symbol"] if a["symbol"] else ""
+        question = say("ask_around", what=around_what(a), unit=unit, within=around_text(a, a["ask"]["within"]))
+        question += say("around_skip") if now is None else say("around_same", now=around_text(a, now))
+        low, high = a["range"]["min"], a["range"]["max"]
+        while True:
+            text = ask(question, say("help_around"))
+            if not text:
+                return now
+            try:
+                value = number(re.sub(r"\s*(°\s*C|C|c|%|度)$", "", plain(text)), 1.0) / a["scale"]
+            except ValueError:
+                print("    " + say("comma" if "," in plain(text) else "not_number", text=text))
+                continue
+            if low <= value <= high:
+                return value
+            print("    " + say("around_outside", value=around_text(a, value), range="%s .. %s" % (around_text(a, low), around_text(a, high))))
+
+    def changed_around(self, on):
+        """The air in a hall is another one at noon. True if somebody has measured it anew."""
+        before = list(self.around)
+        for i in on:
+            self.around[i] = self.measure_around(self.plan.around[i], self.around[i])
+        return self.around != before
 
     def instrument(self, entry, *values):
         """What an instrument says, or None if a person has to do it."""
@@ -918,6 +1007,11 @@ class PracticeBench(Bench):
         self.which = which
         self.fault = None
         self.text = ""
+        self.around = [a["usual"] for a in plan.around]
+
+    def look_around(self):
+        if self.around:
+            print("\n" + say("practise_around", around=around_words(self.plan, self.around, range(len(self.around)))))
 
     def new_board(self, serial):
         faults = [f for f in self.plan.data.get("faults", []) if f["step"] is not None]
@@ -975,7 +1069,8 @@ class PracticeBench(Bench):
             said = re.search("`([^`]*)`", self.fault["reads"])
             self.text += (said.group(1) if said else "") + "\r\n"
             return
-        middles = [middle(r) for r in a.get("numbers", [])]
+        near = [self.plan.near(step, k, self.around) for k in range(len(a.get("numbers", [])))]
+        middles = [middle(n[0] if n else r) for n, r in zip(near, a.get("numbers", []))]
         pieces = a["text"].split("{}") if middles else [a["text"]]
         text = pieces[0]
         for value, piece in zip(middles, pieces[1:]):
@@ -1153,13 +1248,31 @@ class Test:
         line = line_at(fresh, start, stop)
         self.note(i, line)
         names = a["text"].split("{}")
-        for value, wanted, name in zip(numbers, ranges, names):
+        for k, (value, wanted, name) in enumerate(zip(numbers, ranges, names)):
             low = -math.inf if wanted["min"] is None else wanted["min"]
             high = math.inf if wanted["max"] is None else wanted["max"]
+            label = (re.sub(r"[=:\s]+$", "", name).split()[-1:] or [name.strip()])[0]
             if not low <= value <= high:
-                label = re.sub(r"[=:\s]+$", "", name).split()[-1:] or [name.strip()]
-                raise Verdict(say("expect_number", name=label[0], value="%g" % value, range="%g .. %g" % (low, high)))
+                raise Verdict(say("expect_number", name=label, value="%g" % value, range="%g .. %g" % (low, high)))
+            self.compare(i, k, value, label)
         print("    " + say("expect_good", line=line))
+
+    def compare(self, i, k, value, label):
+        """Holds a number against what there is beside the jig, if somebody has measured that."""
+        again = not self.bench.practice
+        while True:
+            near = self.plan.near(i, k, self.bench.around)
+            if near is None or near[0]["min"] <= value <= near[0]["max"]:
+                return
+            wanted, on = near
+            words = {"name": label, "value": "%g" % value, "range": "%.4g .. %.4g" % (wanted["min"], wanted["max"])}
+            words["around"] = around_words(self.plan, self.bench.around, on)
+            if again:
+                again = False
+                print("    " + say("around_changed", **words))
+                if self.bench.changed_around(on):
+                    continue
+            raise Verdict(say("expect_around", **words))
 
     def operate(self, i, a):
         prompt = a.get("prompt_zh") if LANG == 1 and a.get("prompt_zh") else a["prompt"]
@@ -1188,7 +1301,8 @@ class Station:
         self.unfinished_path = os.path.join(folder, "unfinished.json")
         self.settings = self.load(self.path)
         name = re.sub(r"[^A-Za-z0-9._-]+", "-", "%s-%s" % (plan.data["device"], plan.data["version"])).strip("-.")
-        self.header = ["serial", "time", "result", "failed_at", "why", "seconds"]
+        self.header = ["serial", "time", "result", "failed_at", "why"]
+        self.header += ["%s around" % a["name"] for a in plan.around] + ["seconds"]
         self.header += [plan.title(i) for i in range(len(plan.steps))]
         self.results = self.results_file(name + ("-practice" if practice else ""))
         self.good = self.bad = 0
@@ -1271,6 +1385,8 @@ class Station:
     def write(self, test, result, failed, seconds):
         row = [test.serial, datetime.datetime.now().isoformat(" ", "seconds"), result]
         row += [self.plan.title(failed[0]), failed[1]] if failed else ["", ""]
+        for a, value in zip(self.plan.around, test.bench.around):
+            row.append("not compared" if value is None else around_text(a, value).replace("°", ""))
         row += ["%.0f" % seconds] + [test.readings.get(i, "") for i in range(len(self.plan.steps))]
         while True:
             try:
@@ -1354,6 +1470,8 @@ def introduce(plan, practice):
         things.append(say("need_serial_volts" if volts else "need_serial", baud=data["serial"]["baud"], volts=show(volts or 0, "V")))
     if any("hair dryer" in a["prompt"] for a in plan.does("operator")):
         things.append(say("need_hot"))
+    for a in plan.around:
+        things.append(say("need_around", what=around_what(a), within=around_text(a, a["ask"]["within"])))
     print(say("need"))
     for thing in things:
         print("  - " + thing)
@@ -1550,6 +1668,7 @@ def main():
     introduce(plan, practice)
     unfinished = {} if practice else Station.load(station.unfinished_path)
     try:
+        bench.look_around()
         while True:
             serial = unfinished.get("serial")
             unfinished = {}
@@ -1566,7 +1685,7 @@ def main():
                 right = good == (bench.fault is None)
                 print("\n" + (say("practise_good") if bench.fault is None else say("practise_bad", what=fault_words(bench.fault))))
                 print(say("practise_right" if right else "practise_wrong"))
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, Stop):
         print()
     except Problem as e:
         print(e)

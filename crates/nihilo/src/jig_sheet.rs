@@ -2,7 +2,7 @@
 
 use nihilo_fab::markdown::Page;
 use nihilo_ir::*;
-use nihilo_lab::plan::{serial_volts, tool};
+use nihilo_lab::plan::{serial_volts, to_people, tool};
 use nihilo_mech::{Solid, how_to_print};
 
 /// For the printed parts `jig`, which hold a board on the contacts of `plan`.
@@ -77,6 +77,11 @@ pub fn sheet(d: &Design, plan: &TestPlan, jig: &[Solid]) -> String {
             "Does the clamp not go down? Then the board lies the wrong way round. Do not force it.",
             "`python3 test.py` in this folder leads through the test and keeps the list of the boards.",
         ]
+        .into_iter()
+        .chain((!plan.around.is_empty()).then_some(
+            "It first asks what there is beside the jig, and holds what the board measures against that. Let the boards lie in the same air \
+             for half an hour before, and keep the jig out of the sun and away from fans and heaters.",
+        ))
         .map(String::from),
     );
     p.text()
@@ -112,6 +117,11 @@ fn instruments(d: &Design, plan: &TestPlan) -> Vec<String> {
             None => "the programmer of the chip".into(),
         });
     }
+    out.extend(plan.around.iter().map(|a| {
+        let (symbol, scale) = to_people(a.unit);
+        let within = format!("{} {symbol}", a.ask.within * scale);
+        format!("something that measures the {} to within {}: without it a sensor that is far off passes", a.ask.what, within.trim())
+    }));
     out
 }
 
@@ -166,7 +176,12 @@ mod tests {
             ],
             ..TestPlan::default()
         };
+        assert!(!sheet(&d, &plan, &[]).contains("beside the jig"), "nothing depends on that");
+        let ask = Ask { what: "warmth beside the jig".into(), what_zh: String::new(), within: 0.08 };
+        let around = Around { name: "warmth".into(), unit: Unit::Percent, usual: 0.45, range: Range::new(0.1, 0.9), ask };
+        let plan = TestPlan { around: vec![around], ..plan };
         let text = sheet(&d, &plan, &[]);
+        assert!(text.contains("It first asks what there is beside the jig"), "{text}");
         for line in [
             "| P1 | GND | 5.0 mm, 8.2 mm, from below | minus of the supply, and the ground of everything else |",
             "| P2 | VBUS | 6.0 mm, 8.2 mm, from below | plus of the supply, 5V |",
@@ -186,6 +201,7 @@ mod tests {
             "- a multimeter",
             "- a USB-serial adapter for signals of 3.3V",
             "- a programmer that `wlink` works with",
+            "- something that measures the warmth beside the jig to within 8 %",
         ] {
             assert!(flat.contains(thing), "{thing}\n{text}");
         }

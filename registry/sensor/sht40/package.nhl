@@ -13,8 +13,8 @@ part Sht40 {
     need decoupling VDD 100nF within 3mm
 
     rating { theta-ja 297C/W; ambient -40C..125C; esd-hbm 2kV }
-    stimulus temperature 25C -40C..125C "air temperature at the sensor"
-    stimulus humidity 45% 0%..100% bench 10%..95% "relative humidity"
+    stimulus temperature 25C -40C..125C "air temperature at the sensor" ask "temperature of the air beside the jig" "治具旁的气温" within 2C
+    stimulus humidity 45% 0%..100% bench 10%..95% "relative humidity" ask "relative humidity of the air beside the jig" "治具旁空气的相对湿度" within 8%
     // What one sensor differs from another in.
     stimulus deviation 0 -1..1 bench -1..1 "1: reads high by the typical accuracy, 0.2 C and 1.8 % RH"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the repeatability allows"

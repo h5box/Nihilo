@@ -133,7 +133,9 @@ fn part(s: &mut String, p: &PartInfo) {
     for x in &d.stimuli {
         let range = x.range.map(|r| format!(" {}", r.show(x.default.unit))).unwrap_or_default();
         let bench = x.bench.map(|r| format!(" bench {}", r.show(x.default.unit))).unwrap_or_default();
-        let _ = writeln!(s, "  stimulus {} {}{range}{bench} \"{}\"", x.name, x.default, x.brief);
+        let within = |v: f64| Quantity::new(v, x.default.unit);
+        let ask = x.ask.as_ref().map(|a| format!(" ask \"{}\" \"{}\" within {}", a.what, a.what_zh, within(a.within))).unwrap_or_default();
+        let _ = writeln!(s, "  stimulus {} {}{range}{bench} \"{}\"{ask}", x.name, x.default, x.brief);
     }
     if !d.is_virtual() {
         room(s, d);

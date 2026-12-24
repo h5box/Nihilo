@@ -52,7 +52,7 @@ nihilo sim
 boot         passed   2.5 s simulated, 39 times real time
   ok    expect volts V3V3 3.2V..3.4V from 400ms  3.301V
   ok    expect term "monitor 0.1.0" by 1s        at 169.98ms
-  ok    expect term "T=23.0" by 2s               at 259.108ms
+  ok    expect term "T=23.0" by 2s               at 259.11ms
   ok    expect lit oled 200..                    1066 pixels
   ok    expect term never "ERR"                  not received
   ok    expect frequency tone ..1Hz              0Hz
@@ -72,7 +72,7 @@ nihilo fab
 ...
 monitor 0.1.0: 7 scenarios passed, 22 promises kept
 attacks   274 survived
-heat      usb.ldo at 63 C inside, with 50 C around the device
+heat      usb.ldo at 62 C inside, with 50 C around the device
 test      finds 65 % of 210 assembly mistakes
 outside   54.8 x 42.8 x 14.9 mm, no lower because of oled; link stands 0.3 mm out of its window; oled lies 3.2 mm deep in its window; dled lies 7.6 mm deep in a hole of 2 mm: out of sight from 7 degrees aside
 cost      5.67 USD per device at 100 pieces, shipping and taxes not included

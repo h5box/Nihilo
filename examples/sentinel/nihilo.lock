@@ -46,7 +46,7 @@ sha256 = "9b158336a67d9203e22d72f073a6e03071c0e5bd410dfdf9ae8f10a38b8320b3"
 
 [packages."sensor/sht40"]
 version = "1.0.0"
-sha256 = "ff64f7e43af5894dfd95c0ffb94935bb05ff1db7aafe1395bfc7779aa9044907"
+sha256 = "1defbcf86fab4eebf6395cdf79201d0c097021e4e4af170d27f60cf8e1f5bf1d"
 
 [packages."sounder/mlt8530"]
 version = "1.0.0"

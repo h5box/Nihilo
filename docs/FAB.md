@@ -276,6 +276,13 @@ printed, put together, wired and used, and what to buy.
   opening over a button is 12 mm wide, for a finger, or 8 mm or just as wide as the button
   where more would leave too little of the clamp.
 
+- **The air.** If the firmware reports what a sensor measures, `test.py` asks once, before the
+  first board, what a thermometer or hygrometer beside the jig shows, and holds the numbers of every
+  board against that. One that disagrees is not bad before somebody has measured the air again, for
+  it changes during a day. Whoever has no such instrument presses Enter: boards then only have
+  to say what is possible in some room, so a sensor that is 10 K off passes, and the list
+  of results says `not compared` for each of them.
+
 What cannot be made is told with M002. The device can be made all the same, so the package is
 written, without a jig.
 
