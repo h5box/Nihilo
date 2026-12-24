@@ -159,7 +159,9 @@ typedef struct nh_model {
     bool (*i2c_general)(nh_part *p, void *state, int port, uint8_t byte);
 
     /* A transfer has reached this port, at the moment its last bit has come. On `spi` that is
-     * for the controller what the target has answered meanwhile. */
+     * for the controller what the target has answered meanwhile. A serial port of a model with edge()
+     * that has never called nh_listen() puts characters together itself when somebody makes them bit
+     * by bit: it gets those by edge() and whole ones by heard(), and none by both. */
     void (*heard)(nh_part *p, void *state, int port, const nh_msg *m);
     /* What this port has sent is over, and the next may follow. `good` is false on CAN if nobody
      * acknowledged it, or if it was damaged, and then it has NH_BAD; sending it again is up to

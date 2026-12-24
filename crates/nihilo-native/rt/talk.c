@@ -159,11 +159,26 @@ int nh_talk_words(int part, int pin) {
             (t->pins[0] == pin || t->pins[1] == pin)) {
             return i;
         }
+        if (t->part == part && (t->kind == NH_UART || t->kind == NH_HALF) && nh_parts[part].model->heard &&
+            nh_pins[pin].input && (t->pins[0] == pin || t->pins[1] == pin)) {
+            return i;
+        }
     }
     return -1;
 }
 
+static bool is_told(const nh_device *d, int to);
+
+/* A model with edge() whose serial port nobody has set reads characters bit by bit itself. */
+static bool reads_bits(const nh_device *d, int port) {
+    const nh_talker *t = talker_at(d, port);
+    return !t->set && !t->deaf && nh_parts[nh_talkers[port].part].model->edge;
+}
+
 bool nh_talk_twice(const nh_device *d, int target) {
+    if (talker_at(d, target)->kind != NH_SPI) {
+        return reads_bits(d, target) && is_told(d, target);
+    }
     for (int i = 0; i < nh_board.talkers; i++) {
         const nh_talker *c = talker_at(d, i);
         if (c->clocked && c->kind == NH_SPI && way_at(d, i, target)->how != NOTHING) {
@@ -1278,7 +1293,7 @@ static void take_edge(nh_device *d, int i, bool high) {
                      0);
         return;
     }
-    if (t->deaf || !nh_parts[nh_talkers[i].part].model->heard) {
+    if (t->deaf || !nh_parts[nh_talkers[i].part].model->heard || reads_bits(d, i)) {
         return;
     }
     take_samples(t, d->now, !high);
