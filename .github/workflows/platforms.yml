@@ -13,109 +13,26 @@ concurrency:
   group: platforms-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  CARGO_TERM_COLOR: always
-  CARGO_INCREMENTAL: 0
-
 jobs:
-  build:
-    name: build ${{ matrix.target }}
-    runs-on: ${{ matrix.on }}
-    timeout-minutes: 60
+  each:
+    name: ${{ matrix.target }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          # An older system, so that its C library is not too new for others.
-          - { target: x86_64-unknown-linux-gnu, on: ubuntu-22.04 }
-          - { target: aarch64-unknown-linux-gnu, on: ubuntu-22.04-arm }
-          - { target: aarch64-apple-darwin, on: macos-latest }
-          - { target: x86_64-pc-windows-msvc, on: windows-latest }
-    defaults:
-      run:
-        shell: bash
-    env:
-      # Without the DLLs that only computers with Visual Studio have.
-      RUSTFLAGS: ${{ contains(matrix.target, 'windows') && '-C target-feature=+crt-static' || '' }}
-    steps:
-      - uses: actions/checkout@v6
-      - run: rustup toolchain install 1.100.0 --profile minimal && rustup default 1.100.0
-      - run: cargo build --release --locked -p nihilo
-      - name: Archive
-        run: |
-          python=$(command -v python3 || command -v python)
-          name=nihilo-${{ matrix.target }}
-          mkdir "$name"
-          "$python" -I tools/notices.py ${{ matrix.target }} "$name/THIRD-PARTY.txt"
-          cp README.md "$name/"
-          if [ "$RUNNER_OS" = Windows ]; then
-            cp target/release/nihilo.exe "$name/"
-            7z a "$name.zip" "$name"
-          else
-            cp target/release/nihilo "$name/"
-            tar czf "$name.tar.gz" "$name"
-          fi
-      - uses: actions/upload-artifact@v6
-        with:
-          name: nihilo-${{ matrix.target }}
-          path: nihilo-${{ matrix.target }}.*
-          retention-days: 5
-          if-no-files-found: error
-
-  # As somebody has it who has just unpacked the archive: no source, no Rust, clang as the hint says.
-  try:
-    name: try ${{ matrix.target }}
-    needs: build
-    if: ${{ !cancelled() }}
-    runs-on: ${{ matrix.on }}
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { target: x86_64-unknown-linux-gnu, on: ubuntu-24.04 }
-          - { target: aarch64-unknown-linux-gnu, on: ubuntu-24.04-arm }
-          - { target: aarch64-apple-darwin, on: macos-latest }
-          - { target: x86_64-pc-windows-msvc, on: windows-latest }
-    defaults:
-      run:
-        shell: bash
-    steps:
-      # Only the examples.
-      - uses: actions/checkout@v6
-        with:
-          path: source
-          sparse-checkout: |
-            examples
-            .github
-      - uses: actions/download-artifact@v7
-        with:
-          name: nihilo-${{ matrix.target }}
-      - name: Unpack and install clang
-        run: |
-          case "$RUNNER_OS" in
-            Windows) 7z x nihilo-*.zip; ls "/c/Program Files/LLVM/bin/clang.exe" ;;
-            macOS) tar xzf nihilo-*.tar.gz; brew install llvm lld ;;
-            Linux) tar xzf nihilo-*.tar.gz; sudo apt-get update; sudo apt-get install -y --no-install-recommends clang lld ;;
-          esac
-          echo "$PWD/nihilo-${{ matrix.target }}" >> "$GITHUB_PATH"
-      - run: nihilo --version
-      - run: nihilo init first
-      - run: nihilo check
-        working-directory: first
-      - run: nihilo sim
-        working-directory: first
-      - run: python3 -I source/.github/platforms.py run results || python -I source/.github/platforms.py run results
-      - uses: actions/upload-artifact@v6
-        if: ${{ !cancelled() }}
-        with:
-          name: results-${{ matrix.target }}
-          path: results
-          retention-days: 5
+          - { target: x86_64-pc-windows-msvc, build: windows-latest, try: windows-latest }
+          - { target: x86_64-unknown-linux-gnu, build: ubuntu-22.04, try: ubuntu-24.04 }
+          - { target: aarch64-unknown-linux-gnu, build: ubuntu-22.04-arm, try: ubuntu-24.04-arm }
+          - { target: aarch64-apple-darwin, build: macos-latest, try: macos-latest }
+    uses: ./.github/workflows/platform.yml
+    with:
+      target: ${{ matrix.target }}
+      build: ${{ matrix.build }}
+      try: ${{ matrix.try }}
 
   # The same source gives the same bytes.
   compare:
-    needs: try
+    needs: each
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10

@@ -55,8 +55,13 @@ way there:
 - `deploy` prepares an order and checks that it is what was verified. No factory is told.
 - Nothing comes back from devices in the field. What happened there has to be written down as
   a scenario by whoever looks at the measurements.
-- Nihilo has run on Linux with an x86-64 processor only. It does not compile on Windows, and
-  nobody has tried macOS or ARM. `test.py`, which tests finished boards, should run wherever
+- Nearly all tests have run on Linux with an x86-64 processor only. The program for Windows is built on
+  GitHub and has been tried in Wine 9 with the clang of LLVM 18.1.8: `init`, `check`, `sim`, `redteam`, `fab` and
+  `sim --live`. The scenarios of `examples/sentinel` gave the same numbers there as on Linux, to the last digit,
+  and `fab` the same boards, lists and enclosure. What physics says differs in the last digits, because
+  each system calculates `exp` and `ln` with a library of its own; so do `report/physics.json`,
+  `manifest.json` and the pages that show those numbers. `platforms.yml` builds it for macOS and Linux on ARM too.
+  Windows on ARM runs the program for x86-64. `test.py`, which tests finished boards, should run wherever
   Python does, but has not been tried elsewhere either.
 
 ## A project is a program
@@ -73,7 +78,9 @@ device at a moment that depends on them and on this computer, so no two live run
 and nothing is expected of one. Every part of the harness that a person can type into and that
 shows text is a pseudo terminal, `build/live/NAME`; it runs at the rate that the source gives it,
 and a program that sets another is told of, but not obeyed. A pseudo terminal has no lines like
-DTR and RTS. A machine runs live with all its units; the terminal `term` of the unit `hub` is
+DTR and RTS. On Windows, which has no pseudo terminals, `build/live/NAME` is a file with an address such as
+`socket://127.0.0.1:49152`, which pyserial opens like a port and any other program as TCP. Whatever runs
+on this computer can connect to it, one program at a time, and nobody can set a rate. A machine runs live with all its units; the terminal `term` of the unit `hub` is
 `build/live/hub/term`. Six units with motors are slower than the clock, and then it says so. One
 scenario, and one machine or device, at a time.
 

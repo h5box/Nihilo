@@ -92,6 +92,15 @@ Part *values* are data, not code: a `Session` takes them from the `Design` it is
 started with. Changing a resistor recompiles nothing, unless the firmware uses its
 value.
 
+### The system below
+
+The process of a session asks the system for five things: bytes from and to the other side, a cry on
+standard error, a tick for each quarter of a second it has computed, and a word before it dies of a crash.
+`rt/host.h` names them; `host_posix.c` and `host_windows.c` do them, and nothing else in `rt/` knows a system.
+`session/line.rs` is the other end. On Windows clang has no C library. `src/host.rs` therefore brings the
+declarations that models may use (`rt/windows/*.h`), links with `ucrtbase.dll`, which belongs to the system,
+and adds what that has not (`rt/windows/base.c`). A model that includes another header does not compile there.
+
 ### Device state
 
 Everything that changes during a run lives in one block of bytes per simulated

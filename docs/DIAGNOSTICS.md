@@ -1853,14 +1853,21 @@ The message carries the reason given by the operating system.
 ### T002 - The device cannot run live
 
 `nihilo sim --live` opens a pseudo terminal for every serial cable that ends at a computer, and
-runs one device or one machine at a time. The message says what is in the way: this computer has no pseudo
-terminals, or the scenario has several devices.
+runs one device or one machine at a time. On Windows it listens on a TCP port of 127.0.0.1 instead. The message
+says what is in the way: this computer has no pseudo terminals, something forbids to listen, or the scenario has
+several devices.
 
 ### T010 - clang is missing
 
 Nihilo compiles firmware and simulations with clang and lld, version 18 or later; older
 ones do not know the smallest RISC-V cores. Install them, or let the environment variable
 `NIHILO_CLANG` name the program.
+
+- Ubuntu 24.04: `sudo apt install clang lld`
+- Windows: `winget install LLVM.LLVM`, or `LLVM-...-win64.exe` from the releases of llvm-project on GitHub.
+  Nothing else is needed. It is found in `C:\Program Files\LLVM`; if it lies elsewhere,
+  `NIHILO_CLANG` names `clang.exe`, with `lld-link.exe`, `ld.lld.exe` and `..\lib\clang` where the archive has them.
+- macOS: `brew install llvm lld`. The clang of Xcode knows no microcontrollers.
 
 ### T011 - Interrupted
 
