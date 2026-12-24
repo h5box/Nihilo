@@ -141,8 +141,8 @@ impl Cc {
                 let made = path.parent().map_or(Ok(()), fs::create_dir_all).and_then(|()| fs::write(&path, bytes.as_ref()));
                 made.map_err(|e| given_up(&new, &path, e))?;
             }
-            if dir.is_dir() {
-                // Somebody has put something else there.
+            // Somebody may have been faster, with the same content, and reads it already.
+            if dir.is_dir() && strays(&dir, Path::new(""), &files) {
                 let old = self.scratch(&key);
                 let _ = fs::rename(&dir, &old).and_then(|()| fs::remove_dir_all(&old));
             }
@@ -565,6 +565,27 @@ mod tests {
         aged(&dir.join("tidied"), DAY * 2);
         cc.tidy();
         assert!(!kept.exists() && object.exists());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Two programs that need the same files at the same time do not take them from each other.
+    #[test]
+    fn a_directory_for_everybody() {
+        let dir = std::env::temp_dir().join(format!("nihilo-crowd-{}", std::process::id()));
+        let cc = Cc::new(&dir).unwrap();
+        for round in 0..200 {
+            let text = format!("int n = {round};\n");
+            std::thread::scope(|s| {
+                for _ in 0..8 {
+                    s.spawn(|| {
+                        let there = cc.directory([("a.c", &text), ("b.c", &text)]).unwrap();
+                        for _ in 0..20 {
+                            assert_eq!(fs::read_to_string(there.join("a.c")).expect("nobody took it away"), text);
+                        }
+                    });
+                }
+            });
+        }
         fs::remove_dir_all(&dir).unwrap();
     }
 
