@@ -25,7 +25,7 @@ device Drivers {
     ir2104s.VCC -- V12
     ir2104s.COM -- GND
     V12 -- c2: Cap(1uF) -- GND
-    ir2104s.VB -- c3: Cap(100nF, volts: 25V) { near ir2104s.VB } -- ir2104s.VS
+    // Nobody has drawn its bootstrap capacitor: the package asks for it, and it is put there.
 
     ucc27211t: Ucc27211a
     ucc27211t.VDD -- V12
