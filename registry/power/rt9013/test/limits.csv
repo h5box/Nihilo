@@ -2,19 +2,31 @@
 # theta-JA on a low effective thermal conductivity board of JEDEC 51-3, the only value given. RT9193 has no absolute maximum for EN.
 # Limits that hang on another pin, or that the package has no word for:
 # Rt919333 operating EN: 0V to 5.5V, page 3
+# No lowest absolute voltage is printed for EN and VIN: -0.3 V is the estimate of the package.
 part,what,pin,low,high,page
-Rt901333,absolute,VIN,,6V,3
-Rt901333,absolute,EN,,6V,3
+Rt901333,absolute,VIN,-0.3V,6V,3
+Rt901333,absolute,EN,-0.3V,6V,3
 Rt901333,operating,VIN,2.2V,5.5V,3
 Rt901333,amps,,,500mA,1
 Rt901333,theta-ja,,,250C/W,3
 Rt901333,junction,,-40C,125C,3
 Rt901333,ambient,,-40C,85C,3
 Rt901333,esd-hbm,,,2kV,3
-Rt919333,absolute,VIN,,6V,3
+Rt919333,absolute,VIN,-0.3V,6V,3
 Rt919333,operating,VIN,2.5V,5.5V,3
 Rt919333,amps,,,300mA,1
 Rt919333,theta-ja,,,250C/W,3
 Rt919333,junction,,-40C,125C,3
 Rt919333,ambient,,-40C,85C,3
 Rt919333,esd-hbm,,,2kV,3
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Rt901333,operating,VOUT,3.234V,3.366V,3
+# 3.3 V +-2 % at 25 C, 10 mA (computed from the printed percentage)
+Rt901333,watts,,,,-
+# depends on the case, at TA = 25 C: SOT-23-5 0.4 W, SC-70-5/SC-82 0.3 W, WDFN-6L 2x2 0.606 W
+Rt919333,absolute,EN,,,-
+# not in the absolute ratings; recommended EN 0..5.5 V (p. 3)
+Rt919333,operating,VOUT,3.234V,3.366V,3
+# 3.3 V +-2 % at 25 C, 1 mA (computed from the printed percentage)
+Rt919333,watts,,,,-
+# depends on the case, at TA = 25 C: SOT-23-5/TSOT-23-5 0.4 W, SC-70-5 0.3 W, WDFN-6L 0.606 W, MSOP-8 0.625 W

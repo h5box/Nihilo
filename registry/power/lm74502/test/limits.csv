@@ -16,3 +16,12 @@ Lm74502,operating,VS,4V,60V,5
 Lm74502,theta-ja,,,133.8C/W,5
 Lm74502,junction,,-40C,150C,4
 Lm74502,esd-hbm,,,2kV,4
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Lm74502,absolute,GATE,-65V,80V,4
+# relative to SRC, not to GND
+Lm74502,absolute,SRC,,,-
+# expressed by VS: for VS > 0 from -(70 V - VS) to VS; for VS <= 0 up to VS+0.3 V
+Lm74502,absolute,VCAP,-65V,80V,4
+# relative to VS, not to GND
+Lm74502,ambient,,-40C,125C,1
+# features on the first page (and Op Temp p. 23); operating junction is -40..150 C (p. 4)

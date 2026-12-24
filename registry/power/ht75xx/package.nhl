@@ -11,13 +11,13 @@ part Ht7533 {
     class regulator
     brief "HT7533-1, 3.3V, 100 mA, SOT-89"
     pin 1 GND ground
-    pin 2 VIN power-in operating 4.3V..30V absolute -0.3V..33V
+    pin 2 VIN power-in operating 0V..30V absolute -0.3V..33V
     pin 3 VOUT power-out operating 3.201V..3.399V
     need decoupling VIN 10uF within 6mm
     need decoupling VOUT 10uF within 6mm
     model { ldo reg VIN VOUT GND VIN volts 3.3V dropout_ohms 20ohm limit 100mA iq 2.5uA out_ohms 0.5ohm line 0.0066 }
     // The document has no resistance from the chip to the tab, so heat is computed too high.
-    rating { amps 100mA; watts 0.5W; theta-ja 200C/W; junction -40C..150C; ambient -40C..85C }
+    rating { amps 100mA; watts 0.5W; theta-ja 200C/W; junction ..150C; ambient -40C..85C }
     source {
         maker "Holtek"; mpn "HT7533-1"; lcsc "C14289"
         cpl 180deg at -0.47mm 0mm
@@ -41,13 +41,13 @@ part Ht7550 {
     class regulator
     brief "HT7550-1, 5V, 100 mA, SOT-89"
     pin 1 GND ground
-    pin 2 VIN power-in operating 6V..30V absolute -0.3V..33V
+    pin 2 VIN power-in operating 0V..30V absolute -0.3V..33V
     pin 3 VOUT power-out operating 4.85V..5.15V
     need decoupling VIN 10uF within 6mm
     need decoupling VOUT 10uF within 6mm
     model { ldo reg VIN VOUT GND VIN volts 5V dropout_ohms 13ohm limit 150mA iq 2.5uA out_ohms 0.36ohm line 0.01 }
     // The document has no resistance from the chip to the tab, so heat is computed too high.
-    rating { amps 100mA; watts 0.5W; theta-ja 200C/W; junction -40C..150C; ambient -40C..85C }
+    rating { amps 100mA; watts 0.5W; theta-ja 200C/W; junction ..150C; ambient -40C..85C }
     source {
         maker "Holtek"; mpn "HT7550-1"; lcsc "C16106"
         cpl 180deg at -0.47mm 0mm

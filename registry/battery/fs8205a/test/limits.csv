@@ -4,8 +4,20 @@
 # Limits that hang on another pin, or that the package has no word for:
 # Fs8205a absolute G1: S1-10V to S1+10V, page 1
 # Fs8205a absolute G2: S2-10V to S2+10V, page 1
+# No lowest absolute voltage is printed for D1_D2: -0.3 V is the estimate of the package.
 part,what,pin,low,high,page
-Fs8205a,absolute,D1_D2,,20V,1
+Fs8205a,absolute,D1_D2,-0.3V,20V,1
 Fs8205a,amps,,,6A,1
 Fs8205a,theta-ja,,,83C/W,1
 Fs8205a,junction,,-55C,150C,1
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Fs8205a,absolute,G1,-10V,10V,1
+# VGS, against source
+Fs8205a,absolute,G2,-10V,10V,1
+# VGS, against source
+Fs8205a,peak-amps,,,24A,1
+# IDM
+Fs8205a,volts,,,20V,1
+# VDS
+Fs8205a,watts,,,1.5W,1
+# at TC = 25 C (the table heading says TA = 25 C)

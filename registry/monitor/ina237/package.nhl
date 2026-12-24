@@ -8,6 +8,7 @@ use monitor/ina228
 // shunt outside, 163.84 or 40.96 mV at most. The INA228 with fewer digits and without its sums.
 // Where a short circuit of the load draws a large current, its edge can destroy the inputs: 10 ohm in series with each
 // protect them up to 40 V across the shunt and hardly change the result (page 32).
+// The datasheet names no lowest voltage for VS; -0.3 V, where a diode begins to conduct, is an estimate.
 part Ina237 {
     class sensor
     brief "INA237AIDGSR, 16 bits, 85 V, VSSOP-10"
@@ -15,8 +16,8 @@ part Ina237 {
     pin 1 A1 input supply VS vih 1.2V vil 0.4V
     pin 2 A0 input supply VS vih 1.2V vil 0.4V
     // 0.4 V at 3 mA at most.
-    pin 3 ALERT open-drain supply VS drive 133ohm max 3mA over-supply 0.3V
-    pin 4 SDA bidir supply VS vih 1.2V vil 0.4V drive 133ohm max 3mA absolute -0.3V..6V
+    pin 3 ALERT open-drain supply VS drive 133ohm max 10mA over-supply 0.3V
+    pin 4 SDA bidir supply VS vih 1.2V vil 0.4V drive 133ohm max 10mA absolute -0.3V..6V
     pin 5 SCL input supply VS vih 1.2V vil 0.4V absolute -0.3V..6V
     pin 6 VS power-in operating 2.7V..5.5V absolute -0.3V..6V
     pin 7 GND ground
@@ -35,7 +36,7 @@ part Ina237 {
     }
     behavior "ina237.c" { symbol ina237; supply VS on 1.3V off 1.26V }
     driver "ina237_drv.c" "ina237_drv.h"
-    rating { theta-ja 177.6C/W; junction -65C..150C; ambient -40C..125C; esd-hbm 2kV }
+    rating { theta-ja 177.6C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "INA237AIDGSR"; lcsc "C2864837"
         cpl 270deg

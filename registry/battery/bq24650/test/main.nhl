@@ -16,7 +16,7 @@ device Bq24650Test {
     net BOOT
     net GH
     net GL
-    net PH
+    net PH amps 3A
     net SRP
     net BAT 12.6V
     net FB

@@ -1,0 +1,21 @@
+// C004
+// A tenth more than the switch bears.
+use passive
+use power/tps22918
+use world/bench-supply
+
+device Wrong {
+    net MAIN 6.6V
+    net OUT 6.6V
+    net GND ground
+    u: Tps22918
+    u.VIN -- MAIN
+    u.ON -- MAIN
+    u.GND -- GND
+    u.VOUT -- OUT -- r1: Res(1k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+}

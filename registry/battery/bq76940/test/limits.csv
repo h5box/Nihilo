@@ -75,3 +75,50 @@ Bq76940,operating,REGSRC,6V,25V,9
 Bq76940,theta-ja,,,70.1C/W,10
 Bq76940,ambient,,-40C,85C,10
 Bq76940,esd-hbm,,,2kV,8
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Bq76940,absolute,BAT,-0.3V,108V,12
+# relative to VC10X as printed, not to VSS; VC10X-VC5X and VC5X-VSS have the same limits, sum against VSS 108 V (my sum)
+Bq76940,absolute,CAP2,-0.3V,39.6V,12
+# relative to VC5X as printed, not to VSS; against VSS with the lower stacks at 36 V each: 39.6 V (my sum)
+Bq76940,absolute,CAP3,-0.3V,75.6V,12
+# relative to VC10X as printed, not to VSS; against VSS with the lower stacks at 36 V each: 75.6 V (my sum)
+Bq76940,absolute,CHG,-0.3V,20V,12
+# upper end is printed as VCHGCLAMP; VCHG_CLAMP is 18 V min, 20 V typ, 22 V max (p. 18)
+Bq76940,absolute,TS2,-0.3V,39.6V,12
+# relative to VC5X as printed, not to VSS; against VSS with the lower stacks at 36 V each: 39.6 V (my sum)
+Bq76940,absolute,TS3,-0.3V,75.6V,12
+# relative to VC10X as printed, not to VSS; against VSS with the lower stacks at 36 V each: 75.6 V (my sum)
+Bq76940,absolute,VC10,-0.3V,72V,12
+# printed as n x 7.2 V, n=10, in a row that says VC10-VC5X; the number fits VSS as reference. The 2022 edition (C2871396.pdf p. 8) corrects it to (n-5) x 7.2 = 36 V against VC5X
+Bq76940,absolute,VC10B,-0.3V,75.6V,12
+# relative to VC10X as printed, not to VSS; against VSS with the lower stacks at 36 V each: 75.6 V (my sum)
+Bq76940,absolute,VC10X,-0.3V,72V,12
+# relative to VC5X as printed, not to VSS; sum against VSS 72 V (my sum)
+Bq76940,absolute,VC11,-0.3V,79.2V,12
+# printed as n x 7.2 V, n=11, in a row that says VC11-VC10X; the number fits VSS as reference. The 2022 edition (C2871396.pdf p. 8) corrects it to (n-10) x 7.2 = 7.2 V against VC10X
+Bq76940,absolute,VC12,-0.3V,86.4V,12
+# printed as n x 7.2 V, n=12, in a row that says VC12-VC10X; the number fits VSS as reference. The 2022 edition (C2871396.pdf p. 8) corrects it to (n-10) x 7.2 = 14.4 V against VC10X
+Bq76940,absolute,VC13,-0.3V,93.6V,12
+# printed as n x 7.2 V, n=13, in a row that says VC13-VC10X; the number fits VSS as reference. The 2022 edition (C2871396.pdf p. 8) corrects it to (n-10) x 7.2 = 21.6 V against VC10X
+Bq76940,absolute,VC14,-0.3V,100.8V,12
+# printed as n x 7.2 V, n=14, in a row that says VC14-VC10X; the number fits VSS as reference. The 2022 edition (C2871396.pdf p. 8) corrects it to (n-10) x 7.2 = 28.8 V against VC10X
+Bq76940,absolute,VC15,-0.3V,108V,12
+# printed as n x 7.2 V, n=15, in a row that says VC15-VC10X; the number fits VSS as reference. The 2022 edition (C2871396.pdf p. 8) corrects it to (n-10) x 7.2 = 36 V against VC10X
+Bq76940,absolute,VC5B,-0.3V,39.6V,12
+# relative to VC5X as printed, not to VSS; against VSS with the lower stacks at 36 V each: 39.6 V (my sum)
+Bq76940,absolute,VC6,-0.3V,43.2V,12
+# printed as n x 7.2 V, n=6, in a row that says VC6-VC5X; the number fits VSS as reference. The 2022 edition (C2871396.pdf p. 8) corrects it to (n-5) x 7.2 = 7.2 V against VC5X
+Bq76940,absolute,VC7,-0.3V,50.4V,12
+# printed as n x 7.2 V, n=7, in a row that says VC7-VC5X; the number fits VSS as reference. The 2022 edition (C2871396.pdf p. 8) corrects it to (n-5) x 7.2 = 14.4 V against VC5X
+Bq76940,absolute,VC8,-0.3V,57.6V,12
+# printed as n x 7.2 V, n=8, in a row that says VC8-VC5X; the number fits VSS as reference. The 2022 edition (C2871396.pdf p. 8) corrects it to (n-5) x 7.2 = 21.6 V against VC5X
+Bq76940,absolute,VC9,-0.3V,64.8V,12
+# printed as n x 7.2 V, n=9, in a row that says VC9-VC5X; the number fits VSS as reference. The 2022 edition (C2871396.pdf p. 8) corrects it to (n-5) x 7.2 = 28.8 V against VC5X
+Bq76940,max,ALERT,,,-
+# no sink rating; VALERT_OL is specified unloaded, VALERT_OH at 1 mA (p. 18)
+Bq76940,max,SDA,,,-
+# VOL 0.20 V max is given without a test current (p. 19)
+Bq76940,operating,BAT,18V,75V,12
+# relative to VC10X as printed, not to VSS; the stacks add to 18..75 V against VSS (my sum)
+Bq76940,operating,VC10X,12V,50V,12
+# relative to VC5X as printed, not to VSS; the stacks add to 12..50 V against VSS (my sum)

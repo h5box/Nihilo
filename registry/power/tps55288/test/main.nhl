@@ -14,8 +14,8 @@ device Tps55288Test {
     net VOUT 20V
     net LOAD 20V
     net VCC 5.2V
-    net SW1
-    net SW2
+    net SW1 amps 8A
+    net SW2 amps 8A
     net BOOT1
     net BOOT2
     net GH
