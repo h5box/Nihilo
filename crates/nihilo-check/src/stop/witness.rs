@@ -16,6 +16,8 @@ const TRIES: f64 = 3e7;
 const AGREE: usize = 200;
 /// From here on one state changes at a time.
 const HASTE: usize = 40;
+/// Rounds that a regulator is on at first, whatever its input has. In the end it has to agree like everything else.
+const COMES_UP: usize = 10;
 
 /// Something that conducts between two nodes or does not.
 struct Arc {
@@ -61,13 +63,13 @@ impl Circuit {
                     && other.valves == w.valves
                     && other.diode.is_none()
             };
-            let both = w.diode.is_none() && self.ways[0].iter().any(back);
+            let pair = w.diode.is_none() && self.ways[0].iter().any(back);
             // The second of two that belong together.
-            if both && self.ways[0][..i].iter().any(back) {
+            if pair && self.ways[0][..i].iter().any(back) {
                 continue;
             }
             let supplies = w.valves.is_empty() && w.diode.is_none();
-            if supplies && !both && w.add == 0.0 {
+            if supplies && !pair && w.add == 0.0 {
                 let elements = &m.design(w.part.0).parts[w.part.1].elements;
                 if elements.iter().any(|e| matches!(e.kind, ElementKind::Load | ElementKind::Supply | ElementKind::Battery)) {
                     continue;
@@ -79,6 +81,8 @@ impl Circuit {
                 places.push(2);
                 places.len() - 1
             });
+            // A supply takes current as well, or a load beside it does.
+            let both = pair || supplies && w.add > 0.0;
             arcs.push(Arc {
                 from: w.from,
                 to: w.to,
@@ -150,7 +154,13 @@ impl Circuit {
         let mut volts = vec![0.0; n];
         let mut is: Vec<Is> = arcs.iter().map(|a| if a.choice.is_some() || a.diode.is_some() { Is::Off } else { first }).collect();
         let mut drops: Vec<f64> = arcs.iter().map(|a| a.diode.map_or(0.0, |d| d.volts(1e-3) - d.cold)).collect();
-        let mut gives = vec![None; pins.len()];
+        // A regulator may hold itself on: it is on until what it feeds has had time to come up.
+        let mut gives: Vec<Option<f64>> = pins
+            .iter()
+            .map(|(s, _)| s.valve.and(s.most).map(|most| most.max(s.cap)).filter(|v| first == Is::On && v.is_finite()))
+            .collect();
+        // What comes through a transistor whose source follows its gate.
+        let mut through = vec![0.0; arcs.len()];
         for round in 0..AGREE {
             let mut net = Net::new(nodes.len());
             for r in &resistors {
@@ -161,7 +171,7 @@ impl Circuit {
             }
             let firm = 1.0 / FIRM_OHMS;
             net.hold(GROUND, 0.0, firm / FIRM_OHMS);
-            for ((a, is), drop) in arcs.iter().zip(&is).zip(&drops) {
+            for (((a, is), drop), amps) in arcs.iter().zip(&is).zip(&drops).zip(&through) {
                 match is {
                     Is::Off => {}
                     Is::On => {
@@ -171,7 +181,11 @@ impl Circuit {
                         net.held[of(a.to)].1 += amps;
                         net.held[of(a.from)].1 -= amps;
                     }
-                    Is::Follows(v) => net.hold(of(self.valves[*v].source), self.level(&self.valves[*v], &volts), firm),
+                    Is::Follows(v) => {
+                        let v = &self.valves[*v];
+                        net.hold(of(v.source), self.level(v, &volts), firm);
+                        net.held[of(if v.source == a.to { a.from } else { a.to })].1 -= amps;
+                    }
                 }
             }
             for ((s, _), volts) in pins.iter().zip(&gives) {
@@ -183,6 +197,14 @@ impl Circuit {
             let mut after = vec![0.0; n];
             nodes.iter().zip(few).for_each(|(k, volts)| after[*k] = volts);
             let mut same = after.iter().zip(&volts).all(|(a, b)| (a - b).abs() < 1e-6);
+            for ((a, is), amps) in arcs.iter().zip(&is).zip(&mut through) {
+                let next = match is {
+                    Is::Follows(v) => (self.level(&self.valves[*v], &volts) - after[self.valves[*v].source]) * firm,
+                    _ => 0.0,
+                };
+                same &= (next - *amps).abs() < 1e-6;
+                *amps = if a.valves.is_empty() { 0.0 } else { (*amps + next) / 2.0 };
+            }
             volts = after;
             for (i, a) in arcs.iter().enumerate() {
                 if let (Some(d), Is::On) = (a.diode, is[i]) {
@@ -194,6 +216,10 @@ impl Circuit {
             }
             for ((s, choice), gives) in pins.iter().zip(&mut gives) {
                 let next = self.pin(s, choice.map(|c| place[c]), &volts, *gives);
+                if next.is_none() && gives.is_some() && s.valve.is_some() && first == Is::On && round < COMES_UP {
+                    same = false;
+                    continue;
+                }
                 same &= next.is_some() == gives.is_some() && (next.unwrap_or(0.0) - gives.unwrap_or(0.0)).abs() < 1e-6;
                 *gives = next;
             }

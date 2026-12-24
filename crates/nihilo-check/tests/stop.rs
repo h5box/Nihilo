@@ -51,6 +51,9 @@ const PARTS: &str = "package \"1.0.0\"\n\
     footprint \"U\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n\
     part Step { class regulator; pin 1 IN power-in operating 4V..60V; pin 2 G ground; pin 3 FB analog absolute -0.3V..7V; pin 4 SW power-out\n\
     footprint \"U\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm } }\n\
+    part Keeps { class regulator; pin 1 IN power-in operating 2.5V..30V; pin 2 OUT power-out; pin 3 G ground; pin 4 EN input vih 1.5V vil 0.4V\n\
+    model { ldo r IN OUT G EN volts 3.3V dropout_ohms 0.3ohm limit 1A en_volts 1V }\n\
+    footprint \"U\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm } }\n\
     part Motor { class other; pin 1 A passive; pin 2 B passive\n\
     footprint \"M\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
 
@@ -562,6 +565,31 @@ fn three_answers() {
     // The coil has no voltage at either end once the button is pressed, so it lifts nothing.
     let relay = "k: Magnet\nk.A -- OUT\nk.B -- q.D\nq: Nfet\nq.S -- GND\nmcu.out(on) -- q.G\nq.G -- hold: Res(10k) -- GND\nd: Rect\nd.A -- k.B\nd.B -- OUT";
     assert_eq!(severity("coil-dead", relay), "J021");
+}
+
+/// A P channel between a supply and a pin that nothing turns on holds nothing: the pin beats, and a pump lives behind it.
+#[test]
+fn a_transistor_that_is_off_holds_nothing() {
+    let pump = "net P\nmcu.out(beat) -- r: Res(100) -- P\nP -- c: Cap(100nF) -- d2.A\nd1: Rect\nd1.A -- GND\nd1.B -- d2.A\n\
+                d2: Rect\nd2.B -- OUT\nOUT -- load: Res(100k) -- GND\n";
+    let off = "q: Pfet\nq.S -- V3\nq.D -- P\nq.G -- V3\n";
+    let said = alone("off", &format!("{ASIDE}{pump}{off}"));
+    assert!(said.starts_with("J024") || said.starts_with("J020"), "{said}");
+}
+
+/// Two things that hold themselves: a regulator whose own output keeps it on, and a supply that a load pulls down through a
+/// transistor. That they can also be off says nothing.
+#[test]
+fn what_keeps_itself_alive_is_no_doubt() {
+    // It starts with the button and stays on after it.
+    let latch = "stop: Nc\nstop.A -- V3\nstop.B -- u.EN\nu: Keeps\nu.IN -- V\nu.G -- GND\nu.OUT -- OUT\nu.EN -- r: Res(100k) -- GND\nd: Rect\nd.A -- OUT\nd.B -- u.EN";
+    let latched = alone("latch", latch);
+    assert!(latched.starts_with("J020"), "{latched}");
+    // The gate comes from a node that a transistor pulls down as far as its own gate lets it: 1.88 V are left in ngspice.
+    let follows = "net A\nnet F\nstop: Nc\nstop.A -- V3\nstop.B -- A\nd: Rect\nd.A -- A\nd.B -- OUT\nV3 -- r1: Res(10k) -- F\nz: Zener\nz.A -- F\nz.K -- OUT\n\
+                   OUT -- r2: Res(1k) -- GND\nq: Pfet\nq.D -- A\nq.G -- F\nq.S -- V3";
+    let said = alone("follows-itself", follows);
+    assert!(said.starts_with("J020"), "{said}");
 }
 
 /// The bounds count a pin and a transistor as firm whatever hangs behind them. What hangs there divides: 3.3 V behind 10 kohm at

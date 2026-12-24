@@ -674,10 +674,27 @@ fn rests_on(m: &Machine, s: &Stop, circuits: &BTreeMap<UnitId, (Circuit, Settled
         }
         is_far(&broken, same)
     };
-    let faults = faults(m, circuits);
+    let mut faults = faults(m, circuits);
+    // A board has many capacitors side by side: what one of them does when it shorts, they all do.
+    let mut twins: BTreeMap<Fault, Fault> = BTreeMap::new();
+    let mut first: BTreeMap<Vec<[usize; 2]>, Fault> = BTreeMap::new();
+    faults.retain(|(f, _)| {
+        let Fault::Part(unit, part) = *f else { return true };
+        let [Some(a), Some(b)] = m.design(unit).parts[part].pins[..] else { return true };
+        if !is_capacitor(m, unit, part) {
+            return true;
+        }
+        let ends = |(c, _): &(Circuit, Settled)| {
+            let [a, b] = [a, b].map(|n| c.nets[&(unit, n)]);
+            [a.min(b), a.max(b)]
+        };
+        let twin = *first.entry(circuits.values().map(ends).collect()).or_insert(*f);
+        twins.insert(*f, twin);
+        twin == *f
+    });
     let bad: BTreeSet<(Fault, UnitId)> =
         faults.iter().zip(crowd(&faults, |(f, unit)| looked_at(*f, *unit))).filter(|(_, bad)| *bad).map(|(f, _)| *f).collect();
-    let fails = |f: Fault, unit: UnitId| bad.contains(&(f, unit));
+    let fails = |f: Fault, unit: UnitId| bad.contains(&(*twins.get(&f).unwrap_or(&f), unit));
     let anywhere = |f: Fault| circuits.keys().any(|unit| fails(f, *unit));
     let mut rests = Vec::new();
     if anywhere(Fault::Button) {
@@ -1388,8 +1405,11 @@ impl Circuit {
             };
             let transistor = |w: &&Way| matches!(w.valves[..], [v] if matches!(self.valves[v].kind, ValveKind::Above | ValveKind::Below));
             let passes = self.ways[0].iter().filter(|w| w.diode.is_none() && self.sure.contains(&w.from)).filter(transistor);
-            more.extend(passes.filter(|w| on(w.valves[0])).map(|w| w.to));
-            let holds = |w: &&Way| w.diode.is_none() && self.firm.contains(&w.from) && transistor(w) && on(w.valves[0]);
+            // Nothing moves its gate, but whether it is on or off nobody knows. If it is off, whatever else is there moves the node.
+            more.extend(passes.filter(|w| on(w.valves[0]) && self.untouched(w.to, w.part)).map(|w| w.to));
+            let holds = |w: &&Way| {
+                w.diode.is_none() && self.firm.contains(&w.from) && transistor(w) && on(w.valves[0]) && self.untouched(w.to, w.part)
+            };
             let mut firm: Vec<usize> = self.ways[0].iter().filter(holds).map(|w| w.to).collect();
             firm.extend(steady.iter().flat_map(|f| f.feeds.iter().copied()).filter(|k| !self.switching.contains(k)));
             self.firm.extend(firm);
@@ -1416,11 +1436,14 @@ impl Circuit {
 
     /// Whether no other part than this one drives a node or switches something to it.
     fn left_alone(&self, node: usize, part: (UnitId, PartId)) -> bool {
-        self.sure.contains(&node)
-            || node == GROUND
-            || self.still(node, part, &[])
-                && self.sources.iter().all(|s| s.at != node || (s.pin.0, s.pin.1.part) == part)
-                && self.ways[0].iter().all(|w| w.from != node && w.to != node || w.part == part || w.one_way())
+        self.sure.contains(&node) || node == GROUND || self.untouched(node, part)
+    }
+
+    /// The same of a node that is fed already.
+    fn untouched(&self, node: usize, part: (UnitId, PartId)) -> bool {
+        self.still(node, part, &[])
+            && self.sources.iter().all(|s| s.at != node || (s.pin.0, s.pin.1.part) == part)
+            && self.ways[0].iter().all(|w| w.from != node && w.to != node || w.part == part || w.one_way())
     }
 
     /// Whether nobody tells a chip anything at such a pin: no other pin gives it a voltage, not through resistors either, and
