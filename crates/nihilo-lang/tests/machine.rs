@@ -13,7 +13,7 @@ const PARTS: &str = "package \"1.0.0\"\n\
     part Bench { class harness; pin 1 P power-out; pin 2 N ground; stimulus volts 12V 0V..30V \"supply\"; model { supply s P N volts volts } }\n\
     part Plug { class connector; pin 1 V passive max 3A; pin 2 D passive max 3A; pin 3 G passive max 3A; pin M1 TAB no-connect\nfootprint \"P\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad M1 circle 1mm x 1mm at 6mm 0mm } }\n\
     part Key { class switch; pin 1 A passive; pin 2 B passive; stimulus pressed 0 0..1 \"a finger\"; model { switch s A B }\nfootprint \"K\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
-    part Motor { class other; pin 1 A passive; pin 2 B passive; pin 3 SHAFT passive\nport shaft SHAFT { shaft SHAFT }\nfootprint \"M\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n";
+    part Motor { class other; pin 1 A passive; pin 2 B passive; pin 3 SHAFT passive\nport shaft SHAFT { shaft SHAFT }\nfootprint \"M\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
 
 const HEAD: &str = "use hub drives/one\n";
 const ARM: &str = "link base { box 100mm x 100mm x 50mm; material steel }\nlink arm { box 20mm x 20mm x 200mm; material aluminium }\n\
