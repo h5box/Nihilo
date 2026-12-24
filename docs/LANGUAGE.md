@@ -802,6 +802,9 @@ be linked for either address. `cache 1KiB line 32 ways 32` names a cache for ins
 and core: its size, the bytes of a line, and in how many places a line can stand. The model of the
 chip then says what a line costs that is not there (`nh_core_cache()` in `nh_cpu.h`).
 
+A package without parts, a library for firmware, says `driver "foc.h" "foc.c"` beside `package` and `brief`. Whoever
+has it behind `use`, directly or through another package, gets these files.
+
 **`function`** lists what a microcontroller can do on which pins:
 
 ```

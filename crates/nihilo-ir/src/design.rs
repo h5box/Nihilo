@@ -32,6 +32,8 @@ pub struct Design {
     pub limits: Limits,
     /// One for every controller that has any, in the order of the parts.
     pub firmware: Vec<FirmwareSpec>,
+    /// Of the packages in use, in the order of their names.
+    pub libraries: Vec<Library>,
     pub scenarios: Vec<Scenario>,
     pub search: SearchSpace,
     /// What inference added or decided, with reasons (`I` codes).
@@ -502,6 +504,14 @@ pub struct FirmwareSpec {
     /// C sources relative to the project root, or a finished image. Never empty.
     pub sources: Vec<String>,
     pub defines: BTreeMap<String, String>,
+}
+
+/// Sources of a package that belong to no part.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Library {
+    pub package: String,
+    /// Paths inside the package, or of another one that it uses.
+    pub drivers: Vec<String>,
 }
 
 impl FirmwareSpec {
