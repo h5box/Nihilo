@@ -76,7 +76,8 @@ impl<'a> Filler<'a> {
         let core = self.free(&foreign, thin);
         let through = self.own().filter(|(_, p)| p.through);
         let spokes: Vec<Spoke> = through.flat_map(|(i, p)| self.spokes(i, p, &foreign, &core, wide)).collect();
-        let core = union(&core, &bars(&spokes, wide - 2.0 * thin + 1e-4));
+        // Spokes may be as narrow as a neck: without a rim a thread is left of them.
+        let core = union(&core, &bars(&spokes, (wide - 2.0 * thin).max(0.0) + 1e-4));
         let anchors = self.anchors(&spokes);
         let mut out = Fill { net: Some(self.net), layer: self.layer, polygons: Vec::new(), pieces: Vec::new() };
         let mut kept = Vec::new();
