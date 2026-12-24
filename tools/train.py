@@ -3,7 +3,7 @@
 
     tools/train.py look                 what waits, and what stands out in it
     tools/train.py show <branch>        all that stands out in one branch
-    tools/train.py board [<branch>..]   merges these, or all that are ready, into the current branch
+    tools/train.py board <branch>..     merges these into the current branch, green or not yet tested
     tools/train.py check                format, lints and codes, as GitHub will
     tools/train.py push                 hands the batch to GitHub, unless it still tests the last one
     tools/train.py ci [<commit>]        how that went: failed tests, and who touched their crate
@@ -171,16 +171,7 @@ def waiting(base="HEAD"):
         if name not in OWNERS or name == "campaigns" or not git("rev-list", "-1", f"{base}..{tip}"):
             continue
         state = "WIP" if git("log", "-1", "--format=%s", tip).startswith("WIP") else runs(tip)[1]
-        if state not in ("green", "red"):
-            # Who pushes often is never done: what was green on the way there can go.
-            for older in git("rev-list", "--first-parent", "--no-merges", "-8", f"{base}..{tip}").split():
-                if older != tip and runs(older)[1] == "green":
-                    yield name, older, "green"
-                    break
-            else:
-                yield name, tip, state
-        else:
-            yield name, tip, state
+        yield name, tip, state
 
 
 def look():
@@ -209,9 +200,11 @@ def board(names):
     git("config", "rerere.enabled", "true")
     if git("rev-list", "-1", f"HEAD..{MAIN}"):
         git("merge", "--no-edit", MAIN)
-    ready = [(n, t, s) for n, t, s in waiting() if (n in names if names else s == "green")]
-    for name, tip, state in ready:
-        if state != "green":
+    ready = {n: (t, s) for n, t, s in waiting()}
+    # In the order asked for: whoever comes first has no conflicts.
+    for name in names:
+        tip, state = ready.get(name, ("", "nothing new"))
+        if state in ("WIP", "red", "nothing new"):
             print(f"{name}: {state}, not taken")
             continue
         merge = ["git", "merge", "--no-ff", "-m", f"Merge {name}: {git('log', '-1', '--no-merges', '--format=%s', tip)}", tip]

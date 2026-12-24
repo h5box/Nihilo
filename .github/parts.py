@@ -3,8 +3,8 @@
 
     parts.py <branch> <commit of the main line>
 
-The main line and the merge train get everything. Any other branch gets the crates it
-touched and those that show most about them; what that misses, the train finds.
+The main line and the merge train get everything. Any other branch gets one machine and on it
+only the crates and packages that it touched itself; whom else it breaks, the train finds.
 """
 import json
 import pathlib
@@ -13,38 +13,20 @@ import sys
 
 EVERYTHING = ("main", "claude/trusting-ride-beymu0", "claude/nihilo-campaigns")
 
-# What runs side by side, each part on a machine of its own.
+# What runs side by side, each part on a machine of its own. "" is the program, whose tests
+# are the longest and stand apart.
 PARTS = {
-    "language and board": ["ir", "lang", "check", "geom", "fab"],
+    "language, board and decompiler": ["ir", "lang", "check", "geom", "fab", "decompile"],
     "simulator": ["native"],
-    "case, heat, attacks and production test": ["mech", "physics", "lab"],
-    "program and decompiler": ["decompile", ""],
+    "heat, attacks and production test": ["physics", "lab"],
+    # A new crate comes here by itself.
+    "case and bodies": ["mech"],
 }
+# Test programs of the program: `chain` plays whole devices from source to factory.
+CHAIN = ["chain", "operator"]
+PACKAGES = "packages"
 
-# A path begins with this: test these crates ("" is the program). The first line that fits counts.
-SHOWS = [
-    ("crates/nihilo-lang/", ["lang", "check", ""]),
-    ("crates/nihilo-check/", ["check", ""]),
-    ("crates/nihilo-geom/", ["geom", "fab", "mech", "physics"]),
-    ("crates/nihilo-fab/", ["fab", "decompile"]),
-    ("crates/nihilo-native/", ["native", "lab"]),
-    ("crates/nihilo-mech/", ["mech", "check"]),
-    ("crates/nihilo-physics/", ["physics"]),
-    ("crates/nihilo-lab/", ["lab"]),
-    ("crates/nihilo-decompile/", ["decompile"]),
-    ("crates/nihilo/", [""]),
-    ("registry/", ["lang", "check"]),
-    ("examples/", ["lang", "check", "fab", "mech", "physics", "native", "decompile", ""]),
-    # Everybody writes here, and the tests of the program are the longest: the train has them.
-    ("docs/", ["lang"]),
-    # What depends on what follows from the manifests of the crates, which count for themselves.
-    ("Cargo.lock", []),
-    ("Cargo.toml", []),
-    ("README", []),
-    ("STATUS", []),
-    ("CHARTER", []),
-    ("plan/", []),
-]
+TEST = "cargo test --locked --no-fail-fast"
 
 
 def crates():
@@ -52,38 +34,79 @@ def crates():
     return sorted(p.parent.name.removeprefix("nihilo").removeprefix("-") for p in pathlib.Path("crates").glob("*/Cargo.toml"))
 
 
-def touched(files, known):
-    wanted = set()
-    for f in files:
-        if f.startswith("registry/") and f.endswith((".c", ".h")):
-            wanted.add("native")
-        shows = next((c for start, c in SHOWS if f.startswith(start)), None)
-        if shows is None and f.startswith("crates/"):
-            shows = [f.split("/")[1].removeprefix("nihilo").removeprefix("-")]  # a new crate stands for itself
-        wanted |= set(known) if shows is None else set(shows)
-    return wanted & set(known)
+def programs():
+    """Test programs of the program."""
+    return sorted(p.stem for p in pathlib.Path("crates/nihilo/tests").glob("*.rs"))
 
 
-def matrix(wanted, known):
+def named(some):
+    return " ".join(f"-p nihilo-{c}" for c in some)
+
+
+def of_program(tests):
+    return f"{TEST} -p nihilo " + " ".join(f"--test {t}" for t in tests)
+
+
+def everything():
+    known = [c for c in crates() if c]
     placed = {c for part in PARTS.values() for c in part}
-    parts = {**PARTS, "new crates": [c for c in known if c not in placed]}
-    include = []
-    for name, members in parts.items():
-        run = [c for c in members if c in wanted]
-        if run:
-            include.append({"part": name, "crates": " ".join(f"-p nihilo-{c}" if c else "-p nihilo" for c in run)})
+    parts = {k: list(v) for k, v in PARTS.items()}
+    parts["case and bodies"] += [c for c in known if c not in placed]
+    include = [{"part": name, "run": f"{TEST} {named(members)}"} for name, members in parts.items()]
+    chain = [t for t in programs() if t in CHAIN]
+    rest = [t for t in programs() if t not in CHAIN and t != PACKAGES]
+    include.append({"part": "whole chain", "run": of_program(chain)})
+    include.append({"part": "program", "run": both([of_program(rest) + " --lib --bins", f"{TEST} -p nihilo --doc"])})
+    if PACKAGES in programs():
+        include.append({"part": "packages", "run": of_program([PACKAGES])})
     return include
 
 
+def both(commands):
+    """All of them, also after one that fails."""
+    return "bad=0; " + "; ".join(f"{{ {c}; }} || bad=1" for c in commands) + "; exit $bad"
+
+
+def touched(files):
+    """Commands that test what these files belong to."""
+    if any(f.startswith(".github/") for f in files):
+        return None
+    known, own, tests, packages = crates(), set(), set(), set()
+    for f in files:
+        above = f.split("/")
+        if above[0] == "crates" and len(above) > 2:
+            own.add(above[1].removeprefix("nihilo").removeprefix("-"))
+            if above[1:3] == ["nihilo", "tests"]:
+                tests.add(pathlib.Path(above[3]).stem)
+        elif above[0] == "registry" and len(above) > 2:
+            path = "/".join(above[1:3] if len(above) > 3 else above[1:2])
+            # A package that is gone has no tests.
+            if pathlib.Path("registry", path).is_dir():
+                packages.add(path)
+    commands = []
+    if some := sorted((own - {""}) & set(known)):
+        commands.append(f"{TEST} {named(some)}")
+    if "" in own:
+        quick = [t for t in programs() if t in tests or t not in CHAIN + [PACKAGES, "view"]]
+        commands.append(of_program(quick) + " --lib --bins")
+    if packages and PACKAGES in programs():
+        commands.append(f"NIHILO_PACKAGES={','.join(sorted(packages))} {of_program([PACKAGES])}")
+    # The one that reads all packages and all examples of the documents.
+    if "lang" not in own and (packages or any(f.startswith(("docs/", "examples/")) for f in files)):
+        commands.append(f"{TEST} -p nihilo-lang --test guide")
+    return commands
+
+
 def main(branch, main_line):
-    known = crates()
-    wanted = set(known)
+    include = everything()
     if branch not in EVERYTHING:
         base = subprocess.run(["git", "merge-base", main_line, "HEAD"], capture_output=True, text=True)
         if base.returncode == 0:
             diff = ["git", "diff", "--name-only", base.stdout.strip(), "HEAD"]
-            wanted = touched(subprocess.run(diff, capture_output=True, text=True, check=True).stdout.split("\n")[:-1], known)
-    print(json.dumps({"include": matrix(wanted, known)}))
+            commands = touched(subprocess.run(diff, capture_output=True, text=True, check=True).stdout.split("\n")[:-1])
+            if commands is not None:
+                include = [{"part": "what it touched", "run": both(commands)}] if commands else []
+    print(json.dumps({"include": include}))
 
 
 if __name__ == "__main__":
