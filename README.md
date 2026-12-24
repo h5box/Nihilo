@@ -7,11 +7,12 @@
 
 没有画图界面。智能体改文本、看诊断、再编译；人只看结果，决定要不要花钱下单。
 
-**还没有实物验证过。** 目前所有结论都来自仿真，以及和第三方软件的比对；没有一块板子真的进过工厂。哪些没有建模、哪些数字是假设的，都写在 [docs/STATUS.md](docs/STATUS.md)，下单前请先读它。
+**还没有一块板子真的进过工厂。** 固件在一块买来的 ESP32-C3 开发板上跑过，和仿真差在哪里都量了出来，记在 [plan/truth](plan/truth/README.md)；其余结论来自仿真，以及和第三方软件、和别人公布的测量的比对。哪些没有建模、哪些数字是假设的，都写在 [docs/STATUS.md](docs/STATUS.md)，下单前请先读它。
 
 > **In English.** Nihilo is a compiler for hardware, made for AI agents. One text source describes a device: circuit, board, enclosure, firmware and what it has to do. It compiles to a native
-> program that behaves like the device, and to the files a factory needs to build it. There is no editor to draw in. Nothing has been built yet: all results come from simulation and from comparing
-> with other programs. Today it knows two microcontrollers, the CH32V003 and the beginnings of the ESP32-C3, boards with two layers after the rules of JLCPCB, and printed enclosures. The documentation is in English:
+> program that behaves like the device, and to the files a factory needs to build it. There is no editor to draw in. No board of ours has been
+> built yet. Its firmware has run on one real chip, an ESP32-C3 on a bought board; everything else comes from simulation, from comparing with other programs and from measurements that others have published. Today it knows two microcontrollers, the CH32V003 and the beginnings of the ESP32-C3, some 300 parts that one can order, boards with two or
+> four layers after the rules of JLCPCB, and printed enclosures. The documentation is in English:
 > [language](docs/LANGUAGE.md), [architecture](docs/ARCHITECTURE.md), [status](docs/STATUS.md).
 
 ## 装
@@ -122,9 +123,9 @@ nihilo view
 
 ## 现在的范围
 
-- 单片机有两种：CH32V003 和 ESP32-C3（直接启动、串口、USB 串口、单线半双工、SPI、CAN、灯带、定时回调、掉电不丢的设置、引脚中断、PWM、I2C、模拟输入和计时；无线不用）；一台设备里一颗。没有市电。
-- 电路板两层，外壳用 3D 打印。工厂文件按嘉立创（JLCPCB）的规则做。
-- 元件库还很小：19 个元件包，外加 4 个只在仿真里出现的外部设备（USB 电源、带 USB 串口的电脑、串口终端、台式电源）。缺的可以在项目里自己写，`nihilo explain model` 有说明。
+- 单片机有五种：CH32V003、ESP32-C3（直接启动、串口、USB 串口、单线半双工、SPI、CAN、灯带、定时回调、掉电不丢的设置、引脚中断、PWM、I2C、模拟输入和计时；无线不用）、STM32G431、STM32G474 和 STM32F405；一台设备里可以有几颗，各跑各的固件。没有市电。
+- 电路板两层或四层，外壳和结构件用 3D 打印。工厂文件按嘉立创（JLCPCB）的规则做；四层板的价格是估计，还没有人用我们的文件订过。
+- 元件库约 300 个能直接下单的型号：电源、电池、电机驱动、传感器、逻辑、通信、存储、接插件，加上只在仿真里出现的外部设备（USB 主机、串口终端、台式电源、负载）。缺的可以在项目里自己写，`nihilo explain model` 有说明。
 - 不联网：价格和库存是元件包里写明日期的那一天的，下单也不会自动发生。
 - 项目就是程序：项目里自带的元件模型是 C 代码，仿真时在你的电脑上编译并运行。别人的项目，看过再跑。
 
