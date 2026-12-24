@@ -32,9 +32,13 @@ enum {
 /* Registers that firmware is likely to need; those of two bytes are marked. */
 enum {
     SERVO_REG_ID = 5,
+    SERVO_REG_BAUD = 6,        /* 0: 1 Mbit/s */
+    SERVO_REG_MOST_VOLTS = 14, /* 0.1 V */
+    SERVO_REG_MODE = 33,
     SERVO_REG_TORQUE = 40, /* 0 off, 1 on */
     SERVO_REG_ACCELERATION = 41,
     SERVO_REG_GOAL = 42,         /* 2; a write switches the torque on */
+    SERVO_REG_GOAL_SPEED = 46,   /* 2 */
     SERVO_REG_TORQUE_LIMIT = 48, /* 2; 0.1 % */
     SERVO_REG_LOCK = 55,
     SERVO_REG_POSITION = 56,    /* 2; 4096 steps in a turn, sign in bit 15 */
@@ -45,6 +49,8 @@ enum {
     SERVO_REG_MOVING = 66,
     SERVO_REG_CURRENT = 69, /* 2; 6.5 mA, sign in bit 15 */
 };
+
+enum { SERVO_MODE_POSITION, SERVO_MODE_SPEED, SERVO_MODE_VOLTAGE, SERVO_MODE_STEPS };
 
 typedef enum {
     SERVO_FAULT_VOLTS = 1,

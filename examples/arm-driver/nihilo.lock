@@ -2,7 +2,7 @@
 
 [packages.arm-bench]
 version = "1.0.0"
-sha256 = "fd02897bd1337a0d7ac76690d36e8b2e2fbe6e06d9ab414f81ce244cf9d9e8bc"
+sha256 = "e69023627302a34ece6a683be83abf16f19130febca648350cfa5e4714b2de68"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -28,6 +28,10 @@ sha256 = "5f314117c23836fa53e88a5808461ee9e54bc3df6b3d3a1639ea0ba14c6d9433"
 version = "1.0.0"
 sha256 = "4eda251c7cea6e5d71d81aa395cdc3a94f9cae6a195f9174af97474f1097ad61"
 
+[packages."diode/esd5z12"]
+version = "1.0.0"
+sha256 = "0554ee9d029dc48b923511703826e304e913350c5e929c0dfef8abcfe6007b61"
+
 [packages."diode/esd5z5v0"]
 version = "1.0.0"
 sha256 = "dbb0426d079038384d9b538e5975713b3ff3487aff7eea3790623c8d7b7a4df8"
@@ -42,7 +46,7 @@ sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
 
 [packages."firmware/sts-servo"]
 version = "1.0.0"
-sha256 = "23242211075c74a44f74b9e44f7d971befb1869f6ab31e57c4e3317b545281fb"
+sha256 = "10e0da35a49a347404e99aeadf790ada0e1abbe55396f78ffbca067cbe4b9f81"
 
 [packages."led/indicator"]
 version = "1.0.0"
@@ -62,7 +66,7 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina226"]
 version = "1.0.0"
-sha256 = "921651af27bae63e145c324b2f27d788e09c9226770225c05923fb1e306082d7"
+sha256 = "db91df8c2f54eb6a9f58116c1cb99ed00be12b3daf3ba7dc9ed832c5edac9c01"
 
 [packages.passive]
 version = "1.0.0"
@@ -90,7 +94,7 @@ sha256 = "3dcc32b1900d5d2da76f37790659e0f636d434d2c945ea54b80f53a0d1d0a052"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "d10b064c7762728dac2da2f01ae00467c51c5096854ce321454093e5e9ca8d2a"
+sha256 = "9ea37ef9dc74fdd0cef3f992c3902634d0885756c680a28842aa02af52485114"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
@@ -120,7 +124,7 @@ sha256 = "ab40c0474633f7072c6b3c831d353178817ace034d590792f5f49c499f2c38b3"
 "mcu.allowed" = ["IO6"]
 "mcu.bus" = ["IO21", "IO20"]
 "mcu.button" = ["IO1"]
-"mcu.closed" = ["IO4"]
+"mcu.chain" = ["IO4"]
 "mcu.computer" = ["IO19", "IO18"]
 "mcu.sends" = ["IO7"]
 "mcu.sense" = ["IO10", "IO3"]

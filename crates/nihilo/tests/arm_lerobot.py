@@ -22,29 +22,54 @@ NAMES = [f"m{i}" for i in range(1, 7)]
 WAY = [500, 800, -700, -400, 500, 500]
 
 
+class Board:
+    """The simulated board: its port, and the time that has passed for it. It falls behind the clock on a slow computer."""
+
+    def __init__(self, port, sim):
+        self.port, self.begun, self.behind = port, time.monotonic(), 0
+        threading.Thread(target=self.listen, args=(sim.stdout,), daemon=True).start()
+
+    def listen(self, lines):
+        for line in lines:
+            if pace := re.search(r"runs at ([\d.]+) times the pace", line):
+                self.behind += 5 * (1 - float(pace[1]))  # it says so every 5 s
+
+    def seconds(self):
+        return time.monotonic() - self.begun - self.behind
+
+    def ready(self):
+        """All servos have their supply and answer."""
+        bus = SerialMotorsBus(self.port, {n: Motor(i + 1, "sts3215", MotorNormMode.DEGREES) for i, n in enumerate(NAMES)})
+        bus.connect(handshake=False)
+        until = time.monotonic() + 30
+        while any(bus.ping(n) is None for n in NAMES):
+            assert time.monotonic() < until, "the servos do not answer"
+        bus.disconnect(disable_torque=False)
+
+
 @contextmanager
 def live(nihilo, device, scenario):
-    """The port of the board."""
     pipe = subprocess.PIPE
     sim = subprocess.Popen([nihilo, "-C", device, "sim", scenario, "--live"], stdout=pipe, stderr=subprocess.STDOUT, text=True)
-    watchdog = threading.Timer(200, sim.kill)
+    watchdog = threading.Timer(300, sim.kill)
     watchdog.start()
     try:
         said = []
         while not (port := re.search(r"/dev/pts/\d+", said[-1] if said else "")):
             said.append(sim.stdout.readline())
             assert said[-1], "".join(said)
-        yield port[0]
+        board = Board(port[0], sim)
+        board.ready()
+        yield board
     finally:
         sim.terminate()
-        sim.communicate()
+        sim.wait()
         watchdog.cancel()
 
 
 def goals(nihilo, device):
-    with live(nihilo, device, "lerobot") as port:
-        time.sleep(1.5)  # the computer finds the port, the board looks at its supply
-        moves(port)
+    with live(nihilo, device, "lerobot") as board:
+        moves(board.port)
 
 
 def moves(port):
@@ -71,22 +96,22 @@ def moves(port):
 
 # Travel of the joints in degrees, from the model of the arm.
 TRAVEL = {"shoulder_pan": 220, "shoulder_lift": 200, "elbow_flex": 193.7, "wrist_flex": 190, "gripper": 110}
+HELD = 20  # s that the hand holds the arm in the middle: half of what the example gives a person
 WAVE = {"shoulder_pan": 40, "shoulder_lift": 20, "elbow_flex": -25, "wrist_flex": -30, "wrist_roll": 45, "gripper": 20}
 
 
-def calibrates(port, environment, begun):
+def calibrates(board, environment):
     pipe = subprocess.PIPE
     command = [pathlib.Path(sys.executable).with_name("lerobot-calibrate"), "--robot.type=so101_follower"]
-    command += [f"--robot.port={port}", "--robot.id=simulated"]
+    command += [f"--robot.port={board.port}", "--robot.id=simulated"]
     tool = subprocess.Popen(command, stdin=pipe, stdout=pipe, stderr=subprocess.STDOUT, env=environment)
     said, answered = "", 0
     while more := os.read(tool.stdout.fileno(), 65536):
         said += more.decode()
-        middle = "press ENTER...." in said and time.monotonic() > begun + 5
-        ends = "Press ENTER to stop" in said and time.monotonic() > begun + 70
+        middle = "press ENTER...." in said and board.seconds() > 5
+        ends = "Press ENTER to stop" in said and board.seconds() > HELD + 30
         if answered < (2 if ends else 1 if middle else 0):
-            # In time: the hand holds the arm for 40 s of the simulation, which is not faster than the clock.
-            assert answered == 1 or time.monotonic() < begun + 38, "LeRobot took too long to start"
+            assert answered == 1 or board.seconds() < HELD - 2, "LeRobot took too long to start"
             tool.stdin.write(b"\n")
             tool.stdin.flush()
             answered += 1
@@ -96,18 +121,21 @@ def calibrates(port, environment, begun):
 def readme(nihilo, device):
     kept = pathlib.Path(device, "calibration")
     environment = {**os.environ, "HF_LEROBOT_CALIBRATION": str(kept), "PYTHONUNBUFFERED": "1"}
-    with live(nihilo, device, "calibrate") as port:
-        calibrates(port, environment, time.monotonic())
+    source = pathlib.Path(device, "hw/main.nhl")
+    text = source.read_text()
+    assert text.count("set arm.hand 40") == 1
+    source.write_text(text.replace("set arm.hand 40", f"set arm.hand {HELD}"))
+    with live(nihilo, device, "calibrate") as board:
+        calibrates(board, environment)
     found = json.loads(next(kept.rglob("simulated.json")).read_text())
     for joint, degrees in TRAVEL.items():
         travel = (found[joint]["range_max"] - found[joint]["range_min"]) * 360 / 4096
         print(f"{joint}: {travel:.1f} degrees of {degrees}")
         # The hand stays 1.7 degrees off each stop, friction holds against it, and it swings over by as much.
         assert degrees - 8 < travel < degrees + 1
-    with live(nihilo, device, "lerobot") as port:
-        time.sleep(1.5)
-        wave = [sys.executable, pathlib.Path(device, "computer/wave.py"), port]
-        out = subprocess.run(wave, input="\n", text=True, capture_output=True, env=environment, timeout=90)
+    with live(nihilo, device, "lerobot") as board:
+        wave = [sys.executable, pathlib.Path(device, "computer/wave.py"), board.port]
+        out = subprocess.run(wave, input="\n", text=True, capture_output=True, env=environment, timeout=150)
     print(out.stdout)
     assert out.returncode == 0, out.stderr
     told = {k: ast.literal_eval(v) for k, v in re.findall(r"(at the start|farthest|left at the end): (\{.*\})", out.stdout)}

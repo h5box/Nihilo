@@ -125,9 +125,26 @@ static void round_over(nh_part *p, leader *l) {
 static void told_by_board(nh_part *p, leader *l, const uint8_t *data) {
     static const char *const states[] = {"off", "running", "holding", "sinking"};
     static const char *const whys[] = {
-        "",           "emergency stop", "supply too low",  "supply too high", "too much current", "short circuit",
-        "is blocked", "is hot",         "answers no more", "garbled answers", "reports a fault",  "computer gone",
-        "asked for",  "no monitor",
+        "",
+        "emergency stop",
+        "supply too low",
+        "supply too high",
+        "too much current",
+        "short circuit",
+        "is blocked",
+        "is hot",
+        "answers no more",
+        "garbled answers",
+        "reports a fault",
+        "computer gone",
+        "asked for",
+        "no monitor",
+        "started anew",
+        "the supply broke down",
+        "the switch does not open",
+        "is made for less volts",
+        "supply too weak",
+        "too much for one socket",
     };
     if (l->board[0] == data[0] && l->board[1] == data[1] && l->board[2] == data[2])
         return;
@@ -137,7 +154,7 @@ static void told_by_board(nh_part *p, leader *l, const uint8_t *data) {
     if (data[2])
         snprintf(servo, sizeof servo, "servo %d ", data[2]);
     snprintf(text, sizeof text, "board %s%s%s%s", data[0] < 4 ? states[data[0]] : "?", data[1] ? ": " : "", servo,
-             data[1] < 14 ? whys[data[1]] : "?");
+             data[1] < sizeof whys / sizeof *whys ? whys[data[1]] : "?");
     say(p, text);
 }
 
