@@ -1770,12 +1770,11 @@ fn text_without_values() {
 /// What an event costs depends on what it touches, not on the size of the device.
 #[test]
 fn quiet_nets_cost_nothing() {
-    let boards = [30, 300].map(|nets| {
-        let c = cases::bus_among(nets);
-        (Device::of(&c.bench), c.script)
-    });
-    for fidelity in BOTH {
-        let [small, large] = [&boards[0], &boards[1]].map(|(d, script)| {
+    // The start of `exact` costs seconds with 300 nets.
+    for (fidelity, sizes) in [("fast", [30, 300]), ("exact", [10, 80])] {
+        let [small, large] = sizes.map(|nets| {
+            let c = cases::bus_among(nets);
+            let (d, script) = (Device::of(&c.bench), c.script);
             // Whatever has to charge first has done so by then.
             let [start, end] = [2e-3, 5e-3].map(|t| {
                 let text = format!("{}{} end\n", script.text(), ps(t));
@@ -1787,6 +1786,25 @@ fn quiet_nets_cost_nothing() {
             assert!(large <= 1.02 * small + 10.0, "{fidelity}: {what} {small} on the small board, {large} on the large one");
         }
         assert!(small[0] > 1000.0, "{fidelity}: {small:?}");
+    }
+}
+
+/// While a diode against sparks blocks it is a capacitor, and costs no more than one.
+#[test]
+fn a_diode_that_blocks_is_a_capacitor() {
+    let capacitor = |b: &mut Bench, path: &str, net: &str| {
+        b.capacitor(path, "GND", net, 80e-12);
+    };
+    let boards = [cases::serial_link(cases::esd_diode), cases::serial_link(capacitor)].map(|c| (Device::of(&c.bench), c.script));
+    for fidelity in BOTH {
+        let [diode, capacitor] = [&boards[0], &boards[1]].map(|(d, script)| {
+            let end = d.run(&format!("{}{1} stats\n{1} end\n", script.text(), ps(5e-3)), &[fidelity, "time"]);
+            let nets = ["TX", "RX", "OUT", "IN"].map(|n| format!("{:?}", end.numbers("net", d.net(n))));
+            (nets, end.time())
+        });
+        assert_eq!(diode.0, capacitor.0, "{fidelity}");
+        assert!(diode.1.solves <= capacitor.1.solves + 20.0, "{fidelity}: {} and {} steps", diode.1.solves, capacitor.1.solves);
+        assert!(diode.1.work <= 1.05 * capacitor.1.work, "{fidelity}: work {} and {}", diode.1.work, capacitor.1.work);
     }
 }
 

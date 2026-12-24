@@ -35,6 +35,7 @@ const AO3401A: &[(&str, f64)] = &[
 const D4148: &[(&str, f64)] =
     &[("is", 1.06e-8), ("n", 1.997), ("rs", 1.076), ("cj", 0.78e-12), ("bv", 75.0), ("rbv", 1.0), ("tc_v", -1.4e-3)];
 const GREEN: &[(&str, f64)] = &[("is", 2.935e-10), ("n", 6.0058), ("rs", 14.682), ("cj", 20e-12)];
+const ESD5Z5V0: &[(&str, f64)] = &[("is", 6.3e-14), ("n", 1.2), ("rs", 0.3), ("cj", 80e-12), ("bv", 6.7), ("rbv", 1.27)];
 const AP2112K: &[(&str, f64)] = &[
     ("volts", 3.3),
     ("dropout_ohms", 0.428),
@@ -501,6 +502,54 @@ pub fn level_shift() -> Case {
         x.s.at(at + 0.405e-6, Change::Drive(y, Out::Low));
     }
     x.case(110e-6)
+}
+
+/// Both lines of a serial link go to a connector through resistors. Something at the far
+/// end of each one keeps sparks away.
+pub fn serial_link(guard: impl Fn(&mut Bench, &str, &str)) -> Case {
+    let mut x = Board::new(&[(io("P1", PinKind::Bidir), Some("TX")), (io("P2", PinKind::Bidir), Some("RX"))]);
+    for (near, far) in [("TX", "OUT"), ("RX", "IN")] {
+        x.b.resistor(&format!("{near}.r"), near, far, 1e3);
+        guard(&mut x.b, &format!("{near}.d"), far);
+    }
+    x.s.when_on(x.chip, Change::Drive(x.first, Out::High));
+    x.s.when_on(x.chip, Change::Pull(x.first + 1, Out::High));
+    x.s.square(x.first, 2e-3, 4e-3, 57.6e3, 0.5);
+    x.case(5e-3)
+}
+pub fn esd_diode(b: &mut Bench, path: &str, net: &str) {
+    b.element(path, Diode, &["GND", net], ESD5Z5V0);
+}
+
+/// Diodes that block most of the time: one that conducts at each falling edge behind a
+/// capacitor, one on a line that is connected with 9 V now and then, and two alone on their
+/// nets, which reach the breakdown on their way, one of them slowly.
+pub fn diodes_that_wake() -> Case {
+    let mut x = Board::new(&[(io("P1", PinKind::Bidir), Some("TX"))]);
+    x.b.supply("V9", 9.0);
+    x.b.source("nine", "V9", 9.0, 0.1);
+    x.b.capacitor("c9", "V9", "GND", 1e-6);
+    x.b.resistor("r", "TX", "LINE", 1e3);
+    esd_diode(&mut x.b, "line.d", "LINE");
+    x.b.capacitor("c", "TX", "BELOW", 1e-9);
+    x.b.resistor("below.r", "BELOW", "GND", 10e3);
+    esd_diode(&mut x.b, "below.d", "BELOW");
+    for (net, ohms) in [("FAST", 10e3), ("SLOW", 47e3)] {
+        x.b.resistor(&format!("{net}.r"), "V9", net, ohms);
+        esd_diode(&mut x.b, &format!("{net}.d"), net);
+    }
+    x.b.capacitor("slow.c", "SLOW", "GND", 1e-9);
+    x.s.square(x.first, 2e-3, 2.5e-3, 40e3, 0.5);
+    for (net, to, ohms, first) in [("LINE", "V9", 470.0, 0.0), ("FAST", "GND", 10.0, 1.0), ("SLOW", "GND", 10.0, 1.0)] {
+        let values = [("ron", ohms), ("roff", 1e9), ("closed", first)];
+        let part = x.b.element(&format!("{net}.sw"), Switch, &[net, to], &values);
+        let param = x.b.numbers().param(&x.b.design, part, "e", "closed").unwrap();
+        for i in 0..4 {
+            let value = if i % 2 == 0 { 1.0 - first } else { first };
+            x.s.at(2.03e-3 + i as f64 * 0.11e-3, Change::Param { param, value, until: 0.0, tuned: false });
+        }
+    }
+    x.case(2.6e-3)
 }
 
 pub fn spark(volts: f64, farads: f64, ohms: f64, series: Option<f64>, tolerant: bool) -> Case {
