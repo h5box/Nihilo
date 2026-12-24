@@ -79,10 +79,11 @@ impl<'a, 'n> Player<'a, 'n> {
     pub fn start(&mut self) -> Result<(), Diag> {
         let mut texts: Vec<(String, f64)> = Vec::new();
         for (t, by) in self.stories().iter().flat_map(|stages| &stages[0].texts) {
-            let pattern = Line::of(t).pattern(|_| true);
-            match texts.iter_mut().find(|(known, _)| *known == pattern) {
-                Some(known) => known.1 = known.1.max(*by),
-                None => texts.push((pattern, *by)),
+            for pattern in story::new_lines(t, "") {
+                match texts.iter_mut().find(|(known, _)| *known == pattern) {
+                    Some(known) => known.1 = known.1.max(*by),
+                    None => texts.push((pattern, *by)),
+                }
             }
         }
         texts.sort_by(|a, b| a.1.total_cmp(&b.1));
@@ -163,7 +164,10 @@ impl<'a, 'n> Player<'a, 'n> {
 
     /// What people do to the device in the scenarios.
     pub fn play(&mut self) -> Result<(), Diag> {
+        self.tell_what_stays_out();
+        let start = self.b.told()?.0;
         for stages in self.stories() {
+            let begin = self.b.told()?.0.len();
             let mut after = None;
             for stage in stages.into_iter().skip(1) {
                 let first = self.all.len();
@@ -176,11 +180,31 @@ impl<'a, 'n> Player<'a, 'n> {
                 }
                 after = Some(first);
                 for (t, by) in &stage.texts {
-                    self.expect(&Line::of(t).pattern(|_| true), *by, after);
+                    let (all, read) = self.b.told()?;
+                    let heard = format!("{start}{}", all.get(begin..read).unwrap_or(""));
+                    for line in story::new_lines(t, &heard) {
+                        self.expect(&line, *by, after);
+                    }
                 }
             }
         }
         Ok(())
+    }
+
+    fn tell_what_stays_out(&mut self) {
+        let d = self.d;
+        let terminal = wires::terminal(d);
+        for sc in d.scenarios.iter().filter(|s| s.nodes == 1) {
+            let Some((step, more)) = story::blocked(d, terminal, sc) else { continue };
+            let (at, does) = (format_si(step.at, Unit::Second), story::written(d, &step.action));
+            let text = format!("the test follows scenario `{}` no further than {at}: nobody at the jig can do `{does}`", sc.name);
+            let help = if more {
+                "put the commands and touches that come after it into a scenario of its own, without this"
+            } else {
+                "what only comes of this is not tested on finished boards: try it by hand on some of them"
+            };
+            self.notes.push(Diag::note("Q011", text).help(help));
+        }
     }
 
     /// Types a line into the terminal, and asks what comes of it if that lasts: who reads

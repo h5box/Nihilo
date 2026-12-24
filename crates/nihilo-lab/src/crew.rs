@@ -5,7 +5,7 @@ use nihilo_native::{Image, RunOptions, Seconds, Session, SessionOptions};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// Nobody waits longer than this without a word.
 const PATIENCE: Duration = Duration::from_secs(5);
@@ -18,6 +18,60 @@ pub struct Watch<'a> {
     pub progress: &'a mut dyn FnMut(&str),
     /// Set when nobody waits any more.
     pub cancel: &'a AtomicBool,
+}
+
+/// How far a long row of jobs is.
+pub struct Clock {
+    started: Instant,
+    said: Instant,
+    total: usize,
+}
+
+/// Nobody waits longer than this for the next word on how far it is, if anything was done.
+const NEWS: Duration = Duration::from_secs(30);
+
+impl Clock {
+    pub fn new(total: usize) -> Clock {
+        let now = Instant::now();
+        Clock { started: now, said: now, total }
+    }
+
+    /// Whether it is time for a word, once `done` jobs are: at every `few`th, and when the
+    /// last word is long ago.
+    pub fn strikes(&mut self, done: usize, few: usize) -> bool {
+        let due = done.is_multiple_of(few) || done == self.total || self.said.elapsed() >= NEWS;
+        if due {
+            self.said = Instant::now();
+        }
+        due
+    }
+
+    /// `, about 12 min left`, or nothing as long as nobody can tell.
+    pub fn left(&self, done: usize) -> String {
+        left(self.started.elapsed(), done, self.total, crowd(self.total)).map_or(String::new(), |t| format!(", about {t} left"))
+    }
+}
+
+/// So many jobs run at a time.
+fn crowd(jobs: usize) -> usize {
+    thread::available_parallelism().map_or(1, usize::from).min(jobs)
+}
+
+/// What the rest of `total` jobs will take if they are like those that are `done`. Those of
+/// the `crowd` under way are half done.
+fn left(gone: Duration, done: usize, total: usize, crowd: usize) -> Option<String> {
+    let rest = total.saturating_sub(done);
+    if done < crowd || rest == 0 {
+        return None;
+    }
+    let begun = crowd.min(rest) as f64 / 2.0;
+    let seconds = gone.as_secs_f64() * (rest as f64 - begun) / (done as f64 + begun);
+    match seconds {
+        ..10.0 => None,
+        ..90.0 => Some(format!("{:.0} s", (seconds / 10.0).round() * 10.0)),
+        ..5400.0 => Some(format!("{:.0} min", seconds / 60.0)),
+        _ => Some(format!("{:.1} h", seconds / 3600.0)),
+    }
 }
 
 impl Watch<'_> {
@@ -47,7 +101,7 @@ impl Watch<'_> {
         mut meanwhile: impl FnMut() -> Option<String>,
     ) -> Result<Vec<R>, Diags> {
         let next = AtomicUsize::new(0);
-        let threads = thread::available_parallelism().map_or(1, usize::from).min(jobs.len());
+        let threads = crowd(jobs.len());
         let mut results: Vec<Option<R>> = jobs.iter().map(|_| None).collect();
         let (send, receive) = mpsc::channel();
         thread::scope(|s| {
@@ -168,6 +222,20 @@ mod tests {
         let done = w.each(&jobs, slow_first, |n, _| Some(format!("{n}"))).unwrap();
         assert_eq!(done, jobs.iter().map(|j| j * j).collect::<Vec<_>>());
         assert_eq!(said, (1..=40).map(|n| n.to_string()).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn what_is_left() {
+        let after = |seconds, done, total, crowd| left(Duration::from_secs(seconds), done, total, crowd);
+        // Forty of 191 in four minutes, one at a time: 6 s each, and half of one is done.
+        assert_eq!(after(243, 40, 191, 1).unwrap(), "15 min");
+        // Eight at a time that take 100 s each: when the first is done, so are nearly all.
+        assert_eq!(after(100, 1, 80, 8), None);
+        assert_eq!(after(110, 8, 80, 8).unwrap(), "10 min");
+        assert_eq!(after(7200, 20, 179, 4).unwrap(), "14.3 h");
+        assert_eq!(after(60, 60, 100, 1).unwrap(), "40 s");
+        // Nobody needs to know that it is over soon, or over.
+        assert_eq!((after(60, 99, 100, 1), after(60, 100, 100, 1), after(0, 0, 0, 0)), (None, None, None));
     }
 
     #[test]

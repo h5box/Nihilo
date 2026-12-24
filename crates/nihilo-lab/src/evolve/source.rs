@@ -210,6 +210,25 @@ device T {
         assert_eq!(values(&written(&once, &back).unwrap()), before);
     }
 
+    /// The registry stocks two digits, a project's own catalog may have more.
+    #[test]
+    fn values_with_many_digits() {
+        let mut p = project();
+        let mut passive = p.registry.get("passive").unwrap().clone();
+        let stock = passive.text("resistors.csv").unwrap();
+        let line = |ohms: &str| stock.lines().find(|l| l.starts_with("100,")).unwrap().replacen("100", ohms, 1);
+        let more = format!("{}\n{}\n{}\n", stock.trim_end(), line("49.9"), line("10200"));
+        passive.files.insert("resistors.csv".into(), more.into_bytes().into());
+        p.registry.insert(passive);
+        // In brackets, and in a statement of its own.
+        for path in ["r", "two.x"] {
+            for ohms in [49.9, 10.2e3] {
+                let new = [(path, Quantity::new(ohms, Unit::Ohm))];
+                assert_eq!(values(&written(&p, &new).unwrap())[path], new[0].1.to_string());
+            }
+        }
+    }
+
     /// Module and part from a package, and a part that inference adds.
     #[test]
     fn parts_that_the_device_does_not_declare() {

@@ -193,7 +193,7 @@ pub fn word(v: Verdict) -> &'static str {
 /// Which scenario tells whether the device survived, and why not another one: a line each.
 pub fn judged(r: &RedteamReport) -> String {
     let Some(by) = &r.judged_by else { return String::new() };
-    let mut out = format!("judged by scenario `{by}`, unless a finding names another\n");
+    let mut out = format!("judged by scenario `{by}`, {} s long, unless a finding names another\n", r.judged_seconds);
     for p in &r.passed_over {
         let _ = if p.kept_by_the_dead.is_empty() {
             writeln!(out, "  not by `{}`: a dead device, or one whose firmware stands still, passes it as well", p.scenario)
@@ -286,7 +286,7 @@ fn digest(d: &Design, r: &RedteamReport) -> Value {
             "findings": a.findings, "reproduce": a.reproduce, "waves": waves,
         })
     };
-    json!({ "attacks": r.attacks.iter().map(attack).collect::<Vec<_>>(), "seconds": r.seconds, "host_seconds": r.host_seconds, "judged_by": r.judged_by, "passed_over": r.passed_over })
+    json!({ "attacks": r.attacks.iter().map(attack).collect::<Vec<_>>(), "seconds": r.seconds, "host_seconds": r.host_seconds, "judged_by": r.judged_by, "judged_seconds": r.judged_seconds, "passed_over": r.passed_over })
 }
 
 #[cfg(test)]
@@ -306,7 +306,14 @@ mod tests {
     }
 
     fn report(attacks: Vec<AttackResult>) -> RedteamReport {
-        RedteamReport { attacks, seconds: 9.0, host_seconds: 2.0, judged_by: Some("boot".into()), passed_over: Vec::new() }
+        RedteamReport {
+            attacks,
+            seconds: 9.0,
+            host_seconds: 2.0,
+            judged_by: Some("boot".into()),
+            judged_seconds: 2.5,
+            passed_over: Vec::new(),
+        }
     }
 
     #[test]
@@ -321,7 +328,7 @@ mod tests {
         assert_eq!(
             lines,
             [
-                "judged by scenario `boot`, unless a finding names another",
+                "judged by scenario `boot`, 2.5 s long, unless a finding names another",
                 "  not by `night`, which promises more: a dead device keeps `volts q.G ..1V` as well",
                 "  not by `idle`: a dead device, or one whose firmware stands still, passes it as well",
             ]

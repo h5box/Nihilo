@@ -41,7 +41,7 @@ pub struct Sim {
 
 impl Sim {
     pub fn run(&self, ctx: &mut Context) -> Done {
-        let s = match sound(ctx)? {
+        let mut s = match sound(ctx)? {
             Ok(s) => s,
             Err(outcome) => return Ok(outcome),
         };
@@ -84,6 +84,7 @@ impl Sim {
                 |(name, bytes): &(String, Vec<u8>)| Some((name.strip_prefix(&format!("{}/", r.scenario))?.to_string(), bytes.clone()));
             write_all(&s.project, &format!("sim/{}", r.scenario), &files.iter().filter_map(own).collect::<Vec<_>>())?;
         }
+        s.answered(&runs, false);
         Ok(crate::Outcome { text, result, images, ..s.outcome(found) })
     }
 

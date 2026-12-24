@@ -44,6 +44,17 @@ pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
 }
 
 impl Sound {
+    /// `check` can only say what would happen if all that the device may take went through a
+    /// regulator. Once every scenario has passed it is known what does, and with a board how
+    /// warm that makes it.
+    pub fn answered(&mut self, runs: &[SimReport], on_board: bool) {
+        if runs.is_empty() || runs.len() < self.design.scenarios.len() || runs.iter().any(|r| !r.passed) {
+            return;
+        }
+        let answered = |x: &Diag| x.code == "C024" || (on_board && x.code == "C025");
+        self.diags.0.retain(|x| x.severity > Severity::Warning || !answered(x));
+    }
+
     /// The warnings of `check`, and what was found later.
     pub fn remarks(&self, found: &Diags) -> Diags {
         let mut all = self.diags.clone();
@@ -257,6 +268,37 @@ mod tests {
         drop(ours);
         assert!(another.try_lock().is_ok());
         std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// A doubt that only a simulation can settle does not outlive it, an error does.
+    #[test]
+    fn doubts_end_with_the_runs() {
+        let mut project = Project::detached();
+        let text = "device X { net GND ground }\nscenario a for 1s {}\nscenario b for 1s {}\n";
+        project.overlay.insert("hw/main.nhl".into(), text.into());
+        let c = nihilo_lang::compile(&project);
+        let design = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let run = |scenario: &str, passed| SimReport {
+            scenario: scenario.into(),
+            fidelity: Fidelity::Fast,
+            passed,
+            seconds: 1.0,
+            host_seconds: 0.0,
+            checks: Vec::new(),
+            nodes: Vec::new(),
+        };
+        let left = |runs: &[SimReport], on_board| {
+            let said = [Diag::warning("C024", ""), Diag::warning("C025", ""), Diag::warning("C031", ""), Diag::error("C024", "")];
+            let mut s = Sound { project: project.clone(), design: design.clone(), diags: Diags(said.into()), sources: BTreeMap::new() };
+            s.answered(runs, on_board);
+            s.diags.0.iter().map(|x| format!("{}{}", x.code, if x.is_error() { "!" } else { "" })).collect::<Vec<_>>().join(" ")
+        };
+        let all = [run("a", true), run("b", true)];
+        assert_eq!(left(&all, true), "C031 C024!");
+        assert_eq!(left(&all, false), "C025 C031 C024!");
+        for unsure in [&all[..1], &[], &[run("a", true), run("b", false)]] {
+            assert_eq!(left(unsure, true), "C024 C025 C031 C024!");
+        }
     }
 
     #[test]

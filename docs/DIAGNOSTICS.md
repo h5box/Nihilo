@@ -395,14 +395,16 @@ capacitance; above the rating they fail short. Ask for more: `Cap(10uF, volts: 2
 
 Its input is too low for the output, or its output does not match the declared net. A
 warning means that it could not carry all of `limits { supply-current .. }`; whether all of
-it goes this way, only `nihilo sim` can tell.
+it goes this way, only `nihilo sim` can tell. Once every scenario has passed there, the
+warning is gone.
 
 ### C025 - The regulator may get too hot
 
 The heat is (input - output) x current, here with all of `limits { supply-current .. }`.
 Lower one of them, or take a package with a better path into the board. The estimate uses
 the thermal resistance of the datasheet; `nihilo sim` knows the real current and `nihilo
-fab` the real board.
+fab` the real board. `view` and `fab` tell with P001 where the chip really gets too warm, and
+leave out this estimate.
 
 ### C026 - A light that never lights
 
@@ -1215,11 +1217,15 @@ hand.
 A scenario says that the device does something, but in the jig, which has no cable and no
 other device at its connectors, a simulated good board does not do it, or good boards at
 the edges of their tolerances do it so differently that no limit would fit all of them, or it
-does not happen any more if somebody takes his time between the steps. The
+does not happen any more if somebody lets time pass between the steps. The
 message says what one of them did, and names the property of a part, of the room or of the
 supply that alone makes the difference, if there is one. Where that is up to the test bench,
 `bench` in the package narrows it. The step is not part of the test; what only it would
 find is in the coverage as not found.
+
+Without a step the board comes to the next ones earlier, or in another state. So good boards go
+through all that is left once more, and what they fail then goes in the same way, until they pass
+the plan as it is written.
 
 ### Q006 - A step was left out for want of time
 
@@ -1229,7 +1235,7 @@ finds, as many as the message says, but fewer for each second than those that ar
 Most of the time goes into what a person does: hot air on a sensor alone takes 8 s. A command
 in the firmware that starts the same alarm, and a scenario that sends it, make room for other
 steps. What it starts has to last a few seconds, or until a button is pressed: the operator
-reads the question before he listens.
+reads the question before listening.
 
 ### Q007 - A good board fails
 
@@ -1237,7 +1243,8 @@ The jig does to the device what no scenario does: it feeds the supplies directly
 chip empty until it writes it, and measures. The simulated good board does not get through
 that. Most often a supply rises too slowly behind the current limit, or the chip holds its
 programming pin. The message names the step and what was read there. No plan is written,
-because it would fail every board.
+because without power or firmware nothing is tested. Any other step that a good board fails is
+left out, see Q005.
 
 ### Q008 - No room for a contact
 
@@ -1270,6 +1277,24 @@ bench, add `ask` (see `stimulus` in the language reference): the test then holds
 against that, instead of letting pass whatever some bench could make it say. Leave it as it is where the
 value never differs from the start on a test bench, such as a fault that only a scenario
 brings.
+
+### Q011 - A scenario that the jig cannot play to its end
+
+The steps of the test come from the scenarios. At the jig there is a person and a terminal: they
+type a line, press a button, blow hot air or breath on a sensor. At the first thing that is none of
+that, a light set to 200 lx, a supply that sags, a cable that is pulled, the test leaves the scenario,
+for what comes later may depend on it. The message names it. If commands or touches follow,
+give them a scenario of their own:
+
+```
+scenario commands for 2s {
+    at 1s send term "test\n"
+    expect term "TEST ok" by 1.5s
+}
+```
+
+What a voltage of the harness is from the start, `at 0s`, does not matter: the jig feeds the board
+as the source says. `nihilo explain fab` has all of it under "Production test".
 
 ## Files and tools
 

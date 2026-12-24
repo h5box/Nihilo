@@ -2,6 +2,7 @@
 //! scenario, which is what warms up, and over its worst seconds, which may last in the field.
 
 use nihilo_ir::*;
+use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
 /// Two scenarios are alike for a net if no pin differs by more than this share of
@@ -64,8 +65,8 @@ pub(crate) fn currents(d: &Design, runs: &[SimReport]) -> BTreeMap<NetId, Vec<Fl
         }
     };
     each(&mut |over, amps| {
-        for (net, pins) in balanced(d, amps) {
-            all.entry(net).or_default().push(Flow { over, paths: Paths::Fed, pins });
+        for (net, (pins, paths)) in balanced(d, amps) {
+            all.entry(net).or_default().push(Flow { over, paths, pins });
         }
     });
     // Signals, and supplies of which nobody can tell what feeds them: a motor on a connector may
@@ -96,10 +97,80 @@ pub(crate) fn currents(d: &Design, runs: &[SimReport]) -> BTreeMap<NetId, Vec<Fl
     all
 }
 
+/// The pins between which the first element of a part carries what was measured in it. Behind a
+/// node of its own the current goes on to the pin where it leaves the part, if there is but one.
+fn ends(p: &Part) -> Option<(&Element, [usize; 2])> {
+    let sides = |e: &Element| match (e.kind, &e.nodes[..]) {
+        (ElementKind::Capacitor, _) => None,
+        // A transistor carries its current from drain to source.
+        (ElementKind::Nmos | ElementKind::Pmos, [d, _, s, ..]) => Some([d.clone(), s.clone()]),
+        (_, [a, b, ..]) => Some([a.clone(), b.clone()]),
+        _ => None,
+    };
+    let first = p.elements.first()?;
+    let far = |start: Node| {
+        let (mut nodes, mut next) = (vec![start], 0);
+        while let Some(n) = nodes.get(next).cloned() {
+            next += 1;
+            if let Node::Pin(_) = n {
+                continue;
+            }
+            for [a, b] in p.elements[1..].iter().filter_map(sides) {
+                for (here, there) in [(&a, &b), (&b, &a)] {
+                    if *here == n && !nodes.contains(there) {
+                        nodes.push(there.clone());
+                    }
+                }
+            }
+        }
+        let mut pins = nodes.into_iter().filter_map(|n| if let Node::Pin(i) = n { Some(i) } else { None });
+        pins.next().filter(|_| pins.next().is_none())
+    };
+    let [a, b] = sides(first)?;
+    Some((first, [far(a)?, far(b)?]))
+}
+
+/// A part between two supplies, and which way its current runs: from the first pin to the
+/// second, the other way, or nobody knows yet.
+struct Between {
+    pins: [PinRef; 2],
+    nets: [NetId; 2],
+    amps: f64,
+    forward: Option<bool>,
+    /// What to believe if nothing else tells.
+    usual: bool,
+}
+
+/// Which way current runs in all of them: to where nothing else feeds a net.
+fn directed(d: &Design, mut all: Vec<Between>) -> Vec<(PinRef, PinRef, f64)> {
+    let from_outside = |net: NetId| d.pins_on(net).any(|(r, p)| d.def(r.part).is_virtual() && p.kind == PinKind::PowerOut);
+    let passes = |part: PartId| all.iter().any(|b| b.pins[0].part == part);
+    let battery = |net: NetId| d.pins_on(net).any(|(r, p)| p.kind == PinKind::PowerOut && !passes(r.part));
+    let mut fed: Vec<bool> = (0..d.nets.len()).map(|n| from_outside(n) || battery(n)).collect();
+    loop {
+        for b in &all {
+            if let Some(forward) = b.forward {
+                fed[b.nets[usize::from(forward)]] = true;
+            }
+        }
+        let open = |b: &&mut Between| b.forward.is_none();
+        match all.iter_mut().filter(open).find(|b| fed[b.nets[0]] != fed[b.nets[1]]) {
+            Some(b) => b.forward = Some(fed[b.nets[0]]),
+            None => match all.iter_mut().find(|b| b.forward.is_none()) {
+                Some(b) => b.forward = Some(b.usual),
+                None => break,
+            },
+        }
+    }
+    let way = |b: Between| if b.forward == Some(false) { (b.pins[1], b.pins[0], b.amps) } else { (b.pins[0], b.pins[1], b.amps) };
+    all.into_iter().map(way).collect()
+}
+
 /// The currents of a net add up to zero: what the parts take comes from the
 /// regulator that makes it or from the socket it enters the board by, and goes back
-/// there. Nets that nothing on the board feeds are left out.
-fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, Currents> {
+/// there. What hangs on a cable takes its share through the contacts of a connector. Nets
+/// that nothing on the board feeds are left out.
+fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
     let amps = |part: PartId| amps.get(part).copied().unwrap_or(0.0);
     let rail = |pin: PinRef| d.parts[pin.part].pins[pin.pin].filter(|&n| d.nets[n].kind != NetKind::Signal);
     let mut nets: BTreeMap<NetId, Currents> = BTreeMap::new();
@@ -109,33 +180,34 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, Currents> {
         }
     };
 
-    // Which way current runs between two supplies: from the higher one, and out
-    // of a regulator. Regulators come last, when all that they feed is known.
-    let mut makers: Vec<(PinRef, PinRef, f64)> = Vec::new();
+    // They come last, when all that they feed is known.
+    let mut between: Vec<Between> = Vec::new();
     // Pins through which a net without a name may feed a supply, and whether current
     // runs no other way.
     let mut inlets: Vec<(PinRef, f64, bool)> = Vec::new();
-    for (part, p) in d.real_parts() {
+    let feeds = |part: PartId| d.def(part).is_virtual() && d.def(part).pins.iter().any(|p| p.kind == PinKind::PowerOut);
+    for (part, p) in d.parts.iter().enumerate().filter(|(part, _)| !feeds(*part)) {
         let def = d.def(part);
         let pin = |pin: usize| PinRef { part, pin };
-        if let Some(supply) = def.behavior.as_ref().and_then(|b| b.supply) {
-            add(pin(supply), amps(part));
-            let grounds: Vec<usize> = (0..def.pins.len()).filter(|&i| def.pins[i].kind == PinKind::Ground && p.pins[i].is_some()).collect();
-            for &g in &grounds {
-                add(pin(g), -amps(part) / grounds.len() as f64);
+        let supply = def.behavior.as_ref().and_then(|b| b.supply);
+        let mut ends = ends(p);
+        if let Some(supply) = supply {
+            // A switch or a limiter with a model of its own takes for itself next to nothing of
+            // what it passes on.
+            let carries = |i: usize| matches!(def.pins[i].kind, PinKind::Passive | PinKind::PowerIn | PinKind::PowerOut);
+            ends = ends.filter(|(_, [a, b])| (*a == supply || *b == supply) && carries(*a) && carries(*b));
+            if ends.is_none() {
+                add(pin(supply), amps(part));
+                let grounds: Vec<usize> =
+                    (0..def.pins.len()).filter(|&i| def.pins[i].kind == PinKind::Ground && p.pins[i].is_some()).collect();
+                for &g in &grounds {
+                    add(pin(g), -amps(part) / grounds.len() as f64);
+                }
+                continue;
             }
-            continue;
         }
-        let Some(e) = p.elements.first().filter(|e| e.kind != ElementKind::Capacitor) else { continue };
-        let ends: Vec<usize> = e.nodes.iter().filter_map(|n| if let Node::Pin(i) = n { Some(*i) } else { None }).collect();
-        // A transistor carries its current from drain to source.
-        let ends = match (e.kind, &ends[..]) {
-            (ElementKind::Nmos | ElementKind::Pmos, [d, _, s]) => [*d, *s],
-            (_, [a, b, ..]) => [*a, *b],
-            _ => continue,
-        };
-        let [a, b] = ends.map(|i| (pin(i), rail(pin(i))));
-        let volts = |n: Option<NetId>| n.map(|n| if d.nets[n].kind == NetKind::Ground { 0.0 } else { d.nets[n].volts.unwrap_or(0.0) });
+        let Some((e, [a, b])) = ends else { continue };
+        let volts = |n: NetId| if d.nets[n].kind == NetKind::Ground { 0.0 } else { d.nets[n].volts.unwrap_or(0.0) };
         let mut ends_here = |end: usize, at: PinRef, net: NetId| {
             // Whether current enters the net there: always, never, or either way.
             let enters = match e.kind {
@@ -143,20 +215,37 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, Currents> {
                 ElementKind::Nmos | ElementKind::Diode => Some(end == 1),
                 _ => None,
             };
-            if enters != Some(false) {
+            if enters != Some(false) && !def.is_virtual() {
                 inlets.push((at, amps(part), enters.is_some()));
             }
             add(at, if d.nets[net].kind == NetKind::Ground { -amps(part) } else { amps(part) });
         };
-        match (a.1, b.1) {
-            (Some(_), Some(_)) if e.kind == ElementKind::Ldo || volts(a.1) >= volts(b.1) => makers.push((a.0, b.0, amps(part))),
-            (Some(_), Some(_)) => makers.push((b.0, a.0, amps(part))),
-            (Some(n), None) => ends_here(0, a.0, n),
-            (None, Some(n)) => ends_here(1, b.0, n),
+        match (rail(pin(a)), rail(pin(b))) {
+            (Some(x), Some(y)) => {
+                let makes = [a, b].map(|i| def.pins[i].kind == PinKind::PowerOut);
+                let forward = match volts(x).total_cmp(&volts(y)) {
+                    // Out of a regulator, and from the higher one to the lower.
+                    _ if e.kind == ElementKind::Ldo => Some(true),
+                    Ordering::Greater => Some(true),
+                    Ordering::Less => Some(false),
+                    Ordering::Equal if makes[0] != makes[1] => Some(makes[1]),
+                    Ordering::Equal if supply.is_some() => Some(supply == Some(a)),
+                    Ordering::Equal => None,
+                };
+                between.push(Between {
+                    pins: [pin(a), pin(b)],
+                    nets: [x, y],
+                    amps: amps(part),
+                    forward,
+                    usual: e.kind != ElementKind::Pmos,
+                });
+            }
+            (Some(n), None) => ends_here(0, pin(a), n),
+            (None, Some(n)) => ends_here(1, pin(b), n),
             (None, None) => {}
         }
     }
-    for (from, to, amps) in makers {
+    for (from, to, amps) in directed(d, between) {
         add(from, amps);
         add(to, -amps);
     }
@@ -175,6 +264,18 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, Currents> {
         let contact = |r: &PinRef| d.def(r.part).ports.iter().any(|p| p.roles.iter().any(|(_, pin)| *pin == r.pin));
         if doors.iter().any(contact) {
             doors.retain(contact);
+        }
+        let mut paths = Paths::Fed;
+        let outside: f64 = pins.iter().filter(|(p, _)| d.def(p.part).is_virtual()).map(|(_, a)| a).sum();
+        pins.retain(|p, _| !d.def(p.part).is_virtual());
+        let connector = |r: &PinRef| d.def(r.part).class == PartClass::Connector && !doors.iter().any(|door| door.part == r.part);
+        let contacts: Vec<PinRef> = d.pins_on(net).map(|(r, _)| r).filter(connector).collect();
+        if outside != 0.0 && !contacts.is_empty() {
+            contacts.iter().for_each(|c| *pins.entry(*c).or_default() += outside / contacts.len() as f64);
+            // Which of two connectors it hangs on is not written anywhere.
+            if contacts.iter().any(|c| c.part != contacts[0].part) {
+                paths = Paths::Assumed;
+            }
         }
         // What a regulator delivers is measured, what the parts take is added up;
         // the regulator closes the gap.
@@ -195,7 +296,7 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, Currents> {
         for p in &doors {
             pins.insert(*p, -rest / doors.len() as f64);
         }
-        out.insert(net, pins);
+        out.insert(net, (pins, paths));
     }
     out
 }
@@ -264,7 +365,7 @@ fn switched(d: &Design, net: NetId, amps: &[f64]) -> Option<(Currents, Paths)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nihilo_lang::{Project, compile};
+    use nihilo_lang::{Package, Project, compile};
 
     fn sample() -> Design {
         let c = compile(&Project::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel").as_ref()).unwrap());
@@ -296,11 +397,11 @@ mod tests {
         let d = sample();
         let nets =
             balanced(&d, &averages(&one(&d, &[("mcu", 5e-3), ("oled", 8e-3), ("usb.ldo", 14e-3), ("rtop", 34e-6), ("rbot", 34e-6)])));
-        for (net, pins) in &nets {
+        for (net, (pins, _)) in &nets {
             let sum: f64 = pins.values().sum();
             assert!(sum.abs() < 1e-12, "{} {sum}", d.nets[*net].name);
         }
-        let all: BTreeMap<String, f64> = nets.into_values().flatten().map(|(p, a)| (d.pin_path(p), a)).collect();
+        let all: BTreeMap<String, f64> = nets.into_values().flat_map(|n| n.0).map(|(p, a)| (d.pin_path(p), a)).collect();
         let near = |pin: &str, a: f64| assert!((all[pin] - a).abs() < 1e-9, "{pin} {all:?}");
         near("mcu.VDD", 5e-3);
         near("oled.VCC", 8e-3);
@@ -354,7 +455,7 @@ mod tests {
             let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
             let amps = [("a", 36e-3), ("tvs", 1e-9), ("one", 36.5e-3), ("two", 36.5e-3)];
             let nets = balanced(&d, &averages(&one(&d, &amps)));
-            let of = nets.get(&d.net_by_name("VLED").unwrap()).unwrap_or_else(|| panic!("nothing about VLED behind {link}"));
+            let of = &nets.get(&d.net_by_name("VLED").unwrap()).unwrap_or_else(|| panic!("nothing about VLED behind {link}")).0;
             let feeds: Vec<String> = of.iter().filter(|(_, a)| **a < 0.0).map(|(p, _)| d.pin_path(*p)).collect();
             assert!(of.values().sum::<f64>().abs() < 1e-12);
             assert!(of.values().any(|a| (a - 36e-3).abs() < 1e-9), "{of:?}");
@@ -364,6 +465,101 @@ mod tests {
         assert_eq!(behind(&format!("{switch}\n two.D -- VLED")), ["two.D"]);
         assert_eq!(behind("one: Res(22)\n two: Smf5v0a\n one.A -- VBUS\n one.B -- two.A\n two.K -- VLED"), ["two.K"]);
         assert_eq!(behind("one: Smf5v0a\n two: Res(22)\n one.A -- VBUS\n one.K -- two.A\n two.B -- VLED"), ["two.B"]);
+    }
+
+    /// A strip of lamps at the end of a cable: all of its current passes the contacts of the
+    /// connector, and whatever switches it lets it through in one direction only.
+    #[test]
+    fn what_hangs_on_a_cable() {
+        let limiter = "package \"1.0.0\"
+            part Limiter {
+                class regulator
+                pin 1 OUT power-out
+                pin 2 GND ground
+                pin 3 IN power-in
+                model { nmos pass IN OUT OUT vto -0.2 kp 30 }
+                behavior \"limiter.c\" { symbol limiter; supply IN on 2.3V off 2.2V }
+                footprint \"X\" {
+                    pad 1 rect 1mm x 1mm at -2mm 0mm
+                    pad 2 rect 1mm x 1mm at 0mm 0mm
+                    pad 3 rect 1mm x 1mm at 2mm 0mm
+                }
+            }";
+        let look = |wiring: &str| {
+            let mut p = Project::detached();
+            let files = [("package.nhl", limiter), ("limiter.c", "")].map(|(name, text)| (name.to_string(), text.as_bytes().into()));
+            p.registry.insert(Package { path: "power/limiter".into(), files: files.into() });
+            let source = format!(
+                "use power/usb-c-3v3, transistor/ao3400a, transistor/ao3401a, connector/header, world/usb-host, power/limiter
+                part Strip {{
+                    class harness
+                    pin 1 PLUS passive
+                    pin 2 MINUS passive
+                    model {{ resistor r PLUS m ohms 2; capacitor c PLUS MINUS farads 5n; switch wire m a closed 1; diode led a MINUS is 1e-20 n 2.5 }}
+                }}
+                device T {{
+                    net VBUS 5V
+                    net V3V3 3.3V
+                    net VOUT 5V
+                    net GND ground
+                    usb: UsbPower
+                    usb.vbus -- VBUS
+                    usb.v3v3 -- V3V3
+                    usb.gnd -- GND
+                    out: Header4
+                    harness {{
+                        host: UsbHost
+                        host.cable -- usb.cable
+                        strip: Strip
+                        strip.PLUS -- out.P1
+                        strip.MINUS -- out.P2
+                    }}
+                    {wiring}
+                    board {{ size 50mm x 38mm }}
+                }}"
+            );
+            p.overlay.insert("hw/main.nhl".into(), source);
+            let c = compile(&p);
+            let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+            let amps = [("q", 0.85), ("strip", 0.85)];
+            let there: Vec<(&str, f64)> = amps.into_iter().filter(|(p, _)| d.part_by_path(p).is_some()).collect();
+            let mut all = Vec::new();
+            for (net, (pins, paths)) in balanced(&d, &averages(&one(&d, &there))) {
+                assert!(pins.values().sum::<f64>().abs() < 1e-12, "{pins:?}");
+                assert_eq!(paths == Paths::Assumed, wiring.contains("more:") && d.nets[net].name == "VOUT");
+                all.extend(pins.into_iter().map(|(p, a)| format!("{} {}: {a}", d.nets[net].name, d.pin_path(p))));
+            }
+            all.sort();
+            all
+        };
+        let usb = ["GND usb.j.GND: 0.85", "VBUS usb.j.VBUS: -0.85"];
+        for (wiring, wanted) in [
+            (
+                "q: Ao3401a; q.S -- VBUS; q.D -- VOUT; q.G -- GND; out.P1 -- VOUT; out.P2 -- GND",
+                vec!["GND out.P2: -0.85", "VBUS q.S: 0.85", "VOUT out.P1: 0.85", "VOUT q.D: -0.85"],
+            ),
+            // Turned round, it keeps a wrong polarity out.
+            (
+                "q: Ao3401a; q.D -- VBUS; q.S -- VOUT; q.G -- GND; out.P1 -- VOUT; out.P2 -- GND",
+                vec!["GND out.P2: -0.85", "VBUS q.D: 0.85", "VOUT out.P1: 0.85", "VOUT q.S: -0.85"],
+            ),
+            (
+                "q: Ao3400a; q.D -- VOUT; q.S -- GND; q.G -- V3V3; out.P1 -- VBUS; out.P2 -- VOUT",
+                vec!["GND q.S: -0.85", "VBUS out.P1: 0.85", "VOUT out.P2: -0.85", "VOUT q.D: 0.85"],
+            ),
+            (
+                "q: Limiter; q.IN -- VBUS; q.OUT -- VOUT; q.GND -- GND; out.P1 -- VOUT; out.P2 -- GND",
+                vec!["GND out.P2: -0.85", "VBUS q.IN: 0.85", "VOUT out.P1: 0.85", "VOUT q.OUT: -0.85"],
+            ),
+            (
+                "q: Ao3401a; q.S -- VBUS; q.D -- VOUT; q.G -- GND; out.P1 -- VOUT; out.P2 -- GND; more: Header4; more.P1 -- VOUT",
+                vec!["GND out.P2: -0.85", "VBUS q.S: 0.85", "VOUT more.P1: 0.425", "VOUT out.P1: 0.425", "VOUT q.D: -0.85"],
+            ),
+        ] {
+            let mut wanted = [wanted, usb.to_vec()].concat();
+            wanted.sort();
+            assert_eq!(look(wiring), wanted, "{wiring}");
+        }
     }
 
     #[test]

@@ -545,9 +545,12 @@ of simulations:
 1. **Candidates.** Everything the contacts allow, against ground, and everything a person or
    a terminal can follow of the scenarios with one device: texts that arrive (`{}` where a
    number stands), a command typed, a button pressed, hot air on a sensor, lights, displays and
-   sounders before and after, and whether connectors and other big parts are there (`fitted`): of a connector
-   the jig feels nothing. From a scenario with several devices comes one line that the first sends and
-   what the second makes of it. Texts that the source forbids fail the board at any time.
+   sounders before and after, and whether connectors and other big parts are there (`fitted`):
+   of a connector the jig feels nothing. From a scenario with several devices comes one line
+   that the first sends and what the second makes of it. Texts that the source forbids fail the
+   board at any time.
+   A scenario is followed up to the first thing that nobody at a jig can do (`Q011`). Commands come
+   without a pause, but a person lets go of a button before doing the next thing.
 2. **Limits.** Good boards differ in every value of every part (`plan/spread.rs` has the
    shares), in the room (15 to 35 °C), in the supply of the jig (±2 %) and in what else the
    world does to them: anything within `StimulusDef::bench`, or where a package does not say
@@ -558,13 +561,14 @@ of simulations:
    the two boards at the ends of every chosen reading are simulated as well. What follows
    when a person does something is tried on a few boards that have every value at both edges
    between them; the numbers they say count with twice their spread. A board with nominal
-   values also goes through everything at the pace of somebody who takes his time, and each
+   values also goes through everything at the pace of somebody in no hurry, and each
    instrument is read at every moment of the first 10 s: a bus carries a picture now and then,
    a light flashes. What then does not come is no step (`Q005`), and a number in a text that is
-   another one, for it counts seconds, may be any. Around all that come
-   the error of a meter of the 3 1/2 digit class and a quarter of the spread, for what the
-   models leave out, but never more than half the way to the reading of the nearest board with
-   a fault.
+   another one, for it counts seconds, may be any. A voltage that would be allowed to be nearly
+   anything, nothing as well as all of it or a range of twice what the net has, is no step
+   either. Around all that come the error of a meter of the 3 1/2 digit class and a quarter of
+   the spread, for what the models leave out, but never more than half the way to the reading
+   of the nearest board with a fault.
    A number that the firmware says and that follows the room gets a second range
    (`plan/around.rs`, `TestPlan::compared`). What a person can measure beside the jig is what
    packages mark with `ask`. A board with nominal values is tried at five values of each, which
@@ -579,6 +583,10 @@ of simulations:
    and a cracked glass is none of the faults that are tried. What needs a person is only tried on
    boards that the plan so far lets through, in rounds, for such a step may push another one out.
    55 s is all a board may take (`Q006` if that costs anything).
+   A step that was fine among all candidates may fail among the chosen ones. Good boards at
+   their extremes and one with nominal values go through the finished plan; what one of them
+   fails goes, with what depends on it, and they start again (`Q005`). Only `Power` and `Flash`
+   may not fail (`Q007`).
 
 The current limit is twice the most that a good board takes during this plan or while it waits
 for the operator (an alarm sounds until somebody stops it), averaged over half a second and
@@ -596,7 +604,8 @@ not where it belongs stays off: what would come in through its signals is not wo
 are none: solder between two free pins of chips, or at a pin that ends inside its package. An
 open or bridged contact of a connector is never harmless. The jig cannot see it, for it touches
 the board and not the plug, but the next device may live on the ground and the 3.3 V it finds
-there. For these runs
+there. `unfelt` lists these contacts; `jig.md` and `test.py` end with them, and ask for a real
+cable in every finished device. For these runs
 
 - all pins of harness parts are unconnected; numbers of parts stay as they are. When the
   plan has a serial port, a `world/terminal` is added there, `connected` from `Power` on: a

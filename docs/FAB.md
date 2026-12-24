@@ -263,6 +263,32 @@ STEP files are exact solids of planes and cylinders in millimetres, STL files th
 shape within 0.01 mm. The coordinates are those of the board, z counted from its
 component side.
 
+### Production test
+
+What the test measures by itself needs no word in the source: resistance and capacitance of
+every contact, voltages, currents, and whether the big parts are there. What it asks of the
+firmware and of a person comes from the scenarios, and only from these:
+
+| in a scenario | at the jig |
+|---|---|
+| `expect term "..."` before anything is done | the board has to say it after its start |
+| `at .. send term "..."` | the jig types it, to the terminal that the scenarios have most to do with |
+| `at .. press sw`, `set sw.pressed` | the operator does it |
+| `set` of a temperature above 35 °C, of a humidity above the usual | hot air, or a breath, on that sensor |
+| `expect term "..."` between one act and the next | the jig waits for it, one and a half times as long; of several lines only for those that have not come before |
+| `expect` of a current through, or the light of, a LED or a sounder; `frequency`; `lit` of a display | the operator is asked what is to be seen or heard |
+
+- `at 0s set` of a part of `harness`, and `ambient` at 0 s, are skipped: the jig feeds the board.
+- Anything else ends the scenario for the test, and what comes after it is lost (`Q011`). So
+  commands belong into scenarios that do nothing but `send` and `press`.
+- `expect volts` gives no step: contacts are measured anyway.
+- Of a scenario with several devices the test takes one line that the first passes to the second.
+- A step stays only if all good boards pass it (`Q005`), if it finds a mistake that no other one
+  finds, and if there is time for it (`Q006`).
+
+Machines type without a pause, one line right after the answer to the last. A device that needs
+a while in between should answer when it is ready, not before.
+
 ### Jig
 
 Five printed parts hold a finished board on the contacts of the test plan, without screws
@@ -298,7 +324,8 @@ written, without a jig.
 
 `cost` adds what one device takes at the quantity asked for: parts, smallest orders
 included; bare boards; assembly; printed plastic; screws. Not included are shipping,
-customs, taxes, spare parts for the feeders and the work of whoever puts it together.
+customs, taxes, spare parts for the feeders, the test jig and the work of whoever puts it
+together.
 
 **Assembly.** For the whole order:
 
