@@ -8,8 +8,25 @@ use nihilo_ir::{PinRef, Threshold};
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
-/// How long a part stays off at least when it has lost its supply, ps.
+/// How long a part stays off at least when it has lost its supply, ps, and for how long it has
+/// to be on so that this does not grow.
 pub const PAUSE: u64 = 10_000_000;
+pub const LASTING: u64 = 1_000_000_000;
+
+/// From when to when a part stays off whatever its supply does, by the times at which it came on
+/// and went off.
+pub fn pauses(turns: &[(u64, bool)]) -> Vec<(u64, u64)> {
+    let (mut since, mut pause, mut all) = (0, 0, Vec::new());
+    for (at, on) in turns {
+        if *on {
+            since = *at;
+            continue;
+        }
+        pause = if pause == 0 || at - since >= LASTING { PAUSE } else { LASTING.min(2 * pause) };
+        all.push((*at, at + pause));
+    }
+    all
+}
 
 pub struct Case {
     pub bench: Bench,
@@ -246,7 +263,7 @@ fn watches(device: &Device, waves: &Waves, events: &[Event]) -> Vec<Watch> {
         let mut awake = vec![(0, u64::MAX)];
         if let Some(supply) = b.supply {
             let mine: Vec<_> = events.iter().filter(|e| e.power && e.index == id).collect();
-            let pauses: Vec<_> = mine.iter().filter(|e| !e.high).map(|e| (e.at, e.at + PAUSE)).collect();
+            let pauses = pauses(&mine.iter().map(|e| (e.at, e.high)).collect::<Vec<_>>());
             let turns: Vec<_> = mine.iter().map(|e| (e.at, e.high, pauses.iter().all(|p| e.at != p.1))).collect();
             awake = turns.chunks(2).map(|t| (t[0].0, t.get(1).map_or(u64::MAX, |off| off.0))).collect();
             let above = |level: f64| wave(supply).iter().map(|v| v - level).collect();

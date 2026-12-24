@@ -682,6 +682,50 @@ fn a_supply_rests_while_its_load_changes() {
     }
 }
 
+/// A supply comes up slowly. What hangs on it hears of that in stairs of two bands, which are
+/// as long too low as too high, and in stairs of one band while a level is near.
+#[test]
+fn a_supply_that_comes_up_slowly() {
+    const EVERY: f64 = 100e-6;
+    for (way, kind) in WAYS {
+        let mut b = Bench::new();
+        b.supply("V3V3", 3.3);
+        b.source("slow", "V3V3", 3.3, 1e3);
+        b.capacitor("bulk", "V3V3", "GND", 10e-6);
+        b.resistor("up", "V3V3", "A", 10e3);
+        b.resistor("down", "A", "GND", 20e3);
+        b.element("c", Capacitor, &["A", "GND"], &[("farads", 1e-9), kind[0], kind[1]]);
+        let p = PinDef { vih: fixed(1.0), vil: fixed(0.5), ..input("P") };
+        b.chip("u", None, 0.0, 0.0, &[(p, Some("A"))]);
+        let d = Device::of(&b);
+        let nets = [d.net("V3V3"), d.net("A")];
+        // The net follows the supply, less what that moves within the time constant of the net.
+        let tau = (1e-9 + 5e-12 + 4.0 * 2e-12) * 10e3 * 20e3 / 30e3;
+        let behind = |v: f64| 2.0 / 3.0 * (v - ((3.3 - v) / 1e3 - v / 30e3) / 10e-6 * tau);
+
+        let mut s = Script::default();
+        s.at(0.0, at_once(d.param("slow.e.volts"), 0.0)).at(1e-3, at_once(d.param("slow.e.volts"), 3.3));
+        let asked = |t: f64| format!("{} volts {} {}\n", ps(t), nets[0], nets[1]);
+        let course: String = (1..=500).map(|i| asked(1e-3 + i as f64 * EVERY)).collect();
+        let end = format!("{0} stats\n{0} end\n", ps(51e-3));
+        for (fidelity, band) in [("fast", 1e-3), ("exact", 0.1e-3)] {
+            let what = |name: &str| format!("{way} {fidelity} {name}");
+            let run = d.run(&format!("{}{course}{end}", s.text()), &[fidelity]);
+            let (mut charge, mut amps) = (0.0, -behind(0.0) / 10e3);
+            for (t, v) in run.volts() {
+                near(&what(&format!("net at {t}")), v[1], behind(v[0]), 2.0 * band);
+                let next = (v[0] - behind(v[0])) / 10e3;
+                charge += (amps + next) / 2.0 * EVERY;
+                amps = next;
+            }
+            close(&what("charge"), run.part(d.part("up")).coulombs, charge, 2e-4);
+            let high = run.events().iter().find(|e| !e.power && e.high).unwrap().at as f64 * 1e-12;
+            let there = d.run(&format!("{}{}{end}", s.text(), asked(high)), &[fidelity]);
+            near(&what("supply at the level"), behind(there.volts()[0].1[0]), 1.0, band);
+        }
+    }
+}
+
 /// Everything measured in circuits put together at random, against sums over their
 /// voltages. `NIHILO_SEEDS` chooses others, `NIHILO_SHOW` prints all values.
 #[test]
@@ -1409,11 +1453,12 @@ fn turns(run: &Run, part: usize) -> [Vec<f64>; 2] {
     [of(true), of(false)]
 }
 
-/// How long a part stays off at least, s.
+/// How long a part stays off at least, s, and how long it has to be on so that this does not grow.
 const PAUSE: f64 = compare::PAUSE as f64 * 1e-12;
+const LASTING: f64 = compare::LASTING as f64 * 1e-12;
 
 /// A chip whose own current takes its supply away, on a net without a capacitor. It
-/// goes on and off for ever, but pauses each time.
+/// goes on and off for ever, but pauses each time, longer and longer.
 #[test]
 fn a_chip_that_starves_itself() {
     let supply = |ohms: f64| {
@@ -1430,16 +1475,17 @@ fn a_chip_that_starves_itself() {
         let mut s = Script::default();
         s.when_on(u, Change::Load(d.pin("u.VDD"), amps));
         for fidelity in BOTH {
-            let run = d.run(&measured(&s, 1e-3), &[fidelity]);
+            let run = d.run(&measured(&s, 5e-3), &[fidelity]);
             assert!(run.error().is_none(), "{:?}", run.error());
             let [ons, offs] = turns(&run, u);
             // 4 pF from 2.5 V to 2.4 V the first time, and from 3.3 V later.
             let tau = 4e-12 * ohms;
             let (first, later) = (tau * (1.2f64 / 1.1).ln(), tau * (2.0f64 / 1.1).ln());
-            assert_eq!(ons.len(), 100, "{fidelity}");
             near("first", offs[0] - ons[0], first, 0.05 * first + 2e-12);
+            // 10 us, 20 us and so on up to 640 us are 1.27 ms, and 1 ms from then on.
+            assert_eq!(ons.len(), 11, "{fidelity}");
             for i in 1..offs.len() {
-                near("pause", ons[i] - offs[i - 1], PAUSE, 1e-15);
+                near("pause", ons[i] - offs[i - 1], LASTING.min(PAUSE * f64::from(1 << (i - 1))), 1e-15);
                 near("run", offs[i] - ons[i], later, 0.05 * later + 2e-12);
             }
         }
@@ -1467,39 +1513,39 @@ fn a_part_pauses() {
         for (at, v) in [
             (1e-6, 3.3),
             // Back after 3 us, and once more away and back before the pause is over.
-            (100e-6, 0.0),
-            (103e-6, 3.3),
-            (105e-6, 0.0),
-            (106e-6, 3.3),
+            (2.000e-3, 0.0),
+            (2.003e-3, 3.3),
+            (2.005e-3, 0.0),
+            (2.006e-3, 3.3),
             // Away when it ends.
-            (200e-6, 0.0),
-            (204e-6, 3.3),
-            (209e-6, 0.0),
-            (213e-6, 3.3),
+            (4.000e-3, 0.0),
+            (4.004e-3, 3.3),
+            (4.009e-3, 0.0),
+            (4.013e-3, 3.3),
             // Between both levels when it ends: it has not gone.
-            (300e-6, 0.0),
-            (304e-6, 3.3),
-            (308e-6, 2.45),
+            (6.000e-3, 0.0),
+            (6.004e-3, 3.3),
+            (6.008e-3, 2.45),
             // And never there before it ends.
-            (400e-6, 0.0),
-            (404e-6, 2.45),
-            (415e-6, 3.3),
+            (8.000e-3, 0.0),
+            (8.004e-3, 2.45),
+            (8.015e-3, 3.3),
         ] {
             s.at(at, at_once(volts, v));
         }
         s.when_on(u, Change::Drive(p, Out::High));
-        let text = measured(&s, 500e-6);
+        let text = measured(&s, 9e-3);
         for fidelity in BOTH {
             let run = d.run(&text, &[fidelity]);
             let [ons, offs] = turns(&run, u);
-            let wanted = [1e-6, 100e-6 + PAUSE, 213e-6, 300e-6 + PAUSE, 415e-6];
+            let wanted = [1e-6, 2e-3 + PAUSE, 4.013e-3, 6e-3 + PAUSE, 8.015e-3];
             assert_eq!(ons.len(), wanted.len(), "{ons:?}");
             for (got, want) in ons.iter().zip(wanted) {
                 near("on", *got, want, 1e-9);
             }
             assert_eq!(offs.len(), 4, "{offs:?}");
             for (i, off) in offs.iter().enumerate() {
-                near("off", *off, 100e-6 * (i + 1) as f64, 1e-9);
+                near("off", *off, 2e-3 * (i + 1) as f64, 1e-9);
             }
             near("the end of a pause", ons[1] - offs[0], PAUSE, 1e-15);
             // Its input reads high right after it came on, never while it is off.

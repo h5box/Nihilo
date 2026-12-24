@@ -129,8 +129,8 @@
 /* A supply on the move is told to the others in stairs, unless one of them is close to a level
  * at which something switches. It may be elsewhere than they think by what it moves in so many
  * seconds, and by so many times the band at most, */
-#define HASTE 100e-6
-#define STAIRS 8
+#define HASTE 300e-6
+#define STAIRS 2
 /* and they hear of it a little before it is this share of that behind the next one. */
 #define LEAD 0.9
 /* A supply that is this close to a level, V, has reached it. */
@@ -139,9 +139,11 @@
 #define ALWAYS 1e30
 /* Below that a supply, V, gives an input nothing to compare with. */
 #define DEAD_VOLTS 0.1
-/* Ticks for which a part stays off at least when it has lost its supply. Real ones keep
- * themselves in reset for longer. */
+/* Ticks for which a part stays off at least when it has lost its supply. If it was on for less
+ * than LASTING since the last time it stays off for twice as long as then, and up to that. Real
+ * ones keep themselves in reset for a millisecond or so. */
 #define PAUSE ((nh_time)10000000)
+#define LASTING ((nh_time)1000000000)
 /* A regulator that goes on and off so many times within so many ticks finds no rest. */
 #define RESTLESS 1000
 #define RESTLESS_TIME ((nh_time)100000)
@@ -429,6 +431,8 @@ typedef struct net_state {
 
 typedef struct part_state {
     bool on;
+    nh_time since; /* it came on */
+    nh_time pause; /* for so long it stayed off at least, 0 when it never went off */
     nh_time ready; /* it does not come on before, whatever its supply does */
 } part_state;
 
@@ -2874,12 +2878,8 @@ static void shape_form(nh_circuit *c, int k, int form) {
         f->clean &= q->way != 0;
     }
     f->bends = f->plain = false;
-    for (int i = d->pins; i < d->pins + d->guarded; i++) {
-        const nh_pin_def *q = &nh_design.pin[nh_design.cluster_pins[i]];
+    for (int i = d->pins; i < d->pins + d->guarded; i++)
         f->bends |= bends_at(c, nh_design.cluster_pins[i], f->goal) != 0;
-        f->margin = smaller(f->margin, fabs(f->goal - corner_of(q, BELOW, x_of(c))));
-        f->margin = smaller(f->margin, fabs(f->goal - corner_of(q, ABOVE, x_of(c))));
-    }
     find_turns(f, d->magnitudes, p0 + d->meters, p1 + d->meters);
     list_gains(c, k, form);
     f->fresh = true;
@@ -3989,12 +3989,6 @@ static double margin_of(const nh_circuit *c, int k) {
         levels(c, i, x_of(c), cluster_of(c)[k].at, &up, &down);
         least = smaller(least, smaller(fabs(goal - up), fabs(goal - down)));
     }
-    for (int i = d->pins; i < d->pins + d->guarded; i++) {
-        const nh_pin_def *q = &nh_design.pin[nh_design.cluster_pins[i]];
-        double goal = m->goal[q->at - d->at];
-        least = smaller(least, fabs(goal - corner_of(q, BELOW, x_of(c))));
-        least = smaller(least, fabs(goal - corner_of(q, ABOVE, x_of(c))));
-    }
     return least;
 }
 
@@ -4903,10 +4897,21 @@ static bool is_sloping(const nh_circuit *c) {
 
 static bool starts_calm(nh_circuit *c);
 
+/* Whether the supplies of a cluster are, half a band aside, where their step ends. */
+static bool has_steady_supplies(const nh_circuit *c, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    nh_time t = cluster_of(c)[k].at;
+    for (int p = d->at + d->nodes + d->coils; p < d->at + d->nodes + d->coils + d->rails; p++) {
+        int tap = nh_design.tap_of[p];
+        if (fabs(supply_goal(c, tap) - supply_ahead(c, tap, t)) > c->band / 2)
+            return false;
+    }
+    return true;
+}
+
 /* Whether a group that hardly moves stays where it is while the supplies stay where
  * they are now. If so its meters show the currents that go on for ever. */
 static bool rests(nh_circuit *c, int k) {
-    const nh_cluster_def *d = &nh_design.cluster[k];
     cluster_state *s = &cluster_of(c)[k];
     int n = group_size(c, k);
     for (int i = 0; i < n; i++) {
@@ -4914,11 +4919,8 @@ static bool rests(nh_circuit *c, int k) {
         if (!q->still || q->moving || q->driven || q->order == 0)
             return false;
     }
-    for (int p = d->at + d->nodes + d->coils; p < d->at + d->nodes + d->coils + d->rails; p++) {
-        int tap = nh_design.tap_of[p];
-        if (fabs(supply_goal(c, tap) - supply_ahead(c, tap, s->at)) > c->band / 2)
-            return false;
-    }
+    if (!has_steady_supplies(c, k))
+        return false;
     s->asked = smaller(s->asked, s->step);
     if (s->skipped < s->patience && s->step < 2 * s->asked) {
         s->skipped++;
@@ -5327,17 +5329,18 @@ static bool is_close(const nh_circuit *c, int i) {
 }
 
 /* Decides how far a tap may be from what the others think during the step solved ahead. What
- * they do when they hear of it must be nothing to the supply. */
+ * they draw less on the first half of a stair and more on the second must be nothing to the
+ * supply. */
 static void set_width(nh_circuit *c, int i) {
     const cluster_state *s = &cluster_of(c)[0];
     tap_state *q = &tap_of(c)[i];
     int p = nh_design.tap[i].at;
     q->width = c->band;
-    if (s->end == NH_NEVER || is_close(c, i))
+    if (s->end == NH_NEVER || y_of(c)[p] == x_of(c)[p] || is_close(c, i))
         return;
     double slope = fabs(y_of(c)[p] - x_of(c)[p]) / seconds(s->at, s->end);
     double wide = smaller(c->band + slope * HASTE, c->band * STAIRS);
-    if (answer_of(c, i, HASTE) * wide <= SOON * q->limit)
+    if (answer_of(c, i, wide / slope / 4) * wide <= SOON * q->limit)
         q->width = wide;
 }
 
@@ -5926,8 +5929,9 @@ static void plan_steps(nh_circuit *c, int k) {
     if (s->rest) {
         flatten(c, k);
     } else {
+        /* Where the supplies are going to be is known up to the end of their step. */
         bool known = !supply->stale && supply->end != NH_NEVER && supply->end > s->at;
-        if (!step_ahead(c, k, known ? supply->end : NH_NEVER)) {
+        if (!step_ahead(c, k, known && !has_steady_supplies(c, k) ? supply->end : NH_NEVER)) {
             no_solution(c, k);
             return;
         }
@@ -6089,8 +6093,10 @@ static void change_element(nh_circuit *c, int element, nh_time t) {
 
 static void switch_off(nh_circuit *c, int part, nh_time t) {
     const nh_part_def *d = &nh_design.part[part];
-    part_of(c)[part].on = false;
-    part_of(c)[part].ready = t + PAUSE;
+    part_state *p = &part_of(c)[part];
+    p->on = false;
+    p->pause = p->pause == 0 || t - p->since >= LASTING ? PAUSE : earlier(2 * p->pause, LASTING);
+    p->ready = t + p->pause;
     for (int i = d->pins; i < d->pins + d->pin_count; i++) {
         set_pin(c, i, t, NH_Z, NH_Z);
         if (nh_design.pin[i].load >= 0)
@@ -6115,6 +6121,7 @@ static void switch_off(nh_circuit *c, int part, nh_time t) {
 static void switch_on(nh_circuit *c, int part, nh_time t) {
     const nh_part_def *d = &nh_design.part[part];
     part_of(c)[part].on = true;
+    part_of(c)[part].since = t;
     enqueue(c, COMES_ON, part, 0, (nh_event){NH_EV_POWER, part, true});
     for (int i = d->pins; i < d->pins + d->pin_count; i++) {
         int w = nh_design.pin[i].watch;
