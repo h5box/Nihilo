@@ -1,0 +1,4 @@
+kind = alarm
+net = b/OUT
+limit = 1V
+why = a transistor that conducts only lifts nets and never pulls one down

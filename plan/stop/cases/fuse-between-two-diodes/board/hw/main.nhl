@@ -1,0 +1,19 @@
+use case/parts
+use diode/m7
+use fuse/0451
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net IN
+    net VM
+    net OUT 5V
+    V5 -- stop: Mushroom -- OUT
+    // The same supply once more, past the button.
+    V5 -- d1: M7 -- IN -- f: Fuse0451 -- VM -- d2: M7 -- OUT
+    OUT -- load: Res(1k) -- GND
+}

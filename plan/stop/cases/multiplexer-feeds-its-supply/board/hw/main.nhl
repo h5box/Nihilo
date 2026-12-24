@@ -1,0 +1,19 @@
+use case/parts
+use analog/multiplexer
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net SENSE
+    net OUT 5V
+    V5 -- stop: Mushroom -- OUT
+    OUT -- load: Res(10k) -- GND
+    u: Mux4051; u.VDD -- OUT; u.VEE -- GND; u.VSS -- GND; u.INH -- GND
+    u.A -- GND; u.B -- GND; u.C -- GND
+    // Stays there without the supply of the chip.
+    V5 -- r: Res(1k) -- SENSE; u.CH3 -- SENSE
+}
