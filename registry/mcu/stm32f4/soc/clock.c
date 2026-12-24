@@ -453,31 +453,55 @@ static const block_kind rcc_kind = {.read = rcc_read, .write = rcc_write, .reset
 
 /* -------------------------------------------- the interface of the flash */
 
-enum { FLASH_ACR = 0x00, FLASH_LAST = 0x18 };
+enum { FLASH_ACR = 0x00, FLASH_SR = 0x0c, FLASH_CR = 0x10, FLASH_LAST = 0x18 };
+#define FLASH_LOCK BIT(31)
+#define PGSERR BIT(7)
 
 static void flash_reset(nh_part *p, chip *c, int n) {
     (void)p;
     (void)n;
-    c->flash_acr = 0;
+    c->flash_acr = c->flash_sr = 0;
+}
+
+static void flash_refuse(nh_part *p, uint32_t reg) {
+    if (reg >= FLASH_LAST)
+        no_register(p, "FLASH", reg);
+    else
+        refuse(p, "erasing and writing the flash");
 }
 
 static uint32_t flash_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
     (void)n;
+    if (reg == FLASH_SR && bytes == 4)
+        return c->flash_sr;
+    if (reg == FLASH_CR && bytes == 4)
+        return FLASH_LOCK; /* until somebody can write the keys */
     if ((reg & ~3u) != FLASH_ACR) {
-        if (reg >= FLASH_LAST)
-            no_register(p, "FLASH", reg);
-        else
-            refuse(p, "erasing and writing the flash");
+        flash_refuse(p, reg);
         return 0;
     }
     stays(p, c, NEVER);
     return c->flash_acr >> 8 * (reg & 3) & lanes(bytes);
 }
 
+/* A store to the flash while FLASH_CR is locked, as it always is here: nothing is written (RM 3.6.4). */
+static void flash_stray(nh_part *p, chip *c, uint32_t addr) {
+    if (!(c->flash_sr & PGSERR))
+        nh_note(p, "a write to 0x%08x in the flash, which is locked, does nothing but set PGSERR", (unsigned)addr);
+    c->flash_sr |= PGSERR;
+}
+
 /* RM 3.9.1. The caches hold nothing here that a reset of them could remove. */
 static void flash_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
+    (void)n;
+    if (reg == FLASH_SR && bytes == 4) {
+        c->flash_sr &= ~value;
+        return;
+    }
+    if (reg == FLASH_CR && bytes == 4 && value & FLASH_LOCK)
+        return;
     if ((reg & ~3u) != FLASH_ACR) {
-        flash_read(p, c, n, reg, bytes);
+        flash_refuse(p, reg);
         return;
     }
     c->flash_acr = merged(c->flash_acr, value, reg & 3, bytes) & 0x1f07;

@@ -223,11 +223,10 @@ static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, in
         int n = block_of(p, c, addr, true);
         if (n >= 0)
             blocks[n].kind->write(p, c, blocks[n].n, addr - blocks[n].base, value & lanes(bytes), bytes);
-    } else if (addr - FLASH_BASE < FLASH_BYTES) {
-        refuse(p, "erasing and writing the flash");
-    } else if (addr < FLASH_BYTES || addr >> 16 == 0x1fff) {
-        nh_fault(p, "writing 0x%08x is not modelled: the flash at its second address, its option bytes or its OTP area",
-                 (unsigned)addr);
+    } else if (addr < FLASH_BYTES || addr - FLASH_BASE < FLASH_BYTES) {
+        flash_stray(p, c, addr);
+    } else if (addr >> 16 == 0x1fff) {
+        refuse(p, "writing the option bytes and the OTP area");
     } else {
         nowhere(p, c, addr, true);
     }

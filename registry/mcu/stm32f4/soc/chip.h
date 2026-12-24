@@ -329,7 +329,7 @@ struct chip {
         uint32_t cr;
         bool scale2, changing; /* what the regulator gives; VOSRDY = 0 */
     } pwr;
-    uint32_t flash_acr;
+    uint32_t flash_acr, flash_sr;
     uint32_t open[(BLOCKS + 31) / 32]; /* blocks that take accesses, bit = number of the block */
 
     port port[PORTS];

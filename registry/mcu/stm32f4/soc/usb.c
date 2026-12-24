@@ -285,10 +285,9 @@ static uint32_t receive_word(nh_part *p, usb *u) {
 static void transmit_word(nh_part *p, usb *u, int n, uint32_t word) {
     usb_end *e = &u->in[n];
     uint32_t packet = least(e->left, most_of(u, e));
-    if (!(e->ctl & EPENA) || !packet) {
-        nh_fault(p,
-                 "the FIFO of the IN endpoint %d is written, but the endpoint is not enabled or has got all bytes "
-                 "that XFRSIZ told (RM 34.17.6)",
+    /* Before EPENA as well: ST's library asks for the interrupt of an empty FIFO first, and it comes at once. */
+    if (!packet) {
+        nh_fault(p, "the FIFO of the IN endpoint %d is written, but has got all bytes that XFRSIZ told (RM 34.17.6)",
                  n);
         return;
     }
@@ -341,17 +340,24 @@ static void usb_line(nh_part *p, chip *c) {
     u->low = low;
     if (!low && u->resets) { /* RM 34.5.2 */
         u->resets = false;
+        if ((u->dcfg & 3) != 3)
+            nh_fault(p, "DSPD in OTG_FS_DCFG has to be 3, full speed (RM 34.16.4)");
         u->gintsts |= ENUMDNE;
     }
     wait_time(c, WAIT_USB_RESET, low ? c->now + 2500 * NH_NS : NEVER);
     usb_tell(p, c);
 }
 
-/* RM 34.5.2: 3 ms without anything are told, and 3 ms later the device counts as suspended. */
+/* RM 34.5.2: 3 ms without anything are told, and 3 ms later the device counts as suspended.
+ *
+ * What wakes the core brings its clock back. RM 34.16.5 tells the program to clear STPPCLK, but the code that ST gives
+ * away for this chip sets it when the bus is suspended and never clears it, and computers find those devices. That the
+ * bit reads 0 afterwards is an assumption. */
 static void usb_active(chip *c) {
     usb *u = &c->usb;
-    if (u->suspended)
+    if (u->suspended || u->pcgcctl & STPPCLK)
         u->gintsts |= WKUPINT;
+    u->pcgcctl &= ~STPPCLK;
     u->suspended = u->quiet = false;
     wait_time(c, WAIT_USB_QUIET, u->attached ? c->now + 3 * NH_MS : NEVER);
 }
@@ -377,11 +383,6 @@ static void usb_reset_due(nh_part *p, chip *c, int n) {
     if (!u->low || !block_on(c, B_OTG_FS))
         return;
     usb_active(c);
-    if (u->pcgcctl & STPPCLK) { /* without its clock it only wakes up, and sees the reset after that */
-        u->gintsts |= WKUPINT;
-        usb_tell(p, c);
-        return;
-    }
     u->resets = true;
     u->gintsts |= USBRST;
     u->token = u->answered = 0;
@@ -578,7 +579,8 @@ static void usb_out(nh_part *p, usb *u, int n, const nh_msg *m) {
     if (!n && !(e->ctl & EPENA))
         e->flags |= OTEPDIS;
     uint32_t needed = 1 + words_of(m->length) + 1 + FOR_SETUP + FOR_NAK;
-    if (!(e->ctl & EPENA) || e->ctl & NAKSTS || u->dctl & GONSTS || !fifo_fits(p, u, 0) || fifo_room(u, 0) < needed) {
+    if (!(e->ctl & EPENA) || !e->count || e->ctl & NAKSTS || u->dctl & GONSTS || !fifo_fits(p, u, 0) ||
+        fifo_room(u, 0) < needed) {
         in_nak(p, e);
         return;
     }
@@ -609,8 +611,9 @@ static void usb_heard(nh_part *p, chip *c, const nh_msg *m) {
     int n = token >> 7 & 15;
     if (!block_on(c, B_OTG_FS) || !u->attached)
         return;
+    bool stopped = u->pcgcctl & STPPCLK;
     usb_active(c);
-    if (u->pcgcctl & STPPCLK) {
+    if (stopped) { /* this packet only wakes it */
         usb_tell(p, c);
         return;
     }
@@ -692,14 +695,14 @@ static void usb_reset(nh_part *p, chip *c, int n) {
 /* RM 34.17.6: enabled with a packet count that does not fit the size, a transfer goes wrong. */
 static void usb_enable(nh_part *p, usb *u, bool in, int n) {
     usb_end *e = in ? &u->in[n] : &u->out[n];
-    uint32_t most = most_of(u, e), needed = most ? (e->left + most - 1) / most : 0;
+    uint32_t most = most_of(u, e), needed = most ? (e->unsent + most - 1) / most : 0;
     /* The manual wants whole packets of room for OUT. Programs that know how much comes ask for just that, which
      * works on chips (TinyUSB); what comes beyond it is told in usb_out(). */
     if (!most || !e->count || (in ? e->count != (needed ? needed : 1) : e->count < needed)) {
         nh_fault(p,
                  "the %s endpoint %d is enabled for %u bytes in %u packets of at most %u, which do not fit "
                  "(RM 34.17.6)",
-                 in ? "IN" : "OUT", n, (unsigned)e->left, (unsigned)e->count, (unsigned)most);
+                 in ? "IN" : "OUT", n, (unsigned)e->unsent, (unsigned)e->count, (unsigned)most);
         return;
     }
     if (most > 64) {
@@ -707,13 +710,8 @@ static void usb_enable(nh_part *p, usb *u, bool in, int n) {
                  n, (unsigned)most);
         return;
     }
-    if (in) {
-        if (!fifo_fits(p, u, 1 + n))
-            return;
-        if (u->fifo[1 + n].filled)
-            nh_fault(p, "the IN endpoint %d is enabled while its FIFO still holds data of before (RM 34.17.6)", n);
-    }
-    e->unsent = e->left;
+    if (in && !fifo_fits(p, u, 1 + n))
+        return;
     e->ctl |= EPENA;
 }
 
@@ -787,12 +785,16 @@ static void end_write(nh_part *p, usb *u, bool in, int n, uint32_t reg, uint32_t
         e->flags &= ~value;
         return;
     case USB_TSIZ:
-        if (e->ctl & EPENA) {
+        /* ST's library sets the endpoint 0 up for the next SETUP while it still waits for the status before. */
+        if (e->ctl & EPENA && (in || n)) {
             nh_fault(p, "the size of a transfer changes while the %s endpoint %d is enabled (RM 34.16.4)",
                      in ? "IN" : "OUT", n);
             return;
         }
-        e->left = value & bytes;
+        if (in && u->fifo[1 + n].filled)
+            nh_fault(p, "the IN endpoint %d begins anew while its FIFO still holds data of before (RM 34.17.6)", n);
+        e->left = e->unsent = value & bytes;
+        e->part = e->packets = 0;
         e->count = (uint16_t)(value >> 19 & packets);
         e->setups = in || n ? 0 : value >> 29 & 3;
         return;
@@ -809,6 +811,13 @@ static int size_register(uint32_t reg) {
 
 static bool of_ends(uint32_t reg, uint32_t first) {
     return reg - first < 0x20 * USB_ENDS;
+}
+
+/* Whether it belongs to an endpoint that only larger controllers have. Programs written for those too set theirs to 0,
+ * which changes nothing here. */
+static bool is_spare(uint32_t reg) {
+    uint32_t at = reg - (reg < USB_OUT_ENDS ? USB_IN_ENDS : USB_OUT_ENDS);
+    return at >= 0x20 * USB_ENDS && at < 0x200 && at % 0x20 <= USB_TSIZ;
 }
 
 static uint32_t usb_word(nh_part *p, chip *c, uint32_t reg) {
@@ -871,6 +880,8 @@ static uint32_t usb_word(nh_part *p, chip *c, uint32_t reg) {
         return end_read(p, u, true, (int)(reg - USB_IN_ENDS) / 0x20, reg % 0x20);
     if (of_ends(reg, USB_OUT_ENDS))
         return end_read(p, u, false, (int)(reg - USB_OUT_ENDS) / 0x20, reg % 0x20);
+    if (is_spare(reg))
+        return 0;
     if (reg >= USB_HOST && reg < USB_DCFG) {
         u->gintsts |= MMIS;
         refuse(p, "OTG_FS as a host");
@@ -994,8 +1005,6 @@ static void usb_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         u->cid = value;
         break;
     case USB_DCFG:
-        if ((value & 3) != 3)
-            nh_fault(p, "DSPD in OTG_FS_DCFG has to be 3, full speed (RM 34.16.4)");
         u->dcfg = value & 0x03e01ff7;
         if (!u->controls)
             u->address = value >> 4 & 0x7f;
@@ -1023,12 +1032,18 @@ static void usb_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     default:
         if (size_register(reg) >= 0)
             usb_write_size(p, u, size_register(reg), value);
+        else if (reg > USB_DIEPTXF3 && reg < USB_DIEPTXF1 + 15 * 4 && !value)
+            return; /* ST's own library clears fifteen of them on every chip */
+        else if (is_spare(reg) && (!value || reg % 0x20 == USB_INT))
+            return;
         else if (of_ends(reg, USB_IN_ENDS))
             end_write(p, u, true, (int)(reg - USB_IN_ENDS) / 0x20, reg % 0x20, value);
         else if (of_ends(reg, USB_OUT_ENDS))
             end_write(p, u, false, (int)(reg - USB_OUT_ENDS) / 0x20, reg % 0x20, value);
         else if (reg >= USB_FIFOS && reg < USB_FIFOS + 0x1000 * USB_ENDS)
             transmit_word(p, u, (int)(reg / 0x1000) - 1, value);
+        else if (is_spare(reg))
+            no_register(p, "OTG_FS", reg);
         else if (reg >= 0x20000)
             refuse(p, "the memory of the FIFOs at its own addresses");
         else

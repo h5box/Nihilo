@@ -61,6 +61,7 @@ static void prepare(void) {
     put(DOEPMSK, XFRC | STUP | EPDISD);
     put(DIEPMSK, XFRC | EPDISD);
     put(DAINTMSK, 0x30003);
+    put(DCFG, reg(DCFG) | 3);
 }
 static bool pulls(void) {
     return bench_tuned(b, ELEM_USB_PULL_CLOSED) == 1;
@@ -117,20 +118,16 @@ TEST(states) {
     CHECK((reg(DSTS) & 1) && entered() == IRQ_OTG);
     put(GINTSTS, USBSUSP);
     leave();
-    /* Without its clock it only wakes up; the reset is seen after that. */
+    /* A reset brings the clock back, as the code of the maker expects, which never clears STPPCLK. */
     put(PCGCCTL, 1);
     CHECK(reg(PCGCCTL) == 0x11);
     line(NH_LOW, NH_LOW);
     run_for(2 * NH_US);
     CHECK(!(reg(GINTSTS) & WKUPINT));
     run_for(NH_US);
-    CHECK((reg(GINTSTS) & (WKUPINT | USBRST)) == WKUPINT && !(reg(DSTS) & 1) && entered() == IRQ_OTG);
-    put(GINTSTS, WKUPINT);
-    leave();
-    put(PCGCCTL, 0);
-    run_for(3 * NH_US);
-    CHECK((reg(GINTSTS) & (USBRST | ENUMDNE)) == USBRST && entered() == IRQ_OTG);
-    put(GINTSTS, USBRST);
+    CHECK((reg(GINTSTS) & (WKUPINT | USBRST | ENUMDNE)) == (WKUPINT | USBRST) && entered() == IRQ_OTG);
+    CHECK(!(reg(DSTS) & 1) && !reg(PCGCCTL));
+    put(GINTSTS, WKUPINT | USBRST);
     leave();
     line(NH_HIGH, NH_LOW);
     CHECK((reg(GINTSTS) & ENUMDNE) && (reg(DSTS) & 6) == 6);
@@ -395,8 +392,9 @@ TEST(mistakes) {
     put(IN_(1, TSIZ), PACKETS(1) | 65);
     put(IN_(1, CTL), reg(IN_(1, CTL)) | EPENA | CNAK);
     expect_fault("65 bytes in 1 packets of at most 64");
+    put(IN_(1, TSIZ), PACKETS(1));
     put(FIFO(1), 1);
-    expect_fault("is written, but the endpoint is not enabled");
+    expect_fault("is written, but has got all bytes");
     reg(GRXSTSP);
     expect_fault("RXFLVL = 0");
     reg(FIFO(0));
@@ -418,7 +416,47 @@ TEST(mistakes) {
     expect_fault("isochronous");
 }
 
+/* What ST's library does on its way: it clears more sizes of FIFOs than there are, and says the speed last. */
+TEST(as_the_library_of_the_maker) {
+    configured();
+    /* The FIFO is filled before the endpoint is enabled. */
+    put(IN_(1, TSIZ), PACKETS(1) | 6);
+    put(FIFO(1), 0x64636261);
+    put(FIFO(1), 0x6665);
+    put(IN_(1, CTL), reg(IN_(1, CTL)) | EPENA | CNAK);
+    asks(0, 1);
+    CHECK(said.length == 6 && !memcmp(said.data, "abcdef", 6));
+    agrees();
+    CHECK(reg(IN_(1, INT)) & XFRC);
+    /* The endpoint 0 gets another size while it waits. */
+    put(OUT_(0, TSIZ), 3u << 29 | PACKETS(1) | 64);
+    put(OUT_(0, CTL), EPENA | CNAK);
+    put(OUT_(0, TSIZ), 0);
+    CHECK(gives(NH_USB_OUT, 0, 0, true, NULL, 0) == NH_USB_NAK);
+    put(OUT_(0, TSIZ), 3u << 29 | PACKETS(1) | 24);
+    CHECK(gives(NH_USB_OUT, 0, 0, true, NULL, 0) == NH_USB_ACK);
+    no_fault();
+
+    prepare();
+    put(0x110, 0);
+    put(0x13c, 0);
+    put(0x110, 1);
+    expect_fault("no such register at offset 0x110");
+    CHECK(reg(IN_(5, CTL)) == 0);
+    put(IN_(5, TSIZ), 0);
+    put(IN_(5, INT), 0xfb7f);
+    put(OUT_(4, CTL), 0);
+    put(OUT_(4, CTL), USBAEP);
+    expect_fault("no such register at offset 0xb80");
+    put(DCFG, 0);
+    put(GCCFG, WORKS | UNSENSED);
+    line(NH_HIGH, NH_LOW);
+    bus_reset();
+    expect_fault("DSPD in OTG_FS_DCFG");
+}
+
 int main(void) {
+    RUN(as_the_library_of_the_maker);
     RUN(states);
     RUN(control);
     RUN(sending);

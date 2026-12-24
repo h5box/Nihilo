@@ -9,6 +9,7 @@
 #define DWT_CYCCNT 0xe0001004u
 #define AIRCR 0xe000ed0cu
 #define DBGMCU 0xe0042000u
+#define FLASH 0x40023c00u
 enum { HSI, HSE, PLL };
 #define PLLON BIT(24)
 #define PLLRDY BIT(25)
@@ -226,6 +227,18 @@ TEST(resets) {
 }
 
 /* RM table 2 */
+/* RM 3.6.4: without the standard sequence nothing is written, and a flag says so. */
+TEST(stray_write) {
+    rig_start();
+    uint32_t was = get(0x08000010);
+    CHECK(get(FLASH + 0x10) == 0x80000000 && get(FLASH + 0xc) == 0);
+    set(0x08000010, ~was);
+    set(0x00000010, ~was);
+    CHECK(get(0x08000010) == was && get(FLASH + 0xc) == BIT(7));
+    set(FLASH + 0xc, BIT(7));
+    CHECK(get(FLASH + 0xc) == 0);
+}
+
 TEST(boot_pin) {
     rig_new();
     bench_wire(b, PIN_BOOT0, NH_HIGH);
@@ -248,6 +261,7 @@ int main(void) {
     RUN(interrupt);
     RUN(clock_error);
     RUN(resets);
+    RUN(stray_write);
     RUN(boot_pin);
     return verdict();
 }
