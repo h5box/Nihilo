@@ -60,6 +60,20 @@ DTR and RTS. A machine runs live with all its units; the terminal `term` of the 
 `build/live/hub/term`. Six units with motors are slower than the clock, and then it says so. One
 scenario, and one machine or device, at a time.
 
+## Limits of a chip with another ground
+
+The voltages at a chip whose ground pin is not on the ground of the device, such as the guard of a cell,
+are known from the highest and the lowest of both nets over the whole run, not from their difference at each moment.
+`sim` reports only what these prove (S003): as both begin at 0 V, 3.7 V below ground and 3.3 V above it
+count as 3.7 V, and not as the 7 V that the chip has.
+
+## Parts that break
+
+The runtime can switch a part off, let the program of a controller hang and let a controller stand still
+in the middle of a pulse, a bit of I2C or a character of a UART. Of a frame of CAN or USB and of a word of
+SPI that are one event in `sim`, no bit stays on the wire: the pins rest, except in SPI the chip select. A part
+that is off keeps its elements in the circuit, such as the regulator of a module.
+
 ## Machines
 
 Machines are read, checked, simulated and packed. `nihilo sim` runs the devices of a machine with their

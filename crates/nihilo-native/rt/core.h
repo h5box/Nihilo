@@ -31,6 +31,7 @@ typedef enum { NH_CLOSE, NH_STORY, NH_CIRCUIT, NH_SPIN, NH_TALK, NH_WAKE, NH_BOD
 /* A processor core. `awake`: it has something to execute and executes it. */
 typedef struct nh_core {
     bool awake, held, stack_told;
+    bool hung;  /* see nh_break() */
     bool wrote; /* its flash differs from the image */
     uint32_t sp_min;
     bool watched;  /* a watchdog of the chip has run */
@@ -75,9 +76,14 @@ typedef struct nh_device {
     int32_t trains;  /* pins with a pulse train */
 } nh_device;
 
+/* What is wrong with a part, see nh_break(). */
+typedef enum { NH_SOUND, NH_IS_OFF, NH_HANGS, NH_STANDS_STILL } nh_ailment;
+
 struct nh_part {
     int32_t index;
-    bool on;
+    bool on;                /* for its model */
+    bool fed;               /* for the circuit; the same as long as the part is sound */
+    uint8_t ails;           /* NH_IS_OFF or NH_STANDS_STILL; a core that hangs says so itself */
     bool missed;            /* it is off, and something was typed */
     bool rgb;               /* the display, once it was on */
     uint16_t width, height; /* 0: nothing is known about a picture */
@@ -151,6 +157,12 @@ typedef struct nh_talker {
     uint32_t samples;
     nh_time takes_from, takes_until;
 } nh_talker;
+
+/* What a model tells of itself, see nh_tell(). `told` is false until then. */
+typedef struct nh_telling {
+    bool told;
+    double now, low, high;
+} nh_telling;
 
 /* A net that somebody holds from outside. */
 typedef struct nh_touch {
@@ -241,7 +253,7 @@ static inline bool nh_of_pixels(const nh_check *k) {
 typedef struct nh_layout {
     size_t size, parts, knobs, buses, alarms, values, outs, circuit;
     size_t talkers, ways, chatty, touches, trains, shafts, turners, bodies;
-    size_t cores;
+    size_t cores, tellings;
     size_t *states; /* by part; that of a chip begins with an nh_cpu */
     size_t *cpus;   /* the same by core */
     size_t *pages;  /* of the flash, by core; see nh_flash.h */
@@ -301,6 +313,23 @@ bool nh_core_is_here(int core);
 void nh_type(nh_device *d, int part, const uint8_t *bytes, size_t count);
 void nh_turn(nh_device *d, int knob, double value);
 void nh_hold(nh_device *d, bool hold);
+
+/* From now on something is wrong with a part, or nothing any more.
+ *
+ * NH_IS_OFF        as without a supply, whatever its supply does and whatever comes in at its pins
+ * NH_HANGS         the program of a chip stands and no interrupt gets through; its timers and its watchdogs
+ *                  go on, and any reset ends it
+ * NH_STANDS_STILL  nothing goes on in a chip, no watchdog either, and each pin stays as it is, in the middle
+ *                  of a pulse and of a character too; until it has no supply
+ *
+ * Sound again, a program that hung goes on where it stood; what was off or stood still begins anew.
+ * False if there is nobody to whom that can happen: the text says why. */
+bool nh_break(nh_device *d, int part, nh_ailment how, const char **why);
+static inline nh_telling *nh_telling_at(const nh_device *d, int part) {
+    return (nh_telling *)((uint8_t *)(uintptr_t)d + nh_at.tellings) + part;
+}
+/* The least and the most that parts have told begins with what they told last. */
+void nh_reset_tellings(nh_device *d);
 
 /* SDA of an I2C target changes at t; NH_NEVER: not. */
 void nh_bus_alarm(nh_device *d, int port, nh_time t);
@@ -423,6 +452,8 @@ static inline void nh_saw_it(nh_device *d, nh_due due, nh_saw what, int part, in
 void nh_core_run(nh_device *d, int core, nh_time stop);
 /* Its chip has lost its supply or got it back: the core stands still. */
 void nh_core_power(nh_device *d, int core);
+/* A core that hung goes on. */
+void nh_core_goes_on(nh_device *d, int core);
 void nh_core_slept(nh_core *k);
 /* After a callback of any part: that of a chip may have put its core to
  * sleep. */
@@ -547,6 +578,8 @@ void nh_talk_param(nh_device *d, int param);
 void nh_talk_touch(nh_device *d, int net, const nh_injection *what);
 /* The pin is told something else. */
 void nh_train_ends(nh_device *d, int pin);
+/* Whether pulses or a character are under way at an output, and the level that it has at this moment. */
+bool nh_talk_level(nh_device *d, int pin, nh_out *now);
 
 /* ---------------------------------------------------------------- body.c */
 

@@ -4,7 +4,8 @@ use super::Heard;
 use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
-    Design, FirmwareUse, Frame, LogLine, NetStress, NodeReport, PartClass, PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse, Wave,
+    Design, FirmwareUse, Frame, LogLine, NetStress, NodeReport, PartClass, PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse,
+    Warmth, Wave,
 };
 use std::ops::Range;
 
@@ -66,6 +67,10 @@ impl Layout<'_> {
                 n.nets.push(stress);
             }
         }
+        n.pins.iter_mut().for_each(|s| self.above_own_ground(s, &n.nets));
+        while r.u32()? == 1 {
+            n.warmth.push(Warmth { part: r.u32()? as usize, now_c: r.f64()?, min_c: r.f64()?, max_c: r.f64()? });
+        }
         while r.u32()? == 1 {
             n.firmware.push(firmware(r, mean)?);
         }
@@ -77,6 +82,19 @@ impl Layout<'_> {
             n.waves.push(wave(r, step, seconds)?);
         }
         Some((n, seen(Reader(r.text()?))?))
+    }
+
+    /// Datasheets count from the ground of the part, which need not be that of the device: a chip that
+    /// guards a cell stands on the cell's minus. What both nets went through does not say what was
+    /// between them at one time, only what has been between them at least; no pin is blamed for more.
+    fn above_own_ground(&self, s: &mut PinStress, nets: &[NetStress]) {
+        let part = &self.d.parts[s.pin.part];
+        let grounds = self.d.def(s.pin.part).pins.iter().zip(&part.pins).filter(|(p, _)| p.kind == PinKind::Ground);
+        let own = grounds.filter_map(|(_, net)| *net).next().filter(|net| *net != self.d.ground);
+        if let Some(own) = own.and_then(|net| nets.get(net)) {
+            let (a, b) = (s.min_volts - own.min_volts, s.max_volts - own.max_volts);
+            (s.min_volts, s.max_volts) = (a.min(b), a.max(b));
+        }
     }
 
     /// See [`super::Heard`].

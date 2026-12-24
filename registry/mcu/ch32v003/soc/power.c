@@ -48,6 +48,7 @@ static void initial_values(chip *c) {
 }
 
 static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
+    nh_core_reset(p);
     memset((char *)c + offsetof(chip, due), 0, sizeof *c - offsetof(chip, due));
     c->replan = true;
     c->reset_wanted = 0;

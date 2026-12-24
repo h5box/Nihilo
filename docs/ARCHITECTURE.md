@@ -557,6 +557,10 @@ impl Session {                           // one process running an Image
     /// Keeps the core from starting, as on a chip nobody has programmed yet. When
     /// released it starts like after power-up.
     pub fn hold_core(&mut self, node: Option<usize>, hold: bool) -> Result<(), Diag>;
+    /// A part is off, or a controller hangs or stands still; `Broken::Sound` mends it.
+    pub fn break_part(&mut self, node: Option<usize>, part: PartId, how: Broken) -> Result<(), Diag>;
+    /// The temperature that a model has told last with `nh_tell()`.
+    pub fn told(&mut self, node: usize, part: PartId) -> Result<Option<f64>, Diag>;
 
     /// Everything, including what `report` and `finish` return, parameters,
     /// stimuli, injections, steps to come and open windows.

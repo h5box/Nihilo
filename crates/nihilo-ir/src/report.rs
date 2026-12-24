@@ -72,6 +72,9 @@ pub struct NodeReport {
     /// Per net, parallel to `Design::nets`.
     pub nets: Vec<NetStress>,
     pub frames: Vec<Frame>,
+    /// Of the parts whose models say how warm they are, in the order of the parts.
+    #[serde(default)]
+    pub warmth: Vec<Warmth>,
     /// One for each controller that has firmware, in the order of the parts.
     pub firmware: Vec<FirmwareUse>,
     pub waves: Vec<Wave>,
@@ -85,6 +88,16 @@ pub struct LogLine {
     pub text: String,
     /// Something the real part would not forgive.
     pub fault: bool,
+}
+
+/// Temperature that the model of a part has told, C.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Warmth {
+    pub part: PartId,
+    /// The last one.
+    pub now_c: f64,
+    pub min_c: f64,
+    pub max_c: f64,
 }
 
 /// Sum over every simulated power source.
@@ -125,6 +138,8 @@ pub struct PartStress {
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PinStress {
     pub pin: PinRef,
+    /// From the ground of the part, as its datasheet counts. If that is not the ground of the device,
+    /// this is what the extremes of both nets prove, and there may have been more between them.
     pub min_volts: f64,
     pub max_volts: f64,
     /// Largest excursion above the pin's own supply (negative: stayed below).

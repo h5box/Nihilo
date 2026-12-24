@@ -282,3 +282,50 @@ fn a_heater_without_a_watchdog() {
     // As long as nothing gets warm there is nothing to end.
     assert_eq!(found("", false), [""; 0]);
 }
+
+/// A chip on the minus of a cell: its limits count from its own ground.
+#[test]
+fn a_chip_with_a_ground_of_its_own() {
+    let source = "use comms/rs485, passive, world/bench-supply
+device Floats {
+    net TOP 3.3V
+    net CELLN
+    net GND ground
+    u: Sn65hvd75
+    u.VCC -- TOP
+    u.GND -- CELLN
+    u.RE -- CELLN
+    u.DE -- CELLN
+    u.D -- CELLN
+    TOP -- c: Cap(100nF) -- CELLN
+    harness {
+        cell: BenchSupply
+        cell.P -- GND
+        cell.N -- CELLN
+        s: BenchSupply
+        s.P -- TOP
+        s.N -- GND
+    }
+}
+scenario runs for 20ms { }
+";
+    let p = fake::project(source);
+    let mut d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let mut found = |cell: f64, top: f64| {
+        let set = |part: &str, value: f64| nihilo_ir::Step {
+            at: 0.0,
+            node: None,
+            action: nihilo_ir::Action::Set { part: d.part_by_path(part).unwrap(), stimulus: "volts".into(), value, over: 0.0 },
+        };
+        d.scenarios[0].steps = vec![set("cell", cell), set("s", top)];
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S003").map(|x| x.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found(3.3, 0.0), [""; 0]);
+    // Both begin at 0 V, and at first the protection of the chip lifts its ground by 0.7 V: of the 15.3 V
+    // that there are, the extremes of both nets prove 11.3 V.
+    let more = found(3.3, 12.0);
+    assert!(more.iter().any(|m| m.contains("u.VCC: voltage of 11.29V, the limit is 5V")), "{more:?}");
+}

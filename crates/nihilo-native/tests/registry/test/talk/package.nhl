@@ -245,6 +245,15 @@ part Pulser {
     behavior "talk.c" { symbol pulser }
 }
 
+part Mat {
+    class harness
+    brief "Says how warm it is"
+    param volts voltage 3.3V
+    stimulus warmth 25 -100..500 "C"
+    pin 1 GND ground
+    behavior "talk.c" { symbol mat }
+}
+
 part Follower {
     class harness
     brief "Hears of pulse trains"

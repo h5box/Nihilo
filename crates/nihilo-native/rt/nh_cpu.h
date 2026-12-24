@@ -240,6 +240,10 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait);
 #define NH_FILL_MAX 4096
 void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill);
 
+/* The chip resets itself or is reset by a pin or a watchdog: to be called whenever that happens, as a
+ * program that hung (`nihilo faults`) runs again after it. */
+void nh_core_reset(nh_part *p);
+
 /* Ends sleep. The core goes on at cpu->pc, `delay` after now or after the point
  * it has already reached, whichever is later: start-up, wake-up and interrupt
  * entry take time. After power-up the core stands still until the first call. */

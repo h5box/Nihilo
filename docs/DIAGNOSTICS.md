@@ -715,6 +715,9 @@ nothing), heat, or the temperature of the chip on the hottest day that `limits {
 allows. Heat and average current are those of the worst second, however long the scenario goes
 on. Each is reported once, for the run in which it was worst.
 
+Volts count from the ground pin of the part, as in its datasheet, also where that is not the
+ground of the device: a chip that guards a cell stands on the cell's minus.
+
 ### S004 - More supply current than allowed
 
 The average over a scenario, or over its worst second, exceeds `limits { supply-current .. }`.

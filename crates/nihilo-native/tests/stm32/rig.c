@@ -65,6 +65,9 @@ bool nh_core_ready(nh_part *p) {
     r.sent_back = r.behind;
     return !r.behind;
 }
+void nh_core_reset(nh_part *p) {
+    (void)p; /* nothing hangs here */
+}
 void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
     (void)p;
     CHECK(period_fs > 0 && !r.behind && wait <= NH_WAIT_MAX);

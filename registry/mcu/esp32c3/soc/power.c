@@ -105,6 +105,7 @@ static void rtc_reset(chip *c) {
 }
 
 static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
+    nh_core_reset(p);
     c->reset_wanted = 0;
     if (cause == RESET_MWDT0_CPU || cause == RESET_MWDT1_CPU || cause == RESET_RWDT_CPU || cause == RESET_SOFTWARE_CPU)
         refuse(p, "a reset of the core alone");
