@@ -129,6 +129,12 @@ fn campaign() {
                 println!("     {} from {:.2?} to {:.2?}: {:?}", d.nets[u.net].name, u.from, u.to, u.obstacle);
             }
             found.iter().take(4).for_each(|f| println!("     {f}"));
+            // What the product itself says, but for letters: they come after the router.
+            let mut told = std::collections::BTreeMap::<String, (usize, String)>::new();
+            for f in drc(&d, &l).0.into_iter().filter(|f| !["F002", "F021"].contains(&&f.code[..])) {
+                told.entry(f.code).or_insert((0, f.message)).0 += 1;
+            }
+            told.iter().for_each(|(code, (n, first))| println!("     {code} x{n}: {first}"));
         }
     };
     let next = std::sync::atomic::AtomicUsize::new(0);

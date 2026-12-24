@@ -35,9 +35,10 @@ way there:
   see "Cost" in docs/FAB.md.
 - Chips with a fine pitch. Boards of 130 to 400 pads around one such chip, places from our own
   placer, four layers, three boards each. With tracks and gaps of 0.15 mm and vias of 0.45 mm all came
-  out complete with QFN-32, QFN-56 (0.4 mm) and LQFP-100; so did QFN-56 and LQFP-100 with the rules that the
-  hint of F002 names, which cost no more. With the usual rules LQFP-100 was complete, and QFN-56
-  lacked 2 to 10 connections: a track there just fits between two pins. On two layers it is worse.
+  out complete with QFN-32, QFN-56 (0.4 mm) and LQFP-100. With the rules that the hint of F002 names,
+  which cost no more, all came out complete with QFN-56, LQFP-64 and LQFP-100, and the rule check
+  found nothing on the last eight that were tried. With the usual rules LQFP-100 was complete, and
+  QFN-56 lacked 2 to 10 connections: a track there just fits between two pins. On two layers it is worse.
   `crates/nihilo-fab/tests/dense.rs` makes them.
 
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
