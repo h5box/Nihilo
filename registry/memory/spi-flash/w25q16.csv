@@ -1,0 +1,3 @@
+# W25Q16JV, Revision H: typical and longest times; limits of the quiet currents, typical ones of the others
+family,program,program_max,sector,sector_max,block32,block32_max,block64,block64_max,chip,chip_max,status,status_max,quiet,asleep,reading,writing,maker,mpn,lcsc,usd,datasheet,as_of
+nor,0.4ms,3ms,45ms,400ms,120ms,1.6s,150ms,2s,5s,25s,10ms,15ms,50uA,15uA,4mA,20mA,Winbond,W25Q16JVSSIQ,C131025,5:1.2983 50:1.144 150:0.9979 500:0.8896 2000:0.7649 4000:0.7419,https://datasheet.lcsc.com/datasheet/pdf/abc83bb7f5b7f022c50f4fddf07136a0.pdf,2026-12-24

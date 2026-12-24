@@ -1,0 +1,16 @@
+# HT75xx-1, Rev. 2.81, 2025-12-03 (Chinese)
+# The order number names no package: theta-JA is that of SOT89 (SOT23-5 would be 500 C/W).
+# Output current: 100 mA is the headline; the tables guarantee min 70 mA (typ 100) for HT7533-1 and min 100 mA (typ 150) for HT7550-1.
+part,what,pin,low,high,page
+Ht7533,absolute,VIN,-0.3V,33V,4
+Ht7533,operating,VIN,,30V,7
+Ht7533,amps,,,100mA,3
+Ht7533,theta-ja,,,200C/W,5
+Ht7533,junction,,,150C,4
+Ht7533,ambient,,-40C,85C,4
+Ht7550,absolute,VIN,-0.3V,33V,4
+Ht7550,operating,VIN,,30V,10
+Ht7550,amps,,,100mA,3
+Ht7550,theta-ja,,,200C/W,5
+Ht7550,junction,,,150C,4
+Ht7550,ambient,,-40C,85C,4

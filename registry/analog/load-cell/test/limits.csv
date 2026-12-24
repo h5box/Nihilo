@@ -1,0 +1,38 @@
+# Read from the datasheets by a second reader who did not see the package.
+#
+# Nau7802: NAU7802, Revision 1.7, January 2012 (Nuvoton)
+# Cs1237: CS1237, Rev 1.1, 2014-10-17 (Chipsea)
+#
+# What the words in brackets below mean:
+# end: one end alone is a fixed voltage, the other follows another pin or is not given
+# ground: between the ground pins of the part
+# two: the document has two ranges for this supply, and the package spans both
+part,what,pin,low,high,page
+Nau7802,absolute,DVDD,-0.3V,6.0V,7
+Nau7802,absolute,AVDD/LDO,-0.3V,6.0V,7
+# not in the package (ground): Nau7802,absolute,AVSS,-0.3V,0.3V,7
+Nau7802,absolute,VIN1N,-0.3V,,7
+Nau7802,absolute,VIN1P,-0.3V,,7
+Nau7802,absolute,VIN2N,-0.3V,,7
+Nau7802,absolute,VIN2P,-0.3V,,7
+Nau7802,absolute,SCLK,-0.3V,,7
+Nau7802,absolute,SDIO,-0.3V,,7
+# Nau7802: analog inputs high AVDD + 0.3 V (to AVSS), digital inputs high DVDD + 0.3 V (to DVSS); AVDD must not exceed DVDD.
+Nau7802,operating,DVDD,2.7V,5.5V,7
+# not in the package (end): Nau7802,operating,AVDD/LDO,2.7V,,7
+# Nau7802: operating AVDD up to DVDD.
+Nau7802,ambient,,-40C,85C,7
+Nau7802,esd-hbm,,,4kV,11
+Cs1237,absolute,VDD,-0.3V,6V,7
+Cs1237,absolute,SCLK,-0.3V,,7
+Cs1237,absolute,DRDY/DOUT,-0.3V,,7
+# Cs1237: digital pins high DVDD + 0.3 V; the document says DVDD although the pin is VDD.
+# not in the package (two): Cs1237,operating,VDD,4.5V,5.5V,8
+# not in the package (two): Cs1237,operating,VDD,3V,3.6V,8
+# Cs1237: two supply ranges, one table for 5 V and one for 3.3 V.
+# not in the package (end): Cs1237,operating,REFIN,1.5V,,8
+# Cs1237: operating REFIN up to VDD + 0.1 V.
+Cs1237,max,VDD,,10mA,7
+# Cs1237: 10 mA constant, 100 mA momentary supply current, both absolute maximum.
+Cs1237,junction,,,150C,7
+Cs1237,ambient,,-40C,85C,7

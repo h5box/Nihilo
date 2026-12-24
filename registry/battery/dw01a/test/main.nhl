@@ -1,0 +1,93 @@
+// The circuit of its datasheet: the transistors between the cell's minus, GND, and the terminal MINUS.
+use passive
+use battery/dw01a
+use battery/fs8205a
+use bench/cell
+use bench/charger
+use world/bench-load
+
+device TestDw01a {
+    net BAT 3.7V
+    net VCC 3.7V
+    net VM
+    net OD
+    net OC
+    net MINUS
+    net GND ground
+    d: Dw01a
+    k: Fs8205a
+    BAT -- r1: Res(100) -- VCC -- d.VCC
+    VCC -- c1: Cap(100nF) -- GND
+    d.GND -- GND
+    d.VM -- VM -- r2: Res(1k) -- MINUS
+    d.OD -- OD -- k.G1
+    d.OC -- OC -- k.G2
+    k.S1 -- GND
+    k.S2 -- MINUS
+    harness {
+        cell: BenchCell
+        cell.P -- BAT
+        cell.N -- GND
+        load: BenchLoad
+        load.P -- BAT
+        load.N -- MINUS
+        charger: BenchCharger
+        charger.P -- BAT
+        charger.N -- MINUS
+    }
+}
+
+// 3 A through twice some 21 mohm are 0.13 V, 4.5 A are 0.2 V: 7 ms later the transistor opens, until the
+// load has gone.
+scenario overload for 400ms {
+    at 100ms set load.amps 3A
+    expect volts VM 0.115V..0.145V from 110ms to 190ms
+    expect volts OD 3V.. from 1ms to 190ms
+    at 200ms set load.amps 4.5A
+    expect volts OD 3V.. from 1ms to 206ms
+    expect volts OD ..0.1V from 209ms to 299ms
+    at 300ms set load.amps 0A
+    expect volts OD 3.5V.. from 305ms
+    expect volts MINUS -10mV..10mV from 305ms
+}
+
+// 3.7 V over 0.24 ohm: 15 A make 0.65 V at the transistors, still not the 1.36 V of a short circuit.
+// So this one, too, takes 7 ms.
+scenario shorted for 300ms {
+    at 100ms set load.shorted 1
+    at 200ms set load.shorted 0
+    expect volts OD 1V.. from 1ms to 106ms
+    expect volts OD ..0.1V from 108ms to 199ms
+    expect volts OD 3.5V.. from 205ms
+}
+
+// The charger fills it until the chip has had enough, 0.11 s after 4.3 V, and it may still be used:
+// through the body diode of the other transistor.
+scenario full for 900ms {
+    set charger.plugged 1
+    set charger.volts 4.9V
+    set cell.volts 4.0V
+    expect volts OC 3.9V.. from 1ms to 190ms
+    at 200ms set cell.volts 4.25V
+    expect volts OC 3.9V.. from 200ms to 300ms
+    expect volts OC ..0V from 320ms to 490ms
+    at 500ms set charger.plugged 0
+    at 500ms set load.amps 1A
+    expect volts MINUS 0.4V..0.9V from 510ms to 590ms
+    at 600ms set cell.volts 4.15V
+    expect volts OC 3.9V.. from 610ms
+    expect volts MINUS 0V..0.1V from 610ms
+}
+
+scenario empty for 800ms {
+    set load.amps 0.5A
+    at 100ms set cell.volts 2.5V
+    expect volts OD 2.3V.. from 1ms to 150ms
+    expect volts OD ..0.1V from 160ms to 290ms
+    // Without the load the cell recovers a little, which is not enough.
+    at 300ms set load.amps 0A
+    expect volts OD ..0.1V from 300ms to 390ms
+    at 400ms set charger.plugged 1
+    at 500ms set cell.volts 3.0V
+    expect volts OD 2.9V.. from 510ms
+}

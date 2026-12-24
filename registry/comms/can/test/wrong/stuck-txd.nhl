@@ -1,0 +1,83 @@
+// S002
+// A program hangs with TXD low. That blocks the bus, but only for the time-out of 1 ms.
+use passive
+use comms/can
+use world/bench-supply
+use world/can-node
+
+device StuckTxd {
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    net BUSH
+    net BUSL
+    net HELD
+    net TXY
+    net RXY
+    BUSH -- end3: Res(120) -- BUSL
+    BUSH -- end4: Res(120) -- BUSL
+    x: Tja1051t3
+    x.VCC -- V5
+    x.VIO -- V3V3
+    x.GND -- GND
+    x.S -- GND
+    x.TXD -- HELD
+    x.RXD -- xr: TestPoint
+    x.CANH -- BUSH
+    x.CANL -- BUSL
+    y: Tcan3414
+    y.VCC -- V3V3
+    y.GND -- GND
+    y.STB -- GND
+    y.SHDN -- GND
+    y.TXD -- TXY
+    y.RXD -- RXY
+    y.CANH -- BUSH
+    y.CANL -- BUSL
+    z: Tcan332
+    z.VCC -- V3V3
+    z.GND -- GND
+    net TXZ
+    net RXZ
+    z.TXD -- TXZ
+    z.RXD -- RXZ
+    z.CANH -- BUSH
+    z.CANL -- BUSL
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s3: BenchSupply
+        s3.P -- V3V3
+        s3.N -- GND
+        held: BenchSupply
+        held.P -- HELD
+        held.N -- GND
+        ny: CanController(1MHz)
+        ny.GND -- GND
+        ny.TX -- TXY
+        ny.RX -- RXY
+        nz: CanController(1MHz)
+        nz.GND -- GND
+        nz.TX -- TXZ
+        nz.RX -- RXZ
+    }
+}
+
+scenario stuck for 6ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set held.volts 3.3V }
+    at 1ms set held.volts 0V
+    at 1.5ms send ny "123#01\n"
+    at 3ms send ny "123#02\n"
+    at 5ms set held.volts 3.3V
+    // 2.5 V behind 12.5 k, 1.9 V behind 14.4 k and 1.85 V behind 18.4 k make 2.12 V.
+    expect volts BUSH 2.05V..2.15V from 0.5ms to 1ms
+    expect volts BUSL 2.05V..2.15V from 0.5ms to 1ms
+    // Table 7: 3.5 V and 1.5 V are typical at 60 ohm.
+    expect volts BUSH 3.4V..3.6V from 1.1ms to 1.9ms
+    expect volts BUSL 1.4V..1.6V from 1.1ms to 1.9ms
+    expect volts BUSH 2.05V..2.15V from 2.2ms
+    expect nz never "123#01"
+    expect nz "123#02" by 3.2ms
+}

@@ -1,0 +1,38 @@
+// S002
+// An address pin is high, and the board knows only the address with all three low.
+use passive
+use mcu/ch32v003
+use memory/i2c-memory
+use world/bench-supply
+use world/terminal
+
+device I2cMemoryTest {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    store: M24c64
+    store.VCC -- V3V3
+    store.VSS -- GND
+    store.E0 -- GND
+    store.E1 -- V3V3
+    store.E2 -- GND
+    net LOCK
+    store.WC -- LOCK
+    mcu.out(lock) -- LOCK
+    mcu.i2c(bus) -- store.i2c
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario asked for 100ms {
+    at 0s set supply.volts 3.3V
+}

@@ -1,0 +1,149 @@
+# TJA1051, NXP, Rev. 8, 12 July 2016. No ambient temperature is given, only Tvj -40 C to 150 C.
+part,what,pin,low,high,page
+Tja1051t3,absolute,VCC,-0.3V,7V,7
+Tja1051t3,absolute,VIO,-0.3V,7V,7
+Tja1051t3,absolute,TXD,-0.3V,7V,7
+Tja1051t3,absolute,RXD,-0.3V,7V,7
+Tja1051t3,absolute,S,-0.3V,7V,7
+Tja1051t3,absolute,CANH,-58V,58V,7
+Tja1051t3,absolute,CANL,-58V,58V,7
+Tja1051t3,operating,VCC,4.5V,5.5V,8
+Tja1051t3,operating,VIO,2.8V,5.5V,8
+# no recommended current; IOL at VRXD = 0.4 V, guaranteed 2 mA, VCC 4.5 V to 5.5 V, page 8; IOH at VIO - 0.4 V only 1 mA
+Tja1051t3,max,RXD,,2mA,8
+Tja1051t3,junction,,,150C,7
+Tja1051t3,theta-ja,,,155C/W,7
+# pins other than CANH and CANL; those 8 kV
+Tja1051t3,esd-hbm,,,4kV,7
+# TJA1042, NXP, Rev. 10, 24 November 2017. No ambient temperature is given, only Tvj -40 C to 150 C.
+Tja1042t3,absolute,VCC,-0.3V,7V,8
+Tja1042t3,absolute,VIO,-0.3V,7V,8
+Tja1042t3,absolute,TXD,-0.3V,7V,8
+Tja1042t3,absolute,RXD,-0.3V,7V,8
+Tja1042t3,absolute,STB,-0.3V,7V,8
+Tja1042t3,absolute,CANH,-58V,58V,8
+Tja1042t3,absolute,CANL,-58V,58V,8
+Tja1042t3,operating,VCC,4.5V,5.5V,9
+Tja1042t3,operating,VIO,2.8V,5.5V,9
+# no recommended current; IOL at VRXD = 0.4 V, guaranteed 2 mA, VCC 4.5 V to 5.5 V, page 9; IOH at VIO - 0.4 V only 1 mA
+Tja1042t3,max,RXD,,2mA,9
+Tja1042t3,junction,,,150C,8
+Tja1042t3,theta-ja,,,145C/W,8
+# pins other than CANH and CANL; those 8 kV
+Tja1042t3,esd-hbm,,,4kV,8
+# TJA1050, Philips Semiconductors, 22 October 2003. No ambient temperature is given, only Tvj -40 C to 150 C.
+Tja1050,absolute,VCC,-0.3V,6V,5
+Tja1050,absolute,TXD,-0.3V,,5
+Tja1050,over-supply,TXD,,0.3V,5
+Tja1050,absolute,RXD,-0.3V,,5
+Tja1050,over-supply,RXD,,0.3V,5
+Tja1050,absolute,S,-0.3V,,5
+Tja1050,over-supply,S,,0.3V,5
+Tja1050,absolute,Vref,-0.3V,,5
+Tja1050,over-supply,Vref,,0.3V,5
+# for 0 < VCC < 5.25 V
+Tja1050,absolute,CANH,-27V,40V,5
+Tja1050,absolute,CANL,-27V,40V,5
+# head of the characteristics table
+Tja1050,operating,VCC,4.75V,5.25V,6
+# no recommended current; IOL at VRXD = 0.45 V and IOH at 0.7 VCC, both guaranteed 2 mA, VCC 4.75 V to 5.25 V, page 6
+Tja1050,max,RXD,,2mA,6
+Tja1050,junction,,,150C,5
+Tja1050,theta-ja,,,145C/W,5
+Tja1050,esd-hbm,,,4kV,5
+# TCAN1042-Q1 family, SLLSES9C, March 2019
+Tcan1042v,absolute,VCC,-0.3V,7V,5
+Tcan1042v,absolute,VIO,-0.3V,7V,5
+# "7 and VI <= VIO + 0.3": the lower of both
+Tcan1042v,absolute,TXD,-0.3V,,5
+Tcan1042v,over-supply,TXD,,0.3V,5
+Tcan1042v,absolute,RXD,-0.3V,,5
+Tcan1042v,over-supply,RXD,,0.3V,5
+Tcan1042v,absolute,STB,-0.3V,,5
+Tcan1042v,over-supply,STB,,0.3V,5
+# devices without the "H" suffix
+Tcan1042v,absolute,CANH,-58V,58V,5
+Tcan1042v,absolute,CANL,-58V,58V,5
+Tcan1042v,operating,VCC,4.5V,5.5V,7
+Tcan1042v,operating,VIO,3V,5.5V,7
+# recommended IOH(RXD) and IOL(RXD), page 7; absolute maximum 8 mA (page 5)
+Tcan1042v,max,RXD,,2mA,7
+Tcan1042v,junction,,,150C,5
+# temperature grade 1 of the features; the electrical characteristics (page 8) name TA = -55 C to 125 C
+Tcan1042v,ambient,,-40C,125C,1
+Tcan1042v,theta-ja,,,105.8C/W,7
+# all terminals; CANH and CANL against GND 16 kV
+Tcan1042v,esd-hbm,,,6kV,5
+# TCAN1044-Q1/TCAN1044V-Q1, ZHCSIP6B (English SLLSF17), October 2021
+Tcan1044v,absolute,VCC,-0.3V,6V,4
+Tcan1044v,absolute,VIO,-0.3V,6V,4
+Tcan1044v,absolute,TXD,-0.3V,6V,4
+Tcan1044v,absolute,RXD,-0.3V,6V,4
+Tcan1044v,absolute,STB,-0.3V,6V,4
+Tcan1044v,absolute,CANH,-58V,58V,4
+Tcan1044v,absolute,CANL,-58V,58V,4
+Tcan1044v,operating,VCC,4.5V,5.5V,4
+Tcan1044v,operating,VIO,1.7V,5.5V,4
+# recommended IOH(RXD) and IOL(RXD), page 4; absolute maximum 8 mA
+Tcan1044v,max,RXD,,2mA,4
+Tcan1044v,junction,,,150C,4
+Tcan1044v,ambient,,-40C,125C,4
+Tcan1044v,theta-ja,,,128.1C/W,5
+# all pins; CANH and CANL 10 kV
+Tcan1044v,esd-hbm,,,3kV,4
+# TCAN3413/TCAN3414, SLLSFS8A, November 2023. The document gives no ambient temperature, only TJ.
+Tcan3414,absolute,VCC,-0.3V,6V,4
+Tcan3414,absolute,TXD,-0.3V,6V,4
+Tcan3414,absolute,RXD,-0.3V,6V,4
+Tcan3414,absolute,STB,-0.3V,6V,4
+Tcan3414,absolute,SHDN,-0.3V,6V,4
+Tcan3414,absolute,CANH,-58V,58V,4
+Tcan3414,absolute,CANL,-58V,58V,4
+Tcan3414,operating,VCC,3V,3.6V,4
+# recommended IOH(RXD) and IOL(RXD), page 4; absolute maximum 8 mA
+Tcan3414,max,RXD,,2mA,4
+# recommended; absolute maximum 165 C
+Tcan3414,junction,,,150C,4
+Tcan3414,theta-ja,,,114.4C/W,4
+# all pins; CANH and CANL against GND 10 kV
+Tcan3414,esd-hbm,,,4kV,4
+# TCAN33x, SLLSEQ7F, May 2025
+Tcan332,absolute,VCC,-0.3V,5V,5
+Tcan332,absolute,TXD,-0.3V,5V,5
+Tcan332,absolute,RXD,-0.3V,5V,5
+Tcan332,absolute,CANH,-14V,14V,5
+Tcan332,absolute,CANL,-14V,14V,5
+Tcan332,operating,VCC,3V,3.6V,5
+# recommended IOH(LOGIC) and IOL(LOGIC), page 5; absolute maximum 8 mA
+Tcan332,max,RXD,,2mA,5
+Tcan332,junction,,,150C,5
+Tcan332,ambient,,-40C,125C,5
+Tcan332,theta-ja,,,114.4C/W,6
+# all pins except CANH and CANL; those 25 kV
+Tcan332,esd-hbm,,,4kV,5
+# SN65HVD230/231/232, SLOS346O, April 2018. No junction limit (only thermal shutdown at 165 C); no absolute rating for RS and Vref (recommended RS: 0 V to VCC).
+Sn65hvd230,absolute,VCC,-0.3V,6V,5
+Sn65hvd230,absolute,D,-0.5V,,5
+Sn65hvd230,over-supply,D,,0.5V,5
+Sn65hvd230,absolute,R,-0.5V,,5
+Sn65hvd230,over-supply,R,,0.5V,5
+Sn65hvd230,absolute,CANH,-4V,16V,5
+Sn65hvd230,absolute,CANL,-4V,16V,5
+Sn65hvd230,operating,VCC,3V,3.6V,6
+# recommended IOH and IOL, receiver, page 6; absolute maximum 11 mA (page 5)
+Sn65hvd230,max,R,,8mA,6
+# recommended IOH, driver, page 6
+Sn65hvd230,max,CANH,,40mA,6
+# recommended IOL, driver, page 6
+Sn65hvd230,max,CANL,,48mA,6
+Sn65hvd230,ambient,,-40C,85C,6
+# column SN65HVD230; the other two of the family have 101.5
+Sn65hvd230,theta-ja,,,76.8C/W,6
+# all pins; CANH, CANL and GND 16 kV
+Sn65hvd230,esd-hbm,,,4kV,6
+# what the document does not say
+Tcan3414,ambient,,,,-
+Tja1042t3,ambient,,,,-
+Tja1050,ambient,,,,-
+Tja1051t3,ambient,,,,-
+Sn65hvd230,junction,,,,-

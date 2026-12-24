@@ -1,0 +1,50 @@
+package "1.0.0"
+brief "Linear charger for one lithium cell, 4.2 V, up to 1 A set by a resistor"
+use passive
+use model/charger
+
+// Top Power TP4056 REV_2.4, pages 2 to 14. Typical values. 1100 V over the resistor at PROG is the
+// current; a cell below 2.9 V gets 13 % of it, and at 13 % the charge ends. The voltage falls by
+// 24 mohm with the current, from the graph on page 6. It holds its die below some 145 C by giving
+// less; 85 C/W is what that page takes for a graph, the maker names no other number.
+// Below 5 % of VCC, an estimate, TEMP counts as grounded. The levels of CE are those of TTL, which is
+// all the text says of them.
+// Without a cell it charges the capacitor at BAT and stops, again and again.
+part Tp4056 {
+    class other
+    brief "TP4056-42-ESOP8, 4.2 V, 1 A, ESOP-8"
+    pin 1 TEMP analog absolute -0.3V..10V required
+    pin 2 PROG analog required
+    pin 3 GND ground
+    pin 9 EP ground
+    pin 4 VCC power-in operating 4V..8V absolute -0.3V..8V
+    pin 5 BAT power-out operating 0V..4.242V
+    pin 6 STDBY open-drain supply VCC drive 60ohm absolute -0.3V..10V
+    pin 7 CHRG open-drain supply VCC drive 60ohm absolute -0.3V..10V
+    pin 8 CE input vih 2V vil 0.8V absolute -0.3V..10V required
+    need decoupling VCC 10uF within 10mm
+    need decoupling BAT 10uF within 10mm
+    model {
+        supply run enable GND volts 0V ohms 1kohm
+        ldo pass VCC BAT GND enable volts 4.2V dropout_ohms 650mohm limit 0.1A iq 0A en_volts 1V out_ohms 24mohm line 0
+        supply prog PROG GND volts 0V ohms 1kohm
+        load leak BAT GND amps 2.5uA volts_min 0.5V
+    }
+    behavior "tp4056.c" { symbol tp4056; supply VCC on 3.7V off 3.5V }
+    rating { amps 1A; theta-ja 85C/W; junction -40C..145C; ambient -40C..85C }
+    source {
+        maker "Top Power ASIC"; mpn "TP4056-42-ESOP8"; lcsc "C16581"
+        cpl 270deg
+        price 0.1848USD from 5; price 0.1459USD from 50; price 0.127USD from 150
+        price 0.11USD from 500; price 0.0901USD from 2500; price 0.0873USD from 4000
+        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C16581.pdf"
+    }
+    // Eight leads 1.27 mm apart, 5.8 to 6.2 mm from tip to tip; IPC-7351, nominal. The metal below is
+    // 3.30 by 2.41 mm.
+    footprint "ESOP-8" {
+        dual 8 pitch 1.27mm span 5.35mm pad 1.6mm x 0.57mm rect
+        pad 9 rect 2.4mm x 3.3mm at 0mm 0mm
+        pin1 -2.6mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.6mm color "#202020"
+}

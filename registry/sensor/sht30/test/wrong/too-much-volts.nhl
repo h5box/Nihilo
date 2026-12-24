@@ -1,0 +1,24 @@
+// C004 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// The sensor bears 6 V, and gets a tenth more.
+use sensor/sht30
+use world/bench-supply
+
+device Wrong {
+    net VIN 6.6V
+    net GND ground
+    t: Sht30
+    t.VDD -- VIN
+    t.VSS -- GND
+    t.R -- GND
+    t.EP -- GND
+    t.ADDR -- GND
+    t.SDA -- VIN
+    t.SCL -- VIN
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

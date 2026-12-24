@@ -1,0 +1,87 @@
+// Two 74HC595 in a chain drive the inputs of two 74HC165 in a chain: what goes out comes back.
+use passive
+use mcu/ch32v003
+use logic/shift-register
+use world/bench-supply
+use world/terminal
+
+device ShiftRegisterTest {
+    net VCC 3.3V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- VCC
+    mcu.VSS -- GND
+
+    near: ShiftOut595
+    far: ShiftOut595
+    first: ShiftIn165
+    second: ShiftIn165
+    near.VCC -- VCC
+    near.GND -- GND
+    far.VCC -- VCC
+    far.GND -- GND
+    first.VCC -- VCC
+    first.GND -- GND
+    second.VCC -- VCC
+    second.GND -- GND
+
+    // OE stays high until the firmware has written something.
+    mcu.out(quiet) -- near.OE -- far.OE -- roe: Res(10k) -- VCC
+    mcu.out(ds) -- near.DS
+    mcu.out(shcp) -- near.SHCP -- far.SHCP
+    mcu.out(stcp) -- near.STCP -- far.STCP
+    near.Q7S -- far.DS
+    near.MR -- VCC
+    far.MR -- VCC
+
+    mcu.out(load) -- first.PL -- second.PL
+    mcu.out(clock) -- first.CP -- second.CP
+    mcu.in(data) -- first.Q7
+    first.DS -- second.Q7
+    second.DS -- GND
+    first.CE -- GND
+    second.CE -- GND
+
+    // Resistors say what the inputs see while the outputs are off.
+    near.Q0 -- first.D0 -- rn0: Res(100k) -- GND
+    far.Q0 -- second.D0 -- rf0: Res(100k) -- VCC
+    near.Q1 -- first.D1 -- rn1: Res(100k) -- GND
+    far.Q1 -- second.D1 -- rf1: Res(100k) -- VCC
+    near.Q2 -- first.D2 -- rn2: Res(100k) -- GND
+    far.Q2 -- second.D2 -- rf2: Res(100k) -- VCC
+    near.Q3 -- first.D3 -- rn3: Res(100k) -- GND
+    far.Q3 -- second.D3 -- rf3: Res(100k) -- VCC
+    near.Q4 -- first.D4 -- rn4: Res(100k) -- GND
+    far.Q4 -- second.D4 -- rf4: Res(100k) -- VCC
+    near.Q5 -- first.D5 -- rn5: Res(100k) -- GND
+    far.Q5 -- second.D5 -- rf5: Res(100k) -- VCC
+    near.Q6 -- first.D6 -- rn6: Res(100k) -- GND
+    far.Q6 -- second.D6 -- rf6: Res(100k) -- VCC
+    near.Q7 -- first.D7 -- rn7: Res(100k) -- GND
+    far.Q7 -- second.D7 -- rf7: Res(100k) -- VCC
+    mcu.uart(serial).tx -- link: TestPoint
+
+    harness {
+        supply: BenchSupply
+        supply.P -- VCC
+        supply.N -- GND
+        term: Terminal(115200baud, volts: 3.3V)
+        term.GND -- GND
+        term.RX -- link
+    }
+}
+
+scenario there-and-back for 60ms {
+    at 0s set supply.volts 3.3V
+    expect term "off 00 FF" by 20ms
+    expect term "wrote 01 80 read 01 80" by 30ms
+    expect term "wrote 35 C6 read 35 C6" by 40ms
+    expect term "all right" by 60ms
+}
+
+// The same at the lowest supply of the controller, where the chips are slower.
+scenario at-2V7 for 60ms {
+    at 0s set supply.volts 2.8V
+    expect term "all right" by 60ms
+}

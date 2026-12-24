@@ -1,0 +1,106 @@
+// C004
+// The supply bears 7 V at most, and this one gives 7.7 V.
+use passive
+use mcu/ch32v003
+use analog/serial-adc
+use world/bench-supply
+use world/terminal
+
+// The pins that the model uses; the part itself lives in a package of its own.
+part LoadCellConverter {
+    class other
+    brief "HX711 without regulator and crystal"
+    pin 1 DVDD power-in operating 2.6V..5.5V
+    pin 2 AVDD power-in operating 2.6V..5.5V
+    pin 3 GND ground
+    pin 4 INNA analog
+    pin 5 INPA analog
+    pin 6 INNB analog
+    pin 7 INPB analog
+    pin 8 PD_SCK input supply DVDD required
+    pin 9 DOUT output supply DVDD drive 100ohm
+    pin 10 RATE input supply DVDD required
+    stimulus offset 0V -0.2mV..0.2mV "error at the input"
+    behavior "analog/serial-adc/bridge_adc.c" { symbol bridge_adc; supply DVDD on 2.5V off 2.3V }
+    driver "analog/serial-adc/bridge_adc_drv.c" "analog/serial-adc/bridge_adc_drv.h"
+    source { maker "Avia"; mpn "HX711"; by-hand; price 0.5USD; as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/none.pdf" }
+    footprint "SOIC-10" { dual 10 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm }
+    body 3.9mm x 6.4mm x 1.75mm
+}
+
+device SerialAdcTest {
+    net VCC 5V
+    net GND ground
+    net REF
+
+    mcu: Ch32v003
+    mcu.VDD -- VCC
+    mcu.VSS -- GND
+    adc: Mcp3008
+    adc.VDD -- VCC
+    adc.VREF -- VCC
+    adc.DGND -- GND
+    adc.AGND -- GND
+    mcu.out(adc_cs) -- adc.CS
+    mcu.out(adc_clk) -- adc.CLK
+    mcu.out(adc_din) -- adc.DIN
+    mcu.in(adc_dout) -- adc.DOUT
+
+    VCC -- ra: Res(10k) -- adc.CH1 -- rb: Res(2.2k) -- GND
+    adc.CH3 -- GND
+    adc.CH4 -- GND
+    adc.CH5 -- GND
+    adc.CH6 -- GND
+    adc.CH7 -- VCC
+
+    // One of four equal resistors has 1 M beside it.
+    cell: LoadCellConverter
+    cell.DVDD -- VCC
+    cell.AVDD -- VCC
+    cell.GND -- GND
+    cell.RATE -- VCC
+    VCC -- r1: Res(1k) -- cell.INPA -- r2: Res(1k) -- GND
+    VCC -- r3: Res(1k) -- cell.INNA -- r4: Res(1k) -- GND
+    cell.INNA -- r5: Res(1M) -- GND
+    cell.INPB -- cell.INPA
+    cell.INNB -- cell.INNA
+    mcu.out(cell_sck) -- cell.PD_SCK
+    mcu.in(cell_dout) -- cell.DOUT
+    mcu.uart(serial).tx -- link: TestPoint
+
+    // The one that gets too much.
+    net VIN 7.7V
+    u: Mcp3008
+    u.DGND -- GND
+    u.CS -- GND
+    u.DIN -- GND
+    u.CLK -- GND
+    u.AGND -- GND
+    u.VREF -- VCC
+    u.VDD -- VIN
+
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+        supply: BenchSupply
+        supply.P -- VCC
+        supply.N -- GND
+        a: BenchSupply
+        a.P -- adc.CH0
+        a.N -- GND
+        b: BenchSupply
+        b.P -- adc.CH2
+        b.N -- GND
+        term: Terminal(115200baud, volts: 5V)
+        term.GND -- GND
+        term.RX -- link
+    }
+}
+
+scenario on for 5ms {
+    at 0s set supply.volts 5V
+    at 0s set a.volts 1V
+    at 0s set b.volts 1V
+    at 0s set s.volts 7.7V
+}

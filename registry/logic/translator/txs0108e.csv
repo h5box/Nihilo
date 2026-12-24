@@ -1,0 +1,3 @@
+# SCES642L, tables 5.5 and 5.13: limits, delay from 3.3 V to 5 V
+family,delay,off,quiet,maker,mpn,lcsc,usd,datasheet,as_of
+txs,3.8ns,400ns,6uA,Texas Instruments,TXS0108EPWR,C17206,1:0.3749 10:0.2861 30:0.2434 100:0.2056 500:0.1941 1000:0.1875,https://www.ti.com/lit/ds/symlink/txs0108e.pdf,2026-12-24

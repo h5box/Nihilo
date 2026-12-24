@@ -1,0 +1,161 @@
+// The power stages of `packages/rig`, one with a DRV8301: TI SLOS719F, 6.5, 7.3 and 7.6; the other with a
+// DRV8302: ZHCS138C, 6.5 and 7.3.
+use passive
+use rig
+use world/bench-supply
+
+device Drv8301Stage {
+    net VBUS 24V
+    net V24 24V
+    net V3V3 3.3V
+    net GND ground
+    net FAULT
+    net WARN
+    net FAULT2
+    net WARN2
+    stage: Stage
+    stage.vbus -- VBUS
+    stage.v3v3 -- V3V3
+    stage.gnd -- GND
+    stage.fault -- FAULT
+    stage.warn -- WARN
+    pins: StageByPins
+    pins.vbus -- V24
+    pins.v3v3 -- V3V3
+    pins.gnd -- GND
+    pins.fault -- FAULT2
+    pins.warn -- WARN2
+    harness {
+        logic: BenchSupply
+        logic.P -- V3V3
+        logic.N -- GND
+    }
+    board { size 150mm x 80mm; test-points none }
+}
+
+// 10 % between two phases make 2.4 V across two coils of 0.5 ohm and two shunts, at most 2.4 A, less what
+// the transistors and the dead time take.
+scenario runs for 11ms {
+    set logic.volts 3.3V
+    set stage.bench.volts 24V
+    set stage.cmd.enable 1
+    at 6ms set stage.cmd.run 1
+    at 6ms set stage.cmd.duty-a 55%
+    at 6ms set stage.cmd.duty-b 45%
+    set pins.bench.volts 24V
+    set pins.cmd.enable 1
+    at 6ms set pins.cmd.run 1
+    at 6ms set pins.cmd.duty-a 55%
+    at 6ms set pins.cmd.duty-b 45%
+    expect volts FAULT 0V..0.1V from 100us to 4.9ms       // 5 ms until it is ready
+    expect volts FAULT 3.2V..3.4V from 5.1ms
+    expect volts WARN 3.2V..3.4V from 5.1ms
+    expect volts stage.u.GVDD 9.5V..11.5V from 5ms to 6ms
+    expect volts stage.u.GVDD 9V..11.5V from 6ms
+    expect volts stage.u.AVDD 6V..7V from 5ms
+    expect volts stage.u.DVDD 3V..3.6V from 5ms
+    expect frequency stage.u.SH_A 19.9kHz..20.1kHz from 7ms
+    expect current stage.motor 1.5A..2.4A from 9.5ms
+    expect current pins.motor 1.5A..2.4A from 9.5ms
+    expect volts FAULT2 3.2V..3.4V from 5.1ms
+}
+
+// A high side that stays on for long is fed by the pump. SO falls when current flows down through the shunt: 12 V
+// drive 14.9 A through the supply (50 mohm), one coil (0.5 ohm) and two others with their shunts side by side
+// (0.25 ohm). 7.45 A in each make 37 mV: 0.372 V at a gain of 10, 0.745 V at 20 and 1.49 V at 40.
+scenario holds-and-measures for 12ms {
+    set logic.volts 3.3V
+    set stage.bench.volts 12V
+    set stage.cmd.enable 1
+    // First all low sides: they charge the bootstrap capacitors.
+    set stage.cmd.duty-a 0%
+    set stage.cmd.duty-b 0%
+    set stage.cmd.duty-c 0%
+    at 5.9ms set stage.cmd.run 1
+    at 6ms set stage.cmd.duty-a 100%
+    set pins.bench.volts 12V
+    set pins.cmd.enable 1
+    set pins.cmd.duty-a 0%
+    set pins.cmd.duty-b 0%
+    set pins.cmd.duty-c 0%
+    at 5.9ms set pins.cmd.run 1
+    at 6ms set pins.cmd.duty-a 100%
+    at 10ms set stage.spi.word 6148      // writes a gain of 20 into register 3
+    at 10.1ms set stage.spi.word 38912   // reads it
+    at 10.2ms set stage.spi.word 36864   // reads register 2
+    at 10.3ms set stage.spi.word 32768   // reads register 0
+    expect volts stage.u.SO2 1.64V..1.66V from 5.5ms to 5.9ms
+    expect volts stage.u.SO2 1.26V..1.29V from 9ms to 9.9ms
+    expect volts stage.u.SO2 0.89V..0.92V from 10.5ms
+    expect volts pins.u.SO2 0.29V..0.33V from 9ms
+    expect volts stage.u.SO1 1.64V..1.66V from 5.5ms to 5.9ms
+    expect volts stage.u.SO1 1.64V..1.66V from 6.1ms
+    expect volts stage.u.GH_A 20V..23.5V from 9ms            // 12 V and what the pump gives
+    expect stage.spi "0000 0000 1804 1000 " by 11ms
+}
+
+// The motor's wire touches the supply. By default a transistor with too much current is off until its next pulse,
+// nOCTW tells it and nFAULT does not; the DRV8302 stops that phase, with M_OC high, until a short pulse at EN_GATE.
+scenario short-to-supply for 16ms {
+    set logic.volts 3.3V
+    set stage.bench.volts 24V
+    set stage.cmd.enable 1
+    set stage.spi.whole 1
+    at 6ms set stage.cmd.run 1
+    at 7ms set stage.source.closed 1
+    at 7.5ms set stage.source.closed 0
+    at 10ms set stage.spi.word 32768
+    at 10.1ms set stage.spi.word 32769
+    at 10.2ms set stage.spi.word 32770
+    set pins.bench.volts 24V
+    set pins.cmd.enable 1
+    at 6ms set pins.cmd.run 1
+    at 7ms set pins.source.closed 1
+    at 7.5ms set pins.source.closed 0
+    at 12ms set pins.cmd.enable 0
+    at 12.005ms set pins.cmd.enable 1
+    expect volts WARN 0V..0.1V from 7.1ms to 7.5ms
+    expect volts FAULT 3.2V..3.4V from 5.1ms
+    expect volts WARN 3.2V..3.4V from 9.2ms
+    expect frequency stage.u.SH_A 19.9kHz..20.1kHz from 10ms
+    expect stage.spi "0000 0010 0000 " by 10.5ms                  // low A, and gone once it was read
+    expect volts FAULT2 0V..0.1V from 7.1ms to 12ms
+    expect volts FAULT2 3.2V..3.4V from 12.1ms
+    expect frequency pins.u.SH_A 19.9kHz..20.1kHz from 13ms
+}
+
+// Off below 5.9 V, on again above 6 V, with its registers as after a start.
+scenario supply-fails for 10ms {
+    set logic.volts 3.3V
+    set stage.bench.volts 12V
+    set stage.cmd.enable 1
+    at 5.5ms set stage.spi.word 6148
+    at 6ms set stage.bench.volts 5.7V over 100us
+    at 8ms set stage.bench.volts 12V over 100us
+    at 9ms set stage.spi.word 38912
+    at 9.1ms set stage.spi.word 32768
+    expect volts FAULT 3.2V..3.4V from 5.1ms to 6ms
+    expect volts FAULT 0V..0.1V from 6.2ms to 8ms
+    expect volts FAULT 3.2V..3.4V from 8.5ms
+    expect stage.spi "1800 " by 9.5ms
+}
+
+scenario sleeps for 8ms {
+    set logic.volts 3.3V
+    set stage.bench.volts 24V
+    set stage.cmd.enable 1
+    at 6ms set stage.cmd.enable 0
+    expect current stage.u 4mA..7mA from 5.5ms to 6ms
+    expect current stage.u ..60uA from 7.5ms
+}
+
+// All inputs are low. With six of them that is every transistor off, with three it is every low side on.
+scenario three-inputs for 8ms {
+    set logic.volts 3.3V
+    set stage.bench.volts 24V
+    set stage.cmd.enable 1
+    at 6ms set stage.spi.word 4104       // PWM_MODE in register 2
+    expect volts stage.u.GL_A -0.1V..0.1V from 5.2ms to 6ms
+    expect volts stage.u.GL_A 9.5V..11.5V from 6.5ms
+    expect volts stage.u.GL_C 9.5V..11.5V from 6.5ms
+}
