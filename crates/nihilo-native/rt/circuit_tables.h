@@ -837,6 +837,11 @@ typedef struct nh_pair_def {
     int idle[2];        /* the meters NH_IDLE of the two, or -1 */
 } nh_pair_def;
 
+/* Two transistors one above the other between a supply and ground, whoever drives them. */
+typedef struct nh_stack_def {
+    int fet[2]; /* elements of one cluster, the upper one first */
+} nh_stack_def;
+
 /* What is measured in a cluster. The meters of a cluster stand in this order; the
  * first eight kinds are added up over time. */
 typedef enum {
@@ -890,6 +895,7 @@ typedef struct nh_cluster_def {
     int modal;           /* its number among those of this kind */
     int terms;           /* and the first entry for its meters, see terms_of() */
     double still;        /* V, NH_STILL or less where a pin tells smaller voltages apart */
+    int stacks, stack_count;
 } nh_cluster_def;
 
 /* Something that switches when a voltage crosses a level: an input cell, the
@@ -967,10 +973,11 @@ typedef struct nh_tap_def {
 
 typedef struct nh_circuit_def {
     int positions, clusters, elements, cards, stores, meters, gauges, ties, watches, pins, loads, nets, parts, taps;
-    int params, regulators, legs, pairs, motors, batteries, modals, terms;
+    int params, regulators, legs, pairs, stacks, motors, batteries, modals, terms;
     const nh_cluster_def *cluster;
     const nh_element_def *element;
     const nh_pair_def *pair;
+    const nh_stack_def *stack;
     const nh_meter_def *meter;
     const nh_gauge_def *gauge;
     const nh_tie_def *tie;

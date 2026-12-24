@@ -130,6 +130,10 @@ typedef struct nh_pin_stats {
 
 typedef struct nh_part_stats {
     double coulombs, peak_amps, peak_volts, joules, peak_watts;
+    /* Of an upper transistor that conducted together with the lower one below it, from a supply to
+     * ground: how often, the part of the lower one, the longest time in seconds, what flowed
+     * through both on the average of that time, and the heat of all of them. */
+    double together, together_with, together_seconds, together_amps, together_joules;
 } nh_part_stats;
 
 typedef struct nh_supply_stats {

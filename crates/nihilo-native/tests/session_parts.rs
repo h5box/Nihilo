@@ -329,3 +329,58 @@ scenario runs for 20ms { }
     let more = found(3.3, 12.0);
     assert!(more.iter().any(|m| m.contains("u.VCC: voltage of 12V") && m.contains("the limit is 5V")), "{more:?}");
 }
+
+/// A leg between 3.3 V and ground whose program lets both transistors overlap by some instructions, or
+/// keeps a pause.
+#[test]
+fn a_leg_that_conducts_as_a_whole() {
+    let source = "use mcu/ch32v003, passive, transistor/ao3400a, transistor/ao3401a, world/bench-supply
+device Leg {
+    net V 3.3V
+    net MID
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V
+    mcu.VSS -- GND
+    mcu.out(high) -- upper.G
+    mcu.out(low) -- lower.G
+    upper: Ao3401a
+    upper.S -- V
+    upper.D -- MID
+    lower: Ao3400a
+    lower.S -- GND
+    lower.D -- MID
+    MID -- load: Res(100ohm) -- GND
+    V -- c1: Cap(22uF) -- GND
+    V -- c2: Cap(22uF) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }
+}
+scenario runs for 20ms { at 0ms set s.volts 3.3V }
+";
+    let found = |up: &str, down: &str| {
+        let mut p = fake::project(source);
+        p.manifest.device.firmware = vec!["main.c".into()];
+        let main = format!(
+            "#include \"board.h\"\n#include \"hal.h\"\nint main(void) {{\nhal_init();\nhal_pin_write(BOARD_HIGH, 1);\n\
+             hal_pin_mode(BOARD_HIGH, HAL_OUT);\nhal_pin_mode(BOARD_LOW, HAL_OUT);\nfor (;;) {{\n\
+             {up}\nhal_delay_us(20);\n{down}\nhal_delay_us(20);\n}}\n}}\n"
+        );
+        p.overlay.insert("main.c".into(), main);
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S026").map(|x| x.message).collect::<Vec<_>>()
+    };
+    let [high, low] = ["HIGH", "LOW"].map(|pin| move |on: u8| format!("hal_pin_write(BOARD_{pin}, {on});"));
+    // The upper one conducts while its gate is low.
+    let pause = "hal_delay_us(2);";
+    assert_eq!(found(&(low(0) + pause + &high(0)), &(high(1) + pause + &low(1))), [""; 0]);
+    let both = found(&(high(0) + &low(0)), &(low(1) + &high(1)));
+    assert!(both.len() == 1 && both[0].starts_with("upper and lower conducted together "), "{both:?}");
+    println!("{}", both[0]);
+}

@@ -2,7 +2,7 @@
 
 mod fake;
 
-use nihilo_ir::{Design, Fidelity, NetStress, PartStress, PinStress, SimReport, SupplyUse};
+use nihilo_ir::{Design, Fidelity, NetStress, PartStress, PinStress, SimReport, SupplyUse, Together};
 use nihilo_native::build::{Pieces, assemble};
 use nihilo_native::{Image, RunOptions, Session, SessionOptions, run_scenario};
 
@@ -93,6 +93,7 @@ fn every_number_in_its_place() {
             peak_volts: at(3),
             avg_watts: at(4) / 0.5,
             peak_watts: at(5),
+            together: Some(Together { times: at(6) as u64, with: i, seconds: at(8), amps: at(9), watts: at(10) / 0.5 }),
             ..PartStress::default()
         };
         assert_eq!(*part, expected);

@@ -103,6 +103,8 @@
 /* A regulator that fills its capacitor stops when it is full, and the current of a whole board
  * ends at once: what is late by a tenth of a microsecond after two hundred is off by 50 mV. */
 #define EXACT_SUPPLY_SHARE 0.03
+/* Less than this through two transistors one above the other is nobody's concern, A. */
+#define CROSSES 10e-3
 /* What a step without a solution is off, as such a share. */
 #define UNSOLVED 1e30
 /* What the parts of the work take, in the unit of nh_circuit_work(): a net planned in closed
@@ -642,12 +644,21 @@ static int queue_length(void) {
     X(regulator_state, regulator, nh_design.regulators)                                                                \
     X(leg_state, leg, nh_design.legs)                                                                                  \
     X(nh_half, pair, nh_design.pairs) /* hertz 0: its gates say what conducts */                                       \
+    X(stack_state, stack, nh_design.stacks)                                                                            \
     X(battery_state, battery, nh_design.batteries)                                                                     \
     X(motor_state, motor, nh_design.motors)                                                                            \
     X(injection_state, injection, nh_design.nets)                                                                      \
     X(param_state, param, nh_design.params)                                                                            \
     X(int, switched, nh_design.parts)                                                                                  \
     X(queued, queue, queue_length())
+
+/* What went through two transistors one above the other, since the last reset. */
+typedef struct stack_state {
+    double amps;     /* at the last point */
+    nh_time lone;    /* until then no more than CROSSES went through both */
+    double coulombs; /* since then */
+    double count, longest, amps_then, joules;
+} stack_state;
 
 /* By how much a step may miss its forecast: V, and a share of where it ends. */
 typedef struct tolerance {
@@ -5648,6 +5659,45 @@ static inline void shift(int n, double *restrict x2, double *restrict x1, double
     }
 }
 
+/* From drain to source, or from source to drain where holes flow, without the diode beside the channel. */
+static double channel_amps(const nh_circuit *c, int fet, const double *at) {
+    const nh_element_def *e = &nh_design.element[fet];
+    double sign = e->kind == NH_NMOS ? 1 : -1, source = at[e->at[2]];
+    double vgs = sign * (at[e->at[1]] - source), vds = sign * (at[e->at[0]] - source);
+    int side = 0;
+    nh_plane p = nh_channel((const nh_fet *)(card_of(c) + e->card), vgs, vds, &side);
+    return p.g1 * vgs + p.g2 * vds + p.k;
+}
+
+/* Whether transistors one above the other conduct at the end of the step at the same time. What the
+ * lower one takes out of a coil or gives to it goes through one of them only. */
+static void watch_stacks(nh_circuit *c, int k, nh_time from, nh_time to) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    const double *y = y_of(c);
+    for (int i = d->stacks; i < d->stacks + d->stack_count; i++) {
+        const int *fet = nh_design.stack[i].fet;
+        const nh_element_def *high = &nh_design.element[fet[0]], *low = &nh_design.element[fet[1]];
+        stack_state *s = &stack_of(c)[i];
+        double amps = larger(smaller(channel_amps(c, fet[0], y), channel_amps(c, fet[1], y)), 0);
+        double top = y[high->at[high->kind == NH_NMOS ? 0 : 2]], bottom = y[low->at[low->kind == NH_NMOS ? 2 : 0]];
+        if (s->amps <= CROSSES) {
+            s->lone = from;
+            s->coulombs = 0;
+        }
+        if (amps > CROSSES || s->amps > CROSSES) {
+            s->count += s->amps <= CROSSES || s->count == 0;
+            double charge = (s->amps + amps) / 2 * seconds(from, to), lasts = seconds(s->lone, to);
+            s->coulombs += charge;
+            s->joules += charge * larger(top - bottom, 0);
+            if (lasts > s->longest) {
+                s->longest = lasts;
+                s->amps_then = s->coulombs / lasts;
+            }
+        }
+        s->amps = amps;
+    }
+}
+
 /* The end of the step solved ahead becomes the last point. */
 static void accept(nh_circuit *c, int k) {
     const nh_cluster_def *d = &nh_design.cluster[k];
@@ -5656,6 +5706,7 @@ static void accept(nh_circuit *c, int k) {
     c->work += (uint64_t)(STEP_WORK + d->meter_count);
     count_steps(c, k, s->end);
     keep_readings(c, k);
+    watch_stacks(c, k, s->at, s->end);
     s->slip = 0;
     const double *x = x_of(c), *y = y_of(c);
     s->still = true;
@@ -8172,6 +8223,8 @@ static void start_measuring(nh_circuit *c, nh_time t) {
         n->highest_low = -ALWAYS;
         n->edge = 0;
     }
+    for (int i = 0; i < nh_design.stacks; i++)
+        stack_of(c)[i] = (stack_state){.amps = stack_of(c)[i].amps, .lone = t};
     for (int i = 0; i < nh_design.pins; i++) {
         pin_state *p = &pin_of(c)[i];
         p->over = -ALWAYS;
@@ -8264,6 +8317,18 @@ void nh_circuit_stats(const nh_circuit *live, nh_time t, nh_net_stats *nets, nh_
                                    .peak_volts = nh_design.part[i].volts < 0 ? 0 : peak_of(c)[nh_design.part[i].volts],
                                    .joules = total(c, 2 * i + 1, false),
                                    .peak_watts = gauge_peak(c, 2 * i + 1)};
+    for (int i = 0; parts && i < nh_design.stacks; i++) {
+        const stack_state *s = &stack_of(c)[i];
+        const int *fet = nh_design.stack[i].fet;
+        nh_part_stats *p = &parts[nh_design.element[fet[0]].part];
+        if (s->joules <= p->together_joules)
+            continue;
+        p->together = s->count;
+        p->together_with = nh_design.element[fet[1]].part;
+        p->together_seconds = s->longest;
+        p->together_amps = s->amps_then;
+        p->together_joules = s->joules;
+    }
     if (supply) {
         *supply = (nh_supply_stats){.coulombs = total(c, supply_gauge(), false),
                                     .peak_amps = gauge_peak(c, supply_gauge()),

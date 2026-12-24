@@ -30,6 +30,9 @@ pub struct Plan<'d> {
     pub ties: Vec<Tie>,
     pub loads: Vec<Load>,
     pub pairs: Vec<Pair>,
+    /// Transistors one above the other between a supply and ground, by number, the upper one first,
+    /// in the order of the clusters.
+    pub stacks: Vec<[usize; 2]>,
     pub meters: Vec<Meter>,
     /// Supply nodes that others draw from.
     pub taps: Vec<NodeId>,
@@ -287,6 +290,7 @@ impl<'d> Plan<'d> {
             ties: Vec::new(),
             loads: Vec::new(),
             pairs: Vec::new(),
+            stacks: Vec::new(),
             meters: Vec::new(),
             taps: Vec::new(),
             home: Vec::new(),
@@ -448,6 +452,34 @@ impl<'d> Plan<'d> {
     }
 
     /// What lies between the lower transistor and ground: nothing, one resistor, or something else.
+    fn find_stacks(&self) -> Vec<[usize; 2]> {
+        use ElementKind::*;
+        /// A resistor up to here only measures what flows, ohm.
+        const MEASURES: f64 = 1.0;
+        let behind = |n: NodeId, fits: &dyn Fn(NodeId) -> bool| {
+            let shunts = self.elements.iter().filter(|e| e.kind == Resistor && self.definition(e).params["ohms"] <= MEASURES);
+            fits(n) || shunts.into_iter().any(|e| e.nodes.contains(&n) && e.nodes.iter().any(|o| fits(*o)))
+        };
+        let fed = |n: NodeId| self.design.nets.get(n).is_some_and(|n| n.kind == NetKind::Power);
+        // Terminals on the side of the supply and on that of ground.
+        let ends = |i: usize| match self.elements[i].kind {
+            Nmos => Some((self.elements[i].nodes[0], self.elements[i].nodes[2])),
+            Pmos => Some((self.elements[i].nodes[2], self.elements[i].nodes[0])),
+            _ => None,
+        };
+        let all: Vec<(usize, (NodeId, NodeId))> = (0..self.elements.len()).filter_map(|i| Some((i, ends(i)?))).collect();
+        let mut out = Vec::new();
+        for (upper, (top, middle)) in &all {
+            if fed(*middle) || *middle == self.ground || !behind(*top, &fed) {
+                continue;
+            }
+            let below = all.iter().filter(|(_, (from, to))| from == middle && to != top && behind(*to, &|n| n == self.ground));
+            out.extend(below.map(|(lower, _)| [*upper, *lower]));
+        }
+        out.sort();
+        out
+    }
+
     fn shunt_of(&self, source: NodeId) -> Option<Option<usize>> {
         if source == self.ground {
             return Some(None);
@@ -680,6 +712,7 @@ impl<'d> Plan<'d> {
             }
         }
         self.sort_elements();
+        self.stacks = self.find_stacks();
         self.find_ties();
         self.order_nodes();
         self.find_watches();
@@ -1214,7 +1247,7 @@ fn net_names(d: &Design, numbers: &Numbers) -> Vec<String> {
     names
 }
 
-fn range_of<T>(sorted: &[T], mine: impl Fn(&T) -> bool) -> std::ops::Range<usize> {
+pub fn range_of<T>(sorted: &[T], mine: impl Fn(&T) -> bool) -> std::ops::Range<usize> {
     let start = sorted.iter().position(&mine).unwrap_or(0);
     start..start + sorted[start..].iter().take_while(|x| mine(x)).count()
 }

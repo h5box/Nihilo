@@ -25,6 +25,7 @@ pub fn source(plan: &Plan) -> String {
     let mut t = Tables { plan, out, first: First::of(plan) };
     t.elements();
     t.pairs();
+    t.stacks();
     t.meters();
     t.gauges();
     t.ties();
@@ -245,6 +246,11 @@ impl Tables<'_, '_> {
         });
         let rows: Vec<String> = rows.collect();
         self.table("nh_pair_def", "pairs", &rows);
+    }
+
+    fn stacks(&mut self) {
+        let rows: Vec<String> = self.plan.stacks.iter().map(|s| format!("{{{{{}}}}}", join(s))).collect();
+        self.table("nh_stack_def", "stacks", &rows);
     }
 
     fn meters(&mut self) {
@@ -525,9 +531,10 @@ impl Tables<'_, '_> {
             let (first, first_shared) = (pins.len(), shared.len());
             pins.extend(c.pins.iter().map(|i| *i as i64));
             shared.extend(c.meters.clone().filter(|m| self.is_shared(p.meters[*m].kind)).map(|m| m as i64));
+            let stacks = super::plan::range_of(&p.stacks, |s| p.elements[s[0]].cluster == Some(k));
             let count = |fits: fn(MeterKind) -> bool| p.meters[c.meters.clone()].iter().filter(|m| fits(m.kind)).count();
             rows.push(format!(
-                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}, {:?}}}",
+                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}, {:?}, {}, {}}}",
                 solvers[k],
                 strides[k],
                 c.at,
@@ -554,7 +561,9 @@ impl Tables<'_, '_> {
                 c.pins.iter().filter(|i| p.pins[**i].guard != Guard::None).count(),
                 c.simple,
                 c.states,
-                c.still
+                c.still,
+                stacks.start,
+                stacks.len()
             ));
             modal += (c.states > 0) as usize;
             terms += c.terms();
@@ -587,6 +596,7 @@ impl Tables<'_, '_> {
             ("regulators", self.first.regulators),
             ("legs", self.first.legs),
             ("pairs", p.pairs.len()),
+            ("stacks", p.stacks.len()),
             ("motors", self.first.motors),
             ("batteries", self.first.batteries),
             ("modals", p.clusters.iter().filter(|c| c.states > 0).count()),
@@ -596,6 +606,7 @@ impl Tables<'_, '_> {
             ("cluster", "clusters"),
             ("element", "elements"),
             ("pair", "pairs"),
+            ("stack", "stacks"),
             ("meter", "meters"),
             ("gauge", "gauges"),
             ("tie", "ties"),

@@ -5,7 +5,7 @@ use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
     BITES_TOLD, Design, FirmwareUse, Frame, LogLine, NetStress, NodeReport, PartClass, PartStress, PinKind, PinRef, PinStress, Pulses,
-    SupplyUse, Warmth, Wave,
+    SupplyUse, Together, Warmth, Wave,
 };
 use std::ops::Range;
 
@@ -162,7 +162,10 @@ impl Layout<'_> {
 
 fn part(r: &mut Reader, mean: impl Fn(f64) -> f64) -> Option<PartStress> {
     let (coulombs, peak_amps, peak_volts, joules, peak_watts) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?, r.f64()?);
-    Some(PartStress { avg_amps: mean(coulombs), peak_amps, peak_volts, avg_watts: mean(joules), peak_watts, ..PartStress::default() })
+    let (times, with, seconds, amps, heat) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?, r.f64()?);
+    let together = (times > 0.0).then(|| Together { with: with as usize, times: times as u64, seconds, amps, watts: mean(heat) });
+    let (avg_amps, avg_watts) = (mean(coulombs), mean(joules));
+    Some(PartStress { avg_amps, peak_amps, peak_volts, avg_watts, peak_watts, together, ..PartStress::default() })
 }
 
 fn pin_stress(r: &mut Reader, pin: PinRef) -> Option<PinStress> {

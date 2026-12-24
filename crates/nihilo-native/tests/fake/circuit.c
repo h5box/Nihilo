@@ -749,8 +749,16 @@ static void put_labels(nh_net_stats *nets, nh_pin_stats *pins, nh_part_stats *pa
     *supply = (nh_supply_stats){.coulombs = 1, .peak_amps = 2, .joules = 3, .peak_at = 4};
     for (int i = 0; i < fake_part_count; i++) {
         double n = 100 * i;
-        parts[i] = (nh_part_stats){
-            .coulombs = n + 1, .peak_amps = n + 2, .peak_volts = n + 3, .joules = n + 4, .peak_watts = n + 5};
+        parts[i] = (nh_part_stats){.coulombs = n + 1,
+                                   .peak_amps = n + 2,
+                                   .peak_volts = n + 3,
+                                   .joules = n + 4,
+                                   .peak_watts = n + 5,
+                                   .together = n + 6,
+                                   .together_with = i,
+                                   .together_seconds = n + 8,
+                                   .together_amps = n + 9,
+                                   .together_joules = n + 10};
     }
     for (int i = 0; i < fake_pin_count; i++) {
         double n = 100 * i;
