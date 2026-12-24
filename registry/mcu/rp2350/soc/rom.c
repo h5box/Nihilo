@@ -34,18 +34,31 @@ static uint32_t state_reset(nh_part *p, chip *c) {
     return CALL_CYCLES;
 }
 
-/* Of what it can tell the model knows for which cores the chip has started, and how: normally, from the slot
- * 0 of its flash, for want of a table of partitions. The word with the diagnosis stays 0. The names are those of
- * the ROM's source, and so are the errors. */
-enum { CPU_INFO = 4, BOOT_INFO = 0x40, ALL_INFO = 0x5f, BAD_ALIGNMENT = -11, BUFFER_TOO_SMALL = -13 };
+/* Of what it can tell the model knows the package and the number of the chip, for which cores the chip has started, and
+ * how: normally, from the slot 0 of its flash, for want of a table of partitions. The word with the diagnosis stays 0.
+ * The names are those of the ROM's source, and so are the errors. */
+enum {
+    CHIP_INFO = 1,
+    CPU_INFO = 4,
+    BOOT_INFO = 0x40,
+    KNOWN_INFO = 0x45,
+    ALL_INFO = 0x5f,
+    BAD_ALIGNMENT = -11,
+    BUFFER_TOO_SMALL = -13
+};
 enum { NOT_PERMITTED = -4, INVALID_ARG = -5, INVALID_ADDRESS = -10, LOCK_REQUIRED = -19 };
 #define SLOT_0 0xfeu
 static uint32_t get_sys_info(nh_part *p, chip *c) {
-    uint32_t *r = c->core.cpu.x, to = r[0], room = r[1], flags = r[2] & ALL_INFO, out[8] = {flags}, n = 1;
-    if (flags & ~(uint32_t)(CPU_INFO | BOOT_INFO))
-        refuse(p, "what get_sys_info() of the ROM tells about the single chip and its OTP memory");
-    flags &= CPU_INFO | BOOT_INFO;
+    uint32_t *r = c->core.cpu.x, to = r[0], room = r[1], flags = r[2] & ALL_INFO, out[9] = {flags}, n = 1;
+    if (flags & ~(uint32_t)KNOWN_INFO)
+        refuse(p, "what get_sys_info() of the ROM tells about its OTP memory and its random number");
+    flags &= KNOWN_INFO;
     out[0] = flags;
+    if (flags & CHIP_INFO) { /* QFN60; and a number that the factory draws by lot, here any that differs in a chain */
+        out[n++] = 1;
+        out[n++] = 0x5eed0000u + (uint32_t)nh_node(p);
+        out[n++] = 0x4e49484cu;
+    }
     if (flags & CPU_INFO)
         out[n++] = 0;
     if (flags & BOOT_INFO) {

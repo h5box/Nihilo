@@ -11,6 +11,10 @@ part Rp2354a {
     // The crystal at XIN and XOUT, which the source connects itself with its two capacitors. It has to be
     // there: the oscillator inside is anywhere from half to twice its frequency.
     param crystal frequency 12MHz
+    // What a computer knows the device by, with `usbfs`. These numbers are for trials only
+    // (https://pid.codes/1209/0001): who sells a device needs their own.
+    param usb-vendor number 4617
+    param usb-product number 1
 
     // Tables 1680, 1683 and 1684. The output resistance is what the greatest loss at 12 mA comes to: 0.5 V. 5 V are
     // only allowed while the chip has its supply: without one a pin stands 3.63 V.
@@ -101,9 +105,9 @@ part Rp2354a {
         map UART1 { tx GPIO4 GPIO8 GPIO20 GPIO24 GPIO6 GPIO10 GPIO22 GPIO26; rx GPIO5 GPIO9 GPIO21 GPIO25 GPIO7 GPIO11 GPIO23 GPIO27 }
     }
     // Function 1
-    function spi sck mosi miso {
-        map SPI0 { sck GPIO18 GPIO22 GPIO2 GPIO6; mosi GPIO19 GPIO23 GPIO3 GPIO7; miso GPIO16 GPIO20 GPIO0 GPIO4 }
-        map SPI1 { sck GPIO10 GPIO14 GPIO26; mosi GPIO11 GPIO15 GPIO27; miso GPIO8 GPIO12 GPIO24 GPIO28 }
+    function spi sck mosi miso cs {
+        map SPI0 { sck GPIO18 GPIO22 GPIO2 GPIO6; mosi GPIO19 GPIO23 GPIO3 GPIO7; miso GPIO16 GPIO20 GPIO0 GPIO4; cs any }
+        map SPI1 { sck GPIO10 GPIO14 GPIO26; mosi GPIO11 GPIO15 GPIO27; miso GPIO8 GPIO12 GPIO24 GPIO28; cs any }
     }
     // Function 3. The driver works the pins itself and leaves the units alone, see fw/hal_i2c.c.
     function i2c sda scl {
@@ -128,6 +132,9 @@ part Rp2354a {
         map PWM6 channel 2 { out GPIO13 GPIO29 }
         map PWM7 channel 1 { out GPIO14 }
         map PWM7 channel 2 { out GPIO15 }
+    }
+    function usbfs dp dm {
+        map USB { dp USB_DP; dm USB_DM }
     }
     function adc in {
         map GPIO26 ADC channel 0
@@ -173,6 +180,12 @@ part Rp2354a {
         resistor run_up IOVDD_1 RUN ohms 50k
         resistor swclk_up IOVDD_1 SWCLK ohms 50k
         resistor swdio_up IOVDD_1 SWDIO ohms 50k
+        // The resistors of USB, which its unit switches: the values that SIE_CTRL names, which lie within table 1684.
+        // Those that pull down have no number there; USB 2.0, 7.1.5, asks for 14.25 to 24.8 kohm.
+        switch usb-pull USB_OTP_VDD USB_DP ron 1.2kohm roff 10M
+        switch usb-weak-pull USB_OTP_VDD USB_DP ron 2.3kohm roff 10M
+        switch usb-dp-down USB_DP GND ron 15kohm roff 10M closed 1
+        switch usb-dm-down USB_DM GND ron 15kohm roff 10M closed 1
     }
 
     stimulus clock-error 0% -0.1%..0.1% bench -0.005%..0.005% "deviation of the crystal"
@@ -186,7 +199,7 @@ part Rp2354a {
         window 2048KiB at 0x14000000 of 0x10000000
         cache 16KiB line 8 ways 2
         rewritable 32KiB
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_spi.c" "fw/hal_i2c.c" "fw/hal_store.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_spi.c" "fw/hal_i2c.c" "fw/hal_store.c" "fw/hal_usb.c"
         linker-script "fw/rp2354a.ld"
         include "fw"
         cflags "-Os"

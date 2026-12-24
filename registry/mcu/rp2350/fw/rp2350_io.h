@@ -45,6 +45,10 @@ static inline uint32_t io_rom(const char *code, uint32_t a, uint32_t b, uint32_t
     function *f = (function *)find((uint32_t)code[0] | (uint32_t)code[1] << 8, FOR_ARM_SECURE);
     return f(a, b, c, d);
 }
+/* get_sys_info() of the ROM, DS 5.4.8.17; returns how many words it has written, or an error below 0. */
+static inline int32_t io_sys_info(uint32_t *to, uint32_t words, uint32_t what) {
+    return (int32_t)io_rom("GS", (uint32_t)to, words, what, 0);
+}
 /* Does not return. */
 static inline void io_give_up(void) {
     __builtin_trap();

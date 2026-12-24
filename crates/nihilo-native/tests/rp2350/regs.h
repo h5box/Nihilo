@@ -17,6 +17,8 @@
 #define CLK_SYS_SELECTED (CLOCKS_ + 0x44)
 #define CLK_PERI_CTRL (CLOCKS_ + 0x48)
 #define CLK_PERI_DIV (CLOCKS_ + 0x4c)
+#define CLK_USB_CTRL (CLOCKS_ + 0x60)
+#define CLK_USB_DIV (CLOCKS_ + 0x64)
 #define CLK_ADC_CTRL (CLOCKS_ + 0x6c)
 #define CLK_ADC_DIV (CLOCKS_ + 0x70)
 #define FC0_REF_KHZ (CLOCKS_ + 0x8c)

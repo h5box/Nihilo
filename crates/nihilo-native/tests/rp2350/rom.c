@@ -51,7 +51,9 @@ TEST(tells) {
     CHECK(get(RAM + 24) == 77);
     CHECK((int32_t)call(info, RAM, 5, 0x44) == -13); /* BOOTROM_ERROR_BUFFER_TOO_SMALL */
     CHECK((int32_t)call(info, RAM + 2, 6, 0x44) == -11);
-    call(info, RAM, 9, 1);
+    /* The package, 60 pins, and 64 bits by which the maker's library knows a board */
+    CHECK(call(info, RAM, 9, 1) == 4 && get(RAM) == 1 && get(RAM + 4) == 1 && get(RAM + 8) && get(RAM + 12));
+    call(info, RAM, 9, 2);
     expect_fault("what get_sys_info() of the ROM tells");
 }
 

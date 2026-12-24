@@ -67,22 +67,22 @@ static bool flash_is_good(void) {
     static const uint8_t enable = ENABLE, status[2] = {STATUS};
     static uint8_t out[HEAD + 28] = {WRITE, 0, 1, 0, 'r', 'o', 'u', 'n', 'd', ' ', 'i', 't', ' ', 'g', 'o', 'e', 's'};
     uint8_t in[sizeof out], busy[2];
-    hal_pin_write(BOARD_SELECT, true);
-    hal_pin_mode(BOARD_SELECT, HAL_OUT);
+    hal_pin_write(BOARD_BUS_CS, true);
+    hal_pin_mode(BOARD_BUS_CS, HAL_OUT);
     if (hal_spi_init(BOARD_BUS, 20000000, 0) != HAL_OK)
         return false;
-    hal_spi_exchange(BOARD_BUS, BOARD_SELECT, &enable, NULL, 1);
-    hal_spi_exchange(BOARD_BUS, BOARD_SELECT, out, NULL, 17);
+    hal_spi_exchange(BOARD_BUS, BOARD_BUS_CS, &enable, NULL, 1);
+    hal_spi_exchange(BOARD_BUS, BOARD_BUS_CS, out, NULL, 17);
     do
-        hal_spi_exchange(BOARD_BUS, BOARD_SELECT, status, busy, 2);
+        hal_spi_exchange(BOARD_BUS, BOARD_BUS_CS, status, busy, 2);
     while (busy[1] & 1);
     out[0] = READ;
-    hal_spi_exchange(BOARD_BUS, BOARD_SELECT, out, in, sizeof in);
+    hal_spi_exchange(BOARD_BUS, BOARD_BUS_CS, out, in, sizeof in);
     for (uint32_t i = HEAD; i < sizeof in; i++)
         if (in[i] != (i < 17 ? out[i] : 0xff))
             return false;
     /* The status again, as one word of 16 bits */
-    return hal_spi_exchange16(BOARD_BUS, BOARD_SELECT, STATUS << 8) % 256 == 0;
+    return hal_spi_exchange16(BOARD_BUS, BOARD_BUS_CS, STATUS << 8) % 256 == 0;
 }
 
 /* The other port hears itself, and floating-point hardware computes the voltages. */

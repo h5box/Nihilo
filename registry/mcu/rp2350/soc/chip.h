@@ -79,7 +79,8 @@ enum {
     SIG_SPI0_RX,                    /* then CSN, SCK and TX, and the same of SPI1 */
     SIG_I2C0_SDA = SIG_SPI0_RX + 8, /* then SCL, and the same of I2C1 */
     SIG_PWM = SIG_I2C0_SDA + 4,     /* slice * 2, and 1 for its output B */
-    SIGNALS = SIG_PWM + 16,
+    SIG_USB_VBUS = SIG_PWM + 16,
+    SIGNALS,
     SIG_SIO = SIGNALS,
     SIG_NONE,
     SIG_OTHER,
@@ -128,7 +129,8 @@ enum { BLOCK_LIST(BLOCK_NUMBER) BLOCKS };
     W(COUNTER, counter_due, 0) W(TIMER0, timer_due, 0) W(TIMER1, timer_due, 1) W(MTIME, mtime_due, 0)                  \
         W(WATCHDOG, watchdog_due, 0) W(UART0_TX, uart_send_due, 0) W(UART1_TX, uart_send_due, 1)                       \
             W(SPI0, spi_due, 0) W(SPI1, spi_due, 1) W(SPI0_QUIET, spi_quiet_due, 0) W(SPI1_QUIET, spi_quiet_due, 1) W(UART0_RX, uart_quiet_due, 0) W(UART1_RX, uart_quiet_due, 1) W(ADC, adc_due, 0)                           \
-                W(ADC_PACE, adc_pace_due, 0) W(FLASH, flash_due, 0)
+                W(ADC_PACE, adc_pace_due, 0) W(FLASH, flash_due, 0)                                    \
+                    W(USB_RESET, usb_reset_due, 0) W(USB_QUIET, usb_quiet_due, 0) W(USB_ANSWER, usb_answer_due, 0)
 /* clang-format on */
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum { CLOCKED_LIST(WAIT_NUMBER) CLOCKED, BEFORE_TIMED = CLOCKED - 1, TIMED_LIST(WAIT_NUMBER) WAITS };
@@ -266,8 +268,27 @@ typedef struct doubler {
     bool engaged;
 } doubler;
 
+/* USB as a device, see usb.c. Words with a bit for each endpoint are in the order of BUFF_STATUS. */
+enum { USB_MEMORY = 0x1000 };
+typedef struct usb {
+    uint8_t memory[USB_MEMORY]; /* has to be first */
+    uint32_t address, main, sie, status, muxing, pwr, inte, intf;
+    uint32_t latched;            /* interrupts that no other register shows */
+    uint32_t abort, aborted;     /* EP_ABORT and EP_ABORT_DONE */
+    uint32_t aborting;           /* the second is still to follow */
+    uint32_t stall_arm, told;    /* EP_STALL_ARM, EP_STATUS_STALL_NAK */
+    uint32_t second;             /* the second buffer is the next */
+    uint32_t done, which, again; /* BUFF_STATUS, which buffer that was, and that the other one is done too */
+    uint32_t tx_error, rx_error, frame, stamp;
+    uint8_t line;         /* LINE_STATE */
+    uint8_t token, end;   /* the last token, if data are to follow it for this device, and for whom */
+    uint8_t answered;     /* 1 + the endpoint that waits for its acknowledge */
+    bool attached, up;    /* the pull-up is on; and the wires have followed it */
+    bool warned, hurried; /* told about VBUS, and about the clocks */
+} usb;
+
 /* Numbers of the ports for messages, see talk.c */
-enum { TALK_SPI0 = UARTS, TALKS = TALK_SPI0 + SPIS };
+enum { TALK_SPI0 = UARTS, TALK_USB = TALK_SPI0 + SPIS, TALKS };
 
 struct chip {
     nh_cortex core; /* has to be first */
@@ -393,7 +414,7 @@ struct chip {
         uint8_t now, bunch;      /* the channel at work, and how many items it moves together */
         uint8_t last;            /* the one that has written last */
     } dma;
-    uint32_t usb_sie; /* SIE_CTRL of USB, whose other registers are missing */
+    usb usb;
     doubler doubler[2];
 };
 
@@ -428,6 +449,7 @@ static void ask_reset(chip *c, uint32_t cause);
 static void supply_current(nh_part *p, chip *c);
 static void blocks_hold(nh_part *p, chip *c, uint32_t held);
 static void core_waits(nh_part *p, chip *c); /* for the end of the ROM */
+static void quiet_current(nh_part *p, const chip *c);
 
 /* pins.c */
 static void pads_out(nh_part *p, chip *c, uint32_t pads);       /* they may have something else to put out */
@@ -448,6 +470,11 @@ static wire i2c_out(const chip *c, int n, int signal);
 static void i2c_in(nh_part *p, chip *c, int n);
 static wire pwm_out(const chip *c, int signal);
 static void pwm_in(nh_part *p, chip *c, int slice);
+
+/* usb.c: VBUS may be there or have gone. And its memory, by address */
+static void usb_wires(nh_part *p, chip *c);
+static uint32_t usb_load(nh_part *p, chip *c, uint32_t addr, int bytes);
+static void usb_store(nh_part *p, chip *c, uint32_t addr, uint32_t value, int bytes);
 
 /* flash.c */
 static void flash_boots(nh_part *p, chip *c);

@@ -47,10 +47,12 @@ static int function_signal(int pad, uint32_t function) {
         return SIG_SIO;
     case 0: /* HSTX */
         return pad >= 12 && pad <= 19 ? SIG_OTHER : SIG_NONE;
+    case 10: /* whether USB has too much current, whether it has VBUS, and what switches VBUS on for a device */
+        return pad % 3 == 1 ? SIG_USB_VBUS : SIG_OTHER;
     case 9: /* CLOCK GPIN and GPOUT, the second chip select of the flash, trace */
         return SIG_OTHER;
     }
-    return function <= 10 ? SIG_OTHER : SIG_NONE;
+    return function <= 8 ? SIG_OTHER : SIG_NONE;
 }
 
 static int pad_signal(const chip *c, int pad) {
@@ -77,6 +79,8 @@ static wire signal_out_of(const chip *c, int pad, int signal) {
     if (signal == SIG_SIO)
         return (wire){c->sio.out[0] >> pad & 1, c->sio.oe[0] >> pad & 1};
     if (signal >= SIG_NONE)
+        return (wire){0};
+    if (signal == SIG_USB_VBUS)
         return (wire){0};
     if (signal >= SIG_PWM)
         return pwm_out(c, signal - SIG_PWM);
@@ -160,7 +164,7 @@ static void pads_irq(nh_part *p, chip *c) {
 static void pad_sort(chip *c, int pad) {
     int signal = pad_signal(c, pad);
     bool listens = signal < SIG_SPI0_RX ? signal % 4 == 1 || signal % 4 == 2
-                   : signal >= SIG_PWM  ? signal < SIGNALS && (signal - SIG_PWM) % 2
+                   : signal >= SIG_PWM  ? signal < SIGNALS && (signal == SIG_USB_VBUS || (signal - SIG_PWM) % 2)
                                         : signal >= SIG_I2C0_SDA;
     bool wakes = (c->io.inte[pad / 8] | c->io.intf[pad / 8]) >> 4 * (pad % 8) & 15;
     c->io.heard = (c->io.heard & ~BIT(pad)) | (uint32_t)(listens || wakes) << pad;
@@ -174,6 +178,8 @@ static void signal_changes(nh_part *p, chip *c, int signal) {
         spi_wire(p, c, (signal - SIG_SPI0_RX) / 4);
     else if (signal < SIG_PWM)
         i2c_in(p, c, (signal - SIG_I2C0_SDA) / 2);
+    else if (signal == SIG_USB_VBUS)
+        usb_wires(p, c);
     else if (signal < SIGNALS && (signal - SIG_PWM) % 2)
         pwm_in(p, c, (signal - SIG_PWM) / 2);
 }

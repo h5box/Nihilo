@@ -107,7 +107,8 @@ static void quiet_current(nh_part *p, const chip *c) {
     nh_load(p, PIN_IOVDD_1, 506e-6);
     nh_load(p, PIN_VREG_AVDD, 216e-6);
     nh_load(p, PIN_QSPI_IOVDD, 22e-6);
-    nh_load(p, PIN_USB_OTP_VDD, 62e-6);
+    /* With USB 570 uA, of which the resistors at D+ take the difference */
+    nh_load(p, PIN_USB_OTP_VDD, c->usb.attached ? 366e-6 : 62e-6);
     nh_load(p, PIN_ADC_AVDD, c->adc.cs & CS_EN ? 142e-6 : 1e-6);
 }
 

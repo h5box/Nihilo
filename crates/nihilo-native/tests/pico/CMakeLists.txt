@@ -20,6 +20,13 @@ program(numbers numbers.c)
 target_compile_definitions(numbers PRIVATE NUMBERS=${NUMBERS})
 target_link_libraries(numbers m)
 
+if (DEFINED ENV{PICO_TINYUSB_PATH})
+    program(usb usb.c)
+    pico_enable_stdio_uart(usb 0)
+    pico_enable_stdio_usb(usb 1)
+    target_link_libraries(usb pico_unique_id)
+endif ()
+
 # Its own tests of the coprocessor for doubles
 set(from ${PICO_SDK_PATH}/test/pico_float_test)
 foreach (name IN ITEMS custom_double_funcs_test pico_double_test)

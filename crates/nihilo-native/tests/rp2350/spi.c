@@ -67,6 +67,7 @@ static void pins(void) {
 /* SCK is 150 MHz / divider / (1 + rate). */
 static void ready(int mode, int bits, uint32_t divider, uint32_t rate) {
     rig_start();
+    rig_ram(); /* moving the state for each of so many edges takes a minute */
     rig_fast();
     unreset(BIT(6) | BIT(9) | BIT(18));
     memset(&t, 0, sizeof t);

@@ -33,7 +33,12 @@
  * Settings (hal_store.h): the last two sectors of the flash, 8 KiB, which the program leaves free. No interrupt is
  * served while they are written: 50 ms typically. 100 000 writes to each.
  *
- * Without drivers so far: USB, PIO, DMA, hal_pulses(). A program that calls their functions is not
+ * USB (hal_usb.h): `mcu.usbfs(..)`, a 27 ohm resistor in each of the two wires. A computer knows the device by
+ * `usb-vendor` and `usb-product` of the part, which are numbers for trials until the source tells others, and by the
+ * number of the chip. The pull-up stands whether the cable has its 5 V or not: a device with a supply of its own
+ * that must not feed a computer that is off calls hal_usb_init() once it sees them.
+ *
+ * Without drivers so far: USB as a host, PIO, DMA, hal_pulses(). A program that calls their functions is not
  * linked.
  */
 #ifndef HAL_MCU_H
@@ -46,6 +51,7 @@
 #define HAL_HAS_TIMER
 #define HAL_HAS_SPI
 #define HAL_HAS_STORE
+#define HAL_HAS_USB
 #define HAL_STORE_BYTES 2040
 #define HAL_STORE_MS 430 /* W25Q16JV 9.6, the longest: 400 for a sector and 3 for each of 8 pages; and checksums */
 
@@ -54,6 +60,7 @@ typedef uint8_t hal_pin;
 enum { HAL_NO_PIN = 0xff };
 enum { HAL_I2C0, HAL_I2C1 };
 enum { HAL_SPI0, HAL_SPI1, HAL_SPI_BUSES };
+enum { HAL_USB };
 enum { HAL_UART0, HAL_UART1, HAL_SERIAL_PORTS };
 
 typedef struct {
@@ -77,10 +84,16 @@ typedef struct {
     uint8_t unit;
 } hal_spi;
 
+/* Its pins do nothing else. */
+typedef struct {
+    uint8_t unit;
+} hal_usb;
+
 #define HAL_PIN(pin) ((hal_pin)HAL_##pin)
 #define HAL_UART(tx, rx, unit) ((hal_uart){HAL_##tx, HAL_##rx, HAL_##unit})
 #define HAL_I2C(sda, scl, unit) ((hal_i2c){HAL_##sda, HAL_##scl, HAL_##unit})
 #define HAL_SPI(sck, mosi, miso, unit) ((hal_spi){HAL_##sck, HAL_##mosi, HAL_##miso, HAL_##unit})
+#define HAL_USBFS(dp, dm, unit) ((hal_usb){HAL_##unit})
 #define HAL_PWM(pin, timer, channel, complementary) ((hal_pwm){HAL_##pin})
 #define HAL_ADC(pin, channel) ((hal_adc){HAL_##pin})
 

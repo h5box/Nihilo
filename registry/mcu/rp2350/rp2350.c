@@ -68,7 +68,7 @@ enum { IRQS = 52 };
     B(GLITCH_DETECTOR, 0x40158000, FREE, absent, 0)                                                                    \
     B(TBMAN, 0x40160000, R_TBMAN, absent, 0)                                                                           \
     B(DMA, 0x50000000, R_DMA, dma_kind, 0)                                                                             \
-    B(USBCTRL_DPRAM, 0x50100000, R_USBCTRL, absent, 0)                                                                 \
+    B(USBCTRL_DPRAM, 0x50100000, R_USBCTRL, usb_memory_kind, 0)                                                                 \
     B(USBCTRL, 0x50110000, R_USBCTRL, usb_kind, 0)                                                                     \
     B(PIO0, 0x50200000, R_PIO0, absent, 0)                                                                             \
     B(PIO1, 0x50300000, R_PIO1, absent, 0)                                                                             \
@@ -83,6 +83,12 @@ enum { IRQS = 52 };
 #define TEXT(x) TEXT_(x)
 
 #include "soc/chip.h"
+
+static uint32_t assemble(const uint8_t *from, int bytes) {
+    uint32_t v = 0;
+    memcpy(&v, from, (size_t)bytes);
+    return v;
+}
 
 /* Later parts use the names of register bits that earlier ones define. */
 /* clang-format off */
@@ -198,12 +204,6 @@ static uint32_t lanes(int bytes) {
     return ~0u >> (32 - 8 * bytes);
 }
 
-static uint32_t assemble(const uint8_t *from, int bytes) {
-    uint32_t v = 0;
-    memcpy(&v, from, (size_t)bytes);
-    return v;
-}
-
 static void nowhere(nh_part *p, chip *c, uint32_t addr, bool write) {
     nh_fault(p, addr < 0x8000 ? "0x%08x is written, which is in the ROM" : "there is nothing at the address 0x%08x",
              (unsigned)addr);
@@ -268,6 +268,8 @@ static uint32_t bus_read(nh_part *p, void *state, uint32_t addr, int bytes) {
     int n = block_of(p, c, addr, false);
     if (n < 0)
         return 0;
+    if (n == B_USBCTRL_DPRAM)
+        return usb_load(p, c, addr, bytes);
     /* DS 2.1.4: a narrow read takes its part of the word. */
     return blocks[n].kind->read(p, c, blocks[n].n, addr & 0xffc) >> 8 * (addr & 3) & lanes(bytes);
 }
@@ -292,6 +294,10 @@ static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, in
     int n = block_of(p, c, addr, true);
     if (n < 0)
         return;
+    if (n == B_USBCTRL_DPRAM) {
+        usb_store(p, c, addr, value, bytes);
+        return;
+    }
     /* DS 2.1.5: the bus repeats a narrow value over the word, and the register takes all of it. */
     value = bytes == 1 ? (value & 0xff) * 0x01010101u : bytes == 2 ? (value & 0xffff) * 0x00010001u : value;
     blocks[n].kind->write(p, c, blocks[n].n, addr & 0xffc, value, n == B_SIO ? PUT : (how)(addr >> 12 & 3));
@@ -427,6 +433,13 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
         run_edge(p, c, high);
         settle(p, c);
     }
+    if (pin == PIN_USB_DP || pin == PIN_USB_DM) {
+        if (!nh_core_ready(p))
+            return;
+        begin(p, c);
+        usb_line(p, c);
+        settle(p, c);
+    }
     if (pad == NO_PAD)
         return;
     if ((c->io.heard >> pad & 1) && !nh_core_ready(p))
@@ -450,8 +463,10 @@ static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
     int talk = port - NH_CHIP_PORT;
     if (talk < TALK_SPI0)
         uart_heard(p, state, talk, m);
-    else
+    else if (talk < TALK_USB)
         spi_heard(p, state, talk - TALK_SPI0, m);
+    else
+        usb_heard(p, state, m);
     settle(p, state);
 }
 
@@ -460,6 +475,8 @@ static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) 
     begin(p, state);
     if (port - NH_CHIP_PORT < TALK_SPI0)
         uart_sent(p, state, port - NH_CHIP_PORT);
+    else if (port == USB_PORT)
+        usb_sent(state);
     settle(p, state);
 }
 

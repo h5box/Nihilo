@@ -172,6 +172,60 @@ static void says_each_byte_once(void) {
     }
 }
 
+/* The computer speaks at every moment of an interrupt that began for something else. */
+static uint8_t spoken;
+static void speak(void *unused) {
+    (void)unused;
+    CHECK(gives(NH_USB_OUT, address, 1, out_odd, &spoken, 1) == NH_USB_ACK);
+    out_odd = !out_odd;
+}
+static void hears_each_byte_once(void) {
+    plug();
+    configure();
+    for (nh_time late = NH_NS; late < 3 * NH_US; late += 7 * NH_NS) {
+        spoken++;
+        at(bench_now(b) + late, speak, NULL);
+        CHECK(hal_usb_puts(port, "a") == HAL_OK);
+        program_runs(20 * NH_US);
+        CHECK(hal_usb_get(port) == spoken && hal_usb_get(port) == -1);
+        while (fetch(0))
+            program_runs(20 * NH_US);
+        heard_n = 0;
+    }
+}
+
+/* The last packet that there is room for comes at every moment of an interrupt: the next one has to wait. */
+static uint8_t eighth[64];
+static void fills(void *unused) {
+    (void)unused;
+    CHECK(gives(NH_USB_OUT, address, 1, out_odd, eighth, 64) == NH_USB_ACK);
+    out_odd = !out_odd;
+}
+static void takes_no_more_than_fits(void) {
+    memset(eighth, 8, sizeof eighth);
+    plug();
+    configure();
+    for (nh_time late = NH_NS; late < 3 * NH_US; late += 7 * NH_NS) {
+        for (int i = 0; i < 7; i++) {
+            uint8_t data[64];
+            memset(data, i, sizeof data);
+            CHECK(gives(NH_USB_OUT, address, 1, out_odd, data, 64) == NH_USB_ACK);
+            out_odd = !out_odd;
+            program_runs(20 * NH_US);
+        }
+        at(bench_now(b) + late, fills, NULL);
+        CHECK(hal_usb_puts(port, "a") == HAL_OK);
+        program_runs(20 * NH_US);
+        CHECK(gives(NH_USB_OUT, address, 1, out_odd, "x", 1) == NH_USB_NAK);
+        for (int i = 0; i < 512; i++)
+            CHECK(hal_usb_get(port) == (i < 448 ? i / 64 : 8));
+        program_runs(20 * NH_US);
+        while (fetch(0))
+            program_runs(20 * NH_US);
+        heard_n = 0;
+    }
+}
+
 static void sends_and_receives(void) {
     uint8_t text[600];
     for (size_t i = 0; i < sizeof text; i++)
@@ -236,6 +290,8 @@ static void sends_and_receives(void) {
 int main(void) {
     RUN(tells_who_it_is);
     RUN(says_each_byte_once);
+    RUN(hears_each_byte_once);
+    RUN(takes_no_more_than_fits);
     RUN(sends_and_receives);
     return verdict();
 }

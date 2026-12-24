@@ -11,7 +11,7 @@
 
 #define BIT(n) (1u << (n))
 
-/* clk_sys and clk_peri; clk_ref is the crystal; clk_adc is 48 MHz. */
+/* clk_sys and clk_peri; clk_ref is the crystal; clk_adc and clk_usb are 48 MHz. */
 #define HERTZ 150000000u
 #define PER_US (HERTZ / 1000000u)
 
@@ -78,6 +78,7 @@ enum {
     RESET_TIMER1 = 24,
     RESET_UART0 = 26,
     RESET_UART1 = 27,
+    RESET_USBCTRL = 28,
 };
 
 /* TIMER0 and TIMER1 */
@@ -91,6 +92,7 @@ enum {
 
 /* The core */
 #define NVIC_ISER(irq) (0xe000e100u + 4 * ((irq) / 32))
+#define NVIC_ISPR(irq) (0xe000e200u + 4 * ((irq) / 32))
 #define NVIC_IPR(irq) (0xe000e400u + 4 * ((irq) / 4))
 #define DWT_CTRL 0xe0001000u
 #define DWT_CYCCNT 0xe0001004u

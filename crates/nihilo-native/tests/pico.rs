@@ -2,6 +2,8 @@
 //! its library for doubles are not our work. The SDK is not here. `NIHILO_PICO_SDK` names a checkout of
 //! <https://github.com/raspberrypi/pico-sdk> (BSD 3-clause); 2.3.1 is known to work. It needs CMake, make and
 //! arm-none-eabi-gcc with its libraries for C and C++ (`libstdc++-arm-none-eabi-newlib` on Debian).
+//! `NIHILO_TINYUSB` names a checkout of <https://github.com/hathach/tinyusb> (MIT), by which the SDK does USB; commit
+//! 2d09fd9b is known to work.
 
 mod fake;
 
@@ -14,6 +16,23 @@ use std::sync::LazyLock;
 const HERE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/pico");
 /// Rounds of numbers.h
 const NUMBERS: u32 = 100_000;
+
+const USB: &str = r##"
+scenario echoes for 1.2s {
+    expect pc "hello from " by 700ms
+    at 700ms send pc "the quick brown fox jumps over the lazy dog, and then it does the same once more\n"
+    expect pc "the quick brown fox jumps over the lazy dog, and then it does the same once more" by 800ms
+    at 900ms send pc "#"
+    expect pc "000 001 002 003" by 920ms
+    expect pc "996 997 998 999 end" by 1.1s
+}
+scenario replugged for 2.6s {
+    at 1s set pc.connected 0
+    at 1.4s set pc.connected 1
+    at 2.2s send pc "again and again\n"
+    expect pc "again and again" by 2.5s
+}
+"##;
 
 fn done(command: &mut Command) -> String {
     let out = command.output().unwrap_or_else(|e| panic!("{command:?}: {e}"));
@@ -37,12 +56,14 @@ static BUILT: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
     let to = Path::new(env!("CARGO_TARGET_TMPDIR")).join("pico");
     let _ = std::fs::remove_dir_all(&to);
     // Its picotool would be fetched, and only makes files for the boot over USB.
-    done(
-        Command::new("cmake")
-            .args(["-G", "Unix Makefiles", "-DPICO_NO_PICOTOOL=1", &format!("-DNUMBERS={NUMBERS}"), "-S", HERE, "-B"])
-            .arg(&to)
-            .env("PICO_SDK_PATH", sdk),
-    );
+    let mut plan = Command::new("cmake");
+    plan.args(["-G", "Unix Makefiles", "-DPICO_NO_PICOTOOL=1", &format!("-DNUMBERS={NUMBERS}"), "-S", HERE, "-B"]);
+    plan.arg(&to).env("PICO_SDK_PATH", sdk);
+    match std::env::var_os("NIHILO_TINYUSB") {
+        Some(usb) => plan.env("PICO_TINYUSB_PATH", usb),
+        None => plan.env_remove("PICO_TINYUSB_PATH"),
+    };
+    done(&mut plan);
     done(Command::new("cmake").args(["--build", to.to_str().unwrap(), "-j", "4"]));
     Some(to)
 });
@@ -80,6 +101,28 @@ fn passes(program: &str, says: Option<(&str, &str)>) {
 #[test]
 fn drivers() {
     passes("sdk", None);
+}
+
+/// A serial port over USB by the driver of TinyUSB, on the board and at the computer of our own driver's test
+#[test]
+fn usb() {
+    let Some(built) = BUILT.as_ref() else { return };
+    if !built.join("usb.bin").exists() {
+        eprintln!("NIHILO_TINYUSB names no checkout of TinyUSB: USB of the SDK is not tried");
+        return;
+    }
+    let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/rp2350/test");
+    let board = std::fs::read_to_string(package.join("usb/main.nhl")).unwrap();
+    let mut p = fake::project(&(board[..board.find("\nscenario ").unwrap()].to_string() + USB));
+    p.registry.add_dir(&package.join("packages"));
+    p.root = built.clone();
+    p.manifest.device.firmware = vec!["usb.bin".into()];
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+    for sc in &d.scenarios {
+        let report = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        assert!(report.passed, "{}: {:#?} {:#?}", sc.name, report.checks, fake::log(&report.nodes[0]));
+    }
 }
 
 /// The unit for doubles, in the sequences of the SDK, comes to the numbers of this computer, bit for bit.
