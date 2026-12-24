@@ -38,6 +38,16 @@ The models in a project's own packages are C. Whatever simulates a device compil
 them on this machine, with the rights of whoever calls `nihilo`. Read a project of somebody else
 before you run it, like any other program. `check` runs nothing of it.
 
+## A device among programs
+
+`nihilo sim --live` keeps pace with the clock as well as this computer allows, and says when it
+does not. What it is more than 0.1 s behind it does not catch up. What others type arrives at the
+device at a moment that depends on them and on this computer, so no two live runs are the same,
+and nothing is expected of one. Every part of the harness that a person can type into and that
+shows text is a pseudo terminal, `build/live/NAME`; it runs at the rate that the source gives it,
+and a program that sets another is told of, but not obeyed. A pseudo terminal has no lines like
+DTR and RTS. One device at a time.
+
 ## What the source cannot say
 
 - An enclosure is a box of two halves with openings. It has no clear pane over a display or a
