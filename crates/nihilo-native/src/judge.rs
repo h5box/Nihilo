@@ -112,6 +112,14 @@ fn place(r: &SimReport, node: usize) -> String {
     if r.nodes.len() > 1 { format!("`{}`, node {node}", r.scenario) } else { format!("`{}`", r.scenario) }
 }
 
+/// A line may be as long as the run.
+fn ending(line: &str) -> String {
+    match line.char_indices().rev().nth(99) {
+        Some((start, _)) if start > 0 => format!("..{}", line[start..].escape_debug()),
+        _ => line.escape_debug().to_string(),
+    }
+}
+
 fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
     let wanted = c.text.strip_prefix("expect ").unwrap_or(&c.text);
     let text = format!("{}: expected {wanted}; seen: {}", place(r, c.node), c.measured);
@@ -122,7 +130,7 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
             let path = &d.parts[*part].path;
             let said = r.nodes.get(c.node).and_then(|n| n.consoles.get(path)).map_or("", String::as_str);
             match said.lines().rfind(|l| !l.trim().is_empty()) {
-                Some(line) => format!("the last that `{path}` received is `{}`; `{sim}` shows all of it", line.trim().escape_debug()),
+                Some(line) => format!("the last that `{path}` received is `{}`; `{sim}` shows what came before", ending(line.trim())),
                 None => format!("`{path}` received nothing at all"),
             }
         }
@@ -288,9 +296,15 @@ mod tests {
         r.nodes[0].consoles.insert("term".into(), "boot\r\n\tH=4\u{1}\r\n\r\n".into());
         r.fidelity = Fidelity::Exact;
         let helps: Vec<String> = told(&r).into_iter().map(|(_, help): (String, String)| help).collect();
-        let line = "the last that `term` received is `H=4\\u{1}`; `nihilo sim s --exact` shows all of it";
+        let line = "the last that `term` received is `H=4\\u{1}`; `nihilo sim s --exact` shows what came before";
         let light = "`nihilo sim s --exact --frames` shows what `rgb` looks like whenever it changes";
         assert_eq!(helps, [line, line, light, "`nihilo sim s --exact --wave NET` shows what a net does"]);
+    }
+
+    #[test]
+    fn ends_of_lines() {
+        assert_eq!(ending(&"é".repeat(100)), "é".repeat(100));
+        assert_eq!(ending(&format!("x{}", "é".repeat(100))), format!("..{}", "é".repeat(100)));
     }
 
     #[test]
