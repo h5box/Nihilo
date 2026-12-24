@@ -707,8 +707,9 @@ impl Writer<'_, '_> {
         for i in linear + 1..n {
             let _ = writeln!(out, "moved = fabs(w{i} - v{i}) > moved ? fabs(w{i} - v{i}) : moved;");
         }
+        *out += "const double way = round % NH_PATIENCE ? 1 : 0.5;\n";
         for i in linear..n {
-            let _ = writeln!(out, "v{i} = w{i};");
+            let _ = writeln!(out, "v{i} = way == 1 ? w{i} : (v{i} + w{i}) / 2;");
         }
         let mut near = vec!["moved < NH_NEAR".to_string()];
         near.append(&mut self.pieces);
@@ -716,7 +717,7 @@ impl Writer<'_, '_> {
         if let Some(constant) = &self.constant {
             done.push(format!("({} && moved < 1e9)", constant.join(" && ")));
         }
-        let _ = write!(out, "if ({}) {{\n{answers}break;\n}}\n", done.join(" || "));
+        let _ = write!(out, "if (way == 1 && ({})) {{\n{answers}break;\n}}\n", done.join(" || "));
         *out += "if (round == NH_ROUNDS)\nreturn 0;\n";
         *out += &self.refine();
         *out += "}\n";

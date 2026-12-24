@@ -136,6 +136,8 @@
 /* A step of the supplies that was solved ahead is solved again when more than this
  * share of the charge that may be missing was wrong in it. */
 #define WRONG 0.25
+/* How many times what is tolerated a step of a picosecond may be off as it is. */
+#define GROSS 10
 /* Share of the charge that may be missing for which no supply gets up. */
 #define NEGLIGIBLE 1e-3
 /* Share of the charge that may be missing which supplies at rest may still owe. */
@@ -5132,6 +5134,20 @@ static double solve_alone(nh_circuit *c, int k, nh_time end) {
     return off;
 }
 
+/* What is over long before a picosecond has passed comes out on the other side of where it goes
+ * to with a formula that looks back. The damped one goes there and no further, from the forecast
+ * or from where everything is. `off` is how wrong the step to `end` is, or UNSOLVED; where only
+ * the first formula has a solution it stays. */
+static bool damp(nh_circuit *c, int k, nh_time end, double off) {
+    if (off <= GROSS)
+        return true;
+    double guess[nh_design.positions];
+    for (int i = 0; i < group_size(c, k); i++)
+        forecast(c, member(c, k, i), TICK, guess + nh_design.cluster[member(c, k, i)].at);
+    return solve_group(c, k, end, true, AS_FORESEEN, guess) || solve_group(c, k, end, true, AS_FORESEEN, x_of(c)) ||
+           (off < UNSOLVED && solve_group(c, k, end, false, AS_FORESEEN, guess));
+}
+
 /* As step_ahead(). */
 static bool step_alone(nh_circuit *c, int k, nh_time limit) {
     cluster_state *s = &cluster_of(c)[k];
@@ -5146,7 +5162,7 @@ static bool step_alone(nh_circuit *c, int k, nh_time limit) {
             limit = within(s->at, h * s->turn);
             continue;
         }
-        if (off <= 1 || (end - s->at == 1 && off < UNSOLVED)) {
+        if (off <= 1 || (end - s->at == 1 && damp(c, k, end, off))) {
             s->end = end;
             set_step(s, h, wanted, end == limit, off);
             return true;
@@ -5194,7 +5210,7 @@ static bool step_ahead(nh_circuit *c, int k, nh_time limit) {
             limit = within(at, h * turn);
             continue;
         }
-        if (solved && (worst <= 1 || end - at == 1)) {
+        if ((solved && worst <= 1) || (end - at == 1 && damp(c, k, end, solved ? worst : UNSOLVED))) {
             for (int i = 0; i < n; i++) {
                 cluster_state *s = &cluster_of(c)[member(c, k, i)];
                 s->end = end;
@@ -6034,14 +6050,14 @@ static double spread(nh_circuit *c, const double *low, const double *high) {
     return cluster_of(c)[0].guards ? ALWAYS : worst;
 }
 
-/* How far each tap pulls the supplies down. */
-static bool probe(nh_circuit *c) {
+/* How far each tap pulls the supplies down when about this is drawn. */
+static bool probe(nh_circuit *c, const double *about) {
     const nh_cluster_def *d = &nh_design.cluster[0];
     const double *y = y_of(c) + d->at;
     int n = nh_design.taps;
     double amps[n + 1], base[d->nodes + 1];
     for (int i = 0; i < n; i++)
-        amps[i] = tap_of(c)[i].assumed;
+        amps[i] = about[i];
     if (!press(c, amps))
         return false;
     for (int j = 0; j < d->nodes; j++)
@@ -6052,7 +6068,7 @@ static bool probe(nh_circuit *c) {
         amps[i] += more;
         if (!press(c, amps))
             return false;
-        amps[i] = q->assumed;
+        amps[i] = about[i];
         for (int j = 0; j < d->nodes; j++) {
             worst = larger(worst, fabs(y[j] - base[j]));
             sag_of(c)[i * d->nodes + j] = (base[j] - y[j]) / more;
@@ -6077,6 +6093,20 @@ static bool is_touchy(const nh_circuit *c) {
     return found;
 }
 
+/* Whether the sags tell of the same `swing` as the ends of these windows. They do not when they
+ * were found where a regulator blocked, or was at its limit, and it is not now. */
+static bool sags_agree(const nh_circuit *c, const double *least, const double *most, double swing) {
+    int nodes = nh_design.cluster[0].nodes;
+    double worst = 0;
+    for (int j = 0; j < nodes; j++) {
+        double sum = 0;
+        for (int i = 0; i < nh_design.taps; i++)
+            sum += sag_of(c)[i * nodes + j] * (most[i] - least[i]);
+        worst = larger(worst, sum);
+    }
+    return fabs(worst - swing) <= SOON * c->band;
+}
+
 /* Tries windows of which only one may be wider than before, by `more` A in all. */
 static bool try_windows(nh_circuit *c, const double *low, const double *high, const double *leak, double head,
                         int wider, double more) {
@@ -6093,6 +6123,13 @@ static bool try_windows(nh_circuit *c, const double *low, const double *high, co
         tap_of(c)[wider].give = larger(0, swing - c->swing) / more;
     if (swing > c->band)
         return false;
+    if (!sags_agree(c, least, most, swing)) {
+        double middle[n + 1];
+        for (int i = 0; i < n; i++)
+            middle[i] = (least[i] + most[i]) / 2;
+        if (!probe(c, middle) || is_touchy(c))
+            return false;
+    }
     c->swing = swing;
     for (int i = 0; i < n; i++) {
         tap_state *q = &tap_of(c)[i];
@@ -6277,8 +6314,6 @@ static bool starts_calm(nh_circuit *c) {
     const nh_cluster_def *d = &nh_design.cluster[0];
     int n = nh_design.taps;
     double amps[n + 1], low[n + 1], high[n + 1];
-    if (!is_plain(c) || (!c->probed && !probe(c)) || is_touchy(c))
-        return false;
     for (int i = 0; i < n; i++) {
         const tap_state *q = &tap_of(c)[i];
         range r = draws(q);
@@ -6286,6 +6321,8 @@ static bool starts_calm(nh_circuit *c) {
         low[i] = smaller(q->assumed, r.low);
         high[i] = larger(q->assumed, r.high);
     }
+    if (!is_plain(c) || (!c->probed && !probe(c, amps)) || is_touchy(c))
+        return false;
     for (int i = 0; i < d->nodes; i++)
         lie_of(c)[i] = x_of(c)[d->at + i];
     return open_windows(c, amps, low, high);
@@ -6313,7 +6350,8 @@ static bool settles(nh_circuit *c) {
         q->high = r.high;
         little &= due_soon(q) <= SOON * q->limit && fabs(q->owed) <= SOON / 2 * q->limit;
     }
-    if (!little || s->busy || s->driven || s->order == 0 || !is_plain(c) || (!c->probed && !probe(c)) || is_touchy(c))
+    if (!little || s->busy || s->driven || s->order == 0 || !is_plain(c) || (!c->probed && !probe(c, amps)) ||
+        is_touchy(c))
         return false;
     if (!open_windows(c, amps, low, high) || !lie_down(c, shown))
         return false;
@@ -6343,6 +6381,9 @@ static void plan_supply(nh_circuit *c) {
     c->eased = false;
     if (on || rests(c, 0)) {
         s->rest = true;
+        /* Batteries have currents of their own, so there are none in supplies that are plain. */
+        if (on)
+            s->nap = NH_NEVER;
         for (int i = 0; i < group_size(c, 0); i++)
             flatten(c, member(c, 0, i));
         for (int i = 0; i < nh_design.taps; i++)
@@ -7254,15 +7295,16 @@ static nh_circuit *planned_copy(const nh_circuit *c) {
     return copy;
 }
 
-/* Where one of the supplies at rest is with what is drawn now. */
+/* Where one of the supplies at rest is with what is drawn now. The windows say how far it can
+ * be from where it lies; what leaves them is noticed before it has moved a supply. */
 static double calm_volts(const nh_circuit *c, nh_time t, int node) {
-    double volts = lie_of(c)[node];
+    double sag = 0, most = c->swing + SOON * c->band;
     for (int i = 0; i < nh_design.taps; i++) {
         const tap_state *q = &tap_of(c)[i];
         double amps = q->amps + q->slope * seconds(q->at, t);
-        volts -= sag_of(c)[i * nh_design.cluster[0].nodes + node] * (amps - q->assumed);
+        sag += sag_of(c)[i * nh_design.cluster[0].nodes + node] * (amps - q->assumed);
     }
-    return volts;
+    return lie_of(c)[node] - smaller(larger(sag, -most), most);
 }
 
 static double net_volts(const nh_circuit *c, nh_time t, int net) {

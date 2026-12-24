@@ -51,6 +51,9 @@ typedef struct nh_step {
 typedef int nh_solver(const nh_step *s);
 
 #define NH_ROUNDS 20
+/* Every so many rounds one goes half its way: two points on both sides of a bend could send it to
+ * each other for ever. Few steps take that long. */
+#define NH_PATIENCE 6
 /* Solved when no node moves by more than this. */
 #define NH_STILL 10e-6
 /* The curvature of a junction is 1/(2 n Vt), so after a move below 400 uV the next
@@ -283,9 +286,10 @@ static inline nh_plane nh_regulate(const nh_ldo *l, double vin, double vout, nh_
     int z = nh_regulator_zone(l, vin, vout);
     if (at->zone >= 0 && z != at->zone) {
         /* Newton would jump to and fro over a short piece for ever, so it goes on
-         * with the first one that is found on the way. */
+         * with the first one that is found on the way. Where nothing else takes the current
+         * the way leads over 1e10 V, and the piece is some millivolts long. */
         double from = 0, to = 1, in = at->vin, out = at->vout;
-        for (int i = 0; i < 30; i++) {
+        for (int i = 0; i < 60; i++) {
             double half = (from + to) / 2, vin_half = in + half * (vin - in), vout_half = out + half * (vout - out);
             int between = nh_regulator_zone(l, vin_half, vout_half);
             if (between == at->zone) {

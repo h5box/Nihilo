@@ -27,7 +27,7 @@ mod spice;
 use bench::*;
 use device::*;
 use nihilo_ir::ElementKind::*;
-use nihilo_ir::{Interface, Node, PinDef, PinFunction, PinKind, PinRef, Threshold};
+use nihilo_ir::{Interface, Node, PartClass, PinDef, PinFunction, PinKind, PinRef, Threshold};
 use nihilo_native::cc::{Cc, HOST_FLAGS, Key};
 use script::*;
 use std::collections::BTreeMap;
@@ -1017,6 +1017,118 @@ fn measurements_follow_from_the_voltages() {
                     bad.extend(wrong.map(|e| format!("{seed} {fidelity} {}: {:.6e} instead of {:.6e}", e.what, e.circuit, e.books)));
                 }
             }
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// Behind a regulator, 10 uF and a chip that sleeps most of the time. While the regulator starts,
+/// more flows into its output than is drawn there, so that it blocks. Nothing of what a load does
+/// then may be left when the supplies are at rest: 3.3 V once became 8.15 V.
+#[test]
+fn a_regulator_that_blocks_for_a_moment() {
+    let mut b = Bench::new();
+    b.supply("VBAT", 3.8).supply("V3V3", 3.3);
+    b.source("cell", "VBAT", 3.8, 0.05);
+    b.capacitor("cin", "VBAT", "GND", 10e-6);
+    let regulator = [("volts", 3.3), ("dropout_ohms", 0.4), ("limit", 0.6), ("iq", 50e-6), ("out_ohms", 0.01), ("line", 0.0)];
+    b.element("reg", Ldo, &["VBAT", "V3V3", "GND", "VBAT"], &regulator);
+    b.capacitor("cout", "V3V3", "GND", 10e-6);
+    let feeds = b.element("feeds", Load, &["VBAT", "V3V3"], &[("amps", 1e-3), ("volts_min", 0.1)]);
+    let pins = [(pin("VDD", PinKind::PowerIn), Some("V3V3")), (pin("VSS", PinKind::Ground), Some("GND"))];
+    b.chip("u", Some("VDD"), 2.5, 2.4, &pins);
+    let d = Device::of(&b);
+    let (vdd, feeds) = (d.pin("u.VDD"), d.numbers.param(&d.design, feeds, "e", "amps").unwrap());
+    let mut s = Script::default();
+    s.at(200e-6, at_once(feeds, 0.0));
+    let mut text = String::new();
+    for i in 0..400 {
+        let start = 10e-3 + i as f64 * 1e-3;
+        s.at(start, Change::Load(vdd, 7.7e-3)).at(start + 20e-6, Change::Load(vdd, 0.2e-3));
+        text += &format!("{} volts {} {}\n", ps(start + 500e-6), d.net("VBAT"), d.net("V3V3"));
+    }
+    for fidelity in BOTH {
+        for (t, volts) in d.run(&format!("{}{text}{} end\n", s.text(), ps(420e-3)), &[fidelity]).volts() {
+            near(&format!("{fidelity} VBAT at {t}"), volts[0], 3.8, 2e-3);
+            near(&format!("{fidelity} V3V3 at {t}"), volts[1], 3.3, 2e-3);
+        }
+    }
+}
+
+/// The gates of three transistors at once take exactly the current to which a regulator limits
+/// itself, and nothing holds the net between them. That is where its voltage hangs on nothing.
+#[test]
+fn loads_that_take_all_that_a_regulator_gives() {
+    for (limit, amps) in [(3.0, 1.0), (3.0, 1.2), (12.5e-3, 6e-3), (12.5e-3, 12.5e-3 / 3.0)] {
+        let mut b = Bench::new();
+        b.supply("VM", 25.2);
+        b.source("bench", "VM", 25.2, 0.05);
+        b.capacitor("bulk", "VM", "GND", 10e-6);
+        let regulator = [("volts", 11.0), ("dropout_ohms", 0.5), ("dropout_volts", 1.0), ("limit", limit), ("en_volts", 2.0)];
+        let pins: Vec<_> = ["VM", "GND", "G0", "G1", "G2"].map(|n| (pin(n, PinKind::Passive), Some(n))).into();
+        let up = [("amps", 0.0), ("volts_min", 0.5)];
+        let inside: [Inside; 4] = [
+            (Ldo, &["VM", "inner", "GND", "VM"], &regulator),
+            (Load, &["inner", "G0"], &up),
+            (Load, &["inner", "G1"], &up),
+            (Load, &["inner", "G2"], &up),
+        ];
+        let part = b.assembly("driver", PartClass::Other, &pins, &inside);
+        let mut s = Script::default();
+        for (i, gate) in ["G0", "G1", "G2"].into_iter().enumerate() {
+            b.capacitor(&format!("gate{i}"), gate, "GND", 10e-9);
+            let param = b.numbers().param(&b.design, part, &format!("e{}", i + 1), "amps").unwrap();
+            s.at(1e-3, at_once(param, amps)).at(1.5e-3, at_once(param, amps / 2.0)).at(2e-3, at_once(param, 1e-3 * amps));
+        }
+        let run = survives(&format!("{limit} A, {amps} A"), &b, &s.text());
+        let end = &run.volts()[19].1;
+        near("a gate", end[b.design.net_by_name("G1").unwrap()], 11.0, 0.6);
+    }
+}
+
+/// Where neither a coil nor a capacitor between two moving nets lifts anything, nothing is above
+/// the highest source nor below the lowest one, whatever the loads do. In 376 the 3.3 V were
+/// once at two billion volts, in 670 at -194 V. `NIHILO_SEEDS` chooses other circuits.
+#[test]
+fn nothing_leaves_the_range_of_its_sources() {
+    let mut bad = Vec::new();
+    for seed in random::seeds(&[0, 1, 2, 3, 4, 5, 6, 7, 73, 175, 376, 670]) {
+        let (case, range) = random::level_circuit(seed);
+        let d = Device::of(&case.bench);
+        let nets = d.numbers.net_count();
+        let list = (0..nets).map(|n| n.to_string()).collect::<Vec<_>>().join(" ");
+        let asks: String = (1..=2000).map(|i| format!("{} volts {list}\n", ps(case.seconds * i as f64 / 2000.0))).collect();
+        let text = format!("{}{asks}{1} stats\n{1} end\n", case.script.text(), ps(case.seconds));
+        if std::env::var("NIHILO_SHOW").is_ok() {
+            println!("{}\n{text}", d.program().display());
+        }
+        for fidelity in BOTH {
+            let run = match d.try_run(&text, &[fidelity]) {
+                Ok(run) if run.error().is_none() => run,
+                Ok(run) => {
+                    println!("level {seed} {fidelity}: {}", run.error().unwrap());
+                    continue;
+                }
+                Err(e) => {
+                    bad.push(format!("{seed} {fidelity}: {e}"));
+                    continue;
+                }
+            };
+            let mut off = 0.0f64;
+            for net in 0..nets {
+                let asked = run.volts().into_iter().map(|(_, v)| v[net]);
+                let (least, most) = asked.fold((run.net(net).min, run.net(net).max), |(a, b), v| (a.min(v), b.max(v)));
+                let out = (range.min - least).max(most - range.max);
+                off = off.max(out);
+                if out.is_nan() || out > 10e-3 {
+                    let name = &d.design.nets[net].name;
+                    bad.push(format!(
+                        "{seed} {fidelity} {name}: {least:.4} V to {most:.4} V, sources {:.4} V to {:.4} V",
+                        range.min, range.max
+                    ));
+                }
+            }
+            println!("level {seed} {fidelity}: at most {:.3} mV outside", off * 1e3);
         }
     }
     assert!(bad.is_empty(), "{}", bad.join("\n"));

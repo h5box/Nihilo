@@ -256,7 +256,10 @@ there is an exchange. In a rest
   `band` times the current,
 - a current out of the supplies counts for their peaks when it has lasted 3 µs. What a
   shorter pulse adds may be missing, which is less than what moves the supplies by `band`,
-- a question for the voltage of a supply is answered with what is drawn at that moment.
+- a question for the voltage of a supply is answered with what is drawn at that moment, times
+  what each tap pulls the supplies down. That is found again whenever it tells of another swing
+  than the ends of the windows: a regulator that blocks, or is at its limit, pulls very
+  differently. In no case is the answer further away than the windows allow.
 
 Supplies whose loads come and go so often that they never stand still rest under the same
 condition. Those with inductors, or with protection that conducts between them, do not.
@@ -281,7 +284,8 @@ last three points misses the new one tells how wrong that is. The errors may add
 (`Fast`). Within a step the current of a diode or a transistor may differ from a straight
 line by 2 % (`Exact`) or 4 % (`Fast`), because it can follow a voltage exponentially that
 goes in a straight line itself. Steps are whole picoseconds, and the test never asks for
-less than one.
+less than one. Where one is still too long the step is taken with backward Euler: something that
+is over within less than a picosecond then arrives and does not swing to the other side.
 
 A step ends early where a voltage crosses an input threshold, so that edges are reported
 within 20 ns of the truth or 1 % of the transition time, whichever is larger; and with the
@@ -290,7 +294,8 @@ One of more than 10 ns also ends where protection starts or stops to conduct, be
 no parabola goes round such a corner. The rule for diodes and transistors, too, is for
 steps of more than 10 ns.
 
-Newton iterates until every node moves by less than 10 µV; a step that does not
+Newton iterates until every node moves by less than 10 µV, and every sixth time goes half the
+way, so that no two points can send it to each other for ever; a step that does not
 converge in 20 iterations is halved. If it still fails at 1 ps the run stops with
 a diagnostic that names the net. Results are never silently wrong.
 
