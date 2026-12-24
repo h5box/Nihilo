@@ -140,7 +140,9 @@ impl Facts<'_> {
                 let a = self.hot_plug(f, new("plugged in under voltage".into()));
                 out.push(Attack { rewires: true, ..a });
             }
-            for hertz in [100.0, 1e3, 1e4, 1e5, 1e6].into_iter().filter(|_| turns) {
+            // The ripple takes the place of the source. It cannot stand in for a charger that was talked into another voltage.
+            let as_agreed = self.d.nets[f.net].volts.is_none_or(|v| !f.usb || v <= super::device::USB_VOLTS.max);
+            for hertz in [100.0, 1e3, 1e4, 1e5, 1e6].into_iter().filter(|_| turns && as_agreed) {
                 let a = new(format!("with ripple of {}", format_si(hertz, Unit::Hertz))).owes(During::Everything);
                 let amplitude = (range.max - f.volts).min(f.volts - range.min).max(0.0);
                 let seconds = (RIPPLE_PERIODS / hertz).min(self.seconds).max(0.03);

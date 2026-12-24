@@ -439,6 +439,48 @@ scenario handled for 100ms {
     assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
 }
 
+/// A charger from which a device asks for 12 V. It is given at the edges of what the standard allows, sags and goes, and
+/// nobody puts a source of 5 V with a ripple in its place.
+#[test]
+fn a_charger_that_was_talked_into_twelve_volts() {
+    const HARDWARE: &str = "use passive\nuse power/ch224a\nuse world/pd-charger\n
+device Trigger {
+    net VBUS 12V
+    net CC1
+    net CC2
+    net CFG1
+    net GND ground
+    u: Ch224a
+    u.GND -- GND
+    u.VHV -- VBUS
+    u.VBUS -- VBUS
+    u.CC1 -- CC1
+    u.CC2 -- CC2
+    u.CFG1 -- CFG1
+    CFG1 -- set: Res(24k) -- GND
+    VBUS -- c1: Cap(1uF, volts: 50V) -- GND
+    VBUS -- load: Res(10k) -- GND
+    harness {
+        host: PdCharger(65W)
+        host.VBUS -- VBUS
+        host.GND -- GND
+        host.CC1 -- CC1
+        host.CC2 -- CC2
+    }
+}
+
+scenario twelve for 900ms {
+    expect volts VBUS 11.3V..12.7V from 700ms
+}
+";
+    let r = Case { hardware: HARDWARE, changes: &[], defines: &[] }.attacked(&["supply", "stimulus"]);
+    let names: Vec<&str> = r.attacks.iter().map(|a| a.name.as_str()).collect();
+    let has = |what: &str| names.iter().any(|n| n.contains(what));
+    assert!(has("at 4.75V") && has("at 5.5V") && has("sags to 2.5V") && has("falls and rises slowly"), "{names:?}");
+    assert!(!has("ripple") && has("host.speaks at 0") && has("host.flipped at 1"), "{names:?}");
+    assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
+}
+
 /// Two supplies, each through a diode: what happens to one of them does not matter.
 #[test]
 fn with_two_supplies() {
