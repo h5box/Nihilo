@@ -1,0 +1,8 @@
+# TI SLVSEZ8A, page 3
+pad,name,kind
+1,VIN,power-in
+2,GND,ground
+3,CE,input
+4,NC,no-connect
+5,ST,open-drain
+6,VOUT,power-out

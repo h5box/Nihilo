@@ -210,7 +210,7 @@ fn budget(d: &Design, runs: &[SimReport], out: &mut Diags) {
 
 /// Stack and data in the same bytes.
 fn memory(runs: &[SimReport], out: &mut Diags) {
-    let used = runs.iter().flat_map(|r| r.nodes.iter().filter_map(move |n| Some((n.firmware?, r))));
+    let used = runs.iter().flat_map(|r| r.nodes.iter().flat_map(move |n| n.firmware.iter().map(move |f| (*f, r))));
     let Some((f, r)) = used.max_by_key(|(f, _)| f.ram_bytes).filter(|(f, _)| f.ram_bytes > f.ram_total) else { return };
     let text = format!(
         "the stack runs into the data in `{}`: {} bytes of stack and {} of data in {} bytes of RAM",
@@ -431,13 +431,13 @@ mod tests {
         let d = sample();
         let mut r = quiet(&d, "boot", 1);
         r.nodes[0].supply.avg_amps = 0.25;
-        r.nodes[0].firmware = Some(FirmwareUse { ram_bytes: 2048, ram_total: 2048, stack_bytes: 300, ..FirmwareUse::default() });
+        r.nodes[0].firmware = vec![FirmwareUse { ram_bytes: 2048, ram_total: 2048, stack_bytes: 300, ..FirmwareUse::default() }];
         assert_eq!(codes(&d, std::slice::from_ref(&r)), [""; 0]);
         r.nodes[0].supply.second_amps = 0.26;
         let found = findings(&d, std::slice::from_ref(&r));
         assert!(found.0[0].code == "S004" && found.0[0].message.contains("over the worst second"), "{found:?}");
         r.nodes[0].supply.avg_amps = 0.26;
-        r.nodes[0].firmware.as_mut().unwrap().ram_bytes = 2052;
+        r.nodes[0].firmware[0].ram_bytes = 2052;
         pin(&d, &mut r, "env.SDA").doubtful = 3;
         assert_eq!(codes(&d, &[r]), ["S004 ", "S005 ", "S006 env.SDA"]);
     }

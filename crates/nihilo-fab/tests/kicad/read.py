@@ -18,7 +18,8 @@ if len(sys.argv) > 2:
 board.BuildConnectivity()
 origin = board.GetDesignSettings().GetAuxOrigin()
 FINE = 500  # nm that a polygon may lack of an arc
-COPPER = {"Top": pcbnew.F_Cu, "Bottom": pcbnew.B_Cu}
+INSIDE = {f"In{i}": i for i in range(1, board.GetCopperLayerCount() - 1)}
+COPPER = {"Top": pcbnew.F_Cu, **INSIDE, "Bottom": pcbnew.B_Cu}
 SILK = {"Top": pcbnew.F_SilkS, "Bottom": pcbnew.B_SilkS}
 YARD = {"Top": pcbnew.F_CrtYd, "Bottom": pcbnew.B_CrtYd}
 
@@ -48,6 +49,10 @@ def copper(item, layer):
 
 def side(layer):
     return "Top" if layer in (pcbnew.F_Cu, pcbnew.F_SilkS, pcbnew.F_Fab) else "Bottom"
+
+
+def track_layer(layer):
+    return next(name for name, own in COPPER.items() if own == layer)
 
 
 def pad(p):
@@ -131,6 +136,7 @@ print(
     json.dumps(
         {
             "closed": closed,
+            "copper": list(COPPER),
             "outline": polygons(outline),
             "nets": [n for n in (str(k) for k in board.GetNetsByName().keys()) if n],
             "parts": [
@@ -145,7 +151,7 @@ print(
                 for f in board.GetFootprints()
             ],
             "tracks": [
-                [t.GetNetname(), side(t.GetLayer()), t.GetWidth() / 1e6, at(t.GetStart()), at(t.GetEnd())]
+                [t.GetNetname(), track_layer(t.GetLayer()), t.GetWidth() / 1e6, at(t.GetStart()), at(t.GetEnd())]
                 for t in tracks
                 if t.GetClass() == "PCB_TRACK"
             ],

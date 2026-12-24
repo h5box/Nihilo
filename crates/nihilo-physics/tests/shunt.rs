@@ -34,12 +34,12 @@ fn board(d: &Design, out: f64) -> Layout {
     let mut l = Layout::default();
     put(d, &mut l, &[("a", 5.0, 20.0, 0.0), ("s", 30.0, 20.0, 0.0), ("b", 55.0, 20.0, 0.0), ("u", 30.0, 30.0, 0.0)]);
     for (name, from, to) in [("HOT", 5.0, 27.5), ("COLD", 32.5, 55.0)] {
-        l.pours.push(Pour { net: net(d, name), layer: Copper(0), polygons: vec![rectangle(from, 18.5, to - from, 3.0)] });
+        l.pours.push(Pour { net: net(d, name), layer: Copper::TOP, polygons: vec![rectangle(from, 18.5, to - from, 3.0)] });
     }
     // The body ends at 27.7 and 32.3 mm, the inner edges of the pads lie at 28.3 and 31.7.
     let x = if out < 0.0 { [28.25, 31.75] } else { [27.7 - out, 32.3 + out] };
     for ((name, x), pad) in ["HOT", "COLD"].into_iter().zip(x).zip([29.5, 30.5]) {
-        let mut track = |from, to| l.tracks.push(Track { net: net(d, name), layer: Copper(0), width_mm: 0.1, from, to });
+        let mut track = |from, to| l.tracks.push(Track { net: net(d, name), layer: Copper::TOP, width_mm: 0.1, from, to });
         track((x, 21.45), (x, 25.0));
         track((x, 25.0), (pad, 30.0));
     }
@@ -91,7 +91,7 @@ fn behind_a_filter() {
     let mut l = board(&d, 1.0);
     // The first resistor sits where the amplifier was.
     put(&d, &mut l, &[("f", 29.5, 34.0, 0.0)]);
-    let track = Track { net: net(&d, "HOT"), layer: Copper(0), width_mm: 0.1, from: (29.5, 30.0), to: (28.5, 34.0) };
+    let track = Track { net: net(&d, "HOT"), layer: Copper::TOP, width_mm: 0.1, from: (29.5, 30.0), to: (28.5, 34.0) };
     l.tracks.push(track);
     let s = measured(&d, &l);
     assert_eq!(s.taps, [pin(&d, "f.A"), pin(&d, "u.N")]);

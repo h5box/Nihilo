@@ -1,0 +1,121 @@
+//! What a maker would send back.
+
+use nihilo_ir::Severity;
+use nihilo_ir::solid::{Form, Made, Pose, SolidSpec};
+use nihilo_solid::{build, judge};
+
+fn cuboid(w: f64, d: f64, h: f64) -> Form {
+    Form::Box { low: [0.0; 3], high: [w, d, h] }
+}
+fn round(across: f64, height: f64) -> Form {
+    Form::Cylinder { radius: across / 2.0, height }
+}
+fn from(material: &str, made: Made) -> SolidSpec {
+    SolidSpec { material: material.into(), made, ..SolidSpec::new("Part", "") }
+}
+/// What is said, shortest form: severity, subject, text.
+fn said(s: &SolidSpec) -> Vec<(Severity, String, String)> {
+    let found = judge(s, &build(s).unwrap()).unwrap();
+    found.0.into_iter().map(|d| (d.severity, d.subject.join(" "), d.message)).collect()
+}
+#[track_caller]
+fn one(s: &SolidSpec, severity: Severity, about: &str, text: &str) {
+    let all = said(s);
+    let [(level, subject, message)] = &all[..] else { panic!("{all:#?}") };
+    assert!(*level == severity && subject == about && message.contains(text), "{all:#?}");
+}
+const ORIGIN: Pose = Pose { at_mm: [0.0; 3], quat: [1.0, 0.0, 0.0, 0.0] };
+
+#[test]
+fn walls_are_as_thick_as_they_are() {
+    // A hole 1.2 mm from the edge of a block that is 60 mm long.
+    let near = |material: &str, made: Made, wall: f64| {
+        from(material, made).add("block", cuboid(60.0, 40.0, 10.0), &[ORIGIN]).cut(
+            "bore",
+            round(10.0, 10.0),
+            &[Pose::at(5.0 + wall, 20.0, 0.0)],
+        )
+    };
+    one(&near("PA12", Made::Printed, 1.2), Severity::Warning, "Part/bore", "a wall of 1.20 mm");
+    // By the table 1.5 for 50 mm and 2.0 for 100.
+    one(&near("PA12", Made::Printed, 1.2), Severity::Warning, "Part/bore", "needs 1.6 mm");
+    assert_eq!(said(&near("PA12", Made::Printed, 1.7)), []);
+    assert_eq!(said(&near("6061", Made::Milled, 1.2)), []);
+    one(&near("6061", Made::Milled, 0.7), Severity::Warning, "Part/bore", "needs 0.8 mm");
+    one(&near("6061", Made::Milled, 0.4), Severity::Error, "Part/bore", "a wall of 0.40 mm");
+    // The floor below a pocket counts as well, and no edge is taken for a thin wall.
+    let pocket = from("PA12", Made::Printed).add("block", cuboid(60.0, 40.0, 10.0), &[ORIGIN]).cut(
+        "pocket",
+        cuboid(20.0, 20.0, 9.3),
+        &[Pose::at(20.0, 10.0, 0.7)],
+    );
+    one(&pocket, Severity::Warning, "Part/pocket", "a wall of 0.70 mm");
+    let wedge = from("PA12", Made::Printed).add(
+        "cone",
+        Form::Turned { outline: nihilo_ir::solid::Loop::polygon(&[[0.0, 0.0], [20.0, 0.0], [0.0, 20.0]]).into() },
+        &[ORIGIN],
+    );
+    assert_eq!(said(&wedge), []);
+}
+
+#[test]
+fn a_tool_has_to_get_there() {
+    let block = || from("6061", Made::Milled).add("block", cuboid(60.0, 40.0, 20.0), &[ORIGIN]);
+    // From above, from below, and from two sides.
+    let plain = block().cut("bore", round(10.0, 20.0), &[Pose::at(10.0, 10.0, 0.0)]).cut(
+        "cross",
+        round(8.0, 40.0),
+        &[Pose { at_mm: [40.0, 40.0, 10.0], ..Pose::facing(1, false) }],
+    );
+    assert_eq!(said(&plain), []);
+    // A room inside with a hole from above: its ceiling faces down.
+    let room =
+        block().cut("room", round(20.0, 8.0), &[Pose::at(30.0, 20.0, 6.0)]).cut("neck", round(6.0, 10.0), &[Pose::at(30.0, 20.0, 12.0)]);
+    one(&room, Severity::Warning, "Part/room", "that no tool reaches");
+    // The ceiling is a ring, all of the wall and what of the floor lies below the ceiling.
+    let ring = std::f64::consts::PI * (100.0 - 9.0);
+    let hidden = 2.0 * ring + std::f64::consts::PI * 20.0 * 8.0;
+    let (_, _, text) = said(&room).remove(0);
+    let area: f64 = text.split(" mm2").next().unwrap().rsplit(' ').next().unwrap().parse().unwrap();
+    assert!((area / hidden - 1.0).abs() < 0.03, "{text}: {hidden}");
+    // Printed in powder nobody minds.
+    assert_eq!(said(&SolidSpec { material: "PA12".into(), made: Made::Printed, ..room }), []);
+}
+
+#[test]
+fn an_end_mill_is_round() {
+    let block = || from("6061", Made::Milled).add("block", cuboid(60.0, 40.0, 20.0), &[ORIGIN]);
+    let pocket = block().cut("pocket", cuboid(20.0, 20.0, 12.0), &[Pose::at(20.0, 10.0, 8.0)]);
+    one(&pocket, Severity::Warning, "Part/pocket", "sharp inner corner 12.0 mm deep");
+    let sides = [
+        ("pocket.left", "pocket.front"),
+        ("pocket.front", "pocket.right"),
+        ("pocket.right", "pocket.back"),
+        ("pocket.back", "pocket.left"),
+    ];
+    assert_eq!(said(&pocket.round("corners", 2.0, &sides)), []);
+    // Open to a side, the end of the tool makes the corner.
+    assert_eq!(said(&block().cut("step", cuboid(20.0, 40.0, 12.0), &[Pose::at(0.0, 0.0, 8.0)])), []);
+}
+
+#[test]
+fn what_hangs_over_needs_support() {
+    let table = |material: &str| {
+        from(material, Made::Printed).add("leg", cuboid(10.0, 10.0, 20.0), &[ORIGIN]).add(
+            "top",
+            cuboid(30.0, 10.0, 5.0),
+            &[Pose::at(0.0, 0.0, 20.0)],
+        )
+    };
+    one(&table("PETG"), Severity::Note, "Part/top", "supports below 200 mm2");
+    assert_eq!(said(&table("PA12")), []);
+}
+
+#[test]
+fn too_large_for_the_machine() {
+    let long = |material: &str, made: Made| from(material, made).add("bar", cuboid(400.0, 20.0, 20.0), &[ORIGIN]);
+    one(&long("PLA", Made::Printed), Severity::Warning, "Part", "400 x 20 x 20 mm, and a filament printer takes 300 x 250 x 250");
+    one(&long("PA12", Made::Printed), Severity::Warning, "Part", "370 x 360 x 276");
+    assert_eq!(said(&long("ABS", Made::Printed)), []);
+    assert_eq!(said(&long("6061", Made::Milled)), []);
+}

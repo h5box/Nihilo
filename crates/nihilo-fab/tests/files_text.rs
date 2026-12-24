@@ -37,7 +37,7 @@ fn small() -> (Design, Layout) {
         ..d.footprint(part).clone()
     };
     let (v5, layer) = (d.net_by_name("V5").unwrap(), Face::Top);
-    let track = |from, to| Track { net: v5, layer: Copper(layer as u8), width_mm: 0.3, from, to };
+    let track = |from, to| Track { net: v5, layer: d.board.copper(layer), width_mm: 0.3, from, to };
     let ground = Polygon {
         outer: vec![(3.0, 1.0), (19.0, 1.0), (19.0, 9.0), (3.0, 9.0)],
         holes: vec![vec![(11.0, 4.0), (11.0, 6.0), (13.0, 6.0), (13.0, 4.0)]],

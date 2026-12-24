@@ -12,9 +12,9 @@ pub struct Header {
 }
 
 impl Header {
-    pub fn of(d: &Design) -> Header {
-        let macros = d.defines().into_iter().map(|m| (format!("BOARD_{}", m.name), m.value, m.about.replace("*/", "* /"))).collect();
-        Header { macros, values: values(d) }
+    pub fn of(d: &Design, chip: PartId) -> Header {
+        let macros = d.defines(chip).into_iter().map(|m| (format!("BOARD_{}", m.name), m.value, m.about.replace("*/", "* /"))).collect();
+        Header { macros, values: values(d, chip) }
     }
 
     /// With `marked`, clang reports each use of a macro that follows from values.
@@ -51,13 +51,13 @@ impl Header {
     }
 }
 
-fn values(d: &Design) -> BTreeMap<String, Vec<PartId>> {
+fn values(d: &Design, chip: PartId) -> BTreeMap<String, Vec<PartId>> {
     let mut found = BTreeMap::new();
     for (id, _) in d.real_parts() {
         found.extend(d.value_macros(id).into_iter().map(|name| (format!("BOARD_{name}"), vec![id])));
     }
     // The speed of a bus is what its pull-ups allow.
-    for bus in d.buses.iter().filter(|b| b.hertz.is_some()) {
+    for bus in d.buses.iter().filter(|b| b.chip == chip && b.hertz.is_some()) {
         let on_bus = |net: &Option<NetId>| bus.nets.iter().any(|(_, n)| Some(*n) == *net);
         let pulls = d.real_parts().filter(|(id, p)| d.def(*id).class == PartClass::Resistor && p.pins.iter().any(on_bus));
         found.insert(format!("BOARD_{}", macro_name(&format!("{}_hertz", bus.name))), pulls.map(|(id, _)| id).collect());

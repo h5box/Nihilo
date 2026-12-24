@@ -19,7 +19,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs | ir |
 | `nihilo-lang` | project directory → `Design`: parser, packages, inference, pin assignment | ir |
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
-| `nihilo-motion` | links and joints: robot descriptions in, kinematics, tables for the engine `rt/nh_bodies.c` | ir |
+| `nihilo-motion` | links and joints: robot descriptions in and out, kinematics, tables for the engine `rt/nh_bodies.c` | ir |
 | `nihilo-check` | static laws, milliseconds | ir, geom, mech |
 | `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
@@ -55,6 +55,24 @@ behaves like the finished device, and the files a factory needs to build it.
   (`NIHILO_CLANG` overrides the name). `NIHILO_CACHE` names another place than
   `build/cache` for what is compiled, and `NIHILO_REGISTRY` a directory of packages to use
   instead of those in the binary.
+
+## Machines
+
+```rust
+// nihilo-lang
+pub enum Found { Device(Box<Project>), Machine(MachineProject) }
+impl Found { pub fn load(dir: &Path) -> Result<Found, Diags>; }  // the nearest nihilo.toml
+pub fn compile_machine(p: &MachineProject) -> CompiledMachine;    // each device once, as if alone
+// nihilo-check
+pub fn check_machine(m: &Machine) -> Diags;                       // what no device can know of itself
+```
+
+`nihilo_ir::machine` has the types. A `Unit` is one use of `Machine::designs[unit.design]`;
+`Machine::device(unit)` is the design with the macros of this unit and `Unit::replaced` lists the
+parts of its harness that are not there. Angles are radians, a slide has metres and newtons in the
+same fields. `Joint::at` places the frame of the child in that of the parent while the joint is at
+0, and `Joint::axis` is in the frame of the child. `Drive::ratio` is radians of the shaft per radian,
+or per metre, of the joint. `Machine::mass(link)` includes what is mounted on it, as a point.
 
 ## The native back end
 
@@ -211,15 +229,90 @@ not bounce. A gear loses a share of what it passes on, `1 - efficiency` when the
 `1 - efficiency_back` when the load does, as dry friction that follows the torque of the step
 before. With `Gear` the rotor moves by itself behind a spring with play.
 
+What shall touch gets pads: balls or corners on a link (`Bodies::pad` puts them on its solids), each a spring with damping and
+friction, against blocks: boxes or the ground, on a link or in the world. They are solved together with all the rest, so a stiff
+pad needs no small step. Friction acts against the way of the slide, up to `friction` times the force across of the step
+before; what it holds creeps by 1e-6 m/s. Pads and ground cost little; a pad on one link that touches another makes the matrix a
+full one.
+
+A circuit takes many steps within one of the bodies. `nh_bodies_lend` gives it the shaft of each motor for that time:
+an angle, a speed, an inertia and a constant torque with everything in them that hangs on it, rubs or stands at a
+stop. `nh_bodies_take` turns the speed that the circuit ends with into the mean torque of the motor, and after the step the
+shaft has that speed.
+
+`nihilo_motion::mjcf` and `urdf` read robots and write them. MJCF takes everything but the losses of
+gears: a gear that gives way becomes a rotor of its own and a tendon with a dead band. URDF has no word
+for rotors, springs, gears and servos. Whatever does not fit is said (`B004`), never dropped.
+
+The geometry of motion is in `reach.rs` and `touch.rs`. `Bodies::poses` goes forward. `Bodies::bring` goes back:
+a place, and if wanted a direction or a whole orientation, become angles within the ranges at which nothing touches,
+from where the machine stands and then from 65 other poses; without a solution it returns the nearest place it found.
+`Bodies::holding` is the torque that keeps every joint still, `Bodies::hardest` the most that each has to hold and
+in which pose, with what that asks of the shaft of its motor as a share of `Motor::lasting`, and `Bodies::reach` the box and the
+greatest distance that a tool gets to. These need no grid: along a single joint every such value is
+a + b cos q + c sin q, so each joint has its best angle in closed form, and going round them climbs to a
+maximum. `Touch` finds links that stand in each other, by the distance between simple convex solids, and how far a
+joint can turn before something touches.
+
+A joint whose circuit and firmware are not computed is an `nh_reduced` (`rt/nh_reduced.h`): stiffness, damping, delay,
+a target of limited rate and acceleration, a lag, the limit of the board, the line from the torque at rest to the speed without load, one
+heat store. `Reduced::fit` finds the values from runs of the whole joint, first at 1500 places all over what is possible, then
+downhill from the best four, and leaves out every limit that the runs do not need. `Reduced::apart` lets it move by itself
+under everything that acted in a run and says how far the angles are apart; that number belongs beside every result
+that used it. The Rust that is fitted and the C that runs give the same bits.
+
+`machine::Moving::new(&Machine, rotor)` makes the bodies of a machine: links from the base outwards, masses with what is mounted on
+them, joints with their friction, ranges, gears. `Moving::links` and `Moving::joints` say which link of the bodies is which. `rotor`
+gives the moment of inertia behind a drive; `machine::rotor` adds up the parameters `inertia` (kg m2) of the parts on its shaft. The frame of the base is the
+world and its z points up. `Moving::acts` takes `block`, `release`, `load` and `push` out of a scenario, and `acts_table` writes them for
+`rt/nh_acts.c`; `Moving::film` makes the film of a run from angles and torques; what acts follows from the time alone, so there is nothing to copy with a snapshot:
+
+    nh_acts_tell(acts, acts_count, now, b);        /* ps, before each step of the bodies */
+    nh_bodies_step(&machine, b, h);
+    b->link[k].angle, .speed, .passed              /* passed: what the gear gives to the joint */
+
+Outside of the crate places are `nihilo_ir::solid::Pose` in millimetres, inside `space::Pose` in metres; `From` in `space.rs` is the only
+way between them. Beware: `solid::Pose::then` goes from the inside out, `space::Pose::carry` from the outside in.
+
+`identify` finds stiffness, damping, friction, rotor, delay and the limits of the target of every joint from a record of
+commands and angles alone, as a real machine gives them. The links weigh what the description says. The whole machine is played
+to the commands (`c/replay.c`) with other values until its angles are those of the record; as the joints hardly disturb each other, one replay
+tries a value of each at once until the last few rounds. Volts and amperes of a motor, if there, give its resistance and its constant from sums over
+stretches of 0.1 s, so that no angle has to be differentiated. The uncertainty takes stretches of the record as independent, not samples.
+From 16 s of an SO-101 that MuJoCo moved, seen 50 times a second through an encoder of 4096 steps, it finds the
+stiffness and damping of the five joints that carry something within 5 %, friction and rotor within 10 %, in some twenty seconds,
+and nothing is off by more than four times its stated uncertainty. The last corrections play in steps of 0.1 ms, and slopes are taken
+along directions that differ (`Search::basis`): on a jaw that weighs nothing all values could grow together unseen, and the
+uncertainty has to say so.
+
+`Film` is what a page needs to show a machine at any moment: the links with their solids once, and per joint only the
+moments between which its value does not change evenly, as differences of whole numbers. Ten seconds of an SO-101 that never
+rests are 13 kB of JSON and put no link off by more than 0.2 mm. A page multiplies the poses along the tree as `Film::poses` does.
+`Film::page` is a file that plays it (`crates/nihilo-motion/page/film.js`, WebGL, nothing loaded); `film::PLAYER` and `film::STYLE`
+put the same player into another page. `Film::curve` adds what a joint went through (torque, force, current, voltage, temperature, with
+its limit): one chart for each quantity, a pointer in it moves the machine to that moment, and a table says every value at it.
+`Film::dress` gives a link its real shape as triangles in millimetres, such as `nihilo-solid` makes them, instead of simple solids. In Chromium its poses agree with those of `Film::poses` to 1e-12, and every link drawn alone
+fills the box that its solids should fill to a pixel.
+
 The judge is MuJoCo 4.2.0 (`crates/nihilo-motion/tests`). Accelerations of 300 random states of the SO-101
 agree to 8e-16 of the largest, of 24 random trees with several joints per body, slides and free bodies to 3e-13. Seven
-seconds of the SO-101 with friction, servos and stops stay within 0.09 degrees. A step of the SO-101 takes
+seconds of the SO-101 with friction, servos and stops stay within 0.09 degrees. Robots that
+we write accelerate in MuJoCo like the originals (5e-11 as MJCF, 6e-9 as URDF), and an arm with play in its elbow
+stays within 0.05 degrees of the engine for a second. A bus servo whose winding, bridge and loop are computed step by step
+gives its values back within 1 % of the formulas (2 % if its target also has a limited acceleration), and the reduced one stays within 0.04 degrees of it at steps of 0.5 ms, within
+0.1 degrees at 1 ms with an encoder of 4096 steps. Distances between 795 pairs of
+solids agree to 2e-10 m, the links that touch in 400 poses of the SO-101 are the same, holding torques agree to
+1e-14 N m, and 20 000 random poses never ask for more than the hardest one. A brick of 1 kg stays on a slope up to the angle
+of its friction and slides down a steeper one with the acceleration of the formula within 1 %, a ball comes back from the floor as
+fast as a damped spring throws it within 0.2 %, and two jaws hold a box from the force on that friction needs. The SO-101 finds its
+angles, takes a cube from the table, carries it aside and puts it down within half a millimetre. A step of the SO-101 takes
 2 us, so with 1 ms steps the arm runs some 500 times faster than the clock.
 
 ### Firmware
 
 `fw/hal.h` is what portable firmware sees; every microcontroller package
-implements it. `board.h` is generated from the `Design`:
+implements it. `board.h` is generated from the `Design` for each controller (`Design::mcus`),
+with its own functions and all parts:
 
 ```c
 #define BOARD_NAME "sentinel"
@@ -254,7 +347,15 @@ E) `-Os -ffreestanding -fno-builtin -nostdlib -ffunction-sections -fdata-section
 -fuse-ld=lld -Wl,--gc-sections` and the package's own flags. There is no C library:
 firmware can include the freestanding headers, and `fw/builtins.c` and
 `fw/softfloat.c` supply multiplication, division, memory functions and floating
-point where the chip has none.
+point where the chip has none, `fw/math.c` `sqrtf` and `fmaf`.
+
+For a Cortex-M the target is `thumbv6m-none-eabi`, or `thumbv7em-none-eabihf` with
+`-mcpu=cortex-m4 -mfpu=fpv4-sp-d16`. `fw/arm.c` gives those routines the names and the ways of passing
+values that Arm's run-time ABI asks for. What starts such a chip is the same for all of them:
+`fw/cortex.c` from reset to `main()`, `fw/cortex.ld` with the sections, `fw/cortex.h` for the
+vectors, the interrupt controller and code in fast memory. A package adds its memories and
+its interrupts. `tests/arm_firmware.rs` starts such firmware on machines that QEMU plays, and compares the simulator with them. `tests/thumb/storm.c` is firmware
+that lets exceptions nest, wait, chain and fail in random order; the core has to do what QEMU's does.
 
 The same bytes are flashed in the factory and translated for the simulator:
 `aot.rs` finds the code and emits C that counts cycles by the
@@ -264,8 +365,29 @@ E or I, C, M, Zicsr) turns the bytes at an address into a list of operations - r
 by number, loads, stores, arithmetic, flags, a guard, jumps, events - and says what classes
 of instructions cost and which registers are the stack pointer and its companions. The rules for such
 lists stand at the head of `ops.rs`, and `Inst::check` tests them. Code it did not find ahead of time is interpreted by the
-same rules. Code that the program copies to RAM is translated, too: each instruction is
-compared with what stands in RAM before it runs, and what has changed is interpreted.
+same rules, one instruction at a time: `aot/table.rs` writes the same operations as numbers, for every
+halfword of the image, and `interp.c` carries them out, so there is one decoder for both ways. Code
+that the program copies to RAM is translated, too: each block is
+compared with what stands in RAM before it runs, and what has changed is interpreted. If it is an
+instruction that stands anywhere in the image, that has an entry already. For RISC-V
+`interp_rv32.h` decodes what does not; on other processors code that is made at run time is a fault
+that is told.
+
+A chip has one flash and one RAM; `McuInfo.windows` names the other addresses at which parts of them
+are seen: tightly coupled RAM, flash that is mapped twice. `aot/memory.rs` turns an address into a place
+in one of the two, for the translator, and `place_at()` does it in `interp.c`. A constant address in a
+window costs nothing, one that is computed goes the slow way behind the comparison with the RAM itself.
+A model is not asked about addresses in windows. Of the flash only the image has entries in the
+tables; what is erased behind it is one directive for the assembler, so that 4 MiB cost no time.
+
+With `McuInfo.cache` each line of flash from which code is fetched goes through a cache that replaces the
+line used least recently, translated and interpreted alike: `NH_LINE` stands in a block where a line
+begins, `through_cache()` in front of an interpreted instruction. A line that is not there costs what
+the model has said; a run may end there, or the core would get further ahead than 64 cycles. Loops
+that only wait are left out only while all their lines are there. The cycles are compared with a count
+of our own over QEMU's list of executed instructions (`tests/aot_qemu.rs`, `tests/cpu/count.rs`).
+Compiler and library decide where a loop crosses a line, so times change with every build as they do in
+the chip.
 
 ### Cores by Arm
 
@@ -284,19 +406,36 @@ wait states: 12 (M4), 15 (M0+), 6 from one handler into the next, 29 when floati
 registers are stored at once; the way back takes 8, which is an estimate. The memory protection
 unit, trace and debugging are not modelled, and firmware that switches them on is told.
 
+`src/thumb.rs` decodes Armv6-M and Armv7E-M with single precision floating point, and
+`src/thumb/lower.rs` says what each instruction does in the operations of `src/ops.rs`. What an
+encoding must not be by Arm's manual (UNPREDICTABLE) is no instruction here. An IT hands its
+conditions on as the context of the next instruction. Data that looks like an IT may stand in front of
+code, and a program may jump between an IT and what follows it: so no block starts behind an IT, the
+interpreter keeps in `nh_cpu.within` what is left of one, and the table has an entry for each context
+in which an instruction can stand. Bit 0 of a jump's target is turned round, so
+that a jump into the Arm state, which these cores do not have, goes to an odd address and is a fault.
+What takes more than a few operations - saturation, parallel arithmetic, floating point - is a pure
+function in `rt/nh_thumb.h`. The decoder is compared with LLVM's disassembler
+(`tests/thumb_decode.rs`), and all registers after each instruction with QEMU's
+(`tests/thumb_steps.rs`); whole programs of random instructions, as finished images, and programs in C
+have the same output as under QEMU, translated and interpreted (`tests/thumb/translated.rs`,
+`tests/aot_arm.rs`).
+
 ### Rust interface
 
 ```rust
-pub fn build_firmware(p: &Project, d: &Design) -> Result<Option<Firmware>, Diags>;
+/// One for each entry of `Design::firmware`, in the order of the parts.
+pub fn build_firmware(p: &Project, d: &Design) -> Result<Vec<Firmware>, Diags>;
 /// `d` may be a damaged copy of the design the firmware was built for: a pin
 /// without a net is an open joint, a part without any a missing part, an added
 /// harness resistor of 50 mΩ a solder bridge. `Part::pins` and `Net::pins` are
 /// changed together. Dangling nets and unpowered parts are fine here, and only the
 /// board object is new.
-pub fn build_with(p: &Project, d: &Design, f: Option<&Firmware>) -> Result<Image, Diags>;
+pub fn build_with(p: &Project, d: &Design, f: &[Firmware]) -> Result<Image, Diags>;
 pub fn build(p: &Project, d: &Design) -> Result<Image, Diags>;       // both in one
 
 pub struct Firmware {
+    pub chip: PartId,                    // the controller that runs it
     pub image: Vec<u8>,                  // what is flashed, from `base` on
     pub base: u32,
     pub elf: PathBuf,
@@ -431,12 +570,21 @@ impl Solid {
 pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64>;
 /// Steady state; `watts` per part.
 pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalReport;
+/// The same with the heat that currents make in copper, from `copper_heat`.
+pub fn heat_with(d: &Design, l: &Layout, watts: &[f64], copper: &[CopperHeat], ambient_c: f64) -> ThermalReport;
+pub fn copper_heat(d: &Design, l: &Layout, runs: &[SimReport], lasting: bool) -> Vec<CopperHeat>;
 /// Every supply net and ground, each in the scenario in which its copper loses most.
 pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop>;
 /// What copper adds to the voltage of every resistor through which a current is measured.
 pub fn shunts(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<ShuntReport>;
+/// The loop of every power stage in which current stops at once, and the volts that this makes.
+pub fn hot_loops(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<HotLoop>;
+/// Nets with more than 30 V between them that come close to each other.
+pub fn spacings(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<Spacing>;
 /// Heat of switching transistors, coils and cables by formulas: `Leg`, `Fet`, `copper_watts`.
 pub mod losses;
+/// Winding and housing of a motor, at rest and after seconds: `Motor`, `Load`, `Warm`.
+pub mod motor;
 /// Copper under a current that does not last: `Strip`.
 pub mod pulse;
 pub fn edges(d: &Design, runs: &[SimReport]) -> Vec<EdgeReport>;
@@ -452,14 +600,24 @@ assembler (`cpl`). KiCad turns a part on the solder side the other way round: it
 is `rot_deg` on F.Cu and `rot_deg + 180` on B.Cu.
 
 `nihilo_geom::place` says where a part may stand and how far a layout is from what the
-source wishes. The placer minimises that, `drc` and `check` report it.
+source wishes. The placer minimises that, `drc` and `check` report it. Beside the wishes and
+the length of all tracks it knows the loops of power stages, `layout/place/rings.rs`: from a
+supply through two switches in series, one of them a transistor, a shunt, ground and a
+capacitor. Which these are follows from the models of the parts. Each loop gets a capacitor
+of its own if there are enough that the source puts nowhere else.
+`manners.rs` keeps the transistors of such a loop 5 mm away from what is connected to an analog
+net, and regulators and transistors 10 mm away from a part with a stimulus `temperature`, where
+there is room; analog nets count more than others, those of a shunt most. These distances are
+taste, no rule: nothing reports when they are not kept.
 
 A side of the board and a layer of copper are two things. `Face`, top or bottom, is where a part
 stands, a letter is printed, the mask opens; `Copper(n)` is a layer of copper, 0 on the component
 side and counted downwards. Only the board knows which one is the last: `BoardSpec::coppers()` goes
 through all, `copper(face)` is the one on a side, `face(copper)` the side or none for a layer inside.
 `Placement::pad_faces` says from where a pad can be reached, `has_copper` in which layers it has some.
-Reports name a layer with `CopperName`: `top`, `in1`, `in2`, `bottom`.
+Reports name a layer with `CopperName`: `top`, `in1`, `in2`, `bottom`. What a board of more than two
+layers is pressed from is a `Stackup` of `nihilo_ir::stackup`; `BoardSpec::{copper_um_of, dielectrics,
+copper_depth_mm}` answer for every board how thick a layer is, what insulates it and how deep it lies.
 
 `nihilo_geom::copper` says what a finished layout is in copper and in holes,
 `nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
@@ -491,6 +649,7 @@ libraries for matrices contain `unsafe`, as `serde_json` does.
 
 `nihilo_lang/src/solid.rs` reads `solid` from the source. It finds the flat side that a hole starts
 in, and puts the `mount` of a part there; the rest is names and numbers.
+`nihilo_solid::judge` holds the finished surface against the rules of makers, with rays from many points of it.
 `nihilo_ir::gear` holds the law of cycloidal gears: one set of numbers gives the outline of the
 disc, as arcs within 0.001 mm of the true curve, and the cuts in all that touches it.
 
@@ -571,8 +730,8 @@ pub fn evolve(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Resu
 /// `evolve`, with an account of what was left out.
 pub fn explore(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Result<Evolution, Diags>;
 pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags>;
-pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &mut Watch) -> Result<TestPlan, Diags>;
-pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<&Firmware>, w: &mut Watch) -> Result<Coverage, Diags>;
+pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<TestPlan, Diags>;
+pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: &[Firmware], w: &mut Watch) -> Result<Coverage, Diags>;
 ```
 
 What a run says about the device is decided in one place for all of them,
@@ -705,7 +864,9 @@ cut by hand, and what is left of it may not reach the contact. Contacts of one s
 2.4 mm apart. Where there is no room for all, ground comes first, then the supplies, the
 programming pin and the line on which the board sends (`Q008` names the net that goes
 without). `SerialPort::rx` is empty if no contact reaches the line on which the board listens:
-then the jig hears the firmware and does not talk to it.
+then the jig hears the firmware and does not talk to it. With several controllers each needs the
+programming tool on a contact of its own; the jig writes one after the other, and the board runs
+only when the last has its firmware. The line it listens to is the one that leads to a terminal.
 
 `TestPlan` says what happens, in the order that protects the board: resistances and
 capacitances while it is off, power with a current limit, voltages, supply current, firmware,

@@ -2,9 +2,10 @@
 
 use crate::check::checked;
 use crate::{Context, Done, Outcome};
+use nihilo_ir::gear::{Cycloid, GearPart};
 use nihilo_ir::solid::{Made as Way, Material, SolidSpec};
 use nihilo_ir::{Diag, Diags};
-use nihilo_solid::Solid;
+use nihilo_solid::{Solid, gear};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
 
@@ -20,13 +21,25 @@ pub struct Made {
 /// How far the triangles for a printer lie from the solid: a tenth of what the finest one resolves.
 const ERROR_MM: f64 = 0.01;
 
-/// All solids that can be made, and what is wrong with the others.
+/// All solids that there can be, and what is wrong with the others or keeps somebody from making them.
 pub fn made(specs: &[SolidSpec]) -> (Vec<Made>, Diags) {
+    let one = |spec: &SolidSpec| {
+        let solid = nihilo_solid::build(spec)?;
+        let found = nihilo_solid::judge(spec, &solid)?;
+        Ok::<_, Diag>((Made { spec: spec.clone(), solid }, found))
+    };
+    let all: Vec<_> = std::thread::scope(|s| {
+        let running: Vec<_> = specs.iter().map(|spec| s.spawn(|| one(spec))).collect();
+        running.into_iter().map(|r| r.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+    });
     let mut diags = Diags::default();
     let mut out = Vec::new();
-    for spec in specs {
-        match nihilo_solid::build(spec) {
-            Ok(solid) => out.push(Made { spec: spec.clone(), solid }),
+    for one in all {
+        match one {
+            Ok((made, found)) => {
+                out.push(made);
+                diags.extend(found);
+            }
             Err(d) => diags.push(d),
         }
     }
@@ -81,11 +94,57 @@ pub fn numbers(all: &[Made]) -> Value {
     all.iter().map(one).collect()
 }
 
+/// Below this the material of a disc is asked for too much, and below 1 it gives way.
+const SAFE: f64 = 2.0;
+
+/// What the gears of the source do: lines, numbers, and what is wrong.
+pub fn gears(gears: &[Cycloid], solids: &[SolidSpec]) -> (String, Value, Diags) {
+    let (mut text, mut all, mut diags) = (String::new(), Vec::new(), Diags::default());
+    for g in gears {
+        let [least, most] = gear::backlash_deg(g, g.play_mm);
+        let _ = write!(text, "  {}  {}:1, backlash {least:.2} to {most:.2} deg", g.name, g.lobes);
+        let disc = solids.iter().find(|s| s.geared.iter().any(|x| x.gear == g.name && x.part == GearPart::Disc));
+        let material = disc.and_then(|s| Material::named(&s.material));
+        let load = g.torque_nm.zip(material).map(|(torque, m)| (torque, m, gear::load(g, &m, torque)));
+        if let Some((torque, m, l)) = &load {
+            let _ = write!(text, ", {torque} Nm turn it by {:.2} deg more, {} holds {:.1} times that", l.twist_deg, m.name, l.safety);
+            if let Some(d) = weak(g, *torque, m, l) {
+                diags.push(d);
+            }
+        }
+        text.push('\n');
+        all.push(json!({
+            "name": g.name, "ratio": g.lobes, "backlash_deg": [least, most], "torque_nm": g.torque_nm,
+            "disc": material.map(|m| m.name), "strength_from": material.map(|m| m.source),
+            "load": load.map(|(_, _, l)| json!({
+                "roller_n": l.roller_n, "pin_n": l.pin_n, "bearing_n": l.bearing_n, "pressure_mpa": l.pressure_mpa,
+                "safety": l.safety, "twist_deg": l.twist_deg,
+            })),
+        }));
+    }
+    (text, all.into(), diags)
+}
+
+fn weak(g: &Cycloid, torque: f64, m: &Material, l: &gear::Load) -> Option<Diag> {
+    if l.safety >= SAFE {
+        return None;
+    }
+    let what = format!(
+        "the discs of {} are pressed with {:.0} MPa at {torque} Nm, and {} holds only {:.1} times that torque",
+        g.name, l.pressure_mpa, m.name, l.safety
+    );
+    let d = if l.safety < 1.0 { Diag::error("M005", what) } else { Diag::warning("M005", what) };
+    Some(d.about(&g.name).at_opt(g.span.as_ref()).help(
+        "thicker discs, a wider ring, less `play` so that more rollers carry, or a stronger material; twice the torque is what it should hold",
+    ))
+}
+
 impl Solids {
     pub fn run(&self, ctx: &mut Context) -> Done {
         let project = ctx.project()?;
         let (compiled, _) = checked(&project);
         let mut diags = compiled.diags;
+        // What is wrong with the device is for `check` to say.
         diags.0.retain(Diag::is_error);
         let (all, unmade) = made(&compiled.solids);
         diags.extend(unmade);
@@ -103,7 +162,9 @@ impl Solids {
                 written.push(format!("build/solids/{name}"));
             }
         }
-        let mut text = list(&all);
+        let (gears, gear_numbers, weak) = gears(&compiled.gears, &compiled.solids);
+        diags.extend(weak);
+        let mut text = list(&all) + &gears;
         if compiled.solids.is_empty() && !diags.has_errors() {
             text = "the source has no `solid`; `nihilo explain language` says how to write one\n".into();
         }
@@ -114,7 +175,7 @@ impl Solids {
             diags,
             sources: compiled.sources,
             text,
-            result: json!({ "solids": numbers(&all), "files": written }),
+            result: json!({ "solids": numbers(&all), "gears": gear_numbers, "files": written }),
             ..Outcome::default()
         })
     }
