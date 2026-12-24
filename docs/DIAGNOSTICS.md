@@ -401,8 +401,9 @@ pump does not get to its voltage in time.
 
 Two regulators, or two USB sockets, deliver into one net. The stronger one drives its
 current into the other: two computers feed each other through their cables. Join them
-through diodes or a switch, or use only one. A battery that comes in through a diode still feeds the
-computer behind a USB socket that has none of its own. A regulator inside a chip whose output is wired
+through diodes or a switch, or use only one. A diode protects the one behind it alone: a battery that
+comes in through a diode still feeds the computer behind a USB socket, or the converter, that lies on the net
+without one. A charger and its cell are no two sources, and neither is a chip that joins two by itself. A regulator inside a chip whose output is wired
 to the supply of the same chip feeds nobody.
 
 ### C017 - A text names another net
@@ -432,7 +433,8 @@ else, and open, is not.
 
 The current through it exceeds its rating, or a clamp conducts permanently: it breaks down
 at this voltage, or stands the wrong way round. A surge clamp may not be on a net above the voltage
-up to which it does nothing. Choose a larger series resistor or another
+up to which it does nothing. What the battery or the source at the plug gives at most counts, four full
+lithium cells are 16.8 V, but between that voltage and its breakdown, a tenth above it, only what the net itself says. Choose a larger series resistor or another
 diode. A Zener may conduct as long as the voltage of its net drives no more through it than its
 rating allows.
 

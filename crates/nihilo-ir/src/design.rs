@@ -1293,6 +1293,7 @@ impl PinDef {
             kind,
             supply: None,
             operating: None,
+            per: None,
             absolute: None,
             absolute_over_supply: None,
             vih: None,

@@ -202,6 +202,9 @@ pub struct PinDef {
     pub supply: Option<String>,
     /// Recommended voltage at the pin. For `PowerOut` it is the output voltage.
     pub operating: Option<Range>,
+    /// The parameter that `operating` is multiplied by: the cells in series of a battery.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per: Option<String>,
     /// Absolute maximum, relative to ground.
     pub absolute: Option<Range>,
     /// Absolute maximum above the pin's own supply (`VDD + 0.3 V` style);

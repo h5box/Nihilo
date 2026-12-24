@@ -1095,6 +1095,16 @@ fn what_is_behind_a_regulator() {
     assert!(sum.iter().any(|d| d.code == "C024" && d.message.contains("800mA")), "{sum:?}");
 }
 
+/// 500 mA through it would be 280 °C; it ends at 45 mA, and says so.
+#[test]
+fn a_reference_is_not_heated_by_a_motor() {
+    let source = format!("use checked\ndevice T {{ {BASE}\nnet REF 3.3V\nu: Ref33\nu.IN -- VIN\nu.OUT -- REF\nu.GND -- GND\nx: Fussy\nx.VCC -- REF\nx.GND -- GND\n}}")
+        .replace("supply-current 100mA", "supply-current 500mA");
+    let found = check(&source).0.into_iter().filter(|d| d.message.starts_with("u ")).collect::<Vec<_>>();
+    let told: Vec<_> = found.iter().map(|d| (d.code.as_str(), d.severity)).collect();
+    assert_eq!(told, [("C024", nihilo_ir::Severity::Note)], "{found:?}");
+}
+
 #[test]
 fn switches_and_chargers_are_no_regulators() {
     let found = |extra: &str| severity(&format!("use checked\ndevice T {{ {BASE}\n{extra}\n}}"));
@@ -1161,6 +1171,8 @@ fn a_battery_beside_a_socket() {
     };
     let told = found("s.VBUS -- VIN\nVB -- d: Rectifier -- VIN");
     assert_eq!(told, ["boost feeds VIN through d, and with it the computer at s"]);
+    // It lies on the net itself, and the socket comes through the diode: then it is the converter that gets fed.
+    assert_eq!(found("s.VBUS -- VIN\nVIN -- e: Rectifier -- V3"), ["s feeds V3 through e, and with it reg"]);
     // One for each of them.
     assert_eq!(found("net VU 5V\ns.VBUS -- VU\nVU -- e: Rectifier -- VIN\nVB -- d: Rectifier -- VIN"), [""; 0]);
 }
@@ -1241,6 +1253,39 @@ fn a_divider_of_three() {
     // Behind this one there is nothing, or another way to the 5 V.
     assert_eq!(found("MID -- b: Watt(10k) -- LOW\nLOW -- c: Cap(100nF) -- GND"), ["C010"]);
     assert_eq!(found("MID -- b: Watt(10k) -- LOW -- c: Watt(5.6k) -- VIN"), ["C010"]);
+}
+
+/// Four cells are 14.8 V by name and 16.8 V when they are full, too much for a clamp that is quiet up to 14 V.
+#[test]
+fn a_clamp_below_a_full_battery() {
+    let found = |net: &str, pack: &str| {
+        let all = severity(&format!(
+            "use checked\ndevice T {{ {BASE}\nnet {net}\nj2: Jack\nj2.P -- VBAT\nj2.N -- GND\nboard {{ place j2 edge right }}\n\
+             VBAT -- c: Clamp14 -- GND\nharness {{ {pack} }}\n}}"
+        ));
+        all.into_iter().filter(|c| c.starts_with("C020")).collect::<Vec<_>>()
+    };
+    let pack = |cells: usize| format!("p: Pack({cells})\np.P -- j2.P\np.N -- j2.N");
+    assert_eq!(found("VBAT 13V", &pack(4)), ["C020"]);
+    assert_eq!(found("VBAT 11.1V", &pack(3)), [""; 0]);
+    assert_eq!(found("VBAT 12V", ""), [""; 0]);
+    assert_eq!(found("VBAT 14.8V", ""), ["C020"]);
+}
+
+/// The class says that it is a battery, whatever its package calls the contact.
+#[test]
+fn a_cell_with_silent_contacts() {
+    let cell = |part: &str, more: &str| {
+        let d = check(&format!("use checked\ndevice T {{ {BASE}\nnet VB 3.7V\nc: {part}\nc.PLUS -- VB\nc.MINUS -- GND\n{more}\n}}"));
+        d.0.into_iter().filter(|d| ["C016", "C063"].contains(&d.code.as_str())).map(|d| d.message).collect::<Vec<_>>()
+    };
+    let strong = "q: Strong\nq.D -- VB\nq.S -- GND";
+    assert_eq!(cell("Holder", strong), ["nothing melts between c and q: a short behind it gets all that the supply has"]);
+    assert_eq!(cell("Holder3A", strong), [""; 0]);
+    assert_eq!(cell("Holder", "d: Holder\nd.PLUS -- VB\nd.MINUS -- GND"), ["c and d both feed VB"]);
+    // A charger starts at nothing: it follows the cell.
+    let charged = cell("Holder", "u: Charger\nu.IN -- VIN\nu.GND -- GND\nu.BAT -- VB");
+    assert!(charged.iter().all(|m| !m.contains("both feed")), "{charged:?}");
 }
 
 #[test]

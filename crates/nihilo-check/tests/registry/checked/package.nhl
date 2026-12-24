@@ -498,6 +498,59 @@ part Thick {
     footprint "0603" { pad 1 rect 0.8mm x 0.8mm at -0.8mm 0mm; pad 2 rect 0.8mm x 0.8mm at 0.8mm 0mm }
 }
 
+// A reference: little power, and it lets little through.
+part Ref33 {
+    class regulator
+    pin 1 IN power-in operating 3.35V..6V draws 1mA
+    pin 2 OUT power-out operating 3.29V..3.31V
+    pin 3 GND ground
+    model { ldo reg IN OUT GND IN volts 3.3V dropout_ohms 11ohm limit 45mA }
+    rating { theta-ja 300C/W; junction -40C..150C }
+    source { mpn "REF33"; price 0.1USD }
+    footprint "row" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
+}
+
+// Four cells in series, or as many as somebody writes.
+part Pack {
+    class harness
+    param cells number 4
+    pin 1 P power-out operating 3V..4.2V per cells
+    pin 2 N ground
+    model { supply s P N volts 14.8V ohms 50mohm }
+}
+
+part Holder {
+    class battery
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    source { mpn "HOLDER"; price 0.1USD }
+    footprint "holder" { pad 1 tht circle 2mm at 0mm 0mm drill 1mm; pad 2 tht circle 3mm at 15mm 0mm drill 1mm }
+    body 18mm x 18mm x 5mm leads 3mm
+}
+
+// The same with less behind it.
+part Holder3A {
+    class battery
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    rating { amps 3A }
+    source { mpn "HOLDER3A"; price 0.1USD }
+    footprint "holder" { pad 1 tht circle 2mm at 0mm 0mm drill 1mm; pad 2 tht circle 3mm at 15mm 0mm drill 1mm }
+    body 18mm x 18mm x 5mm leads 3mm
+}
+
+part Clamp14 {
+    class diode
+    pin 2 A passive
+    pin 1 K passive
+    through K A
+    model { diode d A K is 1.74e-11A n 1.36 rs 0.1ohm bv 17.2V rbv 0.232ohm }
+    rating { standoff 14V; peak-amps 25A }
+    source { mpn "CLAMP14"; price 0.1USD }
+    footprint "smb" { pad 1 rect 2mm x 2mm at -2mm 0mm; pad 2 rect 2mm x 2mm at 2mm 0mm; pin1 -3.5mm 0mm }
+    body 4mm x 3mm x 2mm
+}
+
 part Mains {
     class harness
     pin 1 P power-out

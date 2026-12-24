@@ -882,7 +882,7 @@ for good in `rating { amps 500mA }`.
 | attribute | meaning |
 |---|---|
 | `supply VDD` | the pin that powers this input/output cell |
-| `operating 3V..3.6V` | recommended voltage at the pin; for `power-out` the output voltage |
+| `operating 3V..3.6V` | recommended voltage at the pin; for `power-out` the output voltage. `operating 3V..4.2V per cells` multiplies it by a parameter of the part |
 | `absolute -0.3V..6V` | absolute maximum against ground |
 | `over-supply 0.3V` | absolute maximum above the cell's own supply; also means there are clamp diodes |
 | `vih 0.7`, `vih 1.4V`, `vih 0.22 0.956V` | guaranteed-high level: share of the supply, fixed, or both added; `vil` alike |

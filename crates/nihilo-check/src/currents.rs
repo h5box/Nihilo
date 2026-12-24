@@ -64,7 +64,7 @@ fn unfused(f: &Facts, out: &mut Diags) {
                 continue;
             }
             let gives = match def.class {
-                PartClass::Battery => def.pins[pin].kind == PinKind::PowerOut,
+                PartClass::Battery => f.is_plus(PinRef { part: id, pin }) && def.ratings.amps.is_none_or(|a| a >= LARGE),
                 PartClass::Connector => {
                     !usb && def.pins[pin].max_amps.is_some_and(|a| a >= LARGE) && fed_with(d, net, PinRef { part: id, pin }) >= LARGE
                 }
@@ -86,7 +86,7 @@ fn unfused(f: &Facts, out: &mut Diags) {
             let Some(first) = d.pins_on(net).map(|(r, _)| r).find(fails) else { continue };
             let text =
                 format!("nothing melts between {} and {}: a short behind it gets all that the supply has", f.path(id), f.path(first.part));
-            let help = "put a fuse right behind it; if the supply gives less than 5 A, say so with `rating { amps 3A }` of its part";
+            let help = "put a fuse right behind it; if the supply or the battery gives less than 5 A, say so with `rating { amps 3A }` of its part";
             out.push(f.about(Diag::warning("C063", text).help(help), id).about(&d.nets[net].name));
             break;
         }

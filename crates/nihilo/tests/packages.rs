@@ -485,6 +485,45 @@ fn every_pin_says_whether_it_may_stay_open() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
+/// Packages whose charge pump or upper driver does not name its capacitor yet. It only gets shorter.
+const NO_BOOST: &str = include_str!("packages/boost.txt");
+
+/// Whether makers call a pin so that carries a supply above the highest or below the lowest: its capacitor goes to another
+/// pin and never to ground.
+fn is_boosted(p: &PinDef) -> bool {
+    const PUMPS: [&str; 13] = ["CP", "CP1", "CP2", "CPH", "CPL", "CPI", "CPO", "VCP", "CB1", "CB2", "CAP2", "CAP3", "VB"];
+    let name = p.name.as_str();
+    let starts = ["BST", "BOOT", "VBST", "CFLY"].iter().any(|x| name.starts_with(x));
+    let phase = name.strip_prefix("VB").is_some_and(|x| x.parse::<u8>().is_ok());
+    matches!(p.kind, PinKind::Analog | PinKind::Passive | PinKind::PowerOut) && (starts || phase || PUMPS.contains(&name))
+}
+
+/// With this capacitor on ground no upper transistor turns on, and in the simulation of a package that keeps still about it
+/// everything runs.
+#[test]
+fn a_boosted_supply_names_both_ends_of_its_capacitor() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let (mut wrong, mut done) = (Vec::new(), Vec::new());
+    for path in chosen(&project.registry) {
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        let mut lacks = Vec::new();
+        for def in info.parts.iter().map(|p| &p.def) {
+            let named =
+                |i: usize| def.needs.iter().any(|n| matches!(n, Need::Decoupling { pin, to: Some(to), .. } if *pin == i || *to == i));
+            for (_, p) in def.pins.iter().enumerate().filter(|(i, p)| is_boosted(p) && !named(*i)) {
+                lacks.push(format!("{path}: {}: `need decoupling {} to ..` is missing", def.name, p.name));
+            }
+        }
+        match (NO_BOOST.lines().any(|l| l == path), lacks.is_empty()) {
+            (true, true) => done.push(path),
+            (true, false) => {}
+            (false, _) => wrong.extend(lacks),
+        }
+    }
+    println!("may leave boost.txt: {}", done.join(", "));
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 /// A case is counted counter-clockwise when it is seen from above. A footprint that was drawn
 /// from the view below runs the other way, and every pad but two carries the wrong net.
 #[test]

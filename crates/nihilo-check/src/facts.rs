@@ -121,6 +121,24 @@ impl<'a> Facts<'a> {
         self.d.nets[net].kind == NetKind::Signal && self.d.pins_on(net).any(|(r, p)| r.part == part && p.kind == PinKind::Analog)
     }
 
+    /// What a pin works at, for so many cells as this part has.
+    pub fn works_at(&self, r: PinRef) -> Option<Range> {
+        let (p, pin) = (&self.d.parts[r.part], &self.d.def(r.part).pins[r.pin]);
+        let times = pin.per.as_ref().and_then(|name| p.params.get(name)).map_or(1.0, |q| q.value);
+        pin.operating.map(|range| Range::new(range.min * times, range.max * times))
+    }
+
+    /// Whether a cell gives its current at this pin, whatever its package calls the pin.
+    pub fn is_plus(&self, r: PinRef) -> bool {
+        let (p, def) = (&self.d.parts[r.part], self.d.def(r.part));
+        let volts = |net: Option<NetId>| net.map(|n| &self.d.nets[n]).filter(|n| n.kind == NetKind::Power).and_then(|n| n.volts);
+        def.class == PartClass::Battery
+            && match def.pins.iter().position(|pin| pin.kind == PinKind::PowerOut) {
+                Some(_) => def.pins[r.pin].kind == PinKind::PowerOut,
+                None => volts(p.pins[r.pin]).is_some_and(|v| v > 0.0 && p.pins.iter().all(|n| volts(*n).unwrap_or(0.0) <= v)),
+            }
+    }
+
     /// The highest level that an output puts on a net.
     fn driver(&self, net: NetId) -> Option<(f64, String)> {
         self.digital(net)

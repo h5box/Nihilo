@@ -16,13 +16,14 @@ const SHORT_AMPS: f64 = 1.0;
 pub fn check(f: &Facts, out: &mut Diags) {
     let mut loads = Loads::new();
     for (id, p) in f.d.real_parts() {
+        let too_low = clamp(f, id, out);
         for e in &p.elements {
             let net = |i: usize| match &e.nodes[i] {
                 Node::Pin(pin) => p.pins[*pin],
                 Node::Internal(_) => None,
             };
             match (e.kind, net(0), net(1)) {
-                (ElementKind::Diode, Some(a), Some(k)) => diode(f, id, e, a, k, &mut loads, out),
+                (ElementKind::Diode, Some(a), Some(k)) if !too_low => diode(f, id, e, a, k, &mut loads, out),
                 (ElementKind::Resistor, Some(a), Some(b)) => resistor(f, id, e, a, b, out),
                 (ElementKind::Capacitor, Some(a), Some(b)) => capacitor(f, id, a, b, out),
                 (ElementKind::Ldo, Some(i), Some(o)) => regulator(f, id, e, i, o, out),
@@ -144,6 +145,31 @@ fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -
     out
 }
 
+/// The lowest breakdown of a clamp is a tenth above its standoff, by the usual tables (14 V and 15.6 V).
+const TO_BREAKDOWN: f64 = 1.1;
+
+/// Up to its standoff a clamp does nothing, and between that and its breakdown it may do anything.
+fn clamp(f: &Facts, id: PartId, out: &mut Diags) -> bool {
+    let Some(standoff) = f.d.def(id).ratings.standoff_volts else { return false };
+    let nets: BTreeSet<NetId> = f.d.parts[id].pins.iter().flatten().copied().collect();
+    let known = |n: NetId| match f.d.nets[n].kind {
+        NetKind::Ground => Some(0.0),
+        _ => f.d.nets[n].volts,
+    };
+    let low = nets.iter().filter_map(|n| known(*n)).fold(f64::INFINITY, f64::min);
+    // What the source says, and what may come out of the battery or the socket that feeds it.
+    let said =
+        |n: NetId| known(n).into_iter().chain(f.d.nets[n].class.peak_volts).reduce(f64::max).map(|v| (v, 1.0, f.d.nets[n].name.clone()));
+    let comes = |n: NetId| crate::power::kept_at(f, n).map(|(r, range)| (range.max, TO_BREAKDOWN, f.d.pin_path(r)));
+    let over = |x: &(f64, f64, String)| x.0 - low > standoff * x.1;
+    let Some((high, _, from)) = nets.iter().find_map(|n| said(*n).filter(over).or_else(|| comes(*n).filter(over))) else { return false };
+    let text = format!("{} is made for {} at most, and {from} has {}", f.path(id), volts(standoff), volts(high - low));
+    out.push(
+        f.about(Diag::error("C020", text), id).help("take a clamp with a standoff voltage no lower than the highest voltage of the net"),
+    );
+    true
+}
+
 /// Whether a full bridge is wired to turn one way only: an input of its own lies at ground. Which of its
 /// switches never close together then, its model knows and the simulation shows.
 fn is_strapped(f: &Facts, bridge: PartId) -> bool {
@@ -152,19 +178,6 @@ fn is_strapped(f: &Facts, bridge: PartId) -> bool {
 }
 
 fn diode<'a>(f: &Facts, id: PartId, e: &'a Element, a: NetId, k: NetId, loads: &mut Loads<'a>, out: &mut Diags) {
-    // Between its standoff and its breakdown a clamp may do anything.
-    let most = |n: NetId| f.d.nets[n].class.peak_volts.or(f.d.nets[n].volts).unwrap_or(0.0);
-    if let (Some(standoff), Some(_), Some(low)) =
-        (f.d.def(id).ratings.standoff_volts, f.d.nets[k].volts.or(f.d.nets[k].class.peak_volts), f.d.nets[a].volts)
-        && most(k) - low > standoff
-    {
-        let text = format!("{} is made for {} at most, and {} has {}", f.path(id), volts(standoff), f.d.nets[k].name, volts(most(k)));
-        out.push(
-            f.about(Diag::error("C020", text), id)
-                .help("take a clamp with a standoff voltage no lower than the highest voltage of the net"),
-        );
-        return;
-    }
     // It may break down later than it is rated for.
     let rated = f.d.def(id).ratings.volts.unwrap_or(f64::INFINITY);
     let bv = match e.params["bv"] {
@@ -609,7 +622,7 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, ou
         let needs = if least > 0.0 { format!("{} more", volts(least)) } else { "more than it makes".into() };
         let text = format!("{} cannot make {} from {}: it needs {needs}", f.path(id), volts(vo), volts(vi));
         out.push(f.about(Diag::error("C024", text), id));
-    } else if headroom < dropout {
+    } else if headroom < dropout && load <= e.params["limit"] {
         let text = format!(
             "{} may not hold {}: at {} it needs {} more than that, and gets {}",
             f.path(id),
@@ -638,10 +651,12 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, ou
     }
     let r = &f.d.def(id).ratings;
     if let (Some(theta), Some(junction)) = (r.theta_ja, r.junction_c) {
-        let watts = headroom.max(0.0) * load + vi * e.params["iq"];
+        // It heats itself with no more than it lets through: a reference that ends at 45 mA not with what a motor may take.
+        let through = load.min(e.params["limit"]);
+        let watts = headroom.max(0.0) * through + vi * e.params["iq"];
         let hot = f.d.limits.ambient_c.max + watts * theta;
         if hot > junction.max {
-            let text = format!("{} would reach {hot:.0} °C with {}; its limit is {:.0} °C", f.path(id), amps(load), junction.max);
+            let text = format!("{} would reach {hot:.0} °C with {}; its limit is {:.0} °C", f.path(id), amps(through), junction.max);
             let d = tell("C025", text);
             out.push(if silent.is_empty() {
                 d.help("simulate the worst case and read its real temperature; if it is too high, lower the input voltage or the load")

@@ -610,6 +610,10 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
         } else if let Some((q, pad)) = earlier.iter().find_map(|q| Some((q, q.pads.iter().find(|x| p.pads.contains(x))?))) {
             complain("E041", format!("pad {pad} belongs to {} and to {}", q.name, p.name), None);
         }
+        if let Some(per) = p.per.as_ref().filter(|per| !t.params.iter().any(|x| x.name == **per && x.unit == Some(Unit::One))) {
+            let text = format!("pin {} works at so much `per {per}`, and the part has no parameter {per} that is a number", p.name);
+            complain("E022", text, None);
+        }
         match &p.supply {
             Some(s) if !def.pins.iter().any(|q| q.name == *s) => {
                 complain("E022", format!("pin {} names the unknown supply {s}", p.name), None);
@@ -918,7 +922,10 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
             let arg = a.next("a pin name")?;
             p.supply = Some(arg.called().ok_or_else(|| wrong(arg, "a pin name"))?.into());
         }
-        "operating" => p.operating = Some(a.range(Unit::Volt)?),
+        "operating" => {
+            p.operating = Some(a.range(Unit::Volt)?);
+            p.per = if a.eat("per") { Some(a.word("a parameter, the number of cells")?.to_string()) } else { None };
+        }
         "absolute" => p.absolute = Some(a.range(Unit::Volt)?),
         "over-supply" => p.absolute_over_supply = Some(a.quantity(Unit::Volt)?),
         "vih" => p.vih = Some(threshold(a)?),
