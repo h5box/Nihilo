@@ -235,9 +235,9 @@ NH_RARE int64_t nh_image_more(nh_part *p, nh_cpu *c, int64_t left);
 NH_RARE int64_t nh_image_wait(nh_part *p, nh_cpu *c, int64_t left, uint64_t quiet, bool looks);
 
 /* Memory at any address of the host. */
-typedef struct __attribute__((packed, may_alias)) nh_half {
+typedef struct __attribute__((packed, may_alias)) nh_halfword {
     uint16_t v;
-} nh_half;
+} nh_halfword;
 typedef struct __attribute__((packed, may_alias)) nh_word {
     uint32_t v;
 } nh_word;
@@ -245,7 +245,7 @@ typedef struct __attribute__((packed, may_alias)) nh_words {
     uint64_t v;
 } nh_words;
 #define NH_RAM1(at) (*(uint8_t *)(at))
-#define NH_RAM2(at) (((nh_half *)(at))->v)
+#define NH_RAM2(at) (((nh_halfword *)(at))->v)
 #define NH_RAM4(at) (((nh_word *)(at))->v)
 static inline uint32_t nh_peek(const uint8_t *from, uint32_t bytes) {
     return bytes == 4 ? NH_RAM4(from) : bytes == 2 ? NH_RAM2(from) : NH_RAM1(from);

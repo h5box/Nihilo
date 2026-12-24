@@ -50,7 +50,9 @@ part Cap {
     param value capacitance
     param volts voltage at-least 6.3V
     // Class 2 ceramics lose capacitance under voltage: at `half` volts, half of
-    // it is left. Fitted to the makers' DC-bias curves; 0 means constant.
+    // what can go has gone, and the share `floor` stays at any voltage. Fitted to the makers'
+    // DC-bias curves up to the rated voltage; `half` 0 means constant,
+    // `floor` 0 that half of the capacitance is left at `half`.
     // `esr` is the makers' figure at 1 MHz. Of the class 1 ceramics up to 330 pF it is an estimate: at
     // such currents it does nothing.
     catalog "capacitors.csv"
@@ -58,7 +60,7 @@ part Cap {
     pin 1 A passive
     pin 2 B passive
     through A B
-    model { capacitor c A B farads value esr esr v_half half }
+    model { capacitor c A B farads value esr esr v_half half floor floor }
     rating { ambient -55C..85C }
     source { cpl 0deg }
 
