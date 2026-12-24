@@ -6886,6 +6886,69 @@ double nh_circuit_ambient_now(const nh_circuit *c, nh_time t) {
     return ramp_at(&c->ambient, t);
 }
 
+double nh_circuit_param_now(const nh_circuit *c, nh_time t, int param) {
+    return param < 0 || param >= nh_design.params ? 0 : param_at(c, param, t);
+}
+
+static double element_amps(const nh_circuit *c, nh_time t, int element) {
+    const nh_element_def *e = &nh_design.element[element];
+    const double *card = card_of(c) + e->card;
+    double v[4] = {0};
+    for (int i = 0; i < 4; i++) {
+        int net = e->at[i] ? net_at(e->at[i]) : -1;
+        v[i] = net >= 0 ? nh_circuit_volts(c, t, net) : e->at[i] ? value_at(c, e->cluster, e->at[i], t) : 0;
+    }
+    double u = v[0] - v[1];
+    switch ((nh_element_kind)e->kind) {
+    case NH_RESISTOR:
+    case NH_SWITCH:
+        return u * card[0];
+    case NH_INDUCTOR:
+        for (int p = 0; p < nh_design.positions; p++)
+            if (nh_design.coil_at[p] == element)
+                return value_at(c, e->cluster, p, t);
+        return NAN;
+    case NH_SUPPLY:
+        return (u - ((const nh_supply *)card)->volts) * ((const nh_supply *)card)->siemens;
+    case NH_LOAD: {
+        const nh_sink *s = (const nh_sink *)card;
+        return s->amps * smaller(larger(u * s->per_volt, 0), 1);
+    }
+    case NH_DIODE: {
+        nh_line l = nh_conduct((const nh_diode *)card, u);
+        return l.g * u + l.k;
+    }
+    case NH_NMOS:
+    case NH_PMOS: {
+        double sign = e->kind == NH_NMOS ? 1 : -1, vgs = sign * (v[1] - v[2]), vds = sign * (v[0] - v[2]);
+        int side = 0;
+        nh_plane p = nh_channel((const nh_fet *)card, vgs, vds, &side);
+        nh_line body = nh_forward(&((const nh_fet *)card)->body, -vds);
+        return sign * (p.g1 * vgs + p.g2 * vds + p.k - (body.g * -vds + body.k));
+    }
+    case NH_LDO: {
+        nh_footing at = {.zone = -1};
+        nh_plane p = nh_regulate((const nh_ldo *)card, v[0] - v[2], v[1] - v[2], &at);
+        return p.g1 * (v[0] - v[2]) + p.g2 * (v[1] - v[2]) + p.k;
+    }
+    case NH_CAPACITOR:
+        break;
+    }
+    return NAN;
+}
+
+double nh_circuit_amps(const nh_circuit *c, nh_time t, int param) {
+    if (param < 0 || param >= nh_design.params)
+        return NAN;
+    int element = nh_design.param_element[param], k = nh_design.element[element].cluster;
+    if (k < 0 || !cluster_of(c)[k].stale || cluster_of(c)[k].at >= t)
+        return k < 0 ? NAN : element_amps(c, t, element);
+    nh_circuit *copy = planned_copy(c);
+    double amps = element_amps(copy, t, element);
+    free(copy);
+    return amps;
+}
+
 /* ----------------------------------------------------------- measurements */
 
 /* Counts everything up to t without touching what is computed ahead. */

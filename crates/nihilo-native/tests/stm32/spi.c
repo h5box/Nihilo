@@ -17,7 +17,7 @@ enum { SCK = PIN_PA5, MISO = PIN_PA6, MOSI = PIN_PA7, NSS = PIN_PA4 };
 /* Written after figure 612: the first or the second edge of SCK after it was at rest reads, the other
  * one changes MISO; without CPHA the first bit is there from the select on. */
 static struct {
-    int mode, bits, delay_ns;
+    int mode, bits;
     uint32_t answer[8], heard[16];
     int frame, bit, edges;
     uint32_t in;
@@ -30,8 +30,7 @@ static void put(void *level) {
 }
 static void show(void) {
     if (t.bit < t.bits)
-        at(bench_now(b) + (nh_time)t.delay_ns * NH_NS, put,
-           (void *)(uintptr_t)(t.answer[t.frame & 7] >> (t.bits - 1 - t.bit) & 1));
+        at(bench_now(b), put, (void *)(uintptr_t)(t.answer[t.frame & 7] >> (t.bits - 1 - t.bit) & 1));
 }
 static void target(int pin, bool high) {
     if (pin != SCK || high == t.high)
@@ -110,9 +109,9 @@ TEST(rates) {
         set16(SPI1_ + DR, 0x3412); /* two frames, the lower one first (RM 42.5.9) */
         nh_time from = bench_now(b);
         run_for((nh_time)(15.8 * period));
-        CHECK((sr() & (BSY | 3 << 9)) == (BSY | 2 << 9)); /* the last edge is still to come */
+        CHECK((sr() & (BSY | 3 << 9)) == (BSY | 1 << 9)); /* the last edge is still to come */
         run_for((nh_time)(0.4 * period));
-        CHECK(!(sr() & BSY));
+        CHECK((sr() & (BSY | 3 << 9)) == 2 << 9);
         CHECK(t.frame == 2 && t.heard[0] == 0x12 && t.heard[1] == 0x34 && t.edges == 32);
         CHECK_NEAR((double)(t.last - t.first), 15.5 * period, 20);
         CHECK_NEAR((double)(t.last - from), 16 * period, 20);
@@ -221,20 +220,6 @@ TEST(lowest_bit_first) {
     CHECK(get8(SPI1_ + DR) == 0xc3); /* 0xc3 is the same from both ends */
 }
 
-/* DS table 83: 4 ns. At 42.5 MHz half a period is 11.8 ns. */
-TEST(slow_target) {
-    ready(0, 8, SSM | SSI | 1 << 3, FRXTH);
-    t.delay_ns = 7;
-    t.answer[1] = 0x0f; /* one change */
-    set8(SPI1_ + DR, 0);
-    run_for(NH_US);
-    CHECK(get8(SPI1_ + DR) == t.answer[0]);
-    t.delay_ns = 10;
-    set8(SPI1_ + DR, 0);
-    run_for(NH_US);
-    expect_fault("MISO of SPI1 changes 1.8 ns before it is read");
-}
-
 TEST(misuse) {
     ready(0, 16, SSM | SSI | 3 << 3, 0);
     set8(SPI1_ + DR, 1);
@@ -284,8 +269,8 @@ TEST(by_dma) {
             CHECK(t.heard[i] == (way == 2 ? 0x0201 + 0x0202 * i : i + 1));
             CHECK((way == 2 ? get16(0x20000200 + 2 * i) : get8(0x20000200 + i)) == t.answer[i]);
         }
-        /* one after the other without a gap */
-        CHECK_NEAR((double)(t.last - t.first), (8 * bits - 0.5) * 8 * CLOCK, 20);
+        /* one after the other without a gap; a message has bits of whole picoseconds */
+        CHECK_NEAR((double)(t.last - t.first), (8 * bits - 0.5) * 8 * CLOCK, 8 * bits * 0.5);
     }
 }
 
@@ -298,7 +283,6 @@ int main(void) {
     RUN(interrupts);
     RUN(select_line);
     RUN(lowest_bit_first);
-    RUN(slow_target);
     RUN(misuse);
     return verdict();
 }

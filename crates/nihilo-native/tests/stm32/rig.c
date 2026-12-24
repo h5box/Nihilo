@@ -182,12 +182,16 @@ static void advance(nh_time until, bool (*done)(void)) {
         if (done && done())
             return;
         int outside = first_event();
-        nh_time other = outside < 0 ? NH_NEVER : r.events[outside].at, due = b->wake < other ? b->wake : other;
+        nh_time other = outside < 0 ? NH_NEVER : r.events[outside].at, talk = talk_due(b);
+        nh_time due = b->wake < other ? b->wake : other;
+        due = talk < due ? talk : due;
         if (due > until)
             due = until;
         if (due > b->now)
             b->now = due;
-        if (b->wake <= b->now && b->on) {
+        if (talk <= b->now) {
+            talk_step(b);
+        } else if (b->wake <= b->now && b->on) {
             b->wake = NH_NEVER;
             r.wakes++;
             b->m->wake(&b->part, moved(b));
