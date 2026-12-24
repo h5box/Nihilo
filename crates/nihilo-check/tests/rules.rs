@@ -200,6 +200,10 @@ fn capacitors_are_of_the_kind_that_the_datasheet_names() {
 
     // Of its own it counts if it lies there; and everything on the net counts together.
     assert_eq!(with(&format!("{picky}V3 -- a: Cap(10uF) -- GND")), ["C015"]);
+    // Between a pin and ground it is not the one that goes to the other pin; next to that one a small one may lie.
+    let astray = |farads: &str| said(&design(&format!("use checked\ndevice T {{ {BASE}\n{picky}p.CP -- a: Small({farads}) -- GND }}")));
+    assert_eq!(astray("100nF"), ["a lies between p.CP and ground, but p.CP asks for its capacitor to p.CN"]);
+    assert_eq!(astray("1nF"), [""; 0]);
     let own = format!("{picky}p.CP -- c: Cap(100nF) -- p.CN\n");
     assert_eq!(with(&format!("{own}board {{ place c near p.CP }}")), [""; 0]);
     let d = design(&format!("use checked\ndevice T {{ {BASE}\n{own}board {{ place c near p.CP }}\n}}"));

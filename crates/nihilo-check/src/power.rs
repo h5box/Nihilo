@@ -208,6 +208,18 @@ fn decoupled(f: &Facts, out: &mut Diags) {
                 let d = Diag::error("C015", text).help("it charges or swings too slowly for the part: take smaller ones, or fewer");
                 out.push(f.about(d, *c).about(name.clone()));
             }
+            // At a pin that supplies nobody else a capacitor to ground is the same one, taken to the wrong end.
+            if let Some(to) = to
+                && matches!(f.d.def(id).pins[pin].kind, PinKind::Analog | PinKind::Passive)
+                && p.pins[to].is_some_and(|n| !is_own_ground(f, id, n))
+            {
+                for (c, there) in capacitors(f, net, |n| is_own_ground(f, id, n)).filter(|(_, x)| *x >= 0.1 * farads) {
+                    let other = f.d.pin_path(PinRef { part: id, pin: to });
+                    let text = format!("{} lies between {name} and ground, but {name} asks for its capacitor to {other}", f.path(c));
+                    let d = Diag::error("C015", text).about(name.clone());
+                    out.push(f.about(d, c).help(format!("connect the {} to {other} in place of ground", show(there))));
+                }
+            }
             // The largest that belongs to the pin.
             let near =
                 |h: &PlacementHint| matches!(h, PlacementHint::Near { part: q, pin: x, .. } if *q == id && x.is_none_or(|x| x == pin));
