@@ -6,7 +6,7 @@ use crate::stages::{Played, built, by_name, played, sound, write_all};
 use crate::{Context, Done, picture};
 use nihilo_ir::machine::{JointKind, Machine, MachineScenario};
 use nihilo_ir::*;
-use nihilo_lang::{Found, MachineProject, Project};
+use nihilo_lang::{CompiledMachine, Found, MachineProject, Project};
 use nihilo_native::{Motion, RunOptions, Stand, findings};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -216,15 +216,15 @@ impl Sim {
 
 /// What a run of a machine has besides the report of its devices.
 #[derive(Default)]
-struct Moved {
+pub struct Moved {
     /// Expectations that nothing judges, as they are written.
-    open: Vec<String>,
+    pub open: Vec<String>,
     joints: Vec<Travel>,
 }
 
 /// How far a joint went, how fast, and what its gear gave at most.
 #[derive(serde::Serialize)]
-struct Travel {
+pub struct Travel {
     joint: String,
     #[serde(skip)]
     slides: bool,
@@ -313,75 +313,19 @@ impl Sim {
         }
         let chosen = if self.scenarios.is_empty() { (0..there.len()).collect() } else { by_name("scenario", &self.scenarios, &there)? };
 
-        // Of a unit, what the source of its device says is told from here.
-        let from_here = |unit: &str, span: &mut Option<Span>| {
-            if let (Some(u), Some(s)) = (m.units.iter().find(|u| u.name == unit), span) {
-                let used = &c.devices[u.design];
-                if used.owns(&s.file) || used.project.root.join(&s.file).is_file() {
-                    s.file = format!("{}/{}", used.place, s.file);
-                }
-            }
-        };
-        ctx.watch().say("building the simulator");
-        let projects: Vec<&Project> = c.devices.iter().map(|u| &u.project).collect();
-        let stand = match Stand::build(m, &project.root, &projects) {
-            Ok(stand) => stand,
-            Err(mut wrong) => {
-                for d in &mut wrong.0 {
-                    let unit = d.subject.first().cloned().unwrap_or_default();
-                    from_here(&unit, &mut d.span);
-                }
-                out.diags.extend(wrong);
+        let scenarios: Vec<&MachineScenario> = chosen.iter().map(|&i| &m.scenarios[i]).collect();
+        let fidelity = if self.exact { Fidelity::Exact } else { Fidelity::Fast };
+        let played = together(&project.root, &c, m, &scenarios, &self.wave, self.frames, fidelity, ctx)?;
+        let Together { design: d, runs, more, mut tables, diags } = match played {
+            Ok(played) => played,
+            Err(diags) => {
+                out.diags.extend(diags);
                 return Ok(out);
             }
         };
-        out.diags.extend(stand.notes.clone());
-        let mut d = stand.whole.design.clone();
-        for p in &mut d.parts {
-            let unit = p.path.split_once('/').map_or(String::new(), |(unit, _)| unit.into());
-            from_here(&unit, &mut p.origin);
-        }
-        let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
-        let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
-        let waves = by_name("net", &self.wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
-        let options = RunOptions { waves, frames_every: self.frames.then_some(LOOK_EVERY) };
-        let fidelity = if self.exact { Fidelity::Exact } else { Fidelity::Fast };
-
-        let scenarios: Vec<&MachineScenario> = chosen.iter().map(|&i| &m.scenarios[i]).collect();
-        let all = ctx.watch().each(
-            &scenarios,
-            |sc| stand.start(fidelity).and_then(|mut s| stand.play(&mut s, sc, &options)),
-            |done, p| {
-                let r = &p.as_ref().ok()?.report;
-                Some(format!("{done}/{}: {} played", scenarios.len(), r.scenario))
-            },
-        )?;
-        let (mut runs, mut more, mut tables) = (Vec::new(), Vec::new(), Vec::new());
-        for (sc, p) in scenarios.iter().zip(all) {
-            let p = match p {
-                Ok(p) => p,
-                Err(e) => {
-                    out.diags.push(Diag { message: format!("scenario `{}`: {}", sc.name, e.message), ..e });
-                    continue;
-                }
-            };
-            d.scenarios.push(stand.whole.scenario(sc)?);
-            let mut open = Vec::new();
-            for (e, _) in sc.expects.iter().zip(&p.checks).filter(|(_, c)| c.is_none()) {
-                let text = format!("{}: nothing judges `{}` yet", sc.name, e.text);
-                let help = "the table of the motion in build/sim shows what the joints did";
-                out.diags.push(Diag::warning("S007", text).at_opt(e.origin.as_ref()).help(help));
-                open.push(e.text.clone());
-            }
-            let checks: Vec<CheckResult> = p.checks.into_iter().flatten().collect();
-            let mut r = SimReport { passed: p.report.passed && checks.iter().all(|c| c.passed), checks, ..p.report };
-            r.nodes.iter_mut().for_each(|n| only_changes(&mut n.frames));
-            runs.push(r);
-            more.push(Moved { open, joints: travels(m, &stand, &p.motion) });
-            tables.push(motion_table(m, &stand, &p.motion));
-        }
 
         let detailed = runs.len() == 1 || self.frames || !self.wave.is_empty();
+        out.diags.extend(diags);
         out.text = self.text(&d, &runs, &more, detailed);
         let mut told = digest(&d, &runs);
         let mut files = files(&d, &runs);
@@ -396,9 +340,101 @@ impl Sim {
         write_runs(&project.root.join("build"), &runs, &files)?;
         out.images = shown(&files);
         out.result = json!({ "runs": told });
-        out.diags.extend(findings(&d, &runs));
         Ok(out)
     }
+}
+
+/// What scenarios of a machine showed.
+pub struct Together {
+    /// All units as one device, with the places of the source as they are seen from the machine.
+    design: Design,
+    pub runs: Vec<SimReport>,
+    /// For each run.
+    pub more: Vec<Moved>,
+    tables: Vec<String>,
+    pub diags: Diags,
+}
+
+/// Plays scenarios of a machine side by side. The inner `Err` is what is wrong with its firmware.
+#[allow(clippy::too_many_arguments)]
+pub fn together(
+    root: &Path,
+    c: &CompiledMachine,
+    m: &Machine,
+    scenarios: &[&MachineScenario],
+    wave: &[String],
+    frames: bool,
+    fidelity: Fidelity,
+    ctx: &mut Context,
+) -> Result<Result<Together, Diags>, Diags> {
+    let mut diags = Diags::default();
+    // Of a unit, what the source of its device says is told from here.
+    let from_here = |unit: &str, span: &mut Option<Span>| {
+        if let (Some(u), Some(s)) = (m.units.iter().find(|u| u.name == unit), span) {
+            let used = &c.devices[u.design];
+            if used.owns(&s.file) || used.project.root.join(&s.file).is_file() {
+                s.file = format!("{}/{}", used.place, s.file);
+            }
+        }
+    };
+    ctx.watch().say("building the simulator");
+    let projects: Vec<&Project> = c.devices.iter().map(|u| &u.project).collect();
+    let stand = match Stand::build(m, root, &projects) {
+        Ok(stand) => stand,
+        Err(mut wrong) => {
+            for d in &mut wrong.0 {
+                let unit = d.subject.first().cloned().unwrap_or_default();
+                from_here(&unit, &mut d.span);
+            }
+            diags.extend(wrong);
+            return Ok(Err(diags));
+        }
+    };
+    diags.extend(stand.notes.clone());
+    let mut d = stand.whole.design.clone();
+    for p in &mut d.parts {
+        let unit = p.path.split_once('/').map_or(String::new(), |(unit, _)| unit.into());
+        from_here(&unit, &mut p.origin);
+    }
+    let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
+    let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
+    let waves = by_name("net", &wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
+    let options = RunOptions { waves, frames_every: frames.then_some(LOOK_EVERY) };
+    let all = ctx.watch().each(
+        scenarios,
+        |sc| stand.start(fidelity).and_then(|mut s| stand.play(&mut s, sc, &options)),
+        |done, p| {
+            let r = &p.as_ref().ok()?.report;
+            Some(format!("{done}/{}: {} played", scenarios.len(), r.scenario))
+        },
+    )?;
+    let (mut runs, mut more, mut tables) = (Vec::new(), Vec::new(), Vec::new());
+    for (sc, p) in scenarios.iter().zip(all) {
+        let p = match p {
+            Ok(p) => p,
+            Err(e) => {
+                diags.push(Diag { message: format!("scenario `{}`: {}", sc.name, e.message), ..e });
+                continue;
+            }
+        };
+        d.scenarios.push(stand.whole.scenario(sc)?);
+        let mut open = Vec::new();
+        for (e, _) in sc.expects.iter().zip(&p.checks).filter(|(_, c)| c.is_none()) {
+            let text = format!("{}: nothing judges `{}` yet", sc.name, e.text);
+            let help = "the table of the motion in build/sim shows what the joints did";
+            diags.push(Diag::warning("S007", text).at_opt(e.origin.as_ref()).help(help));
+            open.push(e.text.clone());
+        }
+        let checks: Vec<CheckResult> = p.checks.into_iter().flatten().collect();
+        let mut r = SimReport { passed: p.report.passed && checks.iter().all(|c| c.passed), checks, ..p.report };
+        r.nodes.iter_mut().for_each(|n| only_changes(&mut n.frames));
+        runs.push(r);
+        more.push(Moved { open, joints: travels(m, &stand, &p.motion) });
+        tables.push(motion_table(m, &stand, &p.motion));
+    }
+
+    diags.extend(findings(&d, &runs));
+    Ok(Ok(Together { design: d, runs, more, tables, diags }))
 }
 
 /// Replaces what earlier runs of these scenarios left.

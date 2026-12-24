@@ -61,8 +61,8 @@ devices, as do `view`, `redteam` and `evolve`.
 
 `nihilo motion` writes the bodies for other programs; what a motor can do without getting too hot is
 not in them. `nihilo fab` packs what the devices need and what joins them. It makes no drawings of
-links, does not price links, cables and the plugs at their ends, and firmware with macros of its own
-is compiled, not simulated: `order.md` says so to whoever orders.
+links and does not price links, cables and the plugs at their ends. It plays the scenarios of the
+machine before it packs, but attacks each device alone: `order.md` says so to whoever orders.
 
 In that simulation the grounds of all units are one point. What the ground wires of a cable lose is taken
 from its supply wires, so a unit sees the right voltage, but nothing sees that one ground lies higher than the other. That sum is

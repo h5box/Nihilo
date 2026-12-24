@@ -155,6 +155,7 @@ fn a_machine_is_packed_with_all_its_devices() {
     assert_eq!(read("firmware/hub.bin"), read("devices/hub/firmware/lever-hub.bin"));
     assert_ne!(read("firmware/tip.bin"), read("devices/tip/firmware/lever-tip.bin"));
     assert!(text("order.md").contains("| tip | `firmware/tip.bin` | NUMBER=7 |"), "{}", text("order.md"));
+    assert!(text("order.md").contains("- `touched` passed\n- `falls`"), "{}", text("order.md"));
     let cables = text("cables.csv");
     let wires: Vec<&str> = cables.lines().skip(1).collect();
     assert!(wires.len() == 3 && wires.iter().all(|w| w.starts_with("lead,1,350,0.129,hub/out,P")), "{cables}");
