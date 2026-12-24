@@ -27,8 +27,23 @@ typedef struct usart {
     bool line, cts, receiving, noisy, awaits_idle, awaits_limit;
 } usart;
 
+enum { SPIS = 3, SPI_FIFO = 4 /* bytes */ };
+
+typedef struct spi {
+    uint32_t cr1, cr2, crcpr;
+    uint32_t flags;  /* OVR, MODF */
+    uint64_t next;   /* cycle of the next edge of SCK */
+    nh_time miso_at; /* its last change */
+    uint32_t out, in, last;
+    uint32_t tx_count, rx_count;
+    uint8_t tx[SPI_FIFO], rx[SPI_FIFO], edge; /* `edge`: edges of SCK in this frame so far */
+    bool busy, mosi, calls;
+    bool data_read, status_read; /* the first step of clearing OVR, MODF */
+} spi;
+
 typedef struct comms {
     usart usart[USARTS];
+    spi spi[SPIS];
 } comms;
 
 #define COMMS_BLOCKS(B)                                                                                                \
@@ -40,9 +55,9 @@ typedef struct comms {
     B(I2C1, 0x40005400, 0x400, APB1, 21, absent, 0)                                                                    \
     B(I2C2, 0x40005800, 0x400, APB1, 22, absent, 1)                                                                    \
     B(I2C3, 0x40007800, 0x400, APB1, 30, absent, 2)                                                                    \
-    B(SPI1, 0x40013000, 0x400, APB2, 12, absent, 0)                                                                    \
-    B(SPI2, 0x40003800, 0x400, APB1, 14, absent, 1)                                                                    \
-    B(SPI3, 0x40003c00, 0x400, APB1, 15, absent, 2)                                                                    \
+    B(SPI1, 0x40013000, 0x400, APB2, 12, spi_kind, 0)                                                                  \
+    B(SPI2, 0x40003800, 0x400, APB1, 14, spi_kind, 1)                                                                  \
+    B(SPI3, 0x40003c00, 0x400, APB1, 15, spi_kind, 2)                                                                  \
     B(FDCAN1, 0x40006400, 0x400, APB1, 25, absent, 0)                                                                  \
     B(CANRAM, 0x4000a400, 0x400, APB1, 25, absent, 0)                                                                  \
     B(USB, 0x40005c00, 0x400, APB1, 23, absent, 0)                                                                     \
@@ -50,7 +65,7 @@ typedef struct comms {
     B(IWDG, 0x40003000, 0x400, FREE, 0, absent, 0)                                                                     \
     B(WWDG, 0x40002c00, 0x400, APB1, 11, absent, 0)
 
-#define COMMS_CLOCKED(W)
+#define COMMS_CLOCKED(W) W(SPI1_EDGE, spi_edge, 0) W(SPI2_EDGE, spi_edge, 1) W(SPI3_EDGE, spi_edge, 2)
 #define COMMS_TIMED(W)                                                                                                 \
     W(USART1_TX, usart_send_due, 0)                                                                                    \
     W(USART2_TX, usart_send_due, 1)                                                                                    \

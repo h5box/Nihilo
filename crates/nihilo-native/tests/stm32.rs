@@ -79,4 +79,4 @@ macro_rules! model {
         })*
     };
 }
-model!(clock pins usart);
+model!(clock pins spi usart);
