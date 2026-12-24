@@ -758,8 +758,6 @@ void play(nh_cpu_event e, uint32_t arg) {
     played();
 }
 void wfi(void) {
-    if (cpu()->pc < RAM_AT) /* where a program has to sleep */
-        cpu()->pc += RAM_AT;
     play(NH_CPU_WFI, 0);
 }
 void mret(void) {

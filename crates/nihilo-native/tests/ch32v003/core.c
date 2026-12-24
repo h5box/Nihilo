@@ -348,15 +348,6 @@ TEST(sleep_until_an_interrupt) {
     fault("only a reset can end this sleep");
 }
 
-/* The manuals do not say it, but WCH's __WFE() runs in RAM and waits there after it. */
-TEST(sleep_in_the_flash) {
-    rig_play(0);
-    enable(V_SYSTICK);
-    cpu()->pc = 0x100;
-    play(NH_CPU_WFI, 0);
-    fault("sleeps at 0x00fc in the flash");
-}
-
 /* QK 5.1 and 5.2: WFITOWFE waits for an event, and no handler has to run. */
 TEST(sleep_until_an_event) {
     rig_play(0);
@@ -372,7 +363,7 @@ TEST(sleep_until_an_event) {
     wfi();
     CHECK(cpu()->asleep);
     run_for(NH_MS);
-    CHECK(!cpu()->asleep && cpu()->pc == 0x20000100);
+    CHECK(!cpu()->asleep && cpu()->pc == 0x100);
     CHECK_TIME(rig_resumes() - before, 530 * NH_US, 200 * NH_NS);
     /* The bit is gone after one use, so this is a WFI again. */
     CHECK(!(get(PFIC_SCTLR) & WFITOWFE));
@@ -442,7 +433,6 @@ int main(void) {
     RUN(systick_against_counting);
     RUN(software_interrupt);
     RUN(sleep_until_an_interrupt);
-    RUN(sleep_in_the_flash);
     RUN(sleep_until_an_event);
     RUN(sleep_on_exit);
     RUN(resets_by_software);
