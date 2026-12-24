@@ -22,6 +22,7 @@ use sensor/sgp40
 use sensor/sht30
 use sensor/shtc3
 use sensor/bmp581
+use sensor/bmp388
 use sensor/ds18b20
 use sensor/max31855
 use sensor/mlx90614
@@ -141,6 +142,14 @@ device Parts {
     weather.SDO -- GND
     weather.GND -- GND
     weather.GND2 -- GND
+    summit: Bmp388
+    summit.VDD -- V3
+    summit.VDDIO -- V3
+    summit.CSB -- V3
+    summit.SDO -- GND
+    summit.VSS -- GND
+    summit.VSS2 -- GND
+    summit.VSS3 -- GND
     baro: Bmp581
     baro.VDD -- V3
     baro.VDDIO -- V3

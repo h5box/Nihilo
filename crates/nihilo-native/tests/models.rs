@@ -275,6 +275,18 @@ fn bme280_driver() {
 }
 
 #[test]
+fn bmp388() {
+    check("summit", "bmp388.c", include_str!("models/bmp388.c"));
+    fuzz("summit", 1, 10, 1000);
+}
+
+#[test]
+fn bmp388_driver() {
+    let driver = ["bmp388_drv.c", "bmp388_drv.h"];
+    check_with("summit", "bmp388_drv.c", include_str!("models/bmp388_drv.c"), |rig, part| rig.driver(part, &driver));
+}
+
+#[test]
 fn bmp581() {
     check("baro", "bmp581.c", include_str!("models/bmp581.c"));
     fuzz("baro", 1, 10, 1000);
@@ -509,6 +521,12 @@ const FUZZED: &[Fuzzed] = &[
         times: &[0.5e-3, 2e-3, 8e-3, 98e-3],
         volts: &[3.3],
         words: &[0x88, 0xd0, 0xe0, 0xb6, 0xf2, 0xf3, 0xf4, 0xf5, 0xf7, 0x27, 0x25, 5],
+    },
+    Fuzzed {
+        part: "summit",
+        times: &[2e-3, 2.5e-3, 5e-3, 19e-3, 80e-3],
+        volts: &[3.3],
+        words: &[0x03, 0x04, 0x11, 0x19, 0x46, 0x1b, 0x13, 0x33, 0x1c, 0x1d, 0x1f, 0x31, 0x7e, 0xb6],
     },
     Fuzzed {
         part: "baro",
