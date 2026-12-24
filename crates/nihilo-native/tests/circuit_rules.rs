@@ -682,6 +682,36 @@ fn a_supply_rests_while_its_load_changes() {
     }
 }
 
+/// A load comes on a supply at rest. Whoever asks at that very moment hears that the capacitor
+/// still holds the voltage, whether or not anybody else has looked before.
+#[test]
+fn a_supply_at_rest_gets_a_load() {
+    let (volts, ohms, farads, on) = (3.3, 0.1, 10e-6, 2e-3);
+    let mut b = Bench::new();
+    b.supply("V3V3", volts);
+    b.source("host", "V3V3", volts, ohms);
+    b.capacitor("bulk", "V3V3", "GND", farads);
+    let pins = [(pin("VDD", PinKind::PowerIn), Some("V3V3")), (pin("VSS", PinKind::Ground), Some("GND"))];
+    b.chip("u", Some("VDD"), 2.5, 2.4, &pins);
+    let d = Device::of(&b);
+    let mut s = Script::default();
+    s.at(on, Change::Load(d.pin("u.VDD"), 0.1));
+    let net = d.net("V3V3");
+    let later = [0.0, 0.2e-6, 1e-6, 3e-6, 20e-6];
+    let questions: String = later.iter().map(|h| format!("{} volts {net}\n", ps(on + h))).collect();
+    for (fidelity, band) in [("fast", 1e-3), ("exact", 0.1e-3)] {
+        for looks in [String::new(), format!("{} look\n", ps(on))] {
+            let run = d.run(&format!("{}{looks}{questions}{} end\n", s.text(), ps(on + 1e-3)), &[fidelity]);
+            for (h, (t, v)) in later.iter().zip(run.volts()) {
+                let right = volts - 0.1 * ohms * (1.0 - (-h / (ohms * farads)).exp());
+                // Afterwards the supply goes in steps, with those of `Exact` in both.
+                let most = if *h == 0.0 { band } else { band + 200e-6 };
+                near(&format!("{fidelity} at {t}"), v[0], right, most);
+            }
+        }
+    }
+}
+
 /// A supply on which a load comes and goes from the start never stands still. If that moves it
 /// by less than the band it rests nevertheless, and what the load does costs next to nothing.
 #[test]

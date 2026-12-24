@@ -11,6 +11,7 @@
  *          <ohms> | discharge <volts> <farads> <ohms>
  *   volts <net> .. | level <pin> | temperature | coulombs <part> | count <net>
  *   open <slot> <net> | close <slot> | trace <net> <0|1> | reset | stats | end
+ *   look: asks for the next moment, as somebody does who comes in between
  *
  * Arguments: the fidelity, `fast` or `exact`, then any of
  *   slice=<seed>  advances in pieces of random length
@@ -156,6 +157,8 @@ static bool execute(nh_time t, char *text) {
         printf("window %llu %d %.12g %.12g\n", (unsigned long long)t, index, x, y);
     } else if (!strcmp(verb, "trace") && sscanf(args, "%d %d", &index, &other) == 2) {
         nh_circuit_trace(circuit, t, index, other);
+    } else if (!strcmp(verb, "look")) {
+        nh_circuit_next(circuit);
     } else if (!strcmp(verb, "reset")) {
         nh_circuit_reset_stats(circuit, t);
     } else if (!strcmp(verb, "stats")) {
