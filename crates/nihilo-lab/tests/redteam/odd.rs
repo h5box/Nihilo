@@ -58,6 +58,22 @@ fn a_scenario_that_does_not_look_at_the_firmware() {
     assert_eq!((r.judged_by, r.passed_over), (None, vec![]));
 }
 
+/// A second terminal only writes down what the device says. What it sends reaches a free
+/// contact of the plug, so nobody attacks the device through it.
+#[test]
+fn a_terminal_that_only_listens() {
+    let changes = &[
+        ("    link: Header4\n", "    net STUB\n    link: Header4\n    link.P4 -- STUB\n"),
+        (
+            "        term.TX -- link.P3\n",
+            "        term.TX -- link.P3\n        tap: Terminal(115200baud)\n        tap.GND -- GND\n        tap.RX -- link.P2\n        tap.TX -- STUB\n",
+        ),
+    ];
+    let r = Case { hardware: HEALTHY, changes, defines: &[] }.attacked(&["serial"]);
+    let names: Vec<&str> = r.attacks.iter().map(|a| a.name.as_str()).collect();
+    assert!(names.len() > 5 && names.iter().all(|n| n.starts_with("serial term ")), "{names:?}");
+}
+
 /// Whoever changes a promise so that a dead device keeps it hears that another scenario
 /// judges now, and why.
 #[test]

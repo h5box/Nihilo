@@ -249,12 +249,18 @@ fn buses(d: &Design) -> Vec<Wires> {
     d.buses.iter().filter(|b| b.interface == Interface::I2c).filter_map(wires).collect()
 }
 
+/// Terminals that can say something to the device.
 pub fn serials(d: &Design) -> Vec<Serial> {
+    // A plug and a test point hear nothing.
+    let hears = |net: NetId| {
+        d.pins_on(net).any(|(r, _)| !matches!(d.def(r.part).class, PartClass::Harness | PartClass::Connector | PartClass::TestPoint))
+    };
     let one = |(part, p): (PartId, &Part)| {
         let port = d.def(part).ports.iter().find(|x| x.interface == Interface::Uart)?;
         let (_, pin) = port.roles.iter().find(|(role, _)| role == "rx")?;
         let value = |name: &str, silent: f64| p.params.get(name).map_or(silent, |q| q.value);
-        Some(Serial { name: p.path.clone(), part, net: p.pins[*pin]?, baud: value("baud", 115_200.0), volts: value("volts", 3.3) })
+        let net = p.pins[*pin].filter(|net| hears(*net))?;
+        Some(Serial { name: p.path.clone(), part, net, baud: value("baud", 115_200.0), volts: value("volts", 3.3) })
     };
     harness(d).filter_map(one).collect()
 }
