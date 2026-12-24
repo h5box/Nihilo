@@ -142,6 +142,9 @@ pub fn short_of_edge(d: &Design, part: PartId) -> Option<f64> {
     (inside < d.board.rules.edge_mm - SLACK_MM && inside > 0.0).then_some(inside)
 }
 
+/// Between a plug and the bodies beside its socket. The case asks for as much.
+pub const PLUG_AIR_MM: f64 = 0.2;
+
 /// Why something cannot stand where it stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Clash {
@@ -153,6 +156,8 @@ pub enum Clash {
     Covered,
     /// Two cables cannot be plugged in at the same time.
     Plugs,
+    /// One part stands where the plug of the other passes.
+    Barred,
     /// A part is where a screw presses on the board.
     Screw,
     /// A part is too close to the edge of the board, or beyond it.
@@ -166,6 +171,7 @@ impl fmt::Display for Clash {
             Clash::Body => "run into each other above the board",
             Clash::Covered => "stand one above the other, and the lower one needs an opening in the lid",
             Clash::Plugs => "stand so close at the edge that their plugs do not fit side by side",
+            Clash::Barred => "stand so close at the edge that one is in the way of the other's plug",
             Clash::Screw => "is in the way of a screw",
             Clash::Outline => "does not fit inside the edge of the board",
         })
@@ -229,7 +235,9 @@ pub struct Footing {
     body: Option<(Shape, f64, f64)>,
     open: Vec<(Shape, f64)>,
     /// Of plugs, only with an enclosure: that is open as wide as the package says.
-    ways: Vec<Way>,
+    ways: Vec<(Way, Shape)>,
+    /// Lower and upper face of the body, counted from the upper side of the board.
+    stands: (f64, f64),
     bounds: Rect,
 }
 
@@ -250,8 +258,14 @@ impl Footing {
         let shapes = floor.iter().flatten().chain(body.iter().map(|b| &b.0)).chain(open.iter().map(|o| &o.0));
         let corners = shapes.map(Shape::bounds).flat_map(|b| [b.min, b.max]);
         let bounds = Rect::around(corners).expect("every part has a courtyard");
-        let ways = plug::ways(d, at).filter(|_| d.enclosure.is_some()).collect();
-        Footing { at: *at, floor, body, open, ways, bounds }
+        let ways = plug::ways(d, at).filter(|_| d.enclosure.is_some()).map(|w| {
+            let (from, to) = w.before((d.board.width_mm, d.board.height_mm));
+            let size = (to.0 - from.0 - 2.0 * SLACK_MM, to.1 - from.1 - 2.0 * SLACK_MM);
+            (w, Shape::rect(((from.0 + to.0) / 2.0, (from.1 + to.1) / 2.0), size, 0.0, 0.0))
+        });
+        let ways = ways.collect();
+        let stands = body.as_ref().map_or((0.0, 0.0), |(_, low, top)| standing(at.layer, d.board.thickness_mm, (*low, *top)));
+        Footing { at: *at, floor, body, open, ways, stands, bounds }
     }
 
     /// The smallest rectangle around everything the part takes up.
@@ -261,8 +275,13 @@ impl Footing {
 
     /// How two parts get in each other's way, if they do.
     pub fn clash(&self, other: &Footing) -> Option<Clash> {
-        let plugs = self.ways.iter().any(|a| other.ways.iter().any(|b| a.shared(b) > 2.0 * SLACK_MM));
-        self.clash_of_bodies(other).or(plugs.then_some(Clash::Plugs))
+        let plugs = self.ways.iter().any(|a| other.ways.iter().any(|b| a.0.shared(&b.0) > 2.0 * SLACK_MM));
+        let bars = |of: &Footing, body: &Footing| {
+            let Some((plan, ..)) = &body.body else { return false };
+            of.ways.iter().any(|(w, before)| w.meets(body.stands) && before.distance(plan) < PLUG_AIR_MM + ROUNDING_MM)
+        };
+        let barred = bars(self, other) || bars(other, self);
+        self.clash_of_bodies(other).or(plugs.then_some(Clash::Plugs)).or(barred.then_some(Clash::Barred))
     }
 
     fn clash_of_bodies(&self, other: &Footing) -> Option<Clash> {
@@ -321,6 +340,12 @@ impl Footing {
         };
         (!fits).then_some(Clash::Outline)
     }
+}
+
+/// From and to where a body reaches, counted from the upper side of the board. `body` counts
+/// from the side it stands on.
+pub fn standing(layer: Layer, thickness_mm: f64, body: (f64, f64)) -> (f64, f64) {
+    if layer == Layer::Bottom { (-thickness_mm - body.1, -thickness_mm - body.0) } else { body }
 }
 
 /// How far apart two bodies have to stand that reach from and to these heights: not at all
