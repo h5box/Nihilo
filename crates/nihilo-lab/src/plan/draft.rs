@@ -47,7 +47,8 @@ pub struct Wires {
     /// A supply may give this much, in amperes.
     pub limit: f64,
     pub serial: Option<SerialPort>,
-    pub program: Option<ToolLines>,
+    /// Chips that get firmware, and through which contacts.
+    pub program: Vec<(PartId, ToolLines)>,
     /// Nets that get a contact before others where there is no room for all, the most
     /// important one first.
     pub first: Vec<NetId>,
@@ -80,7 +81,7 @@ pub fn candidates(
     d: &Design,
     good: &Stand,
     wires: &Wires,
-    f: Option<&Firmware>,
+    f: &[Firmware],
     relay: Option<(String, String)>,
     notes: &mut Vec<Diag>,
 ) -> Result<Vec<Candidate>, Diag> {
@@ -108,7 +109,7 @@ fn powered(
     d: &Design,
     mut b: Bench,
     wires: &Wires,
-    f: Option<&Firmware>,
+    f: &[Firmware],
     relay: Option<(String, String)>,
     notes: &mut Vec<Diag>,
 ) -> Result<(Vec<Candidate>, f64), Diag> {
@@ -124,21 +125,25 @@ fn powered(
     }
     b.step(&TestAction::MeasureSupplyAmps { min: 0.0, max: f64::MAX });
     // The script leaves these out on a board that has been tested and has its firmware.
-    let blank = if d.mcu().is_some() { ", chip still empty" } else { "" };
+    let blank = if d.mcus().next().is_some() { ", chip still empty" } else { "" };
     all.extend(meters(d, wires, blank));
-    let written = match (wires.program, f) {
-        (Some(lines), Some(f)) => {
-            let flash = lines.write(format!("firmware/{}.bin", d.name), f.sha256.clone());
-            let r = b.step(&flash);
-            if r != Reading::Done {
-                let text = format!("the jig cannot write the firmware of a good board: {}", r.show(&flash));
-                return Err(Diag::error("Q007", text));
+    // With one chip still empty the device does nothing that a scenario tells of.
+    let written = match f {
+        [_, ..] if wires.program.len() == f.len() => {
+            for (f, (chip, lines)) in f.iter().zip(&wires.program) {
+                let flash = lines.write(format!("firmware/{}.bin", d.name), f.sha256.clone());
+                let r = b.step(&flash);
+                if r != Reading::Done {
+                    let text = format!("the jig cannot write the firmware of a good board: {}", r.show(&flash));
+                    return Err(Diag::error("Q007", text));
+                }
+                let name = if wires.program.len() > 1 { format!("firmware {}", d.parts[*chip].path) } else { "firmware".into() };
+                all.push(Candidate::new(name, flash, station::time::FLASH).needed());
             }
-            all.push(Candidate::new("firmware".into(), flash, station::time::FLASH).needed());
             true
         }
         // An empty chip does nothing that a scenario tells of.
-        _ if d.mcu().is_some() => {
+        _ if d.mcus().next().is_some() => {
             all.extend(fitted(d));
             return Ok((all, b.most_amps));
         }

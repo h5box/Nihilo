@@ -15,7 +15,7 @@ const CELL_MM: f64 = 2.0;
 
 pub fn mask(s: &Scene, out: &mut Faults) {
     let (must, beside_hole) = (factory::web_mm(&s.d.board), factory::line_of_mask_mm(&s.d.board));
-    for layer in Layer::ALL {
+    for layer in Face::ALL {
         let all = openings(s.d, s.l, layer);
         let mut grid = Grid::new(CELL_MM);
         for (i, o) in all.iter().enumerate() {
@@ -30,7 +30,7 @@ pub fn mask(s: &Scene, out: &mut Faults) {
                 open_via(s, layer, &all[i], (v, &hole), beside_hole, out);
             }
         }
-        for c in s.copper[layer.index()].iter().filter(|c| !matches!(c.what, What::Pad(..))) {
+        for c in s.copper[s.d.board.copper(layer).index()].iter().filter(|c| !matches!(c.what, What::Pad(..))) {
             for i in grid.near(&c.bounds.grown(COVER_MM)) {
                 uncovered(s, layer, &all[i], c, out);
             }
@@ -39,13 +39,13 @@ pub fn mask(s: &Scene, out: &mut Faults) {
 }
 
 /// The pad with copper on this side that an opening belongs to.
-fn pad_of(s: &Scene, o: &Opening, layer: Layer) -> Option<(PartId, usize)> {
+fn pad_of(s: &Scene, o: &Opening, layer: Face) -> Option<(PartId, usize)> {
     let Origin::Pad(part, i) = o.origin else { return None };
     let pad = &s.d.footprint(part).pads[i];
-    s.l.placement(part).filter(|p| p.pad_layers(pad).contains(&layer)).map(|_| (part, i))
+    s.l.placement(part).filter(|p| p.pad_faces(pad).contains(&layer)).map(|_| (part, i))
 }
 
-fn web(s: &Scene, layer: Layer, a: &Opening, b: &Opening, must: f64, out: &mut Faults) {
+fn web(s: &Scene, layer: Face, a: &Opening, b: &Opening, must: f64, out: &mut Faults) {
     // Between other openings nothing can be bridged by solder.
     let (Some(p), Some(q)) = (pad_of(s, a, layer), pad_of(s, b, layer)) else { return };
     let pin = |(part, i): (PartId, usize)| {
@@ -72,7 +72,7 @@ fn web(s: &Scene, layer: Layer, a: &Opening, b: &Opening, must: f64, out: &mut F
             false => format!("{} mm of solder mask are left between {one} and {other}", short(gap.mm)),
         },
         at: gap.at,
-        layer: Some(layer),
+        layer: Some(layer.into()),
         mm: Some((gap.mm, must)),
         help: match (p.0 == q.0, r.mask_margin_mm > 0.0) {
             (_, true) => "make `mask-margin` smaller, or move the parts apart; solder would flow from pad to pad".into(),
@@ -85,7 +85,7 @@ fn web(s: &Scene, layer: Layer, a: &Opening, b: &Opening, must: f64, out: &mut F
 
 /// Vias stay covered: solder that runs into the hole is missing at the pad. Pads of other
 /// nets and pads with a hole keep a larger distance anyway.
-fn open_via(s: &Scene, layer: Layer, o: &Opening, (v, hole): (&Via, &Shape), must: f64, out: &mut Faults) {
+fn open_via(s: &Scene, layer: Face, o: &Opening, (v, hole): (&Via, &Shape), must: f64, out: &mut Faults) {
     let Some((part, i)) = pad_of(s, o, layer) else { return };
     let pad = &s.d.footprint(part).pads[i];
     if pad.kind != PadKind::Smd || s.d.pad_net(part, pad) != Some(v.net) {
@@ -102,7 +102,7 @@ fn open_via(s: &Scene, layer: Layer, o: &Opening, (v, hole): (&Via, &Shape), mus
             false => format!("{} mm of solder mask are left between the hole of a via of {net} and {name}", short(gap.mm)),
         },
         at: if gap.mm < EPS_MM { (v.x_mm, v.y_mm) } else { gap.at },
-        layer: Some(layer),
+        layer: Some(layer.into()),
         mm: Some((gap.mm, must)),
         help: "put the via beside the pad and lead a track to it; solder would run into the hole".into(),
         subject: vec![pad_path(s.d, part, i), net],
@@ -110,7 +110,7 @@ fn open_via(s: &Scene, layer: Layer, o: &Opening, (v, hole): (&Via, &Shape), mus
 }
 
 /// Copper beside a pad has to stay under the mask, or solder flows onto it.
-fn uncovered(s: &Scene, layer: Layer, o: &Opening, c: &Copper, out: &mut Faults) {
+fn uncovered(s: &Scene, layer: Face, o: &Opening, c: &Copper, out: &mut Faults) {
     let r = &s.d.board.rules;
     let own = match o.origin {
         Origin::Pad(part, i) => s.d.pad_net(part, &s.d.footprint(part).pads[i]),
@@ -139,7 +139,7 @@ fn uncovered(s: &Scene, layer: Layer, o: &Opening, c: &Copper, out: &mut Faults)
             false => format!("the opening of the solder mask around {what} is {} mm from {}", short(gap.mm), s.name(c)),
         },
         at: gap.at,
-        layer: Some(layer),
+        layer: Some(layer.into()),
         mm: Some((gap.mm, COVER_MM)),
         help: "make `mask-margin` smaller or `clearance` larger".into(),
         subject: s.subject(c),
@@ -154,7 +154,7 @@ fn gap_around_hole(s: &Scene, o: &Opening) -> f64 {
 
 pub fn silk(s: &Scene, out: &mut Faults) {
     sizes(s, out);
-    for layer in Layer::ALL {
+    for layer in Face::ALL {
         let all = ink(s.d, s.l, layer);
         let left = printed(s.d, s.l, layer);
         let openings = openings(s.d, s.l, layer);
@@ -177,7 +177,7 @@ fn sizes(s: &Scene, out: &mut Faults) {
             owners: vec![Owner::Part(p.part)],
             text: format!("a printed line of {path} is {} mm wide", short(line.width_mm)),
             at: p.apply(line.from),
-            layer: Some(p.layer),
+            layer: Some(p.face.into()),
             mm: Some((line.width_mm, must)),
             help: "make the line wider in the package".into(),
             subject: vec![path],
@@ -193,7 +193,7 @@ fn sizes(s: &Scene, out: &mut Faults) {
             owners: vec![Owner::Text(i)],
             text: format!("{what} {} mm {way} in {:?}", short(is), t.text),
             at: (t.x_mm, t.y_mm),
-            layer: Some(t.layer),
+            layer: Some(t.face.into()),
             mm: Some((is, must)),
             help: "raise `silk-text` and `silk-width` in `rules`".into(),
             subject: Vec::new(),
@@ -202,7 +202,7 @@ fn sizes(s: &Scene, out: &mut Faults) {
 }
 
 /// The dot beside pin 1 is printed whole or not at all: it must not need cutting.
-fn dots(s: &Scene, layer: Layer, all: &[Ink], openings: &[Opening], out: &mut Faults) {
+fn dots(s: &Scene, layer: Face, all: &[Ink], openings: &[Opening], out: &mut Faults) {
     for (dot, part) in all.iter().filter_map(|i| if let Mark::Pin1(part) = i.mark { Some((i, part)) } else { None }) {
         let shape = dot.shape();
         let near = openings.iter().filter_map(|o| Some((shape_gap(&shape, &o.shape, INK_GAP_MM - EPS_MM)?, opening_name(s, o))));
@@ -216,7 +216,7 @@ fn dots(s: &Scene, layer: Layer, all: &[Ink], openings: &[Opening], out: &mut Fa
             owners: vec![Owner::Part(part)],
             text: format!("the dot that marks pin 1 of {path} is {} mm from {what}", short(gap.mm)),
             at: gap.at,
-            layer: Some(layer),
+            layer: Some(layer.into()),
             mm: Some((gap.mm, INK_GAP_MM)),
             help: "move the parts apart, or the dot in the package: the factory cuts away what is too close".into(),
             subject: vec![path],
@@ -233,12 +233,12 @@ fn opening_name(s: &Scene, o: &Opening) -> String {
 }
 
 /// Letters that lose a piece to an opening of the mask or to the edge.
-fn cut(s: &Scene, layer: Layer, all: &[Ink], left: &[Ink], openings: &[Opening], out: &mut Faults) {
+fn cut(s: &Scene, layer: Face, all: &[Ink], left: &[Ink], openings: &[Opening], out: &mut Faults) {
     let length = |ink: &[Ink], i: usize| -> (usize, f64) {
         let own = ink.iter().filter(|x| x.mark == Mark::Text(i));
         own.fold((0, 0.0), |(n, sum), x| (n + 1, sum + (x.to.0 - x.from.0).hypot(x.to.1 - x.from.1)))
     };
-    for (i, t) in s.l.texts.iter().enumerate().filter(|(_, t)| t.layer == layer) {
+    for (i, t) in s.l.texts.iter().enumerate().filter(|(_, t)| t.face == layer) {
         let (whole, rest) = (length(all, i), length(left, i));
         if whole.0 == rest.0 && whole.1 - rest.1 < EPS_MM {
             continue;
@@ -254,7 +254,7 @@ fn cut(s: &Scene, layer: Layer, all: &[Ink], left: &[Ink], openings: &[Opening],
 fn text_fault(s: &Scene, i: usize, rule: &'static str, text: String, at: Point) -> Fault {
     let t = &s.l.texts[i];
     let help = "print it somewhere else; nobody can read it there".to_string();
-    Fault { code: "F019", rule, owners: vec![Owner::Text(i)], text, at, layer: Some(t.layer), mm: None, help, subject: Vec::new() }
+    Fault { code: "F019", rule, owners: vec![Owner::Text(i)], text, at, layer: Some(t.face.into()), mm: None, help, subject: Vec::new() }
 }
 
 /// Letters over each other, over lines of a part, or over the dot beside pin 1.

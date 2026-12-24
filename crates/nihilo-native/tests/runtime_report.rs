@@ -57,7 +57,7 @@ fn from_a_text_to_a_report() {
     assert_eq!(n.lines, ends.into());
     assert!(n.log.is_empty() && n.frames.is_empty() && n.waves.is_empty());
     assert_eq!((n.parts.len(), n.nets.len()), (d.parts.len(), d.nets.len()));
-    let f = n.firmware.unwrap();
+    let f = n.firmware[0];
     assert_eq!((f.flash_bytes, f.flash_total, f.ram_total), (1024, 16384, 2048));
     // It survives its own file format.
     let text = serde_json::to_string(&r).unwrap();
@@ -72,7 +72,7 @@ fn every_number_in_its_place() {
     let p = fake::project(DEVICE);
     let d = fake::compile(&p);
     let circuit = fake::circuit(&d).replace("fake_labelled = false", "fake_labelled = true");
-    let image = assemble(&p, &d, &Pieces { circuit_files: fake::CIRCUIT, circuit, code: None }).unwrap();
+    let image = assemble(&p, &d, &Pieces { circuit_files: fake::CIRCUIT, circuit, code: Vec::new(), bodies: None }).unwrap();
     let mut s = alone(&d, &image);
     s.run_until(0.25).unwrap();
     s.begin(&d, &d.scenarios[0], &RunOptions::default()).unwrap();

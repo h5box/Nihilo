@@ -52,12 +52,17 @@ Each of these states can be used and is described: whoever comes later can go on
 - **Hand over early and small.** First after two hours at the latest, then every one to three
   hours. A piece that is usable alone counts; a half that breaks something does not.
 - **How**: merge `origin/claude/trusting-ride-beymu0` into your branch, fmt, clippy, the tests of
-  what you touched, push. If GitHub is green, the merge train takes it: it collects branches, tests
-  everything and hands the result to the main line. No letter is needed for that; the commit
-  messages say what came. A tip whose message begins with `WIP` is neither tested nor taken; push
+  what you touched, push. The merge train takes every tip that merges and compiles, without waiting for
+  the tests of the branch: it tests everything together and hands the result to the main line. What makes
+  it red is taken out again and its owner told. No letter is needed for that; the commit messages say what
+  came. You need something that is pushed but not in the main line yet? Merge that branch into yours and go
+  on; the train takes both. A tip whose message begins with `WIP` is neither tested nor taken; push
   such ones at least once an hour, since a container can vanish. Resolve conflicts in your own
   branch; never rewrite pushed history.
 - Whoever changes a type that others use tells in the commit message how to follow, in two lines.
+- On the web a refusal is an answer: a 403, a robots.txt or terms that forbid programs end the matter.
+  Never give a program another name to be let in, and look for no way around; `facts/library.md` says
+  which sources of parts are open to us.
 - Documents: the owner of a thing writes its section in docs/LANGUAGE.md, docs/ARCHITECTURE.md and
   docs/STATUS.md in the same commit. What is not there does not exist for whoever uses Nihilo.
 - **Red** through somebody else's work: tell the owner, go on with your own.

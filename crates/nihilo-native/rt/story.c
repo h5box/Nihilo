@@ -99,7 +99,7 @@ static void warm(nh_device *d, double celsius, nh_time over) {
 /* --------------------------------------------------------------- the story */
 
 void nh_do(nh_device *d, const nh_step *s, const uint8_t *text) {
-    switch ((nh_act)s->act) {
+    switch ((nh_deed_kind)s->act) {
     case NH_SET:
         set(d, s->index, s->value, s->span);
         break;
@@ -439,6 +439,15 @@ static void trace(nh_device *d, bool on) {
     }
 }
 
+/* The log and all consoles. */
+void nh_forget_words(nh_device *d) {
+    nh_tape_at(d, NH_LOG)->length = 0;
+    d->lines = d->lines_lost = d->last_line = 0;
+    for (int part = 0; part < nh_board.parts; part++) {
+        nh_console_at(d, part)->length = nh_lines_at(d, part)->length = 0;
+    }
+}
+
 /* Leaves nothing of an earlier scenario but the state of the device. */
 void nh_clear_story(nh_device *d) {
     double min, max;
@@ -449,16 +458,17 @@ void nh_clear_story(nh_device *d) {
         }
     }
     trace(d, false);
-    static const int cleared[] = {NH_LOG, NH_TOLD, NH_PICTURES, NH_STEPS, NH_TEXTS, NH_CHECKS, NH_TRACED, NH_SEEN};
+    static const int cleared[] = {NH_TOLD,   NH_PICTURES, NH_STEPS, NH_TEXTS, NH_CHECKS,
+                                  NH_TRACED, NH_SEEN,     NH_ACTS,  NH_MOTION};
     for (size_t i = 0; i < sizeof cleared / sizeof *cleared; i++) {
         nh_tape_at(d, cleared[i])->length = 0;
     }
     for (int part = 0; part < nh_board.parts; part++) {
-        nh_console_at(d, part)->length = nh_lines_at(d, part)->length = 0;
         nh_part_at(d, part)->heard = nh_part_at(d, part)->picture = 0;
         nh_part_at(d, part)->missed = false;
     }
-    d->steps_done = d->lines = d->lines_lost = d->last_line = d->points = 0;
+    nh_forget_words(d);
+    d->steps_done = d->points = 0;
     d->curve_step = 1000000; /* 1 us */
     d->origin = d->acted = d->now;
 }
@@ -473,4 +483,7 @@ void nh_begin(nh_device *d, nh_time length, double ambient, nh_time look_every) 
     warm(d, ambient, 0);
     nh_check_next(d);
     nh_story_next(d);
+    if (nh_moves) {
+        nh_moves->begin(d);
+    }
 }

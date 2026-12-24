@@ -205,7 +205,7 @@ mod tests {
             let part = d.part_by_path(part).unwrap();
             let pad = &d.footprint(part).pads[pad];
             let (x_mm, y_mm) = (5.0 + f64::from(i) - pad.x, 8.25 - pad.y);
-            l.placements.push(Placement { part, x_mm, y_mm, rot_deg: 0.0, layer: Layer::Top });
+            l.placements.push(Placement { part, x_mm, y_mm, rot_deg: 0.0, face: Face::Top });
         }
         let name = |part: &str| &d.parts[d.part_by_path(part).unwrap()].refdes;
         let step = |action| TestStep { name: String::new(), action };

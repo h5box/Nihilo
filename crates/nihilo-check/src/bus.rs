@@ -1,0 +1,223 @@
+//! Wires on which several units of a machine talk: who drives them, where a pair is
+//! terminated, and whether two answer to the same name.
+
+use crate::facts::{Facts, Role};
+use crate::machine::{Place, Wiring, contact, ends_of};
+use nihilo_ir::machine::{Machine, UnitId};
+use nihilo_ir::*;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Ohms that a termination may have: ISO 11898-2 asks for 100 to 130 around the nominal 120
+/// of the cable, and RS-485 uses the same cable.
+const TERMINATION: std::ops::RangeInclusive<f64> = 100.0..=130.0;
+
+/// The two wires of a pair, by their place among [`Wiring::groups`].
+type Pair = (usize, usize);
+
+/// All that meets on the wires that cables make.
+struct Lines<'a> {
+    m: &'a Machine,
+    groups: &'a [BTreeSet<Place>],
+    of: BTreeMap<Place, usize>,
+}
+
+pub fn buses(m: &Machine, w: &Wiring, out: &mut Diags) {
+    let of = w.groups.iter().enumerate().flat_map(|(i, g)| g.iter().map(move |p| (*p, i))).collect();
+    let l = Lines { m, groups: &w.groups, of };
+    l.drivers(out);
+    l.targets(out);
+    for (interface, [high, low]) in [(Interface::Canbus, ["h", "l"]), (Interface::Rs485, ["a", "b"])] {
+        let mut pairs: BTreeMap<Pair, BTreeSet<UnitId>> = BTreeMap::new();
+        for (unit, part, port) in l.ports(interface) {
+            if let (Some(h), Some(l)) = (l.role(unit, part, port, high), l.role(unit, part, port, low)) {
+                pairs.entry((h, l)).or_default().insert(unit);
+            }
+        }
+        for (&(h, low), units) in &pairs {
+            match pairs.get(&(low, h)) {
+                Some(others) if h < low => {
+                    let text =
+                        format!("the {} of {} and {} are joined the wrong way round", interface.name(), l.names(units), l.names(others));
+                    let help = "one of the cables leads each wire of the pair to the other contact";
+                    out.push(l.about(Diag::error("J030", text), units.iter().chain(others)).help(help));
+                }
+                Some(_) => {}
+                None => l.terminated(interface, (h, low), units, out),
+            }
+        }
+    }
+    l.twins(out);
+}
+
+impl Lines<'_> {
+    fn present(&self, unit: UnitId) -> impl Iterator<Item = PartId> + '_ {
+        (0..self.m.design(unit).parts.len()).filter(move |p| !self.m.units[unit].replaced.contains(p))
+    }
+
+    /// Every port of this interface: unit, part and which port of it.
+    fn ports(&self, interface: Interface) -> Vec<(UnitId, PartId, usize)> {
+        let units = 0..self.m.units.len();
+        let parts = units.flat_map(|u| self.present(u).map(move |p| (u, p)));
+        let ports = parts.flat_map(|(u, p)| (0..self.m.design(u).def(p).ports.len()).map(move |i| (u, p, i)));
+        ports.filter(|(u, p, i)| self.m.design(*u).def(*p).ports[*i].interface == interface).collect()
+    }
+
+    /// The wire on which this role of a port is, if a cable leads there.
+    fn role(&self, unit: UnitId, part: PartId, port: usize, role: &str) -> Option<usize> {
+        let d = self.m.design(unit);
+        let (_, pin) = d.def(part).ports[port].roles.iter().find(|(name, _)| name == role)?;
+        self.of.get(&(unit, d.parts[part].pins[*pin]?)).copied()
+    }
+
+    fn names<'u>(&self, units: impl IntoIterator<Item = &'u UnitId>) -> String {
+        let all: Vec<&str> = units.into_iter().map(|u| self.m.units[*u].name.as_str()).collect();
+        match all.split_last() {
+            Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
+            _ => all.concat(),
+        }
+    }
+
+    /// Placed where the first of the units is written.
+    fn about<'u>(&self, d: Diag, units: impl Iterator<Item = &'u UnitId>) -> Diag {
+        let all: BTreeSet<UnitId> = units.copied().collect();
+        let origin = all.first().and_then(|u| self.m.units[*u].origin.as_ref());
+        all.iter().fold(d.at_opt(origin), |d, u| d.about(&self.m.units[*u].name))
+    }
+
+    /// Two outputs on one wire push against each other.
+    fn drivers(&self, out: &mut Diags) {
+        for g in self.groups {
+            let mut found: BTreeMap<UnitId, String> = BTreeMap::new();
+            for (unit, net) in g {
+                let pins = Facts::new(self.m.design(*unit)).digital(*net).map(|(r, _, role)| (r, role)).collect::<Vec<_>>();
+                let drives = pins.into_iter().filter(|(r, role)| *role == Role::Drives && !self.m.units[*unit].replaced.contains(&r.part));
+                found.extend(drives.map(|(r, _)| (*unit, contact(self.m, (*unit, r.part), r.pin))));
+            }
+            if found.len() > 1 {
+                let names: Vec<&str> = found.values().map(String::as_str).collect();
+                let text = format!("{} drive the same wire", names.join(" and "));
+                let help = "what one sends the other has to receive: cross the wires of the cable, or swap the pins on one board";
+                out.push(self.about(Diag::error("J033", text), found.keys()).help(help));
+            }
+        }
+    }
+
+    /// Chips on one I2C bus that answer to the same address, on different boards.
+    fn targets(&self, out: &mut Diags) {
+        let mut seen: BTreeMap<(usize, u8), Vec<(UnitId, PartId)>> = BTreeMap::new();
+        for (unit, part, port) in self.ports(Interface::I2c) {
+            if let (Some(wire), Some(address)) = (self.role(unit, part, port, "sda"), self.m.design(unit).def(part).ports[port].address) {
+                seen.entry((wire, address)).or_default().push((unit, part));
+            }
+        }
+        for ((_, address), all) in seen {
+            let units: BTreeSet<UnitId> = all.iter().map(|(u, _)| *u).collect();
+            if units.len() > 1 {
+                let names: Vec<String> = all.iter().map(|(u, p)| self.m.part_name(*u, *p)).collect();
+                let text = format!("{} have the same address {address:#04x} on one bus", names.join(" and "));
+                out.push(
+                    self.about(Diag::error("J032", text), units.iter())
+                        .help("both answer at once: choose a part with another address, or give one a bus of its own"),
+                );
+            }
+        }
+    }
+
+    /// Units with the same hardware and the same firmware on one bus answer to the same name,
+    /// if the firmware has one.
+    fn twins(&self, out: &mut Diags) {
+        let mut told = BTreeSet::new();
+        for (interface, role) in [(Interface::Canbus, "h"), (Interface::Rs485, "a"), (Interface::Half, "data")] {
+            let mut same: BTreeMap<(usize, usize, String), BTreeSet<UnitId>> = BTreeMap::new();
+            for (unit, part, port) in self.ports(interface) {
+                let programs = self.m.device(unit).firmware;
+                if let (Some(wire), false) = (self.role(unit, part, port, role), programs.is_empty()) {
+                    let defines: Vec<_> = programs.iter().map(|f| &f.defines).collect();
+                    same.entry((wire, self.m.units[unit].design, format!("{defines:?}"))).or_default().insert(unit);
+                }
+            }
+            for ((_, design, _), units) in same.into_iter().filter(|(_, u)| u.len() > 1) {
+                if told.insert(units.clone()) {
+                    let text = format!("{} are on one bus with the very same firmware", self.names(&units));
+                    let kind = self.m.places[design].rsplit('/').next().unwrap_or_default();
+                    let help = format!(
+                        "nothing tells them apart: give each its number, `{kind}(NODE: 1)`, and let the firmware use it as its address"
+                    );
+                    out.push(self.about(Diag::warning("J032", text), units.iter()).help(help));
+                }
+            }
+        }
+    }
+
+    /// Resistors from one wire of the pair to the other, also two in a row with a capacitor
+    /// between them, with the unit they are in.
+    fn terminations(&self, (h, l): Pair) -> Vec<(UnitId, f64)> {
+        let mut found = Vec::new();
+        for unit in 0..self.m.units.len() {
+            let f = Facts::new(self.m.design(unit));
+            let there = |p: PartId| !self.m.units[unit].replaced.contains(&p);
+            for (_, net) in self.groups[h].iter().filter(|(u, _)| *u == unit) {
+                for (part, ohms, to) in f.resistors(*net).filter(|(p, ..)| there(*p)) {
+                    if self.of.get(&(unit, to)) == Some(&l) {
+                        found.push((unit, ohms));
+                    } else if self.m.design(unit).nets[to].kind == NetKind::Signal {
+                        let further =
+                            f.resistors(to).filter(|(p, _, end)| *p != part && there(*p) && self.of.get(&(unit, *end)) == Some(&l));
+                        found.extend(further.map(|(_, more, _)| (unit, ohms + more)));
+                    }
+                }
+            }
+        }
+        // More is a bias or a measurement.
+        found.retain(|(_, ohms)| *ohms < 1e3);
+        found
+    }
+
+    fn terminated(&self, interface: Interface, pair: Pair, units: &BTreeSet<UnitId>, out: &mut Diags) {
+        if units.len() < 2 {
+            return;
+        }
+        let name = interface.name();
+        // Units that only pass the bus on belong to the line as well.
+        let mut reach: BTreeMap<UnitId, usize> = BTreeMap::new();
+        for c in &self.m.cables {
+            let carries = c.wires.iter().any(|w| matches!(ends_of(self.m, c, w), [Some(a), _] if self.of.get(&a) == Some(&pair.0)));
+            for unit in [c.from.0, c.to.0].into_iter().filter(|_| carries) {
+                *reach.entry(unit).or_default() += 1;
+            }
+        }
+        let ends: BTreeSet<UnitId> = reach.iter().filter(|(_, n)| **n == 1).map(|(u, _)| *u).collect();
+        let found = self.terminations(pair);
+        let warn = |text: String, help: String, out: &mut Diags| {
+            // Without any the wires of a CAN bus do not even get back to rest.
+            let d =
+                if found.is_empty() && interface == Interface::Canbus { Diag::error("J031", text) } else { Diag::warning("J031", text) };
+            out.push(self.about(d, reach.keys()).help(help));
+        };
+        if ends.len() > 2 {
+            let text = format!("the {name} of {} branches into {} ends", self.names(units), ends.len());
+            warn(
+                text,
+                "every branch sends echoes back: lead the bus from unit to unit, in at one connector and out at the next".into(),
+                out,
+            );
+            return;
+        }
+        for (unit, ohms) in found.iter().filter(|(_, ohms)| !TERMINATION.contains(ohms)) {
+            let text = format!("{} terminates the {name} with {}", self.m.units[*unit].name, format_si(*ohms, Unit::Ohm));
+            warn(text, "the cable has 120 ohms, and so has its termination".into(), out);
+        }
+        let at: Vec<UnitId> = found.iter().map(|(u, _)| *u).collect();
+        let open: BTreeSet<UnitId> = ends.iter().copied().filter(|e| !at.contains(e)).collect();
+        if !open.is_empty() {
+            let text = format!("the {name} ends at {} without a termination", self.names(&open));
+            warn(text, "120 ohms between its two wires, at both ends of the line and nowhere else".into(), out);
+        }
+        let mut twice: BTreeSet<UnitId> = at.iter().copied().filter(|u| !ends.contains(u)).collect();
+        twice.extend(at.iter().filter(|u| at.iter().filter(|x| x == u).count() > 1));
+        if !twice.is_empty() && ends.len() == 2 {
+            let text = format!("{} terminate the {name} besides its ends", self.names(&twice));
+            warn(text, "each further one takes level from the bus: leave it out where the line goes on".into(), out);
+        }
+    }
+}

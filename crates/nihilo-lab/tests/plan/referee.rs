@@ -45,7 +45,7 @@ pub fn source(d: &Design, serial: Option<SerialPort>, fault: Option<Fault>) -> S
         writeln!(s, " net n{i}{kind}").unwrap();
     }
     // A chip that nothing leads to is as good as none, and firmware needs one.
-    let there = |id: PartId| nets[id].iter().any(Option::is_some) || solder.iter().any(|r| r.part == id) || d.mcu() == Some(id);
+    let there = |id: PartId| nets[id].iter().any(Option::is_some) || solder.iter().any(|r| r.part == id) || d.is_mcu(id);
     for (id, _) in d.real_parts().filter(|(id, _)| there(*id)) {
         writeln!(s, " p{id}: {}{}", d.def(id).name, arguments(d, id)).unwrap();
         for (pin, net) in nets[id].iter().enumerate() {
@@ -136,7 +136,7 @@ fn undemanding(p: &Project, off: Option<&str>) -> Project {
 }
 
 /// The first step that the damaged board fails.
-pub fn judge(p: &Project, d: &Design, plan: &TestPlan, f: Option<&Firmware>, fault: Option<Fault>) -> Option<usize> {
+pub fn judge(p: &Project, d: &Design, plan: &TestPlan, f: &[Firmware], fault: Option<Fault>) -> Option<usize> {
     let mut p = undemanding(p, cut_off(d, fault));
     let text = source(d, plan.serial, fault);
     p.overlay.insert(p.manifest.device.hardware.clone(), text.clone());
@@ -144,10 +144,13 @@ pub fn judge(p: &Project, d: &Design, plan: &TestPlan, f: Option<&Firmware>, fau
     let copy = compiled.design.unwrap_or_else(|| panic!("{:?}\n{text}", compiled.diags));
     let added: Vec<&str> = copy.parts.iter().filter(|p| p.inferred.is_some()).map(|p| p.path.as_str()).collect();
     assert!(added.is_empty(), "the compiler repaired the board: {added:?}");
-    let image = build_with(&p, &copy, f).unwrap_or_else(|e| panic!("{e:?}\n{text}"));
+    // The parts of the copy have numbers of their own.
+    let chip = |of_the_good_one: PartId| copy.part_by_path(&format!("p{of_the_good_one}")).unwrap();
+    let firmware: Vec<Firmware> = f.iter().map(|f| Firmware { chip: chip(f.chip), ..f.clone() }).collect();
+    let image = build_with(&p, &copy, &firmware).unwrap_or_else(|e| panic!("{e:?}\n{text}"));
     let s = Session::start(&image, &copy, &SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None }).unwrap();
     let mut judge = Judge { s, d: &copy, fault, amps: None, limit: 0.0, read: 0 };
-    if copy.mcu().is_some() {
+    if copy.mcus().next().is_some() {
         judge.s.hold_core(None, true).unwrap();
     }
     if let Some(t) = copy.part_by_path("term") {
@@ -219,12 +222,12 @@ impl Judge<'_> {
                     curve.push((curve.last().unwrap().0 + step, self.s.volts(0, net).unwrap()));
                     step = (step * 1.1).min(0.01);
                 }
+                // What has gone in, less what leaks through the board, per volt at the end. Waiting for half
+                // the voltage would miss a capacitor behind a resistor like the one of the source.
                 let end = curve.last().unwrap().1;
-                let half = curve.windows(2).find(|w| w[1].1 >= end / 2.0).unwrap();
-                let t = half[0].0 + (half[1].0 - half[0].0) * (end / 2.0 - half[0].1) / (half[1].1 - half[0].1).max(1e-12);
-                // The source and the board side by side, seen by the capacitor.
-                let ohms = 1000.0 * end / 0.2;
-                within(t / std::f64::consts::LN_2 / ohms, *min, *max)
+                let stays = |v: f64| (0.2 - v) / 1000.0 - (0.2 - end) / 1000.0 * v / end.max(1e-12);
+                let charge: f64 = curve.windows(2).map(|w| (stays(w[0].1) + stays(w[1].1)) / 2.0 * (w[1].0 - w[0].0)).sum();
+                within(charge / end.max(1e-12), *min, *max)
             }
             TestAction::Power { net, volts, limit_amps } => {
                 let net = self.net(*net);
@@ -297,7 +300,7 @@ impl Judge<'_> {
     /// other one the other way.
     fn flash(&mut self, net: NetId, clock: Option<NetId>) -> bool {
         self.wait(1e-3);
-        let Some(mcu) = self.d.mcu() else { return false };
+        let Some(mcu) = self.d.mcus().next() else { return false };
         let pin = |name: &str| self.d.net_of(mcu, name);
         // As the packages of the two chips have them.
         let (names, limit): ([&str; 4], f64) =

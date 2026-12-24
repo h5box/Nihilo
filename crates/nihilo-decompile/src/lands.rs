@@ -7,7 +7,7 @@ use crate::layers::{Layers, SIDES};
 use crate::locate::Locator;
 use crate::nets::Nets;
 use nihilo_geom::{Grid, Point, Rect, Shape, area, bounds, grow, intersect, union};
-use nihilo_ir::{Layer, PadShape, Polygon};
+use nihilo_ir::{Face, PadShape, Polygon};
 
 /// Part of a flash that has to be free of solder mask to be a pad. Some pads are
 /// larger than their opening.
@@ -29,7 +29,7 @@ const CENTRED_MM: f64 = 0.03;
 pub struct Land {
     pub at: Point,
     /// Of a plated hole: the top, but it can be reached from both sides.
-    pub layer: Layer,
+    pub layer: Face,
     /// Index of the plated hole in it.
     pub hole: Option<usize>,
     pub ring: Vec<Point>,
@@ -100,7 +100,7 @@ pub fn find(layers: &Layers, copper: &[Vec<Polygon>; 2], holes: &[Hole], nets: &
         let paste = &sides[p.layer as usize].paste;
         p.paste = p.hole.is_none() && inside(&p.ring).is_some_and(|at| paste.as_ref().is_none_or(|l| l.find(at).is_some()));
         if p.hole.is_some() {
-            p.layer = Layer::Top;
+            p.layer = Face::Top;
         }
     }
     out
@@ -108,7 +108,7 @@ pub fn find(layers: &Layers, copper: &[Vec<Polygon>; 2], holes: &[Hole], nets: &
 
 /// Copper objects that may be pads, on one side.
 struct Side<'a> {
-    layer: Layer,
+    layer: Face,
     objects: Vec<Object>,
     grid: Grid,
     /// None: there is no file for the solder mask.
@@ -163,7 +163,7 @@ impl Middles {
     }
 }
 
-fn side<'a>(layers: &Layers, s: Layer, copper: &'a [Polygon], holes: &[Hole], middles: &Middles) -> Side<'a> {
+fn side<'a>(layers: &Layers, s: Face, copper: &'a [Polygon], holes: &[Hole], middles: &Middles) -> Side<'a> {
     let i = s as usize;
     let image: &Image = &layers.copper[i];
     let openings = layers.mask[i].as_ref().map(Image::area);
@@ -421,7 +421,7 @@ fn bare_openings(side: &Side, pads: &[Land], holes: &[Hole]) -> Vec<Land> {
     pieces.filter_map(|p| land(&[p], side.layer, None, Label::default())).collect()
 }
 
-fn land(area: &[Polygon], layer: Layer, hole: Option<usize>, label: Label) -> Option<Land> {
+fn land(area: &[Polygon], layer: Face, hole: Option<usize>, label: Label) -> Option<Land> {
     let largest = area.iter().max_by(|a, b| nihilo_geom::area(&[(*a).clone()]).total_cmp(&nihilo_geom::area(&[(*b).clone()])))?;
     let ring = largest.outer.clone();
     let (form, at) = measure(&ring)?;

@@ -49,6 +49,8 @@ pub struct Stand {
     talks: bool,
     /// The line on which the board listens. The script holds it low until there is power.
     held: Option<NetId>,
+    /// Chips that get firmware in the jig.
+    written: Vec<PartId>,
 }
 
 /// The surroundings of one test.
@@ -78,7 +80,7 @@ pub fn terminal(p: &Project, baud: u32) -> Result<(PartDef, Part), Diags> {
 
 impl Stand {
     /// Takes the outside world off the board and puts it into the jig.
-    pub fn new(p: &Project, d: &Design, serial: Option<SerialPort>, f: Option<&Firmware>) -> Result<Stand, Diags> {
+    pub fn new(p: &Project, d: &Design, serial: Option<SerialPort>, f: &[Firmware]) -> Result<Stand, Diags> {
         let mut design = d.clone();
         design.defs.iter_mut().flat_map(|def| &mut def.stimuli).for_each(on_the_bench);
         let world: Vec<PartId> = (0..d.parts.len()).filter(|id| !d.def(*id).pins.is_empty() && is_world(d, *id)).collect();
@@ -106,7 +108,9 @@ impl Stand {
             }
         };
         let image = build_with(p, &design, f)?;
-        Ok(Stand { design, image, terminal, talks: serial.is_some_and(|port| port.rx.is_some()), held: serial.and_then(|port| port.rx) })
+        let written = f.iter().map(|f| f.chip).collect();
+        let held = serial.and_then(|port| port.rx);
+        Ok(Stand { design, image, terminal, talks: held.is_some(), held, written })
     }
 }
 
@@ -129,6 +133,8 @@ pub struct Bench<'a> {
     room: Room,
     s: Session,
     rest: Snapshot,
+    /// Chips without firmware, while any is: the cores stand still until the last has it.
+    blank: Vec<PartId>,
     powered: bool,
     limit: Option<f64>,
     /// What the terminal received before the present part of the story.
@@ -147,7 +153,7 @@ impl<'a> Bench<'a> {
     pub fn new(stand: &'a Stand, board: &'a Design, room: Room) -> Result<Bench<'a>, Diag> {
         let mut s = Session::start(&stand.image, board, &SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None })?;
         s.ambient(None, room.celsius, 0.0)?;
-        if board.mcu().is_some() {
+        if board.mcus().next().is_some() {
             s.hold_core(None, true)?;
         }
         let rest = s.snapshot()?;
@@ -157,6 +163,7 @@ impl<'a> Bench<'a> {
             room,
             s,
             rest,
+            blank: stand.written.clone(),
             powered: false,
             limit: None,
             heard: String::new(),
@@ -356,7 +363,11 @@ impl<'a> Bench<'a> {
     /// The tool can talk to the chip if the chip has power and if its pin, or each of the two
     /// whatever the other one does, follows the tool both ways.
     fn flash(&mut self, net: NetId, clock: Option<NetId>) -> Result<Reading, Diag> {
-        let Some(mcu) = self.board.mcu() else { return Ok(Reading::Refused("there is no chip to write".into())) };
+        let data = |chip: &PartId| super::wires::tool_pins(self.board, *chip).0;
+        let on = |chip: &PartId| data(chip) == Some(net);
+        let cut_off = |chip: &PartId| self.blank.contains(chip) && data(chip).is_none();
+        let chip = self.board.mcus().find(on).or_else(|| self.board.mcus().find(cut_off)).or(self.board.mcus().next());
+        let Some(mcu) = chip else { return Ok(Reading::Refused("there is no chip to write".into())) };
         self.go(1e-3)?;
         let refused = |why: String| Ok(Reading::Refused(why));
         let def = self.board.def(mcu);
@@ -396,7 +407,11 @@ impl<'a> Bench<'a> {
                 return refused("the contact does not reach the chip".into());
             }
         }
-        self.s.hold_core(None, false)?;
+        // The jig resets the board when the last chip has been written: all of them start as after power-up.
+        self.blank.retain(|chip| *chip != mcu);
+        if self.blank.is_empty() {
+            self.s.hold_core(None, false)?;
+        }
         Ok(Reading::Done)
     }
 

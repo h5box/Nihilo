@@ -361,7 +361,6 @@ impl<'a, 'n> Player<'a, 'n> {
 /// The net on which the chip makes the tone of a sounder: the closest one with a pin of
 /// the chip, through resistors and transistors.
 fn tone_net(d: &Design, sounder: PartId) -> Option<NetId> {
-    let mcu = d.mcu()?;
     let (mut parts, mut nets) = (vec![sounder], Vec::new());
     let mut next = 0;
     while next < parts.len() {
@@ -370,7 +369,7 @@ fn tone_net(d: &Design, sounder: PartId) -> Option<NetId> {
                 continue;
             }
             let near = || d.nets[net].pins.iter().map(|r| r.part);
-            if near().any(|part| part == mcu) {
+            if near().any(|part| d.is_mcu(part)) {
                 return Some(net);
             }
             nets.push(net);
@@ -530,11 +529,11 @@ mod tests {
         let f = nihilo_native::build_firmware(&p, &d).unwrap();
         let net = |name: &str| d.net_by_name(name).unwrap();
         let serial = Some(SerialPort { tx: net("SERIAL_TX"), rx: d.net_by_name("SERIAL_RX"), baud: 115200 });
-        let good = Stand::new(&p, &d, serial, f.as_ref()).unwrap();
-        let program = d.parts[d.mcu().unwrap()].pins[d.def(d.mcu().unwrap()).pin("PD1").unwrap()]
-            .map(|data| super::super::draft::ToolLines { data, clock: None });
+        let good = Stand::new(&p, &d, serial, &f).unwrap();
+        let lines = super::super::draft::ToolLines { data: d.net_called("mcu.PD1").unwrap(), clock: None };
+        let program = vec![(d.part_by_path("mcu").unwrap(), lines)];
         let wires = Wires { nets: Vec::new(), feeds: vec![(net("VBUS"), 5.0)], limit: 1.0, serial, program, first: Vec::new() };
-        candidates(&d, &good, &wires, f.as_ref(), None, &mut Vec::new()).unwrap()
+        candidates(&d, &good, &wires, &f, None, &mut Vec::new()).unwrap()
     }
 
     /// No instrument tells whether a display shows anything, and a device rarely knows it. Its
@@ -579,12 +578,12 @@ mod tests {
         p.overlay.insert(p.manifest.device.hardware.clone(), twice);
         let d = compile(&p).design.unwrap();
         let f = nihilo_native::build_firmware(&p, &d).unwrap();
-        let good = Stand::new(&p, &d, None, f.as_ref()).unwrap();
-        let program = d.parts[d.mcu().unwrap()].pins[d.def(d.mcu().unwrap()).pin("PD1").unwrap()]
-            .map(|data| super::super::draft::ToolLines { data, clock: None });
+        let good = Stand::new(&p, &d, None, &f).unwrap();
+        let lines = super::super::draft::ToolLines { data: d.net_called("mcu.PD1").unwrap(), clock: None };
+        let program = vec![(d.part_by_path("mcu").unwrap(), lines)];
         let feeds = vec![(d.net_by_name("VBUS").unwrap(), 5.0)];
         let wires = Wires { nets: Vec::new(), feeds, limit: 1.0, serial: None, program, first: Vec::new() };
-        let all = candidates(&d, &good, &wires, f.as_ref(), None, &mut Vec::new()).unwrap();
+        let all = candidates(&d, &good, &wires, &f, None, &mut Vec::new()).unwrap();
         let asked = all.iter().filter(|c| !c.acts.is_empty()).map(|c| match &c.step.action {
             TestAction::Operator { prompt, .. } => prompt.as_str(),
             other => panic!("{other:?}"),

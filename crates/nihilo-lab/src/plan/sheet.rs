@@ -36,6 +36,16 @@ pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage) -> Value {
     if let (Value::Object(sheet), Value::Object(plan)) = (&mut sheet, json!(plan)) {
         sheet.extend(plan);
     }
+    // A chip that needs another command than the first one says so itself.
+    for step in sheet["steps"].as_array_mut().into_iter().flatten() {
+        let action = &mut step["action"];
+        let net = action["net"].as_u64().filter(|_| action["do"] == "flash");
+        let chip = net.and_then(|net| d.mcus().find(|chip| super::wires::tool_pins(d, *chip).0 == Some(net as NetId)));
+        let own = chip.and_then(|chip| tool_for(d, chip)).filter(|own| Some(*own) != tool(d));
+        if let Some((command, _)) = own {
+            action["tool"] = json!(command);
+        }
+    }
     // As people write and read it.
     for (shown, a) in sheet["around"].as_array_mut().into_iter().flatten().zip(&plan.around) {
         let (symbol, scale) = to_people(a.unit);
@@ -75,7 +85,7 @@ pub fn unfelt(d: &Design, c: &Coverage) -> Vec<Unfelt> {
 fn marks(d: &Design, l: &Layout) -> Vec<Value> {
     let seen = |p: &&Placement| {
         let class = d.def(p.part).class;
-        matches!(class, PartClass::Connector | PartClass::Display | PartClass::Switch | PartClass::Sounder) && p.layer == Layer::Top
+        matches!(class, PartClass::Connector | PartClass::Display | PartClass::Switch | PartClass::Sounder) && p.face == Face::Top
     };
     let mark = |p: &Placement| {
         let c = d.footprint(p.part).courtyard;
@@ -85,10 +95,14 @@ fn marks(d: &Design, l: &Layout) -> Vec<Value> {
     l.placements.iter().filter(seen).map(mark).collect()
 }
 
-/// Command that writes a file into the chip, and what it needs beside a computer. The
+/// Command that writes a file into the first chip, and what it needs beside a computer. The
 /// operator may set another one.
 pub fn tool(d: &Design) -> Option<(&str, Option<&str>)> {
-    match &d.def(d.mcu()?).behavior.as_ref()?.kind {
+    tool_for(d, d.mcus().next()?)
+}
+
+pub fn tool_for(d: &Design, chip: PartId) -> Option<(&str, Option<&str>)> {
+    match &d.def(chip).behavior.as_ref()?.kind {
         BehaviorKind::Mcu(m) => Some((m.program.as_deref()?, m.programmer.as_deref())),
         BehaviorKind::Device => None,
     }
@@ -96,7 +110,8 @@ pub fn tool(d: &Design) -> Option<(&str, Option<&str>)> {
 
 /// Level of the serial lines: the supply of the chip that they lead to.
 pub fn serial_volts(d: &Design) -> Option<f64> {
-    let mcu = d.mcu()?;
+    let line = super::wires::terminal(d).and_then(|t| super::wires::line_behind(d, t));
+    let mcu = line.map(|f| f.part).or_else(|| d.mcus().next())?;
     let supply = d.def(mcu).pins.iter().position(|p| p.kind == PinKind::PowerIn)?;
     d.nets[d.parts[mcu].pins[supply]?].volts
 }

@@ -117,7 +117,7 @@ fn windows_to_memory() {
         if path.ends_with("package.nhl") {
             let text = String::from_utf8(bytes).unwrap();
             let ram = "ram 2KiB at 0x20000000;";
-            let more = "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0;";
+            let more = "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4;";
             assert!(text.contains(ram));
             bytes = text.replace(ram, &format!("{ram} {more}")).into_bytes();
         }
@@ -127,8 +127,9 @@ fn windows_to_memory() {
     project.overlay.insert("hw/main.nhl".into(), "use chip/tiny\ndevice T { net GND ground; mcu: Tiny }".into());
     let c = compile(&project);
     let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
-    let BehaviorKind::Mcu(mcu) = &d.def(d.mcu().unwrap()).behavior.as_ref().unwrap().kind else { panic!("it is a processor") };
+    let BehaviorKind::Mcu(mcu) = &d.def(d.mcus().next().unwrap()).behavior.as_ref().unwrap().kind else { panic!("it is a processor") };
     let window = |base, bytes, of| MemoryWindow { base, bytes, of };
+    assert_eq!(mcu.cache, Some(MemoryCache { bytes: 1024, line: 32, ways: 4 }));
     assert_eq!(mcu.windows, [window(0x1000_0000, 0x400, 0x2000_0400), window(0x800_0000, 0x4000, 0)]);
 }
 
@@ -441,7 +442,7 @@ fn more_than_one_kind_of_bus() {
     let spi = d.buses.iter().find(|b| b.interface == Interface::Spi).unwrap();
     // The select lines are not of the bus, its two members are.
     assert_eq!((spi.nets.len(), spi.members.len()), (3, 2));
-    let told = d.defines();
+    let told = d.defines(d.part_by_path("mcu").unwrap());
     assert!(told.iter().any(|x| x.name == "BUS" && x.value == "HAL_SPI(P3, P4, P5, SPI1)"), "{told:#?}");
 
     // A chip that chooses the select line too: it is a pin of its own, and there only if it is used.
@@ -451,7 +452,8 @@ fn more_than_one_kind_of_bus() {
         let port = if select.is_some() { chooses.clone() } else { chooses.replace("; cs CS; max", "; max") };
         let c = with(port, &format!("f: Flash\n{}{body}", powered("f")));
         let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
-        let of = |name: &str| d.defines().into_iter().find(|x| x.name == name).map(|x| x.value);
+        let mcu = d.part_by_path("mcu").unwrap();
+        let of = |name: &str| d.defines(mcu).into_iter().find(|x| x.name == name).map(|x| x.value);
         assert_eq!((of("BUS").as_deref(), of("BUS_CS").as_deref()), (Some("HAL_SPI(P3, P4, P5, SPI1)"), select));
     }
 
@@ -827,14 +829,27 @@ fn a_chip_finds_its_own_parameters() {
         let body = format!("{name}: Brain(8MHz)\nV3 -- {name}.VDD\nGND -- {name}.VSS");
         let c = run_with(&[("test/buses", brain.clone())], &device(&body).replace(HEAD, &head));
         let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
-        let told: Vec<_> = d.defines().into_iter().filter(|m| m.name.ends_with("CRYSTAL_HERTZ")).map(|m| (m.name, m.value)).collect();
-        let macros = d.value_macros(d.part_by_path(name).unwrap());
+        let chip = d.part_by_path(name).unwrap();
+        let told: Vec<_> = d.defines(chip).into_iter().filter(|m| m.name.ends_with("CRYSTAL_HERTZ")).map(|m| (m.name, m.value)).collect();
+        let macros = d.value_macros(chip);
         let mut wanted = vec![(format!("{}_CRYSTAL_HERTZ", name.to_uppercase()), "8000000".to_string())];
         if name != "chip" {
             wanted.push(("CHIP_CRYSTAL_HERTZ".into(), "8000000".into()));
         }
         assert_eq!(told, wanted);
         assert!(told.iter().all(|(name, _)| macros.contains(name)), "{macros:?}");
+    }
+    // Of two, each finds itself under this name and both under their own.
+    let one = |name: &str, hertz: &str| format!("{name}: Brain({hertz})\nV3 -- {name}.VDD\nGND -- {name}.VSS\n");
+    let two = device(&(one("near", "8MHz") + &one("far", "16MHz"))).replace(HEAD, &format!("{HEAD}use test/buses\n"));
+    let c = run_with(&[("test/buses", brain)], &two);
+    let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    for (name, hertz) in [("near", "8000000"), ("far", "16000000")] {
+        let mut told: Vec<_> = d.defines(d.part_by_path(name).unwrap()).into_iter().map(|m| (m.name, m.value)).collect();
+        told.retain(|(name, _)| name.ends_with("CRYSTAL_HERTZ"));
+        told.sort();
+        let wanted = [("CHIP", hertz), ("FAR", "16000000"), ("NEAR", "8000000")];
+        assert_eq!(told, wanted.map(|(who, v)| (format!("{who}_CRYSTAL_HERTZ"), v.to_string())));
     }
 }
 
@@ -848,7 +863,8 @@ fn firmware_is_told_the_parameters() {
     };
     let told = |params: &str, args: &str| -> Vec<(String, String)> {
         let d = design(&format!("{}{}", part(params), device(&format!("eye: Lens{args}\nV3 -- eye.A\neye.B -- r: Res(1k) -- GND"))));
-        let all: Vec<_> = d.defines().into_iter().filter(|m| m.name.starts_with("EYE") || m.name.starts_with("R_")).collect();
+        // Whoever asks: no controller has functions here.
+        let all: Vec<_> = d.defines(0).into_iter().filter(|m| m.name.starts_with("EYE") || m.name.starts_with("R_")).collect();
         let id = d.part_by_path("eye").unwrap();
         for m in all.iter().filter(|m| m.name.starts_with("EYE")) {
             assert!(d.value_macros(id).contains(&m.name), "{}", m.name);
@@ -1251,6 +1267,107 @@ fn nothing_is_dropped_without_a_word() {
 fn a_name_that_a_module_lacks() {
     let e = error(&device("f: Filter\nf.nowhere -- V3"), "E040");
     assert!(e.contains("in f; it has") && e.contains("out"), "{e}");
+}
+
+/// Two controllers that talk to each other, with this in `nihilo.toml`.
+fn two_controllers(toml: &str, more: &str) -> Compiled {
+    let mut project = Project::detached();
+    project.registry = Registry::default();
+    project.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/registry"));
+    project.manifest = toml::from_str(&format!("[device]\nname = \"pair\"\n{toml}")).unwrap();
+    let body =
+        "hub: Tiny\nV3 -- hub.VDD\nGND -- hub.VSS\nradio: Tiny\nV3 -- radio.VDD\nGND -- radio.VSS\nhub.uart(link) -- radio.uart(host)";
+    project.overlay.insert("hw/main.nhl".into(), device(&format!("{body}\n{more}")));
+    compile(&project)
+}
+
+const TWO_PROGRAMS: &str = "defines = { SHARED = \"1\", SPEED = \"1\" }\n[firmware.radio]\nsources = [\"fw/radio.c\"]\ndefines = { SPEED = \"2\" }\n\
+     [firmware.hub]\nsources = [\"fw/hub.c\"]\n";
+
+#[test]
+fn every_controller_has_firmware_of_its_own() {
+    let c = two_controllers(TWO_PROGRAMS, "hub.out(led) -- r: Res(1k) -- GND\nradio.out(led) -- s: Res(1k) -- GND");
+    let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    let [hub, radio] = ["hub", "radio"].map(|p| d.part_by_path(p).unwrap());
+    assert_eq!(d.mcus().collect::<Vec<_>>(), [hub, radio]);
+    let text = |chip| {
+        let f = d.firmware_of(chip).unwrap();
+        (f.sources.join(" "), f.defines.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(" "))
+    };
+    assert_eq!(text(hub), ("fw/hub.c".into(), "SHARED=1 SPEED=1".into()));
+    assert_eq!(text(radio), ("fw/radio.c".into(), "SHARED=1 SPEED=2".into()));
+
+    // What one sends the other hears.
+    let net = |name: &str| d.net_called(name).unwrap_or_else(|| panic!("no net {name}"));
+    assert_eq!((net("hub.link.tx"), net("hub.link.rx")), (net("radio.host.rx"), net("radio.host.tx")));
+    assert_ne!(net("hub.link.tx"), net("hub.link.rx"));
+    // Both have a lamp of this name, which then belongs to neither.
+    assert_eq!(d.net_called("led"), None);
+    let behind = |r: &str| d.parts[d.part_by_path(r).unwrap()].pins[0].unwrap();
+    assert_eq!((net("hub.led"), net("radio.led")), (behind("r"), behind("s")));
+
+    // Each hears of its own functions, and of all parts.
+    let told = |chip| d.defines(chip).into_iter().map(|m| m.name).collect::<Vec<_>>();
+    let (of_hub, of_radio) = (told(hub), told(radio));
+    let has = |all: &[String], what: &str| all.iter().any(|n| n == what || n.starts_with(&format!("{what}_")));
+    assert_eq!(["LINK", "HOST", "LED", "R_OHMS", "S_OHMS"].map(|n| has(&of_hub, n)), [true, false, true, true, true], "{of_hub:?}");
+    assert_eq!(["LINK", "HOST", "LED", "R_OHMS", "S_OHMS"].map(|n| has(&of_radio, n)), [false, true, true, true, true], "{of_radio:?}");
+}
+
+#[test]
+fn firmware_that_does_not_say_whose_it_is() {
+    let said = |toml: &str| {
+        let c = two_controllers(toml, "r: Res(1k) -- GND\nV3 -- r");
+        let all =
+            c.diags.0.iter().filter(|d| d.is_error()).map(|d| format!("{} {}; {}", d.code, d.message, d.help.as_deref().unwrap_or("")));
+        all.collect::<Vec<_>>()
+    };
+    assert_eq!(said("[firmware.hub]\nsources = [\"a.c\"]"), [""; 0]);
+    assert_eq!(
+        said("firmware = [\"a.c\"]"),
+        [
+            "C050 `firmware` in nihilo.toml does not say for which of 2 controllers it is; give each its own `sources = [..]` below [firmware.hub] and [firmware.radio]"
+        ]
+    );
+    assert_eq!(
+        said("[firmware.rado]\nsources = [\"a.c\"]"),
+        ["C050 nihilo.toml has firmware for `rado`, which does not exist; did you mean `radio`?"]
+    );
+    assert_eq!(
+        said("[firmware.r]\nsources = [\"a.c\"]"),
+        ["C050 nihilo.toml has firmware for `r`, which is no microcontroller; it has [firmware.hub] and [firmware.radio]"]
+    );
+    assert_eq!(said("[firmware.hub]"), ["C050 [firmware.hub] in nihilo.toml names no `sources`; list the C files, or take it out"]);
+}
+
+/// A device with one controller may name it, and says so once.
+#[test]
+fn firmware_of_the_only_controller() {
+    let of = |toml: &str, body: &str| {
+        let mut project = Project::detached();
+        project.registry = Registry::default();
+        project.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/registry"));
+        project.manifest = toml::from_str(&format!("[device]\nname = \"one\"\n{toml}")).unwrap();
+        project.overlay.insert(
+            "hw/main.nhl".into(),
+            format!(
+                "{HEAD}module Core {{\nport v 3.3V\nport g ground\nmcu: Tiny\nv -- mcu.VDD\ng -- mcu.VSS\n}}\n{}",
+                &device(body)[HEAD.len()..]
+            ),
+        );
+        compile(&project)
+    };
+    let errors =
+        |c: Compiled| c.diags.0.into_iter().filter(Diag::is_error).map(|d| format!("{} {}", d.code, d.message)).collect::<Vec<_>>();
+    let (short, long) = (of("firmware = [\"a.c\"]", MCU), of("[firmware.mcu]\nsources = [\"a.c\"]", MCU));
+    assert!(short.design.is_some() && short.design == long.design);
+    let nested = of("[firmware.\"hub.mcu\"]\nsources = [\"a.c\"]", "hub: Core\nV3 -- hub.v\nGND -- hub.g");
+    assert_eq!(nested.design.map(|d| d.firmware.len()), Some(1), "{:#?}", nested.diags.0);
+    assert_eq!(
+        errors(of("firmware = [\"a.c\"]\n[firmware.mcu]\nsources = [\"a.c\"]", MCU)),
+        ["C050 nihilo.toml has firmware for `mcu` twice"]
+    );
+    assert_eq!(errors(of("firmware = [\"a.c\"]", "V3 -- r: Res(1k) -- GND")), ["C050 there is firmware but no microcontroller to run it"]);
 }
 
 /// Signals that choose their pins one by one, and those for which any pin will do.

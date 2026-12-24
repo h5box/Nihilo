@@ -104,7 +104,7 @@ fn hidden_lights(d: &Design) -> Option<String> {
 /// that stopped the package, but whoever pays should know.
 pub fn full(d: &Design, r: &Results, remarks: &Diags) -> String {
     let mut s = format!("# {} {}\n\n{}\n", d.name, d.version, d.brief);
-    scenarios(r, &mut s);
+    scenarios(d, r, &mut s);
     attacks(r, &mut s);
     board(d, r, &mut s);
     physics(d, &r.physics, &mut s);
@@ -117,7 +117,7 @@ pub fn full(d: &Design, r: &Results, remarks: &Diags) -> String {
     s
 }
 
-fn scenarios(r: &Results, s: &mut String) {
+fn scenarios(d: &Design, r: &Results, s: &mut String) {
     s.push_str("\n## Promises\n\nThe real firmware ran on the simulated device, with the fine tolerances.\n\n");
     s.push_str("| scenario | expected | seen |\n|---|---|---|\n");
     for run in &r.runs {
@@ -135,8 +135,15 @@ fn scenarios(r: &Results, s: &mut String) {
         si(average, Unit::Ampere),
         si(peak, Unit::Ampere)
     );
-    if let Some(f) = r.runs.iter().flat_map(|r| &r.nodes).filter_map(|n| n.firmware).max_by_key(|f| f.ram_bytes) {
-        let _ = writeln!(s, "Firmware: {} of {} bytes flash, {} of {} bytes RAM.", f.flash_bytes, f.flash_total, f.ram_bytes, f.ram_total);
+    for chip in d.mcus() {
+        let used = r.runs.iter().flat_map(|r| &r.nodes).flat_map(|n| &n.firmware).filter(|f| f.chip == chip);
+        let Some(f) = used.max_by_key(|f| f.ram_bytes) else { continue };
+        let whose = if d.firmware.len() > 1 { format!(" of {}", d.parts[chip].path) } else { String::new() };
+        let _ = writeln!(
+            s,
+            "Firmware{whose}: {} of {} bytes flash, {} of {} bytes RAM.",
+            f.flash_bytes, f.flash_total, f.ram_bytes, f.ram_total
+        );
     }
     let mut said: Vec<(&LogLine, Vec<&str>)> = Vec::new();
     for (run, line) in r.runs.iter().flat_map(|run| run.nodes.iter().flat_map(move |n| n.log.iter().map(move |l| (run, l)))) {
@@ -212,6 +219,13 @@ fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
             let (net, at) = (&d.nets[x.net].name, d.pin_path(x.at));
             let (amps, lost) = (si(x.amps, Unit::Ampere), si(x.worst_volts, Unit::Volt));
             let _ = writeln!(s, "| {net} | {amps} | {lost} | {at} | {} per mm |", si(x.amps_per_mm, Unit::Ampere));
+        }
+    }
+    if !p.shunts.is_empty() {
+        s.push_str("\n## Measured currents\n\n| through | current | its volts | from copper | error |\n|---|---|---|---|---|\n");
+        for x in &p.shunts {
+            let (amps, own, extra) = (si(x.amps, Unit::Ampere), si(x.amps * x.ohms, Unit::Volt), si(x.extra_volts, Unit::Volt));
+            let _ = writeln!(s, "| {} | {amps} | {own} | {extra} | {:.1} % |", d.parts[x.shunt].path, 100.0 * x.error());
         }
     }
     if !p.edges.is_empty() {
@@ -327,7 +341,7 @@ mod tests {
         let node = NodeReport {
             log: vec![said(0.155), said(1.7)],
             supply: SupplyUse { avg_amps: 0.0213, peak_amps: 0.18, joules: 0.27, ..SupplyUse::default() },
-            firmware: Some(FirmwareUse { flash_bytes: 9123, flash_total: 16384, ram_bytes: 811, ram_total: 2048, ..Default::default() }),
+            firmware: vec![FirmwareUse { flash_bytes: 9123, flash_total: 16384, ram_bytes: 811, ram_total: 2048, ..Default::default() }],
             ..NodeReport::default()
         };
         let run = SimReport {
@@ -355,7 +369,7 @@ mod tests {
         Results {
             layout: Layout::default(),
             enclosure: None,
-            firmware: None,
+            firmware: Vec::new(),
             runs: vec![run, again],
             physics: PhysicsReport {
                 thermal: Some(ThermalReport {
@@ -383,6 +397,7 @@ mod tests {
                     second_at: None,
                     paths: Paths::Fed,
                 }],
+                shunts: Vec::new(),
                 edges: vec![EdgeReport {
                     net: sda,
                     rise_seconds: 210e-9,

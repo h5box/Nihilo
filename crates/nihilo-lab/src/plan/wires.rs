@@ -20,16 +20,13 @@ const LIVE_VOLTS: f64 = 1.0;
 const SETTLES: f64 = 1.0;
 
 /// All connections but the supplies, for which see [`feed`].
-pub fn wires(d: &Design, l: &Layout, f: Option<&Firmware>, notes: &mut Vec<Diag>) -> Wires {
+pub fn wires(d: &Design, l: &Layout, f: &[Firmware], notes: &mut Vec<Diag>) -> Wires {
     let (wanted, closed) = probes::reachable(d, l);
     // Without ground there is no test, without power no firmware, and nothing says more
     // about a board than what it sends.
     let supplies = wanted.iter().copied().filter(|n| d.nets[*n].kind != NetKind::Signal);
     let speaks = terminal(d).map(|part| lines(d, part)).unwrap_or_default();
-    let first: Vec<NetId> = supplies
-        .chain(f.and_then(|_| tool_lines(d)).into_iter().flat_map(|l| std::iter::once(l.data).chain(l.clock)))
-        .chain(speaks.iter().map(|line| line.0))
-        .collect();
+    let first: Vec<NetId> = supplies.chain(programs(d, f)).chain(speaks.iter().map(|line| line.0)).collect();
     let mut nets: Vec<NetId> = probes::probes(d, l, &wanted, &first).into_iter().map(|p| p.net).collect();
     for net in wanted.iter().filter(|n| !nets.contains(n)) {
         let text = format!("no room for a contact on {}: it would stand less than 2.4 mm from another", d.nets[*net].name);
@@ -44,7 +41,7 @@ pub fn wires(d: &Design, l: &Layout, f: Option<&Firmware>, notes: &mut Vec<Diag>
         nets.clear();
     }
     let serial = serial(d, &nets, notes);
-    let program = f.and_then(|_| program(d, &nets, notes));
+    let program = program(d, f, &nets, notes);
     Wires { nets, feeds: Vec::new(), limit: PLENTY, serial, program, first }
 }
 
@@ -109,10 +106,9 @@ fn lives(d: &Design, good: &Stand, wires: &Wires, net: NetId) -> Result<bool, Di
     if enough(&mut b)? {
         return Ok(true);
     }
-    match wires.program {
-        Some(lines) if b.step(&lines.write(String::new(), String::new())) == Reading::Done => enough(&mut b),
-        _ => Ok(false),
-    }
+    let mut write = |(_, lines): &(PartId, ToolLines)| b.step(&lines.write(String::new(), String::new())) == Reading::Done;
+    let written = !wires.program.is_empty() && wires.program.iter().all(&mut write);
+    if written { enough(&mut b) } else { Ok(false) }
 }
 
 /// How many texts the scenarios expect from a terminal, and how many they send to it.
@@ -132,14 +128,33 @@ pub fn terminal(d: &Design) -> Option<PartId> {
     terminals.max_by_key(|p| (talk(d, *p), std::cmp::Reverse(*p)))
 }
 
+fn wire(d: &Design, f: &PinFunction, role: &str) -> Option<NetId> {
+    d.parts[f.part].pins[f.pins.iter().find(|(r, _)| r == role)?.1]
+}
+
+/// The serial port that a terminal hears, be it through resistors: of several the one it is
+/// wired to.
+pub fn line_behind(d: &Design, terminal: PartId) -> Option<&PinFunction> {
+    let all: Vec<&PinFunction> = d.functions.iter().filter(|f| f.interface == Interface::Uart).collect();
+    let mut near: Vec<NetId> = d.net_of(terminal, "RX").into_iter().collect();
+    let mut next = 0;
+    while next < near.len() {
+        if let Some(f) = all.iter().find(|f| wire(d, f, "tx") == Some(near[next])) {
+            return Some(f);
+        }
+        let resistors = d.pins_on(near[next]).map(|(r, _)| r.part).filter(|p| d.def(*p).class == PartClass::Resistor);
+        let behind = resistors.flat_map(|p| d.parts[p].pins.iter().flatten().copied());
+        let new: Vec<NetId> = behind.filter(|n| d.nets[*n].kind == NetKind::Signal && !near.contains(n)).collect();
+        near.extend(new);
+        next += 1;
+    }
+    all.first().copied()
+}
+
 /// Where the board sends and, if it does, listens: at the terminal, and at the pins of
 /// the chip behind it.
 fn lines(d: &Design, terminal: PartId) -> Vec<(NetId, Option<NetId>)> {
-    let role = |name: &str| {
-        let uart = d.functions.iter().find(|f| f.interface == Interface::Uart)?;
-        let pin = uart.pins.iter().find(|(role, _)| role == name)?.1;
-        d.parts[uart.part].pins[pin]
-    };
+    let role = |name: &str| wire(d, line_behind(d, terminal)?, name);
     let ends = [(d.net_of(terminal, "RX"), d.net_of(terminal, "TX")), (role("tx"), role("rx"))];
     ends.into_iter().filter_map(|(tx, rx)| Some((tx?, rx))).collect()
 }
@@ -148,7 +163,7 @@ fn lines(d: &Design, terminal: PartId) -> Vec<(NetId, Option<NetId>)> {
 fn serial(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<SerialPort> {
     let part = terminal(d);
     if part.is_none_or(|p| talk(d, p).0 == 0) {
-        let (text, help) = if d.firmware.sources.is_empty() {
+        let (text, help) = if d.firmware.is_empty() {
             ("there is no firmware: the test knows the board by voltages, currents and what a person sees", "")
         } else {
             (
@@ -176,41 +191,51 @@ fn serial(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<SerialPor
     Some(SerialPort { tx: *tx, rx: rx.filter(reached), baud })
 }
 
-/// The nets through which the chip gets its firmware.
-fn tool_lines(d: &Design) -> Option<ToolLines> {
-    let mcu = d.mcu()?;
-    let def = d.def(mcu);
-    let net = |pin: usize| d.parts[mcu].pins[pin];
+/// The nets through which a chip gets its firmware: SWDIO and SWCLK, or the only one.
+pub fn tool_pins(d: &Design, chip: PartId) -> (Option<NetId>, Option<Option<NetId>>) {
+    let def = d.def(chip);
+    let net = |pin: usize| d.parts[chip].pins[pin];
     let of = |interface| def.ports.iter().find(|p| p.interface == interface);
     let role = |port: &PortDef, name: &str| port.roles.iter().find(|r| r.0 == name).and_then(|r| net(r.1));
     if let Some(swd) = of(Interface::Swd) {
-        return Some(ToolLines { data: role(swd, "swdio")?, clock: Some(role(swd, "swclk")?) });
+        return (role(swd, "swdio"), Some(role(swd, "swclk")));
     }
     let port = of(Interface::Swio).and_then(|p| p.roles.first()).map(|r| r.1);
     let access = def.needs.iter().find_map(|n| if let Need::Access { pin } = n { Some(*pin) } else { None });
-    Some(ToolLines { data: net(port.or(access)?)?, clock: None })
+    (port.or(access).and_then(net), None)
 }
 
-/// The same if a contact reaches each of them.
-fn program(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<ToolLines> {
-    d.mcu()?;
-    let lines = tool_lines(d).filter(|l| nets.contains(&l.data) && l.clock.is_none_or(|c| nets.contains(&c)));
-    if lines.is_none() {
-        let two = d.mcu().is_some_and(|m| d.def(m).ports.iter().any(|p| p.interface == Interface::Swd));
+/// Those of all chips that get any.
+fn programs(d: &Design, all: &[Firmware]) -> impl Iterator<Item = NetId> {
+    all.iter().map(|f| tool_pins(d, f.chip)).flat_map(|(data, clock)| data.into_iter().chain(clock.flatten()))
+}
+
+/// The same for each firmware as far as contacts reach them.
+fn program(d: &Design, all: &[Firmware], nets: &[NetId], notes: &mut Vec<Diag>) -> Vec<(PartId, ToolLines)> {
+    let mut found = Vec::new();
+    let reached = |net: Option<NetId>| net.filter(|n| nets.contains(n));
+    for f in all {
+        let (data, clock) = tool_pins(d, f.chip);
+        let two = clock.is_some();
+        if let (Some(data), Some(clock)) = (reached(data), clock.map_or(Some(None), |c| reached(c).map(Some))) {
+            found.push((f.chip, ToolLines { data, clock }));
+            continue;
+        }
+        let whose = if all.len() > 1 { format!(" of {}", d.parts[f.chip].path) } else { String::new() };
         let what = if two { "both programming pins, SWDIO and SWCLK" } else { "the programming pin" };
-        let text = format!("no contact reaches {what}: the jig cannot write the firmware, and nothing that needs it is tested");
+        let text = format!("no contact reaches {what}{whose}: the jig cannot write the firmware, and nothing that needs it is tested");
         let help = format!("add a test point to {}, or order chips that are programmed already", if two { "each" } else { "it" });
         notes.push(Diag::warning("Q004", text).help(help));
     }
-    lines
+    found
 }
 
 /// A line that one device sends to the next in a scenario with several of them,
 /// and what the next makes of it. On the jig the terminal is the device before.
-pub fn relay(p: &Project, d: &Design, f: Option<&Firmware>, serial: Option<SerialPort>) -> Result<Option<(String, String)>, Diags> {
+pub fn relay(p: &Project, d: &Design, f: &[Firmware], serial: Option<SerialPort>) -> Result<Option<(String, String)>, Diags> {
     let chained = d.scenarios.iter().find_map(|s| Some((s, s.chain?)).filter(|(s, _)| s.nodes > 1));
-    let (Some((sc, terminal)), Some(_), Some(f)) = (chained, serial.and_then(|s| s.rx), f) else { return Ok(None) };
-    let image = build_with(p, d, Some(f))?;
+    let (Some((sc, terminal)), Some(_), false) = (chained, serial.and_then(|s| s.rx), f.is_empty()) else { return Ok(None) };
+    let image = build_with(p, d, f)?;
     let options = SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain };
     let r = run_scenario(&mut Session::start(&image, d, &options)?, d, sc, &RunOptions::default())?;
     let path = &d.parts[terminal].path;
@@ -240,13 +265,13 @@ mod tests {
             let point = |id: &PartId| d.def(*id).class == PartClass::TestPoint && d.net_of(*id, "P").is_some_and(|n| d.nets[n].name == net);
             (0..d.parts.len()).find(point)
         };
-        let at = |part: PartId, (x_mm, y_mm), layer| Placement { part, x_mm, y_mm, rot_deg: 90.0, layer };
+        let at = |part: PartId, (x_mm, y_mm), layer| Placement { part, x_mm, y_mm, rot_deg: 90.0, face: layer };
         let mut l = Layout::default();
-        l.placements.push(at(d.part_by_path("plug").unwrap(), (20.0, 5.0), Layer::Top));
-        l.placements.extend(on("SERIAL_TX").map(|id| at(id, tx, Layer::Bottom)));
-        l.placements.extend(on("SERIAL_RX").map(|id| at(id, rx, Layer::Bottom)));
+        l.placements.push(at(d.part_by_path("plug").unwrap(), (20.0, 5.0), Face::Top));
+        l.placements.extend(on("SERIAL_TX").map(|id| at(id, tx, Face::Bottom)));
+        l.placements.extend(on("SERIAL_RX").map(|id| at(id, rx, Face::Bottom)));
         let mut notes = Vec::new();
-        let serial = wires(&d, &l, None, &mut notes).serial;
+        let serial = wires(&d, &l, &[], &mut notes).serial;
         (d, serial, notes)
     }
 

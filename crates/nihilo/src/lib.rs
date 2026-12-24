@@ -10,15 +10,18 @@ mod deploy;
 mod evolve;
 mod explain;
 mod fab;
+mod fit;
 mod init;
 mod jig_sheet;
 mod known;
+mod live;
 pub mod mcp;
 mod package;
 mod picture;
 mod redteam;
 mod report;
 mod sim;
+mod solids;
 mod stages;
 pub mod view;
 
@@ -90,8 +93,12 @@ commands! {
     deploy: Deploy, Effect::None;
     /// Write build/view.html, one page that shows people the device in 3D, its promises, its cost and what nobody has verified
     view: View, Effect::Build;
+    /// Make the brackets, links and housings of the source and write them to build/solids as STEP and STL
+    solids: Solids, Effect::Build;
     /// Turn the factory files of an existing board into a project
     decompile: Decompile, Effect::Source;
+    /// Find what the joints of a robot are like, stiffness, friction, rotor, delay, from a record of its commands and angles
+    fit: Fit, Effect::Source;
     /// Look up a diagnostic code, a package, or a topic such as `language`
     explain: Explain, Effect::None;
 }

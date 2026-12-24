@@ -14,6 +14,8 @@ pub struct PartTemplate {
     pub catalog: Catalog,
     pub elements: Vec<ElementTemplate>,
     pub source: Sourcing,
+    /// What a solid must look like where the part sits, see `solid.rs`.
+    pub mount: Option<Vec<Stmt>>,
     /// There are complaints about its definition: what uses it adds none.
     pub broken: bool,
 }
@@ -97,7 +99,7 @@ pub struct Resolved {
 }
 
 /// Those of which a part has one.
-const PART_ONCE: &[&str] = &["brief", "class", "catalog", "source", "rating", "model", "behavior", "mcu", "body", "through"];
+const PART_ONCE: &[&str] = &["brief", "class", "catalog", "source", "rating", "model", "behavior", "mcu", "body", "through", "mount"];
 
 const PART_WORDS: &[&str] = &[
     "brief",
@@ -106,6 +108,7 @@ const PART_WORDS: &[&str] = &[
     "catalog",
     "source",
     "accessory",
+    "mount",
     "cell",
     "pin",
     "port",
@@ -175,6 +178,7 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
         catalog: Catalog::default(),
         elements: Vec::new(),
         source: Sourcing::default(),
+        mount: None,
         broken: false,
     };
     let before = diags.0.len();
@@ -344,6 +348,11 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                 def.behavior = Some(behavior(n, file, &program, def)?);
             }
             "mcu" => mcu = Some(mcu_info(n, pkg, diags)),
+            "mount" => {
+                let block = n.block.as_deref().unwrap_or(&[]);
+                crate::solid::mount(&def.name, block, diags);
+                t.mount = Some(block.to_vec());
+            }
             "footprint" => {
                 let name = a.string("a footprint name in quotes")?.to_string();
                 let fp = footprint(name, n.block.as_deref().unwrap_or(&[]), diags);
@@ -1220,6 +1229,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         ram_base: 0,
         ram_bytes: 0,
         windows: Vec::new(),
+        cache: None,
         startup: Vec::new(),
         linker_script: String::new(),
         include: String::new(),
@@ -1227,7 +1237,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         program: None,
         programmer: None,
     };
-    const WORDS: &[&str] = &["isa", "flash", "ram", "window", "startup", "linker-script", "include", "cflags", "program"];
+    const WORDS: &[&str] = &["isa", "flash", "ram", "window", "cache", "startup", "linker-script", "include", "cflags", "program"];
     let block = n.block.as_deref().unwrap_or(&[]);
     let single: Vec<&str> = WORDS.iter().copied().filter(|w| *w != "window").collect();
     once(block, &single, diags);
@@ -1261,6 +1271,13 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
                 let base = a.count("an address")?;
                 a.eat("of");
                 m.windows.push(MemoryWindow { base, bytes, of: a.count("the address of the bytes it shows")? });
+            }
+            "cache" => {
+                let bytes = a.positive(Unit::Byte)? as u32;
+                a.eat("line");
+                let line = a.count("the bytes of a line")?;
+                a.eat("ways");
+                m.cache = Some(MemoryCache { bytes, line, ways: a.count("a number of places")? });
             }
             "startup" => {
                 while a.peek().is_some() {

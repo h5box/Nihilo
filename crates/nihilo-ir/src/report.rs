@@ -2,7 +2,7 @@
 //! agents read it as JSON. Part, pin and net references are indices into the
 //! [`Design`](crate::Design) the report was made from.
 
-use crate::{Action, Ask, Diag, Expectation, Layer, NetId, PartId, PinRef, Quantity, Range, Severity, Sourcing, Span, Unit};
+use crate::{Action, Ask, CopperName, Diag, Expectation, NetId, PartId, PinRef, Quantity, Range, Severity, Sourcing, Span, Unit};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -69,7 +69,8 @@ pub struct NodeReport {
     /// Per net, parallel to `Design::nets`.
     pub nets: Vec<NetStress>,
     pub frames: Vec<Frame>,
-    pub firmware: Option<FirmwareUse>,
+    /// One for each controller that has firmware, in the order of the parts.
+    pub firmware: Vec<FirmwareUse>,
     pub waves: Vec<Wave>,
 }
 
@@ -177,6 +178,8 @@ impl Frame {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FirmwareUse {
+    /// The controller it runs on.
+    pub chip: PartId,
     /// Share of time the core was executing, 0..1.
     pub busy: f64,
     pub instructions: u64,
@@ -282,16 +285,37 @@ pub struct RailDrop {
     pub dense_amps: f64,
     /// Where that copper is, in millimetres on the board.
     #[serde(default)]
-    pub dense_at: Option<(Layer, f64, f64)>,
+    pub dense_at: Option<(CopperName, f64, f64)>,
     /// The same in the worst second of a scenario, where that is more. 0 where it is not.
     #[serde(default)]
     pub second_per_mm: f64,
     #[serde(default)]
     pub second_amps: f64,
     #[serde(default)]
-    pub second_at: Option<(Layer, f64, f64)>,
+    pub second_at: Option<(CopperName, f64, f64)>,
     #[serde(default)]
     pub paths: Paths,
+}
+
+/// What an amplifier gets to see of a resistor through which a current is measured.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ShuntReport {
+    pub shunt: PartId,
+    /// Where the voltage is taken, one pin on either side.
+    pub taps: [PinRef; 2],
+    pub ohms: f64,
+    /// Average through it in the scenario in which it carries most.
+    pub amps: f64,
+    /// Volts that the copper between the resistor and the taps adds to `amps x ohms`; negative
+    /// where currents of others take some away.
+    pub extra_volts: f64,
+}
+
+impl ShuntReport {
+    /// By which share of itself the current is measured too large, or too small if negative.
+    pub fn error(&self) -> f64 {
+        self.extra_volts / (self.amps * self.ohms)
+    }
 }
 
 /// How the current of a net got to its pins.
@@ -340,6 +364,8 @@ pub struct PhysicsReport {
     #[serde(default)]
     pub lasting: Option<ThermalReport>,
     pub rails: Vec<RailDrop>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shunts: Vec<ShuntReport>,
     pub edges: Vec<EdgeReport>,
     pub emissions: Vec<EmissionReport>,
 }

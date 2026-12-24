@@ -1,0 +1,182 @@
+package "1.0.0"
+// Pins, ratings and land pattern: ESP32-C3-MINI-1 datasheet V2.3. What the surroundings need: ESP32-C3
+// hardware design guidelines. The model and the firmware side: soc/chip.h and fw/hal_mcu.h.
+brief "Module with a 32-bit RISC-V microcontroller at 80 MHz, 4 MiB flash, 384 KiB RAM; its radio is not used"
+use passive
+
+part Esp32c3Mini1 {
+    class mcu
+    brief "Espressif ESP32-C3-MINI-1-N4"
+
+    // The outputs start with the strength that the datasheet calls 20 mA; their resistance is an
+    // estimate from the 40 mA at 0.8 VDD that it gives for the greatest one.
+    cell io {
+        supply 3V3; vih 0.75; vil 0.25; over-supply 0.3V
+        drive 33ohm; pull 45k; max 20mA; leakage 50nA; capacitance 2pF
+    }
+
+    pin 3 3V3 power-in operating 3V..3.6V absolute -0.3V..3.6V
+    pin 1 2 11 14 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 GND ground
+    pin 4 7 9 10 15 17 24 25 28 29 32 33 34 35 NC no-connect
+    pin 8 EN input supply 3V3 vih 0.75 vil 0.25 over-supply 0.3V leakage 50nA capacitance 2pF required
+    // While the chip starts: IO21 is high and sends the greeting of the ROM, IO18 is high for 50 us
+    // after power-on, IO19 is pulled up by the USB port. IO2, IO8 and IO9 say how it starts; with
+    // IO9 low it waits for a new program instead of running the one it has.
+    pin 5 IO2 bidir cell io
+    pin 6 IO3 bidir cell io
+    pin 12 IO0 bidir cell io
+    pin 13 IO1 bidir cell io
+    pin 16 IO10 bidir cell io
+    pin 18 IO4 bidir cell io
+    pin 19 IO5 bidir cell io
+    pin 20 IO6 bidir cell io
+    pin 21 IO7 bidir cell io
+    pin 22 IO8 bidir cell io
+    pin 23 IO9 bidir cell io
+    pin 26 IO18 bidir cell io
+    pin 27 IO19 bidir cell io
+    pin 30 IO20 bidir cell io
+    pin 31 IO21 bidir cell io
+
+    need decoupling 3V3 10uF within 8mm
+    need decoupling 3V3 100nF within 5mm
+    // Keeps the chip in reset until its supply is there.
+    need pull-up EN 10k
+    need decoupling EN 1uF within 10mm
+    // Without it a new program can only be written while IO8 happens to be high.
+    need pull-up IO8 10k
+    // Low during a reset: the chip takes a new program from UART0 (IO20 and IO21) or USB (IO18 and
+    // IO19). It is never assigned automatically, for an LED there would keep the device from starting.
+    need access IO9
+
+    // The matrix leads every signal to every pin. Pins with a duty at the start or an analog input
+    // come last, but the first serial port is where the ROM has its own.
+    function out pin { map { pin IO10 IO3 IO4 IO5 IO6 IO7 IO1 IO0 IO18 IO19 IO8 IO2 IO20 IO21 } }
+    function in pin { map { pin IO10 IO3 IO4 IO5 IO6 IO7 IO1 IO0 IO18 IO19 IO8 IO2 IO20 IO21 } }
+    function uart tx rx {
+        map UART0 { tx IO21 IO7 IO6 IO5 IO4 IO10 IO3 IO1 IO0 IO18 IO19 IO20 IO8 IO2; rx IO20 IO6 IO7 IO4 IO5 IO3 IO10 IO0 IO1 IO19 IO18 IO21 IO8 IO2 }
+        map UART1 { tx any; rx any }
+    }
+    function half data {
+        map UART1 { data any }
+        map UART0 { data any }
+    }
+    // By software, on as many pairs of pins as there are.
+    function i2c sda scl {
+        map SOFT1 { sda any; scl any }
+        map SOFT2 { sda any; scl any }
+        map SOFT3 { sda any; scl any }
+    }
+    // ADC2 is not calibrated by the factory, so IO5 is no analog input here.
+    function adc in {
+        map IO0 ADC1 channel 0
+        map IO1 ADC1 channel 1
+        map IO2 ADC1 channel 2
+        map IO3 ADC1 channel 3
+        map IO4 ADC1 channel 4
+    }
+    function usbfs dp dm {
+        map IO19 IO18 USB
+    }
+    function pwm out {
+        map LEDC0 channel 0 { out any }
+        map LEDC1 channel 1 { out any }
+        map LEDC2 channel 2 { out any }
+        map LEDC3 channel 3 { out any }
+        map LEDC0 channel 4 { out any }
+        map LEDC1 channel 5 { out any }
+    }
+
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    // The manual says 136 kHz and no more; the range is an estimate.
+    stimulus slow-clock 136kHz 95kHz..177kHz bench 95kHz..177kHz "low-speed oscillator, which clocks the watchdog"
+    stimulus adc-error 0 -1..1 bench -1..1 "1: the analog inputs read 35 mV too much, the most that the datasheet allows"
+    // 1.425 to 1.575 kohm after USB 2.0, table 7-7; the port switches it on.
+    model { switch usb-pull 3V3 IO19 ron 1.5kohm roff 10M }
+    behavior "soc.c" { symbol esp32c3; supply 3V3 on 2.8V off 2.7V }
+    mcu {
+        isa rv32imc
+        flash 4096KiB at 0x42000000
+        ram 384KiB at 0x3fc80000
+        startup "fw/startup.c" "fw/hal.c" "fw/uart.c" "fw/half.c" "fw/i2c.c" "fw/pwm.c" "fw/adc.c" "fw/usb.c"
+        linker-script "fw/link.ld"
+        include "fw"
+        cflags "-Os"
+        // IO9 low while EN rises, then through UART0 or USB: https://github.com/espressif/esptool
+        program "esptool --chip esp32c3 write_flash 0x0 {image}" "a USB cable, or an adapter from USB to 3.3 V UART"
+    }
+    source {
+        maker "Espressif Systems"; mpn "ESP32-C3-MINI-1-N4"; lcsc "C2838502"
+        cpl 0deg
+        price 3.11USD; price 2.75USD from 10; price 2.2USD from 100
+        look-for "the antenna has to look over the edge of the board"
+        as-of "2026-12-24"; datasheet "https://www.espressif.com/sites/default/files/documentation/esp32-c3-mini-1_datasheet_en.pdf"
+    }
+    // Datasheet figure 11-3; the middle is that of the pads. The antenna hangs over the edge.
+    footprint "ESP32-C3-MINI-1" {
+        pad 1 rect 0.8mm x 0.4mm at -5.9mm 4mm
+        pad 2 rect 0.8mm x 0.4mm at -5.9mm 3.2mm
+        pad 3 rect 0.8mm x 0.4mm at -5.9mm 2.4mm
+        pad 4 rect 0.8mm x 0.4mm at -5.9mm 1.6mm
+        pad 5 rect 0.8mm x 0.4mm at -5.9mm 0.8mm
+        pad 6 rect 0.8mm x 0.4mm at -5.9mm 0mm
+        pad 7 rect 0.8mm x 0.4mm at -5.9mm -0.8mm
+        pad 8 rect 0.8mm x 0.4mm at -5.9mm -1.6mm
+        pad 9 rect 0.8mm x 0.4mm at -5.9mm -2.4mm
+        pad 10 rect 0.8mm x 0.4mm at -5.9mm -3.2mm
+        pad 11 rect 0.8mm x 0.4mm at -5.9mm -4mm
+        pad 12 rect 0.4mm x 0.8mm at -4.8mm -4.9mm
+        pad 13 rect 0.4mm x 0.8mm at -4mm -4.9mm
+        pad 14 rect 0.4mm x 0.8mm at -3.2mm -4.9mm
+        pad 15 rect 0.4mm x 0.8mm at -2.4mm -4.9mm
+        pad 16 rect 0.4mm x 0.8mm at -1.6mm -4.9mm
+        pad 17 rect 0.4mm x 0.8mm at -0.8mm -4.9mm
+        pad 18 rect 0.4mm x 0.8mm at 0mm -4.9mm
+        pad 19 rect 0.4mm x 0.8mm at 0.8mm -4.9mm
+        pad 20 rect 0.4mm x 0.8mm at 1.6mm -4.9mm
+        pad 21 rect 0.4mm x 0.8mm at 2.4mm -4.9mm
+        pad 22 rect 0.4mm x 0.8mm at 3.2mm -4.9mm
+        pad 23 rect 0.4mm x 0.8mm at 4mm -4.9mm
+        pad 24 rect 0.4mm x 0.8mm at 4.8mm -4.9mm
+        pad 25 rect 0.8mm x 0.4mm at 5.9mm -4mm
+        pad 26 rect 0.8mm x 0.4mm at 5.9mm -3.2mm
+        pad 27 rect 0.8mm x 0.4mm at 5.9mm -2.4mm
+        pad 28 rect 0.8mm x 0.4mm at 5.9mm -1.6mm
+        pad 29 rect 0.8mm x 0.4mm at 5.9mm -0.8mm
+        pad 30 rect 0.8mm x 0.4mm at 5.9mm 0mm
+        pad 31 rect 0.8mm x 0.4mm at 5.9mm 0.8mm
+        pad 32 rect 0.8mm x 0.4mm at 5.9mm 1.6mm
+        pad 33 rect 0.8mm x 0.4mm at 5.9mm 2.4mm
+        pad 34 rect 0.8mm x 0.4mm at 5.9mm 3.2mm
+        pad 35 rect 0.8mm x 0.4mm at 5.9mm 4mm
+        pad 36 rect 0.4mm x 0.8mm at 4.8mm 4.9mm
+        pad 37 rect 0.4mm x 0.8mm at 4mm 4.9mm
+        pad 38 rect 0.4mm x 0.8mm at 3.2mm 4.9mm
+        pad 39 rect 0.4mm x 0.8mm at 2.4mm 4.9mm
+        pad 40 rect 0.4mm x 0.8mm at 1.6mm 4.9mm
+        pad 41 rect 0.4mm x 0.8mm at 0.8mm 4.9mm
+        pad 42 rect 0.4mm x 0.8mm at -0mm 4.9mm
+        pad 43 rect 0.4mm x 0.8mm at -0.8mm 4.9mm
+        pad 44 rect 0.4mm x 0.8mm at -1.6mm 4.9mm
+        pad 45 rect 0.4mm x 0.8mm at -2.4mm 4.9mm
+        pad 46 rect 0.4mm x 0.8mm at -3.2mm 4.9mm
+        pad 47 rect 0.4mm x 0.8mm at -4mm 4.9mm
+        pad 48 rect 0.4mm x 0.8mm at -4.8mm 4.9mm
+        pad 49 rect 1.45mm x 1.45mm at -1.975mm 1.975mm
+        pad 49 rect 1.45mm x 1.45mm at 0mm 1.975mm
+        pad 49 rect 1.45mm x 1.45mm at 1.975mm 1.975mm
+        pad 49 rect 1.45mm x 1.45mm at -1.975mm 0mm
+        pad 49 rect 1.45mm x 1.45mm at 0mm 0mm
+        pad 49 rect 1.45mm x 1.45mm at 1.975mm 0mm
+        pad 49 rect 1.45mm x 1.45mm at -1.975mm -1.975mm
+        pad 49 rect 1.45mm x 1.45mm at 0mm -1.975mm
+        pad 49 rect 1.45mm x 1.45mm at 1.975mm -1.975mm
+        pad 50 rect 0.7mm x 0.7mm at 5.95mm 4.95mm
+        pad 51 rect 0.7mm x 0.7mm at 5.95mm -4.95mm
+        pad 52 rect 0.7mm x 0.7mm at -5.95mm -4.95mm
+        pad 53 rect 0.7mm x 0.7mm at -5.95mm 4.95mm
+        edge top 5.6mm
+        pin1 -7mm 4mm
+    }
+    body 13.2mm x 16.6mm x 2.4mm at 0mm 2.7mm 0mm color "#303030"
+}

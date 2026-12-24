@@ -12,13 +12,13 @@ use crate::silk::{self, Writing};
 use crate::source::{Look, ScrewHole, Text};
 use crate::wiring::Wiring;
 use nihilo_geom::Point;
-use nihilo_ir::{Diag, Diags, Layer};
+use nihilo_ir::{Diag, Diags, Face};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// What is written on both sides.
 pub fn writings(board: &Board) -> Vec<Writing> {
-    let of = |side: Layer| board.layers.silk[side as usize].iter().flat_map(move |i| silk::read(i, side));
-    Layer::ALL.into_iter().flat_map(of).collect()
+    let of = |side: Face| board.layers.silk[side as usize].iter().flat_map(move |i| silk::read(i, side));
+    Face::ALL.into_iter().flat_map(of).collect()
 }
 
 /// Whether a reading is a text, and not lines and circles that look like letters.
@@ -49,7 +49,7 @@ pub fn texts(outline: &Outline, writings: &[Writing], found: &Found, notes: &mut
     let mut out = Vec::new();
     let mut below: Vec<&str> = Vec::new();
     for w in writings.iter().filter(on_board).filter(|w| !of_part(w) && (w.exact || is_text(&w.text))) {
-        if w.layer == Layer::Bottom {
+        if w.layer == Face::Bottom {
             below.push(&w.text);
         } else {
             out.push(Text { text: w.text.clone(), at: w.at, rot: w.rot, height: w.height, sure: w.exact });
@@ -223,7 +223,7 @@ mod tests {
             at: (5.0, y),
             rot: 0.0,
             height: 1.0,
-            layer: Layer::Top,
+            layer: Face::Top,
             exact: false,
             readings: readings.iter().map(|r| r.chars().collect()).collect(),
         };
