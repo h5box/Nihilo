@@ -305,6 +305,10 @@ impl<'d> Plan<'d> {
         self.home[n]
     }
     /// Supply nodes: the free nodes of cluster 0.
+    /// Of a node that is not held: that of ground is none.
+    pub fn home_of(&self, n: NodeId) -> Option<usize> {
+        self.home[n].map(|(k, _)| k)
+    }
     pub fn is_supply(&self, n: NodeId) -> bool {
         matches!(self.home[n], Some((0, _)))
     }
