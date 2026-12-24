@@ -202,10 +202,10 @@ impl Library {
 
     /// Two packages may have the same product. One whose catalog has it with the value of the list knows more about it.
     fn with_value(&self, mut all: Vec<Candidate>, l: &Listed) -> Vec<Candidate> {
-        // `value` of a resistor, `hertz` of a crystal
+        // `value` of a resistor, `hertz` of a crystal; not the number, which all of them have
         let says = |c: &Candidate| {
-            let mut cells = c.row.iter().flat_map(|r| self.types[c.ty].rows[*r].cells.values());
-            !l.value.is_empty() && cells.any(|text| text.eq_ignore_ascii_case(l.value.trim()))
+            let mut cells = c.row.iter().flat_map(|r| &self.types[c.ty].rows[*r].cells).filter(|(column, _)| *column != "mpn");
+            !l.value.is_empty() && cells.any(|(_, text)| text.eq_ignore_ascii_case(l.value.trim()))
         };
         if all.iter().any(says) {
             all.retain(says);
@@ -298,6 +298,9 @@ mod tests {
         };
         assert_eq!(named("8MHz"), ["Crystal3225"]);
         assert_eq!(named("").len(), 2);
+        // A list may repeat the number where others have a value.
+        let diode = |value: &str| Listed { designator: "D1".into(), lcsc: "C8598".into(), value: value.into(), ..Default::default() };
+        assert_eq!((l.identify(&diode("B5819W SL")).len(), l.identify(&diode("1A")).len()), (2, 1));
     }
 
     #[test]
