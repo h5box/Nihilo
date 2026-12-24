@@ -1,0 +1,188 @@
+/* esp32c3.h - the registers that hal*.c use, by the names of the ESP32-C3 Technical Reference
+ * Manual V1.4 without the prefix of their unit. Not for programs: those include hal.h. */
+#ifndef ESP32C3_H
+#define ESP32C3_H
+
+#include <stdint.h>
+
+#define REG(address) (*(volatile uint32_t *)(address))
+#define BIT(n) (1u << (n))
+
+/* System registers, chapter 16 */
+#define SYSTEM_CPU_PER_CONF REG(0x600c0008)
+#define CPUPERIOD_SEL_160M BIT(0)
+#define PLL_FREQ_SEL_480M BIT(2)
+#define SYSTEM_PERIP_CLK_EN0 REG(0x600c0010)
+#define SYSTEM_PERIP_CLK_EN1 REG(0x600c0014)
+#define SYSTEM_PERIP_RST_EN0 REG(0x600c0018)
+#define SYSTEM_PERIP_RST_EN1 REG(0x600c001c)
+#define SYSTEM_SYSCLK_CONF REG(0x600c0058)
+#define SOC_CLK_SEL_PLL BIT(10)
+/* Bits of PERIP_CLK_EN0 and PERIP_RST_EN0 */
+#define PERIP_UART0 BIT(2)
+#define PERIP_UART1 BIT(5)
+#define PERIP_SPI2 BIT(6)
+#define PERIP_I2C BIT(7)
+#define PERIP_RMT BIT(9)
+#define PERIP_LEDC BIT(11)
+#define PERIP_TIMERGROUP0 BIT(13)
+#define PERIP_TIMERGROUP1 BIT(15)
+#define PERIP_TWAI BIT(19)
+#define PERIP_USB BIT(23)
+#define PERIP_UART_MEM BIT(24)
+#define PERIP_ADC BIT(28)
+#define PERIP_SYSTIMER BIT(29)
+/* Of PERIP_CLK_EN1 and PERIP_RST_EN1 */
+#define PERIP1_DMA BIT(6)
+
+/* Interrupt matrix, chapter 8: one word for each source that says which interrupt of the
+ * core it raises */
+#define INTERRUPT_MAP(source) REG(0x600c2000 + 4 * (source))
+#define CPU_INT_ENABLE REG(0x600c2104)
+#define CPU_INT_TYPE REG(0x600c2108)
+#define CPU_INT_CLEAR REG(0x600c210c)
+#define CPU_INT_PRI(n) REG(0x600c2114 + 4 * (n))
+#define CPU_INT_THRESH REG(0x600c2194)
+enum {
+    SOURCE_GPIO = 16,
+    SOURCE_SPI2 = 19,
+    SOURCE_UART0 = 21,
+    SOURCE_UART1 = 22,
+    SOURCE_LEDC = 23,
+    SOURCE_TWAI = 25,
+    SOURCE_USB = 26,
+    SOURCE_RTC = 27,
+    SOURCE_RMT = 28,
+    SOURCE_I2C = 29,
+    SOURCE_TIMERGROUP0 = 32,
+    SOURCE_TIMERGROUP1 = 34,
+    SOURCE_SYSTIMER0 = 37,
+    SOURCE_ADC = 43,
+    SOURCE_DMA0 = 44,
+};
+
+/* Low-power management, chapter 9 */
+#define RTC_OPTIONS0 REG(0x60008000)
+#define SW_SYS_RST BIT(31)
+#define RTC_RESET_STATE REG(0x60008038)
+#define RTC_WDTCONFIG0 REG(0x60008090)
+#define RTC_WDT_EN BIT(31)
+#define WDT_STG0_RESET_ALL (4u << 28)
+#define WDT_RESET_LENGTHS (7u << 13 | 7u << 16) /* 3.2 us */
+#define RTC_WDTCONFIG1 REG(0x60008094)
+#define RTC_WDTFEED REG(0x600080a4)
+#define RTC_WDTWPROTECT REG(0x600080a8)
+#define RTC_SWD_CONF REG(0x600080ac)
+#define SWD_AUTO_FEED_EN BIT(31)
+#define RTC_SWD_WPROTECT REG(0x600080b0)
+#define WDT_KEY 0x50d83aa1u
+#define SWD_KEY 0x8f1d312au
+
+/* Timer groups, chapter 11 */
+#define TIMG_WDTCONFIG0(n) REG(0x6001f048 + 0x1000 * (n))
+#define WDT_CONF_UPDATE_EN BIT(22)
+#define TIMG_WDTWPROTECT(n) REG(0x6001f064 + 0x1000 * (n))
+#define TIMG_RTCCALICFG REG(0x6001f068)
+#define RTC_CALI_RDY BIT(15)
+#define RTC_CALI_START BIT(31)
+#define RTC_CALI_MAX_SHIFT 16
+#define TIMG_RTCCALICFG1 REG(0x6001f06c)
+
+/* System timer, chapter 10 */
+#define SYSTIMER_CONF REG(0x60023000)
+#define TARGET_WORK_EN(n) BIT(24 - (n))
+#define SYSTIMER_UNIT0_OP REG(0x60023004)
+#define VALUE_VALID BIT(29)
+#define UPDATE BIT(30)
+#define SYSTIMER_TARGET_HI(n) REG(0x6002301c + 8 * (n))
+#define SYSTIMER_TARGET_LO(n) REG(0x60023020 + 8 * (n))
+#define SYSTIMER_TARGET_CONF(n) REG(0x60023034 + 4 * (n))
+#define PERIOD_MODE BIT(30)
+#define SYSTIMER_UNIT0_VALUE_HI REG(0x60023040)
+#define SYSTIMER_UNIT0_VALUE_LO REG(0x60023044)
+#define SYSTIMER_COMP_LOAD(n) REG(0x60023050 + 4 * (n))
+#define SYSTIMER_INT_ENA REG(0x60023064)
+#define SYSTIMER_INT_RAW REG(0x60023068)
+#define SYSTIMER_INT_CLR REG(0x6002306c)
+
+/* Pins, chapter 5 */
+#define GPIO_OUT_W1TS REG(0x60004008)
+#define GPIO_OUT_W1TC REG(0x6000400c)
+#define GPIO_ENABLE_W1TS REG(0x60004024)
+#define GPIO_ENABLE_W1TC REG(0x60004028)
+#define GPIO_IN REG(0x6000403c)
+#define GPIO_STATUS REG(0x60004044)
+#define GPIO_STATUS_W1TC REG(0x6000404c)
+#define GPIO_PIN(n) REG(0x60004074 + 4 * (n))
+#define PAD_DRIVER_OPEN BIT(2)
+#define GPIO_FUNC_IN_SEL(signal) REG(0x60004154 + 4 * (signal))
+#define SIG_IN_SEL BIT(6)
+#define OEN_SEL BIT(9)
+#define GPIO_FUNC_OUT_SEL(n) REG(0x60004554 + 4 * (n))
+#define IO_MUX_GPIO(n) REG(0x60009004 + 4 * (n))
+#define FUN_WPD BIT(7)
+#define FUN_WPU BIT(8)
+#define FUN_IE BIT(9)
+#define FUN_DRV_DEFAULT (2u << 10)
+#define MCU_SEL_GPIO (1u << 12)
+#define MCU_SEL_MASK (7u << 12)
+
+/* Signals of the GPIO matrix, table 5.11-1; most have the same number as input and as output */
+enum {
+    SIGNAL_U0RXD = 6,
+    SIGNAL_U0TXD = 6,
+    SIGNAL_U1RXD = 9,
+    SIGNAL_U1TXD = 9,
+    SIGNAL_LEDC = 45,
+    SIGNAL_RMT = 51,
+    SIGNAL_I2C_SCL = 53,
+    SIGNAL_I2C_SDA = 54,
+    SIGNAL_FSPICLK = 63,
+    SIGNAL_FSPIQ = 64,
+    SIGNAL_FSPID = 65,
+    SIGNAL_TWAI = 74,
+    SIGNAL_GPIO_OUT = 128,
+};
+
+/* USB serial port, chapter 30 */
+#define USB_CONF0 REG(0x60043018)
+#define PAD_PULL_OVERRIDE BIT(8)
+#define DP_PULLUP BIT(9)
+#define USB_PAD_ENABLE BIT(14)
+
+/* UART, chapter 26 */
+#define UART_BASE(n) (0x60000000 + 0x10000 * (uint32_t)(n))
+#define UART_FIFO(n) REG(UART_BASE(n))
+#define UART_INT_RAW(n) REG(UART_BASE(n) + 0x04)
+#define UART_INT_ST(n) REG(UART_BASE(n) + 0x08)
+#define UART_INT_ENA(n) REG(UART_BASE(n) + 0x0c)
+#define UART_INT_CLR(n) REG(UART_BASE(n) + 0x10)
+#define RXFIFO_FULL BIT(0)
+#define FRM_ERR BIT(3)
+#define RXFIFO_OVF BIT(4)
+#define RXFIFO_TOUT BIT(8)
+#define TX_DONE BIT(14)
+#define UART_CLKDIV(n) REG(UART_BASE(n) + 0x14)
+#define UART_STATUS(n) REG(UART_BASE(n) + 0x1c)
+#define UART_CONF0(n) REG(UART_BASE(n) + 0x20)
+#define BIT_NUM_8 (3u << 2)
+#define STOP_BIT_NUM_1 (1u << 4)
+#define RXFIFO_RST BIT(17)
+#define TXFIFO_RST BIT(18)
+#define ERR_WR_MASK BIT(26)
+#define MEM_CLK_EN BIT(28)
+#define UART_CONF1(n) REG(UART_BASE(n) + 0x24)
+#define RX_TOUT_EN BIT(21)
+#define UART_IDLE_CONF(n) REG(UART_BASE(n) + 0x48)
+#define UART_MEM_CONF(n) REG(UART_BASE(n) + 0x60)
+#define UART_CLK_CONF(n) REG(UART_BASE(n) + 0x78)
+#define SCLK_SEL_XTAL (3u << 20)
+#define SCLK_EN BIT(22)
+#define RST_CORE BIT(23)
+#define TX_SCLK_EN BIT(24)
+#define RX_SCLK_EN BIT(25)
+#define UART_ID(n) REG(UART_BASE(n) + 0x80)
+#define UPDATE_CTRL BIT(30) /* has to be 0 when REG_UPDATE is written */
+#define REG_UPDATE BIT(31)
+
+#endif

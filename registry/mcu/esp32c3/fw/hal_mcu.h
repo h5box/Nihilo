@@ -1,0 +1,73 @@
+/* hal_mcu.h - the handles of hal.h for the ESP32-C3, and what is special here.
+ *
+ * Clock: 80 MHz from the PLL, which follows the 40 MHz crystal of the module. The core could run
+ * at 160 MHz, but the maker's software raises its voltage for that, by values from the eFuses.
+ *
+ * The program is executed out of the serial flash through a cache of 16 KiB. The first time a
+ * piece of it is needed it takes some microseconds.
+ *
+ * Starting: the program in the ROM needs some milliseconds before main() runs, and tells
+ * something about itself on IO21 (U0TXD) and on the USB port. IO9 has to be high then, otherwise
+ * the chip waits for a new program; so has IO8, for otherwise it could not be given one.
+ *
+ * hal_idle(): time goes on once per millisecond, so it returns after one at the latest.
+ *
+ * UART: two of them, on any pins, from 40 Bd to 2.5 MBd. HAL_UART_BUFFER - 1 received bytes wait
+ * for hal_uart_get(); those that come when there is no room are lost, and so are bytes with a
+ * broken frame.
+ *
+ * Reset: the pin EN switches the chip off and on, so hal_reset_reason() calls that
+ * HAL_RESET_POWER. HAL_RESET_PIN means that a computer has asked for it through the USB port.
+ *
+ * Watchdog: its own oscillator, some 136 kHz, is measured against the crystal when it starts. It
+ * bites after the time asked for at the earliest and after 1.25 times that at the latest.
+ */
+#ifndef HAL_MCU_H
+#define HAL_MCU_H
+
+#include <stdint.h>
+
+#define HAL_UART_BUFFER 256
+
+/* The number that Espressif gives the pin. IO11 to IO17 lead to the flash inside the module. */
+typedef uint8_t hal_pin;
+enum {
+    HAL_IO0,
+    HAL_IO1,
+    HAL_IO2,
+    HAL_IO3,
+    HAL_IO4,
+    HAL_IO5,
+    HAL_IO6,
+    HAL_IO7,
+    HAL_IO8,
+    HAL_IO9,
+    HAL_IO10,
+    HAL_IO18 = 18,
+    HAL_IO19,
+    HAL_IO20,
+    HAL_IO21,
+};
+enum { HAL_UART0, HAL_UART1 };
+
+typedef struct {
+    hal_pin sda, scl;
+} hal_i2c;
+typedef struct {
+    hal_pin tx, rx;
+    uint8_t unit;
+} hal_uart;
+typedef struct {
+    hal_pin pin;
+    uint8_t timer, channel;
+} hal_pwm;
+typedef struct {
+    hal_pin pin;
+    uint8_t channel;
+} hal_adc;
+
+#define HAL_PIN(pin) ((hal_pin)HAL_##pin)
+#define HAL_I2C(sda, scl, unit) ((hal_i2c){HAL_##sda, HAL_##scl})
+#define HAL_UART(tx, rx, unit) ((hal_uart){HAL_##tx, HAL_##rx, HAL_##unit})
+
+#endif
