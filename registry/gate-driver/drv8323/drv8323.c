@@ -1,0 +1,727 @@
+/* TI DRV8323: three half-bridge gate drivers with current-controlled outputs, after
+ * SLVSDJ3D (February 2017, revised March 2022). Numbers in brackets are its sections.
+ *
+ * One model for the version set by resistors and the one set over SPI: the first fills the
+ * registers of the second from the levels at its pins. The gates are driven by the
+ * circuit elements of the package, whose currents are set here.
+ *
+ * Not in here: the temperature of the chip, and with it OTW and OTSD; the ripple of the
+ * charge pump; the offset of the amplifiers, and so their calibration. */
+#include "nh_model.h"
+
+#ifdef PIN_NSCS
+#define BY_SPI 1
+#else
+#define BY_SPI 0
+#endif
+
+/* 7.5. Typical values, or the only one there is. */
+#define PROPAGATION (150 * NH_NS)
+#define WAKE_TIME NH_MS
+#define SLEEP_TIME NH_MS
+#define RESET_LEAST (8 * NH_US)
+#define RESET_MOST (40 * NH_US)
+#define PIN_DRIVE_TIME (4 * NH_US) /* of the version set by resistors */
+#define HOLD_SOURCE 10e-3
+#define HOLD_SINK 50e-3
+#define STRONG_SINK 2.0
+#define ACTIVE_AMPS 10.5e-3
+#define SLEEP_AMPS 12e-6
+#define UVLO_FALLING 5.6
+#define UVLO_RISING 5.8
+#define UVLO_DEGLITCH (10 * NH_US)
+#define PUMP_LEAST 2.8
+#define PUMP_STEP 0.05        /* the pump follows VM in such steps */
+#define DIFFERENTIAL_MOST 0.3 /* of an amplifier input */
+
+/* 8.4.1.1: inputs are ignored this long after ENABLE has gone low, and nFAULT is low until
+ * the drivers have shut down. */
+#define IGNORED_AFTER (50 * NH_US)
+#define SHUT_AFTER (400 * NH_US)
+
+/* The levels of the gate monitors are not published: an estimate below the plateau of any
+ * power transistor. */
+#define GATE_IS_ON 2.0
+#define GATE_IS_OFF 1.0
+/* How often they are looked at while one gate waits for the other. */
+#define HANDSHAKE (20 * NH_NS)
+/* How often currents and supplies are looked at. An overcurrent is found up to so much
+ * later than the deglitch time says. */
+#define LOOK (2 * NH_US)
+#define IDLE_LOOK (10 * NH_US)
+#define WAKE_LOOK (50 * NH_US)
+
+enum { PHASES = 3, GATES = 6 }; /* gate 2 k is the high side of phase k, 2 k + 1 its low side */
+enum { STATUS1, STATUS2, DRIVER, GATE_HS, GATE_LS, OCP, CSA, REGISTERS };
+
+static const uint16_t DEFAULTS[REGISTERS] = {[GATE_HS] = 0x3ff, [GATE_LS] = 0x7ff, [OCP] = 0x159, [CSA] = 0x283};
+
+/* Bits of STATUS1. The one of a transistor is 5 minus the number of its gate. */
+enum { FAULT = 1 << 10, VDS_OCP = 1 << 9, GDF = 1 << 8, UVLO = 1 << 7 };
+/* and of STATUS2, likewise. */
+enum { SA_OC = 1 << 10, CPUV = 1 << 6 };
+/* Bits of DRIVER. */
+enum {
+    DIS_CPUV = 1 << 9,
+    DIS_GDF = 1 << 8,
+    ONE_PWM_COM = 1 << 4,
+    ONE_PWM_DIR = 1 << 3,
+    COAST = 4,
+    BRAKE = 2,
+    CLR_FLT = 1
+};
+/* Bits of CSA. */
+enum { CSA_FET = 1 << 10, VREF_DIV = 1 << 9, LS_REF = 1 << 8, DIS_SEN = 1 << 5 };
+enum { SIX_PWM, THREE_PWM, ONE_PWM, INDEPENDENT };
+enum { LATCHED, RETRY, REPORT, IGNORED }; /* OCP_MODE */
+
+static const double SOURCE_AMPS[16] = {0.01, 0.03, 0.06, 0.08, 0.12, 0.14, 0.17, 0.19,
+                                       0.26, 0.33, 0.37, 0.44, 0.57, 0.68, 0.82, 1.0};
+static const double TRIP_VOLTS[16] = {0.06, 0.13, 0.2,  0.26, 0.31, 0.45, 0.53, 0.6,
+                                      0.68, 0.75, 0.94, 1.13, 1.3,  1.5,  1.7,  1.88};
+
+static const int INPUT[GATES] = {PIN_INHA, PIN_INLA, PIN_INHB, PIN_INLB, PIN_INHC, PIN_INLC};
+static const int GATE[GATES] = {PIN_GHA, PIN_GLA, PIN_GHB, PIN_GLB, PIN_GHC, PIN_GLC};
+static const int SWITCH_NODE[PHASES] = {PIN_SHA, PIN_SHB, PIN_SHC};
+static const int SENSE_P[PHASES] = {PIN_SPA, PIN_SPB, PIN_SPC};
+static const int SENSE_N[PHASES] = {PIN_SNA, PIN_SNB, PIN_SNC};
+static const int UP[GATES] = {ELEM_HA_UP_AMPS, ELEM_LA_UP_AMPS, ELEM_HB_UP_AMPS,
+                              ELEM_LB_UP_AMPS, ELEM_HC_UP_AMPS, ELEM_LC_UP_AMPS};
+static const int DOWN[GATES] = {ELEM_HA_DOWN_AMPS, ELEM_LA_DOWN_AMPS, ELEM_HB_DOWN_AMPS,
+                                ELEM_LB_DOWN_AMPS, ELEM_HC_DOWN_AMPS, ELEM_LC_DOWN_AMPS};
+static const int AMPLIFIER[PHASES] = {ELEM_SO_A_VOLTS, ELEM_SO_B_VOLTS, ELEM_SO_C_VOLTS};
+
+typedef enum { ASLEEP, WAKING, READY, CLOSING } mode;
+
+typedef struct gate {
+    bool on;      /* what it is being driven to */
+    bool driving; /* with the high current, until `since` plus tDRIVE */
+    bool low;     /* it has been seen below GATE_IS_OFF */
+    nh_time since, low_since;
+    nh_time over_since; /* of the voltage across its transistor, or NH_NEVER */
+} gate;
+
+typedef struct change {
+    nh_time at;
+    uint8_t inputs;
+} change;
+enum { CHANGES = 8 };
+
+typedef struct driver {
+    uint8_t mode;
+    nh_time until;  /* end of WAKING or CLOSING */
+    nh_time low_at; /* when ENABLE went low, or NH_NEVER */
+    bool ignoring;  /* the inputs, since ENABLE is low */
+
+    uint16_t reg[REGISTERS];
+    bool stopped, pumped, low_supply;
+    nh_time retry_at;      /* or NH_NEVER */
+    nh_time supply_low_at; /* or NH_NEVER */
+    double pump_volts;
+    nh_time sense_since[PHASES];
+
+    change line[CHANGES]; /* inputs on their way through the chip */
+    uint8_t first, count;
+    uint8_t inputs;
+
+    gate gates[GATES];
+    nh_time look_at;
+
+    uint16_t in, out;
+    uint8_t bits;
+    bool selected;
+    nh_time clock_at;
+} driver;
+
+/* ----------------------------------------------------------------- registers */
+
+static unsigned field(const driver *d, int reg, int shift, unsigned mask) {
+    return d->reg[reg] >> shift & mask;
+}
+static unsigned pwm_mode(const driver *d) {
+    return field(d, DRIVER, 5, 3);
+}
+static nh_time drive_time(const driver *d) {
+    return BY_SPI ? 500 * NH_NS << field(d, GATE_LS, 8, 3) : PIN_DRIVE_TIME;
+}
+static nh_time dead_time(const driver *d) {
+    return 50 * NH_NS << field(d, OCP, 8, 3);
+}
+static nh_time deglitch(const driver *d) {
+    return 2 * NH_US * (1 + field(d, OCP, 4, 3));
+}
+static nh_time retry_time(const driver *d) {
+    return field(d, OCP, 10, 1) ? 50 * NH_US : 4 * NH_MS;
+}
+static double source_amps(const driver *d, int g) {
+    return SOURCE_AMPS[field(d, g % 2 ? GATE_LS : GATE_HS, 4, 15)];
+}
+static double sink_amps(const driver *d, int g) {
+    return 2 * SOURCE_AMPS[field(d, g % 2 ? GATE_LS : GATE_HS, 0, 15)];
+}
+
+/* --------------------------------------------------------------------- gates */
+
+static double gate_volts(nh_part *p, int g) {
+    return nh_volts(p, GATE[g]) - nh_volts(p, g % 2 ? PIN_PGND : SWITCH_NODE[g / 2]);
+}
+
+static void push(nh_part *p, int g, double up, double down) {
+    nh_tune(p, UP[g], up);
+    nh_tune(p, DOWN[g], down);
+}
+
+static void turn(nh_part *p, driver *d, int g, bool on, double amps) {
+    gate *x = &d->gates[g];
+    x->on = on;
+    x->driving = true;
+    x->low = false;
+    x->since = nh_now(p);
+    x->over_since = NH_NEVER;
+    push(p, g, on ? amps : 0, on ? 0 : amps);
+}
+
+/* Notices when a gate that is switched off has arrived. */
+static bool is_low(nh_part *p, gate *x, int g) {
+    if (x->on)
+        return false;
+    if (!x->low && gate_volts(p, g) < GATE_IS_OFF) {
+        x->low = true;
+        x->low_since = nh_now(p);
+    }
+    return x->low;
+}
+
+static void show_fault(nh_part *p, driver *d) {
+    unsigned other = d->reg[STATUS2] & (7u << 8 | CPUV | 0x3f);
+    bool any = d->reg[STATUS1] & (VDS_OCP | GDF | UVLO) || other;
+    d->reg[STATUS1] = (uint16_t)(any ? d->reg[STATUS1] | FAULT : d->reg[STATUS1] & ~FAULT);
+    bool low = d->mode == WAKING || (d->mode == CLOSING && nh_now(p) < d->low_at + SHUT_AFTER) || d->stopped ||
+               d->low_supply || d->pumped ||
+               (d->mode == READY && (d->reg[STATUS1] & (VDS_OCP | GDF) || d->reg[STATUS2] & 7u << 8));
+    nh_drive(p, PIN_NFAULT, low ? NH_LOW : NH_HIGH);
+}
+
+/* All gates off, gently: 8.3.6.3.1. With how much is not published; this takes the current that
+ * holds a gate low. */
+static void stop(nh_part *p, driver *d) {
+    for (int g = 0; g < GATES; g++) {
+        turn(p, d, g, false, HOLD_SINK);
+        d->gates[g].driving = false;
+    }
+    d->stopped = true;
+}
+
+static void clear_faults(nh_part *p, driver *d) {
+    d->reg[STATUS1] = 0;
+    d->reg[STATUS2] = 0;
+    d->stopped = false;
+    d->retry_at = NH_NEVER;
+    show_fault(p, d);
+}
+
+static const char *transistor(int g) {
+    static const char *const names[GATES] = {"high A", "low A", "high B", "low B", "high C", "low C"};
+    return names[g];
+}
+
+static void gate_fault(nh_part *p, driver *d, int g, double volts) {
+    if (d->reg[DRIVER] & DIS_GDF)
+        return;
+    nh_note(p, "gate drive fault: the gate of transistor %s is at %.1f V, %.1f us after it was switched %s",
+            transistor(g), volts, (double)drive_time(d) / NH_US, d->gates[g].on ? "on" : "off");
+    d->reg[STATUS1] |= GDF;
+    d->reg[STATUS2] |= (uint16_t)(1u << (5 - g));
+    stop(p, d);
+    show_fault(p, d);
+}
+
+/* The end of tDRIVE. */
+static void settle(nh_part *p, driver *d, int g) {
+    gate *x = &d->gates[g];
+    double volts = gate_volts(p, g);
+    x->driving = false;
+    push(p, g, x->on ? HOLD_SOURCE : 0, x->on ? 0 : HOLD_SINK);
+    if (x->on ? volts < GATE_IS_ON : volts > GATE_IS_OFF)
+        gate_fault(p, d, g, volts);
+}
+
+/* What the inputs ask of the six gates, one bit each: 8.3.1.1. */
+static unsigned commutation(const driver *d, unsigned in) {
+    /* INLA INHB INLB, turned round for the other direction; which phase is switched and which
+     * one is held low. Table 8-4. */
+    static const struct {
+        int8_t pwm, low;
+    } STEP[8] = {{-1, -1}, {2, 1}, {1, 0}, {2, 0}, {0, 2}, {0, 1}, {1, 2}, {0, 3}};
+    unsigned state = (in >> 1 & 1) << 2 | (in >> 2 & 1) << 1 | (in >> 3 & 1);
+    bool back = in >> 4 & 1 || d->reg[DRIVER] & ONE_PWM_DIR;
+    if (back && state != 0 && state != 7)
+        state ^= 7;
+    if (!(in >> 5 & 1) || d->reg[DRIVER] & BRAKE)
+        return 0x2a;
+    if (state == 0)
+        return 0;
+    unsigned out = STEP[state].low == 3 ? 2u << 2 | 2u << 4 : 2u << 2 * STEP[state].low;
+    unsigned pwm = in & 1 ? 1 : d->reg[DRIVER] & ONE_PWM_COM ? 0 : 2;
+    return out | pwm << 2 * STEP[state].pwm;
+}
+
+static unsigned wanted(const driver *d) {
+    unsigned in = d->inputs, out = 0, how = pwm_mode(d);
+    if (d->reg[DRIVER] & COAST)
+        return 0;
+    if (how == ONE_PWM)
+        return commutation(d, in);
+    if (how == INDEPENDENT)
+        return in;
+    for (int k = 0; k < PHASES; k++) {
+        unsigned high = in >> 2 * k & 1, low = in >> (2 * k + 1) & 1;
+        if (how == THREE_PWM)
+            out |= (low ? high ? 1u : 2u : 0) << 2 * k;
+        else if (high != low)
+            out |= (high ? 1u : 2u) << 2 * k;
+    }
+    return out;
+}
+
+static nh_time sooner(nh_time a, nh_time b) {
+    return a < b ? a : b;
+}
+
+/* Moves one gate towards what is wanted. Returns when to look again. */
+static nh_time advance(nh_part *p, driver *d, int g, bool want) {
+    gate *x = &d->gates[g], *other = &d->gates[g ^ 1];
+    nh_time now = nh_now(p), next = NH_NEVER;
+    if (x->driving && now >= x->since + drive_time(d))
+        settle(p, d, g);
+    if (d->stopped)
+        return NH_NEVER;
+    if (x->on && !want)
+        turn(p, d, g, false, sink_amps(d, g));
+    if (!x->on && want) {
+        bool alone = pwm_mode(d) == INDEPENDENT;
+        if (alone || (is_low(p, other, g ^ 1) && now >= other->low_since + dead_time(d))) {
+            turn(p, d, g, true, source_amps(d, g));
+            if (!alone) { /* what couples into the other gate while the phase moves is taken away */
+                other->driving = true;
+                other->since = now;
+                push(p, g ^ 1, 0, STRONG_SINK);
+                next = sooner(next, now + drive_time(d));
+            }
+        } else {
+            next = other->low ? other->low_since + dead_time(d) : now + HANDSHAKE;
+        }
+    }
+    if (x->driving)
+        next = sooner(next, x->since + drive_time(d));
+    return next;
+}
+
+/* -------------------------------------------------------------- what it watches */
+
+static void overcurrent(nh_part *p, driver *d) {
+    unsigned how = field(d, OCP, 6, 3);
+    if (how != REPORT) {
+        stop(p, d);
+        d->retry_at = how == RETRY ? nh_now(p) + retry_time(d) : NH_NEVER;
+    }
+    show_fault(p, d);
+}
+
+/* A voltage that has been too high for the deglitch time. */
+static bool lasts(nh_part *p, const driver *d, nh_time *since, bool over) {
+    if (!over) {
+        *since = NH_NEVER;
+        return false;
+    }
+    if (*since == NH_NEVER)
+        *since = nh_now(p);
+    return nh_now(p) >= *since + deglitch(d);
+}
+
+static double trip_volts(const driver *d) {
+    return TRIP_VOLTS[field(d, OCP, 0, 15)];
+}
+
+static double drop(nh_part *p, const driver *d, int g) {
+    int k = g / 2;
+    double node = nh_volts(p, SWITCH_NODE[k]);
+    if (g % 2 == 0)
+        return nh_volts(p, PIN_VDRAIN) - node;
+    return node - nh_volts(p, d->reg[CSA] & (LS_REF | CSA_FET) ? SENSE_N[k] : SENSE_P[k]);
+}
+
+static void watch_transistors(nh_part *p, driver *d) {
+    if (field(d, OCP, 6, 3) == IGNORED)
+        return;
+    for (int g = 0; g < GATES && !d->stopped; g++) {
+        gate *x = &d->gates[g];
+        double volts = x->on ? drop(p, d, g) : 0;
+        if (!lasts(p, d, &x->over_since, volts > trip_volts(d)))
+            continue;
+        if (!(d->reg[STATUS1] & 1u << (5 - g)))
+            nh_note(p, "overcurrent: %.2f V across transistor %s, the limit is %.2f V", volts, transistor(g),
+                    trip_volts(d));
+        d->reg[STATUS1] |= (uint16_t)(VDS_OCP | 1u << (5 - g));
+        overcurrent(p, d);
+    }
+}
+
+static void watch_shunts(nh_part *p, driver *d) {
+    double most = 0.25 * (1 + field(d, CSA, 0, 3));
+    if (field(d, OCP, 6, 3) == IGNORED || d->reg[CSA] & DIS_SEN)
+        return;
+    for (int k = 0; k < PHASES && !d->stopped; k++) {
+        double volts = nh_volts(p, SENSE_P[k]);
+        if (!lasts(p, d, &d->sense_since[k], volts > most))
+            continue;
+        if (!(d->reg[STATUS2] & SA_OC >> k))
+            nh_note(p, "overcurrent: %.2f V at SP%c, the limit is %.2f V", volts, 'A' + k, most);
+        d->reg[STATUS2] |= (uint16_t)(SA_OC >> k);
+        overcurrent(p, d);
+    }
+}
+
+/* SO falls when current flows from SP to SN: figure 8-27. */
+static void amplify(nh_part *p, const driver *d) {
+    double reference = nh_volts(p, PIN_VREF), gain = 5 << field(d, CSA, 6, 3);
+    double middle = d->reg[CSA] & VREF_DIV ? reference / 2 : reference - 0.3;
+    bool shorted = nh_level(p, PIN_CAL);
+    for (int k = 0; k < PHASES; k++) {
+        bool own = shorted || field(d, CSA, 4 - k, 1);
+        bool across = d->reg[CSA] & CSA_FET;
+        double in = own || (across && !d->gates[2 * k + 1].on)
+                        ? 0
+                        : nh_volts(p, across ? SWITCH_NODE[k] : SENSE_P[k]) - nh_volts(p, SENSE_N[k]);
+        double out = middle - gain * in;
+        nh_tune(p, AMPLIFIER[k], out < 0 ? 0 : out > reference ? reference : out);
+    }
+}
+
+/* With VM the pump gives 11 V, or twice VM less 1.5 V: 8.3.1.3. */
+static void set_pump(nh_part *p, driver *d) {
+    double volts = nh_volts(p, PIN_VM) - 1.5, change;
+    volts = volts < 0 ? 0 : volts > 11 ? 11 : volts;
+    change = volts - d->pump_volts;
+    if (change < PUMP_STEP && change > -PUMP_STEP)
+        return;
+    d->pump_volts = volts;
+    nh_tune(p, ELEM_PUMP_VOLTS, volts);
+}
+
+static void set_supplies(nh_part *p, driver *d, bool on) {
+    d->pump_volts = 0;
+    if (on)
+        set_pump(p, d);
+    else
+        nh_tune(p, ELEM_PUMP_VOLTS, 0);
+    for (int k = 0; k < PHASES && !on; k++)
+        nh_tune(p, AMPLIFIER[k], 0);
+    nh_tune(p, ELEM_ON_VOLTS, on ? 5 : 0);
+    nh_load(p, PIN_VM, on ? ACTIVE_AMPS : SLEEP_AMPS);
+}
+
+static void watch_supplies(nh_part *p, driver *d) {
+    double volts = nh_volts(p, PIN_VM);
+    if (volts >= UVLO_FALLING)
+        d->supply_low_at = NH_NEVER;
+    else if (d->supply_low_at == NH_NEVER)
+        d->supply_low_at = nh_now(p);
+    if (!d->low_supply && d->supply_low_at != NH_NEVER && nh_now(p) >= d->supply_low_at + UVLO_DEGLITCH) {
+        nh_note(p, "supply of %.1f V: the gates are off below %.1f V", volts, UVLO_FALLING);
+        for (int r = DRIVER; r < REGISTERS && BY_SPI; r++) /* 8.5.1.1 */
+            d->reg[r] = DEFAULTS[r];
+        d->low_supply = true;
+        d->reg[STATUS1] |= UVLO;
+        stop(p, d);
+    } else if (d->low_supply && volts > UVLO_RISING) {
+        d->low_supply = false;
+        d->stopped = false;
+    }
+    bool weak = !(d->reg[DRIVER] & DIS_CPUV) && nh_volts(p, PIN_VCP) - volts < PUMP_LEAST;
+    if (weak && !d->pumped) {
+        nh_note(p, "charge pump at %.1f V above the supply: the gates are off below %.1f V",
+                nh_volts(p, PIN_VCP) - volts, PUMP_LEAST);
+        d->reg[STATUS2] |= CPUV;
+        stop(p, d);
+    } else if (!weak && d->pumped && !d->low_supply && !(d->reg[STATUS1] & (VDS_OCP | GDF))) {
+        d->stopped = false;
+    }
+    d->pumped = weak;
+    show_fault(p, d);
+}
+
+/* ------------------------------------------------------------------ operation */
+
+#if !BY_SPI
+/* Which of `n` levels a pin is at. They are set by a resistor to AGND or DVDD. */
+static unsigned step_of(nh_part *p, int pin, const double *shares, unsigned n) {
+    double all = nh_volts(p, PIN_DVDD), share = all > 1 ? nh_volts(p, pin) / all : 0;
+    unsigned i = 0;
+    while (i + 1 < n && share > (shares[i] + shares[i + 1]) / 2)
+        i++;
+    return i;
+}
+
+static void read_pins(nh_part *p, driver *d) {
+    /* 7.5, inputs of four and of seven levels: typical volts of 3.3 V. */
+    static const double FOUR[] = {0, 1.2 / 3.3, 2 / 3.3, 1},
+                        SEVEN[] = {0, 0.5 / 3.3, 1.1 / 3.3, 0.5, 2.2 / 3.3, 2.8 / 3.3, 1};
+    static const uint8_t DRIVE[] = {0, 1, 2, 4, 8, 12, 15}, TRIP[] = {0, 1, 3, 7, 11, 15, 15};
+    unsigned drive = DRIVE[step_of(p, PIN_IDRIVE, SEVEN, 7)], trip = step_of(p, PIN_VDS, SEVEN, 7);
+    d->reg[DRIVER] = (uint16_t)(step_of(p, PIN_MODE, FOUR, 4) << 5);
+    d->reg[GATE_HS] = d->reg[GATE_LS] = (uint16_t)(drive << 4 | drive);
+    d->reg[OCP] = (uint16_t)(1 << 8 | (trip == 6 ? IGNORED : RETRY) << 6 | 1 << 4 | TRIP[trip]);
+    d->reg[CSA] = (uint16_t)(VREF_DIV | step_of(p, PIN_GAIN, FOUR, 4) << 6 | 3);
+}
+#endif
+
+static uint8_t read_inputs(nh_part *p) {
+    uint8_t in = 0;
+    for (int g = 0; g < GATES; g++)
+        in |= (uint8_t)(nh_level(p, INPUT[g]) << g);
+    return in;
+}
+
+static void enter(nh_part *p, driver *d, mode next, nh_time time) {
+    d->mode = (uint8_t)next;
+    d->until = time == NH_NEVER ? NH_NEVER : nh_now(p) + time;
+    if (next == WAKING) {
+        for (int r = 0; r < REGISTERS; r++)
+            d->reg[r] = DEFAULTS[r];
+        d->low_supply = d->pumped = d->stopped = false;
+        d->retry_at = d->supply_low_at = NH_NEVER;
+        set_supplies(p, d, true);
+    }
+    if (next == ASLEEP)
+        set_supplies(p, d, false);
+    show_fault(p, d);
+}
+
+static void get_ready(nh_part *p, driver *d) {
+#if !BY_SPI
+    read_pins(p, d);
+#endif
+    for (int g = 0; g < GATES; g++) {
+        turn(p, d, g, false, HOLD_SINK);
+        d->gates[g].driving = false;
+    }
+    for (int k = 0; k < PHASES; k++)
+        d->sense_since[k] = NH_NEVER;
+    d->inputs = read_inputs(p);
+    d->count = 0;
+    enter(p, d, READY, NH_NEVER);
+}
+
+/* ENABLE has been low for longer than a pulse that resets faults. */
+static void close(nh_part *p, driver *d) {
+    for (int g = 0; g < GATES; g++) {
+        if (d->gates[g].on)
+            nh_fault(p,
+                     "ENABLE has been low for 50 us and transistor %s is still on: its gate floats now and turns off "
+                     "slowly. "
+                     "Take all inputs low within 40 us of ENABLE",
+                     transistor(g));
+        d->gates[g].on = d->gates[g].driving = false;
+        push(p, g, 0, 0);
+    }
+    enter(p, d, CLOSING, SLEEP_TIME - IGNORED_AFTER);
+}
+
+static void look(nh_part *p, driver *d) {
+    bool busy = false;
+    for (int g = 0; g < GATES; g++)
+        busy |= d->gates[g].on;
+    set_pump(p, d);
+    watch_supplies(p, d);
+    watch_transistors(p, d);
+    watch_shunts(p, d);
+    amplify(p, d);
+    d->look_at = nh_now(p) + (busy ? LOOK : IDLE_LOOK);
+}
+
+static nh_time run_gates(nh_part *p, driver *d) {
+    nh_time now = nh_now(p), next = d->look_at;
+    while (d->count && d->line[d->first].at <= now) {
+        d->inputs = d->line[d->first].inputs;
+        d->first = (uint8_t)((d->first + 1) % CHANGES);
+        d->count--;
+    }
+    if (d->retry_at <= now)
+        clear_faults(p, d);
+    unsigned want = d->stopped ? 0 : wanted(d);
+    /* First whatever goes off. */
+    for (int off = 1; off >= 0; off--)
+        for (int g = 0; g < GATES; g++)
+            if ((want >> g & 1) != (unsigned)off)
+                next = sooner(next, advance(p, d, g, !off));
+    if (d->count)
+        next = sooner(next, d->line[d->first].at);
+    return sooner(next, d->retry_at);
+}
+
+static void go_on(nh_part *p, driver *d) {
+    nh_time now = nh_now(p), next = d->until;
+    if (d->mode == WAKING && now >= d->until)
+        get_ready(p, d);
+    else if (d->mode == CLOSING && now >= d->until)
+        enter(p, d, ASLEEP, NH_NEVER);
+    if (d->mode == READY && d->low_at != NH_NEVER && now >= d->low_at + IGNORED_AFTER)
+        close(p, d);
+    if (d->mode == WAKING) {
+        set_pump(p, d);
+        next = sooner(d->until, now + WAKE_LOOK);
+    } else if (d->mode == READY) {
+        if (now >= d->look_at)
+            look(p, d);
+        next = run_gates(p, d);
+        if (d->low_at != NH_NEVER)
+            next = sooner(next, d->low_at + IGNORED_AFTER);
+    } else if (d->mode == CLOSING) {
+        show_fault(p, d);
+        next = now < d->low_at + SHUT_AFTER ? d->low_at + SHUT_AFTER : d->until;
+    } else {
+        next = d->until;
+    }
+    nh_wake_at(p, next);
+}
+
+static void enable(nh_part *p, driver *d, bool high) {
+    if (!high) {
+        d->low_at = nh_now(p);
+        return;
+    }
+    nh_time low = d->low_at == NH_NEVER ? 0 : nh_now(p) - d->low_at;
+    d->low_at = NH_NEVER;
+    if (d->mode == ASLEEP || d->mode == CLOSING)
+        enter(p, d, WAKING, WAKE_TIME);
+    else if (d->mode == READY && low >= RESET_LEAST && low <= RESET_MOST)
+        clear_faults(p, d);
+}
+
+/* ------------------------------------------------------------------------ SPI */
+
+#if BY_SPI
+enum { WRITABLE = 1 << DRIVER | 1 << GATE_HS | 1 << GATE_LS | 1 << OCP | 1 << CSA };
+
+static void write_register(nh_part *p, driver *d, unsigned address, uint16_t data) {
+    if (address >= REGISTERS || !(WRITABLE >> address & 1)) {
+        nh_fault(p, "write to register %u, which is read-only or reserved", address);
+        return;
+    }
+    if (field(d, GATE_HS, 8, 7) == 6) { /* locked */
+        if (address == GATE_HS && data >> 8 == 3)
+            d->reg[GATE_HS] = (uint16_t)((d->reg[GATE_HS] & 0xff) | 3 << 8);
+        if (address != DRIVER)
+            return;
+        data = (uint16_t)((d->reg[DRIVER] & ~7) | (data & 7));
+    }
+    if (address == GATE_HS && data >> 8 != 3 && data >> 8 != 6)
+        data = (uint16_t)((data & 0xff) | (d->reg[GATE_HS] & 0x700));
+    if (address == DRIVER && ((data ^ d->reg[DRIVER]) & 3 << 5) && d->inputs)
+        nh_fault(p, "PWM_MODE changed while inputs are high: take all INHx and INLx low before");
+    d->reg[address] = data;
+    if (address == DRIVER && data & CLR_FLT) {
+        d->reg[DRIVER] &= (uint16_t)~CLR_FLT;
+        clear_faults(p, d);
+    }
+}
+
+static void select_chip(nh_part *p, driver *d, bool high) {
+    if (high && d->selected && d->bits != 16) {
+        nh_fault(p, "SPI word of %u bits: they are 16 bits long, this one is ignored", d->bits);
+    } else if (high && d->selected && !(d->in & 0x8000)) {
+        write_register(p, d, d->in >> 11 & 15, d->in & 0x7ff);
+    }
+    d->selected = !high;
+    d->bits = 0;
+    d->in = d->out = 0;
+    d->clock_at = 0;
+    nh_drive(p, PIN_SDO, NH_Z);
+    if (!high && nh_level(p, PIN_SCLK))
+        nh_fault(p, "SCLK is high when nSCS falls: the clock rests low (SPI mode 1)");
+}
+
+/* Data goes out with the rising edge and is taken in with the falling one: 8.5.1.1. */
+static void clock(nh_part *p, driver *d, bool high) {
+    if (!d->selected)
+        return;
+    if (high) {
+        if (d->clock_at && nh_now(p) - d->clock_at < 95 * NH_NS)
+            nh_fault(p, "SCLK period of %.0f ns, at least 100 ns are needed",
+                     (double)(nh_now(p) - d->clock_at) / NH_NS);
+        d->clock_at = nh_now(p);
+        if (d->bits == 5) {
+            unsigned address = d->in & 15;
+            d->out = address < REGISTERS ? d->reg[address] : 0;
+        }
+        bool one = d->bits >= 5 && d->bits < 16 && d->out >> (15 - d->bits) & 1;
+        nh_drive(p, PIN_SDO, one ? NH_HIGH : NH_LOW);
+        return;
+    }
+    if (d->bits < 16)
+        d->in = (uint16_t)(d->in << 1 | nh_level(p, PIN_SDI));
+    if (d->bits < 255)
+        d->bits++;
+}
+#endif
+
+/* ------------------------------------------------------------------ callbacks */
+
+static void power(nh_part *p, void *state, bool on) {
+    driver *d = state;
+    static const int PULLED[] = {PIN_INHA, PIN_INLA, PIN_INHB, PIN_INLB, PIN_INHC, PIN_INLC, PIN_ENABLE, PIN_CAL};
+    if (!on)
+        return;
+    for (unsigned i = 0; i < sizeof PULLED / sizeof *PULLED; i++)
+        nh_pull(p, PULLED[i], NH_LOW);
+#if BY_SPI
+    nh_pull(p, PIN_NSCS, NH_LOW);
+    nh_pull(p, PIN_SCLK, NH_LOW);
+    nh_pull(p, PIN_SDI, NH_LOW);
+#endif
+    d->low_at = nh_now(p);
+    d->retry_at = d->supply_low_at = NH_NEVER;
+    enter(p, d, ASLEEP, NH_NEVER);
+    nh_wake_at(p, NH_NEVER);
+}
+
+static void wake(nh_part *p, void *state) {
+    go_on(p, state);
+}
+
+static void edge(nh_part *p, void *state, int pin, bool high) {
+    driver *d = state;
+#if BY_SPI
+    if (d->mode == READY && pin == PIN_NSCS)
+        select_chip(p, d, high);
+    if (d->mode == READY && pin == PIN_SCLK)
+        clock(p, d, high);
+    if (pin == PIN_SCLK || pin == PIN_SDI || (pin == PIN_NSCS && !high))
+        return;
+#endif
+    if (pin == PIN_ENABLE)
+        enable(p, d, high);
+    for (int g = 0; g < GATES && d->mode == READY; g++) {
+        if (pin != INPUT[g])
+            continue;
+        nh_time at = nh_now(p) + PROPAGATION;
+        change *last = &d->line[(d->first + d->count + CHANGES - 1) % CHANGES];
+        if (!d->count || (last->at != at && d->count < CHANGES)) {
+            last = &d->line[(d->first + d->count) % CHANGES];
+            d->count++;
+        }
+        *last = (change){at, read_inputs(p)};
+        if (BY_SPI && d->retry_at != NH_NEVER && field(d, GATE_LS, 10, 1))
+            clear_faults(p, d); /* CBC */
+    }
+    go_on(p, d);
+}
+
+const nh_model drv8323 = {
+    .name = "drv8323",
+    .state_size = sizeof(driver),
+    .power = power,
+    .wake = wake,
+    .edge = edge,
+};
