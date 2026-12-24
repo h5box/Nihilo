@@ -119,9 +119,15 @@ one of its devices. `nihilo view` shows links as boxes and cylinders and units a
 boards: no cables, parts or enclosures. `expect temperature` in a machine is not judged (S007).
 
 `nihilo motion` writes the bodies for other programs; what a motor can do without getting too hot is
-not in them. `nihilo fab` packs what the devices need and what joins them. It makes no drawings of
-links and does not price links, cables and the plugs at their ends. It plays the scenarios of the
+not in them. `nihilo fab` packs what the devices need and what joins them. Links that say what solids they are
+(`body`) are in the package with their files and the order in which they go together; the others are bodies with a mass. Links, bearings, screws,
+cables and the plugs at their ends have no price in it. It plays the scenarios of the
 machine before it packs, but attacks each device alone: `order.md` says so to whoever orders.
+
+`machine.step` shows a machine with its joints at 0, without screws, boards, cables and what is pushed in between two links to hold their
+joint. Nobody works out how a board is fixed to its link, whether it can still get in there, where the cables run, how a bearing is
+preloaded or how tight a screw has to be. How stiff a print is says only a `load` of its own solid: the bend of all links, bearings and
+joints together is not added up. `mechanics/machine.md` repeats this list for whoever builds it.
 
 Two and six boards with an STM32G431 each, firmware of their own and one pair of RS-485 have been tried, with a motor and a
 joint behind each but the first, and two on CAN, whose counters of errors follow ISO 11898-1 when a wire is cut or

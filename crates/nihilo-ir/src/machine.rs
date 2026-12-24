@@ -36,6 +36,9 @@ pub struct Machine {
     pub buses: Vec<Traffic>,
     pub scenarios: Vec<MachineScenario>,
     pub limits: MachineLimits,
+    /// The assembly that is the whole body, in the order in which somebody puts it together.
+    #[serde(default)]
+    pub body: Option<String>,
 }
 
 /// One use of a device.
@@ -74,6 +77,9 @@ pub struct Link {
     pub centre_mm: [f64; 3],
     /// xx yy zz xy xz yz about the centre, kg m2.
     pub inertia: [f64; 6],
+    /// The solid or assembly of the source that it is, in the axes of the link.
+    #[serde(default)]
+    pub body: Option<String>,
     pub origin: Option<Span>,
 }
 
@@ -480,6 +486,25 @@ impl Shape {
         let turned = |i: usize, j: usize| (0..3).map(|k| m[i][k] * along[k] * m[j][k]).sum::<f64>() * kg * 1e-6;
         let inertia = [turned(0, 0), turned(1, 1), turned(2, 2), turned(0, 1), turned(0, 2), turned(1, 2)];
         Some(Mass { kg, centre_mm: self.at.point(centre), inertia })
+    }
+}
+
+impl Machine {
+    /// Where each link stands in the axes of the first one while all joints are at 0.
+    pub fn at_zero(&self) -> Vec<Pose> {
+        let mut out: Vec<Option<Pose>> = vec![None; self.links.len()];
+        if let Some(base) = self.base() {
+            out[base] = Some(Pose::default());
+        }
+        // The joints are in no order; each round reaches those that hang on what is known.
+        for _ in &self.joints {
+            for j in &self.joints {
+                if let (Some(parent), None) = (out[j.parent], out[j.child]) {
+                    out[j.child] = Some(j.at.then(&parent));
+                }
+            }
+        }
+        out.into_iter().map(Option::unwrap_or_default).collect()
     }
 }
 

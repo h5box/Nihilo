@@ -404,7 +404,7 @@ mod tests {
     #[test]
     fn no_text_points_to_a_file_that_users_do_not_have() {
         // In every project and package.
-        let there = ["AGENTS.md", "order.md", "report.md", "jig.md"];
+        let there = ["AGENTS.md", "order.md", "report.md", "jig.md", "machine.md"];
         let mut wrong = Vec::new();
         for t in TOPICS {
             let text = if t.text == DIAGNOSTICS { readable(t.text) } else { t.read() };

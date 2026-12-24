@@ -217,6 +217,20 @@ impl MachineProject {
     }
 }
 
+impl MachineProject {
+    /// Whether a project of a device lies there.
+    pub fn has_device(&self, place: &str) -> bool {
+        stays_inside(place) && self.root.join(place).join(MANIFEST_FILE).is_file()
+    }
+
+    /// The packages that the bodies of the machine may come from, its own ones among them.
+    pub fn packages(&self) -> Result<Project, Diags> {
+        let mut p = Project { root: self.root.clone(), ..Project::detached() };
+        p.registry.add_dir(&self.root.join(OWN_PACKAGES));
+        if p.registry.problems.0.is_empty() { Ok(p) } else { Err(p.registry.problems) }
+    }
+}
+
 /// What the nearest `nihilo.toml` describes.
 #[derive(Clone, Debug)]
 pub enum Found {
@@ -234,7 +248,7 @@ impl Found {
             StmtKind::Node(n) if n.head.text == "use" => Some(n),
             _ => None,
         });
-        nodes.flat_map(|n| n.package_paths(|_| {})).map(|(place, _)| place).collect()
+        nodes.flat_map(|n| n.package_paths(|_| {})).map(|(place, _)| place).filter(|place| m.has_device(place)).collect()
     }
 
     /// Loads what contains `dir`, looking upwards.

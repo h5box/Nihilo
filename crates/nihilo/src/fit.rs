@@ -70,7 +70,7 @@ impl Fit {
             std::fs::write(out, written).map_err(|e| Diag::error("T001", format!("cannot write {}: {e}", out.display())))?;
             let _ = writeln!(text, "\nThe robot with these joints: {}", out.display());
         }
-        let result = json!({ "joints": joints, "seconds": record.time.last().zip(record.time.first()).map(|(b, a)| b - a), "out": out });
+        let result = json!({ "joints": joints, "seconds": record.time.last().zip(record.time.first()).map(|(b, a)| b - a), "out": out.as_deref().map(crate::answered) });
         Ok(Outcome { diags, text, result, ..Outcome::default() })
     }
 }

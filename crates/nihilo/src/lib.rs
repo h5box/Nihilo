@@ -12,6 +12,7 @@ mod evolve;
 mod explain;
 mod fab;
 mod fit;
+mod frame;
 mod init;
 mod jig_sheet;
 mod known;
@@ -38,7 +39,7 @@ use nihilo_lab::Watch;
 use nihilo_lang::Project;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -135,6 +136,13 @@ pub struct Context<'a> {
     pub progress: &'a mut dyn FnMut(&str),
     /// Set when nobody waits for the result any more.
     pub cancel: Arc<AtomicBool>,
+}
+
+/// A path in an answer that programs read: the same on all systems, and Windows opens it like this as well.
+fn answered(path: &Path) -> String {
+    let text = path.display().to_string();
+    // Elsewhere a file may have a backslash in its name.
+    if cfg!(windows) { text.replace('\\', "/") } else { text }
 }
 
 /// What a command found out.

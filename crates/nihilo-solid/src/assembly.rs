@@ -213,6 +213,11 @@ impl Assembled {
         Some(all.collect())
     }
 
+    /// Which of the solids stand where, those of the assemblies in it as well. Screws are not among them.
+    pub fn solids_at(&self) -> Vec<(usize, Pose)> {
+        self.bodies.iter().filter_map(|b| Some((b.solid?, b.pose))).collect()
+    }
+
     /// What stands around the device, each with its mass in kg if its material is known. None if the device is not in it.
     pub fn beside_device(&self) -> Option<Vec<(&str, Option<f64>)>> {
         self.bodies.iter().find(|b| b.own)?;

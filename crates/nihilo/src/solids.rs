@@ -2,18 +2,19 @@
 
 use crate::check::checked;
 use crate::stages::laid_out;
-use crate::{Context, Done, Outcome, pieces};
+use crate::{Context, Done, Outcome, frame, pieces};
 use nihilo_fab::{LayoutOptions, OwnSolid};
 use nihilo_ir::assembly::{AssemblySpec, Step};
 use nihilo_ir::gear::{Cycloid, GearPart};
 use nihilo_ir::solid::{Load, Made as Way, Material, Push, SolidSpec};
 use nihilo_ir::{Diag, Diags};
 use nihilo_lab::kept::{self, Kept};
-use nihilo_lang::Project;
+use nihilo_lang::{Found, MachineProject, Project, compile_machine};
 use nihilo_solid::{Assembled, Holds, Mass, Solid, gear};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -191,7 +192,7 @@ pub fn how(m: &Made) -> String {
     if m.spec.material.is_empty() { way.into() } else { format!("{way}, {}", m.spec.material) }
 }
 
-fn size(m: &Made) -> [f64; 3] {
+pub fn size(m: &Made) -> [f64; 3] {
     let (low, high) = m.solid.bounds().unwrap_or_default();
     [0, 1, 2].map(|i| ((high[i] - low[i]) * 1000.0).round() / 1000.0)
 }
@@ -280,7 +281,7 @@ fn blank(m: &Made) -> Option<nihilo_solid::Blank> {
 }
 
 /// What is bought is taken as equally heavy throughout.
-fn mass(m: &Made) -> Option<Mass> {
+pub fn mass(m: &Made) -> Option<Mass> {
     let density = match &m.spec.stock {
         Some(stock) => Some(stock.kg / (m.solid.volume() * 1e-6)),
         None => Material::named(&m.spec.material).map(|of| of.density),
@@ -372,28 +373,88 @@ fn weak(g: &Cycloid, torque: f64, m: &Material, l: &gear::Load) -> Option<Diag> 
     ))
 }
 
+/// `build/solids`, empty at first: what the source no longer has must not lie there as if it had.
+struct Written {
+    dir: PathBuf,
+    names: Vec<String>,
+}
+
+impl Written {
+    fn new(build: &Path) -> Result<Written, Diag> {
+        let out = Written { dir: build.join("solids"), names: Vec::new() };
+        if out.dir.exists() {
+            std::fs::remove_dir_all(&out.dir).map_err(|e| out.failed(&e))?;
+        }
+        std::fs::create_dir_all(&out.dir).map_err(|e| out.failed(&e))?;
+        Ok(out)
+    }
+
+    fn failed(&self, e: &std::io::Error) -> Diag {
+        Diag::error("T001", format!("cannot write {}: {e}", self.dir.display()))
+    }
+
+    fn put(&mut self, name: &str, bytes: Vec<u8>) -> Result<(), Diag> {
+        std::fs::write(self.dir.join(name), bytes).map_err(|e| self.failed(&e))?;
+        self.names.push(format!("build/solids/{name}"));
+        Ok(())
+    }
+}
+
+/// The links of a machine, each solid by itself and all at their places.
+fn of_machine(project: &MachineProject) -> Done {
+    let c = compile_machine(project);
+    let mut diags = c.diags;
+    // What is wrong with the devices is for `check` to say, but without them there is no machine.
+    let broken = c.devices.iter().filter(|u| u.compiled.design.is_none());
+    broken.for_each(|u| {
+        diags.push(Diag::error("E010", format!("{} has errors", u.place)).help(format!("`nihilo -C {} check` tells them", u.place)))
+    });
+    let Some(bodies) = &c.bodies else {
+        let text = "nothing says what the links are made of; `nihilo explain language` shows how: `use` a package with solids, and `body` in a link\n";
+        return Ok(Outcome {
+            text: if diags.has_errors() { String::new() } else { text.into() },
+            diags,
+            sources: c.sources,
+            ..Outcome::default()
+        });
+    };
+    let (frame, wrong) = frame::made(bodies);
+    diags.extend(wrong);
+    let mut out = Written::new(&project.root.join("build"))?;
+    for m in &frame.solids {
+        files(m)?.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
+    }
+    for a in &frame.together {
+        out.put(&format!("{}.md", a.name), sheet(a).into_bytes())?;
+    }
+    if let Some(m) = &c.machine {
+        diags.extend(frame.compared(m));
+        if let Some(step) = frame.step(m)? {
+            out.put("machine.step", step.into_bytes())?;
+            out.put("machine.md", frame.sheet(m).into_bytes())?;
+        }
+    }
+    let mut text = frame::told(bodies, &frame);
+    out.names.iter().for_each(|name| text += &format!("wrote {name}\n"));
+    let result = json!({ "solids": numbers(&frame.solids), "gears": frame.gears.1, "assemblies": assembled_numbers(&frame.together), "files": out.names });
+    Ok(Outcome { diags, sources: c.sources, text, result, ..Outcome::default() })
+}
+
 impl Solids {
     pub fn run(&self, ctx: &mut Context) -> Done {
-        let project = ctx.project()?;
+        let project = match Found::load(&ctx.dir)? {
+            Found::Device(p) => *p,
+            Found::Machine(m) => return of_machine(&m),
+        };
         let (compiled, _) = checked(&project);
         let mut diags = compiled.diags;
         // What is wrong with the device is for `check` to say.
         diags.0.retain(Diag::is_error);
         let (all, unmade) = made(&compiled.solids, &project);
         diags.extend(unmade);
-        let dir = project.build_dir().join("solids");
-        let failed = |e: std::io::Error| Diag::error("T001", format!("cannot write {}: {e}", dir.display()));
-        // What the source no longer has must not lie there as if it had.
-        if dir.exists() {
-            std::fs::remove_dir_all(&dir).map_err(failed)?;
-        }
-        std::fs::create_dir_all(&dir).map_err(failed)?;
-        let mut written = Vec::new();
+        let mut out = Written::new(&project.build_dir())?;
         for m in &all {
-            for (name, bytes) in files(m)? {
-                std::fs::write(dir.join(&name), bytes).map_err(failed)?;
-                written.push(format!("build/solids/{name}"));
-            }
+            files(m)?.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
         }
         let (gears, gear_numbers, weak) = gears(&compiled.gears, &compiled.solids);
         diags.extend(weak);
@@ -414,10 +475,9 @@ impl Solids {
             }
         }
         for a in &together {
-            let name = format!("{}.md", a.name);
-            std::fs::write(dir.join(&name), sheet(a)).map_err(failed)?;
-            written.push(format!("build/solids/{name}"));
+            out.put(&format!("{}.md", a.name), sheet(a).into_bytes())?;
         }
+        let written = out.names;
         let mut text = list(&all) + &not_looked_at(&all, &compiled.assemblies, &together) + &gears + &steps(&together);
         for (piece, [x, y, z]) in &reach {
             let to = |r: &[f64; 2]| format!("{} to {}", r[0], r[1]);

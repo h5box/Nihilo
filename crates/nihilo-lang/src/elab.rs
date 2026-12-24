@@ -291,6 +291,21 @@ impl<'p> Elab<'p> {
         }
     }
 
+    /// What a machine has beside its devices: packages with solids and solids of its own.
+    pub fn bodies(&mut self, file: &str, packages: &[(String, Span)], own: Vec<Syntax>) {
+        self.files.insert(file.into(), FileScope { package: String::new(), uses: packages.iter().map(|p| p.0.clone()).collect() });
+        for (path, at) in packages {
+            self.load_package(path, Some(at));
+        }
+        for n in own {
+            match n.head.text.as_str() {
+                "solid" => self.solids.push(n),
+                "gear" => self.gears.push(n),
+                _ => self.assemblies.push(n),
+            }
+        }
+    }
+
     fn use_statement(&mut self, n: &Syntax) {
         let paths = n.package_paths(|a| self.diags.push(wrong(a, "a package path such as sensor/sht40")));
         for (p, s) in paths {

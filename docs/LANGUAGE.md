@@ -693,6 +693,23 @@ there up along z. With a `material` they are full: `aluminium`, `steel`, `PLA`, 
 taken from a drawing is said without shapes, `mass 640g; centre 0mm 0mm 90mm; inertia 1.2e-3kgm2
 1.2e-3kgm2 2e-4kgm2`: about the centre, xx yy zz and, if they are not 0, xy xz yz.
 
+**What links are made of.** `solid`, `gear` and `assembly` may stand beside the `machine`, and `use link/arm-mj5208` brings those of a
+package. `body Base` in a link says that this solid or assembly is the link, in its axes; `body Arm` in the machine names the assembly of
+the whole, in the order in which somebody builds it, with all joints at 0:
+
+```
+use link/arm-mj5208
+
+machine Arm {
+    body Arm
+    link base { body Base; mass 1760g; centre 0mm -0.1mm 76.6mm; inertia 3.18e-3kgm2 3.19e-3kgm2 2.59e-3kgm2 }
+}
+```
+
+`nihilo solids` then writes, beside a STEP and an STL file for each solid, `machine.step` with all of them where the joints put them, and
+`machine.md`: what to make, what to buy, the boards, the cables with their lengths, and the steps. It tells the mass, centre and inertia
+of every assembly as a link wants them, and `check` compares (J018, J019). `fab` puts these files into `mechanics/`.
+
 **Joints** make a tree of the links. The one that no joint goes `to` stands still, with
 its z pointing up. `at` and `turn` say
 where the child lies in the parent while the joint is at 0. A joint is `hinge`, `slide` or `fixed`; an
