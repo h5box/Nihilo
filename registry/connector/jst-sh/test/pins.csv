@@ -1,0 +1,9 @@
+# JST SH CONNECTOR. The sheet numbers the contacts and names none; that pin 1 lies where the package has
+# it was read twice, the rest of this table was not.
+part,pad,name,kind
+Sh4,1,P1,passive
+Sh4,2,P2,passive
+Sh4,3,P3,passive
+Sh4,4,P4,passive
+Sh4,M1,TAB1,no-connect
+Sh4,M2,TAB2,no-connect

@@ -1,0 +1,74 @@
+// The firmware counts its starts in the memory, writes a text across the ends of pages and reads
+// it back. The count outlasts the supply.
+use passive
+use mcu/ch32v003
+use memory/i2c-memory
+use world/bench-supply
+use world/terminal
+
+device I2cMemoryTest {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    store: M24c64
+    store.VCC -- V3V3
+    store.VSS -- GND
+    store.E0 -- GND
+    store.E1 -- GND
+    store.E2 -- GND
+    net LOCK
+    store.WC -- LOCK
+    mcu.out(lock) -- LOCK
+    mcu.i2c(bus) -- store.i2c
+
+    // These rest here, all three have the same address. test/bench asks them.
+    small: M24c02
+    small.VCC -- V3V3
+    small.VSS -- GND
+    small.E0 -- GND
+    small.E1 -- GND
+    small.E2 -- GND
+    small.WC -- V3V3
+    small.SDA -- rsd: Res(10k) -- V3V3
+    small.SCL -- rsc: Res(10k) -- V3V3
+    large: At24c256c
+    large.VCC -- V3V3
+    large.GND -- GND
+    large.A0 -- GND
+    large.A1 -- GND
+    large.A2 -- GND
+    large.WP -- V3V3
+    large.SDA -- rld: Res(10k) -- V3V3
+    large.SCL -- rlc: Res(10k) -- V3V3
+    quick: Fm24cl64b
+    quick.VDD -- V3V3
+    quick.VSS -- GND
+    quick.A0 -- GND
+    quick.A1 -- GND
+    quick.A2 -- GND
+    quick.WP -- V3V3
+    quick.SDA -- rqd: Res(10k) -- V3V3
+    quick.SCL -- rqc: Res(10k) -- V3V3
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario keeps for 400ms {
+    at 0s set supply.volts 3.3V
+    expect term "start 1 text ok locked ok" by 100ms
+    at 149ms set term.connected 0
+    at 150ms set supply.volts 0V
+    at 250ms set supply.volts 3.3V
+    at 251ms set term.connected 1
+    expect term never "start 2" to 250ms
+    expect term "start 2 text ok locked ok" by 350ms
+}

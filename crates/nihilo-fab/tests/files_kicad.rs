@@ -42,7 +42,7 @@ fn compare(d: &Design, l: &Layout) -> Option<Value> {
 
 #[test]
 fn plotted_by_kicad() {
-    for (d, l) in [sentinel_board(), lantern_board()] {
+    for (d, l) in [sentinel_board(), lantern_board(), cooled_board()] {
         let Some(seen) = compare(d, l) else {
             eprintln!("KiCad or gerbonara is not installed: nothing compared");
             return;

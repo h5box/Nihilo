@@ -93,7 +93,7 @@ pub fn at_any_moment(action: &TestAction, good: Spread, nominal: &[f64], resolut
 /// A meter sees more of a board without power than its models tell.
 pub fn asleep(d: &Design, action: &TestAction, good: Spread) -> Spread {
     let TestAction::MeasureOhms { from, .. } = action else { return good };
-    let supply = |(r, pin): &(PinRef, &PinDef)| matches!(pin.kind, PinKind::PowerIn | PinKind::PowerOut) && !d.def(r.part).is_virtual();
+    let supply = |(r, pin): &(PinRef, &PinDef)| matches!(pin.kind, PinKind::PowerIn | PinKind::PowerOut) && d.def(r.part).on_board();
     let chips = d.pins_on(*from).filter(supply).count() as f64;
     let low = 1.0 / (1.0 / good.low.max(1e-3) + chips / station::ASLEEP);
     Spread { low, high: if good.high >= station::LEAKY { OPEN_OHMS } else { good.high }, ..good }

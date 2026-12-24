@@ -225,7 +225,7 @@ impl Placement {
         match (pad.kind, self.face) {
             (PadKind::Smd, Face::Top) => &[Face::Top],
             (PadKind::Smd, Face::Bottom) => &[Face::Bottom],
-            (PadKind::Tht, _) => &Face::ALL,
+            (PadKind::Tht | PadKind::Via, _) => &Face::ALL,
             (PadKind::Npth, _) => &[],
         }
     }
@@ -235,7 +235,7 @@ impl Placement {
     pub fn has_copper(&self, pad: &Pad, board: &BoardSpec, copper: Copper) -> bool {
         match pad.kind {
             PadKind::Smd => board.copper(self.face) == copper,
-            PadKind::Tht => copper.0 < board.layers,
+            PadKind::Tht | PadKind::Via => copper.0 < board.layers,
             PadKind::Npth => false,
         }
     }

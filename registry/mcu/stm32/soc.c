@@ -116,8 +116,9 @@ static const block_kind absent;
 #else
 #define SIGNAL_ROWS                                                                                                    \
     SIGNAL_ROW(COMP1, absent, 0)                                                                                       \
-    SIGNAL_ROW(COMP2, absent, 1) SIGNAL_ROW(COMP3, absent, 2) SIGNAL_ROW(COMP4, absent, 3) SIGNAL_ROW(I2S, absent, 0)  \
-        SIGNAL_ROW(I2S2, absent, 0) SIGNAL_ROW(I2S3, absent, 0)
+    SIGNAL_ROW(COMP2, absent, 1)                                                                                       \
+    SIGNAL_ROW(COMP3, absent, 2)                                                                                       \
+    SIGNAL_ROW(COMP4, absent, 3) SIGNAL_ROW(I2S, absent, 0) SIGNAL_ROW(I2S2, absent, 0) SIGNAL_ROW(I2S3, absent, 0)
 #endif
 static const block blocks[BLOCKS] = {MOTOR_BLOCKS(ROW) COMMS_BLOCKS(ROW) SIGNAL_ROW(SYS, absent, 0) SIGNAL_ROWS
 #ifdef CHIP_IS_BIG
@@ -223,8 +224,11 @@ static uint32_t bus_read(nh_part *p, void *state, uint32_t addr, int bytes) {
     if (at <= (uint32_t)(FLASH_BYTES - bytes)) {
         if (c->flash.busy > c->now && c->dma.moves) /* the core has waited, see nh_flash_waits() */
             refuse(p, "reading the flash by DMA while it is written");
-        const nh_firmware *f = nh_firmware_of(p);
-        return f ? assemble(f->flash + at, bytes) : lanes(bytes);
+        if (!nh_firmware_of(p))
+            return lanes(bytes);
+        uint8_t there[4];
+        nh_flash_load(p, FLASH_BASE + at, there, (uint32_t)bytes);
+        return assemble(there, bytes);
     }
     if (addr >> 16 == 0x1fff)
         return factory_read(p, c, addr, bytes);

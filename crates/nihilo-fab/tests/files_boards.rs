@@ -92,13 +92,14 @@ fn assert_pins(d: &Design, l: &Layout, seen: &Value) {
             let (what, function, pin, net, at) = match p.origin {
                 Origin::Track(i) => ("Line", json!(["Conductor"]), json!(["-"]), net, l.tracks[i].to),
                 Origin::Via(i) => ("Flash", json!(["ViaPad"]), json!(["-"]), net, (l.vias[i].x_mm, l.vias[i].y_mm)),
-                Origin::Screw(_) => unreachable!("screws have no copper"),
+                Origin::Screw(_) | Origin::Window(..) => unreachable!("neither screws nor paste are copper"),
                 Origin::Pad(part, i) => {
                     let pad = &d.footprint(part).pads[i];
                     let pin = d.pad_pin(part, pad).map(|r| d.def(part).pins[r.pin].name.clone());
                     let function = match pad.kind {
                         _ if d.def(part).class == PartClass::TestPoint => json!(["TestPad"]),
                         PadKind::Smd => json!(["SMDPad", "CuDef"]),
+                        PadKind::Via => json!(["HeatsinkPad"]),
                         _ => json!(["ComponentPad"]),
                     };
                     let net = net.or_else(|| Some(if pin.is_some() { "N/C" } else { "" }.into()));
@@ -142,7 +143,7 @@ fn assert_holes(d: &Design, l: &Layout, seen: &Value) {
             let Some((w, h)) = pad.drill else { continue };
             let (x, y) = ((w - h).max(0.0) / 2.0, (h - w).max(0.0) / 2.0);
             let (a, b) = (p.apply((pad.x - x, pad.y - y)), p.apply((pad.x + x, pad.y + y)));
-            want.push((pad.kind == PadKind::Tht, [a.0, a.1, b.0, b.1, w.min(h)]));
+            want.push((pad.kind != PadKind::Npth, [a.0, a.1, b.0, b.1, w.min(h)]));
         }
     }
     want.extend(l.vias.iter().map(|v| (true, [v.x_mm, v.y_mm, v.x_mm, v.y_mm, v.drill_mm])));
@@ -184,6 +185,12 @@ fn a_real_board() {
 fn turned_parts_on_both_sides() {
     let (d, l) = lantern_board();
     assert_board("lantern", d, l, STEP_MM);
+}
+
+#[test]
+fn pads_below_the_case() {
+    let (d, l) = cooled_board();
+    assert_board("cooled", d, l, STEP_MM);
 }
 
 /// Ground inside, and every hole goes through it.

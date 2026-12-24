@@ -1,0 +1,218 @@
+// Eight transceivers on one bus: each hears what another one sends, unless its mode forbids it.
+use passive
+use comms/can
+use world/bench-supply
+use world/can-node
+
+device CanTest {
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    net CANH
+    net CANL
+    net QUIET
+    CANH -- end1: Res(120) -- CANL
+    CANH -- end2: Res(120) -- CANL
+
+    a: Tja1051t3
+    a.VCC -- V5
+    a.GND -- GND
+    a.VIO -- V3V3
+    a.S -- QUIET
+    a.CANH -- CANH
+    a.CANL -- CANL
+    net TXA
+    net RXA
+    a.TXD -- TXA
+    a.RXD -- RXA
+
+    b: Tja1042t3
+    b.VCC -- V5
+    b.GND -- GND
+    b.VIO -- V3V3
+    b.STB -- QUIET
+    b.CANH -- CANH
+    b.CANL -- CANL
+    net TXB
+    net RXB
+    b.TXD -- TXB
+    b.RXD -- RXB
+
+    c: Tcan1042v
+    c.VCC -- V5
+    c.GND -- GND
+    c.VIO -- V3V3
+    c.STB -- QUIET
+    c.CANH -- CANH
+    c.CANL -- CANL
+    net TXC
+    net RXC
+    c.TXD -- TXC
+    c.RXD -- RXC
+
+    d: Tcan1044v
+    d.VCC -- V5
+    d.GND -- GND
+    d.VIO -- V3V3
+    d.STB -- QUIET
+    d.CANH -- CANH
+    d.CANL -- CANL
+    net TXD
+    net RXD
+    d.TXD -- TXD
+    d.RXD -- RXD
+
+    e: Tja1050
+    e.VCC -- V5
+    e.GND -- GND
+    e.S -- QUIET
+    e.CANH -- CANH
+    e.CANL -- CANL
+    net TXE
+    net RXE
+    e.TXD -- TXE
+    e.RXD -- RXE
+
+    f: Tcan3414
+    f.VCC -- V3V3
+    f.GND -- GND
+    f.SHDN -- GND
+    f.STB -- QUIET
+    f.CANH -- CANH
+    f.CANL -- CANL
+    net TXF
+    net RXF
+    f.TXD -- TXF
+    f.RXD -- RXF
+
+    g: Tcan332
+    g.VCC -- V3V3
+    g.GND -- GND
+    g.CANH -- CANH
+    g.CANL -- CANL
+    net TXG
+    net RXG
+    g.TXD -- TXG
+    g.RXD -- RXG
+
+    h: Sn65hvd230
+    h.VCC -- V3V3
+    h.GND -- GND
+    h.RS -- GND
+    h.CANH -- CANH
+    h.CANL -- CANL
+    net TXH
+    net RXH
+    h.D -- TXH
+    h.R -- RXH
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s3: BenchSupply
+        s3.P -- V3V3
+        s3.N -- GND
+        quiet: BenchSupply
+        quiet.P -- QUIET
+        quiet.N -- GND
+        na: CanController(1MHz, stamp: 1)
+        na.GND -- GND
+        na.TX -- TXA
+        na.RX -- RXA
+        nb: CanController(1MHz, stamp: 1)
+        nb.GND -- GND
+        nb.TX -- TXB
+        nb.RX -- RXB
+        nc: CanController(1MHz, stamp: 1)
+        nc.GND -- GND
+        nc.TX -- TXC
+        nc.RX -- RXC
+        nd: CanController(1MHz, stamp: 1)
+        nd.GND -- GND
+        nd.TX -- TXD
+        nd.RX -- RXD
+        ne: CanController(1MHz, stamp: 1, volts: 5V)
+        ne.GND -- GND
+        ne.TX -- TXE
+        ne.RX -- RXE
+        nf: CanController(1MHz, stamp: 1)
+        nf.GND -- GND
+        nf.TX -- TXF
+        nf.RX -- RXF
+        ng: CanController(1MHz, stamp: 1)
+        ng.GND -- GND
+        ng.TX -- TXG
+        ng.RX -- RXG
+        nh: CanController(1MHz, stamp: 1)
+        nh.GND -- GND
+        nh.TX -- TXH
+        nh.RX -- RXH
+    }
+}
+
+scenario everybody-hears for 12ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set quiet.volts 0V }
+    at 1ms send na "101#41\n"
+    at 2ms send nb "102#42\n"
+    at 3ms send nc "103#43\n"
+    at 4ms send nd "104#44\n"
+    at 5ms send ne "105#45\n"
+    at 6ms send nf "106#46\n"
+    at 7ms send ng "107#47\n"
+    at 8ms send nh "108#48\n"
+    expect nb "101#41 @" by 2ms
+    expect nc "101#41 @" by 2ms
+    expect nd "101#41 @" by 2ms
+    expect ne "101#41 @" by 2ms
+    expect nf "101#41 @" by 2ms
+    expect ng "101#41 @" by 2ms
+    expect nh "101#41 @" by 2ms
+    expect nc "102#42 @" by 3ms
+    expect nd "103#43 @" by 4ms
+    expect ne "104#44 @" by 5ms
+    expect nf "105#45 @" by 6ms
+    expect ng "106#46 @" by 7ms
+    expect nh "107#47 @" by 8ms
+    expect na "108#48 @" by 9ms
+    expect na never "error"
+    expect na never "alone"
+    expect nb never "error"
+    expect nb never "alone"
+    expect nc never "error"
+    expect nc never "alone"
+    expect nd never "error"
+    expect nd never "alone"
+    expect ne never "error"
+    expect ne never "alone"
+    expect nf never "error"
+    expect nf never "alone"
+    expect ng never "error"
+    expect ng never "alone"
+    expect nh never "error"
+    expect nh never "alone"
+}
+
+// Silent: hears, says nothing. Standby: neither.
+scenario modes for 10ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set quiet.volts 3.3V }
+    at 1ms send ng "107#01\n"
+    at 2ms send na "101#02\n"
+    at 3ms send nb "102#03\n"
+    at 5ms set quiet.volts 0V
+    at 6ms send nb "102#04\n"
+    expect na "107#01" by 2ms
+    expect ne "107#01" by 2ms
+    expect nh "107#01" by 2ms
+    expect nb never "107#01"
+    expect nc never "107#01"
+    expect nd never "107#01"
+    expect nf never "107#01"
+    expect na "error" by 3ms             // it does not read back what it says
+    expect nb "error" by 4ms
+    expect ng never "101#02"
+    expect ng never "102#03"
+    expect na "102#04" by 7ms
+    expect ne "102#04" by 7ms
+    expect nf "102#04" by 7ms
+}

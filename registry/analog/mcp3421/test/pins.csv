@@ -1,0 +1,9 @@
+# VINP and VINN are VIN+ and VIN- in the datasheet.
+part,pad,name,kind
+# Mcp3421: Microchip MCP3421, DS22003B (Rev. B, 2006), page 6, Table 3-1, SOT-23-6; SDA is an open-drain N-channel driver
+Mcp3421,1,VINP,analog
+Mcp3421,2,VSS,ground
+Mcp3421,3,SCL,input
+Mcp3421,4,SDA,open-drain
+Mcp3421,5,VDD,power-in
+Mcp3421,6,VINN,analog

@@ -1,0 +1,57 @@
+package "1.0.0"
+brief "JST EH: low headers for cables, 2.5 mm, 3 A on each contact"
+// JST's sheet "EH CONNECTOR", pages 1, 2 and 4, seen from the side of the header: pin 1 is on the
+// left while the side with the locks is below.
+// The plug goes in one way only. A plug of the XH series has the same 2.5 mm between its contacts
+// and does not fit. Which contact carries what is up to the device.
+// The holes are 1.0 mm instead of 0.9 mm, for the reason given at `connector/jst-xh`.
+
+part Eh3 {
+    class connector
+    brief "JST EH header, 3 pins, 2.5 mm, upright, 3 A; takes the housing EHR-3 with contacts SEH-001T-P0.6"
+    pin 1 P1 passive max 3A
+    pin 2 P2 passive max 3A
+    pin 3 P3 passive max 3A
+    rating { amps 3A; volts 250V; ambient -25C..85C }
+    source {
+        maker "JST"; mpn "B3B-EH-A(LF)(SN)"; lcsc "C160259"
+        cpl 0deg
+        price 0.0515USD from 10; price 0.0413USD from 100; price 0.0362USD from 300
+        price 0.0323USD from 1000; price 0.0293USD from 5000; price 0.0277USD from 10000
+        as-of "2026-12-24"; datasheet "https://www.jst-mfg.com/product/pdf/eng/eEH.pdf"
+    }
+    footprint "JST-EH-B3B" {
+        pad 1 tht rect 1.7mm x 1.95mm at -2.5mm 0mm drill 1mm
+        pad 2 tht oval 1.7mm x 1.95mm at 0mm 0mm drill 1mm
+        pad 3 tht oval 1.7mm x 1.95mm at 2.5mm 0mm drill 1mm
+        pin1 -5.5mm 0mm
+    }
+    body 10mm x 3.8mm x 6mm at 0mm -0.3mm 0mm leads 3.2mm color "#e8e4d4"
+    opening window 11mm x 5mm at 0mm -0.3mm 6mm
+}
+
+part Eh4 {
+    class connector
+    brief "JST EH header, 4 pins, 2.5 mm, upright, 3 A; takes the housing EHR-4 with contacts SEH-001T-P0.6"
+    pin 1 P1 passive max 3A
+    pin 2 P2 passive max 3A
+    pin 3 P3 passive max 3A
+    pin 4 P4 passive max 3A
+    rating { amps 3A; volts 250V; ambient -25C..85C }
+    source {
+        maker "JST"; mpn "B4B-EH-A(LF)(SN)"; lcsc "C160258"
+        cpl 0deg
+        price 0.0598USD from 10; price 0.0488USD from 100; price 0.0433USD from 300
+        price 0.0392USD from 1000; price 0.0359USD from 5000; price 0.0342USD from 10000
+        as-of "2026-12-24"; datasheet "https://www.jst-mfg.com/product/pdf/eng/eEH.pdf"
+    }
+    footprint "JST-EH-B4B" {
+        pad 1 tht rect 1.7mm x 1.95mm at -3.75mm 0mm drill 1mm
+        pad 2 tht oval 1.7mm x 1.95mm at -1.25mm 0mm drill 1mm
+        pad 3 tht oval 1.7mm x 1.95mm at 1.25mm 0mm drill 1mm
+        pad 4 tht oval 1.7mm x 1.95mm at 3.75mm 0mm drill 1mm
+        pin1 -6.75mm 0mm
+    }
+    body 12.5mm x 3.8mm x 6mm at 0mm -0.3mm 0mm leads 3.2mm color "#e8e4d4"
+    opening window 13.5mm x 5mm at 0mm -0.3mm 6mm
+}

@@ -1,0 +1,63 @@
+// One timer makes a pulse, the other oscillates; the formulas are those of the datasheet, 6.3.1 and 6.3.2.
+use passive
+use analog/timer
+use logic/gate
+use world/bench-supply
+
+device TimerTest {
+    net V5 5V
+    net GND ground
+    net PULSE
+    net WAVE
+    net START
+
+    // 1.1 * 100 kohm * 100 nF = 11 ms after START falls.
+    one: Ne555
+    one.VCC -- V5
+    one.GND -- GND
+    one.RESET -- V5
+    one.CONT -- c1: Cap(10nF) -- GND
+    one.TRIG -- START
+    V5 -- ra: Res(100k) -- one.DISCH
+    one.THRES -- one.DISCH
+    one.THRES -- ca: Cap(100nF) -- GND
+    one.OUT -- PULSE -- r1: Res(1k) -- GND
+
+    // Ra 10 kohm, Rb 10 kohm, C 10 nF: 1.44 / (30 kohm * 10 nF) = 4.8 kHz.
+    two: Ne555
+    two.VCC -- V5
+    two.GND -- GND
+    two.RESET -- V5
+    two.CONT -- c2: Cap(10nF) -- GND
+    V5 -- rb: Res(10k) -- two.DISCH -- rc: Res(10k) -- two.TRIG
+    two.THRES -- two.TRIG
+    two.THRES -- cb: Cap(10nF) -- GND
+    two.OUT -- WAVE
+
+    i1: Inverter
+    i1.VCC -- V5
+    i1.GND -- GND
+    i1.A -- WAVE
+    i1.Y -- t1: TestPoint
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+        start: BenchSupply
+        start.P -- START
+        start.N -- GND
+    }
+}
+
+scenario times for 60ms {
+    at 0s { set supply.volts 5V; set start.volts 5V }
+    expect volts PULSE 0V..0.1V from 1ms to 20ms
+    at 20ms set start.volts 0V
+    at 20.5ms set start.volts 5V
+    // 5 V less 1.35 V at 4 mA.
+    expect volts PULSE 3.5V..3.8V from 20.1ms to 30.5ms
+    expect volts PULSE 0V..0.1V from 31.6ms to 60ms
+    // 40 ms * 4.8 kHz = 192.
+    expect pulses WAVE 188..196 from 10ms to 50ms
+}

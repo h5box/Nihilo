@@ -92,6 +92,12 @@ fn part(s: &mut String, p: &PartInfo) {
         let what = if d.is_virtual() { "one of" } else { "on stock" };
         let _ = writeln!(s, "  {what}: {}", p.values.join(" "));
     }
+    if !p.products.is_empty() {
+        let _ = writeln!(s, "  a family; what follows is told of the first of these:");
+        p.products.iter().for_each(|x| {
+            let _ = writeln!(s, "    {x}");
+        });
+    }
     let name = d.pins.iter().map(|x| x.name.len()).max().unwrap_or(0);
     for x in &d.pins {
         let _ = writeln!(s, "  pin {:4} {:name$}  {}", x.pads.join(","), x.name, pin(x));
@@ -136,8 +142,14 @@ fn part(s: &mut String, p: &PartInfo) {
         let ask = x.ask.as_ref().map(|a| format!(" ask \"{}\" \"{}\" within {}", a.what, a.what_zh, within(a.within))).unwrap_or_default();
         let _ = writeln!(s, "  stimulus {} {}{range}{bench} \"{}\"{ask}", x.name, x.default, x.brief);
     }
-    if !d.is_virtual() {
+    if d.on_board() {
         room(s, d);
+    } else if d.off_board {
+        let (x, y, z) = d.body.size_mm;
+        let _ = writeln!(s, "  not on the board: wired to it by a connector, body {x} x {y} x {z} mm");
+    }
+    if let Some(g) = d.mass_g {
+        let _ = writeln!(s, "  weighs {g} g");
     }
     let r = &d.ratings;
     let limits = [(r.volts, Unit::Volt), (r.amps, Unit::Ampere), (r.watts, Unit::Watt)];
@@ -166,6 +178,7 @@ fn part(s: &mut String, p: &PartInfo) {
 fn product(s: &Sourcing) -> String {
     let price = |n| s.unit_price(n).map_or("?".into(), |v| format!("{v:.3}"));
     let lcsc = s.lcsc.as_deref().map(|l| format!(", LCSC {l}")).unwrap_or_default();
+    let lcsc = lcsc + &s.supplier.as_deref().map(|l| format!(", from {l}")).unwrap_or_default();
     let least = match s.buy(1) {
         1 => String::new(),
         n => format!(", at least {n}"),

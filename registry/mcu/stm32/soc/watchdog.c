@@ -106,7 +106,7 @@ static void iwdg_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value,
         if (value == KEY_FEED) {
             iwdg_feed(p, c);
         } else if (value == KEY_START && !w->on) {
-            w->on = true;
+            w->on = c->core.cpu.watched = true;
             oscillator_switch(p, c, O_LSI, true); /* RM 7.2.13: and nobody can switch it off again */
             iwdg_counts(c, w->count);
         }
@@ -228,6 +228,7 @@ static void wwdg_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value,
         if ((w->on && wwdg_count(c) > (w->cfr & 0x7f)) || ((w->on || (value & WDGA)) && !(value & LAST_COUNT)))
             ask_reset(p, c, RESET_WWDG);
         w->on |= !!(value & WDGA);
+        c->core.cpu.watched |= w->on;
         wwdg_counts(c, value & 0x7f);
     } else if ((reg & ~3u) == WWDG_CFR) {
         uint32_t count = wwdg_count(c), ewi = w->cfr & WWDG_EWI; /* which only a reset clears */

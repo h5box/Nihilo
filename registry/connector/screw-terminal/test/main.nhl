@@ -1,0 +1,57 @@
+// Terminals at their rated current.
+use connector/screw-terminal
+use world/bench-supply
+
+device Test {
+    net GND ground
+    net V1 24V
+    j1: Screw2
+    V1 -- j1.P1
+    j1.P2 -- GND
+    net V2 24V
+    j2: Pluggable2
+    V2 -- j2.P1
+    j2.P2 -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        l1: Drain16
+        l1.P -- V1
+        l1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- GND
+        l2: Drain7
+        l2.P -- V2
+        l2.N -- GND
+    }
+    board {
+        size 90mm x 70mm
+        screws "M2.5" inset 3.5mm
+        place j1 edge bottom
+    }
+    enclosure { above 2mm }
+}
+
+part Drain7 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 7 }
+}
+
+part Drain16 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 16 }
+}
+
+// The rated current on each pair of contacts; the supply has 0.05 ohm and may be 10 % off.
+scenario loaded for 50ms {
+    at 0s set s1.volts 24V
+    at 0s set s2.volts 24V
+    expect volts V1 20.7V..26.4V from 10ms
+    expect volts V2 21.2V..26.4V from 10ms
+}

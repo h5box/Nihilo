@@ -48,7 +48,7 @@ fn silent(f: &Facts, id: PartId, out: &mut Diags) {
 }
 
 fn unconnected(f: &Facts, out: &mut Diags) {
-    for (id, p) in f.d.real_parts() {
+    for (id, p) in f.d.delivered_parts() {
         let def = f.d.def(id);
         let connected = p.pins.iter().filter(|n| n.is_some()).count();
         if connected == 0 && def.class != PartClass::TestPoint {
@@ -253,7 +253,8 @@ fn unfed(f: &Facts, out: &mut Diags) {
             let def = f.d.def(r.part);
             !def.is_virtual() && def.class != PartClass::TestPoint && (net.kind == NetKind::Power || p.kind == PinKind::PowerIn)
         });
-        if used && !fed.contains(&id) {
+        // The negative supply of a chip may lie on ground.
+        if used && net.kind != NetKind::Ground && !fed.contains(&id) {
             out.push(
                 Diag::error("C006", format!("nothing feeds {}", net.name))
                     .at_opt(net.origin.as_ref())

@@ -209,6 +209,7 @@ fn head(f: &Firmware, about: About, isa: &dyn InstructionSet, soc: &str) -> Stri
     if !windows.is_empty() {
         define("NH_WINDOW_LIST", windows.join(", "));
     }
+    define("NH_PAGES", mcu.rewritable.div_ceil(PAGE).to_string());
     let cache = mcu.cache.map_or((0, 0, 0), |c| (c.bytes / c.line, c.line, c.ways));
     define("NH_CACHE_LINES", cache.0.to_string());
     if cache.0 > 0 {
@@ -240,6 +241,9 @@ fn decodes(mcu: &McuInfo) -> bool {
 fn mapped(f: &Firmware, mcu: &McuInfo) -> u32 {
     (f.image.len() as u32).max(1 << 12).next_power_of_two().min(mcu.flash_bytes)
 }
+
+/// `NH_PAGE_BYTES` of `rt/nh_cpu.h`.
+const PAGE: u32 = 1024;
 
 /// From here on, clang takes seconds for the erased flash behind an image if it is written in C.
 const LARGE: usize = 1 << 18;
@@ -323,7 +327,8 @@ fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk], table: &Tabl
     let cache = if mcu.cache.is_some() { "sizeof(nh_lines)" } else { "0" };
     let _ = writeln!(
         out,
-        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}}};"
+        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}, {}u, NH_PAGES}};",
+        f.image.len()
     );
     out
 }

@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "Surge clamps for supplies of machines, for one direction and for both"
+
+part Smbj14a {
+    class diode
+    brief "SMBJ14A, unidirectional TVS, 14 V stand-off, 600 W 10/1000 us"
+    pin 2 A passive
+    pin 1 K passive
+    // Written from the protected line to ground: `V12 -- tvs: Smbj14a -- GND`.
+    through K A
+    // Reverse: the highest breakdown of the table, 17.2 V, and the slope that meets the guaranteed 23.2 V at
+    // 25.86 A. Forward: 3.5 V at 25 A at most. The document has no capacitance: 1 nF is an estimate.
+    model { diode d A K is 1.74e-11A n 1.36 rs 0.1ohm cj 1nF bv 17.2V rbv 0.232ohm }
+    rating { peak-amps 25.86A; watts 1.25W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "R+O"; mpn "SMBJ14A"; lcsc "C49066945"
+        cpl 0deg; look-for "the band, which is the cathode, at the end with the dot"
+        price 0.0532USD from 10; price 0.0426USD from 100; price 0.0374USD from 300
+        price 0.0322USD from 3000; price 0.0291USD from 6000; price 0.0275USD from 9000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/724029a3e67217fc86f8ea36634255b7.pdf"
+    }
+    // The pads of both makers: 2.16 mm x 2.26 mm at least, 2.74 mm apart at most.
+    footprint "SMB" {
+        pad 1 rect 2.2mm x 2.3mm at -2.46mm 0mm
+        pad 2 rect 2.2mm x 2.3mm at 2.46mm 0mm
+        pin1 -4mm 0mm
+    }
+    body 4.55mm x 3.62mm x 2.4mm color "#202020"
+}
+
+// For a line that may come the wrong way round, or with the supply of another machine.
+part Smbj24ca {
+    class diode
+    brief "SMBJ24CA, bidirectional TVS, 24 V stand-off, 600 W 10/1000 us"
+    pin 1 A passive
+    pin 2 K passive
+    through A K
+    // As above, one behind the other: 29.5 V and 38.9 V at 15.5 A are both ways the most.
+    model {
+        diode up MIDDLE A is 1.74e-11A n 1.36 rs 0.01ohm cj 1nF bv 28.8V rbv 0.58ohm
+        diode down MIDDLE K is 1.74e-11A n 1.36 rs 0.01ohm cj 1nF bv 28.8V rbv 0.58ohm
+    }
+    rating { peak-amps 15.5A; watts 1.25W; theta-ja 100C/W; junction -65C..150C; ambient -65C..150C }
+    source {
+        maker "Littelfuse"; mpn "SMBJ24CA"; lcsc "C83268"
+        cpl 0deg
+        price 0.2743USD from 5; price 0.2158USD from 50; price 0.1907USD from 150
+        price 0.1594USD from 500; price 0.1454USD from 3000; price 0.1371USD from 6000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4ab84a227fae39f9eac85241b8264ead.pdf"
+    }
+    footprint "SMB" {
+        pad 1 rect 2.2mm x 2.3mm at -2.46mm 0mm
+        pad 2 rect 2.2mm x 2.3mm at 2.46mm 0mm
+    }
+    body 4.55mm x 3.62mm x 2.4mm color "#202020"
+}

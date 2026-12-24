@@ -1,0 +1,18 @@
+# MCP4725 DS22039D, table 3-1; MCP4728 DS22187E, table 3-1
+part,pad,name,kind
+Mcp4725,1,VOUT,analog
+Mcp4725,2,VSS,ground
+Mcp4725,3,VDD,power-in
+Mcp4725,4,SDA,open-drain
+Mcp4725,5,SCL,input
+Mcp4725,6,A0,input
+Mcp4728,1,VDD,power-in
+Mcp4728,2,SCL,input
+Mcp4728,3,SDA,open-drain
+Mcp4728,4,LDAC,input
+Mcp4728,5,RDY,open-drain
+Mcp4728,6,VOUTA,analog
+Mcp4728,7,VOUTB,analog
+Mcp4728,8,VOUTC,analog
+Mcp4728,9,VOUTD,analog
+Mcp4728,10,VSS,ground

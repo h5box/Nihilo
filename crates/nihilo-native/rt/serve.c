@@ -20,7 +20,7 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-#define PROTOCOL 3
+#define PROTOCOL 4
 
 enum {
     START,
@@ -267,6 +267,9 @@ static void put_stats(nh_device *d) {
     nh_circuit_stats(nh_circuit_at(d), d->now, n, p, q, &s);
     put(&s, sizeof s);
     put(q, parts * sizeof *q);
+    for (int i = 0; i < nh_board.pins; i++) {
+        put_u32((nh_has_held(d, i) ? 1 : 0) | (nh_has_raised(d, i) ? 2 : 0));
+    }
     put(p, pins * sizeof *p);
     put(n, nets * sizeof *n);
     free(n);
@@ -287,6 +290,7 @@ static void put_cores(nh_device *d) {
         put_u64(nh_core_busy(d, core));
         put_u64(k->instructions);
         put_u32(k->sp_min);
+        put_u32(k->watched);
         put_u32(nh_programs[core].bytes);
         put_u32(f->flash_size);
         put_u32(f->ram_base);

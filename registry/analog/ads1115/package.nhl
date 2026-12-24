@@ -1,0 +1,51 @@
+package "1.0.0"
+brief "Converter ADS1115: four inputs, 16 bits, I2C"
+use passive
+use model/regmap
+
+// Pads: TI's drawing DGS0010A, "example board layout".
+
+part Ads1115 {
+    class sensor
+    brief "TI ADS1115, 16 bits, 8 to 860 conversions per second, 2 V to 5.5 V, VSSOP-10"
+    cell in { supply VDD; over-supply 0.3V; absolute -0.3V..; clamp-max 10mA }
+    cell bus { supply VDD; vih 0.7; vil 0.3; absolute -0.3V..5.5V; leakage 10uA }
+    // Tied to ground: with another level it has another address than the one below.
+    pin 1 ADDR input cell bus required
+    pin 2 ALERT open-drain cell bus drive 133ohm max 3mA
+    pin 3 GND ground
+    pin 4 AIN0 analog cell in
+    pin 5 AIN1 analog cell in
+    pin 6 AIN2 analog cell in
+    pin 7 AIN3 analog cell in
+    pin 8 VDD power-in operating 2V..5.5V absolute -0.3V..7V
+    pin 9 SDA open-drain cell bus drive 133ohm max 3mA
+    pin 10 SCL input cell bus
+    port i2c I2C { sda SDA; scl SCL; address 0x48; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+    model {
+        resistor in0 AIN0 GND ohms 100Mohm
+        resistor in1 AIN1 GND ohms 100Mohm
+        resistor in2 AIN2 GND ohms 100Mohm
+        resistor in3 AIN3 GND ohms 100Mohm
+    }
+    rating { theta-ja 182.7C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    // What one piece differs from another in.
+    stimulus offset 0 -3..3 bench -3..3 "steps of 62.5 uV that every result is off by"
+    stimulus gain 0 -0.0015..0.0015 bench -0.0015..0.0015 "share that every result is off by"
+    stimulus tempo 0 -0.1..0.1 bench -0.1..0.1 "how much faster its clock is"
+    behavior "ads1115.c" { symbol ads1115; supply VDD on 1.8V off 1.5V }
+    driver "ads1115_drv.c" "ads1115_drv.h"
+    source {
+        maker "Texas Instruments"; mpn "ADS1115IDGSR"; lcsc "C37593"
+        cpl 270deg
+        price 1.1878USD; price 1.0416USD from 10; price 0.9052USD from 30
+        price 0.8034USD from 100; price 0.7607USD from 500; price 0.7393USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/ads1115.pdf"
+    }
+    footprint "VSSOP-10" {
+        dual 10 pitch 0.5mm span 4.4mm pad 1.45mm x 0.3mm
+        pin1 -2.7mm 1.6mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

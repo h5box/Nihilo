@@ -1,0 +1,191 @@
+// A controller at 5 V talks to a sensor that must not see more than 3.6 V, through TXS0102; and
+// levels go through the other translators in both directions.
+use passive
+use transistor/ao3400a
+use mcu/ch32v003
+use sensor/sht40
+use logic/translator
+use world/bench-supply
+use world/terminal
+
+device TranslatorTest {
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- V5
+    mcu.VSS -- GND
+    env: Sht40
+    env.VDD -- V3V3
+    env.VSS -- GND
+    iic: Txs0102
+    iic.VCCA -- V3V3
+    iic.VCCB -- V5
+    iic.GND -- GND
+    iic.OE -- V3V3
+    net SDA5
+    net SCL5
+    net SDA3
+    net SCL3
+    mcu.i2c(bus).sda -- SDA5 -- iic.B1
+    mcu.i2c(bus).scl -- SCL5 -- iic.B2
+    env.SDA -- SDA3 -- iic.A1
+    env.SCL -- SCL3 -- iic.A2
+
+    // What the bench sets on A comes out on B.
+    net A
+    net DIR
+    net B1T
+    net A8T
+    net B8T
+    net B245
+    one: Translator1T45
+    one.VCCA -- V3V3
+    one.VCCB -- V5
+    one.GND -- GND
+    one.DIR -- V3V3
+    one.A -- A
+    one.B -- B1T -- t1: TestPoint
+
+    // From 5 V down to 3.3 V, then released by DIR: the other end is pulled up.
+    eight: Translator8T245
+    eight.VCCA -- V3V3
+    eight.VCCB -- V5
+    eight.GND -- GND
+    eight.OE -- GND
+    eight.DIR -- DIR
+    eight.B1 -- B8T -- rb: Res(10k) -- one.B
+    eight.A1 -- A8T -- ra: Res(10k) -- V3V3
+    eight.A2 -- r2: Res(10k) -- GND
+    eight.A3 -- r3: Res(10k) -- GND
+    eight.A4 -- r4: Res(10k) -- GND
+    eight.A5 -- r5: Res(10k) -- GND
+    eight.A6 -- r6: Res(10k) -- GND
+    eight.A7 -- r7: Res(10k) -- GND
+    eight.A8 -- r8: Res(10k) -- GND
+    eight.B2 -- q2: Res(10k) -- GND
+    eight.B3 -- q3: Res(10k) -- GND
+    eight.B4 -- q4: Res(10k) -- GND
+    eight.B5 -- q5: Res(10k) -- GND
+    eight.B6 -- q6: Res(10k) -- GND
+    eight.B7 -- q7: Res(10k) -- GND
+    eight.B8 -- q8: Res(10k) -- GND
+
+    // Nobody tells it the direction: A1 is driven at 3.3 V, B2 at 5 V.
+    net WEAK5
+    net WEAK3
+    auto: Txb0104
+    auto.VCCA -- V3V3
+    auto.VCCB -- V5
+    auto.GND -- GND
+    auto.OE -- V3V3
+    auto.A1 -- A
+    auto.B1 -- WEAK5 -- p1: Res(100k) -- GND
+    auto.B2 -- B1T
+    auto.A2 -- WEAK3 -- p2: Res(100k) -- GND
+    auto.A3 -- GND
+    auto.A4 -- GND
+    auto.B3 -- p3: Res(100k) -- GND
+    auto.B4 -- p4: Res(100k) -- GND
+
+    // Eight open drains: the bench pulls one line low, the other ones stay high.
+    net OD3
+    net OD5
+    od: Txs0108e
+    od.VCCA -- V3V3
+    od.VCCB -- V5
+    od.GND -- GND
+    od.OE -- V3V3
+    od.A1 -- OD3 -- u1: TestPoint
+    od.B1 -- OD5
+    fet: Ao3400a
+    fet.G -- A
+    fet.S -- GND
+    fet.D -- OD5
+    od.A2 -- u2: TestPoint
+    od.B2 -- u3: TestPoint
+
+    // One supply: 5 V in, 5 V out.
+    bus: Transceiver245
+    bus.VCC -- V5
+    bus.GND -- GND
+    bus.OE -- GND
+    bus.DIR -- V5
+    bus.A0 -- B1T
+    bus.B0 -- B245 -- t2: TestPoint
+    bus.A1 -- GND
+    bus.A2 -- GND
+    bus.A3 -- GND
+    bus.A4 -- GND
+    bus.A5 -- GND
+    bus.A6 -- GND
+    bus.A7 -- GND
+
+    mcu.uart(serial).tx -- link: TestPoint
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s3: BenchSupply
+        s3.P -- V3V3
+        s3.N -- GND
+        a: BenchSupply
+        a.P -- A
+        a.N -- GND
+        dir: BenchSupply
+        dir.P -- DIR
+        dir.N -- GND
+        term: Terminal(115200baud, volts: 5V)
+        term.GND -- GND
+        term.RX -- link
+    }
+}
+
+scenario sensor-behind-open-drains for 150ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set a.volts 0V; set dir.volts 0V }
+    at 0s set env.noise 0
+    at 0s set env.temperature 25C
+    at 0s set env.humidity 45%
+    expect term "T=2500 H=4500" by 100ms
+    expect term never "ERR"
+    // The sensor sees its own supply and not the 5 V of the controller.
+    expect volts SDA3 ..3.6V
+    expect volts SCL3 ..3.6V
+}
+
+scenario levels for 8ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set a.volts 0V; set dir.volts 0V }
+    at 1ms set a.volts 3.3V
+    at 2ms set a.volts 0V
+    at 3ms set dir.volts 3.3V
+    at 4ms set a.volts 3.3V
+    expect volts B1T ..0.01V from 0.2ms to 1ms
+    expect volts B1T 4.95V.. from 1.1ms to 2ms
+    expect volts B245 ..0.01V from 0.2ms to 1ms
+    expect volts B245 4.95V.. from 1.1ms to 2ms
+    expect volts A8T ..0.02V from 0.2ms to 1ms
+    expect volts A8T 3.29V.. from 1.1ms to 2ms
+    expect volts A8T 3.27V.. from 3.1ms              // released: 10 k against 2 uA of leakage
+    expect volts B8T 4.9V.. from 3.1ms               // and that goes to B now
+    // 4 k against 100 k.
+    expect volts WEAK5 ..0.01V from 0.2ms to 1ms
+    expect volts WEAK5 4.7V..4.9V from 1.1ms to 2ms
+    expect volts WEAK3 ..0.01V from 0.2ms to 1ms
+    expect volts WEAK3 3.1V..3.25V from 1.1ms to 2ms
+    // The transistor is on while A is high.
+    expect volts OD3 3.25V.. from 0.2ms to 1ms
+    expect volts OD5 4.95V.. from 0.2ms to 1ms
+    expect volts OD3 ..0.4V from 1.1ms to 2ms
+    expect volts OD5 ..0.05V from 1.1ms to 2ms
+    expect volts OD3 3.25V.. from 2.1ms to 4ms
+}
+
+// Either supply may come first, and nothing is driven until both are there.
+scenario one-supply-later for 4ms {
+    at 0s { set s5.volts 0V; set s3.volts 3.3V; set a.volts 3.3V; set dir.volts 0V }
+    at 2ms set s5.volts 5V
+    expect volts B1T ..0.6V from 0.2ms to 2ms
+    expect volts B1T 4.9V.. from 2.5ms
+}

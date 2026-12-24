@@ -367,6 +367,20 @@ fn a_part_that_keeps_something() {
     assert_eq!(heard["x"], ["on 1 1", "on 2 1", "on 3 1"]);
 }
 
+/// A driver whose output stage is in the circuit does not hold the line at rest against its own message;
+/// another that is on does.
+#[test]
+fn a_driver_does_not_fight_itself() {
+    let line = "ta.A -- tb.A -- tc.A\nta.B -- tb.B -- tc.B\nta.A -- r1: Res(100ohm) -- ta.B\ntc.A -- r2: Res(100ohm) -- tc.B\n";
+    let story = "at 1ms send a \"A\"";
+    let heard = pair_of("PairStages", [true, false, false], line, story);
+    for n in ["a", "b", "c"] {
+        assert_eq!(of(&heard, n), ["heard 41"], "{n}");
+    }
+    let fight = pair_of("PairStages", [true, true, false], line, story);
+    assert_ne!(of(&fight, "c"), ["heard 41"], "{fight:?}");
+}
+
 fn spi(host: &str, part: &str, wires: &str, text: &str) -> BTreeMap<String, Vec<String>> {
     let parts = format!("h: SpiHost({host})\nh.GND -- GND\nt: SpiPart({part})\nt.GND -- GND\n");
     play("", &format!("{parts}{wires}"), &format!("at 1ms send h \"{text}\""))
@@ -414,7 +428,14 @@ fn pulses_are_a_message_or_edges() {
     let parts = "p: Pulser\np.GND -- GND\nf: Follower\nf.GND -- GND\n";
     let story = "at 1ms set p.duty 0.25\nat 1.51ms set p.duty 0.5\nat 1.8ms set p.hertz 0Hz";
     let told = play("", &format!("{parts}p.OUT -- r: Res(100ohm) -- f.IN"), &story.replace("0Hz", "0"));
-    assert_eq!(of(&told, "f"), ["20000.0 Hz 0.2500", "20000.0 Hz 0.5000", "0.0 Hz 0.0000"]);
+    assert_eq!(
+        told["f"],
+        [
+            "20000.0 Hz 0.2500 from 1000.000 at 1000.000 us",
+            "20000.0 Hz 0.5000 from 1550.000 at 1550.000 us",
+            "0.0 Hz 0.0000 from 1800.000 at 1800.000 us"
+        ]
+    );
     // Somebody listens who does not know messages.
     let wires = format!("{parts}w: Watcher\nw.GND -- GND\np.OUT -- f.IN -- w.IN");
     let seen = play("", &wires, &story.replace("0Hz", "0"));
@@ -426,6 +447,66 @@ fn pulses_are_a_message_or_edges() {
     }
     let high = |from: f64| w.iter().find(|t| **t > from).copied().unwrap();
     assert!((high(1525.0) - 1531.25).abs() < 0.01 && (high(1540.0) - 1562.5).abs() < 0.01, "{w:?}");
+}
+
+/// The opposite of pulses, for the lower switch: the pause lies in the middle.
+#[test]
+fn pulses_around_the_middle() {
+    let wires = "p: Pulser\np.GND -- GND\nf: Follower\nf.GND -- GND\np.OUT -- f.IN\n";
+    let story = "at 0ms set p.around 1\nat 1ms set p.duty 0.25\nat 1.21ms set p.around 0\nat 1.27ms set p.hertz 0";
+    let told = play("", wires, story);
+    let first = "20000.0 Hz 0.2500 around from 1000.000 at 1000.000 us";
+    assert_eq!(told["f"][0], first);
+    assert_eq!(told["f"][1], "20000.0 Hz 0.2500 from 1250.000 at 1250.000 us");
+    // High for 6.25 us at each end of 50 us, then for 12.5 us in the middle.
+    let story = story.replace("1.27ms set p.hertz 0", "1.29ms set p.hertz 0") + "\nat 0ms set f.edges 1";
+    let seen = play("", wires, &story);
+    assert_eq!(seen["f"][..2], [first, "0.0 Hz 0.0000 around from 1000.000 at 1000.000 us"]);
+    let edges: Vec<f64> = seen["f"][2..].iter().map(|n| time(n)).collect();
+    let ends = (0..5).flat_map(|i| [1000.0 + 50.0 * i as f64 + 6.25, 1000.0 + 50.0 * i as f64 + 43.75]);
+    let expected: Vec<f64> = std::iter::once(1000.0).chain(ends).chain([1250.0, 1268.75, 1281.25]).collect();
+    assert_eq!(edges.len(), expected.len(), "{:?}", seen["f"]);
+    assert!(edges.iter().zip(&expected).all(|(a, b)| (a - b).abs() < 0.01), "{edges:?}");
+}
+
+/// Who hears pulses may change its mind, and is asked when a period begins.
+#[test]
+fn pulses_become_edges_and_messages_again() {
+    let wires = "p: Pulser\np.GND -- GND\nf: Follower\nf.GND -- GND\np.OUT -- f.IN\n";
+    let story = "at 1ms set p.duty 0.5\nat 1.01ms set f.edges 1\nat 1.12ms set f.edges 0\nat 1.3ms set f.edges 0";
+    let heard = play("", wires, story);
+    let told = |hertz: &str, duty: &str, at: &str| format!("{hertz} Hz {duty} from {at} at {at} us");
+    let words: Vec<&String> = heard["f"].iter().filter(|n| n.contains("Hz")).collect();
+    let expected = [
+        told("20000.0", "0.5000", "1000.000"),
+        told("20000.0", "0.5000", "1050.000"),
+        told("0.0", "0.0000", "1050.000"),
+        told("20000.0", "0.5000", "1150.000"),
+        told("20000.0", "0.5000", "1350.000"),
+    ];
+    assert_eq!(words, expected.iter().collect::<Vec<_>>());
+    let edges: Vec<f64> = heard["f"].iter().filter(|n| !n.contains("Hz")).map(|n| time(n)).collect();
+    let expected = [1062.5, 1087.5, 1112.5, 1137.5];
+    assert!(edges.len() == 4 && edges.iter().zip(expected).all(|(a, b)| (a - b).abs() < 0.01), "{edges:?}");
+}
+
+/// Whoever is switched on while pulses come hears of them, and in `exact` nobody does.
+#[test]
+fn pulses_are_told_to_latecomers_and_shown_in_exact() {
+    let harness = "p: Pulser\np.GND -- GND\nf: FedFollower\nf.GND -- GND\nf.VCC -- LATE\np.OUT -- f.IN\nlate: BenchSupply\nlate.P -- LATE\nlate.N -- GND\n";
+    let story = "at 0ms set late.volts 0V\nat 1ms set p.duty 0.5\nat 2.01ms set late.volts 5V\nat 3ms set p.hertz 0";
+    let (d, image) = build("net LATE 5V", harness, story);
+    let heard = |fidelity| {
+        let options = SessionOptions { fidelity, nodes: 1, chain: None };
+        let mut s = Session::start(&image, &d, &options).unwrap();
+        notes(&run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap()).remove("f").unwrap()
+    };
+    let fast = heard(Fidelity::Fast);
+    assert_eq!(fast.len(), 2, "{fast:?}");
+    let late = time(&fast[0]);
+    assert!(fast[0].starts_with("20000.0 Hz 0.5000") && late > 2010.0 && late < 2200.0 && late % 50.0 == 0.0, "{fast:?}");
+    let exact = heard(Fidelity::Exact);
+    assert!(exact.len() > 30 && exact.iter().all(|n| !n.contains("Hz")), "{exact:?}");
 }
 
 /// What motor `m` says at each look: angle, speed, amps of resistor, coil and diode.
@@ -495,6 +576,9 @@ fn a_shaft_adds_up_what_hangs_on_it() {
     let speed = |n: &str| heard[n][0].split(' ').nth(3).unwrap().parse::<f64>().unwrap();
     close(speed("m"), 0.08 / 0.004 * 0.01, 1e-9);
     close(speed("n"), 0.08 / 0.004 * 0.01, 1e-9);
+    // Each can ask what the other does.
+    assert!(heard["m"][0].contains("others 0.05 0.003"), "{heard:?}");
+    assert!(heard["n"][0].contains("others 0.03 0.001"), "{heard:?}");
 }
 
 /// 5 V through 100 ohm into 10 ohm, a coil of 1 H with 100 ohm and a diode, all side by side.
@@ -643,6 +727,26 @@ fn a_terminal_hears_through_transceivers() {
     assert_ne!(shown, "over the pair");
 }
 
+/// In `exact` the pair and the pins of its transceivers have the bits too, and nobody takes them for edges of others.
+#[test]
+fn the_bits_of_a_pair() {
+    let mut board = String::from("ta.A -- tb.A\nta.B -- tb.B\nta.A -- r1: Res(100ohm) -- ta.B\ntb.A -- r2: Res(100ohm) -- tb.B\n");
+    let mut harness = String::new();
+    for (n, level) in [("a", "VDD"), ("b", "GND")] {
+        board += &format!("net TO{n}\nnet FROM{n}\nt{n}: PairDriver\nt{n}.VCC -- VDD\nt{n}.GND -- GND\nt{n}.NRE -- GND\n");
+        board += &format!("t{n}.DE -- {level}\nt{n}.D -- TO{n}\nt{n}.R -- FROM{n}\n");
+        harness += &format!("{n}: Serial(1000000baud)\n{n}.GND -- GND\n{n}.TX -- TO{n}\n{n}.RX -- FROM{n}\n");
+    }
+    let (d, image) = build(&board, &harness, "at 1ms send a \"over\"");
+    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+        let options = SessionOptions { fidelity, nodes: 1, chain: None };
+        let mut s = Session::start(&image, &d, &options).unwrap();
+        let heard = notes(&run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap());
+        assert_eq!(of(&heard, "b"), ["heard 6f", "heard 76", "heard 65", "heard 72"], "{fidelity:?} {heard:?}");
+        assert!(!heard.values().flatten().any(|l| l.starts_with("FAULT")), "{fidelity:?} {heard:?}");
+    }
+}
+
 /// In `exact` the bits are on the wire: who listens notices nothing, and an oscilloscope sees them.
 #[test]
 fn exact_puts_the_bits_on_the_wire() {
@@ -746,4 +850,16 @@ fn a_pair_of_usb_with_faults() {
     let both = usb("", USB, "at 1ms send a \"x\"\nat 1.001ms send b \"y\"");
     assert_eq!(of(&both, "b"), [format!("{fine} bad")]);
     assert_eq!(of(&both, "a"), ["heard 000c3 and 1 times 79 bad"]);
+}
+
+/// What a part drives itself at a port stays when it says once more that nothing is passed on to there.
+#[test]
+fn passing_nothing_on_twice() {
+    let board = "t: PairKeeper\nt.VCC -- VDD\nt.GND -- GND\nt.NRE -- VDD\nt.DE -- GND\nnet SAY\nnet OUT\nt.D -- SAY\nt.R -- OUT\nOUT -- up: Res(10k) -- VDD\n";
+    let harness = "d: BenchSupply\nd.P -- SAY\nd.N -- GND\n";
+    play(
+        board,
+        harness,
+        "at 1ms set d.volts 5V\nexpect volts OUT -0.1V..0.1V from 500us to 900us\nexpect volts OUT -0.1V..0.1V from 1500us",
+    );
 }

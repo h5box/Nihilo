@@ -1,0 +1,5 @@
+package "1.0.0"
+brief "Several joints on a CAN FD bus as one arm: ways in step, and what the others do when one fails, is held or says nothing"
+use firmware/foc
+use firmware/joint-can
+use firmware/motion

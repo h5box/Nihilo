@@ -1,0 +1,82 @@
+// The harness plays the two wires of an encoder: far below ground together, crossed, and pulled out.
+use passive
+use analog/timer
+use comms/line-receiver
+use logic/gate
+use world/bench-supply
+
+device LineReceiverTest {
+    net V3V3 3.3V
+    net V5 5V
+    net GND ground
+    net A 5V
+    net B 5V
+    net OUT
+    net OPEN
+    net QUICK
+    net FAST
+    net SLOW
+
+    u: Am26lv32
+    u.VCC -- V3V3
+    u.GND -- GND
+    u.G -- V3V3
+    u.GN -- V3V3
+    u.1A -- A
+    u.1B -- B
+    A -- rt: Res(120) -- B
+    u.1Y -- OUT -- r1: Res(10k) -- GND
+    u.2Y -- OPEN -- r2: Res(10k) -- GND
+    // 48 kHz from a 555 and its inverse, as an encoder of 5 V sends them.
+    t: Ne555
+    t.VCC -- V5
+    t.GND -- GND
+    t.RESET -- V5
+    t.CONT -- c1: Cap(10nF) -- GND
+    V5 -- ra: Res(10k) -- t.DISCH -- rb: Res(10k) -- t.TRIG
+    t.THRES -- t.TRIG
+    t.THRES -- c2: Cap(1nF) -- GND
+    t.OUT -- FAST
+    n: Inverter
+    n.VCC -- V5
+    n.GND -- GND
+    n.A -- FAST
+    n.Y -- SLOW
+    u.3A -- FAST
+    u.3B -- SLOW
+    u.3Y -- QUICK
+    seen: Inverter
+    seen.VCC -- V3V3
+    seen.GND -- GND
+    seen.A -- QUICK
+    seen.Y -- t1: TestPoint
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+        a: BenchSupply
+        a.P -- A
+        a.N -- GND
+        b: BenchSupply
+        b.P -- B
+        b.N -- GND
+    }
+}
+
+scenario pair for 10ms {
+    at 0s { set supply.volts 3.3V; set five.volts 5V; set a.volts 3V; set b.volts 2.7V }
+    expect volts OUT 3.2V..3.4V from 1ms to 2ms
+    at 2ms { set a.volts 2.4V }
+    expect volts OUT 0V..0.1V from 2.2ms to 4ms
+    // Both between 4 V and 5 V, as behind a difference of the grounds.
+    at 4ms { set a.volts 5V; set b.volts 4.7V }
+    expect volts OUT 3.2V..3.4V from 4.2ms to 10ms
+    expect volts OPEN 3.2V..3.4V from 1ms to 10ms
+    // 1.44 / (30 kohm * 1 nF) = 48 kHz would be 240; two delays of the 555 in each period and the
+    // capacity of its pins take some percent off.
+    expect pulses QUICK 215..240 from 4ms to 9ms
+}

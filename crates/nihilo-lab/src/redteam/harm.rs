@@ -177,6 +177,7 @@ mod tests {
         let mut parts = vec![PartStress::default(); d.parts.len()];
         parts[part] = load;
         NodeReport {
+            nowhere: Vec::new(),
             consoles: Default::default(),
             lines: Default::default(),
             log: Vec::new(),
@@ -204,6 +205,7 @@ mod tests {
             clamp_coulombs,
             clamp_sustained_amps: 0.0,
             doubtful: 0,
+            held: false,
         }
     }
 

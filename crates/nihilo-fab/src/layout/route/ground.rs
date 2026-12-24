@@ -42,7 +42,7 @@ pub fn bare(s: &Scene, r: &Raster) -> Vec<bool> {
     for k in s.closed.iter().filter(|k| k.pour) {
         close(&k.area, k.on, CLEAR_OF_KEEPOUT + rules.track_mm / 2.0);
     }
-    for p in s.pads.iter().filter(|p| p.through && p.net == s.poured) {
+    for p in s.pads.iter().filter(|p| p.relief && p.net == s.poured) {
         close(&p.shape, p.on, rules.clearance_mm + rules.track_mm / 2.0);
     }
     bare
@@ -198,7 +198,7 @@ impl Router<'_> {
         nodes.windows(2).filter(|w| w[0].0 == w[1].0).for_each(|w| sets.join(w[0].1, w[1].1));
         for (node, item) in nodes {
             // A pad with a hole keeps a gap all around.
-            let through = item < pieces + pads && self.scene.pads[net.pads[item - pieces]].through;
+            let through = item < pieces + pads && self.scene.pads[net.pads[item - pieces]].relief;
             if !through {
                 areas.at(r, node as usize).for_each(|p| sets.join(p, item));
             }
@@ -220,7 +220,7 @@ impl Router<'_> {
     /// Nodes at the outer ends of the spokes that there is room for.
     fn spoke_ends(&self, net: &Net, pad: usize) -> Vec<usize> {
         let (r, rules, p) = (&self.raster, &self.scene.board.rules, &self.scene.pads[pad]);
-        if !p.through {
+        if !p.relief {
             return Vec::new();
         }
         let who = owner(Some(net.id));

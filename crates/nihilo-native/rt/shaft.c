@@ -240,6 +240,25 @@ double nh_speed(nh_part *p, int pin) {
     return nh_shaft_look(seen_by(p), nh_pins[pin_of(p, "nh_speed", pin)].net).speed;
 }
 
+nh_shaft_load nh_on_shaft(nh_part *p, int pin) {
+    const nh_device *d = seen_by(p);
+    int n = pin_of(p, "nh_on_shaft", pin);
+    nh_shaft_load all = {0, 0};
+    for (int i = 0; i < nh_board.pins; i++) {
+        if (i != n && nh_pins[i].net == nh_pins[n].net) {
+            all.torque += turner_at(d, i)->torque + turner_at(d, i)->drive;
+            all.inertia += turner_at(d, i)->inertia;
+        }
+    }
+    const nh_shaft *s = shaft_at(d, nh_pins[n].net);
+    if (s->lent) {
+        /* The bodies count the inertia of all parts, this one's too. */
+        all.torque += s->lent_torque;
+        all.inertia = s->lent_inertia - turner_at(d, n)->inertia;
+    }
+    return all;
+}
+
 void nh_torque(nh_part *p, int pin, double newton_metres) {
     nh_device *d = nh_acting(p, "nh_torque");
     int n = pin_of(p, "nh_torque", pin);

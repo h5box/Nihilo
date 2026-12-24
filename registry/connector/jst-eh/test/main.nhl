@@ -1,0 +1,49 @@
+// JST EH at 3 A.
+use connector/jst-eh
+use world/bench-supply
+
+device Test {
+    net GND ground
+    net V1 12V
+    j1: Eh3
+    V1 -- j1.P1
+    j1.P2 -- GND
+    net V2 12V
+    j2: Eh4
+    V2 -- j2.P1
+    j2.P2 -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        l1: Drain3
+        l1.P -- V1
+        l1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- GND
+        l2: Drain3
+        l2.P -- V2
+        l2.N -- GND
+    }
+    board {
+        size 90mm x 70mm
+        screws "M2.5" inset 3.5mm
+    }
+    enclosure { above 2mm }
+}
+
+part Drain3 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 3 }
+}
+
+// The rated current on each pair of contacts; the supply has 0.05 ohm and may be 10 % off.
+scenario loaded for 50ms {
+    at 0s set s1.volts 12V
+    at 0s set s2.volts 12V
+    expect volts V1 10.6V..13.2V from 10ms
+    expect volts V2 10.6V..13.2V from 10ms
+}

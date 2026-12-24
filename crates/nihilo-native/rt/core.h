@@ -22,6 +22,7 @@
 #include "board.h"
 #include "nh_acts.h"
 #include "nh_circuit.h"
+#include "nh_flash.h"
 
 /* What can be due. Of things due at the same time the first in this list comes
  * first. */
@@ -30,7 +31,9 @@ typedef enum { NH_CLOSE, NH_STORY, NH_CIRCUIT, NH_SPIN, NH_TALK, NH_WAKE, NH_BOD
 /* A processor core. `awake`: it has something to execute and executes it. */
 typedef struct nh_core {
     bool awake, held, stack_told;
+    bool wrote; /* its flash differs from the image */
     uint32_t sp_min;
+    bool watched;  /* a watchdog of the chip has run */
     nh_time reach; /* it has come so far */
     nh_time awake_since, awake_for;
     uint64_t instructions;
@@ -111,6 +114,7 @@ typedef struct nh_way {
     uint32_t how, mark, space;
     /* The second port has to say it with edges, see "edges" in talk.c: as CLEAN or FLIPPED. */
     uint32_t aloud;
+    bool through; /* what the second port hears goes on from there, see nh_pass() */
 } nh_way;
 
 /* A port that carries messages. */
@@ -158,7 +162,9 @@ typedef struct nh_touch {
 typedef struct nh_train {
     int32_t pin;
     bool told; /* as a message; no edges */
-    nh_time period, start, rise, fall, next;
+    bool ask;  /* those who hear it, when the next period begins */
+    bool around, next_around;
+    nh_time period, start, rise, fall, next; /* period 0: ended */
     double duty;
     nh_time next_period; /* from the next period on */
     double next_duty;
@@ -238,6 +244,7 @@ typedef struct nh_layout {
     size_t cores;
     size_t *states; /* by part; that of a chip begins with an nh_cpu */
     size_t *cpus;   /* the same by core */
+    size_t *pages;  /* of the flash, by core; see nh_flash.h */
     int *alarm_of;  /* wake-up of a part */
     int alarm_count;
 } nh_layout;
@@ -298,6 +305,12 @@ void nh_hold(nh_device *d, bool hold);
 /* SDA of an I2C target changes at t; NH_NEVER: not. */
 void nh_bus_alarm(nh_device *d, int port, nh_time t);
 void nh_put(nh_device *d, int pin, nh_out out);
+/* It has ever driven or pulled its net. */
+bool nh_has_held(nh_device *d, int pin);
+/* It has ever driven its net high, by itself or in a train of pulses. */
+bool nh_has_raised(nh_device *d, int pin);
+/* A train of pulses does so. */
+void nh_raises(nh_device *d, int pin);
 /* A change that the circuit heard of. */
 void nh_disturbed(nh_device *d);
 
@@ -489,6 +502,7 @@ static inline void nh_core_stock(nh_device *d, int core) {
         nh_core_stack(d, core, c->sp_min);
     }
     k->instructions += (uint64_t)(int32_t)c->retired;
+    k->watched |= c->watched;
     c->sp_min = UINT32_MAX;
     c->retired = 0;
 }
