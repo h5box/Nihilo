@@ -77,6 +77,25 @@ TEST(sleeping) {
 }
 
 /* main() goes round once per tick, not more often. */
+static bool sleeps(void) {
+    return cpu()->asleep;
+}
+static bool in_the_flash(void) {
+    return !cpu()->asleep && cpu()->pc < 0x20000000;
+}
+
+/* The manuals do not ask for it, but WCH's __WFE() sleeps in RAM and stays there for 19
+ * passes of a loop at 48 MHz, before the core fetches from the flash again. */
+TEST(sleeps_away_from_the_flash) {
+    board_on(firmware[0]);
+    order(CALL_SLEEP_MS, 2, 0, 0, 0);
+    CHECK(run_until(sleeps, 2 * NH_MS));
+    CHECK(cpu()->pc >= 0x20000000);
+    uint64_t before = instructions();
+    CHECK(run_until(in_the_flash, 2 * NH_MS));
+    CHECK(instructions() - before >= 19 * 2);
+}
+
 TEST(idle) {
     board_on(firmware[0]);
     uint32_t before = word_of("rounds", 0);
@@ -143,6 +162,7 @@ int main(int argc, char **argv) {
         RUN(clocks_of_the_program);
         RUN(delays);
         RUN(sleeping);
+        RUN(sleeps_away_from_the_flash);
         RUN(idle);
         RUN(interrupts_off);
         RUN(wrap_around);

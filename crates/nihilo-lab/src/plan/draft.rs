@@ -107,6 +107,7 @@ fn powered(
         all.push(Candidate::new(format!("{} on", d.nets[*net].name), power, station::time::POWER).needed());
     }
     b.step(&TestAction::MeasureSupplyAmps { min: 0.0, max: f64::MAX });
+    // The script leaves these out on a board that has been tested and has its firmware.
     let blank = if d.mcu().is_some() { ", chip still empty" } else { "" };
     all.extend(meters(d, wires, blank));
     let written = match (wires.program, f) {
@@ -191,16 +192,19 @@ fn fitting(amps: f64) -> f64 {
 
 /// Resistance and capacitance of every contact against ground. Between two other
 /// nets a meter in the hand and one that shares its ground with the jig read
-/// different things. What the jig feeds is looked at first, whatever that finds.
+/// different things. What the jig feeds is looked at first, whatever that finds. The serial
+/// lines have the adapter on them: it holds one low, and has a pull-up at the other.
 fn at_rest(d: &Design, wires: &Wires) -> Vec<Candidate> {
     let name = |n: NetId| &d.nets[n].name;
     let mut all = Vec::new();
-    for net in wires.nets.iter().filter(|n| **n != d.ground) {
+    let adapter: Vec<NetId> = wires.serial.iter().flat_map(|s| [Some(s.tx), s.rx]).flatten().collect();
+    let nets = || wires.nets.iter().filter(|n| **n != d.ground && !adapter.contains(n));
+    for net in nets() {
         let action = TestAction::MeasureOhms { from: *net, to: d.ground, min: 0.0, max: OPEN_OHMS };
         let c = Candidate::new(format!("{} to {}", name(*net), name(d.ground)), action, station::time::READING);
         all.push(Candidate { needed: wires.feeds.iter().any(|f| f.0 == *net), ..c });
     }
-    for net in wires.nets.iter().filter(|n| **n != d.ground) {
+    for net in nets() {
         let action = TestAction::MeasureFarads { net: *net, min: 0.0, max: 1.0 };
         all.push(Candidate::new(format!("capacitance of {}", name(*net)), action, station::time::READING));
     }

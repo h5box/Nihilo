@@ -15,6 +15,9 @@ struct Place {
     below: bool,
     /// Made for it, rather than the end of a lead.
     test_point: bool,
+    /// How far a whole lead stands out of the board. What stands out far is cut by hand,
+    /// and nobody knows where: a contact set for the end of it may not reach what is left.
+    lead_mm: f64,
     /// What keeps a contact away, and what would help.
     blocked: Option<(String, String)>,
 }
@@ -24,6 +27,7 @@ fn places(d: &Design, l: &Layout) -> Vec<Place> {
     let mut all = Vec::new();
     for p in &l.placements {
         let test_point = d.def(p.part).class == PartClass::TestPoint;
+        let lead_mm = if test_point { 0.0 } else { (d.body(p.part).leads_mm - d.board.thickness_mm).max(0.0) };
         for pad in &d.footprint(p.part).pads {
             let Some(net) = d.pad_net(p.part, pad) else { continue };
             let round = pad.kind == PadKind::Tht && pad.drill.is_some_and(|(w, h)| w == h);
@@ -35,7 +39,7 @@ fn places(d: &Design, l: &Layout) -> Vec<Place> {
             };
             let at_mm = p.apply((pad.x, pad.y));
             let blocked = obstacle(d, l, &Probe { name: "the contact".into(), net, at_mm, from_below: below });
-            all.push(Place { net, at_mm, below, test_point, blocked });
+            all.push(Place { net, at_mm, below, test_point, lead_mm, blocked });
         }
     }
     all
@@ -56,7 +60,8 @@ pub fn probes(d: &Design, l: &Layout, nets: &[NetId], first: &[NetId]) -> Vec<Pr
         for net in order {
             let free = |p: &&Place| chosen.iter().all(|c| c.below != p.below || distance(c.at_mm, p.at_mm) >= PITCH_MM);
             let open = places.iter().filter(|p| p.net == net && sides.contains(&p.below)).filter(free);
-            if let Some(best) = open.max_by_key(|p| (sides[0] == p.below, p.test_point)) {
+            let rank = |p: &Place| (sides[0] == p.below, p.test_point);
+            if let Some(best) = open.max_by(|a, b| rank(a).cmp(&rank(b)).then(b.lead_mm.total_cmp(&a.lead_mm))) {
                 chosen.push(best.clone());
             }
         }
@@ -172,6 +177,32 @@ mod tests {
             [ground, on("V", 6.19, 10.0, true), on("A", 11.27, 10.0, true), on("B", 22.0, 5.0, true)],
             "too close"
         );
+    }
+
+    /// Whoever solders the display cuts its long leads somewhere, and a contact that waits for
+    /// the end of a whole one does not reach a short one. Those of the header stay as they are.
+    #[test]
+    fn contacts_keep_off_leads_that_are_cut() {
+        let source = BOARD.replace("use passive\n", "use passive\nuse display/oled-096\n").replace(
+            " board { size 40mm x 20mm; test-points none }",
+            " oled: Oled096\n oled.VCC -- V\n oled.GND -- GND\n oled.SCL -- A\n oled.SDA -- B\n board { size 50mm x 50mm; test-points none }",
+        );
+        let mut p = Project::detached();
+        p.overlay.insert(p.manifest.device.hardware.clone(), source);
+        let compiled = compile(&p);
+        let d = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags));
+        let part = |path: &str| d.part_by_path(path).unwrap();
+        let at = |path: &str, (x_mm, y_mm), rot_deg| Placement { part: part(path), x_mm, y_mm, rot_deg, layer: Layer::Top };
+        let (plug, oled) = (at("plug", (10.0, 5.0), 90.0), at("oled", (25.0, 25.0), 0.0));
+        // Whichever of them comes first.
+        for placements in [vec![plug, oled], vec![oled, plug]] {
+            let l = Layout { placements, ..Layout::default() };
+            let (nets, _) = reachable(&d, &l);
+            let own = |p: &Probe, by: &Placement| d.footprint(by.part).pads.iter().any(|x| distance(by.apply((x.x, x.y)), p.at_mm) < 0.01);
+            let on: Vec<(&str, bool, bool)> =
+                probes(&d, &l, &nets, &[]).iter().map(|p| (d.nets[p.net].name.as_str(), own(p, &plug), own(p, &oled))).collect();
+            assert_eq!(on, [("GND", true, false), ("V", true, false), ("A", true, false), ("B", false, true)]);
+        }
     }
 
     #[test]

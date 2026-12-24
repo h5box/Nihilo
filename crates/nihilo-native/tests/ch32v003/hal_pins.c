@@ -27,6 +27,8 @@ TEST(after_the_start) {
         CHECK(bench_pulls(b, pins[i]) == NH_Z);
     }
     CHECK(bench_drives(b, PIN_PD1) == NH_Z && bench_pulls(b, PIN_PD1) == NH_HIGH);
+    /* RM 7.3.2.1, SWCFG: with 100b nobody could program the board a second time. */
+    CHECK(!(get(AFIO_PCFR1) >> 24 & 7));
 }
 
 TEST(every_pin_in_every_mode) {

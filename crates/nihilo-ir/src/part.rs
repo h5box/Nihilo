@@ -528,8 +528,20 @@ pub struct Opening {
     /// Centre relative to the footprint origin. z is above the board surface; for
     /// a button it is the top of the actuator at rest.
     pub at_mm: (f64, f64, f64),
-    /// Width and height of the opening. For a round one both are the diameter.
+    /// Width and height of the opening. Of a round one the smaller of both is the
+    /// diameter.
     pub size_mm: (f64, f64),
+}
+
+impl Opening {
+    /// Width and height that are cut out: both are the diameter of a round one.
+    pub fn clear_mm(&self) -> (f64, f64) {
+        let (w, h) = self.size_mm;
+        match self.kind {
+            OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound => (w.min(h), w.min(h)),
+            OpeningKind::Plug | OpeningKind::Window | OpeningKind::Vent => (w, h),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

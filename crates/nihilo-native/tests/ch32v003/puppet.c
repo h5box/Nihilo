@@ -17,7 +17,7 @@ __attribute__((interrupt)) void SPI1_IRQHandler(void) {
 
 static uint32_t masked(uint32_t times, uint32_t us) {
     uint32_t start = hal_millis();
-    __asm__ volatile("csrci mstatus, 8" : : : "memory");
+    __asm__ volatile(".option push\n.option arch, +zifencei\ncsrci mstatus, 8\nfence.i\n.option pop" : : : "memory");
     for (; us; us -= us < 1000 ? us : 1000) {
         hal_delay_us(us < 1000 ? us : 1000);
         hal_millis();

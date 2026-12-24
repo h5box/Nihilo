@@ -3,7 +3,7 @@
 
 mod cpu;
 
-use cpu::{INTERPRETED, MIXED, count, directory, firmware, for_qemu, known, random, referee, simulator};
+use cpu::{INTERPRETED, MIXED, count, directory, firmware, firmware_for, for_qemu, known, mcu, random, referee, simulator};
 use nihilo_native::Firmware;
 use std::path::Path;
 use std::process::{Command, Output};
@@ -72,6 +72,25 @@ fn real_programs() {
     for (isa, optimize) in [("rv32ec", "-Os"), ("rv32imc", "-O2")] {
         let f = firmware(isa, optimize, &[("programs.c", include_str!("cpu/programs.c"))]);
         compare(&who, isa, &f, &dir, &format!("{isa}{optimize}"));
+    }
+}
+
+/// Long jumps, coroutines, variable arguments, code made at run time, and all that at every level.
+#[test]
+fn other_programs() {
+    let Some(who) = referees() else { return };
+    let dir = directory("aot-other");
+    for (isa, optimize) in [("rv32ec", "-O0"), ("rv32ec", "-Oz"), ("rv32ec", "-O3"), ("rv32imc", "-O1")] {
+        let sources = [("others.c", include_str!("cpu/others.c"))];
+        compare(&who, isa, &firmware(isa, optimize, &sources), &dir, &format!("{isa}{optimize}"));
+        let f = firmware_for(&mcu(isa), &[optimize, "-DMADE"], &sources);
+        let theirs = Command::new(&who.qemu).arg(for_qemu(isa, &f)).output().unwrap();
+        assert_eq!(theirs.status.code(), Some(42), "{isa}{optimize}");
+        for define in ["NH_AS_USUAL", INTERPRETED, MIXED] {
+            let ours = Command::new(simulator(isa, &f, &[define])).output().unwrap();
+            assert!(numbers(&ours).starts_with("code 42 "), "{isa}{optimize} {define}: {}", String::from_utf8_lossy(&ours.stderr));
+            assert!(ours.stdout == theirs.stdout, "{isa}{optimize} {define}: output differs");
+        }
     }
 }
 

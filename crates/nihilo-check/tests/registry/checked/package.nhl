@@ -31,6 +31,7 @@ part Reg33 {
     rating { theta-ja 180C/W; junction -40C..125C; ambient -40C..85C }
     source { mpn "REG33"; price 0.1USD }
     footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+    body 1mm x 1mm x 1mm
 }
 
 part Fuse {
@@ -55,6 +56,7 @@ part Gate {
     pin 5 NC no-connect
     source { mpn "GATE"; price 0.05USD }
     footprint "gate" { dual 6 pitch 1mm span 4mm pad 1mm x 0.5mm }
+    body 3mm x 2mm x 1mm
     pin 6 EN input cell io required
 }
 

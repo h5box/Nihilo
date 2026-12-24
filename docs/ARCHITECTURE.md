@@ -47,8 +47,11 @@ behaves like the finished device, and the files a factory needs to build it.
   What a stage does not model is listed in [STATUS.md](STATUS.md).
 - **Third-party EDA tools are referees, not parts.** ngspice, QEMU, KiCad, gerbv
   and OpenCASCADE appear only in tests. A test whose referee is not installed
-  says so and passes; CI installs all of them. At run time Nihilo needs one
-  thing: clang 18 or later with lld (`NIHILO_CLANG` overrides the name).
+  says so and passes (`cargo test -- --show-output` shows it); CI installs all of
+  them. At run time Nihilo needs one thing: clang 18 or later with lld
+  (`NIHILO_CLANG` overrides the name). `NIHILO_CACHE` names another place than
+  `build/cache` for what is compiled, and `NIHILO_REGISTRY` a directory of packages to use
+  instead of those in the binary.
 
 ## The native back end
 
@@ -507,11 +510,12 @@ plug in the next common voltages (5, 9, 12, 24 V) and exchange neighbouring wire
 ## Production test
 
 The jig holds the board on spring contacts, at test points and round plated holes, below if
-one side reaches all of them. Contacts of one side stand 2.4 mm apart. Where there is no room
-for all, ground comes first, then the supplies, the programming pin and the line on which the
-board sends (`Q008` names the net that goes without). `SerialPort::rx` is empty if no contact
-reaches the line on which the board listens: then the jig hears the firmware and does not talk
-to it.
+one side reaches all of them. Of the leads in such holes it takes the shortest: a long one is
+cut by hand, and what is left of it may not reach the contact. Contacts of one side stand
+2.4 mm apart. Where there is no room for all, ground comes first, then the supplies, the
+programming pin and the line on which the board sends (`Q008` names the net that goes
+without). `SerialPort::rx` is empty if no contact reaches the line on which the board listens:
+then the jig hears the firmware and does not talk to it.
 
 `TestPlan` says what happens, in the order that protects the board: resistances and
 capacitances while it is off, power with a current limit, voltages, supply current, firmware,
@@ -568,6 +572,9 @@ there. For these runs
 - all pins of harness parts are unconnected; numbers of parts stay as they are. When the
   plan has a serial port, a `world/terminal` is added there, `connected` from `Power` on: a
   jig that connects its serial adapter earlier feeds the board through the pull-up in it.
+  Until then `test.py` holds the line on which the board listens low, and so does the
+  simulated jig, with 50 ohm. No meter looks at either serial line of a board at rest: it
+  would read the adapter.
 - `Power` is a `Source` behind 0.1 ohm, or behind as much more as keeps the current at
   `limit_amps` while the voltage rises. It has to arrive within 0.1 s and stays on.
   `SupplyUse` counts it; volts and amperes are averages over 0.5 s. No step may take more
@@ -578,7 +585,9 @@ there. For these runs
   voltage draws an unknown current; limits allow for anything between none and what its model
   says or 10 kohm.
 - `Session::hold_core` keeps the chip blank until `Flash`, which asks whether the chip has
-  its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm.
+  its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm. What is
+  measured under power before that has limits for an empty chip, so `test.py` leaves it out on
+  a board that got its firmware in an earlier test, as its list of results tells.
 - What the board says before a `Send` or an act is no answer to it.
 - `Operator` does what `acts` says and checks what `sees` says, or the same a little earlier:
   people answer as soon as it is so. Every question has one check. It asks for what is not as
@@ -656,7 +665,8 @@ to which resistors give a voltage between the levels becomes an analog input.
 
 ## Numbers to beat
 
-Measured on the example device, one core, release build.
+Goals for the example device, on one core with a release build. `sim` is still far from
+some of them: `boot` runs at about 16 times real time, `too-hot` at 1.4 times.
 
 | | target |
 |---|---|

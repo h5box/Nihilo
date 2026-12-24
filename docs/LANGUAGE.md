@@ -43,8 +43,8 @@ declared.
 plain count, except that resistances may drop the unit: `Res(10k)`. A range is
 `3.2V..3.4V`, `..300ns` or `1mA..`. A list is `[330, 470, 1k]`.
 
-**Names** start with a letter and may contain letters, digits, `_` and `-`. Pins and pads
-are called what their datasheet calls them, also `1B` or `3V3`: behind a dot and in the
+**Names** start with a letter or `_` and may contain letters, digits, `_` and `-`. Pins and
+pads are called what their datasheet calls them, also `1B` or `3V3`: behind a dot and in the
 definition of a part that is a name and no number. One with other signs stands in quotes, as in
 `pin 5 "D+" passive` and `u."D+" -- DP`.
 
@@ -109,7 +109,8 @@ device Sentinel {
 ```
 
 `use` names the packages whose types a file may write. Every file, every package
-included, has its own list.
+included, has its own list. A `part` or `module` that only this device needs may stand in
+`hw/main.nhl` as well, beside `device` and written as in a package.
 
 `net NAME 3.3V` declares a supply. Wiring two different supplies together is an
 error, always. Every device needs exactly one `ground` net.
@@ -149,7 +150,7 @@ board {
     test-points auto                     // or none
     rules { track 0.2mm; power-track 0.4mm; clearance 0.2mm; via 0.6mm drill 0.3mm; edge 0.5mm }
 
-    place usb.j edge bottom at 14mm      // reaches through this edge; `at` runs along it
+    place usb.j edge bottom at 14mm      // or left, right, top; `at` runs along the edge
     place link edge right                // stands along it, anywhere
     place oled at 25mm 23.6mm rot 180deg // exact
     place c1 near mcu.VDD within 2mm     // 3 mm where nothing is said
@@ -160,9 +161,11 @@ board {
 }
 ```
 
-Coordinates are millimetres from the lower left corner, y up. Several hints for one
-part add up. Everything not placed is placed by the compiler. The same words work in
-a block behind a part: `c1: Cap(100nF) { near mcu.VDD within 2mm }`.
+Coordinates are millimetres from the lower left corner, y up. Each `place` gives one hint,
+and several for one part add up. Everything not placed is placed by the compiler. The same
+words work in a block behind a part: `c1: Cap(100nF) { near mcu.VDD within 2mm }`. Where
+`board` says nothing it is 50 x 40 mm with corners of 2 mm, has two layers of 35 um, is
+1.6 mm thick and green, `hasl`.
 
 A part whose footprint has an `edge`, such as a socket, reaches through the edge it is
 placed at. Any other stands just inside, its longer side along the edge. `near` a pin is
@@ -172,7 +175,8 @@ parts need.
 `color` is the solder mask: `green red yellow blue purple black white`. Green, with
 `finish hasl`, is the cheapest and allows the finest webs between pads. Further `rules`,
 with their defaults: `hole-to-hole 0.5mm`, `hole-clearance 0.2mm`, `mask-margin 0mm`,
-`silk-width 0.15mm`, `silk-text 1mm`.
+`silk-width 0.15mm`, `silk-text 1mm`, the height of all letters. A `text` may have the
+letters, digits and signs of ASCII, and `µ Ω ° ±`.
 
 ### Enclosure, limits, search
 
@@ -193,7 +197,10 @@ evolve {
 ```
 
 Metrics: `cost`, `bom-lines`, `supply-current`, `current PART`, `peak-current
-PART`, `rise-time NET`, `ripple NET`.
+PART`, `rise-time NET`, `ripple NET`. `maximize` asks for as much as possible of one.
+
+Without `limits` a device is made 5 times and used at 0 to 40 C, and nothing else is
+limited. The values of `enclosure` above are the defaults; without the block there is none.
 
 An enclosure needs at least two screws in the board. `gap` is the air between the board's
 edge and the wall, `below` the room under the board, `above` the air over the tallest
@@ -261,14 +268,16 @@ ends with it. `by 2s` is for what has to happen once until then. `lit` and `colo
 any time mean the end of the scenario.
 
 Nets are named by net name, function label (`led`, `bus.sda`) or pin
-(`mcu.PD4`).
+(`mcu.PD4`). What a scenario does without `at` happens at its beginning, and
+`at 1s { press sw; send term "x" }` does several things at once. A `press` lasts 100 ms where
+nothing is said.
 
 A terminal feeds the device through its serial input even while the supply is unplugged, in
 the simulation as on the bench: the supply then stops at about 2 V instead of falling to
 nothing. For a real start from nothing pull both cables, `at 1s set host.connected 0` and
 `at 1s set term.connected 0`.
 
-For several devices at once:
+For several devices at once, up to 64:
 
 ```
 scenario relay for 3s {
@@ -379,7 +388,8 @@ entered at A and left at B.
 **`port NAME I2C { role PIN; .. }`** joins pins to an interface: `i2c uart in out pwm adc
 swio usb`. For I2C it also states the `address`, the highest clock `max` and any `pull-up`
 the part brings along. A port of one role is wired like a pin: `port data PWM { out DIN }`
-takes `mcu.pwm(strip) -- lamp.data`, also through a resistor, and no other function.
+takes `mcu.pwm(strip) -- lamp.data`, also through a resistor. Wiring another function
+straight to it is an error.
 
 **Parameters and catalogs** make one part stand for a series:
 
@@ -396,17 +406,18 @@ part Res {
 `param NAME TYPE [at-least] [default]`; types: `resistance capacitance inductance
 voltage current power frequency time length temperature ratio baud number text`.
 `Res(1k)` and `Res(value: 1k)` are the same. The catalog is a CSV file whose
-columns are parameters plus any of `mpn maker lcsc usd basic footprint lifecycle
-datasheet as_of cpl`. Of the rows that match, those still recommended by the maker come
+columns are parameters, by their names, plus any of `mpn maker lcsc usd basic footprint
+lifecycle datasheet as_of cpl`. Of the rows that match, those still recommended by the maker come
 first, then those stocked on the assembly line (`basic` is 1), then the cheapest.
-`at-least` parameters accept larger values. Further columns may be used in `model`.
-Prices are `0.0012` or `100:0.0012 1000:0.0009`. To insist on a product or a size, name
-the column: `Cap(100nF, footprint: "0805")`, `Res(1k, mpn: "0603WAF1001T5E")`. No row, no
-part: Nihilo does not invent components. The first `param` is the value of the part: it
-stands in the parts list and on the drawing. Firmware is told the numbers of the parts on the
-board, so that nothing has to be written twice: `param window ratio 50%` of a part named
-`light` is `BOARD_LIGHT_WINDOW_PPM 500000` in `board.h`. The name is made of part, parameter and
-unit, the value is an integer, rounded where the unit is too coarse for it:
+`at-least` parameters accept larger values. Further columns may be used in `model`. Lines
+that begin with `#` are comments. Prices are `0.0012` or `100:0.0012 1000:0.0009`. To insist
+on a product or a size, name the column: `Cap(1uF, footprint: "0805")` or
+`Res(1k, mpn: "0603WAF1001T5E")`. No row, no part: Nihilo does not invent components. The
+first `param` is the value of the part: it stands in the parts list and on the drawing.
+Firmware is told the numbers of the parts on the board, so that nothing has to be written
+twice: `param window ratio 50%` of a part named `light` is `BOARD_LIGHT_WINDOW_PPM 500000` in
+`board.h`. The name is made of part, parameter and unit, the value is an integer, rounded where
+the unit is too coarse for it:
 
 | type | unit in the name |
 |---|---|
@@ -419,8 +430,8 @@ unit, the value is an integer, rounded where the unit is too coarse for it:
 | number | none, or `MILLI` for its thousandths if it is not whole |
 
 Resistors and capacitors tell their value alone, without the name of a parameter:
-`BOARD_USB_RCC1_OHMS`. What only the simulated part can be, such as
-an older revision or a clock that is off, is a `stimulus`.
+`BOARD_USB_RCC1_OHMS`. What only the simulated part can be, such as an older revision or a
+clock that is off, is a `stimulus`.
 
 **`model { .. }`** is the electrical model, made of circuit elements between pins
 (or freely named internal nodes):
@@ -522,17 +533,22 @@ footprint "USB-C" {
 }
 ```
 
+A pad is `rect`, `roundrect`, `oval` or `circle`, and one that ends with `no-paste` gets no
+solder paste. `hole 1mm x 2mm at 0mm 0mm` is a slot. A line of `silk` is 0.15 mm wide unless
+it ends with a `width 0.2mm` of its own.
+
 `dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.4mm` draws two rows, pin 1 top left,
-counting counter-clockwise; `span` is between the pad centres. Without `courtyard` it is
-the pads and the body with 0.25 mm around them; a body that stands 0.5 mm or more above the
-board leaves room for flat parts below it.
+counting counter-clockwise; `span` is between the pad centres. Another shape than `roundrect`
+stands at the end. Without `courtyard` it is the pads and the body with 0.25 mm around them; a
+body that stands 0.5 mm or more above the board leaves room for flat parts below it.
 
 **Mechanics:** `body W x D x H [at x y z] [leads L] [color "#rrggbb"]`, where z is the gap
 between board and body and `leads` how far its wires reach down from the surface it stands
 on, required for plated holes; and `opening plug|window|button|light|vent|sound W x H [at x
-y z]`, what the enclosure must leave open. Except below a `plug`, no other part may stand
-under the opening that is higher than its z: it would hide what looks out there. A wide
-opening therefore pushes even the capacitor of the part itself away.
+y z]`, what the enclosure must leave open. Holes for buttons, lights and sound are round, as
+wide as the smaller of W and H. Except below a `plug`, no other part may stand under the
+opening that is higher than its z: it would hide what looks out there. A wide opening
+therefore pushes even the capacitor of the part itself away.
 
 **Modules** bundle parts, wiring and layout knowledge:
 
@@ -551,6 +567,9 @@ module UsbInput {
     layout { place rcc1 near j.CC1 within 5mm }
 }
 ```
+
+A module may also have a `value` or a `harness` as a device does; its `layout` holds only
+`place`.
 
 A module's port is a net of the module, or an interface that lists its roles. Its
 parameters may stand wherever the module writes an argument, even as the label of a

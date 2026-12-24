@@ -43,6 +43,7 @@ impl Case<'_> {
                 ways.extend(self.checked(way));
             }
         }
+        self.check_neighbours(&ways);
         let through = |w: &Way| Notch { side: w.side, along: w.along, out: (w.mouth.min(0.0), f64::INFINITY), z: w.z };
         let mut notches: Vec<Notch> = ways.iter().map(through).collect();
         notches.extend(self.pockets());
@@ -55,6 +56,23 @@ impl Case<'_> {
         });
         let webs: Vec<Notch> = webs.collect();
         notches.iter().chain(&webs).for_each(|n| self.cut_wall(n));
+    }
+
+    /// Two cables have to be plugged in at the same time: their openings include the
+    /// grips, so these must not share any room.
+    fn check_neighbours(&mut self, ways: &[Way]) {
+        for (k, b) in ways.iter().enumerate() {
+            let shared = |p: (f64, f64), q: (f64, f64)| p.1.min(q.1) - p.0.max(q.0);
+            let meets = |a: &&Way| a.part != b.part && a.side == b.side && shared(a.z, b.z) > 1e-9 && shared(a.along, b.along) > 1e-9;
+            for a in ways[..k].iter().filter(meets) {
+                let [first, second] = [a, b].map(|w| self.d.parts[w.part].path.clone());
+                let middle = |w: &Way| (w.along.0 + w.along.1) / 2.0;
+                let needed = (a.along.1 - a.along.0 + b.along.1 - b.along.0) / 2.0;
+                let by = tenth(needed - (middle(a) - middle(b)).abs());
+                let message = format!("the plugs of {first} and {second} do not fit side by side");
+                self.refuse(Some(b.part), message, format!("move {second} {by} mm away from {first} along the edge"));
+            }
+        }
     }
 
     fn length_of(&self, side: Side) -> f64 {

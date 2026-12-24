@@ -44,6 +44,8 @@ pub struct Stand {
     terminal: Option<PartId>,
     /// Whether a contact reaches the line on which the board listens.
     talks: bool,
+    /// The line on which the board listens. The script holds it low until there is power.
+    held: Option<NetId>,
 }
 
 /// The surroundings of one test.
@@ -101,7 +103,7 @@ impl Stand {
             }
         };
         let image = build_with(p, &design, f)?;
-        Ok(Stand { design, image, terminal, talks: serial.is_some_and(|port| port.rx.is_some()) })
+        Ok(Stand { design, image, terminal, talks: serial.is_some_and(|port| port.rx.is_some()), held: serial.and_then(|port| port.rx) })
     }
 }
 
@@ -278,6 +280,9 @@ impl<'a> Bench<'a> {
         let rest = self.rest.clone();
         self.s.restore(&rest)?;
         self.powered = false;
+        if let Some(net) = self.stand.held.filter(|net| *net != from && *net != to) {
+            self.s.inject(None, net, Injection::Source { volts: 0.0, ohms: station::ADAPTER_OHMS })?;
+        }
         if to != self.board.ground {
             self.s.inject(None, to, Injection::Source { volts: 0.0, ohms: 0.0 })?;
         }

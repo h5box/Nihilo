@@ -85,10 +85,22 @@ pub fn assemble(p: &Project, d: &Design, pieces: &Pieces) -> Result<Image, Diags
     let (code, rest): (Vec<Unit>, Vec<Unit>) = units(p, d, pieces, &cc)?.into_iter().partition(is_code);
     let built = [cc.objects(&rest, Key::Path)?, cc.objects(&code, Key::Text)?].concat();
     let objects: Vec<PathBuf> = built.into_iter().map(|b| b.path).collect();
-    let exe = cc.link(&objects, &["-O2", "-fuse-ld=lld", "-lm"], "exe")?;
+    let exe = cc.link(&objects, &["-O2", "-fuse-ld=lld", "-lm"], "exe").map_err(|said| in_packages(d, said))?;
     cc.tidy();
     let hash = exe.file_stem().unwrap_or_default().to_string_lossy().into_owned();
     Ok(Image { exe, hash })
+}
+
+/// The linker knows the models by the names they have in the image only.
+fn in_packages(d: &Design, mut said: Diags) -> Diags {
+    for m in (0..d.parts.len()).filter_map(|part| Model::of(d, part)) {
+        let unknown = format!("undefined symbol: {}", m.own_symbol);
+        for complaint in said.0.iter_mut().filter(|c| c.message == unknown) {
+            let help = format!("`symbol` in package.nhl names what the file defines: `const nh_model {} = {{ .. }};`", m.symbol);
+            *complaint = Diag::error("S010", format!("{}/{} does not define `{}`", m.package, m.file, m.symbol)).help(help);
+        }
+    }
+    said
 }
 
 #[doc(hidden)]

@@ -19,7 +19,7 @@ pub fn find(wanted: &str, heard: &str) -> Option<Found> {
     for start in starts {
         let Some((len, numbers)) = fits(wanted, &heard[start..]) else { continue };
         let end = start + len;
-        if wanted.ends_with(NUMBER) && end == heard.len() {
+        if wanted.ends_with(NUMBER) && matches!(&heard[end..], "" | ".") {
             return None;
         }
         let from = heard[..start].rfind('\n').map_or(0, |i| i + 1);
@@ -74,7 +74,10 @@ mod tests {
         assert_eq!(&heard[f.end..], " LOW\r\nT=2");
         // The number may go on.
         assert_eq!(find("T={}", "T=2"), None);
+        assert_eq!(find("T={}", "T=2."), None);
+        assert_eq!(find("T={}", "T=2.5"), None);
         assert_eq!(find("T={}", "T=2\r").unwrap().numbers, [2.0]);
+        assert_eq!(find("T={}", "T=2.\r").unwrap().numbers, [2.0]);
         assert_eq!(find("0.1.0", heard).unwrap().numbers, [0.0; 0]);
         assert_eq!(find("ERR", heard), None);
         assert_eq!(find("T=x{}", heard), None);

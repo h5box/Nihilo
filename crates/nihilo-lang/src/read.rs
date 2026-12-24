@@ -12,9 +12,10 @@ pub fn mm(metres: f64) -> f64 {
 
 pub fn wrong(arg: &Arg, wanted: &str) -> Diag {
     let got = match &arg.value {
-        Value::Num(q) if q.unit == Unit::One => format!("the bare number {q}"),
+        // Not as 100m, which would be metres.
+        Value::Num(q) if q.unit == Unit::One => format!("the bare number {}", q.value),
         Value::Num(q) => format!("{q}, {}", q.unit.noun()),
-        Value::Str(_) => "a string".into(),
+        Value::Str(s) => format!("the text {s:?}"),
         Value::Path(p) => match p.dotted() {
             Some(d) => format!("`{d}`"),
             None => "a call".into(),
@@ -25,6 +26,11 @@ pub fn wrong(arg: &Arg, wanted: &str) -> Diag {
         Value::Sym(s) => format!("`{s}`"),
     };
     Diag::error("E021", format!("expected {wanted}, found {got}")).at(&arg.span)
+}
+
+/// For a quantity of the right kind that is too small.
+fn too_small(arg: &Arg, wanted: &str, value: f64, unit: Unit) -> Diag {
+    Diag::error("E021", format!("expected {wanted}, found {}", Quantity::new(value, unit))).at(&arg.span)
 }
 
 /// Checks the unit. A bare number is accepted only for resistances, where
@@ -104,7 +110,7 @@ impl<'a> Args<'a> {
         let a = self.next(unit.noun())?;
         match quantity(a, unit)? {
             v if v > 0.0 => Ok(v),
-            _ => Err(wrong(a, &format!("{} greater than zero", unit.noun()))),
+            v => Err(too_small(a, &format!("{} greater than zero", unit.noun()), v, unit)),
         }
     }
     /// A length, returned in millimetres.
@@ -120,7 +126,7 @@ impl<'a> Args<'a> {
         let a = self.next(Unit::Metre.noun())?;
         match quantity(a, Unit::Metre)? {
             v if v >= 0.0 => Ok(mm(v)),
-            _ => Err(wrong(a, "a length that is not negative")),
+            v => Err(too_small(a, "a length that is not negative", v, Unit::Metre)),
         }
     }
     /// `3mm x 1.5mm`

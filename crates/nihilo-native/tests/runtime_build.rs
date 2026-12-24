@@ -155,17 +155,22 @@ fn a_model_with_a_mistake() {
     let text = std::fs::read_to_string(&from).unwrap();
     assert!(text.contains("behavior \"relay.c\""), "{text}");
     std::fs::write(package.join("package.nhl"), text.replace("part Button", "part Knob").replace("part Relay", "part Broken")).unwrap();
-    std::fs::write(package.join("relay.c"), "#include \"nh_model.h\"\n\nint relay = NH_NOTHING;\n").unwrap();
+    let relay = |line: &str| std::fs::write(package.join("relay.c"), format!("#include \"nh_model.h\"\n\n{line}\n")).unwrap();
     let source = DEVICE
         .replace("test/button", "test/broken")
         .replace("harness {", "b: Broken\n b.VDD -- VDD\n b.VSS -- GND\n b.IN -- GND\n b.A -- VDD\n b.B -- GND\n harness {");
-    let mut p = fake::project(&source);
-    p.registry.add_dir(&dir);
-    let d = fake::compile(&p);
-    let e = assemble(&p, &d, &pieces(&d)).unwrap_err();
-    let e = &e.0[0];
+    let complaint = |line: &str| {
+        relay(line);
+        let mut p = fake::project(&source);
+        p.registry.add_dir(&dir);
+        let d = fake::compile(&p);
+        assemble(&p, &d, &pieces(&d)).unwrap_err().0.remove(0)
+    };
+    let e = complaint("int relay = NH_NOTHING;");
     let at = e.span.as_ref().unwrap();
     assert_eq!((e.code.as_str(), at.file.as_str(), at.line), ("S010", "test/broken/relay.c", 3));
     assert!(e.message.contains("NH_NOTHING"), "{}", e.message);
+    let e = complaint("const nh_model replay = {0};");
+    assert_eq!((e.code.as_str(), e.message.as_str()), ("S010", "test/broken/relay.c does not define `relay`"));
     std::fs::remove_dir_all(&dir).unwrap();
 }

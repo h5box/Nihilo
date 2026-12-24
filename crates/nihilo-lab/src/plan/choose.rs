@@ -21,41 +21,52 @@ pub struct Choice {
 pub fn choose(all: &[Candidate], finds: &[Vec<bool>], budget: f64) -> Choice {
     let faults = finds.first().map_or(0, Vec::len);
     let mut chosen: Vec<bool> = all.iter().map(|c| c.needed).collect();
+    let total = |chosen: &[bool]| (0..all.len()).filter(|s| chosen[*s]).map(|s| all[s].seconds).sum::<f64>();
     let gain = |chosen: &[bool], extra: &[usize]| {
         let known = |f: usize| (0..all.len()).any(|s| chosen[s] && finds[s][f]);
         (0..faults).filter(|f| extra.iter().any(|s| finds[*s][*f]) && !known(*f)).count()
     };
-    loop {
-        let offers = (0..all.len()).filter(|s| !chosen[*s]).map(|s| {
-            let extra = with_what_it_needs(all, s, &chosen);
-            let cost: f64 = extra.iter().map(|s| all[*s].seconds).sum();
-            (gain(&chosen, &extra), cost, extra)
-        });
-        let worth = |offer: &(usize, f64, Vec<usize>)| offer.0 as f64 / offer.1.max(0.1);
-        // The first of equals.
-        let best = offers.filter(|o| o.0 > 0).fold(None, |best: Option<(usize, f64, Vec<usize>)>, o| match best {
-            Some(b) if worth(&b) >= worth(&o) => Some(b),
-            _ => Some(o),
-        });
-        let Some((_, _, extra)) = best else { break };
-        extra.iter().for_each(|s| chosen[*s] = true);
-    }
+    // Takes what is worth its time, as long as there is time, and tells whether it took any.
+    let take = |chosen: &mut [bool], budget: f64| {
+        let before = total(chosen);
+        loop {
+            let left = budget - total(chosen);
+            let offers = (0..all.len()).filter(|s| !chosen[*s]).map(|s| {
+                let extra = with_what_it_needs(all, s, chosen);
+                let cost: f64 = extra.iter().map(|s| all[*s].seconds).sum();
+                (gain(chosen, &extra), cost, extra)
+            });
+            let worth = |offer: &(usize, f64, Vec<usize>)| offer.0 as f64 / offer.1.max(0.1);
+            // The first of equals.
+            let best = offers.filter(|o| o.0 > 0 && o.1 <= left).fold(None, |best: Option<(usize, f64, Vec<usize>)>, o| match best {
+                Some(b) if worth(&b) >= worth(&o) => Some(b),
+                _ => Some(o),
+            });
+            let Some((_, _, extra)) = best else { return total(chosen) > before };
+            extra.iter().for_each(|s| chosen[*s] = true);
+        }
+    };
+    take(&mut chosen, f64::INFINITY);
     prune(all, finds, &mut chosen);
-    let mut choice = Choice::default();
-    let total = |chosen: &[bool]| (0..all.len()).filter(|s| chosen[*s]).map(|s| all[s].seconds).sum::<f64>();
+    let mut dropped = Vec::new();
     while total(&chosen) > budget {
-        let Some((step, only)) = free(all, &chosen)
+        let Some((step, _)) = free(all, &chosen)
             .map(|s| (s, only_by(finds, &chosen, s)))
             .min_by(|a, b| (a.1 as f64 * all[b.0].seconds).total_cmp(&(b.1 as f64 * all[a.0].seconds)))
         else {
             break;
         };
         chosen[step] = false;
-        choice.dropped.push((step, only));
+        dropped.push(step);
         prune(all, finds, &mut chosen);
     }
-    choice.steps = (0..all.len()).filter(|s| chosen[*s]).collect();
-    choice
+    // What had to go may leave enough time for something shorter that finds a part of the same.
+    while take(&mut chosen, budget) {
+        prune(all, finds, &mut chosen);
+    }
+    let missed = |s: usize| gain(&chosen, &with_what_it_needs(all, s, &chosen));
+    let dropped = dropped.into_iter().map(|s| (s, missed(s))).filter(|(s, only)| !chosen[*s] && *only > 0).collect();
+    Choice { steps: (0..all.len()).filter(|s| chosen[*s]).collect(), dropped }
 }
 
 /// Chooses when only the first steps have been tried on every board: `known` says what
@@ -154,6 +165,19 @@ mod tests {
         // Without time for all of it the poorest goes, with what only it needs.
         let tight = choose(&all, &finds, 10.0);
         assert_eq!((tight.steps, tight.dropped), (vec![0, 1], vec![(4, 1)]));
+    }
+
+    /// The second finds two faults in 4 s and does not fit. What it leaves is enough for the
+    /// third, which finds one of them, and which nobody wanted as long as the second was there.
+    #[test]
+    fn time_that_is_left_goes_to_something_shorter() {
+        let all = [step(5.0, true, None), step(4.0, false, None), step(2.5, false, None), step(4.0, false, None)];
+        let finds = ["100000", "011000", "010000", "000111"].map(bits);
+        let choice = choose(&all, &finds, 12.0);
+        assert_eq!((choice.steps, choice.dropped), (vec![0, 2, 3], vec![(1, 1)]));
+        // With another half second less there is no time for it either.
+        let choice = choose(&all, &finds, 11.0);
+        assert_eq!((choice.steps, choice.dropped), (vec![0, 3], vec![(1, 2)]));
     }
 
     #[test]

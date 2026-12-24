@@ -80,6 +80,9 @@ pub struct Seen {
     pub memory: Option<FirmwareUse>,
     /// Something came close enough to a limit to look at it with fine tolerances.
     pub close: bool,
+    /// When the attack began, and how much later that was still seen, once it was over.
+    began: f64,
+    pub late: f64,
     pub simulated: f64,
 }
 
@@ -225,7 +228,7 @@ impl<'a> Stand<'a> {
     pub fn function(&self, a: &Attack, fidelity: Fidelity) -> Result<Seen, Diag> {
         let proof = if a.lasts { self.meanwhile(a) } else { self.measure(a) };
         self.from(a.start, fidelity, |run| {
-            let mut seen = Seen::default();
+            let mut seen = Seen { began: run.s.now(), ..Seen::default() };
             let calm = self.during(a, run, &mut seen)?;
             self.after(a, proof, run, calm, &mut seen)?;
             seen.simulated = run.simulated;
@@ -250,7 +253,8 @@ impl<'a> Stand<'a> {
     /// that already shows that it works afterwards.
     fn during(&self, a: &Attack, run: &mut Run, seen: &mut Seen) -> Result<(bool, bool), Diag> {
         let (proof, origin) = (self.meanwhile(a), run.s.now());
-        if a.length < BRIEF {
+        // What is owed all the time is looked at, however short the scenario.
+        if a.length < BRIEF && a.during == During::Nothing {
             run.s.reset_stats()?;
             run.play(origin, &a.moves, a.length)?;
             for n in run.s.report()? {
@@ -338,7 +342,12 @@ impl<'a> Stand<'a> {
             let begun = run.s.now() - over;
             let r = proof.run(d, run, a.stays())?;
             if judges {
+                let before = std::mem::take(&mut seen.close);
                 r.nodes.iter().try_for_each(|n| self.look(a, n, proof.seconds(), seen))?;
+                if seen.close {
+                    seen.late = run.s.now() - seen.began;
+                }
+                seen.close |= before;
             }
             let missed = proof.missed(d, &r, &proof.again, Eye::Strict);
             if missed.is_empty() {
@@ -500,11 +509,12 @@ impl<'a> Stand<'a> {
         })
     }
 
-    /// What the attack does that no datasheet allows, from a run with fine tolerances.
-    pub fn damage(&self, a: &Attack) -> Result<(Vec<Overload>, f64), Diag> {
+    /// What the attack does that no datasheet allows, from a run with fine tolerances. The
+    /// run takes at least so many seconds: a device may harm itself when all is over.
+    pub fn damage(&self, a: &Attack, late: f64) -> Result<(Vec<Overload>, f64), Diag> {
         let own = self.own_loads()?;
         self.from(a.start, Fidelity::Exact, |run| {
-            let found = if a.is_spark() { self.strike(a, run)? } else { self.load(a, run)? };
+            let found = if a.is_spark() { self.strike(a, run)? } else { self.load(a, late, run)? };
             Ok((harm::worst(found.into_iter().filter(|o| harm::is_news(o, own))), run.simulated))
         })
     }
@@ -524,12 +534,12 @@ impl<'a> Stand<'a> {
 
     /// Averages are taken second by second, so that a short overload does not hide in
     /// a long attack. When a supply comes back or a short goes away, that belongs to it.
-    fn load(&self, a: &Attack, run: &mut Run) -> Result<Vec<Overload>, Diag> {
+    fn load(&self, a: &Attack, late: f64, run: &mut Run) -> Result<Vec<Overload>, Diag> {
         let (d, origin) = (&self.bench.d, run.s.now());
         self.meanwhile(a).begin(d, run, a.celsius(), &[])?;
         let mut moves: &[(f64, Move)] = &a.moves;
         let mut found = Vec::new();
-        let (mut at, end) = (0.0, a.length + AFTERMATH);
+        let (mut at, end) = (0.0, late.max(a.length + AFTERMATH));
         while at < end {
             let next = (at + harm::HEAT_SECONDS).min(end);
             moves = run.play(origin, moves, next)?;

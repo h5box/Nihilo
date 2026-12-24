@@ -34,7 +34,11 @@ fn millions_of_instructions() {
     let _alone = ALONE.lock();
     let isa = "rv32ec";
     // 40 million instructions; a quarter of a second of polling, and as much of pauses.
-    let programs = [("computing", "-DCOMPUTE=250", 100.0), ("polling", "-DWAIT=250000000", 20.0), ("pauses", "-DPAUSES=100000", 100.0)];
+    let programs = [
+        ("computing", "-DCOMPUTE=250", 100.0),
+        ("polling a register of which the chip says nothing", "-DWAIT=250000000", 20.0),
+        ("pausing by a counter that it has explained", "-DPAUSES=100000", 100.0),
+    ];
     for (what, define, least) in programs {
         let f = small(isa, define);
         let (fast, real) = speed(&simulator(isa, &f, &[]));

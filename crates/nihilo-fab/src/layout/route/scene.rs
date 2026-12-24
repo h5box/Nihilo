@@ -49,6 +49,10 @@ const HOT_WATTS: f64 = 0.5;
 pub struct Drill {
     pub shape: Shape,
     pub plated: bool,
+    pub net: Option<NetId>,
+    /// How far copper of other nets stays away from it; `None` where the pad around it
+    /// keeps them farther away already.
+    pub keep: Option<f64>,
 }
 
 /// A place without tracks, vias or areas. The pads of `part` are not meant.
@@ -116,7 +120,12 @@ impl<'a> Scene<'a> {
         }
         for h in &d.board.holes {
             let at = (h.x_mm, h.y_mm);
-            s.holes.push(Drill { shape: Shape::disc(at, h.drill_mm), plated: false });
+            s.holes.push(Drill {
+                shape: Shape::disc(at, h.drill_mm),
+                plated: false,
+                net: None,
+                keep: Some(d.board.rules.hole_clearance_mm),
+            });
             let area = Shape::disc(at, h.keepout_mm);
             s.closed.push(Closed { area, on: [true; 2], tracks: true, vias: true, pour: true, part: None });
         }
@@ -149,7 +158,12 @@ impl<'a> Scene<'a> {
                 });
             }
             if let Some(shape) = place::hole(p, pad) {
-                self.holes.push(Drill { shape, plated: pad.kind == PadKind::Tht });
+                let r = &self.board.rules;
+                let ring = place::pad(p, pad).grown(r.clearance_mm);
+                let wide = shape.grown(r.hole_clearance_mm).polygon(1e-4).iter().all(|q| ring.distance_to(*q) < 1e-4);
+                let plated = pad.kind == PadKind::Tht;
+                let net = d.pad_net(p.part, pad).filter(|_| plated);
+                self.holes.push(Drill { shape, plated, net, keep: (!plated || !wide).then_some(r.hole_clearance_mm) });
             }
         }
         for k in &fp.keepouts {
@@ -200,6 +214,13 @@ impl<'a> Scene<'a> {
         }
         let nets = (0..count.len()).filter(|n| self.kinds[*n] == kind && count[*n] > 0);
         nets.max_by_key(|n| (count[*n], std::cmp::Reverse(*n)))
+    }
+
+    /// Half the diameter of a via as others see it who keep `clearance` from it: more than
+    /// that of its copper where the ring is too thin to keep them off the hole.
+    pub fn via_reach(&self) -> f64 {
+        let r = &self.board.rules;
+        (r.via_mm / 2.0).max(r.via_drill_mm / 2.0 + r.hole_clearance_mm - r.clearance_mm)
     }
 
     /// Whether a disc of this radius at `p` stays far enough from the edge.

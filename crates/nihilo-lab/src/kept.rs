@@ -8,6 +8,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::fs;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::SystemTime;
@@ -25,7 +26,7 @@ pub struct Kept {
 impl Kept {
     pub fn new(p: &Project, kind: &str) -> Kept {
         let root = std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from);
-        let (all, Some(program)) = (root.join(kind), program()) else { return Kept { dir: None } };
+        let (all, Some(program)) = (root.join(kind), program(&root)) else { return Kept { dir: None } };
         // What other versions left behind is of no use to anybody.
         for old in fs::read_dir(&all).into_iter().flatten().flatten().filter(|e| e.file_name() != **program) {
             let _ = fs::remove_dir_all(old.path()).or_else(|_| fs::remove_file(old.path()));
@@ -95,11 +96,33 @@ fn forget_places(v: &mut Value) {
     }
 }
 
-/// Hash of the running program.
-fn program() -> Option<&'static String> {
+/// Hash of the running program. It is large, so the hash is kept as well.
+fn program(root: &Path) -> Option<&'static String> {
     static HASH: OnceLock<Option<String>> = OnceLock::new();
-    let read = || std::env::current_exe().and_then(fs::read).ok();
-    HASH.get_or_init(|| Some(hash([&read()?[..]]))).as_ref()
+    HASH.get_or_init(|| hash_of(&std::env::current_exe().ok()?, root)).as_ref()
+}
+
+/// Hash of a file, which is read only once as long as nobody touches it: whatever is written
+/// to a file, the system notes the time.
+fn hash_of(file: &Path, root: &Path) -> Option<String> {
+    let m = fs::metadata(file).ok()?;
+    let state = format!("{} {} {} {}.{}", m.dev(), m.ino(), m.len(), m.ctime(), m.ctime_nsec());
+    let note = root.join(format!("{}.program", name(&[&file.to_string_lossy()])));
+    if let Some((hash, of)) = fs::read_to_string(&note).unwrap_or_default().split_once(' ')
+        && (hash.len(), of) == (64, &state)
+    {
+        return Some(hash.to_string());
+    }
+    let found = hash([&fs::read(file).ok()?[..]]);
+    let beside = root.join(format!("new-{}-program", std::process::id()));
+    if fs::create_dir_all(root)
+        .and_then(|()| fs::write(&beside, format!("{found} {state}")))
+        .and_then(|()| fs::rename(&beside, &note))
+        .is_err()
+    {
+        let _ = fs::remove_file(&beside);
+    }
+    Some(found)
 }
 
 #[cfg(test)]
@@ -125,6 +148,34 @@ mod tests {
         let nowhere = Kept { dir: None };
         nowhere.put("a", &1);
         assert_eq!(nowhere.get::<i32>("a"), None);
+    }
+
+    /// Another program at the same place, as large and as old as the one before, has other results.
+    #[test]
+    fn hash_of_a_file_that_changes() {
+        let root = std::env::temp_dir().join(format!("nihilo-hash-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let file = root.join("file");
+        let write = |text: &str| {
+            fs::write(&file, text).unwrap();
+            fs::File::open(&file).unwrap().set_modified(SystemTime::UNIX_EPOCH).unwrap();
+        };
+        let cache = root.join("cache");
+        write("one");
+        let one = hash_of(&file, &cache);
+        assert_eq!(one, Some(hash([&b"one"[..]])));
+        // From the note, unless that is damaged.
+        let note = fs::read_dir(&cache).unwrap().next().unwrap().unwrap().path();
+        let kept = fs::read_to_string(&note).unwrap().replace(one.as_ref().unwrap(), &"a".repeat(64));
+        fs::write(&note, kept).unwrap();
+        assert_eq!(hash_of(&file, &cache), Some("a".repeat(64)));
+        fs::write(&note, "").unwrap();
+        assert_eq!(hash_of(&file, &cache), one);
+        std::thread::sleep(Duration::from_millis(20));
+        write("two");
+        assert_eq!(hash_of(&file, &cache), Some(hash([&b"two"[..]])));
+        assert_eq!(fs::read_dir(&cache).unwrap().count(), 1);
+        fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

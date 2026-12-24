@@ -16,10 +16,9 @@ part UsbHost {
     stimulus connected 1 0..1 "cable plugged in"
     stimulus flipped 0 0..1 "plug the other way round"
     model {
+        // Stiff enough to stand for the capacitor that a source has before its switch. One
+        // of its own would fill at the start, and count as current that the device takes.
         supply mains RAW GND volts volts ohms 0.05ohm
-        // The capacitor of the source lies before its switch: what is unplugged keeps
-        // only its own charge.
-        capacitor bulk RAW GND farads 10uF esr 20mohm
         // Source switch and cable, opened and closed by the model.
         switch gate RAW VBUS ron 0.15ohm roff 1M
         // The source looks for the 5.1k of a device through one of these.
