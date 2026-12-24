@@ -1,0 +1,73 @@
+package "1.0.0"
+brief "ICM-45686: acceleration to 32 g and rotation to 4000 degrees/s, with half of the current of the ICM-42688-P"
+use imu/six-axis
+
+// After TDK InvenSense's datasheet DS-000489, revision 1.1 of November 2023.
+part Icm45686 {
+    class sensor
+    brief "TDK InvenSense ICM-45686, 32 g and 4000 degrees/s with little noise, SPI or I2C, LGA-14"
+
+    // The datasheet calls the pull-ups weak and gives no size: 50 k is an estimate.
+    cell io { supply VDDIO; vih 0.7; vil 0.3; drive 100ohm; max 3mA; over-supply 0.5V; pull 50k }
+    // With I2C it chooses the lowest bit of the address: on ground for the one below. Open it is high.
+    pin 1 "AP_SDO/AP_AD0" bidir cell io
+    // For a camera or another sensor, which the model does not know.
+    pin 2 "RESV/AUX1_SDIO/AUX1_SDI/MAS_DA" bidir cell io
+    pin 3 "RESV/AUX1_SCLK/MAS_CLK" bidir cell io
+    pin 4 "INT1/INT" output supply VDDIO drive 100ohm max 3mA over-supply 0.5V
+    pin 5 VDDIO power-in operating 1.08V..3.6V absolute -0.5V..4V
+    pin 6 GND ground
+    pin 7 RESV no-connect
+    pin 8 VDD power-in operating 1.71V..3.6V absolute -0.5V..4V
+    pin 9 "INT2/FSYNC/CLKIN" bidir cell io
+    pin 10 "RESV/AUX1_CS" input cell io
+    pin 11 "RESV/AUX1_SDO" output supply VDDIO drive 100ohm max 3mA over-supply 0.5V
+    // On VDDIO for I2C.
+    pin 12 AP_CS input cell io required
+    pin 13 "AP_SCL/AP_SCLK" input cell io required
+    pin 14 "AP_SDA/AP_SDIO/AP_SDI" bidir cell io required
+    port i2c I2C { sda "AP_SDA/AP_SDIO/AP_SDI"; scl "AP_SCL/AP_SCLK"; address 0x68; max 1MHz }
+    port spi SPI { sck "AP_SCL/AP_SCLK"; mosi "AP_SDA/AP_SDIO/AP_SDI"; miso "AP_SDO/AP_AD0"; cs AP_CS; max 24MHz }
+    need decoupling VDD 100nF within 3mm
+    need decoupling VDDIO 100nF within 3mm
+
+    stimulus accel_x 0 -50..50 bench -0.2..0.2 "acceleration along x in g; 1 when x points up at rest"
+    stimulus accel_y 0 -50..50 bench -0.2..0.2 "acceleration along y in g; 1 when y points up at rest"
+    stimulus accel_z 1 -50..50 bench 0.95..1.05 "acceleration along z in g; 1 when the chip lies on its pads"
+    stimulus gyro_x 0 -5000..5000 bench 0..0 "rotation about x in degrees a second"
+    stimulus gyro_y 0 -5000..5000 bench 0..0 "rotation about y in degrees a second"
+    stimulus gyro_z 0 -5000..5000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
+    stimulus temperature 25C -40C..85C "of the chip"
+    // What one piece differs from another in, once it is soldered to a board.
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 20 mg of the datasheet"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 0.4 degrees/s of the datasheet"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
+    // Its headers are those of the other sensors of motion.
+    behavior "imu/six-axis/icm45686.c" { symbol icm45686_model; supply VDD on 1.6V off 1.5V }
+    driver "icm45686_drv.c" "icm45686_drv.h" "imu/six-axis/imu_sample.h"
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "TDK InvenSense"; mpn "ICM-45686"; lcsc "C22459454"
+        cpl 0deg
+        price 8.1536USD; price 6.9392USD from 10; price 6.1998USD from 30; price 5.5803USD from 100
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/82be2696e3b990847ac9faedb9657bd1.pdf"
+    }
+    footprint "LGA-14 3x2.5" {
+        pad 1 rect 0.475mm x 0.25mm at -1.1625mm 0.75mm
+        pad 2 rect 0.475mm x 0.25mm at -1.1625mm 0.25mm
+        pad 3 rect 0.475mm x 0.25mm at -1.1625mm -0.25mm
+        pad 4 rect 0.475mm x 0.25mm at -1.1625mm -0.75mm
+        pad 5 rect 0.25mm x 0.475mm at -0.5mm -0.9125mm
+        pad 6 rect 0.25mm x 0.475mm at 0mm -0.9125mm
+        pad 7 rect 0.25mm x 0.475mm at 0.5mm -0.9125mm
+        pad 8 rect 0.475mm x 0.25mm at 1.1625mm -0.75mm
+        pad 9 rect 0.475mm x 0.25mm at 1.1625mm -0.25mm
+        pad 10 rect 0.475mm x 0.25mm at 1.1625mm 0.25mm
+        pad 11 rect 0.475mm x 0.25mm at 1.1625mm 0.75mm
+        pad 12 rect 0.25mm x 0.475mm at 0.5mm 0.9125mm
+        pad 13 rect 0.25mm x 0.475mm at 0mm 0.9125mm
+        pad 14 rect 0.25mm x 0.475mm at -0.5mm 0.9125mm
+        pin1 -1.75mm 0.75mm
+    }
+    body 3mm x 2.5mm x 0.81mm color "#202020"
+}

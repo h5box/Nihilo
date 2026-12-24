@@ -1,0 +1,96 @@
+package "1.0.0"
+brief "L298P: two full bridges of the old kind for 2 A each, with bipolar transistors and no diodes"
+
+// After ST's data sheet L298 of January 2000, for the case PowerSO20.
+
+// `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
+
+part L298p {
+    class other
+    // It loses 2.5 V at 1 A and 3.7 V at 2 A: a bridge with field effect transistors stays cool where this one boils.
+    brief "ST L298P, two full bridges for 46 V and 2 A, needs eight fast diodes outside, PowerSO-20"
+
+    cell logic { supply VSS; vih 2.3V; vil 1.5V; absolute -0.3V..7V }
+    pin 1 10 11 20 GND ground
+    // The current of a bridge comes out here: over a resistor of low inductance to ground, or straight to it.
+    pin 2 Sense_A passive operating -0.5V..2V absolute -1V..2.3V required
+    pin 3 18 NC no-connect
+    // A winding needs a fast diode from each output to VS and one to ground: there are none inside. The data sheet has no
+    // limit for these pins. That they bear 2 V beyond ground and the 50 V of VS is an estimate.
+    pin 4 Out_1 passive absolute -2V..52V
+    pin 5 Out_2 passive absolute -2V..52V
+    // 2.5 V above the high level of the inputs, at least. Both enables have to be low while it comes and goes.
+    pin 6 VS power-in operating 4.8V..46V absolute -0.3V..50V
+    pin 7 Input_1 input cell logic pull 140k
+    pin 8 Enable_A input cell logic pull 140k
+    pin 9 Input_2 input cell logic pull 140k
+    // The document lets it run at what it can just survive.
+    pin 12 VSS power-in operating 4.5V..7V absolute -0.3V..7V
+    pin 13 Input_3 input cell logic pull 140k
+    pin 14 Enable_B input cell logic pull 140k
+    pin 15 Input_4 input cell logic pull 140k
+    pin 16 Out_3 passive absolute -2V..52V
+    pin 17 Out_4 passive absolute -2V..52V
+    pin 19 Sense_B passive operating -0.5V..2V absolute -1V..2.3V required
+    // The document does not say what the slug is tied to: solder it to copper that leads to nothing but ground.
+    pin EP slug passive
+    need decoupling VS 100nF within 5mm
+    need decoupling VSS 100nF within 5mm
+
+    // A transistor of the upper side leaves 1.35 V at 1 A and 2 V at 2 A, one of the lower side 1.2 V and 1.7 V: a
+    // diode and a resistance in each go through these two points. The capacitances are estimates.
+    model {
+        switch h1 VS up1 ron 640mohm roff 1e8ohm
+        diode oh1 up1 Out_1 is 1.7e-12A cj 100pF
+        switch l1 down1 Sense_A ron 490mohm roff 1e8ohm
+        diode ol1 Out_1 down1 is 1.7e-12A cj 100pF
+        switch h2 VS up2 ron 640mohm roff 1e8ohm
+        diode oh2 up2 Out_2 is 1.7e-12A cj 100pF
+        switch l2 down2 Sense_A ron 490mohm roff 1e8ohm
+        diode ol2 Out_2 down2 is 1.7e-12A cj 100pF
+        switch h3 VS up3 ron 640mohm roff 1e8ohm
+        diode oh3 up3 Out_3 is 1.7e-12A cj 100pF
+        switch l3 down3 Sense_B ron 490mohm roff 1e8ohm
+        diode ol3 Out_3 down3 is 1.7e-12A cj 100pF
+        switch h4 VS up4 ron 640mohm roff 1e8ohm
+        diode oh4 up4 Out_4 is 1.7e-12A cj 100pF
+        switch l4 down4 Sense_B ron 490mohm roff 1e8ohm
+        diode ol4 Out_4 down4 is 1.7e-12A cj 100pF
+    }
+    behavior "l298.c" { symbol l298_model; supply VSS on 4.4V off 4V }
+    // The resistance is the one on a substrate of aluminium. The document has none for a plain board, which is worse.
+    // The 25 W of the document are for a case that is kept at 75 degrees.
+    rating { theta-ja 13C/W; theta-jb 3C/W; junction -25C..130C }
+    source {
+        maker "STMicroelectronics"; mpn "L298P013TR"; lcsc "C111210"
+        cpl 0deg
+        price 13.4799USD; price 12.0936USD from 10; price 11.249USD from 30; price 10.2188USD from 100
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/7855489e9938c8669b5075c62d7fdc77.pdf"
+    }
+    // The document draws the case and no land: IPC-7351 for its leads, and copper as large as the slug can be.
+    footprint "PowerSO-20" {
+        pad 1 rect 1.8mm x 0.65mm at -6.75mm 5.715mm
+        pad 2 rect 1.8mm x 0.65mm at -6.75mm 4.445mm
+        pad 3 rect 1.8mm x 0.65mm at -6.75mm 3.175mm
+        pad 4 rect 1.8mm x 0.65mm at -6.75mm 1.905mm
+        pad 5 rect 1.8mm x 0.65mm at -6.75mm 0.635mm
+        pad 6 rect 1.8mm x 0.65mm at -6.75mm -0.635mm
+        pad 7 rect 1.8mm x 0.65mm at -6.75mm -1.905mm
+        pad 8 rect 1.8mm x 0.65mm at -6.75mm -3.175mm
+        pad 9 rect 1.8mm x 0.65mm at -6.75mm -4.445mm
+        pad 10 rect 1.8mm x 0.65mm at -6.75mm -5.715mm
+        pad 11 rect 1.8mm x 0.65mm at 6.75mm -5.715mm
+        pad 12 rect 1.8mm x 0.65mm at 6.75mm -4.445mm
+        pad 13 rect 1.8mm x 0.65mm at 6.75mm -3.175mm
+        pad 14 rect 1.8mm x 0.65mm at 6.75mm -1.905mm
+        pad 15 rect 1.8mm x 0.65mm at 6.75mm -0.635mm
+        pad 16 rect 1.8mm x 0.65mm at 6.75mm 0.635mm
+        pad 17 rect 1.8mm x 0.65mm at 6.75mm 1.905mm
+        pad 18 rect 1.8mm x 0.65mm at 6.75mm 3.175mm
+        pad 19 rect 1.8mm x 0.65mm at 6.75mm 4.445mm
+        pad 20 rect 1.8mm x 0.65mm at 6.75mm 5.715mm
+        pad EP rect 6.2mm x 9.8mm at 0mm 0mm
+        pin1 -6.75mm 6.7mm
+    }
+    body 11mm x 15.9mm x 3.6mm color "#202020"
+}

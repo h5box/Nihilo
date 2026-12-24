@@ -1,6 +1,7 @@
 # Read from the datasheets by a second reader who did not see the package.
 #
 # Nau7802: NAU7802, Revision 1.7, January 2012 (Nuvoton)
+# Hx711: HX711, no revision or date in the document (Avia)
 # Cs1237: CS1237, Rev 1.1, 2014-10-17 (Chipsea)
 #
 # What the words in brackets below mean:
@@ -11,12 +12,6 @@ part,what,pin,low,high,page
 Nau7802,absolute,DVDD,-0.3V,6.0V,7
 Nau7802,absolute,AVDD/LDO,-0.3V,6.0V,7
 # not in the package (ground): Nau7802,absolute,AVSS,-0.3V,0.3V,7
-Nau7802,absolute,VIN1N,-0.3V,,7
-Nau7802,absolute,VIN1P,-0.3V,,7
-Nau7802,absolute,VIN2N,-0.3V,,7
-Nau7802,absolute,VIN2P,-0.3V,,7
-Nau7802,absolute,SCLK,-0.3V,,7
-Nau7802,absolute,SDIO,-0.3V,,7
 # Nau7802: analog inputs high AVDD + 0.3 V (to AVSS), digital inputs high DVDD + 0.3 V (to DVSS); AVDD must not exceed DVDD.
 Nau7802,operating,DVDD,2.7V,5.5V,7
 # not in the package (end): Nau7802,operating,AVDD/LDO,2.7V,,7
@@ -24,8 +19,6 @@ Nau7802,operating,DVDD,2.7V,5.5V,7
 Nau7802,ambient,,-40C,85C,7
 Nau7802,esd-hbm,,,4kV,11
 Cs1237,absolute,VDD,-0.3V,6V,7
-Cs1237,absolute,SCLK,-0.3V,,7
-Cs1237,absolute,DRDY/DOUT,-0.3V,,7
 # Cs1237: digital pins high DVDD + 0.3 V; the document says DVDD although the pin is VDD.
 # not in the package (two): Cs1237,operating,VDD,4.5V,5.5V,8
 # not in the package (two): Cs1237,operating,VDD,3V,3.6V,8
@@ -36,3 +29,19 @@ Cs1237,max,VDD,,10mA,7
 # Cs1237: 10 mA constant, 100 mA momentary supply current, both absolute maximum.
 Cs1237,junction,,,150C,7
 Cs1237,ambient,,-40C,85C,7
+# Read later, by another reader who did not see the package either.
+# Cs1237: VDD: two ranges; 3 to 3.6 V (3.3 V tables) and 4.5 to 5.5 V
+Cs1237,operating,VDD,3.0V,5.5V,8
+Cs1237,over-supply,DRDY/DOUT SCLK,,0.3V,7
+# Nau7802: 2.7 to 5.5 V is the external supply with LDO off (pin table p6); the DC table p7 gives 2.7 V to DVDD; AVDD should not exceed DVDD
+# Nau7802: digital pins relative to DVDD; analog inputs relative to AVDD; REFP/REFN taken as analog inputs
+# Nau7802: fed from outside at least 2.7 V; as the output of the regulator inside it goes down to 2.4 V
+Nau7802,operating,AVDD/LDO,-,5.5V,6
+Nau7802,over-supply,DRDY SCLK SDIO,,0.3V,7
+Nau7802,over-supply,REFN REFP VIN1N VIN1P VIN2N VIN2P,,0.3V,7
+# Hx711: no absolute maximum ratings in the document
+Hx711,operating,DVDD,2.6V,5.5V,3
+Hx711,operating,AVDD,2.6V,5.5V,3
+# Hx711: 2.6 V in table 2, 2.7 V in table 1 on page 2
+Hx711,operating,VSUP,2.6V,5.5V,3
+Hx711,ambient,,-40C,85C,1

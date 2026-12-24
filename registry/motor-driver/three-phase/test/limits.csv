@@ -124,3 +124,30 @@ Drv8317h,theta-ja,,,36.4C/W,7
 Drv8317h,junction,,-40C,150C,6
 Drv8317h,ambient,,-40C,125C,6
 Drv8317h,esd-hbm,,,2500V,6
+# Read later, by another reader who did not see the package either.
+# Drv8313: absolute maximum continuous output current; peak internally limited
+# Drv8313: VOL max 0.5 V guaranteed at 5 mA
+# Drv8313: common-mode input range
+# Drv8313: from VIH 2.2 to 5.25 V; VIL has no lower limit
+# Drv8313: regulator output; electrical characteristics
+Drv8313,max,OUT1 OUT2 OUT3,,2.5A,4
+Drv8313,max,nCOMPO nFAULT,,5mA,5
+Drv8313,operating,COMPN COMPP,0V,5V,5
+Drv8313,operating,EN1 EN2 EN3 IN1 IN2 IN3 nRESET nSLEEP,-,5.25V,5
+Drv8313,operating,V3P3OUT,3.1V,3.52V,5
+# Drv8316c: recommended maximum peak output winding current; no continuous value
+# Drv8316c: regulator output; electrical characteristics
+# Drv8316c: SDO: open drain pullup -0.1 to 5.5 V; push-pull 2.2 to 5.5 V
+# Drv8316c: high end is AVDD
+Drv8316c,max,OUTA OUTB OUTC,,8A,6
+Drv8316c,operating,AVDD,3.1V,3.465V,7
+Drv8316c,operating,SDO,-0.1V,5.5V,6
+# Drv8316c: 2.8 V to AVDD as the supply of the amplifiers; as the level for the current limit it goes lower
+Drv8316c,operating,VREF/ILIM,-,-,6
+# Drv8317h: recommended maximum peak output winding current at VM >= 6 V; 3 A at 4.5 to 6 V; no continuous value
+# Drv8317h: regulator output; electrical characteristics
+# Drv8317h: from VIL min and VIH max; recommended conditions do not list these pins
+Drv8317h,max,OUTA OUTB OUTC,,5A,6
+Drv8317h,operating,AVDD,3.15V,3.45V,7
+Drv8317h,operating,INHA INHB INHC INLA INLB INLC,0V,3.6V,13
+Drv8317h,operating,nSLEEP,0V,5.5V,13

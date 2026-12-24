@@ -1,0 +1,16 @@
+# TDK InvenSense DS-000489, revision 1.1 of November 2023, pages 27 to 31.
+part,pad,name,kind
+Icm45686,1,AP_SDO/AP_AD0,bidir
+Icm45686,2,RESV/AUX1_SDIO/AUX1_SDI/MAS_DA,bidir
+Icm45686,3,RESV/AUX1_SCLK/MAS_CLK,bidir
+Icm45686,4,INT1/INT,output
+Icm45686,5,VDDIO,power-in
+Icm45686,6,GND,ground
+Icm45686,7,RESV,no-connect
+Icm45686,8,VDD,power-in
+Icm45686,9,INT2/FSYNC/CLKIN,bidir
+Icm45686,10,RESV/AUX1_CS,input
+Icm45686,11,RESV/AUX1_SDO,output
+Icm45686,12,AP_CS,input
+Icm45686,13,AP_SCL/AP_SCLK,input
+Icm45686,14,AP_SDA/AP_SDIO/AP_SDI,bidir

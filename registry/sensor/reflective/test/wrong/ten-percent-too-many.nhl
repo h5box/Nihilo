@@ -1,0 +1,27 @@
+// S002
+// 66 mA through the emitter, which bears 60 mA.
+use passive
+use sensor/reflective
+use world/bench-supply
+
+device Bright {
+    net V33 3.3V
+    net GND ground
+    ic: Tcrt5000l
+    V33 -- r1: Res(100) -- ic.A
+    V33 -- r2: Res(100) -- ic.A
+    V33 -- r3: Res(100) -- ic.A
+    ic.K -- GND
+    V33 -- r4: Res(10k) -- ic.C
+    ic.E -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V33
+        supply.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 3ms {
+    set supply.volts 3.6V
+}

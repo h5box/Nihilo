@@ -17,7 +17,7 @@ device Steppers {
     quiet.VCC_IO -- V33
     quiet.GND -- GND
     quiet.PAD -- GND
-    quiet.VCP -- quiet_c2: Cap(100nF) -- V24
+    quiet.VCP -- quiet_c2: Cap(100nF) { near quiet.VCP within 5mm } -- V24
     quiet."5VOUT" -- quiet_c3: Cap(4.7uF) -- GND
     V24 -- quiet_c4: Cap(100nF) -- GND
     V33 -- quiet_c5: Cap(100nF) -- GND
@@ -32,7 +32,7 @@ device Steppers {
     loud.VCC_IO -- V33
     loud.GND -- GND
     loud.PAD -- GND
-    loud.VCP -- loud_c2: Cap(100nF) -- V24
+    loud.VCP -- loud_c2: Cap(100nF) { near loud.VCP within 5mm } -- V24
     loud."5VOUT" -- loud_c3: Cap(4.7uF) -- GND
     V24 -- loud_c4: Cap(100nF) -- GND
     V33 -- loud_c5: Cap(100nF) -- GND
@@ -49,7 +49,7 @@ device Steppers {
     tmc2208.VCC_IO -- V33
     tmc2208.GND -- GND
     tmc2208.PAD -- GND
-    tmc2208.VCP -- tmc2208_c2: Cap(100nF) -- V24
+    tmc2208.VCP -- tmc2208_c2: Cap(100nF) { near tmc2208.VCP within 5mm } -- V24
     tmc2208."5VOUT" -- tmc2208_c3: Cap(4.7uF) -- GND
     V24 -- tmc2208_c4: Cap(100nF) -- GND
     V33 -- tmc2208_c5: Cap(100nF) -- GND

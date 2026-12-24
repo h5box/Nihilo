@@ -9,6 +9,10 @@
 #include "nau7802_drv.h"
 #endif
 
+#ifdef BOARD_HX_SCK
+#include "bridge_adc_drv.h"
+#endif
+
 static void say(const char *text) {
     hal_uart_puts(BOARD_SERIAL, text);
 }
@@ -87,11 +91,26 @@ static int32_t cs(int *error) {
 }
 #endif
 
+#ifdef BOARD_HX_SCK
+static bridge_adc hx;
+
+static void weigh(const char *name, bridge_adc_input next) {
+    int32_t value = 0;
+    while (!bridge_adc_ready(&hx))
+        ;
+    int e = bridge_adc_read(&hx, next, &value);
+    tell(name, e, value);
+}
+#endif
+
 int main(void) {
     int e = 0;
     int32_t value;
     hal_init();
     hal_uart_init(BOARD_SERIAL, 115200);
+#ifdef BOARD_HX_SCK
+    bridge_adc_init(&hx, BOARD_HX_SCK, BOARD_HX_DOUT);
+#endif
 #ifdef BOARD_CS_SCLK
     cs1237_init(&cell, BOARD_CS_SCLK, BOARD_CS_DOUT);
 #endif
@@ -127,6 +146,14 @@ int main(void) {
     hal_sleep_ms(1);
     value = cs(&e);
     tell("awake", e, value);
+    weigh("HX711", BRIDGE_B_32);
+    weigh("B 32", BRIDGE_A_64);
+    weigh("A 64", BRIDGE_A_128);
+    bridge_adc_sleep(&hx);
+    hal_sleep_ms(1);
+    bridge_adc_wake(&hx);
+    weigh("rested", BRIDGE_A_128);
+    bridge_adc_sleep(&hx);
 
     nau_set(0x11, 0x00, &e);
     nau_set(0x01, 0x07, &e);
@@ -142,6 +169,9 @@ int main(void) {
     judge("CS1237", seen, 94);
     if (e)
         say("ERR\n");
+#endif
+#if defined BOARD_HX_SCK && !defined BOARD_CS_SCLK
+    weigh("HX711", BRIDGE_A_128);
 #endif
     for (;;)
         hal_sleep_ms(1000);

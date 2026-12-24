@@ -1,0 +1,78 @@
+package "1.0.0"
+brief "BMI270: acceleration along three axes and rotation about them, over I2C or SPI"
+use imu/six-axis
+
+// After Bosch's datasheet BST-BMI270-DS000-05, revision 1.3 of November 2020.
+part Bmi270 {
+    class sensor
+    // It measures nothing before firmware has brought it 8 kB that Bosch publishes: `bmi270_drv.h` tells where they are.
+    brief "Bosch BMI270, 16 g and 2000 degrees/s with little current, SPI or I2C, LGA-14, needs 8 kB from its host"
+
+    // Table 1: a fifth of VDDIO is lost at 2 mA.
+    cell io { supply VDDIO; vih 0.7; vil 0.3; drive 180ohm; over-supply 0.3V; absolute -0.3V..4V }
+    // With I2C it chooses the lowest bit of the address: on ground for the one below.
+    pin 1 SDO bidir cell io required
+    // For a second sensor, which the model does not know: open or on VDDIO, never on ground.
+    pin 2 ASDx bidir cell io pull 40k
+    pin 3 ASCx bidir cell io pull 40k
+    // Open where it is not used.
+    pin 4 INT1 bidir cell io
+    pin 5 VDDIO power-in operating 1.2V..3.6V absolute -0.3V..4V
+    pin 6 GNDIO ground
+    pin 7 GND ground
+    pin 8 VDD power-in operating 1.71V..3.6V absolute -0.3V..4V
+    pin 9 INT2 bidir cell io
+    // Of the second interface: open. The sizes of the pull-ups here, at CSB and at ASCx are estimates.
+    pin 10 OCSB input cell io pull 50k
+    pin 11 OSDO output cell io
+    // On VDDIO for I2C.
+    pin 12 CSB input cell io pull 50k
+    pin 13 SCx input cell io required
+    pin 14 SDx bidir cell io required
+    port i2c I2C { sda SDx; scl SCx; address 0x68; max 1MHz }
+    port spi SPI { sck SCx; mosi SDx; miso SDO; cs CSB; max 10MHz }
+    need decoupling VDD 100nF within 3mm
+    need decoupling VDDIO 100nF within 3mm
+
+    stimulus accel_x 0 -50..50 bench -0.2..0.2 "acceleration along x in g; 1 when x points up at rest"
+    stimulus accel_y 0 -50..50 bench -0.2..0.2 "acceleration along y in g; 1 when y points up at rest"
+    stimulus accel_z 1 -50..50 bench 0.95..1.05 "acceleration along z in g; 1 when the chip lies on its pads"
+    stimulus gyro_x 0 -3000..3000 bench 0..0 "rotation about x in degrees a second"
+    stimulus gyro_y 0 -3000..3000 bench 0..0 "rotation about y in degrees a second"
+    stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
+    stimulus temperature 25C -40C..85C "of the chip"
+    // What one piece differs from another in.
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 20 mg of the datasheet"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the half degree/s of the datasheet"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
+    // Its headers are those of the other sensors of motion.
+    behavior "imu/six-axis/bmi270.c" { symbol bmi270_model; supply VDD on 1.7V off 1.6V }
+    driver "bmi270_drv.c" "bmi270_drv.h" "imu/six-axis/imu_sample.h"
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Bosch Sensortec"; mpn "BMI270"; lcsc "C2836813"
+        cpl 0deg
+        price 2.2592USD; price 2.0389USD from 10; price 1.8843USD from 30
+        price 1.1937USD from 100; price 1.1296USD from 500; price 1.1017USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3a58504f6333c054470bbde99576876b.pdf"
+    }
+    // The land of section 8.3.
+    footprint "LGA-14 3x2.5" {
+        pad 1 rect 0.475mm x 0.25mm at -1.1625mm 0.75mm
+        pad 2 rect 0.475mm x 0.25mm at -1.1625mm 0.25mm
+        pad 3 rect 0.475mm x 0.25mm at -1.1625mm -0.25mm
+        pad 4 rect 0.475mm x 0.25mm at -1.1625mm -0.75mm
+        pad 5 rect 0.25mm x 0.475mm at -0.5mm -0.9125mm
+        pad 6 rect 0.25mm x 0.475mm at 0mm -0.9125mm
+        pad 7 rect 0.25mm x 0.475mm at 0.5mm -0.9125mm
+        pad 8 rect 0.475mm x 0.25mm at 1.1625mm -0.75mm
+        pad 9 rect 0.475mm x 0.25mm at 1.1625mm -0.25mm
+        pad 10 rect 0.475mm x 0.25mm at 1.1625mm 0.25mm
+        pad 11 rect 0.475mm x 0.25mm at 1.1625mm 0.75mm
+        pad 12 rect 0.25mm x 0.475mm at 0.5mm 0.9125mm
+        pad 13 rect 0.25mm x 0.475mm at 0mm 0.9125mm
+        pad 14 rect 0.25mm x 0.475mm at -0.5mm 0.9125mm
+        pin1 -1.75mm 0.75mm
+    }
+    body 3mm x 2.5mm x 0.83mm color "#202020"
+}

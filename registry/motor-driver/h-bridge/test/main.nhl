@@ -25,8 +25,8 @@ device Bridges {
     drv8876.PAD -- GND
     drv8876.PMODE -- GND
     drv8876.IMODE -- rimode: Res(22k) -- GND
-    drv8876.CPH -- cfly: Cap(100nF) -- drv8876.CPL
-    drv8876.VCP -- cpump: Cap(100nF) -- V24
+    drv8876.CPH -- cfly: Cap(100nF) { near drv8876.CPH within 5mm } -- drv8876.CPL
+    drv8876.VCP -- cpump: Cap(100nF) { near drv8876.VCP within 5mm } -- V24
     V33 -- rpull: Res(10k) -- drv8876.nFAULT
     // The other way: two half bridges, and nothing that limits.
     halves: Drv8876
@@ -34,8 +34,8 @@ device Bridges {
     halves.GND -- GND
     halves.PGND -- GND
     halves.PAD -- GND
-    halves.CPH -- cfly2: Cap(100nF) -- halves.CPL
-    halves.VCP -- cpump2: Cap(100nF) -- V24
+    halves.CPH -- cfly2: Cap(100nF) { near halves.CPH within 5mm } -- halves.CPL
+    halves.VCP -- cpump2: Cap(100nF) { near halves.VCP within 5mm } -- V24
     V33 -- rpull2: Res(10k) -- halves.nFAULT
 
     btn8982: Btn8982ta
@@ -82,7 +82,7 @@ device Bridges {
     drv8833.BISEN -- GND
     V33 -- rfault: Res(10k) -- drv8833.nFAULT
     drv8833.VINT -- cvint: Cap(2.2uF) -- GND
-    drv8833.VCP -- cvcp: Cap(10nF) -- V5
+    drv8833.VCP -- cvcp: Cap(10nF) { near drv8833.VCP within 5mm } -- V5
     V5 -- c10: Cap(10uF) -- GND
 
     tb6612: Tb6612fng
