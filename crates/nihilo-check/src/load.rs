@@ -465,7 +465,14 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, ou
         out.push(f.about(Diag::warning("C024", text), id));
     }
     let set = e.params["volts"];
-    if (set - vo).abs() > 0.03 * vo {
+    // A net with a cell carries its nominal voltage, and is charged to that of a full one.
+    let full = f.cell(output).map(|e| e.params["v100"]).filter(|full| *full > vo && set > 1.03 * vo);
+    if let Some(full) = full {
+        if set > 1.03 * full {
+            let text = format!("{} delivers {}, but a full cell has {}", f.path(id), volts(set), volts(full));
+            out.push(f.about(Diag::error("C024", text), id).about(&f.d.nets[output].name));
+        }
+    } else if (set - vo).abs() > 0.03 * vo {
         out.push(
             f.about(
                 Diag::error(

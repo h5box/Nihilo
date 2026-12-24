@@ -109,17 +109,21 @@ fn unconnected(f: &Facts, out: &mut Diags) {
     }
 }
 
-/// What the one regulator of a net promises to keep it at.
-fn kept_at(f: &Facts, net: &Net) -> Option<(PinRef, Range)> {
+/// What the one regulator of a net promises to keep it at. A charger may have found an empty cell, but it does
+/// not go below one.
+fn kept_at(f: &Facts, id: NetId) -> Option<(PinRef, Range)> {
+    let net = &f.d.nets[id];
     let pin = |r: &PinRef| &f.d.def(r.part).pins[r.pin];
     let mut makers = net.pins.iter().filter(|r| pin(r).kind == PinKind::PowerOut);
     let one = *makers.next().filter(|_| makers.next().is_none())?;
-    Some((one, pin(&one).operating?))
+    let made = pin(&one).operating?;
+    let least = f.cell(id).map_or(made.min, |cell| made.min.max(cell.params["v0"]));
+    Some((one, Range { min: least, ..made }))
 }
 
 fn voltages(f: &Facts, out: &mut Diags) {
-    for net in &f.d.nets {
-        let maker = kept_at(f, net);
+    for (id, net) in f.d.nets.iter().enumerate() {
+        let maker = kept_at(f, id);
         for r in &net.pins {
             let def = &f.d.def(r.part).pins[r.pin];
             let name = f.d.pin_path(*r);
@@ -363,6 +367,11 @@ fn doubled(f: &Facts, out: &mut Diags) {
     };
     for net in f.d.nets.iter().filter(|n| n.kind != NetKind::Ground) {
         let mut parts: BTreeSet<PartId> = net.pins.iter().filter(delivers).map(|r| r.part).collect();
+        // A cell takes what its charger gives. Two cells fill each other.
+        let cells: Vec<PartId> = parts.iter().copied().filter(|p| f.d.def(*p).class == PartClass::Battery).collect();
+        if let [cell] = cells[..] {
+            parts.remove(&cell);
+        }
         let Some(last) = parts.pop_last().filter(|_| !parts.is_empty()) else { continue };
         let others: Vec<&str> = parts.iter().map(|&p| f.path(p)).collect();
         let text = format!("{} and {} both feed {}", others.join(", "), f.path(last), net.name);

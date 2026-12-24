@@ -395,7 +395,8 @@ chip with every pulse, and the upper transistor stays without a drive.
 
 Two regulators, or two USB sockets, deliver into one net. The stronger one drives its
 current into the other: two computers feed each other through their cables. Join them
-through diodes or a switch, or use only one.
+through diodes or a switch, or use only one. A cell beside its charger does not count, two cells
+beside each other do.
 
 ### C017 - A text names another net
 
@@ -447,7 +448,8 @@ capacitance; above the rating they fail short. Ask for more: `Cap(10uF, volts: 2
 
 ### C024 - The regulator cannot do this
 
-Its input is too low for the output, or its output does not match the declared net. A
+Its input is too low for the output, or its output does not match the declared net. Where a
+cell hangs on that net, as `net BAT 3.7V`, a charger may go up to the voltage of the full cell. A
 warning means that it could not carry all of `limits { supply-current .. }`; whether all of
 it goes this way, only `nihilo sim` can tell. Once every scenario has passed there, the
 warning is gone.
@@ -597,7 +599,8 @@ with one such end only is not judged, and neither are bridges inside of a chip.
 A plug with contacts for 5 A or more is fed from the `harness`, or a battery is on the board, and a transistor, a
 regulator or an electrolytic capacitor hangs right on it. When that fails, it fails shorted,
 and gets all that the supply has. Put a fuse behind the plug. Where the supply itself gives less than 5 A, say
-so with `rating { amps 3A }` of its part. USB is not judged: its sources limit themselves.
+so with `rating { amps 3A }` of its part, as a cell with a protection of its own does. USB is not
+judged: its sources limit themselves.
 What is not seen: a fuse in the cable, and a short behind an inductor or a resistor.
 
 ### C064 - Nothing holds the board
