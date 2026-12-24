@@ -6,7 +6,7 @@ A project is a directory:
 nihilo.toml        name, version, which files belong to it
 hw/main.nhl        the hardware, as text
 fw/*.c             the firmware
-packages/          the project's own packages, same layout as registry/ (optional)
+packages/          the project's own packages (optional), such as packages/sensor/bh1750/package.nhl
 nihilo.lock        package hashes and pin assignments; commit it
 build/             everything generated; do not commit it
 ```
@@ -294,7 +294,16 @@ voltage they will see unless you name one.
 ## Packages
 
 A package is a directory with a `package.nhl`: any number of parts and modules,
-plus the files they refer to.
+plus the files they refer to. Its name is the path of that directory. A project keeps its
+own packages below `packages/`:
+
+```
+packages/sensor/bh1750/package.nhl     its parts, as in the example below
+packages/sensor/bh1750/bh1750.c        the files it names, beside it
+hw/main.nhl                            says: use sensor/bh1750
+```
+
+A package of the project replaces one of the registry that has the same name.
 
 ```
 package "1.0.0"
@@ -500,7 +509,7 @@ opening therefore pushes even the capacitor of the part itself away.
 **Modules** bundle parts, wiring and layout knowledge:
 
 ```
-module UsbPower {
+module UsbInput {
     param limit current 500mA
     port vbus 5V
     port gnd ground
@@ -517,4 +526,4 @@ module UsbPower {
 
 A module's port is a net of the module, or an interface that lists its roles. Its
 parameters may stand wherever the module writes an argument, even as the label of a
-function. From outside: `usb: UsbPower(limit: 1A)`, `usb.vbus`, `usb.cable`, `usb.rcc1`.
+function. From outside: `usb: UsbInput(limit: 1A)`, `usb.vbus`, `usb.cable`, `usb.rcc1`.

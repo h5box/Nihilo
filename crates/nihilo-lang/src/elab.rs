@@ -5,9 +5,9 @@
 use crate::infer;
 use crate::netlist::group;
 use crate::parser::{Arg, Elem, Instance, Node as Syntax, Path, Seg, Stmt, StmtKind, Value, Word, parse};
-use crate::partdef::{NEAR_MM, Param, ParamValue, PartTemplate, Row, SIDES, part_template};
+use crate::partdef::{NEAR_MM, Param, ParamValue, PartTemplate, Row, SIDES, no_arguments, part_template};
 use crate::pins::{self, Failure, Request};
-use crate::project::{LockedPackage, Project};
+use crate::project::{LockedPackage, OWN_PACKAGES, Project};
 use crate::read::{Args, closest, interface, quantity, unknown, wrong};
 use nihilo_ir::*;
 use std::cmp::Ordering;
@@ -280,7 +280,9 @@ impl<'p> Elab<'p> {
             let hint = closest(path, self.project.registry.paths());
             self.diags.push(match hint {
                 Some(c) => d.help(format!("did you mean `{c}`?")),
-                None => d.help("run `nihilo add` without arguments to list packages"),
+                None => d.help(format!(
+                    "run `nihilo add` without arguments to list packages; one of the project's own would be the file {OWN_PACKAGES}/{path}/package.nhl"
+                )),
             });
             return;
         };
@@ -1341,9 +1343,13 @@ fn bind_module(m: &ModuleDef, args: &[Arg], at: &Span) -> Result<Row, Diag> {
             None => m.params.get(i),
         }
         .ok_or_else(|| {
+            if m.params.is_empty() {
+                return no_arguments(&format!("module {}", m.name), &m.name).at(&a.span);
+            }
             let names: Vec<&str> = m.params.iter().map(|p| p.name.as_str()).collect();
-            let d = Diag::error("E031", format!("module {} takes no such argument", m.name)).at(&a.span);
-            if names.is_empty() { d } else { d.help(format!("its parameters: {}", names.join(", "))) }
+            Diag::error("E031", format!("module {} takes no such argument", m.name))
+                .at(&a.span)
+                .help(format!("its parameters: {}", names.join(", ")))
         })?;
         let v = match p.unit {
             Some(u) => ParamValue::Num(Quantity::new(quantity(a, u)?, u)),

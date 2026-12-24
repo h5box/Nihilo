@@ -82,7 +82,8 @@ pins afresh, so compare the result with a board that already exists.
 ### E010 - Nothing by that name
 
 There is no such package, or it is damaged. `nihilo add` without arguments lists all
-packages. A project's own packages live in `packages/`.
+packages. A project's own packages live in `packages/`: `use sensor/bh1750` finds
+`packages/sensor/bh1750/package.nhl`.
 
 ### E012 - A package changed
 
@@ -126,7 +127,7 @@ Sht40` finds it, too.
 
 ### E031 - Wrong parameters
 
-The part or module has no such parameter, or needs one that was not given.
+The part or module has no such parameter, or none at all, or needs one that was not given.
 `nihilo explain` lists them with defaults.
 
 ### E032 - Not on stock

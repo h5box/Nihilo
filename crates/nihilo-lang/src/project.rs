@@ -70,7 +70,7 @@ pub struct Project {
     pub overlay: BTreeMap<String, String>,
 }
 
-const OWN_PACKAGES: &str = "packages";
+pub const OWN_PACKAGES: &str = "packages";
 
 impl Project {
     /// No directory, no device: just the standard packages.

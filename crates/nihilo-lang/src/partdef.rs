@@ -1206,6 +1206,11 @@ fn area(a: &mut Args) -> Result<RectMm, Diag> {
     Ok(RectMm { x0: mm((x - w / 2.0) / 1e3), y0: mm((y - h / 2.0) / 1e3), x1: mm((x + w / 2.0) / 1e3), y1: mm((y + h / 2.0) / 1e3) })
 }
 
+/// For a type that has nothing to set.
+pub fn no_arguments(what: &str, name: &str) -> Diag {
+    Diag::error("E031", format!("{what} takes no arguments")).help(format!("write `{name}` alone"))
+}
+
 const PAD_SHAPES: &Words<PadShape> =
     &[("rect", PadShape::Rect), ("roundrect", PadShape::RoundRect), ("oval", PadShape::Oval), ("circle", PadShape::Circle)];
 
@@ -1259,6 +1264,9 @@ impl PartTemplate {
     /// Positional arguments fill parameters in declaration order.
     pub fn bind_args(&self, args: &[Arg], at: &Span) -> Result<Row, Diag> {
         let mut given = Row::new();
+        if let Some(arg) = args.first().filter(|_| self.params.is_empty() && self.selectable().next().is_none()) {
+            return Err(no_arguments(&self.def.name, &self.def.name).at(&arg.span));
+        }
         for (i, arg) in args.iter().enumerate() {
             let column = arg.name.as_ref().and_then(|n| self.selectable().find(|c| n.text == **c));
             let (name, unit) = match (&arg.name, column) {

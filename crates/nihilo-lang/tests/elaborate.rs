@@ -310,6 +310,19 @@ fn an_argument_is_given_once() {
 }
 
 #[test]
+fn a_type_without_parameters_says_so() {
+    let module = "module Plain {\nport a\nport b\na -- r: Res(1k) -- b\n}\n";
+    for given in ["limit: 1A", "1A"] {
+        let source = format!("{module}{}", device(&format!("m: Plain({given})\nm.a -- V3\nm.b -- GND")));
+        assert_eq!(error(&source, "E031"), "module Plain takes no arguments; write `Plain` alone");
+        assert_eq!(
+            error(&device(&format!("mcu: Tiny({given})\nV3 -- mcu.VDD\nGND -- mcu.VSS")), "E031"),
+            "Tiny takes no arguments; write `Tiny` alone"
+        );
+    }
+}
+
+#[test]
 fn module_parameters_reach_everywhere() {
     let d = design(&device("f: Lamp(\"glow\", reach: 7mm)\nGND -- f.gnd\nf.chip.VDD -- V3"));
     let (chip, r) = (d.part_by_path("f.chip").unwrap(), d.part_by_path("f.r").unwrap());
