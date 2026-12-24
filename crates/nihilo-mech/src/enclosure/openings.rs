@@ -5,6 +5,7 @@ use crate::device::{Taken, away, bar, gap, show, spot, tenth, webs};
 use crate::print::WALL_MM;
 use nihilo_geom::Point;
 use nihilo_geom::exact::{self, Area, circle};
+use nihilo_geom::plunger::Plunger;
 use nihilo_ir::{BoardHole, OpeningKind, PartId, Polygon};
 
 /// Width of an air slot and of the web to the next one.
@@ -23,9 +24,9 @@ pub(super) struct Hole {
     /// Its middle in the frame of the footprint, and on the board.
     at: Point,
     pub centre: Point,
-    pub size: (f64, f64),
-    /// Height that the opening of the part is at.
-    pub height: f64,
+    size: (f64, f64),
+    /// What goes through it, if a button is out of reach.
+    pub plunger: Option<Plunger>,
     /// Outline of all of it.
     whole: Area,
     /// The outline and the web that has to stay around it.
@@ -71,7 +72,7 @@ impl Case<'_> {
                     at: (o.at_mm.0, o.at_mm.1),
                     centre,
                     size: o.size_mm,
-                    height: o.at_mm.2,
+                    plunger: Plunger::of(self.d, item.part, o),
                     whole: outline(0.0),
                     around: outline(WALL_MM),
                     open: vec![outline(0.0)],

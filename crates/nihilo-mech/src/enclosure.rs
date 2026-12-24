@@ -14,6 +14,7 @@ use crate::half::Half;
 use crate::print::{self, Bed, WALL_MM};
 use nihilo_geom::Point;
 use nihilo_geom::exact::{self, Area, circle, rounded_rect};
+use nihilo_geom::plunger;
 use nihilo_ir::{BoardHole, Design, Diag, Diags, EnclosureSpec, Layout, PartId};
 use screws::Well;
 
@@ -85,13 +86,10 @@ struct Plunger {
 impl<'a> Case<'a> {
     fn new(d: &'a Design, l: &Layout, spec: &'a EnclosureSpec) -> Result<Case<'a>, Diags> {
         let items = device::items(d, l, "M001")?;
-        let (stack, t) = (d.stack(), d.board.thickness_mm);
-        let half = |name: &str, below: bool, inside: f64| Half {
-            solid: Solid::new(name, &spec.color),
-            below,
-            face: if below { -t } else { 0.0 },
-            inside,
-            outside: inside + spec.wall_mm,
+        let t = d.board.thickness_mm;
+        let half = |name: &str, below: bool| {
+            let inside = plunger::inside(d, below).expect("there is an enclosure");
+            Half { solid: Solid::new(name, &spec.color), below, face: if below { -t } else { 0.0 }, inside, outside: inside + spec.wall_mm }
         };
         let thread = d.board.holes.first().map_or(0.0, |h| h.thread_mm);
         let mut case = Case {
@@ -99,8 +97,8 @@ impl<'a> Case<'a> {
             spec,
             items,
             well: Well::flush(thread, -t - spec.below_mm - spec.wall_mm),
-            base: half("base", true, spec.below_mm),
-            lid: half("lid", false, stack.above_mm + spec.above_mm),
+            base: half("base", true),
+            lid: half("lid", false),
             ring: Vec::new(),
             found: Diags::default(),
         };

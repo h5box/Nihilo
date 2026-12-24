@@ -99,6 +99,24 @@ fn a_case_has_room_for_what_goes_through_it() {
     }
 }
 
+/// Large holes for fingers: the case accepts the board as it comes, though a plunger needs
+/// more room beside it than the hole.
+#[test]
+fn a_case_has_room_for_wide_buttons() {
+    let r = Recipe { buttons: 2, lights: 3, sensors: 1, screws: true, enclosed: true, corner: 3.0, ..Recipe::default() };
+    let below = "place sw0 bottom\n place sw1 bottom\n place mcu0 bottom\n place env0 bottom";
+    for (size, links, board) in [((44.0, 32.0), 0, ""), ((42.0, 30.0), 1, below)] {
+        let mut d = on_board(Recipe { links, ..r.clone() }, size, board);
+        let button = d.part_by_path("sw0").unwrap();
+        d.defs[d.parts[button].def].body.openings[0].size_mm = (12.0, 12.0);
+        for seed in 1..=4 {
+            let l = layout(&d, &LayoutOptions { effort: 1, seed }).unwrap_or_else(|e| panic!("{}", said(&e)));
+            let refused = nihilo_mech::enclosure(&d, &l).err().map(|e| said(&e));
+            assert_eq!(refused, None, "{size:?}, seed {seed}");
+        }
+    }
+}
+
 #[test]
 fn lights_of_a_chain_stand_in_a_row() {
     let d = device("strip-8");

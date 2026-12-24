@@ -6,7 +6,8 @@ use super::room::Block;
 use super::support::Taken;
 use super::wires::{Wiring, run};
 use nihilo_geom::Point;
-use nihilo_geom::place::WALL_MM;
+use nihilo_geom::place::{EXCESS_MM, WALL_MM};
+use nihilo_geom::plunger;
 
 /// Things that only just clash are as wrong as others.
 pub const TOUCH_MM: f64 = 0.1;
@@ -33,6 +34,9 @@ const MISLEADING: f64 = 4.0;
 /// Per millimetre by which walls, posts or other holes of the case are in the way of a
 /// hole that a part needs in it.
 pub const HIDDEN: f64 = 6.0;
+/// Per millimetre that something takes from the room beside a plunger. Its collar does
+/// with less, but not on all sides.
+pub const CRAMPED: f64 = 12.0;
 /// Per millimetre by which a body reaches over the edge of the board.
 pub const OVERHANG: f64 = 5.0;
 /// Per millimetre by which a connector stands away from the edge, and by which it
@@ -318,6 +322,19 @@ impl<'m, 'd> Arrangement<'m, 'd> {
             let web = least_gap(s.holes.iter().map(|h| &h.0), t.holes.iter().map(|h| &h.0), (dx, dy));
             c.soft += HIDDEN * (WALL_MM - web).max(0.0);
         }
+        if pair.crowds[0] {
+            c.soft += CRAMPED * crowded((a, p.turn), (b, t), (dx, dy));
+        }
+        if pair.crowds[1] {
+            c.soft += CRAMPED * crowded((b, q.turn), (a, s), (-dx, -dy));
+        }
+        if pair.plungers {
+            for ((x, y), one) in &s.plungers {
+                for ((u, v), other) in &t.plungers {
+                    c.soft += CRAMPED * (plunger::apart(one, other) - straight((*x, *y), (u + dx, v + dy))).max(0.0);
+                }
+            }
+        }
         if let (Some(layer), Some(dot)) = (pair.dots[0], &s.dot) {
             c += self.marked(dot, t, layer, (dx, dy));
         }
@@ -382,6 +399,19 @@ impl<'m, 'd> Arrangement<'m, 'd> {
     fn contact(&self, item: usize, contact: usize) -> Contact {
         on_board(self.m, &self.poses, item, contact)
     }
+}
+
+/// How much an item takes from the room beside the plungers of another one, which is
+/// shifted.
+fn crowded((item, turn): (&Item, usize), (under, s): (&Item, &Stance), shift: Point) -> f64 {
+    let (layer, height) = (under.layer, item.height(under.layer));
+    let more = if layer == item.layer { 0.0 } else { EXCESS_MM };
+    let taken = |((x, y), p): &(Point, plunger::Plunger)| {
+        let middle = (x + shift.0, y + shift.1);
+        let gap = item.beside(layer, turn).iter().map(|b| b.gap_to(middle)).fold(f64::INFINITY, f64::min);
+        (p.room() - gap - more).max(0.0)
+    };
+    s.plungers.iter().filter(|(_, p)| height > p.clear_below()).map(taken).sum()
 }
 
 /// A contact where its item stands.

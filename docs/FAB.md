@@ -240,7 +240,9 @@ side of the board. What cannot be made is refused with M001, which says what to 
   there is a plunger: a shaft 0.4 mm thinner than the hole, from 0.2 mm above the
   actuator to 1 mm above the lid, with a collar 0.1 mm under the lid that keeps it in. Where
   there is little height the collar sits in a pocket of the lid. In the floor a plunger ends
-  flush, so that the device does not stand on it.
+  flush, so that the device does not stand on it. `nihilo_geom::plunger` has the sizes: the
+  placer leaves the collar its room beside parts, walls, posts and other plungers, wherever
+  the source leaves it the choice.
 - **Printing.** Nothing is thinner than 0.8 mm, nothing overhangs by more than 45 degrees
   except bridges of up to 10 mm. Over the head of a screw the hole narrows in steps: strands
   beside a slot, others across it, then the corners.

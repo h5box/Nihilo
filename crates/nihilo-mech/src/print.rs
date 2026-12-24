@@ -12,7 +12,7 @@ pub use nihilo_geom::place::WALL_MM;
 pub const BRIDGE_MM: f64 = 10.0;
 /// Height of a printed layer. At 45 degrees each reaches out this far over the
 /// one before.
-pub const STEP_MM: f64 = 0.2;
+pub use nihilo_geom::plunger::STEP_MM;
 /// The same for a printer that is set to coarse layers.
 pub const COARSE_MM: f64 = 0.3;
 /// Height in which [`narrow`] gets from the wide hole to the narrow one.
