@@ -271,7 +271,9 @@ always a wire that was forgotten or misspelt.
 
 ### C003 - Supply outside the operating range
 
-The part may work, or not, or only when warm. Feed it from another supply.
+The part may work, or not, or only when warm. Feed it from another supply. As a warning:
+the voltage a net is declared with suits the part, but not all of what the regulator
+behind it is allowed to make.
 
 ### C004 - Beyond the absolute maximum
 

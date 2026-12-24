@@ -115,6 +115,22 @@ fn power() {
     );
 }
 
+/// A regulator keeps its output between two voltages, not at the one the net is named for.
+#[test]
+fn what_a_regulator_makes_of_3v3() {
+    let fed = |part: &str, more: &str| {
+        let source = format!("use checked\ndevice T {{ {BASE}\nx: {part}\nx.VCC -- V3\nx.GND -- GND\n{more}\n}}");
+        check(&source).0.iter().map(|d| format!("{} {:?}: {}", d.code, d.severity, d.message)).collect::<Vec<_>>()
+    };
+    assert_eq!(fed("Fussy", ""), ["C003 Warning: reg.OUT makes 3.25V..3.35V, and x.VCC needs 3.3V..3.6V"]);
+    assert_eq!(fed("Frail", ""), ["C004 Error: x.VCC may get 3.35V from reg.OUT and does not survive that"]);
+    // A bench supply is as good as its number.
+    let source = format!(
+        "use checked\ndevice T {{ {BASE}\nx: Fussy\nx.VCC -- V2\nx.GND -- GND\nnet V2 3.3V\nk: Jack {{ edge right }}\nk.P -- V2\nk.N -- GND\n}}"
+    );
+    assert_eq!(codes(&source), [""; 0]);
+}
+
 /// What the last module in a row passes on may lead nowhere, a net of the device not.
 #[test]
 fn an_output_to_spare() {

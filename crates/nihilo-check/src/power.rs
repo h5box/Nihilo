@@ -63,8 +63,17 @@ fn unconnected(f: &Facts, out: &mut Diags) {
     }
 }
 
+/// What the one regulator of a net promises to keep it at.
+fn kept_at(f: &Facts, net: &Net) -> Option<(PinRef, Range)> {
+    let pin = |r: &PinRef| &f.d.def(r.part).pins[r.pin];
+    let mut makers = net.pins.iter().filter(|r| pin(r).kind == PinKind::PowerOut);
+    let one = *makers.next().filter(|_| makers.next().is_none())?;
+    Some((one, pin(&one).operating?))
+}
+
 fn voltages(f: &Facts, out: &mut Diags) {
     for net in &f.d.nets {
+        let maker = kept_at(f, net);
         for r in &net.pins {
             let def = &f.d.def(r.part).pins[r.pin];
             let name = f.d.pin_path(*r);
@@ -84,7 +93,17 @@ fn voltages(f: &Facts, out: &mut Diags) {
                 .into_iter()
                 .flatten()
                 .fold(f64::INFINITY, f64::min);
-            if v > ceiling || def.absolute.is_some_and(|a| v < a.min) {
+            let most = maker.map_or(v, |(_, made)| made.max.max(v));
+            if v <= ceiling && most > ceiling {
+                let (from, _) = maker.expect("it is what makes more than the nominal voltage");
+                let text = format!("{name} may get {} from {} and does not survive that", show(most), f.d.pin_path(from));
+                out.push(
+                    f.about(Diag::error("C004", text), r.part)
+                        .about(name)
+                        .about(&net.name)
+                        .help(format!("its absolute maximum is {}", show(ceiling))),
+                );
+            } else if v > ceiling || def.absolute.is_some_and(|a| v < a.min) {
                 out.push(
                     f.about(Diag::error("C004", format!("{} on {name} destroys it", show(v))), r.part)
                         .about(name)
@@ -99,6 +118,17 @@ fn voltages(f: &Facts, out: &mut Diags) {
                     f.about(Diag::error("C003", format!("{name} gets {} but needs {}", show(v), range.show(Unit::Volt))), r.part)
                         .about(name)
                         .about(&net.name),
+                );
+            } else if def.kind == PinKind::PowerIn
+                && let (Some(range), Some((from, made))) = (def.operating, maker)
+                && !(range.contains(made.min) && range.contains(made.max))
+            {
+                let (from, made, range) = (f.d.pin_path(from), made.show(Unit::Volt), range.show(Unit::Volt));
+                out.push(
+                    f.about(Diag::warning("C003", format!("{from} makes {made}, and {name} needs {range}")), r.part)
+                        .about(name)
+                        .about(&net.name)
+                        .help("not every device made will work as its datasheet says; feed it from another supply"),
                 );
             }
         }
