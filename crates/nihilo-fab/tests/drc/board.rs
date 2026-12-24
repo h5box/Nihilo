@@ -94,6 +94,32 @@ pub fn both_sides() -> Design {
     device("mcu/ch32v003\nuse sensor/sht40\nuse led/indicator\nuse switch/ts1187a\nuse connector/header\nuse transistor/ao3400a", &body)
 }
 
+/// The same circuit on a round board of four layers with a hole in the middle and a slot at
+/// an odd angle, placed and routed by the product.
+pub fn ring() -> (Design, Layout) {
+    let mut d = both_sides();
+    let source = r#"net GND ground
+        a: Res(1k)
+        GND -- a -- GND
+        board {
+            circle 62mm
+            screws "M2" circle 55mm count 3 from 90deg
+            cutout circle 16mm
+            cutout 11mm x 2mm at 31mm 11mm corner 1mm rot 12deg
+            layers 4
+            rules { edge 0.4mm }
+        }"#;
+    d.board = BoardSpec { texts: Vec::new(), color: "white".into(), ..device("passive", source).board };
+    d.parts.iter_mut().for_each(|p| p.hints.retain(|h| matches!(h, PlacementHint::Bottom)));
+    d.name = "ring".into();
+    let l = nihilo_fab::layout(&d, &nihilo_fab::LayoutOptions { effort: 2, ..Default::default() });
+    let l = l.unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+    assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
+    let wrong: Vec<_> = nihilo_fab::drc(&d, &l).0.into_iter().filter(|x| x.severity == Severity::Error).collect();
+    assert!(wrong.is_empty(), "{wrong:?}");
+    (d, l)
+}
+
 /// The same small circuit many times over: 15 parts on each of `columns * rows` fields.
 pub fn fields(columns: usize, rows: usize) -> Design {
     const WIDE: usize = 30;

@@ -49,7 +49,14 @@ fn cut(d: &Design, path: &str, nets: &[NetId], more: &[(NetId, NetId)]) -> Desig
         let old = &mut design.nets[*net];
         old.pins = inside.into_iter().chain([end(2 * i + 1)]).collect();
         let (name, kind, volts) = (format!("{path}.{}", old.name), old.kind, old.volts);
-        design.nets.push(Net { name, kind, volts, pins: outside.into_iter().chain([end(2 * i)]).collect(), origin: None });
+        design.nets.push(Net {
+            name,
+            kind,
+            volts,
+            class: NetClass::default(),
+            pins: outside.into_iter().chain([end(2 * i)]).collect(),
+            origin: None,
+        });
         pins.extend([Some(cable), Some(*net)]);
     }
     let place = |net: NetId| nets.iter().position(|n| *n == net);

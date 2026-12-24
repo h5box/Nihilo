@@ -1,7 +1,7 @@
 /* Says what the sensor sees, in three steps of light. */
+#include "bh1750_drv.h"
 #include "board.h"
 #include "hal.h"
-#include "bh1750_drv.h"
 
 int main(void) {
     hal_uart_init(BOARD_SERIAL, 115200);

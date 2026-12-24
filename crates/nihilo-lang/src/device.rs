@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 
 const BOARD_WORDS: &[&str] = &[
     "size",
+    "circle",
     "corner",
     "thickness",
     "layers",
@@ -20,6 +21,7 @@ const BOARD_WORDS: &[&str] = &[
     "screws",
     "hole",
     "heatsink",
+    "cutout",
     "rules",
     "place",
     "text",
@@ -59,8 +61,31 @@ pub fn board_statement(n: &Syntax, at: &Span, b: &mut BoardSpec, stated: &mut St
     let holes = b.holes.len();
     stated.insert(n.head.text.clone(), at.clone());
     match n.head.text.as_str() {
+        "size" | "circle" if stated.contains_key("size") && stated.contains_key("circle") => {
+            return Err(Diag::error("E021", "a board is either a `circle` or has a `size`").at(at).help("leave one of them out"));
+        }
         "size" => (b.width_mm, b.height_mm) = a.size2()?,
+        "circle" => {
+            let across = a.size()?;
+            (b.width_mm, b.height_mm, b.corner_mm) = (across, across, across / 2.0);
+        }
+        "corner" if stated.contains_key("circle") => {
+            return Err(Diag::error("E021", "a board that is a `circle` has no corners").at(at).help("leave `corner` out"));
+        }
         "corner" => b.corner_mm = a.gap()?,
+        "cutout" => {
+            let round = a.eat("circle");
+            let (w_mm, h_mm) = if round { a.size().map(|across| (across, across))? } else { a.size2()? };
+            let (x_mm, y_mm) = if a.eat("at") { (a.mm()?, a.mm()?) } else { (b.width_mm / 2.0, b.height_mm / 2.0) };
+            let corner_mm = match round {
+                true => w_mm / 2.0,
+                false if a.eat("corner") => a.size()?,
+                false => Cutout::CUTTER_MM / 2.0,
+            };
+            let rot_deg = if !round && a.eat("rot") { a.quantity(Unit::Degree)? } else { 0.0 };
+            stated.insert(format!("cutout {}", b.cutouts.len()), at.clone());
+            b.cutouts.push(Cutout { x_mm, y_mm, w_mm, h_mm, corner_mm, rot_deg });
+        }
         "thickness" => b.thickness_mm = sold(n, a.size()?, BOARD_THICKNESSES_MM, "mm")?,
         "layers" => {
             let arg = a.next("a layer count")?;
@@ -84,6 +109,22 @@ pub fn board_statement(n: &Syntax, at: &Span, b: &mut BoardSpec, stated: &mut St
         // screws "M2.5" inset 3.5mm: one in every corner
         "screws" => {
             let hole = screw(&mut a)?;
+            if a.eat("circle") {
+                let across = a.size()?;
+                a.eat("count");
+                let count = a.some("a number of screws")?;
+                let from = if a.eat("from") { a.quantity(Unit::Degree)? } else { 0.0 };
+                for i in 0..count.min(MOST_SCREWS) {
+                    let (s, c) = sin_cos_deg(from + 360.0 * f64::from(i) / f64::from(count));
+                    // A thousandth is less than any drill keeps, and reads better.
+                    let at = |middle: f64, way: f64| ((middle + across / 2.0 * way) * 1e3).round() / 1e3;
+                    b.holes.push(BoardHole { x_mm: at(b.width_mm / 2.0, c), y_mm: at(b.height_mm / 2.0, s), ..hole });
+                }
+                for i in holes..b.holes.len() {
+                    stated.insert(hole_name(i), n.head.span.clone());
+                }
+                return a.done();
+            }
             a.eat("inset");
             let d = a.size()?;
             // `size` may come later, so remember the inset as negative corners.
@@ -164,6 +205,9 @@ pub fn board_statement(n: &Syntax, at: &Span, b: &mut BoardSpec, stated: &mut St
     }
     a.done()
 }
+
+/// More would not fit on any board.
+const MOST_SCREWS: u32 = 100;
 
 type Stated = BTreeMap<String, Span>;
 

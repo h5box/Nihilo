@@ -1,7 +1,7 @@
 /* Says what the air is like, twice in a second. */
-#include "shtc3_drv.h"
 #include "board.h"
 #include "hal.h"
+#include "shtc3_drv.h"
 
 static void number(uint32_t v) {
     char text[11], *at = text + sizeof text - 1;

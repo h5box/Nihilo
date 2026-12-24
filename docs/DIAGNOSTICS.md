@@ -190,6 +190,11 @@ other get there fast: every level that uses the one below twice doubles their nu
 The wires connect two nets that were declared with different voltages, or a supply
 with ground. The place shown is the wire that brought them together.
 
+### E051 - No two signals to lay side by side
+
+`pair` takes two signals that swing against each other, such as the two data wires of USB. A net
+is no pair with itself or with a supply, and it can be in one pair only.
+
 ### E060 - The microcontroller cannot do this
 
 No assignment of pins and peripherals satisfies all functions at once. The message
@@ -444,6 +449,10 @@ Too small, larger than 470 x 500 mm, corners rounder than the board; a hole that
 through the edge or leaves less beside it than `edge` in `rules`, or than 0.3 mm; two holes
 that run into each other or leave less between them than `hole-to-hole`; heat sinks whose area goes
 beyond the board or overlaps another one.
+
+A cut-out is milled with a cutter of 1 mm: it is as wide at least, and its corners have a radius of
+0.5 mm or more. Beside it, to the edge, to a hole and to the next cut-out, as much of the board has
+to stay as beside a hole.
 
 ### C031 - The board is too full
 
@@ -812,6 +821,11 @@ too close to one part, it is the part that has to move. When everything keeps `c
 that is not enough, `help` says what to write in `rules`: thicker copper needs wider gaps. The
 same goes for the other rules.
 
+Above 30 V the voltage between the two decides: 0.3 mm under the solder mask up to 100 V, 0.64 mm
+between bare pads of two parts, 0.1 mm inside, more above, by table 6-1 of IPC-2221. The voltage is
+that of the supply or what `volts` says in `net`; one of the two may be off, and a signal without
+`volts` counts as ground.
+
 ### F011 - Copper too close to a hole
 
 A drill wanders by up to 0.1 mm and must not cut foreign copper: `hole-clearance` around pegs,
@@ -904,6 +918,13 @@ of the board towards you. This one found room only when it was turned, or `edge`
 longer side goes along the edge. Nothing is wrong if the device is held that way. State the
 angle, and nothing more is said: `place .. at .. rot ..`. For an upright picture make the board
 larger, or give the display its place with `rot 0deg` and let the other parts make room.
+
+### F023 - Two signals are no pair
+
+`pair A B 90ohm` asks for two tracks side by side whose width and gap follow from the stack-up;
+docs/FAB.md says how. Either no width and gap within `rules` gives so many ohms, or more than
+5 mm of the way are laid otherwise. It is a warning: with edges that take longer than the way there
+and back, as those of USB at 12 Mbit/s over a few centimetres, nothing comes of it.
 
 ### F030 - Dearer than the limit
 

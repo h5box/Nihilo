@@ -57,6 +57,9 @@ pub fn board(d: &Design, l: &Layout) -> String {
         b.screw(i, h);
     }
     b.outline();
+    for (i, c) in d.board.cutouts.iter().enumerate() {
+        b.cutout(i, c);
+    }
     for layer in Face::ALL {
         b.letters(layer, &ink[layer.index()]);
     }
@@ -462,6 +465,18 @@ impl Board<'_> {
         for (i, (from, middle, to)) in corners.into_iter().enumerate().filter(|_| r > 0.0) {
             let points = [from, middle, to].map(|p| self.sheet.xy(p));
             let _ = writeln!(self.out, "  (gr_arc (start {}) (mid {}) (end {}) {})", points[0], points[1], points[2], tail(4 + i));
+        }
+    }
+
+    fn cutout(&mut self, i: usize, c: &Cutout) {
+        for (k, bow) in place::cutout(c).ring().into_iter().enumerate() {
+            let tail =
+                format!("(stroke (width {OUTLINE_MM}) (type solid)) (layer \"Edge.Cuts\") (tstamp {})", id(&format!("cutout/{i}/{k}")));
+            let (from, to) = (self.sheet.xy(bow.from), self.sheet.xy(bow.to));
+            let _ = match bow.middle() {
+                None => writeln!(self.out, "  (gr_line (start {from}) (end {to}) {tail})"),
+                Some(m) => writeln!(self.out, "  (gr_arc (start {from}) (mid {}) (end {to}) {tail})", self.sheet.xy(m)),
+            };
         }
     }
 
