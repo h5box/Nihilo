@@ -117,7 +117,8 @@ fn windows_to_memory() {
         if path.ends_with("package.nhl") {
             let text = String::from_utf8(bytes).unwrap();
             let ram = "ram 2KiB at 0x20000000;";
-            let more = "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4;";
+            let more =
+                "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4; rewritable 4KiB;";
             assert!(text.contains(ram));
             bytes = text.replace(ram, &format!("{ram} {more}")).into_bytes();
         }
@@ -130,6 +131,7 @@ fn windows_to_memory() {
     let BehaviorKind::Mcu(mcu) = &d.def(d.mcus().next().unwrap()).behavior.as_ref().unwrap().kind else { panic!("it is a processor") };
     let window = |base, bytes, of| MemoryWindow { base, bytes, of };
     assert_eq!(mcu.cache, Some(MemoryCache { bytes: 1024, line: 32, ways: 4 }));
+    assert_eq!(mcu.rewritable, 4096);
     assert_eq!(mcu.windows, [window(0x1000_0000, 0x400, 0x2000_0400), window(0x800_0000, 0x4000, 0)]);
 }
 
@@ -1302,6 +1304,25 @@ fn nothing_is_dropped_without_a_word() {
         project.overlay.insert("hw/main.nhl".into(), "use a/b\ndevice T { net GND ground }".into());
         let found = compile(&project).diags;
         assert!(found.0.iter().any(|d| d.code == "E021" && d.message == says), "{volts}: {found:#?}");
+    }
+
+    // A model may include what another package shares, if the lock file gets to know of it.
+    let model = format!("behavior \"lens.c\" {{ symbol lens; supply VDD on 2V off 1V }}\n{MODEL}");
+    for (used, right) in [("", false), ("use model/table\n", true)] {
+        let mut project = Project::detached();
+        let shared = [("package.nhl", "package \"1.0.0\"\nbrief \"x\""), ("table.h", "void nh_console(void);")];
+        let own = format!("package \"1.0.0\"\nbrief \"x\"\n{used}{}", LENS.replace(MODEL, &model));
+        let own = [("package.nhl", own.as_str()), ("lens.c", "#include \"model/table/table.h\"\n")];
+        for (path, files) in [("model/table", shared), ("a/b", own)] {
+            let files = files.map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into())).into();
+            project.registry.insert(Package { path: path.into(), files });
+        }
+        project.overlay.insert("hw/main.nhl".into(), "use a/b\ndevice T { net GND ground }".into());
+        let c = compile(&project);
+        let found = c.diags.0.iter().find(|d| d.code == "E010");
+        assert_eq!(found.is_none(), right, "{:#?}", c.diags);
+        assert!(found.is_none_or(|d| d.help.as_deref() == Some("write `use model/table` above the part")));
+        assert_eq!(c.lock.packages.contains_key("model/table"), right);
     }
 
     let package =

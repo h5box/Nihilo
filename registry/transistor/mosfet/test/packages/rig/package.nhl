@@ -1,0 +1,38 @@
+package "1.0.0"
+brief "Voltage on a gate and current through a channel, forwards and backwards"
+
+part NTester {
+    class harness
+    brief "For an N-channel transistor whose source is at ground. X is its drain"
+    pin 1 V passive
+    pin 2 GND ground
+    pin 3 X passive
+    pin 4 G passive
+    stimulus gate 0V 0V..20V "that turns it on"
+    stimulus amps 0A 0A..100A "through the channel"
+    stimulus back 0A 0A..100A "through the body diode"
+    model {
+        supply g G GND volts gate ohms 10
+        load forward V X amps amps
+        supply below GND low volts 12V ohms 0.001
+        load backward X low amps back
+    }
+}
+
+part PTester {
+    class harness
+    brief "For a P-channel transistor whose drain is at ground. X is its source"
+    pin 1 V passive
+    pin 2 GND ground
+    pin 3 X passive
+    pin 4 G passive
+    stimulus gate 0V 0V..20V "that turns it on"
+    stimulus amps 0A 0A..100A "through the channel"
+    stimulus back 0A 0A..100A "through the body diode"
+    model {
+        supply g X G volts gate ohms 10
+        load forward V X amps amps
+        supply below GND low volts 12V ohms 0.001
+        load backward X low amps back
+    }
+}

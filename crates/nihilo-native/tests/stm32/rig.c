@@ -63,6 +63,10 @@ const nh_firmware *nh_firmware_of(const nh_part *p) {
     (void)p;
     return &r.image;
 }
+void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes) {
+    (void)p;
+    memcpy(to, r.image.flash + (address - 0x08000000), bytes);
+}
 void nh_core_lags(nh_part *p) {
     (void)p;
     r.lags = true;

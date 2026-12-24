@@ -104,6 +104,14 @@ enum {
 };
 #define NH_USB_BIT_PS 83333u /* 12 Mbit/s */
 
+/* A pulse train. Its periods begin at `start` and every 1 / hertz s after it; the output is high for the share
+ * `duty` of each, in the middle, or at both ends if it is `around`. */
+typedef struct nh_pulses {
+    nh_time start;
+    double hertz, duty;
+    bool around;
+} nh_pulses;
+
 typedef struct nh_model {
     const char *name;
     /* Bytes of state. Zeroed before every power-up, but for the first `keeps` of them: those are zero
@@ -164,9 +172,12 @@ typedef struct nh_model {
      * edge(). A word is as long as nh_listen() says, 8 bits if it says nothing, however long
      * those of the controller are. */
     uint32_t (*spi)(nh_part *p, void *state, int port, uint32_t in, int bits);
-    /* An input is given a pulse train by nh_pwm(). hertz 0: it has ended. If one of those who
-     * hear it has no such function, there are edges on the wire instead. */
-    void (*pwm)(nh_part *p, void *state, int pin, double hertz, double duty);
+    /* An input is given a pulse train by nh_pwm(), at the start of the first period that is as `pulses`
+     * says. All that change at one moment are told one after the other before any wake() of that
+     * moment. hertz 0: it has ended. False: this part wants to see the edges, now and until it calls
+     * nh_pulses_again(). They are on the wire anyway in `exact`, and if one of those who hear it has no
+     * such function. */
+    bool (*pwm)(nh_part *p, void *state, int pin, const nh_pulses *pulses);
 
     /* The outside world types into a terminal. All bytes of a text come at the
      * same moment; how fast they go on is up to the model. A scenario can `send`
@@ -253,7 +264,8 @@ void nh_listen(nh_part *p, int port, const nh_msg *as);
 /* For what joins two wires: a transceiver, a buffer, an isolator. As long as this is on, what
  * comes in at port `from` goes out at port `to`, `delay` later and without waiting for its end;
  * nothing is heard of it here. An rs485 port drives its wires, and so hinders others, as long as
- * something is passed on to it. Off after power-up. */
+ * something is passed on to it. Off after power-up. A change leaves the pin of `to` free or at rest; to
+ * say the same again changes nothing, whatever the model has driven there since. */
 void nh_pass(nh_part *p, int from, int to, nh_time delay, bool on);
 
 /* The peripherals of a microcontroller are ports whose pins the firmware chooses. Their numbers
@@ -283,10 +295,17 @@ static inline nh_msg nh_character(uint8_t byte, uint32_t bit_ps) {
 
 /* From now on this output is high for the share `duty`, 0 to 1, of each period, in its middle, as
  * a timer does that counts up and down. Another duty at the same frequency counts from the next
- * period on; outputs that begin at the same moment stay in step. nh_drive() on the pin ends it.
+ * period on, or from this one if it has just begun; outputs that begin at the same moment stay in step.
+ * nh_drive() on the pin ends it.
  * Where everybody on the wire has pwm(), they are told, and the net rests at low, or at high with
  * a duty of 1; elsewhere there are edges. */
 void nh_pwm(nh_part *p, int pin, double hertz, double duty);
+/* The same with the pulse at both ends of the period and the pause in its middle: with 1 - duty this is
+ * the opposite of nh_pwm(), for the lower switch of a half bridge. */
+void nh_pwm_around(nh_part *p, int pin, double hertz, double duty);
+/* Something has changed for the part that hears a pulse train at this input: its pwm() is asked anew
+ * when the next period begins. */
+void nh_pulses_again(nh_part *p, int pin);
 
 /* ----------------------------------------------------------------- shafts
  *
@@ -303,6 +322,12 @@ void nh_inertia(nh_part *p, int pin, double kgm2);
 void nh_friction(nh_part *p, int pin, double dry, double viscous);
 /* It cannot turn further than this. Whatever runs into a stop stays there without a bounce. */
 void nh_stops(nh_part *p, int pin, double lowest, double highest);
+/* What all others on this shaft have said last. For a gear, which loses a share of what it passes
+ * on, and for a servo that is asked what it would do. Their friction still comes on top. */
+typedef struct nh_shaft_load {
+    double torque, inertia;
+} nh_shaft_load;
+nh_shaft_load nh_on_shaft(nh_part *p, int pin);
 
 /* Current through one of this part's own circuit elements, from its first terminal to its second,
  * of a transistor from drain to source, of a regulator out of its output. `element` is

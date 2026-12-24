@@ -1,0 +1,16 @@
+# AW9523B, Awinic manual (Chinese), V1.1.1, May 2016. The high bound of the pins is VCC itself, without a margin.
+part,what,pin,low,high,page
+Aw9523b,absolute,VCC,-0.3V,6V,5
+Aw9523b,absolute,SCL SDA AD0 AD1 INTN RSTN P0_0 P0_1 P0_2 P0_3 P0_4 P0_5 P0_6 P0_7 P1_0 P1_1 P1_2 P1_3 P1_4 P1_5 P1_6 P1_7,-0.3V,,5
+Aw9523b,over-supply,SCL SDA AD0 AD1 INTN RSTN P0_0 P0_1 P0_2 P0_3 P0_4 P0_5 P0_6 P0_7 P1_0 P1_1 P1_2 P1_3 P1_4 P1_5 P1_6 P1_7,,0V,5
+Aw9523b,operating,VCC,2.4V,5.5V,6
+# no recommended current; test current of VOL and VOH, 20 mA at VCC = 3.6 V and 5 V, 25 C, but the voltages stand in the column "typical". Full scale of the LED driver 37 mA, typical
+Aw9523b,max,P0_0 P0_1 P0_2 P0_3 P0_4 P0_5 P0_6 P0_7 P1_0 P1_1 P1_2 P1_3 P1_4 P1_5 P1_6 P1_7,,20mA,6
+# as above, 6 mA, VOL typical
+Aw9523b,max,SDA INTN,,6mA,6
+Aw9523b,watts,,,3.2W,5
+Aw9523b,junction,,,125C,5
+Aw9523b,ambient,,-40C,85C,5
+# TQFN4X4-24L
+Aw9523b,theta-ja,,,31C/W,5
+Aw9523b,esd-hbm,,,4kV,5

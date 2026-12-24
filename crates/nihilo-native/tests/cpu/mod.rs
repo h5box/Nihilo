@@ -98,6 +98,7 @@ fn memories(isa: &str, flash: (u32, u32), ram: (u32, u32)) -> McuInfo {
         ram_base: ram.0,
         ram_bytes: ram.1,
         windows: Vec::new(),
+        rewritable: 0,
         cache: None,
         startup: Vec::new(),
         linker_script: String::new(),
@@ -149,7 +150,7 @@ pub fn firmware_for(mcu: &McuInfo, more: &[&str], sources: &[(&str, &str)]) -> F
         ("softfloat.h", include_str!("../../fw/softfloat.h").into()),
     ]);
     if is_arm(&mcu.isa) {
-        files.push(("aeabi.c", include_str!("aeabi.c").into()));
+        files.push(("arm.c", include_str!("../../fw/arm.c").into()));
     }
     let units: Vec<&str> = files.iter().map(|(n, _)| *n).filter(|n| !n.ends_with(".h")).collect();
     let memory = format!(
@@ -191,6 +192,7 @@ pub fn simulator_for(mcu: &McuInfo, f: &Firmware, defines: &[&str]) -> PathBuf {
         format!("-DRAM_SIZE={}u", mcu.ram_bytes),
     ]);
     of_chip.extend(mcu.cache.map(|c| format!("-DCACHE_LINES={}", c.bytes / c.line)));
+    of_chip.extend((mcu.rewritable > 0).then(|| format!("-DPAGES={}", mcu.rewritable.div_ceil(1024))));
     of_chip.extend(is_arm(&mcu.isa).then(|| "-DARM=1".to_string()));
     let own = cc.directory([("chip.c", include_str!("chip.c")), ("runner.c", include_str!("runner.c"))]).unwrap();
     let code = aot::translate(f, mcu, "test_chip").unwrap_or_else(|e| panic!("{e:#?}"));

@@ -1,0 +1,50 @@
+package "1.0.0"
+brief "Knob to turn and to press"
+use model/contact
+use switch/ts1187a
+
+part Knob {
+    class switch
+    brief "Alps Alpine EC11E18244A5, 36 detents, 18 pulses, with a button, shaft 20 mm"
+    pin A A passive
+    pin B B passive
+    pin C C passive
+    pin D D passive
+    pin E E passive
+    pin F1 F2 FRAME passive
+    stimulus turned 0 -1000..1000 "detents clockwise from where it was at first"
+    stimulus pressed 0 0..1 "a finger on the knob"
+    stimulus chatter 3ms 0ms..3ms bench 0ms..3ms "longest time A or B chatter after a change"
+    // Alps gives none for the button. This is the limit of Panasonic's EVQ5PN05K.
+    stimulus bounce 10ms 0ms..20ms bench 0ms..20ms "longest time the contact of the button bounces"
+    model {
+        switch a A C ron 0.1ohm roff 100Mohm
+        switch b B C ron 0.1ohm roff 100Mohm
+        switch button D E ron 0.1ohm roff 100Mohm
+    }
+    behavior "encoder.c" { symbol ec11e }
+    driver "encoder_drv.c" "encoder_drv.h" "switch/ts1187a/button.c" "switch/ts1187a/button.h"
+    // Of the encoder; the button switches 0.1 A.
+    rating { amps 10mA; volts 5V; ambient -40C..85C }
+    source {
+        maker "ALPSALPINE"; mpn "EC11E18244A5"; lcsc "C255515"
+        cpl 0deg; look-for "the three pins below"
+        price 2.4701USD; price 2.1326USD from 10; price 1.9208USD from 30
+        price 1.5172USD from 120; price 1.4196USD from 480; price 1.3782USD from 960
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/29035d0f86a1bb052c08784da0871b4f.pdf"
+    }
+    footprint "EC11E-SWITCH" {
+        pad A tht circle 1.8mm x 1.8mm at -2.5mm -7.5mm drill 1mm
+        pad C tht circle 1.8mm x 1.8mm at 0mm -7.5mm drill 1mm
+        pad B tht circle 1.8mm x 1.8mm at 2.5mm -7.5mm drill 1mm
+        pad D tht circle 1.8mm x 1.8mm at -2.5mm 7mm drill 1mm
+        pad E tht circle 1.8mm x 1.8mm at 2.5mm 7mm drill 1mm
+        // The lugs are flat, 2.6 mm long in the drawing; a slot has round ends, and
+        // factories want it twice as long as wide.
+        pad F1 tht oval 2.1mm x 3.6mm at -5.5mm 0mm drill 1.5mm x 3mm
+        pad F2 tht oval 2.1mm x 3.6mm at 5.5mm 0mm drill 1.5mm x 3mm
+    }
+    // Without the bush of 7 mm above it, and the shaft, which ends 24.5 mm above the board.
+    body 11.7mm x 12mm x 4.5mm leads 3.5mm color "#b8bcc0"
+    opening button 7.5mm x 7.5mm at 0mm 0mm 4.5mm
+}

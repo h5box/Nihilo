@@ -228,7 +228,7 @@ fn every_chip_does_what_hal_h_promises() {
 /// Every function of the headers is named by a case, or by the list of those that wait for one.
 #[test]
 fn every_function_has_a_case() {
-    const NOT_YET: &[&str] = &["hal_dac_write", "hal_store_read", "hal_store_write"];
+    const NOT_YET: &[&str] = &["hal_dac_write"];
     let named: BTreeSet<String> =
         cases().iter().flat_map(|(_, text)| text.lines().filter(|l| l.starts_with("//!"))).flat_map(words).collect();
     let headers = std::fs::read_dir(here("../fw")).unwrap().map(|f| f.unwrap().path());

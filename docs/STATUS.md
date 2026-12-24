@@ -231,8 +231,8 @@ from RM0440; the STM32G031 has the same without the blocks it lacks, written fro
 the models in another way still: compiled for the computer that tests them, their accesses to registers
 reach the model. That shows whether they do what `hal.h` promises, not how long they take. In
 `registry/mcu/stm32/test` the real instructions convert, put out pulses, keep time, talk and drive a
-bridge. Firmware that erases or programs its flash, as `hal_store.h` does, stops with a message: the
-translated program cannot change its image yet.
+bridge. Of the flash the program may rewrite the last two pages, which `hal_store.h` uses; an attempt at more of
+it stops with a message, and so does one at the program itself.
 
 What the models lack they refuse with a message, among it: Stop and Standby, MCO, fast
 programming of the flash and its option bytes, two converters that work together, oversampling,

@@ -194,30 +194,16 @@ Not everybody knows messages. If somebody on the way reads edges, and always in 
 character is made of edges as well, and a port that hears messages samples characters that others
 make bit by bit.
 
-A pulse train (`nh_pwm`) is told to those who hear it if all of them take it as a message, and
-otherwise makes edges on the wire.
+A pulse train (`nh_pwm`, and `nh_pwm_around` with the pulse at both ends of the period) is told to those who hear it
+if all of them take it as a message; otherwise it makes edges on the wire. A part that is told may answer that it wants the
+edges, and may ask to be asked again (`nh_pulses_again`), always at the start of a period. In `exact` there are always edges.
 
 ### Shafts
 
 What turns together is a net of `shaft` ports. `rt/shaft.c` adds up torques, moments of inertia,
 friction and stops, and has the angle and the speed between two changes in closed form, so a shaft
-costs nothing while nobody asks for it.
-
-A `pmsm` or `dcmotor` among the elements of a part turns the `shaft` port of that part. Every 50 us, 20 us in `exact`,
-motor and shaft tell each other how it went (`nh_shaft_due`): the circuit gets angle, speed and acceleration of the shaft,
-the shaft gets the torque. Until the next time it is the present torque, and what that misses is made good then with
-the integral that the circuit has kept, so no momentum is lost, whatever switches do in between. A motor with
-brushes and one with magnets that start, idle and are loaded stay within 0.04 % of the solution of their equations in
-`fast` and 0.02 % in `exact` (`tests/runtime_motors.rs`). In a machine the shaft is lent by the bodies for a step
-(`nh_shaft_lend`): its inertia, friction and stops are theirs then.
-
-A `pmsm` or `dcmotor` among the elements of a part turns the `shaft` port of that part. Every 50 us, 20 us in `exact`,
-motor and shaft tell each other how it went (`nh_shaft_due`): the circuit gets angle, speed and acceleration of the shaft,
-the shaft gets the torque. Until the next time it is the present torque, and what that misses is made good then with
-the integral that the circuit has kept, so no momentum is lost, whatever switches do in between. A motor with
-brushes and one with magnets that start, idle and are loaded stay within 0.04 % of the solution of their equations in
-`fast` and 0.02 % in `exact` (`tests/runtime_motors.rs`). In a machine the shaft is lent by the bodies for a step
-(`nh_shaft_lend`): its inertia, friction and stops are theirs then.
+costs nothing while nobody asks for it. `nh_on_shaft` tells a part what the others have said, for a
+gear or a servo whose losses depend on it.
 
 [analog.md](../crates/nihilo-native/rt/analog.md) has the equations, how the
 circuit is cut into clusters, and what is measured. A signal net with linear
@@ -238,7 +224,7 @@ those of one board do. Each unit's firmware is built in its own project, from th
     let stand = Stand::build(&machine, root, &projects)?;     // projects: of machine.designs
     let mut s = stand.start(Fidelity::Fast)?;                 // a Session of stand.whole.design
     let played = stand.play(&mut s, &machine.scenarios[0], &RunOptions::default())?;
-    played.checks[i]                                          // of expects[i]; None: about joints or heat
+    played.checks[i]                                          // of expects[i]; None: about heat
     played.motion.links[stand.moving.joints[j]].angle         // of joint j at the times motion.at
 
 `Whole::part` and `Whole::net` lead from a unit to that design; `Whole::scenario` is the scenario without what is about
@@ -300,6 +286,9 @@ A circuit takes many steps within one of the bodies. `nh_bodies_lend` gives it t
 an angle, a speed, an inertia and a constant torque with everything in them that hangs on it, rubs or stands at a
 stop. `nh_bodies_take` turns the speed that the circuit ends with into the mean torque of the motor, and after the step the
 shaft has that speed.
+
+The arm of `registry/world/so101` does the same in a device: its six joints are shafts, on which servos hang, and the
+engine is asked every millisecond.
 
 `nihilo_motion::mjcf` and `urdf` read robots and write them. MJCF takes everything but the losses of
 gears: a gear that gives way becomes a rotor of its own and a tendon with a dead band. URDF has no word
@@ -449,6 +438,14 @@ that only wait are left out only while all their lines are there. The cycles are
 of our own over QEMU's list of executed instructions (`tests/aot_qemu.rs`, `tests/cpu/count.rs`).
 Compiler and library decide where a loop crosses a line, so times change with every build as they do in
 the chip.
+
+A program may write the flash behind itself, `McuInfo.rewritable` bytes of it. The image is the same for
+all devices and constants of it are part of the translated code, so what would change the image is a
+fault. The pages that differ lie in the state of the device, beside the models (`nh_flash.h`): they stay
+when the supply goes, and a snapshot has them. The model of the chip decides what erasing and
+programming do and calls `nh_flash_store()`. With `nh_flash_waits()` the core stands still from the first
+moment on in which it needs something from flash: at once if the store stands in flash, later if it
+stands in RAM and goes on there.
 
 ### Cores by Arm
 

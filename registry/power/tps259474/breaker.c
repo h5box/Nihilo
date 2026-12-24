@@ -1,0 +1,182 @@
+/* An electronic circuit breaker: waits, lets the output rise, watches current and voltages,
+ * and stays open once it has tripped. */
+#include "nh_model.h"
+
+#define TICK (50 * NH_US)
+#define ON_DELAY (100 * NH_US)
+
+#define SHUTDOWN_VOLTS 0.45 /* at EN_UVLO: forgets that it has tripped */
+#define REVERSE_VOLTS -29.3e-3
+#define FORWARD_VOLTS -1e-3 /* with no load the two are the same */
+
+#define PROBE_AMPS 10e-6
+#define LIMIT_FACTOR 3334.0
+#define LEAST_OHMS 549.0
+#define MOST_OHMS 6650.0
+#define OPEN_AMPS 0.1
+#define SHORT_AMPS 1.1
+#define FAST_FACTOR 2.01
+#define FASTEST_AMPS 22.2
+#define TIMER_AMPS 1.8e-6
+#define TIMER_VOLTS (2.57 - 1.51)
+
+#define ON_OHMS 28.2e-3
+#define TARGET_VOLTS 30.0 /* `volts` of the element `pass` */
+#define RAMP_AMPS 2.21e-6
+#define OWN_FARADS 100e-12 /* as the element `own` has it */
+#define MONITOR_GAIN 182e-6
+#define RUN_AMPS 428e-6
+#define OFF_AMPS 73e-6
+#define SHUTDOWN_AMPS 4.4e-6
+
+static double seconds(nh_time t) {
+    return (double)t * 1e-12;
+}
+
+static nh_time after(double seconds) {
+    return (nh_time)(seconds * 1e12);
+}
+
+typedef enum phase { IDLE, WAITING, MEASURED, RISING, RUNNING, TRIPPED } phase;
+
+typedef struct breaker_state {
+    phase phase;
+    nh_time until; /* the end of WAITING or MEASURED */
+    double farads;
+    double amps;  /* what trips it */
+    bool outside; /* a capacitor sits at DVDT */
+    bool reversed, limited;
+} breaker_state;
+
+/* The maker gives the ramp at 2.7, 12 and 23 V. */
+static double at_supply(double volts, const double three[3]) {
+    static const double VOLTS[3] = {2.7, 12, 23};
+    int i = volts > VOLTS[1];
+    double share = (volts - VOLTS[i]) / (VOLTS[i + 1] - VOLTS[i]);
+    share = share < 0 ? 0 : share > 1 ? 1 : share;
+    return three[i] + share * (three[i + 1] - three[i]);
+}
+
+static double limit(nh_part *p) {
+    double ohms = nh_volts(p, PIN_ILM) / PROBE_AMPS;
+    if (ohms > 0.98 * LEAST_OHMS && ohms < 1.02 * MOST_OHMS)
+        return LIMIT_FACTOR / ohms * nh_stimulus(p, STIM_SHARE);
+    nh_fault(p, "%.0f ohm at ILM set no limit between 0.5 and 6.07 A", ohms);
+    return ohms < LEAST_OHMS ? SHORT_AMPS : OPEN_AMPS;
+}
+
+static void enter(nh_part *p, breaker_state *s, phase phase, nh_time wait) {
+    bool on = phase == RISING || phase == RUNNING, off = phase == IDLE || phase == TRIPPED;
+    s->phase = phase;
+    s->until = nh_now(p) + wait;
+    s->limited = false;
+    nh_tune(p, ELEM_ON_VOLTS, on ? 2 : 0);
+    nh_tune(p, ELEM_EMPTY_CLOSED, off);
+    nh_tune(p, ELEM_CHARGE_AMPS, off ? 0 : RAMP_AMPS);
+    nh_tune(p, ELEM_PROBE_AMPS, phase == WAITING ? PROBE_AMPS : 0);
+    nh_tune(p, ELEM_REFILL_CLOSED, true);
+    nh_tune(p, ELEM_DRAIN_AMPS, 0);
+}
+
+/* The breaker is closed: how much flows, and for how long already? */
+static void run(nh_part *p, breaker_state *s) {
+    double amps = (nh_volts(p, PIN_IN) - nh_volts(p, PIN_OUT)) / ON_OHMS;
+    double fast = FAST_FACTOR * s->amps < FASTEST_AMPS ? FAST_FACTOR * s->amps : FASTEST_AMPS;
+    double most = s->limited || s->phase == RISING ? s->amps : fast;
+    amps = amps < 0 ? 0 : amps > most ? most : amps;
+    if (s->phase == RUNNING && amps >= fast)
+        s->limited = true; /* cut, and then as after a start */
+    else if (amps < 0.98 * s->amps)
+        s->limited = false;
+    bool over = s->phase == RUNNING && !s->limited && amps >= s->amps;
+    nh_tune(p, ELEM_PASS_LIMIT, s->phase == RUNNING && !s->limited ? fast : s->amps);
+    nh_tune(p, ELEM_PROBE_AMPS, amps * MONITOR_GAIN);
+    nh_tune(p, ELEM_REFILL_CLOSED, !over);
+    nh_tune(p, ELEM_DRAIN_AMPS, over ? TIMER_AMPS : 0);
+    if (over && nh_volts(p, PIN_ITIMER) < TIMER_VOLTS) {
+        nh_note(p, "more than %.2f A for as long as ITIMER allows: off until EN_UVLO or IN resets it", s->amps);
+        enter(p, s, TRIPPED, 0);
+    }
+}
+
+static void step(nh_part *p, breaker_state *s) {
+    static const double OPEN_SLOPE[3] = {12.14e3, 28.1e3, 44.78e3}; /* V/s, nothing at DVDT */
+    static const double SLOPE[3] = {1.6e-6, 2e-6, 2.3e-6};          /* V/s times farads */
+    static const double DELAY[3] = {0.275e6, 0.68e6, 1.07e6};       /* s over farads */
+    nh_time now = nh_now(p);
+    double in = nh_volts(p, PIN_IN), ahead = in - nh_volts(p, PIN_OUT);
+    s->reversed = ahead < (s->reversed ? FORWARD_VOLTS : REVERSE_VOLTS);
+    if (nh_volts(p, PIN_EN_UVLO) < SHUTDOWN_VOLTS && s->phase == TRIPPED)
+        enter(p, s, IDLE, 0);
+    if (!nh_level(p, PIN_EN_UVLO) || nh_level(p, PIN_OVLO)) {
+        if (s->phase != IDLE && s->phase != TRIPPED)
+            enter(p, s, IDLE, 0);
+        return;
+    }
+    switch (s->phase) {
+    case IDLE:
+        enter(p, s, WAITING, ON_DELAY);
+        break;
+    case WAITING: {
+        if (now < s->until)
+            break;
+        /* What the current of the pin has done so far says how large the capacitor is. */
+        double pin = nh_volts(p, PIN_DVDT);
+        s->farads = RAMP_AMPS * seconds(ON_DELAY) / (pin > 1e-6 ? pin : 1e-6);
+        s->outside = s->farads > 2 * OWN_FARADS;
+        s->amps = limit(p);
+        enter(p, s, MEASURED, s->outside ? after(at_supply(in, DELAY) * s->farads) : 0);
+        break;
+    }
+    case MEASURED:
+        if (now < s->until)
+            break;
+        double slope = s->outside ? at_supply(in, SLOPE) / s->farads : at_supply(in, OPEN_SLOPE);
+        nh_tune(p, ELEM_PASS_SOFT_START, TARGET_VOLTS / slope);
+        nh_tune(p, ELEM_PASS_LIMIT, s->amps);
+        enter(p, s, RISING, 0);
+        break;
+    case RISING:
+        run(p, s);
+        if (ahead < ON_OHMS * s->amps)
+            enter(p, s, RUNNING, 0);
+        break;
+    case RUNNING:
+        run(p, s);
+        break;
+    case TRIPPED:
+        break;
+    }
+}
+
+static void tick(nh_part *p, breaker_state *s) {
+    step(p, s);
+    bool on = s->phase == RISING || s->phase == RUNNING;
+    nh_tune(p, ELEM_PASS_IQ, on ? RUN_AMPS : nh_volts(p, PIN_EN_UVLO) > SHUTDOWN_VOLTS ? OFF_AMPS : SHUTDOWN_AMPS);
+    nh_drive(p, PIN_PG, s->phase == RUNNING && !s->reversed && nh_level(p, PIN_PGTH) ? NH_Z : NH_LOW);
+    nh_wake_at(p, nh_now(p) + TICK);
+}
+
+static void power(nh_part *p, void *state, bool on) {
+    if (!on)
+        return;
+    enter(p, state, IDLE, 0);
+    tick(p, state);
+}
+
+static void wake(nh_part *p, void *state) {
+    tick(p, state);
+}
+
+static void edge(nh_part *p, void *state, int pin, bool high) {
+    (void)pin, (void)high;
+    tick(p, state);
+}
+
+const nh_model breaker = {
+    .name = "breaker",
+    .state_size = sizeof(breaker_state),
+    .power = power,
+    .wake = wake,
+    .edge = edge,
+};

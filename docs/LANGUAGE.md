@@ -491,8 +491,8 @@ machine Arm {
 **Units.** `drive1: Joint24(NODE: 1)` is one use of the device whose source begins with
 `device Joint24`; use it as often as needed. Each unit is a circuit of its own. What stands in
 parentheses are macros for its firmware beside the `defines` of its project: numbers, words and
-texts, in the units that the firmware takes them for. `on` says on which link it sits and where,
-`mass` what it weighs there. `without bench` leaves out a part of the `harness` that stood for the
+texts, in the units that the firmware takes them for. `on` says on which link it sits and where the
+middle of the underside of its board is, `mass` what it weighs there. `without bench` leaves out a part of the `harness` that stood for the
 world while the device was tested alone, and that the machine now has for real.
 
 Everything in a unit has the name of the unit in front, in the source and in every report:
@@ -510,9 +510,20 @@ where the child lies in the parent while the joint is at 0. A joint is `hinge`, 
 axis is `x`, `y`, `z` or three numbers, in the frame of the child. Every joint that moves has a
 `range`, or is a hinge that is `endless`. A slide has `force 200N` in place of `torque`, friction in N,
 damping in Ns/m, stiffness in N/m, and `lead 8mm` in place of `ratio`: how far one turn of the shaft
-moves it. A joint with a `drive` says what it does when that gets no orders, has no supply or
+moves it. `ratio 15` are 15 turns of the shaft for one of the joint; `ratio -15` the same where the joint
+turns the other way round, as behind a cycloidal gear whose ring stands still. How heavy the rotor is to turn says the
+package of the motor. A joint with a `drive` says what it does when that gets no orders, has no supply or
 finds a fault: `safe coast` turns freely, `safe damp` is slowed by the shorted motor, `safe hold` keeps
 its place and needs supply, `safe brake` has a brake.
+
+`check` holds the `torque` or `force` of each drive against the weight that hangs on its joint, in the
+pose in which that is hardest. `nihilo motion` tells these numbers and writes the machine to
+`build/motion` as MJCF and URDF, for MuJoCo and other programs that train and plan.
+
+`nihilo fab` plays the scenarios of the machine and makes the package of every device, unless the one it has still belongs to its source, and
+puts all of them into `build/fab` with what makes a machine of them: the firmware of each unit with
+its macros, `units.csv`, `cables.csv` with every wire to cut, `purchase.csv` for the `quantity` of
+machines, and `order.md`. `nihilo deploy` makes sure that nothing has changed since.
 
 `turn z 90deg` may stand several times: one turn after the other, about axes of what the thing
 stands on.
@@ -552,8 +563,11 @@ without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of
 or `by` at some moment until then. `rest` means that from then on no joint, or not the one named, is
 faster than 1 mrad/s or 1 mm/s.
 
-`nihilo check` looks at each device and then at the whole. Machines cannot be simulated yet, and
-their scenarios are read but not played.
+`nihilo check` looks at each device and then at the whole. `nihilo sim` plays the scenarios with the
+firmware of all units, their cables and what the motors move; nets and terminals have the name of
+their unit in front, as in `--wave tip/V5`. It writes what the joints did to
+`build/sim/SCENARIO/motion.csv`, with angles in radians, and an expectation that nothing can judge yet
+makes a scenario `NOT JUDGED`. `nihilo view` shows every scenario as a film in `build/view.html`.
 
 ## What the compiler adds
 
@@ -586,7 +600,7 @@ hw/main.nhl                            says: use sensor/bh1750
 ```
 
 A package of the project replaces one of the registry that has the same name. What stands in its
-directory `test` is a device that tries it out and no part of the package.
+directory `test` is a device that tries the part out; it does not belong to the package.
 
 ```
 package "1.0.0"
@@ -687,6 +701,22 @@ Several parts share one `spi` or `half` as they share an `i2c`: `mcu.spi(bus) --
 pin: `port data PWM { out DIN }` takes `mcu.pwm(strip) -- lamp.data`, also through a resistor.
 Wiring another function straight to it is an error.
 
+**`off-board`** makes a part that is delivered with the device and wired to its board, but not
+soldered to it: a motor, a servo, a battery, a cable, a bearing. It stands in the device, not in
+`harness`, is simulated, judged by its limits, and listed in the order, and it has no footprint
+and no place in the layout. Its `source` needs the `supplier` that sells it. Wire it to the nets
+that lead to its connector. Any part may say what a piece weighs, `mass 17.5g`.
+
+```
+part Motor {
+    class motor
+    off-board
+    mass 17.5g
+    source { maker "Works"; mpn "M-130"; supplier "Motor shop"; price 1.20USD; .. }
+    ..
+}
+```
+
 **Parameters and catalogs** make one part stand for a series:
 
 ```
@@ -702,10 +732,10 @@ part Res {
 `param NAME TYPE [at-least] [default]`; types: `resistance capacitance inductance
 voltage current power frequency time length temperature ratio baud number text`.
 `Res(1k)` and `Res(value: 1k)` are the same. The catalog is a CSV file whose
-columns are parameters, by their names, plus any of `mpn maker lcsc usd basic footprint
+columns are parameters, by their names, plus any of `mpn maker lcsc supplier usd basic footprint
 lifecycle datasheet as_of cpl`. Of the rows that match, those still recommended by the maker come
 first, then those stocked on the assembly line (`basic` is 1), then the cheapest.
-`at-least` parameters accept larger values. Further columns are for `model` and `behavior`;
+`at-least` parameters accept larger values. Further columns are for the definition, `model` and `behavior`;
 one that nothing uses is a mistake. Lines
 that begin with `#` are comments. Prices are `0.0012` or `100:0.0012 1000:0.0009`. To insist
 on a product or a size, name the column: `Cap(1uF, footprint: "0805")` or
@@ -730,6 +760,25 @@ Resistors and capacitors tell their value alone, without the name of a parameter
 `BOARD_USB_RCC1_OHMS`. A microcontroller finds its own under `BOARD_CHIP_..` as well, whatever the
 source calls it: `mcu: Stm32g431cb(hse: 8MHz)` is `BOARD_CHIP_HSE_HERTZ 8000000`. What only the simulated part can be, such as an older revision or a
 clock that is off, is a `stimulus`.
+
+Where a number stands in `pin`, `cell`, `rating`, `need`, `body` and `mass`, the name of a column may stand
+instead. Parts of one family with the same pins are then one package:
+
+```
+part Mosfet {
+    catalog "mosfets.csv"       # mpn,vds,vgs,id,height,..
+    pin 1 G input absolute vgs
+    pin 3 D passive max id
+    rating { volts vds; amps id }
+    body 2.9mm x 1.3mm x height
+    ..
+}
+```
+
+A cell holds a number with its unit or a range, `-12V..12V`; an empty one means that the document
+says nothing, and the attribute, rating or need is absent for this row. Every row is read and checked, also
+those that nobody uses. A part without `param` is asked for by its number: `Mosfet("AO3400A")`,
+which needs the column `mpn`.
 
 **`model { .. }`** is the electrical model, made of circuit elements between pins
 (or freely named internal nodes):
@@ -793,7 +842,10 @@ needs lie beside it unnamed. Both may name a file of a package that this one use
 another button works like the one there is: `use switch/ts1187a` at the top, and in the part
 `behavior "switch/ts1187a/contact.c" { symbol button }` and
 `driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"`. Such a model expects the names
-of pins, elements and stimuli that its own part has. **`mcu { .. }`** makes the part a processor:
+of pins, elements and stimuli that its own part has. A model may also include a header of a
+package that its own one uses, by the full name: with `use model/regmap` at the top a chip that
+is a table of registers needs that table as `registers.csv`, `#include "model/regmap/regmap.h"`
+and what its registers mean; the header says how, `sensor/tmp117` is an example. **`mcu { .. }`** makes the part a processor:
 `isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup "a.c" "b.c";
 linker-script "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}" "programmer"`,
 the last one for whoever tests the finished boards: a command that everybody can get, and
@@ -805,7 +857,10 @@ Where the processor sees a part of its flash or RAM at a second address, `window
 of 0x20005800` says so: 10 KiB from `0x10000000` on are those from `0x20005800` on. Code and data can
 be linked for either address. `cache 1KiB line 32 ways 32` names a cache for instructions between flash
 and core: its size, the bytes of a line, and in how many places a line can stand. The model of the
-chip then says what a line costs that is not there (`nh_core_cache()` in `nh_cpu.h`).
+chip then says what a line costs that is not there (`nh_core_cache()` in `nh_cpu.h`). `rewritable 8KiB`
+is how much of the flash behind the program the program itself may change, in pages of 1 KiB that
+differ from what the chip was flashed with. Every simulated device has room for so many, so name what the
+drivers of the package need for settings, not the whole flash.
 
 **`function`** lists what a microcontroller can do on which pins:
 
@@ -879,9 +934,34 @@ A pad is `rect`, `roundrect`, `oval` or `circle`, and one that ends with `no-pas
 solder paste. `hole 1mm x 2mm at 0mm 0mm` is a slot. A line of `silk` is 0.15 mm wide unless
 it ends with a `width 0.2mm` of its own.
 
-`dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.4mm` draws two rows, pin 1 top left,
-counting counter-clockwise; `span` is between the pad centres. Another shape than `roundrect`
-stands at the end. Without `courtyard` it is the pads and the body with 0.25 mm around them; a
+Rows and grids are drawn in one line, counted counter-clockwise from the upper left:
+
+| | |
+|---|---|
+| `dual 20 pitch 0.65mm span S lead T x W` | two rows |
+| `quad 48 pitch 0.5mm span S lead T x W` | four rows; not square: `quad 12 x 7 .. span 5mm x 3.5mm`, pins at the left and at the bottom, spans across and up |
+| `sot 5 pitch 0.95mm span S lead T x W` | three on the left, two on the right; `sot 3`: two and one |
+| `sot 4 pitch 2.3mm span S lead T x W tab 2.9mm..3.1mm` | all but the last on the left, that one wide on the right |
+| `grid 8 x 6 pitch 0.5mm pad 0.25mm without A1 B2` | round pads in columns and rows, `A1` at the upper left |
+
+`span`, `lead` and `tab` are what the drawing of the case says, with its tolerances: from the
+end of one lead to that of the opposite one, `5.8mm..6.2mm`; the length that touches the board
+and the width, `0.4mm..1.27mm x 0.31mm..0.51mm`. The pads follow from IPC-7351, density level N.
+`flat` instead of `lead` is for leads that end with the case, as those of a QFN. If the
+datasheet has a land pattern, take that one: with `pad 1.5mm x 0.4mm` instead of `lead` the
+pad has this length and width, and `span` is between the centres of the pads. Another
+shape than `roundrect` stands at the end.
+
+`thermal 49 5.2mm x 5.2mm vias` is the pad below the case. Its paste is printed through windows
+that cover 60% of it, one for about every 1.6 mm, and with `vias` there is a plated hole of
+0.3 mm wherever the gaps between the windows cross. All of that can be said:
+`thermal 49 5.2mm x 5.2mm at 0mm 0mm paste 3 x 3 cover 50% vias 4 x 4 pitch 1mm drill 0.2mm`.
+The holes belong to the pad and are covered by the mask on the other side.
+
+A `footprint` beside the parts, not in one, can be shared: `footprint "SOIC-8"` without a block
+takes the one of this name from the same package or from one that is used.
+
+Without `courtyard` it is the pads and the body with 0.25 mm around them; a
 body that stands 0.5 mm or more above the board leaves room for flat parts below it.
 
 **`mount { .. }`** says what a solid must look like where the part sits: holes and forms as in

@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "Light sensor, 0.004 lx to 120 000 lx"
+use passive
+use model/regmap
+
+part Veml7700 {
+    class sensor
+    brief "Vishay VEML7700, light as the eye sees it, face up, 10 %, I2C"
+    pin 1 SCL input vih 1.3V vil 0.4V
+    pin 2 VDD power-in operating 2.5V..3.6V absolute 0V..4V
+    pin 3 GND ground
+    // 3 mA at the 0.4 V to which the sheet allows a low level.
+    pin 4 SDA open-drain vih 1.3V vil 0.4V drive 133ohm max 3mA
+    port i2c I2C { sda SDA; scl SCL; address 0x10; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+
+    rating { watts 50mW; junction -25C..100C; ambient -25C..85C }
+    stimulus light 300 0..120000 "light on the sensor, in lux, of a white LED"
+    // What one sensor differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: reads high by all the datasheet allows, 10 %"
+    stimulus slowness 0 -1..1 bench -1..1 "1: measures 30 % longer than it should, -1: shorter"
+    // The sheet does not say from which voltage on it works; these are estimates.
+    behavior "veml7700.c" { symbol veml7700; supply VDD on 2.4V off 1.8V }
+    driver "veml7700_drv.c" "veml7700_drv.h"
+    // Out of stock at LCSC on this day.
+    source {
+        maker "Vishay"; mpn "VEML7700-TT"; lcsc "C1850416"
+        cpl 0deg; look-for "the clear side with the chip is on top"
+        price 1.2152USD; price 1.0102USD from 10; price 0.8978USD from 30
+        price 0.7573USD from 100; price 0.6994USD from 500; price 0.6746USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.vishay.com/docs/84286/veml7700.pdf"
+        bake
+    }
+    // Pads as proposed for "top view": the sensor lies on its back.
+    footprint "VEML7700-TT" {
+        pad 1 rect 0.7mm x 1.6mm at -1.905mm 0mm
+        pad 2 rect 0.7mm x 1.6mm at -0.635mm 0mm
+        pad 3 rect 0.7mm x 1.6mm at 0.635mm 0mm
+        pad 4 rect 0.7mm x 1.6mm at 1.905mm 0mm
+        pin1 -2.7mm -0.8mm
+    }
+    // The contacts are bent below it, 1.2 mm deep, and end with its lower side.
+    body 6.8mm x 3mm x 2.35mm at 0mm 0.9mm 0mm color "#d8dcd8"
+}

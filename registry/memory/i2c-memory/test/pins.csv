@@ -1,0 +1,38 @@
+# SDA: the second reader wrote bidir. The documents say input and output with an open drain, which is open-drain here.
+part,pad,name,kind
+# M24c02: ST DocID024020 Rev 2 (September 2013), page 6 Table 1 and Figure 2, SO8
+M24c02,1,E0,input
+M24c02,2,E1,input
+M24c02,3,E2,input
+M24c02,4,VSS,ground
+M24c02,5,SDA,open-drain
+M24c02,6,SCL,input
+M24c02,7,WC,input
+M24c02,8,VCC,power-in
+# M24c64: ST DocID16891 Rev 33, page 6 Table 1 and page 7 Figure 2, SO8
+M24c64,1,E0,input
+M24c64,2,E1,input
+M24c64,3,E2,input
+M24c64,4,VSS,ground
+M24c64,5,SDA,open-drain
+M24c64,6,SCL,input
+M24c64,7,WC,input
+M24c64,8,VCC,power-in
+# At24c256c: Atmel 8568E-SEEPR-8/2012, page 2, 8-lead JEDEC SOIC
+At24c256c,1,A0,input
+At24c256c,2,A1,input
+At24c256c,3,A2,input
+At24c256c,4,GND,ground
+At24c256c,5,SDA,open-drain
+At24c256c,6,SCL,input
+At24c256c,7,WP,input
+At24c256c,8,VCC,power-in
+# Fm24cl64b: Cypress 001-84458 Rev. *K, page 3, 8-pin SOIC
+Fm24cl64b,1,A0,input
+Fm24cl64b,2,A1,input
+Fm24cl64b,3,A2,input
+Fm24cl64b,4,VSS,ground
+Fm24cl64b,5,SDA,open-drain
+Fm24cl64b,6,SCL,input
+Fm24cl64b,7,WP,input
+Fm24cl64b,8,VDD,power-in

@@ -1,0 +1,59 @@
+package "1.0.0"
+brief "Terminals for bare wires: screwed on the board, and with a plug"
+// Kefa's drawings KF301-5.0 and KF2EDGV-3.81, both rev. A. KF301: 16 A as its case says and UL
+// group B, where IEC gives 17 A; industrial equipment of UL group D may load it with 10 A only.
+// 250 V is the lowest of its voltages. The pluggable one: 7 A of IEC.
+// Nothing keeps somebody from screwing the wires in the wrong way round. A supply that comes in
+// here needs a protection against that, and the letters + and - on the board.
+// The makers do not number the contacts; 1 is on the left, seen from where the wires come.
+
+part Screw2 {
+    class connector
+    brief "Kefa KF301-5.0-2P, screw terminal, 2 wires of 0.33 to 2 mm2, 5.0 mm, 16 A"
+    pin 1 P1 passive max 16A
+    pin 2 P2 passive max 16A
+    rating { amps 16A; volts 250V; ambient -30C..120C }
+    source {
+        maker "Cixi Kefa Electronics"; mpn "KF301-5.0-2P"; lcsc "C474881"
+        cpl 0deg
+        price 0.1021USD from 5; price 0.0842USD from 50; price 0.0749USD from 150
+        price 0.0631USD from 1000; price 0.0604USD from 2000; price 0.0586USD from 5000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/dbe48a1bef5e997cc12dba31bc0ac67e.pdf"
+    }
+    footprint "KF301-5.0-2P" {
+        pad 1 tht rect 2.4mm x 2.4mm at -2.5mm 0mm drill 1.3mm
+        pad 2 tht oval 2.4mm x 2.4mm at 2.5mm 0mm drill 1.3mm
+        edge bottom 3.9mm
+        pin1 -5.6mm 0mm
+    }
+    body 10mm x 7.6mm x 10mm at 0mm 0.2mm 0mm leads 3.6mm color "#2a7a3a"
+    opening plug 10mm x 6mm at 0mm -3.6mm 3.3mm
+}
+
+part Pluggable2 {
+    class connector
+    brief "Kefa KF2EDGV-3.81-2P, upright header for a plug with screws, 2 wires, 3.81 mm, 7 A"
+    pin 1 P1 passive max 7A
+    pin 2 P2 passive max 7A
+    rating { amps 7A; volts 160V; ambient -40C..105C }
+    source {
+        maker "Cixi Kefa Electronics"; mpn "KF2EDGV-3.81-2P"; lcsc "C441332"
+        cpl 0deg
+        price 0.045USD from 10; price 0.0362USD from 100; price 0.0291USD from 500
+        price 0.0254USD from 1000; price 0.0241USD from 5000; price 0.0232USD from 10000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3cf9bb72ab8d47960c31ed15d1e1a2bf.pdf"
+    }
+    accessory "plug with screws for two wires, KF2EDGK-3.81-2P" {
+        maker "Cixi Kefa Electronics"; mpn "KF2EDGK-3.81-2P"; lcsc "C440858"
+        price 0.1535USD from 5; price 0.1278USD from 50; price 0.1147USD from 150
+        price 0.0918USD from 500; price 0.088USD from 2500; price 0.0854USD from 5000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f1fa25a05fc0098d3241ce3f0212a328.pdf"
+    }
+    footprint "KF2EDGV-3.81-2P" {
+        pad 1 tht rect 2.2mm x 2.4mm at -1.905mm 0mm drill 1.4mm
+        pad 2 tht oval 2.2mm x 2.4mm at 1.905mm 0mm drill 1.4mm
+        pin1 -4.8mm 0mm
+    }
+    body 8.42mm x 7mm x 9.2mm at 0mm -0.5mm 0mm leads 3.7mm color "#2a7a3a"
+    opening window 9.4mm x 12mm at 0mm -0.5mm 9.2mm
+}

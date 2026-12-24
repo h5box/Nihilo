@@ -30,6 +30,7 @@ part Brushed {
     pin 1 P passive
     pin 2 N passive
     pin 3 SHAFT analog
+    port out shaft { shaft SHAFT }
     model { resistor r P A ohms 2ohm; supply e A N volts 0V ohms 0.05ohm }
     behavior "brushed.c" { symbol brushed }
 }
@@ -91,10 +92,8 @@ scenario swings for 400ms {
 ";
 
 /// The same motor as an element of the circuit.
-const ELEMENT: (&str, &str) = (
-    "model { resistor r P A ohms 2ohm; supply e A N volts 0V ohms 0.05ohm }",
-    "port out shaft { shaft SHAFT }\n    model { dcmotor m P N ohms 2.05ohm henries 50uH kt 0.02 }",
-);
+const ELEMENT: (&str, &str) =
+    ("model { resistor r P A ohms 2ohm; supply e A N volts 0V ohms 0.05ohm }", "model { dcmotor m P N ohms 2.05ohm henries 50uH kt 0.02 }");
 const WEIGHS: &str = r#"#include "nh_model.h"
 static void power(nh_part *p, void *state, bool on) {
     (void)state;

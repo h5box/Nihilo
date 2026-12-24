@@ -132,8 +132,8 @@ means, a file that does not begin with `package "1.0.0"`.
 
 Catalogs are CSV with a header line; models and drivers lie in the package directory, or in
 that of a package it uses: `use switch/ts1187a` and `driver "switch/ts1187a/button.c"`.
-A catalog needs a line below its header, and every column has to be of use: as a `param`, in
-`model`, as `PARAM_NAME` in the C file of `behavior`, or to order by, such as `mpn` and `usd`.
+A catalog needs a line below its header, and every column has to be of use: as a `param`, for a
+number of the definition, in `model`, as `PARAM_NAME` in the C file of `behavior`, or to order by, such as `mpn` and `usd`.
 
 ### E030 - Unknown type
 
@@ -143,7 +143,8 @@ Sht40` finds it, too.
 
 ### E031 - Wrong parameters
 
-The part or module has no such parameter, or none at all, or needs one that was not given.
+The part or module has no such parameter, or none at all, or needs one that was not given. A family
+of parts without parameters needs the number of the product: `Mosfet("AO3400A")`.
 `nihilo explain` lists them with defaults.
 
 ### E032 - Not on stock
@@ -222,7 +223,7 @@ to, or waits for darkness `by` some moment: before anything happens everything i
 ### E080 - Nothing to vary
 
 `vary` needs a part with a catalog and a range that holds at least two stocked
-values.
+values. It cannot choose among parts whose limits differ from row to row.
 
 ### E081 - No variant holds
 
@@ -373,7 +374,8 @@ through diodes or a switch, or use only one.
 
 The current through it exceeds its rating, or a clamp conducts permanently: it breaks down
 at this voltage, or stands the wrong way round. Choose a larger series resistor or another
-diode.
+diode. A Zener may conduct as long as the voltage of its net drives no more through it than its
+rating allows.
 
 ### C021 - Too much for a pin
 
@@ -566,7 +568,11 @@ The boards at the ends of a cable state voltages for this net that are more than
 
 No unit delivers power to nets that cables join, usually because `without` took the bench supply
 away: the machine needs a unit with the battery, or one that keeps its supply. If several units feed
-the same net, most often the bench supply of a device is still there.
+the same net, most often the bench supply of a device is still there; currents and losses are then
+worked out as if the first of them were alone.
+
+A board may pass on what it gets by cable, through a switch, a fuse, a shunt or a regulator. If such
+boards feed each other in a ring, there is no source at all.
 
 ### J005 - Nobody says what a unit draws
 
@@ -584,8 +590,17 @@ connector says, and several contacts share their current evenly.
 ### J007 - The world of a test is still there
 
 A part of the `harness` of a device is on a net where a cable comes to. It stood for what is now at
-the other end: `without term` in the unit takes it away. A bench supply may stay where the machine
+the other end: `without term` in the unit takes it away. Or it is on the shaft of a motor that moves a joint now,
+such as the load of a test bench. A bench supply may stay where the machine
 is fed from outside; J004 tells when there are two.
+
+### J008 - A source, fuse or switch for too much current
+
+All units that hang on a board may draw the `supply-current` of their devices at once, for instance when
+several joints are blocked. That current flows through every part between the source, or the plug that it
+comes in by, and the plugs that it goes out by, and one of them bears less by the `rating { amps .. }` or
+the `max` of the pin in its package. Parts side by side share evenly. A regulator that changes the
+voltage takes the same power and a quarter more. What the board itself draws is not in it.
 
 ### J010 - A unit without mass
 
@@ -602,6 +617,32 @@ It would wind up and tear.
 ### J013 - The machine is too heavy
 
 All links and the units mounted on them together, against `limits { mass .. }`.
+
+### J014 - A drive that cannot hold the arm
+
+What hangs on the joint pulls harder than the `torque` or `force` of the joint in at least one pose
+within all ranges; the hint names one. Counted are the links and the units with their mass, without
+the help of friction and without anything that the machine carries: a load comes on top. Poses in
+which links would touch count too.
+
+### J015 - A drive that nothing turns
+
+`drive` takes the pin of a `port` of the kind `SHAFT`, such as that of a motor. A contact, or the
+signal of a servo, turns nothing. The hint names the shafts of the unit.
+
+### J016 - A brake that does not hold
+
+`safe brake` promises that the joint stays where it is without any supply. That takes a brake that a
+spring closes, on the shaft of the drive or behind a gear on it: a part with `param holds`, the Nm that it
+holds without supply. A motor whose wires are shorted is no brake: it slows a fall down and holds
+nothing, which is `safe damp`. The brake also has to hold the arm in its hardest pose, see J014; the
+friction of the gear is not counted.
+
+### J017 - Two gears where there may be one
+
+The shaft that a `drive` takes is the slow side of a gear in the device, a part with `param ratio` between
+the ports `in` and `out`, and the `drive` has a `ratio` of its own. Both count. That is right for a belt
+behind a gearbox, and wrong if both say the same gear.
 
 ### J020 - A stop that is not proved to cut
 
@@ -658,6 +699,9 @@ device says on its console. What parts, and the world around the device, remarke
 scenario stands with the first expectation it broke, and often is the reason. Change the
 expectation only when it is wrong, and say so.
 
+When the firmware has driven pins high to which nothing is connected, the first broken promise of a run names them:
+the wire is missing, or the program uses another pin than the device.
+
 ### S002 - A part reports a fault
 
 The model of a part saw something its datasheet forbids: a bus clocked too fast, a
@@ -687,6 +731,18 @@ switching. The simulated chip took it well; the datasheet does not promise that 
 piece does. Typical causes are slow edges, noise coupled into a long wire, a weak driver.
 Inputs that measure a voltage are left out, and so is the time in which the supply of the
 input comes up or goes down.
+
+### S007 - An expectation that nothing judges yet
+
+The scenario of a machine says something that the simulation does not look at, today the
+temperature of a part. Nobody knows whether it came true, and the scenario is `NOT JUDGED` even if
+all else held. How warm a part gets is computed for its device alone: `nihilo fab` there does it.
+
+### S008 - A motion that was not solved to the end
+
+In some steps of a machine's scenario the forces between its bodies were not found as exactly as asked for, and
+the motion after them may be off. Joints that are driven far beyond their range and links that weigh
+almost nothing beside their neighbours do that.
 
 ### S010 - C code does not compile or link
 
@@ -726,6 +782,38 @@ the solver. docs/STATUS.md lists them. Everything that needs no simulation works
 
 An element `pmsm` or `dcmotor` turns the shaft of its part, so the part has exactly one pin that turns,
 `port out shaft { shaft PIN }`, and no second motor. Two motors on one shaft are two parts whose pins are joined.
+
+### S016 - A signal feeds a part
+
+More than 1 mA went into a part through the protection of a signal pin, for more than 0.1 s, because the signal was above the supply of the part. Typically the part is switched off, or its supply comes later, while others
+go on talking to it. The current then raises its supply: it may stay half awake, not reset when its
+supply returns, and draw from a battery that should rest. Switch the signals off together with the supply, use a part whose
+data sheet allows inputs without a supply, or limit the current with resistors in series. Less than 1 mA is not reported, though a controller that sleeps
+can live on that.
+
+### S017 - A pin of a controller floats
+
+In none of the scenarios anything held the level of this net: there is no resistor to a supply or to ground, nobody drove it, and the
+firmware switched on neither the pull-up nor the pull-down of the pin. A button to ground is the usual case: while nobody presses
+it, the input reads what the last charge or the nearest radio leaves there. The simulation shows a steady level
+then, which is luck. Add a resistor, or use `hal_pin_mode(PIN, HAL_IN_PULLUP)`. A pin that the firmware does not use should
+be driven low, or not be wired.
+
+### S018 - Nothing ends what a hung program goes on doing
+
+The device moves something, works a relay, or switches half an ampere and more through a transistor that the firmware
+steers, and in no scenario a watchdog ran: neither one of the controller nor a chip with a pin `WDI`. A program that hangs, by a
+mistake or by a spark, leaves the motor running and the heater on until somebody pulls the plug. Start the watchdog
+when the program has started, and feed it at one place in the main loop, not in an interrupt: that goes on when the loop
+hangs. This is a note; a relay on a module or a transistor behind another one is not recognised.
+
+### S019 - Two grounds too far apart for a signal
+
+The current that a unit takes comes back through the ground wires of its cable, and puts its ground above that of the unit
+that feeds it, or below when it feeds back. What one of them sends as a low arrives that much higher at the other. More than the receiver's largest low, less
+the 0.4 V that an output may have itself, is too much. The number is the largest current of the run over the
+resistance of the ground wires, added up from unit to unit. Take more or thicker ground wires, a shorter cable, a supply of its own
+for what draws the current, or a pair of wires: RS-485 bears 7 V between the grounds, CAN 2 V.
 
 ### S020 - The simulation cannot go on
 
@@ -1598,7 +1686,7 @@ The message carries the reason given by the operating system.
 ### T002 - The device cannot run live
 
 `nihilo sim --live` opens a pseudo terminal for every serial cable that ends at a computer, and
-runs one device at a time. The message says what is in the way: this computer has no pseudo
+runs one device or one machine at a time. The message says what is in the way: this computer has no pseudo
 terminals, or the scenario has several devices.
 
 ### T010 - clang is missing

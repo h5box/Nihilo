@@ -1,0 +1,27 @@
+// The forward voltage of the maker's curve, at a tenth of an ampere and at one.
+use diode/b5819w
+use world/bench-load
+use world/bench-supply
+
+device B5819wTest {
+    net SOURCE
+    net BEHIND
+    net GND ground
+    SOURCE -- d: B5819w -- BEHIND
+    harness {
+        bench: BenchSupply
+        bench.P -- SOURCE
+        bench.N -- GND
+        load: BenchLoad
+        load.P -- BEHIND
+        load.N -- GND
+    }
+}
+
+scenario forward for 1s {
+    at 0s set bench.volts 5V
+    at 0s set load.amps 0.1A
+    at 500ms pulse load.amps 1A for 1ms
+    expect volts BEHIND 4.67V..4.71V from 1ms to 499ms
+    expect volts BEHIND 4.4V..4.5V from 500.5ms to 501ms
+}

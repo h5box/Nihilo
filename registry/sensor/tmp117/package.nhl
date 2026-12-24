@@ -1,0 +1,48 @@
+package "1.0.0"
+brief "Temperature sensor, 0.1 C"
+use passive
+use model/regmap
+
+part Tmp117 {
+    class sensor
+    brief "TI TMP117, 0.1 C from -20 C to 50 C, I2C"
+    pin 1 SCL input supply VDD vih 0.7 vil 0.3 absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 ALERT open-drain supply VDD absolute -0.3V..6V drive 133ohm max 3mA
+    // Tied to ground: with another level it has another address than the one below.
+    pin 4 ADD0 input supply VDD vih 0.7 vil 0.3 absolute -0.3V..6V
+    pin 5 VDD power-in operating 1.8V..5.5V absolute -0.3V..6V
+    pin 6 SDA open-drain supply VDD vih 0.7 vil 0.3 absolute -0.3V..6V drive 133ohm max 3mA
+    port i2c I2C { sda SDA; scl SCL; address 0x48; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+
+    // Of the package with its thermal pad soldered; left alone, as here, it is more.
+    rating { theta-ja 70.7C/W; ambient -55C..150C; esd-hbm 2kV }
+    stimulus temperature 25C -55C..150C "temperature of what the sensor touches" ask "temperature of the air beside the jig" "治具旁的气温" within 2C
+    // What one sensor differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: reads high by all the datasheet allows, 0.1 C at room temperature"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the repeatability allows"
+    stimulus slowness 0 0..1 bench 0..1 "0: takes the typical times, 1: the longest ones"
+    behavior "tmp117.c" { symbol tmp117; supply VDD on 1.6V off 1.1V }
+    driver "tmp117_drv.c" "tmp117_drv.h"
+    source {
+        maker "Texas Instruments"; mpn "TMP117AIDRVR"; lcsc "C699536"
+        cpl 0deg; look-for "the dot at pin 1"
+        price 1.4801USD; price 1.3466USD from 10; price 1.223USD from 30
+        price 1.129USD from 100; price 1.0911USD from 500; price 1.0713USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tmp117.pdf"
+    }
+    // DRV0006B, whose land pattern has no copper for the thermal pad: the accuracy is that
+    // of a sensor with the pad unsoldered.
+    footprint "WSON-6-2x2" {
+        pad 1 rect 0.45mm x 0.3mm at -0.975mm 0.65mm
+        pad 2 rect 0.45mm x 0.3mm at -0.975mm 0mm
+        pad 3 rect 0.45mm x 0.3mm at -0.975mm -0.65mm
+        pad 4 rect 0.45mm x 0.3mm at 0.975mm -0.65mm
+        pad 5 rect 0.45mm x 0.3mm at 0.975mm 0mm
+        pad 6 rect 0.45mm x 0.3mm at 0.975mm 0.65mm
+        pin1 -1.45mm 1.15mm
+        keepout 1mm x 1.8mm
+    }
+    body 2mm x 2mm x 0.8mm color "#202020"
+}

@@ -93,7 +93,7 @@ with Simulation(project, program) as s:
         else:
             raise AssertionError("a wrong request went through")
     # And it goes on after all that.
-    assert abs(s.step(0.25, volts=["hub/V5"])["volts"]["hub/V5"] - 5) < 0.2
+    assert abs(s.step(0.25, volts=["hub/VBUS"])["volts"]["hub/VBUS"] - 5) < 0.2
     assert s.seconds == 0.25
 
     # The lever by its weight: 129.6 g with the middle 100 mm above the hinge and 12 g at 180 mm; 0.02 N m of friction.

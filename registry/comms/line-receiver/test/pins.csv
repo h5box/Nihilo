@@ -1,0 +1,18 @@
+part,pad,name,kind
+# Am26lv32: TI AM26LV32E, SLLS849E (Rev. E, August 2023), page 3, Table 5-1 and Figure 5-1, D SOIC-16; pad 12 is G with an overline in the document (active low), written GN here because pad 4 is G (active high)
+Am26lv32,1,1B,analog
+Am26lv32,2,1A,analog
+Am26lv32,3,1Y,output
+Am26lv32,4,G,input
+Am26lv32,5,2Y,output
+Am26lv32,6,2A,analog
+Am26lv32,7,2B,analog
+Am26lv32,8,GND,ground
+Am26lv32,9,3B,analog
+Am26lv32,10,3A,analog
+Am26lv32,11,3Y,output
+Am26lv32,12,GN,input
+Am26lv32,13,4Y,output
+Am26lv32,14,4A,analog
+Am26lv32,15,4B,analog
+Am26lv32,16,VCC,power-in

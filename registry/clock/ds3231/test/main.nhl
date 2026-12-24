@@ -1,0 +1,67 @@
+// A clock is set two seconds before a new year, rings at midnight, and goes on from its cell while
+// the board has no power.
+use passive
+use mcu/ch32v003
+use clock/ds3231
+use world/bench-supply
+use world/terminal
+
+device Ds3231Test {
+    net V3V3 3.3V
+    net VCELL 3V
+    net GND ground
+    net INT
+    net RESET
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    u: Ds3231
+    u.VCC -- V3V3
+    u.VBAT -- VCELL
+    u.GND -- GND
+    mcu.i2c(bus) -- u.i2c
+    u.SDA -- rd: Res(4.7k) -- V3V3
+    u.SCL -- rc: Res(4.7k) -- V3V3
+    u.INT -- INT -- ri: Res(10k) -- V3V3
+    mcu.in(alarm) -- INT
+    u.RST -- RESET -- t1: TestPoint
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        cell: BenchSupply
+        cell.P -- VCELL
+        cell.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario newyear for 9s {
+    at 0s { set supply.volts 3.3V; set cell.volts 3V }
+    expect term "never set" by 100ms
+    // The conversion at power-up is over by then.
+    expect term "25.00 C" by 400ms
+    expect term "2027-01-01 00:00:00" by 2.4s
+    expect term "alarm" by 2.4s
+    expect volts INT 3.2V..3.4V from 500ms to 1.9s
+    at 4s { set term.connected 0; set supply.volts 0V }
+    expect volts RESET -0.1V..0.1V from 4.1s to 6.9s
+    at 7s { set supply.volts 3.3V; set term.connected 1 }
+    // The clock did not stop: 6.8 s after it was set to 23:59:58.
+    expect term "2027-01-01 00:00:05" by 7.4s
+    // The power-fail output goes 250 ms later than the supply.
+    expect volts RESET -0.1V..0.4V from 7s to 7.2s
+    expect volts RESET 3.2V..3.4V from 7.3s to 9s
+    expect term "2027-01-01 00:00:06" by 8.4s
+}
+
+scenario forgetful for 3s {
+    at 0s { set supply.volts 3.3V; set cell.volts 0V }
+    expect term "never set" by 100ms
+    at 1s { set term.connected 0; set supply.volts 0V }
+    at 2s { set supply.volts 3.3V; set term.connected 1 }
+    expect term "never set" from 2s to 2.1s
+}

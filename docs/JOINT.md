@@ -7,6 +7,8 @@ on the computer that tests it.
 |---|---|
 | `firmware/foc` | `foc.h`: transforms, modulation, current loop, filter of the encoder. `joint.h`: the joint around it, with limits, faults, reactions and calibration |
 | `firmware/joint-can` | `joint_can.h`: the frames, for both ends of the bus. `joint_node.h`: the joint as a node, with its parameters and what it keeps in flash |
+| `firmware/motion` | `motion.h`: ways of joints within limits of speed, acceleration and jerk, several that arrive together |
+| `firmware/joint-group` | `joint_group.h`: the other end of the bus, up to eight joints as one arm |
 
 The firmware of a board calls it in two places. The interrupt that comes when the three currents
 have been converted fills a `joint_sense`, calls `joint_step()` and writes duties and enable of the
@@ -119,6 +121,24 @@ machine that cannot move without it by more than half a turn of a rotor.
 | 6 | angle does not fit to the induced voltage | 14 | calibration: other pole pairs |
 | 7 | too hot | | |
 | 8 | thermometer | | |
+
+## Several joints as one arm
+
+`firmware/joint-group` sends every joint its place, speed and torque in each tick, 500 times a second for six joints:
+at 1 and
+5 Mbit/s a frame of 16 bytes takes up to 70 us, so that the twelve of a tick fill 40 % of the bus. A goal for all of them may come at any time.
+
+| what happens | what the group does |
+|---|---|
+| a joint does not answer for `missing` ticks | that one gets `0x000` + node until all start again, so that it reacts as to silence and does not jump if it comes back; the others come to rest within their limits and are held |
+| a joint has a fault or does not follow commands | the others come to rest and are held; its fault stands in `answer` |
+| a joint is further than `astray` from where it should be | all come to rest; that one is held where it is and does not press on |
+| the computer says nothing for `patience_s` | all come to rest and are held |
+| `joint_group_drop()` | one frame, `0x000`, to all |
+
+After any of these nothing moves until `joint_group_clear()` and `joint_group_start()`, and that starts only if
+every joint answers, is calibrated and referenced, and is within its range. `cargo test -p nihilo-native --test group`
+does all of it with six simulated motors.
 
 ## What is shown, and how
 

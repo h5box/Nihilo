@@ -1,0 +1,11 @@
+//! hal_store_write, hal_millis: time does not stand still while the flash is busy
+//! needs HAL_HAS_STORE
+device Clock {
+    @chip
+}
+scenario it for 300ms {
+    @on
+    // By its own clock the program says it 200 ms after its start. What the start takes, and 3 % for a clock
+    // without a crystal.
+    expect term "written\nnow\n" from 194ms to 212ms
+}

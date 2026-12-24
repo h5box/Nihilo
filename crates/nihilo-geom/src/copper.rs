@@ -9,6 +9,8 @@ use nihilo_ir::*;
 pub enum Origin {
     /// Part and index of the pad in its footprint.
     Pad(PartId, usize),
+    /// A paste window, by its index in the footprint: no copper, only on the stencil.
+    Window(PartId, usize),
     /// Index in the layout.
     Track(usize),
     Via(usize),
@@ -68,7 +70,7 @@ pub fn holes(d: &Design, l: &Layout) -> Vec<Hole> {
     for p in &l.placements {
         for (i, pad) in d.footprint(p.part).pads.iter().enumerate() {
             if let Some(shape) = place::hole(p, pad) {
-                let plated = pad.kind == PadKind::Tht;
+                let plated = pad.kind.is_plated();
                 let net = d.pad_net(p.part, pad).filter(|_| plated);
                 out.push(Hole { net, shape, plated, origin: Origin::Pad(p.part, i) });
             }

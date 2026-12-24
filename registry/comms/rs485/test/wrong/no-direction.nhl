@@ -1,0 +1,34 @@
+// C001
+// Nobody tells the transceiver when to talk: with DE open it may hold the bus.
+use passive
+use comms/rs485
+use world/bench-supply
+use world/serial-node
+
+device NoDirection {
+    net V3V3 3.3V
+    net GND ground
+    net A
+    net B
+    net TX
+    net RX
+    A -- end: Res(120) -- B
+    t: Sp3485
+    t.VCC -- V3V3
+    t.GND -- GND
+    t.A -- A
+    t.B -- B
+    t.RE -- GND
+    t.DI -- TX
+    t.RO -- RX
+    harness {
+        s: BenchSupply
+        s.P -- V3V3
+        s.N -- GND
+        n: SerialNode
+        n.GND -- GND
+        n.TX -- TX
+        n.RX -- RX
+    }
+    board { test-points none }
+}
