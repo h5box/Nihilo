@@ -20,8 +20,10 @@ part Ina226 {
     pin 6 VS power-in draws 420uA operating 2.7V..5.5V absolute -0.3V..6V  // draws: p6, operating, 3.3V, 25C
     pin 7 GND ground
     pin 8 VBUS analog absolute -0.3V..40V
-    pin 9 IN_N analog absolute -0.3V..40V resolution 2.5uV required
-    pin 10 IN_P analog absolute -0.3V..40V resolution 2.5uV required
+    // A count is 2.5 uV. It is not said with `resolution`: these two lie in the supply that is measured, and all of
+    // that would be solved as finely, which takes a board with motors to a tenth of its speed.
+    pin 9 IN_N analog absolute -0.3V..40V required
+    pin 10 IN_P analog absolute -0.3V..40V required
     port i2c I2C { sda SDA; scl SCL; address 0x40; max 400kHz }
     need decoupling VS 100nF within 5mm
     // What one piece differs from another in.

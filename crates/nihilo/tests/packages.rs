@@ -251,6 +251,7 @@ fn two_readers_agree_about_the_pins() {
 /// Footprints that do not count around the case counter-clockwise, and why.
 const NOT_AROUND: &[(&str, &str, &str)] = &[
     ("sensor/bme280", "LGA-8-2.5x2.5", "Bosch counts clockwise; KiCad has it as Bosch_LGA-8_2.5x2.5mm_P0.65mm_ClockwisePinNumbering"),
+    ("sensor/bme688", "LGA-8-3x3", "Bosch counts clockwise; KiCad has it as Bosch_LGA-8_3x3mm_P0.8mm_ClockwisePinNumbering"),
     ("imu/six-axis", "LGA-16 3x4.5", "Bosch counts the BMI088 clockwise, figure 11 of its datasheet"),
     ("relay/hf2150", "RELAY-HF2150-1A", "the maker gives the pins of the relay no order around the case"),
 ];
