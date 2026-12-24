@@ -1,0 +1,41 @@
+package "1.0.0"
+brief "Decoders: a number on three lines selects one of eight"
+use passive
+
+// Levels are lines inside what is guaranteed from 2 V to 6 V: 0.675 VCC + 0.15 V and 0.325 VCC - 0.15 V.
+// Outputs have the typical resistance at 4.5 V. The thermal resistance is the reciprocal of the
+// derating of 12.4 mW/K. Pads: Nexperia's SOT109-1, on the common land pattern of SO-16.
+
+part Decoder138 {
+    class logic
+    brief "74HC138, one of 8 outputs is low, 3 enable inputs, 2 V to 6 V, SO-16"
+    param family text hc
+    catalog "decoder-138.csv"
+    cell in { supply VCC; vih 0.675 0.15V; vil 0.325 -0.15V; over-supply 0.5V; clamp-max 20mA; capacitance 3.5pF; leakage 1uA; required }
+    cell out { supply VCC; drive 37.5ohm; max 5.2mA; clamp-max 20mA; over-supply 0.5V }
+    pin 1 A0 input cell in
+    pin 2 A1 input cell in
+    pin 3 A2 input cell in
+    pin 4 E1 input cell in
+    pin 5 E2 input cell in
+    pin 6 E3 input cell in
+    pin 7 Y7 output cell out
+    pin 8 GND ground
+    pin 9 Y6 output cell out
+    pin 10 Y5 output cell out
+    pin 11 Y4 output cell out
+    pin 12 Y3 output cell out
+    pin 13 Y2 output cell out
+    pin 14 Y1 output cell out
+    pin 15 Y0 output cell out
+    pin 16 VCC power-in operating 2V..6V absolute -0.5V..7V
+    need decoupling VCC 100nF within 5mm
+    rating { theta-ja 81C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    behavior "decoder.c" { symbol decode; supply VCC on 1.5V off 1.3V }
+    source { cpl 270deg alike }
+    footprint "SOIC-16" {
+        dual 16 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
+        pin1 -3.6mm 5mm
+    }
+    body 3.9mm x 9.9mm x 1.75mm color "#202020"
+}
