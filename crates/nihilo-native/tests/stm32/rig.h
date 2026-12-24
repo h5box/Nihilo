@@ -26,6 +26,8 @@ extern bench *b;
 void rig_new(void);
 /* The same, switched on, and the core has just started. */
 void rig_start(void);
+/* The same with a crystal of so many Hz at the inputs of HSE */
+void rig_start_with(double crystal);
 /* Ends the test: nothing may have been complained about. */
 void rig_end(void);
 

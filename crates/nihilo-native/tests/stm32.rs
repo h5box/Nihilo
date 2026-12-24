@@ -26,8 +26,8 @@ static DRIVERS: LazyLock<Vec<PathBuf>> = LazyLock::new(|| {
     let mut list = Vec::new();
     files(&Path::new(ROOT).join("registry/mcu/stm32/fw"), "chip/fw/", &mut list);
     let mut sources: Vec<&str> = list.iter().map(|(name, _)| name.as_str()).filter(|n| n.ends_with(".c")).collect();
-    // These reach registers in their own way, not through stm32_io.h.
-    sources.retain(|n| !["startup.c", "hal_uart.c", "hal_spi.c"].contains(&n.trim_start_matches("chip/fw/")));
+    // The vectors and the way to main() are for the chip only.
+    sources.retain(|n| *n != "chip/fw/startup.c");
     sources.push("tests/program.c");
     LAB.compile(&sources)
 });
@@ -99,4 +99,4 @@ macro_rules! model {
         })*
     };
 }
-model!(adc clock dma flash hal hal_motor hal_store pins spi timer usart);
+model!(adc can clock dma flash hal hal_buses hal_motor hal_store pins spi timer usart);

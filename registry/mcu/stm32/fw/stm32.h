@@ -8,9 +8,6 @@
 
 #include <stm32_io.h>
 
-#define REG(address) (*(volatile uint32_t *)(address))
-#define REG8(address) (*(volatile uint8_t *)(address))
-#define REG16(address) (*(volatile uint16_t *)(address))
 #define BIT(n) (1u << (n))
 #define COUNT(array) (sizeof(array) / sizeof *(array))
 

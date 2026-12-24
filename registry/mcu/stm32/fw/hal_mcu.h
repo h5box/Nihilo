@@ -16,6 +16,10 @@
  * no room are lost, and so are bytes with a broken frame. USART1 to 3 and UART4 make 11 Bd to
  * 10 MBd, LPUART1 200 Bd to 10 MBd.
  *
+ * CAN (hal_can.h): needs a crystal, `hse`; without one hal_can_init() returns HAL_ERANGE. Of the usual
+ * second rates 170 MHz make 1, 2, 2.5 and 5 Mbit/s, but not 3, 4 and 8. Three frames wait to be sent
+ * and HAL_CAN_BUFFER received ones to be fetched. 28 filters for short identifiers, 8 for long ones.
+ *
  * SPI: 664 kHz to 42.5 MHz, each step twice the one before.
  *
  * PWM: changes take effect when the running period ends, without a broken pulse in between. The
@@ -55,8 +59,10 @@
 #endif
 
 #define HAL_UART_BUFFER 256
+#define HAL_CAN_BUFFER 16
 
 #define HAL_HAS_SPI
+#define HAL_HAS_CAN
 #define HAL_HAS_HALF
 #define HAL_HAS_MOTOR
 #define HAL_HAS_ENCODER
@@ -85,6 +91,7 @@ enum {
 };
 enum { HAL_USART1, HAL_USART2, HAL_USART3, HAL_UART4, HAL_LPUART1, HAL_SERIAL_PORTS };
 enum { HAL_SPI1, HAL_SPI2, HAL_SPI3, HAL_SPI_BUSES };
+enum { HAL_FDCAN1, HAL_CAN_BUSES };
 enum { HAL_I2C1, HAL_I2C2, HAL_I2C3, HAL_I2C4 };
 enum { HAL_TIM1, HAL_TIM2, HAL_TIM3, HAL_TIM4, HAL_TIM8, HAL_TIM15, HAL_TIM16, HAL_TIM17, HAL_TIM7, HAL_TIMERS };
 
@@ -116,6 +123,10 @@ typedef struct {
     uint8_t unit;
 } hal_spi;
 typedef struct {
+    hal_signal tx, rx;
+    uint8_t unit;
+} hal_can;
+typedef struct {
     hal_signal out;
     uint8_t timer, channel, complementary;
 } hal_pwm;
@@ -140,6 +151,7 @@ typedef struct {
 #define HAL_HALF_OF(uart) ((hal_half){uart})
 #define HAL_SPI(sck, mosi, miso, unit)                                                                                 \
     ((hal_spi){HAL_SIGNAL(sck, unit##_SCK), HAL_SIGNAL(mosi, unit##_MOSI), HAL_SIGNAL(miso, unit##_MISO), HAL_##unit})
+#define HAL_CAN(tx, rx, unit) ((hal_can){HAL_SIGNAL(tx, unit##_TX), HAL_SIGNAL(rx, unit##_RX), HAL_##unit})
 /* The name of the timer is joined here and not one macro deeper: a program may have a macro of that name. */
 #define HAL_PICK_0(straight, complementary) straight
 #define HAL_PICK_1(straight, complementary) complementary

@@ -169,9 +169,9 @@ TEST(waking_up) {
     set(MODER(A), 0xabfffffc);
     set(EXTI_RTSR1, 1);
     set_bits(EXTI_EMR1, 1);
-    play((nh_cpu_event)NH_CORTEX_WFE, 0);
+    play((nh_cpu_event)NH_CPU_WFE, 0);
     if (rig_runs()) /* the event of an earlier handler */
-        play((nh_cpu_event)NH_CORTEX_WFE, 0);
+        play((nh_cpu_event)NH_CPU_WFE, 0);
     CHECK(!rig_runs());
     run_for(NH_MS);
     CHECK(!rig_runs());

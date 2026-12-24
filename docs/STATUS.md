@@ -129,7 +129,7 @@ instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` r
 
 **STM32.** Pins, supplies and footprints of three chips are there, and of one of them, the
 STM32G431, models of clocks, power scales, flash with wait states, pins, external interrupts, DMA,
-all timers but LPTIM1, and ADC1 and ADC2, written from RM0440. No program runs on it yet: the
+all timers but LPTIM1, ADC1 and ADC2, the serial ports, SPI and FDCAN1, written from RM0440. No program runs on it yet: the
 instructions of Arm cores are not translated, so a device with such a chip does not simulate its
 firmware. Until then drivers and models are tested against each other: the drivers are compiled for
 the computer that tests them, and their accesses to registers reach the model. That shows whether
@@ -138,14 +138,24 @@ they do what `hal.h` promises, not how long they take.
 What the G431 model lacks it refuses with a message, among it: Stop and Standby, MCO, fast
 programming of the flash and its option bytes, two converters that work together, oversampling, retriggerable pulses, dithering, the index of
 an encoder, comparators as break inputs, bursts of a timer's DMA. Its amplifiers, comparators,
-converters to analog, CORDIC and FMAC, I2C, CAN, USB, watchdogs and clock calendar are missing
+converters to analog, CORDIC and FMAC, I2C, USB, watchdogs and clock calendar are missing
 altogether; firmware that touches them is told so. A source too weak for the sampling time of the
 converter goes unnoticed. A break takes effect after the time of its filter; what its path through
 the chip takes beside that is left out.
 
-`hal_motor.h`, `hal_encoder.h`, `hal_timer.h` and `hal_store.h` are there for the G431, and `hal.h` without I2C,
-pulses for lamps and watchdog. Those of UART and SPI have only been compiled, and so has the start
-with a crystal. Of the driver for motors this is measured on the model: pulses with one middle for
+Its serial ports, SPI and CAN send and hear whole characters, words and frames, never edges. So a
+serial port has a character when its stop bit is over, half a bit later than the chip; the flags for
+an idle line and for the timeout of the receiver come later by a character; the flags for noise and
+for a character under way are never set; and lines that rest at low are refused. MOSI is at rest at
+the last bit of the word before. On CAN, a frame that has been handed over cannot be called back or
+overtaken any more, and which kind of error the chip reports is a guess: that something was wrong
+is all the wire tells. Time stamps, the timeout counter, internal loop-back and the restricted mode
+are refused, and the delay of the transceiver is missing from what TDCV shows.
+
+`hal_motor.h`, `hal_encoder.h`, `hal_timer.h` and, on the G431, `hal_store.h` are there for the G4, and `hal.h` without I2C,
+pulses for lamps and watchdog, and with them `hal_spi.h`, `hal_half.h` and `hal_can.h`. CAN needs a
+crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE without one.
+Of the driver for motors this is measured on the model: pulses with one middle for
 1.4 to 100 kHz and dead times up to 5.9 us, two currents sampled at once 0.33 us behind the middle
 of the period, duties that take effect all together at the next one, and all six outputs low 1 us
 after a trip without help of the core. Settings have been written while the supply failed at 197

@@ -2,9 +2,10 @@
 #include "hal_spi.h"
 #include "stm32.h"
 
-typedef struct {
-    volatile uint32_t cr1, cr2, sr, dr;
-} spi;
+#define CR1(port) ((port) + 0x00)
+#define CR2(port) ((port) + 0x04)
+#define SR(port) ((port) + 0x08)
+#define DR(port) ((port) + 0x0c)
 #define MSTR BIT(2)
 #define SPE BIT(6)
 #define SSI BIT(8)
@@ -19,11 +20,10 @@ static const struct {
     uint32_t base, enable;
     uint8_t bit;
 } units[HAL_SPI_BUSES] = {
-    [HAL_SPI1] = {0x40013000, 0x40021060, 12},
-    [HAL_SPI2] = {0x40003800, 0x40021058, 14},
-    [HAL_SPI3] = {0x40003c00, 0x40021058, 15},
+    [HAL_SPI1] = {0x40013000, RCC_APB2ENR, 12},
+    [HAL_SPI2] = {0x40003800, RCC_APB1ENR1, 14},
+    [HAL_SPI3] = {0x40003c00, RCC_APB1ENR1, 15},
 };
-#define UNIT(bus) ((spi *)units[(bus).unit].base)
 
 static uint32_t gaps[HAL_SPI_BUSES]; /* cycles */
 
@@ -33,13 +33,13 @@ int hal_spi_init(hal_spi bus, uint32_t hertz, int mode) {
     while (HERTZ >> (br + 1) > hertz)
         if (++br > 7)
             return HAL_ERANGE;
-    spi *s = UNIT(bus);
-    REG(units[bus.unit].enable) |= BIT(units[bus.unit].bit);
-    (void)REG(units[bus.unit].enable);
-    s->cr1 = 0;
-    s->cr2 = BYTES | FRXTH;
-    s->cr1 = (uint32_t)(mode & 3) | MSTR | SSM | SSI | br << 3;
-    s->cr1 |= SPE;
+    uint32_t s = units[bus.unit].base;
+    io_set(units[bus.unit].enable, BIT(units[bus.unit].bit));
+    io_get(units[bus.unit].enable);
+    io_put(CR1(s), 0);
+    io_put(CR2(s), BYTES | FRXTH);
+    io_put(CR1(s), (uint32_t)(mode & 3) | MSTR | SSM | SSI | br << 3);
+    io_set(CR1(s), SPE);
     gaps[bus.unit] = 1u << br;
     /* After the port, so that the clock is at rest when the pins begin to drive */
     pin_signal(bus.sck, PUSH_PULL, NO_PULL);
@@ -60,7 +60,7 @@ static inline void select_low(hal_spi bus, hal_pin select) {
 }
 
 static inline void select_high(hal_spi bus, hal_pin select) {
-    while (UNIT(bus)->sr & BSY) {
+    while (io_get(SR(units[bus.unit].base)) & BSY) {
     }
     if (select == HAL_NO_PIN)
         return;
@@ -70,17 +70,17 @@ static inline void select_high(hal_spi bus, hal_pin select) {
 }
 
 void hal_spi_exchange(hal_spi bus, hal_pin select, const uint8_t *out, uint8_t *in, size_t n) {
-    spi *s = UNIT(bus);
+    uint32_t s = units[bus.unit].base;
     select_low(bus, select);
     for (size_t sent = 0, got = 0; got < n;) {
-        uint32_t sr = s->sr;
+        uint32_t sr = io_get(SR(s));
         /* No more on their way than the receiving FIFO holds, so that an interrupt can lose nothing */
         if (sent < n && sent - got < 4 && (sr & TXE)) {
-            REG8(&s->dr) = out ? out[sent] : 0;
+            io_put8(DR(s), out ? out[sent] : 0);
             sent++;
         }
         if (sr & RXNE) {
-            uint8_t byte = REG8(&s->dr);
+            uint8_t byte = (uint8_t)io_get8(DR(s));
             if (in)
                 in[got] = byte;
             got++;
@@ -90,15 +90,15 @@ void hal_spi_exchange(hal_spi bus, hal_pin select, const uint8_t *out, uint8_t *
 }
 
 uint16_t hal_spi_exchange16(hal_spi bus, hal_pin select, uint16_t out) {
-    spi *s = UNIT(bus);
+    uint32_t s = units[bus.unit].base;
     select_low(bus, select);
-    REG16(&s->dr) = __builtin_bswap16(out); /* two bytes, the lower one goes first (RM 42.5.9) */
-    while (!(s->sr & RXNE)) {
+    io_put16(DR(s), __builtin_bswap16(out)); /* two bytes, the lower one goes first (RM 42.5.9) */
+    while (!(io_get(SR(s)) & RXNE)) {
     }
-    uint16_t in = (uint16_t)(REG8(&s->dr) << 8);
-    while (!(s->sr & RXNE)) {
+    uint16_t in = (uint16_t)(io_get8(DR(s)) << 8);
+    while (!(io_get(SR(s)) & RXNE)) {
     }
-    in |= REG8(&s->dr);
+    in |= io_get8(DR(s));
     select_high(bus, select);
     return in;
 }
