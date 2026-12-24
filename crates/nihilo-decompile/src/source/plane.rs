@@ -1,8 +1,9 @@
 //! The `board` of the source: outline, holes, places and texts.
 
 use super::Sheet;
+use crate::geometry::to_ring;
 use nihilo_geom::Point;
-use nihilo_ir::{Cutout, Face};
+use nihilo_ir::{Cutout, DesignRules, Face};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
@@ -137,11 +138,13 @@ impl Sheet<'_> {
         if let Some(t) = self.look.thickness.filter(|_| look.thickness.is_none()) {
             let _ = writeln!(out, "        // ASSUMED: 1.6 mm thick. The old board has {} and is not sold here so.", mm(t));
         }
+        let rules = [look.letters.map(|h| format!("silk-text {}", mm(h))), self.rim().map(|r| format!("edge {}", mm(r)))];
+        let rules: Vec<String> = rules.into_iter().flatten().collect();
         let told = [
             look.thickness.map(|t| format!("thickness {}", mm(t))),
             look.color.map(|c| format!("color {c}")),
             look.finish.map(|f| format!("finish {f}")),
-            look.letters.map(|h| format!("rules {{ silk-text {} }}", mm(h))),
+            (!rules.is_empty()).then(|| format!("rules {{ {} }}", rules.join("; "))),
         ];
         for line in told.into_iter().flatten() {
             let _ = writeln!(out, "        {line}");
@@ -155,6 +158,16 @@ impl Sheet<'_> {
         if !usual.is_empty() {
             let _ = writeln!(out, "        // ASSUMED, as the files do not say: {}.", usual.join(", "));
         }
+    }
+
+    /// How near pads come to the edge of the board, if that is nearer than usual and the factory allows it.
+    fn rim(&self) -> Option<f64> {
+        let edge = self.board.outline.ring();
+        let inside = |p: &Point| nihilo_geom::contains(&[edge.clone().into()], *p);
+        let pads = self.found.parts.iter().flat_map(|p| p.fit.lands.iter().flatten()).map(|l| &self.board.lands.pads[*l]);
+        let rims = pads.filter(|l| l.ring.iter().all(inside)).flat_map(|l| &l.ring).map(|p| to_ring(*p, &edge));
+        let least = (rims.fold(f64::INFINITY, f64::min) * 100.0 + 0.1).floor() / 100.0;
+        (DesignRules::LIMIT.edge_mm..DesignRules::default().edge_mm).contains(&least).then_some(least)
     }
 
     /// One statement for a hole in every corner, else each by itself.

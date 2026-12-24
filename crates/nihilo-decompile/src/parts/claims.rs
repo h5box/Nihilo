@@ -8,7 +8,7 @@ use crate::lands::Land;
 use crate::layers::side_name;
 use crate::library::Library;
 use crate::register::Spot;
-use crate::search::{Fit, REDRAWN, SAME, Where, middle, placed, turn};
+use crate::search::{Fit, REDRAWN, SAME, Where, is_seen, middle, placed, turn};
 use crate::silk::Writing;
 use crate::tables::Listed;
 use nihilo_geom::{Point, Rect};
@@ -96,7 +96,7 @@ impl Finder<'_> {
 
     /// Whether pads without anything written about them are for [`Finder::patterns`].
     fn pattern_waits(&self, library: &Library, lands: &[usize]) -> bool {
-        let of_size = |f: &&Footprint| f.pads.iter().filter(|p| p.kind.is_land()).count() == lands.len();
+        let of_size = |f: &&Footprint| (0..f.pads.len()).filter(|i| is_seen(f, *i)).count() == lands.len();
         library
             .types
             .iter()
@@ -197,7 +197,7 @@ impl Finder<'_> {
             let k = (0..left.len()).min_by(|a, b| far(&left[*a]).total_cmp(&far(&left[*b])))?;
             Some(left.swap_remove(k))
         };
-        let lands = f.pads.iter().map(|p| if p.kind.is_land() { nearest(p, &mut left) } else { None }).collect();
+        let lands = f.pads.iter().enumerate().map(|(i, p)| if is_seen(f, i) { nearest(p, &mut left) } else { None }).collect();
         Fit { at: frame.at, rot: frame.rot, layer: frame.layer, lands, holes: pegs, off: 0.0 }
     }
 

@@ -48,6 +48,12 @@ impl Review {
                 Diag::warning("D017", text).help("`nihilo check` gives the reason for each; a board like the old one would do without"),
             );
         }
+        for (cap, pin, is, most) in sheet.too_far() {
+            let text = format!("{cap} stands {is:.2} mm from {pin}, whose data sheet wants it within {most} mm");
+            notes.push(
+                Diag::warning("D023", text).help("`nihilo fab` refuses this place: take it out of `board`, and the compiler looks for one"),
+            );
+        }
         if let Some(what) = &self.difference {
             notes.push(Diag::warning("D018", format!("the source does not say the same as the board: {what}")));
         }

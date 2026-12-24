@@ -228,6 +228,8 @@ static void send_due(nh_part *p, chip *c, int n) {
 
 /* -------------------------------------------------------------- receiving */
 
+/* From the end of a character on. A real chip of revision 0.4 told of a single one 29.5 bits after its beginning, at
+ * every rate, with a threshold of 20 (plan/truth/records/fourth-revision-0.4.txt). */
 static nh_time silence(const uart *u) {
     return bits_time(u, 2 * (u->r[UART_MEM] >> 16 & 0x3ff));
 }
@@ -240,7 +242,7 @@ static bool awaits_silence(const uart *u) {
 
 static void receive_plan(chip *c, int n) {
     const uart *u = &c->uarts[n];
-    wait_for(c, WAIT_RECEIVE + n, awaits_silence(u) ? u->quiet + silence(u) + frame_time(u) : NEVER);
+    wait_for(c, WAIT_RECEIVE + n, awaits_silence(u) ? u->quiet + silence(u) : NEVER);
 }
 
 static void receive_due(chip *c, int n) {

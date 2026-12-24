@@ -83,6 +83,7 @@ enum {
     WAIT_USB,
     WAIT_TWAI,
     WAIT_RMT,
+    WAIT_SPI2,
     WAIT_SPI1,
     WAIT_SPI0,  /* the registers of the cache have settled */
     WAIT_FLASH, /* the end of erasing or programming */

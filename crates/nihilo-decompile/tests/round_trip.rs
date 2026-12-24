@@ -7,6 +7,7 @@ use common::compare::{compiled, difference, keep, keep_files, other_error, other
 use common::devices::{design, sentinel, source};
 use common::factory::{Labels, Lists, PLAIN, Style, files};
 use common::layout::{Wish, lay_out};
+use nihilo_geom::place;
 use nihilo_ir::{Design, Layout};
 use nihilo_lang::Registry;
 
@@ -76,6 +77,27 @@ fn an_image_comes_along() {
     assert!(text(&found, "hw/main.nhl").contains("the image that came with the files runs"));
     assert!(found.notes.0.iter().any(|d| d.code == "D016" && d.message.contains("old-device.bin")), "{:?}", found.notes);
     assert!(!compiled(&found).diags.has_errors());
+}
+
+/// Places far from the pin that a capacitor serves: said while reading, for the same ones that `fab` refuses then.
+#[test]
+fn capacitors_too_far_from_their_pins() {
+    let mut there = 0;
+    for seed in 0..5 {
+        let (old, layout) = lay_out(design(&source(seed)), &wish(seed));
+        let found = nihilo_decompile::decompile(&files(&old, &layout, &PLAIN), &Registry::standard()).unwrap();
+        let new = compiled(&found).design.expect("it compiles");
+        let placed = Layout { placements: new.real_parts().filter_map(|(p, _)| place::fixed(&new, p)).collect(), ..Layout::default() };
+        let refused = place::misses(&new, &placed).into_iter();
+        let mut refused: Vec<&str> = refused.map(|(part, ..)| new.parts[part].path.as_str()).collect();
+        let far = found.notes.0.iter().filter(|d| d.code == "D023");
+        let mut said: Vec<&str> = far.filter_map(|d| d.message.split(' ').next()).collect();
+        refused.sort_unstable();
+        said.sort_unstable();
+        assert_eq!(said, refused, "device {seed}\n{}", rendered(&found.notes));
+        there += said.len();
+    }
+    assert!(there > 0);
 }
 
 /// The long version: `cargo test --release -p nihilo-decompile --test round_trip --

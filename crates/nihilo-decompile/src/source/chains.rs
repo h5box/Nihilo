@@ -2,6 +2,7 @@
 
 use super::{Sheet, mm};
 use crate::geometry::distance;
+use crate::packages::quoted;
 use crate::wiring::Kind;
 use nihilo_geom::Point;
 use nihilo_ir::{Need, PartClass};
@@ -33,6 +34,9 @@ pub(super) struct Written {
     pub order: Vec<usize>,
 }
 
+/// Files of placements round to so many mm.
+const NEARLY: f64 = 0.01;
+
 impl Sheet<'_> {
     /// `mcu.PD7`, or the port of a module that the pin hangs on.
     pub(super) fn pin(&self, p: usize, pin: usize) -> String {
@@ -56,6 +60,11 @@ impl Sheet<'_> {
             args.retain(|(n, _)| t.params.first().is_some_and(|m| m.name == *n));
             args.push((column.into(), format!("\"{}\"", row.get(column))));
         }
+        // What is more than one word or number stands in quotes.
+        let plain = |v: &str| v.starts_with('"') || v.chars().all(|c| c.is_alphanumeric() || "._-+%/".contains(c));
+        for (_, v) in args.iter_mut().filter(|(_, v)| !plain(v)) {
+            *v = quoted(v);
+        }
         let main = t.params.first().map(|p| p.name.as_str());
         let args: Vec<String> = args.iter().map(|(n, v)| if Some(n.as_str()) == main { v.clone() } else { format!("{n}: {v}") }).collect();
         let args = if args.is_empty() { String::new() } else { format!("({})", args.join(", ")) };
@@ -65,10 +74,19 @@ impl Sheet<'_> {
         format!("{}: {}{args}{near}", self.names.parts[p], t.def.name)
     }
 
-    /// Supply pins that a capacitor is there for, and how near it stands: as the data sheet wants it, or as it was.
+    /// Supply pins that a capacitor is there for, and how near the data sheet wants it.
     fn served(&self, cap: usize) -> Vec<(usize, usize, f64)> {
         let own = self.decoupling().into_iter().filter(|(c, ..)| *c == cap);
-        own.map(|(_, q, pin, within)| (q, pin, within.max((self.gap(cap, q, pin) * 10.0).ceil() / 10.0))).collect()
+        own.map(|(_, q, pin, within)| (q, pin, within)).collect()
+    }
+
+    /// Capacitors that stand farther from their pin than its data sheet wants, which `fab` does not make: the names of
+    /// both, the distance in mm and the one that is wanted.
+    pub fn too_far(&self) -> Vec<(&str, String, f64, f64)> {
+        let all = self.decoupling().into_iter().map(|(c, q, pin, most)| (c, q, pin, self.gap(c, q, pin), most));
+        all.filter(|(.., is, most)| *is > most + NEARLY)
+            .map(|(c, q, pin, is, most)| (self.names.parts[c].as_str(), self.pin(q, pin), is, most))
+            .collect()
     }
 
     /// Between the centres of the closest two pads of one net, as the language counts `near`.
@@ -106,7 +124,8 @@ impl Sheet<'_> {
                 let cost = |c: &usize| {
                     let other = if value(*c) > 3.0 * farads { within_mm } else { 0.0 };
                     let taken = out.iter().any(|(o, ..)| o == c);
-                    (taken, distance(self.found.parts[*c].fit.at, at) + other)
+                    let far = self.gap(*c, q, pin) > within_mm + NEARLY;
+                    ((far, taken), distance(self.found.parts[*c].fit.at, at) + other)
                 };
                 let caps = (0..self.found.parts.len()).filter(alone).filter(serves);
                 let best = caps.min_by(|a, b| cost(a).0.cmp(&cost(b).0).then(cost(a).1.total_cmp(&cost(b).1)));

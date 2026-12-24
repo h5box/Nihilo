@@ -64,9 +64,12 @@ static void supply_current(nh_part *p, const chip *c) {
 /* ----------------------------------------------------------------- resets */
 
 /* How long the ROM takes before it says something, and afterwards until it jumps into the flash.
- * Espressif does not say; these are estimates. */
+ * Espressif does not say. The first is an estimate. As for the second, a real chip of revision 0.4 had sent 54 to 71
+ * characters of its greeting by then, which take 5 to 6 ms, and did not wait for the others
+ * (plan/truth/records/boot-revision-0.4.txt). */
 #define ROM_BEFORE (3 * NH_MS)
 #define ROM_AFTER (5 * NH_MS)
+#define ROM_USES 0x3fcde400u
 /* DS table 2-11: after the supply is there, EN has to stay low so long. */
 #define EN_LOW (50 * NH_US)
 
@@ -198,6 +201,9 @@ static void enter_flash(nh_part *p, chip *c) {
         refuse(p, "a program without the two words 0xaedb041d of direct boot at its beginning");
         return;
     }
+    /* The program in the ROM needs some RAM itself. What lies below a reset leaves alone, on the same chip. */
+    for (uint32_t at = ROM_USES - RAM_DATA; at < RAM_BYTES; at++)
+        c->ram[at] = (uint8_t)rubbish(at);
     c->cpu.pc = FLASH_CODE + 8;
     c->sleep = AWAKE;
     c->counted_at = c->now;
@@ -219,12 +225,11 @@ static void start_due(nh_part *p, chip *c) {
         }
         rom_speaks(p, c);
         c->boot = ROM_SPOKE;
-    } else if (!c->uarts[0].tx_count && !c->uarts[0].sending) {
-        c->boot = RUNNING;
-        enter_flash(p, c);
+        wait_for(c, WAIT_START, c->now + ROM_AFTER);
         return;
     }
-    wait_for(c, WAIT_START, c->now + ROM_AFTER);
+    c->boot = RUNNING;
+    enter_flash(p, c);
 }
 
 /* TRM 6.1.3: a chip reset. */

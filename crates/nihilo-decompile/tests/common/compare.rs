@@ -100,7 +100,9 @@ fn alike(a: &[(f64, f64)], b: &[(f64, f64)]) -> bool {
 /// The first thing in which two devices differ: parts by type, value, product,
 /// place and angle, wires, outline, holes.
 pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String> {
-    let (ours, theirs) = (real(old), real(new));
+    // What hangs on a cable is not on the board, and its files say nothing of it.
+    let ours: Vec<usize> = real(old).into_iter().filter(|p| !old.def(*p).footprints.is_empty()).collect();
+    let theirs = real(new);
     if let Some(p) = new.parts.iter().find(|p| p.inferred.is_some()) {
         return Some(format!("{} was added", p.path));
     }
@@ -116,7 +118,9 @@ pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String>
         };
         let Some(q) = theirs.iter().find(near).copied() else { return Some(format!("nothing at the place of {name}: {p:?}")) };
         let (a, b) = (&old.parts[part], &new.parts[q]);
-        if old.def(part).name != new.def(q).name {
+        // The same module with other firmware in it is the same thing to the factory.
+        let same_product = a.source.lcsc.is_some() && a.source.lcsc == b.source.lcsc;
+        if old.def(part).name != new.def(q).name && !same_product {
             return Some(format!("{name} is a {}, not a {}", old.def(part).name, new.def(q).name));
         }
         if a.source.lcsc != b.source.lcsc || a.source.mpn != b.source.mpn || a.value != b.value || a.footprint != b.footprint {
@@ -129,12 +133,14 @@ pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String>
         twin.insert(part, q);
     }
     let wires = |d: &Design, name: &dyn Fn(usize) -> Option<usize>| {
-        let own = d.nets.iter().map(|n| n.pins.iter().filter_map(|r| Some((name(r.part)?, r.pin))).collect::<BTreeSet<_>>());
+        // By their pads, for one product may be two parts that count their pins differently.
+        let pad = |r: &nihilo_ir::PinRef| d.def(r.part).pins[r.pin].pads.first().cloned();
+        let own = d.nets.iter().map(|n| n.pins.iter().filter_map(|r| Some((name(r.part)?, pad(r)?))).collect::<BTreeSet<_>>());
         own.filter(|s| s.len() > 1).collect::<BTreeSet<_>>()
     };
     let (a, b) = (wires(old, &|p| twin.get(&p).copied()), wires(new, &|p| twin.values().any(|q| *q == p).then_some(p)));
     if let Some(net) = a.symmetric_difference(&b).next() {
-        let pins: Vec<String> = net.iter().map(|(p, pin)| format!("{}.{}", new.parts[*p].path, new.def(*p).pins[*pin].name)).collect();
+        let pins: Vec<String> = net.iter().map(|(p, pad)| format!("{}, pad {pad}", new.parts[*p].path)).collect();
         return Some(format!("the wire {} is on one side only", pins.join(" ")));
     }
     let (x, y) = (&old.board, &new.board);

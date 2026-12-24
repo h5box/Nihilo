@@ -188,24 +188,24 @@ fn boards_that_are_no_rectangle() {
     }
 }
 
-/// The boards of this repository. NIHILO_DEMO picks one.
+/// A board of this repository: the same parts, nets, outline and slots.
+fn comes_back(name: &str) {
+    let old = example(name);
+    let l = laid_out(&old).expect("it has files");
+    back(name, &old, &l, &factory_files(&old, &l)).unwrap_or_else(|e| panic!("{name}: {e}"));
+}
+
 #[test]
-#[ignore = "takes minutes"]
-fn the_examples() {
-    let only = std::env::var("NIHILO_DEMO").unwrap_or_default();
-    let mut failed = Vec::new();
-    for name in ["sentinel", "room-climate", "wifi-lamp", "arm-driver", "joint24"].iter().filter(|n| n.contains(&only)) {
-        let old = example(name);
-        let l = laid_out(&old).expect("it has files");
-        let start = Instant::now();
-        let own = back(name, &old, &l, &factory_files(&old, &l));
-        println!("{name}: {} parts, {} layers, read in {:.0?}", l.placements.len(), old.board.layers, start.elapsed());
-        if let Err(e) = own {
-            println!("--- {name}\n{e}\n---");
-            failed.push(name);
-        }
-    }
-    assert!(failed.is_empty(), "{failed:?}");
+fn boards_with_a_radio() {
+    comes_back("room-climate");
+    comes_back("wifi-lamp");
+}
+
+/// 92 parts, among them transistors whose pads overlap, and servos on cables, of which the files know nothing.
+#[test]
+#[ignore = "takes a minute"]
+fn the_board_of_the_arm() {
+    comes_back("arm-driver");
 }
 
 /// NIHILO_SEEDS=10..20 picks devices.

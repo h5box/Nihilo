@@ -4,8 +4,8 @@ use crate::edges::{self, FIT_MM};
 use crate::excellon::Hole;
 use crate::geometry::{distance, signed_area, trace};
 use crate::gerber::{Form, Image};
-use nihilo_geom::{Point, Rect, Shape, area, bounds, contains, grow, subtract, union};
-use nihilo_ir::{Corner, Cutout, Diag, Diags, Polygon};
+use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, area, bounds, contains, grow, subtract, union};
+use nihilo_ir::{BoardSpec, Corner, Cutout, Diag, Diags, Polygon};
 
 /// Pens that redraw the outline, in mm: gaps in it may be as wide as the pen.
 const PENS: [f64; 3] = [0.05, 0.3, 1.0];
@@ -28,6 +28,19 @@ pub struct Outline {
     pub cutouts: Vec<Cutout>,
     /// Round openings that only the outline shows, no drill file.
     pub holes: Vec<Hole>,
+}
+
+impl Outline {
+    /// The line around the board, where the files have it.
+    pub fn ring(&self) -> Vec<Point> {
+        let there = |p: Point| (p.0 + self.min.0, p.1 + self.min.1);
+        if self.corners.is_empty() {
+            let middle = (self.width / 2.0, self.height / 2.0);
+            return Shape::rect(middle, (self.width, self.height), 0.0, self.corner).polygon(TOLERANCE_MM).into_iter().map(there).collect();
+        }
+        let spec = BoardSpec { outline: self.corners.clone(), ..BoardSpec::default() };
+        nihilo_geom::edge::polygon(&spec).outer.into_iter().map(there).collect()
+    }
 }
 
 /// What a closed line goes around.

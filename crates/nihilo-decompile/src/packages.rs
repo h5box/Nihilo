@@ -49,7 +49,7 @@ fn class_word(c: PartClass) -> &'static str {
 }
 
 /// Text in quotes, without what would end it.
-fn quoted(text: &str) -> String {
+pub fn quoted(text: &str) -> String {
     let clean: String = text.chars().filter(|c| !c.is_control()).collect();
     format!("\"{}\"", clean.replace('\\', "\\\\").replace('"', "\\\""))
 }

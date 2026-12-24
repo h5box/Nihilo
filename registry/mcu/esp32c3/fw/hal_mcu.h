@@ -4,12 +4,15 @@
  * at 160 MHz, but the maker's software raises its voltage for that, by values from the eFuses.
  *
  * The program is executed out of the serial flash through a cache of 16 KiB. For every 32 bytes that it does not
- * hold the core waits 14 us. The drivers and their interrupts run in RAM; a function of the program does if
- * HAL_IN_RAM stands before it. What it calls, and constants that it reads, may still be in flash.
+ * hold the core waits 2 us, or 14 us if hal_flash_is_fast() says no. The drivers and their interrupts run in RAM; a
+ * function of the program does if HAL_IN_RAM stands before it. What it calls, and constants that it reads, may still
+ * be in flash. That matters to a control loop: on a real chip a beat of 20 kHz, 4000 cycles, came 3767 to 4120 cycles
+ * after the one before while main() read constants that the cache did not hold, and 2358 to 5895 with the slow flash.
  *
  * Starting: the program in the ROM needs some milliseconds before main() runs, and tells
- * something about itself on IO21 (U0TXD) and on the USB port. IO9 has to be high then, otherwise
- * the chip waits for a new program; so has IO8, for otherwise it could not be given one.
+ * something about itself on IO21 (U0TXD) and on the USB port. The end of that is still on its way when main() begins:
+ * hal_uart_init() of HAL_UART0 waits for it, up to 7 ms, and a program that gives IO21 another task cuts it short. IO9
+ * has to be high then, otherwise the chip waits for a new program; so has IO8, for otherwise it could not be given one.
  *
  * hal_idle(): time goes on once per millisecond, so it returns after one at the latest.
  *
@@ -53,6 +56,10 @@
  *
  * hal_usb.h: the serial port that the chip has by itself; it stays there while the program is reset by the
  * computer. hal_usb_connected() may take 1.1 ms, for it waits for the next frame.
+ *
+ * Variables in the section `.noinit` keep what they hold over a reset, but not over a loss of the supply. The
+ * linker keeps them below 0x3fcde400: on a real chip of revision 0.4 the program in the ROM used what is above. A
+ * second loader, which there is none of here, would take what is above 0x3fccae00.
  *
  * Reset: the pin EN switches the chip off and on, so hal_reset_reason() calls that
  * HAL_RESET_POWER. HAL_RESET_PIN means that a computer has asked for it through the USB port.
