@@ -1,9 +1,9 @@
 # Jobs without an owner yet
 
-Whoever has finished the own page writes to the coordinator, who hands out the next one from here, in
-this order: 3, 4, 13. Do not begin one without that letter: two would do it at once. Taken already: 1 by `solids`,
-2 by `dynamics`, 5 by `cortex`, 7 by `layers`, 8 by `cpu`, 9 by `reader-sim`, 11 by `parts-signal`; 6 is for `esp32`,
-10 for `dynamics`. While `reader-sim` has 9, the speed of the solver's steps (`reckon`, `count_steps`, `solve`) is `cpu`'s.
+Whoever has finished the own page writes to the coordinator, who hands out the next one from here. Do not begin one
+without that letter: two would do it at once. Free is only 13. Taken: 1 by `solids`, 2 and 10 by `dynamics`, 3 by
+`parts-motion`, 4 by `parts-io`, 5 by `cortex`, 6 by `esp32`, 7 by `layers`, 8 by `cpu`, 9 by `reader-sim`, 11 by
+`parts-signal`. While `reader-sim` has 9, the speed of the solver's steps (`reckon`, `count_steps`, `solve`) is `cpu`'s.
 
 ## 1. Other computers (`platforms`)
 
@@ -40,7 +40,7 @@ time, no supply that sags, no firmware that limits a current. Ours knows these. 
 - `nihilo fit <record>`: parameters of friction, inertia, resistance and delay from a record of a real machine, with
   their uncertainty. Tried on records of a simulated one whose parameters are hidden.
 
-## 3. What happens in the field comes back (`field`)
+## 3. What happens in the field comes back (`field`) – taken by parts-motion
 
 Section 1.4 of CHARTER.md, the part of it that nothing does yet.
 
@@ -57,7 +57,7 @@ Section 1.4 of CHARTER.md, the part of it that nothing does yet.
   the right part. Ten defects, five of them of machine B.
 - The scenario stays in the project as a test: what happened once is checked for ever.
 
-## 4. The way in (`shell`)
+## 4. The way in (`shell`) – taken by parts-io
 
 - `nihilo init --from <name>`: templates that build and pass at once, taken from the examples: battery sensor,
   bus servo controller, motor joint, machine of several units. Each holds an AGENTS.md that is right for it.
