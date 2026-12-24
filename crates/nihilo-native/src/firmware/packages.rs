@@ -1,7 +1,7 @@
 //! What firmware gets from elsewhere: start-up code and `hal.h` for the chip,
 //! drivers of the parts, routines for what the processor cannot do itself.
 
-use super::sources::hidden_file;
+use super::sources::{Sources, hidden_file};
 use super::{Unit, place};
 use crate::cc::Cc;
 use crate::thumb::Core;
@@ -109,6 +109,29 @@ impl Packages {
             wrong.push(no_file(&chip.package, &mcu.linker_script));
         }
         if wrong.has_errors() { Err(wrong) } else { Ok(found) }
+    }
+
+    /// Adds the drivers of used packages of which the device has no part: the button may be on another board. Only what
+    /// the sources include counts, and only if nothing else has that name.
+    pub fn lend(&mut self, p: &Project, used: &[String], sources: &Sources) -> Result<(), Diags> {
+        for name in sources.wanted() {
+            if self.owner(name).is_some() {
+                continue;
+            }
+            for of in used {
+                let Some(files) = driver_with(p, of, name) else { continue };
+                for (package, _) in &files {
+                    if let Some(all) = p.registry.get(package).filter(|_| !self.contain(package)) {
+                        self.files.extend(all.files.iter().map(|(name, bytes)| (join(package, name), bytes.to_vec())));
+                    }
+                }
+                for (package, file) in &files {
+                    self.add(package, file, true)?;
+                }
+                break;
+            }
+        }
+        Ok(())
     }
 
     /// Takes a file that a package names.
@@ -232,6 +255,21 @@ fn lies<'a>(p: &'a Project, (package, files): Named<'a>) -> Vec<(&'a str, &'a st
     // What is nowhere is reported as missing in the package that names it.
     let place = |file: &'a String| p.registry.file(package, file).map_or((package, file.as_str()), |(of, name)| (&of.path, name));
     files.iter().map(place).collect()
+}
+
+/// The files of the driver in this package that has a header of this name: what a part of it names, or in a package without
+/// parts all C files at its top.
+pub fn driver_with(p: &Project, package: &str, header: &str) -> Option<Vec<(String, String)>> {
+    let named = |file: &str| file.rsplit('/').next() == Some(header);
+    let info = nihilo_lang::describe(p, package).ok()?;
+    let owned = |(package, file): (&str, &str)| (package.to_string(), file.to_string());
+    if info.parts.is_empty() {
+        let files = p.registry.get(package)?.files.keys().filter(|f| !f.contains('/') && (f.ends_with(".c") || f.ends_with(".h")));
+        let files: Vec<_> = files.map(|f| owned((package, f))).collect();
+        return files.iter().any(|(_, f)| named(f)).then_some(files);
+    }
+    let part = info.parts.iter().find(|x| lies(p, (&x.def.package, &x.def.drivers)).iter().any(|(_, f)| f.ends_with(".h") && named(f)))?;
+    Some(lies(p, (&part.def.package, &part.def.drivers)).into_iter().map(owned).collect())
 }
 
 /// A header that comes with a part.

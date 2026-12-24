@@ -1203,6 +1203,13 @@ fn builds_are_what_is_pressed() {
     assert!(error(&device("board { layers 4; stackup \"JLC\" }"), "E021").contains("JLC04161H-7628"));
 }
 
+/// Where people look for it first.
+#[test]
+fn a_scenario_stands_beside_the_device() {
+    let said = error(&device("scenario boot for 1s { }"), "E020");
+    assert!(said.contains("stands on its own, beside the `device`"), "{said}");
+}
+
 #[test]
 fn a_setting_is_given_once() {
     let twice = "board { size 50mm x 38mm; screws \"M2.5\" inset 3.5mm; hole \"M3\" at 25mm 19mm; size 80mm x 60mm }";

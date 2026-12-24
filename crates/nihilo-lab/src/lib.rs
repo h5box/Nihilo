@@ -2,6 +2,7 @@
 //! test. Sessions run side by side on all processors, and nothing that is
 //! reported depends on how many there are.
 
+mod assault;
 mod crew;
 mod evolve;
 pub mod faults;
@@ -10,8 +11,9 @@ pub mod plan;
 mod redteam;
 mod replay;
 
+pub use assault::assault;
 pub use crew::{Watch, play, side_by_side};
 pub use evolve::{Evolution, EvolveOptions, evolve, explore, metric_unit};
 pub use plan::{coverage, sheet, test_plan};
-pub use replay::{Apart, Channel, Explanation, Kind, Parting, Record, ReplayOptions, ReplayReport, replay};
 pub use redteam::{RedteamOptions, redteam, redteam_kept};
+pub use replay::{Apart, Channel, Explanation, Kind, Parting, Record, ReplayOptions, ReplayReport, replay};

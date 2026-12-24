@@ -1819,6 +1819,26 @@ A motor, a servo or a part that tells its temperature is in the device, and noth
 hold even when a part of it is broken. It is a note: not every motor can hurt somebody. One line of
 `safety { .. }` answers it.
 
+### R015 - An attack makes a joint go beyond its limits
+
+A cable of a machine broke, a joint was held or a stop was pressed, and for 10 ms or longer a joint was more
+than 2 % faster than its `speed`, or its gear gave more than its `torque`. It is an error if the drive did work on the joint
+meanwhile: nobody commands it any more, and it goes on, or it runs away. A joint that only falls gets
+a warning; a brake, a drive that damps, or a counterweight keeps it slower. What the same scenario shows without any
+attack is told once, as R013. A joint without `speed` and `torque` cannot exceed them.
+
+### R016 - A stop does not take the force from a drive
+
+After the time that `within` allows a net of the stop is outside its range, or a drive that the stop cuts goes on working:
+it gave the joint more than its rotor held at that moment and more than its torque does over one degree. A drive that only
+damps takes work and is no finding. J020 and J021 prove the same from the circuit; this one looks at the motion.
+
+### R017 - A machine does not go on after a loose plug
+
+All wires of a cable were open for 10 ms, as a plug is that somebody hits, and what the scenario promises for the time
+from 100 ms later on does not come true. A device that lost its supply has to start again by itself, one that lost its
+partner has to listen again, and whoever commands them has to notice that they begin anew.
+
 ## Production test
 
 `nihilo fab` works the test out and tries it on simulated boards: good ones that differ as
