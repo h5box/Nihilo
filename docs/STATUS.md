@@ -441,11 +441,18 @@ published and only keeps the speed. The price of the 12 V servo is that of one s
 
 **Arm driver.** `examples/arm-driver` runs whole: its firmware on the ESP32-C3, USB, switch, current monitor, bus
 buffer, six servos and the bodies of an SO-101 on their shafts. In tests the unmodified LeRobot moves the
-arm through the board's USB port, and the way of every joint agrees with MuJoCo within 0.2 degrees. Its scenarios
+arm through the board's USB port, and the way of every joint agrees with MuJoCo within 0.2 degrees: that says
+that the bodies are computed right, not that a real arm moves so, for both sides have the same servo model, without the backlash of up
+to 0.5 degrees. Its scenarios
 and tests hold for one and six blocked servos, a cut bus wire, two servos with one number, a supply that sags, is reversed or too high, a short
-circuit, a hot servo, the emergency stop and a pulled USB cable. There are no factory
+circuit, a supply that breaks down under the load, a hot servo, the emergency stop, a pulled USB cable and a chip that was reset. Its test
+without a board adds servos for less volts, a switch that does not open, wheels and a contact that carries too much.
+The emergency stop has one channel, which goes through one transistor; there is no fuse. In every plug
+the data wire lies beside 12 V: where the two touch, in a worn cable or a burnt servo, the 3.3 V side of the board dies. Without USB a supply that gives up in a
+short circuit takes the board's memory along, which then closes the switch again each time. There are no factory
 files yet: with the tracks of today's layout 17 A would heat the copper by 84 K; they need areas. The
-plate that holds its housing to the arm fits the published drawing of the base; nobody has printed it. What stopped the arm last (registers 19 and 20 of the board) is forgotten without a
+plate that holds its housing to the arm fits the published drawing of the base; nobody has printed it. The hand that leads the arm
+while LeRobot calibrates it is a spring with limits that were chosen, not measured. What stopped the arm last (registers 19 and 20 of the board) is forgotten without a
 supply. Whether the program on the computer still lives it cannot tell: an arm whose program has crashed
 holds its last goal.
 
@@ -658,6 +665,9 @@ noticeably slower than the fastest, by 28 % at most in the tests. Nobody has tim
 `firmware/joint-group` has commanded six joints in tests on the host only, each with the calculated motor above, whose load
 is an inertia: no weight, no link that shakes another, a bus that loses frames or not but never delays them. After
 a fault each joint brakes for itself, so an arm leaves its way a little.
+
+The hub of the arm with six joints, `examples/arm6/hub`, is firmware without a board and without a program for its chip.
+It has moved three such joints and three simulated servos in tests on the host, without the weight of the arm.
 
 ## The page for people
 

@@ -140,6 +140,10 @@ After any of these nothing moves until `joint_group_clear()` and `joint_group_st
 every joint answers, is calibrated and referenced, and is within its range. `cargo test -p nihilo-native --test group`
 does all of it with six simulated motors.
 
+A member without a node is a joint on another bus, such as a servo in the wrist. It moves in step with the others
+and stops with them: the board drives it by `order` after each tick and says with `joint_group_heard()` how it is.
+`missing` counts for all of them, so it has to be longer than the slowest takes to answer.
+
 ## What is shown, and how
 
 `cargo test -p nihilo-native --test joint` closes the loops around a motor in

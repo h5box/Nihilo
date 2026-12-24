@@ -75,6 +75,7 @@ tests! {
     without_a_computer_they_rest "computer-gone"
     a_stop_reaches_all_at_once "drop"
     a_joint_that_comes_back_does_not_jump "comes-back"
+    servos_on_another_bus_are_part_of_it "with-servos"
     what_makes_no_sense_is_refused "configurations"
 }
 
@@ -100,7 +101,7 @@ fn nothing_is_undefined() {
     gcc.args(flags).arg(sanitize).args(includes(&dir)).args(sources(&dir)).arg("-o").arg(&exe).arg("-lm");
     let out = gcc.output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    for test in ["in-step", "comes-back", "configurations"] {
+    for test in ["in-step", "comes-back", "with-servos", "configurations"] {
         succeed(&exe, test);
     }
 }

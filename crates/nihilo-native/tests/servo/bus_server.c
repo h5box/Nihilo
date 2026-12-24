@@ -182,7 +182,7 @@ int main(int count, char **args) {
     switch_on();
 #ifdef GUARDED
     powered = false;
-    guard_start(&g, micros());
+    guard_start(&g, false, micros());
 #endif
     printf("%s\n", ptsname(port));
     for (uint64_t t; (t = now()) < (uint64_t)(seconds * 1e12);) {
