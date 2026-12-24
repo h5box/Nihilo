@@ -7,6 +7,7 @@ part Sht40 {
     brief "Sensirion SHT40-AD1B, 0.2 C, 1.8 % RH, I2C"
     pin 1 SDA open-drain supply VDD vih 0.7 vil 0.3 over-supply 0.3V drive 50ohm
     pin 2 SCL input supply VDD vih 0.7 vil 0.3 over-supply 0.3V
+    // The document has no limit of the supply: 4 V is an estimate, a tenth above the operating range.
     pin 3 VDD power-in operating 1.08V..3.6V absolute -0.3V..4V
     pin 4 VSS ground
     port i2c I2C { sda SDA; scl SCL; address 0x44; max 1MHz }

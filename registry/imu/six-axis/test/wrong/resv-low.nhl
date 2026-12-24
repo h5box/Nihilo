@@ -1,0 +1,39 @@
+// S002
+// Pin 10 on ground, which the datasheet forbids.
+use passive
+use mcu/ch32v003
+use imu/six-axis
+use world/bench-supply
+use world/terminal
+
+device OtherAddress {
+    net VDD 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- c0: Cap(100nF) -- GND
+    VDD -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    VDD -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+    qmi8658: Qmi8658a
+    qmi8658.VDD -- VDD
+    qmi8658.VDDIO -- VDD
+    qmi8658.GND -- GND
+    qmi8658."RESV-NC" -- GND
+    qmi8658."SDO/SA0" -- GND
+    qmi8658.RESV -- GND
+    qmi8658.CS -- VDD
+    mcu.i2c(bus) -- qmi8658.i2c
+    harness {
+        supply: BenchSupply
+        supply.P -- VDD
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario asks for 100ms {
+    set supply.volts 3.3V
+}

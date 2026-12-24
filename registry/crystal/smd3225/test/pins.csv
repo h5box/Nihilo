@@ -1,0 +1,7 @@
+# Read a second time in the maker's drawing (page 3, "Top View Crystal Connection"): the crystal lies between
+# 1 and 3, the case is at 2 and 4.
+pad,name,kind
+1,X1,passive
+2,CASE,passive
+3,X2,passive
+4,CASE,passive

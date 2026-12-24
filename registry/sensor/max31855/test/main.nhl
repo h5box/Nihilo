@@ -1,0 +1,78 @@
+// A thermocouple that a small processor asks for its temperature.
+// Nothing protects the inputs: the red team breaks the chip with sparks and with 5 V at the terminal.
+// Resistors that would hold that off cost kelvins, 2.4 for each kohm at the 100 nA that the inputs may
+// take, so what belongs there depends on the plug and the cable.
+use mcu/ch32v003
+use sensor/max31855
+use connector/screw-terminal
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    t: Max31855K
+    t.VCC -- V3
+    t.GND -- GND
+    mcu.out(cs) -- t.CS
+    mcu.out(sck) -- t.SCK
+    mcu.in(so) -- t.SO
+    k: Screw2
+    k.P1 -- t.TP
+    k.P2 -- t.TM
+    t.TP -- ck: Cap(10nF) -- t.TM
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+        hot: ThermocoupleK
+        hot.P -- k.P1
+        hot.N -- k.P2
+    }
+    board {
+        size 60mm x 40mm
+        place usb.j edge bottom
+        place j edge right
+        place k edge left
+        place t near k within 25mm
+        place t away usb.ldo 12mm
+        place dtx near j.P2 within 6mm
+    }
+    limits { quantity 100 }
+}
+
+// From end to end of what a wire of type K stands, and the wire pulled out.
+scenario measures for 4s {
+    at 0s set hot.celsius 25C
+    expect term "mild" by 1s
+    at 1s set hot.celsius 1350C
+    expect term "hot" by 2s
+    at 2s set hot.celsius -200C
+    expect term "frost" by 3s
+    at 3s set hot.connected 0
+    expect term "OPEN" by 4s
+    expect term never "ERR"
+}

@@ -1,0 +1,20 @@
+// S003
+// It has to block 44 V, 40 V is what it is made for.
+use diode/schottky
+use world/bench-source
+
+device TooHigh {
+    net BUS
+    net GND ground
+    GND -- d: Schottky(1A) -- BUS
+    harness {
+        source: BenchSource(1kohm)
+        source.P -- BUS
+        source.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario on for 10ms {
+    at 0s set source.volts 44V
+}

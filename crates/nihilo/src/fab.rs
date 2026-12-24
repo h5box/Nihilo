@@ -84,6 +84,10 @@ impl Fab {
         (self.effort, self.seed) == (effort(), seed())
     }
 
+    pub fn layout(&self) -> LayoutOptions {
+        LayoutOptions { seed: self.seed, effort: self.effort }
+    }
+
     pub fn run(&self, ctx: &mut Context) -> Done {
         if let Found::Machine(m) = Found::load(&ctx.dir)? {
             return whole::fab(self, &m, ctx);
@@ -92,7 +96,7 @@ impl Fab {
             Ok(s) => s,
             Err(outcome) => return Ok(outcome),
         };
-        let options = LayoutOptions { seed: self.seed, effort: self.effort };
+        let options = self.layout();
         if self.draft {
             return Ok(draft(s, &options, &mut ctx.watch()));
         }
@@ -243,7 +247,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
         "a draft: nothing was simulated, attacked or packed, and heat, voltage drop and radiation of the copper are not looked at\n",
     );
     let images = pictures(&s.design, l, true);
-    if let Some(paths) = take(crate::stages::write_all(&s.project, "draft", &images), &mut k.found) {
+    if let Some(paths) = take(crate::stages::write_all(&s.project.build_dir(), "draft", &images), &mut k.found) {
         let paths: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
         let _ = writeln!(text, "{}", paths.join("  "));
     }
@@ -310,6 +314,9 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
         for (name, bytes) in solids::files(solid)? {
             p.add(&format!("mechanics/solids/{name}"), &what, bytes);
         }
+    }
+    for a in &s.assembled {
+        p.add(&format!("mechanics/solids/{}.md", a.name), "how it is put together, and of what", solids::sheet(a).into_bytes());
     }
     for f in &r.firmware {
         let name = firmware_name(d, f.chip);

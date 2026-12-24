@@ -1,0 +1,22 @@
+package "1.0.0"
+brief "Computer that opens the serial port of a USB device"
+
+part Computer {
+    class harness
+    brief "USB 2.0 host at full speed; finds a serial port (CDC-ACM) by itself, as Linux does, and opens it"
+    // Only the data lines: 5 V come from `world/usb-host`, whose cable has the same socket.
+    param volts voltage 3.3V
+    pin 1 DP bidir vih 2V vil 0.8V drive 36ohm
+    pin 2 DM bidir vih 2V vil 0.8V drive 36ohm
+    pin 3 GND ground
+    port usb usbfs { dp DP; dm DM }
+    stimulus connected 1 0..1 "cable plugged in"
+    stimulus open 1 0..1 passing "a program has opened the serial port and reads it"
+    stimulus restart 0 0..1 passing "RTS without DTR, with which programs that load firmware reset the device"
+    model {
+        // USB 2.0, table 7-7: 14.25 to 24.8 kohm
+        resistor rdp DP GND ohms 15k
+        resistor rdm DM GND ohms 15k
+    }
+    behavior "computer.c" { symbol computer }
+}

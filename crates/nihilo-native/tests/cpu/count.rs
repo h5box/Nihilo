@@ -3,13 +3,13 @@
 //! `nh_cpu.h`.
 
 use super::run;
-use nihilo_ir::MemoryCache;
+use nihilo_ir::{CoreCycles, MemoryCache};
 use std::collections::BTreeMap;
 use std::path::Path;
 
-pub struct Listing(BTreeMap<u32, (u32, String)>);
+pub struct Listing(BTreeMap<u32, (u32, String, String)>);
 
-/// Length and name of the instructions of an ELF file.
+/// Length, name and operands of the instructions of an ELF file.
 pub fn listing(objdump: &str, elf: &Path) -> Listing {
     let out = run(objdump, &["-d", "-M", "no-aliases", elf.to_str().unwrap()]);
     let mut found = BTreeMap::new();
@@ -17,64 +17,150 @@ pub fn listing(objdump: &str, elf: &Path) -> Listing {
         // "   10000: 17 81 ff 1f  \tauipc\tsp, 0x1fff8"
         let Some((at, rest)) = line.split_once(':') else { continue };
         let (Ok(at), Some((bytes, text))) = (u32::from_str_radix(at.trim(), 16), rest.split_once('\t')) else { continue };
-        let name = text.split_whitespace().next().unwrap_or_default().to_string();
-        found.insert(at, (bytes.split_whitespace().count() as u32, name));
+        let (name, operands) = text.trim().split_once(char::is_whitespace).unwrap_or((text.trim(), ""));
+        found.insert(at, (bytes.split_whitespace().count() as u32, name.to_string(), operands.trim().to_string()));
     }
     Listing(found)
 }
 
 /// The lines of a cache by the rule of its sets, each with the last used at the end.
-pub struct Cache {
-    pub shape: MemoryCache,
-    /// Cycles for a line that is not there.
-    pub fill: u64,
+struct Lines {
+    shape: MemoryCache,
+    sets: Vec<Vec<u32>>,
 }
 
-impl Cache {
-    fn fetch(&self, sets: &mut [Vec<u32>], line: u32) -> u64 {
-        let set = line as usize % sets.len();
-        let there = sets[set].iter().position(|l| *l == line);
-        there.map(|i| sets[set].remove(i));
-        sets[set].push(line);
-        if sets[set].len() > self.shape.ways as usize {
-            sets[set].remove(0);
+impl Lines {
+    fn new(shape: MemoryCache) -> Lines {
+        Lines { shape, sets: vec![Vec::new(); (shape.bytes / shape.line / shape.ways) as usize] }
+    }
+    /// How many lines have to come for these bytes.
+    fn bring(&mut self, at: u32, bytes: u32) -> u64 {
+        let mut missing = 0;
+        for line in at / self.shape.line..=(at + bytes - 1) / self.shape.line {
+            let count = self.sets.len();
+            let set = &mut self.sets[line as usize % count];
+            match set.iter().position(|l| *l == line) {
+                Some(i) => drop(set.remove(i)),
+                None => missing += 1,
+            }
+            set.push(line);
+            if set.len() > self.shape.ways as usize {
+                set.remove(0);
+            }
         }
-        if there.is_some() { 0 } else { self.fill }
+        missing
     }
 }
 
+/// The caches of a chip, and the cycles for a line that is not there.
+pub struct Caches {
+    pub all: MemoryCache,
+    /// If there is one of its own.
+    pub data: Option<MemoryCache>,
+    pub fill: u64,
+}
+
+/// An instruction that ran.
+pub struct Ran {
+    pub at: u32,
+    /// The registers before it, if the log has them.
+    registers: Vec<u32>,
+}
+
+const REGISTERS: [&str; 32] = [
+    "zero", "ra", "sp", "gp", "tp", "t0", "t1", "t2", "s0", "s1", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "s2", "s3", "s4", "s5",
+    "s6", "s7", "s8", "s9", "s10", "s11", "t3", "t4", "t5", "t6",
+];
+
+impl Ran {
+    /// The address in operands such as `a5, -0x4(a4)`.
+    fn address(&self, operands: &str) -> u32 {
+        let (by, base) = operands.rsplit(' ').next().and_then(|o| o.trim_end_matches(')').split_once('(')).expect("a load has an address");
+        let (digits, minus) = (by.trim_start_matches('-'), by.starts_with('-'));
+        let by = digits.strip_prefix("0x").map_or_else(|| digits.parse(), |d| u32::from_str_radix(d, 16)).unwrap();
+        let base = self.registers[REGISTERS.iter().position(|r| *r == base).unwrap()];
+        if minus { base.wrapping_sub(by) } else { base.wrapping_add(by) }
+    }
+}
+
+/// The registers that an instruction reads.
+fn read_by<'a>(name: &str, operands: &'a str) -> Vec<&'a str> {
+    let mut all: Vec<&str> = operands.split([',', '(', ')']).map(str::trim).filter(|o| REGISTERS.contains(o)).collect();
+    // The first is the one that is written, except where there is none, or where it is read as well.
+    let writes = !["sb", "sh", "sw", "c.sw", "c.swsp", "c.jr", "c.jalr", "c.beqz", "c.bnez"].contains(&name) && !name.starts_with('b');
+    let same = ["c.add", "c.addi", "c.sub", "c.and", "c.andi", "c.or", "c.xor", "c.slli", "c.srli", "c.srai", "c.addi16sp"];
+    if writes && !same.contains(&name) && !all.is_empty() {
+        all.remove(0);
+    }
+    all
+}
+
 /// Cycles from reset to each `ecall`, given the addresses of all instructions in
-/// the order in which they run.
-pub fn cycles(listing: &Listing, trace: &[u32], wait: u64, cache: Option<&Cache>) -> Vec<u64> {
-    const ACCESSES: &[&str] = &["lb", "lbu", "lh", "lhu", "lw", "sb", "sh", "sw", "c.lw", "c.lwsp", "c.sw", "c.swsp"];
+/// the order in which they run. `takes`: what the package says of the core.
+pub fn cycles(listing: &Listing, trace: &[Ran], wait: u64, caches: Option<&Caches>, takes: &CoreCycles) -> Vec<u64> {
+    const STORES: &[&str] = &["sb", "sh", "sw", "c.sw", "c.swsp"];
+    const LOADS: &[(&str, u32)] = &[("lb", 1), ("lbu", 1), ("lh", 2), ("lhu", 2), ("lw", 4), ("c.lw", 4), ("c.lwsp", 4)];
     const JUMPS: &[&str] = &["jal", "jalr", "c.j", "c.jal", "c.jr", "c.jalr"];
     const BRANCHES: &[&str] = &["beq", "bne", "blt", "bge", "bltu", "bgeu", "c.beqz", "c.bnez"];
     let mut total = 0;
-    let mut sets = cache.map_or(Vec::new(), |c| vec![Vec::new(); (c.shape.bytes / c.shape.line / c.shape.ways) as usize]);
+    let states = wait;
+    let (mut lines, mut data) = (caches.map(|c| Lines::new(c.all)), caches.and_then(|c| c.data).map(Lines::new));
     let mut calls = Vec::new();
-    for (i, at) in trace.iter().enumerate() {
-        let (length, name) = listing.0.get(at).unwrap_or_else(|| panic!("nothing at {at:x}"));
+    for (i, ran) in trace.iter().enumerate() {
+        let at = &ran.at;
+        let (length, name, operands) = listing.0.get(at).unwrap_or_else(|| panic!("nothing at {at:x}"));
         let name = name.as_str();
         // RAM has no wait states.
         let wait = if *at >= 0x2000_0000 { 0 } else { wait };
-        if let Some(cache) = cache.filter(|_| *at < 0x2000_0000) {
-            let (first, last) = (at / cache.shape.line, (at + length - 1) / cache.shape.line);
-            total += (first..=last).map(|l| cache.fetch(&mut sets, l)).sum::<u64>();
+        if let (Some(lines), Some(caches)) = (&mut lines, caches) {
+            total += if *at < 0x2000_0000 { lines.bring(*at, *length) * caches.fill } else { 0 };
+            if let Some((_, bytes)) = LOADS.iter().find(|(load, _)| *load == name) {
+                let from = ran.address(operands);
+                total += match from {
+                    0x2000_0000.. => 0,
+                    // Switched off, it leaves the wait states to each read.
+                    _ if caches.fill == 0 => states,
+                    _ => data.as_mut().unwrap_or(lines).bring(from, *bytes) * caches.fill,
+                };
+            }
         }
         if name == "ecall" {
             calls.push(total);
         }
-        let taken = BRANCHES.contains(&name) && trace.get(i + 1) != Some(&(at + length));
-        total += 1 + if *length == 4 { wait } else { 0 };
-        total += u64::from(ACCESSES.contains(&name));
-        total += if taken || JUMPS.contains(&name) { 2 + wait } else { 0 };
+        let taken = BRANCHES.contains(&name) && trace.get(i + 1).map(|next| next.at) != Some(at + length);
+        let jumps = JUMPS.contains(&name);
+        total += if *length == 4 { wait } else { 0 } + if taken || jumps { wait } else { 0 };
+        total += u64::from(match name {
+            _ if taken => takes.branch,
+            _ if jumps => takes.jump,
+            _ if STORES.contains(&name) => takes.store,
+            _ if LOADS.iter().any(|(load, _)| *load == name) => {
+                let into = operands.split(',').next().unwrap();
+                // A load does not jump, so what stands behind it runs next.
+                let next = listing.0.get(&(at + length)).map(|(_, name, operands)| read_by(name, operands)).unwrap_or_default();
+                takes.load + if into != "zero" && next.contains(&into) { takes.load_use } else { 0 }
+            }
+            "mulh" | "mulhsu" | "mulhu" => takes.multiply_high,
+            "div" | "divu" | "rem" | "remu" => takes.divide,
+            _ => 1,
+        });
     }
     calls
 }
 
-/// Addresses from the log of `qemu-riscv32 -one-insn-per-tb -d exec,nochain`.
-pub fn trace(log: &str) -> Vec<u32> {
+/// From the log of `qemu-riscv32 -one-insn-per-tb -d exec,nochain`, with `cpu` for the registers.
+pub fn trace(log: &str) -> Vec<Ran> {
     // "Trace 0: 0x7fe4d4a00100 [00000000/0000000000010000/04018078/00000201]"
     let field = |line: &str| line.split('/').nth(1).and_then(|a| u32::from_str_radix(a, 16).ok());
-    log.lines().filter(|l| l.starts_with("Trace")).filter_map(field).collect()
+    let mut all: Vec<Ran> = Vec::new();
+    for line in log.lines() {
+        if line.starts_with("Trace") {
+            all.extend(field(line).map(|at| Ran { at, registers: Vec::new() }));
+        } else if let (Some(ran), true) = (all.last_mut(), line.starts_with(" x")) {
+            // " x8/s0    20001000 x9/s1    00000000 x10/a0   0000002a x11/a1   00000000"
+            let values = line.split_whitespace().skip(1).step_by(2);
+            ran.registers.extend(values.map(|v| u32::from_str_radix(v, 16).unwrap()));
+        }
+    }
+    all
 }

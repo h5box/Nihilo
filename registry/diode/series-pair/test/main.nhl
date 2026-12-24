@@ -1,0 +1,48 @@
+// The signals are driven beyond both supplies through 1 kohm: they stay within a diode of them.
+use diode/series-pair
+use world/bench-supply
+use world/bench-source
+
+device Clamped {
+    net V3V3 3.3V
+    net FAST
+    net EARLY
+    net GND ground
+    fast: SeriesPair("BAV99,215")
+    fast.A -- GND
+    fast.K -- V3V3
+    fast.AK -- FAST
+    early: SeriesPair("BAT54S")
+    early.A -- GND
+    early.K -- V3V3
+    early.AK -- EARLY
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        s1: BenchSource(1kohm)
+        s1.P -- FAST
+        s1.N -- GND
+        s2: BenchSource(1kohm)
+        s2.P -- EARLY
+        s2.N -- GND
+    }
+    board { test-points none }
+}
+
+// 10 mA: 0.855 V are allowed for BAV99, 0.4 V for BAT54S.
+scenario clamps for 6ms {
+    at 0s set supply.volts 3.3V
+    at 0s set s1.volts 1.5V
+    at 0s set s2.volts 1.5V
+    expect volts FAST 1.49V..1.51V from 0.5ms to 1ms
+    expect volts EARLY 1.49V..1.51V from 0.5ms to 1ms
+    at 1ms set s1.volts 14.15V over 100us
+    at 1ms set s2.volts 13.7V over 100us
+    expect volts FAST 4.1V..4.2V from 2ms to 3ms
+    expect volts EARLY 3.65V..3.75V from 2ms to 3ms
+    at 3ms set s1.volts -10.85V over 100us
+    at 3ms set s2.volts -10.4V over 100us
+    expect volts FAST -0.9V..-0.8V from 4ms
+    expect volts EARLY -0.45V..-0.35V from 4ms
+}

@@ -1,0 +1,20 @@
+# RV-3028-C7, Micro Crystal, Application Manual Rev. 1.1, August 2019. No junction temperature, no thermal resistance. VBACKUP has no absolute rating.
+part,what,pin,low,high,page
+Rv3028,absolute,VDD,-0.3V,6V,96
+# "input pin" and "output pin", the table names none; 10 mA each
+Rv3028,absolute,SCL SDA CLKOUT,-0.3V,,96
+Rv3028,over-supply,SCL SDA CLKOUT,,0.3V,96
+# they work from VBACKUP too and have no diode to VDD (pages 10 and 103): 0.3 V above the highest supply, 5.5 V
+Rv3028,absolute,EVI INT,-0.3V,5.8V,96
+# I2C-bus at 100 kHz; at 400 kHz from 2.0 V; time-keeping from 1.1 V; writing EEPROM from 1.5 V (page 98)
+Rv3028,operating,VDD,2V,5.5V,97
+# without a cell it goes to ground, page 46
+Rv3028,operating,VBACKUP,0V,5.5V,97
+# no recommended current; test condition of VOL (0.3 V) and VOH (2.7 V) at VDD = 3.0 V; 0.1 mA at 1.1 V
+Rv3028,max,CLKOUT,,1mA,98
+# test condition of VOL (0.4 V) at VDD = 3.0 V; 0.5 mA at 1.2 V
+Rv3028,max,SDA INT,,3mA,98
+Rv3028,junction,,,,-
+Rv3028,ambient,,-40C,85C,96
+Rv3028,theta-ja,,,,-
+Rv3028,esd-hbm,,,2kV,96

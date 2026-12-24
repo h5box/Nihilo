@@ -6,7 +6,7 @@ use super::fault::{Fault, Faults, Owner, short};
 use super::scene::{Copper, EPS_MM, Scene, What, depth, grid, pad_name, pad_path, shape_gap};
 use nihilo_geom::copper::Origin;
 use nihilo_geom::surface::{INK_GAP_MM, Ink, Mark, Opening, ink, openings, printed};
-use nihilo_geom::{Grid, Point, Shape};
+use nihilo_geom::{Grid, Point, Shape, classes};
 use nihilo_ir::*;
 
 /// Between an opening of the mask and copper beside it that has to stay covered.
@@ -92,7 +92,7 @@ fn open_via(s: &Scene, layer: Face, o: &Opening, (v, hole): (&Via, &Shape), must
     if pad.kind != PadKind::Smd || s.d.pad_net(part, pad) != Some(v.net) {
         return;
     }
-    if v.drill_mm < THERMAL_DRILL_MM + EPS_MM && s.d.footprint(part).is_thermal(pad) {
+    if v.drill_mm < THERMAL_DRILL_MM + EPS_MM && classes::takes_vias(s.d, part, pad) {
         return;
     }
     let Some(gap) = shape_gap(hole, &o.shape, must - EPS_MM) else { return };

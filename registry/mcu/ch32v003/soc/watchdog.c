@@ -105,7 +105,7 @@ static void iwdg_key(nh_part *p, chip *c, uint32_t key) {
         c->iwdg.reload = true;
         iwdg_sync(c);
     } else if (key == 0xcccc) {
-        c->iwdg.running = true;
+        c->iwdg.running = c->cpu.watched = true;
         lsi_update(p, c);
     } else if (key != 0x5555) {
         nh_fault(p, "IWDG_CTLR does not know the key 0x%04x", (unsigned)key);
@@ -217,6 +217,7 @@ static void wwdg_write_ctlr(chip *c, uint32_t value) {
     /* RM 5.2.1: neither before the window opens nor with bit 6 clear. */
     bool early = (c->wwdg.ctlr & WDGA) && count > (c->wwdg.cfgr & 0x7f);
     c->wwdg.ctlr = (c->wwdg.ctlr & WDGA) | (value & 0xff);
+    c->cpu.watched |= (value & WDGA) != 0;
     if ((c->wwdg.ctlr & WDGA) && (early || !(value & WWDG_ALIVE)))
         ask_reset(c, RESET_WWDG);
 }

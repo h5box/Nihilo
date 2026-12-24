@@ -1,0 +1,8 @@
+# Aerosemi MT3608L v1.3.1, page 2
+pad,name,kind
+1,SW,analog
+2,GND,ground
+3,FB,analog
+4,EN,input
+5,VIN,power-in
+6,OC,analog

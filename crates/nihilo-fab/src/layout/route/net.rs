@@ -1,10 +1,10 @@
 //! One net on the raster: its pads and the copper between them.
 
 use super::raster::{Raster, owner};
-use super::scene::Scene;
+use super::scene::{Kind, Scene};
 use super::search::{DIRECTIONS, End, Errand, Field, Path};
 use super::zone::Zone;
-use nihilo_geom::Shape;
+use nihilo_geom::{Point, Shape};
 use nihilo_ir::{NetId, NetKind};
 
 /// Supply tracks may be thin this close to a pad.
@@ -21,9 +21,13 @@ pub struct Net {
     pub pads: Vec<usize>,
     /// Nodes at which a track may end in each pad.
     pub inner: Vec<Vec<u32>>,
+    /// Directions in which a track may leave each pad.
+    ways: Vec<u8>,
     /// The same, ascending by node, with the number of the pad among `pads`.
     pub at: Vec<(u32, u32)>,
     near: Vec<u32>,
+    /// Pads that belong together from the beginning: something was laid between them.
+    joined: Vec<(usize, usize)>,
     /// Paths that end in pads or where they meet.
     pub chains: Vec<Path>,
     /// What joins pieces of the ground: these stay where they are.
@@ -60,16 +64,20 @@ impl Net {
         }
         near.sort_unstable();
         near.dedup();
+        let ways = pads.iter().map(|p| s.pads[*p].arm.map_or(ANY, |arm| away_from(s.pads[*p].at, arm))).collect();
         let mut at: Vec<(u32, u32)> = inner.iter().enumerate().flat_map(|(i, nodes)| nodes.iter().map(move |n| (*n, i as u32))).collect();
         at.sort_unstable();
+        let joined = joined(s, &pads);
         Net {
             id,
             supply,
             plane: s.poured == Some(id),
             pads,
             inner,
+            ways,
             at,
             near,
+            joined,
             chains: Vec::new(),
             links: Vec::new(),
             missing: Vec::new(),
@@ -157,6 +165,7 @@ impl Net {
         for w in self.at.windows(2).filter(|w| w[0].0 == w[1].0) {
             sets.join(w[0].1 as usize, w[1].1 as usize);
         }
+        self.joined.iter().for_each(|(a, b)| sets.join(*a, *b));
         let mut ends: Vec<(u32, usize)> = Vec::new();
         for (i, c) in self.chains.iter().enumerate() {
             for node in [c.nodes[0], c.nodes[c.nodes.len() - 1]] {
@@ -200,10 +209,30 @@ impl Net {
             }
             same
         });
-        let pads = (0..pads).filter(|i| wanted(groups[*i])).flat_map(|i| &self.inner[i]);
-        ends.extend(pads.map(|node| End { node: *node, ways: ANY }));
+        let pads = (0..pads).filter(|i| wanted(groups[*i])).flat_map(|i| self.inner[i].iter().map(move |node| (*node, self.ways[i])));
+        ends.extend(pads.map(|(node, ways)| End { node, ways }));
         ends
     }
+}
+
+/// Pads that touch what was laid before.
+fn joined(s: &Scene, pads: &[usize]) -> Vec<(usize, usize)> {
+    let laid = (0..pads.len()).filter(|i| s.pads[pads[*i]].kind == Kind::Track);
+    let touches = |i: usize, k: usize| {
+        let (a, b) = (&s.pads[pads[i]], &s.pads[pads[k]]);
+        i != k && (0..s.roles.len()).any(|l| a.on.has(l) && b.on.has(l)) && a.shape.distance(&b.shape) == 0.0
+    };
+    laid.flat_map(|i| (0..pads.len()).filter(move |k| touches(i, *k)).map(move |k| (i, k))).collect()
+}
+
+/// Directions at a right angle or more to a track that comes from `arm`.
+fn away_from(at: Point, arm: Point) -> u8 {
+    let (dx, dy) = (arm.0 - at.0, arm.1 - at.1);
+    let along = |d: usize| {
+        let (s, c) = nihilo_ir::sin_cos_deg(45.0 * d as f64);
+        (dx * c + dy * s) / dx.hypot(dy)
+    };
+    (0..DIRECTIONS).filter(|d| along(*d) < 1e-6).fold(0, |ways, d| ways | 1 << d)
 }
 
 /// Directions at a right angle or more to an arm of copper. A via, which is no

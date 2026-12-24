@@ -3,7 +3,7 @@
 
 use super::fault::{Fault, Faults, Owner, short};
 use super::scene::{Area, Copper, EPS_MM, Form, Scene, What, closest, outline, pad_name, pad_path};
-use nihilo_geom::{Point, Rect, Shape, area, bounds, intersect, place, subtract};
+use nihilo_geom::{Point, Rect, Shape, area, bounds, classes, intersect, place, subtract};
 use nihilo_ir::*;
 
 /// Room beside a pad inside a keep-out for the track that ends on it, about as wide
@@ -128,6 +128,9 @@ fn screw(s: &Scene, i: usize, h: &BoardHole, out: &mut Faults) {
 /// Between a pad with a hole and an area of its net there is a gap that only spokes cross.
 /// It is measured along its middle.
 fn gap(s: &Scene, p: &Placement, i: usize, net: NetId, out: &mut Faults) {
+    if classes::is_solid(&s.d.board, &s.d.nets[net].class) {
+        return;
+    }
     let r = &s.d.board.rules;
     let spoke = r.power_track_mm.max(r.track_mm);
     let around = outline(&place::pad(p, &s.d.footprint(p.part).pads[i]).grown(r.clearance_mm / 2.0));

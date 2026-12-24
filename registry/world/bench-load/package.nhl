@@ -10,7 +10,8 @@ part BenchLoad {
     stimulus amps 0A 0A..100A "current from P to N"
     stimulus shorted 0 0..1 "a short circuit of 0.1 ohm across the terminals, so 1 mV are 10 mA"
     model {
-        load l P N amps amps volts_min 0.1V
+        // A real one is a resistor of some mohm in the end. A `load` draws nothing below half of this.
+        load l P N amps amps volts_min 0.02V
         switch short P N ron 0.1ohm roff 1e9ohm closed shorted
     }
 }

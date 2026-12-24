@@ -1,0 +1,121 @@
+// Three adapters at three wires of a board: what they give, what they do when it is too much, and what
+// a cable does to a ceramic capacitor.
+use passive
+use world/adapter
+use world/bench-supply
+use world/bench-load
+use bench/ceramic
+
+device AdapterTest {
+    net GND ground
+    net BRICK 24V
+    net LAB 12V
+    net TAKES 24V
+    net HIGH 30V
+    net PEAK
+    BRICK -- r1: Res(100k) -- GND
+    LAB -- r2: Res(100k) -- GND
+    TAKES -- r3: Res(100k) -- GND
+    PEAK -- r5: Res(1M) -- GND
+    HIGH -- r4: Res(100k) -- GND
+    harness {
+        brick: Adapter(24V, 5A, cable: 2m)
+        brick.P -- BRICK
+        brick.N -- GND
+        lab: Adapter(12V, 1A, hiccup: 0)
+        lab.P -- LAB
+        lab.N -- GND
+        takes: Adapter(24V, 5A, sinks: 1)
+        takes.P -- TAKES
+        takes.N -- GND
+        high: BenchSupply
+        high.P -- HIGH
+        high.N -- GND
+        inlet: Ceramic
+        inlet.P -- BRICK
+        inlet.N -- GND
+        inlet2: Ceramic
+        inlet2.P -- LAB
+        inlet2.N -- GND
+        inlet3: Ceramic
+        inlet3.P -- TAKES
+        inlet3.N -- GND
+        peak: PeakHold
+        peak.P -- BRICK
+        peak.HELD -- PEAK
+        peak.N -- GND
+        load: BenchLoad
+        load.P -- BRICK
+        load.N -- GND
+        load2: BenchLoad
+        load2.P -- LAB
+        load2.N -- GND
+        // Two motors that brake.
+        brake: BenchLoad
+        brake.P -- HIGH
+        brake.N -- BRICK
+        brake2: BenchLoad
+        brake2.P -- HIGH
+        brake2.N -- TAKES
+    }
+}
+
+// 5 A through 2 m of cable, 84 mohm, and what is before it: 24 V - 5 A x 99 mohm = 23.5 V.
+scenario gives for 60ms {
+    set high.volts 0V
+    expect volts BRICK 23.9V..24.05V from 6ms to 20ms
+    expect volts BRICK 0V..24.3V to 20ms
+    at 20ms set load.amps 5A
+    expect volts BRICK 23.4V..23.6V from 25ms
+}
+
+// The plug goes in with the adapter running. 2 uH and 10 uF with 129 mohm between: the first peak lies at
+// 24 V x (1 + exp(-pi z / sqrt(1 - z^2))) with z = 0.144, so 39.2 V, less what the 470 uF behind lose; a
+// period lasts 28 us.
+scenario plugged-in for 30ms {
+    set high.volts 0V
+    set brick.connected 0
+    at 20ms set brick.connected 1
+    expect volts BRICK ..0.1V to 19.9ms
+    expect volts PEAK 37.8V..39.3V from 20.1ms to 20.2ms
+    expect volts BRICK 23.9V..24.05V from 21ms
+}
+
+// A short circuit: 6.25 A for 20 ms, 0.2 s of rest, and again; then it is gone and the adapter comes back.
+scenario too-much for 600ms {
+    set high.volts 0V
+    at 20ms set load.shorted 1
+    at 300ms set load.shorted 0
+    expect volts BRICK 0.6V..0.65V from 25ms to 39ms
+    expect volts BRICK -10mV..10mV from 60ms to 235ms
+    expect volts BRICK 23.9V..24.05V from 470ms
+}
+
+// The one that holds its current: 1 A into 0.1 ohm for as long as it takes.
+scenario holds for 100ms {
+    set high.volts 0V
+    at 20ms set load2.shorted 1
+    at 60ms set load2.shorted 0
+    expect volts LAB 95mV..105mV from 30ms to 59ms
+    expect volts LAB 11.95V..12.05V from 80ms
+}
+
+// A motor sends 0.2 A back for 10 ms. It lifts what cannot take it by 0.2 A x 10 ms / 480 uF = 4.2 V, less what
+// the adapter burns itself. The other one stays where it is.
+scenario brakes for 60ms {
+    set high.volts 30V
+    at 20ms pulse brake.amps 0.2A for 10ms
+    at 20ms pulse brake2.amps 0.2A for 10ms
+    expect volts BRICK 23.9V..24.05V from 10ms to 20ms
+    expect volts BRICK 27.9V..28.2V from 30ms to 30.2ms
+    expect volts TAKES 23.9V..24.15V from 10ms
+}
+
+// Pulled out of the socket in the wall: the capacitor inside lasts for 470 uF x 12 V / 1 A = 5.6 ms down to a half.
+scenario unplugged for 60ms {
+    set high.volts 0V
+    at 20ms set brick.mains 0
+    at 20ms set load.amps 1A
+    expect volts BRICK 11V..13V from 25.5ms to 25.8ms
+    expect volts BRICK ..0.5V from 40ms
+}

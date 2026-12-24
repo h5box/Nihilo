@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "Zener diodes, 350 mW, SOD-123"
+
+// Datasheet BZT52C2V0 to BZT52C75 of Zhuhai Hongjiacheng, Rev 2.1, pages 1 to 4.
+part Zener {
+    class diode
+    brief "Zener diode, 5 %, 350 mW"
+    // At 5 mA.
+    param volts voltage
+    catalog "zener.csv"
+    pin 2 A passive
+    pin 1 K passive
+    // Written from the higher voltage to the lower, as it clamps.
+    through K A
+    // The slope between 5 mA and 0.5 W is read from figures 1 and 2, the capacitance at half of the voltage
+    // from the third. Below 5 mA a real one of 3.3 V gives way earlier: 2.8 V at 1 mA. That its voltage
+    // moves with the temperature is left out: -3.5 mV to +1.2 mV per degree up to 5.1 V, 6 mV to 10 mV
+    // at 12 V. Forward 0.9 V at 10 mA is the most that the table allows.
+    model { diode d A K is 7.8e-18A n 1 rs 1ohm cj cj bv bv rbv rbv }
+    // 350 mW divided by the voltage; the maker names no current.
+    rating { amps amps; watts 350mW; theta-ja 357C/W; junction -55C..150C; ambient -55C..150C }
+    source { maker "Zhuhai Hongjiacheng"; cpl 0deg; as-of "2026-12-24" }
+    // Page 4, "Suggested Pad Layout".
+    footprint "SOD-123" {
+        pad 1 rect 0.91mm x 1.22mm at -1.635mm 0mm
+        pad 2 rect 0.91mm x 1.22mm at 1.635mm 0mm
+        pin1 -2.5mm 0mm
+    }
+    body 2.85mm x 1.8mm x 1.35mm color "#202020"
+}

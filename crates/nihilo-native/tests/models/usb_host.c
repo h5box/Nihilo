@@ -12,9 +12,10 @@ extern const nh_model usb_host;
 typedef struct device {
     double cc1, cc2, load;
     double volts; /* held on VBUS from elsewhere */
+    bool joined;  /* CC1 and CC2 lie on one resistor, `cc1` */
 } device;
 
-static const device GOOD = {5100, 5100, 50, 0};
+static const device GOOD = {5100, 5100, 50, 0, false};
 
 /* Rows of offers.csv. */
 static const struct offer {
@@ -33,10 +34,28 @@ static double divided(double volts, double above, double below) {
     return isinf(below) ? volts : volts * below / (above + below);
 }
 
+static double beside(double a, double b) {
+    if (isinf(a) || isinf(b))
+        return isinf(a) ? b : a;
+    return a == 0 || b == 0 ? 0 : 1 / (1 / a + 1 / b);
+}
+
 /* The circuit of the package around the model. */
 static void solve(bench *b, const device *d, double volts) {
-    bench_volts(b, PIN_CC1, closed(b, ELEM_SIDE1_CLOSED) ? divided(5, offer->rp, d->cc1) : 0);
-    bench_volts(b, PIN_CC2, closed(b, ELEM_SIDE2_CLOSED) ? divided(5, offer->rp, d->cc2) : 0);
+    double chip1 = closed(b, ELEM_MARKED1_CLOSED) ? 1000 : INFINITY;
+    double chip2 = closed(b, ELEM_MARKED2_CLOSED) ? 1000 : INFINITY;
+    double cc1 = beside(d->cc1, chip1), cc2 = beside(d->cc2, chip2);
+    if (d->joined) {
+        cc1 = beside(cc1, chip2);
+        double volts_there =
+            closed(b, ELEM_SIDE1_CLOSED) || closed(b, ELEM_SIDE2_CLOSED) ? divided(5, offer->rp, cc1) : 0;
+        bench_volts(b, PIN_CC1, volts_there);
+        bench_volts(b, PIN_CC2, volts_there);
+        bench_volts(b, PIN_VBUS, powered(b) ? divided(volts, 0.2, d->load) : d->volts);
+        return;
+    }
+    bench_volts(b, PIN_CC1, closed(b, ELEM_SIDE1_CLOSED) ? divided(5, offer->rp, cc1) : 0);
+    bench_volts(b, PIN_CC2, closed(b, ELEM_SIDE2_CLOSED) ? divided(5, offer->rp, cc2) : 0);
     bench_volts(b, PIN_VBUS, powered(b) ? divided(volts, 0.2, d->load) : d->volts);
 }
 
@@ -93,7 +112,7 @@ static void knows_a_device_from_a_cable(void) {
                  {INFINITY, "no device: 5.00 V on CC1"}};
     for (int i = 0; i < 8; i++) {
         bench *b = source(true, false);
-        device d = {cases[i].ohms, 5100, 50, 0};
+        device d = {cases[i].ohms, 5100, 50, 0, false};
         run(b, &d, 2 * NH_S);
         CHECK(powered(b) == (cases[i].said[0] == 0));
         run(b, &d, 5 * NH_S);
@@ -127,7 +146,7 @@ static void thresholds(void) {
 
 /* Only one resistor for both plugs is a common mistake; it works one way round. */
 static void needs_a_resistor_on_the_side_that_is_used(void) {
-    static const device half = {5100, INFINITY, 50, 0};
+    static const device half = {5100, INFINITY, 50, 0, false};
     for (int flipped = 0; flipped < 2; flipped++) {
         bench *b = source(true, flipped);
         run(b, &half, 2 * NH_S);
@@ -138,7 +157,7 @@ static void needs_a_resistor_on_the_side_that_is_used(void) {
 }
 
 static void counts_anew_when_the_contact_was_bad(void) {
-    static const device none = {INFINITY, INFINITY, 50, 0};
+    static const device none = {INFINITY, INFINITY, 50, 0, false};
     bench *b = source(true, false);
     run(b, &GOOD, 100 * NH_MS);
     run(b, &none, 106 * NH_MS);
@@ -153,7 +172,7 @@ static void counts_anew_when_the_contact_was_bad(void) {
 
 static void switches_off_when_too_much_is_taken(void) {
     bench *b = source(true, false);
-    device d = {5100, 5100, 5 / offer->amps - 0.2, 0}; /* what the source offers */
+    device d = {5100, 5100, 5 / offer->amps - 0.2, 0, false}; /* what the source offers */
     nh_time on = run(b, &d, NH_S);
     run(b, &d, 2 * NH_S);
     CHECK(powered(b) && bench_faults(b) == 0);
@@ -181,7 +200,7 @@ static void switches_off_when_too_much_is_taken(void) {
 
 /* Capacitors being charged at the moment of one look. */
 static void forgives_a_short_rush(void) {
-    static const device rush = {5100, 5100, 0.1, 0};
+    static const device rush = {5100, 5100, 0.1, 0, false};
     bench *b = source(true, false);
     run(b, &GOOD, NH_S);
     run(b, &GOOD, NH_S);
@@ -232,17 +251,105 @@ static void follows_the_cable(void) {
 
 /* A device with a battery and no diode: a source waits for 0.8 V (vSafe0V). */
 static void waits_while_there_is_a_voltage_already(void) {
-    device battery = {5100, 5100, 50, 3.9};
+    device battery = {5100, 5100, 50, 3.9, false};
     bench *b = source(true, false);
     run(b, &battery, NH_S);
     battery.volts = 0.81;
     run(b, &battery, 2 * NH_S);
     CHECK(!powered(b));
-    const char *said = strstr(bench_log(b), "VBUS is at 3.9 V: the source waits until it is below 0.8 V");
-    CHECK(said != NULL && strchr(said, '\n')[1] == 0); /* said once */
     battery.volts = 0.79;
     run(b, &battery, 3 * NH_S);
-    CHECK(powered(b) && bench_now(b) <= 2 * NH_S + 10 * NH_MS && bench_faults(b) == 0);
+    CHECK(powered(b) && bench_now(b) <= 2 * NH_S + 10 * NH_MS);
+    /* Nothing but the device can have put it there. */
+    const char *said = strstr(bench_log(b), "the device feeds VBUS from behind: 3.9 V though this source is not on");
+    CHECK(said != NULL && strchr(said, '\n')[1] == 0 && bench_faults(b) == 1);
+    bench_free(b);
+}
+
+/* One resistor for both contacts: the plain cable works both ways round, the one with a
+ * chip not at all. The first boards of a well known computer had it. */
+static void two_contacts_on_one_resistor(void) {
+    device joined = GOOD;
+    joined.joined = true;
+    for (int i = 0; i < 8; i++) {
+        bool flipped = i & 1, marked = i & 2, shared = i & 4;
+        bench *b = source(true, flipped);
+        bench_stimulus(b, STIM_MARKED, marked);
+        CHECK(closed(b, ELEM_MARKED1_CLOSED) == (marked && flipped));
+        CHECK(closed(b, ELEM_MARKED2_CLOSED) == (marked && !flipped));
+        run(b, shared ? &joined : &GOOD, 2 * NH_S);
+        CHECK(powered(b) == !(marked && shared));
+        CHECK(bench_faults(b) == (marked && shared));
+        CHECK((strstr(bench_log(b), "CC1 and CC2 of the socket are joined") != NULL) == (marked && shared));
+        bench_free(b);
+    }
+}
+
+/* What a device holds on VBUS before the source has ever been on comes from the device. */
+static void blames_who_feeds_it_from_behind(void) {
+    device fed = GOOD;
+    fed.volts = 5.1;
+    bench *b = source(true, false);
+    for (int i = 0; i < 5; i++)
+        run(b, &fed, bench_now(b) + NH_S);
+    CHECK(!powered(b) && bench_faults(b) == 1 && strstr(bench_log(b), "feeds VBUS from behind: 5.1 V") != NULL);
+    CHECK(strchr(bench_log(b), '\n')[1] == 0);
+    bench_free(b);
+
+    /* The second supply comes when the cable is in already. */
+    b = source(true, false);
+    run(b, &GOOD, NH_S);
+    run(b, &GOOD, 2 * NH_S);
+    CHECK(powered(b) && bench_faults(b) == 0);
+    for (int ms = 0; ms < 100; ms++) {
+        bench_volts(b, PIN_VBUS, 5.02);
+        bench_run(b, bench_now(b) + NH_MS);
+    }
+    CHECK(bench_faults(b) == 1 && strstr(bench_log(b), "against what the source gives") != NULL);
+    bench_free(b);
+}
+
+/* The source itself starts anew while the capacitor of the device is still charged. */
+static void a_source_that_starts_again_blames_nobody(void) {
+    device d = GOOD;
+    bench *b = source(true, false);
+    run(b, &d, NH_S);
+    run(b, &d, 2 * NH_S);
+    bench_volts(b, PIN_VBUS, 4.9);
+    bench_power(b, false);
+    bench_run(b, bench_now(b) + 500 * NH_MS);
+    bench_power(b, true);
+    bench_volts(b, PIN_VBUS, 1);
+    bench_run(b, bench_now(b) + 50 * NH_US);
+    d.volts = 4.9;
+    run(b, &d, bench_now(b) + NH_S);
+    CHECK(!powered(b) && bench_faults(b) == 0 && strstr(bench_log(b), "still holds a charge") != NULL);
+    d.volts = 0.5;
+    run(b, &d, bench_now(b) + NH_S);
+    CHECK(powered(b) && bench_faults(b) == 0);
+    bench_free(b);
+}
+
+/* Pulled out and put back in while a large capacitor is still charged, and one behind a
+ * coil that first gives a part of its charge back. */
+static void a_charge_that_is_left_is_no_feeder(void) {
+    device d = GOOD;
+    bench *b = source(true, false);
+    run(b, &d, NH_S);
+    run(b, &d, 2 * NH_S);
+    bench_stimulus(b, STIM_CONNECTED, 0);
+    for (int ms = 0; ms < 3000; ms++) {
+        if (ms == 300)
+            bench_stimulus(b, STIM_CONNECTED, 1);
+        d.volts = ms < 20 ? 2 : 4 * exp(-ms / 1000.0);
+        if (!powered(b))
+            solve(b, &d, 5);
+        else
+            bench_volts(b, PIN_VBUS, 4.98);
+        bench_run(b, bench_now(b) + NH_MS);
+    }
+    CHECK(powered(b) && bench_faults(b) == 0);
+    CHECK(strstr(bench_log(b), "still holds a charge") != NULL);
     bench_free(b);
 }
 
@@ -261,5 +368,9 @@ int main(void) {
     a_dip_of_the_supply_is_not_its_business();
     follows_the_cable();
     waits_while_there_is_a_voltage_already();
+    two_contacts_on_one_resistor();
+    blames_who_feeds_it_from_behind();
+    a_charge_that_is_left_is_no_feeder();
+    a_source_that_starts_again_blames_nobody();
     return 0;
 }

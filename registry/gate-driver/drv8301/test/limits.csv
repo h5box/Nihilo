@@ -22,11 +22,6 @@ Drv8301,absolute,SCLK,-0.3V,7V,6
 Drv8301,absolute,SDI,-0.3V,7V,6
 Drv8301,absolute,nSCS,-0.3V,7V,6
 Drv8301,absolute,DC_CAL,-0.3V,7V,6
-Drv8301,absolute,GVDD,,13.2V,6
-Drv8301,absolute,AVDD,,8V,6
-Drv8301,absolute,DVDD,,3.6V,6
-Drv8301,absolute,VDD_SPI,,7V,6
-Drv8301,absolute,REF,,7V,6
 Drv8301,operating,PVDD1,6V,60V,7
 Drv8301,operating,PVDD2,3.5V,60V,7
 Drv8301,operating,REF,2V,6V,7
@@ -68,10 +63,6 @@ Drv8302,absolute,M_OC,-0.3V,7V,5
 Drv8302,absolute,OC_ADJ,-0.3V,7V,5
 Drv8302,absolute,GAIN,-0.3V,7V,5
 Drv8302,absolute,DC_CAL,-0.3V,7V,5
-Drv8302,absolute,GVDD,,13.2V,5
-Drv8302,absolute,AVDD,,8V,5
-Drv8302,absolute,DVDD,,3.6V,5
-Drv8302,absolute,REF,,7V,5
 Drv8302,operating,PVDD1,8V,60V,6
 Drv8302,operating,PVDD2,3.5V,60V,6
 Drv8302,operating,REF,2V,6V,6
@@ -96,3 +87,36 @@ Drv8302,ambient,,-40C,125C,6
 Drv8302,esd-hbm,,,2000V,5
 # Drv8302: DVDD: the characteristics allow up to 3.6 V (3.0/3.3/3.6), exactly the absolute maximum, pages 5 and 7
 # Drv8302: GVDD overvoltage protection trips at 16 V, above the absolute maximum of 13.2 V, pages 5 and 7
+# Read later, by another reader who did not see the package either.
+# Drv8301: SH_x not in the absolute maximum table
+# Drv8301: "GVDD can deliver up to 30 mA (RMS)" to the external power MOSFETs; recommended total average gate drive current also 30 mA (p7)
+# Drv8301: AVDD regulator output: 6 to 7 V at PVDD 8 to 60 V; 5.5 to 6 V at PVDD 6 to 8 V
+# Drv8301: DVDD regulator output; electrical characteristics
+# Drv8301: no GVDD range; only undervoltage limit 8 V (falling) and overvoltage limit 16 V
+# Drv8301: VDD_SPI: no range; text only says same supply as the SPI devices "3.3 V or 5 V"
+# Drv8301: SDO relative to VDD_SPI
+Drv8301,absolute,SH_A SH_B SH_C,,,-
+Drv8301,absolute,GVDD,-,13.2V,6
+Drv8301,absolute,AVDD,-,8V,6
+Drv8301,absolute,DVDD,-,3.6V,6
+Drv8301,absolute,VDD_SPI,-,7V,6
+Drv8301,absolute,REF,-,7V,6
+Drv8301,max,GVDD,,30mA,26
+Drv8301,operating,AVDD,5.5V,7V,8
+Drv8301,operating,DVDD,3V,3.6V,8
+Drv8301,operating,GVDD,,,-
+Drv8301,operating,VDD_SPI,-,-,20
+Drv8301,over-supply,SDO,,0.3V,6
+# Drv8302: SH_x not in the absolute maximum table
+# Drv8302: "GVDD can deliver up to 30 mA (RMS)" to the external power MOSFETs
+# Drv8302: AVDD and DVDD: regulator outputs; electrical characteristics
+# Drv8302: no GVDD range; only undervoltage limit 8 V and overvoltage limit 16 V
+Drv8302,absolute,SH_A SH_B SH_C,,,-
+Drv8302,absolute,GVDD,-,13.2V,5
+Drv8302,absolute,AVDD,-,8V,5
+Drv8302,absolute,DVDD,-,3.6V,5
+Drv8302,absolute,REF,-,7V,5
+Drv8302,max,GVDD,,30mA,22
+Drv8302,operating,AVDD,6V,7V,7
+Drv8302,operating,DVDD,3V,3.6V,7
+Drv8302,operating,GVDD,,,-

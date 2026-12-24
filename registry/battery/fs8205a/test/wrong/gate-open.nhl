@@ -1,0 +1,20 @@
+// C001
+// The gate of the second transistor hangs in the air: open or closed as the weather likes.
+use passive
+use battery/fs8205a
+use world/bench-supply
+
+device WrongFs8205a {
+    net CELL 4V
+    net GND ground
+    k: Fs8205a
+    k.S1 -- GND
+    k.G1 -- r1: Res(1k) -- CELL
+    k.S2 -- r2: Res(10k) -- CELL
+    k.D1_D2 -- r3: Res(100k) -- GND
+    harness {
+        power: BenchSupply
+        power.P -- CELL
+        power.N -- GND
+    }
+}

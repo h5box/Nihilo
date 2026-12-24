@@ -4,9 +4,10 @@
 use super::negotiate::{PUSH, Router};
 use super::net::{Net, Sets};
 use super::raster::{FREE, Raster, owner};
-use super::scene::{CLEAR_OF_KEEPOUT, Kind, Scene, Sheets};
+use super::scene::{CLEAR_OF_KEEPOUT, Kind, Scene, Sheets, VIA_TO_OWN_PAD};
 use super::search::{End, Errand, HARD, Path};
 use nihilo_geom::{Point, Shape};
+use nihilo_ir::NetId;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -23,6 +24,8 @@ const TIDY_MM: f64 = 0.5;
 /// Around the ground pad of a part that gets warm: further vias, and how far away.
 const HEAT_VIAS: usize = 3;
 const HEAT_MM: f64 = 2.0;
+/// How far vias that carry the current of an area may be from where they are needed.
+const BUNDLE_MM: f64 = 6.0;
 /// Prices of joining two pieces: as much as it takes with free places only, and
 /// for every place that somebody else uses.
 const LIMIT: u32 = 8000;
@@ -42,10 +45,23 @@ pub fn bare(s: &Scene, r: &Raster) -> Vec<bool> {
     for k in s.closed.iter().filter(|k| k.pour) {
         close(&k.area, k.on, CLEAR_OF_KEEPOUT + rules.track_mm / 2.0);
     }
-    for p in s.pads.iter().filter(|p| p.kind == Kind::Hole && p.net == s.poured) {
-        close(&p.shape, p.on, rules.clearance_mm + rules.track_mm / 2.0);
+    for (layer, area) in s.rooms.iter().flat_map(|room| &room.areas) {
+        close(area, Sheets::one(*layer), rules.clearance_mm + rules.track_mm / 2.0);
+    }
+    if let Some(net) = s.poured {
+        spare(s, r, net, &mut bare);
     }
     bare
+}
+
+/// Marks the gaps around pads of a net that only spokes cross.
+fn spare(s: &Scene, r: &Raster, net: NetId, bare: &mut [bool]) {
+    let by = s.board.rules.clearance_mm + s.board.rules.track_mm / 2.0;
+    for p in s.pads.iter().filter(|p| s.has_spokes(p) && p.net == Some(net)) {
+        for k in r.around(&p.shape, by).filter(|k| p.shape.distance_to(r.point(*k)) < by) {
+            r.column(k).for_each(|k| bare[k] = true);
+        }
+    }
 }
 
 /// The areas as they will be, in cells between four nodes each.
@@ -200,7 +216,7 @@ impl Router<'_> {
         nodes.windows(2).filter(|w| w[0].0 == w[1].0).for_each(|w| sets.join(w[0].1, w[1].1));
         for (node, item) in nodes {
             // A pad with a hole keeps a gap all around.
-            let through = item < pieces + pads && self.scene.pads[net.pads[item - pieces]].kind == Kind::Hole;
+            let through = item < pieces + pads && self.scene.has_spokes(&self.scene.pads[net.pads[item - pieces]]);
             if !through {
                 areas.at(r, node as usize).for_each(|p| sets.join(p, item));
             }
@@ -222,7 +238,7 @@ impl Router<'_> {
     /// Nodes at the outer ends of the spokes that there is room for.
     fn spoke_ends(&self, net: &Net, pad: usize) -> Vec<usize> {
         let (r, rules, p) = (&self.raster, &self.scene.board.rules, &self.scene.pads[pad]);
-        if p.kind != Kind::Hole {
+        if !self.scene.has_spokes(p) {
             return Vec::new();
         }
         let who = owner(Some(net.id));
@@ -263,17 +279,46 @@ impl Router<'_> {
     pub fn stitch(&mut self) {
         let Some(n) = self.ground else { return };
         self.lift(n);
-        let mut s = Stitcher::new(self, n);
+        let layers = (0..self.raster.layers).filter(|layer| self.scene.is_poured(*layer)).collect();
+        let mut s = Stitcher::new(self, n, &self.bare, layers);
+        // None of these may cut into the room for another area.
+        let by = self.scene.via_reach() + self.scene.board.rules.clearance_mm;
+        let side = self.raster.side();
+        let rooms = self.scene.rooms.iter().flat_map(|room| room.nodes(&self.raster, by));
+        rooms.for_each(|k| s.taken[k as usize % side] = true);
         for pad in self.nets[n].pads.iter().map(|p| &self.scene.pads[*p]).filter(|p| p.hot && p.kind == Kind::Surface) {
             s.spread_heat(&pad.shape);
         }
         s.fill(TIDY_MM, 0.0);
         s.fill(0.0, 1.5 * STITCH_MM);
         let new = s.new;
+        self.pierce(n, new);
+        self.lay(n);
+    }
+
+    /// Joins the areas of nets that carry much on both sides, with as many vias as the current
+    /// needs wherever it changes the side.
+    pub fn bundle(&mut self) {
+        for room in &self.scene.rooms {
+            let Some(n) = self.nets.iter().position(|net| net.id == room.net) else { continue };
+            self.lift(n);
+            let mut bare = vec![true; self.raster.nodes()];
+            room.nodes(&self.raster, 0.0).iter().for_each(|k| bare[*k as usize] = false);
+            spare(self.scene, &self.raster, room.net, &mut bare);
+            let mut s = Stitcher::new(self, n, &bare, vec![0, self.raster.layers - 1]);
+            let apart = self.scene.vias_apart();
+            room.changes.iter().for_each(|place| s.bundle(place, room.vias, apart));
+            let new = s.new;
+            self.pierce(n, new);
+            self.lay(n);
+        }
+    }
+
+    /// Adds vias at these nodes of the first layer.
+    fn pierce(&mut self, n: usize, new: Vec<usize>) {
         let column = |k: usize| self.raster.column(k).map(|k| k as u32).collect::<Vec<u32>>();
         let hole = |k: usize| Path { nodes: column(k), wide: vec![false; self.raster.layers - 1] };
         self.nets[n].links.extend(new.into_iter().map(hole));
-        self.lay(n);
     }
 }
 
@@ -297,13 +342,14 @@ struct Stitcher<'a> {
 }
 
 impl<'a> Stitcher<'a> {
-    fn new(router: &'a Router, n: usize) -> Stitcher<'a> {
+    /// `bare`: where the net has no areas; `layers`: where it has some.
+    fn new(router: &'a Router, n: usize, bare: &[bool], layers: Vec<usize>) -> Stitcher<'a> {
         let (r, net) = (&router.raster, &router.nets[n]);
-        let areas = router.areas(n);
+        let areas = Areas::new(r, bare, owner(Some(net.id)));
         let groups = router.ground_groups(net, &areas);
         let mut s = Stitcher {
             r,
-            layers: (0..r.layers).filter(|layer| router.scene.is_poured(*layer)).map(|layer| layer * r.side()).collect(),
+            layers: layers.into_iter().map(|layer| layer * r.side()).collect(),
             who: owner(Some(net.id)),
             live: groups.of_pieces.iter().map(|g| *g == groups.main).collect(),
             far: vec![u32::MAX; areas.piece.len()],
@@ -314,10 +360,15 @@ impl<'a> Stitcher<'a> {
         let vias = net.vias(r);
         let mut starts: Vec<usize> = vias.iter().flat_map(|k| r.column(*k as usize)).collect();
         starts.extend(net.pads.iter().flat_map(|pad| router.spoke_ends(net, *pad)));
-        let thermal = net.pads.iter().zip(&net.inner).filter(|(pad, _)| router.scene.pads[**pad].kind == Kind::Via);
+        let thermal = net.pads.iter().zip(&net.inner).filter(|(pad, _)| matches!(router.scene.pads[**pad].kind, Kind::Via | Kind::Barrel));
         starts.extend(thermal.flat_map(|(_, inner)| inner.iter().map(|k| *k as usize)));
         s.reach(&starts);
         vias.into_iter().for_each(|k| s.take(k as usize));
+        // Solder would run from a pad with a hole into a via beside it.
+        for pad in net.pads.iter().map(|p| &router.scene.pads[*p]).filter(|p| p.kind == Kind::Hole && !router.scene.has_spokes(p)) {
+            let by = router.scene.board.rules.via_mm / 2.0 + VIA_TO_OWN_PAD;
+            r.around(&pad.shape, by).filter(|k| pad.shape.distance_to(r.point(*k)) < by).for_each(|k| s.taken[k] = true);
+        }
         s
     }
 
@@ -405,6 +456,25 @@ impl<'a> Stitcher<'a> {
             far => far,
         };
         self.layers.iter().map(|layer| side(layer + k)).max().unwrap_or(0)
+    }
+
+    /// Puts so many vias around a place, as far as there is room, not closer to each other
+    /// than `apart`.
+    fn bundle(&mut self, place: &Shape, count: usize, apart: f64) {
+        let r = self.r;
+        let gap = |k: usize| place.distance_to(r.point(k));
+        let mut sites: Vec<usize> = r.around(place, BUNDLE_MM).filter(|k| gap(*k) <= BUNDLE_MM && self.fits(*k)).collect();
+        sites.sort_by(|a, b| gap(*a).total_cmp(&gap(*b)).then(a.cmp(b)));
+        let mut left = count;
+        for k in sites {
+            let at = r.point(k);
+            // Those of an earlier place count here as well.
+            let far = self.new.iter().map(|v| r.point(*v)).all(|v| (v.0 - at.0).hypot(v.1 - at.1) >= apart);
+            if left > 0 && far && self.fits(k) && self.lives(k) {
+                self.add(k);
+                left -= 1;
+            }
+        }
     }
 
     /// Puts vias right beside a pad.

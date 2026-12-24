@@ -1,0 +1,53 @@
+// S002
+// 8191 of the 8192 bytes that it needs to start.
+use passive
+use mcu/ch32v003
+use imu/bmi270
+use world/bench-supply
+use world/terminal
+use rig
+
+device TooMuch {
+    net VDD 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- c0: Cap(100nF) -- GND
+    VDD -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    VDD -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+    imu: Bmi270
+    imu.VDD -- VDD
+    imu.VDDIO -- VDD
+    imu.GND -- GND
+    imu.GNDIO -- GND
+    imu.SDO -- GND
+    imu.CSB -- VDD
+    mcu.i2c(bus) -- imu.i2c
+    two: Bmi270
+    two.VDD -- VDD
+    two.VDDIO -- VDD
+    two.GND -- GND
+    two.GNDIO -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- VDD
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+        reader: Reader
+        reader.VCC -- VDD
+        reader.GND -- GND
+        reader.SCK -- two.SCx
+        reader.MOSI -- two.SDx
+        reader.MISO -- two.SDO
+        reader.CS -- two.CSB
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 50ms {
+    set supply.volts 3.3V
+    set reader.short 1
+}

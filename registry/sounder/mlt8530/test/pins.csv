@@ -1,0 +1,7 @@
+# MLT-8530, Huaneng (HNDZ). No pad numbers. From above with the sound port at the right: + upper left, - lower left, dummies at the right.
+# The package counts 1 for +, 2 for - and on around the case.
+pad,name,kind
+1,P,passive
+2,N,passive
+3,NC1,no-connect
+4,NC2,no-connect

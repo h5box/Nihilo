@@ -18,6 +18,18 @@ pub const CATEGORIES: [&str; 11] =
 /// A clamp, a wire, a soldering iron.
 const WIRE_OHMS: f64 = 0.1;
 
+/// A diode that takes a spark.
+#[derive(Clone, Debug)]
+pub struct Clamp {
+    pub package: String,
+    /// Which one, if the package has several.
+    pub mpn: Option<String>,
+    /// Where it begins to conduct.
+    pub volts: f64,
+    /// The largest pulse that it bears.
+    pub amps: f64,
+}
+
 /// What is known about the device before the first attack.
 pub struct Facts<'a> {
     pub d: &'a Design,
@@ -41,8 +53,8 @@ pub struct Facts<'a> {
     pub commands: Vec<Vec<u8>>,
     /// Resistors one can order, ohms, in ascending order.
     pub resistors: Vec<f64>,
-    /// Packages of diodes that take a spark, the smallest first.
-    pub clamps: Vec<String>,
+    /// Diodes that take a spark, the smallest first.
+    pub clamps: Vec<Clamp>,
     /// Buttons that a scenario presses, with its name and length.
     pub pressed: Vec<(PartId, String, f64)>,
     pub seed: u64,
@@ -518,9 +530,11 @@ impl Facts<'_> {
                 let a = Attack::new("stimulus", format!("{} {what}", k.name), Cause::Knob { name: k.name.clone(), part: k.part });
                 a.uses(What::Turns(k.part, k.stimulus.clone()))
             };
-            let is_plug = self.d.def(k.part).class == PartClass::Harness && k.stimulus == CONNECTED;
-            let owed = match self.d.def(k.part).class {
-                _ if is_plug => During::Nothing,
+            let def = self.d.def(k.part);
+            let is_plug = def.class == PartClass::Harness && k.stimulus == CONNECTED;
+            let passes = is_plug || def.stimuli.iter().any(|s| s.name == k.stimulus && s.passing);
+            let owed = match def.class {
+                _ if passes => During::Nothing,
                 // Either way round.
                 PartClass::Harness if is_usb(self.d, k.part) => During::Everything,
                 // A load may be told to take more than anybody promised.

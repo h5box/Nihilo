@@ -1,0 +1,36 @@
+// S002
+// Between the supply and ground: a short circuit whenever it moves.
+use switch/sk12d07
+use power/usb-c-3v3
+use world/usb-host
+
+device Wrong {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+    slide: SlideSwitchBig
+    slide.THREE -- GND
+    slide.ONE -- V3
+    slide.COM -- r: Res(10k) -- x: TestPoint
+    slide.COM -- load: Res(1k) -- GND
+    slide.FRAME -- GND
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+    }
+    board {
+        size 40mm x 30mm
+        place usb.j edge bottom
+        place slide edge right
+    }
+}
+
+scenario slides for 400ms {
+    at 200ms set slide.position 1
+}

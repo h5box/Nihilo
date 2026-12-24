@@ -1,0 +1,59 @@
+package "1.0.0"
+brief "Buck-boost converter 1.8 to 5.5 V to 1.2 to 5.5 V, 4 A in the coil, 2.4 MHz, cuts the output off, VSON-14"
+use passive
+use model/buckboost
+
+// Texas Instruments SLVS916C (TPS63020), pages 1 to 28. Typical values. How the loop inside is made is not said: what
+// one volt at FB asks for is such that the steps of figures 16 and 17 come out. From the figures as well: 3.2 A in the
+// coil while it steps up and 1.2 A with 1.8 V at the input (2), 18 A more in the coil each millisecond after the start
+// (19, 20), and the losses (12): 0.6 nF charged to the higher voltage in each period, and edges that cost 8.5 ns times
+// voltage and current while it steps down, 17 ns while it steps up. The 0.25 A of a burst and the 0.5 A that flow back
+// at most without power save are estimates.
+// Left out: a clock at PS/SYNC, the thermal shutdown and the lower limit when it is hot.
+part Tps63020 {
+    class regulator
+    brief "TPS63020DSJR, adjustable, 4 A in the coil, VSON-14"
+    pin 1 VINA power-in operating 1.8V..5.5V absolute -0.3V..7V
+    pin 2 GND ground
+    pin 3 FB analog absolute -0.3V..7V required
+    pin 4,5 VOUT power-out absolute -0.3V..7V
+    pin 6,7 L2 analog absolute -0.3V..7V required
+    pin 8,9 L1 analog absolute -0.3V..7V required
+    pin 10,11 VIN power-in operating 1.8V..5.5V absolute -0.3V..7V
+    pin 12 EN input vih 1.2V vil 0.4V absolute -0.3V..7V required
+    // High: always 2.4 MHz. Low: bursts with little load.
+    pin 13 PS_SYNC input vih 1.2V vil 0.4V absolute -0.3V..7V required
+    // Low while the current is limited. 0.04 V at 10 uA.
+    pin 14 PG open-drain vih 1.2V vil 0.4V drive 4kohm absolute -0.3V..7V
+    pin 15 PGND ground
+    need decoupling VIN 10uF within 5mm
+    need decoupling VOUT 22uF within 5mm
+    need decoupling VINA 100nF within 5mm
+    model {
+        bridge down VIN HALF PGND hertz 2.4MHz ron_high 49mohm ron_low 49mohm vf 0.7V on 0
+        bridge up VOUT L2 PGND hertz 2.4MHz ron_high 50mohm ron_low 50mohm vf 0.7V on 0
+        // Part of both switches: what flows through it is the current of the coil.
+        resistor sense HALF L1 ohms 1mohm
+        // Of the switches, an estimate.
+        capacitor node1 L1 PGND farads 100pF esr 50ohm
+        capacitor node2 L2 PGND farads 100pF esr 50ohm
+        load self VIN PGND amps 0.1uA volts_min 1V
+        load held VOUT PGND amps 0A volts_min 0.5V
+    }
+    behavior "buckboost.c" { symbol buckboost; supply VINA on 1.8V off 1.5V }
+    rating { amps 3A; theta-ja 41.8C/W; theta-jb 3.6C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 3kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS63020DSJR"; lcsc "C15483"
+        cpl 270deg
+        price 0.9842USD; price 0.8248USD from 10; price 0.7114USD from 30
+        price 0.6178USD from 100; price 0.6079USD from 500; price 0.5899USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps63020.pdf"
+    }
+    // The maker's land pattern, DSJ (R-PVSON-N14).
+    footprint "VSON-14-4x3" {
+        dual 14 pitch 0.5mm span 2.8mm pad 0.6mm x 0.24mm rect
+        pad 15 rect 1.58mm x 2.85mm at 0mm 0mm
+        pin1 -1.8mm 1.9mm
+    }
+    body 3mm x 4mm x 0.9mm color "#202020"
+}

@@ -1,0 +1,120 @@
+package "1.0.0"
+brief "USB 2.0 hub for four devices"
+use passive
+
+// WCH CH334/CH335 data sheet, V2.91: pages 2, 4, 5 and 6 (pins), 10 and 11 (reset), 19 and 20 (limits), 23 (body).
+//
+// With 5 V at V5 its regulator gives the 3.3 V of VDD33, which has 100 nF and 10 uF; or 3.3 V from outside feed
+// both. XI and XO have 16 pF each inside, so a crystal of 12 MHz stands there without capacitors. RESET stays
+// open: driven high while the power comes it selects the port for charging. PSELF on ground says to the computer
+// that the hub lives on its cable. PWREN is low while the ports shall have 5 V; it is one signal for all of them,
+// and OVCUR likewise: low when a port takes too much. The high of PWREN is that of VDD33 with 1 mA, too low to
+// close a P-channel transistor at 5 V without a resistor to there.
+//
+// In `sim` no data go through it: a computer in `harness` does not see what is behind the hub.
+part Ch334f {
+    class other
+    brief "CH334F, USB 2.0 hub of 480 Mbit/s for four devices, QFN-24"
+    // Without a computer (0.4 mA at most), with one, with one device of 480 Mbit/s, and with four.
+    param quiet current 0.12mA
+    param idle current 0.3mA
+    param first current 42mA
+    param all current 85mA
+    // USB 2.0, 7.1.1.1: a driver of 480 Mbit/s has 45 ohm to ground on each wire.
+    cell usb { supply VDD33; vih 2V; vil 0.8V; over-supply 0.4V; absolute -0.4V..; drive 45ohm }
+    // 40 uA; 0.5 V at 10 mA.
+    cell led { supply VDD33; vih 2V; vil 0.8V; over-supply 0.4V; absolute -0.4V..; pull 82kohm; drive 50ohm; max 10mA }
+    // The threshold has 0.2 V to both sides. 14 uA.
+    pin 1 OVCUR input supply VDD33 vih 2.6V vil 2.2V absolute -0.4V..5.3V pull 236kohm
+    pin 2 17 NC no-connect
+    // Both go to the crystal and nowhere else.
+    pin 3 XO output required supply VDD33 over-supply 0.4V absolute -0.4V.. drive 1kohm
+    pin 4 XI analog required supply VDD33 over-supply 0.4V absolute -0.4V..
+    pin 5 DM4 bidir cell usb
+    pin 6 DP4 bidir cell usb
+    pin 7 DM3 bidir cell usb
+    pin 8 DP3 bidir cell usb
+    pin 9 DM2 bidir cell usb
+    pin 10 DP2 bidir cell usb
+    pin 11 DM1 bidir cell usb
+    pin 12 DP1 bidir cell usb
+    // SCL of a memory with the names and numbers of the hub, too.
+    pin 13 LED3 bidir cell led
+    pin 14 DMU bidir cell usb required
+    pin 15 DPU bidir cell usb required
+    pin 16 RESET input supply VDD33 vih 2V vil 0.75V absolute -0.4V..5.3V pull 25kohm
+    pin 18 PSELF input cell led
+    // 4.5 V to 5.25 V, or 3.15 V to 3.5 V together with VDD33; the model tells of what lies between.
+    pin 19 V5 power-in operating 3.15V..5.25V absolute -0.4V..5.5V
+    pin 20 VDD33 power-out operating 3.15V..3.5V absolute -0.4V..4V max 20mA
+    // SDA of that memory.
+    pin 21 LED4 bidir cell led
+    pin 22 LED1 bidir cell led
+    pin 23 LED2 bidir cell led
+    // 0.5 V at 1 mA when high, and at 4 mA when low.
+    pin 24 PWREN output supply VDD33 absolute -0.4V..4.3V drive 500ohm max 4mA
+    pin 25 EP ground
+    // 480 Mbit/s: nothing may stand in these wires, no resistors either.
+    port up usbfs { dp DPU; dm DMU }
+    port down1 usbfs { dp DP1; dm DM1 }
+    port down2 usbfs { dp DP2; dm DM2 }
+    port down3 usbfs { dp DP3; dm DM3 }
+    port down4 usbfs { dp DP4; dm DM4 }
+    need decoupling V5 1uF within 5mm
+    need decoupling VDD33 100nF within 3mm
+    need decoupling VDD33 10uF within 10mm
+    model {
+        ldo reg V5 VDD33 EP V5 volts 3.3V dropout_ohms 2ohm limit 200mA out_ohms 0.5ohm
+        switch pull VDD33 DPU ron 1.5kohm roff 10M
+        // USB 2.0, table 7-7: 14.25 to 24.8 kohm.
+        resistor down1p DP1 EP ohms 15kohm
+        resistor down1m DM1 EP ohms 15kohm
+        resistor down2p DP2 EP ohms 15kohm
+        resistor down2m DM2 EP ohms 15kohm
+        resistor down3p DP3 EP ohms 15kohm
+        resistor down3m DM3 EP ohms 15kohm
+        resistor down4p DP4 EP ohms 15kohm
+        resistor down4m DM4 EP ohms 15kohm
+    }
+    rating { ambient -40C..85C; esd-hbm 6kV }
+    stimulus computer 0 0..1 "a computer has set it up"
+    stimulus devices 0 0..4 "devices of 480 Mbit/s that are plugged in"
+    behavior "ch334.c" { symbol ch334; supply VDD33 on 3V off 2.95V }
+    source {
+        maker "WCH"; mpn "CH334F"; lcsc "C5187527"; cpl 0deg
+        price 0.631USD from 1; price 0.5385USD from 10; price 0.4741USD from 30
+        price 0.4213USD from 100; price 0.4047USD from 500; price 0.3932USD from 1000
+        datasheet "https://www.wch-ic.com/downloads/CH334DS1_PDF.html"
+        as-of "2026-12-24"
+    }
+    // The document gives the body and the pitch; the lands are those usual for that size, an estimate.
+    footprint "QFN-24-4x4" {
+        pad 1 roundrect 0.75mm x 0.28mm at -1.975mm 1.25mm
+        pad 2 roundrect 0.75mm x 0.28mm at -1.975mm 0.75mm
+        pad 3 roundrect 0.75mm x 0.28mm at -1.975mm 0.25mm
+        pad 4 roundrect 0.75mm x 0.28mm at -1.975mm -0.25mm
+        pad 5 roundrect 0.75mm x 0.28mm at -1.975mm -0.75mm
+        pad 6 roundrect 0.75mm x 0.28mm at -1.975mm -1.25mm
+        pad 7 roundrect 0.28mm x 0.75mm at -1.25mm -1.975mm
+        pad 8 roundrect 0.28mm x 0.75mm at -0.75mm -1.975mm
+        pad 9 roundrect 0.28mm x 0.75mm at -0.25mm -1.975mm
+        pad 10 roundrect 0.28mm x 0.75mm at 0.25mm -1.975mm
+        pad 11 roundrect 0.28mm x 0.75mm at 0.75mm -1.975mm
+        pad 12 roundrect 0.28mm x 0.75mm at 1.25mm -1.975mm
+        pad 13 roundrect 0.75mm x 0.28mm at 1.975mm -1.25mm
+        pad 14 roundrect 0.75mm x 0.28mm at 1.975mm -0.75mm
+        pad 15 roundrect 0.75mm x 0.28mm at 1.975mm -0.25mm
+        pad 16 roundrect 0.75mm x 0.28mm at 1.975mm 0.25mm
+        pad 17 roundrect 0.75mm x 0.28mm at 1.975mm 0.75mm
+        pad 18 roundrect 0.75mm x 0.28mm at 1.975mm 1.25mm
+        pad 19 roundrect 0.28mm x 0.75mm at 1.25mm 1.975mm
+        pad 20 roundrect 0.28mm x 0.75mm at 0.75mm 1.975mm
+        pad 21 roundrect 0.28mm x 0.75mm at 0.25mm 1.975mm
+        pad 22 roundrect 0.28mm x 0.75mm at -0.25mm 1.975mm
+        pad 23 roundrect 0.28mm x 0.75mm at -0.75mm 1.975mm
+        pad 24 roundrect 0.28mm x 0.75mm at -1.25mm 1.975mm
+        pad 25 rect 2.6mm x 2.6mm at 0mm 0mm
+        pin1 -2.575mm 1.65mm
+    }
+    body 4mm x 4mm x 0.75mm color "#202020"
+}

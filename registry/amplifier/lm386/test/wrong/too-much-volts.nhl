@@ -1,0 +1,28 @@
+// C004 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// The amplifier bears 15 V, and gets a tenth more.
+use amplifier/lm386
+use passive
+use world/bench-supply
+use world/speaker
+
+device Wrong {
+    net VIN 16.5V
+    net GND ground
+    net OUT
+    amp: Lm386
+    amp.VS -- VIN
+    amp.GND -- GND
+    amp.INP -- GND
+    amp.INN -- GND
+    amp.VOUT -- c: Cap(22uF, volts: 25V) -- OUT
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        ls: Speaker
+        ls.P -- OUT
+        ls.N -- GND
+    }
+    board { test-points none }
+}

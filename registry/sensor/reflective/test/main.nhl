@@ -1,0 +1,63 @@
+// The table of page 2 and the figures 5, 6 and 9.
+use passive
+use sensor/reflective
+use world/bench-supply
+
+device Lights {
+    net LAMP 4.4V
+    net GND ground
+    net FAST
+    net SLOW
+    // 10 mA: 4.4 V less 1.1 V over 330 ohm. A volt for each milliampere.
+    near: Tcrt5000l
+    LAMP -- r1: Res(330) -- near.A
+    near.K -- GND
+    LAMP -- r2: Res(1k) -- FAST
+    near.C -- FAST
+    near.E -- GND
+    // 1 mA and a large resistor, as for an input.
+    weak: Tcrt5000l
+    LAMP -- r3: Res(3.3k) -- weak.A
+    weak.K -- GND
+    LAMP -- r4: Res(1M) -- SLOW
+    weak.C -- SLOW
+    weak.E -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- LAMP
+        supply.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario what-is-there for 22ms {
+    set supply.volts 4.4V
+    // Figure 4: 1.10 V at 10 mA and 1.02 V at 1 mA, as well as one can read it.
+    expect volts near.A 1.08V..1.12V from 1ms
+    expect volts weak.A 1V..1.04V from 1ms
+    // Nothing: 10 nA.
+    expect volts FAST 4.39V.. from 1ms to 2ms
+    expect volts SLOW 4.3V..4.395V from 1ms to 2ms
+    // 1 mA, and half and twice as much for the worst pieces.
+    at 2ms set near.reflect 1
+    expect volts FAST 3.37V..3.43V from 3ms to 4ms
+    at 4ms set near.gain 0.5
+    expect volts FAST 3.88V..3.92V from 5ms to 6ms
+    at 6ms set near.gain 2.1
+    expect volts FAST 2.24V..2.36V from 7ms to 8ms
+    at 8ms set near.gain 1
+    // At 2.4 mm the most, and 0.355 of that at 10 mm.
+    at 8ms set near.distance 2.4mm
+    expect volts FAST 3.07V..3.15V from 9ms to 10ms
+    at 10ms set near.distance 10mm
+    expect volts FAST 3.92V..3.96V from 11ms to 12ms
+    // Cold: 0.855 of 1 mA.
+    at 12ms set near.distance 5mm
+    at 12ms set near.temperature -25C
+    expect volts FAST 3.52V..3.57V from 13ms to 14ms
+    // 1 mA gives 57 uA, more than 1M lets through; a black surface with a hundredth of the light does not reach it.
+    at 14ms set weak.reflect 1
+    expect volts SLOW ..0.4V from 15ms to 16ms
+    at 16ms set weak.reflect 0.01
+    expect volts SLOW 3.7V..3.9V from 17ms
+}

@@ -109,7 +109,7 @@ fn brief(t: &Type, own: &Own) -> String {
         (false, ..) => "A place for a part that was not fitted".into(),
         (_, true, _) => format!("{} of the old board, footprint {}", class_word(t.def.class), plain(&l.footprint)),
         (_, _, Some(w)) => format!("{} of the old board", plain(w)),
-        _ => match t.footprint(0).pads.iter().filter(|p| p.kind != PadKind::Npth).count() {
+        _ => match t.footprint(0).pads.iter().filter(|p| p.kind.is_land()).count() {
             1 => "A pad that no list explains".into(),
             n => format!("Something with {n} pads that no list explains"),
         },

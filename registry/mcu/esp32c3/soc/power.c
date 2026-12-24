@@ -48,6 +48,7 @@ static void clocks_changed(nh_part *p, chip *c) {
     set_clock(p, c, cpu_period(c));
     uart_clock(p, c, 0);
     uart_clock(p, c, 1);
+    ledc_clock(p, c);
     watchdogs_plan(c);
 }
 
@@ -91,6 +92,8 @@ static void digital_reset(nh_part *p, chip *c) {
     c->bus_error = c->latched = c->lines = 0;
     c->sources = 0;
     units_reset(p, c);
+    if (c->period)
+        nh_core_cache(p, &c->cache, sizeof c->cache, line_cycles(c)); /* SPI0 is slow again */
     pads_init(c);
     c->gpio_was = pads_seen(c);
     pads_changed(p, c);
@@ -104,7 +107,9 @@ static void rtc_reset(chip *c) {
 }
 
 static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
+    nh_core_reset(p);
     c->reset_wanted = 0;
+    flash_reset(p, c);
     if (cause == RESET_MWDT0_CPU || cause == RESET_MWDT1_CPU || cause == RESET_RWDT_CPU || cause == RESET_SOFTWARE_CPU)
         refuse(p, "a reset of the core alone");
     for (uint32_t i = 1; i < 32; i++)
@@ -122,6 +127,7 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     c->rtc[RTC_WDTWPROTECT] = 0;
     digital_reset(p, c);
     watchdog_feed(c, &c->rwdt);
+    memset(&c->cache, 0, sizeof c->cache);
     c->boot = ROM_BEGINS;
     if (!c->enabled)
         for (int i = 0; i < WAITS; i++)
@@ -147,6 +153,7 @@ static const char *cause_name(uint32_t cause) {
         [RESET_RWDT] = "RTCWDT_RTC_RST",
         [RESET_MWDT1_CPU] = "TG1WDT_CPU_RST",
         [RESET_SWD] = "SUPER_WDT_RST",
+        [RESET_USB_UART] = "USB_UART_CHIP_RESET",
     };
     return names[cause];
 }
@@ -199,6 +206,8 @@ static void enter_flash(nh_part *p, chip *c) {
 }
 
 static void start_due(nh_part *p, chip *c) {
+    if (c->port.held)
+        return; /* when the computer lets go there is another reset */
     if (c->boot == ROM_BEGINS) {
         /* TRM 7.1: only a chip reset reads the strapping pins. DS table 3-2 wants them to hold
          * their level for 3 ms after EN has risen, so they are read at the end of that. */

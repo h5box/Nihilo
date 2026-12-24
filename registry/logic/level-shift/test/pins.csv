@@ -1,0 +1,7 @@
+# SN74LV1T34DBVR, TI. Top view: 1,2,3 down the left side, 4 lower right, 5 upper right. Figure writes N.C., table NC.
+pad,name,kind
+1,NC,no-connect
+2,A,input
+3,GND,ground
+4,Y,output
+5,VCC,power-in

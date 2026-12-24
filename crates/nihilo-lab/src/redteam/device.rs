@@ -235,9 +235,10 @@ fn harness(d: &Design) -> impl Iterator<Item = (PartId, &Part)> {
     d.parts.iter().enumerate().filter(|(id, _)| d.def(*id).is_virtual())
 }
 
-/// The harness, and cells that belong to the device.
+/// The harness, and the cells of the device, on its board or at the end of a cable: they can be put in
+/// the wrong way round like any other source.
 fn sources(d: &Design) -> impl Iterator<Item = (PartId, &Part)> {
-    d.parts.iter().enumerate().filter(|(id, _)| matches!(d.def(*id).class, PartClass::Harness | PartClass::Battery))
+    d.parts.iter().enumerate().filter(|(id, _)| !d.def(*id).on_board() || d.def(*id).class == PartClass::Battery)
 }
 
 fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
@@ -499,5 +500,34 @@ mod tests {
         assert!(spreads(&d).iter().all(|s| s.param != "volts"), "{:?}", spreads(&d));
         let feet: Vec<&str> = feet(&d).into_iter().map(|net| d.nets[net].name.as_str()).collect();
         assert_eq!(feet, ["MINUS"]);
+    }
+
+    /// The output of a regulator differs from piece to piece. An electronic fuse has none of its own.
+    #[test]
+    fn only_a_regulator_has_a_spread() {
+        let mut p = nihilo_lang::Project::detached();
+        let part = |name: &str, volts: &str, made: &str| {
+            format!(
+                "part {name} {{\n class other\n brief \"x\"\n pin 1 IN power-in operating 2V..6V\n pin 2 GND ground\n \
+                 pin 3 OUT power-out operating {made}\n model {{ ldo pass IN OUT GND IN volts {volts} dropout_ohms 0.1ohm limit 1A iq 1uA }}\n \
+                 footprint \"x\" {{ pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }}\n}}\n"
+            )
+        };
+        let two = format!("package \"1.0.0\"\nbrief \"x\"\n{}{}", part("Made", "3.3V", "3.2V..3.4V"), part("Passed", "9V", "0V..6V"));
+        let files = [("package.nhl".to_string(), two.into_bytes().into())].into();
+        p.registry.insert(nihilo_lang::Package { path: "lab/two".into(), files });
+        let device = "use lab/two\ndevice X {\n net VIN 5V\n net V3 3.3V\n net SAFE 5V\n net GND ground\n \
+             made: Made\n made.IN -- VIN\n made.OUT -- V3\n made.GND -- GND\n \
+             passed: Passed\n passed.IN -- VIN\n passed.OUT -- SAFE\n passed.GND -- GND\n}\n";
+        p.overlay.insert(p.manifest.device.hardware.clone(), device.into());
+        let c = nihilo_lang::compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let seen: Vec<(String, Range)> =
+            spreads(&d).into_iter().filter(|s| s.param == "volts").map(|s| (d.parts[s.part].path.clone(), s.value)).collect();
+        // As far as input and load do not make up for a part of it.
+        assert!(
+            matches!(&seen[..], [(made, r)] if made == "made" && (3.2..3.25).contains(&r.min) && (3.35..=3.4).contains(&r.max)),
+            "{seen:?}"
+        );
     }
 }

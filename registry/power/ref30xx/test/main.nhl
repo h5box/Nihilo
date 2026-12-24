@@ -40,10 +40,24 @@ device TRef30xxTest {
 scenario loaded for 30ms {
     set bench_a.volts 5V
     set bench_b.volts 5V
-    at 15ms set load_a.amps 0.005A
-    at 15ms set load_b.amps 0.005A
+    at 15ms set load_a.amps 25mA
+    at 15ms set load_b.amps 25mA
     expect volts OUT_A 2.994V..3.006V from 14ms
     expect volts OUT_B 3.294V..3.306V from 14ms
+}
+
+// 0.25 V more at the input than the output should have: enough for 10 mA, too little for 25 mA (graph on page 1).
+scenario dropout for 60ms {
+    set bench_a.volts 3.25V
+    set bench_b.volts 3.55V
+    at 15ms set load_a.amps 10mA
+    at 15ms set load_b.amps 10mA
+    expect volts OUT_A 2.994V..3.006V from 20ms to 29ms
+    expect volts OUT_B 3.294V..3.306V from 20ms to 29ms
+    at 30ms set load_a.amps 25mA
+    at 30ms set load_b.amps 25mA
+    expect volts OUT_A 2.94V..2.99V from 40ms
+    expect volts OUT_B 3.24V..3.29V from 40ms
 }
 
 // Into 0.1 ohm: the current limit, and back to work after it.

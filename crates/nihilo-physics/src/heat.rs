@@ -422,7 +422,8 @@ impl<'a> Model<'a> {
             let ends = self.copper.iter().enumerate().filter_map(|(layer, s)| Some((layer, self.copper_node(layer, s.piece_at(middle)?))));
             let area = |s: &Shape| nihilo_geom::area(&[s.polygon(TOLERANCE_MM / 10.0).into()]);
             let (hollow, whole) = (area(&hole.shape), area(&hole.shape.grown(PLATING_MM)));
-            let filling = if matches!(hole.origin, copper::Origin::Pad(..)) { SOLDER * hollow } else { 0.0 };
+            let soldered = matches!(hole.origin, copper::Origin::Pad(part, i) if self.d.footprint(part).pads[i].kind == PadKind::Tht);
+            let filling = if soldered { SOLDER * hollow } else { 0.0 };
             for two in ends.collect::<Vec<_>>().windows(2) {
                 let [(upper, from), (lower, to)] = [two[0], two[1]];
                 let long = (self.foils[lower].depth_mm - self.foils[upper].depth_mm) * 1e-3;
@@ -473,8 +474,8 @@ impl<'a> Model<'a> {
                 self.d.footprint(at.part).pads.iter().filter(|p| p.kind == PadKind::Tht).filter_map(|p| p.drill).map(|(w, h)| w * h).sum();
             let (w, h, tall) = body.size_mm;
             let gap = body.offset_mm.2;
-            let raised = gap >= RAISED_MM && leads > 0.0;
-            let total = if raised {
+            let raised = gap >= RAISED_MM && !lands.is_empty();
+            let total = if raised && leads > 0.0 {
                 // Leads take up about half of their holes.
                 BRASS * 0.5 * leads * 1e-3 / gap
             } else {
@@ -547,9 +548,9 @@ impl<'a> Model<'a> {
     /// thin wires and take no part, unless all pads are of about the same size.
     fn lands(&self, at: &Placement, stated: bool) -> Vec<(usize, f64)> {
         let mut lands: Vec<(usize, f64)> = Vec::new();
-        let pads = &self.d.footprint(at.part).pads;
+        let pads: Vec<&Pad> = self.d.footprint(at.part).pads.iter().filter(|p| p.kind.is_land()).collect();
         let largest = pads.iter().map(|p| p.w * p.h).fold(0.0, f64::max);
-        for pad in pads.iter().filter(|p| !stated || p.w * p.h >= largest / 2.0) {
+        for pad in pads.into_iter().filter(|p| !stated || p.w * p.h >= largest / 2.0) {
             let ring = place::pad(at, pad).polygon(TOLERANCE_MM);
             for side in at.pad_faces(pad) {
                 for (_, (area, middle)) in self.lattice.overlaps(&ring) {

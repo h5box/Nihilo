@@ -1,0 +1,31 @@
+# UMW, PESD2CAN, February 2025
+# ON Semiconductor, NUP2105L, Rev 5, January 2012
+# Zhuhai Hongjiacheng, SM712, Rev 2.3
+part,what,pin,low,high,page
+PESD2CAN,amps,,,,-
+PESD2CAN,peak-amps,,,5A,2
+PESD2CAN,volts,,,,-
+PESD2CAN,watts,,,,-
+PESD2CAN,theta-ja,,,,-
+PESD2CAN,junction,,-55C,125C,2
+PESD2CAN,ambient,,,,-
+PESD2CAN,esd-contact,,,30kV,2
+PESD2CAN,esd-hbm,,,,-
+NUP2105LT1G,amps,,,,-
+NUP2105LT1G,peak-amps,,,8.0A,2
+NUP2105LT1G,volts,,,,-
+NUP2105LT1G,watts,,,,-
+NUP2105LT1G,theta-ja,,,,-
+NUP2105LT1G,junction,,-55C,150C,2
+NUP2105LT1G,ambient,,,,-
+NUP2105LT1G,esd-contact,,,30kV,2
+NUP2105LT1G,esd-hbm,,,16kV,2
+SM712,amps,,,,-
+SM712,peak-amps,,,12A,1
+SM712,volts,,,,-
+SM712,watts,,,,-
+SM712,theta-ja,,,,-
+SM712,junction,,-55C,125C,1
+SM712,ambient,,,,-
+SM712,esd-contact,,,15kV,1
+SM712,esd-hbm,,,,-
