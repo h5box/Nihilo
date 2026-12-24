@@ -129,6 +129,10 @@ TEXT = {
     ),
     "good": ("good: {value}", "正常：{value}"),
     "bad": ("{value}; good is {range}", "{value}；正常范围 {range}"),
+    "written": (
+        "Left out: this is measured on an empty chip, and this board got its firmware in an earlier test.",
+        "跳过：这一步只对空芯片有效，这块板子在之前的测试中已写入固件。",
+    ),
     "measure_again": (
         "{value} is not within {range}. See that the board sits right and the leads touch, and measure once more (Enter if it still shows the same): ",
         "{value} 不在 {range} 之内。请确认板子放正、表笔接触良好，再测一次（读数没变就直接回车）：",
@@ -317,6 +321,7 @@ class Plan:
             self.contacts = {p["net"]: p["name"] for p in self.data["probes"]}
             self.ground = self.data["ground"]
             self.actions = [s["action"] for s in self.steps]
+            self.flash_step = next((i for i, a in enumerate(self.actions) if a["do"] == "flash"), None)
         except (ValueError, KeyError, TypeError) as e:
             raise Problem(say("plan_bad", why=e))
         self.image = self.find_image()
@@ -1015,10 +1020,12 @@ def clean(line):
 class Test:
     """Takes one board through the plan."""
 
-    def __init__(self, plan, bench, serial):
+    def __init__(self, plan, bench, serial, written=False):
         self.plan = plan
         self.bench = bench
         self.serial = serial
+        # Whether an earlier test has written the firmware.
+        self.written = written
         self.readings = {}
         self.powered = False
         self.read_to = 0
@@ -1035,7 +1042,11 @@ class Test:
 
     def step(self, i, a):
         kind = a["do"]
-        if kind in METERS:
+        if self.written and self.powered and kind in METERS and i < self.plan.flash_step:
+            # The limits are for an empty chip. This board has kept them, or it would
+            # have no firmware.
+            print("    " + say("written"))
+        elif kind in METERS:
             self.measure(i, a)
         elif kind == "power":
             self.powered = True
@@ -1051,6 +1062,7 @@ class Test:
             self.read_to = 0
             fine, why = self.bench.flash(a, i)
             self.note(i, "yes" if fine else "no")
+            self.written = self.written or fine
             if not fine:
                 raise Verdict(say("flash_bad") + (" (%s)" % why if why else ""))
             print("    " + say("flash_good"))
@@ -1232,6 +1244,13 @@ class Station:
         found = [r for r in self.rows(self.results)[1:] if r[0] == serial and len(r) > 2 and r[2] in ("PASS", "FAIL")]
         return found[-1] if found else None
 
+    def written(self, serial):
+        """Whether a board with this number has got its firmware in an earlier test."""
+        if self.practice or self.plan.flash_step is None:
+            return False
+        at = self.header.index("seconds") + 1 + self.plan.flash_step
+        return any(r[0] == serial and r[at:at + 1] == ["yes"] for r in self.rows(self.results)[1:])
+
     def next_serial(self):
         rows = self.rows(self.results)[1:]
         if not rows:
@@ -1378,9 +1397,10 @@ def ask_serial(station):
 
 def test_board(plan, bench, station, serial):
     """True if the board is good, None if nobody knows."""
+    written = station.written(serial)
     while True:
         station.begin(serial)
-        test = Test(plan, bench, serial)
+        test = Test(plan, bench, serial, written)
         start = time.monotonic()
         try:
             bench.new_board(serial)
@@ -1402,6 +1422,7 @@ def test_board(plan, bench, station, serial):
                 station.write(test, "STOPPED", None, time.monotonic() - start)
                 station.end()
                 return None
+            written = test.written
             continue
         except BaseException:
             # Whatever ends the program, no board stays on the supply.

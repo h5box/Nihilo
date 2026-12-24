@@ -101,6 +101,60 @@ class Parts(unittest.TestCase):
         self.assertIsNone(why)
         self.assertTrue(line.isprintable(), repr(line))
 
+    # ------------------------------------------------------------ once more
+
+    def retest(self, serials, gone=0):
+        """Tests these boards with a plan that measures an empty chip. The cable comes off
+        so many times once the firmware is there."""
+        amps = {"do": "measure_supply_amps", "min": 0.0002, "max": 0.0012}
+        self.plan.actions = [{"do": "power", "net": 0, "volts": 5.0, "limit_amps": 0.05}, amps, {"do": "flash"}, {"do": "send", "text": "up"}]
+        self.plan.steps = [{"name": a["do"], "action": a} for a in self.plan.actions]
+        self.plan.flash_step = 2
+
+        class Jig(script.Bench):
+            has_firmware = set()
+            gone = 0
+
+            def new_board(self, serial):
+                self.board = serial
+
+            def power(self, a, step):
+                return True
+
+            def power_off(self):
+                return True
+
+            def read(self, a, step):
+                return (0.0026 if self.board in self.has_firmware else 0.0008), True
+
+            def flash(self, a, step):
+                self.has_firmware.add(self.board)
+                return True, ""
+
+            def heard(self):
+                return ""
+
+            def send(self, text):
+                if self.gone:
+                    self.gone -= 1
+                    raise script.CableGone("gone")
+
+        station = self.station()
+        jig = Jig(self.plan, station)
+        jig.gone = gone
+        with mock.patch.object(script.time, "sleep"):
+            return [script.test_board(self.plan, jig, station, serial) for serial in serials]
+
+    def test_a_good_board_once_more(self):
+        """A chip that works takes more than an empty one."""
+        with self.typing():
+            self.assertEqual(self.retest(["1", "2", "1", "1"]), [True] * 4)
+        self.assertEqual(self.screen.getvalue().count("Left out"), 2)
+
+    def test_the_cable_comes_off_after_the_firmware(self):
+        with self.typing("", ""):
+            self.assertEqual(self.retest(["1"], gone=2), [True])
+
     # ------------------------------------------------------------ ports
 
     def test_the_only_port_does_not_open(self):

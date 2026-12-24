@@ -567,6 +567,9 @@ there. For these runs
 - all pins of harness parts are unconnected; numbers of parts stay as they are. When the
   plan has a serial port, a `world/terminal` is added there, `connected` from `Power` on: a
   jig that connects its serial adapter earlier feeds the board through the pull-up in it.
+  Until then `test.py` holds the line on which the board listens low, and so does the
+  simulated jig, with 50 ohm. No meter looks at either serial line of a board at rest: it
+  would read the adapter.
 - `Power` is a `Source` behind 0.1 ohm, or behind as much more as keeps the current at
   `limit_amps` while the voltage rises. It has to arrive within 0.1 s and stays on.
   `SupplyUse` counts it; volts and amperes are averages over 0.5 s. No step may take more
@@ -577,7 +580,9 @@ there. For these runs
   voltage draws an unknown current; limits allow for anything between none and what its model
   says or 10 kohm.
 - `Session::hold_core` keeps the chip blank until `Flash`, which asks whether the chip has
-  its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm.
+  its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm. What is
+  measured under power before that has limits for an empty chip, so `test.py` leaves it out on
+  a board that got its firmware in an earlier test, as its list of results tells.
 - What the board says before a `Send` or an act is no answer to it.
 - `Operator` does what `acts` says and checks what `sees` says, or the same a little earlier:
   people answer as soon as it is so. Every question has one check. It asks for what is not as
