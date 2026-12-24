@@ -177,6 +177,22 @@ fn button() {
 }
 
 #[test]
+fn amplifiers() {
+    let tone = |_: &Rig, _| vec![("tone.h".into(), include_str!("models/tone.h").into())];
+    check_with("loud", "pam8302a.c", include_str!("models/pam8302a.c"), tone);
+    check_with("old", "lm386.c", include_str!("models/lm386.c"), tone);
+    fuzz("loud", 1, 3, 200);
+    fuzz("old", 1, 3, 200);
+}
+
+#[test]
+fn speaker() {
+    let tone = |_: &Rig, _| vec![("tone.h".into(), include_str!("models/tone.h").into())];
+    check_with("ear", "speaker.c", include_str!("models/speaker.c"), tone);
+    fuzz("ear", 1, 3, 200);
+}
+
+#[test]
 fn relays() {
     check("strong", "relay.c", include_str!("models/relay.c"));
     check("small", "relay.c", &["#define CHANGES_OVER\n", include_str!("models/relay.c")].concat());
@@ -272,6 +288,42 @@ fn bme280() {
 fn bme280_driver() {
     let driver = ["bme280_drv.c", "bme280_drv.h"];
     check_with("weather", "bme280_drv.c", include_str!("models/bme280_drv.c"), |rig, part| rig.driver(part, &driver));
+}
+
+#[test]
+fn bme688() {
+    check("scent", "bme688.c", include_str!("models/bme688.c"));
+    fuzz("scent", 1, 10, 1000);
+}
+
+#[test]
+fn bme688_driver() {
+    let driver = ["bme688_drv.c", "bme688_drv.h"];
+    check_with("scent", "bme688_drv.c", include_str!("models/bme688_drv.c"), |rig, part| rig.driver(part, &driver));
+}
+
+#[test]
+fn tsop38238() {
+    let driver = ["ir_nec.c", "ir_nec.h"];
+    let files = |rig: &Rig, part| {
+        let mut files = rig.driver(part, &driver);
+        files.retain(|(name, _)| !name.starts_with("bus."));
+        files
+    };
+    check_with("remote", "tsop38238.c", include_str!("models/tsop38238.c"), files);
+    fuzz("remote", 1, 10, 1000);
+}
+
+#[test]
+fn bmp388() {
+    check("summit", "bmp388.c", include_str!("models/bmp388.c"));
+    fuzz("summit", 1, 10, 1000);
+}
+
+#[test]
+fn bmp388_driver() {
+    let driver = ["bmp388_drv.c", "bmp388_drv.h"];
+    check_with("summit", "bmp388_drv.c", include_str!("models/bmp388_drv.c"), |rig, part| rig.driver(part, &driver));
 }
 
 #[test]
@@ -509,6 +561,22 @@ const FUZZED: &[Fuzzed] = &[
         times: &[0.5e-3, 2e-3, 8e-3, 98e-3],
         volts: &[3.3],
         words: &[0x88, 0xd0, 0xe0, 0xb6, 0xf2, 0xf3, 0xf4, 0xf5, 0xf7, 0x27, 0x25, 5],
+    },
+    Fuzzed { part: "ear", times: &[40e-6, 0.5e-3], volts: &[0.0, 3.3], words: &[] },
+    Fuzzed { part: "old", times: &[20e-6, 0.5e-3], volts: &[0.0, 0.4, 3.3, 5.0], words: &[] },
+    Fuzzed { part: "loud", times: &[16e-6, 0.5e-3, 10e-3], volts: &[0.0, 1.2, 3.3, 5.0], words: &[] },
+    Fuzzed {
+        part: "scent",
+        times: &[2e-3, 9e-3, 25e-3, 115e-3],
+        volts: &[3.3],
+        words: &[0x1d, 0x2c, 0x5a, 0x64, 0x59, 0x70, 0x71, 0x20, 0x72, 0x74, 0x25, 0x75, 0xe0, 0xb6],
+    },
+    Fuzzed { part: "remote", times: &[5e-4, 9e-3, 108e-3], volts: &[3.3, 5.0], words: &[] },
+    Fuzzed {
+        part: "summit",
+        times: &[2e-3, 2.5e-3, 5e-3, 19e-3, 80e-3],
+        volts: &[3.3],
+        words: &[0x03, 0x04, 0x11, 0x19, 0x46, 0x1b, 0x13, 0x33, 0x1c, 0x1d, 0x1f, 0x31, 0x7e, 0xb6],
     },
     Fuzzed {
         part: "baro",
