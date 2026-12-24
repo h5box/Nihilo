@@ -44,12 +44,16 @@ void set_bits(uint32_t addr, uint32_t bits);
 void clear_bits(uint32_t addr, uint32_t bits);
 void play(nh_cpu_event event, uint32_t arg);
 void wfi(void);
+/* CPSID i and CPSIE i */
+void rig_primask(uint32_t value);
+/* The RAM of the chip; from now on the state of the model does not move any more. */
+uint8_t *rig_ram(void);
 
 /* Interrupts, by their number in the vector table of the chip */
 void enable(int irq);
 void priority(int irq, int priority);
-/* The interrupt whose handler the core has entered, -1 for none; other exceptions from -15 on */
-enum { NO_HANDLER = -1 };
+/* The interrupt whose handler the core has entered; other exceptions count from -15 to -1, SysTick. */
+enum { NO_HANDLER = -16 };
 int entered(void);
 /* The handler returns. */
 void leave(void);

@@ -1,8 +1,155 @@
-/* hal_system.c - clocks, time, sleep, pins, and why the chip has started, for the STM32G4. */
+/* hal_system.c - clocks, time, sleep, pins, and why the chip has started, for the STM32G4. RM is RM0440
+ * Rev 8, DS the datasheet of the STM32G431, DS12589 Rev 6. */
 #include "board.h"
+#include "hal_timer.h"
 #include "stm32.h"
 
-/* ------------------------------------------------------------------- clock */
+/* ------------------------------------------------------------------- time */
+
+/* SysTick counts down through the cycles of a millisecond, also while the core sleeps. */
+#define TICK_ON 7u /* with its interrupt, from the clock of the core */
+#define EXCEPTION_SYSTICK 15
+
+static uint32_t milliseconds, reached; /* the latter in cycles of the millisecond that ran last */
+
+/* Milliseconds, and the cycles of the one that runs. A millisecond is over when the counter is
+ * behind where it was: it does not matter who looks first, SysTick_Handler() or somebody who
+ * interrupts it. Somebody has to look in every millisecond. */
+static uint32_t now(uint32_t *cycles) {
+    uint32_t old = io_irq_off();
+    *cycles = PER_MS - 1 - io_get(SYST_CVR);
+    if (*cycles < reached)
+        milliseconds++;
+    reached = *cycles;
+    uint32_t ms = milliseconds;
+    io_irq_restore(old);
+    return ms;
+}
+
+void SysTick_Handler(void);
+void SysTick_Handler(void) {
+    hal_millis();
+}
+
+uint32_t hal_millis(void) {
+    uint32_t cycles;
+    return now(&cycles);
+}
+
+uint32_t hal_micros(void) {
+    uint32_t cycles, ms = now(&cycles);
+    return ms * 1000 + cycles / PER_US;
+}
+
+uint32_t ticks(void) {
+    uint32_t cycles, ms = now(&cycles);
+    return ms * PER_MS + cycles;
+}
+
+uint32_t hal_cycles(void) {
+    return io_get(DWT_CYCCNT);
+}
+
+uint32_t hal_cycles_hertz(void) {
+    return HERTZ;
+}
+
+void hal_delay_us(uint32_t us) {
+    const uint32_t most = 1u << 23; /* us that the counter can tell apart */
+    for (uint32_t start = hal_cycles(), part; us; us -= part, start += part * PER_US) {
+        part = us < most ? us : most;
+        while (hal_cycles() - start < part * PER_US) {
+        }
+    }
+}
+
+bool turns(uint32_t address, uint32_t mask, uint32_t value, uint32_t us) {
+    for (uint32_t start = hal_cycles(); (io_get(address) & mask) != value;)
+        if (hal_cycles() - start > us * PER_US)
+            return (io_get(address) & mask) == value; /* an interrupt may have taken the time */
+    return true;
+}
+
+void hal_idle(void) {
+    io_sleep();
+}
+
+void hal_sleep_ms(uint32_t ms) {
+    if (!ms)
+        return;
+    for (uint32_t start = hal_millis(); hal_millis() - start <= ms;)
+        hal_idle();
+}
+
+/* ------------------------------------------------------------------- pins */
+
+/* Two bits of a register belong to each pin. Interrupts change other pins of the port. */
+static void two_bits(uint32_t address, hal_pin pin, uint32_t value) {
+    uint32_t shift = 2 * (pin & 15u);
+    io_change(address, 3u << shift, value << shift);
+}
+
+enum { MODE_INPUT, MODE_OUTPUT, MODE_FUNCTION, MODE_ANALOG };
+
+static void pin_set(hal_pin pin, uint32_t mode, bool open_drain, uint32_t pull, uint32_t slew) {
+    two_bits(GPIO_OSPEEDR(pin), pin, slew);
+    two_bits(GPIO_PUPDR(pin), pin, pull);
+    io_change(GPIO_OTYPER(pin), MASK_OF(pin), open_drain ? MASK_OF(pin) : 0);
+    two_bits(GPIO_MODER(pin), pin, mode);
+}
+
+void hal_pin_mode(hal_pin pin, hal_mode mode) {
+    uint32_t pull = mode == HAL_IN_PULLUP ? PULL_UP : mode == HAL_IN_PULLDOWN ? PULL_DOWN : NO_PULL;
+    uint32_t as = mode == HAL_ANALOG                              ? MODE_ANALOG
+                  : mode == HAL_OUT || mode == HAL_OUT_OPEN_DRAIN ? MODE_OUTPUT
+                                                                  : MODE_INPUT;
+    uint32_t old = io_irq_off();
+    pin_set(pin, as, mode == HAL_OUT_OPEN_DRAIN, pull, 0);
+    io_irq_restore(old);
+}
+
+void hal_pin_write(hal_pin pin, bool high) {
+    io_put(GPIO_BSRR(pin), high ? MASK_OF(pin) : MASK_OF(pin) << 16);
+}
+
+bool hal_pin_read(hal_pin pin) {
+    return io_get(GPIO_IDR(pin)) & MASK_OF(pin);
+}
+
+void pin_signal(hal_signal to, int output, int pull) {
+    if (to.pin == HAL_NO_PIN)
+        return;
+    uint32_t shift = 4 * (to.pin & 7u), old = io_irq_off();
+    io_change(GPIO_AFR(to.pin), 15u << shift, (uint32_t)to.function << shift);
+    /* Speed 2 follows 50 MHz at 50 pF and 100 MHz at 10 pF (DS table 55). */
+    pin_set(to.pin, MODE_FUNCTION, output == OPEN_DRAIN, (uint32_t)pull, 2);
+    io_irq_restore(old);
+}
+
+/* ------------------------------------------------------------------ start */
+
+static hal_reset_cause reset_cause;
+
+/* RM 7.4.30. Every reset pulls NRST, so its flag alone means that somebody else did. */
+static hal_reset_cause find_cause(void) {
+    uint32_t flags = io_get(RCC_CSR);
+    io_put(RCC_CSR, BIT(23)); /* the next one shall not find them */
+    if (flags & BIT(27))
+        return HAL_RESET_POWER;
+    if (flags & (BIT(29) | BIT(30)))
+        return HAL_RESET_WATCHDOG;
+    if (flags & BIT(28))
+        return HAL_RESET_SOFTWARE;
+    return HAL_RESET_PIN;
+}
+
+hal_reset_cause hal_reset_reason(void) {
+    return reset_cause;
+}
+
+#define HPRE_2 (8u << 4)
+#define SW_PLL 3u
+#define SWS 0xcu
 
 /* The PLL makes 340 MHz, and half of it is SYSCLK. Its input behind the divider is 4 or 5 MHz, for the
  * rate has to be a whole multiple. */
@@ -17,162 +164,43 @@
 _Static_assert(PLL_IN % PLL_STEP == 0 && PLL_IN / PLL_STEP <= 16 && PLL_IN >= 4000000 && PLL_IN <= 48000000,
                "the crystal has to be a multiple of 4 or 5 MHz up to 48 MHz");
 
-static void clock_start(void) {
-    /* RM 6.1.5: above 150 MHz the regulator needs its boost mode; for a microsecond after the switch the
-     * core has to run at half the frequency. */
-    RCC_APB1ENR1 |= BIT(28); /* PWR */
-    (void)RCC_APB1ENR1;
-    PWR_CR3 |= BIT(14); /* UCPD1_DBDIS: PB4 and PB6 would pull down for a USB-C source (RM 6.4.3) */
-    PWR_CR5 = 0;
-    while (PWR_SR2 & BIT(10)) {
-    }
-    FLASH_ACR = BIT(8) | BIT(9) | BIT(10) | 4; /* prefetch, both caches; RM table 9 */
-    while ((FLASH_ACR & 15) != 4) {
-    }
+/* RM 6.1.5: above 150 MHz the regulator needs its boost mode, the flash four wait states (table 9), and
+ * the core a microsecond at half the frequency after the switch. */
+static void start_clock(void) {
+    io_put(PWR_CR5, 0); /* R1MODE */
+    io_put(FLASH_ACR, 0x700 | 4);
+    if (!turns(PWR_SR2, BIT(10), 0, 1000) || !turns(FLASH_ACR, 15, 4, 1000))
+        io_give_up();
 #ifdef BOARD_CHIP_HSE_HERTZ
-    RCC_CR |= HSEON; /* a crystal that does not start leaves nothing to go on with: the watchdog of the board */
-    while (!(RCC_CR & HSERDY)) {
-    }
+    io_set(RCC_CR, BIT(16)); /* a crystal takes some ms */
+    if (!turns(RCC_CR, BIT(17), BIT(17), 100000))
+        io_give_up(); /* CAN would not work, and nobody would know why */
 #endif
-    RCC_PLLCFGR = PLL_SOURCE | (PLL_IN / PLL_STEP - 1) << 4 | (2 * HERTZ / PLL_STEP) << 8 | PLLREN;
-    RCC_CR |= PLLON;
-    while (!(RCC_CR & PLLRDY)) {
-    }
-    RCC_CFGR = HPRE_2 | SW_PLL;
-    while ((RCC_CFGR & SWS) != SW_PLL << 2) {
-    }
-    wait_cycles(cycles(), PER_US);
-    RCC_CFGR = SW_PLL;
-}
-
-/* ------------------------------------------------------------------- start */
-
-static hal_reset_cause reset_cause;
-
-hal_reset_cause hal_reset_reason(void) {
-    return reset_cause;
-}
-
-/* RM 7.4.28. The flags add up until they are cleared here. The chip pulls its reset pin low at every
- * reset (RM 7.1.2), so that flag comes with all others. */
-static hal_reset_cause find_cause(void) {
-    uint32_t flags = RCC_CSR;
-    RCC_CSR = flags | BIT(23); /* RMVF */
-    if (flags & BIT(27))
-        return HAL_RESET_POWER;
-    if (flags & (BIT(29) | BIT(30)))
-        return HAL_RESET_WATCHDOG;
-    return flags & BIT(28) ? HAL_RESET_SOFTWARE : HAL_RESET_PIN;
+    io_put(RCC_PLLCFGR, PLL_SOURCE | (PLL_IN / PLL_STEP - 1) << 4 | (2 * HERTZ / PLL_STEP) << 8 | BIT(24));
+    io_set(RCC_CR, BIT(24));
+    if (!turns(RCC_CR, BIT(25), BIT(25), 1000))
+        io_give_up();
+    io_put(RCC_CFGR, HPRE_2 | SW_PLL);
+    if (!turns(RCC_CFGR, SWS, SW_PLL << 2, 1000))
+        io_give_up();
+    hal_delay_us(1); /* two, as the core still runs at half its speed */
+    io_put(RCC_CFGR, SW_PLL);
 }
 
 void hal_init(void) {
+    io_set(DEMCR, BIT(24)); /* the counter of hal_cycles() */
+    io_put(DWT_CYCCNT, 0);
+    io_put(DWT_CTRL, 1);
+    io_set(RCC_AHB2ENR, 0x7f); /* all ports */
+    io_set(RCC_APB2ENR, BIT(0));
+    io_set(RCC_APB1ENR1, BIT(28));
+    io_get(RCC_APB1ENR1);
     reset_cause = find_cause();
-    DEMCR |= TRCENA;
-    DWT_CYCCNT = 0;
-    DWT_CTRL |= 1;
-    clock_start();
-    RCC_AHB2ENR |= 0x7f;   /* all ports */
-    RCC_APB2ENR |= BIT(0); /* SYSCFG */
-    STK_LOAD = PER_MS - 1;
-    STK_VAL = 0;
-    SCB_SHPR(15) = FIRST_TIME << 4;
-    STK_CTRL = 7;
-}
-
-/* -------------------------------------------------------------------- time */
-
-static volatile uint32_t millis;
-
-void SysTick_Handler(void);
-void SysTick_Handler(void) {
-    millis++;
-}
-
-uint32_t hal_millis(void) {
-    return millis;
-}
-
-/* Milliseconds, and cycles in the present one. The counter may have turned round while its interrupt
- * still waits, because this one has no lower priority or has switched them off. */
-static uint32_t now(uint32_t *in_ms) {
-    uint32_t mask = irqs_off();
-    uint32_t left = STK_VAL, ms = millis;
-    if (SCB_ICSR & PENDSTSET) {
-        left = STK_VAL;
-        ms++;
-    }
-    irqs_back(mask);
-    *in_ms = PER_MS - 1 - left;
-    return ms;
-}
-
-uint32_t hal_micros(void) {
-    uint32_t in_ms, ms = now(&in_ms);
-    return ms * 1000 + in_ms / PER_US;
-}
-
-void hal_delay_us(uint32_t us) {
-    uint32_t since = cycles();
-    for (; us > 1000; us -= 1000, since += PER_MS)
-        wait_cycles(since, PER_MS);
-    wait_cycles(since, us * PER_US);
-}
-
-void hal_idle(void) {
-    __asm__ volatile("wfi" : : : "memory");
-}
-
-void hal_sleep_ms(uint32_t ms) {
-    for (uint32_t start = millis; millis - start <= ms;)
-        hal_idle();
-}
-
-/* -------------------------------------------------------------------- pins */
-
-static void field(volatile uint32_t *reg, uint32_t mask, uint32_t shift, uint32_t value) {
-    uint32_t irqs = irqs_off(); /* an interrupt may set up another pin of this port */
-    *reg = (*reg & ~(mask << shift)) | value << shift;
-    irqs_back(irqs);
-}
-
-enum { MODE_IN, MODE_OUT, MODE_SIGNAL, MODE_ANALOG };
-
-static void configure(hal_pin pin, uint32_t mode, uint32_t open, uint32_t speed, uint32_t pull) {
-    gpio *port = PORT(pin);
-    uint32_t n = pin & 15;
-    field(&port->otyper, 1, n, open);
-    field(&port->ospeedr, 3, 2 * n, speed);
-    field(&port->pupdr, 3, 2 * n, pull);
-    field(&port->moder, 3, 2 * n, mode);
-}
-
-void hal_pin_mode(hal_pin pin, hal_mode mode) {
-    static const struct {
-        uint8_t mode, open, pull;
-    } as[] = {
-        [HAL_IN] = {MODE_IN, 0, NO_PULL},
-        [HAL_IN_PULLUP] = {MODE_IN, 0, PULL_UP},
-        [HAL_IN_PULLDOWN] = {MODE_IN, 0, PULL_DOWN},
-        [HAL_OUT] = {MODE_OUT, 0, NO_PULL},
-        [HAL_OUT_OPEN_DRAIN] = {MODE_OUT, 1, NO_PULL},
-        [HAL_ANALOG] = {MODE_ANALOG, 0, NO_PULL},
-    };
-    configure(pin, as[mode].mode, as[mode].open, 0, as[mode].pull);
-}
-
-void pin_signal(hal_signal to, int output, int pull) {
-    if (to.pin == HAL_NO_PIN)
-        return;
-    uint32_t n = to.pin & 15;
-    field(&PORT(to.pin)->afr[n >> 3], 15, 4 * (n & 7), to.function);
-    /* Speed 2 follows 50 MHz at 50 pF and 100 MHz at 10 pF (DS12589 table 55). */
-    configure(to.pin, MODE_SIGNAL, (uint32_t)output, 2, (uint32_t)pull);
-}
-
-void hal_pin_write(hal_pin pin, bool high) {
-    PORT(pin)->bsrr = BIT((pin & 15) + (high ? 0 : 16));
-}
-
-bool hal_pin_read(hal_pin pin) {
-    return PORT(pin)->idr >> (pin & 15) & 1;
+    io_set(PWR_CR3, BIT(14)); /* RM 6.4.3: no pull-downs of USB-C at PB4 and PB6 */
+    start_clock();
+    io_put8(SCB_SHPR(EXCEPTION_SYSTICK), FIRST_TIME << 4);
+    io_put(SYST_RVR, PER_MS - 1);
+    io_put(SYST_CVR, 0);
+    milliseconds = reached = 0;
+    io_put(SYST_CSR, TICK_ON);
 }

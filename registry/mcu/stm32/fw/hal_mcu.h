@@ -5,7 +5,9 @@
  * is up to 1 % off from 0 to 85 C and up to 2 % beyond (DS12589 table 42): hal_millis() and all
  * delays, baud rates and frequencies are as good as that, and it is too coarse for CAN.
  *
- * hal_idle(): time goes on once per millisecond, so it returns after one at the latest.
+ * hal_idle(): time goes on once per millisecond, so it returns after one at the latest. Interrupts
+ * that are off, or a callback of hal_motor.h that runs, for longer than a millisecond make the
+ * clock lose time.
  *
  * Interrupts: priorities stand in stm32.h. hal_motor.h comes first, then time and received bytes
  * and frames, then the beat of hal_timer.h.
@@ -15,6 +17,24 @@
  * 10 MBd, LPUART1 200 Bd to 10 MBd.
  *
  * SPI: 664 kHz to 42.5 MHz, each step twice the one before.
+ *
+ * PWM: changes take effect when the running period ends, without a broken pulse in between. The
+ * inactive level is low, also for complementary outputs. From 1 Hz to 85 MHz.
+ *
+ * ADC: 12 bits. The pin is connected for 1.1 us, for which it needs a source below some 10 kOhm, or
+ * a capacitor beside it. hal_adc_read() is for main(), not for callbacks.
+ *
+ * Motor (hal_motor.h): TIM1, on some chips also TIM8, u v w on its channels 1, 2 and 3. Two inputs are
+ * sampled at a time, so u and v need one that ADC1 reaches and one that ADC2 reaches, and of three
+ * currents w is sampled 0.6 us later. A current is connected for 0.29 us, an input for 1.1 us; a
+ * period must be twice as long as all of that takes. 1300 Hz and more; the dead time is 5.9 us at the
+ * most, in steps of 5.9 ns that grow with it. The trip input has no resistor inside. A callback
+ * that takes longer than a millisecond makes `missed` too small.
+ *
+ * Encoder (hal_encoder.h): two pins on channels 1 and 2 of a timer. Edges closer together than 47 ns
+ * are taken for noise. 65536 counts in a turn at the most, 4294967295 with TIM2.
+ *
+ * Beat (hal_timer.h): TIM7, which nothing else uses. 1 Hz to 340 kHz.
  */
 #ifndef HAL_MCU_H
 #define HAL_MCU_H
@@ -33,6 +53,9 @@
 
 #define HAL_HAS_SPI
 #define HAL_HAS_HALF
+#define HAL_HAS_MOTOR
+#define HAL_HAS_ENCODER
+#define HAL_HAS_TIMER
 
 /* The port, 0 for A, times 16 plus the number of the pin. PA13 and PA14 are for the debugger. */
 typedef uint8_t hal_pin;
@@ -53,7 +76,7 @@ enum {
 enum { HAL_USART1, HAL_USART2, HAL_USART3, HAL_UART4, HAL_LPUART1, HAL_SERIAL_PORTS };
 enum { HAL_SPI1, HAL_SPI2, HAL_SPI3, HAL_SPI_BUSES };
 enum { HAL_I2C1, HAL_I2C2, HAL_I2C3, HAL_I2C4 };
-enum { HAL_TIM1, HAL_TIM2, HAL_TIM3, HAL_TIM4, HAL_TIM8, HAL_TIM15, HAL_TIM16, HAL_TIM17 };
+enum { HAL_TIM1, HAL_TIM2, HAL_TIM3, HAL_TIM4, HAL_TIM8, HAL_TIM15, HAL_TIM16, HAL_TIM17, HAL_TIM7, HAL_TIMERS };
 
 /* A pin with the number of the alternate function that brings a signal to it, which differs from pin
  * to pin even for the same signal. */
@@ -91,6 +114,15 @@ typedef struct {
     uint8_t channel;
 } hal_adc;
 
+typedef struct {
+    hal_signal out[6]; /* uh ul vh vl wh wl */
+    uint8_t timer;
+} hal_motor;
+typedef struct {
+    hal_signal a, b;
+    uint8_t timer;
+} hal_encoder;
+
 #define HAL_PIN(pin) ((hal_pin)HAL_##pin)
 #define HAL_I2C(sda, scl, unit) ((hal_i2c){HAL_SIGNAL(sda, unit##_SDA), HAL_SIGNAL(scl, unit##_SCL), HAL_##unit})
 #define HAL_UART(tx, rx, unit) ((hal_uart){HAL_SIGNAL(tx, unit##_TX), HAL_SIGNAL(rx, unit##_RX), HAL_##unit})
@@ -98,10 +130,25 @@ typedef struct {
 #define HAL_HALF_OF(uart) ((hal_half){uart})
 #define HAL_SPI(sck, mosi, miso, unit)                                                                                 \
     ((hal_spi){HAL_SIGNAL(sck, unit##_SCK), HAL_SIGNAL(mosi, unit##_MOSI), HAL_SIGNAL(miso, unit##_MISO), HAL_##unit})
-#define HAL_PWM_SIGNAL_0(pin, timer, channel) HAL_SIGNAL(pin, timer##_CH##channel)
-#define HAL_PWM_SIGNAL_1(pin, timer, channel) HAL_SIGNAL(pin, timer##_CH##channel##N)
+/* The name of the timer is joined here and not one macro deeper: a program may have a macro of that name. */
+#define HAL_PICK_0(straight, complementary) straight
+#define HAL_PICK_1(straight, complementary) complementary
 #define HAL_PWM(pin, timer, channel, complementary)                                                                    \
-    ((hal_pwm){HAL_PWM_SIGNAL_##complementary(pin, timer, channel), HAL_##timer, channel, complementary})
+    ((hal_pwm){{HAL_##pin, HAL_PICK_##complementary(HAL_AF_##timer##_CH##channel##_##pin,                              \
+                                                    HAL_AF_##timer##_CH##channel##N_##pin)},                           \
+               HAL_##timer,                                                                                            \
+               channel,                                                                                                \
+               complementary})
 #define HAL_ADC(pin, channel) ((hal_adc){HAL_##pin, channel})
+#define HAL_BRIDGE(uh, ul, vh, vl, wh, wl, timer)                                                                      \
+    ((hal_motor){{{HAL_##uh, HAL_AF_##timer##_CH1_##uh},                                                               \
+                  {HAL_##ul, HAL_AF_##timer##_CH1N_##ul},                                                              \
+                  {HAL_##vh, HAL_AF_##timer##_CH2_##vh},                                                               \
+                  {HAL_##vl, HAL_AF_##timer##_CH2N_##vl},                                                              \
+                  {HAL_##wh, HAL_AF_##timer##_CH3_##wh},                                                               \
+                  {HAL_##wl, HAL_AF_##timer##_CH3N_##wl}},                                                             \
+                 HAL_##timer})
+#define HAL_ENCODER(a, b, timer)                                                                                       \
+    ((hal_encoder){{HAL_##a, HAL_AF_##timer##_CH1_##a}, {HAL_##b, HAL_AF_##timer##_CH2_##b}, HAL_##timer})
 
 #endif

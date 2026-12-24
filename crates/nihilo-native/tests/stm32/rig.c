@@ -269,6 +269,16 @@ void clear_bits(uint32_t addr, uint32_t bits) {
     set(addr, get(addr) & ~bits);
 }
 
+void rig_primask(uint32_t value) {
+    JOINED(CHIP, _csr)(&b->part, moved(b), NH_CORTEX_PRIMASK, NH_CSR_WRITE, value, true);
+    played();
+}
+
+uint8_t *rig_ram(void) {
+    b->fixed = true;
+    return JOINED(CHIP, _ram)(b->state);
+}
+
 bool wait_bits(uint32_t addr, uint32_t mask, uint32_t value, nh_time limit) {
     for (nh_time end = b->now + limit;; run_for(100 * NH_NS)) {
         if ((get(addr) & mask) == value)

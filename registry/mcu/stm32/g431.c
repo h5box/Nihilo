@@ -11,9 +11,10 @@ enum { ADCS = 2, TIMERS = 10, OPAMPS = 3, COMPARATORS = 4, DACS = 2, DMA_CHANNEL
 #define IRQ_LIST(I)                                                                                                    \
     I(WWDG, 0)                                                                                                         \
     I(PVD_PVM, 1)                                                                                                      \
-    I(RTC_TAMP, 2) I(RTC_WKUP, 3) I(FLASH, 4) I(RCC, 5) I(EXTI0, 6) I(EXTI1, 7) I(EXTI2, 8) I(EXTI3, 9) I(EXTI4, 10)   \
-        I(DMA1_CH1, 11) I(DMA1_CH2, 12) I(DMA1_CH3, 13) I(DMA1_CH4, 14) I(DMA1_CH5, 15) I(DMA1_CH6, 16) I(ADC1_2, 18)  \
-            I(USB_HP, 19) I(USB_LP, 20) I(FDCAN1_IT0, 21) I(FDCAN1_IT1, 22) I(EXTI9_5, 23) I(TIM1_BRK_TIM15, 24)       \
+    I(RTC_TAMP, 2)                                                                                                     \
+    I(RTC_WKUP, 3) I(FLASH, 4) I(RCC, 5) I(EXTI0, 6) I(EXTI1, 7) I(EXTI2, 8) I(EXTI3, 9) I(EXTI4, 10) I(DMA1_CH1, 11)  \
+        I(DMA1_CH2, 12) I(DMA1_CH3, 13) I(DMA1_CH4, 14) I(DMA1_CH5, 15) I(DMA1_CH6, 16) I(ADC1_2, 18) I(USB_HP, 19)    \
+            I(USB_LP, 20) I(FDCAN1_IT0, 21) I(FDCAN1_IT1, 22) I(EXTI9_5, 23) I(TIM1_BRK_TIM15, 24)                     \
                 I(TIM1_UP_TIM16, 25) I(TIM1_TRG_COM_TIM17, 26) I(TIM1_CC, 27) I(TIM2, 28) I(TIM3, 29) I(TIM4, 30)      \
                     I(I2C1_EV, 31) I(I2C1_ER, 32) I(I2C2_EV, 33) I(I2C2_ER, 34) I(SPI1, 35) I(SPI2, 36) I(USART1, 37)  \
                         I(USART2, 38) I(USART3, 39) I(EXTI15_10, 40) I(RTC_ALARM, 41) I(USB_WAKEUP, 42)                \
@@ -94,8 +95,9 @@ enum { IRQS = 102 };
 #define CHIP_TIMERS(W)                                                                                                 \
     W(TIM, timer_due, 0)                                                                                               \
     W(TIM8, timer_due, 1)                                                                                              \
-    W(TIM2, timer_due, 2) W(TIM3, timer_due, 3) W(TIM4, timer_due, 4) W(TIM6, timer_due, 5) W(TIM7, timer_due, 6)      \
-        W(TIM15, timer_due, 7) W(TIM16, timer_due, 8) W(TIM17, timer_due, 9)
+    W(TIM2, timer_due, 2)                                                                                              \
+    W(TIM3, timer_due, 3) W(TIM4, timer_due, 4) W(TIM6, timer_due, 5) W(TIM7, timer_due, 6) W(TIM15, timer_due, 7)     \
+        W(TIM16, timer_due, 8) W(TIM17, timer_due, 9)
 #define CHIP_ADCS(W) W(ADC1, adc_due, 0) W(ADC2, adc_due, 1)
 
 /* Pads + 1 at the channels of the converters, DS table 12 */
