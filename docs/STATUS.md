@@ -164,7 +164,9 @@ rest and in motion.
 **Processor.** WCH does not publish how long an instruction takes. The simulator counts one
 cycle, one more for an access to memory, two more for a jump, and the wait states of the
 flash. A delay made of counted instructions will differ on the real chip, so let a timer
-decide wherever time matters. Firmware that rewrites its own flash is not supported.
+decide wherever time matters. Firmware can write
+the flash behind itself, as for settings, if the model of the chip and its package provide for it; firmware
+that replaces a part of itself, as an update does, is not supported.
 A cache for instructions is computed line by line if the package of the chip names one. A line that is
 missing costs the time for all of it, although a core goes on with the first word it gets, and
 prefetching counts for nothing: both make the simulated chip slower than the real one. Constants

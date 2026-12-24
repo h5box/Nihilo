@@ -547,6 +547,10 @@ pub struct MemoryCache {
     pub ways: u32,
 }
 
+fn is_zero(n: &u32) -> bool {
+    *n == 0
+}
+
 /// A part of flash or RAM that a processor sees a second time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MemoryWindow {
@@ -567,6 +571,9 @@ pub struct McuInfo {
     /// Other addresses at which the same bytes are seen.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub windows: Vec<MemoryWindow>,
+    /// So many bytes of the flash behind the program can be changed by the program itself.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub rewritable: u32,
     /// Between the flash and the core, for instructions.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cache: Option<MemoryCache>,

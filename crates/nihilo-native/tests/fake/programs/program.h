@@ -271,11 +271,19 @@ static void run_code(nh_part *p, void *state, const instruction *code, size_t co
 /* Behind `code` and, from TEXT on in the image, `text`. */
 #define TEXT 0x1000
 #define STATIC_RAM 0x100
+#ifndef PAGES
+#define PAGES 0 /* of the flash that it may change */
+#endif
 #define PROGRAM                                                                                                        \
     static const uint8_t flash[CHIP_FLASH] = {0};                                                                      \
     static void run(nh_part *p, void *state) {                                                                         \
         run_code(p, state, code, sizeof code / sizeof *code, flash);                                                   \
     }                                                                                                                  \
-    const nh_firmware nh_image = {flash, 0, CHIP_FLASH, CHIP_RAM_BASE, CHIP_RAM, CHIP_RAM_BASE + STATIC_RAM, run, 2, 0};
+    const nh_firmware nh_image = {flash,      0,                                                                       \
+                                  CHIP_FLASH, CHIP_RAM_BASE,                                                           \
+                                  CHIP_RAM,   CHIP_RAM_BASE + STATIC_RAM,                                              \
+                                  run,        2,                                                                       \
+                                  0,          CHIP_FLASH - PAGES * NH_PAGE_BYTES,                                      \
+                                  PAGES};
 
 #endif

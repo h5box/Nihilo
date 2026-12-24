@@ -54,6 +54,10 @@ void nh_core_slept(nh_core *k) {
 
 /* ----------------------------------------------------------------- running */
 
+static nh_page *pages_of(const nh_device *d, int core) {
+    return (nh_page *)((uint8_t *)(uintptr_t)d + nh_at.pages[core]);
+}
+
 void nh_core_run(nh_device *d, int core, nh_time stop) {
     nh_cpu *c = nh_cpu_at(d, core);
     nh_core *k = nh_core_at(d, core);
@@ -63,6 +67,7 @@ void nh_core_run(nh_device *d, int core, nh_time stop) {
     c->sp_min = UINT32_MAX;
     c->retired = 0;
     nh_core_stack(d, core, c->x[f->stack]);
+    c->own = k->wrote ? (const uint8_t *)pages_of(d, core) - (const uint8_t *)c : 0;
     d->core = core;
     nh_core_stop(d, stop);
     nh_enter(part, "the firmware");
@@ -156,6 +161,53 @@ void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill) {
     }
     c->cache = (uint32_t)at;
     c->fill = fill;
+}
+
+/* From the start of the flash; the model is wrong if not all of it is there. */
+static uint32_t in_flash(const nh_part *p, uint32_t address, uint32_t bytes, const char *service) {
+    const nh_firmware *f = nh_firmware_of(p);
+    if (!f || address - f->flash_base >= f->flash_size || bytes > f->flash_size - (address - f->flash_base)) {
+        nh_die("`%s`: %s() with %u bytes at 0x%08x, which are not in its flash", nh_parts[p->index].path, service,
+               bytes, address);
+    }
+    return address - f->flash_base;
+}
+
+void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes) {
+    chip x = chip_of(p, "nh_flash_load");
+    nh_flash_get(nh_firmware_of(p), pages_of(x.d, x.core), in_flash(p, address, bytes, "nh_flash_load"), to, bytes);
+}
+
+void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes) {
+    chip x = ready_chip(p, "nh_flash_store");
+    uint32_t at = in_flash(p, address, bytes, "nh_flash_store");
+    const char *wrong = nh_flash_put(nh_firmware_of(p), pages_of(x.d, x.core), at, from, bytes);
+    if (wrong) {
+        nh_fault(p, "%u bytes of the flash at 0x%08x are written: %s", bytes, address, wrong);
+        return;
+    }
+    nh_core_at(x.d, x.core)->wrote = true;
+    x.cpu->own = (const uint8_t *)pages_of(x.d, x.core) - (const uint8_t *)x.cpu;
+}
+
+void nh_flash_waits(nh_part *p, nh_time until) {
+    chip x = ready_chip(p, "nh_flash_waits");
+    x.cpu->flash_until = until;
+    if (x.d->running && x.d->core == x.core && !x.cpu->in_ram) {
+        nh_core_awaits_flash(p);
+    }
+}
+
+void nh_core_awaits_flash(nh_part *p) {
+    chip x = ready_chip(p, "nh_core_awaits_flash");
+    nh_cpu *c = x.cpu;
+    if (c->flash_until > nh_core_now(c)) {
+        c->epoch = c->flash_until;
+        c->target = c->budget = 0;
+        c->counter = NH_NO_COUNTER;
+        stop_anew(x);
+    }
+    c->flash_until = 0;
 }
 
 void nh_core_resume(nh_part *p, nh_time delay) {

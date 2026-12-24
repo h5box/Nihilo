@@ -450,6 +450,14 @@ of our own over QEMU's list of executed instructions (`tests/aot_qemu.rs`, `test
 Compiler and library decide where a loop crosses a line, so times change with every build as they do in
 the chip.
 
+A program may write the flash behind itself, `McuInfo.rewritable` bytes of it. The image is the same for
+all devices and constants of it are part of the translated code, so what would change the image is a
+fault. The pages that differ lie in the state of the device, beside the models (`nh_flash.h`): they stay
+when the supply goes, and a snapshot has them. The model of the chip decides what erasing and
+programming do and calls `nh_flash_store()`. With `nh_flash_waits()` the core stands still from the first
+moment on in which it needs something from flash: at once if the store stands in flash, later if it
+stands in RAM and goes on there.
+
 ### Cores by Arm
 
 What a Cortex-M has beside its instructions is the same in every chip: priorities and
