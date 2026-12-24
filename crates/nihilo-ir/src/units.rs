@@ -30,6 +30,9 @@ pub enum Unit {
     CelsiusPerWatt,
     Baud,
     Decibel,
+    Newton,
+    /// Torque.
+    NewtonMetre,
 }
 
 impl Unit {
@@ -55,6 +58,8 @@ impl Unit {
             Unit::CelsiusPerWatt => "C/W",
             Unit::Baud => "baud",
             Unit::Decibel => "dB",
+            Unit::Newton => "N",
+            Unit::NewtonMetre => "Nm",
         }
     }
 
@@ -80,6 +85,8 @@ impl Unit {
             Unit::CelsiusPerWatt => "a thermal resistance",
             Unit::Baud => "a baud rate",
             Unit::Decibel => "a ratio in dB",
+            Unit::Newton => "a force",
+            Unit::NewtonMetre => "a torque",
         }
     }
 
@@ -195,6 +202,8 @@ fn parse_suffix(s: &str) -> Option<(Scale, Unit)> {
         "C/W" | "K/W" => (Scale::Pow10(0), CelsiusPerWatt),
         "baud" => (Scale::Pow10(0), Baud),
         "dB" => (Scale::Pow10(0), Decibel),
+        "N" => (Scale::Pow10(0), Newton),
+        "Nm" => (Scale::Pow10(0), NewtonMetre),
         _ => {
             let mut chars = s.chars();
             let exp = match chars.next()? {

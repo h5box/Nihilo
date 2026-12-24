@@ -132,7 +132,15 @@ fn whole(q: Quantity) -> Option<(&'static str, f64)> {
         Unit::Metre => ("micrometres", 1e6),
         Unit::Celsius => ("millicelsius", 1e3),
         Unit::Percent => ("ppm", 1e6),
-        Unit::Usd | Unit::Gram | Unit::Joule | Unit::Byte | Unit::Degree | Unit::CelsiusPerWatt | Unit::Decibel => return None,
+        Unit::Usd
+        | Unit::Gram
+        | Unit::Joule
+        | Unit::Byte
+        | Unit::Degree
+        | Unit::CelsiusPerWatt
+        | Unit::Decibel
+        | Unit::Newton
+        | Unit::NewtonMetre => return None,
     };
     // Adding zero takes the sign off a zero.
     Some((unit, (q.value * scale).round() + 0.0))
