@@ -160,6 +160,148 @@ fn the_drop_in_a_cable() {
     assert!(p.report.nodes[0].nets.iter().all(|n| n.max_volts < 25.0 && n.min_volts > -13.0));
 }
 
+/// A supply that is no better than its cables, with as little behind it as each of the three it feeds.
+const TREE: &str = "use passive, connector/header, world/bench-supply
+part Reservoir {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { capacitor c P N farads 1uF esr 20mohm }
+}
+device Feed {
+    net V12 12V
+    net GND ground
+    a: Header4
+    b: Header4
+    c: Header4
+    a.P1 -- V12; b.P1 -- V12; c.P1 -- V12
+    a.P4 -- GND; b.P4 -- GND; c.P4 -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- V12
+        bench.N -- GND
+        r: Reservoir
+        r.P -- V12
+        r.N -- GND
+    }
+    limits { supply-current 9A }
+}
+";
+const THREE: &str = "use feed, drain
+machine Tree {
+    feed: Feed
+    x: Drain { without bench }
+    y: Drain { without bench }
+    z: Drain { without bench }
+    cable la from feed/a to x/in { length 1000mm; gauge 20; wire P1 to P1; wire P4 to P4 }
+    cable lb from feed/b to y/in { length 1000mm; gauge 20; wire P1 to P1; wire P4 to P4 }
+    cable lc from z/in to feed/c { length 1000mm; gauge 20; wire P1 to P1; wire P4 to P4 }
+    limits { cable-drop 20% }
+}
+scenario loaded for 500us {
+    at 0ms set feed/bench.volts 12V
+}
+";
+
+/// Units behind cables are solved each for itself and tell each other what they draw. What one of them does
+/// reaches the others through two cables and rings as it does when all are solved at once, also when the
+/// capacitors at both ends of a cable are small and all three go on together.
+#[test]
+fn what_three_units_feel_of_each_other() {
+    let root = written(
+        "machine-tree",
+        &[
+            ("nihilo.toml", "[machine]\nname = \"tree\"\n"),
+            ("hw/main.nhl", THREE),
+            ("feed/nihilo.toml", "[device]\nname = \"feed\"\n"),
+            ("feed/hw/main.nhl", TREE),
+            ("drain/nihilo.toml", "[device]\nname = \"drain\"\n"),
+            ("drain/hw/main.nhl", &DRAIN.replace("10uF", "1uF")),
+        ],
+    );
+    let m = made(&root);
+    let load = m.machine.design(1).part_by_path("load").unwrap();
+    // Unit, s, A.
+    let steps =
+        [(1, 200e-6, 1.0), (2, 230e-6, 1.0), (3, 231e-6, 0.5), (1, 300e-6, 0.0), (2, 300e-6, 0.0), (3, 300e-6, 2.0), (3, 400e-6, 0.0)];
+    let set = |(unit, t, value): (usize, f64, f64)| {
+        (t, MachineAction::Unit { unit, action: Action::Set { part: load, stimulus: "amps".into(), value, over: 0.0 } })
+    };
+    let sc = m.with("loaded", &steps.map(set));
+    let d = &m.stand.whole.design;
+    let element = |name: &str, param: &str| {
+        let lead = &d.parts[d.part_by_path("la").unwrap()];
+        lead.elements.iter().find(|e| e.name == name).unwrap().params[param]
+    };
+    // The ground wire is in the resistance and the inductance of the other.
+    let (ohms, henries, damping) = (element("w0", "ron"), element("l0", "henries"), element("z0", "ohms"));
+    let mut text = String::from("* tree\nVs s 0 PWL(0 0 1n 12)\nRs s a 0.05\nRca a ka 0.02\nCa ka 0 1u IC=0\n");
+    for unit in 1..=3 {
+        text += &format!("R{unit} a m{unit} {ohms}\nL{unit} m{unit} b{unit} {henries}\nRz{unit} m{unit} b{unit} {damping}\n");
+        text += &format!("Rc{unit} b{unit} k{unit} 0.02\nC{unit} k{unit} 0 1u IC=0\nI{unit} b{unit} 0 PWL(0 0");
+        let mut now = 0.0;
+        for (_, t, amps) in steps.iter().filter(|s| s.0 == unit) {
+            text += &format!(" {t:e} {now} {:e} {amps}", t + 10e-9);
+            now = *amps;
+        }
+        text += ")\n";
+    }
+    text += ".options reltol=1e-5\n.tran 20n 500u 0 20n UIC\n.control\nrun\nset wr_singlescale\nset numdgt=9\nwrdata out.txt v(a) v(b1) v(b2) v(b3)\nquit\n.endc\n.end\n";
+    let dir = written("referee-tree", &[("tree.cir", &text)]);
+    let Ok(out) = Command::new("ngspice").current_dir(&dir).args(["-b", "tree.cir"]).output() else { return println!("no ngspice") };
+    let table = std::fs::read_to_string(dir.join("out.txt")).unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&out.stderr)));
+    let rows: Vec<Vec<f64>> = table.lines().map(|l| l.split_whitespace().filter_map(|x| x.parse().ok()).collect()).collect();
+    for f in [Fidelity::Fast, Fidelity::Exact] {
+        let p = m.play(&sc, f, &["feed/V12", "x/V12", "y/V12", "z/V12"]);
+        // The voltages swing by 4 V.
+        let most = if f == Fidelity::Fast { 0.07 } else { 0.02 };
+        for (i, wave) in p.report.nodes[0].waves.iter().enumerate() {
+            let right: Vec<(f64, f64)> = rows.iter().filter(|r| r.len() == 5).map(|r| (r[0], r[i + 1])).collect();
+            // From before the first step on: how a supply comes up from nothing is another question.
+            let off = |t: f64| (at(&wave.points, t) - at(&right, t)).abs();
+            let worst = (0..3100).map(|n| 190e-6 + n as f64 * 0.1e-6).map(|t| (off(t), t)).max_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
+            let end = |points: &[(f64, f64)]| at(points, 390e-6);
+            println!("{f:?} {i}: {worst:?}, {} V {} V, {} points", end(&wave.points), end(&right), wave.points.len());
+            assert!(worst.0 < most, "{f:?} {i}: {worst:?}");
+            assert!((end(&wave.points) - end(&right)).abs() < 5e-3, "{f:?} {i}: {} V, {} V", end(&wave.points), end(&right));
+        }
+    }
+}
+
+/// What a unit reckons with for the voltage at the other end of its cable may be wrong, and the error must not come
+/// back to it through the coil greater than it went. Three units whose currents change by a hundredth every 10 us
+/// take long steps in between; a spike that nobody makes is seen at once.
+#[test]
+fn nobody_shakes_the_supply_of_three() {
+    let root = written(
+        "machine-shaken",
+        &[
+            ("nihilo.toml", "[machine]\nname = \"shaken\"\n"),
+            ("hw/main.nhl", &THREE.replace("1000mm", "300mm")),
+            ("feed/nihilo.toml", "[device]\nname = \"feed\"\n"),
+            ("feed/hw/main.nhl", TREE),
+            ("drain/nihilo.toml", "[device]\nname = \"drain\"\n"),
+            ("drain/hw/main.nhl", &DRAIN.replace("10uF", "100uF")),
+        ],
+    );
+    let m = made(&root);
+    let load = m.machine.design(1).part_by_path("load").unwrap();
+    let amps = |unit: usize, n: usize| {
+        let value = if n.is_multiple_of(2) { 0.12 } else { 0.1212 };
+        let t = 1e-3 + (n * 10 + unit) as f64 * 1e-6;
+        (t, MachineAction::Unit { unit, action: Action::Set { part: load, stimulus: "amps".into(), value, over: 0.0 } })
+    };
+    let steps: Vec<_> = (0..600).map(|n| amps(1 + n % 3, n / 3)).collect();
+    let mut sc = m.with("loaded", &steps);
+    sc.duration = 3e-3;
+    let p = m.play(&sc, Fidelity::Fast, &["feed/V12"]);
+    let quiet = p.report.nodes[0].waves[0].points.iter().filter(|p| p.0 > 1.5e-3);
+    let (low, high) = quiet.fold((f64::MAX, f64::MIN), |(low, high), p| (low.min(p.1), high.max(p.1)));
+    println!("{low} V to {high} V, {} points", p.report.nodes[0].waves[0].points.len());
+    // 0.36 A through 50 mohm.
+    assert!(low > 11.98 && high < 11.984, "{low} V to {high} V");
+}
+
 const HUB: &str = "use connector/header, world/bench-supply, mcu/ch32v003
 device Hub {
     net V3V3 3.3V

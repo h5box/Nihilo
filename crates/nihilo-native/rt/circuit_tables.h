@@ -4,8 +4,8 @@
  * Every unknown has a position in one long vector, cluster after cluster: first
  * the free nodes in the order in which they are eliminated, then the currents of
  * the coils, then a copy of every supply node the cluster sees as a fixed
- * voltage. Position 0 is ground and always holds 0. Cluster 0 is the supply
- * cluster.
+ * voltage. Position 0 is ground and always holds 0. The first clusters are those
+ * of the supplies.
  */
 #ifndef NH_CIRCUIT_TABLES_H
 #define NH_CIRCUIT_TABLES_H
@@ -864,7 +864,10 @@ typedef struct nh_cluster_def {
     int states;          /* several voltages that have one together, at most so many, or 0 */
     int modal;           /* its number among those of this kind */
     int terms;           /* and the first entry for its meters, see terms_of() */
-    double still;        /* V, NH_STILL or less where a pin tells smaller voltages apart */
+    int home; /* the supply cluster with which it may take its steps, itself for one, or -1 if it draws from several */
+    int tap, taps; /* of a supply cluster, */
+    int members;   /* and how many clusters have a home before it */
+    double still;  /* V, NH_STILL or less where a pin tells smaller voltages apart */
 } nh_cluster_def;
 
 /* Something that switches when a voltage crosses a level: an input cell, the
@@ -934,14 +937,16 @@ typedef struct nh_part_def {
 
 /* A supply node that signal clusters or loads draw from. */
 typedef struct nh_tap_def {
-    int at;
+    int at, cluster;
     int copies, copy_count;  /* in nh_design.tap_copies: positions of the copies */
     int stores, store_count; /* in nh_design.tap_stores: capacitors on it, as elements */
     int loads, load_count;   /* in nh_design.tap_loads */
+    int sag;                 /* where its row in the table of the sags begins */
 } nh_tap_def;
 
 typedef struct nh_circuit_def {
-    int positions, clusters, elements, cards, stores, meters, gauges, ties, watches, pins, loads, nets, parts, taps;
+    int positions, clusters, supplies, elements, cards, stores, meters, gauges, ties, watches, pins, loads, nets, parts,
+        taps;
     int params, regulators, legs, pairs, motors, batteries, modals, terms;
     const nh_cluster_def *cluster;
     const nh_element_def *element;

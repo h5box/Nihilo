@@ -29,13 +29,14 @@ mod scenario;
 mod solid;
 
 pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, RowInfo, brief, describe};
-pub use machine::{CompiledMachine, Used, compile_machine};
+pub use machine::{CompiledMachine, Used, compile_machine, machine_action};
 pub use project::{
     DeviceSection, FirmwareSection, Found, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, MachineProject, MachineSection, Manifest,
     Project, real_path, replace_file, touch,
 };
 pub use read::{closest, distance};
 pub use registry::{Package, Registry, TESTS, read_file};
+pub use scenario::action;
 
 use nihilo_ir::{Design, Diag, Diags};
 use std::collections::BTreeMap;

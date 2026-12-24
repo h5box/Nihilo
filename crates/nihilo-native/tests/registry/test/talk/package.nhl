@@ -8,6 +8,8 @@ part Serial {
     param baud baud 115200baud
     param own baud 0baud // rate of the receiver; 0: takes what comes
     param mode number 0  // flags of both
+    param from time 0s   // the receiver is off until then
+    param more number 0  // is added to what is typed, for bytes that no text has
     param volts voltage 3.3V
     pin 1 TX output drive 50ohm
     pin 2 RX input vih 2V vil 0.8V
@@ -116,6 +118,7 @@ part BitTerminal {
     class harness
     brief "8N1 terminal that makes and reads every bit"
     param baud baud 115200baud
+    param more number 0  // is added to what is typed, for bytes that no text has
     param volts voltage 3.3V
     pin 1 TX output
     pin 2 RX input vih 2V vil 0.8V

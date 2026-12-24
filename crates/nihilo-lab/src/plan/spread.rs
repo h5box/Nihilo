@@ -218,7 +218,7 @@ fn acted_on(d: &Design) -> BTreeSet<(PartId, &str)> {
     let actions = d.scenarios.iter().flat_map(|s| &s.steps).map(|s| &s.action);
     let stimuli = actions.filter_map(|a| match a {
         Action::Set { part, stimulus, .. } | Action::Pulse { part, stimulus, .. } => Some((*part, stimulus.as_str())),
-        Action::Send { .. } | Action::Ambient { .. } => None,
+        Action::Send { .. } | Action::Hang { .. } | Action::Ambient { .. } => None,
     });
     stimuli.collect()
 }
