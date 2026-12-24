@@ -399,7 +399,7 @@ fn only_what_hangs_on_a_strip_is_disputed() {
     let found = |more: &[Polygon]| disputed(0.2, &with(more), &whole);
     assert_eq!(found(&[rect(10.0, 4.0, 11.0, 4.2)]), 0.0, "a strip from side to side");
     assert_eq!(found(&[rect(10.0, 4.0, 11.0, 4.2), pocket.clone()]), 0.0, "a pocket on a strip");
-    assert!((found(&[pocket.clone()]) - 1.0).abs() < 1e-3, "an island");
+    assert!((found(std::slice::from_ref(&pocket)) - 1.0).abs() < 1e-3, "an island");
     assert!((found(&[rect(10.0, 4.0, 11.0, 4.3), pocket.clone()]) - 1.3).abs() < 1e-3, "a pocket on a wider strip");
     assert!((found(&[rect(10.0, 4.0, 11.0, 4.1), pocket]) - 1.1).abs() < 0.2, "a pocket on what is too narrow");
     assert!((found(&[rect(10.0, 4.0, 11.0, 5.0)]) - 1.0).abs() < 1e-3, "a piece of the edge");
