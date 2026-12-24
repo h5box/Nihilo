@@ -35,7 +35,7 @@ The repository has no licence of its own yet. Without one nobody may reuse the p
 ## What others do
 
 - [tscircuit footprinter](https://github.com/tscircuit/footprinter) (MIT): 107 footprint functions called by a text such as `soic8_w3.9mm_p1.27mm`, and 94 tests that lay the result over KiCad's footprint. Copy both ideas: one line per footprint, and the comparison as a test.
-- [atopile packages](https://github.com/atopile/packages): 157 packages. Each part file records its origin, its date and a checksum, and loses the mark `is_auto_generated` when a person changes it. Copy that. Do not copy their part files: they say `source="easyeda:C80862"`, 1393 files mention EasyEDA, and the licence on top is MIT.
+- [atopile packages](https://github.com/atopile/packages): 157 packages. Each part file records its origin, its date and a checksum, and loses the mark `is_auto_generated` when a person changes it. Copy that. Do not copy their part files: those name EasyEDA as their source, so they are not for us.
 - [JITX](https://docs.jitx.com/reference/utilities/land-patterns.html): land patterns as functions of the package dimensions, parts as functions of a query. The same direction as ours.
 - [SKiDL](https://github.com/devbisme/skidl): takes symbols and footprints from the KiCad libraries installed on the machine. No library of its own to copy.
 - KiCad: size through volunteers and a style checker. Worth copying: every footprint names the drawing that it was made from.

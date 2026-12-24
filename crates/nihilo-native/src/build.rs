@@ -26,6 +26,8 @@ pub const FILES: &[(&str, &str)] = &[
     ("nh_math.h", include_str!("../rt/nh_math.h")),
     ("nh_math.c", include_str!("../rt/nh_math.c")),
     ("story.c", include_str!("../rt/story.c")),
+    ("eye.h", include_str!("../rt/eye.h")),
+    ("eye.c", include_str!("../rt/eye.c")),
     ("tape.c", include_str!("../rt/tape.c")),
     ("serve.c", include_str!("../rt/serve.c")),
 ];

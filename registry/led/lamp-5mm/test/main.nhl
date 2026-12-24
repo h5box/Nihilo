@@ -1,0 +1,43 @@
+// Two lamps that look out of the lid of a case.
+use mcu/ch32v003
+use led/lamp-5mm
+use passive
+use power/usb-c-3v3
+use world/usb-host
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    // 3.3 V less 2.1 V over 330 ohm: 3 to 4 mA are plenty indoors.
+    mcu.out(red) -- rr: Res(330) -- lr: LampRed -- GND
+    mcu.out(green) -- rg: Res(330) -- lg: LampGreen -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+    }
+    board {
+        size 40mm x 50mm
+        place usb.j edge bottom
+    }
+    limits { quantity 100 }
+}
+
+scenario blinks for 2s {
+    // Half of the time 3.7 mA, by turns.
+    expect frequency red 4Hz..6Hz from 0.5s
+    expect frequency green 4Hz..6Hz from 0.5s
+    expect current lr 1mA..2.5mA from 0.5s
+    expect current lg 1mA..2.5mA from 0.5s
+}

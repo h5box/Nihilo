@@ -74,6 +74,8 @@ scenario colours for 2200ms {
     expect lit large 0 to 400ms
     expect lit small 0 to 400ms
     expect term "text" by 1s
+    expect large "21.5°C" from 850ms to 1s
+    expect small "ready" from 850ms to 1s
     expect lit large 400.. from 850ms to 1s
     expect lit small 400.. from 850ms to 1s
     expect term "colours" by 1400ms

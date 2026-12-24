@@ -251,6 +251,62 @@ fn pixels() {
     );
 }
 
+const PAGE: &str = r#"
+use test/display, passive, world/bench-supply
+device Stage {
+    net VDD 5V
+    net GND ground
+    page: Page
+    page.VDD -- VDD
+    page.VSS -- GND
+    harness {
+        power: BenchSupply
+        power.P -- VDD
+        power.N -- GND
+    }
+}
+scenario stage for 100ms {
+    at 20ms set page.sheet 1
+    at 42ms pulse page.sheet 2 for 6ms
+    at 60ms set page.sheet 3
+    at 90ms set page.sheet 0
+}
+"#;
+
+/// Somebody looks every 10 ms and at the ends of the window, and reads what stands there: in any
+/// size and any two colours, but only letters that are whole.
+#[test]
+fn texts_on_a_display() {
+    let (d, image) = fake::bench(PAGE, None);
+    let page = part(&d, "page");
+    let shows = |text: &str, from: f64, by: f64| Expectation::Received { part: page, text: text.into(), from, by };
+    let never = |text: &str, from: f64, to: f64| Expectation::NotReceived { part: page, text: text.into(), from, to };
+    let r = judge(
+        &d,
+        &image,
+        0.1,
+        vec![
+            (shows("To Lo", 0.0, 0.1), (true, "at 20ms", Some(20.0 * MS))),
+            (shows("o L", 0.0, 20.0 * MS), (true, "at 20ms", Some(20.0 * MS))),
+            (shows("To Lo", 0.0, 20.0 * MS - PS), (false, "at 30ms", Some(20.0 * MS - PS))),
+            // Whoever comes later finds it still there.
+            (shows("To Lo", 33.0 * MS, 35.0 * MS), (true, "at 33ms", Some(33.0 * MS))),
+            // Between two looks another one stands there; a T with a broken arm is none.
+            (never("To Lo", 45.0 * MS, 46.0 * MS), (true, "not received", None)),
+            (shows("o", 45.0 * MS, 46.0 * MS), (true, "at 45ms", Some(45.0 * MS))),
+            (shows("Li", 0.0, 0.1), (true, "at 60ms", Some(60.0 * MS))),
+            (never(".", 0.0, 0.1), (true, "not received", None)),
+            (never("Li", 0.0, 60.0 * MS - PS), (true, "not received", None)),
+            (never("Li", 0.0, 60.0 * MS), (false, "at 60ms", Some(60.0 * MS))),
+            (never("Li", 90.0 * MS, 0.1), (true, "not received", None)),
+            (shows("Lo", 60.0 * MS, 0.1), (false, "not received", Some(0.1))),
+        ],
+    );
+    // What was read, line by line, once each: after 45 ms came the first again.
+    assert_eq!(r.nodes[0].consoles["page"], "To Lo\no\nTo Lo\nLi\n\n");
+    assert_eq!(r.nodes[0].lines["page"].len(), 5);
+}
+
 fn colors(min: &str, max: &str) -> Colors {
     let [min, max] = [min, max].map(|c| Rgb::parse(c).unwrap());
     Colors { min, max }

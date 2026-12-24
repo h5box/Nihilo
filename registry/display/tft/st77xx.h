@@ -14,6 +14,7 @@
  *
  * What it does not do: read anything back over SDA, scroll, show part of its rows, idle with 8 colours,
  * change its voltages or its gamma. Those commands are taken, their parameters are skipped. */
+#include "display/oled-096/font8x8.h"
 #include "nh_model.h"
 
 #include <math.h>
@@ -263,6 +264,9 @@ static void frame(nh_part *p, const void *state, nh_frame *out) {
     }
 }
 
+/* Those of tft.c, whose dots just become larger. */
+static const nh_font LETTERS = {FONT, .smooth = false};
+
 const nh_model TFT = {
     .name = "tft",
     .state_size = sizeof(screen),
@@ -270,4 +274,5 @@ const nh_model TFT = {
     .edge = edge,
     .spi = spi,
     .frame = frame,
+    .font = &LETTERS,
 };

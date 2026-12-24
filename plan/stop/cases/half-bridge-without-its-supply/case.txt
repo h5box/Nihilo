@@ -1,0 +1,6 @@
+kind = alarm
+start = set b/main.volts 12V
+press = set b/stop.pressed 1
+net = b/PH
+limit = 1V
+why = the gate of the upper N channel counts against ground: as long as it is taken to conduct, the phase lifts it through its own resistor and through the driver

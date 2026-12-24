@@ -54,6 +54,15 @@ typedef struct nh_frame {
 } nh_frame;
 #define NH_FRAME_BYTES (320 * 240 * 3)
 
+/* The letters of a driver for a display: 0x20 to 0x7f, each 8 pixels wide and high, one byte for each column from
+ * left to right, bit 0 at the top. The last column is empty but for the lowest row, and 0x7f is a degree sign. */
+typedef struct nh_font {
+    const uint8_t (*glyphs)[8];
+    /* Where larger letters have slopes and not stairs: a corner of a pixel that has become many takes the other
+     * colour if both neighbours that it touches have it and the two across have not. */
+    bool smooth;
+} nh_font;
+
 /* A transfer: one character of a serial line, one word over SPI, one frame of CAN, one packet of USB. It is one
  * event with the time that it takes on the wire, not its edges. The wires count all the same,
  * see "transfers" below. */
@@ -193,6 +202,9 @@ typedef struct nh_model {
      * asked for once at power-up, and a display that is off is black. All pixels are
      * black to begin with. */
     void (*frame)(nh_part *p, const void *state, nh_frame *out);
+    /* What its driver writes with. A scenario can `expect` a text of a display that has this: the runtime finds
+     * the letters among the pixels, at any place and in any size. */
+    const nh_font *font;
 } nh_model;
 
 /* ---------------------------------------------------------------- services */
