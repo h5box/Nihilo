@@ -501,7 +501,7 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
             "limits" => {
                 let l = &mut d.limits;
                 d.stated.insert("limits".into(), n.head.span.clone());
-                const WORDS: &[&str] = &["quantity", "cost", "ambient", "supply-current", "size", "board-temperature"];
+                const WORDS: &[&str] = &["quantity", "cost", "ambient", "supply-current", "size", "mass", "board-temperature"];
                 each_node(&block, "`limits`", WORDS, &mut diags, |n, at, _| {
                     let mut a = Args::new(n);
                     match n.head.text.as_str() {
@@ -525,6 +525,7 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                             a.eat("x");
                             l.size_mm = Some((x, y, a.size()?));
                         }
+                        "mass" => l.mass_g = Some(a.positive(Unit::Gram)?),
                         "board-temperature" => l.board_c = Some(a.quantity(Unit::Celsius)?),
                         _ => return Ok(false),
                     }

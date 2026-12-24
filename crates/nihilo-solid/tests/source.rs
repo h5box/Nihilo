@@ -174,6 +174,8 @@ fn mistakes_are_answered() {
     wrong("hole h 3mm through", "expected `in` and the side", "in foot.top through");
     wrong("hole h 3mm in a through", "a side of a feature", "`a.top`");
     wrong("hole h 3mm in b.top through", "no feature before this one is called b", "before it are a");
+    wrong("thin b 0.6mm", "no feature is called b", "so far there are a");
+    wrong("thin a 0.6mm; thin a 0.5mm", "`thin a` is given twice", "keep one");
     wrong("hole h 3mm in a.side through", "a has no flat side side", "top, bottom, left");
     wrong("hole h 3mm in a.top through head 2mm depth 1mm", "leaves nothing of the hole", "wider");
     wrong("cut sphere b 3mm", "a form to cut away", "one of box");

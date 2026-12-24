@@ -213,6 +213,12 @@ impl Assembled {
         Some(all.collect())
     }
 
+    /// What stands around the device, each with its mass in kg if its material is known. None if the device is not in it.
+    pub fn beside_device(&self) -> Option<Vec<(&str, Option<f64>)>> {
+        self.bodies.iter().find(|b| b.own)?;
+        Some(self.bodies.iter().filter(|b| !b.own).map(|b| (b.path.as_str(), b.shape.mass.as_ref().map(|m| m.kg))).collect())
+    }
+
     /// From here to the axes of the board of the device, the first if there are several.
     fn to_device(&self) -> Option<impl Fn(V) -> V + use<>> {
         let to = self.bodies.iter().find(|b| b.own)?.pose;

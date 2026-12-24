@@ -167,6 +167,17 @@ pub fn bodies(all: &[Made], together: &[Assembled]) -> Vec<OwnSolid> {
     all.iter().map(one).collect()
 }
 
+/// The same in kg, as far as it is known: whole assemblies, and one of each solid that nobody puts anywhere.
+pub fn weights(all: &[Made], together: &[Assembled]) -> Vec<(String, Option<f64>)> {
+    let whole = together.iter().filter(|a| !together.iter().any(|b| b.within.contains(&a.name)));
+    let used = |m: &Made| {
+        let name = m.spec.stock.as_ref().map_or(&m.spec.name, |s| &s.what);
+        together.iter().any(|a| a.made.iter().chain(&a.bought).any(|x| x.0 == *name))
+    };
+    let alone = all.iter().filter(|m| !used(m)).map(|m| (m.spec.name.clone(), mass(m).map(|x| x.kg)));
+    whole.map(|a| (a.name.clone(), a.mass.map(|m| m.kg))).chain(alone).collect()
+}
+
 /// `printed, PLA`
 pub fn how(m: &Made) -> String {
     if let Some(stock) = &m.spec.stock {

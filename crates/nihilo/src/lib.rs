@@ -30,6 +30,7 @@ mod solids;
 mod stages;
 pub mod step;
 pub mod view;
+mod weight;
 mod whole;
 
 use nihilo_ir::{Diag, Diags, Summary};

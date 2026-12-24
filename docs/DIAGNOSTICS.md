@@ -602,6 +602,14 @@ Two or more connectors for cables sit at the edge of a board without a hole and 
 Whoever pulls at one cable pulls at the other. Write `screws "M3" inset 4mm` in `board`. A note, since
 some boards are glued or clamped.
 
+### C065 - The device may be too heavy
+
+`limits { mass 80g }` holds for board, parts, case and what the last `assembly` with the device in it puts around it, or without
+one for all solids. `fab`, `fab --draft` and `view` weigh it once the parts have their places. Prints count as full. Few
+datasheets tell the mass of a part, so there are two numbers: one with what is known for sure, and one in which every other part is
+as heavy as its body filled with 6 g/cm3 (an estimate that no part should reach), every layer all copper, and the screws of the case
+count. An error if the first is above the limit, a warning if only the second is, or if something has neither mass nor size.
+
 ## Static laws: purchase
 
 ### C040 - Discontinued, or about to be
@@ -1242,7 +1250,7 @@ or made from a `sheet`.
 
 - It is larger than the machine.
 - A wall is thinner than a part of this size needs: for prints 1 to 2.5 mm, for metal 0.8 mm (an
-  error below 0.5), for milled plastic 1.5 mm (below 1).
+  error below 0.5), for milled plastic 1.5 mm (below 1). `thin NAME 0.6mm` allows less beside a feature.
 - Milled: no tool reaches a face along x, y or z, from either end. Or two walls meet in a sharp inner corner,
   and an end mill is round: a corner so deep needs a tenth of its depth plus 0.5 mm as radius.
 - Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be

@@ -274,7 +274,7 @@ letters, digits and signs of ASCII, and `µ Ω ° ±`.
 ```
 enclosure { wall 2mm; gap 0.4mm; below 3mm; above 0.8mm; corner 3mm; material "PLA"; color "#2b2f36" }     // PLA, PETG, ABS or ASA
 
-limits { quantity 50; cost 8USD; ambient -10C..50C; supply-current 60mA; size 60mm x 50mm x 25mm; board-temperature 70C }
+limits { quantity 50; cost 8USD; ambient -10C..50C; supply-current 60mA; size 60mm x 50mm x 25mm; mass 80g; board-temperature 70C }
 
 evolve {
     vary rled in 220ohm..4.7k            // every stocked value in the range
@@ -399,6 +399,9 @@ behind. `head 10mm depth 4mm` sinks the head of a screw, `cone 6mm` one with a c
 1mm bore.side boss.top`. `side` means all the sides around, so `foot.side foot.side` are the upright
 edges of the foot. Features are made in the order in which they stand; round first and drill
 afterwards.
+
+**Thin on purpose.** `thin window 0.6mm` after a cut called `window` says that a wall beside it may be as thin as that, such as one
+that a lamp shines through. `M006` then speaks only of what is thinner, or thinner than a mill can leave standing.
 
 **Sheet metal** is a flat `box` with flanges, which a maker cuts out with a laser and bends:
 
