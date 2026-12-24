@@ -251,6 +251,18 @@ static void answers_in_its_turn(void) {
     }
 }
 
+/* Whoever asks has to let the wire go before the answer begins, whatever the servo is told. */
+static void never_answers_without_a_pause(void) {
+    static const char *const asks[] = {"FF FF 01 02 01 FB", "FF FF 01 04 02 38 02 BE", "FF FF FE 05 82 38 02 01 3F"};
+    for (int i = 0; i < 3; i++) {
+        bench b = fresh(0);
+        CHECK(!strcmp(say(&b, "FF FF 01 04 03 07 00 F0"), "FF FF 01 02 00 FC"));
+        CHECK(byte(&b, STS_RETURN_DELAY) == 0);
+        CHECK(*say(&b, asks[i]));
+        CHECK(b.a.after == 2000000);
+    }
+}
+
 static void another_number_counts_after_the_answer(void) {
     bench b = fresh(0);
     CHECK(!strcmp(say(&b, "FF FF 01 04 03 05 07 EB"), "FF FF 01 02 00 FC"));
@@ -447,6 +459,7 @@ int main(void) {
     obeys_the_examples_of_the_manual();
     ignores_what_is_not_for_it();
     answers_in_its_turn();
+    never_answers_without_a_pause();
     another_number_counts_after_the_answer();
     the_middle_can_be_anywhere();
     keeps_its_settings();
