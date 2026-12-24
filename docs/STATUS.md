@@ -131,7 +131,7 @@ characters at the same times in `fast` and in `exact`.
 What the source of a machine says is believed: that a motor can give the `torque` of its joint, that a cable is long enough for its way, that a
 unit lies where its link has room for it, that nothing touches. `sim` shows what the motor really gave; look at `nihilo view` for the rest.
 
-In that simulation all units are one circuit, and their grounds one point. What the ground wires of a cable lose is taken
+In that simulation all units are one circuit, whose supplies meet only through the inductance of the cables, and their grounds one point. What the ground wires of a cable lose is taken
 from its supply wires, so a unit sees the right voltage. How far that puts one ground above the other is computed after the run, and a
 signal that does not bear it is reported (S019), but no transfer fails by it. That sum is
 right for one supply per cable, or for wires in parallel that share the current evenly. When some of several ground wires are cut, the
