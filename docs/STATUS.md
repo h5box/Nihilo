@@ -406,12 +406,12 @@ model refuses once another controller calls on the bus. Its filter for spikes al
 stamps, the timeout counter, internal loop-back and the restricted mode are refused, and the delay of
 the transceiver is missing from what TDCV shows.
 
-These models have also run a program of others, once and by hand: ST's own library, HAL 1.2.7, with ST's
-start-up code on the STM32G431 at 160 MHz. It sent and got the right data over USART with FIFO, DMA and
-interrupts, one wire at 1 Mbit/s, LPUART with parity, SPI with 8 and 16 bits, I2C at 400 kHz, and CAN FD with
-a faster data phase, and both watchdogs bit. The one for the STM32G0, HAL 1.4.7, did the same on the
-STM32G031 at 64 MHz without CAN and LPUART, and besides converted a pin and the reference one after the other by DMA, made
-a pulse output, and erased and programmed a page that was still so after a reset. No test repeats this.
+A program of others runs on these models too: ST's own library with ST's start-up code, HAL 1.2.7 on the STM32G431 at
+160 MHz and HAL 1.4.7 on the STM32G031 at 64 MHz (`tests/stm32_library.rs`, where `tools/st-library.sh` has been run; the
+tests on GitHub do without it). It sends and gets the right data over USART with FIFO, DMA and interrupts, one wire at
+1 Mbit/s, SPI with 8 and 16 bits and I2C, on the G4 over LPUART with parity and CAN FD with a faster data phase, and both
+watchdogs bite. On the G0 it also converts a pin and the reference one after the other by DMA, makes a pulse output, and
+erases and programs a page that is still so after a reset.
 
 USB sends and hears whole packets. The serial port over it has been tried with `world/computer` alone,
 which is written after the standard but is ours too. Once, by hand, a program of others ran on the
