@@ -151,8 +151,17 @@ in it. Played to the simulated chip it differs in one thing: `work`, 20000 round
 time and 1502 us in the simulation. The loop jumps to an instruction of 4 bytes that does not lie at a multiple of 4, for
 which the chip needs one cycle more each round.
 
-Asked, no answer yet: the program as it is now, which also tells what a thousand calls of `box_note()` take, with a value that
-stays (`look`) and with one that changes each time (`keep`). The simulation says 1.54 ms and 3.41 ms.
+`records/box-2-revision-0.4.txt` is from the program as it is now, twice the same but for 1 us at the end, with five starts in one
+box. `nihilo replay` finds all presses, states and starts at the same moments, and three durations that are other ones:
+
+| | chip | simulation | |
+|---|---|---|---|
+| `work`: 20000 rounds of multiply and add | 1752 us | 1502 us | the jump of above |
+| `look`: 1000 calls of `box_note()` with a value that stays | 1690 us | 1541 us | the chip is 9.7 % slower |
+| `keep`: 1000 calls with one that changes each time | 3121 us | 3413 us | the chip is 8.6 % faster |
+
+So a look at a value costs 1.7 us on this chip and a change that is kept 3.1 us. No piece of the design with other parts, joints or
+bridges does that, and `nihilo replay` says so: it is the model of the processor.
 
 ## Not asked yet
 
