@@ -1,0 +1,27 @@
+# STUSB4500, DS12499 Rev 5, pages 3 to 5. 25 is the exposed pad.
+pad,name,kind
+1,CC1DB,analog
+2,CC1,bidir
+3,NC,no-connect
+4,CC2,bidir
+5,CC2DB,analog
+6,RESET,input
+7,SCL,input
+8,SDA,open-drain
+9,DISCH,analog
+10,GND,ground
+11,ATTACH,open-drain
+12,ADDR0,input
+13,ADDR1,input
+14,POWER_OK3,open-drain
+15,GPIO,open-drain
+16,VBUS_EN_SNK,open-drain
+17,A_B_SIDE,open-drain
+18,VBUS_VS_DISCH,analog
+19,ALERT,open-drain
+20,POWER_OK2,open-drain
+21,VREG_1V2,power-out
+22,VSYS,passive
+23,VREG_2V7,power-out
+24,VDD,power-in
+25,GND,ground
