@@ -1,0 +1,14 @@
+fuse-between-two-diodes: after the press
+v5 v5 0 5
+.model m7 d is=1.2e-11 n=1.577 rs=0.03
+d1 v5 in m7
+rf in vm 12.5m
+d2 vm out m7
+* The contact is open.
+rl out 0 1k
+.control
+op
+print v(out)
+quit
+.endc
+.end
