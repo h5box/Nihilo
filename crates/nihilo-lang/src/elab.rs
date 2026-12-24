@@ -151,6 +151,8 @@ pub struct Elab<'p> {
     pub edges: Vec<(usize, usize, Span)>,
     /// Terminals of nets that are laid side by side, and the ohms between them.
     pub pairs: Vec<([usize; 2], f64, Span)>,
+    /// Terminals of a pin and of the pin at which it takes its voltage.
+    pub taps: Vec<([usize; 2], Span)>,
     pub requests: Vec<FunctionRequest>,
     /// Statements of the `device` block that need the finished netlist.
     pub deferred: Vec<Syntax>,
@@ -180,8 +182,8 @@ pub struct Elab<'p> {
 /// the memory otherwise.
 const MOST_INSTANCES: usize = 10_000;
 
-const DEVICE_WORDS: &[&str] = &["brief", "net", "pair", "value", "harness", "board", "enclosure", "limits", "evolve"];
-const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "pair", "value", "harness", "layout"];
+const DEVICE_WORDS: &[&str] = &["brief", "net", "pair", "sense", "value", "harness", "board", "enclosure", "limits", "evolve"];
+const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "pair", "sense", "value", "harness", "layout"];
 
 impl<'p> Elab<'p> {
     pub fn new(project: &'p Project) -> Self {
@@ -196,6 +198,7 @@ impl<'p> Elab<'p> {
             terminals: Vec::new(),
             edges: Vec::new(),
             pairs: Vec::new(),
+            taps: Vec::new(),
             requests: Vec::new(),
             deferred: Vec::new(),
             scenarios: Vec::new(),
@@ -334,8 +337,10 @@ impl<'p> Elab<'p> {
                 }
                 "use" => self.use_statement(n),
                 "part" | "module" => self.define(n, path, &version),
+                "solid" => self.solids.push(n.clone()),
+                "gear" => self.gears.push(n.clone()),
                 "brief" => {}
-                _ => self.diags.push(unknown(&n.head, &file, &["package", "brief", "use", "part", "module"])),
+                _ => self.diags.push(unknown(&n.head, &file, &["package", "brief", "use", "part", "module", "solid", "gear"])),
             }
         }
         self.loading.pop();
@@ -689,7 +694,7 @@ impl<'p> Elab<'p> {
         for s in n.block.iter().flatten() {
             let StmtKind::Node(x) = &s.kind else { continue };
             let word = x.head.text.as_str();
-            let many = matches!(word, "place" | "text" | "hole" | "screws" | "cutout" | "rules");
+            let many = matches!(word, "place" | "text" | "hole" | "heatsink" | "screws" | "cutout" | "rules");
             if !many && !self.settings.insert(format!("{} {word}", n.head.text)) {
                 let text = format!("`{word}` is given twice in `{}`", n.head.text);
                 self.diags.push(Diag::error("E041", text).at(&x.head.span).help("keep one of them"));
@@ -732,6 +737,16 @@ impl<'p> Elab<'p> {
                     self.pairs.push((ends, ohms, n.head.span.clone()));
                 }
             }
+            "sense" => {
+                let mut a = Args::new(n);
+                let pin = self.sensing(&mut a, scope)?;
+                a.expect("at")?;
+                let at = self.sensing(&mut a, scope)?;
+                a.done()?;
+                if let (Some(pin), Some(at)) = (pin, at) {
+                    self.taps.push(([pin, at], n.head.span.clone()));
+                }
+            }
             "value" => {
                 let mut a = Args::new(n);
                 let arg = a.next("a part")?;
@@ -751,7 +766,8 @@ impl<'p> Elab<'p> {
             "board" if device => {
                 self.stated.insert("board".into(), n.head.span.clone());
                 // Circles of screws and cut-outs are counted from the middle, so the size is first.
-                let is_size = |s: &&Stmt| matches!(&s.kind, StmtKind::Node(b) if matches!(b.head.text.as_str(), "size" | "circle"));
+                let is_size =
+                    |s: &&Stmt| matches!(&s.kind, StmtKind::Node(b) if matches!(b.head.text.as_str(), "size" | "circle" | "outline"));
                 let (size, rest): (Vec<&Stmt>, Vec<&Stmt>) = block.iter().partition(is_size);
                 for s in size.into_iter().chain(rest) {
                     let StmtKind::Node(b) = &s.kind else {
@@ -851,7 +867,14 @@ impl<'p> Elab<'p> {
                     }
                 }
                 // What one side does not offer stays open.
-                let common: Vec<(usize, usize)> = a.roles.iter().filter_map(|(r, t)| Some((*t, has(b, r)?))).collect();
+                // Two controllers call the wire they send on `tx`, both of them.
+                let crossed = a.interface == Interface::Uart && self.of_two_chips(a, b);
+                let there = |role: &str| match role {
+                    "tx" if crossed => has(b, "rx"),
+                    "rx" if crossed => has(b, "tx"),
+                    role => has(b, role),
+                };
+                let common: Vec<(usize, usize)> = a.roles.iter().filter_map(|(r, t)| Some((*t, there(r)?))).collect();
                 if common.is_empty() {
                     let names = |x: &Bundle| x.roles.iter().map(|(r, _)| r.as_str()).collect::<Vec<_>>().join(", ");
                     return Err(
@@ -884,6 +907,15 @@ impl<'p> Elab<'p> {
         Ok(())
     }
 
+    /// Whether these are functions of two different controllers.
+    fn of_two_chips(&self, a: &Bundle, b: &Bundle) -> bool {
+        let chip = |x: &Bundle| match self.terminals[x.roles.first()?.1] {
+            Terminal::Role { request, .. } => Some(self.requests[request].part),
+            _ => None,
+        };
+        matches!((chip(a), chip(b)), (Some(x), Some(y)) if x != y)
+    }
+
     /// Left and right ends of a part inside a chain. One with a single pin is like a net.
     fn through(&self, part: usize, span: &Span) -> Result<(Conn, Conn), Diag> {
         let def = &self.parts[part].template.def;
@@ -903,6 +935,17 @@ impl<'p> Elab<'p> {
     }
 
     /// Resolves a path in a chain to its two ends (equal unless it is a part).
+    /// The terminal of one pin, or none where something is wrong with it that is told elsewhere.
+    fn sensing(&mut self, a: &mut Args, scope: &Scope) -> Result<Option<usize>, Diag> {
+        let arg = a.next("a pin")?;
+        let Value::Path(path) = &arg.value else { return Err(wrong(arg, "a pin, such as `u.SN`")) };
+        match self.conn(path, scope)? {
+            (Conn::Broken, _) => Ok(None),
+            (Conn::Wire(x), Conn::Wire(y)) if x == y && matches!(self.terminals[x], Terminal::Pin { .. }) => Ok(Some(x)),
+            _ => Err(wrong(arg, "one pin of a part, such as `u.SN`")),
+        }
+    }
+
     fn conn(&mut self, path: &Path, scope: &Scope) -> Result<(Conn, Conn), Diag> {
         let first = &path.segs[0];
         if first.call.is_some() {

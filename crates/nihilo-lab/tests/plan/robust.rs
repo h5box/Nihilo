@@ -26,8 +26,8 @@ fn without(nets: &[&str]) -> (Design, TestPlan, Coverage) {
         named && matches!(d.def(p.part).class, PartClass::TestPoint | PartClass::Connector)
     };
     l.placements.retain(|p| !contact(p));
-    let plan = watched(|w| test_plan(&p, &d, &l, f.as_ref(), w)).unwrap();
-    let coverage = watched(|w| coverage(&p, &d, &l, &plan, f.as_ref(), w)).unwrap();
+    let plan = watched(|w| test_plan(&p, &d, &l, &f, w)).unwrap();
+    let coverage = watched(|w| coverage(&p, &d, &l, &plan, &f, w)).unwrap();
     (d, plan, coverage)
 }
 
@@ -93,8 +93,8 @@ fn light(changes: &[(&str, &str)]) -> (Design, TestPlan, Coverage) {
     let c = compile(&p);
     let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
     let l = rows(&d);
-    let plan = watched(|w| test_plan(&p, &d, &l, None, w)).unwrap_or_else(|e| panic!("{e:?}"));
-    let coverage = watched(|w| coverage(&p, &d, &l, &plan, None, w)).unwrap();
+    let plan = watched(|w| test_plan(&p, &d, &l, &[], w)).unwrap_or_else(|e| panic!("{e:?}"));
+    let coverage = watched(|w| coverage(&p, &d, &l, &plan, &[], w)).unwrap();
     (d, plan, coverage)
 }
 
@@ -225,8 +225,8 @@ fn chip(hardware: &str, scenarios: &str, firmware: &str) -> (Design, TestPlan, C
     let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
     let f = build_firmware(&p, &d).unwrap_or_else(|e| panic!("{e:?}"));
     let l = rows(&d);
-    let plan = watched(|w| test_plan(&p, &d, &l, f.as_ref(), w)).unwrap_or_else(|e| panic!("{e:?}"));
-    let coverage = watched(|w| coverage(&p, &d, &l, &plan, f.as_ref(), w)).unwrap_or_else(|e| panic!("{e:?}"));
+    let plan = watched(|w| test_plan(&p, &d, &l, &f, w)).unwrap_or_else(|e| panic!("{e:?}"));
+    let coverage = watched(|w| coverage(&p, &d, &l, &plan, &f, w)).unwrap_or_else(|e| panic!("{e:?}"));
     (d, plan, coverage)
 }
 
@@ -399,8 +399,8 @@ fn as_text(name: &str) -> String {
     let (p, d) = device(name);
     let l = rows(&d);
     let f = build_firmware(&p, &d).unwrap();
-    let plan = watched(|w| test_plan(&p, &d, &l, f.as_ref(), w)).unwrap();
-    let c = watched(|w| coverage(&p, &d, &l, &plan, f.as_ref(), w)).unwrap();
+    let plan = watched(|w| test_plan(&p, &d, &l, &f, w)).unwrap();
+    let c = watched(|w| coverage(&p, &d, &l, &plan, &f, w)).unwrap();
     serde_json::to_string_pretty(&(sheet(&d, &l, &plan, &c), c)).unwrap()
 }
 

@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "Reset for a 3.3 V supply that draws 150 nA, X2SON-4"
+use passive
+use monitor/tps3823
+
+// Texas Instruments SBVS193D (TPS3839), pages 5 to 8. Typical values, but the output, for which the
+// maker states only the largest loss: 0.4 V at 2 mA. RESET is driven both ways.
+// Left out: the 20 us that a dip of VDD must last, and the undefined RESET below 0.6 V, which is low
+// here.
+part Tps3839g33 {
+    class logic
+    brief "TPS3839G33, 3.08 V, 200 ms, 1 mm x 1 mm"
+    pin 1 RESET output supply VDD drive 200ohm max 10mA absolute -0.3V..7V
+    pin 2 NC no-connect
+    pin 3 GND ground
+    pin 4 VDD power-in operating 0.9V..6.5V absolute -0.3V..7V
+    pin 5 THERMAL_PAD ground
+    need decoupling VDD 100nF within 4mm
+    stimulus delay 200ms 120ms..350ms "how long RESET stays low once all is well"
+    model {
+        switch low RESET GND ron 200ohm roff 1Gohm closed 1
+        load self VDD GND amps 150nA volts_min 0.6V
+    }
+    // On again 31 mV above the threshold.
+    behavior "monitor/tps3823/supervisor.c" { symbol supervisor_model; supply VDD on 3.111V off 3.08V }
+    rating { theta-ja 216.1C/W; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS3839G33DQNR"; lcsc "C128421"
+        cpl 270deg
+        price 0.699USD; price 0.6031USD from 10; price 0.5354USD from 30
+        price 0.4809USD from 100; price 0.4627USD from 500; price 0.4528USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps3839.pdf"
+    }
+    // The maker's land pattern has a square standing on its corner in the middle and cuts a corner
+    // off each lead. Here they are a circle within that square, and rectangles of the same area.
+    footprint "X2SON-4" {
+        pad 1 rect 0.28mm x 0.21mm at -0.47mm 0.325mm
+        pad 2 rect 0.28mm x 0.21mm at -0.47mm -0.325mm
+        pad 3 rect 0.28mm x 0.21mm at 0.47mm -0.325mm
+        pad 4 rect 0.28mm x 0.21mm at 0.47mm 0.325mm
+        pad 5 circle 0.48mm x 0.48mm at 0mm 0mm
+        pin1 -0.8mm 0.6mm
+    }
+    body 1mm x 1mm x 0.4mm color "#202020"
+}

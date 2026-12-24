@@ -188,6 +188,7 @@ impl<'a> Sheet<'a> {
             rows.push(["slots".into(), slots.iter().map(|(refdes, n)| format!("{n} at {refdes}")).collect::<Vec<_>>().join(", ")]);
         }
         let corners = match b.corner_mm {
+            _ if !b.outline.is_empty() => format!("{} corners", b.outline.len()),
             r if b.width_mm == b.height_mm && 2.0 * r >= b.width_mm => format!("a circle of {} mm", number(b.width_mm)),
             r if r > 0.0 => format!("corners rounded with {} mm", number(r)),
             _ => "square corners".into(),
@@ -284,6 +285,7 @@ impl<'a> Sheet<'a> {
         let [a, b] = origins.map(|o| match o {
             Origin::Pad(part, _) => self.d.parts[part].refdes.clone(),
             Origin::Cutout(_) => "a cut-out".into(),
+            Origin::Beyond(_) => "the edge".into(),
             _ => "a screw hole".into(),
         });
         Some((web, if a == b { a } else { format!("{a} and {b}") }))
@@ -574,7 +576,11 @@ impl<'a> Sheet<'a> {
         if !self.own_parts().is_empty() {
             todo.push("Solder [what is left to you](#what-you-buy-and-solder-yourself).".into());
         }
-        let load = if d.mcu().is_some() { "Load the program from `firmware/` and test" } else { "Test" };
+        let load = match d.mcus().count() {
+            0 => "Test",
+            1 => "Load the program from `firmware/` and test",
+            _ => "Load the programs from `firmware/`, each into its own chip, and test",
+        };
         let before = if d.enclosure.is_some() { ", before you close the enclosure" } else { "" };
         todo.push(format!(
             "{load} every board{before}: `python3 test/test.py` leads through it and keeps the list. With `--practise` it shows how, without \

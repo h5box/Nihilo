@@ -64,6 +64,63 @@ fn copper_to_cutouts() {
     assert!(b.codes().contains(&"F020".to_string()), "{:?}", b.codes());
 }
 
+/// The same for an outline with a notch.
+#[test]
+fn copper_and_holes_to_an_outline() {
+    // From below a notch reaches up to `y` in the middle of the board.
+    let notch = |b: &mut Bench, y: f64| {
+        let corners = [(0.0, 0.0), (14.0, 0.0), (16.0, y), (24.0, y), (26.0, 0.0), (40.0, 0.0), (40.0, 30.0), (0.0, 30.0)];
+        b.d.board.outline = corners.map(|(x_mm, y_mm)| Corner { x_mm, y_mm, r_mm: 0.0 }).to_vec();
+    };
+    limit("F012", 0.5, |b, gap| notch(b, V - 0.1 - gap));
+    limit("F012", 0.5, |b, gap| {
+        b.via(V, 20.0, V);
+        b.pour(V, Face::Bottom, vec![rect(15.0, 6.0, 25.0, 9.5)]);
+        notch(b, 6.0 - gap);
+    });
+    limit("F012", 0.3, |b, gap| {
+        b.screw(20.0, 6.0);
+        notch(b, 6.0 - 1.1 - gap);
+    });
+}
+
+/// A pin that takes its voltage at one pad may share copper with nothing else on the way.
+#[test]
+fn a_sensing_pin_is_alone() {
+    // Four pads on T: the current goes from a3 over b3 to b4, a4 measures at b4.
+    let sensing = || {
+        let mut b = bench();
+        let (s, t) = (b.net(S), b.net(T));
+        b.cut(S);
+        b.d.parts.iter_mut().take(2).for_each(|p| p.pins[2] = Some(t));
+        let moved = std::mem::take(&mut b.d.nets[s].pins);
+        b.d.nets[t].pins.extend(moved);
+        b.d.nets[t].pins.sort();
+        b.lay(T, Face::Top, &[(10.0, S), (30.0, S), (30.0, T)]);
+        let [pin, at] = [0, 1].map(|part| PinRef { part, pin: 3 });
+        b.d.taps.push(Tap { pin, at, origin: None });
+        b
+    };
+    sensing().is_right();
+    // Beside it, from pad to pad.
+    let mut b = sensing();
+    b.lay(T, Face::Top, &[(10.0, S), (10.0, T)]);
+    let found = b.is_wrong("F024");
+    assert_eq!(found.message, "a.P4 is to take its voltage at b.P4 alone, but its copper reaches a.P3 and b.P3 on another way");
+    // To the track that carries the current, just before the pad.
+    let mut b = sensing();
+    b.cut(T);
+    b.lay(T, Face::Top, &[(10.0, S), (30.0, S), (30.0, T)]);
+    b.lay(T, Face::Top, &[(10.0, T), (28.0, T), (28.0, 19.0), (30.0, 19.0)]);
+    b.is_wrong("F024");
+    // Through an area on the other side.
+    let mut b = sensing();
+    b.via(T, 15.0, T);
+    b.via(T, 15.0, S);
+    b.pour(T, Face::Bottom, vec![rect(14.0, 16.0, 16.0, 22.0)]);
+    b.is_wrong("F024");
+}
+
 /// Volts between two nets ask for more than the rules do: by table 6-1 of IPC-2221.
 #[test]
 fn copper_by_voltage() {

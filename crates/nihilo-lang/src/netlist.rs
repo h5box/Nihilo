@@ -3,6 +3,8 @@
 
 use crate::elab::{DeclaredNet, Elab, Terminal};
 use crate::partdef::Resolved;
+use crate::project::Manifest;
+use crate::read::closest;
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -319,6 +321,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         .collect();
 
     let pairs = pairs(e, &g);
+    let taps = taps(e, &g, &new_id);
 
     let mut functions = Vec::new();
     let mut buses = Vec::new();
@@ -356,7 +359,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
                     }
                 }
             }
-            buses.push(Bus { interface: r.interface, name: r.label.clone(), nets: on, members, hertz: r.hertz });
+            buses.push(Bus { interface: r.interface, chip: new_id[r.part], name: r.label.clone(), nets: on, members, hertz: r.hertz });
         }
     }
 
@@ -376,6 +379,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         parts,
         nets,
         pairs,
+        taps,
         ground,
         functions,
         buses,
@@ -383,15 +387,31 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         stated: e.stated.clone(),
         enclosure: None,
         limits: Limits::default(),
-        firmware: FirmwareSpec { sources: m.firmware.clone(), defines: m.defines.clone() },
+        // Comes last, see `firmware`.
+        firmware: Vec::new(),
         scenarios: Vec::new(),
         search: SearchSpace::default(),
         notes: Vec::new(),
     };
+    let mut told: BTreeSet<String> = BTreeSet::new();
+    // Without a controller too: whoever adds one later should not find names that collide.
+    let chips = if design.mcus().next().is_some() { design.mcus().collect() } else { vec![usize::MAX] };
+    for d in chips.into_iter().flat_map(|chip| same_name(design.defines(chip))) {
+        // What concerns the parts, every controller is told.
+        if told.insert(d.message.clone()) {
+            e.diags.push(d);
+        }
+    }
+    Some(design)
+}
+
+/// Two macros of one `board.h` with one name.
+fn same_name(all: Vec<Define>) -> Vec<Diag> {
     let mut names: BTreeMap<String, Define> = BTreeMap::new();
-    for d in design.defines() {
+    let mut found = Vec::new();
+    for d in all {
         if let Some(old) = names.get(&d.name) {
-            e.diags.push(
+            found.push(
                 Diag::error("E041", format!("{} and {} would both be BOARD_{} in the firmware", old.about, d.about, d.name))
                     .at_opt(d.origin.as_ref().or(old.origin.as_ref()))
                     .help("rename one of them"),
@@ -400,7 +420,66 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
             names.insert(d.name.clone(), d);
         }
     }
-    Some(design)
+    found
+}
+
+/// Gives each controller what `nihilo.toml` has for it. The hardware is complete without:
+/// what is wrong here keeps nobody from adding the controller that is missing.
+pub fn firmware(m: &Manifest, d: &Design, diags: &mut Diags) -> Vec<FirmwareSpec> {
+    let chips: Vec<PartId> = d.mcus().collect();
+    let path = |chip: &PartId| d.parts[*chip].path.as_str();
+    let section = |chip: &PartId| {
+        let name = path(chip);
+        // A dot would begin a table of its own.
+        if name.contains('.') { format!("[firmware.\"{name}\"]") } else { format!("[firmware.{name}]") }
+    };
+    let sections = || chips.iter().map(section).collect::<Vec<_>>().join(" and ");
+    let mut all: BTreeMap<PartId, FirmwareSpec> = BTreeMap::new();
+    if !m.device.firmware.is_empty() {
+        let sources = m.device.firmware.clone();
+        match chips[..] {
+            [] => diags.push(
+                Diag::error("C050", "there is firmware but no microcontroller to run it")
+                    .help("add one to the device, or take `firmware` out of nihilo.toml"),
+            ),
+            [chip] => {
+                all.insert(chip, FirmwareSpec { chip, sources, defines: m.device.defines.clone() });
+            }
+            _ => diags.push(
+                Diag::error("C050", format!("`firmware` in nihilo.toml does not say for which of {} controllers it is", chips.len()))
+                    .help(format!("give each its own `sources = [..]` below {}", sections())),
+            ),
+        }
+    }
+    for (name, own) in &m.firmware {
+        let Some(chip) = chips.iter().copied().find(|chip| path(chip) == name) else {
+            let what = if d.part_by_path(name).is_some() { "is no microcontroller" } else { "does not exist" };
+            let help = match (closest(name, chips.iter().map(path)), &chips[..]) {
+                (Some(near), _) => format!("did you mean `{near}`?"),
+                (None, []) => "the device has no controller".into(),
+                (None, _) => format!("it has {}", sections()),
+            };
+            diags.push(Diag::error("C050", format!("nihilo.toml has firmware for `{name}`, which {what}")).help(help));
+            continue;
+        };
+        if own.sources.is_empty() {
+            diags.push(
+                Diag::error("C050", format!("{} in nihilo.toml names no `sources`", section(&chip)))
+                    .help("list the C files, or take it out"),
+            );
+            continue;
+        }
+        let mut defines = m.device.defines.clone();
+        defines.extend(own.defines.clone());
+        let spec = FirmwareSpec { chip, sources: own.sources.clone(), defines };
+        if all.insert(chip, spec).is_some() {
+            diags.push(
+                Diag::error("C050", format!("nihilo.toml has firmware for `{name}` twice"))
+                    .help(format!("take either `firmware` below [device] or {}", section(&chip))),
+            );
+        }
+    }
+    all.into_values().collect()
 }
 
 /// The nets that are laid side by side. A net can have only one other beside it.
@@ -423,6 +502,41 @@ fn pairs(e: &mut Elab, g: &Groups) -> Vec<NetPair> {
                 e.diags.push(Diag::error("E051", what).at(&at).help("write it as `pair USB_DP USB_DM 90ohm`, once for two signals"))
             }
             None => out.push(NetPair { nets: [a, b], ohms, origin: Some(at) }),
+        }
+    }
+    out
+}
+
+/// The pins that take their voltage at another pin.
+fn taps(e: &mut Elab, g: &Groups, new_id: &[usize]) -> Vec<Tap> {
+    let mut out: Vec<Tap> = Vec::new();
+    for (ends, origin) in std::mem::take(&mut e.taps) {
+        let [Terminal::Pin { part: p, pin: i }, Terminal::Pin { part: q, pin: k }] = ends.map(|t| e.terminals[t].clone()) else { continue };
+        let name = |part: usize, pin: usize| {
+            let p = &e.parts[part];
+            format!("{}.{}", p.path, p.template.def.pins[pin].name)
+        };
+        let (pin, at) = (name(p, i), name(q, k));
+        let away = [p, q].into_iter().find(|p| e.parts[*p].template.def.is_virtual());
+        let wrong = if p == q {
+            Some(format!("{pin} and {at} belong to the same part"))
+        } else if let Some(part) = away {
+            Some(format!("{} is not on the board", e.parts[part].path))
+        } else if g.of[ends[0]].is_none() || g.of[ends[0]] != g.of[ends[1]] {
+            Some(format!("{pin} and {at} are not connected"))
+        } else {
+            let own = PinRef { part: new_id[p], pin: i };
+            out.iter().any(|t| t.pin == own).then(|| format!("{pin} takes its voltage at two places"))
+        };
+        match wrong {
+            Some(what) => {
+                let help = "connect both pins, then name the one that measures and where: `sense u.SN at shunt.B`";
+                e.diags.push(Diag::error("E052", what).at(&origin).help(help));
+            }
+            None => {
+                let [pin, at] = [(p, i), (q, k)].map(|(part, pin)| PinRef { part: new_id[part], pin });
+                out.push(Tap { pin, at, origin: Some(origin) });
+            }
         }
     }
     out

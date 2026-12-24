@@ -7,10 +7,12 @@
 
 pub mod classes;
 pub mod copper;
+pub mod edge;
 pub mod exact;
 pub mod font;
 mod grid;
 pub mod impedance;
+pub mod pads;
 pub mod place;
 pub mod plug;
 pub mod plunger;

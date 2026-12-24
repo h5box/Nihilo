@@ -1,0 +1,40 @@
+package "1.0.0"
+brief "500 mA low-dropout regulator, 3.3 V, SOT-23-5"
+use passive
+
+// Microne ME6211 V14, pages 4, 5, 8, 9 and the curves on pages 12 and 13. Typical values: 1.3 ohm
+// of dropout and 80 mohm at the output follow the curves up to 500 mA. The maker states 500 mA as
+// the largest current and 150 mA into a short, not where the limit begins; 600 mA is an estimate.
+
+part Me6211c33 {
+    class regulator
+    brief "ME6211C33M5G, 3.3 V, 500 mA, SOT-23-5"
+    pin 1 VIN power-in operating 4.3V..6V absolute -0.3V..6.5V
+    pin 2 VSS ground
+    pin 3 CE input vih 1V vil 0.5V absolute -0.3V..6.5V required
+    pin 4 NC no-connect
+    pin 5 VOUT power-out operating 3.234V..3.366V
+    need decoupling VIN 1uF within 4mm
+    need decoupling VOUT 1uF within 4mm
+    model {
+        ldo reg VIN VOUT VSS CE volts 3.3V dropout_ohms 1.3ohm limit 600mA short 150mA iq 60uA en_volts 0.75V out_ohms 80mohm line 0.0016
+    }
+    rating { amps 500mA; watts 0.3W; theta-ja 333C/W; junction -40C..125C; ambient -40C..85C }
+    source {
+        maker "MICRONE"; mpn "ME6211C33M5G-N"; lcsc "C82942"
+        cpl 180deg
+        price 0.0542USD from 10; price 0.0424USD from 100; price 0.0363USD from 300
+        price 0.0313USD from 3000; price 0.0295USD from 6000; price 0.0284USD from 9000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/d15331d096a848ac81a26b001a32d4e3.pdf"
+    }
+    // Five leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-23-5" {
+        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

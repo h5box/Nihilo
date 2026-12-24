@@ -3,6 +3,9 @@
 
 use super::alike::{Alike, alike};
 use super::cost::{CRAMPED, Cost, DEEP, HIDDEN, INSIDE, LOST, OVERHANG, SIDEWAYS, TOUCH_MM, unreadable};
+use super::manners::{Society, weight};
+use super::near::Set;
+use super::rings::rings;
 use super::room::{Block, blocks};
 use super::support::{Shade, Supports};
 use crate::layout::letters::names_pin;
@@ -11,7 +14,7 @@ use nihilo_geom::place::{self, Claim};
 use nihilo_geom::plug::{self, Way};
 use nihilo_geom::plunger::Plunger;
 use nihilo_geom::surface::{self, INK_GAP_MM};
-use nihilo_geom::{Point, font};
+use nihilo_geom::{Point, Shape, font};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -162,6 +165,8 @@ pub struct Pair {
     pub asked: bool,
     /// Wished gap between the two.
     pub apart: f64,
+    /// So far had one better stand from the other, which it disturbs.
+    pub aloof: f64,
     /// They look good in line.
     pub row: bool,
 }
@@ -170,6 +175,8 @@ pub struct Pair {
 pub struct Net {
     /// Item and contact.
     pub ends: Vec<(usize, usize)>,
+    /// What a millimetre of it counts.
+    pub weight: f64,
 }
 
 /// What ties two items together besides wires.
@@ -177,6 +184,8 @@ pub struct Net {
 pub struct Tie {
     pub a: usize,
     pub b: usize,
+    /// More items that it ties, for a [`TieKind::Ring`].
+    pub others: Vec<usize>,
     pub kind: TieKind,
 }
 
@@ -199,6 +208,12 @@ pub enum TieKind {
     Loop {
         out: (Vec<usize>, Vec<usize>),
         back: (Vec<usize>, Vec<usize>),
+        weight: f64,
+    },
+    /// The way of a current through several items, one after the other and around: every
+    /// item with the contacts where it comes in and where it leaves.
+    Ring {
+        stops: Vec<(usize, Vec<usize>, Vec<usize>)>,
         weight: f64,
     },
 }
@@ -241,6 +256,10 @@ pub struct Model<'a> {
     pairs: Vec<Pair>,
     /// Of every pair, for a quick look.
     reaches: Vec<f64>,
+    /// For every item: those that matter to it wherever they are, itself among them.
+    everywhere: Vec<Set>,
+    /// For every item: how far away others can matter to it.
+    farthest: Vec<f64>,
 }
 
 /// Small parts closer than this are seen as neighbours.
@@ -271,6 +290,7 @@ impl<'a> Model<'a> {
         for (i, t) in ties.iter().enumerate() {
             ties_of[t.a].push(i);
             ties_of[t.b].push(i);
+            t.others.iter().for_each(|k| ties_of[*k].push(i));
         }
         let mut letters_of = vec![Vec::new(); items.len()];
         for (i, item) in items.iter().enumerate() {
@@ -289,14 +309,24 @@ impl<'a> Model<'a> {
             alike: alike(d, &items),
             pairs: Vec::new(),
             reaches: Vec::new(),
+            everywhere: vec![Set::new(items.len()); items.len()],
+            farthest: vec![0.0; items.len()],
             items,
         };
         let n = m.items.len();
-        m.pairs = (0..n * n).map(|k| m.relation(k / n, k % n)).collect();
+        let society = Society::new(d, parts);
+        m.pairs = (0..n * n).map(|k| m.relation(k / n, k % n, &society)).collect();
         m.reaches = m.pairs.iter().map(|p| p.reach).collect();
         for i in 0..n {
             // The board itself is never out of reach.
             m.reaches[i * n + i] = f64::INFINITY;
+            for (j, reach) in m.reaches[i * n..(i + 1) * n].iter().enumerate() {
+                if *reach == f64::INFINITY {
+                    m.everywhere[i].put(j, true);
+                } else {
+                    m.farthest[i] = m.farthest[i].max(*reach);
+                }
+            }
         }
         m
     }
@@ -320,14 +350,17 @@ impl<'a> Model<'a> {
         &self.reaches[a * self.items.len()..(a + 1) * self.items.len()]
     }
 
-    fn relation(&self, a: usize, b: usize) -> Pair {
+    /// Those that matter to an item wherever they are, and how far away others can.
+    pub fn around(&self, a: usize) -> (&Set, f64) {
+        (&self.everywhere[a], self.farthest[a])
+    }
+
+    fn relation(&self, a: usize, b: usize, society: &Society) -> Pair {
         let (i, j) = (&self.items[a], &self.items[b]);
         if a == b || (i.is_fixed() && j.is_fixed()) {
             return Pair::default();
         }
-        if i.part.is_none() || j.part.is_none() {
-            return self.relation_of_letters(a, b);
-        }
+        let (Some(one), Some(other)) = (i.part, j.part) else { return self.relation_of_letters(a, b) };
         let same_side = i.layer == j.layer;
         let (s, t) = (&i.stances[0], &j.stances[0]);
         let near = |k: usize| !s.floor[k].is_empty() && !t.floor[k].is_empty();
@@ -341,6 +374,7 @@ impl<'a> Model<'a> {
         });
         let dot = |i: &Item, s: &Stance| s.dot.map(|_| i.layer.index());
         let apart = if !same_side || tied { 0.0 } else { i.apron + j.apron };
+        let aloof = if tied { 0.0 } else { society.distance(one, other) };
         let row = same_side && i.small && j.small && !tied;
         let lamps = |s: &Stance| s.holes.iter().all(|(_, kind)| *kind == OpeningKind::Light);
         let holes = same_side && !s.holes.is_empty() && !t.holes.is_empty() && !(lamps(s) && lamps(t));
@@ -366,6 +400,7 @@ impl<'a> Model<'a> {
             (holes, place::WALL_MM),
             (plungers, rooms),
             (true, beside),
+            (true, aloof),
             (barred != [false; 2], widest + place::PLUG_AIR_MM),
             (plugs.is_some() || mouths != [false; 2], f64::INFINITY),
         ];
@@ -385,6 +420,7 @@ impl<'a> Model<'a> {
             given: false,
             asked: false,
             apart,
+            aloof,
             row,
         }
     }
@@ -743,7 +779,7 @@ fn pads_of(d: &Design, part: PartId, pin: usize) -> Vec<usize> {
 }
 
 /// Pads of a part on a net.
-fn pads_on(d: &Design, part: PartId, net: Option<NetId>) -> Vec<usize> {
+pub fn pads_on(d: &Design, part: PartId, net: Option<NetId>) -> Vec<usize> {
     let pins = d.parts[part].pins.iter().enumerate().filter(|(_, n)| n.is_some() && **n == net);
     pins.flat_map(|(pin, _)| pads_of(d, part, pin)).collect()
 }
@@ -764,7 +800,7 @@ fn nets(d: &Design, index: &dyn Fn(PartId) -> Option<usize>, ties: &[Tie]) -> Ve
         ends
     };
     let wired = d.nets.iter().enumerate().filter(|(id, _)| *id != d.ground);
-    wired.map(|(_, n)| Net { ends: ends(n) }).filter(|n| n.ends.len() > 1).collect()
+    wired.map(|(id, n)| Net { ends: ends(n), weight: weight(d, id) }).filter(|n| n.ends.len() > 1).collect()
 }
 
 fn ties(d: &Design, parts: &[PartId], index: &dyn Fn(PartId) -> Option<usize>) -> Vec<Tie> {
@@ -780,18 +816,27 @@ fn ties(d: &Design, parts: &[PartId], index: &dyn Fn(PartId) -> Option<usize>) -
                     if from.is_empty() {
                         from = (0..d.footprint(part).pads.len()).collect();
                     }
-                    out.extend(current_loop(d, part, other, net).map(|kind| Tie { a, b, kind }));
-                    out.push(Tie { a, b, kind: TieKind::Reach { from, to, limit: within_mm } });
+                    out.extend(current_loop(d, part, other, net).map(|kind| Tie { a, b, others: Vec::new(), kind }));
+                    out.push(Tie { a, b, others: Vec::new(), kind: TieKind::Reach { from, to, limit: within_mm } });
                 }
                 PlacementHint::Near { part: other, pin: None, within_mm } => {
-                    out.extend(index(other).map(|b| Tie { a, b, kind: TieKind::Close { limit: within_mm } }));
+                    out.extend(index(other).map(|b| Tie { a, b, others: Vec::new(), kind: TieKind::Close { limit: within_mm } }));
                 }
                 PlacementHint::Away { part: other, at_least_mm } => {
-                    out.extend(index(other).map(|b| Tie { a, b, kind: TieKind::Away { limit: at_least_mm } }));
+                    out.extend(index(other).map(|b| Tie { a, b, others: Vec::new(), kind: TieKind::Away { limit: at_least_mm } }));
                 }
                 _ => {}
             }
         }
+    }
+    /// Of the way around, against a millimetre of any other track.
+    const RINGS: f64 = 2.0;
+    for ring in rings(d, parts) {
+        let stops: Option<Vec<_>> = ring.into_iter().map(|s| Some((index(s.part)?, s.enter, s.leave))).collect();
+        let Some(stops) = stops else { continue };
+        // The upper switch leads the others.
+        let (a, b) = (stops[0].0, stops[1].0);
+        out.push(Tie { a, b, others: stops[2..].iter().map(|s| s.0).collect(), kind: TieKind::Ring { stops, weight: RINGS } });
     }
     out
 }
@@ -820,6 +865,31 @@ fn cut(c: &Cutout) -> Vec<Block> {
     blocks(&at, &Claim { area: RectMm { x0: -w, y0: -h, x1: w, y1: h }, corner_mm: c.corner_mm })
 }
 
+/// A convex piece beyond the outline, as blocks that cover it and hardly more.
+fn stairs(s: &Shape) -> Vec<Block> {
+    const STEP_MM: f64 = 0.25;
+    let (corners, b) = (s.polygon(0.0), s.bounds());
+    let upright = corners.iter().all(|p| (p.0 == b.min.0 || p.0 == b.max.0) && (p.1 == b.min.1 || p.1 == b.max.1));
+    if corners.len() == 4 && upright {
+        return vec![Block::new(b.min, b.max, 0.0)];
+    }
+    let steps = ((b.max.1 - b.min.1) / STEP_MM).ceil().max(1.0);
+    let y = |k: f64| b.min.1 + (b.max.1 - b.min.1) * k / steps;
+    let one = |k: usize| {
+        let (y0, y1) = (y(k as f64), y(k as f64 + 1.0));
+        let ends = (0..corners.len()).flat_map(|i| {
+            let (p, q) = (corners[i], corners[(i + 1) % corners.len()]);
+            let at = |y: f64| (p.0 + (q.0 - p.0) * (y - p.1) / (q.1 - p.1)).clamp(p.0.min(q.0), p.0.max(q.0));
+            let crosses = move |y: f64| (p.1 - y) * (q.1 - y) < 0.0;
+            let own = (y0..=y1).contains(&p.1).then_some(p.0);
+            [own, crosses(y0).then(|| at(y0)), crosses(y1).then(|| at(y1))]
+        });
+        let (x0, x1) = ends.flatten().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), x| (a.min(x), b.max(x)));
+        (x0 <= x1).then(|| Block::new((x0, y0), (x1, y1), 0.0))
+    };
+    (0..steps as usize).filter_map(one).collect()
+}
+
 impl Board {
     fn new(d: &Design) -> Board {
         let b = &d.board;
@@ -832,7 +902,7 @@ impl Board {
             edge: b.rules.edge_mm,
             rim: place::rim(d),
             screws: b.holes.iter().map(|h| ((h.x_mm, h.y_mm), h.keepout_mm / 2.0)).collect(),
-            cutouts: b.cutouts.iter().flat_map(cut).collect(),
+            cutouts: b.cutouts.iter().flat_map(cut).chain(nihilo_geom::edge::missing(b).iter().flat_map(stairs)).collect(),
             case: d.enclosure.as_ref().map(|e| Case { gap: e.gap_mm, rim: e.gap_mm + e.wall_mm - place::WALL_MM }),
         }
     }

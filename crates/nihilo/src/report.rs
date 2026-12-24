@@ -104,7 +104,7 @@ fn hidden_lights(d: &Design) -> Option<String> {
 /// that stopped the package, but whoever pays should know.
 pub fn full(d: &Design, r: &Results, remarks: &Diags) -> String {
     let mut s = format!("# {} {}\n\n{}\n", d.name, d.version, d.brief);
-    scenarios(r, &mut s);
+    scenarios(d, r, &mut s);
     attacks(r, &mut s);
     board(d, r, &mut s);
     physics(d, &r.physics, &mut s);
@@ -117,7 +117,7 @@ pub fn full(d: &Design, r: &Results, remarks: &Diags) -> String {
     s
 }
 
-fn scenarios(r: &Results, s: &mut String) {
+fn scenarios(d: &Design, r: &Results, s: &mut String) {
     s.push_str("\n## Promises\n\nThe real firmware ran on the simulated device, with the fine tolerances.\n\n");
     s.push_str("| scenario | expected | seen |\n|---|---|---|\n");
     for run in &r.runs {
@@ -135,8 +135,15 @@ fn scenarios(r: &Results, s: &mut String) {
         si(average, Unit::Ampere),
         si(peak, Unit::Ampere)
     );
-    if let Some(f) = r.runs.iter().flat_map(|r| &r.nodes).filter_map(|n| n.firmware).max_by_key(|f| f.ram_bytes) {
-        let _ = writeln!(s, "Firmware: {} of {} bytes flash, {} of {} bytes RAM.", f.flash_bytes, f.flash_total, f.ram_bytes, f.ram_total);
+    for chip in d.mcus() {
+        let used = r.runs.iter().flat_map(|r| &r.nodes).flat_map(|n| &n.firmware).filter(|f| f.chip == chip);
+        let Some(f) = used.max_by_key(|f| f.ram_bytes) else { continue };
+        let whose = if d.firmware.len() > 1 { format!(" of {}", d.parts[chip].path) } else { String::new() };
+        let _ = writeln!(
+            s,
+            "Firmware{whose}: {} of {} bytes flash, {} of {} bytes RAM.",
+            f.flash_bytes, f.flash_total, f.ram_bytes, f.ram_total
+        );
     }
     let mut said: Vec<(&LogLine, Vec<&str>)> = Vec::new();
     for (run, line) in r.runs.iter().flat_map(|run| run.nodes.iter().flat_map(move |n| n.log.iter().map(move |l| (run, l)))) {
@@ -231,6 +238,9 @@ fn classes(d: &Design, s: &mut String) {
             p.ohms
         ));
     }
+    for t in &d.taps {
+        lines.push(format!("{} takes its voltage at {} alone", d.pin_path(t.pin), d.pin_path(t.at)));
+    }
     if !lines.is_empty() {
         let _ = writeln!(s, "\nWhat nets ask of their copper:\n\n- {}", lines.join("\n- "));
     }
@@ -244,6 +254,19 @@ fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
             "\n## Heat\n\nSteady state with {:.0} C around the device: {:.0} C air inside, {hottest:.0} C at the hottest spot of the board.\n",
             t.ambient_c, t.inside_c
         );
+        if t.copper_watts > 0.0 {
+            let _ = writeln!(s, "Currents make {} of heat in the copper of the board.\n", si(t.copper_watts, Unit::Watt));
+        }
+        for (sink, h) in d.board.heatsinks.iter().zip(&t.sinks) {
+            let _ = writeln!(
+                s,
+                "The heat sink at {} mm {} mm takes {} out of the board and gets {:.0} C.\n",
+                sink.x_mm,
+                sink.y_mm,
+                si(h.watts, Unit::Watt),
+                h.sink_c
+            );
+        }
         s.push_str("| part | heat | board below | chip | limit |\n|---|---|---|---|---|\n");
         let mut parts: Vec<&PartHeat> = t.parts.iter().filter(|p| p.watts > 1e-6).collect();
         parts.sort_by(|a, b| b.junction_c.total_cmp(&a.junction_c));
@@ -266,6 +289,17 @@ fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
         for x in &p.shunts {
             let (amps, own, extra) = (si(x.amps, Unit::Ampere), si(x.amps * x.ohms, Unit::Volt), si(x.extra_volts, Unit::Volt));
             let _ = writeln!(s, "| {} | {amps} | {own} | {extra} | {:.1} % |", d.parts[x.shunt].path, 100.0 * x.error());
+        }
+    }
+    if !p.hot_loops.is_empty() {
+        s.push_str("\n## Switching loops\n\n| transistors | inductance | turned off | in | peak | limit |\n|---|---|---|---|---|---|\n");
+        for x in &p.hot_loops {
+            let (high, low) = (&d.parts[x.high].path, &d.parts[x.low].path);
+            let henries = x.henries.map_or("open".into(), |h| si(h, Unit::Henry));
+            let [seconds, peak, limit] = x.peak.map_or(["-".into(), "-".into(), "-".into()], |p| {
+                [si(p.seconds, Unit::Second), si(p.volts, Unit::Volt), si(p.limit_volts, Unit::Volt)]
+            });
+            let _ = writeln!(s, "| {high}, {low} | {henries} | {} | {seconds} | {peak} | {limit} |", si(x.amps, Unit::Ampere));
         }
     }
     if !p.edges.is_empty() {
@@ -381,7 +415,7 @@ mod tests {
         let node = NodeReport {
             log: vec![said(0.155), said(1.7)],
             supply: SupplyUse { avg_amps: 0.0213, peak_amps: 0.18, joules: 0.27, ..SupplyUse::default() },
-            firmware: Some(FirmwareUse { flash_bytes: 9123, flash_total: 16384, ram_bytes: 811, ram_total: 2048, ..Default::default() }),
+            firmware: vec![FirmwareUse { flash_bytes: 9123, flash_total: 16384, ram_bytes: 811, ram_total: 2048, ..Default::default() }],
             ..NodeReport::default()
         };
         let run = SimReport {
@@ -409,12 +443,14 @@ mod tests {
         Results {
             layout: Layout::default(),
             enclosure: None,
-            firmware: None,
+            firmware: Vec::new(),
             runs: vec![run, again],
             physics: PhysicsReport {
                 thermal: Some(ThermalReport {
                     ambient_c: 50.0,
                     inside_c: 54.2,
+                    copper_watts: 0.0,
+                    sinks: Vec::new(),
                     cell_mm: 1.0,
                     columns: 2,
                     rows: 1,
@@ -435,9 +471,13 @@ mod tests {
                     second_per_mm: 0.0,
                     second_amps: 0.0,
                     second_at: None,
+                    via: None,
+                    second_via: None,
                     paths: Paths::Fed,
                 }],
                 shunts: Vec::new(),
+                hot_loops: Vec::new(),
+                spacings: Vec::new(),
                 edges: vec![EdgeReport {
                     net: sda,
                     rise_seconds: 210e-9,

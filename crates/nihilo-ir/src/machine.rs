@@ -1,0 +1,539 @@
+//! Machines: devices, used once or several times, on bodies that joints hold together, with
+//! cables between them and channels that stop everything.
+//!
+//! Every use of a device is a unit and a circuit of its own; cables couple their supplies and
+//! carry messages. Reports name the unit first: `elbow/q3`. Angles are radians and torques
+//! newton metres here; a slide has metres and newtons in the same places.
+
+use crate::solid::{Form, Pose};
+use crate::{Action, Design, Expectation, NetId, PartId, Range, Span};
+use crate::{Unit as Measure, format_si};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+pub type UnitId = usize;
+pub type LinkId = usize;
+pub type JointId = usize;
+pub type CableId = usize;
+pub type StopId = usize;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Machine {
+    pub name: String,
+    pub version: String,
+    pub brief: String,
+    /// Each device once, however often it is used.
+    pub designs: Vec<Design>,
+    /// Directory of the project of each design, as the source names it.
+    pub places: Vec<String>,
+    pub units: Vec<Unit>,
+    /// The first one that hangs on no joint stands still: see [`Machine::base`].
+    pub links: Vec<Link>,
+    /// They make a tree of the links.
+    pub joints: Vec<Joint>,
+    pub cables: Vec<Cable>,
+    pub stops: Vec<Stop>,
+    pub scenarios: Vec<MachineScenario>,
+    pub limits: MachineLimits,
+}
+
+/// One use of a device.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Unit {
+    pub name: String,
+    /// Index into [`Machine::designs`].
+    pub design: usize,
+    /// Macros for the firmware of this one, beside those of its project.
+    pub defines: BTreeMap<String, String>,
+    pub mount: Option<(LinkId, Pose)>,
+    /// What it weighs on its link; `None` where nobody has said it.
+    pub mass_kg: Option<f64>,
+    /// Parts of its `harness` that are not there in the machine, because a cable comes to
+    /// where they were.
+    pub replaced: Vec<PartId>,
+    pub origin: Option<Span>,
+}
+
+/// A body that does not bend.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Link {
+    pub name: String,
+    pub shapes: Vec<Shape>,
+    pub mass_kg: f64,
+    pub centre_mm: [f64; 3],
+    /// xx yy zz xy xz yz about the centre, kg m2.
+    pub inertia: [f64; 6],
+    pub origin: Option<Span>,
+}
+
+/// A simple solid, for the mass, for collisions and to look at.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Shape {
+    /// Either a box or a cylinder.
+    pub form: Form,
+    pub at: Pose,
+    pub material: Material,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Material {
+    pub name: String,
+    /// Grams per cubic centimetre.
+    pub density: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum JointKind {
+    Fixed,
+    Hinge,
+    Slide,
+}
+
+/// What a joint does when its unit has no supply, no orders or a fault.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Safe {
+    /// Turns freely.
+    Coast,
+    /// The shorted windings of its motor slow it down.
+    Damp,
+    /// The controller goes on holding its place; needs supply.
+    Hold,
+    /// A mechanical brake holds it without supply.
+    Brake,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Joint {
+    pub name: String,
+    pub parent: LinkId,
+    pub child: LinkId,
+    /// Where the origin of the child lies in the parent while the joint is at 0.
+    pub at: Pose,
+    /// In the frame of the child, of length 1.
+    pub axis: [f64; 3],
+    pub kind: JointKind,
+    /// rad or m; open at both ends if it turns without end.
+    pub range: Range,
+    /// The fastest it may go, rad/s or m/s.
+    pub max_speed: Option<f64>,
+    /// The most that may act on it, N m or N.
+    pub max_torque: Option<f64>,
+    /// Dry friction, N m or N.
+    pub friction: f64,
+    /// Viscous friction, N m s/rad or N s/m.
+    pub damping: f64,
+    pub drive: Option<Drive>,
+    pub safe: Safe,
+    pub origin: Option<Span>,
+}
+
+/// What turns a joint, and the gear between the two.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Drive {
+    pub unit: UnitId,
+    /// The part with the shaft, and which of its pins that is.
+    pub part: PartId,
+    pub pin: usize,
+    /// Radians of the shaft for one of the joint, or for one metre. Negative if they turn
+    /// against each other.
+    pub ratio: f64,
+    /// Share of the power that comes through.
+    pub efficiency: f64,
+    /// N m/rad or N/m at the joint; `None` is stiff.
+    pub stiffness: Option<f64>,
+    /// rad or m at the joint.
+    pub backlash: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Cable {
+    pub name: String,
+    pub from: (UnitId, PartId),
+    pub to: (UnitId, PartId),
+    pub wires: Vec<Wire>,
+    pub length_mm: f64,
+    /// Joints that bend or twist it.
+    pub over: Vec<JointId>,
+    pub origin: Option<Span>,
+}
+
+/// A copper wire from a contact of the one connector to one of the other.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Wire {
+    /// Index of a pin of `Cable::from`, and one of `Cable::to`.
+    pub from: usize,
+    pub to: usize,
+    pub section_mm2: f64,
+}
+
+/// Ohm metres of annealed copper at 20 °C, IEC 60028.
+pub const COPPER_OHM_M: f64 = 1.7241e-8;
+
+impl Cable {
+    /// Of one wire at 20 °C, without the contacts.
+    pub fn ohms(&self, wire: &Wire) -> f64 {
+        COPPER_OHM_M * self.length_mm * 1e-3 / (wire.section_mm2 * 1e-6)
+    }
+}
+
+/// Something that somebody presses, and what loses its power by that, whatever the
+/// controllers do.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Stop {
+    pub name: String,
+    pub unit: UnitId,
+    /// The part that can be pressed.
+    pub part: PartId,
+    pub cuts: Vec<Cut>,
+    /// Seconds from the press until all of it holds.
+    pub within: f64,
+    pub origin: Option<Span>,
+}
+
+/// A net that has to be in this range after a stop, and to stay there.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Cut {
+    pub unit: UnitId,
+    pub net: NetId,
+    /// Volts against the ground of its unit.
+    pub range: Range,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MachineLimits {
+    /// °C of the air.
+    pub ambient: Range,
+    /// Share of a supply that may get lost in cables between its source and a unit, there
+    /// and back.
+    pub cable_drop: f64,
+    /// How many are built.
+    pub quantity: u32,
+    pub mass_kg: Option<f64>,
+}
+
+impl Default for MachineLimits {
+    fn default() -> Self {
+        MachineLimits { ambient: Range::new(15.0, 35.0), cable_drop: 0.05, quantity: 1, mass_kg: None }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MachineScenario {
+    pub name: String,
+    /// Simulated seconds.
+    pub duration: f64,
+    pub ambient_c: f64,
+    /// Where the joints stand at the beginning, rad or m. All others are at 0, or at the end
+    /// of their range that is nearest to it.
+    pub pose: BTreeMap<JointId, f64>,
+    /// Sorted by time.
+    pub steps: Vec<MachineStep>,
+    pub expects: Vec<MachineExpect>,
+    pub origin: Option<Span>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MachineStep {
+    pub at: f64,
+    pub action: MachineAction,
+}
+
+/// What has no `hold` stays until something else is said about the same thing.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "do", rename_all = "snake_case")]
+pub enum MachineAction {
+    /// Whatever can happen to a device.
+    Unit {
+        unit: UnitId,
+        action: Action,
+    },
+    /// The air around everything.
+    Ambient {
+        celsius: f64,
+        over: f64,
+    },
+    /// Holds a joint where it is, whatever acts on it.
+    Block {
+        joint: JointId,
+        hold: Option<f64>,
+    },
+    Release {
+        joint: JointId,
+    },
+    /// A torque or force along the axis of a joint, from outside.
+    Load {
+        joint: JointId,
+        torque: f64,
+        hold: Option<f64>,
+    },
+    /// A force on a point of a link. The direction is that of the base, the point moves with
+    /// the link.
+    Push {
+        link: LinkId,
+        newtons: [f64; 3],
+        at_mm: [f64; 3],
+        hold: Option<f64>,
+    },
+    /// Interrupts one wire of a cable, or all.
+    Cut {
+        cable: CableId,
+        wire: Option<usize>,
+        hold: Option<f64>,
+    },
+    /// Presses a stop; it stays pressed.
+    Stop {
+        stop: StopId,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MachineExpect {
+    pub check: MachineExpectation,
+    /// As written, for reports.
+    pub text: String,
+    pub origin: Option<Span>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Motion {
+    /// Of a hinge, rad.
+    Angle,
+    /// Of a slide, m.
+    Position,
+    Speed,
+    /// What the drive gives to the joint, after its gear; for a slide the force.
+    Torque,
+}
+
+/// Times are seconds since the scenario began and never lie beyond its end.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum MachineExpectation {
+    /// Whatever can be expected of a device.
+    Unit { unit: UnitId, check: Expectation },
+    /// At every moment of the window.
+    Motion { joint: JointId, what: Motion, range: Range, from: f64, to: f64 },
+    /// At some moment until then.
+    MotionBy { joint: JointId, what: Motion, range: Range, by: f64 },
+    /// °C of a part.
+    Temperature { unit: UnitId, part: PartId, range: Range, from: f64, to: f64 },
+    /// From then until the end no joint, or not this one, is faster than [`REST_SPEED`].
+    Rest { joint: Option<JointId>, by: f64 },
+}
+
+/// What counts as standing still: 1 mrad/s, or 1 mm/s.
+pub const REST_SPEED: f64 = 1e-3;
+
+impl Motion {
+    pub fn measure(self, kind: JointKind) -> Measure {
+        match (self, kind) {
+            (Motion::Angle, _) => Measure::Degree,
+            (Motion::Position, _) => Measure::Metre,
+            (Motion::Speed, JointKind::Slide) => Measure::MetrePerSecond,
+            (Motion::Speed, _) => Measure::RadianPerSecond,
+            (Motion::Torque, JointKind::Slide) => Measure::Newton,
+            (Motion::Torque, _) => Measure::NewtonMetre,
+        }
+    }
+}
+
+impl Machine {
+    pub fn design(&self, unit: UnitId) -> &Design {
+        &self.designs[self.units[unit].design]
+    }
+
+    /// The device as this unit is built: with its own macros, and without what the machine
+    /// has instead of its `harness`.
+    pub fn device(&self, unit: UnitId) -> Design {
+        let mut d = self.design(unit).clone();
+        for f in &mut d.firmware {
+            f.defines.extend(self.units[unit].defines.clone());
+        }
+        d
+    }
+
+    /// `elbow/q3`
+    pub fn part_name(&self, unit: UnitId, part: PartId) -> String {
+        format!("{}/{}", self.units[unit].name, self.design(unit).parts[part].path)
+    }
+
+    /// `elbow/V3V3`
+    pub fn net_name(&self, unit: UnitId, net: NetId) -> String {
+        format!("{}/{}", self.units[unit].name, self.design(unit).nets[net].name)
+    }
+
+    pub fn unit_by_name(&self, name: &str) -> Option<UnitId> {
+        self.units.iter().position(|u| u.name == name)
+    }
+
+    /// The link that stands still: the only one that is no joint's child. `None` without links.
+    pub fn base(&self) -> Option<LinkId> {
+        (0..self.links.len()).find(|l| self.joints.iter().all(|j| j.child != *l))
+    }
+
+    /// The joint that a link hangs on.
+    pub fn holds(&self, link: LinkId) -> Option<JointId> {
+        self.joints.iter().position(|j| j.child == link)
+    }
+
+    /// Mass of a link, its centre and its inertia about it, with the units mounted on it, whose
+    /// mass is taken as a point where they are mounted.
+    pub fn mass(&self, link: LinkId) -> Mass {
+        let own = &self.links[link];
+        let points = self.units.iter().filter_map(|u| {
+            let (on, at) = u.mount.as_ref()?;
+            let kg = u.mass_kg.filter(|_| *on == link)?;
+            Some(Mass { kg, centre_mm: at.at_mm, inertia: [0.0; 6] })
+        });
+        points.fold(Mass { kg: own.mass_kg, centre_mm: own.centre_mm, inertia: own.inertia }, |a, b| a.with(&b))
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Mass {
+    pub kg: f64,
+    pub centre_mm: [f64; 3],
+    /// xx yy zz xy xz yz about the centre, kg m2.
+    pub inertia: [f64; 6],
+}
+
+impl Mass {
+    /// What a point of this mass, so far from the axes, adds to the moments of inertia.
+    fn point(kg: f64, away_mm: [f64; 3]) -> [f64; 6] {
+        let [x, y, z] = away_mm.map(|v| v * 1e-3);
+        [y * y + z * z, x * x + z * z, x * x + y * y, -x * y, -x * z, -y * z].map(|v| kg * v)
+    }
+
+    /// Both together.
+    pub fn with(&self, other: &Mass) -> Mass {
+        let kg = self.kg + other.kg;
+        if kg == 0.0 {
+            return *self;
+        }
+        let centre_mm = [0, 1, 2].map(|i| (self.kg * self.centre_mm[i] + other.kg * other.centre_mm[i]) / kg);
+        let mut inertia = [0.0; 6];
+        for m in [self, other] {
+            let moved = Mass::point(m.kg, [0, 1, 2].map(|i| m.centre_mm[i] - centre_mm[i]));
+            (0..6).for_each(|i| inertia[i] += m.inertia[i] + moved[i]);
+        }
+        Mass { kg, centre_mm, inertia }
+    }
+}
+
+impl Shape {
+    /// By the formulas for a full box and a full cylinder; `None` for any other form.
+    pub fn mass(&self) -> Option<Mass> {
+        let grams_per_mm3 = self.material.density * 1e-3;
+        let (volume, centre, along) = match &self.form {
+            Form::Box { low, high } => {
+                let [x, y, z] = [0, 1, 2].map(|i| high[i] - low[i]);
+                let centre = [0, 1, 2].map(|i| 0.5 * (low[i] + high[i]));
+                (x * y * z, centre, [y * y + z * z, x * x + z * z, x * x + y * y].map(|v| v / 12.0))
+            }
+            Form::Cylinder { radius, height } => {
+                let across = (3.0 * radius * radius + height * height) / 12.0;
+                (std::f64::consts::PI * radius * radius * height, [0.0, 0.0, 0.5 * height], [across, across, 0.5 * radius * radius])
+            }
+            Form::Prism { .. } | Form::Turned { .. } => return None,
+        };
+        let kg = volume * grams_per_mm3 * 1e-3;
+        // R diag(along) R^T, from mm2 to m2.
+        let m = self.at.matrix();
+        let turned = |i: usize, j: usize| (0..3).map(|k| m[i][k] * along[k] * m[j][k]).sum::<f64>() * kg * 1e-6;
+        let inertia = [turned(0, 0), turned(1, 1), turned(2, 2), turned(0, 1), turned(0, 2), turned(1, 2)];
+        Some(Mass { kg, centre_mm: self.at.point(centre), inertia })
+    }
+}
+
+impl MachineExpectation {
+    pub fn window(&self) -> Option<(f64, f64)> {
+        match self {
+            MachineExpectation::Unit { check, .. } => check.window(),
+            MachineExpectation::Motion { from, to, .. } | MachineExpectation::Temperature { from, to, .. } => Some((*from, *to)),
+            MachineExpectation::MotionBy { .. } | MachineExpectation::Rest { .. } => None,
+        }
+    }
+}
+
+/// `-90deg..90deg`, `0mm..200mm`: a range as somebody would write it who thinks in degrees.
+pub fn show_range(range: &Range, kind: JointKind) -> String {
+    match kind {
+        JointKind::Slide => range.show(Measure::Metre),
+        _ => Range::new(range.min.to_degrees(), range.max.to_degrees()).show(Measure::Degree),
+    }
+}
+
+/// `1.571 rad` as `90deg`.
+pub fn show_angle(radians: f64) -> String {
+    format_si(radians.to_degrees(), Measure::Degree)
+}
+
+/// Section of a wire by its American number, AWG: ASTM B258.
+pub fn awg_mm2(number: f64) -> f64 {
+    let diameter_mm = 0.127 * 92f64.powf((36.0 - number) / 39.0);
+    std::f64::consts::FRAC_PI_4 * diameter_mm * diameter_mm
+}
+
+/// Grams per cubic centimetre of what links are cut from; printed ones are in
+/// [`PLASTICS`](crate::PLASTICS).
+pub const METALS: [(&str, f64); 2] = [
+    // EN AW-6082, EN 573-3 and the tables of its makers.
+    ("aluminium", 2.70),
+    // S235, EN 10025; EN 1991-1-1 table A.4 has 77 to 78.5 kN/m3.
+    ("steel", 7.85),
+];
+
+/// A material by its name in the source.
+pub fn material(name: &str) -> Option<Material> {
+    let metal = METALS.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(n, d)| (n.to_string(), *d));
+    let (name, density) = metal.or_else(|| crate::Plastic::named(name).map(|p| (p.name.to_string(), p.density)))?;
+    Some(Material { name, density })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn close(a: [f64; 6], b: [f64; 6]) -> bool {
+        a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-12)
+    }
+
+    #[test]
+    fn wires_by_number() {
+        // ASTM B258: AWG 24 has 0.2047 mm2, AWG 10 has 5.261 mm2 and AWG 0 53.49 mm2.
+        for (number, mm2) in [(24.0, 0.2047), (10.0, 5.261), (0.0, 53.49)] {
+            assert!((awg_mm2(number) / mm2 - 1.0).abs() < 1e-3, "AWG {number}: {}", awg_mm2(number));
+        }
+        // 84.22 mohm per metre, same table.
+        let wire = Wire { from: 0, to: 0, section_mm2: awg_mm2(24.0) };
+        let c = Cable { name: "c".into(), from: (0, 0), to: (1, 0), wires: vec![wire], length_mm: 1000.0, over: Vec::new(), origin: None };
+        assert!((c.ohms(&wire) / 0.08422 - 1.0).abs() < 1e-3, "{}", c.ohms(&wire));
+    }
+
+    #[test]
+    fn a_box_cut_in_two_weighs_the_same() {
+        let part =
+            |low: [f64; 3], high: [f64; 3], at: Pose| Shape { form: Form::Box { low, high }, at, material: material("steel").unwrap() };
+        let whole = part([0.0; 3], [100.0, 20.0, 10.0], Pose::default()).mass().unwrap();
+        assert!((whole.kg - 0.157).abs() < 1e-12);
+        // The second half stands on its end and is turned back by its pose.
+        let first = part([0.0; 3], [50.0, 20.0, 10.0], Pose::default());
+        let second = part([0.0; 3], [20.0, 50.0, 10.0], Pose::at(100.0, 0.0, 0.0).turned([0.0, 0.0, 1.0], 90.0));
+        let both = first.mass().unwrap().with(&second.mass().unwrap());
+        assert!((both.kg - whole.kg).abs() < 1e-12 && close(both.inertia, whole.inertia), "{both:?} {whole:?}");
+        assert!((0..3).all(|i| (both.centre_mm[i] - whole.centre_mm[i]).abs() < 1e-9), "{both:?}");
+    }
+
+    #[test]
+    fn a_cylinder_about_its_end() {
+        let rod =
+            Shape { form: Form::Cylinder { radius: 1.0, height: 300.0 }, at: Pose::default(), material: material("aluminium").unwrap() };
+        let m = rod.mass().unwrap();
+        // A thin rod about its end: m l^2 / 3.
+        let end = m.inertia[0] + Mass::point(m.kg, m.centre_mm)[0];
+        assert!((end / (m.kg * 0.09 / 3.0) - 1.0).abs() < 1e-4);
+    }
+}

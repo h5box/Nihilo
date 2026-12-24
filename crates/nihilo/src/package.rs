@@ -174,7 +174,7 @@ fn by_ending(path: &str) -> &'static str {
         "csv" if path.ends_with("-cpl.csv") => "places of the parts, to upload",
         "csv" => "everything there is to buy",
         "drl" => "holes",
-        "kicad_pcb" | "kicad_pro" => "the board for KiCad",
+        "kicad_pcb" | "kicad_pro" | "kicad_dru" => "the board for KiCad",
         ending if ending.starts_with('g') => "one layer of the board",
         _ => "",
     }
@@ -188,11 +188,11 @@ pub fn sha256(bytes: &[u8]) -> String {
 /// hardware and firmware sources, what the firmware includes from elsewhere, and
 /// the project's own packages.
 pub fn source_state(p: &Project) -> Result<Source, Diags> {
-    let device = &p.manifest.device;
+    let m = &p.manifest;
     let mut names: Vec<String> = vec![MANIFEST_FILE.into(), LOCK_FILE.into()];
     let mut dirs = vec!["packages".to_string()];
-    for file in device.firmware.iter().chain([&device.hardware]) {
-        names.push(file.clone());
+    for file in m.firmware_files().into_iter().chain([m.device.hardware.as_str()]) {
+        names.push(file.to_string());
         dirs.extend(file.rsplit_once('/').map(|(dir, _)| dir.to_string()));
     }
     dirs.sort();

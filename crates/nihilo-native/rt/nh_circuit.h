@@ -87,6 +87,10 @@ void nh_circuit_inject(nh_circuit *c, nh_time t, int net, const nh_injection *wh
 bool nh_circuit_level(const nh_circuit *c, int pin);
 double nh_circuit_volts(const nh_circuit *c, nh_time t, int net);
 double nh_circuit_ambient_now(const nh_circuit *c, nh_time t);
+/* What an element parameter is at the moment, tuned or not. */
+double nh_circuit_param_now(const nh_circuit *c, nh_time t, int param);
+/* Current through the element that this parameter belongs to, see nh_amps(). */
+double nh_circuit_amps(const nh_circuit *c, nh_time t, int param);
 
 /* -------------------------------------------------------- measurements */
 

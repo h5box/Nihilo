@@ -381,3 +381,55 @@ fn bare_board_only() {
     let is = order(&bare(20.0, 20.0, 0.0), &Layout::default(), 5);
     assert_eq!(is.keys().collect::<Vec<_>>(), ["bare boards"]);
 }
+
+/// Three kinds of board in two machines. Every order at the factory costs what it costs alone;
+/// what a person buys is bought once.
+#[test]
+fn boards_of_a_machine() {
+    use nihilo_fab::{Job, machine_cost};
+    // Nobody is said to fit R1 and R2, the two with a number of their own.
+    let by_hand = |count: usize| {
+        let (mut d, l) = resistors(count, 2, true);
+        for part in d.parts.iter_mut().filter(|p| p.refdes == "R1" || p.refdes == "R2") {
+            part.source = Sourcing {
+                mpn: "wire".into(),
+                price_usd: vec![(1, 0.5), (50, 0.25)],
+                as_of: Some("2026-12-01".into()),
+                ..Sourcing::default()
+            };
+        }
+        (d, l)
+    };
+    let (sentinel, one, other) = (sentinel_board(), by_hand(20), by_hand(30));
+    let jobs = [
+        Job { name: "hub", d: &sentinel.0, l: &sentinel.1, plastic_cm3: 10.0, each: 1 },
+        Job { name: "one", d: &one.0, l: &one.1, plastic_cm3: 0.0, each: 6 },
+        Job { name: "other", d: &other.0, l: &other.1, plastic_cm3: 0.0, each: 2 },
+    ];
+    let all = machine_cost(&jobs, 4);
+    let orders: Vec<_> = all.orders.iter().map(|o| (o.name.as_str(), o.needed, o.boards, o.assembled, o.service)).collect();
+    let economic = Some("Economic");
+    assert_eq!(orders, [("hub", 4, 5, 4, economic), ("one", 24, 24, 24, economic), ("other", 8, 10, 8, economic)]);
+
+    // 2 x 6 + 2 x 2 wires a machine: 64 cost 0.25 each. For itself, `one` needs 48 at 0.50.
+    let wire = all.parts.iter().find(|p| p.source.mpn == "wire").unwrap();
+    assert_eq!((wire.on.clone(), wire.count, wire.buy), (vec![("one".into(), 2), ("other".into(), 2)], 16, 64));
+    assert!(!wire.by_assembler);
+    assert_usd(wire.usd.unwrap(), 16.0);
+    let alone = |j: &Job| nihilo_fab::cost(j.d, j.l, j.plastic_cm3, 4 * j.each).total_usd * f64::from(4 * j.each);
+    let apart: f64 = jobs.iter().map(alone).sum();
+    assert_usd(all.usd, apart - 48.0 * 0.5 - 16.0 * 0.5 + 16.0);
+    assert_eq!(all.as_of, "2026-12-01");
+
+    // The plain resistor is on all of them; each order pays for its own.
+    let plain = all.parts.iter().find(|p| p.by_assembler && p.on.len() > 1).unwrap();
+    let on = [("hub", 2), ("one", 18), ("other", 28)].map(|(name, count)| (name.to_string(), count));
+    assert_eq!((plain.on.as_slice(), plain.count), (&on[..], 2 + 18 * 6 + 28 * 2));
+    let csv = all.parts_csv();
+    assert_eq!(csv.lines().count(), 1 + all.parts.len());
+    assert!(csv.contains("\"2 x one, 2 x other\",16,64,16,2026-12-01,,wire,"), "{csv}");
+
+    // One machine of one board costs what the board costs.
+    let single = machine_cost(&jobs[..1], 5);
+    assert_usd(single.usd, nihilo_fab::cost(jobs[0].d, jobs[0].l, 10.0, 5).total_usd * 5.0);
+}
