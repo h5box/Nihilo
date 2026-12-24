@@ -11,9 +11,12 @@ static void frame(nh_part *p, const void *memory, nh_frame *out) {
     out->width = turned ? 4 : 8;
     out->height = turned ? 8 : 4;
     out->rgb = colors == 3;
+    /* The others are black already. */
     for (int i = 0; i < 32; i++) {
         for (int color = 0; color < colors; color++) {
-            out->pixels[i * colors + color] = i < on && i % 3 == color ? 200 : 0;
+            if (i < on && i % 3 == color) {
+                out->pixels[i * colors + color] = 200;
+            }
         }
     }
 }

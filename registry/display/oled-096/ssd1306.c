@@ -130,9 +130,10 @@ static int row_shown(const controller *s, int y) {
     return ((s->zoomed ? row / 2 : row) + s->start_line) & (ROWS - 1);
 }
 
-/* Segment 127 is at the left edge. */
-static bool is_lit(const controller *s, int x, int row) {
-    return s->all_lit || (s->memory[COLUMNS - 1 - x] >> row & 1) != s->inverted;
+/* A bit for each row of the memory. Segment 127 is at the left edge. */
+static uint64_t lit_rows(const controller *s, int x) {
+    uint64_t rows = s->memory[COLUMNS - 1 - x];
+    return s->all_lit ? UINT64_MAX : s->inverted ? ~rows : rows;
 }
 
 /* 0 to 1. */
@@ -146,13 +147,19 @@ static void frame(nh_part *p, const void *state, nh_frame *out) {
     const controller *s = state;
     /* The eye, and a screen, take a quarter of the light for half as bright. */
     uint8_t grey = (uint8_t)(255 * sqrt(brightness(p, s)) + 0.5);
+    uint8_t lit[PAGES][COLUMNS]; /* a bit for each row of the page */
+    for (int x = 0; x < COLUMNS; x++)
+        for (int page = 0; page < PAGES; page++)
+            lit[page][x] = (uint8_t)(lit_rows(s, x) >> 8 * page);
     out->width = COLUMNS;
     out->height = ROWS;
     out->rgb = false;
-    for (int y = 0; y < ROWS; y++) {
-        int row = row_shown(s, y);
+    uint8_t *pixels = out->pixels;
+    for (int y = 0; y < ROWS; y++, pixels += COLUMNS) {
+        int row = row_shown(s, y), bit = row < 0 ? 0 : 1 << row % 8;
+        const uint8_t *page = lit[row < 0 ? 0 : row / 8];
         for (int x = 0; x < COLUMNS; x++)
-            out->pixels[y * COLUMNS + x] = row >= 0 && is_lit(s, x, row) ? grey : 0;
+            pixels[x] = page[x] & bit ? grey : 0;
     }
 }
 
@@ -161,7 +168,7 @@ static int count_lit(const controller *s) {
     for (int y = 0; y < ROWS; y++) {
         int row = row_shown(s, y);
         for (int x = 0; row >= 0 && x < COLUMNS; x++)
-            n += is_lit(s, x, row);
+            n += lit_rows(s, x) >> row & 1;
     }
     return n;
 }
