@@ -40,6 +40,7 @@ static struct {
     int promised, moves;
 
     nh_time stalled; /* until then */
+    double draws;    /* from the supply when that was said, A */
 
     bool lags, behind, sent_back; /* see nh_core_lags() */
 
@@ -142,6 +143,10 @@ void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t byt
 void nh_flash_waits(nh_part *p, nh_time until) {
     (void)p;
     r.stalled = until;
+    r.draws = bench_load(b, PIN_VDD);
+}
+double rig_stalled_amps(void) {
+    return r.draws;
 }
 nh_time rig_stalled(void) {
     return r.stalled;

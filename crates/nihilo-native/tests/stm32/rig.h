@@ -69,6 +69,9 @@ void leave(void);
 
 /* The core stands still until then, for it needs the flash: see nh_flash_waits(). */
 nh_time rig_stalled(void);
+/* What the chip drew when it said so. In a circuit the clock of the core is ahead from that moment on: what the
+ * chip changed later would happen at the end of the wait. */
+double rig_stalled_amps(void);
 /* The supply fails, and comes back: the flash keeps what it has. */
 void rig_off(void);
 void rig_on(void);
