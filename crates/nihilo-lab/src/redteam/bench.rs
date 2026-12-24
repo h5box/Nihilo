@@ -1,10 +1,11 @@
 //! Devices that wait for the next attack.
 
 use super::attack::Move;
+use crate::crew::mistrust;
 use nihilo_ir::*;
 use nihilo_native::{Image, Session, SessionOptions, Snapshot};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, OnceLock};
 
 /// Simulated seconds between two looks at whether anybody still waits: less than a
 /// tenth of a second of real time even for fine runs of several devices.
@@ -15,6 +16,8 @@ pub struct Bench<'a> {
     image: Image,
     pub nodes: usize,
     pub chain: Option<PartId>,
+    /// Of the undisturbed devices, once it is known; see [`Session::pace`].
+    pub pace: OnceLock<f64>,
     /// Sessions nobody uses. What they did before does not matter: whoever takes one
     /// gives it a new state.
     idle: Mutex<Vec<Session>>,
@@ -23,7 +26,7 @@ pub struct Bench<'a> {
 
 impl<'a> Bench<'a> {
     pub fn new(d: Design, image: Image, nodes: usize, chain: Option<PartId>, cancel: &'a AtomicBool) -> Bench<'a> {
-        Bench { d, image, nodes, chain, idle: Mutex::new(Vec::new()), cancel }
+        Bench { d, image, nodes, chain, pace: OnceLock::new(), idle: Mutex::new(Vec::new()), cancel }
     }
 
     /// Runs `f` on devices without any charge, before the supply comes.
@@ -41,6 +44,9 @@ impl<'a> Bench<'a> {
         };
         self.keep(s, |run| {
             run.s.restore(from)?;
+            if let Some(pace) = self.pace.get() {
+                mistrust(run.s, *pace)?;
+            }
             f(run)
         })
     }
@@ -56,7 +62,7 @@ impl<'a> Bench<'a> {
 
 /// After these the process can go on from a snapshot.
 fn still_sound(d: &Diag) -> bool {
-    d.code == INTERRUPTED || d.code == "S020" || d.code == "S022" || (d.code == "S021" && d.message.contains("a million events"))
+    [INTERRUPTED, "S020", "S022", "S023"].contains(&d.code.as_str())
 }
 
 pub const INTERRUPTED: &str = "T011";

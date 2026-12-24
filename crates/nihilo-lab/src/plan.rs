@@ -40,12 +40,12 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &
     let mut all = candidates(d, &good, &wires, f, relay, &mut notes)?;
     let factors = spread::factors(d);
     notes.extend(spread::taken_for_granted(d));
-    let mut ranges = good::ranges(&good, &factors, &mut all, &mut notes, w)?;
+    let (mut ranges, pace) = good::ranges(&good, &factors, &mut all, &mut notes, w)?;
 
     let faults = faults::faults(d, l);
     let cases = cases(d, &faults);
     let readings = vec![Vec::new(); cases.len()];
-    let mut shop = Shop { p, f, serial: wires.serial, all: &all, faults: &faults, cases, readings };
+    let mut shop = Shop { p, f, serial: wires.serial, all: &all, faults: &faults, pace, cases, readings };
     let budget = choose::BUDGET - station::time::LOAD - station::time::UNLOAD;
     let quick = good::quick(&all);
     shop.test(quick, &ranges, &vec![true; shop.cases.len()], w)?;
@@ -73,11 +73,14 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &
 
 /// Runs the plan against boards with one fault each.
 pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<&Firmware>, w: &mut Watch) -> Result<Coverage, Diags> {
-    let good = readings(&Stand::new(p, d, plan.serial, f)?, plan)?;
+    let stand = Stand::new(p, d, plan.serial, f)?;
+    let mut b = Bench::new(&stand, &stand.design, Room::USUAL)?;
+    let good = readings(&mut b, plan);
     if let Some((step, r)) = failure(plan, &good) {
         let text = format!("a good board fails at `{}`: {}", plan.steps[step].name, r.show(&plan.steps[step].action));
         return Err(Diag::error("Q007", text).into());
     }
+    let pace = b.pace()?;
     let faults = faults::faults(d, l);
     let cases = cases(d, &faults);
     let same = faults::wiring(d);
@@ -85,7 +88,10 @@ pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<
         if plan.steps.is_empty() || faults::wiring(&c.design) == same {
             return Ok(good.clone());
         }
-        readings(&Stand::new(p, &c.design, plan.serial, f).map_err(first)?, plan)
+        let stand = Stand::new(p, &c.design, plan.serial, f).map_err(first)?;
+        let mut b = Bench::new(&stand, &stand.design, Room::USUAL)?;
+        b.mistrust(pace)?;
+        Ok::<_, Diag>(readings(&mut b, plan))
     };
     let done = w.each(&cases, one, |n, _| (n % 10 == 0).then(|| format!("test plan: {n} of {} faulty boards", cases.len())))?;
     let mut all = Coverage {
@@ -123,8 +129,7 @@ fn first(d: Diags) -> Diag {
 }
 
 /// What a board reads up to the first step that it fails.
-fn readings(stand: &Stand, plan: &TestPlan) -> Result<Vec<Reading>, Diag> {
-    let mut b = Bench::new(stand, &stand.design, Room::USUAL)?;
+fn readings(b: &mut Bench, plan: &TestPlan) -> Vec<Reading> {
     let mut all = Vec::new();
     for step in &plan.steps {
         all.push(b.step(&step.action));
@@ -132,7 +137,7 @@ fn readings(stand: &Stand, plan: &TestPlan) -> Result<Vec<Reading>, Diag> {
             break;
         }
     }
-    Ok(all)
+    all
 }
 
 /// The last step, if the board fails it.

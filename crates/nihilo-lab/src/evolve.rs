@@ -233,6 +233,7 @@ impl Shop<'_, '_, '_> {
     fn now_as_it_is(&mut self) -> Result<Verdict, Diags> {
         self.w.say("running the device as it is");
         let now = self.run(std::slice::from_ref(self.space.d), Fidelity::Fast, false)?.remove(0);
+        self.bench.pace = Some(now.pace);
         if let Some(pick) = self.space.now() {
             self.known.insert(pick, now.clone());
         }

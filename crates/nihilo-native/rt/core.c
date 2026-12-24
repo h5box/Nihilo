@@ -617,20 +617,47 @@ static __attribute__((noinline)) void listen_again(nh_device *d) {
     }
 }
 
+nh_work nh_done = {.most = UINT64_MAX, .at_once = INFINITY};
+
+void nh_allow(double at_once, double per_second) {
+    nh_done.at_once = at_once;
+    nh_done.per_second = per_second;
+    nh_done.most = 0;
+}
+
+void nh_count_anew(void) {
+    nh_done.events = nh_done.most = 0;
+    nh_done.since = nh_device_at(0)->now;
+}
+
+static __attribute__((noinline)) bool too_much(nh_time t) {
+    double most = nh_done.at_once + nh_done.per_second * (double)(t - nh_done.since) / NH_S;
+    nh_done.most = most < 1e18 ? (uint64_t)most : UINT64_MAX;
+    return nh_done.events > nh_done.most;
+}
+
 /* Whoever has so much to do in so little time does not get on: a model that wants
- * to be woken at once each time it is woken, or a picosecond later. What a
- * scenario holds comes to an end by itself. */
+ * to be woken at once each time it is woken, or a picosecond later. Or it does get on,
+ * but nobody wants to wait for it: a supply that swings around the level at which a chip
+ * starts. What a scenario holds comes to an end by itself. */
 static inline bool crowded(nh_device *d, nh_time t) {
     if (t - d->counting > 10 * NH_US) {
         d->counting = t;
         d->events = 0;
     }
-    return ++d->events > 1000000;
+    d->events++;
+    nh_done.events++;
+    return d->events > 1000000 || (nh_done.events > nh_done.most && too_much(t));
 }
 
 static void give_up(nh_device *d, nh_due due) {
-    char many[80];
-    snprintf(many, sizeof many, "a million events within 10 us, the last at %.12g s", (double)d->now / NH_S);
+    char many[120];
+    if (d->events > 1000000) {
+        snprintf(many, sizeof many, "a million events within 10 us, the last at %.12g s", (double)d->now / NH_S);
+    } else {
+        snprintf(many, sizeof many, "this would take too long: %llu events in %.4g s",
+                 (unsigned long long)nh_done.events, (double)(d->now - nh_done.since) / NH_S);
+    }
     if (due == NH_CIRCUIT) {
         nh_give_up(d, "%s, and the circuit has more to come", many);
         return;

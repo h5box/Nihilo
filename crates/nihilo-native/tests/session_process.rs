@@ -223,7 +223,7 @@ fn back_from_a_dead_end() {
         s.stimulus(None, rogue, "mood", mood, 0.0).unwrap();
         let e = refused(s.run_until(5e-3));
         let words = format!("a million events within 10 us, the last at {last} s, and `rogue` wants to be woken again");
-        assert_eq!((e.code.as_str(), &e.message), ("S021", &words));
+        assert_eq!((e.code.as_str(), &e.message), ("S023", &words));
         assert_eq!(refused(s.run_until(6e-3)), e);
         s.restore(&kept).unwrap();
     }
@@ -250,10 +250,53 @@ fn back_from_a_dead_end() {
     s.restore(&kept).unwrap();
     // The next dead end has a reason of its own.
     s.stimulus(None, d.part_by_path("rogue").unwrap(), "mood", 2.0, 0.0).unwrap();
-    assert_eq!(refused(s.run_until(5e-3)).code, "S021");
+    assert_eq!(refused(s.run_until(5e-3)).code, "S023");
     s.restore(&kept).unwrap();
     let sc = fake::scenario(&d, "quiet");
     assert!(run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap().passed);
+}
+
+/// As many events as somebody has patience for.
+#[test]
+fn a_device_that_takes_too_long() {
+    let (d, image) = den();
+    let rogue = d.part_by_path("rogue").unwrap();
+    let mut s = open(&d, &image);
+    s.run_until(1e-3).unwrap();
+    let kept = s.snapshot().unwrap();
+    // It has an event of its own every microsecond.
+    let busy = |s: &mut Session, until: f64| {
+        s.restore(&kept).unwrap();
+        s.stimulus(None, rogue, "mood", 25.0, 0.0).unwrap();
+        s.run_until(until)
+    };
+    busy(&mut s, 21e-3).unwrap();
+    let pace = s.pace().unwrap();
+    assert!((1e6..1.2e6).contains(&pace), "{pace}");
+
+    s.allow(5000.0, 0.0).unwrap();
+    let e = refused(busy(&mut s, 21e-3));
+    assert!(e.code == "S023" && e.message.starts_with("this would take too long: 5001 events in 0.00"), "{e:?}");
+    assert!(e.message.ends_with("and `rogue` wants to be woken again"), "{e:?}");
+    // It stays like that, and the way back is open. How a run is cut into pieces changes nothing.
+    assert_eq!(refused(s.run_until(30e-3)), e);
+    s.restore(&kept).unwrap();
+    s.stimulus(None, rogue, "mood", 25.0, 0.0).unwrap();
+    s.run_until(4e-3).unwrap();
+    assert_eq!(refused(s.run_until(21e-3)), e);
+
+    assert_eq!(refused(s.allow(1e9, 0.0)), e);
+
+    // More is allowed as time goes on.
+    s.restore(&kept).unwrap();
+    s.allow(100.0, 1.2e6).unwrap();
+    busy(&mut s, 21e-3).unwrap();
+    s.allow(100.0, 0.9e6).unwrap();
+    assert_eq!(refused(busy(&mut s, 21e-3)).code, "S023");
+    // Others are not held up.
+    s.restore(&kept).unwrap();
+    s.run_until(21e-3).unwrap();
+    assert_eq!(refused(s.allow(f64::NAN, 0.0)).code, "S022");
 }
 
 #[test]

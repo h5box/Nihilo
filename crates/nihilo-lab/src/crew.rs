@@ -89,6 +89,19 @@ fn interrupted() -> Diag {
     Diag::error("T011", "interrupted")
 }
 
+/// Events that a device may have which somebody broke, attacked or changed: so many at once,
+/// and so many in a second, or so many times those of a sound one. A chip that starts again
+/// and again draws its first picture all the time.
+const AT_ONCE: f64 = 5e6;
+const PER_SECOND: f64 = 5e6;
+const TIMES: f64 = 40.0;
+
+/// Nobody waits for a device that swings faster than that. `pace` is the
+/// [pace](Session::pace) of a sound one.
+pub fn mistrust(s: &mut Session, pace: f64) -> Result<(), Diag> {
+    s.allow(AT_ONCE, PER_SECOND.max(TIMES * pace))
+}
+
 /// Runs scenarios side by side, each on devices of its own. An error is that of a
 /// simulation that broke down.
 pub fn play(

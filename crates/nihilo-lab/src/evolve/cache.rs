@@ -39,7 +39,7 @@ fn write(v: &Verdict) -> Value {
     let scores: Vec<Value> = v.scores.iter().map(|s| json!(s.map(bits))).collect();
     let broken: Vec<Value> = v.broken.iter().map(|(line, x)| json!([line, bits(*x)])).collect();
     let pledged: Vec<Value> = v.pledged.iter().map(|p| json!(p.map(|(a, b)| [bits(a), bits(b)]))).collect();
-    json!({ "scores": scores, "broken": broken, "pledged": pledged, "cut": v.cut })
+    json!({ "scores": scores, "broken": broken, "pledged": pledged, "cut": v.cut, "pace": bits(v.pace) })
 }
 
 fn read(v: &Value) -> Option<Verdict> {
@@ -52,6 +52,7 @@ fn read(v: &Value) -> Option<Verdict> {
         broken: v["broken"].as_array()?.iter().map(|b| Some((b[0].as_u64()? as usize, bits(&b[1])?))).collect::<Option<_>>()?,
         pledged: v["pledged"].as_array()?.iter().map(pair).collect::<Option<_>>()?,
         cut: v["cut"].as_bool()?,
+        pace: bits(&v["pace"])?,
         ..Verdict::default()
     })
 }

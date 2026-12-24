@@ -597,15 +597,25 @@ callback that never returns, a wild pointer, a pin that does not exist. If somet
 outside has killed the simulation, it was most likely the system because memory ran out.
 The session is over. A new one can go on from a snapshot that was taken before.
 
-It is also the answer when a million events come within 10 microseconds, because a model
-wants to be woken again and again within no time, or because the circuit does not come to
-rest. The message names the moment. This session itself can go back to a snapshot.
-
 ### S022 - The simulation was asked for something impossible
 
 A net, part, stimulus or device that does not exist, a moment that is over, a value that
 is not a number or not within its range, a snapshot of another image. Nothing has
 happened, and the session goes on as before.
+
+### S023 - The simulation does not get on
+
+A million events come within 10 microseconds, because a model wants to be woken again and
+again within no time, or because the circuit does not come to rest. The message names the
+moment.
+
+Or nobody wants to wait so long. That is only said of a device which `redteam` attacks, in
+which the production test plants a mistake, or which `evolve` makes up: it swings so fast,
+for example around the supply voltage at which a chip starts, that it has 5 million events
+a second and 40 times as many as the device itself. Whether it works is not known then, and
+it counts as one that does not.
+
+The session can go back to a snapshot.
 
 ## Layout, enclosure, physics
 
