@@ -343,6 +343,23 @@ fn mistakes_in_sources() {
                 "S010 fw/main.c:2:5: call to undeclared function 'hal_delay_us'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration] [include \"hal.h\"]",
             ],
         ),
+        // What this chip lacks has a header that says so.
+        (
+            &[("fw/main.c", "#include \"hal.h\"\nint main(void) {\n    hal_can_send(0, 0);\n    return 0;\n}\n")],
+            &[
+                "S010 fw/main.c:3:5: call to undeclared function 'hal_can_send'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration] [include \"hal_can.h\"]",
+            ],
+        ),
+        (
+            &[("fw/main.c", "#include \"hal_dac.h\"\nint main(void) { return 0; }\n")],
+            &["S010 hal_dac.h:10:2: \"this chip has no analog output\""],
+        ),
+        (
+            &[("fw/main.c", "#include \"hal_cam.h\"\nint main(void) { return 0; }\n")],
+            &[
+                "S010 fw/main.c:1:10: 'hal_cam.h' file not found [there are board.h, hal.h, hal_can.h, hal_dac.h, hal_encoder.h, hal_half.h, hal_motor.h, hal_spi.h, hal_store.h, hal_timer.h, hal_usb.h, thermo.h, and your own files relative to the one that includes them]",
+            ],
+        ),
         (
             &[("fw/main.c", "#include \"board.h\"\nint main(void) { return BOARD_LED; }\n")],
             &[
