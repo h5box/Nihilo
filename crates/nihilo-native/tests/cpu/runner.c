@@ -99,6 +99,13 @@ void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill) {
     p->s->cpu.cache = (uint32_t)((const uint8_t *)cache - (const uint8_t *)p->s);
     p->s->cpu.fill = fill;
 }
+void nh_core_data_cache(nh_part *p, void *cache, size_t size, uint32_t fill, uint32_t wait) {
+    if (size != nh_image.data_cache)
+        abort();
+    p->s->cpu.data_cache = (uint32_t)((const uint8_t *)cache - (const uint8_t *)p->s);
+    p->s->cpu.data_fill = fill;
+    p->s->cpu.data_wait = wait;
+}
 void nh_core_resume(nh_part *p, nh_time delay) {
     nh_time reached = core_time(&p->s->cpu), now = nh_now(p);
     p->s->cpu.asleep = 0;

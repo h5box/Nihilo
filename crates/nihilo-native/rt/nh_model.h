@@ -184,6 +184,9 @@ typedef struct nh_model {
      * to parts of the harness whose model has this, and to no others. */
     void (*console)(nh_part *p, void *state, uint8_t byte);
 
+    /* A packet has come through the air, see nh_radio(). */
+    void (*radio)(nh_part *p, void *state, const uint8_t *bytes, size_t length);
+
     /* What a person would see on this display now. The size may not change: it is
      * asked for once at power-up, and a display that is off is black. All pixels are
      * black to begin with. */
@@ -332,10 +335,19 @@ typedef struct nh_shaft_load {
 } nh_shaft_load;
 nh_shaft_load nh_on_shaft(nh_part *p, int pin);
 
+/* ------------------------------------------------------------------ radio
+ *
+ * A packet goes to every other part of the device whose model has radio(), and which is on when it
+ * comes, NH_LINK_DELAY later; whoever is off then never hears of it. The air has no distances,
+ * no walls and no collisions, and it loses nothing: what of that a model needs, it does itself. The
+ * devices of a chain do not hear each other. nh_net.h says what the packets of a network look like. */
+#define NH_RADIO_BYTES 2048
+void nh_radio(nh_part *p, const void *bytes, size_t length);
+
 /* Current through one of this part's own circuit elements, from its first terminal to its second,
- * of a transistor from drain to source, of a regulator out of its output. `element` is
- * ELEMENT_<name>. Not of capacitors, bipolar transistors, amplifiers, bridges, batteries and motors with three
- * windings: a small resistor in the wire says it. */
+ * of a transistor from drain to source or collector to emitter,
+ * of a regulator, an amplifier and the middle of a bridge out of it, of a motor into phase u. `element` is
+ * ELEMENT_<name>. */
 double nh_amps(nh_part *p, int element);
 
 /* Current value of a knob, an instance parameter, or the air temperature. A
@@ -343,6 +355,11 @@ double nh_amps(nh_part *p, int element);
 double nh_stimulus(nh_part *p, int index);
 double nh_param(nh_part *p, int index);
 double nh_ambient(nh_part *p);
+/* What a part knows of itself and no circuit shows: how warm the mat of a heater is, C. It holds until
+ * the next one. Reports have the last, the lowest and the highest, and `nihilo faults` compares them
+ * with what the source promises. */
+typedef enum { NH_TEMPERATURE } nh_quantity;
+void nh_tell(nh_part *p, nh_quantity what, double value);
 /* Which device of a chain this is, from 0. For what the factory writes into every
  * chip differently; nothing on a board can know its place. */
 int nh_node(const nh_part *p);

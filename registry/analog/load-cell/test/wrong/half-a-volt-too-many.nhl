@@ -1,0 +1,29 @@
+// C004 C050
+// 6.6 V for a converter that bears 6.
+use passive
+use analog/load-cell
+use world/bench-supply
+
+device Wrong {
+    net SUPPLY 6.6V
+    net GND ground
+    net EXCITE
+    ic: Cs1237
+    ic.VDD -- SUPPLY
+    ic.GND -- GND
+    ic.REFOUT -- EXCITE
+    ic.REFIN -- EXCITE
+    EXCITE -- r1: Res(1k) -- ic.AINP -- r2: Res(1k) -- GND
+    EXCITE -- r3: Res(1k) -- ic.AINN -- r4: Res(1k) -- GND
+    ic.SCLK -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- SUPPLY
+        supply.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set supply.volts 6.6V
+}

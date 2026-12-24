@@ -1,0 +1,39 @@
+package "1.0.0"
+brief "USB-C charger that gives the voltage a device asks for"
+use model/usbpd
+
+part PdCharger {
+    class harness
+    brief "USB Power Delivery source, 5 to 20 V, with its cable"
+    param watts power 65W
+    catalog "offers.csv"
+    pin 1 VBUS power-out
+    pin 2 GND ground
+    pin 3 CC1 bidir vih 0.65V vil 0.45V
+    pin 4 CC2 bidir vih 0.65V vil 0.45V
+    port cable USB { vbus VBUS; gnd GND; cc1 CC1; cc2 CC2 }
+    stimulus connected 1 0..1 "cable plugged in"
+    stimulus flipped 0 0..1 "plug the other way round"
+    stimulus speaks 1 0..1 "0: a charger that gives 5 V and never answers"
+    model {
+        // As stiff as a charger with the capacitor before its switch.
+        supply mains RAW GND volts 5V ohms 0.05ohm
+        // Source switch and cable.
+        switch gate RAW VBUS ron 0.1ohm roff 1M
+        // What empties VBUS before it is safe to say that there is nothing on it; an estimate.
+        switch drain VBUS DRAIN ron 1ohm
+        resistor drained DRAIN GND ohms 200ohm
+        // 3 A: 10 kohm to 5 V.
+        supply aux AUX GND volts 5V ohms 1ohm
+        switch side1 AUX S1 ron 1ohm closed 1
+        switch side2 AUX S2 ron 1ohm closed 0
+        resistor rp1 S1 CC1 ohms 10kohm
+        resistor rp2 S2 CC2 ohms 10kohm
+        supply tx1 CC1 GND volts 0V ohms 1Gohm
+        supply tx2 CC2 GND volts 0V ohms 1Gohm
+        // The least that belongs at each end (cReceiver, 200 to 600 pF).
+        capacitor c1 CC1 GND farads 200pF
+        capacitor c2 CC2 GND farads 200pF
+    }
+    behavior "pd_charger.c" { symbol pd_charger }
+}

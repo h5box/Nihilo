@@ -1,0 +1,11 @@
+package "1.0.0"
+brief "The button that wakes the monitor"
+
+part BenchBoot {
+    class harness
+    brief "A button behind 10 kohm"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus pressed 0 0..1 "whether it is pressed"
+    model { switch k A B ron 10kohm roff 1e9ohm closed pressed }
+}

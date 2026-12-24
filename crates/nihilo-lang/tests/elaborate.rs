@@ -117,8 +117,7 @@ fn windows_to_memory() {
         if path.ends_with("package.nhl") {
             let text = String::from_utf8(bytes).unwrap();
             let ram = "ram 2KiB at 0x20000000;";
-            let more =
-                "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4; rewritable 4KiB;";
+            let more = "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4; data-cache 64B line 16 ways 2; rewritable 4KiB;";
             assert!(text.contains(ram));
             bytes = text.replace(ram, &format!("{ram} {more}")).into_bytes();
         }
@@ -131,6 +130,7 @@ fn windows_to_memory() {
     let BehaviorKind::Mcu(mcu) = &d.def(d.mcus().next().unwrap()).behavior.as_ref().unwrap().kind else { panic!("it is a processor") };
     let window = |base, bytes, of| MemoryWindow { base, bytes, of };
     assert_eq!(mcu.cache, Some(MemoryCache { bytes: 1024, line: 32, ways: 4 }));
+    assert_eq!(mcu.data_cache, Some(MemoryCache { bytes: 64, line: 16, ways: 2 }));
     assert_eq!(mcu.rewritable, 4096);
     assert_eq!(mcu.windows, [window(0x1000_0000, 0x400, 0x2000_0400), window(0x800_0000, 0x4000, 0)]);
 }
@@ -209,6 +209,28 @@ fn a_column_for_the_behavior() {
     };
     assert_eq!(found("nh_param(p, PARAM_CC_LEAST);"), [""; 0]);
     assert_eq!(found("nh_param(p, PARAM_CC_LEASTS);"), ["b.csv: nothing uses the column `cc_least`"]);
+}
+
+/// What is in the air of the simulation touches no wire; everything that is soldered does.
+#[test]
+fn a_part_without_pins() {
+    let found = |class: &str| {
+        let mut project = Project::detached();
+        // The capacitor makes the compiler look for others at every part.
+        let text = format!(
+            "package \"1.0.0\"\npart Net {{\nclass {class}\nbehavior \"net.c\" {{ symbol net }}\n}}\n\
+             part Eats {{\nclass sensor\npin 1 VDD power-in\npin 2 VSS ground\nneed decoupling VDD 100nF within 3mm\n\
+             footprint \"f\" {{ pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }}\n}}\n"
+        );
+        let files = [("package.nhl", text), ("net.c", String::new())];
+        let files = files.map(|(name, text)| (name.to_string(), text.into_bytes().into())).into();
+        project.registry.insert(Package { path: "a/b".into(), files });
+        let device = "use a/b\ndevice T { net V3 3.3V\nnet GND ground\neats: Eats\neats.VDD -- V3\neats.VSS -- GND\nharness { air: Net } }";
+        project.overlay.insert("hw/main.nhl".into(), device.into());
+        compile(&project).diags.0.into_iter().filter(Diag::is_error).map(|d| d.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found("harness"), [""; 0]);
+    assert!(found("module").contains(&"part Net has no pins".to_string()));
 }
 
 #[test]
@@ -1004,6 +1026,84 @@ fn boards_are_cut_from_what_is_sold() {
     );
 }
 
+/// An outline of its own: which way round is up to the source, the corner is not.
+#[test]
+fn boards_with_an_outline() {
+    let of = |lines: &str| run(&device(&format!("board {{ {lines} }}")));
+    let three = "at 0mm 0mm; at 0mm 30mm; at 40mm 0mm corner 2mm";
+    let b = of(&format!("outline {{ {three} }}")).design.unwrap().board;
+    let corners: Vec<_> = b.outline.iter().map(|c| (c.x_mm, c.y_mm, c.r_mm)).collect();
+    assert_eq!(corners, [(40.0, 0.0, 2.0), (0.0, 30.0, 0.0), (0.0, 0.0, 0.0)]);
+    assert_eq!((b.width_mm, b.height_mm, b.corner_mm), (40.0, 30.0, 0.0));
+    for (board, said) in [
+        ("outline { at 0mm 0mm; at 9mm 9mm }", "three corners at least"),
+        ("outline { at 1mm 0mm; at 9mm 9mm; at 1mm 9mm }", "begins at 1 mm from the left"),
+        ("outline { at 0mm 0mm; at 0mm 30mm; at 40mm 0mm }; size 40mm x 30mm", "or it has an `outline`"),
+        ("outline { at 0mm 0mm; at 0mm 30mm; at 40mm 0mm }; corner 2mm", "a radius for each corner"),
+        ("outline { to 0mm 0mm }", "`to`"),
+    ] {
+        let found = of(board).diags;
+        assert!(found.0.iter().any(|x| x.message.contains(said)), "{board}: {found:?}");
+    }
+}
+
+#[test]
+fn round_boards_with_holes() {
+    let board = |lines: &str| run(&device(&format!("board {{ {lines} }}")));
+    // The size counts wherever it stands.
+    let c = board(
+        "screws \"M3\" circle 70mm count 4 from 45deg; cutout circle 20mm; cutout 12mm x 3mm at 40mm 60mm corner 1.5mm rot 30deg; circle 80mm",
+    );
+    let b = c.design.unwrap_or_else(|| panic!("{:?}", c.diags)).board;
+    assert_eq!((b.width_mm, b.height_mm, b.corner_mm), (80.0, 80.0, 40.0));
+    let at: Vec<(f64, f64)> = b.holes.iter().map(|h| (h.x_mm, h.y_mm)).collect();
+    // 40 + 35 / sqrt(2) = 64.749
+    assert_eq!(at, [(64.749, 64.749), (15.251, 64.749), (15.251, 15.251), (64.749, 15.251)]);
+    assert!(b.cutouts[0].is_round() && (b.cutouts[0].x_mm, b.cutouts[0].w_mm) == (40.0, 20.0));
+    assert_eq!((b.cutouts[1].corner_mm, b.cutouts[1].rot_deg, b.cutouts[1].y_mm), (1.5, 30.0, 60.0));
+    for (line, code) in [
+        ("circle 80mm; size 80mm x 80mm", "E021"),
+        ("circle 80mm; corner 2mm", "E021"),
+        ("circle 80mm; screws \"M3\" circle 79mm count 4", "C030"),
+        ("circle 80mm; screws \"M3\" circle 60mm count 0", "E021"),
+        ("circle 80mm; screws \"M3\" circle 60mm count 4000", "C030"),
+        ("cutout 10mm", "E021"),
+        ("circle 80mm; circle 70mm", "E041"),
+    ] {
+        let c = board(line);
+        assert!(c.diags.0.iter().any(|d| d.code == code), "{line}: {:?}", c.diags);
+    }
+}
+
+/// Current, voltage and pairs reach the design; what makes no sense is refused.
+#[test]
+fn classes_of_nets() {
+    let of = |lines: &str| run(&device(lines));
+    let c = of(
+        "net MOTOR 24V amps 10A; net PHASE amps 20A volts 30V; net A; net B; r: Res(1k); MOTOR -- r -- PHASE; s: Res(1k); A -- s -- B; pair A B 90ohm",
+    );
+    let d = c.design.unwrap_or_else(|| panic!("{:?}", c.diags));
+    let net = |n: &str| &d.nets[d.net_by_name(n).unwrap()];
+    assert_eq!((net("MOTOR").class.amps, net("MOTOR").reaches_volts()), (Some(10.0), Some(24.0)));
+    assert_eq!((net("PHASE").class.amps, net("PHASE").reaches_volts(), net("PHASE").kind), (Some(20.0), Some(30.0), NetKind::Signal));
+    assert_eq!((d.pairs.len(), d.pairs[0].ohms), (1, 90.0));
+    assert_eq!(d.pairs[0].nets.map(|n| d.nets[n].name.as_str()), ["A", "B"]);
+    for (line, code) in [
+        ("net A 24V volts 12V", "E021"),
+        ("net A 24V volts -30V", "E021"),
+        ("net A volts 0V", "E021"),
+        ("net A amps 0A", "E021"),
+        ("net A; r: Res(1k); A -- r -- GND; pair A A 90ohm", "E051"),
+        ("net A; r: Res(1k); A -- r -- GND; pair A GND 90ohm", "E051"),
+        ("net A; net B; r: Res(1k); A -- r -- B; pair A B 90ohm; pair B A 90ohm", "E051"),
+        ("net A; pair A B 90ohm", "E040"),
+        ("net A; net B; pair A B", "E021"),
+    ] {
+        let c = of(line);
+        assert!(c.diags.0.iter().any(|d| d.code == code), "{line}: {:?}", c.diags);
+    }
+}
+
 /// Layers, thickness, copper and finish are read in any order and judged together.
 #[test]
 fn builds_are_what_is_pressed() {
@@ -1061,6 +1161,14 @@ fn modules_do_not_fill_the_memory() {
 fn a_second_enclosure_adds_to_the_first() {
     let e = design(&device("enclosure { wall 3mm }\nenclosure { gap 1mm }")).enclosure.unwrap();
     assert_eq!((e.wall_mm, e.gap_mm), (3.0, 1.0));
+}
+
+#[test]
+fn ears_are_left_and_right_unless_said() {
+    let ears = |text: &str| design(&device(&format!("enclosure {{ ears {text} }}"))).enclosure.unwrap().ears.unwrap();
+    assert_eq!((ears("4.5mm").hole_mm, ears("4.5mm").sides), (4.5, vec![Side::Left, Side::Right]));
+    assert_eq!(ears("4.5mm top").sides, [Side::Top]);
+    assert!(error(&device("enclosure { ears 4.5mm front }"), "E021").contains("bottom"));
 }
 
 /// Its price, and the heat it stands, have to be known.

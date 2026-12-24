@@ -1,5 +1,5 @@
 package "1.0.0"
-brief "CAN and CAN FD for a microcontroller that has none, on SPI"
+brief "CAN and CAN FD for a microcontroller that has none, on SPI: MCP2515, MCP2518FD"
 use passive
 
 // Each needs a transceiver of `comms/can` between its TXCAN and RXCAN and the two wires of the bus.
@@ -47,4 +47,55 @@ part Mcp2518fd {
         pin1 -3.6mm 4.4mm
     }
     body 3.9mm x 8.65mm x 1.75mm color "#202020"
+}
+
+// Microchip DS20001801J (2019): pages 4 (pins), 15 to 72 (registers, SPI), 73 to 77 (limits, levels, currents,
+// times), 81 to 83 (package). It gives neither a thermal resistance nor how much ESD it stands.
+// The outputs: 0.6 V at the current that is guaranteed with it, at 4.5 V.
+part Mcp2515 {
+    class logic
+    brief "MCP2515, CAN 2.0B up to 1 Mbit/s, 3 buffers to send and 2 to receive, SPI up to 10 MHz, 2.7 V to 5.5 V, SOIC-18"
+    // Between OSC1 and OSC2, with 1 Mohm beside it; counts while no clock comes in at OSC1. Up to 25 MHz, from
+    // 4.5 V on 40 MHz. How long a crystal takes to start and what OSC2 drives with is not given: both are estimates.
+    param crystal frequency 16MHz
+    param startup time 2ms
+    cell in { supply VDD; vih 0.7; vil 0.4; over-supply 1V; absolute -0.6V..; leakage 1uA; capacitance 7pF }
+    cell request { supply VDD; vih 0.7; vil 0.15; over-supply 1V; absolute -0.6V..; pull 100kohm; capacitance 7pF }
+    cell out { supply VDD; over-supply 1V; absolute -0.6V.. }
+    pin 1 TXCAN output cell out drive 100ohm max 6mA
+    pin 2 RXCAN input cell in vih 2V vil 0.15 required
+    pin 3 CLKOUT output cell out drive 285ohm max 2.1mA
+    pin 4 TX0RTS input cell request
+    pin 5 TX1RTS input cell request
+    pin 6 TX2RTS input cell request
+    pin 7 OSC2 output cell out drive 1kohm
+    pin 8 OSC1 input cell in vih 0.85 vil 0.3 leakage 5uA required
+    pin 9 VSS ground
+    pin 10 RX1BF output cell out drive 70ohm max 8.5mA
+    pin 11 RX0BF output cell out drive 70ohm max 8.5mA
+    pin 12 INT output cell out drive 375ohm max 1.6mA
+    pin 13 SCK input cell in required
+    pin 14 SI input cell in required
+    pin 15 SO output cell out drive 285ohm max 2.1mA
+    pin 16 CS input cell in required
+    pin 17 RESET input cell in vih 0.85 vil 0.15 required
+    pin 18 VDD power-in operating 2.7V..5.5V absolute ..7V
+    port spi SPI { sck SCK; mosi SI; miso SO; cs CS; max 10MHz }
+    port can can { tx TXCAN; rx RXCAN }
+    need decoupling VDD 100nF within 5mm
+    rating { ambient -40C..85C }
+    behavior "mcp2515.c" { symbol mcp2515; supply VDD on 2.65V off 2.4V }
+    driver "mcp2515_drv.c" "mcp2515_drv.h"
+    source {
+        maker "Microchip"; mpn "MCP2515T-I/SO"; lcsc "C153782"; cpl 270deg
+        price 1.5592USD; price 1.2917USD from 10; price 1.1456USD from 30
+        price 0.9815USD from 100; price 0.9077USD from 500; price 0.8748USD from 1100
+        datasheet "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP2515-Stand-Alone-CAN-Controller-with-SPI-20001801J.pdf"
+        as-of "2026-12-24"
+    }
+    footprint "SOIC-18W" {
+        dual 18 pitch 1.27mm span 9.4mm pad 2mm x 0.6mm
+        pin1 -5.8mm 5.6mm
+    }
+    body 7.5mm x 11.55mm x 2.65mm color "#202020"
 }

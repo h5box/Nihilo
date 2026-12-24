@@ -1941,6 +1941,40 @@ static bool train_due(nh_device *d) {
     return true;
 }
 
+/* Whether this output is high now, in the middle of its period. */
+static bool in_pulse(const nh_device *d, const nh_train *t) {
+    nh_train now = *t;
+    now.start += (d->now - t->start) / t->period * t->period;
+    plan_pulse(&now);
+    if (now.rise == NH_NEVER) {
+        return now.duty > 0.5;
+    }
+    bool middle = d->now >= (now.around ? now.fall : now.rise) && d->now < (now.around ? now.rise : now.fall);
+    return middle != now.around;
+}
+
+bool nh_talk_level(nh_device *d, int pin, nh_out *now) {
+    const nh_part_info *info = &nh_parts[nh_pins[pin].part];
+    const nh_train *train = train_of(d, pin);
+    if (train && train->period) {
+        *now = in_pulse(d, train) ? NH_HIGH : NH_LOW;
+        return true;
+    }
+    for (int i = info->first_talker; i < info->first_talker + info->talkers; i++) {
+        const nh_talker *t = talker_at(d, i);
+        int own[2], count;
+        ends_of(t, true, own);
+        if (!t->sending || t->cut || !is_serial(t->kind) || is_pair(t->kind) || own[0] != pin) {
+            continue;
+        }
+        uint32_t levels = levels_of(&t->queue[0], &count);
+        nh_time bit = (d->now - t->begun) / t->queue[0].bit_ps;
+        *now = bit >= (nh_time)count || (levels >> bit & 1) ? NH_HIGH : NH_LOW;
+        return true;
+    }
+    return false;
+}
+
 void nh_train_ends(nh_device *d, int pin) {
     nh_train *t = d->trains ? train_of(d, pin) : NULL;
     if (!t) {
@@ -1997,7 +2031,7 @@ void nh_talk_due(nh_device *d) {
     talk_next(d);
 }
 
-/* Before the model is told. What a part was saying breaks off when its supply goes. */
+/* Before the model is told. What a part was saying breaks off when its supply goes, and so do its pulses. */
 void nh_talk_power(nh_device *d, int part) {
     const nh_part_info *info = &nh_parts[part];
     d->wiring++;
@@ -2012,12 +2046,8 @@ void nh_talk_power(nh_device *d, int part) {
             begin_talker(d, i);
         }
     }
-    for (int i = 0; i < d->trains;) {
-        if (nh_pins[train_at(d, i)->pin].part == part) {
-            *train_at(d, i) = *train_at(d, --d->trains);
-        } else {
-            i++;
-        }
+    for (int pin = info->first_pin; pin < info->first_pin + info->pins; pin++) {
+        nh_train_ends(d, pin);
     }
     talk_next(d);
 }

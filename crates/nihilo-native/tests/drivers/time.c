@@ -19,7 +19,8 @@ int main(void) {
     say_within("millis", (hal_millis() - ms) * 1000 + 1000 - (hal_micros() - began), 0, 2000);
 
     /* Whatever wakes the core up, it is not longer away than the slowest beat of any chip. */
-    hal_sleep_ms(5); /* nothing is on its way to the terminal any more */
+    /* Nothing is on its way to the terminal any more, also where characters queue while the program goes on. */
+    hal_sleep_ms(10);
     began = hal_micros();
     hal_idle();
     say_within("idle", hal_micros() - began, 0, 1200);

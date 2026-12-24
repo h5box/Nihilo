@@ -9,10 +9,10 @@ part Ltr303 {
     pin 1 VDD power-in operating 2.4V..3.6V absolute 0V..3.8V
     pin 2 NC no-connect
     pin 3 GND ground
-    pin 4 SCL input vih 1.2V vil 0.6V
+    pin 4 SCL input vih 1.2V vil 0.6V absolute -0.5V..3.8V
     // How low the two outputs get is not in the sheet: 100 ohm is an estimate, 0.3 V at 3 mA.
-    pin 5 INT open-drain supply VDD drive 100ohm max 20mA
-    pin 6 SDA open-drain vih 1.2V vil 0.6V drive 100ohm max 20mA
+    pin 5 INT open-drain supply VDD drive 100ohm max 20mA absolute -0.5V..3.8V
+    pin 6 SDA open-drain vih 1.2V vil 0.6V drive 100ohm max 20mA absolute -0.5V..3.8V
     port i2c I2C { sda SDA; scl SCL; address 0x29; max 400kHz }
     need decoupling VDD 1uF within 5mm
 

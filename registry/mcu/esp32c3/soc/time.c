@@ -78,20 +78,26 @@ static void systimer_irqs(chip *c) {
 static void systimer_due(chip *c, int n) {
     uint32_t conf = c->systimer.r[ST_TARGET_CONF + n];
     c->systimer.r[ST_RAW] |= BIT(n);
-    if (conf & PERIOD_MODE && conf & 0x3ffffff) {
-        c->systimer.target[n] += conf & 0x3ffffff;
+    if (conf & PERIOD_MODE && c->systimer.length[n]) {
+        c->systimer.target[n] += c->systimer.length[n];
         systimer_plan(c, n);
     }
     systimer_irqs(c);
 }
 
+/* TRM 10.5.3: where the periods begin. The manual sets the mode after it has loaded the length. */
+static void periods_begin(nh_part *p, chip *c, int n) {
+    if (!c->systimer.length[n])
+        nh_fault(p, "target %d of the system timer has a period of 0", n);
+    c->systimer.target[n] = unit_count(c, unit_of_target(c, n)) + c->systimer.length[n];
+}
+
 /* TRM 10.5.2 and 10.5.3: the settings of a target come into force with this. */
 static void target_load(nh_part *p, chip *c, int n) {
     uint32_t conf = c->systimer.r[ST_TARGET_CONF + n], *target = &c->systimer.r[ST_TARGET_HI + 2 * n];
+    c->systimer.length[n] = conf & 0x3ffffff;
     if (conf & PERIOD_MODE) {
-        if (!(conf & 0x3ffffff))
-            nh_fault(p, "target %d of the system timer has a period of 0", n);
-        c->systimer.target[n] = unit_count(c, unit_of_target(c, n)) + (conf & 0x3ffffff);
+        periods_begin(p, c, n);
     } else {
         c->systimer.target[n] = ((uint64_t)target[0] << 32 | target[1]) & COUNT_MASK;
     }
@@ -122,6 +128,9 @@ static void systimer_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint3
             r[at] = ST_VALID;
         }
         return;
+    } else if (at - ST_TARGET_CONF < 3) {
+        if (~old & value & PERIOD_MODE)
+            periods_begin(p, c, (int)(at - ST_TARGET_CONF));
     } else if (at - ST_COMP_LOAD < 3) {
         target_load(p, c, (int)(at - ST_COMP_LOAD));
     } else if (at - ST_UNIT_LOAD < 2) {
@@ -142,6 +151,7 @@ static void systimer_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint3
 static void systimer_reset(chip *c) {
     memset(c->systimer.count, 0, sizeof c->systimer.count);
     memset(c->systimer.target, 0, sizeof c->systimer.target);
+    memset(c->systimer.length, 0, sizeof c->systimer.length);
     unit_set(c, 0, 0);
     unit_set(c, 1, 0);
     for (int n = 0; n < 3; n++)

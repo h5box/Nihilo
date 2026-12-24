@@ -1,0 +1,43 @@
+use mcu/esp32c3
+use led/ws2812b
+use test/scope
+use world/bench-supply
+use world/terminal
+
+device Lamps {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+
+    a: Ws2812b
+    b: Ws2812b
+    a.VDD -- b.VDD -- V3V3
+    a.VSS -- b.VSS -- GND
+    mcu.pwm(strip) -- a.DIN
+    a.DOUT -- b.DIN
+    mcu.pwm(other) -- r9: Res(10k) -- GND
+
+    harness {
+        source: BenchSupply
+        source.P -- V3V3
+        source.N -- GND
+        term: Terminal(baud: 115200baud)
+        mcu.uart(serial).tx -- term.RX
+        mcu.uart(serial).rx -- term.TX
+        s: Scope
+        mcu.pwm(probe) -- s.IN
+        s.GND -- GND
+    }
+}
+
+scenario talks for 1s {
+    set source.volts 3.3V
+    expect term "done" by 900ms
+    expect color a "#ff8001"
+    expect color b "#0040c0"
+    expect frequency other 990Hz..1010Hz from 100ms to 900ms
+}

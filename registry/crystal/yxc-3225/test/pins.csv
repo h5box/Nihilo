@@ -1,0 +1,6 @@
+# YSX321SL, "Top View Crystal Connection". The two ends of the crystal have numbers only: the names are ours.
+pad,name,kind
+1,X1,passive
+2,GND,ground
+3,X2,passive
+4,GND,ground

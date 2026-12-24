@@ -1,0 +1,7 @@
+# L78M, DS0425 Rev 24, September 2020
+# Junction is the "operating junction temperature range" of the absolute maximum table for L78MxxAB; theta-JA is that of DPAK.
+part,what,pin,low,high,page
+L78m05,absolute,INPUT,,35V,5
+L78m05,amps,,,0.5A,1
+L78m05,theta-ja,,,100C/W,5
+L78m05,junction,,-40C,125C,5

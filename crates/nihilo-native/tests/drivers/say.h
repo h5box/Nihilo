@@ -5,6 +5,11 @@
 #include "board.h"
 #include "hal.h"
 
+/* For functions that measure: not every chip has its program at hand without waiting for a flash. */
+#ifndef HAL_IN_RAM
+#define HAL_IN_RAM
+#endif
+
 /* hal_init() has run before main(). */
 static inline void say_begin(void) {
     hal_uart_init(BOARD_SERIAL, 115200);

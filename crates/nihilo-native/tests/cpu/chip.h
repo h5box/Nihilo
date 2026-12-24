@@ -15,7 +15,7 @@
 #endif
 
 /* FLASH_BASE, FLASH_SIZE, RAM_BASE and RAM_SIZE come with the compiler flags, CACHE_LINES if there is a
- * cache, and PAGES if firmware may change some of the flash. */
+ * cache, DATA_LINES if there is another for data, and PAGES if firmware may change some of the flash. */
 
 typedef struct chip {
     nh_cpu cpu;
@@ -42,6 +42,9 @@ typedef struct chip {
     bool shut;
 #ifdef CACHE_LINES
     NH_CACHE(CACHE_LINES) cache;
+#endif
+#ifdef DATA_LINES
+    NH_CACHE(DATA_LINES) data_cache;
 #endif
     _Alignas(8) uint8_t ram[RAM_SIZE];
 } chip;

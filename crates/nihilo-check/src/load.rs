@@ -134,7 +134,13 @@ fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -
 }
 
 fn diode<'a>(f: &Facts, id: PartId, e: &'a Element, a: NetId, k: NetId, loads: &mut Loads<'a>, out: &mut Diags) {
-    let bv = e.params["bv"];
+    // It may break down later than it is rated for.
+    let rated = f.d.def(id).ratings.volts.unwrap_or(f64::INFINITY);
+    let bv = match e.params["bv"] {
+        bv if bv > 0.0 => bv.min(rated),
+        _ if rated.is_finite() => rated,
+        _ => 0.0,
+    };
     if let (true, Some(va), Some(vk)) = (bv > 0.0, f.d.nets[a].volts, f.d.nets[k].volts)
         && vk - va > bv
     {

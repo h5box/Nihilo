@@ -9,6 +9,8 @@ use std::collections::BTreeMap;
 /// Metal on metal.
 const CLOSED_OHMS: f64 = 0.01;
 const OPEN_OHMS: f64 = 1e9;
+/// Of the two wires of a cable of one to two metres.
+const CABLE_HENRIES: f64 = 1e-6;
 
 /// The switch in one wire: from the end of the harness to the contact of the device.
 #[derive(Clone, Debug, PartialEq)]
@@ -32,35 +34,56 @@ impl Wire {
     }
 }
 
-/// Cuts each net between the parts of the harness and the device, and puts a wire
-/// between the ends. Parts, nets and definitions that were there keep their numbers.
-/// Besides, `more` are pairs of nets whose ends can be connected crosswise.
-fn cut(d: &Design, path: &str, nets: &[NetId], more: &[(NetId, NetId)]) -> Design {
+/// What is taken off a net together, be it nothing.
+struct Lead {
+    name: String,
+    net: NetId,
+    /// Pins of the harness.
+    pins: Vec<PinRef>,
+}
+
+/// Puts a switch between each lead and the net that it is on. Parts, nets and definitions
+/// that were there keep their numbers. Besides, `more` are pairs of leads whose ends can be
+/// connected crosswise. With `henries` each closed switch bridges a coil.
+fn cut(d: &Design, path: &str, leads: &[Lead], more: &[(usize, usize)], henries: Option<f64>) -> Design {
     let mut design = d.clone();
-    if nets.is_empty() {
+    if leads.is_empty() {
         return design;
     }
     let (part, def) = (d.parts.len(), d.defs.len());
     let end = |i: usize| PinRef { part, pin: i };
     let mut pins = Vec::new();
-    for (i, net) in nets.iter().enumerate() {
-        let (outside, inside): (Vec<PinRef>, Vec<PinRef>) = design.nets[*net].pins.iter().partition(|r| !design.def(r.part).on_board());
+    for (i, lead) in leads.iter().enumerate() {
         let cable = design.nets.len();
-        for r in &outside {
+        for r in &lead.pins {
             design.parts[r.part].pins[r.pin] = Some(cable);
         }
-        let old = &mut design.nets[*net];
-        old.pins = inside.into_iter().chain([end(2 * i + 1)]).collect();
+        let old = &mut design.nets[lead.net];
+        old.pins.retain(|r| !lead.pins.contains(r));
+        old.pins.push(end(2 * i + 1));
         let (name, kind, volts) = (format!("{path}.{}", old.name), old.kind, old.volts);
-        design.nets.push(Net { name, kind, volts, pins: outside.into_iter().chain([end(2 * i)]).collect(), origin: None });
-        pins.extend([Some(cable), Some(*net)]);
+        design.nets.push(Net {
+            name,
+            kind,
+            volts,
+            class: NetClass::default(),
+            pins: lead.pins.iter().copied().chain([end(2 * i)]).collect(),
+            origin: None,
+        });
+        pins.extend([Some(cable), Some(lead.net)]);
+        // Where it was plugged in, the cable is now.
+        for (harness, _) in design.plugs.iter_mut().filter(|(h, _)| lead.pins.contains(h)) {
+            *harness = end(2 * i + 1);
+        }
     }
-    let place = |net: NetId| nets.iter().position(|n| *n == net);
-    let straight = nets.iter().map(|n| (*n, *n));
+    design.plugs.sort();
+    design.plugs.dedup();
+    let straight = (0..leads.len()).map(|i| (i, i));
     let crossed = more.iter().flat_map(|(a, b)| [(*a, *b), (*b, *a)]);
-    let elements =
-        straight.chain(crossed).filter_map(|(a, b)| Some(switch(name(a, b), 2 * place(a)?, 2 * place(b)? + 1, a == b))).collect();
-    design.defs.push(extra_def("Cable", ends(nets)));
+    let switches = straight.chain(crossed).map(|(a, b)| switch(between(&leads[a].name, &leads[b].name), 2 * a, 2 * b + 1, a == b));
+    let coils = henries.into_iter().flat_map(|h| (0..leads.len()).map(move |i| coil(format!("l{i}"), 2 * i, 2 * i + 1, h)));
+    let elements = switches.chain(coils).collect();
+    design.defs.push(extra_def("Cable", ends(leads.len())));
     design.parts.push(Part {
         path: path.into(),
         refdes: path.into(),
@@ -79,8 +102,9 @@ fn cut(d: &Design, path: &str, nets: &[NetId], more: &[(NetId, NetId)]) -> Desig
     design
 }
 
-fn name(from: NetId, to: NetId) -> String {
-    format!("s{from}_{to}")
+/// Name of the switch from the harness end of one lead to the device end of another.
+fn between(from: &str, to: &str) -> String {
+    if from == to { from.into() } else { format!("{from}_{to}") }
 }
 
 fn switch(name: String, a: usize, b: usize, closed: bool) -> Element {
@@ -94,8 +118,18 @@ fn switch(name: String, a: usize, b: usize, closed: bool) -> Element {
     }
 }
 
-/// Two for each wire: the harness end and the device end.
-fn ends(nets: &[NetId]) -> Vec<PinDef> {
+fn coil(name: String, a: usize, b: usize, henries: f64) -> Element {
+    Element {
+        name,
+        kind: ElementKind::Inductor,
+        nodes: vec![Node::Pin(a), Node::Pin(b)],
+        params: [("henries", henries), ("dcr", 0.0)].map(|(k, v)| (k.to_string(), v)).into(),
+        bind: BTreeMap::new(),
+    }
+}
+
+/// Two for each lead: the harness end and the device end.
+fn ends(leads: usize) -> Vec<PinDef> {
     let pin = |name: String| PinDef {
         name,
         pads: Vec::new(),
@@ -114,34 +148,72 @@ fn ends(nets: &[NetId]) -> Vec<PinDef> {
         farads: None,
         required: false,
     };
-    nets.iter().flat_map(|n| [pin(format!("H{n}")), pin(format!("D{n}"))]).collect()
+    (0..leads).flat_map(|n| [pin(format!("H{n}")), pin(format!("D{n}"))]).collect()
 }
 
 /// Paths no part of a source file can have.
 const PLUGS: &str = "(plug)";
 const CROSSING: &str = "(crossing)";
+const COILS: &str = "(coil)";
 
-/// The switch that `with_plugs` puts between a supply net and the harness.
-pub fn plug(d: &Design, net: NetId) -> Wire {
-    Wire { part: d.parts.len(), element: name(net, net) }
+/// The switch that `with_plugs` puts behind a pin of the harness.
+pub fn plug(d: &Design, pin: PinRef) -> Wire {
+    Wire { part: d.parts.len(), element: wire(pin) }
 }
 
-/// The design with a switch in the wire of every one of these nets.
-pub fn with_plugs(d: &Design, nets: impl IntoIterator<Item = NetId>) -> Design {
-    let mut nets: Vec<NetId> = nets.into_iter().collect();
-    nets.sort_unstable();
-    nets.dedup();
-    cut(d, PLUGS, &nets, &[])
+fn wire(pin: PinRef) -> String {
+    format!("w{}_{}", pin.part, pin.pin)
+}
+
+/// The design with a switch behind every one of these pins of the harness, and only there:
+/// a load that takes its current from the same net is plugged in elsewhere. If it went with
+/// the supply, it would be a way around the switch.
+pub fn with_plugs(d: &Design, pins: impl IntoIterator<Item = PinRef>) -> Design {
+    let mut pins: Vec<PinRef> = pins.into_iter().collect();
+    pins.sort_unstable();
+    pins.dedup();
+    cut(d, PLUGS, &one_by_one(d, pins), &[], None)
+}
+
+fn one_by_one(d: &Design, pins: impl IntoIterator<Item = PinRef>) -> Vec<Lead> {
+    let lead = |r: PinRef| Some(Lead { name: wire(r), net: d.parts[r.part].pins[r.pin]?, pins: vec![r] });
+    pins.into_iter().filter_map(lead).collect()
+}
+
+/// The design with what the attacks need that rewire the harness: switches that exchange
+/// wires, and the inductance of the supply cables. No other attack pays for them.
+pub fn rewired(d: &Design, feeds: impl IntoIterator<Item = PinRef>) -> Design {
+    let crossed = with_crossing(d);
+    cut(&crossed, COILS, &one_by_one(&crossed, feeds), &[], Some(CABLE_HENRIES))
+}
+
+/// Gives the cable behind this pin its inductance in the design `rewired(d, ..)`, or takes it
+/// away. That takes a cable without current.
+pub fn inductance(d: &Design, pin: PinRef, there: bool) -> Move {
+    let crossing = usize::from(!pairs(d).is_empty());
+    Wire { part: d.parts.len() + crossing, element: wire(pin) }.close(!there)
+}
+
+/// The pins of the harness that are plugged into a connector and are on this net. Of one that
+/// is only said to be on the net, it is assumed that it is at the first contact of that.
+fn plugged_into(d: &Design, connector: PartId, net: NetId) -> Vec<PinRef> {
+    let first = d.pins_on(net).map(|(r, _)| r.part).find(|p| d.def(*p).class == PartClass::Connector);
+    let here = |r: &PinRef| {
+        let mut said = d.plugged(*r).peekable();
+        if said.peek().is_none() { first == Some(connector) } else { said.any(|real| real.part == connector) }
+    };
+    d.pins_on(net).map(|(r, _)| r).filter(|r| !d.def(r.part).on_board()).filter(here).collect()
 }
 
 /// Whether a net is not one of the device but the other end of a cable.
 pub fn is_outside(n: &Net) -> bool {
-    n.name.starts_with(PLUGS) || n.name.starts_with(CROSSING)
+    [PLUGS, CROSSING, COILS].iter().any(|path| n.name.starts_with(path))
 }
 
 /// Two contacts of one connector that may be mixed up.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pair {
+    connector: PartId,
     pub names: (String, String),
     pub nets: (NetId, NetId),
 }
@@ -158,29 +230,39 @@ pub fn pairs(d: &Design) -> Vec<Pair> {
         let contacts: Vec<(String, NetId)> = p.pins.iter().enumerate().filter_map(wired).collect();
         for w in contacts.windows(2) {
             let ((a, na), (b, nb)) = (&w[0], &w[1]);
-            let used = |net: NetId| d.pins_on(net).any(|(r, _)| !d.def(r.part).on_board());
-            if na != nb && (used(*na) || used(*nb)) && !out.iter().any(|x| x.nets == (*na, *nb)) {
-                out.push(Pair { names: (a.clone(), b.clone()), nets: (*na, *nb) });
+            let used = |net: NetId| !plugged_into(d, part, net).is_empty();
+            if na != nb && (used(*na) || used(*nb)) && !out.iter().any(|x| (x.connector, x.nets) == (part, (*na, *nb))) {
+                out.push(Pair { connector: part, names: (a.clone(), b.clone()), nets: (*na, *nb) });
             }
         }
     }
     out
 }
 
-/// The design with switches that can exchange the wires of every pair.
-pub fn with_crossing(d: &Design) -> Design {
-    let crossed: Vec<(NetId, NetId)> = pairs(d).into_iter().map(|p| p.nets).collect();
-    let mut nets: Vec<NetId> = crossed.iter().flat_map(|(a, b)| [*a, *b]).collect();
-    nets.sort_unstable();
-    nets.dedup();
-    cut(d, CROSSING, &nets, &crossed)
+/// All wires that are plugged into a connector and lead to one net change places together.
+fn bundle(connector: PartId, net: NetId) -> String {
+    format!("b{connector}_{net}")
 }
 
-/// What makes the wires of a pair change places in the design `with_crossing(d)`, or
+/// The design with switches that can exchange the wires of every pair.
+fn with_crossing(d: &Design) -> Design {
+    let pairs = pairs(d);
+    let mut bundles: Vec<(PartId, NetId)> = pairs.iter().flat_map(|p| [(p.connector, p.nets.0), (p.connector, p.nets.1)]).collect();
+    bundles.sort_unstable();
+    bundles.dedup();
+    let lead = |&(connector, net): &(PartId, NetId)| Lead { name: bundle(connector, net), net, pins: plugged_into(d, connector, net) };
+    let leads: Vec<Lead> = bundles.iter().map(lead).collect();
+    let place = |p: &Pair, net| bundles.iter().position(|b| *b == (p.connector, net));
+    let crossed: Vec<(usize, usize)> = pairs.iter().filter_map(|p| Some((place(p, p.nets.0)?, place(p, p.nets.1)?))).collect();
+    cut(d, CROSSING, &leads, &crossed, None)
+}
+
+/// What makes the wires of a pair change places in the design `rewired(d, ..)`, or
 /// go back.
 pub fn exchange(d: &Design, p: &Pair, crossed: bool) -> Vec<Move> {
     let (a, b) = p.nets;
-    let set = |from, to, closed| Wire { part: d.parts.len(), element: name(from, to) }.close(closed);
+    let name = |net| bundle(p.connector, net);
+    let set = |from, to, closed| Wire { part: d.parts.len(), element: between(&name(from), &name(to)) }.close(closed);
     // Open first: for a moment nothing is connected, as with real wires.
     let (open, close) = if crossed { ([(a, a), (b, b)], [(a, b), (b, a)]) } else { ([(a, b), (b, a)], [(a, a), (b, b)]) };
     open.into_iter().map(|(f, t)| set(f, t, false)).chain(close.into_iter().map(|(f, t)| set(f, t, true))).collect()
@@ -204,15 +286,49 @@ mod tests {
     fn a_plug_separates_the_harness_from_the_device() {
         let d = healthy(&[]);
         let vbus = d.net_by_name("VBUS").unwrap();
-        let cut = with_plugs(&d, [vbus, vbus]);
+        let host = d.part_by_path("host").unwrap();
+        let pin = PinRef { part: host, pin: d.def(host).pin("VBUS").unwrap() };
+        let cut = with_plugs(&d, [pin, pin]);
         assert_consistent(&cut);
         assert_eq!((cut.parts.len(), cut.nets.len()), (d.parts.len() + 1, d.nets.len() + 1));
-        assert_eq!(cut.parts[d.parts.len()].elements[0].name, plug(&d, vbus).element);
+        assert_eq!(cut.parts[d.parts.len()].elements[0].name, plug(&d, pin).element);
         assert!(is_outside(&cut.nets[d.nets.len()]) && !is_outside(&cut.nets[vbus]));
-        let host = d.part_by_path("host").unwrap();
         assert!(!cut.pins_on(vbus).any(|(r, _)| r.part == host));
         assert!(cut.pins_on(d.nets.len()).any(|(r, _)| r.part == host));
         assert_eq!(cut.nets[d.nets.len()].kind, NetKind::Power);
+    }
+
+    /// Two connectors on one net: what is done to the one leaves alone what is in the other.
+    #[test]
+    fn a_wire_belongs_to_a_contact() {
+        let d = healthy(&[
+            ("use world/terminal\n", "use world/terminal\nuse world/bench-load\n"),
+            ("    link: Header4\n", "    out: Header4\n    out.P1 -- VBUS\n    out.P2 -- SWITCHED\n    link: Header4\n"),
+            ("    net GND ground\n", "    net GND ground\n    net SWITCHED\n    SWITCHED -- dfly: Diode4148 -- VBUS\n"),
+            ("        term.GND -- GND\n", "        term.GND -- GND\n        out.P1 -- load: BenchLoad -- out.P2\n"),
+        ]);
+        let vbus = d.net_by_name("VBUS").unwrap();
+        let pin = |path: &str, name: &str| {
+            let part = d.part_by_path(path).unwrap();
+            PinRef { part, pin: d.def(part).pin(name).unwrap() }
+        };
+        let on = |d: &Design, r: PinRef| d.parts[r.part].pins[r.pin];
+        let (host, load) = (pin("host", "VBUS"), pin("load", "P"));
+        let pulled = with_plugs(&d, [host]);
+        assert_consistent(&pulled);
+        assert_eq!((on(&pulled, host), on(&pulled, load)), (Some(d.nets.len()), Some(vbus)));
+        let crossed = with_crossing(&pulled);
+        assert_consistent(&crossed);
+        assert!(pairs(&pulled).iter().any(|p| p.names == ("out.P1".into(), "out.P2".into())));
+        assert_eq!(on(&crossed, host), Some(d.nets.len()));
+        assert!(on(&crossed, load) > Some(d.nets.len()));
+        // The coil is where the attack looks for it.
+        let all = rewired(&pulled, [host]);
+        assert_consistent(&all);
+        let Move::Param { part, element, .. } = inductance(&pulled, host, true) else { panic!() };
+        assert!(all.parts[part].path == COILS && all.parts[part].elements.iter().any(|e| e.name == element));
+        // The switch of the supply stays on the device, since nothing at the socket is exchanged.
+        assert_eq!(on(&crossed, PinRef { part: d.parts.len(), pin: 1 }), Some(vbus));
     }
 
     #[test]

@@ -1,0 +1,20 @@
+# Shenzhen Hansheng Industrial, HS96L03W2C03 datasheet ver 1.1, revision A 2018-03-29; drawing #A0 2018/07/23
+part,what,pin,low,high,page
+# The table of absolute maximum ratings states a RANGE for VCC, 2.8 to 3.3 V.
+# The package goes by the limits of the controller chip, and says so.
+Oled096,absolute,VCC,,,-
+# 3.3 V at SCL and SDA, which is the supply.
+Oled096,over-supply,SCL SDA,,,-
+# The drawing says "OPERATING VOLTAGE: VOP=3.3V ~3.3V". The DC table p10 speaks of nets of the bare panel: VDD 1.65-3.3 V, VBAT 2.8-3.3 V; its "VCC" (7.0-7.5 V or 11.5-12.5 V) is NOT the module pin VCC.
+Oled096,operating,VCC,,,-
+# No limit stated; consumption: IBAT 32 mA max plus IDD 300 uA max with all pixels on (p10).
+Oled096,amps,,,,-
+Oled096,peak-amps,,,,-
+Oled096,volts,,,,-
+Oled096,watts,,,,-
+Oled096,theta-ja,,,,-
+Oled096,junction,,,,-
+# Page 9 says 80 C: the lower one counts.
+Oled096,ambient,,-40C,70C,6
+Oled096,esd-hbm,,,,-
+Oled096,esd-contact,,,,-

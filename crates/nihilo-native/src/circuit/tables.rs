@@ -101,6 +101,7 @@ struct First {
     regulators: usize,
     legs: usize,
     motors: usize,
+    batteries: usize,
 }
 
 fn is_motor(kind: ElementKind) -> bool {
@@ -109,13 +110,14 @@ fn is_motor(kind: ElementKind) -> bool {
 
 impl First {
     fn of(plan: &Plan) -> First {
-        let mut f = First { card: vec![0], store: vec![0], regulators: 0, legs: 0, motors: 0 };
+        let mut f = First { card: vec![0], store: vec![0], regulators: 0, legs: 0, motors: 0, batteries: 0 };
         for c in &plan.clusters {
             let elements = &plan.elements[c.elements.clone()];
             f.card.push(f.card[f.card.len() - 1] + elements.iter().map(|e| card_size(e.kind)).sum::<usize>());
             f.store.push(f.store[f.store.len() - 1] + elements.iter().filter(|e| e.kind == ElementKind::Capacitor).count());
             f.regulators += elements.iter().filter(|e| e.kind == ElementKind::Ldo).count();
             f.legs += elements.iter().filter(|e| e.kind == ElementKind::Bridge).count();
+            f.batteries += elements.iter().filter(|e| e.kind == ElementKind::Battery).count();
             f.motors += elements.iter().filter(|e| is_motor(e.kind)).count();
         }
         f
@@ -154,12 +156,12 @@ impl Tables<'_, '_> {
     fn elements(&mut self) {
         let p = self.plan;
         let mut rows = Vec::new();
-        let (mut card, mut store, mut regulator, mut leg, mut motor) = (0, 0, 0, 0, 0);
+        let (mut card, mut store, mut regulator, mut leg, mut motor, mut battery) = (0, 0, 0, 0, 0, 0);
         for (i, e) in p.elements.iter().enumerate() {
             let part = &p.design.parts[e.part];
             let before = values(&part.elements[..e.index]).count();
             let param = p.numbers.first_param(e.part) + before;
-            let (mut at, mut slot, mut coil) = ([0; 4], -1, -1);
+            let (mut at, mut slot, mut coil) = ([0; 6], -1, -1);
             let mut meters = [-1; 3];
             if let Some(k) = e.cluster {
                 for (a, n) in at.iter_mut().zip(&e.nodes) {
@@ -171,6 +173,7 @@ impl Tables<'_, '_> {
                     ElementKind::Capacitor => store,
                     ElementKind::Ldo => regulator,
                     ElementKind::Bridge => leg,
+                    ElementKind::Battery => battery,
                     kind if is_motor(kind) => motor,
                     _ => -1,
                 };
@@ -196,6 +199,7 @@ impl Tables<'_, '_> {
             store += (e.kind == ElementKind::Capacitor) as i64;
             regulator += (e.kind == ElementKind::Ldo) as i64;
             leg += (e.kind == ElementKind::Bridge) as i64;
+            battery += (e.kind == ElementKind::Battery) as i64;
             motor += is_motor(e.kind) as i64;
         }
         self.table("nh_element_def", "elements", &rows);
@@ -547,6 +551,7 @@ impl Tables<'_, '_> {
             ("regulators", self.first.regulators),
             ("legs", self.first.legs),
             ("motors", self.first.motors),
+            ("batteries", self.first.batteries),
             ("modals", p.clusters.iter().filter(|c| c.states > 0).count()),
             ("terms", p.clusters.iter().map(|c| c.terms()).sum()),
         ];

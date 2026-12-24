@@ -21,7 +21,7 @@ static bool kept(void) {
 int main(void) {
     say_begin();
     if (hal_store_read(back, sizeof back) == 0) {
-        fill(2);
+        fill(3);
         say(kept() ? "still there\n" : "changed\n");
         rest();
     }
@@ -32,6 +32,10 @@ int main(void) {
     say_within("time", hal_millis() - began, 0, HAL_STORE_MS);
     say(!e && kept() ? "written\n" : "not written\n");
     fill(2);
+    e = hal_store_write(block, sizeof block);
+    say(!e && kept() ? "replaced\n" : "not replaced\n");
+    /* The place of the first one again */
+    fill(3);
     e = hal_store_write(block, sizeof block);
     say(!e && kept() ? "replaced\n" : "not replaced\n");
     /* A block of another length is none. */

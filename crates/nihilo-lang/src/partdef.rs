@@ -2,6 +2,7 @@
 //! instance arguments into a concrete orderable component.
 
 use crate::family::Family;
+use crate::inspect::RowInfo;
 use crate::lands::PAD_SHAPES;
 use crate::parser::{Arg, Node as Syntax, Stmt, StmtKind, Value, Word};
 use crate::read::{Args, Words, closest, each_node, interface, listed, lookup, mm, once, quantity, unit_ok, unknown, wrong};
@@ -415,6 +416,11 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 } else {
                     None
                 };
+                let passing = a.eat("passing");
+                if passing && def.class != PartClass::Harness {
+                    let text = "only what is done to a part of the harness can be `passing`: a device has to live with its own parts";
+                    return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
+                }
                 if a.peek().is_none() {
                     return Err(lacks("words that say what it means"));
                 }
@@ -436,7 +442,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 } else {
                     None
                 };
-                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, brief, ask });
+                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, brief, ask });
             }
             "off-board" => def.off_board = true,
             "mass" => def.mass_g = Some(a.positive(Unit::Gram)?),
@@ -550,7 +556,8 @@ fn missing_file(file: &str, arg: &Arg, pkg: &Package) -> Diag {
 fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags) {
     let def = &mut t.def;
     let mut complain = |code: &str, m: String, span: Option<&Span>| diags.push(Diag::error(code, m).at(span.unwrap_or(&name.span)));
-    if def.pins.is_empty() {
+    // A network in the air is there without a wire.
+    if def.pins.is_empty() && !(def.is_virtual() && def.behavior.is_some()) {
         complain("E022", format!("part {} has no pins", def.name), None);
     }
     for (i, p) in def.pins.iter().enumerate() {
@@ -1197,18 +1204,62 @@ fn need(a: &mut Args, def: &PartDef) -> Result<Need, Diag> {
     let arg = a.next("what is needed")?;
     let what = arg.word().unwrap_or("");
     Ok(match what {
-        // need decoupling VDD 100nF within 3mm
+        // need decoupling VOUT 1uF within 3mm at-most 10uF esr 5mohm..200mohm
+        // need decoupling CP to CN 100nF
         "decoupling" => {
             let pin = pin_arg(a.next("a pin")?, &def.pins)?;
+            let mut to = None;
+            if a.eat("to") {
+                let other = a.next("a pin")?;
+                to = Some(pin_arg(other, &def.pins)?).filter(|t| *t != pin);
+                if to.is_none() {
+                    return Err(wrong(other, "another pin than the first"));
+                }
+            }
             let farads = a.positive(Unit::Farad)?;
-            let within_mm = if a.eat("within") { a.size()? } else { NEAR_MM };
-            Need::Decoupling { pin, farads, within_mm }
+            let (mut within_mm, mut at_most, mut esr) = (NEAR_MM, None, None);
+            while let Some(arg) = a.peek() {
+                match arg.word() {
+                    Some("within") if a.eat("within") => within_mm = a.size()?,
+                    Some("at-most") if a.eat("at-most") => {
+                        let most = a.next("a capacitance")?;
+                        let v = quantity(most, Unit::Farad)?;
+                        if v < farads {
+                            return Err(crate::read::too_small(most, "at least the capacitance that is needed", v, Unit::Farad));
+                        }
+                        at_most = Some(v);
+                    }
+                    Some("esr") if a.eat("esr") => esr = Some(a.range(Unit::Ohm)?),
+                    _ => return Err(wrong(arg, "within, at-most or esr")),
+                }
+            }
+            Need::Decoupling { pin, to, farads, within_mm, at_most, esr }
         }
         "pull-up" => Need::PullUp { pin: pin_arg(a.next("a pin")?, &def.pins)?, ohms: a.positive(Unit::Ohm)? },
         "pull-down" => Need::PullDown { pin: pin_arg(a.next("a pin")?, &def.pins)?, ohms: a.positive(Unit::Ohm)? },
+        // need load X1 X2 12pF
+        "load" => Need::Load { pins: two_pins(a, def)?, farads: a.positive(Unit::Farad)? },
+        // need polarity PLUS MINUS 1V
+        "polarity" => {
+            let pins = two_pins(a, def)?;
+            Need::Polarity { pins, reverse: if a.peek().is_some() { a.positive(Unit::Volt)? } else { 0.0 } }
+        }
+        // need tie TEST GND
+        "tie" => {
+            let (pin, to) = two_pins(a, def)?;
+            Need::Tie { pin, to }
+        }
         "access" => Need::Access { pin: pin_arg(a.next("a pin")?, &def.pins)? },
-        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down or access")),
+        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, polarity, tie or access")),
     })
+}
+
+/// Two different pins.
+fn two_pins(a: &mut Args, def: &PartDef) -> Result<(usize, usize), Diag> {
+    let one = pin_arg(a.next("a pin")?, &def.pins)?;
+    let second = a.next("a pin")?;
+    let other = pin_arg(second, &def.pins)?;
+    if other == one { Err(wrong(second, "another pin than the first")) } else { Ok((one, other)) }
 }
 
 /// What `near` means when nothing else is said.
@@ -1369,6 +1420,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         windows: Vec::new(),
         rewritable: 0,
         cache: None,
+        data_cache: None,
         startup: Vec::new(),
         linker_script: String::new(),
         include: String::new(),
@@ -1377,7 +1429,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         programmer: None,
     };
     const WORDS: &[&str] =
-        &["isa", "flash", "ram", "window", "rewritable", "cache", "startup", "linker-script", "include", "cflags", "program"];
+        &["isa", "flash", "ram", "window", "rewritable", "cache", "data-cache", "startup", "linker-script", "include", "cflags", "program"];
     let block = n.block.as_deref().unwrap_or(&[]);
     let single: Vec<&str> = WORDS.iter().copied().filter(|w| *w != "window").collect();
     once(block, &single, diags);
@@ -1413,12 +1465,13 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
                 m.windows.push(MemoryWindow { base, bytes, of: a.count("the address of the bytes it shows")? });
             }
             "rewritable" => m.rewritable = a.positive(Unit::Byte)? as u32,
-            "cache" => {
+            "cache" | "data-cache" => {
                 let bytes = a.positive(Unit::Byte)? as u32;
                 a.eat("line");
                 let line = a.count("the bytes of a line")?;
                 a.eat("ways");
-                m.cache = Some(MemoryCache { bytes, line, ways: a.count("a number of places")? });
+                let cache = Some(MemoryCache { bytes, line, ways: a.count("a number of places")? });
+                *(if x.head.text == "cache" { &mut m.cache } else { &mut m.data_cache }) = cache;
             }
             "startup" => {
                 while a.peek().is_some() {
@@ -1683,7 +1736,8 @@ impl PartTemplate {
                 return Err(Diag::error("E031", format!("`{name}` is given twice")).at(&arg.span));
             }
         }
-        if let Some(p) = self.params.iter().find(|p| p.default.is_none() && !given.contains_key(&p.name)) {
+        let answered = |p: &Param| self.by_number(&given) && self.catalog.columns.contains(&p.name);
+        if let Some(p) = self.params.iter().find(|p| p.default.is_none() && !given.contains_key(&p.name) && !answered(p)) {
             return Err(Diag::error("E031", format!("{} needs `{}`", self.def.name, p.name)).at(at));
         }
         if self.params.is_empty() && self.catalog.rows.len() > 1 && !given.contains_key("mpn") && !given.contains_key("lcsc") {
@@ -1695,6 +1749,11 @@ impl PartTemplate {
             return Err(Diag::error("E031", format!("{} is a family: which one?", self.def.name)).at(at).help(help));
         }
         Ok(given)
+    }
+
+    /// Whether these arguments name one product, so that its row has all the numbers.
+    fn by_number(&self, given: &Row) -> bool {
+        ["mpn", "lcsc"].iter().any(|c| given.contains_key(*c) && self.catalog.columns.iter().any(|x| x == c))
     }
 
     /// The parameter that comes first, set to what `arg` says.
@@ -1710,7 +1769,10 @@ impl PartTemplate {
         let mut env = Row::new();
         for p in &self.params {
             let mut v = given.get(&p.name).or(p.default.as_ref()).cloned();
-            if let (Some(ParamValue::Num(q)), Some(min)) = (&mut v, minimums.get(&p.name))
+            if self.by_number(&given) && self.catalog.columns.contains(&p.name) && !given.contains_key(&p.name) {
+                // The row says it. What the device demands of it still has to be met.
+                v = minimums.get(&p.name).zip(p.unit).map(|(min, unit)| ParamValue::Num(Quantity::new(*min, unit)));
+            } else if let (Some(ParamValue::Num(q)), Some(min)) = (&mut v, minimums.get(&p.name))
                 && !given.contains_key(&p.name)
             {
                 q.value = q.value.max(*min);
@@ -1842,6 +1904,35 @@ impl PartTemplate {
             (*line, s)
         };
         self.catalog.rows.iter().zip(&self.catalog.lines).map(of).collect()
+    }
+
+    /// What each row makes of the model, with parameters as they are if nobody sets them.
+    pub fn circuits(&self) -> Vec<Vec<Element>> {
+        let set = self.params.iter().filter_map(|p| Some((p.name.clone(), p.default.clone()?)));
+        let set: Row = set.collect();
+        // Where a complaint would be; nobody sees it.
+        let at = Span { file: self.catalog.file.clone(), line: 1, col: 1, end_line: 1, end_col: 1 };
+        let of = |row: &Row| {
+            let mut env = set.clone();
+            env.extend(row.iter().map(|(k, v)| (k.clone(), self.in_unit(k, v))));
+            // A parameter without a default has no circuit yet; other mistakes have been told.
+            self.elements(&env, &at).unwrap_or_default()
+        };
+        if self.catalog.rows.is_empty() { vec![of(&Row::new())] } else { self.catalog.rows.iter().map(of).collect() }
+    }
+
+    pub fn row_infos(&self) -> Vec<RowInfo> {
+        let of = |row: &Row| {
+            let mut info = RowInfo { footprint: row.get("footprint").map(ToString::to_string), ..RowInfo::default() };
+            for (column, v) in row.iter().filter(|(c, _)| !ORDERING.contains(&c.as_str())) {
+                match self.in_unit(column, v) {
+                    ParamValue::Num(q) => info.numbers.push((column.clone(), q)),
+                    ParamValue::Text(t) => info.texts.push(t),
+                }
+            }
+            info
+        };
+        self.catalog.rows.iter().map(of).collect()
     }
 
     /// Each product of a family with the numbers by which it differs from the others.
@@ -2126,6 +2217,10 @@ mod tests {
         ] {
             assert_eq!(read(&format!("lux 0 0..65535 \"light on it\" {wrong}")).unwrap_err().code, "E021", "{wrong}");
         }
+        assert!(!light.passing);
+        assert_eq!(read(r#"lux 0 0..1 passing "a hand over it""#).unwrap_err().code, "E021");
+        let (host, _) = template(r#"part Host { class harness; pin 1 A passive; stimulus open 1 0..1 passing "its program runs" }"#, &[]);
+        assert!(host.def.stimuli[0].passing);
         for wrong in ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V"] {
             assert_eq!(read(wrong).unwrap_err().code, "E021", "{wrong}");
         }

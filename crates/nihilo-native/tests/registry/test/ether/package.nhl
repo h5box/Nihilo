@@ -1,0 +1,21 @@
+package "1.0.0"
+brief "Two that talk through the air"
+
+part Ether {
+    class harness
+    brief "Sends the text up to a full stop as one packet, says what it hears, and answers a question"
+    behavior "ether.c" { symbol ether }
+}
+
+part Portable {
+    class module
+    brief "The same with a supply"
+    pin 1 VDD power-in operating 3V..5V
+    pin 2 VSS ground
+    behavior "ether.c" { symbol ether; supply VDD on 2V off 1V }
+    source { maker "None"; mpn "None" }
+    footprint "two" {
+        pad 1 rect 1mm x 1mm at -1mm 0mm
+        pad 2 rect 1mm x 1mm at 1mm 0mm
+    }
+}

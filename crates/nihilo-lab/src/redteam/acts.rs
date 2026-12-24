@@ -1,6 +1,6 @@
 //! What people do with a device, and what happens to it anyway, as far as its scenarios tell.
 
-use super::attack::Move;
+use super::attack::{CONNECTED, Move};
 use super::device::{serials, untouched};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
@@ -29,29 +29,36 @@ const REST: f64 = 0.1;
 /// Every act of every scenario once. The presses of buttons come first, since that is how
 /// most devices leave a mode.
 pub fn acts(d: &Design) -> Vec<Act> {
-    let serials = serials(d);
     let mut out: Vec<Act> = Vec::new();
-    for sc in &d.scenarios {
-        for s in &sc.steps {
-            let act = match &s.action {
-                Action::Send { part, bytes } => Act {
-                    what: What::Sends(*part, bytes.trim_ascii_end().to_vec()),
-                    moves: vec![(0.0, Move::Send(*part, bytes.clone()))],
-                    seconds: REST + serials.iter().find(|s| s.part == *part).map_or(0.0, |s| s.takes(bytes.len())),
-                    by_hand: true,
-                },
-                Action::Pulse { part, stimulus, value, hold } => turn(d, *part, stimulus, (*value, 0.0), *hold),
-                Action::Set { part, stimulus, value, over } if *value != untouched(d, *part, stimulus) => {
-                    turn(d, *part, stimulus, (*value, *over), until_next(sc, s, *part, stimulus) - s.at)
-                }
-                Action::Set { .. } | Action::Ambient { .. } => continue,
-            };
-            if !out.contains(&act) {
-                out.push(act);
-            }
+    for act in d.scenarios.iter().flat_map(|sc| acts_of(d, sc)) {
+        if !out.contains(&act) {
+            out.push(act);
         }
     }
     out.sort_by_key(|a| !(a.by_hand && matches!(a.what, What::Turns(..))));
+    out
+}
+
+/// Those of one scenario, in the order of time.
+pub fn acts_of(d: &Design, sc: &Scenario) -> Vec<Act> {
+    let serials = serials(d);
+    let mut out: Vec<Act> = Vec::new();
+    for s in &sc.steps {
+        let act = match &s.action {
+            Action::Send { part, bytes } => Act {
+                what: What::Sends(*part, bytes.trim_ascii_end().to_vec()),
+                moves: vec![(0.0, Move::Send(*part, bytes.clone()))],
+                seconds: REST + serials.iter().find(|s| s.part == *part).map_or(0.0, |s| s.takes(bytes.len())),
+                by_hand: true,
+            },
+            Action::Pulse { part, stimulus, value, hold } => turn(d, *part, stimulus, (*value, 0.0), *hold),
+            Action::Set { part, stimulus, value, over } if *value != untouched(d, *part, stimulus) => {
+                turn(d, *part, stimulus, (*value, *over), until_next(sc, s, *part, stimulus) - s.at)
+            }
+            Action::Set { .. } | Action::Ambient { .. } => continue,
+        };
+        out.push(act);
+    }
     out
 }
 
@@ -61,7 +68,14 @@ fn turn(d: &Design, part: PartId, stimulus: &str, (value, over): (f64, f64), hol
         what: What::Turns(part, stimulus.to_string()),
         moves: vec![(0.0, set(value, over)), (hold, set(untouched(d, part, stimulus), 0.0))],
         seconds: hold + REST,
-        by_hand: d.def(part).class == PartClass::Switch,
+        by_hand: match d.def(part).class {
+            PartClass::Switch => true,
+            // A button at the end of a cable, but not the cable.
+            PartClass::Harness => {
+                stimulus != CONNECTED && d.def(part).stimuli.iter().any(|s| s.name == stimulus && s.default.unit == Unit::One)
+            }
+            _ => false,
+        },
     }
 }
 

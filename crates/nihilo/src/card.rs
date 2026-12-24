@@ -235,11 +235,28 @@ pub fn kind(k: PinKind) -> &'static str {
 
 fn need(d: &PartDef, n: &Need) -> String {
     match *n {
-        Need::Decoupling { pin, farads, within_mm } => {
-            format!("{} from {} to ground within {within_mm} mm, added when missing", format_si(farads, Unit::Farad), d.pins[pin].name)
+        Need::Decoupling { pin, to, farads, within_mm, at_most, esr } => {
+            let end = to.map_or("ground", |to| d.pins[to].name.as_str());
+            let most = at_most.map_or(String::new(), |m| format!(", {} at most", format_si(m, Unit::Farad)));
+            let esr = esr.map_or(String::new(), |r| format!(", series resistance {}", r.show(Unit::Ohm)));
+            let farads = format_si(farads, Unit::Farad);
+            format!("{farads} from {} to {end} within {within_mm} mm{most}{esr}, added when missing", d.pins[pin].name)
         }
         Need::PullUp { pin, ohms } => format!("a {} pull-up at {}, added when missing", format_si(ohms, Unit::Ohm), d.pins[pin].name),
         Need::PullDown { pin, ohms } => format!("a {} pull-down at {}, added when missing", format_si(ohms, Unit::Ohm), d.pins[pin].name),
+        Need::Load { pins: (a, b), farads } => {
+            format!(
+                "{} between {} and {}, made of a capacitor to ground at each",
+                format_si(farads, Unit::Farad),
+                d.pins[a].name,
+                d.pins[b].name
+            )
+        }
+        Need::Polarity { pins: (a, b), reverse } if reverse > 0.0 => {
+            format!("{} no more than {} below {}", d.pins[a].name, format_si(reverse, Unit::Volt), d.pins[b].name)
+        }
+        Need::Polarity { pins: (a, b), .. } => format!("{} never below {}", d.pins[a].name, d.pins[b].name),
+        Need::Tie { pin, to } => format!("{} on the net of {}, straight or through a resistor", d.pins[pin].name, d.pins[to].name),
         Need::Access { pin } => format!("a test point at {}, added when missing", d.pins[pin].name),
     }
 }

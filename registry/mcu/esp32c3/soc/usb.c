@@ -44,7 +44,7 @@ static const reg usb_regs[] = {
     {USB_FRAME, 1, PLAIN, 0, 0, "USB_SERIAL_JTAG_FRAM_NUM_REG"},
 };
 
-enum { DM_PAD = 18, DP_PAD = 19, USB_PORT = NH_CHIP_PORT };
+enum { DM_PAD = 18, DP_PAD = 19 };
 enum { EP_CONTROL, EP_SERIAL, EP_JTAG_OUT, EP_NOTIFY = 2, EP_JTAG_IN = 3 };
 
 static bool pad_of_usb(const chip *c, int pad) {

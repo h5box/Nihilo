@@ -30,7 +30,7 @@ part Ina219 {
     }
     behavior "ina219.c" { symbol ina219; supply VS on 2V off 1.9V }
     driver "ina219_drv.c" "ina219_drv.h"
-    rating { theta-ja 135.4C/W; junction -65C..150C; ambient -40C..125C; esd-hbm 4kV }
+    rating { theta-ja 135.4C/W; junction -40C..150C; ambient -25C..85C; esd-hbm 4kV }
     source {
         maker "Texas Instruments"; mpn "INA219AIDCNR"; lcsc "C87469"
         cpl 180deg

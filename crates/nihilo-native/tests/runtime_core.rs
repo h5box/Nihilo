@@ -571,8 +571,17 @@ fn a_processor_that_breaks_down() {
         words(code)
     };
     assert_eq!(with(text.into()), "the simulation died: `chip`: the translated firmware stands still at 0x00000040");
+    // An instruction that makes the core wait, twice, as saving the registers for floating point does in
+    // front of the first instruction of a handler: cycle 0 again, but a later one.
+    let waits = "nh_cpu *c = state; if (c->pc < 0x48) c->pc += 4, nh_core_resume(p, NH_US); else c->budget = 0;";
+    let mut code = fake::program("idle", &[]);
+    code.files.last_mut().unwrap().1 = text.replace("(void)p, (void)state;", waits);
+    let (d, image) = fake::bench(WATCHED, Some(code));
+    started(&d, &image).run_until(1e-3).unwrap();
     let cached = text.replace(".run = run", ".run = run, .cache = 64");
     assert_eq!(with(cached), "the simulation died: `chip`: nh_core_resume() before nh_core_cache()");
+    let cached = text.replace(".run = run", ".run = run, .data_cache = 64");
+    assert_eq!(with(cached), "the simulation died: `chip`: nh_core_resume() before nh_core_data_cache()");
 }
 
 #[test]

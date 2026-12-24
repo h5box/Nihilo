@@ -1,0 +1,50 @@
+// C001
+// Without it the winding has no way to ground.
+use passive
+use motor-driver/stepper
+use world/bench-supply
+use rig
+
+device Wrong {
+    net V24 24V
+    net V33 3.3V
+    net GND ground
+    ic: Drv8825
+    ic.VMA -- V24
+    ic.VMB -- V24
+    ic.GND -- GND
+    ic.PAD -- GND
+    ic.nRESET -- V33
+    ic.nSLEEP -- V33
+    ic.CP1 -- c3: Cap(10nF, volts: 50V) -- ic.CP2
+    ic.VCP -- c4: Cap(100nF) -- V24
+    V24 -- c1: Cap(100nF) -- GND
+    V24 -- c2: Cap(100nF) -- GND
+    harness {
+        supply24: BenchSupply
+        supply24.P -- V24
+        supply24.N -- GND
+        supply33: BenchSupply
+        supply33.P -- V33
+        supply33.N -- GND
+        steps: Steps
+        steps.VCC -- V33
+        steps.GND -- GND
+        steps.STEP -- ic.STEP
+        steps.DIR -- ic.DIR
+        knob: Knob
+        knob.GND -- GND
+        knob.P -- ic.AVREF
+        knob.P -- ic.BVREF
+        ra: Shunt
+        ra.A -- ic.ISENA
+        ra.B -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 6ms {
+    set supply24.volts 24V
+    set supply33.volts 3.3V
+    set knob.volts 1V
+}

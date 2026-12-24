@@ -1,0 +1,11 @@
+# Toppower TP4056 REV_2.4, page 7
+pad,name,kind
+1,TEMP,analog
+2,PROG,analog
+3,GND,ground
+4,VCC,power-in
+5,BAT,power-out
+6,STDBY,open-drain
+7,CHRG,open-drain
+8,CE,input
+9,EP,ground

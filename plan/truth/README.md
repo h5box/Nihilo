@@ -10,6 +10,8 @@ a program and a list of steps, and gets the record back within minutes.
 - `registry/mcu/esp32c3/test-usb` as it stood in 4098e21f, flashed as compiled. The direct start works. Its beat of
   10 kHz (`96 beats in 9950 us, all watched`), echo, 4096 bytes in a row, a port that nobody reads (`not fetched`),
   the refused 3 MHz and the reason of the reset are word for word those of the simulation.
+- A program of 200 KB with constants and code beyond the first pages of 64 KiB, and marks at 512 KiB, 2 MiB and 4 MiB:
+  all of the flash stands in both windows after a direct start, page by page in its order.
 - `make_truth.py` here: it writes a program that measures its own chip and says `name value`. The same image ran in the
   simulation and on the chip. `records/` holds what both said, `compare.py` puts them side by side.
 
@@ -44,6 +46,36 @@ stands, and a command that comes meanwhile is forgotten. The driver looked at th
 had just written for the status of the flash, and went on. Waiting for `SPI1_CMD` to be 0 repairs it: 8 of 8 failed
 before, 8 of 8 right after. The model has to keep the second bit as long as the chip does.
 
+## The flash can be read seven to twelve times faster
+
+`speed/` tries every way to read it, `records/flash-reading-revision-0.4.txt` is what came out. Cycles of a core of
+80 MHz for a line of 32 bytes that the cache lacks, some 10 of them the loop that measures:
+
+| | 20 MHz | 26.7 | 40 | 80 MHz | |
+|---|---|---|---|---|---|
+| 0x03, one line | **1175** | 882 | 593 | 253 of 2048 words wrong | what the ROM leaves |
+| 0x0B, one line | 1207 | 906 | 609 | 312 | |
+| 0x3B, two lines for the data | 697 | 523 | 354 | 184 | |
+| 0xBB, two lines for all | 633 | 475 | 322 | **168** | |
+| 0x6B, four lines for the data | 442 | 332 | 226 | 120 | |
+| 0xEB, four lines for all | 362 | 272 | 186 | **100** | |
+
+200 times 8 KiB in each of the last three ways at 80 MHz: not one word wrong. The law: clocks of the flash (8 for the
+command, 24 bits of address and 256 of data by the number of lines, the dummies) times the divider, and 16 more, 18 at
+half and a third of the clock, 23 at a quarter.
+
+What to write, from code in RAM, without interrupts, SPI0 at 0x60003000; names from Espressif's `soc/spi_mem_reg.h`:
+
+- 0xBB: `CTRL` (0x08) |= bits 3, 13, 18, 19, 23 (the lines stay high between address and data, or the flash could take
+  what it sees there for its continuous mode); `USER` (0x18) |= bit 29; `USER1` (0x1C) = 23 << 26 | 3; `USER2` (0x20)
+  = 7 << 28 | 0xBB; `CLOCK` (0x14) = 0x80000000; then empty the cache: `EXTMEM_ICACHE_SYNC_CTRL` (0x600C4028) = 1 with
+  address and size 0, and wait for its bit 1.
+- 0xEB: bit 24 in place of 23, `USER1` 23 << 26 | 5, command 0xEB, and before it `IO_MUX` of the pins 12 and 13 as that
+  of pin 14: the ROM leaves them as plain pins. It works only if bit 1 of the second status register of the flash (command
+  0x35) is set. Here it is; whether it is on another board has to be asked, not assumed.
+- No further cycle is needed at 80 MHz, as in Espressif's own loader. The middle of the window: with one dummy more, the
+  input later by half a cycle, by one, and by all four steps of `DIN_MODE` 3 is right, by one and a half is on the edge.
+
 ## Starting and flashing
 
 - The pins that say how to start are read at power-on and at a reset by the RTC watchdog, not at the reset that a
@@ -52,6 +84,37 @@ before, 8 of 8 right after. The model has to keep the second bit as long as the 
 - The driver of Windows passes RTS on only when DTR is set as well: `lines.py`. Without a time limit for writing, the
   first write to a quiet port fails.
 
+## Second round: the repaired drivers, and more questions
+
+Run at 15:05 UTC with the drivers of 4b36c31f; `more/` is the program, `records/more-*` what came out.
+
+- **Settings are kept.** `hal_store_write()` gives 0 and all 200 bytes come back, in 40 ms.
+- **The flash is read with 80 MHz over two lines from the first line of `main()` on:** 168 to 172 cycles for a line instead of 1171.
+  Forced to find its pattern wrong, the start-up code leaves everything as the ROM had it, and the program runs as slowly as before.
+- **The cache throws out what came first, not what was used least:** with nine lines for eight places the first one is gone,
+  also when it was read again just before (`gone_of_9_first_used_again 9 0 0 0 0 0 0 0 0`).
+- **The core goes on as soon as the word is there** that it waits for, 64 cycles after it asked; the rest of the line comes behind it.
+- **A division takes 3 cycles and one more for every zero in front of the divisor**: 3 for 0xffffffff, 28 for 77, 32 for 7, 34 for 1,
+  35 for 0; signed ones by the amount of the divisor. The dividend does not matter, and neither does what is asked for.
+- **Data that is not aligned is no error:** two accesses if it crosses a word, one if not. The simulation refuses it.
+- **I2C with nobody there** gives the same answers as in the simulation, and takes 1 % less.
+
+How even a beat of 20 kHz is, in cycles between two calls of `hal_every()`; 4000 would be perfect:
+
+| main() meanwhile | simulation | chip | with the flash as slow as the ROM leaves it |
+|---|---|---|---|
+| does nothing | 3996 to 4003 | 3998 to 4001 | 3998 to 4002 |
+| divides | 3992 to 4006 | 3946 to 4042 | 3946 to 4042 |
+| reads constants that the cache does not hold | 3988 to 4004 | 3767 to 4120 | **2358 to 5895** |
+| switches interrupts off and on | 3996 to 4006 | 3992 to 4007 | 3992 to 4005 |
+| asks for the time | 3978 to 4010 | 3943 to 4056 | 3962 to 4005 |
+
+**A second fault, this time in both worlds:** with SCL held low a transfer gives `HAL_ETIMEOUT` after 1.17 s and not after the
+5 ms that the driver means. It counts them with `hal_cycles()`, which stand still in `hal_idle()`.
+
+`soak/` works for hours: a megabyte of flash read every ten seconds, settings written every five minutes, a beat of 1 kHz counted
+against the clock, a kilobyte echoed after each line. What it finds is written here when it ends.
+
 ## Not asked yet
 
-Lamps at IO8 or IO10, trains of pulses, I2C, CAN, the converter against a known voltage, the radio, currents, heat.
+Lamps at IO8 or IO10, trains of pulses, I2C with a partner, CAN, the converter against a known voltage, the radio, currents, heat.

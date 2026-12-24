@@ -1,0 +1,26 @@
+// C004
+// 6 V for a switch that bears 5.5.
+use passive
+use sensor/hall
+use world/bench-supply
+
+device Wrong {
+    net SUPPLY 6V
+    net GND ground
+    ic: Drv5032fa
+    ic.VCC -- SUPPLY
+    ic.GND -- GND
+    SUPPLY -- c1: Cap(100nF) -- GND
+    SUPPLY -- c2: Cap(10nF) -- GND
+    ic.OUT -- r1: Res(10k) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- SUPPLY
+        supply.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set supply.volts 6V
+}

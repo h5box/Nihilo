@@ -382,6 +382,14 @@ static void turned(nh_part *p, void *state, int index, double value) {
 }
 const nh_model pulser = {.name = "pulser", .stimulus = turned};
 
+#elif defined STIM_WARMTH
+
+static void warm(nh_part *p, void *state, int index, double value) {
+    (void)state, (void)index;
+    nh_tell(p, NH_TEMPERATURE, value);
+}
+const nh_model mat = {.name = "mat", .stimulus = warm};
+
 #elif defined STIM_TORQUE
 
 static void power(nh_part *p, void *state, bool on) {
