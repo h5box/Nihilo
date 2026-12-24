@@ -56,7 +56,7 @@ enum { IRQS = 32 };
     B(LPTIM1, 0x40007c00, 0x400, APB1, 31, absent, 0)                                                                  \
     B(LPTIM2, 0x40009400, 0x400, APB1, 30, absent, 0)                                                                  \
     B(TAMP, 0x4000b000, 0x400, APB1, 10, absent, 0)                                                                    \
-    B(RTC, 0x40002800, 0x400, APB1, 10, absent, 0)                                                                     \
+    B(RTC, 0x40002800, 0x400, APB1, 10, rtc_kind, 0)                                                                   \
     B(DBG, 0x40015800, 0x400, APB1, 27, absent, 0)
 
 /* name, channels, of these with a complementary output, breaks, bits of RCR, 32 bits, centre-aligned mode,

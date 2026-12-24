@@ -15,6 +15,11 @@ enum {
 /* The last of the registers PWR_PDCRx */
 #define PWR_PULLS_END (CHIP_PORTS * 8 + PWR_PUCRA)
 #define VOSF BIT(10)
+#ifdef CHIP_IS_G0
+#define FPD_STOP BIT(3) /* in PWR_CR1 */
+#else
+#define FPD_STOP 0u
+#endif
 
 #define POWER_ON_DELAY (250 * NH_US) /* DS table 18, tRSTTEMPO */
 #define RESET_PULSE (20 * NH_US)     /* RM 7.1.2 */
@@ -48,6 +53,9 @@ static uint32_t rubbish(uint32_t n) {
 /* Everything returns to its initial value, the pin NRST goes low for a moment (RM 7.1.2), and the
  * core starts once it is high again. */
 static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
+    /* RM 7.1.3: LSE and RTC go on, unless the supply was away. */
+    uint32_t bdcr = cause & RESET_BOR ? 0 : c->rcc.bdcr;
+    uint64_t crystal_due = c->due[WAIT_LSE];
     nh_core_reset(p);
     memset((char *)c + offsetof(chip, due), 0, sizeof *c - offsetof(chip, due));
     for (int i = 0; i < WAITS; i++)
@@ -64,6 +72,11 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     c->pwr.cr5 = c->pwr_cr5;
     if (cause != RESET_PIN)
         wait_time(c, WAIT_RELEASE, c->now + (cause & RESET_BOR ? POWER_ON_DELAY : RESET_PULSE));
+    c->rcc.bdcr = bdcr;
+    if (cause & RESET_BOR)
+        rtc_clear(p, c);
+    else
+        c->due[WAIT_LSE] = crystal_due;
     rcc_reset(p, c, 0);
     blocks_open(p, c);
     for (int n = 0; n < BLOCKS; n++)
@@ -156,11 +169,28 @@ static const consumption draws = {
     0.24e-3, {{0.22e-3, 0.0394e-3}, {0.13e-3, 0.035e-3}}, {{0.24e-3, 0.139e-3}, {0.15e-3, 0.118e-3}}, 3.5e-3};
 #endif
 
+/* DS tables 30 and 29 of the STM32G431, 31 and 30 of the STM32G474, 28 and 29 of the STM32G031, at 25 °C and 3 V: in
+ * Stop 0 and Stop 1. An STM32G0 may switch its flash off there (FPD_STOP), which its table gives for Stop 1 alone:
+ * the difference is taken for both. RTC and LSI add half a microampere. */
+static double stop_current(const chip *c) {
+    bool low = c->pwr.cr1 & 7;
+#ifdef CHIP_IS_G0
+    double amps = low ? 7.5e-6 : 97e-6 + 4.2e-6;
+    if (c->pwr.cr1 & FPD_STOP)
+        amps -= 4.2e-6;
+#elif defined CHIP_IS_BIG
+    double amps = low ? 80.5e-6 : 190e-6;
+#else
+    double amps = low ? 59e-6 : 155e-6;
+#endif
+    return amps + (c->rtc.period ? 0.5e-6 : 0);
+}
+
 static void supply_current(nh_part *p, chip *c) {
     const double *line = (c->core.sleeping ? draws.asleep : draws.awake)[c->pwr.range2];
-    double amps = c->held ? draws.held : line[0] + line[1] * hclk(c) / 1e6;
+    double amps = c->held ? draws.held : c->stopped ? stop_current(c) : line[0] + line[1] * hclk(c) / 1e6;
 #ifndef CHIP_IS_G0
-    if (!c->pwr.range2 && !(c->pwr.cr5 & BIT(8)) && !c->held)
+    if (!c->pwr.range2 && !(c->pwr.cr5 & BIT(8)) && !c->held && !c->stopped)
         amps *= 1.07; /* 1.28 V instead of 1.2 V */
 #endif
     if (c->flash.busy > c->now)
@@ -169,6 +199,62 @@ static void supply_current(nh_part *p, chip *c) {
         return;
     c->amps = amps;
     nh_load(p, PIN_VDD, amps);
+}
+
+/* ------------------------------------------------------------- Stop modes */
+
+/* DS table 35 of the STM32G431 and 36 of the STM32G474, 34 of the STM32G031: until the first instruction from the
+ * flash, with HSI16 */
+static nh_time stop_wakes(const chip *c) {
+    bool low = c->pwr.cr1 & 7;
+#ifdef CHIP_IS_G0
+    if (c->pwr.cr1 & FPD_STOP)
+        return low ? 9000 * NH_NS : 5600 * NH_NS;
+    return low ? 5000 * NH_NS : 2000 * NH_NS;
+#else
+    if (c->pwr.range2)
+        return low ? 21900 * NH_NS : 18400 * NH_NS;
+    return low ? 9500 * NH_NS : 5800 * NH_NS;
+#endif
+}
+
+/* RM 6.3.6 and 6.3.7: all clocks but LSI and LSE stand still. */
+static void stop(nh_part *p, chip *c) {
+    if ((c->pwr.cr1 & 7) > 1) {
+        refuse(p, "a Standby or Shutdown mode (LPMS in PWR_CR1)");
+        return;
+    }
+    if (exti_pending(c)) {
+        nh_fault(p, "a line of EXTI is pending, so the chip does not enter the Stop mode and goes on (" CITE(
+                        "6.3.6", "4.3.6") ")");
+        nh_cortex_wakes(p, &arm, c);
+        return;
+    }
+    if (c->flash.busy > c->now)
+        refuse(p, "a Stop mode while the flash is written");
+#ifndef CHIP_IS_G0
+    if (usb_powered(c))
+        refuse(p, "USB in a Stop mode");
+#endif
+    c->stopped = true;
+    c->stopped_at = rtc_count(c);
+    oscillator_switch(p, c, O_PLL, false); /* RM 7.4.1 */
+    oscillator_switch(p, c, O_HSE, false);
+    oscillator_switch(p, c, O_HSI, false);
+    pads_refresh(p, c);
+    blocks_open(p, c);
+    clocks_update(p, c);
+}
+
+/* It starts with HSI16 (RM 7.4.3). */
+static nh_time go_on(nh_part *p, chip *c) {
+    c->stopped = false;
+    c->rcc.cr |= HSION | HSIRDY;
+    c->rcc.cfgr = (c->rcc.cfgr & ~(SW | SW << SWS_AT)) | (CFGR_RESET & (SW | SW << SWS_AT));
+    clocks_update(p, c);
+    blocks_open(p, c);
+    rtc_woken(c, c->stopped_at);
+    return stop_wakes(c);
 }
 
 /* --------------------------------------------------------- registers of PWR */
@@ -210,7 +296,7 @@ static void pwr_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         }
         if (value & BIT(14))
             refuse(p, "the low-power run mode (LPR in PWR_CR1)");
-        c->pwr.cr1 = value & 0x707;
+        c->pwr.cr1 = value & (0x707 | FPD_STOP);
         if (scale != (was >> 9 & 3)) {
             c->pwr.changing = true;
             if (scale == 2)

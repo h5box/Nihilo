@@ -33,6 +33,7 @@ enum { SW_HSI, SW_HSE, SW_PLL };
 #define CCMDATARAMEN BIT(20) /* RCC_AHB1ENR */
 /* RCC_BDCR and RCC_CSR */
 #define LSEBYP BIT(2)
+#define RTCEN BIT(15)
 #define BDRST BIT(16)
 #define RMVF BIT(24)
 
@@ -143,7 +144,9 @@ static void clocks_update(nh_part *p, chip *c) {
     uint32_t r = c->rcc.pllcfgr, m = r & 63, multiplier = r >> 6 & 511, source = (c->rcc.cfgr & SWS) >> 2;
     c->rcc.period[O_PLL] = multiplier ? (c->rcc.period[pll_input(c)] * m + multiplier / 2) / multiplier : 0;
     c->rcc.sysclk = source == SW_PLL ? pll_output(c) : c->rcc.period[source == SW_HSE ? O_HSE : O_HSI];
-    if (!c->rcc.sysclk)
+    if (c->stopped)
+        c->rcc.sysclk = 0;
+    else if (!c->rcc.sysclk)
         c->rcc.sysclk = c->rcc.period[O_HSI];
     uint64_t period = c->rcc.hclk = c->rcc.sysclk * ahb_divider(c);
     clocks_check(p, c, source == SW_HSE || (source == SW_PLL && pll_input(c) == O_HSE) ? 1 : error);
@@ -168,7 +171,7 @@ static void blocks_open(nh_part *p, chip *c) {
     memset(c->open, 0, sizeof c->open);
     for (int n = 0; n < REGISTER_BLOCKS; n++) {
         const block *b = &blocks[n];
-        if (b->bus == FREE || (c->rcc.on[b->bus] & ~c->rcc.reset[b->bus] & BIT(b->bit)))
+        if (b->bus == FREE || (!c->stopped && c->rcc.on[b->bus] & ~c->rcc.reset[b->bus] & BIT(b->bit)))
             c->open[n / 32] |= BIT(n % 32);
     }
     nh_core_hides(p);
@@ -424,19 +427,26 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
             nh_fault(p, "RCC_BDCR is written while DBP in PWR_CR protects it (RM 7.3.20)");
             break;
         }
-        if (value & BIT(15))
-            refuse(p, "the real-time clock (RTCEN in RCC_BDCR)");
-        c->rcc.bdcr = (c->rcc.bdcr & 3) | (value & (LSEBYP | 0x300));
+        if ((value & 0x300) == 0x300)
+            refuse(p, "RTC with the clock of HSE");
+        if (c->rcc.bdcr & 0x300 && (value ^ c->rcc.bdcr) & 0x300 && !(value & BDRST)) {
+            nh_fault(p, "RTC gets another clock only after a reset of its domain, BDRST in RCC_BDCR (RM 7.3.20)");
+            value = (value & ~0x300u) | (c->rcc.bdcr & 0x300);
+        }
+        c->rcc.bdcr = (c->rcc.bdcr & 3) | (value & (LSEBYP | 0x300 | RTCEN));
         oscillator_switch(p, c, O_LSE, value & 1);
         if (value & BDRST) {
             oscillator_switch(p, c, O_LSE, false);
-            c->rcc.bdcr = 0;
+            c->rcc.bdcr = BDRST; /* it stays reset until the bit goes */
+            rtc_clear(p, c);
         }
+        clocks_update(p, c);
         break;
     case RCC_CSR:
         if (value & RMVF)
             c->reset_flags = 0;
         oscillator_switch(p, c, O_LSI, (value & 1) || c->iwdg.on);
+        clocks_update(p, c);
         break;
     case RCC_SSCGR:
         if (value & BIT(31))

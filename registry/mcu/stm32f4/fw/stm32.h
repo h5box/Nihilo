@@ -118,6 +118,14 @@ uint32_t ticks(void);
 /* Calls the function, which keeps the core from its instructions for longer than a millisecond, with interrupts off,
  * and adds to the time what has passed. */
 void stand_still(void (*during)(uint32_t), uint32_t argument);
+/* Milliseconds since the start, and the cycles of the one that runs; and another number of them, of which the next
+ * begins now. */
+uint32_t time_now(uint32_t *cycles);
+void time_set(uint32_t ms);
+/* From the internal oscillator to HERTZ, as after a reset or a Stop mode */
+void start_clock(void);
+/* Waits until everything that has been written has left the serial ports. */
+void uart_flush(void);
 /* Waits, busy, until the bits have this value. False if they have not after `us`. */
 bool turns(uint32_t address, uint32_t mask, uint32_t value, uint32_t us);
 

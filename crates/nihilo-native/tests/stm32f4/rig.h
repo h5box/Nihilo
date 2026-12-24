@@ -69,6 +69,8 @@ void rig_on(void);
 /* The core as the model sees it, and its clock. */
 nh_cortex *core(void);
 double rig_hertz(void);
+/* How long it took to go on the last time it did */
+nh_time rig_late(void);
 int rig_wait(void);
 bool rig_runs(void);
 /* The core stands still until then, for it needs the flash: see nh_flash_waits(). */

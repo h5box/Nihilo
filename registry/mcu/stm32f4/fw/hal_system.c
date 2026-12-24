@@ -22,7 +22,7 @@ static uint32_t since_zero(void) {
 /* Milliseconds, and the cycles of the one that runs. COUNTFLAG says that the counter has got to 0 since
  * somebody asked last, and forgets it (Armv7-M, B3.3.3): so it does not matter who looks first,
  * SysTick_Handler() or somebody who interrupts it. Somebody has to look in every millisecond. */
-static uint32_t now(uint32_t *cycles) {
+uint32_t time_now(uint32_t *cycles) {
     uint32_t old = io_irq_off();
     *cycles = since_zero();
     if (io_get(SYST_CSR) & COUNTFLAG) {
@@ -36,12 +36,17 @@ static uint32_t now(uint32_t *cycles) {
 
 void stand_still(void (*during)(uint32_t), uint32_t argument) {
     uint32_t old = io_irq_off(), before, after;
-    uint32_t first = now(&before), start = hal_cycles();
+    uint32_t first = time_now(&before), start = hal_cycles();
     during(argument);
-    uint32_t lasted = hal_cycles() - start, last = now(&after);
+    uint32_t lasted = hal_cycles() - start, last = time_now(&after);
     /* The counters are not read in the same moment, so this is rounded. */
     milliseconds += (before + lasted + PER_MS / 2 - after) / PER_MS - (last - first);
     io_irq_restore(old);
+}
+
+void time_set(uint32_t ms) {
+    io_put(SYST_CVR, 0); /* and COUNTFLAG */
+    milliseconds = ms;
 }
 
 void SysTick_Handler(void);
@@ -51,16 +56,16 @@ void SysTick_Handler(void) {
 
 uint32_t hal_millis(void) {
     uint32_t cycles;
-    return now(&cycles);
+    return time_now(&cycles);
 }
 
 uint32_t hal_micros(void) {
-    uint32_t cycles, ms = now(&cycles);
+    uint32_t cycles, ms = time_now(&cycles);
     return ms * 1000 + cycles / PER_US;
 }
 
 uint32_t ticks(void) {
-    uint32_t cycles, ms = now(&cycles);
+    uint32_t cycles, ms = time_now(&cycles);
     return ms * PER_MS + cycles;
 }
 
@@ -185,7 +190,7 @@ _Static_assert(PLL_IN % PLL_STEP == 0 && PLL_IN >= 4000000 && PLL_IN <= 26000000
 
 /* The regulator starts in its scale 1, which 168 MHz need. The flash needs five wait states above
  * 150 MHz and 2.7 V (RM table 11). */
-static void start_clock(void) {
+void start_clock(void) {
     io_put(FLASH_ACR, 0x700 | 5);
     if (!turns(FLASH_ACR, 7, 5, 1000))
         io_give_up();

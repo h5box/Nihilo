@@ -57,7 +57,7 @@ enum { IRQS = 82 };
     B(TIM12, 0x40001800, 0x400, APB1, 6, timer_kind, 11)                                                               \
     B(TIM13, 0x40001c00, 0x400, APB1, 7, timer_kind, 12)                                                               \
     B(TIM14, 0x40002000, 0x400, APB1, 8, timer_kind, 13)                                                               \
-    B(RTC, 0x40002800, 0x400, FREE, 0, absent, 0)                                                                      \
+    B(RTC, 0x40002800, 0x400, FREE, 0, rtc_kind, 0)                                                                    \
     B(WWDG, 0x40002c00, 0x400, APB1, 11, wwdg_kind, 0)                                                                 \
     B(IWDG, 0x40003000, 0x400, FREE, 0, iwdg_kind, 0)                                                                  \
     B(SPI2, 0x40003800, 0x400, APB1, 14, spi_kind, 1)                                                                  \

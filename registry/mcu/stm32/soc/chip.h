@@ -157,6 +157,7 @@ enum {
     W(HSI48, oscillator_due, 3)                                                                                        \
     W(LSI, oscillator_due, 4)                                                                                          \
     W(LSE, oscillator_due, 5)                                                                                          \
+    W(RTC, rtc_due, 0)                                                                                                 \
     W(VOLTAGE, voltage_due, 0)                                                                                         \
     W(RESET, reset_due, 0)                                                                                             \
     W(FLASH, flash_due, 0) CHIP_MOTOR_TIMED(W)
@@ -256,6 +257,23 @@ typedef struct comparator {
 enum { CACHE_LINES = 32, CACHE_READS = 4 };
 #endif
 
+/* Only a loss of the supply or BDRST puts it back. `count` is a number of periods of its clock. */
+typedef struct rtc {
+    uint32_t prer, wutr, cr, tr, dr;
+    uint64_t period; /* fs, 0 while it stands still */
+    uint64_t count;  /* at the time `from` */
+    nh_time from;
+    uint64_t zero;         /* the count from which the calendar goes */
+    uint64_t start;        /* what it was set to, in seconds since 2000 began */
+    uint32_t weekday;      /* of that first day of 2000, as the calendar was set: 1 for a Monday */
+    uint64_t next;         /* when the wake-up timer is at 0 */
+    nh_time stands, opens; /* INITF; WUTWF */
+    uint64_t shown;        /* the copy for programs */
+    nh_time fresh;         /* RSF: from then on it follows */
+    uint8_t keys;
+    bool init, locked, wakes, calls;
+} rtc;
+
 struct chip {
     nh_cortex core; /* has to be first */
     uint8_t ram[RAM_BYTES];
@@ -279,6 +297,7 @@ struct chip {
 #ifndef CHIP_IS_G0
     bool dac_shown[DACS][2]; /* the pad is connected to the converter's source, which a reset does not undo itself */
 #endif
+    rtc rtc;
     uint32_t pwr_cr5;      /* only a loss of the supply resets it, RM 6.4.22 */
     uint64_t clocked_with; /* what the core has been told: the period of HCLK and the wait states */
     uint32_t waits_with, fills_with;
@@ -297,6 +316,8 @@ struct chip {
         uint32_t cr1, cr2, cr3, cr4, cr5, sr1;
         bool range2, changing; /* the regulator is in range 2; VOSF */
     } pwr;
+    bool stopped;        /* in a Stop mode */
+    uint64_t stopped_at; /* what RTC had counted then */
     struct {
         uint32_t acr, sr, cr;
         uint8_t keys;             /* right ones so far */
@@ -423,6 +444,7 @@ static void comp_tells(nh_part *p, chip *c);
  * trimmed */
 #ifndef CHIP_IS_G0
 static bool usb_has(const chip *c, int pad);
+static bool usb_powered(const chip *c);
 static void usb_line(nh_part *p, chip *c);
 static double crs_trim(const chip *c);
 #endif
@@ -432,6 +454,12 @@ static void ask_reset(nh_part *p, chip *c, uint32_t cause);
 static void chip_reset(nh_part *p, chip *c, uint32_t cause);
 static void nrst_edge(nh_part *p, chip *c, bool high);
 static void supply_current(nh_part *p, chip *c);
+/* The core has fallen asleep with SLEEPDEEP; and it wakes from a Stop mode, after the time returned. */
+static void stop(nh_part *p, chip *c);
+static nh_time go_on(nh_part *p, chip *c);
+
+/* rtc.c: its domain is reset */
+static void rtc_clear(nh_part *p, chip *c);
 
 /* flash.c: a program writes there. */
 static void flash_store(nh_part *p, chip *c, uint32_t at, uint32_t value, int bytes);
@@ -449,5 +477,8 @@ OFFERED bool pad_connected(const chip *c, int block, int signal);
 /* exti_g4.c or exti_g0.c: the port that a line of EXTI listens to; it has another level: 0 to 15 are pads. */
 static uint32_t exti_ports(const chip *c, int line);
 static void exti_edge(nh_part *p, chip *c, int line, bool high);
+/* The request of the wake-up timer; and whether a line keeps the chip out of a Stop mode. */
+static void exti_rtc(nh_part *p, chip *c, bool on);
+static bool exti_pending(const chip *c);
 
 #endif

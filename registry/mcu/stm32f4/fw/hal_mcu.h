@@ -58,6 +58,15 @@
  * write in four erases, which takes a second and two at the most; the others take 10 to 60 ms. The core
  * stands still meanwhile. The supply has to be 2.7 V or more.
  *
+ * Deep sleep (hal_sleep.h): 0.28 mA (DS8626 table 23), and what the pins, the DACs and the inputs behind them draw.
+ * hal_motor.h keeps the converters on, and they draw too; without it they are off, and the next reading starts
+ * them again.
+ * LSI gives the time, measured anew against the fast clock before each sleep, which takes 2 ms of it:
+ * hal_millis() stays right to some 0.1 %, as far as that clock is and the temperature does not change during a
+ * sleep. Where a crystal takes longer to start than the last time the sleep is longer by that, as is the first one.
+ * RTC belongs to it, so a program must not use that. Pins of the same number exclude each other in
+ * hal_pin_wakes().
+ *
  * Watchdog: 22 s at the most. Its clock is 17 to 47 kHz (DS8626 table 35), so it comes as late as 2.8 times of
  * what was asked for, but never early. It counts on while hal_idle() sleeps.
  */
@@ -80,6 +89,7 @@
 #define HAL_HAS_PULSES
 #define HAL_HAS_SUPPLY
 #define HAL_HAS_STORE
+#define HAL_HAS_SLEEP
 #define HAL_STORE_BYTES 2040
 #define HAL_STORE_MS 2100 /* DS8626 table 40: 2000 for the sector, 512 * 0.1, and for the checksums */
 #define HAL_HAS_CAN

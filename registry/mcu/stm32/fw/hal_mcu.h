@@ -33,6 +33,15 @@
  * its own, VENDOR and PRODUCT in hal_usb.c. One packet of 64 bytes waits in each direction, so a write
  * returns when its last packet waits. `connected` is false while the computer sleeps.
  *
+ * Deep sleep (hal_sleep.h): 60 uA for the STM32G431 and 81 for the STM32G474 (DS12589 table 29, DS12288 table 30),
+ * and what the pins, the DACs and the inputs behind them draw. hal_motor.h keeps the converters on, and they draw
+ * too; without it they are off, and the next reading starts them again.
+ * LSI gives the time, measured anew against the fast clock before each sleep, which takes 2 ms of it:
+ * hal_millis() stays right to some 0.1 %, as far as that clock is and the temperature does not change during a
+ * sleep. Where a crystal takes longer to start than the last time the sleep is longer by that, as is the first one.
+ * RTC belongs to it, so a program must not use that. Pins of the same number exclude each other in
+ * hal_pin_wakes().
+ *
  * PWM: changes take effect when the running period ends, without a broken pulse in between. The
  * inactive level is low, also for complementary outputs. From 1 Hz to 85 MHz.
  *
@@ -81,6 +90,7 @@
  * Encoder: TIM1, TIM2 and TIM3, 65536 counts at the most and 4294967295 with TIM2; edges closer together
  * than 125 ns are taken for noise.
  * Beat: TIM14, 1 Hz to 32 MHz, as far as the core follows. hal_cycles() goes on while the core sleeps.
+ * Deep sleep: 4 uA (DS12992 table 29).
  * Settings: the last two pages, 4 KiB; each bears 10000 erasures (DS12992 table 45).
  */
 #ifndef HAL_MCU_H
@@ -106,6 +116,7 @@
 #define HAL_HAS_TIMER
 #define HAL_HAS_PULSES
 #define HAL_HAS_STORE
+#define HAL_HAS_SLEEP
 #define HAL_STORE_BYTES 2040
 #ifdef STM32G031
 #define HAL_STORE_MS 90 /* DS12992 table 44: 40 for the page, 256 * 0.125, and for the checksums */

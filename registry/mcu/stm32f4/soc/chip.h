@@ -98,7 +98,7 @@ enum {
     W(I2C1, i2c_due, 0) W(I2C2, i2c_due, 1) W(I2C3, i2c_due, 2) W(WWDG, wwdg_due, 0)
 #define TIMED_LIST(W) \
     W(START, start_due, 0) W(RELEASE, release_due, 0) W(HSI, oscillator_due, 0) W(HSE, oscillator_due, 1) \
-    W(PLL, oscillator_due, 2) W(LSI, oscillator_due, 3) W(LSE, oscillator_due, 4) W(VOLTAGE, voltage_due, 0) \
+    W(PLL, oscillator_due, 2) W(LSI, oscillator_due, 3) W(LSE, oscillator_due, 4) W(RTC, rtc_due, 0) W(VOLTAGE, voltage_due, 0) \
     W(RESET, reset_due, 0) \
     W(USART1_TX, usart_send_due, 0) W(USART2_TX, usart_send_due, 1) W(USART3_TX, usart_send_due, 2) \
     W(UART4_TX, usart_send_due, 3) W(UART5_TX, usart_send_due, 4) W(USART6_TX, usart_send_due, 5) \
@@ -309,6 +309,23 @@ typedef struct wwdg {
 /* Numbers of the ports for messages, see talk.c */
 enum { TALK_SPI = USARTS, TALK_CAN = TALK_SPI + SPIS, TALKS = TALK_CAN + CANS };
 
+/* Only a loss of the supply or BDRST puts it back. `count` is a number of periods of its clock. */
+typedef struct rtc {
+    uint32_t prer, wutr, cr, tr, dr, backup[20];
+    uint64_t period; /* fs, 0 while it stands still */
+    uint64_t count;  /* at the time `from` */
+    nh_time from;
+    uint64_t zero;         /* the count from which the calendar goes */
+    uint64_t start;        /* what it was set to, in seconds since 2000 began */
+    uint32_t weekday;      /* of that first day of 2000, as the calendar was set: 1 for a Monday */
+    uint64_t next;         /* when the wake-up timer is at 0 */
+    nh_time stands, opens; /* INITF; WUTWF */
+    uint64_t shown;        /* the copy for programs */
+    nh_time fresh;         /* RSF: from then on it follows */
+    uint8_t keys;
+    bool init, locked, wakes, calls;
+} rtc;
+
 struct chip {
     nh_cortex core; /* has to be first */
     uint8_t ram[RAM_BYTES], ccm[CCM_BYTES];
@@ -326,8 +343,9 @@ struct chip {
     bool nrst;               /* the level of the reset pin */
     uint8_t wired[TALKS][4]; /* what the runtime knows about the ports for messages, see talk.c */
     uint32_t reset_flags, reset_wanted;
-    bool powered;          /* the core has started once since the supply came */
-    bool held;             /* the chip is in reset */
+    bool powered; /* the core has started once since the supply came */
+    bool held;    /* the chip is in reset */
+    rtc rtc;
     uint64_t clocked_with; /* what the core has been told: the period of HCLK and the wait states */
     uint32_t waits_with;
     double amps;
@@ -346,6 +364,8 @@ struct chip {
         uint32_t cr;
         bool scale2, changing; /* what the regulator gives; VOSRDY = 0 */
     } pwr;
+    bool stopped;        /* in the Stop mode */
+    uint64_t stopped_at; /* what RTC had counted then */
     struct {
         uint32_t acr, sr, cr;
         uint8_t keys;         /* right ones so far */
@@ -422,6 +442,12 @@ static uint32_t timer_cycles(const chip *c, int block); /* and in one of a timer
 static void ask_reset(nh_part *p, chip *c, uint32_t cause);
 static void chip_reset(nh_part *p, chip *c, uint32_t cause);
 static void supply_current(nh_part *p, chip *c);
+/* The core has fallen asleep with SLEEPDEEP; and it wakes from the Stop mode, after the time returned. */
+static void stop(nh_part *p, chip *c);
+static nh_time go_on(nh_part *p, chip *c);
+
+/* rtc.c: its domain is reset */
+static void rtc_clear(nh_part *p, chip *c);
 static void nrst_edge(nh_part *p, chip *c, bool high);
 
 /* pins.c */

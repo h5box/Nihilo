@@ -277,8 +277,9 @@ in a test: SPI, I2C as controller and as target, both also by DMA, CAN, converte
 NRST, BOOT0, the clock tree with its limits and wait states, pins with their interrupts, bit banding, CCM RAM,
 the six serial ports, all fourteen timers, both DMA controllers, the three converters with regular and injected
 groups, the two to analog, SPI as a controller, the three I2C units as controller and as target, both CAN controllers with their filters,
-both watchdogs, and erasing and programming the flash. Everything else is refused with a message:
-USB, option bytes, the loader of the maker, and noise and triangles of the DAC. Its output wakes up after the typical
+both watchdogs, erasing and programming the flash, the Stop mode, and of RTC
+the calendar, the wake-up timer and the backup registers. Everything else is refused with a message:
+USB, Standby, option bytes, the loader of the maker, and noise and triangles of the DAC. Its output wakes up after the typical
 6.5 us and then follows at once, without its settling time of 3 us, and the 50 ohm behind its buffer are an estimate. Of I2C the SMBus mode is left out; how long the chip
 holds SDA behind the edge of SCL no document says, the model takes some 300 ns. The flash takes the typical times of the datasheet; what
 a loss of the supply leaves half erased or half programmed is made up. SPI has two data lines and no CRC, and
@@ -302,7 +303,7 @@ new designs; its successor N4X has a later revision of the chip, and has not bee
 watchdogs, pins, the PWM, single conversions of ADC1, SPI2 as a controller that exchanges whole bytes,
 CAN, pulses for lamps from the RMT, erasing and programming the flash, the USB serial port and resets; every other unit and register it
 refuses with a message: 160 MHz, the I2C unit, the select lines, commands and wide modes of SPI, DMA,
-JTAG and downloads over USB, the greeting of the ROM there, sleep modes, the timers of the timer groups,
+JTAG and downloads over USB, the greeting of the ROM there, sleep modes (so `hal_sleep.h` is not there for this chip), the timers of the timer groups,
 user mode, drive strengths of the outputs, a reset of the core alone; of
 the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of the ADC its second
 converter, series of conversions, thresholds and attenuations other than 12 dB; of CAN the modes to
@@ -388,6 +389,12 @@ smaller errors of differential inputs and the drift with temperature and supply.
 VREF+, against which `hal_adc_read()` converts too; on a board where that is not the supply, it is not the
 supply.
 
+In the Stop modes the chip draws the typical current of its datasheet at 25 °C and 3 V, with RTC half a microampere
+more; what a converter, a comparator or a DAC adds that was left on is left out, and so is what an input without a
+level draws. EXTI and RTC wake it, serial ports and I2C do not. Of RTC there are the calendar and the wake-up timer;
+alarms, timestamps, the correction of its rate, tamper pins and backup registers are refused. LSI has exactly its
+typical rate.
+
 The comparators look at their inputs instead of being called: a slope is met within 10 ns, a jump out of rest is
 seen up to 1 us late. Their offset, 9 mV at the most, is left out, their delay and hysteresis are the
 typical ones, and what an output does while its comparator is off, with its polarity turned round, is an assumption.
@@ -399,11 +406,11 @@ The pins of the converters to analog, PA4 to PA6, always have edges.
 The converters to analog have an output resistance of 50 ohm through their buffer, an estimate. They refuse
 noise and triangles, sawtooth, sample and hold, calibration by software and double requests for DMA.
 
-What the models lack they refuse with a message, among it: Stop and Standby, MCO, fast
+What the models lack they refuse with a message, among it: Standby and Shutdown, MCO, fast
 programming of the flash and writing its option bytes (as they leave the factory, PB8 decides whether the G4 starts
 its boot loader, and the package asks for a resistor there), two converters that work together, oversampling,
 retriggerable pulses, dithering, the index of an encoder, comparators as inputs of a timer or to clear OCxREF, bursts of a
-timer's DMA. Amplifiers, FMAC and clock calendar are missing
+timer's DMA. Amplifiers and FMAC are missing
 altogether, and on the G474 HRTIM1, SPI4, FMC and QUADSPI too; firmware
 that touches them is told so. CORDIC counts step by step as the chip does, but with more digits, so
 the last bits of its results differ, by some 2^-20; and a core that reads one too early waits up to
@@ -455,7 +462,7 @@ computer are refused. The manual contradicts itself on a request that comes to a
 ready for it: the model takes it, for TinyUSB counts on that. The manual does not say how long the transceiver
 takes to start; the driver gives it 1 us. A step of the oscillator's trim is the typical one, 0.11 %.
 
-`hal_motor.h` is there for the G4, `hal_encoder.h`, `hal_timer.h` and `hal_store.h` for all three STM32, and all of
+`hal_motor.h` is there for the G4, `hal_encoder.h`, `hal_timer.h`, `hal_store.h` and `hal_sleep.h` for all three STM32, and all of
 `hal.h`, and with them `hal_spi.h`, `hal_half.h`, `hal_can.h` and `hal_usb.h`.
 CAN needs a crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE
 without one. Of the driver for motors this is measured on the model: pulses with one middle for 1.4

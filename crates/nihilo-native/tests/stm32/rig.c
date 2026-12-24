@@ -45,6 +45,7 @@ static struct {
     int promised, moves;
 
     nh_time stalled; /* until then */
+    nh_time late;    /* what the last nh_core_resume() was given */
 
     bool lags, behind, sent_back; /* see nh_core_lags() */
 
@@ -85,7 +86,7 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
 }
 void nh_core_resume(nh_part *p, nh_time delay) {
     (void)p;
-    (void)delay;
+    r.late = delay;
     CHECK(!r.behind);
     r.stands = false;
     core()->cpu.asleep = 0;
@@ -170,6 +171,9 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     free(before);
 }
 
+nh_time rig_late(void) {
+    return r.late;
+}
 double rig_hertz(void) {
     return 1e15 / (double)r.period_fs;
 }

@@ -250,7 +250,7 @@ part Stm32g431cb {
         // RM0440 tables 3 and 4: the CCM SRAM on the buses for code, and the flash from which it starts
         window 10KiB at 0x10000000 of 0x20005800
         window 128KiB at 0x0 of 0x08000000
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_sleep.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
         linker-script "fw/g431xb.ld"
         include "fw"
         cflags "-Os" "-DSTM32G431"
@@ -614,7 +614,7 @@ part Stm32g474rb {
         // RM0440 tables 3 and 4: the CCM SRAM on the buses for code, and the flash from which it starts
         window 32KiB at 0x10000000 of 0x20018000
         window 64KiB at 0x0 of 0x08000000
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_sleep.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
         linker-script "fw/g474xb.ld"
         include "fw"
         cflags "-Os" "-DSTM32G474"
@@ -852,7 +852,7 @@ part Stm32g031g8 {
         rewritable 4KiB
         // RM0444 table 3: the flash from which it starts
         window 64KiB at 0x0 of 0x08000000
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc_g0.c" "fw/hal_timer.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc_g0.c" "fw/hal_timer.c" "fw/hal_sleep.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c"
         linker-script "fw/g031x8.ld"
         include "fw"
         cflags "-Os" "-DSTM32G031"

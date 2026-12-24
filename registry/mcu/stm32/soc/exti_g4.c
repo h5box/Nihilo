@@ -84,9 +84,9 @@ static const block_kind syscfg_kind = {.read = syscfg_read, .write = syscfg_writ
 /* ------------------------------------------------------------------- EXTI */
 
 enum { EXTI_IMR = 0x00, EXTI_EMR = 0x04, EXTI_RTSR = 0x08, EXTI_FTSR = 0x0c, EXTI_SWIER = 0x10, EXTI_PR = 0x14 };
-/* RM table 101: lines that detect edges; the others only wake the chip from a Stop mode, which is
- * refused. The G431 has the comparators 1 to 4 (lines 21, 22, 29 and 30),
- * the G474 also 5 to 7 (31 to 33). */
+/* RM table 101: lines that detect edges; those of the
+ * others that wake the chip from a Stop mode do so in blocks that are refused there. The G431 has the comparators 1 to
+ * 4 (lines 21, 22, 29 and 30), the G474 also 5 to 7 (31 to 33). */
 #ifdef CHIP_IS_BIG
 #define IRQ_COMP4 IRQ_COMP4_5_6
 static const uint32_t exti_edges[2] = {0xe07bffff, 0x00000303};
@@ -173,6 +173,14 @@ static void exti_edge(nh_part *p, chip *c, int line, bool high) {
     const uint32_t *edges = high ? c->exti.rtsr : c->exti.ftsr;
     if (edges[line >> 5] >> (line & 31) & 1)
         exti_happens(p, c, line);
+}
+
+static void exti_rtc(nh_part *p, chip *c, bool on) {
+    exti_edge(p, c, 20, on);
+}
+
+static bool exti_pending(const chip *c) {
+    return c->exti.pr[0] || c->exti.pr[1];
 }
 
 static void exti_reset(nh_part *p, chip *c, int n) {

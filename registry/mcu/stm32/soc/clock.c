@@ -23,6 +23,7 @@ enum {
 #define MCOSEL (15u << 24) /* of RCC_CFGR */
 /* RCC_BDCR */
 #define LSEBYP BIT(2)
+#define RTCEN BIT(15)
 #define BDRST BIT(16)
 #define RMVF BIT(23) /* of RCC_CSR */
 
@@ -150,7 +151,9 @@ static void clocks_update(nh_part *p, chip *c) {
     c->rcc.sysclk = source == O_PLL   ? pll_output(c, 'R')
                     : source == O_HSI ? c->rcc.period[O_HSI] * hsi_divider(c)
                                       : c->rcc.period[source];
-    if (!c->rcc.sysclk)
+    if (c->stopped)
+        c->rcc.sysclk = 0;
+    else if (!c->rcc.sysclk)
         c->rcc.sysclk = c->rcc.period[O_HSI];
     uint64_t period = c->rcc.sysclk * ahb_divider(c);
     /* The oscillator's own deviation is allowed for in the limits. */
@@ -206,7 +209,7 @@ static void blocks_open(nh_part *p, chip *c) {
     memset(c->open, 0, sizeof c->open);
     for (int n = 0; n < REGISTER_BLOCKS; n++) {
         const block *b = &blocks[n];
-        if (b->bus == FREE || (c->rcc.on[b->bus] & ~c->rcc.reset[b->bus] & BIT(b->bit)))
+        if (b->bus == FREE || (!c->stopped && c->rcc.on[b->bus] & ~c->rcc.reset[b->bus] & BIT(b->bit)))
             c->open[n / 32] |= BIT(n % 32);
     }
     nh_core_hides(p);
@@ -313,6 +316,9 @@ static void rcc_reset(nh_part *p, chip *c, int n) {
     c->rcc.cfgr = CFGR_RESET;
     c->rcc.pllcfgr = 0x00001000;
     c->rcc.on[AHB1] = 0x00000100; /* the interface of the flash */
+#ifndef CHIP_IS_G0
+    c->rcc.on[APB1] = BIT(10); /* and that of RTC, RM 7.4.17 */
+#endif
     c->rcc.bdcr = bdcr;
     for (int bus = 0; bus < BUSES; bus++)
         c->rcc.in_sleep[bus] = ~0u;
@@ -513,13 +519,19 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
             nh_fault(p, "RCC_BDCR is written while DBP in PWR_CR1 protects it (" CITE("7.4.27", "5.4.23") ")");
             break;
         }
-        if (value & 0x03008120)
-            refuse(p, "the real-time clock and what else RCC_BDCR switches on beside LSE");
-        c->rcc.bdcr = (c->rcc.bdcr & 3) | (value & 0x1c);
+        if (value & 0x03000020 || (value & 0x300) == 0x300)
+            refuse(p, "what RCC_BDCR switches on beside LSE and RTC, and RTC with the clock of HSE");
+        if (c->rcc.bdcr & 0x300 && (value ^ c->rcc.bdcr) & 0x300 && !(value & BDRST)) {
+            nh_fault(p, "RTC gets another clock only after a reset of its domain, BDRST in RCC_BDCR (" CITE(
+                            "7.4.27", "5.4.23") ")");
+            value = (value & ~0x300u) | (c->rcc.bdcr & 0x300);
+        }
+        c->rcc.bdcr = (c->rcc.bdcr & 3) | (value & 0x831c);
         oscillator_switch(p, c, O_LSE, value & 1);
         if (value & BDRST) {
             oscillator_switch(p, c, O_LSE, false);
-            c->rcc.bdcr = 0;
+            c->rcc.bdcr = BDRST; /* it stays reset until the bit goes */
+            rtc_clear(p, c);
         }
         clocks_update(p, c);
         break;

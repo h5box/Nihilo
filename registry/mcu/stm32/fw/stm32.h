@@ -49,6 +49,7 @@ static inline void io_clear(uint32_t address, uint32_t bits) {
 #define RCC_APB1RSTR1 (RCC_ + 0x38)
 #define RCC_APB1RSTR2 (RCC_ + 0x3c)
 #define RCC_APB2RSTR (RCC_ + 0x40)
+#define RCC_AHB2RSTR (RCC_ + 0x2c)
 #define RCC_AHB1ENR (RCC_ + 0x48)
 #define RCC_AHB2ENR (RCC_ + 0x4c)
 #define RCC_APB1ENR1 (RCC_ + 0x58)
@@ -170,6 +171,14 @@ void without_flash(uint32_t address, uint32_t bits, uint32_t busy, uint32_t mask
  * is right afterwards. */
 void stand_still(void (*during)(uint32_t), uint32_t argument);
 #endif
+/* Milliseconds since the start, and the cycles of the one that runs; and another number of them, of which the next
+ * begins now. */
+uint32_t time_now(uint32_t *cycles);
+void time_set(uint32_t ms);
+/* From the internal oscillator to HERTZ, as after a reset or a Stop mode */
+void start_clock(void);
+/* Waits until everything that has been written has left the serial ports. */
+void uart_flush(void);
 /* Waits, busy, until the bits have this value. False if they have not after `us`. */
 bool turns(uint32_t address, uint32_t mask, uint32_t value, uint32_t us);
 

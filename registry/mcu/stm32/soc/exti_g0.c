@@ -63,7 +63,7 @@ enum {
     EXTI_EMR = 0x84,
 };
 /* Table 63 for the STM32G031: lines that detect edges, the pins and the voltage detector; the others
- * only wake the chip from a Stop mode, which is refused. */
+ * only wake the chip from a Stop mode, and of these the model has line 19, of RTC. */
 #define EXTI_EDGES 0x0001ffffu
 #define EXTI_DIRECT 0xfff80000u /* 13.5.12 */
 
@@ -100,6 +100,19 @@ static void exti_happens(nh_part *p, chip *c, int line, bool falls) {
 static void exti_edge(nh_part *p, chip *c, int line, bool high) {
     if ((high ? c->exti.rtsr : c->exti.ftsr)[0] >> line & 1)
         exti_happens(p, c, line, !high);
+}
+
+/* 13.3.2: a direct line keeps no flag of its own. */
+static void exti_rtc(nh_part *p, chip *c, bool on) {
+    if (on && c->exti.emr[0] & BIT(19)) {
+        nh_cortex_wakes(p, &arm, c);
+        c->replan = true;
+    }
+    irq_line(p, c, IRQ_RTC_TAMP, on);
+}
+
+static bool exti_pending(const chip *c) {
+    return c->exti.pr[0] || c->exti.pr[1];
 }
 
 static void exti_ports_changed(chip *c) {

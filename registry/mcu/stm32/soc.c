@@ -16,6 +16,7 @@
 #else
 #include "soc/exti_g4.c"
 #endif
+#include "soc/rtc.c"
 #include "soc/power.c"
 #include "soc/flash.c"
 #include "soc/dma.c"
@@ -271,10 +272,14 @@ static void core_resets(nh_part *p, void *state, nh_cortex_reason why) {
 }
 
 static nh_time core_sleeps(nh_part *p, void *state, bool on, bool deep) {
+    chip *c = state;
+    nh_time late = 0;
     if (on && deep)
-        refuse(p, "a Stop or Standby mode (SLEEPDEEP)");
-    supply_current(p, state);
-    return 0;
+        stop(p, c);
+    else if (!on && c->stopped)
+        late = go_on(p, c);
+    supply_current(p, c);
+    return late;
 }
 
 const nh_cortex_chip SOC_(_arm) = {

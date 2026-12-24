@@ -143,6 +143,11 @@ void io_sleep(void) {
     CHECK(run_until(rig_runs, 10 * NH_S));
     serve();
 }
+void io_wait(void) {
+    play(NH_CPU_WFE, 0);
+    CHECK(run_until(rig_runs, 40 * NH_S));
+    serve();
+}
 void io_barrier(void) {}
 void io_give_up(void) {
     printf("a driver has given up\n");

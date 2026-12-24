@@ -133,6 +133,15 @@ void hal_uart_write(hal_uart port, const void *data, size_t n) {
     write(port.unit, data, n);
 }
 
+void uart_flush(void) {
+    for (int i = 0; i < HAL_SERIAL_PORTS; i++) {
+        uint32_t u = units[i].base;
+        if (u && (io_get(units[i].enable) & BIT(units[i].bit)) && (io_get(CR1(u)) & TE))
+            while (!(io_get(SR(u)) & TC)) {
+            }
+    }
+}
+
 void hal_uart_puts(hal_uart port, const char *text) {
     size_t n = 0;
     while (text[n])

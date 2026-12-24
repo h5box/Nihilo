@@ -358,7 +358,7 @@ fn mistakes_in_sources() {
         (
             &[("fw/main.c", "#include \"hal_cam.h\"\nint main(void) { return 0; }\n")],
             &[
-                "S010 fw/main.c:1:10: 'hal_cam.h' file not found [there are board.h, hal.h, hal_can.h, hal_dac.h, hal_encoder.h, hal_half.h, hal_motor.h, hal_spi.h, hal_store.h, hal_timer.h, hal_usb.h, thermo.h, and your own files relative to the one that includes them]",
+                "S010 fw/main.c:1:10: 'hal_cam.h' file not found [there are board.h, hal.h, hal_can.h, hal_dac.h, hal_encoder.h, hal_half.h, hal_motor.h, hal_sleep.h, hal_spi.h, hal_store.h, hal_timer.h, hal_usb.h, thermo.h, and your own files relative to the one that includes them]",
             ],
         ),
         (
