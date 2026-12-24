@@ -30,7 +30,7 @@ sha256 = "9f9f25bf24d31e51a1621fb8e57f4dc69a8260d62bc07a90f734f7fa2ae1f73c"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "bd7367fba97e1d655c41ba79cd44119c9ebe795895a33b1133b0ad8dac1146ef"
+sha256 = "575601d3bb7da8e97619d0ffcd375ad67cab7f83df0c34c688bbccffbd3ca76b"
 
 [packages.passive]
 version = "1.0.0"
