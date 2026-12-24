@@ -21,7 +21,7 @@ Three machines drive the work. Nothing is built for one of them in a way that on
 |---|---|---|
 | **A** `examples/arm-driver` | ESP32-C3-MINI-1, six STS3215 bus servos on one half-duplex wire at 1 Mbit/s, 12 V in, switched and measured servo supply, emergency stop that needs no firmware, USB to the computer | the unmodified LeRobot driver moves a simulated SO-101 arm through a pseudo terminal; the path agrees with MuJoCo within 1 degree; no runaway with a cut wire, a blocked joint, a sagging supply, a stop |
 | **B** `examples/joint24` | STM32G431, gate driver, six transistors, three shunts, magnetic encoder, CAN FD; 24 V, 10 A for good and 20 A for seconds; four layers, round; printed cycloidal gear 15:1 | real firmware closes the current loop; torque within 5 % of the formula; the published firmware of an open joint (KRC, MIT) turns our simulated motor |
-| **C** `examples/arm6` | six joints B, a hub (STM32G474), a power board with a battery monitor, links | all boards, all firmware and the bodies in one simulation; MJCF and URDF, printed parts, cables, one parts list, assembly guide |
+| **C** `examples/arm6` | base, shoulder and elbow are joints B on CAN FD, the wrist is three STS3215 for 12 V; a hub (STM32G474) with both buses, the stop and 24 V to 12 V; links of 120 mm. Six joints B in a row cannot lift themselves: the shoulder would need 17 to 23 Nm of its 8 | all boards, all firmware and the bodies in one simulation; MJCF and URDF, printed parts, cables, one parts list, assembly guide |
 
 Goals beside these three: about 300 orderable parts beyond the values of resistors and capacitors,
 each admitted by the same automatic test; CH32V003, STM32G431, ESP32-C3, STM32G474 and STM32G031
