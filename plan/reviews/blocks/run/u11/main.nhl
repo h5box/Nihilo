@@ -1,0 +1,60 @@
+// A sensor node on 24 V at the end of an RS-485 bus: supply and bus on the same row of terminals, as in every cabinet.
+use block/rs485
+use power/ht75xx
+use connector/screw-terminal
+use fuse/0451
+use world/bench-touch
+use world/serial-node
+
+device Node {
+    net IN 24V
+    net V24 24V
+    net V33 3.3V
+    net GND ground
+    net BUS_A
+    net BUS_B
+    net TALK
+    feed: Screw2
+    feed.P1 -- IN
+    feed.P2 -- GND
+    IN -- melts: Fuse0451 -- V24
+    reg: Ht7533
+    reg.VIN -- V24
+    reg.GND -- GND
+    reg.VOUT -- V33
+    x: Rs485End
+    x.v3v3 -- V33
+    x.gnd -- GND
+    x.talk -- TALK
+    bus: Screw2
+    bus.P1 -- BUS_A
+    bus.P2 -- BUS_B
+    x.node.phy.A -- BUS_A
+    x.node.phy.B -- BUS_B
+    harness {
+        s: Source(50mohm)
+        s.P -- feed.P1
+        s.N -- feed.P2
+        t: Touch(100ohm)
+        t.P -- TALK
+        t.N -- GND
+        far: PairNode(115200baud)
+        far.A -- bus.P1
+        far.B -- bus.P2
+        far.GND -- feed.P2
+        me: SerialNode(115200baud)
+        me.GND -- GND
+        me.line -- x.line
+    }
+    board { size 50mm x 40mm; place feed edge left; place bus edge right }
+}
+
+scenario answers for 100ms {
+    at 0s { set s.volts 24V; set t.volts 3.3V }
+    at 20ms send far "ask"
+    expect me "ask" by 21ms
+    at 30ms set t.touching 1
+    at 31ms send me "answer"
+    expect far "answer" by 33ms
+    at 40ms set t.touching 0
+}
