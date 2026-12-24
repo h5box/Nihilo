@@ -2,7 +2,7 @@
 //! together, and which apart.
 
 use nihilo_fab::{LayoutOptions, drc, layout};
-use nihilo_geom::Point;
+use nihilo_geom::{Point, place};
 use nihilo_ir::*;
 
 #[allow(dead_code)]
@@ -38,7 +38,7 @@ fn around(d: &Design, l: &[Placement], stops: &[(&str, &str)]) -> f64 {
 /// it was 19 to 50 mm long.
 #[test]
 fn the_loop_of_a_half_bridge_is_small() {
-    let d = devices::power_stage(3, "size 46mm x 38mm");
+    let d = devices::power_stage(3, "size 56mm x 44mm");
     let node = |path: &str| {
         let q = d.part_by_path(path).unwrap();
         let pin = d.def(q).pins.iter().position(|p| p.name == "S").unwrap();
@@ -62,4 +62,30 @@ fn the_loop_of_a_half_bridge_is_small() {
         }
     }
     assert!(all.iter().all(|mm| *mm < 12.0), "{all:?}");
+}
+
+/// Millimetres between the courtyards of two parts.
+fn apart(d: &Design, l: &Layout, a: &str, b: &str) -> f64 {
+    let yard = |path: &str| {
+        let part = d.part_by_path(path).unwrap();
+        place::rect(l.placement(part).unwrap(), &d.footprint(part).courtyard)
+    };
+    yard(a).distance(&yard(b))
+}
+
+/// Where there is room, a filter stands away from transistors that it is not connected to, and
+/// a thermometer from what gets warm.
+#[test]
+fn what_disturbs_others_stands_apart() {
+    let d = devices::power_stage(3, "size 70mm x 56mm");
+    let (mut noise, mut heat) = (Vec::new(), Vec::new());
+    let tenth = |v: f64| (v * 10.0).round() / 10.0;
+    for seed in 1..=3 {
+        let l = laid_out(&d, seed);
+        let transistors: Vec<String> = (0..3).flat_map(|i| [format!("qh{i}"), format!("ql{i}")]).collect();
+        let nearest = |path: &str, others: &[String]| others.iter().map(|q| apart(&d, &l, path, q)).fold(f64::INFINITY, f64::min);
+        noise.extend((0..3).map(|i| tenth(nearest(&format!("cf{i}"), &transistors))));
+        heat.push(tenth(nearest("air", &[&transistors[..], &["reg".into()]].concat())));
+    }
+    assert!(noise.iter().all(|mm| *mm > 4.0) && heat.iter().all(|mm| *mm > 9.0), "noise {noise:?}, heat {heat:?}");
 }

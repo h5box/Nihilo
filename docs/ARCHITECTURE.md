@@ -355,6 +355,10 @@ the length of all tracks it knows the loops of power stages, `layout/place/rings
 supply through two switches in series, one of them a transistor, a shunt, ground and a
 capacitor. Which these are follows from the models of the parts. Each loop gets a capacitor
 of its own if there are enough that the source puts nowhere else.
+`manners.rs` keeps the transistors of such a loop 5 mm away from what is connected to an analog
+net, and regulators and transistors 10 mm away from a part with a stimulus `temperature`, where
+there is room; analog nets count more than others, those of a shunt most. These distances are
+taste, no rule: nothing reports when they are not kept.
 `nihilo_geom::copper` says what a finished layout is in copper and in holes,
 `nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
 `nihilo_geom::plunger` how much room a plunger over a button needs in the case.

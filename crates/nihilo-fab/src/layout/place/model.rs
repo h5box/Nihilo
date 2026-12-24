@@ -3,6 +3,7 @@
 
 use super::alike::{Alike, alike};
 use super::cost::{CRAMPED, Cost, DEEP, HIDDEN, INSIDE, LOST, OVERHANG, SIDEWAYS, TOUCH_MM, unreadable};
+use super::manners::{Society, weight};
 use super::near::Set;
 use super::rings::rings;
 use super::room::{Block, blocks};
@@ -164,6 +165,8 @@ pub struct Pair {
     pub asked: bool,
     /// Wished gap between the two.
     pub apart: f64,
+    /// So far had one better stand from the other, which it disturbs.
+    pub aloof: f64,
     /// They look good in line.
     pub row: bool,
 }
@@ -172,6 +175,8 @@ pub struct Pair {
 pub struct Net {
     /// Item and contact.
     pub ends: Vec<(usize, usize)>,
+    /// What a millimetre of it counts.
+    pub weight: f64,
 }
 
 /// What ties two items together besides wires.
@@ -308,7 +313,8 @@ impl<'a> Model<'a> {
             items,
         };
         let n = m.items.len();
-        m.pairs = (0..n * n).map(|k| m.relation(k / n, k % n)).collect();
+        let society = Society::new(d, parts);
+        m.pairs = (0..n * n).map(|k| m.relation(k / n, k % n, &society)).collect();
         m.reaches = m.pairs.iter().map(|p| p.reach).collect();
         for i in 0..n {
             // The board itself is never out of reach.
@@ -348,14 +354,12 @@ impl<'a> Model<'a> {
         (&self.everywhere[a], self.farthest[a])
     }
 
-    fn relation(&self, a: usize, b: usize) -> Pair {
+    fn relation(&self, a: usize, b: usize, society: &Society) -> Pair {
         let (i, j) = (&self.items[a], &self.items[b]);
         if a == b || (i.is_fixed() && j.is_fixed()) {
             return Pair::default();
         }
-        if i.part.is_none() || j.part.is_none() {
-            return self.relation_of_letters(a, b);
-        }
+        let (Some(one), Some(other)) = (i.part, j.part) else { return self.relation_of_letters(a, b) };
         let same_side = i.layer == j.layer;
         let (s, t) = (&i.stances[0], &j.stances[0]);
         let near = |k: usize| !s.floor[k].is_empty() && !t.floor[k].is_empty();
@@ -369,6 +373,7 @@ impl<'a> Model<'a> {
         });
         let dot = |i: &Item, s: &Stance| s.dot.map(|_| i.layer.index());
         let apart = if !same_side || tied { 0.0 } else { i.apron + j.apron };
+        let aloof = if tied { 0.0 } else { society.distance(one, other) };
         let row = same_side && i.small && j.small && !tied;
         let lamps = |s: &Stance| s.holes.iter().all(|(_, kind)| *kind == OpeningKind::Light);
         let holes = same_side && !s.holes.is_empty() && !t.holes.is_empty() && !(lamps(s) && lamps(t));
@@ -394,6 +399,7 @@ impl<'a> Model<'a> {
             (holes, place::WALL_MM),
             (plungers, rooms),
             (true, beside),
+            (true, aloof),
             (barred != [false; 2], widest + place::PLUG_AIR_MM),
             (plugs.is_some() || mouths != [false; 2], f64::INFINITY),
         ];
@@ -413,6 +419,7 @@ impl<'a> Model<'a> {
             given: false,
             asked: false,
             apart,
+            aloof,
             row,
         }
     }
@@ -792,7 +799,7 @@ fn nets(d: &Design, index: &dyn Fn(PartId) -> Option<usize>, ties: &[Tie]) -> Ve
         ends
     };
     let wired = d.nets.iter().enumerate().filter(|(id, _)| *id != d.ground);
-    wired.map(|(_, n)| Net { ends: ends(n) }).filter(|n| n.ends.len() > 1).collect()
+    wired.map(|(id, n)| Net { ends: ends(n), weight: weight(d, id) }).filter(|n| n.ends.len() > 1).collect()
 }
 
 fn ties(d: &Design, parts: &[PartId], index: &dyn Fn(PartId) -> Option<usize>) -> Vec<Tie> {

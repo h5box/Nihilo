@@ -199,12 +199,12 @@ pub fn two_sockets(board: &str) -> Design {
     ))
 }
 
-/// Half bridges for a motor, each with its shunt, their gates driven from outside, on a
-/// board with these lines in its block. The registry has no shunt yet, so resistors of its
+/// Half bridges for a motor, each with its shunt and a filter in front of the chip that
+/// measures its current, their gates driven from outside, on a board with these lines in its block. The registry has no shunt yet, so resistors of its
 /// size stand in for them and get their value here.
 pub fn power_stage(legs: usize, board: &str) -> Design {
     let mut s = String::from(
-        "use passive, connector/header, transistor/ao3400a, led/indicator
+        "use passive, connector/header, transistor/ao3400a, mcu/ch32v003, sensor/sht40, power/ap2112k
         device Stage {
             net VM 12V
             net GND ground
@@ -214,7 +214,23 @@ pub fn power_stage(legs: usize, board: &str) -> Design {
             feed.P3 -- GND
             feed.P4 -- GND
             motor: Header4
-            VM -- rl: Res(10k) -- lamp: Led(green) -- GND\n",
+            net V3 3.3V
+            net V5 5V
+            logic: Header4
+            logic.P1 -- V5
+            logic.P3 -- GND
+            reg: Ap2112k33
+            reg.VIN -- V5
+            reg.EN -- V5
+            reg.VOUT -- V3
+            reg.GND -- GND
+            mcu: Ch32v003
+            mcu.VDD -- V3
+            mcu.VSS -- GND
+            air: Sht40
+            air.VDD -- V3
+            air.VSS -- GND
+            mcu.i2c(bus) -- air.i2c\n",
     );
     for i in 0..legs {
         let _ = writeln!(
@@ -225,6 +241,7 @@ pub fn power_stage(legs: usize, board: &str) -> Design {
             qh{i}.D -- VM
             qh{i}.S -- ql{i}.D -- motor.P{}
             ql{i}.S -- rs{i}: PowerRes(0.56) -- GND
+            ql{i}.S -- rf{i}: Res(1k) -- mcu.adc(amps{i}) -- cf{i}: Cap(1nF) -- GND
             gates{i}: Header4
             gates{i}.P1 -- gh{i}: Res(22) -- qh{i}.G
             gates{i}.P2 -- gl{i}: Res(22) -- ql{i}.G
