@@ -191,7 +191,7 @@ pub enum Op {
         yes: Value,
         no: Value,
     },
-    /// `to = nh_<name>(a, b, c)`, a function in the header of the instruction set, with nothing but its
+    /// `to = name(a, b, c)`, a function in the header of the instruction set, with nothing but its
     /// arguments to go by: `static inline uint32_t nh_ssat(uint32_t a, uint32_t b, uint32_t c)`. Two
     /// results are two functions.
     Pure {
@@ -548,6 +548,13 @@ impl Inst {
     pub fn goes_on(&self) -> bool {
         let leaves = matches!(self.jump(), Some((_, JumpKind::Goto | JumpKind::Return))) || self.event() == Some(Event::Return);
         !leaves || self.ops.iter().any(|op| matches!(op, Op::When(_)))
+    }
+
+    /// Whether it needs the floating-point unit, which may be off (`no_float` of `nh_cpu`): its
+    /// registers appear in it.
+    pub fn floats(&self) -> bool {
+        let unit = |r: Reg| (FLOAT..FLAG).contains(&r) || r == FPSCR;
+        self.ops.iter().any(|op| op.reads().into_iter().chain(op.writes()).any(unit))
     }
 
     /// What is wrong with it by the rules above, for the tests of a decoder.
