@@ -2,7 +2,7 @@
 
 use nihilo_ir::*;
 use nihilo_lang::{Package, Project, compile};
-use nihilo_native::{RunOptions, Session, SessionOptions, build, run_scenario};
+use nihilo_native::{RunOptions, Session, SessionOptions, build, findings, run_scenario};
 use std::path::PathBuf;
 
 const FIDELITIES: [Fidelity; 2] = [Fidelity::Fast, Fidelity::Exact];
@@ -46,12 +46,13 @@ fn bench(fine: &str, model: &str) -> (Session, Design) {
     let mut p = Project::detached();
     let eye = format!(
         "package \"1.0.0\"\npart Eye {{\n class harness\n pin 1 VIN passive\n pin 2 G passive\n pin 3 P analog resolution {fine}\n \
-         pin 4 N analog resolution {fine}\n model {{ {model} }}\n}}\n"
+         pin 4 N analog resolution {fine}\n stimulus drain 12kohm 1ohm..1Mohm \"what it draws\"\n model {{ {model} }}\n}}\n"
     );
     p.registry.insert(Package { path: "lab/eye".into(), files: [("package.nhl".to_string(), eye.into_bytes().into())].into() });
     let source = "use lab/eye\nuse world/bench-supply\ndevice X {\n net VIN 12V\n net GND ground\n net P\n net N\n \
                   harness { supply: BenchSupply; supply.P -- VIN; supply.N -- GND; eye: Eye; eye.VIN -- VIN; eye.G -- GND; \
-                  eye.P -- P; eye.N -- N }\n}\n";
+                  eye.P -- P; eye.N -- N }\n}\nscenario still for 300ms { set supply.volts 12V }\n\
+                  scenario moves for 300ms {\n set supply.volts 12V\n at 200ms set eye.drain 900ohm\n}\n";
     p.overlay.insert(p.manifest.device.hardware.clone(), source.into());
     let c = compile(&p);
     let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
@@ -124,4 +125,25 @@ fn a_divider_on_a_supply_that_moves() {
     }
     println!("worst {:.3} uV", worst * 1e6);
     assert!(worst < 7.8e-6, "{worst} V");
+}
+
+/// Where a net is not known as well as the pin reads it, somebody has to be told, and nobody else.
+#[test]
+fn what_is_not_computed_is_told() {
+    let divider = "resistor top VIN P ohms 10kohm; resistor low P G ohms 10kohm; resistor short N G ohms 1kohm; \
+                   resistor load VIN G ohms drain; capacitor c VIN G farads 1mF";
+    let bridge = "resistor a VIN P ohms 1000ohm; resistor b P G ohms 1001ohm; resistor e VIN N ohms 1000ohm; \
+                  resistor f N G ohms 1000ohm; resistor load VIN G ohms drain; capacitor c VIN G farads 1mF";
+    for (fine, model, moves, wanted) in
+        [("7.8uV", divider, true, 1), ("7.8uV", divider, false, 0), ("40uV", divider, true, 0), ("50nV", bridge, true, 0)]
+    {
+        let (mut s, d) = bench(fine, model);
+        let sc = d.scenarios.iter().find(|sc| sc.name == if moves { "moves" } else { "still" }).unwrap();
+        let r = run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap();
+        let found: Vec<_> = findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S025").map(|x| x.message).collect();
+        assert_eq!(found.len(), wanted, "{fine} {model}: {found:?}");
+        if wanted > 0 {
+            assert!(found[0].starts_with("eye.P tells 7.8uV apart, and its net is only computed to 25uV while VIN moves"), "{found:?}");
+        }
+    }
 }

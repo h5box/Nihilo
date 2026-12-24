@@ -130,6 +130,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     fed_through_signals(d, runs, &mut out);
     floating(d, runs, &mut out);
     unwatched(d, runs, &mut out);
+    too_fine(d, runs, &mut out);
     runs.iter().for_each(|r| bitten(d, r, &mut out));
     out
 }
@@ -451,6 +452,37 @@ fn bitten(d: &Design, r: &SimReport, out: &mut Diags) {
                     "the program hung or slept longer than the watchdog waits; if that is meant, expect a text that comes after the reset",
                 )
                 .data(serde_json::json!({ "scenario": r.scenario, "count": f.bites, "at": known })),
+        );
+    }
+}
+
+/// Pins that tell less apart than the simulation knows of their nets. As long as the supply rests, it
+/// knows all of it.
+fn too_fine(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    /// V by which a supply that rests is seen to move.
+    const RESTS: f64 = 100e-6;
+    let moves = |rail: NetId| {
+        let nets = runs.iter().flat_map(|r| r.nodes.iter().filter_map(move |n| n.nets.get(rail).map(|s| (s, r))));
+        let mut far = nets.map(|(s, r)| (s.settled_max_volts - s.settled_min_volts, r)).filter(|(far, _)| *far > RESTS);
+        far.next().map(|(_, r)| r)
+    };
+    let mut told = BTreeSet::new();
+    for f in crate::circuit::followers(d) {
+        let Some(r) = moves(f.rail) else { continue };
+        if !told.insert(f.pin) {
+            continue;
+        }
+        let path = d.pin_path(f.pin);
+        let [off, fine] = [f.volts, f.resolution].map(|v| format_si(v, Unit::Volt));
+        let rail = &d.nets[f.rail].name;
+        out.push(
+            Diag::warning("S025", format!("{path} tells {fine} apart, and its net is only computed to {off} while {rail} moves, as in `{}`", r.scenario))
+                .at_opt(d.parts[f.pin.part].origin.as_ref())
+                .about(path)
+                .help(format!(
+                    "do not believe the last digits that `nihilo sim` shows; measure against a reference that does not move, or in proportion to {rail}"
+                ))
+                .data(serde_json::json!({ "resolution": f.resolution, "volts": f.volts, "supply": rail, "scenario": r.scenario })),
         );
     }
 }

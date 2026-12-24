@@ -962,6 +962,14 @@ same. The message names the first moments and the last one. A scenario that trie
 `expect` of a text that arrives after the last reset, such as what the program prints when it starts; then there is no
 warning. A supervisor beside the controller that pulls its reset pin is not counted.
 
+### S025 - A pin tells less apart than the simulation knows of its net
+
+The package of a converter says with `resolution` how small a difference it tells apart, and its net is solved
+that finely. But what the net has from a supply that moves, for example through a divider, it hears of only when that is off by
+50 µV, or by the resolution if that is more. The message says how much of that reaches the pin, or the difference
+to the pin that follows the supply most alike: a bridge does not notice it. It counts the way
+through resistors and switches only and says nothing where a diode, a transistor or an amplifier is part of the net. `--exact` changes nothing about it.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board

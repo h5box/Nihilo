@@ -164,11 +164,11 @@ point. Closed chains and a base that moves cannot be said.
   `opamp` or `sense` has one pole, no noise and no limit to its input voltage; without a supply its
   output is held at vee by its resistance. An `npn` or `pnp` has constant capacitances, no storage
   time and the same currents at every temperature.
-- Nets are solved to about 10 µV, and finer where a pin says how fine it reads (`resolution`; docs/LANGUAGE.md).
-  Without that word nobody is told that a converter tells less apart. What
-  hangs on a supply that moves hears of it when that is off by 1 mV, with `--exact` 0.1 mV; the net of a pin with
-  `resolution` by that, but no finer than 50 µV. So a divider at a converter follows its supply that well, and
-  a bridge, in which both sides move alike, much better.
+- Nets are solved to about 10 µV, and finer where a pin says how fine it reads (`resolution`,
+  docs/LANGUAGE.md). A converter whose package does not say so shows wrong last digits without a word.
+  What hangs on a supply that moves hears of it when that is off by 1 mV, with `--exact` 0.1 mV; the net of a
+  pin with `resolution` when it is off by that, but by no less than 50 µV. `S025` tells when that is too coarse for
+  the pin, as far as resistors and switches decide.
 - No resistance is below 10 µΩ, and none before the base of a transistor below 0.1 Ω: smaller values
   count as these.
 - A `bridge` has no switching losses: none from its edges, from the charge of its transistors or
