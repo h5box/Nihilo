@@ -62,6 +62,7 @@ fn pin(num: &str) -> PinDef {
         clamp_max_amps: None,
         draws_amps: None,
         farads: None,
+        resolution: None,
         required: false,
         optional: false,
     }

@@ -1,0 +1,84 @@
+package "1.0.0"
+brief "What the pack is tried with"
+
+part BenchOhms {
+    class harness
+    brief "Resistor"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param ohms resistance
+    model { resistor r A B ohms ohms }
+}
+
+part BenchFarads {
+    class harness
+    brief "Capacitor without losses"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param farads capacitance
+    model { capacitor c A B farads farads }
+}
+
+part BenchCells {
+    class harness
+    brief "Seven cells, each behind 5 mohm"
+    pin 1 B0 ground
+    pin 2 B1 power-out
+    pin 3 B2 power-out
+    pin 4 B3 power-out
+    pin 5 B4 power-out
+    pin 6 B5 power-out
+    pin 7 B6 power-out
+    pin 8 B7 power-out
+    stimulus v1 3.7V 0V..5V "cell 1 without a load"
+    stimulus v2 3.7V 0V..5V "cell 2 without a load"
+    stimulus v3 3.7V 0V..5V "cell 3 without a load"
+    stimulus v4 3.7V 0V..5V "cell 4 without a load"
+    stimulus v5 3.7V 0V..5V "cell 5 without a load"
+    stimulus v6 3.7V 0V..5V "cell 6 without a load"
+    stimulus v7 3.7V 0V..5V "cell 7 without a load"
+    model {
+        supply c1 B1 B0 volts v1 ohms 5mohm
+        supply c2 B2 B1 volts v2 ohms 5mohm
+        supply c3 B3 B2 volts v3 ohms 5mohm
+        supply c4 B4 B3 volts v4 ohms 5mohm
+        supply c5 B5 B4 volts v5 ohms 5mohm
+        supply c6 B6 B5 volts v6 ohms 5mohm
+        supply c7 B7 B6 volts v7 ohms 5mohm
+    }
+}
+
+part BenchPort {
+    class harness
+    brief "Charger that pushes a current, or a device that draws one"
+    pin 1 P passive
+    pin 2 N passive
+    stimulus charge 0A 0A..10A "into P"
+    stimulus use 0A 0A..10A "out of P"
+    model {
+        // It gives up at 32 V.
+        supply s FROM N volts 33V ohms 1mohm
+        load up FROM P amps charge volts_min 1V
+        load down P N amps use volts_min 0.5V
+        resistor r P N ohms 100kohm
+    }
+}
+
+part BenchHost {
+    class harness
+    brief "Tells the upper chip that somebody is there"
+    pin 1 P power-out
+    pin 2 N passive
+    stimulus volts 3V 0V..5V "above N"
+    model { supply s P N volts volts ohms 1ohm }
+}
+
+part BenchZener {
+    class harness
+    brief "Zener diode of 16 V"
+    pin 1 K passive
+    pin 2 A passive
+    model { diode z A K is 1e-9A n 1.8 rs 1ohm bv 16V rbv 10ohm }
+}

@@ -104,6 +104,47 @@ part Spring {
     body 1mm x 1mm x 1mm
 }
 
+// A full bridge: each output goes to the supply or to ground.
+part Bridge {
+    class other
+    pin 1 VM power-in operating 3V..12V
+    pin 2 GND ground
+    pin 3 IN1 input vih 1.5V vil 0.5V absolute -0.3V..7V pull 100k
+    pin 4 IN2 input vih 1.5V vil 0.5V absolute -0.3V..7V pull 100k
+    pin 5 OUT1 passive
+    pin 6 OUT2 passive
+    model {
+        switch h1 VM OUT1 ron 0.3ohm
+        switch l1 OUT1 GND ron 0.3ohm
+        switch h2 VM OUT2 ron 0.3ohm
+        switch l2 OUT2 GND ron 0.3ohm
+    }
+    source { mpn "BRIDGE"; price 0.1USD }
+    footprint "six" { dual 6 pitch 1mm span 3mm pad 1mm x 0.5mm }
+    body 1mm x 1mm x 1mm
+}
+
+part Freewheel {
+    class diode
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    model { diode d A K is 1e-7A rs 50mohm bv 60V }
+    rating { amps 2A; volts 60V }
+    source { mpn "WHEEL"; price 0.1USD }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
+// Shuts when it sees more than 1.2 V.
+part Guard {
+    class other
+    pin 1 OVLO input vih 1.2V vil 1.1V absolute -0.3V..6.5V required
+    pin 2 GND ground
+    source { mpn "GUARD"; price 0.1USD }
+    footprint "0402" { pad 1 rect 0.5mm x 0.5mm at 0mm 0mm; pad 2 rect 0.5mm x 0.5mm at 1mm 0mm }
+    body 1mm x 1mm x 1mm
+}
+
 part Fuse {
     class fuse
     param hold current 100mA

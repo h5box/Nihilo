@@ -90,11 +90,11 @@ fn advice_for_what_others_heat() {
     (s.watts[ldo], s.watts[cout]) = (1.0, 2e-8);
     let found = findings(&s.d, &s.report()).0;
     let help = |about: &str| {
-        let hot = found.iter().find(|f| f.code == "P001" && f.subject == [about]);
+        let hot = found.iter().find(|f| f.code == "P001" && f.subject.iter().any(|s| s == about));
         hot.and_then(|f| f.help.as_deref()).unwrap_or_else(|| panic!("{about}: {found:?}"))
     };
     assert!(help("usb.ldo").starts_with("let it turn less power into heat"), "{}", help("usb.ldo"));
-    assert!(help("usb.cout").starts_with("it is heated by its surroundings"), "{}", help("usb.cout"));
+    assert!(help("usb.cout").contains(" heated by their surroundings"), "{}", help("usb.cout"));
 }
 
 /// `85 C hot, its limit is 85 C` leaves everybody to guess.
@@ -273,4 +273,29 @@ fn repeats_itself() {
     let s = Sample::new();
     let text = || serde_json::to_string(&s.report()).unwrap();
     assert_eq!(text(), text());
+}
+
+/// A regulator that cooks the whole board is one thing to repair, and not one finding for each
+/// part around it.
+#[test]
+fn one_fire_is_told_once() {
+    let Sample { d, l, .. } = Sample::new();
+    let mut watts = vec![0.0; d.parts.len()];
+    watts[part(&d, "usb.ldo")] = 6.0;
+    let hot = nihilo_physics::heat(&d, &l, &watts, d.limits.ambient_c.max);
+    let too_hot = hot.parts.iter().filter(|p| p.limit_c.is_some_and(|limit| p.junction_c > limit)).count();
+    assert!(too_hot > 10, "{too_hot}");
+    for late in [false, true] {
+        let r = PhysicsReport { thermal: Some(hot.clone()), ..PhysicsReport::default() };
+        let cool = nihilo_physics::heat(&d, &l, &vec![0.0; d.parts.len()], d.limits.ambient_c.max);
+        let r = if late { PhysicsReport { thermal: Some(cool), lasting: r.thermal, ..PhysicsReport::default() } } else { r };
+        let found: Vec<Diag> = findings(&d, &r).0.into_iter().filter(|f| f.code == "P001" && f.subject != ["board"]).collect();
+        println!("{:#?}", found.iter().map(|f| &f.message).collect::<Vec<_>>());
+        // The regulator by itself, and all the others together.
+        let [own, others] = &found[..] else { panic!("{found:?}") };
+        assert_eq!(own.subject, ["usb.ldo"]);
+        assert!(others.message.contains("most of it comes from usb.ldo (6.00 W)"), "{}", others.message);
+        assert_eq!((others.subject.len(), others.data["parts"].as_array().unwrap().len()), (too_hot - 1, too_hot - 1));
+        assert_eq!(others.severity, if late { Severity::Warning } else { Severity::Error });
+    }
 }

@@ -2,7 +2,7 @@
 //! out element by element in the order of elimination, so nothing is looked up
 //! and nothing that is zero is computed.
 
-use super::plan::{Cluster, MeterKind, NodeId, PlacedElement, Plan, TieKind, WatchKind, currents};
+use super::plan::{Cluster, MeterKind, NodeId, PlacedElement, Plan, STILL, TieKind, WatchKind, currents};
 use nihilo_ir::ElementKind;
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -537,12 +537,11 @@ impl Writer<'_, '_> {
         let Some(place) = e.choke.and_then(|x| c.coils.iter().position(|i| *i == x)) else { return "0".into() };
         let first = c.nodes.len() + place;
         let choke = &self.plan.elements[e.choke.unwrap()];
-        match (choke.kind, choke.nodes.iter().position(|n| *n == e.nodes[1])) {
-            (ElementKind::Pmsm, Some(phase)) => format!("s->y[{}]", first + phase),
-            (ElementKind::Inductor | ElementKind::Dcmotor, Some(0)) => format!("s->y[{first}]"),
-            (ElementKind::Inductor | ElementKind::Dcmotor, Some(1)) => format!("-s->y[{first}]"),
-            // Behind a resistor. The first round finds out.
-            _ => "0".into(),
+        match (choke.kind, e.choke_end) {
+            (ElementKind::Pmsm, phase) => format!("s->y[{}]", first + phase),
+            (ElementKind::Inductor | ElementKind::Dcmotor, 0) => format!("s->y[{first}]"),
+            (ElementKind::Inductor | ElementKind::Dcmotor, _) => format!("-s->y[{first}]"),
+            _ => unreachable!("only these keep a current flowing"),
         }
     }
 
@@ -555,6 +554,7 @@ impl Writer<'_, '_> {
             let part = self.plan.elements[fet].part;
             self.measure(MeterKind::Heat(part), true, &format!("h{i}.{name}"));
             self.measure(MeterKind::Steep(fet), true, &format!("h{i}.{name}_amps"));
+            self.measure(MeterKind::Idle(fet), true, &format!("h{i}.{name}_idle"));
             if self.plan.elements[fet].measured {
                 self.measure(MeterKind::Volts(part), true, &format!("h{i}.{name}_volts"));
             }
@@ -736,9 +736,15 @@ impl Writer<'_, '_> {
         for i in linear..n {
             let _ = writeln!(out, "v{i} = way == 1 ? w{i} : (v{i} + w{i}) / 2;");
         }
-        let mut near = vec!["moved < NH_NEAR".to_string()];
+        let fine = self.this().still / STILL;
+        let (still, close) = if fine < 1.0 {
+            (format!("{:?}", self.this().still), format!("NH_NEAR * {:?}", fine.sqrt()))
+        } else {
+            ("NH_STILL".into(), "NH_NEAR".into())
+        };
+        let mut near = vec![format!("moved < {close}")];
         near.append(&mut self.pieces);
-        let mut done = vec!["moved < NH_STILL".to_string(), format!("({})", near.join(" && "))];
+        let mut done = vec![format!("moved < {still}"), format!("({})", near.join(" && "))];
         if let Some(constant) = &self.constant {
             done.push(format!("({} && moved < 1e9)", constant.join(" && ")));
         }

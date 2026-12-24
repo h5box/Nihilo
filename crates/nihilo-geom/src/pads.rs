@@ -77,6 +77,6 @@ pub fn ring(pad: &Pad, (w, h): (f64, f64)) -> f64 {
     // From the end of the slot's axis to the rim of the pad.
     let r = w.min(h) / 2.0;
     let (x, y) = (w / 2.0 - r - (pad.w / 2.0 - corner), h / 2.0 - r - (pad.h / 2.0 - corner));
-    let rim = corner - if x > 0.0 && y > 0.0 { x.hypot(y) } else { x.max(y) };
+    let rim = corner - if x > 0.0 && y > 0.0 { crate::length((x, y)) } else { x.max(y) };
     rim - r
 }

@@ -25,8 +25,10 @@ part Res {
 // For pulses and low values. `Res` stands 100 mW and 75 V.
 part PowerRes {
     class resistor
-    brief "Thick-film chip resistor, 1 %, 250 mW"
+    brief "Thick-film chip resistor, 1 %, 250 mW or 1 W"
     param value resistance
+    // Up to 70 C around it.
+    param bears power at-least 250mW
     param tolerance ratio 1%
     catalog "power-resistors.csv"
 
@@ -34,12 +36,18 @@ part PowerRes {
     pin 2 B passive
     through A B
     model { resistor r A B ohms value }
-    rating { watts 250mW; volts 200V; ambient -55C..155C }
+    rating { watts bears; volts 200V; ambient -55C..155C }
     source { cpl 0deg }
 
     footprint "1206" {
         pad 1 rect 1.13mm x 1.75mm at -1.46mm 0mm
         pad 2 rect 1.13mm x 1.75mm at 1.46mm 0mm
+    }
+    // Yageo RC2512, page 4: 6.35 mm x 3.1 mm, caps of 0.6 mm; IPC-7351, nominal.
+    footprint "2512" {
+        pad 1 rect 1.25mm x 3.35mm at -2.95mm 0mm
+        pad 2 rect 1.25mm x 3.35mm at 2.95mm 0mm
+        body 6.35mm x 3.1mm x 0.55mm color "#1c1c20"
     }
     body 3.1mm x 1.55mm x 0.55mm color "#1c1c20"
 }

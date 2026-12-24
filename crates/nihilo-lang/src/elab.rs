@@ -232,6 +232,12 @@ impl<'p> Elab<'p> {
 
     // --------------------------------------------------------------- files
 
+    /// Packages that the sources of the project itself name, each once.
+    pub fn used(&self) -> Vec<String> {
+        let own = self.files.values().filter(|f| f.package.is_empty()).flat_map(|f| f.uses.iter().cloned());
+        own.collect::<BTreeSet<_>>().into_iter().collect()
+    }
+
     /// Parses the project's hardware file and everything it uses, then
     /// elaborates its `device`.
     pub fn run(&mut self) {

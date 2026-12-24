@@ -18,6 +18,7 @@ part Lm74700 {
     pin 1 VCAP analog absolute -65V..80V required
     pin 2 GND ground
     pin 3 EN input vih 2V vil 0.9V absolute -65V..65V required
+    // It may have 5 V below ANODE and 75 V above it; the model tells of more.
     pin 4 CATHODE input supply ANODE vih 1 vil 1 -50mV absolute -5V..75V required
     pin 5 GATE output supply ANODE absolute -65V..80V
     pin 6 ANODE power-in draws 130uA operating 4V..60V absolute -65V..65V  // draws: p6, operating
@@ -30,7 +31,7 @@ part Lm74700 {
         switch shut GATE ANODE ron 0.4ohm roff 1Gohm closed 1
         load self ANODE GND amps 1uA volts_min 1V
     }
-    behavior "diode.c" { symbol diode_controller; supply ANODE on 3.5V off 2.8V }
+    behavior "diode.c" { symbol diode_controller }
     rating { theta-ja 189.8C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "LM74700QDBVRQ1"; lcsc "C2941042"

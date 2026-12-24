@@ -66,7 +66,7 @@ pub fn grow(a: &[Polygon], by: f64) -> Vec<Polygon> {
         let n = ring.len();
         let normal = |i: usize| {
             let d = sub(ring[(i + 1) % n], ring[i]);
-            let l = by.signum() / d.0.hypot(d.1);
+            let l = by.signum() / crate::length((d.0, d.1));
             (d.1 * l, -d.0 * l)
         };
         // Around corner `i`: the points that end the strip before it, and the

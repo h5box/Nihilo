@@ -395,6 +395,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         name: m.name.clone(),
         version: m.version.clone(),
         brief: e.brief.clone(),
+        used: e.used(),
         defs,
         parts,
         nets,

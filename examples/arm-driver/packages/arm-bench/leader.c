@@ -18,11 +18,13 @@ static void leader_wakes(nh_part *p, void *state, nh_time at);
 #undef nh_console
 #undef nh_wake_at
 
+/* No constant of an enum: it is more than an int holds, and on Windows an enum is no larger. */
+#define CYCLE (20 * NH_MS)
+
 enum {
     SERVOS = 6,
     BOARD = 200, /* guard.h */
     BOARD_STATE = 16,
-    CYCLE = 20 * NH_MS,
     BOARD_EVERY = 5, /* cycles */
     ROUND = 100,     /* cycles */
     BEHIND = 114,    /* steps, 10 degrees: a servo that is further away does not follow */
@@ -98,12 +100,18 @@ static void lead(nh_part *p, leader *l) {
     }
 }
 
-/* LeRobot does so whenever it connects: the factory's 50 is too gentle for a leader. */
-static void let_accelerate(nh_part *p, leader *l) {
-    uint8_t data[2 + 2 * SERVOS] = {85, 1};
+static void tell_all(nh_part *p, leader *l, uint8_t address, uint8_t value) {
+    uint8_t data[2 + 2 * SERVOS] = {address, 1};
     for (int i = 0; i < SERVOS; i++)
-        data[2 + 2 * i] = (uint8_t)(i + 1), data[3 + 2 * i] = 254;
+        data[2 + 2 * i] = (uint8_t)(i + 1), data[3 + 2 * i] = value;
     send(p, l, 254, 0x83, data, sizeof data);
+}
+
+/* LeRobot does both whenever it connects: answers without a pause, and more than the 50 of the factory, which
+ * are too gentle for a leader. */
+static void prepare(nh_part *p, leader *l) {
+    tell_all(p, l, 7, 0);
+    tell_all(p, l, 85, 254);
 }
 
 static void ask_where(nh_part *p, leader *l) {
@@ -222,7 +230,7 @@ static void cycle(nh_part *p, leader *l) {
     if (go && l->known < SERVOS) {
         l->round_from = l->cycle;
         l->worst = 0;
-        let_accelerate(p, l);
+        prepare(p, l);
     }
     l->going = go;
     if (go && l->known == SERVOS)

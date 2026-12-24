@@ -1,0 +1,125 @@
+package "1.0.0"
+brief "Switching charger for one lithium cell, up to 5 A from 3.9 to 14 V, that feeds the device beside it, and 5 V out of the cell"
+use passive
+use model/regmap
+
+// Texas Instruments SLUSC88A, pages 3 to 12, 16 to 51 and 66. Typical values.
+// SYS is held at 3.65 V or a little above the cell from the input; the device there comes first, the cell gets what
+// is left of the input, and gives when that is not enough or gone.
+// The document names two addresses, 0x6b on page 29 and 0x6a on page 33 with the registers: it is 0x6a here. So does
+// it with OTG_CONFIG after a reset: 0 in figure 29 and 1 in the text below it. It is 0 here; firmware should write it.
+// Left out: the talk with chargers that give 9 or 12 V when D+ and D- ask for it, with the pulses that do the same
+// through the current; the search for what a source can give (ICO), instead of which the input takes less as soon as
+// its voltage falls to the limit; the pauses between pulses at light loads; the time it takes the die to become warm.
+part Bq25895 {
+    class other
+    brief "BQ25895RTWR, 5 A, WQFN-24"
+    pin 1 VBUS power-in operating 3.9V..14V absolute -2V..22V
+    pin 2 DP analog absolute -0.3V..7V
+    pin 3 DM analog absolute -0.3V..7V
+    // 0.4 V at 5 mA.
+    pin 4 STAT open-drain vih 1.3V vil 0.4V drive 80ohm max 6mA absolute -0.3V..20V
+    pin 5 SCL input vih 1.3V vil 0.4V absolute -0.3V..7V
+    pin 6 SDA bidir vih 1.3V vil 0.4V drive 80ohm absolute -0.3V..7V
+    pin 7 INT open-drain vih 1.3V vil 0.4V drive 80ohm max 6mA absolute -0.3V..7V
+    pin 8 OTG input vih 1.3V vil 0.4V absolute -0.3V..7V required
+    pin 9 CE input vih 1.3V vil 0.4V absolute -0.3V..7V required
+    // 355 over this resistance is the current of the input. Open it takes nothing.
+    pin 10 ILIM analog absolute -0.3V..5V required
+    pin 11 TS analog absolute -0.3V..7V required
+    pin 12 QON input vih 1.3V vil 0.4V pull 200kohm absolute -0.3V..7V
+    pin 13 14 BAT power-out operating 0V..4.608V absolute -0.3V..6V
+    pin 15 16 SYS power-out absolute -0.3V..6V required
+    pin 17 18 25 PGND ground
+    pin 19 20 SW power-out absolute -2V..16V required
+    // 47 nF to SW.
+    pin 21 BTST analog absolute -0.3V..20V required
+    // Feeds the divider at TS and the pull-up of STAT.
+    pin 22 REGN power-out absolute -0.3V..7V
+    // 5 V for a socket comes from here or from VBUS.
+    pin 23 PMID power-out absolute -0.3V..22V required
+    pin 24 DSEL open-drain vih 1.3V vil 0.4V drive 80ohm max 6mA absolute -0.3V..20V
+    port i2c I2C { sda SDA; scl SCL; address 0x6a; max 400kHz }
+    need decoupling VBUS 1uF within 4mm
+    // 40 uF for 2.4 A out of the cell; to charge 8.2 uF are enough.
+    need decoupling PMID 10uF within 4mm
+    // 20 uF.
+    need decoupling SYS 22uF within 6mm
+    need decoupling BAT 10uF within 6mm
+    need decoupling REGN 4.7uF within 5mm
+    model {
+        // The transistor that keeps VBUS apart from PMID, with its body diode.
+        switch gate VBUS PMID ron 27mohm closed 0
+        diode block VBUS PMID is 1e-9A n 1.2 rs 20mohm
+        bridge stage PMID HALF PGND hertz 1.5MHz ron_high 27mohm ron_low 16mohm vf 0.7V on 0
+        // Part of both switches: what flows through it is the current of the coil.
+        resistor sense HALF SW ohms 1mohm
+        // Of the switches, an estimate.
+        capacitor node SW PGND farads 100pF esr 50ohm
+        resistor boot BTST SW ohms 1Mohm
+        // The way into the cell. Its limit is the current of the charge, where the maker's transistor is wide open and
+        // SYS makes the current: SYS stands up to 30 mV higher here.
+        supply fill charging PGND volts 0V ohms 1kohm
+        ldo pass SYS BAT PGND charging volts 4.208V dropout_ohms 11mohm limit 0.1A iq 0A en_volts 1V line 0 out_ohms 1mohm
+        // And out of it: figure 12, 55 mV at 5 A. At some mA the maker's loses 30 mV and this one 6.
+        switch link BAT held ron 1mohm closed 0
+        diode help held SYS is 1e-7A n 0.02 rs 10mohm tc_v 0
+        supply run enable PGND volts 0V ohms 1kohm
+        ldo regn PMID REGN PGND enable volts 6V dropout_ohms 10ohm limit 50mA iq 0A en_volts 1V
+        // D+ and D-, page 9: 0.6 V, 100 uA, and 10 uA into a contact that may not be there.
+        supply source SOURCE PGND volts 0.6V ohms 200ohm
+        switch source_p SOURCE DP ron 1ohm closed 0
+        switch source_m SOURCE DM ron 1ohm closed 0
+        load sink_p DP PGND amps 0A volts_min 0.2V
+        load sink_m DM PGND amps 0A volts_min 0.2V
+        supply contact CONTACT PGND volts 3V ohms 300kohm
+        switch contact_p CONTACT DP ron 1ohm closed 0
+        resistor down DOWN PGND ohms 20kohm
+        switch down_m DOWN DM ron 1ohm closed 0
+        supply ilim ILIM PGND volts 0V ohms 1kohm
+        supply up UP PGND volts 0V ohms 1ohm
+        resistor pull UP QON ohms 200kohm
+        load self VBUS PGND amps 0A volts_min 1V
+        load rest BAT PGND amps 0A volts_min 0.5V
+    }
+    behavior "bq25895.c" { symbol bq25895 }
+    driver "bq25895_drv.c" "bq25895_drv.h"
+    rating { amps 5A; theta-ja 32.2C/W; theta-jb 2C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "BQ25895RTWR"; lcsc "C80200"
+        cpl 90deg
+        price 1.8114USD; price 1.529USD from 10; price 1.3533USD from 30
+        price 1.1726USD from 100; price 1.0675USD from 500; price 1.0314USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq25895.pdf"
+    }
+    // The maker's land pattern: 0.5 mm apart, 3.1 to 4.8 mm; the metal below is 2.7 mm square.
+    footprint "WQFN-24" {
+        pad 1 rect 0.85mm x 0.28mm at -1.975mm 1.25mm
+        pad 2 rect 0.85mm x 0.28mm at -1.975mm 0.75mm
+        pad 3 rect 0.85mm x 0.28mm at -1.975mm 0.25mm
+        pad 4 rect 0.85mm x 0.28mm at -1.975mm -0.25mm
+        pad 5 rect 0.85mm x 0.28mm at -1.975mm -0.75mm
+        pad 6 rect 0.85mm x 0.28mm at -1.975mm -1.25mm
+        pad 7 rect 0.28mm x 0.85mm at -1.25mm -1.975mm
+        pad 8 rect 0.28mm x 0.85mm at -0.75mm -1.975mm
+        pad 9 rect 0.28mm x 0.85mm at -0.25mm -1.975mm
+        pad 10 rect 0.28mm x 0.85mm at 0.25mm -1.975mm
+        pad 11 rect 0.28mm x 0.85mm at 0.75mm -1.975mm
+        pad 12 rect 0.28mm x 0.85mm at 1.25mm -1.975mm
+        pad 13 rect 0.85mm x 0.28mm at 1.975mm -1.25mm
+        pad 14 rect 0.85mm x 0.28mm at 1.975mm -0.75mm
+        pad 15 rect 0.85mm x 0.28mm at 1.975mm -0.25mm
+        pad 16 rect 0.85mm x 0.28mm at 1.975mm 0.25mm
+        pad 17 rect 0.85mm x 0.28mm at 1.975mm 0.75mm
+        pad 18 rect 0.85mm x 0.28mm at 1.975mm 1.25mm
+        pad 19 rect 0.28mm x 0.85mm at 1.25mm 1.975mm
+        pad 20 rect 0.28mm x 0.85mm at 0.75mm 1.975mm
+        pad 21 rect 0.28mm x 0.85mm at 0.25mm 1.975mm
+        pad 22 rect 0.28mm x 0.85mm at -0.25mm 1.975mm
+        pad 23 rect 0.28mm x 0.85mm at -0.75mm 1.975mm
+        pad 24 rect 0.28mm x 0.85mm at -1.25mm 1.975mm
+        pad 25 rect 2.7mm x 2.7mm at 0mm 0mm
+        pin1 -2.6mm 1.9mm
+    }
+    body 4mm x 4mm x 0.8mm color "#202020"
+}

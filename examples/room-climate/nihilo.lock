@@ -2,23 +2,23 @@
 
 [packages."connector/usb-c"]
 version = "1.0.0"
-sha256 = "066c9652077f66ef5cf0d8cada0712288b3c5004aff1e6114d8a8f876b159b62"
+sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
-sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
+sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "538fad116846aea4c57f6c4d78a0c2d37da4397e90e15c3b6117f4c535b9440d"
+sha256 = "01907929855d513df4046a5e4459fc20addba478dc57dcd2bf0f94ff2bd393f5"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "69f4f9e7bcef3e2f9cf946c6e0b82d9f3b301e634ba8c04e7ff7fe9dc4e41c22"
+sha256 = "e0ce4550ec00a5b5217c57ce9d74515e86d02e94cff4bb37b44d24c7883f0f47"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
-sha256 = "9eb85c169ca38ff1128770a0b754ad2c1acc2c0a4781f7d6ec22c36c6db602ff"
+sha256 = "f8a11f02bace4b3cb4fd82068b95695dda0eb2d64b4c06bc1eac985ece20a2bf"
 
 [packages."power/usb-c-3v3"]
 version = "1.0.0"
@@ -26,15 +26,15 @@ sha256 = "7cd989a2787806a7b29b383c6061e52863c9b1e4e1765567ba7022620e52549b"
 
 [packages."radio/esp-at"]
 version = "1.0.0"
-sha256 = "b0e585004d2d765f057cc9b6d64a68429f6cdc71c85eb38402ceac606e163a24"
+sha256 = "aeba5dc527dc785ad969f5add8cf4742c64e2e3a00c05f9b9fce14fa90c41271"
 
 [packages."sensor/sht40"]
 version = "1.0.0"
-sha256 = "1defbcf86fab4eebf6395cdf79201d0c097021e4e4af170d27f60cf8e1f5bf1d"
+sha256 = "3e37d813fc9a02fbf95e6ffbb921be48ea4ca13da7e31f2eacfcc613f4c2c1ef"
 
 [packages."world/usb-host"]
 version = "1.0.0"
-sha256 = "ab40c0474633f7072c6b3c831d353178817ace034d590792f5f49c499f2c38b3"
+sha256 = "e3ffd13c3d000b75c31c0baba8d54af0b4225e80bd6d8930cc2c03e49012720c"
 
 [packages."world/wlan"]
 version = "1.0.0"

@@ -157,7 +157,7 @@ fn compare_keepouts(d: &Design, l: &Layout, layer: Copper, areas: &[Value]) {
             let fp = d.footprint(p.part);
             // Where no copper at all may be, none may be inside either.
             let own = d.board.copper(p.face) == layer;
-            let of = |k: &Keepout| of(k) && (own || (d.board.face(layer).is_none() && k.tracks && k.vias && k.pour));
+            let of = |k: &Keepout| of(k) && (own || if d.board.face(layer).is_some() { k.through } else { k.tracks && k.vias && k.pour });
             let pads: Vec<Polygon> = fp.pads.iter().filter(|_| beside).map(|x| solid(place::pad(p, x).grown(0.2))).collect();
             all.extend(fp.keepouts.iter().filter(|k| of(k)).flat_map(|k| subtract(&[solid(place::rect(p, &k.area))], &pads)));
         }

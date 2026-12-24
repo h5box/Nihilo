@@ -111,8 +111,11 @@ impl<'a> Sheet<'a> {
                 (d.enclosure.is_some(), "the printed enclosure, "),
             ];
             let left_out: String = left_out.iter().filter(|x| x.0).map(|x| x.1).collect();
+            // A limit of the cost that is meant for all of them would refuse five.
+            let limit = d.limits.cost_usd.filter(|_| d.limits.cost_pieces.is_none());
+            let limit = limit.map(|usd| format!(" and `cost {usd}USD from {}`", o.devices)).unwrap_or_default();
             p.say(format!(
-                "**Has nobody held a board of this version in hands yet? Then order 5 first.** Write `quantity 5` into `limits` of the \
+                "**Has nobody held a board of this version in hands yet? Then order 5 first.** Write `quantity 5`{limit} into `limits` of the \
                  source, run `nihilo fab` again and use the new sheet. A mistake costs 5 boards then, not {}. The 5 come to about \
                  {:.0} USD together, without {left_out}shipping and taxes.",
                 o.boards,

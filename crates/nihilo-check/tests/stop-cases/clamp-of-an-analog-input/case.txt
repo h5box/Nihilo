@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = the clamp in a chip counts for digital pins only (`pin.kind.is_digital()`); docs/CIRCUIT.md has it at every digital and analog pin

@@ -15,6 +15,10 @@ pub struct Design {
     pub name: String,
     pub version: String,
     pub brief: String,
+    /// Packages that the source of the device names with `use`: firmware may include their drivers even if no part of
+    /// theirs is on the board.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub used: Vec<String>,
     /// Part types in use, each once.
     pub defs: Vec<PartDef>,
     /// Ordered by path, so output is stable under unrelated edits.
@@ -1125,6 +1129,9 @@ pub struct Limits {
     pub quantity: u32,
     /// Maximum cost of one finished device, USD.
     pub cost_usd: Option<f64>,
+    /// The number of pieces at which that has to hold, where it is not `quantity`: a price that is
+    /// meant for a series is no reason not to order the first five.
+    pub cost_pieces: Option<u32>,
     pub ambient_c: Range,
     /// Maximum average supply current, amperes.
     pub supply_amps: Option<f64>,
@@ -1137,7 +1144,22 @@ pub struct Limits {
 
 impl Default for Limits {
     fn default() -> Self {
-        Limits { quantity: 5, cost_usd: None, ambient_c: Range::new(0.0, 40.0), supply_amps: None, size_mm: None, board_c: None }
+        Limits {
+            quantity: 5,
+            cost_usd: None,
+            cost_pieces: None,
+            ambient_c: Range::new(0.0, 40.0),
+            supply_amps: None,
+            size_mm: None,
+            board_c: None,
+        }
+    }
+}
+
+impl Limits {
+    /// At how many pieces a device may cost no more than `cost_usd`.
+    pub fn judged_pieces(&self) -> u32 {
+        self.cost_pieces.unwrap_or(self.quantity)
     }
 }
 
@@ -1237,6 +1259,7 @@ impl PinDef {
             clamp_max_amps: None,
             draws_amps: None,
             farads: None,
+            resolution: None,
             required: false,
             optional: false,
         }

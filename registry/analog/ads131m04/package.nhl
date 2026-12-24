@@ -15,14 +15,14 @@ part Ads131m04 {
     cell ana { supply AVDD; over-supply 0.3V; absolute -1.6V.. }
     pin 1 AVDD power-in draws 4mA operating 2.7V..3.6V absolute -0.3V..3.9V  // draws: p8, high-resolution mode
     pin 2 19 GND ground
-    pin 3 AIN0P analog cell ana
-    pin 4 AIN0N analog cell ana
-    pin 5 AIN1N analog cell ana
-    pin 6 AIN1P analog cell ana
-    pin 7 AIN2P analog cell ana
-    pin 8 AIN2N analog cell ana
-    pin 9 AIN3N analog cell ana
-    pin 10 AIN3P analog cell ana
+    pin 3 AIN0P analog cell ana resolution 1nV
+    pin 4 AIN0N analog cell ana resolution 1nV
+    pin 5 AIN1N analog cell ana resolution 1nV
+    pin 6 AIN1P analog cell ana resolution 1nV
+    pin 7 AIN2P analog cell ana resolution 1nV
+    pin 8 AIN2N analog cell ana resolution 1nV
+    pin 9 AIN3N analog cell ana resolution 1nV
+    pin 10 AIN3P analog cell ana resolution 1nV
     pin 11 SYNC input cell in required
     pin 12 CS input cell in required
     pin 13 DRDY output cell out

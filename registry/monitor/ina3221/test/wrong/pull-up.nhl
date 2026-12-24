@@ -1,0 +1,37 @@
+// C010 C050
+// SCL bears 0.3 V more than the supply of the chip, the others 6 V: all pulled up to 5 V beside a chip on 3.3 V.
+use passive
+use world/bench-supply
+use monitor/ina3221
+
+// The firmware of this directory finds no processor here, hence C050.
+device WrongIna3221 {
+    net V5 5V
+    net V3 3.3V
+    net VIN 12V
+    net GND ground
+    u: Ina3221
+    u.VS -- V3
+    u.VPU -- V3
+    u.GND -- GND
+    u.EP -- GND
+    u.A0 -- GND
+    VIN -- shunt: PowerRes(0.56) -- u.IN1_N
+    u.IN1_P -- VIN
+    u.IN2_N -- VIN
+    u.IN3_N -- VIN
+    u.SCL -- r1: Res(4.7k) -- V5
+    u.SDA -- r2: Res(4.7k) -- V5
+    u.CRITICAL -- r3: Res(10k) -- V5
+    harness {
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+        three: BenchSupply
+        three.P -- V3
+        three.N -- GND
+        bus: BenchSupply
+        bus.P -- VIN
+        bus.N -- GND
+    }
+}

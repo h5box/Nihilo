@@ -250,6 +250,14 @@ fn voltages(f: &Facts, out: &mut Diags) {
     }
 }
 
+/// Whether the part stands on this net: a ground, unless its own ground pins are wired to other nets only.
+fn is_own_ground(f: &Facts, part: PartId, net: NetId) -> bool {
+    let pins = f.d.def(part).pins.iter().zip(&f.d.parts[part].pins);
+    let own: Vec<NetId> = pins.filter(|(def, _)| def.kind == PinKind::Ground).filter_map(|(_, n)| *n).collect();
+    let is_ground = |n: NetId| f.d.nets[n].kind == NetKind::Ground;
+    if own.is_empty() || own.iter().any(|n| is_ground(*n)) { is_ground(net) } else { own.contains(&net) }
+}
+
 /// The capacitors that datasheets ask for. The compiler adds those that are missing, but
 /// a search or a `value` can make one too small, and whoever adds more can add too much.
 fn decoupled(f: &Facts, out: &mut Diags) {
@@ -257,7 +265,7 @@ fn decoupled(f: &Facts, out: &mut Diags) {
         for need in &f.d.def(id).needs {
             let Need::Decoupling { pin, to, farads, at_most, esr, .. } = *need else { continue };
             let Some(net) = p.pins[pin] else { continue };
-            let is_end = |n: NetId| to.map_or(f.d.nets[n].kind == NetKind::Ground, |to| p.pins[to] == Some(n));
+            let is_end = |n: NetId| to.map_or_else(|| is_own_ground(f, id, n), |to| p.pins[to] == Some(n));
             let (name, show) = (f.d.pin_path(PinRef { part: id, pin }), |x| format_si(x, Unit::Farad));
             if let Some(to) = to {
                 astray(f, (id, pin, to), farads, out);

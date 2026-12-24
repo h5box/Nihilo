@@ -150,6 +150,14 @@ fn pull_to_supply(e: &Elab, g: &Groups, parts: &[Option<Resolved>], net: usize) 
     (outside + inside > 0.0).then(|| 1.0 / (outside + inside))
 }
 
+/// The net that a part stands on: the ground of the device, or what its ground pins are wired to when that is
+/// another one, as with the protector in the minus of a cell.
+fn own_ground(e: &Elab, g: &Groups, part: usize, ground: usize) -> usize {
+    let pins = &e.parts[part].template.def.pins;
+    let wired = || (0..pins.len()).filter(|&p| pins[p].kind == PinKind::Ground).filter_map(|p| g.of_pin(e, part, p));
+    if wired().any(|n| n == ground) { ground } else { wired().next().unwrap_or(ground) }
+}
+
 fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
     let g = group(e, None);
     let Some(ground) = g.ground() else { return };
@@ -163,7 +171,7 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
             if net.is_none() && def.pins[pin].kind == PinKind::PowerIn {
                 continue; // `check` reports the missing supply.
             }
-            let other = to.map_or(Some(ground), |to| g.of_pin(e, part, to));
+            let other = to.map_or(Some(own_ground(e, &g, part, ground)), |to| g.of_pin(e, part, to));
             // Capacitors between the right two nets that the source wrote.
             let candidates: Vec<usize> = (0..written)
                 .filter(|&c| e.parts[c].template.def.class == PartClass::Capacitor)
@@ -190,7 +198,7 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
             let name = &def.pins[pin].name;
             let path = free(e, format!("{owner}.c_{}", name.to_lowercase()));
             let supply = e.pin_terminal(part, pin);
-            let end = to.map_or_else(|| terminal_on(&g, ground), |to| e.pin_terminal(part, to));
+            let end = to.map_or_else(|| terminal_on(&g, other.unwrap_or(ground)), |to| e.pin_terminal(part, to));
             let rated = cap.params.iter().any(|p| p.name == "volts" && p.unit == Some(Unit::Volt));
             let c = add_passive(e, cap, path.clone(), farads, (supply, end), (part, Some(pin), within_mm), "I001");
             if let (Some(v), true) = (volts, rated) {

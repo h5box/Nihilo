@@ -1,0 +1,81 @@
+package "1.0.0"
+brief "eFuse for 2.7 to 18 V and up to 5 A that limits the current, tells how much flows, blocks backwards and tries again after it was too hot, QFN-20"
+use passive
+
+// Texas Instruments SLVSDJ0E (TPS25940-Q1), pages 4 to 14 and 17 to 25. Typical values. The limit is 89 V over the
+// resistor at ILIM; what flows above one and a half times of that, and 0.375 A, is cut for some microseconds and then
+// limited too. IMON gives 52.3 uA for each ampere, and 0.8 uA. The output rises with 12 V/s for each V/s at DVDT, which
+// is given 1 uA; with nothing there 30 V in a millisecond. The chip learns what sits at both before it turns on.
+// The die heats up as figure 7-31 says for a board with 14 and 20 cm2 of copper: at 160 C it opens, and 128 ms after it
+// is below 148 C it tries again. The version with an L would stay off. The simulation knows nothing of the copper that
+// a board really has.
+// When OUT is 66 mV above IN it opens until IN is 100 mV above OUT. Until then the simulated switch lets nothing flow
+// backwards, where the real one lets 1.6 A for a microsecond.
+// Left out: the limit falls by up to 5 % above 10 W, the leakage, and that the delays at EN_UVLO and OVP are 2 us and
+// not up to 50 us as here.
+part Tps25940 {
+    class other
+    brief "TPS25940AQRVCRQ1, tries again, 42 mohm, WQFN-20"
+    // High: 95 uA are enough, for a load of less than 0.67 A.
+    pin 1 DEVSLP input vih 2V vil 0.8V absolute -0.3V..20V
+    pin 2 PGOOD open-drain vih 1V vil 1V drive 20ohm max 10mA absolute -0.3V..20V
+    pin 3 PGTH input vih 1.01V vil 0.9V absolute -0.3V..20V required
+    pin 4 5 6 7 8 OUT power-out operating 0V..18V absolute -0.3V..20V
+    pin 9 10 11 12 13 IN power-in operating 2.7V..18V absolute -0.3V..20V
+    pin 14 EN_UVLO input vih 1.01V vil 0.9V absolute -0.3V..20V required
+    pin 15 OVP input vih 1.01V vil 0.9V absolute -0.3V..20V required
+    pin 16 21 GND ground
+    pin 17 ILIM analog absolute -0.3V..3.6V required
+    pin 18 DVDT analog absolute -0.3V..3.6V
+    pin 19 IMON analog absolute -0.3V..7V
+    pin 20 FLT open-drain vih 1V vil 1V drive 18ohm max 10mA absolute -0.3V..20V
+    need decoupling IN 100nF within 5mm
+    model {
+        ldo pass IN OUT GND RUN volts 30V dropout_ohms 42mohm limit 1uA iq 15uA en_volts 1V out_ohms 1mohm line 0 soft_start 1ms
+        supply on RUN GND volts 0V ohms 1kohm
+        supply rail inner GND volts 2.5V ohms 100ohm
+        load probe inner ILIM amps 0A volts_min 0.1V
+        load charge inner DVDT amps 0A volts_min 0.1V
+        switch empty DVDT GND ron 16ohm roff 1Gohm closed 1
+        // It ends 2.2 V below IN.
+        load monitor IN IMON amps 0A volts_min 2.2V
+        resistor pull_sleep DEVSLP GND ohms 2Mohm
+        // Of the pin, an estimate: so little counts as nothing.
+        capacitor own DVDT GND farads 100pF
+    }
+    behavior "breaker.c" { symbol breaker; supply IN on 2.3V off 2.18V }
+    rating { amps 4.78A; theta-ja 38.1C/W; theta-jb 3.4C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 3kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS25940AQRVCRQ1"; lcsc "C2155806"
+        cpl 90deg
+        price 1.869USD; price 1.7553USD from 10; price 1.6861USD from 30
+        price 1.6136USD from 100; price 1.5806USD from 500; price 1.5658USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps25940-q1.pdf"
+    }
+    // The maker's land pattern, RVC0020A, 4219150/B.
+    footprint "WQFN-20" {
+        pad 1 rect 0.6mm x 0.2mm at -1.4mm 1.25mm
+        pad 2 rect 0.6mm x 0.2mm at -1.4mm 0.75mm
+        pad 3 rect 0.6mm x 0.2mm at -1.4mm 0.25mm
+        pad 4 rect 0.6mm x 0.2mm at -1.4mm -0.25mm
+        pad 5 rect 0.6mm x 0.2mm at -1.4mm -0.75mm
+        pad 6 rect 0.6mm x 0.2mm at -1.4mm -1.25mm
+        pad 7 rect 0.2mm x 0.6mm at -0.75mm -1.9mm
+        pad 8 rect 0.2mm x 0.6mm at -0.25mm -1.9mm
+        pad 9 rect 0.2mm x 0.6mm at 0.25mm -1.9mm
+        pad 10 rect 0.2mm x 0.6mm at 0.75mm -1.9mm
+        pad 11 rect 0.6mm x 0.2mm at 1.4mm -1.25mm
+        pad 12 rect 0.6mm x 0.2mm at 1.4mm -0.75mm
+        pad 13 rect 0.6mm x 0.2mm at 1.4mm -0.25mm
+        pad 14 rect 0.6mm x 0.2mm at 1.4mm 0.25mm
+        pad 15 rect 0.6mm x 0.2mm at 1.4mm 0.75mm
+        pad 16 rect 0.6mm x 0.2mm at 1.4mm 1.25mm
+        pad 17 rect 0.2mm x 0.6mm at 0.75mm 1.9mm
+        pad 18 rect 0.2mm x 0.6mm at 0.25mm 1.9mm
+        pad 19 rect 0.2mm x 0.6mm at -0.25mm 1.9mm
+        pad 20 rect 0.2mm x 0.6mm at -0.75mm 1.9mm
+        pad 21 rect 1.6mm x 2.6mm at 0mm 0mm
+        pin1 -2mm 1.7mm
+    }
+    body 3mm x 4mm x 0.8mm color "#202020"
+}

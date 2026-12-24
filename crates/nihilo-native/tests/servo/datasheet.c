@@ -141,6 +141,25 @@ static void gears_can_be_driven_from_outside(void) {
     CHECK(b.s.m.amps == 0);
 }
 
+/* The shaft works its speed out by itself, and of one that stands it may leave the last digit, with the wrong sign. */
+static void a_trace_of_speed_holds_nothing(void) {
+    static const double left[] = {0, 1e-300, -1e-300, 1e-15, -1e-15, 1e-6, -1e-6};
+    double first = 0;
+    for (int i = 0; i < 7; i++) {
+        bench b = fresh(0);
+        flat_out(&b);
+        for (int k = 0; k < 20; k++) {
+            /* What sts3215.c is told of a shaft that stands. */
+            if (fabs(b.s.m.speed) < 1e-5)
+                b.s.m.speed = left[i];
+            run(&b, 1);
+        }
+        first = i == 0 ? b.s.m.speed : first;
+        CHECK(first > 1);
+        NEAR(b.s.m.speed, first, 1e-3);
+    }
+}
+
 /* What the battery gives is heat, friction or work, and nothing else. */
 static void energy_does_not_come_from_nowhere(void) {
     bench b = fresh(0);
@@ -229,6 +248,18 @@ static void answers_in_its_turn(void) {
         CHECK(b.a.length == 8 && b.a.bytes[2] == id);
         CHECK(b.a.after == end + 20000000);
         end = b.a.after + 80000000;
+    }
+}
+
+/* Whoever asks has to let the wire go before the answer begins, whatever the servo is told. */
+static void never_answers_without_a_pause(void) {
+    static const char *const asks[] = {"FF FF 01 02 01 FB", "FF FF 01 04 02 38 02 BE", "FF FF FE 05 82 38 02 01 3F"};
+    for (int i = 0; i < 3; i++) {
+        bench b = fresh(0);
+        CHECK(!strcmp(say(&b, "FF FF 01 04 03 07 00 F0"), "FF FF 01 02 00 FC"));
+        CHECK(byte(&b, STS_RETURN_DELAY) == 0);
+        CHECK(*say(&b, asks[i]));
+        CHECK(b.a.after == 2000000);
     }
 }
 
@@ -423,10 +454,12 @@ static void tells_of_a_wrong_voltage(void) {
 int main(void) {
     motor_is_the_one_of_the_datasheet();
     gears_can_be_driven_from_outside();
+    a_trace_of_speed_holds_nothing();
     energy_does_not_come_from_nowhere();
     obeys_the_examples_of_the_manual();
     ignores_what_is_not_for_it();
     answers_in_its_turn();
+    never_answers_without_a_pause();
     another_number_counts_after_the_answer();
     the_middle_can_be_anywhere();
     keeps_its_settings();

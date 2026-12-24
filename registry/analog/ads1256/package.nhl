@@ -20,15 +20,15 @@ part Ads1256 {
     pin 2 17 GND ground
     pin 3 VREFN analog cell ana
     pin 4 VREFP analog cell ana
-    pin 5 AINCOM analog cell ana
-    pin 6 AIN0 analog cell ana
-    pin 7 AIN1 analog cell ana
-    pin 8 AIN2 analog cell ana
-    pin 9 AIN3 analog cell ana
-    pin 10 AIN4 analog cell ana
-    pin 11 AIN5 analog cell ana
-    pin 12 AIN6 analog cell ana
-    pin 13 AIN7 analog cell ana
+    pin 5 AINCOM analog cell ana resolution 9nV
+    pin 6 AIN0 analog cell ana resolution 9nV
+    pin 7 AIN1 analog cell ana resolution 9nV
+    pin 8 AIN2 analog cell ana resolution 9nV
+    pin 9 AIN3 analog cell ana resolution 9nV
+    pin 10 AIN4 analog cell ana resolution 9nV
+    pin 11 AIN5 analog cell ana resolution 9nV
+    pin 12 AIN6 analog cell ana resolution 9nV
+    pin 13 AIN7 analog cell ana resolution 9nV
     pin 14 SYNC input cell in required
     pin 15 RESET input cell in required
     pin 16 DVDD power-in draws 2mA operating 1.8V..3.6V absolute -0.3V..3.6V  // draws: p4, normal mode, CLKOUT off, DVDD 3.3V

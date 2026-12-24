@@ -1,0 +1,40 @@
+// C003
+// The one for 3.3 V does not measure on 5 V.
+use passive
+use monitor/cc6920
+use bench
+use world/bench-load
+
+device Wrong {
+    net BUS 24V
+    net LOAD 24V
+    net V3 5V
+    net OUT
+    net ZERO
+    net PUSH 30V
+    net GND ground
+    u: Cc6920x5
+    u.VCC -- V3 -- c1: Cap(100nF) -- GND
+    u.GND -- GND
+    u.IP_P -- BUS
+    u.IP_N -- LOAD
+    u.VZCR -- ZERO -- c2: Cap(1nF, volts: 50V) -- GND
+    u.OUT -- OUT -- r1: Res(10k) -- GND
+    harness {
+        main: BenchSource
+        main.P -- BUS
+        main.N -- GND
+        logic: BenchSource
+        logic.P -- V3
+        logic.N -- GND
+        load: BenchLoad
+        load.P -- LOAD
+        load.N -- GND
+        motor: BenchLoad
+        motor.P -- PUSH
+        motor.N -- LOAD
+        push: BenchSource
+        push.P -- PUSH
+        push.N -- GND
+    }
+}

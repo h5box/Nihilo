@@ -16,6 +16,8 @@ use passive
 part Inverter {
     class logic
     brief "One inverter, 1.65 V to 5.5 V, SOT-23-5"
+    // The output is always the opposite of the input.
+    param inverts text "Y: A"
     param family text lvc
     catalog "inverter.csv"
     cell in { supply VCC; vih 0.7; vil 0.22; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 3.5pF; leakage 5uA; required }
@@ -43,6 +45,8 @@ part Inverter {
 part SchmittInverter {
     class logic
     brief "One inverter with a Schmitt input, 1.65 V to 5.5 V, SOT-23-5"
+    // The output is always the opposite of the input.
+    param inverts text "Y: A"
     param family text lvc
     catalog "schmitt-inverter.csv"
     cell in { supply VCC; vih 0.56 0.28V; vil 0.37 -0.28V; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 3.5pF; leakage 5uA; required }
@@ -215,6 +219,8 @@ part QuadBuffer125 {
 part HexInverter {
     class logic
     brief "Six inverters, 2 V to 6 V, SO-14"
+    // The output is always the opposite of the input.
+    param inverts text "1Y: 1A; 2Y: 2A; 3Y: 3A; 4Y: 4A; 5Y: 5A; 6Y: 6A"
     param family text hc
     catalog "hex-inverter.csv"
     cell in { supply VCC; vih 0.675 0.15V; vil 0.325 -0.15V; over-supply 0.5V; absolute -0.5V..; clamp-max 20mA; capacitance 3.5pF; leakage 1uA; required }
@@ -247,6 +253,8 @@ part HexInverter {
 part HexSchmittInverter {
     class logic
     brief "Six inverters with Schmitt inputs, 2 V to 6 V, SO-14"
+    // The output is always the opposite of the input.
+    param inverts text "1Y: 1A; 2Y: 2A; 3Y: 3A; 4Y: 4A; 5Y: 5A; 6Y: 6A"
     param family text hc
     catalog "hex-schmitt-inverter.csv"
     cell in { supply VCC; vih 0.675 0.15V; vil 0.225 -0.15V; over-supply 0.5V; absolute -0.5V..; clamp-max 20mA; capacitance 3.5pF; leakage 1uA; required }
@@ -279,6 +287,8 @@ part HexSchmittInverter {
 part QuadAnd2 {
     class logic
     brief "Four AND gates with two inputs each, 2 V to 6 V, SO-14"
+    // An output is low while one of its inputs is low.
+    param low-while-low text "1Y: 1A 1B; 2Y: 2A 2B; 3Y: 3A 3B; 4Y: 4A 4B"
     param family text hc
     catalog "quad-and2.csv"
     cell in { supply VCC; vih 0.675 0.15V; vil 0.325 -0.15V; over-supply 0.5V; absolute -0.5V..; clamp-max 20mA; capacitance 3.5pF; leakage 1uA; required }

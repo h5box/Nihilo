@@ -58,6 +58,8 @@ struct Path {
     pin: Option<PinRef>,
     /// So many transistors have to conduct at once.
     transistors: usize,
+    /// The chip whose own switch it leads through, the one next to the source.
+    switch: Option<PartId>,
 }
 
 /// What a pin carries as long as it is high or low: from its own level to a supply or to ground.
@@ -110,14 +112,14 @@ fn own_ohms(f: &Facts, pin: PinRef) -> f64 {
 fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -> Vec<Path> {
     let n = &f.d.nets[net];
     if let Some(v) = n.volts {
-        return vec![Path { volts: v, ohms: 0.0, pin: None, transistors: 0 }];
+        return vec![Path { volts: v, ohms: 0.0, pin: None, transistors: 0, switch: None }];
     }
     let mut out = Vec::new();
     for (r, pin, role) in f.digital(net) {
         let drives = role == Role::Drives || (role == Role::Sinks && !high);
         if let (true, Some(v)) = (drives, f.cell_volts(r)) {
             let ohms = pin.drive_ohms.unwrap_or(DRIVE_OHMS);
-            out.push(Path { volts: if high { v } else { 0.0 }, ohms, pin: Some(r), transistors: 0 });
+            out.push(Path { volts: if high { v } else { 0.0 }, ohms, pin: Some(r), transistors: 0, switch: None });
         }
     }
     if depth == 0 {
@@ -135,10 +137,18 @@ fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -
             _ => continue,
         };
         let one = usize::from(matches!(w.element.kind, ElementKind::Nmos | ElementKind::Pmos));
+        let switch = (w.element.kind == ElementKind::Switch).then_some(w.part);
         let behind = sources(f, w.to, high, w.part, depth - 1).into_iter();
-        out.extend(behind.map(|p| Path { ohms: p.ohms + ohms, transistors: p.transistors + one, ..p }));
+        out.extend(behind.map(|p| Path { ohms: p.ohms + ohms, transistors: p.transistors + one, switch: p.switch.or(switch), ..p }));
     }
     out
+}
+
+/// Whether a full bridge is wired to turn one way only: an input of its own lies at ground. Which of its
+/// switches never close together then, its model knows and the simulation shows.
+fn is_strapped(f: &Facts, bridge: PartId) -> bool {
+    let grounds = f.d.nets.iter().filter(|n| n.kind == NetKind::Ground);
+    grounds.flat_map(|n| &n.pins).any(|r| r.part == bridge && f.role(*r) == Role::Reads)
 }
 
 fn diode<'a>(f: &Facts, id: PartId, e: &'a Element, a: NetId, k: NetId, loads: &mut Loads<'a>, out: &mut Diags) {
@@ -180,6 +190,9 @@ fn diode<'a>(f: &Facts, id: PartId, e: &'a Element, a: NetId, k: NetId, loads: &
     let mut worst: Option<(f64, Path, Path)> = None;
     for up in sources(f, a, true, id, 3) {
         for down in sources(f, k, false, id, 3) {
+            if up.switch.is_some_and(|bridge| down.switch == Some(bridge) && is_strapped(f, bridge)) {
+                continue;
+            }
             let i = diode_current(e, up.volts - down.volts, up.ohms + down.ohms);
             if worst.as_ref().is_none_or(|w| i > w.0) {
                 worst = Some((i, up.clone(), down));
@@ -409,8 +422,12 @@ fn resistor(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
 /// It may do so for moments only, and nobody knows that here.
 fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Diags) {
     let (Some(max), ohms) = (f.d.def(id).ratings.watts, e.params["ohms"]) else { return };
-    // What is said of a net holds for everything in it.
-    if let Some(i) = [a, b].into_iter().filter_map(|n| f.d.nets[n].class.amps).reduce(f64::min) {
+    // What is said of a net holds for everything in it, up to what the highest supply drives through this one.
+    // A capacitor behind it lets that through for moments only.
+    let said = [a, b].into_iter().filter_map(|n| f.d.nets[n].class.amps).reduce(f64::min);
+    if let Some(i) = said.filter(|_| ![a, b].into_iter().any(|n| only_charges(f, id, n))) {
+        let highest = f.d.nets.iter().filter_map(|n| n.volts.or(n.class.peak_volts)).fold(0.0, f64::max);
+        let i = if highest > 0.0 { i.min(highest / ohms) } else { i };
         if i * i * ohms > max {
             let (most, max) = (format_si(i * i * ohms, Unit::Watt), format_si(max, Unit::Watt));
             let text = format!("{} dissipates {most} with the {} of its net, its rating is {max}", f.path(id), amps(i));
@@ -432,6 +449,13 @@ fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
         let text = format!("{} dissipates {most} as long as what is in series with it conducts, its rating is {max}", f.path(id));
         out.push(f.about(Diag::warning("C022", text), id).help("use a larger package or a higher value, unless it is only for moments"));
     }
+}
+
+/// Whether nothing but capacitors lies behind a part at one of its ends.
+fn only_charges(f: &Facts, part: PartId, net: NetId) -> bool {
+    let n = &f.d.nets[net];
+    let mut others = f.d.pins_on(net).filter(|(r, _)| r.part != part && f.d.def(r.part).class != PartClass::TestPoint).peekable();
+    n.volts.is_none() && others.peek().is_some() && others.all(|(r, _)| f.d.def(r.part).class == PartClass::Capacitor)
 }
 
 /// Between the outside world and the device it has to carry all that the device may take.

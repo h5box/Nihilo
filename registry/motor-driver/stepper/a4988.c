@@ -3,6 +3,7 @@
 #define PIN_AWAKE PIN_SLEEP
 #define PIN_CLEAR PIN_RESET
 #define PIN_OFF PIN_ENABLE
+#define PULLED_DOWN PIN_MS1, PIN_MS2, PIN_MS3
 #define WAKE NH_MS
 #define PULSE NH_US
 #define SETUP (200 * NH_NS)

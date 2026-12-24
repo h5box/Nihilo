@@ -1,0 +1,88 @@
+use passive
+use power/k7805
+use bench
+use world/bench-load
+
+device K7805Test {
+    net MAIN 24V
+    net VOUT 5V
+    net GND ground
+    u: K7805
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.VOUT -- VOUT
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    harness {
+        main: BenchSource
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        most: BenchFarads(1pF)
+        most.A -- VOUT
+        most.B -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+
+// Page 2: +-3 % at most over all inputs, and a quarter of the load more or less moves it by 50 mV for 0.1 ms.
+scenario stepped for 14ms {
+    set main.volts 0V
+    at 0ms set main.volts 24V over 1ms
+    at 6ms set load.amps 0.25A
+    at 8ms set load.amps 0.5A over 1us
+    at 10ms set load.amps 0.75A over 1us
+    at 12ms set load.amps 0.5A over 1us
+    expect volts VOUT 4.95V..5.05V from 7ms to 8ms
+    expect volts VOUT 4.93V..5.05V from 8ms to 10ms
+    expect volts VOUT 4.97V..5.03V from 8.2ms to 10ms
+    expect volts VOUT 4.93V..5.05V from 10ms to 12ms
+    expect volts VOUT 4.97V..5.03V from 10.2ms to 12ms
+    expect volts VOUT 4.95V..5.07V from 12ms
+    expect volts VOUT 4.97V..5.03V from 12.2ms
+}
+
+// Page 1: 93 % at 1 A from 8 V and 85 % from 36 V, and 0.3 mA, at most 1 mA, without a load.
+scenario efficient for 24ms {
+    set main.volts 0V
+    at 0ms set main.volts 24V over 1ms
+    expect current main 0.1mA..1mA from 6ms to 8ms
+    at 8ms { set main.volts 8V over 500us; set load.amps 1A }
+    expect volts VOUT 4.95V..5.05V from 12ms to 16ms
+    expect current main 665mA..679mA from 12ms to 16ms
+    at 16ms set main.volts 36V over 500us
+    expect volts VOUT 4.95V..5.05V from 20ms
+    expect current main 160mA..168mA from 20ms
+}
+
+// It bears that for ever and comes back by itself. Something else that lifts the output does not hurt the input.
+scenario shorted for 34ms {
+    set main.volts 0V
+    at 0ms set main.volts 24V over 1ms
+    set load.amps 0.5A
+    at 6ms set load.shorted 1
+    at 14ms set load.shorted 0
+    expect volts VOUT -50mV..0.5V from 6.5ms to 14ms
+    expect volts VOUT ..5.9V from 0ms
+    expect volts VOUT 4.95V..5.05V from 18ms to 20ms
+    at 20ms set motor.amps 1mA
+    at 24ms set motor.amps 0A
+    expect volts VOUT 4.95V..5.4V from 20ms
+    expect volts VOUT 4.95V..5.05V from 30ms
+}
+
+// It waits for 6.5 V, and at half of the input it goes on.
+scenario slow-rise for 40ms {
+    set main.volts 0V
+    at 0ms set main.volts 24V over 24ms
+    set load.amps 0.5A
+    expect volts VOUT -20mV..20mV to 6ms
+    expect volts VOUT 4.95V..5.05V from 12ms to 30ms
+    at 30ms set main.volts 12V over 100us
+    expect volts VOUT 4.9V..5.1V from 30ms to 34ms
+    at 34ms set main.volts 5V over 100us
+    expect volts VOUT ..0.1V from 38ms
+}

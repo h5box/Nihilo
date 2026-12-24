@@ -219,6 +219,17 @@ fn capacitors_stay_as_large_as_the_datasheet_wants_them() {
     assert_eq!(added(10e-9), ["C015 mcu.c_vdd has 10nF, but mcu.VDD asks for 100nF"]);
 }
 
+/// A chip whose ground is not that of the device has its capacitor there, and that one is judged.
+#[test]
+fn a_capacitor_is_judged_at_the_ground_of_its_chip() {
+    let low = "net low\nmcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- low\nlow -- shunt: Res(1k) -- GND";
+    let mut d = design(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{low}\n}}"));
+    let c = d.part_by_path("mcu.c_vdd").unwrap();
+    d.parts[c].value.as_mut().unwrap().value = 10e-9;
+    let found = nihilo_check::check(&d).0;
+    assert!(found.iter().any(|x| x.code == "C015" && x.message.contains("mcu.c_vdd has 10nF")), "{found:?}");
+}
+
 #[test]
 fn capacitors_are_of_the_kind_that_the_datasheet_names() {
     let picky = "p: Picky\np.VCC -- V3\np.GND -- GND\n";
@@ -284,6 +295,30 @@ fn signals() {
     assert_eq!(without("g.A -- ra: Res(10k) -- V3"), ["C011"]);
 }
 
+/// Some chips have a ground of their own beside that of the device, and inputs are set by tying them to it.
+#[test]
+fn what_a_chip_holds_itself() {
+    let found = |line: &str| {
+        let extra =
+            format!("g2: Efuse\ng2.VCC -- V3\ng2.GND -- GND\ng3: Efuse\ng3.VCC -- V3\ng3.GND -- GND\ng3.SET -- GND\nnet OWN\n{line}");
+        let part = "part Efuse { class other; pin 1 VCC power-in operating 3V..4V; pin 2 GND ground; pin 3 SET input vih 1.2V vil 1.1V absolute -0.3V..4V; pin 4 RTN analog; footprint \"F\" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm rect }; body 3mm x 3mm x 1mm }";
+        codes(&format!("use checked\n{part}\ndevice T {{ {BASE}\n{extra}\n}}"))
+    };
+    let tied = |line: &str| found(line).contains(&"C011".to_string());
+    assert!(!tied("g2.SET -- OWN -- g2.RTN"));
+    assert!(!tied("g2.SET -- r: Res(1k) -- OWN -- g2.RTN"));
+    // That of another chip says nothing about it.
+    assert!(tied("g2.SET -- OWN -- g3.RTN"));
+    assert!(tied("g2.SET -- OWN"));
+    // What a divider leaves over it is not the whole supply.
+    let divided = |low: &str| {
+        let found = found(&format!("VIN -- r1: Watt(10k) -- g2.SET -- r2: Watt(4.7k) -- OWN\n{low}"));
+        found.contains(&"C010".to_string())
+    };
+    assert!(!divided("OWN -- g2.RTN"));
+    assert!(divided("OWN -- g3.RTN"));
+}
+
 #[test]
 fn dividers() {
     // 5 V over 10k and 22k leaves 3.44 V, over 10k and 68k 4.36 V.
@@ -292,6 +327,27 @@ fn dividers() {
     assert_eq!(halves("22k"), [""; 0]);
     assert_eq!(halves("68k"), ["C010"]);
     assert_eq!(halves("4.7k"), ["C009"]);
+}
+
+/// A diode across the load of a full bridge is a short for one of the two directions, unless the bridge is wired
+/// never to take that.
+#[test]
+fn a_diode_across_a_bridge() {
+    let two = |second: &str| {
+        with(&format!("b: Bridge\nb.VM -- VIN\nb.GND -- GND\nb.IN1 -- g.Y\nb.IN2 -- {second}\nb.OUT2 -- d: Freewheel -- b.OUT1"))
+    };
+    assert_eq!(two("GND"), [""; 0]);
+    assert_eq!(two("g.Y"), ["C020"]);
+}
+
+/// An input that watches for too much voltage is low as long as all is well. What lies between its two
+/// thresholds is no level, and what logic makes of it still has to be read.
+#[test]
+fn a_divider_for_too_much() {
+    let watches = |low: &str| with(&format!("w: Guard\nw.GND -- GND\nVIN -- t: Watt(10k) -- w.OVLO -- b: Watt({low}) -- GND"));
+    assert_eq!(watches("2.2k"), [""; 0]); // 0.9 V of 5 V
+    assert_eq!(watches("3k"), ["C009"]); // 1.15 V
+    assert_eq!(with("w: Guard\nw.GND -- GND\ng.Y -- t: Watt(10k) -- w.OVLO -- b: Watt(2.2k) -- GND"), ["C009"]);
 }
 
 /// A resistor in series with a button divides what the pull-up leaves.
@@ -1106,6 +1162,19 @@ fn a_shunt_under_a_half_bridge() {
         "use checked\ndevice T {{ {BASE}\nnet SH amps 1A\nlo: Low\nVIN -- w: Watt(10k) -- lo.D\nlo.G -- g.Y\nlo.S -- SH -- r: Watt(1ohm) -- GND\n}}"
     ));
     assert!(said.0.iter().any(|d| d.code == "C022" && d.message.contains("with the 1A of its net")), "{said:?}");
+}
+
+/// A net may carry 10 A and a resistor of 100 kohm on it still sees no more than its supply drives
+/// through it. One in series with a capacitor carries that current for moments only.
+#[test]
+fn a_resistor_on_a_net_for_many_amperes() {
+    let found = |more: &str| {
+        let all = severity(&format!("use checked\ndevice T {{ {BASE}\nnet VBUS 5V amps 10A\nnet X\nnet OUT\n{more}\n}}"));
+        all.into_iter().filter(|c| c.starts_with("C022")).collect::<Vec<_>>()
+    };
+    assert_eq!(found("VBUS -- a: Watt(100k) -- X -- b: Watt(6.8k) -- GND"), [""; 0]);
+    assert_eq!(found("VBUS -- a: Watt(10ohm) -- X -- c: Cap(100nF) -- GND"), [""; 0]);
+    assert_eq!(found("VBUS -- a: Watt(100mohm) -- OUT"), ["C022?"]);
 }
 
 #[test]

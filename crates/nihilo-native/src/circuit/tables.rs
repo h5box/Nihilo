@@ -1,6 +1,6 @@
 //! The constant tables behind `nh_design`, see `rt/circuit_tables.h`.
 
-use super::plan::{Guard, Load, MeterKind, Plan, STATES, TieKind, WatchKind, has_cell};
+use super::plan::{Guard, Load, MeterKind, Plan, STATES, TieKind, WatchKind, compares, has_cell};
 use super::solver::{body, card_size};
 use crate::number::values;
 use nihilo_ir::{ElementKind, NetKind, PinKind, Threshold};
@@ -187,13 +187,16 @@ impl Tables<'_, '_> {
                 meters = [number(amps), number(measured(MeterKind::Volts(e.part))), number(p.meter(k, MeterKind::Heat(e.part)))];
             }
             rows.push(format!(
-                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {coil}, {}, {}, {}, {}}}",
+                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {coil}, {}, {}, {}, {}, {}, {}, {}}}",
                 e.kind.name().to_uppercase(),
                 e.harness,
                 e.part,
                 number(e.cluster),
                 join(&at),
                 number(e.choke),
+                e.choke_end,
+                e.arms,
+                number(e.behind),
                 number(e.mate),
                 number(e.pair.or_else(|| p.pairs.iter().position(|x| x.fets.contains(&i)))),
                 join(&meters)
@@ -222,14 +225,21 @@ impl Tables<'_, '_> {
     fn pairs(&mut self) {
         let p = self.plan;
         let pin = |r| p.pins.iter().position(|q| q.r == r);
+        // Only the current of a measured element is that of its part.
+        let idle = |fet: usize| {
+            let e = &p.elements[fet];
+            e.measured.then(|| p.meter(e.cluster.expect("a pair is solved"), MeterKind::Idle(fet))).flatten()
+        };
         let rows = p.pairs.iter().map(|x| {
             format!(
-                "{{{}, {{{}}}, {{{}}}, {{{}}}, {}}}",
+                "{{{}, {{{}}}, {{{}}}, {{{}}}, {}, {{{}}}, {{{}}}}}",
                 x.bridge,
                 join(&x.fets),
                 join(&x.pins.map(|r| number(pin(r)))),
                 join(&x.resistors.map(number)),
-                number(x.shunt)
+                number(x.shunt),
+                join(&x.contacts.map(number)),
+                join(&x.fets.map(|fet| number(idle(fet))))
             )
         });
         let rows: Vec<String> = rows.collect();
@@ -244,6 +254,7 @@ impl Tables<'_, '_> {
                 MeterKind::Through(part) => ("THROUGH", part),
                 MeterKind::Amps(part) => ("AMPS", part),
                 MeterKind::Heat(part) => ("HEAT", part),
+                MeterKind::Idle(element) => ("IDLE", p.elements[element].part),
                 MeterKind::Steep(element) => ("STEEP", p.elements[element].part),
                 MeterKind::Stage(pin) => ("STAGE", p.pins[pin].r.part),
                 MeterKind::Source => ("SOURCE", 0),
@@ -402,7 +413,7 @@ impl Tables<'_, '_> {
     fn nets(&mut self) {
         let p = self.plan;
         let mut on: Vec<Vec<usize>> = vec![Vec::new(); p.numbers.net_count()];
-        // In the order of the design, which decides who is the first input.
+        // In the order of the design, which decides who is the first input with a supply.
         let listed = p.design.nets.iter().flat_map(|n| n.pins.iter().map(|r| p.numbers.pin(*r)));
         let loose = (0..p.pins.len()).filter(|i| p.pins[*i].net >= p.design.nets.len());
         for i in listed.chain(loose) {
@@ -410,7 +421,10 @@ impl Tables<'_, '_> {
         }
         let mut rows = Vec::new();
         for (n, pins) in on.iter().enumerate() {
-            let cell = pins.iter().find(|i| p.pin_def(p.pins[**i].r).kind.has_input());
+            // An instrument of the bench without a supply knows nothing of the levels here, nor when they count,
+            // and a comparator has levels of its own.
+            let doubt = |i: &&usize| (compares(p.pin_def(p.pins[**i].r)), p.pins[**i].high.is_none());
+            let cell = pins.iter().filter(|i| p.pin_def(p.pins[**i].r).kind.has_input()).min_by_key(doubt);
             let nominal = p.design.nets.get(n).filter(|n| n.kind == NetKind::Power).and_then(|n| n.volts).unwrap_or(0.0);
             rows.push(format!(
                 "{{{}, {}, {}, {nominal:?}, {}, {:?}}}",
@@ -512,7 +526,7 @@ impl Tables<'_, '_> {
             shared.extend(c.meters.clone().filter(|m| self.is_shared(p.meters[*m].kind)).map(|m| m as i64));
             let count = |fits: fn(MeterKind) -> bool| p.meters[c.meters.clone()].iter().filter(|m| fits(m.kind)).count();
             rows.push(format!(
-                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}}}",
+                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}, {:?}}}",
                 solvers[k],
                 strides[k],
                 c.at,
@@ -538,7 +552,8 @@ impl Tables<'_, '_> {
                 c.pins.len(),
                 c.pins.iter().filter(|i| p.pins[**i].guard != Guard::None).count(),
                 c.simple,
-                c.states
+                c.states,
+                c.still
             ));
             modal += (c.states > 0) as usize;
             terms += c.terms();

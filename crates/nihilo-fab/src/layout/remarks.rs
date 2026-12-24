@@ -1,5 +1,6 @@
 //! What is right by all rules and may still surprise whoever wrote the source.
 
+use super::warm::{kelvin, too_warm};
 use nihilo_ir::*;
 use serde_json::json;
 
@@ -24,5 +25,21 @@ pub fn remarks(d: &Design, l: &Layout) -> Diags {
         let note = Diag::note("F022", text).about(name.clone()).at_opt(part.origin.as_ref()).help(help);
         out.push(note.data(json!({ "rot_deg": turn, "at": [x, y] })));
     }
+    warmest(d, l).into_iter().for_each(|f| out.push(f));
     out
+}
+
+/// The place where a current that the source states warms its copper most, if it is too much. A
+/// warning only: that all of it goes between these two parts is a guess, on the safe side.
+fn warmest(d: &Design, l: &Layout) -> Option<Diag> {
+    let found = too_warm(d, &[], l);
+    let first = found.first()?;
+    let more = match found.len() {
+        1 => String::new(),
+        n => format!("; {} more ways are too warm", n - 1),
+    };
+    let text = format!("with all that `amps` says, {}{more}", first.message);
+    let help = "leave the copper more room: a larger board, `layers 4`, `copper 70um`, or parts with this current closer together and nothing between them";
+    let diag = Diag::warning("F029", text).help(help);
+    Some(diag.data(json!({ "rise_kelvin": kelvin(first), "ways": found.len() })))
 }

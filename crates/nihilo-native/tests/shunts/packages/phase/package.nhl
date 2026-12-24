@@ -1,0 +1,20 @@
+package "1.0.0"
+brief "What stands for a motor, and shunts"
+// One winding of a motor that stands still.
+part Phase {
+    class harness
+    brief "Winding, 0.2 mH and 2 ohm"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { inductor l A B henries 200uH dcr 2ohm }
+}
+
+part Shunt {
+    class harness
+    brief "10 mohm"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms 10mohm }
+}

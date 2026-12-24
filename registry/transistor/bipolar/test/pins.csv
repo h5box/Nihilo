@@ -1,0 +1,20 @@
+# The datasheets call them BASE, EMITTER and COLLECTOR or B, E and C.
+part,pad,name,kind
+Mmbt3904,1,B,passive
+Mmbt3904,2,E,passive
+Mmbt3904,3,C,passive
+Mmbt3906,1,B,passive
+Mmbt3906,2,E,passive
+Mmbt3906,3,C,passive
+Ss8050,1,B,passive
+Ss8050,2,E,passive
+Ss8050,3,C,passive
+Ss8550,1,B,passive
+Ss8550,2,E,passive
+Ss8550,3,C,passive
+Bc847c,1,B,passive
+Bc847c,2,E,passive
+Bc847c,3,C,passive
+Mmbt5551,1,B,passive
+Mmbt5551,2,E,passive
+Mmbt5551,3,C,passive

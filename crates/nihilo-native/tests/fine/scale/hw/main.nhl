@@ -1,0 +1,72 @@
+// A bridge on the CS1237: `nihilo sim` and `nihilo sim --exact` tell different weights.
+use passive
+use mcu/ch32v003
+use power/usb-c-3v3
+use analog/load-cell
+use connector/header
+use world/usb-host
+use world/terminal
+use world/bar
+
+device Bridge {
+    brief "Weighing bar on a converter"
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    adc: Cs1237
+    adc.VDD -- V3V3
+    adc.GND -- GND
+    adc.REFIN -- V3V3
+    mcu.out(sclk) -- adc.SCLK
+    mcu.in(dout) -- adc."DRDY/DOUT"
+
+    link: Header4
+    link.P1 -- V3V3
+    link.P2 -- rp: Res(1k) -- adc.AINP
+    link.P3 -- rn: Res(1k) -- adc.AINN
+    link.P4 -- GND
+    adc.AINP -- cd: Cap(2.2nF) -- adc.AINN
+
+    con: Header4
+    con.P1 -- GND
+    mcu.uart(serial).tx -- con.P2
+    con.P3 -- GND
+    con.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        bar: Bar
+        bar.EP -- link.P1
+        bar.SP -- link.P2
+        bar.SN -- link.P3
+        bar.EN -- link.P4
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- con.P2
+    }
+    board {
+        size 54mm x 84mm
+        screws "M2.5" inset 3.5mm
+        place usb.j edge bottom
+    }
+}
+
+scenario steps for 10s {
+    at 0s set bar.grams 500
+    at 2s set bar.grams 502
+    at 4s set bar.grams 1000
+    at 6s set bar.grams 500
+    at 8s set bar.grams 0
+    expect term "x"
+}

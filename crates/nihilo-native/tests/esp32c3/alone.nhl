@@ -1,0 +1,27 @@
+use mcu/esp32c3
+use world/bench-supply
+use world/terminal
+
+device Alone {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+
+    harness {
+        source: BenchSupply
+        source.P -- V3V3
+        source.N -- GND
+        term: Terminal(baud: 115200baud)
+        mcu.uart(serial).tx -- term.RX
+        mcu.uart(serial).rx -- term.TX
+    }
+}
+
+scenario talks for 1s {
+    set source.volts 3.3V
+    expect term "done" by 1s
+}
