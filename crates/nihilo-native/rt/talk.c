@@ -2050,6 +2050,10 @@ void nh_pass(nh_part *p, int from, int to, nh_time delay, bool on) {
     if (t->to[free] >= 0 && t->to[free] != k) {
         nh_die("`%s`: nh_pass() from port %d to more than two others", nh_parts[p->index].path, from);
     }
+    /* What the model has said since at `to` stays when it only says the same again. */
+    if (t->relays && (on ? t->to[free] == k && t->later[free] == delay : t->to[free] < 0)) {
+        return;
+    }
     t->to[free] = on ? k : -1;
     t->later[free] = delay;
     t->relays = true;

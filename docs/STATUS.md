@@ -75,8 +75,9 @@ joint behind each but the first, and two on CAN, whose counters of errors follow
 shorted. The CH32V003 cannot take part in that: its serial port makes edges, and a transceiver
 passes on whole characters.
 
-In that simulation the grounds of all units are one point. What the ground wires of a cable lose is taken
-from its supply wires, so a unit sees the right voltage, but nothing sees that one ground lies higher than the other. That sum is
+In that simulation all units are one circuit, and their grounds one point. What the ground wires of a cable lose is taken
+from its supply wires, so a unit sees the right voltage. How far that puts one ground above the other is computed after the run, and a
+signal that does not bear it is reported (S019), but no transfer fails by it. That sum is
 right for one supply per cable, or for wires in parallel that share the current evenly. When some of several ground wires are cut, the
 others do not get more resistance. Copper is at 20 °C, contacts have no resistance of their own, and the inductance is that of two
 wires in 0.4 mm of plastic side by side. The `supply-current` of a device is not checked in a machine.

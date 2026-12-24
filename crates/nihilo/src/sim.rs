@@ -492,6 +492,7 @@ pub fn together(
         }
     }
     diags.extend(found);
+    diags.extend(stand.whole.apart(&runs));
     let bodies = &stand.moving.bodies;
     let still = with_boards(m, &stand, Film::new(bodies, 1.0, &[bodies.poses(&bodies.at_start())]));
     Ok(Ok(Together { design: d, runs, more, tables, films, still, diags }))

@@ -807,6 +807,14 @@ mistake or by a spark, leaves the motor running and the heater on until somebody
 when the program has started, and feed it at one place in the main loop, not in an interrupt: that goes on when the loop
 hangs. This is a note; a relay on a module or a transistor behind another one is not recognised.
 
+### S019 - Two grounds too far apart for a signal
+
+The current that a unit takes comes back through the ground wires of its cable, and puts its ground above that of the unit
+that feeds it, or below when it feeds back. What one of them sends as a low arrives that much higher at the other. More than the receiver's largest low, less
+the 0.4 V that an output may have itself, is too much. The number is the largest current of the run over the
+resistance of the ground wires, added up from unit to unit. Take more or thicker ground wires, a shorter cable, a supply of its own
+for what draws the current, or a pair of wires: RS-485 bears 7 V between the grounds, CAN 2 V.
+
 ### S020 - The simulation cannot go on
 
 The equations of the circuit have no solution at this moment, whatever the step. The

@@ -831,3 +831,15 @@ fn a_pair_of_usb_with_faults() {
     assert_eq!(of(&both, "b"), [format!("{fine} bad")]);
     assert_eq!(of(&both, "a"), ["heard 000c3 and 1 times 79 bad"]);
 }
+
+/// What a part drives itself at a port stays when it says once more that nothing is passed on to there.
+#[test]
+fn passing_nothing_on_twice() {
+    let board = "t: PairKeeper\nt.VCC -- VDD\nt.GND -- GND\nt.NRE -- VDD\nt.DE -- GND\nnet SAY\nnet OUT\nt.D -- SAY\nt.R -- OUT\nOUT -- up: Res(10k) -- VDD\n";
+    let harness = "d: BenchSupply\nd.P -- SAY\nd.N -- GND\n";
+    play(
+        board,
+        harness,
+        "at 1ms set d.volts 5V\nexpect volts OUT -0.1V..0.1V from 500us to 900us\nexpect volts OUT -0.1V..0.1V from 1500us",
+    );
+}
