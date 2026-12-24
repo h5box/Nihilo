@@ -143,6 +143,7 @@ pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> Physi
         lasting,
         rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
         stated: nihilo_physics::stated(d, runs),
+        from_nowhere: nihilo_physics::from_nowhere(d, runs),
         shunts: layout.map(|l| nihilo_physics::shunts(d, l, runs)).unwrap_or_default(),
         hot_loops: layout.map(|l| nihilo_physics::hot_loops(d, l, runs)).unwrap_or_default(),
         spacings: layout.map(|l| nihilo_physics::spacings(d, l, runs)).unwrap_or_default(),

@@ -535,6 +535,7 @@ mod tests {
                 }],
                 shunts: Vec::new(),
                 stated: Vec::new(),
+                from_nowhere: Vec::new(),
                 hot_loops: Vec::new(),
                 spacings: Vec::new(),
                 contacts: Vec::new(),

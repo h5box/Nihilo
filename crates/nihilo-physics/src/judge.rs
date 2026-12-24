@@ -65,6 +65,7 @@ pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     out.0.extend(r.rails.iter().filter_map(|x| dense_current(d, x)));
     out.0.extend(r.rails.iter().filter_map(|x| busy_via(d, x)));
     out.0.extend(r.stated.iter().filter_map(|x| never_flowed(d, x)));
+    out.0.extend(r.from_nowhere.iter().map(|x| enters_nowhere(d, x)));
     out.0.extend(r.shunts.iter().filter_map(|x| wrong_current(d, x)));
     out.0.extend(r.hot_loops.iter().filter_map(|x| overshoot(d, x)));
     out.0.extend(r.spacings.iter().filter_map(|x| too_close(d, x)));
@@ -75,6 +76,16 @@ pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     }
     out.0.extend(r.emissions.iter().filter_map(|e| radiation(d, e)));
     out
+}
+
+fn enters_nowhere(d: &Design, x: &FromNowhere) -> Diag {
+    let (net, pin) = (&d.nets[x.net].name, d.pin_path(x.pin));
+    let amps = format_si(format!("{:.2e}", x.amps).parse().unwrap_or(x.amps), Unit::Ampere);
+    let text = format!(
+        "{pin} feeds {net} with up to {amps} and touches no contact of the board: where it comes in nobody can tell, so P002 and P003 have not judged {net}"
+    );
+    let help = format!("in `harness`, put {pin} on the pin of the connector through which the board gets it");
+    Diag::warning("P014", text).about(net).about(pin).help(help).data(json!({ "amps": x.amps }))
 }
 
 /// What gets too hot. If it only would when the worst second went on for good, that is a
