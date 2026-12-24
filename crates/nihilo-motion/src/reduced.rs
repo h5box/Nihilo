@@ -1,6 +1,7 @@
 //! A joint without its circuit and firmware, fitted to runs of the whole thing, and how far the two are apart.
 //! `rt/nh_reduced.h` says what each value means.
 
+use crate::identify::solve;
 use crate::model::{Motor, Servo};
 use nihilo_ir::{Diag, Diags};
 use serde::{Deserialize, Serialize};
@@ -25,6 +26,7 @@ pub struct Reduced {
     pub open: bool,
     pub delay: f64,
     pub rate: f64,
+    pub change: f64,
     pub lag: f64,
     pub most: f64,
     pub stall: f64,
@@ -68,13 +70,14 @@ pub struct State {
     next: usize,
     begun: bool,
     target: f64,
+    target_speed: f64,
     torque: f64,
     pub warm: f64,
 }
 
 impl Default for State {
     fn default() -> State {
-        State { late: [0.0; LATE], next: 0, begun: false, target: 0.0, torque: 0.0, warm: 0.0 }
+        State { late: [0.0; LATE], next: 0, begun: false, target: 0.0, target_speed: 0.0, torque: 0.0, warm: 0.0 }
     }
 }
 
@@ -88,24 +91,37 @@ fn within(x: f64, low: f64, high: f64) -> f64 {
     }
 }
 
-/// Moves the target towards `to` for some seconds and returns its mean way from `from`, times the seconds.
-fn follow(target: &mut f64, to: f64, from: f64, rate: f64, seconds: f64) -> f64 {
-    let (way, begun) = (to - *target, *target - from);
-    if rate > 0.0 {
-        let needs = way.abs() / rate;
-        if needs >= seconds {
-            let gone = if way < 0.0 { -rate * seconds } else { rate * seconds };
-            *target += gone;
+impl Reduced {
+    /// Moves the target towards `to` for some seconds and returns its mean way from `from`, times the seconds.
+    fn follow(&self, s: &mut State, to: f64, from: f64, seconds: f64) -> f64 {
+        if seconds <= 0.0 {
+            return 0.0;
+        }
+        let (way, begun) = (to - s.target, s.target - from);
+        if self.change > 0.0 {
+            // Steps of equal length, each slower by `most` than the one before, that end in `to`: n of them behind
+            // this one, d = (n + 1) v - n (n + 1) / 2 most for a way of d in one step.
+            let (most, d) = (self.change * seconds, way.abs() / seconds);
+            let n = ((0.25 + 2.0 * d / most).sqrt() - 0.5).floor();
+            let mut fast = d / (n + 1.0) + n * most / 2.0;
+            if self.rate > 0.0 && fast > self.rate {
+                fast = self.rate;
+            }
+            s.target_speed += within(if way < 0.0 { -fast } else { fast } - s.target_speed, -most, most);
+            let gone = s.target_speed * seconds;
+            s.target += gone;
             return (begun + gone / 2.0) * seconds;
         }
-        *target = to;
-        return (begun + way) * seconds - way * needs / 2.0;
+        let needs = if self.rate > 0.0 { way.abs() / self.rate } else { 0.0 };
+        if needs >= seconds {
+            let gone = if way < 0.0 { -self.rate * seconds } else { self.rate * seconds };
+            s.target += gone;
+            return (begun + gone / 2.0) * seconds;
+        }
+        s.target = to;
+        (begun + way) * seconds - way * needs / 2.0
     }
-    *target = to;
-    (begun + way) * seconds
-}
 
-impl Reduced {
     /// `nh_reduced_step`, to the bit.
     pub fn step(&self, s: &mut State, command: f64, angle: f64, speed: f64, supply: f64, seconds: f64) -> f64 {
         if !s.begun {
@@ -118,8 +134,8 @@ impl Reduced {
         let older = s.late[(s.next + LATE - whole - 1) % LATE];
         // The older command still acts for a part of the step. The torque is that of the mean target.
         let (old, from) = ((steps - whole as f64) * seconds, s.target);
-        let mut mean = follow(&mut s.target, older, from, self.rate, old);
-        mean += follow(&mut s.target, newer, from, self.rate, seconds - old);
+        let mut mean = self.follow(s, older, from, old);
+        mean += self.follow(s, newer, from, seconds - old);
         s.next = (s.next + 1) % LATE;
 
         let cold = 1.0 / (1.0 + COPPER * s.warm);
@@ -153,7 +169,7 @@ impl Reduced {
         let most = [self.most, self.stall].into_iter().filter(|&t| t > 0.0).reduce(f64::min);
         m.torque = most.map(|t| t / m.ratio.abs()).or(m.torque);
         let lost: Vec<&str> = [
-            (self.rate > 0.0, "the limited rate of its target"),
+            (self.rate > 0.0 || self.change > 0.0, "the limited rate or acceleration of its target"),
             (self.stall > 0.0 && self.free > 0.0, "the torque that falls with the speed"),
             (self.warming > 0.0, "its heat"),
         ]
@@ -177,6 +193,7 @@ impl Reduced {
             ("kd", self.kd),
             ("delay", self.delay),
             ("rate", self.rate),
+            ("change", self.change),
             ("lag", self.lag),
             ("most", self.most),
             ("stall", self.stall),
@@ -271,12 +288,12 @@ impl Reduced {
         // Everything at once, from the best of many places; then whatever the runs do not need is left out again.
         let mut starts = scattered(runs, open, torque, speed);
         starts.truncate(4);
-        let mut used: Vec<usize> = (0..8).collect();
+        let mut used: Vec<usize> = (0..9).collect();
         let whole = starts.into_iter().map(|x| search(runs, open, x, &used)).min_by(|a, b| a.0.total_cmp(&b.0));
         let Some(mut best) = whole else { return (None, said) };
         // What a further value has to bring: 2 % of what is left, or it only follows the noise.
         let enough = best.0 * 1.02 + 1e-9 * torque;
-        for some in [&[LAG][..], &[MOST], &[RATE], &LINE] {
+        for some in [&[LAG][..], &[MOST], &[CHANGE], &[RATE], &LINE] {
             let fewer: Vec<usize> = used.iter().copied().filter(|i| !some.contains(i)).collect();
             let mut from = best.1;
             some.iter().for_each(|&i| from[i] = 0.0);
@@ -302,8 +319,8 @@ impl Reduced {
 }
 
 impl Reduced {
-    fn from([kp, kd, delay, rate, lag, most, stall, free]: [f64; 8], open: bool) -> Reduced {
-        Reduced { kp, kd, open, delay, rate, lag, most, stall, free, warming: 0.0, cooling: 0.0 }
+    fn from([kp, kd, delay, rate, lag, most, stall, free, change]: [f64; 9], open: bool) -> Reduced {
+        Reduced { kp, kd, open, delay, rate, change, lag, most, stall, free, warming: 0.0, cooling: 0.0 }
     }
 }
 
@@ -316,9 +333,10 @@ const RATE: usize = 3;
 const LAG: usize = 4;
 const MOST: usize = 5;
 const LINE: [usize; 2] = [6, 7];
+const CHANGE: usize = 8;
 
 /// Places all over what is possible at the torques and speeds of the runs, the best first.
-fn scattered(runs: &[Run], open: bool, torque: f64, speed: f64) -> Vec<[f64; 8]> {
+fn scattered(runs: &[Run], open: bool, torque: f64, speed: f64) -> Vec<[f64; 9]> {
     let every = first(&runs.iter().map(|r| r.every).collect::<Vec<_>>());
     let far = |r: &Run| r.command.iter().zip(&r.angle).fold(0.0, |m: f64, (c, a)| m.max((c - a).abs()));
     let error = runs.iter().map(far).fold(1e-9, f64::max);
@@ -332,6 +350,7 @@ fn scattered(runs: &[Run], open: bool, torque: f64, speed: f64) -> Vec<[f64; 8]>
         (0.7 * torque, 2.0 * torque),
         (0.7 * torque, 2.0 * torque),
         (0.8 * speed, 3.0 * speed),
+        (2.0 * speed, 200.0 * speed),
     ];
     // Halton's numbers: even in every direction, and the same in every run.
     let halton = |mut i: u32, base: u32| {
@@ -344,37 +363,55 @@ fn scattered(runs: &[Run], open: bool, torque: f64, speed: f64) -> Vec<[f64; 8]>
         out
     };
     let place = |i: u32| {
-        let mut x: [f64; 8] = std::array::from_fn(|k| {
+        let mut x: [f64; 9] = std::array::from_fn(|k| {
             let (low, high): (f64, f64) = ranges[k];
-            low * (high / low).powf(halton(i, [2, 3, 5, 7, 11, 13, 17, 19][k]))
+            low * (high / low).powf(halton(i, [2, 3, 5, 7, 11, 13, 17, 19, 23][k]))
         });
         x[1] *= x[0];
         (left(runs, open, &x).1, x)
     };
-    let mut all: Vec<(f64, [f64; 8])> = (1..=1500).map(place).collect();
+    let mut all: Vec<(f64, [f64; 9])> = (1..=1500).map(place).collect();
     all.sort_by(|a, b| a.0.total_cmp(&b.0));
     all.into_iter().map(|a| a.1).collect()
 }
 
-/// A command that jumps gives the delay a valley of its own for every sample. So the way downhill is taken again
-/// from the best delay around.
-fn search(runs: &[Run], open: bool, from: [f64; 8], used: &[usize]) -> (f64, [f64; 8]) {
+/// A command that jumps gives the delay a valley of its own for every sample, and so does every sample in which the
+/// target reaches a limit. So the way downhill is taken again from the best place along each value of the target and
+/// along each pair of them with the delay.
+fn search(runs: &[Run], open: bool, from: [f64; 9], used: &[usize]) -> (f64, [f64; 9]) {
     let mut best = downhill(runs, open, from, used);
     let every = first(&runs.iter().map(|r| r.every).collect::<Vec<_>>());
+    let others: Vec<usize> = [RATE, CHANGE].into_iter().filter(|i| used.contains(i)).collect();
     for _ in 0..10 {
-        let around = (-12..=12).map(|k| (best.1[2] + f64::from(k) * every / 4.0).max(1e-9)).map(|delay| {
+        let mut next = best;
+        let mut look = |x: [f64; 9]| {
+            let cost = left(runs, open, &x).1;
+            if cost < next.0 {
+                next = (cost, x);
+            }
+        };
+        for k in -12..=12 {
             let mut x = best.1;
-            x[2] = delay;
-            (left(runs, open, &x).1, x)
-        });
-        let Some(next) = around.min_by(|a, b| a.0.total_cmp(&b.0)).filter(|n| n.0 < best.0 * 0.999) else { break };
+            x[2] = (best.1[2] + f64::from(k) * every / 4.0).max(1e-9);
+            look(x);
+            for &i in others.iter().filter(|_| k % 2 == 0) {
+                for share in [0.9, 0.95, 0.98, 1.02, 1.05, 1.1] {
+                    let mut x = x;
+                    x[i] *= share;
+                    look(x);
+                }
+            }
+        }
+        if next.0 >= best.0 * 0.999 {
+            break;
+        }
         best = downhill(runs, open, next.1, used);
     }
     best
 }
 
 /// What is left of each torque, and the root of the mean square.
-fn left(runs: &[Run], open: bool, x: &[f64; 8]) -> (Vec<f64>, f64) {
+fn left(runs: &[Run], open: bool, x: &[f64; 9]) -> (Vec<f64>, f64) {
     let joint = Reduced::from(*x, open);
     let all: Vec<f64> = runs.iter().flat_map(|r| joint.torques(r).zip(&r.torque).map(|(a, b)| a - b)).collect();
     let cost = (all.iter().map(|x| x * x).sum::<f64>() / all.len() as f64).sqrt();
@@ -383,8 +420,8 @@ fn left(runs: &[Run], open: bool, x: &[f64; 8]) -> (Vec<f64>, f64) {
 
 /// Least squares of the torques over the logarithms of the values in use, by Levenberg and Marquardt with
 /// differences for derivatives. Returns the root of the mean square.
-fn downhill(runs: &[Run], open: bool, from: [f64; 8], used: &[usize]) -> (f64, [f64; 8]) {
-    let moved = |x: &[f64; 8], i: usize, by: f64| {
+fn downhill(runs: &[Run], open: bool, from: [f64; 9], used: &[usize]) -> (f64, [f64; 9]) {
+    let moved = |x: &[f64; 9], i: usize, by: f64| {
         let mut out = *x;
         out[i] = (x[i] * by.exp()).clamp(1e-9, 1e9);
         out
@@ -430,21 +467,6 @@ fn downhill(runs: &[Run], open: bool, from: [f64; 8], used: &[usize]) -> (f64, [
         }
     }
     (cost, x)
-}
-
-/// Of a positive matrix, so without changing rows.
-fn solve(mut m: Vec<Vec<f64>>, mut right: Vec<f64>) -> Vec<f64> {
-    for i in 0..right.len() {
-        let row = m[i].clone();
-        for k in 0..right.len() {
-            if k != i {
-                let part = m[k][i] / row[i];
-                m[k].iter_mut().zip(&row).for_each(|(a, b)| *a -= part * b);
-                right[k] -= part * right[i];
-            }
-        }
-    }
-    right.iter().enumerate().map(|(i, r)| r / m[i][i]).collect()
 }
 
 /// Warming and cooling from the temperatures: linear in both. Sums over a stretch, so that noise in single

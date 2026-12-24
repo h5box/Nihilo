@@ -2,7 +2,7 @@
 
 use super::route::scene::{CLEAR_OF_KEEPOUT, Scene, Terminal};
 use nihilo_geom::{Point, Rect, Shape, contains, copper, distance, grow, intersect, place, subtract, union};
-use nihilo_ir::{Copper, Design, Face, Layout, NetId, Polygon, Track};
+use nihilo_ir::{Copper, Design, DesignRules, Face, Layout, NetId, Polygon, Track};
 
 /// How far the rim of an area may be from the ideal curve, always inwards.
 const ERROR_MM: f64 = 0.005;
@@ -10,7 +10,7 @@ const ERROR_MM: f64 = 0.005;
 /// Narrower than this the gap between a spoke and a track beside it cannot be made.
 const HAIR_MM: f64 = 0.12;
 
-/// The copper of one side, and what every connected piece of it touches.
+/// The copper of one layer, and what every connected piece of it touches.
 pub struct Fill {
     pub net: Option<NetId>,
     pub layer: Copper,
@@ -27,12 +27,14 @@ pub enum Anchor {
     Track(usize),
 }
 
-/// The areas of both sides for the tracks and vias of `l`.
-pub fn fill(d: &Design, scene: &Scene, l: &Layout) -> [Fill; 2] {
-    Face::ALL.map(|face| (face, d.board.copper(face))).map(|(face, layer)| match scene.poured {
-        Some(net) => Filler { d, l, scene, net, face, layer }.fill(),
+/// The areas of every layer for the tracks and vias of `l`, from the component side
+/// downwards.
+pub fn fill(d: &Design, scene: &Scene, l: &Layout) -> Vec<Fill> {
+    let one = |layer| match scene.poured {
+        Some(net) => Filler { d, l, scene, net, face: d.board.face(layer), layer }.fill(),
         None => Fill { net: None, layer, polygons: Vec::new(), pieces: Vec::new() },
-    })
+    };
+    d.board.coppers().map(one).collect()
 }
 
 /// Whether two pieces of copper that overlap are connected as well as by a track
@@ -49,7 +51,8 @@ struct Filler<'a> {
     l: &'a Layout,
     scene: &'a Scene<'a>,
     net: NetId,
-    face: Face,
+    /// None inside of the board, where only what goes through it has copper.
+    face: Option<Face>,
     layer: Copper,
 }
 
@@ -94,10 +97,10 @@ impl<'a> Filler<'a> {
         out
     }
 
-    /// Pads of the net on this side, by their number in the scene.
+    /// Pads of the net on this layer, by their number in the scene.
     fn own(&self) -> impl Iterator<Item = (usize, &'a Terminal)> + '_ {
         let pads = self.scene.pads.iter().enumerate();
-        pads.filter(|(_, p)| p.net == Some(self.net) && p.on[self.face.index()])
+        pads.filter(|(_, p)| p.net == Some(self.net) && p.is_on(self.face))
     }
 
     /// Tracks of the net on this side, by their number in the layout.
@@ -208,7 +211,12 @@ impl<'a> Filler<'a> {
         let vias =
             self.l.vias.iter().filter(|v| v.net != self.net && r.hole_clearance_mm > r.clearance_mm + (v.diameter_mm - v.drill_mm) / 2.0);
         out.extend(vias.map(|v| Shape::disc((v.x_mm, v.y_mm), v.drill_mm).grown(r.hole_clearance_mm)));
-        let closed = self.scene.closed.iter().filter(|k| k.pour && k.on[self.face.index()]);
+        if self.face.is_none() {
+            let pads = self.scene.holes.iter().filter(|h| h.plated && h.net != Some(self.net));
+            out.extend(pads.map(|h| h.shape.grown(r.hole_clearance_mm.max(DesignRules::INNER_TO_PAD_HOLE_MM))));
+        }
+        // Where no copper at all may be under a part, none is inside of the board either.
+        let closed = self.scene.closed.iter().filter(|k| k.pour && self.face.map_or(k.tracks && k.vias, |f| k.on[f.index()]));
         out.extend(closed.map(|k| k.area.grown(CLEAR_OF_KEEPOUT)));
         out
     }
@@ -289,7 +297,8 @@ mod tests {
             let end = track(d.ground, r.track_mm, at(3.0 + apart, 0.0), at(3.0 + apart, 0.0));
             let tracks = vec![track(other, r.power_track_mm, at(-3.0, 0.0), at(3.0, 0.0)), along, end];
             let far = Via { net: d.ground, x_mm: 3.0, y_mm: 3.0, drill_mm: r.via_drill_mm, diameter_mm: r.via_mm };
-            let [_, below] = fill(&d, &scene, &Layout { tracks, vias: vec![far], ..Layout::default() });
+            let fills = fill(&d, &scene, &Layout { tracks, vias: vec![far], ..Layout::default() });
+            let below = &fills[1];
             assert_eq!(below.pieces, [[Anchor::Via(0), Anchor::Track(1), Anchor::Track(2)]], "{turn}");
         }
     }

@@ -8,11 +8,15 @@ use std::fmt::Write as _;
 /// What `rt/nh_bodies.h` has room for: `NH_LINKS`, and degrees of freedom beside two per link.
 const LINKS: usize = 64;
 
-/// The engine, C files for the simulator. It needs `nh_math.h` and `nh_math.c` beside it.
+/// The engine, C files for the simulator. It needs [`MATH`] beside it.
 pub const ENGINE: &[(&str, &str)] = &[
     ("nh_bodies.h", include_str!("../../nihilo-native/rt/nh_bodies.h")),
     ("nh_bodies.c", include_str!("../../nihilo-native/rt/nh_bodies.c")),
 ];
+
+/// What the engine calculates with.
+pub const MATH: &[(&str, &str)] =
+    &[("nh_math.h", include_str!("../../nihilo-native/rt/nh_math.h")), ("nh_math.c", include_str!("../../nihilo-native/rt/nh_math.c"))];
 
 /// A tree of links. A link stands behind the one that carries it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -300,8 +304,8 @@ impl Bodies {
                 Joint::Slide(a) => Pose::NONE.moved(scale(a.along, angle - a.zero)),
                 _ => Pose::NONE,
             };
-            let inside = l.pose.then(moved);
-            out.push(l.parent.map_or(inside, |p| out[p].then(inside)));
+            let inside = l.pose.carry(moved);
+            out.push(l.parent.map_or(inside, |p| out[p].carry(inside)));
         }
         out
     }

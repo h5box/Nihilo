@@ -19,6 +19,8 @@ struct Servo {
     gain: f64,
     duty: f64,
     rate: f64,
+    /// rad/s2 of the target, 0 for no limit
+    change: f64,
     delay: f64,
     /// rad of one step of the encoder
     encoder: f64,
@@ -37,6 +39,7 @@ const STS3215: Servo = Servo {
     gain: 32.0 * 0.166,
     duty: 0.97,
     rate: 5.21,
+    change: 0.0,
     delay: 0.0041,
     encoder: 0.0,
     round: 1e-4,
@@ -64,6 +67,7 @@ impl Servo {
         let every = (self.every / DT).round() as usize;
         let mut out = Run { every: self.every, ..Run::default() };
         let (mut angle, mut speed, mut target, mut duty, mut kelvin) = (0.0f64, 0.0f64, 0.0f64, 0.0, 0.0);
+        let mut fast = 0.0f64;
         // A command holds until the next one comes over the bus, once per millisecond.
         let held = |t: f64| orders(((t + 1e-9) * 1e3).floor() / 1e3);
         let round = (self.round / DT).round() as usize;
@@ -71,8 +75,16 @@ impl Servo {
             let t = i as f64 * DT;
             if i % round == 0 {
                 let way = self.rate * self.round;
-                let heard = held((t - self.delay).max(0.0));
-                target += (heard - target).clamp(-way, way);
+                let left = held((t - self.delay).max(0.0)) - target;
+                target += if self.change > 0.0 {
+                    // The highest speed from which it can still brake: v2 = 2 a s.
+                    let most = (2.0 * self.change * left.abs()).sqrt().min(self.rate).min(left.abs() / self.round);
+                    let step = self.change * self.round;
+                    fast += (most.copysign(left) - fast).clamp(-step, step);
+                    fast * self.round
+                } else {
+                    left.clamp(-way, way)
+                };
                 let seen = if self.encoder > 0.0 { (angle / self.encoder).round() * self.encoder } else { angle };
                 duty = (self.gain * (target - seen)).clamp(-self.duty, self.duty);
             }
@@ -123,6 +135,43 @@ fn finds_the_values_of_a_known_servo() {
     assert!((joint.delay - s.delay).abs() < 2e-4 && joint.most == 0.0);
     let apart = joint.apart(&run, INERTIA);
     assert!(apart.angle < 0.2 * DEGREE, "{apart:?}");
+}
+
+/// Many servos also limit how fast the speed of their target changes; without that a fit is far off.
+#[test]
+fn finds_the_acceleration_of_a_target() {
+    let s = Servo { every: 5e-4, change: 39.0, delay: 0.0011, ..STS3215 };
+    let run = [s.play(6.0, orders, None)];
+    let joint = Reduced::fit(&run, true).0.unwrap();
+    println!("{joint:.4?}\n{:.5?}", joint.apart(&run, INERTIA));
+    near(joint.change, s.change, 0.02);
+    near(joint.rate, s.rate, 0.01);
+    near(joint.kp, s.gain * s.volts * s.kt / s.ohms, 0.02);
+    let other = [s.play(4.0, |t| 0.8 * (1.7 * t).sin() + 0.25 * (6.1 * t).sin(), None)];
+    assert!(joint.apart(&other, INERTIA).angle < 0.3 * DEGREE);
+    let without = Reduced { change: 0.0, ..joint };
+    assert!(without.apart(&run, INERTIA).angle > 10.0 * DEGREE);
+}
+
+/// A way s at the speed v with the acceleration a takes s / v + v / a, a short one 2 sqrt(s / a), and neither goes
+/// too far.
+#[test]
+fn a_target_speeds_up_and_brakes() {
+    // Stiffness 1 against a joint that stands at 0: the torque is the target.
+    let joint = Reduced { kp: 1.0, rate: 5.0, change: 40.0, ..Reduced::default() };
+    for (way, takes) in [(1.5f64, 1.5 / 5.0 + 5.0 / 40.0), (-1.5, 1.5 / 5.0 + 5.0 / 40.0), (0.3, 2.0 * (0.3f64 / 40.0).sqrt())] {
+        let mut state = State::default();
+        joint.step(&mut state, 0.0, 0.0, 0.0, 1.0, 1e-3);
+        let mut there = None;
+        for i in 0..1000 {
+            let target = joint.step(&mut state, way, 0.0, 0.0, 1.0, 1e-3) / way;
+            assert!(target < 1.0 + 1e-9, "{target}");
+            if there.is_none() && target > 1.0 - 1e-6 {
+                there = Some(f64::from(i) * 1e-3);
+            }
+        }
+        assert!((there.unwrap() - takes).abs() < 3e-3, "{there:?} instead of {takes}");
+    }
 }
 
 /// An encoder with steps and a slow loop: what the reduced joint does not know shows as a distance,
@@ -183,6 +232,7 @@ fn c_and_rust_agree_to_the_bit() {
         open: false,
         delay: 0.0041,
         rate: 5.2,
+        change: 0.0,
         lag: 0.002,
         most: 6.0,
         stall: 6.4,
@@ -190,7 +240,12 @@ fn c_and_rust_agree_to_the_bit() {
         warming: 0.1,
         cooling: 0.04,
     };
-    for joint in [whole, Reduced { open: true, ..whole }, Reduced { rate: 0.0, most: 0.0, lag: 0.0, delay: 0.0, ..whole }] {
+    for joint in [
+        whole,
+        Reduced { change: 30.0, ..whole },
+        Reduced { open: true, ..whole },
+        Reduced { rate: 0.0, most: 0.0, lag: 0.0, delay: 0.0, ..whole },
+    ] {
         let mut r = Random(16);
         let mut script = String::new();
         let mut ours = Vec::new();
@@ -231,7 +286,10 @@ fn describes_itself_to_a_robot() {
     let servo = m.servo.unwrap();
     assert!((servo.kp, servo.kd, m.torque, m.rotor) == (35.0, 1.2, Some(0.5), 1e-4) && (m.delay - 0.005).abs() < 1e-15);
     let text = &said.0[0];
-    assert!(text.code == "B004" && text.message.contains("rate of its target, the torque that falls with the speed"), "{text:?}");
+    assert!(
+        text.code == "B004" && text.message.contains("rate or acceleration of its target, the torque that falls with the speed"),
+        "{text:?}"
+    );
     let plain = Reduced { rate: 0.0, stall: 0.0, free: 0.0, ..joint };
     assert!(plain.describe("elbow", &mut m).0.is_empty());
 }

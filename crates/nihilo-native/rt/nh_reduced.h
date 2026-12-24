@@ -18,6 +18,7 @@ typedef struct nh_reduced {
     int open;
     double delay;       /* s from a command to its effect; not more than NH_LATE - 2 steps */
     double rate;        /* rad/s: the target follows the command at most so fast */
+    double change;      /* rad/s2: how fast that rate itself may change, up and down again before the end */
     double lag;         /* s, time constant of the torque behind what is asked for */
     double most;        /* N m that the board allows */
     double stall, free; /* what the supply allows: N m at rest, falling to 0 at `free` rad/s */
@@ -29,7 +30,7 @@ typedef struct nh_reduced_state {
     double late[NH_LATE]; /* commands, the newest at `next` - 1 */
     int next;
     int begun;
-    double target, torque;
+    double target, target_speed, torque;
     double warm; /* K above the surroundings */
 } nh_reduced_state;
 

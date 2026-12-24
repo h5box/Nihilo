@@ -3,6 +3,8 @@
 //! See docs/ARCHITECTURE.md.
 
 pub mod film;
+pub mod identify;
+pub mod machine;
 pub mod mjcf;
 pub mod model;
 pub mod reach;
@@ -14,7 +16,7 @@ pub mod urdf;
 mod write;
 pub mod xml;
 
-pub use film::Film;
+pub use film::{Film, Quantity};
 pub use model::*;
 pub use reach::{Found, Goal, Hold, Reach, Way};
 pub use reduced::Reduced;

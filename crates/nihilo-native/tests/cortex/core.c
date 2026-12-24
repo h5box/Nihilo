@@ -30,6 +30,8 @@
 #define DWT_CYCCNT 0xe0001004u
 
 #define IRQ(n) (16 + (n))
+#define FLAG(name) it.core.cpu.flags[NH_FLAG_##name]
+#define FPSCR it.core.cpu.flags[NH_FPSCR]
 static const nh_cortex_kind both[] = {NH_CORTEX_M0PLUS, NH_CORTEX_M4F};
 
 static void resets_as_told(void) {
@@ -59,7 +61,7 @@ static void takes_an_interrupt(void) {
         X[14] = 0x08000123;
         X[13] = STACK - 12; /* not a multiple of 8 */
         PC = CODE + 0x20;
-        it.core.apsr = 0xa0000000;
+        FLAG(N) = FLAG(C) = it.core.cpu.flags[NH_MONITOR] = 1;
         work(100);
         line(3, true);
         EQUAL(PC, CODE + 0x20); /* not enabled */
@@ -81,14 +83,17 @@ static void takes_an_interrupt(void) {
         EQUAL(get(ICSR), IRQ(3) | 1 << 11);
         work(20);
         line(3, false);
-        X[0] = X[12] = it.core.apsr = 0;
+        EQUAL(it.core.cpu.flags[NH_MONITOR], 0);
+        X[0] = X[12] = FLAG(N) = FLAG(C) = 0;
+        FLAG(V) = it.core.cpu.flags[NH_MONITOR] = 1;
         bx_lr();
         EQUAL(PC, CODE + 0x20);
         EQUAL(X[13], STACK - 12);
         EQUAL(X[0], 0x100);
         EQUAL(X[12], 0x10c);
         EQUAL(X[14], 0x08000123);
-        EQUAL(it.core.apsr, 0xa0000000);
+        EQUAL(FLAG(N) << 3 | FLAG(Z) << 2 | FLAG(C) << 1 | FLAG(V), 10);
+        EQUAL(it.core.cpu.flags[NH_MONITOR], 0);
         EQUAL(it.core.ipsr, 0);
         /* A line that is still high comes again. */
         work(20);
@@ -99,6 +104,26 @@ static void takes_an_interrupt(void) {
         EQUAL(X[13], at);
         EQUAL(faults(), 0);
     }
+}
+
+/* B1.5.6: EPSR.IT travels in bits 26, 25 and 15 to 10 of the frame. */
+static void leaves_an_it_block(void) {
+    start(NH_CORTEX_M4F);
+    set(ISER, 8);
+    PC = CODE + 0x20;
+    it.core.cpu.within = 0xa7;
+    line(3, true);
+    EQUAL(it.core.ipsr, IRQ(3));
+    EQUAL(it.core.cpu.within, 0);
+    EQUAL(ram(X[13] + 28) & 0x0600fc00, 0x0600a400);
+    work(20);
+    line(3, false);
+    bx_lr();
+    EQUAL(PC, CODE + 0x20);
+    EQUAL(it.core.cpu.within, 0xa7);
+    start(NH_CORTEX_M4F);
+    EQUAL(it.core.cpu.within, 0);
+    EQUAL(faults(), 0);
 }
 
 static void nests_by_priority(void) {
@@ -201,6 +226,12 @@ static void masks(void) {
     csr(NH_CORTEX_FAULTMASK, NH_CSR_CLEAR, 1);
     EQUAL(it.core.ipsr, IRQ(1));
     EQUAL(faults(), 0);
+
+    /* A HardFault cannot set it: nothing comes before that but an NMI. */
+    event(NH_CPU_ILLEGAL, 0);
+    EQUAL(it.core.ipsr, NH_CORTEX_HARDFAULT);
+    csr(NH_CORTEX_FAULTMASK, NH_CSR_SET, 1);
+    EQUAL(it.core.faultmask, 0);
 }
 
 /* The way every RTOS begins its first task, and goes from one to the next. */
@@ -208,24 +239,24 @@ static void has_two_stacks(void) {
     for (int i = 0; i < 2; i++) {
         start(both[i]);
         X[0] = RAM + 0x1000;
-        event(NH_CORTEX_MSR, 9 | 0 << 8 | 2 << 16);
+        core(NH_CORTEX_MSR, 9, 0);
         X[0] = 2;
-        event(NH_CORTEX_MSR, 20 | 0 << 8 | 2 << 16);
+        core(NH_CORTEX_MSR, 20, 0);
         EQUAL(X[13], RAM + 0x1000);
-        event(NH_CORTEX_MRS, 8 | 1 << 8);
+        core(NH_CORTEX_MRS, 8, 1);
         EQUAL(X[1], STACK);
-        PC = CODE + 2;
-        event(NH_CORTEX_SVC, 7);
+        PC = CODE;
+        event(NH_CPU_ECALL, 7);
         EQUAL(it.core.ipsr, NH_CORTEX_SVCALL);
         EQUAL(PC, HANDLER(NH_CORTEX_SVCALL));
         EQUAL(X[14], 0xfffffffd);
         EQUAL(X[13], STACK);
-        event(NH_CORTEX_MRS, 9 | 1 << 8);
+        core(NH_CORTEX_MRS, 9, 1);
         EQUAL(X[1], RAM + 0xfe0);
         EQUAL(ram(X[1] + 24), CODE + 2);
-        event(NH_CORTEX_MRS, 20 | 1 << 8);
+        core(NH_CORTEX_MRS, 20, 1);
         EQUAL(X[1], 0);
-        event(NH_CORTEX_MRS, 5 | 1 << 8);
+        core(NH_CORTEX_MRS, 5, 1);
         EQUAL(X[1], NH_CORTEX_SVCALL);
         set(ICSR, 1 << 28); /* PendSV at the same priority waits */
         EQUAL(it.core.ipsr, NH_CORTEX_SVCALL);
@@ -233,7 +264,7 @@ static void has_two_stacks(void) {
         EQUAL(it.core.ipsr, NH_CORTEX_PENDSV);
         bx_lr();
         EQUAL(X[13], RAM + 0x1000);
-        event(NH_CORTEX_MRS, 20 | 1 << 8);
+        core(NH_CORTEX_MRS, 20, 1);
         EQUAL(X[1], 2);
         EQUAL(faults(), 0);
     }
@@ -243,7 +274,7 @@ static void has_two_stacks(void) {
 static void saves_floats(void) {
     start(NH_CORTEX_M4F);
     PC = CODE;
-    event(NH_CORTEX_FLOAT, 0);
+    event(NH_CPU_FLOAT, 0);
     CHECK(said("while the unit is off"));
     EQUAL(it.core.ipsr, NH_CORTEX_HARDFAULT);
     EQUAL(get(CFSR), 1 << 19);
@@ -251,13 +282,13 @@ static void saves_floats(void) {
 
     start(NH_CORTEX_M4F);
     set(CPACR, 0xf << 20);
-    EQUAL(it.core.fp_ready, 0);
-    event(NH_CORTEX_FLOAT, 0);
-    EQUAL(it.core.fp_ready, 1);
+    EQUAL(it.core.cpu.no_float, 1);
+    event(NH_CPU_FLOAT, 0);
+    EQUAL(it.core.cpu.no_float, 0);
     EQUAL(it.core.control, 4);
     for (uint32_t i = 0; i < 32; i++)
-        it.core.s[i] = 0x3f800000 + i;
-    it.core.fpscr = 0x80000000;
+        it.core.cpu.s[i] = 0x3f800000 + i;
+    FPSCR = 0x80000000;
     set(ISER, 2);
     uint32_t at = STACK - 0x68;
     /* Its handler does not calculate: nothing is written. */
@@ -269,26 +300,26 @@ static void saves_floats(void) {
     EQUAL(ram(at + 0x20), 0);
     EQUAL(get(FPCAR), at + 0x20);
     EQUAL(get(FPCCR), 0xc0000001);
-    EQUAL(it.core.fp_ready, 0);
+    EQUAL(it.core.cpu.no_float, 1);
     line(1, false);
     bx_lr();
     EQUAL(X[13], STACK);
-    EQUAL(it.core.fp_ready, 1);
+    EQUAL(it.core.cpu.no_float, 0);
     EQUAL(get(FPCCR), 0xc0000000);
     /* It does. */
     work(100);
     line(1, true);
-    event(NH_CORTEX_FLOAT, 0);
+    event(NH_CPU_FLOAT, 0);
     EQUAL(ram(at + 0x20), 0x3f800000);
     EQUAL(ram(at + 0x5c), 0x3f80000f);
     EQUAL(ram(at + 0x60), 0x80000000);
-    EQUAL(it.core.fpscr, 0);
-    it.core.s[0] = it.core.s[15] = 1;
+    EQUAL(FPSCR, 0);
+    it.core.cpu.s[0] = it.core.cpu.s[15] = 1;
     line(1, false);
     bx_lr();
-    EQUAL(it.core.s[0], 0x3f800000);
-    EQUAL(it.core.s[15], 0x3f80000f);
-    EQUAL(it.core.fpscr, 0x80000000);
+    EQUAL(it.core.cpu.s[0], 0x3f800000);
+    EQUAL(it.core.cpu.s[15], 0x3f80000f);
+    EQUAL(FPSCR, 0x80000000);
     /* At once: 29 cycles */
     set(FPCCR, 1u << 31);
     work(100);
@@ -396,10 +427,10 @@ static void sleeps_and_wakes(void) {
         csr(NH_CORTEX_PRIMASK, NH_CSR_CLEAR, 1);
         EQUAL(it.core.ipsr, 0);
         /* the event register */
-        event(NH_CORTEX_SEV, 0);
-        event(NH_CORTEX_WFE, 0);
+        core(NH_CORTEX_SEV, 0, 0);
+        event(NH_CPU_WFE, 0);
         EQUAL(it.core.cpu.asleep, 0);
-        event(NH_CORTEX_WFE, 0);
+        event(NH_CPU_WFE, 0);
         EQUAL(it.core.cpu.asleep, 1);
         line(2, false);
         set(ICPR, 4);
@@ -439,14 +470,19 @@ static void tells_faults(void) {
 
     start(NH_CORTEX_M4F);
     set(SHCSR, 7 << 16);
-    event(NH_CORTEX_DIVIDE, 0);
+    set(CCR, 0x210);
+    CHECK(said("divisions by zero"));
+    EQUAL(get(CCR), 0x200);
+    bx(HANDLER(3));
+    CHECK(said("without bit 0"));
     EQUAL(it.core.ipsr, NH_CORTEX_USAGEFAULT);
-    EQUAL(get(CFSR), 1 << 25);
+    EQUAL(ram(X[13] + 24), HANDLER(3));
+    EQUAL(get(CFSR), 1 << 17);
     EQUAL(get(HFSR), 0);
     EQUAL(get(SHCSR), 0x70008);
 
     start(NH_CORTEX_M0PLUS);
-    event(NH_CORTEX_UNALIGNED, 0x20000001);
+    event(NH_CPU_LOAD_MISALIGNED, 0x20000001);
     CHECK(said("0x20000001, which is not aligned"));
     EQUAL(it.core.ipsr, NH_CORTEX_HARDFAULT);
 
@@ -478,11 +514,11 @@ static void tells_faults(void) {
 static void keeps_users_out(void) {
     start(NH_CORTEX_M4F);
     X[0] = 1;
-    event(NH_CORTEX_MSR, 20 | 2 << 16);
+    core(NH_CORTEX_MSR, 20, 0);
     csr(NH_CORTEX_PRIMASK, NH_CSR_SET, 1);
     EQUAL(it.core.primask, 0);
     X[0] = 0;
-    event(NH_CORTEX_MSR, 20 | 2 << 16);
+    core(NH_CORTEX_MSR, 20, 0);
     EQUAL(it.core.control, 1);
     set(ISER, 1);
     CHECK(said("unprivileged"));
@@ -493,6 +529,7 @@ static void keeps_users_out(void) {
 int main(void) {
     resets_as_told();
     takes_an_interrupt();
+    leaves_an_it_block();
     nests_by_priority();
     arrives_late();
     masks();

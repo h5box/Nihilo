@@ -192,7 +192,7 @@ fn i2c_role(d: &Design, r: PinRef) -> Option<&str> {
 fn crossed(f: &Facts, net: NetId, out: &mut Diags) {
     let end = |role: &str| f.d.pins_on(net).map(|(r, _)| r).find(|r| i2c_role(f.d, *r) == Some(role));
     let (Some(data), Some(clock)) = (end("sda"), end("scl")) else { return };
-    let part = if f.d.mcu() == Some(clock.part) { data.part } else { clock.part };
+    let part = if f.d.is_mcu(clock.part) { data.part } else { clock.part };
     let (data, clock) = (f.d.pin_path(data), f.d.pin_path(clock));
     out.push(
         f.about(Diag::error("C014", format!("{data} is the data line of I2C and {clock} the clock, but one wire connects them")), part)
@@ -205,10 +205,10 @@ fn crossed(f: &Facts, net: NetId, out: &mut Diags) {
 /// Inference sizes the pull-ups of a bus. Where pins are wired one by one, it does
 /// not see any.
 fn unpulled(f: &Facts, net: NetId, out: &mut Diags) {
-    let Some(mcu) = f.d.mcu() else { return };
-    let by_name = f.d.pins_on(net).any(|(r, _)| r.part == mcu && f.role(r) == Role::Free);
+    let by_name = f.d.pins_on(net).find(|(r, _)| f.d.is_mcu(r.part) && f.role(*r) == Role::Free);
+    let Some(mcu) = by_name.map(|(r, _)| r.part) else { return };
     let mut others = f.d.pins_on(net).map(|(r, _)| r).filter(|r| r.part != mcu && !f.d.def(r.part).is_virtual());
-    let Some(target) = others.find(|r| by_name && i2c_role(f.d, *r).is_some()) else { return };
+    let Some(target) = others.find(|r| i2c_role(f.d, *r).is_some()) else { return };
     if pull_ups(f, net).0 > 0.0 {
         return;
     }

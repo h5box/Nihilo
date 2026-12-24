@@ -17,9 +17,17 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- One microcontroller per device, a CH32V003 or an ESP32-C3. No FPGA, no logic of one's own, no
-  radio, no mains voltage.
-- Two copper layers on a flat board. No tracks within the enclosure.
+- Two types of microcontroller, the CH32V003 and the ESP32-C3. A device may have several, each with
+  firmware of its own: `check` takes it and the compiler builds an image for each, but the simulator still runs
+  one per device, so nothing that needs a run (`sim`, `evolve`, `redteam`, `fab`) takes such a
+  device. The steps of its production test are there and have not been played. No FPGA, no
+  logic of one's own, no radio, no mains voltage.
+- A flat board. No tracks within the enclosure.
+- Four and six layers: tracks run outside only, and every layer inside is ground. No supply
+  areas, no buried vias. Nobody has ordered such a board
+  with our files; KiCad and gerbonara read them. The factory publishes its builds for 35 um
+  outside only; with 70 um the layers are taken to be as far apart. The prices are estimates,
+  see "Cost" in docs/FAB.md.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
 - No field solver: heat, edges and emissions are estimates with their basis, see below.
@@ -47,6 +55,17 @@ and nothing is expected of one. Every part of the harness that a person can type
 shows text is a pseudo terminal, `build/live/NAME`; it runs at the rate that the source gives it,
 and a program that sets another is told of, but not obeyed. A pseudo terminal has no lines like
 DTR and RTS. One device at a time.
+
+## Machines
+
+Machines are read and checked, not more. `nihilo check` takes them, and their scenarios are read
+with every name and unit looked up, but nothing plays them: neither bodies nor several devices with
+firmware of their own are in the simulator yet. All other commands work on one of its devices.
+
+What `check` does not see: how long a stop takes, and what motors feed back meanwhile; how full a
+bus is, its rate and the length of its line; how warm a wire gets; tracks and contacts on the way of
+a supply; whether bodies hit each other. The mass of a unit is that of a point. Closed chains and a
+base that moves cannot be said.
 
 ## What the source cannot say
 
@@ -113,6 +132,25 @@ rest and in motion.
 cycle, one more for an access to memory, two more for a jump, and the wait states of the
 flash. A delay made of counted instructions will differ on the real chip, so let a timer
 decide wherever time matters. Firmware that rewrites its own flash is not supported.
+A cache for instructions is computed line by line if the package of the chip names one. A line that is
+missing costs the time for all of it, although a core goes on with the first word it gets, and
+prefetching counts for nothing: both make the simulated chip slower than the real one. Constants
+that are read from flash cost no wait states, which makes it faster.
+
+**Cores by Arm.** The decoder, what each instruction does, and the model of the core exist and are
+tested by themselves, and so is firmware for made-up chips with them; no package of a chip uses them yet. Left out:
+code that a program makes at run time in RAM and that stands nowhere in its image, which is told; exceptions that floating point
+collects in `FPSCR` (`IXC` and its like stay 0) and all rounding but to the nearest, with subnormals,
+which firmware is told of when it asks for another mode; the memory protection unit; trace and
+debugging; the traps for divisions by zero and for accesses that are not aligned (`CCR`). An exclusive store fails only if an exception came between, and not because the address is
+another one than that of the load.
+
+Cycles of these cores follow the tables of Arm's manuals and, for the M4, what they say of loads and stores
+that overlap; no chip was measured. A division counts the 12 cycles it takes at the most, a jump always 2 for
+filling the pipeline, and an access that is not aligned nothing extra. CoreMark, compiled with GCC 13
+at -O3 and without wait states, comes to 2.1 per MHz on the M0+ and 2.6 on the M4. Arm published 1.8 to 2.5 for
+the first and 3.4 for the second, with its own compiler; how much of the gap is the compiler's is not
+known, so take the M4 as up to a quarter slower here than on the table.
 
 **CH32V003.** The model refuses, with a message, what it does not have: external crystal, MCO,
 SPI, the operational amplifier, one timer triggering the other, timer DMA bursts, writing
@@ -187,7 +225,14 @@ but no command, no source and no scenario uses them yet.
 - Reduced joints have been fitted to servos computed in tests, not yet to a board with its firmware. They know no
   dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond
   that shows as the distance that is reported with it.
-- A film of the poses over time can be made, but no page shows it yet.
+- The bodies of a machine take a gear that gives way as damped by a twentieth of the critical value, which is an estimate. What is lost
+  in a gear is taken as dry friction, so one with less than half its power left locks itself. Links of a machine pass
+  through each other.
+- `nihilo fit` finds the joints of a robot from a record of commands and angles. It has only been tried on records of simulated
+  machines. It believes the masses of the description, does not see limits of the torque, and its
+  uncertainty is that of the scatter: what the model leaves out comes on top.
+- A film of the poses, torques, currents and temperatures over time plays in a page of its own. Who makes the film has to
+  hand over all of it: no simulation writes one yet, and `nihilo view` does not show it yet.
 - Links pass through each other, the table and the floor, except where pads and blocks were given: balls and corners
   against boxes and the ground, at most 32 contacts at a time. Edges do not meet edges, two round things do not meet, and a
   corner beside a block does not see it. No robot description brings pads along, and none is written out with them.
@@ -249,6 +294,10 @@ that out: see on the first boards by how much.
 - The assembler places its own drawing of a part. Whether that lies right at our angle is
   known for the parts that somebody has seen in its preview, and calculated for the others.
   `order.md` lists them, those that nobody has seen first. Look at them before you pay.
+- The placer keeps loops of power stages small if their switches are transistors or diodes with a
+  model. The switches inside a converter chip it does not see: say with `place .. near` where its
+  capacitor belongs. What has to stay away from noise and heat it guesses from the kinds of pins,
+  and it does not know how many watts a part turns into heat.
 - Prices come from published lists and from quotes for bare boards. No quote for an assembled
   board of ours exists.
 - Nothing tells the worker what must be kept from a part while others are soldered by hand,
@@ -267,8 +316,16 @@ that out: see on the first boards by how much.
   if its worst second lasted. Write a scenario in which it sounds from start to end; then it
   is an error. Lost volts (`P002`) count in every second. Seconds are counted from the start
   of the scenario, so a load that is on for less than two may be seen in part only.
+- Distances by voltage are judged (`P011`), not made: the router keeps the one `clearance` of the board
+  and does not know which nets carry 48 V.
+- A `heatsink` counts for the heat only. It is in no drawing, list of parts or enclosure, nothing
+  keeps parts away from it (`P010` finds them), and whether its pad insulates is up to you. Heat that
+  goes through the upper side of a package into a heat sink on top of it is not known.
 - Shunts are judged (`P008`) by the average of their current. One in the phase of a motor has none
   and is passed over.
+- The overshoot of a power stage (`P009`) takes the largest current of the runs over 1 us, and knows
+  how fast a transistor turns off only from a resistor at its gate or a driver whose pin states its
+  resistance. Drivers with a set current state none.
 - What a switching power stage loses at its edges is known as a formula for whoever calls
   `nihilo_physics::losses`; no command prints it. It knows neither the inductance of the
   board nor how a real driver sags. Recovery of the body diode counts only if somebody states
@@ -277,10 +334,16 @@ that out: see on the first boards by how much.
 
 ## Parts that carry load
 
-- A `gear` is a cycloidal one. Its parts are shown to fit and to turn; how much it carries, its
-  backlash under load and its friction are not computed yet. There are no planetary gears and no belts.
-- The volume, mass and inertia of a `solid` are exact. That somebody can make it, and that it
-  holds, is not examined yet.
+- A `gear` is a cycloidal one; there are no planetary gears and no belts. Its strength is that of the
+  discs under rollers and pins, at room temperature and for one load, not for thousands of hours. Not
+  computed: friction and efficiency, wear, the pins themselves, their seats, the bearings, and what
+  the errors of a printer add to the backlash, which is that of the `play` alone.
+- The drive `gear/cycloid-m6c12` is a drawing that fits together. Nobody has built it. How deep the threads in the
+  rotor of its motor are, and the holes for threaded inserts, are assumed.
+- The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against
+  the walls, sizes and corners that two makers publish. Not looked at: how thin and long the tool has to be, how the
+  block is clamped, threads, tolerances of fits, warping. Nobody quotes a price for it, and what it costs is not in
+  the cost of the device. Whether it holds its load is not examined yet.
 - What is bought and sits in a solid is not in its mass. Fits are yours: a hole is as wide as you write it.
 - One radius or bevel for all edges of a feature. No threads, no bends of sheet metal.
 - Mass and inertia count the solid as full. Printed parts are mostly hollow inside.
@@ -318,6 +381,10 @@ end of the document about the joint in the repository of Nihilo.
 that line first, and between points a joint comes to rest. It knows limits of speed, acceleration and jerk, no
 limits of place and no torque. A goal that comes while a joint moves is reached by a way that in one case of fifty is
 noticeably slower than the fastest, by 28 % at most in the tests. Nobody has timed it on a chip.
+
+`firmware/joint-group` has commanded six joints in tests on the host only, each with the calculated motor above, whose load
+is an inertia: no weight, no link that shakes another, a bus that loses frames or not but never delays them. After
+a fault each joint brakes for itself, so an arm leaves its way a little.
 
 ## The page for people
 

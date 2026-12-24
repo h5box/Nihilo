@@ -94,10 +94,12 @@ typedef struct nh_link_state {
     double at[3], turn[4];           /* of a free link in the world */
     double velocity[3], spin[3];     /* of its origin, along the world; about its own axes */
 
+    double rotor;                   /* kg m2 at the shaft */
     double motor;                   /* N m at the shaft */
     double block;                   /* N m of friction added from outside */
     double force[3], point[3];      /* push along the world at a point of the link */
     double moment[3];               /* along the world */
+    double twist;                   /* N m from outside about the axis of the joint, which turns with the link */
     double load, load_at[3];        /* kg at a point of the link */
     double stopped, rubbed, passed; /* N m in the last step: of the stop, of friction, of the gear on the joint */
     double given;                   /* what the rotor had left for the gear */
@@ -126,8 +128,16 @@ void nh_bodies_place(const nh_machine *m, nh_bodies *b, int link, double angle, 
 /* ---------------------------- what acts from now on, until it is said otherwise */
 
 void nh_bodies_motor(nh_bodies *b, int link, double newton_metres); /* at the shaft */
-void nh_bodies_block(nh_bodies *b, int link, double newton_metres); /* something jams the joint; 0 frees it */
+/* What turns with the shaft, if that is known only now: in place of `rotor` in the table. Behind an elastic
+ * gear more than 0. */
+void nh_bodies_rotor(nh_bodies *b, int link, double kgm2);
+/* Something jams the joint until so much acts on it, NH_FAST: whatever does; 0 frees it. */
+#define NH_FAST 1e9
+void nh_bodies_block(nh_bodies *b, int link, double newton_metres);
 void nh_bodies_push(nh_bodies *b, int link, const double force[3], const double point[3], const double moment[3]);
+/* A hand that turns the link about the axis of its joint, or pulls it along a slide; what carries the link
+ * feels it, too. */
+void nh_bodies_twist(nh_bodies *b, int link, double newton_metres);
 void nh_bodies_load(nh_bodies *b, int link, double mass, const double at[3]);
 
 /* --------------------------------------------------------------- questions */
@@ -142,6 +152,16 @@ void nh_bodies_shaft(const nh_machine *m, const nh_bodies *b, int link, double *
  * shaft at the same speed after the step. Room for as many numbers as there are links; inertia
  * 0 where there is no motor. */
 void nh_bodies_feel(const nh_machine *m, const nh_bodies *b, double seconds, double *inertia, double *acceleration);
+
+/* The same as a shaft on its own, lent to a circuit for a step: it starts with this angle and speed, has this
+ * inertia with its rotor in it, and besides the motor this torque acts on it all the time. When the step is
+ * over, the circuit says how fast its shaft turns, and before nh_bodies_step the motor gets the mean of what
+ * the circuit did to it. Room for as many as there are links; inertia 0 where there is no motor. */
+typedef struct {
+    double angle, speed, inertia, torque;
+} nh_lent;
+void nh_bodies_lend(const nh_machine *m, const nh_bodies *b, double seconds, nh_lent *out);
+void nh_bodies_take(nh_bodies *b, double seconds, int link, const nh_lent *lent, double speed);
 
 /* Force on a pad in the last step, along the world, N: from one block, or from all with block -1. */
 void nh_bodies_touch(const nh_machine *m, const nh_bodies *b, int pad, int block, double force[3]);

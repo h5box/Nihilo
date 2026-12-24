@@ -1,6 +1,8 @@
 /* nh_reduced.c - see nh_reduced.h. crates/nihilo-motion/src/reduced.rs does the same to the bit. */
 #include "nh_reduced.h"
 
+#include <math.h>
+
 #define COPPER 0.00393 /* 1/K: resistance of a winding */
 
 static double within(double x, double low, double high) {
@@ -9,20 +11,31 @@ static double within(double x, double low, double high) {
 
 /* Moves the target towards `to` for some seconds and returns its mean way from `from`, times the
  * seconds. */
-static double follow(double *target, double to, double from, double rate, double seconds) {
-    double way = to - *target, begun = *target - from;
-    if (rate > 0) {
-        double needs = (way < 0 ? -way : way) / rate;
-        if (needs >= seconds) {
-            double gone = way < 0 ? -rate * seconds : rate * seconds;
-            *target += gone;
-            return (begun + gone / 2) * seconds;
-        }
-        *target = to;
-        return (begun + way) * seconds - way * needs / 2;
+static double follow(const nh_reduced *j, nh_reduced_state *s, double to, double from, double seconds) {
+    if (seconds <= 0)
+        return 0;
+    double way = to - s->target, begun = s->target - from, far = way < 0 ? -way : way;
+    if (j->change > 0) {
+        /* Steps of equal length, each slower by `most` than the one before, that end in `to`: n of
+         * them behind this one, d = (n + 1) v - n (n + 1) / 2 most for a way of d in one step. */
+        double most = j->change * seconds, d = far / seconds;
+        double n = floor(sqrt(0.25 + 2 * d / most) - 0.5);
+        double fast = d / (n + 1) + n * most / 2;
+        if (j->rate > 0 && fast > j->rate)
+            fast = j->rate;
+        s->target_speed += within((way < 0 ? -fast : fast) - s->target_speed, -most, most);
+        double gone = s->target_speed * seconds;
+        s->target += gone;
+        return (begun + gone / 2) * seconds;
     }
-    *target = to;
-    return (begun + way) * seconds;
+    double needs = j->rate > 0 ? far / j->rate : 0;
+    if (needs >= seconds) {
+        double gone = way < 0 ? -j->rate * seconds : j->rate * seconds;
+        s->target += gone;
+        return (begun + gone / 2) * seconds;
+    }
+    s->target = to;
+    return (begun + way) * seconds - way * needs / 2;
 }
 
 double nh_reduced_step(const nh_reduced *j, nh_reduced_state *s, double command, double angle, double speed,
@@ -40,8 +53,8 @@ double nh_reduced_step(const nh_reduced *j, nh_reduced_state *s, double command,
     double older = s->late[(s->next - whole - 1 + NH_LATE) % NH_LATE];
     /* The older command still acts for a part of the step. The torque is that of the mean target. */
     double old = (steps - whole) * seconds, from = s->target;
-    double mean = follow(&s->target, older, from, j->rate, old);
-    mean += follow(&s->target, newer, from, j->rate, seconds - old);
+    double mean = follow(j, s, older, from, old);
+    mean += follow(j, s, newer, from, seconds - old);
     s->next = (s->next + 1) % NH_LATE;
 
     double cold = 1 / (1 + COPPER * s->warm);

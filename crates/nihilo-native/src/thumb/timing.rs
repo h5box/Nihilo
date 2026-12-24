@@ -1,0 +1,109 @@
+//! What a Cortex-M4 takes for an instruction depends on the one behind it: Arm DDI 0439C, 3.3.2,
+//! "Load/store timings".
+
+use super::insn::{At, Insn, Offset, Reg};
+use crate::ops::{Class, Costs, Inst};
+
+/// Registers that a load or store makes its address of. None for another instruction.
+fn address(insn: &Insn) -> Option<[Option<Reg>; 2]> {
+    let of = |at: &At| match at.offset {
+        Offset::Reg(m, _) => [Some(at.n), Some(m)],
+        Offset::Imm(_) => [Some(at.n), None],
+    };
+    Some(match insn {
+        Insn::Load { at, .. } | Insn::Store { at, .. } | Insn::LoadDual { at, .. } | Insn::StoreDual { at, .. } => of(at),
+        Insn::LoadMany { n, .. }
+        | Insn::StoreMany { n, .. }
+        | Insn::LoadExclusive { n, .. }
+        | Insn::StoreExclusive { n, .. }
+        | Insn::FloatLoad { n, .. }
+        | Insn::FloatStore { n, .. }
+        | Insn::FloatLoadMany { n, .. }
+        | Insn::FloatStoreMany { n, .. } => [Some(*n), None],
+        Insn::LoadLiteral { .. } | Insn::LoadDualLiteral { .. } | Insn::FloatLoadLiteral { .. } => [None, None],
+        _ => return None,
+    })
+}
+
+/// A store that takes one cycle, whatever is before it: the data follow while the next one runs.
+fn passes(insn: &Insn) -> bool {
+    matches!(insn, Insn::Store { at: At { offset: Offset::Imm(_), before: true, back: false, .. }, .. })
+}
+
+/// Overlaps with a load right before it.
+fn overlaps(insn: &Insn) -> bool {
+    use Insn::*;
+    matches!(insn, Load { .. } | LoadLiteral { .. } | Store { .. } | LoadExclusive { .. } | StoreExclusive { .. }) && !passes(insn)
+}
+
+/// The class of `insn`, which was made into `inst`, in front of `next`. What the pair takes more or
+/// less than its two instructions is counted for the first one, wherever the second is reached from.
+///
+/// Not counted: what the manual calls possible only, a cycle for a load relative to PC, and what
+/// depends on the address, one or two cycles for an access that is not aligned.
+pub fn class(costs: &Costs, insn: &Insn, inst: &Inst, next: Option<&Insn>) -> Class {
+    use Insn::*;
+    let own = costs.of(inst.class);
+    if matches!(insn, Table { .. }) || (matches!(insn, Load { .. } | LoadLiteral { .. }) && inst.jump().is_some()) {
+        // The pipeline takes all three cycles to fill, and a table one more for the sum.
+        let adds = u32::from(matches!(insn, Table { .. }));
+        return Class::Cycles((own + adds + 3 - costs.jump) as u8);
+    }
+    let used = next.and_then(address);
+    let feeds = |r: Reg| used.is_some_and(|used| used.contains(&Some(r)));
+    let less = match insn {
+        Store { .. } if passes(insn) => own - 1,
+        Load { t, .. } | LoadLiteral { t, .. } | LoadExclusive { t, .. } => u32::from(next.is_some_and(overlaps) && !feeds(*t)),
+        StoreExclusive { d, .. } => u32::from(next.is_some_and(overlaps) && !feeds(*d)),
+        _ => 0,
+    };
+    let computes = matches!(inst.class, Class::Simple | Class::Multiply | Class::MultiplyLong | Class::Divide);
+    let results = || inst.ops.iter().flat_map(|op| op.writes());
+    let more = u32::from(computes && inst.falls() && results().any(|r| r < 16 && feeds(r)));
+    if less == 0 && more == 0 { inst.class } else { Class::Cycles((own + more - less) as u8) }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::ops::InstructionSet;
+    use crate::thumb::Core;
+
+    /// Without wait states.
+    fn cycles(core: Core, code: &[u16]) -> u32 {
+        let bytes: Vec<u8> = code.iter().flat_map(|half| half.to_le_bytes()).collect();
+        let (mut at, mut context, mut sum) = (0, 0, 0);
+        while at < bytes.len() {
+            let inst = core.decode(&bytes[at..], at as u32, context).unwrap();
+            sum += core.costs().of(inst.class) + if inst.jump().is_some() { core.costs().jump } else { 0 };
+            (at, context) = (at + inst.length as usize, inst.context);
+        }
+        sum
+    }
+
+    /// The examples of the manual, and one for each of its rules.
+    #[test]
+    fn loads_and_stores_overlap() {
+        for (code, takes, what) in [
+            (&[0x6808, 0x6811][..], 3, "ldr r0,[r1]; ldr r1,[r2]"),
+            (&[0x5888, 0x6158], 3, "ldr r0,[r1,r2]; str r0,[r3,#20]"),
+            (&[0x5888, 0x5099], 3, "ldr r0,[r1,r2]; str r1,[r3,r2]"),
+            (&[0x5948, 0x6811, 0x685a], 4, "ldr r0,[r1,r5]; ldr r1,[r2]; ldr r2,[r3,#4]"),
+            (&[0x6808, 0x6801], 4, "ldr r0,[r1]; ldr r1,[r0]"),
+            (&[0x6001], 1, "str r1,[r0]"),
+            (&[0x5081], 2, "str r1,[r0,r2]"),
+            (&[0x5081, 0x6808], 4, "str r1,[r0,r2]; ldr r0,[r1]"),
+            (&[0x3104, 0x6808], 4, "adds r1,#4; ldr r0,[r1]"),
+            (&[0x3104, 0x6813], 3, "adds r1,#4; ldr r3,[r2]"),
+            (&[0x6813, 0xe9d2, 0x0100, 0x6813], 7, "ldr r3,[r2]; ldrd r0,r1,[r2]; ldr r3,[r2]"),
+            (&[0x6813, 0xca0b], 6, "ldr r3,[r2]; ldmia r2!,{r0,r1,r3}"),
+            (&[0xe851, 0x0f00, 0xe841, 0x0200, 0x6808], 4, "ldrex r0,[r1]; strex r2,r0,[r1]; ldr r0,[r1]"),
+            (&[0xf8d0, 0xf000], 5, "ldr pc,[r0]"),
+            (&[0xe8d0, 0xf001], 6, "tbb [r0,r1]"),
+        ] {
+            assert_eq!(cycles(Core::M4F, code), takes, "{what}");
+        }
+        // Arm DDI 0484C, 3.3, says nothing of the kind about the smaller core.
+        assert_eq!(cycles(Core::M0Plus, &[0x6808, 0x6811]), 4);
+        assert_eq!(cycles(Core::M0Plus, &[0x3104, 0x6001]), 3);
+    }
+}

@@ -2,8 +2,9 @@
 //! way. Fast currents take the way through ground that encloses the least.
 
 use crate::sheet::{Adjacent, Lattice, Sheet};
+use crate::stack::foils;
 use nihilo_geom::{Point, Rect, copper, place, point_segment};
-use nihilo_ir::{Design, Face, Layout, NetId, PinKind, PinRef};
+use nihilo_ir::{Design, Layout, NetId, PinKind, PinRef};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -27,6 +28,8 @@ pub(crate) struct Course {
     /// edge of the board, where its charge gathers. The voltage across it drives
     /// cables too.
     pub lift: f64,
+    /// Millimetres from the track to the nearest other layer that has ground there.
+    pub height: f64,
     /// Where the return leaves the load and where it reaches the driver, millimetres.
     pub ends: (Point, Point),
 }
@@ -34,10 +37,15 @@ pub(crate) struct Course {
 pub(crate) struct Returns<'a> {
     d: &'a Design,
     l: &'a Layout,
-    ground: [Sheet; 2],
-    around: [Adjacent; 2],
-    /// Pieces on both sides that a plated hole joins, both ways, in order.
-    barrels: Vec<(usize, usize)>,
+    /// By layer of copper.
+    ground: Vec<Sheet>,
+    around: Vec<Adjacent>,
+    /// Number of the first piece of each layer, and how deep it lies, millimetres.
+    firsts: Vec<usize>,
+    depths: Vec<f64>,
+    /// Pieces that a plated hole joins, from one layer with ground to the next, both ways, in
+    /// order, and the millimetres between them.
+    barrels: Vec<(usize, usize, f64)>,
 }
 
 /// The least area known on the way to a piece of ground, and whence it came.
@@ -52,36 +60,46 @@ impl<'a> Returns<'a> {
         let size = (d.board.width_mm, d.board.height_mm);
         let cell = CELL_MM.max((size.0 * size.1 / MOST_CELLS).sqrt());
         let lattice = Lattice::over(Rect { min: (0.0, 0.0), max: size }, cell);
-        let ground = Face::ALL.map(|layer| Sheet::cut(&copper::of_net(d, l, d.board.copper(layer), d.ground), &lattice));
-        let around = [ground[0].adjacent(), ground[1].adjacent()];
-        let mut r = Returns { d, l, ground, around, barrels: Vec::new() };
+        let ground: Vec<Sheet> = d.board.coppers().map(|layer| Sheet::cut(&copper::of_net(d, l, layer, d.ground), &lattice)).collect();
+        let around = ground.iter().map(Sheet::adjacent).collect();
+        let mut firsts = vec![0];
+        ground.iter().for_each(|s| firsts.push(firsts[firsts.len() - 1] + s.pieces.len()));
+        let depths = foils(&d.board).iter().map(|f| f.depth_mm).collect();
+        let mut r = Returns { d, l, ground, around, firsts, depths, barrels: Vec::new() };
         for hole in copper::holes(d, l).iter().filter(|h| h.net == Some(d.ground) && h.plated) {
             let b = hole.shape.bounds();
             let at = ((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0);
-            if let [Some(top), Some(bottom)] = Face::ALL.map(|layer| r.piece_at(layer.index(), at)) {
-                r.barrels.extend([(top, bottom), (bottom, top)]);
+            let met: Vec<(usize, usize)> = (0..r.ground.len()).filter_map(|layer| Some((layer, r.piece_at(layer, at)?))).collect();
+            for two in met.windows(2) {
+                let ((above, upper), (below, lower)) = (two[0], two[1]);
+                let long = r.depths[below] - r.depths[above];
+                r.barrels.extend([(upper, lower, long), (lower, upper, long)]);
             }
         }
-        r.barrels.sort();
+        r.barrels.sort_by_key(|b| (b.0, b.1));
         r
     }
 
-    fn first(&self, layer: usize) -> usize {
-        layer * self.ground[0].pieces.len()
+    fn apart(&self, a: usize, b: usize) -> f64 {
+        (self.depths[a] - self.depths[b]).abs()
+    }
+
+    fn layer(&self, node: usize) -> usize {
+        self.firsts.partition_point(|first| *first <= node) - 1
     }
 
     fn piece_at(&self, layer: usize, p: Point) -> Option<usize> {
-        self.ground[layer].piece_at(p).map(|piece| self.first(layer) + piece)
+        self.ground[layer].piece_at(p).map(|piece| self.firsts[layer] + piece)
     }
 
     fn count(&self) -> usize {
-        self.ground[0].pieces.len() + self.ground[1].pieces.len()
+        self.firsts[self.ground.len()]
     }
 
     fn place(&self, node: usize) -> (usize, Point) {
-        let layer = (node >= self.first(1)) as usize;
+        let layer = self.layer(node);
         let sheet = &self.ground[layer];
-        (layer, sheet.lattice.centre(sheet.pieces[node - self.first(layer)].cell))
+        (layer, sheet.lattice.centre(sheet.pieces[node - self.firsts[layer]].cell))
     }
 
     /// The way of a net's signal from the first of `pins` to the one whose loop is
@@ -90,7 +108,7 @@ impl<'a> Returns<'a> {
         let pads: Vec<(PinRef, Point)> = pins.iter().flat_map(|r| self.pads(*r).into_iter().map(|p| (*r, p.1))).collect();
         let lines = self.lines(net, &pads);
         let drawn: f64 = self.l.tracks.iter().filter(|t| t.net == net).map(|t| length(t.from, t.to)).sum();
-        let nowhere = Course { area: 0.0, length: 0.0, henry: 0.0, lift: 0.0, ends: ((0.0, 0.0), (0.0, 0.0)) };
+        let nowhere = Course { area: 0.0, length: 0.0, henry: 0.0, lift: 0.0, height: self.height(&lines), ends: ((0.0, 0.0), (0.0, 0.0)) };
         let Some(&(driver, start)) = pads.first() else { return nowhere };
         let farthest = pads.iter().map(|(_, p)| length(start, *p)).fold(0.0, f64::max);
         let track = drawn.max(farthest) * 1e-3;
@@ -110,27 +128,28 @@ impl<'a> Returns<'a> {
             _ => {
                 let (w, h) = (self.d.board.width_mm, self.d.board.height_mm);
                 let (area, henry) = (w * h * 1e-6, MU0 / std::f64::consts::PI * w.max(h) * 1e-3);
-                Course { area, length: track, henry, lift: area, ends: ((0.0, 0.0), (w, h)) }
+                Course { area, length: track, henry, lift: area, ends: ((0.0, 0.0), (w, h)), ..nowhere }
             }
         }
     }
 
     /// Placed pads of a pin with the layers they are on.
-    fn pads(&self, r: PinRef) -> Vec<([bool; 2], Point)> {
+    fn pads(&self, r: PinRef) -> Vec<(Vec<bool>, Point)> {
         let Some(at) = self.l.placement(r.part) else { return Vec::new() };
         let own = self.d.footprint(r.part).pads.iter().filter(|p| self.d.pad_pin(r.part, p) == Some(r));
         own.map(|pad| {
             let b = place::pad(at, pad).bounds();
             let through = pad.kind.is_plated();
-            let on = Face::ALL.map(|layer| through || at.pad_faces(pad).contains(&layer));
+            let board = &self.d.board;
+            let on = board.coppers().map(|c| through || board.face(c).is_some_and(|face| at.pad_faces(pad).contains(&face))).collect();
             (on, ((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0))
         })
         .collect()
     }
 
     /// Copper of the signal per layer, as lines through its middle.
-    fn lines(&self, net: NetId, pads: &[(PinRef, Point)]) -> [Vec<(Point, Point)>; 2] {
-        let mut out = [Vec::new(), Vec::new()];
+    fn lines(&self, net: NetId, pads: &[(PinRef, Point)]) -> Vec<Vec<(Point, Point)>> {
+        let mut out = vec![Vec::new(); self.ground.len()];
         for t in self.l.tracks.iter().filter(|t| t.net == net) {
             out[t.layer.index()].push((t.from, t.to));
         }
@@ -150,7 +169,7 @@ impl<'a> Returns<'a> {
         let grounds =
             (0..def.pins.len()).filter(|&i| def.pins[i].kind == PinKind::Ground || self.d.parts[r.part].pins[i] == Some(self.d.ground));
         let own = grounds.filter(|&i| self.d.parts[r.part].pins[i] == Some(self.d.ground)).flat_map(|pin| self.pads(PinRef { pin, ..r }));
-        let pieces = own.flat_map(|(on, p)| (0..2).filter(move |l| on[*l]).filter_map(move |l| self.piece_at(l, p)));
+        let pieces = own.flat_map(|(on, p)| on.into_iter().enumerate().filter(|(_, on)| *on).filter_map(move |(l, _)| self.piece_at(l, p)));
         let found: Vec<(usize, f64)> = pieces.map(|n| (n, 0.0)).collect();
         if !found.is_empty() {
             return found;
@@ -164,12 +183,14 @@ impl<'a> Returns<'a> {
     }
 
     /// Millimetres from a piece of ground to the signal.
-    fn gap(&self, node: usize, lines: &[Vec<(Point, Point)>; 2]) -> f64 {
+    fn gap(&self, node: usize, lines: &[Vec<(Point, Point)>]) -> f64 {
         let (layer, p) = self.place(node);
         let mut least = f64::INFINITY;
         for (l, lines) in lines.iter().enumerate() {
-            let below = if l == layer { 0.0 } else { self.d.board.thickness_mm };
+            let below = self.apart(l, layer);
             let beside = lines.iter().map(|(a, b)| point_segment(p, *a, *b)).fold(f64::INFINITY, f64::min);
+            // Right below a track is what it crosses, wherever in the cell it does.
+            let beside = if below > 0.0 && beside <= self.ground[0].lattice.cell / 2.0 { 0.0 } else { beside };
             least = least.min(beside.hypot(below));
         }
         least
@@ -177,7 +198,7 @@ impl<'a> Returns<'a> {
 
     /// Least area between the signal and a way through ground, from any of `start`
     /// to every piece that hangs together with it.
-    fn spread(&self, lines: &[Vec<(Point, Point)>; 2], start: &[(usize, f64)]) -> Vec<Option<Reached>> {
+    fn spread(&self, lines: &[Vec<(Point, Point)>], start: &[(usize, f64)]) -> Vec<Option<Reached>> {
         let mut best: Vec<Option<Reached>> = vec![None; self.count()];
         let mut done = vec![false; self.count()];
         // Areas are not negative, so their bits are in the same order as they are.
@@ -191,10 +212,11 @@ impl<'a> Returns<'a> {
                 continue;
             }
             let (area, gap) = (f64::from_bits(bits), self.gap(node, lines));
-            let layer = (node >= self.first(1)) as usize;
-            let beside = self.around[layer].of(node - self.first(layer)).iter().map(|q| self.first(layer) + *q as usize);
-            let through = self.barrels[self.barrels.partition_point(|b| b.0 < node)..].iter().take_while(|b| b.0 == node).map(|b| b.1);
-            for (to, step) in beside.map(|n| (n, self.ground[0].lattice.cell)).chain(through.map(|n| (n, self.d.board.thickness_mm))) {
+            let layer = self.layer(node);
+            let beside = self.around[layer].of(node - self.firsts[layer]).iter().map(|q| self.firsts[layer] + *q as usize);
+            let through =
+                self.barrels[self.barrels.partition_point(|b| b.0 < node)..].iter().take_while(|b| b.0 == node).map(|b| (b.1, b.2));
+            for (to, step) in beside.map(|n| (n, self.ground[0].lattice.cell)).chain(through) {
                 let sum = area + gap * step;
                 if !done[to] && best[to].is_none_or(|b| sum < b.area) {
                     best[to] = Some(Reached { area: sum, from: node });
@@ -219,7 +241,7 @@ impl<'a> Returns<'a> {
     }
 
     /// See [`Course::lift`].
-    fn lift(&self, lines: &[Vec<(Point, Point)>; 2]) -> f64 {
+    fn lift(&self, lines: &[Vec<(Point, Point)>]) -> f64 {
         let mut sum = 0.0;
         for (layer, lines) in lines.iter().enumerate() {
             for &(a, b) in lines.iter().filter(|(a, b)| a != b) {
@@ -232,6 +254,26 @@ impl<'a> Returns<'a> {
             }
         }
         sum * 1e-6
+    }
+
+    /// See [`Course::height`]: the mean along the tracks, the thickness of the board where no other
+    /// layer has ground right there.
+    fn height(&self, lines: &[Vec<(Point, Point)>]) -> f64 {
+        let whole = self.depths[self.depths.len() - 1];
+        let (mut sum, mut all) = (0.0, 0.0);
+        for (layer, lines) in lines.iter().enumerate() {
+            for &(a, b) in lines.iter().filter(|(a, b)| a != b) {
+                let steps = (length(a, b) / self.ground[0].lattice.cell).ceil();
+                for i in 0..steps as usize {
+                    let at = (i as f64 + 0.5) / steps;
+                    let p = (a.0 + (b.0 - a.0) * at, a.1 + (b.1 - a.1) * at);
+                    let others = (0..self.ground.len()).filter(|o| *o != layer && self.piece_at(*o, p).is_some());
+                    sum += length(a, b) / steps * others.map(|o| self.apart(o, layer)).reduce(f64::min).unwrap_or(whole);
+                }
+                all += length(a, b);
+            }
+        }
+        if all > 0.0 { sum / all } else { whole }
     }
 
     /// Millimetres from a point of a layer to the nearest cell with ground, a cell
@@ -253,8 +295,8 @@ impl<'a> Returns<'a> {
                 if (0..l.columns as isize).contains(&x) && (0..l.rows as isize).contains(&y) {
                     let cell = y as usize * l.columns + x as usize;
                     let beside = if away == 0 { 0.0 } else { length(l.centre(cell), p) };
-                    for below in (0..2).filter(|side| !self.ground[*side].pieces_of(cell).is_empty()) {
-                        least = least.min(beside.hypot(if below == layer { 0.0 } else { self.d.board.thickness_mm }));
+                    for below in (0..self.ground.len()).filter(|other| !self.ground[*other].pieces_of(cell).is_empty()) {
+                        least = least.min(beside.hypot(self.apart(below, layer)));
                     }
                 }
             }
@@ -265,7 +307,7 @@ impl<'a> Returns<'a> {
     /// Adds up along the way back from `node` what M. Leone gives for a track above a
     /// ground of limited width: mu0 / pi x height x length / width, and more towards
     /// the edge.
-    fn follow(&self, reached: &[Option<Reached>], mut node: usize, lines: &[Vec<(Point, Point)>; 2], mut c: Course) -> Course {
+    fn follow(&self, reached: &[Option<Reached>], mut node: usize, lines: &[Vec<(Point, Point)>], mut c: Course) -> Course {
         let load = self.place(node).1;
         while let Some(r) = reached[node].filter(|r| r.from != node) {
             let ((_, p), (_, q)) = (self.place(node), self.place(r.from));
