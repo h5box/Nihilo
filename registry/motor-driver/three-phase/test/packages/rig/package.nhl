@@ -80,6 +80,8 @@ part Asker {
     pin 4 SCK output supply VCC drive 50ohm
     pin 5 MOSI output supply VCC drive 50ohm
     pin 6 MISO input supply VCC vih 0.7 vil 0.3
+    port bus SPI { sck SCK; mosi MOSI; miso MISO }
+    stimulus words 0 0..1 "the runtime carries the word, as it does for the SPI of a controller"
     stimulus address 0 0..63 "of the register"
     stimulus data 0 0..255 "to write; reads if `write` is 0"
     stimulus write 0 0..1 "1 writes"

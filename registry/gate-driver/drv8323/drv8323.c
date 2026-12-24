@@ -741,6 +741,21 @@ static void select_chip(nh_part *p, driver *d, bool high) {
         nh_fault(p, "SCLK is high when nSCS falls: the clock rests low (SPI mode 1)");
 }
 
+static bool give(driver *d) {
+    if (d->bits == 5) {
+        unsigned address = d->in & 15;
+        d->out = address < REGISTERS ? d->reg[address] : 0;
+    }
+    return d->bits >= 5 && d->bits < 16 && d->out >> (15 - d->bits) & 1;
+}
+
+static void take(driver *d, bool bit) {
+    if (d->bits < 16)
+        d->in = (uint16_t)(d->in << 1 | bit);
+    if (d->bits < 255)
+        d->bits++;
+}
+
 /* Data goes out with the rising edge and is taken in with the falling one: 8.5.1.1. */
 static void clock(nh_part *p, driver *d, bool high) {
     if (!d->selected)
@@ -750,18 +765,21 @@ static void clock(nh_part *p, driver *d, bool high) {
             nh_fault(p, "SCLK period of %.0f ns, at least 100 ns are needed",
                      (double)(nh_now(p) - d->clock_at) / NH_NS);
         d->clock_at = nh_now(p);
-        if (d->bits == 5) {
-            unsigned address = d->in & 15;
-            d->out = address < REGISTERS ? d->reg[address] : 0;
-        }
-        bool one = d->bits >= 5 && d->bits < 16 && d->out >> (15 - d->bits) & 1;
-        nh_drive(p, PIN_SDO, !one ? NH_LOW : HUNDRED ? NH_Z : NH_HIGH); /* the DRV8353 only pulls down */
+        nh_drive(p, PIN_SDO, !give(d) ? NH_LOW : HUNDRED ? NH_Z : NH_HIGH); /* the DRV8353 only pulls down */
         return;
     }
-    if (d->bits < 16)
-        d->in = (uint16_t)(d->in << 1 | nh_level(p, PIN_SDI));
-    if (d->bits < 255)
-        d->bits++;
+    take(d, nh_level(p, PIN_SDI));
+}
+
+/* The bits of a transfer that comes as a message, one by one. */
+static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
+    driver *d = state;
+    (void)p, (void)port;
+    if (!d->selected)
+        return 1;
+    if (bits)
+        take(d, in);
+    return give(d);
 }
 #endif
 
@@ -783,6 +801,7 @@ static void power(nh_part *p, void *state, bool on) {
     nh_pull(p, PIN_NSCS, NH_LOW);
     nh_pull(p, PIN_SCLK, NH_LOW);
     nh_pull(p, PIN_SDI, NH_LOW);
+    nh_listen(p, PORT_SPI, &(nh_msg){.bits = 1, .flags = NH_CPHA});
 #endif
     d->low_at = nh_now(p);
     d->retry_at = d->supply_low_at = NH_NEVER;
@@ -828,4 +847,7 @@ const nh_model drv8323 = {
     .power = power,
     .wake = wake,
     .edge = edge,
+#if BY_SPI
+    .spi = spi,
+#endif
 };

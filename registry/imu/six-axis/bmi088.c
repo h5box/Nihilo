@@ -342,10 +342,19 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     }
 }
 
+static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
+    bmi088 *b = state;
+    int die = port == PORT_GYRO_SPI ? GYR : ACC;
+    if (!speaks_spi(p) || (die == ACC && !b->acc_spi))
+        return 1;
+    return serial_word(p, b, &b->die[die].line, &WIRES[die], &REGISTERS, port, in, bits);
+}
+
 const nh_model bmi088_model = {
     .name = "bmi088",
     .state_size = sizeof(bmi088),
     .power = power,
     .wake = wake,
     .edge = edge,
+    .spi = spi,
 };

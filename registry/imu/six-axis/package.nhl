@@ -25,8 +25,8 @@ part Bmi088 {
     pin 14 CSB1 input cell io pull 100k
     pin 15 SDO1 output cell io
     pin 16 INT1 bidir cell io
-    port accel_spi SPI { sck "SCL/SCK"; mosi "SDA/SDI"; miso SDO1; cs CSB1 }
-    port gyro_spi SPI { sck "SCL/SCK"; mosi "SDA/SDI"; miso SDO2; cs CSB2 }
+    port accel_spi SPI { sck "SCL/SCK"; mosi "SDA/SDI"; miso SDO1; cs CSB1; max 10MHz }
+    port gyro_spi SPI { sck "SCL/SCK"; mosi "SDA/SDI"; miso SDO2; cs CSB2; max 10MHz }
     need decoupling VDD 100nF within 3mm
     need decoupling VDDIO 100nF within 3mm
 
@@ -95,7 +95,7 @@ part Icm42688p {
     pin 13 "AP_SCL/AP_SCLK" input cell io required
     pin 14 "AP_SDA/AP_SDIO/AP_SDI" bidir cell io required
     port i2c I2C { sda "AP_SDA/AP_SDIO/AP_SDI"; scl "AP_SCL/AP_SCLK"; address 0x68; max 1MHz }
-    port spi SPI { sck "AP_SCL/AP_SCLK"; mosi "AP_SDA/AP_SDIO/AP_SDI"; miso "AP_SDO/AP_AD0"; cs AP_CS }
+    port spi SPI { sck "AP_SCL/AP_SCLK"; mosi "AP_SDA/AP_SDIO/AP_SDI"; miso "AP_SDO/AP_AD0"; cs AP_CS; max 24MHz }
     need decoupling VDD 100nF within 3mm
     need decoupling VDD 2.2uF within 10mm
     need decoupling VDDIO 10nF within 3mm
@@ -164,7 +164,7 @@ part Lsm6ds3trc {
     pin 13 SCL input cell io required
     pin 14 SDA bidir cell io required
     port i2c I2C { sda SDA; scl SCL; address 0x6a; max 400kHz }
-    port spi SPI { sck SCL; mosi SDA; miso "SDO/SA0"; cs CS }
+    port spi SPI { sck SCL; mosi SDA; miso "SDO/SA0"; cs CS; max 10MHz }
     need decoupling VDD 100nF within 3mm
     need decoupling VDDIO 100nF within 3mm
 
@@ -235,7 +235,7 @@ part Qmi8658a {
     pin 13 SCL input cell io required pull 200k
     pin 14 SDA bidir cell io required pull 200k
     port i2c I2C { sda SDA; scl SCL; address 0x6b; max 400kHz }
-    port spi SPI { sck SCL; mosi SDA; miso "SDO/SA0"; cs CS }
+    port spi SPI { sck SCL; mosi SDA; miso "SDO/SA0"; cs CS; max 15MHz }
     need decoupling VDD 100nF within 3mm
     need decoupling VDDIO 100nF within 3mm
 
@@ -301,7 +301,7 @@ part Lis2dw12 {
     pin 11 INT2 bidir cell io
     pin 12 INT1 output cell io
     port i2c I2C { sda "SDA/SDI/SDO"; scl "SCL/SPC"; address 0x18; max 400kHz }
-    port spi SPI { sck "SCL/SPC"; mosi "SDA/SDI/SDO"; miso "SDO/SA0"; cs CS }
+    port spi SPI { sck "SCL/SPC"; mosi "SDA/SDI/SDO"; miso "SDO/SA0"; cs CS; max 10MHz }
     need decoupling VDD 100nF within 3mm
 
     stimulus accel_x 0 -50..50 bench -0.2..0.2 "acceleration along x in g; 1 when x points up at rest"

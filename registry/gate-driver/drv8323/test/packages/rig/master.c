@@ -1,4 +1,5 @@
-/* One word of 16 bits at 5 MHz: data goes out with the rising clock and is taken with the falling one. */
+/* One word of 16 bits at 5 MHz: data goes out with the rising clock and is taken with the falling one.
+ * With `whole` the runtime carries it, as it does for the SPI of a controller. */
 #include "nh_model.h"
 #include <stdio.h>
 
@@ -35,13 +36,25 @@ static void wake(nh_part *p, void *state) {
 
 static void stimulus(nh_part *p, void *state, int index, double value) {
     master *m = state;
-    (void)index;
-    if (m->half >= 0 || value < 1)
+    if (index != STIM_WORD || m->half >= 0 || value < 1)
         return;
     m->out = (uint16_t)value;
     m->in = 0;
     m->half = 0;
     nh_drive(p, PIN_NSCS, NH_LOW);
+    if (nh_stimulus(p, STIM_WHOLE) > 0.5) {
+        nh_msg message = nh_spi_word(m->out, 16, 2 * HALF, NH_CPHA);
+        nh_send(p, PORT_BUS, &message);
+    } else {
+        nh_wake_at(p, nh_now(p) + SETTLE);
+    }
+}
+
+static void heard(nh_part *p, void *state, int port, const nh_msg *message) {
+    master *m = state;
+    (void)port;
+    m->in = (uint16_t)nh_value(message);
+    m->half = 32;
     nh_wake_at(p, nh_now(p) + SETTLE);
 }
 
@@ -56,4 +69,4 @@ static void power(nh_part *p, void *state, bool on) {
 }
 
 const nh_model master_model = {
-    .name = "master", .state_size = sizeof(master), .power = power, .wake = wake, .stimulus = stimulus};
+    .name = "master", .state_size = sizeof(master), .power = power, .wake = wake, .stimulus = stimulus, .heard = heard};

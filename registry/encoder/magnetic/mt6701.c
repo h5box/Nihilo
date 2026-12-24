@@ -133,6 +133,14 @@ static void select_chip(nh_part *p, mt6701 *m, bool high) {
     m->frame = data << 6 | crc6(data);
 }
 
+static bool give(const mt6701 *m) {
+    return m->bits < 24 && m->frame >> (23 - m->bits) & 1;
+}
+
+static void take(mt6701 *m) {
+    m->bits = m->bits < 24 ? m->bits + 1 : 24;
+}
+
 static void clock(nh_part *p, mt6701 *m, bool high) {
     if (!m->selected || !high)
         return;
@@ -143,8 +151,8 @@ static void clock(nh_part *p, mt6701 *m, bool high) {
     if (m->edge_at && now - m->edge_at < CLOCK_PERIOD * 95 / 100)
         nh_fault(p, "CLK has a period of %.0f ns, at least 64 ns are needed", (double)(now - m->edge_at) / NH_NS);
     m->edge_at = now;
-    nh_drive(p, PIN_A, m->bits < 24 && m->frame >> (23 - m->bits) & 1 ? NH_HIGH : NH_LOW);
-    m->bits = m->bits < 24 ? m->bits + 1 : 24;
+    nh_drive(p, PIN_A, give(m) ? NH_HIGH : NH_LOW);
+    take(m);
 }
 
 /* ------------------------------------------------------------------ callbacks */
@@ -163,6 +171,7 @@ static void power(nh_part *p, void *state, bool on) {
     nh_pull(p, PIN_MODE, NH_HIGH);
     nh_pull(p, PIN_Z, NH_HIGH);
     nh_drive(p, PIN_PUSH, NH_LOW);
+    nh_listen(p, PORT_SSI, &(nh_msg){.bits = 1, .flags = NH_CPHA});
     nh_wake_at(p, m->ready_at);
 }
 
@@ -185,6 +194,18 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     }
 }
 
+/* The bits of a transfer that comes as a message, one by one. When the first one came nobody says then: how
+ * long after the select line that was is not looked at. */
+static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
+    mt6701 *m = state;
+    (void)port, (void)in;
+    if (!nh_level(p, PIN_MODE) || !m->selected)
+        return 1;
+    if (bits)
+        take(m);
+    return give(m);
+}
+
 static void stimulus(nh_part *p, void *state, int index, double value) {
     mt6701 *m = state;
     magnet_stimulus(p, &m->magnet, index, value);
@@ -197,5 +218,6 @@ const nh_model mt6701_model = {
     .power = power,
     .wake = wake,
     .edge = edge,
+    .spi = spi,
     .stimulus = stimulus,
 };

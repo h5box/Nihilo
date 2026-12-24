@@ -53,6 +53,7 @@ part Drv8323h {
     need decoupling VM 100nF within 4mm
     need decoupling VREF 100nF within 4mm
     need pull-up nFAULT 10k
+    port gates bridge { uh INHA; ul INLA; vh INHB; vl INLB; wh INHC; wl INLC }
 
     // Loads are the current sources of the gate drivers: `drv8323.c` sets them. The
     // resistances of the charge pump and of the amplifiers' outputs are estimates.
@@ -208,6 +209,8 @@ part Drv8353s {
     need decoupling VGLS 1uF within 4mm
     need pull-up nFAULT 10k
     need pull-up SDO 1k
+    port spi SPI { sck SCLK; mosi SDI; miso SDO; cs nSCS; max 10MHz }
+    port gates bridge { uh INHA; ul INLA; vh INHB; vl INLB; wh INHC; wl INLC }
 
     // As with the DRV8323 `drv8323.c` sets the loads, and the resistances of the charge pump and of the
     // amplifiers' outputs are estimates; so is the limit of DVDD beyond the 10 mA it is made for.

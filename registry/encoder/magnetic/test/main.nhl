@@ -94,6 +94,7 @@ device Magnetic {
         logic.N -- GND
         r: Reader
         r.VCC -- VDD
+        r.V5 -- V5
         r.GND -- GND
         r.CLK_A -- a.CLK
         r.CS_A -- a.CSn
@@ -191,6 +192,36 @@ scenario tells-the-angle for 45ms {
     expect r never " field"
 }
 
+// The same by way of the SPI of a controller, whose words the runtime carries.
+scenario carries-words for 45ms {
+    set r.words 1
+    set main.volts 5V
+    set logic.volts 3.3V
+    set a.linearity 0
+    set b.linearity 0
+    set c.linearity 0
+    set a.angle 60.5deg
+    set b.angle 60.05deg
+    set c.angle 60.05deg
+    set d.linearity 0
+    set d.angle 60.05deg
+    set k.linearity 0
+    set k.angle 60.05deg
+    at 12ms set r.setup 1
+    expect r "K=2999 " from 3ms to 12ms
+    expect r "K=2999 " from 14ms to 30ms
+    expect r "K=600 " from 35ms
+    expect r "A=0 " by 5ms
+    expect r "A=299" from 12ms to 20ms
+    expect r "B=0 " from 12ms to 20ms
+    expect r "B=600 " from 35ms
+    expect r "C=600 " from 20ms
+    expect r "D=600 " from 5ms
+    expect r never " parity"
+    expect r never " crc"
+    expect r never " field"
+}
+
 // 10 turns in a second, counter-clockwise: 1000 pulses in each, and one that marks the turn.
 scenario turns for 260ms {
     set main.volts 5V
@@ -243,7 +274,9 @@ scenario warns for 60ms {
     expect volts k.MGL 3V..3.4V from 35.1ms to 45ms
     expect volts k.MGL 0V..0.3V from 45.1ms
     at 35ms set e.field 5
-    expect r "E=0 told" by 20ms
+    at 15ms set r.words 1
+    expect r "E=0 told" by 12ms
+    expect r "E=0 told" from 20ms
     expect r never "missed" from 12ms
     expect r never "weak" to 29ms
     expect r "W=0 weak" from 32ms

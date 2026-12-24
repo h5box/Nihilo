@@ -27,7 +27,7 @@ part Lsm6dsv16x {
     pin 13 SCL input cell io required
     pin 14 SDA bidir cell io required
     port i2c I2C { sda SDA; scl SCL; address 0x6a; max 1MHz }
-    port spi SPI { sck SCL; mosi SDA; miso "SDO/SA0"; cs CS }
+    port spi SPI { sck SCL; mosi SDA; miso "SDO/SA0"; cs CS; max 10MHz }
     need decoupling Vdd 100nF within 3mm
     need decoupling Vdd_IO 100nF within 3mm
 

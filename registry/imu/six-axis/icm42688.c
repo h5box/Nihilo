@@ -293,6 +293,10 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
         serial_clock(p, b, &b->line, &WIRES, &REGISTERS, high);
 }
 
+static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
+    return serial_word(p, state, &((icm42688 *)state)->line, &WIRES, &REGISTERS, port, in, bits);
+}
+
 static bool i2c_start(nh_part *p, void *state, int port, bool read) {
     icm42688 *b = state;
     (void)port;
@@ -324,6 +328,7 @@ const nh_model icm42688_model = {
     .power = power,
     .wake = wake,
     .edge = edge,
+    .spi = spi,
     .i2c_start = i2c_start,
     .i2c_write = i2c_write,
     .i2c_read = i2c_read,
