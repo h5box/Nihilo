@@ -392,7 +392,11 @@ impl<'a> Bench<'a> {
         Ok(Reading::Done)
     }
 
-    /// Everything the terminal has received so far.
+    /// Everything the terminal has received so far, and how much of it no step waits for any more.
+    pub fn told(&mut self) -> Result<(String, usize), Diag> {
+        Ok((self.listen()?, self.read))
+    }
+
     fn listen(&mut self) -> Result<String, Diag> {
         let Some(t) = self.stand.terminal else { return Ok(String::new()) };
         let path = &self.stand.design.parts[t].path;

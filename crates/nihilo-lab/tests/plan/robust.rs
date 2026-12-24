@@ -313,6 +313,41 @@ fn a_button_that_is_pressed_twice() {
     assert!(plan.steps.iter().any(|s| matches!(s.action, TestAction::Operator { ref acts, .. } if !acts.is_empty())), "{:?}", plan.steps);
 }
 
+/// Runs and pauses in turns, and says so when the button is let go.
+const TURNS: &str = r#"
+#include "board.h"
+#include "hal.h"
+
+int main(void) {
+    bool running = false, was_down = false;
+    hal_pin_mode(BOARD_KEY, HAL_IN_PULLUP);
+    hal_uart_init(BOARD_SERIAL, 115200);
+    hal_uart_puts(BOARD_SERIAL, "hello\r\nwork ready\r\n");
+    for (;;) {
+        bool down = !hal_pin_read(BOARD_KEY);
+        if (was_down && !down) {
+            running = !running;
+            hal_uart_puts(BOARD_SERIAL, running ? "work running\r\n" : "work paused\r\n");
+        }
+        was_down = down;
+        hal_sleep_ms(25);
+    }
+}
+"#;
+
+/// The jig hears one line after the other. What it has heard before does not come again.
+#[test]
+fn a_text_of_several_lines() {
+    let scenario = "scenario turns for 3s {\n    expect term \"hello\\r\\nwork ready\" by 300ms\n    at 1s press sw for 80ms\n    \
+                    at 2s press sw for 80ms\n    expect term \"work ready\\r\\nwork running\\r\\nwork paused\" by 2.5s\n}\n";
+    let (_, plan, _) = chip("    mcu.in(key) -- sw: Button -- GND\n", scenario, TURNS);
+    assert_eq!(notes(&plan, "Q005"), Vec::<&Diag>::new());
+    let names: Vec<&str> = plan.steps.iter().map(|s| s.name.as_str()).collect();
+    let paused = names.iter().position(|n| *n == "says `work paused`").unwrap_or_else(|| panic!("{names:?}"));
+    assert!(names[paused - 1].starts_with("Press button SW1"), "{names:?}");
+    assert!(!names[paused..].iter().any(|n| n.contains("work running")), "{names:?}");
+}
+
 /// Answers every line with itself.
 const ECHO: &str = r#"
 #include "board.h"
