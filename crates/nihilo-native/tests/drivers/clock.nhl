@@ -3,9 +3,10 @@
 device Clock {
     @chip
 }
-scenario it for 300ms {
+scenario it for 1700ms {
     @on
-    // By its own clock the program says it 200 ms after its start. What the start takes, and 3 % for a clock
-    // without a crystal.
-    expect term "written\nnow\n" from 194ms to 212ms
+    // By its own clock the program says it 1.5 s after its start: the four writes take more than a second on the slowest
+    // chip and 90 ms on the fastest, which is more than what is allowed here. That is what the start takes, and 3 %
+    // for a clock without a crystal.
+    expect term "written\nnow\n" from 1455ms to 1551ms
 }
