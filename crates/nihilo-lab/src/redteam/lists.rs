@@ -437,7 +437,7 @@ impl Facts<'_> {
             let low_high = |i: u32| if corner >> i & 1 == 1 { "high" } else { "low" };
             let name = format!("resistors {} capacitors {} chips {} supply {}", low_high(0), low_high(1), low_high(2), low_high(3));
             let pick = move |c: PartClass| match c {
-                PartClass::Resistor => bit(0),
+                PartClass::Resistor | PartClass::Fuse => bit(0),
                 PartClass::Capacitor => bit(1),
                 PartClass::Harness => bit(3),
                 _ => bit(2),

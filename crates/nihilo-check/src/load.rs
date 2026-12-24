@@ -292,13 +292,35 @@ fn resistor(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
         let driven = f.digital(n).any(|(_, _, role)| role == Role::Drives);
         swing(f, n).filter(|_| driven || f.d.nets[n].volts.is_some())
     };
-    let (Some(v), Some(max)) = (across(firm(a), firm(b)), f.d.def(id).ratings.watts) else { return };
+    let def = f.d.def(id);
+    if def.class == PartClass::Fuse {
+        fuse(f, id, [a, b], out);
+    }
+    let Some(v) = across(firm(a), firm(b)) else { return };
+    let i = v / e.params["ohms"];
+    if let Some(max) = def.ratings.amps.filter(|max| i > *max) {
+        let text =
+            format!("{} carries {} between {} and {}, its limit is {}", f.path(id), amps(i), f.d.nets[a].name, f.d.nets[b].name, amps(max));
+        out.push(f.about(Diag::error("C022", text).help("it belongs in series with what takes the current"), id));
+        return;
+    }
+    let Some(max) = def.ratings.watts else { return };
     let watts = v * v / e.params["ohms"];
     let text = format!("{} may dissipate {}, its rating is {}", f.path(id), format_si(watts, Unit::Watt), format_si(max, Unit::Watt));
     if watts > max {
         out.push(f.about(Diag::error("C022", text).help("use a larger package or a higher value"), id));
     } else if watts > 0.7 * max {
         out.push(f.about(Diag::warning("C022", text), id));
+    }
+}
+
+/// Between the outside world and the device it has to carry all that the device may take.
+fn fuse(f: &Facts, id: PartId, ends: [NetId; 2], out: &mut Diags) {
+    let (Some(max), Some(budget)) = (f.d.def(id).ratings.amps, f.d.limits.supply_amps) else { return };
+    let from_outside = |n: NetId| f.d.pins_on(n).any(|(r, p)| f.d.def(r.part).is_virtual() && p.kind == PinKind::PowerOut);
+    if budget > max && ends.into_iter().any(from_outside) {
+        let text = format!("{} is made for {}, and `limits` lets the device take {}", f.path(id), amps(max), amps(budget));
+        out.push(f.about(Diag::warning("C022", text).help("take a larger fuse or lower `supply-current`"), id));
     }
 }
 

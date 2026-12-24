@@ -6,7 +6,7 @@ A project is a directory:
 nihilo.toml        name, version, which files belong to it
 hw/main.nhl        the hardware, as text
 fw/*.c             the firmware
-packages/          the project's own packages, same layout as registry/ (optional)
+packages/          the project's own packages (optional), such as packages/sensor/bh1750/package.nhl
 nihilo.lock        package hashes and pin assignments; commit it
 build/             everything generated; do not commit it
 ```
@@ -43,7 +43,10 @@ declared.
 plain count, except that resistances may drop the unit: `Res(10k)`. A range is
 `3.2V..3.4V`, `..300ns` or `1mA..`. A list is `[330, 470, 1k]`.
 
-**Names** start with a letter or `_` and may contain letters, digits, `_` and `-`.
+**Names** start with a letter or `_` and may contain letters, digits, `_` and `-`. Pins and
+pads are called what their datasheet calls them, also `1B` or `3V3`: behind a dot and in the
+definition of a part that is a name and no number. One with other signs stands in quotes, as in
+`pin 5 "D+" passive` and `u."D+" -- DP`.
 
 ## A device
 
@@ -117,16 +120,16 @@ part with an obvious way through it (resistor, capacitor, diode, LED, switch), i
 the direction the package defines (anode to cathode); a part with a single pin, as in
 `V3V3 -- tp: TestPoint`; a module's port as `module.port`; or a microcontroller function.
 
-**Microcontroller functions.** `mcu.i2c(bus)` asks for *some* I2C peripheral and
-calls it `bus`. The compiler picks pins and peripherals so that everything fits,
-writes the choice to `nihilo.lock`, keeps it stable from then on, and tells the
-firmware through `board.h` (`BOARD_BUS`). Kinds: `out` and `in` (role `pin`), `pwm`
-(role `out`), `adc` (role `in`), `i2c` (`sda`, `scl`), `uart` (`tx`, `rx`). Wires are
-named from the microcontroller's side on both ends: `tx` is the one it sends on, so
-whole interfaces connect without crossing. The same label always means the same
-function. `role: PIN` fixes a pin: `mcu.in(key, pin: PC5)`. A pin wired by name
-(`mcu.PD4 -- ..`) is taken and will not be assigned. Several `pwm` outputs get timers
-of their own as long as there are any; those that share one share its frequency.
+**Microcontroller functions.** `mcu.i2c(bus)` asks for *some* I2C peripheral and calls
+it `bus`. The compiler picks pins and peripherals so that everything fits, writes the
+choice to `nihilo.lock`, keeps it stable from then on, and tells the firmware through
+`board.h` (`BOARD_BUS`); `nihilo explain board.h` prints it. Kinds: `out` and `in` (role
+`pin`), `pwm` (role `out`), `adc` (role `in`), `i2c` (`sda`, `scl`), `uart` (`tx`,
+`rx`). Wires are named from the microcontroller's side on both ends: `tx` is the one it
+sends on, so whole interfaces connect without crossing. The same label always means the
+same function. `role: PIN` fixes a pin: `mcu.in(key, pin: PC5)`. A pin wired by name
+(`mcu.PD4 -- ..`) is taken and will not be assigned. Several `pwm` outputs get timers of
+their own as long as there are any; those that share one share its frequency.
 
 **Values inside a module.** `value usb.cout 22uF` gives a part inside a module another
 value than the module does. What else the module asks of that part stays, its voltage for
@@ -218,6 +221,10 @@ harness {
 }
 ```
 
+A `UsbHost` offers 1.5 A. `UsbHost(500mA)` is the port of a computer, `UsbHost(3A)` a stronger
+charger: each says so with its resistor on CC and switches off when a device takes more. `nihilo
+explain world` lists what else there is.
+
 ## Scenarios
 
 A scenario is a story and what must hold. `sim` runs them all, `evolve` uses them
@@ -303,7 +310,16 @@ voltage they will see unless you name one.
 ## Packages
 
 A package is a directory with a `package.nhl`: any number of parts and modules,
-plus the files they refer to.
+plus the files they refer to. Its name is the path of that directory. A project keeps its
+own packages below `packages/`:
+
+```
+packages/sensor/bh1750/package.nhl     its parts, as in the example below
+packages/sensor/bh1750/bh1750.c        the files it names, beside it
+hw/main.nhl                            says: use sensor/bh1750
+```
+
+A package of the project replaces one of the registry that has the same name.
 
 ```
 package "1.0.0"
@@ -342,9 +358,10 @@ part Sht40 {
 ```
 
 **`class`** sets the letter of the designator and what the checks expect: `resistor`,
-`capacitor`, `inductor`, `diode`, `led`, `transistor`, `regulator`, `mcu`, `sensor`,
-`display`, `logic`, `connector`, `switch`, `sounder`, `test-point`, `harness` or
-`other`.
+`capacitor`, `inductor`, `fuse`, `diode`, `led`, `transistor`, `regulator`, `mcu`,
+`sensor`, `display`, `logic`, `connector`, `switch`, `sounder`, `test-point`, `harness`
+or `other`. A `fuse` has a small `resistor` in its `model` and the current it carries
+for good in `rating { amps 500mA }`.
 
 **`pin <pads..> NAME <kind> <attributes..>`** Several pads may carry one pin. Kinds:
 `power-in`, `power-out`, `ground`, `input`, `output`, `bidir`, `open-drain`,
@@ -396,9 +413,25 @@ first, then those stocked on the assembly line (`basic` is 1), then the cheapest
 that begin with `#` are comments. Prices are `0.0012` or `100:0.0012 1000:0.0009`. To insist
 on a product or a size, name the column: `Cap(1uF, footprint: "0805")` or
 `Res(1k, mpn: "0603WAF1001T5E")`. No row, no part: Nihilo does not invent components. The
-first `param` is the value of the part: it stands in the parts list and on the drawing. What
-only the simulated part can be, such as an older revision or a clock that is off, is a
-`stimulus`.
+first `param` is the value of the part: it stands in the parts list and on the drawing.
+Firmware is told the numbers of the parts on the board, so that nothing has to be written
+twice: `param window ratio 50%` of a part named `light` is `BOARD_LIGHT_WINDOW_PPM 500000` in
+`board.h`. The name is made of part, parameter and unit, the value is an integer, rounded where
+the unit is too coarse for it:
+
+| type | unit in the name |
+|---|---|
+| resistance | `OHMS`, or `MILLIOHMS` if it is not whole |
+| capacitance, inductance | `PICOFARADS`, `NANOHENRIES` |
+| voltage, current, power | `MILLIVOLTS`, `MICROAMPS`, `MILLIWATTS` |
+| frequency, baud | `HERTZ`, `BAUD` |
+| time, length, temperature | `MICROSECONDS`, `MICROMETRES`, `MILLICELSIUS` |
+| ratio | `PPM`: 1% is 10000 |
+| number | none, or `MILLI` for its thousandths if it is not whole |
+
+Resistors and capacitors tell their value alone, without the name of a parameter:
+`BOARD_USB_RCC1_OHMS`. What only the simulated part can be, such as an older revision or a
+clock that is off, is a `stimulus`.
 
 **`model { .. }`** is the electrical model, made of circuit elements between pins
 (or freely named internal nodes):
@@ -437,7 +470,11 @@ start value (`Q010`).
 **`behavior "file.c"`** adds what circuit elements cannot express, written in C
 against `nh_model.h`. **`driver`** lists the C files compiled into every firmware that has
 this part, and the headers firmware includes to use them; headers that only the driver itself
-needs lie beside it unnamed. **`mcu { .. }`** makes the part a processor:
+needs lie beside it unnamed. Both may name a file of a package that this one uses, so that
+another button works like the one there is: `use switch/ts1187a` at the top, and in the part
+`behavior "switch/ts1187a/contact.c" { symbol button }` and
+`driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"`. Such a model expects the names
+of pins, elements and stimuli that its own part has. **`mcu { .. }`** makes the part a processor:
 `isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup "a.c" "b.c";
 linker-script "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}"`, the last one
 for whoever tests the finished boards.
@@ -516,7 +553,7 @@ therefore pushes even the capacitor of the part itself away.
 **Modules** bundle parts, wiring and layout knowledge:
 
 ```
-module UsbPower {
+module UsbInput {
     param limit current 500mA
     port vbus 5V
     port gnd ground
@@ -536,4 +573,4 @@ A module may also have a `value` or a `harness` as a device does; its `layout` h
 
 A module's port is a net of the module, or an interface that lists its roles. Its
 parameters may stand wherever the module writes an argument, even as the label of a
-function. From outside: `usb: UsbPower(limit: 1A)`, `usb.vbus`, `usb.cable`, `usb.rcc1`.
+function. From outside: `usb: UsbInput(limit: 1A)`, `usb.vbus`, `usb.cable`, `usb.rcc1`.

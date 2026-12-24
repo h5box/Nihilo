@@ -108,6 +108,77 @@ fn own_packages_change_without_a_word() {
     }
 }
 
+/// The same button in another package: what somebody wrote for the one works for the other.
+#[test]
+fn a_package_uses_the_files_of_another() {
+    let dir = Dir::new("lent");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let package = dir.0.join("packages/switch/small/package.nhl");
+    std::fs::create_dir_all(package.parent().unwrap()).unwrap();
+    let text = |uses: &str| {
+        format!(
+            "package \"1.0.0\"\n{uses}\npart Button {{\nclass switch\npin 1 A passive\npin 2 B passive\nthrough A B\n\
+             stimulus pressed 0 0..1 \"a finger\"\nstimulus bounce 10ms 0ms..20ms \"how long it bounces\"\n\
+             model {{ switch contact A B ron 0.1ohm roff 50Mohm }}\nbehavior \"switch/ts1187a/contact.c\" {{ symbol button }}\n\
+             driver \"switch/ts1187a/button.c\" \"switch/ts1187a/button.h\"\nsource {{ maker \"x\"; mpn \"y\"; by-hand }}\n\
+             footprint \"F\" {{ dual 2 pitch 1mm span 4mm pad 1mm x 1mm }}\nbody 3mm x 3mm x 1mm\n}}\n"
+        )
+    };
+    std::fs::write(&package, text("")).unwrap();
+    let main = dir.0.join("hw/main.nhl");
+    let source = std::fs::read_to_string(&main).unwrap();
+    let wires = "    b: Button\n    mcu.in(key) -- b.A\n    b.B -- GND\n    pull: Res(10k)\n    V3V3 -- pull -- mcu.in(key)\n    board {";
+    let source = source
+        .replacen("    board {", wires, 1)
+        .replace("scenario alive", "scenario press for 600ms { at 400ms press b for 100ms; expect pulses status 1 }\n\nscenario alive");
+    std::fs::write(&main, format!("use switch/small\n{source}")).unwrap();
+    let found = nihilo(&dir.0, &["check"]);
+    let wrong = &found["diagnostics"][0];
+    assert_eq!(
+        (&wrong["code"], &wrong["help"]),
+        (&"E023".into(), &"to take it from there, write `use switch/ts1187a` above the part".into()),
+        "{found:#}"
+    );
+
+    std::fs::write(&package, text("use switch/ts1187a")).unwrap();
+    // The driver sees one press, the model has bounced.
+    let c = "#include \"board.h\"\n#include \"button.h\"\nint main(void) {\nbutton_state b;\nhal_pin_mode(BOARD_STATUS, HAL_OUT);\n\
+             button_init(&b, BOARD_KEY, HAL_IN);\nfor (;;) {\nhal_pin_write(BOARD_STATUS, button_held(&b) > 0);\nhal_sleep_ms(1);\n}\n}\n";
+    std::fs::write(dir.0.join("fw/main.c"), c).unwrap();
+    let ran = nihilo(&dir.0, &["sim", "press"]);
+    assert_eq!(ran["ok"], true, "{ran:#}");
+    let lock = std::fs::read_to_string(dir.0.join("nihilo.lock")).unwrap();
+    assert!(lock.contains("switch/small") && lock.contains("switch/ts1187a"), "{lock}");
+    let header = nihilo(&dir.0, &["explain", "button.h"])["result"].to_string();
+    assert_eq!(header.matches("of package switch/ts1187a").count(), 1, "{header}");
+}
+
+/// Pins may be called anything, and what `add` writes has to be read again.
+#[test]
+fn add_writes_odd_names_of_pins() {
+    let dir = Dir::new("odd");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let package = dir.0.join("packages/logic/odd/package.nhl");
+    std::fs::create_dir_all(package.parent().unwrap()).unwrap();
+    let text = "package \"1.0.0\"\npart Odd {\nclass logic\npin 1 \"V+\" power-in operating 3V..3.6V\npin 2 2G ground\n\
+                pin 3 1B input vih 2V vil 1V\npin 4 \"Q-\" output supply \"V+\"\n\
+                source { maker \"x\"; mpn \"y\" }\nfootprint \"F\" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm }\nbody 3mm x 3mm x 1mm\n}\n";
+    std::fs::write(package, text).unwrap();
+    let added = nihilo(&dir.0, &["add", "logic/odd", "--name", "odd"]);
+    assert_eq!(added["ok"], true, "{added:#}");
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    assert!(text.contains("V3V3 -- odd.\"V+\"") && text.contains("GND -- odd.2G"), "{text}");
+    let open: Vec<&str> = added["result"]["added"][0]["open"].as_array().unwrap().iter().map(|x| x.as_str().unwrap()).collect();
+    let wires: Vec<&str> = open.iter().map(|x| x.split("  (").next().unwrap()).collect();
+    assert_eq!(wires, ["mcu.out(p1b) -- odd.1B", "mcu.in(q) -- odd.\"Q-\""]);
+    let end = text.find("    board {").unwrap();
+    std::fs::write(&main, format!("{}{}\n{}", &text[..end], wires.join("\n"), &text[end..])).unwrap();
+    let found = nihilo(&dir.0, &["check"]);
+    let errors = found["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] == "error").count();
+    assert_eq!(errors, 0, "{found:#}");
+}
+
 #[test]
 fn add_inserts_lines_and_touches_nothing_else() {
     let dir = Dir::new("lines");
@@ -259,4 +330,77 @@ fn mistakes_have_codes() {
     for known in ["language", "workflow", "C013", "Buzzer", "mcu/ch32v003"] {
         assert_eq!(nihilo(&dir.0, &["explain", known])["ok"], true, "{known}");
     }
+}
+
+/// Whatever firmware includes without having written it can be looked up.
+#[test]
+fn headers_are_explained_by_name() {
+    let dir = Dir::new("headers");
+    let text = |what: &str| {
+        let v = nihilo(&dir.0, &["explain", what]);
+        assert_eq!(v["ok"], true, "{what}: {v:#}");
+        v["result"]["text"].as_str().unwrap().to_string()
+    };
+    for (header, package, holds) in [
+        ("hal_mcu.h", "mcu/ch32v003", "HAL_UART_BUFFER"),
+        ("ws2812b.h", "led/ws2812b", "ws2812b_show"),
+        ("button.h", "switch/ts1187a", "button_held"),
+    ] {
+        for what in [header, holds] {
+            let text = text(what);
+            assert!(text.contains(holds) && text.contains(&format!("package {package}")), "{what}: {text}");
+        }
+    }
+    // Drivers keep this one to themselves.
+    assert_eq!(codes(&nihilo(&dir.0, &["explain", "font8x8.h"])), ["E010"]);
+
+    let v = nihilo(&dir.0, &["explain", "board.h"]);
+    assert_eq!(codes(&v), ["E001"]);
+    assert!(v["diagnostics"][0]["help"].as_str().unwrap().contains("in the directory of a project"), "{v:#}");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let sim = nihilo(&dir.0, &["sim"]);
+    assert_eq!(sim["ok"], true, "{sim:#}");
+    let shown = text("board.h");
+    assert!(shown.contains("#define BOARD_NAME \"thing\""), "{shown}");
+    let mut left = vec![dir.0.join("build/cache")];
+    let mut compiled = Vec::new();
+    while let Some(d) = left.pop() {
+        for path in std::fs::read_dir(d).unwrap().map(|e| e.unwrap().path()) {
+            if path.is_dir() {
+                left.push(path);
+            } else if path.ends_with("board.h") {
+                compiled.push(std::fs::read_to_string(path).unwrap());
+            }
+        }
+    }
+    assert!(compiled.contains(&shown), "not what firmware gets:\n{shown}");
+
+    // The project's own package comes first.
+    let own = dir.0.join("packages/switch/own");
+    std::fs::create_dir_all(&own).unwrap();
+    let package = "package \"1.0.0\"\npart Key {\n class switch\n pin 1 A passive\n driver \"button.c\" \"button.h\"\n\
+                   source { maker \"x\"; mpn \"y\" }\n footprint \"P\" { pad 1 rect 1mm x 1mm at 0mm 0mm }\n body 1mm x 1mm x 1mm\n}\n";
+    std::fs::write(own.join("package.nhl"), package).unwrap();
+    std::fs::write(own.join("button.c"), "").unwrap();
+    std::fs::write(own.join("button.h"), "int my_button(void);\n").unwrap();
+    let mine = text("button.h");
+    assert!(mine.contains("my_button") && mine.contains("package switch/own") && !mine.contains("button_held"), "{mine}");
+
+    let main = dir.0.join("hw/main.nhl");
+    let source = std::fs::read_to_string(&main).unwrap();
+    std::fs::write(&main, source.replace("for 3s", "for 3s 4s")).unwrap();
+    let (header, check) = (nihilo(&dir.0, &["explain", "board.h"]), nihilo(&dir.0, &["check"]));
+    assert_eq!(header["diagnostics"], check["diagnostics"]);
+    assert_eq!(codes(&header), ["E021"]);
+}
+
+/// A project that cannot be read may be the reason why nothing is found.
+#[test]
+fn a_broken_manifest_is_not_ignored() {
+    let dir = Dir::new("manifest");
+    std::fs::write(dir.0.join("nihilo.toml"), "[device\n").unwrap();
+    for what in ["board.h", "sensor/own"] {
+        assert_eq!(codes(&nihilo(&dir.0, &["explain", what])), ["E002"], "{what}");
+    }
+    assert_eq!(nihilo(&dir.0, &["explain", "language"])["ok"], true);
 }

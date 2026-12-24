@@ -323,6 +323,67 @@ fn an_argument_is_given_once() {
 }
 
 #[test]
+fn a_type_without_parameters_says_so() {
+    let module = "module Plain {\nport a\nport b\na -- r: Res(1k) -- b\n}\n";
+    for given in ["limit: 1A", "1A"] {
+        let source = format!("{module}{}", device(&format!("m: Plain({given})\nm.a -- V3\nm.b -- GND")));
+        assert_eq!(error(&source, "E031"), "module Plain takes no arguments; write `Plain` alone");
+        assert_eq!(
+            error(&device(&format!("mcu: Tiny({given})\nV3 -- mcu.VDD\nGND -- mcu.VSS")), "E031"),
+            "Tiny takes no arguments; write `Tiny` alone"
+        );
+    }
+}
+
+/// Names of pins come from datasheets and look as they like, even like numbers.
+#[test]
+fn a_name_is_a_name() {
+    let part = |pin: &str| {
+        format!(
+            "part Buffer {{\nclass logic\n\
+             pin 01 {pin} input supply 3V3 vih 0.7 vil 0.3\npin 1B 4A output supply 3V3\npin 1k 3V3 power-in\npin 0x4 2G2 ground\n\
+             pin 5 \"D+\" bidir supply 3V3 vih 0.7 vil 0.3\n\
+             port i2c I2C {{ sda {pin}; scl 4A }}\nthrough {pin} 4A\nneed pull-up {pin} 10k\n\
+             model {{ resistor r {pin} 4A ohms 1k; resistor s \"D+\" 2G2 ohms 1k }}\n\
+             footprint \"F\" {{ pad 01 rect 1mm x 1mm at 0mm 0mm; pad 1B rect 1mm x 1mm at 2mm 0mm; pad 1k rect 1mm x 1mm at 4mm 0mm\n\
+             pad 0x4 rect 1mm x 1mm at 6mm 0mm; pad 5 rect 1mm x 1mm at 8mm 0mm }}\n}}\n"
+        )
+    };
+    let uses = |pin: &str| {
+        device(&format!("b: Buffer\nV3 -- b.3V3\nb.2G2 -- GND\nb.{pin} -- r: Res(1k) -- V3\nb.4A -- V3\nb.\"D+\" -- q: Res(1k) -- GND"))
+    };
+    for pin in ["1B", "2k", "3V", "4Y", "1kk", "1e", "5"] {
+        let d = design(&format!("{}{}", part(pin), uses(pin)));
+        let b = &d.parts[d.part_by_path("b").unwrap()];
+        let def = &d.defs[b.def];
+        let names: Vec<(&str, &str)> = def.pins.iter().map(|p| (p.pads[0].as_str(), p.name.as_str())).collect();
+        assert_eq!(names, [("01", pin), ("1B", "4A"), ("1k", "3V3"), ("0x4", "2G2"), ("5", "D+")]);
+        assert!(b.pins.iter().all(Option::is_some), "{pin}");
+        assert_eq!((def.through, def.ports[0].roles.len()), (Some((0, 1)), 2));
+    }
+    let fixed = "part Chip {\nclass mcu\npin 1 1B bidir vih 2V vil 1V\npin 2 3V3 bidir vih 2V vil 1V\n\
+                 function in pin { map 1B; map 3V3 }\nfootprint \"F\" { dual 2 pitch 1mm span 2mm pad 1mm x 1mm }\n}\n";
+    for pin in ["1B", "3V3"] {
+        let d = design(&format!("{fixed}{}", device(&format!("u: Chip\nu.in(key, pin: {pin}) -- r: Res(1k) -- V3"))));
+        assert_eq!(d.pin_path(PinRef { part: d.functions[0].part, pin: d.functions[0].pins[0].1 }), format!("u.{pin}"));
+    }
+    // Elsewhere it is a number, and a wrong one is a mistake.
+    let e = error(&device("V3 -- r: Res(1kk) -- GND"), "L003");
+    assert!(e.starts_with("`kk` is not a unit"), "{e}");
+}
+
+/// Everything that names a pin would complain about one that could not be read.
+#[test]
+fn a_mistake_in_a_pin_is_told_once() {
+    let part = "part Two {\nclass logic\npin 1 A sideways\npin 2 B ground\nport i2c I2C { sda A; scl B }\nthrough A B\n\
+                model { resistor r A B ohms 1k }\nneed access A\nfootprint \"F\" { dual 2 pitch 1mm span 2mm pad 1mm x 1mm }\n}\n";
+    let e = error(&format!("{part}{}", device("t: Two\nV3 -- t.A\nt.i2c.scl -- GND\nboard { place t.A near t }")), "E021");
+    assert!(e.starts_with("a pin needs a kind"), "{e}");
+    let dotted = "part Dot {\nclass logic\npin 1 \"A.B\" ground\nfootprint \"F\" { pad 1 rect 1mm x 1mm at 0mm 0mm }\n}\n";
+    assert!(error(&format!("{dotted}{}", device("t: Dot")), "E021").contains("cannot be called"));
+}
+
+#[test]
 fn module_parameters_reach_everywhere() {
     let d = design(&device("f: Lamp(\"glow\", reach: 7mm)\nGND -- f.gnd\nf.chip.VDD -- V3"));
     let (chip, r) = (d.part_by_path("f.chip").unwrap(), d.part_by_path("f.r").unwrap());
@@ -471,6 +532,81 @@ fn a_label_and_a_net_of_one_name_are_one_wire() {
         assert!(e.contains(&format!("the function `led` and the net {name} have one name")), "{e}");
         design(&source(&format!("net {name}\n{name} -- mcu.out(led)")));
     }
+}
+
+/// What a charger offers is what it says on CC, and nobody offers anything in between.
+#[test]
+fn a_usb_source_offers_what_the_standard_knows() {
+    let source = |args: &str| {
+        let body =
+            format!("net V 5V\nnet G ground\nV -- r: Res(1k) -- G\nharness {{ h: UsbHost{args}\nh.cable.vbus -- V\nh.cable.gnd -- G }}");
+        format!("use world/usb-host\ndevice D {{\n{body}\n}}\n")
+    };
+    let shipped = |text: String| {
+        let mut p = Project::detached();
+        p.overlay.insert("hw/main.nhl".into(), text);
+        compile(&p)
+    };
+    for (args, ohms) in [("", 22e3), ("(500mA)", 56e3), ("(1.5A)", 22e3), ("(offers: 3A)", 10e3)] {
+        let c = shipped(source(args));
+        assert!(!c.diags.has_errors(), "{:#?}", c.diags.0);
+        let d = c.design.unwrap();
+        let host = &d.parts[d.part_by_path("h").unwrap()];
+        let pulls = host.elements.iter().filter(|e| e.name.starts_with("rp")).map(|e| e.params["ohms"]).collect::<Vec<_>>();
+        assert_eq!(pulls, [ohms; 2], "{args}");
+    }
+    let c = shipped(source("(2A)"));
+    let wrong = c.diags.0.iter().find(|d| d.is_error()).unwrap();
+    assert_eq!((wrong.code.as_str(), wrong.message.as_str()), ("E032", "no UsbHost in the catalog with offers 2A"));
+    assert!(wrong.help.as_ref().is_some_and(|h| h.contains("1.5A") && h.contains("3A")), "{wrong:?}");
+}
+
+/// What the source says about a part of the device need not be said again in C.
+#[test]
+fn firmware_is_told_the_parameters() {
+    let part = |params: &str| {
+        format!(
+            "part Lens {{\nclass sensor\n{params}\npin 1 A passive\npin 2 B passive\nfootprint \"F\" {{ dual 2 pitch 1mm span 2mm pad 1mm x 1mm }}\n}}\n"
+        )
+    };
+    let told = |params: &str, args: &str| -> Vec<(String, String)> {
+        let d = design(&format!("{}{}", part(params), device(&format!("eye: Lens{args}\nV3 -- eye.A\neye.B -- r: Res(1k) -- GND"))));
+        let all: Vec<_> = d.defines().into_iter().filter(|m| m.name.starts_with("EYE") || m.name.starts_with("R_")).collect();
+        let id = d.part_by_path("eye").unwrap();
+        for m in all.iter().filter(|m| m.name.starts_with("EYE")) {
+            assert!(d.value_macros(id).contains(&m.name), "{}", m.name);
+        }
+        all.into_iter().map(|m| (m.name, m.value)).collect()
+    };
+    for (param, macros, value) in [
+        ("window ratio 100%", "WINDOW_PPM", "1000000"),
+        ("window ratio 0.1%", "WINDOW_PPM", "1000"),
+        ("sense resistance 100mohm", "SENSE_MILLIOHMS", "100"),
+        ("sense resistance 10k", "SENSE_OHMS", "10000"),
+        ("load capacitance 4.7nF", "LOAD_PICOFARADS", "4700"),
+        ("coil inductance 4.7uH", "COIL_NANOHENRIES", "4700"),
+        ("full-scale voltage 2.048V", "FULL_SCALE_MILLIVOLTS", "2048"),
+        ("limit current 500mA", "LIMIT_MICROAMPS", "500000"),
+        ("heat power 250mW", "HEAT_MILLIWATTS", "250"),
+        ("clock frequency 32.768kHz", "CLOCK_HERTZ", "32768"),
+        ("settle time 1.5ms", "SETTLE_MICROSECONDS", "1500"),
+        ("height length 2mm", "HEIGHT_MICROMETRES", "2000"),
+        ("trip temperature -40C", "TRIP_MILLICELSIUS", "-40000"),
+        ("speed baud 9600baud", "SPEED_BAUD", "9600"),
+        ("lamps number 12", "LAMPS", "12"),
+        ("gain number 2.5", "GAIN_MILLI", "2500"),
+        ("gain number -0", "GAIN", "0"),
+    ] {
+        let expected = [(format!("EYE_{macros}"), value.to_string()), ("R_OHMS".into(), "1000".into())];
+        assert_eq!(told(&format!("param {param}"), ""), expected, "{param}");
+    }
+    let two = "param window ratio 100%\nparam color text red\nparam lamps number";
+    let names = |args: &str| told(two, args).into_iter().map(|(n, v)| format!("{n} {v}")).collect::<Vec<_>>();
+    assert_eq!(names("(50%, lamps: 3)"), ["EYE_WINDOW_PPM 500000", "EYE_LAMPS 3", "R_OHMS 1000"]);
+    let clash = format!("{}{}", part("param a-b number 1\nparam a_b number 2"), device("eye: Lens\nV3 -- eye.A\neye.B -- GND"));
+    assert!(error(&clash, "E041").contains("eye a-b 1 and eye a_b 2 would both be BOARD_EYE_A_B"));
+    let twice = format!("{}{}", part("param a number 1\nparam a time 2s"), device("V3 -- r: Res(1k) -- GND"));
+    assert!(error(&twice, "E041").contains("`param a` is given twice"));
 }
 
 #[test]

@@ -1,0 +1,7 @@
+# The three offers of the USB Type-C specification for 5 V, and the resistor that a source
+# pulls CC up to 5 V with to say so. Between cc_least and cc_most a source takes what holds
+# CC down for a device; one with 5.1 kohm makes device_least to device_most of it.
+offers,rp,cc_least,cc_most,device_least,device_most
+500mA,56k,0.2V,1.6V,0.3V,0.7V
+1.5A,22k,0.5V,1.6V,0.7V,1.3V
+3A,10k,0.8V,2.6V,1.3V,2.2V

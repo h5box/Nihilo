@@ -38,7 +38,8 @@ Known are `\n`, `\r`, `\t`, `\0`, `\"` and `\\`.
 ### L003 - Not a number
 
 A number starts with a digit and may end with a prefix and a unit: `10k`, `4.7uF`,
-`-20C`, `115200baud`, `0x44`. Names start with a letter.
+`-20C`, `115200baud`, `0x44`. Names start with a letter; only pins and pads may be called
+`1B` or `3V3`, behind a dot and in the definition of a part.
 
 ### L004 - Unexpected character
 
@@ -82,7 +83,8 @@ pins afresh, so compare the result with a board that already exists.
 ### E010 - Nothing by that name
 
 There is no such package, or it is damaged. `nihilo add` without arguments lists all
-packages. A project's own packages live in `packages/`.
+packages. A project's own packages live in `packages/`: `use sensor/bh1750` finds
+`packages/sensor/bh1750/package.nhl`.
 
 ### E012 - A package changed
 
@@ -115,8 +117,8 @@ input without a `supply` or thresholds in volts, plated holes without the length
 
 ### E023 - A package refers to a file that is missing or malformed
 
-Catalogs are CSV with a header line; models and drivers must lie in the package
-directory.
+Catalogs are CSV with a header line; models and drivers lie in the package directory, or in
+that of a package it uses: `use switch/ts1187a` and `driver "switch/ts1187a/button.c"`.
 
 ### E030 - Unknown type
 
@@ -126,7 +128,7 @@ Sht40` finds it, too.
 
 ### E031 - Wrong parameters
 
-The part or module has no such parameter, or needs one that was not given.
+The part or module has no such parameter, or none at all, or needs one that was not given.
 `nihilo explain` lists them with defaults.
 
 ### E032 - Not on stock
@@ -360,9 +362,12 @@ diode.
 What hangs on this pin needs more current than it may deliver. Switch the load with a
 transistor.
 
-### C022 - Too much power in a resistor
+### C022 - Too much for a resistor or a fuse
 
-It would run hotter than its rating allows. Take a larger resistance or package.
+It would run hotter than its rating allows: take a larger resistance or package. Or it carries
+more current than it is made for. A fuse belongs in series with what it protects. As a
+warning: the fuse at the entry of the supply is smaller than `limits { supply-current .. }`,
+so it could blow while the device keeps its promise.
 
 ### C023 - Too much voltage for a capacitor
 

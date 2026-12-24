@@ -36,6 +36,7 @@ fn class_word(c: PartClass) -> &'static str {
         PartClass::Resistor => "resistor",
         PartClass::Capacitor => "capacitor",
         PartClass::Inductor => "inductor",
+        PartClass::Fuse => "fuse",
         PartClass::Diode => "diode",
         PartClass::Led => "led",
         PartClass::Transistor => "transistor",

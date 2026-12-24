@@ -3,7 +3,7 @@
 
 use crate::parser::{Arg, Node as Syntax, Stmt, StmtKind, Value, Word};
 use crate::read::{Args, Words, closest, each_node, interface, listed, lookup, mm, quantity, unit_ok, unknown, wrong};
-use crate::registry::Package;
+use crate::registry::{Package, Registry};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -14,6 +14,8 @@ pub struct PartTemplate {
     pub catalog: Catalog,
     pub elements: Vec<ElementTemplate>,
     pub source: Sourcing,
+    /// There are complaints about its definition: what uses it adds none.
+    pub broken: bool,
 }
 
 pub type Row = BTreeMap<String, ParamValue>;
@@ -109,7 +111,32 @@ const PART_WORDS: &[&str] = &[
     "driver",
 ];
 
-pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, diags: &mut Diags) -> PartTemplate {
+/// The files that a part may name.
+pub struct PackageFiles<'a> {
+    pub own: &'a Package,
+    pub registry: &'a Registry,
+    /// Packages that lend it theirs.
+    pub uses: &'a [String],
+}
+
+impl PackageFiles<'_> {
+    /// A driver or a model, also `"switch/ts1187a/button.c"` of a package that is used.
+    fn lent(&self, file: &str, arg: &Arg) -> Result<(&Package, String), Diag> {
+        if self.own.files.contains_key(file) {
+            return Ok((self.own, file.into()));
+        }
+        match self.registry.file(&self.own.path, file) {
+            Some((of, name)) if self.uses.contains(&of.path) => Ok((of, name.into())),
+            Some((of, _)) => {
+                Err(missing_file(file, arg, self.own).help(format!("to take it from there, write `use {}` above the part", of.path)))
+            }
+            None => Err(missing_file(file, arg, self.own)),
+        }
+    }
+}
+
+pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, diags: &mut Diags) -> PartTemplate {
+    let pkg = files.own;
     let mut t = PartTemplate {
         def: PartDef {
             name: name.text.clone(),
@@ -125,6 +152,7 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
             ratings: Ratings::default(),
             needs: Vec::new(),
             stimuli: Vec::new(),
+            params: Vec::new(),
             behavior: None,
             through: None,
             drivers: Vec::new(),
@@ -135,7 +163,9 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
         catalog: Catalog::default(),
         elements: Vec::new(),
         source: Sourcing::default(),
+        broken: false,
     };
+    let before = diags.0.len();
     let mut cells: BTreeMap<String, PinDef> = BTreeMap::new();
     let mut mcu: Option<McuInfo> = None;
     let mut catalog_at: Option<Span> = None;
@@ -171,13 +201,24 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
         Ok(true)
     });
 
+    // Whatever names a pin that could not be read would complain about it once more.
+    let all_pins = diags.0[before..].iter().all(|d| !d.is_error());
+    let pins_done = diags.0.len();
+
     each_node(&others, "a part", PART_WORDS, diags, |n, _, diags| {
         let mut a = Args::new(n);
         let def = &mut t.def;
         match n.head.text.as_str() {
             "brief" => def.brief = a.string("a description")?.into(),
             "class" => def.class = a.one_of("a part class", CLASSES)?,
-            "param" => t.params.push(param(&mut a)?),
+            "param" => {
+                let p = param(&mut a)?;
+                if t.params.iter().any(|x| x.name == p.name) {
+                    return Err(Diag::error("E041", format!("`param {}` is given twice", p.name)).at(&n.args[0].span));
+                }
+                def.params.push(p.name.clone());
+                t.params.push(p);
+            }
             "catalog" => {
                 let arg = a.next("a CSV file name")?;
                 let file = arg.str().ok_or_else(|| wrong(arg, "a CSV file name in quotes"))?;
@@ -254,10 +295,11 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
             "behavior" => {
                 let arg = a.next("a C file name")?;
                 let file = arg.str().ok_or_else(|| wrong(arg, "a C file name in quotes"))?;
-                if pkg.text(file).is_none() {
+                let (of, name) = files.lent(file, arg)?;
+                if of.text(&name).is_none() {
                     return Err(missing_file(file, arg, pkg));
                 }
-                def.behavior = Some(behavior(n, file, pkg, def)?);
+                def.behavior = Some(behavior(n, file, &model_text(of, &name), def)?);
             }
             "mcu" => mcu = Some(mcu_info(n, pkg, diags)),
             "footprint" => {
@@ -286,9 +328,7 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
                 while a.peek().is_some() {
                     let arg = a.next("a file name")?;
                     let file = arg.str().ok_or_else(|| wrong(arg, "a file name in quotes"))?;
-                    if !pkg.files.contains_key(file) {
-                        return Err(missing_file(file, arg, pkg));
-                    }
+                    files.lent(file, arg)?;
                     def.drivers.push(file.into());
                 }
             }
@@ -298,21 +338,31 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
         Ok(true)
     });
 
+    if !all_pins {
+        let late = diags.0.split_off(pins_done);
+        diags.0.extend(late.into_iter().filter(|d| d.code != "E040"));
+    }
+
     if let Some(info) = mcu {
         match &mut t.def.behavior {
             Some(b) => b.kind = BehaviorKind::Mcu(info),
             None => diags.push(Diag::error("E022", "`mcu` also needs a `behavior` with its peripheral model").at(&name.span)),
         }
     }
-    finish(&mut t, name, diags);
-    if let Some(at) = catalog_at {
-        t.check_catalog(&at, diags);
+    let wrong = |diags: &Diags| diags.0[before..].iter().any(Diag::is_error);
+    if !wrong(diags) {
+        finish(&mut t, name, diags);
+        if let Some(at) = catalog_at {
+            t.check_catalog(&at, diags);
+        }
     }
+    t.broken = wrong(diags);
     t
 }
 
 fn missing_file(file: &str, arg: &Arg, pkg: &Package) -> Diag {
-    Diag::error("E023", format!("package {} has no file `{file}`", pkg.path)).at(&arg.span)
+    let who = if pkg.path.is_empty() { "a part outside a package".into() } else { format!("package {}", pkg.path) };
+    Diag::error("E023", format!("{who} has no file `{file}`")).at(&arg.span)
 }
 
 fn once(n: &Syntax, given: bool) -> Result<(), Diag> {
@@ -466,6 +516,7 @@ const CLASSES: &Words<PartClass> = &[
     ("resistor", PartClass::Resistor),
     ("capacitor", PartClass::Capacitor),
     ("inductor", PartClass::Inductor),
+    ("fuse", PartClass::Fuse),
     ("diode", PartClass::Diode),
     ("led", PartClass::Led),
     ("transistor", PartClass::Transistor),
@@ -538,13 +589,13 @@ fn pin(n: &Syntax, cells: &BTreeMap<String, PinDef>) -> Result<PinDef, Diag> {
             .at(&n.head.span)
             .help("for example `pin 3 VDD power-in`"));
     }
-    let text = |a: &Arg| match &a.value {
-        Value::Num(q) if q.unit == Unit::One => Ok(format!("{}", q.value)),
-        Value::Str(s) => Ok(s.clone()),
-        Value::Path(p) if p.word().is_some() => Ok(p.word().unwrap().to_string()),
-        _ => Err(wrong(a, "a pad number or name")),
-    };
+    let text = |a: &Arg| a.called().map(str::to_string).ok_or_else(|| wrong(a, "a pad number or name"));
     let name = text(&n.args[kind_at - 1])?;
+    if name.is_empty() || name.contains(|c: char| c == '.' || c == '"' || c.is_whitespace() || c.is_control()) {
+        return Err(Diag::error("E021", format!("a pin cannot be called \"{name}\""))
+            .at(&n.args[kind_at - 1].span)
+            .help("a path names it, so no dots, quotes and blanks"));
+    }
     let pads = n.args[..kind_at - 1].iter().map(text).collect::<Result<Vec<_>, _>>()?;
     let mut p = PinDef::new(&name, "", kind);
     let rest = Syntax { head: n.head.clone(), args: n.args[kind_at + 1..].to_vec(), block: None };
@@ -569,7 +620,10 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
             let cell = arg.word().and_then(|w| cells.get(w)).ok_or_else(|| wrong(arg, "the name of a `cell`"))?;
             *p = PinDef { name: p.name.clone(), pads: p.pads.clone(), kind: p.kind, ..cell.clone() };
         }
-        "supply" => p.supply = Some(a.word("a pin name")?.into()),
+        "supply" => {
+            let arg = a.next("a pin name")?;
+            p.supply = Some(arg.called().ok_or_else(|| wrong(arg, "a pin name"))?.into());
+        }
         "operating" => p.operating = Some(a.range(Unit::Volt)?),
         "absolute" => p.absolute = Some(a.range(Unit::Volt)?),
         "over-supply" => p.absolute_over_supply = Some(a.quantity(Unit::Volt)?),
@@ -604,14 +658,10 @@ fn threshold(a: &mut Args) -> Result<Threshold, Diag> {
 }
 
 pub fn pin_arg(arg: &Arg, pins: &[PinDef]) -> Result<usize, Diag> {
-    let name = match &arg.value {
-        Value::Path(p) if p.word().is_some() => p.word().unwrap().to_string(),
-        Value::Num(q) if q.unit == Unit::One => format!("{}", q.value),
-        _ => return Err(wrong(arg, "a pin name")),
-    };
+    let name = arg.called().ok_or_else(|| wrong(arg, "a pin name"))?;
     pins.iter().position(|p| p.name == name).ok_or_else(|| {
         let d = Diag::error("E040", format!("this part has no pin `{name}`")).at(&arg.span);
-        match closest(&name, pins.iter().map(|p| p.name.as_str())) {
+        match closest(name, pins.iter().map(|p| p.name.as_str())) {
             Some(c) => d.help(format!("did you mean `{c}`?")),
             None => d,
         }
@@ -897,14 +947,10 @@ fn element(n: &Syntax, def: &PartDef) -> Result<ElementTemplate, Diag> {
     let mut nodes = Vec::new();
     for _ in 0..kind.terminals() {
         let arg = a.next("a pin or node")?;
-        let node = match &arg.value {
-            Value::Path(p) if p.word().is_some() => p.word().unwrap().to_string(),
-            Value::Num(q) if q.unit == Unit::One => format!("{}", q.value),
-            _ => return Err(wrong(arg, "a pin or node name")),
-        };
-        nodes.push(match def.pin(&node) {
+        let node = arg.called().ok_or_else(|| wrong(arg, "a pin or node name"))?;
+        nodes.push(match def.pin(node) {
             Some(i) => Node::Pin(i),
-            None => Node::Internal(node),
+            None => Node::Internal(node.into()),
         });
     }
     let mut params = Vec::new();
@@ -965,14 +1011,14 @@ fn names(text: &str, name: &str) -> bool {
     })
 }
 
-fn behavior(n: &Syntax, file: &str, pkg: &Package, def: &PartDef) -> Result<Behavior, Diag> {
-    let text = model_text(pkg, file);
+/// `text` is the model with what it includes.
+fn behavior(n: &Syntax, file: &str, text: &str, def: &PartDef) -> Result<Behavior, Diag> {
     let mut b = Behavior {
         kind: BehaviorKind::Device,
         file: file.into(),
         symbol: String::new(),
-        shows_text: names(&text, "nh_console"),
-        takes_text: names(&text, ".console"),
+        shows_text: names(text, "nh_console"),
+        takes_text: names(text, ".console"),
         supply: None,
         supply_on: 0.0,
         supply_off: 0.0,
@@ -1079,12 +1125,7 @@ fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
             // pad 1 smd roundrect 0.8mm x 0.95mm at -0.825mm 0mm [drill 1mm [x 1.6mm]] [no-paste]
             "pad" => {
                 let arg = a.next("a pad number")?;
-                let num = match &arg.value {
-                    Value::Num(q) if q.unit == Unit::One => format!("{}", q.value),
-                    Value::Str(s) => s.clone(),
-                    Value::Path(p) if p.word().is_some() => p.word().unwrap().into(),
-                    _ => return Err(wrong(arg, "a pad number")),
-                };
+                let num = arg.called().ok_or_else(|| wrong(arg, "a pad number"))?.to_string();
                 let kind = if a.eat("tht") {
                     PadKind::Tht
                 } else {
@@ -1206,6 +1247,11 @@ fn area(a: &mut Args) -> Result<RectMm, Diag> {
     Ok(RectMm { x0: mm((x - w / 2.0) / 1e3), y0: mm((y - h / 2.0) / 1e3), x1: mm((x + w / 2.0) / 1e3), y1: mm((y + h / 2.0) / 1e3) })
 }
 
+/// For a type that has nothing to set.
+pub fn no_arguments(what: &str, name: &str) -> Diag {
+    Diag::error("E031", format!("{what} takes no arguments")).help(format!("write `{name}` alone"))
+}
+
 const PAD_SHAPES: &Words<PadShape> =
     &[("rect", PadShape::Rect), ("roundrect", PadShape::RoundRect), ("oval", PadShape::Oval), ("circle", PadShape::Circle)];
 
@@ -1259,6 +1305,9 @@ impl PartTemplate {
     /// Positional arguments fill parameters in declaration order.
     pub fn bind_args(&self, args: &[Arg], at: &Span) -> Result<Row, Diag> {
         let mut given = Row::new();
+        if let Some(arg) = args.first().filter(|_| self.params.is_empty() && self.selectable().next().is_none()) {
+            return Err(no_arguments(&self.def.name, &self.def.name).at(&arg.span));
+        }
         for (i, arg) in args.iter().enumerate() {
             let column = arg.name.as_ref().and_then(|n| self.selectable().find(|c| n.text == **c));
             let (name, unit) = match (&arg.name, column) {
@@ -1534,7 +1583,13 @@ mod tests {
             pkg.files.insert(k.to_string(), v.as_bytes().to_vec().into());
         }
         let name = Word { text: n.args[0].word().unwrap().into(), span: n.args[0].span.clone() };
-        let t = part_template(&name, n.block.as_ref().unwrap(), &pkg, "1.0.0", &mut d);
+        let t = part_template(
+            &name,
+            n.block.as_ref().unwrap(),
+            &PackageFiles { own: &pkg, registry: &Registry::default(), uses: &[] },
+            "1.0.0",
+            &mut d,
+        );
         (t, d)
     }
 

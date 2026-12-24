@@ -238,6 +238,21 @@ fn loads() {
     assert_eq!(with("VIN -- c: Cap(100nF, volts: 6.3V) -- GND"), [""; 0]);
 }
 
+/// It feeds what is behind it, carries what the device may take, and is no wire.
+#[test]
+fn fuses() {
+    let source = |budget: &str| {
+        let base = BASE.replace("j.P -- VIN", "net IN 5V\nj.P -- IN -- f: Fuse -- VIN").replace("supply-current 100mA", budget);
+        format!("use checked\nuse world/bench\ndevice T {{ {base}\nharness {{ b: Bench; b.P -- IN; b.N -- GND }} }}")
+    };
+    assert_eq!(severity(&source("supply-current 100mA")), [""; 0]);
+    assert_eq!(severity(&source("supply-current 150mA")), ["C022?"]);
+    assert_eq!(severity(&source("")), [""; 0]);
+    let d = design(&source(""));
+    assert_eq!(d.parts[d.part_by_path("f").unwrap()].refdes, "F1");
+    assert_eq!(with("VIN -- f: Fuse -- GND"), ["C022"]);
+}
+
 #[test]
 fn parts_the_wrong_way_round() {
     let found = |extra: &str| severity(&format!("use checked\ndevice T {{ {BASE}\n{extra}\n}}"));

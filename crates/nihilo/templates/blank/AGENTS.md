@@ -17,7 +17,9 @@ into the files a factory needs to build it. There is nothing to draw.
 3. **Write circuit and firmware.** `nihilo explain language` is the reference.
    Firmware includes `board.h`, which is generated: a function wired as
    `mcu.pwm(tone)` is `BOARD_TONE` there. Never write a pin name into firmware.
-   `nihilo explain hal` has the functions firmware may call.
+   `nihilo explain board.h` prints it. `nihilo explain hal` has the functions firmware
+   may call; `nihilo explain button.h` shows the header a part brings, and
+   `nihilo explain button_held` where a name comes from.
 4. **`nihilo check`** after every edit. It takes milliseconds. `nihilo explain
    C013` tells what a code means and what to do about it.
 5. **`nihilo sim`** runs the real firmware on the whole circuit, for every
@@ -50,9 +52,11 @@ part or the value of a capacitor.
   green. If one is wrong, say so and why.
 - Fix causes. An added pull-up that silences C013 on a bus that is wired to the
   wrong pin helps nobody.
-- If the registry lacks a part, write a package in `packages/` (see "Packages" in
-  the language reference; `nihilo explain model` has the interface of its behaviour,
-  `nihilo explain circuit` the equations of its electrical model). Take every number from
+- If the registry lacks a part, write a package of your own. For a light sensor that is
+  the file `packages/sensor/bh1750/package.nhl`, and `hw/main.nhl` says
+  `use sensor/bh1750` as for any other. "Packages" in the language reference tells what
+  goes into it, `nihilo explain model` has the interface of its behaviour,
+  `nihilo explain circuit` the equations of its electrical model. Take every number from
   the datasheet, link it, and say in a comment what you had to assume.
 - Report what was not verified. `nihilo explain status` lists what the simulation
   does not cover.
