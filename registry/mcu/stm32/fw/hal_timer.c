@@ -1,6 +1,6 @@
-/* timers.c - hal_timer.h and hal_encoder.h for the STM32G4. RM is RM0440 Rev 8. */
-#include "hal_encoder.h"
+/* hal_timer.c - hal_timer.h and hal_encoder.h for the STM32G4. RM is RM0440 Rev 8. */
 #include "hal_timer.h"
+#include "hal_encoder.h"
 #include "stm32.h"
 
 static struct {
@@ -30,12 +30,13 @@ int hal_every(uint32_t hertz, void (*tick)(void *context), void *context) {
     io_put(TIM_CR1(tim), TIM_URS);
     io_put(TIM_EGR(tim), TIM_UG); /* takes the prescaler over, RM 30.3.1 */
     io_put(TIM_DIER(tim), TIM_UIF);
-    irq_enable(IRQ_TIM7, PRIORITY_BEAT);
+    irq_enable(IRQ_TIM7, FIRST_BEAT);
     io_put(TIM_CR1(tim), TIM_URS | TIM_CEN);
     io_irq_restore(old);
     return HAL_OK;
 }
 
+void TIM7_IRQHandler(void);
 void TIM7_IRQHandler(void) {
     beat.tick(beat.context);
     /* What came due meanwhile is left out; it may be over that tick() ended the beat. */
@@ -51,8 +52,8 @@ int hal_encoder_init(hal_encoder encoder, uint32_t counts) {
     io_put(TIM_ARR(tim), counts - 1);
     io_put(TIM_CCMR(tim, 1), 0x3131); /* a level has to stay for 8 cycles */
     io_put(TIM_SMCR(tim), 3);         /* RM 29.4.18: every edge of both */
-    pin_function(encoder.a, encoder.function_a, PUSH_PULL, 0);
-    pin_function(encoder.b, encoder.function_b, PUSH_PULL, 0);
+    pin_signal(encoder.a, PUSH_PULL, NO_PULL);
+    pin_signal(encoder.b, PUSH_PULL, NO_PULL);
     hal_delay_us(1); /* the filters see the lines as they are */
     io_put(TIM_CNT(tim), 0);
     io_put(TIM_CR1(tim), TIM_CEN);

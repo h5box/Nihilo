@@ -388,6 +388,7 @@ void rig_end(void) {
 }
 
 void test(const char *name) {
+    fprintf(stderr, "%s\n", name); /* shown if it is the one that fails */
     r.test = name;
 }
 

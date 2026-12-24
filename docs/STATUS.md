@@ -106,16 +106,17 @@ they do what `hal.h` promises, not how long they take.
 What the G431 model lacks it refuses with a message, among it: Stop and Standby, MCO, writing flash,
 two converters that work together, oversampling, retriggerable pulses, dithering, the index of
 an encoder, comparators as break inputs, bursts of a timer's DMA. Its amplifiers, comparators,
-converters to analog, CORDIC and FMAC, serial interfaces, watchdogs and clock calendar are missing
+converters to analog, CORDIC and FMAC, I2C, CAN, USB, watchdogs and clock calendar are missing
 altogether; firmware that touches them is told so. A source too weak for the sampling time of the
 converter goes unnoticed. A break takes effect after the time of its filter; what its path through
 the chip takes beside that is left out.
 
-`hal_motor.h`, `hal_encoder.h` and `hal_timer.h` are there for the G4, and `hal.h` without I2C, UART,
-pulses for lamps and watchdog. Of the drivers for motors this is measured on the model: pulses with one
-middle for 1.4 to 100 kHz and dead times up to 5.9 us, two currents sampled at once 0.33 us behind
-the middle of the period, duties that take effect all together at the next one, and all six
-outputs low 1 us after a trip without help of the core.
+`hal_motor.h`, `hal_encoder.h` and `hal_timer.h` are there for the G4, and `hal.h` without I2C,
+pulses for lamps and watchdog. Those of UART and SPI have only been compiled, and so has the start
+with a crystal. Of the driver for motors this is measured on the model: pulses with one middle for
+1.4 to 100 kHz and dead times up to 5.9 us, two currents sampled at once 0.33 us behind the middle
+of the period, duties that take effect all together at the next one, and all six outputs low 1 us
+after a trip without help of the core.
 
 ## Attacks and production test
 

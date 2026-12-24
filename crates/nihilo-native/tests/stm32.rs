@@ -26,6 +26,8 @@ static DRIVERS: LazyLock<Vec<PathBuf>> = LazyLock::new(|| {
     let mut list = Vec::new();
     files(&Path::new(ROOT).join("registry/mcu/stm32/fw"), "chip/fw/", &mut list);
     let mut sources: Vec<&str> = list.iter().map(|(name, _)| name.as_str()).filter(|n| n.ends_with(".c")).collect();
+    // These reach registers in their own way, not through stm32_io.h.
+    sources.retain(|n| !["startup.c", "hal_uart.c", "hal_spi.c"].contains(&n.trim_start_matches("chip/fw/")));
     sources.push("tests/program.c");
     LAB.compile(&sources)
 });
@@ -58,7 +60,13 @@ impl Lab {
         let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("stm32")).unwrap();
         let dir = cc.directory(list).unwrap();
         let mut flags: Vec<String> = HOST_FLAGS.iter().map(|s| s.to_string()).collect();
-        flags.extend(["-Werror".into(), "-DCHIP=stm32g431".into(), "-include".into(), dir.join("tests/names.h").display().to_string()]);
+        flags.extend([
+            "-Werror".into(),
+            "-DCHIP=stm32g431".into(),
+            "-DSTM32G431".into(),
+            "-include".into(),
+            dir.join("tests/names.h").display().to_string(),
+        ]);
         // In tests/host lies the file that takes the place of the one of the same name in chip/fw.
         flags.extend(["", "bench", "tests/host", "chip/fw", "fw"].map(|sub| format!("-I{}", dir.join(sub).display())));
         let mut lab = Lab { cc, dir, flags, objects: Vec::new() };
@@ -77,7 +85,8 @@ impl Lab {
         let drivers: &[PathBuf] = if name.starts_with("hal") { &DRIVERS } else { &[] };
         let exe = self.cc.link(&[&self.objects[..], drivers, &own].concat(), &["-lm"], "exe").unwrap();
         let out = Command::new(exe).output().unwrap();
-        assert_eq!(String::from_utf8_lossy(&out.stdout).trim_end(), "ok");
+        let (said, cases) = (String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        assert_eq!(said.trim_end(), "ok", "in {}", cases.lines().last().unwrap_or(name));
         assert!(out.status.success(), "{:?}", out.status);
     }
 }
@@ -90,4 +99,4 @@ macro_rules! model {
         })*
     };
 }
-model!(adc clock dma hal hal_motor pins timer);
+model!(adc clock dma hal hal_motor pins spi timer usart);

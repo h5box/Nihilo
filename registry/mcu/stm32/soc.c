@@ -14,6 +14,8 @@
 #include "soc/dma.c"
 #include "soc/timer.c"
 #include "soc/adc.c"
+#include "soc/usart.c"
+#include "soc/spi.c"
 /* clang-format on */
 
 static void refuse(nh_part *p, const char *what) {

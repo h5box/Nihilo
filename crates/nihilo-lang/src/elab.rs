@@ -713,6 +713,7 @@ impl<'p> Elab<'p> {
             let StmtKind::Node(r) = &s.kind else {
                 return Err(Diag::error("E020", "expected `role pin`").at(&s.span));
             };
+            crate::partdef::known_role(interface, &r.head)?;
             let mut a = Args::new(r);
             let arg = a.next("a pin")?;
             let Value::Path(p) = &arg.value else { return Err(wrong(arg, "a pin")) };
@@ -764,7 +765,7 @@ impl<'p> Elab<'p> {
                     return Err(Diag::error("E042", format!("cannot connect {} to {}", a.interface.name(), b.interface.name())).at(span));
                 }
                 let has = |x: &Bundle, role: &str| x.roles.iter().find(|(r, _)| r == role).map(|(_, t)| *t);
-                for role in a.interface.indispensable() {
+                for role in a.interface.roles().iter().filter(|r| r.needed).map(|r| r.name) {
                     if has(a, role).is_none() || has(b, role).is_none() {
                         let side = if has(a, role).is_none() { "left" } else { "right" };
                         return Err(Diag::error("E042", format!("the {side} side has no `{role}`")).at(span));
@@ -1246,7 +1247,7 @@ impl<'p> Elab<'p> {
                     let f = pins::function(def, r.interface).unwrap();
                     // The highest level that reaches this function from outside.
                     let volts = (0..f.roles.len())
-                        .filter(|&k| infer::reads(r.interface, &f.roles[k]) || r.interface == Interface::Adc)
+                        .filter(|&k| infer::feels(r.interface, &f.roles[k]))
                         .filter_map(|k| Some(infer::level(self, &g, &resolved, g.of[r.first_terminal + k]?)?.0))
                         .fold(0.0, f64::max);
                     let weak = |p: &usize| infer::survives(self, &g, part, *p) < volts;
