@@ -9,18 +9,21 @@ pub mod circuit;
 pub mod elf;
 pub mod firmware;
 pub mod judge;
+pub mod machine;
 pub mod names;
 pub mod number;
 pub mod ops;
 pub mod run;
 pub mod rv32;
 pub mod session;
+pub mod thumb;
 
 pub use build::{Image, build, build_with};
 pub use firmware::{Firmware, board_header, build_firmware, firmware_files, headers};
 pub use judge::{Overload, findings, overloads};
+pub use machine::{Played, Stand, Whole};
 pub use run::{Seconds, run_scenario};
-pub use session::{Injection, RunOptions, Session, SessionOptions, Snapshot};
+pub use session::{Heard, Injection, RunOptions, Session, SessionOptions, Snapshot};
 
 /// Files of the interfaces in `rt/`; every object of an executable sees them.
 pub const HEADERS: &[(&str, &str)] = &[

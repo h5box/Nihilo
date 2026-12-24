@@ -37,6 +37,7 @@ enum {
     ALLOW,
     WORKED,
     COUNTS,
+    HEAR,
     REQUESTS
 };
 enum { DONE, BUSY, REFUSED, UNSOLVED, STUCK };
@@ -270,19 +271,26 @@ static void put_stats(nh_device *d) {
     free(q);
 }
 
-static void put_core(nh_device *d) {
-    const nh_firmware *f = nh_program;
-    put_u32(f && nh_board.mcu >= 0);
-    if (f && nh_board.mcu >= 0) {
-        put_u64(nh_core_busy(d));
-        put_u64(d->instructions);
-        put_u32(d->sp_min);
-        put_u32(nh_program_bytes);
+/* The cores that have firmware, each with a 1 in front, then a 0. */
+static void put_cores(nh_device *d) {
+    for (int core = 0; core < nh_board.cores; core++) {
+        const nh_firmware *f = nh_programs[core].firmware;
+        const nh_core *k = nh_core_at(d, core);
+        if (!f) {
+            continue;
+        }
+        put_u32(1);
+        put_u32((uint32_t)nh_chips[core]);
+        put_u64(nh_core_busy(d, core));
+        put_u64(k->instructions);
+        put_u32(k->sp_min);
+        put_u32(nh_programs[core].bytes);
         put_u32(f->flash_size);
         put_u32(f->ram_base);
         put_u32(f->ram_size);
         put_u32(f->stack_limit);
     }
+    put_u32(0);
 }
 
 static void put_picture(const nh_shot *s, const uint8_t *pixels) {
@@ -344,7 +352,7 @@ static bool report(reader *r) {
         put_log(d);
         put_consoles(d);
         put_stats(d);
-        put_core(d);
+        put_cores(d);
         put_pictures(d);
         put_curves(d);
         const nh_tape *seen = nh_tape_at(d, NH_SEEN);
@@ -370,7 +378,7 @@ static bool counts(reader *r) {
             put_text("", 0);
         }
         put_stats(d);
-        put_core(d);
+        put_cores(d);
         put_u32(0); /* pictures */
         put_u32(0); /* curves */
         put_u64(d->curve_step);
@@ -675,6 +683,7 @@ static bool inject(reader *r) {
     for (int i = first; i <= last; i++) {
         nh_device *d = nh_device_at(i);
         nh_circuit_inject(nh_circuit_at(d), d->now, net, &what);
+        nh_talk_touch(d, net, &what);
         nh_disturbed(d);
         d->acted = d->now;
     }
@@ -690,7 +699,7 @@ static bool hold(reader *r) {
     if (!complete(r)) {
         return false;
     }
-    if (nh_board.mcu < 0) {
+    if (!nh_board.cores) {
         return refuse("there is no microcontroller");
     }
     for (int i = first; i <= last; i++) {
@@ -809,6 +818,23 @@ static bool worked(reader *r) {
     return true;
 }
 
+/* Notes and what terminals have received since the last time, and forgets them: for runs without
+ * an end. */
+static bool hear(reader *r) {
+    if (!complete(r)) {
+        return false;
+    }
+    for (int i = 0; i < nh_nodes; i++) {
+        nh_device *d = nh_device_at(i);
+        put_log(d);
+        for (int part = 0; part < nh_board.parts; part++) {
+            put_text(nh_console_at(d, part)->bytes, nh_console_at(d, part)->length);
+        }
+        nh_forget_words(d);
+    }
+    return true;
+}
+
 /* -------------------------------------------------------------------- main */
 
 /* Who is speaking: protocol, design, sizes, and what each part can do. */
@@ -833,9 +859,10 @@ static void greet(void) {
 
 static void serve(void) {
     static bool (*const handlers[REQUESTS])(reader *) = {
-        [START] = start,   [RUN] = run,       [BEGIN] = begin, [FINISH] = finish,     [ACT] = act,
-        [INJECT] = inject, [HOLD] = hold,     [VOLTS] = volts, [SNAPSHOT] = snapshot, [RESTORE] = restore,
-        [REPORT] = report, [FORGET] = forget, [ALLOW] = allow, [WORKED] = worked,     [COUNTS] = counts,
+        [START] = start,       [RUN] = run,         [BEGIN] = begin,   [FINISH] = finish,
+        [ACT] = act,           [INJECT] = inject,   [HOLD] = hold,     [VOLTS] = volts,
+        [SNAPSHOT] = snapshot, [RESTORE] = restore, [REPORT] = report, [FORGET] = forget,
+        [ALLOW] = allow,       [WORKED] = worked,   [COUNTS] = counts, [HEAR] = hear,
     };
     uint32_t length;
     receive((uint8_t *)&length, sizeof length);

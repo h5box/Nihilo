@@ -1019,11 +1019,9 @@ fn a_program_for_each_controller() {
     let next = build_firmware(&p, &d).unwrap();
     assert_eq!((next[0].sha256 == all[0].sha256, next[1].sha256 == all[1].sha256), (true, false));
 
-    // What is wrong in either is said, and the simulator refuses what it cannot run.
+    // What is wrong in either is said.
     p.overlay.insert("fw/hub.c".into(), own("GREEN"));
     p.overlay.insert("fw/radio.c".into(), own("RED"));
     let wrong = complaints(&p);
     assert!(["BOARD_GREEN", "BOARD_RED"].iter().all(|name| wrong.iter().any(|w| w.contains(name))), "{wrong:#?}");
-    let e = nihilo_native::build_with(&p, &d, &all).unwrap_err();
-    assert_eq!((e.0[0].code.as_str(), &e.0[0].subject), ("C050", &vec!["radio".to_string()]));
 }

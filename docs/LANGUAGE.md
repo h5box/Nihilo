@@ -39,7 +39,7 @@ defines = { CHANNEL = "7" }       # these beside those of [device], which all ar
 Each is compiled, linked and flashed by itself, and hears in its `board.h` of all parts, but
 only of its own functions. Two controllers may have a function of the same label: `led` of the
 one is `hub.led` wherever a scenario or a command names it, that of the other `radio.led`.
-`nihilo check` takes such a device; running it in the simulator is not possible yet (C050).
+In the simulator each runs its own program, all by the same clock.
 
 ## Statements
 
@@ -350,7 +350,8 @@ rollers to bear, and how small a printer can keep it only a test print tells.
 
 ## Scenarios
 
-A scenario is a story and what must hold. `sim` runs them all, `evolve` uses them
+A scenario is a story and what must hold. `sim` runs them all (`sim NAME --live` plays one by the clock on the wall, with
+its serial cables as ports of this computer), `evolve` uses them
 to judge variants, `redteam` to judge damage.
 
 ```
@@ -772,6 +773,9 @@ of pins, elements and stimuli that its own part has. **`mcu { .. }`** makes the 
 linker-script "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}" "programmer"`,
 the last one for whoever tests the finished boards: a command that everybody can get, and
 what one has to buy for it.
+Where the processor sees a part of its flash or RAM at a second address, `window 10KiB at 0x10000000
+of 0x20005800` says so: 10 KiB from `0x10000000` on are those from `0x20005800` on. Code and data can
+be linked for either address.
 
 **`function`** lists what a microcontroller can do on which pins:
 
@@ -780,6 +784,19 @@ function pwm out {
     map PD2 TIM1 channel 1 { remap TIM1 0 }
     map PC6 TIM1 channel 1 { remap TIM1 1 }
 }
+```
+
+Where every signal has its own choice of pins, the map lists them for each role, the best first,
+and `any` stands for the pins that `function out` lists:
+
+```
+function uart tx rx {
+    map USART1 { tx PA9 PB6; rx PA10 PB7 }
+}
+function i2c sda scl {
+    map SOFT1 { sda any; scl any }
+}
+function out pin { map { pin PB2 PB1 PA0 } }
 ```
 
 Two functions can coexist if they use different pins, do not claim the same

@@ -1,0 +1,111 @@
+/* uart.c - both serial ports, 8N1 (TRM chapter 26). */
+#include "uart.h"
+
+#include "hal.h"
+#include "irq.h"
+
+enum { UNITS = 2, FIFO = 128 };
+
+/* One byte of the buffer stays free, so that full and empty differ. */
+static struct {
+    volatile uint16_t head, tail;
+    uint8_t bytes[HAL_UART_BUFFER];
+} received[UNITS];
+
+static void receive(int n) {
+    UART_INT_CLR(n) = RXFIFO_FULL | RXFIFO_TOUT;
+    while (UART_STATUS(n) & 0x3ff) {
+        uint8_t byte = (uint8_t)UART_FIFO(n);
+        uint16_t next = (uint16_t)((received[n].head + 1) % HAL_UART_BUFFER);
+        if (next == received[n].tail)
+            continue;
+        received[n].bytes[received[n].head] = byte;
+        received[n].head = next;
+    }
+}
+
+static void on_uart0(void) {
+    receive(0);
+}
+static void on_uart1(void) {
+    receive(1);
+}
+
+/* Makes the settings known to the half of the unit that has a clock of its own, TRM 26.5.1.1. */
+static void update(int n) {
+    UART_ID(n) &= ~UPDATE_CTRL;
+    UART_ID(n) |= REG_UPDATE;
+    while (UART_ID(n) & REG_UPDATE) {
+    }
+}
+
+int uart_open(int n, uint32_t baud) {
+    /* From the crystal, 40 MHz. The divider of the bits has 12 bits before the point, so slow
+     * lines need another one in front of it. */
+    if (baud < 40 || baud > 5000000)
+        return HAL_ERANGE;
+    uint32_t before = 40000000 / baud / 4096 + 1;
+    uint32_t sixteenths = (uint32_t)((16ull * 40000000 / before + baud / 2) / baud);
+
+    CPU_INT_ENABLE &= ~BIT(IRQ_UART0 + n);
+    received[n].head = received[n].tail = 0;
+
+    /* TRM 26.4.1: the core of the unit has to be in reset as well. */
+    uint32_t bits = n ? PERIP_UART1 : PERIP_UART0;
+    SYSTEM_PERIP_CLK_EN0 |= PERIP_UART_MEM | bits;
+    SYSTEM_PERIP_RST_EN0 &= ~(PERIP_UART_MEM | bits);
+    UART_CLK_CONF(n) |= RST_CORE;
+    hal_unit_on(bits);
+    UART_CLK_CONF(n) &= ~RST_CORE;
+    update(n);
+
+    UART_CLK_CONF(n) = (before - 1) << 12 | SCLK_SEL_XTAL | SCLK_EN | TX_SCLK_EN | RX_SCLK_EN;
+    UART_CLKDIV(n) = sixteenths / 16 | sixteenths % 16 << 20;
+    /* A frame may follow the one before at once. Bytes with a broken frame do not count. */
+    UART_IDLE_CONF(n) = 0x100;
+    UART_CONF0(n) = BIT_NUM_8 | STOP_BIT_NUM_1 | ERR_WR_MASK | MEM_CLK_EN | RXFIFO_RST | TXFIFO_RST;
+    UART_CONF0(n) = BIT_NUM_8 | STOP_BIT_NUM_1 | ERR_WR_MASK | MEM_CLK_EN;
+    /* An interrupt when 64 bytes have come, or when nothing has for the time of two. */
+    UART_CONF1(n) = 63 | RX_TOUT_EN;
+    UART_MEM_CONF(n) = 1u << 1 | 1u << 4 | 20u << 16;
+    update(n);
+
+    UART_INT_CLR(n) = ~0u;
+    UART_INT_ENA(n) = RXFIFO_FULL | RXFIFO_TOUT;
+    hal_irq(IRQ_UART0 + n, n ? SOURCE_UART1 : SOURCE_UART0, n ? on_uart1 : on_uart0);
+    return 0;
+}
+
+void hal_uart_init(hal_uart port, uint32_t baud) {
+    if (port.unit >= UNITS || uart_open(port.unit, baud))
+        return;
+    hal_pin_output(port.tx, uart_signal(port.unit));
+    IO_MUX_GPIO(port.rx) |= FUN_WPU;
+    hal_pin_input(port.rx, uart_signal(port.unit));
+}
+
+void hal_uart_write(hal_uart port, const void *data, size_t n) {
+    const uint8_t *bytes = data;
+    for (size_t i = 0; i < n; i++) {
+        while ((UART_STATUS(port.unit) >> 16 & 0x3ff) >= FIFO) {
+        }
+        UART_FIFO(port.unit) = bytes[i];
+    }
+}
+
+void hal_uart_puts(hal_uart port, const char *text) {
+    size_t n = 0;
+    while (text[n])
+        n++;
+    hal_uart_write(port, text, n);
+}
+
+int hal_uart_get(hal_uart port) {
+    int n = port.unit;
+    uint16_t tail = received[n].tail;
+    if (tail == received[n].head)
+        return -1;
+    uint8_t byte = received[n].bytes[tail];
+    received[n].tail = (uint16_t)((tail + 1) % HAL_UART_BUFFER);
+    return byte;
+}

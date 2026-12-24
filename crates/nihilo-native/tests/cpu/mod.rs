@@ -97,6 +97,7 @@ fn memories(isa: &str, flash: (u32, u32), ram: (u32, u32)) -> McuInfo {
         flash_bytes: flash.1,
         ram_base: ram.0,
         ram_bytes: ram.1,
+        windows: Vec::new(),
         startup: Vec::new(),
         linker_script: String::new(),
         include: String::new(),
@@ -111,8 +112,18 @@ pub fn cc() -> Cc {
     Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cpu-cache")).unwrap()
 }
 
+pub fn is_arm(isa: &str) -> bool {
+    isa.starts_with("cortex-")
+}
+
 /// Flags for code that runs on a chip with this instruction set.
 pub fn target(isa: &str) -> Vec<String> {
+    if is_arm(isa) {
+        let (triple, float) = if isa == "cortex-m4" { ("thumbv7em-none-eabihf", "hard") } else { ("thumbv6m-none-eabi", "soft") };
+        let flags = "-ffreestanding -fno-builtin -nostdlib -ffunction-sections -fdata-sections -ffp-contract=off";
+        let own = [format!("--target={triple}"), format!("-mcpu={isa}"), format!("-mfloat-abi={float}")];
+        return flags.split(' ').map(str::to_string).chain(own).collect();
+    }
     let abi = if isa.starts_with("rv32e") { "ilp32e" } else { "ilp32" };
     let flags = "--target=riscv32-unknown-none-elf -ffreestanding -fno-builtin -nostdlib -ffunction-sections -fdata-sections";
     let mut flags: Vec<String> = flags.split(' ').map(str::to_string).collect();
@@ -136,12 +147,18 @@ pub fn firmware_for(mcu: &McuInfo, more: &[&str], sources: &[(&str, &str)]) -> F
         ("softfloat.c", include_str!("../../fw/softfloat.c").into()),
         ("softfloat.h", include_str!("../../fw/softfloat.h").into()),
     ]);
+    if is_arm(&mcu.isa) {
+        files.push(("aeabi.c", include_str!("aeabi.c").into()));
+    }
     let units: Vec<&str> = files.iter().map(|(n, _)| *n).filter(|n| !n.ends_with(".h")).collect();
     let memory = format!(
         "MEMORY {{\nFLASH (rx) : ORIGIN = {:#x}, LENGTH = {}\nRAM (rwx) : ORIGIN = {:#x}, LENGTH = {}\n}}\n",
         mcu.flash_base, mcu.flash_bytes, mcu.ram_base, mcu.ram_bytes
     );
-    files.push(("chip.ld", memory + include_str!("chip.ld")));
+    let windows = ["FAST (rwx)", "SEEN (r)"].iter().zip(&mcu.windows);
+    let windows: String = windows.map(|(n, w)| format!("{n} : ORIGIN = {:#x}, LENGTH = {}\n", w.base, w.bytes)).collect();
+    let script = if mcu.windows.is_empty() { include_str!("chip.ld") } else { include_str!("windows.ld") };
+    files.push(("chip.ld", memory.replace("}\n", &windows) + "}\n" + script));
     let dir = cc.directory(files).unwrap();
     let mut flags = target(&mcu.isa);
     flags.extend(more.iter().map(|f| f.to_string()));
@@ -172,6 +189,7 @@ pub fn simulator_for(mcu: &McuInfo, f: &Firmware, defines: &[&str]) -> PathBuf {
         format!("-DRAM_BASE={:#x}u", mcu.ram_base),
         format!("-DRAM_SIZE={}u", mcu.ram_bytes),
     ]);
+    of_chip.extend(is_arm(&mcu.isa).then(|| "-DARM=1".to_string()));
     let own = cc.directory([("chip.c", include_str!("chip.c")), ("runner.c", include_str!("runner.c"))]).unwrap();
     let code = aot::translate(f, mcu, "test_chip").unwrap_or_else(|e| panic!("{e:#?}"));
     let translated = cc.directory(code.iter().map(|(n, t)| (n, t))).unwrap();
@@ -183,18 +201,19 @@ pub fn simulator_for(mcu: &McuInfo, f: &Firmware, defines: &[&str]) -> PathBuf {
     units.extend(code.iter().map(|(n, _)| (translated.join(n), [flags.clone(), told(n)].concat())));
     let objects = cc.objects(&units, Key::Text).unwrap_or_else(|e| panic!("{e:#?}"));
     let objects: Vec<PathBuf> = objects.into_iter().map(|b| b.path).collect();
-    cc.link(&objects, &["-O2", "-fuse-ld=lld"], "exe").unwrap_or_else(|e| panic!("{e:#?}"))
+    cc.link(&objects, &["-O2", "-fuse-ld=lld", "-lm"], "exe").unwrap_or_else(|e| panic!("{e:#?}"))
 }
 
-/// The same bytes for qemu-riscv32: the image as one segment, and empty RAM.
+/// The same bytes for QEMU: the image as one segment, and empty RAM.
 pub fn for_qemu(isa: &str, f: &Firmware) -> PathBuf {
     let dir = cc().directory([("image.bin", &f.image)]).unwrap();
     let wrapped = dir.join("wrapped.elf");
     if !wrapped.is_file() {
         let source = dir.join("wrapped.s");
         let text = format!(
-            ".text\n.globl _start\n_start: .incbin \"{}\"\n.section .ram, \"awx\"\n.zero 0x8000\n",
-            dir.join("image.bin").display()
+            ".text\n.globl _start\n.equ _start, {entry}\n.incbin \"{}\"\n.section .ram, \"awx\"\n.zero 0x8000\n",
+            dir.join("image.bin").display(),
+            entry = if is_arm(isa) { format!("{:#x}", u32::from_le_bytes(f.image[4..8].try_into().unwrap())) } else { ".".into() },
         );
         std::fs::write(&source, text).unwrap();
         let mut flags = target(isa);

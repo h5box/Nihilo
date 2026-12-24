@@ -117,8 +117,9 @@ At equal times:
    stimulus, then steps of the scenario in the order of the source, then letters from
    the neighbour,
 3. the circuit: supplies going off, supplies coming on, inputs, each by part and pin,
-4. wake-ups, by part,
-5. windows that open.
+4. messages that begin and end, and the edges of pulse trains, by port and pin,
+5. wake-ups, by part,
+6. windows that open.
 
 The core may be ahead by less than one basic block (at most 64 cycles), and only with
 work nobody else can notice: registers, RAM, reads of the image. What is due and concerns
@@ -134,6 +135,12 @@ loop
         continue
     handle what is due at t
 ```
+
+With several controllers the core that is furthest behind goes on, at equal times the first in
+the order of the parts, and only until another one is. What they do outside of themselves
+therefore happens in the order of time. While one waits in a loop, or is known not to touch
+anything outside for some cycles, the others have their turns until then without bringing it back.
+Each has its image; two with the same firmware share one.
 
 An access to a peripheral happens at the start of its instruction. If something
 else is due before that, the core returns with the instruction still ahead of it.
@@ -163,6 +170,39 @@ they are conductances into the same node.
   as the last one, up to 1 ms.
 - At time 0 everything is discharged.
 
+### Messages
+
+A character of a serial line, a word over SPI, a frame of CAN and a packet of USB are one event each, `nh_msg`,
+with the time that they take on the wire. `rt/talk.c` carries them. The wires count all the same:
+when a port sends, the runtime solves the small network around its output twice, once with the
+line at rest and once with it active, with every resistor, coil, switch, transistor, pull and
+other output that hangs there, and compares what each input sees with its thresholds. An input
+may see no difference, the right one, the reverse, or one that comes too late, which follows from
+the capacitances (Elmore's sum). So a cut, a swap, a short, a second driver and a missing
+resistor at the end of a bus do what they do in reality, without a rule for any of them. A
+transceiver is a part that passes on from one port to another (`nh_pass`).
+
+What a receiver makes of it is worked out bit by bit: a character is sampled where a receiver at
+its own rate samples it, a frame of CAN has its stuffing and its checksum, loses arbitration to a
+lower identifier, and fails if nobody acknowledges it, if its sender does not see its own bits or
+if a node that is set to another rate disturbs it. The answer is `sent(.., good)`; counting errors
+as the standard says is up to the model of the controller. A packet of USB at full speed has its
+checksum, its stuffing and the pause before it; on swapped wires, or while the other end talks too, it
+arrives damaged. Which packet follows which, retries and time-outs are up to the models of both ends.
+
+Not everybody knows messages. If somebody on the way reads edges, and always in `exact`, a serial
+character is made of edges as well, and a port that hears messages samples characters that others
+make bit by bit.
+
+A pulse train (`nh_pwm`) is told to those who hear it if all of them take it as a message, and
+otherwise makes edges on the wire.
+
+### Shafts
+
+What turns together is a net of `shaft` ports. `rt/shaft.c` adds up torques, moments of inertia,
+friction and stops, and has the angle and the speed between two changes in closed form, so a shaft
+costs nothing while nobody asks for it.
+
 [analog.md](../crates/nihilo-native/rt/analog.md) has the equations, how the
 circuit is cut into clusters, and what is measured. A signal net with linear
 elements only is solved in closed form; everything else gets a nodal solver with
@@ -171,6 +211,24 @@ nothing.
 
 `Fidelity` sets the tolerances, not the equations: `Fast` for everyday runs and
 searching, `Exact` for attacks and the final word. Both are checked against ngspice.
+
+### Machines
+
+`nihilo_native::Whole` makes one `Design` of a machine: the parts and nets of all units, with the name of the unit
+in front (`elbow/q3`), and a part of its own for each cable. It is compiled and run like any other device, so
+snapshots, reports, waves and tapes are those of a `Session`, all units have one clock, and their controllers take turns as
+those of one board do. Each unit's firmware is built in its own project, from the device alone.
+
+    let stand = Stand::build(&machine, root, &projects)?;     // projects: of machine.designs
+    let mut s = stand.start(Fidelity::Fast)?;                 // a Session of stand.whole.design
+    let played = stand.play(&mut s, &machine.scenarios[0], &RunOptions::default())?;
+    played.checks[i]                                          // of expects[i]; None: about joints or heat
+
+`Whole::part` and `Whole::net` lead from a unit to that design; `Whole::scenario` is the scenario without what is about
+joints. The grounds of all units are one node. A supply wire has the resistance of copper with that of the ground wires
+added, and the inductance of two wires side by side; the resistance in parallel to it, the wave impedance, takes the
+current when the wire is cut. A signal wire has its resistance only. Each has a contact that the stimulus `wire<n>` of the
+cable opens. When the last ground wire between two units is cut, all wires between them open, since no current comes back.
 
 ### Bodies
 
@@ -329,8 +387,20 @@ E or I, C, M, Zicsr) turns the bytes at an address into a list of operations - r
 by number, loads, stores, arithmetic, flags, a guard, jumps, events - and says what classes
 of instructions cost and which registers are the stack pointer and its companions. The rules for such
 lists stand at the head of `ops.rs`, and `Inst::check` tests them. Code it did not find ahead of time is interpreted by the
-same rules. Code that the program copies to RAM is translated, too: each instruction is
-compared with what stands in RAM before it runs, and what has changed is interpreted.
+same rules, one instruction at a time: `aot/table.rs` writes the same operations as numbers, for every
+halfword of the image, and `interp.c` carries them out, so there is one decoder for both ways. Code
+that the program copies to RAM is translated, too: each block is
+compared with what stands in RAM before it runs, and what has changed is interpreted. If it is an
+instruction that stands anywhere in the image, that has an entry already. For RISC-V
+`interp_rv32.h` decodes what does not; on other processors code that is made at run time is a fault
+that is told.
+
+A chip has one flash and one RAM; `McuInfo.windows` names the other addresses at which parts of them
+are seen: tightly coupled RAM, flash that is mapped twice. `aot/memory.rs` turns an address into a place
+in one of the two, for the translator, and `place_at()` does it in `interp.c`. A constant address in a
+window costs nothing, one that is computed goes the slow way behind the comparison with the RAM itself.
+A model is not asked about addresses in windows. Of the flash only the image has entries in the
+tables; what is erased behind it is one directive for the assembler, so that 4 MiB cost no time.
 
 ### Cores by Arm
 
@@ -348,6 +418,21 @@ instructions late. Entering a handler takes the cycles Arm names for memory with
 wait states: 12 (M4), 15 (M0+), 6 from one handler into the next, 29 when floating-point
 registers are stored at once; the way back takes 8, which is an estimate. The memory protection
 unit, trace and debugging are not modelled, and firmware that switches them on is told.
+
+`src/thumb.rs` decodes Armv6-M and Armv7E-M with single precision floating point, and
+`src/thumb/lower.rs` says what each instruction does in the operations of `src/ops.rs`. What an
+encoding must not be by Arm's manual (UNPREDICTABLE) is no instruction here. An IT hands its
+conditions on as the context of the next instruction. Data that looks like an IT may stand in front of
+code, and a program may jump between an IT and what follows it: so no block starts behind an IT, the
+interpreter keeps in `nh_cpu.within` what is left of one, and the table has an entry for each context
+in which an instruction can stand. Bit 0 of a jump's target is turned round, so
+that a jump into the Arm state, which these cores do not have, goes to an odd address and is a fault.
+What takes more than a few operations - saturation, parallel arithmetic, floating point - is a pure
+function in `rt/nh_thumb.h`. The decoder is compared with LLVM's disassembler
+(`tests/thumb_decode.rs`), and all registers after each instruction with QEMU's
+(`tests/thumb_steps.rs`); whole programs of random instructions, as finished images, and programs in C
+have the same output as under QEMU, translated and interpreted (`tests/thumb/translated.rs`,
+`tests/aot_arm.rs`).
 
 ### Rust interface
 

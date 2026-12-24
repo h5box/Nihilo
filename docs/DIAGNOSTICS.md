@@ -535,9 +535,6 @@ With several controllers `firmware` below `[device]` does not say whose it is: g
 own `sources` below `[firmware.<path of the part>]` in `nihilo.toml`. The path must be that of a
 microcontroller, and nobody gets firmware from both places.
 
-The simulator runs one controller per device so far. `check` takes a device with more, but
-`sim` and what needs it (`evolve`, `redteam`, `fab`) refuse it with this code. Until then test each half as a device of its own.
-
 ## Static laws: machines
 
 ### J001 - A cable that does not fit its ends
@@ -1540,6 +1537,12 @@ in the package of the motor, `param inertia number 0.000056` in kg m2; data shee
 ### T001 - A file could not be read or written
 
 The message carries the reason given by the operating system.
+
+### T002 - The device cannot run live
+
+`nihilo sim --live` opens a pseudo terminal for every serial cable that ends at a computer, and
+runs one device at a time. The message says what is in the way: this computer has no pseudo
+terminals, or the scenario has several devices.
 
 ### T010 - clang is missing
 

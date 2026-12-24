@@ -1,0 +1,274 @@
+/* chip.h - state of the ESP32-C3 model and what its parts tell each other.
+ *
+ * Written after the Technical Reference Manual V1.4 (TRM) and the datasheet of the chip V2.5 (DS).
+ * Where they say nothing, a comment names the assumption. What has an effect on the real chip and
+ * none here is refused with a fault, so that nobody comes to rely on it. What the ROM does before
+ * the program was seen in Espressif's emulator, which runs the true one.
+ *
+ * All times are picoseconds. The peripherals have clocks of their own - 40 MHz from the crystal, 80
+ * MHz from the PLL - whose periods are whole numbers of them.
+ */
+#ifndef CHIP_H
+#define CHIP_H
+
+#include "nh_cpu.h"
+
+NH_SOC_DECLARE(esp32c3);
+
+#define BIT(n) (1u << (n))
+#define BIT64(n) (1ull << (n))
+#define NEVER NH_NEVER
+
+/* TRM tables 3.3-1 and 3.3-2 */
+enum { RAM_BYTES = 384 << 10, FLASH_BYTES = 4 << 20, FAST_BYTES = 8 << 10 };
+#define RAM_DATA 0x3fc80000u
+#define RAM_CODE 0x40380000u
+#define FLASH_DATA 0x3c000000u
+#define FLASH_CODE 0x42000000u
+#define FAST_BASE 0x50000000u
+
+#define XTAL_PS 25000u /* 40 MHz */
+
+enum { PADS = 22 };
+
+/* Interrupt sources, TRM table 8.3-1 */
+enum {
+    SOURCE_GPIO = 16,
+    SOURCE_SPI2 = 19,
+    SOURCE_UART0 = 21,
+    SOURCE_UART1 = 22,
+    SOURCE_LEDC = 23,
+    SOURCE_TWAI = 25,
+    SOURCE_USB = 26,
+    SOURCE_RTC = 27,
+    SOURCE_RMT = 28,
+    SOURCE_I2C = 29,
+    SOURCE_TG0_WDT = 33,
+    SOURCE_TG1_WDT = 35,
+    SOURCE_SYSTIMER = 37, /* the first of three */
+    SOURCE_ADC = 43,
+    SOURCE_DMA = 44, /* the first of three */
+    SOURCES = 62,
+};
+
+/* Signals of the GPIO matrix, TRM table 5.11-1 */
+enum {
+    SIGNAL_U0RXD = 6,
+    SIGNAL_U0TXD = 6,
+    SIGNAL_U1RXD = 9,
+    SIGNAL_U1TXD = 9,
+    SIGNAL_LEDC = 45, /* the first of six */
+    SIGNAL_GPIO = 128,
+    INPUTS = 128,
+};
+
+/* What the chip waits for. */
+enum {
+    WAIT_SYSTIMER,
+    WAIT_ALARMS = WAIT_SYSTIMER + 3,
+    WAIT_SEND = WAIT_ALARMS,
+    WAIT_RECEIVE = WAIT_SEND + 2,
+    WAIT_MWDT = WAIT_RECEIVE + 2,
+    WAIT_RWDT = WAIT_MWDT + 2,
+    WAIT_SWD,
+    WAIT_CALIBRATION,
+    WAIT_LEDC_TIMER,
+    WAIT_LEDC_CHANNEL = WAIT_LEDC_TIMER + 4,
+    WAIT_ADC = WAIT_LEDC_CHANNEL + 6,
+    WAIT_USB,
+    WAIT_START, /* the program in the ROM goes on */
+    WAIT_CORE,  /* a reset, a trap or an interrupt has to be looked at */
+    WAITS,
+};
+
+/* Codes of resets, TRM table 6.1-1 */
+enum {
+    RESET_CHIP = 0x01,
+    RESET_SOFTWARE = 0x03,
+    RESET_MWDT0 = 0x07,
+    RESET_MWDT1 = 0x08,
+    RESET_RWDT_CORE = 0x09,
+    RESET_MWDT0_CPU = 0x0b,
+    RESET_SOFTWARE_CPU = 0x0c,
+    RESET_RWDT_CPU = 0x0d,
+    RESET_RWDT = 0x10,
+    RESET_MWDT1_CPU = 0x11,
+    RESET_SWD = 0x12,
+    RESET_USB_UART = 0x15,
+};
+
+/* A register, or `count` alike in a row: what it holds after a reset, and the bits a program can
+ * change. Others that it writes with another value than they have are refused. */
+typedef struct reg {
+    uint16_t at, count; /* at: offset / 4 */
+    enum {
+        PLAIN,    /* holds what was written */
+        SHOWN,    /* tells something: its unit is asked for the value */
+        ACTS = 2, /* does something when it is written, and reads as 0 */
+    } kind;
+    uint32_t reset, can;
+    const char *name;
+} reg;
+
+typedef struct unit {
+    uint32_t base, size;
+    const reg *regs;
+    uint32_t count;
+    size_t at;       /* where its values lie in the chip */
+    uint32_t enable; /* its bit in PERIP_CLK_EN0 and PERIP_RST_EN0 */
+    const char *name;
+} unit;
+
+enum { UART_WORDS = 0x84 / 4, GPIO_WORDS = 0x630 / 4, MUX_WORDS = 0x100 / 4 };
+enum { SYSTEM_WORDS = 0x5c / 4, MATRIX_WORDS = 0x198 / 4, RTC_WORDS = 0x130 / 4 };
+enum { SYSTIMER_WORDS = 0x74 / 4, TIMG_WORDS = 0x100 / 4, USB_WORDS = 0x4c / 4 };
+enum { LEDC_WORDS = 0xd4 / 4, LEDC_TIMERS = 4, LEDC_CHANNELS = 6 };
+enum { ADC_WORDS = 0x58 / 4, ANALOG_WORDS = 0x4c / 4, EFUSE_WORDS = 0x7c / 4 };
+enum { FIFO_BYTES = 128 };
+
+typedef struct uart {
+    uint32_t r[UART_WORDS];
+    uint32_t clkdiv, conf0; /* as of the last REG_UPDATE, which brings them into force */
+    uint8_t tx[FIFO_BYTES], rx[FIFO_BYTES];
+    uint8_t tx_first, tx_count, rx_first, rx_count;
+    uint64_t bit_fs;    /* length of a bit in femtoseconds, 0 while there is none */
+    uint32_t frame;     /* levels being sent, the lowest bit first */
+    uint32_t halves;    /* length of that in half bits */
+    nh_time sent_from;  /* start of that frame */
+    nh_time sent_until; /* end of the last one with the gap after it */
+    bool sending, high; /* the level that is sent */
+    bool line;          /* at the input of the receiver */
+    bool receiving;
+    uint32_t got, taken; /* bits received, and their number */
+    nh_time start;       /* of the frame being received */
+    nh_time quiet;       /* last change of the line, or end of the last frame */
+    bool may_tell;       /* a byte has come since the last time-out */
+} uart;
+
+/* What the USB port and the computer at its other end have agreed on */
+typedef struct usb_port {
+    bool attached, pulls, configured;
+    uint8_t address, next_address;
+    uint8_t token, endpoint; /* of the transaction under way; 0: none for this device */
+    uint8_t in[64], out[64]; /* to and from the computer */
+    uint8_t in_count, out_first, out_count;
+    bool in_ready; /* the computer may fetch it */
+    bool toggle_in, toggle_out, toggle_control;
+    enum { CONTROL_IDLE, CONTROL_SENDS, CONTROL_TAKES, CONTROL_AGREES, CONTROL_STALLS } control;
+    uint8_t reply[128], reply_count, reply_at, sent;
+    uint32_t slow;       /* frames in a row for which the clock was too slow */
+    bool download, held; /* what the lines RTS and DTR of the serial port have asked for */
+} usb_port;
+
+typedef struct ledc_timer {
+    bool runs, asked; /* asked: settings wait for the end of the period */
+    uint8_t bits;     /* of the counter */
+    uint32_t divider; /* in 1/256 */
+    nh_time since;    /* start of a pattern of 256 counts */
+    uint64_t first;   /* count since then with which the period has begun */
+    nh_time end;      /* of the period */
+} ledc_timer;
+
+typedef struct ledc_channel {
+    bool asked;
+    uint32_t conf, hpoint, duty; /* in force, as in the registers */
+    uint32_t up, width;          /* of the pulse in this period, in counts */
+    uint32_t turn;               /* of 16 periods with pulses that differ by one count */
+} ledc_channel;
+
+typedef struct watchdog {
+    nh_time since; /* start of the stage */
+    uint8_t stage;
+} watchdog;
+
+typedef struct chip {
+    nh_cpu cpu; /* has to be first */
+    uint8_t ram[RAM_BYTES];
+    uint8_t fast[FAST_BYTES];
+
+    nh_time now; /* moment of the callback under way */
+    nh_time due[WAITS];
+    nh_time asked;    /* the wake-up asked for */
+    bool replan;      /* something in `due` has changed */
+    bool enabled;     /* level of the pin EN */
+    nh_time supplied; /* when the supply had come up */
+    enum { RUNNING, ROM_BEGINS, ROM_SPOKE } boot;
+    uint32_t cause;      /* of the last reset */
+    uint32_t raw;        /* levels at the input cells, bit = pad */
+    uint32_t seen;       /* those that the digital part sees */
+    uint8_t drive[PADS]; /* what the pads do now, as nh_out */
+    uint8_t pull[PADS];
+    uint32_t strapping;
+    uint32_t reset_wanted;
+    nh_time slow_tick; /* of the slow oscillator */
+
+    /* Core */
+    uint32_t mstatus, mtvec, mscratch, mepc, mcause, mtval, mpcer, mpcmr;
+    uint32_t mpccr; /* count of cycles up to the time `counted_at` */
+    nh_time counted_at;
+    nh_time period;     /* of the core */
+    uint64_t sources;   /* that ask, bit = number */
+    uint32_t lines;     /* interrupts of the core that a source asks for */
+    uint32_t latched;   /* rising edges of those, for the type `edge` */
+    uint32_t bus_error; /* mcause + 1 of an access to nowhere that waits to be taken */
+    uint32_t bad_address;
+    enum { AWAKE, IN_WFI, HALTED } sleep;
+
+    uint32_t system[SYSTEM_WORDS], matrix[MATRIX_WORDS], rtc[RTC_WORDS];
+    uint32_t gpio[GPIO_WORDS], mux[MUX_WORDS];
+    uint32_t usb[USB_WORDS];
+    usb_port port;
+    uint32_t heard;    /* pads to which something listens */
+    uint32_t inputs;   /* levels of the inputs in listeners[] */
+    uint32_t gpio_was; /* bit = pad: the level seen when an edge was last looked for */
+
+    uart uarts[2];
+
+    struct {
+        uint32_t r[SYSTIMER_WORDS];
+        uint64_t count[2]; /* of the units at the time `since` */
+        nh_time since[2];
+        uint64_t target[3]; /* in force; with PERIOD_MODE the next one */
+    } systimer;
+    uint32_t timg[2][TIMG_WORDS];
+    struct {
+        uint32_t r[LEDC_WORDS];
+        ledc_timer timers[LEDC_TIMERS];
+        ledc_channel channels[LEDC_CHANNELS];
+        bool high[LEDC_CHANNELS];
+        nh_time tick; /* of the clock of all timers */
+    } ledc;
+    uint32_t adc[ADC_WORDS], analog[ANALOG_WORDS], efuse[EFUSE_WORDS];
+    uint8_t sar[8];    /* analog registers of the converter */
+    uint32_t adc_code; /* of the conversion under way */
+    watchdog mwdt[2], rwdt;
+    nh_time swd_fed;
+} chip;
+
+/* soc.c: every callback stands between begin() and finish(). */
+static void begin(nh_part *p, chip *c);
+static void finish(nh_part *p, chip *c);
+static void settle(nh_part *p, chip *c);
+static void wait_for(chip *c, int what, nh_time when);
+static void refuse(nh_part *p, const char *what);
+static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes);
+
+/* power.c */
+static void ask_reset(chip *c, uint32_t cause);
+static void chip_reset(nh_part *p, chip *c, uint32_t cause);
+static void supply_current(nh_part *p, const chip *c);
+static nh_time apb_period(const chip *c);
+
+/* time.c, uart.c, ledc.c: the clock of the bus has changed */
+static void watchdogs_plan(chip *c);
+static void uart_clock(nh_part *p, chip *c, int n);
+static void ledc_clock(nh_part *p, chip *c);
+
+/* pins.c */
+static void pad_refresh(nh_part *p, chip *c, int pad);
+static void signal_changed(nh_part *p, chip *c, int output);
+
+/* uart.c */
+static void uart_line(nh_part *p, chip *c, int n, bool high);
+
+#endif

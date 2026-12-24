@@ -2,9 +2,10 @@
 
 use super::About;
 use super::blocks::{Block, Cost, Insts};
-use super::calm::{Calm, Place};
+use super::calm::{Calm, Spot};
 use super::known::Known;
 use super::rounds::Loops;
+use super::table::{unit, whole};
 use crate::ops::{Access, Address, C, Condition, FLAG, FLOAT, Flags, Inst, Math, N, Op, Reg, TEMP, Test, V, Value, Z};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
@@ -132,8 +133,8 @@ fn calm(calm: &Calm) -> String {
     let text = |c: Cost| format!("NH_CALM({}, {})", c.cycles, c.waits);
     let Some((place, longer)) = calm.counter else { return text(calm.cost) };
     let place = match place {
-        Place::At(a) => format!("{a:#x}u"),
-        Place::Behind(r, by) => plus(&name(r), by),
+        Spot::At(a) => format!("{a:#x}u"),
+        Spot::Behind(r, by) => plus(&name(r), by),
     };
     format!("{place} == c->counter ? {} : {}", text(longer), text(calm.cost))
 }
@@ -253,7 +254,7 @@ impl<'a> Chunk<'a> {
         let _ = writeln!(out, "    goto enter;\ngo:\n    NH_FIND({number})\nenter:\n    switch (where & 0xffff) {{");
         out.push_str(&body);
         out.push_str("    default:\n        goto leave;\n    }\n");
-        let undoes = uses(&["NH_FRAME(", "NH_WHOLE("]);
+        let undoes = uses(&["NH_FRAME(", "NH_WHOLE(", "NH_UNIT(", "NH_ALONE(", "NH_APART("]);
         let calls = uses(&["NH_LOAD(", "NH_POLL(", "NH_STORE(", "NH_CSR(", "NH_OUT_"]);
         if undoes {
             out.push_str("strange:\n    left = nh_image_undo(c, left, place);\n    interpret = true;\n    goto keep;\n");
@@ -348,15 +349,15 @@ impl<'a> Chunk<'a> {
         if let Some(round) = self.from.loops.starting(b.start) {
             round.write(out);
         }
-        let _ = match b.copied {
-            Some(word) => {
-                writeln!(out, "        NH_COPIED({:#x}u, {}, {word:#x}u, {})", b.start, b.insts[0].length, rest[0].cycles)
-            }
-            None => writeln!(out, "        NH_BLOCK({:#x}u, {count}, {}, {})", b.start, rest[0].cycles, rest[0].waits),
-        };
+        if let Some(bits) = &b.copied {
+            let _ = writeln!(out, "        NH_COPIED({:#x}u, {})", b.start, self.still(b, bits));
+        }
+        let _ = writeln!(out, "        NH_BLOCK({:#x}u, {count}, {}, {})", b.start, rest[0].cycles, rest[0].waits);
         let frames = self.frames(b);
         let mut known = Known::default();
         let mut compared = false;
+        // The unit for floating point is there, and nobody had a turn since that was looked at.
+        let mut ready = false;
         for (i, (at, inst)) in b.each().enumerate() {
             let guarded = inst.guard().is_some();
             // What comes on top if the guard holds is paid for as soon as that is certain.
@@ -368,11 +369,28 @@ impl<'a> Chunk<'a> {
             for f in frames[i].iter().flatten().filter(|f| f.first == i && told.insert(f.base)) {
                 let base = plus(&text(known.resolve(Value::Reg(f.base))), f.low);
                 lines.push(format!("NH_FRAME(f{}, {base}, {}, {place})", u8::from(f.base != self.from.about.roles.stack), f.span));
+                if b.copied.is_some() {
+                    // Frames lie in the RAM itself, the block may be seen elsewhere.
+                    let start = self.from.about.mcu.ram_base + self.from.about.memory.ram(b.start, 2).unwrap_or(0);
+                    let end = start.wrapping_add(b.end().wrapping_sub(b.start));
+                    lines.push(format!("NH_APART({base}, {}, {start:#x}u, {end:#x}u, {place})", f.span));
+                }
+            }
+            let last = i + 1 == count;
+            let alone = |(op, f): (&Op, &Option<Frame>)| matches!(op, Op::Store { .. }) && f.is_none();
+            if b.copied.is_some() && !last && inst.ops.iter().zip(&frames[i]).any(alone) {
+                // It may change what comes next, which the interpreter reads anew each time.
+                lines.push(format!("NH_ALONE({place})"));
             }
             let mut here = known;
             let (mut follows, mut open) = (false, 0);
-            let checks = self.checks(inst);
+            // Blocks have no jumps to a constant that is not good.
+            let checks = whole(inst, self.from.about.alignment).filter(|_| inst.target().is_none());
+            let unit = unit(inst).filter(|_| !ready);
             for (n, op) in inst.ops.iter().enumerate() {
+                if unit == Some(n) {
+                    lines.push(format!("NH_UNIT({place})"));
+                }
                 if checks == Some(n)
                     && let Some((to, _)) = inst.jump()
                 {
@@ -405,25 +423,38 @@ impl<'a> Chunk<'a> {
                 }
                 self.follow(op, &mut here);
             }
+            ready = (ready || (unit.is_some() && !guarded)) && !self.tells(inst, &frames[i], &known);
             self.leave(inst, here, &mut known);
             lines.retain(|l| !l.is_empty());
             if !lines.is_empty() {
                 let _ = writeln!(out, "        {}{}", lines.join("\n        "), " }".repeat(open));
             }
         }
-        if b.falls() && next != Some(b.end()) {
+        let context = b.insts.last().map_or(0, |i| i.context);
+        if b.falls() && context != 0 {
+            let _ = writeln!(out, "        NH_LEAVE_WITHIN({:#x}u, {context:#x})", b.end());
+        } else if b.falls() && next != Some(b.end()) {
             let _ = writeln!(out, "        {}", self.go(b.end()));
         } else if b.falls() {
             out.push_str("        __attribute__((fallthrough));\n");
         }
     }
 
-    /// The operation before which the target of a jump has to be looked at, on a chip where not
-    /// every even address is good: nothing is written yet.
-    fn checks(&self, inst: &Inst) -> Option<usize> {
-        let (to, _) = inst.jump().filter(|_| self.from.about.alignment == 4)?;
-        let first = inst.ops.iter().position(|op| matches!(op, Op::Jump { .. }) || op.writes().any(|r| r < TEMP));
-        first.filter(|_| matches!(to, Value::Reg(_)))
+    /// Whether a block in RAM is what it was, as C.
+    fn still(&self, b: &Block, bits: &[u32]) -> String {
+        let bytes: Vec<u8> = b.insts.iter().zip(bits).flat_map(|(i, v)| v.to_le_bytes().into_iter().take(i.length as usize)).collect();
+        let mut at = self.from.about.memory.ram(b.start, 2).unwrap_or(0);
+        let mut tests = Vec::new();
+        let mut left = &bytes[..];
+        while !left.is_empty() {
+            let size = [8, 4, 2].into_iter().find(|s| *s <= left.len()).expect("instructions have whole halves");
+            let (now, rest) = left.split_at(size);
+            let value = now.iter().rev().fold(0u64, |v, b| v << 8 | u64::from(*b));
+            tests.push(format!("NH_COPY{size}({at}) == {value:#x}u"));
+            at += size as u32;
+            left = rest;
+        }
+        tests.join(" && ")
     }
 
     /// What an operation leaves in its register, if that is certain.
@@ -440,10 +471,7 @@ impl<'a> Chunk<'a> {
 
     /// The image never changes, so what is read from it is known.
     fn in_image(&self, address: u32, bytes: u32, signed: bool) -> Option<u32> {
-        let at = address.wrapping_sub(self.from.about.mcu.flash_base) as usize;
-        if !address.is_multiple_of(bytes) {
-            return None;
-        }
+        let at = self.from.about.memory.flash(address, bytes).filter(|_| address.is_multiple_of(bytes))? as usize;
         let part = self.from.image.get(at..at + bytes as usize)?;
         let value = part.iter().rev().fold(0, |v, b| v << 8 | u32::from(*b));
         let above = 32 - 8 * bytes;
@@ -451,8 +479,21 @@ impl<'a> Chunk<'a> {
     }
 
     fn in_ram(&self, address: u32, bytes: u32) -> bool {
-        let mcu = self.from.about.mcu;
-        address.is_multiple_of(bytes) && address.wrapping_sub(mcu.ram_base) < mcu.ram_bytes
+        address.is_multiple_of(bytes) && self.from.about.memory.ram(address, bytes).is_some()
+    }
+
+    /// Whether the model of the chip may hear something new, `known` being so before.
+    fn tells(&self, inst: &Inst, frames: &[Option<Frame>], known: &Known) -> bool {
+        let mut here = *known;
+        inst.ops.iter().zip(frames).any(|(op, frame)| {
+            let tells = match op {
+                Op::Store { at, bytes, .. } => frame.is_none() && self.address(at, &here).is_none_or(|a| !self.in_ram(a, *bytes)),
+                Op::Special { .. } => true,
+                _ => false,
+            };
+            self.follow(op, &mut here);
+            tells
+        })
     }
 
     /// An access to RAM at a place that is known to be good.
@@ -527,20 +568,20 @@ impl<'a> Chunk<'a> {
             Op::Choose { to, ref when, yes, no } => {
                 self.set(to, &format!("({}) ? {} : {}", self.condition(when, here), value(yes), value(no)), true)
             }
-            Op::Pure { to, name, of: [a, b, c] } => self.set(to, &format!("nh_{name}({}, {}, {})", value(a), value(b), value(c)), true),
+            Op::Pure { to, name, of: [a, b, c] } => self.set(to, &format!("{name}({}, {}, {})", value(a), value(b), value(c)), true),
             Op::Jump { to: Value::Const(to), .. } => format!("{}{}", self.ahead(here.at), self.go(to)),
             Op::Jump { to, .. } => format!("pc = {}; goto go;", value(to)),
             Op::Load { ref at, bytes, .. } | Op::Store { ref at, bytes, .. }
-                if self.address(at, known).is_some_and(|a| self.in_ram(a, bytes)) =>
+                if let Some(a) = self.address(at, known).filter(|a| self.in_ram(*a, bytes)) =>
             {
-                let offset = self.address(at, known).unwrap_or(0) - self.from.about.mcu.ram_base;
+                let offset = self.from.about.memory.ram(a, bytes).unwrap_or(0);
                 self.plain(op, &format!("ram + {offset}"), known)
             }
             Op::Load { to, bytes, signed, ref at, aligned } => {
                 let kind = if signed { format!("int{}_t", 8 * bytes) } else { "uint32_t".into() };
-                let sure = self.address(at, known).is_some() || self.awaited.contains(&asked(at));
-                let how = if sure { "POLL" } else { "LOAD" };
-                let how_much = Self::manner(bytes, aligned, here);
+                let awaited = self.awaited.contains(&asked(at));
+                let how = if awaited || self.address(at, known).is_some() { "POLL" } else { "LOAD" };
+                let how_much = Self::manner(bytes, aligned, here).to_string() + if awaited { " | NH_AWAITED" } else { "" };
                 let address = plus(&value(at.base), at.plus);
                 format!("NH_{how}({}, {kind}, {bytes}, {address}, {place}{how_much}){}", name(to), self.stack(to))
             }

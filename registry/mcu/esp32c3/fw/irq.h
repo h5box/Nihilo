@@ -1,0 +1,36 @@
+/* irq.h - which interrupt of the core belongs to which driver. */
+#ifndef IRQ_H
+#define IRQ_H
+
+#include "esp32c3.h"
+
+enum { IRQ_ALARM = 1, IRQ_UART0, IRQ_UART1, IRQ_GPIO, IRQ_USB, IRQ_TICK, IRQ_CAN, IRQ_COUNT };
+
+/* Has `handler` called while the source, one of SOURCE_*, asks for it. A handler that is given to
+ * nobody is not part of the program. */
+void hal_irq(int irq, int source, void (*handler)(void));
+
+static inline uint32_t hal_irq_off(void) {
+    uint32_t mstatus;
+    __asm__ volatile("csrrci %0, mstatus, 8" : "=r"(mstatus) : : "memory");
+    return mstatus & 8;
+}
+static inline void hal_irq_on(uint32_t before) {
+    __asm__ volatile("csrs mstatus, %0" : : "r"(before) : "memory");
+}
+
+/* Switches a unit on that has its bits in PERIP_CLK_EN0, and gives it the registers it starts with. */
+void hal_unit_on(uint32_t bits);
+/* Joins a pin to the output `signal` of the GPIO matrix and enables it. */
+void hal_pin_output(int pin, int signal);
+/* The input `signal` listens to this pin. */
+void hal_pin_input(int pin, int signal);
+
+/* Cycles of the core, 80 to the microsecond; the performance counter, TRM 1.4 */
+static inline uint32_t hal_cycles(void) {
+    uint32_t count;
+    __asm__ volatile("csrr %0, 0x7e2" : "=r"(count));
+    return count;
+}
+
+#endif

@@ -17,11 +17,13 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- One type of microcontroller, the CH32V003. A device may have several, each with firmware of its
-  own: `check` takes it and the compiler builds an image for each, but the simulator still runs
-  one per device, so nothing that needs a run (`sim`, `evolve`, `redteam`, `fab`) takes such a
-  device. The steps of its production test are there and have not been played. No FPGA, no
-  logic of one's own, no radio, no mains voltage.
+- Two types of microcontroller, the CH32V003 and the ESP32-C3. A device may have several, each with firmware of its
+  own, which the simulator runs side by side. Two that both work all the time and never wait take
+  turns every few instructions, which costs more than the instructions: two at 48 MHz that ask
+  each other through a serial line without a pause ran 1.6 times as fast as real time on one core
+  of a server. What happens to the firmware as a whole, such as holding the controllers in reset,
+  happens to all of them at once. The steps of the production test of such a device are there and
+  have not been played. No FPGA, no logic of one's own, no radio, no mains voltage.
 - Two copper layers on a flat board. No tracks within the enclosure.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
@@ -41,11 +43,28 @@ The models in a project's own packages are C. Whatever simulates a device compil
 them on this machine, with the rights of whoever calls `nihilo`. Read a project of somebody else
 before you run it, like any other program. `check` runs nothing of it.
 
+## A device among programs
+
+`nihilo sim --live` keeps pace with the clock as well as this computer allows, and says when it
+does not. What it is more than 0.1 s behind it does not catch up. What others type arrives at the
+device at a moment that depends on them and on this computer, so no two live runs are the same,
+and nothing is expected of one. Every part of the harness that a person can type into and that
+shows text is a pseudo terminal, `build/live/NAME`; it runs at the rate that the source gives it,
+and a program that sets another is told of, but not obeyed. A pseudo terminal has no lines like
+DTR and RTS. One device at a time.
+
 ## Machines
 
-Machines are read and checked, not more. `nihilo check` takes them, and their scenarios are read
-with every name and unit looked up, but nothing plays them: neither bodies nor several devices with
-firmware of their own are in the simulator yet. All other commands work on one of its devices.
+Machines are read and checked. `nihilo check` takes them, and their scenarios are read with every name and unit
+looked up. The simulator runs the devices of a machine with their firmware and the cables between them, so far only for
+programs (`nihilo_native::Stand`) and not for `nihilo sim`, and the bodies do not move. All other commands work on one of
+its devices.
+
+In that simulation the grounds of all units are one point. What the ground wires of a cable lose is taken
+from its supply wires, so a unit sees the right voltage, but nothing sees that one ground lies higher than the other. That sum is
+right for one supply per cable, or for wires in parallel that share the current evenly. When some of several ground wires are cut, the
+others do not get more resistance. Copper is at 20 °C, contacts have no resistance of their own, and the inductance is that of two
+wires in 0.4 mm of plastic side by side. The `supply-current` of a device is not checked in a machine.
 
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; how full a
 bus is, its rate and the length of its line; how warm a wire gets; tracks and contacts on the way of
@@ -89,10 +108,44 @@ base that moves cannot be said.
   spread of the production test, and by `redteam`, but there not those of diodes,
   light-emitting diodes and transistors, which are as typical as their package says.
 
+**Messages.** Characters, words of SPI and frames of CAN are one event each; I2C has all its edges.
+
+- In `fast` the voltage of the net stays that of the line at rest while a message goes over it. An
+  oscilloscope, `volts` and `pulses` do not see the message, and the current that its bits cost is
+  missing. In `exact`, and wherever a part reads the edges of its wire, serial characters are
+  made bit by bit, by the last digital output in front of the reader and without the delay of the
+  transceivers before it. Words of SPI, frames of CAN and the wires of an RS-485 pair stay at rest
+  in `exact` too.
+- `world/terminal` and the serial port of the CH32V003 read and make edges. A port that takes
+  messages samples such characters, if nh_listen() has said at which rate. A transceiver does not
+  pass them on and says so. SPI that is made with single edges reaches no model that takes words.
+- A line is judged by its levels at rest and active and by one time constant. There are no
+  reflections, so a missing resistor at the end of an RS-485 line shows only where levels or
+  time constants suffer from it.
+- The outputs of transceivers for RS-485 and CAN have typical values which are in `rt/talk.c`, not
+  those of the part. The rest voltage of a CAN bus counts for its receivers, but does not show
+  on its nets.
+- That a message arrives a little later than it was sent counts for its edges. What is told to
+  the model comes at the end of the last bit, without the delay.
+- What connects two ports is looked at again when a pin, a switch or a supply near it changes, and
+  after a millisecond at the latest.
+- `nh_pwm` tells the duty only through resistors. Towards the gate of a transistor there are edges.
+
+**Shafts.** Stiff, without play. What runs into a stop stays there. Dry friction is the same at
+rest and in motion.
+
 **Processor.** WCH does not publish how long an instruction takes. The simulator counts one
 cycle, one more for an access to memory, two more for a jump, and the wait states of the
 flash. A delay made of counted instructions will differ on the real chip, so let a timer
 decide wherever time matters. Firmware that rewrites its own flash is not supported.
+
+**Cores by Arm.** The decoder, what each instruction does, and the model of the core exist and are
+tested by themselves, firmware for them is translated; no package of a chip uses them yet. Left out:
+code that a program makes at run time in RAM and that stands nowhere in its image, which is told; exceptions that floating point
+collects in `FPSCR` (`IXC` and its like stay 0) and all rounding but to the nearest, with subnormals,
+which firmware is told of when it asks for another mode; the memory protection unit; trace and
+debugging; the traps for divisions by zero and for accesses that are not aligned (`CCR`). An exclusive store fails only if an exception came between, and not because the address is
+another one than that of the load. A division counts the 12 cycles it takes at the most.
 
 **CH32V003.** The model refuses, with a message, what it does not have: external crystal, MCO,
 SPI, the operational amplifier, one timer triggering the other, timer DMA bursts, writing
@@ -103,8 +156,31 @@ does not change its edges. Address and count of a DMA channel that is written wh
 is enabled are a fault and stay as they were, as the manual has it (RM 8.3.4). WCH's own example
 SoftUART does just that, so here it sends only its first byte; whether the chip takes it is open.
 
-**HAL.** I2C is made in software and runs at 271 to 289 kHz where 400 are asked for, and at 80 to
-87 kHz for 100. The times of the bus are kept. Pulses for addressable lamps are timed by timer
+**ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a
+chip. The radio is not there. The model has the core at 80 MHz or less, interrupts, both UARTs, the
+system timer, watchdogs, pins, the PWM, single conversions of ADC1, the USB serial port and resets; every
+other unit and register it refuses with a message: 160 MHz, the I2C unit, SPI, DMA, RMT, CAN, JTAG and
+downloads over USB, the greeting of the ROM there, sleep modes, the
+timers of the timer groups, code in the RAM, writing flash, user mode, drive strengths of the outputs, a
+reset of the core alone; of the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of
+the ADC its second converter, series of conversions, thresholds and attenuations other than 12 dB. The
+calibration of the ADC is not in the manual: places in the eFuses, analog registers and the curve are
+those of Espressif's ESP-IDF, and model and driver share them, so a misreading of that source would not
+show. A source too weak for the sampling time is not noticed. The chip cannot measure its supply, so
+`hal_supply_mv()` is missing and `hal_adc_read()` takes it for 3.3 V. The USB port has been tried with
+`world/computer` alone, which is written after the standard but is ours too; what the chip says about itself is
+compared with a listing from a real one. The computer knows no hubs and no suspend, and leaves a device alone
+after three attempts, until it is plugged in again. A board that leads the wires straight to a socket does not
+pass `fab`: they need a spark clamp of low capacitance, and there is no package of one yet. That
+`hal_half_write()` lets go of the wire within 2 us holds as long as no interrupt comes in between. The
+times are more approximate than those of other chips: Espressif publishes no table of instructions,
+and what it costs to fill the cache from the flash is left out, so the program is slower at its first
+pass on the real chip. The device starts by direct boot, which the manual describes, without a loader:
+no update over the air, no encrypted flash. The brown-out detector is not set up; below 2.7 V the model
+is off, the true chip may do anything between 3.0 V and there.
+
+**HAL.** I2C is made in software. On the CH32V003 it runs at 271 to 289 kHz where 400 are asked for, and at
+80 to 87 kHz for 100; on the ESP32-C3 at some 345 kHz for 400. The times of the bus are kept. Pulses for addressable lamps are timed by timer
 and DMA. That interrupts of up to 52 us do not spoil a frame rests on the assumed cost of
 instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` returns
 `HAL_ELATE`. No lamp has been driven by a real chip.
@@ -290,6 +366,7 @@ the package.
 | part | assumed |
 |---|---|
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
+| ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, numbers burnt into the eFuses for the ADC (within what the fields can hold), spread of the slow oscillator (30 %), current at 20 MHz, output resistance, bytes sampled in the middle of a bit |
 | MLT-8530 | inductance 500 uH |
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
 | SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms; a supply that changes faster than 20 V/ms is noted when it comes up, not later |

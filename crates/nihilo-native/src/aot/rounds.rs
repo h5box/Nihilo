@@ -19,7 +19,8 @@ const PATIENCE: usize = 4000;
 struct Step {
     at: u32,
     inst: Inst,
-    copied: Option<u32>,
+    /// In RAM: where there, and its bits.
+    copied: Option<(u32, u32)>,
     /// Whether its guard holds, if it has one.
     does: bool,
 }
@@ -105,16 +106,17 @@ struct Search<'a> {
 impl Search<'_> {
     fn shortest(insts: &Insts, about: About, head: u32, last: u32) -> Option<Vec<Step>> {
         let mut search = Search { insts, about, head, last, way: Vec::new(), found: None, patience: PATIENCE };
-        search.follow(head, Known::default());
+        search.follow(head, 0, Known::default());
         search.found
     }
 
-    fn follow(&mut self, mut at: u32, mut known: Known) {
+    fn follow(&mut self, mut at: u32, mut context: u8, mut known: Known) {
         let (start, insts) = (self.way.len(), self.insts);
-        while let Some(code) = insts.get(&at).filter(|c| self.goes_on(at, &c.inst)) {
+        while let Some(code) = insts.get(&at).filter(|c| c.context == context && self.goes_on(at, &c.inst)) {
             self.patience -= 1;
             let inst = &code.inst;
-            let step = |does| Step { at, inst: inst.clone(), copied: code.copied, does };
+            let copied = code.copied.and_then(|bits| Some((self.about.memory.ram(at, inst.length)?, bits)));
+            let step = |does| Step { at, inst: inst.clone(), copied, does };
             let mut then = known;
             inst.ops.iter().for_each(|op| then.after(op));
             let to = inst.jump().map(|(to, _)| then.of(to));
@@ -128,14 +130,16 @@ impl Search<'_> {
             let next = to.unwrap_or(Some(after));
             if inst.guard().is_some() {
                 self.way.push(step(true));
-                next.into_iter().for_each(|next| self.follow(next, then));
+                let there = if to.is_some() { 0 } else { inst.context };
+                next.into_iter().for_each(|next| self.follow(next, there, then));
                 self.way.pop();
                 self.way.push(step(false));
-                at = after;
+                (at, context) = (after, inst.context);
                 continue;
             }
             self.way.push(step(true));
             known = then;
+            context = if to.is_some() { 0 } else { inst.context };
             match next {
                 Some(next) => at = next,
                 None => break,
@@ -154,7 +158,8 @@ impl Search<'_> {
         });
         // The stack pointer is under observation.
         let still = inst.ops.iter().all(|op| op.result() != Some(self.about.roles.stack));
-        calm && still && self.patience > 0 && self.way.len() < longest && self.way.iter().all(|s| s.at != at)
+        // Nor may the floating-point unit be asked for without a look whether it is there.
+        calm && still && !inst.floats() && self.patience > 0 && self.way.len() < longest && self.way.iter().all(|s| s.at != at)
     }
 }
 
@@ -279,8 +284,8 @@ impl Round {
         };
         let mut body = String::new();
         for ((s, needed), cost) in self.steps.iter().zip(&needed).zip(&self.starts) {
-            if let Some(word) = s.copied {
-                let _ = writeln!(body, "            nh_still(&w, NH_COPY{}({:#x}u), {word:#x}u);", s.inst.length, s.at);
+            if let Some((at, word)) = s.copied {
+                let _ = writeln!(body, "            nh_still(&w, NH_COPY{}({at}), {word:#x}u);", s.inst.length);
             }
             for (op, needed) in s.done().iter().zip(needed) {
                 if let Some(text) = foresee(op, &line, *needed, s.does, *cost) {
@@ -354,7 +359,7 @@ fn foresee(op: &Op, line: &dyn Fn(Value) -> String, needed: bool, does: bool, co
             format!("nh_if_{test}(&w, {}, {}, {as_is})", line(a), line(b))
         }
         Op::Choose { ref when, yes, no, .. } => format!("nh_fixed({})", choose_text(when, &only, yes, no)),
-        Op::Pure { name, of: [a, b, c], .. } => format!("nh_fixed(nh_{name}({}, {}, {}))", only(a), only(b), only(c)),
+        Op::Pure { name, of: [a, b, c], .. } => format!("nh_fixed({name}({}, {}, {}))", only(a), only(b), only(c)),
         Op::Jump { .. } | Op::Store { .. } | Op::Special { .. } | Op::Event { .. } => return None,
     };
     op.result().map(|to| format!("r_{} = {value};", name(to)))
