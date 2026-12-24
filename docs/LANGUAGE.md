@@ -611,8 +611,8 @@ pose in which that is hardest. `nihilo motion` tells these numbers and writes th
 
 `nihilo fab` plays the scenarios of the machine and makes the package of every device, unless the one it has still belongs to its source, and
 puts all of them into `build/fab` with what makes a machine of them: the firmware of each unit with
-its macros, `units.csv`, `cables.csv` with every wire to cut, `purchase.csv` for the `quantity` of
-machines, and `order.md`. `nihilo deploy` makes sure that nothing has changed since.
+its macros, `units.csv`, `cables.csv` with every wire to cut, `purchase.csv` with every part once for the
+`quantity` of machines, and `order.md` with what to order and what all devices cost. `nihilo deploy` makes sure that nothing has changed since.
 
 `turn z 90deg` may stand several times: one turn after the other, about axes of what the thing
 stands on.

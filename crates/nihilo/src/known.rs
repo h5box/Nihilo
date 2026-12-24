@@ -67,15 +67,14 @@ impl Known {
     /// for this board.
     pub fn lay_out(&mut self, s: &Sound, o: &LayoutOptions, w: &mut Watch) {
         let d = &s.design;
-        self.layout = take(laid_out(s, o, w), &mut self.found);
+        self.layout = take(laid_out(&s.project, d, o, w), &mut self.found);
         let layout = self.layout.as_ref();
         if let Some(l) = layout {
             w.say("checking the board");
             self.found.extend(nihilo_fab::drc(d, l));
             self.found.extend(nihilo_fab::remarks(d, l));
             self.enclosure = take(enclosure(d, l), &mut self.found).flatten();
-            let plastic = self.enclosure.iter().flat_map(printed).map(Solid::volume).sum::<f64>() / MM3_PER_CM3;
-            let cost = nihilo_fab::cost(d, l, plastic, d.limits.quantity);
+            let cost = nihilo_fab::cost(d, l, plastic_cm3(self.enclosure.as_ref()), d.limits.quantity);
             self.found.extend(too_dear(d, &cost).map(Diags::from).unwrap_or_default());
             self.cost = Some(cost);
         }
@@ -130,6 +129,10 @@ impl Known {
 
 pub fn take<T>(r: Result<T, Diags>, found: &mut Diags) -> Option<T> {
     r.map_err(|diags| found.extend(diags)).ok()
+}
+
+pub fn plastic_cm3(e: Option<&Enclosure>) -> f64 {
+    e.into_iter().flat_map(printed).map(Solid::volume).sum::<f64>() / MM3_PER_CM3
 }
 
 pub fn printed(e: &Enclosure) -> impl Iterator<Item = &Solid> {

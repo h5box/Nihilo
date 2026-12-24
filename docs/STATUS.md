@@ -39,8 +39,7 @@ way there:
   and the rule check holds the distances and looks at pairs (F010, F023). The router does not read
   it yet: it lays every signal `track` wide, every supply `power-track` wide, and no pairs. KiCad's
   project has the distances by voltage as rules, but not the pairs, whose names KiCad wants to end
-  in P and N. What a machine of several boards costs can be calculated (`machine_cost`), but no
-  command asks for it before there are machines. Pads of one part are
+  in P and N. Pads of one part are
   taken to be as far apart as their voltage needs.
 - Impedance of pairs is calculated from the field in their cross section, within 1 % of published
   solutions; the solder mask in it is an estimate, no factory's test strip was measured, and such
