@@ -39,5 +39,8 @@ opt-level = 1
 # Backtraces with lines. Variables would triple the size of eighty test programs.
 debug = "line-tables-only"
 
-[profile.release]
+# `cargo build --profile profiling`, to see in which lines the time goes. They would make the
+# program that people install eight times as large.
+[profile.profiling]
+inherits = "release"
 debug = 1
