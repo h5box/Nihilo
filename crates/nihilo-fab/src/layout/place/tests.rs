@@ -7,7 +7,7 @@ use super::random::Random;
 use super::search::{Plan, Search};
 use super::{PLAN, Placer, placements};
 use crate::layout::letters::letters;
-use crate::layout::{devices, legible, side_by_side};
+use crate::layout::{crew::Crew, devices, legible};
 use nihilo_geom::Shape;
 use nihilo_geom::copper::Origin;
 use nihilo_geom::place::{Clash, Footing, axis, clashes, fixed, misses, outline, rect};
@@ -303,7 +303,7 @@ fn against_a_slow_search() {
         let placer = Placer::new(d).unwrap_or_else(|e| panic!("{name}: {e:?}"));
         let best = |plan: &Plan| {
             let one = |k: usize| placer.follow(plan, Search::new(&placer.m, Random::new(k as u64)), k as u64);
-            let legal = side_by_side(4, 4, one).into_iter().filter(|f| f.clashes == 0 && f.missed == 0);
+            let legal = Crew::quiet(4).all("", 4, one).into_iter().filter(|f| f.clashes == 0 && f.missed == 0);
             legal.min_by(|a, b| a.untidy.cmp(&b.untidy).then(a.cost.total_cmp(&b.cost))).expect("one attempt succeeds")
         };
         let quick = best(&PLAN);

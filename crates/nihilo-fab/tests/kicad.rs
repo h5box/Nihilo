@@ -558,3 +558,56 @@ fn kicad_measures_distances_by_voltage() {
         assert_eq!(close, *wrong, "{what}: {found}");
     }
 }
+
+/// `n` pairs of resistors around openings in the board: names have to stand close to them.
+fn crowded(n: usize, board: &str) -> Design {
+    let pairs: String = (0..n).map(|i| format!("V -- r{i}: Res(1kohm) -- n{i}: Res(1kohm) -- GND\n")).collect();
+    compiled(format!(
+        "use connector/screw-terminal, passive
+        device Strip {{
+            net V 5V
+            net GND ground
+            in: Screw2
+            in.P1 -- V
+            in.P2 -- GND
+            {pairs}
+            board {{ test-points none; {board} }}
+        }}"
+    ))
+}
+
+/// The sentence in the report, that all rules in the KiCad project of the package hold, with
+/// boards as `nihilo fab` lays them out and with KiCad as the judge. Names that ran into a slot were
+/// 21 errors for it.
+#[test]
+fn kicad_finds_no_error_around_openings() {
+    if !installed() {
+        return;
+    }
+    let boards = [
+        crowded(14, "circle 40mm; cutout 14mm x 4mm at 20mm 26mm; cutout 2mm x 9mm at 11mm 18mm; cutout circle 6mm at 27mm 15mm"),
+        crowded(16, "size 44mm x 34mm; cutout 26mm x 2mm at 24mm 17mm corner 1mm; cutout 2mm x 9mm at 36mm 9mm rot 20deg"),
+        crowded(
+            12,
+            "outline {\nat 0mm 0mm corner 2mm\nat 48mm 0mm\nat 48mm 18mm\nat 22mm 18mm corner 1mm\nat 22mm 40mm\nat 0mm 40mm\n}\ncutout 3mm x 14mm at 12mm 26mm\n",
+        ),
+    ];
+    let scratch = Scratch::new("openings");
+    let mut list = String::new();
+    for (i, d) in boards.iter().enumerate() {
+        let l =
+            nihilo_fab::layout(d, &nihilo_fab::LayoutOptions { seed: 1, effort: 1 }).unwrap_or_else(|e| panic!("{i}: {}", e.0[0].message));
+        let own = nihilo_fab::drc(d, &l);
+        assert!(l.unrouted.is_empty() && !own.has_errors(), "{i}: {}", own.render(&Default::default()));
+        let names = l.texts.iter().filter(|t| t.text.starts_with('R')).count();
+        assert!(names > 8, "{i}: {names} names are too few to try anything");
+        list += &format!("{}\n", scratch.export(d, &l, &i.to_string()).display());
+    }
+    let paths = scratch.dir.join("boards.txt");
+    std::fs::write(&paths, list).unwrap();
+    for (i, found) in script("check.py", &[&paths]).as_array().unwrap().iter().enumerate() {
+        let is_bad = |x: &&Value| x[1] == "error" || x[0].as_str().unwrap().starts_with("silk");
+        let bad: Vec<&Value> = found.as_array().unwrap().iter().filter(is_bad).collect();
+        assert!(bad.is_empty(), "{i}: {bad:?}");
+    }
+}
