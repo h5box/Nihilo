@@ -51,6 +51,9 @@ way there:
   pairs: with parts left free the protector of a USB plug came to stand with its pads the wrong way
   round. Give what a pair passes its place with `at` and `rot`. In a gap for equal length, at a via
   and in front of pads the impedance is another one; how much is not calculated.
+- That a pad may be 0.2 mm narrow if it has the copper of 0.25 x 0.25 mm follows from two numbers that
+  the factory publishes, pins 0.35 mm apart and 0.15 mm between pads. It does not say so itself: ask
+  before you order such a board in quantity.
 - Impedance of pairs is calculated from the field in their cross section, within 1 % of published
   solutions; the solder mask in it is an estimate, no factory's test strip was measured, and such
   boards are not ordered with impedance control. No other field is solved: heat, edges and
