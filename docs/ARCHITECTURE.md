@@ -461,6 +461,11 @@ changes with every release: its version is fixed, only `kernel.rs` names it, and
 passes its complete checker before anybody sees it. Of the crates that it brings along, the
 libraries for matrices contain `unsafe`, as `serde_json` does.
 
+`nihilo_lang/src/solid.rs` reads `solid` from the source. It finds the flat side that a hole starts
+in, and puts the `mount` of a part there; the rest is names and numbers.
+`nihilo_ir::gear` holds the law of cycloidal gears: one set of numbers gives the outline of the
+disc, as arcs within 0.001 mm of the true curve, and the cuts in all that touches it.
+
 Enclosures and jigs stay with the slabs of `nihilo-mech`, which are faster and serve them well.
 
 ### The bench of whole boards

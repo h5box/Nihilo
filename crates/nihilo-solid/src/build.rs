@@ -152,9 +152,15 @@ impl Context<'_> {
 
     /// `plate.top`, of a feature made before this one.
     fn wanted(&self, path: &str) -> Result<Wanted, Diag> {
-        let (name, side) = path.split_once('.').map_or((path, None), |(n, s)| (n, Some(s)));
         let earlier = &self.spec.features[..self.index];
-        let Some(feature) = earlier.iter().position(|f| f.name == name) else {
+        let find = |name: &str| earlier.iter().position(|f| f.name == name);
+        // Names have dots of their own: `front.seat` is what a part called `front` asked for.
+        let (feature, name, side) = match (find(path), path.rsplit_once('.')) {
+            (Some(i), _) => (Some(i), path, None),
+            (None, Some((name, side))) => (find(name), name, Some(side)),
+            (None, None) => (None, path, None),
+        };
+        let Some(feature) = feature else {
             let names: Vec<&str> = earlier.iter().map(|f| f.name.as_str()).collect();
             return Err(self
                 .error(format!("speaks of {name}, which is no earlier feature"))

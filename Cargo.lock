@@ -523,6 +523,7 @@ dependencies = [
  "nihilo-mech",
  "nihilo-native",
  "nihilo-physics",
+ "nihilo-solid",
  "png",
  "schemars",
  "serde",
@@ -654,6 +655,7 @@ version = "0.1.0"
 dependencies = [
  "arris",
  "nihilo-ir",
+ "nihilo-lang",
  "serde_json",
 ]
 

@@ -3,7 +3,7 @@
 use crate::known::{Known, printed, take};
 use crate::package::{DIR, Package, Source, changed, source_state};
 use crate::stages::{Sound, attacked, sound};
-use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, view};
+use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, solids, view};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
 use nihilo_lab::{RedteamOptions, Watch, coverage, sheet, test_plan};
@@ -266,6 +266,12 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
     }
     for solid in r.enclosure.iter().flat_map(printed) {
         p.solid("mechanics", "printed part", solid);
+    }
+    for solid in &s.solids {
+        let what = solids::how(solid);
+        for (name, bytes) in solids::files(solid)? {
+            p.add(&format!("mechanics/solids/{name}"), &what, bytes);
+        }
     }
     let name = nihilo_fab::file_name(d);
     if let Some(f) = &r.firmware {
