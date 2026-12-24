@@ -1,0 +1,5 @@
+[device]
+name = "lsm6dsv16x"
+version = "1.0.0"
+hardware = "main.nhl"
+firmware = ["main.c"]

@@ -16,7 +16,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | crate | job | may depend on |
 |---|---|---|
 | `nihilo-ir` | types every stage shares: `Design`, `Layout`, `Diag`, reports | nothing |
-| `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs | ir |
+| `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs; what current, voltage and impedance ask of copper | ir |
 | `nihilo-lang` | project directory → `Design`: parser, packages, inference, pin assignment | ir |
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
 | `nihilo-motion` | links and joints: robot descriptions in and out, kinematics, tables for the engine `rt/nh_bodies.c` | ir |
@@ -533,10 +533,14 @@ pub fn drc(d: &Design, l: &Layout) -> Diags;
 /// below `electronics/`.
 pub fn factory_files(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
 pub fn factory_files_with(d: &Design, l: &Layout, beside: &Beside) -> Vec<(String, Vec<u8>)>;
-/// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`.
+/// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`; `<name>.kicad_dru` where the
+/// voltage of a net asks for distances of its own.
 pub fn kicad_project(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
 /// `plastic_cm3`: volume of the printed parts of one device.
 pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostReport;
+/// Several kinds of board in one machine: an order for each, and one table of all parts.
+pub struct Job<'a> { pub name: &'a str, pub d: &'a Design, pub l: &'a Layout, pub plastic_cm3: f64, pub each: u32 }
+pub fn machine_cost(jobs: &[Job], machines: u32) -> MachineCost;
 /// `order.md`. `purchase.csv` among the factory files is for `limits.quantity` devices.
 pub fn order_sheet(d: &Design, l: &Layout, devices: u32) -> String;
 pub struct Beside { pub screw_mm: Option<f64>, pub jig: bool }           // what else is in the package
@@ -564,6 +568,8 @@ impl Solid {
     pub fn step(&self) -> Result<String, Diag>;        // AP214, mm
     pub fn mesh(&self, error_mm: f64) -> Result<Mesh, Diag>;
 }
+/// What each load of the source does, and M007 where it is too much.
+pub fn strength(spec: &SolidSpec, solid: &Solid) -> Result<(Vec<Holds>, Diags), Diag>;
 
 // nihilo-physics
 /// The heat of every part in the scenario that heats it most.
@@ -614,8 +620,13 @@ capacitor. Which these are follows from the models of the parts. Each loop gets 
 of its own if there are enough that the source puts nowhere else.
 `manners.rs` keeps the transistors of such a loop 5 mm away from what is connected to an analog
 net, and regulators and transistors 10 mm away from a part with a stimulus `temperature`, where
-there is room; analog nets count more than others, those of a shunt most. These distances are
+there is room; analog nets count more than others, those of a shunt still more
+and those of a crystal most, so that it gets the place at its pins. These distances are
 taste, no rule: nothing reports when they are not kept.
+
+If the best attempt leaves a few connections open, `layout` searches again with two, three and
+four and a half times the room between parts until none is open. Such a board takes several times
+as long. Where more than one of fifteen pads is without its connection it does not try.
 
 A side of the board and a layer of copper are two things. `Face`, top or bottom, is where a part
 stands, a letter is printed, the mask opens; `Copper(n)` is a layer of copper, 0 on the component
@@ -626,9 +637,21 @@ Reports name a layer with `CopperName`: `top`, `in1`, `in2`, `bottom`. What a bo
 layers is pressed from is a `Stackup` of `nihilo_ir::stackup`; `BoardSpec::{copper_um_of, dielectrics,
 copper_depth_mm}` answer for every board how thick a layer is, what insulates it and how deep it lies.
 
+An outline that is no rectangle is a rectangle of which something is missing:
+`nihilo_geom::edge::missing` splits that into convex pieces, and everything that keeps away from
+the edge treats them like cut-outs (`place::gone` has both, `copper::holes` lists them as
+`Origin::Beyond`). `place::outline` stays the rectangle around the board. Only who draws the edge
+asks `edge::ring` for it.
+
 `nihilo_geom::copper` says what a finished layout is in copper and in holes,
 `nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
 `nihilo_geom::plunger` how much room a plunger over a button needs in the case.
+
+The router searches a grid of nodes over all layers. `Role` in `layout/route/scene.rs` says what
+a layer of the board is for, `Prices` in `search.rs` what a step on it and a via cost; a layer for
+ground is shut for tracks. Tracks of different nets may first run over each other for a price
+that grows, until none does. `layout/pour.rs` then computes the areas from exact shapes, not
+from the grid.
 
 `drc` measures the finished geometry exactly and shares no code with the router beyond
 the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again
@@ -657,6 +680,12 @@ libraries for matrices contain `unsafe`, as `serde_json` does.
 `nihilo_lang/src/solid.rs` reads `solid` from the source. It finds the flat side that a hole starts
 in, and puts the `mount` of a part there; the rest is names and numbers.
 `nihilo_solid::judge` holds the finished surface against the rules of makers, with rays from many points of it.
+A `flange` becomes a bend and a flat box (`nihilo_ir::sheet`), so everything else sees ordinary features; the list of flanges
+stays beside them, and `judge` unfolds the sheet with it.
+`nihilo_solid::strength` puts the loads on it. No mesh is made: cells with 20 nodes stand on a regular grid, and
+only what lies in the solid counts, summed up along rays (the finite cell method). A box around the worst places
+is solved again in finer cells, twice, with the movements of the coarser grid at its sides; what the last step
+changes tells whether the stress has settled.
 `nihilo_ir::gear` holds the law of cycloidal gears: one set of numbers gives the outline of the
 disc, as arcs within 0.001 mm of the true curve, and the cuts in all that touches it.
 

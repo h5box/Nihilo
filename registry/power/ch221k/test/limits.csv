@@ -1,0 +1,11 @@
+# CH224 manual 1 (Chinese), WCH, version V2.1 (no date printed)
+# Section 8.1.2 (CH221K). VDD is a shunt regulator of 3.0/3.3/3.6 V (page 14), fed through a resistor; no operating supply range is given, so no row.
+# No thermal resistance, junction temperature or ESD rating.
+# Limits that hang on another pin, or that the package has no word for:
+# Ch221k absolute CFG: -0.5V to VDD+0.5V, page 13
+part,what,pin,low,high,page
+Ch221k,absolute,VDD,-0.5V,5.8V,13
+Ch221k,absolute,PG,-0.5V,13.5V,13
+Ch221k,absolute,CC1,-0.5V,8V,13
+Ch221k,absolute,CC2,-0.5V,8V,13
+Ch221k,ambient,,-40C,105C,13

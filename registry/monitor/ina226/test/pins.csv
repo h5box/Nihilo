@@ -1,0 +1,12 @@
+# TI ZHCS078A (SBOS547), page 3
+pad,name,kind
+1,A1,input
+2,A0,input
+3,ALERT,open-drain
+4,SDA,bidir
+5,SCL,input
+6,VS,power-in
+7,GND,ground
+8,VBUS,analog
+9,IN_N,analog
+10,IN_P,analog

@@ -1,0 +1,198 @@
+// Ten lithium cells with their protector, the transistors and the shunt of the bench; a small
+// processor writes the limits and says what the chip measures.
+use mcu/ch32v003
+use battery/bq76952
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use bench/stack
+use bench/shunt
+use bench/switches
+use bench/ntc
+use bench/charger
+use world/bench-load
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    net BAT
+    net PACK
+    net MINUS
+    net CP
+    net V18
+    net ALERT
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    mcu.i2c(bus) -- d.i2c
+
+    d: Bq76952
+    d.VSS -- GND
+    // The inputs between the ninth and the highest cell are tied together.
+    d.BAT -- BAT
+    d.REGIN -- VBUS
+    d.REG18 -- V18
+    V18 -- c18: Cap(2.2uF) -- GND
+    VBUS -- cin: Cap(1uF) -- GND
+    BAT -- cbat: Cap(1uF, 50V) -- GND
+    d.CP1 -- CP -- cp: Cap(1uF, 25V) -- BAT
+    d.PACK -- PACK
+    d.LD -- PACK
+    d.RST_SHUT -- GND
+    net TEMP
+    d.TS1 -- TEMP
+    d.ALERT -- ALERT -- ra: Res(10k) -- V3
+    d.SRP -- GND
+    d.SRN -- MINUS
+    d.VC0 -- GND
+    net S1
+    d.VC1 -- S1
+    net S2
+    d.VC2 -- S2
+    net S3
+    d.VC3 -- S3
+    net S4
+    d.VC4 -- S4
+    net S5
+    d.VC5 -- S5
+    net S6
+    d.VC6 -- S6
+    net S7
+    d.VC7 -- S7
+    net S8
+    d.VC8 -- S8
+    net S9
+    d.VC9 -- S9
+    d.VC10 -- S9
+    d.VC11 -- S9
+    d.VC12 -- S9
+    d.VC13 -- S9
+    d.VC14 -- S9
+    d.VC15 -- S9
+    d.VC16 -- BAT
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P3 -- ALERT
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+        cells: BenchStack
+        cells.C0 -- GND
+        cells.C1 -- S1
+        cells.C2 -- S2
+        cells.C3 -- S3
+        cells.C4 -- S4
+        cells.C5 -- S5
+        cells.C6 -- S6
+        cells.C7 -- S7
+        cells.C8 -- S8
+        cells.C9 -- S9
+        cells.C10 -- BAT
+                shunt: BenchShunt
+        shunt.A -- GND
+        shunt.B -- MINUS
+        k: BenchSwitches
+        k.B -- BAT
+        k.P -- PACK
+        k.CHG -- d.CHG
+        k.DSG -- d.DSG
+        rt: BenchNtc
+        rt.A -- TEMP
+        rt.B -- GND
+        load: BenchLoad
+        load.P -- PACK
+        load.N -- MINUS
+        charger: BenchCharger
+        charger.P -- PACK
+        charger.N -- MINUS
+    }
+    board {
+        size 60mm x 45mm
+        place usb.j edge bottom
+        place j edge right
+        place dtx near j.P2 within 6mm
+    }
+}
+
+// 1 mohm: 10 mV. Ten cells of 20 mohm lose 200 mV each.
+scenario measures for 6s {
+    expect term "fault 0 on 5 balance 0 mA 0 mV 3700 3700 3700 stack 37000" by 2s
+    at 3s set load.amps 10A
+    expect term "fault 0 on 5 balance 0 mA -10000 mV 3500 3500 3500 stack 35000" by 5s
+    expect term never "ERR"
+}
+
+// The limit of 40 A is broken for (4 + 2) x 3.3 ms before the chip opens the discharge transistor, and
+// only a charger lets it shut again: charging for 3 s, first through the body diode.
+scenario overload for 14s {
+    at 3s set load.amps 50A
+    expect volts PACK 20V.. from 2s to 3.016s
+    expect volts PACK ..1V from 3.025s to 5s
+    at 5s set load.amps 0A
+    expect term "fault 20 on 1 " by 4.5s
+    expect term never "fault 0 " from 4s to 8s
+    at 7s set charger.volts 40V
+    at 7s set charger.plugged 1
+    expect term "fault 0 on 5 " from 10s to 12s
+    at 12s set charger.plugged 0
+    at 12s set load.amps 10A
+    expect volts PACK 30V.. from 12.5s
+}
+
+// More than 100 mV, here from some 120 A: open within a tenth of a millisecond, again shut after 5 s.
+scenario shorted for 12s {
+    at 3s set load.shorted 1
+    expect volts PACK ..0.1V from 3.0002s to 4s
+    at 4s set load.shorted 0
+    expect term "fault 80 on 0 " by 4.5s
+    expect term "fault 0 on 5 " from 8s to 11s
+    expect volts PACK 36V.. from 11s
+}
+
+// Only charging stops while a cell is full, only discharging while one is empty.
+scenario limits for 22s {
+    at 3s set cells.third 0.5V
+    expect term "fault 0 on 5 balance 0 mA 0 mV 3700 4200" by 4s
+    at 4s set cells.third 0.6V
+    expect term "fault 8 on 4 balance 0 mA 0 mV 3700 4300 3700" by 5s
+    at 6s set cells.third 0V
+    expect term "fault 0 on 5 " from 8s to 12s
+    at 12s set cells.third -1V
+    expect term "fault 4 on 1 balance 0 mA 0 mV 3700 2700 3700" by 14s
+    expect volts PACK ..30V from 13s to 14s
+    at 14s set cells.third 0V
+    expect term "fault 0 on 5 " from 16s
+}
+
+// A cell 100 mV above the others is drained through 28 ohm and the leads, and measured between that.
+scenario balances for 12s {
+    at 1s set cells.cell 3.95V
+    at 1s set cells.third 0.1V
+    expect term "fault 0 on 5 balance 4 mA 0 mV 3950 4050 3950" by 8s
+}
+
+// 2.5 kohm are 66 C for a 103AT: neither charging from 55 C on nor discharging from 60 C on.
+scenario hot for 14s {
+    at 3s set rt.ohms 2.5kohm
+    expect term "fault 3000 on 0 " by 8s
+    at 8s set rt.ohms 10kohm
+    expect term "fault 0 on 5 " from 10s
+}

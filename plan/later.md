@@ -1,7 +1,7 @@
 # Jobs without an owner yet
 
 Whoever has finished the own page writes to the coordinator, who hands out the next one from here, in
-this order: 3, 4. Do not begin one without that letter: two would do it at once. Taken already: 1 by `solids`,
+this order: 3, 4, 13. Do not begin one without that letter: two would do it at once. Taken already: 1 by `solids`,
 2 by `dynamics`, 5 by `cortex`, 7 by `layers`, 8 by `cpu`, 9 by `reader-sim`, 11 by `parts-signal`; 6 is for `esp32`,
 10 for `dynamics`. While `reader-sim` has 9, the speed of the solver's steps (`reckon`, `count_steps`, `solve`) is `cpu`'s.
 
@@ -191,3 +191,18 @@ a barrier, isolated supplies. Long cables between machines and everything beside
 name, each supply tied to one of them, rule of voltage across a barrier (creepage and clearance by the voltage that it stands),
 two pours that never come near each other, a simulator that lets the second ground float with the leakage and the capacity
 of the barrier, and an attack that pulls the two apart. Nobody begins this in the last day: it touches every crate.
+
+## 13. Boards of others with four layers (`read`)
+
+`decompile` reads two layers of copper and refuses more (D005), so what `fab` writes for a board of four layers does not come
+back, and neither does nearly any published board for a motor: those have four or six. It also gives every board back
+as a rectangle, although the source can say circles, polygons and cut-outs by now.
+
+- `crates/nihilo-decompile`: the copper of any number of layers (`layers.rs`, `board.rs`, `lands.rs`, `nets.rs`), the order
+  of the inner ones from their names, X2 attributes or the maker's notation; nets through all of them; planes told from
+  tracks. The source puts ground on every layer inside: where a board has something else there, a supply or tracks, that is said by
+  name, and the nets are right all the same. Outline, cut-outs and screw holes as far as the source can say them.
+- Proof: the round trip of the boards of this repository with four layers: same nets, same parts, `check` and `fab`
+  pass on what came back. Then two published boards for motors whose licence allows it, read from their factory files alone: nets
+  compared with the maker's own schematic, and what could not be read is named. Files of others stay out of the repository.
+- No photographs, no scans.

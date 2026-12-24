@@ -6,7 +6,7 @@ sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
-sha256 = "76bc5667464993822802685fec9996132b3afbc15a1a658f84489b17428a77c3"
+sha256 = "066c9652077f66ef5cf0d8cada0712288b3c5004aff1e6114d8a8f876b159b62"
 
 [packages."diode/1n4148w"]
 version = "1.0.0"
@@ -34,7 +34,7 @@ sha256 = "259a6db320dd3452b2add6a57ce0cec3cb46b8cc9a7338900141184d4636d427"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "b070c255da05d61d2d408b6558abbd4b651c5f479367a2bd4d07e484413cb4ba"
+sha256 = "02afb6ce0c3a9cc6acbe10f54cd47f5bc323c03bfc3c993b98f5e8ecb2042474"
 
 [packages."power/ap2112k"]
 version = "1.0.0"

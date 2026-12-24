@@ -1,0 +1,8 @@
+# Sensirion Datasheet SGP40, version 1.2, February 2022
+part,what,pin,low,high,page
+Sgp40,absolute,VDD,-0.3V,3.6V,7
+Sgp40,absolute,VDDH,-0.3V,3.6V,7
+Sgp40,operating,VDD,1.7V,3.6V,5
+Sgp40,operating,VDDH,1.7V,3.6V,5
+Sgp40,ambient,,-20C,55C,7
+Sgp40,esd-hbm,,,2kV,7

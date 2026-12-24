@@ -1,0 +1,29 @@
+# Each part: the maker's datasheet that package.nhl names. NAU7802: page 6.
+#   CS1237: page 9.
+#   Pin 14 of the NAU7802 only pulls down, says its table; pin 16 is the output of the regulator, or
+#   an input when that is off.
+part,pad,name,kind
+Nau7802,1,REFP,analog
+Nau7802,2,VIN1N,analog
+Nau7802,3,VIN1P,analog
+Nau7802,4,VIN2N,analog
+Nau7802,5,VIN2P,analog
+Nau7802,6,VBG,analog
+Nau7802,7,REFN,analog
+Nau7802,8,AVSS,ground
+Nau7802,9,DVSS,ground
+Nau7802,10,XIN,analog
+Nau7802,11,XOUT,analog
+Nau7802,12,DRDY,output
+Nau7802,13,SCLK,input
+Nau7802,14,SDIO,open-drain
+Nau7802,15,DVDD,power-in
+Nau7802,16,AVDD/LDO,power-out
+Cs1237,1,REFIN,analog
+Cs1237,2,GND,ground
+Cs1237,3,AINN,analog
+Cs1237,4,AINP,analog
+Cs1237,5,SCLK,input
+Cs1237,6,DRDY/DOUT,bidir
+Cs1237,7,VDD,power-in
+Cs1237,8,REFOUT,analog

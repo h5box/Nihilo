@@ -1,0 +1,62 @@
+package "1.0.0"
+brief "Asks a USB-C charger for 5 to 20 V, set by resistors or over I2C"
+use passive
+use model/regmap
+use model/usbpd
+
+// Hynetek HUSB238, revision 2.5 (in Chinese), pages 4 to 7, 9 to 13 and 15, and its register information,
+// revision 1.1. Typical values. The maker does not name the board of the 75 C/W.
+part Husb238 {
+    class other
+    brief "HUSB238_002DD, DFN-10"
+    pin 1 VIN power-in operating 3V..25V absolute -0.3V..30V
+    pin 2 D_P bidir vih 2V vil 0.8V absolute -0.3V..12V
+    pin 3 D_N bidir vih 2V vil 0.8V absolute -0.3V..12V
+    pin 4 CC1 bidir vih 0.65V vil 0.45V absolute -0.3V..25V required
+    pin 5 CC2 bidir vih 0.65V vil 0.45V absolute -0.3V..25V required
+    // 0.4 V at 2 mA.
+    pin 6 SDA bidir vih 1.4V vil 0.4V drive 200ohm absolute -0.3V..6V
+    pin 7 SCL bidir vih 1.4V vil 0.4V drive 200ohm absolute -0.3V..6V
+    // Open they mean the most: 20 V and 3.25 A.
+    pin 8 VSET analog absolute -0.3V..6V
+    pin 9 ISET analog absolute -0.3V..6V
+    // For the gate of a p-channel transistor in the way of VBUS.
+    pin 10 GATE open-drain supply VIN drive 100ohm max 10mA absolute -0.3V..30V
+    pin 11 GND ground
+    port i2c I2C { sda SDA; scl SCL; address 0x08; max 400kHz }
+    need decoupling VIN 1uF within 5mm
+    model {
+        // There without supply as well, so that a charger finds the device.
+        resistor rd1 CC1 GND ohms 5.1kohm
+        resistor rd2 CC2 GND ohms 5.1kohm
+        supply tx1 CC1 GND volts 0V ohms 1Gohm
+        supply tx2 CC2 GND volts 0V ohms 1Gohm
+        capacitor c1 CC1 GND farads 200pF
+        capacitor c2 CC2 GND farads 200pF
+        load from_vset VIN VSET amps 0A volts_min 0.2V
+        load from_iset VIN ISET amps 0A volts_min 0.2V
+        // An estimate: what an open pin rises to.
+        diode clamp_v GND VSET is 1e-14A bv 4V rbv 100ohm
+        diode clamp_i GND ISET is 1e-14A bv 4V rbv 100ohm
+        switch bleed VIN BLEED ron 1ohm
+        resistor discharge BLEED GND ohms 499ohm
+    }
+    behavior "husb238.c" { symbol husb238; supply VIN on 3.1V off 2.9V }
+    driver "husb238_drv.c" "husb238_drv.h"
+    rating { theta-ja 75C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 6kV }
+    source {
+        maker "Hynetek"; mpn "HUSB238_002DD"; lcsc "C7471904"
+        cpl 270deg
+        price 0.5898USD; price 0.4715USD from 10; price 0.4107USD from 30
+        price 0.3516USD from 100; price 0.3056USD from 500; price 0.2875USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C7471904.pdf"
+    }
+    // Ten contacts of 0.4 by 0.25 mm, 0.5 mm apart, on 3 by 3 mm; IPC-7351, nominal. The metal below is
+    // 1.7 by 2.4 mm.
+    footprint "DFN-10" {
+        dual 10 pitch 0.5mm span 2.85mm pad 0.75mm x 0.28mm rect
+        pad 11 rect 1.7mm x 2.4mm at 0mm 0mm
+        pin1 -1.9mm 1.4mm
+    }
+    body 3mm x 3mm x 0.75mm color "#202020"
+}

@@ -1,0 +1,15 @@
+# LP5907, SNVS798Q, July 2025
+# Read from ds/lp5907.pdf. The pin table prints IN, OUT, EN; the ratings use VIN, VOUT, VEN.
+# The older ds/C80670.pdf (ZHCSD40H, November 2014) limits EN to VIN + 0.3 V as well.
+# Limits that hang on another pin, or that the package has no word for:
+# Lp590733 operating EN: 0V to 5.5V, page 4
+part,what,pin,low,high,page
+Lp590733,absolute,IN,-0.3V,6V,4
+Lp590733,absolute,EN,-0.3V,6V,4
+Lp590733,absolute,OUT,-0.3V,6V,4
+Lp590733,operating,IN,2.2V,5.5V,4
+Lp590733,amps,,,250mA,4
+Lp590733,theta-ja,,,193.4C/W,5
+Lp590733,junction,,-40C,125C,4
+Lp590733,ambient,,-40C,85C,4
+Lp590733,esd-hbm,,,2kV,4

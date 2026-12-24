@@ -1,0 +1,25 @@
+// C004 C050
+// 7.7 V for a chip that bears 7.
+use passive
+use encoder/magnetic
+use world/bench-supply
+
+device Wrong {
+    net V8 7.7V
+    net GND ground
+    ic: Mt6701(1000)
+    ic.VDD -- V8
+    ic.MODE -- V8
+    ic.GND -- GND
+    V8 -- c1: Cap(100nF, volts: 50V) -- GND
+    harness {
+        s0: BenchSupply
+        s0.P -- V8
+        s0.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s0.volts 7.7V
+}

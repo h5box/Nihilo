@@ -1,0 +1,13 @@
+# DS3231, Maxim 19-5170, Rev. 7, March 2010. 32kHz is CLK32 here, INT/SQW is INT
+part,what,pin,low,high,page
+Ds3231,absolute,VCC VBAT CLK32 SCL SDA RST INT,-0.3V,6V,2
+Ds3231,operating,VCC VBAT,2.3V,5.5V,2
+# no recommended current; test current of VOL (0.4 V), 3 mA
+Ds3231,max,CLK32 INT SDA,,3mA,2
+# as above, 1 mA
+Ds3231,max,RST,,1mA,2
+Ds3231,junction,,,125C,2
+Ds3231,ambient,,-40C,85C,2
+# SO-16
+Ds3231,theta-ja,,,73C/W,18
+Ds3231,esd-hbm,,,,-

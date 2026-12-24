@@ -1,0 +1,128 @@
+# SN74LVC1G04, SCES214AF, October 2025. No junction temperature.
+part,what,pin,low,high,page
+Inverter,absolute,VCC,-0.5V,6.5V,4
+Inverter,absolute,A,-0.5V,6.5V,4
+# in the high-impedance or power-off state; in the high or low state -0.5 V to VCC + 0.5 V
+Inverter,absolute,Y,-0.5V,6.5V,4
+Inverter,operating,VCC,1.65V,5.5V,5
+# recommended IOH and IOL at VCC = 3 V, page 5; 32 mA at 4.5 V; absolute maximum 50 mA (page 4)
+Inverter,max,Y,,24mA,5
+Inverter,ambient,,-40C,125C,5
+Inverter,theta-ja,,,357.1C/W,5
+Inverter,esd-hbm,,,2kV,4
+# SN74LVC1G14, SCES218AA, October 2025
+SchmittInverter,absolute,VCC,-0.5V,6.5V,5
+SchmittInverter,absolute,A,-0.5V,6.5V,5
+# in the high-impedance or power-off state; in the high or low state -0.5 V to VCC + 0.5 V
+SchmittInverter,absolute,Y,-0.5V,6.5V,5
+SchmittInverter,operating,VCC,1.65V,5.5V,6
+# recommended IOH and IOL at VCC = 3 V, page 6; 32 mA at 4.5 V; absolute maximum 50 mA (page 5)
+SchmittInverter,max,Y,,24mA,6
+SchmittInverter,junction,,,150C,5
+SchmittInverter,ambient,,-40C,125C,6
+SchmittInverter,theta-ja,,,357.1C/W,6
+SchmittInverter,esd-hbm,,,2kV,5
+# SN74LVC1G08, SCES217AA, August 2026
+And2,absolute,VCC,-0.5V,6.5V,4
+And2,absolute,A,-0.5V,6.5V,4
+And2,absolute,B,-0.5V,6.5V,4
+# in the high-impedance or power-off state; in the high or low state -0.5 V to VCC + 0.5 V
+And2,absolute,Y,-0.5V,6.5V,4
+And2,operating,VCC,1.65V,5.5V,5
+# recommended IOH and IOL at VCC = 3 V, page 5; 32 mA at 4.5 V; absolute maximum 50 mA (page 4)
+And2,max,Y,,24mA,5
+And2,junction,,,150C,4
+And2,ambient,,-40C,125C,5
+And2,theta-ja,,,357.1C/W,5
+And2,esd-hbm,,,2kV,4
+# SN74AHCT1G125, SCLS378P, March 2024
+Buffer125,absolute,VCC,-0.5V,7V,4
+Buffer125,absolute,A,-0.5V,7V,4
+Buffer125,absolute,OE,-0.5V,7V,4
+Buffer125,absolute,Y,-0.5V,,4
+Buffer125,over-supply,Y,,0.5V,4
+Buffer125,operating,VCC,4.5V,5.5V,4
+# recommended IOH and IOL, VCC 4.5 V to 5.5 V, page 4; absolute maximum 25 mA
+Buffer125,max,Y,,8mA,4
+Buffer125,junction,,,150C,4
+Buffer125,ambient,,-40C,125C,4
+Buffer125,theta-ja,,,278C/W,5
+Buffer125,esd-hbm,,,1kV,4
+# SN74LVC2G241, SCES210P, January 2019
+DualBuffer241,absolute,VCC,-0.5V,6.5V,4
+DualBuffer241,absolute,1A 2A,-0.5V,6.5V,4
+DualBuffer241,absolute,1OE,-0.5V,6.5V,4
+DualBuffer241,absolute,2OE,-0.5V,6.5V,4
+# in the high-impedance or power-off state; in the high or low state -0.5 V to VCC + 0.5 V
+DualBuffer241,absolute,1Y 2Y,-0.5V,6.5V,4
+DualBuffer241,operating,VCC,1.65V,5.5V,4
+# recommended IOH and IOL at VCC = 3 V, page 4 (IOH) and page 5 (IOL); 32 mA at 4.5 V; absolute maximum 50 mA (page 4)
+DualBuffer241,max,1Y 2Y,,24mA,5
+DualBuffer241,junction,,,150C,4
+# recommended operating conditions; the electrical characteristics have a column to 125 C as well
+DualBuffer241,ambient,,-40C,85C,5
+DualBuffer241,theta-ja,,,227C/W,5
+DualBuffer241,esd-hbm,,,2kV,4
+# SN54AHCT125/SN74AHCT125, SCLS264R, February 2024. No junction temperature and no ESD value.
+QuadBuffer125,absolute,VCC,-0.5V,7V,5
+QuadBuffer125,absolute,1A 2A 3A 4A,-0.5V,7V,5
+QuadBuffer125,absolute,1OE 2OE 3OE 4OE,-0.5V,7V,5
+QuadBuffer125,absolute,1Y 2Y 3Y 4Y,-0.5V,,5
+QuadBuffer125,over-supply,1Y 2Y 3Y 4Y,,0.5V,5
+QuadBuffer125,operating,VCC,4.5V,5.5V,5
+# recommended IOH and IOL, VCC 4.5 V to 5.5 V, page 5; absolute maximum 25 mA
+QuadBuffer125,max,1Y 2Y 3Y 4Y,,8mA,5
+QuadBuffer125,ambient,,-40C,85C,5
+QuadBuffer125,theta-ja,,,124.5C/W,5
+# 74HC04; 74HCT04, Nexperia, Rev. 10, 16 February 2024. No junction temperature or thermal resistance (derating 10.1 mW/K above 100 C). Input and output voltages are rated only through the clamp current (+-20 mA below -0.5 V or above VCC + 0.5 V); recommended 0 V to VCC.
+HexInverter,absolute,VCC,-0.5V,7V,4
+HexInverter,operating,VCC,2V,6V,4
+# no recommended current; test current of VOL and VOH, 5.2 mA at VCC = 6.0 V, page 5 (4 mA at 4.5 V); absolute maximum 25 mA (page 4)
+HexInverter,max,1Y 2Y 3Y 4Y 5Y 6Y,,5.2mA,5
+HexInverter,ambient,,-40C,125C,4
+# "exceeds 2000 V"
+HexInverter,esd-hbm,,,2kV,1
+# 74HC14; 74HCT14, Nexperia, Rev. 10, 29 February 2024. No junction temperature or thermal resistance (derating 10.1 mW/K above 100 C). Input and output voltages are rated only through the clamp current (+-20 mA below -0.5 V or above VCC + 0.5 V); recommended 0 V to VCC.
+HexSchmittInverter,absolute,VCC,-0.5V,7V,3
+HexSchmittInverter,operating,VCC,2V,6V,3
+# no recommended current; test current of VOL and VOH, 5.2 mA at VCC = 6.0 V, page 4 (4 mA at 4.5 V); absolute maximum 25 mA (page 3)
+HexSchmittInverter,max,1Y 2Y 3Y 4Y 5Y 6Y,,5.2mA,4
+HexSchmittInverter,ambient,,-40C,125C,3
+# "exceeds 2000 V"
+HexSchmittInverter,esd-hbm,,,2kV,1
+# 74HC08; 74HCT08, Nexperia, Rev. 7, 16 April 2020. No junction temperature or thermal resistance (derating 10.1 mW/K above 100 C). Input and output voltages are rated only through the clamp current (+-20 mA below -0.5 V or above VCC + 0.5 V); recommended 0 V to VCC.
+QuadAnd2,absolute,VCC,-0.5V,7V,3
+QuadAnd2,operating,VCC,2V,6V,3
+# no recommended current; test current of VOL and VOH, 5.2 mA at VCC = 6.0 V, page 4 (4 mA at 4.5 V); absolute maximum 25 mA (page 3)
+QuadAnd2,max,1Y 2Y 3Y 4Y,,5.2mA,4
+QuadAnd2,ambient,,-40C,125C,3
+# "exceeds 2000 V"
+QuadAnd2,esd-hbm,,,2kV,1
+# rated through the clamp current, see above: -0.5 V to VCC + 0.5 V
+HexInverter,absolute,1A 1Y 2A 2Y 3A 3Y 4Y 4A 5Y 5A 6Y 6A,-0.5V,,4
+HexInverter,over-supply,1A 1Y 2A 2Y 3A 3Y 4Y 4A 5Y 5A 6Y 6A,,0.5V,4
+HexSchmittInverter,absolute,1A 1Y 2A 2Y 3A 3Y 4Y 4A 5Y 5A 6Y 6A,-0.5V,,3
+HexSchmittInverter,over-supply,1A 1Y 2A 2Y 3A 3Y 4Y 4A 5Y 5A 6Y 6A,,0.5V,3
+QuadAnd2,absolute,1A 1B 1Y 2A 2B 2Y 3Y 3A 3B 4Y 4A 4B,-0.5V,,3
+QuadAnd2,over-supply,1A 1B 1Y 2A 2B 2Y 3Y 3A 3B 4Y 4A 4B,,0.5V,3
+# what the document does not say
+HexInverter,junction,,,,-
+HexInverter,theta-ja,,,,-
+HexSchmittInverter,junction,,,,-
+HexSchmittInverter,theta-ja,,,,-
+QuadAnd2,junction,,,,-
+QuadAnd2,theta-ja,,,,-
+Inverter,junction,,,,-
+QuadBuffer125,junction,,,,-
+# SN74LVC1G17, SCES351Y, October 2025; no junction temperature
+SchmittBuffer,absolute,VCC,-0.5V,6.5V,4
+SchmittBuffer,absolute,A,-0.5V,6.5V,4
+# in the high-impedance or power-off state
+SchmittBuffer,absolute,Y,-0.5V,6.5V,4
+SchmittBuffer,operating,VCC,1.65V,5.5V,5
+# at 3 V; 32 mA at 4.5 V
+SchmittBuffer,max,Y,,24mA,5
+SchmittBuffer,junction,,,,-
+SchmittBuffer,ambient,,-40C,125C,5
+SchmittBuffer,theta-ja,,,357.1C/W,5
+SchmittBuffer,esd-hbm,,,2kV,4

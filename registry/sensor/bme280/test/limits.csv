@@ -1,0 +1,18 @@
+# Bosch Sensortec BST-BME280-DS001-23, Revision 1.23, January 2022
+part,what,pin,low,high,page
+Bme280,absolute,VDD,-0.3V,4.25V,13
+Bme280,absolute,VDDIO,-0.3V,4.25V,13
+Bme280,absolute,CSB,-0.3V,,13
+Bme280,over-supply,CSB,,0.3V,13
+Bme280,absolute,SDI,-0.3V,,13
+Bme280,over-supply,SDI,,0.3V,13
+Bme280,absolute,SCK,-0.3V,,13
+Bme280,over-supply,SCK,,0.3V,13
+Bme280,absolute,SDO,-0.3V,,13
+Bme280,over-supply,SDO,,0.3V,13
+Bme280,operating,VDD,1.71V,3.6V,8
+Bme280,operating,VDDIO,1.2V,3.6V,8
+Bme280,max,SDI,,3mA,35
+Bme280,max,SDO,,1mA,35
+Bme280,ambient,,-40C,85C,10
+Bme280,esd-hbm,,,2kV,13

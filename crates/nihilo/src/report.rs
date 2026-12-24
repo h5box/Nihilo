@@ -185,6 +185,7 @@ fn board(d: &Design, r: &Results, s: &mut String) {
         l.placements.len(),
         l.vias.len()
     );
+    classes(d, s);
     if let Some((x, y, z)) = d.outer_mm() {
         let _ = writeln!(s, "\nEnclosure: {x:.1} x {y:.1} x {z:.1} mm outside{}.", standing_out(d));
     }
@@ -212,6 +213,46 @@ fn while_it_lasts(d: &Design, p: &PhysicsReport) -> Option<String> {
         let same = if soon.0 == good.0 { String::new() } else { format!("{} at ", name(good.0)) };
         format!("busiest second lasting: {} at {:.0} C after ten minutes, {same}{:.0} C for good", name(soon.0), soon.1, good.1)
     })
+}
+
+/// What nets ask of their copper, and why.
+fn classes(d: &Design, s: &mut String) {
+    use nihilo_geom::classes::{Between, HIGH_VOLTS, WARMER_K, pair_form, spacing_mm, via_amps, vias_for, width_for_mm};
+    let b = &d.board;
+    let mut lines = Vec::new();
+    for n in &d.nets {
+        if let Some(amps) = n.class.amps {
+            let copper = b.copper_um_of(Copper(0));
+            lines.push(format!(
+                "{}: {} ask for {:.2} mm of copper {copper} um thick outside, which gets {WARMER_K} K warmer than the board (IPC-2221), and for {} vias of {} each wherever all of it changes the layer",
+                n.name,
+                si(amps, Unit::Ampere),
+                width_for_mm(b, Copper(0), amps),
+                vias_for(b, amps),
+                si(via_amps(b.rules.via_drill_mm), Unit::Ampere)
+            ));
+        }
+        if let Some(volts) = n.reaches_volts().filter(|v| v.abs() > HIGH_VOLTS) {
+            let mm = spacing_mm(volts.abs(), Between::Covered);
+            lines.push(format!("{}: {} ask for {mm} mm to other nets under the solder mask", n.name, si(volts, Unit::Volt)));
+        }
+    }
+    for p in &d.pairs {
+        let f = pair_form(b, p.ohms);
+        lines.push(format!(
+            "{} and {}: tracks {} mm wide and {} mm apart have {:.0} ohm between them, {} mm above ground and with ground beside them; {} are asked for",
+            d.nets[p.nets[0]].name,
+            d.nets[p.nets[1]].name,
+            f.width_mm,
+            f.gap_mm,
+            f.ohms,
+            b.dielectrics()[0].mm,
+            p.ohms
+        ));
+    }
+    if !lines.is_empty() {
+        let _ = writeln!(s, "\nWhat nets ask of their copper:\n\n- {}", lines.join("\n- "));
+    }
 }
 
 fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {

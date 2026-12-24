@@ -1,0 +1,4 @@
+[device]
+name = "three-phase"
+version = "1.0.0"
+hardware = "main.nhl"

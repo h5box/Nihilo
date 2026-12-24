@@ -1,0 +1,42 @@
+package "1.0.0"
+brief "Humidity and temperature of the air, asleep with less than a microampere"
+use passive
+use model/sensirion
+
+part Shtc3 {
+    class sensor
+    brief "Sensirion SHTC3, 2 % humidity, 0.2 C, I2C"
+    // Datasheet version 4, December 2022.
+    pin 1 VDD power-in operating 1.62V..3.6V absolute -0.3V..4V
+    pin 2 SCL input supply VDD vih 0.7 vil 0.42 over-supply 0.3V
+    // 0.2 VDD with 3 mA at 1.62 V.
+    pin 3 SDA open-drain supply VDD vih 0.7 vil 0.42 over-supply 0.3V drive 108ohm max 3mA
+    pin 4 VSS ground
+    pin EP EP ground
+    port i2c I2C { sda SDA; scl SCL; address 0x70; max 1MHz }
+    need decoupling VDD 100nF within 5mm
+
+    rating { ambient -40C..125C; esd-hbm 2kV }
+    stimulus temperature 25C -40C..125C "temperature of the air" ask "temperature of the air beside the jig" "治具旁的气温" within 2C
+    stimulus humidity 50% 0%..100% bench 10%..95% "relative humidity of the air" ask "humidity of the air beside the jig" "治具旁的湿度" within 8%
+    // What one sensor differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: reads high by the typical accuracy, 0.2 C and 2 % of humidity"
+    stimulus slowness 0 0..1 bench 0..1 "0: takes the typical times, 1: the longest ones"
+    // It starts between 1.28 V and 1.55 V, typically at 1.4 V; how far below it stops is an estimate.
+    behavior "shtc3.c" { symbol shtc3; supply VDD on 1.4V off 1.28V }
+    driver "shtc3_drv.c" "shtc3_drv.h"
+    source {
+        maker "Sensirion"; mpn "SHTC3-TR-10KS"; lcsc "C2880044"
+        cpl 0deg; look-for "turned by half a turn it covers its pads as well, only the dot tells"
+        price 2.3591USD; price 2.0302USD from 10; price 1.8235USD from 30
+        price 1.6118USD from 100; price 1.353USD from 500; price 1.3123USD from 1000
+        as-of "2026-12-24"; datasheet "https://sensirion.com/media/documents/643F9C8E/63A5A436/Datasheet_SHTC3.pdf"
+    }
+    footprint "DFN-4-2x2" {
+        dual 4 pitch 1mm span 1.85mm pad 0.55mm x 0.35mm
+        pad EP rect 0.7mm x 1.6mm at 0mm 0mm
+        pin1 -1.5mm 1mm
+    }
+    body 2mm x 2mm x 0.75mm color "#202020"
+    opening vent 6mm x 6mm at 0mm 0mm 0.75mm
+}

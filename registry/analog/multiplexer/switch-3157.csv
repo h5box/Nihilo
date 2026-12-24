@@ -1,0 +1,3 @@
+# SCES424H: typical resistance with a signal at the supply, longest times
+family,volts_1,volts_2,volts_3,ron_1,ron_2,ron_3,on_1,on_2,on_3,off_1,off_2,off_3,quiet,maker,mpn,lcsc,usd,datasheet,as_of
+lvc,1.8V,3V,4.5V,15ohm,9ohm,7ohm,24ns,7.6ns,5.7ns,13ns,5.3ns,3.8ns,1uA,Texas Instruments,SN74LVC1G3157DCKR,C38663,5:0.0692 50:0.0549 150:0.0476 500:0.0416 3000:0.0366 6000:0.0352,https://www.ti.com/lit/ds/symlink/sn74lvc1g3157.pdf,2026-12-24
