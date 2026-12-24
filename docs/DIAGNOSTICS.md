@@ -1710,3 +1710,12 @@ A program that uses `nihilo step` has asked for something that cannot be read, t
 terminal, stimulus, net or value which is not there, or that goes back in time. Nothing has
 changed and the next request is welcome. The first line that `nihilo step` writes lists all
 names.
+
+### T014 - A record or its tolerances cannot be read
+
+`nihilo compare` reads what a real device has written to its terminal, and `tolerances.txt`, which says
+what may differ. Of a record count the lines that are a name and a number, `loop_cycles 1042`; there has to be one.
+Lines like that which are indented belong to the one above them. A line of the tolerances is a name, in which `*`
+stands for anything, and `1%` of what the real device says, `10` for so much more or less, or `ignore`;
+what stands behind `#` is the reason. Later lines count more than earlier ones. It is a warning if a line is for a
+name that nobody says.
