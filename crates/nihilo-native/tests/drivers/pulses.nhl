@@ -1,0 +1,19 @@
+//! hal_pulses, hal_pulses_from
+//! needs HAL_HAS_PULSES
+use led/ws2812b
+device Pulses {
+    @chip
+    lamp: Ws2812b
+    lamp.VDD -- V3V3
+    lamp.VSS -- GND
+    mcu.pwm(lights) -- lamp.DIN
+}
+scenario it for 100ms {
+    @on
+    // Green goes first over the wire.
+    expect color lamp "#200a03" from 20ms to 40ms
+    expect color lamp "#010203" from 80ms to 95ms
+    expect term "sent 0\n"
+    expect term "sent 0 3\n"
+    expect term "impossible -5\n"
+}

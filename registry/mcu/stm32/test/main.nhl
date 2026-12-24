@@ -2,6 +2,7 @@
 // 170 MHz, and its serial port, timers, converter and reset do what hal.h promises to a program.
 use mcu/stm32
 use passive
+use sensor/sht40
 use world/bench-supply
 use world/terminal
 
@@ -28,6 +29,12 @@ device Stm32Test {
     // The mean of the pulses
     mcu.pwm(wave) -- smooth: Res(10k) -- mean -- hold: Cap(1uF) -- GND
 
+    // The controller of a bus with a target that has edges of its own
+    env: Sht40
+    env.VDD -- V3V3
+    env.VSS -- GND
+    mcu.i2c(bus) -- env.i2c
+
     harness {
         supply: BenchSupply
         supply.P -- V3V3
@@ -49,6 +56,17 @@ scenario talks for 200ms {
     expect volts mean 0.80V..0.85V from 100ms to 190ms
 }
 
+scenario reads-a-sensor for 100ms {
+    at 0s set supply.volts 3.3V
+    at 0s set env.noise 0
+    at 0s set env.temperature 31C
+    at 30ms send term "?"
+    at 70ms set env.temperature -12.5C
+    at 71ms send term "?"
+    expect term "T=3100" by 50ms
+    expect term "T=-1250" by 95ms
+}
+
 // Both ends of what the oscillator may do and what a serial port forgives
 scenario slow-oscillator for 100ms {
     at 0s set supply.volts 3.3V
@@ -65,8 +83,9 @@ scenario fast-oscillator for 100ms {
     expect term "bcd" by 60ms
 }
 
-// The supply drops below the brown-out level and returns; `!` asks for a reset by the program.
-scenario starts-again for 300ms {
+// The supply drops below the brown-out level and returns; `!` asks for a reset by the program,
+// and `#` makes it hang.
+scenario starts-again for 350ms {
     at 0s set supply.volts 3.3V
     // A device on this wire would feed the chip through its protection meanwhile.
     at 49ms set term.connected 0
@@ -74,7 +93,9 @@ scenario starts-again for 300ms {
     at 100ms set supply.volts 3.3V
     at 101ms set term.connected 1
     at 200ms send term "!"
+    at 250ms send term "#"
     expect term "start power" from 0s to 40ms
     expect term "start power" from 100ms to 130ms
     expect term "start software" from 200ms to 230ms
+    expect term "start watchdog" from 270ms to 300ms
 }

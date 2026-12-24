@@ -569,6 +569,12 @@ impl<'a> Chunk<'a> {
         if let (Some(v), Some(to)) = (self.result(op, known), op.result()) {
             return self.set(to, &format!("{v:#x}u"), depth);
         }
+        if let Op::Load { at, bytes, .. } | Op::Store { at, bytes, .. } = op
+            && let Some(a) = self.address(at, known).filter(|a| self.in_ram(*a, *bytes))
+        {
+            let offset = self.from.about.memory.ram(a, *bytes).unwrap_or(0);
+            return self.plain(op, &format!("ram + {offset}"), known);
+        }
         match *op {
             Op::Set { to, from } => self.set(to, &value(from), depth),
             Op::Math { to, math, a, b } => {

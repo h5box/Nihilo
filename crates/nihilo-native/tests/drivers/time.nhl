@@ -1,0 +1,17 @@
+//! hal_millis, hal_micros, hal_delay_us, hal_sleep_ms, hal_idle
+device Time {
+    @chip
+    mcu.out(beat) -- load: Res(10k) -- GND
+}
+scenario it for 400ms {
+    @on
+    // 150 periods of twice 500 us, by the clock of the scenario and not by that of the chip
+    expect term "beats" from 10ms to 30ms
+    expect frequency beat 0.96kHz..1.04kHz from 40ms to 150ms
+    expect term "sleep ok" from 170ms to 210ms
+    expect term "millis ok"
+    expect term "idle ok"
+    // 100 ms of sleep between the two
+    expect term "asleep" from 200ms to 240ms
+    expect term "awake" from 300ms to 345ms
+}
