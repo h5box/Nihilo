@@ -2,7 +2,7 @@
 
 mod cli;
 
-use cli::{Dir, codes, nihilo};
+use cli::{Dir, codes, nihilo, nihilo_with};
 use serde_json::Value;
 
 #[test]
@@ -861,3 +861,67 @@ fn a_board_that_cannot_be_made_is_attacked_a_little() {
     let missing: Vec<&str> = said["result"]["missing"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
     assert_eq!(missing, ["attacks", "plan", "coverage"]);
 }
+
+/// What the attacks did does not hang on how the board is laid out, and a draft knows the currents
+/// that a run of the same source has shown.
+#[test]
+fn currents_of_a_run_move_the_board_and_nothing_else() {
+    let dir = Dir::new("currents");
+    let hardware = |amps: &str| with_hardware(&dir, &STRIP.replace("10A", amps));
+    hardware("10A");
+    let cache = dir.0.join("cache");
+    let run = |args: &[&str]| nihilo_with(&dir.0, args, &[("NIHILO_CACHE", cache.to_str().unwrap())]);
+    let note = |v: &serde_json::Value| {
+        let all = v["diagnostics"].as_array().unwrap();
+        all.iter().find(|d| d["code"] == "F031").map(|d| d["help"].as_str().unwrap().to_string())
+    };
+    let kept = |kind: &str| {
+        let program = std::fs::read_dir(cache.join(kind)).unwrap().next().unwrap().unwrap();
+        std::fs::read_dir(program.path()).unwrap().count()
+    };
+    let draft = run(&["fab", "--draft", "--effort", "1"]);
+    assert!(note(&draft).is_none() && draft["result"]["currents_known"] == false, "{draft:#}");
+    run(&["redteam"]);
+    let before = ["redteam", "attacks"].map(kept);
+    let made = run(&["fab", "--effort", "1"]);
+    assert_eq!(["redteam", "attacks"].map(kept), before);
+    assert!(note(&made).is_some_and(|help| help.contains("`net VIN 12V amps 10A`")), "{made:#}");
+    let draft = run(&["fab", "--draft", "--effort", "1"]);
+    assert!(note(&draft) == note(&made) && draft["result"]["currents_known"] == true, "{draft:#}");
+    // Another source may be about other currents.
+    hardware("9A");
+    assert!(note(&run(&["fab", "--draft", "--effort", "1"])).is_none());
+}
+
+const STRIP: &str = "use connector/screw-terminal
+use world/bench-supply
+use world/bench-load
+use passive
+
+device Strip {
+    net VIN 12V
+    net GND ground
+    in: Screw2
+    out: Screw2
+    in.P1 -- VIN
+    in.P2 -- GND
+    out.P1 -- VIN
+    out.P2 -- GND
+    VIN -- c: Cap(100nF) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- in.P1
+        supply.N -- in.P2
+        motor: BenchLoad
+        motor.P -- out.P1
+        motor.N -- out.P2
+    }
+    board { size 40mm x 30mm; test-points none; place in edge left; place out edge right }
+}
+
+scenario runs for 20ms {
+    set supply.volts 12V
+    set motor.amps 10A
+    expect volts VIN 11V..12.5V from 5ms
+}
+";

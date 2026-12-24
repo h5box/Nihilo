@@ -479,6 +479,7 @@ mod tests {
         };
         let pin = PinRef { part: part("mcu"), pin: 0 };
         Results {
+            laid: d.clone(),
             layout: Layout::default(),
             enclosure: None,
             firmware: Vec::new(),

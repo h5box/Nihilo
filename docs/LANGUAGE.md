@@ -146,7 +146,8 @@ sense amp.INP at shunt.A             // measures at this end of the shunt
 `amps` comes before `volts`. What follows for width, vias and distance is told in
 `report.md`, and docs/FAB.md has the formulas. The rule check holds the distances and says
 whether a pair is one; whether the copper is wide enough for its current is judged by the
-physics from the current of the scenarios.
+physics from the current of the scenarios. `nihilo fab` gives a net that carries much in a scenario
+its room without `amps`, and says so (F031); where the source states more, that counts.
 
 `sense PIN at PIN` is for whatever measures millivolts: a milliohm of copper counts like a
 milliohm of the shunt. Both pins are connected as usual, with `--`; `sense` says that the copper of

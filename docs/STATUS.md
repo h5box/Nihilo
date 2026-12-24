@@ -43,10 +43,19 @@ way there:
   and the rule check holds the distances and looks at pairs (F010, F023, F025 to
   F027). The router reads `amps` and lays pairs, but does not keep the larger distances by voltage. A part whose pads are too small or too crowded for its current gets the width that there
   is room for; P003 tells how warm that becomes, and only where a run or `amps` lets it know the
-  current. Of 24 made up boards with one or three half bridges and shunts, laid out by our own
-  placer, which does not know of the areas, all were complete and without a fault, but copper got
-  more than 30 K warmer than the board in 2 of 12 for 3 and 4 A and in 7 of 12 for 8 and 10 A, where parts
-  stood too close; `crates/nihilo-fab/tests/power.rs` makes such boards. KiCad's
+  current. Of 48 made up boards with one or three half bridges and shunts for 3 to 10 A, laid out by
+  our own placer, all were complete and no copper got more than 30 K warmer than the board, against
+  19 before the placer knew of currents; at least 13 of them got other places for that, and
+  the slowest took five times as long as before, all together 1.8 times. If nothing helps, the board
+  with the fewest warm ways is kept and F029 names the warmest place. Nobody says between which
+  parts a stated current flows, so all of it is sent from every large contact to every other,
+  which asks for more copper than most boards need. Where only the runs know the currents, no more
+  goes that way than each part gives or takes. Of boards with two bridges and a load of 15 A
+  between them on 60 x 50 mm, transistors of 5 x 6 mm, neither currents nor widths in the source,
+  14 of 16 kept within 30 K, on two layers and on four, with 35 um and with 70 um; the other two got
+  31 and 38 K warmer, because each way is looked at alone and both bridges warm the board. On six
+  of them an area came 0.13 to 0.17 mm close to another (F010). `crates/nihilo-fab/tests/shown.rs` makes them.
+  `crates/nihilo-fab/tests/power.rs` makes such boards. KiCad's
   project has the distances by voltage as rules, but not the pairs, whose names KiCad wants to end
   in P and N. Pads of one part are
   taken to be as far apart as their voltage needs.

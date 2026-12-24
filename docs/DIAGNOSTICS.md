@@ -1163,11 +1163,27 @@ down. The capacitor cracks, nobody sees it, and later it is a short circuit. The
 away where it can. The distance is an estimate, and only capacitors whose model says that they
 lose capacitance under voltage are known to be ceramic.
 
+### F029 - A stated current has too little copper
+
+`net .. amps ..` says what a net carries. The compiler sends all of it from one large contact of the
+net to another, in the copper that it has laid, and somewhere that gets more than 30 K warmer than
+the board (P003). Up to twelve other arrangements were tried, and this is the best. Between which
+parts the current really flows nobody has said, so this is on the safe side and a warning; P003
+judges the currents of a run. More room helps: a larger board, `layers 4`, `copper 70um`.
+
 ### F030 - Dearer than the limit
 
 One device at the quantity in `limits` costs more than `limits { cost .. }` allows: parts, bare
 board, assembly, enclosure and screws, as docs/FAB.md adds them up. Setting up the line is
 shared by all pieces, so small quantities are expensive.
+
+### F031 - The scenarios need more copper than the source says
+
+In a scenario a net carries more than its `net .. amps ..` states, or it states nothing and more
+flows than a track of `power-track` carries. The board has room for it all the same: the amperes in
+the note are those that the layout was made for, a current of a second counted as the smaller lasting
+one that asks for as much copper. What no scenario shows nobody knows, a motor that blocks for
+instance. Whoever knows it writes the line of the note into the source, with the larger number.
 
 ### F040 - The package is not what was verified
 

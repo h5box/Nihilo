@@ -42,6 +42,8 @@ fn seed() -> u64 {
 
 /// What all stages found out. The package is written from this.
 pub struct Results {
+    /// The device with the currents that its board was laid out for.
+    pub laid: Design,
     pub layout: Layout,
     pub enclosure: Option<Enclosure>,
     pub firmware: Vec<Firmware>,
@@ -57,8 +59,9 @@ pub struct Results {
 impl Results {
     /// None when a stage has not spoken. Waves and pictures were recorded for the page
     /// alone; all other files keep the numbers.
-    fn of(k: Known) -> Option<Results> {
+    fn of(d: &Design, k: Known) -> Option<Results> {
         let mut r = Results {
+            laid: k.shown.stated(d),
             layout: k.layout?,
             enclosure: k.enclosure,
             firmware: k.firmware,
@@ -154,7 +157,6 @@ impl Fab {
 /// Every stage that can say something, cheap ones first. None when a stage could
 /// not be reached.
 fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<()> {
-    let d = &s.design;
     // Without a promise there is nothing to keep, and without firmware nothing that runs.
     if !k.found.has_errors() {
         k.simulate(s, Fidelity::Exact, w);
@@ -176,6 +178,7 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     }
 
     // The long ones, once everything else is fine.
+    let d = &s.design;
     let layout = k.layout.as_ref()?;
     let attacks = take(attacked(s, k.image.as_ref()?, &RedteamOptions::default(), w), &mut k.found)?;
     k.found.extend(redteam::findings(&attacks));
@@ -210,7 +213,7 @@ fn packed(s: Sound, mut k: Known, source: &Source) -> Done {
     let d = &s.design;
     let page = view::page(&k.scene(d, &s.remarks(&k.found), true));
     let found = std::mem::take(&mut k.found);
-    let r = Results::of(k).expect("every stage has spoken");
+    let r = Results::of(d, k).expect("every stage has spoken");
     let written = package(&s, &r, source, &page, &found)?.write(&s.project)?;
     view::write(&s.project, page.as_bytes())?;
     let text = format!(
@@ -231,6 +234,8 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     let (Some(l), Some(cost)) = (&k.layout, &k.cost) else { return s.outcome(k.found) };
     let mut b = board(&s.design, l);
     b["cost"] = json!(cost);
+    let known = s.design.scenarios.is_empty() || crate::stages::currents_of(&s.project).is_some();
+    b["currents_known"] = json!(known);
     let mut text = String::new();
     let _ = writeln!(
         text,
@@ -246,6 +251,11 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     text.push_str(
         "a draft: nothing was simulated, attacked or packed, and heat, voltage drop and radiation of the copper are not looked at\n",
     );
+    if !known {
+        text.push_str(
+            "no scenario of this source has run yet: large currents have room only where `amps` states them, and `nihilo fab` may place parts otherwise\n",
+        );
+    }
     let images = pictures(&s.design, l, true);
     if let Some(paths) = take(crate::stages::write_all(&s.project.build_dir(), "draft", &images), &mut k.found) {
         let paths: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
@@ -303,7 +313,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
     let (d, l) = (&s.design, &r.layout);
     let mut p = Package::new(d, source);
     let beside = nihilo_fab::Beside { screw_mm: r.enclosure.as_ref().map(|e| e.screws.length_mm), jig: !r.jig.is_empty() };
-    for (name, bytes) in nihilo_fab::factory_files_with(d, l, &beside).into_iter().chain(nihilo_fab::kicad_project(d, l)) {
+    for (name, bytes) in nihilo_fab::factory_files_with(d, l, &beside).into_iter().chain(nihilo_fab::kicad_project(&r.laid, l)) {
         p.add(&format!("electronics/{name}"), "", bytes);
     }
     for solid in r.enclosure.iter().flat_map(printed) {
@@ -336,7 +346,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
     ] {
         p.add(&format!("report/{name}.json"), what, serde_json::to_vec_pretty(&value).unwrap_or_default());
     }
-    p.add("report/report.md", "all results in words", report::full(d, r, &s.remarks(found)).into_bytes());
+    p.add("report/report.md", "all results in words", report::full(&r.laid, r, &s.remarks(found)).into_bytes());
     for (name, png) in pictures(d, l, false) {
         p.add(&format!("report/{name}"), "how the board will look", png);
     }

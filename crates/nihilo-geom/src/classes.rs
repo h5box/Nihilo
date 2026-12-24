@@ -44,9 +44,15 @@ pub fn is_solid(board: &BoardSpec, class: &NetClass) -> bool {
 /// Whether narrow holes may go through a pad, though solder runs into them: one that leads heat
 /// away, or the tab of a part through which much flows. Beside the tab there is seldom room for
 /// as many vias as the current needs (TI, SLVA959B, puts them below the transistors as well).
+/// Where the solder of such a pad is divided into windows, each of them is a part of it.
 pub fn takes_vias(d: &Design, part: PartId, pad: &Pad) -> bool {
     let (fp, net) = (d.footprint(part), d.pad_net(part, pad));
-    fp.is_thermal(pad) || fp.is_tab(pad) && net.is_some_and(|n| is_solid(&d.board, &d.nets[n].class))
+    let much = net.is_some_and(|n| is_solid(&d.board, &d.nets[n].class));
+    let holds = |whole: &Pad| {
+        let within = |at: f64, half: f64, middle: f64, most: f64| (at - middle).abs() + half <= most + 1e-6;
+        whole.num == pad.num && within(pad.x, pad.w / 2.0, whole.x, whole.w / 2.0) && within(pad.y, pad.h / 2.0, whole.y, whole.h / 2.0)
+    };
+    fp.pads.iter().any(|whole| holds(whole) && (fp.is_thermal(whole) || much && fp.is_tab(whole)))
 }
 
 /// The most volts that can stand between two nets: one may be off while the other is at
