@@ -19,6 +19,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs | ir |
 | `nihilo-lang` | project directory → `Design`: parser, packages, inference, pin assignment | ir |
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
+| `nihilo-motion` | links and joints: robot descriptions in, kinematics, tables for the engine `rt/nh_bodies.c` | ir |
 | `nihilo-check` | static laws, milliseconds | ir, geom, mech |
 | `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
@@ -153,6 +154,40 @@ nothing.
 `Fidelity` sets the tolerances, not the equations: `Fast` for everyday runs and
 searching, `Exact` for attacks and the final word. Both are checked against ngspice.
 
+### Bodies
+
+`rt/nh_bodies.c` moves a tree of links on hinges, slides and fixed joints, or free in space. It is not yet
+joined to the scheduler: whoever steps it says with which torque each motor turns, and reads angle and
+speed (`nh_bodies.h` is the contract). The machine is a constant table that
+`nihilo_motion::Bodies::table` writes as C; what changes is one block without pointers, as everywhere.
+
+    let (bodies, said) = nihilo_motion::mjcf::read("so101.xml", nihilo_motion::SO101);
+    let c = bodies.unwrap().table("machine");      // const nh_machine machine
+    // compile it with nihilo_motion::ENGINE and nh_math.[ch]
+
+    nh_bodies_start(&machine, b);
+    for (;;) {
+        nh_bodies_motor(b, link, newton_metres);   /* at the shaft, stays until changed */
+        nh_bodies_step(&machine, b, 1e-3);
+        nh_bodies_shaft(&machine, b, link, &angle, &speed);
+    }
+
+Speeds first, then positions with the new speeds. All that is stiff is taken at the end of the step
+and solved together with the masses: damping, springs, dry friction, stops, elastic gears with play. That
+is the minimum of a convex function; Newton's method finds it in one or two rounds, and
+`nh_bodies.unsolved` counts the steps where it did not. So no friction or stiffness limits the step; what does
+is the motion itself, with an error proportional to the step.
+
+Dry friction is ideal but for a speed of 1e-6 rad/s that it lets through. A stop is as good as rigid and does
+not bounce. A gear loses a share of what it passes on, `1 - efficiency` when the motor drives and
+`1 - efficiency_back` when the load does, as dry friction that follows the torque of the step
+before. With `Gear` the rotor moves by itself behind a spring with play.
+
+The judge is MuJoCo 4.2.0 (`crates/nihilo-motion/tests`). Accelerations of 300 random states of the SO-101
+agree to 8e-16 of the largest, of 24 random trees with several joints per body, slides and free bodies to 3e-13. Seven
+seconds of the SO-101 with friction, servos and stops stay within 0.09 degrees. A step of the SO-101 takes
+2 us, so with 1 ms steps the arm runs some 500 times faster than the clock.
+
 ### Firmware
 
 `fw/hal.h` is what portable firmware sees; every microcontroller package
@@ -194,10 +229,32 @@ firmware can include the freestanding headers, and `fw/builtins.c` and
 point where the chip has none.
 
 The same bytes are flashed in the factory and translated for the simulator:
-`aot.rs` decodes RV32 (E or I, C, M, Zicsr) and emits C that counts cycles by the
-table in `nh_cpu.h`. Code it did not find ahead of time is interpreted by the
+`aot.rs` finds the code and emits C that counts cycles by the
+table in `nh_cpu.h`. It does not know which processor it translates for: an
+instruction set (the trait `InstructionSet` in `ops.rs`; `rv32.rs` is the one for RV32 with
+E or I, C, M, Zicsr) turns the bytes at an address into a list of operations - registers
+by number, loads, stores, arithmetic, flags, a guard, jumps, events - and says what classes
+of instructions cost and which registers are the stack pointer and its companions. The rules for such
+lists stand at the head of `ops.rs`, and `Inst::check` tests them. Code it did not find ahead of time is interpreted by the
 same rules. Code that the program copies to RAM is translated, too: each instruction is
 compared with what stands in RAM before it runs, and what has changed is interpreted.
+
+### Cores by Arm
+
+What a Cortex-M has beside its instructions is the same in every chip: priorities and
+nesting of interrupts, stack frames with and without floating-point registers, the return
+from a handler, SysTick, sleep, faults, the registers from `0xe0000000` on. It is in
+`rt/nh_cortex.c`. A model of a chip begins its state with an `nh_cortex`, describes its core in
+an `nh_cortex_chip` and passes on what concerns the core; `rt/nh_cortex.h` shows how.
+Interrupts are lines with a level. The core notes them at once and takes them in
+`nh_cortex_look()`, where its registers may be changed.
+
+Every fault is told with what the firmware did, also if the firmware has a handler for it.
+A bus error comes after the instruction that caused it: `BFAR` is right, the saved `pc` may be a few
+instructions late. Entering a handler takes the cycles Arm names for memory without
+wait states: 12 (M4), 15 (M0+), 6 from one handler into the next, 29 when floating-point
+registers are stored at once; the way back takes 8, which is an estimate. The memory protection
+unit, trace and debugging are not modelled, and firmware that switches them on is told.
 
 ### Rust interface
 
@@ -350,6 +407,12 @@ pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64>;
 pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalReport;
 /// Every supply net and ground, each in the scenario in which its copper loses most.
 pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop>;
+/// What copper adds to the voltage of every resistor through which a current is measured.
+pub fn shunts(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<ShuntReport>;
+/// Heat of switching transistors, coils and cables by formulas: `Leg`, `Fet`, `copper_watts`.
+pub mod losses;
+/// Copper under a current that does not last: `Strip`.
+pub mod pulse;
 pub fn edges(d: &Design, runs: &[SimReport]) -> Vec<EdgeReport>;
 pub fn emissions(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<EmissionReport>;
 /// Errors where a limit is broken, warnings where it is close.
@@ -364,6 +427,14 @@ is `rot_deg` on F.Cu and `rot_deg + 180` on B.Cu.
 
 `nihilo_geom::place` says where a part may stand and how far a layout is from what the
 source wishes. The placer minimises that, `drc` and `check` report it.
+
+A side of the board and a layer of copper are two things. `Face`, top or bottom, is where a part
+stands, a letter is printed, the mask opens; `Copper(n)` is a layer of copper, 0 on the component
+side and counted downwards. Only the board knows which one is the last: `BoardSpec::coppers()` goes
+through all, `copper(face)` is the one on a side, `face(copper)` the side or none for a layer inside.
+`Placement::pad_faces` says from where a pad can be reached, `has_copper` in which layers it has some.
+Reports name a layer with `CopperName`: `top`, `in1`, `in2`, `bottom`.
+
 `nihilo_geom::copper` says what a finished layout is in copper and in holes,
 `nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
 `nihilo_geom::plunger` how much room a plunger over a button needs in the case.
@@ -403,6 +474,42 @@ changes tells whether the stress has settled.
 disc, as arcs within 0.001 mm of the true curve, and the cuts in all that touches it.
 
 Enclosures and jigs stay with the slabs of `nihilo-mech`, which are faster and serve them well.
+
+### The bench of whole boards
+
+What a change of the placer or the router is worth shows only on whole boards.
+`crates/nihilo-fab/tests/bench.rs` lays out six of our own with 48 parts and more, and those
+of [PCBench](https://github.com/PCBench/PCBench) that `bench/chosen.txt` names. The boards of
+PCBench belong to many people and none of them is in this repository.
+
+    PCBENCH=.. FREEROUTING=".." BENCH=out cargo test --release -p nihilo-fab --test bench -- bench --ignored --nocapture
+
+- `PCBENCH` is a copy of that collection: the directory with `PCBs/` in it. Without it only our
+  own boards are laid out.
+- `FREEROUTING` is the command that starts the command line of
+  [Freerouting](https://github.com/freerouting/freerouting), a router under the GPL that is no
+  part of the product. It is started without a window, in its offline mode. Its answers are kept in
+  `BENCH` until the placement changes. Without it those rows are missing.
+- `BENCH` is where boards and `bench.md` go. `ONLY=chips,starfish` takes boards by parts of their
+  names, `SKIP=given,ours,freerouting` leaves out ways, `SEED` and `EFFORT` are those of `layout`,
+  `LIMIT` is how many seconds Freerouting gets for a board (600).
+
+A row of the table is one way to a finished board. "given" starts from the placement of the
+designer, "ours" from that of our placer; after the comma stands who routes it. "ours" alone is
+`layout`, which places and routes in turns. The row "designer" has the length and the vias of the
+tracks that were on the board.
+
+All are judged by KiCad: "open" are connections that are missing, "faults" its other findings,
+less as many as it has on the same placement without tracks. Ink, courtyards and libraries do
+not count. Vias that only lead into the ground are not counted. If our own `drc` counts
+differently on a result of ours, a note below the row says so. "s" are seconds of the clock:
+our boards are made one after the other with all threads, Freerouting routes four at a time.
+Compare times only of runs on a machine that did nothing else.
+
+From a board of others come outline, pads, nets and places. What a net is for is guessed from
+its name, and no part has a rating or a model. Connectors, switches, holes and what
+reaches over the edge stay where the designer put them; a capacitor that stood at a pin has the
+wish to be there. Rules for width and distance are ours, not the designer's.
 
 ### From stages to a package
 

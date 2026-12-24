@@ -1,0 +1,15 @@
+//! Bodies, joints and what moves them. The engine itself is `rt/nh_bodies.c` of the simulator;
+//! here are the machine as data, descriptions of robots in and out, and the geometry of motion.
+//! See docs/ARCHITECTURE.md.
+
+pub mod mjcf;
+pub mod model;
+mod read;
+pub mod space;
+pub mod xml;
+
+pub use model::*;
+pub use space::{Mass, Pose, Turn};
+
+/// The arm SO-101 of The Robot Studio, see `models/README.md`.
+pub const SO101: &str = include_str!("../models/so101.xml");

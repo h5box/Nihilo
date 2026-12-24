@@ -7,7 +7,7 @@ use crate::intake::{File, Kind};
 use columns::Column;
 use grid::Grid;
 pub use grid::records;
-use nihilo_ir::{Diag, Diags, Layer};
+use nihilo_ir::{Diag, Diags, Face};
 use std::collections::BTreeMap;
 
 /// What the lists say about one part. Texts are empty where they say nothing.
@@ -28,7 +28,7 @@ pub struct Listed {
     /// How many pads it has.
     pub pads: Option<usize>,
     pub rot: Option<f64>,
-    pub side: Option<Layer>,
+    pub side: Option<Face>,
     /// The bill of materials says that it is not fitted.
     pub absent: bool,
 }
@@ -164,7 +164,7 @@ fn rows(grid: &Grid, file: &str) -> Vec<Listed> {
             first: first.filter(|f| at.is_some_and(|a| a.1 == f.1)).map(|f| f.0),
             pads: get(Column::Pads).parse().ok().filter(|n| *n > 0),
             rot: columns::decimal(rot.trim_start_matches(['M', 'R', 'm', 'r']).trim_end_matches(['°', 'd', 'e', 'g', ' '])),
-            side: if mirrored { Some(Layer::Bottom) } else { side },
+            side: if mirrored { Some(Face::Bottom) } else { side },
             absent: columns::is_yes(get(Column::Absent))
                 || columns::is_no(get(Column::Fitted))
                 || columns::is_absent(get(Column::Value))
@@ -188,18 +188,18 @@ pub fn is_lcsc(word: &str) -> bool {
 }
 
 /// Lists of one side have the side in their name.
-fn side_of_file(name: &str) -> Option<Layer> {
+fn side_of_file(name: &str) -> Option<Face> {
     let name = name.to_ascii_lowercase();
     let (stem, extension) = name.rsplit_once('.').unwrap_or((&name, ""));
     match extension {
-        "mnt" => return Some(Layer::Top),
-        "mnb" => return Some(Layer::Bottom),
+        "mnt" => return Some(Face::Top),
+        "mnb" => return Some(Face::Bottom),
         _ => {}
     }
     let word = |w: &str| stem.split(|c: char| !c.is_ascii_alphanumeric()).any(|s| s == w);
     match (word("top") || word("front"), word("bottom") || word("bot") || word("back")) {
-        (true, false) => Some(Layer::Top),
-        (false, true) => Some(Layer::Bottom),
+        (true, false) => Some(Face::Top),
+        (false, true) => Some(Face::Bottom),
         _ => None,
     }
 }
@@ -246,7 +246,7 @@ mod tests {
     }
 
     /// Position in mm, angle and side.
-    fn place(l: &Listed) -> (f64, f64, f64, Option<Layer>) {
+    fn place(l: &Listed) -> (f64, f64, f64, Option<Face>) {
         let (x, y) = l.at.unwrap();
         let unit = l.unit.unwrap_or(1.0);
         let round = |v: f64| (v * 1000.0).round() / 1000.0;
@@ -261,8 +261,8 @@ mod tests {
         assert!(notes.0.is_empty(), "{notes:?}");
         assert_eq!(l.parts.len(), 3);
         assert_eq!((l.parts[1].designator.as_str(), l.parts[1].value.as_str(), l.parts[1].lcsc.as_str()), ("C2", "100nF", "C14663"));
-        assert_eq!(place(&l.parts[0]), (12.4, 8.1, 90.0, Some(Layer::Top)));
-        assert_eq!(place(&l.parts[1]), (1.0, 2.0, 0.0, Some(Layer::Bottom)));
+        assert_eq!(place(&l.parts[0]), (12.4, 8.1, 90.0, Some(Face::Top)));
+        assert_eq!(place(&l.parts[1]), (1.0, 2.0, 0.0, Some(Face::Bottom)));
         assert_eq!((l.placement.len(), l.materials.len()), (1, 1));
     }
 
@@ -270,15 +270,15 @@ mod tests {
     fn kicad() {
         let csv = "Ref,Val,Package,PosX,PosY,Rot,Side\n\"C1\",\"1uF 10V\",\"1005_C\",156.022970,-94.994796,45.000000,bottom\n";
         let l = lists(&[("StickHub-pos.csv", csv)]).0;
-        assert_eq!(place(&l.parts[0]), (156.023, -94.995, 45.0, Some(Layer::Bottom)));
+        assert_eq!(place(&l.parts[0]), (156.023, -94.995, 45.0, Some(Face::Bottom)));
         assert_eq!((l.parts[0].value.as_str(), l.parts[0].footprint.as_str(), l.parts[0].unit), ("1uF 10V", "1005_C", None));
         let ascii = "### Footprint positions - created on Wed 23 Dec 2026 08:02:45 AM UTC ###\n### Printed by KiCad version 7.0.11\n\
             ## Unit = inches, Angle = deg.\n## Side : all\n# Ref     Val               Package    PosX       PosY       Rot  Side\n\
             C1        1uF_10V           1005_C     6.1426    -3.7400   45.0000  bottom\nU2        CP2102            QFN  1.0  2.0  -90.0  top\n## End\n";
         let l = lists(&[("a.pos", ascii)]).0;
         assert_eq!(l.parts.len(), 2);
-        assert_eq!(place(&l.parts[0]), (156.022, -94.996, 45.0, Some(Layer::Bottom)));
-        assert_eq!(place(&l.parts[1]), (25.4, 50.8, -90.0, Some(Layer::Top)));
+        assert_eq!(place(&l.parts[0]), (156.022, -94.996, 45.0, Some(Face::Bottom)));
+        assert_eq!(place(&l.parts[1]), (25.4, 50.8, -90.0, Some(Face::Top)));
         let bom = "\"Id\";\"Designator\";\"Footprint\";\"Quantity\";\"Designation\";\"Supplier and ref\";\n1;\"R1,R3,R2\";\"R_0603\";3;\"10k\";;;\n2;\"U1\";\"SOIC-8\";1;\"NE555\";\"LCSC C7593\";;\n";
         let l = lists(&[("a.csv", bom)]).0;
         assert_eq!(l.parts.iter().map(|p| p.designator.as_str()).collect::<Vec<_>>(), ["R1", "R3", "R2", "U1"]);
@@ -293,13 +293,13 @@ mod tests {
         let csv = "Altium Designer Pick and Place Locations\nC:\\Work\\Board.csv\n\n========================\nFile Design Information:\n\nDate:       01.02.20\nTime:       10:11\nRevision:   Not in VersionControl\nVariant:    No variations\nUnits used: mm\n\n\
             \"Designator\",\"Comment\",\"Layer\",\"Footprint\",\"Center-X(mm)\",\"Center-Y(mm)\",\"Rotation\",\"Description\"\n\"C7\",\"100nF\",\"BottomLayer\",\"CAPC1608X90N\",\"12.7000\",\"25.4000\",\"270\",\"Capacitor, X7R\"\n";
         let l = lists(&[("Pick Place for Board.csv", csv)]).0;
-        assert_eq!(place(&l.parts[0]), (12.7, 25.4, 270.0, Some(Layer::Bottom)));
+        assert_eq!(place(&l.parts[0]), (12.7, 25.4, 270.0, Some(Face::Bottom)));
         assert_eq!(l.parts[0].unit, Some(1.0));
         let old = "Designator Footprint          Mid X         Mid Y         Ref X         Ref Y         Pad X         Pad Y TB      Rotation Comment   \n\n\
             HEAD       KEY-98KSC   -1968.504mil  -4133.858mil        890mil       5190mil  -1968.504mil  -4133.858mil  T          0.00           \n\
             R260       0805_REFL    2874.992mil   2105.008mil       2875mil       2105mil   2874.992mil   2067.008mil  B         90.00 1K 1%     \n";
         let l = lists(&[("Pick_Place.txt", old)]).0;
-        assert_eq!(place(&l.parts[1]), (73.025, 53.467, 90.0, Some(Layer::Bottom)));
+        assert_eq!(place(&l.parts[1]), (73.025, 53.467, 90.0, Some(Face::Bottom)));
         assert_eq!((l.parts[1].value.as_str(), l.parts[0].value.as_str()), ("1K 1%", ""));
         assert_eq!(l.parts[1].first, Some((2874.992, 2067.008)));
         let bom = "Comment;Description;Designator;Footprint;LibRef;Quantity;Manufacturer 1;Manufacturer Part Number 1;Supplier Part Number 1\n\
@@ -317,7 +317,7 @@ mod tests {
         let (files, _) = crate::intake::take(&[("pick.csv".into(), utf16), ("BOM.csv".into(), bom.into())]);
         let l = read(&files, &mut Diags::default());
         assert_eq!(l.parts.len(), 1);
-        assert_eq!(place(&l.parts[0]), (12.7, -10.16, 0.0, Some(Layer::Top)));
+        assert_eq!(place(&l.parts[0]), (12.7, -10.16, 0.0, Some(Face::Top)));
         let p = &l.parts[0];
         assert_eq!((p.first, p.pads), (Some((11.95, -10.16)), Some(2)));
         assert_eq!(
@@ -330,11 +330,11 @@ mod tests {
     fn others() {
         let mnt = "C1  10.16 20.32  90 100n C0603\nIC1  5.08  7.62 180  SO08\nR1 1.00 2.00   0 4k7 R0603\n";
         let l = lists(&[("board.mnb", mnt)]).0;
-        assert_eq!(place(&l.parts[0]), (10.16, 20.32, 90.0, Some(Layer::Bottom)));
+        assert_eq!(place(&l.parts[0]), (10.16, 20.32, 90.0, Some(Face::Bottom)));
         assert_eq!((l.parts[1].value.as_str(), l.parts[1].footprint.as_str()), ("", "SO08"));
         let pcb = "# $Id$\n# PcbXY Version 1.0\n# RefDes, Description, Value, X, Y, rotation, top/bottom\n# X,Y in mils.  rotation in degrees.\n# ----\nJ2,\"3 TERM BLOCK\",\"DK ED1602-ND\",1501.00,375.00,180,top\n";
         let l = lists(&[("LED.xy", pcb)]).0;
-        assert_eq!(place(&l.parts[0]), (38.125, 9.525, 180.0, Some(Layer::Top)));
+        assert_eq!(place(&l.parts[0]), (38.125, 9.525, 180.0, Some(Face::Top)));
         let comma = "Bauteil;Wert;X;Y;Drehung\nR1;10k;12,5;3,25;90\n";
         let l = lists(&[("Liste.csv", comma)]).0;
         assert_eq!(place(&l.parts[0]), (12.5, 3.25, 90.0, None));

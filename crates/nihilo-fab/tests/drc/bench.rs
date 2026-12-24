@@ -47,11 +47,11 @@ pub fn bench() -> Bench {
     for (i, part) in d.parts.iter_mut().enumerate().take(2) {
         part.footprint = first + i;
     }
-    let at = |part: PartId, x_mm: f64| Placement { part, x_mm, y_mm: V, rot_deg: 0.0, layer: Layer::Top };
+    let at = |part: PartId, x_mm: f64| Placement { part, x_mm, y_mm: V, rot_deg: 0.0, face: Face::Top };
     let l = Layout { placements: vec![at(0, 10.0), at(1, 30.0)], ..Layout::default() };
     let mut b = Bench { d, l };
     for y in [V, G, S, T] {
-        b.lay(y, Layer::Top, &[(10.0, y), (30.0, y)]);
+        b.lay(y, Face::Top, &[(10.0, y), (30.0, y)]);
     }
     b
 }
@@ -78,9 +78,9 @@ impl Bench {
         &mut self.d.defs[part.def].footprints[part.footprint]
     }
 
-    pub fn lay(&mut self, net: f64, layer: Layer, points: &[(f64, f64)]) {
+    pub fn lay(&mut self, net: f64, layer: Face, points: &[(f64, f64)]) {
         let net = self.net(net);
-        self.l.tracks.extend(points.windows(2).map(|w| Track { net, layer, width_mm: 0.2, from: w[0], to: w[1] }));
+        self.l.tracks.extend(points.windows(2).map(|w| Track { net, layer: Copper(layer as u8), width_mm: 0.2, from: w[0], to: w[1] }));
     }
 
     pub fn cut(&mut self, net: f64) {
@@ -91,7 +91,7 @@ impl Bench {
     /// The track of a net leaves its height between 15 and 25 mm and runs at `y`.
     pub fn detour(&mut self, net: f64, y: f64) {
         self.cut(net);
-        self.lay(net, Layer::Top, &[(10.0, net), (15.0, net), (15.0, y), (25.0, y), (25.0, net), (30.0, net)]);
+        self.lay(net, Face::Top, &[(10.0, net), (15.0, net), (15.0, y), (25.0, y), (25.0, net), (30.0, net)]);
     }
 
     pub fn via(&mut self, net: f64, x_mm: f64, y_mm: f64) -> &mut Via {
@@ -99,8 +99,8 @@ impl Bench {
         self.l.vias.last_mut().unwrap()
     }
 
-    pub fn pour(&mut self, net: f64, layer: Layer, polygons: Vec<Polygon>) {
-        self.l.pours.push(Pour { net: self.net(net), layer, polygons });
+    pub fn pour(&mut self, net: f64, layer: Face, polygons: Vec<Polygon>) {
+        self.l.pours.push(Pour { net: self.net(net), layer: Copper(layer as u8), polygons });
     }
 
     /// One more pad of the left comb, in coordinates of the board, without a net.

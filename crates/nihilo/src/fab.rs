@@ -218,7 +218,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
 fn board(d: &Design, l: &Layout) -> Value {
     let um = |mm: f64| (mm * 1000.0).round() / 1000.0;
     let length: f64 = l.tracks.iter().map(|t| (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1)).sum();
-    let place = |p: &Placement| json!({ "part": d.parts[p.part].path, "refdes": d.parts[p.part].refdes, "x_mm": um(p.x_mm), "y_mm": um(p.y_mm), "rot_deg": p.rot_deg, "layer": p.layer });
+    let place = |p: &Placement| json!({ "part": d.parts[p.part].path, "refdes": d.parts[p.part].refdes, "x_mm": um(p.x_mm), "y_mm": um(p.y_mm), "rot_deg": p.rot_deg, "layer": p.face });
     let outer = d.outer_mm().map(|(x, y, z)| [x, y, z].map(um));
     let window = |(p, deep): (PartId, f64)| (d.parts[p].path.clone(), json!(um(deep)));
     let light = |(p, deep, hole): (PartId, f64, f64)| (d.parts[p].path.clone(), json!({ "deep": um(deep), "hole": hole }));
@@ -235,7 +235,7 @@ fn board(d: &Design, l: &Layout) -> Value {
 /// parts that will stand there.
 fn pictures(d: &Design, l: &Layout, parts: bool) -> Vec<(String, Vec<u8>)> {
     let scale = board_picture::scale_for(d, PICTURE_PIXELS);
-    [("board-top.png", Layer::Top), ("board-bottom.png", Layer::Bottom)]
+    [("board-top.png", Face::Top), ("board-bottom.png", Face::Bottom)]
         .map(|(name, side)| (name.to_string(), board_picture::board(d, l, side, scale, parts)))
         .to_vec()
 }

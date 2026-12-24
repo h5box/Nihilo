@@ -66,7 +66,7 @@ fn rules(d: &Design, out: &mut Diags) {
 fn texts(b: &BoardSpec, out: &mut Diags) {
     for t in &b.texts {
         if let TextPlace::At { x_mm, y_mm, rot_deg } = t.place {
-            let printed = SilkText { text: t.text.clone(), layer: Layer::Top, x_mm, y_mm, rot_deg };
+            let printed = SilkText { text: t.text.clone(), face: Face::Top, x_mm, y_mm, rot_deg };
             let ends = surface::letters(&printed, &b.rules).into_iter().flat_map(|(from, to)| [from, to]);
             let left = ends.map(|p| b.depth_mm(p.0, p.1)).reduce(f64::min).map_or(f64::INFINITY, |mm| mm - b.rules.silk_width_mm / 2.0);
             if left < surface::INK_GAP_MM - EPS_MM {
@@ -157,7 +157,7 @@ struct Tight {
 /// For every rule that the footprint of a part breaks by itself, the narrowest place.
 fn tightest(d: &Design, id: PartId) -> BTreeMap<&'static str, Tight> {
     let (asked, least) = (d.board.rules, d.board.finest());
-    let here = Placement { part: id, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, layer: Layer::Top };
+    let here = Placement { part: id, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, face: Face::Top };
     let pads = &d.footprint(id).pads;
     let name = |p: &Pad| match (&p.num[..], p.kind) {
         ("", PadKind::Npth) => "a hole".to_string(),
@@ -209,7 +209,7 @@ fn fill(f: &Facts, out: &mut Diags) {
     let mut needed = [0.0; 2];
     for (id, _) in f.d.real_parts() {
         let fp = f.d.footprint(id);
-        let own = place::layer(f.d, id);
+        let own = place::face(f.d, id);
         needed[own.index()] += fp.courtyard.width() * fp.courtyard.height();
         // Holes need their room on the other side, too.
         let through = fp.pads.iter().filter(|p| p.kind != PadKind::Smd);

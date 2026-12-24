@@ -246,7 +246,7 @@ fn parts<'a>(s: &Scene<'a>) -> Vec<PartText<'a>> {
             lcsc: p.source.lcsc.as_deref(),
             outside,
             own: own.contains_key(&p.refdes),
-            below: s.layout.and_then(|l| l.placement(id)).map_or(d.is_below(id), |p| p.layer == Layer::Bottom),
+            below: s.layout.and_then(|l| l.placement(id)).map_or(d.is_below(id), |p| p.face == Face::Bottom),
             usd: if outside { None } else { price(&lines, &p.refdes) },
             heat: warm.get(&id).copied(),
             outline: s.layout.and_then(|l| l.placement(id)).map(|p| outline(d, p)),
