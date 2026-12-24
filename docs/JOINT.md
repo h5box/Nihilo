@@ -50,9 +50,12 @@ above `volts_soft` the joint gives back less and less and burns what comes in th
 the last volt above `volts_min` it draws less.
 
 **Faults** stay until `joint_clear()`. After `JOINT_SILENCE` the joint does what `silent` says, after the
-others what `failed` says: `COAST`, `DAMP`, `HOLD` or `BRAKE`. Without a valid angle, with a supply out of its
-range or too hot, `DAMP` and `HOLD` become `BRAKE`, the short through the low sides. When the bridge itself is in
-doubt, all transistors stay off.
+others what `failed` says: `COAST`, `DAMP`, `HOLD` or `BRAKE`. Without a valid angle `DAMP` and `HOLD` become
+`BRAKE`, the short through the low sides. The short of a fast motor drives more current than the bridge bears, and
+each time the bridge lets go of it, that current runs into the supply. So after the first time the short waits as long as
+the supply is above `volts_soft`: into a supply that takes nothing back a fast motor then turns freely, held by friction alone.
+When the bridge itself is in doubt, all transistors stay off; that is watched while a joint damps or holds after another
+fault, too.
 
 **Calibration** needs a rotor that can turn freely by a little more than two turns and takes five
 seconds. It finds resistance, inductance, pole pairs, direction and angle of the encoder, and the

@@ -656,6 +656,99 @@ static void test_fast_brake(void) {
     BETWEEN("speed after a second, rad/s", B.speed, 0, 450);
 }
 
+/* Shorted and let go again and again, a motor and its bridge are a boost converter. */
+static void test_brake_pumps_nothing(void) {
+    static const joint_fault why[] = {JOINT_ENCODER, JOINT_ANGLE, JOINT_OVERVOLTAGE, JOINT_UNDERVOLTAGE, JOINT_TOO_HOT};
+    static const char *const name[] = {"encoder: highest supply, V", "angle: highest supply, V",
+                                       "too high: highest supply, V", "too low: highest supply, V",
+                                       "too hot: highest supply, V"};
+    for (int k = 0; k < 5; k++) {
+        start(false);
+        B.gives_only = true;
+        B.load_inertia = 0.1;
+        /* The smoothing of the angle is not what this is about. */
+        B.speed = 20 * B.ratio;
+        J.seen = false;
+        wake();
+        torque(0);
+        bench_run(&B, &J, 0.002);
+        J.state = JOINT_FAULT;
+        J.fault = why[k];
+        if (why[k] == JOINT_TOO_HOT) {
+            J.amps_allowed = 0;
+        }
+        B.highest_amps = B.highest_bus = 0;
+        double before = B.speed;
+        bench_run(&B, &J, 1);
+        BETWEEN(name[k], B.highest_bus, 23, 32);
+        /* 1.5 times the current of one phase while the driver looks away: far below what demagnetizes. */
+        BETWEEN("highest current, A", B.highest_amps, 0, 45);
+        if (why[k] == JOINT_OVERVOLTAGE || why[k] == JOINT_UNDERVOLTAGE) {
+            BETWEEN("slower after a second", B.speed / before, 0, 0.6);
+        }
+    }
+}
+
+/* All the torque there is against all the speed there is, into a supply that takes nothing back. */
+static void test_full_stop(void) {
+    static const double inertia[] = {0.02, 0.1, 0.3};
+    for (int k = 0; k < 3; k++) {
+        start(false);
+        B.gives_only = true;
+        B.load_inertia = inertia[k];
+        J.config.volts_soft = 27;
+        J.config.volts_max = 32;
+        wake();
+        B.speed = 20 * B.ratio;
+        J.seen = false;
+        bench_run(&B, &J, 0.01);
+        joint_command c = {.kind = JOINT_COMMAND_TORQUE, .kd = 40, .limit = 8};
+        IS("order", joint_order(&J, &c), true);
+        /* Nothing but the windings takes the energy: 3/2 R I^2 with all the current along the magnets, less
+         * of it as the speed goes down. */
+        double joules = 0.5 * inertia[k] * 20 * 20, watts = 1.5 * (B.ohms + B.on_ohms) * 20 * 20;
+        bench_run(&B, &J, 2 * joules / watts + 0.1);
+        IS("runs on", J.state, JOINT_RUNNING);
+        BETWEEN("highest supply, V", B.highest_bus, 27, 32);
+        BETWEEN("stands, rad/s", fabs(B.speed) / B.ratio, 0, 0.1);
+    }
+}
+
+/* A supply that gives 3 A and not more. */
+static void test_supply_gives_way(void) {
+    start(false);
+    B.most_amps = 3;
+    B.load_inertia = 1;
+    wake();
+    torque(8);
+    double lowest = 99;
+    for (int i = 0; i < 20000; i++) {
+        bench_run(&B, &J, 1 / B.hertz);
+        lowest = fmin(lowest, B.bus);
+    }
+    /* The gate driver goes out between 5.4 and 5.8 V. */
+    BETWEEN("lowest supply, V", lowest, 7, 24);
+}
+
+/* What still can do harm does it after a fault too. */
+static void test_faults_after_a_fault(void) {
+    start(false);
+    J.config.silent = JOINT_HOLD;
+    wake();
+    B.load_torque = 2;
+    torque(2);
+    bench_run(&B, &J, 0.02);
+    J.silence = 1000000;
+    bench_step(&B, &J);
+    IS("silence", J.fault, JOINT_SILENCE);
+    bench_run(&B, &J, 0.05);
+    IS("holds", B.next.on, true);
+    B.amps_zero[2] += 45;
+    bench_run(&B, &J, 0.005);
+    IS("lets go of what draws too much", B.next.on, false);
+    IS("and says so", J.fault, JOINT_OVERCURRENT);
+}
+
 static void test_shorts(void) {
     start(false);
     wake();
@@ -822,6 +915,10 @@ int main(int count, char **names) {
         {"weak-supply", test_weak_supply},
         {"silence", test_silence},
         {"fast-brake", test_fast_brake},
+        {"brake-pumps-nothing", test_brake_pumps_nothing},
+        {"full-stop", test_full_stop},
+        {"supply-gives-way", test_supply_gives_way},
+        {"faults-after-a-fault", test_faults_after_a_fault},
         {"shorts", test_shorts},
         {"asleep", test_asleep},
         {"reference", test_reference},

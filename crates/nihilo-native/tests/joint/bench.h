@@ -41,14 +41,17 @@ typedef struct {
     bool encoder_back, encoder_gone;
     double slip; /* the magnet has turned on the shaft */
     /* Supply */
-    double volts, supply_ohms, farads;
-    bool gives_only; /* takes nothing back */
+    double volts, supply_ohms;
+    double farads;    /* three electrolytics of 100 uF and what is left of six ceramics at 24 V */
+    double divider_s; /* of the divider and its capacitor, in front of the converter */
+    bool gives_only;  /* takes nothing back */
+    double most_amps; /* what it gives; 0: whatever is asked */
     /* Load, all at the joint: ratio, inertia, a torque and what a gear could lose is left out */
     double ratio, load_inertia, load_friction, load_torque;
     bool blocked;
 
     /* State */
-    double i[3], angle, speed, bus, warm[3], housing;
+    double i[3], angle, speed, bus, bus_seen, warm[3], housing;
     double late[AGES];
     unsigned at;
     joint_drive next, now;

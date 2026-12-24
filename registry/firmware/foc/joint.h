@@ -153,6 +153,7 @@ typedef struct {
     foc_loop loop;
     foc_dq volts; /* since the last joint_step() */
     bool cut;     /* nothing may switch any more */
+    bool pumps;   /* the short of the motor has been too much once */
     float zero[3];
     float warm[3]; /* phases above the housing, K */
     float housing; /* above the air, K */

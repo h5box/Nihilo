@@ -29,7 +29,7 @@ void bench_init(bench *b, bool ideal) {
         .winding_k_w = 0.5,    .winding_s = 20,     .housing_k_w = 4.55,    .housing_s = 749, .air = 25,
         .hertz = 20000,        .delay = 0.5,        .limit_amps = 80,       .counts = 4250,   .encoder_bits = 14,
         .encoder_age = 100e-6, .encoder_at = 1.234, .amps_gain = {1, 1, 1}, .volts = 24,      .supply_ohms = 0.03,
-        .farads = 1000e-6,     .ratio = 15,         .load_inertia = 0.02,   .dice = 1,
+        .farads = 310e-6,      .ratio = 15,         .load_inertia = 0.02,   .dice = 1,        .divider_s = 30e-6,
     };
     if (!ideal) {
         b->friction = 0.0129;
@@ -48,7 +48,7 @@ void bench_init(bench *b, bool ideal) {
         b->encoder_noise = 0.068 * M_PI / 180;
         b->encoder_bent = 0.6 * M_PI / 180;
     }
-    b->bus = b->volts;
+    b->bus = b->bus_seen = b->volts;
     b->highest_bus = b->volts;
     b->hottest = b->air;
 }
@@ -115,7 +115,7 @@ void bench_sense(bench *b, joint_sense *in) {
         double amps = (b->now.on ? b->i[k] * b->amps_gain[k] : 0) + b->amps_zero[k] + b->amps_noise * bench_random(b);
         in->amps[k] = (float)(b->amps_step > 0 ? b->amps_step * floor(amps / b->amps_step + 0.5) : amps);
     }
-    in->bus = (float)b->bus;
+    in->bus = (float)b->bus_seen;
     unsigned late = (unsigned)lround(b->encoder_age / STEP);
     double at = b->late[(b->at - late) % AGES] + b->slip;
     at += b->encoder_bent * sin(at + 0.5) + b->encoder_noise * bench_random(b);
@@ -199,7 +199,11 @@ static void turn(bench *b) {
     if (b->gives_only && given < 0) {
         given = 0;
     }
+    if (b->most_amps > 0 && given > b->most_amps) {
+        given = b->most_amps;
+    }
     b->bus += (given - drawn) * STEP / b->farads;
+    b->bus_seen += (b->bus - b->bus_seen) * STEP / b->divider_s;
     b->highest_bus = fmax(b->highest_bus, b->bus);
     /* A short to ground drives hundreds of amperes through the high side: the gate driver sees
      * the voltage across it within microseconds. */

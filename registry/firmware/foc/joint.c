@@ -23,21 +23,30 @@ static void fail(joint *j, joint_fault why) {
     j->hold_at = j->position;
 }
 
+/* Of the bridge itself: also in a joint that still brakes or holds after another fault. */
+static void give_up(joint *j, joint_fault why) {
+    fail(j, why);
+    j->fault = why;
+    j->cut = true;
+}
+
 static joint_reaction reaction(const joint *j) {
     joint_reaction wanted =
         j->fault == JOINT_SILENCE || j->fault == JOINT_STOPPED ? j->config.silent : j->config.failed;
     switch (j->fault) {
+    /* What the supply cannot take or give, and what the heat does not allow, drive() leaves out by
+     * itself; it turns the energy of the motion into heat, which a short of a fast motor does not:
+     * brake(). */
     case JOINT_SILENCE:
     case JOINT_STOPPED:
     case JOINT_NO_THERMOMETER:
-        return wanted;
-    /* Without an angle, without a supply, or where the supply must not get anything back, only
-     * the short remains. */
-    case JOINT_ENCODER:
-    case JOINT_ANGLE:
     case JOINT_OVERVOLTAGE:
     case JOINT_UNDERVOLTAGE:
     case JOINT_TOO_HOT:
+        return wanted;
+    /* Without an angle only the short remains. */
+    case JOINT_ENCODER:
+    case JOINT_ANGLE:
         return wanted == JOINT_COAST ? JOINT_COAST : JOINT_BRAKE;
     /* The bridge or what it is connected to is broken. */
     default:
@@ -251,14 +260,20 @@ static void drive(joint *j, float q, foc_dq fixed, foc_ab amps, joint_drive *out
              foc_turn(w * j->period), amps, out);
 }
 
-static void brake(const joint *j, const float amps[3], joint_drive *out) {
+/* All low sides on. A fast motor makes more current than the transistors bear, and each time the
+ * bridge lets go of it, it runs into the supply: a boost converter. So once that has happened, the
+ * short waits until the supply has room; a motor that turns freely gives nothing back. */
+static void brake(joint *j, const float amps[3], joint_drive *out) {
     out->on = true;
     for (int i = 0; i < 3; i++) {
         out->duty[i] = 0;
-        /* A fast motor makes more than the transistors bear. */
         if (foc_abs(amps[i]) > j->config.amps_max) {
             out->on = false;
+            j->pumps = true;
         }
+    }
+    if (j->pumps && j->bus > j->config.volts_soft) {
+        out->on = false;
     }
 }
 
@@ -524,8 +539,8 @@ void joint_step(joint *j, const joint_sense *in, joint_drive *out) {
     const joint_config *c = &j->config;
     *out = (joint_drive){0};
 
-    /* 0.25 ms: what the capacitors do is slower, what the PWM does to the reading is faster. */
-    j->bus = j->bus > 0 ? j->bus + j->period / 0.00025f * (in->bus - j->bus) : in->bus;
+    /* At full power the capacitors move by a volt in a period or two, so there is little time to smooth. */
+    j->bus = j->bus > 0 ? j->bus + j->period / (j->period + 0.00002f) * (in->bus - j->bus) : in->bus;
     if (j->state != JOINT_CALIBRATING || j->stage == ZERO) {
         follow(j, in);
     }
@@ -576,10 +591,12 @@ void joint_step(joint *j, const joint_sense *in, joint_drive *out) {
         fail(j, JOINT_OVERCURRENT);
         return;
     }
-    if (j->state == JOINT_RUNNING || j->state == JOINT_CALIBRATING) {
+    /* Of the short, whose currents are its own, the driver takes care. */
+    bool regulates = j->state == JOINT_FAULT && !j->cut && (reaction(j) == JOINT_DAMP || reaction(j) == JOINT_HOLD);
+    if (j->state == JOINT_RUNNING || j->state == JOINT_CALIBRATING || regulates) {
         for (int i = 0; i < 3; i++) {
             if (foc_abs(phases[i]) > c->amps_trip) {
-                fail(j, JOINT_OVERCURRENT);
+                give_up(j, JOINT_OVERCURRENT);
                 return;
             }
         }
@@ -589,9 +606,11 @@ void joint_step(joint *j, const joint_sense *in, joint_drive *out) {
         bool leaking = foc_abs(sum) > 0.1f * c->amps_max + 0.1f * most;
         j->leaking = leaking ? (uint16_t)(j->leaking + 1) : 0;
         if (j->leaking > LEAK) {
-            fail(j, JOINT_SHUNTS);
+            give_up(j, JOINT_SHUNTS);
             return;
         }
+    }
+    if (j->state == JOINT_RUNNING || j->state == JOINT_CALIBRATING) {
         if (j->bus > c->volts_max) {
             fail(j, JOINT_OVERVOLTAGE);
         } else if (j->bus < c->volts_min) {
@@ -686,6 +705,7 @@ static void leave(joint *j) {
     j->state = JOINT_OFF;
     j->command = (joint_command){0};
     j->settled = 0;
+    j->pumps = false;
     for (int i = 0; i < 3; i++) {
         j->zero[i] = 0;
     }
