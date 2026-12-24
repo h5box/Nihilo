@@ -211,3 +211,21 @@ table says 8), and exactly when code in RAM waits for data in RAM.
 ## Not asked yet
 
 Lamps at IO8 or IO10, I2C and CAN with a partner, the converter against a known voltage, the radio, currents, heat.
+
+## A black box that has been in the flash
+
+`box-flash/`, `records/box-flash-revision-0.4.txt`: the box of `diag/black-box` with two starts in it is written into the flash, the program
+hangs on purpose, the watchdog bites, and the box is read from the flash and printed: whole, its sum is right. Writing it takes
+44 ms on the chip (43 the time before) and 77 in the simulation: the erase is modelled too slow, for a sector that is in use.
+The RAM of the box outlives the reset by the control lines, which the ROM calls 0x15, and that by the watchdog. A computer notices
+only 2.1 s after the bite that the port was gone, and says nothing until then: what is sent meanwhile is lost.
+
+## What a computer does with the port
+
+`asleep/`, `records/asleep-port-revision-0.4.txt`. Windows 11, after the chip has started anew:
+
+- It resets the bus **twice**: the frames begin 72 ms after the first reset, stop 61 ms later with the second, and are back 72 ms after that.
+  The simulated computer resets once and sends frames after 50 ms.
+- It asks for data (IN) only while a program has the port open. The simulated one asks 13 ms after the frames, whether anybody listens or not.
+- A program that closes the port and opens it again three seconds later is not seen by the chip in any way: frames go on.
+- After a reset by the control lines there is no reset of the bus at all: the unit of the port goes on without the core.

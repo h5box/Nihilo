@@ -1,18 +1,19 @@
 # Nihilo
 
-给 AI 智能体用的硬件编译器。一台设备的电路、电路板、外壳、固件和要求都写成文本，`nihilo` 把它编译成两样东西：
+给 AI 智能体用的硬件编译器。一台设备，或者一台由几块板、几个电机和几个关节组成的机器，它的电路、电路板、外壳、结构件、固件和要求都写成文本，`nihilo` 把它编译成两样东西：
 
-- **一个能跑的程序**，行为和成品一样。真实固件跑在仿真电路上，每条要求都是一个会失败的测试。
-- **一个交给工厂的文件夹**：电路板文件、物料和贴片清单、外壳、固件、测试治具和检验报告。
+- **一个能跑的程序**，行为和成品一样。真实固件跑在仿真电路上，电机会转，胳膊会动；每条要求都是一个会失败的测试。
+- **一个交给工厂的文件夹**：电路板文件、物料和贴片清单、外壳和结构件、固件、测试治具和检验报告。
 
 没有画图界面。智能体改文本、看诊断、再编译；人只看结果，决定要不要花钱下单。
 
 **还没有一块板子真的进过工厂。** 固件在一块买来的 ESP32-C3 开发板上跑过，和仿真差在哪里都量了出来，记在 [examples/truth](examples/truth/README.md)；其余结论来自仿真，以及和第三方软件、和别人公布的测量的比对。哪些没有建模、哪些数字是假设的，都写在 [docs/STATUS.md](docs/STATUS.md)，下单前请先读它。
 
-> **In English.** Nihilo is a compiler for hardware, made for AI agents. One text source describes a device: circuit, board, enclosure, firmware and what it has to do. It compiles to a native
-> program that behaves like the device, and to the files a factory needs to build it. There is no editor to draw in. No board of ours has been
-> built yet. Its firmware has run on one real chip, an ESP32-C3 on a bought board; everything else comes from simulation, from comparing with other programs and from measurements that others have published. Today it knows two microcontrollers, the CH32V003 and the beginnings of the ESP32-C3, some 300 parts that one can order, boards with two or
-> four layers after the rules of JLCPCB, and printed enclosures. The documentation is in English:
+> **In English.** Nihilo is a compiler for hardware, made for AI agents. One text source describes a device, or a machine of several boards, motors and joints: circuit, board, enclosure, brackets,
+> firmware and what it has to do. It compiles to a native program that behaves like the finished thing, and to the files a factory needs to build it. There is no editor to draw in. No board of ours
+> has been built yet. Its firmware has run on one real chip, an ESP32-C3 on a bought board; everything else comes from simulation, from comparing with other programs and from measurements that others
+> have published. Today it knows five microcontrollers (CH32V003, ESP32-C3, STM32G431, STM32G474, STM32F405), some 480 order numbers in 375 packages, boards of two, four or six layers after the
+> rules of JLCPCB, and printed enclosures. The documentation is in English:
 > [language](docs/LANGUAGE.md), [architecture](docs/ARCHITECTURE.md), [status](docs/STATUS.md).
 
 ## 装
@@ -138,8 +139,8 @@ nihilo view
 ## 现在的范围
 
 - 能仿真的单片机有五种：CH32V003、ESP32-C3（直接启动、串口、USB 串口、单线半双工、SPI、CAN、灯带、定时回调、掉电不丢的设置、引脚中断、PWM、I2C、模拟输入和计时；自己的无线不用，联网可以外接一个刷了 AT 固件的模块）、STM32G431、STM32G474 和 STM32F405（后三种外设只做了一部分，见 docs/STATUS.md）。一台设备里可以有几颗，各跑各的固件；几台设备加上线缆和关节可以组成一台机器，一起检查、仿真、出文件。没有市电。
-- 电路板两层或四层，外壳和结构件用 3D 打印。工厂文件按嘉立创（JLCPCB）的规则做；四层板的价格是估计，还没有人用我们的文件订过。
-- 元件库约 300 个能直接下单的型号：电源、电池、电机驱动、传感器、逻辑、通信、存储、接插件，加上只在仿真里出现的外部设备（USB 主机、串口终端、台式电源、负载）。缺的可以在项目里自己写，`nihilo explain model` 有说明。
+- 电路板两层、四层或六层，外壳和结构件用 3D 打印。工厂文件按嘉立创（JLCPCB）的规则做；四层和六层的价格是估计，还没有人用我们的文件订过。
+- 元件库约 480 个能直接下单的型号，每个写明手册出处和哪一天的价格：电源、电池、电机和驱动、编码器、传感器、逻辑、通信、存储、接插件，加上只在仿真里出现的外部设备（USB 主机、串口终端、台式电源、负载）。常用的整段电路（RS-485、CAN、3.3 V 供电等）也做成了包，一行就能用。缺的可以在项目里自己写，`nihilo explain model` 有说明。
 - 不联网：价格和库存是元件包里写明日期的那一天的，下单也不会自动发生。
 - 项目就是程序：项目里自带的元件模型是 C 代码，仿真时在你的电脑上编译并运行。别人的项目，看过再跑。
 
@@ -157,6 +158,9 @@ nihilo view
 | `examples/brain/` | 样例主控板：四层，载一块树莓派 CM5，两路 CAN FD、USB、惯性传感器、急停，24 V 供电（没有实物验证过） |
 | `examples/room-climate/` | 样例联网设备：把室温和湿度用 MQTT 报给服务器（没有实物验证过） |
 | `examples/lever/` | 样例整机：两块板、一根线、一个关节 |
+| `examples/arm-driver/` | 桌面机械臂 SO-101 的控制板：六只总线舵机、急停；开源机器人软件 LeRobot 不用改就能带动它的仿真手臂（没有实物验证过） |
+| `examples/joint24/` | 一个 24 V 的机器人关节：无刷电机、磁编码器、CAN FD，四层板（没有实物验证过，工厂文件还没有全部通过） |
+| `examples/arm6/` | 六轴机械臂：三个上面那种关节、三只总线舵机、一块集线板（还在做；仿真比现实慢几百倍） |
 | `examples/walker/` | 十个总线舵机的双足：MuJoCo 管身体和地面，舵机、总线、板子和固件在这里跑（没有实物验证过） |
 | `docs/` | 语言、架构、工厂规则、物理模型、诊断代码、现状，以及[一个控制器在整条手臂上的表现](docs/CONTROLLER.md) |
 
