@@ -115,9 +115,11 @@ static void thresholds(void) {
     for (int i = 0; i < 4; i++) {
         bench *b = source(true, false);
         bench_volts(b, PIN_CC1, cases[i].volts);
-        bench_volts(b, PIN_VBUS, 5);
         bench_volts(b, PIN_CC2, 0.94);
-        bench_run(b, NH_S);
+        for (int ms = 1; ms <= 1000; ms++) {
+            bench_volts(b, PIN_VBUS, powered(b) ? 5 : 0);
+            bench_run(b, (nh_time)ms * NH_MS);
+        }
         CHECK(powered(b) == cases[i].on);
         bench_free(b);
     }
@@ -228,12 +230,19 @@ static void follows_the_cable(void) {
     bench_free(b);
 }
 
-/* A device with a battery and no diode. */
-static void notices_a_voltage_that_is_not_its_own(void) {
-    static const device battery = {5100, 5100, 50, 3.9};
+/* A device with a battery and no diode: a source waits for 0.8 V (vSafe0V). */
+static void waits_while_there_is_a_voltage_already(void) {
+    device battery = {5100, 5100, 50, 3.9};
     bench *b = source(true, false);
     run(b, &battery, NH_S);
-    CHECK(strstr(bench_log(b), "VBUS is at 3.9 V before the source switches on") != NULL);
+    battery.volts = 0.81;
+    run(b, &battery, 2 * NH_S);
+    CHECK(!powered(b));
+    const char *said = strstr(bench_log(b), "VBUS is at 3.9 V: the source waits until it is below 0.8 V");
+    CHECK(said != NULL && strchr(said, '\n')[1] == 0); /* said once */
+    battery.volts = 0.79;
+    run(b, &battery, 3 * NH_S);
+    CHECK(powered(b) && bench_now(b) <= 2 * NH_S + 10 * NH_MS && bench_faults(b) == 0);
     bench_free(b);
 }
 
@@ -251,6 +260,6 @@ int main(void) {
     forgives_a_short_rush();
     a_dip_of_the_supply_is_not_its_business();
     follows_the_cable();
-    notices_a_voltage_that_is_not_its_own();
+    waits_while_there_is_a_voltage_already();
     return 0;
 }

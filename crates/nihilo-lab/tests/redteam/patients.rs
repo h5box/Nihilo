@@ -61,7 +61,7 @@ const PATIENTS: &[Patient] = &[
     Patient {
         weakness: "too little resistance in front of an input",
         attack: "miswire link.P3 to VBUS (5V) without supply",
-        case: hardware(&[("rrx: Res(2.2k)", "rrx: Res(470)")]),
+        case: hardware(&[("rrx: Res(4.7k)", "rrx: Res(470)"), ("rbleed: Res(3.3k)", "rbleed: Res(330)")]),
         code: "R003",
         about: "current through the protection",
     },
