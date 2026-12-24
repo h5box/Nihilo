@@ -29,6 +29,8 @@ pub const RISE: f64 = 0.1;
 pub const SUPPLY_ERROR: f64 = 0.02;
 /// Seconds over which volts and amperes are averaged, as a hand-held meter does.
 pub const LOOK: f64 = 0.5;
+/// Seconds from the moment on which an instrument can be read. Within them somebody does.
+pub const MOMENTS: f64 = 10.0;
 
 /// A light that takes less at any moment is dark, a sounder that does is silent, A.
 pub const NOTICED: f64 = 20e-6;

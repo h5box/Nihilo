@@ -1,0 +1,48 @@
+// What an instrument or a terminal reads of it depends on when somebody looks.
+
+use passive
+use mcu/ch32v003
+use switch/ts1187a
+use connector/header
+use world/bench-supply
+use world/terminal
+
+device Patient {
+    brief "Counts seconds for whoever asks, and pulses for the next device"
+
+    net V3V3 3.3V
+    net GND ground
+    net BEAT
+
+    plug: Header4
+    plug.P1 -- GND
+    plug.P2 -- V3V3
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    mcu.out(pulse) -- rout: Res(1k) -- BEAT
+    plug.P3 -- BEAT
+    mcu.in(key) -- sw: Button -- GND
+
+    harness {
+        bench: BenchSupply
+        bench.P -- V3V3
+        bench.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        mcu.uart(serial).tx -- term.RX
+        mcu.uart(serial).rx -- term.TX
+    }
+
+    board { size 30mm x 25mm }
+}
+
+scenario seconds for 3s {
+    at 0s set bench.volts 3.3V
+    at 1.5s send term "up\n"
+    at 2.5s press sw for 100ms
+    expect term "patient 1.0.0" by 200ms
+    expect term "up 1 s" by 1.7s
+    expect term "press 1 at 2 s" by 2.7s
+}

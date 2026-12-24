@@ -68,6 +68,7 @@ fn tested(name: &str) -> Tested {
     t.contacts();
     t.inrush();
     t.nobody_hurries();
+    t.at_any_pace();
     let (start, busy) = (Instant::now(), processor_seconds());
     t.coverage = watched(|w| coverage(&t.p, &t.d, &l, &t.plan, t.f.as_ref(), w)).unwrap_or_else(|e| panic!("{name}: {e:?}"));
     let (tried, faults) = (start.elapsed().as_secs_f64(), t.coverage.faults.len() as f64);
@@ -227,6 +228,21 @@ impl Tested {
         }
     }
 
+    /// However long somebody takes from one step to the next, a good board passes.
+    fn at_any_pace(&self) {
+        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, self.f.as_ref()).unwrap();
+        for pause in [0.3, 1.1, 2.9, 4.0, 6.5] {
+            let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
+            for step in &self.plan.steps {
+                let r = b.step(&step.action);
+                assert!(passes(&step.action, &r), "`{}`, {pause} s after the step before: {}", step.name, r.show(&step.action));
+                if !matches!(step.action, TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. }) {
+                    b.idle(pause);
+                }
+            }
+        }
+    }
+
     /// Asks the referee about some of the faults, and about the good board.
     fn second_opinion(&self, sample: usize) {
         let mut random = Random(17);
@@ -357,6 +373,22 @@ fn a_chip_that_says_nothing() {
     let spare =
         ["mcu.PD6 - mcu.PD7", "mcu.PD7 - mcu.PA1", "mcu.PA2 - mcu.VSS", "mcu.VSS - mcu.PD0", "mcu.PD0 - mcu.VDD", "mcu.PC1 - mcu.PC2"];
     t.only_these_escape(&[&filter, &small, &host, &plug, &data, &surge, &spare]);
+    t.second_opinion(20);
+    t.no_false_alarms(20);
+}
+
+#[test]
+fn what_depends_on_the_moment() {
+    let t = tested("patient");
+    t.asks(&["Is connector J1 in its place?", "Press button SW1 once, briefly."]);
+    let says = |s: &TestStep| match &s.action {
+        TestAction::Expect { text, numbers, .. } => Some((text.clone(), numbers.clone())),
+        _ => None,
+    };
+    // The first press is the first, whoever comes when.
+    let any = vec![Range::new(f64::NEG_INFINITY, f64::INFINITY)];
+    let wanted = [("patient 1.0.0", vec![]), ("up {} s", any.clone()), ("press 1 at {} s", any)];
+    assert_eq!(t.plan.steps.iter().filter_map(says).collect::<Vec<_>>(), wanted.map(|(text, numbers)| (text.to_string(), numbers)));
     t.second_opinion(20);
     t.no_false_alarms(20);
 }

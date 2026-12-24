@@ -529,7 +529,11 @@ of simulations:
    matrix says. That gives the effect of every value by itself, their sum the worst board, and
    the two boards at the ends of every chosen reading are simulated as well. What follows
    when a person does something is tried on a few boards that have every value at both edges
-   between them; the numbers they say count with twice their spread. Around that come
+   between them; the numbers they say count with twice their spread. A board with nominal
+   values also goes through everything at the pace of somebody who takes his time, and each
+   instrument is read at every moment of the first 10 s: a bus carries a picture now and then,
+   a light flashes. What then does not come is no step (`Q005`), and a number in a text that is
+   another one, for it counts seconds, may be any. Around all that come
    the error of a meter of the 3 1/2 digit class and a quarter of the spread, for what the
    models leave out, but never more than half the way to the reading of the nearest board with
    a fault.
@@ -571,6 +575,7 @@ there. For these runs
   says or 10 kohm.
 - `Session::hold_core` keeps the chip blank until `Flash`, which asks whether the chip has
   its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm.
+- What the board says before a `Send` or an act is no answer to it.
 - `Operator` does what `acts` says and checks what `sees` says, or the same a little earlier:
   people answer as soon as it is so. Every question has one check. It asks for what is not as
   it was before the act, at the pace of a person: a light is watched for 2 s, for it may

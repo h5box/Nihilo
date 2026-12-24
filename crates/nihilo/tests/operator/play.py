@@ -400,6 +400,29 @@ def said(folder, boards):
     station.close()
 
 
+def after_the_act(folder, boards):
+    """What the board has said before somebody did something is no answer to that."""
+    good = boards[0]["readings"]
+    # Before it says 25, it says 99.
+    steps = [i for i, r in enumerate(good) if re.search("=[0-9]+", r.get("line") or "")]
+    if not steps:
+        return
+    last = steps[-1]
+    line = good[last]["line"]
+    early = {"line": line + "\r\n" + re.sub("=[0-9]+", "=99", line)}
+    press = {"do": "operator", "prompt": "Press the button.", "acts": [[0.0, {"do": "pulse"}]], "sees": [], "seconds": 1.5}
+    for act, reading in ((press, {"seen": True}), ({"do": "send", "text": "how warm"}, {"done": True})):
+
+        def twice(plan):
+            plan["steps"][last + 1: last + 1] = [{"name": "act", "action": act}, dict(plan["steps"][last])]
+
+        station = Station(folder, change=twice)
+        station.read()
+        data = {"name": act["do"], "step": None, "readings": good[:last] + [early, reading, {"line": line}] + good[last + 1:]}
+        verdict(follow(station, data, "T1"), data, "T1", station)
+        station.close()
+
+
 def one_way(folder, boards):
     """Nobody is asked to connect a line that no contact reaches."""
     if not any(r.get("line") for r in boards[0]["readings"]):
@@ -703,10 +726,17 @@ def once_more(folder, boards):
     station.close()
 
 
-def practice(folder, boards):
+def any_number(plan):
+    """Every number that the board says is right."""
+    for s in plan["steps"]:
+        for wanted in s["action"].get("numbers", []):
+            wanted.update({"min": None, "max": None})
+
+
+def practice(folder, boards, change=None):
     """What the screen shows in practice leads to the right verdict, and nothing of
     it gets into the list of real boards."""
-    station = Station(folder, "--practise", "11")
+    station = Station(folder, "--practise", "11", change=change)
     station.read()
     known = {}
     for serial in range(1, 9):
@@ -736,6 +766,10 @@ def practice(folder, boards):
     station.close()
 
 
+def practice_with_any_number(folder, boards):
+    practice(folder, boards, any_number)
+
+
 def main():
     folder = sys.argv[1]
     with open(os.path.join(folder, "boards.json"), encoding="utf-8") as f:
@@ -743,7 +777,8 @@ def main():
     good = [b for b in boards if b["step"] is None]
     check(good, "there is no good board")
     tests = [
-        every_board, limits, said, one_way, instruments, words, in_chinese, nonsense, cable, tool, image, restart, once_more, practice,
+        every_board, limits, said, after_the_act, one_way, instruments, words, in_chinese, nonsense, cable, tool, image, restart,
+        once_more, practice, practice_with_any_number,
     ]
     wanted = sys.argv[2:]
     boards = good + [b for b in boards if b["step"] is not None]
@@ -751,7 +786,7 @@ def main():
     def play(test):
         start = time.time()
         test(folder, boards)
-        return "%-12s %5.1f s" % (test.__name__, time.time() - start)
+        return "%-24s %5.1f s" % (test.__name__, time.time() - start)
 
     # Each has a station of its own, and all of them mostly wait.
     with ThreadPoolExecutor(4) as crew:

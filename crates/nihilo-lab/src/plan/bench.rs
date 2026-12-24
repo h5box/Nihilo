@@ -120,7 +120,8 @@ pub struct Bench<'a> {
     limit: Option<f64>,
     /// What the terminal received before the present part of the story.
     heard: String,
-    /// How much of the text earlier steps have read.
+    /// How much of the text earlier steps have read. What the board said before somebody
+    /// did something is no answer to that.
     read: usize,
     /// Averages of the last look, until something happens to the board.
     look: Option<(NodeReport, f64)>,
@@ -202,6 +203,28 @@ impl<'a> Bench<'a> {
             self.look = None;
             self.step(&TestAction::MeasureSupplyAmps { min: 0.0, max: f64::MAX });
         }
+    }
+
+    /// What each of these instruments shows at every moment of so many seconds, while nobody
+    /// does anything. After that the board is as before.
+    pub fn watch(&mut self, meters: &[&TestAction], seconds: f64) -> Result<Vec<Vec<Reading>>, Diag> {
+        let mut shown = vec![Vec::new(); meters.len()];
+        if meters.is_empty() || self.lost.is_some() {
+            return Ok(shown);
+        }
+        let before = self.s.snapshot()?;
+        let end = self.s.now() + seconds;
+        while self.lost.is_none() && self.s.now() < end {
+            self.look = None;
+            for (shown, meter) in shown.iter_mut().zip(meters) {
+                shown.push(self.step(meter));
+            }
+        }
+        self.look = None;
+        if self.lost.is_none() {
+            self.s.restore(&before)?;
+        }
+        Ok(shown)
     }
 
     /// Seconds that this board has seen.
@@ -376,6 +399,7 @@ impl<'a> Bench<'a> {
         let Some(t) = self.stand.terminal.filter(|_| self.stand.talks) else {
             return Ok(Reading::Refused("the jig cannot talk to the board".into()));
         };
+        self.read = self.listen()?.len();
         self.s.send(None, t, format!("{text}\n").as_bytes())?;
         Ok(Reading::Done)
     }
@@ -385,6 +409,9 @@ impl<'a> Bench<'a> {
     /// source has them, too.
     fn operate(&mut self, acts: &[(f64, Action)], sees: &[Expectation]) -> Result<Reading, Diag> {
         self.heard = self.listen()?;
+        if !acts.is_empty() {
+            self.read = self.heard.len();
+        }
         let tries: Vec<Vec<Expectation>> = if acts.is_empty() || !sees.iter().any(demands) {
             vec![sees.to_vec()]
         } else {

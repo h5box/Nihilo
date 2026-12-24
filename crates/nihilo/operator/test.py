@@ -850,6 +850,12 @@ def split(command):
     return [w.strip('"') for w in words]
 
 
+def middle(wanted):
+    """A number that is right. A range without ends takes any."""
+    ends = [v for v in (wanted["min"], wanted["max"]) if v is not None]
+    return sum(ends) / len(ends) if ends else 1.0
+
+
 class PracticeBench(Bench):
     """A board that exists only in plan.json, good or with one of its faults."""
 
@@ -919,7 +925,7 @@ class PracticeBench(Bench):
             said = re.search("`([^`]*)`", self.fault["reads"])
             self.text += (said.group(1) if said else "") + "\r\n"
             return
-        middles = [(r["min"] + r["max"]) / 2 for r in a.get("numbers", [])]
+        middles = [middle(r) for r in a.get("numbers", [])]
         pieces = a["text"].split("{}") if middles else [a["text"]]
         text = pieces[0]
         for value, piece in zip(middles, pieces[1:]):
@@ -1008,11 +1014,17 @@ class Test:
             self.expect(i, a)
         elif kind == "send":
             print("    " + say("send"))
+            self.from_now()
             self.bench.send(a["text"])
         elif kind == "operator":
             self.operate(i, a)
         else:
             raise Problem(say("plan_bad", why=kind))
+
+    def from_now(self):
+        """What the board has said before somebody did something is no answer to that."""
+        if self.plan.data.get("serial"):
+            self.read_to = len(self.bench.heard())
 
     def note(self, i, value):
         self.readings[i] = value
@@ -1078,6 +1090,8 @@ class Test:
 
     def operate(self, i, a):
         prompt = a.get("prompt_zh") if LANG == 1 and a.get("prompt_zh") else a["prompt"]
+        if a.get("acts"):
+            self.from_now()
         self.bench.look(i)
         fine = yes("    " + prompt + say("yes_no"))
         if not fine and not self.bench.practice:

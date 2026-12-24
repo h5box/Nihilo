@@ -1,9 +1,11 @@
 //! Good boards: what they read at each step.
 
-use super::bench::{Bench, Reading, Stand};
+use super::bad::resolution;
+use super::bench::{Bench, Reading, Room, Stand};
 use super::draft::Candidate;
 use super::limits::{self, passes};
 use super::spread::{self, Factor, Spread};
+use super::station;
 use crate::Watch;
 use nihilo_ir::*;
 
@@ -22,6 +24,35 @@ pub fn run(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn(u
     Ok(readings)
 }
 
+/// What a board with nominal values reads for somebody who takes his time: at each step
+/// the readings of all moments at which he may come to it. Instruments are read all the
+/// time after the last step that every plan has, and what else is left as much later as
+/// the steps before take him.
+fn unhurried(good: &Stand, all: &[Candidate]) -> Result<Vec<Vec<Reading>>, Diag> {
+    let action = |i: usize| &all[i].step.action;
+    let meter = |i: &usize| matches!(action(*i), TestAction::MeasureVolts { .. } | TestAction::MeasureSupplyAmps { .. });
+    let still = |i: &usize| matches!(action(*i), TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. });
+    let mut b = Bench::new(good, &good.design, Room::USUAL)?;
+    let mut read = vec![Vec::new(); all.len()];
+    let steps: Vec<usize> = (0..all.len()).filter(|i| !still(i)).collect();
+    for part in steps.chunk_by(|_, next| !all[*next].needed) {
+        let (first, others) = part.split_at(usize::from(all[part[0]].needed));
+        for i in first {
+            read[*i].push(b.step(action(*i)));
+        }
+        let (meters, others): (Vec<usize>, Vec<usize>) = others.iter().partition(|i| meter(i));
+        let shown = b.watch(&meters.iter().map(|i| action(*i)).collect::<Vec<_>>(), station::MOMENTS)?;
+        for (i, shown) in meters.into_iter().zip(shown) {
+            read[i] = shown;
+        }
+        for i in others {
+            read[i].push(b.step(action(i)));
+            b.idle(all[i].seconds);
+        }
+    }
+    Ok(read)
+}
+
 /// What good boards read at each candidate, one spread for each number. Steps that
 /// a good board may fail go.
 pub fn ranges(
@@ -31,15 +62,21 @@ pub fn ranges(
     notes: &mut Vec<Diag>,
     w: &mut Watch,
 ) -> Result<Vec<Vec<Spread>>, Diags> {
-    let runs: Vec<usize> = (0..spread::runs(factors.len())).collect();
+    let runs = spread::runs(factors.len());
     let steps: Vec<TestAction> = all.iter().map(|c| c.step.action.clone()).collect();
     let quick = quick(all);
-    let one = |board: &usize| {
-        let edge = |f: usize| if spread::at_high_edge(*board, f) { 1.0 } else { 0.0 };
-        run(good, factors, if spread::one_of_few(*board, runs.len()) { &steps } else { &steps[..quick] }, edge)
+    // The slow one takes longest, so it starts first.
+    let boards: Vec<Option<usize>> = std::iter::once(None).chain((0..runs).map(Some)).collect();
+    let one = |board: &Option<usize>| {
+        let Some(board) = *board else { return unhurried(good, all) };
+        let edge = |f: usize| if spread::at_high_edge(board, f) { 1.0 } else { 0.0 };
+        let readings = run(good, factors, if spread::one_of_few(board, runs) { &steps } else { &steps[..quick] }, edge)?;
+        Ok(readings.into_iter().map(|r| vec![r]).collect())
     };
-    let readings = w.each(&runs, one, |n, _| (n % 16 == 0).then(|| format!("test plan: {n} of {} good boards", runs.len())))?;
-    let readings: Vec<Vec<Reading>> = readings.into_iter().collect::<Result<_, _>>()?;
+    let done = w.each(&boards, one, |n, _| (n % 16 == 0).then(|| format!("test plan: {n} of {runs} good boards")))?;
+    let mut done = done.into_iter().collect::<Result<Vec<_>, _>>()?.into_iter();
+    let slow = done.next().unwrap_or_default();
+    let readings: Vec<Vec<Reading>> = done.map(|board| board.into_iter().flatten().collect()).collect();
     let mut ranges = Vec::new();
     let mut kept = Vec::new();
     for (i, c) in all.iter().enumerate() {
@@ -47,19 +84,37 @@ pub fn ranges(
         if c.after.is_some_and(|before| !kept.contains(&before)) {
             continue;
         }
+        let action = &c.step.action;
         let readings: Vec<&Reading> = readings.iter().filter_map(|r| r.get(i)).collect();
         let mut leave_out =
             |why: String| notes.push(Diag::note("Q005", format!("good boards differ too much for `{}`: {why}", c.step.name)));
-        let numbers = match numbers(&c.step.action, &readings) {
+        let numbers = match numbers(action, &readings) {
             Ok(numbers) => numbers,
             Err(r) => {
-                leave_out(format!("one reads {}", r.show(&c.step.action)));
+                leave_out(format!("one reads {}", r.show(action)));
                 continue;
             }
         };
+        let count = numbers[0].len();
+        let mut later = Vec::new();
+        for r in &slow[i] {
+            later.push(limits::numbers(r).filter(|n| passes(action, r) && n.len() == count).ok_or(r));
+        }
+        let later: Vec<Vec<f64>> = match later.into_iter().collect() {
+            Ok(later) => later,
+            Err(r) => {
+                leave_out(format!("for an operator who takes his time, one reads {}", r.show(action)));
+                continue;
+            }
+        };
+        let column = |k: usize, rows: &[Vec<f64>]| rows.iter().map(|x| x[k]).collect::<Vec<_>>();
         let factors = if i < quick { factors.len() } else { 0 };
-        let one = |k: usize| limits::spread(&c.step.action, &numbers.iter().map(|x| x[k]).collect::<Vec<_>>(), factors);
-        let spreads: Vec<Spread> = (0..numbers[0].len()).map(|k| limits::asleep(&good.design, &c.step.action, one(k))).collect();
+        let digits = resolution(c);
+        let one = |k: usize| {
+            let now = limits::asleep(&good.design, action, limits::spread(action, &column(k, &numbers), factors));
+            limits::at_any_moment(action, now, &column(k, &later), digits.get(k).copied().unwrap_or(0.0))
+        };
+        let spreads: Vec<Spread> = (0..count).map(one).collect();
         if c.signs.iter().zip(&spreads).any(|((_, sign), s)| !sign.holds(s.low, s.high)) {
             leave_out("not all of them look like that".into());
             continue;

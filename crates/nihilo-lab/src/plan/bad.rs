@@ -98,6 +98,7 @@ impl Shop<'_> {
     }
 }
 
-fn resolution(c: &Candidate) -> Vec<f64> {
+/// Worth of the last digit of every number in the line that a step waits for.
+pub fn resolution(c: &Candidate) -> Vec<f64> {
     c.line.as_ref().map_or_else(Vec::new, Line::resolution)
 }
