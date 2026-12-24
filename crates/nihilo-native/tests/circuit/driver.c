@@ -159,6 +159,8 @@ static bool execute(nh_time t, char *text) {
                n.drop[0], n.drop[1], n.source, n.coulombs[0], n.coulombs[1]);
     } else if (!strcmp(verb, "torque") && sscanf(args, "%d", &index) == 1) {
         printf("torque %llu %d %.12g\n", (unsigned long long)t, index, nh_circuit_torque(circuit, t, index));
+    } else if (!strcmp(verb, "amps") && sscanf(args, "%d", &index) == 1) {
+        printf("amps %llu %d %.12g\n", (unsigned long long)t, index, nh_circuit_amps(circuit, t, index));
     } else if (!strcmp(verb, "charge") && sscanf(args, "%d", &index) == 1) {
         printf("charge %llu %d %.12g\n", (unsigned long long)t, index, nh_circuit_charge(circuit, t, index));
     } else if (!strcmp(verb, "inject")) {

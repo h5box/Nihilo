@@ -2437,3 +2437,64 @@ fn when_most_is_drawn() {
         }
     }
 }
+
+/// A charger whose limits are set anew every 0.2 ms by a few milliamperes. The cell helps the device
+/// over a milliohm and a diode that blocks: nothing flows there, though the cell moves by some
+/// tenths of a millivolt. In a current both voltages are from the same moment.
+#[test]
+fn a_current_through_a_milliohm() {
+    let mut b = Bench::new();
+    b.supply("IN", 5.0).supply("OUT", 4.3).supply("BAT", 3.7).source("port", "IN", 5.0, 0.05);
+    b.source("cell", "BAT", 3.7, 0.1);
+    for (net, farads) in [("IN", 1e-6), ("OUT", 4.7e-6), ("BAT", 4.7e-6)] {
+        b.capacitor(&format!("c{net}"), net, "GND", farads);
+    }
+    b.element("load", Load, &["OUT", "GND"], &[("amps", 0.9), ("volts_min", 0.5)]);
+    let regulator = |volts, limit| [("volts", volts), ("dropout_ohms", 0.1), ("limit", limit), ("iq", 0.0), ("en_volts", 1.0)];
+    b.element("front", Ldo, &["IN", "OUT", "GND", "IN"], &regulator(4.3, 1.32));
+    let pass = b.element("pass", Ldo, &["OUT", "BAT", "GND", "OUT"], &regulator(4.2, 0.4));
+    let passive = |name: &str, net| (pin(name, PinKind::Passive), Some(net));
+    let link = b.assembly(
+        "link",
+        PartClass::Other,
+        &[passive("A", "BAT"), passive("O", "OUT")],
+        &[
+            (Switch, &["A", "held"], &[("ron", 1e-3), ("roff", 1e9), ("closed", 1.0)]),
+            (Diode, &["held", "O"], &[("is", 1e-7), ("n", 0.02), ("rs", 0.042)]),
+        ],
+    );
+    let d = Device::of(&b);
+    let number = |part, element: &str, name: &str| d.numbers.param(&d.design, part, element, name).unwrap();
+    let (limit, link) = (number(pass, "e", "limit"), number(link, "e0", "ron"));
+    let mut text = String::new();
+    for i in 1..200 {
+        let amps = 0.4 + (i * 7 % 5) as f64 * 1e-3;
+        text += &format!("{0} param {limit} {amps} 0 0\n{0} amps {link}\n", ps(i as f64 * 0.2e-3));
+        text += &format!("{0} amps {link}\n", ps((i as f64 + 0.01) * 0.2e-3));
+    }
+    for way in BOTH {
+        let r = d.run(&format!("{text}{} end\n", ps(41e-3)), &[way]);
+        assert_eq!(r.error(), None);
+        for (t, amps) in r.answers("amps", link) {
+            assert!(amps[0].abs() < 1e-3, "{way}: {} A at {t}", amps[0]);
+        }
+    }
+}
+
+/// Of what a load draws at a low voltage, half of `volts_min` and less take nothing.
+#[test]
+fn a_current_of_a_load_that_falls_asleep() {
+    let mut b = Bench::new();
+    b.supply("V1", 1.0).source("source", "V1", 1.0, 1e-3);
+    let load = b.element("load", Load, &["V1", "GND"], &[("amps", 0.1), ("volts_min", 0.5)]);
+    let d = Device::of(&b);
+    let load = b.numbers().param(&b.design, load, "e", "amps").unwrap();
+    for way in BOTH {
+        for (volts, share) in [(1.0, 1.0), (0.4, 0.6), (0.3, 0.2), (0.2, 0.0)] {
+            let source = d.param("source.e.volts");
+            let r = d.run(&format!("0 param {source} {volts} 0 0\n{0} amps {load}\n{0} end\n", ps(1e-3)), &[way]);
+            let amps = r.answers("amps", load)[0].1[0];
+            assert!((amps - 0.1 * share).abs() < 1e-4, "{way}: {amps} A at {volts} V");
+        }
+    }
+}

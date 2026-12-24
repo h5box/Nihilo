@@ -7660,11 +7660,21 @@ static double calm_volts(const nh_circuit *c, nh_time t, int node) {
     return lie_of(c)[node] - smaller(larger(sag, -most), most);
 }
 
-static double net_volts(const nh_circuit *c, nh_time t, int net) {
-    int k = nh_design.net[net].cluster, p = nh_design.net[net].at;
+static double node_volts(const nh_circuit *c, nh_time t, int k, int p) {
     if (k == 0 && c->calm && cluster_of(c)[k].at < t)
         return calm_volts(c, t, p - nh_design.cluster[k].at);
-    return k < 0 ? 0 : value_at(c, k, p, t);
+    return value_at(c, k, p, t);
+}
+
+static double net_volts(const nh_circuit *c, nh_time t, int net) {
+    int k = nh_design.net[net].cluster;
+    return k < 0 ? 0 : node_volts(c, t, k, nh_design.net[net].at);
+}
+
+/* Supplies at rest hear only when time goes on that a load is more than they rest with. */
+static bool has_news(const nh_circuit *c, nh_time t, int k) {
+    bool news = k == 0 && c->calm && (!is_planned(c) || first_due(c) <= t);
+    return cluster_of(c)[k].at < t && (cluster_of(c)[k].stale || news);
 }
 
 /* Supplies at rest do not know what has been drawn meanwhile. */
@@ -7677,9 +7687,7 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net) {
     if (net < 0 || net >= nh_design.nets)
         return 0;
     int k = nh_design.net[net].cluster;
-    /* Supplies at rest hear only when time goes on that a load is more than they rest with. */
-    bool news = k == 0 && c->calm && (!is_planned(c) || first_due(c) <= t);
-    if (k < 0 || cluster_of(c)[k].at >= t || !(cluster_of(c)[k].stale || news))
+    if (k < 0 || !has_news(c, t, k))
         return net_volts(c, t, net);
     nh_circuit *copy = planned_copy(c);
     if (k == 0)
@@ -7756,14 +7764,14 @@ double nh_circuit_param_now(const nh_circuit *c, nh_time t, int param) {
     return param < 0 || param >= nh_design.params ? 0 : param_at(c, param, t);
 }
 
+/* All voltages are from one moment and as its own cluster reckons with them: a milliohm turns a
+ * fraction of a millivolt into amperes that never flowed. */
 static double element_amps(const nh_circuit *c, nh_time t, int element) {
     const nh_element_def *e = &nh_design.element[element];
     const double *card = card_of(c) + e->card;
     double v[TERMINALS] = {0};
-    for (int i = 0; i < TERMINALS; i++) {
-        int net = e->at[i] ? net_at(e->at[i]) : -1;
-        v[i] = net >= 0 ? nh_circuit_volts(c, t, net) : e->at[i] ? value_at(c, e->cluster, e->at[i], t) : 0;
-    }
+    for (int i = 0; i < TERMINALS; i++)
+        v[i] = e->at[i] ? node_volts(c, t, e->cluster, e->at[i]) : 0;
     double u = v[0] - v[1];
     switch ((nh_element_kind)e->kind) {
     case NH_RESISTOR:
@@ -7802,7 +7810,7 @@ static double element_amps(const nh_circuit *c, nh_time t, int element) {
         return (u - ((const nh_supply *)card)->volts) * ((const nh_supply *)card)->siemens;
     case NH_LOAD: {
         const nh_sink *s = (const nh_sink *)card;
-        return s->amps * smaller(larger(u * s->per_volt, 0), 1);
+        return s->amps * smaller(larger(nh_awake(s->per_volt, u), 0), 1);
     }
     case NH_DIODE: {
         nh_line l = nh_conduct((const nh_diode *)card, u);
@@ -7831,9 +7839,11 @@ double nh_circuit_amps(const nh_circuit *c, nh_time t, int param) {
     if (param < 0 || param >= nh_design.params)
         return NAN;
     int element = nh_design.param_element[param], k = nh_design.element[element].cluster;
-    if (k < 0 || !cluster_of(c)[k].stale || cluster_of(c)[k].at >= t)
+    if (k < 0 || !has_news(c, t, k))
         return k < 0 ? NAN : element_amps(c, t, element);
     nh_circuit *copy = planned_copy(c);
+    if (k == 0)
+        settle_up(copy, t);
     double amps = element_amps(copy, t, element);
     free(copy);
     return amps;
