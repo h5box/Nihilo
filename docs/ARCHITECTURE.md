@@ -451,7 +451,14 @@ assembler (`cpl`). KiCad turns a part on the solder side the other way round: it
 is `rot_deg` on F.Cu and `rot_deg + 180` on B.Cu.
 
 `nihilo_geom::place` says where a part may stand and how far a layout is from what the
-source wishes. The placer minimises that, `drc` and `check` report it.
+source wishes. The placer minimises that, `drc` and `check` report it. Beside the wishes and
+the length of all tracks it knows the loops of power stages, `layout/place/rings.rs`: from a
+supply through two switches in series, one of them a transistor, a shunt, ground and a
+capacitor. Which these are follows from the models of the parts. Each loop gets a capacitor
+of its own if there are enough that the source puts nowhere else.
+`nihilo_geom::copper` says what a finished layout is in copper and in holes,
+`nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
+`nihilo_geom::plunger` how much room a plunger over a button needs in the case.
 
 A side of the board and a layer of copper are two things. `Face`, top or bottom, is where a part
 stands, a letter is printed, the mask opens; `Copper(n)` is a layer of copper, 0 on the component
@@ -462,16 +469,48 @@ Reports name a layer with `CopperName`: `top`, `in1`, `in2`, `bottom`. What a bo
 layers is pressed from is a `Stackup` of `nihilo_ir::stackup`; `BoardSpec::{copper_um_of, dielectrics,
 copper_depth_mm}` answer for every board how thick a layer is, what insulates it and how deep it lies.
 
-`nihilo_geom::copper` says what a finished layout is in copper and in holes,
-`nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
-`nihilo_geom::plunger` how much room a plunger over a button needs in the case.
-
 `drc` measures the finished geometry exactly and shares no code with the router beyond
 the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again
 from the copper, so a layout that connects the wrong things cannot pass.
 
 [FAB.md](FAB.md) has the rules, the file formats, the shape of the enclosure and the
 prices.
+
+### The bench of whole boards
+
+What a change of the placer or the router is worth shows only on whole boards.
+`crates/nihilo-fab/tests/bench.rs` lays out six of our own with 48 parts and more, and those
+of [PCBench](https://github.com/PCBench/PCBench) that `bench/chosen.txt` names. The boards of
+PCBench belong to many people and none of them is in this repository.
+
+    PCBENCH=.. FREEROUTING=".." BENCH=out cargo test --release -p nihilo-fab --test bench -- bench --ignored --nocapture
+
+- `PCBENCH` is a copy of that collection: the directory with `PCBs/` in it. Without it only our
+  own boards are laid out.
+- `FREEROUTING` is the command that starts the command line of
+  [Freerouting](https://github.com/freerouting/freerouting), a router under the GPL that is no
+  part of the product. It is started without a window, in its offline mode. Its answers are kept in
+  `BENCH` until the placement changes. Without it those rows are missing.
+- `BENCH` is where boards and `bench.md` go. `ONLY=chips,starfish` takes boards by parts of their
+  names, `SKIP=given,ours,freerouting` leaves out ways, `SEED` and `EFFORT` are those of `layout`,
+  `LIMIT` is how many seconds Freerouting gets for a board (600).
+
+A row of the table is one way to a finished board. "given" starts from the placement of the
+designer, "ours" from that of our placer; after the comma stands who routes it. "ours" alone is
+`layout`, which places and routes in turns. The row "designer" has the length and the vias of the
+tracks that were on the board.
+
+All are judged by KiCad: "open" are connections that are missing, "faults" its other findings,
+less as many as it has on the same placement without tracks. Ink, courtyards and libraries do
+not count. Vias that only lead into the ground are not counted. If our own `drc` counts
+differently on a result of ours, a note below the row says so. "s" are seconds of the clock:
+our boards are made one after the other with all threads, Freerouting routes four at a time.
+Compare times only of runs on a machine that did nothing else.
+
+From a board of others come outline, pads, nets and places. What a net is for is guessed from
+its name, and no part has a rating or a model. Connectors, switches, holes and what
+reaches over the edge stay where the designer put them; a capacitor that stood at a pin has the
+wish to be there. Rules for width and distance are ours, not the designer's.
 
 ### From stages to a package
 

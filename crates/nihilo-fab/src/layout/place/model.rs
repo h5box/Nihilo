@@ -3,6 +3,8 @@
 
 use super::alike::{Alike, alike};
 use super::cost::{CRAMPED, Cost, DEEP, HIDDEN, INSIDE, LOST, OVERHANG, SIDEWAYS, TOUCH_MM, unreadable};
+use super::near::Set;
+use super::rings::rings;
 use super::room::{Block, blocks};
 use super::support::{Shade, Supports};
 use crate::layout::letters::names_pin;
@@ -177,6 +179,8 @@ pub struct Net {
 pub struct Tie {
     pub a: usize,
     pub b: usize,
+    /// More items that it ties, for a [`TieKind::Ring`].
+    pub others: Vec<usize>,
     pub kind: TieKind,
 }
 
@@ -199,6 +203,12 @@ pub enum TieKind {
     Loop {
         out: (Vec<usize>, Vec<usize>),
         back: (Vec<usize>, Vec<usize>),
+        weight: f64,
+    },
+    /// The way of a current through several items, one after the other and around: every
+    /// item with the contacts where it comes in and where it leaves.
+    Ring {
+        stops: Vec<(usize, Vec<usize>, Vec<usize>)>,
         weight: f64,
     },
 }
@@ -240,6 +250,10 @@ pub struct Model<'a> {
     pairs: Vec<Pair>,
     /// Of every pair, for a quick look.
     reaches: Vec<f64>,
+    /// For every item: those that matter to it wherever they are, itself among them.
+    everywhere: Vec<Set>,
+    /// For every item: how far away others can matter to it.
+    farthest: Vec<f64>,
 }
 
 /// Small parts closer than this are seen as neighbours.
@@ -270,6 +284,7 @@ impl<'a> Model<'a> {
         for (i, t) in ties.iter().enumerate() {
             ties_of[t.a].push(i);
             ties_of[t.b].push(i);
+            t.others.iter().for_each(|k| ties_of[*k].push(i));
         }
         let mut letters_of = vec![Vec::new(); items.len()];
         for (i, item) in items.iter().enumerate() {
@@ -288,6 +303,8 @@ impl<'a> Model<'a> {
             alike: alike(d, &items),
             pairs: Vec::new(),
             reaches: Vec::new(),
+            everywhere: vec![Set::new(items.len()); items.len()],
+            farthest: vec![0.0; items.len()],
             items,
         };
         let n = m.items.len();
@@ -296,6 +313,13 @@ impl<'a> Model<'a> {
         for i in 0..n {
             // The board itself is never out of reach.
             m.reaches[i * n + i] = f64::INFINITY;
+            for (j, reach) in m.reaches[i * n..(i + 1) * n].iter().enumerate() {
+                if *reach == f64::INFINITY {
+                    m.everywhere[i].put(j, true);
+                } else {
+                    m.farthest[i] = m.farthest[i].max(*reach);
+                }
+            }
         }
         m
     }
@@ -317,6 +341,11 @@ impl<'a> Model<'a> {
     /// How close other items have to be to matter to this one.
     pub fn reach(&self, a: usize) -> &[f64] {
         &self.reaches[a * self.items.len()..(a + 1) * self.items.len()]
+    }
+
+    /// Those that matter to an item wherever they are, and how far away others can.
+    pub fn around(&self, a: usize) -> (&Set, f64) {
+        (&self.everywhere[a], self.farthest[a])
     }
 
     fn relation(&self, a: usize, b: usize) -> Pair {
@@ -742,7 +771,7 @@ fn pads_of(d: &Design, part: PartId, pin: usize) -> Vec<usize> {
 }
 
 /// Pads of a part on a net.
-fn pads_on(d: &Design, part: PartId, net: Option<NetId>) -> Vec<usize> {
+pub fn pads_on(d: &Design, part: PartId, net: Option<NetId>) -> Vec<usize> {
     let pins = d.parts[part].pins.iter().enumerate().filter(|(_, n)| n.is_some() && **n == net);
     pins.flat_map(|(pin, _)| pads_of(d, part, pin)).collect()
 }
@@ -779,18 +808,27 @@ fn ties(d: &Design, parts: &[PartId], index: &dyn Fn(PartId) -> Option<usize>) -
                     if from.is_empty() {
                         from = (0..d.footprint(part).pads.len()).collect();
                     }
-                    out.extend(current_loop(d, part, other, net).map(|kind| Tie { a, b, kind }));
-                    out.push(Tie { a, b, kind: TieKind::Reach { from, to, limit: within_mm } });
+                    out.extend(current_loop(d, part, other, net).map(|kind| Tie { a, b, others: Vec::new(), kind }));
+                    out.push(Tie { a, b, others: Vec::new(), kind: TieKind::Reach { from, to, limit: within_mm } });
                 }
                 PlacementHint::Near { part: other, pin: None, within_mm } => {
-                    out.extend(index(other).map(|b| Tie { a, b, kind: TieKind::Close { limit: within_mm } }));
+                    out.extend(index(other).map(|b| Tie { a, b, others: Vec::new(), kind: TieKind::Close { limit: within_mm } }));
                 }
                 PlacementHint::Away { part: other, at_least_mm } => {
-                    out.extend(index(other).map(|b| Tie { a, b, kind: TieKind::Away { limit: at_least_mm } }));
+                    out.extend(index(other).map(|b| Tie { a, b, others: Vec::new(), kind: TieKind::Away { limit: at_least_mm } }));
                 }
                 _ => {}
             }
         }
+    }
+    /// Of the way around, against a millimetre of any other track.
+    const RINGS: f64 = 2.0;
+    for ring in rings(d, parts) {
+        let stops: Option<Vec<_>> = ring.into_iter().map(|s| Some((index(s.part)?, s.enter, s.leave))).collect();
+        let Some(stops) = stops else { continue };
+        // The upper switch leads the others.
+        let (a, b) = (stops[0].0, stops[1].0);
+        out.push(Tie { a, b, others: stops[2..].iter().map(|s| s.0).collect(), kind: TieKind::Ring { stops, weight: RINGS } });
     }
     out
 }
