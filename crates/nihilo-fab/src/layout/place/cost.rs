@@ -45,6 +45,8 @@ pub const CRAMPED: f64 = 12.0;
 const UNPLUGGED: f64 = 20.0;
 /// Per millimetre by which a body reaches over the edge of the board.
 pub const OVERHANG: f64 = 5.0;
+/// Per millimetre by which something that cracks is too close to where the board bends.
+pub const BENT: f64 = 6.0;
 /// Per millimetre by which a connector stands away from the edge, and by which it
 /// reaches deeper into the board than if it stood along the edge.
 pub const INSIDE: f64 = 4.0;

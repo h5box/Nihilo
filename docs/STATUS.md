@@ -101,8 +101,8 @@ point. Closed chains and a base that moves cannot be said.
   is a box, and so is the bed of the jig. Nothing says whether a narrow neck of a board is strong
   enough.
 - A warning cannot be accepted with a reason. It comes with every run and is in the report.
-- Nothing complains about ceramic capacitors or crystals so close to the edge of the board that
-  they can crack where boards are separated. Give them a `place`.
+- Nothing complains about crystals, or ceramic capacitors smaller than 1206, so close to the edge of
+  the board that they can crack where boards are separated. Give them a `place`.
 
 ## What the simulation leaves out
 
@@ -300,6 +300,10 @@ that out: see on the first boards by how much.
   model. The switches inside a converter chip it does not see: say with `place .. near` where its
   capacitor belongs. What has to stay away from noise and heat it guesses from the kinds of pins,
   and it does not know how many watts a part turns into heat.
+- A text on the board is compared with the net beside it only where it stands `near` a pin, and only
+  words for ground, the ends of a supply and voltages are understood.
+- Ceramic capacitors of 1206 and larger keep 5 mm from edge and screws. That number is an estimate,
+  and those that do not lose capacitance under voltage are not recognised as ceramic.
 - Prices come from published lists and from quotes for bare boards. No quote for an assembled
   board of ours exists.
 - Nothing tells the worker what must be kept from a part while others are soldered by hand,
