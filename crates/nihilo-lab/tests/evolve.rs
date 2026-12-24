@@ -7,6 +7,7 @@ use nihilo_lang::{Project, compile};
 use nihilo_native::{Image, RunOptions, Session, SessionOptions, findings, run_scenario};
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 const LED: &str = include_str!("evolve/led.nhl");
@@ -690,23 +691,33 @@ fn values_the_firmware_reads() {
 /// Nobody has to wait for a second, whatever is going on.
 #[test]
 fn interrupted() {
-    let p = meter(&some(METER, "on for 60ms", "on for 3000s"), &some(METER_C, "hal_idle();", ""));
+    // Counting is work. A processor that waits costs nothing, however long it does.
+    let p = meter(&some(METER, "on for 60ms", "on for 3000s"), &some(METER_C, "hal_idle();", "*(volatile uint32_t *)&start += 1;"));
     let d = design(&p);
     let cancel = AtomicBool::new(false);
-    let mut quiet = |_: &str| {};
+    let mut last = String::new();
     let (after, took) = std::thread::scope(|s| {
+        let (send, receive) = mpsc::channel();
         let waiting = s.spawn(|| {
-            // In the middle of the first run, which takes many times that.
-            std::thread::sleep(Duration::from_secs(4));
+            // Into the first run, which takes many times that.
+            receive.into_iter().next().expect("nothing was run");
+            std::thread::sleep(Duration::from_secs(1));
             cancel.store(true, Ordering::Relaxed);
             Instant::now()
         });
-        let r = explore(&p, &d, &EvolveOptions::default(), &mut Watch { progress: &mut quiet, cancel: &cancel });
+        let mut progress = |text: &str| {
+            last = text.into();
+            if text == "running the device as it is" {
+                send.send(()).unwrap();
+            }
+        };
+        let r = explore(&p, &d, &EvolveOptions::default(), &mut Watch { progress: &mut progress, cancel: &cancel });
         let end = Instant::now();
         (r, end.duration_since(waiting.join().unwrap()))
     });
     assert_eq!(after.unwrap_err().0[0].code, "T011");
     assert!(took < Duration::from_secs(1), "{took:?}");
+    assert_eq!(last, "running the device as it is", "the run was over before anybody stopped it");
 }
 
 /// Everything but the time it took.
