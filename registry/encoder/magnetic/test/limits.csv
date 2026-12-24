@@ -6,7 +6,7 @@
 #
 # What the words in brackets below mean:
 # survives: what the pin survives; the package has what it drives at its guaranteed levels
-# two: 4.5 to 5.5 V on VDD alone, 3 to 3.6 V with VDD3V3 joined to it: the package spans both
+# two: the document has two ranges for this supply, and the package spans both
 part,what,pin,low,high,page
 As5047p,absolute,VDD,-0.3V,7.0V,5
 As5047p,absolute,VDD3V3,-0.3V,5.0V,5
