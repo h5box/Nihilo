@@ -63,25 +63,25 @@ part Drv8323h {
         ldo logic_rail VM DVDD AGND enabled volts 3.3V dropout_ohms 20ohm limit 60mA en_volts 2V out_ohms 0.5ohm soft_start 100us
         ldo low_rail VM vgls PGND enabled volts 11V dropout_ohms 0.5ohm limit 3A dropout_volts 1V en_volts 2V soft_start 100us
         supply pump VCP VM volts 0V ohms 100ohm
-        load ha_up VCP GHA amps 0 volts_min 0.1V
+        load ha_up VCP GHA amps 0
         load ha_down GHA SHA amps 0 volts_min 0.1V
-        load la_up vgls GLA amps 0 volts_min 0.1V
+        load la_up vgls GLA amps 0
         load la_down GLA PGND amps 0 volts_min 0.1V
         resistor ha_off GHA SHA ohms 480k
         resistor la_off GLA PGND ohms 150k
         diode ha_clamp SHA GHA is 1e-14A rs 0.5ohm bv 16.5V
         supply so_a SOA AGND volts 0V ohms 10ohm
-        load hb_up VCP GHB amps 0 volts_min 0.1V
+        load hb_up VCP GHB amps 0
         load hb_down GHB SHB amps 0 volts_min 0.1V
-        load lb_up vgls GLB amps 0 volts_min 0.1V
+        load lb_up vgls GLB amps 0
         load lb_down GLB PGND amps 0 volts_min 0.1V
         resistor hb_off GHB SHB ohms 480k
         resistor lb_off GLB PGND ohms 150k
         diode hb_clamp SHB GHB is 1e-14A rs 0.5ohm bv 16.5V
         supply so_b SOB AGND volts 0V ohms 10ohm
-        load hc_up VCP GHC amps 0 volts_min 0.1V
+        load hc_up VCP GHC amps 0
         load hc_down GHC SHC amps 0 volts_min 0.1V
-        load lc_up vgls GLC amps 0 volts_min 0.1V
+        load lc_up vgls GLC amps 0
         load lc_down GLC PGND amps 0 volts_min 0.1V
         resistor hc_off GHC SHC ohms 480k
         resistor lc_off GLC PGND ohms 150k
@@ -200,7 +200,7 @@ part Drv8353s {
     pin 37 INLC input cell logic operating 0V..5.5V
     pin 38 DVDD power-out operating 4.75V..5.25V max 10mA absolute -0.3V..5.75V
     pin 39 GND ground
-    pin 40 VGLS power-out operating 7V..16V absolute -0.3V..18V required
+    pin 40 VGLS power-out operating 8V..15.5V absolute -0.3V..18V required
     // The datasheet has it soldered for the heat and does not say to which net.
     pin PAD EP passive
     need decoupling DVDD 1uF within 4mm
@@ -224,26 +224,26 @@ part Drv8353s {
         resistor low_r low GND ohms 100k
         supply pump VCP VDRAIN volts 0V ohms 100ohm
         load drain_takes VDRAIN GND amps 0
-        load ha_up VCP GHA amps 0 volts_min 0.1V
-        load ha_down GHA SHA amps 0 volts_min 0.1V
-        load la_up low GLA amps 0 volts_min 0.1V
-        load la_down GLA SPA amps 0 volts_min 0.1V
+        load ha_up VCP GHA amps 0
+        load ha_down GHA SHA amps 0
+        load la_up low GLA amps 0
+        load la_down GLA SPA amps 0
         resistor ha_off GHA SHA ohms 150k
         resistor la_off GLA SPA ohms 150k
         diode ha_clamp SHA GHA is 1e-14A rs 0.5ohm bv 13.5V
         supply so_a SOA AGND volts 0V ohms 10ohm
-        load hb_up VCP GHB amps 0 volts_min 0.1V
-        load hb_down GHB SHB amps 0 volts_min 0.1V
-        load lb_up low GLB amps 0 volts_min 0.1V
-        load lb_down GLB SPB amps 0 volts_min 0.1V
+        load hb_up VCP GHB amps 0
+        load hb_down GHB SHB amps 0
+        load lb_up low GLB amps 0
+        load lb_down GLB SPB amps 0
         resistor hb_off GHB SHB ohms 150k
         resistor lb_off GLB SPB ohms 150k
         diode hb_clamp SHB GHB is 1e-14A rs 0.5ohm bv 13.5V
         supply so_b SOB AGND volts 0V ohms 10ohm
-        load hc_up VCP GHC amps 0 volts_min 0.1V
-        load hc_down GHC SHC amps 0 volts_min 0.1V
-        load lc_up low GLC amps 0 volts_min 0.1V
-        load lc_down GLC SPC amps 0 volts_min 0.1V
+        load hc_up VCP GHC amps 0
+        load hc_down GHC SHC amps 0
+        load lc_up low GLC amps 0
+        load lc_down GLC SPC amps 0
         resistor hc_off GHC SHC ohms 150k
         resistor lc_off GLC SPC ohms 150k
         diode hc_clamp SHC GHC is 1e-14A rs 0.5ohm bv 13.5V

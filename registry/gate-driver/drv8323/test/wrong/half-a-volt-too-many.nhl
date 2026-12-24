@@ -29,8 +29,8 @@ device Wrong {
     ic.SNB -- GND
     ic.SPC -- GND
     ic.SNC -- GND
-    ic.CPL -- c1: Cap(100nF) { near ic.CPH within 5mm } -- ic.CPH
-    ic.VCP -- c2: Cap(1uF) { near ic.VCP within 5mm } -- V24
+    ic.CPL -- c1: Cap(100nF) -- ic.CPH
+    ic.VCP -- c2: Cap(1uF) -- V24
     V24 -- c3: Cap(100nF, volts: 50V) -- GND
     ic.DVDD -- c4: Cap(1uF) -- GND
     harness {
