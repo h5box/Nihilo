@@ -813,6 +813,15 @@ that out: see on the first boards by how much.
   whose pins stand 10 mm from the rest and became test points. What the pins do stays a question to the reader.
   `NIHILO_BOARDS=DIR cargo test -p
   nihilo-decompile --release --test kicad -- --ignored --nocapture` asks the same of every `.kicad_pcb` below `DIR`.
+- One of them, moteus c1 (38 x 38 mm, four layers, 119 parts on both sides), has been laid out again from the source that
+  `decompile` wrote, by a `fab --draft` of 24 December 2026, with tracks of 0.127 mm and gaps of 0.15. **With the places of its maker
+  no connection is missing**, after 5 minutes on a shared machine of 4 cores: 228 vias and 1533 mm of tracks, where the maker has 290 and
+  1405. KiCad's check finds nothing. **With places of our own, 30 connections are missing**; only the holes, the angle sensor, the power
+  posts and the connectors were given, and which side each part is on. KiCad counts the same 30.
+  What stood in the way: we want 0.25 mm of room around every pad, which cannot be changed in the source, and 55 pairs of the maker's parts
+  stand closer. The first trial ran in a program made for it, with 0.1 mm. Rings of holes and holes in the power posts that are
+  finer than we allow were changed in the packages, six net ties, the vias in the posts and the texts left out, connectors given smaller bodies.
+  No current was stated, so nothing says that these tracks carry what a motor takes, and nobody has built the board.
 
 ## Brushless joints
 
