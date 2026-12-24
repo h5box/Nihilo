@@ -11,7 +11,7 @@ part Ao3401a {
         pmos m D G S vto 1.263V kp 37.4 lambda 0.048 rds 38mohm cgs 838pF cgd 167pF cds 25pF body_is 3.01e-8A body_n 1.511 body_rs 34.5mohm
     }
     behavior "gate.c" { symbol ao3401a }
-    rating { amps 4A; peak-amps 27A; volts 30V; watts 1.4W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C }
+    rating { amps 4A; peak-amps 27A; volts 30V; watts 1.4W; theta-ja 125C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AO3401A"; lcsc "C15127"
         cpl 180deg alike; basic

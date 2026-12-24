@@ -53,7 +53,8 @@ const PIN_WORDS: &[&str] = &["absolute", "over-supply", "operating", "max"];
 const PART_WORDS: &[&str] = &["amps", "peak-amps", "volts", "watts", "theta-ja", "junction", "ambient", "esd-hbm", "esd-contact"];
 
 fn same(a: f64, b: f64) -> bool {
-    a == b || (a - b).abs() <= 1e-9 * a.abs().max(b.abs())
+    // Without the first question every number would be as large as infinity.
+    a == b || (a.is_finite() && b.is_finite() && (a - b).abs() <= 1e-9 * a.abs().max(b.abs()))
 }
 
 fn end(v: f64, unit: Unit) -> String {
@@ -127,7 +128,7 @@ pub fn compare(info: &PackageInfo, table: &str) -> Vec<String> {
             continue;
         }
         let number = |text: &str, open: f64| match text {
-            "" => Ok((open, None)),
+            "" | "-" => Ok((open, None)),
             _ => Quantity::parse(text).map(|q| (q.value, Some(q.unit))),
         };
         let (min, max) = match (number(low, f64::NEG_INFINITY), number(high, f64::INFINITY)) {
@@ -161,7 +162,8 @@ pub fn compare(info: &PackageInfo, table: &str) -> Vec<String> {
                     Some(l) if [min.1, max.1].into_iter().flatten().any(|u| u != l.unit) => {
                         told.insert(format!("{whose} is measured in another unit, such as {}", end(l.range.max, l.unit)));
                     }
-                    Some(l) if !same(l.range.min, min.0) || !same(l.range.max, max.0) => {
+                    // An end with `-` is one that the document does not say.
+                    Some(l) if (low != "-" && !same(l.range.min, min.0)) || (high != "-" && !same(l.range.max, max.0)) => {
                         let show = |a: f64, b: f64| format!("{} to {}", end(a, l.unit), end(b, l.unit));
                         told.insert(format!("{whose} is {}, but the package says {}", show(min.0, max.0), show(l.range.min, l.range.max)));
                     }
@@ -237,6 +239,10 @@ fn what_the_two_readers_can_differ_in() {
         let found = compare(&info, &good.replace(from.as_str(), &to));
         assert!(found.iter().any(|f| f.contains(told)), "{to}: {found:?}");
     }
+    // One end is missing: that is no agreement, unless it says so.
+    let open = |end: &str| compare(&info, &good.replace(vin.as_str(), &vin.replace(high, end)));
+    assert!(open("").iter().any(|f| f.contains("but the package says")), "{:?}", open(""));
+    assert_eq!(open("-"), [""; 0]);
     // Not found in the document, but looked for.
     assert_eq!(compare(&info, &good.replace(amps.as_str(), "Ap2112k33,amps,,,,-")), [""; 0]);
 }

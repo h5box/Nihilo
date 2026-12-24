@@ -1,0 +1,17 @@
+# Alpha & Omega Semiconductor, AO3401A, rev 3.1, December 2023 (P-channel; the document writes VDS and ID negative)
+part,what,pin,low,high,page
+# -12 to 12 V at G and -30 V at D hold against the source, which is no ground here: the package has no word for it.
+# Printed -4 A, TA=25C; -3.2 A at 70C.
+Ao3401a,amps,,,4A,1
+# Printed -27 A; note C.
+Ao3401a,peak-amps,,,27A,1
+# Printed -30 V.
+Ao3401a,volts,,,30V,1
+# TA=25C, based on the t<=10s thermal resistance (note B p2); 0.9 W at 70C.
+Ao3401a,watts,,,1.4W,1
+# Steady state, max, 1 in2 of 2 oz copper; typ 100; t<=10s: 90 max, 70 typ.
+Ao3401a,theta-ja,,,125C/W,1
+Ao3401a,junction,,-55C,150C,1
+Ao3401a,ambient,,,,-
+Ao3401a,esd-hbm,,,,-
+Ao3401a,esd-contact,,,,-

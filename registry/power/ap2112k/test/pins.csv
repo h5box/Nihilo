@@ -1,0 +1,7 @@
+# AP2112K-3.3, Diodes Inc., case SOT25 (= SOT-23-5), top view: 1,2,3 down the left, 4 lower right, 5 upper right. The SOT25 column of the pin table omits pad 4 (dash in the row NC); the drawing p1 names it NC.
+pad,name,kind
+1,VIN,power-in
+2,GND,ground
+3,EN,input
+4,NC,no-connect
+5,VOUT,power-out

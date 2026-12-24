@@ -4,7 +4,7 @@
 //!
 //! `NIHILO_PACKAGES=sensor/,power/ap2112k` takes only packages whose path begins so.
 
-use nihilo_ir::{Diag, Fidelity, Footprint, PadKind, PartDef, PinKind, Severity, Sourcing};
+use nihilo_ir::{Diag, Fidelity, Footprint, Pad, PadKind, PartClass, PartDef, PinKind, Severity, Sourcing};
 use nihilo_lang::{PackageInfo, Project, Registry, TESTS, compile, describe};
 use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
 use std::collections::{BTreeMap, BTreeSet};
@@ -157,20 +157,7 @@ fn devices_do_what_their_datasheets_say() {
 // ------------------------------------------------------------------- what a package says
 
 /// Packages from the time before there were two readers. The list only gets shorter.
-const READ_ONCE: &[&str] = &[
-    "connector/header",
-    "connector/usb-c",
-    "display/oled-096",
-    "led/ws2812b",
-    "logic/level-shift",
-    "mcu/ch32v003",
-    "power/ap2112k",
-    "sensor/sht40",
-    "sounder/mlt8530",
-    "switch/ts1187a",
-    "transistor/ao3400a",
-    "transistor/ao3401a",
-];
+const READ_ONCE: &[&str] = &["switch/ts1187a"];
 
 const KINDS: &[(&str, PinKind)] = &[
     ("power-in", PinKind::PowerIn),
@@ -241,9 +228,10 @@ fn two_readers_agree_about_the_pins() {
         let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
         let found = match std::fs::read_to_string(root().join(&path).join(TESTS).join("pins.csv")) {
             Ok(table) => compare_pins(&info, &table),
-            // Of two alike there is nothing to mistake.
             Err(_) => {
-                let many = |d: &PartDef| !d.is_virtual() && d.pins.iter().flat_map(|p| &p.pads).count() > 2;
+                // The two ends of a resistor are alike, those of a diode are not.
+                let polar = |d: &PartDef| matches!(d.class, PartClass::Diode | PartClass::Led | PartClass::Battery);
+                let many = |d: &PartDef| !d.is_virtual() && (polar(d) || d.pins.iter().flat_map(|p| &p.pads).count() > 2);
                 let needed = info.parts.iter().any(|p| many(&p.def)) && !READ_ONCE.contains(&path.as_str());
                 needed.then(|| "it has no test/pins.csv".to_string()).into_iter().collect()
             }
@@ -275,6 +263,92 @@ fn turning(fp: &Footprint) -> Option<f64> {
     (at.len() > 2 && area.abs() > 0.1).then_some(area)
 }
 
+/// The dot that whoever solders goes by lies beside pad 1, or beside the cathode.
+fn marks(def: &PartDef) -> Vec<String> {
+    // Cases with more legs are marked at pad 1 whatever is inside.
+    let two = def.pins.iter().flat_map(|p| &p.pads).count() == 2;
+    let cathode = def.pins.iter().find(|p| two && p.name == "K").and_then(|p| p.pads.first());
+    let wanted = |num: &str| cathode.map_or(num == "1" || num == "A1", |k| k == num);
+    let mut out = Vec::new();
+    for fp in &def.footprints {
+        let Some((x, y)) = fp.pin1_mark else { continue };
+        // From the dot to the edge of the pad.
+        let far = |p: &Pad| f64::hypot(((p.x - x).abs() - p.w / 2.0).max(0.0), ((p.y - y).abs() - p.h / 2.0).max(0.0));
+        let pads = || fp.pads.iter().filter(|p| !matches!(p.kind, PadKind::Via | PadKind::Npth));
+        let Some(own) = pads().filter(|p| wanted(&p.num)).map(far).min_by(f64::total_cmp) else { continue };
+        if let Some(near) = pads().filter(|p| !wanted(&p.num)).find(|p| far(p) <= own) {
+            out.push(format!("the mark of {} lies beside pad {}", fp.name, near.num));
+        }
+    }
+    out
+}
+
+/// What limits cannot be, whatever the document says: found without a second reader, and the only
+/// guard of a number that the package has derived itself.
+fn impossible(d: &PartDef) -> Vec<String> {
+    let r = &d.ratings;
+    let mut out = Vec::new();
+    if let (Some(watts), Some(theta), Some(junction)) = (r.watts, r.theta_ja, r.junction_c) {
+        // The two may hold for different areas of copper, but not for a factor of ten.
+        let bears = (junction.max - 25.0) / theta;
+        if !(0.3 * bears..=3.0 * bears).contains(&watts) {
+            out.push(format!(
+                "{watts} W at {theta} C/W would heat it by {:.0} C, and its junction bears {} C",
+                watts * theta,
+                junction.max
+            ));
+        }
+    }
+    for (what, range) in [("ambient", r.ambient_c), ("junction", r.junction_c)] {
+        let Some(range) = range else { continue };
+        if (range.min.is_finite() && !(-70.0..=0.0).contains(&range.min)) || !(50.0..=200.0).contains(&range.max) {
+            out.push(format!("{what} from {} C to {} C", range.min, range.max));
+        }
+    }
+    if let (Some(ambient), Some(junction)) = (r.ambient_c, r.junction_c)
+        && ambient.max > junction.max
+    {
+        out.push(format!("air of {} C around a junction that bears {} C", ambient.max, junction.max));
+    }
+    if let (Some(amps), Some(peak)) = (r.amps, r.peak_amps)
+        && amps > peak
+    {
+        out.push(format!("{amps} A for long, but only {peak} A for a moment"));
+    }
+    for p in &d.pins {
+        if let (Some(operating), Some(absolute)) = (p.operating, p.absolute)
+            && (operating.max > absolute.max || operating.min < absolute.min)
+        {
+            out.push(format!("{} works at a voltage that destroys it", p.name));
+        }
+        // No maker leaves that much between the supply he recommends and the one that destroys.
+        if let (PinKind::PowerIn, Some(operating), Some(absolute)) = (p.kind, p.operating, p.absolute)
+            && absolute.max > 3.0 * operating.max
+        {
+            out.push(format!("{} works up to {} V and is said to survive {} V", p.name, operating.max, absolute.max));
+        }
+    }
+    out
+}
+
+#[test]
+fn limits_do_not_contradict_each_other() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    for path in chosen(&project.registry) {
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        for p in &info.parts {
+            // Each product of a family has limits of its own.
+            let all = if p.variants.is_empty() { std::slice::from_ref(&p.def) } else { &p.variants[..] };
+            for (i, def) in all.iter().enumerate() {
+                let name = p.rows.get(i).map_or(&def.name, |(_, s)| &s.mpn);
+                wrong.extend(impossible(def).into_iter().map(|w| format!("{path}: {name}: {w}")));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 /// A case is counted counter-clockwise when it is seen from above. A footprint that was drawn
 /// from the view below runs the other way, and every pad but two carries the wrong net.
 #[test]
@@ -285,12 +359,12 @@ fn pads_run_counter_clockwise() {
         let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
         for fp in info.parts.iter().flat_map(|p| &p.def.footprints) {
             let excused = NOT_AROUND.iter().any(|(name, _)| *name == path);
-            match turning(fp) {
-                Some(area) if area < 0.0 && !excused => {
-                    wrong.push(format!("{path}: the pads of {} run clockwise: seen from below?", fp.name))
-                }
-                _ => {}
+            if turning(fp).is_some_and(|area| area < 0.0) && !excused {
+                wrong.push(format!("{path}: the pads of {} run clockwise: seen from below?", fp.name));
             }
+        }
+        for def in info.parts.iter().map(|p| &p.def) {
+            wrong.extend(marks(def).into_iter().map(|w| format!("{path}: {w}")));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));

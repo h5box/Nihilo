@@ -1,0 +1,6 @@
+# AO3401A, AOS. No pad numbers, only letters: from above with the single lead D at the top, G lower left at the dot, S lower right.
+# That is 1, 2, 3 as SOT-23 is counted.
+pad,name,kind
+1,G,passive
+2,S,passive
+3,D,passive
