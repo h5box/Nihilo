@@ -258,7 +258,8 @@ to bodies, `Session::begin_moving` takes it. For runs without an end `Session::m
 `Stand::film(&played.motion)` is a `nihilo_motion::Film` of it, 100 pictures a second with the torque of every gear;
 `film.page(title)` makes one page of HTML that needs nothing else. A motor with brushes, a gear of 20:1 and an arm agree with
 their equations within 0.003 rad over 0.4 s, with 2 degrees of play and a soft spring in the gear within 0.004 rad
-(`tests/machine_drive.rs`).
+(`tests/machine_drive.rs`). The lever of the examples falls as in MuJoCo within 0.09 degrees, with the firmware and the circuits of its
+boards (`nihilo-motion`, `tests/machine.rs`).
 
 ### Bodies
 
