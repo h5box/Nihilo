@@ -1,0 +1,77 @@
+// JST GH at 1 A.
+use connector/jst-gh
+use world/bench-supply
+
+device Test {
+    net GND ground
+    net V1 12V
+    j1: Gh3
+    V1 -- j1.P1
+    j1.P2 -- GND
+    net V2 12V
+    j2: Gh4
+    V2 -- j2.P1
+    j2.P2 -- GND
+    net V3 12V
+    j3: Gh6
+    V3 -- j3.P1
+    j3.P2 -- GND
+    net V4 12V
+    j4: GhXunpu4
+    V4 -- j4.P1
+    j4.P2 -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        l1: Drain1
+        l1.P -- V1
+        l1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- GND
+        l2: Drain1
+        l2.P -- V2
+        l2.N -- GND
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+        l3: Drain1
+        l3.P -- V3
+        l3.N -- GND
+        s4: BenchSupply
+        s4.P -- V4
+        s4.N -- GND
+        l4: Drain1
+        l4.P -- V4
+        l4.N -- GND
+    }
+    board {
+        size 90mm x 70mm
+        screws "M2.5" inset 3.5mm
+        place j1 edge bottom
+        place j2 edge bottom
+        place j3 edge bottom
+        place j4 edge bottom
+    }
+    enclosure { above 2mm }
+}
+
+part Drain1 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 1 }
+}
+
+// The rated current on each pair of contacts; the supply has 0.05 ohm and may be 10 % off.
+scenario loaded for 50ms {
+    at 0s set s1.volts 12V
+    at 0s set s2.volts 12V
+    at 0s set s3.volts 12V
+    at 0s set s4.volts 12V
+    expect volts V1 10.7V..13.2V from 10ms
+    expect volts V2 10.7V..13.2V from 10ms
+    expect volts V3 10.7V..13.2V from 10ms
+    expect volts V4 10.7V..13.2V from 10ms
+}

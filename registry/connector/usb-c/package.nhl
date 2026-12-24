@@ -1,6 +1,6 @@
 package "1.0.0"
 // USB 2.0 allows a high level of 3.6 V at the most.
-brief "USB-C socket; its contacts bear 20 V, the data lines of a USB host 3.6 V"
+brief "USB-C sockets; UsbC bears 20 V, UsbC5V 5 V, the data lines of a USB host 3.6 V"
 
 part UsbC {
     class connector
@@ -54,4 +54,59 @@ part UsbC {
     body 8.94mm x 7.35mm x 3.26mm leads 1.01mm color "#c8ccd0"
     // Room for the thickest plug the standard allows.
     opening plug 13mm x 7.2mm at 0mm -3.675mm 1.67mm
+}
+
+part UsbC5V {
+    class connector
+    brief "The same socket of another maker, for 5 V only, at half the price"
+    pin A4B9 B4A9 VBUS passive max 3A
+    pin A1B12 B1A12 GND ground
+    pin A5 CC1 passive
+    pin B5 CC2 passive
+    pin A6 DP1 passive
+    pin A7 DN1 passive
+    pin B6 DP2 passive
+    pin B7 DN2 passive
+    pin A8 SBU1 passive
+    pin B8 SBU2 passive
+    pin SH SHELL passive
+    port usb USB { vbus VBUS; gnd GND; cc1 CC1; cc2 CC2 }
+    rating { amps 3A; volts 5V; ambient -25C..85C }
+    source {
+        maker "SHOU HAN"; mpn "TYPE-C 16PIN 2MD(073)"; lcsc "C2765186"
+        cpl 0deg at 0mm 1.4mm
+        price 0.0739USD from 20; price 0.0592USD from 200; price 0.0499USD from 1000
+        price 0.0436USD from 2000; price 0.0414USD from 10000; price 0.04USD from 20000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/2d53d8d8199c9dd6666d9bc9ac7c3a1e.pdf"
+    }
+    // Drawing TYPE-C 16PIN 2MD(073), rev. A: contacts, holes and shell lie as in the socket above.
+    // Shell pads are wider than the maker's so that a two-layer board keeps a
+    // 0.25 mm copper ring around the slots.
+    footprint "TYPE-C-16PIN-2MD" {
+        pad A1B12 rect 0.6mm x 1.14mm at -3.2mm 3.675mm
+        pad A4B9 rect 0.6mm x 1.14mm at -2.4mm 3.675mm
+        pad B8 rect 0.3mm x 1.14mm at -1.75mm 3.675mm
+        pad A5 rect 0.3mm x 1.14mm at -1.25mm 3.675mm
+        pad B7 rect 0.3mm x 1.14mm at -0.75mm 3.675mm
+        pad A6 rect 0.3mm x 1.14mm at -0.25mm 3.675mm
+        pad A7 rect 0.3mm x 1.14mm at 0.25mm 3.675mm
+        pad B6 rect 0.3mm x 1.14mm at 0.75mm 3.675mm
+        pad A8 rect 0.3mm x 1.14mm at 1.25mm 3.675mm
+        pad B5 rect 0.3mm x 1.14mm at 1.75mm 3.675mm
+        pad B4A9 rect 0.6mm x 1.14mm at 2.4mm 3.675mm
+        pad B1A12 rect 0.6mm x 1.14mm at 3.2mm 3.675mm
+        hole 0.65mm at -2.89mm 2.605mm
+        hole 0.65mm at 2.89mm 2.605mm
+        pad SH tht oval 1.1mm x 2.2mm at -4.325mm 3.105mm drill 0.6mm x 1.7mm
+        pad SH tht oval 1.1mm x 2.2mm at 4.325mm 3.105mm drill 0.6mm x 1.7mm
+        pad SH tht oval 1.1mm x 1.9mm at -4.325mm -1.075mm drill 0.6mm x 1.4mm
+        pad SH tht oval 1.1mm x 1.9mm at 4.325mm -1.075mm drill 0.6mm x 1.4mm
+        edge bottom 3.185mm
+        courtyard 10.6mm x 8.3mm at 0mm 0.4mm
+        pin1 -3.9mm 4.6mm
+    }
+    // The legs of the shell end inside the board.
+    body 8.94mm x 7.35mm x 3.16mm leads 1mm color "#c8ccd0"
+    // Room for the thickest plug the standard allows.
+    opening plug 13mm x 7.2mm at 0mm -3.675mm 1.6mm
 }
