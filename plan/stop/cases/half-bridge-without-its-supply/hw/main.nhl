@@ -1,0 +1,6 @@
+use board
+
+machine M {
+    b: Board
+    stop halt { press b/stop; cuts b/PH ..1V; within 50ms }
+}
