@@ -954,7 +954,8 @@ inverted output of a timer.
 
 **`need`** states what the datasheet demands around the part: `decoupling PIN 100nF
 within 3mm`, `pull-up PIN 10k`, `pull-down PIN 10k`, `access PIN`,
-`polarity PLUS MINUS 1V` (the first never more than 1 V below the second; without a number never below),
+`idle A B 200mV` (while nobody sends on the bus, resistors hold the first so far above the second; judged
+in a machine), `polarity PLUS MINUS 1V` (the first never more than 1 V below the second; without a number never below),
 `tie TEST GND` (on the net of the other pin, straight or through a resistor). A capacitor between two pins, for a
 charge pump or a driver of the upper transistor, is `decoupling CP to CN 100nF`. Behind the value stand
 `at-most 10uF`, for all capacitors between the two ends together, and `esr 5mohm..200mohm`,

@@ -23,6 +23,10 @@ impl Drop for Dir {
 
 /// Every device has a transceiver and three connectors on one bus. `End` terminates it.
 fn told(name: &str, units: &str, cables: &[&str]) -> Vec<String> {
+    told_with(name, PARTS, units, cables)
+}
+
+fn told_with(name: &str, parts: &str, units: &str, cables: &[&str]) -> Vec<String> {
     let dir = Dir(std::env::temp_dir().join(format!("nihilo-check-bus-{name}-{}", std::process::id())));
     let write = |path: &str, text: &str| {
         let path = dir.0.join(path);
@@ -37,6 +41,8 @@ fn told(name: &str, units: &str, cables: &[&str]) -> Vec<String> {
         ("split", "Split", "r: Term(60.4)\ns: Term(60.4)\nk: Cap(100nF)\nr.A -- H\nr.B -- s.A\ns.B -- L\nr.B -- k -- GND\n"),
         ("weak", "Weak", "r: Term(1k)\ns: Term(330)\nH -- r -- L\nH -- s -- L\n"),
         ("node", "Node", ""),
+        ("biased", "Biased", "r: Term(120)\nH -- r -- L\nV3 -- up: Term(390) -- H\nL -- down: Term(390) -- GND\n"),
+        ("faint", "Faint", "r: Term(120)\nH -- r -- L\nV3 -- up: Term(1k) -- H\nL -- down: Term(1k) -- GND\n"),
     ];
     for (place, device, more) in ends {
         let chip = "use mcu/ch32v003\n";
@@ -44,7 +50,7 @@ fn told(name: &str, units: &str, cables: &[&str]) -> Vec<String> {
         write(&format!("{place}/nihilo.toml"), &format!("[device]\nname = \"{place}\"\nfirmware = [\"fw/main.c\"]\n"));
         write(&format!("{place}/fw/main.c"), "int main(void) { return 0; }\n");
         write(&format!("{place}/hw/main.nhl"), &format!("use a/parts\nuse passive\n{chip}device {device} {{\n{body}{supply}{more}}}\n"));
-        write(&format!("{place}/packages/a/parts/package.nhl"), PARTS);
+        write(&format!("{place}/packages/a/parts/package.nhl"), parts);
     }
     write("nihilo.toml", "[machine]\nname = \"m\"\n");
     let cables: String = (cables.iter().enumerate())
@@ -54,7 +60,7 @@ fn told(name: &str, units: &str, cables: &[&str]) -> Vec<String> {
             format!("cable c{i} from {from} to {to} {{ length 300mm; section 0.25mm2; {wires} }}\n")
         })
         .collect();
-    write("hw/main.nhl", &format!("use end split weak node\nmachine M {{\n{units}\n{cables}}}\n"));
+    write("hw/main.nhl", &format!("use end split weak node biased faint\nmachine M {{\n{units}\n{cables}}}\n"));
     let Ok(Found::Machine(p)) = Found::load(&dir.0) else { panic!("this is a machine") };
     let c = compile_machine(&p);
     let of_devices: Vec<_> = c.devices.iter().flat_map(|u| u.compiled.diags.0.iter().filter(|d| d.is_error())).collect();
@@ -90,4 +96,20 @@ fn two_of_the_same_name() {
     let same = told("same", "x: End\ny: End", &["x/a y/a"]);
     assert_eq!(same, ["J032 x and y are on one bus with the very same firmware"]);
     assert_eq!(told("told-apart", "x: End(NODE: 1)\ny: End(NODE: 2)", &["x/a y/a"]), [""; 0]);
+}
+
+/// 3.3 V over 780 ohm and the 60 ohm of both terminations: 236 mV. Over 2060 ohm: 96 mV.
+#[test]
+fn a_bus_on_which_nobody_sends() {
+    let port = PARTS.replace("canbus { h H; l L }", "rs485 { a H; b L }");
+    let parts = port.replace("port bus rs485", "need idle H L 200mV; port bus rs485");
+    assert_ne!(parts, PARTS);
+    let rest = |name: &str, parts: &str, units: &str| told_with(name, parts, units, &["x/a y/a"]);
+    assert_eq!(rest("rest-held", &parts, "x: Biased\ny: End"), [""; 0]);
+    let none = rest("rest-none", &parts, "x: End(NODE: 1)\ny: End(NODE: 2)");
+    assert_eq!(none, ["J034 while nobody sends the rs485 rests at 0V, and x/t needs 200mV to be sure of it"]);
+    let faint = rest("rest-faint", &parts, "x: Faint\ny: End");
+    assert!(faint.len() == 1 && faint[0].starts_with("J034 while nobody sends the rs485 rests at 96.12mV"), "{faint:?}");
+    // One that is sure of an idle bus asks for nothing.
+    assert_eq!(rest("rest-sure", &port, "x: End(NODE: 1)\ny: End(NODE: 2)"), [""; 0]);
 }

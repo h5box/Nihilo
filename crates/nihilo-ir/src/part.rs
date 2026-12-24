@@ -491,6 +491,12 @@ pub enum Need {
         pin: usize,
         to: usize,
     },
+    /// While nobody sends, the first pin has to lie so many volts above the second: a receiver that
+    /// knows no rest between its thresholds.
+    Idle {
+        pins: (usize, usize),
+        volts: f64,
+    },
     /// The factory must be able to touch this pin: programming, test.
     Access {
         pin: usize,

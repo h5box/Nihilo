@@ -761,6 +761,14 @@ apart: give each its number, `drive1: Joint24(NODE: 1)`, and take it as the addr
 Outputs on different boards push against each other, most often because `tx` leads to `tx`. One of the
 two boards has to swap them, or the cable.
 
+### J034 - A bus that knows no rest
+
+A terminated pair on which nobody sends falls together, and a receiver between its thresholds reads
+noise as bytes. Either resistors hold the wires apart, in one unit only: with 120 ohms at both ends and
+3.3 V, 390 ohms from the first wire to the supply and from the second to ground make 0.24 V. Or every
+receiver is of the kind whose datasheet promises a high output at 0 V. The voltage is computed from the
+resistors on all boards, without what the receivers take.
+
 ## Firmware and simulation
 
 ### S001 - An expectation did not come true

@@ -1214,8 +1214,10 @@ fn need(a: &mut Args, def: &PartDef) -> Result<Need, Diag> {
             let (pin, to) = two_pins(a, def)?;
             Need::Tie { pin, to }
         }
+        // need idle A B 200mV
+        "idle" => Need::Idle { pins: two_pins(a, def)?, volts: a.positive(Unit::Volt)? },
         "access" => Need::Access { pin: pin_arg(a.next("a pin")?, &def.pins)? },
-        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, polarity, tie or access")),
+        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, polarity, tie, idle or access")),
     })
 }
 
