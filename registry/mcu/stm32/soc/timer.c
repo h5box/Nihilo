@@ -526,6 +526,9 @@ static void timer_trigger(nh_part *p, chip *c, int n, bool high);
 
 static void tell(nh_part *p, chip *c, int n, int which, uint32_t edges) {
     adc_hears(p, c, n, which, edges);
+#ifndef CHIP_IS_G0
+    dac_hears(p, c, n, which, edges);
+#endif
     if (which != told_to_others(n))
         return;
     for (int s = 0; s < TIMERS; s++) {
@@ -541,6 +544,9 @@ static void tell(nh_part *p, chip *c, int n, int which, uint32_t edges) {
 /* Which things that a timer tells somebody listens to, as bits */
 static uint32_t listeners(const chip *c, int n) {
     uint32_t to = adc_listens(c, n);
+#ifndef CHIP_IS_G0
+    to |= dac_listens(c, n);
+#endif
     for (int s = 0; s < TIMERS; s++)
         if (follows(c, s, n))
             to |= BIT(told_to_others(n));
@@ -556,6 +562,165 @@ static int timer_request(const timer_traits *has, int bit) {
     return bit == 5 ? has->dma_commutation : has->dma_trigger;
 }
 
+/* ------------------------------------------------------------ pulse trains */
+
+/* A bridge of three phases has twelve edges in each period. Where everybody at a pin can hear of its
+ * pulses as a whole (nh_pulses_heard(), never in `exact`), a timer that counts up and down on its own says
+ * once how wide they are, at the turn from which on it is so, and says no more until that changes.
+ * The dead time only delays the edges that switch on, so a pulse is half of it later than a train
+ * can say. */
+
+static bool timer_pulses(const chip *c, int n, int signal) {
+    int line = signal <= SIG_CH4 ? signal - SIG_CH1 : signal <= SIG_CH4N ? 4 + signal - SIG_CH1N : 8;
+    return c->tim[n].trains >> line & 1;
+}
+
+static int line_signal(int line) {
+    return line < 4 ? SIG_CH1 + line : SIG_CH1N + line - 4;
+}
+
+/* Whether everybody at the pads of a line can hear of pulses. */
+static bool line_heard(nh_part *p, chip *c, int n, int line) {
+    const uint8_t *pads = c->pads_of[traits[n].block][line_signal(line)];
+    for (int i = 0; i < 2; i++) {
+        int pad = pads[i] - 1;
+        if (pad < 0)
+            continue;
+        if (c->port[pad >> 4].otyper >> (pad & 15) & 1)
+            return false;
+        if (!c->heard[pad])
+            c->heard[pad] = nh_pulses_heard(p, c->pin_of[pad]) ? 2 : 1;
+        if (c->heard[pad] == 1)
+            return false;
+    }
+    return pads[0];
+}
+
+/* The trains that the registers in use make, in a copy: which lines, and what they are like. */
+static void trains_of(nh_part *p, chip *c, int n, timer *to) {
+    const timer *t = &c->tim[n];
+    const timer_traits *has = &traits[n];
+    to->trains = to->middles = 0;
+    to->period = to->cycle_fs = 0;
+    if (!has->centred || !centred(t) || !runs(t) || slave_mode(t) != INTERNAL || t->cr1 & OPM ||
+        (has->breaks && !(t->bdtr & MOE)))
+        return;
+    uint64_t pace = (uint64_t)(t->psc_now + 1) * t->divider;
+    to->period = 2 * pace * t->arr_now;
+    to->cycle_fs = c->rcc.hclk;
+    for (int line = 0; line < 8; line++) {
+        int i = line & 3;
+        bool second = line > 3;
+        if (i >= (second ? has->complementary : has->channels) || is_input(t, i))
+            continue;
+        uint32_t mode = compare_mode(t, i), enable = channel_enable(t, i);
+        if ((mode != 6 && mode != 7) || !(enable & (second ? CCNE : CCE)) || (i < 3 && t->ccr[4] & GC5C(i)) ||
+            !line_heard(p, c, n, line))
+            continue;
+        uint64_t on = 2 * pace * (t->ccr_now[i] < t->arr_now ? t->ccr_now[i] : t->arr_now);
+        bool at_bottom = mode == 6; /* the pulse is around the count 0 */
+        if (mode == 7)
+            on = to->period - on;
+        if (i < has->complementary && (enable & (CCE | CCNE)) == (CCE | CCNE)) {
+            if (second) {
+                on = to->period - on;
+                at_bottom = !at_bottom;
+            }
+            uint64_t dead = dead_time(t, second);
+            if (on < to->period)
+                on = on > dead ? on - dead : 0;
+        }
+        if (enable & (second ? CCNP : CCP)) {
+            on = to->period - on;
+            at_bottom = !at_bottom;
+        }
+        to->trains |= (uint8_t)BIT(line);
+        to->high[line] = on;
+        to->middles |= (uint8_t)(at_bottom << line);
+    }
+}
+
+/* How far the runtime's periods of whole picoseconds have run away from those of the chip */
+static bool drifted(const timer *t, uint64_t cycle) {
+    uint64_t period = (uint64_t)((double)t->period * (double)t->cycle_fs / 1000 + 0.5);
+    double off = fabs((double)t->period * (double)t->cycle_fs - (double)period * 1000);
+    return off * (double)((cycle - t->since) / t->period) > (double)t->cycle_fs;
+}
+
+/* The state of the timer is that of now. Ends the trains that are not right any more, and begins new ones
+ * if the counter has just `turned`. */
+static void trains_follow(nh_part *p, chip *c, int n, bool turned) {
+    timer *t = &c->tim[n], is;
+    if (!t->trains && !turned)
+        return;
+    trains_of(p, c, n, &is);
+    bool same = is.trains == t->trains && is.middles == t->middles &&
+                (!is.trains || (is.period == t->period && is.cycle_fs == t->cycle_fs));
+    for (int line = 0; same && line < 8; line++)
+        same = !(is.trains >> line & 1) || is.high[line] == t->high[line];
+    if (same && !(turned && t->trains && drifted(t, c->cycle)))
+        return;
+    uint8_t was = t->trains;
+    t->trains = turned ? is.trains : 0;
+    t->middles = is.middles;
+    t->period = is.period;
+    t->cycle_fs = is.cycle_fs;
+    t->since = c->cycle;
+    for (int line = 0; line < 8; line++) {
+        uint32_t bit = BIT(line);
+        if (!((was | t->trains) & bit))
+            continue;
+        t->high[line] = is.trains & bit ? is.high[line] : 0;
+        for (int i = 0; i < 2; i++) {
+            int pad = c->pads_of[traits[n].block][line_signal(line)][i] - 1;
+            if (pad < 0)
+                continue;
+            int pin = c->pin_of[pad];
+            pad_drives(p, c, pad, pad_wants(p, c, pad));
+            if (c->drive[pad] != PULSES)
+                continue;
+            if (was & bit) /* or the new one would wait for the end of a period of the old one */
+                nh_drive(p, pin, nh_level(p, pin) ? NH_HIGH : NH_LOW);
+            double hertz = 1e15 / ((double)t->period * (double)t->cycle_fs);
+            double duty = (double)t->high[line] / (double)t->period;
+            /* It begins at the bottom or at the top: `down` tells which way the counter goes from here. */
+            if (((t->middles & bit) != 0) == !t->down)
+                nh_pwm_around(p, pin, hertz, duty);
+            else
+                nh_pwm(p, pin, hertz, duty);
+        }
+    }
+}
+
+/* The pads, or where the counter stands, are not what they were when the trains began. */
+static void trains_end(nh_part *p, chip *c, int n) {
+    c->tim[n].period = 0;
+    trains_follow(p, c, n, false);
+}
+
+static void timers_rewired(nh_part *p, chip *c) {
+    for (int n = 0; n < TIMERS; n++) {
+        if (!c->tim[n].trains)
+            continue;
+        timer_sync(p, c, n);
+        trains_end(p, c, n);
+        timer_plan(p, c, n);
+    }
+}
+
+/* Whether trains have to be said anew at the next turn, or could begin there */
+static bool trains_wait(nh_part *p, chip *c, int n) {
+    const timer *t = &c->tim[n];
+    timer is;
+    trains_of(p, c, n, &is);
+    if (is.trains & ~t->trains)
+        return true;
+    bool waits = t->arr != t->arr_now || t->psc != t->psc_now;
+    for (int i = 0; i < traits[n].channels; i++)
+        waits |= !is_input(t, i) && (t->ccr[i] & t->top) != t->ccr_now[i];
+    return is.trains && waits;
+}
+
 /* Something has happened to timer n: flags, requests, pads, and whoever listens. */
 static void timer_note(nh_part *p, chip *c, int n, uint32_t what) {
     timer *t = &c->tim[n];
@@ -569,12 +734,17 @@ static void timer_note(nh_part *p, chip *c, int n, uint32_t what) {
         if (requests & BIT(i))
             dma_pulse(p, c, timer_request(has, i));
 
+    trains_follow(p, c, n, what & TURNED && t->base == c->cycle);
     for (uint32_t refs = what >> 25 & 15; refs; refs &= refs - 1) {
         int i = __builtin_ctz(refs);
         pad_out(p, c, has->block, SIG_CH1 + i);
         if (i < has->complementary)
             pad_out(p, c, has->block, SIG_CH1N + i);
     }
+#ifndef CHIP_IS_G0
+    if ((what >> 25 & 63) & comp_blanks(c, n))
+        comp_tells(p, c);
+#endif
     bool was_on = t->told_cen;
     t->told_cen = t->cr1 & CEN;
     uint8_t was = t->oc;
@@ -598,6 +768,7 @@ static void timer_note(nh_part *p, chip *c, int n, uint32_t what) {
 /* Both lines of a timer that a pad may bring out, as they are now */
 static void timer_pads(nh_part *p, chip *c, int n) {
     const timer_traits *has = &traits[n];
+    trains_follow(p, c, n, false);
     for (int i = 0; i < has->channels; i++) {
         pad_out(p, c, has->block, SIG_CH1 + i);
         if (i < has->complementary)
@@ -620,6 +791,15 @@ static void timer_irqs(nh_part *p, chip *c, int n) {
     }
 }
 
+/* Whether the edges of a line have to come to a pad */
+static bool line_shows(const chip *c, int n, int line) {
+    const timer *t = &c->tim[n];
+    if ((line & 3) >= (line < 4 ? traits[n].channels : traits[n].complementary) || (t->trains >> line & 1))
+        return false;
+    return pad_connected(c, traits[n].block, line_signal(line)) &&
+           (!t->trains || (channel_enable(t, line & 3) & (line < 4 ? CCE : CCNE)));
+}
+
 /* The happenings somebody waits for */
 static uint32_t watched(const chip *c, int n) {
     const timer *t = &c->tim[n];
@@ -634,8 +814,7 @@ static uint32_t watched(const chip *c, int n) {
         watch |= trigger_events(master_mode(t, true), true);
     bool off = has->breaks && !(t->bdtr & MOE), comes_back = (t->bdtr & AOE) && !t->breaking;
     for (int i = 0; i < has->channels; i++) {
-        bool seen = (to >> i & 1) || pad_connected(c, has->block, SIG_CH1 + i) ||
-                    (i < has->complementary && pad_connected(c, has->block, SIG_CH1N + i));
+        bool seen = (to >> i & 1) || line_shows(c, n, i) || line_shows(c, n, 4 + i);
         if (!seen || !(channel_enable(t, i) & (CCE | CCNE)) || is_input(t, i))
             continue;
         if (!off)
@@ -643,13 +822,16 @@ static uint32_t watched(const chip *c, int n) {
         else if (comes_back)
             watch |= UIF;
     }
+#ifndef CHIP_IS_G0
+    watch |= REFS(comp_blanks(c, n));
+#endif
     return watch & ~ANEW;
 }
 
 /* When the next event that is watched takes place. It tries on a copy, for as long as it takes until
  * everything repeats. */
-static uint64_t next_watched(const chip *c, int n) {
-    uint32_t watch = watched(c, n);
+static uint64_t next_watched(nh_part *p, chip *c, int n) {
+    uint32_t watch = watched(c, n) | (trains_wait(p, c, n) ? TURNED : 0);
     if (!watch || !runs(&c->tim[n]))
         return NEVER;
     timer t = c->tim[n];
@@ -670,9 +852,9 @@ static uint64_t later_than(uint64_t now, uint64_t when, uint64_t best) {
 static void timer_plan(nh_part *p, chip *c, int n) {
     const timer *t = &c->tim[n];
     const timer_traits *has = &traits[n];
-    uint64_t when = next_watched(c, n);
+    uint64_t when = next_watched(p, c, n);
     for (int i = 0; i < has->complementary; i++)
-        if ((channel_enable(t, i) & (CCE | CCNE)) == (CCE | CCNE) && (t->bdtr & MOE))
+        if ((channel_enable(t, i) & (CCE | CCNE)) == (CCE | CCNE) && (t->bdtr & MOE) && (~t->trains >> i & 0x11))
             when = later_than(c->cycle, t->turned[i] + dead_time(t, !(t->refc & BIT(i))), when);
     if (has->breaks && !(t->bdtr & MOE) && (t->bdtr & OSSI))
         when = later_than(c->cycle, t->broke + dead_time(t, false), when);
@@ -787,6 +969,7 @@ static void restart(nh_part *p, chip *c, int n, bool by_software) {
         t->down = false;
     t->cnt = t->down ? t->arr_now : 0;
     t->tick = 0;
+    trains_end(p, c, n);
     if (t->cr1 & URS)
         what &= ~UIF;
     timer_note(p, c, n, what | ANEW | refer(t, 0));
@@ -886,6 +1069,10 @@ static void external_edge(nh_part *p, chip *c, int n, bool high) {
         timer_trigger(p, c, n, active);
 }
 
+/* In TIMx_AF1 and TIMx_AF2: the comparators as sources of a break, and all of them with their polarities */
+#define COMP_BREAKS ((BIT(COMPARATORS) - 1) << 1)
+#define BREAK_SOURCES (BIT(0) | COMP_BREAKS | BIT(9) | (COMPARATORS ? 15u << 10 : 0))
+
 /* 29.3.18: the outputs go off at once, whatever the core does. */
 static void stop_outputs(nh_part *p, chip *c, int n, uint32_t flag) {
     timer *t = &c->tim[n];
@@ -896,14 +1083,30 @@ static void stop_outputs(nh_part *p, chip *c, int n, uint32_t flag) {
     timer_note(p, c, n, flag);
 }
 
-/* Whether a break input is active: figure 343. The pin counts if BKINE says so, and BKINP turns it
- * round before BKP. A pin that no pad brings reads low; the manual does not say. */
+/* What stands before the filter of a break input: figure 343. BKINE and BKCMPxE say which sources count, BKINP and
+ * BKCMPxP turn the pin and the first four comparators round before BKP. One active source is enough. A pin
+ * that no pad brings reads low; the manual does not say. */
+static bool break_line(const chip *c, int n, bool second) {
+    const timer *t = &c->tim[n];
+    uint32_t af = second ? t->af2 : t->af1;
+    bool high = t->bdtr & (second ? BK2P : BKP), active = false;
+    if (af & BIT(0)) {
+        bool pin = pad_seen(c, traits[n].block, second ? SIG_BKIN2 : SIG_BKIN);
+        active = (pin != ((af & BIT(9)) != 0)) == high;
+    }
+#ifndef CHIP_IS_G0
+    for (int i = 0; i < COMPARATORS; i++)
+        if (af & BIT(1 + i))
+            active |= (c->comp[i].told != (i < 4 && (af & BIT(10 + i)))) == high;
+#endif
+    return active == high;
+}
+
+/* Whether a break input is active, behind the filter. */
 static bool break_input(const timer *t, bool second) {
     uint32_t af = second ? t->af2 : t->af1, on = second ? BK2E : BKE, high = second ? BK2P : BKP;
-    bool pin = t->input & BIT(second ? INPUT_BREAK2 : INPUT_BREAK);
-    if (!(t->bdtr & on) || !(af & BIT(0)))
-        return false;
-    return (pin != ((af & BIT(9)) != 0)) == ((t->bdtr & high) != 0);
+    bool line = t->input & BIT(second ? INPUT_BREAK2 : INPUT_BREAK);
+    return (t->bdtr & on) && (af & (BIT(0) | COMP_BREAKS)) && line == ((t->bdtr & high) != 0);
 }
 
 /* The break inputs act by their level. The first has priority over the second (29.3.18). */
@@ -965,6 +1168,20 @@ static void timer_input(nh_part *p, chip *c, int n, int input, bool high) {
     timer_plan(p, c, n);
 }
 
+/* A break has another source, polarity or level. */
+static void breaks_change(nh_part *p, chip *c, int n) {
+    for (int k = 0; k < traits[n].breaks; k++)
+        timer_input(p, c, n, INPUT_BREAK + k, break_line(c, n, k));
+}
+
+#ifndef CHIP_IS_G0
+static void timers_hear_comp(nh_part *p, chip *c, int comp) {
+    for (int n = 0; n < TIMERS; n++)
+        if ((c->tim[n].af1 | c->tim[n].af2) & BIT(1 + comp))
+            breaks_change(p, c, n);
+}
+#endif
+
 /* A pad has another level, or brings a signal to the timer or away from it. */
 static void timer_in(nh_part *p, chip *c, int n, int signal, bool high) {
     int input = signal <= SIG_CH4     ? signal
@@ -972,7 +1189,9 @@ static void timer_in(nh_part *p, chip *c, int n, int signal, bool high) {
                 : signal == SIG_BKIN  ? INPUT_BREAK
                 : signal == SIG_BKIN2 ? INPUT_BREAK2
                                       : -1;
-    if (input >= 0 && (input >= traits[n].channels ? input >= INPUT_ETR : true))
+    if (input >= INPUT_BREAK)
+        breaks_change(p, c, n);
+    else if (input >= 0 && (input >= traits[n].channels ? input >= INPUT_ETR : true))
         timer_input(p, c, n, input, high);
     if (signal <= SIG_CH4N && c->tim[n].clocked) {
         timer_sync(p, c, n);
@@ -983,22 +1202,23 @@ static void timer_in(nh_part *p, chip *c, int n, int signal, bool high) {
 /* -------------------------------------------------------------- registers */
 
 static uint32_t input_levels(const chip *c, int n) {
-    static const uint8_t signals[INPUTS] = {SIG_CH1, SIG_CH2, SIG_CH3, SIG_CH4, SIG_ETR, SIG_BKIN, SIG_BKIN2};
+    static const uint8_t signals[INPUT_BREAK] = {SIG_CH1, SIG_CH2, SIG_CH3, SIG_CH4, SIG_ETR};
     uint32_t levels = 0;
-    for (int i = 0; i < INPUTS; i++)
+    for (int k = 0; k < traits[n].breaks; k++)
+        levels |= (uint32_t)break_line(c, n, k) << (INPUT_BREAK + k);
+    for (int i = 0; i < INPUT_BREAK; i++)
         levels |= (uint32_t)pad_seen(c, traits[n].block, signals[i]) << i;
     return levels;
 }
 
 static void timer_reset(nh_part *p, chip *c, int n) {
     timer *t = &c->tim[n];
-    uint8_t levels = (uint8_t)input_levels(c, n);
-    *t = (timer){.base = c->cycle, .raw = levels, .input = levels};
+    *t = (timer){.base = c->cycle, .af1 = 1, .af2 = 1};
+    t->raw = t->input = (uint8_t)input_levels(c, n);
     t->clocked = block_on(c, traits[n].block);
     t->divider = timer_cycles(c, traits[n].block);
     t->top = traits[n].wide ? 0xffffffff : 0xffff;
     t->arr = t->arr_now = t->top;
-    t->af1 = t->af2 = 1;
     for (int i = 0; i < INPUTS; i++)
         t->settles[i] = NEVER;
     timer_pads(p, c, n);
@@ -1260,6 +1480,7 @@ static void write_bdtr(nh_part *p, chip *c, int n, uint32_t value) {
     t->bdtr = (value & ~fixed) | (t->bdtr & fixed);
     if (was_on && !(t->bdtr & MOE))
         t->broke = c->cycle;
+    breaks_change(p, c, n);
     timer_breaks(p, c, n);
     if (t->breaking)
         t->bdtr &= ~MOE;
@@ -1352,6 +1573,7 @@ static void timer_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         break;
     case TIM_CNT:
         t->cnt = value & t->top;
+        trains_end(p, c, n);
         break;
     case TIM_PSC:
         t->psc = value & 0xffff;
@@ -1386,9 +1608,16 @@ static void timer_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         break;
     case TIM_AF1:
     case TIM_AF2:
-        if (value & ~(BIT(0) | BIT(9)))
-            refuse(p, "comparators and other timers as inputs of a timer (TIMx_AF1 and TIMx_AF2)");
-        *(word == TIM_AF1 ? &t->af1 : &t->af2) = value & (BIT(0) | BIT(9));
+        if (value & ~BREAK_SOURCES)
+            refuse(p, word == TIM_AF1 ? "another source of a timer's break or ETR than these (TIMx_AF1)"
+                                      : "a comparator that clears OCxREF (OCRSEL in TIMx_AF2)");
+        if (((value ^ (word == TIM_AF1 ? t->af1 : t->af2)) & BREAK_SOURCES) && (t->bdtr >> 8 & 3)) {
+            nh_fault(p, "%s_AF1 and AF2 are locked by LOCK in TIMx_BDTR (" CITE("29.6.27", "21.4.27") ")",
+                     traits[n].name);
+            break;
+        }
+        *(word == TIM_AF1 ? &t->af1 : &t->af2) = value & BREAK_SOURCES;
+        breaks_change(p, c, n);
         timer_breaks(p, c, n);
         break;
     case TIM_OR1:

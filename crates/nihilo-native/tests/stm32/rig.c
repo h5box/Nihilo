@@ -32,6 +32,8 @@ static struct {
     const char *test;
     uint8_t flash[FLASH_BYTES];
     nh_firmware image;
+    size_t cache, cache_bytes; /* where in the state */
+    uint32_t fill;
     uint64_t period_fs;
     uint32_t wait;
     bool stands; /* since power-up, until the first nh_core_resume() */
@@ -62,10 +64,6 @@ nh_cortex *core(void) {
 const nh_firmware *nh_firmware_of(const nh_part *p) {
     (void)p;
     return &r.image;
-}
-void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes) {
-    (void)p;
-    memcpy(to, r.image.flash + (address - 0x08000000), bytes);
 }
 void nh_core_lags(nh_part *p) {
     (void)p;
@@ -110,6 +108,33 @@ void nh_core_hides(nh_part *p) {
     CHECK(!r.behind);
 }
 
+void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill) {
+    (void)p;
+    CHECK(!r.behind && fill <= NH_FILL_MAX);
+    r.cache = (size_t)((const uint8_t *)cache - (const uint8_t *)b->state);
+    r.cache_bytes = size;
+    r.fill = fill;
+}
+int rig_fill(void) {
+    return (int)r.fill;
+}
+/* As if the core had fetched something */
+void rig_fetches(void) {
+    memset((uint8_t *)b->state + r.cache, 1, r.cache_bytes);
+}
+bool rig_cached(void) {
+    for (size_t i = 0; i < r.cache_bytes; i++)
+        if (((const uint8_t *)b->state)[r.cache + i])
+            return true;
+    return false;
+}
+
+void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes) {
+    (void)p;
+    uint32_t at = address - r.image.flash_base;
+    CHECK(at < FLASH_BYTES && bytes <= FLASH_BYTES - at);
+    memcpy(to, r.flash + at, bytes);
+}
 void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes) {
     (void)p;
     uint32_t at = address - r.image.flash_base;
@@ -386,6 +411,10 @@ void rig_new(void) {
     bench_stimulus(b, STIM_CLOCK_ERROR, 0);
     bench_stimulus(b, STIM_SLOW_CLOCK, 32e3);
     bench_stimulus(b, STIM_REFERENCE, 1.212);
+#ifndef STM32G031
+    for (int i = STIM_ADC_OFFSET; i <= STIM_ADC_NOISE; i++) /* codes can be foretold; adc.c tries the errors */
+        bench_stimulus(b, i, 0);
+#endif
     memset(r.flash, 0xff, sizeof r.flash);
     vector(0, STACK);
     vector(1, START | 1);

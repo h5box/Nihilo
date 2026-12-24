@@ -147,6 +147,18 @@
 #ifdef STM32G031
 #define PARAM_LSE 0
 #else
+#define STIM_ADC_OFFSET 3
+#define STIM_ADC_GAIN 4
+#define STIM_ADC_NOISE 5
 #define PARAM_HSE 0
 #define PARAM_LSE 1
+#define ELEM_DAC1_VOLTS 0
+#define ELEM_DAC1_OHMS 1
+#define ELEM_DAC1_ON_CLOSED 4
+#define ELEM_DAC2_VOLTS 5
+#define ELEM_DAC2_OHMS 6
+#define ELEM_DAC2_ON_CLOSED 9
+#define ELEM_DAC3_VOLTS 10
+#define ELEM_DAC3_OHMS 11
+#define ELEM_DAC3_ON_CLOSED 14
 #endif

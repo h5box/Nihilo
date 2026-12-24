@@ -17,7 +17,7 @@
 
 enum { SRAM1_BYTES = 0x2000, SRAM2_BYTES = 0, CCM_BYTES = 0, FLASH_BYTES = 0x10000, FLASH_PAGE = 2048 };
 enum { FLASH_BANKS = 1, FLASH_KIB = 64, HAS_BOOST = 0, CHIP_PORTS = 6 };
-enum { ADCS = 1, TIMERS = 6, DMAS = 1, DMA_CHANNELS = 5 };
+enum { ADCS = 1, TIMERS = 6, COMPARATORS = 0, DMAS = 1, DMA_CHANNELS = 5 };
 
 /* name, position in the vector table */
 /* The program for layouts finds another one for such a list each time. */

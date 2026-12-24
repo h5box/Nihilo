@@ -79,6 +79,10 @@ void rig_on(void);
 nh_cortex *core(void);
 double rig_hertz(void);
 int rig_wait(void);
+/* What a line costs that the cache for instructions lacks; whether anything is in there */
+int rig_fill(void);
+void rig_fetches(void);
+bool rig_cached(void);
 bool rig_runs(void);
 int rig_wakes(void);
 

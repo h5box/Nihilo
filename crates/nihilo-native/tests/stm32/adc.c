@@ -376,6 +376,39 @@ TEST(wrong_order) {
     expect_fault("two converters that work together");
 }
 
+/* DS table 62: after calibration there remain offset, gain error and noise. */
+TEST(errors_of_a_piece) {
+    start();
+    bench_stimulus(b, STIM_ADC_OFFSET, 4);
+    bench_stimulus(b, STIM_ADC_GAIN, 6);
+    static const double volts[] = {0.3, 1.65, 3.0};
+    for (int i = 0; i < 3; i++) {
+        bench_volts(b, PIN_PA1, volts[i]);
+        bench_volts(b, PIN_PA6, volts[i]);
+        double ratio = volts[i] / 3.3, off = 4 + 6 * ratio;
+        CHECK(convert(ADC1, 2) == (uint32_t)floor(ratio * 4096 + off + 0.5));
+        CHECK(convert(ADC2, 3) == (uint32_t)floor(ratio * 4096 - off + 0.5));
+    }
+    bench_stimulus(b, STIM_ADC_OFFSET, 0);
+    bench_stimulus(b, STIM_ADC_GAIN, 0);
+    bench_stimulus(b, STIM_ADC_NOISE, 0.59);
+    double sum[2] = {0}, squares[2] = {0}, both = 0;
+    enum { TIMES = 4000 };
+    for (int i = 0; i < TIMES; i++) {
+        double x[2] = {convert(ADC1, 2) - 3 / 3.3 * 4096, convert(ADC2, 3) - 3 / 3.3 * 4096};
+        for (int k = 0; k < 2; k++)
+            sum[k] += x[k] / TIMES, squares[k] += x[k] * x[k] / TIMES;
+        both += x[0] * x[1] / TIMES;
+    }
+    /* A full sine against this scatter has the SNR of the table. */
+    for (int k = 0; k < 2; k++) {
+        double deviation = sqrt(squares[k] - sum[k] * sum[k]);
+        CHECK_NEAR(sum[k], 0, 0.05);
+        CHECK_NEAR(20 * log10(4096 / sqrt(8) / deviation), 66.9, 0.3);
+    }
+    CHECK_NEAR(both, 0, 0.03);
+}
+
 int main(void) {
     RUN(voltages);
     RUN(inner_channels);
@@ -390,5 +423,6 @@ int main(void) {
     RUN(queue);
     RUN(watchdogs);
     RUN(wrong_order);
+    RUN(errors_of_a_piece);
     return verdict();
 }

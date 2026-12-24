@@ -255,6 +255,10 @@ static void flash_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         c->flash.acr = value & ACR_PLAIN;
         if (ACR_EMPTY)
             c->empty = value & ACR_EMPTY;
+#ifndef CHIP_IS_G0
+        if (value & BIT(11)) /* ICRST */
+            memset(&c->cache, 0, sizeof c->cache);
+#endif
         clocks_update(p, c);
         break;
     case FLASH_KEYR:

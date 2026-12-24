@@ -40,12 +40,19 @@
  * a whole period. Times are right to 6 ns if the period is not longer than 385 us, otherwise to
  * 1/65535 of the period. An interrupt may take as long as 100 pulses. Channel 6 of DMA2 belongs to it.
  *
- * ADC: 12 bits. The pin is connected for 1.1 us, for which it needs a source below some 10 kOhm, or
- * a capacitor beside it. hal_adc_read() is for main(), not for callbacks.
+ * ADC: 12 bits. The pin is connected for 1.7 us, for which it needs a source of 4 kOhm at the most
+ * (DS12589 table 61), or a capacitor beside it. Readings are parts of VREF+, and hal_supply_mv() is the
+ * voltage there, so the two together give a voltage. Where VREF+ has a source of its own that is not the
+ * supply of the chip, which cannot be measured. hal_adc_read() is for main(), not for callbacks.
+ *
+ * DAC (hal_dac.h): 12 bits, a part of VREF+, through the buffer of the chip: from 0.2 V to 0.2 V below the
+ * supply, with 5 kOhm and more behind it and no more than 50 pF (DS12589 table 68). hal_dac_write() waits
+ * until the output has started, 8 us, the first time.
  *
  * Motor (hal_motor.h): TIM1 or TIM8, u v w on its channels 1, 2 and 3. Two inputs are
  * sampled at a time, so u and v need one that ADC1 reaches and one that ADC2 reaches, and of three
- * currents w is sampled 0.6 us later. A current is connected for 0.29 us, an input for 1.1 us; a
+ * currents w is sampled 0.9 us later. A current is connected for 0.44 us and needs a source of 1.2 kOhm at the
+ * most, an input for 0.87 us and 1.8 kOhm (DS12589 table 61), or a capacitor beside the pin. A
  * period must be twice as long as all of that takes. 1300 Hz and more; the dead time is 5.9 us at the
  * most, in steps of 5.9 ns that grow with it. The trip input has no resistor inside. A callback
  * that takes longer than a millisecond makes `missed` too small.
@@ -103,6 +110,7 @@
 #define HAL_STORE_MS 90 /* DS12992 table 44: 40 for the page, 256 * 0.125, and for the checksums */
 #else
 #define HAL_STORE_MS 55 /* DS12589 table 46: 24.5 for the page, 256 * 0.083, and for the checksums */
+#define HAL_HAS_DAC
 #define HAL_HAS_CAN
 #define HAL_HAS_USB
 #define HAL_HAS_MOTOR
@@ -205,6 +213,15 @@ typedef struct {
     hal_signal a, b;
     uint8_t timer;
 } hal_encoder;
+
+#if defined STM32G431 || defined STM32G474
+enum { HAL_DAC1, HAL_DAC2 };
+typedef struct {
+    hal_pin pin;
+    uint8_t unit, channel;
+} hal_dac;
+#define HAL_DAC(pin, unit, channel) ((hal_dac){HAL_##pin, HAL_##unit, channel})
+#endif
 
 #define HAL_PIN(pin) ((hal_pin)HAL_##pin)
 #define HAL_I2C(sda, scl, unit) ((hal_i2c){HAL_SIGNAL(sda, unit##_SDA), HAL_SIGNAL(scl, unit##_SCL), HAL_##unit})

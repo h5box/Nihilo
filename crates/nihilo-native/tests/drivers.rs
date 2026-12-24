@@ -225,10 +225,9 @@ fn every_chip_does_what_hal_h_promises() {
     assert!(failures.is_empty(), "{} of {} failed:\n{}", failures.len(), trials.len(), failures.join("\n"));
 }
 
-/// Every function of the headers is named by a case, or by the list of those that wait for one.
+/// Every function of the headers is named by a case.
 #[test]
 fn every_function_has_a_case() {
-    const NOT_YET: &[&str] = &["hal_dac_write"];
     let named: BTreeSet<String> =
         cases().iter().flat_map(|(_, text)| text.lines().filter(|l| l.starts_with("//!"))).flat_map(words).collect();
     let headers = std::fs::read_dir(here("../fw")).unwrap().map(|f| f.unwrap().path());
@@ -239,8 +238,7 @@ fn every_function_has_a_case() {
             missing.extend(name.filter(|n| n.starts_with("hal_") && !named.contains(n)));
         }
     }
-    let known: BTreeSet<String> = NOT_YET.iter().map(|n| n.to_string()).collect();
-    assert_eq!(missing.into_iter().collect::<BTreeSet<_>>(), known);
+    assert!(missing.is_empty(), "{missing:?}");
 }
 
 fn words(line: &str) -> impl DoubleEndedIterator<Item = String> + '_ {

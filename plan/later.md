@@ -120,6 +120,9 @@ simulated chips are from real ones, which nobody has measured yet.
 
 ## 9. What breaks (`faults`)
 
+**Worked out in [faults.md](faults.md)**, with twelve small devices whose answer is known in `plan/faults/devices/` and the
+count of the faults in `plan/faults/count.py`. Taken by the session `reader-sim`, which knows how the circuit is computed.
+
 Whoever builds something that heats or moves has to answer one question: what happens when one part of it fails?
 In the industry people fill tables with that for weeks, by hand and from memory. Nihilo can play every row.
 

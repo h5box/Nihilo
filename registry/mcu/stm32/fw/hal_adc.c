@@ -42,9 +42,15 @@ void adc_sampling(uint32_t adc, uint32_t channel, uint32_t code) {
 
 /* RM 21.4.6 to 21.4.9: two converters that share a clock */
 static void switch_on(uint32_t enable, uint32_t ccr, const uint32_t both[2]) {
+    /* DS table 60: two at a time bear 42 MHz while the supply goes away or comes, below 2.7 V. A quarter of
+     * 170 MHz is too much, so they take a sixth of SYSCLK, 28.3 MHz. */
+    if (ccr == ADC12_CCR)
+        io_change(RCC_CCIPR, 3u << 28, 2u << 28);
+    else
+        io_change(RCC_CCIPR, 3u << 30, 2u << 30);
     io_set(RCC_AHB2ENR, enable);
     io_get(RCC_AHB2ENR);
-    io_put(ccr, 3u << 16 | VREFEN); /* a quarter of the clock of the bus */
+    io_put(ccr, 3u << 18 | VREFEN);
     for (int i = 0; i < 2; i++) {
         io_put(ADC_CR(both[i]), 0); /* out of DEEPPWD */
         io_put(ADC_CR(both[i]), ADVREGEN);
@@ -70,7 +76,7 @@ void adc_on(void) {
     if (io_get(RCC_AHB2ENR) & BIT(13))
         return;
     switch_on(BIT(13), ADC12_CCR, both);
-    adc_sampling(ADC1, VREFINT, SAMPLE_247_5); /* DS table 24 wants 4 us, this is 5.8 */
+    adc_sampling(ADC1, VREFINT, SAMPLE_247_5); /* DS table 24 wants 4 us, this is 8.7 */
 }
 
 /* One conversion, 0..4095. Those in step with a motor may come in between. */
@@ -103,6 +109,7 @@ uint16_t hal_adc_read(hal_adc in) {
 /* The maker measured the reference at 3.0 V, DS table 24. */
 #define VREFINT_CAL 0x1fff75aau
 
+/* The voltage of VREF+, against which hal_adc_read() measures; it is the supply where the two are joined. */
 uint32_t hal_supply_mv(void) {
     adc_on();
     uint32_t sum = 0;

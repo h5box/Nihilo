@@ -20,8 +20,8 @@ enum {
 #define RESET_PULSE (20 * NH_US)     /* RM 7.1.2 */
 /* From the end of a reset to the first instruction. DS table 28 has no number; an estimate. */
 #define RESET_DELAY (10 * NH_US)
-/* RM 6.1.5 asks for a wait for VOSF and has no number for it, nor has DS; that is the one of DS12992
- * table 35. */
+/* DS table 36, and 35 of the STM32G0: typically, and 40 us at the most, waking on HSI16 with AHB / 8. The changes to
+ * and from the boost of range 1 have no number; taken for the same, an estimate. */
 #define VOLTAGE_DELAY (20 * NH_US)
 
 /* ----------------------------------------------------------------- resets */
@@ -223,6 +223,9 @@ static void pwr_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         if (value & BIT(10))
             refuse(p, "the pulls of PWR_PUCRx and PWR_PDCRx (APC in PWR_CR3)");
         c->pwr.cr3 = value & 0xe000;
+#ifndef CHIP_IS_G0
+        dead_battery(p, c);
+#endif
     } else if (word == PWR_CR2) {
         if (value)
             refuse(p, "the voltage detectors (PWR_CR2)");

@@ -113,6 +113,8 @@ static nh_out alternate(nh_part *p, chip *c, int pad) {
     FOR_FUNCTIONS(f, pad, pad_function(c, pad)) {
         const block *b = &blocks[f->block];
         nh_out out = b->kind->out && f->signal != SIG_OTHER ? b->kind->out(c, b->n, f->signal) : NH_Z;
+        if (out != NH_Z && b->kind == &timer_kind && timer_pulses(c, b->n, f->signal))
+            out = PULSES;
         if (out == NH_Z)
             continue;
         if (result != NH_Z)
@@ -122,11 +124,41 @@ static nh_out alternate(nh_part *p, chip *c, int pad) {
     return result;
 }
 
+#ifndef CHIP_IS_G0
+/* DS12589 table 12, note 6: the chip pulls PB6 down while PA9 is high, and PB4 while PA10 is, as a USB-C
+ * socket without a supply wants it, until UCPD1_DBDIS is set (RM 6.4.3). Not as a pull but as an error, for
+ * nobody who uses the pin wants that. The pins as a reset leaves them are used by nobody. */
+#define DBDIS BIT(14)
+static void check_dead_battery(nh_part *p, const chip *c, int pad) {
+    int by = pad == PB6 ? PA9 : PA10;
+    uint32_t mode = pad_mode(c, pad);
+    bool used = mode == MODE_IN || mode == MODE_OUT || (mode == MODE_ALTERNATE && pad_function(c, pad));
+    bool high = c->raw[0] >> (by & 15) & 1 || c->drive[by] == NH_HIGH || c->drive[by] == PULSES;
+    if (used && high && !(c->pwr.cr3 & DBDIS))
+        nh_fault(p,
+                 PAD_FORMAT " is pulled down with 5.1 kohm while " PAD_FORMAT " is high: UCPD1_DBDIS in PWR_CR3 is "
+                            "not set (RM 6.4.3)",
+                 PAD_NAME(pad), PAD_NAME(by));
+}
+
+static void dead_battery(nh_part *p, const chip *c) {
+    if (c->held)
+        return;
+    check_dead_battery(p, c, PB4);
+    check_dead_battery(p, c, PB6);
+}
+#endif
+
 static void pad_drives(nh_part *p, chip *c, int pad, nh_out drive) {
     if (c->drive[pad] == drive)
         return;
     c->drive[pad] = (uint8_t)drive;
-    nh_drive(p, c->pin_of[pad], drive);
+    if (drive != PULSES) /* which timer.c starts */
+        nh_drive(p, c->pin_of[pad], drive);
+#ifndef CHIP_IS_G0
+    if (pad == PA9 || pad == PA10)
+        dead_battery(p, c);
+#endif
 }
 
 static nh_out pad_wants(nh_part *p, chip *c, int pad) {
@@ -276,6 +308,10 @@ static void pad_refresh(nh_part *p, chip *c, int pad) {
     bool seen = pad_mode(c, pad) != MODE_ANALOG && (c->raw[pad >> 4] >> (pad & 15) & 1);
     if (seen != sees(c, pad))
         pad_changes(p, c, pad, seen);
+#ifndef CHIP_IS_G0
+    if (pad == PB4 || pad == PB6)
+        dead_battery(p, c);
+#endif
 }
 
 static void port_refresh(nh_part *p, chip *c, int n) {
@@ -299,6 +335,8 @@ static void pad_level(nh_part *p, chip *c, int pad, bool high) {
 #ifndef CHIP_IS_G0
     if (usb_has(c, pad))
         usb_line(p, c);
+    if (high && (pad == PA9 || pad == PA10))
+        dead_battery(p, c);
 #endif
     if (pad_mode(c, pad) != MODE_ANALOG && high != sees(c, pad))
         pad_changes(p, c, pad, high);
@@ -431,6 +469,8 @@ static void gpio_configure(nh_part *p, chip *c, int n, uint32_t *word, uint32_t 
     for (int bit = 0; bit < 16; bit++)
         if (changed >> bit & 1)
             pad_refresh(p, c, 16 * n + bit);
+    if (changed && (functions_change || word == &port->otyper))
+        timers_rewired(p, c);
 }
 
 static void gpio_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
@@ -485,6 +525,7 @@ static const block_kind gpio_kind = {.read = gpio_read, .write = gpio_write, .re
 /* When the supply comes: which pads the package has, and their levels */
 static void pads_find(nh_part *p, chip *c) {
     memset(c->pin_of, NO_PIN, sizeof c->pin_of);
+    memset(c->heard, 0, sizeof c->heard);
     memset(c->pad_of, NO_PAD, sizeof c->pad_of);
     for (int pad = 0; pad < PADS; pad++) {
         if (pin_texts[pad][0] < '0' || pin_texts[pad][0] > '9')

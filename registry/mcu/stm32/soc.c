@@ -24,6 +24,8 @@
 #include "soc/adc_g0.c"
 #else
 #include "soc/adc.c"
+#include "soc/dac.c"
+#include "soc/comp.c"
 #include "soc/cordic.c"
 #endif
 #include "soc/talk.c"
@@ -115,15 +117,16 @@ static const block_kind absent;
 #define SIGNAL_ROWS SIGNAL_ROW(I2S1, absent, 0) SIGNAL_ROW(I2S, absent, 0) SIGNAL_ROW(TIM15, absent, 0)
 #else
 #define SIGNAL_ROWS                                                                                                    \
-    SIGNAL_ROW(COMP1, absent, 0)                                                                                       \
-    SIGNAL_ROW(COMP2, absent, 1)                                                                                       \
-    SIGNAL_ROW(COMP3, absent, 2)                                                                                       \
-    SIGNAL_ROW(COMP4, absent, 3) SIGNAL_ROW(I2S, absent, 0) SIGNAL_ROW(I2S2, absent, 0) SIGNAL_ROW(I2S3, absent, 0)
+    SIGNAL_ROW(COMP1, comp_pin_kind, 0)                                                                                \
+    SIGNAL_ROW(COMP2, comp_pin_kind, 1)                                                                                \
+    SIGNAL_ROW(COMP3, comp_pin_kind, 2)                                                                                \
+    SIGNAL_ROW(COMP4, comp_pin_kind, 3)                                                                                \
+    SIGNAL_ROW(I2S, absent, 0) SIGNAL_ROW(I2S2, absent, 0) SIGNAL_ROW(I2S3, absent, 0)
 #endif
 static const block blocks[BLOCKS] = {MOTOR_BLOCKS(ROW) COMMS_BLOCKS(ROW) SIGNAL_ROW(SYS, absent, 0) SIGNAL_ROWS
 #ifdef CHIP_IS_BIG
-                                         SIGNAL_ROW(COMP5, absent, 4) SIGNAL_ROW(COMP6, absent, 5)
-                                             SIGNAL_ROW(COMP7, absent, 6) SIGNAL_ROW(FMC, absent, 0)
+                                         SIGNAL_ROW(COMP5, comp_pin_kind, 4) SIGNAL_ROW(COMP6, comp_pin_kind, 5)
+                                             SIGNAL_ROW(COMP7, comp_pin_kind, 6) SIGNAL_ROW(FMC, absent, 0)
                                                  SIGNAL_ROW(QUADSPI1, absent, 0)
 #endif
 };
@@ -413,8 +416,12 @@ static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) 
 
 static void power(nh_part *p, void *state, bool on) {
     chip *c = state;
-    if (!on)
+    if (!on) {
+#ifndef CHIP_IS_G0
+        dac_power_off(p, c);
+#endif
         return;
+    }
     nh_core_lags(p);
     c->now = nh_now(p);
     c->asked = NEVER;

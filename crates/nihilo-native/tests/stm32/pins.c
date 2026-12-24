@@ -199,6 +199,43 @@ TEST(waking_up) {
     CHECK(rig_runs() && entered() == EXTI0);
 }
 
+/* DS12589 table 12, note 6: until UCPD1_DBDIS is set, a high level at PA9 pulls PB6 down, and PA10 does so
+ * with PB4. The pins as they are after a reset do not mind. */
+TEST(dead_battery) {
+    rig_start();
+    rig_fast();
+    set_bits(RCC_APB1ENR, BIT(28)); /* PWR */
+    bench_wire(b, PIN_PA9, NH_HIGH);
+    bench_wire(b, PIN_PA10, NH_HIGH);
+    run_for(NH_US);
+    no_fault();
+    pin_mode(B, 6, 0);
+    expect_fault("PB6 is pulled down with 5.1 kohm");
+    pin_mode(B, 6, 3);
+    pin_mode(B, 4, 1);
+    expect_fault("PB4 is pulled down with 5.1 kohm");
+    set(0x40007008, 1u << 14); /* PWR_CR3 */
+    pin_mode(B, 6, 0);
+    bench_wire(b, PIN_PA9, NH_LOW);
+    run_for(NH_US);
+    bench_wire(b, PIN_PA9, NH_HIGH);
+    run_for(NH_US);
+    no_fault();
+}
+
+/* The other order: the pin is in use when the level comes. */
+TEST(dead_battery_later) {
+    rig_start();
+    rig_fast();
+    pin_mode(B, 6, 0);
+    no_fault();
+    pin_mode(A, 9, 1);
+    no_fault();
+    set(BSRR(A), 1u << 9);
+    run_for(NH_US);
+    expect_fault("PB6 is pulled down with 5.1 kohm");
+}
+
 int main(void) {
     RUN(blocks_that_do_not_answer);
     RUN(memory);
@@ -209,5 +246,7 @@ int main(void) {
     RUN(interrupts_of_pins);
     RUN(shared_interrupt);
     RUN(waking_up);
+    RUN(dead_battery);
+    RUN(dead_battery_later);
     return verdict();
 }

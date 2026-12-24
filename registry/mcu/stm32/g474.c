@@ -77,13 +77,13 @@ enum { IRQS = 102 };
     B(ADC5, 0x50000600, 0x100, AHB2, 14, adc_kind, 4)                                                                  \
     B(ADC12, 0x50000300, 0x100, AHB2, 13, adc_common_kind, 0)                                                          \
     B(ADC345, 0x50000700, 0x100, AHB2, 14, adc_common_kind, 1)                                                         \
-    B(DAC1, 0x50000800, 0x400, AHB2, 16, absent, 0)                                                                    \
-    B(DAC3, 0x50001000, 0x400, AHB2, 18, absent, 1)                                                                    \
-    B(DAC2, 0x50000c00, 0x400, AHB2, 17, absent, 2)                                                                    \
-    B(DAC4, 0x50001400, 0x400, AHB2, 19, absent, 3)                                                                    \
+    B(DAC1, 0x50000800, 0x400, AHB2, 16, dac_kind, 0)                                                                  \
+    B(DAC3, 0x50001000, 0x400, AHB2, 18, dac_kind, 1)                                                                  \
+    B(DAC2, 0x50000c00, 0x400, AHB2, 17, dac_kind, 2)                                                                  \
+    B(DAC4, 0x50001400, 0x400, AHB2, 19, dac_kind, 3)                                                                  \
     B(HRTIM1, 0x40016800, 0x1000, APB2, 26, absent, 0)                                                                 \
     B(SPI4, 0x40013c00, 0x400, APB2, 15, absent, 0)                                                                    \
-    B(COMP, 0x40010200, 0x100, APB2, 0, absent, 0)                                                                     \
+    B(COMP, 0x40010200, 0x100, APB2, 0, comp_kind, 0)                                                                  \
     B(OPAMP, 0x40010300, 0x100, APB2, 0, absent, 0)                                                                    \
     B(CORDIC, 0x40020c00, 0x400, AHB1, 3, cordic_kind, 0)                                                              \
     B(FMAC, 0x40021400, 0x400, AHB1, 4, absent, 0)                                                                     \
