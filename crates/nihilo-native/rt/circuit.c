@@ -260,6 +260,7 @@ typedef struct cluster_state {
     bool constant; /* or at least the latter holds */
     bool still;    /* hardly moved in the last step */
     bool clamped;  /* protection conducts, or did at the last point */
+    uint64_t work; /* its part of nh_circuit.work since the measurement began */
 } cluster_state;
 
 /* The two halves of a pin's protection. Both conduct when the supply is far below
@@ -4979,11 +4980,16 @@ static void set_formula(cluster_state *s, double h, bool euler) {
     s->back = r * r / (1 + r) / h;
 }
 
+static void count_work(nh_circuit *c, int k, int work) {
+    c->work += (uint64_t)work;
+    cluster_of(c)[k].work += (uint64_t)work;
+}
+
 static void count_solve(nh_circuit *c, int k) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     int unknown = d->nodes + d->coils;
     c->solves++;
-    c->work += (uint64_t)(SOLVE_WORK + d->element_count / 2 + unknown * unknown / 4);
+    count_work(c, k, SOLVE_WORK + d->element_count / 2 + unknown * unknown / 4);
 }
 
 /* Solves cluster k for the time `end`, the supply cluster with everybody who joined
@@ -5638,7 +5644,7 @@ static void accept(nh_circuit *c, int k) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     cluster_state *s = &cluster_of(c)[k];
     int unknown = d->nodes + d->coils;
-    c->work += (uint64_t)(STEP_WORK + d->meter_count);
+    count_work(c, k, STEP_WORK + d->meter_count);
     count_steps(c, k, s->end);
     keep_readings(c, k);
     s->slip = 0;
@@ -6899,7 +6905,7 @@ static void plan(nh_circuit *c) {
         cluster_state *s = &cluster_of(c)[k];
         if (s->corner <= s->at)
             pass_corner(c, k);
-        c->work += k && s->closed ? CLOSED_WORK : PLAN_WORK;
+        count_work(c, k, k && s->closed ? CLOSED_WORK : PLAN_WORK);
         if (k == 0) {
             plan_supply(c);
             continue;
@@ -8006,6 +8012,8 @@ static void start_measuring(nh_circuit *c, nh_time t) {
     }
     c->drawn = gauge_peak(c, supply_gauge());
     c->drawn_at = t;
+    for (int k = 0; k < nh_design.clusters; k++)
+        cluster_of(c)[k].work = 0;
     for (int i = 0; i < FORMS * nh_design.clusters; i++) {
         form_of(c)[i].sweep = NOT_SEEN;
         form_of(c)[i].plain = false;
@@ -8052,6 +8060,7 @@ static double or_never(double x) {
 static void net_stats(const nh_circuit *c, nh_time t, int i, nh_net_stats *out) {
     const net_state *n = &net_of(c)[i];
     bool settled = n->settled_at != NH_NEVER;
+    int cluster = nh_design.net[i].cluster;
     *out = (nh_net_stats){.min = n->min,
                           .max = n->max,
                           .volt_seconds = n->integral,
@@ -8064,7 +8073,8 @@ static void net_stats(const nh_circuit *c, nh_time t, int i, nh_net_stats *out) 
                           .rise = n->rise,
                           .fall = n->fall,
                           .rises = n->rises,
-                          .falls = n->falls};
+                          .falls = n->falls,
+                          .work = cluster < 0 ? 0 : (double)cluster_of(c)[cluster].work};
 }
 
 static void pin_stats(const nh_circuit *c, int i, nh_pin_stats *out) {

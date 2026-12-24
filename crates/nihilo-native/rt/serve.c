@@ -20,7 +20,7 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-#define PROTOCOL 7
+#define PROTOCOL 8
 
 enum {
     START,

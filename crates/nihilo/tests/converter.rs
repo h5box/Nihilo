@@ -142,7 +142,16 @@ fn the_mean_leaves_out_nothing_but_pulses() {
         }
         s.reset_stats().unwrap();
         s.run_until(6.4e-3).unwrap();
-        let sw = &s.report().unwrap()[0].nets[net("SW")];
+        let report = &s.report().unwrap()[0];
+        // Which circuit keeps the processor busy, and that it is the pulses.
+        println!("{:?}", report.laborious);
+        if let Some(l) = &report.laborious {
+            assert_eq!(l.bridges, [d.parts.iter().position(|p| p.path == "u").unwrap()]);
+            // The rest is the supply, which follows each pulse.
+            assert!(l.share > 0.5 && l.share < 1.0);
+        }
+        assert_eq!(pulses, report.laborious.as_ref().is_some_and(|l| l.pace > 5.0));
+        let sw = &report.nets[net("SW")];
         println!("{pulses}: {} V to {} V", sw.min_volts, sw.max_volts);
         assert_eq!(pulses, sw.min_volts < 0.0 && sw.max_volts > 11.0);
         // 5.1 V of the divider, and what 0.5 A lose in the coil.

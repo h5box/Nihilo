@@ -4,8 +4,8 @@ use super::Heard;
 use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
-    BITES_TOLD, Design, FirmwareUse, Frame, LogLine, NetStress, NodeReport, PartClass, PartStress, PinKind, PinRef, PinStress, Pulses,
-    SupplyUse, Warmth, Wave,
+    BITES_TOLD, Design, ElementKind, FirmwareUse, Frame, Laborious, LogLine, NetId, NetStress, NodeReport, PartClass, PartId, PartStress,
+    PinKind, PinRef, PinStress, Pulses, SupplyUse, Warmth, Wave,
 };
 use std::ops::Range;
 
@@ -31,6 +31,8 @@ pub struct Layout<'a> {
 }
 
 const PICOSECOND: f64 = 1e12;
+/// What a usual processor does in a second, in the unit of `nh_circuit_work` in `rt/nh_circuit.h`.
+const WORK_PER_SECOND: f64 = 8e7;
 
 impl Layout<'_> {
     /// The report on one device. `None`: that is not what the runtime writes.
@@ -61,8 +63,10 @@ impl Layout<'_> {
             n.parts.push(part(r, mean)?);
         }
         (n.pins, n.nowhere) = self.pins(r)?;
+        let mut work = Vec::new();
         for net in 0..self.numbers.net_count() {
             let stress = net_stress(r, span, origin)?;
+            work.push(r.f64()?);
             if net < self.d.nets.len() {
                 n.nets.push(stress);
             }
@@ -73,6 +77,8 @@ impl Layout<'_> {
                 stress.fastest = fastest;
             }
         }
+        work.truncate(self.d.nets.len());
+        n.laborious = self.laborious(&work, span);
         n.pins.iter_mut().for_each(|s| self.above_own_ground(s, &n.nets));
         while r.u32()? == 1 {
             n.warmth.push(Warmth { part: r.u32()? as usize, now_c: r.f64()?, min_c: r.f64()?, max_c: r.f64()? });
@@ -88,6 +94,27 @@ impl Layout<'_> {
             n.waves.push(wave(r, step, seconds)?);
         }
         Some((n, seen(Reader(r.text()?))?))
+    }
+
+    /// The circuit that takes most of the work, if that is more than a processor does in the same time. All nets of
+    /// one circuit bring the same number.
+    fn laborious(&self, work: &[f64], span: f64) -> Option<Laborious> {
+        let most = work.iter().copied().fold(0.0, f64::max);
+        if most <= WORK_PER_SECOND * span || span <= 0.0 {
+            return None;
+        }
+        let mut each = work.to_vec();
+        each.sort_by(f64::total_cmp);
+        each.dedup();
+        let inside = |net: &NetId| work[*net] == most;
+        let pins = |net: NetId| self.d.parts.iter().flat_map(|p| &p.pins).filter(|n| **n == Some(net)).count();
+        let bridges = |p: PartId| self.d.parts[p].elements.iter().any(|e| e.kind == ElementKind::Bridge);
+        Some(Laborious {
+            net: (0..work.len()).filter(inside).max_by_key(|&net| (pins(net), std::cmp::Reverse(net)))?,
+            bridges: (0..self.d.parts.len()).filter(|&p| bridges(p) && self.d.parts[p].pins.iter().flatten().any(inside)).collect(),
+            share: most / each.iter().sum::<f64>(),
+            pace: most / WORK_PER_SECOND / span,
+        })
     }
 
     /// Datasheets count from the ground of the part, which need not be that of the device: a chip that

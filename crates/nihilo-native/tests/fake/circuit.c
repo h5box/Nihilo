@@ -781,7 +781,8 @@ static void put_labels(nh_net_stats *nets, nh_pin_stats *pins, nh_part_stats *pa
                                  .rise = n + 10,
                                  .fall = n + 11,
                                  .rises = n + 12,
-                                 .falls = n + 13};
+                                 .falls = n + 13,
+                                 .work = n + 14};
     }
 }
 

@@ -190,6 +190,8 @@ point. Closed chains and a base that moves cannot be said.
 - `fab`, `redteam` and `evolve` judge a circuit with such a bridge by its mean, too, with the tolerances of `--exact`:
   `--fine` does the same. What the mean leaves out is looked at in two stretches of 3000 pulses only, in one scenario of the
   device alone (`S025`); a machine as a whole, the attacks and the variants have no such look.
+- When a run took longer than five seconds, `sim` says which circuit of the device is most of the work, if that alone is more than
+  a processor does in the time that is simulated. The work of firmware and of the models of parts is not in that.
 - A `pmsm` induces sines, has the same inductance in every direction and does not saturate; no
   motor has cogging or losses in its iron; friction and inertia are what the model of the part says of its
   shaft. Motor and shaft hear of each other every 50 us, 20 us in `exact`: what happens faster in a motor whose

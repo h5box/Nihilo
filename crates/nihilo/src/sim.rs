@@ -21,6 +21,8 @@ use std::path::Path;
 const LOOK_EVERY: f64 = 0.1;
 /// Pictures handed to an agent; all of them are files.
 const SHOWN: usize = 6;
+/// Seconds after which somebody who waited is told what for.
+const LONG: f64 = 5.0;
 /// Of a longer text only so many lines from either end are shown, and of a longer line so many
 /// characters. All of it is a file.
 const LINES: usize = 40;
@@ -163,6 +165,7 @@ impl Sim {
                 let sign = if c.passed { "ok  " } else { "FAIL" };
                 let _ = writeln!(out, "  {sign}  {:width$}  {}", c.text, c.measured);
             }
+            out.extend(patience(d, r));
             more.open.iter().for_each(|text| out.extend(["  ?     ", text, "  not judged\n"]));
             more.joints.iter().for_each(|j| out.extend(["  ", &j.line(), "\n"]));
             if detailed {
@@ -572,6 +575,23 @@ fn write_runs(build: &Path, runs: &[SimReport], files: &[(String, Vec<u8>)]) -> 
 }
 
 /// How much faster than the clock on the wall it went.
+/// Where the time goes, for a run that somebody has waited for.
+fn patience(d: &Design, r: &SimReport) -> Option<String> {
+    let most = r.nodes.iter().filter_map(|n| n.laborious.as_ref()).max_by(|a, b| a.pace.total_cmp(&b.pace))?;
+    if r.host_seconds < LONG {
+        return None;
+    }
+    let who: Vec<_> = most.bridges.iter().map(|&p| format!("`{}`", d.parts[p].path)).collect();
+    let who = if who.is_empty() { String::new() } else { format!(" with {}", who.join(" and ")) };
+    let help = if r.fidelity == Fidelity::Exact && !most.bridges.is_empty() { "; `--fine` takes the mean of its pulses" } else { "" };
+    Some(format!(
+        "  slow      {:.0} % of the work on circuits is that around {}{who}: about {:.1} s of a processor for a second{help}\n",
+        100.0 * most.share,
+        d.nets[most.net].name,
+        most.pace
+    ))
+}
+
 fn pace(r: &SimReport) -> String {
     let speed = r.seconds / r.host_seconds.max(1e-9);
     if speed < 9.95 { format!("{speed:.1}") } else { format!("{speed:.0}") }
@@ -753,6 +773,17 @@ mod tests {
         let sim = Sim { scenarios: Vec::new(), wave: Vec::new(), frames: true, exact: false, fine: false, live: None };
         // Nobody should take it for a proof.
         assert!(sim.text(&d, &[mute], &[], false).starts_with("mute         expects nothing   2.5 s simulated"));
+        // Only somebody who has waited is told what for.
+        let mut slow = SimReport { host_seconds: 90.0, fidelity: Fidelity::Exact, ..runs[0].clone() };
+        slow.nodes[0].laborious = Some(Laborious { net: rail, bridges: vec![0], share: 0.973, pace: 35.2 });
+        let waited = sim.text(&d, std::slice::from_ref(&slow), &[], false);
+        let line = format!(
+            "  slow      97 % of the work on circuits is that around {} with `{}`: about 35.2 s of a processor for a second; `--fine` takes the mean of its pulses\n",
+            d.nets[rail].name, d.parts[0].path
+        );
+        assert!(waited.contains(&line), "{waited}");
+        slow.host_seconds = 0.1;
+        assert!(!sim.text(&d, &[slow], &[], false).contains("slow"));
         let text = sim.text(&d, &runs, &[], true);
         for line in [
             "boot         FAILED   2.5 s simulated, 100 times real time",
