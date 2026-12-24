@@ -115,6 +115,9 @@ enum {
 #define GPIO_STATUS_W1TC REG(0x6000404c)
 #define GPIO_PIN(n) REG(0x60004074 + 4 * (n))
 #define PAD_DRIVER_OPEN BIT(2)
+#define INT_TYPE_SHIFT 7 /* 1: rising, 2: falling, 3: any edge */
+#define INT_TYPE_MASK (7u << 7)
+#define INT_ENA BIT(13)
 #define GPIO_FUNC_IN_SEL(signal) REG(0x60004154 + 4 * (signal))
 #define SIG_IN_SEL BIT(6)
 #define IN_SEL_HIGH 0x1eu /* a constant 1 instead of a pin */
@@ -144,6 +147,23 @@ enum {
     SIGNAL_TWAI = 74,
     SIGNAL_GPIO_OUT = 128,
 };
+
+/* LED PWM controller, chapter 32 */
+#define LEDC_CH(n) (0x60019000 + 0x14 * (uint32_t)(n))
+#define LEDC_CONF0(n) REG(LEDC_CH(n))
+#define SIG_OUT_EN BIT(2)
+#define PARA_UP BIT(4)
+#define LEDC_HPOINT(n) REG(LEDC_CH(n) + 0x04)
+#define LEDC_DUTY(n) REG(LEDC_CH(n) + 0x08)
+#define LEDC_CONF1(n) REG(LEDC_CH(n) + 0x0c)
+#define DUTY_CYCLE_1 BIT(10)
+#define DUTY_NUM_1 BIT(20)
+#define DUTY_INC BIT(30)
+#define DUTY_START BIT(31)
+#define LEDC_TIMER_CONF(n) REG(0x600190a0 + 8 * (n))
+#define TIMER_PARA_UP BIT(25)
+#define LEDC_CONF REG(0x600190d0)
+#define APB_CLK_SEL 1u
 
 /* USB serial port, chapter 30 */
 #define USB_CONF0 REG(0x60043018)

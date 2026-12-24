@@ -48,6 +48,7 @@ static void clocks_changed(nh_part *p, chip *c) {
     set_clock(p, c, cpu_period(c));
     uart_clock(p, c, 0);
     uart_clock(p, c, 1);
+    ledc_clock(p, c);
     watchdogs_plan(c);
 }
 

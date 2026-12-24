@@ -57,6 +57,7 @@ enum {
     SIGNAL_U0TXD = 6,
     SIGNAL_U1RXD = 9,
     SIGNAL_U1TXD = 9,
+    SIGNAL_LEDC = 45, /* the first of six */
     SIGNAL_GPIO = 128,
     INPUTS = 128,
 };
@@ -71,8 +72,10 @@ enum {
     WAIT_RWDT = WAIT_MWDT + 2,
     WAIT_SWD,
     WAIT_CALIBRATION,
-    WAIT_START, /* the program in the ROM goes on */
-    WAIT_CORE,  /* a reset, a trap or an interrupt has to be looked at */
+    WAIT_LEDC_TIMER,
+    WAIT_LEDC_CHANNEL = WAIT_LEDC_TIMER + 4,
+    WAIT_START = WAIT_LEDC_CHANNEL + 6, /* the program in the ROM goes on */
+    WAIT_CORE,                          /* a reset, a trap or an interrupt has to be looked at */
     WAITS,
 };
 
@@ -116,6 +119,7 @@ typedef struct unit {
 enum { UART_WORDS = 0x84 / 4, GPIO_WORDS = 0x630 / 4, MUX_WORDS = 0x100 / 4 };
 enum { SYSTEM_WORDS = 0x5c / 4, MATRIX_WORDS = 0x198 / 4, RTC_WORDS = 0x130 / 4 };
 enum { SYSTIMER_WORDS = 0x74 / 4, TIMG_WORDS = 0x100 / 4, USB_WORDS = 0x4c / 4 };
+enum { LEDC_WORDS = 0xd4 / 4, LEDC_TIMERS = 4, LEDC_CHANNELS = 6 };
 enum { FIFO_BYTES = 128 };
 
 typedef struct uart {
@@ -136,6 +140,22 @@ typedef struct uart {
     nh_time quiet;       /* last change of the line, or end of the last frame */
     bool may_tell;       /* a byte has come since the last time-out */
 } uart;
+
+typedef struct ledc_timer {
+    bool runs, asked; /* asked: settings wait for the end of the period */
+    uint8_t bits;     /* of the counter */
+    uint32_t divider; /* in 1/256 */
+    nh_time since;    /* start of a pattern of 256 counts */
+    uint64_t first;   /* count since then with which the period has begun */
+    nh_time end;      /* of the period */
+} ledc_timer;
+
+typedef struct ledc_channel {
+    bool asked;
+    uint32_t conf, hpoint, duty; /* in force, as in the registers */
+    uint32_t up, width;          /* of the pulse in this period, in counts */
+    uint32_t turn;               /* of 16 periods with pulses that differ by one count */
+} ledc_channel;
 
 typedef struct watchdog {
     nh_time since; /* start of the stage */
@@ -191,6 +211,13 @@ typedef struct chip {
         uint64_t target[3]; /* in force; with PERIOD_MODE the next one */
     } systimer;
     uint32_t timg[2][TIMG_WORDS];
+    struct {
+        uint32_t r[LEDC_WORDS];
+        ledc_timer timers[LEDC_TIMERS];
+        ledc_channel channels[LEDC_CHANNELS];
+        bool high[LEDC_CHANNELS];
+        nh_time tick; /* of the clock of all timers */
+    } ledc;
     watchdog mwdt[2], rwdt;
     nh_time swd_fed;
 } chip;
@@ -209,9 +236,10 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause);
 static void supply_current(nh_part *p, const chip *c);
 static nh_time apb_period(const chip *c);
 
-/* time.c, uart.c: the clock of the bus has changed */
+/* time.c, uart.c, ledc.c: the clock of the bus has changed */
 static void watchdogs_plan(chip *c);
 static void uart_clock(nh_part *p, chip *c, int n);
+static void ledc_clock(nh_part *p, chip *c);
 
 /* pins.c */
 static void pad_refresh(nh_part *p, chip *c, int pad);

@@ -19,6 +19,13 @@
  * hal_half.h: the same two units. While a message goes out they hear nothing, so its echo is
  * never received.
  *
+ * I2C: any two pins, driven by software, at 400 kHz at the most and never faster than asked for. The
+ * last hal_i2c_init() sets the clock for every bus.
+ *
+ * PWM: six outputs on any pins, from 10 Hz to 5 MHz. 0 and 4 share a timer, so do 1 and 5. The duty
+ * is right to 1/4096 up to 9.7 kHz and to frequency / 80 MHz above. A new duty begins with a
+ * period; if another frequency comes with it, one period may have the old duty at the new one.
+ *
  * Reset: the pin EN switches the chip off and on, so hal_reset_reason() calls that
  * HAL_RESET_POWER. HAL_RESET_PIN means that a computer has asked for it through the USB port.
  *
@@ -53,6 +60,7 @@ enum {
     HAL_NO_PIN = 255,
 };
 enum { HAL_UART0, HAL_UART1 };
+enum { HAL_LEDC0, HAL_LEDC1, HAL_LEDC2, HAL_LEDC3 }; /* timers of the PWM */
 
 typedef struct {
     hal_pin sda, scl;
@@ -73,9 +81,16 @@ typedef struct {
     uint8_t channel;
 } hal_adc;
 
+/* Only here, for hal.h has nothing like it: `handler` is called from an interrupt when the level of
+ * the pin changes that way, until HAL_EDGE_NONE. Changes that follow each other faster than the
+ * handler returns are one. */
+typedef enum { HAL_EDGE_NONE, HAL_EDGE_RISING, HAL_EDGE_FALLING, HAL_EDGE_BOTH } hal_edge;
+void hal_pin_watch(hal_pin pin, hal_edge edge, void (*handler)(void));
+
 #define HAL_PIN(pin) ((hal_pin)HAL_##pin)
 #define HAL_I2C(sda, scl, unit) ((hal_i2c){HAL_##sda, HAL_##scl})
 #define HAL_UART(tx, rx, unit) ((hal_uart){HAL_##tx, HAL_##rx, HAL_##unit})
+#define HAL_PWM(pin, timer, channel, complementary) ((hal_pwm){HAL_##pin, HAL_##timer, channel})
 #define HAL_HALF(data, unit) ((hal_half){HAL_##data, HAL_##data, HAL_##unit})
 #define HAL_HALF_OF(port) (port)
 

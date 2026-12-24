@@ -16,6 +16,7 @@ enum {
     U_TIMG0,
     U_TIMG1,
     U_USB,
+    U_LEDC,
     U_SYSTEM,
     UNITS,
 };
@@ -30,6 +31,7 @@ static void watchdogs_silence(chip *c);
 #include "soc/pins.c"
 #include "soc/uart.c"
 #include "soc/time.c"
+#include "soc/ledc.c"
 #include "soc/power.c"
 /* clang-format on */
 
@@ -98,6 +100,20 @@ static void happens(nh_part *p, chip *c, int what) {
     case WAIT_CALIBRATION:
         calibration_due(c);
         break;
+    case WAIT_LEDC_TIMER:
+    case WAIT_LEDC_TIMER + 1:
+    case WAIT_LEDC_TIMER + 2:
+    case WAIT_LEDC_TIMER + 3:
+        ledc_timer_due(p, c, what - WAIT_LEDC_TIMER);
+        break;
+    case WAIT_LEDC_CHANNEL:
+    case WAIT_LEDC_CHANNEL + 1:
+    case WAIT_LEDC_CHANNEL + 2:
+    case WAIT_LEDC_CHANNEL + 3:
+    case WAIT_LEDC_CHANNEL + 4:
+    case WAIT_LEDC_CHANNEL + 5:
+        channel_plan(p, c, what - WAIT_LEDC_CHANNEL);
+        break;
     case WAIT_START:
         start_due(p, c);
         break;
@@ -120,6 +136,7 @@ static const unit units[UNITS] = {
     [U_TIMG0] = UNIT(0x6001f000, timg_regs, timg[0], BIT(13), "timer group 0"),
     [U_TIMG1] = UNIT(0x60020000, timg_regs, timg[1], BIT(15), "timer group 1"),
     [U_USB] = UNIT(0x60043000, usb_regs, usb, BIT(23), "the USB port"),
+    [U_LEDC] = UNIT(0x60019000, ledc_regs, ledc.r, BIT(11), "the LEDC"),
     [U_SYSTEM] = UNIT(0x600c0000, system_regs, system, 0, "SYSTEM"),
 };
 /* clang-format on */
@@ -169,6 +186,9 @@ static void unit_reset(nh_part *p, chip *c, int n) {
     case U_USB:
         pads_changed(p, c);
         break;
+    case U_LEDC:
+        ledc_reset(p, c);
+        break;
     }
 }
 
@@ -208,6 +228,8 @@ static uint32_t unit_shows(nh_part *p, chip *c, int n, uint32_t at) {
         return matrix_reads(c, at);
     case U_RTC:
         return rtc_reads(c, at);
+    case U_LEDC:
+        return ledc_reads(c, at);
     default: /* the timer groups; the others have none of this kind */
         return c->timg[n - U_TIMG0][TG_INT_RAW] & c->timg[n - U_TIMG0][TG_INT_ENA];
     }
@@ -240,6 +262,9 @@ static void unit_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
         break;
     case U_USB:
         pads_changed(p, c);
+        break;
+    case U_LEDC:
+        ledc_wrote(p, c, at, old, value);
         break;
     case U_SYSTEM:
         system_wrote(p, c, at, old, value);

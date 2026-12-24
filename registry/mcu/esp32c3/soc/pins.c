@@ -104,12 +104,15 @@ typedef struct output {
 } output;
 
 static output uart_output(const chip *c, int n);
+static output ledc_output(const chip *c, int n);
 
 static output signal_output(const chip *c, uint32_t signal, int pad) {
     if (signal == SIGNAL_GPIO)
         return (output){true, c->gpio[GPIO_ENABLE] >> pad & 1, c->gpio[GPIO_OUT] >> pad & 1};
     if (signal == SIGNAL_U0TXD || signal == SIGNAL_U1TXD)
         return uart_output(c, signal == SIGNAL_U1TXD);
+    if (signal - SIGNAL_LEDC < LEDC_CHANNELS)
+        return ledc_output(c, (int)(signal - SIGNAL_LEDC));
     return (output){0};
 }
 
