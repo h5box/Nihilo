@@ -23,9 +23,6 @@ pub struct Chunk<'a> {
     number: usize,
     blocks: Vec<Block>,
     from: Source<'a>,
-    /// Instructions inside of blocks that may call the SoC model, by the numbers of
-    /// block and instruction. A run can end in front of them, and go on there.
-    entries: Vec<(usize, usize)>,
     /// What its loops read while they wait: a register, and how far behind it.
     awaited: BTreeSet<(u8, i32)>,
     /// What follows the stores in flash that may reach the SoC model, by their addresses.
@@ -165,31 +162,22 @@ impl<'a> Chunk<'a> {
     pub fn new(number: usize, blocks: Vec<Block>, from: Source<'a>) -> Self {
         let polls = blocks.iter().flat_map(|b| b.each()).filter(|(at, _)| from.loops.polls(*at));
         let awaited = polls.map(|(_, op)| (op.rs1, op.imm)).collect();
-        let mut chunk = Chunk { number, blocks, from, entries: Vec::new(), awaited, calms: BTreeMap::new() };
-        for n in 0..chunk.blocks.len() {
-            let b = &chunk.blocks[n];
-            let (frames, known, copied) = (chunk.frames(b), chunk.known(b), b.copied.is_some());
-            let calls = b.each().enumerate().zip(known).filter(|((i, (_, op)), known)| frames[*i].is_none() && chunk.may_call(op, known));
-            for ((i, (at, op)), known) in calls.collect::<Vec<_>>() {
-                if i > 0 {
-                    chunk.entries.push((n, i));
-                }
-                if matches!(op.kind, Kind::Store { .. }) && !copied {
-                    chunk.calms.insert(at, Calm::after(from.ops, from.mcu, from.isa, at, &op, &known));
-                }
-            }
-        }
+        let mut chunk = Chunk { number, blocks, from, awaited, calms: BTreeMap::new() };
+        chunk.calms = chunk.blocks.iter().filter(|b| b.copied.is_none()).flat_map(|b| chunk.calms_in(b)).collect();
         chunk
+    }
+
+    fn calms_in(&self, b: &Block) -> Vec<(u32, Calm)> {
+        let stores = b.each().zip(self.frames(b)).zip(self.known(b)).filter(|(((_, op), frame), known)| {
+            let address = known[usize::from(op.rs1)].map(|a| a.wrapping_add_signed(op.imm));
+            matches!(op.kind, Kind::Store { bytes } if frame.is_none() && address.is_none_or(|a| !self.in_ram(a, bytes)))
+        });
+        stores.map(|(((at, op), _), known)| (at, Calm::after(self.from.ops, self.from.mcu, self.from.isa, at, &op, &known))).collect()
     }
 
     /// Addresses at which the C function can be entered, with their numbers in there.
     pub fn starts(&self) -> impl Iterator<Item = (u32, usize)> {
         self.blocks.iter().enumerate().map(|(i, b)| (b.start, i))
-    }
-    /// The same inside of blocks.
-    pub fn entries(&self) -> impl Iterator<Item = (u32, usize)> {
-        let at = |(b, i): (usize, usize)| self.blocks[b].each().nth(i).expect("the block has this instruction").0;
-        self.entries.iter().enumerate().map(move |(n, e)| (at(*e), self.blocks.len() + n))
     }
     /// Addresses of all instructions.
     pub fn addresses(&self) -> impl Iterator<Item = u32> {
@@ -203,17 +191,6 @@ impl<'a> Chunk<'a> {
     /// Goes to the block at `at`, wherever it is.
     fn go(&self, at: u32) -> String {
         if self.is_here(at) { format!("goto at_{at:x};") } else { format!("NH_LEAVE({at:#x}u)") }
-    }
-
-    /// Whether the instruction leaves the registers and the RAM.
-    fn may_call(&self, op: &Op, known: &Known) -> bool {
-        let address = known[usize::from(op.rs1)].map(|a| a.wrapping_add_signed(op.imm));
-        match op.kind {
-            Kind::Csr(_) | Kind::CsrImm(_) => true,
-            Kind::Load { bytes, signed } => address.is_none_or(|a| !self.in_ram(a, bytes) && self.in_image(a, bytes, signed).is_none()),
-            Kind::Store { bytes } => address.is_none_or(|a| !self.in_ram(a, bytes)),
-            _ => false,
-        }
     }
 
     pub fn write(&self, out: &mut String) {
@@ -240,6 +217,7 @@ impl<'a> Chunk<'a> {
             self.block(i, &mut body);
         }
         let uses = |words: &[&str]| words.iter().any(|w| body.contains(w));
+        let number = self.number + 1;
         let _ = writeln!(out, "\nnh_left nh_image_code_{}(nh_part *p, nh_cpu *c, int64_t left, uint32_t where) {{", self.number);
         out.push_str("    NH_ENTER\n");
         for r in used() {
@@ -248,13 +226,10 @@ impl<'a> Chunk<'a> {
         for round in rounds() {
             let _ = writeln!(out, "    nh_again {} = NH_AT_ONCE;", round.again());
         }
-        if uses(&["goto find;"]) {
-            out.push_str("find:\n");
-        }
-        let _ = writeln!(out, "    if (nh_function_of(where) != {})\n        goto leave;\n    switch (where & 0xffff) {{", self.number + 1);
+        let _ = writeln!(out, "    goto enter;\ngo:\n    NH_FIND({number})\nenter:\n    switch (where & 0xffff) {{");
         out.push_str(&body);
         out.push_str("    default:\n        goto leave;\n    }\n");
-        let undoes = uses(&["NH_FRAME(", "NH_WHOLE(", "NH_SURE("]);
+        let undoes = uses(&["NH_FRAME(", "NH_WHOLE("]);
         let calls = uses(&["NH_LOAD(", "NH_POLL(", "NH_STORE(", "NH_CSR(", "NH_OUT_"]);
         if undoes {
             out.push_str("strange:\n    left = nh_image_undo(c, left, place);\n    interpret = true;\n    goto keep;\n");
@@ -337,17 +312,12 @@ impl<'a> Chunk<'a> {
         };
         let (frames, known) = (self.frames(b), self.known(b));
         for (i, (at, op)) in b.each().enumerate() {
-            let whole = format!("{at:#x}u, {}, {}, {}", count - i, rest[i].cycles, rest[i].waits);
-            let place = format!("NH_PLACE({whole})");
-            if let Ok(n) = self.entries.binary_search(&(number, i)) {
-                let n = self.blocks.len() + n;
-                let _ = writeln!(out, "        goto in_{n};\n    case {n}:\n        NH_BLOCK({whole})");
-                self.make_sure(&b.ops, i, &frames, &known[i], &place, out);
-                let _ = writeln!(out, "    in_{n}:");
-            }
+            let place = format!("NH_PLACE({at:#x}u, {}, {}, {})", count - i, rest[i].cycles, rest[i].waits);
             let text = match frames[i] {
                 Some(f) => {
-                    let check = if f.first == i { self.frame(&op, f, &known[i], &place) + "\n        " } else { String::new() };
+                    let base = plus(&register(op.rs1, &known[i]), f.low);
+                    let check =
+                        if f.first == i { format!("NH_FRAME(f{}, {base}, {}, {place})\n        ", op.rs1, f.span) } else { String::new() };
                     check + &self.framed(&op, f, &known[i])
                 }
                 None => self.op(at, &op, &place, &known[i]),
@@ -361,28 +331,6 @@ impl<'a> Chunk<'a> {
         } else if b.falls() {
             out.push_str("        __attribute__((fallthrough));\n");
         }
-    }
-
-    /// Checks again what the instructions from number `from` on take for granted because of
-    /// those before, which have not been carried out just now.
-    fn make_sure(&self, ops: &[Op], from: usize, frames: &[Option<Frame>], known: &Known, place: &str, out: &mut String) {
-        let mut written = BTreeSet::from([0]);
-        let mut open = BTreeSet::new();
-        for (op, frame) in ops.iter().zip(frames).skip(from) {
-            for r in reads(op) {
-                if let (Some(v), true) = (known[usize::from(r)], written.insert(r)) {
-                    let _ = writeln!(out, "        NH_SURE(x{r} == {v:#x}u, {place})");
-                }
-            }
-            if let Some(f) = frame.filter(|f| f.first < from && open.insert(op.rs1)) {
-                let _ = writeln!(out, "        {}", self.frame(op, f, known, place));
-            }
-            written.insert(op.rd);
-        }
-    }
-
-    fn frame(&self, op: &Op, f: Frame, known: &Known, place: &str) -> String {
-        format!("NH_FRAME(f{}, {}, {}, {place})", op.rs1, plus(&register(op.rs1, known), f.low), f.span)
     }
 
     /// What `rd` holds afterwards, if that is certain.
@@ -457,7 +405,7 @@ impl<'a> Chunk<'a> {
                 let link = self.set(op, &format!("{:#x}u", at.wrapping_add(op.length)));
                 let to = plus(&a, op.imm);
                 let check = if self.from.isa.compressed { String::new() } else { format!("NH_WHOLE({to}, {place}) ") };
-                format!("{check}pc = ({to}) & ~1u; {link} NH_FIND goto find;")
+                format!("{check}pc = ({to}) & ~1u; {link} goto go;")
             }
             Kind::Branch(t) => {
                 let condition = decided(t, op, known).map_or_else(|| holds(t, &a, &b), |taken| taken.to_string());

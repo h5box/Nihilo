@@ -150,21 +150,61 @@ static uint32_t level(uint32_t most) {
         ;
     return n;
 }
-/* These end at their start with what they have read in the round before; the second one does not
- * look at it. */
+/* These end at their start with what they have read in the round before, the first one also with
+ * where its jump came from; the second one looks at nothing of it. */
 static uint32_t last_seen(uint32_t rounds) {
-    uint32_t count = 0;
-    __asm__ volatile("1: beqz %1, 2f\naddi %1, %1, -1\nlw %0, (%2)\nbne %0, %3, 1b\n2:"
-                     : "+r"(count), "+r"(rounds)
+    uint32_t count = 0, from = 0;
+    __asm__ volatile("1: beqz %1, 2f\naddi %1, %1, -1\njal %2, 3f\n3: lw %0, (%3)\nbne %0, %4, 1b\n2:"
+                     : "+r"(count), "+r"(rounds), "+r"(from)
                      : "r"(REG_COUNT), "r"(CHIP(REG_COUNT) - 1));
-    return count;
+    return count ^ from;
 }
 static uint32_t last_read(uint32_t rounds) {
     uint32_t count = 0;
-    __asm__ volatile("1: beqz %1, 2f\naddi %1, %1, -1\nlw %0, (%2)\nj 1b\n2:"
+    __asm__ volatile("1: beqz %1, 2f\naddi %1, %1, -3\nlw %0, (%2)\naddi %1, %1, 2\nj 1b\n2:"
                      : "+r"(count), "+r"(rounds)
                      : "r"(REG_COUNT));
     return count;
+}
+/* What it compares with is another number from the second round on, which ends it. */
+static uint32_t settles(uint32_t rounds) {
+    uint32_t seen = 0;
+    __asm__ volatile("1: beq %0, %2, 2f\naddi %0, %3, 3\naddi %1, %1, -1\nbnez %1, 1b\n2:"
+                     : "+r"(seen), "+r"(rounds)
+                     : "r"(7), "r"(4));
+    return rounds;
+}
+/* Whatever a store gives others to do takes place at once as long as nobody could notice the core
+ * meanwhile. Here that is over at the store itself, since the way back to it is the shortest;
+ * nothing happens for a while behind each of these pieces. */
+#define NOTHING ".rept 20\nnop\n.endr\nj 9f\n9:"
+static void stores(uint32_t n) {
+    __asm__ volatile("1: sw %0, (%1)\naddi %0, %0, -1\nbnez %0, 1b\n" NOTHING : "+r"(n) : "r"(REG_PIN) : "memory");
+}
+/* at a control register; */
+static uint32_t control(void) {
+    uint32_t value;
+    __asm__ volatile("sw zero, (%1)\ncsrr %0, mie\n" NOTHING : "=r"(value) : "r"(REG_PIN) : "memory");
+    return value;
+}
+/* at a read, though at the store its address was still that of the counter; */
+static uint32_t turned(void) {
+    uint32_t address = REG_COUNT;
+    add(CHIP(REG_COUNT));
+    __asm__ volatile("sw %1, (%2)\nadd %0, %0, %1\nlw %0, (%0)\n" NOTHING
+                     : "+r"(address)
+                     : "r"(REG_NOW - REG_COUNT), "r"(REG_PIN)
+                     : "memory");
+    return address;
+}
+/* and where the stack grows, straight behind the store or at the target of a jump. */
+static void deeper(uint32_t by) {
+    __asm__ volatile("sw %0, (%1)\nsub sp, sp, %0\nj 1f\n1: " NOTHING "\n"
+                     "sw %0, (%1)\nj 2f\n2: sub sp, sp, %0\nj 3f\n3: " NOTHING "\n"
+                     "add sp, sp, %0\nadd sp, sp, %0"
+                     :
+                     : "r"(by), "r"(REG_PIN)
+                     : "memory");
 }
 /* Instructions that nobody has translated, since they stand between data: the flag is down for
  * long, and then no longer. */
@@ -202,6 +242,11 @@ int main(void) {
         add(level(random() % 2000));
         add(last_seen(random() % 100));
         add(last_read(random() % 100));
+        add(settles(10 + random() % 100));
+        stores(1 + random() % 10);
+        add(control());
+        add(turned());
+        deeper(512 + 16 * i);
         add(down_and_up(REG_FLAG, 1 << 20));
         idle(random() % 100);
         next_tick();

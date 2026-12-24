@@ -103,7 +103,7 @@ impl Writer {
         }
         self.line(format!("{n}9:"));
         // Everything that is left behind goes into the sum.
-        self.line("lw x14, (x9)".into());
+        self.line("lw x14, (x9)\nxor x14, x14, ra".into());
         for r in FREE.iter().chain(&["x7", "x15"]) {
             self.line(format!("slli x1, x14, 5\nsrli x14, x14, 27\nor x14, x14, x1\nxor x14, x14, {r}"));
         }
@@ -115,7 +115,7 @@ impl Writer {
         let (d, a, b) = (self.free(), self.free(), self.free());
         let small = self.r.below(64) as i32 - 16;
         let changes = self.changing.is_some() && self.r.below(6) == 0;
-        let text = match if changes { 23 } else { self.r.below(32) } {
+        let text = match if changes { 23 } else { self.r.below(35) } {
             0..=5 => format!("lw {d}, 0x20(x8)"),
             6..=8 => {
                 let register = self.r.pick(&["0x28", "0x30"]);
@@ -135,10 +135,10 @@ impl Writer {
                 let all = if self.multiply { 8 } else { 6 };
                 format!("{} {d}, {a}, {b}", self.r.pick(&["and", "or", "xor", "slt", "sltu", "sll", "mul", "mulhu"][..all]))
             }
-            20 => format!("jal ra, {}", self.r.pick(&["look", "since"])),
+            20 | 32 => format!("jal ra, {}", self.r.pick(&["look", "since"])),
             21 => format!("lui {d}, {}", self.r.below(1 << 20)),
             22 => "fence".into(),
-            23 => match &mut self.changing {
+            23 | 33 | 34 => match &mut self.changing {
                 Some(n) => {
                     *n += 1;
                     format!("changing_{}: .option push\n.option norvc\naddi {d}, {d}, {small}\n.option pop", *n - 1)
@@ -149,7 +149,15 @@ impl Writer {
             25 if first => format!("{} {a}, {b}, {n}0b", self.r.pick(&TESTS)),
             // More than waiting.
             26 | 27 if wild => {
-                let done = ["sw x5, 8(x8)", "lw x6, 8(x8)", "lw x6, 4(x8)", "lw x6, 0x2c(x8)", "csrr x6, mscratch", "sw x5, 4(x9)"];
+                let done = [
+                    "sw x5, 0x38(x8)",
+                    "sw x5, 8(x8)",
+                    "lw x6, 8(x8)",
+                    "lw x6, 4(x8)",
+                    "lw x6, 0x2c(x8)",
+                    "csrr x6, mscratch",
+                    "sw x5, 4(x9)",
+                ];
                 let turned = ["sw x7, 0x20(x8)", "sw x7, 0x28(x8)", "sw x7, 0x30(x8)", "sw x7, 0x34(x8)", "csrw mscratch, x5"];
                 self.r.pick(&[&done[..], &turned[..]].concat()).to_string()
             }

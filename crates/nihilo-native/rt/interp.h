@@ -52,22 +52,16 @@ extern const uint8_t nh_image_flash[NH_FLASH_SIZE];
 enum {
     NH_UNKNOWN = 0, /* no instruction of a translated block begins here */
     NH_INSIDE = 1,  /* one that is not the first of its block */
-    /* Anything above: translated code can be entered here. Bits 16 to 30 are the
-     * number of its function plus one, the lower ones the number of the place in
-     * there. */
+    /* Anything above: a block starts here. Bits 16 and up are the number of its
+     * function plus one, the others the number of the block in there. */
 };
-/* This place is inside of a block, in front of an instruction that may call the SoC
- * model: runs end there, and interrupts return there. */
-#define NH_WITHIN (1u << 31)
 extern const uint32_t nh_image_map[NH_FLASH_SIZE / 2];
 /* The same for the part of the RAM to which the program copies code. */
 extern const uint32_t nh_image_copied_map[], nh_image_copied_base, nh_image_copied_size;
 /* Tests that want everything interpreted define it as NH_UNKNOWN. */
 #ifndef NH_START
-#define NH_START(function, place) (((function) + 1u) << 16 | (place))
+#define NH_START(function, block) (((function) + 1u) << 16 | (block))
 #endif
-#define NH_ENTRY(function, place)                                                                                      \
-    (NH_START(function, place) ? NH_START(function, place) | NH_WITHIN : (uint32_t)NH_INSIDE)
 /* 1 for tests that want the SoC model asked each time and every round carried out. It
  * then has to answer as it has said (nh_core_steady() and its like). */
 #ifndef NH_ASK
@@ -91,7 +85,7 @@ typedef struct nh_left {
 typedef nh_left nh_code(nh_part *p, nh_cpu *c, int64_t left, uint32_t where);
 extern nh_code *const nh_image_code[];
 static inline uint32_t nh_function_of(uint32_t where) {
-    return where >> 16 & 0x7fff;
+    return where >> 16;
 }
 
 /* Belongs to nh_image. */
@@ -145,7 +139,8 @@ NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t plac
 /* From the start of a store to that of the next instruction that anybody outside of the core
  * could notice, a read of the word that counts left aside: cycles, and how often wait states
  * come on top, both at the least. A store often makes something due for other parts. If they
- * have all their turns until then at once, the core does not have to stop for each. */
+ * have all their turns until then at once, the core does not have to stop for each. Nothing if
+ * the stack may grow before the next place where a run may end: nobody has a turn before that. */
 #define NH_CALM(cycles, waits) ((uint32_t)(cycles) << 8 | (uint32_t)(waits) << 16)
 NH_RARE nh_got nh_image_csr(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, int csr, nh_csr_op op, uint32_t value,
                             bool write);
@@ -252,14 +247,19 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
         goto leave;                                                                                                    \
     }
 
-#define NH_FIND where = nh_at(pc);
-
-/* What the rest of a block takes for granted where it is entered in its middle. */
-#define NH_SURE(condition, at)                                                                                         \
-    if (__builtin_expect(!(condition), 0)) {                                                                           \
-        place = at;                                                                                                    \
-        goto strange;                                                                                                  \
+/* Goes to where a run may end: the start of a block, or what a register points to. All that
+ * comes with it stands in one place of the function, NH_FIND, or it would take long to compile. */
+#define NH_GO(to)                                                                                                      \
+    {                                                                                                                  \
+        pc = to;                                                                                                       \
+        goto go;                                                                                                       \
     }
+#define NH_FIND(function)                                                                                              \
+    if (!NH_LEFT(left) && !NH_LEFT(left = nh_image_more(p, c, left)))                                                  \
+        goto leave;                                                                                                    \
+    where = nh_at(pc);                                                                                                 \
+    if (nh_function_of(where) != (function))                                                                           \
+        goto leave;
 
 /* A jump on a chip without C that does not hit a whole instruction. */
 #define NH_WHOLE(target, at)                                                                                           \
@@ -269,14 +269,14 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
     }
 
 #define NH_BLOCK(at, n, cycles, waits)                                                                                 \
-    if (__builtin_expect(!NH_LEFT(left), 0) && !NH_LEFT(left = nh_image_more(p, c, left)))                             \
-        NH_LEAVE(at)                                                                                                   \
+    if (__builtin_expect(!NH_LEFT(left), 0))                                                                           \
+        NH_GO(at)                                                                                                      \
     left -= NH_COST(n, cycles, waits);
 
 /* One instruction in RAM. If something else stands there by now, it is for the interpreter. */
 #define NH_COPIED(at, bytes, was, cycles)                                                                              \
-    if (__builtin_expect(!NH_LEFT(left), 0) && !NH_LEFT(left = nh_image_more(p, c, left)))                             \
-        NH_LEAVE(at)                                                                                                   \
+    if (__builtin_expect(!NH_LEFT(left), 0))                                                                           \
+        NH_GO(at)                                                                                                      \
     if (__builtin_expect(NH_COPY##bytes(at) != (was), 0)) {                                                            \
         interpret = true;                                                                                              \
         NH_LEAVE(at)                                                                                                   \

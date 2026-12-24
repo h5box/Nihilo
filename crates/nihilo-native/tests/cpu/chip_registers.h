@@ -19,6 +19,7 @@ enum {
     REG_TAKE = 0x4000002c,    /* r: the flag, which is 0 after that */
     REG_LEVEL = 0x40000030,   /* rw: 16 bits; those from outside add 1 to them */
     REG_GATE = 0x40000034,    /* w: 1 lets REG_LEVEL read as 0 until 0 is written */
+    REG_PIN = 0x40000038,     /* w: like a change of an output, which gives others something to do at once */
     REG_PAGE = 0x40002000,    /* rw: 4 KiB full of REG_SCRATCH */
 
     /* Of the machine `virt` of QEMU. */

@@ -40,8 +40,8 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
     let from = Source { mcu, isa, image: &f.image, ops: &ops, loops: &loops };
     let packed = pack(functions).into_iter().chain(pack(vec![copied]));
     let chunks: Vec<Chunk> = packed.enumerate().map(|(i, blocks)| Chunk::new(i, blocks, from)).collect();
-    if chunks.len() >= 0x7fff {
-        // The map of the image has 15 bits for the number of a function.
+    if chunks.len() > usize::from(u16::MAX) {
+        // The map of the image has 16 bits for the number of a function.
         return Err(refused(format!("{} KiB are too much code", f.image.len() / 1024)).into());
     }
 
@@ -190,7 +190,6 @@ fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk]) -> String {
     let mut map: BTreeMap<u32, String> = BTreeMap::new();
     for (number, chunk) in chunks.iter().enumerate() {
         map.extend(chunk.addresses().map(|at| (at, "NH_INSIDE".into())));
-        map.extend(chunk.entries().map(|(at, n)| (at, format!("NH_ENTRY({number}, {n})"))));
         map.extend(chunk.starts().map(|(at, n)| (at, format!("NH_START({number}, {n})"))));
     }
     let (copied, kept): (Vec<_>, Vec<_>) = map.iter().partition(|(at, _)| at.wrapping_sub(mcu.ram_base) < mcu.ram_bytes);
