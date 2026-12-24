@@ -1,0 +1,50 @@
+package "1.0.0"
+brief "Load switch with set slope and discharge, 5.5 V 2 A, SOT-23-6"
+use passive
+
+// Texas Instruments ZHCSF76B (TPS22918-Q1), pages 3 to 7 and 14 to 18. Typical values. As in the
+// chip, a transistor follows its gate, and a pump charges the gate and the capacitor at CT with a
+// constant current: 1.66 uA and a threshold of 0.6 V are what the table of delays and rise times at
+// 5 V and 3.3 V with 1 nF comes to. Without current limit; what flows back flows through the body
+// diode while it is off.
+// Left out: that the discharge has 45 ohm instead of 24 at 1.8 V.
+part Tps22918 {
+    class other
+    brief "TPS22918TDBVRQ1, 5.5 V, 2 A, 52 mohm, SOT-23-6"
+    pin 1 VIN power-in operating 1V..5.5V absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 ON input vih 1V vil 0.5V absolute -0.3V..6V required
+    pin 4 CT analog
+    pin 5 QOD passive absolute -0.3V..6V
+    pin 6 VOUT power-out operating 0V..5.5V absolute -0.3V..6V
+    need decoupling VIN 1uF within 4mm
+    model {
+        nmos pass VIN CT VOUT vto 0.6V kp 50 rds 48mohm body_is 1e-9A body_rs 20mohm
+        supply pump PUMP VIN volts 7V ohms 1kohm
+        load charge PUMP CT amps 1.66uA volts_min 0.5V
+        capacitor own CT GND farads 55pF
+        switch hold CT GND ron 600ohm roff 1e12ohm closed 1
+        switch qod QOD GND ron 24ohm roff 1Gohm
+        load self VIN GND amps 8.7uA volts_min 0.9V
+    }
+    behavior "loadswitch.c" { symbol loadswitch; supply VIN on 0.95V off 0.9V }
+    rating { amps 2A; peak-amps 2.5A; theta-ja 183C/W; junction -40C..150C; ambient -40C..105C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS22918TDBVRQ1"; lcsc "C2653760"
+        cpl 180deg
+        price 0.7338USD; price 0.6019USD from 10; price 0.5359USD from 30
+        price 0.4716USD from 100; price 0.432USD from 500; price 0.4123USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps22918-q1.pdf"
+    }
+    // Six leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-23-6" {
+        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0mm
+        pad 6 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

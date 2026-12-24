@@ -1,0 +1,39 @@
+use passive
+use monitor/tps3839
+use world/bench-supply
+
+device Tps3839Test {
+    net V3V3 3.3V
+    net RESET
+    net GND ground
+    chip: Tps3839g33
+    chip.VDD -- V3V3
+    chip.GND -- GND
+    chip.THERMAL_PAD -- GND
+    chip.RESET -- RESET
+    RESET -- load: Res(100k) -- GND
+    board { rules { clearance 0.15mm } }
+    harness {
+        bench: BenchSupply
+        bench.P -- V3V3
+        bench.N -- GND
+    }
+}
+
+// Slowly up: past 3.111 V after 94.3 ms, and 200 ms more.
+scenario start for 500ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 3.3V over 100ms
+    expect volts RESET 0V..0.4V to 293ms
+    expect volts RESET 3.2V..3.4V from 295ms
+}
+
+// 3.05 V are too little, 3.1 V are enough once it has started.
+scenario dips for 900ms {
+    set bench.volts 3.3V
+    at 300ms pulse bench.volts 3.1V for 1ms
+    at 400ms pulse bench.volts 3.05V for 1ms
+    expect volts RESET 3V..3.4V from 210ms to 399ms
+    expect volts RESET 0V..0.4V from 401ms to 600ms
+    expect volts RESET 3.2V..3.4V from 605ms
+}

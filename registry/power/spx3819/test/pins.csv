@@ -1,0 +1,7 @@
+# Exar SPX3819 Rev. 2.0.2, pin assignment
+pad,name,kind
+1,VIN,power-in
+2,GND,ground
+3,EN,input
+4,ADJ/BYP,analog
+5,VOUT,power-out

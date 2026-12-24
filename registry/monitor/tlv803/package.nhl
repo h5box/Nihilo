@@ -1,0 +1,41 @@
+package "1.0.0"
+brief "Reset for a 3.3 V supply, open drain, SOT-23"
+use passive
+use monitor/tps3823
+
+// Texas Instruments SBVS157C (TLV803), pages 3 to 5. RESET stays low until VDD has been above
+// 2.93 V for 200 ms. It needs a pull-up, which may go to any supply up to 7 V.
+// The same package of the TLV853 and TLV863, and that of most rivals, has other pins.
+// Left out: the undefined RESET below 1.1 V, which is low here.
+part Tlv803s {
+    class logic
+    brief "TLV803S, 2.93 V, open drain, SOT-23"
+    pin 1 GND ground
+    pin 2 RESET open-drain supply VDD absolute -0.3V..7V drive 80ohm
+    pin 3 VDD power-in operating 1.1V..6V absolute -0.3V..7V
+    need decoupling VDD 100nF within 4mm
+    need pull-up RESET 10k
+    stimulus delay 200ms 120ms..280ms "how long RESET stays low once all is well"
+    model {
+        switch low RESET GND ron 80ohm roff 1Gohm closed 1
+        load self VDD GND amps 12uA volts_min 1V
+    }
+    // On again 40 mV above the threshold.
+    behavior "monitor/tps3823/supervisor.c" { symbol supervisor_model; supply VDD on 2.97V off 2.93V }
+    rating { theta-ja 329C/W; junction -40C..125C; ambient -40C..125C }
+    source {
+        maker "Texas Instruments"; mpn "TLV803SDBZR"; lcsc "C132016"
+        cpl 180deg
+        price 0.1985USD from 5; price 0.1603USD from 50; price 0.1439USD from 150
+        price 0.1235USD from 500; price 0.1018USD from 3000; price 0.0964USD from 6000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tlv803.pdf"
+    }
+    // Three leads, two of them 1.9 mm apart, 2.1 to 2.64 mm from tip to tip.
+    footprint "SOT-23" {
+        pad 1 rect 1.3mm x 0.6mm at -1.05mm 0.95mm
+        pad 2 rect 1.3mm x 0.6mm at -1.05mm -0.95mm
+        pad 3 rect 1.3mm x 0.6mm at 1.05mm 0mm
+        pin1 -1.5mm 1.6mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}
