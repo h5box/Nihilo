@@ -63,11 +63,13 @@ Each of these states can be used and is described: whoever comes later can go on
 - **Red** through somebody else's work: tell the owner, go on with your own.
 - Codes of diagnostics: take the next free number of the letter in the newest main line; if the
   train finds two, the later one moves.
-- New dependencies of the product need a reason in the commit; a crate with `unsafe`, a C++ library
-  or a licence other than MIT, Apache-2.0, BSD, Zlib or ISC is none of ours. Files of others come in only
+- New dependencies of the product need a reason in the commit. None of ours: a C++ library, a licence
+  other than MIT, Apache-2.0, BSD, Zlib or ISC, a crate that runs a program or fetches something while it is
+  built, and `unsafe` anywhere but in crates that half the world uses. Files of others come in only
   with a licence that allows it and with its notice.
 - Machine time: GitHub runs 20 jobs at a time for all of us. Push what is worth a test, not every
   save.
+- Done with your own page? `later.md` holds the next jobs. Write to the coordinator before you begin one.
 
 | session | branch `claude/nihilo-` | owns |
 |---|---|---|
