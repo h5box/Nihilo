@@ -243,7 +243,7 @@ fn the_weight_has_a_limit() {
         let text = device.replacen("board {", &format!("limits {{ {limit} }}\n board {{"), 1) + more;
         std::fs::write(&main, text).unwrap();
         let v = nihilo(&dir.0, &["fab", "--draft"]);
-        let said = v["diagnostics"].as_array().unwrap().iter().filter(|d| d["code"] == "C065");
+        let said = v["diagnostics"].as_array().unwrap().iter().filter(|d| d["code"] == "C066");
         let said: Vec<String> = said.map(|d| format!("{} {}", d["severity"], d["message"])).collect();
         let grams = v["result"]["mass_g"].as_array().unwrap_or_else(|| panic!("{v:#}")).iter().map(|x| x.as_f64().unwrap());
         (grams.collect::<Vec<_>>(), said)

@@ -604,7 +604,7 @@ Two or more connectors for cables sit at the edge of a board without a hole and 
 Whoever pulls at one cable pulls at the other. Write `screws "M3" inset 4mm` in `board`. A note, since
 some boards are glued or clamped.
 
-### C065 - The device may be too heavy
+### C066 - The device may be too heavy
 
 `limits { mass 80g }` holds for board, parts, case and what the last `assembly` with the device in it puts around it, or without
 one for all solids. `fab`, `fab --draft` and `view` weigh it once the parts have their places. Prints count as full. Few

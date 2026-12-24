@@ -123,16 +123,16 @@ impl Weight {
         let [least, most] = self.grams;
         if least > limit {
             let text = format!("the device weighs {least:.1} g or more, the limit is {allowed}");
-            return Some(Diag::error("C065", text).help("make walls and solids thinner or of something lighter, or the board smaller"));
+            return Some(Diag::error("C066", text).help("make walls and solids thinner or of something lighter, or the board smaller"));
         }
         if !self.unknown.is_empty() {
             let text = format!("nobody says what {} weighs, so the limit of {allowed} is not shown to hold", first(&self.unknown));
-            return Some(Diag::warning("C065", text).help("`mass 17.5g` in the package of a part, `material` in a solid"));
+            return Some(Diag::warning("C066", text).help("`mass 17.5g` in the package of a part, `material` in a solid"));
         }
         (most > limit).then(|| {
             let text = format!("the device weighs between {least:.1} and {most:.1} g, the limit is {allowed}");
             let help = format!("write `mass 17.5g` into the package of what may weigh most: {}", first(&self.guessed));
-            Diag::warning("C065", text).help(help)
+            Diag::warning("C066", text).help(help)
         })
     }
 }
