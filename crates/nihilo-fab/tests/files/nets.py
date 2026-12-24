@@ -16,8 +16,9 @@ size = [round(v, 3) for v in corners[1]]
 unplated = draw(kinds["NPTH.drl"], size, step).on
 
 pieces, first = {}, 1
-for side in "TB":
-    copper = draw(kinds[f"G{side}L"], size, step).on & ~unplated
+layers = ["GTL", *sorted(k for k in kinds if k[0] == "G" and k[1:].isdigit()), "GBL"]
+for side in layers:
+    copper = draw(kinds[side], size, step).on & ~unplated
     label, count = ndimage.label(copper)
     pieces[side] = np.where(label > 0, label + first - 1, 0)
     first += count
@@ -41,13 +42,13 @@ for hole in kinds["PTH.drl"].objects:
     (x0, y0), (x1, y1) = hole.bounding_box(MM)
     window = (slice(pixel(y0) - 3, pixel(y1) + 4), slice(pixel(x0) - 3, pixel(x1) + 4))
     touched = ndimage.binary_dilation(own.on[window], np.ones((3, 3)))
-    found = {int(i) for side in "TB" for i in np.unique(pieces[side][window][touched])} - {0}
+    found = {int(i) for side in layers for i in np.unique(pieces[side][window][touched])} - {0}
     for i in found:
         joined[root(i)] = root(min(found))
 
 out = {}
-for side in "TB":
-    for o in kinds[f"G{side}L"].objects:
+for side in layers:
+    for o in kinds[side].objects:
         pin = getattr(o, "attrs", {}) if hasattr(o, "x") else {}
         if ".P" in pin:
             piece = root(int(pieces[side][pixel(o.y), pixel(o.x)]))

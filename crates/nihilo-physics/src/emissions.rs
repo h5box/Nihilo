@@ -297,6 +297,22 @@ mod tests {
         s.field(&Step::new(f, s.plate())) / s.line(1.0, f) / (2.0 * PI * f * s.ohms * s.farads).hypot(1.0)
     }
 
+    /// A track on the solder side is found there, however many layers the board has.
+    #[test]
+    fn the_last_layer_is_the_solder_side() {
+        let field = |layers: u8| {
+            let mut d = design("use passive\ndevice T { net GND ground; net S; a: Res(1k); b: Res(1k); S -- a -- GND; S -- b -- GND }");
+            d.board.layers = layers;
+            let mut l = Layout::default();
+            put(&d, &mut l, &[("a", 10.0, 20.0, 0.0), ("b", 40.0, 20.0, 0.0)]);
+            let net = net(&d, "S");
+            l.tracks.push(Track { net, layer: Copper(layers - 1), width_mm: 0.25, from: (10.0, 20.0), to: (40.0, 20.0) });
+            let ends: Vec<_> = d.pins_on(net).map(|(r, _)| r).collect();
+            format!("{:?}", Returns::new(&d, &l).of(net, &ends))
+        };
+        assert_eq!(field(2), field(4));
+    }
+
     /// NEC2, a full-wave program for wires, tests/antenna.py: random tracks above boards
     /// with one cable or with two that lead away from each other, at frequencies at
     /// which the cables radiate best, and below 50 MHz, where slow signals are loudest.
