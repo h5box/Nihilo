@@ -261,6 +261,23 @@ fn mistakes_have_codes() {
     }
 }
 
+/// The supply comes up without firmware, too, but nobody orders empty chips.
+#[test]
+fn no_package_with_an_empty_chip() {
+    let dir = Dir::new("empty-chip");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    for (file, gone) in [("nihilo.toml", "firmware ="), ("hw/main.nhl", "expect frequency")] {
+        let path = dir.0.join(file);
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains(gone));
+        std::fs::write(&path, text.lines().filter(|l| !l.contains(gone)).map(|l| format!("{l}\n")).collect::<String>()).unwrap();
+    }
+    assert_eq!(nihilo(&dir.0, &["sim"])["ok"], true);
+    let v = nihilo(&dir.0, &["fab"]);
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(false), vec!["C050", "C050"]));
+    assert!(!dir.0.join("build/fab").exists());
+}
+
 /// A project whose hardware is this text.
 fn with_hardware(dir: &Dir, text: &str) -> Value {
     std::fs::create_dir_all(dir.0.join("hw")).unwrap();
@@ -273,7 +290,7 @@ fn with_hardware(dir: &Dir, text: &str) -> Value {
 /// the next morning.
 #[test]
 fn a_file_full_of_mistakes() {
-    let dir = Dir::new("mistakes");
+    let dir = Dir::new("full-of-mistakes");
     for text in
         ["\0".repeat(200_000), "\"\n".repeat(200_000), "a(\n".repeat(200_000), format!("device X {{\n{}}}", "a()\n".repeat(200_000))]
     {

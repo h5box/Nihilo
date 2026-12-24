@@ -481,7 +481,8 @@ usually a different part is needed.
 
 A microcontroller without firmware, firmware without a microcontroller, or more than
 one microcontroller in a device. Split the latter into devices and simulate them
-together with `nodes`.
+together with `nodes`. An empty microcontroller is a warning until `nihilo fab` is to make a
+package of it, which it refuses.
 
 ## Firmware and simulation
 
