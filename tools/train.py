@@ -171,7 +171,16 @@ def waiting(base="HEAD"):
         if name not in OWNERS or name == "campaigns" or not git("rev-list", "-1", f"{base}..{tip}"):
             continue
         state = "WIP" if git("log", "-1", "--format=%s", tip).startswith("WIP") else runs(tip)[1]
-        yield name, tip, state
+        if state not in ("green", "red"):
+            # Who pushes often is never done: what was green on the way there can go.
+            for older in git("rev-list", "--first-parent", "--no-merges", "-8", f"{base}..{tip}").split():
+                if older != tip and runs(older)[1] == "green":
+                    yield name, older, "green"
+                    break
+            else:
+                yield name, tip, state
+        else:
+            yield name, tip, state
 
 
 def look():
