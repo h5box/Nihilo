@@ -1,0 +1,123 @@
+package "1.0.0"
+brief "Gate driver for one full bridge of 6 V to 45 V, for motors with brushes"
+
+// After the datasheet SLVSCX5B of March 2015, revised in July 2015.
+part Drv8701e {
+    class other
+    brief "TI DRV8701E, phase and enable, one shunt amplifier, current regulation, VQFN-24"
+    cell logic { vih 1.5V; vil 0.8V; absolute -0.3V..5.75V }
+    pin 1 VM power-in operating 5.9V..45V absolute -0.3V..47V
+    pin 2 VCP power-out operating 0V..54.5V absolute -0.3V..59V required
+    pin 3 CPH passive required
+    pin 4 CPL passive required
+    pin 5 16 EP GND ground
+    // The current stops rising where the voltage at SP, times 20 and plus 50 mV, reaches this one.
+    // Tied to AVDD, it never does.
+    pin 6 VREF analog operating 0V..5.2V absolute -0.3V..5.75V required
+    pin 7 AVDD power-out operating 4.4V..5.2V absolute -0.3V..5.75V max 30mA required
+    pin 8 DVDD power-out operating 3V..3.5V absolute -0.3V..3.8V max 30mA required
+    pin 9 nFAULT open-drain supply DVDD drive 50ohm operating 0V..5.5V absolute -0.3V..5.75V max 10mA
+    pin 10 SNSOUT open-drain supply DVDD drive 50ohm operating 0V..5.5V absolute -0.3V..5.75V max 10mA
+    // The document allows 1 nF at most here.
+    pin 11 SO analog absolute -0.3V..5.75V max 5mA
+    // To ground, over 33 kohm or 200 kohm to ground, open, over 68 kohm to AVDD or to AVDD:
+    // 6 mA, 12.5 mA, 25 mA, 100 mA, 150 mA, and 25 mA without a watch over the high transistors.
+    // It pulls the gates down twice as hard.
+    pin 12 IDRIVE analog absolute -0.3V..5.75V
+    pin 13 nSLEEP input cell logic pull 115k operating 0V..5.5V required
+    pin 14 EN input cell logic pull 115k operating 0V..5.5V
+    pin 15 PH input cell logic pull 115k operating 0V..5.5V
+    // At the outputs the document allows 1.2 V over VM, and 12 V over it at the high gates.
+    pin 17 GH1 passive absolute -0.3V..59V
+    pin 18 SH1 analog absolute -1.2V..48.2V
+    pin 19 GL1 passive absolute -0.3V..12V
+    pin 20 SN analog absolute -0.5V..1V required
+    pin 21 SP analog absolute -0.5V..1V required
+    pin 22 GL2 passive absolute -0.3V..12V
+    pin 23 SH2 analog absolute -1.2V..48.2V
+    pin 24 GH2 passive absolute -0.3V..59V
+    need decoupling VM 100nF within 4mm
+    need decoupling VM 10uF within 15mm
+    need decoupling AVDD 1uF within 4mm
+    need decoupling DVDD 1uF within 4mm
+    need pull-up nFAULT 10k
+    need pull-up SNSOUT 10k
+
+    // The loads are the current sources of the gate drivers: `drv8701.c` sets them. Estimates:
+    // the resistances of the charge pump and of the amplifier's output, the dropout of the
+    // regulators, the current at which they give way, which is 30 mA at least, and what
+    // lies behind the regulator for the low gates.
+    // The energy of the charge pump does not show in the current of VM.
+    model {
+        supply logic_on logic_enabled GND volts 0V ohms 1k
+        supply analog_on analog_enabled GND volts 0V ohms 1k
+        ldo logic_rail VM DVDD GND logic_enabled volts 3.3V dropout_ohms 20ohm limit 40mA en_volts 2V out_ohms 0.5ohm soft_start 100us
+        ldo analog_rail VM AVDD GND analog_enabled volts 4.8V dropout_ohms 20ohm limit 40mA en_volts 2V out_ohms 0.5ohm soft_start 100us
+        ldo low_rail VM vgls GND analog_enabled volts 9.3V dropout_ohms 0.5ohm limit 1A dropout_volts 1.6V en_volts 2V soft_start 100us
+        capacitor low_store vgls GND farads 1nF
+        resistor low_bleed vgls GND ohms 100k
+        supply pump VCP VM volts 0V ohms 50ohm
+        load h1_up VCP GH1 amps 0
+        load h1_down GH1 SH1 amps 0
+        load l1_up vgls GL1 amps 0
+        load l1_down GL1 GND amps 0
+        resistor h1_off GH1 SH1 ohms 200k
+        resistor l1_off GL1 GND ohms 150k
+        diode h1_clamp SH1 GH1 is 1e-14A rs 0.5ohm bv 11.7V
+        diode l1_clamp GND GL1 is 1e-14A rs 0.5ohm bv 11.7V
+        load h2_up VCP GH2 amps 0
+        load h2_down GH2 SH2 amps 0
+        load l2_up vgls GL2 amps 0
+        load l2_down GL2 GND amps 0
+        resistor h2_off GH2 SH2 ohms 200k
+        resistor l2_off GL2 GND ohms 150k
+        diode h2_clamp SH2 GH2 is 1e-14A rs 0.5ohm bv 11.7V
+        diode l2_clamp GND GL2 is 1e-14A rs 0.5ohm bv 11.7V
+        supply so SO GND volts 0V ohms 10ohm
+        resistor idrive_up AVDD IDRIVE ohms 190k
+        resistor idrive_down IDRIVE GND ohms 310k
+    }
+    behavior "drv8701.c" { symbol drv8701; supply VM on 4V off 3.5V }
+    rating { theta-ja 34.8C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "DRV8701ERGER"; lcsc "C90964"
+        cpl 270deg
+        price 1.0982USD; price 0.9794USD from 10; price 0.8673USD from 30
+        price 0.7832USD from 100; price 0.7486USD from 500; price 0.7321USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8701.pdf"
+    }
+    // The land pattern RGE0024F of the datasheet, its stencil under the chip.
+    footprint "VQFN-24 4x4" {
+        pad 1 roundrect 0.6mm x 0.24mm at -1.9mm 1.25mm
+        pad 2 roundrect 0.6mm x 0.24mm at -1.9mm 0.75mm
+        pad 3 roundrect 0.6mm x 0.24mm at -1.9mm 0.25mm
+        pad 4 roundrect 0.6mm x 0.24mm at -1.9mm -0.25mm
+        pad 5 roundrect 0.6mm x 0.24mm at -1.9mm -0.75mm
+        pad 6 roundrect 0.6mm x 0.24mm at -1.9mm -1.25mm
+        pad 7 roundrect 0.24mm x 0.6mm at -1.25mm -1.9mm
+        pad 8 roundrect 0.24mm x 0.6mm at -0.75mm -1.9mm
+        pad 9 roundrect 0.24mm x 0.6mm at -0.25mm -1.9mm
+        pad 10 roundrect 0.24mm x 0.6mm at 0.25mm -1.9mm
+        pad 11 roundrect 0.24mm x 0.6mm at 0.75mm -1.9mm
+        pad 12 roundrect 0.24mm x 0.6mm at 1.25mm -1.9mm
+        pad 13 roundrect 0.6mm x 0.24mm at 1.9mm -1.25mm
+        pad 14 roundrect 0.6mm x 0.24mm at 1.9mm -0.75mm
+        pad 15 roundrect 0.6mm x 0.24mm at 1.9mm -0.25mm
+        pad 16 roundrect 0.6mm x 0.24mm at 1.9mm 0.25mm
+        pad 17 roundrect 0.6mm x 0.24mm at 1.9mm 0.75mm
+        pad 18 roundrect 0.6mm x 0.24mm at 1.9mm 1.25mm
+        pad 19 roundrect 0.24mm x 0.6mm at 1.25mm 1.9mm
+        pad 20 roundrect 0.24mm x 0.6mm at 0.75mm 1.9mm
+        pad 21 roundrect 0.24mm x 0.6mm at 0.25mm 1.9mm
+        pad 22 roundrect 0.24mm x 0.6mm at -0.25mm 1.9mm
+        pad 23 roundrect 0.24mm x 0.6mm at -0.75mm 1.9mm
+        pad 24 roundrect 0.24mm x 0.6mm at -1.25mm 1.9mm
+        pad EP rect 2.8mm x 2.8mm at 0mm 0mm no-paste
+        pad EP rect 1.23mm x 1.23mm at -0.715mm 0.715mm
+        pad EP rect 1.23mm x 1.23mm at -0.715mm -0.715mm
+        pad EP rect 1.23mm x 1.23mm at 0.715mm 0.715mm
+        pad EP rect 1.23mm x 1.23mm at 0.715mm -0.715mm
+        pin1 -2.5mm 1.9mm
+    }
+    body 4mm x 4mm x 1mm color "#202020"
+}

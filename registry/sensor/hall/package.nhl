@@ -24,7 +24,7 @@ part Drv5055a3 {
     rating { theta-ja 170C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2.5kV }
     source {
         maker "TI"; mpn "DRV5055A3QDBZR"; lcsc "C266128"
-        cpl 180deg alike
+        cpl 180deg
         price 0.6586USD; price 0.5206USD from 10; price 0.4632USD from 30
         price 0.3893USD from 100; price 0.3564USD from 500; price 0.3367USD from 1000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b6db0f10840a6c8d3ff1e8d88930152c.pdf"
@@ -56,7 +56,7 @@ part Drv5032fa {
     rating { theta-ja 356C/W; junction ..105C; ambient -40C..85C; esd-hbm 6kV }
     source {
         maker "TI"; mpn "DRV5032FADBZR"; lcsc "C140921"
-        cpl 180deg alike
+        cpl 180deg
         price 0.1727USD from 5; price 0.1346USD from 50; price 0.1183USD from 150
         price 0.098USD from 500; price 0.0889USD from 3000; price 0.0835USD from 6000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3b047002428ba8c7e48cff6d07986fab.pdf"
