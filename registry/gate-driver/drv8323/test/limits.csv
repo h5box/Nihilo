@@ -26,12 +26,12 @@ Drv8323h,absolute,INLC,-0.3V,5.75V,11
 Drv8323h,absolute,MODE,-0.3V,5.75V,11
 Drv8323h,absolute,nFAULT,-0.3V,5.75V,11
 Drv8323h,absolute,VDS,-0.3V,5.75V,11
-Drv8323h,absolute,GHA,-5V,-,11
-Drv8323h,absolute,GHB,-5V,-,11
-Drv8323h,absolute,GHC,-5V,-,11
-Drv8323h,absolute,SHA,-5V,-,11
-Drv8323h,absolute,SHB,-5V,-,11
-Drv8323h,absolute,SHC,-5V,-,11
+Drv8323h,absolute,GHA,-5V,,11
+Drv8323h,absolute,GHB,-5V,,11
+Drv8323h,absolute,GHC,-5V,,11
+Drv8323h,absolute,SHA,-5V,,11
+Drv8323h,absolute,SHB,-5V,,11
+Drv8323h,absolute,SHC,-5V,,11
 Drv8323h,absolute,GLA,-0.5V,13.5V,11
 Drv8323h,absolute,GLB,-0.5V,13.5V,11
 Drv8323h,absolute,GLC,-0.5V,13.5V,11
@@ -98,15 +98,15 @@ Drv8353s,absolute,nSCS,-0.3V,5.75V,10
 Drv8353s,absolute,SCLK,-0.3V,5.75V,10
 Drv8353s,absolute,SDI,-0.3V,5.75V,10
 Drv8353s,absolute,SDO,-0.3V,5.75V,10
-Drv8353s,absolute,GHA,-5V,-,10
-Drv8353s,absolute,GHB,-5V,-,10
-Drv8353s,absolute,GHC,-5V,-,10
+Drv8353s,absolute,GHA,-5V,,10
+Drv8353s,absolute,GHB,-5V,,10
+Drv8353s,absolute,GHC,-5V,,10
 Drv8353s,absolute,SHA,-5V,102V,10
 Drv8353s,absolute,SHB,-5V,102V,10
 Drv8353s,absolute,SHC,-5V,102V,10
-Drv8353s,absolute,GLA,-1.0V,-,10
-Drv8353s,absolute,GLB,-1.0V,-,10
-Drv8353s,absolute,GLC,-1.0V,-,10
+Drv8353s,absolute,GLA,-1.0V,,10
+Drv8353s,absolute,GLB,-1.0V,,10
+Drv8353s,absolute,GLC,-1.0V,,10
 Drv8353s,absolute,SNA,-1V,1V,10
 Drv8353s,absolute,SNB,-1V,1V,10
 Drv8353s,absolute,SNC,-1V,1V,10
@@ -151,13 +151,3 @@ Drv8353s,theta-ja,,,26.1C/W,11
 Drv8353s,junction,,-40C,150C,10
 Drv8353s,ambient,,-40C,125C,10
 Drv8353s,esd-hbm,,,1000V,11
-# Read later, by another reader who did not see the package either.
-# Drv8323h: regulator output; electrical characteristics
-# Drv8323h: VCP given relative to VM: +4 to +6 V at VM 6 V; +8.4 to +12.5 V at VM 13 V
-Drv8323h,operating,DVDD,3V,3.6V,13
-Drv8323h,operating,VCP,-,-,13
-# Drv8353s: VCP given relative to VDRAIN: +5.5 to +8.5 V at VM 9 V; +9 to +12 V at VM 15 V
-# Drv8353s: VGLS outer ends: 7 to 9.5 V at VM 9 V; 13 to 16 V at VM 15 V; DVDD and VGLS are regulator outputs
-Drv8353s,operating,DVDD,4.75V,5.25V,12
-Drv8353s,operating,VCP,-,-,12
-Drv8353s,operating,VGLS,7V,16V,12

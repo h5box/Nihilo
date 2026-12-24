@@ -653,6 +653,31 @@ fn a_shaft_turns_as_the_formulas_say() {
     close(l[2][0], 0.001 - 20.0 * 0.005 * 0.005 / 2.0, 1e-9);
 }
 
+/// The highest speed of a run, also where nobody looks: 20 rad/s2 from stop to stop, 2 mrad, make sqrt(2 a s).
+#[test]
+fn the_fastest_a_shaft_has_been() {
+    let story = "at 0.5ms set m.stop 0.001\nat 1ms set m.torque 0.02\nat 31ms set m.torque -0.02";
+    let (d, image) = build("", "m: Motor\nm.GND -- GND\nm.SHAFT -- AXLE\nnet AXLE\n", story);
+    let fastest = |s: &mut Session| {
+        let nets = &s.report().unwrap()[0].nets;
+        let turning: Vec<f64> = nets.iter().map(|n| n.fastest).filter(|w| *w != 0.0).collect();
+        assert!(turning.len() < 2, "{turning:?}");
+        turning.first().copied().unwrap_or(0.0)
+    };
+    let mut s = Session::start(&image, &d, &SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None }).unwrap();
+    s.begin(&d, &d.scenarios[0], &RunOptions::default()).unwrap();
+    s.run_until(6e-3).unwrap();
+    close(fastest(&mut s), 0.1, 1e-9);
+    s.run_until(30e-3).unwrap();
+    close(fastest(&mut s), (2.0 * 20.0 * 0.001_f64).sqrt(), 1e-9);
+    s.run_until(60e-3).unwrap();
+    close(fastest(&mut s), (2.0 * 20.0 * 0.002_f64).sqrt(), 1e-9);
+    // It stands, and what was before no longer counts.
+    s.reset_stats().unwrap();
+    s.run_until(70e-3).unwrap();
+    assert_eq!(fastest(&mut s), 0.0);
+}
+
 /// Two motors on one shaft are one with the sum of both.
 #[test]
 fn a_shaft_adds_up_what_hangs_on_it() {
