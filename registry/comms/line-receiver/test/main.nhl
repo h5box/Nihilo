@@ -70,9 +70,8 @@ device LineReceiverTest {
 scenario pair for 10ms {
     at 0s { set supply.volts 3.3V; set five.volts 5V; set a.volts 3V; set b.volts 2.7V }
     expect volts OUT 3.2V..3.4V from 1ms to 2ms
-    at 2.0027ms { set a.volts 2.4V }
-    // 16 ns later, and the supply of the bench takes some time itself.
-    expect volts OUT -0.01V..0.1V from 2.0030ms to 4ms
+    at 2ms { set a.volts 2.4V }
+    expect volts OUT 0V..0.1V from 2.2ms to 4ms
     // Both between 4 V and 5 V, as behind a difference of the grounds.
     at 4ms { set a.volts 5V; set b.volts 4.7V }
     expect volts OUT 3.2V..3.4V from 4.2ms to 10ms

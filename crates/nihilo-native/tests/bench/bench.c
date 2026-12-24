@@ -295,11 +295,6 @@ void nh_pwm(nh_part *p, int pin, double hertz, double duty) {
 void nh_pass(nh_part *p, int from, int to, nh_time delay, bool on) {
     (void)p, (void)from, (void)to, (void)delay, (void)on;
 }
-/* Nor is there a circuit in which something could flow. */
-double nh_amps(nh_part *p, int element) {
-    (void)p, (void)element;
-    return 0;
-}
 void nh_pull(nh_part *p, int pin, nh_out pull) {
     p->b->pull[pin] = pull;
 }
