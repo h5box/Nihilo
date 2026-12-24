@@ -75,7 +75,7 @@ The letters that the eye in `world/honey-bench` reads by, `face.h`, are drawn fr
 | 56 | **B** | ~~The order sheet advises 5 pieces first, and with `quantity 5` the program refuses: F030, 23.22 USD at 5 pieces against 9 USD that are meant for 40.~~ | 101260c4: `cost 9USD from 40` holds at 40; the report shows both, the sheet writes the line out. | `layers` |
 | 57 | **B** | `fab --draft` is silent for more than two minutes. | A sign of life, as the red team has it. | `placer` |
 | 58 | **B** | `parts "load-switch"`, `"ldo"` and `"capacitor 22uF"` find nothing, though the registry has all three. | Found by class, by word of the `brief`, by value. | `parts-base` |
-| 59 | **C** | "We have a box of them" cannot be said: 2.75 of 8.93 USD are for modules that lie there. | | |
+| 59 | **C** | ~~"We have a box of them" cannot be said: 2.75 of 8.93 USD are for modules that lie there.~~ | 412d5e11: `servo: Mg90s { owned }`; its worth stands beside the sum, `limits cost` holds without it. | `layers` |
 | 60 | **C** | An antenna in air, but inside the housing, cannot be drawn: neither a recess in the edge below a part nor a cut-out. A gap, in docs/STATUS.md. | | `solids` |
 | 61 | **C** | "Stands on the monitor" has no words: no foot, no clip, no thin wall in front of a light. A gap, in docs/STATUS.md; a foot can be a `solid` with the device on it in an `assembly`. | | `solids` |
 | 62 | **A** | `--wave` without `--exact` draws an edge of 1 us as a slope of 1.2 s: a picture that is not so. | `nihilo sim held-at-start --wave mcu.IO9` on a key that is let go; `--exact` shows it. A change that the circuit makes at once belongs into the record as such, with the value before it. | `runtime` |
@@ -94,7 +94,7 @@ The letters that the eye in `world/honey-bench` reads by, `face.h`, are drawn fr
 | 75 | **B** | `fab` plays every story again that `sim` has just passed; that it does so with finer steps, and that `sim --exact` keeps what `fab` needs, stands nowhere. | One line in the help and at the start of `fab`. | `cpu` |
 | 76 | **B** | "Even when the program is dead", the most important sentence of the wish, cannot be asked: the designer built a command `hang` into the product. | `at 1s hang mcu`. | `runtime`, the word: `machine` |
 | 77 | **B** | `button.h` counts a button that is down at the start as a press. Its comment says so; for whatever moves this is the accident. | The safe way is the usual one, the other has to be asked for. | `parts-io` |
-| 78 | **B** | "The customer already owns this part" cannot be said (row 59 again): two servos of 58 USD in a limit of 17. | `owned` beside a part: in the circuit and in the drawing, not in the price nor in the order. | `layers` |
+| 78 | **B** | ~~"The customer already owns this part" cannot be said (row 59 again): two servos of 58 USD in a limit of 17.~~ | 412d5e11: `servo: Mg90s { owned }`; its worth stands beside the sum, `limits cost` holds without it. | `layers` |
 | 79 | **B** | `net V12E 12V` is refused with C009, because the overvoltage input at a divider "needs 1.2 V": it must not trip at 12 V. | No C009 for an input whose level means "too much". | `parts-base` |
 | 80 | **B** | S002 "feeds VBUS from behind" speaks of diodes in the supply; the current came from the pull-up of D+ through the clamp. | "through mcu, clamp" in the message. | `runtime` |
 | 81 | **B** | `use firmware/sts-servo` is accepted and its header not found; the way out is a driver line in a package of one's own. | It works, or `check` refuses it. | `arm`, `machine` |

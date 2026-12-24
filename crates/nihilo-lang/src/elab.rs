@@ -65,6 +65,8 @@ pub struct PartBuild {
     pub changed_at: Option<Span>,
     /// Part indices in hints are positions in `Elab::parts`.
     pub hints: Vec<PlacementHint>,
+    /// `{ owned }`: nobody has to buy it.
+    pub owned: bool,
     pub inferred: Option<String>,
     /// What the circuit demands of parameters that a catalog fulfils by "at
     /// least", filled in when the design is built.
@@ -729,6 +731,7 @@ impl<'p> Elab<'p> {
             at,
             changed_at: None,
             hints: Vec::new(),
+            owned: false,
             inferred: inferred.map(str::to_string),
             minimums: BTreeMap::new(),
             first_terminal,
@@ -1212,16 +1215,25 @@ impl<'p> Elab<'p> {
 
     // --------------------------------------------------------------- placement hints
 
-    /// `rs: Res(10k) { near mcu.PD2 within 2mm }`
+    /// `rs: Res(10k) { near mcu.PD2 within 2mm }`, `lamp: Ws2812b { owned }`
     fn instance_hints(&mut self, i: &Instance, scope: &Scope) {
-        if !matches!(scope.names.get(&i.name.text), Some(Entity::Part(_))) {
-            return;
-        }
+        let Some(Entity::Part(own)) = scope.names.get(&i.name.text) else { return };
+        let own = *own;
         for s in i.block.iter().flatten() {
             let StmtKind::Node(n) = &s.kind else {
                 self.diags.push(Diag::error("E020", "expected a placement hint").at(&s.span));
                 continue;
             };
+            if n.head.text == "owned" {
+                match Args::new(n).done() {
+                    Ok(()) if self.parts[own].template.def.is_virtual() => self
+                        .diags
+                        .push(Diag::error("E044", format!("{} stands in `harness`, nobody buys it", self.parts[own].path)).at(&s.span)),
+                    Ok(()) => self.parts[own].owned = true,
+                    Err(d) => self.diags.push(d),
+                }
+                continue;
+            }
             let part = Path { segs: vec![Seg { name: i.name.clone(), call: None }], span: i.name.span.clone() };
             self.places.push(Place { prefix: scope.prefix.clone(), part, hint: n.clone() });
         }

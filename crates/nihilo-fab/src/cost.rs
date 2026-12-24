@@ -8,6 +8,9 @@ use crate::order::{Both, Order, Service, both, colour_zh, finish};
 use crate::purchase::{door_screws, magnets, parts, screws};
 use nihilo_ir::*;
 
+/// Names the item that tells what is not in the sum, because nobody has to buy it.
+pub const OWNED: &str = "parts that are there already";
+
 /// The day of every price in this file.
 pub const AS_OF: &str = "2026-12-23";
 
@@ -48,6 +51,17 @@ pub fn cost(d: &Design, l: &Layout, bodies: &Bodies, devices: u32) -> CostReport
         let names = unknown.join(", ");
         let basis = both(format!("the sum lacks these, because no price is known: {names}"), format!("查不到价格，没有算进总价：{names}"));
         extras.push(item("parts without a price", 0.0, basis));
+    }
+    let owned: Vec<&BomLine> = lines.iter().filter(|b| b.source.owned).collect();
+    if !owned.is_empty() {
+        let names = owned.iter().flat_map(|b| &b.refdes).map(String::as_str).collect::<Vec<_>>().join(", ");
+        let worth: Option<f64> = owned.iter().map(|b| b.unit_usd.map(|u| u * f64::from(b.count))).sum();
+        let (en, zh) = match worth {
+            Some(usd) => (format!("worth {usd:.2} USD a device"), format!("每台值 {usd:.2} USD")),
+            None => ("of unknown worth".into(), "不知道值多少".into()),
+        };
+        let basis = both(format!("not in the sum, {en}: {names}"), format!("没有算进总价，{zh}：{names}"));
+        extras.push(item(OWNED, 0.0, basis));
     }
     let total_usd = parts_usd + extras.iter().map(|x| x.usd).sum::<f64>();
     let dates = lines.iter().filter(|b| b.usd.is_some()).filter_map(|b| b.source.as_of.clone());

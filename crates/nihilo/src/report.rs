@@ -88,6 +88,9 @@ pub fn size_and_cost(d: &Design, c: &CostReport, outside: Option<&Outside>, hous
     let items = std::iter::once(("parts", c.parts_usd)).chain(c.extras.iter().map(|x| (x.what.as_str(), x.usd)));
     let worth_a_word = items.filter(|(_, usd)| *usd >= 0.01).map(|(what, usd)| format!("{what} {usd:.2}"));
     let _ = writeln!(s, "          {}", worth_a_word.collect::<Vec<_>>().join(", "));
+    for x in c.extras.iter().filter(|x| x.what == nihilo_fab::OWNED) {
+        let _ = writeln!(s, "          {}: {}", x.what, x.basis);
+    }
     s
 }
 

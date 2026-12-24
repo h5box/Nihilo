@@ -17,7 +17,7 @@ mod sheet;
 mod zip;
 
 pub use bodies::{Bodies, OwnSolid};
-pub use cost::cost;
+pub use cost::{OWNED, cost};
 pub use drc::drc;
 pub use kicad::kicad_project;
 pub use layout::{LayoutOptions, Shown, layout, layout_for, remarks, route, route_cool};

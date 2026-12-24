@@ -112,7 +112,7 @@ The factory places what is in both files, parts with leads included. Parts fitte
 hand, their accessories, parts without an LCSC number and parts of which nobody has said
 how the factory draws them are in neither; test points are bare copper.
 
-`purchase.csv` lists everything there is to buy for the quantity of the device: who fits
+`purchase.csv` lists everything there is to buy for the quantity of the device, and with 0 pieces to buy what is `owned`: who fits
 it, `assembler` or `you`, how many a device needs, how many have to be bought, the price
 and its day, maker, numbers and data sheet. If both fit the same part, it is there twice,
 because they do not buy together. The screws of the enclosure are in it, with their length.

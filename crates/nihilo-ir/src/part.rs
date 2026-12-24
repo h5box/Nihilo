@@ -1039,6 +1039,9 @@ pub struct Sourcing {
     pub bake: bool,
     /// What to mind when soldering it by hand.
     pub fitting: Option<String>,
+    /// Whoever builds the device has it already: nobody buys it, and the assembler does not get it.
+    #[serde(default)]
+    pub owned: bool,
 }
 
 /// How the assembler's drawing of a part number lies on our land pattern: its
