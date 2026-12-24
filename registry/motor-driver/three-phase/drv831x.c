@@ -23,7 +23,6 @@
 #define PUMP_LOW 2.4
 #define PUMP_BACK 2.5
 #define AVDD_LOW 2.65
-#define FULL_OHMS 0.0475
 #else
 #define BY_SPI 0
 #define NAME "drv8317h"
@@ -36,7 +35,6 @@
 #define PUMP_LOW 2.6
 #define PUMP_BACK 2.8
 #define AVDD_LOW 2.7
-#define FULL_OHMS 0.065
 #endif
 #define WAKES NH_MS
 #define RETRY (5 * NH_MS)
@@ -131,7 +129,6 @@ static void set_up(drv *d) {
                 : (d->reg[CTRL4] & 3) == IGNORES ? 0
                 : d->reg[CTRL4] & OCP_LVL        ? 24
                                                  : 16,
-        .ohms = FULL_OHMS,
     };
 }
 

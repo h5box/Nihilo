@@ -12,13 +12,13 @@ device Bridges {
     net V33 3.3V
     net GND ground
 
-    l9110s: L9110s
+    l9110s: L9110s(high-ohms: 338mohm, low-ohms: 338mohm)
     l9110s.VCC -- V5
     l9110s.GND -- GND
     V5 -- c1: Cap(100nF) -- GND
 
     // Phase and enable, the current held cycle by cycle at 2.5 V / 1.5k.
-    drv8876: Drv8876
+    drv8876: Drv8876(high-ohms: 350mohm, low-ohms: 350mohm)
     drv8876.VM -- V24
     drv8876.GND -- GND
     drv8876.PGND -- GND
@@ -29,7 +29,7 @@ device Bridges {
     drv8876.VCP -- cpump: Cap(100nF) { near drv8876.VCP within 5mm } -- V24
     V33 -- rpull: Res(10k) -- drv8876.nFAULT
     // The other way: two half bridges, and nothing that limits.
-    halves: Drv8876
+    halves: Drv8876(high-ohms: 350mohm, low-ohms: 350mohm)
     halves.VM -- V24
     halves.GND -- GND
     halves.PGND -- GND
@@ -38,7 +38,7 @@ device Bridges {
     halves.VCP -- cpump2: Cap(100nF) { near halves.VCP within 5mm } -- V24
     V33 -- rpull2: Res(10k) -- halves.nFAULT
 
-    btn8982: Btn8982ta
+    btn8982: Btn8982ta(high-ohms: 5.3mohm, low-ohms: 4.7mohm)
     btn8982.VS -- V24
     btn8982.GND -- GND
     btn8982.IS -- ris: Res(1k) -- GND
@@ -46,7 +46,7 @@ device Bridges {
     V24 -- c3: Cap(100nF) -- GND
     V24 -- c4: Cap(100nF) -- GND
 
-    drv8837: Drv8837
+    drv8837: Drv8837(high-ohms: 140mohm, low-ohms: 140mohm)
     drv8837.VM -- V5
     drv8837.VCC -- V33
     drv8837.GND -- GND
@@ -54,20 +54,21 @@ device Bridges {
     V5 -- c5: Cap(100nF) -- GND
     V33 -- c6: Cap(100nF) -- GND
 
-    drv8870: Drv8870
+    drv8870: Drv8870(high-ohms: 307mohm, low-ohms: 258mohm)
     drv8870.VM -- V24
     drv8870.GND -- GND
     drv8870.PAD -- GND
     drv8870.VREF -- V33
     V24 -- c7: Cap(100nF) -- GND
 
-    a4950: A4950
+    a4950: A4950(high-ohms: 300mohm, low-ohms: 300mohm)
     a4950.VBB -- V24
     a4950.GND -- GND
     a4950.PAD -- GND
     a4950.VREF -- V5
     V24 -- c8: Cap(100nF) -- GND
 
+    // With the most resistance that the datasheet allows; its current limit is none of that. The others are typical.
     drv8871: Drv8871
     drv8871.VM -- V24
     drv8871.GND -- GND
@@ -85,7 +86,7 @@ device Bridges {
     loose.ILIM -- rloose: Res(47k) -- GND
     V24 -- c14: Cap(100nF) -- GND
 
-    drv8833: Drv8833
+    drv8833: Drv8833(high-ohms: 200mohm, low-ohms: 160mohm)
     drv8833.VM -- V5
     drv8833.GND -- GND
     drv8833.PAD -- GND
@@ -95,7 +96,7 @@ device Bridges {
     drv8833.VCP -- cvcp: Cap(10nF) { near drv8833.VCP within 5mm } -- V5
     V5 -- c10: Cap(10uF) -- GND
 
-    tb6612: Tb6612fng
+    tb6612: Tb6612fng(high-ohms: 250mohm, low-ohms: 250mohm)
     tb6612.VM1 -- V5
     tb6612.VM2 -- V5
     tb6612.VM3 -- V5
@@ -330,7 +331,7 @@ scenario forward for 15ms {
     set i12b.ohms 10ohm
     expect volts i37.AMPS 0.4717V..0.4764V from 12ms
     expect volts i70.AMPS 0.9604V..0.97V from 12ms
-    expect volts i71.AMPS 0.9662V..0.976V from 12ms
+    expect volts i71.AMPS 0.9618V..0.9714V from 12ms
     expect volts i50.AMPS 0.9552V..0.9648V from 12ms
     expect volts i33b.AMPS -0.4728V..-0.4681V from 12ms
     expect volts i33a.AMPS 0.4592V..0.4638V from 12ms

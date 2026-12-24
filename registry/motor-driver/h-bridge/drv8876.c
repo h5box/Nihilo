@@ -15,8 +15,8 @@ static double share(nh_part *p) {
 }
 
 static const kind KIND = {
-    .legs = {{ELEM_H1_CLOSED, ELEM_L1_CLOSED, PIN_OUT1, PIN_VM, PIN_PGND, 0.35, 0.35},
-             {ELEM_H2_CLOSED, ELEM_L2_CLOSED, PIN_OUT2, PIN_VM, PIN_PGND, 0.35, 0.35}},
+    .legs = {{ELEM_H1_CLOSED, ELEM_L1_CLOSED, PIN_OUT1, PIN_VM, PIN_PGND},
+             {ELEM_H2_CLOSED, ELEM_L2_CLOSED, PIN_OUT2, PIN_VM, PIN_PGND}},
     .delay = 650 * NH_NS,
     .dead = 300 * NH_NS,
     .blank = 1700 * NH_NS, /* with the deglitch time */
@@ -87,7 +87,7 @@ static double mirrored(nh_part *p, drv *s) {
             s->low_since[i] = nh_now(p);
         s->low[i] = is == LOW;
         if (is == LOW && nh_now(p) >= s->low_since[i] + SENSES)
-            amps += fmax((nh_volts(p, l->out) - nh_volts(p, l->bottom)) / l->low_ohms, 0);
+            amps += fmax((nh_volts(p, l->out) - nh_volts(p, l->bottom)) / nh_param(p, PARAM_LOW_OHMS), 0);
     }
     return amps * MIRROR;
 }

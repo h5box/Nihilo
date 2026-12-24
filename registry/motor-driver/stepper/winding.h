@@ -24,12 +24,11 @@ typedef struct leg {
 typedef struct kind {
     leg legs[2][2];
     int supply[2], sense[2]; /* pins of each winding */
-    double high_ohms, low_ohms;
-    nh_time dead;  /* one of a half bridge open, before the other closes */
-    nh_time blank; /* no current is looked at so soon after a change */
-    nh_time beat;  /* the chopper's period; 0: a fixed time off */
-    double fast;   /* mixed: the share of the beat, or of the time off, that ends the fast part */
-    double trip;   /* amperes of the protection against shorts */
+    nh_time dead;            /* one of a half bridge open, before the other closes */
+    nh_time blank;           /* no current is looked at so soon after a change */
+    nh_time beat;            /* the chopper's period; 0: a fixed time off */
+    double fast;             /* mixed: the share of the beat, or of the time off, that ends the fast part */
+    double trip;             /* amperes of the protection against shorts */
     nh_time deglitch;
 } kind;
 
@@ -62,9 +61,9 @@ static inline double winding_amps(nh_part *p, const kind *k, const winding *w, i
     for (int i = 0; i < 2; i++) {
         double out = nh_volts(p, k->legs[which][i].out);
         if (w->is[i] == HIGH)
-            most = fmax(most, (top - out) / k->high_ohms);
+            most = fmax(most, (top - out) / nh_param(p, PARAM_HIGH_OHMS));
         if (w->is[i] == LOW)
-            most = fmax(most, (out - bottom) / k->low_ohms);
+            most = fmax(most, (out - bottom) / nh_param(p, PARAM_LOW_OHMS));
     }
     return most;
 }
