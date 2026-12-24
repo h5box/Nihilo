@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Aluminium electrolytic capacitors, 100 uF, 35 V and 50 V, 6.3 x 7.7 mm"
+
+// Roqang, RVT series, one document for all: limits on page 1, currents on page 2, lands on page 6.
+part Electrolytic {
+    class capacitor
+    brief "Aluminium electrolytic capacitor, 20 %, 2000 h at 105 C"
+    param value capacitance
+    param volts voltage at-least 35V
+    param tolerance ratio 20%
+    catalog "rvt.csv"
+    // Written from the supply to ground: `V24 -- bulk: Electrolytic(100uF, 50V) -- GND`.
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    through PLUS MINUS
+    // The document has no series resistance. This is what its dissipation factor makes at 120 Hz and 20 C, at
+    // most: 0.16 for 35 V, 0.14 for 50 V. At higher frequencies it is less, in the cold several times as much.
+    model { capacitor c PLUS MINUS farads value esr esr }
+    // The ripple current at 120 Hz and 105 C; 1.4 times that from 10 kHz on. For 50 V the document has 114 mA
+    // and 130 mA: here is the smaller.
+    rating { volts volts; amps amps; ambient -55C..105C }
+    // The document allows no voltage the other way.
+    need polarity PLUS MINUS
+    source { maker "Roqang"; cpl 0deg; look-for "the dark part of the top, which is minus, away from the end with the dot"; as-of "2026-12-24" }
+    footprint "CAP-6.3x7.7" {
+        pad 1 rect 3.5mm x 1.6mm at -2.7mm 0mm
+        pad 2 rect 3.5mm x 1.6mm at 2.7mm 0mm
+        pin1 -5mm 0mm
+    }
+    body 6.6mm x 6.6mm x 8.2mm color "#c8ccd0"
+}

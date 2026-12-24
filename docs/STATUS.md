@@ -122,6 +122,8 @@ point. Closed chains and a base that moves cannot be said.
 - A regulator has no thermal shutdown and no undershoot beyond its output resistance.
 - A fuse never blows and never trips: it is a small resistance. Carrying more than its rating is
   reported like for any other part (`S003`).
+- Of a part with several elements, such as a pair of diodes, `volts` and `amps` are judged at the
+  first element of its model only. Its heat is that of all.
 - Light does not travel. What a lamp or a display gives off does not reach a light sensor, not
   even one beside it in the same device: the sensor sees what its stimulus says, and a scenario
   has to change that by itself. Heat and sound of the device reach no sensor either.

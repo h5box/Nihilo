@@ -1,0 +1,13 @@
+# Jiangsu Huaneng Electronics (HNDZ), MLT-8530, 5/22/2017
+part,what,pin,low,high,page
+# "Rated Current Max. 95mA at 2700Hz 50% duty square wave 5Vo-p", i.e. of a driven coil, not DC.
+Mlt8530,amps,,,95mA,2
+Mlt8530,peak-amps,,,,-
+# The upper end of the operating range, zero to peak; rated 3.6 V.
+Mlt8530,volts,,,4.5V,2
+Mlt8530,watts,,,,-
+Mlt8530,theta-ja,,,,-
+Mlt8530,junction,,,,-
+Mlt8530,ambient,,-20C,70C,2
+Mlt8530,esd-hbm,,,,-
+Mlt8530,esd-contact,,,,-

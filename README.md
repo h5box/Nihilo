@@ -104,6 +104,7 @@ nihilo view
 | `deploy` | 核对工厂文件确实是检查过的那一份，并准备下单说明；下单由人来做 |
 | `decompile` | 把一块现有电路板的工厂文件还原成项目 |
 | `view` | 给人看的网页 |
+| `parts` | 按类别和参数找元件：`nihilo parts "transistor volts>=60V amps>=20A"` |
 | `solids` | 把源文件里的支架、连杆、外壳做成 STEP 和 STL |
 | `fit` | 从机器人的运行记录（指令和角度）反推关节的刚度、摩擦、惯量、延时，并给出不确定度 |
 | `explain` | 查诊断代码、元件和文档 |

@@ -187,8 +187,12 @@ impl Design {
         let same_both_ways = [PartClass::Resistor, PartClass::Capacitor, PartClass::Inductor, PartClass::Fuse];
         !same_both_ways.contains(&self.def(part).class) || self.footprint(part).pin1_mark.is_some()
     }
-    /// Parts that exist on the board: everything except the simulated harness.
+    /// Parts that exist on the board: neither the simulated harness nor what is off the board.
     pub fn real_parts(&self) -> impl Iterator<Item = (PartId, &Part)> {
+        self.parts.iter().enumerate().filter(|(id, _)| self.def(*id).on_board())
+    }
+    /// Parts that the device is delivered with, on the board or not.
+    pub fn delivered_parts(&self) -> impl Iterator<Item = (PartId, &Part)> {
         self.parts.iter().enumerate().filter(|(id, _)| !self.def(*id).is_virtual())
     }
     /// Where a pin of the harness is plugged in, if the source says so.
@@ -238,7 +242,7 @@ impl Design {
     /// it lies in its frame, and it is not meant for a pair of hands.
     pub fn fitted_by_factory(&self, part: PartId) -> bool {
         let s = &self.parts[part].source;
-        self.def(part).class != PartClass::TestPoint && !s.by_hand && s.lcsc.is_some() && s.cpl.is_some()
+        self.def(part).on_board() && self.def(part).class != PartClass::TestPoint && !s.by_hand && s.lcsc.is_some() && s.cpl.is_some()
     }
 }
 

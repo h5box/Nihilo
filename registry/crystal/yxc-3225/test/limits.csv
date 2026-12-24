@@ -1,0 +1,26 @@
+# YXC, YSX321SL; X32258MOB4SI
+part,what,pin,low,high,page
+X32258MOB4SI,amps,,,,-
+X32258MOB4SI,peak-amps,,,,-
+X32258MOB4SI,volts,,,,-
+X32258MOB4SI,theta-ja,,,,-
+X32258MOB4SI,ambient,,-40C,85C,3
+X32258MOB4SI,esd-hbm,,,,-
+X322512MSB4SI,amps,,,,-
+X322512MSB4SI,peak-amps,,,,-
+X322512MSB4SI,volts,,,,-
+X322512MSB4SI,theta-ja,,,,-
+X322512MSB4SI,ambient,,-40C,85C,1
+X322512MSB4SI,esd-hbm,,,,-
+X322516MLB4SI,amps,,,,-
+X322516MLB4SI,peak-amps,,,,-
+X322516MLB4SI,volts,,,,-
+X322516MLB4SI,theta-ja,,,,-
+X322516MLB4SI,ambient,,-40C,85C,1
+X322516MLB4SI,esd-hbm,,,,-
+X322525MOB4SI,amps,,,,-
+X322525MOB4SI,peak-amps,,,,-
+X322525MOB4SI,volts,,,,-
+X322525MOB4SI,theta-ja,,,,-
+X322525MOB4SI,ambient,,-40C,85C,1
+X322525MOB4SI,esd-hbm,,,,-

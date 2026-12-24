@@ -1,6 +1,7 @@
 # Hongfa HF2150/HF2151 datasheet, 2020 Rev. 1.00; 1 Form A
 part,what,pin,low,high,page
-Hf2150,amps,,,30A,1
+# 20 A at 30 V of direct current, which is what a device here switches; 30 A only at 240 V of alternating current.
+Hf2150,amps,,,20A,1
 Hf2150,peak-amps,,,40A,1
 Hf2150,volts,,,277V,1
 Hf2150,ambient,,-55C,85C,1

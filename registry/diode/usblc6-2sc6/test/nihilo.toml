@@ -1,0 +1,3 @@
+[device]
+name = "usblc6"
+hardware = "main.nhl"

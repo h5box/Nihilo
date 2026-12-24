@@ -325,7 +325,9 @@ mod tests {
             behavior: None,
             through: None,
             drivers: vec![],
-            accessories: vec![],
+            accessories: Vec::new(),
+            off_board: false,
+            mass_g: None,
             span: None,
         }
     }

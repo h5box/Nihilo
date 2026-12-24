@@ -89,6 +89,106 @@ part Frail {
     footprint "fussy" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm }
 }
 
+// Particular about its capacitors.
+part Picky {
+    class logic
+    pin 1 VCC power-in operating 3V..3.6V absolute -0.3V..4V
+    pin 2 GND ground
+    pin 3 CP passive
+    pin 4 CN passive
+    need decoupling VCC 100nF at-most 10uF esr 5mohm..200mohm
+    need decoupling CP to CN 100nF within 2mm at-most 200nF
+    source { mpn "PICKY"; price 0.05USD }
+    footprint "picky" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm }
+}
+
+part Talker {
+    class mcu
+    cell io { supply VDD; vih 0.7; vil 0.3; drive 40ohm; over-supply 0.3V; capacitance 5pF }
+    pin 1 VDD power-in operating 2.7V..5.5V
+    pin 2 VSS ground
+    pin 3 P0 bidir cell io
+    pin 4 P1 bidir cell io
+    pin 5 P2 bidir cell io
+    pin 6 P3 bidir cell io
+    pin 7 P4 bidir cell io
+    pin 8 P5 bidir cell io
+    function half data { map P0 UART1 }
+    function spi sck mosi miso { map P1 P2 P3 SPI1 }
+    function out pin { map P4; map P5 }
+    source { mpn "TALKER"; price 0.2USD }
+    footprint "so8" { dual 8 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm }
+}
+
+// Drives its data out while it is selected.
+part Memory {
+    class logic
+    pin 1 CS input supply VCC vih 0.7 vil 0.3 over-supply 0.3V
+    pin 2 CK input supply VCC vih 0.7 vil 0.3 over-supply 0.3V
+    pin 3 DI input supply VCC vih 0.7 vil 0.3 over-supply 0.3V
+    pin 4 DO bidir supply VCC vih 0.7 vil 0.3 drive 40ohm
+    pin 5 VCC power-in operating 2.7V..3.6V absolute -0.3V..4V
+    pin 6 GND ground
+    port spi spi { sck CK; mosi DI; miso DO; cs CS }
+    source { mpn "MEMORY"; price 0.2USD }
+    footprint "so6" { dual 6 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm }
+}
+
+// For small voltages.
+part Plug {
+    class connector
+    pin 1 P passive
+    pin 2 N passive
+    rating { volts 4V }
+    source { mpn "PLUG"; price 0.1USD }
+    footprint "plug" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
+// Bursts when it is turned round; 1 V does no harm.
+part Bulk {
+    class capacitor
+    param value capacitance
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    model { capacitor c PLUS MINUS farads value }
+    need polarity PLUS MINUS 1V
+    source { mpn "BULK"; price 0.1USD }
+    footprint "can" { pad 1 rect 1mm x 1mm at -2mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm }
+}
+
+// Has a pin that only its maker needs.
+part Secret {
+    class logic
+    pin 1 VCC power-in operating 2.7V..3.6V
+    pin 2 TEST input supply VCC vih 0.7 vil 0.3
+    pin 3 GND ground
+    need tie TEST GND
+    source { mpn "SECRET"; price 0.1USD }
+    footprint "row" { pad 1 rect 1mm x 1mm at -2mm 0mm; pad 2 rect 1mm x 1mm at 0mm 0mm; pad 3 rect 1mm x 1mm at 2mm 0mm }
+}
+
+// Of any size.
+part Small {
+    class capacitor
+    param value capacitance
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { capacitor c A B farads value }
+    source { mpn "SMALL"; price 0.01USD }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
+part Quartz {
+    class crystal
+    pin 1 X1 passive
+    pin 2 X2 passive
+    through X1 X2
+    need load X1 X2 12pF
+    source { mpn "QUARTZ"; price 0.05USD }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
 part Glow {
     class led
     pin 1 K passive
@@ -107,6 +207,29 @@ part Clamp {
     through K A
     model { diode d A K is 1e-11A n 1.4 rs 0.06ohm bv 6.7V }
     source { mpn "CLAMP"; price 0.1USD }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
+part Zener {
+    class diode
+    pin 1 K passive
+    pin 2 A passive
+    through K A
+    model { diode d A K is 1e-17A bv 3.23V rbv 13ohm }
+    rating { amps 106mA }
+    source { mpn "ZENER"; price 0.1USD }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
+// It breaks down later than its datasheet promises, and that is no permission.
+part Blocks {
+    class diode
+    pin 1 K passive
+    pin 2 A passive
+    through K A
+    model { diode d A K is 1e-17A bv 5V rbv 13ohm }
+    rating { amps 106mA; volts 3.23V }
+    source { mpn "BLOCKS"; price 0.1USD }
     footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
 }
 
@@ -182,4 +305,63 @@ part Split {
     source { maker "None"; mpn "SPLIT"; price 0.1USD }
     footprint "SOT-23-3" { pad 1 rect 1mm x 0.6mm at -1mm 0.95mm; pad 2 rect 1mm x 0.6mm at -1mm -0.95mm; pad 3 rect 1mm x 0.6mm at 1mm 0mm }
     body 1.3mm x 2.9mm x 1mm
+}
+
+// For large currents.
+part Strong {
+    class transistor
+    pin 1 G passive
+    pin 2 S passive
+    pin 3 D passive
+    model { nmos m D G S vto 1.4V kp 140 }
+    rating { amps 40A }
+    source { mpn "STRONG"; price 0.1USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+}
+
+part Screwed {
+    class connector
+    pin 1 P passive max 16A
+    pin 2 N passive max 16A
+    source { mpn "SCREWED"; price 0.1USD }
+    footprint "jack" { pad 1 tht circle 2mm x 2mm at 0mm 0mm drill 1mm; pad 2 tht circle 2mm x 2mm at 5mm 0mm drill 1mm; edge left 3mm }
+    body 10mm x 10mm x 5mm leads 3mm
+}
+
+part Thick {
+    class fuse
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms 5mohm }
+    rating { amps 10A }
+    source { mpn "THICK"; price 0.1USD }
+    footprint "0603" { pad 1 rect 0.8mm x 0.8mm at -0.8mm 0mm; pad 2 rect 0.8mm x 0.8mm at 0.8mm 0mm }
+}
+
+part Mains {
+    class harness
+    pin 1 P power-out
+    pin 2 N ground
+    model { supply s P N volts 12V ohms 50mohm }
+}
+
+// A supply that says how much it gives.
+part Small3A {
+    class harness
+    pin 1 P power-out
+    pin 2 N ground
+    model { supply s P N volts 12V ohms 50mohm }
+    rating { amps 3A }
+}
+
+part Sense {
+    class resistor
+    param value resistance
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms value }
+    source { mpn "SENSE"; price 0.1USD }
+    footprint "0603" { pad 1 rect 0.8mm x 0.8mm at -0.8mm 0mm; pad 2 rect 0.8mm x 0.8mm at 0.8mm 0mm }
 }
