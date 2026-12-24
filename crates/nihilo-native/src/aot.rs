@@ -249,7 +249,11 @@ fn write_bytes(out: &mut String, image: &[u8], flash_bytes: u32) {
     let lines: Vec<String> = image.chunks(32).map(|l| l.iter().map(u8::to_string).collect::<Vec<_>>().join(",")).collect();
     let erased = flash_bytes as usize - image.len();
     if erased >= LARGE {
-        out.push_str("#ifdef __ELF__\n__asm__(\".pushsection .rodata\\n.balign 16\\n.globl nh_image_flash\\nnh_image_flash:\\n\"\n");
+        // The name of the array may be a macro, see `build.rs`.
+        out.push_str(
+            "#ifdef __ELF__\n#define NH_TEXT_OF(name) #name\n#define NH_TEXT(name) NH_TEXT_OF(name)\n\
+             __asm__(\".pushsection .rodata\\n.balign 16\\n.globl \" NH_TEXT(nh_image_flash) \"\\n\" NH_TEXT(nh_image_flash) \":\\n\"\n",
+        );
         for line in &lines {
             let _ = writeln!(out, "    \".byte {line}\\n\"");
         }

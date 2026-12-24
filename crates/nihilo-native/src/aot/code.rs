@@ -592,9 +592,9 @@ impl<'a> Chunk<'a> {
             Op::Jump { to: Value::Const(to), .. } => format!("{}{}", self.ahead(here.at), self.go(to)),
             Op::Jump { to, .. } => format!("pc = {}; goto go;", value(to)),
             Op::Load { ref at, bytes, .. } | Op::Store { ref at, bytes, .. }
-                if let Some(a) = self.address(at, known).filter(|a| self.in_ram(*a, bytes)) =>
+                if self.address(at, known).is_some_and(|a| self.in_ram(a, bytes)) =>
             {
-                let offset = self.from.about.memory.ram(a, bytes).unwrap_or(0);
+                let offset = self.address(at, known).and_then(|a| self.from.about.memory.ram(a, bytes)).unwrap_or(0);
                 self.plain(op, &format!("ram + {offset}"), known)
             }
             Op::Load { to, bytes, signed, ref at, aligned } => {
