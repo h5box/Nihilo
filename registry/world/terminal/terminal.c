@@ -1,8 +1,8 @@
 /* A serial terminal on a USB adapter: 8N1, one byte at a time in each direction.
  * It is powered by its own computer, so it is there before the device is.
  *
- * Opposite some chips a character is a message, opposite others ten bits on the wire. It hears both and
- * sends what the other side can hear. */
+ * Opposite some chips a character is a message, opposite others ten bits on the wire. The runtime makes a
+ * message of those that come, but for the slowest rates, and this sends what the other side can hear. */
 #include "nh_model.h"
 
 enum { START_BIT = 0, STOP_BIT = 9, QUEUE_SIZE = 4096 };
@@ -10,7 +10,7 @@ enum { START_BIT = 0, STOP_BIT = 9, QUEUE_SIZE = 4096 };
 typedef struct adapter {
     bool plugged;
 
-    /* Receiver: waits for a falling edge, then looks at the middle of every bit. */
+    /* Receiver of what does not fit a message: waits for a falling edge, then looks at the middle of every bit. */
     bool receiving;
     uint8_t rx_bit; /* to be looked at next */
     uint8_t rx_byte;
@@ -175,7 +175,7 @@ static void wake(nh_part *p, void *state) {
 
 static void edge(nh_part *p, void *state, int pin, bool high) {
     adapter *t = state;
-    if (pin != PIN_RX || high || !t->plugged || t->receiving)
+    if (pin != PIN_RX || high || !t->plugged || t->receiving || fits_a_message(p))
         return;
     t->receiving = true;
     t->rx_bit = START_BIT;
