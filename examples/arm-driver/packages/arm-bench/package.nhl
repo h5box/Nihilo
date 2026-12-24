@@ -25,7 +25,7 @@ part Leader {
     brief "Computer on the USB cable that leads the arm as LeRobot does and says in words what it sees"
     // As `Computer` of world/computer, whose port it is.
     param volts voltage 3.3V
-    param packets number 2 // of 64 bytes, that it fetches in a millisecond
+    param packets number 2 // that it fetches in a millisecond, as world/computer does
     pin 1 DP bidir vih 2V vil 0.8V drive 36ohm
     pin 2 DM bidir vih 2V vil 0.8V drive 36ohm
     pin 3 GND ground
