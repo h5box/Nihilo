@@ -208,9 +208,9 @@ time under the heat of the worst second (`endurance`, `heat_after`): laminate wi
 estimate good to some 15 %, and copper with 3.45 MJ/m3K store heat, each where it lies. Bodies of
 parts, heat sinks and the enclosure store none, because no package states what they weigh: whatever
 is large warms later than said, never sooner. Steps by the method of Alexander (SDIRK2), each 1.25
-times longer than the last one, up to a day. P001 says the seconds, for what would get too hot. `fab` prints
-the hottest part ten minutes after the busiest second began to last, and for good, where that is at
-least 1 K more than under the average. To ask what a motor's 10 A do in ten minutes, write a scenario
+times longer than the last one, up to a day. P001 says the seconds, for what would get too hot. `fab` and
+`view` print the hottest part ten minutes after the busiest second began to last, and for good, where
+that is at least 1 K more than under the average. To ask what a motor's 10 A do in ten minutes, write a scenario
 that draws them for two seconds: in one that is shorter than a second the time before counts, too.
 
 A strip heated at its end agrees with the series of cosines along it and across the laminate within

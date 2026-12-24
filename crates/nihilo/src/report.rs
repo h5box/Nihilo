@@ -21,19 +21,7 @@ pub fn short(d: &Design, r: &Results) -> String {
     judged(&r.attacks).lines().for_each(|l| {
         let _ = writeln!(s, "          {l}");
     });
-    if let Some(t) = &r.physics.thermal {
-        let hottest = r.physics.thermal.iter().flat_map(|t| &t.parts).max_by(|a, b| a.junction_c.total_cmp(&b.junction_c));
-        if let Some(h) = hottest {
-            let _ = writeln!(
-                s,
-                "heat      {} at {:.0} C inside, with {:.0} C around the device",
-                d.parts[h.part].path, h.junction_c, t.ambient_c
-            );
-        }
-        if let Some(line) = while_it_lasts(d, &r.physics) {
-            let _ = writeln!(s, "          {line}");
-        }
-    }
+    s.push_str(&warmest(d, &r.physics));
     let _ = writeln!(s, "test      finds {:.0} % of {} assembly mistakes", 100.0 * r.coverage.share(), r.coverage.faults.len());
     if let Some(line) = unnoticed(d, &r.coverage) {
         let _ = writeln!(s, "          {line}");
@@ -203,6 +191,18 @@ fn board(d: &Design, r: &Results, s: &mut String) {
     if let Some((x, y, z)) = d.outer_mm() {
         let _ = writeln!(s, "\nEnclosure: {x:.1} x {y:.1} x {z:.1} mm outside{}.", standing_out(d));
     }
+}
+
+/// How hot the hottest part gets.
+pub fn warmest(d: &Design, p: &PhysicsReport) -> String {
+    let Some(t) = &p.thermal else { return String::new() };
+    let Some(h) = t.parts.iter().max_by(|a, b| a.junction_c.total_cmp(&b.junction_c)) else { return String::new() };
+    let path = &d.parts[h.part].path;
+    let mut s = format!("heat      {path} at {:.0} C inside, with {:.0} C around the device\n", h.junction_c, t.ambient_c);
+    if let Some(line) = while_it_lasts(d, p) {
+        let _ = writeln!(s, "          {line}");
+    }
+    s
 }
 
 /// The hottest part when the busiest second goes on, unless that is no warmer than what is usual.
