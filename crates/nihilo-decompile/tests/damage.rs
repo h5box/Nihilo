@@ -226,6 +226,26 @@ fn a_dense_drawing() {
     assert_eq!(changed(&old, &layout, &found), None);
 }
 
+/// A region whose sides cross everywhere has more corners than fit into memory.
+#[test]
+fn a_tangle() {
+    let (old, layout) = board(1);
+    let corner = |i: usize| format!("X{}000Y{}000", i * 7919 % 49999, i * 104729 % 37999);
+    let corners: Vec<String> = (0..100_000).map(corner).collect();
+    let region = format!("G36*\nX0Y0D02*\n{}D01*\nG37*\n", corners.join("D01*\n"));
+    let outline = format!("%AMT*4,1,19999,{},0*%\n", corners[..20_000].join(",").replace("000Y", ",").replace("000", "").replace('X', ""));
+    for drawn in [region, outline + "%ADD10T*%\nD10*\nX0Y0D03*\n"] {
+        let mut all = files(&old, &layout, &PLAIN);
+        let print = all.iter_mut().find(|(n, _)| n.ends_with("GTO")).unwrap();
+        print.1 = format!("%FSLAX46Y46*%\n%MOMM*%\n{drawn}M02*\n").into_bytes();
+        let found = match read(&all) {
+            Ok(found) => found.notes,
+            Err(e) => e,
+        };
+        assert!(found.0.iter().any(|d| d.code == "D006" && d.message.contains("crosses itself")), "{found:?}");
+    }
+}
+
 /// Flips bits all over the files. The names in them show most of the damage; what
 /// they do not show must at least not stop the reader.
 fn flips(seeds: std::ops::Range<u64>) -> (usize, usize, usize) {
