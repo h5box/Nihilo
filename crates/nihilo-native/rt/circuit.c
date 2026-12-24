@@ -2667,12 +2667,21 @@ static void follow_supply(nh_circuit *c, int k, int p, int net, nh_time from, nh
     n->settled_max = larger(n->settled_max, v1);
 }
 
+/* Who asks for the rest of a curve, see nh_circuit_rest(). */
+static struct {
+    int net;
+    void (*point)(void *to, nh_time t, double volts);
+    void *to;
+} rest;
+
 static void send_point(nh_circuit *c, int net, nh_time t, double v) {
     net_state *n = &net_of(c)[net];
     if (t > n->traced_until || n->traced_until == NH_NEVER) {
         n->traced_until = t;
         if (!c->silent)
             nh_trace(c, net, t, v);
+        else if (rest.point && rest.net == net)
+            rest.point(rest.to, t, v);
     }
 }
 
@@ -7077,6 +7086,12 @@ static void glide(nh_circuit *c, int k, nh_time t, double most) {
     }
 }
 
+/* Whether a bridge that no pair of transistors makes up is at work and stands for the mean of its periods. */
+static bool averages(const nh_circuit *c, const nh_element_def *e, nh_time t) {
+    return c->averaged && e->kind == NH_BRIDGE && e->pair < 0 && e->choke >= 0 &&
+           param_at(c, e->param + LEG_ON, t) >= 0.5;
+}
+
 /* For so long nobody beyond its coil sees that a supply has jumped by so many volts. */
 static double unseen(const nh_circuit *c, const nh_element_def *e, nh_time t, double volts) {
     double henries = param_at(c, nh_design.element[e->behind].param, t);
@@ -7591,6 +7606,8 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
             interrupt(c, e->cluster, t);
         else if (c->averaged && e->behind >= 0 && param == e->param && end <= t)
             glide(c, e->cluster, t, unseen(c, e, t, next.to - next.from));
+        else if (averages(c, e, t) && param - e->param <= LEG_HERTZ && end <= t)
+            glide(c, e->cluster, t, 0.01 / at_least(param_at(c, e->param + LEG_HERTZ, t), 1));
         else
             disturb(c, e->cluster, t);
     }
@@ -8294,6 +8311,19 @@ void nh_circuit_trace(nh_circuit *c, nh_time t, int net, bool on) {
     if (on)
         net_of(c)[net].traced_until = NH_NEVER;
     send_point(c, net, t, nh_circuit_volts(c, t, net));
+}
+
+void nh_circuit_rest(const nh_circuit *c, nh_time t, int net, void (*point)(void *to, nh_time t, double volts),
+                     void *to) {
+    if (c->failed || net < 0 || net >= nh_design.nets || !net_of(c)[net].traced)
+        return;
+    nh_circuit *copy = planned_copy(c);
+    rest.net = net;
+    rest.point = point;
+    rest.to = to;
+    nh_circuit_trace(copy, t, net, false);
+    rest.point = 0;
+    free(copy);
 }
 
 uint64_t nh_circuit_solves(const nh_circuit *c) {
