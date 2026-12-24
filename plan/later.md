@@ -2,7 +2,7 @@
 
 Whoever has finished the own page writes to the coordinator, who hands out the next one from here, in
 this order: 9, 3, 1, 4. Do not begin one without that letter: two would do it at once. Taken already: 2 by
-`dynamics`, 5 by `cortex`, 7 by `layers`, 8 by `cpu`; 6 is for `esp32`, 10 for `dynamics`.
+`dynamics`, 5 by `cortex`, 7 by `layers`, 8 by `cpu`, 11 by `parts-signal`; 6 is for `esp32`, 10 for `dynamics`.
 
 ## 1. Other computers (`platforms`)
 
@@ -100,7 +100,10 @@ three modules on wires. Let that be the first step: the same source, the same fi
 hardware within the hour, the board of one's own afterwards. It is also the only way to learn how far the
 simulated chips are from real ones, which nobody has measured yet.
 
-- `registry/board/*`: NUCLEO-G431RB, ESP32-C3-DevKitM-1, the CH32V003F4P6 evaluation board of WCH. A board that is
+- Facts, pins and the order of what to measure: `plan/facts/bench.md`. Two comparisons need no purchase, begin with
+  them: recordings of a real STS3215 and timings of a real CH32V003, both published (its section 7).
+- `registry/board/*`: NUCLEO-G431RB, a compact ESP32-C3 whose socket leads to the chip's own USB (Waveshare ESP32-C3-Zero;
+  that of the DevKitM-1 does not), the CH32V003F4P6 evaluation board of WCH. A board that is
   bought is a part with a chip in it, its clock, lamp, button, the serial line to the computer and its headers, each
   pin from the maker's own schematic. A device made of one is checked, simulated and flashed like any other;
   `fab` does not make a board for it but a wiring list and a shopping list.
@@ -150,3 +153,28 @@ for ground and contact already, MuJoCo, and nothing that knows what is inside a 
   far does each joint lag, what the bus, the battery and the heat of the servos have to do with it. Which one
   number of the electronics has to change so that it walks again.
 - Fast enough to be used: say how many times real time with 10, 12 and 14 joints, whatever it is.
+
+## 11. Circuits that are right (`blocks`)
+
+There are more than 300 parts now, and only two modules made of them. Whoever designs a device today reads four datasheets
+for a supply of 5 V, and the reviews of our own boards show what is forgotten then: the clamp, the capacitor of the charge
+pump, the resistor at the gate, the diode for the reversed plug. A module that has been through a review says all that in
+one line: `buck: Buck24to5(amps: 2A)`.
+
+- `registry/block/<name>/`: a `module` with ports, a brief that says what it bears, parameters where a design has a choice
+  (voltage, current, address, termination), its `layout` rules, the price at 100 pieces. Whatever a parameter changes (inductor,
+  resistor, copper) follows from a formula that the package names, not from a table of guesses.
+- The first twenty, in this order. *Supply:* an input of 9 to 28 V with fuse, reversed plug, surge and inrush; 24 V to 5 V and to
+  12 V, 3 A each; 5 V to 3.3 V; two supplies of which the higher one feeds; one lithium cell with charger, protection and gauge; 5 V from
+  USB-C with data and their protection; what motors feed back into a supply that cannot take it. *Stop:* a stop with two
+  channels and a way to ask whether both work; a watchdog that cuts a supply; a limit of temperature that needs no
+  program. *Bus:* CAN FD, RS-485, servos on one wire with 12 V beside it, each with protection and termination. *Drive:* a half
+  bridge with its driver, three of them with shunts, a brushed motor of 5 A, a valve or relay with its diode. *Sense:* a
+  thermistor whose broken wire is told, a load cell, a shunt that measures both ways, an encoder on a shaft.
+- Take from `examples/arm-driver` and `examples/joint24` what their reviews have made right (plan/reviews), and let those
+  boards use the blocks then: a block that no device uses is a guess.
+- Proof for each: a device beside it that does what the brief says at both ends of every limit; the attacks survived
+  (reversed, 1.5 times the voltage of the plug beside it, hot plug, short at the output, unplugged under load); `fab --draft` without a finding;
+  each part taken away in turn, and a test must fail. Compare the quiet numbers (ripple, efficiency, temperature) with the
+  datasheet's example circuit and name the page.
+- `nihilo explain` lists the blocks before the parts, and the template's AGENTS.md says to look there first.
